@@ -12,10 +12,19 @@ import TauCeti.InformationTheory.Hellinger.DataProcessing
 /-!
 # Data processing for the Rényi divergence
 
-For probability measures `P` and `Q` on `X`, a Markov kernel `κ` from `X` to `Y` and every
-order `α`, the Rényi divergence does not increase under `κ`:
-`D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)`. A measurable map `g` is a deterministic kernel, so
-`D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)`.
+For probability measures `P` and `Q` on `X`, a Markov kernel `κ` from `X` to `Y` and an order
+`α` with `0 < α`, `α ≠ 1`, the Rényi divergence does not increase under `κ`:
+`D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)` (van Erven and Harremoës, Theorem 1 and Example 2). A
+measurable map `g` is a deterministic kernel, so `D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)`.
+
+The statements for probability measures carry no hypothesis on the order, and those for finite
+measures only `0 ≤ α`. So they also cover the orders `α = 1` and `α ≤ 0`, where
+`TauCeti.renyiDiv` takes conventional values, and at these orders they are not the data
+processing inequality of the source. For probability measures both sides are `0` at the orders
+`0` and `1`, whereas the source's divergences of these orders are `-log Q(p > 0)` and the
+Kullback–Leibler divergence (its Theorem 9 covers them). For `α < 0` both sides are `0` or `∞`,
+whereas the source's divergences of negative orders are nonpositive and satisfy the reversed
+inequality (its Section V).
 
 The map form follows from the data processing inequalities for the Hellinger integral
 (`TauCeti.hellingerIntegral_map_le`, `TauCeti.hellingerIntegral_le_hellingerIntegral_map` and
@@ -38,7 +47,8 @@ divergence is that of `P` and `Q`.
 
 * Tim van Erven and Peter Harremoës, *Rényi divergence and Kullback-Leibler divergence*,
   arXiv:1206.2459, version 2 (2014), published in IEEE Transactions on Information Theory 60
-  (2014): Theorem 1, p. 4, and Example 2, p. 5.
+  (2014): Theorem 1, p. 4, and Example 2, p. 5; for the other orders, the summary on p. 3,
+  Theorem 9, p. 8, and Section V, pp. 21–22.
 -/
 
 public section
@@ -51,8 +61,9 @@ namespace TauCeti
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
 /-- **Data processing inequality** for the Rényi divergence of finite measures and a map, for
-orders `α ≥ 0`: for a map `g` that is almost everywhere measurable for `P` and `Q`,
-`D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)`. -/
+`α ≥ 0`: for a map `g` that is almost everywhere measurable for `P` and `Q`,
+`D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)`. At `α = 0` and `α = 1` it concerns the conventional
+values of `renyiDiv`, not the source's divergences of these orders. -/
 theorem renyiDiv_map_le_of_nonneg {α : ℝ} (hα : 0 ≤ α) (P Q : Measure X) [IsFiniteMeasure P]
     [IsFiniteMeasure Q] {g : X → Y} (hgP : AEMeasurable g P) (hgQ : AEMeasurable g Q) :
     renyiDiv α (P.map g) (Q.map g) ≤ renyiDiv α P Q := by
@@ -81,8 +92,10 @@ theorem renyiDiv_map_le_of_nonneg {α : ℝ} (hα : 0 ≤ α) (P Q : Measure X) 
       (by linarith))
 
 /-- **Data processing inequality** for the Rényi divergence and a map: for probability measures
-`P` and `Q`, every order `α` and a map `g` that is almost everywhere measurable for `P` and `Q`,
-`D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)`. -/
+`P` and `Q` and a map `g` that is almost everywhere measurable for `P` and `Q`,
+`D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)`. This is the data processing inequality of van Erven and
+Harremoës for `0 < α`, `α ≠ 1`. At `α = 1` and `α ≤ 0` it concerns the conventional values of
+`renyiDiv`, not the source's inequality: at `α = 0` and `α = 1` both sides are `0`. -/
 theorem renyiDiv_map_le (α : ℝ) (P Q : Measure X) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] {g : X → Y} (hgP : AEMeasurable g P) (hgQ : AEMeasurable g Q) :
     renyiDiv α (P.map g) (Q.map g) ≤ renyiDiv α P Q := by
@@ -122,7 +135,8 @@ theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P]
     renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by rwa [h]) (by rwa [h]), h]
 
 /-- **Data processing inequality** for the Rényi divergence of finite measures and a Markov
-kernel, for orders `α ≥ 0`: `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)`. -/
+kernel, for `α ≥ 0`: `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)`. At `α = 0` and `α = 1` it concerns the
+conventional values of `renyiDiv`, not the source's divergences of these orders. -/
 theorem renyiDiv_comp_right_le_of_nonneg {α : ℝ} (hα : 0 ≤ α) (P Q : Measure X)
     [IsFiniteMeasure P] [IsFiniteMeasure Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
     renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q) ≤ renyiDiv α P Q := by
@@ -130,8 +144,10 @@ theorem renyiDiv_comp_right_le_of_nonneg {α : ℝ} (hα : 0 ≤ α) (P Q : Meas
   exact renyiDiv_map_le_of_nonneg hα _ _ measurable_snd.aemeasurable measurable_snd.aemeasurable
 
 /-- **Data processing inequality** for the Rényi divergence and a Markov kernel: for probability
-measures `P` and `Q` and every order `α`, `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)` (van Erven and
-Harremoës, Theorem 1 and Example 2). -/
+measures `P` and `Q`, `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)`. This is the data processing inequality
+of van Erven and Harremoës (Theorem 1 and Example 2) for `0 < α`, `α ≠ 1`. At `α = 1` and
+`α ≤ 0` it concerns the conventional values of `renyiDiv`, not the source's inequality: at
+`α = 0` and `α = 1` both sides are `0`. -/
 theorem renyiDiv_comp_right_le (α : ℝ) (P Q : Measure X) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
     renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q) ≤ renyiDiv α P Q := by

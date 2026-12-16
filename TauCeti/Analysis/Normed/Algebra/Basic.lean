@@ -18,9 +18,9 @@ This file collects basic constructions and lemmas for normed algebras:
 * `TauCeti.normedAlgebraRatOfReal`: much of Mathlib's API for `NormedSpace.exp` (for example
   `NormedSpace.exp_continuous`) assumes a normed `ℚ`-algebra; this names the restriction of scalars
   that makes every real normed algebra a normed `ℚ`-algebra so files can enable it locally.
-* `TauCeti.norm_algebraMap_le_of_norm_one_le_one`: in a seminormed `R`-algebra `A` with a
-  contractive scalar action and `‖(1 : A)‖ ≤ 1`, the structure map satisfies
-  `‖algebraMap R A a‖ ≤ ‖a‖`.
+* `TauCeti.norm_algebraMap_le_norm_one_mul` and `TauCeti.norm_algebraMap_le_of_norm_one_le_one`:
+  in a seminormed `R`-algebra `A` with a contractive scalar action, the structure map satisfies
+  `‖algebraMap R A a‖ ≤ ‖(1 : A)‖ * ‖a‖`, so it is contractive when `‖(1 : A)‖ ≤ 1`.
 * `TauCeti.eq_zero_of_norm_sub_one_lt_one_of_mul_eq_neg_mul`: in a normed ring that is a real
   normed space, an element anticommuting with an element within distance `< 1` of `1` vanishes.
   `TauCeti.apply_eq_zero_of_mul_eq_neg_mul` is its form for operators on a complex normed space
@@ -34,13 +34,20 @@ public section
 
 namespace TauCeti
 
+/-- In a seminormed `R`-algebra `A` with a contractive scalar action, the structure map is
+bounded by the norm of the identity: `‖algebraMap R A a‖ ≤ ‖(1 : A)‖ * ‖a‖`. -/
+theorem norm_algebraMap_le_norm_one_mul {R A : Type*} [SeminormedCommRing R]
+    [SeminormedRing A] [Algebra R A] [IsBoundedSMul R A] (a : R) :
+    ‖algebraMap R A a‖ ≤ ‖(1 : A)‖ * ‖a‖ := by
+  rw [Algebra.algebraMap_eq_smul_one, mul_comm]
+  exact norm_smul_le a (1 : A)
+
 /-- In a seminormed `R`-algebra `A` with a contractive scalar action and `‖(1 : A)‖ ≤ 1`, the
 structure map is contractive: `‖algebraMap R A a‖ ≤ ‖a‖`. -/
 theorem norm_algebraMap_le_of_norm_one_le_one {R A : Type*} [SeminormedCommRing R]
     [SeminormedRing A] [Algebra R A] [IsBoundedSMul R A] (h1 : ‖(1 : A)‖ ≤ 1) (a : R) :
-    ‖algebraMap R A a‖ ≤ ‖a‖ := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  exact (norm_smul_le a (1 : A)).trans (mul_le_of_le_one_right (norm_nonneg a) h1)
+    ‖algebraMap R A a‖ ≤ ‖a‖ :=
+  (norm_algebraMap_le_norm_one_mul a).trans (mul_le_of_le_one_left (norm_nonneg a) h1)
 
 variable {R : Type*} [SeminormedRing R] [NormedAlgebra ℝ R]
 
