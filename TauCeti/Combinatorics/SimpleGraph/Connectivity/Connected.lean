@@ -235,6 +235,11 @@ theorem natCard_connectedComponent_bot {V : Type*} :
     ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
       fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
 
+/-- Every connected component of a graph is the component of a vertex. -/
+theorem connectedComponentMk_surjective {V : Type*} (G : SimpleGraph V) :
+    Function.Surjective G.connectedComponentMk :=
+  Quot.mk_surjective
+
 /-- On a finite vertex type, a graph with an edge has fewer connected components than vertices. -/
 theorem natCard_connectedComponent_lt_of_adj {V : Type*} [Finite V] {G : SimpleGraph V}
     {v w : V} (h : G.Adj v w) : Nat.card G.ConnectedComponent < Nat.card V := by
@@ -242,7 +247,7 @@ theorem natCard_connectedComponent_lt_of_adj {V : Type*} [Finite V] {G : SimpleG
   have := Fintype.ofFinite G.ConnectedComponent
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   exact Fintype.card_lt_of_surjective_not_injective G.connectedComponentMk
-    (Quot.mk_surjective (r := G.Reachable))
+    G.connectedComponentMk_surjective
     fun hinj ↦ h.ne (hinj (ConnectedComponent.connectedComponentMk_eq_of_adj h))
 
 /-- A graph whose support has an infinite complement has infinitely many connected components,
