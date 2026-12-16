@@ -194,8 +194,10 @@ def normalize : RigidObject α → WindingWord α
 @[simp] theorem normalize_leftDual (X : RigidObject α) :
     normalize X.leftDual = (normalize X).leftDual := by rfl
 
+-- Exposed so that the boundaries of substituted morphism expressions, such as those of
+-- `DualitySignature.FreeRigid.Hom.subst`, reduce definitionally on tensors, units and duals.
 /-- Replace each generating object by an arbitrary formal rigid object. -/
-def subst (f : α → RigidObject β) : RigidObject α → RigidObject β
+@[expose] def subst (f : α → RigidObject β) : RigidObject α → RigidObject β
   | .of a => f a
   | .unit => .unit
   | .tensor X Y => (subst f X).tensor (subst f Y)

@@ -32,11 +32,17 @@ products of the coefficients `(f i).coeff (l i)` (`Polynomial.coeff_prod`), as f
 A product of monomials over a list is the monomial of the summed degrees and the ordered product
 of the coefficients.
 
+The coefficient of `Xⁿ` in a sum `∑ e ∈ u, X ^ e` of pairwise distinct monomials is `1` if
+`n ∈ u` and `0` otherwise (`Polynomial.coeff_sum_X_pow`).
+
 This file also groups products of linear factors according to their constant terms, records
 that a sum `∑ j ∈ range N, C (c j) * X ^ (N - j)` has no constant term, bounds by `n` the degree
 of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R`
 (`Polynomial.natDegree_sum_fin_monomial_le`), and computes the degree
 of geometric sums of mixed powers of equal-degree monic polynomials.
+
+The product of a list of monic polynomials is monic, of degree the sum of the degrees
+(`Polynomial.monic_prod_map`, `Polynomial.natDegree_prod_map`).
 
 A finite product of powers `(X - a i) ^ m i` of linear factors is monic of degree `∑ i, m i`, and
 a power of a linear factor splits off a product of linear factors over a multiset in which its
@@ -91,6 +97,11 @@ theorem natDegree_sum_fin_monomial_le {n : ℕ} (f : Fin (n + 1) → R) :
     (∑ i : Fin (n + 1), monomial i (f i)).natDegree ≤ n :=
   natDegree_sum_le_of_forall_le _ _ fun i _ =>
     (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
+
+/-- The coefficient of `X ^ n` in `∑ e ∈ u, X ^ e` is `1` if `n ∈ u` and `0` otherwise. -/
+theorem coeff_sum_X_pow (u : Finset ℕ) (n : ℕ) :
+    (∑ e ∈ u, (X : R[X]) ^ e).coeff n = if n ∈ u then 1 else 0 := by
+  simp only [finsetSum_coeff, coeff_X_pow, sum_ite_eq]
 
 end Semiring
 
@@ -161,6 +172,32 @@ theorem multiset_prod_X_sub_C_map_mul_comp (s : Multiset R) (u : R) :
     ring
 
 end ProdXSubCPow
+
+section MonicListProd
+
+variable {ι R : Type*} [Semiring R] {F : ι → R[X]} {d : ι → ℕ}
+
+/-- The product of the image of a list under `F` is monic when every `F b`, `b ∈ L`, is. -/
+theorem monic_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic) : (L.map F).prod.Monic := by
+  induction L with
+  | nil => simp
+  | cons b L ih =>
+    rw [List.map_cons, List.prod_cons]
+    exact (hF b (by simp)).mul (ih fun c hc ↦ hF c (by simp [hc]))
+
+/-- The product of the image of a list under `F` has degree the sum of the degrees `d b` when every
+`F b`, `b ∈ L`, is monic of degree `d b`. -/
+theorem natDegree_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic)
+    (hd : ∀ b ∈ L, (F b).natDegree = d b) : (L.map F).prod.natDegree = (L.map d).sum := by
+  induction L with
+  | nil => simp
+  | cons b L ih =>
+    have hL : ∀ c ∈ L, (F c).Monic := fun c hc ↦ hF c (by simp [hc])
+    rw [List.map_cons, List.prod_cons, List.map_cons, List.sum_cons,
+      (hF b (by simp)).natDegree_mul (monic_prod_map hL), hd b (by simp),
+      ih hL fun c hc ↦ hd c (by simp [hc])]
+
+end MonicListProd
 
 variable {ι R : Type*} [CommSemiring R]
 

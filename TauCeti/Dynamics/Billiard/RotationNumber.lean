@@ -272,7 +272,7 @@ theorem rotationNumber_neg (hχ : ContDiff ℝ 2 χ) :
   have hgf : ∀ x, g (f x) = x + 1 := fun x ↦ by
     obtain ⟨y, hy⟩ := (g.continuous_iff_surjective).1 (h.continuous_circleLift hχ) x
     rw [← hy, hfg, g.map_add_one]
-  have hcomm : Commute f g := CircleDeg1Lift.commute_iff_commute.2 fun x ↦ by rw [hfg, hgf]
+  have hcomm : Commute f g := CircleDeg1Lift.commute_iff_functionCommute.2 fun x ↦ by rw [hfg, hgf]
   have htr : f * g = (CircleDeg1Lift.translate (Multiplicative.ofAdd 1) : CircleDeg1Lift) :=
     CircleDeg1Lift.ext fun x ↦ by
       rw [CircleDeg1Lift.mul_apply, hfg, CircleDeg1Lift.translate_apply, add_comm]

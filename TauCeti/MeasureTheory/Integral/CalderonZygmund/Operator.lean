@@ -60,7 +60,7 @@ basic theorems about this class.
   so extends uniquely to a bounded complex-linear operator on `Lᵖ(V, F)` of norm at most
   `A ‖b‖_{BMO}` (`TauCeti.HasStandardKernel.exists_continuousLinearMap_apply_ae_eq_smul_sub`). On
   a ball `B(x₀, r)` the commutator applied to functions carried by the ball is bounded by the VMO
-  modulus of `b` at the scale `16 √n r`
+  modulus `η_b(r)` of `b` at the scale of the ball
   (`TauCeti.HasStandardKernel.exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le`), so it
   is small on small balls when `b` has vanishing mean oscillation. The constant `A` depends only
   on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`
@@ -344,7 +344,7 @@ theorem mono_exponent (h : HasStandardKernel T K C δ) {δ' : ℝ} (hδ' : 0 < �
       rw [Real.rpow_add hd, Real.div_rpow dist_nonneg hd.le]
       field_simp
     rw [key, key]
-    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ C.property) (by positivity)
+    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ C.val_nonneg) (by positivity)
     exact Real.rpow_le_rpow_of_exponent_ge' (div_nonneg dist_nonneg hd.le)
       ((div_le_one hd).2 (by linarith [dist_nonneg (x := y) (y := y')])) hδ'.le hδ
   ae_apply_eq_integral := h.ae_apply_eq_integral
@@ -578,7 +578,7 @@ theorem adjoint (h : HasStandardKernel T K C δ) :
       ⟨C * r ^ (-(Module.finrank ℝ V : ℝ)), fun x y hxy ↦
         (h.norm_opKernel_le x y (dist_pos.1 (hr.trans_le hxy))).trans
           (mul_le_mul_of_nonneg_left
-            (Real.rpow_le_rpow_of_nonpos hr hxy (neg_nonpos.2 (Nat.cast_nonneg _))) C.property)⟩
+            (Real.rpow_le_rpow_of_nonpos hr hxy (neg_nonpos.2 (Nat.cast_nonneg _))) C.val_nonneg)⟩
     filter_upwards [ContinuousLinearMap.ae_adjoint_apply_eq_integral T
       h.stronglyMeasurable_opKernel hk h.ae_apply_eq_integral_opKernel g hs hg] with x hx hxs
     simp_rw [hx hxs, adjoint_opKernel]
@@ -926,7 +926,7 @@ be a Calderón–Zygmund operator with constant `C`, exponent `δ` and `‖T‖ 
 `n`-dimensional space `V`. Then for every locally integrable `b : V → ℝ`, every ball
 `B = B(x₀, r)` and all `f, g ∈ L²` with `f` vanishing off `B` and `g = b f`,
 
-`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(16 √n r) ‖f‖_p`,
+`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(r) ‖f‖_p`,
 
 where `η_b` is the VMO modulus of `b`, bounded here by `N`. For `b` of vanishing mean oscillation
 the commutator is therefore small on small balls, uniformly in their centre and in the operator. -/
@@ -936,7 +936,7 @@ theorem
     ∃ A : ℝ≥0, ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
       (K : V → V → ℂ), ‖T‖ ≤ M → HasStandardKernel T K C δ →
       ∀ {b : V → ℝ} {N : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
-      vmoModulus b volume (16 * √(Module.finrank ℝ V : ℝ) * r) ≤ N →
+      vmoModulus b volume r ≤ N →
       ∀ f g : Lp F 2 (volume : Measure V), (∀ᵐ y, y ∉ ball x₀ r → f y = 0) →
       g =ᵐ[volume] (fun y ↦ b y • f y) →
       eLpNorm (fun y ↦ b y • T f y - T g y) p (volume.restrict (ball x₀ r)) ≤
@@ -956,7 +956,7 @@ There is a constant `A` with the following property. For every locally integrabl
 every ball `B = B(x₀, r)` of the `n`-dimensional space `V` and all `f, g ∈ L²` with `f` vanishing
 off `B` and `g = b f`,
 
-`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(16 √n r) ‖f‖_p`,
+`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(r) ‖f‖_p`,
 
 where `η_b` is the VMO modulus of `b`, bounded here by `N`. The constant depends only on `p`, `C`,
 `δ`, `‖T‖` and the dimension of `V`
@@ -964,7 +964,7 @@ where `η_b` is the VMO modulus of `b`, bounded here by `N`. The constant depend
 theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le (h : HasStandardKernel T K C δ)
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ A : ℝ≥0, ∀ {b : V → ℝ} {N : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
-      vmoModulus b volume (16 * √(Module.finrank ℝ V : ℝ) * r) ≤ N →
+      vmoModulus b volume r ≤ N →
       ∀ f g : Lp F 2 (volume : Measure V), (∀ᵐ y, y ∉ ball x₀ r → f y = 0) →
       g =ᵐ[volume] (fun y ↦ b y • f y) →
       eLpNorm (fun y ↦ b y • T f y - T g y) p (volume.restrict (ball x₀ r)) ≤

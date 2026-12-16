@@ -1,0 +1,87 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Star.Free
+public import TauCeti.RingTheory.GradedAlgebra.Rescale
+
+import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.Star.Free
+
+/-!
+# Diagonal rescaling of a free algebra
+
+Scaling each generator by a scalar extends to an algebra endomorphism. For homogeneous
+generators, rescaling by a character of the degrees is such a diagonal endomorphism.
+-/
+
+public section
+
+noncomputable section
+
+namespace FreeAlgebra
+
+variable {R I : Type*} [CommSemiring R]
+
+/-- The free algebra endomorphism sending each generator to its scalar multiple. -/
+def diagScale (c : I → R) : FreeAlgebra R I →ₐ[R] FreeAlgebra R I :=
+  lift R fun j => c j • ι R j
+
+@[simp]
+theorem diagScale_ι (c : I → R) (j : I) : diagScale c (ι R j) = c j • ι R j :=
+  lift_ι_apply _ _
+
+/-- When the free generators are homogeneous, rescaling by a character of the degrees
+agrees with diagonal scaling by its values on the generator degrees. -/
+theorem rescale_toAlgHom_eq_diagScale {G : Type*} [AddMonoid G] [DecidableEq G]
+    (𝒯 : G → Submodule R (FreeAlgebra R I)) [GradedAlgebra 𝒯]
+    {deg : I → G} (hι : ∀ i, ι R i ∈ 𝒯 (deg i)) (φ : AddChar G R) :
+    (TauCeti.GradedAlgebra.rescale 𝒯 φ).toAlgHom = diagScale (fun j => φ (deg j)) := by
+  ext j
+  simp only [Function.comp_apply, diagScale_ι, GradedAlgHom.coe_toAlgHom,
+    TauCeti.GradedAlgebra.rescale_of_mem _ _ (hι j)]
+
+@[simp]
+theorem diagScale_one : diagScale (1 : I → R) = AlgHom.id R (FreeAlgebra R I) := by
+  ext; simp
+
+theorem diagScale_comp_diagScale (c d : I → R) :
+    (diagScale c).comp (diagScale d) = diagScale (c * d) := by
+  ext; simp [smul_smul, mul_comm]
+
+@[simp]
+theorem diagScale_diagScale (c d : I → R) (x : FreeAlgebra R I) :
+    diagScale c (diagScale d x) = diagScale (c * d) x :=
+  DFunLike.congr_fun (diagScale_comp_diagScale c d) x
+
+/-- Two diagonal scalings commute. -/
+theorem diagScale_comm (c d : I → R) (x : FreeAlgebra R I) :
+    diagScale c (diagScale d x) = diagScale d (diagScale c x) := by
+  rw [diagScale_diagScale, diagScale_diagScale, mul_comm]
+
+/-- A diagonal scaling does not change the constant term. -/
+@[simp]
+theorem algebraMapInv_diagScale (c : I → R) (x : FreeAlgebra R I) :
+    algebraMapInv (diagScale c x) = algebraMapInv x :=
+  DFunLike.congr_fun (show algebraMapInv.comp (diagScale c) = algebraMapInv by ext; simp) x
+
+/-- A diagonal scaling multiplies a word by the product of the scalars of its letters. -/
+theorem diagScale_list_prod (c : I → R) (u : List I) :
+    diagScale c (u.map (ι R)).prod = (u.map c).prod • (u.map (ι R)).prod := by
+  induction u with
+  | nil => simp
+  | cons j u ih => simp [ih, smul_smul, mul_comm]
+
+/-- Diagonal scalings commute with word reversal. -/
+theorem star_diagScale (c : I → R) (x : FreeAlgebra R I) :
+    star (diagScale c x) = diagScale c (star x) := by
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simp
+  | grade1 j => simp [Algebra.smul_def, Algebra.commutes]
+  | mul x y hx hy => simp [hx, hy]
+  | add x y hx hy => simp [hx, hy]
+
+end FreeAlgebra

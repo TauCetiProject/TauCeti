@@ -456,6 +456,14 @@ end TauCeti
 
 namespace Complex
 
+/-- The square of `1 + i`. -/
+theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
+  linear_combination I_sq
+
+/-- The square of `1 - i`. -/
+theorem one_sub_I_sq : (1 - I) ^ 2 = -(2 * I) := by
+  linear_combination I_sq
+
 open ComplexConjugate
 
 /-- A nonzero complex number divided by its conjugate has norm one. -/
@@ -965,7 +973,7 @@ for every sum of squares `s`), such as `ℝ` or any linearly ordered ring: it wo
 `1 + I * I = 0` to `1 + f I * f I = 0`. -/
 instance instIsEmptyRingHom {R : Type*} [NonAssocSemiring R] [IsSemireal R] :
     IsEmpty (ℂ →+* R) :=
-  ⟨fun f => IsSemireal.one_add_ne_zero (IsSumSq.mul_self (f I)) <| by
+  ⟨fun f => IsSumSq.one_add_ne_zero (IsSumSq.mul_self (f I)) <| by
     rw [← map_one f, ← map_mul, ← map_add, I_mul_I, add_neg_cancel, map_zero]⟩
 
 /-- An `n`-th root `z`, `n ≠ 0`, of a complex number `w` with `w * conj w = 1` lies on the unit

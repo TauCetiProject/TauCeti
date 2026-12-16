@@ -46,7 +46,7 @@ theorem fderiv_fderiv_prod_hermiteFunction_comp_mul_apply_single_single [Decidab
         (Pi.single i 1) (Pi.single i 1) =
       c i ^ 2 * ((c i * x i) ^ 2 - (2 * k i + 1)) *
         ∏ j, hermiteFunction (k j) (c j * x j) := by
-  rw [fderiv_fderiv_prod_comp_eval_apply_single_single
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_single_self
       (φ := fun j y ↦ hermiteFunction (k j) (c j * y))
       (fun j ↦ ((contDiff_hermiteFunction (k j)).of_le le_top |>.comp
         (contDiff_const.mul contDiff_id)).contDiffAt) i,

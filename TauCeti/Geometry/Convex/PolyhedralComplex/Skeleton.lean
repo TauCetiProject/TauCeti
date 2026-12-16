@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.OpenSimplex
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Analysis.Normed.Affine.Triangle
 
 import TauCeti.Analysis.Convex.Polyhedron.Facet
@@ -24,6 +25,11 @@ This isolates one wall or joint for studying local crossings or small loops arou
 The same ball isolates the center in every complementary affine slice, whose dimension is
 the cell codimension. For a joint, the slice contains a small centered triangle with vertices
 off the walls. No boundedness or salience is required.
+
+A point of the codimension-`k` skeleton off the codimension-`(k + 1)` skeleton lies in the
+relative interior of a cell of exact codimension `k`. The isolation data of a triangle transverse
+to a joint, meeting the codimension-two skeleton at one relative interior point of both and
+meeting only cells containing the joint, are packaged as `IsJointMeridian`.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Strata.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -135,6 +141,21 @@ theorem cellsOfCodimension_subset_cells_codimensionGE
   obtain ⟨hPC, hdim⟩ := mem_cellsOfCodimension.mp hP
   exact mem_cells_codimensionGE.mpr ⟨hPC, hdim.le⟩
 
+/-- A point of the codimension-`k` skeleton outside the codimension-`(k + 1)` skeleton lies in
+the relative interior of a cell of codimension exactly `k`. -/
+theorem exists_mem_cellsOfCodimension_mem_intrinsicInterior (C : FinitePolyhedralComplex h)
+    {k : ℕ} {q : V} (hq : q ∈ (C.codimensionGE k).support)
+    (hq' : q ∉ (C.codimensionGE (k + 1)).support) :
+    ∃ P ∈ C.cellsOfCodimension k, q ∈ intrinsicInterior ℝ P := by
+  obtain ⟨P, hP, hqP⟩ := mem_support.mp hq
+  obtain ⟨hPC, hdim⟩ := mem_cells_codimensionGE.mp hP
+  have hlt : Module.finrank ℝ V < Module.finrank ℝ (affineSpan ℝ P).direction + (k + 1) :=
+    lt_of_not_ge fun hd => hq' (mem_support.mpr ⟨P, mem_cells_codimensionGE.mpr ⟨hPC, hd⟩, hqP⟩)
+  refine ⟨P, mem_cellsOfCodimension.mpr ⟨hPC, by omega⟩, ?_⟩
+  rw [← intrinsicClosure_sdiff_intrinsicFrontier]
+  exact ⟨subset_intrinsicClosure hqP,
+    fun hf => hq' (C.intrinsicFrontier_subset_support_codimensionGE_succ hP hf)⟩
+
 /-- If a set avoids the codimension-three skeleton and its direction is disjoint from a joint's
 direction, a nonempty intersection consists of a single point in the joint's relative interior.
 
@@ -200,6 +221,71 @@ theorem support_codimensionGE_subset (C : FinitePolyhedralComplex h) (k : ℕ) :
 theorem support_codimensionGE_antitone (C : FinitePolyhedralComplex h) :
     Antitone (fun k => (C.codimensionGE k).support) :=
   fun _ _ hkl => (C.codimensionGE_isSubcomplex_codimensionGE hkl).isWeakRefinement.support_subset
+
+section JointMeridian
+
+open Set
+
+variable {C : FinitePolyhedralComplex h}
+
+/-- The filled triangle on `a`, `b`, `c` meets the codimension-two skeleton at a point in the
+relative interiors of both the triangle and `J`, spans a transverse plane and meets only cells
+containing `J`. Either orientation of the triangle is allowed. -/
+structure IsJointMeridian (C : FinitePolyhedralComplex h) (J : C.joints) (a b c : V) : Prop where
+  /-- The plane of the triangle complements the direction of the joint. -/
+  transverse : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ {a, b, c})
+  /-- The intersection is a single point in the relative interiors of the joint and triangle. -/
+  inter_skeleton : ∃ p ∈ intrinsicInterior ℝ (J : Set V),
+    p ∈ intrinsicInterior ℝ (convexHull ℝ {a, b, c}) ∧
+    convexHull ℝ {a, b, c} ∩ (C.codimensionGE 2).support = {p}
+  /-- Every cell meeting the triangle contains the joint. -/
+  incident : ∀ Q ∈ C.cells, (convexHull ℝ {a, b, c} ∩ Q).Nonempty → (J : Set V) ⊆ Q
+
+/-- An isolating meridian misses the relative frontier of its joint. -/
+theorem IsJointMeridian.disjoint_intrinsicFrontier {J : C.joints} {a b c : V}
+    (hs : C.IsJointMeridian J a b c) :
+    Disjoint (convexHull ℝ {a, b, c}) (intrinsicFrontier ℝ (J : Set V)) := by
+  obtain ⟨p, hp, -, he⟩ := hs.inter_skeleton
+  have hfront := C.intrinsicFrontier_subset_support_codimensionGE_succ
+    (C.cellsOfCodimension_subset_cells_codimensionGE 2 J.property)
+  refine disjoint_left.mpr fun x hx hxf => ?_
+  have hxs := C.support_codimensionGE_antitone (by decide : 2 ≤ 3) (hfront hxf)
+  have hxp := mem_singleton_iff.mp (he ▸ mem_inter hx hxs)
+  subst x
+  rw [← intrinsicClosure_sdiff_intrinsicInterior] at hxf
+  exact hxf.2 hp
+
+/-- An isolating meridian misses every other joint. -/
+theorem IsJointMeridian.disjoint_joint_of_ne {J Q : C.joints} {a b c : V}
+    (hs : C.IsJointMeridian J a b c) (hne : Q ≠ J) :
+    Disjoint (convexHull ℝ {a, b, c}) (Q : Set V) := by
+  refine disjoint_left.mpr fun x hx hxQ => hne (Subtype.ext ?_)
+  obtain ⟨hJC, hdJ⟩ := mem_cellsOfCodimension.mp J.property
+  obtain ⟨hQC, hdQ⟩ := mem_cellsOfCodimension.mp Q.property
+  exact (C.eq_of_subset_of_finrank_direction_le hJC hQC
+    (hs.incident Q hQC ⟨x, hx, hxQ⟩) (by omega)).symm
+
+/-- Reversing the vertex order preserves the underlying isolating meridian. -/
+theorem IsJointMeridian.swap {J : C.joints} {a b c : V} (hs : C.IsJointMeridian J a b c) :
+    C.IsJointMeridian J a c b := by
+  have he : ({a, c, b} : Set V) = {a, b, c} := by rw [pair_comm c b]
+  exact ⟨by simpa only [he] using hs.transverse,
+    by simpa only [he] using hs.inter_skeleton, by simpa only [he] using hs.incident⟩
+
+/-- The vertex triple of an isolating meridian is affinely independent. -/
+theorem IsJointMeridian.affineIndependent {J : C.joints} {a b c : V}
+    (hs : C.IsJointMeridian J a b c) : AffineIndependent ℝ (![a, b, c] : Fin 3 → V) := by
+  let := h.finiteDimensional
+  have hdim := (mem_cellsOfCodimension.mp J.property).2
+  have hrank := Submodule.finrank_add_eq_of_isCompl hs.transverse
+  have hpoints : range (![a, b, c] : Fin 3 → V) = {a, b, c} := by
+    rw [Fin.range_fin_three]
+    simp
+  refine (affineIndependent_iff_finrank_vectorSpan_eq ℝ _ (Fintype.card_fin 3)).mpr ?_
+  rw [hpoints]
+  omega
+
+end JointMeridian
 
 /-- A relative interior point of a cell avoids every skeleton of strictly larger
 codimension. -/

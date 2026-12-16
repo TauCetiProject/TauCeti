@@ -216,7 +216,7 @@ private theorem value_adjointZerothOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ
   rw [hy, ← hv, C.chartValueL_lowerOrderL μ q 0 i w]
 
 omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] in
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] [RiemannianBundle V] in
 private theorem value_adjointFirstOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ F))
     (w : A.tangentHom.sectionChartData.SobolevData μ q 1) :
     (Wkp.value 0 (adjointFirstOrderL A μ q i j w) : ℂ → ℝ)
@@ -238,7 +238,7 @@ private theorem value_adjointFirstOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ 
     simpa only [adjointDerivCoordL, ContinuousLinearMap.comp_apply] using h
   filter_upwards [heval] with y hy
   rw [Wkp.value_zero, hy, derivCoordAtOneL_apply]
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_smul, smul_apply, smul_eq_mul]
 
 private theorem value_adjointChartL_ae (i : Fin A.n) (j : Fin (finrank ℝ F))
     (w : A.tangentHom.sectionChartData.SobolevData μ q 1) :
@@ -255,7 +255,7 @@ private theorem value_adjointChartL_ae (i : Fin A.n) (j : Fin (finrank ℝ F))
     (adjointFirstOrderL A μ q i j w)).trans ?_
   filter_upwards [value_adjointZerothOrderL_ae A hD cov hDs hJ hV μ q i j w,
     value_adjointFirstOrderL_ae A μ q i j w] with y hz hd
-  simp only [Pi.sub_apply, hz, hd, map_sub, Finsupp.sub_apply]
+  simp only [Pi.sub_apply, hz, hd, map_sub, sub_apply]
 
 /-- The adjoint of a Sobolev `(0,1)`-form, as a tuple of chart data. -/
 private def adjointDataL : zeroOneSobolevSections A μ q 1 →L[ℝ]

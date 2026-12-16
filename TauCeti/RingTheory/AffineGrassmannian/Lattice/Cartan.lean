@@ -76,16 +76,17 @@ variable {B K : Type*} [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K
 submodule is `TauCeti.diagonalLattice k hξ` (`TauCeti.ProjectiveLattice.toSubmodule_diagonal`). -/
 noncomputable def diagonal (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
     ProjectiveLattice B K (n → K) :=
-  diagGL (fun i ↦ hξ.unit ^ k i) • standard B K n
+  GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ k i) • standard B K n
 
 theorem diagGL_smul_standard (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
-    diagGL (fun i ↦ hξ.unit ^ k i) • standard B K n = diagonal k hξ :=
+    GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ k i) • standard B K n = diagonal k hξ :=
   (rfl)
 
 @[simp]
 theorem mem_diagonal {k : n → ℤ} {hξ : IsUnit (algebraMap B K ξ)} {v : n → K} :
     v ∈ diagonal k hξ ↔ ∀ i, ∃ b : B, v i = (hξ.unit ^ k i : Kˣ) * algebraMap B K b := by
-  rw [← diagGL_smul_standard, mem_GL_smul, ← map_inv, diagGL_coe, mem_standard]
+  rw [← diagGL_smul_standard, mem_GL_smul, ← map_inv, GeneralLinearGroup.coe_diagonal_apply,
+      mem_standard]
   simp only [mulVec_diagonal, Set.mem_range]
   refine forall_congr' fun i ↦ exists_congr fun b ↦ ?_
   rw [eq_comm, Pi.inv_apply, Units.inv_mul_eq_iff_eq_mul]
@@ -110,7 +111,7 @@ theorem diagonal_const (m : ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
 
 /-- `diag(ξ^a)` sends the lattice of `b` to the lattice of `a + b`. -/
 theorem diagGL_smul_diagonal (a b : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
-    diagGL (fun i ↦ hξ.unit ^ a i) • diagonal b hξ = diagonal (a + b) hξ := by
+    GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ a i) • diagonal b hξ = diagonal (a + b) hξ := by
   rw [← diagGL_smul_standard, ← diagGL_smul_standard, smul_smul, ← map_mul]
   congr 2
   funext i
@@ -275,7 +276,8 @@ theorem eq_of_monotone_of_map_smul_diagonal_eq (hϖ : Irreducible ϖ)
       GeneralLinearGroup.map (algebraMap R K) g' • diagonal b hξ) : a = b := by
   set φ := GeneralLinearGroup.map (n := Fin n) (algebraMap R K)
   -- `diag(ϖ^b)⁻¹ (φ g')⁻¹ (φ g) diag(ϖ^a)` fixes the standard lattice, so it is integral.
-  have hs : (diagGL fun i ↦ hξ.unit ^ b i)⁻¹ * (φ g')⁻¹ * φ g * diagGL (fun i ↦ hξ.unit ^ a i) ∈
+  have hs : (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i)⁻¹ * (φ g')⁻¹ * φ g *
+      GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ a i) ∈
       MulAction.stabilizer (GL (Fin n) K) (standard R K (Fin n)) := by
     rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, mul_smul, diagGL_smul_standard, h,
       smul_smul (φ g')⁻¹, inv_mul_cancel, one_smul, ← diagGL_smul_standard, inv_smul_smul]

@@ -28,7 +28,9 @@ The coordinates of a polynomial in the monomial basis `MvPolynomial.basisMonomia
 coefficients (`MvPolynomial.basisMonomials_repr_apply`). Correspondingly, any `R`-linear map on
 `MvPolynomial σ R` expands over the support of a polynomial in terms of its values on monomials
 (`MvPolynomial.linearMap_apply_eq_sum_coeff_smul`), yielding a monomial divisibility criterion for
-linear forms (`MvPolynomial.dvd_dual_apply_of_forall_monomial`). On product variable types `ι × σ`
+linear forms (`MvPolynomial.dvd_dual_apply_of_forall_monomial`), and over `ℤ` the monomials
+generate the polynomial ring as an additive group
+(`MvPolynomial.addSubgroupClosure_range_monomial_one`). On product variable types `ι × σ`
 with `ι` finite, every monomial factors as the product of the renamed monomials of its curried
 slices (`MvPolynomial.monomial_eq_prod_rename_curry`). For polynomials `p` and `q` in two
 disjoint sets of variables, the coefficients of `p * q` are products of coefficients of `p` and `q`
@@ -40,6 +42,8 @@ disjoint sets of variables, the coefficients of `p * q` are products of coeffici
 * `AlgHom.Finite.aeval_comp_of_surjective`: `(MvPolynomial.aeval x).Finite` implies
   `(MvPolynomial.aeval (x ∘ e)).Finite` when `e` is surjective.
 * `MvPolynomial.basisMonomials_repr_apply`: coordinates in the monomial basis are coefficients.
+* `MvPolynomial.addSubgroupClosure_range_monomial_one`: the monomials generate `ℤ[σ]` as an
+  additive group.
 * `MvPolynomial.linearMap_apply_eq_sum_coeff_smul`: any `R`-linear map on `MvPolynomial σ R`
   expands as a sum over `ψ.support` of `ψ.coeff α • m (monomial α 1)`.
 * `MvPolynomial.dvd_dual_apply_of_forall_monomial`: divisibility criterion for a linear form on
@@ -72,6 +76,12 @@ theorem smul_monomial_one {σ R : Type*} [CommSemiring R] (ν : σ →₀ ℕ) (
     c • monomial ν (1 : R) = monomial ν c := by
   simp [smul_monomial]
 
+/-- The monomials `xˢ` generate the integral polynomial ring `ℤ[σ]` as an additive group. -/
+theorem addSubgroupClosure_range_monomial_one {σ : Type*} :
+    AddSubgroup.closure (Set.range fun s : σ →₀ ℕ => (monomial s 1 : MvPolynomial σ ℤ)) = ⊤ := by
+  rw [← Submodule.span_int_eq_addSubgroupClosure, ← coe_basisMonomials, Module.Basis.span_eq,
+    Submodule.top_toAddSubgroup]
+
 /-- An `R`-linear map on `MvPolynomial σ R` is determined by its values on monomials:
 `m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1)`. -/
 theorem linearMap_apply_eq_sum_coeff_smul {σ R M : Type*} [CommSemiring R] [AddCommMonoid M]
@@ -103,12 +113,12 @@ theorem monomial_eq_prod_rename_curry {ι σ R : Type*} [Fintype ι] [CommSemiri
   rw [← monomial_sum_one]
   refine congrArg (monomial · 1) ?_
   ext ⟨j, v⟩
-  conv_rhs => rw [← Finsupp.applyAddHom_apply, map_sum]
+  conv_rhs => rw [← FunLike.evalAddMonoidHom_apply, map_sum]
   rw [Finset.sum_eq_single j]
-  · rw [Finsupp.applyAddHom_apply, Finsupp.mapDomain_apply_of_injective (Prod.mk_right_injective j),
-      Finsupp.curry_apply]
+  · rw [FunLike.evalAddMonoidHom_apply,
+      Finsupp.mapDomain_apply_of_injective (Prod.mk_right_injective j), Finsupp.curry_apply]
   · intro i _ hij
-    rw [Finsupp.applyAddHom_apply, Finsupp.mapDomain_of_notMem_range]
+    rw [FunLike.evalAddMonoidHom_apply, Finsupp.mapDomain_of_notMem_range]
     rintro ⟨u, hu⟩
     exact hij (Prod.mk.inj hu).1
   · intro hj
@@ -124,15 +134,15 @@ theorem coeff_sumElim_rename_inl_mul_rename_inr {σ τ R : Type*} [CommSemiring 
   classical
   induction p using MvPolynomial.induction_on' with
   | add p p' hp hp' =>
-    simp only [map_add, add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hp']
+    simp only [map_add, add_mul, AddMonoidAlgebra.coeff_add, add_apply, hp, hp']
   | monomial s c =>
   induction q using MvPolynomial.induction_on' with
   | add q q' hq hq' =>
-    simp only [map_add, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hq, hq']
+    simp only [map_add, mul_add, AddMonoidAlgebra.coeff_add, add_apply, hq, hq']
   | monomial t c' =>
   rw [rename_monomial, rename_monomial, monomial_mul_monomial, ← Finsupp.sumElim_eq_add,
     coeff_monomial, coeff_monomial, coeff_monomial]
-  have hinj : s.sumElim t = a.sumElim b ↔ s = a ∧ t = b :=
+  have hinj : a.sumElim b = s.sumElim t ↔ a = s ∧ b = t :=
     Finsupp.sumFinsuppEquivProdFinsupp.symm.injective.eq_iff.trans Prod.mk_inj
   simp only [hinj, ite_and]
   split_ifs <;> simp

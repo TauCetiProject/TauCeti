@@ -50,6 +50,9 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
   `sigmoid y * (1 - sigmoid y) = exp (-y) / (1 + exp (-y)) ^ 2`;
 * `Real.exists_iteratedDeriv_sigmoid_eq_eval` — every derivative of the sigmoid is a polynomial
   in the sigmoid;
+* `TauCeti.lipschitzWith_sigmoid` — `sigmoid` is Lipschitz with constant `1 / 4`;
+* `Real.abs_sigmoid_sub_sigmoid_le_tanh` — the sharp modulus of continuity
+  `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`;
 * `Real.holderWith_sigmoid`, `Real.exists_abs_iteratedDeriv_sigmoid_le`,
   `Real.memHolder_iteratedDeriv_sigmoid` — `sigmoid` is `1`-Hölder of every exponent `α ≤ 1`, and
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
@@ -146,13 +149,59 @@ theorem sigmoid_mul_one_sub_sigmoid (y : ℝ) :
   rw [← sigmoid_neg, ← sigmoid_mul_rexp_neg, sigmoid_def]
   field
 
+end Real
+
+namespace TauCeti
+
+open Real
+
+/-- The sigmoid is Lipschitz with constant `1 / 4`, the maximum of its derivative
+`sigmoid (1 - sigmoid)`, attained at `0`. -/
+theorem lipschitzWith_sigmoid : LipschitzWith 4⁻¹ sigmoid := by
+  refine lipschitzWith_of_nnNorm_deriv_le differentiable_sigmoid fun x => ?_
+  have hnonneg := mul_nonneg (sigmoid_nonneg x) (sub_nonneg.2 (sigmoid_le_one x))
+  simp only [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, deriv_sigmoid,
+    abs_of_nonneg hnonneg, NNReal.coe_inv, NNReal.coe_ofNat]
+  nlinarith [sq_nonneg (2 * sigmoid x - 1)]
+
+end TauCeti
+
+namespace Real
+
+/-- **The sigmoid under a change of argument.** `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`,
+with equality when `x + y = 0`. Since `tanh t ≤ t` for `t ≥ 0`, this sharpens the Lipschitz
+bound `TauCeti.lipschitzWith_sigmoid`. -/
+theorem abs_sigmoid_sub_sigmoid_le_tanh (x y : ℝ) :
+    |Real.sigmoid x - Real.sigmoid y| ≤ Real.tanh (|x - y| / 4) := by
+  wlog hxy : y ≤ x generalizing x y
+  · rw [abs_sub_comm, abs_sub_comm x]
+    exact this y x (le_of_not_ge hxy)
+  rw [abs_of_nonneg (sub_nonneg.2 (Real.sigmoid_le hxy)), abs_of_nonneg (sub_nonneg.2 hxy)]
+  -- With `a = exp (-x)` and `s = exp ((x - y) / 4)`, `exp (-y) = a s ^ 4` and
+  -- `tanh ((x - y) / 4) = (s ^ 2 - 1) / (s ^ 2 + 1)`.
+  have ha : 0 < Real.exp (-x) := Real.exp_pos _
+  have hs : 1 ≤ Real.exp ((x - y) / 4) := Real.one_le_exp (by linarith)
+  have hy : Real.exp (-y) = Real.exp (-x) * Real.exp ((x - y) / 4) ^ 4 := by
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]
+    congr 1
+    push_cast
+    ring
+  have ht : Real.tanh ((x - y) / 4) =
+      (Real.exp ((x - y) / 4) ^ 2 - 1) / (Real.exp ((x - y) / 4) ^ 2 + 1) := by
+    rw [Real.tanh_eq, Real.exp_neg]
+    field_simp
+  rw [Real.sigmoid_def, Real.sigmoid_def, hy, ht]
+  generalize Real.exp (-x) = a at ha ⊢
+  generalize Real.exp ((x - y) / 4) = s at hs ⊢
+  rw [inv_sub_inv (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
+  -- The difference of the two sides is `(s ^ 2 - 1) (a s ^ 2 - 1) ^ 2 ≥ 0`.
+  have h1 : 0 ≤ s ^ 2 - 1 := by nlinarith
+  nlinarith [mul_nonneg h1 (sq_nonneg (a * s ^ 2 - 1))]
+
 /-- The sigmoid is `α`-Hölder with constant `1` for every exponent `α ≤ 1`. -/
 theorem holderWith_sigmoid {α : NNReal} (hα : α ≤ 1) : HolderWith 1 α sigmoid := by
-  have hL : LipschitzWith 1 sigmoid := by
-    refine lipschitzWith_of_nnNorm_deriv_le differentiable_sigmoid fun x => ?_
-    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, deriv_sigmoid, NNReal.coe_one,
-      abs_of_nonneg (mul_nonneg (sigmoid_nonneg x) (sub_nonneg.2 (sigmoid_le_one x)))]
-    nlinarith [sigmoid_nonneg x, sigmoid_le_one x]
+  have hL : LipschitzWith 1 sigmoid :=
+    TauCeti.lipschitzWith_sigmoid.weaken (inv_le_one_of_one_le₀ (by norm_num))
   have h₀ : HolderWith 1 0 sigmoid :=
     holderOnWith_univ.1 <| HolderOnWith.of_dist_le fun x _ y _ ↦ by
       rw [NNReal.coe_zero, rpow_zero, NNReal.coe_one, one_mul, Real.dist_eq, abs_le]

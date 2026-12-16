@@ -114,7 +114,7 @@ theorem exists_eq_mul_diagonalPoint_mul_inv_of_separable {L : Type*} [Field L] [
   apply (pointsMulEquiv (R := R) (A := L) n).injective
   rw [map_mul, map_mul, map_inv, pointsMulEquiv_diagonalPoint, MulEquiv.apply_symm_apply]
   apply Units.ext
-  simp only [hM, Units.val_mul, diagGL_coe, IsUnit.unit_spec]
+  simp only [hM, Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply, IsUnit.unit_spec]
   rw [← hPd, mul_assoc, Units.mul_inv, mul_one]
 
 end Ring

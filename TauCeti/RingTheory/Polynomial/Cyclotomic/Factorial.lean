@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Module.Regular
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -65,8 +66,12 @@ deeper digits of the factors do not enter.
 * `TauCeti.monic_neg_one_pow_mul_factorialPoly`, `TauCeti.leadingCoeff_factorialPoly`,
   `TauCeti.natDegree_factorialPoly`: `(-1) ^ N P_N` is monic, `P_N` has leading coefficient
   `(-1) ^ N`, and degree `N (N + 1) / 2` over a nontrivial ring.
+* `TauCeti.isSMulRegular_factorialPoly`: `P_N` acts injectively on the polynomial module
+  `PolynomialModule R M` of every `R`-module `M`, as its leading coefficient is a unit.
+* `TauCeti.isRegular_factorialPoly`: `P_N` is a nonzerodivisor, as a unit times a monic polynomial.
 * `TauCeti.prod_cyclotomic_pow_dvd_factorialPoly`: `∏_{d ∈ s} Φ_d ^ e_d ∣ P_N` once
   `d e_d ≤ N` for every `d ∈ s`.
+* `TauCeti.cyclotomic_dvd_factorialPoly`: `Φ_d ∣ P_N` once `d ≤ N`, over every commutative ring.
 * `TauCeti.exists_dvd_factorialPoly`, `TauCeti.neg_one_pow_mul_factorialPoly_mem_cycloIndex`:
   every cyclotomic index divides some `P_N`, and `(-1) ^ N P_N` is a cyclotomic index for any
   set of orders containing `1, …, N`.
@@ -81,6 +86,8 @@ deeper digits of the factors do not enter.
   over a ring of characteristic zero, `Φ_d ^ k ∣ P_N ↔ d k ≤ N` and `Φ_d ∣ P_N ↔ d ≤ N`.
 * `TauCeti.eventually_dvd_factorialIndex`: every index of the full completion divides
   `(-1) ^ N P_N` for all large `N`.
+* `TauCeti.dvd_factorialIndex_iff`: a polynomial divides `(-1) ^ N P_N` exactly when it divides
+  `P_N`.
 * `Polynomial.sum_factorialDigit_mul_add_mul_factorialResidual`: the finite factorial expansion
   `g = ∑_{n < N} a_n P_n + P_N r_N`, with `Polynomial.degree_factorialDigit_le`: `deg a_n ≤ n`.
   Hence `Polynomial.factorialPoly_dvd_sub_sum_factorialDigit`: `P_N ∣ g - ∑_{n < N} a_n P_n`.
@@ -89,6 +96,8 @@ deeper digits of the factors do not enter.
 * `Polynomial.factorialDigit_eq_of_dvd_sub`: the first `N` digits depend only on the class modulo
   `P_N`.
 * `Polynomial.factorialDigit_sum_mul_factorialPoly`: digit extraction after reconstruction.
+* `Polynomial.factorialDigit_mul_factorialPoly`: the digits of `a P_n` with `deg a ≤ n` are `a` at
+  `n` and `0` elsewhere.
 * `Polynomial.factorialDigit_add`, `Polynomial.factorialDigit_smul`,
   `Polynomial.factorialDigit_neg`, `Polynomial.factorialDigit_sub`,
   `Polynomial.factorialDigit_map`: digits are `R`-linear and commute with coefficient change.
@@ -210,6 +219,10 @@ theorem monic_neg_one_pow_mul_factorialPoly (N : ℕ) :
   rw [neg_one_pow_mul_factorialPoly]
   exact monic_prod_of_monic _ _ fun i _ ↦ monic_X_pow_sub_C 1 i.succ_ne_zero
 
+/-- `P_N` is a nonzerodivisor: `(-1) ^ N P_N` is monic. -/
+theorem isRegular_factorialPoly (N : ℕ) : IsRegular (factorialPoly R N) :=
+  (isRegular_mul_iff.1 (monic_neg_one_pow_mul_factorialPoly N).isRegular).2
+
 /-- The signed cyclotomic factorization of the factorial polynomial:
 `(-1) ^ N P_N = ∏_{d = 1}^{N} Φ_d ^ ⌊N / d⌋`. -/
 theorem neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic (N : ℕ) :
@@ -242,6 +255,14 @@ theorem natDegree_factorialPoly [Nontrivial R] (N : ℕ) :
   simp [sum_range_succ', mul_comm (N + 1)] at h
   omega
 
+/-- `P_N` acts injectively on the polynomial module `PolynomialModule R M` of every `R`-module `M`,
+with no torsion-freeness assumption on `M`: its leading coefficient `(-1) ^ N` is a unit. -/
+theorem isSMulRegular_factorialPoly (M : Type*) [AddCommGroup M] [Module R M] (N : ℕ) :
+    IsSMulRegular (PolynomialModule R M) (factorialPoly R N) :=
+  PolynomialModule.isSMulRegular_of_isSMulRegular_leadingCoeff <| by
+    rw [leadingCoeff_factorialPoly]
+    exact (isUnit_neg_one.pow N).isSMulRegular M
+
 /-- A product `∏_{d ∈ s} Φ_d ^ e_d` of powers of distinct cyclotomic polynomials divides `P_N`
 once `d e_d ≤ N` for every `d ∈ s`. -/
 theorem prod_cyclotomic_pow_dvd_factorialPoly {s : Finset ℕ} {e : ℕ → ℕ} {N : ℕ}
@@ -270,6 +291,11 @@ theorem cyclotomic_pow_dvd_factorialPoly {d k N : ℕ} (h : d * k ≤ N) :
     cyclotomic d R ^ k ∣ factorialPoly R N := by
   simpa using prod_cyclotomic_pow_dvd_factorialPoly (R := R) (s := {d}) (e := fun _ ↦ k)
     (by simpa using h)
+
+/-- `Φ_d ∣ P_N` once `d ≤ N`. -/
+theorem cyclotomic_dvd_factorialPoly {d N : ℕ} (h : d ≤ N) :
+    cyclotomic d R ∣ factorialPoly R N := by
+  simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (k := 1) ((mul_one d).trans_le h)
 
 /-- The cofinal chain of cyclotomic indices is dominated by the factorial polynomials:
 `∏_{d ∈ S, 1 ≤ d ≤ N} Φ_d ^ N ∣ P_{N²}`. -/
@@ -304,15 +330,44 @@ theorem coe_factorialIndex (N : ℕ) :
     (factorialIndex R N : R[X]) = (-1) ^ N * factorialPoly R N :=
   (rfl)
 
+/-- `(-1) ^ 2 P_2 = Φ₁² Φ₂`: the index `factorialIndex R 2` factors into the cyclotomic polynomials
+of its orders. -/
+theorem coe_factorialIndex_two :
+    (factorialIndex R 2 : R[X]) = cyclotomic 1 R ^ 2 * cyclotomic 2 R := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 2 = {1, 2} by decide, Finset.prod_pair (by norm_num : (1 : ℕ) ≠ 2)]
+  norm_num
+
+/-- `(-1) ^ 3 P_3 = Φ₁³ Φ₂ Φ₃`: the index `factorialIndex R 3` factors into the cyclotomic
+polynomials of its orders. -/
+theorem coe_factorialIndex_three :
+    (factorialIndex R 3 : R[X]) = cyclotomic 1 R ^ 3 * (cyclotomic 2 R * cyclotomic 3 R) := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 3 = {1, 2, 3} by decide,
+    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+    Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
+  norm_num
+
+/-- The index `(-1) ^ N P_N` is associated to `P_N`. -/
+theorem associated_factorialIndex (N : ℕ) :
+    Associated (factorialIndex R N : R[X]) (factorialPoly R N) := by
+  rw [coe_factorialIndex]
+  exact associated_unit_mul_left _ _ ((isUnit_neg_one (α := R[X])).pow N)
+
 /-- Divisibility by the index `(-1) ^ N P_N` is divisibility by `P_N`. -/
 theorem factorialIndex_dvd_iff {N : ℕ} {p : R[X]} :
-    (factorialIndex R N : R[X]) ∣ p ↔ factorialPoly R N ∣ p := by
-  rw [coe_factorialIndex, ((isUnit_neg_one (α := R[X])).pow N).mul_left_dvd]
+    (factorialIndex R N : R[X]) ∣ p ↔ factorialPoly R N ∣ p :=
+  (associated_factorialIndex N).dvd_iff_dvd_left
 
 /-- `(-1) ^ M P_M ∣ (-1) ^ N P_N` for `M ≤ N`. -/
 theorem factorialIndex_dvd_factorialIndex {M N : ℕ} (h : M ≤ N) :
     (factorialIndex R M : R[X]) ∣ factorialIndex R N :=
   factorialIndex_dvd_iff.mpr ((factorialPoly_dvd_factorialPoly h).trans (dvd_mul_left _ _))
+
+/-- A polynomial divides the index `(-1) ^ N P_N` exactly when it divides `P_N`. -/
+theorem dvd_factorialIndex_iff {N : ℕ} {p : R[X]} :
+    p ∣ (factorialIndex R N : R[X]) ↔ p ∣ factorialPoly R N := by
+  rw [coe_factorialIndex, ((isUnit_neg_one (α := R[X])).pow N).dvd_mul_left]
 
 /-- Factorial cofinality for the full completion: every index divides `(-1) ^ N P_N` for all
 large `N`. -/
@@ -606,6 +661,22 @@ theorem factorialDigit_sum_mul_factorialPoly {a : ℕ → R[X]} {N : ℕ}
   · exact factorialDigit_eq_of_sum_add_eq ha h hn
   · exact factorialDigit_eq_zero_of_factorialResidual_eq_zero
       (factorialResidual_eq_of_sum_add_eq ha h) (not_lt.mp hn)
+
+/-- The factorial digits of `a P_N` with `deg a ≤ N` are `a` at `N` and `0` elsewhere. -/
+theorem factorialDigit_mul_factorialPoly {a : R[X]} {N : ℕ} (ha : a.degree ≤ N) (n : ℕ) :
+    (a * factorialPoly R N).factorialDigit n = if n = N then a else 0 := by
+  have h := factorialDigit_sum_mul_factorialPoly (N := N + 1)
+    (a := fun i ↦ if i = N then a else 0) (fun i _ ↦ by split_ifs with h <;> simp [h, ha]) n
+  simp only [ite_mul, zero_mul, sum_ite_eq', self_mem_range_succ, ↓reduceIte] at h
+  rw [h]
+  by_cases hn : n = N <;> simp [hn]
+
+/-- The factorial digits of `P_N` are `1` at `N` and `0` elsewhere. -/
+@[simp]
+theorem factorialDigit_factorialPoly (N n : ℕ) :
+    (factorialPoly R N).factorialDigit n = if n = N then 1 else 0 := by
+  simpa using factorialDigit_mul_factorialPoly (R := R) (N := N)
+    (degree_one_le.trans Nat.WithBot.coe_nonneg) n
 
 /-- The zeroth factorial digit is the value at `q = 1`. -/
 theorem factorialDigit_zero_eq_C_eval_one (g : R[X]) : g.factorialDigit 0 = C (g.eval 1) := by

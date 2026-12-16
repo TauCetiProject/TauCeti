@@ -9,9 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 public import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 
 /-!
-# Elementary Gamma upper bounds on the positive real axis
+# Elementary Gamma bounds on the positive real axis
 
 Monotonicity and the factorial values bound Gamma by `exp (O(x log x))`.
 The recurrence extends this to every half-line with positive lower endpoint.
@@ -21,6 +22,19 @@ are bounded by `exp (C (1+R) log (2+R))` uniformly for `R ≥ 0`.
 These estimates suffice for order-one growth of split Mellin integrals.
 They require no sectorial asymptotic expansion.
 
+The two-sided bound `(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` holds for `x ≥ 0`, and
+`Γ(1 + n / k)` and `(n!)^(1 / k)` agree up to explicit geometric factors for `k ≥ 0`.
+
+## Main results
+
+* `Real.Gamma_le_exp_mul_log_add`: `Γ(x) ≤ exp ((x + 3) log (x + 3) + (a (a + 1))⁻¹)` for
+  `0 < a ≤ x`.
+* `Real.rpow_mul_exp_neg_le_Gamma_add_one`, `Real.Gamma_add_one_le_two_mul_rpow_mul_exp_neg`:
+  `(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`.
+* `Real.Gamma_one_add_natCast_div_le`,
+  `Real.pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div`: `Γ(1 + n / k)` lies between
+  geometric multiples of `(n!)^(1 / k)` for `k ≥ 0`.
+
 ## References
 
 * H. Iwaniec and E. Kowalski, *Analytic Number Theory*, §5.1.
@@ -28,6 +42,7 @@ They require no sectorial asymptotic expansion.
 
 public section
 
+open scoped Nat
 open Real Set
 
 namespace Real
@@ -134,5 +149,90 @@ theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {α : ℝ} (c : ℝ) (hα : 0 <
     nlinarith [mul_le_mul_of_nonneg_left hL (show 0 ≤ 2 * |log c| * a * (1 + R) by positivity)]
   dsimp [C]
   nlinarith
+
+section Stirling
+
+open MeasureTheory
+
+/-- A Stirling-type lower bound: `(x / e) ^ x ≤ Γ(x + 1)` for `x ≥ 0`, written without the
+division. -/
+theorem rpow_mul_exp_neg_le_Gamma_add_one {x : ℝ} (hx : 0 ≤ x) :
+    x ^ x * exp (-x) ≤ Gamma (x + 1) := by
+  have hint : IntegrableOn (fun t ↦ exp (-t) * t ^ x) (Ioi 0) := by
+    simpa using GammaIntegral_convergent (s := x + 1) (by linarith)
+  rw [Gamma_eq_integral (by linarith), add_sub_cancel_right, ← integral_exp_neg_Ioi x,
+    ← integral_const_mul]
+  refine (setIntegral_mono_on ((integrableOn_exp_neg_Ioi x).const_mul _)
+    (hint.mono_set (Ioi_subset_Ioi hx)) measurableSet_Ioi fun t ht ↦ ?_).trans
+    (setIntegral_mono_set hint ?_ (.of_forall fun _ ht ↦ Ioi_subset_Ioi hx ht))
+  · rw [mul_comm]
+    exact mul_le_mul_of_nonneg_left (rpow_le_rpow hx (mem_Ioi.1 ht).le hx) (exp_pos _).le
+  · exact (ae_restrict_iff' measurableSet_Ioi).2 <| .of_forall fun t ht ↦
+      mul_nonneg (exp_pos _).le (rpow_nonneg (mem_Ioi.1 ht).le _)
+
+/-- A Stirling-type upper bound: `Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`, written without the
+division. -/
+theorem Gamma_add_one_le_two_mul_rpow_mul_exp_neg {x : ℝ} (hx : 0 ≤ x) :
+    Gamma (x + 1) ≤ 2 * ((2 * x) ^ x * exp (-x)) := by
+  have hint : IntegrableOn (fun t ↦ exp (-t) * t ^ x) (Ioi 0) := by
+    simpa using GammaIntegral_convergent (s := x + 1) (by linarith)
+  have h2 : ∫ t in Ioi (0 : ℝ), exp (-(1 / 2) * t) = 2 := by
+    rw [integral_exp_mul_Ioi (by norm_num)]; norm_num
+  rw [Gamma_eq_integral (by linarith), add_sub_cancel_right]
+  refine (setIntegral_mono_on hint ((integrableOn_exp_mul_Ioi (a := -(1 / 2)) (by norm_num)
+    0).const_mul ((2 * x) ^ x * exp (-x))) measurableSet_Ioi fun t ht ↦ ?_).trans_eq
+    (by rw [integral_const_mul, h2, mul_comm])
+  have ht : 0 < t := ht
+  rcases hx.eq_or_lt with rfl | hx
+  · simpa using by linarith
+  -- `t / (2 x) ≤ exp (t / (2 x) - 1)`, raised to the power `x`.
+  have h := rpow_le_rpow (by rw [sub_add_cancel]; positivity)
+    (add_one_le_exp (t / (2 * x) - 1)) hx.le
+  rw [sub_add_cancel, ← exp_mul, div_rpow ht.le (by positivity), div_le_iff₀ (by positivity)] at h
+  calc exp (-t) * t ^ x ≤ exp (-t) * (exp ((t / (2 * x) - 1) * x) * (2 * x) ^ x) := by gcongr
+    _ = (2 * x) ^ x * (exp (-t) * exp ((t / (2 * x) - 1) * x)) := by ring
+    _ = (2 * x) ^ x * exp (-x) * exp (-(1 / 2) * t) := by
+      rw [← exp_add, mul_assoc, ← exp_add]
+      congr 2
+      field_simp
+      ring
+
+end Stirling
+
+/-- For `k ≥ 0`, `Γ(1 + n / k)` is at most a geometric multiple of `(n!)^(1 / k)`. -/
+theorem Gamma_one_add_natCast_div_le {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
+    Gamma (1 + n / k) ≤ 2 * ((2 / k) ^ (1 / k)) ^ n * (n ! : ℝ) ^ (1 / k) := by
+  rcases hk.eq_or_lt with rfl | hk
+  · simp
+  have hexp : exp (-((n : ℝ) / k)) = exp (-n) ^ (1 / k) := by
+    rw [← exp_mul]
+    congr 1
+    ring
+  have hfac : (n : ℝ) ^ n * exp (-n) ≤ n ! := by
+    rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _), mul_comm]
+    exact (div_le_iff₀ (by positivity)).1 (pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n)
+  rw [add_comm]
+  refine (Gamma_add_one_le_two_mul_rpow_mul_exp_neg (by positivity)).trans ?_
+  rw [mul_natCast_div_rpow zero_le_two hk.le, hexp, mul_assoc _ _ (exp (-n) ^ (1 / k)),
+    ← mul_rpow (by positivity) (exp_pos _).le, mul_assoc]
+  gcongr
+
+/-- For `k ≥ 0`, `Γ(1 + n / k)` is at least a geometric multiple of `(n!)^(1 / k)`. -/
+theorem pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
+    ((1 / k) ^ (1 / k) * exp (-(1 / k))) ^ n * (n ! : ℝ) ^ (1 / k) ≤ Gamma (1 + n / k) := by
+  rcases hk.eq_or_lt with rfl | hk
+  · simp
+  have h := mul_natCast_div_rpow zero_le_one hk.le n
+  rw [one_mul] at h
+  have hexp : exp (-(1 / k)) ^ n = exp (-((n : ℝ) / k)) := by
+    rw [← exp_natCast_mul]
+    congr 1
+    ring
+  have hfac : (n ! : ℝ) ^ (1 / k) ≤ ((n : ℝ) ^ n) ^ (1 / k) :=
+    rpow_le_rpow (by positivity) (by exact_mod_cast n.factorial_le_pow) (by positivity)
+  rw [add_comm]
+  refine le_trans ?_ (rpow_mul_exp_neg_le_Gamma_add_one (by positivity))
+  rw [h, mul_pow, hexp, mul_right_comm]
+  gcongr
 
 end Real

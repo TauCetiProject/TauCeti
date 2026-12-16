@@ -207,6 +207,11 @@ noncomputable def weylGroup : Subgroup (Dual K H ≃ₗ[K] Dual K H) :=
 theorem weylGroup_def :
     R.weylGroup hA = Subgroup.closure (Set.range (R.simpleReflection hA)) := (rfl)
 
+/-- An element of the Weyl group acts on `Dual K H` through its underlying linear equivalence. -/
+theorem weylGroup_smul_def (w : R.weylGroup hA) (lam : Dual K H) :
+    w • lam = (w : Dual K H ≃ₗ[K] Dual K H) lam := by
+  rw [Subgroup.smul_def, LinearEquiv.smul_def]
+
 @[simp]
 theorem simpleReflection_mem_weylGroup (i : I) : R.simpleReflection hA i ∈ R.weylGroup hA :=
   Subgroup.subset_closure (Set.mem_range_self i)

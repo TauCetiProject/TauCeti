@@ -88,7 +88,9 @@ theorem toTarget_comp_bijective (A : Type w) [CommRing A] [Algebra R A] [Algebra
   obtain ⟨n, s, hs⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp
     (inferInstance : Algebra.FiniteType R A)
   let e := Ideal.quotientKerAlgEquivOfSurjective hs
-  have : Algebra.Etale R (MvPolynomial (Fin n) R ⧸ RingHom.ker s) := .of_equiv e.symm
+  have : Algebra.Etale R
+      (MvPolynomial (Fin n) R ⧸ RingHom.ker (s : MvPolynomial (Fin n) R →+* A)) :=
+    .of_equiv e.symm
   obtain ⟨f, hf⟩ := exists_toTarget_comp_eq_of_small R Ω _ (point.comp e.toAlgHom)
   refine ⟨f.comp e.symm.toAlgHom, ?_⟩
   rw [← AlgHom.comp_assoc, hf, AlgHom.comp_assoc]
@@ -118,7 +120,7 @@ theorem existsUnique_algHom_of_etale (A : Type w) [CommRing A] [Algebra R A] [Al
     (toTarget_comp_bijective R Ω A).1 (hf ▸ AlgHom.ext hg.2)⟩
   ext a
   rw [← ker_toTarget_eq_maximalIdeal, Ideal.mem_comap, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, ← AlgHom.comp_apply, hf, AlgHom.comp_apply, map_eq_zero,
+    RingHom.coe_coe, RingHom.coe_coe, ← AlgHom.comp_apply, hf, AlgHom.comp_apply, map_eq_zero,
     IsScalarTower.coe_toAlgHom', Ideal.algebraMap_residueField_eq_zero]
 
 end Field

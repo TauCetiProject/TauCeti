@@ -65,6 +65,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, preserves the Bochner integral.
 * `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the `lintegral_comp_smul` law for the
   affine map `y ↦ c + r • y`, on the preimage of any set.
+* `MeasureTheory.Measure.lintegral_comp_mul_add`: the `ℝ` specialization for `t ↦ a * t + b`,
+  `a ≠ 0`, with factor `|a⁻¹|`.
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
   set, and `MeasureTheory.Measure.setLIntegral_ball_comp_sub_smul`: over a ball `B(0, R)` it gives
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
@@ -170,6 +172,16 @@ theorem setLIntegral_comp_add_smul (g : E → ℝ≥0∞) (c : E) {r : ℝ} (hr 
             map_add_left_eq_self]
   rw [← he.lintegral_map, ← he.restrict_map, hmap, Measure.restrict_smul, lintegral_smul_measure,
     smul_eq_mul]
+
+/-- **Affine scaling of the lower Lebesgue integral on `ℝ`.** Precomposing with `t ↦ a * t + b`,
+`a ≠ 0`, rescales a lower Lebesgue integral against an additive Haar measure on `ℝ` by `|a⁻¹|`.
+No measurability hypothesis on `g` is needed. -/
+theorem lintegral_comp_mul_add (μ : Measure ℝ) [μ.IsAddHaarMeasure] (g : ℝ → ℝ≥0∞)
+    {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+    ∫⁻ t, g (a * t + b) ∂μ = ENNReal.ofReal |a⁻¹| * ∫⁻ r, g r ∂μ := by
+  have h := setLIntegral_comp_add_smul μ g b ha Set.univ
+  simpa only [Set.preimage_univ, Measure.restrict_univ, finrank_self, pow_one, smul_eq_mul,
+    add_comm b] using h
 
 /-- **Affine scaling of a set lower Lebesgue integral, subtraction form.** Precomposing with
 `y ↦ x - r • y`, `r ≠ 0`, and integrating over a set `s` gives `|(r ^ n)⁻¹|` times the integral

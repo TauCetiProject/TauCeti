@@ -102,7 +102,7 @@ theorem ringEquivOfIsCofinal_apply_of (hs : IsCofinal s) (i : s) (x : G i) :
       of G (f · · ·) i x := by
   have h := DFunLike.congr_fun (toRingHom_ringEquivOfIsCofinal (f := f) hs)
     (of (fun j : s ↦ G j) (fun j k h ↦ f j k h) i x)
-  simpa only [RingEquiv.coe_toRingHom] using h.trans (mapSubtype_of i x)
+  simpa only [RingEquiv.coe_toRingHom, RingHom.coe_coe] using h.trans (mapSubtype_of i x)
 
 /-- The inverse comparison sends the image of a retained stage to its image in the subsystem. -/
 @[simp]

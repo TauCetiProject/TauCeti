@@ -29,6 +29,11 @@ trace at each loop parameter over every commutative semiring. Bounded uniqueness
 defined only up to depth `N` identify and control the global Markov trace up to `N` strands.
 Existence over commutative rings is proved in `TauCeti.Algebra.TemperleyLieb.MarkovTrace`.
 
+Over any commutative semiring, `IsMarkovTrace.map_strandShift` and its bounded version
+give the same trace scaling for a straight first strand at every loop parameter, including
+zero. At depth `N` this holds for `n + 1 ≤ N`, the left Markov rule holds for `n + 2 ≤ N`,
+and reflection preserves the trace at every level up to `N`.
+
 ## Main definitions
 
 * `TauCeti.TemperleyLieb.IsMarkovTrace`: an unnormalized Markov trace on the full Temperley–Lieb
@@ -138,6 +143,76 @@ theorem unique {tr' : ∀ m ≤ N, TemperleyLieb R δ m →ₗ[R] R}
     · rw [htr.map_strandIncl, htr'.map_strandIncl, ih (by omega)]
     · rw [htr.map_strandIncl_mul_e_last_mul, htr'.map_strandIncl_mul_e_last_mul, ih (by omega)]
 
+/-- Adding a straight first strand multiplies the bounded Markov trace by `δ`. -/
+@[simp]
+theorem map_strandShift (htr : IsMarkovTraceUpTo R δ N tr) {n : ℕ} (hn : n + 1 ≤ N)
+    (x : TemperleyLieb R δ n) :
+    tr (n + 1) hn (strandShift n x) = δ * tr n (Nat.le_of_succ_le hn) x := by
+  induction n with
+  | zero =>
+    rw [eq_algebraMap_aug_of_le_one (Nat.zero_le 1) x]
+    simp [Algebra.algebraMap_eq_smul_one, htr.map_one, mul_comm]
+  | succ n ih =>
+    cases n with
+    | zero =>
+      rw [eq_algebraMap_aug_of_le_one le_rfl x]
+      simp [Algebra.algebraMap_eq_smul_one, htr.map_one, pow_two, mul_left_comm]
+    | succ n =>
+      suffices tr (n + 3) hn ∘ₗ (strandShift (n + 2)).toLinearMap =
+          δ • tr (n + 2) (Nat.le_of_succ_le hn) by
+        simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.smul_apply,
+          smul_eq_mul] using LinearMap.congr_fun this x
+      refine linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+      · simp [htr.map_strandIncl, ih]
+      · simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, strandShift_strandIncl,
+          strandShift_e, Fin.succ_last, htr.map_strandIncl_mul_e_last_mul, LinearMap.smul_apply,
+          smul_eq_mul]
+        rw [← map_mul, ih (by omega)]
+
+/-- The trace of a shifted element times the first generator equals the original trace. -/
+@[simp]
+theorem map_strandShift_mul_e_zero (htr : IsMarkovTraceUpTo R δ N tr) {n : ℕ}
+    (hn : n + 2 ≤ N) (x : TemperleyLieb R δ (n + 1)) :
+    tr (n + 2) hn (strandShift (n + 1) x * e δ (0 : Fin (n + 1))) =
+      tr (n + 1) (Nat.le_of_succ_le hn) x := by
+  induction n with
+  | zero =>
+    have h : strandShift (R := R) (δ := δ) 1 = strandIncl := hom_ext fun i ↦ Fin.elim0 i
+    simpa only [h, Fin.last_zero] using htr.map_strandIncl_mul_e_last 0 hn x
+  | succ n ih =>
+    suffices tr (n + 3) hn ∘ₗ LinearMap.mulRight R (e δ (0 : Fin (n + 2))) ∘ₗ
+        (strandShift (n + 2)).toLinearMap = tr (n + 2) (Nat.le_of_succ_le hn) by
+      simpa only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply]
+        using LinearMap.congr_fun this x
+    have h₀ : e (n := n + 3) δ (0 : Fin (n + 2)) =
+        strandIncl (e δ (0 : Fin (n + 1))) := by simp
+    refine linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+    · simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
+        strandShift_strandIncl, h₀, ← map_mul, htr.map_strandIncl, ih]
+    · simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
+        map_mul, strandShift_strandIncl, strandShift_e, Fin.succ_last, h₀]
+      calc
+        _ = tr (n + 3) hn (strandIncl (strandShift (n + 1) a) * e δ (Fin.last (n + 1)) *
+            strandIncl (strandShift (n + 1) b * e δ (0 : Fin (n + 1)))) := by
+          simp only [map_mul, mul_assoc]
+        _ = tr (n + 2) (Nat.le_of_succ_le hn)
+            (strandShift (n + 1) (a * b) * e δ (0 : Fin (n + 1))) := by
+          rw [htr.map_strandIncl_mul_e_last_mul, map_mul (strandShift _), mul_assoc]
+        _ = _ := by rw [ih, htr.map_strandIncl_mul_e_last_mul]
+
+/-- Reversing the order of the strands preserves a bounded Markov trace. -/
+@[simp]
+theorem map_reflect (htr : IsMarkovTraceUpTo R δ N tr) {n : ℕ} (hn : n ≤ N)
+    (x : TemperleyLieb R δ n) : tr n hn (reflect n x) = tr n hn x := by
+  have h : IsMarkovTraceUpTo R δ N (fun m hm ↦ tr m hm ∘ₗ (reflect m).toLinearMap) := by
+    constructor
+    · intro m hm; simp [htr.map_one]
+    · intro m hm a b; simp [htr.map_mul_comm m hm (reflect m a)]
+    · intro m hm a; simp [htr.map_strandShift]
+    · intro m hm a; simp [htr.map_strandShift_mul_e_zero]
+  simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply] using
+    LinearMap.congr_fun (congrFun₂ (h.unique htr) n hn) x
+
 end IsMarkovTraceUpTo
 
 namespace IsMarkovTrace
@@ -150,6 +225,13 @@ theorem isMarkovTraceUpTo (htr : IsMarkovTrace R δ tr) (N : ℕ) :
     IsMarkovTraceUpTo R δ N (fun m _ ↦ tr m) :=
   ⟨fun m _ ↦ htr.map_one m, fun m _ ↦ htr.map_mul_comm m,
     fun m _ ↦ htr.map_strandIncl m, fun m _ ↦ htr.map_strandIncl_mul_e_last m⟩
+
+/-- Over any commutative semiring, adding a first strand multiplies the Markov trace by
+the loop parameter `δ`, including when `δ = 0`. -/
+@[simp]
+theorem map_strandShift (htr : IsMarkovTrace R δ tr) (n : ℕ) (x : TemperleyLieb R δ n) :
+    tr (n + 1) (strandShift n x) = δ * tr n x :=
+  (htr.isMarkovTraceUpTo (n + 1)).map_strandShift le_rfl x
 
 /-- The Markov property for a last generator sandwiched between two included elements.
 This is the trace reduction for the capped terms in the tower's normal form. -/
@@ -224,6 +306,19 @@ is determined on the spanning elements `strandIncl a` and
 theorem unique {tr' : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R} (htr : IsMarkovTrace R δ tr)
     (htr' : IsMarkovTrace R δ tr') : tr = tr' :=
   funext fun n ↦ htr.eq_of_isMarkovTraceUpTo (htr'.isMarkovTraceUpTo n) le_rfl
+
+/-- The trace of a shifted element times the first generator equals the original trace. -/
+@[simp]
+theorem map_strandShift_mul_e_zero (htr : IsMarkovTrace R δ tr) (n : ℕ)
+    (x : TemperleyLieb R δ (n + 1)) :
+    tr (n + 2) (strandShift (n + 1) x * e δ (0 : Fin (n + 1))) = tr (n + 1) x :=
+  (htr.isMarkovTraceUpTo (n + 2)).map_strandShift_mul_e_zero le_rfl x
+
+/-- Reversing the order of the strands preserves the Markov trace. -/
+@[simp]
+theorem map_reflect (htr : IsMarkovTrace R δ tr) (n : ℕ) (x : TemperleyLieb R δ n) :
+    tr n (reflect n x) = tr n x :=
+  (htr.isMarkovTraceUpTo n).map_reflect le_rfl x
 
 /-- At loop parameter `0`, every Markov trace vanishes on one or more strands: closing any diagram
 on at least one strand creates at least one loop. -/

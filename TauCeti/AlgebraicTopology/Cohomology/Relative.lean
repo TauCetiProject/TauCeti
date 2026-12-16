@@ -813,8 +813,5 @@ lemma singularCohomologyπ_singularCohomologyComplRestrict_apply {S T : Set X} (
       (TopPair.ofSubset Sᶜ).singularCohomologyπ R k M n a := by
   rw [← ConcreteCategory.comp_apply,
     TopPair.singularCohomologyMap_ofSubsetMap_id_comp_singularCohomologyπ]
-  -- The sides differ only in the ambient spaces `(ofSubset Tᶜ).fst` and `(ofSubset Sᶜ).fst` of the
-  -- two maps to `Hⁿ(X)`; both are `X` by definition.
-  rfl
 
 end TopCat

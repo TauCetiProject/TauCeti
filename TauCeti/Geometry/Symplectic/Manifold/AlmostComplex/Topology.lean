@@ -26,7 +26,10 @@ parameters. For a covering frame system the topology is Hausdorff, the endomorph
 closed embedding (the identity `J² = -1` is a closed condition on sections), and, for a locally
 compact model space (in particular a finite-dimensional one), the topology does not depend on the
 covering frames. Point evaluation is continuous, and so, for a locally compact model, is applying
-an almost complex structure to a tangent vector, jointly in both.
+an almost complex structure to a tangent vector, jointly in both. A family of smooth almost
+complex structures that is jointly smooth in a parameter and the point of `M`, such as a family
+built by a smooth construction with parameters, is continuous for this topology
+(`TauCeti.SmoothAlmostComplexStructure.continuous_frameTopology_of_contMDiff`).
 
 For a smooth two-form `ω`, the spaces of `ω`-tame and of `ω`-compatible smooth almost complex
 structures are the subtypes `{J // ω.Tames J}` and `{J // ω.Compatible J}` with the subspace
@@ -54,6 +57,8 @@ statements for almost complex structures of finite regularity are in
   structures in specified frames of `End(TM)`.
 * `TauCeti.SmoothAlmostComplexStructure.isClosedEmbedding_toEndomorphism_frameTopology`: for a
   covering frame system, the endomorphism section is a closed embedding.
+* `TauCeti.SmoothAlmostComplexStructure.continuous_frameTopology_of_contMDiff`: jointly smooth
+  families of smooth almost complex structures are continuous.
 * `TauCeti.SmoothAlmostComplexStructure.frameTopology_eq_of_covers`: for a locally compact model
   space, independence of the covering frames.
 * `TauCeti.SmoothAlmostComplexStructure.continuous_apply_frameTopology`: for a locally compact
@@ -217,6 +222,23 @@ theorem continuous_frameTopology_iff {P : Type*} [TopologicalSpace P]
   let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
   let _ := frameTopology e U hU
   exact (isEmbedding_toEndomorphism_frameTopology e U hU).isInducing.continuous_iff
+
+/-- **Jointly smooth families of almost complex structures are continuous.** A family `J p` of
+smooth almost complex structures on `M`, indexed by a smooth manifold `P`, such that
+`(p, x) ↦ J p x` is smooth from `P × M` to the total space of `End(TM)`, depends continuously on
+`p` for the `C^∞` topology of any frame system. -/
+theorem continuous_frameTopology_of_contMDiff {E' H' P : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace P]
+    [ChartedSpace H' P] [IsManifold I' ∞ P] {J : P → SmoothAlmostComplexStructure I M}
+    (hJ : ContMDiff (I'.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ fun z : P × M ↦
+      TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) z.2
+        ((J z.1).toEndomorphism z.2)) :
+    let _ := frameTopology e U hU
+    Continuous J := by
+  let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
+  let _ := frameTopology e U hU
+  exact (continuous_frameTopology_iff e U hU).2
+    (ContMDiffSection.continuous_frameTopology_of_contMDiff e U hU hJ)
 
 /-- Convergence of smooth almost complex structures is convergence of their endomorphism
 sections. -/

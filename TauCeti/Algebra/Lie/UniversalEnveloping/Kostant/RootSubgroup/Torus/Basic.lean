@@ -680,12 +680,13 @@ private theorem kostantTorusMatrix_coe (s : κ → Aˣ) :
 @[simp]
 theorem kostantTorusMatrix_apply (s : κ → Aˣ) :
     kostantTorusMatrix M b wt s =
-      diagGL fun i => torusCharacter s (wt i) := by
+      Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter s (wt i) := by
   apply Units.ext
   rw [kostantTorusMatrix_coe]
   have hlinear := congrArg LinearEquiv.toLinearMap
     (kostantTorusPoints_toLinearEquiv M b wt s)
-  rw [hlinear, basisWeightTorus_apply, toMatrix_basisDiagonal, diagGL_coe]
+  rw [hlinear, basisWeightTorus_apply, toMatrix_basisDiagonal,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 /-- **The matrix torus is natural in the value ring.** Applying a ring homomorphism entrywise to a
 torus point written in a weight basis gives the torus point of the transported parameters. The
@@ -697,7 +698,8 @@ theorem map_kostantTorusMatrix {B : Type*} [CommRing B] [Algebra ℤ B] (φ : A 
     Matrix.GeneralLinearGroup.map φ (kostantTorusMatrix M b wt s) =
       kostantTorusMatrix M b wt fun j => Units.map (φ : A →* B) (s j) := by
   refine Matrix.GeneralLinearGroup.ext fun r c => ?_
-  simp only [Matrix.GeneralLinearGroup.map_apply, kostantTorusMatrix_apply, diagGL_apply]
+  simp only [Matrix.GeneralLinearGroup.map_apply, kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply]
   split_ifs
   · rw [← map_torusCharacter φ s (wt r), Units.coe_map, MonoidHom.coe_ofClass]
   · exact map_zero φ

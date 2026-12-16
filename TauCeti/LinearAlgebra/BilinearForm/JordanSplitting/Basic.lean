@@ -334,7 +334,7 @@ theorem IsModular.ranks_isJordanSplitting [Nontrivial R] [Module.Finite R M] {π
   rw [IsJordanSplitting.ranks_apply]
   by_cases hj : j = i
   · rw [ite_eq_left hj, finrank_top, hj, Finsupp.single_eq_same]
-  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right (Ne.symm hj)]
+  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right hj]
 
 /-- **Reversing a Jordan splitting.** Let `N` be an internal direct sum decomposition of `M` with
 `N i = ⊥` for `i > m`, and let `D` be a form for which the `N i` are orthogonal and `N (m - k)` is
@@ -401,7 +401,8 @@ private theorem exists_isJordanSplitting_of_free [Free R M] [Module.Finite R M] 
   obtain ⟨S, k, hS0, hSc, hSk⟩ :=
     hB.exists_ne_bot_isModular_pow_isCompl_orthogonal hnd.ne_zero hπ
   obtain ⟨N'', htop', horth', hmod'⟩ := ih _ (hn ▸ S.finrank_lt_of_isCompl_of_ne_bot hSc hS0)
-    (hB.restrict _) (B.nondegenerate_restrict_orthogonal_of_isCompl hB.isRefl hnd hSc) rfl
+    (hB.restrict _)
+    (B.nondegenerate_restrict_orthogonal_of_sup_eq_top hB.isRefl hnd.2 hSc.sup_eq_top) rfl
   -- Put `S` into the constituent of index `k` of the splitting of `N'`.
   let N : ℕ → Submodule R M := fun i ↦ (N'' i).map (B.orthogonal S).subtype
   have hNle : ∀ i, N i ≤ B.orthogonal S := fun i ↦ by simp [N, Submodule.map_subtype_le]

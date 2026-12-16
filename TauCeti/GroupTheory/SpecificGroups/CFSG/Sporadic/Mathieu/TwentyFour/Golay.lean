@@ -65,7 +65,8 @@ points is transitive on the remaining coordinates, and the group is 5-transitive
 * `TauCeti.BinaryGolay.isMultiplyPretransitive_permutationAut_five`: the automorphism group of the
   Golay code is 5-transitive on the coordinates, since the exact order forces the first five
   basic orbits to be as large as possible
-  (`TauCeti.BinaryGolay.orbit_stabilizerChain_permutationAut_eq_compl`).
+  (`TauCeti.BinaryGolay.orbit_stabilizerChain_permutationAut_eq_compl`);
+  `TauCeti.BinaryGolay.exists_permutationAut_apply_eq` reads this coordinate by coordinate.
 
 ## References
 
@@ -356,5 +357,18 @@ coordinates. -/
 instance isPretransitive_permutationAut :
     IsPretransitive (AdditiveCode.permutationAut code.toAddSubgroup) (Fin 24) :=
   is_one_pretransitive_iff.mp (isMultiplyPretransitive_of_le (n := 5) (by norm_num) (by simp))
+
+/-- **`M₂₄` carries any at most five distinct coordinates to any others**, in the given order:
+the 5-transitivity of the automorphism group of the extended binary Golay code, read
+coordinate by coordinate. -/
+theorem exists_permutationAut_apply_eq {n : ℕ} (hn : n ≤ 5) (x y : Fin n ↪ Fin 24) :
+    ∃ σ : AdditiveCode.permutationAut code.toAddSubgroup,
+      ∀ i, (σ : Equiv.Perm (Fin 24)) (x i) = y i := by
+  have : IsMultiplyPretransitive (AdditiveCode.permutationAut code.toAddSubgroup) (Fin 24) n :=
+    isMultiplyPretransitive_of_le (n := 5) hn (by simp)
+  obtain ⟨σ, hσ⟩ := exists_smul_eq (AdditiveCode.permutationAut code.toAddSubgroup) x y
+  refine ⟨σ, fun i ↦ ?_⟩
+  have h := DFunLike.congr_fun hσ i
+  rwa [smul_apply, Subgroup.smul_def, Equiv.Perm.smul_def] at h
 
 end TauCeti.BinaryGolay

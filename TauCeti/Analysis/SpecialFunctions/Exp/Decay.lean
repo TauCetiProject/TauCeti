@@ -36,6 +36,8 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 * `TauCeti.norm_cexp_neg_mul_lt_one`: `‖exp (-(h : ℂ) * z)‖ < 1` for `h > 0` and `0 < z.re`.
 * `TauCeti.cexp_neg_mul_abs_isLittleO_abs_rpow_cocompact`: two-sided decay with a
   complex rate of positive real part.
+* `TauCeti.log_pow_mul_cexp_neg_mul_isLittleO_rpow_atTop`: `(ln t)ʲ e^{−zt}` is little-o of every
+  real power of `t` as `t → ∞`, for `0 < z.re`.
 * `Complex.lipschitzOnWith_exp_setOf_re_nonpos`: `exp` is `1`-Lipschitz on `Re z ≤ 0`.
 * `Complex.norm_one_sub_exp_neg_le`: `‖1 - exp (-ζ)‖ ≤ ‖ζ‖` for `0 ≤ ζ.re`.
 * `TauCeti.cexp_neg_isLittleO_one_sector`, `TauCeti.not_cexp_neg_isLittleO_one_rightHalfPlane`:
@@ -115,6 +117,25 @@ theorem cexp_neg_mul_abs_isLittleO_abs_rpow_cocompact
   apply IsLittleO.of_norm_left
   simpa only [Complex.norm_exp_neg_mul_ofReal] using
     (exp_neg_mul_abs_isLittleO_abs_rpow_cocompact ha s)
+
+/-- For a complex rate with positive real part, the kernel `(ln t)ʲ e^{−zt}` is little-o of every
+real power of `t` as `t → ∞`. -/
+theorem log_pow_mul_cexp_neg_mul_isLittleO_rpow_atTop (j : ℕ) {z : ℂ} (hz : 0 < z.re) (r : ℝ) :
+    (fun t : ℝ => (Real.log t : ℂ) ^ j * Complex.exp (-(z * t))) =o[atTop] fun t => t ^ r := by
+  have hlog : (fun t : ℝ => (Real.log t : ℂ) ^ j) =O[atTop] fun t => t ^ (j : ℝ) := by
+    refine IsBigO.of_bound 1 ?_
+    filter_upwards [eventually_ge_atTop 1] with t ht
+    have hl : 0 ≤ Real.log t := Real.log_nonneg ht
+    rw [norm_pow, Complex.norm_real, Real.norm_of_nonneg hl, Real.rpow_natCast,
+      Real.norm_of_nonneg (pow_nonneg (by linarith) j), one_mul]
+    exact pow_le_pow_left₀ hl (Real.log_le_self (by linarith)) j
+  have hexp : (fun t : ℝ => Complex.exp (-(z * t))) =o[atTop] fun t => t ^ (r - j) := by
+    refine IsLittleO.of_norm_left ?_
+    simpa only [Complex.norm_exp_neg_mul_ofReal, neg_mul] using
+      isLittleO_exp_neg_mul_rpow_atTop hz (r - j)
+  refine (hlog.mul_isLittleO hexp).congr' EventuallyEq.rfl ?_
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  rw [← Real.rpow_add ht, add_sub_cancel]
 
 section Sector
 

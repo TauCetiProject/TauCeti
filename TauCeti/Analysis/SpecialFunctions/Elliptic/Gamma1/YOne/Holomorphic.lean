@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm.Analytic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
@@ -81,11 +81,9 @@ theorem isAnalyticFamilyAt_gamma1QuotientEquivYOnePoints (hN : 4 ≤ N) (z : ℍ
       (⟨gamma1QuotientEquivYOnePoints N hN ⟦ofComplex w⟧, specZIsTerminal.hom_ext _ _⟩ :
         Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring))) =
       Spec.homEquivAlgHom.symm
-        { liftULift (hc (ofComplex w)) with commutes' := fun r ↦ by simp } := by
-    refine Subtype.ext ?_
-    rw [map_val, Spec.homEquivAlgHom_symm_apply_val,
-      ← (yOnePointsEquiv ℂ N).symm_apply_apply (gamma1QuotientEquivYOnePoints N hN _),
-      yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk, yOnePointsEquiv_symm_comp_yOneι]
+        { liftULift (hc (ofComplex w)) with commutes' := fun r ↦ by simp } :=
+    Subtype.ext (by
+      rw [map_val, Spec.homEquivAlgHom_symm_apply_val, gamma1QuotientEquivYOnePoints_mk_comp_yOneι])
   simp only [key]
   refine isAnalyticFamilyAt_homEquivAlgHom_symm_iff.2 fun x ↦ ?_
   simpa only [AlgHom.coe_mk, liftULift_apply] using analyticAt_lift

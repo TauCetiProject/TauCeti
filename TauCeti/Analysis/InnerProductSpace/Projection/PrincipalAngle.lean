@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Analysis.InnerProductSpace.Projection.Compression
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
@@ -406,7 +406,7 @@ theorem principalSines_eq_zero_iff : U.principalSines V = 0 ↔ U ≤ V := by
 @[simp]
 theorem principalAngles_eq_zero_iff : U.principalAngles V = 0 ↔ U ≤ V := by
   simp only [← principalSines_eq_zero_iff, Finsupp.ext_iff, principalAngles_apply,
-    Finsupp.coe_zero, Pi.zero_apply, Real.arcsin_eq_zero_iff]
+    FunLike.coe_zero, Pi.zero_apply, Real.arcsin_eq_zero_iff]
 
 @[simp]
 theorem principalSines_self : U.principalSines U = 0 :=

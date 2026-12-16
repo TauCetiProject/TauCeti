@@ -46,7 +46,9 @@ action `T ↦ T ∘ Pᵗ` of `P` on distributional sections
 (`ContinuousLinearMap.extendBundleDistributionCLM`) extends `P` from smooth sections
 (`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_ofSection`), and it
 is compatible with composition
-(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp`). The Schwartz
+(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp`) and with
+differences of operators of any orders
+(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub`). The Schwartz
 kernel of `Pᵗ` is the Schwartz kernel of `P` with its two variables swapped
 (`TauCeti.BundleTest.sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM`).
 
@@ -464,6 +466,39 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp
   exact ContinuousLinearMap.extendBundleDistributionCLM_comp
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hR⟩
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
+
+/-- **The action on distributional sections of a difference** of classical pseudodifferential
+operators `P, P' : Γ(E) → Γ(F)`, of any orders, is the difference of their actions. -/
+theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub {m' m'' : ℝ}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P - P' ∈ sectionClassicalPseudodifferentialOperators m'') :
+    (sectionPseudodifferentialCLM (P - P') hPP').extendBundleDistributionCLM =
+      (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM -
+        (sectionPseudodifferentialCLM P' hP').extendBundleDistributionCLM := by
+  rw [sectionPseudodifferentialCLM_sub hP hP' hPP']
+  exact ContinuousLinearMap.extendBundleDistributionCLM_sub
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP'⟩
+
+/-- **The parametrix identity on distributional sections.** For classical pseudodifferential
+operators `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)`, the actions on a distributional section `u` of
+`E` satisfy `Q (P u) - u = (Q ∘ P - 1) u`. -/
+theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp_sub {m' r : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hR : Q ∘ₗ P - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators r)
+    (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
+    (sectionPseudodifferentialCLM Q hQ).extendBundleDistributionCLM
+        ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) - u =
+      (sectionPseudodifferentialCLM _ hR).extendBundleDistributionCLM u := by
+  rw [extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub
+      (comp_mem_sectionClassicalPseudodifferentialOperators hQ hP)
+      id_mem_sectionClassicalPseudodifferentialOperators hR,
+    extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp hQ hP]
+  simp
 
 /-- **The kernel of the density transpose is the transposed kernel.** On a σ-compact manifold of
 positive dimension, the Schwartz kernel of the density transpose `Pᵗ` of a classical

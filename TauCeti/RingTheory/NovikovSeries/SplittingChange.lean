@@ -237,13 +237,13 @@ def splitMinimalPrimesEquiv :
 @[simp]
 theorem coe_splitMinimalPrimesEquiv (𝔭' : minimalPrimes (AddMonoidAlgebra R T')) :
     (splitMinimalPrimesEquiv hN hN' hinj hinj' 𝔭').val =
-      𝔭'.val.comap (splitKernelRingEquiv hN hN' hinj hinj') :=
+      𝔭'.val.comap (splitKernelRingEquiv (R := R) hN hN' hinj hinj') :=
   (rfl)
 
 @[simp]
 theorem coe_splitMinimalPrimesEquiv_symm (𝔭 : minimalPrimes (AddMonoidAlgebra R T)) :
     ((splitMinimalPrimesEquiv hN hN' hinj hinj').symm 𝔭).val =
-      𝔭.val.comap (splitKernelRingEquiv hN hN' hinj hinj').symm :=
+      𝔭.val.comap (splitKernelRingEquiv (R := R) hN hN' hinj hinj').symm :=
   (rfl)
 
 /-- The isomorphism of the residue fields of corresponding minimal primes of the two kernel group

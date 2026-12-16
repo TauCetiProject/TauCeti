@@ -13,7 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 # The monomial subgroup of `GLₙ`
 
 The *monomial subgroup* `TauCeti.monomialGL k n` of `GLₙ(k)` consists of the products
-`diagGL d * permutationGL σ` of a diagonal matrix of units and a permutation matrix: the invertible
+`GeneralLinearGroup.diagonal d * permutationGL σ` of a diagonal matrix of units and a permutation
+matrix: the invertible
 matrices with exactly one nonzero entry, a unit, in every row and column. It contains the diagonal
 torus and always normalizes it (`TauCeti.monomialGL_le_normalizer`). When `kˣ` is nontrivial (and
 `k` is commutative without zero divisors) it is the normalizer of the diagonal torus
@@ -21,7 +22,8 @@ torus and always normalizes it (`TauCeti.monomialGL_le_normalizer`). When `kˣ` 
 and its normalizer is all of `GLₙ(𝔽₂)`, while the monomial subgroup is the group of permutation
 matrices.
 
-Over a nontrivial semiring the factorization `g = diagGL d * permutationGL σ` is unique
+Over a nontrivial semiring the factorization `g = GeneralLinearGroup.diagonal d * permutationGL σ`
+is unique
 (`TauCeti.diagGL_mul_permutationGL_injective`), so over a division semiring with `q` elements the
 monomial subgroup has `n! (q - 1)ⁿ` elements (`TauCeti.natCard_monomialGL`) and contains the
 diagonal torus with index `n!` (`TauCeti.relIndex_diagonalTorus_monomialGL`).
@@ -71,10 +73,12 @@ section Semiring
 variable [Semiring k]
 
 variable (k n) in
-/-- **The monomial subgroup** of `GLₙ(k)`: the products `diagGL d * permutationGL σ` of a diagonal
+/-- **The monomial subgroup** of `GLₙ(k)`: the products
+`GeneralLinearGroup.diagonal d * permutationGL σ` of a diagonal
 matrix of units and a permutation matrix. -/
 def monomialGL : Subgroup (GL (Fin n) k) where
-  carrier := {g | ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n), g = diagGL d * permutationGL σ}
+  carrier := {g | ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n),
+      g = GeneralLinearGroup.diagonal d * permutationGL σ}
   one_mem' := ⟨1, 1, by simp⟩
   mul_mem' := by
     rintro _ _ ⟨d, σ, rfl⟩ ⟨d', σ', rfl⟩
@@ -89,18 +93,19 @@ def monomialGL : Subgroup (GL (Fin n) k) where
 /-- Membership in the monomial subgroup. -/
 theorem mem_monomialGL_iff {g : GL (Fin n) k} :
     g ∈ monomialGL k n ↔
-      ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n), g = diagGL d * permutationGL σ :=
+      ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n), g = GeneralLinearGroup.diagonal d *
+          permutationGL σ :=
   Iff.rfl
 
 /-- A diagonal matrix followed by a permutation matrix is monomial. -/
 @[simp]
 theorem diagGL_mul_permutationGL_mem_monomialGL (d : Fin n → kˣ) (σ : Equiv.Perm (Fin n)) :
-    diagGL d * permutationGL σ ∈ monomialGL k n :=
+    GeneralLinearGroup.diagonal d * permutationGL σ ∈ monomialGL k n :=
   ⟨d, σ, rfl⟩
 
 /-- Diagonal matrices of units are monomial. -/
 @[simp]
-theorem diagGL_mem_monomialGL (d : Fin n → kˣ) : diagGL d ∈ monomialGL k n :=
+theorem diagGL_mem_monomialGL (d : Fin n → kˣ) : GeneralLinearGroup.diagonal d ∈ monomialGL k n :=
   ⟨d, 1, by simp⟩
 
 /-- Permutation matrices are monomial. -/
@@ -158,7 +163,7 @@ variable (k n) [DivisionSemiring k]
 theorem natCard_monomialGL :
     Nat.card (monomialGL k n) = n.factorial * (Nat.card k - 1) ^ n := by
   let e : (Fin n → kˣ) × Equiv.Perm (Fin n) ≃ monomialGL k n :=
-    Equiv.ofBijective (fun p ↦ ⟨diagGL p.1 * permutationGL p.2, p.1, p.2, rfl⟩)
+    Equiv.ofBijective (fun p ↦ ⟨GeneralLinearGroup.diagonal p.1 * permutationGL p.2, p.1, p.2, rfl⟩)
       ⟨fun p q h ↦ diagGL_mul_permutationGL_injective (congrArg Subtype.val h),
         fun ⟨_, d, σ, h⟩ ↦ ⟨(d, σ), Subtype.ext h.symm⟩⟩
   rw [← Nat.card_congr e, Nat.card_prod, Nat.card_fun, Nat.card_units, Nat.card_perm,

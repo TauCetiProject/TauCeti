@@ -17,7 +17,8 @@ coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
 `LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms, and
 `LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms;
 ring homomorphisms also commute with the inversion `T ↦ T⁻¹`
-(`LaurentPolynomial.mapRingHom_invert`).
+(`LaurentPolynomial.mapRingHom_invert`), and the inversion negates `T 1 - T (-1)`
+(`LaurentPolynomial.invert_T_one_sub_T_neg_one`).
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -134,6 +135,11 @@ theorem mapRingHom_invert {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A
     AddMonoidAlgebra.mapRingHom ℤ f (invert p) = invert (AddMonoidAlgebra.mapRingHom ℤ f p) :=
   LaurentPolynomial.ext_iff.mpr fun n ↦ by simp [invert_apply, AddMonoidAlgebra.coeff_mapRingHom]
 
+/-- The inversion `T n ↦ T (-n)` negates the normalized Hecke parameter `v - v⁻¹`. -/
+theorem invert_T_one_sub_T_neg_one {R : Type*} [CommRing R] :
+    (invert (R := R) : R[T;T⁻¹] →+* R[T;T⁻¹]) (T 1 - T (-1)) = -(T 1 - T (-1)) := by
+  simp
+
 /-- The Laurent monomial of a finite sum of exponents is the product of the monomials. -/
 theorem T_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
     (T (∑ i ∈ s, f i) : LaurentPolynomial R) = ∏ i ∈ s, T (f i) := by
@@ -145,7 +151,7 @@ theorem T_sub_T_ne_zero {R : Type*} [Ring R] [Nontrivial R] {m n : ℤ} (h : m �
     (T m - T n : R[T;T⁻¹]) ≠ 0 := by
   intro hzero
   have hc := congrArg (fun p : R[T;T⁻¹] => p.coeff m) hzero
-  simp [AddMonoidAlgebra.coeff_sub, h.symm] at hc
+  simp [AddMonoidAlgebra.coeff_sub, h] at hc
 
 /-- Multiplying by `Tⁿ` and by `T⁻ⁿ` cancel. -/
 theorem T_mul_mul_T_neg {R : Type*} [Semiring R] (n : ℤ) (f : R[T;T⁻¹]) :
@@ -631,7 +637,7 @@ theorem rescale_one : rescale A 1 = AlgHom.id A A[T;T⁻¹] :=
 theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :
     (rescale A c p).coeff n = ((c ^ n : Aˣ) : A) * p.coeff n := by
   induction p using LaurentPolynomial.induction_on' with
-  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hr,
+  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hr,
       mul_add]
   | C_mul_T m a =>
     rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul]

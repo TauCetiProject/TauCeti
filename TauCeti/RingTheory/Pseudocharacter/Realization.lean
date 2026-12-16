@@ -334,7 +334,7 @@ theorem exists_eq_diagonal_mul_matrixModel_mul_diagonal (ρ : S →ₐ[A] Matrix
   -- `b(y₀)` is a unit, since `b(y₀) c(z₀) = x(y₀, z₀)` is.
   obtain ⟨s, hs⟩ : IsUnit (ρ y₀ 0 1) := isUnit_of_mul_isUnit_left (hx y₀ z₀ ▸ hu)
   -- Conjugating `ρ` by `diag(1, b(y₀))` normalizes its upper right entry at `y₀` to `1`.
-  let D : GL (Fin 2) A := diagGL ![1, s]
+  let D : GL (Fin 2) A := GeneralLinearGroup.diagonal ![1, s]
   have hD : (D : Matrix (Fin 2) (Fin 2) A) = Matrix.diagonal ![1, (s : A)] := by
     simp only [D, diagGL_coe_fin_two, Units.val_one]
   have hD' : ((D⁻¹ : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) =

@@ -69,6 +69,14 @@ the total energy of a neck is needed. The results are in the namespace
   `x₁` (`exists_pos_forall_exists_strictMono_heights_of_floer_Ioi`). The mirror statement for
   half-cylinders `(-∞, a) × ℝ` converging to `x₀` as `s → -∞`, such as the negative end of a
   continuation cylinder, is `exists_pos_forall_exists_strictMono_heights_of_floer_Iio`.
+* **Choosing the heights along a neck.** For Floer solutions of bounded energy on bands
+  `(a, b_k) × ℝ` with `b_k → ∞`, as on the long necks of a family of punctured surfaces whose
+  neck lengths tend to `∞`, the heights are chosen inside the bands: they escape from both ends,
+  and no window of length `ℓ` far from them and from both ends carries energy `δ`. Along every
+  further subsequence the levels at consecutive heights meet, the lowest starts at the end orbit
+  of the limit of the solutions read from the bottom of the band, the highest ends at the end
+  orbit of their limit read from the top, and without heights these two orbits agree
+  (`exists_pos_forall_exists_strictMono_heights_of_floer_Ioo`).
 
 Convergence is only used at `t = 0`, which determines an orbit. Compare
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, where the same matching is
@@ -1039,6 +1047,245 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer_Iio
       hgx (hg'x.comp hshift)
     filter_upwards [hχ.tendsto_atTop.eventually hord] with n hn s hs hsℓ
     exact hlight (χ n) s (by linarith [le_abs_self D']) fun j hj ↦
+      lt_abs.2 (Or.inl (by linarith [hn j (m - 1) (by omega) (by omega), le_abs_self D']))
+
+/-! ### Choosing the heights along a neck -/
+
+omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] in
+/-- The heights along the bands `(a, b k)` of the energy distributions of maps `u_k` with energies
+at most `B < ∞` over `(a, b k) × [0, 1]`: they drift apart and escape from both ends of the bands,
+the window of length `ℓ` at each height lies in the band and carries energy at least `δ`, and every
+window of length `ℓ` starting at `s` with `a + D ≤ s` and `s + D ≤ b (φ n)`, more than `D` from
+every height, carries energy less than `δ`. -/
+private theorem exists_strictMono_heights_Ioo {δ ℓ : ℝ} (hδ : 0 < δ) (hℓ : 0 < ℓ) {a : ℝ}
+    {b : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {B : ℝ≥0∞} (hB : B ≠ ∞)
+    (hBk : ∀ k, ∫⁻ z in Ioo a (b k) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) ≤ B) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : ℕ → ℕ → ℝ, ∃ D : ℝ,
+      (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+      (∀ i < m, Tendsto (σ i) atTop atTop) ∧
+      (∀ i < m, Tendsto (fun n ↦ b (φ n) - σ i n) atTop atTop) ∧
+      (∀ i < m, ∀ n, a < σ i n ∧ σ i n + ℓ < b (φ n)) ∧
+      (∀ i < m, ∀ n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ n)) z)) ∧
+      ∀ n s, a + D ≤ s → s + D ≤ b (φ n) → (∀ i < m, D < |s - σ i n|) →
+        ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ n)) z) <
+            ENNReal.ofReal δ := by
+  -- The energy distributions along the bands, restricted to `(a, b k)`.
+  set ν : ℕ → Measure ℝ := fun k ↦ (stripMeasure (ω.floerEnergyDensity (fun _ _ ↦ 0)
+    (fun w ↦ H w.2) (u k))).restrict (Ioo a (b k)) with hν_def
+  have hν (k : ℕ) {s : ℝ} (hs : a ≤ s) (hsb : s + ℓ ≤ b k) : ν k (Ioo s (s + ℓ)) =
+      ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) := by
+    rw [hν_def, Measure.restrict_apply measurableSet_Ioo, inter_eq_left.2 (Ioo_subset_Ioo hs hsb),
+      stripMeasure_apply _ measurableSet_Ioo]
+  obtain ⟨φ, hφ, m, σ, D, hσ, htop, hbot, hab, hheavy, hcov⟩ :=
+    exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le_of_measure_Iic_Ici_eq_zero ν hB
+      (fun k ↦ by
+        rw [hν_def, Measure.restrict_apply_univ, stripMeasure_apply _ measurableSet_Ioo]
+        exact hBk k)
+      (fun k ↦ by
+        rw [hν_def, Measure.restrict_apply measurableSet_Iic,
+          ((Iic_disjoint_Ioi le_rfl).mono_right Ioo_subset_Ioi_self).inter_eq, measure_empty])
+      (fun k ↦ by
+        rw [hν_def, Measure.restrict_apply measurableSet_Ici,
+          ((Ici_disjoint_Iio le_rfl).mono_right Ioo_subset_Iio_self).inter_eq, measure_empty])
+      (ENNReal.ofReal_pos.2 hδ).ne' hℓ
+  refine ⟨φ, hφ, m, σ, max D ℓ, hσ, htop, hbot, hab,
+    fun i hi n ↦ (hν _ (hab i hi n).1.le (hab i hi n).2.le) ▸ hheavy i hi n,
+    fun n s has hsb hs ↦ ?_⟩
+  rw [← hν _ (by linarith [le_max_right D ℓ]) (by linarith [le_max_right D ℓ])]
+  exact not_le.1 fun h ↦ (hcov n s (by linarith [le_max_left D ℓ])
+    (by linarith [le_max_left D ℓ]) h).elim
+      fun j ⟨hj, hjD⟩ ↦ (hs j hj).not_ge (hjD.trans (le_max_left D ℓ))
+
+omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- The matching of consecutive levels across a neck of `eq_of_window_of_tendsto_sub_atTop`, for
+necks `(σ k, σ' k)` inside bands `(a, b k)` on which the `u_k` are Floer solutions. -/
+private theorem eq_of_window_of_tendsto_sub_atTop_of_le
+    {ρ δ ℓ : ℝ} (hρ : 0 < ρ) (hℓ : 0 < ℓ)
+    (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        dist (e (x 0)) (e (x' 0)) < ρ → x = x')
+    (hwin : IsNeckNearOrbit ω H J e δ ℓ (ρ / 4))
+    {u : ℕ → ℝ × ℝ → M} {a : ℝ} {b σ σ' : ℕ → ℝ} (h₁ : ∀ k, a ≤ σ k) (h₂ : ∀ k, σ' k ≤ b k)
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioo a (b k) ×ˢ univ))
+    (hper : ∀ k, ∀ s ∈ Ioo a (b k), Periodic (fun t ↦ u k (s, t)) 1)
+    (hfl : ∀ k, ∀ z ∈ Ioo a (b k) ×ˢ univ,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
+    (hσ : Tendsto (fun k ↦ σ' k - σ k) atTop atTop)
+    (hR : ∃ R, ∀ᶠ k in atTop, ∀ s, σ k + R ≤ s → s + ℓ ≤ σ' k - R →
+      ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
+          ENNReal.ofReal δ)
+    {g g' : ℝ × ℝ → M}
+    (hg : ∀ᶠ s in atTop, Tendsto (fun k ↦ e (u k (s + σ k, 0))) atTop (𝓝 (e (g (s, 0)))))
+    (hg' : ∀ᶠ s in atBot, Tendsto (fun k ↦ e (u k (s + σ' k, 0))) atTop (𝓝 (e (g' (s, 0)))))
+    {x x' : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (hx' : x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (hgx : Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))))
+    (hg'x : Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0)))) : x = x' :=
+  eq_of_window_of_tendsto_sub_atTop hρ hℓ hsep hwin
+    (fun k ↦ (hu k).mono (prod_mono (Ioo_subset_Ioo (h₁ k) (h₂ k)) subset_rfl))
+    (fun k s hs ↦ hper k s (Ioo_subset_Ioo (h₁ k) (h₂ k) hs))
+    (fun k z hz ↦ hfl k z ⟨Ioo_subset_Ioo (h₁ k) (h₂ k) hz.1, trivial⟩) hσ hR hg hg' hx hx' hgx hg'x
+
+/-- **The heights of the levels breaking off along long necks.** Under the hypotheses of
+`exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window` there are
+`δ > 0` and `ℓ > 0` with the following property. Let `u_k` be `C³` Floer solutions on bands
+`(a, b k) × ℝ` with `b k → ∞`, of period one in `t` there, of energies at most `B < ∞` over
+`(a, b k) × [0, 1]`, as on the necks of a family of punctured surfaces whose neck lengths tend to
+`∞`, read in an end chart. Then along a subsequence `φ` there are finitely many heights `σ i n`,
+`i < m`, such that:
+
+* the heights drift apart, `σ j n - σ i n → ∞` for `i < j < m`, and escape from both ends of the
+  necks, `σ i n → ∞` and `b (φ n) - σ i n → ∞`, the windows `(σ i n, σ i n + ℓ)` all lying in
+  the band `(a, b (φ n))`;
+* at every height the window `(σ i n, σ i n + ℓ)` of `u_(φ n)` carries energy at least `δ`;
+* away from the heights and from both ends of the band no energy concentrates: for some `D`, every
+  window `(s, s + ℓ)` of `u_(φ n)` with `a + D ≤ s`, `s + D ≤ b (φ n)` and `s` more than `D` from
+  every height carries energy less than `δ`;
+* along every further subsequence `χ`, the levels fit together: the levels at consecutive heights
+  meet, as in `exists_pos_forall_exists_strictMono_heights_of_floer`. Moreover, if the solutions
+  `u_(φ (χ n))` themselves converge at `t = 0`, far up from the bottom of the band, to a map `g`
+  which converges to an orbit `x` as `s → ∞`, as the limit on the piece below the necks does, then
+  the level at the lowest height starts at `x`. If they converge at `t = 0`, read from the top of
+  the band at `s + b (φ (χ n))` with `s` far down, to a map `g'` which converges to an orbit `x'`
+  as `s → -∞`, as the limit on the piece above the necks does, then the level at the highest
+  height ends at `x'`. Without heights, `x = x'`: the two pieces share their orbit.
+
+The heights are chosen where the energy distributions restricted to the bands `(a, b k)`
+concentrate (in the namespace `TauCeti`,
+`exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le_of_measure_Iic_Ici_eq_zero`).
+Energy concentrating a bounded distance from either end of the band belongs to the limits on the
+pieces at the two ends. The necks between the bottom of the band and the lowest height, between
+consecutive heights, and between the highest height and the top of the band, where no window of
+length `ℓ` carries energy `δ`, stay near single orbits. -/
+theorem exists_pos_forall_exists_strictMono_heights_of_floer_Ioo
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
+    (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
+    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+    ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃a : ℝ⦄ ⦃b : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
+      Tendsto b atTop atTop →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioo a (b k) ×ˢ univ)) →
+      (∀ k, ∀ s ∈ Ioo a (b k), Periodic (fun t ↦ u k (s, t)) 1) →
+      (∀ k, ∀ z ∈ Ioo a (b k) ×ˢ univ,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
+      (∀ k, ∫⁻ z in Ioo a (b k) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) ≤ B) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : ℕ → ℕ → ℝ,
+        (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+        (∀ i < m, Tendsto (σ i) atTop atTop) ∧
+        (∀ i < m, Tendsto (fun n ↦ b (φ n) - σ i n) atTop atTop) ∧
+        (∀ i < m, ∀ n, a < σ i n ∧ σ i n + ℓ < b (φ n)) ∧
+        (∀ i < m, ∀ n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ n)) z)) ∧
+        (∃ D : ℝ, ∀ n s, a + D ≤ s → s + D ≤ b (φ n) → (∀ i < m, D < |s - σ i n|) →
+          ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ n)) z) <
+              ENNReal.ofReal δ) ∧
+        ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ →
+          (∀ i, i + 1 < m → ∀ ⦃g g' : ℝ × ℝ → M⦄,
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (χ n)) (s + σ i (χ n), 0))) atTop
+              (𝓝 (e (g (s, 0))))) →
+            (∀ᶠ s in atBot, Tendsto (fun n ↦ e (u (φ (χ n)) (s + σ (i + 1) (χ n), 0))) atTop
+              (𝓝 (e (g' (s, 0))))) →
+            ∀ ⦃x x' : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+            x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+            Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) →
+            Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0))) → x = x') ∧
+          (∀ ⦃g : ℝ × ℝ → M⦄,
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (χ n)) (s, 0))) atTop
+              (𝓝 (e (g (s, 0))))) →
+            ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+            Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) →
+            (0 < m → ∀ ⦃g' : ℝ × ℝ → M⦄,
+              (∀ᶠ s in atBot, Tendsto (fun n ↦ e (u (φ (χ n)) (s + σ 0 (χ n), 0))) atTop
+                (𝓝 (e (g' (s, 0))))) →
+              ∀ ⦃x' : ℝ → M⦄,
+              x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+              Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0))) → x' = x) ∧
+            (m = 0 → ∀ ⦃g' : ℝ × ℝ → M⦄,
+              (∀ᶠ s in atBot, Tendsto (fun n ↦ e (u (φ (χ n)) (s + b (φ (χ n)), 0))) atTop
+                (𝓝 (e (g' (s, 0))))) →
+              ∀ ⦃x' : ℝ → M⦄,
+              x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+              Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0))) → x' = x)) ∧
+          (0 < m → ∀ ⦃g' : ℝ × ℝ → M⦄,
+            (∀ᶠ s in atBot, Tendsto (fun n ↦ e (u (φ (χ n)) (s + b (φ (χ n)), 0))) atTop
+              (𝓝 (e (g' (s, 0))))) →
+            ∀ ⦃x' : ℝ → M⦄, x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+            Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0))) →
+            ∀ ⦃g : ℝ × ℝ → M⦄,
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (χ n)) (s + σ (m - 1) (χ n), 0))) atTop
+              (𝓝 (e (g (s, 0))))) →
+            ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+            Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → x = x') := by
+  obtain ⟨ρ, hρ, hsep, δ, hδ, ℓ, hℓ, hwin⟩ := exists_pos_forall_eq_of_dist_lt_and_isNeckNearOrbit
+    hω hH hHper hJ hX he he_inj hde hc hJc hiso hfin
+  refine ⟨δ, hδ, ℓ, hℓ, fun a b u B hB hb hu hper hfl hBk ↦ ?_⟩
+  obtain ⟨φ, hφ, m, σ, D', hσ, htop, hbot, hab, hheavy, hlight⟩ :=
+    exists_strictMono_heights_Ioo hδ hℓ hB hBk
+  obtain ⟨hord, hshift⟩ := And.intro (eventually_forall_le_of_tendsto_sub_atTop hσ)
+    (tendsto_atTop_add_const_right atTop a tendsto_id)
+  -- The matching across necks inside the bands `(a, b (φ (χ n)))`.
+  have hmatch (χ : ℕ → ℕ) {σ₁ σ₂ : ℕ → ℝ} (h₁ : ∀ n, a ≤ σ₁ n) (h₂ : ∀ n, σ₂ n ≤ b (φ (χ n))) :=
+    eq_of_window_of_tendsto_sub_atTop_of_le hρ hℓ hsep hwin (u := fun n ↦ u (φ (χ n))) h₁ h₂
+      (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _)
+  refine ⟨φ, hφ, m, σ, hσ, htop, hbot, hab, hheavy, ⟨D', hlight⟩,
+    fun χ hχ ↦ ⟨fun i hi g g' hg hg' x x' hx hx' hgx hg'x ↦ ?_,
+      fun g hg x hx hgx ↦ ⟨fun hm g' hg' x' hx' hg'x ↦ ?_, fun hm g' hg' x' hx' hg'x ↦ ?_⟩,
+      fun hm g' hg' x' hx' hg'x g hg x hx hgx ↦ ?_⟩⟩
+  · -- Between consecutive heights every window of length `ℓ` far from both is light.
+    refine hmatch χ (σ₁ := fun n ↦ σ i (χ n)) (σ₂ := fun n ↦ σ (i + 1) (χ n))
+      (fun n ↦ (hab i (by omega) _).1.le) (fun n ↦ by linarith [(hab (i + 1) hi (χ n)).2])
+      ((hσ i (i + 1) (by omega) hi).comp hχ.tendsto_atTop) ⟨|D'| + 1, ?_⟩ hg hg' hx hx' hgx hg'x
+    filter_upwards [hχ.tendsto_atTop.eventually hord] with n hn s hs hsℓ
+    refine hlight (χ n) s (by linarith [(hab i (by omega) (χ n)).1, le_abs_self D'])
+      (by linarith [(hab (i + 1) hi (χ n)).2, le_abs_self D']) fun j hj ↦
+      lt_abs.2 ((le_or_gt j i).imp (fun h ↦ by linarith [hn j i h (by omega), le_abs_self D'])
+        fun h ↦ by linarith [hn (i + 1) j h hj, le_abs_self D'])
+  · -- Between the bottom of the band and the lowest height every window of length `ℓ` far from
+    -- both is light.
+    refine (hmatch χ (σ₁ := fun _ ↦ a) (σ₂ := fun n ↦ σ 0 (χ n)) (fun _ ↦ le_rfl)
+      (fun n ↦ by linarith [(hab 0 hm (χ n)).2])
+      (tendsto_atTop_add_const_right atTop (-a) ((htop 0 hm).comp hχ.tendsto_atTop))
+      ⟨|D'| + 1, ?_⟩ (g := fun z ↦ g (z.1 + a, z.2)) (hshift.eventually hg) hg' hx hx'
+      (hgx.comp hshift) hg'x).symm
+    filter_upwards [hχ.tendsto_atTop.eventually hord] with n hn s hs hsℓ
+    exact hlight (χ n) s (by linarith [le_abs_self D'])
+      (by linarith [(hab 0 hm (χ n)).2, le_abs_self D']) fun j hj ↦
+      lt_abs.2 (Or.inr (by linarith [hn 0 j (Nat.zero_le _) hj, le_abs_self D']))
+  · -- Without heights, every window of length `ℓ` far from both ends of the band is light.
+    subst hm
+    refine (hmatch χ (σ₁ := fun _ ↦ a) (σ₂ := fun n ↦ b (φ (χ n))) (fun _ ↦ le_rfl)
+      (fun _ ↦ le_rfl) (tendsto_atTop_add_const_right atTop (-a)
+        (hb.comp (hφ.comp hχ).tendsto_atTop))
+      ⟨|D'| + 1, .of_forall fun n s hs hsℓ ↦ ?_⟩ (g := fun z ↦ g (z.1 + a, z.2))
+      (hshift.eventually hg) hg' hx hx' (hgx.comp hshift) hg'x).symm
+    exact hlight (χ n) s (by linarith [le_abs_self D']) (by linarith [le_abs_self D'])
+      fun j hj ↦ absurd hj (by omega)
+  · -- Between the highest height and the top of the band every window far from both is light.
+    refine hmatch χ (σ₁ := fun n ↦ σ (m - 1) (χ n)) (σ₂ := fun n ↦ b (φ (χ n)))
+      (fun n ↦ (hab (m - 1) (by omega) (χ n)).1.le) (fun _ ↦ le_rfl)
+      ((hbot (m - 1) (by omega)).comp hχ.tendsto_atTop) ⟨|D'| + 1, ?_⟩ hg hg' hx hx' hgx hg'x
+    filter_upwards [hχ.tendsto_atTop.eventually hord] with n hn s hs hsℓ
+    exact hlight (χ n) s (by linarith [(hab (m - 1) (by omega) (χ n)).1, le_abs_self D'])
+      (by linarith [le_abs_self D']) fun j hj ↦
       lt_abs.2 (Or.inl (by linarith [hn j (m - 1) (by omega) (by omega), le_abs_self D']))
 
 end SmoothTwoForm.IsNondegenerate

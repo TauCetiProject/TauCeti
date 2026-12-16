@@ -122,6 +122,19 @@ theorem mem_crossingTimes {t : ℝ} :
 theorem crossingTimes_subset_Ico : poly.crossingTimes p₀ d ⊆ Ico (0 : ℝ) n :=
   fun _ ht ↦ ht.1
 
+/-- At a parameter in the half-open unit interval, the traversal has a crossing exactly when
+its actual edge point is a double point. -/
+theorem mem_crossingTimes_natCast_add_iff (j : Fin n) {s : ℝ}
+    (hs : s ∈ Ico (0 : ℝ) 1) :
+    ((j : ℕ) : ℝ) + s ∈ poly.crossingTimes p₀ d ↔
+      poly.edgePath ℝ j s ∈ poly.doublePoints ℝ (projAlong ℝ p₀ d) := by
+  have hj : ((j : ℕ) : ℝ) + 1 ≤ n := by exact_mod_cast j.isLt
+  have ht : ((j : ℕ) : ℝ) + s ∈ Ico (0 : ℝ) n :=
+    ⟨add_nonneg (Nat.cast_nonneg _) hs.1, (add_lt_add_right hs.2 _).trans_le hj⟩
+  rw [mem_crossingTimes, boundaryParam_natCast_add _ _ (Ico_subset_Icc_self hs)]
+  exact and_iff_right ht
+
+
 /-- The boundary parametrization maps the crossing times onto the double points. -/
 theorem image_boundaryParam_crossingTimes :
     poly.boundaryParam '' poly.crossingTimes p₀ d = poly.doublePoints ℝ (projAlong ℝ p₀ d) := by
@@ -480,7 +493,7 @@ theorem gaussCode_visit_lt_visit_iff (i j) :
   rw [visitTime_partner, visitTime_partner, gaussCode_eq,
     BasedOrientedGaussCode.ofPerfectMatching_visit_lt_visit_iff, visitTime_eq hs hπ,
     visitTime_eq hs hπ, ← coe_crossingMatching_apply hs hπ, ← coe_crossingMatching_apply hs hπ,
-    ← (Subtype.mono_coe _).map_min, ← (Subtype.mono_coe _).map_min, Subtype.coe_lt_coe]
+    ← (Subtype.val_monotone _).map_min, ← (Subtype.val_monotone _).map_min, Subtype.coe_lt_coe]
 
 /-- **The over/under convention.** A visit is over exactly when its point is obtained from the
 point of the partner visit by adding a positive multiple of `d`: the diagram is viewed from the

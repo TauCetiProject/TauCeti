@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.Algebra.Module.Equiv.AutCongr
 public import TauCeti.Algebra.Ring.Involution
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
@@ -50,6 +52,8 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 * `LinearMap.similitudeToLinearEquiv`, `LinearMap.similitudeMultiplier`: the action and the
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
+* `LinearMap.isometryGroupCongr`: conjugation by a linear equivalence carrying `B` to `B'`, an
+  isomorphism of isometry groups (`LinearMap.map_isometryGroup_autCongr`).
 * `LinearMap.normOneSubgroupToIsometryGroup`: for a form `B : M →ₛₗ[σ] M →ₗ[R] N`, scalar
   multiplication by the units `c` with `σ c * c = 1` (`TauCeti.normOneSubgroup σ`), as a
   homomorphism into the isometry group.
@@ -259,6 +263,50 @@ theorem similitudeMultiplier_surjective_of_eq_zero (hB : B = 0) :
     Function.Surjective (B.similitudeMultiplier S) := by
   subst hB
   exact fun c ↦ ⟨⟨(1, c), by simp⟩, rfl⟩
+
+/-! ### Transport along a linear equivalence -/
+
+section Congr
+
+variable {M' : Type*} [AddCommMonoid M'] [Module R M'] {B} {B' : M' →ₛₗ[I₁] M' →ₛₗ[I₂] N}
+
+/-- If `e : M ≃ₗ[R] M'` carries `B` to `B'`, conjugation by `e` carries the isometry group of `B`
+onto that of `B'`. -/
+theorem map_isometryGroup_autCongr (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y) :
+    B.isometryGroup.map (LinearEquiv.autCongr e : _ →* _) = B'.isometryGroup := by
+  ext g
+  simp only [Subgroup.mem_map, MonoidHom.coe_ofClass, mem_isometryGroup_iff]
+  constructor
+  · rintro ⟨a, ha, rfl⟩ x y
+    obtain ⟨x, rfl⟩ := e.surjective x
+    obtain ⟨y, rfl⟩ := e.surjective y
+    simp only [LinearEquiv.autCongr_apply_apply, LinearEquiv.symm_apply_apply, h, ha]
+  · refine fun hg ↦ ⟨(LinearEquiv.autCongr e).symm g, fun x y ↦ ?_, MulEquiv.apply_symm_apply _ g⟩
+    rw [← h, ← h]
+    simpa only [LinearEquiv.autCongr_symm_apply_apply, LinearEquiv.apply_symm_apply] using
+      hg (e x) (e y)
+
+/-- If `e : M ≃ₗ[R] M'` carries `B` to `B'`, conjugation by `e` is an isomorphism from the
+isometry group of `B` onto that of `B'`. -/
+def isometryGroupCongr (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y) :
+    B.isometryGroup ≃* B'.isometryGroup :=
+  TauCeti.Subgroup.congrOfMapEq (LinearEquiv.autCongr e) (map_isometryGroup_autCongr e h)
+
+/-- Conjugation by `e` sends `g` to `x ↦ e (g (e⁻¹ x))`. -/
+@[simp]
+theorem coe_isometryGroupCongr_apply (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y)
+    (g : B.isometryGroup) (x : M') :
+    (isometryGroupCongr e h g : M' ≃ₗ[R] M') x = e ((g : M ≃ₗ[R] M) (e.symm x)) := by
+  simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
+
+/-- The inverse conjugation sends `g` to `x ↦ e⁻¹ (g (e x))`. -/
+@[simp]
+theorem coe_isometryGroupCongr_symm_apply (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y)
+    (g : B'.isometryGroup) (x : M) :
+    ((isometryGroupCongr e h).symm g : M ≃ₗ[R] M) x = e.symm ((g : M' ≃ₗ[R] M') (e x)) := by
+  simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply]
+
+end Congr
 
 end AddCommMonoid
 
