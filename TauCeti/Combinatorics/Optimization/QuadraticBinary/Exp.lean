@@ -20,7 +20,7 @@ Boltzmann machine.
 
 With `x i = a * (2 * bit z₀ i - 1)` and `a` large, the exponential weight concentrates on the
 single configuration `z₀`: every other configuration loses at least `a` in the exponent. So such
-weights separate any vector `q` from a probability vector `p` with `p z₀ < q z₀`.
+weights separate any nonnegative vector `q` from a probability vector `p` with `p z₀ < q z₀`.
 
 ## Main results
 
@@ -66,14 +66,14 @@ theorem prod_sigmoid_ite_eq_exp_div (x : σ → ℝ) (z : σ → Bool) :
     field_simp
     ring
 
-/-- Exponentials of linear forms separate a vector from a probability vector on binary
-configurations: if `p v₀ < q v₀`, the weights `exp (∑ j, w j * bit v j)` with
-`w j = a * (2 * bit v₀ j - 1)` and `a` large concentrate on `v₀`, so their mean under `p` is
-smaller than under `q`. -/
+/-- Exponentials of linear forms separate a nonnegative vector from a probability vector on
+binary configurations: if `p` is a probability vector, `q` is nonnegative and `p v₀ < q v₀`, then
+some `w` gives `∑ v, (p v - q v) * exp (∑ j, w j * bit v j) < 0`. -/
 theorem exists_sum_sub_mul_exp_sum_mul_bit_neg [DecidableEq σ] {p q : (σ → Bool) → ℝ}
     (hp : ∀ v, 0 ≤ p v) (hp1 : ∑ v, p v = 1) (hq : ∀ v, 0 ≤ q v) {v₀ : σ → Bool}
     (hv₀ : p v₀ < q v₀) :
     ∃ w : σ → ℝ, ∑ v, (p v - q v) * exp (∑ j, w j * bit v j) < 0 := by
+  -- Take `w j = a * (2 * bit v₀ j - 1)` with `a` large, so the weights concentrate on `v₀`.
   set δ := q v₀ - p v₀
   have hδ : 0 < δ := sub_pos.2 hv₀
   set a := 2 / δ
