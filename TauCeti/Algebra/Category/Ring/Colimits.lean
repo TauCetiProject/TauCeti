@@ -228,6 +228,9 @@ instance forget₂CommSemiRing_preservesPushouts :
   preservesColimit {K} := by
     let := (K.map WalkingSpan.Hom.fst).hom.toAlgebra
     let := (K.map WalkingSpan.Hom.snd).hom.toAlgebra
+    -- Both `pushoutCoconeIsColimit` lemmas are about the span of `ofHom (algebraMap _ _)`.
+    -- With the `toAlgebra` instances above, `algebraMap _ _` unfolds to `(K.map _).hom`, and
+    -- `ofHom f.hom = f` by structure eta, so that span is definitionally the span of `K.map _`.
     have : PreservesColimit (span (K.map WalkingSpan.Hom.fst) (K.map WalkingSpan.Hom.snd))
         (forget₂ CommRingCat CommSemiRingCat) :=
       preservesColimit_of_preserves_colimit_cocone (pushoutCoconeIsColimit _ _ _)
