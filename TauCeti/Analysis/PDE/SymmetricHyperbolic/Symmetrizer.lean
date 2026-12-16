@@ -32,9 +32,9 @@ admissible state the symbol of such a system is the time coefficient times
   `F = A⁰ f` on the admissible states, the classical solutions are the `C¹` admissible fields
   solving `∂ₜU + Σᵢ Mⁱ(U) ∂ᵢU = f(U)`.
 * `TauCeti.QuasilinearSystem.ofSymmetrizer`: the system `(G, S, S M¹, …, S Mⁿ, S f)`.
-* `TauCeti.QuasilinearSystem.isClassicalSolution_ofSymmetrizer_iff`: its classical solutions
+* `TauCeti.QuasilinearSystem.ofSymmetrizer_isClassicalSolution_iff`: its classical solutions
   are the `C¹` fields with values in `G` solving the normal form.
-* `TauCeti.QuasilinearSystem.symbol_ofSymmetrizer`: its symbol is `S (ζ₀ + Σᵢ ζᵢ Mⁱ)`.
+* `TauCeti.QuasilinearSystem.ofSymmetrizer_symbol`: its symbol is `S (ζ₀ + Σᵢ ζᵢ Mⁱ)`.
 
 ## References
 
@@ -189,7 +189,7 @@ private theorem source_ofSymmetrizer_eq_mulVec (u : EuclideanSpace ℝ (Fin N))
 /-- Symmetrization does not change the classical solutions: those of the system built from a
 symmetrizer on `G` are exactly the `C¹` fields with values in `G` solving the normal form
 `∂ₜU + Σᵢ Mⁱ(U) ∂ᵢU = f(U)`, derivatives taken within `D`. -/
-theorem isClassicalSolution_ofSymmetrizer_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+theorem ofSymmetrizer_isClassicalSolution_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
     {U : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)} :
     (ofSymmetrizer G hG S M f hS hM hf hSpos hSM).IsClassicalSolution D U ↔
       UniqueDiffOn ℝ D ∧ ContDiffOn ℝ 1 U D ∧ MapsTo U D G ∧
@@ -202,7 +202,7 @@ theorem isClassicalSolution_ofSymmetrizer_iff {D : Set (ℝ × EuclideanSpace �
 
 /-- At a state of `G`, the symbol of the system built from a symmetrizer is
 `S (ζ₀ + Σᵢ ζᵢ Mⁱ)`. -/
-theorem symbol_ofSymmetrizer {u : EuclideanSpace ℝ (Fin N)} (hu : u ∈ G)
+theorem ofSymmetrizer_symbol {u : EuclideanSpace ℝ (Fin N)} (hu : u ∈ G)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     (ofSymmetrizer G hG S M f hS hM hf hSpos hSM).symbol u ζ =
       S u * (ζ (1, 0) • 1 + ∑ i, ζ (0, EuclideanSpace.single i 1) • M i u) := by
