@@ -261,12 +261,8 @@ theorem measureReal_smul_zeroTerm_swap
       (fun ξ ↦ θ₀ (D.slice W μ θ θ₀ ξ g)) =
       fun q ↦ θ (W.dataHeisenbergRep s (D.lVec (Quotient.out q)) g) := by
     funext q
-    obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective q
-    obtain ⟨⟨γ, hγ⟩, h_out⟩ := QuotientAddGroup.mk_out_eq_add
-      (s := (FramedHermitianSpace.standard E p).rationalVectors.range) b
-    rw [QuotientAddGroup.automorphize_mk, (h_sum b).tsum_eq, h_out]
-    exact ((W.dataHeisenbergRep s).apply_map_add_of_mem (D.adelicHeisenbergDatum_lVec_lVec _ _)
-      h_inv g b hγ).symm
+    conv_lhs => rw [← QuotientAddGroup.out_eq' q, QuotientAddGroup.automorphize_mk]
+    exact (h_sum q.out).tsum_eq
   have : Countable (FramedHermitianSpace.standard E p).rationalVectors.range :=
     (Set.countable_range _).to_subtype
   simp only [h_core]

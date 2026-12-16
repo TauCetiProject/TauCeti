@@ -41,9 +41,9 @@ namespace FramedHermitianSpace
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-/-- **The rational vectors have a fundamental domain**: the adelic vectors whose frame coordinates
-lie in `(F × Ô)^ι` form a measurable fundamental domain in `𝔸^ι` for translation by the rational
-vectors `Λ_V = x⁻¹ E^ι`, acting by right addition, for every measure on `𝔸^ι`. -/
+/-- **The rational vectors have a fundamental domain**: for every measure on `𝔸^ι` there is a
+measurable fundamental domain in `𝔸^ι` for translation by the rational vectors `Λ_V = x⁻¹ E^ι`,
+acting by right addition. -/
 theorem exists_isAddFundamentalDomain_range_rationalVectors
     (ν : Measure ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E]))) :
     ∃ 𝓕, MeasurableSet 𝓕 ∧ IsAddFundamentalDomain V.rationalVectors.range.op 𝓕 ν := by
