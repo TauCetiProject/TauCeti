@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Mathlib.Analysis.Normed.Operator.Mul
 
 /-!
 # Unit and unitary norms and compact unitary groups
@@ -36,6 +37,8 @@ finite-dimensional real or complex inner product space are compact.
 * `CStarRing.norm_inv_norm_sq_smul_star_mul_self`: normalizing `x⋆ x` by `‖x‖ ^ 2` gives an
   element of norm `1`.
 * `CStarRing.norm_self_mul_star_mul_self`: `‖a * star a * a‖ = ‖a‖ ^ 3` in a C⋆-ring.
+* `ContinuousLinearMap.opNorm_mulLeftRight_apply_apply_self`: the operator norm of
+  `E ↦ a * E * a` is `‖a‖ ^ 2` in a C⋆-ring.
 * `CStarRing.isCompact_unitary`: the unitary elements of a proper C⋆-ring form a compact set.
 * `CStarRing.instCompactSpaceUnitary`: the unitary group of a proper C⋆-ring is compact.
 -/
@@ -99,6 +102,22 @@ theorem norm_self_mul_star_mul_self {R : Type*} [NonUnitalNormedRing R] [StarRin
     _ = ‖a * star a * a * star a‖ := by rw [hsa, ← mul_assoc]
     _ ≤ ‖a * star a * a‖ * ‖star a‖ := norm_mul_le _ _
     _ = ‖a * star a * a‖ * ‖a‖ := by rw [norm_star]
+
+open ContinuousLinearMap in
+/-- In a C⋆-ring, the operator norm of `E ↦ a * E * a` is `‖a‖ ^ 2`. -/
+theorem _root_.ContinuousLinearMap.opNorm_mulLeftRight_apply_apply_self {R : Type*}
+    [NonUnitalNormedRing R] [StarRing R] [CStarRing R] (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 R] [IsScalarTower 𝕜 R R] [SMulCommClass 𝕜 R R] (a : R) :
+    ‖mulLeftRight 𝕜 R a a‖ = ‖a‖ ^ 2 := by
+  refine le_antisymm ((opNorm_mulLeftRight_apply_apply_le 𝕜 R a a).trans_eq (sq _).symm) ?_
+  rcases (norm_nonneg a).eq_or_lt with h | h
+  · rw [← h, zero_pow two_ne_zero]
+    exact norm_nonneg _
+  refine le_of_mul_le_mul_right ?_ h
+  calc ‖a‖ ^ 2 * ‖a‖ = ‖mulLeftRight 𝕜 R a a (star a)‖ := by
+        rw [mulLeftRight_apply, CStarRing.norm_self_mul_star_mul_self, ← pow_succ]
+    _ ≤ ‖mulLeftRight 𝕜 R a a‖ * ‖star a‖ := le_opNorm _ _
+    _ = ‖mulLeftRight 𝕜 R a a‖ * ‖a‖ := by rw [norm_star]
 
 variable [ProperSpace E]
 
