@@ -200,6 +200,15 @@ theorem chebyshevProj_succ (f : ℝ → E) (n : ℕ) (x : ℝ) :
       chebyshevProj f n x + (Chebyshev.T ℝ (n + 1 : ℕ)).eval x • chebyshevCoeff f (n + 1) := by
   rw [chebyshevProj_def, chebyshevProj_def, Finset.sum_range_succ]
 
+open Finset in
+/-- The first `n` projections sum to the Chebyshev series with triangular weights `n - j`. -/
+theorem sum_chebyshevProj_eq_sum (f : ℝ → E) (n : ℕ) (x : ℝ) :
+    ∑ k ∈ range n, chebyshevProj f k x =
+      ∑ j ∈ range n, ((n : ℝ) - j) • ((Chebyshev.T ℝ j).eval x • chebyshevCoeff f j) := by
+  simp_rw [chebyshevProj_def, range_eq_Ico, ← sum_Ico_Ico_comm]
+  refine sum_congr rfl fun j hj ↦ ?_
+  rw [sum_const, Nat.card_Ico, ← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_sub (mem_Ico.mp hj).2.le]
+
 /-- Chebyshev projection preserves addition when both compositions with cosine are interval
 integrable. -/
 theorem chebyshevProj_add {f g : ℝ → E} (n : ℕ)

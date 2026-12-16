@@ -8,7 +8,9 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
+import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Probability.Martingale.Convergence
+import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
 # Lévy's upward theorem for relative conditional expectations
@@ -30,6 +32,9 @@ and `u` need not be integrable.
 * `MeasureTheory.MemLp.exists_stronglyMeasurable_filtration_eLpNorm_sub_lt`: consequently, the
   functions in `Lᵖ` that are strongly measurable for a single level `ℱ n` are dense among the
   functions in `Lᵖ` that are almost everywhere strongly measurable for `⨆ n, ℱ n`.
+* `TauCeti.SigmaIntegrable.tendsto_ae_of_isRelativeCondExp_int` and
+  `MeasureTheory.MemLp.tendsto_eLpNorm_of_isRelativeCondExp_int`: the first two statements for
+  filtrations indexed by `ℤ`, as the index tends to `+∞`.
 
 On each `ℱ k`-measurable set `A` on which `u` is integrable, the restrictions to `A` of the
 relative conditional expectations at the levels `n ≥ k` are Mathlib's conditional expectations of
@@ -144,5 +149,71 @@ theorem exists_stronglyMeasurable_filtration_eLpNorm_sub_lt [SigmaFiniteFiltrati
   obtain ⟨n, hn⟩ :=
     ((hu.tendsto_eLpNorm_of_isRelativeCondExp hp hp_top hv hu').eventually (gt_mem_nhds hε)).exists
   exact ⟨n, v n, hvm n, (hv n).memLp hp hu, by rwa [eLpNorm_sub_comm]⟩
+
+end MeasureTheory.MemLp
+
+/-! ### Filtrations indexed by `ℤ`
+
+Along a filtration `ℱ` indexed by `ℤ`, the two upward theorems follow from those for filtrations
+indexed by `ℕ`, applied to the sampled filtration `n ↦ ℱ (n + k)`, whose times are cofinal in `ℤ`
+and whose supremum is `⨆ j, ℱ j`. -/
+
+namespace TauCeti
+
+/-- **Lévy's upward theorem for relative conditional expectations along `ℤ`, almost everywhere.**
+Let `ℱ` be a filtration indexed by `ℤ` such that the measure is σ-finite on the level `ℱ k`, and
+let `u` be σ-integrable with respect to `ℱ k`. If `f j` is a relative conditional expectation of `u`
+with respect to `ℱ j` for every `j ≥ k`, and `g` is one with respect to `⨆ j, ℱ j`, then `f j`
+converges to `g` almost everywhere as `j → +∞`. -/
+theorem SigmaIntegrable.tendsto_ae_of_isRelativeCondExp_int {ℱ : Filtration ℤ mΩ}
+    {f : ℤ → Ω → E} {k : ℤ} [SigmaFinite (μ.trim (ℱ.le k))] (hu : SigmaIntegrable (ℱ k) u μ)
+    (hf : ∀ j, k ≤ j → IsRelativeCondExp (ℱ.le j) μ u (f j))
+    (hg : IsRelativeCondExp (iSup_le ℱ.le) μ u g) :
+    ∀ᵐ ω ∂μ, Tendsto (fun j => f j ω) atTop (𝓝 (g ω)) := by
+  -- Sample `ℱ` at the times `n + k` for `n : ℕ`, which are cofinal in `ℤ` and lie above `k`.
+  have hτ : Monotone (fun n : ℕ => (n : ℤ) + k) := Nat.mono_cast.add_const k
+  have := ℱ.sigmaFiniteFiltration_comp_of_le (μ := μ) hτ
+    fun n => le_add_of_nonneg_left (Nat.cast_nonneg n)
+  -- Both filtrations have the same supremum; `convert` uses this to transport `hg`.
+  have h := ℱ.iSup_comp_of_tendsto_atTop hτ
+    (tendsto_atTop_add_const_right _ k tendsto_natCast_atTop_atTop)
+  have hlim := SigmaIntegrable.tendsto_ae_of_isRelativeCondExp (ℱ := ℱ.comp hτ) (k := 0)
+    (f := fun n => f (n + k)) (by simpa only [Filtration.comp_apply, Nat.cast_zero, zero_add])
+    (fun n _ => by
+      convert hf _ (le_add_of_nonneg_left n.cast_nonneg) using 1
+      exact ℱ.comp_apply hτ n)
+    (by convert hg using 1)
+  filter_upwards [hlim] with ω hω
+  exact (tendsto_natCast_add_atTop_iff k).1 hω
+
+end TauCeti
+
+namespace MeasureTheory.MemLp
+
+open TauCeti
+
+/-- **Lévy's upward theorem for relative conditional expectations along `ℤ`, in `Lᵖ`.** Let `ℱ` be
+a filtration indexed by `ℤ` such that the measure is σ-finite on the level `ℱ k`, let
+`1 ≤ p < ∞` and let `u ∈ Lᵖ`. If `f j` is a relative conditional expectation of `u` with respect
+to `ℱ j` for every `j ≥ k`, and `g` is one with respect to `⨆ j, ℱ j`, then `f j` converges to `g`
+in `Lᵖ` as `j → +∞`. -/
+theorem tendsto_eLpNorm_of_isRelativeCondExp_int {ℱ : Filtration ℤ mΩ}
+    {f : ℤ → Ω → E} {k : ℤ} [SigmaFinite (μ.trim (ℱ.le k))] {p : ℝ≥0∞} (hu : MemLp u p μ)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hf : ∀ j, k ≤ j → IsRelativeCondExp (ℱ.le j) μ u (f j))
+    (hg : IsRelativeCondExp (iSup_le ℱ.le) μ u g) :
+    Tendsto (fun j => eLpNorm (f j - g) p μ) atTop (𝓝 0) := by
+  -- Sample `ℱ` at the times `n + k` for `n : ℕ`, which are cofinal in `ℤ` and lie above `k`.
+  have hτ : Monotone (fun n : ℕ => (n : ℤ) + k) := Nat.mono_cast.add_const k
+  have := ℱ.sigmaFiniteFiltration_comp_of_le (μ := μ) hτ
+    fun n => le_add_of_nonneg_left (Nat.cast_nonneg n)
+  -- Both filtrations have the same supremum; `convert` uses this to transport `hg`.
+  have h := ℱ.iSup_comp_of_tendsto_atTop hτ
+    (tendsto_atTop_add_const_right _ k tendsto_natCast_atTop_atTop)
+  have hlim := hu.tendsto_eLpNorm_of_isRelativeCondExp (ℱ := ℱ.comp hτ)
+    (f := fun n => f (n + k)) hp hp_top
+    (fun n => by
+      convert hf _ (le_add_of_nonneg_left n.cast_nonneg) using 1
+      exact ℱ.comp_apply hτ n) (by convert hg using 1)
+  exact (tendsto_natCast_add_atTop_iff (x := fun j => eLpNorm (f j - g) p μ) k).1 hlim
 
 end MeasureTheory.MemLp

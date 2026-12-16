@@ -50,7 +50,8 @@ theorem Martingale.ae_martingale_coeFn [IsFiniteMeasure ν] [Preorder ι] [Count
   have hint (i : ι) (t : T) : Integrable (fun ω ↦ (f i ω : T → E) t) ν := by
     -- On the finite space `S`, a strongly measurable function is a simple function.
     simpa only [StronglyMeasurable.coe_toSimpleFunc] using
-      ((hsm i t).mono (ℱ.le i)).toSimpleFunc.integrable_of_isFiniteMeasure (μ := ν)
+      (((hsm i t).mono (ℱ.le i)).toSimpleFunc
+        (Set.finite_range _)).integrable_of_isFiniteMeasure (μ := ν)
   -- For `i ≤ j`, the fibres of `f i` and `f j` have the same integrals over `ℱ i`-sets.
   have hset (i j : ι) (hij : i ≤ j) : ∀ᵐ t ∂μ, ∀ A : Set S, MeasurableSet[ℱ i] A →
       ∫ ω in A, (f i ω : T → E) t ∂ν = ∫ ω in A, (f j ω : T → E) t ∂ν := by
@@ -58,7 +59,7 @@ theorem Martingale.ae_martingale_coeFn [IsFiniteMeasure ν] [Preorder ι] [Count
     intro A
     by_cases hA : MeasurableSet[ℱ i] A
     · have hφ (k : ι) := SimpleFunc.coeFn_integral_Lp (μ := ν.restrict A)
-        ((hf.stronglyMeasurable k).mono (ℱ.le k)).toSimpleFunc
+        (((hf.stronglyMeasurable k).mono (ℱ.le k)).toSimpleFunc (Set.finite_range _))
         (SimpleFunc.integrable_of_isFiniteMeasure _)
       simp only [StronglyMeasurable.coe_toSimpleFunc] at hφ
       filter_upwards [hφ i, hφ j] with t hi hj _

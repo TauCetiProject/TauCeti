@@ -307,6 +307,7 @@ variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
   {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   {h e f e' f' : Module.Dual k (Bialgebra.CotangentSpace k H)}
 
+omit [IsAlgClosed k] in
 /-- For the connected centralizer `C_G(h)°`, the differential at `e` of the orbit map on `𝔤(2)` is
 onto. -/
 theorem range_differential_flip_eigenspace_two_identityComponent_eq_top (t : IsSl2Triple h e f) :

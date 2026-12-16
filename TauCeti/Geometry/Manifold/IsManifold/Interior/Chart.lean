@@ -39,6 +39,11 @@ when the model `I` itself has a boundary.
 * `OpenPartialHomeomorph.trans_interiorChart_trans_trans_interiorChart_symm_mem_maximalAtlas`: a
   chart of the maximal atlas read in `E`, followed by a chart of the maximal atlas of `E` and by the
   inverse of `I.interiorChart`, is a chart of the `C^n` maximal atlas.
+* `OpenPartialHomeomorph.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas`: for a boundaryless
+  model, an open partial homeomorphism from a manifold to `E` that is `C^n` with `C^n` inverse,
+  read in `H` through `I.toHomeomorph.symm`, is a chart of the `C^n` maximal atlas; extending it
+  along `I` recovers the original map
+  (`OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm`).
 
 ## References
 
@@ -163,3 +168,60 @@ theorem OpenPartialHomeomorph.trans_interiorChart_trans_trans_interiorChart_symm
     exact (contMDiffOn_symm_of_mem_maximalAtlas he).comp
       (I.contMDiffOn_symm.comp ((contMDiffOn_symm_of_mem_maximalAtlas hσ).mono fun _ hv ↦ hv.1)
         fun _ hv ↦ interior_subset (s := range I) hv.2.1) fun _ hv ↦ hv.2.2
+
+section Boundaryless
+
+/-! ### Vector-space-valued charts for a boundaryless model
+
+When `I` is boundaryless, `I.toHomeomorph : H ≃ₜ E` identifies the model space with the model
+vector space, so a chart with values in `E` can be read in `H` directly. -/
+
+variable [I.Boundaryless]
+
+namespace OpenPartialHomeomorph
+
+omit [ChartedSpace H M] in
+/-- Reading a vector-space-valued chart in the model space `H` of a boundaryless model and
+extending it back along `I` recovers the chart. -/
+theorem extend_transHomeomorph_toHomeomorph_symm (φ : OpenPartialHomeomorph M E) :
+    (φ.transHomeomorph I.toHomeomorph.symm).extend I = φ.toPartialEquiv := by
+  have hI : ∀ v, I (I.symm v) = v := fun v ↦ I.right_inv (by simp [I.range_eq_univ])
+  apply PartialEquiv.ext
+  · intro y
+    simp [hI]
+  · intro v
+    simp [hI]
+  · simp
+
+/-- A vector-space-valued chart of a manifold with boundaryless model, `C^n` with `C^n` inverse,
+read in the model space `H`, is a chart of the `C^n` maximal atlas. -/
+theorem transHomeomorph_toHomeomorph_symm_mem_maximalAtlas {n : ℕ∞ω} [IsManifold I n M]
+    (φ : OpenPartialHomeomorph M E) (hφ : ContMDiffOn I 𝓘(𝕜, E) n φ φ.source)
+    (hφi : ContMDiffOn 𝓘(𝕜, E) I n φ.symm φ.target) :
+    φ.transHomeomorph I.toHomeomorph.symm ∈ IsManifold.maximalAtlas I n M := by
+  have hIsymm : ContMDiff 𝓘(𝕜, E) I n I.symm :=
+    contMDiffOn_univ.1 (I.range_eq_univ ▸ I.contMDiffOn_symm)
+  apply mem_maximalAtlas_of_contMDiffOn
+  · exact hIsymm.comp_contMDiffOn hφ
+  · exact hφi.comp I.contMDiff.contMDiffOn fun _ hy ↦ hy
+
+variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace G]
+  {J : ModelWithCorners 𝕜 F G} [J.Boundaryless] [TopologicalSpace N] {f : M → N}
+
+omit [ChartedSpace H M] in
+/-- If `f` reads as `D` in vector-space-valued charts `φ` and `ψ`, it reads as `D` in the
+corresponding charts with values in the model spaces `H` and `G`. -/
+theorem eqOn_extend_transHomeomorph_toHomeomorph_symm {φ : OpenPartialHomeomorph M E}
+    {ψ : OpenPartialHomeomorph N F} {D : E → F} (hD : ∀ y ∈ φ.source, ψ (f y) = D (φ y)) :
+    EqOn ((ψ.transHomeomorph J.toHomeomorph.symm).extend J ∘ f ∘
+      ((φ.transHomeomorph I.toHomeomorph.symm).extend I).symm) D
+      ((φ.transHomeomorph I.toHomeomorph.symm).extend I).target := by
+  intro v hv
+  rw [extend_transHomeomorph_toHomeomorph_symm] at hv
+  simp only [Function.comp_apply, extend_transHomeomorph_toHomeomorph_symm, coe_toPartialEquiv,
+    coe_toPartialEquiv_symm]
+  rw [hD _ (φ.map_target hv), φ.right_inv hv]
+
+end OpenPartialHomeomorph
+
+end Boundaryless

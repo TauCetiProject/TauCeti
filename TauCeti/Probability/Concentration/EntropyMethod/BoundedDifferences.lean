@@ -39,6 +39,8 @@ transportation lemma.
 
 ## Main results
 
+* `TauCeti.entropy_exp_le_integral_mul_of_sum_sq_le`: the entropy bound
+  `Ent (exp (t f)) ≤ (t² / 2) E [V exp (t f)]` when `∑ i, (f - g i) ^ 2 ≤ V`.
 * `TauCeti.entropy_exp_le_of_sum_sq_le`: the entropy bound
   `Ent (exp (t f)) ≤ (t² v / 2) E exp (t f)`.
 * `TauCeti.hasSubgammaMGF_of_sum_sq_le`: `f - E f` is sub-gamma with variance factor `v` and
@@ -60,6 +62,47 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)]
 
+/-- **The entropy bound for one-sided differences in quadratic mean, pointwise form.** On a finite
+product of probability spaces let `f` be measurable with `f exp (t f)` integrable for some
+`t ≥ 0`, and let each `g i` be measurable, independent of the `i`-th coordinate and almost
+everywhere at most `f`, with `∑ i, (f - g i) ^ 2 ≤ V` almost everywhere, where `V exp (t f)` is
+integrable. Then `Ent (exp (t f)) ≤ (t² / 2) E [V exp (t f)]`. -/
+theorem entropy_exp_le_integral_mul_of_sum_sq_le {f : (∀ i, α i) → ℝ} (hf : Measurable f)
+    {g : ι → (∀ i, α i) → ℝ} (hg : ∀ i, Measurable (g i))
+    (hgi : ∀ i x y, g i (Function.update x i y) = g i x)
+    (hgf : ∀ᵐ x ∂(Measure.pi P), ∀ i, g i x ≤ f x) {V : (∀ i, α i) → ℝ}
+    (hv : ∀ᵐ x ∂(Measure.pi P), ∑ i, (f x - g i x) ^ 2 ≤ V x) {t : ℝ} (ht : 0 ≤ t)
+    (hfexp : Integrable (fun x ↦ f x * exp (t * f x)) (Measure.pi P))
+    (hV : Integrable (fun x ↦ V x * exp (t * f x)) (Measure.pi P)) :
+    (Measure.pi P).entropy (fun x ↦ exp (t * f x)) ≤
+      t ^ 2 / 2 * ∫ x, V x * exp (t * f x) ∂(Measure.pi P) := by
+  have hV0 : 0 ≤ᵐ[Measure.pi P] fun x ↦ t ^ 2 / 2 * (V x * exp (t * f x)) := by
+    filter_upwards [hv] with x hx
+    exact mul_nonneg (by positivity)
+      (mul_nonneg ((Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hx) (exp_pos _).le)
+  rw [← ENNReal.ofReal_le_ofReal_iff (integral_const_mul (t ^ 2 / 2) _ ▸ integral_nonneg_of_ae hV0)]
+  refine (entropy_exp_le_sum_lintegral hf hg hgi hfexp).trans ?_
+  rw [← lintegral_finsetSum _ (fun i _ ↦ by fun_prop), ← integral_const_mul,
+    ofReal_integral_eq_lintegral_ofReal (hV.const_mul _) hV0]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hgf, hv] with x hx hvx
+  have hφ (i : ι) : exp (-(t * (f x - g i x))) + t * (f x - g i x) - 1 ≤
+      t ^ 2 / 2 * (f x - g i x) ^ 2 := by
+    have := exp_le_one_add_add_sq_div_two_of_nonpos (x := -(t * (f x - g i x)))
+      (neg_nonpos.2 (mul_nonneg ht (sub_nonneg.2 (hx i))))
+    linarith [neg_sq (t * (f x - g i x)), mul_pow t (f x - g i x) 2]
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦
+    mul_nonneg (exp_pos _).le (by linarith [add_one_le_exp (-(t * (f x - g i x)))])]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc ∑ i, exp (t * f x) * (exp (-(t * (f x - g i x))) + t * (f x - g i x) - 1)
+      ≤ ∑ i, exp (t * f x) * (t ^ 2 / 2 * (f x - g i x) ^ 2) :=
+        Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hφ i) (exp_pos _).le
+    _ = t ^ 2 / 2 * exp (t * f x) * ∑ i, (f x - g i x) ^ 2 := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ ↦ by ring
+    _ ≤ t ^ 2 / 2 * exp (t * f x) * V x := mul_le_mul_of_nonneg_left hvx (by positivity)
+    _ = t ^ 2 / 2 * (V x * exp (t * f x)) := by ring
+
 /-- **The entropy bound for one-sided differences in quadratic mean.** On a finite product of
 probability spaces let `f` be measurable with `f exp (t f)` integrable for some `t ≥ 0`, and let
 each `g i` be measurable, independent of the `i`-th coordinate and almost everywhere at most `f`,
@@ -77,33 +120,10 @@ theorem entropy_exp_le_of_sum_sq_le {f : (∀ i, α i) → ℝ} (hf : Measurable
     (by fun_prop : Measurable fun x ↦ exp (t * f x)).aestronglyMeasurable
       |>.integrable_of_integrable_mul_log
         ((hfexp.const_mul t).congr (.of_forall fun x ↦ by simp only [log_exp]; ring))
-  have hv0 : 0 ≤ v := by
-    obtain ⟨x, hx⟩ := hv.exists
-    exact (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hx
-  have hnn : 0 ≤ t ^ 2 * v / 2 * ∫ x, exp (t * f x) ∂Measure.pi P :=
-    mul_nonneg (by positivity) (integral_nonneg fun _ ↦ (exp_pos _).le)
-  rw [← ENNReal.ofReal_le_ofReal_iff hnn]
-  refine (entropy_exp_le_sum_lintegral hf hg hgi hfexp).trans ?_
-  rw [← lintegral_finsetSum _ (fun i _ ↦ by fun_prop), ← integral_const_mul,
-    ofReal_integral_eq_lintegral_ofReal (hexp.const_mul _) (.of_forall fun x ↦ by positivity)]
-  refine lintegral_mono_ae ?_
-  filter_upwards [hgf, hv] with x hx hvx
-  have hφ (i : ι) : exp (-(t * (f x - g i x))) + t * (f x - g i x) - 1 ≤
-      t ^ 2 / 2 * (f x - g i x) ^ 2 := by
-    have := exp_le_one_add_add_sq_div_two_of_nonpos (x := -(t * (f x - g i x)))
-      (neg_nonpos.2 (mul_nonneg ht (sub_nonneg.2 (hx i))))
-    linarith [neg_sq (t * (f x - g i x)), mul_pow t (f x - g i x) 2]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦
-    mul_nonneg (exp_pos _).le (by linarith [add_one_le_exp (-(t * (f x - g i x)))])]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc ∑ i, exp (t * f x) * (exp (-(t * (f x - g i x))) + t * (f x - g i x) - 1)
-      ≤ ∑ i, exp (t * f x) * (t ^ 2 / 2 * (f x - g i x) ^ 2) :=
-        Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hφ i) (exp_pos _).le
-    _ = t ^ 2 / 2 * exp (t * f x) * ∑ i, (f x - g i x) ^ 2 := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ by ring
-    _ ≤ t ^ 2 / 2 * exp (t * f x) * v := mul_le_mul_of_nonneg_left hvx (by positivity)
-    _ = t ^ 2 * v / 2 * exp (t * f x) := by ring
+  have h := entropy_exp_le_integral_mul_of_sum_sq_le hf hg hgi hgf (V := fun _ ↦ v) hv ht hfexp
+    (hexp.const_mul v)
+  rw [integral_const_mul] at h
+  linarith
 
 /-- The bound for one-sided differences in quadratic mean when `exp (t f)` is integrable for every
 `t > 0`, by Herbst's argument. -/

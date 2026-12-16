@@ -320,4 +320,11 @@ theorem besselJ_mul_deriv_besselY_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane
     ← besselJ_add_one_mul_besselY_sub ν z]
   ring
 
+/-- The Wronskian of `J_ν` and `Y_ν` is nonzero on the slit plane, for every complex order. -/
+theorem besselJ_mul_deriv_besselY_sub_ne_zero (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    besselJ ν z * deriv (besselY ν) z - deriv (besselJ ν) z * besselY ν z ≠ 0 := by
+  rw [besselJ_mul_deriv_besselY_sub ν hz]
+  exact div_ne_zero (by norm_num)
+    (mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) (slitPlane_ne_zero hz))
+
 end Complex

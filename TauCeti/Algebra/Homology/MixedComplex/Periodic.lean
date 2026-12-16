@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Functor.OfSequence
-public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic
+public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.Basic
 
 /-!
 # The periodic cyclic complex of a mixed complex

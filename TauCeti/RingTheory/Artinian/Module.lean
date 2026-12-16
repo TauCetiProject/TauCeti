@@ -14,7 +14,9 @@ This file also records that an injective linear map from an Artinian module `M` 
 isomorphic to `M` is bijective (`IsArtinian.bijective_of_injective_of_linearEquiv`), the
 two-module form of Mathlib's `IsArtinian.bijective_of_injective_endomorphism`, and that an
 injective linear endomorphism preserving an Artinian submodule `N` stays injective on the quotient
-by `N` (`Submodule.injective_mapQ_of_injective`).
+by `N` (`Submodule.injective_mapQ_of_injective`). In a commutative Artinian ring, the chain
+`sⁿR` stabilizes at a positive exponent: `s ^ (n + 2) * y = s ^ (n + 1)` for some `n` and `y`
+(`TauCeti.IsArtinianRing.exists_pow_add_two_mul_eq_pow_succ`).
 
 If a family of linear maps detects every nonzero element of an Artinian module, then a finite
 subfamily has trivial joint kernel (`LinearMap.exists_finset_ker_pi_eq_bot`). The descending
@@ -107,3 +109,15 @@ theorem Submodule.injective_mapQ_of_injective (N : Submodule R M) [IsArtinian R 
     exact (Quotient.mk_eq_zero N).mpr (hxy ▸ y.property)
 
 end Quotient
+
+namespace TauCeti
+
+/-- In a commutative Artinian ring the chain `sⁿR` stabilizes at a positive exponent:
+`s ^ (n + 2) * y = s ^ (n + 1)` for some `n` and `y`. -/
+theorem IsArtinianRing.exists_pow_add_two_mul_eq_pow_succ {R : Type*} [CommSemiring R]
+    [IsArtinianRing R] (s : R) : ∃ (n : ℕ) (y : R), s ^ (n + 2) * y = s ^ (n + 1) := by
+  obtain ⟨n, y, hy⟩ := IsArtinian.exists_pow_succ_smul_dvd s (1 : R)
+  rw [smul_eq_mul, smul_eq_mul, mul_one] at hy
+  exact ⟨n, y, by rw [pow_succ' s (n + 1), mul_assoc, hy, pow_succ']⟩
+
+end TauCeti

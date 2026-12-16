@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.ColengthDvd
 public import TauCeti.RingTheory.FittingIdeal.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.Prod
+import TauCeti.RingTheory.FittingIdeal.Prod
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.Valuation.ColengthDvd
 import TauCeti.RingTheory.Valuation.Ideal.Span
@@ -36,6 +40,10 @@ in `𝔪` and its determinant in `𝔪³`, and no element of `𝔪³` divides `x
 `𝔪 / 𝔪² ≤ O / 𝔪²` with `Fitt₀(𝔪 / 𝔪²) = 𝔪³`, shows that the inclusion for submodules needs the
 hypothesis on `O`.
 
+For ideals `I` and `J` in a ring with total divisibility, the colength bound for the product
+submodule `I × J` holds exactly when `z ∈ I * J`. In a ring of integers of a valued field,
+the bound for `(a) × 𝔪` with `a ≠ 0` is the strict comparison `v(z) < v(a)`.
+
 ## Main results
 
 * `Submodule.fittingIdeal_quotient_comap_subtype_eq_span_det`: for a finite family `Φ` spanning
@@ -53,6 +61,10 @@ hypothesis on `O`.
   lies in some `M` with `M ⊸_z N`.
 * `TauCeti.fittingIdeal_zero_le_of_injective`: over a ring with total divisibility, an injective
   linear map `Q₀ → Q` of finite modules gives `Fitt₀(Q) ≤ Fitt₀(Q₀)`.
+* `Ideal.colengthDvd_top_prod_iff_mem_mul`: the colength bounds for `I × J` form the ideal `I * J`.
+* `Valuation.Integers.colengthDvd_top_prod_span_maximalIdeal_iff`: the strict valuation comparison
+  holds in any presentation of the ring of integers.
+* `Valuation.colengthDvd_top_prod_span_maximalIdeal_iff`: the comparison in the valuation subring.
 
 ## References
 
@@ -178,3 +190,46 @@ theorem fittingIdeal_zero_le_of_injective {f : Q₀ →ₗ[O] Q} (hf : Function.
   exact (hz.mono le_top le_rfl).mem_fittingIdeal
 
 end TauCeti
+
+open IsLocalRing Submodule TauCeti
+
+namespace Ideal
+
+/-- Over a ring with total divisibility, the colength bound for the product submodule
+`I × J` holds exactly for the elements of the ideal `I * J`. -/
+@[simp 900] theorem colengthDvd_top_prod_iff_mem_mul {R : Type*} [CommRing R] [PreValuationRing R]
+    (I J : Ideal R) (z : R) :
+    (⊤ : Submodule R (R × R)).ColengthDvd (Submodule.prod I J) z ↔ z ∈ I * J := by
+  let N := Submodule.prod I J
+  have e := LinearMap.quotientComapEquivOfSupEqTop (⊤ : Submodule R (R × R)).subtype N
+    (by simp only [range_subtype, top_sup_eq])
+  rw [colengthDvd_iff_mem_fittingIdeal, fittingIdeal_congr (e.trans (quotientProdEquiv I J)),
+    fittingIdeal_prod_zero, fittingIdeal_quotient_zero, fittingIdeal_quotient_zero]
+
+end Ideal
+
+namespace Valuation
+
+/-- The colength bound for the product of `(a)` and the maximal ideal in any ring of integers
+of `v` holds exactly below the multiplicative valuation of the nonzero generator. -/
+theorem Integers.colengthDvd_top_prod_span_maximalIdeal_iff {K Γ₀ O : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] [CommRing O] [IsLocalRing O] [Algebra O K]
+    {v : Valuation K Γ₀} (hv : v.Integers O)
+    {a z : O} (ha : a ≠ 0) : (⊤ : Submodule O (O × O)).ColengthDvd
+      (Submodule.prod (Ideal.span {a}) (maximalIdeal O)) z ↔
+        v (algebraMap O K z) < v (algebraMap O K a) := by
+  let := hv.hom_inj.isDomain
+  let := ValuationRing.of_integers v hv
+  rw [Ideal.colengthDvd_top_prod_iff_mem_mul, Ideal.mem_span_singleton_mul]
+  refine Iff.trans ?_ (hv.dvdNotUnit_iff_lt (x := a) (y := z))
+  simp [DvdNotUnit, ha, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, eq_comm]
+
+/-- In the integer subring of a valued field, product colength at `(a) × 𝔪` is the strict
+multiplicative valuation comparison with the nonzero generator `a`. -/
+@[simp 950] theorem colengthDvd_top_prod_span_maximalIdeal_iff {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {a z : v.integer} (ha : a ≠ 0) :
+    (⊤ : Submodule v.integer (v.integer × v.integer)).ColengthDvd
+      (Submodule.prod (Ideal.span {a}) (maximalIdeal v.integer)) z ↔ v (z : K) < v (a : K) :=
+  (Valuation.integer.integers v).colengthDvd_top_prod_span_maximalIdeal_iff ha
+
+end Valuation

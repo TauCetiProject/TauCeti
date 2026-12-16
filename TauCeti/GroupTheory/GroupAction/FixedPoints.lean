@@ -87,6 +87,10 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.mem_subgroup_quotient_iff` and `FixedPoints.subgroup_quotient_map_subtype`:
   quotient fixed points on the normal subgroup's fixed subgroup are the points fixed by the
   original group, elementwise and as the original fixed subgroup inside the group acted on.
+* `FixedPoints.subgroupQuotientEquiv`: the same identification as an isomorphism of groups.
+* `FixedPoints.subgroup_bot` and `FixedPoints.subgroup_top`: the fixed subgroups of `⊥` and `⊤`.
+* `FixedPoints.subgroup_subgroupOf`: for `U ≤ T`, the fixed subgroup of `U` viewed as a subgroup
+  of `T` is the fixed subgroup of `U`.
 * `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
   quotient `G ⧸ H` have coprime `Nat.card` when `α` and `G` do; when `H` is normal, these are
   the group acted on and the acting group of the induced quotient action.
@@ -454,6 +458,21 @@ group's fixed points, as subgroups of the group acted on. -/
       ⟨x, (FixedPoints.mem_subgroup H α x).2 fun h ↦ (FixedPoints.mem_subgroup G α x).1 hx h.val⟩
     exact ⟨y, FixedPoints.mem_subgroup_quotient_iff.2 hx, rfl⟩
 
+/-- **The quotient fixed points are the original fixed points**: the points of the normal
+subgroup's fixed subgroup fixed by `G ⧸ H`, as a group, are the points of `α` fixed by `G`. The
+isomorphism does not move the underlying points of `α`
+(`FixedPoints.coe_subgroupQuotientEquiv`). -/
+noncomputable def _root_.FixedPoints.subgroupQuotientEquiv :
+    FixedPoints.subgroup (G ⧸ H) (FixedPoints.subgroup H α) ≃* FixedPoints.subgroup G α :=
+  (Subgroup.equivMapOfInjective _ _ (FixedPoints.subgroup H α).subtype_injective).trans
+    (MulEquiv.subgroupCongr FixedPoints.subgroup_quotient_map_subtype)
+
+@[simp]
+theorem _root_.FixedPoints.coe_subgroupQuotientEquiv
+    (t : FixedPoints.subgroup (G ⧸ H) (FixedPoints.subgroup H α)) :
+    (FixedPoints.subgroupQuotientEquiv t : α) = ((t : FixedPoints.subgroup H α) : α) :=
+  (rfl)
+
 omit [H.Normal] in
 /-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`
 of the fixed subgroup of `H` and of the quotient `G ⧸ H`. No finiteness assumption is needed
@@ -483,6 +502,31 @@ fixes it. It is stated at high priority so that `simp` prefers it to Mathlib's
 theorem _root_.FixedPoints.mem_subgroup_zpowers_iff {g : G} {a : α} :
     a ∈ FixedPoints.subgroup (Subgroup.zpowers g) α ↔ g • a = a := by
   rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy]
+
+variable (G α) in
+/-- The trivial subgroup fixes every point of `α`. -/
+@[simp]
+theorem _root_.FixedPoints.subgroup_bot : FixedPoints.subgroup (⊥ : Subgroup G) α = ⊤ := by
+  ext a
+  simp [FixedPoints.mem_subgroup]
+
+variable (G α) in
+/-- The points fixed by the subgroup `⊤` are the points fixed by `G`. -/
+@[simp]
+theorem _root_.FixedPoints.subgroup_top :
+    FixedPoints.subgroup (⊤ : Subgroup G) α = FixedPoints.subgroup G α := by
+  ext a
+  simp [FixedPoints.mem_subgroup, Subgroup.smul_def]
+
+/-- For subgroups `U ≤ T`, the fixed subgroup of `U`, viewed as a subgroup of `T` acting through
+`T`, is the fixed subgroup of `U`. This is the group on which `T ⧸ U` acts when `U` is normal
+in `T`. -/
+@[simp]
+theorem _root_.FixedPoints.subgroup_subgroupOf {U T : Subgroup G} (h : U ≤ T) :
+    FixedPoints.subgroup (U.subgroupOf T) α = FixedPoints.subgroup U α := by
+  ext a
+  simp only [FixedPoints.mem_subgroup, Subtype.forall, Subgroup.mk_smul, Subgroup.mem_subgroupOf]
+  exact ⟨fun ha u hu ↦ ha u (h hu) hu, fun ha u _ hu ↦ ha u hu⟩
 
 end Group
 

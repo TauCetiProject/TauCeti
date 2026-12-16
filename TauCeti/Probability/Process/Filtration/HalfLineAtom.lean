@@ -14,14 +14,15 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Collapse
 
 For a step `δ`, level `-k ≤ 0` of `TauCeti.halfLineAtomFiltration δ` treats the interval
 `(0, k δ]` as a single atom and keeps all Borel sets of its complement, and the levels `n ≥ 0`
-are Borel. For `δ > 0` the atoms grow to the whole half-line `(0, ∞)` as `k → ∞`, so the tail
-σ-algebra only sees `(0, ∞)` as a whole and every tail event has Lebesgue measure `0` or `∞` on
-the half-line.
+are Borel, so the filtration generates the Borel σ-algebra. For `δ > 0` the atoms grow to the
+whole half-line `(0, ∞)` as `k → ∞`, so the tail σ-algebra only sees `(0, ∞)` as a whole and
+every tail event has Lebesgue measure `0` or `∞` on the half-line.
 
 ## Main declarations
 
 * `TauCeti.halfLineAtomFiltration`: the filtration of the real line collapsing `(0, -n δ]` at
   level `n`.
+* `TauCeti.iSup_halfLineAtomFiltration`: it generates the Borel σ-algebra.
 * `TauCeti.iInf_halfLineAtomFiltration`: for `δ > 0` its tail σ-algebra collapses `(0, ∞)`.
 * `TauCeti.measure_eq_zero_or_top_of_measurableSet_iInf_halfLineAtomFiltration`: for `δ > 0`
   every tail event has Lebesgue measure `0` or `∞` on `(0, ∞)`.
@@ -56,6 +57,13 @@ theorem halfLineAtomFiltration_of_nonneg (δ : ℝ≥0) {n : ℤ} (hn : 0 ≤ n)
     halfLineAtomFiltration δ n = (inferInstance : MeasurableSpace ℝ) := by
   rw [halfLineAtomFiltration_apply, Ioc_eq_empty (not_lt.2 (mul_nonpos_of_nonpos_of_nonneg
     (neg_nonpos.2 (by exact_mod_cast hn)) δ.coe_nonneg)), MeasurableSpace.collapse_empty]
+
+/-- The half-line atom filtration generates the Borel σ-algebra. -/
+@[simp]
+theorem iSup_halfLineAtomFiltration (δ : ℝ≥0) :
+    ⨆ n, halfLineAtomFiltration δ n = (inferInstance : MeasurableSpace ℝ) :=
+  le_antisymm (iSup_le (halfLineAtomFiltration δ).le)
+    (le_iSup_of_le 0 (halfLineAtomFiltration_of_nonneg δ le_rfl).ge)
 
 /-- For `δ > 0` the tail σ-algebra of the half-line atom filtration collapses the whole
 half-line `(0, ∞)`: its sets are the Borel sets that contain `(0, ∞)` or are disjoint from it. -/

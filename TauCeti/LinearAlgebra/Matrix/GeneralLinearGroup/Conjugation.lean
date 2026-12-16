@@ -13,6 +13,8 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 -- Non-public: `Matrix.GeneralLinearGroup.center_eq_range_scalar`, that the centre of `GL n R`
 -- is the scalars, is used only in a proof.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+-- Non-public: `isNilpotent_sum` is used only in a proof.
+import Mathlib.RingTheory.Nilpotent.Basic
 
 /-!
 # Conjugation invariants in the general linear group
@@ -44,11 +46,23 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
   `a = y ᵥ* g⁻¹`.
 * `Matrix.GeneralLinearGroup.dotProduct_conj_sub_one_mulVec`: conjugation by `g` carries
   `u (h - 1) v` to `(u g) (h - 1) (g⁻¹ v)`.
+* `Matrix.GeneralLinearGroup.coe_mul_diagonal_single_mul_coe_inv_apply`: the entries of the
+  conjugate `g * diagonal (Pi.single t 1) * g⁻¹` of a diagonal matrix unit.
+* `Matrix.GeneralLinearGroup.not_forall_conj_diagonal_single_entries`: over a nontrivial
+  commutative semiring, these conjugates are not all scalar on a pair of indices `a`, `b`.
 * `Matrix.GeneralLinearGroup.scalar_injective`: for nonempty `n`, the scalar embedding
   `Rˣ → GL n R` is injective.
 * `Matrix.GeneralLinearGroup.scalar_neg`: the scalar embedding commutes with negation.
 * `Matrix.mem_orbit_conjAct_iff_exists_linearEquiv_conj`: matrices are conjugate under `GL n R`
   exactly when their linear maps are conjugate by a linear automorphism of `n → R`.
+
+## Attribution
+
+`Matrix.GeneralLinearGroup.not_forall_conj_diagonal_single_entries` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file `grh/src/Lib/GaloisRep/KillingPolynomials.lean`,
+declaration `New.not_forall_conj_entries_of_diagonal_mem`, from a subspace containing the diagonal
+matrices to the diagonal matrix units themselves.
 -/
 
 public section
@@ -124,6 +138,42 @@ theorem dotProduct_conj_sub_one_mulVec [Ring R] (g h : GL n R) (u v : n → R) :
     rw [Units.val_mul, Units.val_mul, sub_mul, one_mul, mul_sub, ← Units.mul_inv g,
       ← Matrix.mul_assoc]
   rw [hconj, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec]
+
+/-- The conjugate `g * diagonal (Pi.single t 1) * g⁻¹` of a diagonal matrix unit has entry
+`g i t * g⁻¹ t j` at `(i, j)`. -/
+theorem coe_mul_diagonal_single_mul_coe_inv_apply [Semiring R] (g : GL n R) (t i j : n) :
+    ((g : Matrix n n R) * diagonal (Pi.single t (1 : R)) * ((g⁻¹ : GL n R) : Matrix n n R)) i j =
+      (g : Matrix n n R) i t * ((g⁻¹ : GL n R) : Matrix n n R) t j := by
+  simp [Matrix.mul_apply, diagonal_apply, Pi.single_apply]
+
+/-- **Conjugates of the diagonal matrix units are not all scalar on a pair of indices.** For
+`g ∈ GL n R` and `a b : n`, the conjugates `g * diagonal (Pi.single t 1) * g⁻¹` cannot all have
+entry `0` at `(a, b)` and equal entries at `(a, a)` and `(b, b)`: then each `g a t * g⁻¹ t a`
+would square to `0`, while their sum is `1`. -/
+theorem not_forall_conj_diagonal_single_entries [CommSemiring R] [Nontrivial R]
+    (g : GL n R) (a b : n) :
+    ¬∀ t : n, ((g : Matrix n n R) * diagonal (Pi.single t (1 : R)) *
+        ((g⁻¹ : GL n R) : Matrix n n R)) a b = 0 ∧
+      ((g : Matrix n n R) * diagonal (Pi.single t (1 : R)) *
+          ((g⁻¹ : GL n R) : Matrix n n R)) a a =
+        ((g : Matrix n n R) * diagonal (Pi.single t (1 : R)) *
+          ((g⁻¹ : GL n R) : Matrix n n R)) b b := by
+  intro h
+  have h_nil (t : n) :
+      IsNilpotent ((g : Matrix n n R) a t * ((g⁻¹ : GL n R) : Matrix n n R) t a) := by
+    obtain ⟨h_off, h_eq⟩ := h t
+    simp only [coe_mul_diagonal_single_mul_coe_inv_apply] at h_off h_eq
+    refine ⟨2, ?_⟩
+    calc ((g : Matrix n n R) a t * ((g⁻¹ : GL n R) : Matrix n n R) t a) ^ 2
+        = (g : Matrix n n R) a t * ((g⁻¹ : GL n R) : Matrix n n R) t a *
+            ((g : Matrix n n R) b t * ((g⁻¹ : GL n R) : Matrix n n R) t b) := by
+          rw [pow_two, ← h_eq]
+      _ = (g : Matrix n n R) a t * ((g⁻¹ : GL n R) : Matrix n n R) t b *
+            (((g⁻¹ : GL n R) : Matrix n n R) t a * (g : Matrix n n R) b t) := by ring
+      _ = 0 := by rw [h_off, zero_mul]
+  have h_one := congrFun₂ (Units.mul_inv g) a a
+  rw [Matrix.mul_apply, one_apply_eq] at h_one
+  exact not_isNilpotent_one (h_one ▸ isNilpotent_sum fun t _ ↦ h_nil t)
 
 variable [CommRing R]
 
