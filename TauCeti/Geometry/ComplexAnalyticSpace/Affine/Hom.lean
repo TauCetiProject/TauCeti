@@ -144,7 +144,7 @@ variable {m : ℕ} {P : Fin m → MvPolynomial (Fin n) ℂ} {I : Ideal (MvPolyno
 
 variable (P) in
 /-- The morphism of affine analytic models induced by polynomials `P` mapping `J` into `I`. -/
-private def polynomialModelMap (h : J ≤ I.comap (MvPolynomial.aeval P)) :
+private def polynomialModelMap (h : J ≤ I.comap (MvPolynomial.aeval P).toRingHom) :
     Ideal.toComplexAnalyticSpace.{u} I ⟶ Ideal.toComplexAnalyticSpace.{u} J :=
   ObjectProperty.homMk (eqToHom (Ideal.toComplexAnalyticSpace_obj _) ≫
     closedAnalyticSubspace.mapOver (contMDiff_polynomialMapTop P)
@@ -152,7 +152,7 @@ private def polynomialModelMap (h : J ≤ I.comap (MvPolynomial.aeval P)) :
       eqToHom (Ideal.toComplexAnalyticSpace_obj J).symm)
 
 variable (P) in
-private theorem polynomialModelMap_hom_left (h : J ≤ I.comap (MvPolynomial.aeval P)) :
+private theorem polynomialModelMap_hom_left (h : J ≤ I.comap (MvPolynomial.aeval P).toRingHom) :
     (polynomialModelMap.{u} P h).hom.left =
       eqToHom (Ideal.toComplexAnalyticSpace_left.{u} I) ≫
         LocallyRingedSpace.uliftMap.{u} (closedAnalyticSubspace.map
@@ -168,7 +168,8 @@ private theorem polynomialModelMap_hom_left (h : J ≤ I.comap (MvPolynomial.aev
 variable (P) in
 /-- The morphism induced by polynomials `P` lifting a `ℂ`-algebra map `φ : ℂ[Y] ⧸ J → ℂ[X] ⧸ I` is
 compatible with the comparison morphisms and the morphism of spectra induced by `φ`. -/
-private theorem polynomialModelMap_comp_toSpecQuotient (h : J ≤ I.comap (MvPolynomial.aeval P))
+private theorem polynomialModelMap_comp_toSpecQuotient
+    (h : J ≤ I.comap (MvPolynomial.aeval P).toRingHom)
     (φ : MvPolynomial (Fin m) ℂ ⧸ J →ₐ[ℂ] MvPolynomial (Fin n) ℂ ⧸ I)
     (hφ : ∀ q, φ (Ideal.Quotient.mk J q) = Ideal.Quotient.mk I (MvPolynomial.aeval P q)) :
     (polynomialModelMap.{u} P h).hom.left ≫ (Ideal.toSpecQuotient.{u} J).left =

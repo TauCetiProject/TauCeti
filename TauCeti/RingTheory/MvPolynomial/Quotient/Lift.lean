@@ -41,8 +41,8 @@ theorem quotient_mk_aeval
 variables maps `J` into `I`. -/
 theorem le_comap_aeval
     (hP : ∀ i, Ideal.Quotient.mk I (P i) = φ (Ideal.Quotient.mk J (MvPolynomial.X i))) :
-    J ≤ I.comap (MvPolynomial.aeval P) := fun q hq ↦ by
-  rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem, φ.quotient_mk_aeval hP,
-    Ideal.Quotient.eq_zero_iff_mem.mpr hq, map_zero]
+    J ≤ I.comap (MvPolynomial.aeval P).toRingHom := fun q hq ↦ by
+  rw [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← Ideal.Quotient.eq_zero_iff_mem,
+    φ.quotient_mk_aeval hP, Ideal.Quotient.eq_zero_iff_mem.mpr hq, map_zero]
 
 end AlgHom

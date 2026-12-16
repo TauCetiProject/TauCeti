@@ -117,7 +117,7 @@ variable {m : ℕ} {P : Fin m → MvPolynomial (Fin n) ℂ} {I : Ideal (MvPolyno
 /-- If substituting `P` maps `J` into `I`, the extension of `J`, pulled back along the polynomial
 map with coordinates `P`, lies in the extension of `I`, so that this map induces a morphism between
 the closed analytic subspaces they define. -/
-theorem map_toHolomorphic_le_toHolomorphic (h : J ≤ I.comap (MvPolynomial.aeval P)) :
+theorem map_toHolomorphic_le_toHolomorphic (h : J ≤ I.comap (MvPolynomial.aeval P).toRingHom) :
     (Ideal.toHolomorphic J).map (precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P))
       ≤ Ideal.toHolomorphic I := by
   have hcomp : (precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P)).comp
