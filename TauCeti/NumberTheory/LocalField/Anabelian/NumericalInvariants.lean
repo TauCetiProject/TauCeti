@@ -79,10 +79,10 @@ prime to the recovered prime. -/
 theorem residueDegree_eq_log_card_coprime :
     residueDegree A = Nat.log (residuePrime A)
       (Nat.card {x : torsion A // (orderOf x).Coprime (residuePrime A)} + 1) := by
+  have htor := CommMonoid.torsion.isMulTorsion (G := A)
+  rw [CommGroup.torsion_eq_torsion_submonoid] at htor
   have ht : IsAddTorsion (Additive (torsion A)) := fun x ↦
-    (isOfFinAddOrder_ofMul_iff (x := x.toMul)).mpr
-      ((torsion A).subtype_injective.isOfFinOrder_iff.mp
-        (CommGroup.isOfFinOrder_coe_torsion x.toMul))
+    (isOfFinAddOrder_ofMul_iff (x := x.toMul)).mpr (htor x.toMul)
   rw [residueDegree_def, AddSubgroup.index_eq_card, ← Nat.card_eq_of_bijective _
     (ht.mk_primaryComponent_restrict_coprime_bijective (residuePrime A))]
   exact congrArg (fun m ↦ Nat.log (residuePrime A) (m + 1))
