@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Temporal.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Jacod's likelihood
@@ -20,10 +21,12 @@ is
 
 `L(T) = exp (∫_{(0,T] × E} log λ dω) · exp (-Λ_T) · exp (V_T)`
 
-in `ℝ≥0∞` (`TauCeti.jacodLikelihood`). Here `Λ_T = ∫⁻_{(0,T] × E} λ ds Q(dz)` is the integrated
-intensity, with `exp (-∞) = 0`, and `V_T` is the mass `T Q(E)` of `(0, T] × E` under `ds Q(dz)`,
-taken as a real number (so as `0` if it is infinite). Where `Λ_T = ∞` the likelihood is `0`.
-Suppose now that `Λ_T < ∞`.
+in `ℝ≥0∞` (`TauCeti.jacodLikelihood`). Here and below `ds Q(dz)` stands for the product measure
+`nnvolume.prod Q`, `Λ_T = ∫⁻_{(0,T] × E} λ ds Q(dz)` is the integrated intensity, with
+`exp (-∞) = 0`, and `V_T` is the mass of `(0, T] × E` under `ds Q(dz)`, taken as a real number (so
+as `0` if it is infinite). If `Q` is s-finite, this mass is `T Q(E)`. The definition allows every
+measure `Q`, but Mathlib's product measure is `0` by convention when `Q` is not s-finite, and then
+`Λ_T = V_T = 0`. Where `Λ_T = ∞` the likelihood is `0`. Suppose now that `Λ_T < ∞`.
 
 * If the events of the path in `(0, T] × E` are finitely many distinct points
   `(T₁, Z₁), …, (Tₙ, Zₙ)`, each of mass `1`, the singletons of `E` are measurable, and `λ` is
@@ -31,9 +34,9 @@ Suppose now that `Λ_T < ∞`.
   times `exp (-(Λ_T - V_T))` (`TauCeti.jacodLikelihood_eq_prod_mul`). Positivity cannot be dropped:
   in Lean `log 0 = 0`, so an event at which `λ` vanishes contributes the factor `1` to `L(T)`, not
   the factor `0`.
-* If moreover `T Q(E) < ∞` and `λ` is a.e. measurable for `ds Q(dz)` on `(0, T] × E`, then
-  `Λ_T - V_T` is the integral `∫∫ (λ - 1) ds Q(dz)` of the literature. The theorems below are stated
-  with the difference `Λ_T - V_T` and do not need these two conditions.
+* If the mass of `(0, T] × E` under `ds Q(dz)` is finite and `λ` is a.e. measurable for `ds Q(dz)`
+  on `(0, T] × E`, then `Λ_T - V_T` is the integral `∫∫ (λ - 1) ds Q(dz)` of the literature. The
+  theorems below are stated with the difference `Λ_T - V_T` and do not need these two conditions.
 
 For a constant intensity `c > 0` and a probability measure `Q`, the likelihood of a path with
 `N_T < ∞` events in `(0, T]` is `c^{N_T} e^{-(c-1)T}` (`TauCeti.jacodLikelihood_const`).
@@ -80,13 +83,16 @@ variable {E : Type*} [MeasurableSpace E]
 
 /-- **Jacod's likelihood** on `(0, T]` against the unit-rate marked Poisson law with mark
 distribution `Q`, in `ℝ≥0∞`: `exp (∫ log λ dω) · exp (-∫⁻ λ ds Q(dz)) · exp (V)`, the integrals over
-`(0, T] × E`, where `V` is the mass of `(0, T] × E` under `ds Q(dz)` as a real number (`0` if the
-mass is infinite). It is `0` on paths where `∫⁻ λ ds Q(dz) = ∞`. Where that integral is finite,
-the events in `(0, T] × E` are finitely many distinct points of mass `1`, and `λ` is positive at
-each of them, it is the product of `λ` over these events times
-`exp (-((∫⁻ λ ds Q(dz)).toReal - V))` if the singletons of `E` are measurable, see
-`TauCeti.jacodLikelihood_eq_prod_mul`. The positivity is needed: since `Real.log 0 = 0`, an event at
-which `λ` vanishes contributes the factor `1`. -/
+`(0, T] × E`, where `ds Q(dz)` is the product measure `nnvolume.prod Q` and `V` is the mass of
+`(0, T] × E` under it as a real number (`0` if the mass is infinite). For s-finite `Q` that mass is
+`T Q(E)`. For `Q` not s-finite Mathlib's product measure is `0` by convention, and the last two
+factors are `1`.
+
+The likelihood is `0` on paths where `∫⁻ λ ds Q(dz) = ∞`. Where that integral is finite, the events
+in `(0, T] × E` are finitely many distinct points of mass `1`, and `λ` is positive at each of them,
+it is the product of `λ` over these events times `exp (-((∫⁻ λ ds Q(dz)).toReal - V))` if the
+singletons of `E` are measurable, see `TauCeti.jacodLikelihood_eq_prod_mul`. The positivity is
+needed: since `Real.log 0 = 0`, an event at which `λ` vanishes contributes the factor `1`. -/
 def jacodLikelihood (Q : Measure E) (lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0)
     (T : ℝ≥0) (ω : TemporalPointMeasure E) : ℝ≥0∞ :=
   ENNReal.ofReal (Real.exp (∫ q in Set.Ioc 0 T ×ˢ Set.univ, Real.log (lam (q.1, ω, q.2))
@@ -132,9 +138,15 @@ theorem jacodLikelihood_eq_zero_of_lintegral_eq_top
 
 /-- Where the integral of the intensity over `(0, T] × E` is finite, the likelihood is the
 exponential of `∫ log λ dω - ((∫⁻ λ ds Q(dz)).toReal - V)`, where `V` is the mass of `(0, T] × E`
-under `ds Q(dz)` as a real number (`0` if the mass is infinite). If that mass is finite and `λ` is
-a.e. measurable for `ds Q(dz)` on `(0, T] × E`, the difference in brackets is the real integral of
-`λ - 1`, and the exponent is the log-likelihood. -/
+under `ds Q(dz)` as a real number (`0` if the mass is infinite). So the exponent is the real
+logarithm of `(jacodLikelihood Q λ T ω).toReal`. If that mass is finite and `λ` is a.e.
+measurable for `ds Q(dz)` on `(0, T] × E`, the difference in brackets is the real integral of
+`λ - 1`.
+
+The exponent is the log-likelihood of statistics only under the conditions that make
+`jacodLikelihood` a density at the observed path, in particular that there are finitely many events
+in `(0, T] × E` and that `λ` is positive at each of them: since `Real.log 0 = 0`, an event at which
+`λ` vanishes contributes `0` to the exponent, not `-∞`. -/
 theorem jacodLikelihood_eq_ofReal_exp
     (h : ∫⁻ q in Set.Ioc 0 T ×ˢ Set.univ, lam (q.1, ω, q.2) ∂(nnvolume.prod Q) ≠ ∞) :
     jacodLikelihood Q lam T ω = ENNReal.ofReal (Real.exp
@@ -145,23 +157,6 @@ theorem jacodLikelihood_eq_ofReal_exp
     ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
   congr 2
   ring
-
-/-- The integral against a finite sum of Dirac masses is the sum of the values. -/
-private theorem integral_finset_sum_dirac {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] (s : Finset α) (f : α → ℝ) :
-    ∫ x, f x ∂(∑ a ∈ s, Measure.dirac a) = ∑ a ∈ s, f a := by
-  classical
-  have hint (t : Finset α) : Integrable f (∑ a ∈ t, Measure.dirac a) := by
-    induction t using Finset.induction_on with
-    | empty => simp
-    | insert a t ha ih =>
-      rw [Finset.sum_insert ha]
-      exact (integrable_dirac eNorm_lt_top).add_measure ih
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, integral_add_measure (integrable_dirac eNorm_lt_top) (hint s),
-      integral_dirac, ih, Finset.sum_insert ha]
 
 /-- **The product form of Jacod's likelihood.** If the events of `ω` in `(0, T] × E` are the
 points of a finite set `s`, the intensity is positive at them and its integral over
@@ -177,8 +172,9 @@ theorem jacodLikelihood_eq_prod_mul [MeasurableSingletonClass E] {s : Finset (�
       ENNReal.ofReal (Real.exp
         (-((∫⁻ q in Set.Ioc 0 T ×ˢ Set.univ, lam (q.1, ω, q.2) ∂(nnvolume.prod Q)).toReal -
           ((nnvolume.prod Q) (Set.Ioc 0 T ×ˢ Set.univ)).toReal))) := by
-  rw [jacodLikelihood_eq_ofReal_exp h, hω, integral_finset_sum_dirac, sub_eq_add_neg,
-    Real.exp_add, ENNReal.ofReal_mul (Real.exp_nonneg _), Real.exp_sum,
+  rw [jacodLikelihood_eq_ofReal_exp h, hω, Finset.sum_eq_multiset_sum,
+    Multiset.integral_sum_map_dirac s.val _, Finset.sum_map_val, sub_eq_add_neg, Real.exp_add,
+    ENNReal.ofReal_mul (Real.exp_nonneg _), Real.exp_sum,
     ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ Real.exp_nonneg _]
   congr 1
   refine Finset.prod_congr rfl fun x hx ↦ ?_
