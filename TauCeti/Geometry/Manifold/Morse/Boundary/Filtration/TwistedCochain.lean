@@ -66,9 +66,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedMorseCochainFilteredChainData`: the coboundary as value-filtered chain data;
   `twistedMorseCochainComplexOnUnivIso`: with all values, its complex is
   `twistedMorseCochainComplex`.
-* `twistedMorseCochainToNegChainEquiv`: reading cochains of `f` as chains of `-f`, as a linear
-  equivalence; `twistedMorseCochainToNegChainEquiv_restrict`: it preserves the critical values of
-  `-f`.
+* `twistedMorseCochainToNegChainEquiv_restrict`: the signed equivalence
+  `twistedMorseCochainToNegChainEquiv` preserves the critical values of `-f`.
 * `twistedMorseCochainCohomologyOnEquivNegHomologyOn`,
   `twistedMorseCochainCohomologyOnEquivNegHomologyOn_homologyπ`: band duality for a boundary of `-f`
   matching the coboundary of `f`, and its value on classes.
@@ -244,20 +243,6 @@ variable {S : Type u} [Ring S] {hX : IsAdaptedPseudoGradient f X} {𝔬 : MorseO
   (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),
     N.obj (FundamentalGroupoid.mk (q : M)) ≃ₗ[S] L.obj (FundamentalGroupoid.mk (q : M)))
 
-/-- **Cochains of `f` are chains of `-f`**: `twistedMorseCochainToNegChain` as a linear
-equivalence. -/
-def twistedMorseCochainToNegChainEquiv :
-    ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) ≃ₗ[S]
-      ((q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) :=
-  LinearEquiv.ofBijective (twistedMorseCochainToNegChain e)
-    ⟨twistedMorseCochainToNegChain_injective e, twistedMorseCochainToNegChain_surjective e⟩
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-@[simp]
-theorem coe_twistedMorseCochainToNegChainEquiv :
-    ⇑(twistedMorseCochainToNegChainEquiv (f := f) e) = twistedMorseCochainToNegChain e :=
-  (rfl)
-
 variable (htr : ∀ c p, e p ((hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg c p) =
       ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) •
         ∑ᶠ q, hX.twistedMorseCoboundaryMap 𝔬 L (Set.equivOfEq criticalPoints_neg q)
@@ -287,20 +272,6 @@ theorem twistedMorseCochainToNegChainEquiv_restrict (s : Set ℝ)
     -- These fibres agree, and so do their zeros, because `↑(Set.equivOfEq _ q) = ↑q` holds by
     -- `rfl` (`Set.equivOfEq_apply`).
     rfl
-
-include hf in
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- **Reading cochains of `f` as chains of `-f` shifts the degree by `-n`**: a cochain of `f` lies
-in degree `k` exactly when the chain of `-f` read from it lies in cohomological degree `k - n`, the
-critical points of index `k` for `f` having index `n - k` for `-f`. -/
-theorem twistedMorseCochainToNegChain_mem_twistedMorseGrading_iff {k : ℤ}
-    {a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))} :
-    twistedMorseCochainToNegChain e a ∈
-        twistedMorseGrading (-f) N (k + -(Module.finrank ℝ E : ℤ)) ↔
-      a ∈ twistedMorseCochainGrading f L k := by
-  refine ⟨fun ha ↦ ?_, twistedMorseCochainToNegChain_mem hf e rfl⟩
-  obtain ⟨b, hb, hba⟩ := exists_twistedMorseCochainToNegChain_eq hf e rfl ha
-  rwa [← twistedMorseCochainToNegChain_injective e hba]
 
 /-- **Reading cochains of `f` as chains of `-f` shifts the filtered degree by `-n`**: in the
 gradings of the value-filtered chain data, a cochain of `f` lies in degree `k` exactly when the

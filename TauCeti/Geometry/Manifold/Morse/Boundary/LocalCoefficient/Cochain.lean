@@ -19,9 +19,10 @@ import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` of dimension `n`. Fix a
 Morse–Smale pseudo-gradient `X` adapted to `f`, orientations `𝔬` of its unstable manifolds, and
-a local system of modules `L` on `M`. We identify Morse cochains of `f` with values in `L` with
-Morse chains of `-f` in complementary degrees with coefficients in `L ⊗ o(TM)`, where `o(TM)`
-is the orientation local system. This gives the Morse version of Poincaré duality
+a local system `L` of modules over a ring `R` on `M`. For commutative `R` in the universe specified
+below, we identify Morse cochains of `f` with values in `L` with Morse chains of `-f` in
+complementary degrees with coefficients in `L ⊗ o(TM)`, where `o(TM)` is the orientation local
+system. This gives the Morse version of Poincaré duality
 `H^k(M; L) ≅ H_{n-k}(M; L ⊗ o(TM))`. The identification with singular (co)homology is a
 separate problem.
 
@@ -35,10 +36,14 @@ With constant coefficients in `R`, this is precomposition by the integral Morse 
 with `Hom_ℤ(CM_*(f; ℤ), R)`.
 
 Taking values directly in `L` requires no finiteness, flatness or reflexivity of its fibres.
-The dual complex in `TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.PoincareDuality`
-instead describes cochains with values in `L^∨`. For these, the evaluation pairing
-`⟨a, x⟩ = ∑_q a q (x q)` satisfies `⟨δ a, x⟩ = ⟨a, ∂ x⟩`, giving `δ² = 0` in any universe.
-Identifying `L` with `L^∨∨` would require reflexive fibres.
+Over a commutative ring, the direct coboundary `δ` with values in `L^∨` satisfies
+`⟨δ a, x⟩ = ⟨a, ∂ x⟩` for the pairing `⟨a, x⟩ = ∑_q a q (x q)`, giving `δ² = 0` in any universe.
+Restricting forms on the Morse chains to the fibres identifies the graded modules of the dual
+complex and these direct cochains. Under restriction the dual differential in degree `i` is
+`(-1) ^ (i + 1)` times `δ`. For the sign correction giving an isomorphism of complexes, see
+`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.LinearDual`. For direct cochains,
+the evaluation map to `L^∨∨` induces an isomorphism exactly when the fibres at critical points
+are reflexive (`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.DoubleDual`).
 
 ## Comparison with the reversed flow
 
@@ -48,18 +53,20 @@ Multiplying the cochain at `q` by `(-1) ^ ((ind_f q + 1).choose 2)` before apply
 absorbs this sign. The resulting bijection intertwines the two differentials, so they square
 to zero together. It sends degree `k` to index `n - k` and induces the duality on homology.
 
-For `N = L ⊗ o(TM)`, choose an orientation at each critical point to identify the fibres by
+For the orientation twist `N = L ⊗ o(TM)`, take `R` commutative and both `R` and the fibres in
+the maximum of the universes of `M` and its model space. Choose an orientation at each critical
+point to identify the fibres by
 `TauCeti.VectorBundleOrientationCover.tensorSignLocalSystemFiberEquiv`. Reversing a trajectory
 gives a trajectory of `-X`, and transport in `o(TM)` cancels the orientation twist in its sign
 (`trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport`). No global orientation is needed.
-The cochain complex takes `δ² = 0` as a hypothesis. When the coefficient ring and fibres lie in
-the universe of `M` and its model space, this comparison discharges it using `∂² = 0` for `-X`.
+Under these hypotheses, `∂² = 0` for `-X` discharges the `δ² = 0` hypothesis of the cochain complex.
 
 ## Main definitions
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `twistedMorseCochainToNegChain`: the signed identification of families over the critical points.
+* `twistedMorseCochainToNegChain` and `twistedMorseCochainToNegChainEquiv`: the signed map on
+  families over the critical points and its linear equivalence.
 * `twistedMorseCoboundaryMap`: the component `L(q) → L(p)` of the coboundary with values in `L`.
 * `twistedMorseCoboundary`: the Morse coboundary of `f` with values in `L`.
 * `twistedMorseCochainComplex`: the Morse cochain complex of `f` with values in `L`, when the
@@ -82,6 +89,9 @@ In the namespace `TauCeti`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `twistedMorseCoboundaryMap_apply_of_finite`, `twistedMorseCoboundaryMap_naturality_of_finite`,
+  `twistedMorseCoboundaryMap_constant_of_finite` and `twistedMorseCoboundaryMap_dual_of_finite`:
+  component formulas for a finite trajectory slice, without global transversality.
 * `IsMorseSmale.twistedMorseCoboundary_constant`: with constant coefficients the coboundary is
   given by the integral Morse boundary coefficients;
   `IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary_constant_eq_zero`: it squares
@@ -97,7 +107,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   transpose of the boundary with coefficients in `L`;
   `IsMorseSmale.twistedMorseDualPairing_twistedMorseCoboundary`: it is adjoint to the boundary.
 * `IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary_dual`: `δ² = 0` with values in
-  `L^∨`, for coefficient rings and fibres in any universe.
+  `L^∨`, for commutative coefficient rings and fibres in any universe.
 * `IsMorseSmale.twistedMorseDualRestriction_injective` and
   `IsMorseSmale.exists_twistedMorseDualRestriction_eq`: the cochains of degree `i` with values in
   `L^∨` are exactly the restrictions of the forms on the Morse chains of index `i`.
@@ -111,9 +121,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff_tensorSign`:
   `δ² = 0` exactly when the boundary of `-f` with coefficients in `L ⊗ o(TM)` squares to zero.
 * `IsMorseSmale.twistedMorseCoboundary_comp_twistedMorseCoboundary`: `δ² = 0` with values in `L`,
-  for coefficient rings and fibres in the universe of `M` and its model space.
-* `IsMorseSmale.twistedMorseCochainCohomologyEquivNegTensorSignHomology`: Poincaré duality with
-  coefficients in `L` and `L ⊗ o(TM)`.
+  for a commutative coefficient ring and fibres in the maximum of the universes of `M` and
+  its model space.
+* `IsMorseSmale.twistedMorseCochainCohomologyEquivNegTensorSignHomology`: under the same ring
+  and universe hypotheses, Poincaré duality with coefficients in `L` and `L ⊗ o(TM)`.
 
 ## References
 
@@ -295,6 +306,20 @@ theorem twistedMorseCochainToNegChain_surjective :
   exact (apply_twistedMorseCochainToNegChain_apply e _ q).trans
     (neg_one_pow_smul_neg_one_pow_smul _ _)
 
+/-- **Cochains of `f` are chains of `-f`**: `twistedMorseCochainToNegChain` as a linear
+equivalence. -/
+noncomputable def twistedMorseCochainToNegChainEquiv :
+    ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) ≃ₗ[S]
+      ((q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) :=
+  LinearEquiv.ofBijective (twistedMorseCochainToNegChain e)
+    ⟨twistedMorseCochainToNegChain_injective e, twistedMorseCochainToNegChain_surjective e⟩
+
+/-- The signed equivalence acts by the signed map on families. -/
+@[simp]
+theorem coe_twistedMorseCochainToNegChainEquiv :
+    ⇑(twistedMorseCochainToNegChainEquiv (f := f) e) = twistedMorseCochainToNegChain e :=
+  (rfl)
+
 include hf
 
 /-- The Morse indices of a critical point of `-f`, for `-f` and for `f`, add up to `n`. -/
@@ -321,6 +346,8 @@ theorem twistedMorseCochainToNegChain_mem {k j : ℤ} (hkj : k + -(Module.finran
   refine (e q).injective ?_
   rw [apply_twistedMorseCochainToNegChain_apply, mem_twistedMorseCochainGrading_iff.1 ha _ hne,
     smul_zero, map_zero]
+  -- The two zeros lie over the same point of `M`, since `Set.equivOfEq_apply` preserves
+  -- the underlying point definitionally when changing its critical-set membership proof.
   rfl
 
 /-- Every chain of `-f` of cohomological degree `k - n` is read from a cochain of `f` of degree
@@ -340,6 +367,18 @@ theorem exists_twistedMorseCochainToNegChain_eq {k j : ℤ}
     (congrArg (e q) ((mem_twistedMorseGrading_iff.1 hc) q (by omega))).trans (map_zero _)
   rw [apply_twistedMorseCochainToNegChain_apply] at h0
   exact (isUnit_neg_one.pow _).smul_eq_zero.mp h0
+
+/-- **Reading cochains of `f` as chains of `-f` shifts the degree by `-n`**: a cochain of `f` lies
+in degree `k` exactly when the chain of `-f` read from it lies in cohomological degree `k - n`, the
+critical points of index `k` for `f` having index `n - k` for `-f`. -/
+theorem twistedMorseCochainToNegChain_mem_twistedMorseGrading_iff {k : ℤ}
+    {a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))} :
+    twistedMorseCochainToNegChain e a ∈
+        twistedMorseGrading (-f) N (k + -(Module.finrank ℝ E : ℤ)) ↔
+      a ∈ twistedMorseCochainGrading f L k := by
+  refine ⟨fun ha ↦ ?_, twistedMorseCochainToNegChain_mem hf e rfl⟩
+  obtain ⟨b, hb, hba⟩ := exists_twistedMorseCochainToNegChain_eq hf e rfl ha
+  rwa [← twistedMorseCochainToNegChain_injective e hba]
 
 end IsAdaptedPseudoGradient
 
@@ -362,7 +401,8 @@ variable {R : Type u} [Ring R] (hX : IsAdaptedPseudoGradient f X) (𝔬 : MorseO
 /-- **The component `L(q) → L(p)` of the Morse coboundary with values in `L`.** When
 `ind p = ind q + 1`, it is the sum over the trajectories from `p` to `q`, read on the middle-level
 slice, of their signs times the parallel transports along them run backwards, from `q` to `p`;
-otherwise it is `0`. When `X` is Morse–Smale the sum is finite; otherwise it is a junk value. -/
+otherwise it is `0`. The sum is finite for a finite trajectory slice, as holds in particular
+for Morse–Smale data. For infinite support, `finsum` returns zero. -/
 noncomputable def twistedMorseCoboundaryMap (q p : criticalPoints 𝓘(ℝ, E) f) :
     L.obj (FundamentalGroupoid.mk (q : M)) →ₗ[R] L.obj (FundamentalGroupoid.mk (p : M)) :=
   if hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 then
@@ -394,9 +434,8 @@ variable (hX 𝔬 L) in
 /-- **The Morse coboundary with values in a local system `L`.** The `R`-linear map on the families
 `a` with `a q ∈ L(q)` at each critical point `q` whose `p`-component is the sum over the critical
 points `q` of the components `TauCeti.IsAdaptedPseudoGradient.twistedMorseCoboundaryMap` from `q`
-to `p` applied to `a q`. When `X` is Morse–Smale, these components are the signed sums of the
-transports along the reversed trajectories from `p` to `q`; otherwise they are built from junk
-values. -/
+to `p` applied to `a q`. For finite trajectory slices, these components are finite sums of
+signed transports along the reversed trajectories from `p` to `q`. -/
 noncomputable def twistedMorseCoboundary (hf : IsMorse 𝓘(ℝ, E) f) :
     ((q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) →ₗ[R]
       ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) where
@@ -451,6 +490,70 @@ theorem twistedMorseCoboundary_neg_one_pow_smul
   · rw [twistedMorseCoboundaryMap_of_not_morseIndex_eq_add_one hpq, LinearMap.zero_apply,
       smul_zero, smul_zero, neg_zero]
 
+/-! ### Components for finite trajectory slices
+
+Only pairs with consecutive indices contribute. For such a pair we can work with the
+finiteness of its own slice before imposing the Morse–Smale condition. -/
+
+/-- For a finite trajectory slice between consecutive indices, the coboundary component at
+`a` is the sum of the signed backwards transports of `a`. -/
+theorem twistedMorseCoboundaryMap_apply_of_finite
+    {q p : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (hfin : (hX.morseTrajectorySlice p q).Finite)
+    (a : L.obj (FundamentalGroupoid.mk (q : M))) :
+    hX.twistedMorseCoboundaryMap 𝔬 L q p a =
+      ∑ᶠ y : hX.morseTrajectorySlice p q,
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
+          LocalCoefficientSystem.transport L (hX.trajectoryPathClass y).symm a := by
+  have := hfin.to_subtype
+  have := Fintype.ofFinite (hX.morseTrajectorySlice p q)
+  rw [twistedMorseCoboundaryMap_of_morseIndex_eq_add_one hpq, finsum_eq_sum_of_fintype,
+    finsum_eq_sum_of_fintype, LinearMap.sum_apply]
+  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
+
+/-- A morphism of local systems commutes with the coboundary component. Only consecutive
+indices require a finite trajectory slice. -/
+theorem twistedMorseCoboundaryMap_naturality_of_finite
+    {K : LocalCoefficientSystem.{u, uM, w} R (TopCat.of M)} (η : L ⟶ K)
+    {q p : criticalPoints 𝓘(ℝ, E) f}
+    (hfin : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 →
+      (hX.morseTrajectorySlice p q).Finite)
+    (a : L.obj (FundamentalGroupoid.mk (q : M))) :
+    η.app (FundamentalGroupoid.mk (p : M)) (hX.twistedMorseCoboundaryMap 𝔬 L q p a) =
+      hX.twistedMorseCoboundaryMap 𝔬 K q p (η.app (FundamentalGroupoid.mk (q : M)) a) := by
+  by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
+  · have := (hfin hpq).to_subtype
+    rw [twistedMorseCoboundaryMap_apply_of_finite hpq (hfin hpq),
+      twistedMorseCoboundaryMap_apply_of_finite hpq (hfin hpq),
+      map_finsum _ (toFinite _)]
+    refine finsum_congr fun y ↦ ?_
+    rw [map_zsmul, LocalCoefficientSystem.transport_naturality]
+  · simp [hpq]
+
+/-- For constant coefficients the coboundary component acts by the integral incidence number.
+Only consecutive indices require a finite trajectory slice. -/
+theorem twistedMorseCoboundaryMap_constant_of_finite (N : ModuleCat.{w} R)
+    {q p : criticalPoints 𝓘(ℝ, E) f}
+    (hfin : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 →
+      (hX.morseTrajectorySlice p q).Finite) (a : N) :
+    hX.twistedMorseCoboundaryMap 𝔬
+        ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N) q p a =
+      hX.signedMorseBoundaryCoeff 𝔬 p q • a := by
+  by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
+  · have := (hfin hpq).to_subtype
+    -- The fibres of the constant system are `N` only up to unfolding `constantFunctor`, so the
+    -- general formulas are applied to `a : N` in term mode rather than by rewriting.
+    refine (twistedMorseCoboundaryMap_apply_of_finite hpq (hfin hpq)
+      (L := (LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N) a).trans ?_
+    rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
+      ← finsum_set_coe_eq_finsum_mem, finsum_smul' (toFinite _)]
+    simp only [LocalCoefficientSystem.transport_constantFunctor]
+    exact finsum_congr fun y ↦ congrArg _ (LinearEquiv.refl_apply a)
+  · rw [twistedMorseCoboundaryMap_of_not_morseIndex_eq_add_one hpq,
+      signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq, zero_smul]
+    exact LinearMap.zero_apply a
+
 namespace IsMorseSmale
 
 variable (h : hX.IsMorseSmale)
@@ -464,12 +567,8 @@ theorem twistedMorseCoboundaryMap_apply {q p : criticalPoints 𝓘(ℝ, E) f}
     hX.twistedMorseCoboundaryMap 𝔬 L q p a =
       ∑ᶠ y : hX.morseTrajectorySlice p q,
         hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
-          LocalCoefficientSystem.transport L (hX.trajectoryPathClass y).symm a := by
-  have := (h.finite_morseTrajectorySlice hf hpq).to_subtype
-  have := Fintype.ofFinite (hX.morseTrajectorySlice p q)
-  rw [twistedMorseCoboundaryMap_of_morseIndex_eq_add_one hpq, finsum_eq_sum_of_fintype,
-    finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
+          LocalCoefficientSystem.transport L (hX.trajectoryPathClass y).symm a :=
+  twistedMorseCoboundaryMap_apply_of_finite hpq (h.finite_morseTrajectorySlice hf hpq) a
 
 /-- **Naturality in the local system.** A morphism of local systems `η : L ⟶ K` commutes with the
 components of the coboundaries. -/
@@ -477,14 +576,8 @@ theorem twistedMorseCoboundaryMap_naturality
     {K : LocalCoefficientSystem.{u, uM, w} R (TopCat.of M)} (η : L ⟶ K)
     (q p : criticalPoints 𝓘(ℝ, E) f) (a : L.obj (FundamentalGroupoid.mk (q : M))) :
     η.app (FundamentalGroupoid.mk (p : M)) (hX.twistedMorseCoboundaryMap 𝔬 L q p a) =
-      hX.twistedMorseCoboundaryMap 𝔬 K q p (η.app (FundamentalGroupoid.mk (q : M)) a) := by
-  by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-  · have := (h.finite_morseTrajectorySlice hf hpq).to_subtype
-    rw [h.twistedMorseCoboundaryMap_apply hf hpq, h.twistedMorseCoboundaryMap_apply hf hpq,
-      map_finsum _ (toFinite _)]
-    refine finsum_congr fun y ↦ ?_
-    rw [map_zsmul, LocalCoefficientSystem.transport_naturality]
-  · simp [hpq]
+      hX.twistedMorseCoboundaryMap 𝔬 K q p (η.app (FundamentalGroupoid.mk (q : M)) a) :=
+  twistedMorseCoboundaryMap_naturality_of_finite η (h.finite_morseTrajectorySlice hf) a
 
 /-- **Naturality in the local system, on cochains.** A morphism of local systems `η : L ⟶ K`,
 applied at every critical point, commutes with the coboundaries. -/
@@ -510,20 +603,8 @@ theorem twistedMorseCoboundaryMap_constant (N : ModuleCat.{w} R)
     (q p : criticalPoints 𝓘(ℝ, E) f) (a : N) :
     hX.twistedMorseCoboundaryMap 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N) q p a =
-      hX.signedMorseBoundaryCoeff 𝔬 p q • a := by
-  by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-  · have := (h.finite_morseTrajectorySlice hf hpq).to_subtype
-    -- The fibres of the constant system are `N` only up to unfolding `constantFunctor`, so the
-    -- general formulas are applied to `a : N` in term mode rather than by rewriting.
-    refine (h.twistedMorseCoboundaryMap_apply hf hpq
-      (L := (LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N) a).trans ?_
-    rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
-      ← finsum_set_coe_eq_finsum_mem, finsum_smul' (toFinite _)]
-    simp only [LocalCoefficientSystem.transport_constantFunctor]
-    exact finsum_congr fun y ↦ congrArg _ (LinearEquiv.refl_apply a)
-  · rw [twistedMorseCoboundaryMap_of_not_morseIndex_eq_add_one hpq,
-      signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq, zero_smul]
-    exact LinearMap.zero_apply a
+      hX.signedMorseBoundaryCoeff 𝔬 p q • a :=
+  twistedMorseCoboundaryMap_constant_of_finite N (h.finite_morseTrajectorySlice hf) a
 
 /-- **Constant coefficients.** For the constant local system with fibre `N`, the coboundary of a
 cochain `a` is `a ∘ ∂`: its value at `p` is the sum over the critical points `q` of the
@@ -759,18 +840,15 @@ variable {R : Type u} [CommRing R] {hX : IsAdaptedPseudoGradient f X} (𝔬 : Mo
   (hf : IsMorse 𝓘(ℝ, E) f) (L : LocalCoefficientSystem.{u, uM, w} R (TopCat.of M))
   (h : hX.IsMorseSmale)
 
-include h hf
-
-/-- **The coboundary with values in the dual system is the transpose of the boundary.** The
-component from `q` to `p` of the coboundary with values in `L^∨` is the dual map of the component
-from `p` to `q` of the Morse boundary with coefficients in `L`: transport in `L^∨` along a reversed
-trajectory is the dual map of transport in `L` along it
-(`TauCeti.LocalCoefficientSystem.transport_dual_symm`). -/
-theorem IsMorseSmale.twistedMorseCoboundaryMap_dual
-    (q p : criticalPoints 𝓘(ℝ, E) f) :
+/-- The dual-system component is the transpose of the boundary component. Only consecutive
+indices require a finite trajectory slice. -/
+theorem twistedMorseCoboundaryMap_dual_of_finite
+    {q p : criticalPoints 𝓘(ℝ, E) f}
+    (hfin : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 →
+      (hX.morseTrajectorySlice p q).Finite) :
     hX.twistedMorseCoboundaryMap 𝔬 L.dual q p = (hX.twistedMorseBoundaryMap 𝔬 L p q).dualMap := by
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-  · have := (h.finite_morseTrajectorySlice hf hpq).to_subtype
+  · have := (hfin hpq).to_subtype
     have := Fintype.ofFinite (hX.morseTrajectorySlice p q)
     rw [twistedMorseCoboundaryMap_of_morseIndex_eq_add_one hpq,
       twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq, finsum_eq_sum_of_fintype,
@@ -783,6 +861,18 @@ theorem IsMorseSmale.twistedMorseCoboundaryMap_dual
       twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one hpq, LinearMap.dualMap_def, map_zero]
     -- The zero maps of `L^∨` and of the dual modules of `L` agree after unfolding `dual`.
     rfl
+
+include h hf
+
+/-- **The coboundary with values in the dual system is the transpose of the boundary.** The
+component from `q` to `p` of the coboundary with values in `L^∨` is the dual map of the component
+from `p` to `q` of the Morse boundary with coefficients in `L`: transport in `L^∨` along a reversed
+trajectory is the dual map of transport in `L` along it
+(`TauCeti.LocalCoefficientSystem.transport_dual_symm`). -/
+theorem IsMorseSmale.twistedMorseCoboundaryMap_dual
+    (q p : criticalPoints 𝓘(ℝ, E) f) :
+    hX.twistedMorseCoboundaryMap 𝔬 L.dual q p = (hX.twistedMorseBoundaryMap 𝔬 L p q).dualMap :=
+  twistedMorseCoboundaryMap_dual_of_finite 𝔬 L (h.finite_morseTrajectorySlice hf)
 
 variable {L}
 
@@ -1003,8 +1093,7 @@ theorem twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff :
     hX.twistedMorseCoboundary 𝔬 L hf ∘ₗ hX.twistedMorseCoboundary 𝔬 L hf = 0 ↔
       (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg ∘ₗ
         (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg = 0 := by
-  let F := LinearEquiv.ofBijective (twistedMorseCochainToNegChain e)
-    ⟨twistedMorseCochainToNegChain_injective e, twistedMorseCochainToNegChain_surjective e⟩
+  let F := twistedMorseCochainToNegChainEquiv e
   exact (F.comp_self_eq_zero_iff_of_comp_eq (LinearMap.ext fun a ↦
     (twistedMorseBoundary_neg_twistedMorseCochainToNegChain hf e htr a).symm)).symm
 
