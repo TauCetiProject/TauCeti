@@ -50,8 +50,8 @@ private theorem halfSerreCoalgebra_comul_mem (hq : q ≠ 0) {ν : I →₀ ℕ} 
     (hx : x ∈ G ν) :
     let := halfSerreCoalgebra D q hq hfac
     Coalgebra.comul (R := K) x ∈ ((𝒢).tensorProduct 𝒢).piece ν := by
-  let χ := cartanBicharacter D q hq
-  let C := halfSerreComul D q χ (cartanBicharacter_single_single D q hq) hfac
+  let χ := cartanBicharacter D.toSymmetrizableDatum (Units.mk0 q hq)
+  let C := halfSerreComul D q χ (cartanBicharacter_mk0_single_single D q hq) hfac
   let U := (ofLinearEquiv G G χ).symm.toLinearMap
   have hle : grading G G χ ν ≤ (((𝒢).tensorProduct 𝒢).piece ν).comap U := by
     refine grading_le G G χ fun μ κ h a ha b hb => ?_
