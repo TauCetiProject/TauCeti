@@ -17,10 +17,11 @@ import TauCeti.Topology.Algebra.Ring.Compact
 
 This file studies the group `Multiplicative (ι → ℤ_[p])`, the product of `ι` copies of the
 additive group of the `p`-adic integers, for an arbitrary index type `ι`. The **uniform level**
-`p ^ n` is the range of the coordinatewise `p ^ n`-power map. Its quotient is the product
-`ι → ZMod (p ^ n)` of the truncations. The level is a closed characteristic subgroup whose
-intersection over all `n` is trivial. For finite `ι` it is open of index `p ^ (n * #ι)`; for
-infinite `ι` it is not open as soon as `n` is positive.
+`p ^ n` is the range of the group power map `x ↦ x ^ (p ^ n)`, which multiplies each additive
+coordinate by `p ^ n`. Its quotient is the product `ι → ZMod (p ^ n)` of the truncations.
+The level is a closed characteristic subgroup whose intersection over all `n` is trivial.
+For finite `ι` it is open of index `p ^ (n * #ι)`; for infinite `ι` it is not open as soon as
+`n` is positive.
 
 The product topology has a neighbourhood basis of **congruence subgroups**, which constrain the
 coordinates in a finite set `s` modulo `p ^ n` and leave the other coordinates free. Consequently
@@ -35,11 +36,11 @@ the group-theoretic inputs for the uniform layers of a multivariate `ℤ_p`-exte
 * `TauCeti.padicIntPiToZModPow`: coordinatewise reduction modulo `p ^ n`, as a continuous
   homomorphism to `Multiplicative (ι → ZMod (p ^ n))`.
 * `TauCeti.padicIntPiPowSubgroup`: the uniform level, the kernel of that reduction, equivalently
-  the range of the coordinatewise `p ^ n`-power map. It is closed
+  the range of the group power map `x ↦ x ^ (p ^ n)`. It is closed
   (`isClosed_padicIntPiPowSubgroup`) and characteristic (`characteristic_padicIntPiPowSubgroup`),
   the levels are antitone (`padicIntPiPowSubgroup_antitone`), and their intersection is trivial
   (`iInf_padicIntPiPowSubgroup_eq_bot`).
-* `TauCeti.padicIntPiPowEquiv`: the coordinatewise `p ^ n`-power map, as a topological
+* `TauCeti.padicIntPiPowEquiv`: the group power map `x ↦ x ^ (p ^ n)`, as a topological
   isomorphism onto the uniform level.
 * `TauCeti.padicIntPiQuotientEquiv`: the quotient by the uniform level, topologically isomorphic
   to `Multiplicative (ι → ZMod (p ^ n))`.
@@ -47,7 +48,9 @@ the group-theoretic inputs for the uniform layers of a multivariate `ℤ_p`-exte
   index `p ^ (n * Nat.card ι)` (`index_padicIntPiPowSubgroup`). For infinite `ι` and positive `n`
   it is not open (`not_isOpen_padicIntPiPowSubgroup_of_infinite`).
 * `TauCeti.padicIntPiCongruenceSubgroup`: the congruence subgroup imposing reductions modulo
-  `p ^ n` at the coordinates in a finite set. Every open subgroup contains one
+  `p ^ n` at the coordinates in a finite set `s`. Its quotient is the product of the retained
+  truncations (`padicIntPiCongruenceQuotientEquiv`), of order `p ^ (n * s.card)`
+  (`index_padicIntPiCongruenceSubgroup`). Every open subgroup contains one
   (`exists_padicIntPiCongruenceSubgroup_le`), and they form a neighbourhood basis of `1`
   (`hasBasis_nhds_one_padicIntPiCongruenceSubgroup`).
 * `TauCeti.exists_padicIntPiCongruenceSubgroup_le_ker`: a continuous homomorphism to a discrete
@@ -110,7 +113,7 @@ theorem surjective_padicIntPiToZModPow :
 /-- **The uniform level `p ^ n` of `ℤ_[p] ^ ι`.** The subgroup of vectors all of whose
 coordinates are divisible by `p ^ n`, equivalently the kernel of the coordinatewise reduction
 modulo `p ^ n`.
-It is the range of the coordinatewise `p ^ n`-power map
+It is the range of the group power map `x ↦ x ^ (p ^ n)`
 (`padicIntPiPowSubgroup_eq_range`). -/
 noncomputable def padicIntPiPowSubgroup : Subgroup (Multiplicative (ι → ℤ_[p])) :=
   (padicIntPiToZModPow p ι n).toMonoidHom.ker
@@ -127,7 +130,7 @@ theorem mem_padicIntPiPowSubgroup_iff {x : Multiplicative (ι → ℤ_[p])} :
   rw [padicIntPiPowSubgroup_eq_ker, MonoidHom.mem_ker]
   simp [← toAdd_eq_zero, funext_iff, PadicInt.toZModPow_eq_zero_iff_dvd]
 
-/-- The uniform level `p ^ n` is the range of the coordinatewise `p ^ n`-power map. -/
+/-- The uniform level `p ^ n` is the range of the group power map `x ↦ x ^ (p ^ n)`. -/
 theorem padicIntPiPowSubgroup_eq_range :
     padicIntPiPowSubgroup p ι n =
       (powMonoidHom (p ^ n) : Multiplicative (ι → ℤ_[p]) →* _).range := by
@@ -136,9 +139,10 @@ theorem padicIntPiPowSubgroup_eq_range :
     dvd_def, MonoidHom.mem_range, Multiplicative.exists]
   simp [← toAdd.injective.eq_iff, funext_iff, nsmul_eq_mul, eq_comm]
 
-/-- **The coordinatewise `p ^ n`-power map identifies `ℤ_[p] ^ ι` with the uniform level
-`p ^ n`**, as topological groups. It is injective because `ℤ_[p]` has no zero divisors, and its
-inverse is continuous because `ℤ_[p] ^ ι` is compact. -/
+/-- **The group power map `x ↦ x ^ (p ^ n)` identifies `ℤ_[p] ^ ι` with the uniform level
+`p ^ n`**, as topological groups. It multiplies each additive coordinate by `p ^ n`. It is
+injective because `ℤ_[p]` has no zero divisors, and its inverse is continuous because
+`ℤ_[p] ^ ι` is compact. -/
 noncomputable def padicIntPiPowEquiv :
     Multiplicative (ι → ℤ_[p]) ≃ₜ* padicIntPiPowSubgroup p ι n :=
   ContinuousMulEquiv.ofBijectiveOfCompact
@@ -151,7 +155,8 @@ noncomputable def padicIntPiPowEquiv :
     exact (Set.surjective_codRestrict _).mpr
       (by rw [padicIntPiPowSubgroup_eq_range, MonoidHom.coe_range])
 
-/-- The identification `ℤ_[p] ^ ι ≃ p ^ n ℤ_[p] ^ ι` is coordinatewise `t ↦ t ^ p ^ n`. -/
+/-- The identification `ℤ_[p] ^ ι ≃ p ^ n ℤ_[p] ^ ι` is the group power map `x ↦ x ^ (p ^ n)`,
+which acts on each additive coordinate by `t ↦ (p : ℤ_[p]) ^ n * t`. -/
 @[simp]
 theorem coe_padicIntPiPowEquiv_apply (x : Multiplicative (ι → ℤ_[p])) :
     (padicIntPiPowEquiv p ι n x : Multiplicative (ι → ℤ_[p])) = x ^ p ^ n :=
@@ -165,8 +170,8 @@ theorem isClosed_padicIntPiPowSubgroup :
     IsClosed (padicIntPiPowSubgroup p ι n : Set (Multiplicative (ι → ℤ_[p]))) :=
   (padicIntPiToZModPow p ι n).isClosed_ker
 
-/-- The uniform level `p ^ n` is characteristic: it is the range of the coordinatewise
-`p ^ n`-power map, which every automorphism preserves. -/
+/-- The uniform level `p ^ n` is characteristic because every group automorphism preserves the
+range of the group power map `x ↦ x ^ (p ^ n)`. -/
 theorem characteristic_padicIntPiPowSubgroup :
     (padicIntPiPowSubgroup p ι n).Characteristic := by
   rw [padicIntPiPowSubgroup_eq_range]
@@ -274,6 +279,17 @@ theorem padicIntPiCongruenceHom_apply (s : Finset ι) (x : Multiplicative (ι �
     ContinuousAddMonoidHom.toMultiplicative_apply_apply, padicIntPiToZModPow_apply, toAdd_ofAdd,
     ContinuousAddMonoidHom.coe_ofClass, Pi.compRightL_apply]
 
+/-- Reduction modulo `p ^ n` on any finite set of coordinates is surjective. -/
+theorem surjective_padicIntPiCongruenceHom (s : Finset ι) :
+    Function.Surjective (padicIntPiCongruenceHom p ι n s) := by
+  unfold padicIntPiCongruenceHom
+  apply (surjective_padicIntPiToZModPow p s n).comp
+  apply (ContinuousAddMonoidHom.surjective_toMultiplicative_iff _).mpr
+  rw [ContinuousAddMonoidHom.coe_ofClass]
+  intro y
+  obtain ⟨x, hx⟩ := Subtype.val_injective.surjective_comp_right y
+  exact ⟨x, funext fun i ↦ (Pi.compRightL_apply _ _ _ x i).trans (congrFun hx i)⟩
+
 /-- **The congruence subgroup of a finite set of coordinates.** It consists of the vectors whose
 coordinates in `s` are divisible by `p ^ n`; the other coordinates are unconstrained. -/
 noncomputable def padicIntPiCongruenceSubgroup (s : Finset ι) :
@@ -288,6 +304,30 @@ theorem padicIntPiCongruenceSubgroup_toSubgroup (s : Finset ι) :
   rw [padicIntPiCongruenceSubgroup, OpenNormalSubgroup.toSubgroup_comap,
     OpenNormalSubgroup.toSubgroup_bot, MonoidHom.comap_bot]
 
+/-- The quotient by a finite-coordinate congruence subgroup is topologically isomorphic
+to the product of the truncations on the retained coordinates. -/
+noncomputable def padicIntPiCongruenceQuotientEquiv (s : Finset ι) :
+    Multiplicative (ι → ℤ_[p]) ⧸ (padicIntPiCongruenceSubgroup p ι n s).toSubgroup ≃ₜ*
+      Multiplicative (s → ZMod (p ^ n)) :=
+  (Subgroup.quotientContinuousMulEquivOfEq (padicIntPiCongruenceSubgroup_toSubgroup p ι n s)).trans
+    ((padicIntPiCongruenceHom p ι n s).quotientKerEquivOfSurjective
+      (surjective_padicIntPiCongruenceHom p ι n s))
+
+/-- The congruence quotient isomorphism sends the class of `x` to its retained truncations. -/
+@[simp]
+theorem padicIntPiCongruenceQuotientEquiv_mk (s : Finset ι) (x : Multiplicative (ι → ℤ_[p])) :
+    padicIntPiCongruenceQuotientEquiv p ι n s (QuotientGroup.mk x) =
+      padicIntPiCongruenceHom p ι n s x := by
+  simp [padicIntPiCongruenceQuotientEquiv]
+
+/-- The congruence subgroup on `s` has index `p ^ (n * s.card)`. -/
+@[simp]
+theorem index_padicIntPiCongruenceSubgroup (s : Finset ι) :
+    (padicIntPiCongruenceSubgroup p ι n s).toSubgroup.index = p ^ (n * s.card) := by
+  rw [Subgroup.index, Nat.card_congr
+    ((padicIntPiCongruenceQuotientEquiv p ι n s).toEquiv.trans Multiplicative.toAdd)]
+  simp [Nat.card_fun, Nat.card_eq_fintype_card, pow_mul]
+
 /-- The congruence subgroup consists of the vectors whose coordinates in `s` are divisible by
 `p ^ n`. -/
 @[simp]
@@ -296,6 +336,23 @@ theorem mem_padicIntPiCongruenceSubgroup_iff {s : Finset ι}
     x ∈ padicIntPiCongruenceSubgroup p ι n s ↔ ∀ i : s, (p : ℤ_[p]) ^ n ∣ x.toAdd (i : ι) := by
   rw [padicIntPiCongruenceSubgroup, OpenNormalSubgroup.mem_comap, OpenNormalSubgroup.mem_bot]
   simp [← toAdd_eq_zero, funext_iff, PadicInt.toZModPow_eq_zero_iff_dvd]
+
+/-- Requiring congruences at more coordinates and to a higher power shrinks the subgroup. -/
+theorem padicIntPiCongruenceSubgroup_mono {s t : Finset ι} {m : ℕ} (hst : s ⊆ t) (hnm : n ≤ m) :
+    padicIntPiCongruenceSubgroup p ι m t ≤ padicIntPiCongruenceSubgroup p ι n s := by
+  intro x hx
+  exact (mem_padicIntPiCongruenceSubgroup_iff p ι n).mpr fun i ↦
+    (pow_dvd_pow (p : ℤ_[p]) hnm).trans
+      ((mem_padicIntPiCongruenceSubgroup_iff p ι m).mp hx ⟨i, hst i.property⟩)
+
+/-- Imposing congruences on all coordinates gives the open uniform level. -/
+@[simp]
+theorem padicIntPiCongruenceSubgroup_univ [Fintype ι] :
+    padicIntPiCongruenceSubgroup p ι n Finset.univ = padicIntPiLevel p ι n := by
+  apply SetLike.ext
+  intro x
+  rw [mem_padicIntPiCongruenceSubgroup_iff, mem_padicIntPiLevel_iff]
+  exact ⟨fun h i ↦ h ⟨i, Finset.mem_univ i⟩, fun h i ↦ h i⟩
 
 /-- A uniform level is contained in every congruence subgroup with the same `n`. -/
 theorem padicIntPiPowSubgroup_le_padicIntPiCongruenceSubgroup (s : Finset ι) :
