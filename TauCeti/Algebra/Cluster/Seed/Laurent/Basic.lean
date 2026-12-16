@@ -120,13 +120,13 @@ theorem IsMutation.exists_mul_exchangeElement_pow_mem_chartAlgebra (h : s.IsMuta
   have hik : i ≠ row k := by
     rintro rfl
     have hn : (-(a (row k))).toNat ≤ n := Finset.le_sup (f := fun b ↦ (-(b (row k))).toNat) ha
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hi
+    simp only [add_apply, Finsupp.single_eq_same] at hi
     omega
   rw [h.coordinate_eq_of_ne i hik]
   refine s.inv_coordinate_mem_chartAlgebra S fun hm ↦ ?_
   by_contra hS
   have hnonneg := (mem_chartExponents S).1 (hp ha) i hm hS
-  simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hik, add_zero] at hi
+  simp only [add_apply, Finsupp.single_eq_of_ne hik, add_zero] at hi
   exact (not_lt_of_ge hnonneg) hi
 
 omit [Semiring B] [Algebra R B] in

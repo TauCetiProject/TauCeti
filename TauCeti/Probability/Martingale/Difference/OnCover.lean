@@ -32,29 +32,44 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {F : Filtration ℕ m} {p : ℝ≥0∞} {n : ℕ} {d : Fin n → Ω → E}
 
+private theorem LpDifferences.integrableOn_spanningSets [SigmaFiniteFiltration μ F]
+    (hd : LpDifferences μ F p d) (i : Fin n) (k : ℕ) :
+    IntegrableOn (d i) (spanningSets (μ.trim (F.le i.val)) k) μ :=
+  ((lpDifferences_iff.mp hd i).2.2 _ (measurableSet_spanningSets _ k)
+    (measure_spanningSets_trim_lt_top (F.le i.val) μ k)).1
+
+/-- Each finite Lᵖ martingale difference is sigma-integrable at the preceding level,
+including when it is not globally integrable. -/
+theorem LpDifferences.sigmaIntegrable (hd : LpDifferences μ F p d) (i : Fin n) :
+    SigmaIntegrable (F i.val) (d i) μ := by
+  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
+  exact sigmaIntegrable_def.mpr ⟨spanningSets (μ.trim (F.le i.val)),
+    measurableSet_spanningSets _, iUnion_spanningSets _,
+    hd.integrableOn_spanningSets i⟩
+
 /-- Local centering of a finite Lᵖ difference implies relative conditional mean zero,
 including when the difference is not globally integrable. -/
 theorem LpDifferences.isRelativeCondExp (hd : LpDifferences μ F p d) (i : Fin n) :
     IsRelativeCondExp (F.le i) μ (d i) 0 := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
   have hd' := lpDifferences_iff.mp hd
-  have hmass (k : ℕ) : μ (spanningSets (μ.trim (F.le i)) k) < ∞ := by
-    rw [← trim_measurableSet_eq (F.le i) (measurableSet_spanningSets _ k)]
-    exact measure_spanningSets_lt_top _ k
   refine (isRelativeCondExp_iff_forall_subset_setIntegral_eq
     ⟨0, stronglyMeasurable_zero.finStronglyMeasurable _, .rfl⟩
-    (measurableSet_spanningSets _) (iUnion_spanningSets _)
-    (fun k ↦ ((hd' i).2.2 _ (measurableSet_spanningSets _ k) (hmass k)).1)
-    (fun _ ↦ integrable_zero _ _ _)).2 fun k A hA hAk ↦ ?_
+    (measurableSet_spanningSets (μ.trim (F.le i))) (iUnion_spanningSets _)
+    (hd.integrableOn_spanningSets i)
+    (fun _ ↦ integrable_zero _ _ _)).2 fun k s hs hsB ↦ ?_
   simpa only [Pi.zero_apply, integral_zero] using
-    ((hd' i).2.2 A hA ((measure_mono hAk).trans_lt (hmass k))).2.symm
+    ((hd' i).2.2 s hs ((measure_mono hsB).trans_lt
+      (measure_spanningSets_trim_lt_top (F.le i) μ k))).2.symm
 
 /-- Every finite Lᵖ difference sequence, `p ≥ 1`, is almost everywhere the increment
-sequence of a zero-start martingale on a cover with Lᵖ levels, stopped at its horizon. -/
+sequence of a zero-start martingale on a cover with Lᵖ levels, stopped at its horizon.
+Its terminal value is almost everywhere the sum of the differences. -/
 theorem LpDifferences.exists_martingaleOnCover (hd : LpDifferences μ F p d) (hp : 1 ≤ p) :
     ∃ f : ℕ → Ω → E, MartingaleOnCover f F μ ∧ f 0 = 0 ∧
       (∀ j, MemLp (f j) p μ) ∧ (∀ j, n ≤ j → f j = f n) ∧
-      ∀ i : Fin n, f (i + 1) - f i =ᵐ[μ] d i := by
+      (∀ i : Fin n, f (i + 1) - f i =ᵐ[μ] d i) ∧
+      f n =ᵐ[μ] fun ω ↦ ∑ i, d i ω := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
   have hd' := lpDifferences_iff.mp hd
   let e : ℕ → Ω → E := fun j ↦
@@ -79,7 +94,7 @@ theorem LpDifferences.exists_martingaleOnCover (hd : LpDifferences μ F p d) (hp
     simpa only [Pi.zero_apply, zero_add] using martingaleOnCover_sum_range stronglyMeasurable_zero
       (integrable_zero Ω E μ).sigmaIntegrable hem
       (fun j ↦ (heL j).sigmaIntegrable (F.le 0) hp) hec
-  refine ⟨f, hf, by ext; simp [f], ?_, ?_, fun i ↦ ?_⟩
+  refine ⟨f, hf, by ext; simp [f], ?_, ?_, (fun i ↦ ?_), ?_⟩
   · intro j
     induction j with
     | zero => simp [f]
@@ -98,5 +113,8 @@ theorem LpDifferences.exists_martingaleOnCover (hd : LpDifferences μ F p d) (hp
       simp [f, sum_range_succ]
     rw [hstep]
     exact heq i
+  · have hsum := eventuallyEq_sum (s := univ) fun i _ ↦ heq i
+    rw [Fin.sum_univ_eq_sum_range e] at hsum
+    simpa only [f, Finset.sum_fn] using hsum
 
 end TauCeti

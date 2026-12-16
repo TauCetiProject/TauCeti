@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Degree
-public import Mathlib.Topology.Algebra.Ring.Basic
+public import TauCeti.Topology.Algebra.Polynomial.Basic
 
 /-!
 # Limits of polynomial roots
@@ -30,12 +29,8 @@ theorem eval_eq_zero_of_tendsto_coeff
     (hdeg : ∀ᶠ y in l, (p y).natDegree ≤ d) (hdeg₀ : q.natDegree ≤ d)
     (hf : ∀ᶠ y in l, (p y).eval (f y) = 0) (ht : Tendsto f l (𝓝 t)) :
     q.eval t = 0 := by
-  rw [eval_eq_sum_range' (Nat.lt_succ_of_le hdeg₀)]
   symm
   apply (tendsto_const_nhds_iff (l := l)).mp
-  refine (tendsto_finsetSum (Finset.range (d + 1)) fun i hi ↦
-    (hcoeff i (Finset.mem_range_succ_iff.mp hi)).mul (ht.pow i)).congr' ?_
-  filter_upwards [hdeg, hf] with y hyd hy
-  exact (eval_eq_sum_range' (Nat.lt_succ_of_le hyd) (f y)).symm.trans hy
+  exact (Polynomial.tendsto_eval hcoeff hdeg hdeg₀ ht).congr' hf
 
 end TauCeti

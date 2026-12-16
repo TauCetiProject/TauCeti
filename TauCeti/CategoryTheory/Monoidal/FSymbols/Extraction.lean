@@ -471,7 +471,7 @@ private theorem fMatrix_triangle (a c d : ι) (j l : Fin (N.N a c d)) :
   classical
   rw [fMatrix, Matrix.transpose_apply, Basis.toMatrix_apply, φ.left_unitRight,
     ← φ.associatorBasis_apply hS, Basis.repr_self, Finsupp.single_apply]
-  simp
+  simp [eq_comm]
 
 variable [DecidableEq ι]
 

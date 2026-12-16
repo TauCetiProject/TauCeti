@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
-public import TauCeti.Analysis.Calculus.DifferentialForm.DiscMollification
+public import TauCeti.Analysis.Calculus.DifferentialForm.DiscMollification.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Analysis.Analytic.IsolatedZeros
@@ -296,8 +296,7 @@ theorem integral_cutoffCurrent_closedBall_eq_sum {ι : Type*} {α : ℂ → ℂ}
     rw [cutoffCurrent_eq_zero hα.contDiffAt (hKne z hz) (hχ'₁ z hz)]
     simp
   have hΘ : Continuous fun z ↦ cutoffCurrent χ' b α z ![1, I] :=
-    (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ' hχ'₀ (by norm_num)).continuous.eval
-      continuous_const
+    (continuous_cutoffCurrent hα hb hχ' hχ'₀).eval continuous_const
   calc ∫ z in Metric.closedBall z₀ r, cutoffCurrent χ b α z ![1, I]
       = ∫ z in Metric.closedBall z₀ r, cutoffCurrent χ' b α z ![1, I] :=
         integral_cutoffCurrent_closedBall_congr_cutoff hr hα hb hχ hχ₀ hχ' hχ'₀ hbd
@@ -558,7 +557,7 @@ theorem integral_cutoffCurrent_comp_closedBall_eq_sum_integral_discMollification
       ∑ s : Fin 2 → κ, ∫ y, discMollification e ρ σ z₀ r s y *
         cutoffCurrent χ b α y (fun i ↦ e (s i)) ∂μ := by
   have hΘ : Continuous (cutoffCurrent χ b α) :=
-    (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ hχ₀ (by norm_num)).continuous
+    continuous_cutoffCurrent hα hb hχ hχ₀
   have hρc : HasCompactSupport ρ :=
     (isCompact_closedBall 0 δ).of_isClosed_subset (isClosed_tsupport ρ) hρδ
   -- A weight of integral one is nonzero, so `δ ≥ 0`.

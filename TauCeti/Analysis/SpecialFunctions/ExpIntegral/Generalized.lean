@@ -50,8 +50,7 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `E_p(e^{w + 2πim}) = 2πi e^{mpπi} Γ(p)⁻¹ (sin(mpπ)/sin(pπ)) e^{(p−1)w} + E_p(e^w)`, and
   `TauCeti.expIntegralELog_natCast_add_one_add_two_pi_mul_I`, its limiting form
   `E_{n+1}(e^{w + 2πim}) = E_{n+1}(e^w) − 2πim (−1)ⁿ e^{nw}/n!` at the positive integers, with
-  `TauCeti.expIntegralELog_one_add_two_pi_mul_I`, the monodromy `E₁(e^{w + 2πim}) = E₁(e^w) − 2πim`
-  (DLMF 6.4.2), as its case `n = 0`;
+  the monodromy `E₁(e^{w + 2πim}) = E₁(e^w) − 2πim` (DLMF 6.4.2) as its case `n = 0`;
 * the special values `E₀(z) = e^{−z}/z`, `E₁(z) = Γ(0, z)` and `E₂(z) = e^{−z} − z E₁(z)`.
 
 * `TauCeti.expIntegralE_one_eq_integral`, `TauCeti.expIntegralE_one_eq_exp_neg_mul_integral`,
@@ -309,12 +308,6 @@ theorem expIntegralELog_natCast_add_one_add_two_pi_mul_I (n : ℕ) (w : ℂ) (m 
   rw [expIntegralELog_def, expIntegralELog_def, add_sub_cancel_right,
     show (1 : ℂ) - (n + 1) = -n by ring, he, h]
   ring
-
-/-- The monodromy of `E₁` (DLMF 6.4.2, the case `p = 1` of DLMF 8.19.18):
-`E₁(e^{w + 2πim}) = E₁(e^w) − 2πim`. -/
-theorem expIntegralELog_one_add_two_pi_mul_I (w : ℂ) (m : ℤ) :
-    expIntegralELog 1 (w + 2 * π * I * m) = expIntegralELog 1 w - 2 * π * I * m := by
-  simpa using expIntegralELog_natCast_add_one_add_two_pi_mul_I 0 w m
 
 /-! ### Special values -/
 
