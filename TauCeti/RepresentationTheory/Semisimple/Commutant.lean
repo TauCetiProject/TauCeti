@@ -40,11 +40,12 @@ variable {k : Type u} {G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Modul
   (ρ : Representation k G V) [ρ.IsSemisimpleRepresentation]
 
 /-- If the commutant of a semisimple representation is commutative, the space of
-intertwiners from any finite-dimensional irreducible over an algebraically closed
-field has dimension at most one. The ambient representation can be infinite-dimensional. -/
-theorem rank_intertwiningMap_le_one_of_isMulCommutative [IsAlgClosed k]
+intertwiners from any irreducible with only scalar endomorphisms has dimension
+at most one. -/
+theorem rank_intertwiningMap_le_one_of_isMulCommutative
     (h : IsMulCommutative (IntertwiningMap ρ ρ)) {W : Type*} [AddCommGroup W] [Module k W]
-    [FiniteDimensional k W] (σ : Representation k G W) [σ.IsIrreducible] :
+    (σ : Representation k G W) [σ.IsIrreducible]
+    (hσ : Function.Surjective (algebraMap k (IntertwiningMap σ σ))) :
     Module.rank k (IntertwiningMap σ ρ) ≤ 1 := by
   by_cases hzero : ∀ f : IntertwiningMap σ ρ, f = 0
   · exact rank_le_one 0 fun f ↦ ⟨0, by rw [zero_smul, hzero f]⟩
@@ -63,21 +64,18 @@ theorem rank_intertwiningMap_le_one_of_isMulCommutative [IsAlgClosed k]
       LinearMap.toIntertwiningMap, ← he, hP, Equiv.symm_apply_apply]
   -- Commuting f ∘ r with g ∘ r forces g to factor through the same copy of σ.
   refine rank_le_one f fun g ↦ ?_
-  obtain ⟨c, hc⟩ := (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed
-    (ρ := σ)).surjective (r.comp g)
+  obtain ⟨c, hc⟩ := hσ (r.comp g)
   refine ⟨c, ?_⟩
   ext x
   have hs : r (g x) = c • x := by simpa using DFunLike.congr_fun hc.symm x
   have heq := DFunLike.congr_fun (isMulCommutative_iff.mp h (f.comp r) (g.comp r)) (f x)
   simpa [hr, hs] using heq
 
-variable [FiniteDimensional k V]
-
 /-- Endomorphisms of a semisimple representation commute if each simple summand
 has at most a line of intertwining maps into the representation. -/
-theorem isMulCommutative_intertwiningMap_of_finrank_le_one
+theorem isMulCommutative_intertwiningMap_of_rank_le_one
     (h : ∀ S : Subrepresentation ρ, IsAtom S →
-      finrank k (IntertwiningMap S.toRepresentation ρ) ≤ 1) :
+      Module.rank k (IntertwiningMap S.toRepresentation ρ) ≤ 1) :
     IsMulCommutative (IntertwiningMap ρ ρ) := by
   refine isMulCommutative_iff.mpr fun a b ↦ IntertwiningMap.ext ?_
   rw [← LinearMap.eqLocus_eq_top, eq_top_iff,
@@ -85,8 +83,9 @@ theorem isMulCommutative_intertwiningMap_of_finrank_le_one
   refine iSup_le fun ⟨S, hS⟩ ↦ ?_
   -- Every endomorphism acts by a scalar on the inclusion of this summand.
   have hi : S.subtype ≠ 0 := mt S.subtype_eq_zero_iff.mp hS.ne_bot
-  have : Nontrivial (IntertwiningMap S.toRepresentation ρ) := ⟨_, _, hi⟩
-  have hdim := (h S hS).antisymm (Module.finrank_pos (R := k))
+  have hdim := (h S hS).antisymm
+    (Cardinal.one_le_iff_pos.mpr (rank_pos_iff_exists_ne_zero.mpr ⟨_, hi⟩))
+  rw [rank_eq_one_iff_finrank_eq_one] at hdim
   have scalar (t : IntertwiningMap ρ ρ) : ∃ c : k, ∀ x : S.toSubmodule, t x = c • (x : V) := by
     obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' S.subtype hi).mp hdim (t.comp S.subtype)
     exact ⟨c, fun x ↦ by simpa using DFunLike.congr_fun hc.symm x⟩
@@ -96,6 +95,8 @@ theorem isMulCommutative_intertwiningMap_of_finrank_le_one
   rw [LinearMap.mem_eqLocus]
   simp only [IntertwiningMap.coe_toLinearMap, IntertwiningMap.mul_apply,
     hc ⟨v, hv⟩, hd ⟨v, hv⟩, map_smul, smul_comm d c]
+
+variable [FiniteDimensional k V]
 
 /-- **Multiplicity-free criterion.** Over an algebraically closed field, a
 finite-dimensional semisimple representation has commutative commutant precisely
@@ -109,10 +110,11 @@ theorem isMulCommutative_intertwiningMap_iff_finrank_le_one [IsAlgClosed k] :
   · intro h W _ _ _ σ hσ
     apply finrank_le_of_rank_le
     simpa only [Nat.cast_one] using ρ.rank_intertwiningMap_le_one_of_isMulCommutative h σ
+      IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed.surjective
   · intro h
-    refine ρ.isMulCommutative_intertwiningMap_of_finrank_le_one fun S hS ↦ ?_
+    refine ρ.isMulCommutative_intertwiningMap_of_rank_le_one fun S hS ↦ ?_
     let e := FDRep.ofShrinkEquiv S.toRepresentation
-    rw [← (e.intertwiningMapCongr (.refl ρ)).finrank_eq]
+    rw [← finrank_eq_rank, Nat.cast_le_one, ← (e.intertwiningMapCongr (.refl ρ)).finrank_eq]
     exact h _ _ (e.symm.isIrreducible (isIrreducible_toRepresentation_of_isAtom hS))
 
 end Representation

@@ -42,29 +42,6 @@ open Representation TauCeti
 
 variable {G : Type*} [Group G] (K : Subgroup G)
 
-/-- Counting convolution commutes on the Hecke functions exactly when the Hecke algebra
-is commutative, provided multiplication by the subgroup order is injective. -/
-theorem countingConvolution_comm_iff_isMulCommutative [Fintype G] {A : Type*} [CommSemiring A]
-    (hK : IsLeftRegular (Nat.card K : A)) :
-    (∀ f g : G → A, K.IsHeckeFunction f → K.IsHeckeFunction g →
-      countingConvolution f g = countingConvolution g f) ↔
-      IsMulCommutative (K.HeckeFunctionAlgebra A) := by
-  rw [isMulCommutative_iff]
-  constructor
-  · intro h f g
-    have heq := h f g f.isHeckeFunction g.isHeckeFunction
-    rw [f.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv g.isHeckeFunction,
-      g.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv f.isHeckeFunction] at heq
-    apply DFunLike.coe_injective
-    rw [HeckeFunctionAlgebra.coe_mul, HeckeFunctionAlgebra.coe_mul]
-    exact funext fun x ↦ hK (congrFun heq x)
-  · intro h f g hf hg
-    rw [hf.countingConvolution_eq_natCast_card_smul_heckeConv hg,
-      hg.countingConvolution_eq_natCast_card_smul_heckeConv hf]
-    have heq := congrArg DFunLike.coe (h ⟨f, hf⟩ ⟨g, hg⟩)
-    simp only [HeckeFunctionAlgebra.coe_mul, HeckeFunctionAlgebra.coe_mk] at heq
-    rw [heq]
-
 variable {k : Type u} [Field k] [IsAlgClosed k]
 
 section FiniteIndex
@@ -93,8 +70,6 @@ theorem isMulCommutative_heckeFunctionAlgebra_iff_finrank_invariants_le_one :
   rw [K.isMulCommutative_heckeFunctionAlgebra_iff_multiplicity_le_one]
   refine forall_congr' fun V ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦
     forall_congr' fun _ ↦ forall_congr' fun ρ ↦ forall_congr' fun hρ ↦ ?_
-  have : ρ.IsSemisimpleRepresentation :=
-    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mpr inferInstance
   rw [ρ.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation,
     (ρ.ofMulActionQuotientMapEquiv K).finrank_eq]
 
@@ -111,8 +86,6 @@ theorem gelfand_iff_fixed_dimension [Fintype G] (hG : (Fintype.card G : k) ≠ 0
         (ρ : Representation k G V), ρ.IsIrreducible →
           Module.finrank k (invariants (ρ.comp K.subtype)) ≤ 1 := by
   have : NeZero (Nat.card G : k) := ⟨by rwa [Nat.card_eq_fintype_card]⟩
-  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule
-    (ofMulAction k G (G ⧸ K))).mpr inferInstance
   have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
   exact (K.countingConvolution_comm_iff_isMulCommutative hK.isUnit.isRegular.left).trans
     K.isMulCommutative_heckeFunctionAlgebra_iff_finrank_invariants_le_one
