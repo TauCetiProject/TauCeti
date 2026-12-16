@@ -191,11 +191,12 @@ of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frob
 theorem of_semiconj_algebraMap (hσ : IsFrobeniusLift p σ) {F : R →+* R}
     (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
     IsFrobeniusLift p F := by
-  refine ⟨fun r ↦ ?_⟩
+  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    simpa using Ideal.Quotient.mk_singleton_self (p : R)
+  refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
+  -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
   have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
-  rwa [← hσF r, ← map_pow, ← map_sub, AlgHom.commutes, map_natCast,
-    ← map_natCast (Ideal.Quotient.mk (Ideal.span {(p : R)})), Ideal.Quotient.mk_singleton_self,
-    zero_dvd_iff, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_dvd] at h
+  simpa [← hσF r, hp, sub_eq_zero] using h
 
 /-- **Frobenius-compatible lifts of residue points.** Let `R` be `p`-adically complete with an
 automorphism `F`, and `σ` an `F`-semilinear Frobenius lift on a formally smooth `R`-algebra `A`.
