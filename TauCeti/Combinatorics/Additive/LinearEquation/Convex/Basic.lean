@@ -121,7 +121,7 @@ theorem exists_forall_eq_of_sum_mul_eq {k : ℕ} (a : Fin k → ℕ) (ha : ∀ i
     · simp only [mem_singleton]
       intro x y hy hx _ i
       rw [hx i, hy]
-    · simpa only [card_singleton, Nat.cast_one] using Real.mul_exp_neg_mul_sqrt_log_le_one hC hN
+    · simpa only [card_singleton, Nat.cast_one] using Real.mul_exp_neg_mul_sqrt_log_le_one hC hN.le
   have hk : k ≠ 0 := by
     rintro rfl
     simp at hb
