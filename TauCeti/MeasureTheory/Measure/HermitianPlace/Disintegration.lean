@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Disintegration.Sum
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
-import TauCeti.Topology.Algebra.Star.SkewAdjoint
 
 /-!
 # Skew-adjoint indices and fiber-convolution symmetry at a place
@@ -55,11 +54,11 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
 /-- The additive homomorphism `r ↦ τ δ r - star (τ δ r)` from `A` into `skewAdjoint A` at a
 place `P`. When `r` is self-adjoint, its underlying element is `δ * r`
 (`TauCeti.HermitianPlace.coe_quadricIndex_of_isSelfAdjoint`). -/
-def quadricIndex : A →+ skewAdjoint A where
-  toFun r := ⟨P.τ * P.δ * r - star (P.τ * P.δ * r), by
-    rw [skewAdjoint.mem_iff, star_sub, star_star, neg_sub]⟩
-  map_zero' := by ext; simp
-  map_add' x y := by ext; simp [mul_add, star_add]; abel
+def quadricIndex : A →+ skewAdjoint A :=
+  let f := AddMonoidHom.mulLeft (P.τ * P.δ)
+  (f - (starAddEquiv : A ≃+ A).toAddMonoidHom.comp f).codRestrict (skewAdjoint A) fun r ↦ by
+    rw [skewAdjoint.mem_iff]
+    simp [star_sub, neg_sub]
 
 /-- Unfolding the underlying value of `TauCeti.HermitianPlace.quadricIndex`. -/
 theorem coe_quadricIndex (r : A) :
@@ -83,8 +82,13 @@ theorem quadricIndex_δ_inv_mul (β : skewAdjoint A) :
 
 /-- `TauCeti.HermitianPlace.quadricIndex` is continuous. -/
 @[fun_prop]
-theorem continuous_quadricIndex [ContinuousStar A] : Continuous P.quadricIndex :=
-  Continuous.subtype_mk (by fun_prop) _
+theorem continuous_quadricIndex [ContinuousStar A] : Continuous P.quadricIndex := by
+  rw [continuous_induced_rng]
+  have h :
+      ((↑) : skewAdjoint A → A) ∘ P.quadricIndex = fun r ↦ P.τ * P.δ * r - star (P.τ * P.δ * r) :=
+    funext P.coe_quadricIndex
+  rw [h]
+  fun_prop
 
 /-- `TauCeti.HermitianPlace.quadricIndex` is measurable. -/
 @[fun_prop]

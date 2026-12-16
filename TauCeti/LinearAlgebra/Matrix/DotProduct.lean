@@ -584,13 +584,9 @@ theorem IsHermitian.star_sumElim_dotProduct_mulVec_of_apply_eq_one_apply {R κ�
   classical
   have hsub : T.submatrix e e =
       Matrix.fromBlocks (T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)) 0 0 1 := by
-    have h_col (k : κ) (i : B) :
-        T k (e (Sum.inr i)) = star ((1 : Matrix κ κ R) (e (Sum.inr i)) k) := by
-      rw [← hT.eq, conjTranspose_apply]
-      exact congrArg star (h_orth i k)
     ext (i | i) (j | j)
     · simp
-    · simp [h_col]
+    · simpa [hT.apply] using congrArg star (h_orth j (e (Sum.inl i)))
     · simpa using h_orth i (e (Sum.inl j))
     · simpa [Matrix.one_apply] using h_orth i (e (Sum.inr j))
   calc star (Sum.elim w z ∘ e.symm) ⬝ᵥ T *ᵥ (Sum.elim w z ∘ e.symm)

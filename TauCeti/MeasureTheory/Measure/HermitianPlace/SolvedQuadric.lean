@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Logic.Equiv.Set
 import TauCeti.Logic.Equiv.Sum
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Kernel.Randomization
 
 /-!
@@ -79,15 +80,6 @@ private theorem quadricChart_sumElim_comp_symm {κ₂ B κ : Type*} [Fintype κ�
   obtain ⟨(i | i | i) | i, rfl⟩ := (splitBlockEquiv e).surjective k
   · simp [splitBlockEquiv, quadricChart_inl, hform, hidx, mul_sub, sub_sub, add_comm]
   all_goals simp [splitBlockEquiv]
-
-private theorem measurePreserving_prodLeftComm {α β γ : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] [MeasurableSpace γ] (μ : Measure α) (ν : Measure β) (ξ : Measure γ)
-    [SFinite μ] [SFinite ν] [SFinite ξ] :
-    MeasurePreserving (fun p : α × β × γ ↦ (p.2.1, p.1, p.2.2))
-      (μ.prod (ν.prod ξ)) (ν.prod (μ.prod ξ)) :=
-  (measurePreserving_prodAssoc ν μ ξ).comp <|
-    (Measure.measurePreserving_swap.prod (.id ξ)).comp
-      (measurePreserving_prodAssoc μ ν ξ).symm
 
 private theorem measurePreserving_join_quadricCoords [SecondCountableTopology A] [BorelSpace A]
     [ContinuousStar A] [T2Space A] {κ₂ B κ : Type*} [Fintype κ₂] [Fintype B] [Fintype κ]
