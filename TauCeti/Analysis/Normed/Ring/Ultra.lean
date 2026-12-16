@@ -114,10 +114,14 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   `New.Selmer.ellVal_one_sub_mul_eq` in `src/New/Congruences/Selmer/StickelbergerLine.lean` of
   https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.norm_zpow_sub_zpow_le_norm_sub`: integer powers of elements of norm one are no farther
+  apart than the elements.
 * `TauCeti.norm_inv_sub_one_eq`: inversion preserves distance less than one from `1`.
 * `TauCeti.norm_pow_sub_one_le_norm_sub_one`: a power of an element `x` of norm at most one is
   no farther from `1` than `x`.
 * `TauCeti.norm_pow_sub_one_lt_one`: powers of principal units are principal units.
+* `TauCeti.norm_pow_sub_pow_sub_mul_le_sq`: on the closed unit ball the first-order Taylor expansion
+  of a power has a quadratic error bound independent of the exponent.
 * `TauCeti.norm_prod_sub_prod_le`, `TauCeti.norm_prod_sub_prod_le_mul_prod`, and
   `TauCeti.norm_pow_sub_pow_le_mul_pow`: uniform and weighted perturbation bounds for finite
   products and powers.
@@ -771,6 +775,39 @@ theorem norm_pow_sub_pow_le_norm_sub {R : Type*} [SeminormedRing R] [IsUltrametr
       (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hx).trans ih)
     have h2 : ‖(x - y) * y ^ n‖ ≤ ‖x - y‖ := norm_mul_pow_le_of_norm_le_one (x - y) hy n
     exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h1 h2)
+
+/-- In an ultrametric normed division ring, the `k`-th powers of two elements of norm one are no
+farther apart than the elements themselves, for every `k : ℤ`. -/
+theorem norm_zpow_sub_zpow_le_norm_sub {K : Type*} [NormedDivisionRing K] [IsUltrametricDist K]
+    {a b : K} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) (k : ℤ) :
+    ‖a ^ k - b ^ k‖ ≤ ‖a - b‖ := by
+  have hpow := norm_pow_sub_pow_le_norm_sub ha.le hb.le
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · simpa using hpow n
+  · rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast,
+      norm_inv_sub_inv_of_norm_eq_one (by simp [ha]) (by simp [hb])]
+    exact hpow n
+
+/-- In an ultrametric commutative ring, the first-order Taylor expansion of `x ^ n` at a point `y`
+of the closed unit ball has error at most `‖x - y‖ ^ 2` on that ball, uniformly in `n`. -/
+theorem norm_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
+    {x y : R} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) :
+    ‖x ^ (n + 1) - y ^ (n + 1) - (n + 1 : ℕ) * y ^ n * (x - y)‖ ≤ ‖x - y‖ ^ 2 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hsplit : x ^ (n + 1 + 1) - y ^ (n + 1 + 1) -
+          (n + 1 + 1 : ℕ) * y ^ (n + 1) * (x - y) =
+        (x ^ (n + 1) - y ^ (n + 1) - (n + 1 : ℕ) * y ^ n * (x - y)) * y +
+          (x ^ (n + 1) - y ^ (n + 1)) * (x - y) := by
+      push_cast
+      ring
+    rw [hsplit]
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
+    · exact (norm_mul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _) hy).trans ih)
+    · rw [sq]
+      exact (norm_mul_le _ _).trans
+        (mul_le_mul_of_nonneg_right (norm_pow_sub_pow_le_norm_sub hx hy _) (norm_nonneg _))
 
 /-- **Monomials in close families of a bounded subring are close.** In an ultrametric seminormed
 commutative ring, let `b` and `y` be families whose members indexed by a finset `s` lie in a

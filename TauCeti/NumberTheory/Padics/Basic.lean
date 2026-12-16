@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Module.Finite.Dual
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -49,6 +51,12 @@ of `K` is carried into the closed unit ball by some power of `p`
 (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
 `1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; for natural numbers in a normed division
 ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
+
+In such an algebra a natural number prime to `p` has norm `1`
+(`TauCeti.norm_natCast_eq_one_of_not_dvd`), and natural numbers congruent modulo `p ^ m` are within
+`p ^ (-m)` (`TauCeti.norm_natCast_sub_natCast_le_of_modEq`). In a normed division algebra the
+same holds for their integer powers when they are prime to `p`
+(`TauCeti.norm_natCast_zpow_sub_natCast_zpow_le_of_modEq`).
 
 In any seminormed `ℚ_p`-algebra, `‖p‖` is a lower bound for the norm of a positive natural number
 below `p²` (`TauCeti.norm_natCast_p_le_of_lt_sq`) and for the norm of a product of positive
@@ -227,6 +235,32 @@ theorem norm_natCast_eq_norm_padic [NormOneClass K] (m : ℕ) : ‖(m : K)‖ = 
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm `p⁻¹`. -/
 theorem norm_natCast_p [NormOneClass K] : ‖(p : K)‖ = (p : ℝ)⁻¹ := by
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_p]
+
+/-- A natural number not divisible by `p` has norm one in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1`. -/
+theorem norm_natCast_eq_one_of_not_dvd [NormOneClass K] {n : ℕ} (hn : ¬ p ∣ n) :
+    ‖(n : K)‖ = 1 := by
+  rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_natCast_eq_one_iff]
+  exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hn
+
+/-- Natural numbers congruent modulo `p ^ m` are within `p ^ (-m)` in a seminormed `ℚ_p`-algebra
+with `‖1‖ = 1`. -/
+theorem norm_natCast_sub_natCast_le_of_modEq [NormOneClass K] {a b m : ℕ}
+    (h : a ≡ b [MOD p ^ m]) : ‖(a : K) - (b : K)‖ ≤ ((p : ℝ)⁻¹) ^ m := by
+  have hdvd : ((p ^ m : ℕ) : ℤ) ∣ (a : ℤ) - b := Nat.modEq_iff_dvd.mp h.symm
+  have hle := (Padic.norm_int_le_pow_iff_dvd (p := p) ((a : ℤ) - b) m).mpr (by exact_mod_cast hdvd)
+  rw [← map_natCast (algebraMap ℚ_[p] K) a, ← map_natCast (algebraMap ℚ_[p] K) b, ← map_sub,
+    norm_algebraMap']
+  simpa using hle
+
+/-- For natural numbers prime to `p` and congruent modulo `p ^ m`, the `k`-th powers are within
+`p ^ (-m)` for every integer `k`. -/
+theorem norm_natCast_zpow_sub_natCast_zpow_le_of_modEq {L : Type*} [NormedDivisionRing L]
+    [NormedAlgebra ℚ_[p] L] {a b m : ℕ} (h : a ≡ b [MOD p ^ m]) (ha : ¬ p ∣ a) (hb : ¬ p ∣ b)
+    (k : ℤ) : ‖(a : L) ^ k - (b : L) ^ k‖ ≤ ((p : ℝ)⁻¹) ^ m :=
+  have : IsUltrametricDist L := .of_normedAlgebra ℚ_[p]
+  (norm_zpow_sub_zpow_le_norm_sub (norm_natCast_eq_one_of_not_dvd ha)
+    (norm_natCast_eq_one_of_not_dvd hb) k).trans (norm_natCast_sub_natCast_le_of_modEq h)
 
 /-- Every positive natural number strictly below `p²` has norm at least `‖(p : K)‖` in a
 seminormed `ℚ_p`-algebra `K`. -/
