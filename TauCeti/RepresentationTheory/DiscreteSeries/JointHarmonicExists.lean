@@ -25,6 +25,10 @@ occurs in the layers at the levels below the absolute value of its relative weig
 nonzero, termwise harmonic for the rows and for the columns, and `K`-highest of the weights
 of the two lowest `K`-types.
 
+The sign wrappers `rowSign` and `colSign` are the `decide` forms of the unit signs, and
+`jointHarmonicPoly` and `layerMinor` are plain definitions; a few proofs unfold these
+definitionally, and each such step is flagged by a comment where it occurs.
+
 ## Main results
 
 * `TauCeti.DiscreteSeries.IsMatching.exists_isMatchedPair_of_fockRelWeight_ne_zero`: a row of
@@ -389,6 +393,7 @@ private theorem layerMinor_isKHighest_rows
       rw [mem_layerRows]
       refine ⟨hab.trans (hm.layerRow_sign x), ⟨c', h_pair', ?_⟩,
         (hm.layerRow_level x).trans_le h_le⟩
+      -- `colSign t` is `decide (t · = 1)` by definition.
       change decide (t c' = 1) = v
       rw [h_sign']
       exact (hm.layerCol_spec k u v x).2
@@ -438,6 +443,7 @@ private theorem layerMinor_isKHighest_rows
       rw [mem_layerRows]
       refine ⟨hab.symm.trans (hm.layerRow_sign x), ⟨c', h_pair', ?_⟩,
         (hm.layerRow_level x).trans_le h_le⟩
+      -- `colSign t` is `decide (t · = 1)` by definition.
       change decide (t c' = 1) = v
       rw [h_sign']
       exact (hm.layerCol_spec k u v x).2
@@ -506,10 +512,12 @@ private theorem layerMinor_isKHighest_swap
         rw [mem_layerRows]
         refine ⟨?_, ⟨a, h_pair'.symm, ?_⟩, ?_⟩
         · have h1 : rowSign s r' = rowSign s (x : I) := by
+            -- `rowSign s` is `decide (s · = 1)` by definition.
             change decide (s r' = 1) = decide (s (x : I) = 1)
             rw [h_sign']
           exact h1.trans (hm.layerRow_sign x)
         · have hta : t a = t (hm.layerCol k u v x) := decide_units_eq_iff.1 hab
+          -- `colSign t` is `decide (t · = 1)` by definition.
           change decide (t a = 1) = v
           rw [hta]
           exact hspec
@@ -568,10 +576,12 @@ private theorem layerMinor_isKHighest_swap
         rw [mem_layerRows]
         refine ⟨?_, ⟨b, h_pair'.symm, ?_⟩, ?_⟩
         · have h1 : rowSign s r' = rowSign s (x : I) := by
+            -- `rowSign s` is `decide (s · = 1)` by definition.
             change decide (s r' = 1) = decide (s (x : I) = 1)
             rw [h_sign']
           exact h1.trans (hm.layerRow_sign x)
         · have htb : t b = t (hm.layerCol k u v x) := decide_units_eq_iff.1 hab.symm
+          -- `colSign t` is `decide (t · = 1)` by definition.
           change decide (t b = 1) = v
           rw [htb]
           exact hspec
@@ -655,6 +665,7 @@ private theorem sum_layerRows_eq
         rw [← h_sign₀, h1, h2]
         cases hb1 : rowSign s a <;> cases hb2 : colSign t c₀ <;> simp
       rw [Finset.sum_eq_single (rowSign s a, colSign t c₀)]
+      -- The index pair `(rowSign s a, colSign t c₀)` projects to its two signs.
       · change (if a ∈ hm.layerRows k (rowSign s a) (colSign t c₀) then
             (if rowSign s a = colSign t c₀ then (1 : ℂ) else -1) else 0) =
           ((fockRelWeight s t γ l a).sign : ℂ)
@@ -760,6 +771,7 @@ private theorem sum_layerCols_eq
         rw [← h_sign₀, h1, h2]
         cases hb1 : colSign t c <;> cases hb2 : rowSign s r₀ <;> simp
       rw [Finset.sum_eq_single (rowSign s r₀, colSign t c)]
+      -- The index pair `(rowSign s r₀, colSign t c)` projects to its two signs.
       · change (if c ∈ Set.range (hm.layerCol k (rowSign s r₀) (colSign t c)) then
             (if rowSign s r₀ = colSign t c then (1 : ℂ) else -1) else 0) =
           ((fockRelWeight t s γ' m c).sign : ℂ)
@@ -877,11 +889,13 @@ private theorem jointHarmonicPoly_isKHighest_cols
           (Finset.univ : Finset (Bool × Bool)),
         mvPolynomialMinor ℂ (hm.layerCol x.1 x.2.1 x.2.2)
           (fun y : ↥(hm.layerRows x.1 x.2.1 x.2.2) ↦ (y : I)) := by
+    -- `jointHarmonicPoly` is the displayed product by definition.
     change rename Prod.swap (∏ x ∈ (Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
         (Finset.univ : Finset (Bool × Bool)), hm.layerMinor x.1 x.2.1 x.2.2) = _
     rw [map_prod]
     apply Finset.prod_congr rfl
     intro x _
+    -- `layerMinor` is the displayed minor by definition.
     change rename Prod.swap (mvPolynomialMinor ℂ
         (fun y : ↥(hm.layerRows x.1 x.2.1 x.2.2) ↦ (y : I))
         (hm.layerCol x.1 x.2.1 x.2.2)) = _
@@ -1014,6 +1028,7 @@ private theorem jointHarmonicPoly_mem_supported_rows
     hm.jointHarmonicPoly ∈ MvPolynomial.supported ℂ
       {p : I × I' | ∃ r, IsMatchedPair s t γ' γ l m r p.2 ∧ rowSign s p.1 = rowSign s r} := by
   classical
+  -- `jointHarmonicPoly` is the displayed product by definition.
   change (∏ x ∈ (Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
       (Finset.univ : Finset (Bool × Bool)), hm.layerMinor x.1 x.2.1 x.2.2) ∈ _
   exact (MvPolynomial.supported ℂ _).prod_mem
@@ -1026,6 +1041,7 @@ private theorem jointHarmonicPoly_mem_supported_cols
     hm.jointHarmonicPoly ∈ MvPolynomial.supported ℂ
       {p : I × I' | ∃ c₀, IsMatchedPair s t γ' γ l m p.1 c₀ ∧ colSign t p.2 = colSign t c₀} := by
   classical
+  -- `jointHarmonicPoly` is the displayed product by definition.
   change (∏ x ∈ (Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
       (Finset.univ : Finset (Bool × Bool)), hm.layerMinor x.1 x.2.1 x.2.2) ∈ _
   exact (MvPolynomial.supported ℂ _).prod_mem
@@ -1038,6 +1054,7 @@ private theorem jointHarmonicPoly_ne_zero
     (hm : IsMatching (500 * (card I + card I') ^ 3) s t γ' γ l m) :
     hm.jointHarmonicPoly ≠ 0 := by
   classical
+  -- `jointHarmonicPoly` is the displayed product by definition.
   change (∏ x ∈ (Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
       (Finset.univ : Finset (Bool × Bool)), hm.layerMinor x.1 x.2.1 x.2.2) ≠ 0
   rw [Finset.prod_ne_zero_iff]
