@@ -21,7 +21,7 @@ distance by its ratio (`TauCeti.GraphIFS.IsSimilarity`).
 
 Forgetting the graph gives the iterated function system `G.toIFS` with the same maps and ratios,
 so the maps of words, their ratios and their Lipschitz bounds are those of `TauCeti.IFS`. A path
-from a vertex `v` is a list of edges `σ = [e₁, …, eₖ]` with `G.src e₁ = v` and
+from a vertex `v` is a list of edges `σ = [e₁, ..., eₖ]` with `G.src e₁ = v` and
 `G.src eⱼ₊₁ = G.tgt eⱼ` (`TauCeti.GraphIFS.IsPathFrom`), and `TauCeti.GraphIFS.pathEnd` gives
 its last vertex. Paths are lists and not Mathlib's `Quiver.Path`: the edges form one flat type
 with source and target maps, and lists are the index type of `TauCeti.IFS.wordMap`.
@@ -39,7 +39,7 @@ that is the source of no edge has no attractor
 ## References
 
 * R. Daniel Mauldin and S. C. Williams, Hausdorff dimension in graph directed constructions,
-  Transactions of the American Mathematical Society 309 (1988), 811–829: the setting (p. 811)
+  Transactions of the American Mathematical Society 309 (1988), 811-829: the setting (p. 811)
   and equation (3) (p. 812).
 -/
 
@@ -112,8 +112,8 @@ theorem ratio_toIFS : G.toIFS.ratio = G.ratio :=
 
 /-! ### Paths -/
 
-/-- `G.IsPathFrom v σ`: the list of edges `σ = [e₁, …, eₖ]` is a path from the vertex `v`, that is
-`G.src e₁ = v` and `G.src eⱼ₊₁ = G.tgt eⱼ` for each `j`. The empty list is a path from every
+/-- `G.IsPathFrom v σ`: the list of edges `σ = [e₁, ..., eₖ]` is a path from the vertex `v`, that
+is `G.src e₁ = v` and `G.src eⱼ₊₁ = G.tgt eⱼ` for each `j`. The empty list is a path from every
 vertex. -/
 def IsPathFrom : V → List ι → Prop
   | _, [] => True
