@@ -73,7 +73,7 @@ over a general nontrivially normed field, it is analyticity.
 * `deriv_deriv_comm`: for a map of two scalar variables, the two iterated partial derivatives
   agree.
 * `TauCeti.contDiffAt_deriv_slice_left`, `TauCeti.contDiff_deriv_slice_left`: the partial
-  derivative in the first variable of a `C^(n+1)` map is `C^n`, at a point and globally.
+  derivative in the first variable of a `C^(n+1)` map is `C^n`.
 * `TauCeti.contDiffWithinAt_deriv_slice_left`: the same within a set.
 * `TauCeti.deriv_deriv_slice_left`: **symmetry of the mixed partial derivatives**, the derivative
   in the second variable of the partial derivative in the first variable is the mixed second
@@ -641,8 +641,8 @@ theorem contDiffAt_deriv_slice_left {n : ℕ∞ω} {u : 𝕜 × E → F'} {a : �
   exact ((hu.fderiv_right le_rfl).comp b (contDiff_prodMk_right a).contDiffAt).clm_apply
     contDiffAt_const
 
-/-- If `u` is `C^(n+1)`, then its partial derivative in the first variable along the vertical
-line through `a`, `y ↦ ∂₁u(a, y)`, is `C^n`. -/
+/-- If `u` is `C^(n+1)`, then its partial derivative in the first variable along every vertical
+line is `C^n`. -/
 theorem contDiff_deriv_slice_left {n : ℕ∞ω} {u : 𝕜 × E → F'} (hu : ContDiff 𝕜 (n + 1) u)
     (a : 𝕜) : ContDiff 𝕜 n (fun y ↦ _root_.deriv (fun s ↦ u (s, y)) a) :=
   contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_deriv_slice_left hu.contDiffAt

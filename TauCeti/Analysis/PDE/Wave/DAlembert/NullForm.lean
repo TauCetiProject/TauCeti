@@ -85,17 +85,6 @@ theorem nullFormQ₀_comp_add_eq_zero (A C : ℝ → ℝ) (t x : ℝ) :
   rw [nullFormQ₀_real, timeDeriv_def, timeDeriv_def, deriv_comp_const_add, deriv_comp_const_add,
     deriv_comp_add_const, deriv_comp_add_const, sub_self]
 
-/-- The pointwise bound `|2 (p q + r s)|² ≤ 8 |p|² |q|² + 8 |r|² |s|²`, in `ℝ≥0∞`. -/
-private theorem enorm_neg_two_mul_add_sq_le (p q r s : ℝ) :
-    ‖-2 * (p * q + r * s)‖ₑ ^ 2 ≤ 8 * (‖p‖ₑ ^ 2 * ‖q‖ₑ ^ 2) + 8 * (‖r‖ₑ ^ 2 * ‖s‖ₑ ^ 2) := by
-  have h (a : ℝ) : ‖a‖ₑ ^ 2 = ENNReal.ofReal (a ^ 2) := by
-    rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg a), sq_abs]
-  rw [h, h p, h q, h r, h s, ← ENNReal.ofReal_mul (sq_nonneg p),
-    ← ENNReal.ofReal_mul (sq_nonneg r), ← ENNReal.ofReal_ofNat 8,
-    ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by norm_num),
-    ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (by nlinarith [sq_nonneg (p * q - r * s)])
-
 /-- **The null-form estimate for travelling waves.** For differentiable `A, B, C, D` and
 `φ = A(x + t) + B(x - t)`, `ψ = C(x + t) + D(x - t)` on the line,
 `∫∫ |Q₀(φ, ψ)|² dx dt ≤ 4 (‖A'‖₂² + ‖B'‖₂²) (‖C'‖₂² + ‖D'‖₂²)`. -/
@@ -109,6 +98,16 @@ theorem lintegral_nullFormQ₀_comp_add_add_comp_sub_sq_le (hA : Differentiable 
   have mB := measurable_deriv B
   have mC := measurable_deriv C
   have mD := measurable_deriv D
+  -- the pointwise bound `|2 (p q + r s)|² ≤ 8 |p|² |q|² + 8 |r|² |s|²`, from `add_sq_le` in `ℝ`
+  have hpt (p q r s : ℝ) :
+      ‖-2 * (p * q + r * s)‖ₑ ^ 2 ≤ 8 * (‖p‖ₑ ^ 2 * ‖q‖ₑ ^ 2) + 8 * (‖r‖ₑ ^ 2 * ‖s‖ₑ ^ 2) := by
+    have h (a : ℝ) : ‖a‖ₑ ^ 2 = ENNReal.ofReal (a ^ 2) := by
+      rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg a), sq_abs]
+    rw [h, h p, h q, h r, h s, ← ENNReal.ofReal_mul (sq_nonneg p),
+      ← ENNReal.ofReal_mul (sq_nonneg r), ← ENNReal.ofReal_ofNat 8,
+      ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by norm_num),
+      ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (by nlinarith [add_sq_le (a := p * q) (b := r * s)])
   -- `∫∫ 8 |F(x + t)|² |G(x - t)|² dx dt = 4 ‖F‖₂² ‖G‖₂²` in null coordinates
   have hnull {F G : ℝ → ℝ} (mF : Measurable F) (mG : Measurable G) :
       ∫⁻ t, ∫⁻ x, 8 * (‖F (x + t)‖ₑ ^ 2 * ‖G (x - t)‖ₑ ^ 2) =
@@ -127,7 +126,7 @@ theorem lintegral_nullFormQ₀_comp_add_add_comp_sub_sq_le (hA : Differentiable 
           8 * (‖deriv C (x + t)‖ₑ ^ 2 * ‖deriv B (x - t)‖ₑ ^ 2)) := by
         gcongr with t x
         rw [nullFormQ₀_comp_add_add_comp_sub (hA _) (hB _) (hC _) (hD _)]
-        exact enorm_neg_two_mul_add_sq_le _ _ _ _
+        exact hpt _ _ _ _
     _ = 4 * ((∫⁻ z, ‖deriv A z‖ₑ ^ 2) * ∫⁻ z, ‖deriv D z‖ₑ ^ 2) +
           4 * ((∫⁻ z, ‖deriv C z‖ₑ ^ 2) * ∫⁻ z, ‖deriv B z‖ₑ ^ 2) := by
         have hin (t : ℝ) : ∫⁻ x, (8 * (‖deriv A (x + t)‖ₑ ^ 2 * ‖deriv D (x - t)‖ₑ ^ 2) +
@@ -139,13 +138,9 @@ theorem lintegral_nullFormQ₀_comp_add_add_comp_sub_sq_le (hA : Differentiable 
         rw [lintegral_add_left (hmeas mA mD), hnull mA mD, hnull mC mB]
     _ ≤ 4 * ((∫⁻ z, ‖deriv A z‖ₑ ^ 2) + ∫⁻ z, ‖deriv B z‖ₑ ^ 2) *
           ((∫⁻ z, ‖deriv C z‖ₑ ^ 2) + ∫⁻ z, ‖deriv D z‖ₑ ^ 2) := by
-        set a := ∫⁻ z, ‖deriv A z‖ₑ ^ 2
-        set b := ∫⁻ z, ‖deriv B z‖ₑ ^ 2
-        set c := ∫⁻ z, ‖deriv C z‖ₑ ^ 2
-        set d := ∫⁻ z, ‖deriv D z‖ₑ ^ 2
-        calc 4 * (a * d) + 4 * (c * b) ≤ 4 * (a * d) + 4 * (c * b) + 4 * (a * c + b * d) :=
-              le_self_add
-          _ = 4 * (a + b) * (c + d) := by ring
+        generalize ∫⁻ z, ‖deriv A z‖ₑ ^ 2 = a, ∫⁻ z, ‖deriv B z‖ₑ ^ 2 = b,
+          ∫⁻ z, ‖deriv C z‖ₑ ^ 2 = c, ∫⁻ z, ‖deriv D z‖ₑ ^ 2 = d
+        exact (le_self_add (b := 4 * (a * c + b * d))).trans_eq (by ring)
 
 /-- The energy `∫ |∂ₜu(0)|² + |∂ₓu(0)|²` of `u = A(x + t) + B(x - t)` is `2 ‖A'‖₂² + 2 ‖B'‖₂²`. -/
 private theorem lintegral_timeDeriv_sq_add_deriv_sq_comp_add_add_comp_sub
@@ -156,8 +151,8 @@ private theorem lintegral_timeDeriv_sq_add_deriv_sq_comp_add_add_comp_sub
   have h (x : ℝ) := PDE.hasDerivAt_comp_add_add_comp_sub (fun z ↦ (hA z).hasDerivAt)
     (fun z ↦ (hB z).hasDerivAt) 0 x
   simp_rw [timeDeriv_def, fun x ↦ (h x).1.deriv, fun x ↦ (h x).2.deriv]
-  exact PDE.lintegral_enorm_sub_sq_add_enorm_add_sq (measurable_deriv A).aestronglyMeasurable
-    (measurable_deriv B).aestronglyMeasurable 0
+  apply PDE.lintegral_enorm_sub_sq_add_enorm_add_sq <;>
+    exact (measurable_deriv _).aestronglyMeasurable
 
 /-- **The Klainerman–Machedon estimate on the line.** For `C²` solutions `φ, ψ` of the wave
 equation `∂ₜ²u = ∂ₓ²u` on the plane, the null form `Q₀(φ, ψ) = ∂ₜφ ∂ₜψ - ∂ₓφ ∂ₓψ` satisfies
