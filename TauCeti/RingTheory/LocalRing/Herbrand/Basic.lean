@@ -667,6 +667,16 @@ theorem upperRamificationGroup_herbrandFun (u : ℝ) :
     upperRamificationGroup G S (herbrandFun G S u) = ramificationGroupReal G S u := by
   rw [upperRamificationGroup_def, inverseHerbrandFun_herbrandFun]
 
+/-- At an integer `i`, the upper ramification group `G^{φ(i)}` is the lower group `G_i`. -/
+theorem upperRamificationGroup_herbrandFun_intCast (i : ℤ) :
+    upperRamificationGroup G S (herbrandFun G S i) = ramificationGroup G S i := by
+  rw [upperRamificationGroup_herbrandFun, ramificationGroupReal_intCast]
+
+/-- The first lower ramification group is an upper one: `G^{φ(1)} = G_1`. -/
+theorem upperRamificationGroup_herbrandFun_one :
+    upperRamificationGroup G S (herbrandFun G S 1) = ramificationGroup G S 1 := by
+  simpa using upperRamificationGroup_herbrandFun_intCast G S 1
+
 /-- The trace of the upper filtration on a subgroup `H`: `H ∩ G^v = H^{φ_H(ψ_G(v))}`. For
 `G = Gal(M/K)` acting on the integer ring of `M` and `H = Gal(M/L)`, the composite `φ_H ∘ ψ_G` is
 the transition function `ψ_{L/K}`; `H` need not be normal. -/
