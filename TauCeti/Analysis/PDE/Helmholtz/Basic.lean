@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+import TauCeti.Analysis.Normed.Group.BallSphere
 
 /-!
 # Classical solutions of the Helmholtz equation
@@ -17,6 +18,7 @@ On open sets the solutions are closed under complex linear combinations.
 
 public section
 
+open Metric
 open scoped Laplacian
 
 namespace TauCeti
@@ -74,5 +76,24 @@ theorem IsHelmholtzOn.const_smul (hu : IsHelmholtzOn k u U) (c : ℂ) :
   have he : c • u = e ∘ u := by funext x; simp [e]
   rw [he, InnerProductSpace.laplacian_CLE_comp_left, Function.comp_apply, hu.laplacian x hx]
   simp [e, mul_left_comm]
+
+variable {R₀ r : ℝ}
+
+/-- The restriction of a classical exterior solution to a sphere is continuous. -/
+theorem IsHelmholtzOn.continuousOn_sphere (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖})
+    (hr : R₀ < r) : ContinuousOn u (sphere 0 r) :=
+  hu.contDiffOn.continuousOn.mono (sphere_subset_setOf_lt_norm hr)
+
+/-- The radial derivative of a classical exterior solution is continuous on each sphere.
+At radius zero the sphere is a singleton. -/
+theorem IsHelmholtzOn.continuousOn_sphere_radialDeriv
+    (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖}) (hr : R₀ < r) :
+    ContinuousOn (fun x ↦ fderiv ℝ u x (‖x‖⁻¹ • x)) (sphere 0 r) := by
+  have hd := hu.contDiffOn.continuousOn_fderiv_of_isOpen
+    (isOpen_lt continuous_const continuous_norm) (by simp)
+  refine ((hd.mono (sphere_subset_setOf_lt_norm hr)).clm_apply
+    ((continuousOn_const (c := r⁻¹)).smul continuousOn_id)).congr ?_
+  intro x hx
+  simp [mem_sphere_zero_iff_norm.1 hx]
 
 end TauCeti

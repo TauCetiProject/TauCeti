@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Euclidean.Volume.Divergence
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -92,11 +93,6 @@ theorem IsRadiating.sub (hu : IsRadiating k u) (hv : IsRadiating k v)
   rw [sub_eq_add_neg]
   exact hu.add hv.neg du (dv.mono fun _ hx ↦ hx.neg)
 
-omit [InnerProductSpace ℝ V] in
-private theorem sphere_subset_exterior (hr : R₀ < r) :
-    sphere (0 : V) r ⊆ {x | R₀ < ‖x‖} :=
-  fun _ hx ↦ hr.trans_eq (mem_sphere_zero_iff_norm.1 hx).symm
-
 variable [FiniteDimensional ℝ V]
 
 /-- The real vector field whose radial component is `Im(conj(u) ∂ᵣu)`. -/
@@ -142,23 +138,6 @@ private theorem inner_current_div_norm {x : V} (h : DifferentiableAt ℝ u x) :
     Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re, Function.comp_apply]
   ring
 
-/-- The restriction of a classical exterior solution to a sphere is continuous. -/
-theorem IsHelmholtzOn.continuousOn_sphere (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖})
-    (hr : R₀ < r) : ContinuousOn u (sphere 0 r) :=
-  hu.contDiffOn.continuousOn.mono (sphere_subset_exterior hr)
-
-/-- The radial derivative of a classical exterior solution is continuous on each sphere.
-At radius zero the sphere is a singleton. -/
-theorem IsHelmholtzOn.continuousOn_sphere_radialDeriv
-    (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖}) (hr : R₀ < r) :
-    ContinuousOn (fun x ↦ fderiv ℝ u x (‖x‖⁻¹ • x)) (sphere 0 r) := by
-  have hd := hu.contDiffOn.continuousOn_fderiv_of_isOpen
-    (isOpen_lt continuous_const continuous_norm) (by simp)
-  refine ((hd.mono (sphere_subset_exterior hr)).clm_apply
-    ((continuousOn_const (c := r⁻¹)).smul continuousOn_id)).congr ?_
-  intro x hx
-  simp [mem_sphere_zero_iff_norm.1 hx]
-
 variable [MeasurableSpace V] [BorelSpace V]
 
 /-- Identify the imaginary flux with the flux of the real current. A nonpositive radius
@@ -178,7 +157,7 @@ private theorem IsHelmholtzOn.im_integral_eq_current
   rw [← Complex.imCLM_apply, ← Complex.imCLM.integral_comp_comm hi]
   refine setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦ ?_
   have hd := hu.contDiffAt (isOpen_lt continuous_const continuous_norm)
-    (sphere_subset_exterior hr hx)
+    (sphere_subset_setOf_lt_norm hr hx)
   rw [sub_zero, inner_current_div_norm (hd.differentiableAt (by simp))]
   exact Complex.imCLM_apply _
 
@@ -276,35 +255,6 @@ theorem IsHelmholtzOn.tendsto_integral_norm_radialDeriv_sq_add
   rw [integral_sphere_norm_radialDeriv_sq_add k (hu.continuousOn_sphere hr)
     (hu.continuousOn_sphere_radialDeriv hr), hu.im_integral_conj_mul_radialDeriv_eq hr hs]
 
-/-- Away from the inner boundary, continuity gives a uniform bound on the sphere
-integrals over each bounded interval of radii. -/
-private theorem IsHelmholtzOn.exists_bound_integral_norm_sq_Icc
-    (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖}) (hs : R₀ < s) (T : ℝ) :
-    ∃ C : ℝ, ∀ r ∈ Set.Icc s T, (∫ x, ‖u x‖ ^ 2 ∂boundaryMeasure (ball 0 r)) ≤ C := by
-  have hc := hu.contDiffOn.continuousOn.norm.pow 2
-  have hK := (isCompact_closedBall (0 : V) T).diff (isOpen_ball (x := 0) (ε := s))
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (hc.mono fun x hx ↦
-    hs.trans_le (not_lt.1 (mt mem_ball_zero_iff.2 hx.2)))
-  refine ⟨|B| * (μHE[finrank ℝ V - 1] (sphere (0 : V) T)).toReal, fun r hr ↦ ?_⟩
-  rcases le_or_gt r 0 with h | h
-  · rw [boundaryMeasure_ball_of_nonpos _ h, integral_zero_measure]
-    positivity
-  rw [boundaryMeasure_ball _ h.ne']
-  refine (le_abs_self _).trans ?_
-  rw [← Real.norm_eq_abs]
-  refine (norm_setIntegral_le_of_norm_le_const
-    (f := fun x ↦ ‖u x‖ ^ 2) (C := |B|) (euclideanHausdorffMeasure_sphere_lt_top _ _)
-    fun x hx ↦ ?_).trans ?_
-  · have hx' := mem_sphere_zero_iff_norm.1 hx
-    exact (hB x ⟨mem_closedBall_zero_iff.2 (hx'.trans_le hr.2),
-      fun hxs ↦ hr.1.not_gt (hx'.symm.trans_lt (mem_ball_zero_iff.1 hxs))⟩).trans (le_abs_self _)
-  · rw [measureReal_def]
-    refine mul_le_mul_of_nonneg_left (ENNReal.toReal_mono ?_ ?_) (abs_nonneg _)
-    · exact (euclideanHausdorffMeasure_sphere_lt_top _ _).ne
-    rw [euclideanHausdorffMeasure_sphere _ h, euclideanHausdorffMeasure_sphere _ (h.trans_le hr.2)]
-    gcongr
-    exact hr.2
-
 /-- **Bounded mean square on exterior spheres.** For a radiating solution at nonzero
 wave number the surface integrals of `|u|²` are uniformly bounded for all radii above
 any fixed exterior radius. -/
@@ -314,10 +264,17 @@ theorem IsHelmholtzOn.exists_bound_integral_norm_sq
     ∃ C : ℝ, ∀ r ≥ s, (∫ x, ‖u x‖ ^ 2 ∂boundaryMeasure (ball 0 r)) ≤ C := by
   obtain ⟨B, hB⟩ := (hu.tendsto_integral_norm_radialDeriv_sq_add hrad hs).isBoundedUnder_le
   obtain ⟨T, hT⟩ := eventually_atTop.1 hB
-  obtain ⟨C, hC⟩ := hu.exists_bound_integral_norm_sq_Icc hs (max T 0)
+  have hc : ContinuousOn (fun x ↦ ‖u x‖ ^ 2) (closedBall 0 (max T 0) \ ball 0 s) :=
+    (hu.contDiffOn.continuousOn.norm.pow 2).mono fun x hx ↦
+      hs.trans_le (not_lt.1 (mt mem_ball_zero_iff.2 hx.2))
+  obtain ⟨C, hC₀, hC⟩ := hc.exists_bound_norm_setIntegral_sphere
   refine ⟨max C (B / k ^ 2), fun r hr ↦ ?_⟩
   rcases le_or_gt r (max T 0) with ht | ht
-  · exact (hC r ⟨hr, ht⟩).trans (le_max_left _ _)
+  · refine le_max_of_le_left ?_
+    rcases le_or_gt r 0 with h | h
+    · rwa [boundaryMeasure_ball_of_nonpos _ h, integral_zero_measure]
+    rw [boundaryMeasure_ball _ h.ne']
+    exact (le_abs_self _).trans (hC r ⟨hr, ht⟩)
   refine le_max_of_le_right ((le_div_iff₀ (sq_pos_of_ne_zero hk)).2 ?_)
   rw [mul_comm, ← integral_const_mul]
   refine le_trans ?_ (hT r ((le_max_left _ _).trans ht.le))
