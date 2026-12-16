@@ -145,15 +145,11 @@ theorem eq_of_forall_charge_eq (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
     (h : ∀ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (h' : IsCompact (σ ⁻¹' Z')),
       A.charge σ h = A'.charge σ h') :
     Z = Z' := by
-  -- A disc missing a set has empty, hence compact, preimage of it.
-  have hcpt {σ : C(𝔻, Y)} {S : Set Y} (hσ : ∀ z, σ z ∉ S) : IsCompact (σ ⁻¹' S) := by
-    rw [show σ ⁻¹' S = ∅ from eq_empty_of_forall_notMem fun z hz ↦ hσ z hz]
-    exact isCompact_empty
   refine ((A.subset_iff_forall_charge_eq_zero hE hZc hZ hZ'c).2 fun σ hσ hσ' ↦ ?_).antisymm
     ((A'.subset_iff_forall_charge_eq_zero hE hZ'c hZ' hZc).2 fun σ hσ' hσ ↦ ?_)
-  · rw [h σ hσ (hcpt hσ')]
+  · rw [h σ hσ ((eq_empty_of_forall_notMem hσ' : σ ⁻¹' Z' = ∅) ▸ isCompact_empty)]
     exact A'.charge_eq_zero σ _ hσ'
-  · rw [← h σ (hcpt hσ) hσ']
+  · rw [← h σ ((eq_empty_of_forall_notMem hσ : σ ⁻¹' Z = ∅) ▸ isCompact_empty) hσ']
     exact A.charge_eq_zero σ _ hσ
 
 end PositiveCohomologyAssignment

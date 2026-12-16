@@ -302,7 +302,7 @@ theorem limitZeroCharge_eq_zero_of_eventually_ne_zero [l.NeBot] {Z' : Set Y}
 theorem limitZeroCharge_eq_zero [l.NeBot] {σ : C(𝔻, Y)} (hσ : ∀ z, σ z ∉ Z) :
     limitZeroCharge l α Z σ = 0 :=
   h.limitZeroCharge_eq_zero_of_eventually_ne_zero h.eventually_ne_zero
-    (by rw [show σ ⁻¹' Z = ∅ from Set.eq_empty_of_forall_notMem hσ]; exact isCompact_empty) hσ
+    ((Set.eq_empty_of_forall_notMem hσ : σ ⁻¹' Z = ∅) ▸ isCompact_empty) hσ
 
 /-- **Homotopy invariance.** The limit zero charge is constant along a homotopy of discs whose total
 preimage of `Z` in `[0, 1] × 𝔻` is compact. -/
@@ -664,7 +664,7 @@ theorem limitSectionZeroCharge_eq_zero_of_eventually_ne_zero [l.NeBot] {Z' : Set
 theorem limitSectionZeroCharge_eq_zero [l.NeBot] {σ : C(𝔻, Y)} (hσ : ∀ z, σ z ∉ Z) :
     limitSectionZeroCharge l s Z σ = 0 :=
   h.limitSectionZeroCharge_eq_zero_of_eventually_ne_zero h.eventually_ne_zero
-    (by rw [show σ ⁻¹' Z = ∅ from Set.eq_empty_of_forall_notMem hσ]; exact isCompact_empty) hσ
+    ((Set.eq_empty_of_forall_notMem hσ : σ ⁻¹' Z = ∅) ▸ isCompact_empty) hσ
 
 /-- **Homotopy invariance.** The limit zero charge is constant along a homotopy of discs whose total
 preimage of `Z` in `[0, 1] × 𝔻` is compact. -/
