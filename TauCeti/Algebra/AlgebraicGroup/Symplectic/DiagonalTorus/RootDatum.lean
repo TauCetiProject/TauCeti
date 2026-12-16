@@ -36,7 +36,7 @@ is exactly the character through which the diagonal torus rescales that subgroup
 ## Main definitions
 
 * `TauCeti.GLSymplecticFin.RootSubgroupIndex.equivTypeCIndex`: the symplectic root subgroups are
-  indexed by the type `C` root indices.
+  indexed by the type `C` root indices, so there are finitely many of them.
 * `TauCeti.Symplectic.diagonalRootDatum`: the type `Cₘ` root datum on the lattices of the diagonal
   torus.
 * `TauCeti.soOddRootDatum`: its dual, the root datum of `SO_{2m+1}` relative to its diagonal
@@ -133,6 +133,10 @@ def equivTypeCIndex (m : ℕ) : RootSubgroupIndex m ≃ TypeCIndex m where
   invFun := ofTypeCIndex
   left_inv := ofTypeCIndex_toTypeCIndex
   right_inv := toTypeCIndex_ofTypeCIndex
+
+/-- There are finitely many symplectic root subgroups, as many as type `C` root indices. -/
+instance (m : ℕ) : Finite (RootSubgroupIndex m) :=
+  .of_equiv _ (equivTypeCIndex m).symm
 
 /-- The long root `2eᵢ` has type `C` index `(i, i, false)`. -/
 @[simp]

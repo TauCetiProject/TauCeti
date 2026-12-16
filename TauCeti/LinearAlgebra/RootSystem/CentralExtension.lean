@@ -45,6 +45,8 @@ roots `(αᵢ, dᵢ)` and coroots `(αᵢ∨, 0)`. It is the flip of `extendCoro
 * `RootPairing.extendCoroot` and `RootPairing.extendRoot`: the two extensions, dual to one another
   (`RootPairing.flip_extendCoroot`, `RootPairing.flip_extendRoot`).
 * `RootPairing.extendCoroot_reflectionPerm`: the extension has the reflection permutations of `P`.
+* `RootPairing.instIsReducedExtendRoot`: the extension on the roots of a reduced root datum is
+  reduced.
 * `RootPairing.extendCoroot_toLinearMap_root_inr`: `ε₀∨` pairs to zero with every root.
 * `RootPairing.extendCoroot_toLinearMap_coroot_of_eq_neg`: `υ + 2ε₀` pairs to zero with every
   coroot.
@@ -316,6 +318,24 @@ theorem extendRoot_toLinearMap_apply (x : M × ℤ) (y : N × ℤ) :
 theorem extendRoot_pairing (i j : ι) : (P.extendRoot δ' d hd').pairing i j = P.pairing i j := by
   rw [← RootPairing.root_coroot_eq_pairing, ← RootPairing.root_coroot_eq_pairing,
     extendRoot_toLinearMap_apply, extendRoot_root, extendRoot_coroot, mul_zero, add_zero]
+
+/-- **The extension on the roots of a reduced root datum is reduced**: proportional roots
+`(αᵢ, dᵢ)` and `(αⱼ, dⱼ)` project to proportional roots of `P`, so `αᵢ = ± αⱼ`, and then
+`dᵢ = ± dⱼ` because `2 dᵢ = δ'(αᵢ)`. -/
+instance instIsReducedExtendRoot [P.IsReduced] : (P.extendRoot δ' d hd').IsReduced := by
+  refine ⟨fun i j h ↦ ?_⟩
+  have hP : ¬LinearIndependent ℤ ![P.root i, P.root j] := fun hli ↦ h <|
+    LinearIndependent.of_comp (LinearMap.fst ℤ _ ℤ) (by
+      convert hli using 1
+      ext k
+      fin_cases k <;> simp)
+  rcases IsReduced.eq_or_eq_neg i j hP with h' | h'
+  · exact Or.inl (by rw [P.root.injective h'])
+  · have hi := hd' i
+    rw [h', map_neg, ← hd' j] at hi
+    refine Or.inr ?_
+    rw [extendRoot_root, extendRoot_root, Prod.neg_mk, h', Prod.mk.injEq]
+    exact ⟨rfl, by omega⟩
 
 variable {P} in
 /-- A base of `P` is a base of the extension on the roots, on the same support. -/
