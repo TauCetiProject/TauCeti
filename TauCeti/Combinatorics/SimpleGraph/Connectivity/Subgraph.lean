@@ -24,6 +24,9 @@ existence of paths that cannot be extended inside a subgraph of a finite graph.
 * `SimpleGraph.Subgraph.exists_isPath_forall_adj_mem_support`: in a finite graph, every vertex is
   the end of a path in a given subgraph whose start has all of its neighbours in the subgraph on
   the path.
+* `SimpleGraph.eq_or_eq_of_reachable_of_encard_neighborSet_le_one`: in a graph in which every
+  vertex has at most two neighbours, a connected component contains at most two vertices with at
+  most one neighbour.
 -/
 
 public section
@@ -95,5 +98,55 @@ theorem exists_isPath_forall_adj_mem_support [Finite V] (K : G.Subgraph) (x : V)
     exact ⟨z, q, hq, hqK, hext⟩
 
 end Subgraph
+
+/-- In a graph in which every vertex has at most two neighbours, a connected component contains at
+most two vertices with at most one neighbour: if `u ≠ w` are two of them in one component, every
+vertex with at most one neighbour reachable from `u` is `u` or `w`.
+
+Each component of such a graph is a path or a cycle, and only the two ends of a path have fewer
+than two neighbours. -/
+theorem eq_or_eq_of_reachable_of_encard_neighborSet_le_one
+    (hdeg : ∀ x, (G.neighborSet x).encard ≤ 2) {u v w : V} (huw : u ≠ w)
+    (hu : (G.neighborSet u).encard ≤ 1) (hw : (G.neighborSet w).encard ≤ 1)
+    (hv : (G.neighborSet v).encard ≤ 1) (h₁ : G.Reachable u w) (h₂ : G.Reachable u v) :
+    v = u ∨ v = w := by
+  classical
+  let q : G.Walk u w := h₁.some.toPath
+  have hq : q.IsPath := (h₁.some.toPath).property
+  have hnil : ¬ q.Nil := Walk.not_nil_of_ne huw
+  -- The vertices of `q` are closed under adjacency: the ends have only their neighbour along `q`,
+  -- and an interior vertex already has two neighbours along `q`.
+  have hclosed : ∀ x ∈ q.support, ∀ y, G.Adj x y → y ∈ q.support := by
+    intro x hx y hxy
+    by_cases hxu : x = u
+    · subst hxu
+      rw [Set.encard_le_one_iff.1 hu y q.snd hxy (q.adj_snd hnil)]
+      exact q.getVert_mem_support 1
+    by_cases hxw : x = w
+    · subst hxw
+      rw [Set.encard_le_one_iff.1 hw y q.penultimate hxy (q.adj_penultimate hnil).symm]
+      exact q.getVert_mem_support _
+    obtain ⟨a, b, hab, ha, hb⟩ := hq.exists_ne_toSubgraph_adj hx hxu hxw
+    have hmem : ∀ {c}, q.toSubgraph.Adj x c → c ∈ q.support := fun hc ↦
+      q.mem_verts_toSubgraph.mp (q.toSubgraph.edge_vert hc.symm)
+    by_contra hy
+    have hya : y ≠ a := fun h ↦ hy (h ▸ hmem ha)
+    have hyb : y ≠ b := fun h ↦ hy (h ▸ hmem hb)
+    have h3 : ({y, a, b} : Set V).encard = 3 := Set.encard_eq_three.2 ⟨y, a, b, hya, hyb, hab, rfl⟩
+    have hle : ({y, a, b} : Set V).encard ≤ (G.neighborSet x).encard :=
+      Set.encard_le_encard (by
+        rintro c (rfl | rfl | rfl)
+        exacts [hxy, ha.adj_sub, hb.adj_sub])
+    have := (h3.symm.trans_le hle).trans (hdeg x)
+    exact absurd this (by decide)
+  have hvq : v ∈ q.support := by
+    by_contra hvq
+    obtain ⟨d, -, hd₁, hd₂⟩ := h₂.some.exists_boundary_dart {y | y ∈ q.support}
+      q.start_mem_support hvq
+    exact hd₂ (hclosed _ hd₁ _ d.adj)
+  by_contra hne
+  push Not at hne
+  obtain ⟨a, b, hab, ha, hb⟩ := hq.exists_ne_toSubgraph_adj hvq hne.1 hne.2
+  exact hab (Set.encard_le_one_iff.1 hv a b ha.adj_sub hb.adj_sub)
 
 end SimpleGraph
