@@ -414,10 +414,10 @@ theorem eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative :
         ¬(returnDerivative v g t z).HasEigenvalue 1 := by
   filter_upwards [eventually_forall_mem_Ioc_flowOf_eq_and_exists_flowOf_eq hv hdom hnd]
     with z hz t ht hzz g' hg' hg'v
-  obtain ⟨htp, s, hs, hsz⟩ := hz t ht hzz
+  obtain ⟨htp, s, -, hsz⟩ := hz t ht hzz
   obtain ⟨g, hg, hgv, hndg⟩ := hnd t ht htp
   -- The eigenvalues of the linearized return map do not depend on the section or the base point.
-  rwa [← hasEigenvalue_returnDerivative_iff hv hs hsz (hdom t (Ioc_subset_Icc_self ht)) htp hg hgv
+  rwa [← hasEigenvalue_returnDerivative_iff hv hsz (hdom t (Ioc_subset_Icc_self ht)) htp hg hgv
     hg' hg'v]
 
 end BoundedPeriod
@@ -427,12 +427,14 @@ omit [FiniteDimensional ℝ E] in
 is nondegenerate at return time `t` for some transverse section, then so is the closed orbit
 through every point `flowOf v r y` of its trajectory. -/
 theorem exists_not_hasEigenvalue_returnDerivative_flowOf [CompleteSpace E] {t r : ℝ} {y : M}
-    (ht : (t, y) ∈ flowDomain v) (hy : flowOf v t y = y) (hr : (r, y) ∈ flowDomain v)
+    (ht : (t, y) ∈ flowDomain v) (hy : flowOf v t y = y)
     (hnd : ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y ∧ mvfderiv I g y (v y) ≠ 0 ∧
       ¬(returnDerivative v g t y).HasEigenvalue 1) :
     ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v r y) ∧
       mvfderiv I g (flowOf v r y) (v (flowOf v r y)) ≠ 0 ∧
         ¬(returnDerivative v g t (flowOf v r y)).HasEigenvalue 1 := by
+  obtain ⟨r, hr, he⟩ := exists_mem_flowDomain_of_flowOf_eq ht (rfl : flowOf v r y = _)
+  rw [← he]
   obtain ⟨g, hg, hgv, hndg⟩ := hnd
   -- A rest point is fixed by the flow, so the velocity along the orbit does not vanish.
   have hvx : v (flowOf v r y) ≠ 0 := by
@@ -442,6 +444,6 @@ theorem exists_not_hasEigenvalue_returnDerivative_flowOf [CompleteSpace E] {t r 
     exact hgv (by rw [← hback, h0, map_zero])
   obtain ⟨g', hg', hg'v⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
   exact ⟨g', hg', hg'v, fun h ↦ hndg
-    ((hasEigenvalue_returnDerivative_iff hv hr rfl ht hy hg hgv hg' hg'v 1).2 h)⟩
+    ((hasEigenvalue_returnDerivative_iff hv rfl ht hy hg hgv hg' hg'v 1).2 h)⟩
 
 end TauCeti

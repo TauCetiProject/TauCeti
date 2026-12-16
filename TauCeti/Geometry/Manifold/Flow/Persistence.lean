@@ -209,8 +209,8 @@ theorem eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq {G : N × M �
     (continuous_fst.tendsto _).eventually horbit,
     eventually_mem_flowDomain_param hv hP, hpair.eventually hgnear,
     (hpair.comp hproj).eventually hgnear]
-    with ⟨a, t, x⟩ ⟨hσdom, hσg⟩ hu ⟨_, _, _, _, hndc⟩ htx ⟨hgx, hgvx⟩ ⟨hgx', hgvx'⟩ hper
-  dsimp only [comp_apply] at hσdom hσg hu hndc hgx hgvx hgx' hgvx' hper ⊢
+    with ⟨a, t, x⟩ ⟨_, hσg⟩ hu ⟨_, _, _, _, hndc⟩ htx ⟨hgx, hgvx⟩ ⟨hgx', hgvx'⟩ hper
+  dsimp only [comp_apply] at hσg hu hndc hgx hgvx hgx' hgvx' hper ⊢
   -- The point `x' = flowOf (v a) (σ (a, x)) x` lies on the moving section and returns to
   -- itself at time `t`, so it is the continued orbit `c a`, with return time `τ a = t`.
   set x' := flowOf (v a) (σ (a, x)) x
@@ -218,7 +218,7 @@ theorem eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq {G : N × M �
   obtain ⟨ht, hx'⟩ := hu.1 ⟨hper', hσg⟩
   rw [← ht, ← hx'] at hndc
   refine ⟨hgx, hgvx, ?_⟩
-  rwa [hasEigenvalue_returnDerivative_iff (hv.apply_param a) hσdom rfl htx hper hgx hgvx hgx' hgvx']
+  rwa [hasEigenvalue_returnDerivative_iff (hv.apply_param a) rfl htx hper hgx hgvx hgx' hgvx']
 
 /-- **Nondegenerate closed orbits are isolated, uniformly in the parameter.** Let `v` be a jointly
 `C¹` family of vector fields and let `p` return to itself at time `T₀` under the flow of `v a₀`,

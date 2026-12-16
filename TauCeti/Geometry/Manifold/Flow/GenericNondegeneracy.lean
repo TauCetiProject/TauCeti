@@ -401,7 +401,7 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
   rw [← hY] at hnd
   rw [← hr]
   exact exists_not_hasEigenvalue_returnDerivative_flowOf (h1 Y) ((hc Y).mem_flowDomain _ _) hyper
-    ((hc Y).mem_flowDomain _ _) ⟨g, hg, hgv, hnd hyper g hg hgv⟩
+    ⟨g, hg, hgv, hnd hyper g hg hgv⟩
 
 /-- **Doubling the period bound.** A smooth vector field whose closed orbits of return time at most
 `T` through points with velocity in `L` are nondegenerate is a limit of smooth vector fields whose

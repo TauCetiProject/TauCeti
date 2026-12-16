@@ -850,11 +850,11 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
   refine measure_mono_null (fun w hw ↦ ?_) hnull
   simp only [mem_ofPred_eq, not_forall] at hw
   obtain ⟨t, z, ⟨htz, hU⟩, hfz, g', hg', hgv', heig⟩ := hw
-  obtain ⟨y, s, ⟨hQw, hnd⟩, hdomz, hsz, ht, hSy, hgx, hgvx⟩ := hU hfz
+  obtain ⟨y, s, ⟨hQw, hnd⟩, -, hsz, ht, hSy, hgx, hgvx⟩ := hU hfz
   refine ⟨y, hQw, hSy, fun hsurj ↦ ?_⟩
   have h1 := hnd hSy (LinearMap.injective_iff_surjective.2 hsurj)
   rw [ht] at h1
-  exact h1 ((hasEigenvalue_returnDerivative_iff (hV.apply_param w) hdomz hsz htz hfz hg' hgv' hgx
+  exact h1 ((hasEigenvalue_returnDerivative_iff (hV.apply_param w) hsz htz hfz hg' hgv' hgx
     hgvx 1).1 (not_not.1 heig))
 
 end TauCeti

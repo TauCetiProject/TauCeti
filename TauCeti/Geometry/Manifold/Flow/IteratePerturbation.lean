@@ -135,7 +135,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
     fun r hr hr' ↦ hmin r hr (flowOf_eq_self_of_flowOf_flowOf_eq hV hP hp hT.ne' hr')
   obtain ⟨g', hg', hg'v⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hVq 1
   refine ⟨g', hg', hg'v, ?_⟩
-  rw [← hasEigenvalue_returnDerivative_iff hV (hdom s) rfl (hdom t) hpt hg hgV hg' hg'v]
+  rw [← hasEigenvalue_returnDerivative_iff hV rfl (hdom t) hpt hg hgV hg' hg'v]
   obtain ⟨k, hk, rfl⟩ := exists_natCast_mul_eq_of_flowOf_eq hV hT hP hp hmin ht.1 hpt
   rw [returnDerivative_natCast_mul hV hP hp hk, ← hret]
   exact hpow k hk

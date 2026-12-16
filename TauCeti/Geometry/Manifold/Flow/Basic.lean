@@ -158,6 +158,16 @@ theorem flowOf_of_notMem {v : (x : M) → TangentSpace I x} {t : ℝ} {x : M}
     (ht : (t, x) ∉ flowDomain v) : flowOf v t x = x := by
   rw [flowOf_apply, maximalIntegralCurve_eq_of_not_mem (mem_flowDomain.not.mp ht)]
 
+/-- Each value of the totalized trajectory is attained at a time in the flow domain,
+provided the trajectory is defined at some time. -/
+theorem exists_mem_flowDomain_of_flowOf_eq {v : (x : M) → TangentSpace I x} {T₀ T : ℝ} {p q : M}
+    (hP : (T₀, p) ∈ flowDomain v)
+    (hq : flowOf v T p = q) : ∃ t, (t, p) ∈ flowDomain v ∧ flowOf v t p = q := by
+  by_cases hT : (T, p) ∈ flowDomain v
+  · exact ⟨T, hT, hq⟩
+  rw [flowOf_of_notMem hT] at hq
+  exact ⟨0, mem_flowDomain_zero_of_mem hP, (flowOf_zero v p).trans hq⟩
+
 /-- The differential of the time-`0` local flow map `flowOf v 0` acts as the identity on every
 tangent vector. -/
 theorem mfderiv_flowOf_zero_apply_eq_self (v : (x : M) → TangentSpace I x) (x : M)

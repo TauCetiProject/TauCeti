@@ -64,9 +64,12 @@ in infinite dimension (`TauCeti.hasEigenvalue_normalReturnDerivative_iff_of_flow
 `TauCeti.hasEigenvalue_returnDerivative_iff`). As the generalized eigenvectors of
 `DP_p` for nonzero eigenvalues lie in `ker dg_p`, `Dh` also restricts to an isomorphism between
 the generalized eigenspaces of `DP_p` and `DP_q` for every nonzero eigenvalue and every exponent
-(`TauCeti.exists_linearEquiv_genEigenspace_returnDerivative`): the geometric and algebraic
-multiplicities of the nonzero eigenvalues do not depend on the section or the base point
-(`TauCeti.finrank_genEigenspace_returnDerivative_eq`).
+(`TauCeti.exists_linearEquiv_genEigenspace_returnDerivative`). At zero every positive exponent
+gives the velocity line (`TauCeti.genEigenspace_returnDerivative_zero_eq_span`). Thus the
+finrank is independent of the section and the base point for all scalars and exponents
+(`TauCeti.finrank_genEigenspace_returnDerivative_eq`). These comparisons only use the endpoint
+of the transport. If the specified time is outside the flow domain, the endpoint is the starting
+point and time zero suffices (`TauCeti.exists_mem_flowDomain_of_flowOf_eq`).
 
 The linearized and normal return maps depend only on the field near the orbit: if `w` agrees
 with `v` on an open set containing the trajectory of `p` up to time `T₀`, they are the same for
@@ -115,8 +118,8 @@ return branch need not be the first return to the section.
 * `TauCeti.charpoly_normalReturnDerivative_eq`: the characteristic polynomial of the normal return
   derivative is independent of the section and the base point.
 * `TauCeti.exists_linearEquiv_genEigenspace_returnDerivative`,
-  `TauCeti.finrank_genEigenspace_returnDerivative_eq`: the nonzero generalized eigenspaces of
-  linearized return maps at two points of a periodic orbit are isomorphic;
+  `TauCeti.finrank_genEigenspace_returnDerivative_eq`: transitions identify generalized eigenspaces
+  for nonzero scalars, and finranks agree for all scalars, including zero.
   `TauCeti.exists_linearEquiv_eigenspace_returnDerivative` and
   `TauCeti.finrank_eigenspace_returnDerivative_eq` are the same for eigenspaces.
 * `TauCeti.hasEigenvalue_normalReturnDerivative_iff_of_flowOf`: the eigenvalues of the normal
@@ -449,15 +452,38 @@ theorem normalReturnDerivative_natCast_mul (hP : (T₀, p) ∈ flowDomain v)
     Module.End.pow_restrict, LinearMap.coe_restrict_apply,
     returnDerivative_natCast_mul hv hP hp hk0]
 
+/-- For a transverse section, the generalized eigenspace at zero is the velocity line
+for every positive exponent, including infinity. Each positive power of the derivative
+is itself a return derivative, so its kernel cannot grow beyond this line. -/
+theorem genEigenspace_returnDerivative_zero_eq_span (hP : (T₀, p) ∈ flowDomain v)
+    (hp : flowOf v T₀ p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgv : mvfderiv I g p (v p) ≠ 0)
+    {k : ℕ∞} (hk : k ≠ 0) :
+    (returnDerivative v g T₀ p).genEigenspace 0 k = ℝ ∙ v p := by
+  apply le_antisymm
+  · intro w hw
+    obtain ⟨n, -, hn⟩ := Module.End.mem_genEigenspace.mp hw
+    rw [zero_smul, sub_zero] at hn
+    rcases eq_or_ne n 0 with rfl | hn0
+    · rw [pow_zero, LinearMap.mem_ker, one_apply_eq_self] at hn
+      exact hn ▸ Submodule.zero_mem _
+    rw [← returnDerivative_natCast_mul hv hP hp hn0] at hn
+    exact ker_mfderiv_flowTransition_le_span (g := g) hv
+      (flowOf_natCast_mul_of_flowOf_eq hv hP hp n).1 hn
+  rw [Submodule.span_singleton_le_iff_mem, Module.End.mem_genEigenspace]
+  refine ⟨1, ?_, ?_⟩
+  · simpa using Order.one_le_iff_ne_zero.mpr hk
+  rw [zero_smul, sub_zero, pow_one, LinearMap.mem_ker, returnDerivative_apply]
+  exact mfderiv_flowTransition_apply_eq_zero hv hP (by rwa [hp]) (by rwa [hp])
+
 /-- The field direction is an eigenvector of the linearized return map of a transverse
 section with eigenvalue zero. -/
 theorem hasEigenvalue_zero_returnDerivative (hP : (T₀, p) ∈ flowDomain v)
     (hp : flowOf v T₀ p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgv : mvfderiv I g p (v p) ≠ 0) :
     (returnDerivative v g T₀ p).HasEigenvalue 0 := by
-  refine Module.End.hasEigenvalue_of_hasEigenvector (x := v p)
-    ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hgv (by rw [h0, map_zero])⟩
-  rw [returnDerivative_apply, zero_smul]
-  exact mfderiv_flowTransition_apply_eq_zero hv hP (by rwa [hp]) (by rwa [hp])
+  change (returnDerivative v g T₀ p).genEigenspace 0 1 ≠ ⊥
+  rw [genEigenspace_returnDerivative_zero_eq_span hv hP hp hg hgv one_ne_zero,
+    Ne, Submodule.span_singleton_eq_bot]
+  exact fun h0 ↦ hgv (by rw [h0, map_zero])
 
 /-- If the return derivative lands in the kernel of the level differential, then either the
 differential vanishes or the level is transverse. Indeed, in the constant-time case the
@@ -490,9 +516,9 @@ section Return
 variable (hT : (T, p) ∈ flowDomain v) (hq : flowOf v T p = q) (hP : (T₀, p) ∈ flowDomain v)
   (hp : flowOf v T₀ p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgv : mvfderiv I g p (v p) ≠ 0)
   (hg' : ContMDiffAt I 𝓘(ℝ) 1 g' q) (hg'v : mvfderiv I g' q (v q) ≠ 0)
-include hT hq hP hp
+include hq hP hp
 
-include hg' hg'v in
+include hT hg' hg'v in
 /-- **Transitions intertwine the linearized return maps.** If the flow carries `p` to `q`
 at time `T` and `p` returns to itself at time `T₀`, the derivative `dh` of the transition between
 any level at `p` and a transverse section at `q`, read as a linear map into `T_qM`, intertwines the
@@ -525,6 +551,7 @@ the same characteristic polynomial. Taking `q = p` and `T = 0`, two sections thr
 point give linearized return maps with the same characteristic polynomial. -/
 theorem charpoly_returnDerivative_eq :
     (returnDerivative v g T₀ p).charpoly = (returnDerivative v g' T₀ q).charpoly := by
+  obtain ⟨T, hT, hq⟩ := exists_mem_flowDomain_of_flowOf_eq hP hq
   have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
   have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
   obtain ⟨hsum, he⟩ := flowOf_add hv hP (t := T) (by rwa [hp])
@@ -552,10 +579,11 @@ theorem charpoly_returnDerivative_pow_eq (k : ℕ) :
   obtain ⟨hkP, hkp⟩ := flowOf_natCast_mul_of_flowOf_eq hv hP hp k
   rw [← returnDerivative_natCast_mul hv hP hp hk,
     ← returnDerivative_natCast_mul hv hQ hq' hk]
-  exact charpoly_returnDerivative_eq hv hT hq hkP hkp hg hgv hg' hg'v
+  exact charpoly_returnDerivative_eq hv hq hkP hkp hg hgv hg' hg'v
 
 end Charpoly
 
+include hT in
 /-- **Transitions conjugate the normal return derivatives.** If the flow carries `p` to `q` at time
 `T` and `p` returns to itself at time `T₀`, the derivative `dh` of the transition between
 transverse sections through `p` and through `q` restricts to an isomorphism `e` from the tangent
@@ -616,6 +644,7 @@ theorem charpoly_normalReturnDerivative_pow_eq [FiniteDimensional ℝ E] (k : �
       LinearMap.ker (mvfderiv I g' q : TangentSpace I q →ₗ[ℝ] ℝ)} :
     (normalReturnDerivative v g T₀ p h ^ k).charpoly =
       (normalReturnDerivative v g' T₀ q h' ^ k).charpoly := by
+  obtain ⟨T, hT, hq⟩ := exists_mem_flowDomain_of_flowOf_eq hP hq
   obtain ⟨e, -, he⟩ :=
     exists_linearEquiv_comp_normalReturnDerivative hv hT hq hP hp hgv hg'v (h := h) (h' := h')
   have hconj : e.conj (normalReturnDerivative v g T₀ p h) = normalReturnDerivative v g' T₀ q h' :=
@@ -640,7 +669,7 @@ theorem charpoly_normalReturnDerivative_eq [FiniteDimensional ℝ E]
     (normalReturnDerivative v g T₀ p h).charpoly =
       (normalReturnDerivative v g' T₀ q h').charpoly := by
   simpa only [pow_one] using
-    charpoly_normalReturnDerivative_pow_eq hv hT hq hP hp hgv hg'v 1 (h := h) (h' := h')
+    charpoly_normalReturnDerivative_pow_eq hv hq hP hp hgv hg'v 1 (h := h) (h' := h')
 
 variable [CompleteSpace E]
 
@@ -655,6 +684,7 @@ theorem hasEigenvalue_normalReturnDerivative_iff_of_flowOf
       LinearMap.ker (mvfderiv I g' q : TangentSpace I q →ₗ[ℝ] ℝ)} (μ : ℝ) :
     (normalReturnDerivative v g T₀ p h).HasEigenvalue μ ↔
       (normalReturnDerivative v g' T₀ q h').HasEigenvalue μ := by
+  obtain ⟨T, hT, hq⟩ := exists_mem_flowDomain_of_flowOf_eq hP hq
   obtain ⟨e, -, he⟩ :=
     exists_linearEquiv_comp_normalReturnDerivative hv hT hq hP hp hgv hg'v (h := h) (h' := h')
   exact hasEigenvalue_iff_of_intertwine (e := e) (fun x ↦ (LinearMap.congr_fun he x).symm) μ
@@ -677,8 +707,9 @@ theorem hasEigenvalue_returnDerivative_iff (μ : ℝ) :
   have h' := range_returnDerivative_le_ker hv hQ hq' hg' hg'v
   rw [← hasEigenvalue_normalReturnDerivative_iff (h := h) hμ,
     ← hasEigenvalue_normalReturnDerivative_iff (h := h') hμ,
-    hasEigenvalue_normalReturnDerivative_iff_of_flowOf hv hT hq hP hp hgv hg'v]
+    hasEigenvalue_normalReturnDerivative_iff_of_flowOf hv hq hP hp hgv hg'v]
 
+include hT in
 /-- **The nonzero generalized eigenspaces of linearized return maps do not depend on the section or
 the base point.** If the flow carries `p` to `q` at time `T` and `p` returns to itself at time
 `T₀`, then for every `μ ≠ 0` and every `k : ℕ∞` the generalized eigenspaces for `μ` and exponent
@@ -719,6 +750,7 @@ theorem exists_linearEquiv_genEigenspace_returnDerivative {μ : ℝ} (hμ : μ �
     (e.ofSubmodules _ _ hmap).trans <| (Submodule.equivSubtypeMap _ _).trans <|
       LinearEquiv.ofEq _ _ hGq.symm, fun w ↦ he _⟩
 
+include hT in
 /-- **The nonzero eigenspaces of linearized return maps do not depend on the section or the
 base point.** If the flow carries `p` to `q` at time `T` and `p` returns to itself at time `T₀`,
 then for every `μ ≠ 0` the eigenspaces for `μ` of the linearized return maps at time `T₀` of
@@ -730,21 +762,31 @@ theorem exists_linearEquiv_eigenspace_returnDerivative {μ : ℝ} (hμ : μ ≠ 
       ∀ w, (e w : TangentSpace I q) = mfderiv I I (flowTransition v g' T p) p w :=
   exists_linearEquiv_genEigenspace_returnDerivative hv hT hq hP hp hg hgv hg' hg'v hμ 1
 
-/-- The nonzero generalized eigenspaces of the linearized return maps at time `T₀` of transverse
-sections through two points of a periodic orbit have the same dimension. For `k = ⊤` these
-dimensions are the algebraic multiplicities. -/
-theorem finrank_genEigenspace_returnDerivative_eq {μ : ℝ} (hμ : μ ≠ 0) (k : ℕ∞) :
+/-- The generalized eigenspaces of the linearized return maps at time `T₀` of transverse
+sections through two points of a periodic orbit have the same finrank for every scalar.
+In finite dimension, `k = ⊤` gives equality of algebraic multiplicities. -/
+theorem finrank_genEigenspace_returnDerivative_eq (μ : ℝ) (k : ℕ∞) :
     Module.finrank ℝ ((returnDerivative v g T₀ p).genEigenspace μ k) =
-      Module.finrank ℝ ((returnDerivative v g' T₀ q).genEigenspace μ k) :=
-  (exists_linearEquiv_genEigenspace_returnDerivative hv hT hq hP hp hg hgv hg' hg'v hμ k).choose
-    |>.finrank_eq
+      Module.finrank ℝ ((returnDerivative v g' T₀ q).genEigenspace μ k) := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · rcases eq_or_ne k 0 with rfl | hk
+    · rw [Module.End.genEigenspace_zero, Module.End.genEigenspace_zero]
+      rfl
+    obtain ⟨hQ, hq'⟩ := hq ▸ flowOf_flowOf_of_flowOf_eq hv hP hp
+    rw [genEigenspace_returnDerivative_zero_eq_span hv hP hp hg hgv hk,
+      genEigenspace_returnDerivative_zero_eq_span hv hQ hq' hg' hg'v hk,
+      finrank_span_singleton (show v p ≠ 0 from fun h ↦ hgv (by rw [h, map_zero])),
+      finrank_span_singleton (show v q ≠ 0 from fun h ↦ hg'v (by rw [h, map_zero]))]
+  obtain ⟨T, hT, hq⟩ := exists_mem_flowDomain_of_flowOf_eq hP hq
+  exact (exists_linearEquiv_genEigenspace_returnDerivative hv hT hq hP hp hg hgv hg' hg'v hμ k)
+    |>.choose.finrank_eq
 
-/-- The nonzero eigenspaces of the linearized return maps at time `T₀` of transverse sections
-through two points of a periodic orbit have the same dimension. -/
-theorem finrank_eigenspace_returnDerivative_eq {μ : ℝ} (hμ : μ ≠ 0) :
+/-- For every scalar, the eigenspaces of the linearized return maps at time `T₀` of transverse
+sections through two points of a periodic orbit have the same finrank. -/
+theorem finrank_eigenspace_returnDerivative_eq (μ : ℝ) :
     Module.finrank ℝ ((returnDerivative v g T₀ p).eigenspace μ) =
       Module.finrank ℝ ((returnDerivative v g' T₀ q).eigenspace μ) :=
-  finrank_genEigenspace_returnDerivative_eq hv hT hq hP hp hg hgv hg' hg'v hμ 1
+  finrank_genEigenspace_returnDerivative_eq hv hq hP hp hg hgv hg' hg'v μ 1
 
 end Return
 
