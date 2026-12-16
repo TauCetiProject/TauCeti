@@ -29,13 +29,14 @@ The ideals `I_r` are compatible with maps intertwining the endomorphisms, and fo
 ideal `(d)` they are the principal ideals `(d · φ(d) ⋯ φ^(r - 1)(d))`. When `φ` lifts Frobenius
 modulo `p`, so that `φ^s(x) ≡ x ^ (p ^ s)`, the image of `I_r` modulo `p` lies in the
 `(1 + p + ⋯ + p ^ (r - 1))`-th power of the image of `I`, with equality for principal ideals, and
-`φ^r(I) A ⊆ I_r + (p)`. In the other direction `I_r ⊆ ((p) + I) ^ r`, and `I` lies in the radical
-of `I_r + (p)`, so that, for finitely generated `I`, the ideals `I_r + (p ^ n)` and the powers of
-`(p) + I` are cofinal.
-Consequently `I_(r + 1) ⊆ p I_r + I_r ^ 2`, so the map
+`φ^r(I) A ⊆ I_r + (p)`. Consequently `I_(r + 1) ⊆ p I_r + I_r ^ 2`, so the map
 `I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2` induced by the inclusion `I_(r + 1) ⊆ I_r` takes values
 in `p (I_r / I_r ^ 2)`: it is not itself the transition map of the Breuil–Kisin twist, but `p` times
 it.
+
+In the other direction, for a Frobenius lift, `I_r ⊆ ((p) + I) ^ r` and `I` lies in the radical of
+`I_r + (p)`, so that, for finitely generated `I`, the ideals `I_r + (p ^ n)` and the powers of
+`(p) + I` are cofinal.
 
 On the `q`-de Rham prism, where `φ(q) = q ^ p` and `I = ([p]_q)` with
 `[n]_q = 1 + q + ⋯ + q ^ (n - 1)` (`TauCeti.QCrys.qInteger`), one has
