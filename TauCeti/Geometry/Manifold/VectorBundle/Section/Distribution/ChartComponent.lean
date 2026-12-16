@@ -193,9 +193,8 @@ theorem restrictCLM_chartComponent_trivial (T : BundleDistribution I M ℝ (Bund
           (fun x ↦ Bundle.Trivial M ℝ x →L[ℝ] DensityBundle I M x) α).chartComponent
             c hc hct T v) :=
   restrictCLM_chartComponent_eq_of_coordChangeL_eq_id T v hcα hcα' he he' hB hBc fun y _ ↦ by
-    -- The preferred trivializations of the trivial bundle are all its global trivialization.
-    exact congrArg (fun e : ℝ ≃L[ℝ] ℝ ↦ (e : ℝ →L[ℝ] ℝ))
-      (Bundle.Trivial.trivialization.coordChangeL (𝕜 := ℝ) M ℝ (c'.symm y))
+    simp only [Bundle.Trivial.fiberBundle_trivializationAt',
+      Bundle.Trivial.trivialization.coordChangeL, ContinuousLinearEquiv.coe_refl]
 
 end BundleDistribution
 

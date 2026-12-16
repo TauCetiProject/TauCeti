@@ -128,11 +128,8 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
     rw [baseSet_trivializationAt_dualDensity]
     exact ⟨by rwa [← extChartAt_source (I := I)], by simp⟩
   rw [coordChangeL_trivializationAt_dualDensity ⟨hb β hβ, hb α hα⟩, tangentCoordChange_def]
-  congr 1
-  rw [show (trivializationAt ℝ (Trivial M ℝ) α).coordChangeL ℝ
-      (trivializationAt ℝ (Trivial M ℝ) β) x = .refl ℝ ℝ from
-    Bundle.Trivial.trivialization.coordChangeL (𝕜 := ℝ) M ℝ x]
-  rfl
+  simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization.coordChangeL,
+    ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.comp_id]
 
 /-- Restricting a preferred chart to the dual-density frame gives exactly the domain of the
 local representative of a section of `W`. The density frame imposes no further restriction
