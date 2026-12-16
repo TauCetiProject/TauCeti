@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.PNat.Basic
 public import Mathlib.GroupTheory.Divisible
 
 import Mathlib.Algebra.Category.Grp.Injective
-import Mathlib.Data.Nat.GCD.Basic
+import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.GroupTheory.Divisible.FactorialRoots
 
 /-!
@@ -52,6 +53,9 @@ vanishing on `S` and sending `d` to `c`.
   monoid.
 * `TauCeti.exists_apply_one_eq_and_forall_pow_eq_of_rootableBy_units`: compatible `ℕ+`-indexed roots
   in a group with zero whose unit group is `ℕ`-rootable.
+* `TauCeti.exists_mem_pow_eq_of_forall_prime`: in a monoid, if every element of a set has an
+  `r`-th root in the set for every prime `r`, then it has an `m`-th root in the set for every
+  `m > 0`.
 -/
 
 public section
@@ -158,6 +162,24 @@ theorem exists_addMonoidHom_eq_zero_and_apply_eq {L A : Type*} [AddCommGroup L] 
 end AddSubgroup
 
 namespace TauCeti
+
+/-- If every element of a set `S` in a monoid has an `r`-th root in `S` for every prime `r`, then
+every element of `S` has an `m`-th root in `S` for every `m > 0`. -/
+@[to_additive /-- If every element of a set `S` in an additive monoid is `r` times an element of
+`S` for every prime `r`, then every element of `S` is `m` times an element of `S` for every
+`m > 0`. -/]
+theorem exists_mem_pow_eq_of_forall_prime {G : Type*} [Monoid G] {S : Set G}
+    (hS : ∀ r : ℕ, r.Prime → ∀ x ∈ S, ∃ y ∈ S, y ^ r = x) {m : ℕ} (hm : 0 < m) :
+    ∀ x ∈ S, ∃ y ∈ S, y ^ m = x := by
+  induction m using Nat.recOnMul with
+  | zero => exact absurd hm (lt_irrefl 0)
+  | one => exact fun x hx ↦ ⟨x, hx, pow_one x⟩
+  | prime r hr => exact hS r hr
+  | mul a b ha hb =>
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := hb (Nat.pos_of_mul_pos_left hm) x hx
+    obtain ⟨z, hz, rfl⟩ := ha (Nat.pos_of_mul_pos_right hm) y hy
+    exact ⟨z, hz, pow_mul z a b⟩
 
 /-- If no nonzero integer multiple of `d` lies in `ℤ • a`, then any element `c` of a `ℤ`-divisible
 additive commutative group `A` is the value at `d` of an additive homomorphism `L →+ A` sending `a`
