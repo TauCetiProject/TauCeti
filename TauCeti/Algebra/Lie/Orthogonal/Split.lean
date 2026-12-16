@@ -223,7 +223,7 @@ private theorem eq_sum_smul_splitCartanElement_of_apply_inr_inr {X : so' p q ℝ
   have hinl (i i' : p) : (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inl i) (.inl i') = 0 := by
     by_cases hii : i' = i
     · rw [hii]
-      exact apply_self_of_mem_so' X.property _
+      exact apply_self_of_mem_so' X.property (IsRegular.of_ne_zero two_ne_zero) _
     · exact (apply_eq_zero_of_lie_splitCartanElement_eq_zero (hX i) (by simpa using hii)
         Sum.inl_ne_inr).2
   have hinlr (i : p) (j : q) : (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inl i) (.inr j) =
@@ -258,17 +258,17 @@ theorem eq_sum_smul_splitCartanElement
   · obtain ⟨i, rfl⟩ := hj
     by_cases hj' : j' = e i
     · rw [hj']
-      exact apply_self_of_mem_so' hM _
+      exact apply_self_of_mem_so' hM (IsRegular.of_ne_zero two_ne_zero) _
     · exact hrow i j' hj'
   by_cases hj' : j' ∈ Set.range e
   · obtain ⟨i, rfl⟩ := hj'
     rw [apply_inr_inr_of_mem_so' hM, neg_eq_zero]
     by_cases hji : j = e i
     · rw [hji]
-      exact apply_self_of_mem_so' hM _
+      exact apply_self_of_mem_so' hM (IsRegular.of_ne_zero two_ne_zero) _
     · exact hrow i j hji
   rw [hc hj hj']
-  exact apply_self_of_mem_so' hM _
+  exact apply_self_of_mem_so' hM (IsRegular.of_ne_zero two_ne_zero) _
 
 /-- **The centralizer of the `H_i` in `𝔭`.** For every `e`, an element `X` of `𝔭 ⊆ 𝔰𝔬(p, q)`
 commuting with every `H_i` is `∑ᵢ X_(i, e i) H_i`. -/
@@ -609,10 +609,11 @@ private theorem apply_eq_zero_of_lie_splitCartanElement_eq_zero_of_transpose {f 
       (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inr (e i)) b = 0 := by
     by_cases hb1 : b = .inl i
     · subst hb1
-      exact ⟨apply_self_of_mem_so' hM _, (apply_inr_inl_of_mem_so' hM _ _).trans (hpq _ _)⟩
+      exact ⟨apply_self_of_mem_so' hM (IsRegular.of_ne_zero two_ne_zero) _,
+        (apply_inr_inl_of_mem_so' hM _ _).trans (hpq _ _)⟩
     by_cases hb2 : b = .inr (e i)
     · subst hb2
-      exact ⟨hpq _ _, apply_self_of_mem_so' hM _⟩
+      exact ⟨hpq _ _, apply_self_of_mem_so' hM (IsRegular.of_ne_zero two_ne_zero) _⟩
     exact (apply_eq_zero_of_lie_splitCartanElement_eq_zero (hX i) hb1 hb2).symm
   rcases a with i | j
   · exact (hrow i).1

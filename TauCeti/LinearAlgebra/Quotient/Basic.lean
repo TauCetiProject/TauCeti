@@ -24,7 +24,8 @@ quotient by that inverse image. A scalar `p` kills the quotient of `V` by `Φ⁻
 sends every multiple `p • v` into `N`. When the image of `W` under `d` and `S` span the target and
 `W` has the dimension of the quotient by `S`, the onto map `W → N ⧸ S` is injective, so `0` is the
 only vector of `W` sent into `S`. In general the vectors of `W` sent into `S` form its kernel, of
-dimension `dim W - dim (N ⧸ S)`.
+dimension `dim W - dim (N ⧸ S)`. A spanning family of a vector space has a subfamily whose images
+form a basis of the quotient by any submodule.
 
 ## Main results
 
@@ -46,15 +47,22 @@ dimension `dim W - dim (N ⧸ S)`.
 * `Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top`: when the image of `W`
   and `S` span the target, the vectors of `W` sent into `S` have dimension
   `dim W - dim (N ⧸ S)`.
+* `Submodule.exists_linearIndependent_mkQ`: a spanning family has a subfamily whose images form a
+  basis of the quotient by a given submodule.
 * `LinearMap.quotientComapEquivOfSupEqTop`: a linear map `f` whose range spans the target together
   with `W` induces an isomorphism `M ⧸ f⁻¹(W) ≃ N ⧸ W`.
 * `Submodule.comap_le_ker`: a linear map vanishing at the `v` with `Φ v ∈ N` vanishes on
   `Φ⁻¹(N)`.
 * `Submodule.smul_quotient_comap_eq_zero`: if `Φ (p • v) ∈ N` for all `v`, then `p` kills
   `V ⧸ Φ⁻¹(N)`.
+* `Submodule.commute_mapQ`, `Submodule.mapQ_sub_algebraMap`: commuting endomorphisms preserving
+  `p` induce commuting endomorphisms of `M ⧸ p`, and `T - c` induces the endomorphism induced by
+  `T`, minus `c`.
 -/
 
 public section
+
+universe u
 
 namespace Submodule
 
@@ -158,6 +166,18 @@ theorem finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top {K V N : Type*}
     ← finrank_map_subtype_eq, hker] at hrn
   rw [← hrn, add_comm]
 
+/-- A family `v` spanning a vector space `V` has a subfamily `v ∘ a`, with `a` injective, whose
+images in the quotient `V ⧸ W` by any submodule `W` are linearly independent and span the quotient,
+that is, form a basis of it. -/
+theorem exists_linearIndependent_mkQ {K V : Type*} {ι : Type u} [DivisionRing K] [AddCommGroup V]
+    [Module K V] (W : Submodule K V) {v : ι → V} (hv : span K (Set.range v) = ⊤) :
+    ∃ (κ : Type u) (a : κ → ι), Function.Injective a ∧ LinearIndependent K (W.mkQ ∘ v ∘ a) ∧
+      span K (Set.range (W.mkQ ∘ v ∘ a)) = ⊤ := by
+  obtain ⟨κ, a, ha, hspan, hli⟩ := exists_linearIndependent' K (W.mkQ ∘ v)
+  refine ⟨κ, a, ha, hli, ?_⟩
+  rw [← Function.comp_assoc, hspan]
+  simp [Set.range_comp, span_image, hv]
+
 end Submodule
 
 namespace LinearMap
@@ -207,5 +227,30 @@ theorem smul_quotient_comap_eq_zero {p : O} (hpN : ∀ v, Φ (p • v) ∈ N)
   obtain ⟨v, rfl⟩ := ((N.restrictScalars O).comap Φ).mkQ_surjective q
   rw [← map_smul, mkQ_apply, Quotient.mk_eq_zero]
   simpa using hpN v
+
+end Submodule
+
+namespace Submodule
+
+section End
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {p : Submodule R M}
+
+/-- Commuting endomorphisms preserving `p` induce commuting endomorphisms of `M ⧸ p`. -/
+theorem commute_mapQ {f g : Module.End R M} (hf : p ≤ p.comap f) (hg : p ≤ p.comap g)
+    (hfg : Commute f g) : Commute (p.mapQ p f hf) (p.mapQ p g hg) :=
+  linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simpa using congrArg (Quotient.mk (p := p)) (LinearMap.congr_fun hfg.eq x)
+
+end End
+
+/-- The endomorphism of `M ⧸ p` induced by `T - c` is the one induced by `T`, minus `c`. -/
+theorem mapQ_sub_algebraMap {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {p : Submodule R M} {T : Module.End R M} (hT : p ≤ p.comap T) (c : R)
+    {hc : p ≤ p.comap (T - algebraMap R (Module.End R M) c)} :
+    p.mapQ p (T - algebraMap R (Module.End R M) c) hc =
+      p.mapQ p T hT - algebraMap R (Module.End R (M ⧸ p)) c :=
+  linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simp [Module.algebraMap_end_apply, Quotient.mk_smul]
 
 end Submodule

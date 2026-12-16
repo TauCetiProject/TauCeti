@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Finset.Sups
 public import Mathlib.Data.Finset.Union
 public import Std.Sat.CNF.Literal
@@ -21,7 +22,7 @@ clauses. An assignment `τ : V → Bool` makes the literal `l` true when `τ l.1
 
 Clause sets are the standard input format for satisfiability procedures such as resolution and
 unit propagation. No hypothesis is placed on `V` for the semantic notions; decidable equality is
-assumed only where clauses are built (`Clause.vars`, `CNF.vars`, `Clause.relabel`).
+assumed only where clauses are built (`cnfOfLists`, `Clause.vars`, `CNF.vars`, `Clause.relabel`).
 
 Lean core's `Std.Sat.CNF`, with its `Std.Sat.CNF.Sat` and `Std.Sat.CNF.Entails`, stores a clause
 as an array of literals and a formula as an array of clauses, so that order and multiplicity are
@@ -31,6 +32,7 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
 
 * `TauCeti.Propositional.Clause V`, `TauCeti.Propositional.CNF V`: clauses and formulas in
   conjunctive normal form.
+* `TauCeti.Propositional.CNF.occurrences F` records each literal together with its clause in `F`.
 * `TauCeti.Propositional.Satisfies τ C`: some literal of `C` is true under `τ`.
 * `TauCeti.Propositional.Models τ S`: `τ` satisfies every clause of the clause set `S`.
 * `TauCeti.Propositional.Satisfiable S`: `S` has a model.
@@ -51,6 +53,8 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
   exactly when every assignment satisfies it.
 * `TauCeti.Propositional.satisfies_congr`, `TauCeti.Propositional.models_congr`: satisfaction of a
   clause and of a formula depends only on the values of the assignment at their variables.
+* `TauCeti.Propositional.eq_of_mem_vars_of_not_satisfies`: two assignments that falsify a clause
+  agree at its variables.
 * `TauCeti.Propositional.Models.mono`, `TauCeti.Propositional.Satisfiable.mono`,
   `TauCeti.Propositional.Entails.mono_left`: models and satisfiability are antitone and
   entailment is monotone in the clause set.
@@ -99,6 +103,54 @@ abbrev CNF (V : Type*) : Type _ := Finset (Clause V)
 
 variable {V W : Type*}
 
+/-- The pairs of a clause of `F` and a literal belonging to that clause. -/
+def CNF.occurrences (F : CNF V) : Finset (Clause V × Literal V) :=
+  (F.sigma fun C ↦ C).map (Equiv.sigmaEquivProd _ _).toEmbedding
+
+/-- An occurrence records a clause in the formula and a literal in that clause. -/
+@[simp, grind =]
+theorem CNF.mem_occurrences {F : CNF V} {p : Clause V × Literal V} :
+    p ∈ F.occurrences ↔ p.1 ∈ F ∧ p.2 ∈ p.1 := by
+  simp only [occurrences, Finset.mem_map_equiv, Equiv.sigmaEquivProd_symm_apply, Finset.mem_sigma]
+
+/-- The number of literal occurrences is the sum of the clause sizes. -/
+@[simp]
+theorem CNF.card_occurrences (F : CNF V) :
+    F.occurrences.card = ∑ C ∈ F, C.card := by
+  simp [occurrences]
+
+/-- The finite-set formula given by a list of lists of literals. -/
+def cnfOfLists [DecidableEq V] (F : List (List (Literal V))) : CNF V :=
+  (F.map List.toFinset).toFinset
+
+@[simp]
+theorem cnfOfLists_nil [DecidableEq V] : cnfOfLists (V := V) [] = ∅ := by
+  simp [cnfOfLists]
+
+@[simp]
+theorem cnfOfLists_cons [DecidableEq V] (C : List (Literal V)) (F : List (List (Literal V))) :
+    cnfOfLists (C :: F) = insert C.toFinset (cnfOfLists F) := by
+  simp [cnfOfLists]
+
+/-- Appending two presentations takes the union of their clause sets. -/
+@[simp]
+theorem cnfOfLists_append [DecidableEq V] (F G : List (List (Literal V))) :
+    cnfOfLists (F ++ G) = cnfOfLists F ∪ cnfOfLists G := by
+  simp [cnfOfLists]
+
+/-- A clause belongs to a presentation exactly when one of its lists presents that clause. -/
+@[simp]
+theorem mem_cnfOfLists_iff [DecidableEq V] {F : List (List (Literal V))} {D : Clause V} :
+    D ∈ cnfOfLists F ↔ ∃ C ∈ F, C.toFinset = D := by
+  simp [cnfOfLists]
+
+/-- Every finite CNF admits a list presentation. -/
+theorem cnfOfLists_surjective [DecidableEq V] : Function.Surjective (cnfOfLists (V := V)) := by
+  intro F
+  refine ⟨F.toList.map Finset.toList, ?_⟩
+  ext D
+  simp
+
 /-- The assignment `τ` **satisfies** the clause `C` when some literal `l` of `C` is true under
 `τ`, that is `τ l.1 = l.2`. -/
 def Satisfies (τ : V → Bool) (C : Clause V) : Prop := ∃ l ∈ C, τ l.1 = l.2
@@ -138,6 +190,21 @@ instance : Decidable (Satisfies τ C) :=
   inferInstanceAs (Decidable (∃ l ∈ C, τ l.1 = l.2))
 
 theorem satisfies_of_mem (hl : l ∈ C) (h : τ l.1 = l.2) : Satisfies τ C := ⟨l, hl, h⟩
+
+/-- An assignment makes the negation of `l` true exactly when it makes `l` false. -/
+theorem apply_negate_fst_eq_negate_snd_iff : τ l.negate.1 = l.negate.2 ↔ τ l.1 ≠ l.2 := by
+  rw [Literal.negate_fst, Literal.negate_snd, Bool.eq_not_iff]
+
+/-- If a set of literals contains no complementary pair, there is an assignment that
+makes every literal in the set true. -/
+theorem exists_assignment_of_negate_notMem {L : Set (Literal V)}
+    (hL : ∀ l ∈ L, l.negate ∉ L) :
+    ∃ τ : V → Bool, ∀ l ∈ L, τ l.1 = l.2 := by
+  classical
+  refine ⟨fun v ↦ decide ((v, true) ∈ L), ?_⟩
+  rintro ⟨v, _ | _⟩ hl
+  · simpa using hL _ hl
+  · simpa using hl
 
 /-- The empty clause is satisfied by no assignment. -/
 @[simp]
@@ -231,6 +298,16 @@ theorem vars_union : (C ∪ D).vars = C.vars ∪ D.vars := by
 theorem vars_mono (h : C ⊆ D) : C.vars ⊆ D.vars :=
   Finset.image_subset_image h
 
+/-- The variable of `l` still occurs in `C` after erasing `l` exactly when `C` contains the
+negation of `l`. -/
+theorem fst_mem_vars_erase_iff : l.1 ∈ vars (C.erase l) ↔ l.negate ∈ C := by
+  obtain ⟨v, b⟩ := l
+  simp only [mem_vars, Finset.mem_erase, Literal.negate_mk]
+  constructor
+  · rintro ⟨c, hcb, hc⟩
+    cases b <;> cases c <;> simp_all
+  · exact fun h ↦ ⟨!b, by simp, h⟩
+
 end Clause
 
 namespace CNF
@@ -272,11 +349,37 @@ theorem satisfies_congr [DecidableEq V] (h : ∀ v ∈ C.vars, τ v = τ' v) :
     Satisfies τ C ↔ Satisfies τ' C :=
   exists_congr fun l ↦ and_congr_right fun hl ↦ by rw [h l.1 (Clause.mem_vars_of_mem hl)]
 
+/-- Two assignments that both falsify a clause agree at each variable of the clause. -/
+theorem eq_of_mem_vars_of_not_satisfies [DecidableEq V] {v : V} (hv : v ∈ C.vars)
+    (h : ¬Satisfies τ C) (h' : ¬Satisfies τ' C) : τ v = τ' v := by
+  obtain ⟨b, hb⟩ := Clause.mem_vars.1 hv
+  have hτ : τ v ≠ b := fun hτ ↦ h (satisfies_of_mem hb hτ)
+  have hτ' : τ' v ≠ b := fun hτ' ↦ h' (satisfies_of_mem hb hτ')
+  exact (Bool.eq_not_of_ne hτ).trans (Bool.eq_not_of_ne hτ').symm
+
+/-- Changing an assignment at a variable that does not occur in a clause does not change whether
+the clause is satisfied. -/
+theorem satisfies_update_iff_of_notMem_vars [DecidableEq V] {v : V} {b : Bool}
+    (hv : v ∉ C.vars) : Satisfies (Function.update τ v b) C ↔ Satisfies τ C :=
+  satisfies_congr fun _ hw ↦ Function.update_of_ne (ne_of_mem_of_not_mem hw hv) _ _
+
+/-- If `τ` satisfies `C` without the literal `l` and `C` does not contain the negation of `l`,
+then `C` is satisfied however the value of `τ` at the variable of `l` is changed. -/
+theorem satisfies_update_of_satisfies_erase [DecidableEq V] {l : Literal V} {b : Bool}
+    (h : Satisfies τ (C.erase l)) (hl : l.negate ∉ C) : Satisfies (Function.update τ l.1 b) C :=
+  ((satisfies_update_iff_of_notMem_vars (mt Clause.fst_mem_vars_erase_iff.1 hl)).2 h).mono
+    (Finset.erase_subset _ _)
+
 /-! ### Models -/
 
 theorem models_iff : Models τ S ↔ ∀ C ∈ S, Satisfies τ C := Iff.rfl
 
 theorem Models.satisfies (h : Models τ S) (hC : C ∈ S) : Satisfies τ C := h C hC
+
+/-- Satisfaction of a list presentation is checked clause by clause and literal by literal. -/
+theorem models_cnfOfLists_iff [DecidableEq V] {F : List (List (Literal V))} :
+    Models τ (cnfOfLists F : Set (Clause V)) ↔ ∀ C ∈ F, ∃ l ∈ C, τ l.1 = l.2 := by
+  simp [models_iff, satisfies_iff]
 
 /-- The empty clause set is modelled by every assignment. -/
 @[simp]
@@ -305,6 +408,21 @@ theorem models_sups_iff [DecidableEq V] (τ : V → Bool) (F G : Set (Clause V))
     enter [C, hC]
     simp only [forall_or_left]
   simp only [forall_or_right]
+
+/-- Models after conjunction extension are exactly the original models satisfying the
+conjunction equation for the extension variable. No freshness hypothesis is needed. -/
+theorem models_conjunction_extension [DecidableEq V] {x : V} {a b : Literal V} :
+    Models τ (S ∪ {({(x, false), a} : Clause V), {(x, false), b},
+      {(x, true), a.negate, b.negate}}) ↔
+      Models τ S ∧ τ x = ((τ a.1 == a.2) && (τ b.1 == b.2)) := by
+  rw [models_union]
+  apply and_congr_right
+  intro _
+  simp only [models_insert, models_singleton, satisfies_insert, satisfies_singleton,
+    Literal.negate_fst, Literal.negate_snd]
+  conv_rhs => rw [Bool.eq_iff_iff]
+  simp only [Bool.and_eq_true_iff, beq_iff_eq, Bool.eq_not, Bool.eq_false_iff]
+  grind
 
 /-- Being a model is antitone in the clause set. -/
 theorem Models.mono (h : Models τ T) (hST : S ⊆ T) : Models τ S :=
@@ -398,6 +516,9 @@ namespace Clause
 
 variable [DecidableEq W] {f : V → W}
 
+/-- Relabelling maps the variable of each literal and preserves its sign. -/
+theorem relabel_eq_image : C.relabel f = C.image (Prod.map f id) := (rfl)
+
 @[simp]
 theorem mem_relabel {l : Literal W} : l ∈ C.relabel f ↔ ∃ v, (v, l.2) ∈ C ∧ f v = l.1 := by
   obtain ⟨w, b⟩ := l
@@ -451,5 +572,109 @@ theorem satisfies_relabel [DecidableEq W] {f : V → W} {τ : W → Bool} :
 theorem models_image_relabel [DecidableEq W] {f : V → W} {τ : W → Bool} :
     Models τ (Clause.relabel f '' S) ↔ Models (τ ∘ f) S := by
   simp [models_iff]
+
+/-- Relabelling a list presentation relabels its clauses. -/
+theorem cnfOfLists_map [DecidableEq V] [DecidableEq W] (f : V → W)
+    (F : List (List (Literal V))) :
+    (cnfOfLists (F.map fun C => C.map (Prod.map f id)) : Set (Clause W)) =
+      Clause.relabel f '' (cnfOfLists F : Set (Clause V)) := by
+  ext C
+  simp [Clause.relabel_eq_image, Set.mem_image, List.toFinset_map]
+
+/-- Injective relabelling preserves satisfiability, since every assignment on the original
+variables extends to the new alphabet. Simplify before `Set.image_insert_eq` distributes
+the image over individual clauses. -/
+@[simp↓]
+theorem satisfiable_image_relabel [DecidableEq W] {f : V → W} (hf : Function.Injective f) :
+    Satisfiable (Clause.relabel f '' S) ↔ Satisfiable S := by
+  simp only [satisfiable_iff, models_image_relabel]
+  constructor
+  · rintro ⟨τ, hτ⟩
+    exact ⟨τ ∘ f, hτ⟩
+  · rintro ⟨τ, hτ⟩
+    refine ⟨Function.extend f τ (fun _ => false), ?_⟩
+    rw [Function.extend_comp hf τ (fun _ => false)]
+    exact hτ
+
+/-- The list presentation of the clause for a definite Horn rule. -/
+def ruleClause {V : Type*} (rule : List V × V) : List (Literal V) :=
+  (rule.1.map fun v => (v, false)) ++ [(rule.2, true)]
+
+/-- Each hypothesis appears negatively and the conclusion appears positively. -/
+theorem ruleClause_def {V : Type*} (r : List V × V) :
+    ruleClause r = (r.1.map fun v => (v, false)) ++ [(r.2, true)] := (rfl)
+
+/-- The rule's clause is satisfied exactly when its hypotheses imply its conclusion. -/
+theorem exists_mem_ruleClause_iff {V : Type*} (τ : V → Bool) (r : List V × V) :
+    (∃ l ∈ ruleClause r, τ l.1 = l.2) ↔
+      (∀ v ∈ r.1, τ v = true) → τ r.2 = true := by
+  simp only [ruleClause_def, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil,
+    or_false, exists_or_eq_imp, ↓existsAndEq, and_true]
+  grind
+
+end TauCeti.Propositional
+
+/-!
+## Satisfiability-preserving clause addition
+
+A clause can preserve satisfiability without being entailed. Suppose a literal `l` belongs to
+`C`, and `S` entails `C ∪ D.erase l.negate` for every `D ∈ S` containing `l.negate`.
+A model either already satisfies `C`, or setting the pivot variable to its polarity repairs
+it while preserving all original clauses. This uses the whole `C`, including its pivot.
+
+References: M. Järvisalo, M. J. H. Heule and A. Biere, *Inprocessing Rules*, IJCAR (2012),
+Proposition 1; N. Wetzler, M. J. H. Heule and W. A. Hunt Jr., *DRAT-trim: Efficient Checking
+and Trimming Using Expressive Clausal Proofs*, SAT (2014), Section 2.
+-/
+
+namespace TauCeti.Propositional
+
+variable {V : Type*} [DecidableEq V] {S : Set (Clause V)} {C : Clause V}
+  {l : Literal V} {τ : V → Bool}
+
+/-- If `l ∈ C` and every clause `D` of `S` containing `l.negate` gives an entailed clause
+`C ∪ D.erase l.negate`, a model of `S` either already models `insert C S` or becomes a model
+of it after assigning the polarity of `l` to its variable. -/
+theorem models_insert_or_models_update (hl : l ∈ C)
+    (hR : ∀ D ∈ S, l.negate ∈ D → Entails S (C ∪ D.erase l.negate))
+    (hτ : Models τ S) :
+    Models τ (insert C S) ∨ Models (Function.update τ l.1 l.2) (insert C S) := by
+  by_cases hC : Satisfies τ C
+  · exact Or.inl (models_insert.mpr ⟨hC, hτ⟩)
+  obtain ⟨v, b⟩ := l
+  right
+  refine models_insert.mpr ⟨satisfies_of_mem hl (by simp), ?_⟩
+  have hlfalse : τ v ≠ b := fun h ↦ hC (satisfies_of_mem hl h)
+  apply models_iff.mpr
+  intro D hD
+  have hs : Satisfies τ (D.erase (Literal.negate (v, b))) := by
+    by_cases hn : Literal.negate (v, b) ∈ D
+    · exact (satisfies_union.mp ((hR D hD hn).satisfies hτ)).resolve_left hC
+    · rw [Finset.erase_eq_of_notMem hn]
+      exact hτ.satisfies hD
+  obtain ⟨k, hk, hτk⟩ := satisfies_iff.mp hs
+  obtain ⟨hkne, hk⟩ := Finset.mem_erase.mp hk
+  rw [Literal.negate_mk] at hkne
+  have hkv : k.1 ≠ v := by
+    intro hkv
+    have hkb : k.2 = !b := by
+      rw [← hτk, hkv]
+      exact Bool.eq_not_of_ne hlfalse
+    exact hkne (Prod.ext hkv hkb)
+  exact satisfies_of_mem hk (by simpa [Function.update_apply, hkv] using hτk)
+
+/-- If `l ∈ C` and `S` entails `C ∪ D.erase l.negate` for each `D ∈ S` containing `l.negate`,
+adding `C` preserves satisfiability. This need not preserve the original models: a model may
+need its pivot variable reassigned. -/
+theorem satisfiable_insert_iff_of_entails_union_erase (hl : l ∈ C)
+    (hR : ∀ D ∈ S, l.negate ∈ D → Entails S (C ∪ D.erase l.negate)) :
+    Satisfiable (insert C S) ↔ Satisfiable S := by
+  constructor
+  · intro h
+    exact h.mono (Set.subset_insert C S)
+  · intro h
+    obtain ⟨τ, hτ⟩ := satisfiable_iff.mp h
+    exact (models_insert_or_models_update hl hR hτ).elim
+      Models.satisfiable Models.satisfiable
 
 end TauCeti.Propositional

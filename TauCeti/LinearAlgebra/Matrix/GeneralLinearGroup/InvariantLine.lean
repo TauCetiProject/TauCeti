@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
 
 /-!
 # Invariant lines of matrix representations
@@ -45,6 +46,8 @@ quaternion matrices `i` and `j`.
 * `MonoidHom.hasInvariantLine_comp_ker_det_subtype_iff_exists_mulVec_mem_span`: equivalently, some
   nonzero vector has its span preserved by every `ρ g` of determinant one.
 * `MonoidHom.hasInvariantLine_conj_iff`: invariance under change of basis.
+* `MonoidHom.hasInvariantLine_of_forall_isDiag`: a representation by diagonal matrices has an
+  invariant line.
 * `MonoidHom.hasInvariantLine_one`: the trivial representation has an invariant line.
 * `MonoidHom.not_hasInvariantLine_of_mul_eq_neg_mul`: anticommuting values exclude an invariant
   line away from characteristic `2`.
@@ -124,11 +127,20 @@ theorem HasInvariantLine.map {L : Type*} [Field L] (h : ρ.HasInvariantLine) (f 
     rw [comp_apply, GeneralLinearGroup.val_map_apply, ← RingHom.map_mulVec, hc]
     simp
 
-/-- The trivial representation has an invariant line, as soon as `n → K` is nonzero. -/
-theorem hasInvariantLine_one [Nonempty n] : (1 : G →* GL n K).HasInvariantLine := by
+/-- A representation by diagonal matrices has an invariant line, as soon as `n → K` is nonzero:
+every coordinate line is invariant. -/
+theorem hasInvariantLine_of_forall_isDiag [Nonempty n] (hρ : ∀ g, (ρ g : Matrix n n K).IsDiag) :
+    ρ.HasInvariantLine := by
   obtain ⟨i⟩ := ‹Nonempty n›
   refine hasInvariantLine_iff_exists_mulVec_eq_smul.2
-    ⟨Pi.single i 1, by simp, fun _ ↦ ⟨1, by rw [one_apply, Units.val_one, one_mulVec, one_smul]⟩⟩
+    ⟨Pi.single i 1, by simp, fun g ↦ ⟨(ρ g : Matrix n n K) i i, ?_⟩⟩
+  ext j
+  rw [← (hρ g).diagonal_diag, mulVec_diagonal]
+  rcases eq_or_ne j i with rfl | hj <;> simp [*]
+
+/-- The trivial representation has an invariant line, as soon as `n → K` is nonzero. -/
+theorem hasInvariantLine_one [Nonempty n] : (1 : G →* GL n K).HasInvariantLine :=
+  hasInvariantLine_of_forall_isDiag fun _ ↦ by simp [isDiag_one]
 
 /-- Two values of `ρ` that anticommute leave no line invariant, when `2 ≠ 0` in `K`: on a common
 eigenvector their product would act by a scalar equal to its own negative, which is impossible

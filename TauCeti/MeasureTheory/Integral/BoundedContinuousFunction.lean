@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Integrating bounded continuous functions against an integrable weight
@@ -22,6 +22,10 @@ continuous ones in a distributional identity tested against a compactly supporte
 Integration against `w` is then a continuous linear functional `u ↦ ∫ w • u ∂μ` on
 `α →ᵇ F` (`BoundedContinuousFunction.integralSMulCLM`), of norm at most `∫ ‖w‖ ∂μ`
 (`BoundedContinuousFunction.norm_integralSMulCLM_le`).
+
+More generally, a continuous bilinear pairing `B` with an integrable vector-valued weight defines
+`ContinuousLinearMap.boundedContinuousFunctionIntegralCLM`, with norm at most `‖B‖ * ∫ ‖w‖`.
+This includes scalar bounded functions acting on vector-valued windows.
 -/
 
 public section
@@ -89,3 +93,39 @@ theorem _root_.BoundedContinuousFunction.norm_integralSMulCLM_le (hw : Integrabl
   LinearMap.mkContinuous_norm_le _ (integral_nonneg fun _ ↦ norm_nonneg _) _
 
 end MeasureTheory
+
+namespace ContinuousLinearMap
+
+open MeasureTheory
+open scoped BoundedContinuousFunction
+
+variable {α 𝕜 E F G : Type*} [TopologicalSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
+  {μ : Measure α} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SecondCountableTopologyEither α E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+variable [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G]
+
+/-- Integration of a bounded continuous function against an integrable vector-valued weight,
+paired through a continuous bilinear map. The operator norm is at most `‖B‖ * ∫ ‖w‖`.
+For an incomplete codomain, the Bochner integral and hence this operator are zero. -/
+noncomputable def boundedContinuousFunctionIntegralCLM (B : E →L[𝕜] F →L[𝕜] G)
+    {w : α → F} (hw : Integrable w μ) : (α →ᵇ E) →L[𝕜] G :=
+  B.integralBilinCLM (BoundedContinuousFunction.evalCLM 𝕜)
+    (fun u ↦ u.norm_coe_le_norm) (fun u ↦ u.continuous.aestronglyMeasurable) hw
+
+/-- Applying the bilinear integration operator evaluates the paired Bochner integral. -/
+@[simp]
+theorem boundedContinuousFunctionIntegralCLM_apply (B : E →L[𝕜] F →L[𝕜] G)
+    {w : α → F} (hw : Integrable w μ) (u : α →ᵇ E) :
+    B.boundedContinuousFunctionIntegralCLM hw u = ∫ x, B (u x) (w x) ∂μ := by
+  exact B.integralBilinCLM_apply (BoundedContinuousFunction.evalCLM 𝕜) _ _ hw u
+
+/-- The bilinear integration operator is bounded by the pairing norm times the weight's
+integral norm. -/
+theorem norm_boundedContinuousFunctionIntegralCLM_le (B : E →L[𝕜] F →L[𝕜] G)
+    {w : α → F} (hw : Integrable w μ) :
+    ‖B.boundedContinuousFunctionIntegralCLM hw‖ ≤ ‖B‖ * ∫ x, ‖w x‖ ∂μ :=
+  B.norm_integralBilinCLM_le _ _ _ hw
+
+end ContinuousLinearMap

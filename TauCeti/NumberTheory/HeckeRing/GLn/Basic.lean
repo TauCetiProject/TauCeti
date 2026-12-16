@@ -45,6 +45,10 @@ is replaced by Mathlib's `IsHeckeTriple`.
 * `SLnZ_eq_GLnZ_inf_glpos`, `commensurable_GLnZ_SLnZ`: `SL_n(ℤ) = GL_n(ℤ) ⊓ GL_n^+(ℚ)` has
   finite index inside `GL_n(ℤ)`, together with the parity behavior of `-I_n`
   (`neg_one_mem_SLnZ_iff`, `neg_mem_doubleCoset_SLnZ_iff`, `doubleCoset_neg_GLnZ`).
+* `mem_SLnZ_of_hasIntEntries`: an element of positive determinant which, with its inverse, has
+  integer entries lies in `SL_n(ℤ)`.
+* `mul_mul_inv_mem_SLnZ`, `mul_mul_inv_mem_posDetInt`: conjugation by `GL_n(ℤ)` preserves
+  `SL_n(ℤ)` and `Δ`.
 * `posDetInt_le_commensurator`: `Δ ≤ commensurator(SL_n(ℤ))` (Shimura's Lemma 3.10).
 * `commensurable_map_SLnZ`: the image of a finite-index subgroup of `SL_n(ℤ)` is commensurable
   with `SL_n(ℤ)` — the step by which each congruence subgroup inherits Lemma 3.10 and so sits
@@ -487,6 +491,43 @@ theorem mem_SLnZ_of_mem_GLnZ_of_det_eq_one {g : GL (Fin n) ℚ} (hg : g ∈ GLnZ
 
 /-- `SL_n(ℤ)` is a subgroup of `GL_n(ℤ)`. -/
 theorem SLnZ_le_GLnZ : SLnZ n ≤ GLnZ n := SLnZ_eq_GLnZ_inf_glpos n ▸ inf_le_left
+
+/-- An element of `GL_n(ℚ)` of positive determinant which, with its inverse, has integer entries
+lies in `SL_n(ℤ)`. -/
+theorem mem_SLnZ_of_hasIntEntries {g : GL (Fin n) ℚ}
+    (hdet : 0 < (g : Matrix (Fin n) (Fin n) ℚ).det) (hg : HasIntEntries n g)
+    (hg' : HasIntEntries n g⁻¹) : g ∈ SLnZ n := by
+  obtain ⟨A, hA⟩ := (hasIntEntries_iff n).mp hg
+  obtain ⟨B, hB⟩ := (hasIntEntries_iff n).mp hg'
+  have hAB : A.det * B.det = 1 := by
+    have h : (g : Matrix (Fin n) (Fin n) ℚ).det * (↑g⁻¹ : Matrix (Fin n) (Fin n) ℚ).det = 1 := by
+      rw [← Matrix.det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.det_one]
+    rw [hA, hB, ← Int.cast_det, ← Int.cast_det] at h
+    exact_mod_cast h
+  have hA1 : A.det = 1 := by
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one hAB with h | h
+    · exact h
+    · rw [hA, ← Int.cast_det, h] at hdet
+      norm_num at hdet
+  refine mem_SLnZ_of_mem_GLnZ_of_det_eq_one n
+    ((mem_GLnZ_iff_hasIntEntries_and_det n).mpr ⟨hg, Or.inl ?_⟩) ?_ <;>
+  rw [hA, ← Int.cast_det, hA1, Int.cast_one]
+
+/-- `GL_n(ℤ)` normalizes `SL_n(ℤ)`. -/
+theorem mul_mul_inv_mem_SLnZ {u : GL (Fin n) ℚ} (hu : u ∈ GLnZ n) {σ : GL (Fin n) ℚ}
+    (hσ : σ ∈ SLnZ n) : u * σ * u⁻¹ ∈ SLnZ n := by
+  refine mem_SLnZ_of_mem_GLnZ_of_det_eq_one n
+    (mul_mem (mul_mem hu (SLnZ_le_GLnZ n hσ)) (inv_mem hu)) ?_
+  rw [Units.val_mul, Units.val_mul, Matrix.det_units_conj, det_eq_one_of_mem_SLnZ n hσ]
+
+/-- Conjugation by `GL_n(ℤ)` preserves Shimura's `Δ`: the conjugate has integer entries and the
+same determinant. -/
+theorem mul_mul_inv_mem_posDetInt {u : GL (Fin n) ℚ} (hu : u ∈ GLnZ n) {γ : GL (Fin n) ℚ}
+    (hγ : γ ∈ posDetInt n) : u * γ * u⁻¹ ∈ posDetInt n := by
+  obtain ⟨hint, hdet⟩ := (mem_posDetInt_iff n).mp hγ
+  refine (mem_posDetInt_iff n).mpr ⟨((hasIntEntries_of_mem_GLnZ n hu).mul n hint).mul n
+    (hasIntEntries_of_mem_GLnZ n (inv_mem hu)), ?_⟩
+  rwa [Units.val_mul, Units.val_mul, Matrix.det_units_conj]
 
 /-- `-I_n` belongs to `GL_n(ℤ)` in every rank `n`. -/
 theorem neg_one_mem_GLnZ : (-1 : GL (Fin n) ℚ) ∈ GLnZ n :=

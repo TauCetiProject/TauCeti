@@ -177,26 +177,26 @@ theorem neg_mul_norm_sq_le_inner_formOperator (hB : IsCoercive B) (hJ : DenseRan
   linarith
 
 /-- **`-c` is a resolvent point of the form operator.** -/
-theorem neg_mem_resolventSet_formOperator (hB : IsCoercive B) (hJ : DenseRange J) :
-    -c ∈ (hB.formOperator J c).resolventSet := by
-  rw [formOperator_def, TauCeti.LinearPMap.mem_resolventSet_subScalar_iff, neg_add_cancel,
-    ← neg_zero, mem_resolventSet_neg_iff]
-  exact hB.zero_mem_resolventSet_formGenerator hJ
+theorem neg_mem_continuousResolventSet_formOperator (hB : IsCoercive B) (hJ : DenseRange J) :
+    -c ∈ (hB.formOperator J c).continuousResolventSet := by
+  rw [formOperator_def, TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff, neg_add_cancel,
+    ← neg_zero, mem_continuousResolventSet_neg_iff]
+  exact hB.zero_mem_continuousResolventSet_formGenerator hJ
 
 /-- **`(A + c)⁻¹ = S`.** The resolvent of the form operator at `-c` is minus the solution
 operator `S` of the shifted form, that is `(A + c)⁻¹ = S`. -/
 theorem resolvent_formOperator_neg (hB : IsCoercive B) (hJ : DenseRange J) :
     (hB.formOperator J c).resolvent (-c) = -hB.formSolutionOperator J := by
   rw [formOperator_def, TauCeti.LinearPMap.resolvent_subScalar
-      (TauCeti.LinearPMap.mem_resolventSet_subScalar_iff.1
-        (hB.neg_mem_resolventSet_formOperator hJ)), neg_add_cancel,
-    ← neg_zero, resolvent_neg (hB.zero_mem_resolventSet_formGenerator hJ),
+      (TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff.1
+        (hB.neg_mem_continuousResolventSet_formOperator hJ)), neg_add_cancel,
+    ← neg_zero, resolvent_neg (hB.zero_mem_continuousResolventSet_formGenerator hJ),
     hB.resolvent_formGenerator_zero hJ]
 
 /-- **The form operator has compact resolvent** when `J` is compact. -/
 theorem hasCompactResolvent_formOperator (hB : IsCoercive B) (hJc : IsCompactOperator J)
     (hJ : DenseRange J) : (hB.formOperator J c).HasCompactResolvent :=
-  .of_isCompactOperator_resolvent (hB.neg_mem_resolventSet_formOperator hJ) (by
+  .of_isCompactOperator_resolvent (hB.neg_mem_continuousResolventSet_formOperator hJ) (by
     rw [hB.resolvent_formOperator_neg hJ]
     exact (hB.isCompactOperator_formSolutionOperator hJc).neg)
 
@@ -308,7 +308,7 @@ theorem mem_spectrum_formOperator_iff (hB : IsCoercive B) (hJc : IsCompactOperat
   · -- At `μ = -c` there is no spectrum, and coercivity rules out a nonzero solution.
     obtain rfl : μ = -c := by linarith
     refine iff_of_false (fun h ↦ (LinearPMap.mem_spectrum_iff _ _).1 h
-      (hB.neg_mem_resolventSet_formOperator hJ)) ?_
+      (hB.neg_mem_continuousResolventSet_formOperator hJ)) ?_
     rintro ⟨u, hu, h⟩
     obtain ⟨C, hC, hcoer⟩ := hB
     have hle := hcoer u
@@ -317,7 +317,7 @@ theorem mem_spectrum_formOperator_iff (hB : IsCoercive B) (hJc : IsCompactOperat
   · -- Otherwise the spectrum of `S⁻¹ - c` at `μ` is that of `S⁻¹` at `μ + c`, which for the
     -- compact operator `S` is the eigenvalue `(μ + c)⁻¹` of `S`.
     rw [LinearPMap.mem_spectrum_iff, formOperator_def, formGenerator_def, neg_neg,
-      TauCeti.LinearPMap.mem_resolventSet_subScalar_iff, ← LinearPMap.mem_spectrum_iff,
+      TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff, ← LinearPMap.mem_spectrum_iff,
       ContinuousLinearMap.mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue _
         (hB.formSolutionOperator_injective hJ) (hB.isCompactOperator_formSolutionOperator hJc) hμ,
       hB.hasEigenvalue_formSolutionOperator_iff J hμ]

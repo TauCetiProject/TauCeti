@@ -21,6 +21,10 @@ Along maps `σ` and `γ`, the derivative of `y ↦ F (σ y) (γ y)` is `F (σ x)
 derivative of `γ`, plus a commutator term from the motion of the operator. For a family `F` that is
 `C¹` near a compact set `S`, this term is bounded by `C ‖∂σ‖ ‖γ‖` whenever `σ x ∈ S`
 (`IsCompact.exists_forall_norm_fderiv_clm_apply_sub_le`).
+
+If a family `K` of left inverses of a family `L` is differentiable, differentiating
+`K y (L y v) = v` gives the derivative of `K` on the range of `L x`:
+`K' a (L x v) = -K x (L' a v)` (`HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id`).
 -/
 
 public section
@@ -90,3 +94,20 @@ theorem IsCompact.exists_forall_norm_fderiv_clm_apply_sub_le {Y : Type*} [Normed
     _ ≤ C * ‖fderiv 𝕜 σ x d‖ * ‖γ x‖ := by
         gcongr
         exact hC _ hσS
+
+/-- **The derivative of a family of left inverses on the range.** Let `K y` be a left inverse of
+`L y` for `y` near `x`, with `K` and `L` differentiable at `x`. Differentiating
+`K y (L y v) = v` gives `K' a (L x v) = -K x (L' a v)`. -/
+theorem HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id {K : X → F →L[𝕜] E}
+    {L : X → E →L[𝕜] F} {K' : X →L[𝕜] F →L[𝕜] E} {L' : X →L[𝕜] E →L[𝕜] F} {x : X}
+    (hK : HasFDerivAt K K' x) (hL : HasFDerivAt L L' x)
+    (hKL : ∀ᶠ y in nhds x, (K y).comp (L y) = .id 𝕜 E) (a : X) (v : E) :
+    K' a (L x v) = -K x (L' a v) := by
+  have h := hK.clm_apply (hL.clm_apply (hasFDerivAt_const v x))
+  have hc : HasFDerivAt (fun y ↦ K y (L y v)) (0 : X →L[𝕜] E) x :=
+    (hasFDerivAt_const v x).congr_of_eventuallyEq
+      (hKL.mono fun y hy ↦ by simpa using congr($hy v))
+  have h0 := congr($(h.unique hc) a)
+  simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.flip_apply, zero_apply, map_zero, zero_add] at h0
+  rw [eq_neg_iff_add_eq_zero, add_comm, h0]

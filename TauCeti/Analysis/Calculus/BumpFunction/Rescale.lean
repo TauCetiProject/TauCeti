@@ -34,8 +34,14 @@ derivative of any `C¹` compactly supported function is finite
 * `ContDiffBump.apply_eq_apply_smul_of_rOut_div_rIn_eq`,
   `ContDiffBump.normed_eq_mul_normed_smul_of_rOut_div_rIn_eq`: bumps with the same ratio of radii
   are rescalings of each other.
+* `ContDiffBump.integral_normed_smul_eq_of_rOut_div_rIn_eq`: integrating against a normalized bump
+  reduces to integrating against any other with the same ratio of radii after rescaling the
+  variable.
 * `ContDiffBump.fderiv_normed_apply_eq_of_rOut_div_rIn_eq`: the corresponding rescaling of the
   directional derivatives.
+* `ContDiffBump.fderiv_normed_eq_zero_of_norm_lt`,
+  `ContDiffBump.continuous_fderiv_normed_apply`: the derivative of a normalized bump vanishes on
+  the ball of its inner radius, and its directional derivatives are continuous.
 * `ContDiffBump.norm_fderiv_normed_le_of_rOut_div_rIn_eq`: the sup bound of the derivative of a
   normalized bump scales like `c ^ (n + 1)` under rescaling by `c`.
 * `ContDiffBump.lintegral_eNorm_mul_eNorm_fderiv_normed_apply_eq`: the first moment of a
@@ -48,7 +54,7 @@ public section
 noncomputable section
 
 open ContinuousLinearMap MeasureTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -75,6 +81,20 @@ theorem apply_eq_apply_smul_of_rOut_div_rIn_eq [HasContDiffBump E] (φ ψ : Cont
   rw [φ.apply, ψ.apply, h, sub_zero, sub_zero, smul_smul,
     show ψ.rIn⁻¹ * (ψ.rIn / φ.rIn) = φ.rIn⁻¹ by field_simp [ψ.rIn_pos.ne']]
 
+/-- A normalized bump is constant on the ball of its inner radius, so its derivative vanishes
+there. -/
+theorem fderiv_normed_eq_zero_of_norm_lt [HasContDiffBump E] [MeasurableSpace E] {μ : Measure E}
+    (η : ContDiffBump (0 : E)) {y : E} (hy : ‖y‖ < η.rIn) : fderiv ℝ (η.normed μ) y = 0 := by
+  have h : η.normed μ =ᶠ[𝓝 y] fun _ ↦ 1 / ∫ z, η z ∂μ := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hy)] with z hz
+    rw [normed_def, η.one_of_mem_closedBall (Metric.ball_subset_closedBall hz)]
+  rw [h.fderiv_eq, fderiv_const_apply]
+
+/-- The directional derivative `y ↦ ∂ᵥ η y` of a normalized bump is continuous. -/
+theorem continuous_fderiv_normed_apply [HasContDiffBump E] [MeasurableSpace E] {μ : Measure E}
+    (η : ContDiffBump (0 : E)) (v : E) : Continuous fun y ↦ fderiv ℝ (η.normed μ) y v :=
+  (η.contDiff_normed (n := 1)).continuous_fderiv_apply_const one_ne_zero v
+
 variable [FiniteDimensional ℝ E]
 
 /-- A normalized bump is a rescaling of any other normalized bump with the same ratio of radii:
@@ -90,6 +110,27 @@ theorem normed_eq_mul_normed_smul_of_rOut_div_rIn_eq [MeasurableSpace E] [BorelS
   rw [normed_def, normed_def, hint, apply_eq_apply_smul_of_rOut_div_rIn_eq φ ψ h]
   have := ψ.integral_pos (μ := μ)
   field_simp
+
+/-- Integrating against a normalized bump `φ.normed μ` is integrating against any other
+normalized bump `ψ.normed μ` with the same ratio of radii after rescaling the variable by
+`(ψ.rIn / φ.rIn)⁻¹`. -/
+theorem integral_normed_smul_eq_of_rOut_div_rIn_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+    (φ ψ : ContDiffBump (0 : E)) (h : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn) (f : E → F) :
+    ∫ t, φ.normed μ t • f t ∂μ =
+      ∫ s, ψ.normed μ s • f ((ψ.rIn / φ.rIn)⁻¹ • s) ∂μ := by
+  set c : ℝ := ψ.rIn / φ.rIn
+  have hc : 0 < c := div_pos ψ.rIn_pos φ.rIn_pos
+  set d := Module.finrank ℝ E
+  set g : E → F := fun s ↦ c ^ d • (ψ.normed μ s • f (c⁻¹ • s))
+  have hg (t : E) : φ.normed μ t • f t = g (c • t) := by
+    rw [normed_eq_mul_normed_smul_of_rOut_div_rIn_eq φ ψ h]
+    simp only [g, mul_smul, inv_smul_smul₀ hc.ne', c, d]
+  calc ∫ t, φ.normed μ t • f t ∂μ = ∫ t, g (c • t) ∂μ :=
+        integral_congr_ae (.of_forall hg)
+    _ = (c ^ d)⁻¹ • ∫ s, g s ∂μ := Measure.integral_comp_smul_of_nonneg μ g c (hR := hc.le)
+    _ = ∫ s, ψ.normed μ s • f (c⁻¹ • s) ∂μ := by
+        simp only [g, integral_smul, inv_smul_smul₀ (pow_pos hc d).ne']
 
 /-- The derivative of a normalized bump in a direction `v`, rescaled: with `c = ψ.rIn / φ.rIn`
 and `n = dim E`, `∂ᵥ (φ.normed μ) x = c ^ (n + 1) * ∂ᵥ (ψ.normed μ) (c • x)` whenever `φ` and `ψ`

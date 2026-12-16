@@ -41,6 +41,8 @@ field norm (`MulChar.thetaCharHom_algebraMap_eq_liftNorm`).
 
 * `MulChar.eq_one_of_thetaChar_algebraMap_eq_one`: if `T.thetaChar (|k| - 1) (algebraMap k K a)`
   is trivial on `kˣ`, then `a = 1`.
+* `MulChar.eq_one_of_injOn_rootsOfUnity`: a character `T` injective on the `(|k| - 1)`-th roots of
+  unity has trivial kernel on `kˣ`.
 * `MulChar.thetaCharHom_apply`:
   `T.thetaCharHom a y = T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`.
 * `MulChar.thetaCharHom_injective`, `MulChar.thetaCharHom_bijective`: injectivity and bijectivity
@@ -124,6 +126,19 @@ theorem thetaCharHom_apply (a : kˣ) (y : k) :
     T.thetaCharHom a y =
       T.thetaChar (Nat.card k - 1) (algebraMap k K a) (algebraMap k K y) := by
   simp [thetaCharHom]
+
+omit [Finite k] in
+variable {T} in
+/-- A character `T : MulChar K ℂ` injective on the `(|k| - 1)`-th roots of unity has trivial
+kernel on `kˣ`. -/
+theorem eq_one_of_injOn_rootsOfUnity (hT : Set.InjOn T {x | x ^ (Nat.card k - 1) = 1}) (x : kˣ)
+    (hx : T (algebraMap k K x) = 1) : x = 1 := by
+  let f : kˣ →* K := (algebraMap k K : k →* K).comp (Units.coeHom k)
+  have hf_sub : Set.range f ⊆ {x : K | x ^ (Nat.card k - 1) = 1} :=
+    Set.range_subset_iff.mpr (f.apply_pow_eq_one_of_card_eq (Nat.card_units k))
+  exact (injective_iff_map_eq_one (T.toMonoidHom.comp f)).mp
+    ((Set.InjOn.injective_iff _ hT hf_sub).mpr
+      ((algebraMap k K).injective.comp Units.val_injective)) x hx
 
 /-- When `T : MulChar K ℂ` has trivial kernel on `kˣ`, `T.thetaCharHom` is injective. -/
 theorem thetaCharHom_injective (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) :

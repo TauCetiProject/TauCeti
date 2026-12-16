@@ -156,7 +156,7 @@ lemma expAd_apply_self (x : L) (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) : exp
 @[simp]
 theorem expAd_symm (x : L) (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) :
     (expAd x hx).symm =
-      expAd (-x) fun y ↦ (hx y).imp fun _ ↦ ad_neg_pow_apply_eq_zero := by
+      expAd (-x) fun y ↦ (hx y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr := by
   ext y
   simp only [expAd, LieDerivation.taylorExp_symm, map_neg]
 

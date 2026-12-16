@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.NonspecialTwist
+public import TauCeti.AlgebraicGeometry.Curves.Nonspecial.Twist
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
 
 /-!

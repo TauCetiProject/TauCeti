@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
-import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.Riemannian.Basic

@@ -72,7 +72,7 @@ theorem smul_mem_orthogonalBilin_innerₛₗ (S : Submodule ℂ E) (a : A) {y : 
     a • y ∈ S.orthogonalBilin (CStarModule.innerₛₗ (A := A)) := by
   rw [Submodule.mem_orthogonalBilin] at hy ⊢
   intro x hx
-  rw [CStarModule.innerₛₗ_apply, CStarModule.inner_op_smul_right,
+  rw [CStarModule.innerₛₗ_apply, CStarModule.inner_smul_right,
     ← CStarModule.innerₛₗ_apply, hy x hx, mul_zero]
 
 end Algebraic

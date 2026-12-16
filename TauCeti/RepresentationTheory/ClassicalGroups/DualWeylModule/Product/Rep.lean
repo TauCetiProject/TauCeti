@@ -38,6 +38,12 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   Kronecker-product definition and entry formula as the product over `τ` of the one-place Schur
   matrix entries.
 * `TauCeti.DualWeylModule.prodSchurMatrix_map`: base change along any ring homomorphism `φ`.
+* `TauCeti.DualWeylModule.map_prodSchurMatrix_mvPolynomialX`: `prodSchurMatrix μ z` is obtained by
+  evaluating the universal integer-polynomial multi-place Schur matrix at `z`.
+* `TauCeti.DualWeylModule.continuous_prodSchurMatrix`: continuity of `prodSchurMatrix μ` over any
+  topological commutative ring.
+* `TauCeti.DualWeylModule.conjTranspose_prodSchurMatrix`: conjugate transpose identity for
+  `prodSchurMatrix μ z` over any commutative star ring.
 * `TauCeti.DualWeylModule.prodSchurMatrix_one`, `TauCeti.DualWeylModule.prodSchurMatrix_mul`,
   `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_mul_eq_det_pow_smul`,
   `TauCeti.DualWeylModule.prodSchurMatrix_smul`: identity, rectangular multiplicativity,
@@ -64,14 +70,15 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   **44** (1982), 207–278.
 
 Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur_apply_eq_prod`,
-`New.schur_map`, `New.schur_one`, `New.schur_mul_left`, `New.schur_mul_right`, `New.schur_smul`,
-`New.schur_diagonal`, `New.weylRep`, `New.weyl_character`) in `grh-lean`
+`New.schur_map`, `New.continuous_schur`, `New.schur_one`, `New.schur_mul_left`,
+`New.schur_mul_right`, `New.schur_smul`, `New.schur_diagonal`, `New.weylRep`,
+`New.weyl_character`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
-open Matrix
+open Matrix MvPolynomial
 
 namespace TauCeti
 
@@ -112,6 +119,47 @@ theorem prodSchurMatrix_map {S : Type*} [CommRing S] (μ : Φ → YoungDiagram) 
     (prodSchurMatrix μ z).map φ = prodSchurMatrix μ (fun τ ↦ (z τ).map φ) := by
   rw [prodSchurMatrix, map_kroneckerPi]
   simp only [prodSchurMatrix, schurMatrix_map]
+
+/-- **Integer polynomiality of multi-place Schur matrices.** The entries of `prodSchurMatrix μ z`
+are obtained by evaluating the universal integer-polynomial multi-place Schur matrix at the entries
+of `z`. -/
+theorem map_prodSchurMatrix_mvPolynomialX (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix μ fun τ ↦
+        Matrix.of fun b a ↦ (X (⟨τ, b, a⟩ : Σ τ : Φ, Fin (N' τ) × Fin (N τ)) :
+          MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (N τ)) ℤ)).map
+        (aeval fun ⟨τ, b, a⟩ ↦ z τ b a) =
+      prodSchurMatrix μ z := by
+  have h := prodSchurMatrix_map μ
+    (aeval (R := ℤ) fun ⟨τ, b, a⟩ ↦ z τ b a).toRingHom
+    (fun τ ↦ Matrix.of fun b a ↦ (X (⟨τ, b, a⟩ : Σ τ : Φ, Fin (N' τ) × Fin (N τ)) :
+      MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (N τ)) ℤ))
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
+  rw [h]
+  congr 1
+  ext τ b a
+  simp
+
+/-- **Continuity of multi-place Schur matrices.** Over any topological commutative ring,
+`prodSchurMatrix μ` depends continuously on the family of matrices `z`. -/
+theorem continuous_prodSchurMatrix [TopologicalSpace R] [IsTopologicalSemiring R]
+    (μ : Φ → YoungDiagram) :
+    Continuous (prodSchurMatrix (R := R) (N := N) (N' := N') μ) := by
+  refine continuous_pi fun T ↦ continuous_pi fun U ↦ ?_
+  simp only [prodSchurMatrix_apply]
+  have h : ∀ τ : Φ, Continuous (fun z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R ↦
+      schurMatrix (μ τ) (z τ) (T τ) (U τ)) := fun τ ↦
+    ((continuous_apply (U τ)).comp ((continuous_apply (T τ)).comp
+      (continuous_schurMatrix (R := R) (N := N τ) (N' := N' τ) (μ τ)))).comp (continuous_apply τ)
+  fun_prop
+
+/-- The conjugate transpose of a multi-place Schur matrix is the transpose of the multi-place Schur
+matrix of the entrywise conjugate family, over any commutative star ring `R`. -/
+theorem conjTranspose_prodSchurMatrix [StarRing R] (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix μ z)ᴴ = (prodSchurMatrix μ (fun τ ↦ (z τ).map star))ᵀ := by
+  simp only [prodSchurMatrix_def, conjTranspose_kroneckerPi, transpose_kroneckerPi,
+    conjTranspose_schurMatrix]
 
 /-- The multi-place Schur matrix of the identity family is the identity matrix. -/
 @[simp]

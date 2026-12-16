@@ -65,7 +65,8 @@ coordinates vanish. -/
 theorem mk_mem_jacobson_iff (h : IsAdmissibleIdeal I) (a : pathAlgebra k Q) :
     Ideal.Quotient.mk I a ∈ Ring.jacobson (pathAlgebra k Q ⧸ I) ↔ a ∈ arrowIdeal k Q := by
   rw [h.jacobson_eq_map_arrowIdeal, ← ker_quotientTrivialCoeff h.le_arrowIdeal,
-    RingHom.mem_ker, quotientTrivialCoeff_mk, ← RingHom.mem_ker, ker_trivialCoeff]
+    RingHom.mem_ker, RingHom.coe_coe, quotientTrivialCoeff_mk, ← ker_trivialCoeff, RingHom.mem_ker,
+    RingHom.coe_coe]
 
 /-- The radical square is the image of the square of the arrow ideal. -/
 theorem jacobson_sq_eq_map_arrowIdeal_sq (h : IsAdmissibleIdeal I) :

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.Matrix.Eigenvalues.Order
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
@@ -68,27 +68,23 @@ is Hermitian exactly when `B` is; otherwise both functional calculi are `0` by c
 theorem re_trace_cfc_le_of_le {f : ℝ → ℝ} {I : Set ℝ} (hf : MonotoneOn f I)
     {A B : Matrix ι ι 𝕜} (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
     RCLike.re (cfc f A).trace ≤ RCLike.re (cfc f B).trace := by
-  have hBA := (Matrix.le_iff.1 hAB).isHermitian
   by_cases hA : A.IsHermitian
   swap
   · -- Neither `A` nor `B = A + (B - A)` is Hermitian, so both sides are `0`.
-    have hB : ¬B.IsHermitian := fun hB ↦ hA (by simpa using hB.sub hBA)
+    have hB : ¬ IsSelfAdjoint B :=
+      mt (IsSelfAdjoint.iff_of_le hAB).mpr (mt isHermitian_iff_isSelfAdjoint.mpr hA)
     rw [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA),
-      cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
-  have hB : B.IsHermitian := by simpa using hA.add hBA
-  -- The sorted eigenvalues of `A` are at most those of `B`, by Loewner monotonicity.
-  have hle (k : Fin (Fintype.card ι)) : hA.eigenvalues₀ k ≤ hB.eigenvalues₀ k := by
-    refine LinearMap.IsSymmetric.eigenvalue_mono (isSymmetric_toEuclideanLin_iff.mpr hA)
-      (isSymmetric_toEuclideanLin_iff.mpr hB) finrank_euclideanSpace (fun x ↦ ?_) k
-    have h := (isPositive_toEuclideanLin_iff.2 hAB).re_inner_nonneg_left x
-    rwa [map_sub, LinearMap.sub_apply, inner_sub_left, map_sub, sub_nonneg] at h
+      cfc_apply_of_not_predicate B hB]
+  have hB : B.IsHermitian :=
+    isHermitian_iff_isSelfAdjoint.mpr ((IsSelfAdjoint.iff_of_le hAB).mp hA.isSelfAdjoint)
   have hmem {C : Matrix ι ι 𝕜} (hC : C.IsHermitian) (hCI : spectrum ℝ C ⊆ I)
       (k : Fin (Fintype.card ι)) : hC.eigenvalues₀ k ∈ I :=
-    hCI (by simpa only [hC.eigenvalues_apply_equivOfCardEq] using
-      hC.eigenvalues_mem_spectrum_real (Fintype.equivOfCardEq (Fintype.card_fin _) k))
+    hCI (hC.eigenvalues₀_mem_spectrum_real k)
   rw [hA.trace_cfc_eq_sum_eigenvalues₀, hB.trace_cfc_eq_sum_eigenvalues₀, map_sum, map_sum]
   simp only [RCLike.ofReal_re]
-  exact Finset.sum_le_sum fun k _ ↦ hf (hmem hA hAI k) (hmem hB hBI k) (hle k)
+  -- The sorted eigenvalues of `A` are at most those of `B`, by Loewner monotonicity.
+  exact Finset.sum_le_sum fun k _ ↦
+    hf (hmem hA hAI k) (hmem hB hBI k) (hA.eigenvalues₀_le_eigenvalues₀_of_le hAB k)
 
 /-- **Peierls's inequality.** If `f` is convex on `I` and `A` is a Hermitian matrix with
 spectrum in `I`, then `∑ᵢ f(⟨uᵢ, A uᵢ⟩) ≤ Tr f(A)` for the columns `uᵢ` of every unitary matrix

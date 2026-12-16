@@ -45,6 +45,7 @@ data; only their kernel-checked evaluations enter the proofs.
 ## Main declarations
 
 * `TauCeti.Sporadic.Co3.instIsMultiplyPretransitive`: the model is `2`-transitive.
+* `TauCeti.Sporadic.Co3.instIsPreprimitive`: the model is primitive.
 * `TauCeti.Sporadic.Co3.orbit_stabilizerChain_two`,
   `TauCeti.Sporadic.Co3.orbit_stabilizerChain_three`,
   `TauCeti.Sporadic.Co3.orbit_stabilizerChain_four`,
@@ -173,6 +174,10 @@ instance instIsMultiplyPretransitive : IsMultiplyPretransitive Co3 (Fin 276) 2 :
   refine ⟨⟨h⁻¹ * g, mul_mem (inv_mem hh) hg⟩, ?_, ?_⟩ <;>
     simp only [Subgroup.mk_smul, Equiv.Perm.smul_def, Equiv.Perm.mul_apply,
       Equiv.Perm.inv_eq_iff_eq, hgx, hgy, hhz, hht]
+
+/-- The ATLAS model of `Co₃` acts primitively on its 276 points. -/
+instance instIsPreprimitive : IsPreprimitive Co3 (Fin 276) :=
+  isPreprimitive_of_is_two_pretransitive instIsMultiplyPretransitive
 
 private theorem basePoint_injOn : Set.InjOn basePoint (Set.Iio 2) := by
   intro i hi j hj hij

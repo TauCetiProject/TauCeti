@@ -111,7 +111,7 @@ path components. -/
 theorem bijective_deRhamHom_zero : Function.Bijective (deRhamHom I M 0) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun u ↦ ?_⟩
   · refine (deRhamCohomologyZeroEquiv I M).map_eq_zero_iff.1 (LocallyConstant.ext fun x ↦ ?_)
-    rw [← singularCohomologyZeroEval_deRhamHom, hc, map_zero, LocallyConstant.zero_apply]
+    rw [← singularCohomologyZeroEval_deRhamHom, hc, map_zero, zero_apply]
   · -- The values of `u` are constant on path components, which are open in a manifold.
     have := I.locallyPathConnectedSpace_of_chartedSpace M
     have hu : IsLocallyConstant fun x ↦ singularCohomologyZeroEval (X := TopCat.of M) x u :=

@@ -152,7 +152,7 @@ theorem periodBaseChangeEquiv_tensorMap_baseChange (bS : Module.Basis ι R S)
   | tmul b w =>
     induction w using TensorProduct.inductionOn with
     | tmul s v => simp
-    | add _ _ hw₁ hw₂ => simp only [TensorProduct.tmul_add, map_add, Finsupp.add_apply, hw₁, hw₂]
+    | add _ _ hw₁ hw₂ => simp only [TensorProduct.tmul_add, map_add, add_apply, hw₁, hw₂]
   | add _ _ hx₁ hx₂ => simp [hx₁, hx₂]
 
 /-- `periodBaseChangeEquiv` intertwines scalar multiplication by `algebraMap R S r` on
@@ -259,7 +259,7 @@ noncomputable def periodInvariantsFilterBaseChangeEquiv (bS : Module.Basis ι R 
   map_smul' e x := by
     ext i
     simp only [SetLike.val_smul, ← algebraMap_smul B e, LinearEquiv.map_smul,
-      Finsupp.coe_smul, Pi.smul_apply, RingHom.id_apply, Finsupp.coe_mk]
+      FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply, Finsupp.coe_mk]
   left_inv x := Subtype.ext <| (periodBaseChangeEquiv B bS).injective <| by ext i; simp
   right_inv y := by ext i; simp
 

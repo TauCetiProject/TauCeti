@@ -53,11 +53,7 @@ private theorem norm_logDeriv_riemannZeta_reflected_le {s : ℂ} (hs : s.re ≤ 
   have htan : tan ((Real.pi : ℂ) * (1 - s) / 2) = cot (Real.pi * s / 2) := by
     simp [ht, tan_eq_sin_div_cos, cot_eq_cos_div_sin, sin_pi_div_two_sub, cos_pi_div_two_sub]
   have hright := norm_logDeriv_riemannZeta_le_of_le_re (by norm_num) hr
-  have harg : |arg (1 - s)| ≤ Real.pi / 2 := abs_arg_le_pi_div_two_iff.mpr (by linarith)
-  have hψ : ‖digamma (1 - s) - Complex.log (1 - s)‖ ≤ 5 / ‖1 - s‖ := by
-    have hd := norm_digamma_sub_log_le_of_abs_arg_le (s := 1 - s) (δ := Real.pi / 2)
-      (by positivity) (by linarith [Real.pi_pos]) (by linarith only [harg])
-    simpa [Real.cos_pi_div_two, show (1 + 4 : ℝ) = 5 by norm_num] using hd
+  have hψ := norm_digamma_sub_log_le_of_re_nonneg (s := 1 - s) (by linarith)
   have h1 : 1 ≤ ‖1 - s‖ := by linarith [re_le_norm (1 - s)]
   have hlog : ‖Complex.log (1 - s)‖ ≤ Real.log (‖s‖ + 2) + Real.pi := by
     calc

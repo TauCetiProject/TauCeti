@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.UniversalCentralExtension
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Centrality
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The Steinberg group as the universal central extension of `E(R)`

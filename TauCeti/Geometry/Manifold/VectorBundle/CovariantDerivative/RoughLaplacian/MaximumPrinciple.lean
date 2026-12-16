@@ -51,6 +51,8 @@ and the maximum principle gives `|α|² + |β|² ≤ 1 + 4 K / r` for `K ≥ 0`.
   `Δ |σ|² = 2 ∑ᵢ |∇_{eᵢ} σ|² - 2 ⟪∇*∇σ, σ⟫`.
 * `CovariantDerivative.IsMetricCompatible.sum_norm_sq_le_inner_roughLaplacian_of_isLocalMax`: at a
   local maximum of `|σ|`, `∑ᵢ |∇_{eᵢ} σ|² ≤ ⟪∇*∇σ, σ⟫`.
+* `CovariantDerivative.IsMetricCompatible.exists_forall_norm_le_and_inner_roughLaplacian_nonneg`:
+  on a compact boundaryless manifold, `⟪∇*∇σ, σ⟫ ≥ 0` at a maximum point of `|σ|`.
 * `CovariantDerivative.IsMetricCompatible.norm_sq_le_max_of_inner_roughLaplacian_add_le`: on a
   compact boundaryless manifold, `⟪∇*∇σ, σ⟫ + c |σ|⁴ ≤ K |σ|²` everywhere implies
   `|σ|² ≤ max 0 (K / c)` everywhere.
@@ -126,6 +128,21 @@ theorem sum_norm_sq_le_inner_roughLaplacian_of_isLocalMax (hcov : cov.IsMetricCo
   rw [hcov.laplaceBeltrami_norm_sq hσ x b] at hlap
   linarith
 
+/-- **The rough Laplacian at a maximum point of the norm.** On a nonempty compact boundaryless
+manifold, `|σ|` attains its maximum at some point `x₀`, and `⟪∇*∇σ, σ⟫ ≥ 0` there. -/
+theorem exists_forall_norm_le_and_inner_roughLaplacian_nonneg [CompactSpace M] [Nonempty M]
+    (hcov : cov.IsMetricCompatible) (hσ : CMDiff ∞ (T% σ)) :
+    ∃ x₀, (∀ y, ‖σ y‖ ≤ ‖σ x₀‖) ∧
+      0 ≤ ⟪cov.roughLaplacian (leviCivitaConnection I M) σ x₀, σ x₀⟫ := by
+  have hcont : Continuous fun y ↦ ‖σ y‖ := by
+    have h2 : Continuous fun y ↦ ‖σ y‖ ^ 2 := by
+      simpa only [real_inner_self_eq_norm_sq] using (hσ.inner_bundle hσ).continuous
+    simpa only [Real.sqrt_sq (norm_nonneg _)] using h2.sqrt
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty hcont.continuousOn
+  have hlap := hcov.sum_norm_sq_le_inner_roughLaplacian_of_isLocalMax hσ
+    (hx₀.isLocalMax Filter.univ_mem) (stdOrthonormalBasis ℝ (TangentSpace I x₀))
+  exact ⟨x₀, fun y ↦ hx₀ (Set.mem_univ y), (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hlap⟩
+
 /-- **The maximum principle bound for a section.** On a compact boundaryless manifold, if a smooth
 section `σ` satisfies `⟪∇*∇σ, σ⟫ + c |σ|⁴ ≤ K |σ|²` everywhere, with `c > 0`, then
 `|σ|² ≤ max 0 (K / c)` everywhere. For the spinor of a Seiberg–Witten solution the inequality is
@@ -135,23 +152,13 @@ theorem norm_sq_le_max_of_inner_roughLaplacian_add_le [CompactSpace M]
     (h : ∀ y, ⟪cov.roughLaplacian (leviCivitaConnection I M) σ y, σ y⟫ + c * ‖σ y‖ ^ 4 ≤
       K * ‖σ y‖ ^ 2) (x : M) :
     ‖σ x‖ ^ 2 ≤ max 0 (K / c) := by
-  -- `|σ|` attains its maximum at some point `x₀`.
-  have hcont : Continuous fun y ↦ ‖σ y‖ := by
-    have h2 : Continuous fun y ↦ ‖σ y‖ ^ 2 := by
-      simpa only [real_inner_self_eq_norm_sq] using (hσ.inner_bundle hσ).continuous
-    simpa only [Real.sqrt_sq (norm_nonneg _)] using h2.sqrt
-  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn ⟨x, Set.mem_univ x⟩ hcont.continuousOn
-  have hmax : IsLocalMax (fun y ↦ ‖σ y‖) x₀ := hx₀.isLocalMax Filter.univ_mem
-  -- There `⟪∇*∇σ, σ⟫ ≥ 0`, so `c |σ(x₀)|⁴ ≤ K |σ(x₀)|²`.
-  have hlap := hcov.sum_norm_sq_le_inner_roughLaplacian_of_isLocalMax hσ hmax
-    (stdOrthonormalBasis ℝ (TangentSpace I x₀))
-  have hpos : 0 ≤ ⟪cov.roughLaplacian (leviCivitaConnection I M) σ x₀, σ x₀⟫ :=
-    (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hlap
+  -- At a maximum point `x₀` of `|σ|`, `⟪∇*∇σ, σ⟫ ≥ 0`, so `c |σ(x₀)|⁴ ≤ K |σ(x₀)|²`.
+  have : Nonempty M := ⟨x⟩
+  obtain ⟨x₀, hx₀, hpos⟩ := hcov.exists_forall_norm_le_and_inner_roughLaplacian_nonneg hσ
   have hx₀' : c * (‖σ x₀‖ ^ 2) ^ 2 ≤ K * ‖σ x₀‖ ^ 2 := by
     have := h x₀
     nlinarith
-  have hle : ‖σ x‖ ^ 2 ≤ ‖σ x₀‖ ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) (hx₀ (Set.mem_univ x)) 2
+  have hle : ‖σ x‖ ^ 2 ≤ ‖σ x₀‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hx₀ x) 2
   refine hle.trans ?_
   rcases (sq_nonneg ‖σ x₀‖).eq_or_lt with h0 | h0
   · rw [← h0]

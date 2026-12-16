@@ -300,6 +300,13 @@ theorem subdivisionFace_mem
   (ofSubdivisionVertex K p).property
 
 omit [LinearOrder α] in
+/-- A vertex of the subdivision is determined by its face of `K`. -/
+theorem subdivisionFace_injective : Function.Injective (subdivisionFace K) := fun p q h ↦ by
+  have h' : ofSubdivisionVertex K p = ofSubdivisionVertex K q :=
+    Subtype.ext (by rwa [← subdivisionFace_def, ← subdivisionFace_def])
+  rw [← toLinearExtension_ofSubdivisionVertex K p, ← toLinearExtension_ofSubdivisionVertex K q, h']
+
+omit [LinearOrder α] in
 /-- A finite set of faces of `K` spans a face of the barycentric subdivision exactly when it is
 nonempty and every two of its faces are nested. -/
 theorem mem_orderedBarycentricSubdivision_iff
@@ -331,6 +338,26 @@ theorem subdivisionFace_subset_subdivisionFace_max'
   · exact subset_of_eq (congrArg (subdivisionFace K)
       (le_antisymm (s.le_max' p hp) (le_of_subdivisionFace_subset K h)))
 
+omit [LinearOrder α] in
+/-- A face of the barycentric subdivision has at most as many vertices as its largest vertex, as a
+face of `K`: its vertices are nested nonempty faces of that face, so they have distinct
+cardinalities between `1` and its cardinality. -/
+theorem card_le_card_subdivisionFace_max'
+    {s : Finset (LinearExtension (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex))}
+    (hs : s ∈ orderedBarycentricSubdivision K) (hne : s.Nonempty) :
+    s.card ≤ (subdivisionFace K (s.max' hne)).card := by
+  have hmaps : ∀ p ∈ s, (subdivisionFace K p).card ∈
+      Finset.Icc 1 (subdivisionFace K (s.max' hne)).card := fun p hp ↦
+    Finset.mem_Icc.2
+      ⟨Finset.card_pos.2 (K.isRelLowerSet_faces.prop_of_mem (subdivisionFace_mem K p)),
+        Finset.card_le_card (subdivisionFace_subset_subdivisionFace_max' K hs hp)⟩
+  have hinj : Set.InjOn (fun p ↦ (subdivisionFace K p).card) s := fun p hp q hq hpq ↦ by
+    refine subdivisionFace_injective K ?_
+    rcases ((mem_orderedBarycentricSubdivision_iff K).mp hs).2 p hp q hq with h | h
+    · exact Finset.eq_of_subset_of_card_le h hpq.ge
+    · exact (Finset.eq_of_subset_of_card_le h hpq.le).symm
+  simpa using Finset.card_le_card_of_injOn _ hmaps hinj
+
 /-- The barycenter of a face of `K` in the barycentric subdivision: the face itself, regarded as a
 vertex. -/
 def subdivisionBarycenter (τ : TauCeti.SetLike.Face K) :
@@ -345,10 +372,15 @@ theorem subdivisionFace_subdivisionBarycenter (τ : TauCeti.SetLike.Face K) :
   rw [subdivisionBarycenter, subdivisionFace_toLinearExtension]
 
 omit [LinearOrder α] in
+/-- Distinct faces of `K` have distinct barycenters in the barycentric subdivision. -/
+theorem subdivisionBarycenter_injective : Function.Injective (subdivisionBarycenter K) :=
+  fun σ τ h ↦ Subtype.ext (by simpa using congrArg (subdivisionFace K) h)
+
+omit [LinearOrder α] in
 /-- Barycenters of larger faces are larger in the linear extension of inclusion. -/
 theorem strictMono_subdivisionBarycenter : StrictMono (subdivisionBarycenter K) := fun σ τ h ↦
-  lt_of_le_of_ne (le_of_subdivisionFace_subset K (by simpa using h.le)) fun h' ↦ h.ne
-    (Subtype.ext (by simpa using congrArg (subdivisionFace K) h'))
+  lt_of_le_of_ne (le_of_subdivisionFace_subset K (by simpa using h.le)) fun h' ↦
+    h.ne (subdivisionBarycenter_injective K h')
 
 omit [LinearOrder α] in
 /-- A vertex of the barycentric subdivision can be adjoined to every face of the subdivision

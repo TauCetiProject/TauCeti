@@ -66,7 +66,7 @@ theorem isAbsolutelyIrreducible_of_isCoprime_charpoly_of_finrank_range_sub_le_on
       (fun _ hx ↦ σ.apply_mem_toSubmodule g₂ hx)).imp (fun h ↦ ?_) fun h ↦ ?_
     · exact Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_bot.symm)
     · exact Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_top.symm)
-  refine ⟨finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hirr fun f ↦ ?_⟩
+  refine hirr.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦ ?_
   -- `Commute` in `Module.End` is the equality of composites given by `isIntertwining'`.
   obtain ⟨a, ha⟩ :=
     (ρ g₁).exists_eq_smul_id_of_isCoprime_charpoly_of_finrank_range_sub_le_one_of_commute

@@ -53,8 +53,9 @@ public section
 
 open Ideal Module
 open scoped NumberField
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar
   fundamentalDiscriminantChar_isQuadratic)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.NumberField
 
@@ -83,10 +84,12 @@ theorem card_units_quotient_span_natCast_of_prime (hK : finrank ℚ K = 2) (p : 
     [hp : Fact p.Prime] :
     (Nat.card (𝓞 K ⧸ span {(p : 𝓞 K)})ˣ : ℤ) =
       (p - 1) *
-        (p - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK)
+        (p - fundamentalDiscriminantChar (NumberField.discr K)
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)
           p) := by
   have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.out.ne_zero
-  rcases fundamentalDiscriminantChar_isQuadratic (isFundamentalDiscr_discr hK) p with h | h | h
+  rcases fundamentalDiscriminantChar_isQuadratic
+    (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p with h | h | h
   · -- `p` ramifies: one prime above `p`, of norm `p`.
     have hmem := (Multiquadratic.fundamentalDiscriminantChar_discr_eq_zero_iff hK p).mp h
     have key := card_units_quotient_span_mul_pow_eq (K := K) hK (k := 1)
@@ -124,7 +127,8 @@ theorem card_units_quotient_span_natCast_mul_prod (hK : finrank ℚ K = 2) {f : 
     (Nat.card (𝓞 K ⧸ span {(f : 𝓞 K)})ˣ : ℤ) * ∏ p ∈ f.primeFactors, (p : ℤ) ^ 2 =
       f ^ 2 * ∏ p ∈ f.primeFactors,
         ((p : ℤ) - 1) *
-          (p - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK)
+          (p - fundamentalDiscriminantChar (NumberField.discr K)
+            (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)
             p) := by
   have h := congrArg (Nat.cast : ℕ → ℤ) (card_units_quotient_span_natCast_mul_prod_pow (K := K) hf)
   rw [hK] at h
@@ -138,23 +142,25 @@ theorem card_units_quotient_span_natCast_mul_prod (hK : finrank ℚ K = 2) {f : 
 /-- Explicit residue-unit count `#(𝓞 K ⧸ (2))ˣ = 2 - χ_D(2)` in a quadratic field. -/
 theorem card_units_quotient_span_two (hK : finrank ℚ K = 2) :
     (Nat.card (𝓞 K ⧸ span {(2 : 𝓞 K)})ˣ : ℤ) =
-      2 - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) 2 := by
+      2 - fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2 := by
   simpa using card_units_quotient_span_natCast_of_prime hK 2
 
 /-- Explicit residue-unit count `#(𝓞 K ⧸ (3))ˣ = 2 * (3 - χ_D(3))` in a quadratic field. -/
 theorem card_units_quotient_span_three (hK : finrank ℚ K = 2) :
     (Nat.card (𝓞 K ⧸ span {(3 : 𝓞 K)})ˣ : ℤ) =
       2 * (3 - fundamentalDiscriminantChar (NumberField.discr K)
-        (isFundamentalDiscr_discr hK) 3) := by
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 3) := by
   simpa using card_units_quotient_span_natCast_of_prime hK 3
 
 /-- Explicit residue-unit count `#(𝓞 K ⧸ (6))ˣ = 2 * (2 - χ_D(2)) * (3 - χ_D(3))` in a quadratic
 field. -/
 theorem card_units_quotient_span_six (hK : finrank ℚ K = 2) :
     (Nat.card (𝓞 K ⧸ span {(6 : 𝓞 K)})ˣ : ℤ) =
-      2 * (2 - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) 2) *
+      2 * (2 - fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2) *
         (3 - fundamentalDiscriminantChar (NumberField.discr K)
-          (isFundamentalDiscr_discr hK) 3) := by
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 3) := by
   have h := card_units_quotient_span_natCast_mul_prod hK (f := 6) (by decide)
   have hpf : (6 : ℕ).primeFactors = {2, 3} := by
     rw [show (6 : ℕ) = 2 * 3 from rfl, Nat.primeFactors_mul (by decide) (by decide),
@@ -168,7 +174,7 @@ theorem card_units_quotient_span_six (hK : finrank ℚ K = 2) :
 theorem card_units_quotient_span_eight (hK : finrank ℚ K = 2) :
     (Nat.card (𝓞 K ⧸ span {(8 : 𝓞 K)})ˣ : ℤ) =
       16 * (2 - fundamentalDiscriminantChar (NumberField.discr K)
-        (isFundamentalDiscr_discr hK) 2) := by
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) 2) := by
   have h := card_units_quotient_span_natCast_mul_prod hK (f := 8) (by decide)
   have hpf : (8 : ℕ).primeFactors = {2} :=
     Nat.primeFactors_prime_pow (k := 3) (by decide) Nat.prime_two

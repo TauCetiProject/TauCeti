@@ -124,13 +124,6 @@ private theorem map_graphFrame_one (hK : ∀ z, K (Complex.I • z) = -(Complex.
   congr 1
   ext p <;> simp [graphFrame_apply, add_comm]
 
-/-- The frame with `c = 0` is `id × P`, with `P` the complex-linear part. -/
-private theorem graphFrame_zero {X : Type*} (Ψ : X → E →L[ℝ] E)
-    (hsymp : ∀ x u v, (⟪Ψ x u, Ψ x v⟫_ℂ).im = (⟪u, v⟫_ℂ).im) (x : X) :
-    graphFrame K Ψ hsymp 0 x =
-      (ContinuousLinearEquiv.refl ℂ E).prodCongr ((Ψ x).complexLinearPartEquiv (hsymp x)) := by
-  ext p <;> simp [graphFrame_apply]
-
 /-- The frames of a closed loop agree at its two ends. -/
 private theorem graphFrame_zero_eq_one {Ψ : I → E →L[ℝ] E}
     (hsymp : ∀ t u v, (⟪Ψ t u, Ψ t v⟫_ℂ).im = (⟪u, v⟫_ℂ).im) (hΨ01 : Ψ 0 = Ψ 1) (c : ℂ) :

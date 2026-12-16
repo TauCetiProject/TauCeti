@@ -66,6 +66,7 @@ models are chosen to agree on the earlier cells, so they assemble to a single mo
 * `TauCeti.exists_rowFiniteTwistedDifferential_eq_of_forall_mem_supported`: relative boundaries
   with target in the stages of a filtration, from the generators of rank `< k`, give relative
   boundaries with target in the union.
+* `TauCeti.wellFounded_mem_support_sum`: the extension of a semi-free base model is semi-free.
 
 ## References
 
@@ -580,5 +581,25 @@ theorem exists_rowFiniteTwistingCocycle_sum_of_forall_exists (hM : IsDGLeftModul
     obtain ⟨f', w', -, hw', hDf', hfw'⟩ := (hfin k).exists_eq f w
       (subset_below_iff.2 fun x hx ↦ (mem_supported A f).1 hf hx) hDf hfw hw
     exact ⟨f', w', hw', hDf', hfw'⟩
+
+/-- **The extension of a semi-free base model is semi-free.** Let `m` be rows on `P ⊕ G` whose
+rows of the base generators are the rows `m₀` relabelled along `Sum.inl`, and whose rows of the
+cells only involve base generators and cells of lower stage, as for the model of
+`TauCeti.exists_rowFiniteTwistingCocycle_sum_of_forall_exists`. If the row relation of `m₀` is
+well-founded, so is the row relation of `m`: it lies in the lexicographic order of the sum, with
+the base generators first and the cells ordered by stage. -/
+theorem wellFounded_mem_support_sum {m₀ : P → P →₀ A}
+    (hm₀ : WellFounded fun y x ↦ y ∈ (m₀ x).support) (st : G → ℕ) {m : P ⊕ G → P ⊕ G →₀ A}
+    (hm : ∀ p, m (.inl p) = mapDomain Sum.inl (m₀ p))
+    (hlt : ∀ x y, .inr y ∈ (m (.inr x)).support → st y < st x) :
+    WellFounded fun y x ↦ y ∈ (m x).support := by
+  classical
+  refine Subrelation.wf (fun {y x} hyx ↦ ?_) (Sum.lex_wf hm₀ (InvImage.wf st wellFounded_lt))
+  rcases x with p | x
+  · rw [hm] at hyx
+    obtain ⟨q, hq, rfl⟩ := Finset.mem_image.1 (mapDomain_support hyx)
+    exact Sum.Lex.inl hq
+  · rcases y with q | y
+    exacts [Sum.Lex.sep q x, Sum.Lex.inr (hlt x y hyx)]
 
 end TauCeti

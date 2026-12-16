@@ -56,6 +56,11 @@ def cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℕ :=
 theorem cutoffWeight_def (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.cutoffWeight τ = (if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁) := (rfl)
 
+/-- The direction weights as a function: `b` on the sparse places and `xb/x₁` elsewhere. -/
+theorem cutoffWeight_eq_ite :
+    D.cutoffWeight = fun τ ↦ if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁ :=
+  funext D.cutoffWeight_def
+
 /-- The cyclotomic order divides every direction weight. -/
 theorem order_dvd_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     P.q₁ (22 * D.e) ∣ D.cutoffWeight τ :=
@@ -65,6 +70,11 @@ theorem order_dvd_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
 theorem cutoffWeight_mem_Icc (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.cutoffWeight τ ∈ Set.Icc (x * D.b / D.x₁) D.b :=
   (dvd_and_cutoffWeight_mem_Icc (τ ∈ D.bPlaces) D.x_le_x₁_and_x₁_le_b.1 D.order_mul_dvd_b).2
+
+/-- Every direction weight is at least `1`. -/
+theorem one_le_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : 1 ≤ D.cutoffWeight τ :=
+  (Nat.div_pos (D.x_le_x₁_and_x₁_le_b.2.trans (Nat.le_mul_of_pos_left _ D.x_pos))
+    D.x₁_pos).trans_le (D.cutoffWeight_mem_Icc τ).1
 
 /-- The natural-number jet order agrees with the real weights in the two-cutoff prime sum. -/
 theorem cast_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
@@ -80,6 +90,12 @@ theorem cast_cutoffWeight_mem_Icc (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
   refine ⟨?_, Nat.cast_le.mpr (h.2.trans (Nat.le_mul_of_pos_left _ D.x_pos))⟩
   rw [← Nat.cast_div_charZero D.x₁_dvd_mul_b]
   exact Nat.cast_le.mpr h.1
+
+/-- Multiplying any direction weight by the second cutoff covers the full order `xb`. -/
+theorem cast_mul_b_le_x₁_mul_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    ((x * D.b : ℕ) : ℝ) ≤ D.x₁ * D.cutoffWeight τ := by
+  rw [mul_comm (D.x₁ : ℝ)]
+  exact (div_le_iff₀ (Nat.cast_pos.mpr D.x₁_pos)).mp (D.cast_cutoffWeight_mem_Icc τ).1
 
 /-- The level window gives a lower bound for `log N` in terms of the mean logarithmic
 cutoff weight, auxiliary level and host root discriminant. -/

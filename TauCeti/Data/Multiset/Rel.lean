@@ -24,7 +24,9 @@ element of `s`, the elements of `t` related to it; when `s` and `t` have the sam
 counts alone suffice (`Multiset.rel_iff_forall_countP_eq_count_and_card_eq`), because these counts
 and the number of unrelated elements of `t` add up to the cardinality of `t`
 (`Multiset.sum_countP_add_countP_eq_card`). Lifted relations compose (`Multiset.Rel.comp`), as
-matchings do.
+matchings do. A matching that pairs elements satisfying `p` with elements satisfying `q`, and the
+other elements with each other, shows that `p` and `q` hold equally often
+(`Multiset.Rel.countP_eq_countP`).
 -/
 
 public section
@@ -137,5 +139,16 @@ theorem Rel.comp {γ : Type*} {r' : β → γ → Prop} {s : Multiset α} {t : M
     obtain ⟨a, as, ha, has, rfl⟩ := rel_cons_right.1 h₁
     obtain ⟨b, bs, hb, hbs, rfl⟩ := rel_cons_left.1 h₂
     exact (ih has hbs).cons ⟨x, ha, hb⟩
+
+/-- If `s` and `t` are paired off by `r`, and each pair related by `r` has `p` on the left exactly
+when it has `q` on the right, then `p` holds for as many elements of `s` as `q` holds for
+elements of `t`. -/
+theorem Rel.countP_eq_countP {p : α → Prop} {q : β → Prop} [DecidablePred p] [DecidablePred q]
+    {s : Multiset α} {t : Multiset β} (h : Rel r s t)
+    (hpq : ∀ a ∈ s, ∀ b ∈ t, r a b → (p a ↔ q b)) : countP p s = countP q t := by
+  have hmap : s.map (fun a => decide (p a)) = t.map (fun b => decide (q b)) :=
+    rel_eq.1 (rel_map.2 (h.mono fun a ha b hb hab => decide_eq_decide.2 (hpq a ha b hb hab)))
+  simpa only [countP_map, decide_eq_true_eq, ← countP_eq_card_filter] using
+    congrArg (countP (· = true)) hmap
 
 end Multiset

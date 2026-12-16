@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Segment
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Normed.Module.Ray
-public import Mathlib.Topology.Order.Compact
 public import TauCeti.LinearAlgebra.Ray
-import Mathlib.Tactic.FunProp
+import TauCeti.Analysis.Convex.Topology
 
 /-!
 # Norm estimates and partitions of rays
@@ -20,8 +19,11 @@ vanishes at every earlier point. For a map into a normed additive group, this va
 follows from monotonicity of the norm. No compatibility between the norm and scalar
 multiplication is needed.
 
-For vectors on distinct rays, the difference of nonnegative multiples controls the sum of
-the coefficients. This gives a uniform separation estimate for the two outgoing rays.
+For vectors on distinct rays, the norm of the difference of nonnegative multiples controls the
+sum of the coefficients, with a constant depending only on the two vectors.
+
+In a real normed space, the segment between two points of a ray keeps any lower bound on the norm
+of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
 
 ## Main results
 
@@ -29,6 +31,8 @@ the coefficients. This gives a uniform separation estimate for the two outgoing 
   is nondecreasing.
 * `TauCeti.exists_mul_add_le_norm_sub_of_not_sameRay`: distinct rays have a uniform
   lower bound for differences of nonnegative multiples.
+* `SameRay.le_norm_smul_add_smul`: a convex combination of two points of a ray of norm at least
+  `r` has norm at least `r`.
 -/
 
 public section
@@ -62,11 +66,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 below by a positive constant times the sum of the coefficients. -/
 theorem exists_mul_add_le_norm_sub_of_not_sameRay {v₁ v₂ : E} (h : ¬ SameRay ℝ v₁ v₂) :
     ∃ m > 0, ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → m * (a + b) ≤ ‖a • v₁ - b • v₂‖ := by
-  have hc : IsCompact (segment ℝ v₁ (-v₂)) := by
-    rw [segment_eq_image]
-    exact isCompact_Icc.image (by fun_prop)
-  obtain ⟨z, hz, hmin⟩ := hc.exists_isMinOn ⟨v₁, left_mem_segment ℝ v₁ (-v₂)⟩
-    continuous_norm.continuousOn
+  obtain ⟨z, hz, hmin⟩ := (isCompact_segment ℝ v₁ (-v₂)).exists_isMinOn
+    ⟨v₁, left_mem_segment ℝ v₁ (-v₂)⟩ continuous_norm.continuousOn
   have hz0 : z ≠ 0 := by
     intro heq
     have hr : SameRay ℝ (-v₁) (-v₂) := by
@@ -87,3 +88,21 @@ theorem exists_mul_add_le_norm_sub_of_not_sameRay {v₁ v₂ : E} (h : ¬ SameRa
 end Separation
 
 end TauCeti
+
+namespace SameRay
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x y : E} {a b r : ℝ}
+
+/-- **The segment between two points of a ray keeps a lower bound on the norm.** If `x` and `y`
+lie on the same ray and both have norm at least `r`, then so does every convex combination
+`a • x + b • y`. -/
+theorem le_norm_smul_add_smul (h : SameRay ℝ x y) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
+    (hx : r ≤ ‖x‖) (hy : r ≤ ‖y‖) : r ≤ ‖a • x + b • y‖ := by
+  rw [((h.nonneg_smul_left ha).nonneg_smul_right hb).norm_add, norm_smul_of_nonneg ha,
+    norm_smul_of_nonneg hb]
+  have hr : r = a * r + b * r := by rw [← add_mul, hab, one_mul]
+  have h₁ := mul_le_mul_of_nonneg_left hx ha
+  have h₂ := mul_le_mul_of_nonneg_left hy hb
+  linarith
+
+end SameRay

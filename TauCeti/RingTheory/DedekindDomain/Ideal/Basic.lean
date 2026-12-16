@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Complements on ideals of a Dedekind domain
@@ -36,6 +37,10 @@ The carrier `IsDedekindDomain.HeightOneSpectrum.primeIdealPow` represents prime 
 ideals over any integral domain, with injectivity in the exponent over a Dedekind domain.
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
+An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime (point of
+`HeightOneSpectrum`) containing `I`
+(`Ideal.Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem`, in any commutative ring); this is
+the nonzero-ideal case of `Ideal.Quotient.isUnit_mk_iff_forall_isPrime`.
 A nonzero ideal lies in only finitely many height-one primes (`Ideal.finite_heightOneSpectrum_le`),
 and so does a nonzero element (`TauCeti.finite_setOf_mem_asIdeal`);
 their intersection is its radical (`Ideal.iInf_heightOneSpectrum_eq_radical`, in any commutative
@@ -59,8 +64,10 @@ input to the adic-valuation transport in
 [AINTLIB](https://github.com/CBirkbeck/AINTLIB) (Apache-2.0), commit `513e83879e2f`,
 `projects/HasseWeil/HasseWeil/WeilPairing/DivisorGalois.lean`. The inverse transport
 `(equivOfRingEquiv e).symm` is `Ideal.comap e` on underlying ideals
-(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm`). The transport sends the
-identity, inverses and composites to the identity, inverses and composites
+(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm`); a natural number lies in
+the transported prime exactly when it lies in the prime itself
+(`IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_equivOfRingEquiv_iff`). The transport
+sends the identity, inverses and composites to the identity, inverses and composites
 (`IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_refl`,
 `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_symm`,
 `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_trans`), so `equivOfRingEquiv e.symm` carries
@@ -117,10 +124,7 @@ variable {R R' : Type*} [CommSemiring R] [CommSemiring R']
 /-- Divisibility of ideals is unchanged by pushing forward along a ring isomorphism: `Ideal.map e`
 and `Ideal.map e.symm` are mutually inverse homomorphisms of the semirings of ideals. -/
 theorem map_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (I J : Ideal R) :
-    Ideal.map e I ∣ Ideal.map e J ↔ I ∣ J := by
-  -- `Ideal.map` sees `e` through `FunLike`, so `e` and its `RingHom` coercion give the same ideal;
-  -- passing to the coercion is what lets `Ideal.mapHom` carry the divisibility.
-  change Ideal.map (e : R →+* R') I ∣ Ideal.map (e : R →+* R') J ↔ I ∣ J
+    Ideal.map (e : R →+* R') I ∣ Ideal.map (e : R →+* R') J ↔ I ∣ J := by
   refine ⟨fun h ↦ ?_, fun h ↦ by
     simpa only [mapHom_apply] using map_dvd (mapHom (e : R →+* R')) h⟩
   simpa only [mapHom_apply, Ideal.map_of_equiv] using
@@ -129,7 +133,7 @@ theorem map_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (I J : Ideal R) :
 /-- The prime-power divisibility `p ^ n ∣ I` is unchanged by pushing forward along a ring
 isomorphism. -/
 theorem map_pow_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (p I : Ideal R) (n : ℕ) :
-    (Ideal.map e p) ^ n ∣ Ideal.map e I ↔ p ^ n ∣ I := by
+    (Ideal.map (e : R →+* R') p) ^ n ∣ Ideal.map (e : R →+* R') I ↔ p ^ n ∣ I := by
   rw [← Ideal.map_pow]
   exact map_dvd_map_iff_of_ringEquiv e (p ^ n) I
 
@@ -143,7 +147,8 @@ variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedek
 isomorphism: the number of times `Ideal.map e p` divides `Ideal.map e I` is the number of times
 `p` divides `I`. The identity also holds, with both sides `0`, when `p` is not prime or `I = ⊥`. -/
 theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
-    (Associates.mk (Ideal.map e p)).count (Associates.mk (Ideal.map e I)).factors =
+    (Associates.mk (Ideal.map (e : R →+* R') p)).count
+        (Associates.mk (Ideal.map (e : R →+* R') I)).factors =
       (Associates.mk p).count (Associates.mk I).factors := by
   classical
   by_cases hI : I = ⊥
@@ -151,15 +156,16 @@ theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
     rw [Ideal.map_bot]
     simp only [← zero_eq_bot, Associates.mk_zero, Associates.factors_zero, Associates.count_top]
   by_cases hp : Prime p
-  · have hpmap := Ideal.map_prime_of_equiv e hp hp.ne_zero
+  · have hpmap : Prime (Ideal.map (e : R →+* R') p) := Ideal.map_prime_of_equiv e hp hp.ne_zero
     have hI0 : I ≠ 0 := by simpa only [zero_eq_bot] using hI
-    have hmkImap : Associates.mk (Ideal.map e I) ≠ 0 := Associates.mk_ne_zero.mpr
-      (by simpa only [ne_eq, zero_eq_bot, map_eq_bot_iff_of_injective e.injective] using hI)
+    have hmkImap : Associates.mk (Ideal.map (e : R →+* R') I) ≠ 0 := Associates.mk_ne_zero.mpr
+      (by simpa only [ne_eq, zero_eq_bot,
+        map_eq_bot_iff_of_injective (f := (e : R →+* R')) e.injective] using hI)
     have hmkI : Associates.mk I ≠ 0 := Associates.mk_ne_zero.mpr hI0
     -- Both counts are pinned by the same `n ≤ ·` characterisation, through
     -- `prime_pow_dvd_iff_le`.
-    have key : ∀ n : ℕ, n ≤ (Associates.mk (Ideal.map e p)).count
-          (Associates.mk (Ideal.map e I)).factors ↔
+    have key : ∀ n : ℕ, n ≤ (Associates.mk (Ideal.map (e : R →+* R') p)).count
+          (Associates.mk (Ideal.map (e : R →+* R') I)).factors ↔
         n ≤ (Associates.mk p).count (Associates.mk I).factors := fun n ↦ by
       rw [← Associates.prime_pow_dvd_iff_le hmkImap
           (Associates.irreducible_mk.mpr hpmap.irreducible),
@@ -169,7 +175,7 @@ theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
       exact map_pow_dvd_map_iff_of_ringEquiv e p I n
     exact le_antisymm ((key _).mp le_rfl) ((key _).mpr le_rfl)
   · -- Neither `p` nor `Ideal.map e p` is prime, so both counts are the junk value `0`.
-    have hp' : ¬ Prime (Ideal.map e p) := fun h ↦ hp <| by
+    have hp' : ¬ Prime (Ideal.map (e : R →+* R') p) := fun h ↦ hp <| by
       have := Ideal.map_prime_of_equiv e.symm h h.ne_zero
       -- `Ideal.map_prime_of_equiv` states `Ideal.map` through the isomorphism class coercion; read
       -- it through `RingHom` coercions, as `Ideal.map_of_equiv` is stated.
@@ -277,10 +283,28 @@ read the intermediate step off from that. Only injectivity of the *lower* map is
 producing `J` plays no role, so it does not appear. -/
 theorem ne_bot_of_comap_ne_bot {R S F : Type*} [Semiring R] [Semiring S] [FunLike F R S]
     [RingHomClass F R S] (f : F) (hf : Function.Injective f) {J : Ideal S}
-    (h : J.comap f ≠ ⊥) : J ≠ ⊥ :=
-  fun h0 ↦ h (h0 ▸ comap_bot_of_injective f hf)
+    (h : J.comap (f : R →+* S) ≠ ⊥) : J ≠ ⊥ :=
+  fun h0 ↦ h (h0 ▸ comap_bot_of_injective (f : R →+* S) hf)
 
 end Injective
+
+section Units
+
+open _root_.IsDedekindDomain
+
+/-- An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime
+containing `I`. For `I = (2)` in a Dedekind domain, the units modulo `2` are the elements outside
+every dyadic prime. The hypothesis `I ≠ ⊥` is needed: in a field the zero ideal lies in no nonzero
+prime, but `0` is not a unit. -/
+theorem Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem {R : Type*} [CommRing R]
+    {I : Ideal R} (hI : I ≠ ⊥) {x : R} :
+    IsUnit (Quotient.mk I x) ↔ ∀ v : HeightOneSpectrum R, I ≤ v.asIdeal → x ∉ v.asIdeal := by
+  -- every prime containing the nonzero ideal `I` is nonzero
+  rw [Quotient.isUnit_mk_iff_forall_isPrime]
+  exact ⟨fun h v ↦ h v.asIdeal v.isPrime, fun h p hp hIp ↦
+    h ⟨p, hp, fun h0 ↦ hI (le_bot_iff.1 (h0 ▸ hIp))⟩ hIp⟩
+
+end Units
 
 end Ideal
 
@@ -363,25 +387,29 @@ variable {R R' : Type*} [CommRing R] [CommRing R']
 /-- Mathlib's transport `equivOfRingEquiv e` of height one primes along a ring isomorphism `e`
 pushes the underlying ideal forward: `(equivOfRingEquiv e v).asIdeal = Ideal.map e v.asIdeal`. -/
 theorem asIdeal_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) :
-    (equivOfRingEquiv e v).asIdeal = Ideal.map e v.asIdeal := by
-  ext x
-  -- `equivOfRingEquiv` transports a prime by comapping along `e.symm`, so membership in its ideal
-  -- is by definition membership of `e.symm x`, and the two descriptions agree by
-  -- `Ideal.symm_apply_mem_of_equiv_iff`.
-  change e.symm x ∈ v.asIdeal ↔ x ∈ Ideal.map e v.asIdeal
-  exact Ideal.symm_apply_mem_of_equiv_iff
+    (equivOfRingEquiv e v).asIdeal = Ideal.map (e : R →+* R') v.asIdeal :=
+  -- `equivOfRingEquiv` transports a prime by comapping along `e.symm`, and `Ideal.comap_symm`
+  -- identifies that comap with the pushforward along `e`.
+  Ideal.comap_symm e
 
 /-- The inverse transport `(equivOfRingEquiv e).symm` pulls the underlying ideal back along `e`:
 `((equivOfRingEquiv e).symm w).asIdeal = Ideal.comap e w.asIdeal`. -/
 theorem asIdeal_equivOfRingEquiv_symm (e : R ≃+* R') (w : HeightOneSpectrum R') :
     ((equivOfRingEquiv e).symm w).asIdeal = Ideal.comap e w.asIdeal := rfl
 
+/-- A natural number lies in the transport of `v` along a ring isomorphism `e` exactly when it lies
+in `v`, since `e` fixes the natural numbers: `v` and `equivOfRingEquiv e v` lie over the same
+rational prime. -/
+theorem natCast_mem_asIdeal_equivOfRingEquiv_iff (e : R ≃+* R') (v : HeightOneSpectrum R)
+    (n : ℕ) : (n : R') ∈ (equivOfRingEquiv e v).asIdeal ↔ (n : R) ∈ v.asIdeal := by
+  rw [asIdeal_equivOfRingEquiv]
+  simpa using Ideal.apply_mem_of_equiv_iff (I := v.asIdeal) (f := e) (x := (n : R))
+
 /-- The identity ring isomorphism induces the identity on height one primes. -/
 @[simp]
 theorem equivOfRingEquiv_refl : equivOfRingEquiv (RingEquiv.refl R) = Equiv.refl _ :=
   Equiv.ext fun v ↦ HeightOneSpectrum.ext <| by
-    rw [asIdeal_equivOfRingEquiv, Equiv.refl_apply, ← Ideal.map_coe, RingEquiv.toRingHom_refl,
-      Ideal.map_id]
+    rw [asIdeal_equivOfRingEquiv, Equiv.refl_apply, RingEquiv.toRingHom_refl, Ideal.map_id]
 
 /-- Inverting the ring isomorphism inverts the induced bijection of height one primes. -/
 @[simp]
@@ -396,8 +424,7 @@ theorem equivOfRingEquiv_trans {R'' : Type*} [CommRing R''] (e : R ≃+* R') (e'
     equivOfRingEquiv (e.trans e') = (equivOfRingEquiv e).trans (equivOfRingEquiv e') :=
   Equiv.ext fun v ↦ HeightOneSpectrum.ext <| by
     rw [Equiv.trans_apply, asIdeal_equivOfRingEquiv, asIdeal_equivOfRingEquiv,
-      asIdeal_equivOfRingEquiv, ← Ideal.map_coe, ← Ideal.map_coe e', ← Ideal.map_coe e,
-      Ideal.map_map, RingEquiv.toRingHom_trans]
+      asIdeal_equivOfRingEquiv, Ideal.map_map, RingEquiv.toRingHom_trans]
 
 /-- If `equivOfRingEquiv e` carries a set `S` of height one primes onto `S'`, then
 `equivOfRingEquiv e.symm` carries `S'` back onto `S`. -/
@@ -497,13 +524,14 @@ along `e : R ≃+* A` is prime to `T` exactly when the ideal itself is prime to 
 under the induced bijection of height-one spectra. -/
 theorem isPrimeTo_comap_iff {A : Type*} [CommRing A] (e : R ≃+* A)
     {I : Ideal A} {T : Set (HeightOneSpectrum R)} :
-    IsPrimeTo (I.comap e) T ↔ IsPrimeTo I (HeightOneSpectrum.equivOfRingEquiv e '' T) := by
-  have hbot : I.comap e = ⊥ ↔ I = ⊥ := by
+    IsPrimeTo (I.comap (e : R →+* A)) T ↔
+      IsPrimeTo I (HeightOneSpectrum.equivOfRingEquiv e '' T) := by
+  have hbot : I.comap (e : R →+* A) = ⊥ ↔ I = ⊥ := by
     rw [← Ideal.map_symm, Ideal.map_eq_bot_iff_of_injective e.symm.injective]
   have hdvd (𝔭 : HeightOneSpectrum R) :
-      𝔭.asIdeal ∣ I.comap e ↔ (HeightOneSpectrum.equivOfRingEquiv e 𝔭).asIdeal ∣ I := by
+      𝔭.asIdeal ∣ I.comap (e : R →+* A) ↔ (HeightOneSpectrum.equivOfRingEquiv e 𝔭).asIdeal ∣ I := by
     rw [← Ideal.map_dvd_map_iff_of_ringEquiv e, ← HeightOneSpectrum.asIdeal_equivOfRingEquiv,
-      Ideal.map_comap_of_surjective e e.surjective I]
+      Ideal.map_comap_of_surjective (e : R →+* A) e.surjective I]
   simp only [isPrimeTo_iff, ne_eq, hbot, Set.forall_mem_image, hdvd]
 
 /-- The intersection of the height-one primes containing a nonzero ideal `I` is the radical of
