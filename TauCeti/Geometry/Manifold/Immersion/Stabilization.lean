@@ -119,8 +119,8 @@ theorem stabilizationTrack_pi_div_two (e₀ e₁ : M → V) (x : M) :
 /-- The stabilization track stays at `(e₀ x, 0)` at a point `x` where `e₀` and `e₁` agree. -/
 theorem stabilizationTrack_of_eq {e₀ e₁ : M → V} {x : M} (h : e₀ x = e₁ x) (θ : ℝ) :
     stabilizationTrack e₀ e₁ θ x = (e₀ x, 0) := by
-  simp only [stabilizationTrack_apply, h, sub_self, smul_zero, ← add_smul, sin_sq_add_cos_sq,
-    add_comm (cos θ ^ 2), one_smul]
+  simp only [stabilizationTrack_apply, h, sub_self, smul_zero, ← add_smul, cos_sq_add_sin_sq,
+    one_smul]
 
 /-- Carrying a coordinate `h` along, the stabilization track is injective at every time when
 `e₀` and `e₁` are, jointly with `h`. -/
