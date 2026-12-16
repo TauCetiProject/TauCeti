@@ -7,13 +7,17 @@ module
 
 public import TauCeti.Algebra.TensorProduct.Module
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
 # External tensor products of bimodules
 
 The tensor product of two modules over separate algebras has the external action of the tensor
-product algebra. For bimodules, transporting the tensor of the right actions along the opposite
-algebra equivalence gives commuting left and right actions on the external product.
+product algebra. If both factors act through all endomorphisms of nonzero finite-dimensional
+vector spaces over a field, their external tensor product is simple. For bimodules, transporting
+the tensor of the right actions along the opposite algebra equivalence gives commuting left
+and right actions on the external product.
 -/
 
 public section
@@ -56,6 +60,11 @@ scoped instance (priority := 1200) leftSMul : SMul C (N ⊗[k] P) :=
 right module. -/
 scoped instance (priority := 1200) rightSMul : SMul Cᵐᵒᵖ (M ⊗[k] L) :=
   (rightAction k A B M L).toDistribMulAction.toDistribSMul.toSMul
+
+/-- The external scalar action of this scope is evaluation of the tensor-product
+representation `TauCeti.BialgebraModule.tensorPairAction`. -/
+theorem _root_.TauCeti.BialgebraModule.smul_eq_tensorPairAction (c : C) (v : N ⊗[k] P) :
+    c • v = BialgebraModule.tensorPairAction k N P c v := rfl
 
 /-- An elementary tensor in the product algebra acts on the two left factors separately. -/
 @[simp] theorem tmul_smul_tmul (a : A) (b : B) (n : N) (p : P) :
@@ -128,6 +137,31 @@ scoped instance bimoduleComm : SMulCommClass C Cᵐᵒᵖ X where
         | tmul m l => simp [smul_comm a (op c), smul_comm b (op d)]
 
 end Bimodule
+
+section Simple
+
+variable {K A B M N : Type*} [Field K] [Ring A] [Algebra K A]
+  [Ring B] [Algebra K B] [AddCommGroup M] [Module K M]
+  [AddCommGroup N] [Module K N] [Module A M] [Module B N]
+  [IsScalarTower K A M] [IsScalarTower K B N]
+  [Nontrivial M] [Nontrivial N] [FiniteDimensional K M] [FiniteDimensional K N]
+
+/-- If both factors act through all linear endomorphisms of nonzero finite-dimensional
+vector spaces, their external tensor product is simple. -/
+theorem isSimpleModule_of_lsmul_surjective
+    (hM : Function.Surjective (Algebra.lsmul K K M : A →ₐ[K] Module.End K M))
+    (hN : Function.Surjective (Algebra.lsmul K K N : B →ₐ[K] Module.End K N)) :
+    IsSimpleModule (A ⊗[K] B) (M ⊗[K] N) := by
+  have : Nontrivial (M ⊗[K] N) := inferInstance
+  have hs : IsSimpleModule (Module.End K (M ⊗[K] N)) (M ⊗[K] N) := inferInstance
+  refine isSimpleModule_iff_toSpanSingleton_surjective.2 ⟨this, fun v hv w ↦ ?_⟩
+  obtain ⟨φ, hφ⟩ := (isSimpleModule_iff_toSpanSingleton_surjective.1 hs).2 v hv w
+  obtain ⟨z, rfl⟩ := BialgebraModule.tensorPairAction_surjective K M N hM hN φ
+  exact ⟨z, by
+    simpa only [LinearMap.toSpanSingleton_apply, BialgebraModule.smul_eq_tensorPairAction,
+      Module.End.smul_def] using hφ⟩
+
+end Simple
 
 end TauCeti.Algebra.TensorProduct.External
 

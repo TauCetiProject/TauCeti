@@ -59,16 +59,6 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {μ ν : Measure (EuclideanSpace ℝ ι)}
 
-/-- The divergence of a probability measure `ρ` with finite second moment from the standard
-Gaussian law `N(0, 1)`. -/
-private theorem klDiv_multivariateGaussian_zero_one [DecidableEq ι]
-    {ρ : Measure (EuclideanSpace ℝ ι)} [IsProbabilityMeasure ρ] (hρ : MemLp id 2 ρ) :
-    (klDiv ρ (multivariateGaussian 0 (1 : Matrix ι ι ℝ)) : EReal) =
-      (((Fintype.card ι * Real.log (2 * π) + ∫ z, ‖z‖ ^ 2 ∂ρ) / 2 : ℝ) : EReal) -
-        differentialEntropy ρ := by
-  rw [klDiv_multivariateGaussian_eq_sub_differentialEntropy hρ Matrix.PosDef.one 0]
-  simp [Real.log_pow, add_div]
-
 /-- The divergence of a translate `ν.map (x + ·)` from the standard Gaussian law `N(0, 1)`. -/
 private theorem klDiv_map_add_multivariateGaussian_zero_one [DecidableEq ι]
     [IsProbabilityMeasure ν] (hν : MemLp id 2 ν) (x : EuclideanSpace ℝ ι) :

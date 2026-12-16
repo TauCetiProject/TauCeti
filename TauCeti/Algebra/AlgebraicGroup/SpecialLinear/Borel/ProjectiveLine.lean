@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
 # The flag variety of `SL₂` is the projective line
@@ -110,9 +111,10 @@ determinant-one matrix. -/
 theorem exists_span_basePointsRepresentation_single_eq (v : Fin 2 → k) (hv : v ≠ 0) :
     ∃ g : WithConv (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] k),
       k ∙ Comodule.basePointsRepresentation (Fin 2 → k) g (Pi.single 0 1) = k ∙ v := by
-  obtain ⟨M, hM⟩ := SpecialLinear.exists_specialLinearGroup_mulVec k 2 le_rfl hv
-    (Pi.single_ne_zero_iff.mpr one_ne_zero)
+  obtain ⟨M, hM⟩ := TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero (by simp)
+    (Pi.single_ne_zero_iff.mpr one_ne_zero) hv
   refine ⟨(SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm M, ?_⟩
+  rw [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] at hM
   rw [SpecialLinear.basePointsRepresentation_eq_mulVec, MulEquiv.apply_symm_apply, hM]
 
 end Field

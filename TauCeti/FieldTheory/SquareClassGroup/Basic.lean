@@ -8,6 +8,10 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Even
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -39,6 +43,8 @@ square. So linear independence of the classes is the **Finset form** of square-c
   independent iff no nonempty subset product is a square.
 * `TauCeti.squareClass_mem_span_image_iff`: the class of `u` lies in the span of the classes of the
   `d j` with `j ∈ s` iff `u` times a finite subset product of those `d j` is a square.
+* `TauCeti.exists_linearIndependent_squareClass`: a field with infinitely many square classes has
+  `r` independent square classes for every `r`.
 -/
 
 public section
@@ -187,5 +193,19 @@ theorem squareClass_mem_span_image_iff {ι : Type*} {d : ι → Kˣ} {s : Set ι
   · rintro ⟨T, hT, hsq⟩
     rw [(squareClass_eq_iff_isSquare_mul _ _).2 hsq, squareClass_prod]
     exact Submodule.sum_mem _ fun j hj ↦ Submodule.subset_span ⟨j, hT hj, rfl⟩
+
+/-- **Infinitely many square classes give independent families of every size.** If the
+square-class group of `K` is infinite, then for every `r` there are units `a₀, …, a_{r-1}` whose
+square classes are `ZMod 2`-linearly independent: an infinite `𝔽₂`-vector space has infinite
+dimension. -/
+theorem exists_linearIndependent_squareClass [Infinite (SquareClassGroup K)] (r : ℕ) :
+    ∃ a : Fin r → Kˣ, LinearIndependent (ZMod 2) fun i ↦ squareClass (a i) := by
+  have hrank : Cardinal.aleph0 ≤ Module.rank (ZMod 2) (SquareClassGroup K) := by
+    by_contra h
+    have := Module.rank_lt_aleph0_iff.mp (not_le.mp h)
+    have := Module.finite_of_finite (ZMod 2) (M := SquareClassGroup K)
+    exact not_finite (SquareClassGroup K)
+  obtain ⟨v, hv⟩ := Module.le_rank_iff.mp ((Cardinal.natCast_lt_aleph0 (n := r)).le.trans hrank)
+  exact ⟨fun i ↦ Additive.toMul (Quotient.out (v i)), by simpa using hv⟩
 
 end TauCeti
