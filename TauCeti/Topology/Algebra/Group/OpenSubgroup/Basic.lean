@@ -55,8 +55,9 @@ A compact set meets only finitely many left cosets of an open subgroup
   `QuotientAddGroup.countable_of_isOpen_of_lindelofSpace` the same for a Lindelöf (for instance
   σ-compact) group.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
-* `OpenSubgroup.conjInter`, `OpenSubgroup.conjInterHom`: the open subgroup `U ∩ gUg⁻¹` of an open
-  subgroup `U` and its continuous conjugation homomorphism `u ↦ g⁻¹ * u * g` into `U`.
+* `OpenSubgroup.conjInter`, `OpenSubgroup.conjInter_mul_mem`, `OpenSubgroup.conjInterHom`: the
+  open subgroup `U ∩ gUg⁻¹` of an open subgroup `U`, its invariance under right multiplication by
+  `U`, and its continuous conjugation homomorphism `u ↦ g⁻¹ * u * g` into `U`.
 * `Subgroup.isClosed_of_isOpen_subgroupOf`, `AddSubgroup.isClosed_of_isOpen_addSubgroupOf`: a
   subgroup open in a closed subgroup is closed.
 -/
@@ -287,6 +288,14 @@ theorem mem_conjInter {U : OpenSubgroup G} {g : G} {u : U.toSubgroup} :
     u ∈ U.conjInter g ↔ g⁻¹ * (u : G) * g ∈ U := by
   rw [← mem_toSubgroup, conjInter, Subgroup.mem_subgroupOf]
   simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
+
+/-- Right-multiplying the conjugating element by `u ∈ U` leaves `U.conjInter g` unchanged. -/
+theorem conjInter_mul_mem (U : OpenSubgroup G) (g : G) {u : G} (hu : u ∈ U) :
+    U.conjInter (g * u) = U.conjInter g := by
+  ext v
+  simp only [mem_conjInter, mul_inv_rev]
+  have h : u⁻¹ * g⁻¹ * (v : G) * (g * u) = u⁻¹ * (g⁻¹ * (v : G) * g) * u := by simp only [mul_assoc]
+  rw [h, mul_mem_cancel_right hu, mul_mem_cancel_left (inv_mem hu)]
 
 /-- Conjugation by `g⁻¹` as a group homomorphism from `U ∩ g U g⁻¹` into `U`. -/
 def conjInterHom (U : OpenSubgroup G) (g : G) : (U.conjInter g).toSubgroup →* U.toSubgroup where

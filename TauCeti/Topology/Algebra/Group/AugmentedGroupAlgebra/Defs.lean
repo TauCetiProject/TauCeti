@@ -426,6 +426,7 @@ theorem eq_finsum_tmul (f : augmentedGroupAlgebra R U) :
 
 /-- Two additive maps out of `R⟨G, U⟩` are equal if they agree on all elementary tensors
 `tmul R U g x`. -/
+@[ext high]
 theorem addMonoidHom_ext {M : Type*} [AddCommMonoid M]
     {F₁ F₂ : augmentedGroupAlgebra R U →+ M}
     (h : ∀ g x, F₁ (tmul R U g x) = F₂ (tmul R U g x)) : F₁ = F₂ := by

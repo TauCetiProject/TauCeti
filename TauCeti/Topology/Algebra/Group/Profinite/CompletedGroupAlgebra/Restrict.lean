@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.Complement
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 public import TauCeti.Topology.Algebra.Group.Subgroup
@@ -51,6 +52,8 @@ decompositions are what make `R[[Γ]]` a free `R[[H]]`-module on the coset repre
 * `TauCeti.completedGroupAlgebra.restrict_map_mul`,
   `TauCeti.completedGroupAlgebra.restrict_mul_map`: the restriction is linear for the left and
   right actions of `R[[H]]`.
+* `TauCeti.completedGroupAlgebra.finsum_quotient_eq_of_restrict_of_mul_map`: collapsing a
+  coset `finsum` when the restricted element is supported on a single coset.
 * `TauCeti.completedGroupAlgebra.sum_map_restrict_mul_of`,
   `TauCeti.completedGroupAlgebra.sum_of_mul_map_restrict`: the decompositions of an element of
   `R[[Γ]]` along a right, respectively left, transversal of `H`.
@@ -270,6 +273,24 @@ theorem restrict_mul_map (x : completedGroupAlgebra R Γ) (a : completedGroupAlg
   ext_comap R hH fun V hV ↦ by
     rw [proj_comap_restrict R hH hV, map_mul, map_mul, proj_map_subtype,
       comapDomain_mul_mapDomain, proj_comap_restrict R hH hV]
+
+/-- A `finsum` over `Γ ⧸ H` whose value on each coset `a H` applies a zero-preserving map `F a`
+to `restrict R hH (of R Γ a⁻¹ * (of R Γ γ * map R H.subtype _ r))` collapses to the single term
+`F γ r`. -/
+theorem finsum_quotient_eq_of_restrict_of_mul_map {M : Type*} [AddCommMonoid M]
+    (f : Γ ⧸ H → M) (F : Γ → completedGroupAlgebra R H → M)
+    (γ : Γ) (r : completedGroupAlgebra R H)
+    (hf : ∀ a : Γ, f (a : Γ ⧸ H) =
+      F a (restrict R hH (of R Γ a⁻¹ * (of R Γ γ * map R H.subtype H.continuous_subtype r))))
+    (hF0 : ∀ a : Γ, F a 0 = 0) :
+    ∑ᶠ q : Γ ⧸ H, f q = F γ r := by
+  rw [finsum_eq_single _ (γ : Γ ⧸ H)]
+  · rw [hf, of_inv_mul_of_mul, restrict_map]
+  · intro q hq
+    induction q using QuotientGroup.induction_on with | H a =>
+    have hnot : a⁻¹ * γ ∉ H := fun hm ↦ hq (QuotientGroup.eq.mpr hm)
+    rw [hf, ← mul_assoc, ← map_mul, restrict_mul_map, restrict_of_notMem R hH hnot,
+      zero_mul, hF0]
 
 /-- For `s t` in a right transversal of `H`, the restriction of the group element `s * t⁻¹` is `1`
 if `s = t` and `0` otherwise. -/

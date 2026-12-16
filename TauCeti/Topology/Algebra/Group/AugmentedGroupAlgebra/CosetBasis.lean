@@ -7,9 +7,11 @@ module
 
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import TauCeti.RingTheory.Flat.Balanced.Basic
 public import TauCeti.Topology.Algebra.Group.AugmentedGroupAlgebra.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Discrete
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.RingTheory.Flat.Balanced.Projective
 
 /-!
 # Coset bases and special cases of the augmented group algebra
@@ -21,8 +23,9 @@ module over `R[[U]]ᵐᵒᵖ` acting by `op x • f = f * ofCompleted R U x`).
 
 This file proves that for any left transversal `S` of `U` in `G` (`Subgroup.IsComplement S U`),
 the group elements `ofGroup R U s` for `s ∈ S` form a basis of `R⟨G, U⟩` over `R[[U]]ᵐᵒᵖ`
-(`basisLeftTransversal`), so `R⟨G, U⟩` is free as a right `R[[U]]`-module (`free_mulOpposite`)
-and `ofCompleted R U` is injective (`ofCompleted_injective`).
+(`basisLeftTransversal`), so `R⟨G, U⟩` is free (`free_mulOpposite`) and flat
+(`balancedFlat_mulOpposite`) as a right `R[[U]]`-module, and `ofCompleted R U` is injective
+(`ofCompleted_injective`). The right module action is characterized by `op_smul_eq_mul_ofCompleted`.
 
 It also establishes the basic special cases:
 * when `U = ⊤` (in particular, when `G` is compact and `U = ⊤`), `R⟨G, U⟩ ≃ₐ[R] R[[G]]`
@@ -90,10 +93,14 @@ noncomputable scoped instance :
     Module (completedGroupAlgebra R U.toSubgroup)ᵐᵒᵖ (augmentedGroupAlgebra R U) :=
   rightModule R U
 
-private theorem op_smul_eq_mul_ofCompleted (c : (completedGroupAlgebra R U.toSubgroup)ᵐᵒᵖ)
+variable {R U} in
+/-- The scoped right `R[[U]]`-action on `R⟨G, U⟩` is right multiplication through
+`ofCompleted R U`. -/
+@[simp]
+theorem op_smul_eq_mul_ofCompleted (c : (completedGroupAlgebra R U.toSubgroup)ᵐᵒᵖ)
     (f : augmentedGroupAlgebra R U) :
     c • f = f * ofCompleted R U c.unop :=
-  rfl
+  (rfl)
 
 omit [SeparatelyContinuousMul G] in
 private theorem finite_cosetSupport_preimage {S : Set G}
@@ -204,10 +211,18 @@ theorem basisLeftTransversal_repr_apply {S : Set G}
   (rfl)
 
 /-- `R⟨G, U⟩` is a free right `R[[U]]`-module. -/
-theorem free_mulOpposite :
+scoped instance free_mulOpposite :
     Module.Free (completedGroupAlgebra R U.toSubgroup)ᵐᵒᵖ (augmentedGroupAlgebra R U) := by
   obtain ⟨S, hS, -⟩ := U.toSubgroup.exists_isComplement_left 1
   exact Module.Free.of_basis (basisLeftTransversal R U hS)
+
+/-- `R⟨G, U⟩` is a flat right `R[[U]]`-module, stated via `TauCeti.Module.BalancedFlat` since
+`R[[U]]` is generally noncommutative (when `U` is commutative, Mathlib's `Module.Flat.of_free`
+also synthesizes `Module.Flat` from `free_mulOpposite`). -/
+scoped instance balancedFlat_mulOpposite :
+    TauCeti.Module.BalancedFlat (completedGroupAlgebra R U.toSubgroup)ᵐᵒᵖ
+      (augmentedGroupAlgebra R U) :=
+  inferInstance
 
 /-- The canonical algebra map `ofCompleted R U : R[[U]] →ₐ[R] R⟨G, U⟩` is injective. -/
 theorem ofCompleted_injective : Function.Injective (ofCompleted R U) := by
@@ -307,7 +322,7 @@ noncomputable def equivMonoidAlgebra [DiscreteTopology U.toSubgroup] :
         exact LinearMap.congr_fun hid a
       right_inv f := by
         have hid : (ofMonoidAlgebra R U).toLinearMap.comp (discreteToMA R U) = LinearMap.id :=
-          linearMap_ext R U fun g x ↦ by
+          linearMap_ext fun g x ↦ by
             let y := completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup x
             have hx : x = (completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup).symm y :=
               (AlgEquiv.symm_apply_apply _ x).symm
