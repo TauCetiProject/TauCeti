@@ -13,6 +13,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Comp.OneSubX
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.Operator
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!

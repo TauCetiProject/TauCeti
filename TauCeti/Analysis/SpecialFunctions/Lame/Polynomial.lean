@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Polynomial.Wronskian
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Comp.OneSubX
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.Operator
 
 /-!
 # Lamé polynomials and their polynomial eigenproblem
