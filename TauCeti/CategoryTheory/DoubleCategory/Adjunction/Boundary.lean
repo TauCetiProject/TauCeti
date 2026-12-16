@@ -221,30 +221,28 @@ theorem cellEquiv_changeBottom_heq_of_hom_heq
   rw [he', whiskerLeft_eqToHom]
   exact comp_eqToHom_heq _ _
 
-/-- A change of left boundary whose inverse comparison evaluates to an equality transport leaves
-the evaluated square unchanged up to that transport. -/
+/-- A change of left boundary whose inverse comparison has an equality transport as left
+component leaves the evaluated square unchanged up to that transport. -/
 theorem cellEquiv_changeLeft_heq_of_inv_eq
     (e : (leftAdjointDoubleCategory B).transpose.HorizontalIso l l')
-    (hl : l.evalAdjunction = l'.evalAdjunction)
-    (he : (verticalEvaluation B a c).map e.inv = eqToHom (congrArg Opposite.op hl.symm))
+    (hl : l.evalAdjunction.l = l'.evalAdjunction.l)
+    (he : verticalCellEquiv l' l e.inv.cell = eqToHom hl)
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
     cellEquiv p q l' r ((leftAdjointDoubleCategory B).changeLeft e α) ≍
       cellEquiv p q l r α := by
-  rw [cellEquiv_changeLeft,
-    verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B e.inv hl he, eqToHom_whiskerRight]
+  rw [cellEquiv_changeLeft, he, eqToHom_whiskerRight]
   exact comp_eqToHom_heq _ _
 
-/-- A change of right boundary whose forward comparison evaluates to an equality transport
-leaves the evaluated square unchanged up to that transport. -/
+/-- A change of right boundary whose forward comparison has an equality transport as left
+component leaves the evaluated square unchanged up to that transport. -/
 theorem cellEquiv_changeRight_heq_of_hom_eq
     (e : (leftAdjointDoubleCategory B).transpose.HorizontalIso r r')
-    (hr : r'.evalAdjunction = r.evalAdjunction)
-    (he : (verticalEvaluation B b d).map e.hom = eqToHom (congrArg Opposite.op hr.symm))
+    (hr : r'.evalAdjunction.l = r.evalAdjunction.l)
+    (he : verticalCellEquiv r r' e.hom.cell = eqToHom hr)
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
     cellEquiv p q l r' ((leftAdjointDoubleCategory B).changeRight e α) ≍
       cellEquiv p q l r α := by
-  rw [cellEquiv_changeRight,
-    verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B e.hom hr he, whiskerLeft_eqToHom]
+  rw [cellEquiv_changeRight, he, whiskerLeft_eqToHom]
   exact eqToHom_comp_heq _ _
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory

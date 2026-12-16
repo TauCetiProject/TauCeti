@@ -397,18 +397,10 @@ theorem horizontalAssociator_hom_eq {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h
           ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom).cell =
       (λ_ ((f ≫ g) ≫ h)).hom ≫ (α_ f g h).hom ≫ (ρ_ (f ≫ g ≫ h)).inv := by
   refine (mates_map_horizontalAssociator_hom f g h).symm.trans ?_
-  have hm : (matesDoubleIso B).hom.map
-      (((leftAdjointDoubleCategory B).singletonFunctor a d).map
-        (@CategoryTheory.Bicategory.associator
-          (leftAdjointDoubleCategory.horizontalRepresentation B).GeneratorBicategory _
-          ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom).cell =
-      mateEquiv (Bicategory.Adjunction.id a) (Bicategory.Adjunction.id d)
-        ((ρ_ ((f ≫ g) ≫ h)).hom ≫ (α_ f g h).hom ≫ (λ_ (f ≫ g ≫ h)).inv) := by
-    refine (mates_map _).trans ?_
-    exact congrArg (mateEquiv (Bicategory.Adjunction.id a) (Bicategory.Adjunction.id d))
-      (leftAdjointDoubleCategory.cellEquiv_horizontalAssociator_hom f g h)
-  -- The singleton square carrier is the ambient 2-cell type on both sides of the mate formula.
-  exact hm.trans (mateEquiv_adjunction_id (α_ f g h).hom)
+  -- The singleton path evaluates to its generating 1-cell on both endpoints.
+  exact (mates_map_horizontalGlobular _).trans
+    (congrArg (fun σ ↦ (λ_ _).hom ≫ σ ≫ (ρ_ _).inv)
+      (leftAdjointDoubleCategory.horizontalEvaluation_map_associator_hom f g h))
 
 /-- Changing a length-three top path via `rightReductionIso` commutes with taking mates. -/
 theorem mates_map_changeTop_rightReductionIso {a b c d e g : B}
@@ -819,29 +811,15 @@ theorem verticalEvaluation_rightReductionIso {a b c d : B}
     (verticalEvaluation B a d).mapIso
         ((verticalRepresentation B).rightReductionIso F₁ F₂ F₃) =
       (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).symm.op := by
-  have hrep := congrArg (fun i ↦ ((verticalEvaluation B a d).mapIso i).hom)
+  have hrep := congrArg (verticalEvaluation B a d).mapIso
     ((verticalRepresentation B).repIso_triple_symm_trans_rightReductionIso F₁ F₂ F₃)
-  rw [Functor.mapIso_trans, Iso.trans_hom, Functor.mapIso_symm, Iso.symm_hom, Functor.mapIso_inv,
-    verticalRepresentation_repIso_inv] at hrep
-  have he : ((verticalEvaluation B a d).mapIso
-      ((verticalRepresentation B).rightReductionIso F₁ F₂ F₃)).hom ≍
-      ((verticalEvaluation B a d).map
-        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a d).map
-          (@CategoryTheory.Bicategory.associator
-            (verticalRepresentation B).GeneratorBicategory _
-            ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom)) :=
-    (eqToHom_comp_heq _ _).symm.trans (heq_of_eq hrep)
-  have hassoc : (((leftAdjointDoubleCategory.verticalEvaluation B a d).map
-      (((leftAdjointDoubleCategory B).transpose.singletonFunctor a d).map
-        (@CategoryTheory.Bicategory.associator
-          (verticalRepresentation B).GeneratorBicategory _
-          ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom))).unop =
-      (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).inv :=
-    (congrArg Quiver.Hom.unop (verticalEvaluation_map_associator_hom F₁ F₂ F₃)).trans
-      (Co.unop_associator_hom _ _ _)
+  rw [Functor.mapIso_trans, Functor.mapIso_symm, verticalEvaluation_repIso_triple] at hrep
+  -- `Iso.refl_symm` and `Iso.refl_trans` hold here only up to the `rfl` identification of objects.
+  refine ((Iso.refl_trans _).symm.trans hrep).trans ?_
   apply Iso.ext
   apply Quiver.Hom.unop_inj
-  exact (congrArg Quiver.Hom.unop (eq_of_heq he)).trans hassoc
+  exact (congrArg Quiver.Hom.unop (verticalEvaluation_map_associator_hom F₁ F₂ F₃)).trans
+    (Co.unop_associator_hom _ _ _)
 
 /-- The reversed left component of the vertical associator cell of `L(B)` on three
 specified adjunctions is the inverse ambient associator on their left adjoints. -/

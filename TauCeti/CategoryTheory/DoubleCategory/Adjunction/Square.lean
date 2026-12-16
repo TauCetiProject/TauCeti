@@ -78,9 +78,13 @@ theorem cellEquiv_representation_vId {a b : B} (p : a ⟶ b) :
   -- `Path.evalAdjunction_toPath`, `verticalRepresentation_unit` and `Path.evalAdjunction_nil`;
   -- the `eqToHom_refl _ rfl` factors are the resulting identity comparisons.
   refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.unitIso b) rfl
-    ((verticalRepresentation_unitIso_hom (B := B) b).trans (eqToHom_refl _ rfl).symm) _).trans ?_
+    (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
+      ((representation B).vertical.unitIso b).hom rfl
+      ((verticalRepresentation_unitIso_hom (B := B) b).trans (eqToHom_refl _ rfl).symm)) _).trans ?_
   refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.unitIso a) rfl
-    ((verticalRepresentation_unitIso_inv (B := B) a).trans (eqToHom_refl _ rfl).symm) _).trans ?_
+    (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
+      ((representation B).vertical.unitIso a).inv rfl
+      ((verticalRepresentation_unitIso_inv (B := B) a).trans (eqToHom_refl _ rfl).symm)) _).trans ?_
   exact heq_of_eq (cellEquiv_vId _)
 
 /-- Represented horizontal pasting evaluates to the usual pasting, with no remaining
@@ -143,9 +147,15 @@ theorem cellEquiv_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
   -- `Path.evalAdjunction_toPath_comp_toPath`; the `eqToHom_refl _ rfl` factors are the resulting
   -- identity comparisons.
   refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.mulIso m t) rfl
-    ((verticalRepresentation_mulIso_hom (B := B) m t).trans (eqToHom_refl _ rfl).symm) _).trans ?_
+    (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
+      ((representation B).vertical.mulIso m t).hom rfl
+      ((verticalRepresentation_mulIso_hom (B := B) m t).trans
+        (eqToHom_refl _ rfl).symm)) _).trans ?_
   refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.mulIso l n) rfl
-    ((verticalRepresentation_mulIso_inv (B := B) l n).trans (eqToHom_refl _ rfl).symm) _).trans ?_
+    (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
+      ((representation B).vertical.mulIso l n).inv rfl
+      ((verticalRepresentation_mulIso_inv (B := B) l n).trans
+        (eqToHom_refl _ rfl).symm)) _).trans ?_
   have hc := cellEquiv_vComp α β
   rw [Path.evalAdjunctionComp_toPath_toPath, Path.evalAdjunctionComp_toPath_toPath] at hc
   -- The left boundary `(l.toPath.comp n.toPath).evalAdjunction.l` is `l.l ≫ n.l` by
@@ -161,13 +171,24 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
-private theorem matesFunctor_mapSquare_eq {a b c d : B}
+/-- On a singleton square, the implicit mates functor acts by the strict mates isomorphism. -/
+theorem matesFunctor_mapSquare_eq {a b c d : B}
     {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
     (α : (leftAdjointDoubleCategory B).Square p q l r) :
     (matesFunctor B).mapSquare α = (matesDoubleIso B).hom.map α :=
   (ImplicitDoubleFunctor.mapSquare_def _ _).trans
     (eq_of_heq (DoubleCategoryStruct.Cell.cast_heq
       (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _))
+
+/-- On a singleton square, the implicit inverse mates functor acts by the inverse of the
+strict mates isomorphism. -/
+theorem inverseMatesFunctor_mapSquare_eq {a b c d : B}
+    {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
+    (β : (rightAdjointDoubleCategory B).Square p q l r) :
+    (inverseMatesFunctor B).mapSquare β = (matesDoubleIso B).inv.map β :=
+  (ImplicitDoubleFunctor.mapSquare_def _ _).trans
+    (eq_of_heq (DoubleCategoryStruct.Cell.cast_heq
+      (D := (leftAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _))
 
 private theorem mates_map_singleton_eq {a b c d : B}
     {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
@@ -194,7 +215,7 @@ theorem representation_hId {a b : B} (l : Adj.Hom a b) :
   rw [matesFunctor_mapSquare_eq] at h
   have h' : (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).hId l) =
       (representation B).hId l :=
-    eq_of_heq ((heq_of_eq h).trans (DoubleCategoryStruct.Cell.cast_heq ..))
+    eq_of_heq ((DoubleCategoryStruct.Cell.eq_cast_iff_heq ..).mp h)
   exact h'.symm.trans ((mates_map_singleton_eq _
     (leftAdjointDoubleCategory.cellEquiv_representation_hId l)).trans
     (mateEquiv_leftUnitor_hom_rightUnitor_inv l.adj))
@@ -209,7 +230,7 @@ theorem representation_vId {a b : B} (p : a ⟶ b) :
   rw [matesFunctor_mapSquare_eq] at h
   have h' : (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).vId p) =
       (representation B).vId p :=
-    eq_of_heq ((heq_of_eq h).trans (DoubleCategoryStruct.Cell.cast_heq ..))
+    eq_of_heq ((DoubleCategoryStruct.Cell.eq_cast_iff_heq ..).mp h)
   apply eq_of_heq
   refine (heq_of_eq h'.symm).trans ?_
   refine (heq_of_eq (mates_map_singleton_eq _
@@ -231,7 +252,7 @@ theorem mates_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
   have h := (mates_preservesHorizontalRepresentation B).mapSquare_hComp
     (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B) α β
   rw [matesFunctor_mapSquare_eq, matesFunctor_mapSquare_eq, matesFunctor_mapSquare_eq] at h
-  exact eq_of_heq ((heq_of_eq h).trans (DoubleCategoryStruct.Cell.cast_heq ..))
+  exact eq_of_heq ((DoubleCategoryStruct.Cell.eq_cast_iff_heq ..).mp h)
 
 /-- Taking mates preserves represented vertical pasting of singleton squares. -/
 theorem mates_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
@@ -245,7 +266,7 @@ theorem mates_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
     (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
     (mates_preservesVerticalRepresentation B) α β
   rw [matesFunctor_mapSquare_eq, matesFunctor_mapSquare_eq, matesFunctor_mapSquare_eq] at h
-  exact eq_of_heq ((heq_of_eq h).trans (DoubleCategoryStruct.Cell.cast_heq ..))
+  exact eq_of_heq ((DoubleCategoryStruct.Cell.eq_cast_iff_heq ..).mp h)
 
 /-- Represented horizontal pasting of right-adjoint squares is their usual bicategorical
 pasting, with no residual path comparisons. -/
