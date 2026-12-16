@@ -44,6 +44,8 @@ convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → �
 `Y` (`TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub`); for `p < 1` the squeeze runs on the
 `ρ`-th powers. Neither side needs to be finite and no
 measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
+An `Lᵖ` limit of a.e. strongly measurable functions is a.e. strongly measurable
+(`TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub`).
 
 Distances measured by the sum of an `Lᵖ` and an `L^q` seminorm, for `1 ≤ p` and `1 ≤ q`, satisfy
 the triangle inequality: `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` is at most the sum of the corresponding
@@ -207,6 +209,16 @@ theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f :
   | insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
+
+/-- A limit in `Lᵖ` of a.e. strongly measurable functions is a.e. strongly measurable,
+for every exponent `p`, along any nontrivial filter. -/
+theorem aestronglyMeasurable_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι} [l.NeBot]
+    {X : ι → α → E} {u : α → E} (hX : ∀ i, AEStronglyMeasurable (X i) μ)
+    (h : Tendsto (fun i ↦ eLpNorm (X i - u) p μ) l (𝓝 0)) :
+    AEStronglyMeasurable u μ := by
+  obtain ⟨i, hi⟩ := (h.eventually (gt_mem_nhds ENNReal.zero_lt_top)).exists
+  simpa only [sub_sub_cancel] using
+    (hX i).sub (aestronglyMeasurable_of_eLpNorm_lt_top hi)
 
 /-- **Continuity of the `Lᵖ` distance.** If `‖U - Xᵢ‖_{Lᵖ} → 0`, then
 `‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every exponent `p`. -/

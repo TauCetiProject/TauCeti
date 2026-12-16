@@ -66,6 +66,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `Lagrange.neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt`: the sign of the nodal polynomial
   above and below all the nodes; `Lagrange.abs_eval_nodal_of_forall_ge` is the second as a formula
   for `|p(c)|`, for `c` at or below all the nodes.
+* `Lagrange.eval_nodal_nonneg_of_forall_le`: in an ordered commutative ring, the nodal polynomial
+  is nonnegative at and above all the nodes.
 * `Lagrange.pow_card_le_abs_eval_nodal`, `Lagrange.abs_eval_nodal_le` and
   `Lagrange.pow_card_sub_one_le_abs_eval_derivative_nodal`: bounds for `p` and `p'` from the
   distances to the nodes.
@@ -319,6 +321,18 @@ theorem neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt (hc : ∀ i ∈ s, c < 
   exact prod_pos fun i hi ↦ sub_pos.2 (hc i hi)
 
 end IsStrictOrderedRing
+
+section PartialOrder
+
+variable [PartialOrder K] [IsOrderedRing K]
+
+/-- At a point `c` at or above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is
+nonnegative. -/
+theorem eval_nodal_nonneg_of_forall_le (hc : ∀ i ∈ s, v i ≤ c) : 0 ≤ (nodal s v).eval c := by
+  rw [eval_nodal]
+  exact prod_nonneg fun i hi ↦ sub_nonneg.2 (hc i hi)
+
+end PartialOrder
 
 section IsOrderedRing
 

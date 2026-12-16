@@ -64,7 +64,11 @@ almost complex structures are `ω`-tame everywhere.
 
 The target is a symplectic vector space. The constants of the estimates depend on `τ` and `L`. The
 centers `c_τ`, and so the domain of `D_u`, move with `τ` and `L`, so the index is compared only
-between operators with the same `τ` and `L`, and its value is not computed here.
+between operators with the same `τ` and `L`. Its value is not computed here: for the quadratic
+model ends with slopes in `(-2π, 0)` it is `0`
+(`index_floerConformalSobolevOperator_associativityPerturbation_eq_zero_of_div_two_mul_norm_sq`,
+in the namespace `TauCeti.SymplecticForm`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Index`).
 
 ## References
 
