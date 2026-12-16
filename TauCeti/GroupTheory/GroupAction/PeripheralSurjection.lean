@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
 # Surjections nontrivial on a peripheral set
@@ -122,7 +123,8 @@ theorem hom_conjAct_smul (a : ConjAct Γ) (φ : PeripheralSurjection c G) :
 /-- Moving the base path conjugates the source argument before evaluation. -/
 @[simp↓] -- Evaluate before simplifying the underlying homomorphism.
 theorem hom_conjAct_smul_apply (a : ConjAct Γ) (φ : PeripheralSurjection c G) (γ : Γ) :
-    (a • φ).hom γ = φ.hom (a.ofConjAct⁻¹ * γ * a.ofConjAct) := (rfl)
+    (a • φ).hom γ = φ.hom (a.ofConjAct⁻¹ * γ * a.ofConjAct) := by
+  rw [hom_conjAct_smul, MonoidHom.mulAut_smul_apply, MulAut.conj_symm_apply]
 
 instance : SMulCommClass (ConjAct Γ) Gᵐᵒᵖ (PeripheralSurjection c G) where
   smul_comm _ _ _ := by
@@ -235,6 +237,7 @@ def pullback (hp : Function.Surjective p) :
       map_ne_one := fun γ hγ ↦ ψ.map_ne_one (p γ) (Set.mem_image_of_mem p hγ) }
   map_smul' g ψ := by
     apply PeripheralSurjection.ext
+    -- Expose composition with `p` here, since `hom_pullback` requires the completed map.
     change (g • ψ).hom.comp p = toConjAct (unop g)⁻¹ • ψ.hom.comp p
     rw [hom_op_smul, MonoidHom.conjAct_smul_def, MonoidHom.conjAct_smul_def,
       MonoidHom.comp_assoc]
@@ -270,9 +273,7 @@ theorem mem_range_pullback_iff (φ : PeripheralSurjection c G) :
   · rintro ⟨ψ, rfl⟩ γ hγ
     simp [MonoidHom.mem_ker.mp hγ]
   · intro h
-    let ψ := p.liftOfSurjective hp ⟨φ.hom, h⟩
-    have hψ : ψ.comp p = φ.hom :=
-      p.liftOfRightInverse_comp _ (Function.rightInverse_surjInv hp) ⟨φ.hom, h⟩
+    obtain ⟨ψ, hψ, -⟩ := (MonoidHom.existsUnique_comp_eq_iff_ker_le φ.hom p hp).mpr h
     have hs : Function.Surjective ψ := by
       have hsurj := φ.surjective
       rw [← hψ] at hsurj
