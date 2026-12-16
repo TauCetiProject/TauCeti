@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 import TauCeti.LinearAlgebra.Matrix.Circulant
@@ -297,16 +296,11 @@ discrete Fourier transform of `v`. In the scope `Matrix.Norms.L2Operator` this i
 theorem norm_toEuclideanCLM_circulant (v : ZMod N → ℂ) :
     ‖toEuclideanCLM (𝕜 := ℂ) (circulant v)‖ = ‖ZMod.dft v‖ := by
   have hU := inv_sqrt_smul_dftMatrix_mem_unitaryGroup (N := N)
-  have hc : ((√N : ℝ) : ℂ)⁻¹ * star ((√N : ℝ) : ℂ)⁻¹ = (N : ℂ)⁻¹ := by
-    rw [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
-      Real.mul_self_sqrt N.cast_nonneg, Complex.ofReal_natCast]
-  have hconj : circulant v = star (((√N : ℝ) : ℂ)⁻¹ • dftMatrix N) *
+  have h : (((√N : ℝ) : ℂ)⁻¹ • dftMatrix N) * circulant v =
       diagonal (ZMod.dft v) * (((√N : ℝ) : ℂ)⁻¹ • dftMatrix N) := by
-    rw [circulant_eq_inv_dftMatrix_mul_diagonal_mul, inv_dftMatrix, star_smul,
-      star_eq_conjTranspose]
-    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc]
-  rw [l2_opNorm_toEuclideanCLM, hconj, CStarRing.norm_mul_mem_unitary _ hU,
-    CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem hU), l2_opNorm_diagonal]
+    rw [Matrix.smul_mul, Matrix.mul_smul, dftMatrix_mul_circulant]
+  rw [l2_opNorm_toEuclideanCLM, ← CStarRing.norm_mem_unitary_mul (circulant v) hU, h,
+    CStarRing.norm_mul_mem_unitary _ hU, l2_opNorm_diagonal]
 
 end TauCeti
 
