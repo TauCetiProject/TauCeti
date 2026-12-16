@@ -28,8 +28,8 @@ an algebraically closed field this gives `TauCeti.linearIndependent_character`),
 irreducible representation and a finite-dimensional irreducible one with the same character are
 equivalent (`Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible`), so in
 particular of the same dimension, in any characteristic. Consequently an absolutely irreducible
-representation is equivalent to its twist by an automorphism of the monoid that leaves its
-character invariant (`Representation.IsAbsolutelyIrreducible.nonempty_equiv_comp`).
+representation is equivalent to its twist by a surjective endomorphism of the monoid that leaves
+its character invariant (`Representation.IsAbsolutelyIrreducible.nonempty_equiv_comp`).
 
 The module-theoretic inputs are `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: for
 finitely many pairwise non-isomorphic simple `A`-modules on each of which `A` acts through all of
@@ -48,7 +48,7 @@ nothing of the second module beyond simplicity and finite dimension.
   irreducible representation and a finite-dimensional irreducible one with equal characters are
   equivalent.
 * `Representation.IsAbsolutelyIrreducible.nonempty_equiv_comp`: an absolutely irreducible
-  representation is equivalent to its twist by an automorphism preserving its character.
+  representation is equivalent to its twist by a surjective endomorphism preserving its character.
 
 ## References
 
@@ -135,17 +135,16 @@ theorem nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible {ρ : Represen
 
 /-- **An absolutely irreducible representation is equivalent to its twists with the same
 character.** Over any field, in any characteristic, if the character of an absolutely irreducible
-representation `ρ` of a monoid is invariant under an automorphism `α` of the monoid, then `ρ` is
-equivalent to its twist `ρ ∘ α`: some invertible operator `T` satisfies
-`T ∘ ρ g = ρ (α g) ∘ T` for all `g`. -/
+representation `ρ` of a monoid is invariant under a surjective endomorphism `α` of the monoid,
+for instance an automorphism, then `ρ` is equivalent to its twist `ρ ∘ α`: some invertible
+operator `T` satisfies `T ∘ ρ g = ρ (α g) ∘ T` for all `g`. -/
 theorem IsAbsolutelyIrreducible.nonempty_equiv_comp {ρ : Representation k G V}
-    (hρ : ρ.IsAbsolutelyIrreducible) (α : G ≃* G) (h : ∀ g, ρ.character (α g) = ρ.character g) :
-    Nonempty (ρ.Equiv (ρ.comp (α : G →* G))) := by
+    (hρ : ρ.IsAbsolutelyIrreducible) (α : G →* G) (hα : Function.Surjective α)
+    (h : ∀ g, ρ.character (α g) = ρ.character g) : Nonempty (ρ.Equiv (ρ.comp α)) := by
   have := hρ.isIrreducible
   have := hρ.finiteDimensional
-  have : IsIrreducible (ρ.comp (α : G →* G)) :=
-    (α.isIrreducible_comp_equiv_iff ρ).mpr inferInstance
+  have : IsIrreducible (ρ.comp α) := (α.isIrreducible_comp_surjective_iff hα ρ).mpr inferInstance
   exact nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible hρ <|
-    ((character_comp ρ (α : G →* G)).trans (funext h)).symm
+    ((character_comp ρ α).trans (funext h)).symm
 
 end Representation

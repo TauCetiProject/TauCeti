@@ -119,6 +119,13 @@ representation, makes `G` a group, as does averaging over `G`
 * `TauCeti.Representation.IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible`: over any
   field, an invariant form on an absolutely irreducible representation is a scalar multiple of any
   nonzero one.
+* `TauCeti.Representation.IsInvariantForm.exists_forall_apply_intertwiningMap_eq_mul`: if an
+  absolutely irreducible representation has a nonzero invariant form `B`, then the pullback of an
+  invariant form along a map of representations out of it is a scalar multiple of `B`; the scalar
+  may be zero.
+* `TauCeti.Representation.IsInvariantForm.exists_ne_zero_forall_apply_equiv_eq_mul`: for an
+  equivalence and a nonzero invariant form on the target the scalar is not zero, so the
+  equivalence is a similitude of the two forms.
 * `TauCeti.Representation.IsInvariantForm.exists_eq_smul`: over an algebraically closed field and
   in finite dimensions, an invariant form on an irreducible representation is a scalar multiple of
   any nonzero one.
@@ -594,6 +601,37 @@ theorem IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible
   refine ⟨c, LinearMap.ext fun v => LinearMap.ext fun w => ?_⟩
   rw [← hφB, ← hc]
   simp
+
+/-- **The pullback of an invariant form along a map of representations out of an absolutely
+irreducible representation is a multiple of a given nonzero invariant form.** Let `ρ` be
+absolutely irreducible and assume that it has a nonzero invariant form `B`, and let `B'` be an
+invariant form of a representation `σ`. For a map of representations `e` from `ρ` to `σ` there is
+a scalar `a` with `B' (e x) (e y) = a * B x y`. The scalar may be zero, as it is for `e = 0`. -/
+theorem IsInvariantForm.exists_forall_apply_intertwiningMap_eq_mul {W : Type*} [AddCommMonoid W]
+    [Module k W] {σ : Representation k G W} {B' : BilinForm k W}
+    (hB : IsInvariantForm ρ B) (hB0 : B ≠ 0) (hρ : ρ.IsAbsolutelyIrreducible)
+    (hB' : IsInvariantForm σ B') (e : ρ.IntertwiningMap σ) :
+    ∃ a : k, ∀ x y, B' (e x) (e y) = a * B x y := by
+  -- The form `B'` pulled back along `e` is invariant for `ρ`.
+  have hC : IsInvariantForm ρ (B'.comp e.toLinearMap e.toLinearMap) :=
+    isInvariantForm_iff.mpr fun g x y ↦ by
+      simpa [e.isIntertwining] using hB'.apply g (e x) (e y)
+  obtain ⟨a, ha⟩ := hB.exists_eq_smul_of_isAbsolutelyIrreducible hB0 hρ hC
+  exact ⟨a, fun x y ↦ by simpa using congr($ha x y)⟩
+
+/-- **An equivalence out of an absolutely irreducible representation is a similitude of nonzero
+invariant forms.** Let `ρ` be absolutely irreducible and assume that it has a nonzero invariant
+form `B`, and let `B'` be a nonzero invariant form of a representation `σ`. An equivalence `e` of
+`ρ` with `σ` satisfies `B' (e x) (e y) = a * B x y` for a scalar `a ≠ 0`. -/
+theorem IsInvariantForm.exists_ne_zero_forall_apply_equiv_eq_mul {W : Type*} [AddCommMonoid W]
+    [Module k W] {σ : Representation k G W} {B' : BilinForm k W}
+    (hB : IsInvariantForm ρ B) (hB0 : B ≠ 0) (hρ : ρ.IsAbsolutelyIrreducible)
+    (hB' : IsInvariantForm σ B') (hB'0 : B' ≠ 0) (e : ρ.Equiv σ) :
+    ∃ a : k, a ≠ 0 ∧ ∀ x y, B' (e x) (e y) = a * B x y := by
+  obtain ⟨a, ha⟩ := hB.exists_forall_apply_intertwiningMap_eq_mul hB0 hρ hB' e.toIntertwiningMap
+  refine ⟨a, fun h0 ↦ hB'0 (LinearMap.ext₂ fun x y ↦ ?_), ha⟩
+  -- If the multiplier vanished, `B'` would vanish on the range of `e`, which is everything.
+  simpa [h0] using ha (e.symm x) (e.symm y)
 
 variable [FiniteDimensional k V] [IsAlgClosed k] [ρ.IsIrreducible]
 

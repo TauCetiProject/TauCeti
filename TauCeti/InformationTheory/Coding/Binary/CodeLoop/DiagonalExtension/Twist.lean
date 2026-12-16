@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Representation
-public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
-import TauCeti.RepresentationTheory.InvariantForm.AbsolutelyIrreducible
+import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 
 /-!
@@ -24,8 +23,9 @@ This file shows that every automorphism `α` of `Q` is implemented on that modul
 
 that is, an equivalence of `ρ` with its twist `ρ ∘ α`. The reason is that `ρ` is absolutely
 irreducible and its character is supported on the centre `{1, x_{-1}}` of `Q`, which every
-automorphism fixes elementwise; an absolutely irreducible representation is determined by its
-character, in any characteristic. No hypothesis on the code is needed.
+automorphism fixes elementwise (`trace_representation_map`); an absolutely irreducible
+representation is determined by its character, in any characteristic. No hypothesis on the code
+is needed.
 
 Every such operator `T` is a similitude of the standard bilinear form `∑ c, f₁ c * f₂ c`, which
 `ρ` preserves: it multiplies the form by a nonzero scalar. The same holds for an equivalence of
@@ -45,8 +45,6 @@ supplies an operator without a formula.
 
 The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtension`.
 
-* `trace_representation_map`: the character of the monomial representation is invariant under
-  the automorphisms of the diagonal extension, over any commutative ring.
 * `nonempty_equiv_representation_comp`: over a field of characteristic not two, the monomial
   representation is equivalent to its twist by every automorphism.
 * `exists_ne_zero_forall_equiv_dotProduct_eq_mul`: an equivalence of the monomial representation
@@ -68,30 +66,6 @@ open Matrix
 
 variable {ι : Type*} [Fintype ι] {C : LinearCode (ZMod 2) ι}
 
-section CommRing
-
-variable (R : Type*) [CommRing R] {θ : LoopFactorSet C}
-
-/-- **The character of the monomial representation of the diagonal extension of a code loop is
-invariant under automorphisms.** It is supported on the centre `{1, x_{-1}}`, which every
-automorphism fixes elementwise. -/
-@[simp]
-theorem trace_representation_map (α : DiagonalExtension θ ≃* DiagonalExtension θ)
-    (g : DiagonalExtension θ) :
-    LinearMap.trace R (C → R) (representation R θ (α g)) =
-      LinearMap.trace R (C → R) (representation R θ g) := by
-  by_cases hg : g ∈ Subgroup.center (DiagonalExtension θ)
-  · obtain rfl | rfl := mem_center_iff_eq_one_or.mp hg
-    · rw [map_one]
-    · rw [map_ofLoop_neg_one]
-  · rw [trace_representation_eq_zero_of_notMem_center R hg,
-      trace_representation_eq_zero_of_notMem_center R
-        (mt (MulEquivClass.apply_mem_center_iff α).mp hg)]
-
-end CommRing
-
-section Field
-
 variable (k : Type*) [Field k] [NeZero (2 : k)] {θ : LoopFactorSet C}
 
 /-- **Every automorphism of the diagonal extension of a code loop is implemented on the monomial
@@ -101,8 +75,9 @@ some invertible operator `T` satisfies `T ∘ ρ g = ρ (α g) ∘ T` for all `g
 theorem nonempty_equiv_representation_comp (α : DiagonalExtension θ ≃* DiagonalExtension θ) :
     Nonempty ((representation k θ).Equiv
       ((representation k θ).comp (α : DiagonalExtension θ →* DiagonalExtension θ))) :=
-  (isAbsolutelyIrreducible_representation k θ).nonempty_equiv_comp α fun g ↦ by
-    simp only [Representation.character, trace_representation_map]
+  (isAbsolutelyIrreducible_representation k θ).nonempty_equiv_comp
+    (α : DiagonalExtension θ →* DiagonalExtension θ) α.surjective fun g ↦ by
+    simp only [Representation.character, MonoidHom.coe_ofClass, trace_representation_map]
 
 /-- **Operators implementing an endomorphism of the diagonal extension of a code loop are
 similitudes.** Over a field of characteristic not two, an equivalence `e` of the monomial
@@ -121,7 +96,5 @@ theorem exists_ne_zero_forall_equiv_dotProduct_eq_mul [Fintype C]
     LinearMap.BilinForm.Nondegenerate.ne_zero (dotProductBilin_isPerfPair k C).nondegenerate
   exact hB.exists_ne_zero_forall_apply_equiv_eq_mul h0
     (isAbsolutelyIrreducible_representation k θ) (hB.comp φ) h0 e
-
-end Field
 
 end TauCeti.BinaryCode.CodeLoop.DiagonalExtension
