@@ -155,7 +155,7 @@ private theorem one_add_mul_sub_one_pos {s c : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s
 
 /-- At a point where `α₁ = c α₀`, the interpolation `α₀ + s (α₁ - α₀)` is
 `(1 + s (c - 1)) α₀`. -/
-private theorem add_smul_sub_apply_of_eq_smul {x : M} {c : ℝ} (hval : α₁.val x = c • α₀.val x)
+theorem add_smul_sub_apply_of_eq_smul {x : M} {c : ℝ} (hval : α₁.val x = c • α₀.val x)
     (s : ℝ) : (α₀ + s • (α₁ - α₀)).val x = (1 + s * (c - 1)) • α₀.val x := by
   simp only [Submodule.coe_add, SetLike.val_smul, AddSubgroupClass.coe_sub, Pi.add_apply,
     Pi.smul_apply, Pi.sub_apply, hval]
@@ -321,10 +321,10 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_of_eq_smul {K : Set M} {c : 
     rw [coe_mpullback, coe_mpullback] at h
     exact h.trans (congrArg (g • ·) (mpullback_subtype_val_apply α₀.val y))
   refine ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · obtain ⟨y, hy, rfl, hΦy⟩ := hΦ x hx
+  · obtain ⟨y, hy, rfl, hΦy, -⟩ := hΦ x hx
     obtain ⟨g, hg, hφy⟩ := hφ y hy
     exact ⟨g, hg, (hΦy α₁.val).trans (hread hφy)⟩
-  · obtain ⟨y, -, rfl, hΦy⟩ := hΦ x (hsrcΦ hx)
+  · obtain ⟨y, -, rfl, hΦy, -⟩ := hΦ x (hsrcΦ hx)
     exact (hΦy α₁.val).trans (hread (hφK y hx))
 
 /-- **Relative Gray stability for contact forms agreeing to first order along a set.** Let `α₀` be

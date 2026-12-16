@@ -33,6 +33,8 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
 
 * `TauCeti.FramedHermitianSpace.ext_gradedCoords`: an element of `G(s)` is determined by its graded
   coordinates; those of `x⁻¹ γ x` are images of `γ` (`coe_*GradedCoords_rationalEmbedding`).
+* `TauCeti.FramedHermitianSpace.exists_gradedCoords_eq`: the graded coordinates at the infinite and
+  finite places are jointly surjective.
 * `TauCeti.FramedHermitianSpace.continuous_infiniteGradedCoords`, `continuous_finiteGradedCoords`:
   the coordinates are continuous; `isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,
@@ -106,6 +108,21 @@ theorem ext_gradedCoords {a b : adelicUnitaryGroup E s}
     Function.comp_apply, EmbeddingLike.apply_eq_iff_eq] at h₁ h₂
   exact (adelicUnitaryGroup.prodEquiv E s).injective
     (by simpa only [adelicUnitaryGroup.prodEquiv_apply] using Prod.ext h₁ h₂)
+
+/-- The graded coordinates at the infinite and at the finite places are jointly surjective. -/
+theorem exists_gradedCoords_eq
+    (u₁ : unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N)))
+    (u₂ : unitaryGroupOf (gradedGram X m (algebraMap E 𝔸ᶠ[E] N))) :
+    ∃ g : adelicUnitaryGroup E s, V.infiniteGradedCoords Y g = u₁ ∧
+      V.finiteGradedCoords Y g = u₂ := by
+  obtain ⟨a, ha⟩ := ((Y.map (algebraMap E (InfiniteAdeleRing E))).unitaryGroupEquiv.surjective.comp
+    (unitaryGroupOf.frameEquiv V.star_mul_gram_mul_fst).symm.surjective) u₁
+  obtain ⟨b, hb⟩ := ((Y.map (algebraMap E 𝔸ᶠ[E])).unitaryGroupEquiv.surjective.comp
+    ((unitaryGroupOf.frameEquiv V.star_mul_gram_mul_snd).symm.surjective.comp
+      (MulEquiv.subgroupCongr unitaryGroupOf_one.symm).surjective)) u₂
+  refine ⟨(adelicUnitaryGroup.prodEquiv E s).symm (a, b), ?_, ?_⟩
+  · simpa [infiniteGradedCoords, adelicUnitaryGroup.infinitePart_prodEquiv_symm] using ha
+  · simpa [finiteGradedCoords, adelicUnitaryGroup.finitePart_prodEquiv_symm] using hb
 
 /-- The infinite graded coordinates of `x⁻¹ γ x` are those of `γ` mapped to the adeles. -/
 theorem coe_infiniteGradedCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :

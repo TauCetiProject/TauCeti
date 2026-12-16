@@ -12,7 +12,6 @@ import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Interval
 import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.SlidingWindow
 
 /-!
@@ -71,9 +70,7 @@ theorem mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_filter_sq {
   have hfourier₂ := hi.memLp_fourier_two h₂
   have hint := hfourier₂.integrable_norm_pow two_ne_zero
   simp_rw [← hshort]
-  rw [← integral_const_mul, integral_norm_sq_eq_toReal_eLpNorm_sq h₂.aestronglyMeasurable,
-    ← hi.eLpNorm_fourier_two_eq h₂,
-    ← integral_norm_sq_eq_toReal_eLpNorm_sq hfourier₂.aestronglyMeasurable]
+  rw [← integral_const_mul, ← hi.integral_norm_fourier_sq_eq h₂]
   refine (setIntegral_mono_of_nonneg (fun _ _ ↦ by positivity) ?_ hint.integrableOn).trans
     (setIntegral_le_integral hint (.of_forall fun _ ↦ sq_nonneg _))
   intro t ht

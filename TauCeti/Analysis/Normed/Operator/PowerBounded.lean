@@ -18,6 +18,14 @@ into itself (`ContinuousLinearMap.resolvent_apply_mem_of_norm_pow_le`). Conseque
 the resolvent set of the restriction `T|_F`
 (`ContinuousLinearMap.mem_resolventSet_restrict_of_norm_pow_le`), and the resolvent of `T|_F` is
 the restriction of the resolvent of `T` (`ContinuousLinearMap.resolvent_restrict_of_norm_pow_le`).
+
+Without a power bound, at a point of the resolvent sets of both `T` and `T|_F` the resolvent of
+`T|_F` is the restriction of that of `T` (`ContinuousLinearMap.coe_resolvent_restrict_apply`), so
+its norm is at most that of `T` (`ContinuousLinearMap.norm_resolvent_restrict_le`). Over `ℂ` the
+spectral radius of `T|_F` for a closed invariant `F` is at most that of `T`
+(`ContinuousLinearMap.spectralRadius_restrict_le`), so the spectrum of `T|_F` lies in the closed
+unit disc if that of `T` does
+(`ContinuousLinearMap.spectrum_restrict_subset_closedBall_of_spectrum_subset`).
 -/
 
 public section
@@ -76,5 +84,72 @@ theorem resolvent_restrict_of_norm_pow_le (hF : IsClosed (F : Set E)) (hT : ∀ 
       (resolvent T z).restrict fun _ hx ↦ resolvent_apply_mem_of_norm_pow_le hF hT hM hz hx := by
   obtain ⟨u, hu, hu'⟩ := exists_units_restrict_of_norm_pow_le hF hT hM hz
   rw [resolvent, ← hu, Ring.inverse_unit, hu']
+
+omit [CompleteSpace E] in
+/-- At a point `z` of the resolvent sets of both `T` and its restriction to an invariant subspace
+`F`, the resolvent of the restriction is the restriction of the resolvent of `T`: for `x ∈ F`,
+`(z - T|_F)⁻¹ x = (z - T)⁻¹ x`. -/
+theorem coe_resolvent_restrict_apply (hT : ∀ x ∈ F, T x ∈ F) {z : 𝕜}
+    (hzF : z ∈ resolventSet 𝕜 (T.restrict hT)) (hz : z ∈ resolventSet 𝕜 T) (x : F) :
+    ((resolvent (T.restrict hT) z x : F) : E) = resolvent T z x := by
+  obtain ⟨u, hu⟩ := hzF
+  obtain ⟨v, hv⟩ := hz
+  rw [resolvent, ← hu, Ring.inverse_unit, resolvent, ← hv, Ring.inverse_unit]
+  -- `y = (z - T|_F)⁻¹ x` solves `(z - T) y = x`.
+  have h1 : (v : E →L[𝕜] E) ((((u⁻¹ : (F →L[𝕜] F)ˣ) : F →L[𝕜] F) x : F) : E) = x := by
+    have := congrArg (fun f : F →L[𝕜] F ↦ ((f x : F) : E)) u.mul_inv
+    simp only [mul_apply_eq_comp, one_apply_eq_self] at this
+    rw [← this, hv, hu]
+    simp [Algebra.algebraMap_eq_smul_one]
+  rw [← h1, ← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
+
+omit [CompleteSpace E] in
+/-- **The resolvent of a restriction is bounded by the resolvent.** If `F` is a `T`-invariant
+subspace and `z` is in the resolvent set of `T`, then `‖(z - T|_F)⁻¹‖ ≤ ‖(z - T)⁻¹‖`. Where
+`z - T|_F` is not invertible the left side is `0`. -/
+theorem norm_resolvent_restrict_le (hT : ∀ x ∈ F, T x ∈ F) {z : 𝕜} (hz : z ∈ resolventSet 𝕜 T) :
+    ‖resolvent (T.restrict hT) z‖ ≤ ‖resolvent T z‖ := by
+  by_cases hzF : z ∈ resolventSet 𝕜 (T.restrict hT)
+  swap
+  · rw [spectrum.resolvent_zero_of_mem_spectrum hzF, opNorm_zero]
+    exact norm_nonneg _
+  refine opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
+  have h := (resolvent T z).le_opNorm (x : E)
+  rwa [← coe_resolvent_restrict_apply hT hzF hz x, Submodule.norm_coe, Submodule.norm_coe] at h
+
+/-- The spectral radius of the restriction of a bounded operator on a complex Banach space to a
+closed invariant subspace is at most that of the operator: `‖(T|_F)ⁿ‖ ≤ ‖Tⁿ‖`, so Gelfand's formula
+applies. -/
+theorem spectralRadius_restrict_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {T : E →L[ℂ] E} {F : Submodule ℂ E} (hF : IsClosed (F : Set E))
+    (hT : ∀ x ∈ F, T x ∈ F) : spectralRadius ℂ (T.restrict hT) ≤ spectralRadius ℂ T := by
+  have : CompleteSpace F := hF.completeSpace_coe
+  refine (spectralRadius_le_liminf_pow_eNorm_rPow_one_div ℂ (T.restrict hT)).trans ?_
+  have hle (n : ℕ) :
+      ‖T.restrict hT ^ n‖ₑ ^ (1 / n : ℝ) ≤ (‖T ^ n‖₊ : ENNReal) ^ (1 / n : ℝ) := by
+    rw [T.pow_restrict n hT, eNorm_eq_nnNorm]
+    gcongr
+    rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
+    exact (T ^ n).opNorm_restrict_le _
+  refine (Filter.liminf_le_liminf (Filter.Eventually.of_forall hle)).trans ?_
+  rw [(spectrum.pow_nnNorm_pow_one_div_tendsto_nhds_spectralRadius T).liminf_eq]
+
+/-- If the spectrum of a bounded operator `T` on a complex Banach space lies in the closed unit
+disc and `F` is a closed `T`-invariant subspace, then so does the spectrum of the restriction of
+`T` to `F`. -/
+theorem spectrum_restrict_subset_closedBall_of_spectrum_subset {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {T : E →L[ℂ] E} {F : Submodule ℂ E}
+    (hF : IsClosed (F : Set E)) (hT : ∀ x ∈ F, T x ∈ F)
+    (hσ : spectrum ℂ T ⊆ Metric.closedBall 0 1) :
+    spectrum ℂ (T.restrict hT) ⊆ Metric.closedBall 0 1 := fun z hz ↦ by
+  have : CompleteSpace F := hF.completeSpace_coe
+  by_contra h
+  rw [mem_closedBall_zero_iff, not_le] at h
+  refine hz (spectrum.mem_resolventSet_of_spectralRadius_lt <|
+    (spectralRadius_restrict_le hF hT).trans_lt ?_)
+  rw [spectralRadius_eq_of_unital, ← ofReal_norm]
+  refine (iSup₂_le fun k hk ↦ ?_).trans_lt (ENNReal.one_lt_ofReal.2 h)
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_one.2 (mem_closedBall_zero_iff.1 (hσ hk))
 
 end ContinuousLinearMap
