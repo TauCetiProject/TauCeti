@@ -381,9 +381,10 @@ private theorem exists_inverse [NeZero n]
       A.negPow hA h 1 (ContMDiffMap.toL2 μ u) := toL2_smoothLift hμ L hL u
   -- `A^1 w = P w` on smooth functions, so `w = A^{-1} (P w)`.
   have hA1 (w) : A.negPow hA h 1 (ContMDiffMap.toL2 μ (P w)) = ContMDiffMap.toL2 μ w := by
-    have h1 := hPe.posPow_natCast_chartSobolevRealization_toLp hA h hpos hker 1 w
-    rw [LinearPMap.posPow_apply_eq_iff hpos hker, pow_one] at h1
-    simpa only [Nat.cast_one, ContMDiffMap.toL2_apply] using h1.symm
+    have hP : P ∈ classicalPseudodifferentialOperators 2 :=
+      complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property
+    simpa only [Nat.cast_one, pow_one, ContMDiffMap.toL2_apply] using
+      negPow_natCast_toLp_pow_apply hA h hpos hP hker 1 w
   have hGP : smoothLift hμ L hL ∘ₗ P = LinearMap.id :=
     LinearMap.ext fun u ↦ hinj <| by rw [LinearMap.comp_apply, hG, hA1, LinearMap.id_apply]
   exact ⟨_, hPe.mem_classicalPseudodifferentialOperators_of_comp_eq_id hGP, hG, hA1⟩
@@ -605,9 +606,8 @@ theorem exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevReali
         (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
           (zero_le_two : (0 : ℝ) ≤ 2)).posPow hA h σ ⟨_, hu⟩ = ContMDiffMap.toL2 μ (T u) :=
   -- The fractional negative powers are classical, hence so are all positive powers.
-  ((isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦
-    (hD x ξ hξ).ne).exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one hA h
-    hpos hker (fun _ hτ hτ1 ↦
+  exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one hA h hpos hker
+    (complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property) (fun _ hτ hτ1 ↦
       exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one hA h hpos hker hD hτ hτ1) σ
 
 include hpos hker in

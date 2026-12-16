@@ -28,12 +28,11 @@ Suppose that for every `0 < τ < 1` there is a classical pseudodifferential oper
   (`TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one`). Indeed, for
   `N > σ` the spectral powers satisfy `A^{-σ} = (A^{-σ / N})^N`, so `A^{-σ}` is `T_{σ / N}^N` on
   smooth functions.
-* **Positive powers.** If `P` is moreover elliptic, then for every real `σ ≥ 0` every smooth
-  function lies in the domain of `A^σ`, and `A^σ` is a classical pseudodifferential operator of
-  order `m σ` on smooth functions (in the namespace `TauCeti`,
-  `IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`).
+* **Positive powers.** For every real `σ ≥ 0`, every smooth function lies in the domain of `A^σ`,
+  and `A^σ` is a classical pseudodifferential operator of order `m σ` on smooth functions
+  (`TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`).
   Indeed, with `k = ⌈σ⌉`, `A^σ = A^k A^{-(k - σ)}`, and `A^k` is `P^k` on smooth functions
-  (`TauCeti.IsClassicalElliptic.posPow_natCast_chartSobolevRealization_toLp`), so `A^σ` is
+  (`TauCeti.posPow_natCast_chartSobolevRealization_toLp`), so `A^σ` is
   `P^k ∘ T` for the operator `T` describing `A^{-(k - σ)}`.
 
 So every real power `A^z` is classical of order `m z` on smooth functions. The principal symbols
@@ -42,7 +41,7 @@ principal symbol of order `-m τ` of `T_τ` at `ξ` is `r ^ (-τ)` for every `0 
 principal symbol of `A^{-σ}` at `ξ` is `r ^ (-σ)`
 (`TauCeti.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one`), and, if the principal
 symbol of `P` at `ξ` is `r`, that of `A^σ` is `r ^ σ`
-(`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one`), since
+(`TauCeti.classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one`), since
 principal symbols multiply under composition (`TauCeti.classicalPrincipalSymbol_pow`).
 
 For operators of Laplace type the fractional negative powers are known to be classical, and the
@@ -54,11 +53,10 @@ results here give all their real powers
 
 * `TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one`: the negative
   powers `A^{-σ}` are classical of order `-m σ`.
-* `IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`
-  in the namespace `TauCeti`: for elliptic `P`, the positive powers `A^σ` are classical of order
-  `m σ`.
+* `TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`: the positive
+  powers `A^σ` are classical of order `m σ`.
 * `TauCeti.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one`,
-  `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one`: their
+  `TauCeti.classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one`: their
   principal symbols are `r ^ (-σ)` and `r ^ σ`.
 
 ## References
@@ -148,7 +146,7 @@ theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one
 include hpos hker in
 /-- `A^{-σ}` sends `P^k (T u)` back to `u`, for `σ ≤ k` and `T` describing `A^{-(k - σ)}` on smooth
 functions. -/
-private theorem IsClassicalElliptic.negPow_toL2_pow_apply (hPe : IsClassicalElliptic m P)
+private theorem negPow_toL2_pow_apply (hP : P ∈ classicalPseudodifferentialOperators m)
     {σ : ℝ≥0} {k : ℕ} (hσk : σ ≤ k)
     {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
@@ -158,22 +156,20 @@ private theorem IsClassicalElliptic.negPow_toL2_pow_apply (hPe : IsClassicalElli
   -- Both sides have the image `A^{-k} (P^k (T u)) = T u = A^{-(k - σ)} u` under the injective
   -- `A^{-(k - σ)}`.
   refine LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker (k - σ) ?_
-  have h1 := hPe.posPow_natCast_chartSobolevRealization_toLp hA h hpos hker k (T u)
-  rw [LinearPMap.posPow_apply_eq_iff hpos hker] at h1
   rw [← mul_apply_eq_comp, ← LinearPMap.negPow_add hpos, tsub_add_cancel_of_le hσk, hT,
     ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply]
-  exact h1.symm
+  exact negPow_natCast_toLp_pow_apply hA h hpos hP hker k (T u)
 
 include hpos hker in
-/-- **The positive powers are classical once the fractional negative ones are.** Let `P` be an
-elliptic classical pseudodifferential operator of order `m ≥ 0` on a compact manifold whose
+/-- **The positive powers are classical once the fractional negative ones are.** Let `P` be a
+classical pseudodifferential operator of order `m ≥ 0` on a compact manifold whose
 realization `A` in `L²(M, μ)` is self-adjoint, strictly positive and has compact resolvent.
 Suppose that for every `0 < τ < 1` some classical pseudodifferential operator of order `-m τ` is
 `A^{-τ}` on smooth functions. Then for every real `σ ≥ 0` some classical pseudodifferential operator
 `T` of order `m σ` is `A^σ` on smooth functions: every smooth `u` lies in the domain of `A^σ`, and
 `A^σ u = T u`. -/
-theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one
-    (hPe : IsClassicalElliptic m P)
+theorem exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one
+    (hP : P ∈ classicalPseudodifferentialOperators m)
     (H : ∀ τ : ℝ≥0, 0 < τ → τ < 1 → ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
         C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
       T ∈ classicalPseudodifferentialOperators (-(m * τ)) ∧
@@ -190,10 +186,9 @@ theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posP
   obtain ⟨T, hT, hTu⟩ :=
     exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one hA h hpos H
       (⌈σ⌉₊ - σ)
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   refine ⟨(P ^ ⌈σ⌉₊) ∘ₗ T, ?_, fun u ↦
     LinearPMap.posPow_apply_of_negPow_apply_eq hpos hker
-      (hPe.negPow_toL2_pow_apply hA h hpos hker hσk hTu u)⟩
+      (negPow_toL2_pow_apply hA h hpos hker hP hσk hTu u)⟩
   convert comp_mem_classicalPseudodifferentialOperators
     (pow_mem_classicalPseudodifferentialOperators hP ⌈σ⌉₊) hT using 2
   rw [NNReal.coe_sub hσk]
@@ -244,15 +239,15 @@ theorem classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one
 
 include hpos hker in
 /-- **The principal symbols of the positive powers.** Let `P` and `A` be as in
-`IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one` (in
-the namespace `TauCeti`), `ξ ∈ T*ₓM` a nonzero covector at which the principal symbol of order `m`
-of `P` is a real `r > 0`, and suppose that for every `0 < τ < 1` some classical pseudodifferential
-operator of order `-m τ` which is `A^{-τ}` on smooth functions has principal symbol `r ^ (-τ)` at
-`ξ`. Then for every real `σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there has
-principal symbol `r ^ σ` of order `m σ` at `ξ`. -/
-theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one
-    (hPe : IsClassicalElliptic m P) {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
-    (hξ : ξ ≠ 0) {r : ℝ} (hr : 0 < r) (hPr : classicalPrincipalSymbol m P x ξ = r)
+`TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`.
+Fix a covector `ξ ∈ T*ₓM` at which the principal symbol of order `m` of `P` is a real `r > 0`.
+Suppose that for every `0 < τ < 1` some classical pseudodifferential operator of order `-m τ`
+which is `A^{-τ}` on smooth functions has principal symbol `r ^ (-τ)` at `ξ`. Then for every real
+`σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there has principal symbol `r ^ σ` of
+order `m σ` at `ξ`. -/
+theorem classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one
+    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    {r : ℝ} (hr : 0 < r) (hPr : classicalPrincipalSymbol m P x ξ = r)
     (H : ∀ τ : ℝ≥0, 0 < τ → τ < 1 → ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
         C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
       T ∈ classicalPseudodifferentialOperators (-(m * τ)) ∧
@@ -265,6 +260,14 @@ theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall
       (𝒜).posPow hA h σ ⟨_, hu⟩ = ContMDiffMap.toL2 μ (T u)) :
     classicalPrincipalSymbol (m * σ) T x ξ = (r ^ (σ : ℝ) : ℝ) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have hne : classicalPrincipalSymbol m P x ξ ≠ 0 := by
+    rw [hPr]
+    exact_mod_cast hr.ne'
+  have hξ : ξ ≠ 0 := by
+    rintro rfl
+    exact hne (classicalPrincipalSymbol_zero_covector x)
+  have hP : P ∈ classicalPseudodifferentialOperators m :=
+    of_not_not fun h ↦ hne (classicalPrincipalSymbol_of_notMem h x ξ)
   have hinj := ContMDiffMap.toL2_injective (I := 𝓘(ℝ, CoordinateSpace n)) μ
   -- `T = P^k ∘ T'` for `k = ⌈σ⌉` and `T'` describing `A^{-(k - σ)}`.
   have hσk : σ ≤ ⌈σ⌉₊ := Nat.le_ceil σ
@@ -274,8 +277,7 @@ theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall
   obtain rfl : T = (P ^ ⌈σ⌉₊) ∘ₗ T' := LinearMap.ext fun u ↦ hinj <| by
     obtain ⟨hu, hTu⟩ := hT u
     rw [← hTu, LinearPMap.posPow_apply_eq_iff hpos hker, LinearMap.comp_apply,
-      hPe.negPow_toL2_pow_apply hA h hpos hker hσk hT'u]
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+      negPow_toL2_pow_apply hA h hpos hker hP hσk hT'u]
   have hord : m * σ = (⌈σ⌉₊ : ℕ) * m + -(m * ((⌈σ⌉₊ - σ : ℝ≥0) : ℝ)) := by
     rw [NNReal.coe_sub hσk]
     push_cast

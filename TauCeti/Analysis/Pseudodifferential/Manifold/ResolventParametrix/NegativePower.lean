@@ -341,7 +341,8 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
   refine ⟨Q, hQ, hQdef, ?_⟩
   obtain ⟨C, hC⟩ := hTb 0
   exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos hker s hσ hσ1
-    (by norm_num : (2 : ℝ) ≤ 0 - (0 + -2)) (by norm_num : (0 - -1 : ℝ) ≤ 2) (by linarith)
+    (by norm_num : (2 : ℝ) ≤ 0 - (0 + -2))
+    (by norm_num : (0 - -1 : ℝ) ≤ 0 - (0 + -2)) (by linarith)
     (fun t ht ↦ hΛ t ht.le) (G := fun z ↦ chartSobolevQuantization he φ θ φ (Q z) (hQ z) 0)
     (V := fun z ↦ chartSobolevQuantization he φ θ ψ (T z) (hT z) 0) (hid 0) hC (hcont 0)
 
