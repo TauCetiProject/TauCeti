@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.Algebra.Group.Subgroup.Normalizer
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 
 /-!
@@ -80,11 +82,6 @@ namespace Representation
 variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
   (ρ : Representation k G V)
 
-/-- A faithful representation of a group is injective as a homomorphism to the group of invertible
-endomorphisms. -/
-theorem asGroupHom_injective (hρ : Function.Injective ρ) : Function.Injective ρ.asGroupHom :=
-  fun g h hgh ↦ hρ (by simpa only [asGroupHom_apply] using congrArg Units.val hgh)
-
 /-- **The centralizer of a representation with spanning image**: if the operators `ρ g` span
 `Module.End k V`, then an invertible endomorphism commuting with all of them commutes with every
 invertible endomorphism, so the centralizer of the image of `ρ` in `(V →ₗ[k] V)ˣ` is the centre
@@ -96,10 +93,9 @@ theorem centralizer_range_asGroupHom_of_span_range_eq_top
   have hcomm (S : V →ₗ[k] V) : Commute S (T : V →ₗ[k] V) := by
     refine Commute.span_left ?_ S (hspan ▸ Submodule.mem_top)
     rintro _ ⟨g, rfl⟩
-    refine (commute_iff_eq _ _).mpr ?_
-    simpa only [Units.val_mul, asGroupHom_apply] using
-      congrArg Units.val (Subgroup.mem_centralizer_iff.mp hT (ρ.asGroupHom g) ⟨g, rfl⟩)
-  exact Subgroup.mem_center_iff.mpr fun S ↦ Units.ext (hcomm S).eq
+    rw [← asGroupHom_apply]
+    exact Commute.units_val (Subgroup.mem_centralizer_iff.mp hT (ρ.asGroupHom g) ⟨g, rfl⟩)
+  exact Subgroup.mem_center_iff.mpr fun S ↦ (hcomm S).units_of_val.eq
 
 /-- An invertible endomorphism that intertwines `ρ` with `ρ ∘ α`, for an automorphism `α` of
 `G`, normalizes the image of `ρ`. -/
@@ -108,15 +104,11 @@ theorem mem_normalizer_range_asGroupHom {ρ : Representation k G V} {T : (V →�
     T ∈ Subgroup.normalizer (Set.range ρ.asGroupHom) := by
   have key (g : G) : T * ρ.asGroupHom g * T⁻¹ = ρ.asGroupHom (α g) :=
     mul_inv_eq_of_eq_mul (Units.ext (by simpa [asGroupHom_apply] using (h g).symm))
-  refine Subgroup.mem_set_normalizer_iff.mpr fun S ↦ ⟨?_, fun hS ↦ ?_⟩
-  · rintro ⟨g, rfl⟩
-    exact ⟨α g, (key g).symm⟩
-  · obtain ⟨g, hg⟩ := hS
-    have hS' := key (α.symm g)
-    rw [MulEquiv.apply_symm_apply, hg] at hS'
-    exact ⟨α.symm g, mul_left_cancel (mul_right_cancel hS')⟩
+  simpa only [MonoidHom.coe_range] using
+    ρ.asGroupHom.mem_normalizer_range_of_surjective α.surjective key
 
 /-- The operators of a representation normalize its image. -/
+@[simp]
 theorem asGroupHom_mem_normalizer_range (h : G) :
     ρ.asGroupHom h ∈ Subgroup.normalizer (Set.range ρ.asGroupHom) := by
   rw [← MonoidHom.coe_range]
@@ -147,6 +139,7 @@ theorem asGroupHom_normalizerHom_apply (T : Subgroup.normalizer (Set.range ρ.as
 
 /-- The automorphism `α` induced by `T` satisfies `ρ (α g) = T ρ(g) T⁻¹` as endomorphisms of
 `V`. -/
+@[simp]
 theorem apply_normalizerHom_apply (T : Subgroup.normalizer (Set.range ρ.asGroupHom)) (g : G) :
     ρ (ρ.normalizerHom hρ T g) =
       ((T : (V →ₗ[k] V)ˣ) : V →ₗ[k] V) * ρ g * ((T : (V →ₗ[k] V)ˣ)⁻¹ : (V →ₗ[k] V)ˣ) := by
@@ -201,10 +194,11 @@ theorem ker_normalizerHom :
     (ρ.normalizerHom hρ).ker =
       (Subgroup.centralizer (Set.range ρ.asGroupHom)).subgroupOf
         (Subgroup.normalizer (Set.range ρ.asGroupHom)) := by
+  rw [normalizerHom, MonoidHom.ker_comp_of_injective _ _ (MulEquiv.injective _),
+    ← MonoidHom.comap_ker, Subgroup.normalizerMonoidHom_ker]
   ext T
-  rw [MonoidHom.mem_ker, normalizerHom_eq_iff, Subgroup.mem_subgroupOf,
-    Subgroup.mem_centralizer_iff, Set.forall_mem_range]
-  simp only [MulAut.one_apply, Units.ext_iff, Units.val_mul, asGroupHom_apply]
+  rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
+    Subgroup.coe_inclusion, MonoidHom.coe_range]
 
 /-- **The kernel of the action of the normalizer**: for a faithful representation whose operators
 span `Module.End k V`, the invertible endomorphisms normalizing the image and inducing the
