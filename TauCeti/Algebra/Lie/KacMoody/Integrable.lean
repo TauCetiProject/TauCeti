@@ -69,6 +69,7 @@ variable [CharZero K] {i : I} (hdiag : A i i = 2)
   (hv0 : v ≠ 0) (hv : v ∈ weightSpace R M lam)
 include hdiag hv0 hv
 
+omit hv0 in
 /-- In a simple highest-weight module of weight `λ` with `λ(hᵢ) = n`, the relation
 `fᵢ^(n+1) v = 0` holds. Simplicity is over the full Kac–Moody algebra. -/
 theorem pow_negativeGenerator_eq_zero_of_isIrreducible
@@ -77,10 +78,11 @@ theorem pow_negativeGenerator_eq_zero_of_isIrreducible
     (hn : lam (R.coroot i) = (n : K)) :
     (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v = 0 := by
   by_contra hw
+  have hv0 : v ≠ 0 := fun h => hw (by simp [h])
   have hvgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hv0
   have hwgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hw
   have hwmem := pow_negativeGenerator_mem_weightSpace hv i (n + 1)
-  have hwpos := fun j => lie_positiveGenerator_pow_negativeGenerator hdiag hv0
+  have hwpos := fun j => lie_positiveGenerator_pow_negativeGenerator hdiag
     (hn ▸ mem_weightSpace_iff.mp hv (R.coroot i)) j (hpos j)
   have hvbot : weightSpace R M lam ≠ ⊥ := (Submodule.ne_bot_iff _).mpr ⟨v, hv, hv0⟩
   have hwbot : weightSpace R M (lam - (n + 1) • R.root i) ≠ ⊥ :=
@@ -151,7 +153,7 @@ theorem isIntegrable_iff_of_isIrreducible [CharZero K]
       fun i => locallyNilpotent_positiveGenerator_of_highestWeight hgen (hpos i), fun i m => ?_⟩
     obtain ⟨n, hn⟩ := h i
     exact locallyNilpotent_negativeGenerator_of_pow_eq_zero hgen
-      (pow_negativeGenerator_eq_zero_of_isIrreducible (hdiag i) hv0 hv hpos hn) m
+      (pow_negativeGenerator_eq_zero_of_isIrreducible (hdiag i) hv hpos hn) m
 
 /-- **Integrability of `L(λ)`.** For a generalized Cartan matrix, the simple highest-weight
 module is integrable exactly for dominant integral highest weights. -/

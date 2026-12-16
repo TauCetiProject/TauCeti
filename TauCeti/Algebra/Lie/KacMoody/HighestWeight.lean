@@ -176,10 +176,12 @@ theorem lie_positiveGenerator_pow_negativeGenerator_of_ne
 `fᵢ^(n+1) v`. -/
 theorem lie_positiveGenerator_pow_negativeGenerator {v : M}
     {i : I} {n : ℕ} (hdiag : A i i = 2)
-    (hv0 : v ≠ 0) (hv : ⁅cartanElement R (R.coroot i), v⁆ = (n : K) • v)
+    (hv : ⁅cartanElement R (R.coroot i), v⁆ = (n : K) • v)
     (j : I) (hpos : ⁅positiveGenerator R j, v⁆ = 0) :
     ⁅positiveGenerator R j,
       (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v⁆ = 0 := by
+  by_cases hv0 : v = 0
+  · simp [hv0]
   by_cases hji : j = i
   · subst j
     by_cases hi : cartanElement R (R.coroot i) = 0
