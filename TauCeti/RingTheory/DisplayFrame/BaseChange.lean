@@ -113,34 +113,16 @@ theorem semilinearMap_ext_extendScalarsFiltration {R₂ : Type*} [Semiring R₂]
       φ ⟨(a : S') • z, smul_top_le_extendScalarsFiltration (smul_mem_smul a.property mem_top)⟩ =
         ψ ⟨(a : S') • z, smul_top_le_extendScalarsFiltration (smul_mem_smul a.property mem_top)⟩) :
     φ = ψ := by
-  have hspan : span S' (ExtendScalars.oneTmul f (of S M) '' M₁) ≤
-      M₁.extendScalarsFiltration f I' := le_sup_left
-  have key₁ : ∀ z (hz : z ∈ span S' (ExtendScalars.oneTmul f (of S M) '' M₁)),
-      φ ⟨z, hspan hz⟩ = ψ ⟨z, hspan hz⟩ := by
-    intro z hz
-    induction hz using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨x, hx, rfl⟩ := h
-      exact h₁ x hx
-    | zero => exact (map_zero φ).trans (map_zero ψ).symm
-    | add x y _ _ ihx ihy =>
-      exact (map_add φ ⟨x, _⟩ ⟨y, _⟩).trans ((congrArg₂ _ ihx ihy).trans (map_add ψ _ _).symm)
-    | smul s x _ ih =>
-      exact (φ.map_smulₛₗ s ⟨x, _⟩).trans ((congrArg _ ih).trans (ψ.map_smulₛₗ s _).symm)
-  have key₂ : ∀ z (hz : z ∈ (I' • ⊤ : Submodule S' _)),
-      φ ⟨z, smul_top_le_extendScalarsFiltration hz⟩ =
-        ψ ⟨z, smul_top_le_extendScalarsFiltration hz⟩ := by
-    intro z hz
-    induction hz using Submodule.smul_induction_on' with
-    | smul a ha x _ => exact h₂ ⟨a, ha⟩ x
-    | add x _ y _ ihx ihy =>
-      exact (map_add φ ⟨x, _⟩ ⟨y, _⟩).trans ((congrArg₂ _ ihx ihy).trans (map_add ψ _ _).symm)
+  -- The equalizer of `φ` and `ψ` is a submodule containing the generators.
+  have h : M₁.extendScalarsFiltration f I' ≤
+      (LinearMap.eqLocus φ ψ).map (M₁.extendScalarsFiltration f I').subtype :=
+    extendScalarsFiltration_def.trans_le <| sup_le
+      (span_le.mpr <| by rintro _ ⟨x, hx, rfl⟩; exact ⟨_, h₁ x hx, rfl⟩)
+      (smul_le.mpr fun a ha z _ ↦ ⟨_, h₂ ⟨a, ha⟩ z, rfl⟩)
   ext ⟨y, hy⟩
-  have hy' := hy
-  rw [extendScalarsFiltration_def] at hy'
-  obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := mem_sup.mp hy'
-  exact (map_add φ ⟨y₁, _⟩ ⟨y₂, _⟩).trans
-    ((congrArg₂ _ (key₁ y₁ hy₁) (key₂ y₂ hy₂)).trans (map_add ψ _ _).symm)
+  obtain ⟨z, hz, hzy⟩ := h hy
+  obtain rfl : z = ⟨y, hy⟩ := Subtype.ext hzy
+  exact hz
 
 /-- The extended filtration lies in `N` exactly when `1 ⊗ M₁` and `I' (S' ⊗ M)` do. -/
 theorem extendScalarsFiltration_le_iff
