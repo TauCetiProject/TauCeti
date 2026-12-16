@@ -798,9 +798,12 @@ private theorem contMDiff_isotropicExtension (hc : ContMDiff J 𝓘(ℝ) ∞ c)
           β.reebVectorField (j p.proj))⟩ : TangentBundle K N)) :=
     (hc.comp hbase).smul_totalSpace ((contMDiff_degreeOneEquiv_pullback i α).smul_totalSpace
       (SmoothForm.contMDiff_reebVectorField_comp (j.contMDiff.comp hbase) fun p ↦ hβ p.proj))
-  exact (h₁.add_sectionAlong
-    (contMDiff_leviExtension_leviPart (gM := gM) (gN := gN) hα hC)).add_sectionAlong
-      (contMDiff_transverseExtension_transverseCoeff (gM := gM) (gN := gN) hα hβ hc)
+  have h₂ := contMDiff_leviExtension_leviPart (gM := gM) (gN := gN) hα hC
+  have h₃ := contMDiff_transverseExtension_transverseCoeff (gM := gM) (gN := gN) hα hβ hc
+  exact ((h₁.add_sectionAlong h₂).add_sectionAlong h₃).congr fun p ↦ by
+    have h := isotropicExtension_apply gM gN i j α β c C p.proj p.snd
+    rw [mul_smul, ← SmoothForm.degreeOneEquiv_apply_apply_vec α (i p.proj) p.snd] at h
+    exact congrArg (TotalSpace.mk (j p.proj)) h
 
 end Smooth
 
