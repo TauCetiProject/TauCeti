@@ -21,14 +21,16 @@ cell of the row below it. Ribbon Schur polynomials interpolate between `h_n = r_
 `e_n = r_(1, …, 1)`, and they are the images of the ribbon basis of the noncommutative symmetric
 functions.
 
-A semistandard tableau of a ribbon is the same as a word with descent composition `α`
-(`Composition.ribbonTableauEquiv`), so `r_α` is the sum of the monomials `x_(w 0) ⋯ x_(w (n-1))`
-over the words `w` that weakly increase within each block of `α` and strictly decrease between
-consecutive blocks (`TauCeti.ribbonSchurPoly_eq_sum_prod_X`). Dropping the strict descents
-gives the words weakly increasing within each block of `α`, whose monomials add up to
-`h_α = h_(α₀) h_(α₁) ⋯` (`TauCeti.prod_hsymm_eq_sum_prod_X`, in
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Word`); inclusion–exclusion over the
-descents then expresses `r_α` in the `h_β` for the compositions `β` that `α` refines.
+A semistandard tableau of a ribbon is the same as a word with descent composition `α`, that is,
+with `Composition.ofDescentSet n (descentSet w) = α` (`Composition.ribbonTableauEquiv`), so `r_α`
+is the sum of the monomials `x_(w 0) ⋯ x_(w (n-1))` over the words `w` that weakly increase within
+each block of `α` and strictly decrease between consecutive blocks
+(`TauCeti.ribbonSchurPoly_eq_sum_prod_X`). The words weakly increasing within each block of a
+composition `β` are those whose descent composition `β` refines, and their monomials add up to
+`h_β = h_(β₀) h_(β₁) ⋯` (`TauCeti.prod_hsymm_eq_sum_prod_X`, in
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Word`). Möbius inversion in the refinement
+order (`Composition.sum_neg_one_pow_length_sub_length_right`) then expresses `r_α` in the `h_β`
+for the compositions `β` that `α` refines.
 
 ## Main definitions
 
@@ -91,9 +93,10 @@ private theorem weight_eq_sum_single (α : Composition n)
 `x_(w 0) ⋯ x_(w (n-1))` over the words `w` whose descent composition is `α`. -/
 theorem ribbonSchurPoly_eq_sum_prod_X (α : Composition n) :
     ribbonSchurPoly N R α =
-      ∑ w : Fin n → Fin N with α.IsDescentComposition w, ∏ t, X (w t) := by
+      ∑ w : Fin n → Fin N with Composition.ofDescentSet n (descentSet w) = α, ∏ t, X (w t) := by
   rw [ribbonSchurPoly_def, skewSchurPoly_eq_sum,
-    Finset.sum_subtype (p := α.IsDescentComposition) _ fun w => by simp]
+    Finset.sum_subtype (p := fun w => Composition.ofDescentSet n (descentSet w) = α) _
+      fun w => by simp]
   exact Fintype.sum_equiv (α.ribbonTableauEquiv N) _ _ fun T => by
     simp only [weight_eq_sum_single, monomial_sum_one, ← X_pow_eq_monomial, pow_one]
 
@@ -135,64 +138,6 @@ section CommRing
 
 variable {N : ℕ} {R : Type*} [CommRing R]
 
-/-- The word `w` weakly increases from position `i` to position `i + 1`. -/
-private abbrev AscendsAt (w : Fin n → Fin N) (i : Fin (n - 1)) : Prop :=
-  w ⟨i, by omega⟩ ≤ w ⟨i + 1, by omega⟩
-
-/-- The word `w` weakly increases from position `i` to position `i + 1` for every `i ∉ B`. -/
-private abbrev AscendsOff (B : Finset (Fin (n - 1))) (w : Fin n → Fin N) : Prop :=
-  ∀ i, i ∉ B → AscendsAt w i
-
-/-- The descent composition of a word, read off its ascents and descents between adjacent
-positions. -/
-private theorem isDescentComposition_iff_ascendsOff (α : Composition n) (w : Fin n → Fin N) :
-    α.IsDescentComposition w ↔
-      AscendsOff (compositionAsSetEquiv n α.toCompositionAsSet) w ∧
-        ∀ i ∈ compositionAsSetEquiv n α.toCompositionAsSet, ¬AscendsAt w i := by
-  rw [α.isDescentComposition_iff_compositionAsSetEquiv]
-  refine ⟨fun h => ⟨fun i hi => not_lt.mp fun h' => hi ((h i).mp h'),
-    fun i hi => not_le.mpr ((h i).mpr hi)⟩, fun h i => ⟨fun h' => ?_, fun hi => ?_⟩⟩
-  · by_contra hi
-    exact (not_lt.mpr (h.1 i hi)) h'
-  · exact not_le.mp (h.2 i hi)
-
-/-- **Inclusion–exclusion over the descents of a word.** The indicator of having descent
-composition `α` is the signed sum, over the sets `B` of boundaries of `α`, of the indicators of
-ascending off `B`. -/
-private theorem ite_isDescentComposition_eq_sum (α : Composition n) (w : Fin n → Fin N) :
-    (if α.IsDescentComposition w then (1 : R) else 0) =
-      ∑ B ∈ (compositionAsSetEquiv n α.toCompositionAsSet).powerset,
-        (-1) ^ (#(compositionAsSetEquiv n α.toCompositionAsSet) - #B) *
-          if AscendsOff B w then 1 else 0 := by
-  set s := compositionAsSetEquiv n α.toCompositionAsSet
-  have hsplit : (if α.IsDescentComposition w then (1 : R) else 0) =
-      (if AscendsOff s w then 1 else 0) * if ∀ i ∈ s, ¬AscendsAt w i then 1 else 0 := by
-    rw [if_congr (isDescentComposition_iff_ascendsOff α w) rfl rfl, ite_zero_mul_ite_zero, mul_one]
-  have hD : (if ∀ i ∈ s, ¬AscendsAt w i then (1 : R) else 0) =
-      ∑ B ∈ s.powerset, (-1) ^ (#s - #B) * if ∀ i ∈ s \ B, AscendsAt w i then 1 else 0 := by
-    have hneg (i : Fin (n - 1)) : (if ¬AscendsAt w i then (1 : R) else 0) =
-        1 + -(if AscendsAt w i then 1 else 0) := by
-      split_ifs <;> simp
-    -- The indicator of a conjunction over `s` is the product of the indicators.
-    have hprod : (if ∀ i ∈ s, ¬AscendsAt w i then (1 : R) else 0) =
-        ∏ i ∈ s, if ¬AscendsAt w i then (1 : R) else 0 := by
-      rw [Finset.prod_boole]
-      congr
-    rw [hprod, Finset.prod_congr rfl fun i _ => hneg i, Finset.prod_add]
-    refine Finset.sum_congr rfl fun B hB => ?_
-    rw [Finset.prod_const_one, one_mul, Finset.prod_neg,
-      Finset.card_sdiff_of_subset (Finset.mem_powerset.mp hB), Finset.prod_boole]
-    congr
-  rw [hsplit, hD, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun B hB => ?_
-  rw [Finset.mem_powerset] at hB
-  rw [mul_left_comm, ite_zero_mul_ite_zero, mul_one]
-  refine congrArg _ (if_congr ⟨fun h i hi => ?_, fun h => ⟨fun i hi => h i fun hB' => hi (hB hB'),
-    fun i hi => h i (Finset.mem_sdiff.mp hi).2⟩⟩ rfl rfl)
-  by_cases his : i ∈ s
-  · exact h.2 i (Finset.mem_sdiff.mpr ⟨his, hi⟩)
-  · exact h.1 i his
-
 /-- **The expansion of ribbon Schur polynomials in complete homogeneous products**:
 `r_α = ∑_β (-1)^(ℓ(α) - ℓ(β)) h_β`, the sum over the compositions `β` that `α` refines, that is,
 whose boundaries are boundaries of `α`, with `h_β = h_(β₀) h_(β₁) ⋯`. -/
@@ -200,38 +145,18 @@ theorem ribbonSchurPoly_eq_sum_neg_one_pow_mul_prod_hsymm (α : Composition n) :
     ribbonSchurPoly N R α =
       ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
         (-1) ^ (α.length - β.length) * ∏ i, hsymm (Fin N) R (β.blocksFun i) := by
-  set s := compositionAsSetEquiv n α.toCompositionAsSet
-  -- Index the compositions `β` that `α` refines by the subsets `B` of the boundaries of `α`.
-  have hR : ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
-      (-1) ^ (α.length - β.length) * ∏ i, hsymm (Fin N) R (β.blocksFun i) =
-      ∑ B ∈ s.powerset, (-1) ^ (#s - #B) *
-        ∑ w : Fin n → Fin N with AscendsOff B w, ∏ t, X (w t) := by
-    refine Finset.sum_equiv ((compositionEquiv n).trans (compositionAsSetEquiv n))
-      (fun β => ?_) fun β _ => ?_
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_powerset,
-        Equiv.trans_apply, s, Composition.compositionEquiv_apply,
-        CompositionAsSet.compositionAsSetEquiv_subset_iff,
-        Composition.toCompositionAsSet_boundaries]
-    · simp only [Equiv.trans_apply, Composition.compositionEquiv_apply, s,
-        CompositionAsSet.card_compositionAsSetEquiv,
-        Composition.toCompositionAsSet_length, prod_hsymm_eq_sum_prod_X,
-        β.forall_index_eq_imp_le_iff_compositionAsSetEquiv]
-      congr 2
-      have hα := α.length_pos_iff
-      have hβ := β.length_pos_iff
-      omega
-  -- Expand each word's indicator by inclusion–exclusion and swap the sums.
-  have hw (w : Fin n → Fin N) :
-      (if α.IsDescentComposition w then ∏ t, X (w t) else 0 : MvPolynomial (Fin N) R) =
-        ∑ B ∈ s.powerset, (-1) ^ (#s - #B) * if AscendsOff B w then ∏ t, X (w t) else 0 := by
-    rw [← boole_mul, ite_isDescentComposition_eq_sum (R := MvPolynomial (Fin N) R),
-      Finset.sum_mul]
-    exact Finset.sum_congr rfl fun B _ => by rw [mul_assoc, boole_mul]
-  rw [hR, ribbonSchurPoly_eq_sum_prod_X, Finset.sum_filter, Finset.sum_congr rfl fun w _ => hw w,
-    Finset.sum_comm]
-  refine Finset.sum_congr rfl fun B _ => ?_
-  rw [Finset.mul_sum, Finset.sum_filter]
-  simp only [mul_ite, mul_zero]
+  -- Expand each `h_β` over the words whose descent composition `β` refines, and swap the sums.
+  simp_rw [prod_hsymm_eq_sum_prod_X, ← Composition.boundaries_ofDescentSet_descentSet_subset_iff,
+    Finset.mul_sum]
+  rw [Finset.sum_comm' (t' := univ) (s' := fun w : Fin n → Fin N =>
+      univ.filter fun β : Composition n =>
+        (Composition.ofDescentSet n (descentSet w)).boundaries ⊆ β.boundaries ∧
+          β.boundaries ⊆ α.boundaries)
+      fun β w => by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨fun ⟨h₁, h₂⟩ => ⟨⟨h₂, h₁⟩, trivial⟩, fun ⟨⟨h₁, h₂⟩, _⟩ => ⟨h₂, h₁⟩⟩]
+  simp_rw [← Finset.sum_mul, Composition.sum_neg_one_pow_length_sub_length_right, boole_mul]
+  rw [ribbonSchurPoly_eq_sum_prod_X, Finset.sum_filter]
 
 end CommRing
 
