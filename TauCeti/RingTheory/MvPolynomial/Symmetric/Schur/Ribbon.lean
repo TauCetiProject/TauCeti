@@ -82,9 +82,10 @@ private theorem weight_eq_sum_single (α : Composition n)
     T.weight = ∑ t, Finsupp.single ((α.ribbonTableauEquiv N T).val t) 1 := by
   ext a
   rw [BoundedSkewSSYT.weight_apply, α.content_apply_eq_card_ribbonTableauEquiv,
-    Finset.sum_apply', Finset.card_filter]
+    sum_apply, Finset.card_filter]
   refine Finset.sum_congr rfl fun t _ => ?_
   simp only [Finsupp.single_apply, Fin.val_inj]
+  exact if_congr eq_comm rfl rfl
 
 /-- **The word model of ribbon Schur polynomials**: `r_α` is the sum of the monomials
 `x_(w 0) ⋯ x_(w (n-1))` over the words `w` whose descent composition is `α`. -/
