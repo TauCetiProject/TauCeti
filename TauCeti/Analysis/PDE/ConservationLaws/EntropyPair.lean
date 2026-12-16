@@ -294,8 +294,7 @@ theorem exists_isEntropyPair_quadratic_iff (hS : ∀ v w, S v w = S w v) {A : ι
       ∀ j v w, S (A j v) w = S (A j w) v := by
   refine ⟨fun ⟨q, h⟩ j v w ↦ ?_, fun hSA ↦ ⟨_, isEntropyPair_quadratic hS hSA U⟩⟩
   obtain ⟨u, hu⟩ := hU
-  have hη : fderiv ℝ (fun u ↦ S u u / 2) = S :=
-    funext fun u ↦ (S.hasFDerivAt_apply_self_div_two_of_symm hS u).fderiv
+  have hη : fderiv ℝ (fun u ↦ S u u / 2) = S := funext (S.fderiv_apply_self_div_two_of_symm hS)
   have hA : fderiv ℝ (A j) = fun _ ↦ A j := funext fun _ ↦ (A j).fderiv
   have hsymm := h.isSymm_hessian_comp_fderiv (mem_interior_iff_mem_nhds.mp hu) j
     (by simp only [hA]; exact differentiableAt_const _) v w
