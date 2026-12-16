@@ -45,8 +45,8 @@ theorem Function.Periodic.forall_of_frequently_forall_grid {P : ℝ → Prop} {T
 /-- All sufficiently large prime grids avoid any given finite set missing zero.
 A nonzero point of a grid of size `N` cannot occur on a prime grid of size greater
 than `N`, since its reduced denominator as a fraction of the period divides `N`. -/
-theorem Set.Finite.eventually_forall_grid_notMem_of_prime {s : Set ℝ} (hs : s.Finite)
-    (h0 : 0 ∉ s) (T : ℝ) :
+theorem Set.Finite.eventually_forall_grid_notMem_of_prime {K : Type*} [Field K] [CharZero K]
+    {s : Set K} (hs : s.Finite) (h0 : 0 ∉ s) (T : K) :
     ∀ᶠ p : ℕ in atTop, p.Prime → ∀ k : ZMod p, T * k.val / p ∉ s := by
   suffices h : ∀ᶠ p : ℕ in atTop, ∀ x ∈ s, p.Prime → ∀ k : ZMod p, T * k.val / p ≠ x from
     h.mono fun p hp hprime k hk ↦ hp _ hk hprime k rfl

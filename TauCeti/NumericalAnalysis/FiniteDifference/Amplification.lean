@@ -46,6 +46,16 @@ open Filter Set Real
 
 namespace TauCeti
 
+/-- Pointwise norm domination bounds every power of the sup norm of the sampled quotient
+by one, even when the denominator vanishes at a sample point. -/
+theorem norm_sampled_div_pow_le_one {α ι 𝕜 : Type*} [Fintype ι] [NormedDivisionRing 𝕜]
+    {a b : α → 𝕜} (h : ∀ θ, ‖a θ‖ ≤ ‖b θ‖) (θ : ι → α) (n : ℕ) :
+    ‖fun k ↦ a (θ k) / b (θ k)‖ ^ n ≤ 1 := by
+  refine pow_le_one₀ (norm_nonneg _) ?_
+  refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun k ↦ ?_
+  rw [norm_div]
+  exact div_le_one_of_le₀ (h _) (norm_nonneg _)
+
 /-- **Scalar von Neumann criterion.** The powers of the supremum norm of the sampled
 quotient are uniformly bounded on all regular grids exactly when the numerator is
 dominated by the denominator throughout the period. -/
@@ -77,11 +87,7 @@ theorem exists_forall_norm_sampled_div_pow_le_iff {𝕜 : Type*} [NormedDivision
     intro k
     have hk := (pi_norm_le_iff_of_nonneg zero_le_one).mp hle k
     rwa [norm_div, div_le_one (norm_pos_iff.mpr (hreg k))] at hk
-  · intro h
-    refine ⟨1, fun N _ _ n ↦ pow_le_one₀ (norm_nonneg _) ?_⟩
-    refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun k ↦ ?_
-    rw [norm_div]
-    exact div_le_one_of_le₀ (h _) (norm_nonneg _)
+  · exact fun h ↦ ⟨1, fun N _ _ ↦ norm_sampled_div_pow_le_one h (fun k : ZMod N ↦ T * k.val / N)⟩
 
 /-- Symbol of one explicit heat step with signed mesh ratio `r`. In the weighted scheme
 the explicit and implicit stencils use `r = (1 - w) * μ` and `r = -w * μ`, respectively. -/
