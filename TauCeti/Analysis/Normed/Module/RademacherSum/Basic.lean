@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Group.SeparationQuotient
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Second moments of finite Rademacher sums
@@ -28,7 +29,8 @@ maps, the value on `Pi.single i x`, and the summand bounds `‖yᵢ‖ ≤ R₂(
 `R₂` in inner product spaces. Because distinct signs are orthogonal on average, in an inner product
 space `R₂(y)` is the `ℓ²` norm `(∑ i, ‖yᵢ‖²)^(1/2)` of the family; in particular `n` copies of a
 vector `y` of a real normed space have `R₂ = √n ‖y‖`. In an inner product space, a uniform bound on
-the norms of signed sums also bounds the sum of squared norms.
+the norms of signed sums also bounds the sum of squared norms. The universal square-root bound
+and the identities for signs within and between blocks support finite-dimensional type estimates.
 
 ## Main declarations
 
@@ -43,6 +45,10 @@ the norms of signed sums also bounds the sum of squared norms.
 * `TauCeti.rademacherSecondMoment_smul_const`: `R₂(aᵢ • y) = R₂(a) ‖y‖`.
 * `TauCeti.norm_le_rademacherSecondMoment` and `TauCeti.rademacherSecondMoment_le_sum_norm`:
   `‖yᵢ‖ ≤ R₂(y) ≤ ∑ i, ‖yᵢ‖`, the lower bound in real normed spaces.
+* `TauCeti.rademacherSecondMoment_le_sqrt_card_mul`: the universal bound by the quadratic
+  coefficient norm times the square root of the number of terms.
+* `TauCeti.rademacherSecondMoment_uncurry_sq` and
+  `TauCeti.expect_norm_sum_units_smul_row_sq`: second-moment identities for block randomization.
 * `TauCeti.rademacherSecondMoment_eq_norm_toLp_two`: in an inner product space `R₂(y)` is the
   `ℓ²` norm of `y`.
 * `TauCeti.sum_norm_sq_le_sq_of_forall_norm_sum_units_smul_le`: a uniform bound `M` on signed
@@ -53,6 +59,8 @@ the norms of signed sums also bounds the sum of squared norms.
 
 * G. Pisier, *Grothendieck's theorem, past and present*, Bull. Amer. Math. Soc. 49 (2012), §9.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, §6.2.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, Theorem 7.3.8 (block randomization).
 -/
 
 public section
@@ -191,6 +199,52 @@ signed sums for `ε` and for the sign pattern agreeing with `-ε` off `i` add up
 theorem norm_le_rademacherSecondMoment [NormedSpace ℝ E] (y : ι → E) (i : ι) :
     ‖y i‖ ≤ rademacherSecondMoment y := by
   simpa only [rademacherMoment_two] using norm_le_rademacherMoment one_le_two y i
+
+/-- The universal square-root bound for a finite Rademacher second moment. -/
+theorem rademacherSecondMoment_le_sqrt_card_mul (y : ι → E) :
+    rademacherSecondMoment y ≤ √(Fintype.card ι : ℝ) * ‖WithLp.toLp 2 y‖ :=
+  (rademacherSecondMoment_le_sum_norm y).trans
+    (PiLp.sum_norm_le_sqrt_card_mul_norm (WithLp.toLp 2 y))
+
+/-- Block randomization preserves the second moment after averaging the independent
+signs inside the blocks. The outer moment randomizes the blocks themselves. -/
+theorem rademacherSecondMoment_uncurry_sq (y : ι → κ → E) :
+    rademacherSecondMoment (Function.uncurry y) ^ 2 =
+      𝔼 δ : ι × κ → ℤˣ,
+        rademacherSecondMoment (fun i ↦ ∑ j, δ (i, j) • y i j) ^ 2 := by
+  simp_rw [rademacherSecondMoment_sq]
+  rw [expect_comm]
+  have h (ε : ι → ℤˣ) :
+      (𝔼 δ : ι × κ → ℤˣ, ‖∑ i, ε i • ∑ j, δ (i, j) • y i j‖ ^ 2) =
+        𝔼 δ : ι × κ → ℤˣ, ‖∑ k, δ k • Function.uncurry y k‖ ^ 2 := by
+    calc
+      _ = 𝔼 δ : ι × κ → ℤˣ, ‖∑ k, δ k • ε k.1 • Function.uncurry y k‖ ^ 2 := by
+        congr 1
+        funext δ
+        congr 2
+        rw [Fintype.sum_prod_type]
+        apply sum_congr rfl fun i _ ↦ ?_
+        rw [smul_sum]
+        exact sum_congr rfl fun j _ ↦ smul_comm _ _ _
+      _ = _ := expect_sum_units_smul_units_smul (fun k : ι × κ ↦ ε k.1)
+        (fun z : E ↦ ‖z‖ ^ 2) (Function.uncurry y)
+  simp_rw [h]
+  simp
+
+/-- Averaging signs on a finite product gives the second moment of any fixed row. -/
+theorem expect_norm_sum_units_smul_row_sq (y : ι → κ → E) (i : ι) :
+    (𝔼 δ : ι × κ → ℤˣ, ‖∑ j, δ (i, j) • y i j‖ ^ 2) =
+      rademacherSecondMoment (y i) ^ 2 := by
+  let f : κ → ι × κ := fun j ↦ (i, j)
+  have hf : Function.Injective f := fun _ _ h ↦ congrArg Prod.snd h
+  have he (δ : ι × κ → ℤˣ) :
+      (∑ k, δ k • Function.extend f (y i) 0 k) = ∑ j, δ (i, j) • y i j := by
+    exact (Fintype.sum_of_injective f hf _ _
+      (by intro k hk; simp [Function.extend_apply' _ _ _ hk])
+      (by intro j; simp [hf.extend_apply, f])).symm
+  rw [rademacherSecondMoment_sq, ← expect_sum_units_smul_extend_zero hf
+    (fun z : E ↦ ‖z‖ ^ 2) (y i)]
+  simp_rw [he]
 
 section InnerProductSpace
 
