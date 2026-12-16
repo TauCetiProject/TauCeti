@@ -48,9 +48,9 @@ variable {R : Type*} [CommSemiring R] {a b c : ℕ}
 at most as many nonscalar multiplications as the tensor rank of its three-party tensor. -/
 theorem mulComplexity_bilinearForms_le_tensorRank (T : Fin a → Fin b → Fin c → R) :
     mulComplexity (bilinearForms T) ≤ (ofArray3 R a b c T).tensorRank := by
-  obtain ⟨A₀, A₁, A₂, h⟩ := hasDecomposition_ofArray3_iff.mp
+  obtain ⟨_, _, _, h⟩ := hasDecomposition_ofArray3_iff.mp
     ((tensorRank_le_iff (t := ofArray3 R a b c T)).mp le_rfl)
-  exact mulComplexity_bilinearForms_le A₀ A₁ A₂ h
+  exact mulComplexity_bilinearForms_le h
 
 /-- **Rank is bounded by twice the multiplications.** The tensor rank of the three-party tensor
 of an array is at most twice the multiplicative complexity of its bilinear forms. -/

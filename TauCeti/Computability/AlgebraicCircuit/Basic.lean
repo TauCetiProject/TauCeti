@@ -37,8 +37,7 @@ structure theorems on homogenization and partial derivatives are stated in terms
 * `TauCeti.Circuit.exists_val_extend`: extending a circuit by further steps of a straight-line
   program.
 * `TauCeti.Circuit.snoc`: appending one gate to a circuit, keeping its gates and values.
-* `TauCeti.Circuit.exists_val_append`, `TauCeti.Circuit.exists_val_snoc`: concatenating two
-  circuits, and appending one gate to a circuit.
+* `TauCeti.Circuit.exists_val_append`: concatenating two circuits.
 * `TauCeti.Computes.mono`, `TauCeti.Computes.gate₂`, `TauCeti.Computes.add`,
   `TauCeti.Computes.mul`, `TauCeti.Computes.aeval`: padding, a binary gate applied to two
   computed polynomials, sums and products, and substitution of variables and constants for the
@@ -305,13 +304,6 @@ theorem range_val_subset_range_val_snoc (c : Circuit V R s) (g : Gate V R s) :
   rintro _ ⟨k, rfl⟩
   exact ⟨k.castSucc, c.val_snoc_castSucc g k⟩
 
-/-- Appending one gate `g` to a circuit with `s` gates gives a circuit with `s + 1` gates with
-the same values below `s` and the value of `g` at the last position. -/
-theorem exists_val_snoc (c : Circuit V R s) (g : Gate V R s) :
-    ∃ c' : Circuit V R (s + 1), (∀ k, c'.val (Fin.castSucc k) = c.val k) ∧
-      c'.val (Fin.last s) = g.eval c.val :=
-  ⟨c.snoc g, c.val_snoc_castSucc g, c.val_snoc_last g⟩
-
 /-- The value at position `k` of a circuit has total degree at most `2 ^ k`. -/
 theorem totalDegree_val_le (c : Circuit V R s) (k : Fin s) :
     (c.val k).totalDegree ≤ 2 ^ (k : ℕ) := by
@@ -467,8 +459,8 @@ theorem Computes.gate₂ (hf : Computes f s) (hg : Computes g t)
   obtain ⟨c₁, k₁, rfl⟩ := hf
   obtain ⟨c₂, k₂, rfl⟩ := hg
   obtain ⟨c, hc₁, hc₂⟩ := c₁.exists_val_append c₂
-  obtain ⟨c', -, hc'⟩ := c.exists_val_snoc (op (Fin.castAdd t k₁) (Fin.natAdd s k₂))
-  exact ⟨c', Fin.last _, by rw [hc', hop, hc₁, hc₂]⟩
+  exact ⟨c.snoc (op (Fin.castAdd t k₁) (Fin.natAdd s k₂)), Fin.last _,
+    by rw [Circuit.val_snoc_last, hop, hc₁, hc₂]⟩
 
 /-- If `f` is computed with `s` gates and `g` with `t` gates, then `f + g` is computed with
 `s + t + 1` gates. -/
