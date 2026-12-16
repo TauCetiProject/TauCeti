@@ -145,7 +145,7 @@ theorem map_cohomologyClass_res {n : ℕ} (z : (J.X n).ρ.invariants)
   -- how `α` and `ContinuousCohomology.cochainsResMap` are defined, and `Submodule.inclusion` does
   -- not change the element.
   simp only [α, Functor.mapHomologicalComplex_map_f, HomologicalComplex.comp_f, Functor.map_comp,
-    shiftedResolutionResMap_f]
+    shiftedResolutionResMap_f, TauCeti.ContinuousCohomology.cochainsResMap_f_eq_invariantsResMap]
   rfl
 
 /-- **Naturality of the classes of contracted complexes in compatible pairs.** Let `c` contract

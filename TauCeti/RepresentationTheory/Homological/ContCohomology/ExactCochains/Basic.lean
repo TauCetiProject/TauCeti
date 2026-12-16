@@ -176,22 +176,23 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
   {X Y Z : TopRep.{v} R G}
 
 -- This is not `@[simp]`: simplifying the implicit carrier types makes the left side no longer
--- match, as with Mathlib's `ContinuousCohomology.cochainsMap_f_hom`.
+-- match.
 /-- A homogeneous cochain is carried by the cochain map to its image under the level map of the
 coinduced resolution. -/
 theorem coe_cochainsMap_id_f_hom_apply (f : X ⟶ Y) (n : ℕ)
     (v : (TopRep.resolutionX X (n + 1)).ρ.invariants) :
-    Subtype.val (((cochainsMap (ContinuousMonoidHom.id G) f).f n).hom v) =
-      (resolutionResMap (ContinuousMonoidHom.id G) f (n + 1)).hom v.val :=
-  (rfl)
+    Subtype.val (((cochainsResMap (ContinuousMonoidHom.id G) f).f n).hom v) =
+      (resolutionResMap (ContinuousMonoidHom.id G) f (n + 1)).hom v.val := by
+  rw [cochainsResMap_f_eq_invariantsResMap (ContinuousMonoidHom.id G) f n]
+  rfl
 
 /-- **Exactness of homogeneous cochains in the middle.** If `X → Y → Z` is exact and the first map
 is an embedding, the induced sequence of homogeneous `n`-cochains is exact. Injectivity is what
 makes the preimage of an invariant cochain invariant. -/
 theorem cochainsMap_id_f_exact {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsEmbedding f.hom)
     (hfg : Function.Exact f.hom g.hom) (n : ℕ) :
-    Function.Exact ((cochainsMap (ContinuousMonoidHom.id G) f).f n).hom
-      ((cochainsMap (ContinuousMonoidHom.id G) g).f n).hom := by
+    Function.Exact ((cochainsResMap (ContinuousMonoidHom.id G) f).f n).hom
+      ((cochainsResMap (ContinuousMonoidHom.id G) g).f n).hom := by
   intro (v : (TopRep.resolutionX Y (n + 1)).ρ.invariants)
   constructor
   · intro hv
@@ -278,7 +279,7 @@ homogeneous `n`-cochain of `Z` is the image of one of `Y`: the lift of `F` is
 private theorem cochainsMap_id_f_surjective_of_section_aux (g : Y ⟶ Z) (σ : C(G × Z.V, Y.V))
     (hσ : ∀ h z, g.hom (σ (h, z)) = z)
     (hσ' : ∀ k h z, Y.ρ k (σ (h, z)) = σ (k * h, Z.ρ k z)) (n : ℕ) :
-    Function.Surjective ((cochainsMap (ContinuousMonoidHom.id G) g).f n).hom := by
+    Function.Surjective ((cochainsResMap (ContinuousMonoidHom.id G) g).f n).hom := by
   intro (F : (TopRep.resolutionX Z (n + 1)).ρ.invariants)
   let F₀ : C(G, (TopRep.resolutionX Z n).V) := F.val
   let L : C(G, (TopRep.resolutionX Y n).V) :=
@@ -310,7 +311,7 @@ homogeneous `n`-cochain of `Z` is the image of one of `Y`: the lift of `F` is
 theorem cochainsMap_id_f_surjective_of_section [LocallyCompactSpace G] (g : Y ⟶ Z)
     (σ : C(G × Z.V, Y.V)) (hσ : ∀ h z, g.hom (σ (h, z)) = z)
     (hσ' : ∀ k h z, Y.ρ k (σ (h, z)) = σ (k * h, Z.ρ k z)) (n : ℕ) :
-    Function.Surjective ((cochainsMap (ContinuousMonoidHom.id G) g).f n).hom :=
+    Function.Surjective ((cochainsResMap (ContinuousMonoidHom.id G) g).f n).hom :=
   cochainsMap_id_f_surjective_of_section_aux (fun T _ ↦ by
     apply ContinuousMap.continuous_of_continuous_uncurry
     exact continuous_fst.fst.prodMk <|
@@ -435,7 +436,7 @@ in every degree, over a locally compact group. The lift uses the twisted section
 `(h, z) ↦ h • s (h⁻¹ • z)`, which is continuous by joint continuity of the actions and
 equivariant. -/
 theorem cochainsMap_g_f_surjective [LocallyCompactSpace G] (n : ℕ) :
-    Function.Surjective ((cochainsMap (ContinuousMonoidHom.id G) S.g).f n).hom := by
+    Function.Surjective ((cochainsResMap (ContinuousMonoidHom.id G) S.g).f n).hom := by
   obtain ⟨σ, hσ, hσ'⟩ := hS.exists_twisted_section
   exact cochainsMap_id_f_surjective_of_section S.g σ hσ hσ' n
 
@@ -554,7 +555,7 @@ of the given coefficient inclusion. -/
 theorem continuousCochainsShortExact_f_f_apply (k : ℕ)
     (x : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).X k) :
     (S.continuousCochainsShortExact.f.f k).hom x =
-      (cochainsMap (ContinuousMonoidHom.id G)
+      (cochainsResMap (ContinuousMonoidHom.id G)
         (ofDiscreteModulePair (ContinuousMonoidHom.id G : G →* G)
           S.incl.toIntLinearMap S.incl_equivariant)).f k x := by
   rw [cochainsMap_ofDiscreteModulePair_id]
@@ -565,7 +566,7 @@ of the given coefficient projection. -/
 theorem continuousCochainsShortExact_g_f_apply (k : ℕ)
     (x : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X k) :
     (S.continuousCochainsShortExact.g.f k).hom x =
-      (cochainsMap (ContinuousMonoidHom.id G)
+      (cochainsResMap (ContinuousMonoidHom.id G)
         (ofDiscreteModulePair (ContinuousMonoidHom.id G : G →* G)
           S.proj.toIntLinearMap S.proj_equivariant)).f k x := by
   rw [cochainsMap_ofDiscreteModulePair_id]
@@ -579,7 +580,8 @@ theorem continuousCochainsShortExact_f_injective (n : ℕ) :
   apply resolutionResMap_injective (ContinuousMonoidHom.id G)
     (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant)
     Function.surjective_id S.incl_injective (n + 1)
-  exact congrArg Subtype.val h
+  exact (coe_cochainsResMap_f_apply _ _ n x).symm.trans
+    ((congrArg Subtype.val h).trans (coe_cochainsResMap_f_apply _ _ n y))
 
 /-- The sequence of homogeneous `n`-cochains `Cⁿ(G, A) → Cⁿ(G, B) → Cⁿ(G, C)` is exact in the
 middle, in every degree. -/

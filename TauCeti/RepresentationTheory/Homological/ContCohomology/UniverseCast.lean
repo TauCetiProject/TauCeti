@@ -645,9 +645,9 @@ theorem cochainsMap_comp_homogeneousCochainsUniverseCast_inv (φ : H →ₜ* G)
 theorem cocyclesMap_comp_cocyclesUniverseCast_hom (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    cocyclesMap.{u, v, max v w} φ f n ≫ (cocyclesUniverseCast.{w} Y n).hom =
-      (cocyclesUniverseCast.{w} X n).hom ≫ cocyclesMap.{u, v, w} φ f n := by
-  simp only [cocyclesMap, cocyclesUniverseCast, Functor.mapIso_hom,
+    cocyclesResMap.{u, v, max v w} φ f n ≫ (cocyclesUniverseCast.{w} Y n).hom =
+      (cocyclesUniverseCast.{w} X n).hom ≫ cocyclesResMap.{u, v, w} φ f n := by
+  simp only [cocyclesUniverseCast, Functor.mapIso_hom,
     HomologicalComplex.cyclesFunctor_map, ← HomologicalComplex.cyclesMap_comp,
     cochainsMap_comp_homogeneousCochainsUniverseCast_hom]
 
@@ -656,8 +656,8 @@ theorem cocyclesMap_comp_cocyclesUniverseCast_hom (φ : H →ₜ* G)
 theorem cocyclesMap_comp_cocyclesUniverseCast_inv (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    cocyclesMap.{u, v, w} φ f n ≫ (cocyclesUniverseCast.{w} Y n).inv =
-      (cocyclesUniverseCast.{w} X n).inv ≫ cocyclesMap.{u, v, max v w} φ f n := by
+    cocyclesResMap.{u, v, w} φ f n ≫ (cocyclesUniverseCast.{w} Y n).inv =
+      (cocyclesUniverseCast.{w} X n).inv ≫ cocyclesResMap.{u, v, max v w} φ f n := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, cocyclesMap_comp_cocyclesUniverseCast_hom]
 
 /-- **Compatible-pair functoriality commutes with `universeCast`.** -/

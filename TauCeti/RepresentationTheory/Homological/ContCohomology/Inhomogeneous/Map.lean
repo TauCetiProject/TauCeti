@@ -176,13 +176,15 @@ the homogeneous cochain `F`. -/
 theorem homogeneousCochainsLinearEquiv_cochainsMap (φ : H →ₜ* G) (f : res φ X ⟶ Y)
     (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
     (hY : Continuous fun p : H × Y.V ↦ Y.ρ p.1 p.2) (n : ℕ) (F : (homogeneousCochains X).X n) :
-    homogeneousCochainsLinearEquiv Y hY n (((cochainsMap φ f).f n).hom F) =
+    homogeneousCochainsLinearEquiv Y hY n (((cochainsResMap φ f).f n).hom F) =
       ((continuousInhomogeneousCochainsMap X Y φ f hX hY).f n).hom
         (homogeneousCochainsLinearEquiv X hX n F) := by
   ext g
   -- A group homomorphism carries the partial products of `g` to those of `φ ∘ g`.
   rw [homogeneousCochainsLinearEquiv_apply, continuousInhomogeneousCochainsMap_f_apply,
-    homogeneousCochainsLinearEquiv_apply, cochainsMap_f_hom,
+    homogeneousCochainsLinearEquiv_apply,
+    TauCeti.ContinuousCohomology.cochainsResMap_f_eq_invariantsResMap, TopRep.invariantsResMap,
+    TopModuleCat.hom_ofHom,
     ContIntertwiningMap.mapInvariantsOfRes_apply, resolutionEval_resolutionResMap,
     funext (Fin.map_partialProd φ g)]
   -- The two sides differ only by unfolding `φ ∘ g` to `fun i ↦ φ (g i)`.
@@ -196,7 +198,7 @@ theorem homogeneousCochainsLinearEquiv_cochainsMap (φ : H →ₜ* G) (f : res �
 theorem continuousInhomogeneousCochainsIso_inv_naturality (φ : H →ₜ* G) (f : res φ X ⟶ Y)
     (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
     (hY : Continuous fun p : H × Y.V ↦ Y.ρ p.1 p.2) :
-    ((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).map (cochainsMap φ f) ≫
+    ((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).map (cochainsResMap φ f) ≫
         (continuousInhomogeneousCochainsIso Y hY).inv =
       (continuousInhomogeneousCochainsIso X hX).inv ≫
         continuousInhomogeneousCochainsMap X Y φ f hX hY := by
@@ -220,7 +222,7 @@ theorem continuousInhomogeneousCochainsIso_hom_naturality (φ : H →ₜ* G) (f 
         (continuousInhomogeneousCochainsIso Y hY).hom =
       (continuousInhomogeneousCochainsIso X hX).hom ≫
         ((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).map
-          (cochainsMap φ f) := by
+          (cochainsResMap φ f) := by
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv,
     continuousInhomogeneousCochainsIso_inv_naturality]
 
@@ -235,13 +237,13 @@ theorem continuousInhomogeneousCochainsHomologyIso_hom_naturality (φ : H →ₜ
     HomologicalComplex.homologyMap (continuousInhomogeneousCochainsMap X Y φ f hX hY) n ≫
         (continuousInhomogeneousCochainsHomologyIso Y hY n).hom =
       (continuousInhomogeneousCochainsHomologyIso X hX n).hom ≫
-        (forget₂ (TopModuleCat k) (ModuleCat k)).map (map φ f n) := by
+        (forget₂ (TopModuleCat k) (ModuleCat k)).map (ContinuousCohomology.resMap φ f n) := by
   rw [continuousInhomogeneousCochainsHomologyIso_hom,
     continuousInhomogeneousCochainsHomologyIso_hom, ← HomologicalComplex.homologyMap_comp_assoc,
     continuousInhomogeneousCochainsIso_hom_naturality, HomologicalComplex.homologyMap_comp,
     Category.assoc]
   exact congrArg (_ ≫ ·) (ShortComplex.mapHomologyIso_hom_naturality
-    ((HomologicalComplex.shortComplexFunctor _ _ n).map (cochainsMap φ f))
+    ((HomologicalComplex.shortComplexFunctor _ _ n).map (cochainsResMap φ f))
     (forget₂ (TopModuleCat k) (ModuleCat k)))
 
 end TopRep

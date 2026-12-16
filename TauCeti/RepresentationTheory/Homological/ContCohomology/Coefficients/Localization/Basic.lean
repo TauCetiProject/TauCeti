@@ -114,7 +114,7 @@ theorem exists_cochainsMap_eq_smul (hker : ∃ s ∈ S, ∀ a, f.hom a = 0 → s
     (hlift : ∀ (Z : Type v) [TopologicalSpace Z] [CompactSpace Z] (y : C(Z, Y.V)),
       ∃ s ∈ S, ∃ x : C(Z, X.V), ∀ z, f.hom (x z) = s • y z) (n : ℕ)
     (y : (homogeneousCochains Y).X n) :
-    ∃ s ∈ S, ∃ x, (cochainsMap (ContinuousMonoidHom.id G) f).f n x = s • y := by
+    ∃ s ∈ S, ∃ x, (cochainsResMap (ContinuousMonoidHom.id G) f).f n x = s • y := by
   set r := resolutionResMap (ContinuousMonoidHom.id G) f (n + 1)
   obtain ⟨s, hs, x, hx⟩ := exists_resolutionResMap_eq_smul S f hlift (n + 1) PUnit
     (ContinuousMap.const _ y.val)
@@ -144,7 +144,7 @@ theorem exists_coeffMap_eq_smul (hker : ∃ s ∈ S, ∀ a, f.hom a = 0 → s �
     ∃ s ∈ S, ∃ a, (coeffMap f n).hom a = s • c := by
   set K := homogeneousCochains Y
   set KX := homogeneousCochains X
-  set φ := cochainsMap (ContinuousMonoidHom.id G) f
+  set φ := cochainsResMap (ContinuousMonoidHom.id G) f
   obtain ⟨z, rfl⟩ := K.homologyπ_surjective n c
   obtain ⟨s, hs, x, hx⟩ := exists_cochainsMap_eq_smul hker hlift n (K.iCycles n z)
   obtain ⟨s₀, hs₀, h₀⟩ := exists_smul_eq_zero_of_resolutionResMap_eq_zero S f hker
@@ -161,7 +161,7 @@ theorem exists_coeffMap_eq_smul (hker : ∃ s ∈ S, ∀ a, f.hom a = 0 → s �
   refine ⟨s₀ * s, S.mul_mem hs₀ hs,
     KX.homologyπ n (KX.cyclesMkOfEq (s₀ • x) (n + 1) (CochainComplex.next ℕ n) hdx), ?_⟩
   rw [coeffMap_def]
-  refine (map_π_apply _ _ n _).trans ?_
+  refine (resMap_π_apply _ _ n _).trans ?_
   rw [mul_smul, ← _root_.map_smul (K.homologyπ n).hom, ← _root_.map_smul (K.homologyπ n).hom]
   refine congrArg (K.homologyπ n).hom (K.iCycles_injective n ?_)
   refine (iCycles_cocyclesResMap_apply _ _ n _).trans ?_
@@ -177,12 +177,12 @@ theorem exists_smul_eq_zero_of_coeffMap_eq_zero (hker : ∃ s ∈ S, ∀ a, f.ho
     ∃ s ∈ S, s • a = 0 := by
   set K := homogeneousCochains Y
   set KX := homogeneousCochains X
-  set φ := cochainsMap (ContinuousMonoidHom.id G) f
+  set φ := cochainsResMap (ContinuousMonoidHom.id G) f
   obtain ⟨z, rfl⟩ := KX.homologyπ_surjective n a
   obtain ⟨m, hm⟩ : ∃ m, (ComplexShape.up ℕ).prev n = m := ⟨_, rfl⟩
   rw [coeffMap_def] at ha
   -- the image of the cocycle is the coboundary of some cochain `w`, whose multiple lifts to `u`
-  obtain ⟨w, hw⟩ := (K.homologyπ_eq_zero_iff n hm).1 ((map_π_apply _ _ n z).symm.trans ha)
+  obtain ⟨w, hw⟩ := (K.homologyπ_eq_zero_iff n hm).1 ((resMap_π_apply _ _ n z).symm.trans ha)
   obtain ⟨s, hs, u, hu⟩ := exists_cochainsMap_eq_smul hker hlift m w
   obtain ⟨s₀, hs₀, h₀⟩ := exists_smul_eq_zero_of_resolutionResMap_eq_zero S f hker
   -- `s • z - d u` maps to zero, so it is killed by `s₀`
@@ -190,7 +190,7 @@ theorem exists_smul_eq_zero_of_coeffMap_eq_zero (hker : ∃ s ∈ S, ∀ a, f.ho
     have h := ConcreteCategory.congr_hom (φ.comm m n) u
     simp only [ConcreteCategory.comp_apply] at h
     have hc : φ.f n (KX.iCycles n z) =
-        K.iCycles n (cocyclesMap (ContinuousMonoidHom.id G) f n z) :=
+        K.iCycles n (cocyclesResMap (ContinuousMonoidHom.id G) f n z) :=
       (iCycles_cocyclesResMap_apply _ _ n z).symm
     rw [map_sub, _root_.map_smul, ← h, hu, _root_.map_smul, hc, ← hw,
       K.iCycles_toCycles_apply, sub_self]

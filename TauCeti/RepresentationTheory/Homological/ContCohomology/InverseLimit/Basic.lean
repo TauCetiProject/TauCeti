@@ -63,12 +63,10 @@ instance resolutionFunctor_preservesLimitsOfSize [UnivLE.{t₂, max v w}] (n : �
     have e : resolutionFunctor R G n ⋙ coind₁Functor R G ≅
         resolutionFunctor R G (n + 1) :=
       NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
-        let g := TauCeti.ContinuousCohomology.resolutionResMap (ContinuousMonoidHom.id G) f n
         -- Expose the map of the coinduction abbrev and the successor resolution map.
-        change ofHom (ContRepresentation.coind₁Map g.hom) ≫ 𝟙 _ =
-          𝟙 _ ≫ ofHom (ContRepresentation.coind₁ResMap (ContinuousMonoidHom.id G) g.hom)
-        simp only [Category.comp_id, Category.id_comp]
-        exact (congrArg ofHom (ContRepresentation.coind₁ResMap_id _)).symm)
+        change (coind₁Functor R G).map (ContinuousCohomology.resolutionMap f n) ≫ 𝟙 _ =
+          𝟙 _ ≫ ContinuousCohomology.resolutionMap f (n + 1)
+        rw [Category.comp_id, Category.id_comp, ContinuousCohomology.resolutionMap_succ])
     exact preservesLimits_of_natIso e
 
 end TopRep
@@ -89,7 +87,7 @@ def resolutionFunctorCompInvariantsIso (n : ℕ) :
       𝟙 _ ≫ ((continuousCochainsFunctor R G).map f).f n
     simp only [resolutionFunctor_map, continuousCochainsFunctor_map,
       ← mapHomologicalComplex_map_shiftedResolutionMap,
-      Functor.mapHomologicalComplex_map_f, shiftedResolutionMap_f]
+      Functor.mapHomologicalComplex_map_f, shiftedResolutionMap_f, resolutionResMap_id_eq]
     exact (Category.comp_id _).trans (Category.id_comp _).symm)
 
 -- The component equations are named rewrites because simplifying their identities across the
