@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Transpose
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Reverse
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
@@ -45,6 +46,14 @@ For the Barraud–Cornea cocycles this says that the cocycle of `-f` is the tran
 read through the reversal of loops, the identification behind the cochain side of Poincaré duality
 for DG Morse homology.
 
+The reversed chains represent the same relative classes as the chains of `S`, up to the sign
+`-(-1) ^ (k choose 2)`: the signed reversal of a chain representing a class of the relative
+homology `H(M x y, A x y)` represents the same class
+(`TauCeti.IsRepresentingChain.cubicalChainSumReverse`, from
+`TopPair.IsCubicalRepresentative.reverse`), so if the chain of `S` from `x` to `y` represents `μ`,
+the chain of the reversed system from `y` to `x` represents `-(-1) ^ (k choose 2) • μ`
+(`TauCeti.TwistingChainSystem.isRepresentingChain_reverse_chain`).
+
 ## Main definitions
 
 * `TauCeti.TwistingChainSystem.reverse`: the reversed twisting chain system on the spaces
@@ -57,6 +66,8 @@ for DG Morse homology.
 * `TauCeti.TwistingChainSystem.reverse_reverse_chain`: reversing twice gives back the chains.
 * `TauCeti.TwistingChainSystem.twistingCocycle_reverse`: the twisting cocycle of the reversed
   system is the transposed cocycle, read through an anti-homomorphism.
+* `TauCeti.TwistingChainSystem.isRepresentingChain_reverse_chain`: a reversed chain represents the
+  class of the original chain, times the sign of the reversed system.
 
 ## References
 
@@ -189,5 +200,29 @@ theorem twistingCocycle_reverse (S : TwistingChainSystem ind ι R)
     cubicalChainSumMap_cubicalChainSumReverse]
 
 end TwistingChainSystem
+
+/-! ### Represented classes -/
+
+section Representing
+
+universe u
+
+variable {R : Type u} [CommRing R]
+
+/-- **The classes represented by a reversed twisting chain system.** If the chain of `S` from `x`
+to `y` represents the class `μ` of the relative homology of `(M x y, A)`, then the chain of the
+reversed system from `y` to `x`, a chain of the same space, represents `-(-1) ^ (k choose 2) • μ`
+with `k = ind x - ind y`, the sign of `TauCeti.TwistingChainSystem.reverse`. -/
+theorem TwistingChainSystem.isRepresentingChain_reverse_chain {M : P → P → TopCat.{u}}
+    {ι : ∀ x y z, C(M x y × M y z, M x z)} (S : TwistingChainSystem ind ι R) {x y : P}
+    {A : Set (M x y)} {n : ℕ} {μ : ((TopPair.ofSubset A).cubicalChainComplex R).homology n}
+    (h : IsRepresentingChain (S.chain x y) μ) :
+    IsRepresentingChain (S.reverse.chain y x)
+      (-((quadraticExponent (ind x - ind y)).negOnePow • μ)) := by
+  rw [reverse_chain, Units.smul_def, Units.smul_def, ← neg_smul, ← neg_smul,
+    ← Int.cast_smul_eq_zsmul R, ← Int.cast_smul_eq_zsmul R]
+  exact h.cubicalChainSumReverse.smul _
+
+end Representing
 
 end TauCeti

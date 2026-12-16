@@ -34,6 +34,7 @@ ring `R`, whose algebraic structure Mathlib provides in
 
 * `Set.Icc.convexComb_injective`: convex interpolation between distinct points of a real
   closed interval is injective in its unit-interval parameter.
+* `unitInterval.coe_mul_mem_Icc`: for `t` in the unit interval and `0 ≤ d`, `t d ∈ [0, d]`.
 * `Set.Icc.dist_convexComb_left`: the convex combination of `x` and `y` with parameter `s` lies
   at distance `s * dist x y` from `x`.
 
@@ -73,6 +74,10 @@ theorem Set.Icc.convexComb_injective {a b : ℝ} {x y : Icc a b} (h : x ≠ y) :
   apply AffineMap.lineMap_injective ℝ hxy
   simpa only [AffineMap.lineMap_apply_ring, Icc.coe_convexComb] using
     congrArg (fun z : Icc a b => (z : ℝ)) huv
+
+/-- Scaling a nonnegative length `d` by a point `t` of the unit interval stays in `[0, d]`. -/
+theorem unitInterval.coe_mul_mem_Icc (t : I) {d : ℝ} (hd : 0 ≤ d) : (t : ℝ) * d ∈ Icc 0 d :=
+  ⟨mul_nonneg t.property.1 hd, mul_le_of_le_one_left hd t.property.2⟩
 
 /-- The convex combination of points `x` and `y` of a real closed interval with parameter `s` lies
 at distance `s * dist x y` from `x`. -/

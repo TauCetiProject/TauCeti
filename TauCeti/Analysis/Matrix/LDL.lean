@@ -28,7 +28,8 @@ Together these give the Cholesky factorization over `ℝ` or `ℂ`: writing `S =
   decomposition and its inverse are unitriangular.
 * `Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one` — a positive-definite
   matrix `S` is normalized to `1` by an upper triangular change of basis: `Pᴴ * S * P = 1`.
-
+* `Matrix.PosDef.exists_conjTranspose_mul_mul_eq_one` — the same normalization for an index type
+  without an order, where `P` is not required to be triangular.
 * `Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq` — a positive-definite matrix
   is `Bᴴ B` for an upper triangular `B` with positive diagonal (Cholesky factorization).
 * `Matrix.PosDef.isLU_ldl` — the LDL decomposition `S = L D Lᴴ` is the LU factorization
@@ -158,5 +159,16 @@ theorem exists_isUpperTriangular_conjTranspose_mul_mul_eq_one (hS : S.PosDef) :
           rw [← LDL.diag_eq_lowerInv_conj, LDL.diag, diagonal_conjTranspose,
             diagonal_mul_diagonal, diagonal_mul_diagonal, ← diagonal_one]
           exact congrArg diagonal (funext hc)
+
+omit [LinearOrder n] in
+/-- **A positive-definite matrix is normalized to `1` by a change of basis**: there is a matrix
+`P` with `Pᴴ * S * P = 1`. For a linearly ordered index type, `P` can be taken upper triangular:
+see `Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one`. -/
+theorem exists_conjTranspose_mul_mul_eq_one [DecidableEq n] (hS : S.PosDef) :
+    ∃ P : Matrix n n 𝕜, Pᴴ * S * P = 1 := by
+  let : LinearOrder n := LinearOrder.lift' _ (Fintype.equivFin n).injective
+  obtain ⟨P, -, hP⟩ := hS.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
+  -- the order brings its own decidable equality, which gives the same identity matrix
+  exact ⟨P, by convert hP⟩
 
 end Matrix.PosDef

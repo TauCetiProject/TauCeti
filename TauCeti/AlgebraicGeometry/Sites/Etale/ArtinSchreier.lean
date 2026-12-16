@@ -23,6 +23,7 @@ import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.AlgebraicGeometry.Sites.Big.Frobenius
 import TauCeti.RingTheory.LocalRing.ArtinSchreier
 
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
@@ -77,16 +78,7 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
     obtain rfl : p = 1 := by omega
     simp at hchar
   let q : R[X] := X ^ p - X - C a
-  have hlt : (X + C a : R[X]).degree < p := by
-    rw [degree_X_add_C]
-    exact WithBot.coe_lt_coe.mpr hp
-  have hq : q = X ^ p - (X + C a) := by dsimp [q]; abel
-  have hmonic : q.Monic := hq ▸ monic_X_pow_sub hlt
-  have hderiv : q.derivative = -1 := by
-    simp [q, derivative_sub, derivative_X_pow, hchar]
-  have hsep : q.Separable := by
-    rw [separable_def', hderiv]
-    exact ⟨0, -1, by simp⟩
+  have hmonic : q.Monic := monic_X_pow_sub_X_sub_C a hp
   let B := CommRingCat.of (AdjoinRoot q)
   let f : R ⟶ B := CommRingCat.ofHom (algebraMap R B)
   have hdeg : q.natDegree = p := by
@@ -98,7 +90,8 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
     Module.nontrivial_of_finrank_pos (by
       rw [(AdjoinRoot.powerBasis' hmonic).finrank, AdjoinRoot.powerBasis'_dim, hdeg]
       exact Nat.zero_lt_of_lt hp)
-  have : Algebra.IsStandardEtale R (AdjoinRoot q) := hmonic.isStandardEtale_adjoinRoot hsep
+  have : Algebra.IsStandardEtale R (AdjoinRoot q) :=
+    isStandardEtale_adjoinRoot_X_pow_sub_X_sub_C hp hchar a
   have heta : Etale (Spec.map f) := (HasRingHomProperty.Spec_iff (P := @Etale)).mpr
     (RingHom.etale_algebraMap.mpr inferInstance)
   have hsurj : Surjective (Spec.map f) := ((flat_and_surjective_SpecMap_iff f).2

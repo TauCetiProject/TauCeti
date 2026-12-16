@@ -36,6 +36,10 @@ time-change penalty in Ethier and Kurtz's form of Skorokhod's J1 metric on càdl
   satisfies `l t ≤ exp c.toReal * t`.
 * `OrderIso.exists_forall_logSlope_lt_apply_mem`: time changes of small enough log-slope move a
   given time into any prescribed neighbourhood of it.
+* `NNReal.kinkOrderIso`, `OrderIso.logSlope_kinkOrderIso`: the time change that is the identity up
+  to `c` and has slope `σ` after `c`, of log-slope `|log σ|`.
+* `OrderIso.exists_logSlope_lt_forall_apply_mem`: time changes of arbitrarily small log-slope move
+  finitely many positive times into a given dense set.
 
 ## References
 
@@ -47,6 +51,48 @@ public section
 
 open Set
 open scoped NNReal ENNReal
+
+namespace NNReal
+
+/-- The time change of the half-line that is the identity on `[0, c]` and has slope `σ > 0` after
+`c`: `t ↦ min t c + σ (t - c)`. -/
+noncomputable def kinkOrderIso (c σ : ℝ≥0) (hσ : 0 < σ) : ℝ≥0 ≃o ℝ≥0 :=
+  have kink_kink {σ τ : ℝ≥0} (h : τ * σ = 1) (t : ℝ≥0) :
+      min (min t c + σ * (t - c)) c + τ * (min t c + σ * (t - c) - c) = t := by
+    rcases le_total t c with htc | hct
+    · simp [htc, tsub_eq_zero_of_le htc]
+    · rw [min_eq_right hct, min_eq_right le_self_add, add_tsub_cancel_left, ← mul_assoc, h,
+        one_mul, add_tsub_cancel_of_le hct]
+  have kink_mono (σ : ℝ≥0) : Monotone fun t : ℝ≥0 ↦ min t c + σ * (t - c) := fun _ _ h ↦
+    add_le_add (min_le_min_right c h) (mul_le_mul_right (tsub_le_tsub_right h c) σ)
+  Equiv.toOrderIso
+    { toFun t := min t c + σ * (t - c)
+      invFun t := min t c + σ⁻¹ * (t - c)
+      left_inv := kink_kink (inv_mul_cancel₀ hσ.ne')
+      right_inv := kink_kink (mul_inv_cancel₀ hσ.ne') }
+    (kink_mono σ) (kink_mono σ⁻¹)
+
+variable {c σ t : ℝ≥0} {hσ : 0 < σ}
+
+/-- The kink of slope `σ` at `c` sends `t` to `min t c + σ (t - c)`. -/
+@[simp] theorem kinkOrderIso_apply (c σ : ℝ≥0) (hσ : 0 < σ) (t : ℝ≥0) :
+    kinkOrderIso c σ hσ t = min t c + σ * (t - c) := (rfl)
+
+/-- The inverse of the kink of slope `σ` at `c` is the kink of slope `σ⁻¹` at `c`. -/
+@[simp] theorem kinkOrderIso_symm (c σ : ℝ≥0) (hσ : 0 < σ) :
+    (kinkOrderIso c σ hσ).symm = kinkOrderIso c σ⁻¹ (inv_pos.2 hσ) := by
+  ext
+  rfl
+
+/-- The kink at `c` fixes every time up to `c`. -/
+theorem kinkOrderIso_of_le (h : t ≤ c) : kinkOrderIso c σ hσ t = t := by
+  simp [h, tsub_eq_zero_of_le h]
+
+/-- After `c`, the kink at `c` is affine of slope `σ`. -/
+theorem kinkOrderIso_of_ge (h : c ≤ t) : kinkOrderIso c σ hσ t = c + σ * (t - c) := by
+  rw [kinkOrderIso_apply, min_eq_right h]
+
+end NNReal
 
 namespace OrderIso
 
@@ -139,6 +185,42 @@ theorem logSlope_trans_le (l m : ℝ≥0 ≃o ℝ≥0) :
   simpa only [hchord 0 1 zero_lt_one] using
     ofReal_abs_log_le_logSlope (mulLeft₀ c hc) zero_lt_one
 
+/-- The kink of slope `σ` at `c`, the identity on `[0, c]` and affine of slope `σ` after `c`, has
+log-slope `|log σ|`. -/
+@[simp] theorem logSlope_kinkOrderIso (c σ : ℝ≥0) (hσ : 0 < σ) :
+    (NNReal.kinkOrderIso c σ hσ).logSlope = ENNReal.ofReal |Real.log σ| := by
+  have hσR : (0 : ℝ) < σ := hσ
+  refine le_antisymm (logSlope_le_iff.2 fun t s hts ↦ ENNReal.ofReal_le_ofReal ?_) ?_
+  · -- A chord of the kink has a slope between `1` and `σ`, a weighted mean of the two slopes.
+    set α : ℝ := ((min s c : ℝ≥0) : ℝ) - (min t c : ℝ≥0)
+    set β : ℝ := ((s - c : ℝ≥0) : ℝ) - (t - c : ℝ≥0)
+    have hα : 0 ≤ α := sub_nonneg.2 (NNReal.coe_le_coe.2 (min_le_min_right c hts.le))
+    have hβ : 0 ≤ β := sub_nonneg.2 (NNReal.coe_le_coe.2 (tsub_le_tsub_right hts.le c))
+    have hsum : α + β = (s : ℝ) - t := by
+      have h1 := congrArg ((↑) : ℝ≥0 → ℝ) (tsub_add_min (a := s) (b := c))
+      have h2 := congrArg ((↑) : ℝ≥0 → ℝ) (tsub_add_min (a := t) (b := c))
+      simp only [NNReal.coe_add] at h1 h2
+      linarith
+    have hpos : 0 < α + β := hsum ▸ sub_pos.2 (NNReal.coe_lt_coe.2 hts)
+    have hK : ((NNReal.kinkOrderIso c σ hσ s : ℝ≥0) : ℝ) - (NNReal.kinkOrderIso c σ hσ t : ℝ≥0) =
+        α + σ * β := by
+      simp only [NNReal.kinkOrderIso_apply, NNReal.coe_add, NNReal.coe_mul, α, β]
+      ring
+    rw [hK, ← hsum]
+    rcases le_total 1 (σ : ℝ) with h1 | h1
+    · have hlo : 1 ≤ (α + σ * β) / (α + β) := (one_le_div hpos).2 (by nlinarith)
+      have hhi : (α + σ * β) / (α + β) ≤ σ := (div_le_iff₀ hpos).2 (by nlinarith)
+      rw [abs_of_nonneg (Real.log_nonneg hlo), abs_of_nonneg (Real.log_nonneg h1)]
+      exact Real.log_le_log (by linarith) hhi
+    · have hlo : (σ : ℝ) ≤ (α + σ * β) / (α + β) := (le_div_iff₀ hpos).2 (by nlinarith)
+      have hhi : (α + σ * β) / (α + β) ≤ 1 := (div_le_one hpos).2 (by nlinarith)
+      rw [abs_of_nonpos (Real.log_nonpos (hσR.le.trans hlo) hhi),
+        abs_of_nonpos (Real.log_nonpos hσR.le h1)]
+      exact neg_le_neg (Real.log_le_log hσR hlo)
+  · -- The chord over `[c, c + 1]` has slope `σ`.
+    have h := ofReal_abs_log_le_logSlope (NNReal.kinkOrderIso c σ hσ) (lt_add_one c)
+    simpa using h
+
 /-- A time change of finite log-slope `γ` moves each time `t` by at most `t (exp γ - 1)`. -/
 theorem abs_sub_le_mul_exp_logSlope (hl : l.logSlope ≠ ∞) (t : ℝ≥0) :
     |(l t : ℝ) - t| ≤ t * (Real.exp l.logSlope.toReal - 1) := by
@@ -199,5 +281,59 @@ theorem exists_forall_logSlope_lt_apply_mem (s : ℝ≥0) {U : Set ℝ≥0} (hU 
     _ < ρ := by
         rw [mul_div_assoc', div_lt_iff₀ hs1]
         nlinarith
+
+/-- Time changes of arbitrarily small log-slope move finitely many positive times into a given
+dense set of times. -/
+theorem exists_logSlope_lt_forall_apply_mem {S : Set ℝ≥0} (hS : Dense S) (F : Finset ℝ≥0)
+    (hF : ∀ t ∈ F, 0 < t) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ l : ℝ≥0 ≃o ℝ≥0, l.logSlope < ε ∧ ∀ t ∈ F, l t ∈ S := by
+  induction F using Finset.induction_on_max generalizing ε with
+  | empty => exact ⟨OrderIso.refl ℝ≥0, by simpa using hε, by simp⟩
+  | insert a s has ih =>
+    -- Move the times of `s` first, then bend the time line after their images so that the
+    -- image of `a` lands in `S`.
+    obtain ⟨μ, hμ, hμs⟩ := ih (fun t ht ↦ hF t (Finset.mem_insert_of_mem ht))
+      (ENNReal.half_pos hε.ne')
+    obtain ⟨η, hη, hηε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (ENNReal.half_pos hε.ne')
+    replace hη : 0 < η := ENNReal.coe_pos.1 hη
+    have hη' : (0 : ℝ) < η := hη
+    have hμ0 : μ 0 = 0 := by simpa [bot_eq_zero'] using μ.map_bot
+    set c := s.sup μ
+    have hc : c < μ a := (Finset.sup_lt_iff (by
+      simpa [hμ0] using μ.lt_iff_lt.2 (hF a (Finset.mem_insert_self a s)))).2
+      fun b hb ↦ μ.lt_iff_lt.2 (has b hb)
+    obtain ⟨q, hqS, hμq, hq⟩ := hS.exists_between
+      (lt_add_of_pos_right (μ a) (mul_pos (tsub_pos_of_lt hc) hη))
+    have hcq : c < q := hc.trans hμq
+    set σ : ℝ≥0 := (q - c) / (μ a - c)
+    have hσ : 0 < σ := div_pos (tsub_pos_of_lt hcq) (tsub_pos_of_lt hc)
+    -- The slope `σ` lies in `[1, 1 + η)`.
+    have hσR : (σ : ℝ) = ((q : ℝ) - c) / ((μ a : ℝ) - c) := by
+      rw [NNReal.coe_div, NNReal.coe_sub hcq.le, NNReal.coe_sub hc.le]
+    have hden : (0 : ℝ) < (μ a : ℝ) - c := sub_pos.2 (NNReal.coe_lt_coe.2 hc)
+    have hqR : (q : ℝ) < μ a + ((μ a : ℝ) - c) * η := by
+      have := NNReal.coe_lt_coe.2 hq
+      rwa [NNReal.coe_add, NNReal.coe_mul, NNReal.coe_sub hc.le] at this
+    have hσ1 : 1 ≤ (σ : ℝ) := by
+      rw [hσR, one_le_div hden]
+      linarith [NNReal.coe_lt_coe.2 hμq]
+    have hση : (σ : ℝ) - 1 < η := by
+      rw [hσR, sub_lt_iff_lt_add, div_lt_iff₀ hden]
+      linarith
+    have hK : (NNReal.kinkOrderIso c σ hσ).logSlope < ε / 2 := by
+      rw [logSlope_kinkOrderIso, abs_of_nonneg (Real.log_nonneg hσ1)]
+      refine lt_of_lt_of_le ?_ hηε.le
+      rw [← ENNReal.ofReal_coe_nnreal]
+      exact (ENNReal.ofReal_lt_ofReal_iff hη').2
+        ((Real.log_le_sub_one_of_pos (by positivity)).trans_lt hση)
+    refine ⟨μ.trans (NNReal.kinkOrderIso c σ hσ), (logSlope_trans_le _ _).trans_lt
+      ((ENNReal.add_lt_add hμ hK).trans_eq (ENNReal.add_halves ε)), fun t ht ↦ ?_⟩
+    rw [trans_apply]
+    rcases Finset.mem_insert.1 ht with rfl | ht
+    · rw [NNReal.kinkOrderIso_of_ge hc.le, div_mul_cancel₀ _ (tsub_pos_of_lt hc).ne',
+        add_tsub_cancel_of_le hcq.le]
+      exact hqS
+    · rw [NNReal.kinkOrderIso_of_le (Finset.le_sup ht)]
+      exact hμs t ht
 
 end OrderIso

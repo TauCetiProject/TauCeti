@@ -31,8 +31,13 @@ that avoids `0` keeps the sign of its first step, so with the negated walk this 
 
 * `TauCeti.Probability.IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq`:
   the ballot theorem.
-* `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_pos_eq`: for `n ≥ 1`, the walk
-  is positive at times `1, ..., 2 * n` with half the probability that `S (2 * n) = 0`.
+* `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_pos_eq`,
+  `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_neg_eq`: for `n ≥ 1`, the walk
+  is positive at all times `1, ..., 2 * n` with half the probability that `S (2 * n) = 0`, and
+  likewise negative at all of them.
+* `TauCeti.Probability.IsSimpleRandomWalk.setOf_forall_ne_zero_ae_eq_union`,
+  `TauCeti.Probability.IsSimpleRandomWalk.measure_inter_forall_ne_zero`: almost surely, a walk
+  that avoids `0` at times `1, ..., m` stays positive or stays negative.
 * `TauCeti.Probability.IsSimpleRandomWalk.measure_forall_ne_zero_eq`: the walk avoids `0` at
   times `1, ..., 2 * n` with the probability that `S (2 * n) = 0`.
 
@@ -188,6 +193,57 @@ theorem IsSimpleRandomWalk.two_mul_measure_forall_pos_eq (h : IsSimpleRandomWalk
           rw [hzero, Nat.cast_mul, mul_assoc]
   exact (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n)).1 hmain
 
+/-- For `n ≥ 1`, twice the probability that the walk is negative at times `1, ..., 2 * n` is the
+probability that it is at `0` at time `2 * n`. -/
+theorem IsSimpleRandomWalk.two_mul_measure_forall_neg_eq (h : IsSimpleRandomWalk P ξ) {n : ℕ}
+    (hn : n ≠ 0) :
+    2 * P {ω | ∀ j ∈ Icc 1 (2 * n), partialSum ξ j ω < 0} =
+      P {ω | partialSum ξ (2 * n) ω = 0} := by
+  -- The negated walk is positive exactly when the walk is negative.
+  simpa only [partialSum_neg, Pi.neg_apply, neg_pos, neg_eq_zero] using
+    h.neg.two_mul_measure_forall_pos_eq hn
+
+/-- Almost surely, a walk that avoids `0` at times `1, ..., m` is positive at all of these times
+or negative at all of them: its steps are `1` or `-1`, so it keeps the sign of its first step. -/
+theorem IsSimpleRandomWalk.setOf_forall_ne_zero_ae_eq_union (h : IsSimpleRandomWalk P ξ)
+    (m : ℕ) :
+    {ω | ∀ j ∈ Icc 1 m, partialSum ξ j ω ≠ 0} =ᵐ[P]
+      {ω | ∀ j ∈ Icc 1 m, 0 < partialSum ξ j ω} ∪
+        {ω | ∀ j ∈ Icc 1 m, partialSum ξ j ω < 0} := by
+  refine Filter.eventuallyEqSet_iff.2 ?_
+  filter_upwards [ae_all_iff.2 fun i ↦ (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw]
+    with ω hω
+  simp only [Set.mem_union, Set.mem_ofPred_eq]
+  refine ⟨fun hne ↦ ?_, ?_⟩
+  · rcases hω 0 with h0 | h0
+    · refine Or.inl (forall_partialSum_pos_of_forall_ne_zero (fun i _ ↦ ?_) (by omega) hne)
+      rcases hω i with hi | hi <;> omega
+    · have hnpos := forall_partialSum_pos_of_forall_ne_zero (ξ := -ξ) (ω := ω) (m := m)
+        (fun i _ ↦ by rcases hω i with hi | hi <;> simp [hi])
+        (by simp [h0]) (fun j hj ↦ by simpa [partialSum_neg] using hne j hj)
+      refine Or.inr fun j hj ↦ ?_
+      simpa [partialSum_neg] using hnpos j hj
+  · rintro (hp | hn) j hj
+    · exact (hp j hj).ne'
+    · exact (hn j hj).ne
+
+/-- For `m ≥ 1`, an event `F` together with the event that the walk avoids `0` at times
+`1, ..., m` splits into `F` with a walk positive at these times and `F` with a walk negative at
+these times. -/
+theorem IsSimpleRandomWalk.measure_inter_forall_ne_zero (h : IsSimpleRandomWalk P ξ) (F : Set Ω)
+    {m : ℕ} (hm : m ≠ 0) :
+    P (F ∩ {ω | ∀ j ∈ Icc 1 m, partialSum ξ j ω ≠ 0}) =
+      P (F ∩ {ω | ∀ j ∈ Icc 1 m, 0 < partialSum ξ j ω}) +
+        P (F ∩ {ω | ∀ j ∈ Icc 1 m, partialSum ξ j ω < 0}) := by
+  have hlast : m ∈ Icc 1 m := mem_Icc.2 ⟨by omega, le_rfl⟩
+  rw [measure_congr ((by rfl : F =ᵐ[P] F).inter (h.setOf_forall_ne_zero_ae_eq_union m)),
+    ← measure_inter_add_sdiff₀ _ (h.nullMeasurableSet_forall_pos m)]
+  congr 2 <;> ext ω <;>
+    simp only [Set.mem_inter_iff, Set.mem_union, Set.mem_sdiff, Set.mem_ofPred_eq]
+  · exact ⟨fun ⟨⟨hF, _⟩, hp⟩ ↦ ⟨hF, hp⟩, fun ⟨hF, hp⟩ ↦ ⟨⟨hF, Or.inl hp⟩, hp⟩⟩
+  · exact ⟨fun ⟨⟨hF, hω⟩, hnp⟩ ↦ ⟨hF, hω.resolve_left hnp⟩,
+      fun ⟨hF, hn⟩ ↦ ⟨⟨hF, Or.inr hn⟩, fun hp ↦ lt_asymm (hp m hlast) (hn m hlast)⟩⟩
+
 /-- **Avoiding zero** (Durrett, Lemma 4.9.3). The walk avoids `0` at times `1, ..., 2 * n` with
 the probability that it is at `0` at time `2 * n`. -/
 theorem IsSimpleRandomWalk.measure_forall_ne_zero_eq (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
@@ -197,38 +253,13 @@ theorem IsSimpleRandomWalk.measure_forall_ne_zero_eq (h : IsSimpleRandomWalk P �
     ext ω
     simp
   have hpos := h.two_mul_measure_forall_pos_eq hn
-  -- The negated walk is positive exactly when the walk is negative.
-  have hneg := h.neg.two_mul_measure_forall_pos_eq hn
-  simp only [partialSum_neg, Pi.neg_apply, neg_pos, neg_eq_zero] at hneg
-  have hlast : 2 * n ∈ Icc 1 (2 * n) := mem_Icc.2 ⟨by omega, le_rfl⟩
-  -- Almost surely the steps are `1` or `-1`, so a walk that avoids `0` keeps the sign of its
-  -- first step.
-  have hae : {ω | ∀ j ∈ Icc 1 (2 * n), partialSum ξ j ω ≠ 0} =ᵐ[P]
-      {ω | ∀ j ∈ Icc 1 (2 * n), 0 < partialSum ξ j ω} ∪
-        {ω | ∀ j ∈ Icc 1 (2 * n), partialSum ξ j ω < 0} := by
-    refine Filter.eventuallyEqSet_iff.2 ?_
-    filter_upwards [ae_all_iff.2 fun i ↦ (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw]
-      with ω hω
-    simp only [Set.mem_union, Set.mem_ofPred_eq]
-    refine ⟨fun hne ↦ ?_, ?_⟩
-    · rcases hω 0 with h0 | h0
-      · refine Or.inl (forall_partialSum_pos_of_forall_ne_zero (fun i _ ↦ ?_) (by omega) hne)
-        rcases hω i with hi | hi <;> omega
-      · have hnpos := forall_partialSum_pos_of_forall_ne_zero (ξ := -ξ) (ω := ω) (m := 2 * n)
-          (fun i _ ↦ by rcases hω i with hi | hi <;> simp [hi])
-          (by simp [h0]) (fun j hj ↦ by simpa [partialSum_neg] using hne j hj)
-        refine Or.inr fun j hj ↦ ?_
-        simpa [partialSum_neg] using hnpos j hj
-    · rintro (hp | hn) j hj
-      · exact (hp j hj).ne'
-      · exact (hn j hj).ne
-  have hdisj : Disjoint {ω | ∀ j ∈ Icc 1 (2 * n), 0 < partialSum ξ j ω}
-      {ω | ∀ j ∈ Icc 1 (2 * n), partialSum ξ j ω < 0} :=
-    Set.disjoint_left.2 fun ω hp hn ↦ lt_asymm (hp _ hlast) (hn _ hlast)
+  have hneg := h.two_mul_measure_forall_neg_eq hn
+  -- A walk that avoids `0` stays positive or stays negative.
+  have hsplit := h.measure_inter_forall_ne_zero Set.univ (m := 2 * n) (by omega)
+  simp only [Set.univ_inter] at hsplit
   have htwo : 2 * P {ω | ∀ j ∈ Icc 1 (2 * n), partialSum ξ j ω ≠ 0} =
       2 * P {ω | partialSum ξ (2 * n) ω = 0} := by
-    rw [measure_congr hae, measure_union₀' (h.nullMeasurableSet_forall_pos _) hdisj.aedisjoint,
-      mul_add, hpos, hneg]
+    rw [hsplit, mul_add, hpos, hneg]
     exact (two_mul _).symm
   exact (ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 htwo
 
