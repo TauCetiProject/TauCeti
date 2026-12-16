@@ -59,7 +59,7 @@ variable {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜] [HasExt.{t} 𝒜] (F : �
 
 /-- A morphism `α : X' ⟶ X` is an *equivalence for* `F` if precomposition with `α` is a bijection
 `Extⁿ(X, F) ⟶ Extⁿ(X', F)` for every `n`. -/
-@[expose] def IsExtEquivFor {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
+def IsExtEquivFor {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
   ∀ n : ℕ, Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n))
 
 variable {F} {X X' X'' : 𝒜}
@@ -181,7 +181,7 @@ surjectivity is not required; for `n = 0` the condition is vacuous
 (`CategoryTheory.isExtEquivForBelow_zero`). For the first map `α` of a short exact
 sequence `0 ⟶ X' ⟶ X ⟶ X'' ⟶ 0`, this is exactly what the long exact sequence gives when
 `Extᵏ(X'', F)` vanishes for `k < n` (`CategoryTheory.isExtEquivForBelow_iff_of_shortExact`). -/
-@[expose] def IsExtEquivForBelow (n : ℕ) {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
+def IsExtEquivForBelow (n : ℕ) {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
   (∀ k < n, Function.Injective ((Ext.mk₀ α).precomp F (zero_add k))) ∧
     ∀ k, k + 1 < n → Function.Surjective ((Ext.mk₀ α).precomp F (zero_add k))
 

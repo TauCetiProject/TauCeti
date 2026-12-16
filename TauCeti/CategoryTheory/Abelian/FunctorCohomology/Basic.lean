@@ -181,7 +181,7 @@ lemma isExtEquivFor_map_iff_of_range_eq {𝒜 : Type*} [Category* 𝒜] [Abelian
 /-- **Additive Yoneda lemma.** If `Y : C ⥤ Type w` is corepresented by `A`, morphisms from the
 free abelian functor `ℤ[Y]` to `F` are the elements of `F(A)`: a morphism is sent to the image of
 the universal element. -/
-@[expose] def Functor.CorepresentableBy.freeHomAddEquiv {Y : C ⥤ Type w} {A : C}
+def Functor.CorepresentableBy.freeHomAddEquiv {Y : C ⥤ Type w} {A : C}
     (e : Y.CorepresentableBy A) (F : C ⥤ AddCommGrpCat.{w}) :
     (Y ⋙ AddCommGrpCat.free ⟶ F) ≃+ F.obj A where
   toEquiv := ((Adjunction.whiskerRight C AddCommGrpCat.adj).homEquiv Y F).trans
@@ -199,7 +199,7 @@ universal element. -/
 lemma Functor.CorepresentableBy.freeHomAddEquiv_apply {Y : C ⥤ Type w} {A : C}
     (e : Y.CorepresentableBy A) (F : C ⥤ AddCommGrpCat.{w}) (f : Y ⋙ AddCommGrpCat.free ⟶ F) :
     e.freeHomAddEquiv F f = f.app A (FreeAddCommGroup.of (e.homEquiv (𝟙 A))) :=
-  (rfl)
+  e.natTransEquiv_apply _ _
 
 /-- The morphism `ℤ[Y] ⟶ F` corresponding to `g ∈ F(A)` sends the generator of `y ∈ Y(c)`, the
 image of a morphism `A ⟶ c`, to the image of `g` under that morphism. Not a `simp` lemma: its
@@ -355,13 +355,13 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 /-- A subfunctor `U` of `Y : C ⥤ Type w` is *dense for* `F` if for every map `y : R ⟶ Y` from a
 corepresentable functor (a point of `Y` with values in an object of `C`), the inclusion of the
 preimage `y⁻¹ U` into `R` induces an equivalence `ℤ[y⁻¹ U] ⟶ ℤ[R]` for `F`. -/
-@[expose] def Subfunctor.IsDenseFor {Y : C ⥤ Type w} (U : Subfunctor Y) : Prop :=
+def Subfunctor.IsDenseFor {Y : C ⥤ Type w} (U : Subfunctor Y) : Prop :=
   ∀ ⦃R : C ⥤ Type w⦄ [R.IsCorepresentable] (y : R ⟶ Y),
     IsExtEquivFor.{t} F (Functor.whiskerRight (U.preimage y).ι AddCommGrpCat.free)
 
 /-- A map `p : E ⟶ Y` of functors `C ⥤ Type w` is a *cover for* `F` if the inclusion of its image
 into `Y` induces an equivalence `ℤ[im p] ⟶ ℤ[Y]` for `F`. -/
-@[expose] def IsCoverFor {E Y : C ⥤ Type w} (p : E ⟶ Y) : Prop :=
+def IsCoverFor {E Y : C ⥤ Type w} (p : E ⟶ Y) : Prop :=
   IsExtEquivFor.{t} F (Functor.whiskerRight (Subfunctor.range p).ι AddCommGrpCat.free)
 
 variable {F}
@@ -388,6 +388,13 @@ for `F`. -/
 lemma Subfunctor.isDenseFor_iff_forall_isExtEquivFor {Y : C ⥤ Type w} (U : Subfunctor Y) :
     U.IsDenseFor.{t} F ↔ ∀ ⦃R : C ⥤ Type w⦄ [R.IsCorepresentable] (y : R ⟶ Y),
       IsExtEquivFor.{t} F (Functor.whiskerRight (U.preimage y).ι AddCommGrpCat.free) :=
+  Iff.rfl
+
+/-- Unfolding `CategoryTheory.IsCoverFor`: `p` is a cover for `F` exactly when the inclusion
+`ℤ[im p] ⟶ ℤ[Y]` of its image is an equivalence for `F`. -/
+lemma isCoverFor_iff {E Y : C ⥤ Type w} (p : E ⟶ Y) :
+    IsCoverFor.{t} F p ↔
+      IsExtEquivFor.{t} F (Functor.whiskerRight (Subfunctor.range p).ι AddCommGrpCat.free) :=
   Iff.rfl
 
 /-- A pointwise surjective map is a cover for every coefficient functor. -/
