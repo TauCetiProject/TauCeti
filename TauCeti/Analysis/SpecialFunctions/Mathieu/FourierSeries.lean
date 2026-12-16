@@ -36,6 +36,9 @@ Fourier coefficients of the Mathieu functions rest.
   decays faster than every geometric sequence, `‖c_n‖ ≤ C r^{|n|}` for every `r > 0`.
 * `TauCeti.IsMathieuRecurrence.isMathieuSolution_tsum`: for a bounded solution `c` of the
   recurrence, `∑ c_n e^{i(ν+2n)z}` is an entire solution of Mathieu's equation.
+* `TauCeti.tsum_mul_cexp_I_mul_add_pi`, `TauCeti.fourierCoeffOn_tsum_mul_cexp_I_mul`: the series
+  `∑ c_n e^{i(ν+2n)z}` picks up the factor `e^{iπν}` under `z ↦ z + π`, and for `∑ ‖c_n‖ < ∞`
+  its `c_n` are the Fourier coefficients on `[0, π]` of `e^{-iνx} ∑ c_n e^{i(ν+2n)x}`.
 * `TauCeti.IsMathieuSolution.isMathieuRecurrence_fourierCoeffOn`: the Fourier coefficients on
   `[0, π]` of `e^{-iνx} w(x)`, for a Floquet solution `w`, solve the recurrence;
   `TauCeti.IsMathieuSolution.superGeometricDecay_fourierCoeffOn` and
@@ -60,8 +63,10 @@ entire `w` with `w(z + π) = e^{iπν} w(z)` (`TauCeti.hasSum_fourierCoeffOn_mul
 `TauCeti.superGeometricDecay_fourierCoeffOn`), through the Laurent expansion of the `π`-periodic
 function `e^{-iνz} w(z)` in `e^{2iz}`. Likewise, that `∑ c_n e^{i(ν+2n)z}` picks up the factor
 `e^{iπν}` under `z ↦ z + π`, and that for `∑ ‖c_n‖ < ∞` the `c_n` are the Fourier coefficients on
-`[0, π]` of `e^{-iνx} ∑ c_n e^{i(ν+2n)x}`, hold for every `c` (`TauCeti.tsum_mul_cexp_add_ofReal`,
-`TauCeti.fourierCoeffOn_tsum_mul_cexp` with `T = π` and `μ = iν`).
+`[0, π]` of `e^{-iνx} ∑ c_n e^{i(ν+2n)x}`, hold for every `c`: the Mathieu-form statements
+`TauCeti.tsum_mul_cexp_I_mul_add_pi` and `TauCeti.fourierCoeffOn_tsum_mul_cexp_I_mul` specialise
+`TauCeti.tsum_mul_cexp_add_ofReal` and `TauCeti.fourierCoeffOn_tsum_mul_cexp` to `T = π` and
+`μ = iν`.
 
 ## References
 
@@ -241,6 +246,19 @@ theorem IsMathieuRecurrence.isMathieuSolution_tsum (h : IsMathieuRecurrence a q 
   have hcos := two_cos (2 * z)
   linear_combination h0 - q * (∑' n, c n * cexp (I * (ν + 2 * n) * z)) * hcos
 
+/-- **Quasi-periodicity of the series.** Shifting `z` by `π` multiplies
+`∑' n, c n * e^{i(ν+2n)z}` by `e^{iπν}`, for every `c : ℤ → ℂ`. Together with
+`TauCeti.IsMathieuRecurrence.isMathieuSolution_tsum`, this makes the series built from a bounded
+solution of the recurrence a Floquet solution with exponent `ν`. -/
+theorem tsum_mul_cexp_I_mul_add_pi (c : ℤ → ℂ) (ν z : ℂ) :
+    ∑' n, c n * cexp (I * (ν + 2 * n) * (z + π)) =
+      cexp (π * I * ν) * ∑' n, c n * cexp (I * (ν + 2 * n) * z) := by
+  have h := tsum_mul_cexp_add_ofReal c π (I * ν) z
+  simp only [I_mul_add_intCast_mul_div_pi] at h
+  rw [h]
+  congr 2
+  ring
+
 end Series
 
 section Coefficients
@@ -261,6 +279,14 @@ private lemma fourierCoeffOn_eq (f : ℝ → ℂ) (ν : ℂ) (n : ℤ) :
   field_simp
   push_cast
   ring
+
+/-- **The coefficients of the series.** If `∑ ‖c_n‖ < ∞`, the `c_n` are the Fourier coefficients
+on `[0, π]` of `x ↦ e^{-iνx} ∑ c_n e^{i(ν+2n)x}`. -/
+theorem fourierCoeffOn_tsum_mul_cexp_I_mul (hc : Summable fun n ↦ ‖c n‖) (ν : ℂ) (m : ℤ) :
+    AddCircle.fourierCoeffOn Real.pi_pos
+      (fun x : ℝ ↦ cexp (-(I * ν * x)) * ∑' n, c n * cexp (I * (ν + 2 * n) * x)) m = c m := by
+  simpa only [I_mul_add_intCast_mul_div_pi] using
+    fourierCoeffOn_tsum_mul_cexp Real.pi_pos hc (I * ν) m
 
 end Coefficients
 
@@ -395,15 +421,9 @@ theorem exists_mathieuFloquet_iff_exists_isMathieuRecurrence (a q ν : ℂ) :
     refine ⟨_, hS, fun h0 ↦ hc0 ?_, fun z ↦ ?_⟩
     · have h0' (z : ℂ) : ∑' n, c n * cexp (I * (ν + 2 * n) * z) = 0 := congrFun h0 z
       funext m
-      have hm := fourierCoeffOn_tsum_mul_cexp Real.pi_pos hsum (I * ν) m
-      simp only [I_mul_add_intCast_mul_div_pi] at hm
-      rw [← hm, fourierCoeffOn_eq]
+      rw [← fourierCoeffOn_tsum_mul_cexp_I_mul hsum ν m, fourierCoeffOn_eq]
       simp [h0']
-    · have h := tsum_mul_cexp_add_ofReal c π (I * ν) z
-      simp only [I_mul_add_intCast_mul_div_pi] at h
-      rw [h]
-      congr 2
-      ring
+    · exact tsum_mul_cexp_I_mul_add_pi c ν z
 
 end Floquet
 
