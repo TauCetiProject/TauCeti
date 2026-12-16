@@ -35,13 +35,16 @@ dimension `d`: `n ≤ d (1 + (n - 1) α²)`.
 
 ## Implementation notes
 
-The matrix inequality compares the traces of `A Aᴴ` and `(A Aᴴ)²` by Cauchy–Schwarz. The
-inequality for a family is the matrix inequality in the coordinates of an orthonormal basis: the
-coordinate vectors of the family are the columns of a `d × n` matrix. The coherence bounds of
+The matrix inequality compares the traces of `A Aᴴ` and `(A Aᴴ)²` by Cauchy–Schwarz, following
+the proof of Foucart–Rauhut, Theorem 5.7. The inequality for a family is the matrix inequality in
+the coordinates of an orthonormal basis: the coordinate vectors of the family are the columns of a
+`d × n` matrix. The coherence bounds of
 `TauCeti.Analysis.Matrix.Coherence` are the special case of the columns of a matrix.
 
 ## References
 
+* S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Applied and
+  Numerical Harmonic Analysis, Birkhäuser, 2013, Theorem 5.7, p. 114.
 * L. R. Welch, *Lower bounds on the maximum cross correlation of signals*,
   IEEE Trans. Inform. Theory 20 (1974), 397–399.
 -/
