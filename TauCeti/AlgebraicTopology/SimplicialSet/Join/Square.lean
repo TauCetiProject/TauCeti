@@ -693,6 +693,76 @@ lemma inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom :
     -- Evaluate the face of Δ[1] and the two-entry vertex map.
     rfl
 
+variable {C : SSet.{u}}
+
+/-! ### Vertices and edges of a square -/
+
+/-- The vertex `(a, b)` of a square. The face `δ i` of `Δ[1]` is the vertex opposite to `i`. -/
+noncomputable def vertex (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) : C _⦋0⦌ :=
+  yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.δ a.rev) (stdSimplex.δ b.rev) ≫ τ)
+
+/-- The vertex `(a, b)` of a square, as the restriction of the square to a point. -/
+lemma vertex_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) : vertex τ a b =
+    yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.δ a.rev) (stdSimplex.δ b.rev) ≫ τ) :=
+  (rfl)
+
+/-- The edge of a square from the vertex `(0, b)` to the vertex `(1, b)`. -/
+noncomputable def edgeFst (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
+    C.Edge (vertex τ 0 b) (vertex τ 1 b) :=
+  Edge.mk (yonedaEquiv
+      (CartesianMonoidalCategory.lift (𝟙 Δ[1]) (const (stdSimplex.const 1 b _)) ≫ τ))
+    (by
+      rw [← stdSimplex.yonedaEquiv_δ_comp, CartesianMonoidalCategory.comp_lift_assoc,
+        Category.comp_id, comp_const,
+        stdSimplex.const_const_eq_δ_rev, vertex_def]
+      -- Fin.rev exchanges the two vertices of Δ[1] by definition.
+      rfl)
+    (by
+      rw [← stdSimplex.yonedaEquiv_δ_comp, CartesianMonoidalCategory.comp_lift_assoc,
+        Category.comp_id, comp_const,
+        stdSimplex.const_const_eq_δ_rev, vertex_def]
+      -- Fin.rev exchanges the two vertices of Δ[1] by definition.
+      rfl)
+
+/-- The simplex underlying `SSet.square.edgeFst`. -/
+lemma edgeFst_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) : (edgeFst τ b).edge = yonedaEquiv
+    (CartesianMonoidalCategory.lift (𝟙 Δ[1]) (const (stdSimplex.const 1 b _)) ≫ τ) :=
+  (rfl)
+
+/-- The edge of a square from the vertex `(a, 0)` to the vertex `(a, 1)`. -/
+noncomputable def edgeSnd (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a : Fin 2) :
+    C.Edge (vertex τ a 0) (vertex τ a 1) :=
+  Edge.mk (yonedaEquiv
+      (CartesianMonoidalCategory.lift (const (stdSimplex.const 1 a _)) (𝟙 Δ[1]) ≫ τ))
+    (by
+      rw [← stdSimplex.yonedaEquiv_δ_comp, CartesianMonoidalCategory.comp_lift_assoc,
+        Category.comp_id, comp_const,
+        stdSimplex.const_const_eq_δ_rev, vertex_def]
+      -- Fin.rev exchanges the two vertices of Δ[1] by definition.
+      rfl)
+    (by
+      rw [← stdSimplex.yonedaEquiv_δ_comp, CartesianMonoidalCategory.comp_lift_assoc,
+        Category.comp_id, comp_const,
+        stdSimplex.const_const_eq_δ_rev, vertex_def]
+      -- Fin.rev exchanges the two vertices of Δ[1] by definition.
+      rfl)
+
+/-- The simplex underlying `SSet.square.edgeSnd`. -/
+lemma edgeSnd_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a : Fin 2) : (edgeSnd τ a).edge = yonedaEquiv
+    (CartesianMonoidalCategory.lift (const (stdSimplex.const 1 a _)) (𝟙 Δ[1]) ≫ τ) :=
+  (rfl)
+
+/-! ### Squares with given corners -/
+
+/-- The corners `(1, 0)` and `(0, 1)` of a square. -/
+noncomputable def corners (τ : Δ[1] ⊗ Δ[1] ⟶ C) : (∂Δ[1] : SSet.{u}) ⟶ C :=
+  boundary.descOne (vertex τ 1 0) (vertex τ 0 1)
+
+/-- The corners of a square are its vertices `(1, 0)` and `(0, 1)`. -/
+lemma corners_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
+    corners τ = boundary.descOne (vertex τ 1 0) (vertex τ 0 1) :=
+  (rfl)
+
 end square
 
 end SSet
