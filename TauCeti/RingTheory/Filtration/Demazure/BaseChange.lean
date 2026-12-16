@@ -30,8 +30,9 @@ finite projective `A ⧸ I`-module, so `A' ⊗[A] N (i + 1) → A' ⊗[A] N i` s
 exactness of the tensor product, the `i`-th graded piece of the base change is then the base change
 `A' ⊗[A] (N i ⧸ N (i + 1))` of the `i`-th graded piece, so modulo `I A'` it is the base change of a
 finite projective `A ⧸ I`-module along `A ⧸ I → A' ⧸ I A'`: finite projective of the same rank
-`#{j | i < μ j}` at every prime. Without the hypothesis the steps `N i A'` can fail to be nested
-injectively, and the graded pieces need not be the base changed ones. Every flat `A'` satisfies
+`#{j | i < μ j}` at every prime. Without the hypothesis `A' ⊗[A] N i → A' ⊗[A] M` can fail to be
+injective, so `N i A'` need not be `A' ⊗[A] N i` and the graded pieces need not be the base changed
+ones. Every flat `A'` satisfies
 the hypothesis (`Module.Flat.lTensor_preserves_injective_linearMap`).
 
 For the Witt vectors `A = W(R)` of a perfect ring `R` of characteristic `p`, the ideal `I = (p)`
@@ -168,7 +169,8 @@ theorem baseChangeGrMap_one_tmul (i : ℕ) (x : F.N i) :
       (1 : A') ⊗ₜ[A] Submodule.Quotient.mk x := by
   have hx : (F.N i).baseChangeEquivOfInjective (F.lTensor_subtype_N_injective hI i) (1 ⊗ₜ x) =
       ⟨(1 : A') ⊗ₜ[A] (x : M), Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩ :=
-    Subtype.ext (by simp)
+    Subtype.ext (by
+      rw [Submodule.baseChangeEquivOfInjective_apply, Submodule.coe_toBaseChange_tmul])
   rw [← hx, baseChangeGrMap_baseChangeEquivOfInjective, LinearMap.lTensor_tmul,
     Submodule.mkQ_apply]
 
@@ -187,7 +189,7 @@ theorem ker_baseChangeGrMap (i : ℕ) :
   -- The substantive step is `hex`: the kernel of `1 ⊗ mkQ` is the image of `A' ⊗ N (i + 1)`.
   rw [LinearMap.mem_ker, baseChangeGrMap_baseChangeEquivOfInjective, hex]
   simp only [Submodule.mem_comap, Submodule.subtype_apply,
-    Submodule.baseChangeEquivOfInjective_apply]
+    Submodule.baseChangeEquivOfInjective_apply, Submodule.toBaseChange]
   have hcomp (w : A' ⊗[A] ↥(F.N (i + 1))) :
       (F.N i).subtype.lTensor A' ((Submodule.inclusion (F.mono i)).lTensor A' w) =
         (F.N (i + 1)).subtype.baseChange A' w := by

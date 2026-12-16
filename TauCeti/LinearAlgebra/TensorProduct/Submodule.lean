@@ -279,20 +279,21 @@ section EquivOfInjective
 variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M]
   [Module R M]
 
-/-- If `A ⊗[R] p → A ⊗[R] M` is injective, then `A ⊗[R] p` is identified with its image, the
-`A`-span `p.baseChange A` of `p` in `A ⊗[R] M`. -/
+/-- If `A ⊗[R] p → A ⊗[R] M` is injective, then `Submodule.toBaseChange` identifies `A ⊗[R] p`
+with its image, the `A`-span `p.baseChange A` of `p` in `A ⊗[R] M`. This is the non-flat
+counterpart of Mathlib's `Submodule.toBaseChange.toLinearEquiv`. -/
 noncomputable def baseChangeEquivOfInjective (p : Submodule R M)
     (hp : Function.Injective (p.subtype.lTensor A)) : A ⊗[R] p ≃ₗ[A] p.baseChange A :=
-  LinearEquiv.ofInjective (p.subtype.baseChange A)
-    (by rw [LinearMap.baseChange_eq_lTensor]; exact hp)
+  .ofBijective (p.toBaseChange A)
+    ⟨(p.subtype.baseChange A).injective_rangeRestrict_iff.2
+      (by rwa [LinearMap.baseChange_eq_lTensor]), p.toBaseChange_surjective A⟩
 
-/-- `Submodule.baseChangeEquivOfInjective` sends `y` to its image in `A ⊗[R] M`. -/
+/-- `Submodule.baseChangeEquivOfInjective` is Mathlib's `Submodule.toBaseChange`. -/
 @[simp]
 theorem baseChangeEquivOfInjective_apply (p : Submodule R M)
     (hp : Function.Injective (p.subtype.lTensor A)) (y : A ⊗[R] p) :
-    (p.baseChangeEquivOfInjective hp y : A ⊗[R] M) = p.subtype.lTensor A y :=
-  -- `LinearEquiv.ofInjective f` sends `y` to `f y`, and `f.baseChange A` is `f.lTensor A`.
-  LinearEquiv.ofInjective_apply _ y
+    p.baseChangeEquivOfInjective hp y = p.toBaseChange A y :=
+  LinearEquiv.ofBijective_apply _ y
 
 end EquivOfInjective
 
