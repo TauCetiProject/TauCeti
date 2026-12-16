@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Definability.Basic
 public import TauCeti.ModelTheory.SetTheory.Pair
+public import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Closure of a transitive model of ZF under definable operations
@@ -22,11 +23,13 @@ constructions whose description is definable over `M`:
 * the range of a function `F` on an element `x ∈ M` when `F` maps the elements of `x` into `M` and
   its graph is definable over `M`, by the Replacement schema;
 * unions, unordered pairs, singletons, binary unions, insertion and Kuratowski ordered pairs;
-* the operation `C ↦ {⟨c, o⟩ | c ∈ C}` for a fixed `o ∈ M`, whose graph is definable over `M`.
+* the operation `C ↦ {⟨c, o⟩ | c ∈ C}` for a fixed `o ∈ M`, whose graph is definable over `M`;
+* the subsets in `M` of an element of `M`, by the Power Set Axiom, and products.
 
-The atomic definable sets are those given by membership, by the equation `z = ⟨x, y⟩` and by the
-condition `⟨x, y⟩ ∈ r`; the last two are definable over a transitive set because their formulas
-are absolute for it. Further definable sets are built from these with Mathlib's closure lemmas for
+The atomic definable sets are those given by membership, by inclusion, by the equations
+`z = ⟨x, y⟩` and `w = ⟨x, ⟨y, z⟩⟩` and by the conditions `⟨x, y⟩ ∈ r` and `⟨x, ⟨y, z⟩⟩ ∈ r`;
+all but membership are definable over a transitive set because their formulas are absolute for
+it. Further definable sets are built from these with Mathlib's closure lemmas for
 `Set.Definable` and the quantifier lemmas of `TauCeti.ModelTheory.Definability.Basic`.
 
 These closure properties are how a construction carried out in the universe of sets is shown to
@@ -35,8 +38,10 @@ its result.
 
 ## Main declarations
 
-* `ZFSet.definable_mem`, `ZFSet.IsTransitive.definable_eq_pair`,
-  `ZFSet.IsTransitive.definable_pair_mem`: the atomic definable sets.
+* `ZFSet.definable_mem`, `ZFSet.IsTransitive.definable_subset`,
+  `ZFSet.IsTransitive.definable_eq_pair`, `ZFSet.IsTransitive.definable_pair_mem`,
+  `ZFSet.IsTransitive.definable_eq_pair_pair`, `ZFSet.IsTransitive.definable_pair_pair_mem`: the
+  atomic definable sets.
 * `ZFSet.IsTransitive.definable_eq_pair_const`: the graph of `x ↦ ⟨x, o⟩` is definable.
 * `ZFSet.IsTransitive.definable_exists_mem`: quantifiers bounded by an element of `M` preserve
   definability over `M`.
@@ -47,6 +52,8 @@ its result.
   `ZFSet.IsTransitive.singleton_mem` and `ZFSet.IsTransitive.union_mem`.
 * `ZFSet.IsTransitive.range_pair_const_mem`, `ZFSet.IsTransitive.definable_eq_range_pair_const`:
   closure under `C ↦ {⟨c, o⟩ | c ∈ C}`, whose graph is definable.
+* `ZFSet.IsTransitive.inter_powerset_mem`, `ZFSet.IsTransitive.prod_mem`: closure under the
+  subsets in `M` of a set, and under products.
 
 ## References
 
@@ -92,6 +99,46 @@ theorem IsTransitive.definable_pair_mem (hM : M.IsTransitive) (A : Set M) (i j k
     (Set.empty_subset A)
   ext v
   simp [Formula.realize_relabel, hM.realize_pairMemFormula]
+
+/-- In a transitive set `M`, inclusion `x ⊆ y` between entries of a tuple of elements of `M` is
+definable over `M`: the elements of `x` all belong to `M`. -/
+theorem IsTransitive.definable_subset (hM : M.IsTransitive) (A : Set M) (i j : α) :
+    A.Definable Language.set {v : α → M | (v i : ZFSet.{u}) ⊆ (v j : ZFSet.{u})} := by
+  convert Set.Definable.ofPred_forall (L := Language.set) (p := fun (v : α → M) (t : M) ↦
+    (t : ZFSet.{u}) ∈ (v i : ZFSet.{u}) → (t : ZFSet.{u}) ∈ (v j : ZFSet.{u}))
+    ((definable_mem A _ _).ofPred_imp (definable_mem A _ _)) using 1
+  ext v
+  exact ⟨fun h t ht ↦ h ht, fun h t ht ↦ h ⟨t, hM.mem_trans ht (v i).prop⟩ ht⟩
+
+/-- In a transitive set `M`, the condition `⟨x, ⟨y, z⟩⟩ ∈ r` between entries of a tuple of
+elements of `M` is definable over `M`. -/
+theorem IsTransitive.definable_pair_pair_mem (hM : M.IsTransitive) (A : Set M) (i j k l : α) :
+    A.Definable Language.set {v : α → M |
+      pair (v i : ZFSet.{u}) (pair (v j : ZFSet.{u}) (v k : ZFSet.{u})) ∈ (v l : ZFSet.{u})} := by
+  -- The inner pair is an element of `M`, by transitivity, and is named by a quantifier.
+  convert Set.Definable.ofPred_exists (L := Language.set) (p := fun (v : α → M) (s : M) ↦
+    (s : ZFSet.{u}) = pair (v j : ZFSet.{u}) (v k) ∧ pair (v i : ZFSet.{u}) s ∈ (v l : ZFSet.{u}))
+    ((hM.definable_eq_pair A _ _ _).inter (hM.definable_pair_mem A _ _ _)) using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  refine ⟨fun h ↦ ⟨⟨_, hM.mem_of_pair_mem_right (hM.mem_trans h (v l).prop)⟩, rfl, h⟩, ?_⟩
+  rintro ⟨s, hs, h⟩
+  rwa [hs] at h
+
+/-- In a transitive set `M`, the equation `w = ⟨x, ⟨y, z⟩⟩` between entries of a tuple of elements
+of `M` is definable over `M`. -/
+theorem IsTransitive.definable_eq_pair_pair (hM : M.IsTransitive) (A : Set M) (i j k l : α) :
+    A.Definable Language.set {v : α → M |
+      (v l : ZFSet.{u}) = pair (v i : ZFSet.{u}) (pair (v j : ZFSet.{u}) (v k : ZFSet.{u}))} := by
+  -- The inner pair is an element of `M`, by transitivity, and is named by a quantifier.
+  convert Set.Definable.ofPred_exists (L := Language.set) (p := fun (v : α → M) (s : M) ↦
+    (s : ZFSet.{u}) = pair (v j : ZFSet.{u}) (v k) ∧ (v l : ZFSet.{u}) = pair (v i : ZFSet.{u}) s)
+    ((hM.definable_eq_pair A _ _ _).inter (hM.definable_eq_pair A _ _ _)) using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  refine ⟨fun h ↦ ⟨⟨_, hM.mem_of_pair_mem_right (h ▸ (v l).prop)⟩, rfl, h⟩, ?_⟩
+  rintro ⟨s, hs, h⟩
+  rwa [hs] at h
 
 /-- In a transitive set `M`, the graph of pairing with a fixed element `o` of `M` on the right,
 `x ↦ ⟨x, o⟩`, is definable over `M`. -/
@@ -251,5 +298,43 @@ theorem IsTransitive.definable_eq_range_pair_const {o : ZFSet.{u}} (ho : o ∈ M
     exact hM.pair_mem (hM.mem_trans c.prop (v 1).prop) ho
   simp only [Set.mem_ofPred_eq, hM.coe_eq_iff_forall_mem (v 2) hsub, mem_range, Subtype.exists,
     exists_prop, hM.exists_mem_and_iff_exists_mem (v 1).prop, eq_comm]
+
+/-- **Power Set in a transitive model of ZF.** The subsets of an element `x` of `M` that belong to
+`M` form an element of `M`. -/
+theorem IsTransitive.inter_powerset_mem {x : ZFSet.{u}} (hx : x ∈ M) : M ∩ powerset x ∈ M := by
+  -- The Power Set Axiom gives an element `Y` of `M` containing these subsets; separate them out.
+  obtain ⟨Y, hY⟩ := set.realize_powerSet.1 set.realize_powerSet_of_model_zf (⟨x, hx⟩ : M)
+  have hsep : M ∩ powerset x = (Y : ZFSet.{u}).sep (· ⊆ x) := by
+    ext t
+    simp only [mem_inter, mem_powerset, mem_sep]
+    refine ⟨fun ⟨htM, ht⟩ ↦ ⟨?_, ht⟩, fun ⟨htY, ht⟩ ↦ ⟨hM.mem_trans htY Y.prop, ht⟩⟩
+    simpa using hY ⟨t, htM⟩ fun u hu ↦ by simpa using ht (by simpa using hu)
+  rw [hsep]
+  refine hM.sep_mem_of_definable ?_ Y.prop
+  exact Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 1 → M) (X : M) ↦
+    (v 0 : ZFSet.{u}) ⊆ (X : ZFSet.{u})) (hM.definable_subset _ _ _) (Set.mem_univ ⟨x, hx⟩)
+
+/-- **Products in a transitive model of ZF.** The set of ordered pairs of elements of two elements
+of `M` is an element of `M`. -/
+theorem IsTransitive.prod_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : prod x y ∈ M := by
+  -- Each pair `⟨a, b⟩ = {{a}, {a, b}}` is a subset, in `M`, of the subsets of `x ∪ y` in `M`.
+  set B := M ∩ powerset (M ∩ powerset (x ∪ y))
+  have hsep : prod x y = B.sep fun t ↦ ∃ a ∈ x, ∃ b ∈ y, t = pair a b := by
+    ext t
+    simp only [mem_prod, mem_sep, iff_and_self, B, mem_inter, mem_powerset]
+    rintro ⟨a, ha, b, hb, rfl⟩
+    have haM := hM.mem_trans ha hx
+    have hbM := hM.mem_trans hb hy
+    refine ⟨hM.pair_mem haM hbM, fun s hs ↦ ?_⟩
+    rcases mem_pair.1 hs with rfl | rfl
+    · exact mem_inter.2 ⟨hM.singleton_mem haM, mem_powerset.2 fun c hc ↦
+        mem_union.2 (.inl (mem_singleton.1 hc ▸ ha))⟩
+    · refine mem_inter.2 ⟨hM.insert_singleton_mem haM hbM, mem_powerset.2 fun c hc ↦ ?_⟩
+      rcases mem_pair.1 hc with rfl | rfl
+      exacts [mem_union.2 (.inl ha), mem_union.2 (.inr hb)]
+  rw [hsep]
+  refine hM.sep_mem_of_definable (hM.definable_exists_mem hx ?_)
+    (hM.inter_powerset_mem (hM.inter_powerset_mem (hM.union_mem hx hy)))
+  exact hM.definable_exists_mem hy (hM.definable_eq_pair _ _ _ _)
 
 end ZFSet

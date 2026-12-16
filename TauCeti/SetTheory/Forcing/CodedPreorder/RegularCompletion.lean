@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.BooleanSubalgebra
+public import TauCeti.ModelTheory.SetTheory.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 import TauCeti.Data.Fin.VecNotation
@@ -54,7 +55,8 @@ Only Power Set and the instances of the Separation schema are used from the theo
 
 * `TauCeti.Forcing.CodedPreorder.IsCoded`: the sets of conditions coded in the ground, with
   `TauCeti.Forcing.CodedPreorder.isCoded_of_forall_mem_iff_realize` for the sets defined by a
-  formula in the ground.
+  formula in the ground and `TauCeti.Forcing.CodedPreorder.isCoded_of_definable` for the sets
+  definable over the ground.
 * `TauCeti.Forcing.CodedPreorder.decodeFamily`: the elements of `RO(P)` decoded from the members
   of a set.
 * `TauCeti.Forcing.CodedPreorder.internalCompletion`: the ground-internal regular completion, as
@@ -191,6 +193,18 @@ theorem isCoded_of_forall_mem_iff_realize {S : Set P.Cond} {n : ℕ}
     (h : ∀ p, p ∈ S ↔ φ.Realize (Fin.snoc v ⟨p.val, p.val_mem hM⟩)) : P.IsCoded S := by
   obtain ⟨X, -, hX⟩ := P.exists_subset_decode_eq_setOf_realize hM φ v
   exact ⟨X, hX.trans (Set.ext h).symm⟩
+
+/-- In a transitive model of ZF, a set of conditions is coded in the ground as soon as the
+conditions in it, as elements of the ground, form a set definable over the ground. -/
+theorem isCoded_of_definable {S : Set P.Cond}
+    (h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M |
+      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), (⟨v 0, hc⟩ : P.Cond) ∈ S}) :
+    P.IsCoded S := by
+  refine ⟨⟨_, hM.sep_mem_of_definable
+    (p := fun c ↦ ∃ hc : c ∈ (P.carrier : ZFSet.{u}), (⟨c, hc⟩ : P.Cond) ∈ S) h
+    P.carrier.prop⟩, Set.ext fun p ↦ ?_⟩
+  simp only [mem_decode, mem_sep]
+  exact ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨p.mem_carrier, p.mem_carrier, h⟩⟩
 
 /-- In a transitive model of ZF, a set of conditions coded in the ground is coded by a subset of
 the set of conditions. -/
