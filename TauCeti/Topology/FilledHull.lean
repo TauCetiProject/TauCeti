@@ -175,6 +175,21 @@ theorem _root_.IsClosed.frontier_filledHull_sdiff_subset
   by_contra hxK
   exact hx.2 ((IsClosed.isOpen_filledHull_sdiff hK).interior_eq.symm ▸ ⟨hxH, hxK⟩)
 
+/-- The frontier of the filled hull is contained in the original closed set. -/
+theorem _root_.IsClosed.frontier_filledHull_subset
+    [LocallyConnectedSpace E] (hK : IsClosed K) :
+    frontier (filledHull K) ⊆ K := by
+  intro x hx
+  have hxH : x ∈ filledHull K := by
+    have hx' : x ∈ closure (filledHull K) := hx.1
+    rwa [hK.isClosed_filledHull.closure_eq] at hx'
+  by_contra hxK
+  have hint : x ∈ interior (filledHull K) := by
+    refine interior_mono (sdiff_subset : filledHull K \ K ⊆ filledHull K) ?_
+    rw [(hK.isOpen_filledHull_sdiff).interior_eq]
+    exact ⟨hxH, hxK⟩
+  exact hx.2 hint
+
 /-- **Filling changes nothing when the complement is connected and unbounded.** The complement is
 then a single component and that component is unbounded, so no point outside `K` is filled in. This
 is the case of a segment in the plane, and of any set that does not separate the space. -/
