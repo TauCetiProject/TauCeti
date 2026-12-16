@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import Mathlib.MeasureTheory.PiSystem
 public import TauCeti.MeasureTheory.Integral.Pettis.VectorMeasure
-import Mathlib.MeasureTheory.Function.AEEqOfIntegral
-import TauCeti.MeasureTheory.Integral.PiSystem
 
 /-!
-# Uniqueness of weak set integrals
+# Uniqueness of Pettis set integrals
 
 Suppose two functions into a real or complex normed space are Pettis integrable on each
 member of a generating π-system containing a countable cover. Equality of their set integrals
@@ -30,9 +25,8 @@ a single null set by Mathlib's `MeasureTheory.ae_eq_zero_of_forall_dual_of_isSep
 For two a.e. strongly measurable functions with proofs `hfm` and `hgm`, the hypothesis on
 the difference follows from `(hfm.sub hgm).isSeparable_ae_range`.
 
-The scalar result already holds for weak set integrals. It uses
-`TauCeti.ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem` on the difference of the scalar
-evaluations.
+The π-system results specialize the weak uniqueness theorems in
+`TauCeti.MeasureTheory.Integral.WeakIntegral`.
 
 ## References
 
@@ -48,40 +42,6 @@ namespace TauCeti
 
 variable {𝕜 α X κ : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} [NormedAddCommGroup X]
   [NormedSpace 𝕜 X] {μ : Measure α} {f g : α → X} {𝒞 : Set (Set α)}
-
-/-- Weak set integrals on a generating π-system containing a countable cover determine each
-scalar evaluation up to a null set that can depend on the functional. -/
-theorem WeaklyIntegrable.forall_setIntegral_apply_eq_iff_of_isPiSystem [Countable κ]
-    (hf : ∀ t ∈ 𝒞, WeaklyIntegrable 𝕜 f (μ.restrict t))
-    (hg : ∀ t ∈ 𝒞, WeaklyIntegrable 𝕜 g (μ.restrict t))
-    (hgen : mα = MeasurableSpace.generateFrom 𝒞) (hpi : IsPiSystem 𝒞)
-    (s : κ → Set α) (hs : ∀ i, s i ∈ 𝒞) (hcover : ⋃ i, s i = univ) :
-    (∀ t ∈ 𝒞, ∀ ℓ : StrongDual 𝕜 X, ∫ a in t, ℓ (f a) ∂μ = ∫ a in t, ℓ (g a) ∂μ) ↔
-      ∀ ℓ : StrongDual 𝕜 X, (fun a ↦ ℓ (f a)) =ᵐ[μ] fun a ↦ ℓ (g a) := by
-  refine ⟨fun heq ℓ ↦ ?_, fun heq _ _ ℓ ↦ integral_congr_ae (ae_restrict_of_ae (heq ℓ))⟩
-  have hfℓ (t) (ht : t ∈ 𝒞) := (hf t ht).integrable_apply ℓ
-  have hgℓ (t) (ht : t ∈ 𝒞) := (hg t ht).integrable_apply ℓ
-  refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem
-    hgen hpi s hs hcover (fun i ↦ (hfℓ _ (hs i)).sub (hgℓ _ (hs i))) fun t ht ↦ ?_)
-  rw [Pi.sub_def, integral_sub (hfℓ t ht) (hgℓ t ht), heq t ht ℓ, sub_self]
-
-/-- Two functions weakly integrable on each member of a generating π-system containing a
-countable cover agree a.e. if their weak set integrals agree on the system and their
-difference is essentially separably valued. -/
-theorem WeaklyIntegrable.ae_eq_of_forall_setIntegral_apply_eq_of_isPiSystem [Countable κ]
-    (hf : ∀ t ∈ 𝒞, WeaklyIntegrable 𝕜 f (μ.restrict t))
-    (hg : ∀ t ∈ 𝒞, WeaklyIntegrable 𝕜 g (μ.restrict t))
-    (hsep : ∃ t : Set X, IsSeparable t ∧ ∀ᵐ a ∂μ, (f - g) a ∈ t)
-    (hgen : mα = MeasurableSpace.generateFrom 𝒞) (hpi : IsPiSystem 𝒞)
-    (s : κ → Set α) (hs : ∀ i, s i ∈ 𝒞) (hcover : ⋃ i, s i = univ)
-    (heq : ∀ t ∈ 𝒞, ∀ ℓ : StrongDual 𝕜 X, ∫ a in t, ℓ (f a) ∂μ = ∫ a in t, ℓ (g a) ∂μ) :
-    f =ᵐ[μ] g := by
-  obtain ⟨t, ht, hft⟩ := hsep
-  have htest := (WeaklyIntegrable.forall_setIntegral_apply_eq_iff_of_isPiSystem
-    hf hg hgen hpi s hs hcover).1 heq
-  refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_dual_of_isSeparable 𝕜 ht (fun ℓ ↦ ?_) hft)
-  filter_upwards [htest ℓ] with a ha
-  simp [ha]
 
 /-- **Scalar uniqueness of Pettis integrals.** Equality of Pettis integrals on a generating
 π-system containing a countable cover is equivalent to scalar a.e. equality. Neither function
