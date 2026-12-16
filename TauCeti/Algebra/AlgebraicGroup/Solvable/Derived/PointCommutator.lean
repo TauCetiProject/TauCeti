@@ -45,12 +45,12 @@ open WithConv
 
 namespace TauCeti
 
-universe u w
+universe u v w
 
 namespace HopfAlgebra
 
-variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H]
-  [Algebra.FiniteType k H] [IsReduced H]
+variable {k : Type u} {H : Type v} [Field k] [IsAlgClosed k] [CommRing H]
+  [_root_.HopfAlgebra k H] [Algebra.FiniteType k H] [IsReduced H]
   [ConnectedSpace (PrimeSpectrum H)] [Group.IsSolvable (WithConv (H →ₐ[k] k))]
 
 /-- In a reduced connected solvable affine group over an algebraically closed field, every
