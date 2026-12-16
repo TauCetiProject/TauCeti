@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
-public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+-- These identify sections with bundled analytic maps and unfold their algebra pullbacks.
+import all TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+import all TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 
 /-!
 # Algebra homomorphisms of holomorphic sections by precomposition
@@ -36,11 +38,11 @@ The Stein specializations are developed in
 Two examples illustrate the role of the target hypotheses and the difference between injectivity
 and surjectivity of pullback:
 
-* When `Y` is a nonempty compact connected boundaryless complex manifold — in particular the
-  Riemann sphere `OnePoint ℂ` — there is a unique `ℂ`-algebra homomorphism from `𝒪_Y(⊤)` to any
-  `ℂ`-algebra (`uniqueAlgHomOfCompactSpace`, `uniqueAlgHomOnePoint`), so global pullback from a
-  nontrivial such target to any nonempty source fails to be injective
-  (`not_injective_precompTopAlgHom_of_compactSpace`, `not_injective_precompTopAlgHom_onePoint`).
+* When `Y` is a nonempty compact connected boundaryless complex manifold, there is a unique
+  `ℂ`-algebra homomorphism from `𝒪_Y(⊤)` to any `ℂ`-algebra (`uniqueAlgHomOfCompactSpace`), so
+  global pullback from a nontrivial such target to any nonempty source fails to be injective
+  (`not_injective_precompTopAlgHom_of_compactSpace`). The Riemann sphere is treated in
+  `TauCeti.Geometry.Manifold.Complex.StructureSheaf.Precomp.OnePoint`.
 * Restriction of holomorphic functions along `{p}ᶜ ≤ ⊤` in `ℂ` — equivalently global pullback along
   the inclusion `{p}ᶜ → ℂ` — is injective by the analytic identity theorem
   (`restrictAlgHom_compl_singleton_injective`, `precompTopAlgHom_compl_singleton_injective`) and
@@ -65,10 +67,8 @@ and surjectivity of pullback:
 
 * `TauCeti.holomorphicStructureSheaf.precompTopAlgHom_injective_of_forall_ne_exists_apply_ne`:
   global pullback is injective when global sections on the target separate points.
-* `TauCeti.holomorphicStructureSheaf.uniqueAlgHomOnePoint` and
-  `TauCeti.holomorphicStructureSheaf.not_injective_precompTopAlgHom_onePoint`: uniqueness of
-  `ℂ`-algebra homomorphisms out of `𝒪_{ℙ¹}(⊤)` and failure of injectivity of pullback into
-  `OnePoint ℂ`.
+* `TauCeti.holomorphicStructureSheaf.not_injective_precompTopAlgHom_of_compactSpace`: global
+  pullback from a nontrivial compact connected target is not injective.
 * `TauCeti.holomorphicStructureSheaf.precompTopAlgHom_compl_singleton_injective` and
   `TauCeti.holomorphicStructureSheaf.not_surjective_precompTopAlgHom_compl_singleton`: global
   pullback along `{p}ᶜ → ℂ` is injective and not surjective.
@@ -103,11 +103,11 @@ the holomorphic structure sheaf. -/
 def precompAlgHom (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ) :
     (holomorphicStructureSheaf J Y).obj.obj U →ₐ[ℂ]
       (holomorphicStructureSheaf I X).obj.obj (op (α := Opens X)
-        ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U))) where
-  toRingHom := precomp I X f hf U
-  commutes' c := ext fun x ↦
-    (precomp_apply I X f hf U (algebraMap ℂ _ c) x).trans
-      ((algebraMap_apply U c _).trans (algebraMap_apply _ c x).symm)
+        ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U))) :=
+  ContMDiffMap.compRightAlgHom ℂ ℂ
+    (⟨fun x ↦ ⟨f x.val, x.property⟩,
+      (TauCeti.ContMDiff.subtypeVal_comp_iff (unop U) _).mp (hf.comp contMDiff_subtypeVal)⟩ :
+      C^ω⟮I, (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U); J, (unop U : Opens Y)⟯)
 
 /-- Pointwise, `precompAlgHom` evaluates a holomorphic section along `f`. -/
 @[simp]
@@ -136,11 +136,11 @@ theorem coe_precompAlgHom_toRingHom (f : X → Y) (hf : ContMDiff I J ω f) (U :
 holomorphic sections. -/
 def precompTopAlgHom (f : X → Y) (hf : ContMDiff I J ω f) :
     (holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ]
-      (holomorphicStructureSheaf I X).obj.obj (op ⊤) where
-  toRingHom := precompTop I X f hf
-  commutes' c := ext fun x ↦
-    (precompTop_apply I X f hf (algebraMap ℂ _ c) x).trans
-      ((algebraMap_apply (op ⊤) c _).trans (algebraMap_apply (op ⊤) c x).symm)
+      (holomorphicStructureSheaf I X).obj.obj (op ⊤) :=
+  ContMDiffMap.compRightAlgHom ℂ ℂ
+    (⟨fun x ↦ ⟨f x.val, trivial⟩,
+      (TauCeti.ContMDiff.subtypeVal_comp_iff ⊤ _).mp (hf.comp contMDiff_subtypeVal)⟩ :
+      C^ω⟮I, (⊤ : Opens X); J, (⊤ : Opens Y)⟯)
 
 /-- Pointwise, `precompTopAlgHom` sends a global holomorphic section `g` to `g ∘ f`. -/
 @[simp]
@@ -173,17 +173,15 @@ theorem precompAlgHom_top (f : X → Y) (hf : ContMDiff I J ω f) :
 homomorphism. -/
 @[simp]
 theorem precompAlgHom_id (U : (Opens X)ᵒᵖ) :
-    precompAlgHom I X id contMDiff_id U = AlgHom.id ℂ _ := by
-  ext g x
-  exact precompAlgHom_apply I X id contMDiff_id U g x
+    precompAlgHom I X id contMDiff_id U = AlgHom.id ℂ _ :=
+  ContMDiffMap.compRightAlgHom_id ℂ
 
 /-- Pulling global holomorphic sections back along the identity is the identity `ℂ`-algebra
 homomorphism. -/
 @[simp]
 theorem precompTopAlgHom_id :
-    precompTopAlgHom I X id contMDiff_id = AlgHom.id ℂ _ := by
-  ext g x
-  exact precompTopAlgHom_apply I X id contMDiff_id g x
+    precompTopAlgHom I X id contMDiff_id = AlgHom.id ℂ _ :=
+  ContMDiffMap.compRightAlgHom_id ℂ
 
 /-- `precompAlgHom` commutes with `restrictAlgHom` along an inclusion `V ≤ U` of open subsets. -/
 theorem restrictAlgHom_comp_precompAlgHom (f : X → Y) (hf : ContMDiff I J ω f)
@@ -192,7 +190,7 @@ theorem restrictAlgHom_comp_precompAlgHom (f : X → Y) (hf : ContMDiff I J ω f
         (precompAlgHom I X f hf (op U)) =
       (precompAlgHom I X f hf (op V)).comp (restrictAlgHom J h) := by
   ext s x
-  -- Simp cannot match restriction evaluation through the unexposed section representation.
+  -- Simp cannot match restriction evaluation through the non-reducible section representation.
   rw [AlgHom.comp_apply, AlgHom.comp_apply, restrictAlgHom_apply, precompAlgHom_apply,
     precompAlgHom_apply, restrictAlgHom_apply]
 
@@ -238,12 +236,8 @@ theorem precompAlgHom_comp (g : Y → Z) (hg : ContMDiff J K ω g)
     AlgHom.comp (R := ℂ) (A := no_index _) (B := no_index _) (C := no_index _)
       (precompAlgHom I X f hf
         (op (α := Opens Y) ((Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj (unop U))))
-      (precompAlgHom J Y g hg U) = precompAlgHom I X (g ∘ f) (hg.comp hf) U := by
-  ext s x
-  -- Simp cannot match the composite preimage with the iterated one through unexposed sections.
-  exact ((precompAlgHom_apply I X f hf _ (precompAlgHom J Y g hg U s) x).trans
-    (precompAlgHom_apply J Y g hg U s ⟨f x.val, x.property⟩)).trans
-      (precompAlgHom_apply I X (g ∘ f) (hg.comp hf) U s x).symm
+      (precompAlgHom J Y g hg U) = precompAlgHom I X (g ∘ f) (hg.comp hf) U :=
+  (ContMDiffMap.compRightAlgHom_comp ℂ _ _).symm
 
 /-- Pulling global holomorphic sections back along `g ∘ f` is pulling back along `g` and then
 along `f`. -/
@@ -252,11 +246,8 @@ theorem precompTopAlgHom_comp (g : Y → Z) (hg : ContMDiff J K ω g)
     (f : X → Y) (hf : ContMDiff I J ω f) :
     AlgHom.comp (R := ℂ) (A := no_index _) (B := no_index _) (C := no_index _)
       (precompTopAlgHom I X f hf) (precompTopAlgHom J Y g hg) =
-        precompTopAlgHom I X (g ∘ f) (hg.comp hf) := by
-  ext s x
-  -- Simp cannot infer the models through the unexposed global-section representation.
-  rw [AlgHom.comp_apply, precompTopAlgHom_apply, precompTopAlgHom_apply, precompTopAlgHom_apply]
-  rfl
+        precompTopAlgHom I X (g ∘ f) (hg.comp hf) :=
+  (ContMDiffMap.compRightAlgHom_comp ℂ _ _).symm
 
 end PrecompAlgHom
 
@@ -265,28 +256,6 @@ section OpenTopSections
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
   {X : Type} [TopologicalSpace X] [ChartedSpace H X]
-
-/-- A global holomorphic section on an open submanifold `U` gives a section of the ambient
-structure sheaf over `U`, as a `ℂ`-algebra homomorphism. -/
-def ofOpenTopSectionsAlgHom (U : Opens X) :
-    (holomorphicStructureSheaf I U).obj.obj (op ⊤) →ₐ[ℂ]
-      (holomorphicStructureSheaf I X).obj.obj (op U) where
-  toFun t := ofContMDiff (fun x : U ↦ t ⟨x, trivial⟩)
-    ((contMDiff t).comp
-      ((TauCeti.ContMDiff.subtypeVal_comp_iff (⊤ : Opens U) _).1 contMDiff_id))
-  map_one' := by ext x; simp
-  map_mul' := by intros; ext x; simp
-  map_zero' := by ext x; simp
-  map_add' := by intros; ext x; simp
-  commutes' := by intros; ext x; simp
-
-/-- `ofOpenTopSectionsAlgHom` evaluates a global section on `U` at `⟨x, trivial⟩`. -/
-@[simp]
-theorem ofOpenTopSectionsAlgHom_apply (U : Opens X)
-    (t : (holomorphicStructureSheaf I U).obj.obj (op ⊤)) (x : U) :
-    toFun I X (op U) (no_index (ofOpenTopSectionsAlgHom I U t)) x =
-      toFun I U (op ⊤) t ⟨x, trivial⟩ :=
-  ofContMDiff_apply (I := I) _ _ x
 
 /-- Sections of `holomorphicStructureSheaf I X` over an open subset `U` are canonically isomorphic
 as a `ℂ`-algebra to global sections of `holomorphicStructureSheaf I U`. -/
@@ -299,36 +268,28 @@ def openTopSectionsAlgEquiv (U : Opens X) :
   AlgEquiv.ofAlgHom
     ((restrictAlgHom I htop).comp
       (precompAlgHom I U Subtype.val contMDiff_subtypeVal (op U)))
-    (ofOpenTopSectionsAlgHom I U)
-    (by
-      ext t x
-      -- Simp cannot match the restriction through the unexposed section representation.
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.id_apply, restrictAlgHom_apply,
-        precompAlgHom_apply, ofOpenTopSectionsAlgHom_apply])
-    (by
-      ext s x
-      -- Simp cannot match the restriction through the unexposed section representation.
-      rw [AlgHom.comp_apply, AlgHom.id_apply, ofOpenTopSectionsAlgHom_apply,
-        AlgHom.comp_apply, restrictAlgHom_apply, precompAlgHom_apply])
+    (ContMDiffMap.compRightAlgHom ℂ ℂ
+      (⟨fun x ↦ ⟨x, trivial⟩,
+        (TauCeti.ContMDiff.subtypeVal_comp_iff (⊤ : Opens U) _).1 contMDiff_id⟩ :
+        C^ω⟮I, U; I, (⊤ : Opens U)⟯))
+    -- Both composites are precomposition with a map that is definitionally the identity.
+    rfl rfl
 
 /-- `openTopSectionsAlgEquiv` evaluates a section on `U` at the underlying point of
 `⊤ : Opens U`. -/
 @[simp]
 theorem openTopSectionsAlgEquiv_apply (U : Opens X)
     (s : (holomorphicStructureSheaf I X).obj.obj (op U)) (x : ↥(⊤ : Opens U)) :
-    toFun I U (op ⊤) (no_index (openTopSectionsAlgEquiv I U s)) x = toFun I X (op U) s x.val := by
-  rw [openTopSectionsAlgEquiv, AlgEquiv.ofAlgHom_apply, AlgHom.comp_apply]
-  exact (restrictAlgHom_apply _ _ x).trans
-    (precompAlgHom_apply I U Subtype.val contMDiff_subtypeVal (op U) s _)
+    toFun I U (op ⊤) (no_index (openTopSectionsAlgEquiv I U s)) x = toFun I X (op U) s x.val :=
+  (rfl)
 
 /-- `(openTopSectionsAlgEquiv I U).symm` evaluates a global section on `U` at `⟨x, trivial⟩`. -/
 @[simp]
 theorem openTopSectionsAlgEquiv_symm_apply (U : Opens X)
     (t : (holomorphicStructureSheaf I U).obj.obj (op ⊤)) (x : U) :
     toFun I X (op U) (no_index ((openTopSectionsAlgEquiv I U).symm t)) x =
-      toFun I U (op ⊤) t ⟨x, trivial⟩ := by
-  rw [openTopSectionsAlgEquiv, AlgEquiv.ofAlgHom_symm_apply]
-  exact ofOpenTopSectionsAlgHom_apply I U t x
+      toFun I U (op ⊤) t ⟨x, trivial⟩ :=
+  (rfl)
 
 /-- `openTopSectionsAlgEquiv` intertwines `restrictAlgHom` along `V ≤ U` with `precompTopAlgHom`
 along `Opens.inclusion`. -/
@@ -337,7 +298,7 @@ theorem openTopSectionsAlgEquiv_comp_restrictAlgHom {U V : Opens X} (h : V ≤ U
       (precompTopAlgHom I V (Opens.inclusion h) (contMDiff_inclusion h)).comp
         (openTopSectionsAlgEquiv I U).toAlgHom := by
   ext s x
-  -- Explicit rewrites bridge the unexposed section representations that simp cannot match.
+  -- Explicit rewrites bridge the non-reducible section representations that simp cannot match.
   rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
     openTopSectionsAlgEquiv_apply, restrictAlgHom_apply, precompTopAlgHom_apply,
     openTopSectionsAlgEquiv_apply]
@@ -348,7 +309,7 @@ theorem openTopSectionsAlgEquiv_comp_restrictAlgHom_top (U : Opens X) :
     (openTopSectionsAlgEquiv I U).toAlgHom.comp (restrictAlgHom I (le_top : U ≤ ⊤)) =
       precompTopAlgHom I U Subtype.val contMDiff_subtypeVal := by
   ext s x
-  -- Explicit rewrites bridge the unexposed section representations that simp cannot match.
+  -- Explicit rewrites bridge the non-reducible section representations that simp cannot match.
   rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, openTopSectionsAlgEquiv_apply,
     restrictAlgHom_apply, precompTopAlgHom_apply]
 
@@ -377,12 +338,12 @@ def holomorphicTopSectionsAlgEquiv (e : X ≃ₘ^ω⟮I, J⟯ Y) :
     (precompTopAlgHom J Y e.symm e.symm.contMDiff)
     (by
       ext s x
-      -- Simp cannot infer the models through the unexposed global-section representation.
+      -- Simp cannot infer the models through the non-reducible global-section representation.
       rw [AlgHom.comp_apply, AlgHom.id_apply, precompTopAlgHom_apply, precompTopAlgHom_apply]
       simp)
     (by
       ext s x
-      -- Simp cannot infer the models through the unexposed global-section representation.
+      -- Simp cannot infer the models through the non-reducible global-section representation.
       rw [AlgHom.comp_apply, AlgHom.id_apply, precompTopAlgHom_apply, precompTopAlgHom_apply]
       simp)
 
@@ -427,7 +388,7 @@ theorem holomorphicTopSectionsAlgEquiv_trans (e₁ : X ≃ₘ^ω⟮I, J⟯ Y) (e
     (e₁.trans e₂).holomorphicTopSectionsAlgEquiv =
       e₂.holomorphicTopSectionsAlgEquiv.trans e₁.holomorphicTopSectionsAlgEquiv := by
   ext s x
-  -- Simp cannot infer the models through the unexposed global-section representation.
+  -- Simp cannot infer the models through the non-reducible global-section representation.
   rw [AlgEquiv.trans_apply, holomorphicTopSectionsAlgEquiv_apply,
     holomorphicTopSectionsAlgEquiv_apply, holomorphicTopSectionsAlgEquiv_apply]
   rfl
@@ -552,34 +513,6 @@ theorem not_injective_precompTopAlgHom_of_compactSpace [Nonempty X] [J.Boundaryl
   have heq := congrArg (fun f : {f : X → Y // ContMDiff I J ω f} ↦ f.val x₀)
     (hinj (a₁ := ⟨fun _ ↦ y₁, contMDiff_const⟩) (a₂ := ⟨fun _ ↦ y₂, contMDiff_const⟩) hφ)
   exact hne heq
-
-/-- There is a unique unital `ℂ`-algebra homomorphism from the global holomorphic functions on the
-Riemann sphere `OnePoint ℂ` to any `ℂ`-algebra `A`. -/
-@[instance_reducible]
-def uniqueAlgHomOnePoint (A : Type*) [Semiring A] [Algebra ℂ A] :
-    Unique ((holomorphicStructureSheaf 𝓘(ℂ) (OnePoint ℂ)).obj.obj (op ⊤) →ₐ[ℂ] A) :=
-  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) (by simp)
-  uniqueAlgHomOfCompactSpace 𝓘(ℂ) (OnePoint ℂ) A
-
-/-- The unique `ℂ`-algebra homomorphism out of `𝒪_{ℙ¹}(⊤)` sends `s` to `algebraMap ℂ A` of its
-value at any point `y : OnePoint ℂ`. -/
-theorem uniqueAlgHomOnePoint_default_apply (A : Type*) [Semiring A] [Algebra ℂ A]
-    (s : (holomorphicStructureSheaf 𝓘(ℂ) (OnePoint ℂ)).obj.obj (op ⊤)) (y : OnePoint ℂ) :
-    (uniqueAlgHomOnePoint A).default s = algebraMap ℂ A (s ⟨y, trivial⟩) :=
-  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) (by simp)
-  algHom_apply_of_compactSpace 𝓘(ℂ) (OnePoint ℂ) _ s y
-
-/-- Global pullback of holomorphic functions into the Riemann sphere `OnePoint ℂ` from any nonempty
-charted space `X` is not injective. -/
-theorem not_injective_precompTopAlgHom_onePoint [Nonempty X] :
-    ¬ Function.Injective
-      (fun f : {f : X → OnePoint ℂ // ContMDiff I 𝓘(ℂ) ω f} ↦
-        precompTopAlgHom I X f.val f.property) := by
-  have : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) (by simp)
-  have : Nontrivial (OnePoint ℂ) :=
-    ⟨((0 : ℂ) : OnePoint ℂ), ((1 : ℂ) : OnePoint ℂ),
-      fun h ↦ zero_ne_one (OnePoint.coe_injective h)⟩
-  exact not_injective_precompTopAlgHom_of_compactSpace I X
 
 end CompactTarget
 
