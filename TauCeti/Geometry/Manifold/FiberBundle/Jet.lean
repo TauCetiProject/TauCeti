@@ -577,8 +577,12 @@ theorem contMDiff_totalSpace_truncate {n : ℕ∞ω} (hr : r' ≤ r) :
 `r'`-jet. -/
 @[simp]
 theorem truncate_jet (hr : r' ≤ r) (s : ∀ x, V x) (x : M) :
-    truncate hr x (jet I F r s x) = jet I F r' s x :=
-  (truncate_symmetrizeJets hr _).trans (congrArg (symmetrizeJets 𝕜 E F r')
+    truncate hr x (jet I F r s x) = jet I F r' s x := by
+  rw [truncate_def, jet_def, jet_def]
+  -- Truncating the derivatives up to order `r` leaves the derivatives up to order `r'`. The term
+  -- relies on the derivative order `(Fin.castLE _ k).val` produced by `jetTruncate_apply`
+  -- reducing to `k.val`.
+  exact (truncate_symmetrizeJets hr _).trans (congrArg (symmetrizeJets 𝕜 E F r')
     (funext fun k ↦ jetTruncate_apply hr _ k))
 
 end FiberJetBundle
