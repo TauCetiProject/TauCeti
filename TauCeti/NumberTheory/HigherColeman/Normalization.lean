@@ -60,9 +60,10 @@ universe u v w x
 
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {P : RootPairing ι R M N} [Finite ι] {b : P.Base} [Invertible (2 : R)] [LinearOrder R]
-  [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced] {w₀ w : P.weylGroup} {κ : M}
+  {P : RootPairing ι R M N} [Finite ι] {b : P.Base} [Invertible (2 : R)] [P.IsCrystallographic]
+  [P.IsReduced] {w₀ w : P.weylGroup} {κ : M}
 
+variable [LinearOrder R] [IsStrictOrderedRing R] in
 /-- **All the strata compatible with `κ` have the same torus weight.** If `-w⁻¹ w₀ (κ + ρ)` is
 dominant, then `ν_{w'}(κ) = ν_w(κ)` exactly when `-w'⁻¹ w₀ (κ + ρ)` is dominant too, since a Weyl
 orbit contains only one dominant weight. In particular `ν_w(κ)` is the same for every `w ∈ C_κ⁺`. -/
@@ -77,6 +78,7 @@ theorem stratumTorusWeight_eq_stratumTorusWeight_iff {w' : P.weylGroup}
   rw [← smul_neg, ← smul_neg]
   exact MulAction.smul_mem_orbit_smul _ _ _
 
+variable [IsDomain R] [PartialOrder R] [IsOrderedRing R] in
 /-- **The torus weight of a compatible stratum is the largest.** If `κ` is integral and
 `x = -w⁻¹ w₀ (κ + ρ)` is dominant, then `ν_w(κ) - ν_{w'}(κ) = x - w'⁻¹ w x` is a natural sum of
 simple roots for every `w'`, because `x` is dominant integral. -/
@@ -101,6 +103,7 @@ theorem rootLE_stratumTorusWeight (hκ : ∀ i ∈ b.support, ∃ n : ℤ, P.cor
   rw [rootLE_iff_sub_mem_posRootCone, stratumTorusWeight_sub_stratumTorusWeight]
   exact sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral hnat _
 
+variable [LinearOrder R] [IsStrictOrderedRing R] in
 /-- **The normalizing character of an incompatible stratum is positive.** If `-w⁻¹ w₀ (κ + ρ)` is
 dominant and `-w'⁻¹ w₀ (κ + ρ)` is not, then `ν_w(κ) - ν_{w'}(κ)` pairs strictly positively with
 every coweight `c` that is positive on the simple roots: it is `x - w'⁻¹ w x` for the dominant

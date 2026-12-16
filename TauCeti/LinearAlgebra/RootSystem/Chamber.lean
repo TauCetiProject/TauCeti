@@ -90,9 +90,10 @@ Weyl-invariant.
 The chamber definitions use a preorder on the coefficient ring. Each closure lemma assumes
 only the monotonicity of addition or multiplication it needs. Reflection sign changes and
 nonnegative coroot expansions use only ordered addition; strict positivity of the expansions
-also uses a partial order. The orbit-maximization argument needs a linear order compatible with
-addition on an integral domain, which is then of characteristic zero, but no compatibility of the
-order with multiplication.
+also uses a partial order. The criterion that a weight maximizing the pairing with a coweight
+positive on the simple roots is dominant also cancels a positive factor (`MulPosReflectLE`). The
+orbit-maximization argument needs a linear order compatible with addition on an integral domain,
+which is then of characteristic zero, but no compatibility of the order with multiplication.
 
 The maximization argument is proved as `exists_mem_dominantChamber_of_finite_weylGroup`, which
 does not require the roots to span: it assumes `Finite P.weylGroup` directly, together with
@@ -361,12 +362,7 @@ theorem ofIdx_smul_ne_of_mem_openDominantChamber {i : ι} (hi : i ∈ b.support)
     b.linearIndepOn_root.smul_left_injective ⟨i, hi⟩ (by simpa using hsmul)
   exact (hx i hi).ne' hzero
 
-end Reflections
-
-section StrictOrderedRing
-
-variable [LinearOrder R] [IsStrictOrderedRing R]
-
+variable [MulPosReflectLE R] in
 /-- **A weight that maximizes, over its Weyl orbit, the pairing with a coweight `c` positive on
 the simple roots is dominant**: if a simple coroot were negative on `x`, its simple reflection
 would increase the pairing with `c`. -/
@@ -374,13 +370,13 @@ theorem mem_dominantChamber_of_forall_toLinearMap_smul_apply_le {x : M} {c : N}
     (hc : ∀ i ∈ b.support, 0 < P.root' i c)
     (hx : ∀ w : P.weylGroup, P.toLinearMap (w • x) c ≤ P.toLinearMap x c) :
     x ∈ dominantChamber P b := (mem_dominantChamber P b x).mpr fun i hi ↦ by
-  by_contra! hneg
   have h := hx (weylGroup.ofIdx P i)
   rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, map_sub, map_smul,
-    LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, sub_le_self_iff] at h
-  exact (mul_neg_of_neg_of_pos hneg (hc i hi)).not_ge h
+    LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, sub_le_self_iff,
+    ← zero_mul (P.root' i c)] at h
+  exact le_of_mul_le_mul_right h (hc i hi)
 
-end StrictOrderedRing
+end Reflections
 
 section Finite
 
