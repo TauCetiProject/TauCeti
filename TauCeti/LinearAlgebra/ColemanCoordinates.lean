@@ -198,6 +198,17 @@ theorem colemanCoordinates_vecMul_logarithmicMatrix {H : Type*} [AddCommMonoid H
     (algebraMap R A ∘ colemanCoordinates e f z) ᵥ* logarithmicMatrix e b j = b.repr (j (f z)) :=
   repr_vecMul_logarithmicMatrix e b j (f z)
 
+/-- For a family `v : ι → W`, the transposed matrix of `v` in the basis `e`, mapped to `A`, times
+the logarithmic matrix of `j` has as its `i`-th row the `b`-coordinates of `j (v i)`. -/
+theorem basis_toMatrix_transpose_map_mul_logarithmicMatrix_apply [Fintype κ]
+    (e : Module.Basis κ R W) (v : ι → W) (b : Module.Basis κ' A Y) (j : W →ₗ[R] Y) (i : ι)
+    (k : κ') :
+    ((e.toMatrix v)ᵀ.map (algebraMap R A) * logarithmicMatrix e b j) i k = b.repr (j (v i)) k := by
+  have hrow : (e.toMatrix v)ᵀ.map (algebraMap R A) i = algebraMap R A ∘ e.repr (v i) := by
+    ext
+    simp [Module.Basis.toMatrix_apply]
+  rw [mul_apply_eq_vecMul, hrow, repr_vecMul_logarithmicMatrix]
+
 /-- The logarithmic matrix of `j ∘ g` is the transposed matrix of `g`, mapped to `A`, times the
 logarithmic matrix of `j`. -/
 theorem logarithmicMatrix_comp [Fintype ι] [Fintype κ] [DecidableEq ι] (d : Module.Basis ι R V)
@@ -205,12 +216,8 @@ theorem logarithmicMatrix_comp [Fintype ι] [Fintype κ] [DecidableEq ι] (d : M
     logarithmicMatrix d b (j ∘ₗ g) =
       (LinearMap.toMatrix d e g)ᵀ.map (algebraMap R A) * logarithmicMatrix e b j := by
   ext i k
-  have hrow : (LinearMap.toMatrix d e g)ᵀ.map (algebraMap R A) i =
-      algebraMap R A ∘ e.repr (g (d i)) := by
-    ext
-    simp [LinearMap.toMatrix_apply]
-  rw [mul_apply_eq_vecMul, hrow, repr_vecMul_logarithmicMatrix, logarithmicMatrix_apply,
-    LinearMap.comp_apply]
+  rw [LinearMap.toMatrix_eq_basisToMatrix, basis_toMatrix_transpose_map_mul_logarithmicMatrix_apply,
+    logarithmicMatrix_apply, LinearMap.comp_apply, Function.comp_apply]
 
 /-- Changing the basis of the source: if `e'` is another basis of `W` with `e' i = ∑ U i l • e l`,
 then the logarithmic matrix in `e'` is `U`, mapped to `A`, times the logarithmic matrix in `e`. Here
@@ -219,10 +226,7 @@ theorem basis_toMatrix_transpose_map_mul_logarithmicMatrix [Fintype κ] (e : Mod
     (e' : Module.Basis ι R W) (b : Module.Basis κ' A Y) (j : W →ₗ[R] Y) :
     (e.toMatrix e')ᵀ.map (algebraMap R A) * logarithmicMatrix e b j = logarithmicMatrix e' b j := by
   ext i k
-  have hrow : (e.toMatrix e')ᵀ.map (algebraMap R A) i = algebraMap R A ∘ e.repr (e' i) := by
-    ext
-    simp [Module.Basis.toMatrix_apply]
-  rw [mul_apply_eq_vecMul, hrow, repr_vecMul_logarithmicMatrix, logarithmicMatrix_apply]
+  rw [basis_toMatrix_transpose_map_mul_logarithmicMatrix_apply, logarithmicMatrix_apply]
 
 end Expansion
 
