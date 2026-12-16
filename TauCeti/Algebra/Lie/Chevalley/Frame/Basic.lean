@@ -58,7 +58,7 @@ def frameHom : RootPairing.ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ L where
     rw [← LieEquiv.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, one_mul]
 
 /-- The integral map sends `z` to `E (1 ⊗ₜ z)`. -/
-theorem frameHom_apply (z : RootPairing.ChevalleyLieAlgebra c) :
+@[simp] theorem frameHom_apply (z : RootPairing.ChevalleyLieAlgebra c) :
     frameHom c E z = E (1 ⊗ₜ[ℤ] z) := (rfl)
 
 /-- The image of the full cocharacter lattice and integral root lines in a scalar-extended
@@ -67,7 +67,7 @@ def frameLattice : LieSubalgebra ℤ L :=
   (frameHom c E).range
 
 /-- A vector lies in the lattice exactly when it is the image of an integral element. -/
-theorem mem_frameLattice_iff_exists {z : L} :
+@[simp] theorem mem_frameLattice_iff_exists {z : L} :
     z ∈ frameLattice c E ↔ ∃ a : RootPairing.ChevalleyLieAlgebra c, E (1 ⊗ₜ[ℤ] a) = z :=
   LieHom.mem_range _ _
 

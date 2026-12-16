@@ -233,6 +233,16 @@ theorem geckComponentLieHom_commute {C E : P.Component} (h : C ≠ E)
     (by intros; simp_all [smul_lie]) (by intros; simp_all [LieAlgebra.lie_smul])
     (b.geckComponentLieHom_mem_span C u) (b.geckComponentLieHom_mem_span E w)
 
+/-- Bracketing one component inclusion with a sum over all components keeps only the term of
+that component. -/
+private theorem lie_geckComponentLieHom_sum [Fintype P.Component] (C : P.Component)
+    (w : G (T C) (v C)) (z : ∀ E : P.Component, G (T E) (v E)) :
+    ⁅b.geckComponentLieHom C w, ∑ E, b.geckComponentLieHom E (z E)⁆ =
+      b.geckComponentLieHom C ⁅w, z C⁆ := by
+  rw [LieHom.map_lie]
+  exact (map_sum (LieAlgebra.ad ℚ A₀ (b.geckComponentLieHom C w)) _ _).trans <|
+    Finset.sum_eq_single C (fun E _ h ↦ b.geckComponentLieHom_commute h.symm w (z E)) (by simp)
+
 private def geckComponentSum : (∀ C : P.Component, G (T C) (v C)) →ₗ⁅ℚ⁆ A₀ :=
   letI : Fintype P.Component := Fintype.ofFinite _
   letI : DecidableEq P.Component := Classical.decEq _
@@ -240,12 +250,8 @@ private def geckComponentSum : (∀ C : P.Component, G (T C) (v C)) →ₗ⁅ℚ
     map_lie' {u w} := by
       simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.lsum_apply,
         LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-        LieHom.coe_toLinearMap, LieAlgebra.Pi.bracket_apply, LieHom.map_lie, sum_lie_sum]
-      apply Finset.sum_congr rfl
-      intro C _
-      symm
-      exact Finset.sum_eq_single C (fun E _ h ↦
-        b.geckComponentLieHom_commute h.symm (u C) (w E)) (by simp) }
+        LieHom.coe_toLinearMap, LieAlgebra.Pi.bracket_apply, sum_lie,
+        b.lie_geckComponentLieHom_sum] }
 
 private theorem geckComponentSum_apply [Fintype P.Component]
     (u : ∀ C : P.Component, G (T C) (v C)) :
@@ -270,13 +276,7 @@ private theorem geckComponentSum_injective : Function.Injective b.geckComponentS
     rw [LieHom.map_lie, map_zero]
     calc
       _ = ⁅b.geckComponentLieHom C w, b.geckComponentSum z⁆ := by
-        rw [geckComponentSum_apply]
-        symm
-        calc
-          _ = ∑ E, ⁅b.geckComponentLieHom C w, b.geckComponentLieHom E (z E)⁆ :=
-            map_sum (LieAlgebra.ad ℚ A₀ (b.geckComponentLieHom C w)) _ _
-          _ = _ := Finset.sum_eq_single C
-            (fun E _ h ↦ b.geckComponentLieHom_commute h.symm w (z E)) (by simp)
+        rw [geckComponentSum_apply, lie_geckComponentLieHom_sum, LieHom.map_lie]
       _ = 0 := by
         rw [LieHom.coe_toLinearMap] at hz
         rw [hz]
@@ -303,19 +303,16 @@ private theorem geckComponentSum_range :
     change (derivedSeries ℚ A₀ 1).toSubmodule ≤ b.geckComponentSum.range.toSubmodule
     rw [derivedSeries_one_eq_span]
     apply Submodule.span_le.mpr
+    -- Each generator is the image of the single coordinate of its own component; `simp` reduces
+    -- the coercion of `⟨i, rfl⟩ : (P.componentOf i).supp` back to `i`.
     rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-    · let C := P.componentOf i
-      let j : C.supp := ⟨i, rfl⟩
-      refine ⟨Pi.single C
-        (IsKilling.coroot (H := (T C).cartanSubalgebra (v C)) (b.componentFrameIndex C j) :
-          G (T C) (v C)), ?_⟩
+    · refine ⟨Pi.single (P.componentOf i)
+        (IsKilling.coroot (H := (T (P.componentOf i)).cartanSubalgebra (v (P.componentOf i)))
+          (b.componentFrameIndex (P.componentOf i) ⟨i, rfl⟩) : G (T _) (v _)), ?_⟩
       simp only [LieHom.coe_toLinearMap, geckComponentSum_single, geckComponentLieHom_coroot]
-      rfl
-    · let C := P.componentOf i
-      let j : C.supp := ⟨i, rfl⟩
-      refine ⟨Pi.single C ((T C).chevalleySystem (v C) (b.componentIndexEquiv C j)), ?_⟩
+    · refine ⟨Pi.single (P.componentOf i) ((T (P.componentOf i)).chevalleySystem
+        (v (P.componentOf i)) (b.componentIndexEquiv (P.componentOf i) ⟨i, rfl⟩)), ?_⟩
       simp only [LieHom.coe_toLinearMap, geckComponentSum_single, geckComponentLieHom_root]
-      rfl
 
 /-- The derived ideal is the product of the numbered rational Lie algebras of all components. -/
 def geckDerivedEquiv :
