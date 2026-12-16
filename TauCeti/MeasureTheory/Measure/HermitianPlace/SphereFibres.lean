@@ -23,22 +23,23 @@ Reparametrizes the sphere-fibre disintegration kernel `Matrix.unitaryGroupOf.sph
 by the skew-adjoint scalars `β ∈ iℝ` via `β ↦ 2 * Im β`, matching `TauCeti.HermitianPlace.complex`
 where `δ⁻¹ β = 2 * Im β`.
 
-For `1 < Fintype.card κ` and a right-invariant probability measure `μ` on `U(κ)`, the rescaled
-kernel `Matrix.unitaryGroupOf.complexSphereKernel μ k` satisfies
-`TauCeti.HermitianPlace.complex.IsDisintegration 1 volume` and gives every sup-norm closed ball of
-radius `R` mass at most `2 π ^ #κ (#κ R²) ^ (#κ - 1) / (#κ - 1)! * μ univ`. Taking `μ` to be the
-Haar probability measure on `U(κ)` yields
+For `1 < Fintype.card κ` and a right-invariant probability measure `μ` on `U(κ)` equipped with an
+opens-measurable σ-algebra, the rescaled kernel `μ.complexSphereKernel k` satisfies
+`TauCeti.HermitianPlace.complex.IsDisintegration 1 volume` and gives every sup-norm closed ball
+centered at zero of radius `R` mass at most `2 π ^ #κ (#κ R²) ^ (#κ - 1) / (#κ - 1)! * μ univ`.
+Taking `μ` to be the Haar probability measure on `U(κ)` yields
 `TauCeti.HermitianPlace.exists_isDisintegration_complex_one`.
 
 ## Main definitions and results
 
-* `Matrix.unitaryGroupOf.complexSphereKernel`: reparametrization of `2 • sphereKernel μ k` by
+* `MeasureTheory.Measure.complexSphereKernel`: reparametrization of `2 • sphereKernel μ k` by
   `skewAdjoint ℂ` (`β ↦ 2 * Im β`).
-* `Matrix.unitaryGroupOf.complexSphereKernel_closedBall_le`: upper bound on the mass of a sup-norm
-  closed ball under `complexSphereKernel μ k β`, proportional to `μ univ`.
-* `Matrix.unitaryGroupOf.isDisintegration_complexSphereKernel`: for `1 < Fintype.card κ` and a
-  right-invariant probability measure `μ` on `U(κ)`, `complexSphereKernel μ k` disintegrates
-  Lebesgue measure on `ℂ^κ` along `1` at `TauCeti.HermitianPlace.complex`.
+* `MeasureTheory.Measure.complexSphereKernel_closedBall_le`: upper bound on the mass of a sup-norm
+  closed ball centered at zero under `μ.complexSphereKernel k β`, proportional to `μ univ`.
+* `MeasureTheory.Measure.isDisintegration_complexSphereKernel`: for `1 < Fintype.card κ` and a
+  right-invariant probability measure `μ` on `U(κ)` equipped with an opens-measurable σ-algebra,
+  `μ.complexSphereKernel k` disintegrates Lebesgue measure on `ℂ^κ` along `1` at
+  `TauCeti.HermitianPlace.complex`.
 * `TauCeti.HermitianPlace.exists_isDisintegration_complex_one`: existence of an s-finite kernel
   disintegrating Lebesgue measure on `ℂ^κ` (`#κ ≥ 2`) along `1` at `TauCeti.HermitianPlace.complex`
   with the box mass bound `2 π ^ #κ (#κ R²) ^ (#κ - 1) / (#κ - 1)!`.
@@ -49,74 +50,78 @@ Adapted from `New.Floors.exists_isDisintegration_le_sphereDensity` in
 `src/Lib/DiscreteSeries/Bruhat/SphereFibres.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC), built directly on `Matrix.unitaryGroupOf.sphereKernel` and generalized to any right-invariant
-probability measure on `U(κ)`.
+probability measure on `U(κ)` equipped with an opens-measurable σ-algebra.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Real Set
-open scoped Nat NNReal ENNReal
+open scoped Matrix Nat NNReal ENNReal
 
-namespace Matrix.unitaryGroupOf
+namespace MeasureTheory.Measure
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 /-- Reparametrization of `2 • sphereKernel μ k` by the skew-adjoint scalars `β ∈ iℝ` via
 `β ↦ 2 * Im β`, matching `TauCeti.HermitianPlace.complex` where `δ⁻¹ β = 2 * Im β`. -/
-noncomputable def complexSphereKernel [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
-    (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ) :
+noncomputable def complexSphereKernel [MeasurableSpace (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))]
+    (μ : Measure (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ) :
     Kernel (skewAdjoint ℂ) (κ → ℂ) :=
-  ((sphereKernel μ k).comap (fun β : skewAdjoint ℂ ↦ 2 * (β : ℂ).im) (by fun_prop)).withDensity
-    fun _ _ ↦ 2
+  ((Matrix.unitaryGroupOf.sphereKernel μ k).comap (fun β : skewAdjoint ℂ ↦ 2 * (β : ℂ).im)
+    (by fun_prop)).withDensity fun _ _ ↦ 2
 
 instance isSFiniteKernel_complexSphereKernel
-    [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
-    (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ) :
-    IsSFiniteKernel (complexSphereKernel μ k) :=
+    [MeasurableSpace (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))]
+    (μ : Measure (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ) :
+    IsSFiniteKernel (μ.complexSphereKernel k) :=
   Kernel.IsSFiniteKernel.withDensity _ fun _ _ ↦ ENNReal.ofNat_ne_top
 
-/-- Evaluation of `complexSphereKernel μ k` at `β ∈ iℝ`: it is `2 • sphereKernel μ k (2 * Im β)`. -/
+/-- Evaluation of `μ.complexSphereKernel k` at `β ∈ iℝ`: it is
+`2 • Matrix.unitaryGroupOf.sphereKernel μ k (2 * Im β)`. -/
 @[simp]
-theorem complexSphereKernel_apply [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
-    (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ) (β : skewAdjoint ℂ) :
-    complexSphereKernel μ k β = (2 : ℝ≥0∞) • sphereKernel μ k (2 * (β : ℂ).im) := by
+theorem complexSphereKernel_apply [MeasurableSpace (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))]
+    (μ : Measure (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ) (β : skewAdjoint ℂ) :
+    μ.complexSphereKernel k β =
+      (2 : ℝ≥0∞) • Matrix.unitaryGroupOf.sphereKernel μ k (2 * (β : ℂ).im) := by
   rw [complexSphereKernel, Kernel.withDensity_apply _ measurable_const, withDensity_const,
     Kernel.comap_apply]
 
 /-- **Closed-ball mass bound for `complexSphereKernel`.** For any measure `μ` on `U(κ)`, every
-fibre `complexSphereKernel μ k β` gives the sup-norm closed ball of radius `R` mass at most
-`2 π ^ m (m R²) ^ (m - 1) / (m - 1)! * μ univ`, where `m = Fintype.card κ`. -/
-theorem complexSphereKernel_closedBall_le [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
-    (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ) (β : skewAdjoint ℂ) (R : ℝ) :
-    complexSphereKernel μ k β (Metric.closedBall 0 R) ≤
+fibre `μ.complexSphereKernel k β` gives the sup-norm closed ball centered at zero of radius `R`
+mass at most `2 π ^ m (m R²) ^ (m - 1) / (m - 1)! * μ univ`, where `m = Fintype.card κ`. -/
+theorem complexSphereKernel_closedBall_le
+    [MeasurableSpace (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))]
+    (μ : Measure (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))) (k : κ) (β : skewAdjoint ℂ) (R : ℝ) :
+    μ.complexSphereKernel k β (Metric.closedBall 0 R) ≤
       ENNReal.ofReal (2 * π ^ Fintype.card κ * (Fintype.card κ * R ^ 2) ^ (Fintype.card κ - 1) /
         (Fintype.card κ - 1)!) * μ univ := by
   rw [complexSphereKernel_apply, smul_apply, smul_eq_mul, mul_assoc (2 : ℝ),
     mul_div_assoc (2 : ℝ), ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_assoc]
   gcongr
-  exact sphereKernel_closedBall_le μ k (2 * (β : ℂ).im) R
+  exact Matrix.unitaryGroupOf.sphereKernel_closedBall_le μ k (2 * (β : ℂ).im) R
 
 /-- **Sphere-fibre disintegration at `TauCeti.HermitianPlace.complex`.** For `1 < Fintype.card κ`
-and a right-invariant probability measure `μ` on `U(κ)`, `complexSphereKernel μ k` disintegrates
-Lebesgue measure on `ℂ^κ` along the standard hermitian form `1` at the complex place. -/
+and a right-invariant probability measure `μ` on `U(κ)` equipped with an opens-measurable
+σ-algebra, `μ.complexSphereKernel k` disintegrates Lebesgue measure on `ℂ^κ` along the standard
+hermitian form `1` at the complex place. -/
 theorem isDisintegration_complexSphereKernel
-    [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
-    [OpensMeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
-    (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) [IsProbabilityMeasure μ]
+    [MeasurableSpace (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))]
+    [OpensMeasurableSpace (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))]
+    (μ : Measure (Matrix.unitaryGroupOf (1 : Matrix κ κ ℂ))) [IsProbabilityMeasure μ]
     [μ.IsMulRightInvariant] (hκ : 1 < Fintype.card κ) (k : κ) :
     TauCeti.HermitianPlace.complex.IsDisintegration (1 : Matrix κ κ ℂ) volume
-      (complexSphereKernel μ k) := by
+      (μ.complexSphereKernel k) := by
   refine ⟨fun f β ↦ ?_, fun f ↦ ?_, fun f hf ↦ ?_⟩
-  · have : IsFiniteMeasure (sphereKernel μ k (2 * (β : ℂ).im)) := by
-      rw [sphereKernel_apply]
+  · have : IsFiniteMeasure (Matrix.unitaryGroupOf.sphereKernel μ k (2 * (β : ℂ).im)) := by
+      rw [Matrix.unitaryGroupOf.sphereKernel_apply]
       exact Measure.smul_finite _ ENNReal.ofReal_ne_top
-    have : IsFiniteMeasure (complexSphereKernel μ k β) := by
+    have : IsFiniteMeasure (μ.complexSphereKernel k β) := by
       rw [complexSphereKernel_apply]
       exact Measure.smul_finite _ ENNReal.ofNat_ne_top
     exact BoundedContinuousFunction.lintegral_lt_top_of_nnreal _ f.toBoundedContinuousFunction
   · simp_rw [complexSphereKernel_apply, lintegral_smul_measure, smul_eq_mul]
     exact (ENNReal.continuous_const_mul ENNReal.ofNat_ne_top).comp
-      ((continuous_lintegral_sphereKernel μ k f.continuous).comp
+      ((Matrix.unitaryGroupOf.continuous_lintegral_sphereKernel μ k f.continuous).comp
         (continuous_const.mul (Complex.continuous_im.comp continuous_subtypeVal)))
   · have hform (x : κ → ℂ) :
         star x ⬝ᵥ (1 : Matrix κ κ ℂ) *ᵥ x = ((∑ i, ‖x i‖ ^ 2 : ℝ) : ℂ) := by
@@ -124,14 +129,17 @@ theorem isDisintegration_complexSphereKernel
     simp_rw [hform]
     have hemb : MeasurableEmbedding TauCeti.HermitianPlace.imaginaryAxisEquiv :=
       TauCeti.HermitianPlace.imaginaryAxisEquiv.toHomeomorph.measurableEmbedding
-    rw [lintegral_eq_lintegral_sphereKernel μ hκ k (F := fun p : ℝ × (κ → ℂ) ↦ f ((p.1 : ℂ), p.2))
+    rw [Matrix.unitaryGroupOf.lintegral_eq_lintegral_sphereKernel μ hκ k
+        (F := fun p : ℝ × (κ → ℂ) ↦ f ((p.1 : ℂ), p.2))
         (hf.comp (Complex.continuous_ofReal.measurable.prodMap measurable_id)),
       TauCeti.HermitianPlace.complex_ν, hemb.lintegral_map]
-    have hmul : ∫⁻ r : ℝ, ∫⁻ x, f ((r : ℂ), x) ∂sphereKernel μ k r =
-        2 * ∫⁻ t : ℝ, ∫⁻ x, f (((2 * t : ℝ) : ℂ), x) ∂sphereKernel μ k (2 * t) := by
+    have hmul : ∫⁻ r : ℝ, ∫⁻ x, f ((r : ℂ), x) ∂Matrix.unitaryGroupOf.sphereKernel μ k r =
+        2 * ∫⁻ t : ℝ, ∫⁻ x, f (((2 * t : ℝ) : ℂ), x)
+          ∂Matrix.unitaryGroupOf.sphereKernel μ k (2 * t) := by
       simpa [smul_eq_mul, mul_inv_cancel_left₀ (two_ne_zero (α := ℝ))] using
         Measure.lintegral_comp_inv_smul (volume : Measure ℝ)
-          (fun t : ℝ ↦ ∫⁻ x, f (((2 * t : ℝ) : ℂ), x) ∂sphereKernel μ k (2 * t)) two_ne_zero
+          (fun t : ℝ ↦ ∫⁻ x, f (((2 * t : ℝ) : ℂ), x)
+            ∂Matrix.unitaryGroupOf.sphereKernel μ k (2 * t)) two_ne_zero
     rw [hmul, ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
     refine lintegral_congr fun t ↦ ?_
     have hδ : (↑TauCeti.HermitianPlace.complex.δ⁻¹ : ℂ) *
@@ -144,7 +152,7 @@ theorem isDisintegration_complexSphereKernel
       simp [TauCeti.HermitianPlace.coe_imaginaryAxisEquiv]
     rw [complexSphereKernel_apply, lintegral_smul_measure, smul_eq_mul, hδ, him]
 
-end Matrix.unitaryGroupOf
+end MeasureTheory.Measure
 
 namespace TauCeti.HermitianPlace
 
@@ -170,12 +178,11 @@ theorem exists_isDisintegration_complex_one {κ : Type*} [Fintype κ] [Decidable
   have : IsProbabilityMeasure μ := Measure.isProbabilityMeasure_haarMeasure_top
   have : μ.IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
-  refine ⟨Matrix.unitaryGroupOf.complexSphereKernel μ k, inferInstance,
-    Matrix.unitaryGroupOf.isDisintegration_complexSphereKernel μ hκ k, fun β R ↦ ?_⟩
+  refine ⟨μ.complexSphereKernel k, inferInstance,
+    μ.isDisintegration_complexSphereKernel hκ k, fun β R ↦ ?_⟩
   have hbox : {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R} = Metric.closedBall (0 : κ → ℂ) R := by
     ext y; simp [closedBall_pi']
   rw [hbox]
-  simpa only [measure_univ, mul_one] using
-    Matrix.unitaryGroupOf.complexSphereKernel_closedBall_le μ k β R
+  simpa only [measure_univ, mul_one] using μ.complexSphereKernel_closedBall_le k β R
 
 end TauCeti.HermitianPlace
