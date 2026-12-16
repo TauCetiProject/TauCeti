@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Exposed
 public import TauCeti.Analysis.Convex.MongeAmpere.Engulfing
 import Mathlib.Analysis.Convex.KreinMilman
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Straszewicz
 import TauCeti.Topology.Frontier
 
