@@ -20,8 +20,9 @@ standard Gaussian entries is obtained from the standard Gaussian measure of a Eu
 
 ## Main results
 
-* `EuclideanSpace.toMatrix_injective`, `EuclideanSpace.toMatrix_add`,
-  `EuclideanSpace.toMatrix_smul`: `toMatrix` is an injective linear map.
+* `EuclideanSpace.toMatrix_bijective`, `EuclideanSpace.toMatrix_add`,
+  `EuclideanSpace.toMatrix_smul`: `toMatrix` is a linear bijection, with inverse
+  `A ↦ WithLp.toLp 2 fun q ↦ A q.1 q.2` (`EuclideanSpace.toMatrix_toLp`).
 * `EuclideanSpace.continuous_toMatrix`: `toMatrix` is continuous.
 -/
 
@@ -43,6 +44,17 @@ theorem toMatrix_apply (x : EuclideanSpace 𝕜 (m × n)) (i : m) (j : n) :
 theorem toMatrix_injective : Function.Injective (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
   fun _ _ h ↦ PiLp.ext fun q ↦ congrFun (congrFun h q.1) q.2
 
+/-- Every matrix `A` is the reshaping of the vector with entries `A i j`. -/
+@[simp]
+theorem toMatrix_toLp (A : Matrix m n 𝕜) : toMatrix (WithLp.toLp 2 fun q : m × n ↦ A q.1 q.2) = A :=
+  (rfl)
+
+theorem toMatrix_surjective : Function.Surjective (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
+  fun A ↦ ⟨_, toMatrix_toLp A⟩
+
+theorem toMatrix_bijective : Function.Bijective (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
+  ⟨toMatrix_injective, toMatrix_surjective⟩
+
 @[simp]
 theorem toMatrix_inj {x y : EuclideanSpace 𝕜 (m × n)} : toMatrix x = toMatrix y ↔ x = y :=
   toMatrix_injective.eq_iff
@@ -54,6 +66,16 @@ theorem toMatrix_zero [AddCommGroup 𝕜] : toMatrix (0 : EuclideanSpace 𝕜 (m
 @[simp]
 theorem toMatrix_add [AddCommGroup 𝕜] (x y : EuclideanSpace 𝕜 (m × n)) :
     toMatrix (x + y) = toMatrix x + toMatrix y :=
+  (rfl)
+
+@[simp]
+theorem toMatrix_neg [AddCommGroup 𝕜] (x : EuclideanSpace 𝕜 (m × n)) :
+    toMatrix (-x) = -toMatrix x :=
+  (rfl)
+
+@[simp]
+theorem toMatrix_sub [AddCommGroup 𝕜] (x y : EuclideanSpace 𝕜 (m × n)) :
+    toMatrix (x - y) = toMatrix x - toMatrix y :=
   (rfl)
 
 @[simp]
