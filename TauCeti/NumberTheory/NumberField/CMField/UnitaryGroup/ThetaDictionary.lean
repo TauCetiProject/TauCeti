@@ -29,7 +29,9 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
 `S_γ = semi(α⁻¹ γ) T_γ`, `γ ∈ 𝔞₀ⁿ` (`TauCeti.WeilData.mem_thetaSpace_thetaDatum_iff`).
 
 * **Product formula.** `exp (π i E (u_γ, u_y)) = ψ₀(½ (α⁻¹ γ)* (α⁻¹ y))`
-  (`TauCeti.WeilData.selfDualAddChar_half_star_finImage_dotProduct`): the adelic Heisenberg datum
+  (`TauCeti.WeilData.selfDualAddChar_half_star_finImage_dotProduct`) and
+  `exp (2πi E (u_γ, u_y)) = ψ₀((α⁻¹ γ)* (α⁻¹ y))`
+  (`TauCeti.WeilData.circleExp_riemannForm_thetaDatum_realImage`): the adelic Heisenberg datum
   is trivial on rational vectors, and in coordinates it is the Fock datum times the finite datum.
 * **Self-duality.** `γ ∈ 𝔞₀ⁿ` exactly when `exp (2πi E (u_γ, u_y)) = 1` for all `y ∈ 𝔞₀ⁿ`
   (`TauCeti.WeilData.mem_idealLattice_iff_forall_circleExp`), because `Ôⁿ` is self-dual for `ψ₀`
@@ -70,7 +72,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Matrix Complex Module
-open scoped NumberField NumberField.AdeleRing Real ComplexConjugate Pointwise
+open scoped NumberField NumberField.AdeleRing Real ComplexConjugate Pointwise nonZeroDivisors
 open TauCeti.GlobalNumberFields
 
 namespace TauCeti
@@ -166,6 +168,27 @@ theorem mem_idealLattice {γ : n → E} :
   rw [idealLattice_eq_frameLattice, GeneralLinearGroup.mem_frameLattice_iff, mem_piIntegralAdeles,
     ← map_inv, GeneralLinearGroup.coe_scalar, finImage_def]
   simp [Units.smul_def, Matrix.scalar_apply, mulVec_diagonal]
+
+/-- `𝔞₀ⁿ` is the Cartesian power of the fractional ideal `toFractionalIdeal W.α`. -/
+theorem idealLattice_eq_pi :
+    W.idealLattice n =
+      Submodule.pi Set.univ fun _ : n ↦ (toFractionalIdeal W.α : Submodule (𝓞 E) E) := by
+  ext γ
+  simp only [W.mem_idealLattice, mem_piIntegralAdeles, W.finImage_def, Submodule.mem_pi,
+    Set.mem_univ, forall_const, FractionalIdeal.mem_coeToSubmodule, Pi.smul_apply, Units.smul_def,
+    smul_eq_mul, ← algebraMap_mem_finiteAdelicIdeal_iff, mem_finiteAdelicIdeal_iff W.α rfl]
+
+/-- Scaling `𝔞₀ⁿ` by `c ∈ E` gives the Cartesian power of the scaled fractional ideal
+`(c) * toFractionalIdeal W.α`. -/
+theorem smul_idealLattice_eq_pi (c : E) :
+    c • W.idealLattice n =
+      Submodule.pi Set.univ fun _ : n ↦
+        ((FractionalIdeal.spanSingleton (𝓞 E)⁰ c * toFractionalIdeal W.α :
+          FractionalIdeal (𝓞 E)⁰ E) : Submodule (𝓞 E) E) := by
+  rw [W.idealLattice_eq_pi, ← SetLike.coe_set_eq, Submodule.coe_pointwise_smul,
+    Submodule.coe_pi, Submodule.coe_pi, Set.smul_set_univ_pi]
+  simp only [FractionalIdeal.coeToSubmodule_mul, FractionalIdeal.coeToSubmodule_spanSingleton,
+    Submodule.span_singleton_mul, Submodule.coe_pointwise_smul, Pi.smul_def]
 
 /-- **`𝔞₀ⁿ` is self-dual for `ψ₀`**: `γ ∈ 𝔞₀ⁿ` exactly when `ψ₀((α⁻¹ γ)* (α⁻¹ y)) = 1` for every
 `y ∈ 𝔞₀ⁿ`. -/
@@ -309,6 +332,14 @@ def thetaDatum : AppellHumbertData (W.realLattice n) where
 @[simp]
 theorem form_thetaDatum : (W.thetaDatum n).form = Fock.starDotProductForm _ :=
   (rfl)
+
+/-- The Riemann-form phase of `W.thetaDatum n` on two real images equals the finite-adelic
+character pairing `ψ₀((α⁻¹ γ)* (α⁻¹ y))`. -/
+theorem circleExp_riemannForm_thetaDatum_realImage (γ y : n → E) :
+    Circle.exp (2 * π * (W.thetaDatum n).riemannForm (W.realImage γ) (W.realImage y)) =
+      W.selfDualAddChar (star (W.finImage γ) ⬝ᵥ W.finImage y) := by
+  rw [AppellHumbertData.riemannForm_eq_form_riemannForm, W.form_thetaDatum,
+    W.selfDualAddChar_star_finImage_dotProduct]
 
 /-- The semicharacter of the theta datum at the real image of `γ ∈ 𝔞₀ⁿ` is `semi(α⁻¹ γ)⁻¹`. -/
 @[simp]
