@@ -186,7 +186,7 @@ theorem integral_sin_pow_mul_exp_mul_I (ν : ℂ) (n : ℕ) :
       linear_combination h + (ν * exp (π * ν / 2 * I)) * mul_sinPowMomentFactor_zero ν +
         (ν * exp (π * ν / 2 * I)) * two_sin (π * ν / 2) + ν * I * hee' - ν * I * hee
     | one =>
-      have h := one_sub_sq_mul_integral_sin_mul hg hg₁
+      have h := ν.one_sub_sq_mul_integral_sin_mul hg hg₁
       simp only [pow_one, ofReal_zero, mul_zero, zero_mul, exp_zero] at h ⊢
       apply mul_left_cancel₀ (by simpa using hsq 1 : 1 - ν ^ 2 ≠ 0)
       linear_combination h - exp (π * ν / 2 * I) * one_sub_sq_mul_sinPowMomentFactor_one ν -

@@ -53,7 +53,7 @@ theorem Int.fourierCoeff_abs_sin (k : ℤ) :
   have hg₁ (x : ℝ) : HasDerivAt (fun y : ℝ ↦ c * cexp (c * y))
       (-ν ^ 2 * cexp (c * x)) x :=
     ((hg x).const_mul c).congr_deriv (by rw [← hc, pow_two]; exact (mul_assoc c c _).symm)
-  have h := one_sub_sq_mul_integral_sin_mul hg hg₁
+  have h := ν.one_sub_sq_mul_integral_sin_mul hg hg₁
   rw [hpi, ofReal_zero, mul_zero, exp_zero] at h
   have hne : 1 - ν ^ 2 ≠ 0 := by
     intro he

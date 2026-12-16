@@ -25,7 +25,7 @@ open scoped Real
 namespace Complex
 
 /-- The first moment: `(1 - ν²) ∫₀^π sin θ g(θ) dθ = g(π) + g(0)` for `g'' = -ν² g`. -/
-theorem one_sub_sq_mul_integral_sin_mul {ν : ℂ} {g g₁ : ℝ → ℂ}
+theorem one_sub_sq_mul_integral_sin_mul (ν : ℂ) {g g₁ : ℝ → ℂ}
     (hg : ∀ θ, HasDerivAt g (g₁ θ) θ) (hg₁ : ∀ θ, HasDerivAt g₁ (-ν ^ 2 * g θ) θ) :
     (1 - ν ^ 2) * ∫ θ in (0 : ℝ)..π, (Real.sin θ : ℂ) * g θ = g π + g 0 := by
   have hgc : Continuous g := continuous_iff_continuousAt.2 fun θ => (hg θ).continuousAt
