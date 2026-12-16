@@ -384,6 +384,33 @@ theorem contDiffOn_smul {Q P G V W : Type*} [NormedAddCommGroup Q] [NormedSpace 
     exact (χ.contDiff.contDiffAt.comp q (hnum.contDiffAt.div hd.contDiffAt hq)).smul
       (hgq.comp q (hσ.prodMk hπ).contDiffAt)
 
+/-- `χ(a / (a + b)) • c` is smooth at `w` when `a` and `b` are nonnegative and continuous at `w`
+with `a w + b w > 0`, provided `c` is smooth at `w` where `a w > 0`, and `a` and `b` are smooth at
+`w` where both are positive. If `a w = 0` the cutoff vanishes near `w`, and if `b w = 0` it is `1`
+near `w`. -/
+theorem contDiffAt_smul_div_add {X F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {a b : X → ℝ} {c : X → F} {w : X}
+    (ha : ContinuousAt a w) (hb : ContinuousAt b w) (ha0 : 0 ≤ a w) (hb0 : 0 ≤ b w)
+    (hab : 0 < a w + b w) (hc : 0 < a w → ContDiffAt ℝ ∞ c w)
+    (hsm : 0 < a w → 0 < b w → ContDiffAt ℝ ∞ a w ∧ ContDiffAt ℝ ∞ b w) :
+    ContDiffAt ℝ ∞ (fun x ↦ χ (a x / (a x + b x)) • c x) w := by
+  have hlim : Tendsto (fun x ↦ a x / (a x + b x)) (𝓝 w) (𝓝 (a w / (a w + b w))) :=
+    (ha.div (ha.add hb) hab.ne').tendsto
+  rcases ha0.eq_or_lt with ha' | ha'
+  · -- The ratio tends to `0`, so the cutoff vanishes near `w`.
+    rw [← ha', zero_div] at hlim
+    refine contDiffAt_const (c := (0 : F)).congr_of_eventuallyEq ?_
+    filter_upwards [hlim.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 4))] with x hx
+    simp [χ.apply_eq_zero_of_le_one_div_four hx.le]
+  rcases hb0.eq_or_lt with hb' | hb'
+  · -- The ratio tends to `1`, so the cutoff is `1` near `w`.
+    rw [← hb', add_zero, div_self ha'.ne'] at hlim
+    refine (hc ha').congr_of_eventuallyEq ?_
+    filter_upwards [hlim.eventually (lt_mem_nhds (by norm_num : (1 / 2 : ℝ) < 1))] with x hx
+    simp [χ.apply_eq_one_of_one_div_two_le hx.le]
+  obtain ⟨ha2, hb2⟩ := hsm ha' hb'
+  exact ((χ.contDiff (n := ⊤)).contDiffAt.comp w (ha2.div (ha2.add hb2) hab.ne')).smul (hc ha')
+
 end ConicCutoff
 
 /-! ### Cutting off a homogeneous symbol near an axis -/
