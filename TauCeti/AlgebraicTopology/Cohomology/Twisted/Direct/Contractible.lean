@@ -39,7 +39,13 @@ of the `n`-cells compare them with the relative cohomology of a disjoint union o
 * `TopPair.directCohomologyIsoOfHomotopy`: `Hʲ(X, A; L) ≅ Hʲ(X, A; L x)` for a contraction of `X`
   onto `x`, natural in `L` (`TopPair.directCohomologyIsoOfHomotopy_hom_naturality`).
 * `TopPair.isZero_directCohomology_diskBoundaryPair_of_ne`: `Hʲ(Dⁿ, Sⁿ⁻¹; L) = 0` for `j ≠ n`.
-* `TauCeti.directCohomologyDiskBoundaryPairIso`: `Hⁿ(Dⁿ, Sⁿ⁻¹; L) ≅ L(0)`.
+* `TauCeti.directCohomologyDiskBoundaryPairIso`: `Hⁿ(Dⁿ, Sⁿ⁻¹; L) ≅ L(0)`, natural in `L`
+  (`TauCeti.directCohomologyDiskBoundaryPairIso_hom_naturality`,
+  `TauCeti.directCohomologyDiskBoundaryPairIso_inv_naturality`); elementwise, this is
+  `TauCeti.directCohomologyCoefficientMap_directCohomologyDiskBoundaryPairIso_inv_apply`.
+* `TauCeti.directCohomologyDiskBoundaryPairIso_constantFunctor_hom`: on a constant system it is the
+  comparison with ordinary relative singular cohomology followed by
+  `TauCeti.singularCohomologyDiskBoundaryPairIso`.
 
 ## References
 
@@ -81,6 +87,19 @@ lemma directCohomologyIsoOfHomotopy_hom (P : TopPair.{u}) {x : P.fst}
       P.directCohomologyCoefficientMap (isoConstantOfHomotopy H L).hom j ≫
         (P.directCohomologyConstantIso _ j).hom :=
   (rfl)
+
+/-- The inverse of `TopPair.directCohomologyIsoOfHomotopy` is the comparison of ordinary relative
+singular cohomology with relative cohomology with values in a constant system, followed by the
+change of coefficients from the constant system back to `L`. -/
+lemma directCohomologyIsoOfHomotopy_inv (P : TopPair.{u}) {x : P.fst}
+    (H : (ContinuousMap.id P.fst).Homotopy (ContinuousMap.const P.fst x))
+    (L : LocalCoefficientSystem.{u, u, u} R P.fst) (j : ℕ) :
+    (P.directCohomologyIsoOfHomotopy H L j).inv =
+      (P.directCohomologyConstantIso (L.obj (FundamentalGroupoid.mk x)) j).inv ≫
+        P.directCohomologyCoefficientMap (isoConstantOfHomotopy H L).inv j := by
+  apply Iso.inv_ext
+  rw [directCohomologyIsoOfHomotopy_hom, Category.assoc, Iso.hom_inv_id_assoc,
+    ← directCohomologyCoefficientMap_comp, Iso.hom_inv_id, directCohomologyCoefficientMap_id]
 
 /-- **The identification of the relative cohomology of a pair with contractible ambient space is
 natural in the local system.** For a null-homotopy `H` of the identity of the ambient space onto
@@ -137,6 +156,17 @@ lemma directCohomologyDiskBoundaryPairIso_hom (n : ℕ)
           (L.obj (FundamentalGroupoid.mk (diskCenter n))) n).hom :=
   (rfl)
 
+/-- The inverse of `TauCeti.directCohomologyDiskBoundaryPairIso` is the inverse computation of the
+relative cohomology of the disk with constant coefficients, followed by the inverse identification
+of the coefficients with a constant system along `TauCeti.diskContraction`. -/
+lemma directCohomologyDiskBoundaryPairIso_inv (n : ℕ)
+    (L : LocalCoefficientSystem.{u, u, u} R (diskBoundaryPair.{u} n).fst) :
+    (directCohomologyDiskBoundaryPairIso n L).inv =
+      (singularCohomologyDiskBoundaryPairIso
+          (L.obj (FundamentalGroupoid.mk (diskCenter n))) n).inv ≫
+        ((diskBoundaryPair.{u} n).directCohomologyIsoOfHomotopy (diskContraction n) L n).inv :=
+  (rfl)
+
 /-- **The identification of the relative cohomology of a disk with values in a local system is
 natural in the local system.** The identifications `Hⁿ(Dⁿ, Sⁿ⁻¹; L) ≅ L(0)` of
 `TauCeti.directCohomologyDiskBoundaryPairIso` carry the map induced by a morphism `η : L ⟶ L'` of
@@ -151,5 +181,62 @@ theorem directCohomologyDiskBoundaryPairIso_hom_naturality (n : ℕ)
   rw [directCohomologyDiskBoundaryPairIso_hom, directCohomologyDiskBoundaryPairIso_hom,
     TopPair.directCohomologyIsoOfHomotopy_hom_naturality_assoc,
     singularCohomologyDiskBoundaryPairIso_hom_naturality, Category.assoc]
+
+/-- The inverse form of `TauCeti.directCohomologyDiskBoundaryPairIso_hom_naturality`: a coefficient
+over the centre is carried by the component of `η` at the centre to the coefficient whose class is
+the image under `η` of its class. -/
+@[reassoc]
+theorem directCohomologyDiskBoundaryPairIso_inv_naturality (n : ℕ)
+    {L L' : LocalCoefficientSystem.{u, u, u} R (diskBoundaryPair.{u} n).fst} (η : L ⟶ L') :
+    η.app (FundamentalGroupoid.mk (diskCenter n)) ≫ (directCohomologyDiskBoundaryPairIso n L').inv =
+      (directCohomologyDiskBoundaryPairIso n L).inv ≫
+        (diskBoundaryPair.{u} n).directCohomologyCoefficientMap η n := by
+  rw [Iso.comp_inv_eq, Category.assoc, directCohomologyDiskBoundaryPairIso_hom_naturality,
+    Iso.inv_hom_id_assoc]
+
+/-- The elementwise form of `TauCeti.directCohomologyDiskBoundaryPairIso_inv_naturality`: the
+change of coefficients along `η` of the class that `TauCeti.directCohomologyDiskBoundaryPairIso`
+attaches to a coefficient `a` over the centre is the class it attaches to the component of `η` at
+`a`. -/
+theorem directCohomologyCoefficientMap_directCohomologyDiskBoundaryPairIso_inv_apply (n : ℕ)
+    {L L' : LocalCoefficientSystem.{u, u, u} R (diskBoundaryPair.{u} n).fst} (η : L ⟶ L')
+    (a : L.obj (FundamentalGroupoid.mk (diskCenter n))) :
+    (diskBoundaryPair.{u} n).directCohomologyCoefficientMap η n
+        ((directCohomologyDiskBoundaryPairIso n L).inv a) =
+      (directCohomologyDiskBoundaryPairIso n L').inv (η.app _ a) := by
+  have h := ConcreteCategory.congr_hom (directCohomologyDiskBoundaryPairIso_inv_naturality n η) a
+  simp only [ConcreteCategory.comp_apply] at h
+  exact h.symm
+
+/-- On a constant system, the identification `Hⁿ(Dⁿ, Sⁿ⁻¹; M) ≅ M` of
+`TauCeti.directCohomologyDiskBoundaryPairIso` is the comparison with ordinary relative singular
+cohomology followed by `TauCeti.singularCohomologyDiskBoundaryPairIso`. -/
+theorem directCohomologyDiskBoundaryPairIso_constantFunctor_hom (n : ℕ) (M : ModuleCat.{u} R) :
+    (directCohomologyDiskBoundaryPairIso n
+        ((constantFunctor (diskBoundaryPair.{u} n).fst).obj M)).hom =
+      ((diskBoundaryPair.{u} n).directCohomologyConstantIso M n).hom ≫
+        (singularCohomologyDiskBoundaryPairIso M n).hom := by
+  rw [directCohomologyDiskBoundaryPairIso_hom]
+  refine congrArg (· ≫ _) ((TopPair.directCohomologyIsoOfHomotopy_hom _ _ _ _).trans ?_)
+  -- The fibre of the constant system over the centre is `M` only up to unfolding, so the identity
+  -- coefficient change is removed by `exact` rather than by rewriting.
+  exact (congrArg (· ≫ _) ((congrArg
+    (fun η ↦ (diskBoundaryPair.{u} n).directCohomologyCoefficientMap η n)
+    (isoConstantOfHomotopy_constantFunctor_hom (diskContraction n) M)).trans
+      (TopPair.directCohomologyCoefficientMap_id _ _ n))).trans (Category.id_comp _)
+
+/-- The inverse form of `TauCeti.directCohomologyDiskBoundaryPairIso_constantFunctor_hom`. -/
+theorem directCohomologyDiskBoundaryPairIso_constantFunctor_inv (n : ℕ) (M : ModuleCat.{u} R) :
+    (directCohomologyDiskBoundaryPairIso n
+        ((constantFunctor (diskBoundaryPair.{u} n).fst).obj M)).inv =
+      (singularCohomologyDiskBoundaryPairIso M n).inv ≫
+        ((diskBoundaryPair.{u} n).directCohomologyConstantIso M n).inv := by
+  rw [directCohomologyDiskBoundaryPairIso_inv]
+  refine congrArg (_ ≫ ·) ((TopPair.directCohomologyIsoOfHomotopy_inv _ _ _ _).trans ?_)
+  -- As for the forward map, the identity coefficient change is removed by `exact`.
+  exact (congrArg (_ ≫ ·) ((congrArg
+    (fun η ↦ (diskBoundaryPair.{u} n).directCohomologyCoefficientMap η n)
+    (isoConstantOfHomotopy_constantFunctor_inv (diskContraction n) M)).trans
+      (TopPair.directCohomologyCoefficientMap_id _ _ n))).trans (Category.comp_id _)
 
 end TauCeti

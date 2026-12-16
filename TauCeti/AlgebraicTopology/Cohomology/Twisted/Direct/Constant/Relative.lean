@@ -95,7 +95,7 @@ abbrev directCochainComplexConstantMap :
 /-- The comparison of relative cochains is the absolute comparison on the underlying cochains of
 the ambient space. -/
 @[reassoc]
-lemma directCochainComplexConstantMap_comp :
+lemma directCochainComplexConstantMap_comp_singularCochainComplexShortComplex_f :
     P.directCochainComplexConstantMap M ≫
         (P.singularCochainComplexShortComplex (ModuleCat.of R R) R M).f =
       P.directCochainComplexι ((constantFunctor P.fst).obj M) ≫
@@ -136,7 +136,7 @@ lemma directCohomologyConstantIso_hom_comp_singularCohomologyπ (n : ℕ) :
         (cohomologyConstantIso P.fst M n).hom := by
   rw [directCohomologyConstantIso_hom, cohomologyConstantIso_hom,
     ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
-    directCochainComplexConstantMap_comp]
+    directCochainComplexConstantMap_comp_singularCochainComplexShortComplex_f]
 
 variable {M} in
 /-- **The relative constant-system comparison is natural in the fibre.** A morphism `g : M ⟶ M'`
@@ -150,13 +150,14 @@ lemma directCochainComplexConstantMap_coefficient_naturality {M' : ModuleCat.{u}
         (P.singularChainComplex (ModuleCat.of R R)).linearYonedaObjMap R g := by
   have := (P.shortExact_singularCochainComplexShortComplex (ModuleCat.of R R) R M').mono_f
   rw [← cancel_mono (P.singularCochainComplexShortComplex (ModuleCat.of R R) R M').f,
-    Category.assoc, directCochainComplexConstantMap_comp,
+    Category.assoc, directCochainComplexConstantMap_comp_singularCochainComplexShortComplex_f,
     directCochainComplexCoefficientMap_comp_directCochainComplexι_assoc,
     cochainComplexConstantIso_hom_coefficient_naturality, Category.assoc]
   -- The relative and absolute cochain complexes of `Hom(-, M')` agree with the terms of the
   -- cochain sequence only up to unfolding, so the coefficient map is moved past the quotient map
   -- by unification rather than by rewriting.
-  exact (directCochainComplexConstantMap_comp_assoc P M _).symm.trans
+  exact (directCochainComplexConstantMap_comp_singularCochainComplexShortComplex_f_assoc
+      P M _).symm.trans
     (congrArg (P.directCochainComplexConstantMap M ≫ ·)
       (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map R
         (P.singularChainComplexπ (ModuleCat.of R R)) g)).symm
