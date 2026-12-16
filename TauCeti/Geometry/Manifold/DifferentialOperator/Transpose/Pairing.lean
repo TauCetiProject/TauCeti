@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Complex.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing.Integral
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ContMDiffMap.FundamentalLemma
 import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing.Integral
 
 /-!
 # Transposes of differential operators between vector bundles
@@ -596,16 +597,16 @@ private theorem transposeCoeff_apply_eq_zero_of_eventuallyEq (t : Cₛ^∞⟮�
     {s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯} {x : M} (hs : ∀ᶠ y in 𝓝 x, s y = 0) :
     transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x = 0 := by
   -- A bump function `ρ` at `x` supported where `s = 0` has `ρ s = 0` and `ρ(x) = 1`.
-  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_support (I := 𝓘(ℝ, EM)) hs).mem_iff.mp hs
-  set g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.ofReal ⟨ρ, ρ.contMDiff⟩
-  have hg (y : M) : g y = ρ y := ContMDiffMap.ofReal_apply _ y
-  have hgs : g • s = 0 := by
+  obtain ⟨ρ, hρ, hρ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, EM)) (n := ∞) hs
+  have hgs : ContMDiffMap.ofReal ρ • s = 0 := by
     ext y
-    by_cases hy : ρ y = 0
-    · simp [hg, hy]
+    by_cases hy : y ∈ tsupport ρ
     · simp [show s y = 0 from hρ hy]
-  have h0 := congrArg (· x) (transposeCoeff_smul_function (βF := βF) (hβF := hβF) hμ hP t g s)
-  simpa [hgs, hg, ρ.eq_one] using h0.symm
+    · simp [image_eq_zero_of_notMem_tsupport hy]
+  have h0 := congrArg (· x) (transposeCoeff_smul_function (βF := βF) (hβF := hβF) hμ hP t
+    (ContMDiffMap.ofReal ρ) s)
+  simpa [hgs, hρ1.self_of_nhds] using h0.symm
 
 section Linearity
 
@@ -718,11 +719,8 @@ private theorem isPairingTranspose_transposeOp :
   -- for the transposed coefficient leave the two integrals unchanged.
   have hK : IsCompact (u.tsupport ∩ v.tsupport) :=
     huv.elim (·.inter_right v.isClosed_tsupport) (·.inter_left u.isClosed_tsupport)
-  obtain ⟨χ, hχ, hχ1, hχc, -⟩ :=
-    IsCompact.exists_contMDiff_one_nhds_tsupport_subset (I := 𝓘(ℝ, EM)) hK isOpen_univ
-      (subset_univ _)
-  set g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.ofReal ⟨χ, hχ⟩
-  have hg (y : M) : g y = χ y := ContMDiffMap.ofReal_apply _ y
+  obtain ⟨χ, hχc, hχ1⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, EM)
+  let g := ContMDiffMap.ofReal χ
   have hgc : HasCompactSupport g := ContMDiffMap.hasCompactSupport_ofReal.2 hχc
   calc ∫ x, βF x (P u x) (v x) ∂μ = ∫ x, pairingCoeff βF hβF P u v g x ∂μ := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
@@ -733,7 +731,7 @@ private theorem isPairingTranspose_transposeOp :
             by_cases hu : x ∈ u.tsupport
             · have hxK : x ∈ u.tsupport ∩ v.tsupport := ⟨hu, hx⟩
               filter_upwards [hχ1.filter_mono (nhds_le_nhdsSet hxK)] with y hy
-              simp [ContMDiffSection.smul_apply_of_normedAlgebra, hg, hy]
+              simp [ContMDiffSection.smul_apply_of_normedAlgebra, g, hy]
             · filter_upwards [u.isClosed_tsupport.isOpen_compl.mem_nhds hu] with y hy
               simp [u.eq_zero_of_notMem_tsupport hy]
           rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero] at h0
@@ -746,7 +744,7 @@ private theorem isPairingTranspose_transposeOp :
         simp only [transposeOp, LinearMap.coe_mk, AddHom.coe_mk, pairing_transposeSection]
         by_cases hx : x ∈ v.tsupport
         · by_cases hu : x ∈ u.tsupport
-          · simp [hg, hχ1.self_of_nhdsSet x ⟨hu, hx⟩]
+          · simp [g, hχ1.self_of_nhdsSet x ⟨hu, hx⟩]
           · rw [← pairing_transposeSection (hβE := hβE) hμ hP hβEp v u x]
             simp [u.eq_zero_of_notMem_tsupport hu]
         · simp [transposeCoeff_apply_eq_zero_of_notMem_tsupport hμ hP u hx]
