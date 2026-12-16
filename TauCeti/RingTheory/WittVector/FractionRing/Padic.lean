@@ -1,36 +1,38 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
 -/
 module
 
 public import TauCeti.RingTheory.WittVector.FractionRing
 public import TauCeti.RingTheory.WittVector.PadicConstants
+import TauCeti.RingTheory.Perfect.Localization
 
 /-!
 # The Frobenius-fixed subfield of `K(p, k)` is `ℚ_[p]`
 
 Let `k` be a domain of characteristic `p` and let `K(p, k)` be the fraction field of the Witt
-vectors `W(k)`. The `p`-adic constants `ℤ_[p] → W(k)` extend to a ring map
-`ℚ_[p] → K(p, k)`, whose image is fixed by the Frobenius `φ(p, k)` when `k` is perfect. For a
-perfect field `k` these are all the fixed elements: the Frobenius-fixed subfield of
-`K(p, k) = W(k)[1/p]` is `ℚ_[p]`. This is the `σ`-fixed embedding `E → L` of the coefficient
-field `E = ℚ_[p]` into `L = K(p, k)` for finite isocrystals.
+vectors `W(k)`. The `p`-adic constants `ℤ_[p] → W(k)` extend to `ℚ_[p] → K(p, k)`.
+When `k` is perfect, its image is the fixed subfield of the Frobenius `φ(p, k)`. This gives the
+fixed coefficient embedding for finite isocrystals over `K(p, k)`.
 
 ## Main results
 
-* `WittVector.FractionRing.padicMap`: the ring map `ℚ_[p] → K(p, k)` that extends the `p`-adic
-  constants `TauCeti.WittVector.padicConstants`.
-* `WittVector.FractionRing.frobenius_padicMap`: the Frobenius fixes the image of `padicMap`.
-* `WittVector.FractionRing.frobenius_eq_self_iff_mem_range_padicMap`: for a perfect field `k`, an
-  element of `K(p, k)` is fixed by the Frobenius if and only if it is in the image of `ℚ_[p]`.
+* `WittVector.FractionRing.padicMap`: the extension of the integral `p`-adic constants.
+* `WittVector.FractionRing.frobenius_padicMap`: Frobenius fixes the image of `padicMap`.
+* `WittVector.FractionRing.frobenius_eq_self_iff_mem_range_padicMap`: over a perfect domain,
+  the Frobenius-fixed elements are precisely the elements in the image of `padicMap`.
+
+## References
+
+* `IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible` gives the field-case
+  factorization.
+* `TauCeti.WittVector.frobenius_eq_self_iff` identifies the integral fixed elements.
 -/
 
 public section
 
 open scoped Isocrystal
-
 namespace WittVector.FractionRing
 
 open TauCeti.WittVector
@@ -41,9 +43,7 @@ variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k
 
 /-- The ring map `ℚ_[p] → K(p, k)` that extends the `p`-adic constants `ℤ_[p] → W(k)`. -/
 noncomputable def padicMap : ℚ_[p] →+* K(p, k) :=
-  IsFractionRing.lift (A := ℤ_[p])
-    (g := (algebraMap (WittVector p k) K(p, k)).comp (padicConstants p k))
-    ((IsFractionRing.injective (WittVector p k) K(p, k)).comp padicConstants_injective)
+  IsFractionRing.map (j := padicConstants p k) padicConstants_injective
 
 variable {p k}
 
@@ -53,7 +53,7 @@ theorem padicMap_algebraMap (z : ℤ_[p]) :
     padicMap p k (z : ℚ_[p]) =
       algebraMap (WittVector p k) K(p, k) (padicConstants p k z) := by
   rw [← PadicInt.algebraMap_apply]
-  exact IsFractionRing.lift_algebraMap _ z
+  simp only [padicMap, IsFractionRing.map, IsLocalization.map_eq]
 
 variable [PerfectRing k p]
 
@@ -70,37 +70,59 @@ section Field
 
 variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
 
-/-- **The Frobenius-fixed subfield of `K(p, k)` is `ℚ_[p]`.** For a perfect field `k` of
-characteristic `p`, an element of `K(p, k) = W(k)[1/p]` is fixed by the Frobenius if and only if
-it is in the image of `ℚ_[p]`. -/
-theorem frobenius_eq_self_iff_mem_range_padicMap {x : K(p, k)} :
-    φ(p, k) x = x ↔ x ∈ (padicMap p k).range := by
-  refine ⟨fun h => ?_, fun ⟨q, hq⟩ => hq ▸ frobenius_padicMap q⟩
+/-- Over a perfect field, the uniformizer factorization reduces a fixed fraction to a
+Frobenius-fixed integral unit. -/
+private theorem exists_padicMap_eq_of_frobenius_eq_self_field {x : K(p, k)}
+    (h : φ(p, k) x = x) : ∃ q : ℚ_[p], padicMap p k q = x := by
   by_cases hx : x = 0
   · exact ⟨0, by rw [map_zero, hx]⟩
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := WittVector p k) x
-  have ha : a ≠ 0 := by
-    rintro rfl
-    simp at hx
-  obtain ⟨i, u, rfl⟩ := WittVector.exists_eq_pow_p_mul' a ha
-  obtain ⟨j, v, rfl⟩ := WittVector.exists_eq_pow_p_mul' b (nonZeroDivisors.ne_zero hb)
-  have hι := IsFractionRing.injective (WittVector p k) K(p, k)
-  have hp0 : (p : K(p, k)) ≠ 0 := by
-    simpa using hι.ne (WittVector.p_ne_zero (p := p) (R := k))
-  obtain ⟨w, rfl⟩ : ∃ w : (WittVector p k)ˣ, u = w * v := ⟨u * v⁻¹, by simp⟩
-  have hx' : algebraMap (WittVector p k) K(p, k) ((p : WittVector p k) ^ i * ↑(w * v)) /
-      algebraMap (WittVector p k) K(p, k) ((p : WittVector p k) ^ j * v) =
-      (p : K(p, k)) ^ ((i : ℤ) - j) * algebraMap (WittVector p k) K(p, k) w := by
-    rw [zpow_sub₀ hp0, zpow_natCast, zpow_natCast]
-    simp only [Units.val_mul, map_mul, map_pow, map_natCast]
-    field_simp
+  obtain ⟨n, u, hu⟩ :=
+    IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
+      (WittVector.irreducible p (k := k)) hx
+  have hx' : x = (p : K(p, k)) ^ n * algebraMap (WittVector p k) K(p, k) u := by
+    simpa only [Units.smul_def, Algebra.smul_def, map_natCast, mul_comm] using hu
   rw [hx'] at h ⊢
   rw [map_mul, map_zpow₀, map_natCast, frobenius_algebraMap] at h
+  have hinj := IsFractionRing.injective (WittVector p k) K(p, k)
   obtain ⟨z, hz⟩ := TauCeti.WittVector.frobenius_eq_self_iff.mp
-    (hι (mul_left_cancel₀ (zpow_ne_zero _ hp0) h))
-  exact ⟨(p : ℚ_[p]) ^ ((i : ℤ) - j) * algebraMap ℤ_[p] ℚ_[p] z, by
+    (hinj (mul_left_cancel₀ (zpow_ne_zero n (WittVector.FractionRing.p_ne_zero p k)) h))
+  exact ⟨(p : ℚ_[p]) ^ n * algebraMap ℤ_[p] ℚ_[p] z, by
     rw [map_mul, map_zpow₀, map_natCast, PadicInt.algebraMap_apply, padicMap_algebraMap, hz]⟩
 
 end Field
+
+section DomainFixed
+
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [IsDomain k] [CharP k p]
+  [PerfectRing k p]
+
+/-- Over a perfect domain of characteristic `p`, an element of `K(p, k)` is fixed by Frobenius
+if and only if it is in the image of `ℚ_[p]`. -/
+theorem frobenius_eq_self_iff_mem_range_padicMap {x : K(p, k)} :
+    φ(p, k) x = x ↔ x ∈ (padicMap p k).range := by
+  refine ⟨fun h => ?_, fun ⟨q, hq⟩ => hq ▸ frobenius_padicMap q⟩
+  let L := _root_.FractionRing k
+  letI : CharP L p := IsFractionRing.charP_of_isFractionRing k p
+  letI : PerfectRing L p := IsLocalization.perfectRing p (nonZeroDivisors k) L
+  let i : k →+* L := algebraMap k L
+  have hi : Function.Injective i := IsFractionRing.injective k L
+  let f : K(p, k) →+* K(p, L) :=
+    IsFractionRing.map (j := WittVector.map i) (WittVector.map_injective i hi)
+  have hf (a : WittVector p k) :
+      f (algebraMap (WittVector p k) K(p, k) a) =
+        algebraMap (WittVector p L) K(p, L) (WittVector.map i a) := by
+    simp only [f, IsFractionRing.map, IsLocalization.map_eq]
+  have hF (y : K(p, k)) : f (φ(p, k) y) = φ(p, L) (f y) := by
+    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := WittVector p k) y
+    simp only [map_div₀, frobenius_algebraMap, hf, WittVector.map_frobenius]
+  have hx : φ(p, L) (f x) = f x := by rw [← hF, h]
+  obtain ⟨q, hq⟩ := exists_padicMap_eq_of_frobenius_eq_self_field hx
+  refine ⟨q, f.injective ?_⟩
+  have hC (r : ℚ_[p]) : f (padicMap p k r) = padicMap p L r := by
+    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := ℤ_[p]) r
+    simp only [map_div₀, PadicInt.algebraMap_apply, padicMap_algebraMap, hf, map_padicConstants]
+  rw [hC, hq]
+
+end DomainFixed
 
 end WittVector.FractionRing
