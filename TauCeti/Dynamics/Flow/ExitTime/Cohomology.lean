@@ -55,6 +55,8 @@ Hausdorff, as for a compact metric index pair.
 
 * `Flow.surjective_homologyMap_relativeCochainComplexMap_id`: the identity map of pairs
   `(P, L) → (P, E_t)` induces a surjection in relative cohomology.
+* `Flow.subsingleton_relativeCohomology_of_exitTime_le`: if every point of `P` leaves `P` by some
+  fixed time, then `H^K(P, L)` vanishes.
 * `Flow.injective_cohomologyMap_subtypeVal_setOf_le_exitTime`: restriction to the points staying
   in `P` for time `t` is injective.
 * `Flow.injective_cohomologyMap_subtypeVal_setOf_exitTime_eq_top`: restriction to the points whose
@@ -129,6 +131,25 @@ theorem surjective_homologyMap_relativeCochainComplexMap_id {R : Type w} [Ring R
   rw [← ConcreteCategory.comp_apply, ← homologyMap_comp, ← hfac,
     ← homologyMap_relativeCochainComplexMap_eq_of_homotopicWith R M hLc hid _ hhom K,
     relativeCochainComplexMap_id, homologyMap_id, ConcreteCategory.id_apply]
+
+/-- **Bounded exit time kills the relative cohomology of the exit pair.** Let `P` be a closed
+compact set on which the exit time is continuous, and `L` the set of points of `P` of exit time
+zero. If every point of `P` leaves `P` by time `t`, then `H^K(P, L; M) = 0`: it is a quotient of
+`H^K(P, P; M) = 0` (`Flow.surjective_homologyMap_relativeCochainComplexMap_id`). -/
+theorem subsingleton_relativeCohomology_of_exitTime_le {R : Type w} [Ring R] {M : Type v}
+    [AddCommGroup M] [Module R M] (hPc : IsClosed P) (hPk : IsCompact P)
+    (hτ : ContinuousOn (ϕ.exitTime P) P) {L : Set P} (hL : ∀ x : P, x ∈ L ↔ ϕ.exitTime P x = 0)
+    (t : ℝ≥0) (ht : ∀ x : P, ϕ.exitTime P x ≤ t) (K : ℕ) :
+    Subsingleton (relativeCohomology R M L K) := by
+  have hE : {x : P | ϕ.exitTime P x ≤ t} = univ := eq_univ_of_forall ht
+  have hsurj := surjective_homologyMap_relativeCochainComplexMap_id (R := R) (M := M) hPc hPk hτ
+    hL t (hE ▸ mapsTo_univ _ _) K
+  -- The set of points leaving by time `t` is `univ` only propositionally; generalize it to
+  -- substitute `univ` in the dependent type of `hsurj`.
+  revert hsurj
+  generalize {x : P | ϕ.exitTime P x ≤ t} = E at hE ⊢
+  subst hE
+  exact fun hsurj ↦ hsurj.subsingleton
 
 /-- **Restriction to the points staying for time `t` is injective.** Let `P` be a closed compact
 set on which the exit time is continuous, and `L` the set of points of `P` of exit time zero.

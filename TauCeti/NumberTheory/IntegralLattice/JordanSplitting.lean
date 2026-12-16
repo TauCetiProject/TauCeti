@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Henselian
+public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
@@ -42,6 +43,8 @@ determinant, so the Jordan data of a lattice at an odd prime are these ranks and
   Jordan constituents are invariants of the local isometry class.
 * `TauCeti.IntegralLattice.localIntegralForm_equivalent_iff_forall_equivalent_restrict`: at an odd
   prime, the Jordan constituents up to isometry classify the local isometry class.
+* `TauCeti.IntegralLattice.isModular_localIntegralForm_rankOne_pow_mul`: the localization of the
+  rank-one lattice `⟨p ^ i * u⟩` with `p ∤ u` is a single constituent of scale `p ^ i`.
 
 ## References
 
@@ -99,6 +102,17 @@ theorem localIntegralForm_equivalent_iff_forall_equivalent_restrict {W : Type*} 
         ((M.localIntegralForm p).restrict (N' i)) :=
   hN.equivalent_iff_forall_equivalent_restrict hN' (L.isSymm_localIntegralForm p)
     (PadicInt.isUnit_two hp) PadicInt.irreducible_p.ne_zero PadicInt.irreducible_p.not_isUnit
+
+/-- **The localization of `⟨p ^ i * u⟩` is `p ^ i`-modular.** For `p ∤ u`, the localized form of
+the rank-one lattice `⟨p ^ i * u⟩` is `p ^ i` times a unimodular form, so it is a single Jordan
+constituent of scale `p ^ i`. -/
+theorem isModular_localIntegralForm_rankOne_pow_mul (i : ℕ) {u : ℤ} (hu : ¬(p : ℤ) ∣ u) :
+    ((rankOne ((p : ℤ) ^ i * u)).localIntegralForm p).IsModular ((p : ℤ_[p]) ^ i) := by
+  let b := (Module.finBasisOfFinrankEq ℤ _ (finrank_rankOne ((p : ℤ) ^ i * u))).baseChange ℤ_[p]
+  refine b.isModular_of_isUnit_det (G := Matrix.of fun _ _ ↦ (u : ℤ_[p])) (fun j k ↦ ?_)
+    (by simpa using PadicInt.isUnit_intCast_iff.mpr hu)
+  rw [localIntegralForm_baseChange_apply_of_unique, rankOne_determinant, Matrix.of_apply,
+    Int.cast_mul, Int.cast_pow, Int.cast_natCast]
 
 end IntegralLattice
 

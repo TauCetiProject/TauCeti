@@ -15,6 +15,9 @@ public import TauCeti.Algebra.QuadraticAlgebra.UnitMatrix
 -- `Algebra.leftMulMatrix_quadraticAlgebra`.
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import Mathlib.GroupTheory.Index
+-- `ZMod.castHom` occurs in the statements over `ℤ/mʳ`; `QuadraticAlgebra.natCard_units_zmod_pow`
+-- is what they run on.
+public import TauCeti.Algebra.QuadraticAlgebra.LocalHom
 -- `MonoidHom.range_eq_map_conj`, in two proofs.
 import TauCeti.GroupTheory.Subgroup.RangeConj
 -- `QuadraticAlgebra.algEquivProdOfIdempotent`, in one proof only.
@@ -23,6 +26,12 @@ import TauCeti.Algebra.QuadraticAlgebra.Split
 import TauCeti.Algebra.QuadraticAlgebra.DualNumber
 -- `QuadraticAlgebra.algHom_star`, in one proof only.
 import Mathlib.Algebra.QuadraticAlgebra.AlgHom
+-- `TauCeti.commute_fin_two_iff_entries`, in one proof only.
+import TauCeti.LinearAlgebra.Matrix.Commute
+-- `Nat.totient_pow_succ`, in two proofs.
+import TauCeti.Data.Nat.Totient
+-- `ZMod.card_units_eq_totient` and `ZMod.pow_card`.
+import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Cartan subgroups of `GL₂` attached to quadratic algebras
@@ -46,6 +55,14 @@ lies in the Cartan subgroup exactly when it is the identity, that is when `2 = 0
 two for every étale `A` over a nontrivial ring, the étale algebras being those whose discriminant
 `b² + 4a` is a unit.
 
+The Cartan subgroup is the centralizer of the matrix `!![0, a; 1, b]` of `ω`
+(`mem_cartan_iff_commute`). Over a domain whose discriminant `b² + 4a` is nonzero, and when the
+algebra has a unit outside `R`, the extended Cartan subgroup is the whole **normalizer** of the
+Cartan subgroup (`normalizer_cartan_eq_extendedCartan`). This covers
+every algebra of nonzero discriminant over a local domain which is not a field, such as `ℤ_ℓ`,
+ramified algebras and residue characteristic two included, and every algebra of nonzero
+discriminant over a field except the split algebra over `𝔽₂`.
+
 For context (none of this classification is proved in this file): over `ℤ/N`, `ℤ_ℓ` and `ℤ̂` the
 algebras of interest are the split ones (`A ≅ R × R`, for instance `a = 0`, `b = 1`, with `|Rˣ|²`
 units), the non-split ones (`A` unramified of degree two), and imaginary quadratic orders tensored
@@ -55,6 +72,12 @@ subgroups are the corresponding groups `C⁺`. When `R` is a field and `A` is a 
 subgroup is a non-split torus of `GL₂(R)`; Tau Ceti's `TauCeti.GL2NonSplitTorus` builds that
 torus from an abstract quadratic extension through the same embedding
 `TauCeti.unitsLeftMulMatrix`.
+
+Over `ℤ/mʳ` with `m ≠ 0`, an element of the algebra is a unit exactly when its reduction modulo `m`
+is, so the order of the Cartan subgroup is `m^(2(r - 1))` times that of the reduced algebra over
+`ℤ/m` (`natCard_cartan_zmod_pow`). Modulo a prime power `pʳ` the three shapes of the reduction give
+the orders `φ(pʳ)²` (split), `φ(pʳ) · pʳ` (ramified) and `p^(2(r - 1)) (p² - 1)` (non-split, the
+units of the unramified quadratic extension of `ℤ_p` modulo `pʳ`).
 
 The Cartan subgroup depends on the presentation of `A` only up to conjugacy: a change of
 generator `ω ↦ uω + k` with `u` a unit conjugates it by `!![1, k; 0, u]`
@@ -83,6 +106,13 @@ the basis `(ω, 1)`, is the conjugate of `cartan a b` by `!![1, b; 0, 1]`
   `|Rˣ| · |R|` elements.
 * `QuadraticAlgebra.natCard_cartan_of_no_root`: the Cartan subgroup of a quadratic field extension
   of `K` has `|K|² - 1` elements.
+* `QuadraticAlgebra.natCard_cartan_zmod_pow`: over `ℤ/mʳ` the Cartan subgroup has `m^(2(r - 1))`
+  times as many elements as the Cartan subgroup of the reduction modulo `m`. According to the shape
+  of the reduction it has `φ(mʳ)²` elements (`natCard_cartan_zmod_pow_of_algEquiv_prod`),
+  `φ(mʳ) · mʳ` elements (`natCard_cartan_zmod_pow_of_double_root`), or, modulo a prime power `pʳ`
+  with no root modulo `p`, `p^(2(r - 1)) (p² - 1)` elements
+  (`natCard_cartan_zmod_prime_pow_of_no_root`); the extended non-split Cartan subgroup has twice
+  as many (`natCard_extendedCartan_zmod_prime_pow_of_no_root`).
 * `QuadraticAlgebra.map_det_cartan`: the determinant of the Cartan subgroup is the image of the
   norm.
 * `QuadraticAlgebra.starGL_mul_unitsLeftMulMatrix_mul_starGL`: conjugation by `starGL b` acts as
@@ -96,6 +126,12 @@ the basis `(ω, 1)`, is the conjugate of `cartan a b` by `!![1, b; 0, 1]`
   when the two subgroups coincide.
 * `QuadraticAlgebra.relIndex_cartan_extendedCartan_of_isUnit_discr`: the index is `2` for étale
   algebras over a nontrivial ring.
+* `QuadraticAlgebra.mem_cartan_iff_commute`: the Cartan subgroup is the centralizer of `ω`.
+* `QuadraticAlgebra.normalizer_cartan_eq_extendedCartan`: over a domain, with nonzero discriminant
+  and a unit outside `R`, the normalizer of the Cartan subgroup is the extended Cartan subgroup;
+  `QuadraticAlgebra.normalizer_cartan_eq_extendedCartan_of_isLocalRing` and
+  `QuadraticAlgebra.normalizer_cartan_eq_extendedCartan_of_field` specialize it to local domains
+  which are not fields and to fields.
 * `QuadraticAlgebra.cartan_eq_map_conj_changeGeneratorEquiv` and
   `QuadraticAlgebra.extendedCartan_eq_map_conj_changeGeneratorEquiv`: independence of the
   generator up to conjugacy.
@@ -408,6 +444,178 @@ theorem map_det_extendedCartan :
 
 end ExtendedCartan
 
+section Normalizer
+
+/-- **The Cartan subgroup is the centralizer of `ω`.** An invertible matrix lies in the Cartan
+subgroup exactly when it commutes with `!![0, a; 1, b]`, the matrix of multiplication by `ω` in the
+basis `(1, ω)`. This holds over any commutative ring. -/
+theorem mem_cartan_iff_commute {g : GL (Fin 2) R} :
+    g ∈ cartan a b ↔ Commute (g : Matrix (Fin 2) (Fin 2) R) !![0, a; 1, b] := by
+  -- The vector `1` is cyclic for `ω`, so the matrices commuting with `ω` are the polynomials in it.
+  rw [mem_cartan_iff, commute_fin_two_iff_entries]
+  simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
+    zero_sub, mul_one, one_mul]
+  constructor
+  · rintro ⟨h01, h11⟩
+    exact ⟨by linear_combination h01, by linear_combination (-b) * h01 + a * h11,
+      by linear_combination h11⟩
+  · rintro ⟨h01, -, h11⟩
+    exact ⟨by linear_combination h01, by linear_combination h11⟩
+
+/-- The only matrices `!![u, a * v; v, u + b * v]` (elements of the algebra) with the trace `b` and
+the determinant `-a` of `ω` are `ω` and `b - ω`, provided the discriminant is nonzero in a domain.
+The trace and determinant equations force `(1 - v²) · (b² + 4a) = 0`. -/
+private theorem eq_omega_or_eq_star_omega [IsDomain R] (hd : discr a b ≠ 0) {u v : R}
+    (htr : 2 * u + b * v = b) (hdet : u * (u + b * v) - a * v * v = -a) :
+    (u = 0 ∧ v = 1) ∨ (u = b ∧ v = -1) := by
+  have hv : (1 - v) * (1 + v) = 0 := by
+    have h : (1 - v) * (1 + v) * discr a b = 0 := by
+      rw [discr_def]
+      linear_combination 4 * hdet - (2 * u + b * v + b) * htr
+    simpa [hd] using h
+  rcases mul_eq_zero.1 hv with hv | hv
+  · obtain rfl : v = 1 := by linear_combination -hv
+    have hu : u * (u + b) = 0 := by linear_combination hdet
+    rcases mul_eq_zero.1 hu with rfl | hu
+    · exact Or.inl ⟨rfl, rfl⟩
+    · obtain rfl : u = -b := by linear_combination hu
+      have h2b : 2 * b = 0 := by linear_combination -htr
+      rcases mul_eq_zero.1 h2b with h2 | rfl
+      · exact Or.inr ⟨by linear_combination -h2b, by linear_combination h2⟩
+      · exact Or.inl ⟨neg_zero, rfl⟩
+  · obtain rfl : v = -1 := by linear_combination hv
+    have hu : u * (u - b) = 0 := by linear_combination hdet
+    rcases mul_eq_zero.1 hu with rfl | hu
+    · have h2b : 2 * b = 0 := by linear_combination -htr
+      rcases mul_eq_zero.1 h2b with h2 | rfl
+      · exact Or.inl ⟨rfl, by linear_combination -h2⟩
+      · exact Or.inr ⟨rfl, rfl⟩
+    · exact Or.inr ⟨by linear_combination hu, rfl⟩
+
+/-- If `g` normalizes the Cartan subgroup and some unit `z` of the algebra has nonzero
+`ω`-coordinate, then `g ω g⁻¹` is again an element of the algebra, that is, a matrix
+`!![u, a * v; v, u + b * v]`: conjugating the matrix `z.re + z.im • ω` of `z` by `g` gives an
+element of the Cartan subgroup, and `z.im` can be cancelled. -/
+private theorem conj_omega_mem_algebra [IsDomain R] {g : GL (Fin 2) R}
+    (hg : g ∈ Subgroup.normalizer (cartan a b : Set (GL (Fin 2) R)))
+    {z : (QuadraticAlgebra R a b)ˣ} (hz : (z : QuadraticAlgebra R a b).im ≠ 0)
+    {M : Matrix (Fin 2) (Fin 2) R} (hM : M = (g : Matrix (Fin 2) (Fin 2) R) * !![0, a; 1, b] *
+      (g⁻¹ : GL (Fin 2) R)) :
+    M 0 1 = a * M 1 0 ∧ M 1 1 = M 0 0 + b * M 1 0 := by
+  have hc := (Subgroup.mem_normalizer_iff.1 hg _).1 (unitsLeftMulMatrix_mem_cartan z)
+  set x := (z : QuadraticAlgebra R a b).re
+  set y := (z : QuadraticAlgebra R a b).im
+  -- The matrix of `z` is `x • 1 + y • ω`, so its conjugate by `g` is `x • 1 + y • M`.
+  have hZ : ((unitsLeftMulMatrix (basis a b) z : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
+      x • 1 + y • !![0, a; 1, b] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Algebra.leftMulMatrix_quadraticAlgebra, x, y, mul_comm]
+  have hconj : ((g * unitsLeftMulMatrix (basis a b) z * g⁻¹ : GL (Fin 2) R) :
+      Matrix (Fin 2) (Fin 2) R) = x • 1 + y • M := by
+    simp only [Units.val_mul, hZ, hM, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
+      Matrix.smul_mul, Matrix.mul_one, Units.mul_inv, Matrix.mul_assoc]
+  obtain ⟨h01, h11⟩ := mem_cartan_iff.1 hc
+  rw [hconj] at h01 h11
+  simp only [Matrix.add_apply, Matrix.smul_apply, ne_eq, zero_ne_one, not_false_eq_true,
+    one_apply_ne, smul_eq_mul, mul_zero, zero_add, one_ne_zero, one_apply_eq, mul_one] at h01 h11
+  exact ⟨mul_left_cancel₀ hz (by linear_combination h01),
+    mul_left_cancel₀ hz (by linear_combination h11)⟩
+
+/-- **The normalizer of the Cartan subgroup is the extended Cartan subgroup**, over a domain `R`,
+when the discriminant `b² + 4a` is nonzero and the algebra has a unit outside `R` (a unit with
+nonzero `ω`-coordinate).
+
+None of the three hypotheses (domain, nonzero discriminant, a unit outside `R`) can be dropped.
+* Domain: over `ℤ/4` the split Cartan subgroup is centralized by an element outside the extended
+  Cartan subgroup.
+* Nonzero discriminant: over the dual numbers (`a = b = 0`) the normalizer contains every
+  `!![1, 0; 0, u]`.
+* A unit outside `R`: over `ℤ` with `a = -2` and `b = 0` the only units are `±1`, so the Cartan
+  subgroup is `{±1}` and its normalizer is all of `GL₂(ℤ)`; likewise over the field `𝔽₂` the split
+  Cartan subgroup is trivial. -/
+theorem normalizer_cartan_eq_extendedCartan [IsDomain R] (hd : discr a b ≠ 0)
+    (hz : ∃ z : (QuadraticAlgebra R a b)ˣ, (z : QuadraticAlgebra R a b).im ≠ 0) :
+    Subgroup.normalizer (cartan a b : Set (GL (Fin 2) R)) = extendedCartan a b := by
+  -- An element `g` normalizing the Cartan subgroup conjugates `ω` into the algebra, to an element
+  -- with the trace and the norm of `ω`; when the discriminant is nonzero this is `ω` or `b - ω`,
+  -- so `g` or `starGL b * g` centralizes `ω`.
+  refine le_antisymm (fun g hg ↦ ?_) extendedCartan_le_normalizer
+  obtain ⟨z, hz⟩ := hz
+  set M := (g : Matrix (Fin 2) (Fin 2) R) * !![0, a; 1, b] * (g⁻¹ : GL (Fin 2) R) with hM
+  obtain ⟨h01, h11⟩ := conj_omega_mem_algebra hg hz hM
+  -- `M` has the trace `b` and the determinant `-a` of `ω`, hence is `ω` or `b - ω`.
+  have htr : M.trace = b := by
+    rw [hM, trace_units_conj]
+    simp [trace_fin_two]
+  have hdet : M.det = -a := by
+    rw [hM, det_units_conj]
+    simp [det_fin_two]
+  rw [trace_fin_two, h11] at htr
+  rw [det_fin_two, h01, h11] at hdet
+  have hMg : M * g = g * !![0, a; 1, b] := by
+    rw [hM, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+  rcases eq_omega_or_eq_star_omega hd (u := M 0 0) (v := M 1 0) (by linear_combination htr)
+    (by linear_combination hdet) with ⟨hu, hv⟩ | ⟨hu, hv⟩
+  · -- `M = ω`, so `g` centralizes `ω`.
+    have hMω : M = !![0, a; 1, b] := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [h01, h11, hu, hv]
+    rw [hMω] at hMg
+    exact cartan_le_extendedCartan (mem_cartan_iff_commute.2 hMg.symm)
+  · -- `M = b - ω = starGL b * ω * starGL b`, so `starGL b * g` centralizes `ω`.
+    have hSM : ((starGL b : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) * M =
+        !![0, a; 1, b] * (starGL b : GL (Fin 2) R) := by
+      have hMω : M = !![b, -a; -1, 0] := by
+        ext i j
+        fin_cases i <;> fin_cases j <;> simp [h01, h11, hu, hv]
+      rw [hMω, coe_starGL]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    have hsg : starGL b * g ∈ cartan a b := by
+      refine mem_cartan_iff_commute.2 ?_
+      calc ((starGL b * g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) * !![0, a; 1, b]
+          = (starGL b : GL (Fin 2) R) * (M * g) := by
+            rw [hMg, Units.val_mul, Matrix.mul_assoc]
+        _ = !![0, a; 1, b] * ((starGL b * g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) := by
+            rw [← Matrix.mul_assoc, hSM, Units.val_mul, Matrix.mul_assoc]
+    refine mem_extendedCartan_iff.2 (Or.inr ?_)
+    simpa [mul_assoc] using starGL_mul_mul_starGL_mem_cartan hsg
+
+/-- **The normalizer of the Cartan subgroup over a local domain** which is not a field, such as
+`ℤ_ℓ`, is the extended Cartan subgroup as soon as the discriminant is nonzero: ramified algebras
+(orders such as `ℤ_ℓ[√ℓ]`) are included. -/
+theorem normalizer_cartan_eq_extendedCartan_of_isLocalRing [IsDomain R] [IsLocalRing R]
+    (hR : ¬IsField R) (hd : discr a b ≠ 0) :
+    Subgroup.normalizer (cartan a b : Set (GL (Fin 2) R)) = extendedCartan a b := by
+  -- A nonzero element `m` of the maximal ideal gives the unit `1 + mω` outside `R`.
+  refine normalizer_cartan_eq_extendedCartan hd ?_
+  obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (mt IsLocalRing.isField_iff_maximalIdeal_eq.2 hR)
+  have hu : IsUnit (⟨1, m⟩ : QuadraticAlgebra R a b) := by
+    rw [isUnit_iff_norm_isUnit, norm_def]
+    have h := IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
+      ((IsLocalRing.mem_maximalIdeal _).1 (Ideal.mul_mem_right (a * m - b) _ hm))
+    convert h using 1
+    ring
+  exact ⟨hu.unit, hm0⟩
+
+/-- **The normalizer of the Cartan subgroup over a field** `K` is the extended Cartan subgroup when
+the discriminant is nonzero and some element of `K` is not a root of `X² - bX - a`. The second
+condition fails only when `K = 𝔽₂` and the algebra is split, where the Cartan subgroup is
+trivial. -/
+theorem normalizer_cartan_eq_extendedCartan_of_field {K : Type*} [Field K] {a b : K}
+    (hd : discr a b ≠ 0) (h : ∃ r : K, r ^ 2 ≠ a + b * r) :
+    Subgroup.normalizer (cartan a b : Set (GL (Fin 2) K)) = extendedCartan a b := by
+  refine normalizer_cartan_eq_extendedCartan hd ?_
+  obtain ⟨r, hr⟩ := h
+  have hu : IsUnit (⟨-r, 1⟩ : QuadraticAlgebra K a b) := by
+    rw [isUnit_iff_norm_isUnit, norm_def, isUnit_iff_ne_zero]
+    exact fun h0 ↦ hr (by linear_combination h0)
+  exact ⟨hu.unit, one_ne_zero⟩
+
+end Normalizer
+
 section Functoriality
 
 variable {S : Type*} [CommRing S] (f : R →+* S)
@@ -550,5 +758,88 @@ theorem periodMatrixGroup_eq_map_conj_cartan :
   rw [← hp]
   exact MonoidHom.range_eq_map_conj _ _ (MonoidHom.id _) Function.surjective_id _
     fun z ↦ (coe_periodUnitMatrixEquiv z).trans (h z)
+
+section ZModPow
+
+/-! ### Orders over `ℤ/mʳ`
+
+A unit of a quadratic algebra over `ℤ/mʳ` is an element whose reduction modulo `m` is a unit
+(`QuadraticAlgebra.natCard_units_zmod_pow`), so the order of a Cartan subgroup of `GL₂(ℤ/mʳ)` is
+`m^(2(r - 1))` times the order of the Cartan subgroup of the reduced algebra over `ℤ/m`. The shape
+of the reduction decides the order; no lifting of a splitting or of a double root from `ℤ/m` to
+`ℤ/mʳ` is needed. -/
+
+variable {m r : ℕ} [NeZero m]
+
+/-- **The order of a Cartan subgroup over `ℤ/mʳ`.** For `m ≠ 0` and `r ≠ 0`, the Cartan subgroup of
+`GL₂(ℤ/mʳ)` attached to `QuadraticAlgebra (ZMod (m ^ r)) a b` has `m^(2(r - 1))` times as many
+elements as the Cartan subgroup of `GL₂(ℤ/m)` attached to the reduction of `a` and `b`. -/
+theorem natCard_cartan_zmod_pow (hr : r ≠ 0) (a b : ZMod (m ^ r)) :
+    Nat.card (cartan a b) =
+      m ^ (2 * (r - 1)) *
+        Nat.card (cartan (ZMod.castHom (dvd_pow_self m hr) (ZMod m) a)
+          (ZMod.castHom (dvd_pow_self m hr) (ZMod m) b)) := by
+  rw [natCard_cartan, natCard_cartan, natCard_units_zmod_pow hr]
+
+/-- **The split Cartan subgroup over `ℤ/mʳ`.** If the reduction of the algebra modulo `m` is split,
+`≃ ℤ/m × ℤ/m`, then the Cartan subgroup of `GL₂(ℤ/mʳ)` has `φ(mʳ)²` elements. -/
+theorem natCard_cartan_zmod_pow_of_algEquiv_prod (hr : r ≠ 0) {a b : ZMod (m ^ r)}
+    (e : QuadraticAlgebra (ZMod m) (ZMod.castHom (dvd_pow_self m hr) (ZMod m) a)
+      (ZMod.castHom (dvd_pow_self m hr) (ZMod m) b) ≃ₐ[ZMod m] ZMod m × ZMod m) :
+    Nat.card (cartan a b) = (m ^ r).totient ^ 2 := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hr
+  rw [natCard_cartan_zmod_pow hr, natCard_cartan_of_algEquiv_prod e, Nat.card_eq_fintype_card,
+    ZMod.card_units_eq_totient, Nat.totient_pow_succ, Nat.add_sub_cancel]
+  ring
+
+/-- **The ramified Cartan subgroup over `ℤ/mʳ`.** If the defining polynomial reduces modulo `m` to
+`(X - x)²`, then the Cartan subgroup of `GL₂(ℤ/mʳ)` has `φ(mʳ) · mʳ` elements, as many as the
+units of the dual numbers over `ℤ/mʳ`. This applies to an imaginary quadratic order modulo `pʳ`
+for a prime `p` dividing its discriminant. -/
+theorem natCard_cartan_zmod_pow_of_double_root (hr : r ≠ 0) {a b : ZMod (m ^ r)} (x : ZMod m)
+    (ha : ZMod.castHom (dvd_pow_self m hr) (ZMod m) a = -x ^ 2)
+    (hb : ZMod.castHom (dvd_pow_self m hr) (ZMod m) b = 2 * x) :
+    Nat.card (cartan a b) = (m ^ r).totient * m ^ r := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hr
+  rw [natCard_cartan_zmod_pow hr, natCard_cartan_of_double_root x ha hb, Nat.card_eq_fintype_card,
+    ZMod.card_units_eq_totient, Nat.card_zmod, Nat.totient_pow_succ, Nat.add_sub_cancel]
+  ring
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **The non-split Cartan subgroup over `ℤ/pʳ`.** If the defining polynomial `X² - bX - a` has no
+root modulo the prime `p`, so that the algebra reduces to the field `𝔽_{p²}` modulo `p`, then the
+Cartan subgroup of `GL₂(ℤ/pʳ)` has `p^(2(r - 1)) · (p² - 1)` elements. -/
+theorem natCard_cartan_zmod_prime_pow_of_no_root (hr : r ≠ 0) {a b : ZMod (p ^ r)}
+    (h : ∀ x : ZMod p, x ^ 2 ≠ ZMod.castHom (dvd_pow_self p hr) (ZMod p) a +
+      ZMod.castHom (dvd_pow_self p hr) (ZMod p) b * x) :
+    Nat.card (cartan a b) = p ^ (2 * (r - 1)) * (p ^ 2 - 1) := by
+  have : Fact (∀ x : ZMod p, x ^ 2 ≠ ZMod.castHom (dvd_pow_self p hr) (ZMod p) a +
+      ZMod.castHom (dvd_pow_self p hr) (ZMod p) b * x) := ⟨h⟩
+  rw [natCard_cartan_zmod_pow hr, natCard_cartan_of_no_root, Nat.card_zmod]
+
+/-- **The extended non-split Cartan subgroup over `ℤ/pʳ`.** If `X² - bX - a` has no root modulo the
+prime `p`, then the extended Cartan subgroup of `GL₂(ℤ/pʳ)` has `2 p^(2(r - 1)) (p² - 1)` elements,
+twice the order of the Cartan subgroup. No assumption on `p` is needed: when `2 = 0` and `b = 0`
+in `ℤ/pʳ`, that is `pʳ = 2` and `b = 0`, the polynomial `X² - a` has the root `a` in `𝔽₂`. -/
+theorem natCard_extendedCartan_zmod_prime_pow_of_no_root (hr : r ≠ 0) {a b : ZMod (p ^ r)}
+    (h : ∀ x : ZMod p, x ^ 2 ≠ ZMod.castHom (dvd_pow_self p hr) (ZMod p) a +
+      ZMod.castHom (dvd_pow_self p hr) (ZMod p) b * x) :
+    Nat.card (extendedCartan a b) = 2 * (p ^ (2 * (r - 1)) * (p ^ 2 - 1)) := by
+  rw [natCard_extendedCartan, ← natCard_cartan, natCard_cartan_zmod_prime_pow_of_no_root hr h]
+  rintro ⟨h2, rfl⟩
+  -- Reducing `2 = 0` modulo `p` forces `p = 2`, where every element is a root of `X² - X`.
+  have hp : p = 2 := by
+    have h2p : (2 : ZMod p) = 0 := by
+      simpa only [map_ofNat, map_zero] using congr(ZMod.castHom (dvd_pow_self p hr) (ZMod p) $h2)
+    refine (Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp ?_
+    exact (ZMod.natCast_eq_zero_iff 2 p).mp (by exact_mod_cast h2p)
+  set x := ZMod.castHom (dvd_pow_self p hr) (ZMod p) a
+  have hx : x ^ 2 = x := by
+    convert ZMod.pow_card x using 2
+    exact hp.symm
+  exact h x (by simp [hx])
+
+end ZModPow
 
 end QuadraticAlgebra

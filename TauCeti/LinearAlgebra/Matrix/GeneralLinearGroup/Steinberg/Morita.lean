@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.K2
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.UniversalCentralExtension
 
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Morita invariance of the Steinberg group and of algebraic `K₂`

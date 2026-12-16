@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Topology.Algebra.Support
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Continuous Hermitian metrics on vector bundles
@@ -42,6 +44,10 @@ vector bundle.
 
 * `ContinuousWithinAt.norm_bundle_of_continuousFiberNorm`: the fibre norm of a continuous map
   into the fibres is continuous, with `ContinuousAt`, `ContinuousOn` and `Continuous` versions.
+* `ContinuousWithinAt.normalize_bundle_of_continuousFiberNorm`: normalizing a continuous map into
+  the fibres to unit length, `v ↦ ‖v‖⁻¹ • v`, keeps it continuous where it does not vanish, with
+  `ContinuousAt`, `ContinuousOn` and `Continuous` versions. For instance a nowhere vanishing
+  continuous vector field normalizes to a continuous field of unit vectors.
 * `ContinuousWithinAt.inner_bundle_of_continuousFiberNorm`: inner products of continuous maps into
   the fibres are continuous, with `ContinuousAt`, `ContinuousOn` and `Continuous` versions.
 * `Bundle.Trivialization.exists_norm_symm_le_and_norm_le_of_isCompact`: with a finite-dimensional
@@ -131,6 +137,49 @@ theorem Continuous.norm_bundle_of_continuousFiberNorm
   ContinuousFiberNorm.continuous_norm.comp hv
 
 end Norm
+
+section Normalize
+
+variable [NormedSpace ℝ F] [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [ContinuousFiberNorm F E] {X : Type*} [TopologicalSpace X] {b : X → B} {v : ∀ y, E (b y)}
+  {s : Set X} {x : X}
+
+/-- Given a map into the fibres of a bundle with a continuous fibre norm, continuous within `s` at
+`x` and nonzero at `x`, its normalization `y ↦ ‖v y‖⁻¹ • v y` to unit length is continuous within
+`s` at `x`. -/
+theorem ContinuousWithinAt.normalize_bundle_of_continuousFiberNorm
+    (hv : ContinuousWithinAt (fun y ↦ (v y : TotalSpace F E)) s x) (hx : v x ≠ 0) :
+    ContinuousWithinAt (fun y ↦ ((NormedSpace.normalize (v y) : E (b y)) : TotalSpace F E)) s x :=
+  -- `NormedSpace.normalize w` is `‖w‖⁻¹ • w` by definition, a fibrewise rescaling of `v`.
+  (VectorBundle.continuous_smul ℝ F E).continuousAt.comp_continuousWithinAt
+    (f := fun y ↦ (‖v y‖⁻¹, (v y : TotalSpace F E)))
+    ((hv.norm_bundle_of_continuousFiberNorm.inv₀ (norm_ne_zero_iff.2 hx)).prodMk hv)
+
+/-- Given a map into the fibres of a bundle with a continuous fibre norm, continuous at `x` and
+nonzero at `x`, its normalization `y ↦ ‖v y‖⁻¹ • v y` to unit length is continuous at `x`. -/
+theorem ContinuousAt.normalize_bundle_of_continuousFiberNorm
+    (hv : ContinuousAt (fun y ↦ (v y : TotalSpace F E)) x) (hx : v x ≠ 0) :
+    ContinuousAt (fun y ↦ ((NormedSpace.normalize (v y) : E (b y)) : TotalSpace F E)) x := by
+  rw [← continuousWithinAt_univ] at hv ⊢
+  exact hv.normalize_bundle_of_continuousFiberNorm hx
+
+/-- Given a map into the fibres of a bundle with a continuous fibre norm, continuous on `s` and
+nonzero on `s`, its normalization `y ↦ ‖v y‖⁻¹ • v y` to unit length is continuous on `s`. -/
+theorem ContinuousOn.normalize_bundle_of_continuousFiberNorm
+    (hv : ContinuousOn (fun y ↦ (v y : TotalSpace F E)) s) (hs : ∀ y ∈ s, v y ≠ 0) :
+    ContinuousOn (fun y ↦ ((NormedSpace.normalize (v y) : E (b y)) : TotalSpace F E)) s :=
+  fun y hy ↦ (hv y hy).normalize_bundle_of_continuousFiberNorm (hs y hy)
+
+/-- **Normalizing a nowhere vanishing section.** Given a continuous map into the fibres of a bundle
+with a continuous fibre norm which vanishes nowhere, its normalization `y ↦ ‖v y‖⁻¹ • v y` is a
+continuous map into the unit vectors of the fibres. -/
+theorem Continuous.normalize_bundle_of_continuousFiberNorm
+    (hv : Continuous fun y ↦ (v y : TotalSpace F E)) (h : ∀ y, v y ≠ 0) :
+    Continuous fun y ↦ ((NormedSpace.normalize (v y) : E (b y)) : TotalSpace F E) :=
+  continuous_iff_continuousAt.2 fun y ↦
+    hv.continuousAt.normalize_bundle_of_continuousFiberNorm (h y)
+
+end Normalize
 
 section Compact
 

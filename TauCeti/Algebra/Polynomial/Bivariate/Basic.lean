@@ -172,6 +172,25 @@ theorem aevalAeval_eq_eval₂ {R A : Type*} [CommSemiring R] [CommSemiring A] [A
   | add p q hp hq => simp only [map_add, hp, hq, eval₂_add]
   | monomial n a => simp [← C_mul_X_pow_eq_monomial]
 
+/-- In an algebra tower, evaluating the coefficient polynomials in the intermediate algebra
+and the resulting univariate polynomial in the top algebra gives bivariate evaluation. -/
+theorem aeval_map_aeval {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+    (x : A) (y : B) (p : R[X][Y]) :
+    aeval y (p.map (aeval x : R[X] →ₐ[R] A).toRingHom) =
+      aevalAeval (algebraMap A B x) y p := by
+  rw [aeval_def, eval₂_map, aevalAeval_eq_eval₂]
+  congr 1
+  exact RingHom.ext fun q ↦ (aeval_algHom_apply (IsScalarTower.toAlgHom R A B) x q).symm
+
+/-- Algebra homomorphisms commute with evaluation in both variables. -/
+theorem aevalAeval_algHom_apply {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) (x y : A) (p : R[X][Y]) :
+    aevalAeval (g x) (g y) p = g (aevalAeval x y p) := by
+  suffices h : aevalAeval (g x) (g y) = g.comp (aevalAeval x y) from DFunLike.congr_fun h p
+  apply (aevalAevalEquiv R B).symm.injective
+  simp [aevalAevalEquiv_symm_apply]
+
 /-- The bivariate-to-multivariate equivalence commutes with coefficient maps. -/
 @[simp]
 theorem Bivariate.equivMvPolynomial_symm_map {R S : Type*} [CommSemiring R] [CommSemiring S]

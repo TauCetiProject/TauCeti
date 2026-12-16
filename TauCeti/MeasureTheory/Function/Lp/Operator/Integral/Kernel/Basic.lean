@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.HilbertSchmidt
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
 # Integral operators of functions
@@ -177,8 +177,7 @@ theorem isKernelOperatorL2_zero_indicator_diagonal [MeasurableEq α] {ν : Measu
     [NullSingletonClass ν] :
     IsKernelOperatorL2 (0 : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) ((Set.diagonal α).indicator 1) := by
   refine isKernelOperatorL2_zero.congr_kernel ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero (μ := μ)
-    (ν := ν) measurable_id)] with p hp
-  simp [Set.indicator_of_notMem fun h : p ∈ Set.diagonal α ↦ hp h.symm]
+  filter_upwards [Measure.ae_fst_ne_snd_prod μ ν] with p hp
+  simp [Set.indicator_of_notMem fun h : p ∈ Set.diagonal α ↦ hp h]
 
 end TauCeti

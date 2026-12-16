@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # The order of vanishing of a multivariate polynomial at a point
@@ -92,6 +93,12 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
   `MvPolynomial.coeff_taylor_snoc`: moving the last variable `Xₙ` into the coefficients turns the
   Taylor shift at `Fin.snoc α β` into the Taylor shift at the first coordinates `α`, followed by
   the univariate Taylor shift at `β` of each coefficient.
+* `MvPolynomial.optionEquivLeft_taylor_elim_zero`, `MvPolynomial.coeff_taylor_elim_zero_optionElim`:
+  moving the variable `X none` into the coefficients turns the Taylor shift at a point of the
+  hypersurface `X none = 0` into the coefficientwise Taylor shift.
+* `MvPolynomial.orderAt_elim_zero`, `MvPolynomial.natCast_le_orderAt_elim_zero_iff`: on the
+  hypersurface `X none = 0`, the order of `p` is the least value of `q` plus the order of the
+  coefficient of `X none ^ q`.
 
 ## References
 
@@ -295,6 +302,26 @@ theorem coeff_taylor_snoc {n : ℕ} (α : Fin n → R) (β : R) (f : MvPolynomia
   rw [← optionEquivRight_rename_finSuccEquivLast_coeff_coeff,
     optionEquivRight_rename_finSuccEquivLast_taylor, coeff_map]
   simp
+
+/-- Moving the variable `X none` into the coefficients commutes with the Taylor shift at a point
+whose `none`-coordinate is zero: the remaining variables are shifted coefficientwise. -/
+theorem optionEquivLeft_taylor_elim_zero (a : σ → R) (p : MvPolynomial (Option σ) R) :
+    optionEquivLeft R σ (taylor (fun x ↦ x.elim 0 a) p) =
+      (optionEquivLeft R σ p).map (taylor a : MvPolynomial σ R →+* MvPolynomial σ R) := by
+  induction p using MvPolynomial.induction_on with
+  | C r => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp => cases i <;> simp [hp, Polynomial.map_mul]
+
+/-- The Taylor coefficients of `p` at a point with `none`-coordinate zero, read off after moving
+`X none` into the coefficients: the coefficient of `X none ^ q * Xᵘ` is the coefficient of `Xᵘ`
+in the Taylor shift of the `q`-th coefficient of `p` in `X none`. -/
+theorem coeff_taylor_elim_zero_optionElim (a : σ → R) (p : MvPolynomial (Option σ) R)
+    (u : σ →₀ ℕ) (q : ℕ) :
+    (taylor (fun x ↦ x.elim 0 a) p).coeff (u.optionElim q) =
+      (taylor a ((optionEquivLeft R σ p).coeff q)).coeff u := by
+  rw [← optionEquivLeft_coeff_coeff, optionEquivLeft_taylor_elim_zero, Polynomial.coeff_map,
+    AlgHom.coe_toRingHom]
 
 /-- A Taylor shift over a commutative semiring is zero exactly when the original polynomial
 is zero. -/
@@ -668,6 +695,40 @@ theorem orderAt_le_totalDegree (hp : p ≠ 0) (a : σ → R) : p.orderAt a ≤ p
   calc p.orderAt a ≤ d.degree := orderAt_le hd
     _ ≤ p.totalDegree := by
       exact_mod_cast (le_totalDegree (mem_support_iff.2 hd)).trans (totalDegree_taylor_le a p)
+
+/-- The order of `p` at a point on the hypersurface `X none = 0` is the least value of `q` plus
+the order of the coefficient of `X none ^ q`. -/
+theorem orderAt_elim_zero (p : MvPolynomial (Option σ) R) (a : σ → R) :
+    p.orderAt (fun x ↦ x.elim 0 a) =
+      ⨅ q : ℕ, (q + ((optionEquivLeft R σ p).coeff q).orderAt a) := by
+  -- For a fixed `q`, the bound `n ≤ q + ord(c)` tests the Taylor coefficients of `c` shifted
+  -- by `q` in degree.
+  have key (c : MvPolynomial σ R) (q : ℕ) (n : ℕ∞) :
+      n ≤ q + c.orderAt a ↔ ∀ u : σ →₀ ℕ, (q + u.degree : ℕ∞) < n → (taylor a c).coeff u = 0 := by
+    rw [← tsub_le_iff_left, le_orderAt_iff]
+    exact forall_congr' fun u ↦ by rw [(ENat.addLECancellable_natCast q).lt_tsub_iff_left]
+  refine eq_of_forall_le_iff fun n ↦ ?_
+  simp only [le_iInf_iff, key, le_orderAt_iff]
+  constructor
+  · intro h q u hu
+    rw [← coeff_taylor_elim_zero_optionElim]
+    exact h _ (by rwa [degree_optionElim, Nat.cast_add])
+  · intro h d hd
+    rw [← optionElim_some d, coeff_taylor_elim_zero_optionElim]
+    exact h _ _ (by rwa [← Nat.cast_add, ← degree_optionElim, optionElim_some])
+
+/-- At a point on the hypersurface `X none = 0`, `p` has order at least `d` exactly when, for
+each `q < d`, the coefficient of `X none ^ q` has order at least `d - q`. -/
+theorem natCast_le_orderAt_elim_zero_iff (p : MvPolynomial (Option σ) R) (a : σ → R) (d : ℕ) :
+    (d : ℕ∞) ≤ p.orderAt (fun x ↦ x.elim 0 a) ↔
+      ∀ q < d, ((d - q : ℕ) : ℕ∞) ≤ ((optionEquivLeft R σ p).coeff q).orderAt a := by
+  rw [orderAt_elim_zero, le_iInf_iff]
+  refine forall_congr' fun q ↦ ?_
+  rw [← tsub_le_iff_left, ← ENat.natCast_sub]
+  refine ⟨fun h _ ↦ h, fun h ↦ ?_⟩
+  by_cases hq : q < d
+  · exact h hq
+  · simp [Nat.sub_eq_zero_of_le (not_lt.mp hq)]
 
 end CommSemiring
 

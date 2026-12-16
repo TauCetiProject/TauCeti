@@ -54,7 +54,9 @@ of these pieces over the cutoffs meeting `K`
   set is the sum of the chart extensions of its localizations along chart cutoffs.
 * `TauCeti.baseSetChart`: the chart at a point restricted to the base set of the trivialization
   there and read in the model space, with `TauCeti.coe_baseSetChart`,
-  `TauCeti.eqOn_baseSetChart_extChartAt` and its target `TauCeti.baseSetChart_target`.
+  `TauCeti.eqOn_baseSetChart_extChartAt` and its target `TauCeti.baseSetChart_target`. On a
+  manifold modelled on the normed space itself it lies in the maximal atlas
+  (`TauCeti.baseSetChart_mem_maximalAtlas`).
 * `TauCeti.exists_chart_source_subset_baseSet`: on a boundaryless manifold, every point lies in a
   smooth chart into the model space with smooth inverse, inside the base set of the trivialization
   at that point.
@@ -452,3 +454,25 @@ theorem ChartTestData.chartTestSection_def (p : ChartTestData I F V n) :
 end ChartTestData
 
 end ContMDiffSection
+
+namespace TauCeti
+
+variable {E M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace M] [ChartedSpace E M] [TopologicalSpace F]
+  (V : M → Type*) [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V]
+
+/-- On a manifold modelled on the normed space `E` itself, `baseSetChart F 𝓘(ℝ, E) V x` belongs to
+the maximal atlas: it is the chart at `x` restricted to the base set of the trivialization at
+`x`. -/
+theorem baseSetChart_mem_maximalAtlas {n : ℕ∞ω} [IsManifold 𝓘(ℝ, E) n M] (x : M) :
+    baseSetChart F 𝓘(ℝ, E) V x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M :=
+  (contDiffGroupoid n 𝓘(ℝ, E)).mem_maximalAtlas_of_eqOnSource
+    (e := (chartAt E x).restr (trivializationAt F V x).baseSet)
+    ⟨by rw [baseSetChart_source,
+      OpenPartialHomeomorph.restr_source' _ _ (trivializationAt F V x).open_baseSet],
+      fun y _ ↦ by simp [coe_baseSetChart]⟩
+    (restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x)
+      (trivializationAt F V x).open_baseSet)
+
+end TauCeti

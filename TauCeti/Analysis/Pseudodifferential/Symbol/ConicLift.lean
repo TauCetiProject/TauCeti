@@ -544,7 +544,7 @@ open MeasureTheory FourierTransform
 open scoped SchwartzMap
 
 /-- For `m ≥ 0` the slices `ξ ↦ p(P x, P ξ)` of the uncut lift are bounded by `C ⟨ξ⟩ ^ m`. -/
-private theorem exists_norm_coefficient_comp_prodMap_le (hm : 0 ≤ m) (p : Symbol n V W m)
+theorem exists_norm_coefficient_comp_prodMap_le (hm : 0 ≤ m) (p : Symbol n V W m)
     (x : CoordinateSpace N) :
     ∃ C, 0 ≤ C ∧ ∀ ξ, ‖p.coefficient (P x, P ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   obtain ⟨D, hD0, hD⟩ :=
@@ -556,59 +556,6 @@ private theorem exists_norm_coefficient_comp_prodMap_le (hm : 0 ≤ m) (p : Symb
         gcongr
         exact one_add_norm_sq_rpow_le_mul_of_norm_le_mul hm (P.le_opNorm ξ)
     _ = D * (1 + ‖P‖ ^ 2) ^ (m / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by rw [mul_assoc]
-
-/-- The position slices of the cutoff error `p(P y, P ξ) - c(ξ) p(P y, P ξ)` are smooth. -/
-private theorem contDiff_coefficient_comp_sub_conicLift (p : Symbol n V W m) (χ : ConicCutoff)
-    (φ : FrequencyCutoff (CoordinateSpace N)) (hε : ε ≠ 0) (hR : 1 ≤ R) (ξ : CoordinateSpace N) :
-    ContDiff ℝ ∞ fun y ↦
-      p.coefficient (P y, P ξ) - (p.conicLift P χ φ hε hR).coefficient (y, ξ) :=
-  (p.contDiff_coefficient.comp (P.contDiff.prodMk contDiff_const)).sub
-    ((p.conicLift P χ φ hε hR).contDiff_coefficient.comp (contDiff_id.prodMk contDiff_const))
-
-/-- **Position derivatives of the localized cutoff error.** For `m ≥ 0`, a smooth compactly
-supported `ψ` and `L : ℕ` there is a constant `A` such that the position derivatives of order at
-most `L` of `ψ(x) (p(P x, P ξ) - c(ξ) p(P x, P ξ))` are at most `A ε ^ m ⟨ξ⟩ ^ m` on the support
-of `ψ`, uniformly in the cutoffs, `ε > 0` and `R ≥ max 1 ε⁻¹`. -/
-private theorem exists_norm_iteratedFDeriv_smul_sub_conicLift_le (hm : 0 ≤ m)
-    (p : Symbol n V W m) {ψ : CoordinateSpace N → ℝ} (hψ : ContDiff ℝ ∞ ψ)
-    (hψc : HasCompactSupport ψ) (L : ℕ) :
-    ∃ A, 0 ≤ A ∧ ∀ (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace N)) {ε R : ℝ}
-      (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R → ∀ l ≤ L, ∀ x ∈ tsupport ψ, ∀ ξ,
-        ‖iteratedFDeriv ℝ l (fun y ↦ ψ y • (p.coefficient (P y, P ξ) -
-            (p.conicLift P χ φ hε.ne' hR₁).coefficient (y, ξ))) x‖ ≤
-          A * ε ^ m * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  -- Bounds for the derivatives of `ψ` and for the position derivatives of the cutoff error.
-  choose B hB using fun i : ℕ ↦ (hψ.continuous_iteratedFDeriv (m := i) (by exact_mod_cast le_top))
-    |>.bounded_above_of_compact_support (hψc.iteratedFDeriv i)
-  have hB0 (i : ℕ) : 0 ≤ B i := (norm_nonneg _).trans (hB i 0)
-  choose D hD0 hD using fun w : List (Fin N) ↦
-    exists_norm_mixedDeriv_sub_conicLift_le P hm p (hψc : IsCompact (tsupport ψ)) w
-  -- The Leibniz rule bounds the `l`-th derivative by `T l ε ^ m ⟨ξ⟩ ^ m`.
-  set T : ℕ → ℝ := fun l ↦ ∑ i ∈ Finset.range (l + 1),
-    (l.choose i : ℝ) * B i * ∑ w : Fin (l - i) → Fin N, D (List.ofFn w)
-  have hT0 (l : ℕ) : 0 ≤ T l :=
-    Finset.sum_nonneg fun i _ ↦ mul_nonneg (mul_nonneg (by positivity) (hB0 i))
-      (Finset.sum_nonneg fun w _ ↦ hD0 _)
-  refine ⟨∑ l ∈ Finset.range (L + 1), T l, Finset.sum_nonneg fun l _ ↦ hT0 l,
-    fun χ φ ε R hε hR₁ hR l hl x hx ξ ↦ ?_⟩
-  have hg := contDiff_coefficient_comp_sub_conicLift P p χ φ hε.ne' hR₁ ξ
-  refine (norm_iteratedFDeriv_smul_le hψ hg x (by exact_mod_cast le_top)).trans ?_
-  calc _ ≤ ∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * B i *
-        ∑ w : Fin (l - i) → Fin N, D (List.ofFn w) * ε ^ m * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-        refine Finset.sum_le_sum fun i _ ↦ mul_le_mul
-          (mul_le_mul_of_nonneg_left (hB i x) (by positivity)) ?_ (norm_nonneg _)
-          (mul_nonneg (by positivity) (hB0 i))
-        -- The derivatives of the error along words are its mixed position derivatives.
-        refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (contDiff_infty.1 hg _) x).trans
-          (Finset.sum_le_sum fun w _ ↦ ?_)
-        simpa only [mixedDeriv_def, coordinateDeriv_nil] using
-          hD (List.ofFn w) χ φ hε hR₁ hR x hx ξ
-    _ = T l * (ε ^ m * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) := by
-        simp only [T, Finset.sum_mul, mul_assoc]
-    _ ≤ (∑ l ∈ Finset.range (L + 1), T l) * (ε ^ m * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) := by
-        gcongr
-        exact Finset.single_le_sum (fun l _ ↦ hT0 l) (Finset.mem_range.2 (Nat.lt_succ_of_le hl))
-    _ = _ := by ring
 
 /-- **The Sobolev estimate of the cutoff error.** Let `p` be a symbol of order `m ≥ 0` on `ℝⁿ`,
 `P : ℝᴺ → ℝⁿ` linear and `ψ` a smooth compactly supported function on `ℝᴺ`. For every real `s`
@@ -634,44 +581,32 @@ theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le 
             2 volume ≤
           ENNReal.ofReal (C * ε ^ m) *
             eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
-  -- The position derivatives of the localized error are `O(ε ^ m ⟨ξ⟩ ^ m)`, and the weighted
+  -- The position derivatives of the cutoff error are `O(ε ^ m ⟨ξ⟩ ^ m)`, and the weighted
   -- Fourier–Schur estimate needs no frequency derivatives, which are not bounded uniformly in `ε`.
-  obtain ⟨C₀, hC₀, hFS⟩ :=
-    exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le_of_norm_iteratedFDeriv_le
-      (V := V) (W := W) (hψc : IsCompact (tsupport ψ)) m s
-  obtain ⟨A, hA0, hA⟩ :=
-    exists_norm_iteratedFDeriv_smul_sub_conicLift_le P hm p hψ hψc (⌈|s - m|⌉₊ + N + 1)
-  refine ⟨C₀ * A, mul_nonneg hC₀ hA0, fun χ φ ε R hε hR₁ hR u ↦ ?_⟩
-  set d : CoordinateSpace N × CoordinateSpace N → V →L[ℂ] W := fun q ↦
-    ψ q.1 • (p.coefficient (P q.1, P q.2) - (p.conicLift P χ φ hε.ne' hR₁).coefficient q)
-  have hd : Continuous d :=
-    (hψ.continuous.comp continuous_fst).smul
-      ((p.contDiff_coefficient.continuous.comp (P.prodMap P).continuous).sub
-        (p.conicLift P χ φ hε.ne' hR₁).contDiff_coefficient.continuous)
-  have hdsmooth (ξ : CoordinateSpace N) : ContDiff ℝ (⌈|s - m|⌉₊ + N + 1 : ℕ) fun x ↦ d (x, ξ) :=
-    (hψ.smul (contDiff_coefficient_comp_sub_conicLift P p χ φ hε.ne' hR₁ ξ)).of_le
-      (by exact_mod_cast le_top)
-  have hdK (x : CoordinateSpace N) (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace N) :
-      d (x, ξ) = 0 := by
-    simp [d, image_eq_zero_of_notMem_tsupport hx]
-  -- Localizing the cutoff error localizes the difference of the two quantizations.
-  have hOp : (fun x ↦ ψ x • (quantizeSchwartzValue (p.coefficient ∘ P.prodMap P) u x -
-      quantizeSchwartzValue (p.conicLift P χ φ hε.ne' hR₁).coefficient u x)) =
-        quantizeSchwartzValue d u := funext fun x ↦ by
+  choose D _ hD using fun α : List (Fin N) ↦
+    exists_norm_mixedDeriv_sub_conicLift_le P hm p (hψc : IsCompact (tsupport ψ)) α
+  obtain ⟨C, hC, hFS⟩ :=
+    exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le
+      (V := V) (W := W) hψ hψc m s D
+  refine ⟨C, hC, fun χ φ ε R hε hR₁ hR u ↦ ?_⟩
+  set g : CoordinateSpace N × CoordinateSpace N → V →L[ℂ] W := fun q ↦
+    p.coefficient (P q.1, P q.2) - (p.conicLift P χ φ hε.ne' hR₁).coefficient q
+  have hg : ContDiff ℝ ∞ g := (p.contDiff_coefficient.comp (P.prodMap P).contDiff).sub
+    (p.conicLift P χ φ hε.ne' hR₁).contDiff_coefficient
+  -- The difference of the two quantizations is the quantization of the cutoff error.
+  have hOp (x : CoordinateSpace N) :
+      quantizeSchwartzValue (p.coefficient ∘ P.prodMap P) u x -
+        quantizeSchwartzValue (p.conicLift P χ φ hε.ne' hR₁).coefficient u x =
+      quantizeSchwartzValue g u x := by
     obtain ⟨C₁, -, hC₁⟩ := exists_norm_coefficient_comp_prodMap_le P hm p x
     obtain ⟨C₂, -, hC₂⟩ := (p.conicLift P χ φ hε.ne' hR₁).exists_bound_coefficient_slice x
-    rw [eq_comm, quantizeSchwartzValue_congr_left (a := d) (b := fun q ↦ (ψ q.1 : ℂ) •
-        (p.coefficient ∘ P.prodMap P - (p.conicLift P χ φ hε.ne' hR₁).coefficient) q)
-        (fun ξ ↦ by simp [d, Complex.coe_smul]),
-      quantizeSchwartzValue_comp_fst_smul_left (fun y ↦ (ψ y : ℂ)),
-      quantizeSchwartzValue_sub_left (a := p.coefficient ∘ P.prodMap P)
-        (p.contDiff_coefficient.continuous.comp
-          ((P.prodMap P).continuous.comp (Continuous.prodMk_right x))).aestronglyMeasurable hC₁
-        ((p.conicLift P χ φ hε.ne' hR₁).continuous_coefficient_slice x).aestronglyMeasurable hC₂,
-      Complex.coe_smul]
-  rw [hOp]
-  refine (hFS d (A * ε ^ m) hd hdsmooth hdK (hA χ φ hε hR₁ hR) u).trans_eq ?_
-  rw [mul_assoc]
+    exact (quantizeSchwartzValue_sub_left (a := p.coefficient ∘ P.prodMap P)
+      (p.contDiff_coefficient.continuous.comp
+        ((P.prodMap P).continuous.comp (Continuous.prodMk_right x))).aestronglyMeasurable hC₁
+      ((p.conicLift P χ φ hε.ne' hR₁).continuous_coefficient_slice x).aestronglyMeasurable hC₂
+      u).symm
+  simp_rw [hOp]
+  exact hFS g (ε ^ m) hg (by positivity) (fun α x hx ξ ↦ hD α χ φ hε hR₁ hR x hx ξ) u
 
 end Sobolev
 

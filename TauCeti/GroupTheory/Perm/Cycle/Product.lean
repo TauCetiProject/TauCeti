@@ -9,6 +9,8 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
 public import TauCeti.GroupTheory.Perm.ComputedCycleType
 import Mathlib.Dynamics.PeriodicPts.Lemmas
+import TauCeti.GroupTheory.Perm.Cycle.InsertLast
+import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
 /-!
 # Products along the cycles of a permutation
@@ -32,6 +34,12 @@ the cycle term is unchanged by relabelling the entries.
   of the cycles of `σ`.
 * `TauCeti.cycleTerm_conj`: for `T(ab) = T(ba)`, relabelling the entries does not change the
   cycle term.
+* `Equiv.Perm.cycleProduct_comp`, `TauCeti.cycleTerm_comp`: cycle products and cycle terms are
+  compatible with monoid homomorphisms applied to the entries.
+* `TauCeti.cycleTerm_snoc_eq_mul_cycleTerm`, `TauCeti.cycleTerm_snoc_eq_cycleTerm_update`: the
+  cycle term of a permutation of `Fin (n + 1)` in terms of the permutation of `Fin n` obtained by
+  deleting the last point from its cycle. If the last point is fixed, its entry `y` contributes
+  the factor `T y`; if it sits just before `k`, it multiplies the entry at `k` by `y` on the left.
 
 ## References
 
@@ -102,8 +110,7 @@ theorem map_cycleProduct_apply {β : Type*} {T : R → β} (hT : ∀ a b, T (a *
     (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) :
     T (σ.cycleProduct x (σ i)) = T (σ.cycleProduct x i) := by
   have hi : i ∈ periodicPts σ := σ.injective.mem_periodicPts i
-  obtain ⟨m, hm⟩ :=
-    Nat.exists_eq_add_one_of_ne_zero (minimalPeriod_pos_of_mem_periodicPts hi).ne'
+  obtain ⟨m, hm⟩ := σ.exists_minimalPeriod_eq_succ i
   have hm' : minimalPeriod σ (σ i) = m + 1 := (minimalPeriod_apply hi).trans hm
   have hper : (σ ^ (m + 1)) i = i := by
     rw [← hm, ← iterate_eq_pow]
@@ -121,6 +128,31 @@ theorem map_cycleProduct_eq_of_sameCycle {β : Type*} {T : R → β}
   induction k with
   | zero => simp
   | succ k ih => rw [pow_succ', mul_apply, map_cycleProduct_apply hT, ih]
+
+/-- A monoid homomorphism applied entrywise maps cycle products to cycle products. -/
+theorem cycleProduct_comp {R' F : Type*} [Monoid R'] [FunLike F R R'] [MonoidHomClass F R R']
+    (f : F) (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) :
+    σ.cycleProduct (f ∘ x) i = f (σ.cycleProduct x i) := by
+  simp [cycleProduct_def, map_list_prod, List.map_ofFn, Function.comp_def]
+
+/-- Changing the entries off the orbit of `i` does not change the cycle product at `i`. -/
+theorem cycleProduct_congr {σ : Perm (Fin n)} {x x' : Fin n → R} {i : Fin n}
+    (h : ∀ j : ℕ, x ((σ ^ j) i) = x' ((σ ^ j) i)) : σ.cycleProduct x i = σ.cycleProduct x' i := by
+  simp only [cycleProduct_def, h]
+
+/-- Multiplying the entry at `i` by `a` on the left multiplies the cycle product read from `i` by
+`a` on the left. -/
+theorem cycleProduct_update_mul_self (σ : Perm (Fin n)) (x : Fin n → R) (a : R) (i : Fin n) :
+    σ.cycleProduct (update x i (a * x i)) i = a * σ.cycleProduct x i := by
+  obtain ⟨p, hp⟩ := σ.exists_minimalPeriod_eq_succ i
+  have htail (j : Fin p) :
+      update x i (a * x i) ((σ ^ (j + 1 : ℕ)) i) = x ((σ ^ (j + 1 : ℕ)) i) :=
+    update_of_ne (pow_apply_ne_self_of_pos_of_lt_minimalPeriod (Nat.succ_ne_zero _)
+      (by rw [hp]; omega)) _ _
+  rw [cycleProduct_def, cycleProduct_def, List.ofFn_congr hp, List.ofFn_congr hp,
+    List.ofFn_succ, List.ofFn_succ, List.prod_cons, List.prod_cons, ← mul_assoc]
+  simp only [Fin.val_cast, Fin.val_succ, htail, Fin.coe_ofNat_eq_mod, Nat.zero_mod]
+  rw [pow_zero, one_apply, update_self]
 
 end Equiv.Perm
 
@@ -182,5 +214,70 @@ theorem cycleTerm_conj {T : R → A} (hT : ∀ a b, T (a * b) = T (b * a))
     have hj : τ⁻¹ (τ j) = j := by simp
     rw [Perm.cycleProduct_conj, hj]
     exact Perm.map_cycleProduct_eq_of_sameCycle hT x (σ.sameCycle_cycleMin j)
+
+/-- Applying a monoid homomorphism `f` to the entries before taking the cycle term of `T` is
+taking the cycle term of `T ∘ f`. -/
+theorem cycleTerm_comp {R' F : Type*} [Monoid R'] [FunLike F R R'] [MonoidHomClass F R R']
+    (T : R' → A) (f : F) (σ : Perm (Fin n)) (x : Fin n → R) :
+    cycleTerm T σ (f ∘ x) = cycleTerm (T ∘ f) σ x := by
+  simp [cycleTerm_def, Perm.cycleProduct_comp]
+
+section Insert
+
+/-! ### Adding a last point to a permutation
+
+A permutation `τ` of `Fin (n + 1)` restricts to a permutation `σ` of `Fin n` by deleting the last
+point `Fin.last n` from its cycle. Either that point is fixed by `τ`, or it sits in the cycle of
+`σ` just before some `k`. In the second case the cycles of `τ` are those of `σ` with the last point
+inserted, and their least elements are the same (`TauCeti.GroupTheory.Perm.Cycle.InsertLast`). -/
+
+variable {σ : Perm (Fin n)} {τ : Perm (Fin (n + 1))} {k : Fin n}
+
+private theorem cycleProduct_castSucc_of_forall (x : Fin (n + 1) → R)
+    {i : Fin n} (h : ∀ j : ℕ, τ ((σ ^ j) i).castSucc = ((σ ^ (j + 1)) i).castSucc) :
+    τ.cycleProduct x i.castSucc = σ.cycleProduct (x ∘ Fin.castSucc) i := by
+  rw [Perm.cycleProduct_def, Perm.cycleProduct_def,
+    List.ofFn_congr (Perm.minimalPeriod_castSucc_of_forall h)]
+  simp [Perm.pow_apply_castSucc_of_forall h]
+
+private theorem cycleProduct_last_of_insert (x : Fin (n + 1) → R)
+    (hc : ∀ i, τ i.castSucc = if σ i = k then Fin.last n else (σ i).castSucc)
+    (hl : τ (Fin.last n) = k.castSucc) :
+    τ.cycleProduct x (Fin.last n) = x (Fin.last n) * σ.cycleProduct (x ∘ Fin.castSucc) k := by
+  rw [Perm.cycleProduct_def, Perm.cycleProduct_def,
+    List.ofFn_congr (Perm.minimalPeriod_last_of_insert hc hl), List.ofFn_succ, List.prod_cons]
+  congr 2
+  exact List.ofFn_inj.mpr (funext fun j ↦ by simp [Perm.pow_succ_apply_last_of_insert hc hl j.isLt])
+
+/-- Inserting a new last point into `σ` just before `k`: the cycle term at `Fin.snoc x y`
+is the cycle term of `σ` at the tuple in which `x k` is replaced by `y * x k`. -/
+theorem cycleTerm_snoc_eq_cycleTerm_update {T : R → A} (hT : ∀ a b, T (a * b) = T (b * a))
+    (hc : ∀ i, τ i.castSucc = if σ i = k then Fin.last n else (σ i).castSucc)
+    (hl : τ (Fin.last n) = k.castSucc) (x : Fin n → R) (y : R) :
+    cycleTerm T τ (Fin.snoc x y) = cycleTerm T σ (update x k (y * x k)) := by
+  rw [cycleTerm_def, Perm.filter_isCycleMin_of_insert hc hl, Finset.prod_map, cycleTerm_def]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  simp only [Fin.coe_castSuccEmb]
+  by_cases hki : σ.SameCycle k i
+  · rw [Perm.map_cycleProduct_eq_of_sameCycle hT _
+      ((Perm.sameCycle_last_castSucc_iff_of_insert hc hl i).mpr hki).symm,
+      cycleProduct_last_of_insert _ hc hl, Perm.map_cycleProduct_eq_of_sameCycle hT _ hki.symm,
+      Perm.cycleProduct_update_mul_self, Fin.snoc_last, Fin.snoc_comp_castSucc]
+  · rw [cycleProduct_castSucc_of_forall _ (Perm.apply_castSucc_pow_apply_of_insert hc hki),
+      Fin.snoc_comp_castSucc]
+    refine congrArg T (Perm.cycleProduct_congr fun j ↦ (update_of_ne (fun h ↦ hki ?_) _ _).symm)
+    exact Perm.SameCycle.symm ⟨(j : ℤ), by simpa using h⟩
+
+/-- Adding a new fixed last point to `σ`: the cycle term at `Fin.snoc x y` is `T y` times the
+cycle term of `σ` at `x`. -/
+theorem cycleTerm_snoc_eq_mul_cycleTerm (T : R → A)
+    (hc : ∀ i, τ i.castSucc = (σ i).castSucc) (hl : τ (Fin.last n) = Fin.last n)
+    (x : Fin n → R) (y : R) :
+    cycleTerm T τ (Fin.snoc x y) = T y * cycleTerm T σ x := by
+  rw [cycleTerm_def, Perm.filter_isCycleMin_of_fix hc hl, Finset.prod_insert (by simp),
+    Finset.prod_map, Perm.cycleProduct_of_isFixedPt _ hl, Fin.snoc_last, cycleTerm_def]
+  simp [cycleProduct_castSucc_of_forall _ (Perm.apply_castSucc_pow_apply_of_fix hc _)]
+
+end Insert
 
 end TauCeti

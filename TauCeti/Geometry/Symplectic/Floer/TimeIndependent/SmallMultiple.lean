@@ -95,29 +95,6 @@ private theorem contDiff_const_mul_comp_snd {W : Type*} [NormedAddCommGroup W] [
     (hH : ContDiff ℝ 3 H) (ε : ℝ) : ContDiff ℝ 1 (uncurry fun (_ : W) (y : V) ↦ ε * H y) :=
   contDiff_const.mul ((hH.of_le (by norm_num)).comp contDiff_snd)
 
-/-- A bound `a` on `dX_H` gives the bound `|ε| a` on `dX_{εH}`. -/
-private theorem norm_fderiv_hamiltonianVectorField_const_mul_le (hH : ContDiff ℝ 3 H)
-    (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a) (ε : ℝ) (x : V) :
-    ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y) x‖ ≤ |ε| * a := by
-  have hX := (ω.contDiff_hamiltonianVectorField (n := 2) hH).differentiable (by norm_num)
-  rw [hamiltonianVectorField_const_mul', fderiv_const_smul (hX x), norm_smul, norm_eq_abs]
-  exact mul_le_mul_of_nonneg_left (ha x) (abs_nonneg ε)
-
-/-- A bound `c` on `d²X_H` gives the bound `|ε| c` on `d²X_{εH}`. -/
-private theorem norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le (hH : ContDiff ℝ 3 H)
-    (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c) (ε : ℝ) (x : V) :
-    ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y)) x‖ ≤ |ε| * c := by
-  have hX := ω.contDiff_hamiltonianVectorField (n := 2) hH
-  have hdX : fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y) =
-      ε • fderiv ℝ (ω.hamiltonianVectorField H) := funext fun y ↦ by
-    rw [hamiltonianVectorField_const_mul', fderiv_const_smul (hX.differentiable (by norm_num) y),
-      Pi.smul_apply]
-  have hddX := (hX.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero x
-  rw [hdX, fderiv_const_smul hddX]
-  refine (ContinuousLinearMap.opNorm_smul_le _ _).trans ?_
-  rw [norm_eq_abs]
-  exact mul_le_mul_of_nonneg_left (hc x) (abs_nonneg ε)
-
 end Scaling
 
 /-! ### The energy of a cylinder of `εH` -/
@@ -156,7 +133,7 @@ private theorem lintegral_floerEnergyDensity_le (hg : ∀ v w, ω v (J w) = ⟪v
         (contDiff_const.mul hH)).differentiable (by norm_num))
       fun x ↦ by
         rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
-        exact (norm_fderiv_hamiltonianVectorField_const_mul_le hH ha ε x).trans (le_max_left _ _)
+        exact (norm_fderiv_hamiltonianVectorField_const_mul_le ha ε x).trans (le_max_left _ _)
   have hyorke : (Real.toNNReal (|ε| * a) : ℝ) * 1 < 2 * π := by
     rw [mul_one, Real.coe_toNNReal']
     exact max_lt hε (by positivity)
@@ -365,8 +342,8 @@ private theorem exists_pos_forall_eq_comp_fst_and_hasDerivAt_gradient
     simp only [floerEnergyDensity_def, hD]
   have hfl' (z : ℝ × ℝ) := hD z ▸ hfl z
   obtain ⟨ha', hcM, hM⟩ := h hε hu hper huK hfl' (by simpa only [← hdens] using hE)
-  have ha := norm_fderiv_hamiltonianVectorField_const_mul_le hH' (fun x ↦ (hac x).1) ε
-  have hc := norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le hH' (fun x ↦ (hac x).2) ε
+  have ha := norm_fderiv_hamiltonianVectorField_const_mul_le (fun x ↦ (hac x).1) ε
+  have hc := norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le (fun x ↦ (hac x).2) ε
   refine ⟨eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv hg (contDiff_const.mul hH') ha hc ha'
     hcM hu hper hfl' hM, fun s ↦ ?_⟩
   rw [← (hloc (s, 0)).gradient_eq]

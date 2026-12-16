@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Grading
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.LowDimTopology.Heegaard.Flavor.GradedLongExactSequence
 
 /-!
 # The Maslov grading of the integral Heegaard Floer complexes
@@ -43,10 +44,25 @@ integral homologies.
   (`IsMaslovGrading.signedHatHomologyGrading`): a class has degree `q` when it is the class of a
   cycle of degree `q`. On `HF⁻`, `HF^∞` and `HF⁺`, `U` lowers the degree by two
   (`IsMaslovGrading.X_smul_mem_signedMinusHomologyGrading_piece` and its two companions).
+* **The degrees of the maps of the long exact sequences.** In the three integral long exact
+  sequences of `TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence`, the map
+  `HF⁻ → HF̂` (setting `U = 0`), `HF⁻ → HF^∞` and `HF^∞ → HF⁺` have degree `0`
+  (`IsMaslovGrading.signedMinusToHat_mem_signedHatHomologyGrading_piece`,
+  `IsMaslovGrading.isHomogeneous_signedMinusToInfinity`,
+  `IsMaslovGrading.isHomogeneous_signedInfinityToPlus`), the Bockstein map `HF̂ → HF⁻` has degree
+  `1` (`IsMaslovGrading.isHomogeneous_signedHatToMinus`), `HF̂ → HF⁺` has degree `2`
+  (`IsMaslovGrading.isHomogeneous_signedHatToPlusHomology`), and the connecting maps `HF⁺ → HF̂`
+  and `HF⁺ → HF⁻` have degree `-1` (`IsMaslovGrading.isHomogeneous_signedPlusToHat`,
+  `IsMaslovGrading.isHomogeneous_signedPlusToMinus`). So, as over `𝔽₂`, the part of the sequence
+  through `HF̂_q` reads `HF⁻_{q+2} → HF⁻_q → HF̂_q → HF⁻_{q+1} → HF⁻_{q-1}`. A class of `HF⁺` of
+  degree `q` killed by `U` comes from a class of `HF̂` of degree `q - 2`
+  (`IsMaslovGrading.exists_mem_signedHatHomologyGrading_piece_signedHatToPlusHomology_eq`).
 
 The chain-level statements are instances of the degree computations of
 `TauCeti.LowDimTopology.Heegaard.Grading` for any coefficients and any matrix, of which the
-mod-two differentials are the other instances. As for the signed differentials themselves, the
+mod-two differentials are the other instances. Likewise the degrees of the maps of the long exact
+sequences are instances of those of `TauCeti.LowDimTopology.Heegaard.Flavor.GradedLongExactSequence`
+for any coefficients. As for the signed differentials themselves, the
 signs `ε` are arbitrary, domains are counted in place of holomorphic disks, and `∂ ∘ ∂ = 0` is a
 hypothesis where it is needed.
 
@@ -76,14 +92,22 @@ hypothesis where it is needed.
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.X_smul_mem_signedInfinityHomologyGrading_piece`
   and `TauCeti.HeegaardRegionSystem.IsMaslovGrading.X_smul_mem_signedPlusHomologyGrading_piece`:
   `U` lowers the degree of the integral `HF⁻`, `HF^∞` and `HF⁺` by two.
+* In the namespace `TauCeti.HeegaardRegionSystem.IsMaslovGrading`,
+  `signedMinusToHat_mem_signedHatHomologyGrading_piece`, `isHomogeneous_signedHatToMinus`,
+  `isHomogeneous_signedHatToPlusHomology`, `isHomogeneous_signedPlusToHat`,
+  `isHomogeneous_signedMinusToInfinity`, `isHomogeneous_signedInfinityToPlus` and
+  `isHomogeneous_signedPlusToMinus`: the degrees of the maps of the integral long exact sequences.
+* `IsMaslovGrading.exists_mem_signedHatHomologyGrading_piece_signedHatToPlusHomology_eq`:
+  a class of the integral `HF⁺` killed by `U` comes from `HF̂`, in degree two less.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
   [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §3 (coherent orientation systems)
-  and §4.1 (the complexes `CF^∞`, `CF⁻`, `CF⁺` and `CF̂`, and the grading
-  `gr([x, i]) = gr(x) + 2 i` for torsion spin^c structures).
+  and §4.1 (the complexes `CF^∞`, `CF⁻`, `CF⁺` and `CF̂`, the grading
+  `gr([x, i]) = gr(x) + 2 i` for torsion spin^c structures, and the long exact sequences relating
+  them).
 -/
 
 public section
@@ -295,6 +319,101 @@ theorem X_smul_mem_signedPlusHomologyGrading_piece (h : H.IsMaslovGrading χ gr)
   X_smul_mem_plusGrading_homology_piece _ _ hy
 
 end HomologyGrading
+
+/-! ### The degrees of the maps of the integral long exact sequences -/
+
+section LongExactSequence
+
+variable {hfin : ∀ x y, (H.minusDomains χ x y).Finite}
+  {hm : H.signedMinusDifferential ε χ ∘ₗ H.signedMinusDifferential ε χ = 0}
+
+/-- **Setting `U = 0` preserves degrees**: the map `HF⁻ → HF̂` on integral homology sends classes
+of degree `q` to classes of degree `q`. It is only semilinear, along the constant coefficient, so
+this is stated on elements. -/
+theorem signedMinusToHat_mem_signedHatHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    {y : H.signedMinusHomology ε χ hm} (hy : y ∈ (h.signedMinusHomologyGrading ε hm).piece q) :
+    H.signedMinusToHat hfin hm y ∈
+      (h.signedHatHomologyGrading ε (signedHatDifferential_comp_self_eq_zero hfin hm)).piece q := by
+  rw [← homologyMap_reduceU_eq_signedMinusToHat]
+  exact homologyMap_reduceU_mem_homology_piece
+    (mapRange_constantCoeff_signedMinusDifferential hfin) hm _
+    h.isHomogeneous_signedHatDifferential hy
+
+/-- **The integral Bockstein map `HF̂ → HF⁻` raises degrees by one**: if `∂⁻ b = U a` with `b` of
+degree `q`, then `a` has degree `q + 1`. -/
+theorem isHomogeneous_signedHatToMinus (h : H.IsMaslovGrading χ gr) :
+    LinearMap.IsHomogeneous (H.signedHatToMinus hfin hm)
+      (h.signedHatHomologyGrading ε (signedHatDifferential_comp_self_eq_zero hfin hm)).piece
+      (h.signedMinusHomologyGrading ε hm).piece 1 := by
+  rw [← homologyHatToMinus_eq_signedHatToMinus]
+  exact isHomogeneous_homologyHatToMinus (mapRange_constantCoeff_signedMinusDifferential hfin) hm
+    _ h.isHomogeneous_signedHatDifferential
+
+/-- **The map `HF̂ → HF⁺` on integral homology raises degrees by two**: it sends the class of `x`
+to the class of `U⁻¹ x`, of degree `gr(x) + 2`. -/
+theorem isHomogeneous_signedHatToPlusHomology (h : H.IsMaslovGrading χ gr) :
+    LinearMap.IsHomogeneous (H.signedHatToPlusHomology hfin hm)
+      (h.signedHatHomologyGrading ε (signedHatDifferential_comp_self_eq_zero hfin hm)).piece
+      (h.signedPlusHomologyGrading ε hm).piece 2 := by
+  rw [← homologyHatToPlus_eq_signedHatToPlusHomology]
+  exact isHomogeneous_homologyHatToPlus signedInfinityDifferential_mapRange_toLaurent
+    signedPlusDifferential_mk (mapRange_constantCoeff_signedMinusDifferential hfin) hm
+    h.isHomogeneous_signedPlusDifferential h.isHomogeneous_signedHatDifferential
+
+/-- **The integral connecting map `HF⁺ → HF̂` lowers degrees by one**: if `∂⁺ b` is the class of
+`U⁻¹ a` and `U b` has degree `q`, then `a` has degree `q - 1`. -/
+theorem isHomogeneous_signedPlusToHat (h : H.IsMaslovGrading χ gr) :
+    LinearMap.IsHomogeneous (H.signedPlusToHat hfin hm) (h.signedPlusHomologyGrading ε hm).piece
+      (h.signedHatHomologyGrading ε (signedHatDifferential_comp_self_eq_zero hfin hm)).piece
+      (-1) := by
+  rw [← homologyPlusToHat_eq_signedPlusToHat]
+  exact isHomogeneous_homologyPlusToHat signedInfinityDifferential_mapRange_toLaurent
+    signedPlusDifferential_mk (mapRange_constantCoeff_signedMinusDifferential hfin) hm
+    h.isHomogeneous_signedPlusDifferential h.isHomogeneous_signedHatDifferential
+
+/-- **The map `HF⁻ → HF^∞` on integral homology has degree `0`**: the inclusion `CF⁻ → CF^∞`
+preserves degrees. -/
+theorem isHomogeneous_signedMinusToInfinity (h : H.IsMaslovGrading χ gr) :
+    LinearMap.IsHomogeneous (H.signedMinusToInfinity hm) (h.signedMinusHomologyGrading ε hm).piece
+      (h.signedInfinityHomologyGrading ε hm).piece 0 := by
+  rw [← homologyMap_mapRange_eq_signedMinusToInfinity]
+  exact InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _
+    isHomogeneous_mapRange_toLaurent_minusGrading
+
+/-- **The map `HF^∞ → HF⁺` on integral homology has degree `0`**: the quotient map `CF^∞ → CF⁺`
+preserves degrees. -/
+theorem isHomogeneous_signedInfinityToPlus (h : H.IsMaslovGrading χ gr) :
+    LinearMap.IsHomogeneous (H.signedInfinityToPlus hm)
+      (h.signedInfinityHomologyGrading ε hm).piece (h.signedPlusHomologyGrading ε hm).piece 0 := by
+  rw [← homologyMap_mkQ_eq_signedInfinityToPlus]
+  exact InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _
+    isHomogeneous_mkQ_plusGrading
+
+/-- **The integral connecting map `HF⁺ → HF⁻` lowers degrees by one**: if the class of `b` in
+`CF⁺` has degree `q` and `∂^∞ b = a` has polynomial coefficients, then `a` has degree `q - 1`. -/
+theorem isHomogeneous_signedPlusToMinus (h : H.IsMaslovGrading χ gr) :
+    LinearMap.IsHomogeneous (H.signedPlusToMinus hm) (h.signedPlusHomologyGrading ε hm).piece
+      (h.signedMinusHomologyGrading ε hm).piece (-1) := by
+  rw [← homologyPlusToMinus_eq_signedPlusToMinus]
+  exact isHomogeneous_homologyPlusToMinus signedInfinityDifferential_mapRange_toLaurent
+    signedPlusDifferential_mk hm _ h.isHomogeneous_signedPlusDifferential
+    h.isHomogeneous_signedInfinityDifferential
+
+/-- **Exactness at the source of `U` on the integral `HF⁺`, degree by degree.** A class of `HF⁺`
+of degree `q` killed by `U` is the image of a class of `HF̂` of degree `q - 2`. -/
+theorem exists_mem_signedHatHomologyGrading_piece_signedHatToPlusHomology_eq
+    (h : H.IsMaslovGrading χ gr) {q : ℚ} {y : H.signedPlusHomology ε χ hm}
+    (hy : y ∈ (h.signedPlusHomologyGrading ε hm).piece q) (hXy : (X : ℤ[X]) • y = 0) :
+    ∃ x ∈ (h.signedHatHomologyGrading ε (signedHatDifferential_comp_self_eq_zero hfin hm)).piece
+        (q - 2),
+      H.signedHatToPlusHomology hfin hm x = y := by
+  rw [← homologyHatToPlus_eq_signedHatToPlusHomology]
+  exact exists_mem_homology_piece_homologyHatToPlus_eq
+    signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk
+    (mapRange_constantCoeff_signedMinusDifferential hfin) hm
+    h.isHomogeneous_signedPlusDifferential h.isHomogeneous_signedHatDifferential hy hXy
+
+end LongExactSequence
 
 end IsMaslovGrading
 

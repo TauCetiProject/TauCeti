@@ -34,6 +34,9 @@ comparisons for Noetherian induction.
   module on a proper scheme over a Noetherian ring is finite over that ring.
 * `AlgebraicGeometry.Scheme.Modules.finite_baseRingToGlobalSections_of_isProper`: in degree zero,
   the ring of global functions of such a scheme is finite over the base ring.
+* `AlgebraicGeometry.Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper`: over a field, a
+  coherent module has a nonzero global section exactly when its zeroth cohomology has positive
+  dimension.
 * `AlgebraicGeometry.Scheme.Hom.finite_app_of_isProper`: for a proper morphism to a locally
   Noetherian scheme, `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` is finite on every affine open `U`. This gives the
   finiteness of the relative normalization of a proper morphism.
@@ -110,6 +113,16 @@ theorem finite_baseRingToGlobalSections_of_isProper :
   have hfin := RingHom.finite_algebraMap.mpr h
   rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
     CommRingCat.hom_ofHom] at hfin
+
+/-- On a scheme proper over a field `K`, a coherent module has positive-dimensional zeroth
+cohomology over `K` exactly when it has a nonzero global section. -/
+theorem finrank_cohomology_zero_pos_iff_of_isProper (K : Type u) [Field K] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] [IsProper (Y ↘ Spec (.of K))] (M : Y.Modules)
+    [M.IsFinitePresentation] :
+    0 < Module.finrank K (Cohomology M 0) ↔ ∃ s : Γ(M, ⊤), s ≠ 0 := by
+  have := finite_cohomology_of_isProper K M 0
+  rw [Module.finrank_pos_iff_exists_ne_zero]
+  exact (cohomologyZeroEquiv M).exists_congr fun s ↦ by simp
 
 end AlgebraicGeometry.Scheme.Modules
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OrthogonalGroup
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Operations
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
+public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Reflection
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 
@@ -50,6 +51,9 @@ even unimodular, `A_L = 0` and the discriminant form of `L ⊥ M` is that of `M`
   unit `u` of `ℤ` acts on `A_L` as multiplication by `u`.
 * `TauCeti.IntegralLattice.Isometry.neg_mem_discriminantKernel_iff`: `-1 ∈ Õ(L)` exactly when
   `2 • A_L = 0`.
+* `TauCeti.IntegralLattice.Isometry.rootReflection_mem_discriminantKernel` and
+  `TauCeti.IntegralLattice.Isometry.negRootReflection_mem_discriminantKernel`: reflections in
+  lattice vectors of norm `2` and `-2` lie in `Õ(L)`.
 * `TauCeti.IntegralLattice.IsUnimodular.discriminantKernel_eq_top`: `Õ(L) = O(L)` for unimodular
   `L`.
 * `TauCeti.IntegralLattice.Isometry.map_conjMulEquiv_discriminantKernel`: conjugation by an
@@ -208,6 +212,24 @@ theorem neg_mem_discriminantKernel_iff :
     rw [two_zsmul, ha]
   · rw [LinearEquiv.neg_apply, FunLike.coe_one_eq_id, id_eq, neg_eq_iff_add_eq_zero, ← two_zsmul]
     exact h a
+
+/-- The reflection in a lattice vector of norm `2` lies in the discriminant kernel: it moves a dual
+vector `y` by `-B(x, y) • x`, an integral multiple of the lattice vector `x`. -/
+theorem rootReflection_mem_discriminantKernel (x : L) (hx : L.integralNorm x = 2) :
+    rootReflection x hx ∈ discriminantKernel L := by
+  refine mem_discriminantKernel_iff.mpr fun y hy ↦ ?_
+  rw [rootReflection_apply, sub_sub_cancel_left, L.isSymm.eq, ← L.dualPairing_cast ⟨y, hy⟩ x,
+    Int.cast_smul_eq_zsmul]
+  exact neg_mem (Submodule.smul_mem _ _ x.property)
+
+/-- The reflection in a lattice vector of norm `-2` lies in the discriminant kernel: it moves a dual
+vector `y` by `B(x, y) • x`, an integral multiple of the lattice vector `x`. -/
+theorem negRootReflection_mem_discriminantKernel (x : L) (hx : L.integralNorm x = -2) :
+    negRootReflection x hx ∈ discriminantKernel L := by
+  refine mem_discriminantKernel_iff.mpr fun y hy ↦ ?_
+  rw [negRootReflection_apply, add_sub_cancel_left, L.isSymm.eq, ← L.dualPairing_cast ⟨y, hy⟩ x,
+    Int.cast_smul_eq_zsmul]
+  exact Submodule.smul_mem _ _ x.property
 
 /-! ### Conjugation -/
 

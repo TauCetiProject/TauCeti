@@ -629,8 +629,7 @@ open IsAdaptedPseudoGradient
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {𝔬₀ : MorseOrientation f₀ X₀} {𝔬₁ : MorseOrientation f₁ X₁}
   {hf₀ : IsMorse 𝓘(ℝ, E) f₀} {hf₁ : IsMorse 𝓘(ℝ, E) f₁} {R : Type*} [Ring R]
-  {hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R = 0}
-  {hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R = 0}
+  {h₀ : hX₀.IsMorseSmale} {h₁ : hX₁.IsMorseSmale}
   {φAt ψAt : ∀ n : ℕ,
     ({p : criticalPoints 𝓘(ℝ, E) f₀ // manifoldMorseIndex 𝓘(ℝ, E) f₀ p = n} →₀ R) →ₗ[R]
       ({q : criticalPoints 𝓘(ℝ, E) f₁ // manifoldMorseIndex 𝓘(ℝ, E) f₁ q = n} →₀ R)}
@@ -681,7 +680,7 @@ maps `φAt n` and `ψAt n` restricting total maps `Φ` and `Ψ`. When the signed
 a slice family `S` with signs `σ` satisfies `∂₁ ∘ K + K ∘ ∂₀ = Φ - Ψ`, the graded degree-one map is
 a chain homotopy from `φ` to `ψ`. -/
 noncomputable def signedDegreeOneHomotopy
-    (φ ψ : hX₀.signedMorseComplex 𝔬₀ hf₀ R hsq₀ ⟶ hX₁.signedMorseComplex 𝔬₁ hf₁ R hsq₁)
+    (φ ψ : h₀.signedMorseComplex 𝔬₀ hf₀ R ⟶ h₁.signedMorseComplex 𝔬₁ hf₁ R)
     (hφ : ∀ n, φ.f n = ModuleCat.ofHom (φAt n)) (hψ : ∀ n, ψ.f n = ModuleCat.ofHom (ψAt n))
     (hΦ : ∀ n c, (φAt n c).mapDomain Subtype.val = Φ (c.mapDomain Subtype.val))
     (hΨ : ∀ n c, (ψAt n c).mapDomain Subtype.val = Ψ (c.mapDomain Subtype.val))
@@ -697,18 +696,18 @@ noncomputable def signedDegreeOneHomotopy
     -- The components `ModuleCat.ofHom (signedDegreeOneMapAt ...)` have source and target
     -- `ModuleCat.of R (... →₀ R)`, while `dNext` and `prevD` expect the terms
     -- `(signedMorseComplex _).X i` of the Morse complexes; these agree only up to unfolding
-    -- `signedMorseComplex` (`IsAdaptedPseudoGradient.signedMorseComplex_X`), so plain `rw`
-    -- cannot match them and `erw` is needed.
+    -- `signedMorseComplex` (`IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplex_X`), so
+    -- plain `rw` cannot match them and `erw` is needed.
     rcases i with _ | n
     · erw [Homotopy.dNext_zero_chainComplex, Homotopy.prevD_chainComplex]
-      rw [zero_add, IsAdaptedPseudoGradient.signedMorseComplex_d, hφ, hψ]
+      rw [zero_add, IsMorseSmale.signedMorseComplex_d, hφ, hψ]
       -- The terms of the Morse complexes are not syntactically the free modules on which the
       -- graded maps act, so compare the underlying linear maps.
       apply ModuleCat.hom_ext
       exact signedDegreeOneMapAt_zero_eq hΦ hΨ hK
     · erw [Homotopy.dNext_succ_chainComplex, Homotopy.prevD_chainComplex]
-      rw [IsAdaptedPseudoGradient.signedMorseComplex_d,
-        IsAdaptedPseudoGradient.signedMorseComplex_d, hφ, hψ]
+      rw [IsMorseSmale.signedMorseComplex_d,
+        IsMorseSmale.signedMorseComplex_d, hφ, hψ]
       apply ModuleCat.hom_ext
       exact signedDegreeOneMapAt_succ_eq hΦ hΨ hK n
 
@@ -716,7 +715,7 @@ noncomputable def signedDegreeOneHomotopy
 maps. -/
 @[simp]
 theorem signedDegreeOneHomotopy_hom
-    (φ ψ : hX₀.signedMorseComplex 𝔬₀ hf₀ R hsq₀ ⟶ hX₁.signedMorseComplex 𝔬₁ hf₁ R hsq₁)
+    (φ ψ : h₀.signedMorseComplex 𝔬₀ hf₀ R ⟶ h₁.signedMorseComplex 𝔬₁ hf₁ R)
     (hφ : ∀ n, φ.f n = ModuleCat.ofHom (φAt n)) (hψ : ∀ n, ψ.f n = ModuleCat.ofHom (ψAt n))
     (hΦ : ∀ n c, (φAt n c).mapDomain Subtype.val = Φ (c.mapDomain Subtype.val))
     (hΨ : ∀ n c, (ψAt n c).mapDomain Subtype.val = Ψ (c.mapDomain Subtype.val))

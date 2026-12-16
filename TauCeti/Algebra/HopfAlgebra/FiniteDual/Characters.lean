@@ -19,7 +19,10 @@ Evaluation identifies the group-like elements of a finite projective coalgebra w
 algebra homomorphisms from its convolution dual to the base. No multiplication on the
 coalgebra is required. Over a commutative ring integrally closed in an extension, every
 extension-valued character descends uniquely to the base, so it too is evaluation at a
-unique group-like element.
+unique group-like element. Dually, the algebra homomorphisms from a finite projective bialgebra
+to the base are exactly the group-like elements of its convolution dual
+(`TauCeti.ConvolutionDual.algHomMulEquivGroupLike`): the points of a finite locally free group are
+the characters of its Cartier dual.
 
 ## References
 
@@ -160,6 +163,64 @@ theorem groupLikeMulEquivAlgHom_symm_apply_apply
       (congrArg WithConv.ofConv ((groupLikeMulEquivAlgHom R A).apply_symm_apply f)) φ
 
 end Bialgebra
+
+section Points
+
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Bialgebra R A]
+  [Module.Finite R A] [Module.Projective R A]
+
+/-- An algebra homomorphism `A → R` is a group-like element of the convolution dual: the dual
+comultiplication transposes multiplication, and the dual counit is evaluation at one. -/
+theorem isGroupLikeElem_toConv_toLinearMap (x : A →ₐ[R] R) :
+    IsGroupLikeElem R (WithConv.toConv x.toLinearMap : ConvolutionDual R A) where
+  counit_eq_one := by simp
+  comul_eq_tmul_self := by
+    apply (dualDistribEquiv R A).injective
+    apply TensorProduct.ext'
+    intro a b
+    simp
+
+/-- The algebra homomorphism underlying a group-like element of the convolution dual. -/
+private noncomputable def algHomOfGroupLike (g : GroupLike R (ConvolutionDual R A)) :
+    A →ₐ[R] R :=
+  AlgHom.ofLinearMap g.val.ofConv
+    (by simpa only [counit_apply] using g.isGroupLikeElem_val.counit_eq_one)
+    (fun a b ↦ by
+      rw [← dualDistribEquiv_comul_apply, g.isGroupLikeElem_val.comul_eq_tmul_self,
+        dualDistribEquiv_tmul_apply])
+
+/-- **Points of `Spec A` are characters of its dual.** The `R`-points of the affine monoid
+represented by a finite projective bialgebra `A`, with convolution multiplication, are the
+group-like elements of the convolution dual of `A`. For a finite locally free commutative group
+`H = Spec A` these are the characters of the Cartier dual of `H`. -/
+noncomputable def algHomMulEquivGroupLike :
+    WithConv (A →ₐ[R] R) ≃* GroupLike R (ConvolutionDual R A) where
+  toFun x := ⟨WithConv.toConv x.ofConv.toLinearMap, isGroupLikeElem_toConv_toLinearMap R A x.ofConv⟩
+  invFun g := WithConv.toConv (algHomOfGroupLike R A g)
+  left_inv x := by
+    apply WithConv.ofConv_injective
+    ext a
+    rfl
+  right_inv g := by
+    apply GroupLike.val_injective
+    apply WithConv.ofConv_injective
+    ext a
+    rfl
+  map_mul' x y := GroupLike.val_injective (AlgHom.toLinearMap_convMul x y)
+
+/-- The group-like element attached to a point is the point itself, as a functional. -/
+@[simp, grind =]
+theorem val_algHomMulEquivGroupLike (x : WithConv (A →ₐ[R] R)) :
+    (algHomMulEquivGroupLike R A x).val = WithConv.toConv x.ofConv.toLinearMap :=
+  (rfl)
+
+/-- The point attached to a group-like element of the dual evaluates as that functional. -/
+@[simp, grind =]
+theorem algHomMulEquivGroupLike_symm_apply_apply (g : GroupLike R (ConvolutionDual R A))
+    (a : A) : ((algHomMulEquivGroupLike R A).symm g).ofConv a = g.val.ofConv a :=
+  (rfl)
+
+end Points
 
 section Rationality
 

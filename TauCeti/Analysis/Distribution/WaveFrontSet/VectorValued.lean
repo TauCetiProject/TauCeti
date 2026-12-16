@@ -51,6 +51,10 @@ such a sum is contained in that of `T`
   neighbourhood `U × Γ` outside it, with `Γ` an open cone.
 * `Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span`: if `(x, ±ξ)` are
   outside it, so is `U × Γ` for an open cone `Γ` containing the nonzero multiples of `ξ`.
+* `Distribution.notMem_vectorWaveFrontSet_of_forall_re_inner`,
+  `Distribution.isMicrolocallySmoothAt_re_inner_of_notMem_vectorWaveFrontSet`: for values in a
+  complex inner product space, `(x, ±ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lie outside it exactly when
+  the real parts `Re ⟪w, T⟫` of all components are microlocally smooth at `(x, ±ξ)`.
 * `Distribution.sum_mapCLM_toSpanSingleton_coord`: `T` is the sum of its frame components times the
   basis vectors.
 * `Distribution.mapCLM_coord_sum_mapCLM_toSpanSingleton`: conversely, the frame components of
@@ -278,6 +282,39 @@ theorem vectorWaveFrontSet_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) (h
 
 end LinearEquiv
 
+/-! ### Values in an inner product space -/
+
+section InnerProductValues
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+
+/-- **Real parts detect the wave front set.** If the real parts `Re ⟪w, T⟫` of all components of
+`T` are microlocally smooth at `(x, ξ)`, then `(x, ξ)` lies outside the wave front set of `T`: every
+component of `T` is `Re ⟪w, T⟫ + i Re ⟪i w, T⟫` for the vector `w` representing it. -/
+theorem notMem_vectorWaveFrontSet_of_forall_re_inner [CompleteSpace G] {T : 𝓓'(Ω, G)}
+    {x ξ : E}
+    (h : ∀ w : G, (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T)).IsMicrolocallySmoothAt x ξ) :
+    (x, ξ) ∉ T.vectorWaveFrontSet := fun hp ↦ by
+  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
+  exact (mem_waveFrontSet_iff.1 hℓ).2.2
+    (mapCLM_eq_re_inner_add_I_smul_re_inner ℓ T ▸ (h _).add ((h _).smul I))
+
+/-- If `(x, ξ)` and `(x, -ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lie outside the wave front set of `T`,
+then the real part `Re ⟪w, T⟫` of every component of `T` is microlocally smooth at `(x, ξ)`. -/
+theorem isMicrolocallySmoothAt_re_inner_of_notMem_vectorWaveFrontSet {T : 𝓓'(Ω, G)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (hp : (x, ξ) ∉ T.vectorWaveFrontSet)
+    (hm : (x, -ξ) ∉ T.vectorWaveFrontSet) (w : G) :
+    (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T)).IsMicrolocallySmoothAt x ξ := by
+  have h (ζ : E) (hζ : ζ ≠ 0) (hζT : (x, ζ) ∉ T.vectorWaveFrontSet) :
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T).IsMicrolocallySmoothAt x ζ :=
+    isMicrolocallySmoothAt_of_notMem_waveFrontSet hx hζ fun h ↦
+      hζT (waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ T h)
+  exact (h ξ hξ hp).re (h (-ξ) (neg_ne_zero.2 hξ) hm)
+
+end InnerProductValues
+
 /-! ### Frames -/
 
 section Frame
@@ -351,12 +388,12 @@ theorem notMem_vectorWaveFrontSet_iff {T : 𝓓'(Ω, F)} {x ξ : E} (hx : x ∈ 
         (mem_waveFrontSet_iff.2 ⟨hx, hξ, hi⟩))
     choose U hU Γ hΓ hξΓ hcone hdecay using fun i ↦ (hb i).exists_nhds_cone
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (Filter.iInter_mem.2 hU) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+      (Filter.iInter_mem.2 hU) hx (1 : ℂ)
     refine ⟨φ, by simp [hφx], ⋂ i, Γ i, isOpen_iInter_of_finite hΓ, mem_iInter.2 hξΓ,
       fun t ht η hη ↦ mem_iInter.2 fun i ↦ hcone i t ht η (mem_iInter.1 hη i), fun ℓ N ↦ ?_⟩
     -- Expand the component along `ℓ` in the frame components and add up their bounds.
     choose C hC using fun i ↦ hdecay i φ
-      (hφ.trans (inter_subset_left.trans (iInter_subset U i))) N
+      (hφ.trans (iInter_subset U i)) N
     refine ⟨∑ i, ‖ℓ (b i)‖ * C i, fun η hη ↦ ?_⟩
     rw [mapCLM_eq_sum_basis b, localFourier_sum]
     refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_

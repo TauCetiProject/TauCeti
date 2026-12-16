@@ -17,7 +17,9 @@ import TauCeti.GroupTheory.OrderOfElement.Cauchy
 This file records a criterion for a root of unity congruent to `1` modulo an ideal to equal `1`,
 with its consequence that such a root of unity has `p`-power order when the ideal is proper and
 contains a prime `p`, and characterizes when `-1` is a primitive square root of unity and when
-`μ₂` has two elements; in any domain the number of
+`μ₂` has two elements. In a domain with `2 ≠ 0` the cast `ℤˣ → Rˣ` identifies `ℤˣ` with `μ₂`, so
+that a `μ₂`-valued symbol can be read as a sign, and such a domain has enough square roots of
+unity; in any domain the number of
 `n`-th roots of unity divides `n`, and a finite group of `N` units is the group of `N`-th roots
 of unity. It transfers `HasEnoughRootsOfUnity` along an injective homomorphism into a domain,
 and with it the nonemptiness of `primitiveRoots n R`. For a prime
@@ -30,6 +32,9 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 ## Main definitions
 
 * `TauCeti.negOneRootsOfUnity`: the square root of unity `-1` in a commutative ring.
+* `TauCeti.intUnitsMulEquivRootsOfUnityTwo R`: in a domain with `2 ≠ 0`, the isomorphism
+  `ℤˣ ≃* rootsOfUnity 2 R` given by the cast `ℤ → R` on values
+  (`TauCeti.coe_intUnitsMulEquivRootsOfUnityTwo_apply`).
 
 * `TauCeti.torsionByUnitsEquivRootsOfUnity`: the `n`-torsion of `Mˣ`, written additively, is
   `μₙ(M)`, written additively.
@@ -44,6 +49,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 
 * `rootsOfUnity.pow_eq_one`: an element of `rootsOfUnity k M` has `k`-th power `1` in that
   subgroup.
+* `rootsOfUnity.eq_of_mul_eq_mul_left`: in a monoid with zero and left cancellation, a nonzero
+  multiple of a root of unity determines the root of unity.
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
@@ -59,6 +66,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   characteristic `p`, the group of `pʲ`-th roots of unity is trivial.
 * `TauCeti.card_rootsOfUnity_two_eq_two_iff`: in a commutative ring without zero divisors, the
   group `μ₂ = {±1}` has two elements iff `2 ≠ 0`.
+* `TauCeti.instHasEnoughRootsOfUnityTwo`: a domain with `2 ≠ 0` has enough square roots of
+  unity.
 * `TauCeti.card_rootsOfUnity_dvd`: in a domain, the number of `n`-th roots of unity divides `n`.
 * `Subgroup.eq_rootsOfUnity_natCard`: in a domain, a finite group of `N` units is the group of
   `N`-th roots of unity.
@@ -104,6 +113,14 @@ namespace TauCeti
 theorem _root_.rootsOfUnity.pow_eq_one {M : Type*} [CommMonoid M] {k : ℕ}
     (ζ : rootsOfUnity k M) : ζ ^ k = 1 :=
   Subtype.ext ζ.property
+
+/-- In a monoid with zero and left cancellation, a nonzero multiple of a root of unity determines
+the root of unity. For instance, the phase in the polar form of a nonzero complex number is
+unique. -/
+theorem _root_.rootsOfUnity.eq_of_mul_eq_mul_left {M : Type*} [CommMonoidWithZero M]
+    [IsLeftCancelMulZero M] {k : ℕ} {c : M} (hc : c ≠ 0) {ζ ζ' : rootsOfUnity k M}
+    (h : c * ((ζ : Mˣ) : M) = c * ((ζ' : Mˣ) : M)) : ζ = ζ' :=
+  Subtype.ext (Units.ext (mul_left_cancel₀ hc h))
 
 /-- An injective monoid homomorphism is injective on roots of unity. -/
 theorem restrictRootsOfUnity_injective {R S F : Type*} [CommMonoid R] [CommMonoid S]
@@ -212,6 +229,48 @@ theorem card_rootsOfUnity_two_eq_two_iff [NoZeroDivisors R] :
     let : IsDomain R := NoZeroDivisors.to_isDomain R
     rw [(IsPrimitiveRoot.neg_one_iff.2 h2).card_rootsOfUnity]
     simp [h2]
+
+section IntUnits
+
+variable (R) [IsDomain R] [NeZero (2 : R)]
+
+/-- The cast `ℤˣ → Rˣ`, which takes values in the square roots of unity. -/
+private def intUnitsToRootsOfUnityTwo : ℤˣ →* rootsOfUnity 2 R :=
+  (Units.map (Int.castRingHom R).toMonoidHom).codRestrict _ fun s ↦ by
+    rw [mem_rootsOfUnity, ← map_pow, Int.units_sq, map_one]
+
+private theorem bijective_intUnitsToRootsOfUnityTwo :
+    Function.Bijective (intUnitsToRootsOfUnityTwo R) := by
+  have hneg : intUnitsToRootsOfUnityTwo R (-1) = negOneRootsOfUnity :=
+    Subtype.ext (Units.ext (by simp [intUnitsToRootsOfUnityTwo]))
+  have hne : (negOneRootsOfUnity : rootsOfUnity 2 R) ≠ 1 :=
+    negOneRootsOfUnity_eq_one_iff.not.2 (NeZero.ne 2)
+  refine ⟨(injective_iff_map_eq_one _).2 fun s hs ↦ ?_, fun η ↦ ?_⟩
+  · rcases Int.units_eq_one_or s with rfl | rfl
+    · rfl
+    · exact absurd (hneg ▸ hs) hne
+  · rcases rootsOfUnity.eq_one_or_eq_negOneRootsOfUnity η with rfl | rfl
+    · exact ⟨1, map_one _⟩
+    · exact ⟨-1, hneg⟩
+
+/-- In an integral domain with `2 ≠ 0`, the cast `ℤˣ → Rˣ` is an isomorphism onto the square roots
+of unity `μ₂(R) = {1, -1}`. -/
+def intUnitsMulEquivRootsOfUnityTwo : ℤˣ ≃* rootsOfUnity 2 R :=
+  .ofBijective _ (bijective_intUnitsToRootsOfUnityTwo R)
+
+/-- The isomorphism `ℤˣ ≃* μ₂(R)` is the cast `ℤ → R` on values. -/
+@[simp]
+theorem coe_intUnitsMulEquivRootsOfUnityTwo_apply (s : ℤˣ) :
+    ((intUnitsMulEquivRootsOfUnityTwo R s : Rˣ) : R) = ((s : ℤ) : R) :=
+  (rfl)
+
+/-- An integral domain with `2 ≠ 0` has enough square roots of unity: `-1` is a primitive square
+root of unity, and the square roots of unity form a cyclic group. -/
+instance instHasEnoughRootsOfUnityTwo : HasEnoughRootsOfUnity R 2 where
+  prim := ⟨-1, IsPrimitiveRoot.neg_one_iff.2 (NeZero.ne 2)⟩
+  cyc := inferInstance
+
+end IntUnits
 
 /-- In a domain, the number of `n`-th roots of unity divides `n`: they form a cyclic group, and its
 exponent divides `n`. -/

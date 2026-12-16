@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Augment
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 
 /-!
-# Iterated truncation of chain complexes
+# Truncation and augmentation of chain complexes
 
 Mathlib's `ChainComplex.truncate` drops the term in degree `0` of an `ℕ`-indexed chain complex.
 Iterating it `m` times drops the first `m` terms: the term in degree `k` of the result is the
@@ -16,6 +17,12 @@ term of the original complex in degree `k + m` (`ChainComplex.truncate_iterate_o
 Isomorphic complexes have isomorphic iterated truncations
 (`ChainComplex.truncateIterateMapIso`), with the components of the original isomorphism
 (`ChainComplex.truncateIterateMapIso_hom_f`).
+
+Mathlib's `ChainComplex.augment` puts a map `f : K.X 0 ⟶ X` with `K.d 1 0 ≫ f = 0` below a
+complex `K`, shifting `K` up by one degree. The augmented complex is exact in degree `0` exactly
+when `f` is an epimorphism (`ChainComplex.augment_exactAt_zero_iff`), in degree `1` exactly when
+`K.X 1 ⟶ K.X 0 ⟶ X` is exact (`ChainComplex.augment_exactAt_one_iff`), and in degree `n + 2`
+exactly when `K` is exact in degree `n + 1` (`ChainComplex.augment_exactAt_add_two_iff`).
 -/
 
 public section
@@ -26,7 +33,11 @@ universe v u
 
 namespace ChainComplex
 
-variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+variable {C : Type u} [Category.{v} C]
+
+section Truncate
+
+variable [HasZeroMorphisms C]
 
 /-- Dropping the first `m` terms of a chain complex puts its term in degree `k + m` in
 degree `k`. -/
@@ -91,5 +102,47 @@ theorem truncateIterateMapIso_inv_f (m k : ℕ) :
     -- `truncate.obj K` in degree `k + m` is the term of `K` in degree `k + m + 1`, and
     -- `k + m + 1` is `k + (m + 1)`, all by definition, so both sides are equal.
     rfl
+
+end Truncate
+
+/-! ### Exactness of an augmented complex -/
+
+section Augment
+
+section Preadditive
+
+variable [Preadditive C] [HasZeroObject C] (K : ChainComplex C ℕ) {X : C} (f : K.X 0 ⟶ X)
+  (w : K.d 1 0 ≫ f = 0)
+
+/-- An augmented complex is exact in degree `0` exactly when the augmentation is an
+epimorphism. -/
+theorem augment_exactAt_zero_iff : (K.augment f w).ExactAt 0 ↔ Epi f :=
+  -- the differential of `K.augment f w` out of degree `1` is `f` by definition
+  (HomologicalComplex.exactAt_iff' _ 1 0 0 (by simp) (by simp)).trans
+    (ShortComplex.exact_iff_epi _ ((K.augment f w).shape 0 0 (by simp)))
+
+end Preadditive
+
+variable [HasZeroMorphisms C] (K : ChainComplex C ℕ) {X : C} (f : K.X 0 ⟶ X)
+  (w : K.d 1 0 ≫ f = 0)
+
+/-- An augmented complex is exact in degree `1` exactly when the complex and the augmentation are
+exact at the term of the complex in degree `0`. -/
+theorem augment_exactAt_one_iff :
+    (K.augment f w).ExactAt 1 ↔ (ShortComplex.mk (K.d 1 0) f w).Exact :=
+  -- the terms and differentials of `K.augment f w` in degrees `2`, `1` and `0` are those of the
+  -- right-hand side by definition
+  HomologicalComplex.exactAt_iff' _ 2 1 0 (by simp) (by simp)
+
+/-- An augmented complex is exact in degree `n + 2` exactly when the complex is exact in degree
+`n + 1`. -/
+theorem augment_exactAt_add_two_iff (n : ℕ) :
+    (K.augment f w).ExactAt (n + 2) ↔ K.ExactAt (n + 1) :=
+  -- above degree `1`, the terms and differentials of `K.augment f w` are those of `K`, shifted
+  -- up by one degree, by definition
+  (HomologicalComplex.exactAt_iff' _ (n + 3) (n + 2) (n + 1) (by simp) (by simp)).trans
+    (HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp)).symm
+
+end Augment
 
 end ChainComplex

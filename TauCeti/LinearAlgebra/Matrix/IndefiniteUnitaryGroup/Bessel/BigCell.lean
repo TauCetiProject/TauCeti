@@ -136,11 +136,13 @@ private theorem exists_splitWeylElement_mul_eq (hT : T.IsHermitian)
       rw [hνy, Pi.smul_apply, mulVec_single_one, col_apply, smul_eq_mul]
       exact mul_mem (hp a le_rfl).2
         (Subring.mem_matrix.1 (mem_besselCongruenceSubgroup_one.1 hσ𝒪).1 i _)
+  have hw {l : ℕ} (hl : l ≤ a + 1) : splitWeylElement l p T ∈ besselCongruenceSubgroup ϱ T 𝒪 1 :=
+    splitWeylElement_mem_besselCongruenceSubgroup_one fun b hb ↦ by
+      obtain ⟨hb𝒪, hbi𝒪⟩ := hp b (by omega)
+      exact ⟨hb𝒪, hbi𝒪, h𝒪 _ hb𝒪, h𝒪 _ hbi𝒪⟩
   have hX𝒪 : (splitWeylElement a p T)⁻¹ * splitWeylElement (a + 1) p T ∈
       besselCongruenceSubgroup ϱ T 𝒪 1 :=
-    mul_mem (inv_mem (splitWeylElement_mem_besselCongruenceSubgroup_one h𝒪
-      fun b hb ↦ hp b hb.le)) (splitWeylElement_mem_besselCongruenceSubgroup_one h𝒪
-      fun b hb ↦ hp b (by omega))
+    mul_mem (inv_mem (hw (Nat.le_succ _))) (hw le_rfl)
   have hνX : (((ν * ((splitWeylElement a p T)⁻¹ * splitWeylElement (a + 1) p T) :
       unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ Pi.single (.inl a) 1 =
@@ -212,7 +214,7 @@ theorem exists_eq_inv_mul_splitWeylElement_mul_mul_of_mem_besselCongruenceSubgro
   induction j with
   | zero =>
     have hw := splitWeylElement_mem_besselCongruenceSubgroup_one (T := T) (l := 0)
-      (p := (1 : Fin ϱ → Rˣ)) h𝒪 fun a ha ↦ absurd ha (Nat.not_lt_zero _)
+      (p := (1 : Fin ϱ → Rˣ)) (𝒪 := 𝒪) fun a ha ↦ absurd ha (Nat.not_lt_zero _)
     exact ⟨1, one_mem _, 1, one_mem _, 1, fun a ha ↦ absurd ha (Nat.not_lt_zero _),
       (splitWeylElement 0 1 T)⁻¹ * γ, Subgroup.mem_inf.2 ⟨by simp, mul_mem (inv_mem hw) hγ⟩,
       by group⟩

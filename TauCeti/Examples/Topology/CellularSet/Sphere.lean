@@ -145,7 +145,7 @@ example {n : ℕ} [Fact (finrank ℝ E = n + 1)] (p : sphere (0 : E) 1) (ha : -1
   obtain ⟨eD, eC, heD, heC⟩ :=
     exists_homeomorph_closedBall_setOf_sphereHeight_le (n := n) p ha ha'
   exact nonempty_homeomorph_sphere_of_union_closedBall (by simp)
-    (isClosed_le (contMDiff_sphereHeight (n := n) (m := 0) p).continuous continuous_const)
+    (isClosed_le (continuous_sphereHeight p) continuous_const)
     isOpen_interior.isClosed_compl
     (eq_univ_of_forall fun x ↦ (em (x ∈ interior _)).imp (interior_subset ·) id) eD eC heD heC
 

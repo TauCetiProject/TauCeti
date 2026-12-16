@@ -17,7 +17,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!

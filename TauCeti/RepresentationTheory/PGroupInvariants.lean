@@ -60,7 +60,9 @@ corollary here requires finiteness only of the subgroup.
   invariant-submodule form over a commutative ring.
 * `Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`: a finite normal `p`-subgroup
   acts trivially on an irreducible representation in characteristic `p`, with
-  `IsPGroup.of_smul_eq_self_of_isSimpleModule` its form for simple group-algebra modules.
+  `IsPGroup.of_smul_eq_self_of_isSimpleModule` its form for simple group-algebra modules and
+  `IsPGroup.isTrivial_ofModule'_comp_subtype` its form as a trivial representation read off a
+  simple module.
 
 ## References
 
@@ -244,5 +246,20 @@ theorem of_smul_eq_self_of_isSimpleModule {N : Subgroup G} [N.Normal] [Finite N]
   have h := Representation.IsIrreducible.comp_eq_trivial_of_isPGroup p
     ((TauCeti.Representation.isIrreducible_ofModule'_iff (k := k) (G := G) M).2 inferInstance) N hN
   simpa using LinearMap.congr_fun (congrArg (· ⟨n, hn⟩) h) m
+
+/-- **A finite normal `p`-subgroup acts trivially on a simple module.** Let `Q` be a finite
+normal `p`-subgroup of `G` and let `S` be a simple `k[G]`-module over a field `k` of
+characteristic `p`. Then the restriction of the representation read off `S` to `Q` is
+trivial. -/
+theorem isTrivial_ofModule'_comp_subtype {Q : Subgroup G} (hQ : IsPGroup p Q) [Q.Normal]
+    [Finite Q] (S : Type*) [AddCommGroup S] [Module k S] [Module k[G] S]
+    [IsScalarTower k k[G] S] [IsSimpleModule k[G] S] :
+    Representation.IsTrivial
+      ((Representation.ofModule' (k := k) (G := G) S).comp Q.subtype) := by
+  refine ⟨fun q ↦ ?_⟩
+  ext x
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, LinearMap.id_coe, id_eq]
+  rw [TauCeti.Representation.ofModule'_apply]
+  exact hQ.of_smul_eq_self_of_isSimpleModule S q.property x
 
 end IsPGroup

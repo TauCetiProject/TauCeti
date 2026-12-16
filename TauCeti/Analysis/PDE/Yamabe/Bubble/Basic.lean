@@ -123,6 +123,15 @@ theorem two_div_criticalExponent (n : ℕ) : 2 / criticalExponent n = ((n : ℝ)
   rw [criticalExponent_def]
   field_simp
 
+/-- The exponent `1 - 2 / pₙ`, by which a total volume scales the Yamabe quotient, is `2 / n`; at
+`n = 2` both sides are `1` by the convention for division by zero. -/
+theorem one_sub_two_div_criticalExponent {n : ℕ} (hn : n ≠ 0) :
+    1 - 2 / criticalExponent n = 2 / (n : ℝ) := by
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
+  rw [two_div_criticalExponent]
+  field_simp
+  ring
+
 /-- The critical exponent, viewed in `ℝ≥0∞`, is Sobolev conjugate to `2`. -/
 theorem inv_ofReal_criticalExponent_add_inv_eq_inv {n : ℕ} (hn : 2 < n) :
     (ENNReal.ofReal (criticalExponent n))⁻¹ + (n : ℝ≥0∞)⁻¹ = (2 : ℝ≥0∞)⁻¹ := by

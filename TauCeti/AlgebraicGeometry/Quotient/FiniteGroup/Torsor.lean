@@ -89,7 +89,7 @@ theorem isIso_actionMap_iff [Finite G] : IsIso (actionMap A G) ↔
   have : Finite (Shrink.{u} G) := Finite.of_equiv G (equivShrink.{u} G)
   simp only [actionMap_eq, isIso_comp_left_iff, isIso_comp_right_iff, isIso_SpecMap_iff,
     CommRingCat.hom_ofHom, RingHom.coe_comp, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+    RingHom.coe_coe, AlgHom.toRingHom_eq_coe]
   rw [Function.Bijective.of_comp_iff'
     (RingEquiv.piCongrLeft' (fun _ : G ↦ A) (equivShrink.{u} G)).bijective]
   exact ⟨fun h ↦ MulSemiringAction.tensorToPi_surjective_iff.mp h.2,

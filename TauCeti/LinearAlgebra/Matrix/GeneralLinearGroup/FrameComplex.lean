@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.RowCol
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 public import TauCeti.RingTheory.StableRange
+import TauCeti.Algebra.Homology.ChainComplex.Exact
 
 /-!
 # The complexes of unimodular frames
@@ -72,6 +73,9 @@ range condition.
   column.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_one`: exactness in degree `1` when adjacency
   connects all members with one column.
+* `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
+  every finite set of members with `p` columns has a vector prepending to each of them as a member,
+  the cone on that vector contracting the cycles supported there.
 * `TauCeti.frameSystem_chainComplex_exactAt_one`: the frames of `Rᵐ` form a connected complex under
   `HasStableRangeLE R s` and `s + 1 ≤ card m`.
 * `TauCeti.affineFrameSystem_chainComplex_exactAt_one`: the frames in `Rᵐ + e_*` form a connected
@@ -244,22 +248,9 @@ theorem adjacent_iff {x y : F.carrier 1} :
     F.Adjacent x y ↔ ∃ e : F.carrier 2, F.face 1 e = x ∧ F.face 0 e = y :=
   Iff.rfl
 
-/-- The augmented chain complex is exact in degree `0`, its augmentation onto the chains on the
-empty member is onto, as soon as some member has one column. -/
-theorem chainComplex_exactAt_zero (h : (F.carrier 1).Nonempty) :
-    (F.chainComplex k).ExactAt 0 := by
-  obtain ⟨A, hA⟩ := h
-  have hsurj : Function.Surjective (F.d k 0).hom := by
-    intro x
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => exact ⟨0, map_zero _⟩
-    | add x y hx hy =>
-      obtain ⟨x', rfl⟩ := hx
-      obtain ⟨y', rfl⟩ := hy
-      exact ⟨x' + y', map_add _ _ _⟩
-    | single B r =>
-      refine ⟨MonoidAlgebra.single ⟨A, hA⟩ r, ?_⟩
-      simp [d_hom_single, Subsingleton.elim (F.face 0 ⟨A, hA⟩) B]
+/-- The augmented chain complex is exact in degree `0` when its augmentation is onto. -/
+private theorem chainComplex_exactAt_zero_of_surjective
+    (hsurj : Function.Surjective (F.d k 0).hom) : (F.chainComplex k).ExactAt 0 := by
   rw [HomologicalComplex.exactAt_iff' _ 1 0 0 (by simp) (by simp), Rep.exact_iff_function_exact]
   have hg : (F.chainComplex k).d 0 0 = 0 := (F.chainComplex k).shape _ _ (by simp)
   intro x
@@ -269,6 +260,22 @@ theorem chainComplex_exactAt_zero (h : (F.carrier 1).Nonempty) :
   -- The identifications `chainComplexXIso` are `eqToHom`s of definitional equalities, hence
   -- identities by definition, and composing with them leaves the underlying map unchanged.
   exact ⟨fun _ => hsurj x, fun _ => rfl⟩
+
+/-- The augmented chain complex is exact in degree `0`, its augmentation onto the chains on the
+empty member is onto, as soon as some member has one column. -/
+theorem chainComplex_exactAt_zero (h : (F.carrier 1).Nonempty) :
+    (F.chainComplex k).ExactAt 0 := by
+  obtain ⟨A, hA⟩ := h
+  refine F.chainComplex_exactAt_zero_of_surjective k fun x ↦ ?_
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => exact ⟨0, map_zero _⟩
+  | add x y hx hy =>
+    obtain ⟨x', rfl⟩ := hx
+    obtain ⟨y', rfl⟩ := hy
+    exact ⟨x' + y', map_add _ _ _⟩
+  | single B r =>
+    refine ⟨MonoidAlgebra.single ⟨A, hA⟩ r, ?_⟩
+    simp [d_hom_single, Subsingleton.elim (F.face 0 ⟨A, hA⟩) B]
 
 /-- A boundary is a cycle. -/
 @[simp]
@@ -328,6 +335,118 @@ theorem chainComplex_exactAt_one (x₀ : F.carrier 1)
   -- The identifications `chainComplexXIso` are `eqToHom`s of definitional equalities, hence
   -- identities by definition, and composing with them leaves the underlying map unchanged.
   exact F.exact_d_one_d_zero k x₀ h
+
+/-! ### Exactness from cones -/
+
+variable {k} in
+open scoped Classical in
+/-- The cone on a column `v`: it sends a member `A` to the matrix `(v, A)`, with first column `v`,
+when this is a member, and to `0` otherwise. -/
+private def cone (v : m → R) (p : ℕ) :
+    MonoidAlgebra k (F.carrier p) →ₗ[k] MonoidAlgebra k (F.carrier (p + 1)) :=
+  Finsupp.linearCombination k (fun A : F.carrier p ↦
+      if h : (of fun r ↦ vecCons (v r) ((A : Matrix m (Fin p) R) r)) ∈ F.carrier (p + 1) then
+        MonoidAlgebra.single ⟨_, h⟩ 1 else 0) ∘ₗ
+    (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+
+private theorem cone_single {v : m → R} {p : ℕ} {A : F.carrier p}
+    (h : (of fun r ↦ vecCons (v r) ((A : Matrix m (Fin p) R) r)) ∈ F.carrier (p + 1)) (r : k) :
+    F.cone v p (MonoidAlgebra.single A r) = MonoidAlgebra.single ⟨_, h⟩ r := by
+  simp only [cone, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
+  rw [MonoidAlgebra.coeffLinearEquiv_apply, MonoidAlgebra.coeff_single,
+    Finsupp.linearCombination_single]
+  simp only [h, ↓reduceDIte, MonoidAlgebra.smul_single', mul_one]
+
+/-- On a member with no columns which `v` prepends to a member, the cone on `v` is a section of
+the augmentation. -/
+private theorem d_cone_of_mem {v : m → R} {A : F.carrier 0}
+    (h : (of fun r ↦ vecCons (v r) ((A : Matrix m (Fin 0) R) r)) ∈ F.carrier 1) (r : k) :
+    (F.d k 0).hom (F.cone v 0 (MonoidAlgebra.single A r)) = MonoidAlgebra.single A r := by
+  rw [F.cone_single k h]
+  simp [d_hom_single, Subsingleton.elim (F.face 0 ⟨_, h⟩) A]
+
+/-- On a member `A` which `v` prepends to a member, the cone on `v` contracts:
+`d (v, A) + (v, d A) = A`. -/
+private theorem d_cone_add_cone_d_of_mem {v : m → R} {p : ℕ} {A : F.carrier (p + 1)}
+    (h : (of fun r ↦ vecCons (v r) ((A : Matrix m (Fin (p + 1)) R) r)) ∈ F.carrier (p + 2))
+    (r : k) :
+    (F.d k (p + 1)).hom (F.cone v (p + 1) (MonoidAlgebra.single A r)) +
+      F.cone v p ((F.d k p).hom (MonoidAlgebra.single A r)) = MonoidAlgebra.single A r := by
+  have hface (i : Fin (p + 1)) :
+      (of fun r ↦ vecCons (v r) ((F.face i A : Matrix m (Fin p) R) r)) ∈ F.carrier (p + 1) := by
+    rw [coe_face, ← submatrix_succ_succAbove_of_vecCons]
+    exact F.submatrix_succAbove_mem i.succ h
+  have h0 : F.face 0 ⟨_, h⟩ = A :=
+    Subtype.ext (submatrix_zero_succAbove_of_vecCons v _)
+  have hsucc (i : Fin (p + 1)) : F.face i.succ ⟨_, h⟩ = ⟨_, hface i⟩ :=
+    Subtype.ext (submatrix_succ_succAbove_of_vecCons v _ i)
+  rw [F.cone_single k h, d_hom_single, Fin.sum_univ_succ, d_hom_single, map_sum]
+  simp only [map_zsmul, F.cone_single k (hface _), h0, hsucc, Fin.val_zero, pow_zero, one_smul,
+    Fin.val_succ, pow_succ, mul_neg_one, neg_smul, Finset.sum_neg_distrib]
+  abel
+
+/-- The members which `v` prepends to members. -/
+private abbrev coneDomain (v : m → R) (p : ℕ) : Set (F.carrier p) :=
+  {A | (of fun r ↦ vecCons (v r) ((A : Matrix m (Fin p) R) r)) ∈ F.carrier (p + 1)}
+
+/-- On the chains supported where `v` prepends to members, the cone on `v` is a section of the
+augmentation. -/
+private theorem d_cone_of_mem_supported {v : m → R} {z : MonoidAlgebra k (F.carrier 0)}
+    (hz : z ∈ MonoidAlgebra.supported k k (F.coneDomain v 0)) :
+    (F.d k 0).hom (F.cone v 0 z) = z := by
+  rw [MonoidAlgebra.supported_eq_span_single] at hz
+  induction hz using Submodule.span_induction with
+  | mem c hc =>
+    obtain ⟨A, hA, rfl⟩ := hc
+    exact F.d_cone_of_mem k hA 1
+  | zero => simp
+  | add a b _ _ ha hb => rw [map_add, map_add, ha, hb]
+  | smul r a _ ha => rw [map_smul, map_smul, ha]
+
+/-- On the chains supported where `v` prepends to members, the cone on `v` contracts:
+`d (v, z) + (v, d z) = z`. -/
+private theorem d_cone_add_cone_d_of_mem_supported {v : m → R} {p : ℕ}
+    {z : MonoidAlgebra k (F.carrier (p + 1))}
+    (hz : z ∈ MonoidAlgebra.supported k k (F.coneDomain v (p + 1))) :
+    (F.d k (p + 1)).hom (F.cone v (p + 1) z) + F.cone v p ((F.d k p).hom z) = z := by
+  rw [MonoidAlgebra.supported_eq_span_single] at hz
+  induction hz using Submodule.span_induction with
+  | mem c hc =>
+    obtain ⟨A, hA, rfl⟩ := hc
+    exact F.d_cone_add_cone_d_of_mem k hA 1
+  | zero => simp
+  | add a b _ _ ha hb => rw [map_add, map_add, map_add, map_add, add_add_add_comm, ha, hb]
+  | smul r a _ ha => rw [map_smul, map_smul, map_smul, map_smul, ← smul_add, ha]
+
+/-- **Coning off cycles.** If every finite set of members with `p` columns has a column `v` which
+prepends to each of them as a member, then the augmented chain complex is exact in degree `p`:
+a cycle `z` is the boundary of its cone `(v, z)`, by `d (v, A) + (v, d A) = A`. This is how
+acyclicity is proved when vectors in general position exist, for instance over an infinite field
+or a semilocal ring with infinite residue fields. -/
+theorem chainComplex_exactAt_of_exists_vecCons_mem {p : ℕ}
+    (h : ∀ s : Finset (F.carrier p), ∃ v : m → R,
+      ∀ A ∈ s, (of fun r ↦ vecCons (v r) ((A : Matrix m (Fin p) R) r)) ∈ F.carrier (p + 1)) :
+    (F.chainComplex k).ExactAt p := by
+  -- every chain is supported on the members which a suitable `v` prepends to members
+  have hsupp (z : MonoidAlgebra k (F.carrier p)) :
+      ∃ v : m → R, z ∈ MonoidAlgebra.supported k k (F.coneDomain v p) := by
+    obtain ⟨v, hv⟩ := h z.coeff.support
+    exact ⟨v, MonoidAlgebra.mem_supported'.2 fun A hA ↦
+      Finsupp.notMem_support_iff.1 (mt (hv A) hA)⟩
+  cases p with
+  | zero =>
+    refine F.chainComplex_exactAt_zero_of_surjective k fun z ↦ ?_
+    obtain ⟨v, hz⟩ := hsupp z
+    exact ⟨F.cone v 0 z, F.d_cone_of_mem_supported k hz⟩
+  | succ p =>
+    rw [chainComplex]
+    refine ChainComplex.of_exactAt_succ _ _ (F.d_comp_d k) p
+      ((Rep.exact_iff_function_exact _).2 fun z ↦ ⟨fun hz ↦ ?_, ?_⟩)
+    · obtain ⟨v, hzv⟩ := hsupp z
+      have key := F.d_cone_add_cone_d_of_mem_supported k hzv
+      exact ⟨_, by simpa [hz] using key⟩
+    · rintro ⟨y, rfl⟩
+      exact F.d_hom_d_hom_apply k y
 
 end ColumnSystem
 

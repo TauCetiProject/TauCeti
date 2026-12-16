@@ -168,14 +168,6 @@ Nondegeneracy of the averaged form is where compactness of `G` enters a second t
 norms `‖π g‖` are uniformly bounded, so `‖π g v‖` is bounded *below* by a positive multiple of
 `‖v‖`, and the average of `‖π g v‖ ^ 2` cannot collapse to zero. -/
 
-omit [CompleteSpace V] in
-/-- Integrability of `g ↦ ‖π g v‖ ^ 2`: the integrand is continuous on a compact group carrying a
-measure that is finite on compact sets. -/
-private theorem integrable_norm_sq (v : V) :
-    Integrable (fun g ↦ ‖π g v‖ ^ 2) (haarProb G) :=
-  ((continuous_norm.comp (hπ.clm_apply continuous_const)).pow 2).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
-
 /-- The averaged form evaluated on the diagonal is the average of `‖π g v‖ ^ 2`. -/
 theorem inner_gramOperator_self (v : V) :
     ⟪gramOperator π hπ v, v⟫_𝕜 = ((∫ g, ‖π g v‖ ^ 2 ∂haarProb G : ℝ) : 𝕜) := by
@@ -196,7 +188,9 @@ theorem exists_pos_mul_norm_sq_le_re_inner_gramOperator :
   obtain ⟨c, hc, hbound⟩ := exists_pos_mul_norm_le_norm_map π hπ
   refine ⟨c ^ 2, sq_pos_of_pos hc, fun v ↦ ?_⟩
   rw [inner_gramOperator_self, ofReal_re, ← mul_pow]
-  have h := integral_mono (integrable_const ((c * ‖v‖) ^ 2)) (integrable_norm_sq π hπ v)
+  have h := integral_mono (μ := haarProb G) (integrable_const ((c * ‖v‖) ^ 2))
+    (((continuous_norm.comp (hπ.clm_apply continuous_const)).pow 2).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _))
     fun g ↦ pow_le_pow_left₀ (mul_nonneg hc.le (norm_nonneg v)) (hbound g v) 2
   simpa using h
 

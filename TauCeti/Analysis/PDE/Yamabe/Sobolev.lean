@@ -58,6 +58,7 @@ finite, norm-continuous, and positive away from `0`. We establish:
   quotient, so the infimum over nonzero `H¹` elements is an infimum over nonnegative ones;
 * **Lower bounds, equality of weak and smooth infima, and Aubin's bound**
   (`neg_integral_scalarCurvature_negPart_rpow_le_weakYamabeQuotient`,
+  `isLeast_image_weakYamabeQuotient_of_scalarCurvature_eq`,
   `sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient`,
   `sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient_pos`, `exists_yamabeQuotient_lt`,
   `sInf_weakYamabeQuotient_le_sphereYamabeConstant`).
@@ -1030,6 +1031,24 @@ theorem exists_pos_le_weakYamabeQuotient_of_scalarCurvature_pos (hn : 2 < finran
   obtain ⟨C, hC0, hCu⟩ := exists_pos_le_yamabeQuotient_of_scalarCurvature_pos (I := I) hn hS
   exact ⟨C, hC0, fun w hw ↦ le_weakYamabeQuotient_of_forall_ofSmooth hn
     (fun u hu0 ↦ hCu u (u.contMDiff.of_le (by simp)) hu0) hw⟩
+
+/-- **The Yamabe invariant for constant nonpositive scalar curvature.** If the scalar curvature
+of a nonempty closed manifold of dimension `n > 2` is a constant `c ≤ 0`, then the least weak
+Yamabe quotient of a nonzero `H¹` element is `c Vol(g) ^ (2 / n)`, attained by the constants. So a
+flat metric has Yamabe invariant `0`, and a hyperbolic metric, of scalar curvature
+`-n (n - 1)`, has Yamabe invariant `-n (n - 1) Vol(g) ^ (2 / n)`. -/
+theorem isLeast_image_weakYamabeQuotient_of_scalarCurvature_eq [Nonempty M]
+    (hn : 2 < finrank ℝ E) {c : ℝ} (hc : c ≤ 0)
+    (hS : ∀ x, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x = c) :
+    IsLeast (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0})
+      (c * riemannianTotalVolume I M ^ (2 / (finrank ℝ E : ℝ))) := by
+  refine ⟨⟨SobolevH1.ofSmooth 1, SobolevH1.ofSmooth_one_ne_zero, ?_⟩, ?_⟩
+  · rw [weakYamabeQuotient_ofSmooth]
+    exact yamabeQuotient_one_of_scalarCurvature_eq (by omega) hS
+  · have hle := (isLeast_image_yamabeQuotient_of_scalarCurvature_eq (I := I) hn hc hS).2
+    rintro _ ⟨w, hw, rfl⟩
+    exact le_weakYamabeQuotient_of_forall_ofSmooth hn
+      (fun u hu0 ↦ hle ⟨u, ⟨u.contMDiff.of_le (by simp), hu0⟩, rfl⟩) hw
 
 /-- **Equality of weak and smooth Yamabe infima.** On a closed manifold of dimension `n > 2`, the
 infimum of `weakYamabeQuotient` over nonzero `H¹` elements equals the infimum of `yamabeQuotient`

@@ -323,13 +323,13 @@ local notation "ℳ" => TraceFormulaMatrixModule
 /-- The right coset sum of the integer weight of eq. (15) at the coset of `diag(d₀, d₀ m)`. -/
 private theorem finsum_mem_orbit_mk_diagonal_weight [Ring k] {d₀ m : ℤ} (hd₀ : 0 < d₀)
     (hm : 0 < m) (h : d₀ * (d₀ * m) = n) :
-    ∑ᶠ A ∈ mk ⁻¹' orbit PSL(2, ℤ)ᵐᵒᵖ (mk (TraceFormulaMatrix.diagonal d₀ (d₀ * m) h)),
+    ∑ᶠ A ∈ mk ⁻¹' orbit PSL(2, ℤ)ᵐᵒᵖ (mk (FixedDetMatrix.diagonal d₀ (d₀ * m) h)),
       (PopaZagier.weight A.val : k) = -12 := by
   have hn : n ≠ 0 := by
     rw [← h]
     positivity
   have hbij : (mk ⁻¹' orbit PSL(2, ℤ)ᵐᵒᵖ
-      (mk (TraceFormulaMatrix.diagonal d₀ (d₀ * m) h))).BijOn (fun A : TraceFormulaMatrix n ↦ A.val)
+      (mk (FixedDetMatrix.diagonal d₀ (d₀ * m) h))).BijOn (fun A : TraceFormulaMatrix n ↦ A.val)
       (PopaZagier.cosetMatrices d₀ (d₀ * m)) := by
     refine ⟨fun A hA ↦ ?_, fun A _ B _ hAB ↦ Subtype.ext hAB, fun M hM ↦ ?_⟩
     · exact ⟨A.property.trans h.symm, (mk_mem_orbit_op_mk_diagonal_iff h hn).mp hA⟩

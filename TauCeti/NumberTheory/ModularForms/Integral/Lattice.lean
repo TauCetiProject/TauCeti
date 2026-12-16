@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.Endomorphism
 public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
+public import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 
@@ -174,5 +175,23 @@ theorem isIntegral_of_hasEigenvalue_heckeTCuspNat (hp : p.Prime) {μ : ℂ}
   exact Module.End.isIntegral_of_hasEigenvalue_of_isFullLattice g hg hμ
 
 end Operators
+
+/-! ### The lattice at level one -/
+
+/-- The level-one discriminant belongs to the diamond lattice over every subring of `ℂ`, since its
+Fourier coefficients are integers and every level-one diamond operator acts as the identity. -/
+@[simp↓] theorem discriminantNewform_mem_diamondIntegral {R : Subring ℂ} :
+    discriminantNewform.toCuspForm ∈ diamondIntegral R 1 12 := by
+  refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
+  rw [Subsingleton.elim d 1, diamondOpCusp_one, LinearMap.id_apply]
+  simpa only [coe_discriminantNewform, Nat.cast_one] using
+    TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_mem
+      (N := 1) (R := R) n
+
+/-- At level one `S₁ = 0`, so the lattice has rank `0`. -/
+example : Module.finrank ℤ (diamondIntegral (Int.castRingHom ℂ).range 1 1) = 0 := by
+  have := subsingleton_cuspForm_levelOne (k := 1) (Or.inl odd_one)
+  rw [finrank_diamondIntegral, (cuspFormGamma1OneEquiv 1).finrank_eq]
+  exact Module.finrank_zero_of_subsingleton
 
 end TauCeti.CuspForm

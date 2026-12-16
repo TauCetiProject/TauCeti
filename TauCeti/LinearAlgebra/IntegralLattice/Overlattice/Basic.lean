@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Order.LatticeIntervals
-public import TauCeti.Algebra.Module.Submodule.Quotient
+public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 

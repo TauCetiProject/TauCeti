@@ -321,12 +321,12 @@ theorem iSup_rankLocus_schubertChartBasis
     p i < schubertComplEmb hp hnk j ∧ Φ i j = a}
   refine le_antisymm (iSup_le fun i ↦ ?_) (Ideal.span_le.mpr ?_)
   · let π : A →ₐ[R] A ⧸ J := Ideal.Quotient.mkₐ R J
-    have hker : RingHom.ker π = J := Ideal.Quotient.mkₐ_ker R J
+    have hker : RingHom.ker (π : A →+* A ⧸ J) = J := Ideal.Quotient.mkₐ_ker R J
     have hN : (chartBasisEquiv (schubertChartBasis b hp hnk) A).symm Φ = N :=
       Equiv.symm_apply_apply _ N
     rw [← hker, ← Ideal.map_eq_bot_iff_le_ker, ← rankLocus_map, ← hN, map_chartBasisEquiv_symm]
     refine rankLocus_schubertChartBasis_eq_bot_of_eq_zero b hp hnk (Φ.map π) (fun i' j hij ↦ ?_) i
-    rw [Matrix.map_apply, ← RingHom.mem_ker, hker]
+    rw [Matrix.map_apply, ← RingHom.coe_coe, ← RingHom.mem_ker, hker]
     exact Ideal.subset_span ⟨i', j, hij, rfl⟩
   · rintro _ ⟨i, j, hij, rfl⟩
     exact le_iSup (fun i : Fin r ↦ N.val.rankLocus (b.flag (p i).succ) ((p i : ℕ) - i)) i
@@ -664,7 +664,7 @@ theorem schubertChartAlgHom_surjective :
 /-- **The kernel of `schubertChartAlgHom` is the universal Schubert rank ideal** on the adapted
 chart. -/
 theorem ker_schubertChartAlgHom :
-    RingHom.ker (schubertChartAlgHom b hp hnk) =
+    RingHom.ker (RingHomClass.toRingHom (schubertChartAlgHom b hp hnk)) =
       ⨆ i : Fin r,
         (chartHomEquiv R (fun j ↦ schubertChartBasis b hp hnk (.inr j)) _
           (AlgHom.id R _)).val.rankLocus (b.flag (p i).succ) ((p i : ℕ) - i) := by
@@ -686,7 +686,8 @@ theorem ker_schubertChartAlgHom :
       (chartHomEquiv R x _).injective <| by
         rw [chartHomEquiv_comp_schubertChartAlgHom]
         exact congrArg Subtype.val ((schubertCellHomEquiv b hp hnk _).apply_symm_apply _)
-    have hzero : mk c = 0 := by rw [← hcomp, AlgHom.comp_apply, RingHom.mem_ker.mp hc, map_zero]
+    have hzero : mk c = 0 := by rw [← hcomp, AlgHom.comp_apply,
+      show schubertChartAlgHom b hp hnk c = 0 from RingHom.mem_ker.mp hc, map_zero]
     rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hzero
   · dsimp only [I]
     rw [iSup_rankLocus_schubertChartBasis b hp hnk N₀, Ideal.span_le]
@@ -696,7 +697,8 @@ theorem ker_schubertChartAlgHom :
       rw [congrFun (chartBasisEquiv_apply (schubertChartBasis b hp hnk) N₀ i) j,
         schubertChartBasis_inl]
       exact chartEquiv_chartHomEquiv_apply_tmul x (AlgHom.id R _) (b (p i)) j
-    rw [SetLike.mem_coe, RingHom.mem_ker, hN₀, schubertChartAlgHom_universalLinearMap]
+    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, hN₀,
+      schubertChartAlgHom_universalLinearMap]
     exact schubertEchelonMatrix_eq_zero_of_lt hp hnk MvPolynomial.X hij
 
 end Cell

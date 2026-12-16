@@ -403,6 +403,13 @@ theorem aevalAeval_j_scaleGL_smul_modularPolynomial (τ : ℍ) :
   rw [aevalAeval_j_modularPolynomial]
   exact isRoot_cyclicIsogenyPolynomial_scaleGL_smul j_smul_SL2Z τ
 
+/-- The transposed modular polynomial vanishes at $(j(τ),j(nτ))$. -/
+theorem aevalAeval_j_scaleGL_smul_swap_modularPolynomial (τ : ℍ) :
+    aevalAeval (j τ) (j (scaleGL n • τ)) (Bivariate.swap (modularPolynomial n)) = 0 := by
+  rw [Bivariate.aevalAeval_swap]
+  simpa only [scaleGL_smul_S_smul_scaleGL_smul, j_smul_SL2Z] using
+    aevalAeval_j_scaleGL_smul_modularPolynomial (n := n) (ModularGroup.S • (scaleGL n • τ))
+
 /-- **Zero locus of the modular polynomial**: `Φ_n(j(τ), j(τ')) = 0` holds if and only if `τ'` is
 the image of `τ` under a primitive integral matrix of determinant `n`. -/
 theorem aevalAeval_j_modularPolynomial_eq_zero_iff (τ τ' : ℍ) :

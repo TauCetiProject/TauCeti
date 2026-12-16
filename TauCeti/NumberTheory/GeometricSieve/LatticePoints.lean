@@ -12,7 +12,6 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Data.Rat.ZMultiples
 import TauCeti.Data.Set.Card
 import TauCeti.NumberTheory.GeometryOfNumbers.ResidueClassCount
 import TauCeti.RingTheory.Finite.FiberPoints
@@ -49,26 +48,20 @@ section
 
 variable [Fintype ι]
 
-/-- An integral rescaling of a linear normalization has uniformly bounded fibers
-on the integer points of the zero locus. -/
+/-- An integral linear normalization has uniformly bounded fibers on the integer points of the
+zero locus. -/
 private theorem exists_ncard_zeroLocus_mulVec_eq_le
-    (I : Ideal (MvPolynomial ι ℚ)) {e : ℕ} (C : Matrix (Fin e) ι ℚ)
-    (hC : (aeval (R := ℚ) (fun i ↦ ∑ j, C i j •
+    (I : Ideal (MvPolynomial ι ℚ)) {e : ℕ} (M : Matrix (Fin e) ι ℤ)
+    (hM : (aeval (R := ℚ) (fun i ↦ ∑ j, algebraMap ℤ ℚ (M i j) •
       Ideal.Quotient.mk I (X j))).Finite) :
-    ∃ (M : Matrix (Fin e) ι ℤ) (N : ℕ), ∀ b : Fin e → ℤ,
+    ∃ N : ℕ, ∀ b : Fin e → ℤ,
       let S := {a : ι → ℤ | (fun j ↦ (a j : ℚ)) ∈ zeroLocus ℚ I ∧ M *ᵥ a = b}
       S.Finite ∧ S.ncard ≤ N := by
   classical
-  let f := aeval (R := ℚ) (fun i ↦ ∑ j, C i j • Ideal.Quotient.mk I (X j))
-  obtain ⟨N, hN⟩ := hC.exists_finrank_quotient_map_ker_le
-  obtain ⟨D, -, hden⟩ := Rat.exists_forall_mem_zmultiples_inv_natCast
-    (fun ij : Fin e × ι ↦ C ij.1 ij.2)
-  choose m hm using fun i j ↦ AddSubgroup.mem_zmultiples_iff.mp (hden (i, j))
-  let M : Matrix (Fin e) ι ℤ := m
-  have hM (i) (j) : C i j = (M i j : ℚ) / D := by
-    simpa [M, zsmul_eq_mul, div_eq_mul_inv, mul_comm] using (hm i j).symm
-  refine ⟨M, N, fun b ↦ ?_⟩
-  let y := aeval (R := ℚ) (fun i ↦ (b i : ℚ) / D)
+  let f := aeval (R := ℚ) (fun i ↦ ∑ j, algebraMap ℤ ℚ (M i j) • Ideal.Quotient.mk I (X j))
+  obtain ⟨N, hN⟩ := hM.exists_finrank_quotient_map_ker_le
+  refine ⟨N, fun b ↦ ?_⟩
+  let y := aeval (R := ℚ) (fun i ↦ (b i : ℚ))
   let S := {a : ι → ℤ | (fun j ↦ (a j : ℚ)) ∈ zeroLocus ℚ I ∧ M *ᵥ a = b}
   let lift := fun a : S ↦
     Ideal.Quotient.liftₐ I (aeval (fun j ↦ (a.val j : ℚ)))
@@ -84,8 +77,8 @@ private theorem exists_ncard_zeroLocus_mulVec_eq_le
     have h : ∑ j, M i j * a.val j = b i := congrFun a.property.2 i
     have hcast : ∑ j, (M i j : ℚ) * (a.val j : ℚ) = (b i : ℚ) := by exact_mod_cast h
     simp only [f, y, AlgHom.comp_apply, aeval_X, map_sum, map_smul, hliftX,
-      Algebra.ofId_apply, Algebra.algebraMap_self_apply, smul_eq_mul, hM,
-      div_mul_eq_mul_div, ← Finset.sum_div, hcast]
+      Algebra.ofId_apply, Algebra.algebraMap_self_apply, smul_eq_mul, algebraMap_int_eq,
+      eq_intCast, hcast]
   have hinj : Function.Injective lift := by
     intro a a' h
     apply Subtype.ext
@@ -93,14 +86,14 @@ private theorem exists_ncard_zeroLocus_mulVec_eq_le
     have hj := DFunLike.congr_fun h (Ideal.Quotient.mk I (X j))
     rw [hliftX, hliftX] at hj
     exact_mod_cast hj
-  have hfinite := hC.finite_setOf_comp_eq (Ω := ℚ) y
+  have hfinite := hM.finite_setOf_comp_eq (Ω := ℚ) y
   have := hfinite.to_subtype
   let g : S → {z : (MvPolynomial ι ℚ ⧸ I) →ₐ[ℚ] ℚ |
       z.comp f = (Algebra.ofId ℚ ℚ).comp y} := fun a ↦ ⟨lift a, hlift a⟩
   have hg : Function.Injective g := fun _ _ h ↦ hinj (congrArg Subtype.val h)
   exact ⟨Set.finite_coe_iff.mp (Finite.of_injective g hg),
     (Nat.card_le_card_of_injective g hg).trans
-      ((hC.ncard_setOf_comp_eq_le (Ω := ℚ) y).trans (hN y))⟩
+      ((hM.ncard_setOf_comp_eq_le (Ω := ℚ) y).trans (hN y))⟩
 
 end
 
@@ -126,7 +119,8 @@ theorem exists_ncard_intCast_mem_smul_zeroLocus_le [Finite ι]
     rw [heq]
     exact AlgHom.Finite.of_surjective _ (Ideal.Quotient.mkₐ_surjective ℚ I)
   obtain ⟨e, -, C, -, hC, hdim⟩ := exists_linear_normalization_of_finite x hx
-  obtain ⟨M, N, hN⟩ := exists_ncard_zeroLocus_mulVec_eq_le I C hC
+  obtain ⟨M, hM⟩ := exists_finite_aeval_sum_algebraMap_smul (R := ℤ) x C hC
+  obtain ⟨N, hN⟩ := exists_ncard_zeroLocus_mulVec_eq_le I M hM
   let L : (ι → ℝ) →ₗ[ℝ] (Fin e → ℝ) := (M.map (Int.castRingHom ℝ)).mulVecLin
   let B' := L '' B
   have hB' : Bornology.IsBounded B' := hB.image L.toContinuousLinearMap

@@ -19,7 +19,9 @@ induced representations.
 The `ℓ`-adic valuation of the index is antitone along inclusions of subgroups of nonzero index
 (`Subgroup.padicValNat_index_le_of_le`), and the valuation of the index of a subgroup `A` is the
 sum of the valuations of its relative index in a larger subgroup `B` and of the index of `B`
-(`Subgroup.padicValNat_relIndex_add_padicValNat_index`), as an identity in `ℕ∞`.
+(`Subgroup.padicValNat_relIndex_add_padicValNat_index`), as an identity in `ℕ∞`. A subgroup whose
+cardinality is `p ^ i` with `i < padicValNat p (Nat.card G)` is proper
+(`Subgroup.ne_top_of_natCard_eq_pow_of_lt_padicValNat`).
 -/
 
 public section
@@ -58,5 +60,20 @@ theorem padicValNat_relIndex_add_padicValNat_index {G : Type*} [Group G] {A B : 
   rw [← hmul] at hA ⊢
   simp only [Nat.padicValNat_def]
   rw [Nat.multiplicity_mul (left_ne_zero_of_mul hA) (right_ne_zero_of_mul hA), Nat.cast_add]
+
+/-- A subgroup whose cardinality is `p ^ i` for `i` strictly below `padicValNat p (Nat.card G)` is
+proper. No primality of `p` or finiteness of `G` is needed. -/
+@[to_additive ne_top_of_natCard_eq_pow_of_lt_padicValNat
+  /-- An additive subgroup whose cardinality is `p ^ i` for `i` strictly below
+  `padicValNat p (Nat.card G)` is proper. No primality of `p` or finiteness of `G` is needed. -/]
+theorem ne_top_of_natCard_eq_pow_of_lt_padicValNat {G : Type*} [Group G] (N : Subgroup G)
+    {p i : ℕ} (hcard : Nat.card N = p ^ i) (hi : i < padicValNat p (Nat.card G)) : N ≠ ⊤ := by
+  rintro rfl
+  rw [card_top] at hcard
+  rw [hcard, Nat.padicValNat_def] at hi
+  rcases lt_or_ge 1 p with hp | hp
+  · rw [multiplicity_base_pow hp i] at hi
+    exact lt_irrefl i hi
+  · interval_cases p <;> simp at hi
 
 end Subgroup

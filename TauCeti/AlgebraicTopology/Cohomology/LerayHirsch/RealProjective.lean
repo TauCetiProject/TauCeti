@@ -104,16 +104,9 @@ theorem lerayHirsch_singularCohomologyPow_bijective_of_trivializations {κ : Typ
   set b : RealProjectiveSpace.ModTwoCohomology N 1 :=
     TopCat.singularCohomologyMap ((t i).fiberInclusion hx) 1 a with hb_def
   have hb : Submodule.span (ZMod 2) {b} = ⊤ := by
-    let g := (isoOfHomeo (X := p.fiber x) (Y := TopCat.of (RealProjectiveSpace N))
-      ((t i).preimageSingletonHomeomorph hx)).inv
-    have hg : (t i).fiberInclusion hx = g ≫ p.fiberι x := by
-      ext f
-      rw [Bundle.Trivialization.fiberInclusion_apply, ConcreteCategory.comp_apply,
-        Hom.fiberι_apply]
-      exact (congrArg Subtype.val ((t i).preimageSingletonHomeomorph_symm_apply hx f)).symm
-    rw [hb_def, hg, TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply,
-      ← Set.image_singleton, Submodule.span_image, ha x, Submodule.map_top,
-      LinearMap.range_eq_top]
+    rw [hb_def, Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
+      ConcreteCategory.comp_apply, ← Set.image_singleton, Submodule.span_image, ha x,
+      Submodule.map_top, LinearMap.range_eq_top]
     exact (ConcreteCategory.bijective_of_isIso _).2
   simp only [singularCohomologyMap_singularCohomologyPow, ← hb_def]
   by_cases hd : d ≤ N
@@ -164,9 +157,7 @@ private theorem exists_trivializations [CompactSpace B] {N : ℕ} (hN : finrank 
     ∃ (s : Finset B) (t : B → Bundle.Trivialization (TopCat.of (RealProjectiveSpace N))
       (projHom ℝ F E V)), ⋃ b ∈ s, (t b).baseSet = Set.univ := by
   let h : ℙ ℝ V ≃ₜ RealProjectiveSpace N :=
-    (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := V) (F := Fin (N + 1) → ℝ)
-      (by rw [hV.out, hN, Module.finrank_fin_fun])).mapProjectivization.trans
-        (RealProjectiveSpace.homeomorphProjectivization N).symm
+    (RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq (hV.out.trans hN)).symm
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
     (fun b : B ↦ (trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).baseSet)
     (fun b ↦ (trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).open_baseSet)

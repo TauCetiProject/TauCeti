@@ -70,6 +70,8 @@ coefficients the vanishing condition on `N` is automatic.
   minor.
 * `TauCeti.exists_mem_rowLatticeMinors_length_cocycleSelmerModule`: a minor that computes the
   length at one point bounds the length at every point.
+* `TauCeti.smul_polynomialTwist_mul_eq`: the specialised polynomial twist matrices at `g` and at
+  `gm`, for `m ∈ N`, act on `(O'/(e(a)))ⁿ` in the same way.
 * `TauCeti.isLeast_length_cocycleSelmerModule_polynomialTwist`: the statement for the polynomial
   twists of a matrix-valued map.
 
@@ -377,6 +379,32 @@ theorem C_dvd_polynomialTwistMatrix_mul_sub [Group G] {N : Subgroup G} {ρ : G �
     simp [polynomialTwist, hh _ g m hm]
   simp only [polynomialTwistMatrix_apply, hψ, ← mul_sub, ← map_sub]
   exact dvd_mul_of_dvd_right (map_dvd MvPolynomial.C (hρ g m hm p s)) _
+
+/-- **The specialised polynomial twist acts on `(O'/(e(a)))ⁿ` alike on each coset `gN`.** If the
+`h_j : G → ℤ/q` are constant along the cosets of `N` and `ρ : G → Mₙ(O)` is constant modulo `a`
+along them, then for every `e : O → O'` and `x ∈ O'^σ` the matrices `ψ_x(g) e(ρ(g))`, where
+`ψ_x(g)` is the polynomial twist `TauCeti.polynomialTwist h g` evaluated at `x` (that is
+`∏_j (1 + x_j)^(h_j(g))`, `TauCeti.eval₂_polynomialTwist`), act on `(O'/(e(a)))ⁿ` in the same
+way for `g` and `gm` whenever `m ∈ N`. -/
+theorem smul_polynomialTwist_mul_eq [Fintype n] [DecidableEq n] [Group G] {O' : Type*}
+    [CommRing O'] {N : Subgroup G} {ρ : G → Matrix n n O} {h : σ → G → ZMod q}
+    {a : O} (hh : ∀ j g, ∀ m ∈ N, h j (g * m) = h j g)
+    (hρ : ∀ g, ∀ m ∈ N, ∀ p s, a ∣ ρ (g * m) p s - ρ g p s) (e : O →+* O') (x : σ → O') (g : G)
+    {m : G} (hm : m ∈ N) (v : n → O' ⧸ Ideal.span {e a}) :
+    (MvPolynomial.eval₂ e x (polynomialTwist h (g * m)) • (ρ (g * m)).map e) • v =
+      (MvPolynomial.eval₂ e x (polynomialTwist h g) • (ρ g).map e) • v := by
+  -- The specialised difference of the two twist matrices acts by zero: `e(a)` divides each of
+  -- its entries and kills `O'/(e(a))`.
+  have hzero : ((MvPolynomial.eval₂Hom e x).mapMatrix
+      (polynomialTwistMatrix ρ h (g * m) - polynomialTwistMatrix ρ h g)) • v = 0 := by
+    ext p
+    rw [Matrix.Module.smul_apply, Pi.zero_apply]
+    refine Finset.sum_eq_zero fun s _ ↦ ?_
+    obtain ⟨c, hc⟩ := C_dvd_polynomialTwistMatrix_mul_sub hh hρ g hm p s
+    rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, hc]
+    simp [mul_comm (e a), mul_smul, Module.isTorsionBy_quotient_span_singleton (e a) (x := v s)]
+  simpa only [map_sub, sub_smul, sub_eq_zero, mapMatrix_eval₂Hom_polynomialTwistMatrix,
+    eval₂_polynomialTwist] using hzero
 
 /-- **Selmer lengths of all polynomial twists from one set of polynomials.** Let `N` be an open
 normal subgroup of finite index, `h_j : G → ℤ/q` constant along the cosets of `N`, and

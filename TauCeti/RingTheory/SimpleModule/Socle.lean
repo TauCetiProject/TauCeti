@@ -25,6 +25,8 @@ is everything exactly when the module is semisimple.
 ## Main results
 
 * `TauCeti.le_socle` and `TauCeti.socle_le`: the defining supremum property.
+* `TauCeti.socle_ne_bot_iff_exists_isAtom`: the socle is nonzero exactly when the module has a
+  simple submodule, that is, an atom of its submodule lattice.
 * `TauCeti.isSemisimpleModule_socle`: the socle is a semisimple module.
 * `TauCeti.le_socle_iff_isSemisimpleModule`: a submodule lies in the socle exactly when it is
   semisimple, so the socle is the largest semisimple submodule.
@@ -52,6 +54,14 @@ theorem le_socle {m : Submodule R M} (hm : IsSimpleModule R m) : m ≤ socle R M
 theorem socle_le {N : Submodule R M} (h : ∀ m : Submodule R M, IsSimpleModule R m → m ≤ N) :
     socle R M ≤ N :=
   sSup_le h
+
+/-- The socle is nonzero exactly when the module has a simple submodule, that is, an atom of its
+submodule lattice. -/
+theorem socle_ne_bot_iff_exists_isAtom : socle R M ≠ ⊥ ↔ ∃ m : Submodule R M, IsAtom m := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hm⟩ ↦
+    ne_bot_of_le_ne_bot hm.ne_bot (le_socle (isSimpleModule_iff_isAtom.2 hm))⟩
+  by_contra! hno
+  exact h (le_bot_iff.1 (socle_le fun m hm ↦ (hno m (isSimpleModule_iff_isAtom.1 hm)).elim))
 
 /-- **The socle is semisimple.** -/
 instance isSemisimpleModule_socle : IsSemisimpleModule R (socle R M) := by

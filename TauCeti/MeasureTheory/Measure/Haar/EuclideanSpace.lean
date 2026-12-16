@@ -211,6 +211,43 @@ theorem measurePreserving_euclideanPlaneEquivProd :
     MeasurePreserving euclideanPlaneEquivProd :=
   (volume_preserving_finTwoArrow ℝ).comp (volume_preserving_symm_measurableEquiv_toLp (Fin 2))
 
+/-- Euclidean plane coordinates transport set integrals to product Lebesgue measure. -/
+theorem setIntegral_preimage_euclideanPlaneEquivProd_eq_prod
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {S : Set (ℝ × ℝ)}
+    (g : EuclideanSpace ℝ (Fin 2) → G) :
+    (∫ z in euclideanPlaneEquivProd ⁻¹' S, g z) =
+      ∫ z in S, (g ∘ euclideanPlaneEquivProdL.symm) z ∂(volume : Measure ℝ).prod volume := by
+  rw [← Measure.volume_eq_prod,
+    ← measurePreserving_euclideanPlaneEquivProd.setIntegral_preimage_emb
+      euclideanPlaneEquivProd.measurableEmbedding]
+  simp only [Function.comp_apply, coe_euclideanPlaneEquivProdL_symm,
+    MeasurableEquiv.symm_apply_apply]
+
+/-- On the preimage of a product set in the Euclidean plane, a set integral is the iterated
+Lebesgue integral with the first coordinate as the outer variable. -/
+theorem setIntegral_preimage_euclideanPlaneEquivProd_eq_iterated
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {s t : Set ℝ}
+    {g : EuclideanSpace ℝ (Fin 2) → G}
+    (hg : IntegrableOn (g ∘ euclideanPlaneEquivProdL.symm) (s ×ˢ t)
+      ((volume : Measure ℝ).prod volume)) :
+    (∫ z in euclideanPlaneEquivProd ⁻¹' (s ×ˢ t), g z) =
+      ∫ x in s, ∫ y in t, g (euclideanPlaneEquivProdL.symm (x, y)) := by
+  rw [setIntegral_preimage_euclideanPlaneEquivProd_eq_prod]
+  exact setIntegral_prod _ hg
+
+/-- On the preimage of a product set in the Euclidean plane, a set integral is the iterated
+Lebesgue integral with the second coordinate as the outer variable. -/
+theorem setIntegral_preimage_euclideanPlaneEquivProd_eq_iterated_swap
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {s t : Set ℝ}
+    {g : EuclideanSpace ℝ (Fin 2) → G}
+    (hg : IntegrableOn (g ∘ euclideanPlaneEquivProdL.symm) (s ×ˢ t)
+      ((volume : Measure ℝ).prod volume)) :
+    (∫ z in euclideanPlaneEquivProd ⁻¹' (s ×ˢ t), g z) =
+      ∫ y in t, ∫ x in s, g (euclideanPlaneEquivProdL.symm (x, y)) := by
+  rw [setIntegral_preimage_euclideanPlaneEquivProd_eq_prod,
+    ← setIntegral_prod_swap s t (g ∘ euclideanPlaneEquivProdL.symm)]
+  exact setIntegral_prod _ hg.swap
+
 /-- The coordinates `(xᵢ, (x_j)_{j ≠ i})` of a point `x` of `ℝⁿ⁺¹`, splitting off the `i`-th
 coordinate, as a measurable equivalence onto `ℝ × ℝⁿ`. It preserves volume
 (`TauCeti.measurePreserving_euclideanSpaceEquivProd`). -/

@@ -33,6 +33,10 @@ decreasingly sorted eigenvalue vector of the Hermitian form
   `H_{α + i ∂∂bar φ}(x)` relative to `h_x`.
 * `TauCeti.SmoothTwoForm.Compatible.relEigenvalueFunction_eq_of_isRelEigenvalueVector`: it is the
   only antitone one.
+* `TauCeti.relEigenvalueFunction_add_ddbarForm`: where `φ` is `C²`, `λ_κ[α + i ∂∂bar φ]` is the
+  eigenvalue vector of the real two-form `α + i ∂∂bar φ` built from `TauCeti.ddbarForm`.
+* `TauCeti.SmoothTwoForm.Compatible.forall_relEigenvalueFunction_pos_iff`: the eigenvalues are all
+  positive exactly when `H_{α + i ∂∂bar φ}(x)` is positive definite.
 * `TauCeti.SmoothTwoForm.Compatible.relEigenvalueFunction_self`: `λ_κ[κ] = e`.
 * `TauCeti.SmoothTwoForm.Compatible.relEigenvalueFunction_add_smul_self`:
   `λ_κ[α + t·κ + i ∂∂bar φ] = λ_κ[α + i ∂∂bar φ] + t·e`.
@@ -94,6 +98,16 @@ theorem antitone_relEigenvalueFunction (κ : SmoothTwoForm 𝓘(ℝ, E) X)
     Antitone (relEigenvalueFunction E κ α φ x) :=
   antitone_relEigenvalueVector _ _
 
+/-- **The eigenvalue function of the form `α + i ∂∂bar φ`.** Where `φ` is `C²`, the eigenvalues
+`λ_κ[α + i ∂∂bar φ](x)` are those of the real two-form `α + i ∂∂bar φ` (`TauCeti.ddbarForm`). -/
+theorem relEigenvalueFunction_add_ddbarForm (κ : SmoothTwoForm 𝓘(ℝ, E) X)
+    (α : RoughForm 𝓘(ℝ, E) X ℝ 2) {φ : X → ℝ} {x : X} (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x) :
+    relEigenvalueFunction E κ (α + ddbarForm E φ) 0 x = relEigenvalueFunction E κ α φ x := by
+  rw [relEigenvalueFunction_def, relEigenvalueFunction_def, ddbarHermitianForm_zero]
+  congr 1
+  ext u v
+  exact twoFormHermitianForm_add_ddbarForm hφ u v
+
 /-- **The complex Laplacian of a constant vanishes.** -/
 @[simp]
 theorem complexLaplacian_const (κ : SmoothTwoForm 𝓘(ℝ, E) X) (c : ℝ) (x : X) :
@@ -133,6 +147,18 @@ theorem Compatible.relEigenvalueFunction_zero_nonneg
   -- The real part of the scalar embedded in `ℂ` is that scalar.
   change α x ![b i, I • b i] = relEigenvalueFunction E κ α 0 x i at hdiag
   exact hdiag ▸ hpos (b i)
+
+/-- **Positive eigenvalues are positivity of the form.** Where `α` has type (1,1) and `φ` is `C²`,
+the eigenvalues `λ_κ[α + i ∂∂bar φ](x)` are all positive exactly when the Hermitian form
+`H_{α + i ∂∂bar φ}(x)` is positive definite. -/
+theorem Compatible.forall_relEigenvalueFunction_pos_iff [FiniteDimensional ℂ E]
+    (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v])
+    (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x) :
+    (∀ i, 0 < relEigenvalueFunction E κ α φ x i) ↔
+      ∀ v : E, v ≠ 0 → 0 < (ddbarHermitianForm E α φ x v v).re := by
+  have hμ := hκ.isRelEigenvalueVector_relEigenvalueFunction hα hφ
+  rw [← coe_twoFormSesqForm (hκ.invariant.apply_I_smul_I_smul x), ← coe_ddbarSesqForm hα] at hμ
+  simpa using hμ.forall_pos_iff
 
 /-- **The eigenvalue function is the sorted eigenvalue vector.** Where `α` has type (1,1), an
 antitone eigenvalue vector of `H_{α + i ∂∂bar φ}(x)` relative to `h_x` is

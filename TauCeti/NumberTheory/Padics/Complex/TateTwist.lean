@@ -393,11 +393,31 @@ theorem twist_one (i : ℤ) : twist i (1 : PadicAlgCl p ≃+* PadicAlgCl p) = 1 
 theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ⁻¹ = twist (-i) σ := by
   simp only [twist, map_inv, inv_zpow', zpow_neg]
 
+/-- `twist_one` for the identity algebra automorphism over a subfield `K`. -/
+theorem twist_algEquiv_one {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
+    twist i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 :=
+  twist_one i
+
+/-- `twist_inv` for algebra automorphisms over a subfield `K`. -/
+@[simp]
+theorem twist_algEquiv_inv {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ)
+    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    twist i σ⁻¹.toRingEquiv = twist (-i) σ.toRingEquiv :=
+  twist_inv i σ.toRingEquiv
+
 /-- Twisting by `i` and by `-i` are multiplicative inverses. -/
 @[simp]
 theorem twist_mul_twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist i σ * twist (-i) σ = 1 := by
   rw [← twist_add, add_neg_cancel, twist_zero]
+
+/-- Applying the twisted action of `σ` cancels the twisted action of `σ⁻¹`. -/
+theorem twist_mul_smul_twist_inv_mul_inv_smul {K : Type*} [Field K] [Algebra ℚ_[p] K]
+    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] (i : ℤ)
+    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ℂ_[p]) :
+    twist i σ.toRingEquiv * σ • (twist i σ⁻¹.toRingEquiv * σ⁻¹ • x) = x := by
+  rw [twist_algEquiv_inv, algEquiv_smul_mul, smul_twist, algEquiv_smul_inv_smul, ← mul_assoc,
+    twist_mul_twist_neg, one_mul]
 
 /-- Twisting by `-i` and by `i` are multiplicative inverses. -/
 @[simp]

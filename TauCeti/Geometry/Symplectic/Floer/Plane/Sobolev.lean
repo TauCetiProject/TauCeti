@@ -309,10 +309,8 @@ private theorem sq_add_sq_fderiv_realChart_cylindricalEndLift (p : PSSPlane) (ζ
   constructor
   · have hab : (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det =
         (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 ^ 2 +
-          (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 := by
-      rw [ContinuousLinearMap.det,
-        (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)).det_eq_sq_add_sq,
-        ContinuousLinearMap.coe_coe]
+          (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 :=
+      (TauCeti.Complex.sq_add_sq_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)).symm
     rw [← hab, det_fderiv_realChart_cylindricalEndLift]
   · have hne : Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ) ≠ 0 := by
       rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
@@ -349,14 +347,12 @@ theorem floerLinearizationCoeff_comp_realChart_cylindricalEndLift_apply (ω : Sy
               (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
               (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
               u (realChart p.cylindricalEndLift ζ) v) := by
-  -- On constant sections the two linearized operators are their zeroth-order parts, so the
-  -- end-coordinate identity `D_end = a D - b J D` becomes `C_end = (a - b J) C`.
-  have h := ω.floerLinearization_comp_realChart_cylindricalEndLift hH hHs (ξ := fun _ ↦ v) hζ hu
-    (differentiableAt_const v) hfl
-  have hc : (fun _ : ℝ × ℝ ↦ v) ∘ realChart p.cylindricalEndLift = fun _ ↦ v := rfl
-  rw [hc, floerLinearization_eq_add, floerLinearization_eq_add] at h
-  simpa only [fderiv_const_apply, FunLike.coe_zero, Pi.zero_apply, map_zero, zero_add,
-    Function.comp_apply] using h
+  -- The off-solution identity, where the Floer operator vanishes.
+  have h := congrArg (fun A : V →L[ℝ] V ↦ A v)
+    (ω.floerLinearizationCoeff_comp_realChart_cylindricalEndLift_eq_sub hH hHs (J := J) hζ hu)
+  rw [(floerOperator_eq_zero_iff ω J _ _ u _).2 hfl, map_zero, smul_zero, sub_zero] at h
+  simpa only [sub_apply, smul_apply,
+    ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap'] using h
 
 /-- **The zeroth-order part of the linearized operator on the end.** Let `u` solve the Floer
 equation for the perturbation of the PSS plane `p` at the point `w = φ(ζ)` of the end, with

@@ -106,11 +106,10 @@ theorem exists_ne_zero_and_inc_mem (c : TwoCocycle K L)
     ∃ y : L, y ≠ 0 ∧ inc c y ∈ I := by
   obtain ⟨a, haI, ha : a ≠ 0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hI)
   obtain ⟨σ, y, hy, hmem⟩ := exists_smul_basis_mem I _ a haI ha le_rfl
-  refine ⟨y * c.toFun σ σ⁻¹ * c.toFun 1 1, ?_, ?_⟩
-  · exact fun h ↦ hy ((c.toFun σ σ⁻¹).mul_left_eq_zero.mp
-      ((c.toFun 1 1).mul_left_eq_zero.mp h))
-  · simpa only [smul_def, mul_assoc, basis_mul_basis, mul_inv_cancel, basis_one, ← map_mul]
-      using I.mul_mem_right _ (basis c σ⁻¹) hmem
+  -- `u_σ` is a unit, so `y · u_σ · u_σ⁻¹ = y` lies in `I`
+  refine ⟨y, hy, ?_⟩
+  simpa only [smul_def, mul_assoc, (isUnit_basis c σ).mul_val_inv, mul_one]
+    using I.mul_mem_right _ ↑(isUnit_basis c σ).unit⁻¹ hmem
 
 end Domain
 

@@ -258,6 +258,20 @@ theorem colimit_ι_preimage_subset_comap_preimage
     rw [← Scheme.Hom.comp_apply, colimit.w]
   exact (congrArg (· ∈ W) h).mpr hz
 
+/-- The opens of the relative `Proj` contained in the image of some chart form a basis of its
+topology. -/
+theorem isBasis_relativeProjChartOpens :
+    TopologicalSpace.Opens.IsBasis (Set.range (Subtype.val :
+      {W : (colimit A.relativeProjGluingData.functor).Opens //
+        ∃ U : X.AffineZariskiSite, W ≤ (colimit.ι A.relativeProjGluingData.functor U).opensRange} →
+          (colimit A.relativeProjGluingData.functor).Opens)) := by
+  refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {O x} hx ↦ ?_
+  obtain ⟨U, y, rfl⟩ : ∃ U : X.AffineZariskiSite, ∃ y,
+      colimit.ι A.relativeProjGluingData.functor U y = x :=
+    A.relativeProjCover.exists_eq x
+  exact ⟨_, ⟨⟨O ⊓ (colimit.ι A.relativeProjGluingData.functor U).opensRange, U, inf_le_right⟩,
+    rfl⟩, ⟨hx, y, rfl⟩, inf_le_left⟩
+
 /-- The chart of the relative `Proj` over an affine open `U` is `Proj (⨁ n, Γ(Aₙ, U))`. -/
 theorem relativeProjCover_X (U : X.AffineZariskiSite) :
     A.relativeProjCover.X U = Proj (A.gradedSectionsGrading U.toOpens) :=

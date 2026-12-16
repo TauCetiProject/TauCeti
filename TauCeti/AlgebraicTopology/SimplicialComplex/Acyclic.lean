@@ -105,6 +105,24 @@ theorem cone_single_of_not {v : ι} {n : ℕ} (c : RealizationCell K n)
     cone R v n (single c a) = 0 := by
   simp [cone, h]
 
+/-- The coefficient of the cone `e * v` of a cell in the cone of a chain is the coefficient of
+`e` in the chain. -/
+@[simp]
+theorem cone_apply_cone {v : ι} {n : ℕ} (z : OrderedSimplicialChain K R n)
+    (e : RealizationCell K n) (hlt : ∀ w ∈ e.val.val, w < v) (hK : insert v e.val.val ∈ K) :
+    cone R v n z (e.cone v hlt hK) = z e := by
+  classical
+  induction z using Finsupp.induction_linear with
+  | zero => simp
+  | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
+  | single e' a =>
+    by_cases h : (∀ w ∈ e'.val.val, w < v) ∧ insert v e'.val.val ∈ K
+    · have hiff : e'.cone v h.1 h.2 = e.cone v hlt hK ↔ e' = e :=
+        ⟨fun h' ↦ by simpa using congrArg (·.face (Fin.last (n + 1))) h', fun h' ↦ by subst h'; rfl⟩
+      simp only [cone_single e' h.1 h.2, single_apply, hiff]
+    · have hne : e' ≠ e := by rintro rfl; exact h ⟨hlt, hK⟩
+      simp [cone_single_of_not e' h, hne]
+
 /-- Every cell in the support of a cone is the cone on a cell of the original chain that can be
 coned off. -/
 theorem exists_eq_cone_of_mem_support_cone {v : ι} {n : ℕ} {z : OrderedSimplicialChain K R n}

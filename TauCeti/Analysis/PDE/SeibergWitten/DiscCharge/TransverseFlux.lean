@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Topology.Discrete
 
 /-!

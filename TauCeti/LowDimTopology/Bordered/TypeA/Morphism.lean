@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.MatrixPath
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
 # Functoriality of the box tensor product in morphisms of type `D` structures
@@ -105,10 +107,7 @@ theorem typeABoxMap_apply (N : TypeDStructure d ι X) (N' : TypeDStructure d ι 
     typeABoxMap N N' Mm F φ z =
       (Mm.matrix (X ⊕ X')).twistedDifferential (Matrix.fromBlocks N.coeff F 0 N'.coeff)
         (Sum.elim φ 0) (Sum.inr z) := by
-  have h : (LinearEquiv.sumArrowLequivProdArrow X X' R M).symm (φ, 0) = Sum.elim φ 0 := by
-    funext a
-    cases a <;> simp
-  simp [typeABoxMap, LinearMap.funLeft_apply, h]
+  simp [typeABoxMap, LinearMap.funLeft_apply]
 
 /-- **The zero morphism induces the zero map.** -/
 @[simp]
@@ -183,12 +182,10 @@ private theorem matrix_act_coeff_eq_zero
     (hK : ∀ n, K ≤ n →
       ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0) :
     ∀ n, K ≤ n → ((Mm.matrix X).act n fun _ => N.coeff) = 0 := fun n hn => by
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  have h := Mm.matrixAct_apply_inl (n := n) (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff)
-    (fun _ _ _ => by simp) (Sum.elim φ 0) z
-  simp only [Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl,
-    ← UngradedAInfinityRightModule.matrix_act, hK n hn] at h
-  simpa using h.symm
+  have h := hK n hn
+  simp only [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def]
+    at h ⊢
+  exact (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ h).1
 
 /-- The operations of the matrix module of `X'` along `δ'` vanish from arity `K` on when those of
 the matrix module of `X ⊕ X'` along `fromBlocks δ G 0 δ'` do: they are its components on `X'`, on
@@ -197,12 +194,10 @@ private theorem matrix_act_coeff_eq_zero'
     (hK : ∀ n, K ≤ n →
       ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0) :
     ∀ n, K ≤ n → ((Mm.matrix X').act n fun _ => N'.coeff) = 0 := fun n hn => by
-  refine LinearMap.ext fun ψ => funext fun z => ?_
-  have h := Mm.matrixAct_sumElim_zero_apply_inr (n := n)
-    (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) (fun _ _ _ => by simp) ψ z
-  simp only [Matrix.toBlocks_fromBlocks₂₂, ← UngradedAInfinityRightModule.matrix_act,
-    hK n hn] at h
-  simpa using h.symm
+  have h := hK n hn
+  simp only [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def]
+    at h ⊢
+  exact (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ h).2
 
 /-- The `X`-components of the box tensor differential of `fromBlocks δ G 0 δ'` are the box tensor
 differential of `N` on the `X`-components, when the operations of the matrix module of `X ⊕ X'`
@@ -511,10 +506,7 @@ theorem typeABoxCompHomotopy_apply (N : TypeDStructure d ι X) (N' : TypeDStruct
       (Mm.matrix (X ⊕ (X' ⊕ X''))).twistedDifferential
         (Matrix.fromBlocks N.coeff (Matrix.fromCols F 0) 0
           (Matrix.fromBlocks N'.coeff G 0 N''.coeff)) (Sum.elim φ 0) (Sum.inr (Sum.inr z)) := by
-  have h : (LinearEquiv.sumArrowLequivProdArrow X (X' ⊕ X'') R M).symm (φ, 0) = Sum.elim φ 0 := by
-    funext a
-    cases a <;> simp
-  simp [typeABoxCompHomotopy, LinearMap.funLeft_apply, h]
+  simp [typeABoxCompHomotopy, LinearMap.funLeft_apply]
 
 /-- When `G` is a homomorphism, the homotopy `typeABoxCompHomotopy N N' N'' Mm F G` is the
 `X''`-component of the map induced by the morphism `fromCols F 0` from `N` into the mapping cone of
@@ -549,21 +541,9 @@ private theorem typeABoxMap_cone_fromCols_apply_inl
     UngradedAInfinityRightModule.twistedDifferential_eq_sum _
       (hB.act_fromBlocks (Matrix.fromCols F H)),
     UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (hB₁.act_fromBlocks F)]
-  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-  refine sum_congr rfl fun n _ => ?_
-  have h := Mm.matrixAct_apply_of_injective (n := n) (e := Sum.map id Sum.inl)
-    (Sum.map_injective.mpr ⟨Function.injective_id, Sum.inl_injective⟩)
-    (fun _ => Matrix.fromBlocks N.coeff (Matrix.fromCols F H) 0 (cone N' N'' G hG hG').coeff)
-    (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff)
-    (fun _ a b => by rcases a with a | a <;> rcases b with b | b <;> simp)
-    (fun _ a b ha => by
-      rcases a with a | a | a
-      · exact absurd ⟨Sum.inl a, rfl⟩ ha
-      · exact absurd ⟨Sum.inr a, rfl⟩ ha
-      · rcases b with b | b <;> simp)
-    (Sum.elim φ 0) (Sum.inr y)
-  rw [Sum.elim_comp_map, Function.comp_id, Pi.zero_comp] at h
-  exact h
+  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act,
+    UngradedAInfinityRightModule.matrixAct_def, cone_coeff]
+  exact sum_congr rfl fun n _ => ungradedMatrixAct_fromCols_apply_inr_inl _ _ _ _ F H G φ y
 
 /-- The `N''`-components of the map induced by `fromCols 0 H` into the mapping cone of `G` are the
 map induced by `H`: a path starting in `X` never visits `X'`. -/
@@ -577,25 +557,9 @@ private theorem typeABoxMap_cone_fromCols_zero_apply_inr
     UngradedAInfinityRightModule.twistedDifferential_eq_sum _
       (hB.act_fromBlocks (Matrix.fromCols 0 H)),
     UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (hB₂.act_fromBlocks H)]
-  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-  refine sum_congr rfl fun n _ => ?_
-  have h := Mm.matrixAct_apply_of_injective_of_forall_notMem_range (n := n)
-    (e := Sum.map id Sum.inr) (Sum.map_injective.mpr ⟨Function.injective_id, Sum.inr_injective⟩)
-    (fun _ => Matrix.fromBlocks N.coeff (Matrix.fromCols 0 H) 0 (cone N' N'' G hG hG').coeff)
-    (fun _ => Matrix.fromBlocks N.coeff H 0 N''.coeff)
-    (fun _ a b => by rcases a with a | a <;> rcases b with b | b <;> simp)
-    (fun _ a b hb => by
-      rcases b with b | b | b
-      · exact absurd ⟨Sum.inl b, rfl⟩ hb
-      · rcases a with a | a <;> simp
-      · exact absurd ⟨Sum.inr b, rfl⟩ hb)
-    (φ := Sum.elim φ 0) (fun a ha => by
-      rcases a with a | a | a
-      · exact absurd ⟨Sum.inl a, rfl⟩ ha
-      · rfl
-      · exact absurd ⟨Sum.inr a, rfl⟩ ha) (Sum.inr z)
-  rw [Sum.elim_comp_map, Function.comp_id, Pi.zero_comp] at h
-  exact h
+  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act,
+    UngradedAInfinityRightModule.matrixAct_def, cone_coeff]
+  exact sum_congr rfl fun n _ => ungradedMatrixAct_fromCols_zero_apply_inr_inr _ _ _ _ H G φ z
 
 /-- The core of `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero`
 and `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`: the

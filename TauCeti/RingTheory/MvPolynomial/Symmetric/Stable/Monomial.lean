@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MonomialProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 
@@ -24,7 +25,8 @@ coordinate of `f` at the partition of the exponents of `e`
 (`TauCeti.coeff_stableSymmetricProj`). In particular the coordinate at `μ` is the coefficient of
 `x₀^{μ₀} x₁^{μ₁} ⋯` in any alphabet with at least as many letters as `μ` has parts
 (`TauCeti.stableMsymmBasis_repr_apply`). Unlike the Schur coordinates, no bound by the degree is
-needed.
+needed. So for any order on `R` the monomial coordinates are nonnegative exactly when all
+coefficients of all specializations are.
 
 In fewer variables than parts `m_μ` specializes to zero, and over a nontrivial ring only then
 (`TauCeti.stableSymmetricProj_stableMsymm_eq_zero_iff`). The monomial symmetric functions are
@@ -42,6 +44,13 @@ The Schur functions expand in the monomial basis with the Kostka numbers as coef
 `s_μ = ∑_ν K_{μν} m_ν`, since the Schur polynomials do so in every finite alphabet
 (`TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm`).
 
+The product of two monomial symmetric functions is `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, with the
+structure constants `Nat.Partition.msymmMulCoeff μ ν κ` counting the ways of splitting the exponents
+`(κ₀, κ₁, …)` into an exponent vector of shape `μ` and one of shape `ν`. It is the product rule
+`TauCeti.msymm_mul_msymm` in every finite alphabet at once
+(`TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`); so the structure constants are the
+monomial coordinates of `m_μ m_ν`.
+
 ## Main definitions
 
 * `TauCeti.stableMsymm R μ`: the monomial symmetric function `m_μ` of a partition `μ`.
@@ -58,6 +67,8 @@ The Schur functions expand in the monomial basis with the Kostka numbers as coef
   coordinates are the coefficients of the specializations.
 * `TauCeti.SymmetricFunction.coeff_specialization`,
   `TauCeti.SymmetricFunction.monomialBasis_repr_eq_coeff_specialization`: the same in `Λ_R`.
+* `TauCeti.SymmetricFunction.forall_monomialBasis_repr_nonneg_iff`: the monomial coordinates are
+  nonnegative exactly when the coefficients of all specializations are.
 * `TauCeti.stableMsymmBasis_repr_stableSymmetricMap`: the monomial coordinates are natural in the
   coefficient ring; with `TauCeti.SymmetricFunction.map_apply` the same holds in `Λ_R`.
 * `TauCeti.stablePsumPart_eq_sum_mergeCount_smul_stableMsymm`,
@@ -65,12 +76,20 @@ The Schur functions expand in the monomial basis with the Kostka numbers as coef
 * `TauCeti.stableSchur_eq_sum_kostkaNumber_smul_stableMsymm`,
   `TauCeti.stableMsymmBasis_repr_stableSchur`: `s_μ = ∑_ν K_{μν} m_ν`, so the monomial coordinates
   of a Schur function are the Kostka numbers.
+* `TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`,
+  `TauCeti.SymmetricFunction.of_stableMsymm_mul_of_stableMsymm`: **the product rule**
+  `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, in degree `m + n` and in `Λ_R`.
+* `TauCeti.stableMsymmBasis_repr_stableSymmetricMul_stableMsymm_stableMsymm`,
+  `TauCeti.SymmetricFunction.monomialBasis_repr_of_stableMsymm_mul_of_stableMsymm`: the monomial
+  coordinates of `m_μ m_ν` are the structure constants `a^κ_{μν}`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 2: the monomial symmetric functions `m_λ` and the fact that they form a `ℤ`-basis of
   `Λⁿ` and of `Λ`, (2.1)–(2.2); Section 6, the transition matrix `L(p, m)`.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.3, for the product of two monomial
+  symmetric functions.
 -/
 
 public section
@@ -81,7 +100,7 @@ open MvPolynomial
 
 section CommSemiring
 
-variable {R : Type*} [CommSemiring R] {n : ℕ}
+variable {R : Type*} [CommSemiring R] {m n : ℕ}
 
 variable (R) in
 /-- **The monomial symmetric function** `m_μ` of a partition `μ` of `n`: the compatible family of
@@ -133,6 +152,35 @@ theorem stableSchur_eq_sum_kostkaNumber_smul_stableMsymm (μ : n.Partition) :
     stableSchur R μ = ∑ ν : n.Partition, (kostkaNumber μ ν : R) • stableMsymm R ν :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
     simp [schurPoly_eq_sum_kostkaNumber_smul_msymm R μ]
+
+/-- **The product rule for the monomial symmetric functions** in degree `m + n`:
+`m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, the sum running over the partitions `κ` of `m + n`, with the
+structure constants `Nat.Partition.msymmMulCoeff`. -/
+theorem stableSymmetricMul_stableMsymm_stableMsymm (μ : m.Partition) (ν : n.Partition) :
+    stableSymmetricMul R m n (stableMsymm R μ) (stableMsymm R ν) =
+      ∑ κ : (m + n).Partition, (μ.msymmMulCoeff ν κ : R) • stableMsymm R κ := by
+  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
+  rw [coe_stableSymmetricProj_stableSymmetricMul, coe_stableSymmetricProj_stableMsymm,
+    coe_stableSymmetricProj_stableMsymm, msymm_mul_msymm, map_sum, Submodule.coe_sum]
+  simp only [map_smul, Submodule.coe_smul, coe_stableSymmetricProj_stableMsymm]
+
+namespace SymmetricFunction
+
+/-- **The product rule for the monomial symmetric functions** in `Λ_R`:
+`m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, the sum running over the partitions `κ` of `m + n`, with the
+structure constants `Nat.Partition.msymmMulCoeff`. -/
+theorem of_stableMsymm_mul_of_stableMsymm (μ : m.Partition) (ν : n.Partition) :
+    (DirectSum.of _ m (stableMsymm R μ) * DirectSum.of _ n (stableMsymm R ν) :
+        SymmetricFunction R) =
+      ∑ κ : (m + n).Partition,
+        (μ.msymmMulCoeff ν κ : R) • DirectSum.of _ (m + n) (stableMsymm R κ) := by
+  rw [DirectSum.of_mul_of, gMul_mul_stableSymmetricSubmodule,
+    stableSymmetricMul_stableMsymm_stableMsymm]
+  simp_rw [← DirectSum.lof_eq_of R]
+  rw [map_sum]
+  simp only [map_smul]
+
+end SymmetricFunction
 
 end CommSemiring
 
@@ -220,6 +268,18 @@ theorem stableMsymmBasis_repr_stablePsumPart (μ ν : n.Partition) :
   simp [stablePsumPart_eq_sum_mergeCount_smul_stableMsymm, Finsupp.finsetSum_apply,
     Finsupp.single_apply]
 
+/-- **The monomial coordinates of a product of two monomial symmetric functions are the structure
+constants**: the coordinate of `m_μ m_ν` at a partition `κ` of `m + n` is `a^κ_{μν}`. -/
+@[simp]
+theorem stableMsymmBasis_repr_stableSymmetricMul_stableMsymm_stableMsymm {m : ℕ}
+    (μ : m.Partition) (ν : n.Partition) (κ : (m + n).Partition) :
+    (stableMsymmBasis R (m + n)).repr
+        (stableSymmetricMul R m n (stableMsymm R μ) (stableMsymm R ν)) κ =
+      μ.msymmMulCoeff ν κ := by
+  rw [stableSymmetricMul_stableMsymm_stableMsymm]
+  simp_rw [← stableMsymmBasis_apply]
+  rw [Module.Basis.repr_sum_self]
+
 namespace SymmetricFunction
 
 variable (R) in
@@ -266,6 +326,34 @@ theorem monomialBasis_repr_eq_coeff_specialization {d : ℕ} (x : SymmetricFunct
   rw [monomialBasis_repr_apply, stableMsymmBasis_repr_apply _ _ hd,
     ← homogeneousComponent_specialization, coeff_homogeneousComponent,
     ite_eq_left (degree_rowLenWeight_ofPartition μ.2 hd)]
+
+/-- **A symmetric function has nonnegative monomial coordinates exactly when every specialization
+of it to finitely many variables has nonnegative coefficients.** -/
+theorem forall_monomialBasis_repr_nonneg_iff [LE R] {x : SymmetricFunction R} :
+    (∀ μ, 0 ≤ (monomialBasis R).repr x μ) ↔ ∀ d e, 0 ≤ (specialization R d x).coeff e := by
+  refine ⟨fun h d e => ?_, fun h μ => ?_⟩
+  · rw [coeff_specialization]
+    exact h _
+  · rw [monomialBasis_repr_eq_coeff_specialization x μ le_rfl]
+    exact h _ _
+
+/-- **The monomial coordinates of a product of two monomial symmetric functions in `Λ_R` are the
+structure constants**: the coordinate of `m_μ m_ν` at a partition `κ` of any degree is
+`a^κ_{μν}`, which vanishes unless that degree is `m + n`. -/
+theorem monomialBasis_repr_of_stableMsymm_mul_of_stableMsymm {m : ℕ} (μ : m.Partition)
+    (ν : n.Partition) (κ : Σ k : ℕ, k.Partition) :
+    (monomialBasis R).repr
+        (DirectSum.of _ m (stableMsymm R μ) * DirectSum.of _ n (stableMsymm R ν)) κ =
+      μ.msymmMulCoeff ν κ.2 := by
+  obtain ⟨k, κ⟩ := κ
+  rw [DirectSum.of_mul_of, monomialBasis_repr_apply]
+  dsimp only
+  by_cases hk : m + n = k
+  · subst hk
+    rw [DirectSum.of_eq_same, gMul_mul_stableSymmetricSubmodule,
+      stableMsymmBasis_repr_stableSymmetricMul_stableMsymm_stableMsymm]
+  · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm hk), map_zero, Finsupp.zero_apply,
+      Nat.Partition.msymmMulCoeff_eq_zero_of_ne μ ν κ (Ne.symm hk), Nat.cast_zero]
 
 end SymmetricFunction
 

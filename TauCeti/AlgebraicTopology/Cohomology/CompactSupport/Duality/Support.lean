@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.CupPairing
+public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
 
 /-!
 # Poincaré duals of classes carried by a subset
@@ -39,9 +39,14 @@ cycles have intersection number zero.
   `A` (`TauCeti.HomologicalOrientation.singularCupPairing_intFundamentalClass_eq_zero_of_disjoint`),
   or by any set disjoint from a closed `A`
   (`TauCeti.HomologicalOrientation.singularCupPairing_intFundamentalClass_eq_zero_of_isClosed`).
-  In a closed oriented four-manifold, the classes of two disjoint closed surfaces, for instance the
-  images of two disjoint embedded closed pseudoholomorphic curves (which are real surfaces), have
-  intersection number zero.
+  In homology this reads `x · y = 0` for the intersection pairing
+  (`TauCeti.HomologicalOrientation.intersectionPairing`) when `x` is carried by a closed `A` and `y`
+  by a set disjoint from `A`
+  (`TauCeti.HomologicalOrientation.intersectionPairing_eq_zero_of_isClosed`), and likewise for the
+  intersection form of a closed oriented four-manifold on `H₂(M; ℤ)`, whose classes have chain
+  coefficients `ULift ℤ` (`TauCeti.HomologicalOrientation.intersectionForm_eq_zero_of_isClosed`).
+  So the classes of two disjoint closed surfaces, for instance the images of two disjoint embedded
+  closed pseudoholomorphic curves (which are real surfaces), have intersection number zero.
 
 ## References
 
@@ -139,6 +144,9 @@ theorem singularCohomologyMap_eq_zero_of_singularCapLinearMap_mem_range {p q : �
   rw [← TopCat.integralCohomologyEquiv_naturality,
     o.singularCohomologyMap_eq_zero_of_singularCapAddHom_mem_range hn _ h V α' hα f hf, map_zero]
 
+/- The cup pairing and the cap product use the `ℤ`-linear structure `ModuleCat.instLinear` of
+`ModuleCat ℤ` as a category of modules; instance search would otherwise find the `ℤ`-linear
+structure `Linear.preadditiveIntLinear` of a preadditive category instead. -/
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **Disjoint cycles have intersection number zero.** On a closed oriented manifold `M`, let
 `[M]_ℤ ⌢ α` be carried by a subset `A` and `[M]_ℤ ⌢ β` by an open set `V` disjoint from `A`. Then
@@ -163,6 +171,9 @@ theorem singularCupPairing_intFundamentalClass_eq_zero_of_disjoint {p q : ℕ} (
     (by simpa using hAV), map_zero] at hk
   exact (ConcreteCategory.congr_hom hk.symm y).trans (by simp)
 
+/- The cup pairing and the cap product use the `ℤ`-linear structure `ModuleCat.instLinear` of
+`ModuleCat ℤ` as a category of modules; instance search would otherwise find the `ℤ`-linear
+structure `Linear.preadditiveIntLinear` of a preadditive category instead. -/
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **Disjoint cycles have intersection number zero**, for a closed carrier. On a closed oriented
 manifold `M`, let `[M]_ℤ ⌢ α` be carried by a closed subset `A` and `[M]_ℤ ⌢ β` by a subset `B`
@@ -190,5 +201,57 @@ theorem singularCupPairing_intFundamentalClass_eq_zero_of_isClosed {p q : ℕ} (
       TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ := TopCat.ext fun _ ↦ rfl
   refine ⟨((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map i y, ?_⟩
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, hi]
+
+/- The intersection pairing is stated with the `ℤ`-linear structure `ModuleCat.instLinear` of
+`ModuleCat ℤ` as a category of modules; instance search would otherwise find the `ℤ`-linear
+structure `Linear.preadditiveIntLinear` of a preadditive category instead. -/
+attribute [local instance 1100] ModuleCat.instLinear in
+/-- **Disjoint cycles have intersection number zero**, in the intersection pairing. On a closed
+oriented manifold `M` of dimension `p + p`, let `x ∈ H_p(M; ℤ)` be carried by a closed subset `A`
+and `y` by a subset `B` disjoint from `A`. Then `x · y = 0`. -/
+theorem intersectionPairing_eq_zero_of_isClosed {p : ℕ} (h : p + p = n) {A B : Set M}
+    (hA : IsClosed A) (hAB : Disjoint A B)
+    {x y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+      (TopCat.of M)}
+    (hx : x ∈ Set.range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of A ⟶ TopCat.of M)).hom)
+    (hy : y ∈ Set.range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of B ⟶ TopCat.of M)).hom) :
+    o.intersectionPairing hn h x y = 0 := by
+  rw [intersectionPairing_apply]
+  refine o.singularCupPairing_intFundamentalClass_eq_zero_of_isClosed hn h hA hAB _ ?_ _ ?_
+  · rwa [← poincareDualEquiv_apply, LinearEquiv.apply_symm_apply]
+  · rwa [← poincareDualEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- **Disjoint surfaces have intersection number zero** in a closed oriented four-manifold. Let
+`x ∈ H₂(M; ℤ)` be carried by a closed subset `A` and `y` by a subset `B` disjoint from `A`, for
+instance the classes of two disjoint closed embedded surfaces. Then `x · y = 0` for the
+intersection form of `M`. -/
+theorem intersectionForm_eq_zero_of_isClosed (h : 2 + 2 = n) {A B : Set M} (hA : IsClosed A)
+    (hAB : Disjoint A B) {x y : secondHomology M}
+    (hx : x ∈ Set.range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of A ⟶ TopCat.of M)).hom)
+    (hy : y ∈ Set.range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of B ⟶ TopCat.of M)).hom) :
+    o.intersectionForm hn h x y = 0 := by
+  -- A class carried by `C` with chain coefficients `ULift ℤ` is carried by `C` with chain
+  -- coefficients `ℤ`, since the change of coefficients is natural.
+  have carried {C : Set M} {z : secondHomology M} (hz : z ∈ Set.range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of C ⟶ TopCat.of M)).hom) :
+      (uliftIntHomologyIso (TopCat.of M) 2).hom.hom z ∈ Set.range
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of C ⟶ TopCat.of M)).hom := by
+    obtain ⟨z', rfl⟩ := hz
+    refine ⟨(uliftIntHomologyIso (TopCat.of C) 2).hom.hom z', ?_⟩
+    rw [uliftIntHomologyIso_hom, uliftIntHomologyIso_hom]
+    exact (ConcreteCategory.congr_hom (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map
+      uliftIntIso.hom).naturality (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)) z').symm
+  rw [intersectionForm_apply]
+  exact o.intersectionPairing_eq_zero_of_isClosed hn h hA hAB (carried hx) (carried hy)
 
 end TauCeti.HomologicalOrientation

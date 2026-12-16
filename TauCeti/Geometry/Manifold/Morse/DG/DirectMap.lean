@@ -49,6 +49,13 @@ local systems, pulled back on the source. Since the first two factors are quasi-
 is a quasi-isomorphism exactly when the continuation map along `φ` is one
 (`TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexDirectHom_iff`).
 
+The two continuation maps compose to the continuation map of a single continuation cocycle
+(`TauCeti.IsAdaptedPseudoGradient.morseDirectCocycle`), the matrix product of the cocycle of the
+homotopy of collapse maps and of the cocycle along `φ`, from the Barraud–Cornea cocycle of `M` for
+`g ∘ θ₀` to that of `M'` for `θ`. So the direct map is the isomorphism with pulled-back
+coefficients followed by one continuation map
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_eq_comp_continuationHom`).
+
 The first two factors form the comparison
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexPullbackCollapseHom`) of the DG Morse complex for
 `θ₀` with coefficients `g^* 𝓕` with the one for any map homotopic to `g ∘ θ₀`, with coefficients
@@ -90,9 +97,14 @@ the change of collapse map requires.
   DG Morse homology.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectMap`: the direct map with a coefficient
   morphism `𝓖 → g^* 𝓕`.
+* `TauCeti.IsAdaptedPseudoGradient.morseDirectCocycle`: the continuation cocycle of the direct
+  map.
 
 ## Main results
 
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_eq_comp_continuationHom`: the direct
+  map is the isomorphism with pulled-back coefficients followed by the continuation map of
+  `morseDirectCocycle`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_naturality`: the direct map is natural
   in the coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexPullbackCollapseHom` and
@@ -316,6 +328,64 @@ theorem dgMorseComplexDirectHom_def (𝓕 : DGLocalSystem Y y₀ R) :
           𝓕 :=
   (rfl)
 
+/-- The direct map is the comparison with pulled-back coefficients
+(`dgMorseComplexPullbackCollapseHom`) followed by the continuation map along `φ`. -/
+theorem dgMorseComplexDirectHom_eq_comp (𝓕 : DGLocalSystem Y y₀ R) :
+    hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T 𝓕 =
+      hX₀.dgMorseComplexPullbackCollapseHom hf₀ hdense₀ hc₀ hθ₀ g hg hθφ H Tm 𝓕 ≫
+        hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T
+          𝓕 := by
+  rw [dgMorseComplexDirectHom_def, dgMorseComplexPullbackCollapseHom_def, Category.assoc]
+
+/-- **The continuation cocycle of the direct map**: the composite of the continuation cocycle of
+the homotopy `H` of collapse maps, from the Barraud–Cornea cocycle of `S₀` for `g ∘ θ₀` to the one
+for `θ ∘ φ`, with the continuation cocycle along `φ`, to the Barraud–Cornea cocycle of `S₁` for
+`θ`. After reading the pulled-back coefficients through `dgMorseComplexPullbackIso`, the direct map
+is its continuation map (`dgMorseComplexDirectHom_eq_comp_continuationHom`). -/
+def morseDirectCocycle :
+    ContinuationCocycle
+      (hX₀.barraudCorneaCocycle hf₀ hdense₀ (θ := g.comp θ₀)
+        (comp_apply_criticalPoints_eq hθ₀ g hg) hc₀ S₀)
+      (hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁) :=
+  (hX₀.barraudCorneaCollapseCocycle hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀
+      H Tm).comp (loopChain_isDGAlgebra Y y₀ R)
+    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
+      (fun _ ↦ rfl) T)
+
+/-- The entries of the continuation cocycle of the direct map are the matrix products of the
+entries of the continuation cocycle of the homotopy of collapse maps and of the continuation
+cocycle along `φ`. -/
+@[simp]
+theorem morseDirectCocycle_ν (x : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) :
+    (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T).ν x z =
+      ∑ y, (hX₀.barraudCorneaCollapseCocycle hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀ g hg)
+          hθφ hc₀ H Tm).ν x y *
+        (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
+          (fun _ ↦ rfl) T).ν y z := by
+  simp [morseDirectCocycle, Matrix.mul_apply]
+
+/-- **The direct map is a single continuation map**: after the isomorphism
+`dgMorseComplexPullbackIso` reading the pulled-back coefficients through the pushed-forward
+cocycle, the direct map is the continuation map of the continuation cocycle of the direct map. -/
+theorem dgMorseComplexDirectHom_eq_comp_continuationHom (𝓕 : DGLocalSystem Y y₀ R) :
+    hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T 𝓕 =
+      (hX₀.dgMorseComplexPullbackIso hf₀ hdense₀ hθ₀ g hg hc₀ S₀ 𝓕).hom ≫
+        (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+          T).continuationHom 𝓕.isDGRightModule := by
+  rw [dgMorseComplexDirectHom_def, dgMorseComplexCollapseHom_def, dgMorseComplexContinuationHom_def]
+  -- The composite of the two continuation maps is stated through `dgMorseComplex`, the
+  -- composition rule through the twisted complexes it unfolds to, so the rule is applied as a
+  -- term rather than by `rw`.
+  exact congrArg ((hX₀.dgMorseComplexPullbackIso hf₀ hdense₀ hθ₀ g hg hc₀ S₀ 𝓕).hom ≫ ·)
+    (ContinuationCocycle.continuationHom_comp
+      (hX₀.barraudCorneaCollapseCocycle hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ
+        hc₀ H Tm)
+      (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
+        (fun _ ↦ rfl) T) 𝓕.isDGRightModule).symm
+
 /-- **The direct map is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG local
 systems on `(Y, y₀)`, the direct map commutes with the morphism of DG Morse complexes induced by
 `ψ` on the target and by its pullback `g^* ψ` on the source. -/
@@ -477,10 +547,10 @@ theorem loopChainMap_morseContinuationCocycle_ν (x : criticalPoints 𝓘(ℝ, E
     (y : criticalPoints 𝓘(ℝ, E') f₁) :
     loopChainMap R g' hg'
         ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
-          T).ν x y) =
+          (θ.comp φ) (fun _ ↦ rfl) T).ν x y) =
       (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ (θ := g'.comp θ)
         (comp_apply_criticalPoints_eq (θ := θ.comp φ) hθφ g' hg')
-        (comp_apply_criticalPoints_eq hθ g' hg') T).ν x y := by
+        (comp_apply_criticalPoints_eq hθ g' hg') ((g'.comp θ).comp φ) (fun _ ↦ rfl) T).ν x y := by
   rw [morseContinuationCocycle_ν, morseContinuationCocycle_ν, loopChainMap_cubicalChainSumMap,
     hX₀.morseContinuationEvaluation_comp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ g' hg']
 

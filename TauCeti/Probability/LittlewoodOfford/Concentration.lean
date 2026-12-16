@@ -10,8 +10,10 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.HasLaw
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.GaussianSmoothing
@@ -51,6 +53,8 @@ Conditioning the step law on a set `S` lowers it by at most `card ι * P(x ∉ S
 steps of finite second moment at a large level costs little. For steps almost surely bounded by
 `T`, weights with `T ∑ᵢ ‖vᵢ - wᵢ‖ ≤ δ` give walks within `δ` of each other, hence
 `p_{r,x}(v) ≤ p_{r+δ,x}(w)`; this is what allows the weights to be rounded to a fine lattice.
+A fourth comparison changes the radius: covering a disc of radius `R` by at most
+`(1 + 2 R / r)²` discs of radius `r` gives `p_{R,x}(v) ≤ (1 + 2 R / r)² p_{r,x}(v)`.
 
 ## Main definitions
 
@@ -73,6 +77,9 @@ steps of finite second moment at a large level costs little. For steps almost su
   lowers `p_{r,x}(v)` by at most `card ι * P(x ∉ S)`.
 * `TauCeti.Probability.smallBallProb_le_smallBallProb_add`: for steps almost surely bounded by
   `T` and `T ∑ᵢ ‖vᵢ - wᵢ‖ ≤ δ`, `p_{r,x}(v) ≤ p_{r+δ,x}(w)`.
+* `TauCeti.Probability.smallBallProb_le_mul_smallBallProb`: for `r > 0`,
+  `p_{R,x}(v) ≤ (1 + 2 R / r)² p_{r,x}(v)`, by covering a disc of radius `R` with discs of
+  radius `r`.
 * `TauCeti.Probability.concentrationProb_le_comp`: `P_μ` does not increase when the weight vector
   is extended.
 * `TauCeti.Probability.concentrationProb_comp_equiv`: `P_μ` is invariant under permutations of the
@@ -251,6 +258,31 @@ every step law `ν` and all weights `v`. -/
 theorem smallBallProb_eq_zero_of_neg (ν : Measure ℂ) (v : ι → ℂ) {r : ℝ} (hr : r < 0) :
     smallBallProb ν v r = 0 := by
   simp [smallBallProb_def, closedBall_eq_empty.2 hr]
+
+/-- **Covering a disc by smaller discs.** For `r > 0`, a closed disc of radius `R` is covered by
+at most `(1 + 2 R / r)²` closed discs of radius `r`, so `p_{R,x}(v) ≤ (1 + 2 R / r)² p_{r,x}(v)`.
+For `R < 0` both sides are trivially ordered, since then `p_{R,x}(v) = 0`. -/
+theorem smallBallProb_le_mul_smallBallProb (ν : Measure ℂ) (v : ι → ℂ) (R : ℝ) {r : ℝ}
+    (hr : 0 < r) :
+    smallBallProb ν v R ≤ ENNReal.ofReal ((1 + 2 * R / r) ^ 2) * smallBallProb ν v r := by
+  rcases lt_or_ge R 0 with hR | hR
+  · simp [hR]
+  refine smallBallProb_le_iff.2 fun z ↦ ?_
+  obtain ⟨N, -, hcard, hcov⟩ := exists_finset_subset_closedBall_forall_dist_le (y := z) hR hr
+  rw [Complex.finrank_real_complex] at hcard
+  have hsub : closedBall z R ⊆ ⋃ w ∈ N, closedBall w r := fun x hx ↦ by
+    obtain ⟨w, hw, hxw⟩ := hcov x hx
+    exact Set.mem_biUnion hw (mem_closedBall.2 hxw)
+  calc weightedSumLaw ν v (closedBall z R)
+      ≤ ∑ w ∈ N, weightedSumLaw ν v (closedBall w r) :=
+        (measure_mono hsub).trans (measure_biUnion_finset_le _ _)
+    _ ≤ ∑ _w ∈ N, smallBallProb ν v r :=
+        Finset.sum_le_sum fun w _ ↦ measure_closedBall_le_smallBallProb ν v w r
+    _ = N.card * smallBallProb ν v r := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ _ := by
+        gcongr
+        rw [← ENNReal.ofReal_natCast]
+        exact ENNReal.ofReal_le_ofReal hcard
 
 /-- The small ball probability of a walk with steps of a probability law is at most `1`. -/
 theorem smallBallProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) (r : ℝ) :

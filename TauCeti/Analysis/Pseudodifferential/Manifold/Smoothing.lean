@@ -64,6 +64,8 @@ operators is `TauCeti.exists_sub_patchedQuantization_mem_smoothingPseudodifferen
   symbols.
 * `TauCeti.isSmoothing_of_eq_complexChartCompression`: every chart symbol of an operator of order
   `-∞` is smoothing.
+* `OpenPartialHomeomorph.chartQuantization_mem_smoothingPseudodifferentialOperators`: chart
+  quantizations of classical symbols whose full symbol is smoothing have order `-∞`.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_of_eq_complexChartCompression`: conversely, an
   operator localized in a chart with a smoothing chart symbol has order `-∞`.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_mem`: an operator has order `-∞`
@@ -122,6 +124,17 @@ theorem smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOpera
       classicalPseudodifferentialOperators m :=
   iInf_le _ m
 
+/-- An operator differing from a classical pseudodifferential operator of order `m` by an operator
+of order `-∞` is a classical pseudodifferential operator of order `m`. -/
+theorem mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators
+    {T Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m : ℝ}
+    (hQ : Q ∈ classicalPseudodifferentialOperators m)
+    (h : T - Q ∈ smoothingPseudodifferentialOperators) :
+    T ∈ classicalPseudodifferentialOperators m := by
+  simpa using add_mem hQ
+    (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m h)
+
 /-- **Operators of order `-∞` in charts.** For any real `m`, an operator has order `-∞` exactly
 when it is properly supported and, for every chart `e` of the maximal atlas and all cutoffs `φ`,
 `ψ`, its chart compression is the quantization of a smoothing symbol of order `m`. -/
@@ -170,6 +183,23 @@ theorem isSmoothing_of_eq_complexChartCompression (hP : P ∈ smoothingPseudodif
       funext fun x ↦ (hrq u x).trans (ha u x).symm
   exact hr.of_coefficient_eq hcoeff.symm
 
+/-- **Chart quantizations of smoothing symbols have order `-∞`.** If the full symbol of the
+classical symbol `a` is smoothing, then its chart quantization by cutoffs `φ`, `ψ` has order
+`-∞`. -/
+theorem _root_.OpenPartialHomeomorph.chartQuantization_mem_smoothingPseudodifferentialOperators
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {m : ℝ} {a : ClassicalSymbol n ℂ ℂ m}
+    (ha : a.toSymbol.IsSmoothing) :
+    e.chartQuantization he φ ψ a ∈ smoothingPseudodifferentialOperators := by
+  refine mem_smoothingPseudodifferentialOperators_iff.2 fun μ ↦ ?_
+  -- In order `μ`, `a` has the full symbol of a classical symbol `b` of order `μ`.
+  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha μ
+  rw [e.chartQuantization_congr he φ ψ
+    (b := ClassicalSymbol.ofIsSmoothing b (ha.of_coefficient_eq hb))
+    (by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb])]
+  exact e.chartQuantization_mem_classicalPseudodifferentialOperators he _ _ _
+
 /-- **An operator localized in a chart with a smoothing chart symbol has order `-∞`.** Let `P` be
 an operator equal to its localization `u ↦ φ · P (ψ u)` by cutoffs `φ` and `ψ` in a chart `e`, read
 on `M`. If the chart compression of `P` by `φ` and `ψ` is the quantization of a smoothing symbol,
@@ -187,19 +217,17 @@ theorem mem_smoothingPseudodifferentialOperators_of_eq_complexChartCompression
         e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x) :
     P ∈ smoothingPseudodifferentialOperators := by
   -- `P` is the chart quantization, localized by cutoffs equal to `1` near the supports of `φ` and
-  -- `ψ`, of the symbol `a` seen as a classical symbol of any order.
+  -- `ψ`, of the smoothing symbol `a` seen as a classical symbol.
   obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     φ.hasCompactSupport.isCompact φ.tsupport_subset
   obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     ψ.hasCompactSupport.isCompact ψ.tsupport_subset
-  refine mem_smoothingPseudodifferentialOperators_iff.2 fun m' ↦ ?_
-  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha m'
-  have hb' : b.IsSmoothing := ha.of_coefficient_eq hb
   rw [← hP, ← e.chartQuantization_eq_mulLeft_comp_comp_mulLeft he (P := P)
-    (a := ClassicalSymbol.ofIsSmoothing b hb')
-    (fun u x ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop])
+    (a := ClassicalSymbol.ofIsSmoothing a ha)
+    (fun u x ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hop])
     (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
-  exact e.chartQuantization_mem_classicalPseudodifferentialOperators he _ _ _
+  exact e.chartQuantization_mem_smoothingPseudodifferentialOperators he _ _
+    (by rwa [ClassicalSymbol.toSymbol_ofIsSmoothing])
 
 /-- **Operators of order `-∞` through the orders `m - N`.** For any real `m`, an operator has order
 `-∞` exactly when it is a classical pseudodifferential operator of order `m - N` for every natural

@@ -564,7 +564,8 @@ theorem
     refine le_trans ?_ (v.rpow_mul_norm_block_le k)
     rw [BesovSpace.block_toBesovSpaceCLM]
     gcongr
-    exact Lp.norm_le_norm_top_of_ae_eq_of_continuousAt (SchwartzMap.coeFn_toLp _ ⊤ volume)
+    exact Lp.norm_le_norm_top_of_ae_eq_of_continuousAt
+      (SchwartzMap.coeFn_toLp _ ENNReal.top_ne_zero volume)
       (SchwartzMap.continuous _).continuousAt
   rw [BesovSpace.norm_eq_ciSup]
   refine ciSup_le fun j ↦ ?_

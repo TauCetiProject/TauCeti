@@ -135,6 +135,12 @@ theorem cases_top_zero_ofReal {P : ℝ≥0∞ → Prop} (top : P ∞) (zero : P 
   · rwa [← h, ofReal_zero]
   · exact ofReal _ h
 
+/-- Each real value in a set is bounded by the real part of its finite extended supremum. -/
+theorem le_toReal_iSup₂ {α : Type*} {C : Set α} {f : α → ℝ}
+    (hS : (⨆ a ∈ C, ENNReal.ofReal (f a)) ≠ ∞) {a : α} (ha : a ∈ C) :
+    f a ≤ (⨆ a ∈ C, ENNReal.ofReal (f a)).toReal :=
+  (ofReal_le_iff_le_toReal hS).1 (le_iSup₂ (f := fun a _ ↦ ENNReal.ofReal (f a)) a ha)
+
 end ENNReal
 
 namespace TauCeti

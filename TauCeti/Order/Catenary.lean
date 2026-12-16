@@ -261,7 +261,7 @@ dimension the length of the chain. -/
 theorem krullDim_Icc_eq_length (s : RelSeries {(x, y) : α × α | x ⋖ y}) :
     krullDim (Set.Icc s.head s.last) = s.length := by
   refine le_antisymm (iSup_le fun u => ?_) ?_
-  · have := length_le_of_covBy s (u.map Subtype.val (Subtype.strictMono_coe _)) u.head.property.1
+  · have := length_le_of_covBy s (u.map Subtype.val (Subtype.val_strictMono _)) u.head.property.1
       u.last.property.2
     rw [LTSeries.map_length] at this
     exact_mod_cast this

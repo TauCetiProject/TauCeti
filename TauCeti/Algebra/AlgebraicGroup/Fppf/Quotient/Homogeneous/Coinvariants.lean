@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Flat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.LinearlyReductive
+public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.RingTheory.TensorProduct.Reduced
 
@@ -30,7 +31,10 @@ and `N` is linearly reductive. Then `G/N` is represented by the affine scheme `S
 `B` is a finitely generated algebra by the Hilbert--Nagata theorem. The subgroup `N` need not be
 normal, smooth, or connected, and the field is arbitrary. In characteristic zero reductive groups
 are linearly reductive, so the quotient of any affine group of finite type by a reductive closed
-subgroup is affine: this is the affine direction of Matsushima's criterion.
+subgroup is affine: this is the affine direction of Matsushima's criterion. More generally, in
+characteristic zero a closed subgroup is linearly reductive as soon as its geometric identity
+component is reductive, so the quotient by such a subgroup is affine although the subgroup may be
+disconnected.
 
 ## Main declarations
 
@@ -47,6 +51,11 @@ subgroup is affine: this is the affine direction of Matsushima's criterion.
   characteristic zero, the same holds for every reductive closed subgroup.
 * `TauCeti.HopfIdeal.isIso_fppfHomogeneousQuotientToCoinvariantsPoints_ker_of_reductive`: the
   same for a reductive group presented by a closed immersion.
+* `HopfIdeal.isIso_fppfHomogeneousQuotientToCoinvariantsPoints_of_reductive_identityComponent`:
+  in characteristic zero, the same holds for every closed subgroup whose geometric identity
+  component is reductive, connected or not.
+* `HopfIdeal.isIso_fppfHomogeneousQuotientToCoinvariantsPoints_ker_of_reductive_identityComponent`:
+  the same for such a group presented by a closed immersion.
 
 ## References
 
@@ -56,6 +65,8 @@ subgroup is affine: this is the affine direction of Matsushima's criterion.
   **7** (1972), 251--270.
 * Y. Matsushima, *Espaces homogènes de Stein des groupes de Lie complexes*, Nagoya Math. J.
   **16** (1960), 205--218.
+* I. V. Arzhantsev, *Invariant ideals and Matsushima's criterion*, arXiv:math/0506430,
+  Proposition 2.2 (subgroups with reductive identity component).
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §§14--16.
 
 The descent argument is `CommHopfAlgCat.isIso_fppfHomogeneousQuotientHomEquiv_symm`, shared with
@@ -218,16 +229,11 @@ over a field, restriction to the invariant functions identifies the fppf homogen
 the sheaf of points of the spectrum of the invariants. -/
 theorem isIso_fppfHomogeneousQuotientToCoinvariantsPoints_of_isLinearlyReductive
     (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (H ⧸ I.toIdeal)) :
-    IsIso I.fppfHomogeneousQuotientToCoinvariantsPoints := by
-  let B := I.coinvariants
-  have : Algebra.FiniteType k B := I.finiteType_coinvariants_of_isLinearlyReductive hlr
-  have : IsNoetherianRing B := Algebra.FiniteType.isNoetherianRing k B
-  have : Algebra.FiniteType B H := Algebra.FiniteType.of_restrictScalars_finiteType k B H
-  have : Algebra.FinitePresentation B H := Algebra.FinitePresentation.of_finiteType.mp inferInstance
-  exact I.isIso_fppfHomogeneousQuotientToCoinvariantsPoints
+    IsIso I.fppfHomogeneousQuotientToCoinvariantsPoints :=
+  I.isIso_fppfHomogeneousQuotientToCoinvariantsPoints
     (toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive I hlr)
     (faithfullyFlat_coinvariants_of_isLinearlyReductive I hlr)
-    (RingHom.finitePresentation_algebraMap.mpr inferInstance)
+    (I.finitePresentation_coinvariants_of_isLinearlyReductive hlr)
 
 /-- **The homogeneous quotient by a linearly reductive subgroup is affine.** Let `G` be a
 geometrically reduced affine group of finite type over a field and `N` a linearly reductive
@@ -273,6 +279,44 @@ theorem isIso_fppfHomogeneousQuotientToCoinvariantsPoints_ker_of_reductive [Char
     ((reductiveCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
       (_root_.CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq f.hom hf
         (kerOfSurjective_eq_ker _ hf))).symm hK)
+
+/-- **Matsushima's criterion, affine direction, for disconnected subgroups.** Let `N` be a closed
+subgroup of an affine group `G` of finite type over a field `k` of characteristic zero, and
+suppose that the identity component of `N` over an algebraic closure of `k` is reductive; `N`
+itself need not be connected. Then restriction to the invariant functions identifies the fppf
+homogeneous quotient `G/N` with the sheaf of points of `Spec O(G)^N`. -/
+theorem isIso_fppfHomogeneousQuotientToCoinvariantsPoints_of_reductive_identityComponent
+    [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} (I : HopfIdeal k H)
+    (hred : reductiveCommHopfAlgProperty (AlgebraicClosure k)
+      (FiniteTypeCommHopfAlgCat.identityComponent
+        (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k)
+          (FiniteTypeCommHopfAlgCat.quotient H I)))) :
+    IsIso (I.fppfHomogeneousQuotientToCoinvariantsPoints (H := H.obj)) := by
+  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
+  exact I.isIso_fppfHomogeneousQuotientToCoinvariantsPoints_of_isLinearlyReductive
+    ((linearlyReductiveCommHopfAlgProperty_iff k _).mp
+      ((linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent _).mpr hred))
+
+/-- **Matsushima's criterion for a closed immersion of a disconnected group.** Let
+`f : O(G) ⟶ O(N)` be a surjection of finite-type commutative Hopf algebras over a field `k` of
+characteristic zero, representing a closed immersion of `N` into `G`, and suppose that the
+identity component of `N` over an algebraic closure of `k` is reductive. Then restriction to the
+functions on `G` invariant under right translation by `N` identifies the fppf homogeneous quotient
+`G/N` with the sheaf of points of `Spec O(G)^N`. -/
+theorem isIso_fppfHomogeneousQuotientToCoinvariantsPoints_ker_of_reductive_identityComponent
+    [CharZero k] {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H ⟶ K)
+    (hf : Function.Surjective f.hom.hom)
+    (hK : reductiveCommHopfAlgProperty (AlgebraicClosure k)
+      (FiniteTypeCommHopfAlgCat.identityComponent
+        (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) K))) :
+    IsIso ((ker f.hom.hom).fppfHomogeneousQuotientToCoinvariantsPoints (H := H.obj)) := by
+  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
+  exact (ker f.hom.hom).isIso_fppfHomogeneousQuotientToCoinvariantsPoints_of_isLinearlyReductive
+    ((linearlyReductiveCommHopfAlgProperty_iff k _).mp
+      ((linearlyReductiveCommHopfAlgProperty k).prop_of_iso
+        (_root_.CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq f.hom hf
+          (kerOfSurjective_eq_ker _ hf)).symm
+        ((linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent K).mpr hK)))
 
 end Field
 

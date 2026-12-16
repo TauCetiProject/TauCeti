@@ -47,7 +47,7 @@ characterisation of the generators:
 * `exists_discrim_ne_zero` turns that into a choice principle: some `θ` has nonzero
   discriminant, hence generates. This is what a construction over `L/K` picks its generator by.
 
-Three results hold for a commutative quadratic algebra over any nontrivial commutative base
+Five results hold for a commutative quadratic algebra over any nontrivial commutative base
 ring `K`, including bases with zero divisors. `Algebra.IsQuadraticExtension K L` supplies
 freeness and rank two; module-finiteness follows from the positive rank. No Euclidean division,
 domain, or separability hypothesis is needed. This covers quadratic orders over `ℤ`, the split
@@ -58,7 +58,9 @@ algebra `K × K`, and the non-reduced `K[X]/(X²)`:
   `2 × 2` identity `det (b • 1 + a • M) = b² + ab · tr M + a² · det M`. This is how a statement
   about one generator transfers to another;
 * `discrim_eq_zero_of_mem_range_algebraMap`, the easy half of the characterisation: a scalar
-  `θ = c` has `t = 2c` and `n = c²`, so `t² - 4n = 0`.
+  `θ = c` has `t = 2c` and `n = c²`, so `t² - 4n = 0`;
+* `sq_two_mul_sub_trace` and `norm_two_mul_sub_trace`: the element `2θ - t`, the derivative at
+  `θ` of `X² - tX + n`, squares to the discriminant `t² - 4n` and has norm `-(t² - 4n)`.
 
 `Module.Basis.norm_eq_of_apply_zero_eq_one` reads the norm formula in the coordinates of a basis
 `(1, θ)`: the norm of `x + y θ` is the binary form `x² + x y Tr(θ) + y² N(θ)`.
@@ -207,6 +209,26 @@ theorem discrim_eq_zero_of_mem_range_algebraMap {θ : L} (hθ : θ ∈ Set.range
   obtain ⟨c, rfl⟩ := hθ
   rw [Algebra.trace_algebraMap, Algebra.norm_algebraMap, finrank_eq_two K L]
   simp only [nsmul_eq_mul, Nat.cast_ofNat]
+  ring
+
+/-- In a commutative quadratic algebra, `2θ - tr(θ)`, the derivative at `θ` of its characteristic
+polynomial, squares to the discriminant `tr(θ)² - 4 N(θ)`. -/
+theorem sq_two_mul_sub_trace (θ : L) :
+    (2 * θ - algebraMap K L (Algebra.trace K L θ)) ^ 2 =
+      algebraMap K L (Algebra.trace K L θ ^ 2 - 4 * Algebra.norm K θ) := by
+  have h := sq_eq_trace_smul_sub_norm K θ
+  rw [Algebra.smul_def] at h
+  simp only [map_sub, map_mul, map_pow, map_ofNat]
+  linear_combination 4 * h
+
+/-- In a commutative quadratic algebra, `2θ - tr(θ)` has norm `-(tr(θ)² - 4 N(θ))`, minus the
+discriminant. -/
+theorem norm_two_mul_sub_trace (θ : L) :
+    Algebra.norm K (2 * θ - algebraMap K L (Algebra.trace K L θ)) =
+      -(Algebra.trace K L θ ^ 2 - 4 * Algebra.norm K θ) := by
+  rw [show 2 * θ - algebraMap K L (Algebra.trace K L θ) =
+      algebraMap K L (-Algebra.trace K L θ) + algebraMap K L 2 * θ by
+    rw [map_neg, map_ofNat]; ring, norm_algebraMap_add_algebraMap_mul]
   ring
 
 end Algebra.IsQuadraticExtension

@@ -9,7 +9,8 @@ public import Mathlib.LinearAlgebra.Finsupp.Defs
 
 /-! # Optional evaluation
 
-`Option.exists_mem_support_of_elim_ne_zero` detects a supported index, and
+`Option.exists_mem_support_of_elim_ne_zero` detects a supported index,
+`Option.elim_finsuppSingle` evaluates a single at an optional index, and
 `Option.finsuppLapply` extends `Finsupp.lapply` to optional indices. -/
 
 public section
@@ -23,6 +24,12 @@ theorem exists_mem_support_of_elim_ne_zero {α β : Type*} [Zero β] {o : Option
   cases o with
   | none => exact (h rfl).elim
   | some a => exact ⟨a, h, rfl⟩
+
+/-- Evaluating `Finsupp.single a b` at an optional index with default zero gives `b` at `some a`
+and zero elsewhere. -/
+theorem elim_finsuppSingle {α β : Type*} [Zero β] [DecidableEq α] (o : Option α) (a : α)
+    (b : β) : o.elim 0 (Finsupp.single a b) = if o = some a then b else 0 := by
+  cases o <;> simp [Finsupp.single_apply, eq_comm]
 
 /-- Evaluation at an optional index as a linear map, with value zero at `none`. -/
 noncomputable def finsuppLapply {α R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]

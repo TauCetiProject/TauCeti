@@ -19,6 +19,7 @@ import TauCeti.Algebra.Order.Ring.PosPart.Sq
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -82,12 +83,11 @@ dense real linear span in L². For initial intervals of a second-countable linea
 continuous linear map out of `L²` therefore takes almost everywhere `m`-measurable values
 once it does so on the indicators (`TauCeti.aestronglyMeasurable_of_indicatorConstLp_Iic`).
 
-The space `L²(μ)` is infinite-dimensional as soon as `μ` carries infinitely many pairwise disjoint
-sets of positive finite measure (`MeasureTheory.L2.not_finiteDimensional_of_pairwise_disjoint`),
-since their indicators are nonzero and pairwise orthogonal. In particular `L²` of an open-positive,
-locally finite measure restricted to a nonempty open subset of a nontrivial real normed space is
-infinite-dimensional (`MeasureTheory.L2.not_finiteDimensional_restrict_of_isOpen`), which applies
-to Lebesgue measure on a nonempty open subset of `ℝⁿ`, `n ≥ 1`.
+The space `L²` of an open-positive, locally finite measure restricted to a nonempty open subset
+of a nontrivial real normed space is infinite-dimensional
+(`MeasureTheory.L2.not_finiteDimensional_restrict_of_isOpen`), which applies to Lebesgue measure
+on a nonempty open subset of `ℝⁿ`, `n ≥ 1`: the indicators of disjoint annuli are linearly
+independent (`TauCeti.not_finiteDimensional_Lp_of_pairwise_disjoint`).
 
 For a complex inner product space `F` regarded as a real one (`InnerProductSpace.complexToReal`),
 the real inner product on `L²(α, F)` is the real part of the complex one
@@ -119,6 +119,18 @@ theorem AEStronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
     {F : Type*} [NormedAddCommGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
     (h : ∫ x, ‖f x‖ ^ 2 ∂μ ≠ 0) : MemLp f 2 μ :=
   (memLp_two_iff_integrable_sq_norm hf).2 (Integrable.of_integral_ne_zero h)
+
+/-- The integral of the square of a sum of real square-integrable functions expands into
+its two square integrals and twice their product integral. -/
+theorem MemLp.integral_add_sq {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, (f x + g x) ^ 2 ∂μ =
+      (∫ x, f x ^ 2 ∂μ) + (∫ x, g x ^ 2 ∂μ) + 2 * ∫ x, f x * g x ∂μ := by
+  have hsum : Integrable (fun x ↦ f x ^ 2 + g x ^ 2) μ :=
+    hf.integrable_sq.add hg.integrable_sq
+  have hprod : Integrable (fun x ↦ f x * g x) μ := hf.integrable_mul hg
+  simp_rw [add_sq', mul_assoc]
+  rw [integral_add hsum (hprod.const_mul 2),
+    integral_add hf.integrable_sq hg.integrable_sq, integral_const_mul]
 
 /-- The pointwise inner product of two square-integrable functions is integrable. -/
 theorem MemLp.integrable_inner {f g : α → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
@@ -251,25 +263,6 @@ theorem L2.inner_toLp_continuousMap [TopologicalSpace α] [BorelSpace α] [Compa
   filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := 𝕜) μ g] with x hx
   rw [hx, RCLike.inner_apply]
 
-/-- **`L²` is infinite-dimensional** when the measure carries a sequence of pairwise disjoint
-measurable sets of positive finite measure: their indicators are nonzero and pairwise
-orthogonal, hence linearly independent. -/
-theorem L2.not_finiteDimensional_of_pairwise_disjoint {A : ℕ → Set α}
-    (hA : ∀ k, MeasurableSet (A k)) (hpos : ∀ k, μ (A k) ≠ 0) (hfin : ∀ k, μ (A k) ≠ ∞)
-    (hdisj : Pairwise (Disjoint on A)) : ¬ FiniteDimensional 𝕜 (Lp 𝕜 2 μ) := by
-  intro _
-  refine Module.Finite.not_linearIndependent_of_infinite
-    (fun k ↦ indicatorConstLp 2 (hA k) (hfin k) (1 : 𝕜))
-    (linearIndependent_of_ne_zero_of_inner_eq_zero (𝕜 := 𝕜) (fun k hk ↦ ?_) fun j k hjk ↦ ?_)
-  · have h := L2.inner_indicatorConstLp_one_indicatorConstLp_one (𝕜 := 𝕜) (hA k) (hA k) (hfin k)
-      (hfin k)
-    rw [hk, inner_zero_left, Set.inter_self, eq_comm, RCLike.ofReal_eq_zero,
-      measureReal_eq_zero_iff (hfin k)] at h
-    exact hpos k h
-  · refine (L2.inner_indicatorConstLp_one_indicatorConstLp_one (hA j) (hA k) (hfin j)
-      (hfin k)).trans ?_
-    rw [(hdisj hjk).inter_eq, measureReal_empty, RCLike.ofReal_zero]
-
 /-- **`L²` of a nonempty open set is infinite-dimensional.** For an open-positive, locally finite
 measure on a nontrivial real normed space, `L²` of its restriction to a nonempty open set `U` is
 not finite-dimensional. The witnesses are indicators of disjoint concentric annuli in a small
@@ -294,13 +287,13 @@ theorem L2.not_finiteDimensional_restrict_of_isOpen {E : Type*} [NormedAddCommGr
       linarith [div_lt_div_of_pos_left hr hk (by linarith : (k : ℝ) + 1 < k + 2)]
     · rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, hv, not_le]
       linarith [div_lt_div_of_pos_left hr hk (by linarith : (k : ℝ) + 1 < k + 2)]
-  refine L2.not_finiteDimensional_of_pairwise_disjoint (fun k ↦ (hAopen k).measurableSet)
+  refine TauCeti.not_finiteDimensional_Lp_of_pairwise_disjoint (fun k ↦ (hAopen k).measurableSet)
     (fun k ↦ ?_) (fun k ↦ ?_) ?_
+  · rw [Measure.restrict_apply (hAopen k).measurableSet]
+    exact ((measure_mono (Set.inter_subset_left.trans fun y hy ↦ (hAU k hy).2)).trans_lt hV).ne
   · rw [Measure.restrict_apply (hAopen k).measurableSet,
       Set.inter_eq_left.2 fun y hy ↦ (hAU k hy).1]
     exact ((hAopen k).measure_pos μ (hAne k)).ne'
-  · rw [Measure.restrict_apply (hAopen k).measurableSet]
-    exact ((measure_mono (Set.inter_subset_left.trans fun y hy ↦ (hAU k hy).2)).trans_lt hV).ne
   · intro j k hjk
     wlog hlt : j < k generalizing j k
     · exact (this hjk.symm ((Nat.lt_or_gt_of_ne hjk).resolve_left hlt)).symm

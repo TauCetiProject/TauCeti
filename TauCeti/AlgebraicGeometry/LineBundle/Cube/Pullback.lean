@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
+import TauCeti.Data.Int.MulPred
+import Mathlib.Tactic.Abel
+
+/-!
+# Integer multiplication and the cube identity
+
+When a line-bundle class on a group scheme has trivial cube class, its pullback along the
+integer powers of a test point is determined by its pullbacks along the point, its inverse,
+and the unit. The unit contributes the factor with exponent `1 - n²`. With a trivial pullback
+at the unit, inversion-invariant and inversion-anti-invariant classes give exponents `n²`
+and `n`, respectively.
+
+## References
+
+* J. S. Milne, *Abelian Varieties* (2022), Corollaries 6.4–6.6.
+* B. Conrad, *Abelian Varieties*, notes by T. Feng (2015), Theorems 3.1.6 and 4.1.4.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj
+open scoped CategoryTheory.MonObj
+
+namespace TauCeti.AlgebraicGeometry.LineBundleClass
+
+universe u
+
+variable {S : AlgebraicGeometry.Scheme.{u}} {G T : Over S}
+
+variable [GrpObj G] {c : LineBundleClass G.left}
+
+private lemma zpow_div_pullback_one (hc : cubeClass c = 1) (x : T ⟶ G) (n : ℤ) :
+    pullback (x ^ n).left c / pullback (1 : T ⟶ G).left c =
+      (pullback x.left c / pullback (1 : T ⟶ G).left c) ^ n *
+        pairing c x x ^ (n * (n - 1) / 2) := by
+  let q (k : ℤ) := pullback (x ^ k).left c / pullback (1 : T ⟶ G).left c
+  let b := pairing c x x
+  let r (k : ℤ) := q 1 ^ k * b ^ (k * (k - 1) / 2)
+  have hq (k : ℤ) : q (k + 1) = q k * (q 1 * b ^ k) := by
+    have hz : pairing c (x ^ k) x = b ^ k := by
+      simpa only [MonoidHom.flip_apply, pairingHom_apply] using
+        map_zpow ((pairingHom hc T).flip x) x k
+    simpa only [q, zpow_add_one, zpow_one, hz, _root_.mul_assoc] using
+      div_pullback_one_mul c (x ^ k) x
+  have hr (k : ℤ) : r (k + 1) = r k * (q 1 * b ^ k) := by
+    simp only [r, Int.add_mul_add_sub_one_ediv_two, sub_self, mul_zero, Int.zero_ediv, add_zero,
+      zpow_add, zpow_one]
+    ac_rfl
+  -- Both sequences start at one and their common successor relation is reversible.
+  suffices h : q n = r n by simpa only [q, r, zpow_one] using h
+  induction n using Int.induction_on with
+  | zero => simp [q, r]
+  | succ k ih => rw [hq, hr, ih]
+  | pred k ih =>
+    apply mul_right_cancel (b := q 1 * b ^ (-(k : ℤ) - 1))
+    rw [← hq, ← hr, sub_add_cancel, ih]
+
+/-- For a class with trivial cube, its pullback at `xⁿ` is determined by its pullbacks at
+`x`, `x⁻¹` and the unit. This formula works for every integer and for an arbitrary test scheme
+over the base of the group scheme. -/
+lemma pullback_zpow_of_cubeClass_eq_one (hc : cubeClass c = 1) (x : T ⟶ G) (n : ℤ) :
+    pullback (x ^ n).left c =
+      pullback x.left c ^ (n * (n + 1) / 2) *
+        pullback (x⁻¹).left c ^ (n * (n - 1) / 2) *
+        pullback (1 : T ⟶ G).left c ^ (1 - n ^ 2) := by
+  have h := zpow_div_pullback_one hc x n
+  rw [pairing_self_of_cubeClass_eq_one hc x] at h
+  refine (div_eq_iff_eq_mul.mp h).trans ?_
+  simp only [mul_zpow, div_zpow, ← Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two n,
+    Int.mul_add_one_ediv_two_eq n, zpow_add, zpow_sub, zpow_one]
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_div, ofMul_inv]
+  abel
+
+/-- The integer pullback formula for a class trivial along the unit section, as for a
+zero-rigidified line bundle on an abelian scheme. -/
+lemma pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one (hc : cubeClass c = 1)
+    (hunit : pullback η[G].left c = 1) (x : T ⟶ G) (n : ℤ) :
+    pullback (x ^ n).left c =
+      pullback x.left c ^ (n * (n + 1) / 2) * pullback (x⁻¹).left c ^ (n * (n - 1) / 2) := by
+  simpa only [pullback_one_point hunit, one_zpow, _root_.mul_one] using
+    pullback_zpow_of_cubeClass_eq_one hc x n
+
+/-- For a symmetric class trivial along the unit, the cube identity makes pullback along
+`xⁿ` the `n²`-th power of pullback along `x`. -/
+lemma pullback_zpow_of_cubeClass_eq_one_of_symmetric (hc : cubeClass c = 1)
+    (hunit : pullback η[G].left c = 1) (hsym : pullback ι[G].left c = c)
+    (x : T ⟶ G) (n : ℤ) :
+    pullback (x ^ n).left c = pullback x.left c ^ (n ^ 2) := by
+  rw [pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one hc hunit, pullback_inv_point c, hsym,
+    ← zpow_add, Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two]
+
+/-- For an antisymmetric class trivial along the unit, the cube identity makes pullback
+along `xⁿ` the `n`-th power of pullback along `x`. -/
+lemma pullback_zpow_of_cubeClass_eq_one_of_antisymmetric (hc : cubeClass c = 1)
+    (hunit : pullback η[G].left c = 1) (hanti : pullback ι[G].left c = c⁻¹)
+    (x : T ⟶ G) (n : ℤ) :
+    pullback (x ^ n).left c = pullback x.left c ^ n := by
+  have hp : pairing c x x = 1 := by
+    rw [pairing_self_of_cubeClass_eq_one hc x, pullback_inv_point c, hanti, pullback_inv,
+      pullback_one_point hunit, div_one, div_one, mul_inv_cancel]
+  simpa only [pullback_one_point hunit, div_one, hp, one_zpow, _root_.mul_one] using
+    zpow_div_pullback_one hc x n
+
+end TauCeti.AlgebraicGeometry.LineBundleClass

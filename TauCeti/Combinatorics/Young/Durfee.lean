@@ -67,6 +67,12 @@ theorem mk_notMem_of_durfeeSize_le {μ : YoungDiagram} {i j : ℕ}
   intro hij
   exact (lt_irrefl _) ((μ.mk_mem_iff_lt_durfeeSize _).mp (μ.up_left_mem hi hj hij))
 
+/-- Transposition preserves the Durfee size, since it fixes every diagonal cell. -/
+@[simp]
+theorem durfeeSize_transpose (μ : YoungDiagram) : μ.transpose.durfeeSize = μ.durfeeSize :=
+  eq_of_forall_lt_iff fun i ↦ by
+    rw [← mk_mem_iff_lt_durfeeSize, ← mk_mem_iff_lt_durfeeSize, mem_transpose, Prod.swap_prod_mk]
+
 private def rowShift (d : ℕ) : (ℕ × ℕ) ↪ (ℕ × ℕ) :=
   ⟨fun c ↦ (d + c.1, c.2), by
     rintro ⟨i, j⟩ ⟨k, l⟩ h

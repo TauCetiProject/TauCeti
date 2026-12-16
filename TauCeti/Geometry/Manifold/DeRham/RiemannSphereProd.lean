@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
 import TauCeti.AlgebraicTopology.Cohomology.Sphere.SelfProduct
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
+import TauCeti.Topology.Compactification.OnePoint.Sphere
 
 /-!
 # The second de Rham cohomology of `S² × S²` and its ruling periods
@@ -75,10 +76,6 @@ open CategoryTheory MonoidalCategory
 open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
-
-/-- The stereographic homeomorphism of the Riemann sphere with the standard `2`-sphere. -/
-private def onePointHomeomorphTopCatSphere : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
-  (onePointEquivSphereOfFinrankEq (by simp)).trans Homeomorph.ulift.symm
 
 /-- **The second de Rham cohomology of `S² × S²` is two-dimensional.** The de Rham isomorphism
 identifies it with the real singular cohomology of the product of two standard `2`-spheres, which

@@ -118,6 +118,13 @@ theorem ext {z w : CotangentBundle I M} (hproj : z.proj = w.proj)
   obtain rfl : x = y := hproj
   exact congrArg (TotalSpace.mk' (E →L[𝕜] 𝕜) x) (ContinuousLinearMap.ext h)
 
+/-- The cotangent bundle of a `C^2` manifold is a `C^1` manifold. This is a case of the general
+instance for total spaces of vector bundles. It is declared again so that a search for it asks
+only for the order of `M`, and does not search the orders of the bundle of functionals. -/
+instance isManifold_one [IsManifold I 2 M] :
+    IsManifold (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) 1 (CotangentBundle I M) :=
+  inferInstance
+
 variable [IsManifold I 1 M]
 
 /-- Read in the tangent trivialization at `x`, a covector at `x` itself is its own coordinate
@@ -526,6 +533,16 @@ theorem comp_mfderiv_comp_mfderiv_symm (hc : c.MDifferentiable I 𝓘(𝕜, G)) 
   -- `c (c⁻¹ y) = y`, which identifies the two tangent spaces of `G`.
   rw [c.right_inv hy] at *
   exact congr_arg η h
+
+/-- For an open partial homeomorphism `c` into a normed space, differentiable with its inverse, and
+`x` in its source, the reading `ξ ∘ D(c⁻¹)(c x)` of a covector `ξ` at `x` in `c` pulls back along
+`c` to `ξ`: reading covectors in `c` inverts pulling back along `c`
+(`OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_symm_bijective`). -/
+theorem comp_mfderiv_symm_comp_mfderiv (hc : c.MDifferentiable I 𝓘(𝕜, G)) {x : M}
+    (hx : x ∈ c.source) (ξ : TangentSpace I x →L[𝕜] 𝕜) :
+    (ξ ∘L mfderiv 𝓘(𝕜, G) I c.symm (c x)) ∘L mfderiv I 𝓘(𝕜, G) c x = ξ := by
+  ext v
+  exact congr_arg ξ congr($(hc.symm_comp_deriv hx) v)
 
 /-- For an open partial homeomorphism `c` into a normed space, differentiable with its inverse, and
 `x` in its source, a covector `ξ` at `x` is read in `c` as the zero covector `ξ ∘ D(c⁻¹)(c x)`

@@ -8,10 +8,10 @@ module
 public import Mathlib.Order.Northcott
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.FieldTheory.SquareClassGroup.Basic
+public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 public import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
-import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.NumberField
 
 /-!
@@ -54,6 +54,8 @@ is finite, by the class number theorem and Dirichlet's unit theorem.
 * `TauCeti.oddSupport_eq_empty_iff_mk_mem_selmerGroup` and
   `TauCeti.oddSupport_eq_oddSupport_iff_mk_div_mem_selmerGroup`: a unit has empty odd support iff
   its class lies in `K(∅, 2)`, and the fibres of the odd support are the cosets of `K(∅, 2)`.
+* `TauCeti.SquareClassGroup.valuationOfNeZeroMod_two_squareClass`: Mathlib's
+  `valuationOfNeZeroMod v 2` of a square class `[u]` is the valuation of `u` modulo two.
 * `TauCeti.SquareClassGroup.height_eq_one_iff`: a class has height one iff its odd support is
   empty, and `TauCeti.SquareClassGroup.height_squareClass_eq_one_iff_mk_mem_selmerGroup` reads this
   as membership in `K(∅, 2)`.
@@ -153,7 +155,8 @@ theorem oddSupport_subset_iff_mk_mem_selmerGroup {S : Set (HeightOneSpectrum R)}
         selmerGroup (R := R) (K := K) (S := S) (n := 2) := by
   refine forall_congr' fun v ↦ ?_
   rw [← not_imp_not, HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, mem_oddSupport,
-    Int.not_odd_iff_even, even_iff_two_dvd, Nat.cast_ofNat]
+    Int.not_odd_iff_even, even_iff_two_dvd, Nat.cast_ofNat,
+    HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log]
 
 /-- A unit has empty odd support exactly when its class in `Kˣ ⧸ (Kˣ)²` lies in the Selmer group
 `K(∅, 2)`, the classes whose valuations are all even. -/
@@ -200,6 +203,15 @@ variable {R}
 theorem oddSupport_squareClass (u : Kˣ) :
     (squareClass u).oddSupport R = TauCeti.oddSupport R u := by
   rw [squareClass_def, oddSupport, QuotientAddGroup.mk, Quotient.liftOn'_mk'', toMul_ofMul]
+
+/-- The `v`-adic valuation modulo two of a square class, read through Mathlib's
+`valuationOfNeZeroMod v 2` on `Kˣ ⧸ (Kˣ)²`, is the valuation of a representative modulo two. -/
+theorem valuationOfNeZeroMod_two_squareClass (v : HeightOneSpectrum R) (u : Kˣ) :
+    v.valuationOfNeZeroMod 2
+        (quotientRangePowMonoidHomEquiv.symm (Multiplicative.ofAdd (squareClass u))) =
+      Multiplicative.ofAdd ((Multiplicative.toAdd (v.valuationOfNeZero u) : ℤ) : ZMod 2) := by
+  rw [(MulEquiv.symm_apply_eq _).mpr (quotientRangePowMonoidHomEquiv_mk u).symm,
+    HeightOneSpectrum.valuationOfNeZeroMod_mk]
 
 /-- The odd support of a square class is finite. -/
 theorem oddSupport_finite (t : SquareClassGroup K) : (t.oddSupport R).Finite := by

@@ -226,8 +226,7 @@ theorem unitLogEmbedding_mapRingEquiv {L : Type*} [Field L] [NumberField L]
   have hm : mult (w.comap (e : K →+* L)) = mult w := by
     rw [mult, mult, isReal_comap_iff e]
   simp only [unitLogEmbedding_apply, toMul_ofMul, Units.coe_map,
-    ← RingOfIntegers.coe_eq_algebraMap, RingEquiv.coe_toRingHom,
-    comap_apply, hm]
+    ← RingOfIntegers.coe_eq_algebraMap, comap_apply, hm]
   exact congrArg (fun x : L => (mult w : ℝ) * Real.log (w x))
     (RingOfIntegers.mapRingEquiv_apply e (u : 𝓞 K))
 

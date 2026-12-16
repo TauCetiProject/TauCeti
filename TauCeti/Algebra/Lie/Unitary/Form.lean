@@ -34,6 +34,8 @@ For a Hermitian involution `J` (that is, `Jᴴ = J` and `J * J = 1`), the map
 
 * `Matrix.unitaryLieAlgebraOf_one`: `𝔲(1)` is the compact unitary Lie algebra.
 * `Matrix.mem_unitaryLieAlgebraOf_iff'`: for `J * J = 1`, membership as `J * Xᴴ * J = -X`.
+* `Matrix.mul_mem_skewAdjoint_iff_mem_unitaryLieAlgebraOf`: for Hermitian `J`, `X ∈ 𝔲(J)`
+  exactly when `J * X` is skew-Hermitian.
 * `Matrix.sub_mul_conjTranspose_mul_mem_unitaryLieAlgebraOf`: for a Hermitian involution `J`,
   `X - J * Xᴴ * J ∈ 𝔲(J)`.
 * `TauCeti.eq_unitaryLiePart_add_I_smul`: the complexification splitting
@@ -92,6 +94,12 @@ def unitaryLieAlgebraOf : LieSubalgebra ℝ (Matrix n n ℂ) where
 theorem mem_unitaryLieAlgebraOf_iff {X : Matrix n n ℂ} :
     X ∈ unitaryLieAlgebraOf J ↔ Xᴴ * J = -(J * X) :=
   Iff.rfl
+
+/-- For Hermitian `J`, a matrix `X` lies in `𝔲(J)` exactly when `J * X` is skew-Hermitian. -/
+theorem mul_mem_skewAdjoint_iff_mem_unitaryLieAlgebraOf (hJ : Jᴴ = J) {X : Matrix n n ℂ} :
+    J * X ∈ skewAdjoint (Matrix n n ℂ) ↔ X ∈ unitaryLieAlgebraOf J := by
+  rw [skewAdjoint.mem_iff, star_eq_conjTranspose, conjTranspose_mul, hJ,
+    mem_unitaryLieAlgebraOf_iff]
 
 /-- An element `X` of `𝔲(J)` satisfies `Xᴴ * J = -(J * X)`. -/
 theorem conjTranspose_coe_unitaryLieAlgebraOf (X : unitaryLieAlgebraOf J) :

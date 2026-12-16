@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.Fourier.MeanSquare
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
@@ -25,7 +29,9 @@ This file sets up the additive toolkit of the Hardy–Littlewood circle method o
   This is what turns a count of solutions of an additive equation into an integral over `[0, 1]`:
   `TauCeti.integral_sum_mul_expTwoPiI_pow_three_mul` writes the weighted count
   `∑_{n₁ + n₂ + n₃ = N} c(n₁) c(n₂) c(n₃)` over `n₁, n₂, n₃ ∈ s` as
-  `∫₀¹ (∑_{n ∈ s} c(n) e(nα))³ e(-Nα) dα`.
+  `∫₀¹ (∑_{n ∈ s} c(n) e(nα))³ e(-Nα) dα`. Parseval's identity
+  `TauCeti.integral_norm_sum_mul_expTwoPiI_sq` is the mean-square case,
+  `∫₀¹ |∑_{n ∈ s} c(n) e(nα)|² dα = ∑_{n ∈ s} |c(n)|²`.
 * `TauCeti.distInt α = ‖α‖ = |α - round α|`, the distance from `α` to the nearest integer. It is
   the norm of `α` in `UnitAddCircle` (`TauCeti.distInt_eq_norm`), hence `1`-periodic, even and at
   most `1 / 2`, equal to `|α|` exactly when `|α| ≤ 1 / 2` (`TauCeti.distInt_eq_abs_iff`), and it
@@ -41,7 +47,11 @@ The bound `1 / (2‖β‖)` is stated with the value `N` when `‖β‖ = 0`, by
 Lean's convention `1 / 0 = 0` the minimum would be `0` there, while the sum has norm exactly `N`
 at the integers (`TauCeti.sum_expTwoPiI_of_distInt_eq_zero`). The capped minimum
 `if ‖x‖ = 0 then Y else min(Y, 1 / ‖x‖)` is monotone in the cap `Y`
-(`TauCeti.ite_min_inv_distInt_le_of_le`).
+(`TauCeti.ite_min_inv_distInt_le_of_le`), and it bounds every geometric sum over an interval of
+length at most `Y` (`TauCeti.norm_sum_Ioc_expTwoPiI_le_ite_min_inv_distInt`). Partial summation
+extends this to the logarithmic weight:
+`|∑_{0 < ℓ ≤ L} log ℓ · e(ℓβ)| ≤ 2 log L · min(Y, 1 / ‖β‖)` for `L ≤ Y`
+(`TauCeti.norm_sum_Ioc_log_smul_expTwoPiI_le`).
 
 ## References
 
@@ -74,6 +84,14 @@ theorem expTwoPiI_eq_fourierChar (α : ℝ) : expTwoPiI α = (Real.fourierChar �
   congr 1
   push_cast
   ring
+
+/-- At a rational `m / q`, the additive character `e` is the standard additive character
+`ZMod.toCircle` of `ZMod q` at the residue of `m`. -/
+theorem expTwoPiI_intCast_div (q : ℕ) [NeZero q] (m : ℤ) :
+    expTwoPiI (m / q) = ZMod.toCircle (m : ZMod q) := by
+  rw [ZMod.toCircle_intCast, expTwoPiI_def]
+  push_cast
+  ring_nf
 
 @[simp]
 theorem expTwoPiI_zero : expTwoPiI 0 = 1 := by
@@ -200,6 +218,26 @@ theorem integral_sum_mul_expTwoPiI_pow_three_mul (s : Finset ℕ) (c : ℕ → �
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   simp only [sub_eq_zero, Nat.cast_inj]
   split_ifs <;> simp
+
+/-- **Parseval's identity** for a finite exponential sum on `ℝ / ℤ`: for a finite set `s` of
+integers and weights `c`, `∫₀¹ |∑_{n ∈ s} c(n) e(nα)|² dα = ∑_{n ∈ s} |c(n)|²`. -/
+theorem integral_norm_sum_mul_expTwoPiI_sq (s : Finset ℤ) (c : ℤ → ℂ) :
+    ∫ α in (0 : ℝ)..1, ‖∑ n ∈ s, c n * expTwoPiI (n * α)‖ ^ 2 = ∑ n ∈ s, ‖c n‖ ^ 2 := by
+  have hν : Set.InjOn (fun n : ℤ ↦ 2 * π * n) s := fun m _ n _ h ↦ by
+    simpa [Real.pi_ne_zero] using h
+  have hexp (n : ℤ) (t : ℝ) : Complex.exp (↑(2 * π * n) * t * I) = expTwoPiI (n * t) := by
+    rw [expTwoPiI_def]
+    push_cast
+    ring_nf
+  -- The boundary terms of the general mean-square identity cancel, since every frequency
+  -- `2πn` is a multiple of the period `2π`: each exponential takes the value `1` at both ends.
+  have hends (n : ℤ) : Complex.exp (↑(2 * π * n) * ((1 : ℝ) : ℂ) * I) =
+      Complex.exp (↑(2 * π * n) * ((0 : ℝ) : ℂ) * I) := by
+    rw [hexp, hexp, mul_one, mul_zero, expTwoPiI_intCast, expTwoPiI_zero]
+  have h := ofReal_intervalIntegral_norm_sum_mul_exp_sq s c (fun n : ℤ ↦ 2 * π * n) hν 0 1
+  simp only [hends, sub_self, zero_div, add_zero] at h
+  simp only [ofReal_one, ofReal_zero, sub_zero, one_mul, hexp] at h
+  exact_mod_cast h
 
 /-! ### The distance to the nearest integer -/
 
@@ -379,6 +417,59 @@ theorem norm_sum_Ioc_expTwoPiI_le (A B : ℕ) (β : ℝ) :
     rw [← expTwoPiI_add, addRightEmbedding_apply, Nat.cast_add, add_mul, add_comm]
   rw [h, norm_mul, norm_expTwoPiI, one_mul]
   exact norm_sum_expTwoPiI_le _ β
+
+/-- The capped minimum `min(Y, 1 / ‖x‖)`, taken to be `Y` when `‖x‖ = 0`, is nonnegative for
+`Y ≥ 0`. -/
+theorem ite_min_inv_distInt_nonneg {x Y : ℝ} (hY : 0 ≤ Y) :
+    0 ≤ if distInt x = 0 then Y else min Y (distInt x)⁻¹ := by
+  split_ifs
+  exacts [hY, le_min hY (inv_nonneg.2 (distInt_nonneg x))]
+
+/-- The geometric-sum bound over an interval of length at most `Y`:
+`|∑_{A < m ≤ B} e(mβ)| ≤ min(Y, 1 / ‖β‖)` when `B - A ≤ Y`, with the value `Y` when
+`‖β‖ = 0`. -/
+theorem norm_sum_Ioc_expTwoPiI_le_ite_min_inv_distInt {A B : ℕ} {Y : ℝ}
+    (hY : ((B - A : ℕ) : ℝ) ≤ Y) (β : ℝ) :
+    ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ ≤
+      if distInt β = 0 then Y else min Y (distInt β)⁻¹ := by
+  refine (norm_sum_Ioc_expTwoPiI_le A B β).trans ?_
+  split_ifs with h
+  · exact hY
+  · have hpos : 0 < distInt β := (distInt_nonneg β).lt_of_ne' h
+    refine min_le_min hY ?_
+    rw [one_div]
+    exact inv_anti₀ hpos (by linarith)
+
+/-- **Partial summation in the logarithm.** For `L ≤ Y`,
+`|∑_{0 < ℓ ≤ L} log ℓ · e(ℓβ)| ≤ 2 log L · min(Y, 1 / ‖β‖)`, the minimum taking the value `Y`
+when `‖β‖ = 0`. -/
+theorem norm_sum_Ioc_log_smul_expTwoPiI_le {L : ℕ} {Y : ℝ} (hL : (L : ℝ) ≤ Y) (β : ℝ) :
+    ‖∑ ℓ ∈ Finset.Ioc 0 L, Real.log ℓ • expTwoPiI (ℓ * β)‖ ≤
+      2 * Real.log L * if distInt β = 0 then Y else min Y (distInt β)⁻¹ := by
+  set B := if distInt β = 0 then Y else min Y (distInt β)⁻¹
+  rcases Nat.eq_zero_or_pos L with rfl | hL0
+  · simp
+  have hprefix : ∀ k ≤ L, ‖∑ i ∈ Finset.range k, expTwoPiI ((i + 1 : ℕ) * β)‖ ≤ B :=
+    fun k hk ↦ by
+      have h := norm_sum_Ioc_expTwoPiI_le_ite_min_inv_distInt (A := 0) (B := k) (Y := Y)
+        (by rw [Nat.sub_zero]; exact (Nat.cast_le.2 hk).trans hL) β
+      rw [Finset.sum_Ioc_eq_sum_range, Nat.sub_zero] at h
+      simpa only [zero_add, add_comm 1] using h
+  have h := norm_sum_range_smul_le_of_bounded_prefix (w := fun i ↦ Real.log (i + 1 : ℕ))
+    hprefix
+  rw [Finset.sum_Ioc_eq_sum_range, Nat.sub_zero]
+  simp only [zero_add, add_comm 1] at h ⊢
+  -- The weights `log ℓ` increase, so their total variation telescopes to `log L`.
+  have hvar : ∑ i ∈ Finset.range (L - 1),
+      ‖Real.log ((i + 1 + 1 : ℕ) : ℝ) - Real.log ((i + 1 : ℕ) : ℝ)‖ = Real.log L := by
+    have := Finset.sum_range_sub (fun i ↦ Real.log ((i + 1 : ℕ) : ℝ)) (L - 1)
+    simp only [Nat.sub_add_cancel hL0, zero_add, Nat.cast_one, Real.log_one, sub_zero] at this
+    rw [← this]
+    refine Finset.sum_congr rfl fun i _ ↦ Real.norm_of_nonneg (sub_nonneg.2 ?_)
+    exact Real.log_le_log (by positivity) (by push_cast; linarith)
+  refine h.trans (le_of_eq ?_)
+  rw [hvar, Nat.sub_add_cancel hL0, Real.norm_of_nonneg (Real.log_natCast_nonneg L)]
+  ring
 
 /-! ### Checks -/
 

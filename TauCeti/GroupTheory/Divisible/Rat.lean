@@ -47,6 +47,10 @@ Consequently, in an `ℕ`-rootable group every element `x` is `r (ofAdd 1)` for 
   `TauCeti.pow_apply_inv_natCast_eq_one`, `TauCeti.exists_pow_eq_iff_apply_inv_natCast_eq_one`:
   powers of `χ (ofAdd q)` via rational scaling, `n`-th roots of unity from `χ (ofAdd 1) = 1`, and
   characterization of `n`-th powers of compatible systems in a commutative monoid.
+* `MonoidHom.apply_inv_natCast_pow_div`: for `m ≠ 0` and `n ∣ m`,
+  `χ (ofAdd (m : ℚ)⁻¹) ^ (m / n) = χ (ofAdd (n : ℚ)⁻¹)`.
+* `TauCeti.nsmul_apply_inv_natCast_eq_zero`, `TauCeti.nsmul_apply_inv_pow_succ`: for
+  `χ : ℚ →+ A` with `χ 1 = 0`, `n • χ (1 / n) = 0` and `ℓ • χ (1 / ℓ ^ (k + 1)) = χ (1 / ℓ ^ k)`.
 -/
 
 public section
@@ -94,6 +98,13 @@ theorem apply_ofAdd_pow (f : Multiplicative ℚ →* M) (q : ℚ) (n : ℕ) :
 theorem apply_inv_natCast_pow (f : Multiplicative ℚ →* M) {n : ℕ} (hn : n ≠ 0) :
     f (ofAdd (n : ℚ)⁻¹) ^ n = f (ofAdd 1) := by
   rw [apply_ofAdd_pow, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
+
+/-- The values `f (ofAdd (n : ℚ)⁻¹)` are compatible along the power maps: for `m ≠ 0` and
+`n ∣ m`, `f (ofAdd (m : ℚ)⁻¹) ^ (m / n) = f (ofAdd (n : ℚ)⁻¹)`. -/
+theorem apply_inv_natCast_pow_div (f : Multiplicative ℚ →* M) {m n : ℕ} (hm : m ≠ 0)
+    (h : n ∣ m) : f (ofAdd (m : ℚ)⁻¹) ^ (m / n) = f (ofAdd (n : ℚ)⁻¹) := by
+  rw [apply_ofAdd_pow, ← div_eq_mul_inv, Nat.cast_div_charZero h,
+    div_div_cancel_left₀ (Nat.cast_ne_zero.mpr hm)]
 
 end MonoidHom
 
@@ -237,6 +248,26 @@ theorem pow_apply_inv_natCast_eq_one {χ : Multiplicative ℚ →* M}
   by_cases hn : n = 0
   · simp [hn]
   · rw [χ.apply_inv_natCast_pow hn, h1]
+
+/-- If `χ 1 = 0` for `χ : ℚ →+ A`, then `χ (n : ℚ)⁻¹` is `n`-torsion: the additive form of
+`TauCeti.pow_apply_inv_natCast_eq_one`. -/
+theorem nsmul_apply_inv_natCast_eq_zero {A : Type*} [AddMonoid A] {χ : ℚ →+ A}
+    (h1 : χ 1 = 0) (n : ℕ) : n • χ (n : ℚ)⁻¹ = 0 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [← map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn), h1]
+
+/-- If `χ 1 = 0` for `χ : ℚ →+ A`, then `ℓ • χ (1 / ℓ ^ (k + 1)) = χ (1 / ℓ ^ k)` for every
+`ℓ k : ℕ`. -/
+theorem nsmul_apply_inv_pow_succ {A : Type*} [AddMonoid A] {χ : ℚ →+ A} (h1 : χ 1 = 0)
+    (ℓ k : ℕ) : ℓ • χ ((ℓ : ℚ) ^ (k + 1))⁻¹ = χ ((ℓ : ℚ) ^ k)⁻¹ := by
+  rcases eq_or_ne ℓ 0 with rfl | hℓ
+  · -- For `ℓ = 0` the left side is `0`, and the right side is `χ 1` or `χ 0`.
+    rcases k with _ | k
+    · simpa using h1.symm
+    · simp
+  · rw [← map_nsmul, nsmul_eq_mul, pow_succ, mul_inv, mul_left_comm,
+      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hℓ), mul_one]
 
 /-- In a commutative monoid `M`, `χ : Multiplicative ℚ →* M` is an `n`-th power of a compatible
 system (`τ (ofAdd 1) = 1`, `n ≠ 0`) iff `χ (ofAdd (n : ℚ)⁻¹) = 1`. -/

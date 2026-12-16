@@ -67,7 +67,7 @@ noncomputable def IsJordanSplitting.twoAdicSymbol (h : B.IsJordanSplitting 2 N)
   sign := h.constituentSignBool
   oddity := h.constituentOddity hB
   sign_eq_false_of_ranks_eq_zero i hi := by
-    rw [dyadicJordanProfile_ranks_apply] at hi
+    rw [dyadicJordanProfile_ranks, ranks_apply] at hi
     have := h.free i
     rw [Bool.eq_false_iff, ne_eq, h.constituentSignBool_eq_true_iff,
       h.constituentSign_of_eq_bot (Submodule.finrank_eq_zero.mp hi)]

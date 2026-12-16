@@ -33,7 +33,9 @@ target over the arrows with source `x` depends only on the isomorphism class of 
 (`Quiver.Total.finsum_mem_preimage_left_singleton_eq_of_iso`). Such sums define the cutoff
 functions of étale groupoids. In a groupoid, inverting arrows turns it into the sum of the same
 function of the source over the arrows `Quiver.Costar x` with target `x`
-(`Quiver.Total.finsum_costar_eq_finsum_mem_preimage_left_singleton`).
+(`Quiver.Total.finsum_costar_eq_finsum_mem_preimage_left_singleton`), or over the total arrows
+with target `x`
+(`Quiver.Total.finsum_mem_preimage_right_singleton_eq_finsum_mem_preimage_left_singleton`).
 
 The component `α.app x` of a natural transformation `α : F ⟶ G` at `x` is the total arrow
 `CategoryTheory.NatTrans.totalApp α x` from `F.obj x` to `G.obj x`, so the components of `α` form
@@ -49,8 +51,8 @@ components at its endpoints (`CategoryTheory.NatTrans.mapTotal_eq_comp_comp`).
   `Quiver.Total.comp_assoc`).
 * `Quiver.Total.comp_inv_self`, `Quiver.Total.inv_comp_self`, `Quiver.Total.comp_inv_comp`,
   `Quiver.Total.inv_comp_comp`, `Quiver.Total.comp_comp_inv`, `Quiver.Total.comp_inv_comp_right`,
-  `Quiver.Total.inv_comp`: in a groupoid, unit-inverse, cancellation, and anti-homomorphism laws
-  for total arrows.
+  `Quiver.Total.inv_comp_inv_comp`, `Quiver.Total.comp_inv_inv_comp`, `Quiver.Total.inv_comp`:
+  in a groupoid, unit-inverse, cancellation, and anti-homomorphism laws for total arrows.
 * `CategoryTheory.NatTrans.totalApp`: the components of a natural transformation as total arrows,
   with their behaviour under identities, vertical and horizontal composition, whiskering and
   inversion. Naturality says that a functor into a groupoid is recovered from a naturally
@@ -124,6 +126,20 @@ theorem finsum_costar_eq_finsum_mem_preimage_left_singleton [IsGroupoid C] {M : 
   let := Groupoid.ofIsGroupoid (C := C)
   exact (finsum_comp_equiv (Equiv.sigmaCongrRight fun _ ↦ Groupoid.invEquiv)
     (f := fun b : Quiver.Costar x ↦ g b.1)).symm
+
+/-- In a groupoid, inverting arrows identifies the total arrows with target `x` with those with
+source `x`, exchanging sources and targets. So the sum of a function of the source over the total
+arrows with target `x` is the sum of the same function of the target over the total arrows with
+source `x`. -/
+theorem finsum_mem_preimage_right_singleton_eq_finsum_mem_preimage_left_singleton [IsGroupoid C]
+    {M : Type*} [AddCommMonoid M] (g : C → M) (x : C) :
+    ∑ᶠ a ∈ Quiver.Total.right ⁻¹' {x}, g a.left = ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a.right := by
+  let e (a : Quiver.Total C) : Quiver.Total C := ⟨a.right, a.left, inv a.hom⟩
+  have he (a : Quiver.Total C) : e (e a) = a := by
+    obtain ⟨y, z, f⟩ := a
+    simp [e]
+  exact finsum_mem_eq_of_bijOn e ⟨fun _ ha ↦ ha, fun a _ b _ h ↦ by rw [← he a, h, he b],
+    fun b hb ↦ ⟨e b, hb, he b⟩⟩ fun _ _ ↦ rfl
 
 /-- The composite of total arrows `a` and `b` of a category with the target of `a` equal to the
 source of `b`: the first arrow is followed by the second. -/
@@ -256,6 +272,33 @@ theorem inv_comp (a b : Quiver.Total C) (h : a.right = b.left) :
   obtain ⟨y', z, g⟩ := b
   dsimp only at h
   subst h
+  rw [mk_comp_mk]
+  simp [comp_def]
+
+/-- Following the inverse of the composite of `a` with the inverse of `b` by `a` gives back `b`. -/
+theorem inv_comp_inv_comp (a b : Quiver.Total C) (h : a.right = b.right)
+    (h' : (a.comp ⟨b.right, b.left, inv b.hom⟩ h).left = a.left) :
+    (⟨(a.comp ⟨b.right, b.left, inv b.hom⟩ h).right, (a.comp ⟨b.right, b.left, inv b.hom⟩ h).left,
+        inv (a.comp ⟨b.right, b.left, inv b.hom⟩ h).hom⟩ : Quiver.Total C).comp a h' = b := by
+  obtain ⟨x, z, f⟩ := a
+  obtain ⟨y, z', g⟩ := b
+  dsimp only at h
+  subst h
+  revert h'
+  rw [mk_comp_mk]
+  simp [comp_def]
+
+/-- Following `a` by the inverse of the composite of the inverse of `k` with `a` gives back `k`. -/
+theorem comp_inv_inv_comp (k a : Quiver.Total C) (h : k.left = a.left)
+    (h' : a.right = ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).right) :
+    a.comp ⟨((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).right,
+      ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).left,
+      inv ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).hom⟩ h' = k := by
+  obtain ⟨x, y, f⟩ := k
+  obtain ⟨x', z, g⟩ := a
+  dsimp only at h
+  subst h
+  revert h'
   rw [mk_comp_mk]
   simp [comp_def]
 

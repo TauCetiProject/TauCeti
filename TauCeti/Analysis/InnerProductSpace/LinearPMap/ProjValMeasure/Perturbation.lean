@@ -33,8 +33,8 @@ For an unbounded symmetric perturbation `W` with `‖W x‖ ≤ a ‖x‖ + b �
 `0 ≤ b < 1`, the self-adjoint `A + W` of the Kato–Rellich theorem is bounded below by
 `γ - max (a / (1 - b)) (a + b |γ|)` when `A` is bounded below by `γ`: every real number below this
 bound is a resolvent point of `A + W`
-(`IsSelfAdjoint.ofReal_mem_resolventSet_add_of_isRelativelyBounded`), so the spectral measure of
-`A + W` vanishes there.
+(`IsSelfAdjoint.ofReal_mem_continuousResolventSet_add_of_isRelativelyBounded`), so the spectral
+measure of `A + W` vanishes there.
 
 ## Main results
 
@@ -204,8 +204,9 @@ theorem _root_.IsSelfAdjoint.mul_norm_sq_le_re_inner_add_of_isRelativelyBounded
     (γ - max (a / (1 - b)) (a + b * |γ|)) * ‖(x : H)‖ ^ 2 ≤ re ⟪(A + W) x, (x : H)⟫_ℂ := by
   have hAW' := hA.add_of_isRelativelyBounded hW hAW hb
   refine ((hAW'.spectralPVM_proj_Iio_eq_zero_iff _).1 ?_) x
-  exact hAW'.spectralPVM_proj_eq_zero_of_forall_mem_resolventSet measurableSet_Iio fun t ht ↦
-    hA.ofReal_mem_resolventSet_add_of_isRelativelyBounded hW hAW ha hb₀ hb hγ ht
+  exact hAW'.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet measurableSet_Iio
+    fun t ht ↦
+      hA.ofReal_mem_continuousResolventSet_add_of_isRelativelyBounded hW hAW ha hb₀ hb hγ ht
 
 end KatoRellich
 

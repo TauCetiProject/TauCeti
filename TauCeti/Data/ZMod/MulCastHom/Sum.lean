@@ -25,6 +25,8 @@ modulo `M`.
 ## Main results
 
 * `ZMod.sum_comp_castHom`: summing a function of the reduction modulo `k` over `ι → ZMod n`.
+* `ZMod.card_filter_castHom_comp_mem`: a set of vectors modulo `k` has `m ^ #ι` times as many
+  lifts modulo `n`.
 * `ZMod.sum_ite_natCast_smul_eq_zero`: summing over the vectors of `ι → ZMod n` killed by `m`.
 -/
 
@@ -54,6 +56,15 @@ theorem sum_comp_castHom [NeZero k] [NeZero n] (F : (ι → ZMod k) → R) :
     (Nat.eq_of_mul_eq_mul_right (pow_pos (Nat.pos_of_neZero k) _) hcard).symm
   rw [← hK]
   exact hsum
+
+/-- **Counting lifts.** For `n = m * k`, every set `X` of vectors modulo `k` has `m ^ #ι` times as
+many lifts to vectors modulo `n`. -/
+theorem card_filter_castHom_comp_mem [NeZero k] [NeZero n] (X : Finset (ι → ZMod k)) :
+    #{w : ι → ZMod n | castHom (Dvd.intro_left m h) (ZMod k) ∘ w ∈ X} =
+      m ^ Fintype.card ι * #X := by
+  have hsum := sum_comp_castHom (R := ℕ) k h fun y ↦ if y ∈ X then 1 else 0
+  simpa only [sum_boole, Nat.cast_id, filter_mem_eq_inter, univ_inter, Function.comp_def,
+    smul_eq_mul] using hsum
 
 /-- **Summing over the vectors killed by `m`.** For `n = m * k`, the vectors `x ∈ (ℤ/n)^ι` with
 `m • x = 0` are exactly the images of the vectors `w ∈ (ℤ/m)^ι` under the coordinatewise

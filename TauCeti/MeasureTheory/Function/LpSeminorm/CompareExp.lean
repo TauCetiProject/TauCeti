@@ -43,6 +43,8 @@ function to a set of finite measure on which it is bounded
   `‖f‖ ^ r` and `‖g‖ ^ r` is a bound between seminorms of `f` and `g` at `r` times the exponents.
 * `MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le`: on a finite measure space,
   `‖f‖_p ≤ c ‖f‖_q` for `p ≤ q`, with `c` independent of `f`.
+* `MeasureTheory.exists_eLpNorm_le_of_ae_norm_le`: on a set of finite measure, one constant
+  bounds the `Lᵖ` seminorms of all functions with a common almost-everywhere norm bound.
 * `TauCeti.memLp_fun_prod_of_memLp_mul_card`: a product over a nonempty finset `s` of functions
   in `L^(p * s.card)` lies in `Lᵖ`.
 * `TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm`: convergence to zero in `Lᵖ`
@@ -365,6 +367,18 @@ theorem exists_eLpNorm_le_mul_eLpNorm_of_le [IsFiniteMeasure μ] (hpq : p ≤ q)
     (measure_ne_top μ _)), mul_comm]
   exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
 
+/-- On a set `s` of finite measure, one constant bounds the `Lᵖ(s)` seminorms of all functions
+whose norm is at most `r` almost everywhere on `s`: `μ s ^ (1 / p) * r` will do. -/
+theorem exists_eLpNorm_le_of_ae_norm_le {F : Type*} [NormedAddCommGroup F] {s : Set α}
+    (hs : μ s ≠ ∞) (r : ℝ) :
+    ∃ c : NNReal, ∀ f : α → F, AEStronglyMeasurable f (μ.restrict s) →
+      (∀ᵐ x ∂μ.restrict s, ‖f x‖ ≤ r) → eLpNorm f p (μ.restrict s) ≤ c := by
+  have hA : μ s ^ p.toReal⁻¹ * ENNReal.ofReal r ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hs) ENNReal.ofReal_ne_top
+  refine ⟨(μ s ^ p.toReal⁻¹ * ENNReal.ofReal r).toNNReal, fun f hf hfr => ?_⟩
+  rw [ENNReal.coe_toNNReal hA]
+  simpa [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound (p := p) hf hfr
+
 /-- A function bounded almost everywhere and vanishing off a set of finite measure lies in every
 `Lᵖ`. -/
 theorem memLp_of_norm_le_of_measure_support_ne_top {F : Type*} [NormedAddCommGroup F]
@@ -387,7 +401,8 @@ theorem memLp_indicator_of_forall_norm_le {f : α → E} (hf : AEStronglyMeasura
 /-- The square of the norm of a function in `L^q` lies in `L^{q/2}`. -/
 theorem MemLp.norm_sq {F : Type*} [NormedAddCommGroup F] {q : NNReal} {u : α → F}
     (hu : MemLp u q μ) : MemLp (fun x ↦ ‖u x‖ ^ 2) (q / 2 : NNReal) μ := by
-  simpa [Real.rpow_two, ENNReal.coe_div] using hu.norm_rpow_div 2
+  simpa [Real.rpow_two, ENNReal.coe_div] using
+    hu.norm_rpow_div (q := 2) (Or.inr two_ne_zero) ENNReal.ofNat_ne_top
 
 /-- The `L^{q/2}` seminorm of the square of the norm of `u` is the square of its `L^q`
 seminorm. -/
@@ -421,7 +436,8 @@ theorem MemLp.ofReal_rpow_sub_two_smul {G : Type*} [NormedAddCommGroup G] [Norme
     [hpq : p.HolderConjugate q] (hp : p ≠ ∞) {u : α → G} (hu : MemLp u p μ) :
     MemLp (fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) q μ := by
   have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hpq.one_le
-  exact memLp_iff.2 ((hu.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hp).trans_lt
+  exact (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q p)).2
+    ((hu.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hp).trans_lt
     (ENNReal.rpow_lt_top_of_nonneg (by linarith) hu.eLpNorm_ne_top))
 
 end Extremal

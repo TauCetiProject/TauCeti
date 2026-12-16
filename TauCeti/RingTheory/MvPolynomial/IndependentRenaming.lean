@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Perm
 public import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 public import TauCeti.RingTheory.MvPolynomial.Prime
 
@@ -57,5 +58,19 @@ theorem linearIndependent_renameEquiv :
       (fun w : Equiv.Perm σ ↦ (renameEquiv R w).toAlgHom.toLinearMap) := by
   exact (linearIndependent_rename_toLinearMap R σ σ).comp
     (fun w : Equiv.Perm σ ↦ (w : σ → σ)) Equiv.coe_fn_injective
+
+/-- A pointwise vanishing finite combination of variable permutations has zero polynomial
+coefficients, even when the coefficient ring has zero divisors. -/
+theorem sum_mul_renameEquiv_eq_zero_iff [Fintype σ] [DecidableEq σ]
+    (g : Equiv.Perm σ → MvPolynomial σ R) :
+    (∀ f, ∑ w, g w * rename w f = 0) ↔ ∀ w, g w = 0 := by
+  classical
+  refine ⟨fun hg => ?_, fun hg f => by simp [hg]⟩
+  apply Fintype.linearIndependent_iff.mp
+    ((linearIndependent_rename R σ σ).comp
+      (fun w : Equiv.Perm σ => (w : σ → σ)) Equiv.coe_fn_injective)
+  funext f
+  simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,
+    Function.comp_apply] using hg f
 
 end TauCeti

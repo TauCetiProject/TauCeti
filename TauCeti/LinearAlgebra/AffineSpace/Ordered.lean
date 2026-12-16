@@ -12,12 +12,13 @@ public import Mathlib.Order.Interval.Set.Defs
 public import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Analysis.Convex.Segment
 import Mathlib.Data.Finset.Sort
+import Mathlib.LinearAlgebra.Projection
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Signs of affine functions on an interval
+# Signs of affine functions on intervals and half-spaces
 
 An affine function `g` on a linearly ordered field, positive at `a`, stays positive on `[a, b]`
 until its first zero, and vanishes there only
@@ -52,6 +53,14 @@ the same sign at `s` and `t` (`AffineMap.sign_lineMap_eq_of_forall_ne_zero`).
 * `Finset.exists_pos_forall_nonneg_add_mul_iff`: the positive exit parameter for a finite
   family of initially positive affine functions, at least one of which decreases.
 
+A complementary affine slice through a facet of `P` meets the closed inward half-space
+inside `affineSpan 𝕜 P` in a ray (`AffineMap.exists_lineMap_iff_halfSpace`).
+This result is adapted from
+`Mei/Geometry/Convex/Polyhedron/Face/Local.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright: Mei contributors.
+
 The finite-family theorem is adapted from `Mei/Algebra/Order/Field/Finite.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `97304cc1bd51a202db1a705709fb4763f61e190a` (Apache 2.0).
@@ -62,6 +71,15 @@ public section
 open Set
 
 namespace AffineMap
+
+/-- At an interior parameter, an affine map into the line takes a value strictly between
+its increasing endpoint values. -/
+theorem apply_lineMap_mem_Ioo {k V P : Type*} [Field k] [LinearOrder k]
+    [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P]
+    (f : P →ᵃ[k] k) {x y : P} {t : k} (ht : t ∈ Set.Ioo 0 1) (hxy : f x < f y) :
+    f (lineMap x y t) ∈ Set.Ioo (f x) (f y) := by
+  rw [f.apply_lineMap]
+  simpa only [openSegment_eq_Ioo hxy] using lineMap_mem_openSegment k (f x) (f y) ht
 
 variable {k : Type*} [Field k] [LinearOrder k] [IsStrictOrderedRing k]
 
@@ -245,6 +263,84 @@ theorem sign_eq_zero_or_of_forall_sign_lineMap {a b : k} {σ : SignType}
       rw [hmid hab.ne', sign_pos (by linarith)] at ht
       exact absurd (sign_eq_one_iff.mp ht.symm) hb.not_gt
     · exact Or.inr (by rw [sign_pos ha, sign_pos hb])
+
+end AffineMap
+
+namespace AffineMap
+
+open Submodule
+
+variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [AddCommGroup V] [Module 𝕜 V] {P F : Set V}
+
+private theorem exists_projected_inward (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : p ∈ P)
+    (hlin : ∀ y, g.linear (y - p) = g y)
+    (hbound : ∀ x ∈ P, g x ≤ 0) (hface : F = {x ∈ P | g x = 0})
+    (hker : vectorSpan 𝕜 F = vectorSpan 𝕜 P ⊓ g.linear.ker)
+    (hne : F ≠ P) {T : Submodule 𝕜 V} (hT : IsCompl (vectorSpan 𝕜 F) T) :
+    ∃ u ∈ T ⊓ vectorSpan 𝕜 P, g.linear u < 0 := by
+  have hFP : F ⊆ P := fun _ hx => (hface ▸ hx).1
+  obtain ⟨x, hx, hxF⟩ := Set.exists_of_ssubset (lt_of_le_of_ne hFP hne)
+  have hgx : g x < 0 := lt_of_le_of_ne (hbound x hx) fun he => hxF (hface ▸ ⟨hx, he⟩)
+  obtain ⟨a, u, hau, -⟩ := (vectorSpan 𝕜 F).existsUnique_add_of_isCompl hT (x - p)
+  have ha := LinearMap.mem_ker.mp (hker ▸ a.property : (a : V) ∈
+    vectorSpan 𝕜 P ⊓ g.linear.ker).2
+  have hd : (u : V) = x - p - a := by rw [← hau, add_sub_cancel_left]
+  refine ⟨u, ⟨u.property, ?_⟩, ?_⟩
+  · rw [hd]
+    exact sub_mem (vsub_mem_vectorSpan 𝕜 hx hp) (vectorSpan_mono 𝕜 hFP a.property)
+  · have hga := congrArg g.linear hau
+    rw [map_add, ha, zero_add] at hga
+    rwa [hga, hlin]
+
+variable [IsStrictOrderedRing 𝕜]
+
+/-- A complementary affine slice through a point of a facet of `P` meets the closed inward
+half-space inside `affineSpan 𝕜 P` in a ray. Strictly positive parameters of the ray avoid
+the facet. -/
+theorem exists_lineMap_iff_halfSpace (g : V →ᵃ[𝕜] 𝕜)
+    (hg : ∀ x ∈ P, g x ≤ 0) (hface : F = {x ∈ P | g x = 0})
+    (hker : vectorSpan 𝕜 F = vectorSpan 𝕜 P ⊓ g.linear.ker)
+    (hne : F ≠ P) {p : V} (hpF : p ∈ F) {A : AffineSubspace 𝕜 V}
+    (hpA : p ∈ A) (hA : IsCompl (vectorSpan 𝕜 F) A.direction) :
+    ∃ q ∈ A, q ≠ p ∧ (∀ t : 𝕜, 0 < t → AffineMap.lineMap p q t ∉ F) ∧
+      ∀ y ∈ A, (y ∈ affineSpan 𝕜 P ∧ g y ≤ 0) ↔
+        ∃ t : 𝕜, 0 ≤ t ∧ AffineMap.lineMap p q t = y := by
+  have ⟨hp, hgp⟩ := hface ▸ hpF
+  have hpP := subset_affineSpan 𝕜 P hp
+  have hlin (y : V) : g.linear (y - p) = g y := by
+    simpa only [vsub_eq_sub, hgp, sub_zero] using g.linear_apply_vsub y p
+  obtain ⟨u, hu, hlu⟩ := exists_projected_inward g hp hlin hg hface hker hne hA
+  have hval (t : 𝕜) : g (AffineMap.lineMap p (u + p) t) = t * g.linear u := by
+    rw [← hlin, AffineMap.lineMap_apply_module', add_sub_cancel_right, add_sub_cancel_right,
+      map_smul, smul_eq_mul]
+  refine ⟨u + p, A.vadd_mem_of_mem_direction hu.1 hpA, ?_, ?_, ?_⟩
+  · intro he
+    have he' : u = 0 := add_right_cancel (he.trans (zero_add p).symm)
+    exact hlu.ne (by rw [he', map_zero])
+  · intro t ht hmem
+    exact (mul_neg_of_pos_of_neg ht hlu).ne ((hval t).symm.trans (hface ▸ hmem).2)
+  · intro y hyA
+    constructor
+    · rintro ⟨hyP, hgy⟩
+      let t := g y / g.linear u
+      have ht : 0 ≤ t := div_nonneg_of_nonpos hgy hlu.le
+      have htd : t * g.linear u = g y := div_mul_cancel₀ _ hlu.ne
+      have hmem : y - p - t • u ∈ vectorSpan 𝕜 F := by
+        rw [hker]
+        refine ⟨sub_mem (vsub_mem_vectorSpan_of_mem_affineSpan_of_mem_affineSpan hyP hpP)
+          (smul_mem _ _ hu.2), LinearMap.mem_ker.mpr ?_⟩
+        rw [map_sub, hlin, map_smul, smul_eq_mul, htd, sub_self]
+      have hmemA : y - p - t • u ∈ A.direction :=
+        sub_mem (A.vsub_mem_direction hyA hpA) (smul_mem _ _ hu.1)
+      have hz := Submodule.disjoint_def.mp hA.disjoint _ hmem hmemA
+      refine ⟨t, ht, ?_⟩
+      rw [AffineMap.lineMap_apply_module', add_sub_cancel_right]
+      exact ((sub_eq_zero.mp hz).symm ▸ sub_add_cancel y p)
+    · rintro ⟨t, ht, rfl⟩
+      refine ⟨?_, (hval t).trans_le (mul_nonpos_of_nonneg_of_nonpos ht hlu.le)⟩
+      rw [AffineMap.lineMap_apply_module', add_sub_cancel_right]
+      exact (affineSpan 𝕜 P).vadd_mem_of_mem_direction
+        (by rw [direction_affineSpan]; exact smul_mem _ _ hu.2) hpP
 
 end AffineMap
 

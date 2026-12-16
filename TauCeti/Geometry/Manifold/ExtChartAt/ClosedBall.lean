@@ -44,6 +44,9 @@ coordinate expressions converge uniformly near that point together with their de
   open neighbourhood `W` of a point on which the squared distances `‖G - a‖²` have no critical
   points off `G ⁻¹' {a}`, together with a continuous inverse of `G` with values in `W` on a closed
   ball about the value of `G` at the point.
+* `TauCeti.Manifold.exists_euclideanChart`: chart coordinates centred at a point of a manifold
+  modelled on a finite-dimensional space, read in a Euclidean space, smooth on the chart domain,
+  with an inverse continuous on small balls about `0` and mapping them into a given neighbourhood.
 * `IsCompact.exists_closedBall_forall_mem_extChartAt_source`: maps into a compact set converging
   locally uniformly through a continuous injection are eventually in a closed coordinate ball
   near each point.
@@ -374,5 +377,44 @@ theorem exists_euclidean_coordinates [I.Boundaryless] [T2Space M] (p : M) :
   · simp only [Φ, hGW x hx, ContinuousLinearEquiv.symm_apply_apply, e.left_inv hx.2]
 
 end EuclideanCoordinates
+
+section EuclideanChart
+
+open Filter
+open scoped ContDiff Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℝ, F) ∞ N]
+
+/-- Chart coordinates centred at `q`, read in a Euclidean space: a map `f`, smooth on the chart
+domain at `q` and vanishing at `q`, with a left inverse `g` there, such that `g` maps every small
+enough ball about `0` continuously into a given neighbourhood of `q`, inside the chart domain, as a
+right inverse of `f`. -/
+theorem exists_euclideanChart (q : N) :
+    ∃ (f : N → EuclideanSpace ℝ (Fin (Module.finrank ℝ F)))
+      (g : EuclideanSpace ℝ (Fin (Module.finrank ℝ F)) → N),
+      ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ F))) ∞ f
+        (chartAt F q).source ∧ f q = 0 ∧ (∀ y ∈ (chartAt F q).source, g (f y) = y) ∧
+      ∀ W ∈ 𝓝 q, ∃ r > 0, ContinuousOn g (Metric.ball 0 r) ∧
+        ∀ w, ‖w‖ < r → g w ∈ W ∧ g w ∈ (chartAt F q).source ∧ f (g w) = w := by
+  set e := chartAt F q
+  set ψ : EuclideanSpace ℝ (Fin (Module.finrank ℝ F)) → F := fun w ↦ toEuclidean.symm w + e q
+  have hψ : Continuous ψ := toEuclidean.symm.continuous.add continuous_const
+  refine ⟨fun y ↦ toEuclidean (e y - e q), fun w ↦ e.symm (ψ w),
+    (toEuclidean.contDiff.comp (contDiff_id.sub contDiff_const)).contMDiff.comp_contMDiffOn
+      contMDiffOn_chart, by simp, fun y hy ↦ by simp [ψ, e.left_inv hy], fun W hW ↦ ?_⟩
+  -- The points of the chart target whose inverse image lies in `W` form a neighbourhood of `e q`.
+  have hT : e.target ∩ e.symm ⁻¹' W ∈ 𝓝 (ψ 0) := by
+    rw [show ψ 0 = e q by simp [ψ]]
+    exact inter_mem (e.open_target.mem_nhds (mem_chart_target F q))
+      ((e.continuousAt_symm (mem_chart_target F q)).preimage_mem_nhds (by rwa [e.left_inv
+        (mem_chart_source F q)]))
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (hψ.continuousAt.preimage_mem_nhds hT)
+  have hmem {w} (hw : ‖w‖ < r) : ψ w ∈ e.target ∩ e.symm ⁻¹' W := hball (by simpa using hw)
+  refine ⟨r, hr, e.continuousOn_symm.comp hψ.continuousOn fun w hw ↦
+    (hmem (mem_ball_zero_iff.1 hw)).1, fun w hw ↦ ⟨(hmem hw).2, e.map_target (hmem hw).1, ?_⟩⟩
+  simp [e.right_inv (hmem hw).1, ψ]
+
+end EuclideanChart
 
 end TauCeti.Manifold

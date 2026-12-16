@@ -135,7 +135,7 @@ theorem fullDifferential_withBasepoints_comp_self_eq_zero :
 /-- The chain of generators of a chain of grid states has degree `m` for the `O`-Maslov grading of
 the Heegaard diagram exactly when the chain of grid states is Maslov-homogeneous of degree `m`. -/
 theorem domLCongr_mem_fullGradedPiece_iff {m : ℤ} {c : GridChainMinus 𝔽 n} :
-    ι c ∈ (H_O).fullGradedPiece grO (m : ℚ) ↔ c ∈ G.maslovChainMinusPiece 𝔽 m := by
+    ι c ∈ (H_O).fullGradedPiece 𝔽 grO (m : ℚ) ↔ c ∈ G.maslovChainMinusPiece 𝔽 m := by
   rw [HeegaardRegionSystem.mem_fullGradedPiece_iff,
     mem_maslovChainMinusPiece_iff_forall_mem_support]
   simp only [Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
@@ -149,7 +149,7 @@ degree `m` onto the piece of degree `m` of the full complex of the Heegaard diag
 `O`-markings. -/
 theorem map_domLCongr_maslovChainMinusPiece (m : ℤ) :
     (G.maslovChainMinusPiece 𝔽 m).map ((ι).restrictScalars 𝔽).toLinearMap =
-      (H_O).fullGradedPiece grO (m : ℚ) := by
+      (H_O).fullGradedPiece 𝔽 grO (m : ℚ) := by
   ext c
   obtain ⟨c, rfl⟩ := (ι).surjective c
   rw [Submodule.mem_map_equiv, ← G.domLCongr_mem_fullGradedPiece_iff]
@@ -159,7 +159,7 @@ theorem map_domLCongr_maslovChainMinusPiece (m : ℤ) :
 are the chains of degree `m` of the full complex of the Heegaard diagram pointed at the
 `O`-markings. -/
 noncomputable def maslovChainMinusPieceEquivFullGradedPiece (m : ℤ) :
-    G.maslovChainMinusPiece 𝔽 m ≃ₗ[𝔽] (H_O).fullGradedPiece grO (m : ℚ) :=
+    G.maslovChainMinusPiece 𝔽 m ≃ₗ[𝔽] (H_O).fullGradedPiece 𝔽 grO (m : ℚ) :=
   ((ι).restrictScalars 𝔽).ofSubmodules _ _ (G.map_domLCongr_maslovChainMinusPiece m)
 
 /-- The degree-`m` identification sends a chain of grid states to its chain of generators. -/
@@ -173,7 +173,7 @@ theorem coe_maslovChainMinusPieceEquivFullGradedPiece_apply (m : ℤ)
 states. -/
 @[simp]
 theorem coe_maslovChainMinusPieceEquivFullGradedPiece_symm_apply (m : ℤ)
-    (c : (H_O).fullGradedPiece grO (m : ℚ)) :
+    (c : (H_O).fullGradedPiece 𝔽 grO (m : ℚ)) :
     ((G.maslovChainMinusPieceEquivFullGradedPiece m).symm c : GridChainMinus 𝔽 n) = (ι).symm c :=
   (rfl)
 
@@ -265,7 +265,7 @@ degree `m` in the level `a` of the Alexander filtration of the grid complex onto
 degree `m` in the level `a` of the Alexander filtration of the Heegaard diagram. -/
 theorem map_domLCongr_alexanderFilteredChainPiece (a m : ℤ) :
     (G.alexanderFilteredChainPiece 𝔽 a m).map ((ι).restrictScalars 𝔽).toLinearMap =
-      (H_O).fullGradedPiece grO (m : ℚ) ⊓
+      (H_O).fullGradedPiece 𝔽 grO (m : ℚ) ⊓
         (G.minusChainAlexanderFiltration a).restrictScalars 𝔽 := by
   ext c
   obtain ⟨c, rfl⟩ := (ι).surjective c
@@ -277,7 +277,7 @@ theorem map_domLCongr_alexanderFilteredChainPiece (a m : ℤ) :
 complex and of the Heegaard diagram pointed at the `O`-markings. -/
 noncomputable def alexanderFilteredChainPieceEquiv (a m : ℤ) :
     G.alexanderFilteredChainPiece 𝔽 a m ≃ₗ[𝔽]
-      ↥((H_O).fullGradedPiece grO (m : ℚ) ⊓
+      ↥((H_O).fullGradedPiece 𝔽 grO (m : ℚ) ⊓
         (G.minusChainAlexanderFiltration a).restrictScalars 𝔽) :=
   ((ι).restrictScalars 𝔽).ofSubmodules _ _ (G.map_domLCongr_alexanderFilteredChainPiece a m)
 
@@ -293,7 +293,7 @@ theorem coe_alexanderFilteredChainPieceEquiv_apply (a m : ℤ)
 states. -/
 @[simp]
 theorem coe_alexanderFilteredChainPieceEquiv_symm_apply (a m : ℤ)
-    (c : ↥((H_O).fullGradedPiece grO (m : ℚ) ⊓
+    (c : ↥((H_O).fullGradedPiece 𝔽 grO (m : ℚ) ⊓
       (G.minusChainAlexanderFiltration a).restrictScalars 𝔽)) :
     ((G.alexanderFilteredChainPieceEquiv a m).symm c : GridChainMinus 𝔽 n) = (ι).symm c :=
   (rfl)

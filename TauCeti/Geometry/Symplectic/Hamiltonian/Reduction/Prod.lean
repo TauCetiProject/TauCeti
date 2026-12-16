@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Prod
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.Diffeomorph.Subtype
 
 /-!
 # Reduced spaces of products
@@ -115,42 +115,32 @@ theorem mem_levelSubMulAction_prodMap {p : M × N} :
       μ p.1 = c ∧ ν p.2 = c' := by
   rw [mem_levelSubMulAction, LinearEquiv.injective _ |>.eq_iff, Prod.mk.injEq]
 
-/-- The level of the product, as a set of points, is the product of the levels. -/
-private def levelSubMulActionProdEquiv :
-    (hμ.prodMap hν hsmul).levelSubMulAction
-        (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c')) ≃
-      hμ.levelSubMulAction c × hν.levelSubMulAction c' :=
-  (Equiv.subtypeEquivRight fun _ ↦ (hμ.mem_levelSubMulAction_prodMap hν hsmul).trans
-    (and_congr hμ.mem_levelSubMulAction.symm hν.mem_levelSubMulAction.symm)).trans
-    Equiv.subtypeProdEquivProd
-
-/-- The first component of the identification is the first coordinate of the point. -/
-private theorem coe_levelSubMulActionProdEquiv_fst
-    (z : (hμ.prodMap hν hsmul).levelSubMulAction
-      (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c'))) :
-    ((hμ.levelSubMulActionProdEquiv hν hsmul z).1 : M) = z.val.1 :=
-  (rfl)
-
-/-- The second component of the identification is the second coordinate of the point. -/
-private theorem coe_levelSubMulActionProdEquiv_snd
-    (z : (hμ.prodMap hν hsmul).levelSubMulAction
-      (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c'))) :
-    ((hμ.levelSubMulActionProdEquiv hν hsmul z).2 : N) = z.val.2 :=
-  (rfl)
+/-- A point lies on the level of the product exactly when its coordinates lie on the levels of the
+factors. -/
+private theorem mem_levelSubMulAction_prodMap_iff_mem {p : M × N} :
+    p ∈ (hμ.prodMap hν hsmul).levelSubMulAction
+        (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c')) ↔
+      p.1 ∈ hμ.levelSubMulAction c ∧ p.2 ∈ hν.levelSubMulAction c' :=
+  (hμ.mem_levelSubMulAction_prodMap hν hsmul).trans
+    (and_congr hμ.mem_levelSubMulAction.symm hν.mem_levelSubMulAction.symm)
 
 /-- Two points of the level of the product lie in the same orbit of the stabilizer of `(c, c')`
-exactly when their components lie in the same orbits of the stabilizers of `c` and of `c'`. -/
+exactly when their components lie in the same orbits of the stabilizers of `c` and of `c'`, for
+any identification `e` of the level of the product with the product of the levels by the
+coordinates. -/
 private theorem orbitRel_levelSubMulAction_prod_iff
+    (e : (hμ.prodMap hν hsmul).levelSubMulAction
+        (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c')) →
+      hμ.levelSubMulAction c × hν.levelSubMulAction c')
+    (he₁ : ∀ z, ((e z).1 : M) = z.val.1) (he₂ : ∀ z, ((e z).2 : N) = z.val.2)
     (z z' : (hμ.prodMap hν hsmul).levelSubMulAction
       (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c'))) :
     MulAction.orbitRel ((Lie.coadjointRepresentation ℝ (I.prod I') (G × K)).stabilizer
         (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c'))) _ z z' ↔
       MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c) _
-          (hμ.levelSubMulActionProdEquiv hν hsmul z).1
-          (hμ.levelSubMulActionProdEquiv hν hsmul z').1 ∧
+          (e z).1 (e z').1 ∧
         MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I' K).stabilizer c') _
-          (hμ.levelSubMulActionProdEquiv hν hsmul z).2
-          (hμ.levelSubMulActionProdEquiv hν hsmul z').2 := by
+          (e z).2 (e z').2 := by
   have hstab := Lie.stabilizer_coadjointRepresentation_groupLieAlgebraDualProdDualEquivDual
     (𝕜 := ℝ) (I := I) (G := G) (J := I') (K := K) (c, c')
   simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
@@ -158,15 +148,13 @@ private theorem orbitRel_levelSubMulAction_prod_iff
   · rintro ⟨g, rfl⟩
     obtain ⟨h₁, h₂⟩ := Subgroup.mem_prod.1 (SetLike.ext_iff.1 hstab _ |>.1 g.property)
     refine ⟨⟨⟨g.val.1, h₁⟩, Subtype.ext ?_⟩, ⟨⟨g.val.2, h₂⟩, Subtype.ext ?_⟩⟩ <;>
-      simp [coe_levelSubMulActionProdEquiv_fst, coe_levelSubMulActionProdEquiv_snd,
-        Subgroup.smul_def, hsmul]
+      simp [he₁, he₂, Subgroup.smul_def, hsmul]
   · rintro ⟨⟨g₁, hg₁⟩, ⟨g₂, hg₂⟩⟩
     refine ⟨⟨(g₁, g₂), SetLike.ext_iff.1 hstab _ |>.2
       (Subgroup.mem_prod.2 ⟨g₁.property, g₂.property⟩)⟩, Subtype.ext ?_⟩
     have e₁ := congrArg Subtype.val hg₁
     have e₂ := congrArg Subtype.val hg₂
-    simp only [SubMulAction.val_smul, Subgroup.smul_def, coe_levelSubMulActionProdEquiv_fst,
-      coe_levelSubMulActionProdEquiv_snd] at e₁ e₂
+    simp only [SubMulAction.val_smul, Subgroup.smul_def, he₁, he₂] at e₁ e₂
     simp [Subgroup.smul_def, hsmul, e₁, e₂]
 
 /-- **Freeness passes to products.** If the coadjoint stabilizers `G_c` and `K_c'` act freely on
@@ -201,48 +189,29 @@ variable [I₁.Boundaryless] [I₂.Boundaryless] {n₁ n₂ n : ℕ}
   (hn₂ : finrank ℝ E₂ - finrank ℝ (GroupLieAlgebra I' K) = n₂)
   (hn : finrank ℝ (E₁ × E₂) - finrank ℝ (GroupLieAlgebra (I.prod I') (G × K)) = n)
 
-/-- The identification of the level of the product with the product of the levels is smooth, as
-a map into the product of two embedded submanifolds. -/
-private theorem contMDiff_levelSubMulActionProdEquiv :
+/-- **The level of a product is the product of the levels**, as embedded submanifolds:
+`z ↦ (z.1, z.2)` is a diffeomorphism. -/
+private def levelSubMulActionProdDiffeomorph :
     letI := (hμ.prodMap hν hsmul).levelSubMulActionChartedSpace
       (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c'))
       (hμ.toIsMomentMap.forall_differential_surjective_prodMap hν.toIsMomentMap hsmul hreg₁
         hreg₂) hn
     letI := hμ.levelSubMulActionChartedSpace c hreg₁ hn₁
     letI := hν.levelSubMulActionChartedSpace c' hreg₂ hn₂
-    ContMDiff 𝓘(ℝ, Fin n → ℝ) (𝓘(ℝ, Fin n₁ → ℝ).prod 𝓘(ℝ, Fin n₂ → ℝ)) ∞
-      (hμ.levelSubMulActionProdEquiv (c := c) (c' := c') hν hsmul) := by
+    (hμ.prodMap hν hsmul).levelSubMulAction
+        (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c')) ≃ₘ⟮𝓘(ℝ, Fin n → ℝ),
+      𝓘(ℝ, Fin n₁ → ℝ).prod 𝓘(ℝ, Fin n₂ → ℝ)⟯
+      hμ.levelSubMulAction c × hν.levelSubMulAction c' :=
   have hreg := hμ.toIsMomentMap.forall_differential_surjective_prodMap hν.toIsMomentMap hsmul
     hreg₁ hreg₂
-  let := (hμ.prodMap hν hsmul).levelSubMulActionChartedSpace _ hreg hn
-  let := hμ.levelSubMulActionChartedSpace c hreg₁ hn₁
-  let := hν.levelSubMulActionChartedSpace c' hreg₂ hn₂
-  have hemb := (hμ.prodMap hν hsmul).isSmoothEmbedding_coe_levelSubMulAction hreg hn
-  exact (((hμ.isSmoothEmbedding_coe_levelSubMulAction hreg₁ hn₁).contMDiff_iff_comp).2
-      (contMDiff_fst.comp hemb.contMDiff)).prodMk
-    (((hν.isSmoothEmbedding_coe_levelSubMulAction hreg₂ hn₂).contMDiff_iff_comp).2
-      (contMDiff_snd.comp hemb.contMDiff))
-
-/-- The inverse identification of the product of the levels with the level of the product is
-smooth, as a map into an embedded submanifold of `M × N`. -/
-private theorem contMDiff_levelSubMulActionProdEquiv_symm :
-    letI := (hμ.prodMap hν hsmul).levelSubMulActionChartedSpace
-      (Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I' K (c, c'))
-      (hμ.toIsMomentMap.forall_differential_surjective_prodMap hν.toIsMomentMap hsmul hreg₁
-        hreg₂) hn
-    letI := hμ.levelSubMulActionChartedSpace c hreg₁ hn₁
-    letI := hν.levelSubMulActionChartedSpace c' hreg₂ hn₂
-    ContMDiff (𝓘(ℝ, Fin n₁ → ℝ).prod 𝓘(ℝ, Fin n₂ → ℝ)) 𝓘(ℝ, Fin n → ℝ) ∞
-      (hμ.levelSubMulActionProdEquiv (c := c) (c' := c') hν hsmul).symm := by
-  have hreg := hμ.toIsMomentMap.forall_differential_surjective_prodMap hν.toIsMomentMap hsmul
-    hreg₁ hreg₂
-  let := (hμ.prodMap hν hsmul).levelSubMulActionChartedSpace _ hreg hn
-  let := hμ.levelSubMulActionChartedSpace c hreg₁ hn₁
-  let := hν.levelSubMulActionChartedSpace c' hreg₂ hn₂
-  have hemb := (hμ.prodMap hν hsmul).isSmoothEmbedding_coe_levelSubMulAction hreg hn
-  exact hemb.contMDiff_iff_comp.2
-    ((hμ.isSmoothEmbedding_coe_levelSubMulAction hreg₁ hn₁).contMDiff.prodMap
-      (hν.isSmoothEmbedding_coe_levelSubMulAction hreg₂ hn₂).contMDiff)
+  letI := (hμ.prodMap hν hsmul).levelSubMulActionChartedSpace _ hreg hn
+  letI := hμ.levelSubMulActionChartedSpace c hreg₁ hn₁
+  letI := hν.levelSubMulActionChartedSpace c' hreg₂ hn₂
+  Diffeomorph.subtypeProdOfIsSmoothEmbedding
+    ((hμ.prodMap hν hsmul).isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    (hμ.isSmoothEmbedding_coe_levelSubMulAction hreg₁ hn₁)
+    (hν.isSmoothEmbedding_coe_levelSubMulAction hreg₂ hn₂)
+    fun _ ↦ hμ.mem_levelSubMulAction_prodMap_iff_mem hν hsmul
 
 /-! ### The reduced space of a product -/
 
@@ -305,16 +274,17 @@ def orbitRelQuotientProdDiffeomorph :
   have hsub := (hμ.prodMap hν hsmul).isSubmersion_quotientMk_levelSubMulAction hreg hn d
   have hsub₁₂ := (hμ.isSubmersion_quotientMk_levelSubMulAction hreg₁ hn₁ d₁).prodMap
     (hν.isSubmersion_quotientMk_levelSubMulAction hreg₂ hn₂ d₂)
-  { toEquiv := (Quotient.congr (hμ.levelSubMulActionProdEquiv hν hsmul)
-      (hμ.orbitRel_levelSubMulAction_prod_iff hν hsmul)).trans (Setoid.prodQuotientEquiv _ _).symm
+  let e := hμ.levelSubMulActionProdDiffeomorph hν hsmul hreg₁ hreg₂ hn₁ hn₂ hn
+  { toEquiv := (Quotient.congr e.toEquiv (hμ.orbitRel_levelSubMulAction_prod_iff hν hsmul e
+      (Diffeomorph.subtypeProdOfIsSmoothEmbedding_apply_fst_coe _ _ _ _)
+      (Diffeomorph.subtypeProdOfIsSmoothEmbedding_apply_snd_coe _ _ _ _))).trans
+      (Setoid.prodQuotientEquiv _ _).symm
     -- Smoothness descends along the orbit projections, which are surjective submersions.
     contMDiff_toFun := (hsub.contMDiff_comp_iff Quotient.mk_surjective le_rfl).1
-      (hsub₁₂.contMDiff.comp (hμ.contMDiff_levelSubMulActionProdEquiv hν hsmul hreg₁ hreg₂
-        hn₁ hn₂ hn))
+      (hsub₁₂.contMDiff.comp e.contMDiff)
     contMDiff_invFun := (hsub₁₂.contMDiff_comp_iff
       (Quotient.mk_surjective.prodMap Quotient.mk_surjective) le_rfl).1
-      (hsub.contMDiff.comp (hμ.contMDiff_levelSubMulActionProdEquiv_symm hν hsmul hreg₁ hreg₂
-        hn₁ hn₂ hn)) }
+      (hsub.contMDiff.comp e.symm.contMDiff) }
 
 /-- The diffeomorphism of reduced spaces sends the orbit of `(x, y)` to the pair of the orbits of
 `x` and of `y`. -/
@@ -335,8 +305,16 @@ theorem orbitRelQuotientProdDiffeomorph_mk
       (Quotient.mk _ ⟨z.val.1, hμ.mem_levelSubMulAction.2
           ((hμ.mem_levelSubMulAction_prodMap hν hsmul).1 z.property).1⟩,
         Quotient.mk _ ⟨z.val.2, hν.mem_levelSubMulAction.2
-          ((hμ.mem_levelSubMulAction_prodMap hν hsmul).1 z.property).2⟩) :=
-  (rfl)
+          ((hμ.mem_levelSubMulAction_prodMap hν hsmul).1 z.property).2⟩) := by
+  let := (hμ.prodMap hν hsmul).levelSubMulActionChartedSpace _
+    (hμ.toIsMomentMap.forall_differential_surjective_prodMap hν.toIsMomentMap hsmul hreg₁ hreg₂) hn
+  let := hμ.levelSubMulActionChartedSpace c hreg₁ hn₁
+  let := hν.levelSubMulActionChartedSpace c' hreg₂ hn₂
+  exact Prod.ext
+    (congrArg (Quotient.mk _) (Subtype.ext
+      (Diffeomorph.subtypeProdOfIsSmoothEmbedding_apply_fst_coe _ _ _ _ z)))
+    (congrArg (Quotient.mk _) (Subtype.ext
+      (Diffeomorph.subtypeProdOfIsSmoothEmbedding_apply_snd_coe _ _ _ _ z)))
 
 /-- The inverse diffeomorphism of reduced spaces sends the pair of the orbits of `x` and of `y` to
 the orbit of `(x, y)`. -/
@@ -354,8 +332,13 @@ theorem orbitRelQuotientProdDiffeomorph_symm_mk (x : hμ.levelSubMulAction c)
     (hμ.orbitRelQuotientProdDiffeomorph hν hsmul hreg₁ hreg₂ hn₁ hn₂ hn d₁ d₂ d).symm
         (Quotient.mk _ x, Quotient.mk _ y) =
       Quotient.mk _ ⟨(x.val, y.val), (hμ.mem_levelSubMulAction_prodMap hν hsmul).2
-        ⟨hμ.mem_levelSubMulAction.1 x.property, hν.mem_levelSubMulAction.1 y.property⟩⟩ :=
-  (rfl)
+        ⟨hμ.mem_levelSubMulAction.1 x.property, hν.mem_levelSubMulAction.1 y.property⟩⟩ := by
+  let := (hμ.prodMap hν hsmul).levelSubMulActionChartedSpace _
+    (hμ.toIsMomentMap.forall_differential_surjective_prodMap hν.toIsMomentMap hsmul hreg₁ hreg₂) hn
+  let := hμ.levelSubMulActionChartedSpace c hreg₁ hn₁
+  let := hν.levelSubMulActionChartedSpace c' hreg₂ hn₂
+  exact congrArg (Quotient.mk _) (Subtype.ext
+    (Diffeomorph.subtypeProdOfIsSmoothEmbedding_symm_apply_coe _ _ _ _ (x, y)))
 
 /-- **The reduced form of a product is the product of the reduced forms.** Let `η₁` and `η₂` be
 the reduced forms of `M` at `c` and of `N` at `c'`, with `π₁^* η₁ = i₁^* σ` and
@@ -452,11 +435,14 @@ theorem mpullback_orbitRelQuotientProdDiffeomorph_prod :
       (hν.isSubmersion_quotientMk_levelSubMulAction hreg₂ hn₂ d₂).contMDiff) hη
     (mpullback_prodMap_prod_eq_mpullback_prodMap_prod _ _ _ _ hη₁ hη₂) Quotient.mk_surjective
     (hsub.surjective_mfderiv (by simp))
-    (hμ.contMDiff_levelSubMulActionProdEquiv hν hsmul hreg₁ hreg₂ hn₁ hn₂ hn) ?_ _ rfl
+    (hμ.levelSubMulActionProdDiffeomorph hν hsmul hreg₁ hreg₂ hn₁ hn₂ hn).contMDiff
+    ?_ _ rfl
   -- The inclusion of the product of the levels, after the identification, is the inclusion of
   -- the level of the product: both send `z` to the pair of the coordinates of `z`.
   rw [SmoothForm.mpullback_mpullback]
-  rfl
+  exact SmoothForm.mpullback_congr _ _ (funext fun z ↦ Prod.ext
+    (Diffeomorph.subtypeProdOfIsSmoothEmbedding_apply_fst_coe _ _ _ _ z)
+    (Diffeomorph.subtypeProdOfIsSmoothEmbedding_apply_snd_coe _ _ _ _ z)) _
 
 end Quotient
 

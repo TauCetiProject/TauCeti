@@ -36,6 +36,11 @@ Weyl quotient `D.weylSubgroupQuotientMulEquiv K` from `Chevalley.Weyl.Quotient` 
 * `ChevalleyDatum.titsSystem` and `ChevalleyDatum.mem_titsSystem_intersection_iff`: the Tits system
   on `D.extendedElementarySubgroup K`, whose `B ∩ N` intersection consists of the points of the
   actual torus `T_D(K)`.
+* `ChevalleyDatum.extendedElementaryMap_mem_subgroupB`,
+  `ChevalleyDatum.extendedElementaryMap_mem_subgroupN` and
+  `ChevalleyDatum.extendedElementaryMap_titsSimpleRep`: a homomorphism of fields maps `B`, `N`
+  and the pinned representatives of the simple reflections of `D.titsSystem K` to those of
+  `D.titsSystem L`.
 * `ChevalleyDatum.titsWeylGroupMulEquiv` and `ChevalleyDatum.titsSimpleReflection_injective`:
   the isomorphism `(D.titsSystem K).WeylGroup ≃* W` and injectivity of the numbered simple
   reflections.
@@ -295,6 +300,12 @@ theorem titsSubgroupNMulEquiv_titsSimpleRep (i : Fin t.rank) :
 noncomputable def titsSimpleReflection (i : Fin t.rank) : (D.titsSystem K).WeylGroup :=
   QuotientGroup.mk (D.titsSimpleRep K i)
 
+/-- The `i`-th simple reflection is the class of the pinned representative
+`D.titsSimpleRep K i`. -/
+theorem titsSimpleReflection_def (i : Fin t.rank) :
+    D.titsSimpleReflection K i = QuotientGroup.mk (D.titsSimpleRep K i) :=
+  (rfl)
+
 /-- The simple reflections of `D.titsSystem K` are the classes `D.titsSimpleReflection K i`. -/
 @[simp]
 theorem titsSystem_simple :
@@ -305,6 +316,41 @@ theorem titsSystem_simple :
 theorem titsSimpleReflection_mem_simple (i : Fin t.rank) :
     D.titsSimpleReflection K i ∈ (D.titsSystem K).simple :=
   ⟨i, rfl⟩
+
+/-! ### Field maps on the Tits system -/
+
+section Map
+
+variable {K} {L : Type*} [Field L] (f : K →+* L)
+
+/-- A homomorphism of fields maps the Borel subgroup of the Tits system into the Borel
+subgroup. -/
+theorem extendedElementaryMap_mem_subgroupB {b : D.extendedElementarySubgroup K}
+    (hb : b ∈ (D.titsSystem K).subgroupB) :
+    D.extendedElementaryMap f b ∈ (D.titsSystem L).subgroupB := by
+  rw [titsSystem_subgroupB, Subgroup.mem_subgroupOf] at hb ⊢
+  rw [coe_extendedElementaryMap]
+  exact D.map_borelSubgroup_le K f (Subgroup.mem_map_of_mem _ hb)
+
+/-- A homomorphism of fields maps the subgroup `N` of the Tits system into the subgroup `N`. -/
+theorem extendedElementaryMap_mem_subgroupN {n : D.extendedElementarySubgroup K}
+    (hn : n ∈ (D.titsSystem K).subgroupN) :
+    D.extendedElementaryMap f n ∈ (D.titsSystem L).subgroupN := by
+  rw [titsSystem_subgroupN, Subgroup.mem_subgroupOf] at hn ⊢
+  rw [coe_extendedElementaryMap]
+  exact Subgroup.mem_comap.mp (D.weylSubgroup_le_comap K f hn)
+
+/-- A homomorphism of fields maps the pinned representatives of the simple reflections to the
+pinned representatives. -/
+@[simp]
+theorem extendedElementaryMap_titsSimpleRep (i : Fin t.rank) :
+    D.extendedElementaryMap f (D.titsSimpleRep K i) = D.titsSimpleRep L i := by
+  apply Subtype.ext
+  rw [coe_extendedElementaryMap, coe_titsSimpleRep, coe_titsSimpleRep]
+  apply Subtype.ext
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map, map_weylElement, map_one]
+
+end Map
 
 /-! ### Identification of the Tits Weyl group -/
 

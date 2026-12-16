@@ -59,6 +59,9 @@ representation, and its irreducibility is what the Mackey criterion decides.
   subrepresentation.
 * `Representation.nonempty_equiv_ofLinearCharacter_iff`: the lines of two linear characters are
   equivalent exactly when the characters are equal.
+* `Representation.IsIrreducible.exists_linearCharacter_of_commute`: over an algebraically closed
+  field, an irreducible finite-dimensional representation whose operators commute pairwise acts
+  through a linear character.
 * `Representation.IsIrreducible.nonempty_equiv_ofLinearCharacter_iff`: an irreducible
   representation is the line of `χ` exactly when each `g` acts by the scalar `χ g`.
 * `Representation.stabilizer_ofLinearCharacter_one` and
@@ -271,6 +274,23 @@ theorem mem_invariants_ofLinearCharacter {k : Type u} [CommRing k] (χ : G →* 
 
 end Stabilizer
 
+/-- **An irreducible representation whose operators commute acts through a linear character.**
+Over an algebraically closed field, Schur's lemma makes each operator `ρ g` of a finite-dimensional
+irreducible representation whose operators commute pairwise a scalar, and these scalars form a
+linear character `χ` with `ρ g = χ g • id`. -/
+theorem IsIrreducible.exists_linearCharacter_of_commute [Field k] [IsAlgClosed k] [Group G]
+    {V : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V] (ρ : Representation k G V)
+    [hρ : ρ.IsIrreducible] (hcomm : ∀ g h : G, Commute (ρ g) (ρ h)) :
+    ∃ χ : G →* kˣ, ∀ g, ρ g = (χ g : k) • LinearMap.id := by
+  have : Nontrivial V := hρ.nontrivial
+  choose c hc using fun g => hρ.exists_forall_apply_eq_smul (ρ g) fun h v =>
+    (hcomm g h).apply_apply v
+  let χ : G →* k :=
+    { toFun := c
+      map_one' := map_one_of_forall_apply_eq_smul ρ hc
+      map_mul' := map_mul_of_forall_apply_eq_smul ρ hc }
+  exact ⟨χ.toHomUnits, fun g => LinearMap.ext (hc g)⟩
+
 end Representation
 
 namespace FDRep
@@ -342,18 +362,12 @@ theorem exists_character_eq_of_commute [Field k] [IsAlgClosed k] [Group G] (W : 
     ∃ χ : G →* kˣ, W.character = fun g => (χ g : k) := by
   have hW := FDRep.isIrreducible_of_simple W
   have : Nontrivial W := hW.nontrivial
-  choose c hc using fun g => hW.exists_forall_apply_eq_smul (W.ρ g) fun h v =>
-    (hcomm g h).apply_apply v
+  obtain ⟨χ, hχ⟩ := hW.exists_linearCharacter_of_commute W.ρ hcomm
   obtain ⟨v, hv⟩ := exists_ne (0 : W)
   -- The line through `v` is stable, hence everything: `W` is one-dimensional.
   have hfin : Module.finrank k W = 1 :=
-    hW.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g => ⟨c g, hc g v⟩
-  let χ : G →* k :=
-    { toFun := c
-      map_one' := Representation.map_one_of_forall_apply_eq_smul W.ρ hc
-      map_mul' := Representation.map_mul_of_forall_apply_eq_smul W.ρ hc }
-  refine ⟨χ.toHomUnits, funext fun g => ?_⟩
-  have hρ : W.ρ g = c g • LinearMap.id := LinearMap.ext (hc g)
-  simp [χ, character, hρ, hfin]
+    hW.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g => ⟨χ g, by simp [hχ]⟩
+  refine ⟨χ, funext fun g => ?_⟩
+  simp [character, hχ, hfin]
 
 end FDRep

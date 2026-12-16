@@ -61,6 +61,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
 * `MeasureTheory.Measure.le_one_of_mul_measure_ball_le`: in a proper space, a lower density
   bound `c μ(ball x R) ≤ μ(ball x R ∩ S)` at a positive radius forces `c ≤ 1`.
 * `Continuous.ae_le_iff_le`: continuous functions satisfy `f ≤ᵐ[μ] g` if and only if `f ≤ g`.
+* `ContinuousOn.le_of_ae_restrict_Ioo`: an almost everywhere upper bound on `(a, b)` for a function
+  continuous on `[a, b]` holds on `[a, b]`.
 * `ContinuousOn.le_of_ae_le`: an almost everywhere inequality on an open set `U` between functions
   continuous on `U` holds at every point of `U`.
 * `MeasureTheory.ae_eq_top_of_discreteTopology`: on a discrete space, for a measure positive on
@@ -185,6 +187,21 @@ theorem Icc_subset_closure_of_ae_restrict_Ioo {α : Type*} [TopologicalSpace α]
   rw [← closure_Ioo hab.ne]
   exact closure_minimal (isOpen_Ioo.subset_closure_of_ae_le
     ((ae_restrict_iff' isOpen_Ioo.measurableSet).1 hS)) isClosed_closure
+
+/-- An almost everywhere upper bound on a nonempty open interval `(a, b)` for a function continuous
+on `[a, b]` holds on all of `[a, b]`, for a measure positive on nonempty open sets. -/
+theorem _root_.ContinuousOn.le_of_ae_restrict_Ioo {α Y : Type*} [TopologicalSpace α]
+    [LinearOrder α] [OrderTopology α] [DenselyOrdered α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] {μ : Measure α} [μ.IsOpenPosMeasure] [TopologicalSpace Y] [Preorder Y]
+    [ClosedIicTopology Y] {a b : α} {F : α → Y} {c : Y} (hab : a < b)
+    (hF : ContinuousOn F (Icc a b)) (h : ∀ᵐ t ∂μ.restrict (Ioo a b), F t ≤ c) :
+    ∀ t ∈ Icc a b, F t ≤ c := by
+  have hS : ∀ᵐ t ∂μ.restrict (Ioo a b), t ∈ Icc a b ∩ F ⁻¹' Iic c := by
+    filter_upwards [ae_restrict_mem isOpen_Ioo.measurableSet, h] with t ht htc
+    exact ⟨Ioo_subset_Icc_self ht, htc⟩
+  exact fun t ht ↦ (closure_minimal subset_rfl
+    (hF.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic)
+    (Icc_subset_closure_of_ae_restrict_Ioo hab hS ht)).2
 
 /-- Regular open sets are determined by their almost-everywhere classes for a measure positive
 on nonempty open sets. Regular openness is expressed by `interior (closure s) = s`; ordinary

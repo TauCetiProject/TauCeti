@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+public import TauCeti.Geometry.Manifold.Morse.Bott.SpectralSequence
 public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
+import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
+import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
+import TauCeti.Geometry.Manifold.Morse.CWModel
 
 /-!
 # Dimensions of the Morse–Bott critical-band spectral sequence
@@ -69,6 +74,20 @@ dimensions of the homology of the critical bands
 its companions). Properness of `f` suffices for degeneration. For the graded dimensions the cut
 starts below and ends above all values, so its finitely many intervening compact bands cover `M`.
 
+Over a commutative noetherian ring `K` with the rank-nullity property (`HasRankNullity`), such as
+`ℤ` or a field, the ranks of the homology of `M` can be read off the pieces when, for every `n`,
+either `H_{n - r j}(S j; o(ν⁻ j) ⊗ K) = 0` for every piece of index at most `n`, or
+`H_{n + 1 - r j}(S j; o(ν⁻ j) ⊗ K) = 0` for every piece of index at most `n + 1`. Under this
+hypothesis the graded pieces of `Hₙ(M; K)` are coproducts of twisted homology groups of the pieces,
+in the namespace `TauCeti.IsMorseBottFamily`
+(`nonempty_cokernel_abutmentFiltrationMap_iso_sigma_twistedHomology_of_forall_isZero_or_isZero`),
+so the graded piece `F_{q+1} Hₙ(M; K) / F_q Hₙ(M; K)` has rank the sum
+of the ranks of the groups `H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces in its band of index at
+most `n` (`finrank_cokernel_abutmentFiltrationMap_of_forall_isZero_twistedHomology_or_isZero`), and
+on a compact manifold, summing over the bands,
+`rank Hₙ(M; K) = ∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces of index at most `n`
+(`finrank_singularHomology_eq_finsum_finrank_twistedHomology_of_forall_isZero_or_isZero`).
+
 ## Main results
 
 In the namespace `TauCeti.IsMorseBottFamily`:
@@ -90,6 +109,12 @@ In the namespace `TauCeti.IsMorseBottFamily`:
 * `filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_twistedBettiNumber_eq_zero_or_eq_zero`
   and `finrank_cokernel_abutmentFiltrationMap_of_forall_twistedBettiNumber_eq_zero_or_eq_zero`:
   degeneration and the graded pieces when no two consecutive twisted counts are both nonzero.
+* `finrank_cokernel_abutmentFiltrationMap_of_forall_isZero_twistedHomology_or_isZero` and
+  `finrank_singularHomology_eq_finsum_finrank_twistedHomology_of_forall_isZero_or_isZero`: over a
+  commutative noetherian ring with the rank-nullity property such as `ℤ`, when in each pair of
+  consecutive total degrees the twisted homology of the pieces vanishes in one of them, the ranks of
+  the graded pieces and of the homology of a compact `M` are the sums of the ranks of the twisted
+  homology groups of the pieces.
 
 ## References
 
@@ -496,5 +521,261 @@ theorem finrank_cokernel_abutmentFiltrationMap_of_forall_eq_zero_or_eq_zero
 end IsMorseBottFamily
 
 end TwoEqZero
+
+/-! ### Ranks of the homology of a lacunary Morse–Bott function over a noetherian ring -/
+
+section Lacunary
+
+open LocalCoefficientSystem _root_.Module VectorBundleOrientationCover
+
+variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {ι : Type*} {E' H' P : ι → Type*}
+  {S : ι → Type u} [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)]
+  [∀ j, FiniteDimensional ℝ (E' j)] [∀ j, TopologicalSpace (H' j)]
+  {J : ∀ j, ModelWithCorners ℝ (E' j) (H' j)} [∀ j, TopologicalSpace (S j)]
+  [∀ j, ChartedSpace (H' j) (S j)] [∀ j, IsManifold (J j) ∞ (S j)]
+  [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpace ℝ (P j)] [∀ j, FiniteDimensional ℝ (P j)]
+  {f : M → ℝ} {i : ∀ j, SmoothEmbedding (J j) I ∞ (S j) M} (hn : (∞ : ℕ∞ω) ≠ 0)
+
+namespace IsMorseBottFamily
+
+variable [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless]
+  (h : IsMorseBottFamily i f)
+  (hdim : ∀ j, Module.finrank ℝ (P j) = Module.finrank ℝ E - Module.finrank ℝ (E' j))
+  (g : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
+  {κ : ι → Type u} [∀ j, Fintype (κ j)]
+  (hV : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    ∀ j, HasLocalSubbundleFrames (P j) (κ j)
+      ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric))
+  (K : Type u) [CommRing K] {a : ℤ → ℝ}
+
+include hn h in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [∀ j, FiniteDimensional ℝ (E' j)]
+  [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless] in
+/-- A sum over the pieces of a Morse–Bott function on a compact manifold splits over the bands of a
+monotone `a : ℤ → ℝ` running from below to above all values of `f`: each piece takes a single
+value, which lies in exactly one of the bands `(a q, a (q + 1)]`, `q₀ ≤ q < q₁`. -/
+private theorem sum_Ico_finsum_mem_Ioc_eq_finsum [CompactSpace M] (ha : Monotone a) {q₀ q₁ : ℤ}
+    (hq₀ : ∀ x, a q₀ < f x) (hq₁ : ∀ x, f x ≤ a q₁) (p : ι → Prop) (t : ι → ℕ) :
+    ∑ q ∈ Finset.Ico q₀ q₁, ∑ᶠ j ∈ {j | (∀ s, f (i j s) ∈ Ioc (a q) (a (q + 1))) ∧ p j}, t j =
+      ∑ᶠ j ∈ {j | p j}, t j := by
+  have := h.finite
+  have hconst (j : ι) (s s₀ : S j) : f (i j s) = f (i j s₀) :=
+    h.subsingleton_image_range hn j (mem_image_of_mem f (mem_range_self s))
+      (mem_image_of_mem f (mem_range_self s₀))
+  let A (q : ℤ) : Set ι := {j | (∀ s, f (i j s) ∈ Ioc (a q) (a (q + 1))) ∧ p j}
+  have hdisj : (Ico q₀ q₁).PairwiseDisjoint A := fun q _ q' _ hqq' ↦
+    Set.disjoint_left.2 fun j hj hj' ↦ by
+      obtain ⟨s₀⟩ := h.nonempty j
+      have hd := ha.pairwise_disjoint_on_Ioc_succ hqq'
+      simp only [Function.onFun, Order.succ_eq_add_one] at hd
+      exact Set.disjoint_left.1 hd (hj.1 s₀) (hj'.1 s₀)
+  have hunion : ⋃ q ∈ Ico q₀ q₁, A q = {j | p j} := by
+    ext j
+    simp only [mem_iUnion, mem_ofPred_eq, exists_prop, A]
+    refine ⟨fun ⟨_, _, hj⟩ ↦ hj.2, fun hj ↦ ?_⟩
+    obtain ⟨s₀⟩ := h.nonempty j
+    have hmem : f (i j s₀) ∈ Ioc (a q₀) (a q₁) := ⟨hq₀ _, hq₁ _⟩
+    rw [← ha.biUnion_Ico_Ioc_map_succ] at hmem
+    simp only [mem_iUnion, Order.succ_eq_add_one, exists_prop] at hmem
+    obtain ⟨q, hq, hqmem⟩ := hmem
+    exact ⟨q, hq, fun s ↦ hconst j s s₀ ▸ hqmem, hj⟩
+  rw [← hunion, finsum_mem_biUnion hdisj (finite_Ico _ _) fun _ _ ↦ toFinite _,
+    ← Finset.coe_Ico, finsum_mem_coe_finset]
+
+variable (hlac : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
+        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s) :=
+      fun j ↦ subbundleTopology (P j)
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
+    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s :=
+      fun j ↦ (hV j).fiberBundle
+    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s :=
+      fun j ↦ (hV j).vectorBundle
+    ∀ n : ℕ,
+      (∀ j, Fintype.card (κ j) ≤ n → IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
+        (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s) K
+        ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+        (n - Fintype.card (κ j)))) ∨
+      ∀ j, Fintype.card (κ j) ≤ n + 1 → IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
+        (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s) K
+        ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+        (n + 1 - Fintype.card (κ j))))
+
+include hV hlac
+
+variable [IsNoetherianRing K] [HasRankNullity.{u} K]
+
+/-- **The ranks of the graded homology of a lacunary Morse–Bott function.** Let the family
+`i j : S j → M` exhibit `f` as a Morse–Bott function on a Hausdorff second-countable boundaryless
+manifold, with pieces modelled on boundaryless models, let `g j` be smooth fibre metrics on the
+normal bundles of the pieces, and let the negative normal spaces relative to `g j` have continuous
+local frames indexed by a finite type `κ j`, so that they form the negative normal bundle `ν⁻ j` of
+rank `|κ j|`, the index of the piece. Let `K` be a commutative noetherian ring with the rank-nullity
+property (`HasRankNullity`), for instance `ℤ` or a field, and let `a : ℤ → ℝ` be a critical-band
+cut of `f` starting below and ending above all values of `f`. Filter `Hₙ(M; K)` by the images
+`F_q Hₙ` of the homology of the sublevels `{f ≤ a q}`. Suppose that for every `n`, either
+`H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K) = 0` for every piece of index at most `n`, or
+`H_{n + 1 - |κ j|}(S j; o(ν⁻ j) ⊗ K) = 0` for every piece of index at most `n + 1`. Then the graded
+piece `F_{q+1} Hₙ / F_q Hₙ` has rank the sum of the ranks of the twisted homologies
+`H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K)` over the pieces with values in `(a q, a (q + 1)]` of index at most
+`n`. The graded piece is written as the cokernel of the inclusion `F_q Hₙ ⟶ F_{q+1} Hₙ` of the
+filtration of the abutment of the spectral sequence, which is `Hₙ(M)` in total degree
+`p + q = -n` (`TauCeti.chainFiltrationAbutmentIso`). -/
+theorem finrank_cokernel_abutmentFiltrationMap_of_forall_isZero_twistedHomology_or_isZero
+    (ha : IsCriticalBandCut I f a) {q₀ q₁ : ℤ} (hq₀ : ∀ x, a q₀ < f x) (hq₁ : ∀ x, f x ≤ a q₁)
+    (pq : ℤ × ℤ) (n : ℕ) (hpq : pq.1 + pq.2 = -n) :
+    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
+        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s) :=
+      fun j ↦ subbundleTopology (P j)
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
+    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s :=
+      fun j ↦ (hV j).fiberBundle
+    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s :=
+      fun j ↦ (hV j).vectorBundle
+    finrank K (cokernel ((filteredSpaceSpectralObject (Y := TopCat.of M) (ModuleCat.of K K)
+        ((sublevel_mono f).comp ha.monotone)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :
+        ModuleCat K) =
+      ∑ᶠ j ∈ {j | (∀ s, f (i j s) ∈ Ioc (a pq.2) (a (pq.2 + 1))) ∧ Fintype.card (κ j) ≤ n},
+        finrank K (twistedHomology (signLocalSystem (κ j → ℝ)
+          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+            (g j).toRiemannianMetric s) K
+          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+          (n - Fintype.card (κ j))) := by
+  let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+    fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+  let _ : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+    fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+  let _ : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
+      fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+        (g j).toRiemannianMetric s) :=
+    fun j ↦ subbundleTopology (P j)
+      ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
+  let _ : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
+      (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+        (g j).toRiemannianMetric s :=
+    fun j ↦ (hV j).fiberBundle
+  have : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
+      (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+        (g j).toRiemannianMetric s :=
+    fun j ↦ (hV j).vectorBundle
+  let p (j : ι) : Prop :=
+    (∀ s, f (i j s) ∈ Ioc (a pq.2) (a (pq.2 + 1))) ∧ Fintype.card (κ j) ≤ n
+  have : Finite {j // p j} := h.finite_subtype_of_forall_mem_Icc
+    (ha.isCriticalBand pq.2).isCompact fun _ hj s ↦ Ioc_subset_Icc_self (hj.1 s)
+  let _ := Fintype.ofFinite {j // p j}
+  let W (j : ι) : ModuleCat K :=
+    twistedHomology (signLocalSystem (κ j → ℝ)
+      (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+        (g j).toRiemannianMetric s) K
+      ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+      (n - Fintype.card (κ j))
+  obtain ⟨e⟩ :=
+    h.nonempty_cokernel_abutmentFiltrationMap_iso_sigma_twistedHomology_of_forall_isZero_or_isZero
+      hn hdim g hV K hlac ha hq₀ hq₁ pq n hpq
+  -- Each summand is finitely generated: it is the twisted homology of a compact piece.
+  have (j : {j // p j}) : Module.Finite K (W j) := by
+    have : CompactSpace (S j) := h.compactSpace_of_range_subset (ha.isCriticalBand pq.2).isCompact
+      (range_subset_iff.2 fun s ↦ Ioc_subset_Icc_self (j.property.1 s))
+    have : T2Space (S j) := (i j).isEmbedding.t2Space
+    have := FiniteCWType.of_isManifold (I := J j) (M := S j)
+    exact finite_twistedHomology_of_finiteCWType (S j) _ _
+  have := ModuleCat.finite_coproduct_of_finite_support (fun j : {j // p j} ↦ W j) (Set.toFinite _)
+  have := Module.Finite.equiv e.symm.toLinearEquiv
+  rw [ModuleCat.finrank_eq_sum_of_iso_sigma e, ← finsum_eq_sum_of_fintype]
+  exact finsum_set_coe_eq_finsum_mem (s := {j | p j}) (f := fun j ↦ finrank K (W j))
+
+/-- **The ranks of the homology of a lacunary Morse–Bott function.** Let the family
+`i j : S j → M` exhibit `f` as a Morse–Bott function on a compact Hausdorff second-countable
+boundaryless manifold, with pieces modelled on boundaryless models, let `g j` be smooth fibre
+metrics on the normal bundles of the pieces, and let the negative normal spaces relative to `g j`
+have continuous local frames indexed by a finite type `κ j`, so that they form the negative normal
+bundle `ν⁻ j` of rank `|κ j|`, the index of the piece. Let `K` be a commutative noetherian ring with
+the rank-nullity property (`HasRankNullity`), for instance `ℤ` or a field. Suppose that for every
+`n`, either `H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K) = 0` for every piece of index at most `n`, or
+`H_{n + 1 - |κ j|}(S j; o(ν⁻ j) ⊗ K) = 0` for every piece of index at most `n + 1`. Then
+`rank Hₙ(M; K) = ∑ rank H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the pieces of index
+at most `n`. No orientation of the bundles `ν⁻ j` is assumed. Over `ℤ` the hypothesis asks for the
+vanishing of groups, so it sees their torsion: a piece whose twisted homology is a nonzero torsion
+group in some degree counts as present there, although it contributes nothing to the rank. -/
+theorem finrank_singularHomology_eq_finsum_finrank_twistedHomology_of_forall_isZero_or_isZero
+    [CompactSpace M] (n : ℕ) :
+    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
+        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s) :=
+      fun j ↦ subbundleTopology (P j)
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
+    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s :=
+      fun j ↦ (hV j).fiberBundle
+    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s :=
+      fun j ↦ (hV j).vectorBundle
+    finrank K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
+        (TopCat.of M)) =
+      ∑ᶠ j ∈ {j | Fintype.card (κ j) ≤ n},
+        finrank K (twistedHomology (signLocalSystem (κ j → ℝ)
+          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+            (g j).toRiemannianMetric s) K
+          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+          (n - Fintype.card (κ j))) := by
+  obtain ⟨a, ha, ⟨q₀, hq₀⟩, ⟨q₁, hq₁⟩⟩ := exists_isCriticalBandCut_of_finite_image_criticalPoints
+    (I := I) h.contMDiff.continuous (h.finite_image_criticalPoints hn)
+  -- Cut from `q₀` to `max q₀ q₁`, which is above all values of `f` even if `M` is empty.
+  have hq₁' (x : M) : f x ≤ a (max q₀ q₁) := (hq₁ x).trans (ha.monotone (le_max_right _ _))
+  have hX₀ : {x : M | f x ≤ a q₀} = ∅ := eq_empty_of_forall_notMem fun x hx ↦ (hq₀ x).not_ge hx
+  have hX₁ : {x : M | f x ≤ a (max q₀ q₁)} = univ := eq_univ_of_forall hq₁'
+  have := FiniteCWType.of_isManifold (I := I) (M := M)
+  have := finite_singularHomology_of_finiteCWType M (ModuleCat.of K K) n
+  -- `Hₙ(M; K)` has the rank of the objects of total degree `-n` on a late page, each of which is a
+  -- graded piece of the filtration of `Hₙ(M; K)`.
+  rw [Monotone.finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_page_X
+    ((sublevel_mono f).comp ha.monotone) (ModuleCat.of K K) (le_max_left q₀ q₁) hX₀ hX₁ n
+    (r := max 2 (max q₀ q₁ - q₀ + 1)) (le_max_left _ _) (le_max_right _ _)]
+  -- Each graded piece has the rank of the pieces in its band, and every piece lies in one band.
+  refine (Finset.sum_congr rfl fun q hq ↦ ?_).trans
+    (h.sum_Ico_finsum_mem_Ioc_eq_finsum hn ha.monotone hq₀ hq₁' _ _)
+  obtain ⟨hq₀', hq₁''⟩ := Finset.mem_Ico.1 hq
+  exact (filteredSpaceSpectralSequencePageXIsoGradedOfFinite _ _ hX₀ hX₁ _ (le_max_left _ _)
+    (-n - q, q) (by dsimp only; lia) (by dsimp only; lia)).toLinearEquiv.finrank_eq.trans
+    (h.finrank_cokernel_abutmentFiltrationMap_of_forall_isZero_twistedHomology_or_isZero
+      hn hdim g hV K hlac ha hq₀ hq₁' (-n - q, q) n (by simp))
+
+end IsMorseBottFamily
+
+end Lacunary
 
 end TauCeti

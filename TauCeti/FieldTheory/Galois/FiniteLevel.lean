@@ -17,6 +17,7 @@ import TauCeti.Topology.Algebra.Group.DirectedIntersection
 Let `L / K` be a normal extension, and choose a subgroup `H M` of `Gal(M/K)` for each finite
 Galois intermediate field `M`. If restriction carries `H N` onto `H M` whenever `M ≤ N`, then
 the subgroup of `Gal(L/K)` cut out by all these conditions maps onto every `H M`.
+Dually, the Krull closure of any subgroup is detected at the finite Galois levels.
 
 This is the inverse-limit surjectivity argument for upper ramification groups: finite-level
 quotient compatibility supplies the hypothesis, and compactness supplies simultaneous lifts.
@@ -29,6 +30,8 @@ have inseparable elements, so compactness is taken from restriction to the separ
   finite images of the subgroup they cut out.
 * `TauCeti.isClosed_iInf_comap_restrictNormalHom`: the subgroup cut out by any finite-level
   conditions is closed.
+* `TauCeti.mem_topologicalClosure_iff_forall_restrictNormalHom`: the closure of a subgroup consists
+  of the automorphisms whose restriction to every finite Galois level is that of a member.
 
 ## References
 
@@ -96,5 +99,35 @@ theorem map_restrictNormalHom_iInf_comap [Normal K L]
     (fun N ↦ N.isClosed_comap_restrictNormalHom (H N)) ?_ hH M
   intro N P h
   exact MonoidHom.ext fun σ ↦ IntermediateField.restrictNormalHom_inclusion _ σ
+
+omit H in
+/-- **The closure of a subgroup is detected at the finite Galois levels.** In a normal extension
+`L / K`, an automorphism lies in the Krull closure of a subgroup `S` exactly when its restriction
+to every finite Galois intermediate field `M` is the restriction of an element of `S`. This applies
+in particular to an algebraic closure over an imperfect field. -/
+theorem mem_topologicalClosure_iff_forall_restrictNormalHom [Normal K L] {S : Subgroup Gal(L/K)}
+    {σ : Gal(L/K)} :
+    σ ∈ S.topologicalClosure ↔ ∀ M : FiniteGaloisIntermediateField K L,
+      AlgEquiv.restrictNormalHom M σ ∈ S.map (AlgEquiv.restrictNormalHom M) := by
+  refine ⟨fun hσ M ↦ S.topologicalClosure_minimal (S.le_comap_map _)
+    (M.isClosed_comap_restrictNormalHom _) hσ, fun h ↦ ?_⟩
+  rw [← SetLike.mem_coe, Subgroup.topologicalClosure_coe, mem_closure_iff_nhds]
+  intro t ht
+  rw [← map_mul_left_nhds_one σ] at ht
+  -- a finite normal `E` whose fixing subgroup, translated by `σ`, lies in `t`; its separable part
+  -- `M` is finite Galois with the same fixing subgroup
+  obtain ⟨E, _, _, hEt⟩ := (krullTopology_mem_nhds_one_iff_of_normal K L _).1 ht
+  let M : IntermediateField K L := E ⊓ separableClosure K L
+  have : FiniteDimensional K M :=
+    Module.Finite.of_injective (inclusion (inf_le_left : M ≤ E)).toLinearMap
+      (inclusion (inf_le_left : M ≤ E)).injective
+  have : Algebra.IsSeparable K M := (le_separableClosure_iff K L M).1 inf_le_right
+  have : IsGalois K M := ⟨⟩
+  obtain ⟨τ, hτ, hτσ⟩ := h ⟨M⟩
+  have hfix : σ⁻¹ * τ ∈ E.fixingSubgroup := by
+    rw [← fixingSubgroup_inf_separableClosure, ← M.restrictNormalHom_ker, MonoidHom.mem_ker,
+      map_mul, map_inv]
+    exact inv_mul_eq_one.mpr hτσ.symm
+  exact ⟨τ, by simpa using hEt hfix, hτ⟩
 
 end TauCeti

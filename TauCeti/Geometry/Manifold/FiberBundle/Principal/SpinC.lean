@@ -28,10 +28,12 @@ The map `r ↦ (φ r, [r, 1])` (`TauCeti.PrincipalBundle.spinCToProdDetCircle`) 
 product `P ×_B Q`
 
 * covers the identity of `B`, being fibrewise;
-* is smooth when `φ` is (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_spinCToProdDetCircle_iff`);
+* is smooth when `φ` is (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_spinCToProdDetCircle_iff`,
+  for any structure group of `P`);
 * is equivariant along the homomorphism `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → SO(n) × U(1)`
   (`TauCeti.PrincipalBundle.spinCToProdDetCircle_op_smul` on fibres,
-  `TauCeti.PrincipalBundle.fiberwiseMap_spinCToProdDetCircle_op_smul` on total spaces), whose
+  `TauCeti.PrincipalBundle.fiberwiseMap_spinCToProdDetCircle_op_smul` on total spaces, for `φ`
+  equivariant along any homomorphism `ψ` from `Spinᶜ(n)` to the structure group of `P`), whose
   differential at the identity is the isomorphism `spinᶜ(n) ≃ so(n) × u(1)`
   (`CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`);
 * is a fibrewise double cover: it is onto every fibre of `P ×_B Q`
@@ -60,7 +62,7 @@ connection. The general facts used, for pairs of equivariant maps into a fibre p
   when `φ` is.
 * `TauCeti.PrincipalBundle.spinCToProdDetCircle_op_smul`,
   `TauCeti.PrincipalBundle.fiberwiseMap_spinCToProdDetCircle_op_smul`: it is equivariant along
-  `[s, z] ↦ (π(s), z²)`.
+  `g ↦ (ψ g, det g)` when `φ` is equivariant along `ψ`, for instance along `[s, z] ↦ (π(s), z²)`.
 * `TauCeti.PrincipalBundle.spinCToProdDetCircle_surjective`,
   `TauCeti.PrincipalBundle.spinCToProdDetCircle_eq_spinCToProdDetCircle_iff`: it is a fibrewise
   double cover.
@@ -155,17 +157,18 @@ theorem snd_spinCToProdDetCircle (b : B) (r : R b) :
 
 section Smooth
 
-variable [TopologicalSpace (TotalSpace (SpecialOrthogonalUnitsRange(n)) P)]
-  [∀ b, TopologicalSpace (P b)] [FiberBundle (SpecialOrthogonalUnitsRange(n)) P]
-  {k : ℕ∞ω} [ENat.LEInfty k]
+variable {H : Type*} [One H] [TopologicalSpace H] {EH : Type*} [NormedAddCommGroup EH]
+  [NormedSpace ℝ EH] {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+  [ChartedSpace HH H] [TopologicalSpace (TotalSpace H P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle H P] {k : ℕ∞ω} [ENat.LEInfty k]
 
-/-- **Smoothness of `r ↦ (φ r, [r, 1])`.** It is `C^k` on total spaces exactly when `φ` is. -/
+/-- **Smoothness of `r ↦ (φ r, [r, 1])`.** It is `C^k` on total spaces exactly when `φ` is. The
+model fibre `H` of `P` is arbitrary: it is `SO(n)` for an oriented frame bundle and `O(n)` for the
+orthonormal frame bundle of a Riemannian vector bundle. -/
 theorem contMDiff_fiberwiseMap_spinCToProdDetCircle_iff :
-    ContMDiff (IB.prod IC) (IB.prod (𝓘(ℝ, SpecialOrthogonalLieModel(n)).prod (𝓡 1))) k
-        (fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n) × Circle)
-          (spinCToProdDetCircle n hQ φ)) ↔
-      ContMDiff (IB.prod IC) (IB.prod ISO) k
-        (fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n)) φ) := by
+    ContMDiff (IB.prod IC) (IB.prod (IH.prod (𝓡 1))) k
+        (fiberwiseMap (F := G) (F' := H × Circle) (spinCToProdDetCircle n hQ φ)) ↔
+      ContMDiff (IB.prod IC) (IB.prod IH) k (fiberwiseMap (F := G) (F' := H) φ) := by
   have hinl : ContMDiff (IB.prod IC) (IB.prod (𝓡 1)) k
       (fiberwiseMap (F := G) (F' := Circle) fun b (r : R b) ↦
         Extend.inl (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom
@@ -177,6 +180,41 @@ theorem contMDiff_fiberwiseMap_spinCToProdDetCircle_iff :
 
 end Smooth
 
+section Equivariant
+
+variable {H : Type*} [Group H] [∀ b, MulAction Hᵐᵒᵖ (P b)]
+  {ψ : spinCGroup (realCliffordForm n 0) hQ →* H} {φ}
+  (hφ : ∀ b (r : R b) (g : spinCGroup (realCliffordForm n 0) hQ),
+    φ b (op g • r) = op (ψ g) • φ b r)
+include hφ
+
+/-- **Equivariance of `r ↦ (φ r, [r, 1])` on fibres.** If `φ` is equivariant along a
+homomorphism `ψ : Spinᶜ(n) →* H`, then `r ↦ (φ r, [r, 1])` is equivariant along
+`g ↦ (ψ g, det g) : Spinᶜ(n) → H × U(1)`. For `ψ` the rotation part `[s, z] ↦ π(s)` into `SO(n)`
+this is `[s, z] ↦ (π(s), z²)`
+(`CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetSmoothRange`). -/
+theorem spinCToProdDetCircle_op_smul (b : B) (r : R b) (g : G) :
+    spinCToProdDetCircle n hQ φ b (op g • r) =
+      op (ψ g, det (realCliffordForm n 0) hQ g) • spinCToProdDetCircle n hQ φ b r := by
+  rw [← detContinuousMonoidHom_apply]
+  simp only [spinCToProdDetCircle_def, hφ, Extend.inl_smul, FiberProd.op_smul_mk,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+
+variable [TopologicalSpace (TotalSpace H P)]
+
+/-- **Equivariance of `r ↦ (φ r, [r, 1])`.** If `φ` is equivariant along a homomorphism
+`ψ : Spinᶜ(n) →* H`, then `r ↦ (φ r, [r, 1])` is equivariant along
+`g ↦ (ψ g, det g) : Spinᶜ(n) → H × U(1)` on the charted total spaces. -/
+theorem fiberwiseMap_spinCToProdDetCircle_op_smul (g : G) (x : ManifoldTotalSpace G R) :
+    fiberwiseMap (F := G) (F' := H × Circle) (spinCToProdDetCircle n hQ φ) (op g • x) =
+      op (ψ g, det (realCliffordForm n 0) hQ g) •
+        fiberwiseMap (F := G) (F' := H × Circle) (spinCToProdDetCircle n hQ φ) x := by
+  rw [spinCToProdDetCircle_def, ← detContinuousMonoidHom_apply]
+  exact FiberProd.fiberwiseMap_mk_op_smul (χ := (detContinuousMonoidHom _ hQ).toMonoidHom) hφ
+    (fun _ ↦ Extend.inl_smul _ _) g x
+
+end Equivariant
+
 section Principal
 
 variable [∀ b, MulAction (SpecialOrthogonalUnitsRange(n))ᵐᵒᵖ (P b)] {φ}
@@ -184,31 +222,8 @@ variable [∀ b, MulAction (SpecialOrthogonalUnitsRange(n))ᵐᵒᵖ (P b)] {φ}
     φ b (op g • r) = op (realToSpecialOrthogonalRange n hQ g) • φ b r)
 include hφ
 
-/-- **Equivariance of `r ↦ (φ r, [r, 1])` on fibres.** If `φ` is equivariant along
-`[s, z] ↦ π(s)`, then `r ↦ (φ r, [r, 1])` is equivariant along
-`[s, z] ↦ (π(s), z²) : Spinᶜ(n) → SO(n) × U(1)`. -/
-theorem spinCToProdDetCircle_op_smul (b : B) (r : R b) (g : G) :
-    spinCToProdDetCircle n hQ φ b (op g • r) =
-      op (realToSpecialOrthogonalProdDetSmoothRange n hQ g) • spinCToProdDetCircle n hQ φ b r := by
-  rw [realToSpecialOrthogonalProdDetSmoothRange_eq_prod, MonoidHom.prod_apply]
-  simp only [spinCToProdDetCircle_def, hφ, Extend.inl_smul, FiberProd.op_smul_mk,
-    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
-
 variable [TopologicalSpace (TotalSpace (SpecialOrthogonalUnitsRange(n)) P)]
-
-/-- **Equivariance of `r ↦ (φ r, [r, 1])`.** If `φ` is equivariant along `[s, z] ↦ π(s)`, then
-`r ↦ (φ r, [r, 1])` is equivariant along `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → SO(n) × U(1)` on the
-charted total spaces. -/
-theorem fiberwiseMap_spinCToProdDetCircle_op_smul (g : G) (x : ManifoldTotalSpace G R) :
-    fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n) × Circle)
-        (spinCToProdDetCircle n hQ φ) (op g • x) =
-      op (realToSpecialOrthogonalProdDetSmoothRange n hQ g) •
-        fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n) × Circle)
-          (spinCToProdDetCircle n hQ φ) x := by
-  rw [realToSpecialOrthogonalProdDetSmoothRange_eq_prod, spinCToProdDetCircle_def]
-  exact FiberProd.fiberwiseMap_mk_op_smul hφ (fun _ ↦ Extend.inl_smul _ _) g x
-
-variable [∀ b, TopologicalSpace (P b)] [FiberBundle (SpecialOrthogonalUnitsRange(n)) P]
+  [∀ b, TopologicalSpace (P b)] [FiberBundle (SpecialOrthogonalUnitsRange(n)) P]
   [PrincipalBundle (SpecialOrthogonalUnitsRange(n)) P]
 
 /-- **`r ↦ (φ r, [r, 1])` is onto every fibre of `P ×_B Q`** when `φ` is equivariant along

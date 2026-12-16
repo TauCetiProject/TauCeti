@@ -32,7 +32,7 @@ abbrev swapHom : F × F →+* F × F := (RingEquiv.prodComm : F × F ≃+* F × 
 
 /-- The involution `swapHom` swaps the two coordinates. -/
 theorem swapHom_apply (x : F × F) : swapHom x = x.swap := by
-  rw [RingEquiv.coe_toRingHom, RingEquiv.coe_prodComm]
+  rw [RingHom.coe_coe, RingEquiv.coe_prodComm]
 
 /-- The involution `(a, b) ↦ (b, a)` is its own inverse. -/
 local instance instRingHomInvPairSwapHom : RingHomInvPair (swapHom (F := F)) swapHom :=

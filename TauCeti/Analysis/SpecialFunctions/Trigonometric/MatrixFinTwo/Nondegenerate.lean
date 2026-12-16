@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Complex
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!

@@ -127,7 +127,7 @@ theorem exists_strictMono_isZeroChargeLimit_and_tendsto_integral_defectMeasure
         ENNReal.ofReal (c * ρ ^ 2) ≤ ν (closedBall y ρ)) ∧
       IsLocallyFiniteMeasure (μH[2].restrict Z) := by
   have hΘc (k : ℕ) : Continuous (cutoffCurrent χ (b k) (α k)) :=
-    (contDiff_cutoffCurrent (n := 1) (m := 0) (hα k) (hb k) hχ hχ₀ (by norm_num)).continuous
+    continuous_cutoffCurrent (hα k) (hb k) hχ hχ₀
   -- The zero sets converge along a subsequence `φ₁`.
   obtain ⟨φ₁, hφ₁, Z, hZ⟩ := exists_strictMono_isKuratowskiLimit fun k ↦ α k ⁻¹' {0}
   have hφ₁t := hφ₁.tendsto_atTop

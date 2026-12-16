@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Distributions.Gamma
 
 /-!
@@ -67,14 +67,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A variable with a Gamma law has a density. -/
 theorem hasPDF_of_hasLaw_gammaMeasure {a r : ℝ} (hX : HasLaw X (gammaMeasure a r) P) :
     HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_gammaPDF a r).aemeasurable
-    (by simpa only [gammaMeasure] using hX)
+  HasLaw.hasPDF (by simpa only [gammaMeasure] using hX)
+    (measurable_gammaPDF a r).aemeasurable
 
 /-- The density of a Gamma law is `gammaPDF`. -/
 theorem pdf_eq_gammaPDF_of_hasLaw_gammaMeasure {a r : ℝ} (hX : HasLaw X (gammaMeasure a r) P) :
     pdf X P =ᵐ[volume] gammaPDF a r :=
-  pdf_eq_of_hasLaw_withDensity (measurable_gammaPDF a r).aemeasurable
-    (by simpa only [gammaMeasure] using hX)
+  HasLaw.pdf_eq (by simpa only [gammaMeasure] using hX)
+    (measurable_gammaPDF a r).aemeasurable
 
 /-- The Radon--Nikodym derivative of a Gamma law is `gammaPDF`. -/
 theorem rnDeriv_gammaMeasure (a r : ℝ) :

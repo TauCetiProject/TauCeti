@@ -152,6 +152,13 @@ theorem iteratedFDeriv_at_zero_eq_zero_of_homogeneous {f : E → G} {p : ℝ} {j
     linarith
   exact norm_eq_zero.mp ((mul_eq_zero.mp h0).resolve_left (sub_ne_zero.mpr h1))
 
+/-- A positively homogeneous map of nonzero degree vanishes at the origin: `f 0 = 2 ^ p • f 0` with
+`2 ^ p ≠ 1`. This is the case `j = 0` of `iteratedFDeriv_at_zero_eq_zero_of_homogeneous`. -/
+theorem map_zero_of_homogeneous {f : E → G} {p : ℝ}
+    (hhom : ∀ t : ℝ, 0 < t → ∀ x, f (t • x) = t ^ p • f x) (hp : p ≠ 0) : f 0 = 0 := by
+  have h := iteratedFDeriv_at_zero_eq_zero_of_homogeneous (j := 0) hhom (by simpa using hp.symm)
+  simpa [iteratedFDeriv_zero_apply] using congrArg (fun A ↦ A (fun i ↦ Fin.elim0 i)) h
+
 /-- The derivatives of a map `f (x, ξ)` that is positively homogeneous of degree `m` in `ξ` are
 homogeneous: rescaling `ξ` by `t > 0`, together with the `ξ`-components of the directions,
 multiplies the derivative by `t ^ m`. -/

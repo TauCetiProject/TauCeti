@@ -236,6 +236,25 @@ theorem IsProperlySupported.comp_mulLeft (hP : IsProperlySupported P)
     exact tsupport_mul_subset_right.trans hf
   · simp [hy]
 
+/-- **Localizing by compactly supported functions gives a properly supported operator.** For
+compactly supported smooth functions `f` and `g`, the operator `u ↦ f · P (g u)` is properly
+supported, for every operator `P`: its outputs are supported in the support of `f`, and it only
+depends on its input on the support of `g`. -/
+theorem isProperlySupported_mulLeft_comp_comp_mulLeft
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) :
+    IsProperlySupported (LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ g) := fun _ _ ↦
+  ⟨tsupport f ∪ tsupport g, hf.isCompact.union hg.isCompact, fun u _ ↦ by
+    rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul]
+    exact tsupport_mul_subset_left.trans subset_union_left, fun u hu x _ ↦ by
+    -- `g u = 0`, since `u` vanishes near the support of `g`.
+    have hgu : g * u = 0 := by
+      ext y
+      by_cases hy : y ∈ tsupport g
+      · simp [hu.self_of_nhdsSet y (subset_union_right hy)]
+      · simp [image_eq_zero_of_notMem_tsupport hy]
+    simp [hgu]⟩
+
 /-- **A properly supported operator only sees its input on a compact set.** For a properly
 supported operator `P` and a compact set `K`, there is a compact set `K'` such that `P f` and
 `P g` agree on `K` whenever `f` and `g` agree on `K'`. -/

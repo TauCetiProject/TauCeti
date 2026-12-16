@@ -25,10 +25,12 @@ Let `H₀ ⊆ Ω⁰` and `Hplus ⊆ Ω⁺` be finite-dimensional subspaces such 
 complement of the range of `δ₀`. On a closed manifold the expected complement is the kernel of the
 formal adjoint `δ₀*`, that is the closed functions and the closed self-dual forms, which represent
 `H⁰ ⊕ H⁺` (`TauCeti.SeibergWitten.ker_asdDeformationFormalAdjoint` identifies this kernel). Its
-complementarity to the range of `δ₀`, the Hodge decomposition, is not proved here: the theorems
-below take complementarity as the hypothesis `hH`. Since `R` preserves
-`H₀ ⊕ Hplus` (`TauCeti.SeibergWitten.map_deformationTargetRescale_prod`), the same space is a
-complement of the range of `T`, which is the image of the range of `δ₀` under `R`
+complementarity to the range of `δ₀`, the Hodge decomposition, holds on closed manifolds modelled
+on `ℝⁿ` (`TauCeti.SeibergWitten.isCompl_range_asdDeformationOperator_prod_harmonicForms`); the
+theorems below take complementarity as the hypothesis `hH`, so they apply to every such
+complement. Since `R` preserves `H₀ ⊕ Hplus`
+(`TauCeti.SeibergWitten.map_deformationTargetRescale_prod`), the same space is a complement
+of the range of `T`, which is the image of the range of `δ₀` under `R`
 (`TauCeti.SeibergWitten.range_abelianDeformationOperator_eq_map_range_asdDeformationOperator`,
 `TauCeti.SeibergWitten.isCompl_range_abelianDeformationOperator_iff`), and the kernels agree
 (`TauCeti.SeibergWitten.ker_abelianDeformationOperator_eq_ker_asdDeformationOperator`). So both
@@ -133,12 +135,12 @@ private theorem det_ofSubmodules_deformationTargetRescale_symm [FiniteDimensiona
   · exact coe_deformationTargetRescale_symm_apply_snd o _
 
 /-- **The target rescaling in the harmonic model.** Let `H₀ ⊕ Hplus` be a finite-dimensional
-complement of the range of `δ₀ = (-d*, √2 d⁺)`, such as the closed functions and closed self-dual
-forms on a closed manifold once the Hodge decomposition of `δ₀` is established (it is not proved
-here, so complementarity is the hypothesis `hH`). Identify the determinant lines of `δ₀` and of
-`T = (-2 d*, d⁺)` with `det (ker δ₀) ⊗ (det (H₀ ⊕ Hplus))^*` through this complement, using
-`ker T = ker δ₀`. Then the transport of determinant lines along the rescaling
-`(g, η) ↦ (2 g, (√2 / 2) η)` is multiplication by `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`. -/
+complement of the range of `δ₀ = (-d*, √2 d⁺)`, such as the harmonic functions and harmonic
+self-dual forms on a closed manifold
+(`TauCeti.SeibergWitten.isCompl_range_asdDeformationOperator_prod_harmonicForms`). Identify the
+determinant lines of `δ₀` and of `T = (-2 d*, d⁺)` with `det (ker δ₀) ⊗ (det (H₀ ⊕ Hplus))^*`
+through this complement, using `ker T = ker δ₀`. Then the transport of determinant lines along the
+rescaling `(g, η) ↦ (2 g, (√2 / 2) η)` is multiplication by `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`. -/
 theorem detLineEquivOfIsCompl_asdDeformationDetLineEquiv [FiniteDimensional ℝ H₀]
     [FiniteDimensional ℝ Hplus] (hH : IsCompl (range (asdDeformationOperator o)) (H₀.prod Hplus))
     (z : (asdDeformationOperator o).detLine) :

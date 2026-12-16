@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Star.Real
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.Real.GoldenRatio
+public import TauCeti.Analysis.SpecialFunctions.Pow.PositiveRootLift.Basic
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # Nahm equations and the Nahm discriminant
@@ -19,9 +20,11 @@ For a square matrix `A` indexed by a finite type `ι`, the *Nahm equations* are
 
 * The *unsigned* equations `TauCeti.NahmEq A x` are for a real matrix `A` and a point `x` of the
   open unit cube `(0, 1) ^ ι`, with real powers. By a lemma of Vlasenko and Zwegers, for positive
-  definite `A` they have exactly one solution (not proved here); its Bloch class and dilogarithm
-  value control the asymptotics of the Nahm sum
-  `∑ₙ q ^ (nᵀ A n / 2 + B n + C) / ((q)_{n₁} ⋯ (q)_{n_N})`.
+  definite `A` they have exactly one solution (`TauCeti.existsUnique_nahmEq`, in
+  `TauCeti.NumberTheory.NahmSeries.PositiveSolution`); its Bloch class and dilogarithm value
+  control the asymptotics of the Nahm sum `∑ₙ q ^ (nᵀ A n / 2 + B n + C) / ((q)_{n₁} ⋯ (q)_{n_N})`.
+  In logarithmic form the equations read `log (1 - x) = A (log x)`
+  (`TauCeti.nahmEq_iff_log_one_sub_eq`).
 * The *signed* equations `TauCeti.SignedNahmEq A ε z` are for an integral matrix `A`, a vector of
   signs `ε : ι → ℤˣ` and a point `z` with unit coordinates in any commutative ring:
   `1 - z i = ε i * ∏ j, z j ^ A i j`. Coordinates are units, so negative exponents make sense.
@@ -47,6 +50,10 @@ solution of the unsigned equations of a positive definite integral matrix is non
 
 * `TauCeti.nahmEq_reindex_iff`, `TauCeti.signedNahmEq_reindex_iff`,
   `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
+* `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form.
+* `TauCeti.NahmEq.one_sub_positiveRootLift_pow_eq`: if `M = d A` is integral with `d ≠ 0`, the
+  positive root lift `y` of a solution solves the coherent equations
+  `1 - y i ^ d = ∏ j, y j ^ M i j`, with integer powers.
 * `TauCeti.SignedNahmEq.map`, `TauCeti.nahmDiscriminant_map`: naturality in ring homomorphisms.
 * `TauCeti.SignedNahmEq.isUnit_one_sub`: each `1 - z i` of a signed solution is a unit.
 * `TauCeti.nahmEq_map_intCast_iff`: for an integral matrix the unsigned equations are the signed
@@ -55,12 +62,15 @@ solution of the unsigned equations of a positive definite integral matrix is non
 * `TauCeti.nahmDiscriminant_eq_mul_det_nahmHessian`, `TauCeti.posDef_nahmHessian`,
   `TauCeti.nahmDiscriminant_pos`: the discriminant on the open unit cube is a positive multiple
   of `det H`, and is positive for a positive definite integral matrix.
+* `TauCeti.posDef_nahmHessian_of_posSemidef`: on the open unit cube `H` is positive definite
+  already for positive semidefinite `A`.
 * `TauCeti.NahmEq.toNondegenerateNahmSolution`: a solution of the unsigned equations of a
   positive definite integral matrix is a nondegenerate signed solution.
 
 The file closes with the rank-one examples: `x = 1 / 2` for `A = 1`, the golden solution
-`x = φ⁻¹` for `A = 2` with `δ = φ + 2`, and solutions over `ZMod 5` that distinguish the signed
-from the unsigned equations and show that a solution can be degenerate.
+`x = φ⁻¹` for `A = 2` with `δ = φ + 2`, the solution `x = 1 - φ⁻¹ = φ⁻²` for `A = 1 / 2`, and
+solutions over `ZMod 5` that distinguish the signed from the unsigned equations and show that a
+solution can be degenerate.
 
 ## References
 
@@ -120,6 +130,30 @@ theorem nahmEq_reindex_iff (e : ι ≃ κ) {A : Matrix ι ι ℝ} {x : ι → �
 @[simp]
 theorem nahmEq_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) (x : ι → ℝ) : NahmEq A x :=
   ⟨isEmptyElim, isEmptyElim⟩
+
+/-- **The logarithmic form of the unsigned Nahm equations.** On the open unit cube the equations
+`1 - x i = ∏ j, x j ^ A i j` are equivalent to `log (1 - x i) = ∑ j, A i j * log (x j)`, a linear
+relation between the vectors `log (1 - x)` and `log x`. -/
+theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
+    NahmEq A x ↔ (∀ i, 0 < x i ∧ x i < 1) ∧
+      ∀ i, Real.log (1 - x i) = (A *ᵥ fun j ↦ Real.log (x j)) i := by
+  refine and_congr_right fun hx ↦ forall_congr' fun i ↦ ?_
+  have hpow (j : ι) : 0 < x j ^ A i j := Real.rpow_pos_of_pos (hx j).1 _
+  rw [← Real.log_injOn_pos.eq_iff (sub_pos.2 (hx i).2) (Finset.prod_pos fun j _ ↦ hpow j),
+    Real.log_prod fun j _ ↦ (hpow j).ne']
+  simp only [Real.log_rpow (hx _).1, mulVec, dotProduct]
+
+/-- **The positive root lift of a solution solves the coherent equations.** If `x` solves the
+unsigned Nahm equations of `A` and `M = d A` is integral for some `d ≠ 0`, then
+`y = positiveRootLift d x` solves `1 - y i ^ d = ∏ j, y j ^ M i j`, with integer powers. -/
+theorem NahmEq.one_sub_positiveRootLift_pow_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} (h : NahmEq A x)
+    {d : ℕ} (hd : d ≠ 0) {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℝ) = (d : ℝ) • A) (i : ι) :
+    1 - positiveRootLift d x i ^ d = ∏ j, positiveRootLift d x j ^ M i j := by
+  rw [positiveRootLift_pow hd (h.pos i).le, h.one_sub_eq i]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  have hij : (M i j : ℝ) = d * A i j := by simpa using congrFun (congrFun hM i) j
+  rw [← Real.rpow_intCast, hij, Real.rpow_natCast_mul (positiveRootLift_nonneg (h.pos j).le),
+    positiveRootLift_pow hd (h.pos j).le]
 
 /-! ### The signed equations -/
 
@@ -310,6 +344,14 @@ theorem posDef_nahmHessian {A : Matrix ι ι ℝ} (hA : A.PosDef) {x : ι → �
     (hx : ∀ i, 0 ≤ x i ∧ x i ≤ 1) : (nahmHessian A x).PosDef :=
   hA.add_posSemidef <| PosSemidef.diagonal fun i ↦ div_nonneg (hx i).1 (sub_nonneg.2 (hx i).2)
 
+omit [Fintype ι] in
+/-- On the open unit cube `H = A + diag (x / (1 - x))` is positive definite when `A` is positive
+semidefinite, over any ordered field with a compatible star structure. -/
+theorem posDef_nahmHessian_of_posSemidef [LinearOrder K] [IsOrderedRing K] [StarRing K]
+    [StarOrderedRing K] {A : Matrix ι ι K} (hA : A.PosSemidef) {x : ι → K}
+    (hx : ∀ i, 0 < x i ∧ x i < 1) : (nahmHessian A x).PosDef :=
+  PosDef.posSemidef_add hA <| PosDef.diagonal fun i ↦ div_pos (hx i).1 (sub_pos.2 (hx i).2)
+
 /-- On the closed unit cube `det H > 0` when `A` is positive definite. -/
 theorem det_nahmHessian_pos {A : Matrix ι ι ℝ} (hA : A.PosDef) {x : ι → ℝ}
     (hx : ∀ i, 0 ≤ x i ∧ x i ≤ 1) : 0 < (nahmHessian A x).det :=
@@ -453,11 +495,18 @@ theorem nahmEq_two_goldenRatio_inv : NahmEq !![(2 : ℝ)] fun _ ↦ φ⁻¹ := b
   refine ⟨fun _ ↦ ⟨inv_pos.2 Real.goldenRatio_pos,
     inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio⟩, fun i ↦ ?_⟩
   fin_cases i
-  -- `φ` is reducible to `(1 + √5) / 2`; argue from `φ ^ 2 = φ + 1` for an opaque `t` instead.
-  have key (t : ℝ) (ht : t ^ 2 = t + 1) (h0 : t ≠ 0) : 1 - t⁻¹ = t⁻¹ ^ 2 := by
-    field_simp
-    linear_combination ht
-  simpa [Real.rpow_two] using key φ Real.goldenRatio_sq Real.goldenRatio_ne_zero
+  simpa [Real.rpow_two] using inv_goldenRatio_sq.symm
+
+/-- For `A = 1 / 2` the unsigned Nahm equation `1 - x = x ^ (1 / 2)` has the solution
+`x = 1 - φ⁻¹ = φ⁻²`, whose square root is `φ⁻¹`. -/
+theorem nahmEq_half_one_sub_goldenRatio_inv : NahmEq !![(1 / 2 : ℝ)] fun _ ↦ 1 - φ⁻¹ := by
+  have h0 : 0 < φ⁻¹ := inv_pos.2 Real.goldenRatio_pos
+  refine ⟨fun _ ↦ ⟨sub_pos.2 (inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio),
+    sub_lt_self 1 h0⟩, fun i ↦ ?_⟩
+  fin_cases i
+  simp only [Fin.prod_univ_one, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one]
+  rw [← Real.sqrt_eq_rpow, sqrt_one_sub_inv_goldenRatio]
+  ring
 
 /-- The Nahm discriminant of `A = 2` at the golden solution `z = φ⁻¹` is `φ + 2 = (5 + √5) / 2`;
 in particular it differs from `det A = 2`. -/

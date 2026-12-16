@@ -30,6 +30,8 @@ and absolute gradings of lattice chains.
 
 * `TauCeti.mem_monomialGradedPiece_iff`: a chain has degree `a` exactly when each of its terms
   `U ^ k x` has degree `a`.
+* `TauCeti.finite_monomialGradedPiece`: a degree with finitely many chains `U ^ k x` has a finitely
+  generated piece.
 * `TauCeti.X_smul_mem_monomialGradedPiece`: `U` has degree `-d` when it lowers the degree of every
   chain `U ^ k x` by `d`.
 * `TauCeti.isHomogeneous_monomialGradedPiece`: a map given by polynomial coefficients on the chains
@@ -80,6 +82,13 @@ theorem mem_monomialGradedPiece_iff {a : ι} {c : σ →₀ R[X]} :
     c ∈ monomialGradedPiece R deg a ↔ ∀ x (k : ℕ), (c x).coeff k ≠ 0 → deg x k = a := by
   rw [monomialGradedPiece, Module.Basis.mem_span_image]
   simp [Set.subset_def, basisMonomials, Sigma.forall]
+
+/-- **A degree with finitely many monomials has a finite piece.** If only finitely many chains
+`U ^ k x` have degree `a`, the degree-`a` piece is a finitely generated `R`-module. -/
+theorem finite_monomialGradedPiece {a : ι} (hfin : {xk : σ × ℕ | deg xk.1 xk.2 = a}.Finite) :
+    Module.Finite R (monomialGradedPiece R deg a) :=
+  Module.Finite.span_of_finite R
+    ((hfin.preimage (Equiv.sigmaEquivProd σ ℕ).injective.injOn).image _)
 
 /-- The chain `r U ^ k x` has degree `deg x k`. -/
 theorem single_monomial_mem_monomialGradedPiece (x : σ) (k : ℕ) (r : R) :

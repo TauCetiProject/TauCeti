@@ -100,7 +100,8 @@ homological form
 `nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_iUnion_negativeDiscBundle`, in
 the namespace `TauCeti.SmoothEmbedding`).
 
-The field-valued dimension formulas for these pages and their graded pieces are in
+The field-valued dimension formulas for these pages and their graded pieces, and the rank formulas
+over noetherian rings such as `ℤ` that follow from the lacunary principle below, are in
 `TauCeti.Geometry.Manifold.Morse.Bott.SpectralSequence.Dimension`.
 
 Over any commutative ring `K`, `ℤ` included, the lacunary principle holds for the twisted homology

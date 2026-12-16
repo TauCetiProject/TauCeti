@@ -10,6 +10,7 @@ public import TauCeti.Data.Multiset.Rel
 public import TauCeti.RingTheory.Polynomial.Vieta
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Root sets and multiplicities
@@ -37,9 +38,11 @@ has at least `k` roots, counted with multiplicity, exactly when it is divisible 
 `k` linear factors `X - x j`.
 
 Fifth, the roots of a product of linear factors over a finite family are the values of the
-family. For split monic polynomials, a relation `Multiset.Rel r` between the root multisets is
-the same as a pair of enumerations of the roots, indexed by `Fin f.natDegree`, factoring the two
-polynomials into linear factors with entries of equal index related by `r`.
+family, so the multiplicity of a value is the size of its fibre, and those of a product of
+powers of linear factors are the values taken with the exponents as multiplicities. For split
+monic polynomials, a relation `Multiset.Rel r` between the root multisets is the same as a pair of
+enumerations of the roots, indexed by `Fin f.natDegree`, factoring the two polynomials into linear
+factors with entries of equal index related by `r`.
 
 Finally, the roots of a polynomial gcd form the multiset intersection of the roots of its
 inputs. So when the inputs split, the degree of their gcd counts their common roots, each with
@@ -56,6 +59,8 @@ the gcd with the derivative as the number of distinct roots.
   are those of the factors together.
 * `Polynomial.aroots_prod_toFinset`: the distinct roots of a finite product of polynomials whose
   base changes to `E` are nonzero are those of the factors together.
+* `Polynomial.exists_mem_aroots_of_degree_pos`: a polynomial of positive degree has a root in
+  every algebraically closed field into which its coefficients embed.
 * `Polynomial.Separable.pairwiseDisjoint_rootSet`: the factors of a separable product have
   pairwise disjoint root sets.
 * `Polynomial.rootSet_divByMonic_X_sub_C`: if `f a = 0` and `f' a ≠ 0` in `E`, then the roots of
@@ -70,6 +75,13 @@ the gcd with the derivative as the number of distinct roots.
   at least `k` roots exactly when it is divisible by a product of `k` linear factors.
 * `Polynomial.roots_prod_X_sub_C_map`: the roots of a product of linear factors over a finite
   family are the values of the family.
+* `Polynomial.rootMultiplicity_prod_X_sub_C_map`: the multiplicity of `z` as a root of such a
+  product is the number of indices at which the family takes the value `z`.
+* `Polynomial.roots_prod_X_sub_C_pow`: the roots of `∏ i ∈ s, (X - x i) ^ l i` are the values
+  `x i` with multiplicities `l i`.
+* `Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C`: over an integral domain, equal finite
+  products `∏ i, (X - C (y i))` and `∏ i, (X - C (y' i))` have root tuples differing by a
+  permutation.
 * `Polynomial.roots_C_mul_prod_X_sub_C`: the roots of a nonzero constant times a product of
   linear factors over a finite family are the values of the family.
 * `Polynomial.roots_eq_map_of_eq_C_mul_prod_X_sub_C`: the same for a nonzero polynomial presented
@@ -147,6 +159,15 @@ theorem aroots_prod_toFinset [DecidableEq E] {ι : Type*} (s : Finset ι)
     Finset.prod_ne_zero_iff.2 hf, ne_eq, not_false_eq_true, true_and, map_prod,
     Finset.prod_eq_zero_iff]
   exact ⟨fun ⟨k, hk, h⟩ ↦ ⟨k, hk, hf k hk, h⟩, fun ⟨k, hk, _, h⟩ ↦ ⟨k, hk, h⟩⟩
+
+/-- A polynomial of positive degree has a root in every algebraically closed field `Ω` into which
+its coefficient ring embeds. -/
+theorem exists_mem_aroots_of_degree_pos {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [Algebra F Ω]
+    [FaithfulSMul F Ω] (hf : 0 < f.degree) : ∃ α : Ω, α ∈ f.aroots Ω := by
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_aeval_eq_zero Ω f hf.ne'
+  refine ⟨α, mem_aroots'.2 ⟨?_, hα⟩⟩
+  exact (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective F Ω)).2
+    (ne_zero_of_degree_gt hf)
 
 /-- The factors of a separable product have pairwise disjoint root sets: a common root of two
 factors would be a repeated root of the product. Together with `Polynomial.rootSet_prod`, the
@@ -285,6 +306,35 @@ family, with multiplicity. -/
 theorem roots_prod_X_sub_C_map {ι : Type*} (s : Finset ι) (x : ι → F) :
     (∏ i ∈ s, (X - C (x i))).roots = s.val.map x := by
   simp [roots_prod, X_sub_C_ne_zero, prod_ne_zero_iff]
+
+/-- **Fibre size is root multiplicity.** The multiplicity of `z` as a root of the product of the
+linear factors of a finite family is the number of indices at which the family takes the value
+`z`. The family need not be injective. -/
+theorem rootMultiplicity_prod_X_sub_C_map [DecidableEq F] {ι : Type*} (s : Finset ι) (x : ι → F)
+    (z : F) : (∏ i ∈ s, (X - C (x i))).rootMultiplicity z = #{i ∈ s | x i = z} := by
+  rw [← count_roots, roots_prod_X_sub_C_map, Multiset.count_map, Finset.card_def,
+    Finset.filter_val]
+  simp_rw [eq_comm]
+
+/-- The roots of a product of powers of linear factors over a finite family are the values of the
+family, each with the exponent of its factor as multiplicity: the version with multiplicities of
+`Polynomial.roots_prod_X_sub_C_map`. -/
+@[simp]
+theorem roots_prod_X_sub_C_pow {ι : Type*} (s : Finset ι) (x : ι → F) (l : ι → ℕ) :
+    (∏ i ∈ s, (X - C (x i)) ^ l i).roots = ∑ i ∈ s, l i • ({x i} : Multiset F) := by
+  rw [roots_prod _ _ (prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (X_sub_C_ne_zero _))]
+  simp only [Multiset.bind, Multiset.join, roots_pow, roots_X_sub_C, Finset.sum_eq_multiset_sum]
+
+/-- **Uniqueness of linear factorization up to permutation.** Over an integral domain `F`, if two
+finite products `∏ i, (X - C (y i))` and `∏ i, (X - C (y' i))` are equal, then `y'` is a
+permutation of `y`. -/
+theorem exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C {ι : Type*} [Fintype ι] {y y' : ι → F}
+    (h : ∏ i : ι, (X - C (y i)) = ∏ i : ι, (X - C (y' i))) :
+    ∃ σ : Equiv.Perm ι, ∀ i : ι, y' i = y (σ i) := by
+  have hroots : Finset.univ.val.map y' = Finset.univ.val.map y := by
+    simpa [roots_prod_X_sub_C_map] using congrArg roots h.symm
+  obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq hroots
+  exact ⟨σ, fun i ↦ (congrFun hσ i).symm⟩
 
 /-- The roots of a nonzero constant times the product of the linear factors of a finite family are
 the values of the family, with multiplicity. -/

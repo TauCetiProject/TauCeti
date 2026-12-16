@@ -28,6 +28,7 @@ additive, is not proved here.
 * `TauCeti.Isogeny.ofIsogeny_mulByIntIsogeny`: `[n] = n • id` in `Hom W W`.
 * `TauCeti.Isogeny.Hom.degree_zsmul` and `TauCeti.Isogeny.Hom.degree_nsmul`:
   `deg (n • f) = n² · deg f`, the degree's homogeneity, for an integer and a natural scalar.
+* The `HasUniqueDiv (Hom W₁ W₂)` instance: the group of morphisms is torsion-free.
 
 ## References
 
@@ -76,6 +77,15 @@ theorem Hom.degree_zsmul [W₂.IsElliptic] (n : ℤ) (f : Hom W₁ W₂) :
 theorem Hom.degree_nsmul [W₂.IsElliptic] (n : ℕ) (f : Hom W₁ W₂) :
     (n • f).degree = n ^ 2 * f.degree := by
   rw [← natCast_zsmul f n, Hom.degree_zsmul, Int.natAbs_natCast]
+
+/-- **The morphisms between elliptic curves form a torsion-free group**: `n • f = 0` with `n ≠ 0`
+forces `n² · deg f = 0`, so `f = 0`. -/
+instance [W₂.IsElliptic] : HasUniqueDiv (Hom W₁ W₂) where
+  nsmul_right_injective n hn f g (h : n • f = n • g) := by
+    have hd := congrArg Hom.degree (show n • (f - g) = 0 by rw [nsmul_sub, h, sub_self])
+    rw [Hom.degree_nsmul, Hom.degree_zero, mul_eq_zero] at hd
+    rw [← sub_eq_zero, ← Hom.degree_eq_zero_iff]
+    exact hd.resolve_left (pow_ne_zero 2 hn)
 
 /-- **Integer multiples of the identity endomorphism are distinct.** In particular, the
 endomorphism ring of an elliptic curve has characteristic zero, independently of the

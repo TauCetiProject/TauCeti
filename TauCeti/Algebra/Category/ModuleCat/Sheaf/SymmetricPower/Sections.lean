@@ -42,6 +42,13 @@ def symmetricPowerUnit (n : ℕ) (M : SheafOfModules.{u} (ringCatSheaf R)) :
   (TauCeti.SheafOfModules.sheafificationForgetAdjunction R).unit.app _ ≫
     (SheafOfModules.forget (ringCatSheaf R)).map (symmetricPowerIso n M).inv
 
+/-- The defining equation of `symmetricPowerUnit`. -/
+lemma symmetricPowerUnit_def (n : ℕ) (M : SheafOfModules.{u} (ringCatSheaf R)) :
+    symmetricPowerUnit n M =
+      (TauCeti.SheafOfModules.sheafificationForgetAdjunction R).unit.app _ ≫
+        (SheafOfModules.forget (ringCatSheaf R)).map (symmetricPowerIso n M).inv :=
+  (rfl)
+
 /-- On sections, `symmetricPowerUnit` is the defining sheafification map. -/
 @[simp]
 lemma symmetricPowerUnit_app (n : ℕ) (M : SheafOfModules.{u} (ringCatSheaf R)) (U : Cᵒᵖ)

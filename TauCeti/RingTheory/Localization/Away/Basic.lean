@@ -73,6 +73,10 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   has inverse `b ↦ a/t` whenever `f a = f t * b`.
 * `IsLocalization.Away.injective_iff_isRegular`: the localization map away from `x` is injective
   if and only if `x` is regular.
+* `IsLocalization.Away.eq_mul_invSelf_pow_iff`: clearing `(1/x)ⁿ`, `f = g · (1/x)ⁿ` exactly when
+  `f · xⁿ = g`.
+* `IsLocalization.Away.exists_mk'_pow_eq`: every element of a localization away from `x` is a
+  fraction `a / x ^ m`.
 * `IsLocalization.Away.map_eq` and `IsLocalization.Away.map_mk'`: the map `A_t → B_{f t}`
   induced by `f : A →+* B` sends `[a]` to `[f a]` and the fraction `a / s` to `f a / f s`.
 * `IsLocalization.Away.isSMulRegular_algebraMap_iff`: an element becomes a nonzerodivisor after
@@ -121,6 +125,12 @@ directly from Mathlib's `mk'` API.
 
 `IsLocalization.Away.injective_iff_isRegular` is **also a later addition with no AINTLIB analogue**,
 proved here directly from Mathlib's `IsLocalization.injective_iff_isRegular`.
+
+`IsLocalization.Away.eq_mul_invSelf_pow_iff` is **also a later addition with no AINTLIB analogue**,
+proved here directly from Mathlib's `IsLocalization.Away.mul_invSelf`.
+
+`IsLocalization.Away.exists_mk'_pow_eq` is **also a later addition with no AINTLIB analogue**,
+proved here directly from Mathlib's `IsLocalization.exists_mk'_eq`.
 
 `IsLocalization.Away.isSMulRegular_algebraMap_iff`, which says when an element becomes a
 nonzerodivisor in the localisation, is **also a later addition with no AINTLIB analogue**, proved
@@ -543,6 +553,22 @@ theorem injective_iff_isRegular {A S : Type*} [CommSemiring A] [CommSemiring S] 
   rw [IsLocalization.injective_iff_isRegular (Submonoid.powers x)]
   exact ⟨fun h ↦ h ⟨x, Submonoid.mem_powers x⟩, fun hx ⟨_, k, hk⟩ ↦ hk ▸ hx.pow k⟩
 
+/-- **Clearing `(1/x)ⁿ`.** In a localization away from `x`, `f = g · (1/x)ⁿ` exactly when
+`f · xⁿ = g`. -/
+theorem eq_mul_invSelf_pow_iff {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    {x : R} [IsLocalization.Away x S] {f g : S} {n : ℕ} :
+    f = g * invSelf x ^ n ↔ f * algebraMap R S x ^ n = g := by
+  constructor <;> rintro rfl
+  · rw [mul_assoc, ← mul_pow, mul_comm (invSelf x), mul_invSelf, one_pow, mul_one]
+  · rw [mul_assoc, ← mul_pow, mul_invSelf, one_pow, mul_one]
+
+/-- Every element of a localization away from `x` is a fraction `a / x ^ m`. -/
+theorem exists_mk'_pow_eq {A S : Type*} [CommSemiring A] [CommSemiring S] [Algebra A S]
+    (x : A) [IsLocalization.Away x S] (z : S) :
+    ∃ (a : A) (m : ℕ), mk' S a (Submonoid.pow x m) = z := by
+  obtain ⟨a, ⟨_, m, rfl⟩, rfl⟩ := IsLocalization.exists_mk'_eq (Submonoid.powers x) z
+  exact ⟨a, m, rfl⟩
+
 section Map
 
 variable {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B) (t : A)
@@ -607,7 +633,7 @@ noncomputable def liftNoncomm (g : R →+* K) (hg : IsUnit (g x)) : S →+* K :=
 @[simp]
 theorem liftNoncomm_eq (g : R →+* K) (hg : IsUnit (g x)) (a : R) :
     liftNoncomm x g hg (algebraMap R S a) = g a := by
-  rw [liftNoncomm, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  rw [liftNoncomm, RingHom.comp_apply, RingEquiv.coe_toRingHom,
     AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
   exact OreLocalization.universalHom_commutes g _ _
 

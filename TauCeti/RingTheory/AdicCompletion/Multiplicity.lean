@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
-
-import Mathlib.RingTheory.Multiplicity
+public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
@@ -19,8 +19,19 @@ along `ι`, and every element of `A₀` divisible by all powers of `x` is divisi
 element of `B` divisible by every power of `ι x` vanishes
 (`RingHom.eq_zero_of_forall_pow_dvd_of_isHausdorff`).
 
+The common input is that a nonzero element of a `(p)`-adically Hausdorff ring has finite
+`p`-multiplicity (`IsHausdorff.finiteMultiplicity`), so it is a power of `p` times an element not
+divisible by `p`. In the localization `B = A[1/p]` this shows that an ideal of `B` whose
+contraction to `A` lies in `p A` is zero (`IsLocalization.Away.eq_bot_of_comap_le_span_singleton`):
+ring maps out of `B` jointly detect the vanishing of elements of `B` as soon as each element of `A`
+not divisible by `p` survives one of them.
+
 ## Main results
 
+* `IsHausdorff.finiteMultiplicity`: nonzero elements of a `(p)`-adically Hausdorff ring have finite
+  `p`-multiplicity.
+* `IsLocalization.Away.eq_bot_of_comap_le_span_singleton`: an ideal of `A[1/p]` whose contraction
+  lies in `p A` is zero, for `A` `(p)`-adically Hausdorff.
 * `RingHom.eq_zero_of_forall_pow_dvd_of_isHausdorff`: infinite-divisibility vanishing in `B` from
   `(p)`-adic Hausdorffness of `A₀` and finite `p`-multiplicity.
 
@@ -33,6 +44,12 @@ element of `B` divisible by every power of `ι x` vanishes
 -/
 
 public section
+
+/-- In a `(p)`-adically Hausdorff ring, every nonzero element has finite `p`-multiplicity. -/
+theorem IsHausdorff.finiteMultiplicity {A : Type*} [CommRing A] (p : A) {a : A}
+    [IsHausdorff (Ideal.span {p}) A] (ha : a ≠ 0) : FiniteMultiplicity p a := by
+  by_contra h
+  exact ha (IsHausdorff.eq_zero_of_forall_pow_dvd p (FiniteMultiplicity.not_iff_forall.mp h))
 
 /-- Over a `(p)`-adically Hausdorff ring `A₀`, if `ι p` is a unit in `B`, every element of `B`
 clears denominators by a power of `ι p` into `A₀`, powers of `ι x` descend along `ι`, and every
@@ -48,10 +65,24 @@ theorem RingHom.eq_zero_of_forall_pow_dvd_of_isHausdorff {A₀ B : Type*} [CommR
   obtain ⟨n, b, hb⟩ := hclear y
   have hbne : b ≠ 0 := by
     rintro rfl; exact hne ((hp.pow n).mul_right_eq_zero.mp (by simpa using hb))
-  have hfin : FiniteMultiplicity p b := by
-    by_contra hnf
-    exact hbne (IsHausdorff.eq_zero_of_forall_pow_dvd p (FiniteMultiplicity.not_iff_forall.mp hnf))
-  obtain ⟨c, hc, hpc⟩ := hfin.exists_eq_pow_mul_and_not_dvd
+  obtain ⟨c, hc, hpc⟩ := (IsHausdorff.finiteMultiplicity p hbne).exists_eq_pow_mul_and_not_dvd
   refine hpc (hsep c fun m ↦ hdesc m c ((hp.pow (multiplicity p b)).dvd_mul_left.mp ?_))
   rw [← map_pow ι p, ← map_mul, ← hc, ← hb]
   exact (hy m).mul_left _
+
+/-- Let `A` be `(s)`-adically Hausdorff and `B` the localization of `A` away from `s`. An ideal of
+`B` whose contraction to `A` lies in `s A` is zero. -/
+theorem IsLocalization.Away.eq_bot_of_comap_le_span_singleton {A B : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] {s : A} [IsLocalization.Away s B] [IsHausdorff (Ideal.span {s}) A]
+    {I : Ideal B} (hI : I.comap (algebraMap A B) ≤ Ideal.span {s}) : I = ⊥ := by
+  refine (Submodule.eq_bot_iff I).mpr fun x hx ↦ ?_
+  obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj s x
+  have hu : IsUnit (algebraMap A B s) := IsLocalization.Away.algebraMap_isUnit s
+  by_cases ha0 : a = 0
+  · simpa [ha0, (hu.pow n).mul_left_eq_zero] using ha
+  -- Write `a = s ^ m * c` with `s ∤ c`; then the image of `c` lies in `I`.
+  obtain ⟨c, hc, hsc⟩ := (IsHausdorff.finiteMultiplicity s ha0).exists_eq_pow_mul_and_not_dvd
+  refine absurd (Ideal.mem_span_singleton.mp (hI ?_)) hsc
+  rw [Ideal.mem_comap, ← Ideal.unit_mul_mem_iff_mem I (hu.pow (multiplicity s a)), ← map_pow,
+    ← map_mul, ← hc, ← ha]
+  exact I.mul_mem_right _ hx

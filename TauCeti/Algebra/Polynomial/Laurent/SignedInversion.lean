@@ -92,11 +92,7 @@ theorem toLaurent_trunc_add_signedInvert {p : R[T;T⁻¹]} (hp : signedInvert p 
         ← Nat.castEmbedding_apply,
         Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective,
         coeff_trunc, Nat.castEmbedding_apply]
-    · rw [ite_eq_right hn, coeff_toLaurent]
-      apply Finsupp.mapDomain_of_notMem_range
-      rintro ⟨k, hk⟩
-      have hkn : (0 : ℤ) ≤ k := Int.natCast_nonneg k
-      exact hn (hk ▸ hkn)
+    · rw [ite_eq_right hn, coeff_toLaurent_eq_zero_of_neg _ (not_le.mp hn)]
   ext n
   have hc := congrArg (fun q : R[T;T⁻¹] => q.coeff n) hp
   rw [coeff_signedInvert] at hc

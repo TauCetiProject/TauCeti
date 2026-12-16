@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Compactness.Compact
+public import TauCeti.GroupTheory.Coset.Conjugacy.Orbit
 public import TauCeti.GroupTheory.Subgroup.NormalizerOrbit
 
 /-!
@@ -16,10 +18,11 @@ public import TauCeti.GroupTheory.Subgroup.NormalizerOrbit
 For a compact Hausdorff topological group, conjugacy is a closed relation on the product.
 The binary form allows both elements to vary, as needed when imposing conjugacy conditions
 on a family of group elements. It makes the conjugation orbit space Hausdorff, which is the target
-of the continuous map from the normalizer orbits on a subgroup.
+of the continuous map from the normalizer orbits on a subgroup. For a subgroup `H` centralizing
+`γ`, the orbit map `H x ↦ x⁻¹ γ x` from right cosets into the group is continuous.
 
-Conjugation by an element of the normalizer of a subgroup `H` is a homeomorphism of `H`
-(`Subgroup.normalizerConjHomeomorph`), for any group whose multiplication is separately continuous.
+Conjugation by an element of the normalizer of a subgroup `H` is a continuous automorphism of `H`
+(`Subgroup.normalizerConj`), for any group whose multiplication is separately continuous.
 In such a group a conjugate `g H g⁻¹` of a closed, respectively preconnected, subgroup is again
 closed, respectively preconnected (`Subgroup.isClosed_map_conj`,
 `Subgroup.isPreconnected_map_conj`).
@@ -60,7 +63,17 @@ theorem Subgroup.continuous_normalizerOrbitMap {G : Type*} [Group G] [Topologica
 
 namespace Subgroup
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- The orbit map on right cosets is continuous for the quotient topology. -/
+@[fun_prop]
+theorem continuous_conjugacyOrbitMap [ContinuousMul G] [ContinuousInv G]
+    {H : Subgroup G} {γ : G} (hH : H ≤ centralizer {γ}) : Continuous (H.conjugacyOrbitMap hH) := by
+  apply isQuotientMap_quotient_mk'.continuous_iff.mpr
+  simp only [Function.comp_def, Quotient.mk', conjugacyOrbitMap_mk]
+  fun_prop
+
+variable [SeparatelyContinuousMul G]
 
 /-- Conjugation by an element of the normalizer of `H` is continuous on `H`. -/
 theorem continuous_normalizerMonoidHom (H : Subgroup G) (g : normalizer (H : Set G)) :
@@ -69,23 +82,39 @@ theorem continuous_normalizerMonoidHom (H : Subgroup G) (g : normalizer (H : Set
   simpa only [Function.comp_def, normalizerMonoidHom_apply_apply_coe] using
     (IsTopologicalGroup.continuous_conj (g : G)).comp continuous_subtypeVal
 
-/-- Conjugation `h ↦ g * h * g⁻¹` by an element `g` of the normalizer of `H`, as a homeomorphism of
-`H` with the subspace topology. Its underlying equivalence is `H.normalizerMonoidHom g`. -/
-def normalizerConjHomeomorph (H : Subgroup G) (g : normalizer (H : Set G)) : H ≃ₜ H where
-  toEquiv := (H.normalizerMonoidHom g).toEquiv
+/-- Conjugation `h ↦ g * h * g⁻¹` by an element `g` of the normalizer of `H`, as a continuous
+automorphism of `H` with the subspace topology. Its underlying automorphism is
+`H.normalizerMonoidHom g` (`Subgroup.toMulEquiv_normalizerConj`). -/
+def normalizerConj (H : Subgroup G) (g : normalizer (H : Set G)) : H ≃ₜ* H where
+  toMulEquiv := H.normalizerMonoidHom g
   continuous_toFun := H.continuous_normalizerMonoidHom g
   continuous_invFun := by
     simpa [MulAut.inv_def] using H.continuous_normalizerMonoidHom g⁻¹
 
+theorem toMulEquiv_normalizerConj (H : Subgroup G) (g : normalizer (H : Set G)) :
+    (H.normalizerConj g).toMulEquiv = H.normalizerMonoidHom g :=
+  (rfl)
+
 @[simp]
-theorem coe_normalizerConjHomeomorph_apply (H : Subgroup G) (g : normalizer (H : Set G)) (h : H) :
-    (H.normalizerConjHomeomorph g h : G) = g * h * g⁻¹ :=
+theorem coe_normalizerConj_apply (H : Subgroup G) (g : normalizer (H : Set G)) (h : H) :
+    (H.normalizerConj g h : G) = g * h * g⁻¹ :=
   H.normalizerMonoidHom_apply_apply_coe g h
 
 @[simp]
-theorem coe_normalizerConjHomeomorph_symm_apply (H : Subgroup G) (g : normalizer (H : Set G))
-    (h : H) : ((H.normalizerConjHomeomorph g).symm h : G) = g⁻¹ * h * g :=
+theorem coe_normalizerConj_symm_apply (H : Subgroup G) (g : normalizer (H : Set G)) (h : H) :
+    ((H.normalizerConj g).symm h : G) = g⁻¹ * h * g :=
   H.normalizerMonoidHom_apply_symm_apply_coe g h
+
+@[simp]
+theorem normalizerConj_one (H : Subgroup G) : H.normalizerConj 1 = ContinuousMulEquiv.refl H :=
+  ContinuousMulEquiv.ext fun h ↦ by
+    simp [normalizerConj, map_one H.normalizerMonoidHom]
+
+/-- Conjugation by `a * b` is conjugation by `b` followed by conjugation by `a`. -/
+theorem normalizerConj_mul (H : Subgroup G) (a b : normalizer (H : Set G)) :
+    H.normalizerConj (a * b) = (H.normalizerConj b).trans (H.normalizerConj a) :=
+  ContinuousMulEquiv.ext fun h ↦ by
+    simp [normalizerConj, map_mul H.normalizerMonoidHom]
 
 /-- A conjugate `g H g⁻¹` of a closed subgroup is closed. -/
 theorem isClosed_map_conj {H : Subgroup G} (hH : IsClosed (H : Set G)) (g : G) :

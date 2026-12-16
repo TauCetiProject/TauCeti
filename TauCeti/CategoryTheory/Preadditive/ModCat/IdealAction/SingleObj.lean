@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Subobject
+public import TauCeti.Algebra.Category.ModuleCat.Equivalence
 public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.SingleObj
-public import TauCeti.CategoryTheory.Subobject.Equivalence
 
 /-!
 # Ideal action over one-object categories
@@ -73,13 +72,11 @@ theorem carrier_smul_singleObjOrderIso (I : Ideal A) (M : ModuleCat.{w} A)
 /-- The submodule-lattice isomorphism induced by the one-object module equivalence sends
 `I • ⊤` to the action of the corresponding left morphism ideal. -/
 theorem smul_singleObjOrderIso (I : Ideal A) (M : ModuleCat.{w} A) :
-    ((ModuleCat.subobjectModule M).symm.trans
-      (((moduleCatEquivModCat A).subobjectOrderIso M).trans
-        (ModCat.Submodule.orderIsoSubobject ((moduleCatEquivModCat A).functor.obj M)).symm))
+    (((moduleCatEquivModCat A).submoduleOrderIsoSubobject M).trans
+        (ModCat.Submodule.orderIsoSubobject ((moduleCatEquivModCat A).functor.obj M)).symm)
       (I • (⊤ : Submodule A M)) =
       (singleObjOrderIso A I).smul ((moduleCatEquivModCat A).functor.obj M) := by
-  rw [OrderIso.trans_apply, OrderIso.trans_apply, ModuleCat.subobjectModule_symm_apply,
-    Equivalence.subobjectOrderIso_mk]
+  rw [OrderIso.trans_apply, Equivalence.submoduleOrderIsoSubobject_apply]
   rw [← ModCat.Submodule.mk_range_ι, ← ModCat.Submodule.orderIsoSubobject_apply,
     OrderIso.symm_apply_apply]
   ext X x

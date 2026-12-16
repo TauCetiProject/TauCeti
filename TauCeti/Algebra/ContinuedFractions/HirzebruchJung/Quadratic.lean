@@ -20,6 +20,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.CharZero.RatCast
 import TauCeti.Algebra.QuadraticDiscriminant
+import TauCeti.Dynamics.PeriodicPts.Finite
 
 /-!
 # Hirzebruch–Jung continued fractions of quadratic irrationals
@@ -380,14 +381,8 @@ theorem IsReduced.mem_periodicPts {A B C : ℤ} (h : IsReduced v₁ v₂ w) (hA 
   set S := {u : F | IsReduced v₁ v₂ u ∧ HasDisc u (discrim A B C)}
   have hmaps : MapsTo (hjStep v₁) S S := fun u hu =>
     ⟨isReduced_hjStep hu.1, hu.2.step hu.1.notMem_range_ratCast⟩
-  have hinj : Injective (hmaps.restrict (hjStep v₁) S S) :=
-    hmaps.restrict_inj.2 (injOn_hjStep.mono fun _ hu => hu.1)
-  have : Finite S := (finite_isReduced_hasDisc _).to_subtype
-  obtain ⟨n, hn, hper⟩ :=
-    Function.mem_periodicPts.1 (hinj.mem_periodicPts ⟨w, h, A, B, C, hA, hw, rfl⟩)
-  refine mk_mem_periodicPts hn ?_
-  have := congrArg Subtype.val hper
-  rwa [hmaps.coe_iterate_restrict] at this
+  exact hmaps.mem_periodicPts (finite_isReduced_hasDisc _) (injOn_hjStep.mono fun _ hu => hu.1)
+    ⟨h, A, B, C, hA, hw, rfl⟩
 
 theorem IsReduced.minimalPeriod_pos {A B C : ℤ} (h : IsReduced v₁ v₂ w) (hA : A ≠ 0)
     (hw : (A : F) * w ^ 2 + B * w + C = 0) : 0 < minimalPeriod (hjStep v₁) w :=

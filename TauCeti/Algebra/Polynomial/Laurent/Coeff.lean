@@ -39,6 +39,7 @@ over commutative semirings, needs commutativity.
 * `LaurentPolynomial.coeff_one`: the coefficients of `1`.
 * `LaurentPolynomial.coeff_trunc`: `(trunc f).coeff n = f.coeff (n : ℤ)`.
 * `LaurentPolynomial.coeff_toLaurent_natCast`: `p.toLaurent.coeff (n : ℤ) = p.coeff n`.
+* `LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg`: `p.toLaurent.coeff n = 0` for `n < 0`.
 * `LaurentPolynomial.leadingCoeff_toLaurent` and `LaurentPolynomial.leadingCoeff_mul_T`: the
   polynomial inclusion and multiplication by a Laurent monomial preserve leading coefficients;
   `LaurentPolynomial.leadingCoeff_toLaurent_mul_T` combines them.
@@ -100,6 +101,13 @@ theorem coeff_trunc (f : R[T;T⁻¹]) (n : ℕ) : (trunc f).coeff n = f.coeff (n
 theorem coeff_toLaurent_natCast (p : Polynomial R) (n : ℕ) :
     p.toLaurent.coeff (n : ℤ) = p.coeff n :=
   Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective p.coeff n
+
+/-- The inclusion of polynomials has no coefficients of negative exponent. -/
+theorem coeff_toLaurent_eq_zero_of_neg (p : Polynomial R) {n : ℤ} (hn : n < 0) :
+    p.toLaurent.coeff n = 0 := by
+  rw [coeff_toLaurent]
+  exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨k, hk⟩ => by
+    simp only [Nat.castEmbedding_apply] at hk; omega
 
 end Semiring
 

@@ -11,6 +11,8 @@ public import TauCeti.Topology.Homotopy.DeformationRetract
 
 import Mathlib.Data.Nat.Cast.Order.Field
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
+import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Basic
 
 /-!
 # Open simplicial neighbourhoods in iterated barycentric subdivisions
@@ -56,6 +58,11 @@ on the neighbourhood after `n` subdivisions, and a compactness argument gives co
 * `AbstractSimplicialComplex.exists_iteratedOpenSimplicialNeighborhood_subset`: **cofinality.**
   For a finite complex, every open set containing the polyhedron of `P` contains one of the
   iterated neighbourhoods.
+* `AbstractSimplicialComplex.exists_isClosedEmbedding_subset_range_subset`: **polyhedral
+  neighbourhoods.** For a finite complex, some finite polyhedron lies between a closed subset of
+  its realization and an open neighbourhood of it: after enough barycentric subdivisions every
+  open vertex star lies in the open set or misses the closed one, and the vertices whose open
+  stars lie in the open set span it.
 
 ## References
 
@@ -406,5 +413,50 @@ theorem exists_iteratedOpenSimplicialNeighborhood_subset (hfin : K.faces.Finite)
     (fun σ hσ => hD (mem_image_of_mem _ hσ)) hW.isClosed_compl.isCompact
     (disjoint_compl_left_iff_subset.2 hPW)
   exact ⟨n, fun y hy => by_contra fun hyW => hn.notMem_of_mem_left hy hyW⟩
+
+/-- **Polyhedral neighbourhoods.** Let `K` be a complex with finitely many faces, and let `C ⊆ O`
+be a closed and an open subset of its realization. Then some finite polyhedron sits between them:
+there is a complex `L` with finitely many faces and a closed embedding `f : |L| → |K|` with
+`C ⊆ f(|L|) ⊆ O`. -/
+theorem exists_isClosedEmbedding_subset_range_subset {K : AbstractSimplicialComplex ι}
+    (hfin : K.faces.Finite) {C O : Set (Realization K)} (hC : IsClosed C) (hO : IsOpen O)
+    (hCO : C ⊆ O) :
+    ∃ (κ : Type u) (L : AbstractSimplicialComplex κ) (f : C(Realization L, Realization K)),
+      L.faces.Finite ∧ IsClosedEmbedding f ∧ C ⊆ Set.range f ∧ Set.range f ⊆ O := by
+  classical
+  -- After `s` subdivisions, the image of every open vertex star lies in `O` or misses `C`.
+  obtain ⟨s, hs⟩ := (eventually_forall_exists_image_openStarRealization_subset hfin
+    (U := fun b : Bool ↦ cond b O Cᶜ) (fun b ↦ by cases b; exacts [hC.isOpen_compl, hO])
+    (Set.eq_univ_of_forall fun y ↦ Set.mem_iUnion.2 <| by
+      by_cases hy : y ∈ C
+      exacts [⟨true, hCO hy⟩, ⟨false, hy⟩])).exists
+  set K' := (K.iteratedBarycentricSubdivision s).2
+  set b := K.iteratedBarycentricSubdivisionRealizationHomeomorph s
+  -- The required subcomplex is spanned by the vertices whose open stars land in `O`.
+  set S : Set (K.iteratedBarycentricSubdivision s).1 := {w | b '' K'.openStarRealization w ⊆ O}
+  have : Finite (Face K') := (finite_faces_iteratedBarycentricSubdivision K hfin s).to_subtype
+  have : Finite (K.iteratedBarycentricSubdivision s).1 :=
+    Finite.of_injective (fun w ↦ (⟨{w}, K'.singleton_mem w⟩ : Face K')) fun _ _ h ↦
+      Finset.singleton_injective (congrArg Subtype.val h)
+  have := Fintype.ofFinite S
+  have hmem (y : Realization K') {w} (hw : w ∈ y.val.support) :
+      b y ∈ b '' K'.openStarRealization w :=
+    ⟨y, (mem_openStarRealization _).2 (Realization.pos_of_mem_support _ y hw), rfl⟩
+  refine ⟨S, K'.restrict S, b.toContinuousMap.comp
+    ⟨_, (K'.isClosedEmbedding_restrictInclusion_realizationMap S).continuous⟩, Set.toFinite _,
+    b.isClosedEmbedding.comp (K'.isClosedEmbedding_restrictInclusion_realizationMap S), ?_, ?_⟩
+  · -- A point of `C` is carried by vertices whose open stars meet `C`, hence lie in `O`.
+    intro c hc
+    obtain ⟨y, rfl⟩ := b.surjective c
+    obtain ⟨z, rfl⟩ := (K'.mem_range_restrictInclusion_realizationMap S y).2 fun w hw ↦ by
+      obtain ⟨_ | _, hi⟩ := hs w
+      exacts [absurd hc (hi (hmem y hw)), hi]
+    exact ⟨z, rfl⟩
+  · -- A point of `|L|` lies in the open star of a vertex of `S`.
+    rintro _ ⟨z, rfl⟩
+    have hy := (K'.mem_range_restrictInclusion_realizationMap S _).1 ⟨z, rfl⟩
+    obtain ⟨w, hw⟩ := K'.isRelLowerSet_faces.prop_of_mem
+      (support_mem K' ((K'.restrictInclusion S).realizationMap z))
+    exact hy hw (hmem _ hw)
 
 end AbstractSimplicialComplex

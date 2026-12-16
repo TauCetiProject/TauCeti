@@ -1,0 +1,83 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Monoid
+public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
+
+/-!
+# The Mumford correspondence under base change
+
+For a monoid scheme `G` over `S` and a morphism `g : S₁ ⟶ S`, the base change
+`G_{S₁} = S₁ ×_S G` carries the monoid structure `baseChangeMonObj`. This file records how the
+Mumford class of `G_{S₁}` behaves under the comparison morphisms between base changes: it
+commutes with the restriction `G_{S₂} ⟶ G_{S₁}` along `b : S₂ ⟶ S₁`, and its triviality is
+preserved by the identification of the base changes along equal morphisms and by the iterated
+base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory Limits MonObj
+open TauCeti.AlgebraicGeometry
+
+namespace TauCeti.GroupScheme
+
+universe u
+
+attribute [local instance] baseChangeMonObj
+
+variable {S : Scheme.{u}} {G : Over S} [MonObj G]
+
+/-- Restriction to the base change along `b ≫ g` of a line-bundle class on the base change of `G`
+along `g` commutes with the Mumford class. -/
+theorem pullback_map_mumfordClass_baseChange {S₁ S₂ : Scheme.{u}} (g : S₁ ⟶ S)
+    (b : S₂ ⟶ S₁) (c : LineBundleClass (pullback g G.hom)) :
+    LineBundleClass.pullback
+        (pullback.map (pullback.fst (b ≫ g) G.hom) (pullback.fst (b ≫ g) G.hom)
+          (pullback.fst g G.hom) (pullback.fst g G.hom)
+          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp))
+          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp)) b
+          (by simp) (by simp))
+        (mumfordClass (Over.mk (pullback.fst g G.hom)) c) =
+      mumfordClass (Over.mk (pullback.fst (b ≫ g) G.hom))
+        (LineBundleClass.pullback
+          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp)) c) :=
+  pullback_map_mumfordClass (G := Over.mk (pullback.fst g G.hom))
+    (H := Over.mk (pullback.fst (b ≫ g) G.hom)) b _ _
+    (baseChangeMonObj_one_left_comp_pullbackMap g b)
+    (baseChangeMonObj_mul_left_comp_pullbackMap g b) c
+
+/-- Transporting a line-bundle class along the identification of the base changes of `G` along
+two equal morphisms does not change whether its Mumford class is trivial. -/
+theorem mumfordClass_pullback_congrHom_eq_one_iff {S' : Scheme.{u}} {g₁ g₂ : S' ⟶ S}
+    (h : g₁ = g₂) (c : LineBundleClass (pullback g₂ G.hom)) :
+    mumfordClass (Over.mk (pullback.fst g₁ G.hom))
+        (LineBundleClass.pullback (pullback.congrHom h rfl).hom c) = 1 ↔
+      mumfordClass (Over.mk (pullback.fst g₂ G.hom)) c = 1 :=
+  Iff.of_eq (LineBundleClass.apply_pullback_congrHom_hom h
+    (fun g c ↦ mumfordClass (Over.mk (pullback.fst g G.hom)) c = 1) c)
+
+/-- The base change along `t` of the base change of `G` along `g` is the base change of `G` along
+`t ≫ g`, through `pullbackRightPullbackFstIso`, and this identification preserves triviality of
+Mumford classes. -/
+theorem mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff
+    {S₁ S₂ : Scheme.{u}} (g : S₁ ⟶ S) (t : S₂ ⟶ S₁)
+    (x : LineBundleClass (pullback t (Over.mk (pullback.fst g G.hom)).hom)) :
+    mumfordClass (Over.mk (pullback.fst (t ≫ g) G.hom))
+        (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom t).inv x) = 1 ↔
+      mumfordClass (Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)) x = 1 := by
+  have h := mumfordClass_pullback_eq_one_iff_of_isIso
+    (G := Over.mk (pullback.fst (t ≫ g) G.hom))
+    (H := Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom))
+    (pullbackRightPullbackFstIso g G.hom t).hom (by simp)
+    ((baseChangeMonObj_one_left_comp_pullbackRightPullbackFstIso_hom g t).trans
+      (Category.id_comp _).symm)
+    (baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom g t)
+    (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom t).inv x)
+  rwa [LineBundleClass.pullback_comp, Iso.hom_inv_id, LineBundleClass.pullback_id, Iff.comm] at h
+
+end TauCeti.GroupScheme

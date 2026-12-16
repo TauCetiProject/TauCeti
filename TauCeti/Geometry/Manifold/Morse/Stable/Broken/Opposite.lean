@@ -47,8 +47,12 @@ with those of the trajectory spaces of `X`.
   `r` to `p` on the levels `-c` are the records of `X` from `p` to `r` on the levels `c`.
 * `TauCeti.IsAdaptedPseudoGradient.mem_morseBrokenTrajectorySpace_neg_iff`: reindexed records lie
   in a trajectory space of `-X` exactly when they lie in the reversed trajectory space of `X`.
+* `TauCeti.IsAdaptedPseudoGradient.mem_morseTrajectoryRecords_neg`: likewise for the records of
+  unbroken trajectories.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph`: the trajectory space
   of `X` from `x` to `y` is homeomorphic to the trajectory space of `-X` from `y` to `x`.
+* `morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff`:
+  this homeomorphism preserves the boundaries, the broken trajectories that are not unbroken.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph_concat`,
   `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph_comp`: this
   homeomorphism reverses concatenation and the composition maps.
@@ -135,6 +139,19 @@ theorem mem_morseBrokenTrajectoryRecords_neg (hf : IsMorse 𝓘(ℝ, E) f) {p r 
   simpa using (hX.neg hf).mem_morseBrokenTrajectoryRecords_of_reverse hX
     (by rw [hX.neg_flow hf, Flow.reverse_reverse]) (neg_neg f).symm hw
 
+/-- **The records of unbroken trajectories of the reversed pseudo-gradient.** For a Morse function
+`f`, the records of trajectories of `-X` from `r` to `p` on the levels `-c` of `-f` are the records
+of trajectories of `X` from `p` to `r` on the levels `c` of `f`: reversing the flow exchanges the
+unstable and stable manifolds, and the orbits are the same. -/
+theorem mem_morseTrajectoryRecords_neg (hf : IsMorse 𝓘(ℝ, E) f) {p r : M} {c : ι → ℝ}
+    {w : ι → M} :
+    w ∈ (hX.neg hf).morseTrajectoryRecords r p (-c) ↔ w ∈ hX.morseTrajectoryRecords p r c := by
+  simp only [mem_morseTrajectoryRecords, hX.neg_flow hf, Flow.unstableSet_reverse,
+    Flow.stableSet_reverse, Flow.reverse_apply, Pi.neg_apply, neg_inj, mem_inter_iff]
+  -- The point of the orbit at time `t` for `-X` is its point at time `-t` for `X`.
+  refine exists_congr fun y ↦ and_congr and_comm (forall_congr' fun i ↦ and_congr_right' ?_)
+  exact ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩
+
 end Records
 
 /-! ### The trajectory spaces of the reversed pseudo-gradient -/
@@ -195,6 +212,26 @@ theorem coe_morseBrokenTrajectorySpaceNegHomeomorph_symm_apply {x y : M}
       (w : (-c) ⁻¹' Ioo ((-f) x) ((-f) y) → M) ∘
         (Set.equivOfEq (neg_preimage_Ioo_neg_neg c (f y) (f x))).symm :=
   (rfl)
+
+/-- **Reading backwards preserves the boundary.** A broken trajectory of `X` from `x` to `y` is
+unbroken exactly when its backward reading, a broken trajectory of `-X` from `y` to `x`, is
+unbroken (`TauCeti.IsAdaptedPseudoGradient.mem_morseTrajectoryRecords_neg`). -/
+theorem morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
+    {x y : M} {w : hX.morseBrokenTrajectorySpace c x y} :
+    hX.morseBrokenTrajectorySpaceNegHomeomorph hf c x y w ∈
+        (hX.neg hf).morseBrokenTrajectorySpaceBoundary (-c) y x ↔
+      w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y := by
+  -- The levels of `-c` between `-f x` and `-f y` are the levels of `c` between `f y` and `f x`.
+  have h := neg_preimage_Ioo_neg_neg c (f y) (f x)
+  have hlev : ((-c) ⁻¹' Ioo ((-f) x) ((-f) y)).domRestrict (-c) =
+      -((c ⁻¹' Ioo (f y) (f x)).domRestrict c ∘ Set.equivOfEq h) := by
+    funext i
+    simp [Set.domRestrict]
+  rw [mem_morseBrokenTrajectorySpaceBoundary, mem_morseBrokenTrajectorySpaceBoundary, not_iff_not,
+    coe_morseBrokenTrajectorySpaceNegHomeomorph_apply, hlev, hX.mem_morseTrajectoryRecords_neg hf]
+  simp only [mem_morseTrajectoryRecords, comp_apply, (Set.equivOfEq h).surjective.forall]
+  -- The two sides differ only in writing the index set with `(-f) x` or with `-f x`.
+  exact Iff.rfl
 
 variable {c} {x z y : M}
 

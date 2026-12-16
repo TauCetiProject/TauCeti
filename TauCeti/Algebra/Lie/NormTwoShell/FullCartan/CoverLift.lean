@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.NormTwoShell.FullCartan.Basic
 public import TauCeti.Algebra.Lie.NormTwoShell.Reindex
 public import TauCeti.LinearAlgebra.Matrix.Reindex
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Cover lifts and relabellings over a full Cartan lattice
@@ -401,7 +401,7 @@ theorem reindex_eq_coverEquiv (hB : B.IsSymm) :
     reindex D D' e he γ =
       coverEquiv D D' (SignCover.reindex e hB he : SignCover B →* SignCover B')
         (LinearEquiv.funCongrLeft ℤ ℤ e.symm)
-        (fun a b => by subst he; exact comp_equiv_symm_dotProduct_reindex_mulVec e B a b) γ := by
+        (fun a b => by subst he; exact comp_equiv_symm_dotProduct_reindex_mulVec e e B a b) γ := by
   refine LinearEquiv.toLinearMap_injective (linearMap_ext (fun y => by simp) fun a => ?_)
   rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, reindex_root, coverEquiv_root,
     SignCover.sectionSign_reindex, normTwoShellEquivOfIsometry_funCongrLeft he]

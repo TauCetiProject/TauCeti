@@ -25,6 +25,9 @@ The convention in `Cocycle.twist` is `a⁻¹ * c(g) * g • a`. Its additive for
 `c(g) + (g • a - a)`, so this twist adds the differential `ContCohomology.d0`.
 These comparisons allow abelian cohomology to be used in nonabelian lifting problems.
 
+The degree-zero identification `NonabelianH1.fixedPointsAdditiveEquiv` is also a homeomorphism,
+`NonabelianH1.fixedPointsAdditiveContinuousMulEquiv`.
+
 The comparison is natural: `NonabelianH1.additiveEquiv_map` intertwines the map induced by a
 compatible pair on nonabelian `H¹` with the explicit pullback `ContCohomology.explicitMap1`. For a
 general commutative coefficient group `A`, the ordered cocycle identity is Mathlib's commutative
@@ -223,6 +226,28 @@ theorem fixedPointsAdditiveEquiv_apply (a : FixedPoints.subgroup G (Multiplicati
 @[simp]
 theorem fixedPointsAdditiveEquiv_symm_apply (a : Multiplicative (ContCohomology.H0 G M)) :
     ((fixedPointsAdditiveEquiv G M).symm a).val = ofAdd a.toAdd.val :=
+  (rfl)
+
+/-- `TauCeti.NonabelianH1.fixedPointsAdditiveEquiv` is a homeomorphism for the subspace
+topologies, so it identifies the two fixed subgroups as topological groups. -/
+def fixedPointsAdditiveContinuousMulEquiv [TopologicalSpace M] :
+    FixedPoints.subgroup G (Multiplicative M) ≃ₜ* Multiplicative (ContCohomology.H0 G M) where
+  __ := fixedPointsAdditiveEquiv G M
+  continuous_toFun := continuous_ofAdd.comp
+    ((continuous_toAdd.comp continuous_subtypeVal).subtype_mk _)
+  continuous_invFun :=
+    (continuous_ofAdd.comp (continuous_subtypeVal.comp continuous_toAdd)).subtype_mk _
+
+@[simp]
+theorem fixedPointsAdditiveContinuousMulEquiv_apply [TopologicalSpace M]
+    (a : FixedPoints.subgroup G (Multiplicative M)) :
+    fixedPointsAdditiveContinuousMulEquiv G M a = fixedPointsAdditiveEquiv G M a :=
+  (rfl)
+
+@[simp]
+theorem fixedPointsAdditiveContinuousMulEquiv_symm_apply [TopologicalSpace M]
+    (a : Multiplicative (ContCohomology.H0 G M)) :
+    (fixedPointsAdditiveContinuousMulEquiv G M).symm a = (fixedPointsAdditiveEquiv G M).symm a :=
   (rfl)
 
 end TauCeti.NonabelianH1

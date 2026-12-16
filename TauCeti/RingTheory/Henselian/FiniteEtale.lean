@@ -276,7 +276,7 @@ theorem exists_etale_and_finite_and_tensorProduct_algEquiv {R : Type u} [CommRin
       Ideal.map_le_iff_le_comap.mpr fun r hr ↦ by
         simpa [Ideal.mem_comap] using Ideal.mem_map_of_mem (algebraMap R A) hr
     convert neg_mem (add_mem ha1 (hIA hea)) using 1
-    simp only [Subalgebra.coe_val, AddSubgroupClass.coe_sub]
+    simp only [RingHom.coe_coe, Subalgebra.coe_val, AddSubgroupClass.coe_sub]
     ring
   exact ⟨B, inferInstance, inferInstance, inferInstance, inferInstance,
     ⟨(Algebra.TensorProduct.tensorQuotientEquivOfLeMap I

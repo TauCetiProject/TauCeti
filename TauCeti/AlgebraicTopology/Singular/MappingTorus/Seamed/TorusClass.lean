@@ -83,6 +83,8 @@ torus class, since `(t, s) ↦ (t, -s)` reverses the orientation:
   map `n` times multiplies its torus class by `n`.
 * `TauCeti.SeamedPath.torusWangSign_smul_wangδ_torusClassHom_ofMul_mk`: the mapping-torus boundary
   of the torus class of a loop of seamed paths is the class of its loop of start points.
+* `TauCeti.SeamedPath.torusClassHom_ofMul_map_of_sectionLoop`: a map of seamed paths carrying
+  sections to their images under a map of mapping tori carries torus classes to their images.
 * `TauCeti.SeamedPath.torusClassHom_symm_ofMul_map_symmHomeomorph`: reversing time in a loop of
   seamed paths negates its torus class, read through `Y_φ ≃ₜ Y_{φ⁻¹}`.
 * `TauCeti.SeamedPath.singularHomologyMap_sectionFamily_comp_neg_eq_torusClassHom`:
@@ -254,6 +256,33 @@ theorem torusWangSign_smul_wangδ_torusClassHom_ofMul_mk {γ : SeamedPath φ}
       ContinuousMap.singularHomologyMap ℤ 1 g (AddCircle.fundamentalClass 1) := by
   rw [torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hℓ]
   exact torusWangSign_smul_wangδ_singularHomologyMap_sectionFamily_comp_prodSwap φ ℓ g hg
+
+/-- **The torus class of a loop of seamed paths under a map compatible with the sections.** Let
+`e` map `φ`-seamed paths to `ψ`-seamed paths and `E : Y_φ → Y_ψ` map the mapping tori, so that the
+free loop of the section of `e γ` is the image under `E` of the free loop of the section of `γ`.
+Then the torus class of the image under `e` of a loop of `φ`-seamed paths at `γ` is the image under
+`E` of the torus class of the loop. -/
+theorem torusClassHom_ofMul_map_of_sectionLoop {F' : Type} [TopologicalSpace F'] {ψ : F' ≃ₜ F'}
+    (e : C(SeamedPath φ, SeamedPath ψ)) (E : C(MappingTorus φ, MappingTorus ψ))
+    (he : ∀ γ, sectionLoop ψ (e γ) = E.comp (sectionLoop φ γ)) (γ : SeamedPath φ)
+    (a : Additive (HomotopyGroup (Fin 1) (SeamedPath φ) γ)) :
+    torusClassHom ψ (e γ) (Additive.ofMul (HomotopyGroup.map e rfl a.toMul)) =
+      ContinuousMap.singularHomologyMap ℤ 2 E (torusClassHom φ γ a) := by
+  -- `e` followed by the free loop of the section is the free loop of the section followed by `E`.
+  let P : C(C(Circle, MappingTorus φ), C(Circle, MappingTorus ψ)) :=
+    ⟨E.comp, ContinuousMap.continuous_postcomp _⟩
+  have hcomp : (sectionLoop ψ).comp e = P.comp (sectionLoop φ) := ContinuousMap.ext he
+  have hmap : HomotopyGroup.map (sectionLoop ψ) rfl (HomotopyGroup.map e rfl a.toMul) =
+      HomotopyGroup.map P (he γ).symm (HomotopyGroup.map (sectionLoop φ) rfl a.toMul) :=
+    (HomotopyGroup.map_comp_apply _ _ _ _ _).trans <|
+      (HomotopyGroup.map_congr hcomp _ _ _).trans (HomotopyGroup.map_comp_apply _ _ _ _ _).symm
+  -- The basepoint proofs `rfl` are only type-correct at default transparency, so the goal is
+  -- rewritten through `congrArg` rather than `rw`.
+  refine (torusClassHom_apply ψ _ _).trans <|
+    (congrArg (fun b ↦ freeLoopTorusClassHom (MappingTorus ψ) (sectionLoop ψ (e γ))
+      (Additive.ofMul b)) hmap).trans ?_
+  exact (freeLoopTorusClassHom_map E _ _).trans
+    (congrArg (ContinuousMap.singularHomologyMap ℤ 2 E) (torusClassHom_apply φ γ a).symm)
 
 /-- **The torus class of a reversed loop of seamed paths.** Reversing time turns a loop of
 `φ`-seamed paths at `γ` into a loop of `φ⁻¹`-seamed paths at the reversed path `γ⁻`

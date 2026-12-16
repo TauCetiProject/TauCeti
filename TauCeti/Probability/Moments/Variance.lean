@@ -20,11 +20,12 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -59,7 +60,8 @@ measure is a probability measure) tends to zero in measure when the variances te
 
 On a probability space, the standardized variable `(X - E[X]) / √Var[X]` has mean `0`, and second
 moment `1` when the variance is nonzero: these are the normalizations under which central and
-local limit theorems are stated.
+local limit theorems are stated. Its mean absolute deviation `E|X - E[X]|` is at most its standard
+deviation `√Var[X]`.
 
 ## Main statements
 
@@ -77,6 +79,8 @@ local limit theorems are stated.
   the squared `L²` norm of the projection onto `L²₀(P)` equals the variance.
 * `ProbabilityTheory.tendsto_variance_of_tendsto_eLpNorm_sub`: variance is continuous under
   L² convergence on a finite measure space.
+* `ProbabilityTheory.integral_sub_sq_eq_variance_add`: the bias–variance decomposition
+  `E (X - c)² = Var X + (E X - c)²` on a probability space.
 * `TauCeti.variance_eq_integral_sq_add`: the variance of a square-integrable function under a
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
 * `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
@@ -87,6 +91,9 @@ local limit theorems are stated.
   every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
 * `TauCeti.variance_indicator_one`: the indicator of a measurable set `s` has variance
   `μ s (1 - μ s)` under a probability measure.
+* `TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one`: on a finite
+  probability space with measurable singletons and no atom of full mass, some real function has
+  nonzero variance.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -131,6 +138,8 @@ local limit theorems are stated.
 * `TauCeti.integral_sub_integral_div_sqrt_variance` and
   `TauCeti.integral_sub_integral_div_sqrt_variance_sq`: the standardized variable
   `(X - E[X]) / √Var[X]` has mean `0` and, when the variance is nonzero, second moment `1`.
+* `TauCeti.integral_abs_sub_integral_le_sqrt_variance`: the mean absolute deviation is at most
+  the standard deviation, `E|X - E[X]| ≤ √Var[X]`.
 -/
 
 public section
@@ -207,6 +216,16 @@ theorem tendsto_variance_of_tendsto_eLpNorm_sub {α ι : Type*} [MeasurableSpace
     rw [← variance_congr hu.coeFn_toLp, variance_eq_norm_sub_const_sq,
       integral_congr_ae hu.coeFn_toLp]
   simpa only [← hvar] using (hLp.sub hconst).norm.pow 2
+
+/-- **The bias–variance decomposition.** On a probability space, the mean square deviation of a
+square-integrable real random variable `X` from a constant `c` is the variance of `X` plus the
+square of the bias `E X - c`. -/
+theorem integral_sub_sq_eq_variance_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (c : ℝ) :
+    ∫ ω, (X ω - c) ^ 2 ∂μ = variance X μ + (μ[X] - c) ^ 2 := by
+  rw [← variance_sub_const hX.aestronglyMeasurable c,
+    variance_eq_sub (X := fun ω ↦ X ω - c) (hX.sub (memLp_const c))]
+  simp [integral_sub (hX.integrable one_le_two) (integrable_const c)]
 
 end ProbabilityTheory
 
@@ -391,11 +410,12 @@ theorem variance_le_mul_variance_of_measureReal_le {Ω : Type*} [Finite Ω] [Mea
         (variance_sub_const Measurable.of_discrete.aestronglyMeasurable _).symm
     _ ≤ ∫ x, (X x - m) ^ 2 ∂μ :=
         variance_le_expectation_sq Measurable.of_discrete.aestronglyMeasurable
-    _ ≤ c * variance X ν := by
-        rw [variance_fintype, ← hm, integral_fintype Integrable.of_finite, Finset.mul_sum]
-        exact Finset.sum_le_sum fun x _ => by
-          simpa only [smul_eq_mul, mul_assoc] using
-            mul_le_mul_of_nonneg_right (h x) (sq_nonneg (X x - m))
+    _ ≤ c * ∫ x, (X x - m) ^ 2 ∂ν :=
+        μ.integral_le_mul_integral_of_measureReal_le ν Integrable.of_finite
+          (Filter.Eventually.of_forall fun x => sq_nonneg (X x - m)) h
+    _ = c * variance X ν := by
+        rw [variance_fintype, ← hm, integral_fintype Integrable.of_finite]
+        simp only [smul_eq_mul]
 
 /-- The indicator of a measurable set `s` has variance `μ s (1 - μ s)` under a probability
 measure `μ`. -/
@@ -409,6 +429,19 @@ theorem variance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
     (memLp_const (1 : ℝ)).indicator hs.nullMeasurableSet
   rw [variance_eq_sub hX, hsq, integral_indicator_one hs]
   ring
+
+/-- On a finite probability space with measurable singletons and no atom of full mass, some real
+function has nonzero variance: the indicator of a state of mass `p ∈ (0, 1)` has variance
+`p (1 - p)`. -/
+theorem exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one {Ω : Type*} [Finite Ω]
+    [MeasurableSpace Ω] [MeasurableSingletonClass Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    (h : ∀ x, μ.real {x} < 1) : ∃ f : Ω → ℝ, variance f μ ≠ 0 := by
+  let := Fintype.ofFinite Ω
+  obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+    (s := Finset.univ) (f := fun x => μ.real {x}) (by simp [sum_measureReal_singleton])
+  refine ⟨({x} : Set Ω).indicator 1, ?_⟩
+  rw [variance_indicator_one (measurableSet_singleton x)]
+  exact mul_ne_zero hx (sub_ne_zero.mpr (h x).ne')
 
 section EVarianceNeTop
 
@@ -517,6 +550,20 @@ theorem integral_sub_integral_div_sqrt_variance_sq {X : Ω → ℝ} (hX : AEMeas
   rw [integral_div, ← variance_eq_integral hX, Real.sq_sqrt (variance_nonneg _ _), div_self hvar]
 
 end VarianceNeZero
+
+/-- The mean absolute deviation of a square-integrable real random variable is at most its
+standard deviation: `E|X - E[X]| ≤ √Var[X]`. -/
+theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
+    ∫ ω, |X ω - μ[X]| ∂μ ≤ √Var[X; μ] := by
+  -- `(E |X - E X|)² ≤ E (X - E X)² = Var X`, since the variance of `|X - E X|` is nonnegative
+  have hZ : MemLp (fun ω ↦ |X ω - μ[X]|) 2 μ := (hX.sub (memLp_const _)).abs
+  have h := variance_nonneg (fun ω ↦ |X ω - μ[X]|) μ
+  rw [variance_eq_sub hZ] at h
+  simp only [Pi.pow_apply, sq_abs] at h
+  refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
+  rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
+  linarith
 
 end TauCeti
 

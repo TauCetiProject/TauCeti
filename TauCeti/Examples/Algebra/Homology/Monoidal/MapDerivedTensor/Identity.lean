@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Identity
 # Identity check for the canonical derived tensor comparison
 
 All three examples take the structural cochain comparison
-`TauCeti.identityCochainComparison.inv` as input. For this input, the identity functor's canonical
+`TauCeti.cochainTensorIdIso.hom` as input. For this input, the identity functor's canonical
 comparison agrees with the identifications induced by `mapDerivedCategoryIdIso`, using the named
 library identity law. Pointwise K-flat replacements, without a functorial choice, also verify its
 invertibility. The replacement check adapts
@@ -41,7 +41,7 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
 namespace TauCeti.Examples.DerivedTensorComparison
 
 example : IsIso ((𝟭 C).mapDerivedTensorComparison
-    (TauCeti.identityCochainComparison (C := C)).inv) := by
+    (TauCeti.cochainTensorIdIso (C := C)).hom) := by
   apply isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map
   intro K
   obtain ⟨P, f, hf, hP⟩ := K.exists_quasiIso_isKFlat_of_hasLeftResolutions
@@ -49,12 +49,12 @@ example : IsIso ((𝟭 C).mapDerivedTensorComparison
   exact CochainComplex.isKFlat_of_iso (K := P)
     ((mapHomologicalComplexIdIso C (.up ℤ)).app P).symm
 
-example : (𝟭 C).mapDerivedTensorComparison (TauCeti.identityCochainComparison (C := C)).inv =
-    (TauCeti.identityDerivedComparison (C := C)).hom :=
+example : (𝟭 C).mapDerivedTensorComparison (TauCeti.cochainTensorIdIso (C := C)).hom =
+    (TauCeti.derivedTensorIdIso (C := C)).hom :=
   mapDerivedTensorComparison_id
 
 -- The library instance also makes the canonical natural transformation available as an iso.
 example : (𝟭 C).derivedTensorOfMap ≅ (𝟭 C).mapDerivedTensor :=
-  asIso ((𝟭 C).mapDerivedTensorComparison (TauCeti.identityCochainComparison (C := C)).inv)
+  asIso ((𝟭 C).mapDerivedTensorComparison (TauCeti.cochainTensorIdIso (C := C)).hom)
 
 end TauCeti.Examples.DerivedTensorComparison

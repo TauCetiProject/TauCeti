@@ -320,8 +320,8 @@ theorem IsNondegenerate.eq_zero_of_integral_apply_deriv_floerOperator_eq_zero
           (fun _ x ↦ J.toEndomorphism x + q • Y x) Ks Kt u z : E)) 0 =
             (Y (u z) (Manifold.curveVelocity I (fun t ↦ u (z.1, t)) z.2 -
               σ.hamiltonianVectorField (Kt z) (u z)) : E) :=
-        HasDerivAt.deriv (F := E) (hasDerivAt_floerOperator_add_smul σ
-          (fun _ x ↦ J.toEndomorphism x) (fun _ x ↦ Y x) Ks Kt u z 0)
+        (hasDerivAt_floerOperator_add_smul σ
+          (fun _ x ↦ J.toEndomorphism x) (fun _ x ↦ Y x) Ks Kt u z 0).deriv
       simpa only [hd] using h Y hYc hYW hYJ
 
 end TauCeti.SmoothTwoForm

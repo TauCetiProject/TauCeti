@@ -26,14 +26,19 @@ group that respects these relations extends uniquely to a homomorphism out of `E
 form in which an endomorphism of `E(K)`, such as an exceptional isogeny of type `B₂`, `F₄` or `G₂`
 in its special characteristic, can be defined by its values on the root elements.
 
-The proof writes an element `g` of the kernel as `b n b'`, by the Bruhat decomposition
-`St = B̂ N̂ B̂` of the presented group
+The proof computes the kernel of Steinberg's homomorphism `ψ_D` to the points of every Chevalley
+datum `D` over a field. Write an element `g` of `St` whose image lies in the torus `T_D(K)` as
+`b n b'`, by the Bruhat decomposition `St = B̂ N̂ B̂` of the presented group
 (`exists_steinbergBorelSubgroup_mul_steinbergWeylSubgroup_mul_steinbergBorelSubgroup_eq`).
-The image of `n` then lies in the Borel subgroup and in the Weyl subgroup of `G_sc(t)`, hence in
-its torus, so `n` lies in the torus of `St`
-(`TauCeti.DynkinType.mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints`). Thus `g`
-lies in the Borel subgroup `B̂`, on which Steinberg's homomorphism is injective
-(`TauCeti.DynkinType.injOn_steinbergLift_steinbergBorelSubgroup`), and `g = 1`.
+The image of `n` then lies in the Borel subgroup and in the Weyl subgroup of `D`, hence in its
+torus, so `n` lies in the torus of `St`
+(`ChevalleyDatum.mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints`). Thus `g` lies
+in the Borel subgroup `B̂`, and is `u T(s)` with `u` in the positive subgroup `Û`; the image of `u`
+lies in `U_D(K) ∩ T_D(K) = 1`, and `ψ_D` is injective on `Û`, so `u = 1`. Hence the kernel of `ψ_D`
+consists of the torus elements `T(s)` whose parameter `s`, a character of the weight lattice `P`,
+is trivial on the character lattice `Λ(D)`, and the torus points of `D` lying in its elementary
+subgroup are exactly those whose parameter extends to `P`. For `G_sc(t)` the lattice `Λ(D)` is
+`P`, and the kernel is trivial.
 
 ## Main definitions
 
@@ -45,6 +50,14 @@ All declarations are in the namespace `TauCeti.DynkinType`.
 
 ## Main results
 
+* `ChevalleyDatum.steinbergLift_mem_range_torusPoints_iff`: over a field, an element of `St` maps
+  into the torus of a Chevalley datum exactly when it lies in the torus of `St`.
+* `ChevalleyDatum.ker_steinbergLift`: the kernel of Steinberg's homomorphism to a Chevalley datum
+  over a field.
+* `ChevalleyDatum.torusPoints_mem_elementarySubgroup_iff` and
+  `ChevalleyDatum.elementarySubgroup_inf_range_torusPoints`: over a field, the torus points of a
+  Chevalley datum lying in its elementary subgroup form the image of the full-weight
+  parametrization.
 * `steinbergLift_injective`: Steinberg's homomorphism to `G_sc(t)` is injective over a field.
 * `elementarySubgroupToGroup_rootSubgroupPoints`: the extension takes the prescribed values on the
   root elements.
@@ -67,6 +80,88 @@ universe u
 
 variable {t : DynkinType} {ht : t.Valid} {K : Type u} [Field K]
 
+namespace ChevalleyDatum
+
+variable (D : ChevalleyDatum t ht)
+
+/-! ## The kernel of Steinberg's homomorphism over a field -/
+
+/-- **Over a field, an element of `St` maps into the torus of a Chevalley datum exactly when it
+lies in the torus of `St`.** -/
+theorem steinbergLift_mem_range_torusPoints_iff {g : PresentedGroup (t.steinbergRelators ht K)} :
+    D.steinbergLift K g ∈ (D.torusPoints K).range ↔ g ∈ (t.steinbergTorus ht K).range := by
+  refine ⟨fun hg => ?_, fun ⟨s, hs⟩ => ⟨D.fullWeightTorusRestriction K s, by
+    rw [← hs, steinbergLift_steinbergTorus]⟩⟩
+  obtain ⟨b, hb, n, hn, b', hb', rfl⟩ :=
+    exists_steinbergBorelSubgroup_mul_steinbergWeylSubgroup_mul_steinbergBorelSubgroup_eq g
+  -- The image of `n` lies in the Borel subgroup of `D`, as `ψ(n) = ψ(b)⁻¹ ψ(b n b') ψ(b')⁻¹`.
+  have hnB : D.steinbergLift K n ∈ D.borelSubgroup K := by
+    have h : D.steinbergLift K n = (D.steinbergLift K b)⁻¹ * D.steinbergLift K (b * n * b') *
+        (D.steinbergLift K b')⁻¹ := by
+      simp only [map_mul]
+      group
+    rw [h]
+    exact mul_mem (mul_mem (inv_mem (D.steinbergLift_mem_borelSubgroup hb))
+      (D.range_torusPoints_le_borelSubgroup K hg)) (inv_mem (D.steinbergLift_mem_borelSubgroup hb'))
+  -- So it lies in `B_D(K) ∩ N_D(K) = T_D(K)`, and `n` lies in the torus of `St`.
+  obtain ⟨s, hs⟩ := D.mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints hn
+    ((D.mem_borelSubgroup_iff_mem_range_torusPoints_of_mem_weylSubgroup K
+      (D.steinbergLift_mem_weylSubgroup hn)).mp hnB)
+  -- Hence `b n b'` lies in the Borel subgroup of `St`: it is `u T(r)` with `u` positive.
+  obtain ⟨u, hu, r, hur⟩ := mem_steinbergBorelSubgroup_iff.mp
+    (mul_mem (mul_mem hb (range_steinbergTorus_le_steinbergBorelSubgroup t ht K ⟨s, hs⟩)) hb')
+  rw [← hur] at hg ⊢
+  -- The image of `u` lies in `U_D(K) ∩ T_D(K) = 1`, so `u = 1`.
+  have hu₁ : D.steinbergLift K u ∈ D.positivePoints K ⊓ (D.torusPoints K).range := by
+    refine ⟨D.steinbergLift_mem_positivePoints hu, ?_⟩
+    have h : D.steinbergLift K u = D.steinbergLift K (u * t.steinbergTorus ht K r) *
+        (D.steinbergLift K (t.steinbergTorus ht K r))⁻¹ := by
+      rw [map_mul, mul_inv_cancel_right]
+    rw [h, steinbergLift_steinbergTorus]
+    exact mul_mem hg ((D.torusPoints K).range.inv_mem ⟨_, rfl⟩)
+  rw [D.positivePoints_inf_range_torusPoints_eq_bot K, Subgroup.mem_bot, ← map_one
+    (D.steinbergLift K)] at hu₁
+  rw [D.injOn_steinbergLift_steinbergPositiveSubgroup K hu (one_mem _) hu₁, one_mul]
+  exact ⟨r, rfl⟩
+
+/-- **The kernel of Steinberg's homomorphism** to a Chevalley datum `D` over a field consists of
+the torus elements `T(s)` of `St` whose parameter `s`, a character of the weight lattice `P`, is
+trivial on `Λ(D)`. -/
+theorem ker_steinbergLift :
+    (D.steinbergLift K).ker = (D.fullWeightTorusRestriction K).ker.map (t.steinbergTorus ht K) := by
+  ext g
+  refine ⟨fun hg => ?_, ?_⟩
+  · rw [MonoidHom.mem_ker] at hg
+    obtain ⟨s, rfl⟩ := D.steinbergLift_mem_range_torusPoints_iff.mp (hg ▸ one_mem _)
+    refine ⟨s, MonoidHom.mem_ker.mpr (D.torusPoints_injective K ?_), rfl⟩
+    rw [map_one, ← hg, steinbergLift_steinbergTorus]
+  · rintro ⟨s, hs, rfl⟩
+    rw [MonoidHom.mem_ker, steinbergLift_steinbergTorus, MonoidHom.mem_ker.mp hs, map_one]
+
+/-- **Elementary torus points over a field**: a point `T_D(s)` of the actual torus lies in the
+elementary subgroup `E'_D(K)` exactly when its parameter `s` extends to a character of the full
+weight lattice. -/
+theorem torusPoints_mem_elementarySubgroup_iff (s : Fin t.rank → Kˣ) :
+    D.torusPoints K s ∈ D.elementarySubgroup K ↔ s ∈ (D.fullWeightTorusRestriction K).range := by
+  refine ⟨fun hs => ?_, D.torusPoints_mem_elementarySubgroup_of_mem_range K s⟩
+  obtain ⟨g, hg⟩ := D.range_steinbergLift K ▸ hs
+  obtain ⟨r, rfl⟩ := D.steinbergLift_mem_range_torusPoints_iff.mp ⟨s, hg.symm⟩
+  exact ⟨r, D.torusPoints_injective K (by rw [← steinbergLift_steinbergTorus, hg])⟩
+
+/-- **The elementary torus over a field**: `E'_D(K) ∩ T_D(K)` is the image of the full-weight
+parametrization, the subgroup generated by the coroot values `h_α(s)`. -/
+theorem elementarySubgroup_inf_range_torusPoints :
+    D.elementarySubgroup K ⊓ (D.torusPoints K).range =
+      ((D.torusPoints K).comp (D.fullWeightTorusRestriction K)).range := by
+  ext g
+  refine ⟨fun ⟨hg, s, hs⟩ => ?_, fun ⟨r, hr⟩ => ⟨?_, _, hr⟩⟩
+  · obtain ⟨r, rfl⟩ := (D.torusPoints_mem_elementarySubgroup_iff s).mp (hs ▸ hg)
+    exact ⟨r, hs⟩
+  · rw [← hr]
+    exact D.torusPoints_mem_elementarySubgroup_of_mem_range K _ ⟨r, rfl⟩
+
+end ChevalleyDatum
+
 variable (K) in
 /-- **Steinberg's theorem**: over a field `K`, Steinberg's homomorphism `X_γ(u) ↦ x_γ(u)` from the
 group presented by Steinberg's relations to the simply connected Chevalley group `G_sc(t)` is
@@ -74,32 +169,11 @@ injective. -/
 theorem steinbergLift_injective :
     Function.Injective ((t.scChevalleyDatum ht).steinbergLift K) := by
   refine (injective_iff_map_eq_one _).mpr fun g hg => ?_
-  obtain ⟨b, hb, n, hn, b', hb', rfl⟩ :=
-    exists_steinbergBorelSubgroup_mul_steinbergWeylSubgroup_mul_steinbergBorelSubgroup_eq g
-  have hmemB {x} (hx : x ∈ t.steinbergBorelSubgroup ht K) :
-      (t.scChevalleyDatum ht).steinbergLift K x ∈ (t.scChevalleyDatum ht).borelSubgroup K :=
-    map_steinbergLift_steinbergBorelSubgroup K ▸ Subgroup.mem_map_of_mem _ hx
-  -- The image of `n` lies in the Borel subgroup of `G_sc(t)`, as `ψ(n) = ψ(b)⁻¹ ψ(b')⁻¹`.
-  have hnB : (t.scChevalleyDatum ht).steinbergLift K n ∈
-      (t.scChevalleyDatum ht).borelSubgroup K := by
-    rw [map_mul, map_mul] at hg
-    have h : (t.scChevalleyDatum ht).steinbergLift K n =
-        ((t.scChevalleyDatum ht).steinbergLift K b)⁻¹ *
-          ((t.scChevalleyDatum ht).steinbergLift K b * (t.scChevalleyDatum ht).steinbergLift K n *
-            (t.scChevalleyDatum ht).steinbergLift K b') *
-          ((t.scChevalleyDatum ht).steinbergLift K b')⁻¹ := by
-      group
-    rw [h, hg, mul_one]
-    exact mul_mem (inv_mem (hmemB hb)) (inv_mem (hmemB hb'))
-  have hnW : (t.scChevalleyDatum ht).steinbergLift K n ∈ (t.scChevalleyDatum ht).weylSubgroup K :=
-    ChevalleyDatum.map_steinbergLift_steinbergWeylSubgroup K ▸ Subgroup.mem_map_of_mem _ hn
-  have hn' : n ∈ t.steinbergBorelSubgroup ht K :=
-    range_steinbergTorus_le_steinbergBorelSubgroup t ht K
-      (mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints hn
-        (((t.scChevalleyDatum ht).mem_borelSubgroup_iff_mem_range_torusPoints_of_mem_weylSubgroup
-          K hnW).mp hnB))
-  exact injOn_steinbergLift_steinbergBorelSubgroup K (mul_mem (mul_mem hb hn') hb') (one_mem _)
-    (by rw [hg, map_one])
+  have hg' : g ∈ ((t.scChevalleyDatum ht).steinbergLift K).ker := MonoidHom.mem_ker.mpr hg
+  rw [ChevalleyDatum.ker_steinbergLift] at hg'
+  obtain ⟨s, hs, rfl⟩ := hg'
+  rw [SetLike.mem_coe, MonoidHom.mem_ker, scChevalleyDatum_fullWeightTorusRestriction] at hs
+  rw [hs, map_one]
 
 variable (t ht K) in
 /-- **Steinberg's presentation of the elementary subgroup**: over a field `K`, Steinberg's

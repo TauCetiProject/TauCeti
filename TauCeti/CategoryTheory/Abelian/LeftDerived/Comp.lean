@@ -20,8 +20,9 @@ For additive functors `F : C ⥤ D`, `U : D ⥤ E`, and `G : C ⥤ E` between ab
 `CategoryTheory.Functor.rightDerivedCompIso` (with identity on the source category).
 
 The comparison is natural in compatible natural transformations `τ : F₁ ⟶ F₂` and `σ : G₁ ⟶ G₂`
-(`CategoryTheory.Functor.leftDerivedCompIso_naturality`), and on any projective resolution `P` of
-`X` it agrees with `U.mapHomologicalComplexCompHomologyFunctorIso` and
+(`CategoryTheory.Functor.leftDerivedCompIso_naturality`) and in the homology-preserving
+functor `U` (`CategoryTheory.Functor.leftDerivedCompIso_naturality_right`), and on any projective
+resolution `P` of `X` it agrees with `U.mapHomologicalComplexCompHomologyFunctorIso` and
 `Functor.mapHomologicalComplexCompIso e` (`leftDerivedCompIso_hom_app_projectiveResolution`).
 
 Dually, for `V : B ⥤ C` preserving homology and projective objects (for instance an equivalence of
@@ -146,6 +147,41 @@ theorem leftDerivedCompIso_naturality {F₁ F₂ : C ⥤ D} {G₁ G₂ : C ⥤ E
   have hhom := congrArg (fun f ↦ HomologicalComplex.homologyMap f n) hcomp
   simp only [HomologicalComplex.homologyMap_comp] at hhom
   rw [reassoc_of% hU, hhom]
+
+/-- Naturality of `leftDerivedCompIso` in the homology-preserving functor: for compatible natural
+transformations `σ : U₁ ⟶ U₂` and `τ : G₁ ⟶ G₂`, whiskering `LₙF` with `σ` corresponds to
+`Lₙτ`. -/
+@[reassoc]
+theorem leftDerivedCompIso_naturality_right (F : C ⥤ D) [F.Additive] {U₁ U₂ : D ⥤ E}
+    [U₁.Additive] [U₁.PreservesHomology] [U₂.Additive] [U₂.PreservesHomology]
+    {G₁ G₂ : C ⥤ E} [G₁.Additive] [G₂.Additive]
+    (e₁ : F ⋙ U₁ ≅ G₁) (e₂ : F ⋙ U₂ ≅ G₂) (σ : U₁ ⟶ U₂) (τ : G₁ ⟶ G₂)
+    (h : whiskerLeft F σ ≫ e₂.hom = e₁.hom ≫ τ) (n : ℕ) :
+    whiskerLeft (F.leftDerived n) σ ≫ (F.leftDerivedCompIso U₂ G₂ e₂ n).hom =
+      (F.leftDerivedCompIso U₁ G₁ e₁ n).hom ≫ NatTrans.leftDerived τ n := by
+  ext X
+  let P := projectiveResolution X
+  rw [← cancel_mono (P.isoLeftDerivedObj G₂ n).hom]
+  simp only [NatTrans.comp_app, whiskerLeft_app, assoc,
+    leftDerivedCompIso_hom_app_projectiveResolution,
+    ProjectiveResolution.leftDerived_app_comp_isoLeftDerivedObj_hom,
+    leftDerivedCompIso_hom_app_projectiveResolution_assoc]
+  -- Move `σ` past `U₁.map` and then past the homology comparison of `U₁` and `U₂`.
+  rw [← σ.naturality_assoc]
+  dsimp only [HomologicalComplex.homologyFunctor_obj]
+  rw [NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc]
+  -- It remains to compare the induced maps on homology, which holds already on complexes.
+  have hcomp :
+      (NatTrans.mapHomologicalComplex σ (.down ℕ)).app
+          ((F.mapHomologicalComplex (.down ℕ)).obj P.complex) ≫
+        (Functor.mapHomologicalComplexCompIso e₂ (.down ℕ)).hom.app P.complex =
+      (Functor.mapHomologicalComplexCompIso e₁ (.down ℕ)).hom.app P.complex ≫
+        (NatTrans.mapHomologicalComplex τ (.down ℕ)).app P.complex := by
+    ext i
+    simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
+      Functor.mapHomologicalComplexCompIso_hom_app_f]
+    exact NatTrans.congr_app h (P.complex.X i)
+  simp only [← HomologicalComplex.homologyMap_comp, hcomp]
 
 end Comp
 

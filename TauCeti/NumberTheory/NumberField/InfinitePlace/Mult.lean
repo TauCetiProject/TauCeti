@@ -5,33 +5,55 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Completion.Ramification
+public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
+import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
+import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # Multiplicities of infinite places in an extension
 
-Let `L / K` be an extension of number fields and `v` an infinite place of `K`. The multiplicities
-`m_w ∈ {1, 2}` of the infinite places `w ∣ v` of `L` add up to `m_v [L : K]`: above `v` the
-multiplicity is `m_w = m_v [L_w : K_v]` (`NumberField.InfinitePlace.mult_mul_finrank`), and the
-local degrees above `v` add up to `[L : K]` (`NumberField.InfinitePlace.sum_inertiaDeg_eq_finrank`).
+Let `L / K` be a finite extension of fields and `v` an infinite place of `K`. There are only
+finitely many infinite places `w ∣ v` of `L` (`NumberField.InfinitePlace.finite_placesOver`), and
+their multiplicities `m_w ∈ {1, 2}` compute the norm of `L / K` at `v`:
+`∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v` for every `y ∈ L`. Evaluating at `y = 2` shows that the
+multiplicities above `v` add up to `m_v [L : K]`. Neither formula needs `K` or `L` to be a number
+field, so both apply to the archimedean absolute values of any field with a finite extension, for
+instance in the base extension of a family of places satisfying the product formula.
 
-Grouping the infinite places of `L` by their restriction to `K` turns this into a product
-formula: for any function `g` on the infinite places of `K`,
+Both formulas come from the complex embeddings of `L`. An infinite place `w` is induced by exactly
+`m_w` complex embeddings, its embedding and the conjugate one
+(`NumberField.InfinitePlace.setOf_mk_eq`), and `w` lies over `v` exactly when these restrict to an
+embedding inducing `v`, that is, to the embedding `σ` of `v` or to its conjugate. Over each of
+these, the embeddings of `L` multiply to `σ (N_{L/K} y)` (Mathlib's
+`Algebra.norm_eq_prod_embeddings`, in the form `RingHom.apply_norm_eq_finprod_comp_algebraMap_eq`).
+
+Grouping the infinite places of `L` by their restriction to `K` turns the degree formula into a
+product formula for number fields: for any function `g` on the infinite places of `K`,
 `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`. This is the archimedean half of the comparison of
 heights computed over `K` and over `L`.
+
+The same grouping applies to the complex embeddings of a single number field: an infinite place
+`w` is the place of exactly `m_w` embeddings, so `∏_φ g(w_φ) = ∏_w g(w) ^ m_w`.
 
 ## Main results
 
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
+* `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
+  `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
 * `NumberField.InfinitePlace.sum_mult_eq_mult_mul_finrank`: `∑_{w ∣ v} m_w = m_v [L : K]`.
 * `NumberField.InfinitePlace.prod_comap_pow_mult`:
   `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`.
 * `NumberField.InfinitePlace.prod_placesAbove_pow_mult`: the same grouping over the places
   `NumberField.InfinitePlace.placesAbove L S` of `L` above a finite set `S` of places of `K`.
+* `NumberField.InfinitePlace.prod_comp_mk`: `∏_φ g(w_φ) = ∏_w g(w) ^ m_w` over the complex
+  embeddings `φ` of a number field.
 
 ## References
 
+* B. Conrad, *Chow's K/k-image and K/k-trace, and the Lang–Néron theorem*, Enseign. Math. 52
+  (2006), §8, pp. 28–29.
 * X. Wu, *Diophantine geometry, week 08: arithmetic heights* (2023), §2, Lemma 2.2.
 -/
 
@@ -49,22 +71,63 @@ theorem mem_placesOver {v : InfinitePlace K} {w : InfinitePlace L} :
     w ∈ v.placesOver L ↔ w.LiesOver v :=
   Iff.rfl
 
-variable [NumberField K] [NumberField L]
+/-! ### Infinite places above a place of an arbitrary field -/
 
-omit [NumberField K] in
+/-- A complex embedding of `L` induces an infinite place over `v` exactly when its restriction
+to `K` induces `v`. -/
+theorem setOf_mk_comp_algebraMap_eq (v : InfinitePlace K) :
+    {τ : L →+* ℂ | mk (τ.comp (algebraMap K L)) = v} =
+      ⋃ w ∈ v.placesOver L, {τ : L →+* ℂ | mk τ = w} := by
+  ext τ
+  simp [liesOver_iff_comap_eq, comap_mk]
+
+/-- **The norm at an infinite place.** For a finite extension `L / K` of arbitrary fields, an
+infinite place `v` of `K` and `y ∈ L`, the product over the infinite places `w ∣ v` of
+`w(y) ^ m_w` is `v(N_{L/K} y) ^ m_v`, where `m` denotes the multiplicity of a place (two for a
+complex place and one for a real one). -/
+theorem prod_placesOver_pow_mult_eq_apply_norm [FiniteDimensional K L] (v : InfinitePlace K)
+    [Fintype (v.placesOver L)] (y : L) :
+    ∏ w ∈ (v.placesOver L).toFinset, w y ^ w.mult = v (Algebra.norm K y) ^ v.mult := by
+  have : CharZero K := v.embedding.charZero
+  have hfin (σ : K →+* ℂ) := ComplexEmbedding.finite_setOf_comp_algebraMap_eq L σ
+  -- Over each embedding `σ` of `K`, the norms of the embeddings above it multiply to `‖σ (N y)‖`.
+  have hnorm (σ : K →+* ℂ) :
+      ∏ᶠ τ ∈ {τ : L →+* ℂ | τ.comp (algebraMap K L) = σ}, ‖τ y‖ = ‖σ (Algebra.norm K y)‖ := by
+    rw [σ.apply_norm_eq_finprod_comp_algebraMap_eq]
+    exact ((normHom : ℂ →*₀ ℝ).toMonoidHom.map_finprod_mem _ (hfin σ)).symm
+  -- Both sides are the product of `‖τ y‖` over the embeddings `τ` of `L` inducing a place over `v`,
+  -- grouped by the place `mk τ` of `L` on the left and by the restriction of `τ` to `K` on the
+  -- right.
+  rw [← finprod_mem_eq_toFinset_prod,
+    ← finprod_mem_congr rfl fun w _ ↦ finprod_mem_setOf_mk_eq_norm_apply w y,
+    ← finprod_mem_biUnion (t := fun w ↦ {τ : L →+* ℂ | mk τ = w})
+      (Set.pairwiseDisjoint_fiber mk _) (finite_placesOver v) fun w _ ↦
+        setOf_mk_eq w ▸ Set.toFinite _,
+    ← setOf_mk_comp_algebraMap_eq, ← finprod_mem_setOf_mk_eq_norm_apply v,
+    ← finprod_mem_congr rfl fun σ _ ↦ hnorm σ,
+    ← finprod_mem_biUnion (t := fun σ ↦ {τ : L →+* ℂ | τ.comp (algebraMap K L) = σ})
+      (Set.pairwiseDisjoint_fiber _ _) (setOf_mk_eq v ▸ Set.toFinite _) fun σ _ ↦ hfin σ]
+  congr 1
+  ext τ
+  simp
+
 variable (L) in
-open scoped Classical in
 /-- The multiplicities of the infinite places of `L` above an infinite place `v` of `K` add up to
 the multiplicity of `v` times `[L : K]`. -/
-theorem sum_mult_eq_mult_mul_finrank (v : InfinitePlace K) :
-    ∑ w ∈ v.placesOver L, w.mult = v.mult * finrank K L := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := NumberField.of_tower ℚ L K
-  rw [← sum_inertiaDeg_eq_finrank K L v, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun w hw ↦ ?_
-  have : w.LiesOver v := by simpa using hw
-  let := AbsoluteValue.Completion.algebraOfLiesOver v.val w.val
-  rw [inertiaDeg_eq_finrank, mult_mul_finrank]
+theorem sum_mult_eq_mult_mul_finrank [FiniteDimensional K L] (v : InfinitePlace K)
+    [Fintype (v.placesOver L)] :
+    ∑ w ∈ (v.placesOver L).toFinset, w.mult = v.mult * finrank K L := by
+  -- Evaluate the norm formula at `2`, where every infinite place takes the value `2`.
+  have h := prod_placesOver_pow_mult_eq_apply_norm v (algebraMap K L (2 : ℕ))
+  rw [Algebra.norm_algebraMap, map_pow, v.map_natCast, ← pow_mul,
+    Finset.prod_congr rfl fun w _ ↦ by rw [map_natCast, w.map_natCast],
+    Finset.prod_pow_eq_pow_sum] at h
+  rw [mul_comm]
+  exact Nat.pow_right_injective le_rfl (by exact_mod_cast h)
+
+/-! ### Number fields -/
+
+variable [NumberField K] [NumberField L]
 
 /-- Grouping the infinite places of `L` by their restriction to `K`: a product over the infinite
 places `w` of `L` of `g (w|_K) ^ m_w` is the product over the infinite places `v` of `K` of
@@ -105,6 +168,8 @@ theorem prod_placesAbove_pow_mult {M : Type*} [CommMonoid M] (S : Finset (Infini
     (hfg : ∀ v ∈ S, ∀ w : InfinitePlace L, w.LiesOver v → f w = g v) :
     ∏ w ∈ placesAbove L S, f w ^ w.mult = (∏ v ∈ S, g v ^ v.mult) ^ finrank K L := by
   classical
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
   rw [← Finset.prod_fiberwise_of_maps_to (g := fun w : InfinitePlace L ↦ w.comap (algebraMap K L))
     (t := S) fun w hw ↦ by simpa [placesAbove] using hw, ← Finset.prod_pow]
   refine Finset.prod_congr rfl fun v hv ↦ ?_
@@ -117,5 +182,16 @@ theorem prod_placesAbove_pow_mult {M : Type*} [CommMonoid M] (S : Finset (Infini
   rw [hfib, ← pow_mul, ← sum_mult_eq_mult_mul_finrank L v, ← Finset.prod_pow_eq_pow_sum]
   refine Finset.prod_congr (by ext; simp) fun w hw ↦ ?_
   rw [hfg v hv w (by simpa using hw)]
+
+/-- Grouping the complex embeddings of a number field by their infinite place: since the place `w`
+comes from exactly `m_w` embeddings, a product over the embeddings `φ` of `g (w_φ)` is the
+product over the infinite places `w` of `g w ^ m_w`. -/
+theorem prod_comp_mk {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
+    ∏ φ : K →+* ℂ, g (mk φ) = ∏ w : InfinitePlace K, g w ^ w.mult := by
+  classical
+  rw [← Finset.prod_fiberwise Finset.univ mk]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  rw [Finset.prod_congr rfl fun φ hφ ↦ congrArg g (Finset.mem_filter.1 hφ).2, Finset.prod_const,
+    card_filter_mk_eq]
 
 end NumberField.InfinitePlace

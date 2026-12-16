@@ -27,8 +27,8 @@ open scoped Polynomial.Bivariate
 
 namespace Polynomial
 
-/-- A monic polynomial of degree at most `n + 1` vanishing on the graph of the `n`th
-power map and its transpose is the product of their equations for `n ≠ 1`, including `n = 0`. -/
+/-- For `p ≠ 1`, a monic polynomial of degree at most `p + 1` that vanishes on the graph
+of the `p`th power map and its transpose equals the product of their equations. -/
 theorem eq_mul_of_aevalAeval_X_pow_eq_zero {R : Type*} [CommRing R] {P : R[X][Y]} {p : ℕ}
     (hp₁ : p ≠ 1) (hP : P.Monic) (hd : P.natDegree ≤ p + 1)
     (h₁ : aevalAeval (X : R[X]) (X ^ p) P = 0)

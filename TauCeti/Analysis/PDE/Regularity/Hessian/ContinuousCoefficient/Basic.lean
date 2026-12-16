@@ -39,7 +39,7 @@ The interior estimate on balls
 (`TauCeti.PDE.exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq`)
 gives constants `C₀` and `δ > 0`, depending only on `n` and `p`. By continuity of `a`, every
 `x ∈ K` is the centre of a ball `B(x, 2rₓ) ⊆ Ω` on which `|aᵢⱼ - aᵢⱼ(x)| ≤ δ λₓ`
-(`ContinuousAt.exists_ball_subset_forall_abs_sub_le`), so the ball
+(`ContinuousAt.exists_ball_subset_forall_dist_lt`), so the ball
 estimate with the coefficients frozen at `A = a(x)` bounds `‖D²u‖_{Lᵖ(B(x, rₓ))}` by `f` and `u`,
 the bounds `β` and `γ` on `b` and `c` entering its constant.
 By compactness finitely many of the balls `B(x, rₓ)` cover `K`, and the `Lᵖ` norm on `K` is at
@@ -201,10 +201,10 @@ theorem exists_lpNorm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_
   choose! lam hlam hA using hell
   have hsmall : ∀ x ∈ K, ∃ r : ℝ, 0 < r ∧ ball x (2 * r) ⊆ Omega ∧
       ∀ y ∈ ball x (2 * r), ∀ i j, |a y i j - a x i j| ≤ δ * lam x := fun x hx => by
-    obtain ⟨ρ, hρ, hρΩ, hρa⟩ := (hcont x hx).exists_ball_subset_forall_abs_sub_le
+    obtain ⟨ρ, hρ, hρΩ, hρa⟩ := (hcont x hx).exists_ball_subset_forall_dist_lt
       (Omega.isOpen.mem_nhds (hKΩ hx)) (mul_pos hδ (hlam x hx))
     rw [← mul_div_cancel₀ ρ two_ne_zero] at hρΩ hρa
-    exact ⟨ρ / 2, half_pos hρ, hρΩ, hρa⟩
+    exact ⟨ρ / 2, half_pos hρ, hρΩ, fun y hy i j => (Real.dist_eq _ _ ▸ hρa y hy i j).le⟩
   choose! r hr hrΩ hosc using hsmall
   obtain ⟨t, htK, hcover⟩ :=
     hK.elim_nhds_subcover (fun x => ball x (r x)) fun x hx => ball_mem_nhds x (hr x hx)

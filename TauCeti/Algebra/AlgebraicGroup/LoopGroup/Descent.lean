@@ -188,6 +188,12 @@ theorem loopFaithfullyFlatDescentMulEquiv_apply (f : WithConv (H →ₐ[k] R⟦�
     HahnSeries.mapRingHom_apply]
   rfl
 
+/-- The faithfully flat descent equivalence for loops is base change of loops along `R → S`. -/
+theorem coe_loopFaithfullyFlatDescentMulEquiv_apply (f : WithConv (H →ₐ[k] R⟦Γ⟧)) :
+    (loopFaithfullyFlatDescentMulEquiv k Γ R S f : WithConv (H →ₐ[k] S⟦Γ⟧)) =
+      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := Γ) (IsScalarTower.toAlgHom k R S)) f := by
+  rw [loopFaithfullyFlatDescentMulEquiv, MulEquiv.ofBijective_apply, coe_loopDescentHom_apply]
+
 end Descent
 
 section Pi
@@ -212,6 +218,14 @@ theorem loopPiMulEquiv_apply (g : WithConv (H →ₐ[k] (∀ i, A i)⟦Γ⟧)) (
   rw [loopPiMulEquiv, MulEquiv.trans_apply, AlgHom.piValueMulEquiv_apply,
     AlgEquiv.mapValueMulEquiv_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
     AlgEquiv.coe_toAlgHom, HahnSeries.piAlgEquiv_apply]
+
+/-- The `i`-th component of a loop over a product is its base change along the projection to
+`A i`. -/
+theorem loopPiMulEquiv_apply_eq_mapValue (g : WithConv (H →ₐ[k] (∀ i, A i)⟦Γ⟧)) (i : ι) :
+    loopPiMulEquiv k Γ A g i =
+      AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := Γ) (Pi.evalAlgHom k A i)) g := by
+  ext h n
+  simp [AlgHom.mapValue_apply]
 
 /-- A family of loops over the factors assembles to the loop over the product whose coefficients
 are the families of coefficients. -/

@@ -8,10 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.MeasureTheory.Function.Lp.ProdLp
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Weak compactness in `Lᵖ(ν; W^{1,q}_σ)`
@@ -48,6 +51,8 @@ such as the energy bound in `L^∞(a, b; L²)`, pass to weak limits
 * `TauCeti.SolenoidalW1p.surjective_inclusionInDoubleDual_Lp`: `Lᵖ(ν; W^{1,q}_σ(E))` is reflexive.
 * `TauCeti.SolenoidalW1p.tendsto_subseq_toWeakSpace_of_eLpNorm_le`: a sequence bounded in
   `Lᵖ(ν; W^{1,q}_σ(E))` has a weakly convergent subsequence.
+* `TauCeti.SolenoidalW1p.norm_weakFDerivL_le_of_tendsto`: bounds on the gradient pass to limits in
+  `L²(E; E)` of fields in `H¹_σ(E)`.
 
 ## References
 
@@ -177,6 +182,46 @@ theorem tendsto_subseq_toWeakSpace_of_eLpNorm_le {α : Type*} [MeasurableSpace �
   obtain ⟨g, φ, hφ, hlim⟩ := tendsto_subseq_toWeakSpace_of_isBounded
     (surjective_inclusionInDoubleDual_Lp E q μ ν hp hp_top hq hq_top) hb
   exact ⟨g, Lp.memLp g, φ, hφ, by rwa [Lp.toLp_coeFn]⟩
+
+/-- **The gradient bound passes to strong limits.** Let `wₙ → W` in `L²(E; E)`, with `wₙ` and `W`
+in `H¹_σ(E)`. If `‖∇wₙ‖₂ ≤ C` for infinitely many `n`, then `‖∇W‖₂ ≤ C`: these `wₙ` are bounded in
+`H¹_σ`, a weak limit point of them is `W`, and the norm of the gradient is weakly lower
+semicontinuous. -/
+theorem norm_weakFDerivL_le_of_tendsto [BorelSpace E] {W : SolenoidalW1p E 2 μ}
+    {w : ℕ → SolenoidalW1p E 2 μ}
+    (hw : Tendsto (fun n ↦ (toLpL E 2 μ (w n) : Lp E 2 μ)) atTop (𝓝 (toLpL E 2 μ W : Lp E 2 μ)))
+    {C : ℝ} (hC : ∃ᶠ n in atTop, ‖weakFDerivL E 2 μ (w n)‖ ≤ C) :
+    ‖weakFDerivL E 2 μ W‖ ≤ C := by
+  obtain ⟨ψ, hψ, hψC⟩ := extraction_of_frequently_atTop hC
+  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1
+    (Metric.isBounded_range_of_tendsto _ (hw.comp hψ.tendsto_atTop))
+  -- These fields are bounded in `H¹_σ`.
+  have hbdd : Bornology.IsBounded (Set.range fun n ↦ w (ψ n)) := by
+    refine isBounded_iff_forall_norm_le.2 ⟨B + C, ?_⟩
+    rintro _ ⟨n, rfl⟩
+    have h := norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (w (ψ n))
+    have h₁ : ‖toLpL E 2 μ (w (ψ n))‖ ≤ B := by
+      rw [← Submodule.norm_coe]
+      exact hB _ ⟨n, rfl⟩
+    have h₂ := hψC n
+    have h₃ := norm_nonneg (toLpL E 2 μ (w (ψ n)))
+    have h₄ := norm_nonneg (weakFDerivL E 2 μ (w (ψ n)))
+    nlinarith [norm_nonneg (w (ψ n))]
+  obtain ⟨z, χ, hχ, hz⟩ := tendsto_subseq_toWeakSpace_of_isBounded
+    (surjective_inclusionInDoubleDual E 2 μ ENNReal.one_lt_two ENNReal.ofNat_ne_top) hbdd
+  -- The weak limit point is `W`: the two have the same values under every functional on `L²`.
+  have hzW : z = W := by
+    refine toLpL_injective (Subtype.ext ((SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2
+      fun g ↦ ?_))
+    have h₁ := tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hz
+      (g.comp ((Submodule.subtypeL _).comp (toLpL E 2 μ)))
+    simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at h₁
+    exact tendsto_nhds_unique h₁
+      ((g.continuous.tendsto _).comp (hw.comp (hψ.comp hχ).tendsto_atTop))
+  have hclosed := (ContinuousLinearMap.lowerSemicontinuous_comp_norm_comp_toWeakSpace_symm
+    (𝕜 := ℝ) (weakFDerivL E 2 μ) monotoneOn_id
+      continuous_id.lowerSemicontinuous).isClosed_preimage C
+  simpa [hzW] using hclosed.mem_of_tendsto hz (.of_forall fun n ↦ by simpa using hψC (χ n))
 
 end SolenoidalW1p
 

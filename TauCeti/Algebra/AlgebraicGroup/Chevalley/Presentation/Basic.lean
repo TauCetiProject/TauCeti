@@ -466,6 +466,11 @@ theorem range_steinbergLift : (D.steinbergLift A).range = D.elementarySubgroup A
   simp only [Set.mem_range, Function.comp_apply, Prod.exists, steinbergLift_of, Set.mem_iUnion]
   exact ⟨fun ⟨γ, a, h⟩ => ⟨γ, ofAdd a, h⟩, fun ⟨γ, a, h⟩ => ⟨γ, a.toAdd, h⟩⟩
 
+/-- Steinberg's homomorphism takes values in the elementary subgroup. -/
+theorem steinbergLift_mem_elementarySubgroup (g : PresentedGroup (t.steinbergRelators ht A)) :
+    D.steinbergLift A g ∈ D.elementarySubgroup A :=
+  D.range_steinbergLift A ▸ ⟨g, rfl⟩
+
 end ChevalleyDatum
 
 end TauCeti.DynkinType

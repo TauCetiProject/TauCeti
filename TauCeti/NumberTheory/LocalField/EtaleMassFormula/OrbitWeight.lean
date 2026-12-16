@@ -25,6 +25,10 @@ for a trivial action it is zero. No continuity is required here: the subextensio
 exponent is already totalized to zero on infinite extensions. The finite-support sum is likewise
 zero if infinitely many orbits have nonzero weight.
 
+`TauCeti.subgroupOrbitDiscriminantExponent` is the same weight for an action of a subgroup of
+`Gal(SeparableClosure K / K)`, still measured over `K`; it weighs Galois sets over an intermediate
+field.
+
 ## References
 
 * M. Bhargava, *Mass formulae for extensions of local fields, and conjectures on the density of
@@ -202,5 +206,23 @@ theorem orbitDiscriminantExponent_sigma {ι : Type*} [Fintype ι] {Y : ι → Ty
   rw [discriminantExponent_fixedField_stabilizer_out K
     (x := Sigma.mk i ω.out) (by simp [E, ← MulAction.orbitRelQuotientSigmaEquiv_symm_mk]),
     MulAction.stabilizer_sigma_mk]
+
+/-- The **subgroup orbit discriminant exponent**: for an action of a subgroup `H` of
+`Gal(SeparableClosure K / K)`, the sum over the `H`-orbits of the discriminant exponents over `K`
+of the fields fixed by point stabilizers, each stabilizer read as a subgroup of
+`Gal(SeparableClosure K / K)`. For `H` the fixing subgroup of an intermediate field `L`, this is
+the discriminant weight over `K` of a Galois set over `L`. -/
+def subgroupOrbitDiscriminantExponent (H : Subgroup Gal(SeparableClosure K/K)) (X : Type*)
+    [MulAction H X] : ℕ :=
+  ∑ᶠ ω : orbitRel.Quotient H X,
+    (IntermediateField.fixedField ((stabilizer H ω.out).map H.subtype)).discriminantExponent
+
+/-- The defining finite-support sum for the subgroup orbit discriminant exponent. -/
+theorem subgroupOrbitDiscriminantExponent_def (H : Subgroup Gal(SeparableClosure K/K))
+    (X : Type*) [MulAction H X] :
+    subgroupOrbitDiscriminantExponent K H X =
+      ∑ᶠ ω : orbitRel.Quotient H X,
+        (IntermediateField.fixedField ((stabilizer H ω.out).map H.subtype)).discriminantExponent :=
+  (rfl)
 
 end TauCeti

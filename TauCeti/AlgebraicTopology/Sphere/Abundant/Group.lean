@@ -164,7 +164,7 @@ theorem isAbundantWithTwoSpheres_of_homologyMap_const_ne (b : G)
     {α : ((TopCat.toSSet.obj (TopCat.of (BasedMap Sphere2 G Sphere2.north 1))).homology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) 0 : ModuleCat.{0} ℤ)}
     (hα : (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom
-      (ContinuousMap.const (BasedMap Sphere2 G Sphere2.north 1) ⟨1, ContinuousMap.one_apply _⟩)))
+      (ContinuousMap.const (BasedMap Sphere2 G Sphere2.north 1) ⟨1, one_apply _⟩)))
         (ModuleCat.of ℤ (ULift.{0} ℤ)) 0).hom α ≠ α) :
     IsAbundantWithTwoSpheres G n b := by
   refine isAbundantWithTwoSpheres_of_livesOverFundamentalClass_sub
@@ -183,7 +183,7 @@ theorem isAbundantWithTwoSpheres_of_not_isAspherical [PathConnectedSpace G] (b :
     (hG : ¬IsAspherical G 1) : IsAbundantWithTwoSpheres G n b := by
   let R := ModuleCat.of ℤ (ULift.{0} ℤ)
   let Y := BasedMap Sphere2 G Sphere2.north 1
-  let y₀ : Y := ⟨1, ContinuousMap.one_apply _⟩
+  let y₀ : Y := ⟨1, one_apply _⟩
   by_cases h₂ : Subsingleton (π_ 2 G 1)
   · -- By Lemma 3.41 of the source the double loop space of `G` has a nonzero integral homology
     -- class of positive degree, to which `isAbundantWithTwoSpheres_of_ne_zero` applies.

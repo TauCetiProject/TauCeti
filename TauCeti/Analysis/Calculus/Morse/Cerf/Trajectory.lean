@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Morse.Prod
 -- Private: used only inside proofs.
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Analysis.Convex.Deriv
@@ -253,10 +254,6 @@ theorem exists_pos_eventually_setOf_fderiv_separatedSum_eq_zero_and_isIntegralCu
     exists_setOf_deriv_eq_zero_eq_pair_and_isIntegralCurve hr hC hconv hl hu hneg
   have hdiff (a : ℝ) (ha : a ∈ Ioo (x - r) (x + r)) : DifferentiableAt ℝ (g s) a :=
     (hC a (Ioo_subset_Icc_self ha)).differentiableAt (by norm_num)
-  -- On the line, the differential vanishes exactly when the derivative does.
-  have hfderiv (a : ℝ) : fderiv ℝ (g s) a = 0 ↔ deriv (g s) a = 0 := by
-    rw [← toSpanSingleton_deriv]
-    exact ⟨fun h ↦ by simpa using congrArg (· 1) h, fun h ↦ by simp [h]⟩
   have hpq : p ∈ Ioo (x - r) (x + r) ∧ deriv (g s) p = 0 ∧ q ∈ Ioo (x - r) (x + r) ∧
       deriv (g s) q = 0 := by
     have hp' : p ∈ {y ∈ Ioo (x - r) (x + r) | deriv (g s) y = 0} := hset ▸ Or.inl rfl
@@ -282,14 +279,15 @@ theorem exists_pos_eventually_setOf_fderiv_separatedSum_eq_zero_and_isIntegralCu
     ext z
     constructor
     · rintro ⟨hz, hz0⟩
-      rw [fderiv_separatedSum_eq_zero_iff (hdiff _ hz) (hQ _), hfderiv] at hz0
+      rw [fderiv_separatedSum_eq_zero_iff (hdiff _ hz) (hQ _),
+        fderiv_eq_zero_iff_deriv_eq_zero] at hz0
       have hz' : z.fst ∈ ({p, q} : Set ℝ) := hset ▸ ⟨hz, hz0.1⟩
       exact ⟨hz', hz0.2⟩
     · rintro ⟨hz | hz, hz0⟩
       · exact ⟨hz ▸ hpI, (fderiv_separatedSum_eq_zero_iff (hdiff _ (hz ▸ hpI)) (hQ _)).2
-          ⟨(hfderiv _).2 (hz ▸ hp0), hz0⟩⟩
+          ⟨fderiv_eq_zero_iff_deriv_eq_zero.2 (hz ▸ hp0), hz0⟩⟩
       · exact ⟨hz ▸ hqI, (fderiv_separatedSum_eq_zero_iff (hdiff _ (hz ▸ hqI)) (hQ _)).2
-          ⟨(hfderiv _).2 (hz ▸ hq0), hz0⟩⟩
+          ⟨fderiv_eq_zero_iff_deriv_eq_zero.2 (hz ▸ hq0), hz0⟩⟩
   · -- The trajectory `σ ↦ (γ σ, b)`.
     exact hγ.separatedSum (isIntegralCurve_const_neg_gradient_iff.2 (gradient_eq_zero_iff.2 hb))
       hγd fun _ ↦ hQ _

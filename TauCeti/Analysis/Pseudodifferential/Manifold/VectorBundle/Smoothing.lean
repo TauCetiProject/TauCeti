@@ -57,6 +57,8 @@ operator between the bundles and `f`, `g` are smooth functions with disjoint sup
 * `TauCeti.exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection`,
   `TauCeti.isSmoothing_of_quantizeSchwartzValue_eq_apply_chartCutoffSection`: the chart
   compressions of an operator of order `-∞` are quantizations of smoothing symbols.
+* `sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`, in the namespace
+  `OpenPartialHomeomorph`: chart quantizations of smoothing symbols have order `-∞`.
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_quantizeSchwartzValue_eq`: an
   operator localized in a chart with a smoothing chart symbol has order `-∞`.
 * `TauCeti.smul_mem_sectionSmoothingPseudodifferentialOperators`,
@@ -85,10 +87,8 @@ public section
 
 noncomputable section
 
-open Bundle Set
+open Bundle Set TauCeti
 open scoped ContDiff Distributions Manifold SchwartzMap Topology
-
-namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -101,6 +101,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
+namespace TauCeti
 
 /-! ### Operators of order `-∞` -/
 
@@ -254,6 +255,36 @@ theorem isSmoothing_of_quantizeSchwartzValue_eq_apply_chartCutoffSection
       funext fun y ↦ (hrq u y).trans (ha u y).symm
   exact hr.of_coefficient_eq hcoeff.symm
 
+end TauCeti
+
+namespace OpenPartialHomeomorph
+
+/-- **Chart quantizations of smoothing symbols have order `-∞`.** If the full symbol of the
+classical symbol `a` is smoothing, then its chart quantization by cutoffs `φ`, `ψ` in a chart and
+frames of `E` and `F` has order `-∞` between the bundles. -/
+theorem sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hφ : e.symm '' tsupport φ ⊆ t'.baseSet)
+    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) {m : ℝ} {a : ClassicalSymbol n V W m}
+    (ha : a.toSymbol.IsSmoothing) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ a ∈
+      sectionSmoothingPseudodifferentialOperators := by
+  refine mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun μ ↦ ?_
+  -- In order `μ`, `a` has the full symbol of a classical symbol `b` of order `μ`.
+  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha μ
+  rw [e.sectionChartQuantization_congr he t t' φ ψ hφ hψ a
+    (b := ClassicalSymbol.ofIsSmoothing b (ha.of_coefficient_eq hb))
+    (by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb])]
+  exact e.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators he _ _ _ _ _ _ _
+
+end OpenPartialHomeomorph
+
+namespace TauCeti
+
 /-- **An operator localized in a chart with a smoothing chart symbol has order `-∞`.** Let `e` be a
 chart whose source lies in the base sets of trivializations `t` of `E` and `t'` of `F`, and let
 `P` be an operator between the bundles equal to its localization `s ↦ φ · P (ψ s)` by cutoffs `φ`
@@ -281,14 +312,12 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_quantizeSchwartzValue
     φ.hasCompactSupport.isCompact φ.tsupport_subset
   obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     ψ.hasCompactSupport.isCompact ψ.tsupport_subset
-  refine mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m' ↦ ?_
-  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha m'
-  have hb' : b.IsSmoothing := ha.of_coefficient_eq hb
   rw [← hP, ← e.sectionChartQuantization_eq_smul_comp_comp_smul he t t' hE hF
-    (a := ClassicalSymbol.ofIsSmoothing b hb')
-    (fun u y ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop])
+    (a := ClassicalSymbol.ofIsSmoothing a ha)
+    (fun u y ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hop])
     (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
-  exact e.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators he _ _ _ _ _ _ _
+  exact e.sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators he t t' _ _ _ _
+    (by rwa [ClassicalSymbol.toSymbol_ofIsSmoothing])
 
 /-! ### Pseudolocality -/
 
