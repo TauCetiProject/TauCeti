@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Copy
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Charpoly
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Copy
 
 /-!
 # Characteristic polynomials of a graph and a spanning subgraph beyond the index
@@ -17,7 +17,8 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Charpoly
 Write `χ_G(x) = det(x I - A)` for the real characteristic polynomial of the adjacency matrix of a
 finite simple graph `G`, and `θ₁(G)` for its index, the largest adjacency eigenvalue. Since
 `χ_G = ∏_θ (X - θ)` over the adjacency spectrum, `χ_G` vanishes at `θ₁(G)` and is nonnegative,
-indeed positive, beyond it.
+indeed positive, beyond it (`SimpleGraph.eval_charpoly_adjMatrix_nonneg`,
+`SimpleGraph.eval_charpoly_adjMatrix_pos`).
 
 If `H ≤ G` is a spanning subgraph on the same vertex type, then `χ_H(x) ≥ χ_G(x)` for every
 `x ≥ θ₁(G)`, and the difference `χ_H - χ_G` is nondecreasing on `[θ₁(G), ∞)`. If moreover `G` is
@@ -28,9 +29,6 @@ graph `G`.
 
 ## Main results
 
-* `SimpleGraph.eval_charpoly_adjMatrix_largestEigenvalue`: `χ_G(θ₁(G)) = 0`.
-* `SimpleGraph.eval_charpoly_adjMatrix_nonneg`, `SimpleGraph.eval_charpoly_adjMatrix_pos`:
-  `χ_G(x) ≥ 0` for `x ≥ θ₁(G)`, and `χ_G(x) > 0` for `x > θ₁(G)`.
 * `SimpleGraph.monotoneOn_eval_charpoly_adjMatrix_sub`: for `H ≤ G`, `x ↦ χ_H(x) - χ_G(x)` is
   monotone on `[θ₁(G), ∞)`.
 * `SimpleGraph.eval_charpoly_adjMatrix_le`: for `H ≤ G` and `x ≥ θ₁(G)`, `χ_G(x) ≤ χ_H(x)`.
@@ -42,12 +40,13 @@ graph `G`.
 The weak inequality is proved by strong induction on the number of vertices, for all graphs at
 once. By `SimpleGraph.derivative_charpoly_adjMatrix`, the derivative of `χ_H - χ_G` is
 `∑_v (χ_{H - v} - χ_{G - v})`, where `G - v` is the graph induced on `{v}ᶜ`. Every adjacency
-eigenvalue of `G - v` is at most `θ₁(G)` by interlacing, and `H - v ≤ G - v`, so by induction each
-summand is nonnegative on `[θ₁(G), ∞)` and the difference is monotone there. At `θ₁(G)` it equals
-`χ_H(θ₁(G)) ≥ 0`, since `θ₁(H) ≤ θ₁(G)`. The induction runs under the hypothesis that `x` bounds
-every adjacency eigenvalue of `G`, which also covers the empty vertex type of `G - v` for a single
-vertex `v`. In the strict case, `θ₁(H) < θ₁(G)` by strict monotonicity of the index
-(`SimpleGraph.Copy.largestEigenvalue_le`), so `χ_H(θ₁(G)) > 0`.
+eigenvalue of `G - v` is at most `θ₁(G)` by interlacing
+(`SimpleGraph.Embedding.le_largestEigenvalue_of_mem_adjSpectrum`), and `H - v ≤ G - v`, so by
+induction each summand is nonnegative on `[θ₁(G), ∞)` and the difference is monotone there. At
+`θ₁(G)` it equals `χ_H(θ₁(G)) ≥ 0`, since `θ₁(H) ≤ θ₁(G)`. The induction runs under the
+hypothesis that `x` bounds every adjacency eigenvalue of `G`, which also covers the empty vertex
+type of `G - v` for a single vertex `v`. In the strict case, `θ₁(H) < θ₁(G)` by strict
+monotonicity of the index (`SimpleGraph.Copy.largestEigenvalue_le`), so `χ_H(θ₁(G)) > 0`.
 
 ## References
 
@@ -63,44 +62,7 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-section Sign
-
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- The characteristic polynomial of the adjacency matrix vanishes at the index. -/
-@[simp]
-theorem eval_charpoly_adjMatrix_largestEigenvalue [Nonempty V] :
-    (G.adjMatrix ℝ).charpoly.eval G.largestEigenvalue = 0 := by
-  have h := G.largestEigenvalue_mem_adjSpectrum
-  rw [adjSpectrum_eq_roots_charpoly] at h
-  exact isRoot_of_mem_roots h
-
-/-- The characteristic polynomial of the adjacency matrix is nonnegative on `[θ₁(G), ∞)`. -/
-theorem eval_charpoly_adjMatrix_nonneg [Nonempty V] {x : ℝ} (hx : G.largestEigenvalue ≤ x) :
-    0 ≤ (G.adjMatrix ℝ).charpoly.eval x := by
-  rw [charpoly_adjMatrix_eq_prod, eval_multiset_prod, Multiset.map_map]
-  refine Multiset.prod_nonneg fun y hy ↦ ?_
-  obtain ⟨θ, hθ, rfl⟩ := Multiset.mem_map.1 hy
-  simpa using (G.le_largestEigenvalue_of_mem_adjSpectrum hθ).trans hx
-
-/-- The characteristic polynomial of the adjacency matrix is positive on `(θ₁(G), ∞)`. -/
-theorem eval_charpoly_adjMatrix_pos [Nonempty V] {x : ℝ} (hx : G.largestEigenvalue < x) :
-    0 < (G.adjMatrix ℝ).charpoly.eval x := by
-  rw [charpoly_adjMatrix_eq_prod, eval_multiset_prod, Multiset.map_map]
-  refine Multiset.prod_pos fun y hy ↦ ?_
-  obtain ⟨θ, hθ, rfl⟩ := Multiset.mem_map.1 hy
-  simpa using (G.le_largestEigenvalue_of_mem_adjSpectrum hθ).trans_lt hx
-
-end Sign
-
 variable {G H : SimpleGraph V} [DecidableRel G.Adj] [DecidableRel H.Adj]
-
-/-- Every adjacency eigenvalue of a vertex-deleted graph `G - v` is at most `θ₁(G)`. -/
-private theorem le_largestEigenvalue_of_mem_adjSpectrum_induce [Nonempty V] (v : V) {θ : ℝ}
-    (hθ : θ ∈ (G.induce ({v}ᶜ : Set V)).adjSpectrum) : θ ≤ G.largestEigenvalue := by
-  rw [adjSpectrum_def] at hθ
-  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hθ
-  exact ((Embedding.induce _).adjEigenvalues_le i).trans (G.adjEigenvalues_le_largestEigenvalue _)
 
 /-- If every vertex-deleted pair `H - v ≤ G - v` satisfies the spanning-subgraph inequality on
 `[θ₁(G), ∞)`, then `χ_H - χ_G` is monotone there: its derivative is the sum of the differences
@@ -135,11 +97,10 @@ private theorem eval_charpoly_adjMatrix_le_of_forall_le (hHG : H ≤ G) {x : ℝ
   have ha : G.largestEigenvalue ≤ x := hx _ G.largestEigenvalue_mem_adjSpectrum
   -- The vertex-deleted graphs satisfy the inequality on `[θ₁(G), ∞)` by induction.
   have hmono := monotoneOn_eval_charpoly_adjMatrix_sub_of_induce (H := H) fun v t ht ↦ by
-    refine ih _ ?_ (show H.induce ({v}ᶜ : Set V) ≤ G.induce ({v}ᶜ : Set V) from
-      fun _ _ hab ↦ hHG hab) ?_ rfl
+    refine ih _ ?_ (comap_monotone _ hHG) ?_ rfl
     · rw [← hn, Fintype.card_compl_set, Set.card_singleton]
       exact Nat.sub_one_lt Fintype.card_ne_zero
-    · exact fun θ hθ ↦ (le_largestEigenvalue_of_mem_adjSpectrum_induce v hθ).trans ht
+    · exact fun θ hθ ↦ ((Embedding.induce _).le_largestEigenvalue_of_mem_adjSpectrum hθ).trans ht
   have h := hmono (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 ha) ha
   have hH := H.eval_charpoly_adjMatrix_nonneg (largestEigenvalue_mono hHG)
   simp only [eval_charpoly_adjMatrix_largestEigenvalue, sub_zero] at h
@@ -160,8 +121,8 @@ theorem monotoneOn_eval_charpoly_adjMatrix_sub [Nonempty V] (hHG : H ≤ G) :
       (Set.Ici G.largestEigenvalue) :=
   monotoneOn_eval_charpoly_adjMatrix_sub_of_induce fun _ _ ht ↦
     eval_charpoly_adjMatrix_le_of_forall_le (G := G.induce _) (H := H.induce _)
-      (fun _ _ hab ↦ hHG hab) fun _ hθ ↦
-      (le_largestEigenvalue_of_mem_adjSpectrum_induce _ hθ).trans ht
+      (comap_monotone _ hHG) fun _ hθ ↦
+      ((Embedding.induce _).le_largestEigenvalue_of_mem_adjSpectrum hθ).trans ht
 
 /-- **Spanning subgraphs, strict form.** If `G` is connected and `H < G` is a proper spanning
 subgraph, then `χ_G(x) < χ_H(x)` for every real `x ≥ θ₁(G)` (Cvetković–Rowlinson–Simić,
