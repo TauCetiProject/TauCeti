@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.List.Range
 public import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Data.List.Intervals
 
 /-!
 # Mapping along a range
@@ -16,8 +15,7 @@ Lists of the form `[f (b - 1), …, f 0]`, that is `(List.range b).reverse.map f
 coefficient sequences from the top index down. This file peels off the top entry and collapses a
 run of constant entries at the top (typically zeros) into a replicated block. It also counts the
 occurrences of a value in the list `[f s, …, f (s + n - 1)]`, and splits the prefixes of a
-concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists. Filtering `List.range n` at a threshold `i` gives
-an initial and a final segment.
+concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists.
 
 ## Main results
 
@@ -32,8 +30,6 @@ an initial and a final segment.
   permutation of `[0, …, n - 1]`.
 * `List.exists_eq_flatMap_range_append`: a prefix of `f 0 ++ ⋯ ++ f (n - 1)` is
   `f 0 ++ ⋯ ++ f (x - 1)` followed by a prefix of `f x`, for some `x ≤ n`.
-* `List.filter_le_range`, `List.filter_lt_range`: the entries `m ≥ i` of `[0, …, n - 1]` are
-  `[i, …, n - 1]`, and its entries `m < i` are `[0, …, min i n - 1]`.
 -/
 
 public section
@@ -88,14 +84,5 @@ of `[0, …, n - 1]`. -/
 theorem Nodup.perm_range {l : List ℕ} {n : ℕ} (hnd : l.Nodup) (hlt : ∀ x ∈ l, x < n)
     (hlen : n ≤ l.length) : l ~ range n :=
   (hnd.subperm fun x hx => mem_range.mpr (hlt x hx)).perm_of_length_le (by simpa using hlen)
-
-/-- The entries `m ≥ i` of `[0, …, n - 1]` are `[i, …, n - 1]`. -/
-theorem filter_le_range (i n : ℕ) :
-    (range n).filter (fun m => i ≤ m) = range' i (n - i) := by
-  rw [← Ico.zero_bot, Ico.filter_le, Nat.zero_max, Ico]
-
-/-- The entries `m < i` of `[0, …, n - 1]` are `[0, …, min i n - 1]`. -/
-theorem filter_lt_range (i n : ℕ) : (range n).filter (fun m => m < i) = range (min i n) := by
-  rw [← Ico.zero_bot, Ico.filter_lt, Ico.zero_bot, Nat.min_comm]
 
 end List

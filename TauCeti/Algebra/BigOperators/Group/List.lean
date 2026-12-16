@@ -66,8 +66,6 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 
 ## Main results
 
-* `SemiconjBy.list_prod_map`: an element semiconjugating `f i` to `g i` for every entry `i` of a
-  list semiconjugates the products of the `f i` and of the `g i` along the list.
 * `List.foldl_mul_eq_mul_prod_map`: folding right multiplication by the `f i` along a list
   multiplies the starting value by the product of the `f i`.
 * `List.prod_map_mem_of_isChain`: along a nonempty `r`-chain `x :: l`, the product of the `f y`
@@ -107,18 +105,6 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 -/
 
 public section
-
-/-- If `a` semiconjugates `f i` to `g i` for every entry `i` of a list, then `a` semiconjugates
-the product of the `f i` along the list to the product of the `g i`. -/
-theorem SemiconjBy.list_prod_map {ι M : Type*} [Monoid M]
-    {a : M} {f g : ι → M} {l : List ι}
-    (h : ∀ i ∈ l, SemiconjBy a (f i) (g i)) :
-    SemiconjBy a (l.map f).prod (l.map g).prod := by
-  induction l with
-  | nil => exact SemiconjBy.one_right a
-  | cons i l ih =>
-    simp only [List.map_cons, List.prod_cons]
-    exact (h i List.mem_cons_self).mul_right (ih fun j hj => h j (List.mem_cons_of_mem i hj))
 
 namespace List
 

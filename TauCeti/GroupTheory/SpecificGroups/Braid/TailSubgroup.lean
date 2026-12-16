@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
-import TauCeti.Algebra.Group.TypeABraid
 
 /-!
 # Braids on the upper strands and ascending products of elementary braids
@@ -42,6 +41,8 @@ maps are right multiplications by ascending products; see
   subgroup.
 * `TauCeti.BraidGroup.tailSubgroup_le_centralizer_prodSigmaIco`: the tail subgroup at `b + 1`
   commutes with every ascending product ending below `b`.
+* `TauCeti.BraidGroup.prodSigmaIco_eq_prod_filter_finRange`: the ascending product as a product
+  along a filtered `List.finRange`.
 * `TauCeti.BraidGroup.prodSigmaIco_mul_sigma`: `(σ a ⋯ σ (b - 1)) σ c = σ (c + 1) (σ a ⋯ σ (b - 1))`
   for `a ≤ c` and `c + 2 ≤ b`.
 * `TauCeti.BraidGroup.prodSigmaIco_mul_prodSigmaIco`: the corresponding rule for two ascending
@@ -159,6 +160,36 @@ theorem prodSigmaIco_succ {a b : ℕ} (hab : a ≤ b) (hb : b < n - 1) :
     prodSigmaIco a (b + 1) = prodSigmaIco a b * sigma ⟨b, hb⟩ := by
   rw [prodSigmaIco, dite_eq_left_of_eq_true (eq_true ⟨hab, hb⟩)]
 
+/-- The ascending product `σ a ⋯ σ (b - 1)` as the product along the increasing list of the indices
+of the elementary braids lying in `[a, b)`. -/
+theorem prodSigmaIco_eq_prod_filter_finRange (a b : ℕ) :
+    prodSigmaIco (n := n) a b =
+      (((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b).map sigma).prod := by
+  induction b with
+  | zero => simp [prodSigmaIco]
+  | succ b ih =>
+    have hs (b : ℕ) : ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b).SortedLT :=
+      ((List.sortedLT_finRange _).pairwise.filter _).sortedLT
+    rw [prodSigmaIco]
+    split_ifs with h
+    · have hl : ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b + 1) =
+          ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b) ++ [⟨b, h.2⟩] := by
+        refine (hs _).eq_of_mem_iff (List.Pairwise.sortedLT ?_) fun j ↦ ?_
+        · refine List.pairwise_append.2 ⟨(hs b).pairwise, List.pairwise_singleton _ _,
+            fun x hx y hy ↦ ?_⟩
+          simp only [List.mem_filter, decide_eq_true_eq] at hx
+          rw [List.mem_singleton.1 hy]
+          exact Fin.lt_def.2 hx.2.2
+        · simp [Fin.ext_iff]
+          omega
+      rw [ih, hl, List.map_append, List.prod_append, List.map_singleton, List.prod_singleton]
+    · rw [ih]
+      congr 2
+      refine List.filter_congr fun j _ ↦ ?_
+      have := j.isLt
+      simp only [decide_eq_decide]
+      omega
+
 /-- An elementary braid two or more steps away from every factor of an ascending product commutes
 with it. -/
 theorem commute_sigma_prodSigmaIco {a b : ℕ} {j : Fin (n - 1)}
@@ -183,26 +214,18 @@ to its left raises the index by one: `(σ a ⋯ σ (b - 1)) σ c = σ (c + 1) (�
 theorem prodSigmaIco_mul_sigma {a b : ℕ} {c d : Fin (n - 1)} (hcd : (c : ℕ) + 1 = d)
     (hac : a ≤ (c : ℕ)) (hcb : (c : ℕ) + 2 ≤ b) (hb : b ≤ n - 1) :
     prodSigmaIco a b * sigma c = sigma d * prodSigmaIco a b := by
-  let f (j : ℕ) : BraidGroup n := if h : j < n - 1 then sigma ⟨j, h⟩ else 1
-  have hf {j : ℕ} (hj : j < n - 1) : f j = sigma ⟨j, hj⟩ := dite_eq_left hj
-  have prod (l : ℕ) (hl : a + l ≤ n - 1) :
-      prodSigmaIco (n := n) a (a + l) = ((List.range' a l).map f).prod := by
-    induction l with
-    | zero => simp
-    | succ l ih =>
-      have hal : a + l < n - 1 := by omega
-      rw [← Nat.add_assoc, prodSigmaIco_succ (by omega) (by omega), ih (by omega)]
-      simp [List.range'_concat, hf hal]
-  have hs := List.semiconjBy_prod_map_range'_of_braid f (a := a) (k := b - a) (j := c)
-    (fun m _ hm => by
-      rw [hf (by omega : m < n - 1), hf (by omega : m + 1 < n - 1)]
-      exact sigma_braid (Or.inl rfl))
-    (fun m m' _ hmm' hm' => by
-      rw [hf (by omega : m < n - 1), hf (by omega : m' < n - 1)]
-      exact sigma_mul_sigma_comm (Or.inl hmm')) hac (by omega)
-  rw [← prod _ (by omega), Nat.add_sub_cancel' (by omega : a ≤ b), hcd, hf c.isLt,
-    hf d.isLt] at hs
-  exact hs
+  induction b, hcb using Nat.le_induction with
+  | base =>
+    -- `σ a ⋯ σ (c + 1) = (σ a ⋯ σ (c - 1)) σ c σ (c + 1)`; apply the braid relation at `c`.
+    have hc : c = ⟨c, by omega⟩ := rfl
+    have hd : d = ⟨c + 1, by omega⟩ := Fin.ext hcd.symm
+    rw [prodSigmaIco_succ (by omega) (by omega), prodSigmaIco_succ hac c.isLt, ← hc, ← hd,
+      mul_assoc, mul_assoc, ← mul_assoc (sigma c), sigma_braid (Or.inl hcd)]
+    simp only [← mul_assoc]
+    rw [(commute_sigma_prodSigmaIco (j := d) (Or.inr (by omega))).eq]
+  | succ b hb' ih =>
+    rw [prodSigmaIco_succ (by omega) (by omega), mul_assoc,
+      sigma_mul_sigma_comm (j := c) (by simp; omega), ← mul_assoc, ih (by omega), mul_assoc]
 
 /-- Two ascending products commute up to a shift of the second: if `a ≤ c` and `d < b ≤ n - 1`,
 then `(σ a ⋯ σ (b - 1)) (σ c ⋯ σ (d - 1)) = (σ (c + 1) ⋯ σ d) (σ a ⋯ σ (b - 1))`. -/
