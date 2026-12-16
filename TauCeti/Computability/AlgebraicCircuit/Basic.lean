@@ -42,6 +42,8 @@ structure theorems on homogenization and partial derivatives are stated in terms
   `TauCeti.Computes.mul`, `TauCeti.Computes.aeval`: padding, a binary gate applied to two
   computed polynomials, sums and products, and substitution of variables and constants for the
   variables.
+* `TauCeti.computes_finset_sum`, `TauCeti.computes_finset_prod`: gate counts for finite sums and
+  products of computed polynomials.
 * `TauCeti.exists_computes`, `TauCeti.exists_computesAll`: every polynomial, and every finite
   family of polynomials, is computed by some circuit.
 * `TauCeti.Computes.totalDegree_le`: a polynomial computed with `s` gates has total degree at
@@ -449,6 +451,30 @@ theorem Computes.add (hf : Computes f s) (hg : Computes g t) :
 theorem Computes.mul (hf : Computes f s) (hg : Computes g t) :
     Computes (f * g) (s + t + 1) :=
   hf.gate₂ hg .mul (· * ·) Gate.eval_mul
+
+/-- If each `f i`, `i ∈ s`, is computed with `t i` gates, then `∑ i ∈ s, f i` is computed with
+`∑ i ∈ s, (t i + 1) + 1` gates: the constant `0`, then one addition per member. -/
+theorem computes_finset_sum {ι : Type*} (s : Finset ι) {f : ι → MvPolynomial V R} {t : ι → ℕ}
+    (h : ∀ i ∈ s, Computes (f i) (t i)) : Computes (∑ i ∈ s, f i) (∑ i ∈ s, (t i + 1) + 1) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using computes_C (V := V) (0 : R)
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact ((h a (s.mem_insert_self a)).add (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))).mono
+      (by omega)
+
+/-- If each `f i`, `i ∈ s`, is computed with `t i` gates, then `∏ i ∈ s, f i` is computed with
+`∑ i ∈ s, (t i + 1) + 1` gates: the constant `1`, then one multiplication per member. -/
+theorem computes_finset_prod {ι : Type*} (s : Finset ι) {f : ι → MvPolynomial V R} {t : ι → ℕ}
+    (h : ∀ i ∈ s, Computes (f i) (t i)) : Computes (∏ i ∈ s, f i) (∑ i ∈ s, (t i + 1) + 1) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using computes_C (V := V) (1 : R)
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.sum_insert ha]
+    exact ((h a (s.mem_insert_self a)).mul (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))).mono
+      (by omega)
 
 /-- Every polynomial is computed by some circuit. -/
 theorem exists_computes (f : MvPolynomial V R) : ∃ s, Computes f s := by
