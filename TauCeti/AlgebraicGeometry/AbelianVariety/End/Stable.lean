@@ -82,9 +82,7 @@ lemma isStable_iff {f : B ⟶ A} {ι : E →ₐ[R] R ⊗[ℤ] End A} :
 
 /-- Every homomorphism is stable under the scalar action of the coefficients. -/
 @[simp] lemma isStable_ofId (f : B ⟶ A) : IsStable f (Algebra.ofId R (R ⊗[ℤ] End A)) :=
-  fun r ↦ ⟨algebraMap R _ r, by
-    rw [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
-    exact (intertwines_one (ofHom R f)).smul_right r⟩
+  fun r ↦ ⟨_, isEquivariant_iff.mp (isEquivariant_ofId (ofHom R f)) r⟩
 
 end Defs
 
