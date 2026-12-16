@@ -8,13 +8,13 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Complex.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ContMDiffMap.FundamentalLemma
 import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing.Integral
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
 /-!
 # Transposes of differential operators between vector bundles
@@ -596,17 +596,13 @@ private theorem transposeCoeff_apply_eq_zero_of_notMem_tsupport {t : Cₛ^∞⟮
 private theorem transposeCoeff_apply_eq_zero_of_eventuallyEq (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯)
     {s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯} {x : M} (hs : ∀ᶠ y in 𝓝 x, s y = 0) :
     transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x = 0 := by
-  -- A bump function `ρ` at `x` supported where `s = 0` has `ρ s = 0` and `ρ(x) = 1`.
-  obtain ⟨ρ, hρ, hρ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, EM)) (n := ∞) hs
-  have hgs : ContMDiffMap.ofReal ρ • s = 0 := by
-    ext y
-    by_cases hy : y ∈ tsupport ρ
-    · simp [show s y = 0 from hρ hy]
-    · simp [image_eq_zero_of_notMem_tsupport hy]
-  have h0 := congrArg (· x) (transposeCoeff_smul_function (βF := βF) (hβF := hβF) hμ hP t
-    (ContMDiffMap.ofReal ρ) s)
-  simpa [hgs, hρ1.self_of_nhds] using h0.symm
+  -- View scalar functions as sections of the trivial complex line to apply locality.
+  let embed := (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ _
+    (ContMDiffSection.trivialConst 𝓘(ℝ, EM) M ∞ (1 : ℂ))).restrictScalars ℂ
+  have h := apply_eq_zero_of_map_smul
+    (P := embed ∘ₗ transposeCoeff (βF := βF) (hβF := hβF) hμ hP t)
+    (fun f r ↦ by simp [embed, transposeCoeff_smul_function, mul_smul]) hs
+  simpa [embed, ContMDiffSection.smul_apply_of_normedAlgebra, smul_eq_mul] using h
 
 section Linearity
 
