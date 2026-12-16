@@ -71,10 +71,6 @@ Conversely every such process is a martingale for the binary filtration.
   `j.toNat` bits come from `TauCeti.IsPaleyWalshFiltration.exists_measurable_ae_eq_bitPrefix`.
 * `TauCeti.IsPaleyWalshFiltration.exists_ae_eq_paleyWalshProcess`: every martingale for a
   Paley–Walsh filtration is a Paley–Walsh martingale, up to null sets.
-* `TauCeti.IsPaleyWalshFiltration.aestronglyMeasurable_norm_sub`: the norm of the difference of a
-  martingale at time `n + 1` is almost everywhere strongly measurable for the level `F n`, so an
-  `F n`-strongly measurable version of it is a predictable majorant of the differences almost
-  everywhere.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
 * `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process equals
@@ -951,18 +947,6 @@ theorem exists_ae_eq_paleyWalshProcess [CompleteSpace E] (hF : IsPaleyWalshFiltr
     rw [hω, paleyWalshProcess_of_nonpos hj]
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hj.le
     exact hnat n
-
-/-- **Predictable jump norms.** For a martingale on a Paley–Walsh filtration, the norm
-`‖f (n + 1) - f n‖` of the difference at time `n + 1` is almost everywhere strongly measurable
-for the earlier level `F n`. -/
-theorem aestronglyMeasurable_norm_sub [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
-    (hf : Martingale f F μ) (n : ℕ) :
-    AEStronglyMeasurable[F n] (fun ω ↦ ‖f (n + 1) ω - f n ω‖) μ := by
-  obtain ⟨x, v, hv⟩ := hF.exists_ae_eq_paleyWalshProcess hf
-  refine (hF.aestronglyMeasurable_comp_bitPrefix n fun e ↦ ‖v (n : ℤ).toNat e‖).congr ?_
-  filter_upwards [hv (n + 1), hv n] with ω h₁ h₂
-  rw [h₁, h₂, paleyWalshProcess_natCast_add_one, add_sub_cancel_left, Int.toNat_natCast]
-  split_ifs <;> simp
 
 end IsPaleyWalshFiltration
 
