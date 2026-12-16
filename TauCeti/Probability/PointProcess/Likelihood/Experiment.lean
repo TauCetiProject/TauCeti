@@ -30,9 +30,10 @@ asymptotics of the maximum-likelihood estimator are phrased. The log-linear fami
 `ρ(ϑ, u) = e^{⟪ϑ, C u⟫}` is treated in `TauCeti.poissonConfigDensity_logLinear`.
 
 For a parameter in a real Hilbert space, Kutoyants' function
-`Ψ(v, ϑ, x) = 2 √(ρ(v, x) / ρ(ϑ, x))` has gradient `Ψ'(v, ϑ, x) = psiDot ρ v ϑ x` in `v`. Its value
-at `v = ϑ` is the score `∇ log ρ(ϑ, x)`, and the Fisher information of the experiment at a
-parameter `ϑ` in `EuclideanSpace ℝ ι` is the matrix
+`Ψ(v, ϑ, x) = 2 √(ρ(v, x) / ρ(ϑ, x))` has gradient `Ψ'(v, ϑ, x) = psiDot ρ v ϑ x` in `v`. For an
+intensity differentiable in the parameter at `ϑ`, its value at `v = ϑ` is the score
+`∇ log ρ(ϑ, x)`. The Fisher information of the experiment at a parameter `ϑ` in
+`EuclideanSpace ℝ ι` is the matrix
 `poissonFisherInformation μ W ρ ϑ = ∫_W Ψ' Ψ'ᵀ ρ(ϑ, ·) dμ = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
 Working with `Ψ'` rather than with the score lets Kutoyants' regularity conditions compare two
 parameters `v` and `ϑ`. The formula for `Ψ'` in terms of `∇ρ`, and hence the second expression
@@ -54,7 +55,8 @@ for the Fisher information, hold with no differentiability or positivity hypothe
   positive almost everywhere on `W`, the experiment has density `exp ∘ poissonLogLikelihood`
   against the Poisson law of `μ` on `W`.
 * `TauCeti.psiDot_eq`, `TauCeti.psiDot_self`, `TauCeti.psiDot_self_eq_gradient_log`:
-  `Ψ'(v, ϑ, x) = ∇ρ(v, x) / √(ρ(v, x) ρ(ϑ, x))`, so `Ψ'(ϑ, ϑ, x)` is the score.
+  `Ψ'(v, ϑ, x) = ∇ρ(v, x) / √(ρ(v, x) ρ(ϑ, x))`, so `Ψ'(ϑ, ϑ, x)` is the score for an intensity
+  differentiable in the parameter at `ϑ`.
 * `TauCeti.poissonFisherInformation_apply_eq_integral_gradient`: `I(ϑ) = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
 * `TauCeti.posSemidef_poissonFisherInformation`: the Fisher information is positive
   semidefinite.
@@ -143,17 +145,8 @@ theorem poissonLogLikelihood_insert [DecidableEq S] (μ : Measure S) (W : Set S)
 /-- The log-likelihood of a measurable intensity function is measurable in the configuration,
 for a measurable diagonal. -/
 @[fun_prop] theorem measurable_poissonLogLikelihood [MeasurableEq S] (hρ : Measurable (ρ ϑ)) :
-    Measurable (poissonLogLikelihood μ W ρ ϑ) := by
-  -- A sum over the points is a product in `Multiplicative ℝ`.
-  have h := measurable_prod_config (M := Multiplicative ℝ)
-    (measurable_ofAdd.comp (Real.measurable_log.comp (measurable_coe_nnreal_real.comp hρ)))
-  have heq : poissonLogLikelihood μ W ρ ϑ = fun x ↦
-      Multiplicative.toAdd (∏ u ∈ x, Multiplicative.ofAdd (Real.log (ρ ϑ u))) -
-        ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ := by
-    funext x
-    simp [poissonLogLikelihood_def, toAdd_prod]
-  rw [heq]
-  exact (measurable_toAdd.comp h).sub_const _
+    Measurable (poissonLogLikelihood μ W ρ ϑ) :=
+  (measurable_sum_config (by fun_prop)).sub_const _
 
 /-- **The Poisson density is the exponential of the log-likelihood.** On a window of finite
 measure, for an intensity function with finite integral over `W` that is positive at the points
@@ -206,7 +199,8 @@ section PsiDot
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
 
 /-- Kutoyants' `Ψ'(v, ϑ, x)`: the gradient in `v` of `Ψ(v, ϑ, x) = 2 √(ρ(v, x) / ρ(ϑ, x))`.
-At `v = ϑ` it is the score `∇ log ρ(ϑ, x)` (`TauCeti.psiDot_self_eq_gradient_log`). -/
+For an intensity differentiable in the parameter at `ϑ`, its value at `v = ϑ` is the score
+`∇ log ρ(ϑ, x)` (`TauCeti.psiDot_self_eq_gradient_log`). -/
 def psiDot (ρ : V → S → ℝ≥0) (v ϑ : V) (x : S) : V :=
   ∇ (fun w ↦ 2 * √((ρ w x : ℝ) / ρ ϑ x)) v
 
