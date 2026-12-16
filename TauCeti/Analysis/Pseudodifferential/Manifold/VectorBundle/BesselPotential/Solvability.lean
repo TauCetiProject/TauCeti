@@ -551,7 +551,7 @@ private theorem mem_range_iff_and_index_of_metric
           (A.besselPotentialSectionPseudodifferentialCLM B s p hP hp hp_top).toLinearMap ↔
         eF S ∈ LinearMap.range
           (A'.besselPotentialSectionPseudodifferentialDualCLM B' s p hQ hp hp_top).toLinearMap := by
-      rw [hD, LinearMap.range_arrowCongr, Submodule.mem_map_equiv]
+      rw [hD, LinearEquiv.range_arrowCongr, Submodule.mem_map_equiv]
       simp
     rw [hS, mem_range_besselPotentialSectionPseudodifferentialDualCLM_iff A' B' hμ hF hE hQ hQe
       hPQ.symm hp hp_top s]

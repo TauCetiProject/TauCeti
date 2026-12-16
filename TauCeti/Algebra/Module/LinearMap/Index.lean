@@ -26,7 +26,7 @@ restriction of scalars along a tower of division rings `K → L`: the index gets
 `finrank K L`. For instance, the realification of a complex-linear map has twice its complex index.
 
 Transporting `f` along linear equivalences `e₁` and `e₂` also maps its range by `e₂` and keeps the
-dimension of its cokernel (`LinearMap.range_arrowCongr`,
+dimension of its cokernel (`LinearEquiv.range_arrowCongr`,
 `LinearMap.finrank_quotient_range_arrowCongr`), so solvability statements transfer between
 operators conjugate through isomorphisms of their domains and codomains.
 
@@ -97,23 +97,14 @@ lemma index_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S] [AddCommGrou
     simp
   rw [h, index_equiv_comp, index_comp_equiv]
 
-/-- The range of `e₂ ∘ f ∘ e₁⁻¹` is the image under `e₂` of the range of `f`. -/
-@[simp]
-theorem range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommSemiring S] [AddCommMonoid M₁]
-    [Module S M₁] [AddCommMonoid M₂] [Module S M₂] [AddCommMonoid N₁] [Module S N₁]
-    [AddCommMonoid N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂) (f : M₁ →ₗ[S] N₁) :
-    range (e₁.arrowCongr e₂ f) = (range f).map (e₂ : N₁ →ₗ[S] N₂) :=
-  (LinearEquiv.map_range_of_intertwine e₁ e₂ f (e₁.arrowCongr e₂ f) fun d ↦ by simp).symm
-
 /-- Transporting a linear map along linear equivalences of its domain and codomain leaves the
 dimension of its cokernel unchanged. -/
-@[simp]
 theorem finrank_quotient_range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S]
     [AddCommGroup M₁] [Module S M₁] [AddCommGroup M₂] [Module S M₂] [AddCommGroup N₁]
     [Module S N₁] [AddCommGroup N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂)
     (f : M₁ →ₗ[S] N₁) :
     Module.finrank S (N₂ ⧸ range (e₁.arrowCongr e₂ f)) = Module.finrank S (N₁ ⧸ range f) :=
-  (Submodule.Quotient.equiv _ _ e₂ (range_arrowCongr e₁ e₂ f).symm).finrank_eq.symm
+  (Submodule.Quotient.equiv _ _ e₂ (LinearEquiv.range_arrowCongr e₁ e₂ f).symm).finrank_eq.symm
 
 /-- The index is additive under Cartesian products when the kernels and cokernels are finite
 free modules. -/
