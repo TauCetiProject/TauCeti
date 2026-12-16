@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.Normed.Group.FunctionSeries
@@ -37,6 +38,8 @@ produced by Montel's theorem in several variables.
   holomorphic.
 * `TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace`: on a locally compact
   complex normed space, a locally uniform limit of holomorphic maps on an open set is holomorphic.
+* `IsOpen.differentiableOn_tsum_pow_smul_of_bound`: a power series with holomorphic coefficients
+  and a uniform coefficient bound is jointly holomorphic on a common disc.
 * `IsOpen.exists_differentiableOn_eqOn_add_tsum`: the telescoping step in exhaustion proofs of
   the `\bar∂`-lemma. Local solutions `h k` whose consecutive differences are holomorphic on an open
   set `U`, corrected by holomorphic approximations `P k` of these differences, converge to a
@@ -138,6 +141,38 @@ theorem TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace [Local
   exact (hd.differentiableAt (interior_mem_nhds.mpr hKx)).differentiableWithinAt
 
 namespace TauCeti
+
+/-- A power series with holomorphic coefficients on an open parameter set is jointly holomorphic
+on the product of that set and the disc of radius `t` if `‖c n s‖ * t ^ n` is uniformly bounded. -/
+theorem _root_.IsOpen.differentiableOn_tsum_pow_smul_of_bound [CompleteSpace E]
+    {U : Set V} (hU : IsOpen U) {c : ℕ → V → E} {t M : ℝ} (ht : 0 < t)
+    (hdiff : ∀ n, DifferentiableOn ℂ (c n) U)
+    (hbound : ∀ s ∈ U, ∀ n, ‖c n s‖ * t ^ n ≤ M) :
+    DifferentiableOn ℂ (fun p : ℂ × V ↦ ∑' n, p.1 ^ n • c n p.2) (ball 0 t ×ˢ U) := by
+  intro ⟨z, s⟩ ⟨hz, hs⟩
+  obtain ⟨r, hzr, hrt⟩ := exists_between (mem_ball_zero_iff.mp hz)
+  have hr : 0 ≤ r := (norm_nonneg z).trans hzr.le
+  have hsumm : Summable (fun n : ℕ ↦ M * (r / t) ^ n) :=
+    (summable_geometric_of_lt_one (div_nonneg hr ht.le) ((div_lt_one ht).mpr hrt)).mul_left _
+  have hu : IsOpen (ball (0 : ℂ) r ×ˢ U) := isOpen_ball.prod hU
+  -- The geometric majorant is uniform on the smaller disc, including in the parameter.
+  have htend := tendstoUniformlyOn_tsum_nat (f := fun n (p : ℂ × V) ↦ p.1 ^ n • c n p.2)
+    (s := ball (0 : ℂ) r ×ˢ U) hsumm fun n ⟨w, a⟩ ⟨hw, ha⟩ ↦ by
+      have hpow : r ^ n = t ^ n * (r / t) ^ n := by
+        rw [← mul_pow, mul_div_cancel₀ _ ht.ne']
+      rw [norm_smul, norm_pow]
+      calc
+        ‖w‖ ^ n * ‖c n a‖ ≤ r ^ n * ‖c n a‖ := by
+          gcongr; exact (mem_ball_zero_iff.mp hw).le
+        _ = (‖c n a‖ * t ^ n) * (r / t) ^ n := by rw [hpow]; ring
+        _ ≤ M * (r / t) ^ n := by gcongr; exact hbound a ha n
+  have hpart (N : ℕ) :
+      DifferentiableOn ℂ (fun p : ℂ × V ↦ ∑ n ∈ Finset.range N, p.1 ^ n • c n p.2)
+        (ball 0 r ×ˢ U) :=
+    DifferentiableOn.fun_sum fun n _ ↦ ((differentiable_fst.pow n).differentiableOn).smul
+      ((hdiff n).comp differentiable_snd.differentiableOn fun _ hp ↦ hp.2)
+  have hd := htend.differentiableOn (Eventually.of_forall hpart) hu
+  exact (hd.differentiableAt (hu.mem_nhds ⟨mem_ball_zero_iff.mpr hzr, hs⟩)).differentiableWithinAt
 
 /-- **Telescoping step.** If consecutive differences `h (k + 1) - h k`, from the `m`-th on, are
 holomorphic on an open set `U` of a complex normed space and are approximated within `2⁻ᵏ` on `U`

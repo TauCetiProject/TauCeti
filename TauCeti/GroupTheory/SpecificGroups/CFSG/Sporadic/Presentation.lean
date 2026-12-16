@@ -193,6 +193,13 @@ to importing modules, so this equation is how they reach it. -/
 theorem SporadicName.presentation_Ru : SporadicName.Ru.presentation = Sporadic.ruPresentation :=
   (rfl)
 
+/-- The presentation selected for `Co₁` is the transcribed Praeger–Soicher presentation
+`TauCeti.Sporadic.co1Presentation`. The body of `TauCeti.SporadicName.presentation` is not exposed
+to importing modules, so this equation is how they reach it. -/
+@[simp]
+theorem SporadicName.presentation_Co1 : SporadicName.Co1.presentation = Sporadic.co1Presentation :=
+  (rfl)
+
 /-- The presentation selected for `Co₂` is the transcribed ATLAS presentation
 `TauCeti.Sporadic.co2Presentation`. The body of `TauCeti.SporadicName.presentation` is not exposed
 to importing modules, so this equation is how they reach it. -/
