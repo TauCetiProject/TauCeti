@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
+public import TauCeti.Algebra.Polynomial.Rescale
 public import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!

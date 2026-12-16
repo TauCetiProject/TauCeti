@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.Algebra.Polynomial.Rescale
+public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Polynomial.Degree.Defs
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Algebra.Polynomial.Eval.Degree
 
 /-!
 # Evaluation at a central scalar
@@ -18,8 +20,6 @@ noncommutative ring evaluation at an arbitrary point is not multiplicative, so M
 
 The value at `algebraMap R S t` expands as a sum of the coefficients of `p` weighted by the powers
 of `t`.
-The algebra endomorphism `Polynomial.rescale` replaces the indeterminate by a scalar multiple.
-Evaluating after this substitution amounts to multiplying the evaluation point by the scalar.
 -/
 
 public section
@@ -52,19 +52,5 @@ theorem eval_algebraMap_eq_sum_range (p : S[X]) (t : R) :
   rw [eval_eq_sum_range]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← map_pow, Algebra.smul_def, Algebra.commutes]
-
-/-- Evaluation at `t` after rescaling by `s` is evaluation at `s * t`. -/
-@[simp] theorem eval_rescale_algebraMap (s t : R) (p : S[X]) :
-    (rescale s p).eval (algebraMap R S t) = p.eval (algebraMap R S (s * t)) := by
-  have he : (evalAlgebraMapRingHom S t).comp (rescale s).toRingHom =
-      evalAlgebraMapRingHom S (s * t) := by
-    apply Polynomial.ringHom_ext
-    · intro x
-      simp
-    · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-        rescale_X, Algebra.smul_def, algebraMap_apply, map_mul, evalAlgebraMapRingHom_apply,
-        eval_C, eval_X]
-  simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    evalAlgebraMapRingHom_apply] using DFunLike.congr_fun he p
 
 end Polynomial
