@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
-public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Data.Fin.Tuple.Rank
-import Mathlib.Probability.IdentDistrib
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
-import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The Wilcoxon signed-rank statistic
@@ -168,10 +164,6 @@ private theorem map_sum_pi_bernoulliMeasure_half :
   -- of the abbreviation `rankSum`
   congr 1
 
-/-- The fair coin gives each outcome probability `1/2`. -/
-private theorem fairCoin_singleton (b : Bool) : fairCoin {b} = 2⁻¹ := by
-  cases b <;> simp [fairCoin]
-
 open scoped Classical in
 /-- The uniform law on sign vectors gives `rankSum` a value in `S` with probability
 `2⁻ⁿ #{c | rankSum c ∈ S}`. -/
@@ -185,7 +177,7 @@ private theorem map_rankSum_apply {S : Set ℝ} (hS : MeasurableSet S) :
     ← Finset.sum_const]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   rw [Measure.pi_singleton]
-  simp [fairCoin_singleton, ENNReal.inv_pow]
+  simp [ENNReal.inv_pow]
 
 /-- **The null law of the Wilcoxon signed-rank statistic**: under a symmetric law with null
 singletons, `W⁺` has the law of `∑ j, (j + 1) B j` for independent Bernoulli variables

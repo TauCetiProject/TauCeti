@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.Order.Interval.Set.Defs
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
