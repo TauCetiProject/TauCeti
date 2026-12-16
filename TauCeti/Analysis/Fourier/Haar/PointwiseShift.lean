@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Haar.Shift
-public import TauCeti.Analysis.Fourier.Haar.BlockShift
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Reflexive
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Reflexive
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Trim
@@ -60,14 +59,11 @@ theorem exists_ae_tendsto_petermichlPartialSum_haarCoeff {p : ℝ≥0∞} {A B :
   have hbound (N : ℕ) :
       eLpNorm (petermichlPartialSum (fun n ↦ haarCoeff f (n + 1)) N) p volume ≤
         (A * B : ℝ≥0) * eLpNorm f p volume := by
-    -- Petermichl's generator is the depth-one block generator with alternating signs.
-    have hg (n : ℕ) (x : I) : haarBlockGenerator 1 (fun j ↦ (-1 : ℝ) ^ j) n x =
-        haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x := by
-      rw [haarBlockGenerator_one_depth]
-      simp [pow_succ, pow_mul, sub_eq_add_neg]
-    simpa only [petermichlPartialSum_def, ← Fin.sum_univ_eq_sum_range, hg] using
-      eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le (r := 1) (a := fun j ↦ (-1 : ℝ) ^ j)
-        (fun j _ ↦ by simp) hA hB hp hp_top hf N
+    simpa only [petermichlPartialSum_def, ← Fin.sum_univ_eq_sum_range,
+      haarBlockGenerator_one_neg_one_pow] using
+      eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le (r := 1)
+        (a := fun j ↦ (-1 : ℝ) ^ j) (by intro j _; simp [abs_pow])
+        hA hB hp hp_top hf N
   have htop : (A * B : ℝ≥0) * eLpNorm f p volume ≠ ∞ := by finiteness
   have hm := martingale_petermichlPartialSum (fun n ↦ haarCoeff f (n + 1))
   obtain ⟨g, -, hg, hlim⟩ :=

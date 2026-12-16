@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Neck
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Neck
 import TauCeti.Analysis.MarkCollision
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # A bubble is attached at its bubbling point
@@ -90,7 +91,7 @@ or of a continuation cylinder. The data are `C²` in charts over an open set `V`
 compact domain window `D`, in which the maps are defined, with `J` uniformly tame with respect to
 `e` on `D` and the pushforwards through `e` of the Hamiltonian vector fields of `K_s` and `K_t`
 bounded there; the threshold `δ` depends only on these data. The neck estimates are then those of
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Neck`, whose collar control has an extra
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed`, whose collar control has an extra
 term `r²` in the outer radius `r` of the neck, which is harmless since `r` is taken small:
 
 * `IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_floer`: no energy is lost
@@ -335,13 +336,19 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt
   have hAU' : ∀ w ∈ {w : ℂ | R * ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * r},
       equivRealProdCLM w ∈ U n :=
     fun w hw ↦ hAUn w ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩
+  have hi := integrableOn_floerEnergyDensity_annulus
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    hUn subset_rfl hun hAUn
   have hneck := hC (by positivity) hRrn hUn hun hholn hAU'
-    ((hω.setIntegral_annulus_le_setIntegral_annulus hJ₀ hUn hun hholn hAUn
-      fun _ hw ↦ ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩).trans_lt hEn)
-  have hin0 := integral_nonneg_of_ae (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hholn
+    ((hω.setIntegral_annulus_le_setIntegral_annulus hholn (fun _ _ ↦ hJ₀ _) hAUn hi
+      (setOf_le_norm_sub_le_subset (by linarith) (by linarith [hrρ.2]))).trans_lt hEn)
+  have hin0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hholn (fun _ _ ↦ hJ₀ _)
     (w₀ := s n) (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2)
     fun w hw ↦ hAU' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
-  have hout0 := integral_nonneg_of_ae (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hholn
+  have hout0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hholn (fun _ _ ↦ hJ₀ _)
     (w₀ := s n) (r₁ := r / 2) (r₂ := 3 * r / 2)
     fun w hw ↦ hAU' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
   refine hneck.trans_lt (lt_of_le_of_lt ?_ hCη)
@@ -594,7 +601,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
       ∀ η > 0, ∀ᶠ R in atTop, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l,
         ∫ w in {w : ℂ | R * ε n ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ r},
           ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < η := by
-  obtain ⟨δ, hδ, C, hC⟩ := hω.exists_pos_exists_forall_setIntegral_annulus_le_of_floer he he_inj
+  obtain ⟨δ, hδ, C, hC⟩ := hω.exists_pos_exists_forall_setIntegral_annulus_le_add_sq he he_inj
     hV hD hDV hJ hXs hXt hJt hc hJc hBs hBt
   refine ⟨δ, hδ, fun ι l u Ω s ε ρ hε hρ hΩ hΩD hu hfl hAΩ hE hin hout η hη ↦ ?_⟩
   -- Collars of energy less than `η'` and `r² < η'` give a neck of energy at most `3 |C| η' < η`.
@@ -618,15 +625,20 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
   have hAΩ' : ∀ w ∈ {w : ℂ | R * ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * r},
       equivRealProdCLM w ∈ Ω n :=
     fun w hw ↦ hAΩn w ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩
-  have hle {s₁ s₂ r₁ r₂ : ℝ} (hA : ∀ w ∈ {w : ℂ | s₁ ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ s₂},
-      equivRealProdCLM w ∈ Ω n) (h₁ : s₁ ≤ r₁) (h₂ : r₂ ≤ s₂) :=
-    hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt hΩn (hΩDn.trans hDV) hun hfln hA h₁ h₂
+  have hi := integrableOn_floerEnergyDensity_annulus
+    (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩn (hΩDn.trans hDV)
+    (hun.of_le (by norm_num)) hAΩn
+  have hJ' (y) (hy : y ∈ Ω n) := hJt y (hDV (hΩDn hy)) (u n y)
   have hneck := hC (by positivity) hRrn hΩn hΩDn hun hfln hAΩ'
-    ((hle hAΩn (by linarith) (by linarith [hrρ.2])).2.2.trans_lt hEn)
+    ((hω.setIntegral_annulus_le_setIntegral_annulus hfln hJ' hAΩn hi
+      (setOf_le_norm_sub_le_subset (by linarith) (by linarith [hrρ.2]))).trans_lt hEn)
     (hr2.trans_le (min_le_right _ _))
-  have hin0 := (hle hAΩ' (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2) (by linarith)
-    (by linarith)).2.1
-  have hout0 := (hle hAΩ' (r₁ := r / 2) (r₂ := 3 * r / 2) (by linarith) (by linarith)).2.1
+  have hin0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hfln hJ' (w₀ := s n) (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2)
+    fun w hw ↦ hAΩ' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
+  have hout0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hfln hJ' (w₀ := s n) (r₁ := r / 2) (r₂ := 3 * r / 2)
+    fun w hw ↦ hAΩ' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
   have hr2' : r ^ 2 < η' := hr2.trans_le (min_le_left _ _)
   refine hneck.trans_lt (lt_of_le_of_lt ?_ hCη)
   nlinarith [le_abs_self C, abs_nonneg C]
@@ -677,7 +689,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_
   refine ⟨δ, hδ, fun ι l u Ω s ε ρ z₀ f p hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp ↦
     forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt
       (MDifferentiable.continuous he) hε hs hf hp fun ε' hε' ↦ ?_⟩
-  obtain ⟨δ₁, hδ₁, hsmall⟩ := hω.exists_pos_forall_dist_lt_annulus_of_floer he he_inj hV hD hDV
+  obtain ⟨δ₁, hδ₁, hsmall⟩ := hω.exists_pos_forall_dist_lt_annulus_of_sq_lt he he_inj hV hD hDV
     hJ hXs hXt hJt hc hJc hBs hBt hε'
   filter_upwards [hneck hε hρ hΩ hΩD hu hfl hAΩ hE hin hout δ₁ hδ₁, eventually_ge_atTop 1]
     with R hR hR1

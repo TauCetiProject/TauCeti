@@ -221,4 +221,12 @@ theorem adeleAddChar_trace_map_mul_injective [Fintype m] [Fintype n] :
   exact Matrix.map_injective (AdeleRing.algebraMap_injective (𝓞 K) K)
     (h0.trans (Matrix.map_zero _ (map_zero _)).symm)
 
+/-- Splitting the entrywise image of a rational matrix in the adelic matrices into its
+archimedean and finite components. -/
+theorem prodEquiv_map_algebraMap (A : Matrix m n K) :
+    Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] (A.map (algebraMap K 𝔸[K])) =
+      (A.map (algebraMap K (InfiniteAdeleRing K)), A.map (algebraMap K 𝔸ᶠ[K])) :=
+  Prod.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_fst_def])
+    (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_snd_def])
+
 end TauCeti.GlobalNumberFields
