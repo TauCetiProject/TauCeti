@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 public import TauCeti.Combinatorics.Enumerative.Lah
-import Mathlib.RingTheory.PowerSeries.WellKnown
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # The exponential generating function of the Lah numbers
@@ -55,7 +55,6 @@ theorem egf_lah {A : Type*} [Semiring A] [Algebra ℚ A] (k : ℕ) :
     | zero => simp
     | succ n => simp
   | succ k =>
-    rw [mul_pow, mk_one_pow_eq_mk_choose_add, coeff_X_pow_mul']
     cases n with
     | zero => simp
     | succ m =>
@@ -66,11 +65,6 @@ theorem egf_lah {A : Type*} [Semiring A] [Algebra ℚ A] (k : ℕ) :
         have hm : (((m + 1)! : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
         field_simp
         linear_combination h
-      rw [key]
-      split_ifs with hkm
-      · rw [coeff_mk]
-        congr 2
-        omega
-      · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero]
+      rw [key, coeff_succ_X_mul_mk_one_pow_succ]
 
 end TauCeti
