@@ -409,36 +409,36 @@ end Blocks
 
 section Idempotent
 
-variable (β ν) {m : ℕ}
+variable (β ν) {n m : ℕ}
 
 /-! ### Concatenation with a fixed initial content -/
 
 /-- The non-unital algebra map `z ↦ ι(e(β) ⊗ z)` from the quiver Hecke algebra on `m` strands to
 the cyclotomic algebra of total content `β + ν`: the content projection `e(β)` on the first
-`β.degree` strands, `z` on the last `m` strands, cut down by `e(β + ν)`. -/
+`n` strands, `z` on the last `m` strands, cut down by `e(β + ν)`. -/
 def blockConcat :
     QuiverHeckeAlgebra P m →ₙₐ[k] (isIdempotentElem_mkAlgHom_contentIdempotent
-      (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner where
+      (P := P) (n := n + m) (Λ := Λ) (β + ν)).Corner where
   toFun z := (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
       (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-      (initialBlockMap P Λ β.degree (β.degree + m) (by omega) (mkAlgHom (contentIdempotent β))) *
+      (initialBlockMap P Λ n (n + m) (by omega) (mkAlgHom (contentIdempotent β))) *
     (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + ν)) (finalBlockMap P Λ β.degree m z)
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν)) (finalBlockMap P Λ n m z)
   map_smul' c z := by simp [mul_smul_comm]
   map_zero' := by simp
   map_add' z w := by simp [mul_add]
   map_mul' z w := by
     -- `a = ι(e(β) ⊗ 1)` is idempotent and commutes with the final block, so
     -- `(a ι(1 ⊗ z)) (a ι(1 ⊗ w)) = a ι(1 ⊗ zw)`.
-    set C := (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree + m) (Λ := Λ)
+    set C := (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n + m) (Λ := Λ)
       (β + ν)).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-    set a := C (initialBlockMap P Λ β.degree (β.degree + m) (by omega)
+    set a := C (initialBlockMap P Λ n (n + m) (by omega)
       (mkAlgHom (contentIdempotent β)))
-    have hc : Commute (C (finalBlockMap P Λ β.degree m z)) a :=
+    have hc : Commute (C (finalBlockMap P Λ n m z)) a :=
       ((commute_initialBlockMap_finalBlockMap P Λ _ _ _ _).map C).symm
     have hi : IsIdempotentElem a :=
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) β).map
-        (C.comp (initialBlockMap P Λ β.degree (β.degree + m) (by omega)))
+        (C.comp (initialBlockMap P Λ n (n + m) (by omega)))
     rw [map_mul, map_mul, hc.mul_mul_mul_comm, hi.eq]
 
 /-- `ι(e(β) ⊗ z)` is the compression of the cyclotomic concatenation of `e(β)` and `z`. -/
@@ -446,7 +446,7 @@ theorem blockConcat_apply (z : QuiverHeckeAlgebra P m) :
     blockConcat P Λ β ν z =
       (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-        (concat P Λ β.degree m (mkAlgHom (contentIdempotent β) ⊗ₜ[k] z)) := by
+        (concat P Λ n m (mkAlgHom (contentIdempotent β) ⊗ₜ[k] z)) := by
   -- After splitting the concatenation, both sides are the defining product of `blockConcat`.
   rw [concat_tmul, map_mul]
   rfl
@@ -455,7 +455,7 @@ theorem blockConcat_apply (z : QuiverHeckeAlgebra P m) :
 projection `e(β, ν)` of cyclotomic induction. -/
 theorem blockConcat_contentIdempotent :
     blockConcat P Λ β ν (contentIdempotent (P := P) (n := m) ν) =
-      contentConcatIdempotent P Λ β.degree m β ν := by
+      contentConcatIdempotent P Λ n m β ν := by
   rw [blockConcat_apply, contentConcatIdempotent_def, concatIdempotent_eq_concat]
 
 /-! ### Induction through an idempotent -/
@@ -465,14 +465,14 @@ variable {E : QuiverHeckeAlgebra P m} (hE : IsIdempotentElem E)
 /-- The unital action of `R^Λ(β)` on the first strands of the corner of `ι(e(β) ⊗ E)`:
 `x ↦ ι(x ⊗ E)`. -/
 def idempotentInductionMap :
-    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner →ₐ[k]
-      (hE.map (blockConcat P Λ β ν)).Corner :=
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner →ₐ[k]
+      (hE.map (blockConcat (n := n) P Λ β ν)).Corner :=
   (isIdempotentElem_mkAlgHom_contentIdempotent β).cornerAlgHomMul
     (hE.map (((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).comp (finalBlockMap P Λ β.degree m)))
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).comp (finalBlockMap P Λ n m)))
     (((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
       (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).comp
-        (initialBlockMap P Λ β.degree (β.degree + m) (by omega)))
+        (initialBlockMap P Λ n (n + m) (by omega)))
     (fun x ↦ (commute_initialBlockMap_finalBlockMap P Λ _ _ x E).map
       ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent (β + ν))))
@@ -480,19 +480,19 @@ def idempotentInductionMap :
 /-- The action of `x ∈ R^Λ(β)` is the compression of the concatenation `ι(x ⊗ E)`. -/
 @[simp]
 theorem val_idempotentInductionMap_apply
-    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
     (idempotentInductionMap P Λ β ν hE x).val =
       (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-        (concat P Λ β.degree m (x.val ⊗ₜ[k] E)) := by
+        (concat P Λ n m (x.val ⊗ₜ[k] E)) := by
   rw [concat_tmul, map_mul]
   exact IsIdempotentElem.val_cornerAlgHomMul_apply _ _ _ _ x
 
 /-- For `E = e(ν)` the action is that of ordinary cyclotomic induction. -/
 theorem val_idempotentInductionMap_contentIdempotent
-    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
     (idempotentInductionMap P Λ β ν (isIdempotentElem_contentIdempotent (n := m) ν) x).val =
-      (contentInductionMap P Λ β.degree m β ν x).val := by
+      (contentInductionMap P Λ n m β ν x).val := by
   rw [val_idempotentInductionMap_apply, val_contentInductionMap_apply,
     val_contentInitialBlockMap_apply, concat_tmul]
 
@@ -501,7 +501,7 @@ variable {P β ν} in
 `E'` as soon as `E z = z E'`. -/
 theorem val_idempotentInductionMap_mul_blockConcat {E' z : QuiverHeckeAlgebra P m}
     (hE' : IsIdempotentElem E') (hz : E * z = z * E')
-    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
     (idempotentInductionMap P Λ β ν hE x).val * blockConcat P Λ β ν z =
       blockConcat P Λ β ν z * (idempotentInductionMap P Λ β ν hE' x).val := by
   simp only [val_idempotentInductionMap_apply, blockConcat_apply, ← map_mul,

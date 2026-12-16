@@ -20,9 +20,11 @@ and a unital algebra map from `R^Λ(β)` to its corner. Induction along this map
 
 (`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.idempotentInductionFunctor`). It is the functor
 `F_P = R^Λ(β + ν)e(β, ν) ⊗_(R^Λ(β) ⊗ R(ν)) (- ⊠ P)` of Kang–Kashiwara attached to the projective
-module `P = R(ν)E`, written without the outer tensor product. For `E = e(ν)` it is ordinary
-cyclotomic induction (`blockConcat_contentIdempotent`), and for `E = e(i^(m))` it is
-divided-power induction (`blockConcat_dividedPowerIdempotent`).
+module `P = R(ν)E`, written without the outer tensor product. For `m = ν.degree` and
+`E = e(ν)` it is ordinary cyclotomic induction
+(`idempotentInductionFunctor_contentIdempotent`), and for `ν = mαᵢ` and `E = e(i^(m))` it is
+divided-power induction (`idempotentInductionFunctor_dividedPowerIdempotent` in
+`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Induction`).
 
 The functor `F_E` depends on `E` only through the module `RₘE`: a split complex
 `RₘE₀ → RₘE₁ → RₘE₂` of principal left ideals, given by right multiplication with a contracting
@@ -34,7 +36,8 @@ cyclotomic induction (`serreInductionEquiv`):
 
   `F_(e(j i⁽²⁾)) N ⊕ F_(e(i⁽²⁾ j)) N ≅ F_(e(iji)) N`.
 
-The three functors are the composites `Fᵢ^(2)Fⱼ`, `FⱼFᵢ^(2)` and `FᵢFⱼFᵢ` once induction is known
+For `ν = 2αᵢ + αⱼ`, the three functors are the composites `Fᵢ^(2)Fⱼ`, `FⱼFᵢ^(2)` and `FᵢFⱼFᵢ` once
+induction is known
 to be transitive; that identification is not made here.
 
 Everything holds over every commutative coefficient ring and for all parameters. The content
@@ -75,7 +78,7 @@ abbrev idempotentInductionFunctor :
       (P := P) (n := β.degree) (Λ := Λ) β).Corner ⥤
     ModuleCat.{max u₁ u₂ v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner :=
-  IsIdempotentElem.Induction.functor (hE.map (blockConcat P Λ β ν))
+  IsIdempotentElem.Induction.functor (hE.map (blockConcat (n := β.degree) P Λ β ν))
     (RingHomClass.toRingHom (idempotentInductionMap P Λ β ν hE))
 
 /-- At the final content idempotent, induction agrees with ordinary cyclotomic induction. -/
@@ -96,9 +99,12 @@ variable {P β ν} {E₀ E₁ E₂ a₀ b₀ a₁ b₁ : QuiverHeckeAlgebra P m}
 include ha₀ hb₁ h₀ h₂ h₁ ha hb in
 /-- **Induction through idempotents is additive.** A split complex `RₘE₀ → RₘE₁ → RₘE₂` of
 principal left ideals, given by right multiplication by `a₀`, `a₁` with contracting homotopy `b₀`,
-`b₁` (the hypotheses of `TauCeti.prodSpanSingletonLinearEquiv`), induces
+`b₁`, induces
 `F_(E₀)N × F_(E₂)N ≃ F_(E₁)N`, `(x, z) ↦ x ι(e(β) ⊗ a₀) + z ι(e(β) ⊗ b₁)`, with inverse
-`w ↦ (w ι(e(β) ⊗ b₀), w ι(e(β) ⊗ a₁))`. -/
+`w ↦ (w ι(e(β) ⊗ b₀), w ι(e(β) ⊗ a₁))`. The seven hypotheses are
+`a₀E₁ = a₀`, `b₁E₁ = b₁`, `a₀b₀ = E₀`, `b₁a₁ = E₂`, `b₀a₀ + a₁b₁ = E₁`,
+`a₀a₁ = 0` and `b₁b₀ = 0`. In tensor formulas, `IsIdempotentElem.Induction.tmul`
+projects its first argument onto the target principal left ideal. -/
 def idempotentInductionProdEquiv
     (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
@@ -137,8 +143,40 @@ theorem idempotentInductionProdEquiv_apply_tmul
       (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _))
 
 include ha₀ hb₁ h₀ h₂ h₁ ha hb in
+/-- The equivalence on a pure tensor in the left summand. -/
+@[simp]
+theorem idempotentInductionProdEquiv_apply_tmul_left
+    {N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner}
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner) (n : N) :
+    idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb N
+        (IsIdempotentElem.Induction.tmul _ _ b n, 0) =
+      IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν a₀) n := by
+  have h := idempotentInductionProdEquiv_apply_tmul Λ ha₀ hb₁ h₀ h₂ h₁ ha hb b 0 n 0
+  simp only [zero_mul, IsIdempotentElem.Induction.zero_tmul] at h
+  exact h.trans (add_zero _)
+
+include ha₀ hb₁ h₀ h₂ h₁ ha hb in
+/-- The equivalence on a pure tensor in the right summand. -/
+@[simp]
+theorem idempotentInductionProdEquiv_apply_tmul_right
+    {N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner}
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner) (n : N) :
+    idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb N
+        (0, IsIdempotentElem.Induction.tmul _ _ b n) =
+      IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν b₁) n := by
+  have h := idempotentInductionProdEquiv_apply_tmul Λ ha₀ hb₁ h₀ h₂ h₁ ha hb 0 b 0 n
+  simp only [zero_mul, IsIdempotentElem.Induction.zero_tmul] at h
+  exact h.trans (zero_add _)
+
+include ha₀ hb₁ h₀ h₂ h₁ ha hb in
 /-- The inverse of the additivity equivalence sends `b ⊗ n` to
-`(b ι(e(β) ⊗ b₀) ⊗ n, b ι(e(β) ⊗ a₁) ⊗ n)`. -/
+`(b ι(e(β) ⊗ b₀) ⊗ n, b ι(e(β) ⊗ a₁) ⊗ n)`. Each tensor projects its first
+argument onto its target ideal, by right multiplication by `ι(e(β) ⊗ E₀)` or
+`ι(e(β) ⊗ E₂)`, respectively. -/
 @[simp]
 theorem idempotentInductionProdEquiv_symm_apply_tmul
     {N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
@@ -216,6 +254,36 @@ theorem serreInductionEquiv_apply_tmul
           (serreNormalizedHomotopy (P := P) ha 1)) n' := by
   obtain ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
   exact idempotentInductionProdEquiv_apply_tmul Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη b b' n n'
+
+/-- The equivalence on a pure tensor in the left summand. -/
+@[simp]
+theorem serreInductionEquiv_apply_tmul_left
+    {N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner}
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + 3) (Λ := Λ) (β + ν)).Corner) (n : N) :
+    serreInductionEquiv P Λ β ν ha N
+        (IsIdempotentElem.Induction.tmul _ _ b n, 0) =
+      IsIdempotentElem.Induction.tmul _ _
+        (b * blockConcat P Λ β ν (serreDifferential P i j 0)) n := by
+  have h := serreInductionEquiv_apply_tmul Λ ha b 0 n 0
+  simp only [zero_mul, IsIdempotentElem.Induction.zero_tmul] at h
+  exact h.trans (add_zero _)
+
+/-- The equivalence on a pure tensor in the right summand. -/
+@[simp]
+theorem serreInductionEquiv_apply_tmul_right
+    {N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner}
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + 3) (Λ := Λ) (β + ν)).Corner) (n : N) :
+    serreInductionEquiv P Λ β ν ha N
+        (0, IsIdempotentElem.Induction.tmul _ _ b n) =
+        IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν
+          (serreNormalizedHomotopy (P := P) ha 1)) n := by
+  have h := serreInductionEquiv_apply_tmul Λ ha 0 b 0 n
+  simp only [zero_mul, IsIdempotentElem.Induction.zero_tmul] at h
+  exact h.trans (zero_add _)
 
 /-- The inverse Serre equivalence uses the normalized homotopy and the second differential. -/
 @[simp]
