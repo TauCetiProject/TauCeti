@@ -28,7 +28,7 @@ empty wherever `f` is infinite.
 * `TauCeti.epsSubdifferential_mono`: the `ε`-subdifferential grows with `ε`.
 * `TauCeti.epsSubdifferential_eq_empty_of_eq_bot`, `TauCeti.epsSubdifferential_eq_empty_of_eq_top`:
   it is empty where `f` takes the value `⊥` or `⊤`.
-* `TauCeti.epsSubdifferential_nonempty`: on a locally convex space, a lower semicontinuous convex
+* `Convex.epsSubdifferential_nonempty`: on a locally convex space, a lower semicontinuous convex
   function has, for every `ε > 0`, an `ε`-subgradient in the continuous dual at each point where
   it is finite.
 
@@ -120,7 +120,7 @@ theorem subdifferential_subset_epsSubdifferential (h : 0 ≤ ε) :
 /-- Let `E` be a locally convex space, paired with its continuous dual `StrongDual ℝ E` by the
 canonical pairing `(topDualPairing ℝ E).flip`. A lower semicontinuous convex function `f` on `E` has
 an `ε`-subgradient in `StrongDual ℝ E` at each point where it is finite, for every `ε > 0`. -/
-theorem epsSubdifferential_nonempty [TopologicalSpace E]
+theorem _root_.Convex.epsSubdifferential_nonempty [TopologicalSpace E]
     [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) {x : E}
     (hxbot : f x ≠ ⊥) (hx : f x ≠ ⊤) {ε : ℝ} (hε : 0 < ε) :

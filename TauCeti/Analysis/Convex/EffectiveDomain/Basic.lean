@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # The effective domain of an extended-real convex function
@@ -138,13 +139,12 @@ theorem bot_lt_of_convex_epigraph {V : Type*} [AddCommGroup V] [Module ℝ V] [T
 /-- If a function with convex real epigraph is finite and lower semicontinuous at some point `x`,
 it is nowhere `⊥`. -/
 theorem _root_.Convex.apply_ne_bot_of_lowerSemicontinuousAt {V : Type*} [AddCommGroup V]
-    [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V] [ContinuousSMul ℝ V] {f : V → EReal}
-    (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2}) {x : V} (hlsc : LowerSemicontinuousAt f x)
+    [Module ℝ V] [TopologicalSpace V] [SeparatelyContinuousAdd V] [ContinuousSMul ℝ V]
+    {f : V → EReal} (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2}) {x : V}
+    (hlsc : LowerSemicontinuousAt f x)
     (hbot : f x ≠ ⊥) (htop : f x ≠ ⊤) (y : V) : f y ≠ ⊥ := fun hy ↦ by
   -- If `f y = ⊥`, then `f = ⊥` on the segment from `y` to `x`, hence at `x` by semicontinuity.
-  have hc : Tendsto (fun t : ℝ ↦ x + t • (y - x)) (𝓝[>] 0) (𝓝 x) :=
-    tendsto_nhdsWithin_of_tendsto_nhds
-      ((by fun_prop : Continuous fun t : ℝ ↦ x + t • (y - x)).tendsto' 0 x (by simp))
+  have hc := tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x (y - x)
   obtain ⟨t, ht, ht0, ht1⟩ := ((hc.eventually (hlsc ⊥ (bot_lt_iff_ne_bot.2 hbot))).and
     (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
   exact ht.ne' (hf.apply_add_smul_eq_bot_of_convex_epigraph (EReal.le_coe_toReal htop)

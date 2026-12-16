@@ -29,10 +29,10 @@ for subdifferentials, applicable because the norm is continuous, splits `0` into
 
 ## Main results
 
-* `TauCeti.exists_mem_subdifferential_norm_sub_le`: a minimizer of `f - y₀ + c ‖· - z‖` carries a
+* `Convex.exists_mem_subdifferential_norm_sub_le`: a minimizer of `f - y₀ + c ‖· - z‖` carries a
   subgradient of `f` within `c` of `y₀`.
-* `TauCeti.exists_mem_subdifferential_near`: the Brøndsted–Rockafellar theorem.
-* `TauCeti.setOf_ne_top_subset_closure_setOf_subdifferential_nonempty`: density of the
+* `Convex.exists_mem_subdifferential_near`: the Brøndsted–Rockafellar theorem.
+* `Convex.setOf_ne_top_subset_closure_setOf_subdifferential_nonempty`: density of the
   subdifferential domain in the effective domain.
 
 ## References
@@ -54,7 +54,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- If `z` minimizes `f - y₀ + c ‖· - z‖` for a convex `f` finite at `z` and `c ≥ 0`, then `f` has
 a subgradient `y` at `z` with `‖y - y₀‖ ≤ c`. -/
-theorem exists_mem_subdifferential_norm_sub_le {f : E → EReal}
+theorem _root_.Convex.exists_mem_subdifferential_norm_sub_le {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {z : E} (hbot : f z ≠ ⊥) (htop : f z ≠ ⊤)
     {y₀ : StrongDual ℝ E} {c : ℝ} (hc : 0 ≤ c)
     (hmin : ∀ w, f z + ((-y₀ z : ℝ) : EReal) ≤ f w + ((-y₀ w + c * ‖w - z‖ : ℝ) : EReal)) :
@@ -62,8 +62,9 @@ theorem exists_mem_subdifferential_norm_sub_le {f : E → EReal}
   obtain ⟨b, hb⟩ : ∃ b : ℝ, f z = b := ⟨_, (EReal.coe_toReal htop hbot).symm⟩
   -- `z` minimizes `f + g`, so `0 ∈ ∂(f + g)(z) = ∂f(z) + ∂g(z)`.
   set g : E → ℝ := fun w ↦ -y₀ w + c * ‖w - z‖
-  have hg : ConvexOn ℝ univ g := ((-(y₀ : E →ₗ[ℝ] ℝ)).convexOn convex_univ).add
-    ((convexOn_univ_norm.comp_affineMap ((AffineMap.id ℝ E) - AffineMap.const ℝ E z)).smul hc)
+  have hd := (convexOn_univ_dist z).smul hc
+  simp only [dist_eq_norm] at hd
+  have hg : ConvexOn ℝ univ g := ((-(y₀ : E →ₗ[ℝ] ℝ)).convexOn convex_univ).add hd
   have h0 : (0 : StrongDual ℝ E) ∈
       subdifferential (topDualPairing ℝ E).flip (f + Real.toEReal ∘ g) z := by
     refine (mem_subdifferential_iff _).2 ⟨?_, ?_, fun w ↦ ?_⟩
@@ -86,7 +87,7 @@ theorem exists_mem_subdifferential_norm_sub_le {f : E → EReal}
 a complete seminormed real space, such as a real Banach space, and let `y₀` be an
 `ε`-subgradient of `f` at `x₀`. For every `r > 0` there are a point `x` with `‖x - x₀‖ ≤ r` and a
 subgradient `y` of `f` at `x` with `‖y - y₀‖ ≤ ε / r`. -/
-theorem exists_mem_subdifferential_near [CompleteSpace E] {f : E → EReal}
+theorem _root_.Convex.exists_mem_subdifferential_near [CompleteSpace E] {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) {ε r : ℝ}
     (hr : 0 < r) {x₀ : E}
     {y₀ : StrongDual ℝ E} (hy₀ : y₀ ∈ epsSubdifferential (topDualPairing ℝ E).flip ε f x₀) :
@@ -114,7 +115,7 @@ theorem exists_mem_subdifferential_near [CompleteSpace E] {f : E → EReal}
   obtain ⟨z, hzd, hzφ, hzmin⟩ := hφ.exists_dist_le_and_le_add_mul_dist hr hmin
   have hfz : f z ≠ ⊤ := by
     simpa only [φ, ne_eq, EReal.add_coe_eq_top_iff] using ne_top_of_le_ne_top hφx₀ hzφ
-  obtain ⟨y, hy, hyy₀⟩ := exists_mem_subdifferential_norm_sub_le hf (hbot z) hfz
+  obtain ⟨y, hy, hyy₀⟩ := hf.exists_mem_subdifferential_norm_sub_le (hbot z) hfz
     (div_nonneg hε hr.le) fun w ↦ by
       have h := hzmin w
       rwa [add_assoc, ← EReal.coe_add, dist_eq_norm] at h
@@ -123,14 +124,14 @@ theorem exists_mem_subdifferential_near [CompleteSpace E] {f : E → EReal}
 /-- The domain of the subdifferential of a lower semicontinuous convex function on a complete
 seminormed real space, such as a real Banach space, is dense in its effective domain, provided
 the function never takes the value `⊥`. -/
-theorem setOf_ne_top_subset_closure_setOf_subdifferential_nonempty [CompleteSpace E]
-    {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
-    (hbot : ∀ x, f x ≠ ⊥) :
+theorem _root_.Convex.setOf_ne_top_subset_closure_setOf_subdifferential_nonempty
+    [CompleteSpace E] {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) :
     {x | f x ≠ ⊤} ⊆ closure {x | (subdifferential (topDualPairing ℝ E).flip f x).Nonempty} := by
   intro x hx
-  obtain ⟨y, hy⟩ := epsSubdifferential_nonempty hf hlsc (hbot x) hx zero_lt_one
+  obtain ⟨y, hy⟩ := hf.epsSubdifferential_nonempty hlsc (hbot x) hx zero_lt_one
   refine Metric.mem_closure_iff.2 fun r hr ↦ ?_
-  obtain ⟨z, u, hu, hz, _⟩ := exists_mem_subdifferential_near hf hlsc (half_pos hr) hy
+  obtain ⟨z, u, hu, hz, _⟩ := hf.exists_mem_subdifferential_near hlsc (half_pos hr) hy
   exact ⟨z, ⟨u, hu⟩, by rw [dist_comm, dist_eq_norm]; exact hz.trans_lt (half_lt_self hr)⟩
 
 end TauCeti
