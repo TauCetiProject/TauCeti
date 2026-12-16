@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Decomposable
-public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
@@ -33,57 +32,7 @@ open Module
 
 namespace exteriorPower
 
-section Reflexive
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [IsReflexive R M]
-
-/-- In degree two, contraction has the coordinate formula
-`ι_f (x ∧ y) = f(x) y - f(y) x`. -/
-@[simp]
-theorem contract_oneEquiv_symm_ιMulti_two (f : Dual R M) (v : Fin 2 → M) :
-    contract R M 1 ((oneEquiv R (Dual R M)).symm f) (ιMulti R 2 v) =
-      f (v 0) • v 1 - f (v 1) • v 0 := by
-  rw [contract_ιMulti]
-  simp only [pairingDual_one, LinearEquiv.apply_symm_apply,
-    oneEquiv_ιMulti]
-  simp [sub_eq_add_neg, add_comm]
-
-/-- Contraction commutes with linear maps, pulling back the exterior form. -/
-theorem _root_.LinearMap.map_contract [AddCommGroup N] [Module R N] [IsReflexive R N]
-    (n : ℕ) (g : M →ₗ[R] N)
-    (η : ⋀[R]^n (Dual R N)) (σ : ⋀[R]^(n + 1) M) :
-    g (contract R M n (map n g.dualMap η) σ) =
-      contract R N n η (map (n + 1) g σ) := by
-  apply (Module.evalEquiv R N).injective
-  ext ξ
-  simp only [Module.evalEquiv_apply, Module.Dual.eval_apply]
-  rw [← LinearMap.dualMap_apply]
-  rw [apply_contract, apply_contract]
-  have ho : map 1 g.dualMap ((oneEquiv R (Dual R N)).symm ξ) =
-      (oneEquiv R (Dual R M)).symm (g.dualMap ξ) := by
-    apply (oneEquiv R (Dual R M)).injective
-    have h := LinearMap.congr_fun (oneEquiv_naturality g.dualMap)
-      ((oneEquiv R (Dual R N)).symm ξ)
-    simpa using h
-  rw [← ho, wedge_map_apply]
-  have h := LinearMap.congr_fun (pairingDual_comp_map_dualMap (n + 1) g)
-    (wedge R (Dual R N) n 1 η ((oneEquiv R (Dual R N)).symm ξ))
-  exact LinearMap.congr_fun h σ
-
-
-/-- In a two-element basis, contraction by any two-vector is the standard coordinate
-rotation multiplied by its volume coordinate. -/
-private theorem _root_.Module.Basis.contract_two_eq (b : Basis (Fin 2) R M)
-    (σ : ⋀[R]^2 M) (f : Dual R M) :
-    contract R M 1 ((oneEquiv R (Dual R M)).symm f) σ =
-      b.exteriorPowerTopEquiv σ • (f (b 0) • b 1 - f (b 1) • b 0) := by
-  conv_lhs => rw [← b.exteriorPowerTopEquiv.symm_apply_apply σ]
-  rw [b.exteriorPowerTopEquiv_symm_apply, map_smul,
-    contract_oneEquiv_symm_ιMulti_two]
-
-
-end Reflexive
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [Module.Free R M] [Module.Finite R M]
@@ -165,6 +114,7 @@ theorem contractTwoEquiv_apply (hkl : 1 + 1 = finrank R M)
   exact (contraction_pairing_identity hkl vol f).symm
 
 /-- Inverse contraction pairs a vector with another vector by their wedge. -/
+@[simp]
 theorem contractTwoEquiv_symm_apply (hkl : 1 + 1 = finrank R M)
     (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (x v : M) :
     (contractTwoEquiv hkl vol).symm x v =

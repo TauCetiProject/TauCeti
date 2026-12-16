@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
 /-!
@@ -99,6 +100,29 @@ theorem apply_contract (η : ⋀[R]^n (Dual R M)) (θ : ⋀[R]^(n + 1) M) (ξ : 
       pairingDual R M (n + 1) (wedge R (Dual R M) n 1 η ((oneEquiv R (Dual R M)).symm ξ)) θ := by
   simp [contract]
 
+/-- Contraction commutes with linear maps, pulling back the exterior form. -/
+theorem _root_.LinearMap.map_contract {N : Type*} [AddCommGroup N] [Module R N] [IsReflexive R N]
+    (n : ℕ) (g : M →ₗ[R] N)
+    (η : ⋀[R]^n (Dual R N)) (σ : ⋀[R]^(n + 1) M) :
+    g (contract R M n (map n g.dualMap η) σ) =
+      contract R N n η (map (n + 1) g σ) := by
+  apply (Module.evalEquiv R N).injective
+  ext ξ
+  simp only [Module.evalEquiv_apply, Module.Dual.eval_apply]
+  rw [← LinearMap.dualMap_apply]
+  rw [apply_contract, apply_contract]
+  have ho : map 1 g.dualMap ((oneEquiv R (Dual R N)).symm ξ) =
+      (oneEquiv R (Dual R M)).symm (g.dualMap ξ) := by
+    apply (oneEquiv R (Dual R M)).injective
+    have h := LinearMap.congr_fun (oneEquiv_naturality g.dualMap)
+      ((oneEquiv R (Dual R N)).symm ξ)
+    simpa using h
+  rw [← ho, wedge_map_apply]
+  have h := LinearMap.congr_fun (pairingDual_comp_map_dualMap (n + 1) g)
+    (wedge R (Dual R N) n 1 η ((oneEquiv R (Dual R N)).symm ξ))
+  exact LinearMap.congr_fun h σ
+
+
 /-- The contraction by an exterior product `f₀ ∧ ⋯ ∧ fₙ₋₁` of linear forms:
 `ξ (ι_η θ) = ⟨f₀ ∧ ⋯ ∧ fₙ₋₁ ∧ ξ, θ⟩`. -/
 @[simp]
@@ -133,6 +157,28 @@ theorem contract_ιMulti (η : ⋀[R]^n (Dual R M)) (v : Fin (n + 1) → M) :
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, LinearMap.smul_apply, smul_eq_mul] at hη
   rw [hη]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- In degree two, contraction has the coordinate formula
+`ι_f (x ∧ y) = f(x) y - f(y) x`. -/
+@[simp]
+theorem contract_oneEquiv_symm_ιMulti_two (f : Dual R M) (v : Fin 2 → M) :
+    contract R M 1 ((oneEquiv R (Dual R M)).symm f) (ιMulti R 2 v) =
+      f (v 0) • v 1 - f (v 1) • v 0 := by
+  rw [contract_ιMulti]
+  simp only [pairingDual_one, LinearEquiv.apply_symm_apply,
+    oneEquiv_ιMulti]
+  simp [sub_eq_add_neg, add_comm]
+
+/-- In a two-element basis, contraction by any two-vector is the standard coordinate
+rotation multiplied by its volume coordinate. -/
+theorem _root_.Module.Basis.contract_two_eq (b : Basis (Fin 2) R M)
+    (σ : ⋀[R]^2 M) (f : Dual R M) :
+    contract R M 1 ((oneEquiv R (Dual R M)).symm f) σ =
+      b.exteriorPowerTopEquiv σ • (f (b 0) • b 1 - f (b 1) • b 0) := by
+  conv_lhs => rw [← b.exteriorPowerTopEquiv.symm_apply_apply σ]
+  rw [b.exteriorPowerTopEquiv_symm_apply, map_smul,
+    contract_oneEquiv_symm_ιMulti_two]
+
 
 /-- Contracting `v₀ ∧ ⋯ ∧ vₙ` by the exterior product of a dual family with its `p`-th member
 removed recovers `vₚ`, up to the sign `(-1) ^ (p + n)`. -/
