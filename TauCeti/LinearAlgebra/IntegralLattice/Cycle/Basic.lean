@@ -122,6 +122,12 @@ noncomputable def ofFormEq (L : IntegralLattice V) (n : ℕ) [NeZero n] (D : ZMo
     push_cast; split_ifs <;> norm_num
   isPrimitive_sum := isPrimitive_iff_forall_eq_zsmul_isUnit.mpr hprim
 
+/-- The cycle constructed by `ofFormEq` has the prescribed components. -/
+@[simp]
+theorem ofFormEq_apply (D : ZMod n → L) (hD hprim) (i : ZMod n) :
+    ofFormEq L n D hD hprim i = D i :=
+  (rfl)
+
 variable (C : NullCycle L n)
 
 /-- The canonical cycle sum `δ = ∑ i, C i` in `L`. -/
@@ -342,6 +348,7 @@ private noncomputable def affineRelabel (n : ℕ) [NeZero n] :
 
 private theorem affineRelabel_apply (i : Fin (AffineDynkinType.A (n - 1)).nodes) :
     affineRelabel n i = ((i : ℕ) : ZMod n) - 1 := by
+  -- Evaluate the composite equivalence to expose the `ZMod.finEquiv` application.
   change (ZMod.finEquiv n (finCongr (Nat.sub_add_cancel (NeZero.pos n)) i) : ZMod n) - 1 = _
   dsimp only [finCongr]
   rw [ZMod.finEquiv_apply]
@@ -815,7 +822,9 @@ theorem quotEquivProd_mk (x : L) :
   let P := Submodule.span ℤ {C.delta, S.e}
   let e : (S.perp × P) ≃ₗ[ℤ] L :=
     Submodule.prodEquivOfIsCompl S.perp P S.isCompl_span_pair_perp.symm
-  have h1 : (e.symm x).1 = S.projPerp x := rfl
+  have h1 : (e.symm x).1 = S.projPerp x := by
+    simpa only [e, P, projPerp] using
+      congrArg Prod.fst (Submodule.prodEquivOfIsCompl_symm_apply S.isCompl_span_pair_perp.symm x)
   have h2 : L.integralForm C.delta (e.symm x).2 = L.integralForm C.delta x := by
     have hx : (x : L) = ((e.symm x).1 : L) + ((e.symm x).2 : L) :=
       (e.apply_symm_apply x).symm
@@ -878,8 +887,8 @@ private theorem spanPerpIsometry_aux (S : C.Splitting) :
       obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
       have hk0 : k = 0 := by
         have h1 := (S.mem_perp_iff.mp y.property).2
-        rw [show (y : L) = k • C.delta from hyx.trans hk.symm, map_zsmul, smul_eq_mul,
-          S.integralForm_e_delta, mul_one] at h1
+        have hy : (y : L) = k • C.delta := hyx.trans hk.symm
+        rw [hy, map_zsmul, smul_eq_mul, S.integralForm_e_delta, mul_one] at h1
         exact h1
       rw [hk0, zero_smul] at hk
       exact (L.restrictCarrierEquiv M₀).symm.injective (Subtype.ext (by simpa using hk.symm))
@@ -977,6 +986,7 @@ private theorem isFullLattice_satSubLattice (S : C.Splitting) :
   obtain ⟨c, hc, hcy⟩ := Submodule.mem_saturation_iff.mp hy
   have hcx : (c : ℤ) • ((1 : ℚ) ⊗ₜ[ℤ] s) ∈ C.satSubLattice S := by
     refine ⟨(c : ℤ) • s, ⟨(c : ℤ) • y, hcy, by simp [hys]⟩, ?_⟩
+    -- Evaluate the unit tensor map so the tensor scalar-action lemma can rewrite the goal.
     change (1 : ℚ) ⊗ₜ[ℤ] ((c : ℤ) • s) = (c : ℤ) • ((1 : ℚ) ⊗ₜ[ℤ] s)
     rw [TensorProduct.tmul_smul]
   have hmem := (Submodule.span ℚ (C.satSubLattice S : Set (ℚ ⊗[ℤ] M_sat))).smul_mem
@@ -1080,9 +1090,9 @@ private theorem relIndex_satSubLattice_eq (S : C.Splitting) :
   exact (Nat.card_congr (((e₁.trans e₂).trans e₃).trans e₄).toEquiv).trans
     S.saturationIndex_eq.symm
 
-/-- **Divisibility of the cycle length by the square of the saturation index**: `s² ∣ n`. -/
-theorem saturationIndex_sq_dvd (hL : L.IsUnimodular) : C.saturationIndex ^ 2 ∣ n := by
-  obtain ⟨S⟩ := C.exists_splitting hL
+/-- Given a splitting vector, the square of the saturation index divides the cycle length. -/
+theorem Splitting.saturationIndex_sq_dvd {C : NullCycle L n} (S : C.Splitting) :
+    C.saturationIndex ^ 2 ∣ n := by
   let M_sat := (Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).map S.perp.subtype
   let L_sat := L.restrict M_sat
   have _ : (C.satSubLattice S).IsFullLattice ℚ := C.isFullLattice_satSubLattice S
@@ -1092,9 +1102,18 @@ theorem saturationIndex_sq_dvd (hL : L.IsUnimodular) : C.saturationIndex ^ 2 ∣
   rw [C.discriminant_satSubLattice_eq S, C.relIndex_satSubLattice_eq S] at hmul
   exact ⟨L_sat.discriminant, hmul.trans (mul_comm _ _)⟩
 
-/-- The saturation index divides the cycle length: `s ∣ n`. -/
+/-- Given a splitting vector, the saturation index divides the cycle length. -/
+theorem Splitting.saturationIndex_dvd {C : NullCycle L n} (S : C.Splitting) :
+    C.saturationIndex ∣ n :=
+  dvd_trans (dvd_pow_self _ (by norm_num)) S.saturationIndex_sq_dvd
+
+/-- In a unimodular lattice, the square of the saturation index divides the cycle length. -/
+theorem saturationIndex_sq_dvd (hL : L.IsUnimodular) : C.saturationIndex ^ 2 ∣ n :=
+  (C.exists_splitting hL).elim fun S ↦ S.saturationIndex_sq_dvd
+
+/-- In a unimodular lattice, the saturation index divides the cycle length. -/
 theorem saturationIndex_dvd (hL : L.IsUnimodular) : C.saturationIndex ∣ n :=
-  dvd_trans (dvd_pow_self _ (by norm_num)) (C.saturationIndex_sq_dvd hL)
+  (C.exists_splitting hL).elim fun S ↦ S.saturationIndex_dvd
 
 end NullCycle
 
@@ -1121,6 +1140,12 @@ noncomputable def hyperbolicPlaneNullCycleOne : NullCycle hyperbolicPlane 1 wher
     obtain rfl : j = 0 := Subsingleton.elim j 0
     rw [Subsingleton.elim (0 + 1 : ZMod 1) 0, Subsingleton.elim (0 - 1 : ZMod 1) 0]; simp [h0]
   isPrimitive_sum := by simpa using hyperbolicPlaneBasis.isPrimitive 0
+
+/-- The single component of the hyperbolic plane cycle is its first basis vector. -/
+@[simp]
+theorem hyperbolicPlaneNullCycleOne_apply (i : ZMod 1) :
+    hyperbolicPlaneNullCycleOne i = hyperbolicPlaneBasis 0 :=
+  (rfl)
 
 end IntegralLattice
 

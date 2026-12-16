@@ -261,6 +261,8 @@ noncomputable def radicalQuotient (e : Isometry L M) :
       map_app' x y := by
         induction x using Submodule.Quotient.induction_on with | _ x =>
         induction y using Submodule.Quotient.induction_on with | _ y =>
+        -- Expose the quotient linear equivalence so its evaluation lemma applies to the
+        -- representatives in both arguments of the descended form.
         change M.radicalQuotient.form
             (Submodule.Quotient.equiv L.radical M.radical (e : V ≃ₗ[ℚ] W) e.map_radical
               (Submodule.Quotient.mk x))
@@ -284,6 +286,7 @@ noncomputable def radicalQuotient (e : Isometry L M) :
 @[simp]
 theorem radicalQuotient_mk (e : Isometry L M) (x : V) :
     e.radicalQuotient (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) := by
+  -- The coercion of the induced isometry evaluates through its quotient linear equivalence.
   change (Submodule.Quotient.equiv L.radical M.radical (e : V ≃ₗ[ℚ] W) e.map_radical)
     (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x)
   simp [Submodule.Quotient.equiv_apply]

@@ -49,7 +49,8 @@ nondegeneracy beyond unimodularity nor any definiteness is assumed.
   `TauCeti.IntegralLattice.isUnimodular_restrict_orthogonal_span_pair`: orthogonal splitting and
   unimodularity for `(ℤv + ℤw)^⊥` when `v² = 0` and `v · w = 1`.
 * `TauCeti.IntegralLattice.radicalQuotientMap_restrict_orthogonal_eq_zero_iff`: for a primitive
-  vector `v` in a nondegenerate lattice, the kernel of `v^⊥ → (v^⊥).radicalQuotient` is `ℤv`.
+  vector `v` in a nondegenerate lattice, the kernel of `v^⊥ → (v^⊥).radicalQuotient` is
+  `v^⊥ ∩ ℤv`, which is `ℤv` when `v` is isotropic.
 * `TauCeti.IntegralLattice.orthogonal_span_pair_le_singleton`,
   `TauCeti.IntegralLattice.isotropicRadicalQuotientIsometry`, and
   `TauCeti.IntegralLattice.isUnimodular_radicalQuotient_restrict_orthogonal`: identification of
@@ -154,9 +155,12 @@ theorem coe_projectionOnto_orthogonal_span_pair (x : L) :
     ⟨by simp [rhs, hv, hvw], by
       simp only [rhs, map_sub, map_zsmul, smul_eq_mul, hwv, ← integralNorm_apply]
       ring⟩
+  have hplane : x - rhs = L.integralForm v x • w +
+      (L.integralForm w x - L.integralNorm w * L.integralForm v x) • v := by
+    dsimp only [rhs]
+    abel
   have hdiff : x - rhs ∈ q := by
-    rw [show x - rhs = L.integralForm v x • w +
-        (L.integralForm w x - L.integralNorm w * L.integralForm v x) • v by simp [rhs]; abel]
+    rw [hplane]
     exact add_mem (smul_mem _ _ (subset_span (by simp))) (smul_mem _ _ (subset_span (by simp)))
   have hsplit : x = rhs + (x - rhs) := by abel
   conv_lhs =>
@@ -211,11 +215,13 @@ private theorem range_restrictMap_orthogonal_singleton (v : L) :
       rw [mem_orthogonal_singleton_iff]
       apply Int.cast_injective (α := ℚ)
       rw [L.integralForm_cast]
+      -- Expose the ambient vector of the lattice subtype to rewrite its integer scalar action.
       change L.form (v : V) (s • u) = (0 : ℤ)
       rw [← Int.cast_smul_eq_zsmul ℚ, map_smul, smul_eq_mul, hu, mul_zero, Int.cast_zero]
-    rw [show u = (s : ℚ)⁻¹ • (s • u : V) by
+    have hu_smul : (s : ℚ)⁻¹ • (s • u : V) = u := by
       rw [← Int.cast_smul_eq_zsmul ℚ, smul_smul, inv_mul_cancel₀ (Int.cast_ne_zero.mpr hs),
-        one_smul]]
+        one_smul]
+    rw [← hu_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨s • u, hsu⟩, hmem, rfl⟩)
 
 private theorem restrictCarrierEquiv_mem_radical_orthogonal_singleton
@@ -232,6 +238,7 @@ private theorem restrictCarrierEquiv_mem_radical_orthogonal_singleton
     have hvs : L.integralForm v s = 0 := mem_orthogonal_singleton_iff.mp s.property
     rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
       restrictMap_tmul, one_smul, map_smul]
+    -- Expose the ambient coercions of the two subtype constructors for the form evaluation.
     change q • L.form ((u : L) : V) ((s : L) : V) = 0
     rw [← hk, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
       map_smul, LinearMap.smul_apply, ← L.integralForm_cast, hvs]
@@ -239,7 +246,7 @@ private theorem restrictCarrierEquiv_mem_radical_orthogonal_singleton
   | add a b ha hb => rw [map_add, ha, hb, add_zero]
 
 /-- For a primitive vector `v` in a nondegenerate integral lattice `L`, the kernel of the
-radical-quotient map on `v^⊥` is `ℤv`. -/
+radical-quotient map on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
 theorem radicalQuotientMap_restrict_orthogonal_eq_zero_iff [L.IsNondegenerate]
     {v : L} (hprim : IsPrimitive v) (x : L.integralForm.orthogonal (ℤ ∙ v)) :
     (L.restrict (L.integralForm.orthogonal (ℤ ∙ v))).radicalQuotientMap
