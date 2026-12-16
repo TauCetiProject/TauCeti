@@ -117,7 +117,7 @@ theorem tateRangeIso_inv_HNegOneπ (T : LayerRestriction small big) (F : Formati
     (x : LinearMap.ker (Rep.res T.galHom.range.subtype (big.rep F)).ρ.norm) :
     (dsimp% only ((T.tateRangeIso F (-1)).inv (TauCeti.TateCohomology.HNegOneπ _ x))) =
       TauCeti.TateCohomology.HNegOneπ (small.rep F) (TauCeti.TateCohomology.mapKerNorm
-        (Representation.IsIntertwiningMap.symm (T.isIntertwiningMap_repIso_range F)) x) := by
+        (Representation.IsIntertwiningMap.symm (T.isIntertwiningMap_repIso_range F)).toRes x) := by
   rw [tateRangeIso,
     TauCeti.TateCohomology.mapIso_inv_eq_map_toRes (T.isIntertwiningMap_repIso_range F),
     TauCeti.TateCohomology.HNegOneπ_comp_map_apply]
@@ -169,7 +169,8 @@ theorem trivialTateRangeIso_hom_H0π (T : LayerRestriction small big)
   rw [trivialTateRangeIso_hom, TauCeti.TateCohomology.H0π_comp_map_apply]
   congr 1
   ext
-  exact TauCeti.TateCohomology.mapInvariants_apply_coe _ _
+  exact (TauCeti.TateCohomology.mapInvariants_apply_coe _ _).trans <|
+    LinearMap.congr_fun (Representation.IsIntertwiningMap.toRes_hom_toLinearMap _) _
 
 /-- In positive degrees, the trivial-coefficient range comparison agrees with the ordinary
 group-cohomology change-of-group isomorphism. -/
@@ -185,7 +186,8 @@ theorem trivialTateRangeIso_hom_comp_isoGroupCohomology_hom
           (A := Rep.res T.galHom.range.subtype (Rep.trivial ℤ big.Gal ℤ))
           (MonoidHom.ofInjective T.galHom_injective) (LinearEquiv.refl ℤ ℤ)
           (fun _ ↦ LinearMap.ext fun _ ↦ rfl) n).hom := by
-  rw [trivialTateRangeIso_hom, TauCeti.TateCohomology.map_comp_isoGroupCohomology_hom,
+  rw [trivialTateRangeIso_hom, TauCeti.TateCohomology.map_comp_isoGroupCohomology_hom _
+    (Representation.IsIntertwiningMap.ofRes T.isIntertwiningMap_trivial_range) (by simp),
     groupCohomology.mapIso_hom]
   congr 1
   apply groupCohomology.map_congr rfl _ n

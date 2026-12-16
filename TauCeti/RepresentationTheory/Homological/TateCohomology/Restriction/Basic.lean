@@ -327,25 +327,24 @@ theorem HNegOneRes_natural {N : Rep R G} (f : M ⟶ N) :
     (tateCohomologyFunctor (-1)).map f ≫ HNegOneRes N H =
       HNegOneRes M H ≫ (tateCohomologyFunctor (-1)).map ((Rep.resFunctor H.subtype).map f) := by
   let g := (Rep.resFunctor H.subtype).map f
-  let hφ : M.ρ.IsIntertwiningMap
-      (N.ρ.comp ((MulEquiv.refl G : G ≃* G) : G →* G)) f.hom.toLinearMap :=
-    ⟨fun g v ↦ Rep.hom_comm_apply f g v⟩
-  let hφH : (Rep.res H.subtype M).ρ.IsIntertwiningMap
-      ((Rep.res H.subtype N).ρ.comp ((MulEquiv.refl H : H ≃* H) : H →* H))
-      g.hom.toLinearMap := ⟨fun x v ↦ Rep.hom_comm_apply g x v⟩
-  -- Along the identity of the group, the Tate map of a compatible pair is coefficient
-  -- functoriality (`map_refl`), so `HNegOneπ_comp_map` computes both coefficient maps.
+  let φ : M ⟶ Rep.res ((MulEquiv.refl G : G ≃* G) : G →* G) N :=
+    Rep.ofHom ⟨f.hom.toLinearMap, fun g ↦ LinearMap.ext (Rep.hom_comm_apply f g)⟩
+  let φH : Rep.res H.subtype M ⟶
+      Rep.res ((MulEquiv.refl H : H ≃* H) : H →* H) (Rep.res H.subtype N) :=
+    Rep.ofHom ⟨g.hom.toLinearMap, fun x ↦ LinearMap.ext (Rep.hom_comm_apply g x)⟩
+  -- Along the identity of the group, Tate cohomology of a morphism is coefficient functoriality
+  -- (`map_refl`), so `HNegOneπ_comp_map` computes both coefficient maps.
   have hmap : HNegOneπ M ≫ (tateCohomologyFunctor (-1)).map f =
-      ModuleCat.ofHom (mapKerNorm hφ) ≫ HNegOneπ N :=
-    (map_refl hφ (-1)).symm ▸ HNegOneπ_comp_map hφ
+      ModuleCat.ofHom (mapKerNorm φ) ≫ HNegOneπ N :=
+    (HNegOneπ M ≫= map_refl φ (-1)).symm.trans (HNegOneπ_comp_map φ)
   have hmapH : HNegOneπ (Rep.res H.subtype M) ≫ (tateCohomologyFunctor (-1)).map g =
-      ModuleCat.ofHom (mapKerNorm hφH) ≫ HNegOneπ (Rep.res H.subtype N) :=
-    (map_refl hφH (-1)).symm ▸ HNegOneπ_comp_map hφH
+      ModuleCat.ofHom (mapKerNorm φH) ≫ HNegOneπ (Rep.res H.subtype N) :=
+    (HNegOneπ _ ≫= map_refl φH (-1)).symm.trans (HNegOneπ_comp_map φH)
   -- The relative transfer commutes with the coefficient map on norm kernels.
-  have htransfer : ModuleCat.ofHom (mapKerNorm hφ) ≫
+  have htransfer : ModuleCat.ofHom (mapKerNorm φ) ≫
         ModuleCat.ofHom (Representation.relTransferKerNorm N.ρ H) =
       ModuleCat.ofHom (Representation.relTransferKerNorm M.ρ H) ≫
-        ModuleCat.ofHom (mapKerNorm hφH) := by
+        ModuleCat.ofHom (mapKerNorm φH) := by
     ext x
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply]
     rw [Representation.coe_relTransferKerNorm, mapKerNorm_apply_coe,

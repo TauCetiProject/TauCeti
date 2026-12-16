@@ -67,7 +67,8 @@ private theorem δ_comp_map_res {S : ShortComplex (Rep k H)} (hS : S.ShortExact)
         TateCohomology.map e (Rep.isIntertwiningMap_res S.X₁ (e : G →* H)).toRes (r + 1) =
       TateCohomology.map e (Rep.isIntertwiningMap_res S.X₃ (e : G →* H)).toRes r ≫
         _root_.TateCohomology.δ hS r :=
-  δ_comp_map _ hS _ (Rep.isIntertwiningMap_res S.X₂ (e : G →* H)) _ (by ext; rfl) (by ext; rfl) r
+  δ_comp_map _ hS _ (Rep.isIntertwiningMap_res S.X₂ (e : G →* H)).toRes _ (by ext; simp)
+    (by ext; simp) r
 
 /-- The connecting maps of the tensor product with `N₁` of a `k`-split short exact sequence of
 `H`-representations and of its restriction along `e` are intertwined by the tensor pairs. -/
@@ -88,10 +89,10 @@ private theorem δ_comp_resTensorMap {D : ShortComplex (Rep k H)} (hD : D.ShortE
     (shortExact_map_tensorLeft_of_leftInverse ((shortExact_res (e : G →* H)).2 hD).exact
       (Rep.res (e : G →* H) N₁) hr)
     (shortExact_map_tensorLeft_of_leftInverse hD.exact N₁ hr)
-    (Rep.isIntertwiningMap_tensor_res N₁ D.X₁ (e : G →* H))
-    (Rep.isIntertwiningMap_tensor_res N₁ D.X₂ (e : G →* H))
-    (Rep.isIntertwiningMap_tensor_res N₁ D.X₃ (e : G →* H)) (TensorProduct.ext' fun _ _ ↦ rfl)
-    (TensorProduct.ext' fun _ _ ↦ rfl) n
+    (Rep.isIntertwiningMap_tensor_res N₁ D.X₁ (e : G →* H)).toRes
+    (Rep.isIntertwiningMap_tensor_res N₁ D.X₂ (e : G →* H)).toRes
+    (Rep.isIntertwiningMap_tensor_res N₁ D.X₃ (e : G →* H)).toRes
+    (TensorProduct.ext' fun _ _ ↦ by simp) (TensorProduct.ext' fun _ _ ↦ by simp) n
 
 /-- In bidegree `(p, 0)`: the cup product with the class of an invariant `y` is induced by the
 morphism `m ↦ m ⊗ y`, and the pairs `Res(e)(N) → N` are natural in such morphisms. -/
@@ -108,15 +109,17 @@ private theorem cupH0_map_res (N₂ : Rep k H) (p : ℤ)
     -- The morphism `m ↦ m ⊗ v` of `G`-representations is the restriction of the morphism
     -- `m ↦ m ⊗ v` of `H`-representations.
     refine ConcreteCategory.congr_hom (tateCohomologyFunctor_map_comp_map
-      (Rep.isIntertwiningMap_res N₁ (e : G →* H))
-      (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H))
+      (Rep.isIntertwiningMap_res N₁ (e : G →* H)).toRes
+      (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes
       (Rep.tensorInvariant (Rep.res (e : G →* H) N₁) v)
-      (Rep.tensorInvariant N₁ (mapInvariants (Rep.isIntertwiningMap_res N₂ (e : G →* H)) v))
+      (Rep.tensorInvariant N₁ (mapInvariants (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes v))
       ?_ p) x
     ext m
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, IsIntertwiningMap.toRes_hom_toLinearMap,
+      IsIntertwiningMap.toRes_hom_toLinearMap]
     refine (congrArg (TensorProduct.map _ _) (Rep.tensorInvariant_hom_apply _ v m)).trans ?_
     refine Eq.trans ?_ (Rep.tensorInvariant_hom_apply N₁ _ m).symm
-    rw [TensorProduct.map_tmul, mapInvariants_apply_coe]
+    rw [TensorProduct.map_tmul, mapInvariants_apply_coe, IsIntertwiningMap.toRes_hom_toLinearMap]
     rfl
 
 /-- On the source group, transport of `x ∪ δ y` is `(-1)^p δ` of the transport of `x ∪ y`, for
@@ -293,14 +296,13 @@ theorem map_cup {e : G ≃* H} {M₁ M₂ : Rep k G} {N₁ N₂ : Rep k H} {φ�
   -- tensor product of the factors of the two pairs.
   let f₁ := IsIntertwiningMap.toRes h₁
   let f₂ := IsIntertwiningMap.toRes h₂
-  have hf := tateCohomologyFunctor_map_comp_map (h₁.tensor h₂)
+  have hf := tateCohomologyFunctor_map_comp_map_toRes (h₁.tensor h₂)
     (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H))
     (f₁ ▷ M₂ ≫ Rep.res (e : G →* H) N₁ ◁ f₂) (𝟙 (N₁ ⊗ N₂))
     (TensorProduct.ext' fun a b ↦ by simp [f₁, f₂]) r
   rw [CategoryTheory.Functor.map_id, Category.comp_id] at hf
   rw [← hf,
-    ← tateCohomologyFunctor_map_comp_map_res h₁ f₁ (IsIntertwiningMap.toRes_hom_toLinearMap h₁),
-    ← tateCohomologyFunctor_map_comp_map_res h₂ f₂ (IsIntertwiningMap.toRes_hom_toLinearMap h₂),
+    ← tateCohomologyFunctor_map_comp_map_res f₁, ← tateCohomologyFunctor_map_comp_map_res f₂,
     ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply, ← map_res_cup,
     CategoryTheory.Functor.map_comp, ModuleCat.comp_apply, ← cup_map_left, ← cup_map_right]
 

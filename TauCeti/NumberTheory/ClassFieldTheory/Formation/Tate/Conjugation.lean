@@ -104,17 +104,16 @@ theorem conjugateTrivialTateIso_trans_conjugateTrivialTateIso (g h : G) (r : ℤ
     L.conjugateTrivialTateIso h r ≪≫ (L.conjugate h).conjugateTrivialTateIso g r =
       L.conjugateTrivialTateIso (g * h) r ≪≫ eqToIso (by rw [conjugate_conjugate]) := by
   refine Iso.ext ?_
+  -- The two pairs compose to the pair formed by the composite and the identity of `ℤ`.
   rw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, conjugateTrivialTateIso_hom,
-    conjugateTrivialTateIso_hom, ← TateCohomology.map_comp]
-  -- The composite of the two morphisms has the composite of their linear parts, the identity.
+    conjugateTrivialTateIso_hom, TauCeti.TateCohomology.map_comp_map _ _ rfl
+      (Rep.isIntertwiningMap_trivial ℤ ((L.conjugateGalEquiv h).trans
+        ((L.conjugate h).conjugateGalEquiv g) : L.Gal →* ((L.conjugate h).conjugate g).Gal)).toRes
+      (by simp only [Representation.IsIntertwiningMap.toRes_hom_toLinearMap,
+        LinearEquiv.refl_toLinearMap, LinearMap.id_comp])]
   exact L.map_eq_conjugateTrivialTateIso_hom (g * h) (L.conjugate_conjugate g h).symm
     (L.conjugateGalEquiv_trans_conjugateGalEquiv g h) _
-    (congrArg₂ (· ∘ₗ ·)
-      (Representation.IsIntertwiningMap.toRes_hom_toLinearMap (Rep.isIntertwiningMap_trivial ℤ
-        ((L.conjugate h).conjugateGalEquiv g :
-          (L.conjugate h).Gal →* ((L.conjugate h).conjugate g).Gal)))
-      (Representation.IsIntertwiningMap.toRes_hom_toLinearMap (Rep.isIntertwiningMap_trivial ℤ
-        (L.conjugateGalEquiv h : L.Gal →* (L.conjugate h).Gal)))) r
+    (Representation.IsIntertwiningMap.toRes_hom_toLinearMap _) r
 
 /-- **In degree `-2`, conjugation is conjugation of abelianized Galois groups**: under the
 identifications `H^{-2}(U/V, ℤ) ≃ (U/V)^ab`, it is the isomorphism induced by
@@ -142,7 +141,7 @@ theorem cupClass_conj (F : Formation G) (L : NormalLayer G) (g : G) (u : L.H F 2
   have hφ := L.isIntertwiningMap_conjugateCoefficientEquiv F g
   have h₀ := Rep.isIntertwiningMap_trivial (R := ℤ) ℤ (L.conjugateGalEquiv g).toMonoidHom
   -- The conjugation pair commutes with the left unitors `ℤ ⊗ A^V ≅ A^V`.
-  have hl := TateCohomology.tateCohomologyFunctor_map_comp_map (h₀.tensor hφ) hφ
+  have hl := TateCohomology.tateCohomologyFunctor_map_comp_map_toRes (h₀.tensor hφ) hφ
     (λ_ (L.rep F)).hom (λ_ ((L.conjugate g).rep F)).hom
     (TensorProduct.ext' fun n c ↦ by simp) (r + 2)
   rw [cupClass_apply, cupClass_apply, ← L.conjugateTateIso_hom_tateHIsoH_inv F g 2,

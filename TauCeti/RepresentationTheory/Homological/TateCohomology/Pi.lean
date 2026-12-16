@@ -91,8 +91,9 @@ private theorem H0ToPi_H0π (y : (Rep.pi M).ρ.invariants) (i : ι) :
     H0ToPi M (H0π (Rep.pi M) y) i =
       H0π (M i) ⟨y.val i, ((Representation.mem_invariants_pi_iff _).1 y.property) i⟩ := by
   simp only [H0ToPi, LinearMap.pi_apply]
-  exact (H0π_comp_map_apply (isIntertwiningMap_proj M i) y).trans
-    (congrArg _ (Subtype.ext (mapInvariants_apply_coe _ y)))
+  exact (H0π_comp_map_apply (isIntertwiningMap_proj M i).toRes y).trans
+    (congrArg _ (Subtype.ext ((mapInvariants_apply_coe _ y).trans (LinearMap.congr_fun
+      (Representation.IsIntertwiningMap.toRes_hom_toLinearMap (isIntertwiningMap_proj M i)) _))))
 
 private theorem H0ToPi_bijective : Function.Bijective (H0ToPi M) := by
   constructor
@@ -125,8 +126,9 @@ private theorem HNegOneToPi_HNegOneπ (y : ker (Rep.pi M).ρ.norm) (i : ι) :
     HNegOneToPi M (HNegOneπ (Rep.pi M) y) i =
       HNegOneπ (M i) ⟨y.val i, (Representation.mem_ker_norm_pi_iff _).1 y.property i⟩ := by
   simp only [HNegOneToPi, LinearMap.pi_apply]
-  exact (HNegOneπ_comp_map_apply (isIntertwiningMap_proj M i) y).trans
-    (congrArg _ (Subtype.ext (mapKerNorm_apply_coe _ y)))
+  exact (HNegOneπ_comp_map_apply (isIntertwiningMap_proj M i).toRes y).trans
+    (congrArg _ (Subtype.ext ((mapKerNorm_apply_coe _ y).trans (LinearMap.congr_fun
+      (Representation.IsIntertwiningMap.toRes_hom_toLinearMap (isIntertwiningMap_proj M i)) _))))
 
 private theorem HNegOneToPi_bijective : Function.Bijective (HNegOneToPi M) := by
   constructor
@@ -190,7 +192,8 @@ private theorem map_isIntertwiningMap_proj (n : ℤ) (i : ι) :
   rw [map_refl]
   congr 1
   ext x
-  exact (Rep.piProj_hom_apply i x).symm
+  exact (LinearMap.congr_fun (Representation.IsIntertwiningMap.toRes_hom_toLinearMap
+    (isIntertwiningMap_proj M i)) x).trans (Rep.piProj_hom_apply i x).symm
 
 private theorem toPi_zero : toPi M 0 = H0ToPi M := by
   ext x i

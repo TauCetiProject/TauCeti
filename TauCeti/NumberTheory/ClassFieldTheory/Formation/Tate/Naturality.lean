@@ -77,7 +77,7 @@ private theorem tateRangeIso_hom_cupClass (T : LayerRestriction small big) (F : 
           ((T.tateRangeIso F 2).hom ((small.tateHIsoH F 2).inv u))) := by
   have hφ := T.isIntertwiningMap_repIso_range F
   have h₀ := T.isIntertwiningMap_trivial_range
-  have hl := TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map (h₀.tensor hφ) hφ
+  have hl := TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map_toRes (h₀.tensor hφ) hφ
     (λ_ (small.rep F)).hom (Rep.resMap T.galHom.range.subtype (λ_ (big.rep F)).hom)
     (TensorProduct.ext' fun n c ↦ by
       -- Restriction preserves tensor carriers, but the two representations are not syntactically

@@ -478,7 +478,9 @@ theorem conjugateTateIso_hom_tateHIsoH_inv (n : ℕ) [NeZero n] (u : L.H F n) :
         n ((TateCohomology.isoGroupCohomology n).hom.app (L.rep F)
           (((TateCohomology.isoGroupCohomology n).app (L.rep F)).inv u)) :=
     ConcreteCategory.congr_hom (TateCohomology.map_comp_isoGroupCohomology_hom
-      (L.isIntertwiningMap_conjugateCoefficientEquiv F g) n) _
+      (L.isIntertwiningMap_conjugateCoefficientEquiv F g).toRes
+      (Representation.IsIntertwiningMap.ofRes (L.isIntertwiningMap_conjugateCoefficientEquiv F g))
+      (by simp) n) _
   refine hm.trans <| (congrArg _ (((TateCohomology.isoGroupCohomology n).app
     (L.rep F)).inv_hom_id_apply u)).trans ?_
   rw [conjugateCohomologyIso, groupCohomology.mapIso_hom]
@@ -585,7 +587,8 @@ theorem tateHZeroEquivNormQuotient_conjugateTateIso_apply (x : L.TateH F 0) :
     congr 1
     apply Subtype.ext
     rw [groundLevelEquiv_apply_coe, conjugateGroundLevelEquiv_apply_coe,
-      groundLevelEquiv_apply_coe, TateCohomology.mapInvariants_apply_coe]
+      groundLevelEquiv_apply_coe, TateCohomology.mapInvariants_apply_coe,
+      IsIntertwiningMap.toRes_hom_toLinearMap]
     simpa only [LinearEquiv.coe_toLinearMap] using
       L.conjugateCoefficientEquiv_apply_coe F g (y : F.level L.top)
 
@@ -780,6 +783,9 @@ theorem conjugateTateIso_one (r : ℤ) :
   have key := L.tateCohomologyMap_eq_conjugateTateIso_hom F 1 L.conjugate_one
     (e := MulEquiv.refl L.Gal) (𝟙 (L.rep F))
     (fun u v huv ↦ congrArg QuotientGroup.mk (Subtype.ext (by simpa using huv.symm)))
+    -- `(𝟙 (L.rep F)).hom x` is `x` only by unfolding: `simp` cannot apply
+    -- `IntertwiningMap.id_apply` across the two presentations of the representation, so the goal
+    -- is restated first.
     (fun x ↦ show (x : F.toRep.V) = F.toRep.ρ 1 x by simp) r
   rw [TateCohomology.map_id] at key
   simpa using (comp_eqToHom_iff _ _ _).1 key.symm
@@ -790,19 +796,20 @@ theorem conjugateTateIso_trans_conjugateTateIso (r : ℤ) :
     L.conjugateTateIso F h r ≪≫ (L.conjugate h).conjugateTateIso F g r =
       L.conjugateTateIso F (g * h) r ≪≫ eqToIso (by rw [conjugate_conjugate]) := by
   refine Iso.ext ?_
+  -- The two conjugation pairs compose to the pair of the composite linear parts.
+  have hφ := (L.isIntertwiningMap_conjugateCoefficientEquiv F h).trans
+    ((L.conjugate h).isIntertwiningMap_conjugateCoefficientEquiv F g)
   rw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, conjugateTateIso_hom, conjugateTateIso_hom,
-    ← TateCohomology.map_comp]
+    TauCeti.TateCohomology.map_comp_map _ _ rfl hφ.toRes (by
+      simp only [IsIntertwiningMap.toRes_hom_toLinearMap]
+      exact IsIntertwiningMap.toRes_hom_toLinearMap hφ)]
   refine L.tateCohomologyMap_eq_conjugateTateIso_hom F (g * h)
     (L.conjugate_conjugate g h).symm _ (fun u v huv ↦ ?_) (fun x ↦ ?_) r
   · rw [MulEquiv.trans_apply, conjugateGalEquiv_mk, conjugateGalEquiv_mk]
     exact congrArg QuotientGroup.mk <| Subtype.ext <| by
       rw [huv, conjugateGroundEquiv_conjugateGroundEquiv_apply_coe, conjugateGroundEquiv_apply_coe]
-  · -- The composite of the two morphisms acts on vectors as the composite of their linear parts.
-    have h₁ := IsIntertwiningMap.toRes_hom_toLinearMap
-      (L.isIntertwiningMap_conjugateCoefficientEquiv F h)
-    have h₂ := IsIntertwiningMap.toRes_hom_toLinearMap
-      ((L.conjugate h).isIntertwiningMap_conjugateCoefficientEquiv F g)
-    exact (congrArg Subtype.val congr(($h₂ ∘ₗ $h₁) x)).trans (by simp)
+  · exact (congrArg Subtype.val
+      (LinearMap.congr_fun (IsIntertwiningMap.toRes_hom_toLinearMap hφ) x)).trans (by simp)
 
 end NormalLayer
 

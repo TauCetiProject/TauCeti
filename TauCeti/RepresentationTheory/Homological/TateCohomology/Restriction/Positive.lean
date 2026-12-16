@@ -227,7 +227,8 @@ theorem posRes_trans {K H : Subgroup G} (hKH : K ≤ H) (n : ℕ) :
     ((_root_.TateCohomology.isoGroupCohomology (G := K) (n + 1)).hom.app
       (Rep.res K.subtype M))]
   simp only [Category.assoc]
-  rw [map_comp_isoGroupCohomology_hom]
+  rw [map_comp_isoGroupCohomology_hom _ (IsIntertwiningMap.ofRes (Rep.isIntertwiningMap_res_res M
+    (Subgroup.subtype_comp_subgroupOfEquivOfLe hKH))) (by simp)]
   simp only [posRes_comp_isoGroupCohomology_hom]
   exact posRes_cancel_comparison M hKH n
     ((_root_.TateCohomology.isoGroupCohomology (n + 1)).app M)

@@ -100,7 +100,8 @@ theorem map_intPeriodicityClass (α : G ≃* G) {d : ℕ} (hd : α.symm g = g ^ 
       LinearMap.congr_fun (IsIntertwiningMap.ofRes_hom_toLinearMap hφ) 1
     exact Rep.FiniteCyclicGroup.map_groupCohomologyπEven_two _ g hg _ hg d hd _ d rfl _ _
       (by simpa using congrArg ((d : ℤ) * ·) h1.symm)
-  have key := ConcreteCategory.congr_hom (map_comp_isoGroupCohomology_hom hφ 2)
+  have key := ConcreteCategory.congr_hom
+    (map_comp_isoGroupCohomology_hom hφ.toRes (IsIntertwiningMap.ofRes hφ) (by simp) 2)
     (intPeriodicityClass hg)
   apply I.toLinearEquiv.injective
   rw [map_nsmul]
@@ -126,8 +127,8 @@ private theorem map_unitor_cup (α : G ≃* G) {d : ℕ} (hd : α.symm g = g ^ d
   have hA := Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)
   have hZ := Rep.isIntertwiningMap_trivial (R := ℤ) ℤ (α : G →* G)
   -- The right unitor is natural along the pairs `(α, id ⊗ id)` and `(α, id)`.
-  have hnat := ConcreteCategory.congr_hom (tateCohomologyFunctor_map_comp_map (hA.tensor hZ) hA
-    (ρ_ (Rep.trivial ℤ G A)).hom (ρ_ (Rep.trivial ℤ G A)).hom
+  have hnat := ConcreteCategory.congr_hom (tateCohomologyFunctor_map_comp_map_toRes
+    (hA.tensor hZ) hA (ρ_ (Rep.trivial ℤ G A)).hom (ρ_ (Rep.trivial ℤ G A)).hom
     (TensorProduct.ext' fun _ _ ↦ rfl) r')
     (cup _ (Rep.trivial ℤ G ℤ) r 2 r' h x (intPeriodicityClass hg))
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hnat

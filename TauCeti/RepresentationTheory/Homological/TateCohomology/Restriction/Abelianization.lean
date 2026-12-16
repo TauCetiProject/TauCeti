@@ -155,7 +155,7 @@ theorem HNegTwoAddEquivAbelianization_map {H : Type} [Group H] [Fintype H] (e : 
     -- The sources agree definitionally, but rewriting cannot unfold the restricted trivial
     -- representation inside `tateCohomologyFunctor`; compose the comparison squares as terms.
     exact (cancel_mono (negSuccIso (Rep.trivial ℤ H ℤ) 1).hom).1 <|
-      (map_comp_negSuccIso_hom (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)) 1).trans
+      (map_comp_negSuccIso_hom (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)).toRes 1).trans
         (by
           rw [hφ]
           simpa only [HNegTwoCor_eq_negSuccCor, Rep.res, Rep.resFunctor, Rep.trivial,

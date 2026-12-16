@@ -103,8 +103,9 @@ private theorem trivialTateRes_negSucc_succ_trans (T : LayerRestriction a b)
     -- `e.toMonoidHom`, equal only up to unfolding, so `erw` is needed to split the composite.
     erw [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_comp_toLinearMap,
       Rep.resMap_hom_toLinearMap]
-    simp only [Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
-    rfl
+    simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
+      Representation.IsIntertwiningMap.toRes_hom_toLinearMap, LinearEquiv.refl_toLinearMap,
+      LinearMap.id_comp]
 
 -- The positive degrees of `trivialTateRes_trans`, where restriction is group-cohomology
 -- restriction along the inclusion of Galois groups.
