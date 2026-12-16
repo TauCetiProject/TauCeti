@@ -364,8 +364,8 @@ theorem ofIdx_smul_ne_of_mem_openDominantChamber {i : ι} (hi : i ∈ b.support)
 
 variable [MulPosReflectLE R] in
 /-- **A weight that maximizes, over its Weyl orbit, the pairing with a coweight `c` positive on
-the simple roots is dominant**: if a simple coroot were negative on `x`, its simple reflection
-would increase the pairing with `c`. -/
+the simple roots is dominant**: if a simple coroot were not nonnegative on `x`, the pairing of the
+reflected weight `sᵢ x = x - ⟨x, αᵢ^∨⟩ αᵢ` with `c` could not be at most that of `x`. -/
 theorem mem_dominantChamber_of_forall_toLinearMap_smul_apply_le {x : M} {c : N}
     (hc : ∀ i ∈ b.support, 0 < P.root' i c)
     (hx : ∀ w : P.weylGroup, P.toLinearMap (w • x) c ≤ P.toLinearMap x c) :
@@ -621,9 +621,8 @@ theorem root'_pos_of_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : ι} 
 theorem root'_neg_of_not_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : ι}
     (hj : ¬ b.IsPos j) : P.root' j x < 0 := by
   let := P.indexNeg
-  -- addition reflects `≤`, as it can be undone, so it is strictly monotone
-  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (add_le_add_right h.le a).lt_of_not_ge
-    fun h' ↦ h.not_ge (le_of_add_le_add_left h')⟩
+  -- translation is an order isomorphism, so it is strictly monotone
+  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
   simpa [root', root_neg_index] using root'_pos_of_isPos hx ((Base.IsPos.neg_iff_not b j).mpr hj)
 
 end RootValues

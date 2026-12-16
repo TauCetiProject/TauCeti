@@ -44,9 +44,10 @@ which roots vanish at a dominant weight and its stabilizer in the Weyl group.
   faces are indexed by the subsets of the simple roots, and the stabilizers of dominant weights are
   exactly the standard parabolic subgroups (`RootPairing.image_stabilizer_dominantChamber`).
 
-Since every Weyl orbit meets the closed dominant chamber in exactly one point
-(`TauCeti.existsUnique_mem_orbit_inter_dominantChamber`), the stabilizer of an arbitrary weight
-is conjugate to the stabilizer of the face containing its dominant representative. Conjugate
+When the ring is a domain and its order is linear, every Weyl orbit meets the closed dominant
+chamber in exactly one point (`TauCeti.existsUnique_mem_orbit_inter_dominantChamber`), so the
+stabilizer of an arbitrary weight is conjugate to the stabilizer of the face containing its
+dominant representative. Conjugate
 stabilizers can come from different faces: in type `A₂` the two walls of the chamber have
 conjugate stabilizers, as the two simple reflections are conjugate. So the faces classify the
 stabilizers themselves, while the stabilizer types, their conjugacy classes, are a coarser

@@ -162,13 +162,13 @@ private theorem sub_mul_ofIdx_smul (v : P.weylGroup) (i : ι) :
 
 /-- **The Weyl orbit of a dominant integral weight lies below it in the positive root cone.**
 
-The induction is along ascents (`TauCeti.weylGroup_induction_mul_ofIdx`): if the simple reflection
-`sᵢ` lengthens `v`, so that `v αᵢ` is a positive root, the reflection formula gives
+The induction is along ascents (`RootPairing.weylGroup_induction_on_mul_ofIdx`): if the simple
+reflection `sᵢ` lengthens `v`, so that `v αᵢ` is a positive root, the reflection formula gives
 `x - v sᵢ x = (x - v x) + ⟨x, αᵢ^∨⟩ · v αᵢ`. -/
 theorem sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral
     (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = (n : R)) (w : P.weylGroup) :
     x - w • x ∈ posRootCone P b := by
-  induction w using weylGroup_induction_mul_ofIdx P b with
+  induction w using P.weylGroup_induction_on_mul_ofIdx b with
   | one => simp
   | mul_ofIdx v i hi hvpos ih =>
     obtain ⟨m, hm⟩ := hx i hi

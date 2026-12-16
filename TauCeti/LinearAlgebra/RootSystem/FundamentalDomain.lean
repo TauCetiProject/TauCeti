@@ -23,8 +23,8 @@ For a weight interior to the chamber no wall passes through it, so the stabilize
 the moving element is the identity; that case is
 `TauCeti.eq_one_of_smul_mem_dominantChamber`. The theorems here need no interiority.
 
-The argument is an induction along ascents, `TauCeti.weylGroup_induction_mul_ofIdx`: every
-Weyl-group element is built from the identity by right multiplications `v ↦ v sᵢ` with `sᵢ`
+The argument is an induction along ascents, `RootPairing.weylGroup_induction_on_mul_ofIdx`:
+every Weyl-group element is built from the identity by right multiplications `v ↦ v sᵢ` with `sᵢ`
 lengthening `v`, and then `v sᵢ` inverts the simple root `αᵢ`. If `w = v sᵢ` carries the dominant
 weight `x` to a dominant weight, then `⟨αᵢ^∨, x⟩` is at once nonnegative (`x` is dominant) and
 nonpositive (it equals `⟨w αᵢ^∨, w • x⟩`, the value of a negative coroot on a dominant weight), so
@@ -168,7 +168,7 @@ reflections in the walls through that weight.** -/
 theorem mem_closure_wallReflections_of_smul_mem_dominantChamber (w : P.weylGroup) {x : M}
     (hx : x ∈ dominantChamber P b) (hw : w • x ∈ dominantChamber P b) :
     w ∈ Subgroup.closure (wallReflections P b x) := by
-  induction w using weylGroup_induction_mul_ofIdx P b with
+  induction w using P.weylGroup_induction_on_mul_ofIdx b with
   | one => exact one_mem _
   | mul_ofIdx v i hi hvpos ih =>
     -- `v sᵢ` inverts `αᵢ`, so the wall `αᵢ` passes through `x` and `sᵢ` fixes it
@@ -246,8 +246,8 @@ variable [IsDomain R] [PartialOrder R] [IsOrderedRing R] [Finite ι] [P.IsCrysta
 
 /-- **A dominant weight strictly maximizes, over its Weyl orbit, the pairing with a coweight
 positive on the simple roots**: if `x` is dominant and `w • x ≠ x`, then `⟨w • x, c⟩ < ⟨x, c⟩`.
-The induction is along ascents (`TauCeti.weylGroup_induction_mul_ofIdx`): if the simple reflection
-`sᵢ` lengthens `v`, then `v αᵢ` is a positive root and
+The induction is along ascents (`RootPairing.weylGroup_induction_on_mul_ofIdx`): if the simple
+reflection `sᵢ` lengthens `v`, then `v αᵢ` is a positive root and
 `⟨v sᵢ • x, c⟩ = ⟨v • x, c⟩ - ⟨x, αᵢ^∨⟩ ⟨v αᵢ, c⟩`. Either `x` lies on the wall `αᵢ`, so that
 `v sᵢ • x = v • x`, or `⟨x, αᵢ^∨⟩ > 0` and the pairing drops strictly. -/
 theorem _root_.RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber {x : M}
@@ -257,7 +257,7 @@ theorem _root_.RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber {x :
   suffices h : ∀ v : P.weylGroup, P.toLinearMap (v • x) c < P.toLinearMap x c ∨ v • x = x from
     (h w).resolve_right hw
   intro v
-  induction v using weylGroup_induction_mul_ofIdx P b with
+  induction v using P.weylGroup_induction_on_mul_ofIdx b with
   | one => exact .inr (one_smul _ x)
   | mul_ofIdx v i hi hvpos ih =>
     rcases ((mem_dominantChamber P b x).mp hx i hi).eq_or_lt with h0 | hpos

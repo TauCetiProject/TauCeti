@@ -16,21 +16,23 @@ Let `ρ` be the Weyl vector, `w₀` the longest element of the Weyl group of the
 a parabolic, and `ν_w(κ) = -w⁻¹ w₀ (κ + ρ) - ρ` the torus weight of a bundle weight `κ` on the
 stratum `w` (`TauCeti.stratumTorusWeight`). Call `w` *compatible* with `κ` when `-w⁻¹ w₀ (κ + ρ)`
 is dominant; the compatible Kostant representatives form `C_κ⁺` (`TauCeti.plusCompatibleStrata`).
-Boxer and Pilloni normalize the Hecke operator of a strictly dominant torus element `t` on the
-stratum `w` by the scalar `ν_w(κ)(t)`, and the global operator by the scalar of a compatible
-stratum. On another stratum `w'` the two normalizations differ by the character
-`ν_w(κ) - ν_{w'}(κ)`. This file proves the algebra behind these normalizations, for any `w₀`.
+For an integral weight `κ`, Boxer and Pilloni normalize the Hecke operator of a strictly dominant
+torus element `t` on the stratum `w` by the scalar `ν_w(κ)(t)`, and the global operator by the
+scalar of a compatible stratum. On another stratum `w'` the two normalizations differ by the
+character `ν_w(κ) - ν_{w'}(κ)`. This file proves the algebra behind these normalizations, for any
+`w₀`, and for any weight `κ` where integrality is not needed.
 
 * The global scalar does not depend on the compatible stratum: a Weyl orbit contains only one
   dominant weight, so if `w` is compatible, then `ν_{w'}(κ) = ν_w(κ)` exactly when `w'` is.
-* For `w` compatible, `ν_w(κ)` is the largest torus weight. For every `w'`, the character
+* For `w` compatible, `ν_w(κ)` is the largest torus weight. For every `w'`, the difference
   `ν_w(κ) - ν_{w'}(κ)` is `x - w'⁻¹ w x` for the dominant weight `x = -w⁻¹ w₀ (κ + ρ)`
   (`TauCeti.stratumTorusWeight_sub_stratumTorusWeight`), and a dominant weight strictly maximizes
   over its Weyl orbit the pairing with every coweight positive on the simple roots. So if `w'` is
-  not compatible, the character pairs strictly positively with every such coweight: the exponent
-  of `p` in the factor relating the two normalizations on the stratum `w'` is positive. For
-  integral `κ` the character is moreover a natural sum of simple roots, `x` being dominant
-  integral.
+  not compatible, the difference pairs strictly positively with every such coweight, whatever the
+  weight `κ`. For integral `κ` the difference is moreover a natural sum of simple roots, `x` being
+  dominant integral, so it is a character of the torus. Its pairing with the cocharacter of a
+  strictly dominant torus element is then the exponent of `p` in the factor relating the two
+  normalizations on the stratum `w'`, which is therefore positive.
 
 The trace factor `w⁻¹ w₀ ρ + ρ` of the stratum `w` is computed in
 `TauCeti.inv_mul_smul_weylVector_add_weylVector`.
@@ -103,11 +105,12 @@ theorem rootLE_stratumTorusWeight (hκ : ∀ i ∈ b.support, ∃ n : ℤ, P.cor
   exact sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral hnat _
 
 variable [IsOrderedRing R] in
-/-- **The normalizing character of an incompatible stratum is positive.** If `-w⁻¹ w₀ (κ + ρ)` is
+/-- **The normalizing weight of an incompatible stratum is positive.** If `-w⁻¹ w₀ (κ + ρ)` is
 dominant and `-w'⁻¹ w₀ (κ + ρ)` is not, then `ν_w(κ) - ν_{w'}(κ)` pairs strictly positively with
-every coweight `c` that is positive on the simple roots: it is `x - w'⁻¹ w x` for the dominant
-weight `x = -w⁻¹ w₀ (κ + ρ)`, which strictly maximizes the pairing with `c` over its Weyl orbit
-(`RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber`). For the cocharacter `λ'` of a
+every coweight `c` that is positive on the simple roots, for any weight `κ`: it is `x - w'⁻¹ w x`
+for the dominant weight `x = -w⁻¹ w₀ (κ + ρ)`, which strictly maximizes the pairing with `c` over
+its Weyl orbit (`RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber`). When `κ` is
+integral, `ν_w(κ) - ν_{w'}(κ)` is a character of the torus, and for the cocharacter `λ'` of a
 strictly dominant torus element `t = λ'(p) u` this pairing is the exponent of `p` in the scalar
 `(ν_w(κ) - ν_{w'}(κ))(t)` relating the normalizations on the stratum `w'`. -/
 theorem toLinearMap_stratumTorusWeight_sub_apply_pos {w' : P.weylGroup}
