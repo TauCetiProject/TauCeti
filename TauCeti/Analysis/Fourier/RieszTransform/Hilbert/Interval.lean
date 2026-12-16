@@ -48,6 +48,19 @@ theorem intervalProjectionSymbol_apply (a b ξ : ℝ) :
       if a < ξ ∧ ξ < b then ContinuousLinearMap.id ℂ X else 0 := by
   simp only [intervalProjectionSymbol, indicator, mem_Ioo]
 
+/-- The scalar interval symbol applied to one is the characteristic function of the interval. -/
+theorem intervalProjectionSymbol_apply_one (a b ξ : ℝ) :
+    intervalProjectionSymbol ℂ a b ξ 1 = if a < ξ ∧ ξ < b then 1 else 0 := by
+  rw [intervalProjectionSymbol_apply]
+  split_ifs <;> simp
+
+/-- The scalar interval symbol recovers the operator symbol on every complex normed fibre. -/
+theorem intervalProjectionSymbol_one_smul_id (a b ξ : ℝ) :
+    intervalProjectionSymbol ℂ a b ξ 1 • ContinuousLinearMap.id ℂ X =
+      intervalProjectionSymbol X a b ξ := by
+  rw [intervalProjectionSymbol_apply_one, intervalProjectionSymbol_apply]
+  split_ifs <;> simp
+
 /-- An empty interval has zero projection symbol. -/
 @[simp]
 theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :
@@ -60,6 +73,17 @@ theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :
 theorem stronglyMeasurable_intervalProjectionSymbol (a b : ℝ) :
     StronglyMeasurable (intervalProjectionSymbol X a b) :=
   stronglyMeasurable_const.indicator measurableSet_Ioo
+
+/-- The interval symbol is jointly strongly measurable in its right endpoint and frequency. -/
+@[fun_prop]
+theorem stronglyMeasurable_intervalProjectionSymbol_uncurry (a : ℝ) :
+    StronglyMeasurable (fun z : ℝ × ℝ ↦ intervalProjectionSymbol X a z.1 z.2) := by
+  have hs : MeasurableSet {z : ℝ × ℝ | a < z.2 ∧ z.2 < z.1} :=
+    (measurableSet_lt measurable_const measurable_snd).inter
+      (measurableSet_lt measurable_snd measurable_fst)
+  convert ((stronglyMeasurable_const (b := ContinuousLinearMap.id ℂ X)).indicator hs) using 1
+  ext z
+  simp only [intervalProjectionSymbol_apply, indicator_apply, mem_ofPred_eq]
 
 /-- Interval symbols are uniformly essentially bounded and measurable on each vector. -/
 theorem isFourierSymbol_intervalProjectionSymbol (a b : ℝ) :
@@ -115,6 +139,31 @@ theorem tendsto_smul_sub_intervalProjectionSymbol (ξ : ℝ) :
   · simp only [intervalProjectionSymbol_apply,
       hright, hξ, hξ.not_gt, rieszSymbol_real, Real.sign_of_pos hξ]
     simp
+
+/-- On integrable frequency data, an interval projection is half the difference of the
+two translated Hilbert multipliers, multiplied by `i`. The identity is pointwise in space,
+since the endpoint discrepancies in frequency have measure zero. -/
+theorem fourierInv_intervalProjectionSymbol_eq_smul_sub {a b : ℝ} (hab : a ≤ b)
+    {g : ℝ → X} (hg : Integrable g) :
+    𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) =
+      (Complex.I / 2) •
+        (𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - a) • g ξ) -
+          𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - b) • g ξ)) := by
+  have hi (t : ℝ) : Integrable (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - t) • g ξ) := by
+    refine hg.bdd_smul 1
+      ((measurable_rieszSymbol (1 : ℝ)).comp (measurable_id.sub_const t)).aestronglyMeasurable
+      (.of_forall fun ξ ↦ ?_)
+    simpa using norm_rieszSymbol_le (1 : ℝ) (ξ - t)
+  have heq : (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) =ᵐ[volume]
+      (Complex.I / 2) • ((fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - a) • g ξ) -
+        (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - b) • g ξ)) := by
+    filter_upwards [intervalProjectionSymbol_ae_eq_smul_sub_rieszSymbol (X := X) hab]
+      with ξ hξ
+    rw [hξ]
+    simp only [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sub,
+      Pi.sub_apply, ContinuousLinearMap.id_apply]
+  rw [funext (Real.fourierInv_congr_ae heq), Real.fourierInv_const_smul,
+    (hi a).fourierInv_sub (hi b)]
 
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
 

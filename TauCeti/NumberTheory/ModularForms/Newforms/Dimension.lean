@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Divisors
 public import TauCeti.NumberTheory.ModularForms.Newforms.DirectSum
 public import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
 
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.MulChar.Basic
 
@@ -52,6 +53,8 @@ dim S_k(N, 1)ⁿᵉʷ  = ∑_{M ∣ N} (μ * μ)(N / M) · dim S_k(Γ₀(M)).
   dimension formula for `S_k(N, χ)ⁿᵉʷ`.
 * `TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors`: the
   Möbius-inverted dimension formula for the trivial-nebentypus (`Γ₀(N)`) newspace.
+* `TauCeti.card_newform_eq_newDimension`: the weight-two newforms of trivial character at level
+  `N` are counted by `newDimension N`.
 * `TauCeti.newDimension`: the dimension `g⁺(N)` of the weight-two trivial-nebentypus newspace,
   and `TauCeti.newDimension_eq_zero_of_index_lt_six`: it vanishes when `[SL(2, ℤ) : Γ₀(N)] < 6`,
   that is at the levels `1`, `2` and `3`.
@@ -294,6 +297,14 @@ theorem newDimension_def (N : ℕ) [NeZero N] :
     newDimension N =
       Module.finrank ℂ ↥(cuspFormsNew N 2 ⊓ cuspFormCharSpace 2 (1 : (ZMod N)ˣ →* ℂˣ)) :=
   (rfl)
+
+open HeckeRing.GL2 in
+/-- The number of normalized weight-two newforms of trivial character at level `N` equals
+the dimension of the newspace on `Γ₀(N)`. -/
+theorem card_newform_eq_newDimension (N : ℕ) [NeZero N] :
+    Nat.card {f : Newform N 2 // f.χ = 1} = newDimension N := by
+  rw [← Newform.finrank_cuspFormsNew_comap_cuspFormCharSpace, Submodule.finrank_comap_subtype,
+    newDimension_def]
 
 /-- **No weight-two newforms at levels of index below six.** If `[SL(2, ℤ) : Γ₀(N)] < 6`, already
 the whole space `S₂(Γ₀(N))` vanishes by the Sturm bound, so `g⁺(N) = 0`. This covers the levels

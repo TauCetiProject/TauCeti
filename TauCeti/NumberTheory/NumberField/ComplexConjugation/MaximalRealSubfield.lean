@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Minpoly.Invariant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.Norm.Quadratic
@@ -80,6 +81,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   field, the roots of unity in the maximal real subfield are `±1`.
 * `IsPrimitiveRoot.notMem_maximalRealSubfield`: in a number field, a primitive `m`-th root of
   unity with `m > 2` is not in the maximal real subfield.
+* `IsPrimitiveRoot.adjoin_eq_top_maximalRealSubfield`: in a CM field, such a root of unity `η`
+  generates `K = K⁺(η)` over the maximal real subfield.
 * `NumberField.add_inv_mem_maximalRealSubfield_of_pow_eq_one`: for a root of unity `x`, the element
   `x + x⁻¹` lies in the maximal real subfield.
 * `NumberField.toSubfield_adjoin_add_inv_le_maximalRealSubfield`: over a totally real base `k`,
@@ -346,6 +349,18 @@ theorem _root_.IsPrimitiveRoot.notMem_maximalRealSubfield {K : Type*} [Field K] 
     omega
   · have := hη.unique (IsPrimitiveRoot.neg_one 0 (by decide))
     omega
+
+/-- **A primitive root of unity of order `m > 2` generates a CM field over `K⁺`.** In a CM field
+`K`, a primitive `m`-th root of unity with `m > 2` is not real, and `K / K⁺` has prime degree `2`,
+so `K = K⁺(η)`. -/
+theorem _root_.IsPrimitiveRoot.adjoin_eq_top_maximalRealSubfield {K : Type*} [Field K]
+    [NumberField K] [IsCMField K] {η : K} {m : ℕ} (hη : IsPrimitiveRoot η m) (hm : 2 < m) :
+    IntermediateField.adjoin (maximalRealSubfield K) {η} = ⊤ :=
+  TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_prime
+    (by rw [Algebra.IsQuadraticExtension.finrank_eq_two]; exact Nat.prime_two)
+    fun h ↦ hη.notMem_maximalRealSubfield hm <| by
+      obtain ⟨x, hx⟩ := IntermediateField.mem_bot.mp h
+      exact hx ▸ x.property
 
 /-- **`x + x⁻¹` is real for a root of unity `x`.** In any field `K`, if `x ^ n = 1` with `n ≠ 0`,
 then `x + x⁻¹` lies in the maximal real subfield: under every complex embedding `x` has absolute

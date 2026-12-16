@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Kronecker products of invertible matrices
 
 The Kronecker product gives the homomorphism from a product of general linear groups to the
-one indexed by pairs. It expresses the action on a tensor product in product-basis coordinates.
+one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
+coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
+expresses the action on a tensor product in product-basis coordinates. Entrywise ring
+homomorphisms commute with it (`RingHom.map_kroneckerHom`).
 -/
 
 public section
@@ -37,4 +42,48 @@ theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
 
+/-- The distributive action of a monoid `G` on `m × n → R` induced by a pair of matrix
+representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`. -/
+@[instance_reducible]
+def kroneckerDistribMulAction {G : Type*} [Monoid G] (σ : G →* GL m R) (ρ : G →* GL n R) :
+    DistribMulAction G (m × n → R) :=
+  DistribMulAction.compHom (m × n → R)
+    (Matrix.mulVecModuleEnd.comp
+      ((Units.coeHom (Matrix (m × n) (m × n) R)).comp (kroneckerHom.comp (σ.prod ρ))))
+
+/-- Evaluating `kroneckerDistribMulAction` applies the Kronecker product matrix by `mulVec`. -/
+@[simp]
+theorem kroneckerDistribMulAction_smul {G : Type*} [Monoid G] (σ : G →* GL m R) (ρ : G →* GL n R)
+    (g : G) (w : m × n → R) :
+    letI := kroneckerDistribMulAction σ ρ
+    g • w = ((σ g : Matrix m m R) ⊗ₖ (ρ g : Matrix n n R)) *ᵥ w := by
+  simp [MulAction.compHom_smul_def, Matrix.mulVecModuleEnd]
+
+/-- The coordinate action `kroneckerDistribMulAction` commutes with scalar multiplication by
+`R`. -/
+theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G →* GL m R)
+    (ρ : G →* GL n R) :
+    letI := kroneckerDistribMulAction σ ρ
+    SMulCommClass R G (m × n → R) := by
+  let := kroneckerDistribMulAction σ ρ
+  exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
 end Matrix.GeneralLinearGroup
+
+namespace RingHom
+
+open Matrix
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+
+/-- Entrywise application of a ring homomorphism commutes with Kronecker products of invertible
+matrices. -/
+@[simp]
+theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
+    (g : GL m A × GL n A) :
+    Units.map (MonoidHom.ofClass (f.mapMatrix (m := m × n))) (GeneralLinearGroup.kroneckerHom g) =
+      GeneralLinearGroup.kroneckerHom (Units.map (MonoidHom.ofClass (f.mapMatrix (m := m))) g.1,
+        Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) g.2) :=
+  Units.ext <| by simp [map_kronecker]
+
+end RingHom

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+public import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 
 /-!
 # Weak boundedness and norm boundedness
@@ -17,6 +18,11 @@ continuous linear functional has bounded image on it. Equivalently, its image in
 convergent and weakly Cauchy sequences, and sets in which every sequence has a weakly
 convergent subsequence are norm bounded. No completeness or separability assumption
 on the original space is needed.
+
+Applied to the seminormed structure a seminorm `p` puts on a vector space, the first
+criterion becomes `Seminorm.bddAbove_image_iff_forall_dual`: `p` is bounded above on a
+set exactly when every linear functional dominated by a multiple of `p` is bounded on
+it. No topology on the space is involved.
 
 The proof applies Mathlib's `banach_steinhaus` to the evaluation functionals on the
 complete continuous dual, then uses `NormedSpace.inclusionInDoubleDualLi` to recover
@@ -73,8 +79,53 @@ theorem isVonNBounded_toWeakSpace_iff {s : Set E} :
 
 end TauCeti.NormedSpace
 
+namespace Seminorm
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+
+/-- A seminorm `p` is bounded above on a set `s` if and only if every linear functional `f` with
+`‖f x‖ ≤ C * p x` for some constant `C` is bounded on `s`. No topology on `E` is involved. -/
+theorem bddAbove_image_iff_forall_dual (p : Seminorm 𝕜 E) {s : Set E} :
+    BddAbove (p '' s) ↔ ∀ f : Module.Dual 𝕜 E, (∃ C, ∀ x, ‖f x‖ ≤ C * p x) →
+      BddAbove ((fun x ↦ ‖f x‖) '' s) := by
+  refine ⟨fun ⟨M, hM⟩ f ⟨C, hC⟩ ↦ ⟨max C 0 * M, forall_mem_image.2 fun x hx ↦ ?_⟩, fun h ↦ ?_⟩
+  · calc ‖f x‖ ≤ C * p x := hC x
+      _ ≤ max C 0 * p x := by gcongr; exact le_max_left C 0
+      _ ≤ max C 0 * M := by gcongr; exact hM (mem_image_of_mem p hx)
+  -- Equip `E` with the seminormed structure of `p` and apply the uniform boundedness principle.
+  let : SeminormedAddCommGroup E := p.toAddGroupSeminorm.toSeminormedAddCommGroup
+  let : NormedSpace 𝕜 E := ⟨fun c x ↦ by
+    rw [p.norm_toSeminormedAddCommGroup, p.norm_toSeminormedAddCommGroup]
+    exact (map_smul_eq_mul p c x).le⟩
+  have hs : Bornology.IsBounded s := by
+    refine (TauCeti.NormedSpace.isBounded_iff_forall_dual_isBounded 𝕜).2 fun f ↦ ?_
+    obtain ⟨M, hM⟩ := h f.toLinearMap ⟨‖f‖, fun x ↦ by
+      simpa only [ContinuousLinearMap.coe_coe, p.norm_toSeminormedAddCommGroup] using
+        f.le_opNorm x⟩
+    exact isBounded_iff_forall_norm_le.2 ⟨M, forall_mem_image.2 fun x hx ↦ by
+      simpa using hM (mem_image_of_mem _ hx)⟩
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hs
+  refine ⟨M, forall_mem_image.2 fun x hx ↦ ?_⟩
+  simpa only [p.norm_toSeminormedAddCommGroup] using hM x hx
+
+end Seminorm
+
 variable {𝕜 E : Type*} [RCLike 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+open RCLike in
+/-- If every continuous linear functional attains its real-part supremum on a set, then
+that set is bounded. The ambient space need not be complete. -/
+theorem TauCeti.isBounded_of_forall_exists_isMaxOn_re {A : Set E}
+    (hmax : ∀ g : StrongDual 𝕜 E, ∃ a ∈ A, IsMaxOn (fun y ↦ re (g y)) A a) : IsBounded A := by
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  let : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
+  refine (TauCeti.NormedSpace.isBounded_iff_forall_dual_isBounded ℝ).2 fun f ↦ ?_
+  obtain ⟨x, -, hx⟩ := hmax f.extendRCLike
+  obtain ⟨y, -, hy⟩ := hmax (-f).extendRCLike
+  refine (Metric.isBounded_Icc (f y) (f x)).subset ?_
+  rintro _ ⟨a, ha, rfl⟩
+  exact ⟨by simpa using hy ha, by simpa using hx ha⟩
 
 /-- A weakly compact set is norm bounded, even in an incomplete space. -/
 theorem IsCompact.isBounded_toWeakSpace_preimage {s : Set (WeakSpace 𝕜 E)}

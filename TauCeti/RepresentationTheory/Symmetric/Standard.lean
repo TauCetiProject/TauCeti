@@ -112,9 +112,9 @@ the vectors of `k[α]` whose coefficients sum to zero, for any semiring `k` and 
 When `k` is a ring, `α` is finite, and `(Fintype.card α : k)` is a unit, it is a complement of
 the invariant line in the permutation representation `k[α]`, by
 `isCompl_invariantLine_augmentationSubrepresentation`, whereas when `(Fintype.card α : k) = 0` the
-invariant line lies inside it instead.  Over `ℚ` and on the labels `α = Fin μ.card` of a Young
-diagram `μ` whose second row is a single cell and which has no third row -- a shape `(m, 1)` -- it
-is the Specht module `S^μ`, by
+invariant line lies inside it instead.  Over any commutative ring `k`, on the labels
+`α = Fin μ.card` of a Young diagram `μ` whose second row is a single cell and which has no third
+row -- a shape `(m, 1)` -- it is the Specht module `S^μ`, by
 `TauCeti.standardRepresentationEquivSpechtSubrepresentation` of
 `TauCeti.RepresentationTheory.Symmetric.Specht.SingletonSecondRow`; for the partition `(n+1, 1)`
 of `n+2` that reads, on `α = Fin (n+2)`, as `S^{(n+1,1)} = standard`. -/

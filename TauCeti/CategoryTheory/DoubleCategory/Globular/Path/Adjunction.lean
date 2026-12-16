@@ -27,6 +27,12 @@ The horizontal zigzags of any specified adjunction in the horizontal globular pa
 evaluate to identities up to heterogeneous equality (`pathCellEquiv_leftZigzag_heq_id`,
 `pathCellEquiv_rightZigzag_heq_id`).
 
+In `implicitDoubleCategory B`, the identity `1`-cell at `a` of the generator bicategory of
+`horizontalRepresentation B` is the chosen unit generator (`TauCeti.BicategoryInductionData.id_eq`),
+which is `𝟙 a` (`horizontalRepresentation_unit`), while the identity of the strict horizontal path
+bicategory is the empty path (`TauCeti.StrictDoubleCategory.HorizontalBicategory.id_edge`), which
+differs from the singleton path on that generator (`nil_ne_unit_toPath`).
+
 ## References
 
 * A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
@@ -68,59 +74,40 @@ theorem generatorAdjunctionEquiv_symm_apply
     {x y : (horizontalRepresentation B).GeneratorBicategory} {f : x ⟶ y} {g : y ⟶ x}
     (adj : (generatorEvaluation B).map f ⊣ (generatorEvaluation B).map g) :
     (generatorAdjunctionEquiv f g).symm adj =
-      (generatorInclusion B).toPseudofunctor.mapAdjunction adj := by
-  dsimp only [generatorAdjunctionEquiv]
-  erw [Pseudofunctor.adjunctionEquiv_symm_apply]
-  ext
-  · apply (fullyFaithfulGeneratorEvaluation B x x).map_injective
-    -- Compare the specified lifts through their common fully faithful evaluation.
-    change (generatorEvaluation B).map₂ _ = (generatorEvaluation B).map₂ _
-    erw [Pseudofunctor.map₂_liftAdjunction_unit, generatorEvaluation_mapId,
-      generatorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv, Category.id_comp,
-      Category.comp_id, (fun adj ↦ eq_of_heq ((conj_eqToHom_iff_heq' ..).mp
-        ((generatorInclusion B).mapAdjunction_unit' adj))),
-      generatorEvaluation_generatorInclusion_map₂]
-  · apply (fullyFaithfulGeneratorEvaluation B y y).map_injective
-    -- Compare the specified lifts through their common fully faithful evaluation.
-    change (generatorEvaluation B).map₂ _ = (generatorEvaluation B).map₂ _
-    erw [Pseudofunctor.map₂_liftAdjunction_counit, generatorEvaluation_mapComp,
-      generatorEvaluation_mapId, Iso.refl_hom, Iso.refl_inv, Category.id_comp,
-      Category.comp_id, (fun adj ↦ eq_of_heq ((conj_eqToHom_iff_heq' ..).mp
-        ((generatorInclusion B).mapAdjunction_counit' adj))),
-      generatorEvaluation_generatorInclusion_map₂]
+      (generatorInclusion B).toPseudofunctor.mapAdjunction adj :=
+  (Pseudofunctor.adjunctionEquiv_symm_apply _ _ adj).trans
+    (eq_of_heq ((generatorEvaluation B).liftAdjunction_heq_mapAdjunction
+      (generatorInclusion B) (fullyFaithfulGeneratorEvaluation B)
+      (generatorEvaluation_comp_generatorInclusion B) adj))
 
 theorem generatorAdjunctionEquiv_unit
     {x y : (horizontalRepresentation B).GeneratorBicategory} {f : x ⟶ y} {g : y ⟶ x}
     (adj : f ⊣ g) :
-    (generatorAdjunctionEquiv f g adj).unit = (generatorEvaluation B).map₂ adj.unit := by
-  erw [generatorAdjunctionEquiv_apply]
-  exact eq_of_heq ((conj_eqToHom_iff_heq' ..).mp
-    ((generatorEvaluation B).mapAdjunction_unit' adj))
+    (generatorAdjunctionEquiv f g adj).unit = (generatorEvaluation B).map₂ adj.unit :=
+  (congrArg Bicategory.Adjunction.unit (generatorAdjunctionEquiv_apply adj)).trans
+    (eq_of_heq ((generatorEvaluation B).mapAdjunction_unit_heq adj))
 
 theorem generatorAdjunctionEquiv_counit
     {x y : (horizontalRepresentation B).GeneratorBicategory} {f : x ⟶ y} {g : y ⟶ x}
     (adj : f ⊣ g) :
-    (generatorAdjunctionEquiv f g adj).counit = (generatorEvaluation B).map₂ adj.counit := by
-  erw [generatorAdjunctionEquiv_apply]
-  exact eq_of_heq ((conj_eqToHom_iff_heq' ..).mp
-    ((generatorEvaluation B).mapAdjunction_counit' adj))
+    (generatorAdjunctionEquiv f g adj).counit = (generatorEvaluation B).map₂ adj.counit :=
+  (congrArg Bicategory.Adjunction.counit (generatorAdjunctionEquiv_apply adj)).trans
+    (eq_of_heq ((generatorEvaluation B).mapAdjunction_counit_heq adj))
 
 theorem generatorEvaluation_map₂_generatorAdjunctionEquiv_symm_unit
     {x y : (horizontalRepresentation B).GeneratorBicategory} {f : x ⟶ y} {g : y ⟶ x}
     (adj : (generatorEvaluation B).map f ⊣ (generatorEvaluation B).map g) :
-    (generatorEvaluation B).map₂ ((generatorAdjunctionEquiv f g).symm adj).unit = adj.unit := by
-  have h := congrArg (fun a ↦ a.unit) ((generatorAdjunctionEquiv f g).apply_symm_apply adj)
-  erw [generatorAdjunctionEquiv_unit] at h
-  exact h
+    (generatorEvaluation B).map₂ ((generatorAdjunctionEquiv f g).symm adj).unit = adj.unit :=
+  (generatorAdjunctionEquiv_unit ((generatorAdjunctionEquiv f g).symm adj)).symm.trans
+    (congrArg Bicategory.Adjunction.unit ((generatorAdjunctionEquiv f g).apply_symm_apply adj))
 
 theorem generatorEvaluation_map₂_generatorAdjunctionEquiv_symm_counit
     {x y : (horizontalRepresentation B).GeneratorBicategory} {f : x ⟶ y} {g : y ⟶ x}
     (adj : (generatorEvaluation B).map f ⊣ (generatorEvaluation B).map g) :
     (generatorEvaluation B).map₂ ((generatorAdjunctionEquiv f g).symm adj).counit =
-      adj.counit := by
-  have h := congrArg (fun a ↦ a.counit) ((generatorAdjunctionEquiv f g).apply_symm_apply adj)
-  erw [generatorAdjunctionEquiv_counit] at h
-  exact h
+      adj.counit :=
+  (generatorAdjunctionEquiv_counit ((generatorAdjunctionEquiv f g).symm adj)).symm.trans
+    (congrArg Bicategory.Adjunction.counit ((generatorAdjunctionEquiv f g).apply_symm_apply adj))
 
 end GeneratorAdjunction
 
@@ -146,42 +133,23 @@ theorem pathAdjunctionEquiv_symm_apply {a b : (implicitDoubleCategory B).Horizon
     (pathAdjunctionEquiv p q).symm adj =
       (pathInclusion B).toPseudofunctor.mapAdjunction adj := by
   dsimp only [pathAdjunctionEquiv]
-  erw [Pseudofunctor.adjunctionEquiv_symm_apply]
-  ext
-  · apply HorizontalGlobular.hom_ext
-    apply (pathCellEquiv _ _).injective
-    -- Express the globular cell comparison using the path evaluation map.
-    change (pathEvaluation B).map₂ _ = (pathEvaluation B).map₂ _
-    erw [Pseudofunctor.map₂_liftAdjunction_unit, (pathEvaluation B).mapId_eq_eqToIso,
-      (pathEvaluation B).mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_refl,
-      eqToHom_refl, Category.id_comp, Category.comp_id,
-      (fun adj ↦ eq_of_heq ((conj_eqToHom_iff_heq' ..).mp
-        ((pathInclusion B).mapAdjunction_unit' adj)))]
-    exact (pathInclusion_map₂ B adj.unit).symm
-  · apply HorizontalGlobular.hom_ext
-    apply (pathCellEquiv _ _).injective
-    -- Express the globular cell comparison using the path evaluation map.
-    change (pathEvaluation B).map₂ _ = (pathEvaluation B).map₂ _
-    erw [Pseudofunctor.map₂_liftAdjunction_counit, (pathEvaluation B).mapComp_eq_eqToIso,
-      (pathEvaluation B).mapId_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_refl,
-      eqToHom_refl, Category.id_comp, Category.comp_id,
-      (fun adj ↦ eq_of_heq ((conj_eqToHom_iff_heq' ..).mp
-        ((pathInclusion B).mapAdjunction_counit' adj)))]
-    exact (pathInclusion_map₂ B adj.counit).symm
+  exact (Pseudofunctor.adjunctionEquiv_symm_apply (pathEvaluation B).toPseudofunctor
+      (fullyFaithfulPathEvaluation B) adj).trans
+    (eq_of_heq ((pathEvaluation B).liftAdjunction_heq_mapAdjunction
+      (pathInclusion B) (fullyFaithfulPathEvaluation B)
+      (pathEvaluation_comp_pathInclusion B) adj))
 
 theorem pathAdjunctionEquiv_unit {a b : (implicitDoubleCategory B).HorizontalBicategory}
     {p : a ⟶ b} {q : b ⟶ a} (adj : p ⊣ q) :
     (pathAdjunctionEquiv p q adj).unit = (pathEvaluation B).map₂ adj.unit :=
-  (congrArg (fun a ↦ a.unit) (pathAdjunctionEquiv_apply adj)).trans
-    (eq_of_heq ((conj_eqToHom_iff_heq' ..).mp
-      ((pathEvaluation B).mapAdjunction_unit' adj)))
+  (congrArg Bicategory.Adjunction.unit (pathAdjunctionEquiv_apply adj)).trans
+    (eq_of_heq ((pathEvaluation B).mapAdjunction_unit_heq adj))
 
 theorem pathAdjunctionEquiv_counit {a b : (implicitDoubleCategory B).HorizontalBicategory}
     {p : a ⟶ b} {q : b ⟶ a} (adj : p ⊣ q) :
     (pathAdjunctionEquiv p q adj).counit = (pathEvaluation B).map₂ adj.counit :=
-  (congrArg (fun a ↦ a.counit) (pathAdjunctionEquiv_apply adj)).trans
-    (eq_of_heq ((conj_eqToHom_iff_heq' ..).mp
-      ((pathEvaluation B).mapAdjunction_counit' adj)))
+  (congrArg Bicategory.Adjunction.counit (pathAdjunctionEquiv_apply adj)).trans
+    (eq_of_heq ((pathEvaluation B).mapAdjunction_counit_heq adj))
 
 end PathAdjunction
 
@@ -195,35 +163,13 @@ theorem pathEvaluation_mapAdjunction_singletonAdjunctionEquiv_symm_generatorIncl
         ((horizontalRepresentation B).singletonAdjunctionEquiv.symm
           ((generatorInclusion B).toPseudofunctor.mapAdjunction adj)) =
       adj.toPaths := by
-  ext
-  · erw [← pathAdjunctionEquiv_apply, pathAdjunctionEquiv_unit,
-      HorizontalRepresentation.singletonAdjunctionEquiv_symm_unit, Adjunction.toPaths_unit]
-    -- Unfold `pathEvaluation` to `horizontalEvaluation` on the conjugated unit composite.
-    change (horizontalEvaluation B a a).map
-        (((horizontalRepresentation B).unitIso a).hom ≫
-          ((generatorInclusion B).toPseudofunctor.mapAdjunction adj).unit.hom ≫
-          ((horizontalRepresentation B).mulIso f g).inv) =
-      adj.unit
-    erw [Functor.map_comp, Functor.map_comp, horizontalRepresentation_unitIso_hom,
-      horizontalRepresentation_mulIso_inv, Category.id_comp, Category.comp_id]
-    have h := generatorEvaluation_map₂_generatorAdjunctionEquiv_symm_unit
-      (x := ⟨a⟩) (y := ⟨b⟩) (f := f) (g := g) adj
-    erw [generatorAdjunctionEquiv_symm_apply] at h
-    exact h
-  · erw [← pathAdjunctionEquiv_apply, pathAdjunctionEquiv_counit,
-      HorizontalRepresentation.singletonAdjunctionEquiv_symm_counit, Adjunction.toPaths_counit]
-    -- Unfold `pathEvaluation` to `horizontalEvaluation` on the conjugated counit composite.
-    change (horizontalEvaluation B b b).map
-        (((horizontalRepresentation B).mulIso g f).hom ≫
-          ((generatorInclusion B).toPseudofunctor.mapAdjunction adj).counit.hom ≫
-          ((horizontalRepresentation B).unitIso b).inv) =
-      adj.counit
-    erw [Functor.map_comp, Functor.map_comp, horizontalRepresentation_mulIso_hom,
-      horizontalRepresentation_unitIso_inv, Category.id_comp, Category.comp_id]
-    have h := generatorEvaluation_map₂_generatorAdjunctionEquiv_symm_counit
-      (x := ⟨a⟩) (y := ⟨b⟩) (f := f) (g := g) adj
-    erw [generatorAdjunctionEquiv_symm_apply] at h
-    exact h
+  rw [HorizontalRepresentation.singletonAdjunctionEquiv_symm_apply,
+    ← Pseudofunctor.comp_mapAdjunction (horizontalRepresentation B).singletonPseudofunctor
+      (pathEvaluation B).toPseudofunctor,
+    ← Pseudofunctor.comp_mapAdjunction (generatorInclusion B).toPseudofunctor,
+    ← singleton_mapAdjunction]
+  exact eq_of_heq (congr_arg_heq (fun K : B ⥤ᵖ Paths B ↦ K.mapAdjunction adj)
+    (generatorInclusion_comp_singletonPseudofunctor_comp_pathEvaluation B))
 
 /-- Transferring an adjunction to singleton paths via the horizontal representation agrees with
 `pathInclusion` applied to `adj.toPaths`. -/
@@ -251,25 +197,20 @@ theorem generatorEvaluation_mapAdjunction_singletonAdjunctionEquiv
     (generatorEvaluation B).toPseudofunctor.mapAdjunction
         ((horizontalRepresentation B).singletonAdjunctionEquiv adj) =
       ((pathEvaluation B).toPseudofunctor.mapAdjunction adj).ofPaths := by
-  ext
-  · erw [← generatorAdjunctionEquiv_apply, generatorAdjunctionEquiv_unit,
-      generatorEvaluation_map₂, ← horizontalEvaluation_map,
-      HorizontalRepresentation.singletonAdjunctionEquiv_unit_hom, Functor.map_comp,
-      Functor.map_comp, horizontalRepresentation_unitIso_inv,
-      horizontalRepresentation_mulIso_hom, Category.id_comp, Category.comp_id]
-    -- Evaluate the RHS path unit to match the underlying horizontal evaluation cell.
-    erw [Adjunction.ofPaths_unit,
-      ← pathAdjunctionEquiv_apply, pathAdjunctionEquiv_unit]
-    rfl
-  · erw [← generatorAdjunctionEquiv_apply, generatorAdjunctionEquiv_counit,
-      generatorEvaluation_map₂, ← horizontalEvaluation_map,
-      HorizontalRepresentation.singletonAdjunctionEquiv_counit_hom, Functor.map_comp,
-      Functor.map_comp, horizontalRepresentation_mulIso_inv,
-      horizontalRepresentation_unitIso_hom, Category.id_comp, Category.comp_id]
-    -- Evaluate the RHS path counit to match the underlying horizontal evaluation cell.
-    erw [Adjunction.ofPaths_counit,
-      ← pathAdjunctionEquiv_apply, pathAdjunctionEquiv_counit]
-    rfl
+  have h := pathEvaluation_mapAdjunction_singletonAdjunctionEquiv_symm_generatorInclusion
+    ((generatorEvaluation B).toPseudofunctor.mapAdjunction
+      ((horizontalRepresentation B).singletonAdjunctionEquiv adj))
+  have hinv := (generatorAdjunctionEquiv (x := ⟨a⟩) (y := ⟨b⟩) f g).symm_apply_apply
+    ((horizontalRepresentation B).singletonAdjunctionEquiv adj)
+  rw [generatorAdjunctionEquiv_symm_apply, generatorAdjunctionEquiv_apply] at hinv
+  have h1 : (horizontalRepresentation B).singletonAdjunctionEquiv.symm
+      ((generatorInclusion B).toPseudofunctor.mapAdjunction
+        ((generatorEvaluation B).toPseudofunctor.mapAdjunction
+          ((horizontalRepresentation B).singletonAdjunctionEquiv adj))) = adj :=
+    (congrArg (horizontalRepresentation B).singletonAdjunctionEquiv.symm hinv).trans
+      ((horizontalRepresentation B).singletonAdjunctionEquiv.symm_apply_apply adj)
+  rw [h1] at h
+  exact (Adjunction.ofPaths_toPaths _).symm.trans (congrArg Adjunction.ofPaths h.symm)
 
 end SingletonCompatibility
 
@@ -280,18 +221,22 @@ section IdentityAndCompCompatibility
 theorem pathEvaluation_map₂_singletonAdjunctionIdIso_hom_τl (a : B) :
     (pathEvaluation B).map₂
         ((horizontalRepresentation B).singletonAdjunctionIdIso ⟨a⟩).hom.τl =
-      ((singleton B).mapId a).hom := by
-  erw [HorizontalRepresentation.singletonAdjunctionIdIso_hom_τl]
-  exact horizontalRepresentation_unitIso_inv a
+      ((singleton B).mapId a).hom :=
+  (congrArg (pathEvaluation B).map₂
+    (HorizontalRepresentation.singletonAdjunctionIdIso_hom_τl
+      (horizontalRepresentation B) ⟨a⟩)).trans
+    (horizontalRepresentation_unitIso_inv a)
 
 /-- Evaluating the right 2-cell component of the horizontal representation's
 `singletonAdjunctionIdIso` recovers `Pseudofunctor.mapAdjunctionIdIso`. -/
 theorem pathEvaluation_map₂_singletonAdjunctionIdIso_hom_τr (a : B) :
     (pathEvaluation B).map₂
         ((horizontalRepresentation B).singletonAdjunctionIdIso ⟨a⟩).hom.τr =
-      ((singleton B).mapId a).inv := by
-  erw [HorizontalRepresentation.singletonAdjunctionIdIso_hom_τr]
-  exact horizontalRepresentation_unitIso_hom a
+      ((singleton B).mapId a).inv :=
+  (congrArg (pathEvaluation B).map₂
+    (HorizontalRepresentation.singletonAdjunctionIdIso_hom_τr
+      (horizontalRepresentation B) ⟨a⟩)).trans
+    (horizontalRepresentation_unitIso_hom a)
 
 /-- Evaluating the left 2-cell component of the horizontal representation's
 `singletonAdjunctionCompIso` recovers `Pseudofunctor.mapAdjunctionCompIso`. -/
@@ -305,9 +250,14 @@ theorem pathEvaluation_map₂_singletonAdjunctionCompIso_hom_τl {a b c : B}
           ((horizontalRepresentation B).singletonAdjunctionEquiv.symm
             ((generatorInclusion B).toPseudofunctor.mapAdjunction adj₂))).hom.τl =
       ((singleton B).mapAdjunctionCompIso adj₁ adj₂).hom.τl := by
-  erw [HorizontalRepresentation.singletonAdjunctionCompIso_hom_τl,
-    Pseudofunctor.mapAdjunctionCompIso_hom_τl]
-  exact horizontalRepresentation_mulIso_inv f₁ f₂
+  have h := congrArg (pathEvaluation B).map₂
+    (HorizontalRepresentation.singletonAdjunctionCompIso_hom_τl (horizontalRepresentation B)
+      ((horizontalRepresentation B).singletonAdjunctionEquiv.symm
+        ((generatorInclusion B).toPseudofunctor.mapAdjunction adj₁))
+      ((horizontalRepresentation B).singletonAdjunctionEquiv.symm
+        ((generatorInclusion B).toPseudofunctor.mapAdjunction adj₂)))
+  rw [Pseudofunctor.mapAdjunctionCompIso_hom_τl]
+  exact h.trans (horizontalRepresentation_mulIso_inv f₁ f₂)
 
 /-- Evaluating the right 2-cell component of the horizontal representation's
 `singletonAdjunctionCompIso` recovers `Pseudofunctor.mapAdjunctionCompIso`. -/
@@ -321,9 +271,14 @@ theorem pathEvaluation_map₂_singletonAdjunctionCompIso_hom_τr {a b c : B}
           ((horizontalRepresentation B).singletonAdjunctionEquiv.symm
             ((generatorInclusion B).toPseudofunctor.mapAdjunction adj₂))).hom.τr =
       ((singleton B).mapAdjunctionCompIso adj₁ adj₂).hom.τr := by
-  erw [HorizontalRepresentation.singletonAdjunctionCompIso_hom_τr,
-    Pseudofunctor.mapAdjunctionCompIso_hom_τr]
-  exact horizontalRepresentation_mulIso_hom g₂ g₁
+  have h := congrArg (pathEvaluation B).map₂
+    (HorizontalRepresentation.singletonAdjunctionCompIso_hom_τr (horizontalRepresentation B)
+      ((horizontalRepresentation B).singletonAdjunctionEquiv.symm
+        ((generatorInclusion B).toPseudofunctor.mapAdjunction adj₁))
+      ((horizontalRepresentation B).singletonAdjunctionEquiv.symm
+        ((generatorInclusion B).toPseudofunctor.mapAdjunction adj₂)))
+  rw [Pseudofunctor.mapAdjunctionCompIso_hom_τr]
+  exact h.trans (horizontalRepresentation_mulIso_hom g₂ g₁)
 
 end IdentityAndCompCompatibility
 
@@ -346,11 +301,8 @@ theorem leftZigzag_singletonAdjunctionEquiv_symm
         ((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).unit
         ((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).counit =
       eqToHom (by simp only [CategoryTheory.Bicategory.Strict.id_comp,
-        CategoryTheory.Bicategory.Strict.comp_id]) := by
-  rw [((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).left_triangle,
-    CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso,
-    CategoryTheory.Bicategory.Strict.rightUnitor_eqToIso]
-  simp only [eqToIso.hom, eqToIso.inv, eqToHom_trans]
+        CategoryTheory.Bicategory.Strict.comp_id]) :=
+  Adjunction.leftZigzag_eq_eqToHom _
 
 /-- Explicit right zigzag identity for the conjugated singleton adjunction in the represented
 implicit `2`-category `implicitDoubleCategory B`, for an arbitrary non-strict bicategory `B`. -/
@@ -361,11 +313,8 @@ theorem rightZigzag_singletonAdjunctionEquiv_symm
         ((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).unit
         ((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).counit =
       eqToHom (by simp only [CategoryTheory.Bicategory.Strict.id_comp,
-        CategoryTheory.Bicategory.Strict.comp_id]) := by
-  rw [((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).right_triangle,
-    CategoryTheory.Bicategory.Strict.rightUnitor_eqToIso,
-    CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso]
-  simp only [eqToIso.hom, eqToIso.inv, eqToHom_trans]
+        CategoryTheory.Bicategory.Strict.comp_id]) :=
+  Adjunction.rightZigzag_eq_eqToHom _
 
 end RepresentedChecks
 

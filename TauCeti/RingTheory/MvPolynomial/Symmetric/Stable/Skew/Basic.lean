@@ -60,6 +60,12 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
   `m`, `f^⊥ g` has no component in degrees other than `m - n`.
 * `TauCeti.SymmetricFunction.skew_of_apply_of_eq_sum`: for `f` of degree `r` and `g` of degree
   `n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν` over the partitions `ν` of `n`.
+* `TauCeti.SymmetricFunction.skew_of_of_eq_zero_of_lt`,
+  `TauCeti.SymmetricFunction.of_skew_of_of_apply`: for `f` of degree `n` and `g` of degree `m`,
+  `f^⊥ g = 0` when `m < n`, and `f^⊥ g` is its component in degree `m - n`.
+* `TauCeti.SymmetricFunction.equivFinsuppOfBasisLeft_comul`,
+  `TauCeti.SymmetricFunction.comul_eq_sum_tmul_skew`: the coefficient of `s_μ ⊗ ·` in `Δ x` is
+  `s_μ^⊥ x`, so `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
@@ -171,6 +177,27 @@ theorem skew_of_of_apply_eq_zero {n m k : ℕ} (f : stableSymmetricSubmodule R n
   rw [map_zero, Finsupp.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
     hallInner_of_of_of_ne (by omega)]
 
+/-- **Skewing by a function of larger degree gives zero**: for `f` of degree `n` and `g` of degree
+`m < n`, `f^⊥ g = 0`. -/
+theorem skew_of_of_eq_zero_of_lt {n m : ℕ} (f : stableSymmetricSubmodule R n)
+    (g : stableSymmetricSubmodule R m) (h : m < n) : skew R (of _ n f) (of _ m g) = 0 :=
+  DirectSum.ext fun _ => skew_of_of_apply_eq_zero f g (by omega)
+
+/-- **Skewing a homogeneous function gives its component of degree `m - n`**: for `f` of degree
+`n` and `g` of degree `m`, the component of `f^⊥ g` in degree `m - n`, placed back in `Λ_R`, is
+`f^⊥ g`. -/
+@[simp]
+theorem of_skew_of_of_apply {n m : ℕ} (f : stableSymmetricSubmodule R n)
+    (g : stableSymmetricSubmodule R m) :
+    of _ (m - n) (skew R (of _ n f) (of _ m g) (m - n)) = skew R (of _ n f) (of _ m g) := by
+  by_cases hnm : n ≤ m
+  · refine DirectSum.ext fun k => ?_
+    by_cases hk : m - n = k
+    · subst hk
+      rw [of_eq_same]
+    · rw [of_eq_of_ne _ _ _ (Ne.symm hk), skew_of_of_apply_eq_zero f g (by omega)]
+  · rw [skew_of_of_eq_zero_of_lt f g (by omega), DirectSum.zero_apply, map_zero]
+
 /-- **Skewing a homogeneous symmetric function, in Schur coordinates**: for `f` of degree `r` and
 `g` of degree `m = n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν`, the sum running over the partitions `ν`
 of `n`. -/
@@ -186,6 +213,29 @@ theorem skew_of_apply_of_eq_sum {n r m : ℕ} (f : stableSymmetricSubmodule R r)
   · subst hk
     simp [Finsupp.single_apply]
   · simp [of_mul_of, hallInner_of_of_of_ne hk, hallInner_of_of_of_ne (by omega : m ≠ r + k)]
+
+/-- **The Schur coordinates of the coproduct**: the coefficient of `s_μ ⊗ ·` in `Δ x` is
+`s_μ^⊥ x`, since the `μ`-th coordinate functional of the Schur basis is `⟨s_μ, ·⟩`. -/
+theorem equivFinsuppOfBasisLeft_comul (x : SymmetricFunction R) (μ : Σ n : ℕ, n.Partition) :
+    equivFinsuppOfBasisLeft (schurBasis R) (Coalgebra.comul x) μ = skew R (schurBasis R μ) x := by
+  have hcoord : (schurBasis R).coord μ = hallInner R (schurBasis R μ) := LinearMap.ext fun y => by
+    rw [Module.Basis.coord_apply, hallInner_def, Module.Basis.toDual_apply_right]
+  rw [equivFinsuppOfBasisLeft_apply, hcoord, ← skew_apply]
+
+/-- **The coproduct in Schur coordinates of the first factor**: `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`, the sum
+running over any finite set `S` of partitions outside of which `s_μ^⊥ x` vanishes. This is the
+coproduct formula `Δ s_λ = ∑_μ s_μ ⊗ s_(λ/μ)` of Macdonald, Chapter I, (5.10), for `x = s_λ`. -/
+theorem comul_eq_sum_tmul_skew (x : SymmetricFunction R) {S : Finset (Σ n : ℕ, n.Partition)}
+    (hS : ∀ μ ∉ S, skew R (schurBasis R μ) x = 0) :
+    Coalgebra.comul x = ∑ μ ∈ S, schurBasis R μ ⊗ₜ[R] skew R (schurBasis R μ) x := by
+  classical
+  have hsupp : (equivFinsuppOfBasisLeft (schurBasis R) (Coalgebra.comul x)).support ⊆ S :=
+    fun μ hμ => by_contra fun h => Finsupp.mem_support_iff.1 hμ <| by
+      rw [equivFinsuppOfBasisLeft_comul, hS μ h]
+  rw [← (equivFinsuppOfBasisLeft (schurBasis R)).symm_apply_apply (Coalgebra.comul x),
+    equivFinsuppOfBasisLeft_symm_apply, Finsupp.sum_of_support_subset _ hsupp _
+      fun _ _ => tmul_zero _ _]
+  simp only [equivFinsuppOfBasisLeft_comul]
 
 /-- Pairing with `g ⊗ h` turns multiplication by `a ⊗ b` into skewing by `a` and `b`:
 `⟨g ⊗ h, (a ⊗ b) t⟩ = ⟨a^⊥ g ⊗ b^⊥ h, t⟩`. -/
