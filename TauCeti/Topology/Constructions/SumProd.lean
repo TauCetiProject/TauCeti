@@ -39,8 +39,9 @@ of the open half-space (`TauCeti.eventuallyEq_comp_snd_of_lt`,
 `TauCeti.eventuallyEq_comp_snd_of_gt`). A function on a product that is continuous at every
 point of the graph of a map over a set, where the map is continuous, restricts to a continuous map
 on that graph (`TauCeti.continuousOn_comp_prodMk_of_continuousAt`,
-`TauCeti.continuous_comp_prodMk_of_continuousAt`). A map of `X × Y` continuous on `univ ×ˢ S`
-and sending it into `univ ×ˢ S'` restricts to a continuous map `X × S → X' × S'`
+`TauCeti.continuous_comp_prodMk_of_continuousAt`). Pairing with a fixed point `x` sends a
+filter `l` to `𝓝 x ×ˢ l` (`TauCeti.tendsto_prodMk_right_nhds`). A map of `X × Y` continuous on
+`univ ×ˢ S` and sending it into `univ ×ˢ S'` restricts to a continuous map `X × S → X' × S'`
 (`ContinuousOn.continuous_restrict_univ_prod`). If a family `g i` tends jointly to a filter `la`
 near `z` along a filter `l`, then each member of `la` receives a common open neighbourhood of `z`
 under `g i` for all `i` eventually along `l` (`Filter.Tendsto.exists_isOpen_eventually_mapsTo`).
@@ -233,6 +234,12 @@ theorem Filter.Tendsto.exists_isOpen_eventually_mapsTo {κ Z A : Type*} [Topolog
 namespace TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- Pairing with a fixed point `x` sends a filter `l` to `𝓝 x ×ˢ l`: the map `a ↦ (x, a)` tends
+to `𝓝 x ×ˢ l` along `l`. -/
+theorem tendsto_prodMk_right_nhds {α : Type*} (x : X) {l : Filter α} :
+    Tendsto (fun a : α ↦ (x, a)) l (𝓝 x ×ˢ l) :=
+  tendsto_const_nhds.prodMk tendsto_id
 
 /-- If `F` is continuous at every point `(x, u x)` with `x ∈ s` and `u` is continuous on `s`,
 then `x ↦ F (x, u x)` is continuous on `s`. -/
