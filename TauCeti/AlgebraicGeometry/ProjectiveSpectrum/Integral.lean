@@ -21,6 +21,8 @@ nonzero, that is, when `A` has a nonzero homogeneous element of positive degree.
 * `AlgebraicGeometry.Proj.isReduced`: `Proj A` is reduced if `A` is reduced.
 * `AlgebraicGeometry.Proj.isIntegral_of_isDomain`: `Proj A` is integral if `A` is a domain with
   nonzero irrelevant ideal.
+* `AlgebraicGeometry.Proj.dense_basicOpen_of_isDomain`: if `A` is a domain, the standard open of
+  a nonzero element is dense.
 
 ## References
 
@@ -60,6 +62,18 @@ private theorem irreducibleSpace_of_isDomain [IsDomain A]
   (irreducibleSpace_def _).mpr <| IsGenericPoint.isIrreducible <| Set.eq_univ_of_forall fun y ↦
     (ProjectiveSpectrum.le_iff_mem_closure 𝒜 ⟨⊥, Ideal.isPrime_bot, mt le_bot_iff.mp h⟩ y).mp
       (bot_le (a := y.asHomogeneousIdeal))
+
+/-- In `Proj A` of a graded domain `A`, the standard open `D₊(f)` of a nonzero element `f` is
+dense: it contains the zero ideal, which lies below every point. -/
+theorem dense_basicOpen_of_isDomain [IsDomain A] {f : A} (hf : f ≠ 0) :
+    Dense (basicOpen 𝒜 f : Set (Proj 𝒜)) := by
+  refine fun y ↦ ?_
+  have h : HomogeneousIdeal.irrelevant 𝒜 ≠ ⊥ := fun h ↦
+    ProjectiveSpectrum.not_irrelevant_le (𝒜 := 𝒜) y (h ▸ bot_le)
+  let x : ProjectiveSpectrum 𝒜 := ⟨⊥, Ideal.isPrime_bot, mt le_bot_iff.mp h⟩
+  have hx : x ∈ (basicOpen 𝒜 f : Set (Proj 𝒜)) := hf
+  exact closure_mono (Set.singleton_subset_iff.mpr hx)
+    ((ProjectiveSpectrum.le_iff_mem_closure 𝒜 x y).mp (bot_le (a := y.asHomogeneousIdeal)))
 
 /-- `Proj A` of a graded domain `A` with nonzero irrelevant ideal, that is, with a nonzero
 homogeneous element of positive degree, is an integral scheme. -/
