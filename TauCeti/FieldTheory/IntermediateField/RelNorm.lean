@@ -83,7 +83,6 @@ theorem relNorm_ne_zero (h : E ≤ E') {x : E'} (hx : x ≠ 0) : relNorm h x ≠
     exact one_ne_zero
 
 /-- The relative norm of `0` is `0` when `E'` is finite over `E`. -/
-@[simp]
 theorem relNorm_zero (h : E ≤ E')
     (hfin : letI : Algebra E E' := (inclusion h).toRingHom.toAlgebra; Module.Finite E E') :
     relNorm h 0 = 0 := by
@@ -91,7 +90,6 @@ theorem relNorm_zero (h : E ≤ E')
   rw [relNorm_eq_norm h (fun _ ↦ rfl), Algebra.norm_zero]
 
 /-- When `E'` is finite over `E`, the relative norm vanishes exactly at `0`. -/
-@[simp]
 theorem relNorm_eq_zero_iff (h : E ≤ E')
     (hfin : letI : Algebra E E' := (inclusion h).toRingHom.toAlgebra; Module.Finite E E')
     {x : E'} : relNorm h x = 0 ↔ x = 0 :=
@@ -127,12 +125,12 @@ variable {ι : Type*} (f : ι → _root_.IntermediateField K L)
 
 /-- A family `α i ∈ f i` over intermediate fields `f i` of `L / K` is **norm-compatible** if
 `N_{f j / f i}(α j) = α i` whenever `f i ≤ f j`. -/
-@[expose] def IsNormCompatible (α : ∀ i, f i) : Prop :=
+def IsNormCompatible (α : ∀ i, f i) : Prop :=
   ∀ ⦃i j : ι⦄ (h : f i ≤ f j), relNorm h (α j) = α i
 
 /-- The norm-compatible families over intermediate fields `f i`, a submonoid of `∏_i f i` under
 termwise multiplication. -/
-@[expose] def normCompatibleFamilies : Submonoid (∀ i, f i) where
+def normCompatibleFamilies : Submonoid (∀ i, f i) where
   carrier := {α | IsNormCompatible f α}
   mul_mem' {α β} hα hβ i j h := by simp [hα h, hβ h]
   one_mem' i j h := by simp

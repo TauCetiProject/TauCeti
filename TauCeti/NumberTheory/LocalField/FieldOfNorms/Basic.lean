@@ -75,26 +75,33 @@ def fieldOfNorms : Submonoid (∀ E : FiniteSubextension K L, E.val) :=
 theorem mem_fieldOfNorms {α : ∀ E : FiniteSubextension K L, E.val} :
     α ∈ fieldOfNorms K L ↔
       ∀ ⦃E E' : FiniteSubextension K L⦄ (h : E.val ≤ E'.val), relNorm h (α E') = α E :=
-  Iff.rfl
+  mem_normCompatibleFamilies.trans isNormCompatible_iff
 
 /-- The zero family is norm-compatible, because finite subextensions are finite over each
 other. -/
 theorem zero_mem_fieldOfNorms : (0 : ∀ E : FiniteSubextension K L, E.val) ∈ fieldOfNorms K L :=
-  fun _ E' h ↦ by
+  mem_fieldOfNorms.2 fun _ E' h ↦ by
     have := E'.property
     simp [relNorm_zero h (finite_of_le h)]
 
 /-- The termwise inverse of a norm-compatible family is norm-compatible. -/
 theorem inv_mem_fieldOfNorms {α : ∀ E : FiniteSubextension K L, E.val}
     (hα : α ∈ fieldOfNorms K L) : α⁻¹ ∈ fieldOfNorms K L :=
-  fun _ _ h ↦ by simp [hα h]
+  mem_fieldOfNorms.2 fun _ _ h ↦ by simp [mem_fieldOfNorms.1 hα h]
 
 namespace fieldOfNorms
+
+/-- Two elements of `X_K(L)` are equal when all of their coordinates agree. -/
+@[ext]
+theorem ext {α β : fieldOfNorms K L}
+    (h : ∀ E, (α : ∀ E : FiniteSubextension K L, E.val) E = (β : ∀ E, E.val) E) : α = β :=
+  Subtype.ext <| funext h
 
 /-- **A norm-compatible family with one zero coordinate is zero**: every element of `X_K(L)`
 is `0` or has all of its coordinates nonzero. -/
 theorem eq_zero_or_forall_ne_zero {α : ∀ E : FiniteSubextension K L, E.val}
     (hα : α ∈ fieldOfNorms K L) : α = 0 ∨ ∀ E, α E ≠ 0 := by
+  replace hα := mem_fieldOfNorms.1 hα
   refine or_iff_not_imp_right.2 fun h ↦ ?_
   obtain ⟨E, hE⟩ := not_forall_not.1 h
   funext E'
@@ -130,10 +137,10 @@ noncomputable instance instCommGroupWithZero : CommGroupWithZero (fieldOfNorms K
   __ := (fieldOfNorms K L).toCommMonoid
   zero_mul α := Subtype.ext <| by simp
   mul_zero α := Subtype.ext <| by simp
-  inv_zero := Subtype.ext <| funext fun _ ↦ inv_zero
+  inv_zero := ext fun _ ↦ inv_zero
   exists_pair_ne := ⟨0, 1, fun h ↦
     zero_ne_one (congrFun (congrArg Subtype.val h) ⟨⊥, inferInstance⟩)⟩
-  mul_inv_cancel α hα := Subtype.ext <| funext fun E ↦ mul_inv_cancel₀ <|
+  mul_inv_cancel α hα := ext fun E ↦ mul_inv_cancel₀ <|
     ((eq_zero_or_forall_ne_zero α.property).resolve_left fun h ↦ hα (Subtype.ext h)) E
 
 /-- A coordinate of an element of `X_K(L)` vanishes exactly when the element is `0`. -/
@@ -153,14 +160,22 @@ of `L / K` along the relative norms: the families of units whose underlying fami
 norm-compatible. -/
 def normCompatibleUnits : Subgroup (∀ E : FiniteSubextension K L, (E.val)ˣ) where
   carrier := {u | IsNormCompatible Subtype.val fun E ↦ (u E : E.val)}
-  mul_mem' {u v} hu hv _ _ h := by simp [hu h, hv h]
-  one_mem' _ _ h := by simp
-  inv_mem' {u} hu _ _ h := by simp [hu h]
+  mul_mem' {u v} hu hv := isNormCompatible_iff.2 fun _ _ h ↦ by
+    simp [isNormCompatible_iff.1 hu h, isNormCompatible_iff.1 hv h]
+  one_mem' := isNormCompatible_iff.2 fun _ _ h ↦ by simp
+  inv_mem' {u} hu := isNormCompatible_iff.2 fun _ _ h ↦ by simp [isNormCompatible_iff.1 hu h]
 
 @[simp]
 theorem mem_normCompatibleUnits {u : ∀ E : FiniteSubextension K L, (E.val)ˣ} :
     u ∈ normCompatibleUnits K L ↔ IsNormCompatible Subtype.val fun E ↦ (u E : E.val) :=
   Iff.rfl
+
+/-- Two norm-compatible families of units are equal when their underlying coordinates agree. -/
+@[ext]
+theorem normCompatibleUnits.ext {u v : normCompatibleUnits K L}
+    (h : ∀ E, ((u : ∀ E : FiniteSubextension K L, (E.val)ˣ) E : E.val) =
+      ((v : ∀ E : FiniteSubextension K L, (E.val)ˣ) E : E.val)) : u = v :=
+  Subtype.ext <| funext fun E ↦ Units.ext (h E)
 
 namespace fieldOfNorms
 
@@ -170,15 +185,18 @@ family of units of the finite subextensions. -/
 noncomputable def unitsEquiv : (fieldOfNorms K L)ˣ ≃* normCompatibleUnits K L where
   toFun u := ⟨fun E ↦
       Units.mk0 (((u : fieldOfNorms K L) : ∀ E : FiniteSubextension K L, E.val) E) (by simp),
-    fun _ _ h ↦ by simpa using (u : fieldOfNorms K L).property h⟩
+    mem_normCompatibleUnits.2 <| isNormCompatible_iff.2 fun _ _ h ↦ by
+      simpa using mem_fieldOfNorms.1 (u : fieldOfNorms K L).property h⟩
   invFun v :=
-    { val := ⟨fun E ↦ (v.val E : E.val), v.property⟩
-      inv := ⟨fun E ↦ ((v.val E)⁻¹ : (E.val)ˣ), (v⁻¹).property⟩
-      val_inv := Subtype.ext <| funext fun E ↦ (v.val E).mul_inv
-      inv_val := Subtype.ext <| funext fun E ↦ (v.val E).inv_mul }
-  left_inv _ := Units.ext <| Subtype.ext <| funext fun _ ↦ by simp
-  right_inv _ := Subtype.ext <| funext fun _ ↦ Units.ext <| by simp
-  map_mul' _ _ := Subtype.ext <| funext fun _ ↦ Units.ext <| by simp
+    { val := ⟨fun E ↦ (v.val E : E.val),
+        mem_normCompatibleFamilies.2 (mem_normCompatibleUnits.1 v.property)⟩
+      inv := ⟨fun E ↦ ((v.val E)⁻¹ : (E.val)ˣ),
+        mem_normCompatibleFamilies.2 (mem_normCompatibleUnits.1 (v⁻¹).property)⟩
+      val_inv := ext fun E ↦ (v.val E).mul_inv
+      inv_val := ext fun E ↦ (v.val E).inv_mul }
+  left_inv _ := Units.ext <| ext fun _ ↦ by simp
+  right_inv _ := normCompatibleUnits.ext fun _ ↦ by simp
+  map_mul' _ _ := normCompatibleUnits.ext fun _ ↦ by simp
 
 @[simp]
 theorem coe_unitsEquiv_apply (u : (fieldOfNorms K L)ˣ) (E : FiniteSubextension K L) :
@@ -218,8 +236,8 @@ private theorem relNorm_extendFamily (hcof : ∀ E : FiniteSubextension K L, ∃
     {β : ∀ i, f i} (hβ : IsNormCompatible f β) {E : FiniteSubextension K L} {i : ι}
     (h : E.val ≤ f i) : relNorm h (β i) = extendFamily hcof β E := by
   obtain ⟨k, hk⟩ := hcof ⟨f i ⊔ f (hcof E).choose, inferInstance⟩
-  rw [extendFamily, ← hβ (le_sup_left.trans hk), ← hβ (le_sup_right.trans hk), relNorm_relNorm,
-    relNorm_relNorm]
+  rw [extendFamily, ← isNormCompatible_iff.1 hβ (le_sup_left.trans hk),
+    ← isNormCompatible_iff.1 hβ (le_sup_right.trans hk), relNorm_relNorm, relNorm_relNorm]
 
 /-- **Only cofinal systems matter**: for a family `f` of finite subextensions of `L / K` that is
 cofinal among all finite subextensions, restriction is an isomorphism from `X_K(L)` onto the
@@ -227,21 +245,23 @@ norm-compatible families over `f`. -/
 noncomputable def restrictEquiv (hcof : ∀ E : FiniteSubextension K L, ∃ i, E.val ≤ f i) :
     fieldOfNorms K L ≃* normCompatibleFamilies f where
   toFun α := ⟨fun i ↦ (α : ∀ E : FiniteSubextension K L, E.val) ⟨f i, inferInstance⟩,
-    fun i j h ↦ mem_fieldOfNorms.1 α.property (E := ⟨f i, inferInstance⟩)
-      (E' := ⟨f j, inferInstance⟩) h⟩
-  invFun β := ⟨extendFamily hcof β, fun E E' h ↦ by
-    rw [← relNorm_extendFamily hcof β.property (hcof E').choose_spec, relNorm_relNorm,
-      relNorm_extendFamily hcof β.property]⟩
-  left_inv α := Subtype.ext <| funext fun E ↦ by
+    mem_normCompatibleFamilies.2 <| isNormCompatible_iff.2 fun i j h ↦
+      mem_fieldOfNorms.1 α.property (E := ⟨f i, inferInstance⟩) (E' := ⟨f j, inferInstance⟩) h⟩
+  invFun β := ⟨extendFamily hcof β, mem_fieldOfNorms.2 fun E E' h ↦ by
+    have hβ := mem_normCompatibleFamilies.1 β.property
+    rw [← relNorm_extendFamily hcof hβ (hcof E').choose_spec, relNorm_relNorm,
+      relNorm_extendFamily hcof hβ]⟩
+  left_inv α := ext fun E ↦ by
     have hα : IsNormCompatible f fun i ↦
         (α : ∀ E : FiniteSubextension K L, E.val) ⟨f i, inferInstance⟩ :=
-      fun i j h ↦ mem_fieldOfNorms.1 α.property (E := ⟨f i, inferInstance⟩)
-        (E' := ⟨f j, inferInstance⟩) h
+      isNormCompatible_iff.2 fun i j h ↦ mem_fieldOfNorms.1 α.property
+        (E := ⟨f i, inferInstance⟩) (E' := ⟨f j, inferInstance⟩) h
     obtain ⟨i, hi⟩ := hcof E
     exact (relNorm_extendFamily hcof hα hi).symm.trans
       (mem_fieldOfNorms.1 α.property (E' := ⟨f i, inferInstance⟩) hi)
   right_inv β := Subtype.ext <| funext fun i ↦ by
-    simp [← relNorm_extendFamily hcof β.property (E := ⟨f i, inferInstance⟩) (le_refl (f i))]
+    simp [← relNorm_extendFamily hcof (mem_normCompatibleFamilies.1 β.property)
+      (E := ⟨f i, inferInstance⟩) (le_refl (f i))]
   map_mul' _ _ := (rfl)
 
 @[simp]
@@ -257,7 +277,7 @@ theorem coe_restrictEquiv_symm_apply (hcof : ∀ E : FiniteSubextension K L, ∃
     (β : normCompatibleFamilies f) {E : FiniteSubextension K L} {i : ι} (h : E.val ≤ f i) :
     (((restrictEquiv hcof).symm β : fieldOfNorms K L) : ∀ E : FiniteSubextension K L, E.val) E =
       relNorm h ((β : ∀ i, f i) i) :=
-  (relNorm_extendFamily hcof β.property h).symm
+  (relNorm_extendFamily hcof (mem_normCompatibleFamilies.1 β.property) h).symm
 
 end fieldOfNorms
 
@@ -274,8 +294,8 @@ variable (K L) in
 finite subextension, and its coordinate identifies `X_K(L)` with `L` multiplicatively. -/
 noncomputable def equivOfFiniteDimensional : fieldOfNorms K L ≃* L where
   toFun α := ((α : ∀ E : FiniteSubextension K L, E.val) ⟨⊤, inferInstance⟩ : L)
-  invFun x := ⟨fun E ↦ relNorm le_top ⟨x, mem_top⟩, fun E E' h ↦ by simp⟩
-  left_inv α := Subtype.ext <| funext fun E ↦ by
+  invFun x := ⟨fun E ↦ relNorm le_top ⟨x, mem_top⟩, mem_fieldOfNorms.2 fun E E' h ↦ by simp⟩
+  left_inv α := ext fun E ↦ by
     rw [← mem_fieldOfNorms.1 α.property (E' := ⟨⊤, inferInstance⟩) (le_top : E.val ≤ ⊤)]
   right_inv x := by simp
   map_mul' _ _ := (rfl)
