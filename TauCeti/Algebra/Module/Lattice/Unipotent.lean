@@ -207,10 +207,10 @@ theorem shortExact_unipotentBilattice (c : K) :
   · refine ⟨fun hy ↦ ⟨y 0, ?_⟩, ?_⟩
     · ext i
       fin_cases i
-      · simp [unipotentBilatticeInclusion]
-      · simpa [unipotentBilatticeInclusion, unipotentBilatticeProjection] using hy.symm
+      · simp
+      · simpa using hy.symm
     · rintro ⟨x, rfl⟩
-      simp [unipotentBilatticeInclusion, unipotentBilatticeProjection]
+      simp
   · rw [unipotentBilattice_lattice₁, ← unipotentLattice_zero]
     exact comap_single_unipotentLattice R 0
   · exact comap_single_unipotentLattice R c

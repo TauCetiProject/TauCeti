@@ -294,21 +294,19 @@ strict. -/
 theorem shortExact_iff {f : X ⟶ Y} {g : Y ⟶ Z} :
     ShortExact f g ↔ Function.Injective f.hom ∧ Function.Exact f.hom g.hom ∧
       Function.Surjective g.hom ∧ f.IsStrict ∧ g.IsStrict := by
+  have hker (hfg : Function.Exact f.hom g.hom) : LinearMap.ker (g.hom.restrictScalars R) =
+      LinearMap.range (f.hom.restrictScalars R) := SetLike.ext fun y ↦ hfg y
   constructor
   · rintro ⟨hf, hfg, hg, h₁, s₁, h₂, s₂⟩
-    have hker : LinearMap.ker (g.hom.restrictScalars R) =
-        LinearMap.range (f.hom.restrictScalars R) := SetLike.ext fun y ↦ hfg y
     rw [isStrict_iff_of_surjective hg]
-    exact ⟨hf, hfg, hg, ⟨by rw [← hker]; exact (LinearMap.exact_restrict_iff _ _).1 h₁,
-      by rw [← hker]; exact (LinearMap.exact_restrict_iff _ _).1 h₂⟩,
+    exact ⟨hf, hfg, hg, ⟨by rw [← hker hfg]; exact (LinearMap.exact_restrict_iff _ _).1 h₁,
+      by rw [← hker hfg]; exact (LinearMap.exact_restrict_iff _ _).1 h₂⟩,
       (LinearMap.surjective_restrict_iff _).1 s₁, (LinearMap.surjective_restrict_iff _).1 s₂⟩
   · rintro ⟨hf, hfg, hg, ⟨hf₁, hf₂⟩, hgs⟩
-    have hker : LinearMap.ker (g.hom.restrictScalars R) =
-        LinearMap.range (f.hom.restrictScalars R) := SetLike.ext fun y ↦ hfg y
     obtain ⟨hg₁, hg₂⟩ := (isStrict_iff_of_surjective hg).1 hgs
-    exact ⟨hf, hfg, hg, (LinearMap.exact_restrict_iff _ _).2 (by rw [hker]; exact hf₁),
+    exact ⟨hf, hfg, hg, (LinearMap.exact_restrict_iff _ _).2 (by rw [hker hfg]; exact hf₁),
       (LinearMap.surjective_restrict_iff _).2 hg₁,
-      (LinearMap.exact_restrict_iff _ _).2 (by rw [hker]; exact hf₂),
+      (LinearMap.exact_restrict_iff _ _).2 (by rw [hker hfg]; exact hf₂),
       (LinearMap.surjective_restrict_iff _).2 hg₂⟩
 
 /-- The first morphism of a short exact sequence of bilattices is strict. -/
@@ -505,7 +503,7 @@ theorem codRestrict_hom (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilatti
 @[simp, reassoc]
 theorem codRestrict_subtype (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K}
     (f : Y ⟶ X) (h : ∀ y, f.hom y ∈ W) : X.codRestrict W f h ≫ X.subtype W = f :=
-  (rfl)
+  hom_ext (LinearMap.subtype_comp_codRestrict f.hom W h)
 
 /-- Morphisms into the bilattice induced on a subspace agree once they agree after the inclusion.
 -/
