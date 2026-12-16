@@ -225,13 +225,11 @@ theorem hasInvariantLattice_toFrobeniusModule_iff (A : MatrixDifferenceSystem (�
     -- The old coordinates use the standard basis of the realization.
     have hA : A.toFrobeniusModule.systemMatrix b₀ = A.matrix := A.systemMatrix_toFrobeniusModule
     rw [hA, hB] at hg
-    have hG : (GeneralLinearGroup.map (τ : K →+* K) G).val =
-        (b.toMatrix b₀).map (τ : K →+* K) :=
-      Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j G
-    have hGauge : (GeneralLinearGroup.map (τ : K →+* K) G * A.matrix * G⁻¹).val =
+    have hGauge : (Units.map (RingHom.mapMatrix (τ : K →+* K)).toMonoidHom G *
+        A.matrix * G⁻¹).val =
         (b.toMatrix b₀).map (τ : K →+* K) * A.matrix.val * b₀.toMatrix b := by
-      simp only [Units.val_mul, hG, G, Units.inv_mk]
-    rw [gauge_matrix, ← GeneralLinearGroup.map, hGauge]
+      simp [Units.val_mul, G]
+    rw [gauge_matrix, hGauge]
     exact hg
   · rintro ⟨G, B, hB⟩
     have h : (A.gauge G).toFrobeniusModule.HasInvariantLattice R :=

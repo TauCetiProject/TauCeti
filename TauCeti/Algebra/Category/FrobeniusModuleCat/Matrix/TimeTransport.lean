@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal
-public import Mathlib.CategoryTheory.Action
-public import TauCeti.GroupTheory.FreeGroup.WordTransport
+public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Cocycle
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.WordTransport
 public import TauCeti.Topology.OpenPartialHomeomorph.Path.Transport
+import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 /-!
 # Commuting time directions and q-zero curvature
@@ -64,11 +65,13 @@ Exposed so that `(hB.toFunctor.obj a).size` is definitionally `n`. -/
     let hf : f.hom • a.back = b.back := f.map_val
     homMk (B f.hom a.back).val (hf ▸ hB.horizontal f.hom a.back)
   map_id a := hom_ext <| by
-    simp only [id_val, homMk_val]; exact congrArg Units.val (B.map_one a.back)
-  map_comp {a b _} f g := hom_ext <| by
-    have hf : f.hom • a.back = b.back := f.map_val
-    simp only [comp_val, homMk_val, ActionCategory.comp_hom, ← hf, ← Units.val_mul]
-    exact congrArg Units.val (B.map_mul g.hom f.hom a.back)
+    simpa only [id_val, homMk_val, AutomorphyFactor.toFunctor_map, ActionCategory.id_hom,
+      SingleObj.id_as_one, Units.val_one] using
+      congrArg (fun M : GL (Fin n) R ↦ M.val) (B.toFunctor.map_id a)
+  map_comp f g := hom_ext <| by
+    simp only [comp_val, homMk_val, ← Units.val_mul]
+    simpa only [AutomorphyFactor.toFunctor_map, SingleObj.comp_as_mul] using
+      congrArg (fun M : GL (Fin n) R ↦ M.val) (B.toFunctor.map_comp f g)
 
 @[simp]
 theorem IsTimeTransport.toFunctor_obj {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
@@ -93,12 +96,10 @@ theorem freeWordTransport_horizontal {ι τ : Type*} {n : ℕ} (σ : R →+* R)
   | one => simp [Matrix.map_one]
   | of i => simpa using hhor i t
   | inv_of i =>
-    simp only [freeWordTransport_of_inv, map_inv]
+    simp only [freeWordTransport_of_inv, map_inv, FreeGroup.lift_apply_of]
     have hstep := hhor i ((T i)⁻¹ t)
-    have hid : T i ((T i)⁻¹ t) = t := by
-      rw [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply]
-    rw [hid] at hstep
-    exact horizontal_units_inv σ hstep
+    simp only [Equiv.Perm.inv_def, Equiv.apply_symm_apply] at hstep
+    simpa only [Equiv.Perm.inv_def] using horizontal_units_inv σ hstep
   | mul w₁ w₂ ih₁ ih₂ =>
     rw [freeWordTransport_mul, Units.val_mul, Matrix.map_mul, Matrix.mul_assoc, ih₂ t,
       ← Matrix.mul_assoc, ih₁ (FreeGroup.lift T w₂ t), Matrix.mul_assoc, map_mul,
@@ -126,7 +127,7 @@ theorem existsUnique_timeTransport_of_surjective {ι G τ : Type*} [Group G] [Mu
     refine ⟨C, ⟨⟨fun g t ↦ ?_⟩, hgen⟩, fun C' h ↦ huniq C' h.2⟩
     rcases hq g with ⟨w, rfl⟩
     have hword := freeWordTransport_horizontal σ T A B hhor w t
-    simp only [T, lift_toPerm_apply] at hword
+    simp only [T, FreeGroup.lift_toPerm_apply] at hword
     rwa [C.apply_eq_freeWordTransport q hgen w t]
 
 /-- Time-transport cocycles on `PresentedGroup rels` extending generator data exist uniquely iff
@@ -148,6 +149,20 @@ theorem existsUnique_presentedTimeTransport_iff {ι τ : Type*} {rels : Set (Fre
   simp only [PresentedGroup.of_eq_mk_of] at h3 ⊢
   rw [h1, ← h2, h3]
 
+/-- For a surjection whose kernel is the commutator subgroup, the generator `q`-Lax equations
+and transport squares characterize existence and uniqueness of time transport. -/
+theorem existsUnique_timeTransport_of_ker_eq_commutator {ι G τ : Type*} [Group G] [MulAction G τ]
+    {n : ℕ} (σ : R →+* R) (q : FreeGroup ι →* G) (hq : Function.Surjective q)
+    (hker : q.ker = commutator (FreeGroup ι)) (A : τ → GL (Fin n) R)
+    (B : ι → τ → GL (Fin n) R) :
+    (∃! C : AutomorphyFactor G τ (GL (Fin n) R),
+        IsTimeTransport σ A C ∧ ∀ i t, C (q (FreeGroup.of i)) t = B i t) ↔
+      (∀ i t, (B i t).val.map σ * (A t).val = (A (q (FreeGroup.of i) • t)).val * (B i t).val) ∧
+        ∀ i j t, TimeSquare (B i t) (B j t)
+          (B j (q (FreeGroup.of i) • t)) (B i (q (FreeGroup.of j) • t)) := by
+  rw [existsUnique_timeTransport_of_surjective σ q hq A B,
+    ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator (X := τ) q hker B]
+
 /-- **Main criterion for commuting time directions**: a time-transport cocycle for
 `Multiplicative (ι →₀ ℤ)` extending `B` exists uniquely iff generators satisfy the `q`-Lax
 equations and `TimeSquare` holds for all generator pairs. -/
@@ -160,13 +175,10 @@ theorem existsUnique_commTimeTransport_iff {ι τ : Type*} [MulAction (Multiplic
         ∀ i j t, TimeSquare (B i t) (B j t)
           (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
           (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)) := by
-  have h1 := existsUnique_timeTransport_of_surjective σ (wordDisp (ι := ι)) wordDisp_surjective A B
-  have h2 := existsUnique_automorphyFactor_of_surjective (wordDisp (ι := ι))
-    wordDisp_surjective (X := τ) B
-  simp only [wordDisp_of] at h1 h2
-  rw [h1, ← h2, existsUnique_automorphyFactor_finsupp_iff]
+  simpa only [wordDisp_of] using
+    existsUnique_timeTransport_of_ker_eq_commutator σ wordDisp wordDisp_surjective wordDisp_ker A B
 
-/-- Finite-rank specialization of `existsUnique_commTimeTransport_iff` on `ℤ^r` (`ι → ℤ`). -/
+/-- The commuting time-transport criterion for finite-rank displacements `ι → ℤ`. -/
 theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [DecidableEq ι]
     [MulAction (Multiplicative (ι → ℤ)) τ] {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R)
     (B : ι → τ → GL (Fin n) R) :
@@ -177,50 +189,8 @@ theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [Decidabl
         ∀ i j t, TimeSquare (B i t) (B j t)
           (B j (Multiplicative.ofAdd (Pi.single i 1 : ι → ℤ) • t))
           (B i (Multiplicative.ofAdd (Pi.single j 1 : ι → ℤ) • t)) := by
-  have := Fintype.ofFinite ι
-  let e : Multiplicative (ι →₀ ℤ) ≃* Multiplicative (ι → ℤ) :=
-    AddEquiv.toMultiplicative Finsupp.addEquivFunOnFinite
-  let : MulAction (Multiplicative (ι →₀ ℤ)) τ := MulAction.compHom τ e.toMonoidHom
-  have he_gen (i : ι) : e (.ofAdd (Finsupp.single i 1)) = .ofAdd (Pi.single i 1 : ι → ℤ) := by
-    apply Multiplicative.toAdd.injective; ext j
-    simp [e, Finsupp.addEquivFunOnFinite, Finsupp.equivFunOnFinite, Finsupp.single_apply,
-      Pi.single_apply, eq_comm]
-  let f₁ : τ →ₑ[e.toMonoidHom] τ := ⟨id, fun _ _ ↦ rfl⟩
-  let f₂ : τ →ₑ[e.symm.toMonoidHom] τ := ⟨id, fun g t ↦ by
-    simp only [id_eq, MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom, e.apply_symm_apply]⟩
-  have hf₁ (t : τ) : f₁ t = t := rfl
-  have hf₂ (t : τ) : f₂ t = t := rfl
-  let eqv : AutomorphyFactor (Multiplicative (ι → ℤ)) τ (GL (Fin n) R) ≃
-      AutomorphyFactor (Multiplicative (ι →₀ ℤ)) τ (GL (Fin n) R) :=
-    { toFun := fun C ↦ C.comp e.toMonoidHom f₁
-      invFun := fun C ↦ C.comp e.symm.toMonoidHom f₂
-      left_inv := fun C ↦ AutomorphyFactor.ext fun g t ↦ by
-        simp only [AutomorphyFactor.comp_apply]
-        rw [hf₁, hf₂]
-        simp only [MulEquiv.coe_toMonoidHom, e.apply_symm_apply]
-      right_inv := fun C ↦ AutomorphyFactor.ext fun g t ↦ by
-        simp only [AutomorphyFactor.comp_apply]
-        rw [hf₂, hf₁]
-        simp only [MulEquiv.coe_toMonoidHom, e.symm_apply_apply] }
-  have happly (C : AutomorphyFactor (Multiplicative (ι → ℤ)) τ (GL (Fin n) R)) g t :
-      eqv C g t = C (e g) t := by
-    simp only [eqv, Equiv.coe_fn_mk, AutomorphyFactor.comp_apply]
-    rw [hf₁]
-    simp only [MulEquiv.coe_toMonoidHom]
-  have he_iff : (∃! C : AutomorphyFactor (Multiplicative (ι → ℤ)) τ (GL (Fin n) R),
-        IsTimeTransport σ A C ∧ ∀ i t, C (.ofAdd (Pi.single i 1 : ι → ℤ)) t = B i t) ↔
-      (∃! C : AutomorphyFactor (Multiplicative (ι →₀ ℤ)) τ (GL (Fin n) R),
-        IsTimeTransport σ A C ∧ ∀ i t, C (.ofAdd (Finsupp.single i 1)) t = B i t) := by
-    refine Equiv.existsUnique_congr eqv fun C ↦ ⟨fun ⟨hC, hg⟩ ↦ ?_, fun ⟨hC, hg⟩ ↦ ?_⟩
-    · exact ⟨⟨fun g t ↦ by
-        simpa only [happly, MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom] using
-          hC.horizontal (e g) t⟩, fun i t ↦ by simpa only [happly, he_gen] using hg i t⟩
-    · exact ⟨⟨fun g t ↦ by
-        simpa only [happly, MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom,
-          e.apply_symm_apply] using hC.horizontal (e.symm g) t⟩,
-        fun i t ↦ by simpa only [happly, he_gen] using hg i t⟩
-  rw [he_iff, existsUnique_commTimeTransport_iff]
-  simp only [MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom, he_gen]
+  simpa only [FreeGroup.expSum_of] using existsUnique_timeTransport_of_ker_eq_commutator
+    σ FreeGroup.expSum FreeGroup.expSum_surjective FreeGroup.ker_expSum A B
 
 /-- Transport along any partial-homeomorphism path preserves the `q`-Lax horizontal equation
 on the path's source, assuming generator horizontality only on each `(T i).source`. -/
@@ -396,8 +366,7 @@ theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n :
     reverseFamily (TauCeti.RatFunc.rescale q).toRingEquiv A t =
       (GeneralLinearGroup.map
         ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) (A t))⁻¹ := by
-  rw [reverseFamily_apply, reverseMatrix_eq, TauCeti.RatFunc.rescale_symm_toRingEquiv,
-    GeneralLinearGroup.map]
+  rw [reverseFamily_apply, reverseMatrix_rescale]
 
 end TimeTransport
 

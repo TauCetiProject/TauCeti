@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Basic
 public import Mathlib.Algebra.Group.Conj
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.Algebra.Group.Action.End
 import Mathlib.Algebra.Group.Submonoid.BigOperators
 
 /-!
@@ -68,6 +70,16 @@ theorem apply_freeGroup_mk {α M : Type*} [DivisionMonoid M] (F : FreeGroup α �
 end MonoidHom
 
 namespace FreeGroup
+
+/-- Evaluating the lifted generator permutations agrees with the action of the word's image. -/
+theorem lift_toPerm_apply {ι G X : Type*} [Group G] [MulAction G X]
+    (q : FreeGroup ι →* G) (w : FreeGroup ι) (x : X) :
+    FreeGroup.lift (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) w x = q w • x := by
+  have h : FreeGroup.lift (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) =
+      (MulAction.toPermHom G X).comp q :=
+    FreeGroup.ext_hom _ _ fun i ↦ by
+      rw [FreeGroup.lift_apply_of, MonoidHom.comp_apply, MulAction.toPermHom_apply]
+  rw [h, MonoidHom.comp_apply, MulAction.toPermHom_apply, MulAction.toPerm_apply]
 
 /-- A signed letter belongs to the formal inverse of `u` if and only if the letter with opposite
 sign belongs to `u`. -/

@@ -142,8 +142,7 @@ def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.g
   -- The components have the original size since gauging preserves it by definition.
   have h : G.val.map σ * A.matrix.val =
       (Units.map (RingHom.mapMatrix σ).toMonoidHom G * A.matrix * G⁻¹).val * G.val := by
-    rw [Units.val_mul, Units.val_mul, Matrix.mul_assoc _ G⁻¹.val, Units.inv_mul, Matrix.mul_one,
-      Units.coe_map, RingHom.coe_toMonoidHom, RingHom.mapMatrix_apply]
+    simp [Units.val_mul, Matrix.mul_assoc]
   { hom := homMk G.val h
     inv := homMk (G⁻¹).val (horizontal_units_inv σ h)
     hom_inv_id := hom_ext (Units.inv_mul G)

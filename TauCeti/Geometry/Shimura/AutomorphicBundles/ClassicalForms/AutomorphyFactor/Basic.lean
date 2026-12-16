@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.Submodule.Defs
-public import Mathlib.GroupTheory.GroupAction.Hom
 
 /-!
 # Automorphy factors
@@ -116,19 +115,6 @@ theorem one_apply (g : G) (x : X) : (1 : AutomorphyFactor G X H) g x = 1 := rfl
 theorem coe_one : ⇑(1 : AutomorphyFactor G X H) = 1 := rfl
 
 instance : Inhabited (AutomorphyFactor G X H) := ⟨1⟩
-
-/-- Pull an automorphy factor back along an equivariant map over a monoid homomorphism. -/
-def comp (J : AutomorphyFactor G X H) {G' X' : Type*} [Monoid G'] [MulAction G' X']
-    (φ : G' →* G) (f : X' →ₑ[φ] X) : AutomorphyFactor G' X' H where
-  toFun g x := J (φ g) (f x)
-  map_one' x := by rw [map_one, J.map_one]
-  map_mul' g h x := by rw [map_mul, J.map_mul, map_smulₛₗ]
-
-@[simp]
-theorem comp_apply (J : AutomorphyFactor G X H) {G' X' : Type*} [Monoid G'] [MulAction G' X']
-    (φ : G' →* G) (f : X' →ₑ[φ] X) (g : G') (x : X') :
-    J.comp φ f g x = J (φ g) (f x) := by
-  rfl
 
 end Monoid
 

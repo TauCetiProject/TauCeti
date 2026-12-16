@@ -42,13 +42,17 @@ theorem reverseMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R
       (Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom A)⁻¹ := by
   rfl
 
+private theorem units_map_matrix_symm_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
+    Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom
+      (Units.map (RingHom.mapMatrix (σ : R →+* R)).toMonoidHom A) = A := by
+  ext i j
+  simp
+
 /-- Applying spatial reversal twice to a matrix returns the original matrix. -/
 @[simp]
 theorem reverseMatrix_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
     reverseMatrix σ.symm (reverseMatrix σ A) = A := by
-  rw [reverseMatrix_eq, reverseMatrix_eq]
-  ext i j
-  simp [map_inv, σ.symm_symm]
+  rw [reverseMatrix_eq, reverseMatrix_eq, map_inv, inv_inv, units_map_matrix_symm_apply]
 
 private theorem isHorizontal_reverse_mp {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] (A : GL ι R) (B : GL κ R) (H : Matrix κ ι R)
@@ -56,20 +60,17 @@ private theorem isHorizontal_reverse_mp {ι κ : Type*} [Fintype ι] [DecidableE
     H.map (σ.symm : R →+* R) * (reverseMatrix σ A).val = (reverseMatrix σ B).val * H := by
   rw [reverseMatrix_eq, reverseMatrix_eq]
   have hm := congrArg (·.map (σ.symm : R →+* R)) h
-  have hH : (H.map (σ : R →+* R)).map (σ.symm : R →+* R) = H := by ext i j; simp
-  rw [Matrix.map_mul, Matrix.map_mul, hH] at hm
+  simp only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp, RingEquiv.symm_comp,
+    RingHom.coe_id, Matrix.map_id] at hm
   set A' := Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom A
   set B' := Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom B
-  have hA' : A'.val = A.val.map (σ.symm : R →+* R) := by
-    simp only [A', Units.coe_map, RingHom.coe_toMonoidHom, RingHom.mapMatrix_apply]
-  have hB' : B'.val = B.val.map (σ.symm : R →+* R) := by
-    simp only [B', Units.coe_map, RingHom.coe_toMonoidHom, RingHom.mapMatrix_apply]
-  rw [← hA', ← hB'] at hm
+  have hmapped : H * A'.val = B'.val * H.map (σ.symm : R →+* R) := by
+    simpa [A', B'] using hm
   calc H.map (σ.symm : R →+* R) * A'⁻¹.val
       = B'⁻¹.val * (B'.val * H.map (σ.symm : R →+* R)) * A'⁻¹.val := by
         rw [← Matrix.mul_assoc B'⁻¹.val, Units.inv_mul, Matrix.one_mul]
     _ = B'⁻¹.val * H := by
-      rw [← hm, Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+      rw [← hmapped, Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
 
 /-- Reversing the shift replaces a horizontal matrix condition by the reversed condition. -/
 theorem isHorizontal_reverse_iff {ι κ : Type*} [Fintype ι] [DecidableEq ι]
@@ -118,10 +119,8 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
       Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom G *
         reverseMatrix σ A * G⁻¹ := by
   rw [reverseMatrix_eq, reverseMatrix_eq]
-  have hG : Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom
-      (Units.map (RingHom.mapMatrix (σ : R →+* R)).toMonoidHom G) = G := by
-    ext r c; simp
-  rw [map_mul, map_mul, hG, map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv,
+  rw [map_mul, map_mul, units_map_matrix_symm_apply, map_inv, _root_.mul_inv_rev,
+    _root_.mul_inv_rev, inv_inv,
     ← mul_assoc]
 
 /-- Reversal commutes with gauge transformations:
@@ -136,6 +135,16 @@ section RatFunc
 
 variable {K : Type u} [Field K] (q : Kˣ)
 
+/-- The coefficient matrix for reversing the rational `q`-shift is `A(q⁻¹ z)⁻¹`. -/
+theorem reverseMatrix_rescale {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι (RatFunc K)) :
+    reverseMatrix (TauCeti.RatFunc.rescale q).toRingEquiv A =
+      (GeneralLinearGroup.map
+        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) A)⁻¹ := by
+  rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_symm_toRingEquiv]
+  apply congrArg Inv.inv
+  ext i j
+  simp
+
 /-- Over `RatFunc K` with `q`-rescaling, spatial reversal replaces `A(z)` by `A(q⁻¹ z)⁻¹`. -/
 theorem reverse_obj_rescale
     (A : MatrixDifferenceSystem
@@ -143,8 +152,7 @@ theorem reverse_obj_rescale
     (reverse (TauCeti.RatFunc.rescale q).toRingEquiv).obj A =
       ⟨A.size, (GeneralLinearGroup.map
         ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) A.matrix)⁻¹⟩ := by
-  rw [reverse_obj_eq, reverseMatrix_eq, TauCeti.RatFunc.rescale_symm_toRingEquiv,
-    GeneralLinearGroup.map]
+  rw [reverse_obj_eq, reverseMatrix_rescale]
 
 end RatFunc
 

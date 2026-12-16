@@ -463,8 +463,7 @@ noncomputable def rescale : Kˣ →* (RatFunc K ≃ₐ[K] RatFunc K) where
 /-- The inverse of the ring equivalence for scaling by `q` scales by `q⁻¹`. -/
 theorem rescale_symm_toRingEquiv (q : Kˣ) :
     (rescale q).toRingEquiv.symm = (rescale q⁻¹).toRingEquiv := by
-  rw [map_inv, AlgEquiv.aut_inv]
-  rfl
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.toRingEquiv_symm]
 
 /-- Rescaling sends the rational coordinate to `q X`. -/
 @[simp]
