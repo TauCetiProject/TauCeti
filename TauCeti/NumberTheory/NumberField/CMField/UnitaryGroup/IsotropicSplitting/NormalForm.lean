@@ -140,7 +140,7 @@ private theorem prodEquiv_diag_mul_map_inv_mul_eq_inv
     refine Prod.ext (Units.ext (Matrix.ext fun i j ↦ ?_)) (Units.ext (Matrix.ext fun i j ↦ ?_))
     · simp [AdeleRing.algebraMap_fst_def]
     · simp [AdeleRing.algebraMap_snd_def]
-  rw [TauCeti.prodEquivGL_eq_prodEquiv]
+  rw [GeneralLinearGroup.prodEquivGL_eq_prodEquiv]
   simp only [map_mul, map_inv, hy, _root_.mul_inv_rev, inv_inv, Prod.inv_mk, mul_assoc]
 
 /-- **Parabolic normal form for a complete isotropic splitting.** Let `E` contain a primitive fourth

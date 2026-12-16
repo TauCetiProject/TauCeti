@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Continuity of the Levi and unipotent elements of an isotropic splitting
@@ -36,15 +37,6 @@ variable {R : Type*} [CommRing R] [StarRing R] [TopologicalSpace R] [ContinuousS
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
   [DecidableEq p] {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (D : IsotropicSplitting A A₀ p)
 
-private theorem continuous_const_mul_matrix_mul_const {R X n m₁ m₂ : Type*}
-    [Semiring R] [TopologicalSpace R] [ContinuousAdd R] [SeparatelyContinuousMul R]
-    [TopologicalSpace X] [Fintype m₁] [Fintype m₂]
-    (L : Matrix n m₁ R) (M : Matrix m₂ n R) {f : X → Matrix m₁ m₂ R} (hf : Continuous f) :
-    Continuous fun x ↦ L * f x * M := by
-  refine continuous_matrix fun i j ↦ ?_
-  simp only [Matrix.mul_apply]
-  fun_prop
-
 /-- The Levi element `m(a, g₀)` of a splitting over a commutative ring with continuous addition,
 separately continuous multiplication, and continuous involution depends continuously on
 `(a, g₀)`. -/
@@ -62,9 +54,9 @@ theorem continuous_levi [ContinuousAdd R] [SeparatelyContinuousMul R] :
   have h2 : Continuous fun x : GL p R × unitaryGroupOf A₀ ↦
       ((x.2 : GL n₀ R) : Matrix n₀ n₀ R) :=
     unitaryGroupOf.continuous_val.comp continuous_snd
-  refine (((continuous_const_mul_matrix_mul_const D.k D.kCoord h1).add
-      (continuous_const_mul_matrix_mul_const D.ι D.ιCoord h2)).add
-      (continuous_const_mul_matrix_mul_const D.l D.lCoord h1inv.matrix_conjTranspose)).congr
+  refine ((((h1.matrix_const_mul D.k).matrix_mul_const D.kCoord).add
+      ((h2.matrix_const_mul D.ι).matrix_mul_const D.ιCoord)).add
+      ((h1inv.matrix_conjTranspose.matrix_const_mul D.l).matrix_mul_const D.lCoord)).congr
     fun x ↦ (by
       rw [D.val_levi, ← GeneralLinearGroup.coe_inv]
       simp only [Pi.add_apply] :
