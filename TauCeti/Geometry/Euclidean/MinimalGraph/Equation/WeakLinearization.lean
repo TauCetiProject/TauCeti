@@ -140,8 +140,7 @@ theorem exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_isCom
   have hd : ContDiffOn ℝ 1 (fun x ↦ fderiv ℝ u x e) Ω :=
     hu.fderiv_apply_of_isOpen Ω.isOpen (by norm_num) e
   have hgrad : ContinuousOn (∇ (fun x ↦ fderiv ℝ u x e)) Ω :=
-    (InnerProductSpace.toDual ℝ _).symm.continuous.comp_continuousOn
-      (hd.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl)
+    (hd.gradient_of_isOpen (m := 0) Ω.isOpen (by norm_num)).continuousOn
   exact exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
     (hu.mono (subset_closure.trans hVΩ))
     (fun x hx ↦ hPDE x (hVΩ (subset_closure hx))) e

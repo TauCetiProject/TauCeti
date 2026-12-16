@@ -11,7 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
-import Mathlib.Analysis.InnerProductSpace.Rayleigh
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -244,24 +244,20 @@ theorem norm_sq_mul_le_inner_fluxJacobian_of_norm_le (p v : E) {M : ℝ}
 
 /-- The flux Jacobian is symmetric as a real linear map. -/
 theorem isSymmetric_fluxJacobian (p : E) : (fluxJacobian p).toLinearMap.IsSymmetric := by
-  intro v w
-  simp only [ContinuousLinearMap.coe_coe, fluxJacobian_apply, principalOperator_apply,
-    real_inner_smul_left, real_inner_smul_right, inner_sub_left, inner_sub_right]
-  rw [real_inner_comm p v]
-  ring
+  rw [fluxJacobian, ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_sub,
+    ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id]
+  exact ((LinearMap.IsSymmetric.id.smul (by simp)).sub
+    (isSymmetric_rankOne_self p)).smul (by simp)
 
 /-- The normalized flux Jacobian has operator norm at most one. -/
 theorem norm_fluxJacobian_le_one (p : E) : ‖fluxJacobian p‖ ≤ 1 := by
-  rw [(fluxJacobian p).norm_eq_iSup_rayleighQuotient (isSymmetric_fluxJacobian p)]
-  refine ciSup_le fun v ↦ ?_
-  rw [ContinuousLinearMap.rayleighQuotient, ContinuousLinearMap.reApplyInnerSelf_apply,
-    RCLike.re_to_real, abs_div, abs_of_nonneg (sq_nonneg ‖v‖)]
+  refine (fluxJacobian p).norm_le_of_forall_norm_eq_one_abs_re_inner_map_self_le
+    (isSymmetric_fluxJacobian p) zero_le_one fun v hv ↦ ?_
   have hlo : 0 ≤ ⟪fluxJacobian p v, v⟫_ℝ :=
     (by positivity : 0 ≤ (1 + ‖p‖ ^ 2) ^ (-(3 / 2 : ℝ)) * ‖v‖ ^ 2).trans
       (norm_sq_mul_le_inner_fluxJacobian p v)
-  rw [abs_of_nonneg hlo]
-  exact (div_le_div_of_nonneg_right (inner_fluxJacobian_le_norm_sq p v) (sq_nonneg ‖v‖)).trans
-    (div_self_le_one _)
+  rw [RCLike.re_to_real, abs_of_nonneg hlo]
+  simpa only [hv, one_pow] using inner_fluxJacobian_le_norm_sq p v
 
 section Matrix
 
