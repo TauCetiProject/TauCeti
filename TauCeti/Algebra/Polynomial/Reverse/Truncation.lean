@@ -17,7 +17,7 @@ has at most one solution. Its candidate is the negative of the remainder of `f` 
 `X ^ ((d + 1) / 2)`. If `f` is anti-reciprocal, has degree at most `d`, and has zero
 middle coefficient, this candidate satisfies the equation in every degree, including
 those above the truncation bound. Over an additively torsion-free ring the middle
-coefficient vanishes automatically.
+coefficient and all coefficients above `d` vanish automatically.
 
 This is the polynomial step in the truncation construction of Kazhdan–Lusztig
 polynomials: after establishing anti-reciprocity of the triangular interval sum,
@@ -51,10 +51,8 @@ theorem two_mul_natDegree_modByMonic_X_pow_half_lt (f : R[X]) {d : ℕ} (hd : 0 
   · rw [natDegree_of_subsingleton]
     omega
   have hn : (X ^ ((d + 1) / 2) : R[X]) ≠ 1 := by
-    intro h
-    have hdeg := congrArg natDegree h
-    simp only [natDegree_X_pow, natDegree_one] at hdeg
-    omega
+    simpa only [C_0, add_zero] using
+      X_pow_add_C_ne_one (n := (d + 1) / 2) (by omega) (0 : R)
   have hdeg := natDegree_modByMonic_lt f (monic_X_pow _) hn
   rw [natDegree_X_pow] at hdeg
   omega
@@ -86,31 +84,34 @@ theorem reflect_neg_modByMonic_X_pow_half_sub {f : R[X]} {d : ℕ}
     simp
 
 /-- Over an additively torsion-free ring, anti-reciprocity forces the middle coefficient
-to vanish, so the negative lower-half truncation solves the full reciprocal equation. -/
+and all coefficients above the reflection bound to vanish, so the negative lower-half
+truncation solves the full reciprocal equation. -/
 theorem reflect_neg_modByMonic_X_pow_half_sub_of_isAddTorsionFree [IsAddTorsionFree R]
-    {f : R[X]} {d : ℕ} (hf : f.natDegree ≤ d) (hanti : f.reflect d = -f) :
+    {f : R[X]} {d : ℕ} (hanti : f.reflect d = -f) :
     (- (f %ₘ X ^ ((d + 1) / 2))).reflect d -
       (- (f %ₘ X ^ ((d + 1) / 2))) = f := by
+  have hf : f.natDegree ≤ d := by
+    refine natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
+    have hc := congrArg (fun p : R[X] => p.coeff k) hanti
+    rw [coeff_reflect, revAt_eq_self_of_lt hk, coeff_neg] at hc
+    exact self_eq_neg.mp hc
   apply reflect_neg_modByMonic_X_pow_half_sub hf hanti
   intro k hk
   have hc := congrArg (fun p : R[X] => p.coeff k) hanti
   have hdk : d - k = k := by omega
   rw [coeff_reflect, revAt_le (by omega), coeff_neg, hdk] at hc
-  have hz : 2 • f.coeff k = 0 := by simpa only [two_nsmul] using eq_neg_iff_add_eq_zero.mp hc
-  exact (nsmul_eq_zero_iff_right (by decide : 2 ≠ 0)).mp hz
+  exact self_eq_neg.mp hc
 
-/-- Every anti-reciprocal polynomial of degree at most a positive bound has a unique
+/-- Every polynomial anti-reciprocal at a positive bound has a unique
 reciprocal primitive below half the bound, over an additively torsion-free ring. The witness
 is given explicitly by negative truncation. -/
 theorem existsUnique_reflect_sub_self [IsAddTorsionFree R] {f : R[X]} {d : ℕ}
-    (hd : 0 < d) (hf : f.natDegree ≤ d) (hanti : f.reflect d = -f) :
+    (hd : 0 < d) (hanti : f.reflect d = -f) :
     ∃! p : R[X], 2 * p.natDegree < d ∧ p.reflect d - p = f := by
-  refine ⟨-(f %ₘ X ^ ((d + 1) / 2)), ⟨?_,
-    reflect_neg_modByMonic_X_pow_half_sub_of_isAddTorsionFree hf hanti⟩, ?_⟩
-  · simpa only [natDegree_neg] using two_mul_natDegree_modByMonic_X_pow_half_lt f hd
-  · intro p hp
-    apply eq_of_reflect_sub_self_eq hp.1
-      (by simpa only [natDegree_neg] using two_mul_natDegree_modByMonic_X_pow_half_lt f hd)
-    rw [hp.2, reflect_neg_modByMonic_X_pow_half_sub_of_isAddTorsionFree hf hanti]
+  refine existsUnique_of_exists_of_unique ?_ fun p q hp hq =>
+    eq_of_reflect_sub_self_eq hp.1 hq.1 (hp.2.trans hq.2.symm)
+  refine ⟨-(f %ₘ X ^ ((d + 1) / 2)), ?_,
+    reflect_neg_modByMonic_X_pow_half_sub_of_isAddTorsionFree hanti⟩
+  simpa only [natDegree_neg] using two_mul_natDegree_modByMonic_X_pow_half_lt f hd
 
 end Polynomial
