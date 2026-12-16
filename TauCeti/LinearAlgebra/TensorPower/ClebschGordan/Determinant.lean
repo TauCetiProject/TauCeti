@@ -195,7 +195,8 @@ theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_wedge {ι :
   classical
   rw [map_subtype_symmetricDeterminantInsertion, map_sum, Finsupp.finsetSum_apply]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [Basis.tensorProduct_repr_lTensor_reindex, Basis.tensorProduct_repr_tensorDistribEquiv,
+  rw [Module.Basis.tensorProduct_repr_lTensor_reindex,
+    Module.Basis.tensorProduct_repr_tensorDistribEquiv,
     PiTensorProduct.map_tprod]
   simp only [exteriorPower.antisymmetrizeTwo_ιMulti, Basis.piTensorProduct_repr_tprod_apply,
     map_sub, Finsupp.sub_apply, Basis.tensorProduct_repr_tmul_apply, smul_eq_mul,

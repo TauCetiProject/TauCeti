@@ -63,12 +63,12 @@ theorem Basis.piTensorProduct_repr_reindex {ι ι₂ κ : Type*} [Finite ι] [Fi
 /-- Reindexing the right tensor factor precomposes its coordinate word with the
 index equivalence and leaves the left coordinate unchanged. -/
 @[simp]
-theorem Basis.tensorProduct_repr_lTensor_reindex {ι ι₂ κ η A : Type*}
+theorem Module.Basis.tensorProduct_repr_lTensor_reindex {ι ι₂ κ η A : Type*}
     [Finite ι] [Finite ι₂] [AddCommMonoid A] [Module R A]
     (a : Basis η R A) (b : Basis κ R M) (e : ι ≃ ι₂)
     (z : A ⊗[R] (⨂[R] _ : ι, M)) (s : η) (t : ι₂ → κ) :
     (a.tensorProduct (Basis.piTensorProduct fun _ : ι₂ ↦ b)).repr
-        ((reindex R (fun _ ↦ M) e).toLinearMap.lTensor A z) (s, t) =
+        ((PiTensorProduct.reindex R (fun _ ↦ M) e).toLinearMap.lTensor A z) (s, t) =
       (a.tensorProduct (Basis.piTensorProduct fun _ : ι ↦ b)).repr z (s, t ∘ e) := by
   induction z using TensorProduct.inductionOn with
   | tmul x y => simp [Basis.tensorProduct_repr_tmul_apply]
@@ -77,7 +77,7 @@ theorem Basis.tensorProduct_repr_lTensor_reindex {ι ι₂ κ η A : Type*}
 /-- Regrouping pairs of tensor factors separates a word of pairs into two words
 without changing its product-basis coordinate. -/
 @[simp]
-theorem Basis.tensorProduct_repr_tensorDistribEquiv {ι : Type*} [Finite ι]
+theorem Module.Basis.tensorProduct_repr_tensorDistribEquiv {ι : Type*} [Finite ι]
     {A B κ η : ι → Type*} [∀ i, AddCommMonoid (A i)] [∀ i, Module R (A i)]
     [∀ i, AddCommMonoid (B i)] [∀ i, Module R (B i)]
     (a : ∀ i, Basis (κ i) R (A i)) (b : ∀ i, Basis (η i) R (B i))
