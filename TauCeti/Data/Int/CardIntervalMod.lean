@@ -31,6 +31,13 @@ the count differs from `(b - a) / r` by less than one.
 and residue. This is the remainder bound for a sieve
 on an arithmetic progression.
 
+For `u` coprime to `q` and `Y ≥ 0`, the number of indices `k < ⌊Y⌋₊` with
+`u * (k + 1) ≡ a [MOD q]` differs from `Y / q` by at most one
+(`Nat.abs_card_range_filter_mul_succ_modEq_sub_div_le_one`).
+`Nat.card_Ioc_filter_and_dvd` rescales the count of multiples of `u` in `(0, X]` satisfying
+any decidable predicate. For the residue class of `a` modulo `q`, this gives the preceding
+count with `Y = X / u`.
+
 ## Provenance
 
 `Int.card_Icc_filter_dvd_le` is adapted from `grh-lean`
@@ -184,19 +191,19 @@ theorem abs_card_range_filter_mul_succ_modEq_sub_div_le_one {K : Type*}
   simp only [hcong, hcount, hquot, abs_sub_le_iff]
   split_ifs <;> push_cast <;> constructor <;> linarith
 
-/-- Counting multiples of `u` in `(0, X]` with residue `a` modulo `q` reduces to
-counting indices of the progression `u * (k + 1)` below the rescaled cutoff. -/
-theorem card_Ioc_filter_modEq_filter_dvd {K : Type*}
+/-- The number of multiples of `u` in `(0, X]` satisfying `p` equals the number of indices
+`k < ⌊X / u⌋₊` for which `u * (k + 1)` satisfies `p`. -/
+theorem card_Ioc_filter_and_dvd {K : Type*}
     [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
-    {q a u : ℕ} {X : K} :
-    #{n ∈ {n ∈ Ioc 0 ⌊X⌋₊ | n ≡ a [MOD q]} | u ∣ n} =
-      #{k ∈ range ⌊X / (u : K)⌋₊ | u * (k + 1) ≡ a [MOD q]} := by
+    (p : ℕ → Prop) [DecidablePred p] {u : ℕ} {X : K} :
+    #{n ∈ Ioc 0 ⌊X⌋₊ | p n ∧ u ∣ n} =
+      #{k ∈ range ⌊X / (u : K)⌋₊ | p (u * (k + 1))} := by
   rcases Nat.eq_zero_or_pos u with rfl | hu
   · simp only [Nat.cast_zero, div_zero, Nat.floor_zero, range_zero, filter_empty, card_empty]
     apply Finset.card_eq_zero.mpr
     apply Finset.filter_eq_empty_iff.mpr
     intro n hn hdiv
-    exact (mem_Ioc.mp (mem_filter.mp hn).1).1.ne' (zero_dvd_iff.mp hdiv)
+    exact (mem_Ioc.mp hn).1.ne' (zero_dvd_iff.mp hdiv.2)
   have hScale (k : ℕ) : k < ⌊X / (u : K)⌋₊ ↔ u * (k + 1) ≤ ⌊X⌋₊ := by
     rw [Nat.floor_div_natCast, Nat.lt_iff_add_one_le, Nat.le_div_iff_mul_le hu, Nat.mul_comm]
   symm
@@ -204,15 +211,15 @@ theorem card_Ioc_filter_modEq_filter_dvd {K : Type*}
   · intro k hk
     simp only [mem_filter, mem_range] at hk
     simp only [mem_filter, mem_Ioc]
-    exact ⟨⟨⟨Nat.mul_pos hu (Nat.succ_pos k), (hScale k).mp hk.1⟩, hk.2⟩, dvd_mul_right _ _⟩
+    exact ⟨⟨Nat.mul_pos hu (Nat.succ_pos k), (hScale k).mp hk.1⟩, hk.2, dvd_mul_right _ _⟩
   · intro k _ l _ h
     exact Nat.add_right_cancel (Nat.mul_left_cancel hu h)
   · intro n hn
-    obtain ⟨hs, k, rfl⟩ := mem_filter.mp hn
-    simp only [mem_filter, mem_Ioc] at hs
+    obtain ⟨hs, hp, k, rfl⟩ := mem_filter.mp hn
+    rw [mem_Ioc] at hs
     cases k with
     | zero => simp at hs
     | succ k =>
-      exact ⟨k, mem_filter.mpr ⟨mem_range.mpr ((hScale k).mpr hs.1.2), hs.2⟩, rfl⟩
+      exact ⟨k, mem_filter.mpr ⟨mem_range.mpr ((hScale k).mpr hs.2), hp⟩, rfl⟩
 
 end Nat

@@ -51,12 +51,12 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
   · simp
   by_cases hcop : d.Coprime q
   · have hY : 0 ≤ X / ((d ^ 2 : ℕ) : ℝ) := by positivity
-    have hCard := Nat.card_Ioc_filter_modEq_filter_dvd (q := q) (a := a) (u := d ^ 2) (X := X)
+    have hCard := Nat.card_Ioc_filter_and_dvd (p := (· ≡ a [MOD q])) (u := d ^ 2) (X := X)
     have he : (X / q) * coprimeMoebiusTerm q d =
         (ArithmeticFunction.moebius d : ℝ) * (X / ((d ^ 2 : ℕ) : ℝ) / q) := by
       simp only [coprimeMoebiusTerm_of_gcd_eq_one hcop, Nat.cast_pow]
       ring
-    rw [residueInterval, hCard, he, ← mul_sub]
+    rw [residueInterval, Finset.filter_filter, hCard, he, ← mul_sub]
     refine (ArithmeticFunction.abs_moebius_mul_le _ _).trans ?_
     exact Nat.abs_card_range_filter_mul_succ_modEq_sub_div_le_one a (hcop.pow_left 2) hY
   · have hEmpty : (residueInterval q a X).filter (fun n ↦ d ^ 2 ∣ n) = ∅ := by
@@ -194,7 +194,7 @@ public section
 in a coprime residue class, written `n % q = a % q`, differs from the density times `X` by
 at most `4 * Real.sqrt X`. The density for positive `q` is
 `6/(π² q) · ∏_{p∣q} (1 - p⁻²)⁻¹`. The density term is zero when `q = 0`. -/
-theorem abs_squarefree_residue_count_sub_le {q a : ℕ} (ha : a.Coprime q)
+theorem abs_ncard_setOf_squarefree_mod_eq_sub_le {q a : ℕ} (ha : a.Coprime q)
     {X : ℝ} (hX : 0 ≤ X) :
     |(({n : ℕ | 0 < n ∧ (n : ℝ) ≤ X ∧ Squarefree n ∧ n % q = a % q}.ncard : ℝ) -
       ((6 / Real.pi ^ 2) / q * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * X)| ≤

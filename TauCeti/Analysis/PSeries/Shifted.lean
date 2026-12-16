@@ -47,6 +47,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
   with `e ≤ 0` and `1 < s` has shifted tails `∑ᵢ b (i + t) ≤ E S (t + n₀) ^ e`.
 * `TauCeti.tsum_inv_natCast_add_pow_le` — the tails `∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with
   natural exponent `N + 2` are at most `(∑ᵢ (i + 1)^{-2}) k^{-N}` for `k ≥ 1`.
+* `TauCeti.tsum_one_div_natCast_add_add_one_sq_le` — the reciprocal-square tail
+  `∑ₖ 1 / (k + T + 1)²` is at most `1 / T` for `T > 0`.
 * `TauCeti.norm_div_natCast_add_pow_le`, `TauCeti.hasSumUniformlyOn_div_natCast_add_pow`: the
   bound `‖c / (k + w) ^ p‖ ≤ ‖c‖ 2ᵖ / kᵖ` for `‖w‖ ≤ R ≤ k / 2`, and uniform convergence of
   `∑ₖ c / (k + w) ^ p` on bounded sets for `p ≥ 2`.
