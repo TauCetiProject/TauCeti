@@ -1,0 +1,188 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.Haar.RandomGrid
+public import TauCeti.Analysis.Fourier.Haar.GenerationAverage
+import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+
+/-!
+# Averaging Haar shifts over random dyadic grids
+
+At each scale, averaging a Haar-shift generation over independent binary grid digits gives
+convolution with the corresponding dilate of its correlation kernel. The grid generations
+remain coupled across scales: only their individual uniform offset laws are used, so finite
+sums can be averaged without replacing the nested grid by independent translations.
+
+For finite exponents at least one, a uniform bound for a finite sum of these shifts therefore
+passes to the same sum of dyadic convolutions, with no change in constant. This is the
+averaging step connecting martingale estimates for shifts to convolution estimates on the line.
+All identities hold at every point for locally integrable Banach-valued inputs.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Springer, 2016, §5.1 (averaging translated dyadic shifts).
+-/
+
+public noncomputable section
+
+open MeasureTheory Set Function
+open scoped Convolution ENNReal
+
+namespace TauCeti
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- The generation at length `2 ^ j * r` on the dyadic grid with offsets
+`r * randomDyadicOffset ω j`. Each Haar coefficient is divided by the cell length. -/
+def randomHaarShiftGeneration (k : ℝ → ℝ) (f : ℝ → X) (r : ℝ) (j : ℤ)
+    (ω : ℤ → Fin 2) (x : ℝ) : X :=
+  haarShiftGeneration k (fun y ↦ f (((2 : ℝ) ^ j * r) * y))
+    (randomDyadicOffset ω j / (2 : ℝ) ^ j) (x / ((2 : ℝ) ^ j * r))
+
+/-- Evaluation in the translated and rescaled unit generation. -/
+theorem randomHaarShiftGeneration_def (k : ℝ → ℝ) (f : ℝ → X) (r : ℝ) (j : ℤ)
+    (ω : ℤ → Fin 2) (x : ℝ) :
+    randomHaarShiftGeneration k f r j ω x =
+      haarShiftGeneration k (fun y ↦ f (((2 : ℝ) ^ j * r) * y))
+        (randomDyadicOffset ω j / (2 : ℝ) ^ j) (x / ((2 : ℝ) ^ j * r)) := (rfl)
+
+/-- The zero generator gives the zero random generation. -/
+@[simp]
+theorem randomHaarShiftGeneration_zero_left (f : ℝ → X) (r : ℝ) (j : ℤ)
+    (ω : ℤ → Fin 2) (x : ℝ) : randomHaarShiftGeneration 0 f r j ω x = 0 := by
+  simp [randomHaarShiftGeneration_def]
+
+/-- The zero input gives the zero random generation. -/
+@[simp]
+theorem randomHaarShiftGeneration_zero_right (k : ℝ → ℝ) (r : ℝ) (j : ℤ)
+    (ω : ℤ → Fin 2) (x : ℝ) : randomHaarShiftGeneration k (0 : ℝ → X) r j ω x = 0 := by
+  have hz : (fun y : ℝ ↦ (0 : ℝ → X) (((2 : ℝ) ^ j * r) * y)) = 0 := by
+    ext
+    simp only [Pi.zero_apply]
+  rw [randomHaarShiftGeneration_def, hz, haarShiftGeneration_zero_right]
+
+/-- The spatial formula on cells of length `2 ^ j * r` with physical offset
+`r * randomDyadicOffset ω j`. -/
+theorem randomHaarShiftGeneration_eq_tsum (k : ℝ → ℝ) (f : ℝ → X) {r : ℝ}
+    (hr : 0 < r) (j : ℤ) (ω : ℤ → Fin 2) (x : ℝ) :
+    randomHaarShiftGeneration k f r j ω x =
+      ∑' n : ℤ, k ((x - r * randomDyadicOffset ω j) / ((2 : ℝ) ^ j * r) - n) •
+        (((2 : ℝ) ^ j * r)⁻¹ • ∫ y,
+          haarStep ((y - r * randomDyadicOffset ω j) / ((2 : ℝ) ^ j * r) - n) • f y) := by
+  have hcoord : r * randomDyadicOffset ω j / ((2 : ℝ) ^ j * r) =
+      randomDyadicOffset ω j / (2 : ℝ) ^ j := by
+    field_simp
+  rw [randomHaarShiftGeneration_def, ← hcoord]
+  exact haarShiftGeneration_dilate_eq k f (by positivity)
+    (r * randomDyadicOffset ω j) x
+
+/-- Random generation values are jointly strongly measurable in space and grid digits.
+An a.e. strongly measurable input suffices. -/
+theorem stronglyMeasurable_randomHaarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X}
+    (hk : Measurable k) (hks : support k ⊆ Ico 0 1)
+    (hf : AEStronglyMeasurable f volume) (r : ℝ) (j : ℤ) :
+    StronglyMeasurable (fun z : ℝ × (ℤ → Fin 2) ↦
+      randomHaarShiftGeneration k f r j z.2 z.1) := by
+  have hfr : AEStronglyMeasurable (fun y ↦ f (((2 : ℝ) ^ j * r) * y)) volume := by
+    by_cases hs : (2 : ℝ) ^ j * r = 0
+    · simp only [hs, zero_mul]
+      exact aestronglyMeasurable_const
+    · simpa only [smul_eq_mul, Function.comp_def] using hf.comp_quasiMeasurePreserving
+        (Measure.quasiMeasurePreserving_smul volume hs)
+  have hm : Measurable (fun z : ℝ × (ℤ → Fin 2) ↦
+      (randomDyadicOffset z.2 j / (2 : ℝ) ^ j, z.1 / ((2 : ℝ) ^ j * r))) := by
+    fun_prop
+  simpa only [Function.comp_def, randomHaarShiftGeneration_def] using
+    (stronglyMeasurable_haarShiftGeneration hk hks hfr).comp_measurable hm
+
+variable [CompleteSpace X]
+
+/-- For every spatial point, a random generation is Bochner integrable in the grid digits. -/
+theorem integrable_randomHaarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ}
+    (hr : 0 < r) (hk : Measurable k) (hM : ∀ t, ‖k t‖ ≤ M)
+    (hks : support k ⊆ Ico 0 1) (hf : LocallyIntegrable f) (j : ℤ) (x : ℝ) :
+    Integrable (fun ω ↦ randomHaarShiftGeneration k f r j ω x) randomDyadicGridLaw := by
+  have hs : 0 < (2 : ℝ) ^ j * r := by positivity
+  have hi : IntegrableOn (fun a ↦
+      haarShiftGeneration k (fun y ↦ f (((2 : ℝ) ^ j * r) * y)) a
+        (x / ((2 : ℝ) ^ j * r))) (Ico 0 1) := by
+    simpa only [zero_add, smul_eq_mul] using integrableOn_haarShiftGeneration hk hM hks
+      (hf.comp_smul hs.ne') 0 (x / ((2 : ℝ) ^ j * r))
+  simpa only [zero_add, Function.comp_def, randomHaarShiftGeneration_def] using
+    (measurePreserving_normalized_randomDyadicOffset j).integrable_comp_of_integrable hi
+
+/-- Averaging one generation over the nested random grid gives its dilated correlation
+convolution, at every point of a locally integrable input. -/
+theorem integral_randomHaarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ}
+    (hr : 0 < r) (hk : Measurable k) (hM : ∀ t, ‖k t‖ ≤ M)
+    (hks : support k ⊆ Ico 0 1) (hf : LocallyIntegrable f) (j : ℤ) (x : ℝ) :
+    (∫ ω, randomHaarShiftGeneration k f r j ω x ∂randomDyadicGridLaw) =
+      ((fun t ↦ ((2 : ℝ) ^ j * r)⁻¹ * shiftCorrelation k (t / ((2 : ℝ) ^ j * r))) ⋆ f) x := by
+  let s : ℝ := (2 : ℝ) ^ j * r
+  have hs : 0 < s := by positivity
+  let g : ℝ → X := fun a ↦ haarShiftGeneration k (fun y ↦ f (s * y)) a (x / s)
+  have hi : IntegrableOn g (Ico 0 1) := by
+    simpa only [zero_add, smul_eq_mul] using
+      integrableOn_haarShiftGeneration hk hM hks (hf.comp_smul hs.ne') 0 (x / s)
+  have hmap := (measurePreserving_normalized_randomDyadicOffset j).map_eq
+  have hmeas : AEStronglyMeasurable g
+      (randomDyadicGridLaw.map (fun ω ↦ randomDyadicOffset ω j / (2 : ℝ) ^ j)) := by
+    rw [hmap]
+    exact hi.aestronglyMeasurable
+  simp_rw [randomHaarShiftGeneration_def]
+  rw [← integral_map (by fun_prop) hmeas, hmap]
+  have hchange := intervalIntegral.inv_smul_integral_comp_div (a := 0) (b := s) g s
+  simp only [zero_div, div_self hs.ne',
+    intervalIntegral.integral_of_le hs.le,
+    intervalIntegral.integral_of_le zero_le_one,
+    ← integral_Ico_eq_integral_Ioc] at hchange
+  rw [← hchange]
+  simpa only [g, zero_add] using
+    integral_haarShiftGeneration_dilate hs hk hM hks hf 0 x
+
+/-- Finite weighted sums can be averaged using the same grid at every scale.
+No independence between the offsets of different generations is asserted or needed. -/
+theorem integral_sum_randomHaarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ}
+    (hr : 0 < r) (hk : Measurable k) (hM : ∀ t, ‖k t‖ ≤ M)
+    (hks : support k ⊆ Ico 0 1) (hf : LocallyIntegrable f)
+    (s : Finset ℤ) (c : ℤ → ℝ) (x : ℝ) :
+    (∫ ω, ∑ j ∈ s, c j • randomHaarShiftGeneration k f r j ω x ∂randomDyadicGridLaw) =
+      ∑ j ∈ s, c j •
+        ((fun t ↦ ((2 : ℝ) ^ j * r)⁻¹ * shiftCorrelation k (t / ((2 : ℝ) ^ j * r))) ⋆ f) x := by
+  rw [integral_finsetSum]
+  · simp_rw [integral_smul, integral_randomHaarShiftGeneration hr hk hM hks hf]
+  · intro j _
+    exact (integrable_randomHaarShiftGeneration hr hk hM hks hf j x).smul (c j)
+
+/-- Averaging a uniformly bounded finite sum of random-grid Haar shifts yields the same
+bound for the corresponding weighted sum of dyadic convolutions. The finite exponent,
+Banach fibre, finite scales and real coefficients are arbitrary. -/
+theorem eLpNorm_sum_dyadic_convolution_le_of_randomHaarShiftGeneration_bound
+    {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hr : 0 < r) (hk : Measurable k)
+    (hM : ∀ t, ‖k t‖ ≤ M) (hks : support k ⊆ Ico 0 1) (hf : LocallyIntegrable f)
+    (s : Finset ℤ) (c : ℤ → ℝ) (C : ℝ≥0∞)
+    (hC : ∀ᵐ ω ∂randomDyadicGridLaw,
+      eLpNorm (fun x ↦ ∑ j ∈ s, c j • randomHaarShiftGeneration k f r j ω x) p volume ≤ C) :
+    eLpNorm (fun x ↦ ∑ j ∈ s, c j •
+      ((fun t ↦ ((2 : ℝ) ^ j * r)⁻¹ * shiftCorrelation k (t / ((2 : ℝ) ^ j * r))) ⋆ f) x)
+        p volume ≤ C := by
+  have hmeas : StronglyMeasurable (fun z : ℝ × (ℤ → Fin 2) ↦
+      ∑ j ∈ s, c j • randomHaarShiftGeneration k f r j z.2 z.1) :=
+    Finset.stronglyMeasurable_fun_sum s fun j _ ↦
+      (stronglyMeasurable_randomHaarShiftGeneration hk hks hf.aestronglyMeasurable r j).const_smul
+        (c j)
+  simp_rw [← integral_sum_randomHaarShiftGeneration hr hk hM hks hf s c]
+  exact (eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top
+    hmeas.aestronglyMeasurable hp hp_top).trans
+      ((lintegral_mono_ae hC).trans_eq (by simp))
+
+end TauCeti

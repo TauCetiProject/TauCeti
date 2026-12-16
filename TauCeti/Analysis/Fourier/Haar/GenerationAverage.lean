@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Averaging a translated Haar-shift generation
@@ -173,6 +174,40 @@ theorem haarShiftGeneration_eq_haarShiftTerm_floor {k : ℝ → ℝ} (hks : supp
     have he : ⌊x - a⌋ = n := Int.floor_eq_iff.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
     exact hn he.symm
   simp [haarShiftTerm_def, hk0]
+
+omit [CompleteSpace X] in
+/-- Changing the input on a null set leaves every translated Haar-shift generation unchanged.
+Only integrated Haar coefficients enter the generation. -/
+theorem haarShiftGeneration_congr_ae (k : ℝ → ℝ) {f g : ℝ → X}
+    (hfg : f =ᵐ[volume] g) (a x : ℝ) :
+    haarShiftGeneration k f a x = haarShiftGeneration k g a x := by
+  simp only [haarShiftGeneration_def, haarShiftTerm_def]
+  apply tsum_congr
+  intro n
+  congr 1
+  exact integral_congr_ae (hfg.mono fun y hy ↦ by simp only [hy])
+
+omit [CompleteSpace X] in
+/-- The translation and spatial variables of a Haar-shift generation are jointly strongly
+measurable. An a.e. strongly measurable input suffices because it enters only through integrals.
+The generator is measurable and supported on the unit cell; no bound on it is needed here. -/
+theorem stronglyMeasurable_haarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X}
+    (hk : Measurable k) (hks : support k ⊆ Ico 0 1) (hf : AEStronglyMeasurable f volume) :
+    StronglyMeasurable (fun z : ℝ × ℝ ↦ haarShiftGeneration k f z.1 z.2) := by
+  have hcoeff : StronglyMeasurable
+      (fun a : ℝ ↦ ∫ y, haarStep (y - a) • hf.mk f y) :=
+    (((measurable_haarStep.comp (measurable_snd.sub measurable_fst)).stronglyMeasurable).smul
+      (hf.stronglyMeasurable_mk.comp_measurable measurable_snd)).integral_prod_right'
+  have hcell : Measurable (fun z : ℝ × ℝ ↦ z.1 + (⌊z.2 - z.1⌋ : ℤ)) :=
+    measurable_fst.add ((measurable_of_countable (fun n : ℤ ↦ (n : ℝ))).comp
+      ((measurable_snd.sub measurable_fst).floor))
+  have h := ((hk.comp (measurable_snd.sub hcell)).stronglyMeasurable).smul
+    (hcoeff.comp_measurable hcell)
+  convert h using 1
+  ext z
+  rw [haarShiftGeneration_congr_ae k hf.ae_eq_mk,
+    haarShiftGeneration_eq_haarShiftTerm_floor hks, haarShiftTerm_def]
+  rfl
 
 /-- The translation parameter of a Haar-shift generation is integrable over every cell,
 even when the input is only locally integrable. -/
