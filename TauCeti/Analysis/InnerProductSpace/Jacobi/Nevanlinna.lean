@@ -136,22 +136,6 @@ section ClosedForms
 
 variable {a : ℕ → ℝ} {n : ℕ}
 
-/-- Green's identity for two solutions with respective source terms `c e₀` and `d e₀`.
-The boundary contribution at zero accounts for the constants in the mixed kernels. -/
-theorem wronskian_eq_of_jacobiExpr {b : ℕ → ℝ} {u v : ℕ → ℂ} {z w c d : ℂ}
-    (hu : ∀ k ≤ n, jacobiExpr a b u k = c * (Pi.single 0 1 : ℕ → ℂ) k + z * u k)
-    (hv : ∀ k ≤ n, jacobiExpr a b v k = d * (Pi.single 0 1 : ℕ → ℂ) k + w * v k) :
-    wronskian a u v n =
-      c * v 0 - u 0 * d + (z - w) * ∑ k ∈ range (n + 1), u k * v k := by
-  rw [← sum_jacobiExpr_mul_sub a b, ← sub_eq_iff_eq_add, mul_sum, ← sum_sub_distrib,
-    sum_eq_single_of_mem 0 (mem_range.mpr n.succ_pos)]
-  · rw [hu 0 n.zero_le, hv 0 n.zero_le, Pi.single_eq_same]
-    ring
-  · intro k hk hk₀
-    have hkn := Nat.le_of_lt_succ (mem_range.mp hk)
-    rw [hu k hkn, hv k hkn, Pi.single_eq_of_ne hk₀]
-    ring
-
 variable (ha : ∀ k ≤ n, a k ≠ 0) (b : ℕ → ℝ) (z w : ℂ)
 include ha
 
@@ -197,29 +181,22 @@ end ClosedForms
 
 variable (a b : ℕ → ℝ) (n : ℕ) (z w : ℂ)
 
--- Both kinds vanish beyond the first zero off-diagonal entry by their monic formulas.
-private theorem kindSeq_succ_eq_zero (ha : ¬ ∀ k ≤ n, a k ≠ 0) :
-    firstKindSeq a b z (n + 1) = 0 ∧ secondKindSeq a b z (n + 1) = 0 := by
-  have hp : ∏ k ∈ range (n + 1), a k = 0 := by
-    by_contra h
-    exact ha fun k hk ↦ prod_ne_zero_iff.mp h k (mem_range.mpr (Nat.lt_succ_of_le hk))
-  simp only [firstKindSeq_apply, secondKindSeq_apply, firstKind_eq_C_mul_monicThreeTerm,
-    secondKind_eq_C_mul_corecursive, hp, inv_zero, map_zero, zero_mul, and_self]
-
 -- Resolve the endpoint value of u in the unit-Wronskian pair at w. If a coefficient
 -- vanishes, the Wronskian formulas need not hold, but all three endpoint values vanish.
 private theorem variation_of_constants {u : ℕ → ℂ} {s t : ℂ}
     (hs : (∀ k ≤ n, a k ≠ 0) → s = wronskian a u (firstKindSeq a b w) n)
     (ht : (∀ k ≤ n, a k ≠ 0) → t = wronskian a u (secondKindSeq a b w) n)
-    (hu : ¬ (∀ k ≤ n, a k ≠ 0) → u (n + 1) = 0) :
+    (hu : ∀ {m}, a m = 0 → m ≤ n → u (n + 1) = 0) :
     u (n + 1) = s * secondKindSeq a b w (n + 1) - t * firstKindSeq a b w (n + 1) := by
   by_cases ha : ∀ k ≤ n, a k ≠ 0
   · have h := wronskian_secondKindSeq_firstKindSeq ha b w
     rw [hs ha, ht ha]
     simp only [wronskian_def] at h ⊢
     linear_combination -u (n + 1) * h
-  · obtain ⟨hp, hq⟩ := kindSeq_succ_eq_zero a b n w ha
-    simp only [hu ha, hp, hq, mul_zero, sub_zero]
+  · push Not at ha
+    obtain ⟨m, hmn, hm⟩ := ha
+    obtain ⟨hp, hq⟩ := kindSeq_succ_eq_zero hm hmn b w
+    simp only [hu hm hmn, hp, hq, mul_zero, sub_zero]
 
 /-- Variation of constants for the first kind (Schmüdgen 2017, (5.53)):
 `pₙ₊₁(z) = Dₙ(z,w) qₙ₊₁(w) - Bₙ(z,w) pₙ₊₁(w)`. -/
@@ -227,7 +204,8 @@ theorem firstKindSeq_succ_eq_nevDPoly_mul_sub :
     firstKindSeq a b z (n + 1) = nevDPoly a b n z w * secondKindSeq a b w (n + 1) -
       nevBPoly a b n z w * firstKindSeq a b w (n + 1) :=
   variation_of_constants a b n w (fun ha ↦ nevDPoly_eq_wronskian ha b z w)
-    (fun ha ↦ nevBPoly_eq_wronskian ha b z w) (fun ha ↦ (kindSeq_succ_eq_zero a b n z ha).1)
+    (fun ha ↦ nevBPoly_eq_wronskian ha b z w)
+    (fun {_} hm hmn ↦ (kindSeq_succ_eq_zero hm hmn b z).1)
 
 /-- Variation of constants for the second kind (Schmüdgen 2017, (5.54)):
 `qₙ₊₁(z) = Cₙ(z,w) qₙ₊₁(w) - Aₙ(z,w) pₙ₊₁(w)`. -/
@@ -235,7 +213,8 @@ theorem secondKindSeq_succ_eq_nevCPoly_mul_sub :
     secondKindSeq a b z (n + 1) = nevCPoly a b n z w * secondKindSeq a b w (n + 1) -
       nevAPoly a b n z w * firstKindSeq a b w (n + 1) :=
   variation_of_constants a b n w (fun ha ↦ nevCPoly_eq_wronskian ha b z w)
-    (fun ha ↦ nevAPoly_eq_wronskian ha b z w) (fun ha ↦ (kindSeq_succ_eq_zero a b n z ha).2)
+    (fun ha ↦ nevAPoly_eq_wronskian ha b z w)
+    (fun {_} hm hmn ↦ (kindSeq_succ_eq_zero hm hmn b z).2)
 
 /-! ### The determinant identity -/
 
