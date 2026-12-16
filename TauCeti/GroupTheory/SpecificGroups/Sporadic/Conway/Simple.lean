@@ -45,7 +45,7 @@ with a group given by generators and relations.
 
 ## Main results
 
-* `TauCeti.Sporadic.Co0.le_zpowers_neg_or_eq_top_of_normal`: a normal subgroup of `Co₀` lies in
+* `Subgroup.le_zpowers_neg_leechLattice_or_eq_top_of_normal`: a normal subgroup of `Co₀` lies in
   `{±1}` or is `⊤`.
 * `TauCeti.Sporadic.isSimpleGroup_Co1`: the first Conway group `Co₁` is simple.
 
@@ -65,19 +65,20 @@ open IntegralLattice
 
 /-- **The normal subgroups of `Co₀`.** A normal subgroup of the isometry group of the Leech
 lattice lies in `{±1}` or is the whole group. -/
-theorem Co0.le_zpowers_neg_or_eq_top_of_normal (K : Subgroup Co0) [K.Normal] :
+theorem _root_.Subgroup.le_zpowers_neg_leechLattice_or_eq_top_of_normal (K : Subgroup Co0)
+    [K.Normal] :
     K ≤ Subgroup.zpowers (Isometry.neg leechLattice) ∨ K = ⊤ := by
-  by_cases h : K ⊓ monomialSubgroup ≤ Subgroup.zpowers (Isometry.neg leechLattice)
-  · exact Or.inl (le_zpowers_neg_of_inf_monomialSubgroup_le h)
+  by_cases h : K ⊓ Co0.monomialSubgroup ≤ Subgroup.zpowers (Isometry.neg leechLattice)
+  · exact Or.inl (Co0.le_zpowers_neg_of_inf_monomialSubgroup_le h)
   · obtain ⟨g, ⟨hgK, hgN⟩, hg⟩ := not_le_iff_exists_mem_notMem.mp h
     rw [Isometry.mem_zpowers_neg_iff, not_or] at hg
-    exact Or.inr (eq_top_of_normal_of_mem_monomialSubgroup hgK hgN hg.1 hg.2)
+    exact Or.inr (Co0.eq_top_of_normal_of_mem_monomialSubgroup hgK hgN hg.1 hg.2)
 
 /-- **The first Conway group `Co₁` is simple.** Here `Co₁` is the quotient of the isometry group
 `Co₀` of the Leech lattice by `{±1}`. -/
 instance isSimpleGroup_Co1 : IsSimpleGroup Co1 :=
   have : Nontrivial Co1 := Finite.one_lt_card_iff_nontrivial.mp (by rw [card_Co1]; norm_num)
   QuotientGroup.isSimpleGroup_of_forall_normal (QuotientGroup.nontrivial_iff.mp this)
-    fun K _ ↦ Co0.le_zpowers_neg_or_eq_top_of_normal K
+    fun K _ ↦ K.le_zpowers_neg_leechLattice_or_eq_top_of_normal
 
 end TauCeti.Sporadic
