@@ -119,14 +119,14 @@ theorem span_piecewise_eq_orthogonal_of_toMatrix_eq_J
     (hb : B.toMatrix b = Matrix.J ι R) (I : Set ι) :
     let L := span R (Set.range (I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr)))
     L = B.orthogonal L := by
-  have hB (x y) : B (b x) (b y) = Matrix.J ι R x y := by rw [← hb, toMatrix_apply]
   refine le_antisymm ?_ ?_
   · rw [span_le]
     rintro _ ⟨i, rfl⟩
     rw [SetLike.mem_coe, orthogonal, Submodule.mem_orthogonalBilin_span]
     rintro _ ⟨j, rfl⟩
     by_cases hi : i ∈ I <;> by_cases hj : j ∈ I <;>
-      simp [hi, hj, hB, Matrix.J, Matrix.one_apply] <;> grind
+      simp [hi, hj, apply_inr_eq_coord_of_toMatrix_eq_J hb,
+        apply_inl_eq_neg_coord_of_toMatrix_eq_J hb, Finsupp.single_apply] <;> grind
   · -- The coefficient of each unselected vector is, up to sign, a pairing with its partner.
     intro x hx
     have hz (i) := mem_orthogonal_iff.mp hx _ (subset_span (Set.mem_range_self i))
@@ -136,17 +136,13 @@ theorem span_piecewise_eq_orthogonal_of_toMatrix_eq_J
     | inl i =>
       by_cases hi : i ∈ I
       · exact smul_mem _ _ (subset_span ⟨i, by simp [hi]⟩)
-      have h : B (b (.inr i)) = b.coord (.inl i) := by
-        apply b.ext
-        rintro (j | j) <;> simp [hB, Matrix.J, Matrix.one_apply, Finsupp.single_apply, eq_comm]
-      have hzero : b.repr x (.inl i) = 0 := by simpa [hi, h] using hz i
+      have hzero : b.repr x (.inl i) = 0 := by
+        simpa [hi, apply_inr_eq_coord_of_toMatrix_eq_J hb] using hz i
       simp [hzero]
     | inr i =>
       by_cases hi : i ∈ I
-      · have h : B (b (.inl i)) = -b.coord (.inr i) := by
-          apply b.ext
-          rintro (j | j) <;> simp [hB, Matrix.J, Matrix.one_apply, Finsupp.single_apply, eq_comm]
-        have hzero : b.repr x (.inr i) = 0 := by simpa [hi, h] using hz i
+      · have hzero : b.repr x (.inr i) = 0 := by
+          simpa [hi, apply_inl_eq_neg_coord_of_toMatrix_eq_J hb] using hz i
         simp [hzero]
       exact smul_mem _ _ (subset_span ⟨i, by simp [hi]⟩)
 

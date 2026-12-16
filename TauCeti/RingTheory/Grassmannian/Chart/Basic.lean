@@ -370,8 +370,7 @@ theorem chartGraphVector_neg_one (b : Basis (Fin k ⊕ Fin k) R M) (i : Fin k) :
     chartGraphVector b (-1 : Matrix (Fin k) (Fin k) A) i =
       (1 : A) ⊗ₜ[R] b (.inl i) + (1 : A) ⊗ₜ[R] b (.inr i) := by
   rw [chartGraphVector_def, Finset.sum_eq_single_of_mem i (Finset.mem_univ _)]
-  · rw [Matrix.neg_apply, Matrix.one_apply_eq]
-    rw [neg_one_smul A ((1 : A) ⊗ₜ[R] b (.inr i)), sub_neg_eq_add]
+  · simp [neg_one_smul A ((1 : A) ⊗ₜ[R] b (.inr i))]
   · intro j _ hj
     simp [Ne.symm hj]
 

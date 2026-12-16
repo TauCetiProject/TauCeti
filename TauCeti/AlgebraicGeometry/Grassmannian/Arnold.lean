@@ -115,6 +115,6 @@ theorem exists_section_mem_chartι_piecewise_of_toMatrix_eq_J
     simpa only [g, Equiv.apply_symm_apply] using toSchemeHom_chartHomEquiv v g
   rw [Scheme.Hom.mem_preimage, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, hs, hg,
     Scheme.Hom.comp_apply]
-  exact ⟨_, rfl⟩
+  exact Scheme.Hom.mem_opensRange.mpr ⟨_, rfl⟩
 
 end Module.Grassmannian
