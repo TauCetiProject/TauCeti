@@ -58,6 +58,8 @@ preadditive category is the constant sheaf with value a zero object.
   sheaves with right whiskering along `Opens.map`.
 * `TopCat.Sheaf.pullbackIdIso`, `TopCat.Sheaf.pullbackCompIsoOfEq`: the inverse image along the
   identity is the identity, and inverse images compose.
+* `TopCat.Sheaf.pullbackIdIso_eq`, `TopCat.Sheaf.pullbackCompIsoOfEq_eq`: these are
+  `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
   a sheaf along an open embedding.
 * `TopCat.Hom.preservesFiniteLimits_sheafPullback`: the inverse image of sheaves along a
@@ -176,11 +178,23 @@ variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
 noncomputable def pullbackIdIso (X : TopCat.{w}) : pullback A (𝟙 X) ≅ 𝟭 (X.Sheaf A) :=
   Functor.sheafPullbackId' (Opens.mapId X) A _
 
+/-- `pullbackIdIso` is `CategoryTheory.Functor.sheafPullbackId'` for `Opens.mapId`, so the
+site-level API for the latter applies to it. -/
+theorem pullbackIdIso_eq (X : TopCat.{w}) :
+    pullbackIdIso A X = Functor.sheafPullbackId' (Opens.mapId X) A _ := (rfl)
+
 /-- Inverse images of sheaves compose: for `f ≫ g = h`, the inverse image along `g` followed by
 the inverse image along `f` is the inverse image along `h`. -/
 noncomputable def pullbackCompIsoOfEq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f ≫ g = h) :
     pullback A g ⋙ pullback A f ≅ pullback A h :=
   Functor.sheafPullbackComp' ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _
+
+/-- `pullbackCompIsoOfEq` is `CategoryTheory.Functor.sheafPullbackComp'` for the comparison
+`Opens.map h ≅ Opens.map g ⋙ Opens.map f`, so the site-level API for the latter applies to it. -/
+theorem pullbackCompIsoOfEq_eq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f ≫ g = h) :
+    pullbackCompIsoOfEq A hfg =
+      Functor.sheafPullbackComp' ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _ :=
+  (rfl)
 
 end Pullback
 
