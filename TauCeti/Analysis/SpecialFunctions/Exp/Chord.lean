@@ -22,9 +22,13 @@ By convexity, the real exponential lies below its chord over an interval.
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 * `Real.exists_chord_exp_mul`: for all real `c₁`, `c₂` there is an affine function above
   `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
+* `Real.exists_chord_mul_exp_add_mul_exp`: for `a < b < c` and `c₁ ≤ c₂` a positive combination of
+  `exp (a t)` and `exp (c t)` lies below `exp (b t)` on `[c₁, c₂]` and above it outside `(c₁, c₂)`.
 
 `Real.exists_chord_exp_mul` is adapted from the lean-CKSD project
-(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Inference/InvariantTesting.lean`.
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Inference/InvariantTesting.lean`, and
+`Real.exists_chord_mul_exp_add_mul_exp` follows `CKSD.exists_mul_exp_add_mul_exp_le_one_iff` in
+`CKSD/Inference/IntervalTestConstruction.lean`.
 -/
 
 public section
@@ -109,5 +113,113 @@ theorem exists_chord_exp_mul (d c₁ c₂ : ℝ) :
           = exp (d * c₁) * (d * (t - c₁) + 1) := by ring
         _ ≤ exp (d * c₁) * exp (d * (t - c₁)) := by gcongr; exact add_one_le_exp _
         _ = exp (d * t) := by rw [← exp_add]; ring_nf
+
+/-- The two-exponential chord for `x < 0 < y` over `[c₁, c₂]` with `c₁ < c₂`: the convex
+combination `A exp (x t) + B exp (y t)` through `(c₁, 1)` and `(c₂, 1)`. -/
+private lemma exists_chord_mul_exp_add_mul_exp_of_lt {x y : ℝ} (hx : x < 0) (hy : 0 < y)
+    {c₁ c₂ : ℝ} (hc : c₁ < c₂) :
+    ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ t,
+      (c₁ ≤ t → t ≤ c₂ → A * exp (x * t) + B * exp (y * t) ≤ 1) ∧
+      (t ≤ c₁ ∨ c₂ ≤ t → 1 ≤ A * exp (x * t) + B * exp (y * t)) := by
+  -- The two values at `c₁` and `c₂` solve a linear system with positive determinant.
+  set p₁ := exp (x * c₁) with hp₁
+  set p₂ := exp (x * c₂) with hp₂
+  set q₁ := exp (y * c₁) with hq₁
+  set q₂ := exp (y * c₂) with hq₂
+  have hD : 0 < p₁ * q₂ - q₁ * p₂ := by
+    simp only [p₁, p₂, q₁, q₂, ← exp_add]
+    exact sub_pos.2 (exp_lt_exp.2 (by nlinarith))
+  have hA : 0 < (q₂ - q₁) / (p₁ * q₂ - q₁ * p₂) :=
+    div_pos (sub_pos.2 (exp_lt_exp.2 (by nlinarith))) hD
+  have hB : 0 < (p₁ - p₂) / (p₁ * q₂ - q₁ * p₂) :=
+    div_pos (sub_pos.2 (exp_lt_exp.2 (by nlinarith))) hD
+  set G : ℝ → ℝ := fun t ↦ (q₂ - q₁) / (p₁ * q₂ - q₁ * p₂) * exp (x * t) +
+    (p₁ - p₂) / (p₁ * q₂ - q₁ * p₂) * exp (y * t)
+  have hG : G c₁ = 1 ∧ G c₂ = 1 := by
+    constructor <;>
+    · simp only [G, ← hp₁, ← hq₁, ← hp₂, ← hq₂]
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_one_iff_eq hD.ne']
+      ring
+  have hconvx : ConvexOn ℝ Set.univ fun t ↦ exp (x * t) :=
+    convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ x)
+  have hconvy : ConvexOn ℝ Set.univ fun t ↦ exp (y * t) :=
+    convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ y)
+  have hconv : ConvexOn ℝ Set.univ G := (hconvx.smul hA.le).add (hconvy.smul hB.le)
+  -- The three-point form of convexity, with non-strict inequalities.
+  have h3 {u v w : ℝ} (huv : u ≤ v) (hvw : v ≤ w) (huw : u < w) :
+      (w - u) * G v ≤ (w - v) * G u + (v - u) * G w := by
+    rcases huv.lt_or_eq with huv | rfl
+    · rcases hvw.lt_or_eq with hvw | rfl
+      · exact hconv.secant_mono_aux1 (Set.mem_univ u) (Set.mem_univ w) huv hvw
+      · nlinarith
+    · nlinarith
+  -- Three-point convexity with `G = 1` at `c₁` and `c₂`, divided by `c₂ - c₁ > 0`.
+  have hc' : 0 < c₂ - c₁ := sub_pos.2 hc
+  have hin (t : ℝ) (h₁ : c₁ ≤ t) (h₂ : t ≤ c₂) : G t ≤ 1 := by
+    have := h3 h₁ h₂ hc
+    rw [hG.1, hG.2] at this
+    exact le_of_mul_le_mul_left (by linarith) hc'
+  have hout (t : ℝ) (h : t ≤ c₁ ∨ c₂ ≤ t) : 1 ≤ G t := by
+    refine le_of_mul_le_mul_left ?_ hc'
+    rcases h with h | h
+    · have := h3 h hc.le (h.trans_lt hc)
+      rw [hG.1, hG.2] at this
+      linarith
+    · have := h3 hc.le h (hc.trans_le h)
+      rw [hG.1, hG.2] at this
+      linarith
+  exact ⟨_, _, hA, hB, fun t ↦ ⟨hin t, hout t⟩⟩
+
+/-- The two-exponential chord for `x < 0 < y` at a double point `c`: the combination
+`A exp (x t) + B exp (y t)` with minimum `1` at `c`. -/
+private lemma exists_chord_mul_exp_add_mul_exp_self {x y : ℝ} (hx : x < 0) (hy : 0 < y)
+    (c : ℝ) :
+    ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ t,
+      (c ≤ t → t ≤ c → A * exp (x * t) + B * exp (y * t) ≤ 1) ∧
+      (t ≤ c ∨ c ≤ t → 1 ≤ A * exp (x * t) + B * exp (y * t)) := by
+  refine ⟨y * exp (-(x * c)) / (y - x), -x * exp (-(y * c)) / (y - x),
+    div_pos (mul_pos hy (exp_pos _)) (by linarith),
+    div_pos (mul_pos (neg_pos.2 hx) (exp_pos _)) (by linarith), fun t ↦ ?_⟩
+  have hsplit : y * exp (-(x * c)) / (y - x) * exp (x * t) +
+      -x * exp (-(y * c)) / (y - x) * exp (y * t) =
+      (y * exp (x * (t - c)) - x * exp (y * (t - c))) / (y - x) := by
+    have e₁ : exp (x * (t - c)) = exp (-(x * c)) * exp (x * t) := by
+      rw [← exp_add]; ring_nf
+    have e₂ : exp (y * (t - c)) = exp (-(y * c)) * exp (y * t) := by
+      rw [← exp_add]; ring_nf
+    rw [e₁, e₂]
+    ring
+  rw [hsplit, div_le_one (by linarith), le_div_iff₀ (by linarith)]
+  refine ⟨fun h₁ h₂ ↦ ?_, fun _ ↦ ?_⟩
+  · obtain rfl := le_antisymm h₂ h₁
+    simp
+  · nlinarith [add_one_le_exp (x * (t - c)), add_one_le_exp (y * (t - c))]
+
+/-- **Chord of a positive combination of two exponentials.** For exponents `a < b < c` and
+`c₁ ≤ c₂` there are `A, B > 0` such that `A exp (a t) + B exp (c t)` lies below `exp (b t)` on
+`[c₁, c₂]` and above it outside `(c₁, c₂)`. -/
+theorem exists_chord_mul_exp_add_mul_exp {a b c : ℝ} (hab : a < b) (hbc : b < c) {c₁ c₂ : ℝ}
+    (hc : c₁ ≤ c₂) :
+    ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ t,
+      (c₁ ≤ t → t ≤ c₂ → A * exp (a * t) + B * exp (c * t) ≤ exp (b * t)) ∧
+      (t ≤ c₁ ∨ c₂ ≤ t → exp (b * t) ≤ A * exp (a * t) + B * exp (c * t)) := by
+  obtain ⟨A, B, hA, hB, h⟩ : ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ t,
+      (c₁ ≤ t → t ≤ c₂ → A * exp ((a - b) * t) + B * exp ((c - b) * t) ≤ 1) ∧
+      (t ≤ c₁ ∨ c₂ ≤ t → 1 ≤ A * exp ((a - b) * t) + B * exp ((c - b) * t)) := by
+    -- Divided by `exp (b t)`, the convex function `A exp ((a - b) t) + B exp ((c - b) t)` takes
+    -- the value `1` at both endpoints when `c₁ < c₂`, and has its minimum `1` at `c₁` when
+    -- `c₁ = c₂`.
+    rcases hc.lt_or_eq with hc | rfl
+    · exact exists_chord_mul_exp_add_mul_exp_of_lt (sub_neg.2 hab) (sub_pos.2 hbc) hc
+    · exact exists_chord_mul_exp_add_mul_exp_self (sub_neg.2 hab) (sub_pos.2 hbc) c₁
+  refine ⟨A, B, hA, hB, fun t ↦ ?_⟩
+  -- Multiply the normalized statement by `exp (b t)`.
+  have hsc : A * exp (a * t) + B * exp (c * t) =
+      (A * exp ((a - b) * t) + B * exp ((c - b) * t)) * exp (b * t) := by
+    simp only [add_mul, mul_assoc, ← exp_add]
+    ring_nf
+  rw [hsc]
+  exact ⟨fun h₁ h₂ ↦ mul_le_of_le_one_left (exp_pos _).le ((h t).1 h₁ h₂),
+    fun h' ↦ le_mul_of_one_le_left (exp_pos _).le ((h t).2 h')⟩
 
 end Real
