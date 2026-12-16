@@ -24,8 +24,10 @@ is a set `⋃ i, I i` with `I i` independent in `M i` for every `i`. For a set `
 `I i ⊆ X`, every element of the union lies outside `T` or in some `I i ∩ T`, so
 `(⋃ i, I i).encard ≤ (X \ T).encard + ∑ i, (M i).eRk T` for every set `T`. The matroid union
 theorem of Nash-Williams and Edmonds says that this bound is attained: some union of subsets of
-`X`, which may be taken pairwise disjoint, and some `T ⊆ X` give equality. So the greatest number
-of elements of a union inside `X` is the least value of `(X \ T).encard + ∑ i, (M i).eRk T`.
+`X`, which may be taken pairwise disjoint, and some `T ⊆ X` give equality. So the maximum of
+`(⋃ i, I i).encard` over the unions inside `X` is the least value of
+`(X \ T).encard + ∑ i, (M i).eRk T`. Here `encard` takes the value `⊤` on every infinite set, so the
+theorem does not compare the cardinalities of infinite unions.
 
 For finite `X` the formula follows from the matroid intersection theorem
 (`Matroid.exists_indep_encard_eq_eRk_sdiff_add_eRk`) on `ι × α`, applied to the sum
@@ -167,8 +169,10 @@ private lemma exists_finite_subset_eRk_sdiff_eq [Finite ι] (M : ι → Matroid 
 one type, indexed by a finite type, and a set `X`, there are pairwise disjoint sets `I i ⊆ X`, with
 `I i` independent in `M i`, and a set `T ⊆ X` such that
 `(⋃ i, I i).encard = (X \ T).encard + ∑ i, (M i).eRk T`. By
-`Matroid.encard_iUnion_le_encard_sdiff_add_sum_eRk`, the union of the sets `I i` is then a largest
-union of independent subsets of `X`, and `T` minimizes `(X \ T).encard + ∑ i, (M i).eRk T`. -/
+`Matroid.encard_iUnion_le_encard_sdiff_add_sum_eRk`, the sets `I i` then maximize
+`(⋃ i, I i).encard` among families of independent subsets of `X`, and `T` minimizes
+`(X \ T).encard + ∑ i, (M i).eRk T`. Since `encard` is `⊤` on every infinite set, a maximum of `⊤`
+says only that the union is infinite, not that its cardinality is greatest. -/
 theorem exists_iUnion_indep_encard_eq [Fintype ι] (M : ι → Matroid α) (X : Set α) :
     ∃ (I : ι → Set α) (T : Set α), T ⊆ X ∧ (∀ i, (M i).Indep (I i) ∧ I i ⊆ X) ∧
       Pairwise (Disjoint on I) ∧ (⋃ i, I i).encard = (X \ T).encard + ∑ i, (M i).eRk T := by
