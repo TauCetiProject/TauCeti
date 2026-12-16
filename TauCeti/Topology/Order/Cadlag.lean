@@ -14,7 +14,8 @@ import TauCeti.Topology.Order.LeftRightLim
 
 A step function taking its right-hand value at its jump time is càdlàg
 (`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
-càdlàg property (`IsCadlag.comp_min_const`). Every monotone right-continuous function into a
+càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
+increasing map (`IsCadlag.comp_strictMono`). Every monotone right-continuous function into a
 conditionally complete linear order with the order topology is càdlàg (`Monotone.isCadlag`),
 right-continuity at a bottom element of a partial order is full continuity there
 (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
@@ -142,6 +143,19 @@ theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [Order
     · refine ⟨f u, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [Ioo_mem_nhdsLT hut] with s hs
       simp [min_eq_right hs.1.le]
+
+/-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
+function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
+random-trees-lean. -/
+theorem comp_strictMono {α β Y : Type*} [Preorder α] [TopologicalSpace α]
+    [Preorder β] [TopologicalSpace β] [TopologicalSpace Y]
+    {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : StrictMono g) (hgc : Continuous g) :
+    IsCadlag (f ∘ g) where
+  isRightContinuous t :=
+    (hf.isRightContinuous (g t)).comp hgc.continuousWithinAt hg.mapsTo_Ioi
+  tendsto_nhdsLT t := by
+    obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
+    exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin hg.mapsTo_Iio)⟩
 
 /-- On a compact lower ray `(-∞, T]`, no value or strict left limit of a càdlàg function into a
 linear order with closed upper and lower rays reaches `ε` if and only if its values on `(-∞, T]`
