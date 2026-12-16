@@ -341,7 +341,7 @@ private theorem exists_refine_cartierSpace (A : DynamicalCompactification p₁ p
   -- Blow up the space along the union of the two boundaries.
   let I := A.positive * A.negative
   let e := A.space.blowupHom I
-    (I.isEffectiveCartier_comap_of_opensRange_le A.space.j A.boundary.ge) I.fg_ideal
+    (I.isEffectiveCartier_comap_of_range_subset A.space.j A.boundary.ge) I.fg_ideal
   refine ⟨_, A.refineSpaceHom e, by simpa using A.space.strict_blowupHom .., ?_⟩
   simpa [e] using And.intro (A.positive.isEffectiveCartier_comap_blowupToBase_mul_left A.negative)
     (A.positive.isEffectiveCartier_comap_blowupToBase_mul_right A.negative)
@@ -362,7 +362,7 @@ private theorem exists_refine_cartierSource (A : DynamicalCompactification p₁ 
     simp only [CorrespondenceCompactification.source_j, ← A.source_boundary, J, support_mul]
     congr 1
     exact sup_eq_left.mpr (sup_le (A.expanded.trans le_sup_left) (A.contracted.trans le_sup_right))
-  let e := A.source.blowupHom J (J.isEffectiveCartier_comap_of_opensRange_le A.source.j hJ.ge)
+  let e := A.source.blowupHom J (J.isEffectiveCartier_comap_of_range_subset A.source.j hJ.ge)
     J.fg_ideal
   refine ⟨_, A.refineSourceHom e (A.source.strict_blowupHom ..),
     by simpa using (Compactification.strict f).id_mem A.space, ?_⟩
