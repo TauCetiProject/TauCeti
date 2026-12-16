@@ -20,11 +20,11 @@ partial derivatives `∂ᵢ u(t, x) = wᵢ(t, x)` in space, with `g` and `wᵢ` 
 `[0, T'] × ℝⁿ`. Then `uncurry u` is `C¹` on the closed slab `[0, T] × ℝⁿ` for every `T < T'`,
 one-sided at `t = 0` (`TauCeti.contDiffOn_uncurry_Icc_of_eq_add_integral`).
 
-The proof reflects `u` to negative times: `ũ(t, x) = u(0, x) + ∫₀ᵗ g(|s|, x) ds`, which is
+The proof reflects `u` to negative times: `v(t, x) = u(0, x) + ∫₀ᵗ g(|s|, x) ds`, which is
 `2 u(0, x) − u(−t, x)` for `t < 0`. Its partial derivatives `g(|t|, x)` in time and
 `wᵢ(max t 0, x) + wᵢ(0, x) − wᵢ(max (−t) 0, x)` in space are continuous on the open slab
-`(−T', T') × ℝⁿ`, so `ũ` is `C¹` there by continuous partial derivatives
-(`TauCeti.contDiffOn_one_of_hasDerivAt_prod_single`), and `ũ = u` on `[0, T] × ℝⁿ`. This is how
+`(−T', T') × ℝⁿ`, so `v` is `C¹` there by continuous partial derivatives
+(`TauCeti.contDiffOn_one_of_hasDerivAt_prod_single`), and `v = u` on `[0, T] × ℝⁿ`. This is how
 the classical solution of a hyperbolic system is obtained from the limit of a difference scheme.
 
 ## References
@@ -85,27 +85,27 @@ theorem contDiffOn_uncurry_Icc_of_eq_add_integral (hTT : T < T')
   rcases lt_or_ge T 0 with hT | hT
   · simp [Icc_eq_empty_of_lt hT]
   have hT' : 0 < T' := hT.trans_lt hTT
-  -- The reflection `ũ` of `u` to negative times.
-  set ũ : ℝ → EuclideanSpace ℝ ι → G := fun t x ↦ u 0 x + ∫ s in 0..t, g |s| x
-  have hpos {t : ℝ} (ht : t ∈ Icc 0 T') : ũ t = u t := funext fun x ↦ by
+  -- The reflection `v` of `u` to negative times.
+  set v : ℝ → EuclideanSpace ℝ ι → G := fun t x ↦ u 0 x + ∫ s in 0..t, g |s| x
+  have hpos {t : ℝ} (ht : t ∈ Icc 0 T') : v t = u t := funext fun x ↦ by
     rw [hu t ht x]
     exact congrArg (u 0 x + ·) (intervalIntegral.integral_congr fun s hs ↦ by
       rw [uIcc_of_le ht.1] at hs
       simp only [abs_of_nonneg hs.1])
-  have hneg {t : ℝ} (ht : t ∈ Icc (-T') 0) : ũ t = fun x ↦ u 0 x - (u (-t) x - u 0 x) :=
+  have hneg {t : ℝ} (ht : t ∈ Icc (-T') 0) : v t = fun x ↦ u 0 x - (u (-t) x - u 0 x) :=
     funext fun x ↦ by
-      simp only [ũ, integral_abs_of_nonpos ht.2, hu (-t) ⟨neg_nonneg.2 ht.2, by linarith [ht.1]⟩]
+      simp only [v, integral_abs_of_nonpos ht.2, hu (-t) ⟨neg_nonneg.2 ht.2, by linarith [ht.1]⟩]
       abel
   set O : Set (ℝ × EuclideanSpace ℝ ι) := Ioo (-T') T' ×ˢ univ
   have hmax {t : ℝ} (ht : t ∈ Ioo (-T') T') : max t 0 ∈ Icc 0 T' ∧ max (-t) 0 ∈ Icc 0 T' :=
     ⟨⟨le_max_right _ _, max_le ht.2.le hT'.le⟩,
       ⟨le_max_right _ _, max_le (by linarith [ht.1]) hT'.le⟩⟩
   have hcd := contDiffOn_one_of_hasDerivAt_prod_single (isOpen_Ioo.prod isOpen_univ)
-    (f := uncurry ũ) (g₀ := fun p ↦ g |p.1| p.2)
+    (f := uncurry v) (g₀ := fun p ↦ g |p.1| p.2)
     (g := fun i p ↦ w i (max p.1 0) p.2 + w i 0 p.2 - w i (max (-p.1) 0) p.2)
     (fun ⟨t, x⟩ hp ↦ (HasDerivAt.comp_const_add t 0 (by
       simpa only [add_zero] using hasDerivAt_add_integral_abs (u := u) hg x hp.1))
-        |>.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦ by simp [ũ]))
+        |>.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦ by simp [v]))
     (fun p hp i ↦ ?_)
     (hg.comp (f := fun p : ℝ × EuclideanSpace ℝ ι ↦ (|p.1|, p.2)) (by fun_prop)
       fun p (hp : p ∈ O) ↦
