@@ -79,8 +79,9 @@ theorem fourierSobolevNorm_sq (l : ℕ) (u : ℝ → ℂ) :
 
 /-- A weighted squared norm in `ℝ≥0∞` is the embedding of the real weighted squared norm. -/
 private theorem coe_mul_nnnorm_sq (a : ℝ≥0) (z : ℂ) :
-    (a : ℝ≥0∞) * (‖z‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖z‖ ^ 2) :=
-  ENNReal.coe_nnreal_eq (a * ‖z‖₊ ^ 2)
+    (a : ℝ≥0∞) * (‖z‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖z‖ ^ 2) := by
+  rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, ENNReal.coe_nnreal_eq, NNReal.coe_mul, NNReal.coe_pow,
+    coe_nnNorm]
 
 /-- The periodic Sobolev seminorm with real summands embedded in `ℝ≥0∞`. -/
 theorem fourierSobolevSeminorm_eq_rpow_tsum (m : ℕ) (u : ℝ → ℂ) :
