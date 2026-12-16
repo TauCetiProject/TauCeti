@@ -147,8 +147,9 @@ private theorem mvfderiv_im_chartAt_I_pos {p q : D} (hqp : q ∈ (chartAt ℂ p)
   have hLne : fderiv ℝ F x₀ v ≠ 0 := by
     have hc := mdifferentiableAt_atlas (I := 𝓘(ℝ, ℂ)) (chart_mem_atlas ℂ p) hqp
     have h := mvfderiv_comp_apply_of_differentiableAt imCLM.differentiableAt hc v
-    rw [ContinuousLinearMap.fderiv, mvfderiv_apply_eq_mfderiv_apply (chartAt ℂ p) q v, hv,
-      imCLM_apply, I_im] at h
+    rw [ContinuousLinearMap.fderiv,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (chartAt ℂ p) q v,
+      NormedSpace.fromTangentSpace_apply, hv, imCLM_apply, I_im] at h
     exact fun h0 ↦ one_ne_zero (h.symm.trans ((hLv v).trans h0))
   rw [hLv]
   refine TauCeti.Complex.fderiv_apply_I_pos hLne ?_ ?_

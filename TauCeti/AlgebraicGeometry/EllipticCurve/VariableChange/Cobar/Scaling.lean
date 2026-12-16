@@ -214,7 +214,7 @@ theorem eval₂_one_comp_cobarScaling (n : ℕ) :
   have hμ : Units.map
       (eval₂ (RingHom.id (cobarRing n)) 1 : LaurentPolynomial (cobarRing n) →* cobarRing n)
       (genericUnit (cobarRing n))⁻¹ = 1 :=
-    Units.ext (by simp [LaurentPolynomial.eval₂_T])
+    Units.ext (by simp)
   rw [cobarRingEquiv_comp_cobarScaling, hC, hμ, map_one, one_smul]
   exact Prod.ext rfl (funext fun i ↦ by simp)
 

@@ -148,7 +148,7 @@ theorem preValuationRing_atPrime (P : Ideal B) [P.IsPrime] :
   have hφ (c : C) : algebraMap B L (φ c) = ((c : F) : L) := by
     simp only [φ, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, IsIntegralClosure.algebraMap_equiv]
     exact AlgHom.coe_mapIntegralClosure (F.val.restrictScalars R) c
-  let P' := P.comap φ
+  let P' := P.comap (φ : C →+* B)
   -- a fraction of `C` with denominator outside `P ∩ C` is a fraction of `B` outside `P`
   have htrans (y : F) (hy : y ∈ Localization.subalgebra.ofField F P'.primeCompl
       (P'.primeCompl_le_nonZeroDivisors_of_isFractionRing F)) :

@@ -178,12 +178,18 @@ caps can be fed into the previous statement.
   `TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`,
   `TauCeti.Floer.SphericalCapClass.transportAlong_eq_of_continuous`: transport is constant along
   a continuous family of free homotopies of loops ending at a fixed loop.
+* `TauCeti.Floer.RawCap.transportAlong_id_congr`: transport of the trivial cap along a free
+  homotopy of loops from a constant loop depends only on its values at the times in `(0, 1)`.
 * `TauCeti.Floer.RawCap.exists_continuous_transportAlong_fromPath_mk`: along a continuous family
   of free homotopies of loops, the transported caps of a continuous family of paths of loops are
   the classes of a continuous family of paths of loops.
 * `TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`: transport along the free
   homotopy of loops traced by a cylinder (`TauCeti.asymptoticLoopHomotopy`) is invariant under
   deformation of the cylinder with fixed asymptotic loops.
+* `TauCeti.Floer.RawCap.transportAlong_eq_transportAlong_transportAlong_of_cut`,
+  `TauCeti.Floer.SphericalCapClass.transportAlong_eq_transportAlong_transportAlong_of_cut`:
+  transport along the free homotopy traced by a cylinder is transport along the free homotopies
+  traced by its halves below and above a height, in turn.
 
 ## References
 
@@ -453,7 +459,9 @@ homotopy by a self-map of `[0, 1]` fixing `0` and `1` (`ContinuousMap.HomotopyWi
 such a deformation, so it does not change the transport
 (`TauCeti.Floer.RawCap.transportAlong_reparamTime`). So does a continuous deformation, with fixed
 asymptotic loops, of the cylinder whose loops trace the free homotopy
-(`TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`). -/
+(`TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`). Cutting that cylinder at a height
+splits transport along it into transport along its two halves in turn
+(`TauCeti.Floer.RawCap.transportAlong_eq_transportAlong_transportAlong_of_cut`). -/
 
 section Deformation
 
@@ -603,6 +611,26 @@ theorem transportAlong_reparamTime {x : X} {γ₀ : Ω X x}
     ((hρ.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd))).prodMk
       (continuous_snd.comp continuous_snd))
 
+/-- **Transport along a cylinder cut at a height.** Let `F` be a free homotopy of loops whose loop
+at every time `r ∈ (0, 1)` is the loop of a cylinder `w` at the height `σ = log (r / (1 - r))`,
+and let `F₀` and `F₁` be the free homotopies traced by the halves of `w` below and above the
+height `a`, through the loop `ℓ` of `w` at that height: their loops at `r` are those of `w` at the
+heights `min σ a` and `max σ a`. Then transport of raw caps along `F` is transport along `F₀`
+followed by transport along `F₁`. -/
+theorem transportAlong_eq_transportAlong_transportAlong_of_cut {x z : X} {γ₀ : Ω X x}
+    {w : ℝ × ℝ → X} (a : ℝ) {ℓ : Ω X z} (hℓ : ∀ t : I, ℓ t = w (a, t))
+    {F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    {F₀ : HomotopyWith γ₀.toContinuousMap ℓ.toContinuousMap fun g => g 0 = g 1}
+    {F₁ : HomotopyWith ℓ.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    (hF : ∀ r t : I, (r : ℝ) ∈ Set.Ioo 0 1 → F (r, t) = w (Real.log (r / (1 - r)), t))
+    (hF₀ : ∀ r t : I, (r : ℝ) ∈ Set.Ioo 0 1 →
+      F₀ (r, t) = w (min (Real.log (r / (1 - r))) a, t))
+    (hF₁ : ∀ r t : I, (r : ℝ) ∈ Set.Ioo 0 1 →
+      F₁ (r, t) = w (max (Real.log (r / (1 - r))) a, t))
+    (D : RawCap γ₀) : transportAlong F D = transportAlong F₁ (transportAlong F₀ D) := by
+  obtain ⟨ρ, hρ, hρ₀, hρ₁, h⟩ := exists_trans_eq_reparamTime_of_cut a hℓ hF hF₀ hF₁
+  rw [← transportAlong_trans, h, transportAlong_reparamTime]
+
 /-- **Transport back along the reversed homotopy.** Lifting a raw cap along a free homotopy of
 loops `F` and then along the reversed homotopy `F.symm` gives back the cap. -/
 @[simp]
@@ -649,6 +677,18 @@ theorem transportAlong_id_eq_of_continuous {c : I → X}
   exact transportAlong_fromPath_mk_eq_of_continuous (fun μ ↦ Path.refl (Path.refl (c μ)))
     ((hc.comp continuous_fst).congr fun q ↦ by simp) F hF
 
+
+/-- **Transport of the trivial cap depends only on the times in `(0, 1)`.** Transport of the
+trivial cap along two free homotopies of loops from constant loops at equal points to the same loop
+`γ₁`, agreeing at the times in `(0, 1)`, gives the same raw cap. The two points are equal only
+propositionally. -/
+theorem transportAlong_id_congr {x x' : X} (h : x' = x)
+    {F : HomotopyWith (Path.refl x).toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    {F' : HomotopyWith (Path.refl x').toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    (hF : ∀ ρ t : I, (ρ : ℝ) ∈ Set.Ioo 0 1 → F' (ρ, t) = F (ρ, t)) :
+    transportAlong F' (𝟙 _) = transportAlong F (𝟙 _) := by
+  subst h
+  rw [HomotopyWith.ext_of_mem_Ioo hF]
 
 open Filter in
 /-- **Deforming the cylinder of a free homotopy of loops.** Let `F` be the free homotopy of loops
@@ -941,6 +981,26 @@ theorem transportAlong_reparamTime
     transportAlong (F.reparamTime r hr hr₀ hr₁) q = transportAlong F q := by
   induction q using induction_on with | h D =>
   rw [transportAlong_mk, transportAlong_mk, RawCap.transportAlong_reparamTime F hr hr₀ hr₁]
+
+/-- **Transport along a cylinder cut at a height.** Transport of cap classes along the free
+homotopy of loops traced by a cylinder is transport along the free homotopies traced by its halves
+below and above a height `a`, in turn
+(`TauCeti.Floer.RawCap.transportAlong_eq_transportAlong_transportAlong_of_cut`). -/
+theorem transportAlong_eq_transportAlong_transportAlong_of_cut {z : X} {w : ℝ × ℝ → X} (a : ℝ)
+    {ℓ : Ω X z} (hℓ : ∀ t : I, ℓ t = w (a, t))
+    {F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    {F₀ : HomotopyWith γ₀.toContinuousMap ℓ.toContinuousMap fun g => g 0 = g 1}
+    {F₁ : HomotopyWith ℓ.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    (hF : ∀ r t : I, (r : ℝ) ∈ Set.Ioo 0 1 → F (r, t) = w (Real.log (r / (1 - r)), t))
+    (hF₀ : ∀ r t : I, (r : ℝ) ∈ Set.Ioo 0 1 →
+      F₀ (r, t) = w (min (Real.log (r / (1 - r))) a, t))
+    (hF₁ : ∀ r t : I, (r : ℝ) ∈ Set.Ioo 0 1 →
+      F₁ (r, t) = w (max (Real.log (r / (1 - r))) a, t))
+    (q : SphericalCapClass ω c γ₀) :
+    transportAlong F q = transportAlong F₁ (transportAlong F₀ q) := by
+  induction q using induction_on with | h D =>
+  rw [transportAlong_mk, transportAlong_mk, transportAlong_mk,
+    RawCap.transportAlong_eq_transportAlong_transportAlong_of_cut a hℓ hF hF₀ hF₁]
 
 /-- **Transport back along the reversed homotopy.** Lifting a cap class along a free homotopy of
 loops `F` and then along the reversed homotopy `F.symm` gives back the cap class. -/

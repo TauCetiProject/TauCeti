@@ -178,7 +178,7 @@ theorem contMDiffOn_hom_of_forall_contMDiff {n m : ℕ∞ω} (hn : n ≤ m) (hm 
   obtain ⟨s, hs, hse⟩ :=
     e.exists_contMDiff_eventuallyEq_localFrame (I := I) (n := m) b hm
       (mem_baseSet_trivializationAt F V x)
-  obtain ⟨t, ht, hto, hxt⟩ := eventually_nhds_iff.1 (Filter.eventually_all.2 hse)
+  obtain ⟨t, ht, hto, hxt⟩ := eventually_nhds_iff.1 hse
   refine ⟨t ∩ (e.baseSet ∩ e'.baseSet), hto.inter (e.open_baseSet.inter e'.open_baseSet),
     ⟨hxt, mem_baseSet_trivializationAt F V x, mem_baseSet_trivializationAt G W x⟩, ?_⟩
   refine contMDiffOn_hom_of_localFrame (n := n) (b := b) (e := e) (e' := e') (f := id)

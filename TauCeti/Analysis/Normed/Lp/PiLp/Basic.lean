@@ -34,7 +34,8 @@ coordinate of positive norm has positive `Lᵖ` norm for every `p`
 `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
 (`PiLp.norm_toLp_mul_div_rpow`).
 
-For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
+For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance, and the `Lᵖ` norm the sup norm
+(`PiLp.norm_ofLp_le`). In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
@@ -523,6 +524,22 @@ theorem preimage_ofLp_ball_subset_ball [Nonempty ι] (x : PiLp 2 β) (r : ℝ) :
     (mul_lt_mul_of_pos_left hy (Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)))
 
 end PseudoMetricSpace
+
+section SeminormedAddCommGroup
+
+variable {β : ι → Type*} [∀ i, SeminormedAddCommGroup (β i)]
+
+/-- The sup norm of the coordinate vector is at most the `Lᵖ` norm, `p ≥ 1`. -/
+theorem norm_ofLp_le [Fact (1 ≤ p)] (x : PiLp p β) : ‖WithLp.ofLp x‖ ≤ ‖x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_ofLp_le x 0
+
+/-- The `L²` norm is at most the square root of the coordinate count times the sup norm of the
+coordinate vector. -/
+theorem norm_le_sqrt_card_mul_norm_ofLp (x : PiLp 2 β) :
+    ‖x‖ ≤ Real.sqrt (Fintype.card ι) * ‖WithLp.ofLp x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_le_sqrt_card_mul_dist_ofLp x 0
+
+end SeminormedAddCommGroup
 
 section UniformSpace
 

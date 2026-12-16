@@ -581,6 +581,18 @@ theorem smul_map (φ : R →+* S) (γ : SL(2, R)) (f : BinaryQuadraticForm R) :
     SpecialLinearGroup.map φ γ • f.map φ = (γ • f).map φ := by
   ext <;> simp [map_ofNat]
 
+/-- The action of a mapped determinant-one matrix preserves and reflects membership in the
+image of coefficient change. -/
+theorem smul_mem_range_map_iff (φ : R →+* S) (γ : SL(2, R)) (Q : BinaryQuadraticForm S) :
+    SpecialLinearGroup.map φ γ • Q ∈ Set.range (map φ) ↔ Q ∈ Set.range (map φ) := by
+  have preserve (δ : SL(2, R)) {P : BinaryQuadraticForm S}
+      (hP : P ∈ Set.range (map φ)) :
+      SpecialLinearGroup.map φ δ • P ∈ Set.range (map φ) := by
+    obtain ⟨P₀, rfl⟩ := hP
+    rw [smul_map]
+    exact Set.mem_range_self _
+  exact ⟨fun h ↦ by simpa using preserve γ⁻¹ h, preserve γ⟩
+
 /-- An automorph of `f` over `R` maps to an automorph of `f.map φ` over `S`. -/
 theorem map_mem_stabilizer_map (φ : R →+* S) {f : BinaryQuadraticForm R} {γ : SL(2, R)}
     (hγ : γ ∈ MulAction.stabilizer SL(2, R) f) :

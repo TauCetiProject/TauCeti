@@ -51,10 +51,10 @@ condition does need completeness.
 * `TauCeti.Semigroups.IsDissipative.smul_sub_surjective_of_lt_two_mul` and
   `TauCeti.Semigroups.IsMDissipative.smul_sub_surjective`: on a Banach space the range
   condition at one positive `lambda` propagates to every positive `lambda`.
-* `TauCeti.Semigroups.IsMDissipative.mem_resolventSet` and
+* `TauCeti.Semigroups.IsMDissipative.mem_continuousResolventSet` and
   `TauCeti.Semigroups.IsMDissipative.norm_resolvent_le`: every positive real is a resolvent
   point, with the contraction bound `‖R(lambda, A)‖ ≤ 1 / lambda`.
-* `TauCeti.Semigroups.isMDissipative_iff_forall_mem_resolventSet_and_norm_resolvent_le`:
+* `TauCeti.Semigroups.isMDissipative_iff_forall_mem_continuousResolventSet_and_norm_resolvent_le`:
   conversely, these resolvent conditions characterize m-dissipativity.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_le_norm_smul_sub_generator`: the
   resolvent-range inequality at a general growth bound `(ω, M)`.
@@ -150,7 +150,7 @@ and `lambda • I - A` maps `D(A)` onto `X` for *some* `lambda > 0`.
 The range condition is what upgrades the one-sided estimate of `IsDissipative` to a genuine
 resolvent, and one positive `lambda` already suffices: over a Banach space it propagates to
 every `lambda > 0` (`IsMDissipative.smul_sub_surjective`), so that `lambda • I - A : D(A) → X`
-is bijective there (`IsMDissipative.mem_resolventSet` and
+is bijective there (`IsMDissipative.mem_continuousResolventSet` and
 `LinearPMap.smul_sub_bijective`), with inverse bounded by `1 / lambda` through
 `IsDissipative.norm_le_of_smul_sub_eq`. Asking for a single `lambda` is the form the
 hypothesis takes in the Lumer--Phillips generation theorem — that a densely defined
@@ -205,7 +205,7 @@ private theorem IsDissipative.exists_bounded_rightInverse {A : X →ₗ.[ℝ] X}
     (hrange : Function.Surjective fun x : A.domain => lambda • (x : X) - A x) :
     ∃ (g : X → A.domain) (J : X →L[ℝ] X), ‖J‖ ≤ lambda⁻¹ ∧ (∀ y : X, (g y : X) = J y) ∧
       ∀ y : X, lambda • (g y : X) - A (g y) = y := by
-  have hmem := LinearPMap.mem_resolventSet_of_surjective_of_norm_le
+  have hmem := LinearPMap.mem_continuousResolventSet_of_surjective_of_norm_le
     hrange hlambda (hA lambda hlambda)
   have hR := LinearPMap.isResolventAt_resolvent hmem
   exact ⟨fun y => ⟨A.resolvent lambda y, LinearPMap.resolvent_mem_domain hmem y⟩,
@@ -216,7 +216,7 @@ private theorem IsDissipative.exists_bounded_rightInverse {A : X →ₗ.[ℝ] X}
 of `A` and `‖R(lambda, A)‖ ≤ 1 / lambda`, then `A` is m-dissipative: the resolvent bound is the
 dissipativity inequality, and any one resolvent point supplies the range condition. -/
 theorem isMDissipative_of_forall_norm_resolvent_le {A : X →ₗ.[ℝ] X}
-    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A)
+    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
     (hnorm : ∀ lambda : ℝ, 0 < lambda → ‖LinearPMap.resolvent A lambda‖ ≤ lambda⁻¹) :
     IsMDissipative A :=
   ⟨fun lambda hlambda => ((LinearPMap.isResolventAt_resolvent (hres lambda hlambda)).norm_le_inv_iff
@@ -304,17 +304,17 @@ private theorem IsMDissipative.exists_isResolventAt_norm_le {A : X →ₗ.[ℝ] 
     (hA : IsMDissipative A)
     {lambda : ℝ} (hlambda : 0 < lambda) :
     ∃ R : X →L[ℝ] X, LinearPMap.IsResolventAt A lambda R ∧ ‖R‖ ≤ lambda⁻¹ := by
-  have hmem := LinearPMap.mem_resolventSet_of_surjective_of_norm_le
+  have hmem := LinearPMap.mem_continuousResolventSet_of_surjective_of_norm_le
     (hA.smul_sub_surjective hlambda) hlambda (hA.isDissipative lambda hlambda)
   have hR := LinearPMap.isResolventAt_resolvent hmem
   exact ⟨LinearPMap.resolvent A lambda, hR,
     hR.norm_le_inv hlambda (hA.isDissipative lambda hlambda)⟩
 
 /-- Every positive real lies in the resolvent set of an m-dissipative operator. -/
-theorem IsMDissipative.mem_resolventSet {A : X →ₗ.[ℝ] X} (hA : IsMDissipative A)
-    {lambda : ℝ} (hlambda : 0 < lambda) : lambda ∈ LinearPMap.resolventSet A :=
+theorem IsMDissipative.mem_continuousResolventSet {A : X →ₗ.[ℝ] X} (hA : IsMDissipative A)
+    {lambda : ℝ} (hlambda : 0 < lambda) : lambda ∈ LinearPMap.continuousResolventSet A :=
   let ⟨_, hR, _⟩ := hA.exists_isResolventAt_norm_le hlambda
-  hR.mem_resolventSet
+  hR.mem_continuousResolventSet
 
 /-- The resolvent of an m-dissipative operator satisfies the contraction bound
 `‖R(lambda, A)‖ ≤ 1 / lambda` at every `lambda > 0`. -/
@@ -338,11 +338,12 @@ theorem IsMDissipative.mul_norm_resolvent_le_one {A : X →ₗ.[ℝ] X} (hA : Is
 
 /-- **m-dissipativity in resolvent form.** On a real Banach space, an operator is m-dissipative
 exactly when every `lambda > 0` lies in its resolvent set, with `‖R(lambda, A)‖ ≤ 1 / lambda`. -/
-theorem isMDissipative_iff_forall_mem_resolventSet_and_norm_resolvent_le {A : X →ₗ.[ℝ] X} :
+theorem isMDissipative_iff_forall_mem_continuousResolventSet_and_norm_resolvent_le
+    {A : X →ₗ.[ℝ] X} :
     IsMDissipative A ↔
-      (∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A) ∧
+      (∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A) ∧
         ∀ lambda : ℝ, 0 < lambda → ‖LinearPMap.resolvent A lambda‖ ≤ lambda⁻¹ :=
-  ⟨fun hA => ⟨fun _ => hA.mem_resolventSet, fun _ => hA.norm_resolvent_le⟩,
+  ⟨fun hA => ⟨fun _ => hA.mem_continuousResolventSet, fun _ => hA.norm_resolvent_le⟩,
     fun ⟨hres, hnorm⟩ => isMDissipative_of_forall_norm_resolvent_le hres hnorm⟩
 
 end CompleteSpace

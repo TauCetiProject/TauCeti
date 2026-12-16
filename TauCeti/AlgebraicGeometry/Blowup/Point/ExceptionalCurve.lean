@@ -108,7 +108,7 @@ private theorem exists_isPullback_projectiveLine_stalkBlowup (x : X)
         (Scheme.ΓSpecIso R).hom ≫ X.residue x := by
       refine CommRingCat.hom_ext (RingHom.ext fun y ↦ ?_)
       simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, ψ,
-        RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.trans_apply,
+        RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply,
         Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk]
       simp only [φ, e, Iso.commRingCatIsoToRingEquiv_toRingHom, RingHom.comp_apply]
     rw [Category.assoc, hquot, Iso.inv_hom_id_assoc]
@@ -154,7 +154,7 @@ theorem exists_blowupExceptionalIsoProjectiveLine_of_closedPoint (x : X)
   obtain ⟨j, hj, ⟨e⟩⟩ := exists_isPullback_projectiveLine_stalkBlowup x hdim J hJ
   have hm := I.isPullback_blowupMap_of_flat g
   have : Flat m := MorphismProperty.IsStableUnderBaseChange.of_isPullback hm hg
-  have hE : E.comap m = J.comap J.blowupToBase := I.comap_comap_blowupMap g
+  have hE : E.comap m = J.comap J.blowupToBase := I.comap_comap_blowupMap g I
   let j' := j ≫ m
   -- The local spectrum has the same residue-field fibre, and its map to the base is flat.
   have hj' : IsPullback j' (projectiveLine (X.residueField x) ↘ Spec (.of (X.residueField x)))

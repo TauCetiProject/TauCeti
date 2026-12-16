@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import Mathlib.LinearAlgebra.Trace
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 
@@ -41,6 +42,9 @@ The dilation `x ↦ a • x` has derivative `a • id` at every point, hence der
 * `TauCeti.norm_fderiv_fun_smul_le`: the Leibniz estimate for the norm of the derivative of a
   scalar multiple.
 * `TauCeti.cutoff_sq_mul_norm_fderiv_sq_le`: the two-direction cutoff derivative estimate.
+* `TauCeti.trace_fderiv_smul` and `TauCeti.trace_fderiv_smul_const`: the Leibniz rule
+  `div (χ φ) = χ div φ + Dχ φ` for the divergence `tr (D ·)` of a vector field multiplied by a
+  scalar function.
 * `TauCeti.hasStrictFDerivAt_smul_of_isBigO_sub`: a product of two Lipschitz factors vanishing
   at a point is strictly differentiable there, with derivative zero.
 * `TauCeti.fderiv_const_smul_id`, `TauCeti.norm_fderiv_const_smul_id`,
@@ -145,6 +149,25 @@ theorem cutoff_sq_mul_norm_fderiv_sq_le {u : E → V} {χ : E → ℝ} {z : E}
     nlinarith only [hsq, sq_abs (χ z), sq_abs (fderiv ℝ χ z e),
       add_sq_le (a := ‖fderiv ℝ (χ • u) z e‖) (b := |fderiv ℝ χ z e| * ‖u z‖)]
   nlinarith only [hdir e₁, hdir e₂]
+
+section Divergence
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Leibniz rule for the divergence**: `div (χ φ) = χ div φ + Dχ φ`, where the divergence of a
+vector field is the trace of its Fréchet derivative. -/
+theorem trace_fderiv_smul {χ : E → ℝ} {φ : E → E} {x : E} (hχ : DifferentiableAt ℝ χ x)
+    (hφ : DifferentiableAt ℝ φ x) :
+    LinearMap.trace ℝ E (fderiv ℝ (fun y => χ y • φ y) x : E →ₗ[ℝ] E) =
+      χ x * LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) + fderiv ℝ χ x (φ x) := by
+  simp [fderiv_fun_smul hχ hφ, LinearMap.trace_smulRight]
+
+/-- **Divergence of a scalar function times a constant vector**: `div (χ v) = Dχ v`. -/
+theorem trace_fderiv_smul_const {χ : E → ℝ} {x : E} (hχ : DifferentiableAt ℝ χ x) (v : E) :
+    LinearMap.trace ℝ E (fderiv ℝ (fun y => χ y • v) x : E →ₗ[ℝ] E) = fderiv ℝ χ x v := by
+  simpa using trace_fderiv_smul hχ (differentiableAt_const v)
+
+end Divergence
 
 section Strict
 

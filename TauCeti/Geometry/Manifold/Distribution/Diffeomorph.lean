@@ -174,7 +174,7 @@ theorem IsContMDiffDistribution.exists_isDistributionFrameOn_of_eventually_eq_co
     (hf : IsLocalDiffeomorphAt I J n f x) (hmn : m + 1 ≤ n)
     (hDf : ∀ᶠ z in 𝓝 x, D z = (D' (f z)).comap (mfderiv I J f z).toLinearMap) :
     ∃ U ∈ 𝓝 x, ∃ X : Fin k → Π y : M, TangentSpace I y, IsDistributionFrameOn I m D X U := by
-  obtain ⟨Φ, hxΦ, -, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn isOpen_univ (mem_univ x)
+  obtain ⟨Φ, hxΦ, -, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn Filter.univ_mem
   obtain ⟨U', hU', hxU', X', hX'⟩ := isContMDiffDistribution_iff.mp hD' (f x)
   have hY := hX'.comap_mfderivWithin Φ hmn
   have hsrc : Φ.source ∈ 𝓝 x := Φ.open_source.mem_nhds hxΦ
@@ -638,7 +638,7 @@ theorem IsInvolutiveDistributionOn.comap_mfderiv_of_isLocalDiffeomorph [Complete
   refine isInvolutiveDistributionOn_iff.1
     (isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn fun x hx ↦ ?_) hU subset_rfl
   -- Near `x`, `f` is a partial diffeomorphism `Ψ` with source in `U`, whose target lies in `t`.
-  obtain ⟨Ψ, hxΨ, hΨU, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn hU hx
+  obtain ⟨Ψ, hxΨ, hΨU, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn (hU.mem_nhds hx)
   have hfΨ (z : M) (hz : z ∈ Ψ.source) : f =ᶠ[𝓝 z] Ψ :=
     Filter.eventuallyEq_of_mem (Ψ.open_source.mem_nhds hz) hfΨ'
   have hΨt : Ψ.target ⊆ t := fun y hy ↦ by
@@ -678,7 +678,7 @@ theorem IsInvolutiveDistributionOn.of_comap_mfderiv_of_isLocalDiffeomorph {s : S
   refine isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn ?_
   rintro _ ⟨x, hx, rfl⟩
   -- Near `x`, `f` is a partial diffeomorphism `Ψ` with source in `s`; its target is open.
-  obtain ⟨Ψ, hxΨ, hΨs, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn hs hx
+  obtain ⟨Ψ, hxΨ, hΨs, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn (hs.mem_nhds hx)
   have hfΨ (z : M) (hz : z ∈ Ψ.source) : f =ᶠ[𝓝 z] Ψ :=
     Filter.eventuallyEq_of_mem (Ψ.open_source.mem_nhds hz) hfΨ'
   refine ⟨Ψ.target, Ψ.open_target, (hfΨ' hxΨ).symm ▸ Ψ.map_source hxΨ, ?_⟩

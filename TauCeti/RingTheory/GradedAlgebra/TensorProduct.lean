@@ -490,6 +490,16 @@ theorem gradedTensor_tmul_one_mul_one_tmul_comm {𝒜 : ι → Submodule R A} {�
     GradedTensorProduct.tmul_coe_mul_coe_tmul 𝒜 ℬ (1 : A) ⟨b, hb⟩ ⟨a, ha⟩ (1 : B),
     one_mul, mul_one, smul_smul, mul_comm q p, Int.units_mul_self, one_smul]
 
+/-- Moving the right factor past the left factor introduces the Koszul sign of their degrees. -/
+theorem gradedTensor_one_tmul_mul_tmul_one_comm {𝒜 : ι → Submodule R A} {ℬ : ι → Submodule R B}
+    [GradedAlgebra 𝒜] [GradedAlgebra ℬ] {p q : ι} {a : A} {b : B}
+    (hb : b ∈ ℬ q) (ha : a ∈ 𝒜 p) :
+    ((1 : A) ᵍ⊗ₜ[R] b * a ᵍ⊗ₜ[R] (1 : B) : 𝒜 ᵍ⊗[R] ℬ) =
+      ((-1 : ℤˣ) ^ (q * p)) • (a ᵍ⊗ₜ[R] (1 : B) * (1 : A) ᵍ⊗ₜ[R] b) := by
+  rw [GradedTensorProduct.tmul_one_mul_one_tmul]
+  simpa only [one_mul, mul_one] using
+    GradedTensorProduct.tmul_coe_mul_coe_tmul 𝒜 ℬ (1 : A) ⟨b, hb⟩ ⟨a, ha⟩ (1 : B)
+
 /-! ### The tensor product of two homomorphisms into degree zero -/
 
 section HomOfMemZero

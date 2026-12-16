@@ -174,6 +174,16 @@ theorem supportedSectionsι_app_app_comp_map (S : Closeds X) (P : (Opens X)ᵒ�
   simp only [NatTrans.comp_app, complRestriction_app_app, NatTrans.app_zero] at this
   exact this
 
+/-- A section supported in `S` restricts to zero on every open disjoint from `S`. -/
+@[reassoc]
+theorem supportedSectionsι_app_app_comp_map_eq_zero (S : Closeds X) (P : (Opens X)ᵒᵖ ⥤ A)
+    {O W : Opens X} (g : O ⟶ W) (hO : Disjoint (O : Set X) S) :
+    ((supportedSectionsι A S).app P).app (op W) ≫ P.map g.op = 0 := by
+  have hg : g = homOfLE (le_inf g.le fun x hx hxS ↦ Set.disjoint_left.1 hO hx hxS) ≫
+      S.complInclusion W :=
+    Subsingleton.elim _ _
+  rw [hg, op_comp, P.map_comp, supportedSectionsι_app_app_comp_map_assoc, zero_comp]
+
 /-- The presheaf of sections of `P` supported in `S` is the kernel of the restriction of `P` to
 the complements `W ∖ S`. -/
 def isLimitSupportedSectionsObj (S : Closeds X) (P : (Opens X)ᵒᵖ ⥤ A) :

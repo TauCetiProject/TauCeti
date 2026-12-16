@@ -16,7 +16,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Products of `1 - t` and sums of squares over a multiset
 
-For a multiset `s` of elements of `[0, 1]` in a linearly ordered commutative ring:
+For a multiset `s` of elements of `[0, 1]` in an ordered commutative ring (linear for the second):
 
 * `Multiset.one_sub_prod_map_one_sub_le_sum`: the Weierstrass product inequality
   `1 - ∏ (1 - t) ≤ ∑ t`;
@@ -54,9 +54,9 @@ theorem sum_map_mul_sub_sq (s : Multiset R) (a b : R) :
 
 end CommRing
 
-section OrderedRing
+section PartialOrderedRing
 
-variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {s : Multiset R}
+variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] {s : Multiset R}
 
 /-- **Weierstrass product inequality.** For `t ∈ [0, 1]`, `1 - ∏ (1 - t) ≤ ∑ t`. -/
 theorem one_sub_prod_map_one_sub_le_sum (h₀ : ∀ t ∈ s, 0 ≤ t) (h₁ : ∀ t ∈ s, t ≤ 1) :
@@ -69,7 +69,17 @@ theorem one_sub_prod_map_one_sub_le_sum (h₀ : ∀ t ∈ s, 0 ≤ t) (h₁ : �
     have hP₁ : (s.map fun t ↦ 1 - t).prod ≤ 1 :=
       prod_map_le_one₀ (fun t ht ↦ sub_nonneg.2 (h₁' t ht)) fun t ht ↦ sub_le_self _ (h₀' t ht)
     rw [map_cons, prod_cons, sum_cons]
-    nlinarith [ih h₀' h₁', mul_le_of_le_one_right (h₀ t₀ (mem_cons_self _ _)) hP₁]
+    calc
+      _ = (1 - (s.map fun t ↦ 1 - t).prod) + t₀ * (s.map fun t ↦ 1 - t).prod := by ring
+      _ ≤ s.sum + t₀ :=
+        add_le_add (ih h₀' h₁') (mul_le_of_le_one_right (h₀ t₀ (mem_cons_self _ _)) hP₁)
+      _ = _ := add_comm _ _
+
+end PartialOrderedRing
+
+section OrderedRing
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {s : Multiset R}
 
 /-- For `t ∈ [0, 1]`, `∑ t² ≤ card s · (1 - ∏ (1 - t))`. -/
 theorem sum_map_sq_le_card_mul_one_sub_prod_map_one_sub (h₀ : ∀ t ∈ s, 0 ≤ t)

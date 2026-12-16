@@ -158,6 +158,14 @@ noncomputable def mapOfFunctor {C : Type u₁} [Category.{v₁} C] {D : Type u�
     mapOfFunctor (F ⋙ G) = (mapOfFunctor G).comp (mapOfFunctor F) := by
   ext p; obtain ⟨n, s, w₀, rfl⟩ := SSet.exists_toTopObjMk p; simp
 
+/-- The homeomorphism `asSmallHomeomorph C : BC ≃ₜ B(AsSmall C)` is the map induced by the functor
+`AsSmall.up : C ⥤ AsSmall C`. -/
+lemma asSmallHomeomorph_apply_eq_mapOfFunctor {C : Type u} [Category.{v} C]
+    (p : classifyingSpace C) :
+    asSmallHomeomorph.{w} C p = mapOfFunctor (AsSmall.up : C ⥤ AsSmall.{w} C) p := by
+  obtain ⟨n, s, w₀, rfl⟩ := SSet.exists_toTopObjMk p
+  rw [asSmallHomeomorph_toTopObjMk, mapOfFunctor_toTopObjMk]
+
 /-- For `C` and `D` in the same universes, `mapOfFunctor F` agrees with
 `F.classifyingSpaceMap.hom`. -/
 lemma mapOfFunctor_eq_classifyingSpaceMap {C D : Type u} [Category.{v} C] [Category.{v} D]

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
-public import TauCeti.RingTheory.NoetherNormalization.Cone
+public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
@@ -92,10 +92,12 @@ private theorem exists_shift_of_isInvariant {k κ ι G B K L Ω : Type*} [CommRi
     have h1 := ((liesOnCone_refl w).map (IsScalarTower.toAlgHom k _ Ω)).smul_right t
     rw [IsScalarTower.coe_toAlgHom', h_eq] at h1
     exact h1.of_ker (AlgHom.id k B) fun _ h ↦ hj (by simpa)
-  have hker : RingHom.ker (aeval (R := k) (Function.uncurry b)) ≤
-      RingHom.ker (aeval (R := k) (u • φ ∘ Function.uncurry b)) := fun F hF ↦
+  have hker : RingHom.ker (aeval (R := k) (Function.uncurry b) : MvPolynomial (G × ι) k →+* B) ≤
+      RingHom.ker (aeval (R := k) (u • φ ∘ Function.uncurry b) : MvPolynomial (G × ι) k →+* K) :=
+    fun F hF ↦
     ((hwb.map φ).smul_right u).aeval_eq_zero_of_transcendental ht.integralClosure <| by
-      rw [h_eq, Function.comp_def, ← comp_aeval_apply, RingHom.mem_ker.mp hF, map_zero]
+      rw [h_eq, Function.comp_def, ← comp_aeval_apply,
+        show aeval (Function.uncurry b) F = 0 from RingHom.mem_ker.mp hF, map_zero]
   have hint_b : (aeval (R := k) (Function.uncurry b)).toRingHom.IsIntegral := by
     let θ : MvPolynomial κ k →ₐ[k] MvPolynomial (G × ι) k := aeval fun l ↦ ∑ i, C (Λ l i) * X (1, i)
     have hfac : (aeval (R := k) (Function.uncurry b)).comp θ = IsScalarTower.toAlgHom k _ B :=

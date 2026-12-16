@@ -53,35 +53,35 @@ variable (𝔍 : Ideal (FreeAlgebra R I)) [𝔍.IsTwoSided]
 
 /-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` of a quotient `T / 𝔍` of the free algebra, for an ideal `𝔍`
 stable under all diagonal scalings. -/
-def scale (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → freeHalfScale c x ∈ 𝔍) (c : I → R) :
+def scale (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → diagScale c x ∈ 𝔍) (c : I → R) :
     (FreeAlgebra R I ⧸ 𝔍) →ₐ[R] FreeAlgebra R I ⧸ 𝔍 :=
-  Ideal.Quotient.liftₐ 𝔍 ((Ideal.Quotient.mkₐ R 𝔍).comp (freeHalfScale c)) fun _ hx =>
+  Ideal.Quotient.liftₐ 𝔍 ((Ideal.Quotient.mkₐ R 𝔍).comp (diagScale c)) fun _ hx =>
     Ideal.Quotient.eq_zero_iff_mem.mpr (hσ c _ hx)
 
-variable (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → freeHalfScale c x ∈ 𝔍)
+variable (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → diagScale c x ∈ 𝔍)
 
 @[simp]
 theorem scale_mk (c : I → R) (x : FreeAlgebra R I) :
-    scale 𝔍 hσ c (Ideal.Quotient.mk 𝔍 x) = Ideal.Quotient.mk 𝔍 (freeHalfScale c x) := by rfl
+    scale 𝔍 hσ c (Ideal.Quotient.mk 𝔍 x) = Ideal.Quotient.mk 𝔍 (diagScale c x) := by rfl
 
 /-- The descended scaling multiplies each generator by its coefficient. -/
 theorem scale_ι (c : I → R) (i : I) :
     scale 𝔍 hσ c (Ideal.Quotient.mk 𝔍 (ι R i)) = c i • Ideal.Quotient.mk 𝔍 (ι R i) := by
-  rw [scale_mk, freeHalfScale_ι]
+  rw [scale_mk, diagScale_ι]
   exact map_smul (Ideal.Quotient.mkₐ R 𝔍) _ _
 
 /-- Scaling by one is the identity. -/
 @[simp]
 theorem scale_one : scale 𝔍 hσ (1 : I → R) = AlgHom.id R (FreeAlgebra R I ⧸ 𝔍) := by
   refine Ideal.Quotient.algHom_ext R (AlgHom.ext fun x => ?_)
-  simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, scale_mk, freeHalfScale_one,
+  simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, scale_mk, diagScale_one,
     AlgHom.id_apply]
 
 /-- Composition of descended scalings is pointwise multiplication of their coefficients. -/
 theorem scale_comp_scale (c d : I → R) :
     (scale 𝔍 hσ c).comp (scale 𝔍 hσ d) = scale 𝔍 hσ (c * d) := by
   refine Ideal.Quotient.algHom_ext R (AlgHom.ext fun x => ?_)
-  simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, scale_mk, freeHalfScale_freeHalfScale]
+  simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, scale_mk, diagScale_diagScale]
 
 /-! ### Skew derivatives -/
 
@@ -167,7 +167,7 @@ theorem remove_scale {i : I} (hL : ∀ x, x ∈ 𝔍 → freeRemove χ i x ∈ �
     (x : FreeAlgebra R I ⧸ 𝔍) :
     remove 𝔍 hσ χ i hL (scale 𝔍 hσ c x) = c i • scale 𝔍 hσ c (remove 𝔍 hσ χ i hL x) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [scale_mk, remove_mk, remove_mk, scale_mk, freeRemove_freeHalfScale]
+  rw [scale_mk, remove_mk, remove_mk, scale_mk, freeRemove_diagScale]
   exact map_smul (Ideal.Quotient.mkₐ R 𝔍) _ _
 
 /-- The descended right skew derivative is homogeneous of degree `-αᵢ`:
@@ -176,7 +176,7 @@ theorem removeRight_scale {i : I} (hR : ∀ x, x ∈ 𝔍 → freeRemoveRight χ
     (x : FreeAlgebra R I ⧸ 𝔍) :
     removeRight 𝔍 χ i hR (scale 𝔍 hσ c x) = c i • scale 𝔍 hσ c (removeRight 𝔍 χ i hR x) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [scale_mk, removeRight_mk, removeRight_mk, scale_mk, freeRemoveRight_freeHalfScale]
+  rw [scale_mk, removeRight_mk, removeRight_mk, scale_mk, freeRemoveRight_diagScale]
   exact map_smul (Ideal.Quotient.mkₐ R 𝔍) _ _
 
 end HalfQuotient

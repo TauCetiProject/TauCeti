@@ -429,10 +429,12 @@ theorem eLpNorm_comp_restrict_le (hΩ : IsOpen Ω) (hf : DifferentiableOn ℝ f 
 theorem MemLp.comp_restrict_of_le_abs_det {u : E → F} (hu : MemLp u p (μ.restrict (f '' s)))
     (hΩ : IsOpen Ω) (hf : DifferentiableOn ℝ f Ω) (hinj : InjOn f s) (hsΩ : s ⊆ Ω)
     (hs : MeasurableSet s) (hc : 0 < c) (hdet : ∀ x ∈ s, c ≤ |(fderiv ℝ f x).det|) :
-    MemLp (fun x => u (f x)) p (μ.restrict s) :=
-  (eLpNorm_comp_restrict_le hΩ hf hinj hsΩ hs hc hdet u).trans_lt (ENNReal.mul_lt_top
-    (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-      (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')) hu)
+    MemLp (fun x => u (f x)) p (μ.restrict s) := by
+  have h : MemLp u p ((μ.restrict s).map f) :=
+    hu.of_measure_le_smul (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')
+      (map_restrict_le_smul_restrict_image_of_differentiableOn μ hΩ hf hinj hsΩ hs hc hdet)
+  exact (memLp_map_measure_iff h.aestronglyMeasurable
+    ((hf.continuousOn.mono hsΩ).aemeasurable hs)).1 h
 
 variable [NormedSpace ℝ F]
 
@@ -473,11 +475,16 @@ theorem MemLp.comp_fderiv_restrict_of_le_abs_det {D : E → E →L[ℝ] F}
     (hD : MemLp D p (μ.restrict (f '' s))) (hΩ : IsOpen Ω) (hf : DifferentiableOn ℝ f Ω)
     (hinj : InjOn f s) (hsΩ : s ⊆ Ω) (hs : MeasurableSet s) (hc : 0 < c)
     (hdet : ∀ x ∈ s, c ≤ |(fderiv ℝ f x).det|) (hL : ∀ x ∈ s, ‖fderiv ℝ f x‖ ≤ L) :
-    MemLp (fun x => (D (f x)).comp (fderiv ℝ f x)) p (μ.restrict s) :=
-  (eLpNorm_comp_fderiv_restrict_le hΩ hf hinj hsΩ hs hc hdet hL
-    hD.aestronglyMeasurable).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-        (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')) hD))
+    MemLp (fun x => (D (f x)).comp (fderiv ℝ f x)) p (μ.restrict s) := by
+  have hDf := hD.comp_restrict_of_le_abs_det hΩ hf hinj hsΩ hs hc hdet
+  refine hDf.of_le_mul (c := L) ((ContinuousLinearMap.compL ℝ E E F).aestronglyMeasurable_comp₂
+    hDf.aestronglyMeasurable (measurable_fderiv ℝ f).aestronglyMeasurable) ?_
+  filter_upwards [ae_restrict_mem hs] with x hx
+  calc ‖(D (f x)).comp (fderiv ℝ f x)‖ ≤ ‖D (f x)‖ * ‖fderiv ℝ f x‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ L * ‖D (f x)‖ := by
+        rw [mul_comm]
+        exact mul_le_mul_of_nonneg_right (hL x hx) (norm_nonneg _)
 
 omit [NormedSpace ℝ F] in
 /-- **Precomposition on a compact set.** If `f` is `C¹` on an open set `Ω`, with invertible

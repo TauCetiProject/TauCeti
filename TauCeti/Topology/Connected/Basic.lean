@@ -77,6 +77,11 @@ In a `T₁` space, the connected component `connectedComponentIn s x` of a point
 the point itself (`TauCeti.connectedComponentIn_eq_singleton`): the component is covered by the
 open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose intersection misses `s`.
 
+A closed subset can be deleted from a preconnected set when it has an open neighborhood
+inside the set with preconnected remainder (`IsPreconnected.sdiff_of_isPreconnected_sdiff`).
+The finite-family form permits overlapping neighborhoods provided each avoids the other deleted
+sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`).
+
 ## Attribution
 
 The closure lemma is adapted from `Mei/Topology/Connected/Basic.lean` in
@@ -451,3 +456,67 @@ theorem isPreconnected_inter_preimage_singleton_of_forall_mem_image {β : Type*}
     exact hv (mem_image_of_mem f hxV)
 
 end TauCeti
+
+namespace IsPreconnected
+
+variable {X : Type*} [TopologicalSpace X] {S K V : Set X}
+
+/-- Deleting a closed set preserves preconnectedness when it has an open neighborhood inside
+the original set whose remainder is preconnected. -/
+theorem sdiff_of_isPreconnected_sdiff (hS : IsPreconnected S) (hK : IsClosed K)
+    (hV : IsOpen V) (hKV : K ⊆ V) (hVS : V ⊆ S)
+    (hc : IsPreconnected (V \ K)) : IsPreconnected (S \ K) := by
+  rw [isPreconnected_iff_subset_of_disjoint]
+  have haux : ∀ u v : Set X, IsOpen u → IsOpen v → S \ K ⊆ u ∪ v →
+      S \ K ∩ (u ∩ v) = ∅ → V \ K ⊆ u → S \ K ⊆ u ∨ S \ K ⊆ v := by
+    intro u v hu hv hcov hdis hside
+    obtain h | h := isPreconnected_iff_subset_of_disjoint.mp hS
+      ((u \ K) ∪ V) (v \ K) ((hu.sdiff hK).union hV) (hv.sdiff hK)
+      (by
+        intro x hx
+        by_cases hxK : x ∈ K
+        · exact Or.inl (Or.inr (hKV hxK))
+        · exact (hcov ⟨hx, hxK⟩).imp (fun h ↦ Or.inl ⟨h, hxK⟩) (fun h ↦ ⟨h, hxK⟩))
+      (by
+        apply eq_empty_iff_forall_notMem.mpr
+        rintro x ⟨hxS, hxu | hxV, hxv, hxK⟩
+        · exact (eq_empty_iff_forall_notMem.mp hdis) x ⟨⟨hxS, hxK⟩, hxu.1, hxv⟩
+        · exact (eq_empty_iff_forall_notMem.mp hdis) x
+            ⟨⟨hxS, hxK⟩, hside ⟨hxV, hxK⟩, hxv⟩)
+    · exact Or.inl fun x hx ↦ (h hx.1).elim And.left (fun hxV ↦ hside ⟨hxV, hx.2⟩)
+    · exact Or.inr fun x hx ↦ (h hx.1).1
+  intro u v hu hv hcov hdis
+  obtain h | h := isPreconnected_iff_subset_of_disjoint.mp hc u v hu hv
+    (fun x hx ↦ hcov ⟨hVS hx.1, hx.2⟩)
+    (eq_empty_iff_forall_notMem.mpr fun x hx ↦
+      (eq_empty_iff_forall_notMem.mp hdis) x ⟨⟨hVS hx.1.1, hx.1.2⟩, hx.2⟩)
+  · exact haux u v hu hv hcov hdis h
+  · exact (haux v u hv hu (by simpa only [union_comm] using hcov)
+      (by simpa only [inter_comm u v] using hdis) h).symm
+
+/-- Finitely many closed sets may be deleted from a preconnected set if each has an open
+neighborhood inside the original set that avoids the other deleted sets and remains
+preconnected after its own deletion. The neighborhoods may overlap. -/
+theorem sdiff_biUnion_of_isPreconnected_sdiff {ι : Type*} (hS : IsPreconnected S)
+    (s : Finset ι) {K V : ι → Set X} (hK : ∀ i ∈ s, IsClosed (K i))
+    (hV : ∀ i ∈ s, IsOpen (V i)) (hKV : ∀ i ∈ s, K i ⊆ V i)
+    (hVS : ∀ i ∈ s, V i ⊆ S)
+    (hdis : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Disjoint (V i) (K j))
+    (hc : ∀ i ∈ s, IsPreconnected (V i \ K i)) :
+    IsPreconnected (S \ ⋃ i ∈ s, K i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using hS
+  | @insert a s has ih =>
+    have hsub : (s : Set ι) ⊆ (↑(insert a s) : Set ι) := by simp
+    have hs := ih (fun i hi ↦ hK i (hsub hi)) (fun i hi ↦ hV i (hsub hi))
+      (fun i hi ↦ hKV i (hsub hi)) (fun i hi ↦ hVS i (hsub hi))
+      (fun i hi j hj hij ↦ hdis i (hsub hi) j (hsub hj) hij) (fun i hi ↦ hc i (hsub hi))
+    have hVa : V a ⊆ S \ ⋃ i ∈ s, K i :=
+      subset_sdiff.mpr ⟨hVS a (by simp), disjoint_iUnion₂_right.mpr fun i hi ↦
+        hdis a (by simp) i (hsub hi) (by grind)⟩
+    simpa only [Finset.set_biUnion_insert, sdiff_sdiff, union_comm] using
+      hs.sdiff_of_isPreconnected_sdiff (hK a (by simp)) (hV a (by simp))
+        (hKV a (by simp)) hVa (hc a (by simp))
+
+end IsPreconnected

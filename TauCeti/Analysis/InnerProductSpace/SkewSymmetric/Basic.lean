@@ -28,6 +28,8 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
 * `TauCeti.norm_sq_apply_of_skew`: for a skew-symmetric map `f`, `‖f x‖ ^ 2 = -⟪x, f (f x)⟫`.
 * `TauCeti.inner_apply_apply_of_skew_of_sq_neg_id`, `TauCeti.norm_apply_of_skew_of_sq_neg_id`:
   a skew-symmetric map satisfying `f (f x) = -x` preserves inner products and norms.
+* `TauCeti.norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id`: for such a map,
+  `‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) ‖x‖ ^ 2`.
 * `TauCeti.orthonormal_self_apply_of_skew_of_sq_neg_id`: such a map sends a unit vector `x` to
   a unit vector orthogonal to it, so `(x, f x)` is orthonormal.
 * `TauCeti.inner_apply_apply_comm_of_skew_of_rightInverse`: a right inverse `g` of a
@@ -47,9 +49,10 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
   `P s = ⟪u, s⟫ u + ⟪v, s⟫ v` is symmetric.
 * `TauCeti.apply_eq_self_of_apply_eq_inner_smul_add`,
   `TauCeti.apply_apply_eq_apply_of_apply_eq_inner_smul_add`,
-  `TauCeti.comp_eq_comp_of_apply_eq_inner_smul_add`: for a skew-symmetric `J`, the projection
-  `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of a unit vector `u` fixes `u`, and when
-  `J² = -1` it is idempotent and commutes with `J`.
+  `TauCeti.comp_eq_comp_of_apply_eq_inner_smul_add`,
+  `TauCeti.apply_smul_add_smul_eq_self_of_apply_eq_inner_smul_add`: for a skew-symmetric `J`, the
+  projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of a unit vector `u` fixes `u`,
+  and when `J² = -1` it is idempotent, commutes with `J` and fixes every `p u + q J u`.
 * `OrthonormalBasis.sum_smul_apply_eq_neg_sum_smul`: a skew-symmetric linear map `A` moves across
   a sum over an orthonormal basis, `∑ₖ G(bₖ) • Φ(A bₖ) = -∑ₖ G(A bₖ) • Φ(bₖ)`.
 
@@ -113,6 +116,16 @@ theorem norm_apply_of_skew_of_sq_neg_id {f : E → E}
     ‖f x‖ = ‖x‖ := by
   rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
     inner_apply_apply_of_skew_of_sq_neg_id hf hsq]
+
+/-- For a skew-symmetric map satisfying `f (f y) = -y`, the vectors `x` and `f x` are orthogonal
+and of the same norm, so `‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) ‖x‖ ^ 2`. -/
+theorem norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hsq : ∀ x, f (f x) = -x) (p q : ℝ) (x : E) :
+    ‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) * ‖x‖ ^ 2 := by
+  rw [norm_add_sq_real]
+  simp [real_inner_smul_left, real_inner_smul_right, inner_self_apply_eq_zero_of_skew hf,
+    norm_smul, norm_apply_of_skew_of_sq_neg_id hf hsq, mul_pow]
+  ring
 
 /-- A skew-symmetric map satisfying `f (f y) = -y` sends a unit vector `x` to a unit vector
 orthogonal to it, so `(x, f x)` is orthonormal. -/
@@ -253,7 +266,7 @@ Let `J` be a skew-adjoint endomorphism of a real inner product space, for instan
 by `i` read through a real isometry onto a complex inner product space, and `u` a unit vector. The
 projection onto the line `ℂ u = ℝ u ⊕ ℝ J u` is `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u`; it is symmetric
 (`TauCeti.inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add`) and fixes `u`, and when
-`J² = -1` it is idempotent and commutes with `J`. -/
+`J² = -1` it is idempotent, commutes with `J` and fixes the whole line. -/
 
 variable {J : E →L[ℝ] E} (hJ : ∀ a b, ⟪J a, b⟫_ℝ = -⟪a, J b⟫_ℝ) {u : E} {P : E →L[ℝ] E}
   (hP : ∀ s, P s = ⟪u, s⟫_ℝ • u + ⟪J u, s⟫_ℝ • J u)
@@ -286,6 +299,16 @@ theorem comp_eq_comp_of_apply_eq_inner_smul_add (hJJ : ∀ s, J (J s) = -s) :
   rw [hJ, hJ, hJJ]
   simp only [inner_neg_right]
   module
+
+/-- The projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of a unit vector `u`, for
+a skew-adjoint `J` with `J² = -1`, fixes every vector `p u + q J u` of that line. -/
+theorem apply_smul_add_smul_eq_self_of_apply_eq_inner_smul_add (hJJ : ∀ s, J (J s) = -s)
+    (hu : ‖u‖ = 1) (p q : ℝ) : P (p • u + q • J u) = p • u + q • J u := by
+  have hPu := apply_eq_self_of_apply_eq_inner_smul_add hJ hP hu
+  have hPJu : P (J u) = J u := by
+    rw [← ContinuousLinearMap.comp_apply, comp_eq_comp_of_apply_eq_inner_smul_add hJ hP hJJ,
+      ContinuousLinearMap.comp_apply, hPu]
+  rw [map_add, map_smul, map_smul, hPu, hPJu]
 
 end ComplexLine
 

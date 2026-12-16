@@ -49,7 +49,9 @@ where `P'` is the control Riccati map of `P`, `K` its gain and `M = R + Bᵀ P B
 * `Matrix.dotProduct_mulVec_add_eq_riccatiMap_add`: the completion of the square for one step.
 * `TauCeti.lqrCost_eq_add_sum`: the cost is `x₀ᵀ P 0 x₀` plus a sum of squares weighted by the
   `M k`.
-* `TauCeti.isLeast_lqCost`: the least cost is `x₀ᵀ P 0 x₀`.
+* `TauCeti.lqrCost_eq_add_sum_of_riccatiMap_eq`: for constant coefficients and a solution `P` of
+  the algebraic Riccati equation as terminal weight, the cost is `x₀ᵀ P x₀` plus a sum of squares.
+* `TauCeti.isLeast_lqrCost`: the least value of `TauCeti.lqrCost` is `x₀ᵀ P 0 x₀`.
 * `TauCeti.lqrCost_eq_iff`: an input attains it exactly when it is the regulator feedback.
 * `TauCeti.posSemidef_valueMatrix` and `TauCeti.posDef_add_transpose_mul_valueMatrix_mul`: for
   positive semidefinite weights the cost-to-go matrices are positive semidefinite, and for
@@ -240,7 +242,7 @@ theorem posDef_add_transpose_mul_valueMatrix_mul (hS : S.PosSemidef)
     (R k + (B k)ᵀ * valueMatrix A B Q R S N (k + 1) * B k).PosDef := by
   have hP : (valueMatrix A B Q R S N (k + 1)).PosSemidef :=
     posSemidef_valueMatrix hS hQ (fun k hk => (hR k hk).posSemidef) (k + 1)
-  exact (hR k hk).add_posSemidef (by simpa using hP.mul_mul_transpose_same (B k)ᵀ)
+  simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov (hR k hk) (B k)ᵀ
 
 /-- For constant coefficients the cost-to-go matrix at time `k` is the `(N - k)`-th iterate of the
 control Riccati map applied to `S`. -/
@@ -348,10 +350,11 @@ theorem lqrCost_eq_iff (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
     simpa only [star_trivial] using (hM k hk).dotProduct_mulVec_eq_zero_iff.trans sub_eq_zero
 
 /-- **The finite-horizon regulator: the least cost.** If `S` and every `Q k` with `k < N` are
-symmetric and every `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite, the least cost
-from `x₀` over all input sequences is `x₀ᵀ P 0 x₀`, where `P` is the cost-to-go matrix. The
-weights `Q`, `R` and `S` need not be positive semidefinite. -/
-theorem isLeast_lqCost (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
+symmetric and every `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite, the least value
+of the regulator cost `TauCeti.lqrCost A B Q R S N x₀ u` over all input sequences `u` is
+`x₀ᵀ P 0 x₀`, where `P` is the cost-to-go matrix. The weights `Q`, `R` and `S` need not be
+positive semidefinite. -/
+theorem isLeast_lqrCost (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
     (hM : ∀ k < N, (R k + (B k)ᵀ * valueMatrix A B Q R S N (k + 1) * B k).PosDef)
     (x₀ : n → ℝ) :
     IsLeast (Set.range (lqrCost A B Q R S N x₀)) (x₀ ⬝ᵥ valueMatrix A B Q R S N 0 *ᵥ x₀) := by
@@ -365,5 +368,32 @@ theorem isLeast_lqCost (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
       simpa only [star_trivial] using (hM k (mem_range.1 hk)).posSemidef.dotProduct_mulVec_nonneg _)
 
 end Regulator
+
+section Stationary
+
+variable {A : Matrix n n ℝ} {B : Matrix n m ℝ} {Q P : Matrix n n ℝ} {R : Matrix m m ℝ}
+
+/-- **The completion of the square for a stationary solution.** If `P`, `Q` and `R` are
+symmetric, `P` solves the algebraic Riccati equation `riccatiMap Aᵀ Bᵀ Q R P = P` and
+`M = R + Bᵀ P B` is invertible, then for constant coefficients and terminal weight `P` the cost of
+every input `u` over the horizon `N` is `x₀ᵀ P x₀` plus the sum over `k < N` of
+`(u k - K x k)ᵀ M (u k - K x k)`, where `K = lqrGain A B R P` and `x` is the state driven by
+`u`. -/
+theorem lqrCost_eq_add_sum_of_riccatiMap_eq (hP : P.IsSymm) (hQ : Q.IsSymm) (hR : R.IsSymm)
+    (hfix : riccatiMap Aᵀ Bᵀ Q R P = P) (hM : IsUnit (R + Bᵀ * P * B)) (N : ℕ) (x₀ : n → ℝ)
+    (u : ℕ → m → ℝ) :
+    lqrCost (fun _ => A) (fun _ => B) (fun _ => Q) (fun _ => R) P N x₀ u = x₀ ⬝ᵥ P *ᵥ x₀ +
+      ∑ k ∈ range N,
+        (u k - lqrGain A B R P *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) ⬝ᵥ
+          (R + Bᵀ * P * B) *ᵥ
+            (u k - lqrGain A B R P *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) := by
+  have hV : ∀ k, valueMatrix (fun _ => A) (fun _ => B) (fun _ => Q) (fun _ => R) P N k = P :=
+    fun k => by rw [valueMatrix_const, Function.iterate_fixed hfix]
+  have := lqrCost_eq_add_sum (A := fun _ => A) (B := fun _ => B) hP
+    (fun _ _ => hQ) (fun _ _ => hR) (fun k _ => by rw [hV]; exact hM) x₀ u
+  simp only [hV] at this
+  exact this
+
+end Stationary
 
 end TauCeti

@@ -44,6 +44,10 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
   from a field into a linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial and
   cyclic, the valuation ring is a discrete valuation ring.
+* `ValuationSubring.ne_top_of_isDiscreteValuationRing_comap`: a valuation subring whose pullback
+  along a ring homomorphism of fields is a discrete valuation ring is proper.
+* `Valuation.irreducible_iff_isUniformizer`: for a rank-one discrete valuation on a field, the
+  irreducible elements of its valuation ring are its uniformisers.
 -/
 
 public section
@@ -153,4 +157,28 @@ theorem valuationSubring_isDiscreteValuationRing_of_surjective [IsCyclic Γ₀ˣ
   have := v.nontrivial_valueGroup_of_surjective hv
   valuationSubring_isDiscreteValuationRing v
 
+/-- **Uniformisers are the irreducible elements.** For a rank-one discrete valuation `v` on a
+field, an element of the valuation ring of `v` is irreducible exactly when it is a uniformiser
+of `v`. -/
+theorem irreducible_iff_isUniformizer (v : Valuation K Γ₀) [v.IsRankOneDiscrete]
+    (π : v.valuationSubring) : Irreducible π ↔ v.IsUniformizer (π : K) :=
+  ⟨fun h ↦ isUniformizer_of_maximalIdeal_eq_span v h.maximalIdeal_eq,
+    fun h ↦ (IsDiscreteValuationRing.irreducible_iff_uniformizer π).2 h.is_generator⟩
+
 end Valuation
+
+namespace ValuationSubring
+
+/-- **A valuation subring whose restriction is a discrete valuation ring is proper.** If the
+pullback of `A` along a ring homomorphism `f : K →+* Ω` of fields is a discrete valuation ring,
+then `A` is not all of `Ω`. This applies to the place of a henselian local field datum
+(`TauCeti.IsLocalGaloisGroup`). -/
+theorem ne_top_of_isDiscreteValuationRing_comap {K Ω : Type*} [Field K] [Field Ω] (f : K →+* Ω)
+    {A : ValuationSubring Ω} [IsDiscreteValuationRing (A.comap f)] : A ≠ ⊤ := by
+  rintro rfl
+  -- `⊤.comap f` is all of `K`, a field, which a discrete valuation ring is not.
+  refine IsDiscreteValuationRing.not_isField (R := (⊤ : ValuationSubring Ω).comap f)
+    ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {a} ha ↦ ⟨⟨(a : K)⁻¹, mem_comap.2 (mem_top _)⟩, ?_⟩⟩
+  exact Subtype.ext (mul_inv_cancel₀ fun h0 ↦ ha (Subtype.ext h0))
+
+end ValuationSubring

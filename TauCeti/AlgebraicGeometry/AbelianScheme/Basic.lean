@@ -239,19 +239,18 @@ lemma toOverHom_comp {A B C : AbelianScheme S} (f : A ⟶ B) (g : B ⟶ C) :
     toOverHom (f ≫ g) = toOverHom f ≫ toOverHom g :=
   toOverFunctor.map_comp f g
 
-/-- A homomorphism of abelian schemes is locally of finite presentation. -/
-instance locallyOfFinitePresentation_toOverHom_left {A B : AbelianScheme S} (f : A ⟶ B) :
-    LocallyOfFinitePresentation (toOverHom f).left := by
-  let g := toOverHom f
-  have : LocallyOfFinitePresentation (g.left ≫ B.toOver.hom) := by
-    rw [Over.w g]
+/-- A morphism over `S` between abelian schemes, in particular a homomorphism, is locally of
+finite presentation. -/
+instance locallyOfFinitePresentation_left {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) :
+    LocallyOfFinitePresentation f.left := by
+  have : LocallyOfFinitePresentation (f.left ≫ B.toOver.hom) := by
+    rw [Over.w f]
     infer_instance
-  exact locallyOfFinitePresentation_of_comp g.left B.toOver.hom
+  exact locallyOfFinitePresentation_of_comp f.left B.toOver.hom
 
-/-- A homomorphism of abelian schemes is proper. -/
-instance isProper_toOverHom_left {A B : AbelianScheme S} (f : A ⟶ B) :
-    IsProper (toOverHom f).left := by
-  have : IsProper ((toOverHom f).left ≫ B.toOver.hom) := by
+/-- A morphism over `S` between abelian schemes, in particular a homomorphism, is proper. -/
+instance isProper_left {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) : IsProper f.left := by
+  have : IsProper (f.left ≫ B.toOver.hom) := by
     rw [Over.w]
     exact A.isProper
   exact IsProper.of_comp _ B.toOver.hom
@@ -282,6 +281,11 @@ instance flat_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S} (f : A ⟶ B
 instance surjective_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S} (f : A ⟶ B)
     [Surjective (toOverHom f).left] : Surjective (toGrpFunctor.map f).hom.hom.left :=
   inferInstanceAs (Surjective (toOverHom f).left)
+
+/-- The underlying group scheme of an abelian scheme is separated over the base, being proper. -/
+instance isSeparated_toGrpFunctor_obj_X_hom (A : AbelianScheme S) :
+    IsSeparated (toGrpFunctor.obj A).X.hom :=
+  inferInstanceAs (IsSeparated A.toOver.hom)
 
 /-- The underlying morphism of a homomorphism of abelian schemes preserves the group law. -/
 instance {A B : AbelianScheme S} (f : A ⟶ B) : IsMonHom (toOverHom f) :=
@@ -395,6 +399,14 @@ lemma baseChangeFunctor_obj (f : T ⟶ S) (A : AbelianScheme S) :
 @[simp]
 lemma toOverHom_baseChangeFunctor_map (f : T ⟶ S) {A B : AbelianScheme S} (g : A ⟶ B) :
     toOverHom ((baseChangeFunctor f).map g) = (Over.pullback f).map (toOverHom g) :=
+  (rfl)
+
+/-- The base change of a homomorphism, as a homomorphism of group schemes, is its image under the
+pullback functor on group objects. -/
+@[simp]
+lemma toGrpFunctor_map_baseChangeFunctor_map (f : T ⟶ S) {A B : AbelianScheme S} (g : A ⟶ B) :
+    toGrpFunctor.map ((baseChangeFunctor f).map g) =
+      (Over.pullback f).mapGrp.map (toGrpFunctor.map g) :=
   (rfl)
 
 end

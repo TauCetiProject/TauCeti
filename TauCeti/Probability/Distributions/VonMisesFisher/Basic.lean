@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Tilted
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
@@ -272,7 +272,7 @@ relative to uniform sphere probability. -/
 theorem hasPDF_vonMisesFisherNaturalMeasure {X : Ω → sphere (0 : E) 1} {η : E}
     (hX : HasLaw X (vonMisesFisherNaturalMeasure η) P) :
     HasPDF X P (uniformSphereMeasure E) := by
-  apply hasPDF_of_hasLaw_withDensity (measurable_vonMisesFisherNaturalPDF η).aemeasurable
+  refine HasLaw.hasPDF ?_ (measurable_vonMisesFisherNaturalPDF η).aemeasurable
   rwa [← vonMisesFisherNaturalMeasure_eq_withDensity]
 
 /-- The canonical density of a random variable with a natural-parameter von Mises--Fisher law
@@ -281,7 +281,7 @@ theorem pdf_eq_vonMisesFisherNaturalPDF {X : Ω → sphere (0 : E) 1} {η : E}
     (hX : HasLaw X (vonMisesFisherNaturalMeasure η) P) :
     pdf X P (uniformSphereMeasure E) =ᵐ[uniformSphereMeasure E]
       vonMisesFisherNaturalPDF η := by
-  apply pdf_eq_of_hasLaw_withDensity (measurable_vonMisesFisherNaturalPDF η).aemeasurable
+  refine HasLaw.pdf_eq ?_ (measurable_vonMisesFisherNaturalPDF η).aemeasurable
   rwa [← vonMisesFisherNaturalMeasure_eq_withDensity]
 
 /-- A random variable with a direction/concentration von Mises--Fisher law has its named density
@@ -289,7 +289,7 @@ relative to uniform sphere probability, including for the totalized negative bra
 theorem hasPDF_vonMisesFisherMeasure {X : Ω → sphere (0 : E) 1}
     {m : sphere (0 : E) 1} {κ : ℝ} (hX : HasLaw X (vonMisesFisherMeasure m κ) P) :
     HasPDF X P (uniformSphereMeasure E) := by
-  apply hasPDF_of_hasLaw_withDensity (measurable_vonMisesFisherPDF m κ).aemeasurable
+  refine HasLaw.hasPDF ?_ (measurable_vonMisesFisherPDF m κ).aemeasurable
   rwa [← vonMisesFisherMeasure_eq_withDensity]
 
 /-- The canonical density of a random variable with a direction/concentration von Mises--Fisher
@@ -298,7 +298,7 @@ theorem pdf_eq_vonMisesFisherPDF {X : Ω → sphere (0 : E) 1}
     {m : sphere (0 : E) 1} {κ : ℝ} (hX : HasLaw X (vonMisesFisherMeasure m κ) P) :
     pdf X P (uniformSphereMeasure E) =ᵐ[uniformSphereMeasure E]
       vonMisesFisherPDF m κ := by
-  apply pdf_eq_of_hasLaw_withDensity (measurable_vonMisesFisherPDF m κ).aemeasurable
+  refine HasLaw.pdf_eq ?_ (measurable_vonMisesFisherPDF m κ).aemeasurable
   rwa [← vonMisesFisherMeasure_eq_withDensity]
 
 end ProbabilityTheory.HasLaw

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Basis
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -56,6 +60,9 @@ finite-dimensional vector space; here the scalars form any commutative semiring.
   `LinearMap.apply_leftDualBasis_eq_repr` of `N` in `e`, the reconstruction
   `LinearMap.sum_apply_smul_leftDualBasis`, and over a commutative ring the left dual basis through
   the inverse Gram matrix, `LinearMap.leftDualBasis_apply_eq_sum_inv_toMatrix₂_smul`.
+* `LinearMap.eq_sum_apply_smul`: over a field, any two families `v`, `w` pairing to the Kronecker
+  delta with cardinality equal to the dimension expand every vector as `∑ i, B u (w i) • v i`,
+  without assuming nondegeneracy.
 -/
 
 public section
@@ -225,6 +232,23 @@ basis `e^j` of a finite basis `e` of `N`. -/
 theorem sum_apply_smul_leftDualBasis [Fintype ι] (e : Basis ι R N) (x : M) :
     ∑ j, p x (e j) • p.leftDualBasis e j = x := by
   simpa using (p.leftDualBasis e).sum_repr x
+
+/-- **Expansion in dual families.** For any bilinear pairing `B : V → W → K`, if `B (v i) (w j)`
+is `1` for `i = j` and `0` otherwise, and there are as many indices as the dimension of `V`, then
+every vector `u ∈ V` is `∑ i, B u (w i) • v i`. No nondegeneracy assumption on `B` is needed. -/
+theorem eq_sum_apply_smul {K V W ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] [AddCommGroup W] [Module K W] [Fintype ι] [DecidableEq ι]
+    {B : V →ₗ[K] W →ₗ[K] K} {v : ι → V} {w : ι → W}
+    (h : ∀ i j, B (v i) (w j) = if i = j then 1 else 0)
+    (hcard : Fintype.card ι = Module.finrank K V) (u : V) :
+    u = ∑ i, B u (w i) • v i := by
+  have hv := LinearIndependent.of_pairwise_dual_eq_zero_one v (fun j ↦ B.flip (w j))
+    (fun i j hij ↦ by simp [h, hij.symm]) (fun i ↦ by simp [h])
+  let b := basisOfLinearIndependentOfCardEqFinrank' v hv hcard
+  have hb (i : ι) : b i = v i := by simp [b]
+  have hcoord (j : ι) : b.coord j = B.flip (w j) :=
+    b.ext fun i ↦ by rw [Basis.coord_apply, Basis.repr_self_apply]; simp [hb, h]
+  simpa [hb, ← Basis.coord_apply, hcoord] using (b.sum_repr u).symm
 
 end LinearMap
 

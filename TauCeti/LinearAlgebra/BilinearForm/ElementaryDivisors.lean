@@ -380,7 +380,7 @@ theorem eq_of_toMatrix_eq_fromBlocks {g : ℕ} {b b' : Basis (Fin g ⊕ Fin g) �
   -- `[[0, D], [-D, 0]] = -J * diag(D, D)`.
   have hJ (f : Fin g → ℤ) : fromBlocks 0 (diagonal f) (-diagonal f) 0 =
       -J (Fin g) ℤ * diagonal (Sum.elim f f) := by
-    rw [← fromBlocks_diagonal, neg_mul, J_mul_fromBlocks_zero₁₂_zero₂₁, fromBlocks_neg, neg_neg,
+    rw [← fromBlocks_diagonal, neg_mul, J_mul_fromBlocks, fromBlocks_neg, neg_zero, neg_neg,
       neg_zero]
   -- With `P = b.toMatrix b'`, `diag(D', D') = (J Pᵀ (-J)) diag(D, D) P`.
   have hmain : J (Fin g) ℤ * (b.toMatrix b')ᵀ * -J (Fin g) ℤ * diagonal (Sum.elim d d) *

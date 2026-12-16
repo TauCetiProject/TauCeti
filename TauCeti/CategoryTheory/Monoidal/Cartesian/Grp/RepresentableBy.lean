@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 
 /-!
@@ -15,12 +16,15 @@ that represents the underlying presheaf of sets of `F`. Mathlib's `GrpObj.ofRepr
 `Y` a group object. This file shows that the representing bijection `(T ⟶ Y) ≃ F.obj (op T)` is
 then an isomorphism of groups, for `F` with values in groups of any universe. Mathlib's
 `yonedaGrpObjIsoOfRepresentableBy` gives the same isomorphism only when the groups of `F` lie in
-the universe of the morphisms of `D`.
+the universe of the morphisms of `D`. A representing object for an additive
+commutative group presheaf also represents the same presheaf in multiplicative notation.
 
 ## Main definitions
 
 * `CategoryTheory.Functor.RepresentableBy.homMulEquiv`: the representing bijection as an
   isomorphism of groups.
+* `CategoryTheory.Functor.RepresentableBy.toMultiplicative`: the representing bijection with
+  values written multiplicatively.
 -/
 
 public section
@@ -30,6 +34,25 @@ open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj Opposite
 universe w v u
 
 namespace CategoryTheory.Functor.RepresentableBy
+
+section Additive
+
+variable {C : Type u} [Category.{v} C] {Y : C}
+
+/-- A representation of an additive commutative group presheaf, written multiplicatively. -/
+def toMultiplicative {A : Cᵒᵖ ⥤ AddCommGrpCat.{w}}
+    (e : (A ⋙ forget AddCommGrpCat).RepresentableBy Y) :
+    ((A ⋙ AddCommGrpCat.toCommGrp) ⋙ forget CommGrpCat).RepresentableBy Y :=
+  e.ofIso (NatIso.ofComponents (fun _ ↦ Equiv.toIso Multiplicative.ofAdd) fun _ ↦ rfl)
+
+/-- The multiplicative representation sends a morphism to the multiplicative form of its
+additive class. -/
+theorem toMultiplicative_homEquiv' {A : Cᵒᵖ ⥤ AddCommGrpCat.{w}}
+    (e : (A ⋙ forget AddCommGrpCat).RepresentableBy Y) {T : C} (a : T ⟶ Y) :
+    e.toMultiplicative.homEquiv' a = Multiplicative.ofAdd (e.homEquiv a) :=
+  (rfl)
+
+end Additive
 
 variable {D : Type u} [Category.{v} D] [CartesianMonoidalCategory D] {Y : D}
   {F : Dᵒᵖ ⥤ GrpCat.{w}} (α : (F ⋙ forget _).RepresentableBy Y)

@@ -54,6 +54,9 @@ is a primitive of `-F` plus an affine function, which is in general no better th
 * `TauCeti.PDE.ae_abs_gradient_le_of_forall_integral_eq`: the explicit pointwise bound for `u'`.
 * `TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq`: the explicit bound for
   the increments of `ū`.
+* `TauCeti.PDE.exists_abs_intervalRepresentativeL_sub_mem_Icc`: for the homogeneous equation
+  `-(a u')' = 0`, the two-sided slope bounds `|k| / M (z - y) ≤ |ū z - ū y| ≤ |k| / λ (z - y)`,
+  where `k` is the constant flux.
 * `TauCeti.PDE.abs_intervalRepresentativeL_sub_le_min_mul_div`: for equal endpoint values `g`,
   the decay `|ū y - g| ≤ min (y - x₀) (x₁ - y) * N / λ`, where `N` bounds the oscillation of
   `∫_{x₀}^t f + F`.
@@ -424,6 +427,50 @@ theorem abs_intervalRepresentativeL_sub_le_of_forall_integral_eq (hx : x₀ < x�
         refine add_le_add le_rfl ?_
         rw [div_mul_eq_mul_div, mul_comm (eLpNorm F s _).toReal]
         exact div_le_div_of_nonneg_right hF1 hlam.le
+
+/-- **Slope bounds for a weak solution of `-(a u')' = 0` on an interval.** Let `λ ≤ a ≤ M` almost
+everywhere on `(x₀, x₁)`, with `λ > 0` and `a` measurable, and let `u ∈ W^{1,p}(x₀, x₁)` solve
+`-(a u')' = 0` in the sense of distributions. Then there is a constant `k`, the flux `a u'`, such
+that the continuous representative `ū` of `u` satisfies
+
+`|k| / M * (z - y) ≤ |ū z - ū y| ≤ |k| / λ * (z - y)`
+
+for all `y ≤ z` in `[x₀, x₁]`. In particular `ū` is Lipschitz with constant `|k| / λ`. -/
+theorem exists_abs_intervalRepresentativeL_sub_mem_Icc (hx : x₀ < x₁) {lam M : ℝ}
+    (hlam : 0 < lam) (ha : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
+    (haM : ∀ᵐ t ∂volume.restrict (Ioo x₀ x₁), lam ≤ a t ∧ a t ≤ M)
+    (hu : ∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
+      ∫ t in Ioo x₀ x₁, a t * W1p.gradient u t * deriv φ t = 0) :
+    ∃ k : ℝ, ∀ y z : Icc x₀ x₁, (y : ℝ) ≤ z →
+      |W1p.intervalRepresentativeL hx u z - W1p.intervalRepresentativeL hx u y| ∈
+        Icc (|k| / M * ((z : ℝ) - y)) (|k| / lam * ((z : ℝ) - y)) := by
+  obtain ⟨k, hk⟩ := exists_ae_mul_gradient_add_eq_sub_intervalIntegral (f := 0) (F := 0)
+    (u := u) ha (haM.mono fun t ht => abs_le.2 ⟨by linarith [ht.1], ht.2⟩) integrableOn_zero
+    integrableOn_zero fun φ => by simp [hu φ]
+  -- The flux `a u'` is the constant `k`, so `u' = k a⁻¹` almost everywhere.
+  have hg : W1p.gradient u =ᵐ[volume.restrict (Ioo x₀ x₁)] fun t => k * (a t)⁻¹ := by
+    filter_upwards [hk, haM] with t ht hat
+    rw [eq_mul_inv_iff_mul_eq₀ (hlam.trans_le hat.1).ne']
+    simpa [mul_comm] using ht
+  refine ⟨k, fun y z hyz => ?_⟩
+  have hs : Ioo (y : ℝ) z ⊆ Ioo x₀ x₁ := Ioo_subset_Ioo y.property.1 z.property.2
+  have ha' := ha.mono_measure (Measure.restrict_mono hs le_rfl)
+  have haM' := ae_restrict_of_ae_restrict_of_subset hs haM
+  -- Hence `ū z - ū y = k ∫_y^z a⁻¹`, and `(z - y) / M ≤ ∫_y^z a⁻¹ ≤ (z - y) / λ`.
+  have hD : W1p.intervalRepresentativeL hx u z - W1p.intervalRepresentativeL hx u y =
+      k * ∫ t in Ioo (y : ℝ) z, (a t)⁻¹ := by
+    rw [← W1p.setIntegral_Ioo_gradient_eq_intervalRepresentativeL_sub hx u hyz,
+      ← integral_const_mul]
+    exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hs hg)
+  have hlo := div_le_setIntegral_inv measure_Ioo_lt_top.ne hlam ha' haM'
+  have hhi := setIntegral_inv_le_div measure_Ioo_lt_top.ne hlam (haM'.mono fun _ ht => ht.1)
+  have hnn : 0 ≤ ∫ t in Ioo (y : ℝ) z, (a t)⁻¹ :=
+    integral_nonneg_of_ae (haM'.mono fun t ht => (inv_pos.2 (hlam.trans_le ht.1)).le)
+  rw [Real.volume_real_Ioo_of_le hyz] at hlo hhi
+  rw [hD, abs_mul, abs_of_nonneg hnn, div_mul_eq_mul_div, div_mul_eq_mul_div, mul_div_assoc,
+    mul_div_assoc]
+  exact ⟨mul_le_mul_of_nonneg_left hlo (abs_nonneg k),
+    mul_le_mul_of_nonneg_left hhi (abs_nonneg k)⟩
 
 /-- The constant of `TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq` is at
 most `c (|T₀| + |T₁| + N_f + N)`, with `c` depending only on `L`, `λ`, `M` and `β`, when the `L¹`

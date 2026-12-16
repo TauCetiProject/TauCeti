@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
 public import TauCeti.Algebra.Homology.DG.Module.Right.Homology
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.QuasiIso
 import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Aspherical
 
 /-!
@@ -39,6 +40,13 @@ is that of the based path space. The degree-zero truncation induces an `R`-linea
 cohomology vanishes outside degree zero (`TauCeti.cohomologyGrading_loopChainRight_eq_bot`) and is
 the group ring in degree zero (`TauCeti.loopChainRightCohomologyGradingZeroEquiv`).
 
+Since twisted complexes of semi-free cocycles preserve quasi-isomorphisms of DG algebras
+(`TauCeti.TwistingCocycle.exists_twistedDifferential_eq_and_map_comp_add_eq`), a cycle of the
+twisted complex of a twisting cocycle over `C_*(Ω_b B; R)` is a boundary as soon as its
+truncation is a boundary of the twisted complex over `R[π₁(B, b)]` of the truncated cocycle (in
+the namespace `TauCeti.TwistingCocycle`,
+`exists_twistedDifferential_eq_of_map_loopChainToGroupAlgebraDGAlgHom`).
+
 ## Main results
 
 * `TauCeti.groupAlgebraToLoopChainCohomology_surjective`: for an aspherical space the inclusion
@@ -50,6 +58,9 @@ the group ring in degree zero (`TauCeti.loopChainRightCohomologyGradingZeroEquiv
   degree-zero truncation `C_*(Ω_b B; R) → R[π₁(B, b)]` is a quasi-isomorphism.
 * `TauCeti.exists_cubicalChainDifferential_eq_of_loopChainToGroupAlgebra_eq_zero`: for an
   aspherical space, a cycle whose truncation vanishes is a boundary.
+* `TauCeti.TwistingCocycle.exists_twistedDifferential_eq_of_map_loopChainToGroupAlgebraDGAlgHom`:
+  for an aspherical space, a cycle of a twisted complex with loop-chain coefficients whose
+  truncation is a boundary over the group ring is a boundary.
 * `TauCeti.cohomologyGrading_loopChainRight_eq_bot`,
   `TauCeti.loopChainRightCohomologyGradingZeroEquiv`: for an aspherical space, the cohomology of the
   loop chains as a right module over themselves is the group ring, concentrated in degree zero.
@@ -294,5 +305,38 @@ theorem loopChainRightCohomologyGradingZeroEquiv_apply (hB : ∀ n : ℕ, Subsin
     loopChainRightCohomologyGradingZeroEquiv R hB c =
       loopChainRightCohomologyToGroupAlgebra B b R c :=
   (rfl)
+
+/-! ### Twisted complexes over an aspherical space -/
+
+variable {P : Type*} [Fintype P] {ind : P → ℤ}
+
+/-- **Over an aspherical space, a cycle of a twisted complex with loop-chain coefficients is a
+boundary as soon as its truncation is one.** Let `m` be a twisting cocycle over `C_*(Ω_b B; R)` on
+finitely many generators, `u` a cycle of its free module `K_m`, written as a function on the
+generators, and suppose that `π_(n + 2)(B, b)` vanishes for every `n`. If the truncation of `u`,
+with values in `R[π₁(B, b)]`, is a boundary of the twisted complex of the truncated cocycle
+`m.map (loopChainToGroupAlgebraDGAlgHom B b R)`, then `u` is a boundary. The twisted complex over
+the group ring only sees the entries of `m` between generators whose indices differ by one, since
+the truncation kills the chains of positive dimension. -/
+theorem TwistingCocycle.exists_twistedDifferential_eq_of_map_loopChainToGroupAlgebraDGAlgHom
+    (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b))
+    (m : TwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
+      P ind)
+    {u : P → loopChainAlgebra B b R}
+    (hu : twistedDifferential m.m (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) u = 0)
+    {v : P → MonoidAlgebra R (FundamentalGroup B b)}
+    (hv : twistedDifferential (m.map (loopChainToGroupAlgebraDGAlgHom B b R)).m
+        (trivialGrading R (MonoidAlgebra R (FundamentalGroup B b))) 0 v =
+      loopChainToGroupAlgebra B b R ∘ u) :
+    ∃ u', twistedDifferential m.m (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) u' = u := by
+  -- The truncation is a quasi-isomorphism, so the general change of DG algebra applies.
+  obtain ⟨u', -, hu', -⟩ := m.exists_twistedDifferential_eq_and_map_comp_add_eq _
+    ((loopChainToGroupAlgebraDGAlgHom B b R).isQuasiIso_toRestrictScalars_of_bijective_cohomologyMap
+      (bijective_cohomologyMap_loopChainToGroupAlgebraDGAlgHom R hB)) hu
+    (hv.trans (funext fun x ↦ (loopChainToGroupAlgebraDGAlgHom_apply (u x)).symm))
+  exact ⟨u', hu'⟩
 
 end TauCeti

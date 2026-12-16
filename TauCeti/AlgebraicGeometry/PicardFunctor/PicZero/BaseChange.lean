@@ -130,9 +130,8 @@ theorem relativePicardFiberDegree_relativePicardPresheafBaseChangeIso_hom_app
       pullback.map (ξ ≫ ((Over.map g).obj T.unop).hom) f ((Over.map g).obj T.unop).hom f ξ
           (𝟙 X) (𝟙 S) (by simp) (by simp) ≫
         (pullbackRightPullbackFstIso g f T.unop.hom).inv := by
-    apply pullback.hom_ext
-    · simp [e]
-    · apply pullback.hom_ext <;> simp [e]
+    rw [Category.assoc]
+    exact (fiberToBaseChange_comp_pullbackRightPullbackFstIso_inv f g ξ).symm
   let _ : (pullback (ξ ≫ ((Over.map g).obj T.unop).hom) f).Over (Spec (.of Ω)) :=
     ⟨pullback.fst _ _⟩
   let _ : (pullback (ξ ≫ T.unop.hom) (pullback.fst g f)).Over (Spec (.of Ω)) := ⟨pullback.fst _ _⟩

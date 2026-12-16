@@ -7,12 +7,14 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
 # The monomial subgroup of `GLₙ`
 
 The *monomial subgroup* `TauCeti.monomialGL k n` of `GLₙ(k)` consists of the products
-`diagGL d * permutationGL σ` of a diagonal matrix of units and a permutation matrix: the invertible
+`GeneralLinearGroup.diagonal d * permutationGL σ` of a diagonal matrix of units and a permutation
+matrix: the invertible
 matrices with exactly one nonzero entry, a unit, in every row and column. It contains the diagonal
 torus and always normalizes it (`TauCeti.monomialGL_le_normalizer`). When `kˣ` is nontrivial (and
 `k` is commutative without zero divisors) it is the normalizer of the diagonal torus
@@ -20,7 +22,8 @@ torus and always normalizes it (`TauCeti.monomialGL_le_normalizer`). When `kˣ` 
 and its normalizer is all of `GLₙ(𝔽₂)`, while the monomial subgroup is the group of permutation
 matrices.
 
-Over a nontrivial semiring the factorization `g = diagGL d * permutationGL σ` is unique
+Over a nontrivial semiring the factorization `g = GeneralLinearGroup.diagonal d * permutationGL σ`
+is unique
 (`TauCeti.diagGL_mul_permutationGL_injective`), so over a division semiring with `q` elements the
 monomial subgroup has `n! (q - 1)ⁿ` elements (`TauCeti.natCard_monomialGL`) and contains the
 diagonal torus with index `n!` (`TauCeti.relIndex_diagonalTorus_monomialGL`).
@@ -42,6 +45,10 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 * `TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`,
   `TauCeti.neg_one_mem_monomialGL`,
   `TauCeti.map_det_monomialGL`.
+* `TauCeti.transvectionUnit_notMem_monomialGL`, `TauCeti.monomialGL_ne_top`: a nontrivial
+  transvection is not monomial, so the monomial subgroup is proper for `n ≥ 2`.
+* `TauCeti.map_mem_monomialGL_iff`: being monomial is detected after an injective change of
+  coefficients.
 
 ## References
 
@@ -66,10 +73,12 @@ section Semiring
 variable [Semiring k]
 
 variable (k n) in
-/-- **The monomial subgroup** of `GLₙ(k)`: the products `diagGL d * permutationGL σ` of a diagonal
+/-- **The monomial subgroup** of `GLₙ(k)`: the products
+`GeneralLinearGroup.diagonal d * permutationGL σ` of a diagonal
 matrix of units and a permutation matrix. -/
 def monomialGL : Subgroup (GL (Fin n) k) where
-  carrier := {g | ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n), g = diagGL d * permutationGL σ}
+  carrier := {g | ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n),
+      g = GeneralLinearGroup.diagonal d * permutationGL σ}
   one_mem' := ⟨1, 1, by simp⟩
   mul_mem' := by
     rintro _ _ ⟨d, σ, rfl⟩ ⟨d', σ', rfl⟩
@@ -84,18 +93,19 @@ def monomialGL : Subgroup (GL (Fin n) k) where
 /-- Membership in the monomial subgroup. -/
 theorem mem_monomialGL_iff {g : GL (Fin n) k} :
     g ∈ monomialGL k n ↔
-      ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n), g = diagGL d * permutationGL σ :=
+      ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n), g = GeneralLinearGroup.diagonal d *
+          permutationGL σ :=
   Iff.rfl
 
 /-- A diagonal matrix followed by a permutation matrix is monomial. -/
 @[simp]
 theorem diagGL_mul_permutationGL_mem_monomialGL (d : Fin n → kˣ) (σ : Equiv.Perm (Fin n)) :
-    diagGL d * permutationGL σ ∈ monomialGL k n :=
+    GeneralLinearGroup.diagonal d * permutationGL σ ∈ monomialGL k n :=
   ⟨d, σ, rfl⟩
 
 /-- Diagonal matrices of units are monomial. -/
 @[simp]
-theorem diagGL_mem_monomialGL (d : Fin n → kˣ) : diagGL d ∈ monomialGL k n :=
+theorem diagGL_mem_monomialGL (d : Fin n → kˣ) : GeneralLinearGroup.diagonal d ∈ monomialGL k n :=
   ⟨d, 1, by simp⟩
 
 /-- Permutation matrices are monomial. -/
@@ -153,7 +163,7 @@ variable (k n) [DivisionSemiring k]
 theorem natCard_monomialGL :
     Nat.card (monomialGL k n) = n.factorial * (Nat.card k - 1) ^ n := by
   let e : (Fin n → kˣ) × Equiv.Perm (Fin n) ≃ monomialGL k n :=
-    Equiv.ofBijective (fun p ↦ ⟨diagGL p.1 * permutationGL p.2, p.1, p.2, rfl⟩)
+    Equiv.ofBijective (fun p ↦ ⟨GeneralLinearGroup.diagonal p.1 * permutationGL p.2, p.1, p.2, rfl⟩)
       ⟨fun p q h ↦ diagGL_mul_permutationGL_injective (congrArg Subtype.val h),
         fun ⟨_, d, σ, h⟩ ↦ ⟨(d, σ), Subtype.ext h.symm⟩⟩
   rw [← Nat.card_congr e, Nat.card_prod, Nat.card_fun, Nat.card_units, Nat.card_perm,
@@ -202,11 +212,41 @@ variable [Ring k]
 theorem neg_one_mem_monomialGL : (-1 : GL (Fin n) k) ∈ monomialGL k n :=
   diagonalTorus_le_monomialGL neg_one_mem_diagonalTorus
 
+/-- A nontrivial transvection `1 + c Eᵢⱼ` is not monomial: its `i`-th row has the two nonzero
+entries `1` and `c`. -/
+theorem transvectionUnit_notMem_monomialGL {i j : Fin n} (hij : i ≠ j) {c : k} (hc : c ≠ 0) :
+    transvectionUnit hij c ∉ monomialGL k n := by
+  have : Nontrivial k := nontrivial_of_ne c 0 hc
+  rw [mem_monomialGL_iff_exists_perm]
+  rintro ⟨σ, hσ⟩
+  have hi : i = σ i := by
+    by_contra h
+    simpa [coe_transvectionUnit_eq_one_add_single, Matrix.single_apply, hij.symm] using hσ i i h
+  have hj : i = σ j := by
+    by_contra h
+    exact hc (by
+      simpa [coe_transvectionUnit_eq_one_add_single, Matrix.single_apply, hij] using hσ i j h)
+  exact hij (σ.injective (hi.symm.trans hj))
+
+/-- The monomial subgroup of `GLₙ` over a nontrivial ring is proper for `n ≥ 2`. -/
+theorem monomialGL_ne_top [Nontrivial k] (hn : 2 ≤ n) : monomialGL k n ≠ ⊤ := fun h ↦
+  transvectionUnit_notMem_monomialGL (i := ⟨0, by lia⟩) (j := ⟨1, by lia⟩)
+    (by simp [Fin.ext_iff]) (one_ne_zero (α := k)) (h ▸ Subgroup.mem_top _)
+
 end Ring
 
 section CommRing
 
 variable [CommRing k]
+
+/-- **Being monomial is detected after an injective change of coefficients**: a matrix in
+`GLₙ(k)` is monomial exactly when its image in `GLₙ(S)` is, for an injective ring homomorphism
+`k → S`. -/
+theorem map_mem_monomialGL_iff {S : Type*} [CommRing S] {f : k →+* S}
+    (hf : Function.Injective f) {g : GL (Fin n) k} :
+    Matrix.GeneralLinearGroup.map f g ∈ monomialGL S n ↔ g ∈ monomialGL k n := by
+  simp only [mem_monomialGL_iff_exists_perm, Matrix.GeneralLinearGroup.map_apply,
+    map_eq_zero_iff f hf]
 
 /-- **The determinant is surjective on the monomial subgroup** of `GLₙ` for `n ≥ 1`. -/
 theorem map_det_monomialGL [NeZero n] :

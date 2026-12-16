@@ -226,7 +226,7 @@ squares. -/
 theorem nonempty_iff_isSemireal : Nonempty (OrderingSpace F) ↔ IsSemireal F := by
   refine ⟨fun ⟨P⟩ ↦ isSemireal_iff_not_isSumSq_neg_one.mpr fun h ↦
     P.isPreordering.neg_one_notMem (P.isPreordering.mem_of_isSumSq h), fun _ ↦ ?_⟩
-  obtain ⟨Q, -, hQ⟩ := Subsemiring.IsPreordering.sumSq.exists_le_isOrdering (K := F)
+  obtain ⟨Q, -, hQ⟩ := (Subsemiring.IsPreordering.sumSq F).exists_le_isOrdering
   exact ⟨⟨Q, hQ⟩⟩
 
 /-- A field has no ordering exactly when `-1` is a sum of squares. -/
@@ -435,7 +435,7 @@ instance : Unique (OrderingSpace R) where
         have hs : (Subsemiring.sumSq R).IsSpanning := Subsemiring.isSpanning_def.mpr fun a ↦
           (IsRealClosed.isSquare_or_isSquare_neg a).imp (by simpa using ·.isSumSq)
             (by simpa using ·.isSumSq)
-        exact Subsemiring.IsPreordering.sumSq.isOrdering_of_isSpanning hs }
+        exact (Subsemiring.IsPreordering.sumSq R).isOrdering_of_isSpanning hs }
   uniq P := (eq_of_cone_le P.isPreordering.sumSq_le).symm
 
 end IsRealClosed

@@ -34,6 +34,10 @@ already supplies the unit needed to cancel the mutated coordinate, so mutating t
 direction recovers the seed. Reversal of the selected polynomial matches its reflected
 coefficients with the original exchange terms one by one.
 
+Admitted mutations also lift back along injective local ambient algebra homomorphisms and along
+morphisms of coefficient systems (`IsMutation.exists_of_map_of_isLocalHom`,
+`IsMutation.exists_of_mapCoefficients`).
+
 ## References
 
 * A. Berenstein and A. Zelevinsky, *Quantum cluster algebras*, Advances in Mathematics
@@ -78,7 +82,8 @@ private theorem toMatrix_comp_latticeMutation (s : Seed c row u B) (k : K) :
   rw [LinearMap.BilinForm.toMatrix_comp Finsupp.basisSingleOne Finsupp.basisSingleOne]
   simp only [← formMatrix_def, toMatrix_latticeMutation, formMutation_def]
 
-private theorem mutation_form (h : s.IsMutation k t) :
+/-- The target form is the source form pulled back along the positive lattice mutation. -/
+theorem IsMutation.form_eq_comp_latticeMutation (h : s.IsMutation k t) :
     t.form = s.form.comp (latticeMutation row s.state.exchange.matrix k 1)
       (latticeMutation row s.state.exchange.matrix k 1) := by
   apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
@@ -94,7 +99,7 @@ private theorem comp_latticeMutation_apply_of_apply_eq_zero (s : Seed c row u B)
 
 private theorem mutation_form_off (h : s.IsMutation k t) {a b : I →₀ ℤ}
     (ha : a (row k) = 0) (hb : b (row k) = 0) : t.form a b = s.form a b := by
-  rw [mutation_form h]
+  rw [h.form_eq_comp_latticeMutation]
   exact comp_latticeMutation_apply_of_apply_eq_zero s k ha hb
 
 /-- Seed mutation fixes every normalized monomial whose exponent avoids the changed coordinate. -/
@@ -123,6 +128,15 @@ theorem IsMutation.monomial_eq_of_apply_eq_zero (h : s.IsMutation k t) {a : I �
       exact hrow ▸ ha
   have hmon := congrArg (fun M ↦ M.monomial b) hh
   simpa only [BasedChart.comap_monomial, f, Finsupp.lmapDomain_apply, hb] using hmon
+
+/-- Seed mutation fixes the chart subalgebra on any set of exponents vanishing at the mutated
+coordinate. -/
+theorem IsMutation.subalgebra_eq_of_apply_eq_zero (h : s.IsMutation k t)
+    {E : Type*} [SetLike E (I →₀ ℤ)] (N : E) (hN : ∀ a ∈ N, a (row k) = 0) :
+    t.chart.subalgebra N = s.chart.subalgebra N := by
+  rw [BasedChart.subalgebra_eq_adjoin, BasedChart.subalgebra_eq_adjoin]
+  congr 1
+  exact Set.image_congr fun a ha ↦ congrArg Units.val (h.monomial_eq_of_apply_eq_zero (hN a ha))
 
 /-- Mutation in direction `k` leaves the exchange element in direction `j ≠ k` unchanged
 when the corresponding matrix entry is zero. -/
@@ -189,7 +203,7 @@ private theorem mutation_numerator_pair (h : s.IsMutation k t) {l : ℕ}
   have hn : (s.state.exchangeExponent k l + Finsupp.single (row k) 1 : I →₀ ℤ)
       (row k) = 0 := by
     simp
-  rw [mutation_form h, LinearMap.BilinForm.comp_apply,
+  rw [h.form_eq_comp_latticeMutation, LinearMap.BilinForm.comp_apply,
     latticeMutation_one_apply, latticeMutation_one_apply, hn, zero_smul, add_zero,
     Finsupp.single_eq_same, one_smul, negative_matrix]
   have he : Finsupp.single (row k) 1 +
@@ -284,16 +298,26 @@ theorem exchangeElement_mul_monomial (s : Seed c row u B) (k : K) {a : I →₀ 
     smul_comm]
 
 omit [DecidableEq K] in
+/-- The right exchange numerator lies in the chart subalgebra on `N` whenever
+`N` contains all the exponents obtained by clearing the mutated coordinate. -/
+theorem exchangeElement_mul_monomial_mem_subalgebra (s : Seed c row u B) (k : K)
+    {S : Type*} [SetLike S (I →₀ ℤ)] {N : S}
+    (hN : ∀ l ∈ Finset.range ((s.state.polynomial k).degree + 1),
+      s.state.exchangeExponent k l + Finsupp.single (row k) 1 ∈ N) :
+    s.exchangeElement k * s.chart.monomial (Finsupp.single (row k) 1) ∈ s.chart.subalgebra N := by
+  rw [exchangeElement_def, Finset.sum_mul]
+  refine Subalgebra.sum_mem _ fun l hl ↦ ?_
+  rw [smul_mul_assoc, BasedChart.val_monomial_mul]
+  exact Subalgebra.smul_mem _
+    (Subalgebra.smul_mem _ (s.chart.monomial_mem_subalgebra (hN l hl)) _) _
+
+omit [DecidableEq K] in
 private theorem unit_mul_coordinate_mem (s : Seed c row u B) (k : K)
     (hE : IsUnit (s.exchangeElement k)) :
     ((hE.unit * s.chart.monomial (Finsupp.single (row k) 1) : Bˣ) : B) ∈
       s.chart.subalgebra (Finsupp.applyAddHom (row k)).ker := by
-  rw [s.chart.mem_subalgebra_iff, Units.val_mul, IsUnit.unit_spec,
-    exchangeElement_def, Finset.sum_mul]
-  refine Submodule.sum_mem _ fun l _ ↦ ?_
-  rw [smul_mul_assoc, BasedChart.val_monomial_mul]
-  exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _
-    (Submodule.subset_span ⟨_, by simp, rfl⟩))
+  rw [Units.val_mul, IsUnit.unit_spec]
+  exact s.exchangeElement_mul_monomial_mem_subalgebra k (fun _ _ ↦ by simp)
 
 omit [DecidableEq K] in
 private theorem comp_latticeMutation_single_row_self (s : Seed c row u B) (k : K) {a : I →₀ ℤ}
@@ -480,5 +504,27 @@ theorem exists_isMutation_iff (s : Seed c row u B) (k : K) :
 theorem IsMutation.eq_mutation (h : s.IsMutation k t) :
     t = s.mutation k h.isUnit_exchangeElement :=
   h.eq (s.isMutation_mutation k _)
+
+/-- Under an injective local homomorphism, a mutation of the mapped seed lifts to a mutation
+of the source seed. -/
+theorem IsMutation.exists_of_map_of_isLocalHom {B' : Type*} [Semiring B'] [Algebra R B']
+    {f : B →ₐ[R] B'} {hf : Function.Injective f} [IsLocalHom f] {v : Seed c row u B'}
+    (h : (s.map f hf).IsMutation k v) :
+    ∃ t, t.map f hf = v ∧ s.IsMutation k t := by
+  have hu := h.isUnit_exchangeElement
+  rw [exchangeElement_map, isUnit_map_iff] at hu
+  exact ⟨s.mutation k hu, ((s.isMutation_mutation k hu).map f hf).eq h,
+    s.isMutation_mutation k hu⟩
+
+/-- A mutation of a seed transported along a morphism of coefficient systems lifts to a
+mutation of the source seed. -/
+theorem IsMutation.exists_of_mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} {g : c.Hom c'} {v : Seed c' row u B}
+    (h : (s.mapCoefficients g).IsMutation k v) :
+    ∃ t, t.mapCoefficients g = v ∧ s.IsMutation k t := by
+  have hu := h.isUnit_exchangeElement
+  rw [exchangeElement_mapCoefficients] at hu
+  exact ⟨s.mutation k hu, ((s.isMutation_mutation k hu).mapCoefficients g).eq h,
+    s.isMutation_mutation k hu⟩
 
 end TauCeti.Seed

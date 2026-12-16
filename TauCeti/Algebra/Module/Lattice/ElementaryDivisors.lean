@@ -50,7 +50,8 @@ the first, vector by vector. -/
 theorem mem_doubleCoset_diagGL_iff (b : Basis ι R L) (c : Basis ι R M)
     {g : GL ι K} (hg : (g : Matrix ι ι K) =
       (b.extendOfIsFullLattice K).toMatrix (c.extendOfIsFullLattice K)) (d : ι → Kˣ) :
-    g ∈ doubleCoset (diagGL d) (GeneralLinearGroup.map (n := ι) (algebraMap R K)).range
+    g ∈ doubleCoset (GeneralLinearGroup.diagonal d) (GeneralLinearGroup.map (n := ι) (algebraMap
+        R K)).range
         (GeneralLinearGroup.map (n := ι) (algebraMap R K)).range ↔
       ∃ (b' : Basis ι R L) (c' : Basis ι R M), ∀ i, (c' i : V) = d i • (b' i : V) := by
   let φ := GeneralLinearGroup.map (n := ι) (algebraMap R K)
@@ -65,7 +66,7 @@ theorem mem_doubleCoset_diagGL_iff (b : Basis ι R L) (c : Basis ι R M)
       exact ⟨x.map e, by ext; simp [φ, Basis.toMatrix_apply, LinearMap.toMatrix_apply]⟩
     obtain ⟨b', hb'⟩ := lift L b p
     obtain ⟨c', hc'⟩ := lift M c q⁻¹
-    have hmul : g * φ q⁻¹ = φ p * diagGL d := by simp [h, φ, mul_assoc]
+    have hmul : g * φ q⁻¹ = φ p * GeneralLinearGroup.diagonal d := by simp [h, φ, mul_assoc]
     have heq : (c'.extendOfIsFullLattice K : ι → V) =
         (b'.extendOfIsFullLattice K).unitsSMul d := by
       apply (b.extendOfIsFullLattice K).toMatrixEquiv.injective
@@ -73,10 +74,12 @@ theorem mem_doubleCoset_diagGL_iff (b : Basis ι R L) (c : Basis ι R M)
         (b.extendOfIsFullLattice K).toMatrix (c'.extendOfIsFullLattice K)
             = (g : Matrix ι ι K) * (φ q⁻¹ : GL ι K) := by
           rw [hg, ← hc', toMatrix_mul_toMatrix]
-        _ = (φ p : GL ι K) * (diagGL d : Matrix ι ι K) := congrArg Units.val hmul
+        _ = (φ p : GL ι K) * (GeneralLinearGroup.diagonal d : Matrix ι ι K) :=
+            congrArg Units.val hmul
         _ = (b.extendOfIsFullLattice K).toMatrix ((b'.extendOfIsFullLattice K).unitsSMul d) := by
           rw [← hb', ← toMatrix_mul_toMatrix _ (b'.extendOfIsFullLattice K)
-            ((b'.extendOfIsFullLattice K).unitsSMul d), toMatrix_unitsSMul, diagGL_coe,
+            ((b'.extendOfIsFullLattice K).unitsSMul d), toMatrix_unitsSMul,
+                GeneralLinearGroup.coe_diagonal_apply,
             Function.comp_def]
     exact ⟨b', c', fun i ↦ by simpa [unitsSMul_apply] using congrFun heq i⟩
   · rintro ⟨b', c', hd⟩
@@ -91,7 +94,8 @@ theorem mem_doubleCoset_diagGL_iff (b : Basis ι R L) (c : Basis ι R M)
     rw [hg, ← toMatrix_mul_toMatrix _ (c'.extendOfIsFullLattice K),
       ← toMatrix_mul_toMatrix _ (b'.extendOfIsFullLattice K) (c'.extendOfIsFullLattice K),
       toMatrix_extendOfIsFullLattice, toMatrix_extendOfIsFullLattice, heq, toMatrix_unitsSMul]
-    simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, diagGL_coe, Function.comp_def,
+    simp only [Units.val_mul, GeneralLinearGroup.val_map_apply,
+        GeneralLinearGroup.coe_diagonal_apply, Function.comp_def,
       p, q, unitOfInvertible]
 
 end Module.Basis
@@ -173,6 +177,22 @@ theorem latticeElementaryDivisors_eq_of_basis {ι : Type*} [Fintype ι] {t : R}
     ⟨ha₀, b₀, c₀, h₀⟩ ⟨Tuple.monotone_sort (a ∘ e),
       b.reindex σ.symm, c.reindex σ.symm, fun i ↦ by simpa using h (σ i)⟩
   rw [hD, heq, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+variable {L M} in
+/-- If the first lattice is spanned by a `K`-linearly independent family `v` and the second by the
+rescaled family `t ^ aᵢ • vᵢ`, then the elementary divisors are the exponents `aᵢ`. -/
+theorem latticeElementaryDivisors_eq_of_linearIndependent {ι : Type*} [Fintype ι] {v : ι → V}
+    (hv : LinearIndependent K v) (hL : span R (Set.range v) = L) {t : R} (ht : Irreducible t)
+    (a : ι → ℤ) (hM : span R (Set.range fun i ↦ algebraMap R K t ^ a i • v i) = M) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map a := by
+  subst hL hM
+  have ht₀ : algebraMap R K t ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
+  have hw : LinearIndependent K fun i ↦ algebraMap R K t ^ a i • v i := by
+    convert hv.units_smul (fun i ↦ Units.mk0 _ ht₀ ^ a i) using 1
+    ext i
+    simp [Units.smul_def]
+  exact latticeElementaryDivisors_eq_of_basis _ _ ht (.span (hv.restrict_scalars' R))
+    (.span (hw.restrict_scalars' R)) a fun i ↦ by simp [Basis.span_apply]
 
 /-- Each basis vector contributes one elementary divisor, counted with multiplicity. -/
 @[simp]

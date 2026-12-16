@@ -312,8 +312,9 @@ theorem IsInvolutiveDistribution.exists_flatChart_eventually_sub_mem [FiniteDime
   have hm0 : (m : ℕ∞ω) ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hm))
   have hDp (z : M) (hz : z ∈ e.source) :
       (D z).map (mvfderiv I (I ∘ e) z).toLinearMap ≤ W := by
-    rw [(D z).map_mvfderiv_eq_map_mfderiv (I := I) (x := z) (I ∘ e)]
-    exact (hflat z hz).le
+    rw [(D z).map_mvfderiv (I ∘ e), hflat z hz]
+    -- The identification of the tangent space of `E` with `E` is the identity map.
+    exact (Submodule.map_id W).le
   have hconst := hf.eventually_sub_mem hfd hs
     ((e.contMDiffOn_extend he).mdifferentiableOn hm0) e.open_source W.isClosed_of_finiteDimensional
     hDp hxs hxsrc

@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Comparison
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normal
 
 /-!

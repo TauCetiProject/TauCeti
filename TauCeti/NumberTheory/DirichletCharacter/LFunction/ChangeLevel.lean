@@ -30,6 +30,8 @@ requires nonprincipal characters, as in the native continuation API.
 
 `regularizedLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cpow` compares
 regularized L-functions with those of the inducing primitive characters at every point.
+`entireLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cpow` does the same for the
+entire L-functions `E_χ`.
 For principal characters `LFunctionTrivChar₁_eq_mul_prod_one_sub_prime_cpow` gives the
 comparison after the pole is removed but before dividing by `s`.
 `one_sub_rpow_pow_le_norm_prod_one_sub_mul_prime_cpow` bounds the correction from below
@@ -165,15 +167,15 @@ theorem LFunctionTrivChar₁_eq_mul_prod_one_sub_prime_cpow (N : ℕ) [NeZero N]
       LFunctionTrivChar_eq_mul_riemannZeta hs]
     ring
 
-/-- At every `s`, the regularized L-function is the regularized L-function of the inducing
-primitive character times the deleted Euler factors. This includes `s = 1` for the principal
-character. -/
-theorem regularizedLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cpow
+/-- At every `s`, the entire L-function `E_χ` of a character `χ` modulo `N` is that of the
+inducing primitive character times the deleted Euler factors at the primes dividing `N`. This
+includes `s = 1` for the principal character, where both sides have the pole removed. -/
+theorem entireLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cpow
     {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ) :
-    χ.regularizedLFunction s = χ.primitiveCharacter.regularizedLFunction s *
+    χ.entireLFunction s = χ.primitiveCharacter.entireLFunction s *
       ∏ p ∈ N.primeFactors, (1 - χ.primitiveCharacter p * (p : ℂ) ^ (-s)) := by
   obtain rfl | hχ := eq_or_ne χ 1
-  · simp only [primitiveCharacter_one, regularizedLFunction_one_apply, entireLFunction_one]
+  · simp only [primitiveCharacter_one, entireLFunction_one]
     have hunit (p : ℕ) : IsUnit (p : ZMod (1 : DirichletCharacter ℂ N).conductor) := by
       rw [conductor_one]
       exact isUnit_of_subsingleton _
@@ -182,11 +184,27 @@ theorem regularizedLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cp
       subst M
       rfl
     simp only [MulChar.one_apply (hunit _), one_mul, hlevel _ conductor_one]
-    rw [LFunctionTrivChar₁_eq_mul_prod_one_sub_prime_cpow, mul_div_right_comm]
+    exact LFunctionTrivChar₁_eq_mul_prod_one_sub_prime_cpow N s
   · have hprim : χ.primitiveCharacter ≠ 1 := mt χ.primitiveCharacter_eq_one_iff.mp hχ
-    rw [χ.regularizedLFunction_of_ne_one hχ, regularizedLFunction_of_ne_one _ hprim]
+    rw [entireLFunction_of_ne_one hχ, entireLFunction_of_ne_one hprim]
     conv_lhs => rw [← χ.changeLevel_primitiveCharacter]
     exact LFunction_changeLevel _ _ (.inl hprim)
+
+/-- At every `s`, the regularized L-function is the regularized L-function of the inducing
+primitive character times the deleted Euler factors. This includes `s = 1` for the principal
+character. -/
+theorem regularizedLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cpow
+    {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ) :
+    χ.regularizedLFunction s = χ.primitiveCharacter.regularizedLFunction s *
+      ∏ p ∈ N.primeFactors, (1 - χ.primitiveCharacter p * (p : ℂ) ^ (-s)) := by
+  obtain rfl | hχ := eq_or_ne χ 1
+  · rw [regularizedLFunction_one_apply,
+      entireLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cpow, primitiveCharacter_one,
+      regularizedLFunction_one_apply, mul_div_right_comm]
+  · have hprim : χ.primitiveCharacter ≠ 1 := mt χ.primitiveCharacter_eq_one_iff.mp hχ
+    rw [χ.regularizedLFunction_of_ne_one hχ, regularizedLFunction_of_ne_one _ hprim,
+      ← entireLFunction_of_ne_one hχ, ← entireLFunction_of_ne_one hprim]
+    exact entireLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cpow χ s
 
 /-- Raising the level multiplies `χ.LFunction` by the deleted Euler factors on a punctured
 neighbourhood of every `s : ℂ`. -/

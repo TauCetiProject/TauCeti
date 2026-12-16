@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # Base change of a monoid scheme with the base as the first factor
 
 The monoid structure on `S' ×_S G` over `S'` is transported from the monoidal pullback functor
-through pullback symmetry. Its unit is the base change of the unit section of `G`.
+through pullback symmetry. Its unit is the base change of the unit section of `G`. The morphisms
+`S'' ×_S G ⟶ S' ×_S G` induced by `S'' ⟶ S'` and the iterated base change
+`S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` are compatible with the units and the multiplications.
 -/
 
 public section
@@ -69,6 +73,19 @@ theorem baseChangeMonObj_one_left_snd :
     η[Over.mk (pullback.fst g G.hom)].left ≫ pullback.snd g G.hom = g ≫ η[G].left :=
   baseChangeSection_snd G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk g)
 
+/-- The unit on `S' ×_S G` is a section of the projection to `S'`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMonObj_one_left_fst :
+    η[Over.mk (pullback.fst g G.hom)].left ≫ pullback.fst g G.hom = 𝟙 S' :=
+  baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk g)
+
+/-- The multiplication on `S' ×_S G` lies over `S'`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMonObj_mul_left_fst :
+    μ[Over.mk (pullback.fst g G.hom)].left ≫ pullback.fst g G.hom =
+      pullback.fst (pullback.fst g G.hom) (pullback.fst g G.hom) ≫ pullback.fst g G.hom :=
+  Over.w μ[Over.mk (pullback.fst g G.hom)]
+
 /-- The multiplication on `S' ×_S G` projects to the multiplication on `G`
 applied to the projections of both inputs. -/
 @[reassoc (attr := simp)]
@@ -92,6 +109,132 @@ theorem baseChangeMonObj_mul_left_snd :
   · simp only [Category.assoc, Over.μ_pullback_left_fst_snd, Over.tensorHom_left,
       pullback.map, pullback.lift_snd, pullback.lift_snd_assoc, Over.mk_hom,
       Over.isoMk_inv_left, pullbackSymmetry_inv_comp_fst]
+
+/-- The point of `G` underlying a product of points of `S' ×_S G` is the product of the
+underlying points. -/
+@[simp]
+theorem baseChangePointToBase_mul {T : Over S'} (x y : T ⟶ Over.mk (pullback.fst g G.hom)) :
+    baseChangePointToBase G.hom g (x * y) =
+      HMul.hMul (α := (Over.map g).obj T ⟶ G) (β := (Over.map g).obj T ⟶ G)
+        (baseChangePointToBase G.hom g x) (baseChangePointToBase G.hom g y) := by
+  ext
+  simp only [baseChangePointToBase_left, Hom.mul_def, Over.comp_left, Category.assoc,
+    baseChangeMonObj_mul_left_snd, Over.lift_left]
+  rw [← Category.assoc]
+  congr 1
+  apply pullback.hom_ext <;> simp
+
+/-- The point of `G` underlying the unit point of `S' ×_S G` is the unit point. -/
+@[simp]
+theorem baseChangePointToBase_one {T : Over S'} :
+    baseChangePointToBase G.hom g (1 : T ⟶ Over.mk (pullback.fst g G.hom)) =
+      (1 : (Over.map g).obj T ⟶ G) := by
+  ext
+  simp only [baseChangePointToBase_left, Hom.one_def, Over.comp_left, Category.assoc,
+    baseChangeMonObj_one_left_snd, Over.toUnit_left, Over.map_obj_hom]
+
+/-- The left-ordered base change of a monoid-scheme homomorphism preserves the monoid laws. -/
+instance _root_.AlgebraicGeometry.Scheme.Hom.isMonHom_pullbackLeftHom {H : Over S}
+    [MonObj H] (f : G ⟶ H) [IsMonHom f] :
+    IsMonHom (Over.pullbackLeftHom g f) where
+  one_hom := by
+    apply Over.OverMorphism.ext
+    apply pullback.hom_ext
+    · simp
+    · simp [Category.assoc]
+  mul_hom := by
+    let f' := Over.pullbackLeftHom g f
+    let pG := pullback.map _ _ _ _ (pullback.snd g G.hom) (pullback.snd g G.hom) g
+      pullback.condition pullback.condition
+    let pH := pullback.map _ _ _ _ (pullback.snd g H.hom) (pullback.snd g H.hom) g
+      pullback.condition pullback.condition
+    have hproducts : pG ≫ (f ⊗ₘ f).left = (f' ⊗ₘ f').left ≫ pH := by
+      apply pullback.hom_ext <;> simp [pG, pH, f', Over.tensorHom_left]
+    have hm : μ[G].left ≫ f.left = (f ⊗ₘ f).left ≫ μ[H].left := by
+      simpa only [Over.tensorHom_left] using Over.mul_hom_left f
+    apply Over.OverMorphism.ext
+    apply pullback.hom_ext
+    · simp [Over.tensorHom_left]
+    · calc
+        _ = pG ≫ ((f ⊗ₘ f).left ≫ μ[H].left) := by
+          simpa only [Over.comp_left, Category.assoc, Over.pullbackLeftHom_left,
+            Over.pullbackLeftMap_snd, baseChangeMonObj_mul_left_snd_assoc, pG] using
+            congrArg (pG ≫ ·) hm
+        _ = _ := by
+          simpa only [Over.comp_left, Category.assoc, baseChangeMonObj_mul_left_snd, pH, f']
+            using congrArg (· ≫ μ[H].left) hproducts
+
+variable {S'' : Scheme.{u}}
+
+/-- The morphism `S'' ×_S G ⟶ S' ×_S G` induced by `b : S'' ⟶ S'` carries the unit of
+`S'' ×_S G` to that of `S' ×_S G`. -/
+@[reassoc]
+theorem baseChangeMonObj_one_left_comp_pullbackMap (b : S'' ⟶ S') :
+    η[Over.mk (pullback.fst (b ≫ g) G.hom)].left ≫
+        pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp) =
+      b ≫ η[Over.mk (pullback.fst g G.hom)].left := by
+  apply pullback.hom_ext <;> simp
+
+/-- The morphism `S'' ×_S G ⟶ S' ×_S G` induced by `b : S'' ⟶ S'` is compatible with the
+multiplications. -/
+@[reassoc]
+theorem baseChangeMonObj_mul_left_comp_pullbackMap (b : S'' ⟶ S') :
+    μ[Over.mk (pullback.fst (b ≫ g) G.hom)].left ≫
+        pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp) =
+      pullback.map (pullback.fst (b ≫ g) G.hom) (pullback.fst (b ≫ g) G.hom)
+          (pullback.fst g G.hom) (pullback.fst g G.hom)
+          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp))
+          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp)) b
+          (by simp) (by simp) ≫
+        μ[Over.mk (pullback.fst g G.hom)].left := by
+  apply pullback.hom_ext
+  · simp
+  · simp only [Category.assoc, pullback.lift_snd, Category.comp_id]
+    rw [baseChangeMonObj_mul_left_snd, baseChangeMonObj_mul_left_snd, ← Category.assoc]
+    congr 1
+    apply pullback.hom_ext <;> simp
+
+/-- The iterated base change `S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` carries the unit to the
+unit. -/
+@[reassoc]
+theorem baseChangeMonObj_one_left_comp_pullbackRightPullbackFstIso_hom (t : S'' ⟶ S') :
+    η[Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)].left ≫
+        (pullbackRightPullbackFstIso g G.hom t).hom =
+      η[Over.mk (pullback.fst (t ≫ g) G.hom)].left := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, pullbackRightPullbackFstIso_hom_fst]
+    exact (baseChangeMonObj_one_left_fst (G := Over.mk (pullback.fst g G.hom)) t).trans
+      (baseChangeMonObj_one_left_fst (t ≫ g)).symm
+  · have h := baseChangeMonObj_one_left_snd (G := Over.mk (pullback.fst g G.hom)) t
+    dsimp only [Over.mk_hom] at h
+    rw [Category.assoc, pullbackRightPullbackFstIso_hom_snd, reassoc_of% h]
+    simp
+
+/-- The iterated base change `S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` is compatible with the
+multiplications. -/
+@[reassoc]
+theorem baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom (t : S'' ⟶ S') :
+    μ[Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)].left ≫
+        (pullbackRightPullbackFstIso g G.hom t).hom =
+      pullback.map (pullback.fst t (pullback.fst g G.hom)) (pullback.fst t (pullback.fst g G.hom))
+          (pullback.fst (t ≫ g) G.hom) (pullback.fst (t ≫ g) G.hom)
+          (pullbackRightPullbackFstIso g G.hom t).hom (pullbackRightPullbackFstIso g G.hom t).hom
+          (𝟙 S'') (by simp) (by simp) ≫
+        μ[Over.mk (pullback.fst (t ≫ g) G.hom)].left := by
+  -- The projection lemmas for `S'' ×_{S'} (S' ×_S G)` mention `(Over.mk _).hom`, which `rw`
+  -- does not match against the plain projection.
+  have h₁ := baseChangeMonObj_mul_left_fst (G := Over.mk (pullback.fst g G.hom)) t
+  have h₂ := baseChangeMonObj_mul_left_snd (G := Over.mk (pullback.fst g G.hom)) t
+  dsimp only [Over.mk_hom] at h₁ h₂
+  apply pullback.hom_ext
+  · rw [Category.assoc, pullbackRightPullbackFstIso_hom_fst, Category.assoc,
+      baseChangeMonObj_mul_left_fst (t ≫ g), h₁]
+    simp
+  · rw [Category.assoc, pullbackRightPullbackFstIso_hom_snd, Category.assoc,
+      baseChangeMonObj_mul_left_snd (t ≫ g), reassoc_of% h₂, baseChangeMonObj_mul_left_snd,
+      ← Category.assoc, ← Category.assoc]
+    congr 1
+    apply pullback.hom_ext <;> simp
 
 end
 

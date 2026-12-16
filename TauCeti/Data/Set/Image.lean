@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Image
+import Mathlib.Data.Quot
 
 /-!
 # Images of sets under compositions
 
 This file contains elementary lemmas about images of sets under composed functions, about
 preimages under an injective function of the range of a composition or of a single value, and
-about the smallest set stable under an involution containing a given set.
+about the smallest set stable under an involution containing a given set. A set disjoint from its
+preimage under an involution extends to a set that meets every two-element orbit exactly once
+(`Function.Involutive.exists_superset_disjoint_preimage`).
 -/
 
 public section
@@ -69,5 +72,52 @@ theorem disjoint_union_preimage (hf : Involutive f) {s t : Set α}
     (h : Disjoint (s ∪ f ⁻¹' s) t) : Disjoint s (t ∪ f ⁻¹' t) :=
   disjoint_union_right.2 ⟨disjoint_of_subset_left subset_union_left h,
     disjoint_left.2 fun x hx hfx ↦ disjoint_left.1 h (Or.inr (by rwa [mem_preimage, hf x])) hfx⟩
+
+/-- **Extending a partial transversal of an involution.** If `S` is disjoint from `f ⁻¹' S`, it
+lies in a set `T` disjoint from `f ⁻¹' T` such that every point outside `T ∪ f ⁻¹' T` is fixed
+by `f`; that is, `T` holds one point of every orbit `{a, f a}` with `f a ≠ a`. -/
+theorem exists_superset_disjoint_preimage (hf : Involutive f) {S : Set α}
+    (hS : Disjoint S (f ⁻¹' S)) :
+    ∃ T, S ⊆ T ∧ Disjoint T (f ⁻¹' T) ∧ ∀ a ∉ T ∪ f ⁻¹' T, f a = a := by
+  -- `r a` is a chosen representative of the orbit `{a, f a}`.
+  let s : Setoid α := ⟨fun a b ↦ b = a ∨ b = f a, ⟨fun _ ↦ .inl rfl,
+    fun {a b} h ↦ h.elim (fun h ↦ .inl h.symm) fun h ↦ .inr (by rw [h, hf]),
+    fun {a b c} hab hbc ↦ by rcases hab with rfl | rfl <;> rcases hbc with rfl | rfl <;>
+      simp [hf _]⟩⟩
+  let r : α → α := fun a ↦ (Quotient.mk s a).out
+  have hr (a : α) : r a = a ∨ r a = f a := (Quotient.mk_out (s := s) a).imp Eq.symm
+    fun h ↦ ((congrArg f h).trans (hf _)).symm
+  have hrf (a : α) : r (f a) = r a :=
+    (congrArg Quotient.out (Quotient.sound (s := s) (Or.inr rfl : f a = a ∨ f a = f a))).symm
+  have hS' (a : α) : a ∈ S → f a ∉ S := fun h h' ↦ Set.disjoint_left.mp hS h h'
+  -- `a` is in `T` when it is in `S`, or when neither `a` nor `f a` is and `a` represents its orbit.
+  refine ⟨{a | f a ≠ a ∧ (a ∈ S ∨ f a ∉ S ∧ r a = a)},
+    fun a ha ↦ ⟨fun h ↦ hS' a ha (by rwa [h]), .inl ha⟩,
+    Set.disjoint_left.mpr fun a ha hfa ↦ ?_, fun a ha ↦ ?_⟩
+  · simp only [Set.mem_preimage, Set.mem_ofPred_eq, hf a] at ha hfa
+    have := hrf a
+    have := hS' a
+    have := hS' (f a)
+    rw [hf a] at this
+    grind
+  · by_contra h
+    simp only [Set.mem_union, Set.mem_preimage, Set.mem_ofPred_eq, hf a] at ha
+    have := hr a
+    have := hrf a
+    have := hS' a
+    have := hS' (f a)
+    rw [hf a] at this
+    grind
+
+/-- For an involution `f`, the union of `{a}` with its preimage under `f` is `{a, f a}`. -/
+theorem singleton_union_preimage (hf : Involutive f) (a : α) :
+    ({a} ∪ f ⁻¹' {a} : Set α) = {a, f a} := by
+  rw [← hf.image_eq_preimage_symm, Set.image_singleton, Set.singleton_union]
+
+/-- For an involution `f`, if `a ∉ s ∪ f ⁻¹' s`, then `{a, f a} ⊆ (s ∪ f ⁻¹' s)ᶜ`. -/
+theorem pair_subset_compl_union_preimage (hf : Involutive f) {s : Set α} {a : α}
+    (ha : a ∉ s ∪ f ⁻¹' s) : ({a, f a} : Set α) ⊆ (s ∪ f ⁻¹' s)ᶜ :=
+  Set.pair_subset ha fun h ↦
+    ha (by rwa [← mem_preimage, hf.preimage_union_preimage s] at h)
 
 end Function.Involutive

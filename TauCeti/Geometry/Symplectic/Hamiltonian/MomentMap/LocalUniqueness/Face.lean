@@ -53,10 +53,10 @@ agree. Then:
 These are the comparisons of the linear data at two points over the same point of a face of the
 polytope, the first step of the local models over the faces in the uniqueness half of Delzant's
 classification. At a vertex the stabilizer is the whole group and the comparison of the weights is
-`TauCeti.SmoothTwoForm.IsMomentMap.exists_partialDiffeomorph_of_convexHull_range_eventuallyEq`;
-over the interior of the polytope the stabilizer is trivial
-(`exists_partialDiffeomorph_of_mem_interior_convexHull_range`, in the namespace
-`TauCeti.SmoothTwoForm.HamiltonianTorusData`).
+`TauCeti.SmoothTwoForm.IsMomentMap.exists_partialDiffeomorph_of_convexHull_range_eventuallyEq`.
+The local model at every point of the polytope, which combines these comparisons, is
+`exists_partialDiffeomorph_of_convexHull_range_eventuallyEq`, in the namespace
+`TauCeti.SmoothTwoForm.HamiltonianTorusData`.
 
 ## Main results
 

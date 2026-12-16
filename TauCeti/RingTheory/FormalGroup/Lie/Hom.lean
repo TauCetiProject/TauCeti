@@ -5,7 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.FormalGroup.Lie.Basic
+public import TauCeti.RingTheory.FormalGroup.Lie.AddInv
 
 /-!
 # Homomorphisms of formal Lie groups
@@ -17,7 +17,11 @@ to compare maps coordinatewise. `FormalLieGroup.Hom.instAddCommMonoid` uses subs
 into the codomain law for pointwise addition and the all-zero tuple for zero.
 Composition preserves both in each argument, as shown by `FormalLieGroup.Hom.add_comp`,
 `FormalLieGroup.Hom.comp_add`, `FormalLieGroup.Hom.zero_comp`, and
-`FormalLieGroup.Hom.comp_zero`.
+`FormalLieGroup.Hom.comp_zero`. Substitution into the formal inverse
+`FormalLieGroup.addInvX` of the codomain negates homomorphisms, and
+`FormalLieGroup.Hom.instAddCommGroup` makes `Hom F G` an additive commutative group;
+composition commutes with negation in each argument (`FormalLieGroup.Hom.neg_comp`,
+`FormalLieGroup.Hom.comp_neg`).
 
 ## References
 
@@ -249,6 +253,65 @@ theorem comp_zero {F G H : FormalLieGroup R} (h : Hom G H) : h.comp (0 : Hom F G
   intro i
   simp only [comp_toPowerSeries, toPowerSeries_zero, ← Pi.zero_def]
   exact subst_zero_of_constantCoeff_zero (h.constantCoeff_eq_zero i)
+
+/-- The negation of `f`, obtained by substituting `f` into the formal inverse of the codomain.
+It is a homomorphism because the formal inverse is additive
+(`FormalLieGroup.subst_addInvX_law_subst`). -/
+noncomputable instance : Neg (Hom F G) where
+  neg f := {
+    toPowerSeries i := (G.addInvX i).subst f.toPowerSeries
+    constantCoeff_eq_zero i :=
+      constantCoeff_subst_eq_zero f.hasSubst f.constantCoeff_eq_zero (G.constantCoeff_addInvX i)
+    map_law i := by
+      rw [subst_comp_subst_apply f.hasSubst F.hasSubst_law]
+      simp only [f.map_law]
+      rw [G.subst_addInvX_law_subst (f.hasSubst.rename Sum.inl) (f.hasSubst.rename Sum.inr)]
+      simp only [rename_subst _ _ f.hasSubst] }
+
+/-- The coordinates of `-f` are obtained by substituting `f` into the formal inverse. -/
+@[simp]
+theorem toPowerSeries_neg (f : Hom F G) :
+    (-f).toPowerSeries = fun i ↦ (G.addInvX i).subst f.toPowerSeries :=
+  by rfl
+
+/-- The coordinates of the negated identity are the formal inverse. -/
+theorem toPowerSeries_neg_id (F : FormalLieGroup R) : (-id F).toPowerSeries = F.addInvX := by
+  simp only [toPowerSeries_neg, id_toPowerSeries, subst_self, id_eq]
+
+/-- The codomain law and its formal inverse make `Hom F G` an additive commutative group. -/
+noncomputable instance instAddCommGroup : AddCommGroup (Hom F G) where
+  __ := instAddCommMonoid
+  neg_add_cancel f := ext fun i ↦ by
+    simpa only [toPowerSeries_add, toPowerSeries_neg, toPowerSeries_zero] using
+      G.subst_addInvX_self_eq_zero f.hasSubst i
+  zsmul := zsmulRec
+
+/-- The coordinates of `f - g` substitute `f` and the negation of `g` into the codomain law. -/
+@[simp]
+theorem toPowerSeries_sub (f g : Hom F G) :
+    (f - g).toPowerSeries = fun i ↦
+      (G.law i).subst (Sum.elim f.toPowerSeries fun j ↦ (G.addInvX j).subst g.toPowerSeries) := by
+  rw [sub_eq_add_neg, toPowerSeries_add, toPowerSeries_neg]
+
+/-- Composition commutes with negation of its outer homomorphism. -/
+@[simp]
+theorem neg_comp (g : Hom G H) (f : Hom F G) : (-g).comp f = -g.comp f :=
+  eq_neg_of_add_eq_zero_left (by rw [← add_comp, neg_add_cancel, zero_comp])
+
+/-- Composition commutes with negation of its inner homomorphism. -/
+@[simp]
+theorem comp_neg (h : Hom G H) (f : Hom F G) : h.comp (-f) = -h.comp f :=
+  eq_neg_of_add_eq_zero_left (by rw [← comp_add, neg_add_cancel, comp_zero])
+
+/-- Composition distributes over subtraction in its outer homomorphism. -/
+theorem sub_comp (g₁ g₂ : Hom G H) (f : Hom F G) :
+    (g₁ - g₂).comp f = g₁.comp f - g₂.comp f := by
+  rw [sub_eq_add_neg, add_comp, neg_comp, ← sub_eq_add_neg]
+
+/-- Composition distributes over subtraction in its inner homomorphism. -/
+theorem comp_sub (h : Hom G H) (f₁ f₂ : Hom F G) :
+    h.comp (f₁ - f₂) = h.comp f₁ - h.comp f₂ := by
+  rw [sub_eq_add_neg, comp_add, comp_neg, ← sub_eq_add_neg]
 
 end Hom
 

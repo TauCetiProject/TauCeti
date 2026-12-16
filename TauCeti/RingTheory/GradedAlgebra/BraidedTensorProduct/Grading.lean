@@ -691,13 +691,13 @@ variable {R : Type uR} {G : Type uG} {A : Type uA} {B : Type uB} {A' B' : Type*}
 `g` is `ker f ⊗ B + A ⊗ ker g`. -/
 theorem restrictScalars_ker_mapGraded {f : 𝒜 →ₐᵍ[R] 𝒜'} {g : ℬ →ₐᵍ[R] ℬ'}
     (hf : Function.Surjective f) (hg : Function.Surjective g) :
-    (RingHom.ker (mapGraded χ f g)).restrictScalars R =
+    (RingHom.ker (mapGraded χ f g : _ →+* BraidedTensorProduct R 𝒜' ℬ' χ)).restrictScalars R =
       Submodule.map₂ (tmulBilinear 𝒜 ℬ χ) (LinearMap.ker f.toAlgHom.toLinearMap) ⊤ ⊔
         Submodule.map₂ (tmulBilinear 𝒜 ℬ χ) ⊤ (LinearMap.ker g.toAlgHom.toLinearMap) := by
   rw [← restrictScalars_ker_map χ hf hg]
   ext x
-  simp only [Submodule.restrictScalars_mem, RingHom.mem_ker, ← GradedAlgHom.coe_toAlgHom,
-    mapGraded_toAlgHom]
+  simp only [Submodule.restrictScalars_mem, RingHom.mem_ker, RingHom.coe_coe,
+    ← GradedAlgHom.coe_toAlgHom, mapGraded_toAlgHom]
 
 end KerMapGraded
 

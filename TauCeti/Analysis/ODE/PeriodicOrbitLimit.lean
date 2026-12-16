@@ -141,8 +141,9 @@ every continuous vector field that agrees with `X` along `x`
 of `u` converge uniformly to a solution `x` and the derivatives of `u` to the derivative of the map
 `(s, t) ↦ x(t)` (`TauCeti.tendstoUniformlyOn_sliceDefect_of_fderiv`), and it vanishes far along
 an end where `u` agrees near every point with the map `(s, t) ↦ x(t)`
-(`TauCeti.tendstoUniformly_and_sliceDefect_of_eventuallyEq`), as the interpolating cylinder
-`TauCeti.loopInterpolation x x'` between two solutions does at both ends
+(`TauCeti.tendstoUniformly_and_sliceDefect_of_eventuallyEq`; in particular where `u` is that map
+beyond a height, `TauCeti.tendstoUniformly_and_sliceDefect_of_forall_le_eq`), as the interpolating
+cylinder `TauCeti.loopInterpolation x x'` between two solutions does at both ends
 (`TauCeti.tendstoUniformlyOn_loopInterpolation`). These are the asymptotics
 along which the linearized Floer operator is deformed. The defect at a point only depends on the
 germ of the map there (`Filter.EventuallyEq.sliceDefect_eq`), so the defect condition read through
@@ -224,6 +225,19 @@ theorem tendstoUniformly_and_sliceDefect_of_eventuallyEq {l : Filter ℝ} {x : �
     tendstoUniformlyOn_univ.1 <| (tendstoUniformlyOn_const 0 l univ).congr
       (hu.mono fun _ hs t _ ↦ (sliceDefect_eq_zero_of_eventuallyEq (hx t) (hs t)).symm)⟩
 
+/-- A map which beyond the height `T` is the map `(s, t) ↦ x(t)` constant in `s`, along a solution
+of `x' = X(t, x)`, has loops converging uniformly to `x` as `s → ∞`, with slice defects tending
+uniformly to zero. -/
+theorem tendstoUniformly_and_sliceDefect_of_forall_le_eq {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (X t (x t)) t) {T : ℝ} (hu : ∀ z : ℝ × ℝ, T ≤ z.1 → u z = x z.2) :
+    TendstoUniformly (fun s t ↦ u (s, t)) x atTop ∧
+      TendstoUniformly (fun s t ↦ sliceDefect X u (s, t)) 0 atTop :=
+  tendstoUniformly_and_sliceDefect_of_eventuallyEq hx
+    ((eventually_gt_atTop T).mono fun s hs t ↦ by
+      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds (x := (s, t)) hs]
+        with w hw
+      exact hu w hw.le)
+
 /-- The interpolating cylinder from `x` to `x'` has loops converging uniformly to `x` at `-∞` and
 to `x'` at `+∞`, with slice defects for the vector fields of `x` and `x'` tending uniformly to
 zero there. -/
@@ -255,6 +269,17 @@ theorem tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq {φ : ℝ × ℝ →
   hδ.congr ((eventually_gt_atTop a).mono fun s hs t _ ↦
     have h : v ∘ φ =ᶠ[𝓝 (s, t)] u ∘ φ := (hvu (s, t) hs).comp_tendsto hφ.continuousAt
     h.sliceDefect_eq.symm)
+
+/-- A map that is constant `x` near the image under a continuous map `φ` of every point `(s, t)`
+with `s > a`, where the constant `x` solves `x' = X(t, x)`, has loops `t ↦ u(φ(s, t))` converging
+uniformly to `x` as `s → ∞`, with the slice defects of `u ∘ φ` tending uniformly to zero. -/
+theorem tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const {x : V}
+    (hx : ∀ t, HasDerivAt (fun _ ↦ x) (X t x) t) {φ : ℝ × ℝ → ℝ × ℝ} (hφ : Continuous φ)
+    (hu : ∀ ζ : ℝ × ℝ, a < ζ.1 → u =ᶠ[𝓝 (φ ζ)] fun _ ↦ x) :
+    TendstoUniformly (fun s t ↦ u (φ (s, t))) (fun _ ↦ x) atTop ∧
+      TendstoUniformly (fun s t ↦ sliceDefect X (u ∘ φ) (s, t)) 0 atTop :=
+  tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := u ∘ φ) hx
+    ((eventually_gt_atTop a).mono fun s hs t ↦ (hu (s, t) hs).comp_tendsto hφ.continuousAt)
 
 /-- The defect of a map that is `C¹` on an open set `U` is continuous on `U`, for a continuous
 vector field. -/

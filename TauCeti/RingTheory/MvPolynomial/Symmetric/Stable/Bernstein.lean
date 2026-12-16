@@ -122,7 +122,7 @@ private noncomputable def skewEsymmSeries :
     rcases eq_or_ne c 0 with rfl | hc
     · simp
     · simp only [hc, ↓reduceIte]
-      rw [← of_stableSymmetricOne, skew_of_of_eq_zero_of_lt (by omega)]
+      rw [← of_stableSymmetricOne, skew_of_of_eq_zero_of_lt _ _ (by omega)]
   map_mul' g g' := PowerSeries.ext fun c => by
     let 𝓡 : Coalgebra.Repr R (of _ c (stableEsymm R c) : SymmetricFunction R) (ℕ × ℕ) :=
       { index := antidiagonal c
@@ -230,7 +230,7 @@ private theorem exists_bernstein_apply_eq_sum (m : ℤ) (x : SymmetricFunction R
     rw [bernstein, ← lof_eq_of R, toModule_lof, LinearMap.sum_apply]
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, lof_eq_of]
     refine Finset.sum_subset (Finset.range_subset_range.mpr hM') fun i _ hi => ?_
-    rw [skew_of_of_eq_zero_of_lt (by simpa using hi), mul_zero]
+    rw [skew_of_of_eq_zero_of_lt _ _ (by simpa using hi), mul_zero]
   | add x y hx hy =>
     obtain ⟨M, hM⟩ := hx
     obtain ⟨N, hN⟩ := hy

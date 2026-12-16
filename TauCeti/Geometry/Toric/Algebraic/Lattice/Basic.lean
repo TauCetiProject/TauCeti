@@ -17,7 +17,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.LinearAlgebra.Dual.Basic
-import TauCeti.LinearAlgebra.Basis.NonnegRepr
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.Topology.DiscreteSubset
@@ -138,6 +138,12 @@ theorem isIntegralLattice_iff :
   refine ⟨fun h ↦ ⟨h.free, h.finite, h.isBaseChange.equiv, fun n ↦ by simp⟩, ?_⟩
   rintro ⟨hfree, hfinite, e, he⟩
   exact ⟨hfree, hfinite, IsBaseChange.of_equiv e he⟩
+
+/-- The canonical map `n ↦ 1 ⊗ₜ n` into `ℝ ⊗[ℤ] N` is an integral lattice. -/
+theorem isIntegralLattice_mk_one [Module.Free ℤ N] [Module.Finite ℤ N] :
+    IsIntegralLattice (TensorProduct.mk ℤ ℝ N 1).toAddMonoidHom :=
+  isIntegralLattice_iff.mpr
+    ⟨inferInstance, inferInstance, LinearEquiv.refl ℝ (ℝ ⊗[ℤ] N), fun _ ↦ rfl⟩
 
 /-- An integral basis of `N` whose image under `i` is a real basis of `V` exhibits `i` as an
 integral lattice. -/
@@ -343,6 +349,17 @@ theorem IsIntegralLattice.ker_realCharacter_apply_smul_sub_apply_smul (h : IsInt
       (h.realCharacter f).ker ⊓ (h.realCharacter g).ker ⊔ ℝ ∙ i v := by
   simpa only [map_sub, map_zsmul, h.realCharacter_apply, ← Int.cast_smul_eq_zsmul ℝ] using
     LinearMap.ker_apply_smul_sub_apply_smul (h.realCharacter f) (h.realCharacter g) hv
+
+/-- Contracting integral characters with independent real extensions at a lattice vector
+outside their common real kernel gives a nonzero character. -/
+theorem IsIntegralLattice.apply_smul_sub_apply_smul_ne_zero (h : IsIntegralLattice i)
+    (f g : N →+ ℤ) (hind : LinearIndependent ℝ ![h.realCharacter f, h.realCharacter g]) {v : N}
+    (hv : i v ∉ (h.realCharacter f).ker ⊓ (h.realCharacter g).ker) :
+    f v • g - g v • f ≠ 0 := by
+  intro he
+  apply LinearMap.apply_smul_sub_apply_smul_ne_zero (h.realCharacter f) (h.realCharacter g) hind hv
+  simpa only [map_sub, map_zsmul, map_zero, h.realCharacter_apply, ← Int.cast_smul_eq_zsmul ℝ] using
+    congrArg h.realCharacter he
 
 /-- A real-linear functional agreeing with an integral character on lattice points is *the* real
 extension of that character. -/

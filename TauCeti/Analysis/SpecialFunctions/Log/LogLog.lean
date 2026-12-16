@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
@@ -23,6 +24,11 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
 * `TauCeti.strictMonoOn_mul_log_log`: `x ↦ x * log (log x)` is strictly increasing on `(1, ∞)`;
 * `TauCeti.monotone_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` is monotone on `ℕ`;
 * `TauCeti.tendsto_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` tends to infinity;
+* `TauCeti.monotoneOn_div_log_log` and `TauCeti.tendsto_div_log_log_atTop`: the function
+  `x ↦ x / log (log x)`, whose square root is the scale of the bounds on the summands in the law
+  of the iterated logarithm, is monotone on `[exp (exp 1), ∞)` and tends to infinity;
+* `TauCeti.eventually_forall_lt_div_log_log_le`: eventually, `k / log (log k) ≤ n / log (log n)`
+  for every `k < n`;
 * `TauCeti.eventually_inv_sqrt_mul_log_log_le`: eventually, `(√((k + 1) * log (log (k + 1))))⁻¹`
   is at most four times the increment of the level `√(k / log (log k))` from `k` to `k + 1`.
   These are the truncation levels of the Hartman–Wintner law.
@@ -95,6 +101,63 @@ theorem tendsto_sqrt_mul_log_log :
     tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   exact tendsto_sqrt_atTop.comp
     (tendsto_natCast_atTop_atTop.atTop_mul_atTop₀ (tendsto_log_atTop.comp hlog))
+
+/-- The function `x ↦ x / log (log x)` is monotone on `[exp (exp 1), ∞)`, where
+`log x * log (log x) ≥ 1`, so that its derivative `(log (log x) - 1 / log x) / log (log x) ^ 2` is
+nonnegative. -/
+theorem monotoneOn_div_log_log :
+    MonotoneOn (fun x : ℝ ↦ x / log (log x)) (Set.Ici (exp (exp 1))) := by
+  intro x hx y hy hxy
+  simp only [Set.mem_Ici] at hx hy
+  have hx0 : 0 < x := (exp_pos _).trans_le hx
+  have hlx : exp 1 ≤ log x := by rwa [le_log_iff_exp_le hx0]
+  have hlx0 : 0 < log x := (exp_pos 1).trans_le hlx
+  have hLx : 1 ≤ log (log x) := by rwa [le_log_iff_exp_le hlx0]
+  have hly0 : 0 < log y := hlx0.trans_le (log_le_log hx0 hxy)
+  have hLy : 1 ≤ log (log y) := hLx.trans (log_le_log hlx0 (log_le_log hx0 hxy))
+  -- `log (log y) - log (log x) ≤ (y - x) / (x * log x)`, by `log t ≤ t - 1` twice.
+  have h1 : log (log y) - log (log x) ≤ (log y - log x) / log x := by
+    rw [← log_div hly0.ne' hlx0.ne', sub_div, div_self hlx0.ne']
+    exact log_le_sub_one_of_pos (div_pos hly0 hlx0)
+  have h2 : log y - log x ≤ (y - x) / x := by
+    rw [← log_div (hx0.trans_le hxy).ne' hx0.ne', sub_div, div_self hx0.ne']
+    exact log_le_sub_one_of_pos (div_pos (hx0.trans_le hxy) hx0)
+  have h3 : x * (log (log y) - log (log x)) ≤ (y - x) * log (log x) := by
+    calc x * (log (log y) - log (log x)) ≤ x * ((y - x) / x / log x) :=
+          mul_le_mul_of_nonneg_left (h1.trans (div_le_div_of_nonneg_right h2 hlx0.le)) hx0.le
+      _ = (y - x) / log x := by field_simp
+      _ ≤ (y - x) * 1 := div_le_of_le_mul₀ hlx0.le (by linarith) (by
+          nlinarith [one_le_exp (zero_le_one' ℝ), add_one_le_exp (1 : ℝ)])
+      _ ≤ (y - x) * log (log x) := mul_le_mul_of_nonneg_left hLx (by linarith)
+  dsimp only
+  rw [div_le_div_iff₀ (by linarith) (by linarith)]
+  linarith
+
+/-- The function `x ↦ x / log (log x)` tends to infinity: it is at least `x / log x` once
+`log (log x) > 0`. -/
+theorem tendsto_div_log_log_atTop : Tendsto (fun x : ℝ ↦ x / log (log x)) atTop atTop := by
+  refine tendsto_atTop_mono' atTop ?_ TauCeti.Real.tendsto_div_log_atTop
+  filter_upwards [(tendsto_log_atTop.comp tendsto_log_atTop).eventually_gt_atTop 0,
+    eventually_gt_atTop 1] with x hL hx
+  exact div_le_div_of_nonneg_left (by linarith) hL
+    ((log_le_sub_one_of_pos (log_pos hx)).trans (by linarith))
+
+/-- Eventually in `n`, every `k < n` has `k / log (log k) ≤ n / log (log n)`: the running maximum
+of `k / log (log k)` is eventually attained at the current index, although the function is not
+monotone on small `k`. -/
+theorem eventually_forall_lt_div_log_log_le :
+    ∀ᶠ n : ℕ in atTop, ∀ k < n, (k : ℝ) / log (log k) ≤ n / log (log n) := by
+  set K := ⌈exp (exp 1)⌉₊
+  set M := ∑ k ∈ Finset.range K, |(k : ℝ) / log (log k)|
+  filter_upwards [(tendsto_div_log_log_atTop.comp
+      tendsto_natCast_atTop_atTop).eventually_ge_atTop M, eventually_ge_atTop K] with n hM hK
+    k hk
+  simp only [Function.comp_apply] at hM
+  rcases lt_or_ge k K with hkK | hkK
+  · exact (le_abs_self _).trans ((Finset.single_le_sum (fun i _ ↦ abs_nonneg _)
+      (Finset.mem_range.2 hkK)).trans hM)
+  · have hcast {i : ℕ} (hi : K ≤ i) : exp (exp 1) ≤ (i : ℝ) := Nat.ceil_le.1 hi
+    exact monotoneOn_div_log_log (hcast hkK) (hcast hK) (by exact_mod_cast hk.le)
 
 /-- The reciprocal of `√((x + 1) * L')` is at most four times the increment of
 `√(x / L)` to `√((x + 1) / L')`, provided `0 < L ≤ L'` and `2 * x * (L' - L) ≤ L`. -/

@@ -21,7 +21,16 @@ Off `a`, the exponent `k` and the leading value `F a` of such a factorization ar
 (`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`); this is the analogue for
 precomposition of `ContinuousAt.eq_and_eq_of_eventuallyEq_sub_zpow_smul`. The proof cancels
 nonzero multipliers (`ContinuousLinearMap.eq_comp_lsmul_of_comp_lsmul_eq`), and precomposing with a
-nonzero multiplier does not change the range (`ContinuousLinearMap.range_comp_lsmul`).
+nonzero multiplier does not change the range (`ContinuousLinearMap.range_comp_lsmul`) or
+injectivity (`ContinuousLinearMap.injective_comp_lsmul_iff`). Off `a`,
+`F z ∘ (z - a) ^ k` is therefore injective exactly when `F z` is, with the range of `F z`
+(`ContinuousLinearMap.injective_iff_and_range_eq_of_eq_comp_lsmul_sub_pow`).
+
+The range of the leading value is therefore an invariant of the family, its leading range at `a`
+(`TauCeti.leadingRange`, computed by `TauCeti.leadingRange_eq`). Where `L` is continuous and
+nonzero at `a`, it is the range of `L a` (`TauCeti.leadingRange_eq_range`); where `L` has no such
+factorization, it is `⊥` (`TauCeti.leadingRange_eq_bot`). For the derivative of a
+pseudoholomorphic curve it is the tangent line at a critical point.
 
 ## References
 
@@ -47,6 +56,23 @@ theorem range_comp_lsmul (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c ≠ 0) :
   rw [ContinuousLinearMap.toLinearMap_comp]
   refine LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr fun w ↦ ⟨c⁻¹ * w, ?_⟩)
   simp [hc]
+
+/-- Precomposing a linear map out of `𝕜'` with multiplication by a nonzero `c` does not change
+whether it is injective. -/
+theorem injective_comp_lsmul_iff (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c ≠ 0) :
+    Function.Injective (F ∘L lsmul 𝕜 𝕜' c) ↔ Function.Injective F := by
+  rw [coe_comp]
+  exact Function.Injective.of_comp_iff' F (MulAction.bijective (Units.mk0 _ hc))
+
+/-- Off `a`, a linear map `L = F ∘ (z - a) ^ k` out of `𝕜'` is injective exactly when `F` is, and
+has the range of `F`. -/
+theorem injective_iff_and_range_eq_of_eq_comp_lsmul_sub_pow {L F : 𝕜' →L[𝕜] V} {z a : 𝕜'}
+    {k : ℕ} (h : L = F ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) (hz : z ≠ a) :
+    (Function.Injective L ↔ Function.Injective F) ∧
+      LinearMap.range (L : 𝕜' →ₗ[𝕜] V) = LinearMap.range (F : 𝕜' →ₗ[𝕜] V) := by
+  have hc : (z - a) ^ k ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hz)
+  subst h
+  exact ⟨injective_comp_lsmul_iff F hc, range_comp_lsmul F hc⟩
 
 /-- Cancelling a nonzero multiplier `c` from `F ∘ c = G ∘ (c * d)`, for linear maps `F` and `G`
 out of `𝕜'`, leaves `F = G ∘ d`. -/
@@ -93,3 +119,41 @@ theorem ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow {a : 𝕜'} [(
   rw [hval, Nat.sub_self, pow_zero]
   ext
   simp
+
+namespace TauCeti
+
+/-- The **leading range** of a family `L` of linear maps out of `𝕜'` at `a`: the range of the
+leading value `F a` of a factorization `L z = F z ∘ (z - a) ^ k` off `a`, with `F` continuous and
+nonzero at `a`. All such factorizations have the same leading value
+(`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`), so the leading range is the range of
+any one of them (`TauCeti.leadingRange_eq`); it is `⊥` when there is none
+(`TauCeti.leadingRange_eq_bot`). -/
+def leadingRange (L : 𝕜' → 𝕜' →L[𝕜] V) (a : 𝕜') : Submodule 𝕜 V :=
+  ⨆ (p : ℕ × (𝕜' → 𝕜' →L[𝕜] V)) (_ : ContinuousAt p.2 a ∧ p.2 a ≠ 0 ∧
+      L =ᶠ[𝓝[≠] a] fun z ↦ p.2 z ∘L lsmul 𝕜 𝕜' ((z - a) ^ p.1)),
+    LinearMap.range (p.2 a : 𝕜' →ₗ[𝕜] V)
+
+/-- The leading range of `L` at `a` is the range of the leading value `F a` of any factorization
+`L z = F z ∘ (z - a) ^ k` off `a` with `F` continuous and nonzero at `a`. -/
+theorem leadingRange_eq {a : 𝕜'} [(𝓝[≠] a).NeBot] {L F : 𝕜' → 𝕜' →L[𝕜] V} {k : ℕ}
+    (hF : ContinuousAt F a) (hF₀ : F a ≠ 0)
+    (hLF : L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) :
+    leadingRange L a = LinearMap.range (F a : 𝕜' →ₗ[𝕜] V) := by
+  refine le_antisymm (iSup₂_le fun p hp ↦ ?_) (le_iSup₂_of_le (k, F) ⟨hF, hF₀, hLF⟩ le_rfl)
+  rw [(hp.1.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow hF hp.2.1 hF₀ hp.2.2 hLF).2]
+
+/-- At a point where `L` is continuous and nonzero, its leading range is the range of `L a`. -/
+theorem leadingRange_eq_range {a : 𝕜'} [(𝓝[≠] a).NeBot] {L : 𝕜' → 𝕜' →L[𝕜] V}
+    (hL : ContinuousAt L a) (hL₀ : L a ≠ 0) :
+    leadingRange L a = LinearMap.range (L a : 𝕜' →ₗ[𝕜] V) :=
+  leadingRange_eq (k := 0) hL hL₀ (Eventually.of_forall fun z ↦ by ext; simp)
+
+/-- The leading range of `L` at `a` is `⊥` when `L` has no factorization `L z = F z ∘ (z - a) ^ k`
+off `a` with `F` continuous and nonzero at `a`. -/
+theorem leadingRange_eq_bot {a : 𝕜'} {L : 𝕜' → 𝕜' →L[𝕜] V}
+    (h : ∀ (k : ℕ) (F : 𝕜' → 𝕜' →L[𝕜] V), ContinuousAt F a → F a ≠ 0 →
+      ¬ L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) :
+    leadingRange L a = ⊥ :=
+  iSup₂_eq_bot.2 fun p hp ↦ (h p.1 p.2 hp.1 hp.2.1 hp.2.2).elim
+
+end TauCeti

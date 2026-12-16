@@ -9,6 +9,7 @@ public import TauCeti.Algebra.NilHecke.Basic
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import Mathlib.Algebra.Algebra.Tower
 public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
+public import TauCeti.RingTheory.MvPolynomial.OrderedEval
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -137,6 +138,12 @@ def polynomialMap : MvPolynomial (Fin n) R →ₐ[R] NilHeckeAlgebra R n :=
 @[simp]
 theorem polynomialMap_X (i : Fin n) : polynomialMap R n (X i) = x i := by
   simp [polynomialMap]
+
+/-- Evaluation at dots is the ordered evaluation at the dots. -/
+theorem polynomialMap_eq_orderedProdEval (p : MvPolynomial (Fin n) R) :
+    polynomialMap R n p = orderedProdEval x p := by
+  conv_lhs => rw [← aeval_X_left_apply p, ← orderedProdEval_eq_aeval, AlgHom.map_orderedProdEval]
+  simp only [Function.comp_def, polynomialMap_X]
 
 /-- Composing dot evaluation with the polynomial representation gives the regular
 multiplication action of the polynomial ring. -/

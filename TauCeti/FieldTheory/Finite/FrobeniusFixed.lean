@@ -7,7 +7,9 @@ module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The fixed points of the `q`-power map over a finite field
@@ -49,6 +51,16 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 * `TauCeti.FiniteField.pow_natCard_pow_eq_self_iff_natDegree_dvd`: an element of a reduced
   `K`-algebra is fixed by the `q ^ n`-power map exactly when every irreducible factor of its
   minimal polynomial has degree dividing `n`.
+* `TauCeti.FiniteField.pow_natCard_pow_eq_self_of_forall_dvd` and
+  `TauCeti.FiniteField.pow_natCard_pow_factorial_eq_self`: its consequence for a root of a nonzero
+  polynomial of degree at most `r`, which is fixed by the `q ^ n`-power map whenever every
+  `d ∈ [1, r]` divides `n`, in particular for `n = r!`; and
+  `TauCeti.FiniteField.pow_natCard_pow_factorial_sub_one_eq_one`: if moreover the constant
+  coefficient is nonzero, the root is a `(q ^ r! - 1)`-th root of unity. So the roots of such a
+  polynomial in an algebraic closure of `K` lie in the field with `q ^ r!` elements, and those of
+  a polynomial with nonzero constant term in its multiplicative group.
+* `TauCeti.FiniteField.exists_ne_zero_forall_pow_natCard_pow_eq_self`: finitely many algebraic
+  elements of a reduced `K`-algebra are all fixed by one positive iterate of the `q`-power map.
 * `TauCeti.FiniteField.pow_natCard_pow_natCard`: its case `n = 2`, that in a reduced `K`-algebra
   of dimension at most two, such as a quadratic extension, the `q`-power map is an involution.
   `TauCeti.FiniteField.pow_natCard_ne` and
@@ -96,6 +108,15 @@ reproduced. Nine declarations become one.
 `src/Lib/LocalGL/Green/LabelCharacters.lean` in `grh-lean` (`https://github.com/lsernau/grh-lean`,
 Apache 2.0, Copyright 2026 Anthropic PBC), `New.splits_of_forall_root_pow_card_eq`, generalized from
 an algebraically closed field to an arbitrary commutative domain `L` over which `c` splits.
+
+`pow_natCard_pow_eq_self_of_forall_dvd`, `pow_natCard_pow_factorial_eq_self` and
+`pow_natCard_pow_factorial_sub_one_eq_one` are adapted from TauCeti PR #52339 by @weiwensangsang
+(https://github.com/TauCetiProject/TauCeti/pull/52339), which adapted and generalized
+`New.IsLabel.root_pow_eq_one` in `grh/src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC): there `p`
+is a monic squarefree label and `a` lies in a field; here `p` is any nonzero polynomial of degree
+at most `r` and `a` lies in any reduced algebra.
 -/
 
 public section
@@ -264,6 +285,46 @@ theorem pow_natCard_pow_eq_self_iff_natDegree_dvd (a : L) (n : ℕ) :
   have := (minpoly.dvd_iff (A := K) (x := a)).mp hdvd
   rwa [map_sub, map_pow, aeval_X, sub_eq_zero] at this
 
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a nonzero polynomial of
+degree at most `r` is fixed by the `q ^ n`-power map whenever every `d ∈ [1, r]` divides `n`.**
+-/
+theorem pow_natCard_pow_eq_self_of_forall_dvd {p : K[X]} (hp : p ≠ 0) {a : L}
+    (ha : aeval a p = 0) {r n : ℕ} (hr : p.natDegree ≤ r) (hn : ∀ d ∈ Set.Icc 1 r, d ∣ n) :
+    a ^ Nat.card K ^ n = a :=
+  (pow_natCard_pow_eq_self_iff_natDegree_dvd a n).mpr fun _ hf hdvd ↦
+    hn _ ⟨hf.natDegree_pos, (natDegree_le_of_dvd (hdvd.trans (minpoly.dvd K a ha)) hp).trans hr⟩
+
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a nonzero polynomial of
+degree at most `r` satisfies `a ^ q ^ r! = a`.** -/
+theorem pow_natCard_pow_factorial_eq_self {p : K[X]} (hp : p ≠ 0) {a : L} (ha : aeval a p = 0)
+    {r : ℕ} (hr : p.natDegree ≤ r) : a ^ Nat.card K ^ r.factorial = a :=
+  pow_natCard_pow_eq_self_of_forall_dvd hp ha hr fun _ ⟨h1, h2⟩ ↦ Nat.dvd_factorial h1 h2
+
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a polynomial `p` of degree
+at most `r` with `p(0) ≠ 0` satisfies `a ^ (q ^ r! - 1) = 1`**: such a root is a unit of `L`,
+and a `(q ^ r! - 1)`-th root of unity. -/
+theorem pow_natCard_pow_factorial_sub_one_eq_one {p : K[X]} (hp0 : p.coeff 0 ≠ 0) {a : L}
+    (ha : aeval a p = 0) {r : ℕ} (hr : p.natDegree ≤ r) :
+    a ^ (Nat.card K ^ r.factorial - 1) = 1 := by
+  have hu : IsUnit a := by
+    simpa only [aeval_X] using isUnit_aeval_of_isCoprime ha
+      (irreducible_X.coprime_iff_not_dvd.mpr (mt X_dvd_iff.mp hp0)).symm
+  have hp : p ≠ 0 := fun h ↦ hp0 (by simp [h])
+  refine hu.mul_right_cancel ?_
+  rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos)]
+  exact pow_natCard_pow_factorial_eq_self hp ha hr
+
+/-- **Finitely many algebraic elements of a reduced algebra over a field with `q` elements are
+all fixed by one positive iterate of the `q`-power map**: for some `n ≠ 0` each of them satisfies
+`a ^ q ^ n = a`. So a finite subset of an algebraic closure of `K` lies in one of its finite
+subfields. -/
+theorem exists_ne_zero_forall_pow_natCard_pow_eq_self {s : Finset L}
+    (hs : ∀ a ∈ s, IsAlgebraic K a) : ∃ n ≠ 0, ∀ a ∈ s, a ^ Nat.card K ^ n = a := by
+  choose! p hp0 hp using hs
+  exact ⟨(s.sup fun a ↦ (p a).natDegree).factorial, Nat.factorial_ne_zero _, fun a ha ↦
+    pow_natCard_pow_factorial_eq_self (hp0 a ha) (hp a ha)
+      (Finset.le_sup (f := fun a ↦ (p a).natDegree) ha)⟩
+
 end Ring
 
 section Semiring
@@ -365,6 +426,23 @@ theorem pow_card_eq_neg_sub_of_not_exists_root {K L : Type*} [Field K] [Fintype 
   refine hno ⟨t, (algebraMap K L).injective ?_⟩
   simp only [_root_.map_add, _root_.map_mul, _root_.map_pow, _root_.map_zero]
   exact hα
+
+/-- If a root of `X² - t X + 1` lies outside the finite base field, Frobenius sends it
+to its inverse and the discriminant is nonzero. -/
+theorem frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap
+    {K L : Type*} [Field K] [Fintype K] [Field L] [Algebra K L] {t : K} {μ : L}
+    (hμ : μ ^ 2 - algebraMap K L t * μ + 1 = 0)
+    (hns : μ ∉ Set.range (algebraMap K L)) :
+    _root_.FiniteField.frobeniusAlgHom K L μ = μ⁻¹ ∧ t ^ 2 ≠ 4 := by
+  have hf : _root_.FiniteField.frobeniusAlgHom K L μ = μ⁻¹ := by
+    rw [_root_.FiniteField.frobeniusAlgHom_apply,
+      pow_card_eq_neg_sub_of_notMem_range_algebraMap
+        (b := -t) (c := 1) hns (by simpa [sub_eq_add_neg] using hμ),
+      _root_.map_neg, neg_neg, (sq_sub_mul_add_one_eq_zero_iff.mp hμ).2, add_sub_cancel_left]
+  refine ⟨hf, fun h ↦ ?_⟩
+  have he := sq_sub_four_eq_sub_inv_sq hμ
+  rw [← _root_.map_pow, h, map_ofNat, sub_self, eq_comm, sq_eq_zero_iff, sub_eq_zero] at he
+  exact hns ((pow_card_eq_self_iff_mem_range_algebraMap μ).mp (hf.trans he.symm))
 
 end FiniteField
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error
+public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.StandardModel
 public import TauCeti.Algebra.FreeMagma
 public import Mathlib.Data.List.FinRange
 import Mathlib.Algebra.BigOperators.Fin
@@ -34,6 +34,8 @@ the error under the standard model of floating-point arithmetic.
   model `∘(a + b) = (a + b)(1 + δ)` and its inverse form `a + b = ∘(a + b)(1 + δ)`, `|δ| ≤ u`, at
   every addition.
 * `FreeAddMagma.sumAbsComputed`: the sum of the absolute values of the computed partial sums.
+* `FreeAddMagma.SumsBoundedBy`: no overflow, every exact sum that is rounded is at most `M` in
+  absolute value.
 * `FreeAddMagma.leftComb n`, `FreeAddMagma.balanced r`: recursive summation of `n + 1`
   terms and pairwise summation of `2 ^ r` terms.
 
@@ -54,6 +56,11 @@ the error under the standard model of floating-point arithmetic.
 * `FreeAddMagma.abs_roundedEval_sub_sum_le_computed`: **a posteriori bound**. Under the inverse
   model,
   `|S' - S| ≤ u ∑ |Tᵢ'|` over the computed partial sums `Tᵢ'`.
+* `FreeAddMagma.hasStableEvaluation_of_isRoundToNearest`,
+  `FreeAddMagma.hasInverseRelativeError_of_isRoundToNearest`: with correct rounding to nearest
+  in a floating-point format, terms that are numbers of the format and no overflow, both models
+  hold with the unit roundoff of rounding to nearest, so the bounds above apply to actual
+  floating-point sums.
 
 The general forms `FreeAddMagma.abs_roundedEval_sub_sum_map_leaves_le` (any tree, terms possibly
 repeated) and `FreeAddMagma.exists_roundedEval_eq_sum_map_leaves_mul` (leaves without repetition)
@@ -113,6 +120,14 @@ theorem roundedEval_id (x : ι → ℝ) (t : FreeAddMagma ι) :
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => simp
   | ih2 a b iha ihb => simp [iha, ihb]
+
+/-- If the terms and all values of the rounding map lie in a set `s`, then so does the computed
+sum. -/
+theorem roundedEval_mem {s : Set ℝ} {rnd : ℝ → ℝ} {x : ι → ℝ} (hrnd : ∀ y, rnd y ∈ s)
+    (hx : ∀ i, x i ∈ s) (t : FreeAddMagma ι) : t.roundedEval rnd x ∈ s := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => exact hx i
+  | ih2 a b _ _ => exact hrnd _
 
 /-- The standard model `∘(a + b) = (a + b)(1 + δ)`, `|δ| ≤ u`, at every addition. -/
 def HasStableEvaluation (rnd : ℝ → ℝ) (x : ι → ℝ) (u : ℝ) : FreeAddMagma ι → Prop
@@ -203,6 +218,33 @@ theorem sumAbsComputed_map (rnd : ℝ → ℝ) (x : κ → ℝ) (f : ι → κ) 
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => simp
   | ih2 a b iha ihb => simp [iha, ihb]
+
+/-- No addition overflows: every exact sum `a + b` of two computed values that the evaluation
+rounds has absolute value at most `M`. -/
+def SumsBoundedBy (rnd : ℝ → ℝ) (x : ι → ℝ) (M : ℝ) : FreeAddMagma ι → Prop
+  | .of _ => True
+  | .add a b =>
+    a.SumsBoundedBy rnd x M ∧ b.SumsBoundedBy rnd x M ∧
+      |a.roundedEval rnd x + b.roundedEval rnd x| ≤ M
+
+@[simp]
+theorem sumsBoundedBy_of (rnd : ℝ → ℝ) (x : ι → ℝ) (M : ℝ) (i : ι) :
+    (of i).SumsBoundedBy rnd x M := trivial
+
+@[simp]
+theorem sumsBoundedBy_add_iff {rnd : ℝ → ℝ} {x : ι → ℝ} {M : ℝ} {a b : FreeAddMagma ι} :
+    (a + b).SumsBoundedBy rnd x M ↔
+      a.SumsBoundedBy rnd x M ∧ b.SumsBoundedBy rnd x M ∧
+        |a.roundedEval rnd x + b.roundedEval rnd x| ≤ M :=
+  Iff.rfl
+
+/-- The absence of overflow is preserved by relabelling the terms. -/
+@[simp]
+theorem sumsBoundedBy_map (rnd : ℝ → ℝ) (x : κ → ℝ) (M : ℝ) (f : ι → κ) (t : FreeAddMagma ι) :
+    (map f t).SumsBoundedBy rnd x M ↔ t.SumsBoundedBy rnd (x ∘ f) M := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb => simp [sumsBoundedBy_add_iff, iha, ihb]
 
 /-! ### Recursive and pairwise summation -/
 
@@ -560,5 +602,39 @@ theorem abs_roundedEval_sub_sum_le_computed (t : FreeAddMagma ι) {rnd : ℝ →
               |b.roundedEval rnd x - (b.leaves.map x).sum| :=
           (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
       _ ≤ _ := add_le_add (add_le_add hloc (iha ha)) (ihb hb)
+
+/-! ### Correct rounding to nearest in a format -/
+
+section Nearest
+
+variable {F : FloatingPointFormat} {rnd : ℝ → ℝ} {x : ι → ℝ}
+
+/-- **Correctly rounded summation satisfies the standard model.** If `rnd` rounds to nearest in a
+format `F`, the terms are numbers of `F` and no addition overflows, then every addition satisfies
+`∘(a + b) = (a + b)(1 + δ)` with `|δ| ≤ u`, the unit roundoff of rounding to nearest. -/
+theorem hasStableEvaluation_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
+    (hx : ∀ i, x i ∈ F.numbers) {t : FreeAddMagma ι} (hΩ : t.SumsBoundedBy rnd x F.maxFinite) :
+    t.HasStableEvaluation rnd x (F.unitRoundoff .nearest) := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, hab⟩ := sumsBoundedBy_add_iff.1 hΩ
+    exact ⟨iha ha, ihb hb, (h.hasRelativeError_add (roundedEval_mem h.mem_numbers hx a)
+      (roundedEval_mem h.mem_numbers hx b) hab).1⟩
+
+/-- **Correctly rounded summation satisfies the inverse model.** If `rnd` rounds to nearest in a
+format `F`, the terms are numbers of `F` and no addition overflows, then every addition satisfies
+`a + b = ∘(a + b)(1 + δ)` with `|δ| ≤ u`, the unit roundoff of rounding to nearest. -/
+theorem hasInverseRelativeError_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
+    (hx : ∀ i, x i ∈ F.numbers) {t : FreeAddMagma ι} (hΩ : t.SumsBoundedBy rnd x F.maxFinite) :
+    t.HasInverseRelativeError rnd x (F.unitRoundoff .nearest) := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, hab⟩ := sumsBoundedBy_add_iff.1 hΩ
+    exact ⟨iha ha, ihb hb, (h.hasRelativeError_add (roundedEval_mem h.mem_numbers hx a)
+      (roundedEval_mem h.mem_numbers hx b) hab).2⟩
+
+end Nearest
 
 end FreeAddMagma

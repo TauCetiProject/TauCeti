@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.NeuralNetwork.Robustness.SlopeRestricted
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Lipschitz
+import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -46,6 +47,8 @@ ReLU for `β = 1`, can use these parameters.
 * `TauCeti.toBlocks₁₁_lipSDPMatrix` and the other block lemmas, `TauCeti.isSymm_lipSDPMatrix`:
   the blocks of `M(ρ, t)`, which is symmetric. The four block lemmas with
   `Matrix.fromBlocks_toBlocks` give the full block formula.
+* `TauCeti.lipSDPMatrix_eq_of_transpose_mul_self_eq`: `M(ρ, t)` depends on `W₂` only through
+  `W₂ᵀ W₂`.
 * `Matrix.PosSemidef.lipSDPMatrix_weights_nonneg`: the weights of a feasible point are
   nonnegative.
 * `TauCeti.dotProduct_mulVec_lipSDPMatrix`: the quadratic form of `M(ρ, t)` at a block vector.
@@ -144,6 +147,14 @@ omit [Fintype n] in
 theorem lipSDPMatrix_zero_zero_zero (W₁ : Matrix m n ℝ) (α β : ℝ) :
     lipSDPMatrix W₁ (0 : Matrix o m ℝ) α β 0 0 = 0 := by
   simp [lipSDPMatrix]
+
+omit [Fintype n] in
+/-- The LipSDP matrix depends on the output weights `W₂` only through their Gram matrix
+`W₂ᵀ W₂`: output matrices with the same Gram matrix, possibly with different numbers of outputs,
+have the same LipSDP matrix. -/
+theorem lipSDPMatrix_eq_of_transpose_mul_self_eq {o' : Type*} [Fintype o'] {W₂' : Matrix o' m ℝ}
+    (h : W₂ᵀ * W₂ = W₂'ᵀ * W₂') : lipSDPMatrix W₁ W₂ α β ρ t = lipSDPMatrix W₁ W₂' α β ρ t := by
+  rw [lipSDPMatrix, lipSDPMatrix, h]
 
 omit [Fintype n] in
 /-- The weights of a positive semidefinite LipSDP matrix are nonnegative: the diagonal entry
@@ -248,6 +259,26 @@ theorem lipschitzWith_gap_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : S
   simpa only [PiLp.toLp_apply] using
     (PiLp.dist_apply_le (WithLp.toLp 2 _) (WithLp.toLp 2 _) ()).trans (h.dist_le_mul x x')
 
+/-- The per-pair LipSDP constants feed the per-pair certificate
+`TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap` directly. For instance, if `σ` is
+slope-restricted in `[α, β]` and, for each class `j ≠ i`, the LipSDP matrix `M(ρ j, t j)` of the
+output row `W₂ i - W₂ j` is positive semidefinite, then the certified radius of the network
+`f x = W₂ *ᵥ σ (W₁ *ᵥ x + b₁) + b₂` on the Euclidean space on `n`, at `x` with class `i`, is at
+least the infimum over `j ≠ i` of the ratios `ENNReal.ofReal (f x i - f x j) / √(ρ j)` in `ℝ≥0∞`,
+which is `⊤` when there is no rival class. -/
+example {σ : ℝ → ℝ}
+    (hσ : SlopeRestricted α β σ) {i : o} {ρ : o → ℝ} {t : o → m → ℝ}
+    (hM : ∀ j, j ≠ i →
+      (lipSDPMatrix W₁ (replicateRow Unit (W₂ i - W₂ j)) α β (ρ j) (t j)).PosSemidef)
+    (b₁ : m → ℝ) (b₂ : o → ℝ) (x : EuclideanSpace ℝ n) :
+    ⨅ (j) (_ : j ≠ i), ENNReal.ofReal
+        ((W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) i -
+          (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) j) / NNReal.sqrt (ρ j).toNNReal ≤
+      certifiedRadius (fun x : EuclideanSpace ℝ n ↦ W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂)
+        x i :=
+  iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap
+    (fun j hj ↦ lipschitzWith_gap_of_posSemidef_lipSDPMatrix hσ (hM j hj) b₁ b₂) x
+
 /-- **Schur form of LipSDP.** For the matrix parameters `α = 0` and `ρ > 0`, the LipSDP matrix
 `M(ρ, t)` is positive semidefinite if and only if the `m × m` matrix
 `2 • T - W₂ᵀ W₂ - (β ^ 2 * ρ⁻¹) • T W₁ W₁ᵀ T` is, where `T = diagonal t`. This is Mathlib's
@@ -309,21 +340,5 @@ theorem posSemidef_lipSDPMatrix_product_bound (W₁ : Matrix m n ℝ) (W₂ : Ma
   linarith
 
 end L2Operator
-
-/-! ### Examples -/
-
-/-- For the scalar ReLU network, `n = m = o = 1` with `W₁ = W₂ = 1`, the point `ρ = 1`, `t = 1`
-is feasible: `M(1, 1) = [[1, -1], [-1, 1]]`, whose Schur matrix is `0`. -/
-example : (lipSDPMatrix (1 : Matrix (Fin 1) (Fin 1) ℝ) (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 1 1
-    1).PosSemidef := by
-  rw [posSemidef_lipSDPMatrix_iff _ _ one_pos]
-  simpa [two_smul] using PosSemidef.zero (n := Fin 1) (R := ℝ)
-
-/-- For the scalar ReLU network, `n = m = o = 1` with `W₁ = W₂ = 1`, no `ρ < 1` is feasible:
-the network is the ReLU itself, which is not `K`-Lipschitz for `K < 1`. -/
-example {ρ : ℝ} {t : Fin 1 → ℝ}
-    (hM : (lipSDPMatrix (1 : Matrix (Fin 1) (Fin 1) ℝ) (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 1 ρ
-      t).PosSemidef) : 1 ≤ ρ := by
-  simpa using sum_sub_sq_le_of_posSemidef_lipSDPMatrix slopeRestricted_relu hM 0 0 1 0
 
 end TauCeti

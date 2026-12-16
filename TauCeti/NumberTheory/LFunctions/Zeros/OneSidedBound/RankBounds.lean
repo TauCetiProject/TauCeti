@@ -20,11 +20,14 @@ only on numerical rank and scale inequalities, not on the cyclotomic field or th
 
 For a dyadic chain length `m = 2^e` with `e ≠ 0` and a ternary target rank `r = 3^j`, the initial
 rank is even, as needed for indexing the derivative rows. When `r ≥ 2`, the half-gap is at least
-the initial rank plus one rank increment. At the dyadic chain length, `m^594 ≤ 2 ^ l₀ (22 * e)`.
+the initial rank plus one rank increment. At the dyadic chain length, `m^594 ≤ 2 ^ l₀ (22 * e)`,
+and the ceiling logarithm of `m` in every base is at most `l₀ (22 * e)`.
 
 The normalization and constants are those of `New.Data` in `New/Reduction/Data/Magnitudes.lean`
 and `New/Reduction/Data/Sizes.lean` in the `grh` folder of
-<https://github.com/lsernau/grh-lean> at commit `72fead1`.
+<https://github.com/lsernau/grh-lean> at commit `72fead1`. The ceiling-logarithm bound adapts
+`New.Data.ceilLogLifts_le_l₀` in `New/UpperBound/Divisibility/MarkedPrimes.lean`; its statement
+started from TauCetiProject/TauCeti#49989 by sqrt-of-2.
 -/
 
 public section
@@ -206,6 +209,16 @@ theorem chainLength_pow_le_two_pow_l₀ (e : ℕ) :
     ((2 : ℕ) ^ e) ^ 594 ≤ 2 ^ l₀ (22 * e) := by
   rw [← pow_mul]
   apply pow_le_pow_right₀ (by decide : 1 ≤ (2 : ℕ))
+  have h := lt_l₀ (22 * e)
+  omega
+
+/-- In every natural base `p`, the ceiling logarithm of the dyadic chain length `2 ^ e` is at
+most `l₀ (22 * e)`; for `p ≤ 1` it is `0` by the convention of `Nat.clog`. -/
+theorem clog_chainLength_le_l₀ (p e : ℕ) : Nat.clog p (2 ^ e) ≤ l₀ (22 * e) := by
+  rcases le_or_gt p 1 with hp | hp
+  · simp [Nat.clog_of_left_le_one hp]
+  refine (Nat.clog_anti_left one_lt_two hp).trans ?_
+  rw [Nat.clog_pow 2 e one_lt_two]
   have h := lt_l₀ (22 * e)
   omega
 

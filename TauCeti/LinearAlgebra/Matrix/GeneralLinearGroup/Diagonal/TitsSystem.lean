@@ -102,12 +102,12 @@ private theorem mk_permutationNormalizer_surjective (m : ℕ) :
 omit [Nontrivial kˣ] in
 /-- A diagonal left factor does not change a double coset of the upper-triangular subgroup. -/
 private theorem doubleCoset_diagGL_mul {m : ℕ} (d : Fin m → kˣ) (g : GL (Fin m) k) :
-    DoubleCoset.doubleCoset (diagGL d * g)
+    DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal d * g)
         (upperTriangularGroup (Fin m) k) (upperTriangularGroup (Fin m) k) =
       DoubleCoset.doubleCoset g
         (upperTriangularGroup (Fin m) k) (upperTriangularGroup (Fin m) k) :=
   DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.mpr
-    ⟨diagGL d, UpperTriangularGroup.diagonalTorus_le
+    ⟨GeneralLinearGroup.diagonal d, UpperTriangularGroup.diagonalTorus_le
       (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩), 1, one_mem _, (mul_one _).symm⟩)
 
 /-- The Tits multiplication axiom for an adjacent transposition `s`:
@@ -127,17 +127,18 @@ private theorem doubleCoset_mul_doubleCoset_subset {m : ℕ} {a b : Fin m}
   obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hz₁
   obtain ⟨b₃, hb₃, b₄, hb₄, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hz₂
   obtain ⟨d, τ, hw⟩ := mem_normalizer_diagonalTorus_iff_exists.mp w.property
-  have hd : diagGL d ∈ upperTriangularGroup (Fin m) k := diagGL_mem_upperTriangularGroup d
+  have hd : GeneralLinearGroup.diagonal d ∈ upperTriangularGroup (Fin m) k :=
+      diagGL_mem_upperTriangularGroup d
   -- Replace `w = d τ` by the permutation matrix `τ` in both target double cosets.
   have hsw : permutationGL (k := k) (Equiv.swap a b) * w =
-      diagGL (fun i ↦ d ((Equiv.swap a b)⁻¹ i)) *
+      GeneralLinearGroup.diagonal (fun i ↦ d ((Equiv.swap a b)⁻¹ i)) *
         (permutationGL (k := k) (Equiv.swap a b) * permutationGL (k := k) τ) := by
     rw [hw, ← permutationGL_mul_diagGL_mul_inv]
     group
   rw [hsw, doubleCoset_diagGL_mul, hw, doubleCoset_diagGL_mul]
   have hfactor : b₁ * permutationGL (k := k) (Equiv.swap a b) * b₂ *
-      (b₃ * (diagGL d * permutationGL (k := k) τ) * b₄) =
-      b₁ * (permutationGL (k := k) (Equiv.swap a b) * (b₂ * b₃ * diagGL d) *
+      (b₃ * (GeneralLinearGroup.diagonal d * permutationGL (k := k) τ) * b₄) =
+      b₁ * (permutationGL (k := k) (Equiv.swap a b) * (b₂ * b₃ * GeneralLinearGroup.diagonal d) *
         permutationGL (k := k) τ) * b₄ := by
     group
   rw [hfactor]

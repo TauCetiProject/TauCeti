@@ -36,8 +36,8 @@ curve `y ^ 2 = x ^ p - t` over `𝔽_p(t)`, for an odd prime `p`, is not smooth 
 
 * `TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth`: a scheme smooth over a
   locally Noetherian scheme with regular local rings has regular local rings.
-* `TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth`: the local rings of an
-  integral scheme smooth over a field at its codimension-one points are discrete valuation rings.
+* `TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth`: the local rings of a
+  scheme smooth over a field at its codimension-one points are discrete valuation rings.
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_of_isRegularLocalRing_stalk`: a scheme locally of
   finite type over a perfect field is smooth at every point with regular local ring.
 * `AlgebraicGeometry.Scheme.Hom.smooth_of_isRegularLocalRing_stalk`: a scheme locally of finite
@@ -74,11 +74,13 @@ theorem isRegularLocalRing_stalk_of_smooth {X Y : Scheme.{u}} (f : X ⟶ Y) [Smo
   have := IsRegularRing.of_smooth (R := Γ(Y, V)) (S := Γ(X, U))
   exact isRegularLocalRing_stalk_of_isRegularRing hU hxU
 
-/-- The local ring of an integral scheme smooth over `k` at a codimension-one point is a discrete
+/-- The local ring of a scheme smooth over `k` at a codimension-one point is a discrete
 valuation ring. -/
 theorem isDiscreteValuationRing_stalk_of_smooth (k : Type u) [Field k] {X : Scheme.{u}}
-    [X.Over (Spec (.of k))] [IsIntegral X] [Smooth (X ↘ Spec (.of k))]
-    (y : CodimensionOnePoint X) : IsDiscreteValuationRing (X.presheaf.stalk (y : X)) := by
+    [X.Over (Spec (.of k))] [Smooth (X ↘ Spec (.of k))]
+    (y : CodimensionOnePoint X) :
+    letI := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k)) (y : X)
+    IsDiscreteValuationRing (X.presheaf.stalk (y : X)) := by
   have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k)) (y : X)
   infer_instance
 
