@@ -73,8 +73,17 @@ theorem hasTRepresentation_iff : HasTRepresentation m G t f ↔
   Iff.rfl
 
 /-- The polynomial `0` has a `t`-representation for every `t`. -/
+@[simp]
 theorem hasTRepresentation_zero : HasTRepresentation m G t 0 :=
   ⟨0, by rw [map_zero], fun _ h ↦ (h Finsupp.zero_apply).elim⟩
+
+/-- A member `b` of `G` has a `deg b`-representation with respect to `G`. -/
+theorem hasTRepresentation_of_mem {b : MvPolynomial σ R} (hb : b ∈ G) :
+    HasTRepresentation m G (m.degree b) b := by
+  refine ⟨Finsupp.single ⟨b, hb⟩ 1, by rw [Finsupp.linearCombination_single, one_smul],
+    fun b' hb' ↦ ?_⟩
+  obtain ⟨rfl, -⟩ := Finsupp.single_apply_ne_zero.1 hb'
+  simp
 
 /-- A `t`-representation is a `t'`-representation for every `t' ≥ t`. -/
 theorem HasTRepresentation.mono (h : HasTRepresentation m G t f)
@@ -123,6 +132,24 @@ theorem HasTRepresentation.monomial_mul (h : HasTRepresentation m G t f) (a : σ
         add_left_comm _ _ _
     _ ≤ m.toSyn a + m.toSyn t := by gcongr
 
+/-- The entries of `g` at the elements `b = 0` of `G` add `g b • 0 = 0` to the linear
+combination, so the filter that removes them does not change it. -/
+private theorem linearCombination_filter_ne_zero
+    [DecidablePred fun b : G ↦ (b : MvPolynomial σ R) ≠ 0] (g : G →₀ MvPolynomial σ R) :
+    Finsupp.linearCombination (MvPolynomial σ R) (fun b : G ↦ (b : MvPolynomial σ R))
+        (g.filter fun b ↦ (b : MvPolynomial σ R) ≠ 0) =
+      Finsupp.linearCombination (MvPolynomial σ R) (fun b : G ↦ (b : MvPolynomial σ R)) g := by
+  have h₁ : g.filter (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) ∈
+      Finsupp.supported (MvPolynomial σ R) (MvPolynomial σ R) (g.support : Set G) := by
+    rw [Finsupp.mem_supported, Finsupp.support_filter]
+    exact Finset.coe_subset.2 (Finset.filter_subset _ _)
+  rw [Finsupp.linearCombination_apply_of_mem_supported _ h₁,
+    Finsupp.linearCombination_apply_of_mem_supported _ (Finsupp.mem_supported_support _ g)]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  by_cases hb : (b : MvPolynomial σ R) = 0
+  · rw [hb, smul_zero, smul_zero]
+  · rw [Finsupp.filter_apply_pos (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) g hb]
+
 /-- `0` is a remainder of `f` on division by `G`, in the sense of `MonomialOrder.IsRemainder`, if
 and only if `f` has a `deg f`-representation with respect to `G`. -/
 theorem isRemainder_zero_iff_hasTRepresentation :
@@ -134,14 +161,7 @@ theorem isRemainder_zero_iff_hasTRepresentation :
     isRemainder_iff.2 ⟨⟨q, by rw [add_zero]; exact hq, fun b ↦ ?_⟩, by simp⟩⟩
   · obtain ⟨g, hg, hdeg⟩ := h.exists_linearCombination
     refine ⟨g.filter fun b ↦ (b : MvPolynomial σ R) ≠ 0, ?_, fun b hb ↦ ?_⟩
-    · rw [hg, add_zero, Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
-        Finsupp.sum, Finsupp.sum, Finsupp.support_filter, Finset.sum_filter_of_ne fun b _ h ↦ ?_]
-      · refine Finset.sum_congr rfl fun b _ ↦ ?_
-        by_cases hb0 : (b : MvPolynomial σ R) = 0
-        · rw [hb0, smul_zero, smul_zero]
-        · rw [Finsupp.filter_apply_pos (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) g hb0]
-      · rintro hb0
-        exact h (by rw [hb0, smul_zero])
+    · rw [hg, add_zero, linearCombination_filter_ne_zero]
     · have hb0 : (b : MvPolynomial σ R) ≠ 0 := fun h0 ↦
         hb (Finsupp.filter_apply_neg (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) g (not_not.2 h0))
       rw [Finsupp.filter_apply_pos (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) g hb0] at hb ⊢
@@ -221,8 +241,12 @@ theorem hasRepresentationBelowLcm_of_degree_le_sup {g₁ g₂ p : MvPolynomial �
   rw [e₂] at H₂
   have H := eq_zero_or_hasTRepresentation_monomial_mul
     (eq_zero_or_hasTRepresentation_add H₁ H₂) 0 (↑hp.unit⁻¹ : R)
-  rwa [← m.C_leadingCoeff_mul_sPolynomial hle, zero_add, ← mul_assoc, ← C_apply, ← C_mul,
-    hp.val_inv_mul, C_1, one_mul] at H
+  have hS : monomial 0 (↑hp.unit⁻¹ : R) * (C (m.leadingCoeff p) * m.sPolynomial g₁ g₂) =
+      m.sPolynomial g₁ g₂ := by
+    simp only [← C_apply, ← mul_assoc, ← C_mul, hp.val_inv_mul, C_1, one_mul]
+  rw [m.C_leadingCoeff_mul_sPolynomial hle] at hS
+  rw [hasRepresentationBelowLcm_iff]
+  simpa only [hS, zero_add] using H
 
 /-- If `S(g₁, p) = 0`, then a representation of `S(p, g₂)` below its lcm gives one of
 `S(g₁, g₂)`. -/
