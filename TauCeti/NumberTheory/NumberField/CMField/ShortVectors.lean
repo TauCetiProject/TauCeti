@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.ShortVectors
 public import TauCeti.NumberTheory.NumberField.CMField.Trace
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Discriminant
+public import TauCeti.NumberTheory.NumberField.Global.Orders.ShortVectors
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.ToQuadraticForm
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
@@ -143,45 +143,6 @@ private theorem norm_smul_le_trace_mul_norm
     smul_eq_mul, starRingEnd_apply, ← mul_assoc, mul_left_comm (Algebra.trace ℚ E _)]
   exact mul_le_mul_of_nonneg_left (TauCeti.NumberField.IsCMField.trace_star_mul_mul_le
     (fun σ ↦ (Complex.nonneg_iff.mp (hp σ x)).1) a) (by positivity)
-
-omit [IsCMField E] in
-/-- The index of the order span of an `E`-basis is controlled by the squared lengths
-of the products with a rational basis in the order. Taking the integral span of these
-products can only increase the index. -/
-private theorem relIndex_span_sq_le_pow (O : NumberFieldOrder E) (hL : L.IsPosDef)
-    {ι κ : Type*} (w : Basis ι ℚ E) (hw : ∀ i, w i ∈ O.toSubalgebra)
-    (b : Basis κ E V) (hb : ∀ i j, w i • b j ∈ L.carrier) {C : ℚ}
-    (hC : ∀ i j, L.norm (w i • b j) ≤ C) :
-    let S := (Submodule.span O.toSubalgebra (Set.range b)).toAddSubgroup
-    0 < S.relIndex L.carrier.toAddSubgroup ∧
-      (S.relIndex L.carrier.toAddSubgroup : ℚ) ^ 2 ≤ C ^ finrank ℚ V := by
-  let c := w.smulTower b
-  have := L.finiteDimensional
-  let := FiniteDimensional.fintypeBasisIndex c
-  let M := Submodule.span ℤ (Set.range c)
-  let S := Submodule.span O.toSubalgebra (Set.range b)
-  have hle : M ≤ S.restrictScalars ℤ := by
-    refine Submodule.span_le.mpr (Set.range_subset_iff.mpr fun ij ↦ ?_)
-    rw [SetLike.mem_coe, Submodule.restrictScalars_mem, Basis.smulTower_apply]
-    exact S.smul_mem (⟨w ij.1, hw ij.1⟩ : O.toSubalgebra)
-      (Submodule.subset_span (Set.mem_range_self ij.2))
-  have hsub : M.toAddSubgroup ≤ S.toAddSubgroup := by
-    simpa only [← Submodule.toIntSubmodule_toAddSubgroup, AddSubgroup.toIntSubmodule_toAddSubgroup]
-      using Submodule.toAddSubgroup_mono hle
-  have : M.IsFullLattice ℚ := c.isFullLattice_span_range
-  have hm : M.toAddSubgroup.relIndex L.carrier.toAddSubgroup ≠ 0 :=
-    Submodule.IsFullLattice.relIndex_ne_zero
-  refine ⟨Nat.pos_of_ne_zero (fun hz ↦ hm (AddSubgroup.relIndex_eq_zero_of_le_left hsub hz)), ?_⟩
-  have hc (ij) : c ij ∈ L.carrier := by rw [Basis.smulTower_apply]; exact hb _ _
-  refine le_trans (pow_le_pow_left₀ (by positivity)
-    (Nat.cast_le.mpr (AddSubgroup.relIndex_le_of_le_left hsub hm)) 2)
-    ((hL.relIndex_span_sq_le_prod_norm c hc).trans ?_)
-  rw [finrank_eq_card_basis c, ← Finset.card_univ, ← Finset.prod_const]
-  refine Finset.prod_le_prod₀ (fun ij _ ↦ ?_) fun ij _ ↦ ?_
-  · rw [IntegralLattice.norm_apply]
-    exact hL.nonneg _
-  rw [Basis.smulTower_apply]
-  exact hC _ _
 
 /-- **Short independent vectors over a CM order.** Let `L` be an `O`-stable integral
 lattice with squared lengths `N * Tr (h x x)`, where `N` is a positive integer and

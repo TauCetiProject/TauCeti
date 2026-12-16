@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Minkowski
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.LinearAlgebra.Basis.RestrictScalars
 import TauCeti.LinearAlgebra.IntegralLattice.Index
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
 
@@ -19,7 +20,7 @@ with an integer constant. In rank `m`, the product of the squared minima is at m
 
 If the rational space also carries an action of a division ring `E` of characteristic zero,
 `IsPosDef.exists_basis_mem_norm_le` extracts an `E`-basis from the vectors realizing the
-minima. The extraction uses the same spanning-set argument as
+minima. The extraction shares `Module.Basis.exists_range_subset_of_span_eq_top` with
 `TauCeti.FramedHermitianSpace.exists_basis_traceCoords_sq_le_of_minima`.
 `IsPosDef.relIndex_span_sq_le_prod_norm` then controls the index of the integral span
 of a rational basis by Hadamard's inequality.
@@ -49,13 +50,11 @@ theorem IsPosDef.exists_basis_mem_norm_le (E : Type*) [DivisionRing E] [CharZero
   obtain ⟨x, hx, hn⟩ := hL.isPosSemidef.exists_linearIndependent_integralNorm_eq_successiveMinimum
   have hQ : LinearIndependent ℚ (L.carrier.subtype ∘ x) :=
     (LinearIndependent.iff_fractionRing ℤ ℚ).mp (hx.map' _ (Submodule.ker_subtype _))
-  have hs := Submodule.span_eq_top_of_span_eq_top ℚ E _
+  obtain ⟨b, hb⟩ := (finBasis E V).exists_range_subset_of_span_eq_top
     (hQ.span_eq_top_of_card_eq_finrank' (by rw [Fintype.card_fin, L.finrank_carrier]))
-  let b := Basis.ofSpan hs.ge
-  let e := b.indexEquiv (finBasis E V)
-  refine ⟨b.reindex e, fun i ↦ ?_⟩
-  obtain ⟨j, hj⟩ := Basis.ofSpan_subset hs.ge (Set.mem_range_self (e.symm i))
-  rw [Basis.reindex_apply, ← hj, Function.comp_apply, Submodule.subtype_apply]
+  refine ⟨b, fun i ↦ ?_⟩
+  obtain ⟨j, hj⟩ := hb (Set.mem_range_self i)
+  rw [← hj, Function.comp_apply, Submodule.subtype_apply]
   refine ⟨(x j).property, ?_⟩
   rw [← L.integralNorm_cast, hn, ← L.finrank_carrier]
   exact_mod_cast hL.successiveMinimum_le_finrank_pow_mul_determinant j

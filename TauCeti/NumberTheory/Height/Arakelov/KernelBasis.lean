@@ -262,14 +262,7 @@ private theorem unitBall_factor_rpow_le_sqrt_pow (K : Type*) [Field K] [NumberFi
       (nonempty_ball.2 one_pos : (ball (0 : EuclideanSpace ℝ (Fin 0)) 1).Nonempty)]
   have hk_pos : (0 : ℝ) < k := Nat.cast_pos.2 hk
   have hsqrt_pos : 0 < √(k : ℝ) := Real.sqrt_pos.2 hk_pos
-  have hreal :
-      (2 : ℝ) ^ k / volume.real (ball (0 : EuclideanSpace ℝ (Fin k)) 1) ≤ √(k : ℝ) ^ k := by
-    have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
-    have h1 := EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball
-      (0 : EuclideanSpace ℝ (Fin k)) zero_le_one
-    rw [mul_one, Fintype.card_fin, div_pow] at h1
-    exact (div_le_iff₀ (volume_real_unitBall_pos k)).2
-      (((div_le_iff₀ (pow_pos hsqrt_pos k)).1 h1).trans_eq (mul_comm _ _))
+  have hreal := k.two_pow_div_volume_real_unitBall_le_sqrt_pow
   have hcomplex :
       (2 : ℝ) ^ k / volume.real (ball (0 : EuclideanSpace ℝ (Fin (2 * k))) 1) ≤
         √(k : ℝ) ^ (2 * k) := by

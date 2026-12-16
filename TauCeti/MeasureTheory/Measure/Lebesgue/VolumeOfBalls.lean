@@ -50,32 +50,38 @@ theorem volume_real_unitBall :
   rw [measureReal_def, InnerProductSpace.volume_ball, ENNReal.ofReal_one, one_pow, one_mul,
     ENNReal.toReal_ofReal (by positivity), Real.pow_sqrt_eq_rpow pi_pos.le]
 
-/-- The cube inscribed in the Euclidean unit ball bounds the Gamma factor in the
-volume formula in every dimension, including zero. -/
-theorem _root_.Nat.four_pow_mul_Gamma_sq_le (m : ℕ) :
-    (4 : ℝ) ^ m * Real.Gamma (m / 2 + 1) ^ 2 ≤ (m : ℝ) ^ m * Real.pi ^ m := by
-  obtain rfl | hm := m.eq_zero_or_pos
-  · simp [Real.Gamma_one]
-  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp hm
-  have hΓ : 0 < Real.Gamma (m / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
-  have h := EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball
-    (0 : EuclideanSpace ℝ (Fin m)) zero_le_one
-  rw [volume_real_unitBall, finrank_euclideanSpace, Fintype.card_fin, mul_one,
-    ← Real.pow_sqrt_eq_rpow Real.pi_pos.le, div_pow,
-    div_le_div_iff₀ (by positivity) hΓ] at h
-  have hs := pow_le_pow_left₀ (by positivity) h 2
-  rw [mul_pow, mul_pow, pow_right_comm (2 : ℝ), pow_right_comm (√Real.pi),
-    pow_right_comm (√(m : ℝ)), Real.sq_sqrt Real.pi_pos.le, Real.sq_sqrt (by positivity),
-    mul_comm (Real.pi ^ m)] at hs
-  norm_num at hs
-  exact hs
-
 /-- The Euclidean unit ball has positive real volume in every dimension. -/
 theorem volume_real_unitBall_pos (n : ℕ) :
     0 < volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1) :=
   ENNReal.toReal_pos
     (measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin n)) zero_lt_one).ne'
     measure_ball_lt_top.ne
+
+/-- The ratio of the volume of the enclosing cube to that of the Euclidean unit ball
+is at most `√m ^ m`, by comparison with the inscribed cube. -/
+theorem _root_.Nat.two_pow_div_volume_real_unitBall_le_sqrt_pow (m : ℕ) :
+    (2 : ℝ) ^ m / volume.real (ball (0 : EuclideanSpace ℝ (Fin m)) 1) ≤ √(m : ℝ) ^ m := by
+  obtain rfl | hm := m.eq_zero_or_pos
+  · simp [volume_real_unitBall, Real.Gamma_one]
+  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp hm
+  rw [div_le_comm₀ (volume_real_unitBall_pos m) (by positivity)]
+  simpa only [mul_one, Fintype.card_fin, div_pow] using
+    EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball
+      (0 : EuclideanSpace ℝ (Fin m)) zero_le_one
+
+/-- The cube inscribed in the Euclidean unit ball bounds the Gamma factor in the
+volume formula in every dimension, including zero. -/
+theorem _root_.Nat.four_pow_mul_Gamma_sq_le (m : ℕ) :
+    (4 : ℝ) ^ m * Real.Gamma (m / 2 + 1) ^ 2 ≤ (m : ℝ) ^ m * Real.pi ^ m := by
+  have h := m.two_pow_div_volume_real_unitBall_le_sqrt_pow
+  rw [volume_real_unitBall, finrank_euclideanSpace, Fintype.card_fin,
+    ← Real.pow_sqrt_eq_rpow Real.pi_pos.le, div_div_eq_mul_div,
+    div_le_iff₀ (by positivity)] at h
+  have hs := pow_le_pow_left₀ (by positivity) h 2
+  rw [mul_pow, mul_pow, pow_right_comm (2 : ℝ), pow_right_comm (√Real.pi),
+    pow_right_comm (√(m : ℝ)), Real.sq_sqrt Real.pi_pos.le, Real.sq_sqrt (by positivity)] at hs
+  norm_num at hs
+  exact hs
 
 /-- There is a closed ball about the origin of volume one. -/
 theorem exists_volume_closedBall_eq_one : ∃ ρ : ℝ, 0 < ρ ∧ volume (closedBall (0 : V) ρ) = 1 := by

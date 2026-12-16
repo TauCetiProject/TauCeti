@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Submodule
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
-# Coordinates in a basis with restricted scalars
+# Bases and restriction of scalars
+
+A set spanning over the smaller scalars contains a basis over a larger division ring.
+The basis can be indexed like any given basis of the ambient space.
 
 Let `b` be a finite basis of an `S`-module `M`, and `R` a subring of `S` (an `R`-algebra `S`
 without `R`-torsion). Mathlib's `Module.Basis.restrictScalars` makes `b` a basis over `R` of the
@@ -27,6 +32,18 @@ coordinates is reindexed as a sum over the lattice `span ℤ (range b)`.
 public section
 
 namespace Module.Basis
+
+/-- A set spanning over `R` contains an `E`-basis with the same index type as `b`.
+In particular, any bounds on the elements of the spanning set hold for this basis. -/
+theorem exists_range_subset_of_span_eq_top {ι R E V : Type*} [Semiring R] [DivisionRing E]
+    [SMul R E] [AddCommGroup V] [Module R V] [Module E V] [IsScalarTower R E V]
+    (b : Basis ι E V) {s : Set V} (hs : Submodule.span R s = ⊤) :
+    ∃ c : Basis ι E V, Set.range c ⊆ s := by
+  have h := (Submodule.span_eq_top_of_span_eq_top R E s hs).ge
+  let c := Basis.ofSpan h
+  refine ⟨c.reindex (c.indexEquiv b), ?_⟩
+  rw [Basis.range_reindex]
+  exact Basis.ofSpan_subset h
 
 variable {ι R S M : Type*} [Finite ι] [CommRing R] [IsDomain R] [Ring S] [Nontrivial S]
   [AddCommGroup M] [Algebra R S] [Module S M] [Module R M] [IsScalarTower R S M]

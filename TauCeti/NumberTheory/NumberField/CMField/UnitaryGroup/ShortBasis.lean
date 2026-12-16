@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
+import TauCeti.LinearAlgebra.Basis.RestrictScalars
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 
@@ -67,13 +68,10 @@ theorem exists_basis_traceCoords_sq_le_of_minima {s : ι → ℤˣ}
   have hQ : Submodule.span ℚ (Set.range x) = ⊤ :=
     hli.span_eq_top_of_card_eq_finrank' (by
       simp [V.finrank_euclideanSpace_eq_finrank_mul_card, Module.finrank_pi_fintype, mul_comm])
-  have hE : Submodule.span E (Set.range x) = ⊤ :=
-    Submodule.span_eq_top_of_span_eq_top ℚ E _ hQ
-  let b := Basis.ofSpan hE.ge
-  let e := b.indexEquiv (Pi.basisFun E ι)
-  refine ⟨b.reindex e, fun i ↦ ?_⟩
-  obtain ⟨j, hj⟩ := Basis.ofSpan_subset hE.ge (Set.mem_range_self (e.symm i))
-  rw [Basis.reindex_apply, ← hj]
+  obtain ⟨b, hb⟩ := (Pi.basisFun E ι).exists_range_subset_of_span_eq_top hQ
+  refine ⟨b, fun i ↦ ?_⟩
+  obtain ⟨j, hj⟩ := hb (Set.mem_range_self i)
+  rw [← hj]
   refine ⟨hx j, ?_⟩
   rw [← Function.comp_apply (f := V.traceCoords) (g := x), heq]
   have hj' := hag j
