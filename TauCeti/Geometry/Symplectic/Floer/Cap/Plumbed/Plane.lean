@@ -292,21 +292,14 @@ theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ in
   have hS := continuousOn_plumbedSphere_family q L hU
   have hSμ (μ : Λ) := continuousOn_plumbedSphere q L (hu μ)
   have hI := continuous_plumbedInsertedMap_family hq hr hrq hL hU
-  -- Each cap is the trivial cap at the image of the pole transported along the end loops.
-  obtain ⟨e, he, hE⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
-    (fun μ ↦ Path.refl (Path.refl (plumbedInsertedMap q L (u μ) 0)))
-    ((hI.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
-      fun _ ↦ by simp)
-    (fun μ ↦ PSSPlane.negative.endLoopHomotopy (continuous_plumbedInsertedMap hq hr hrq hL (hu μ))
-      (tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq hL))
-    (PSSPlane.negative.continuous_endLoopHomotopy_family
-      (u := fun μ ↦ plumbedInsertedMap q L (u μ)) hI
-      (fun μ ↦ continuous_plumbedInsertedMap hq hr hrq hL (hu μ))
-      (γ := fun μ ↦ plumbedNeckLoop (hSμ μ) hq hL) (continuous_plumbedNeckLoop_family hS hSμ hq hL)
-      (fun μ ↦ tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq hL)
-      (tendsto_endLoopMap_negative_plumbedInsertedMap_family hS hSμ hq hL))
-  refine ⟨e, he.comp (f := fun x : Λ × I × I ↦ ((x.1, x.2.1), x.2.2)) (by fun_prop), fun μ ↦ ?_⟩
-  rw [plumbedPlaneCap_def, PSSPlane.rawCap_def]
+  obtain ⟨e, he, hE⟩ := PSSPlane.negative.exists_continuous_rawCap_family
+    (u := fun μ ↦ plumbedInsertedMap q L (u μ)) hI
+    (fun μ ↦ continuous_plumbedInsertedMap hq hr hrq hL (hu μ))
+    (γ := fun μ ↦ plumbedNeckLoop (hSμ μ) hq hL) (continuous_plumbedNeckLoop_family hS hSμ hq hL)
+    (fun μ ↦ tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq hL)
+    (tendsto_endLoopMap_negative_plumbedInsertedMap_family hS hSμ hq hL)
+  refine ⟨e, he, fun μ ↦ ?_⟩
+  rw [plumbedPlaneCap_def]
   exact hE μ
 
 end PlaneFamily
