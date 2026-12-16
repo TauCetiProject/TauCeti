@@ -63,32 +63,33 @@ def basisSeed : determinantDatum.LatticeSeed (Fin 2) where
   weight_smul_mem _ := Submodule.mem_top
 
 /-- Positive mutation of the repeated family at the first label gives `(-e₁, e₂)`. -/
-theorem repeatedSeed_mutate :
-    ((repeatedSeed.mutate 0 1).vec 0 : Fin 2 → ℤ) = -Pi.single 0 1 ∧
-      ((repeatedSeed.mutate 0 1).vec 1 : Fin 2 → ℤ) = Pi.single 0 1 := by
+theorem repeatedSeed_mutation :
+    ((repeatedSeed.mutation 0 1).vec 0 : Fin 2 → ℤ) = -Pi.single 0 1 ∧
+      ((repeatedSeed.mutation 0 1).vec 1 : Fin 2 → ℤ) = Pi.single 0 1 := by
   have h : repeatedSeed.exchangeMatrix 1 0 = 0 :=
     Int.cast_injective (α := ℚ) (by simp [repeatedSeed])
   refine ⟨by simp [repeatedSeed], ?_⟩
-  rw [LatticeSeed.mutate_vec_of_ne _ _ _ (by decide), h]
+  rw [LatticeSeed.mutation_vec_of_ne _ _ _ (by decide), h]
   simp [repeatedSeed]
 
 /-- Positive mutation of the standard basis at the first label fixes `e₂`. -/
-theorem basisSeed_mutate_vec_one :
-    ((basisSeed.mutate 0 1).vec 1 : Fin 2 → ℤ) = Pi.single 1 1 := by
+theorem basisSeed_mutation_vec_one :
+    ((basisSeed.mutation 0 1).vec 1 : Fin 2 → ℤ) = Pi.single 1 1 := by
   have h : basisSeed.exchangeMatrix 1 0 = -1 :=
     Int.cast_injective (α := ℚ) (by simp [basisSeed, determinantDatum, determinantForm])
-  rw [LatticeSeed.mutate_vec_of_ne _ _ _ (by decide), h]
+  rw [LatticeSeed.mutation_vec_of_ne _ _ _ (by decide), h]
   simp [basisSeed]
 
 /-- A second positive mutation of the standard basis at the first label sends `e₂` to
 `e₂ - e₁`. -/
-theorem basisSeed_mutate_mutate_vec_one :
-    (((basisSeed.mutate 0 1).mutate 0 1).vec 1 : Fin 2 → ℤ) = Pi.single 1 1 - Pi.single 0 1 := by
+theorem basisSeed_mutation_mutation_vec_one :
+    (((basisSeed.mutation 0 1).mutation 0 1).vec 1 : Fin 2 → ℤ) =
+      Pi.single 1 1 - Pi.single 0 1 := by
   have h : basisSeed.exchangeMatrix 1 0 = -1 :=
     Int.cast_injective (α := ℚ) (by simp [basisSeed, determinantDatum, determinantForm])
-  rw [LatticeSeed.mutate_vec_of_ne _ _ _ (by decide),
-    LatticeSeed.exchangeMatrix_mutate_apply_right_self, h, Submodule.coe_add, Submodule.coe_smul,
-    basisSeed_mutate_vec_one, LatticeSeed.mutate_vec_self]
+  rw [LatticeSeed.mutation_vec_of_ne _ _ _ (by decide),
+    LatticeSeed.exchangeMatrix_mutation_apply_right_self, h, Submodule.coe_add, Submodule.coe_smul,
+    basisSeed_mutation_vec_one, LatticeSeed.mutation_vec_self]
   simp [basisSeed, sub_eq_add_neg]
 
 end TauCeti.Examples

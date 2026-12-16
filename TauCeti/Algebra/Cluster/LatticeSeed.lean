@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Transvection.Basic
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
-public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
+public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Transvection
 
 /-!
 # Lattice seeds and their signed mutation
@@ -23,11 +22,11 @@ and `e_i` by `e_i + [σ ε_ik]₊ e_k` for `i ≠ k`, keeping the weights. We pr
 
 * mutation preserves the lattice conditions (it is a lattice seed again);
 * the exchange matrix of `μ_k^σ s` is the matrix mutation of the exchange matrix of `s`, for
-  either sign (`TauCeti.SkewLatticeDatum.LatticeSeed.exchangeMatrix_mutate`);
-* `μ_k^{-σ}` is inverse to `μ_k^σ` (`TauCeti.SkewLatticeDatum.LatticeSeed.mutate_mutate_neg`);
+  either sign (`TauCeti.SkewLatticeDatum.LatticeSeed.exchangeMatrix_mutation`);
+* `μ_k^{-σ}` is inverse to `μ_k^σ` (`TauCeti.SkewLatticeDatum.LatticeSeed.mutation_mutation_neg`);
 * mutating twice with the same sign is the image of the seed under the automorphism
   `n ↦ n + σ {n, e_k} d_k e_k` of the fixed lattice datum, a transvection
-  (`TauCeti.SkewLatticeDatum.LatticeSeed.mutate_mutate`).
+  (`TauCeti.SkewLatticeDatum.LatticeSeed.mutation_mutation_eq_map_transvection`).
 
 Seed isomorphisms (`TauCeti.SkewLatticeDatum.LatticeSeed.Iso`) are isomorphisms of skew lattice
 data together with a relabelling of the index type carrying the mutable family and its weights
@@ -53,68 +52,6 @@ noncomputable section
 namespace TauCeti.SkewLatticeDatum
 
 variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
-
-section Transvection
-
-variable (d : SkewLatticeDatum N) (v : d.unfrozen) (c : ℤ) (hc : c • (v : N) ∈ d.dualSublattice)
-
-/-- The vector `c • v` as an element of `N_uf ∩ N°`. -/
-private def smulUnfrozenInf : ↥(d.unfrozen ⊓ d.dualSublattice) :=
-  ⟨c • (v : N), d.unfrozen.smul_mem c v.property, hc⟩
-
-private theorem integralFlip_smulUnfrozenInf_apply_self :
-    d.integralFlip (smulUnfrozenInf d v c hc) v = 0 :=
-  Int.cast_injective (α := ℚ) (by simp [smulUnfrozenInf])
-
-/-- For `x ∈ N°`, the vector `{x, c v} v` lies in `N°`: it is the integer `{x, v}` times
-`c v ∈ N°`. -/
-private theorem integralFlip_smulUnfrozenInf_smul_mem {x : N} (hx : x ∈ d.dualSublattice) :
-    d.integralFlip (smulUnfrozenInf d v c hc) x • (v : N) ∈ d.dualSublattice := by
-  have h : d.integralFlip (smulUnfrozenInf d v c hc) x = (d.form x v).num * c := by
-    apply Int.cast_injective (α := ℚ)
-    rw [intCast_integralFlip_apply, Int.cast_mul,
-      Rat.intCast_num_of_den_eq_one (d.form_dualSublattice_unfrozen_den_eq_one hx v.property)]
-    simp [smulUnfrozenInf, zsmul_eq_mul, mul_comm]
-  rw [h, mul_smul]
-  exact d.dualSublattice.smul_mem _ hc
-
-/-- The *transvection* `x ↦ x + {x, c v} v` of a skew lattice datum, for `v ∈ N_uf` and an
-integer `c` with `c v ∈ N°`. It preserves `N_uf`, `N°` and the skew form. -/
-def transvection : d.Equiv d where
-  toLinearEquiv := LinearEquiv.transvection (integralFlip_smulUnfrozenInf_apply_self d v c hc)
-  map_unfrozen_iff x := by
-    rw [LinearEquiv.transvection.apply]
-    exact d.unfrozen.add_mem_iff_left (d.unfrozen.smul_mem _ v.property)
-  map_dualSublattice_iff x := by
-    rw [LinearEquiv.transvection.apply]
-    refine ⟨fun h ↦ ?_, fun h ↦ add_mem h (integralFlip_smulUnfrozenInf_smul_mem d v c hc h)⟩
-    have hfx : d.integralFlip (smulUnfrozenInf d v c hc)
-        (x + d.integralFlip (smulUnfrozenInf d v c hc) x • (v : N)) =
-          d.integralFlip (smulUnfrozenInf d v c hc) x := by
-      simp [integralFlip_smulUnfrozenInf_apply_self]
-    have hm := integralFlip_smulUnfrozenInf_smul_mem d v c hc h
-    rw [hfx] at hm
-    simpa using sub_mem h hm
-  map_form x y := by
-    rw [LinearEquiv.transvection.apply, LinearEquiv.transvection.apply]
-    simp only [map_add, map_zsmul, LinearMap.add_apply, LinearMap.smul_apply, zsmul_eq_mul,
-      intCast_integralFlip_apply, smulUnfrozenInf, form_self, mul_zero, add_zero]
-    rw [d.form_skew (v : N) y]
-    ring
-
-/-- Evaluation of a transvection: `x ↦ x + {x, c v} v`. -/
-theorem transvection_apply (x : N) :
-    d.transvection v c hc x = x + d.integralFlip ⟨c • (v : N), d.unfrozen.smul_mem c v.property,
-      hc⟩ x • (v : N) :=
-  (rfl)
-
-/-- A transvection fixes the vector defining it. -/
-@[simp]
-theorem transvection_apply_self : d.transvection v c hc v = v := by
-  rw [transvection_apply, add_eq_left]
-  exact smul_eq_zero_of_left (integralFlip_smulUnfrozenInf_apply_self d v c hc) _
-
-end Transvection
 
 /-- A *lattice seed* of a skew lattice datum `d`, indexed by `K`: a family `e : K → N_uf` of
 mutable vectors with positive integer weights `d_k` such that `d_k e_k ∈ N°`. The family may be
@@ -196,12 +133,12 @@ section Mutation
 variable [DecidableEq K]
 
 /-- The mutated vectors `e_k ↦ -e_k` and `e_i ↦ e_i + [σ ε_ik]₊ e_k` for `i ≠ k`. -/
-private def mutateVec (k : K) (σ : ℤˣ) (i : K) : d.unfrozen :=
+private def mutationVec (k : K) (σ : ℤˣ) (i : K) : d.unfrozen :=
   if i = k then -s.vec k else s.vec i + ((σ : ℤ) * s.exchangeMatrix i k)⁺ • s.vec k
 
-private theorem weight_smul_mutateVec_mem (k : K) (σ : ℤˣ) (i : K) :
-    s.weight i • (s.mutateVec k σ i : N) ∈ d.dualSublattice := by
-  unfold mutateVec
+private theorem weight_smul_mutationVec_mem (k : K) (σ : ℤˣ) (i : K) :
+    s.weight i • (s.mutationVec k σ i : N) ∈ d.dualSublattice := by
+  unfold mutationVec
   split_ifs with h
   · subst h
     simpa using neg_mem (s.weight_smul_mem i)
@@ -215,62 +152,64 @@ private theorem weight_smul_mutateVec_mem (k : K) (σ : ℤˣ) (i : K) :
 
 /-- The *signed mutation* `μ_k^σ` of a lattice seed in direction `k` with sign `σ = ±1`:
 `e_k ↦ -e_k` and `e_i ↦ e_i + [σ ε_ik]₊ e_k` for `i ≠ k`, keeping the weights. -/
-def mutate (k : K) (σ : ℤˣ) : d.LatticeSeed K where
-  vec := s.mutateVec k σ
+def mutation (k : K) (σ : ℤˣ) : d.LatticeSeed K where
+  vec := s.mutationVec k σ
   weight := s.weight
   weight_pos := s.weight_pos
-  weight_smul_mem := s.weight_smul_mutateVec_mem k σ
+  weight_smul_mem := s.weight_smul_mutationVec_mem k σ
 
 variable (k : K) (σ : ℤˣ)
 
 /-- Mutation in direction `k` negates `e_k`. -/
 @[simp]
-theorem mutate_vec_self : (s.mutate k σ).vec k = -s.vec k := by
-  simp [mutate, mutateVec]
+theorem mutation_vec_self : (s.mutation k σ).vec k = -s.vec k := by
+  simp [mutation, mutationVec]
 
 /-- Mutation in direction `k` sends `e_i` to `e_i + [σ ε_ik]₊ e_k` for `i ≠ k`. -/
-theorem mutate_vec_of_ne {i : K} (hi : i ≠ k) :
-    (s.mutate k σ).vec i = s.vec i + ((σ : ℤ) * s.exchangeMatrix i k)⁺ • s.vec k := by
-  simp [mutate, mutateVec, hi]
+theorem mutation_vec_of_ne {i : K} (hi : i ≠ k) :
+    (s.mutation k σ).vec i = s.vec i + ((σ : ℤ) * s.exchangeMatrix i k)⁺ • s.vec k := by
+  simp [mutation, mutationVec, hi]
 
 /-- Mutation keeps the weights. -/
 @[simp]
-theorem mutate_weight : (s.mutate k σ).weight = s.weight :=
+theorem mutation_weight : (s.mutation k σ).weight = s.weight :=
   (rfl)
 
 /-- Mutation in direction `k` negates the column `k` of the exchange matrix. -/
-theorem exchangeMatrix_mutate_apply_right_self (i : K) :
-    (s.mutate k σ).exchangeMatrix i k = -s.exchangeMatrix i k := by
+@[simp]
+theorem exchangeMatrix_mutation_apply_right_self (i : K) :
+    (s.mutation k σ).exchangeMatrix i k = -s.exchangeMatrix i k := by
   apply Int.cast_injective (α := ℚ)
   obtain rfl | hi := eq_or_ne i k
   · simp
-  simp [mutate_vec_of_ne _ _ _ hi]
+  simp [mutation_vec_of_ne _ _ _ hi]
 
 /-- Mutation in direction `k` negates the row `k` of the exchange matrix. -/
-theorem exchangeMatrix_mutate_apply_left_self (j : K) :
-    (s.mutate k σ).exchangeMatrix k j = -s.exchangeMatrix k j := by
+@[simp]
+theorem exchangeMatrix_mutation_apply_left_self (j : K) :
+    (s.mutation k σ).exchangeMatrix k j = -s.exchangeMatrix k j := by
   apply Int.cast_injective (α := ℚ)
   obtain rfl | hj := eq_or_ne j k
   · simp
-  simp [mutate_vec_of_ne _ _ _ hj]
+  simp [mutation_vec_of_ne _ _ _ hj]
 
 /-- The exchange matrix of a mutated lattice seed is the matrix mutation of its exchange matrix,
 whatever the sign of the mutation. -/
-theorem exchangeMatrix_mutate :
-    (s.mutate k σ).exchangeMatrix =
+theorem exchangeMatrix_mutation :
+    (s.mutation k σ).exchangeMatrix =
       matrixMutation (Function.Embedding.refl K) s.exchangeMatrix k := by
   ext i j
   obtain rfl | hi := eq_or_ne i k
-  · simp [s.exchangeMatrix_mutate_apply_left_self]
+  · simp
   obtain rfl | hj := eq_or_ne j k
-  · simp [s.exchangeMatrix_mutate_apply_right_self]
-  have key : (s.mutate k σ).exchangeMatrix i j = s.exchangeMatrix i j +
+  · simp
+  have key : (s.mutation k σ).exchangeMatrix i j = s.exchangeMatrix i j +
       ((σ : ℤ) * s.exchangeMatrix i k)⁺ * s.exchangeMatrix k j +
         s.exchangeMatrix i k * (-((σ : ℤ) * s.exchangeMatrix k j))⁺ := by
     have hw := s.weight_mul_posPart σ j k
     apply Int.cast_injective (α := ℚ)
-    simp only [intCast_exchangeMatrix_apply, mutate_vec_of_ne _ _ _ hi,
-      mutate_vec_of_ne _ _ _ hj, mutate_weight, Submodule.coe_add, Submodule.coe_smul, map_add,
+    simp only [intCast_exchangeMatrix_apply, mutation_vec_of_ne _ _ _ hi,
+      mutation_vec_of_ne _ _ _ hj, mutation_weight, Submodule.coe_add, Submodule.coe_smul, map_add,
       map_zsmul, LinearMap.add_apply, LinearMap.smul_apply, zsmul_eq_mul, form_self, mul_zero,
       add_zero, Int.cast_add, Int.cast_mul]
     generalize ((σ : ℤ) * s.exchangeMatrix i k)⁺ = p at *
@@ -289,18 +228,18 @@ theorem exchangeMatrix_mutate :
 
 /-- Mutations in the same direction with opposite signs are mutually inverse. -/
 @[simp]
-theorem mutate_mutate_neg : (s.mutate k σ).mutate k (-σ) = s := by
+theorem mutation_mutation_neg : (s.mutation k σ).mutation k (-σ) = s := by
   refine LatticeSeed.ext (funext fun i ↦ ?_) rfl
   obtain rfl | hi := eq_or_ne i k
   · simp
-  rw [mutate_vec_of_ne _ _ _ hi, exchangeMatrix_mutate_apply_right_self, mutate_vec_of_ne _ _ _ hi,
-    mutate_vec_self]
+  rw [mutation_vec_of_ne _ _ _ hi, exchangeMatrix_mutation_apply_right_self,
+    mutation_vec_of_ne _ _ _ hi, mutation_vec_self]
   simp
 
 /-- Mutation in a fixed direction and with a fixed sign is a bijection on lattice seeds. -/
-theorem mutate_bijective : Function.Bijective fun s : d.LatticeSeed K ↦ s.mutate k σ :=
-  Function.bijective_iff_has_inverse.mpr ⟨fun s ↦ s.mutate k (-σ), fun s ↦ s.mutate_mutate_neg k σ,
-    fun s ↦ by simpa using s.mutate_mutate_neg k (-σ)⟩
+theorem mutation_bijective : Function.Bijective fun s : d.LatticeSeed K ↦ s.mutation k σ :=
+  Function.bijective_iff_has_inverse.mpr ⟨fun s ↦ s.mutation k (-σ),
+    fun s ↦ s.mutation_mutation_neg k σ, fun s ↦ by simpa using s.mutation_mutation_neg k (-σ)⟩
 
 end Mutation
 
@@ -337,13 +276,23 @@ theorem exchangeMatrix_map : (s.map f).exchangeMatrix = s.exchangeMatrix := by
   apply Int.cast_injective (α := ℚ)
   simp
 
+/-- Mapping along the identity morphism is the identity. -/
+@[simp]
+theorem map_id : s.map (Hom.id d) = s :=
+  LatticeSeed.ext (funext fun _ ↦ Subtype.ext (Hom.id_apply d _)) rfl
+
+/-- Mapping along a composite is mapping along each morphism in turn. -/
+theorem map_comp {N₃ : Type*} [AddCommGroup N₃] [Module.Finite ℤ N₃] [Module.Free ℤ N₃]
+    {d₃ : SkewLatticeDatum N₃} (g : d₂.Hom d₃) : s.map (g.comp f) = (s.map f).map g :=
+  LatticeSeed.ext (funext fun _ ↦ Subtype.ext (Hom.comp_apply g f _)) rfl
+
 /-- Mutation commutes with morphisms of skew lattice data. -/
-theorem map_mutate [DecidableEq K] (k : K) (σ : ℤˣ) :
-    (s.mutate k σ).map f = (s.map f).mutate k σ := by
+theorem map_mutation [DecidableEq K] (k : K) (σ : ℤˣ) :
+    (s.mutation k σ).map f = (s.map f).mutation k σ := by
   refine LatticeSeed.ext (funext fun i ↦ Subtype.ext ?_) rfl
   obtain rfl | hi := eq_or_ne i k
   · simp
-  simp [mutate_vec_of_ne _ _ _ hi]
+  simp [mutation_vec_of_ne _ _ _ hi]
 
 end Map
 
@@ -355,24 +304,24 @@ theorem mul_weight_smul_mem (c : ℤ) (k : K) :
 
 /-- Mutating twice in direction `k` with the same sign `σ` is the image of the seed under the
 transvection `n ↦ n + σ {n, e_k} d_k e_k` of the fixed skew lattice datum. -/
-theorem mutate_mutate [DecidableEq K] (k : K) (σ : ℤˣ) :
-    (s.mutate k σ).mutate k σ =
+theorem mutation_mutation_eq_map_transvection [DecidableEq K] (k : K) (σ : ℤˣ) :
+    (s.mutation k σ).mutation k σ =
       s.map (d.transvection (s.vec k) (σ * s.weight k) (s.mul_weight_smul_mem σ k)).toHom := by
   refine LatticeSeed.ext (funext fun i ↦ Subtype.ext ?_) rfl
   obtain rfl | hi := eq_or_ne i k
   · simp
-  have hf : d.integralFlip ⟨((σ : ℤ) * s.weight k) • (s.vec k : N),
-      d.unfrozen.smul_mem _ (s.vec k).property, s.mul_weight_smul_mem σ k⟩ (s.vec i) =
-        σ * s.exchangeMatrix i k := by
-    apply Int.cast_injective (α := ℚ)
-    simp [zsmul_eq_mul]
+  have ha : (((σ : ℤ) * s.exchangeMatrix i k : ℤ) : ℚ) =
+      (((σ : ℤ) * s.weight k : ℤ) : ℚ) * d.form (s.vec i) (s.vec k) := by
+    push_cast
+    rw [intCast_exchangeMatrix_apply]
     ring
   have hc : ((σ : ℤ) * s.exchangeMatrix i k) • (s.vec k : N) =
       ((σ : ℤ) * s.exchangeMatrix i k)⁺ • (s.vec k : N) -
         ((σ : ℤ) * -s.exchangeMatrix i k)⁺ • (s.vec k : N) := by
     rw [← sub_smul, mul_neg, posPart_neg, posPart_sub_negPart]
-  rw [mutate_vec_of_ne _ _ _ hi, exchangeMatrix_mutate_apply_right_self, mutate_vec_of_ne _ _ _ hi,
-    mutate_vec_self, coe_map_vec, Equiv.toHom_apply, transvection_apply, hf, hc]
+  rw [mutation_vec_of_ne _ _ _ hi, exchangeMatrix_mutation_apply_right_self,
+    mutation_vec_of_ne _ _ _ hi, mutation_vec_self, coe_map_vec, Equiv.toHom_apply,
+    transvection_apply_of_intCast_eq _ _ _ _ _ ha, hc]
   simp only [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_neg, smul_neg]
   abel
 
@@ -419,6 +368,17 @@ def refl (s : d₁.LatticeSeed K₁) : s.Iso s where
   apply_vec _ := SkewLatticeDatum.Equiv.refl_apply d₁ _
   weight_relabel _ := rfl
 
+/-- The datum isomorphism of the identity seed isomorphism is the identity. -/
+@[simp]
+theorem refl_datumEquiv (s : d₁.LatticeSeed K₁) :
+    (refl s).datumEquiv = SkewLatticeDatum.Equiv.refl d₁ :=
+  (rfl)
+
+/-- The relabelling of the identity seed isomorphism is the identity. -/
+@[simp]
+theorem refl_relabel (s : d₁.LatticeSeed K₁) : (refl s).relabel = _root_.Equiv.refl K₁ :=
+  (rfl)
+
 /-- The inverse of a seed isomorphism. -/
 def symm (f : s₁.Iso s₂) : s₂.Iso s₁ where
   datumEquiv := f.datumEquiv.symm
@@ -429,6 +389,16 @@ def symm (f : s₁.Iso s₂) : s₂.Iso s₁ where
   weight_relabel k := by
     rw [← f.weight_relabel (f.relabel.symm k), _root_.Equiv.apply_symm_apply]
 
+/-- The datum isomorphism of the inverse is the inverse datum isomorphism. -/
+@[simp]
+theorem symm_datumEquiv (f : s₁.Iso s₂) : f.symm.datumEquiv = f.datumEquiv.symm :=
+  (rfl)
+
+/-- The relabelling of the inverse is the inverse relabelling. -/
+@[simp]
+theorem symm_relabel (f : s₁.Iso s₂) : f.symm.relabel = f.relabel.symm :=
+  (rfl)
+
 /-- The composite of two seed isomorphisms. -/
 def trans (f : s₁.Iso s₂) (g : s₂.Iso s₃) : s₁.Iso s₃ where
   datumEquiv := f.datumEquiv.trans g.datumEquiv
@@ -437,6 +407,18 @@ def trans (f : s₁.Iso s₂) (g : s₂.Iso s₃) : s₁.Iso s₃ where
     rw [Equiv.trans_apply, f.apply_vec, g.apply_vec, _root_.Equiv.trans_apply]
   weight_relabel k := by
     rw [_root_.Equiv.trans_apply, g.weight_relabel, f.weight_relabel]
+
+/-- The datum isomorphism of a composite is the composite of the datum isomorphisms. -/
+@[simp]
+theorem trans_datumEquiv (f : s₁.Iso s₂) (g : s₂.Iso s₃) :
+    (f.trans g).datumEquiv = f.datumEquiv.trans g.datumEquiv :=
+  (rfl)
+
+/-- The relabelling of a composite is the composite of the relabellings. -/
+@[simp]
+theorem trans_relabel (f : s₁.Iso s₂) (g : s₂.Iso s₃) :
+    (f.trans g).relabel = f.relabel.trans g.relabel :=
+  (rfl)
 
 /-- Seed isomorphisms preserve exchange matrices, up to the relabelling. -/
 theorem exchangeMatrix_relabel (f : s₁.Iso s₂) (i j : K₁) :
@@ -447,28 +429,28 @@ theorem exchangeMatrix_relabel (f : s₁.Iso s₂) (i j : K₁) :
 
 /-- A seed isomorphism induces an isomorphism between the seeds mutated in corresponding
 directions with the same sign. -/
-def mutate [DecidableEq K₁] [DecidableEq K₂] (f : s₁.Iso s₂) (k : K₁) (σ : ℤˣ) :
-    (s₁.mutate k σ).Iso (s₂.mutate (f.relabel k) σ) where
+def mutation [DecidableEq K₁] [DecidableEq K₂] (f : s₁.Iso s₂) (k : K₁) (σ : ℤˣ) :
+    (s₁.mutation k σ).Iso (s₂.mutation (f.relabel k) σ) where
   datumEquiv := f.datumEquiv
   relabel := f.relabel
   apply_vec i := by
     obtain rfl | hi := eq_or_ne i k
     · simp [f.apply_vec]
-    rw [mutate_vec_of_ne _ _ _ hi, mutate_vec_of_ne _ _ _ (f.relabel.injective.ne hi),
+    rw [mutation_vec_of_ne _ _ _ hi, mutation_vec_of_ne _ _ _ (f.relabel.injective.ne hi),
       f.exchangeMatrix_relabel]
     simp [f.apply_vec]
   weight_relabel := f.weight_relabel
 
 /-- The datum isomorphism of a mutated seed isomorphism is unchanged. -/
 @[simp]
-theorem mutate_datumEquiv [DecidableEq K₁] [DecidableEq K₂] (f : s₁.Iso s₂) (k : K₁) (σ : ℤˣ) :
-    (f.mutate k σ).datumEquiv = f.datumEquiv :=
+theorem mutation_datumEquiv [DecidableEq K₁] [DecidableEq K₂] (f : s₁.Iso s₂) (k : K₁) (σ : ℤˣ) :
+    (f.mutation k σ).datumEquiv = f.datumEquiv :=
   (rfl)
 
 /-- The relabelling of a mutated seed isomorphism is unchanged. -/
 @[simp]
-theorem mutate_relabel [DecidableEq K₁] [DecidableEq K₂] (f : s₁.Iso s₂) (k : K₁) (σ : ℤˣ) :
-    (f.mutate k σ).relabel = f.relabel :=
+theorem mutation_relabel [DecidableEq K₁] [DecidableEq K₂] (f : s₁.Iso s₂) (k : K₁) (σ : ℤˣ) :
+    (f.mutation k σ).relabel = f.relabel :=
   (rfl)
 
 end Iso
@@ -480,8 +462,19 @@ def isoMap (s : d₁.LatticeSeed K₁) (e : d₁.Equiv d₂) : s.Iso (s.map e.to
   apply_vec _ := (e.toHom_apply _).symm
   weight_relabel _ := rfl
 
-end Iso
+/-- The datum isomorphism of `isoMap` is the given datum isomorphism. -/
+@[simp]
+theorem isoMap_datumEquiv (s : d₁.LatticeSeed K₁) (e : d₁.Equiv d₂) :
+    (s.isoMap e).datumEquiv = e :=
+  (rfl)
 
+/-- The relabelling of `isoMap` is the identity. -/
+@[simp]
+theorem isoMap_relabel (s : d₁.LatticeSeed K₁) (e : d₁.Equiv d₂) :
+    (s.isoMap e).relabel = _root_.Equiv.refl K₁ :=
+  (rfl)
+
+end Iso
 
 end LatticeSeed
 
