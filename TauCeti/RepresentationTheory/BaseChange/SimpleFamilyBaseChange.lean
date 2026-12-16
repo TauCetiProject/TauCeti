@@ -13,12 +13,12 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.BaseCh
 /-!
 # Scalar extension of exhaustive simple families
 
-Let `k` be a perfect field, `G` a finite monoid, and `S` an exhaustive family
+Let `k` be a field, `G` a finite monoid, and `S` an exhaustive family
 of pairwise nonisomorphic simple `k[G]`-modules, each with a one-dimensional
 endomorphism ring over `k` (the Schurian condition). For every field extension
 `L` of `k`, scalar extension carries `S` to an exhaustive family of pairwise
 nonisomorphic simple `L[G]`-modules: each base-changed module is simple by
-absolute simplicity of Schurian simple modules over a perfect field
+absolute simplicity of Schurian simple modules
 (`Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`),
 it stays Schurian
 (`Representation.finrank_end_asModule_baseChange`, composed with the member's
@@ -192,7 +192,7 @@ theorem groupAlgebraBaseChangeK0_exactK0OfFamily (i : I) :
 
 omit [PerfectField k] in
 /-- **The members of the base-changed family are simple.** Each `S i` is a
-Schurian simple module over the perfect field `k`, so its scalar extension is
+Schurian simple module over `k`, so its scalar extension is
 simple by absolute simplicity
 (`Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`).
 The Schurian hypothesis `hEnd` is stated for the endomorphism ring of the
@@ -929,7 +929,7 @@ theorem exists_baseChange_surjective_of_isSimpleModule
 
 omit [PerfectField k] in
 /-- **Scalar extension preserves exhaustive simple families**: the scalar
-extension of an exhaustive Schurian simple family over a perfect field is
+extension of an exhaustive Schurian simple family over a field is
 an exhaustive simple family over any extension field. -/
 theorem isExhaustiveSimpleFamily_baseChangeSimpleFamily
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
@@ -944,7 +944,7 @@ theorem isExhaustiveSimpleFamily_baseChangeSimpleFamily
 
 omit [PerfectField k] in
 /-- **The §2.3 bijection over the algebraic closure**: the scalar extension
-of an exhaustive Schurian simple family over a perfect field `k` to the
+of an exhaustive Schurian simple family over a field `k` to the
 algebraic closure of `k` is again an exhaustive simple family, hence (with
 simplicity, pairwise nonisomorphism and coordinate preservation) the two
 families have the same simple-class coordinates. -/
