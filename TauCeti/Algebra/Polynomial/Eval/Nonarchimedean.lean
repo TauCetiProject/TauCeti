@@ -34,11 +34,11 @@ Otherwise `f (aᵢ xⁱ) < f (xᵈ)` for every `i < d`. As `f (-a) = f a` (`IsPo
 leading-term criterion then gives `f 0 = f (p.eval x) = f (xᵈ)`, contradicting
 `f 0 ≤ f a₀ < f (xᵈ)`, where the first inequality is the nonarchimedean inequality for `a₀ + -a₀`.
 
-Applied to the equation of integrality mapped into an `R`-algebra, the root bound shows that such
-an `f` which is at most `1` on the image of `R` is at most `1` on every element integral over `R`
-(`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul`). This is the common argument behind
-the bounds for nonarchimedean absolute values (`AbsoluteValue.apply_le_one_of_isIntegral`) and
-for power-multiplicative ultrametric seminorms (`IsUltrametricDist.norm_le_one_of_isIntegral`).
+Applied to the equation of integrality mapped into an `R`-algebra, the root bound shows that such an
+`f` which is at most `1` on the image of `R` is at most `1` on every element integral over `R`
+(`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le`). This is the common argument
+behind the bounds for nonarchimedean absolute values (`AbsoluteValue.apply_le_one_of_isIntegral`)
+and for power-multiplicative ultrametric seminorms (`IsUltrametricDist.norm_le_one_of_isIntegral`).
 
 For real-valued `f` with `f 0 = 0`, taking `(d - i)`-th roots gives the root bound
 `Polynomial.Monic.apply_le_iSup_apply_coeff_rpow_of_eval_eq_zero` over every ring, in
@@ -151,8 +151,10 @@ over `R`.
 
 This is the forward implication of Mathlib's `Valuation.Integers.isIntegral_iff_v_le_one` for
 such functions, and the proof follows it: a coefficient `aᵢ` of the equation of integrality has
-`f x ^ (d - i) ≤ f aᵢ ≤ 1`. -/
-theorem apply_le_one_of_isIntegral_of_isPowMul (hf_na : IsNonarchimedean f)
+`f x ^ (d - i) ≤ f aᵢ ≤ 1`. Mathlib's `IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul` is
+the case of a real-valued ring seminorm class; here `f` is any function with values in an ordered
+monoid with zero, such as an absolute value. -/
+theorem apply_le_one_of_isIntegral_of_isPowMul_of_mul_le (hf_na : IsNonarchimedean f)
     (hf_nn : ∀ a, 0 ≤ f a) (hf_mul : ∀ a b, f (a * b) ≤ f a * f b) (hf_pm : IsPowMul f)
     (h : ∀ r : R, f (algebraMap R F r) ≤ 1) {x : F} (hx : IsIntegral R x) : f x ≤ 1 := by
   by_contra! hx1
