@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Commutative
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
@@ -78,7 +79,11 @@ nontrivial monodromy.
 * `TauCeti.Lie.Ad_apply_mem_center`, `TauCeti.Lie.Ad_apply_eq_self_of_mem_connectedComponentOfOne`
   and `TauCeti.Lie.Ad_apply_eq_Ad_apply_of_mk_eq_mk_of_mem_center`: the adjoint action preserves
   `𝔷(𝔤)`, the identity component acts trivially on it, and so the action on `𝔷(𝔤)` only depends on
-  the connected component.
+  the connected component. On the tangent space at the identity, the identity component acts
+  trivially on `𝔷(𝔤)` by
+  `TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`.
+* `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`: for connected `G`, every central
+  vector is fixed by `Ad ∘ ρ` for any homomorphism `ρ : Γ → G`.
 * `TauCeti.Lie.centerSubrepresentation` and `TauCeti.Lie.componentGroupCenterRepresentation`: the
   centre as a subrepresentation of the adjoint representation, and the induced representation of
   the component group `G ⧸ G⁰` on it.
@@ -419,6 +424,21 @@ theorem Ad_apply_eq_self_of_mem_connectedComponentOfOne {g : G}
       mem_stabilizer_continuousAdjointRepresentation_iff.mpr
         (Ad_lieExp_apply_eq_self_of_lie_eq_zero (hY X))) hg
 
+/-- **The identity component acts trivially on the centre of the tangent Lie algebra**: the
+tangent adjoint action `Ad_g = d(x ↦ g x g⁻¹)₁` of an element `g` of the identity component fixes
+every central element of `𝔤 = T₁ G`. This is
+`TauCeti.Lie.Ad_apply_eq_self_of_mem_connectedComponentOfOne` read through evaluation at the
+identity. -/
+theorem adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne {g : G}
+    (hg : g ∈ Subgroup.connectedComponentOfOne G) {X : GroupLieAlgebra I G}
+    (hX : X ∈ center ℝ (GroupLieAlgebra I G)) : adjointContinuousLinearMap (I := I) g X = X := by
+  obtain ⟨D, rfl⟩ := (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))).surjective X
+  -- `surjective` states the preimage through the underlying Lie homomorphism.
+  simp only [LieEquiv.coe_toLieHom, LieEquiv.apply_mem_center_iff] at hX ⊢
+  rw [← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+    Ad_apply_eq_self_of_mem_connectedComponentOfOne hg hX]
+
 variable (I G) in
 /-- The **representation of the component group** `π₀ G = G ⧸ G⁰` on the centre `𝔷` of the Lie
 algebra. The identity component acts trivially on `𝔷`
@@ -451,5 +471,16 @@ theorem Ad_apply_eq_Ad_apply_of_mk_eq_mk_of_mem_center {g g' : G}
     Ad_apply_eq_self_of_mem_connectedComponentOfOne h hY]
 
 end IdentityComponent
+
+/-- **For a connected group every central vector is fixed by `Ad ∘ ρ`**, since the identity
+component, here all of `G`, acts trivially on the centre `𝔷` of `𝔤`. -/
+theorem center_le_invariants_adjointRepresentation_comp [PreconnectedSpace G] {Γ : Type*}
+    [Group Γ] (ρ : Γ →* G) :
+    (center ℝ (GroupLieAlgebra I G)).toSubmodule ≤
+      Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) := fun X hX γ ↦ by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have hγ : ρ γ ∈ Subgroup.connectedComponentOfOne G := by simp
+  rw [MonoidHom.comp_apply, adjointRepresentation_apply]
+  exact adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne hγ hX
 
 end TauCeti.Lie

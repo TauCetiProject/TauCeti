@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Set.PowersetCard
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Set.PowersetCard
@@ -53,6 +54,8 @@ because a `k`-element set has `C(k, j + 1) ≠ 0` subsets of size `j + 1`.
   of a set with at most `j + 1` elements lie in the span of the indicators of the `j`-sets.
 * `Finset.span_range_containsVec_self_eq_top`: the vectors `T.containsVec k` with `#T = k` span
   everything.
+* `Finset.span_range_containsVec_eq_top`: for `j ≤ k` and `n ≤ j + k`, the vectors
+  `T.containsVec k` with `#T = j` span everything.
 
 ## References
 
@@ -354,5 +357,19 @@ theorem span_range_containsVec_self_eq_top [Finite α] (k : ℕ) :
     rw [Pi.basisFun_apply, containsVec_eq_single_of_card_eq (Set.powersetCard.card_eq T),
       Set.powersetCard.ofCard_coe]
   rw [this, (Pi.basisFun ℝ _).span_eq]
+
+/-- For `j ≤ k` and `n ≤ j + k`, the vectors `T.containsVec k` with `#T = j` span everything: the
+span contains that of the `(n - k)`-sets, which has dimension `C(n, n - k) = C(n, k)`. -/
+theorem span_range_containsVec_eq_top {j k : ℕ} (hjk : j ≤ k) (hn : Fintype.card α ≤ j + k) :
+    Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) = ⊤ := by
+  rcases le_or_gt k (Fintype.card α) with hk | hk
+  · refine eq_top_iff.mpr (le_trans (eq_top_iff.mp ?_)
+      (span_range_containsVec_mono (i := Fintype.card α - k) (by omega) hjk))
+    refine Submodule.eq_top_of_finrank_eq ?_
+    rw [finrank_span_range_containsVec (by omega) (by omega), Module.finrank_fintype_fun_eq_card,
+      Set.powersetCard.fintypeCard, Nat.choose_symm hk]
+  · have : IsEmpty (Set.powersetCard α k) := by
+      rw [← Fintype.card_eq_zero_iff, Set.powersetCard.fintypeCard, Nat.choose_eq_zero_of_lt hk]
+    exact eq_top_iff.mpr fun v _ => Subsingleton.elim v 0 ▸ Submodule.zero_mem _
 
 end Finset
