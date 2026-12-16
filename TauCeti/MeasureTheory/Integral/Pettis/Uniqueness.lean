@@ -8,30 +8,29 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.PiSystem
-public import TauCeti.MeasureTheory.Integral.Pettis.Basic
+public import TauCeti.MeasureTheory.Integral.Pettis.VectorMeasure
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Integral.PiSystem
 
 /-!
 # Uniqueness of weak set integrals
 
-A function `f : α → X` into a real or complex normed space is determined almost everywhere by its
-weak set integrals over a generating π-system, provided it is essentially separably valued: if
-two a.e. strongly measurable functions `f` and `g` have integrable scalar evaluations and
-`∫ a in s, ℓ (f a) ∂μ = ∫ a in s, ℓ (g a) ∂μ` for every continuous linear functional `ℓ` and every
-member `s` of a π-system generating the σ-algebra and containing a countable cover of the space,
-then `f = g` almost everywhere (`TauCeti.ae_eq_of_forall_setIntegral_strongDual_apply_eq`). In
-particular a Pettis integrable, a.e. strongly measurable function is determined by its Pettis
-integrals `TauCeti.pettisIntegral 𝕜 (μ.restrict t) f` over the members `t` of such a π-system
-(`TauCeti.PettisIntegrable.ae_eq_of_forall_pettisIntegral_restrict_eq_of_isPiSystem`), or over all
-measurable sets (`TauCeti.PettisIntegrable.ae_eq_of_forall_pettisIntegral_restrict_eq`). The
-measure is arbitrary.
+For Pettis integrable functions into a real or complex normed space, equality of the set
+integrals on a generating π-system containing a countable cover is equivalent to almost
+everywhere equality after applying each continuous linear functional
+(`TauCeti.PettisIntegrable.forall_pettisIntegral_restrict_eq_iff_of_isPiSystem`). Equivalently,
+the two functions induce the same vector measure
+(`TauCeti.PettisIntegrable.pettisVectorMeasure_eq_iff`). The measure is arbitrary.
 
-For a.e. strongly measurable functions this needs no integrability of `f` itself, only of its
-scalar evaluations. Each scalar evaluation is determined almost everywhere by the π-system step
-`TauCeti.ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem`, with a null set depending on the
-functional; essential separability of `f - g` lets countably many functionals, and hence one
-null set, suffice (Mathlib's `ae_eq_zero_of_forall_dual_of_isSeparable`).
+The exceptional null set may depend on the functional. If the difference of the functions
+is essentially separably valued, countably many tests suffice and the functions agree off
+a single null set by Mathlib's `MeasureTheory.ae_eq_zero_of_forall_dual_of_isSeparable`.
+For two a.e. strongly measurable functions with proofs `hfm` and `hgm`, the hypothesis on
+the difference follows from `(hfm.sub hgm).isSeparable_ae_range`.
+
+The scalar result already holds for weak set integrals. It uses
+`TauCeti.ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem` on the difference of the scalar
+evaluations.
 
 ## References
 
@@ -48,59 +47,89 @@ namespace TauCeti
 variable {𝕜 α X κ : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} [NormedAddCommGroup X]
   [NormedSpace 𝕜 X] {μ : Measure α} {f g : α → X}
 
-/-- **Uniqueness of weak set integrals.** Let `f` and `g` be a.e. strongly measurable with
-integrable scalar evaluations, and let `𝒞` be a π-system generating the σ-algebra whose members
-`s i`, for countably many `i`, cover the space. If `f` and `g` have the same weak set integrals
-over every member of `𝒞`, then `f = g` almost everywhere. -/
-theorem ae_eq_of_forall_setIntegral_strongDual_apply_eq [Countable κ]
-    (hfm : AEStronglyMeasurable f μ) (hgm : AEStronglyMeasurable g μ)
-    (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ)
-    (hg : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (g a)) μ)
+/-- Weak set integrals on a generating π-system containing a countable cover determine each
+scalar evaluation up to a null set that can depend on the functional. -/
+theorem WeaklyIntegrable.forall_setIntegral_apply_eq_iff_of_isPiSystem [Countable κ]
+    (hf : WeaklyIntegrable 𝕜 f μ) (hg : WeaklyIntegrable 𝕜 g μ)
+    {𝒞 : Set (Set α)} (hgen : mα = MeasurableSpace.generateFrom 𝒞) (hpi : IsPiSystem 𝒞)
+    (s : κ → Set α) (hs : ∀ i, s i ∈ 𝒞) (hcover : ⋃ i, s i = univ) :
+    (∀ t ∈ 𝒞, ∀ ℓ : StrongDual 𝕜 X, ∫ a in t, ℓ (f a) ∂μ = ∫ a in t, ℓ (g a) ∂μ) ↔
+      ∀ ℓ : StrongDual 𝕜 X, (fun a ↦ ℓ (f a)) =ᵐ[μ] fun a ↦ ℓ (g a) := by
+  refine ⟨fun heq ℓ ↦ ?_, fun heq _ _ ℓ ↦ integral_congr_ae (ae_restrict_of_ae (heq ℓ))⟩
+  have hfℓ := hf.integrable_apply ℓ
+  have hgℓ := hg.integrable_apply ℓ
+  refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem
+    hgen hpi s hs hcover (fun _ ↦ (hfℓ.sub hgℓ).integrableOn) fun t ht ↦ ?_)
+  rw [Pi.sub_def, integral_sub hfℓ.integrableOn hgℓ.integrableOn, heq t ht ℓ, sub_self]
+
+/-- Two weakly integrable functions with the same weak set integrals on a generating π-system
+containing a countable cover agree a.e. if their difference is essentially separably valued. -/
+theorem WeaklyIntegrable.ae_eq_of_forall_setIntegral_apply_eq_of_isPiSystem [Countable κ]
+    (hf : WeaklyIntegrable 𝕜 f μ) (hg : WeaklyIntegrable 𝕜 g μ)
+    (hsep : ∃ t : Set X, IsSeparable t ∧ ∀ᵐ a ∂μ, (f - g) a ∈ t)
     {𝒞 : Set (Set α)} (hgen : mα = MeasurableSpace.generateFrom 𝒞) (hpi : IsPiSystem 𝒞)
     (s : κ → Set α) (hs : ∀ i, s i ∈ 𝒞) (hcover : ⋃ i, s i = univ)
     (heq : ∀ t ∈ 𝒞, ∀ ℓ : StrongDual 𝕜 X, ∫ a in t, ℓ (f a) ∂μ = ∫ a in t, ℓ (g a) ∂μ) :
     f =ᵐ[μ] g := by
-  -- Each scalar evaluation is determined by its set integrals over `𝒞`.
-  have htest (ℓ : StrongDual 𝕜 X) : (fun a ↦ ℓ (f a)) =ᵐ[μ] fun a ↦ ℓ (g a) := by
-    have h := ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem
-      (f := fun a ↦ ℓ (f a) - ℓ (g a)) hgen hpi s hs hcover
-      (fun _ ↦ ((hf ℓ).sub (hg ℓ)).integrableOn) fun t ht ↦ by
-        rw [integral_sub (hf ℓ).integrableOn (hg ℓ).integrableOn, heq t ht ℓ, sub_self]
-    filter_upwards [h] with a ha
-    exact sub_eq_zero.1 ha
-  -- `f - g` is essentially separably valued, so countably many functionals detect it.
-  obtain ⟨t, ht, hft⟩ := (hfm.sub hgm).isSeparable_ae_range
+  obtain ⟨t, ht, hft⟩ := hsep
+  have htest := (hf.forall_setIntegral_apply_eq_iff_of_isPiSystem hg hgen hpi s hs hcover).1 heq
   refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_dual_of_isSeparable 𝕜 ht (fun ℓ ↦ ?_) hft)
   filter_upwards [htest ℓ] with a ha
   simp [ha]
 
-/-- **Uniqueness of Pettis set integrals.** Let `f` and `g` be Pettis integrable and a.e. strongly
-measurable, and let `𝒞` be a π-system generating the σ-algebra whose members `s i`, for countably
-many `i`, cover the space. If `f` and `g` have the same Pettis integral over every member of `𝒞`,
-then `f = g` almost everywhere. -/
+/-- **Scalar uniqueness of Pettis integrals.** Equality of Pettis integrals on a generating
+π-system containing a countable cover is equivalent to scalar a.e. equality. Neither function
+needs to be strongly measurable or essentially separably valued. -/
+theorem PettisIntegrable.forall_pettisIntegral_restrict_eq_iff_of_isPiSystem [Countable κ]
+    (hf : PettisIntegrable 𝕜 f μ) (hg : PettisIntegrable 𝕜 g μ)
+    {𝒞 : Set (Set α)} (hgen : mα = MeasurableSpace.generateFrom 𝒞) (hpi : IsPiSystem 𝒞)
+    (s : κ → Set α) (hs : ∀ i, s i ∈ 𝒞) (hcover : ⋃ i, s i = univ) :
+    (∀ t ∈ 𝒞, pettisIntegral 𝕜 (μ.restrict t) f = pettisIntegral 𝕜 (μ.restrict t) g) ↔
+      ∀ ℓ : StrongDual 𝕜 X, (fun a ↦ ℓ (f a)) =ᵐ[μ] fun a ↦ ℓ (g a) := by
+  rw [← hf.weaklyIntegrable.forall_setIntegral_apply_eq_iff_of_isPiSystem
+    hg.weaklyIntegrable hgen hpi s hs hcover]
+  refine forall_congr' fun t ↦ forall_congr' fun ht ↦ ?_
+  have htm : MeasurableSet t := hgen ▸ MeasurableSpace.measurableSet_generateFrom ht
+  rw [(hf.restrict htm.nullMeasurableSet).pettisIntegral_eq_iff]
+  simp only [hg.strongDual_apply_pettisIntegral_restrict htm.nullMeasurableSet, eq_comm]
+
+/-- **Vector uniqueness of Pettis integrals.** For functions whose difference is essentially
+separably valued, equality of Pettis integrals on a generating π-system containing a countable
+cover implies a.e. equality with a common exceptional set. -/
 theorem PettisIntegrable.ae_eq_of_forall_pettisIntegral_restrict_eq_of_isPiSystem [Countable κ]
     (hf : PettisIntegrable 𝕜 f μ) (hg : PettisIntegrable 𝕜 g μ)
-    (hfm : AEStronglyMeasurable f μ) (hgm : AEStronglyMeasurable g μ)
+    (hsep : ∃ t : Set X, IsSeparable t ∧ ∀ᵐ a ∂μ, (f - g) a ∈ t)
     {𝒞 : Set (Set α)} (hgen : mα = MeasurableSpace.generateFrom 𝒞) (hpi : IsPiSystem 𝒞)
     (s : κ → Set α) (hs : ∀ i, s i ∈ 𝒞) (hcover : ⋃ i, s i = univ)
     (heq : ∀ t ∈ 𝒞, pettisIntegral 𝕜 (μ.restrict t) f = pettisIntegral 𝕜 (μ.restrict t) g) :
-    f =ᵐ[μ] g :=
-  ae_eq_of_forall_setIntegral_strongDual_apply_eq hfm hgm hf.weaklyIntegrable.integrable_apply
-    hg.weaklyIntegrable.integrable_apply hgen hpi s hs hcover fun t ht ℓ ↦ by
-      have htm : MeasurableSet t := hgen ▸ MeasurableSpace.measurableSet_generateFrom ht
-      rw [← hf.strongDual_apply_pettisIntegral_restrict htm.nullMeasurableSet,
-        ← hg.strongDual_apply_pettisIntegral_restrict htm.nullMeasurableSet, heq t ht]
+    f =ᵐ[μ] g := by
+  refine hf.weaklyIntegrable.ae_eq_of_forall_setIntegral_apply_eq_of_isPiSystem
+    hg.weaklyIntegrable hsep hgen hpi s hs hcover fun t ht ℓ ↦ ?_
+  have htm : MeasurableSet t := hgen ▸ MeasurableSpace.measurableSet_generateFrom ht
+  simpa only [hf.strongDual_apply_pettisIntegral_restrict htm.nullMeasurableSet,
+    hg.strongDual_apply_pettisIntegral_restrict htm.nullMeasurableSet] using congrArg ℓ (heq t ht)
 
-/-- **Uniqueness of the indefinite Pettis integral.** Two Pettis integrable, a.e. strongly
-measurable functions with the same Pettis integral over every measurable set are equal almost
-everywhere. The measure is arbitrary. -/
+/-- Two Pettis integrable functions induce the same vector measure exactly when each of their
+scalar evaluations agrees almost everywhere. -/
+theorem PettisIntegrable.pettisVectorMeasure_eq_iff
+    (hf : PettisIntegrable 𝕜 f μ) (hg : PettisIntegrable 𝕜 g μ) :
+    pettisVectorMeasure f μ hf = pettisVectorMeasure g μ hg ↔
+      ∀ ℓ : StrongDual 𝕜 X, (fun a ↦ ℓ (f a)) =ᵐ[μ] fun a ↦ ℓ (g a) := by
+  rw [VectorMeasure.ext_iff, ← hf.forall_pettisIntegral_restrict_eq_iff_of_isPiSystem hg
+    MeasurableSpace.generateFrom_measurableSet.symm MeasurableSpace.isPiSystem_measurableSet
+    (fun _ : Unit ↦ univ) (fun _ ↦ MeasurableSet.univ) (iUnion_const univ)]
+  refine forall_congr' fun t ↦ forall_congr' fun ht ↦ ?_
+  rw [ht.pettisVectorMeasure_apply, ht.pettisVectorMeasure_apply]
+
+/-- Two Pettis integrable functions with essentially separably valued difference and the
+same Pettis integral over every measurable set are equal almost everywhere. -/
 theorem PettisIntegrable.ae_eq_of_forall_pettisIntegral_restrict_eq
     (hf : PettisIntegrable 𝕜 f μ) (hg : PettisIntegrable 𝕜 g μ)
-    (hfm : AEStronglyMeasurable f μ) (hgm : AEStronglyMeasurable g μ)
+    (hsep : ∃ t : Set X, IsSeparable t ∧ ∀ᵐ a ∂μ, (f - g) a ∈ t)
     (heq : ∀ t, MeasurableSet t →
       pettisIntegral 𝕜 (μ.restrict t) f = pettisIntegral 𝕜 (μ.restrict t) g) :
     f =ᵐ[μ] g :=
-  hf.ae_eq_of_forall_pettisIntegral_restrict_eq_of_isPiSystem hg hfm hgm
+  hf.ae_eq_of_forall_pettisIntegral_restrict_eq_of_isPiSystem hg hsep
     MeasurableSpace.generateFrom_measurableSet.symm MeasurableSpace.isPiSystem_measurableSet
     (fun _ : Unit ↦ univ) (fun _ ↦ MeasurableSet.univ) (iUnion_const univ) heq
 
