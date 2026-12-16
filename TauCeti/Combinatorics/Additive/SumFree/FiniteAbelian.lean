@@ -72,8 +72,9 @@ theorem exists_isSumFree_two_mul_card_le {G : Type*} [AddCommGroup G] [Nontrivia
   obtain ⟨p, hp, hpG⟩ := Nat.exists_prime_and_dvd (Finite.one_lt_card (α := G)).ne'
   obtain ⟨χ, hχ⟩ := exists_surjective_hom_zmod_of_prime_dvd_card (A := Multiplicative G) hp hpG
   let f : G →+ ZMod p := AddMonoidHom.toMultiplicative.symm χ
-  have hf : Function.Surjective f :=
-    Multiplicative.toAdd.surjective.comp (hχ.comp Multiplicative.ofAdd.surjective)
+  have hf : Function.Surjective f := fun y ↦ by
+    obtain ⟨x, hx⟩ := hχ (Multiplicative.ofAdd y)
+    exact ⟨x.toAdd, by simp [f, hx]⟩
   -- In `ZMod p` the residues of a suitable interval form a sum-free set `S` with `2p ≤ 7 #S`.
   obtain ⟨a, b, hba, hb, hcard⟩ := exists_Icc_of_prime hp
   have hSp : 2 * p ≤ 7 * #((Icc a b).image ((↑) : ℕ → ZMod p)) := by
