@@ -56,6 +56,8 @@ localizations and completions.
   pointwise form `(g • f)(x) = det(g)⁻¹ f(x ᵥ* g)`.
 * `Cubic.homogenize_toPoly_injective` and `Cubic.isHomogeneous_iff_exists_homogenize_toPoly`:
   cubics are exactly the binary cubic forms, as homogeneous polynomials of degree three.
+* `Cubic.totalDegree_homogenize_toPoly`: the binary form of a nonzero cubic has total degree
+  three.
 * `Cubic.homogenize_toPoly_polynomialAction`: on binary forms `Cubic.polynomialAction` is
   `TauCeti.polynomialAction`.
 * `Cubic.polynomialAction_mul`: substitution is a left action of the monoid of `2 × 2` matrices.
@@ -117,6 +119,17 @@ theorem isHomogeneous_iff_exists_homogenize_toPoly {p : MvPolynomial (Fin 2) R} 
       (Polynomial.natDegree_C_mul_X_pow_le (p.coeff m) (m 0)).trans (by omega)
   exact ⟨equiv.symm ⟨_, hdeg⟩, Polynomial.homogenize_eq_of_isHomogeneous hp
     (congrArg Subtype.val (equiv.apply_symm_apply ⟨_, hdeg⟩)).symm⟩
+
+/-- The binary cubic form of a cubic vanishes exactly when the cubic is zero. -/
+@[simp]
+theorem homogenize_toPoly_eq_zero_iff {P : Cubic R} : P.toPoly.homogenize 3 = 0 ↔ P = 0 := by
+  rw [Polynomial.homogenize_eq_zero_iff (p := P.toPoly) Polynomial.natDegree_cubic_le,
+    toPoly_eq_zero_iff]
+
+/-- The binary cubic form of a nonzero cubic has total degree three. -/
+theorem totalDegree_homogenize_toPoly {P : Cubic R} (hP : P ≠ 0) :
+    (P.toPoly.homogenize 3).totalDegree = 3 :=
+  (Polynomial.isHomogeneous_homogenize _).totalDegree (homogenize_toPoly_eq_zero_iff.not.mpr hP)
 
 end BinaryForm
 
