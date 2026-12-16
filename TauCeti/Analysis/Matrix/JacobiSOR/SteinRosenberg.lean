@@ -210,12 +210,8 @@ theorem spectralRadius_inv_one_sub_strictLowerPart_mul_lt_iff {B : Matrix ι ι 
     rw [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
     exact add_nonneg (hL i j) (mul_nonneg (inv_nonneg.2 hσ.le) (hU i j))
   -- The iteration matrix of the splitting is `σ⁻¹ • ((1 - L)⁻¹ * U)`.
-  have hmap : ((1 - L)⁻¹ * (σ⁻¹ • U)).map ((↑) : ℝ → ℂ) =
-      ((σ⁻¹ : ℝ) : ℂ) • ((1 - L)⁻¹ * U).map ((↑) : ℝ → ℂ) := by
-    ext i j
-    simp
-  rw [spectralRadius_map_lt_one_iff_isUnit_one_sub_and_inv_nonneg hX, ← hsplit, hmap,
-    spectralRadius_smul, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 hσ.le),
+  rw [spectralRadius_map_lt_one_iff_isUnit_one_sub_and_inv_nonneg hX, ← hsplit,
+    Matrix.mul_smul, spectralRadius_map_smul, abs_of_nonneg (inv_nonneg.2 hσ.le),
     ENNReal.ofReal_inv_of_pos hσ, mul_comm, ← div_eq_mul_inv,
     ENNReal.div_lt_iff (Or.inl (by simpa using hσ)) (Or.inl ENNReal.ofReal_ne_top), one_mul]
 
@@ -242,11 +238,7 @@ private theorem spectralRadius_smul_add_smul_eq (hdiag : ∀ i, B i i = 0) {c : 
     · simp [diagonal_apply_ne _ hij]
   have hLU : strictLowerPart B + strictUpperPart B = B := by
     simpa [h0] using diagonal_diag_add_strictLowerPart_add_strictUpperPart B
-  have hmap : (c • B).map ((↑) : ℝ → ℂ) = (c : ℂ) • B.map ((↑) : ℝ → ℂ) := by
-    ext i j
-    simp
-  rw [← smul_add, hLU, hmap, spectralRadius_smul, ← ofReal_norm, Complex.norm_real,
-    Real.norm_of_nonneg hc]
+  rw [← smul_add, hLU, spectralRadius_map_smul, abs_of_nonneg hc]
 
 /-- For an entrywise nonnegative `B`, `c • L + c • U ≤ c • B` entrywise, so the spectral radius of
 `c • L + c • U` is at most `c r`. -/
@@ -254,9 +246,6 @@ private theorem spectralRadius_smul_add_smul_le_ofReal_mul (hB : ∀ i j, 0 ≤ 
     (hc : 0 ≤ c) :
     spectralRadius ℂ ((c • strictLowerPart B + c • strictUpperPart B).map ((↑) : ℝ → ℂ)) ≤
       ENNReal.ofReal c * spectralRadius ℂ (B.map ((↑) : ℝ → ℂ)) := by
-  have hmap : (c • B).map ((↑) : ℝ → ℂ) = (c : ℂ) • B.map ((↑) : ℝ → ℂ) := by
-    ext i j
-    simp
   calc _ ≤ spectralRadius ℂ ((c • B).map ((↑) : ℝ → ℂ)) := by
         refine spectralRadius_le_spectralRadius_of_nonneg_of_le (fun i j ↦ ?_) fun i j ↦ ?_ <;>
           simp only [Matrix.add_apply, Matrix.smul_apply, strictLowerPart_apply,
@@ -266,7 +255,7 @@ private theorem spectralRadius_smul_add_smul_le_ofReal_mul (hB : ∀ i j, 0 ≤ 
           | exact absurd h₁ (lt_asymm h₂)
           | nlinarith [mul_nonneg hc (hB i j)]
     _ = _ := by
-        rw [hmap, spectralRadius_smul, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hc]
+        rw [spectralRadius_map_smul, abs_of_nonneg hc]
 
 /-- If `B ≥ 0` has spectral radius `0`, then `(1 - L)⁻¹ * U` has spectral radius `0`, where `L` and
 `U` are the strictly lower and upper triangular parts of `B`. -/
