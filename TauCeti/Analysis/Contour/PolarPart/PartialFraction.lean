@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Contour.PolarPart.SimplePole
 public import TauCeti.Analysis.Contour.Residue.SimplePole
 import Mathlib.Analysis.Complex.Liouville
+import TauCeti.Analysis.Complex.RemovableSingularity
 import Mathlib.Topology.DiscreteSubset
 
 /-!
@@ -47,6 +48,9 @@ characterization identifies it with the Schwarz--Christoffel expression
   `z ↦ ∑ s ∈ S, c s / (z - s)` off `S`.
 * `TauCeti.Contour.eq_of_eqOn_sum_div_sub` -- two such sums with the same distinct poles that agree
   on a set accumulating at every pole have the same coefficients.
+* `TauCeti.Contour.exists_eqOn_sum_sum_div_sub_pow` -- a function with finitely many poles of
+  order at most `N` that tends to `0` at infinity is the sum of its principal parts
+  `∑ k < N, c s k / (z - s) ^ (k + 1)`.
 
 ## References
 
@@ -216,6 +220,62 @@ theorem eqOn_sum_div_sub_iff {f : ℂ → ℂ} {S : Finset ℂ} {c : ℂ → ℂ
   · refine (S.tendsto_sum_div_sub_cobounded c).congr' ?_
     filter_upwards [isBounded_def.mp S.finite_toSet.isBounded] with z hz
     exact (h hz).symm
+
+/-- **Partial fractions for poles of bounded order.** If `f` is holomorphic off a finite set `S`,
+has a pole of order at most `N` at each point of `S` (meromorphic order at least `-N`) and tends to
+`0` at infinity, then off `S` it is the sum of its principal parts:
+`f z = ∑ s ∈ S, ∑ k < N, c s k / (z - s) ^ (k + 1)` for some coefficients `c`.
+
+Points of `S` at which `f` is analytic are allowed; their coefficients may be taken to be `0`. -/
+theorem exists_eqOn_sum_sum_div_sub_pow {f : ℂ → ℂ} {S : Finset ℂ} {N : ℕ}
+    (hf : DifferentiableOn ℂ f (↑S)ᶜ) (hmero : ∀ s ∈ S, MeromorphicAt f s)
+    (horder : ∀ s ∈ S, ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s)
+    (hlim : Tendsto f (cobounded ℂ) (𝓝 0)) :
+    ∃ c : ℂ → ℕ → ℂ,
+      EqOn f (fun z => ∑ s ∈ S, ∑ k ∈ Finset.range N, c s k / (z - s) ^ (k + 1)) (↑S)ᶜ := by
+  choose! c g hg hfg using fun s hs =>
+    exists_laurent_data_of_neg_le_meromorphicOrderAt (hmero s hs) (horder s hs)
+  set P : ℂ → ℂ := fun z => ∑ s ∈ S, ∑ k ∈ Finset.range N, c s k / (z - s) ^ (k + 1)
+  refine ⟨c, ?_⟩
+  -- The sum of the principal parts is holomorphic off `S` and tends to `0` at infinity.
+  have hterm (t : ℂ) (k : ℕ) {z : ℂ} (hz : z ≠ t) :
+      AnalyticAt ℂ (fun z => c t k / (z - t) ^ (k + 1)) z :=
+    analyticAt_const.div ((analyticAt_id.sub analyticAt_const).pow _)
+      (pow_ne_zero _ (sub_ne_zero.2 hz))
+  have hPd : DifferentiableOn ℂ P (↑S)ᶜ := fun z hz =>
+    (Finset.analyticAt_fun_sum _ fun s hs => Finset.analyticAt_fun_sum _ fun k _ =>
+      hterm s k (z := z) fun h => hz (h ▸ Finset.mem_coe.2 hs))
+      |>.differentiableAt.differentiableWithinAt
+  have hP0 : Tendsto P (cobounded ℂ) (𝓝 0) := by
+    have h := tendsto_finsetSum S fun s _ => tendsto_finsetSum (Finset.range N) fun k _ =>
+      ((tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded s)).pow (k + 1)).const_mul
+        (c s k)
+    simpa [P, div_eq_mul_inv, inv_pow] using h
+  -- Near `s ∈ S`, `f - P` is the analytic part of `f` at `s` minus the other principal parts.
+  have hrem : ∀ s ∈ univ ∩ (↑S : Set ℂ), ∃ G : ℂ → ℂ, AnalyticAt ℂ G s ∧ f - P =ᶠ[𝓝[≠] s] G := by
+    rintro s ⟨-, hs⟩
+    refine ⟨fun z => g s z - ∑ t ∈ S.erase s, ∑ k ∈ Finset.range N, c t k / (z - t) ^ (k + 1),
+      (hg s hs).sub (Finset.analyticAt_fun_sum _ fun t ht => Finset.analyticAt_fun_sum _
+        fun k _ => hterm t k (Finset.ne_of_mem_erase ht).symm), ?_⟩
+    filter_upwards [hfg s hs] with z hz
+    simp only [Pi.sub_apply, P]
+    rw [← Finset.add_sum_erase S _ hs, hz]
+    ring
+  -- So `f - P` extends to an entire function, which vanishes by Liouville's theorem.
+  obtain ⟨H, hH, hfH⟩ := exists_differentiableOn_eqOn_of_analyticAt_nhdsNE
+    (compl_finite_mem_codiscreteWithin S.finite_toSet)
+    (by rw [← compl_eq_univ_sdiff]; exact hf.sub hPd) hrem
+  have hH0 : Tendsto H (cocompact ℂ) (𝓝 0) := by
+    rw [← Metric.cobounded_eq_cocompact]
+    have h := hlim.sub hP0
+    rw [sub_zero] at h
+    refine h.congr' ?_
+    filter_upwards [isBounded_def.mp S.finite_toSet.isBounded] with z hz
+    exact hfH ⟨mem_univ z, hz⟩
+  intro z hz
+  have h := hfH ⟨mem_univ z, hz⟩
+  rwa [(differentiableOn_univ.mp hH).apply_eq_of_tendsto_cocompact z hH0, Pi.sub_apply,
+    sub_eq_zero] at h
 
 end TauCeti.Contour
 
