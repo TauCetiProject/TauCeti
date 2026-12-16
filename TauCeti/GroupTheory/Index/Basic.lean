@@ -451,17 +451,11 @@ normal factor instead. -/
   `H ⊔ N` as in `N`: `[H ⊔ N : H] = [N : H ⊓ N]`. -/]
 theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer N) :
     H.relIndex (H ⊔ N) = H.relIndex N := by
-  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`.
+  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`, since `H ⊔ N = N * H`.
   let e := quotientSubgroupOfEmbeddingOfLE H (le_sup_right : N ≤ H ⊔ N)
   refine (Nat.card_congr (Equiv.ofBijective e ⟨e.injective, ?_⟩)).symm
-  -- Write `g = n * h` with `n ∈ N` and `h ∈ H`.
-  intro q
-  obtain ⟨⟨g, hg⟩, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [sup_comm, ← SetLike.mem_coe, coe_mul_of_right_le_normalizer_left N H hH] at hg
-  obtain ⟨n, hn, h, hh, rfl⟩ := hg
-  refine ⟨QuotientGroup.mk ⟨n, hn⟩, ?_⟩
-  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf]
-  simpa using hh
+  exact quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul H le_sup_right
+    (by rw [sup_comm, coe_mul_of_right_le_normalizer_left N H hH])
 
 /-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
 in the whole group. -/
