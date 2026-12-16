@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
+import TauCeti.Data.Set.Function
 import TauCeti.Data.Set.Prod
 import TauCeti.Logic.Function.Fiber
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -98,6 +99,11 @@ coinfiniteness from this counting invariant.
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
 sides are `0` when `S` is infinite or `n = 0`.
+
+A map whose fibres are the pairs `{x, σ x}`, for a map `σ` without fixed points, doubles
+cardinalities: the preimage of a set `B` in its range has twice as many elements as `B`
+(`Set.ncard_preimage_eq_two_mul_ncard`). The quotient of a group by a central subgroup of order
+two is such a map.
 
 The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`
 (`Set.encard_setOf_natCast_lt`).
@@ -426,6 +432,20 @@ theorem ncard_preimage_div (S : Set ℕ) (n : ℕ) : ((· / n) ⁻¹' S).ncard =
     simpa [Nat.mul_add_div hn, Nat.div_eq_of_lt hp, Nat.div_eq_of_lt hq] using
       congrArg (· / n) hpq
   exact Prod.ext h₁ (Fin.ext (by simpa [h₁] using hpq))
+
+/-- **A two-to-one map doubles cardinalities.** Let the fibres of `f : α → β` be the pairs
+`{x, σ x}`, for a map `σ` without fixed points. Then the preimage of a set `B` in the range of
+`f` has twice as many elements as `B`. -/
+theorem ncard_preimage_eq_two_mul_ncard {α β : Type*} {f : α → β} {σ : α → α} {B : Set β}
+    (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y) (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ range f) :
+    (f ⁻¹' B).ncard = 2 * B.ncard := by
+  obtain hfin | hinf := B.finite_or_infinite
+  · obtain ⟨T, hbij, hd, hT⟩ := exists_bijOn_disjoint_image_union_image_eq_preimage hf hσ hB
+    have hTfin : T.Finite := hbij.finite_iff_finite.mpr hfin
+    rw [← hT, ncard_union_eq hd hTfin (hTfin.image σ),
+      ncard_image_of_injective _ (Function.involutive_of_forall_apply_eq_iff hf hσ).injective,
+      hbij.ncard_eq, two_mul]
+  · rw [hinf.ncard, (hinf.preimage hB).ncard]
 
 /-- If `a ∈ s` has a smaller value under `f` than `b`, and only finitely many points of `s` have
 value below `f b`, then fewer points of `s` have value below `f a` than below `f b`. -/

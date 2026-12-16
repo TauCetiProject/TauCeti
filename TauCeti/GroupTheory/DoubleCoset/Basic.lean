@@ -42,11 +42,17 @@ This file also records how membership in a double coset `HaK` interacts with mul
   with `x⁻¹ γ y ∈ K` exist exactly when `y ∈ HxK`. For `y' = γ₀ y k₀`, the map `γ ↦ γ γ₀` is a
   bijection from the index set at `y'` to the one at `y`; for `x' = γ₀ x k₀`, the map
   `γ ↦ γ₀⁻¹ γ` is a bijection from the index set at `x'` to the one at `x`.
+* `DoubleCoset.transporter_eq_empty`, `DoubleCoset.transporter_preimage_mul_right`:
+  the transporter into a left coset is empty off its double coset, and changes by a
+  right-translation preimage when the evaluation point is replaced by `γ₀ y k₀`.
 * `DoubleCoset.doubleCoset_mul_subset_mul_doubleCoset`: the double coset `H (r w) K` of a product
   lies in the product `(H r L) (L w K)` of double cosets, for arbitrary sets `H`, `K` and any set
   `L` containing `1`, in any monoid.
 * `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in the submonoid
   `Δ` when `H₁` and `H₂` do.
+* `Subgroup.exists_eq_mul_doubleCosetRep_mul`: factor an element through its chosen double coset
+  representative; `MonoidHom.exists_eq_mul_doubleCosetRep_mul` lifts the left factor along a
+  homomorphism.
 * `TauCeti.exists_mk_mul_eq_of_doubleCosetMk_eq`: if `HxK = HgK`, then `gK = (h * x) K` for some
   `h ∈ H`.
 * `TauCeti.doubleCosetMk_eq_of_mk_inv_eq_mk_mul_inv`: if `x⁻¹ H = (k * y⁻¹) H` with `k ∈ K`, then
@@ -204,6 +210,23 @@ theorem nonempty_inv_mul_mul_mem_iff {H K : Subgroup G} {x y : G} :
   rw [nonempty_subtype]
   simp
 
+/-- If `y` is outside `HxK`, the transporter from `y` into the left coset `xK` is empty. -/
+theorem transporter_eq_empty {H K : Subgroup G} {x y : G} (hy : y ∉ doubleCoset x H K) :
+    (fun γ : H ↦ (γ : G) * y) ⁻¹' (x • (K : Set G)) = ∅ := by
+  have hne : mk H K y ≠ mk H K x := fun he ↦ hy (mem_doubleCoset.mpr (DoubleCoset.eq.mp he.symm))
+  refine Set.eq_empty_iff_forall_notMem.mpr fun γ hγ ↦ ?_
+  exact (isEmpty_inv_mul_mul_mem_of_mk_ne hne).false
+    ⟨γ, by simpa only [SetLike.mem_coe, mul_assoc] using (mem_leftCoset_iff x).mp hγ⟩
+
+/-- The transporter from `γ₀ y k₀` into `xK` is the preimage under right multiplication by `γ₀`
+of the transporter from `y` into `xK`. The target `xK` need not be the coset of `y`. -/
+theorem transporter_preimage_mul_right {H K : Subgroup G} (x y : G) (γ₀ : H) (k₀ : K) :
+    (fun γ : H ↦ (γ : G) * ((γ₀ : G) * y * k₀)) ⁻¹' (x • (K : Set G)) =
+      (· * γ₀) ⁻¹' ((fun γ : H ↦ (γ : G) * y) ⁻¹' (x • (K : Set G))) := by
+  ext γ
+  simp only [Set.mem_preimage, mem_leftCoset_iff, SetLike.mem_coe, Subgroup.coe_mul,
+    ← mul_assoc, K.mul_mem_cancel_right k₀.property]
+
 /-- Changing the evaluation point: for `y' = γ₀ y k₀`, with `γ₀ ∈ H` and `k₀ ∈ K`, the map
 `γ ↦ γ γ₀` is a bijection from `{γ ∈ H | x⁻¹ γ y' ∈ K}` (the new index set) to
 `{γ ∈ H | x⁻¹ γ y ∈ K}` (the old one). -/
@@ -211,10 +234,10 @@ def invMulMulMemEquivOfEq {H K : Subgroup G} (x : G) {y y' : G} (γ₀ : H) (k�
     (hy : y' = γ₀ * y * k₀) : {γ : H // x⁻¹ * γ * y' ∈ K} ≃ {γ : H // x⁻¹ * γ * y ∈ K} :=
   (Equiv.mulRight γ₀).subtypeEquiv fun γ ↦ by
     subst hy
-    -- Regroup so that the factor `k₀ ∈ K` can be cancelled on the right.
-    have hassoc : x⁻¹ * γ * (γ₀ * y * k₀) = x⁻¹ * (γ * γ₀) * y * k₀ := by simp [mul_assoc]
-    rw [hassoc, Subgroup.mul_mem_cancel_right _ k₀.property]
-    simp
+    rw [Equiv.coe_mulRight]
+    simpa only [Set.mem_preimage, mem_leftCoset_iff, SetLike.mem_coe, Subgroup.coe_mul,
+      mul_assoc] using
+      Set.ext_iff.mp (transporter_preimage_mul_right x y γ₀ k₀) γ
 
 /-- `DoubleCoset.invMulMulMemEquivOfEq` sends `γ` to `γ γ₀`. -/
 @[simp]
@@ -278,6 +301,24 @@ theorem _root_.Submonoid.mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : 
   exact Δ.mul_mem (Δ.mul_mem (h₁ ha) hg) (h₂ hb)
 
 end DoubleCoset
+
+/-- Factor a point through its chosen double coset representative, with factors in the left and
+right subgroups. -/
+theorem Subgroup.exists_eq_mul_doubleCosetRep_mul (Γ : Subgroup G) {K : Subgroup G}
+    {c : DoubleCoset.Quotient (Γ : Set G) K → G}
+    (hc : ∀ q, DoubleCoset.mk Γ K (c q) = q) (g : G) :
+    ∃ p : Γ × K, g = p.1 * c (DoubleCoset.mk Γ K g) * p.2 := by
+  obtain ⟨a, ha, b, hb, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk Γ K g))
+  exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), hg⟩
+
+/-- Factor a point through the chosen representative of its double coset, with the left
+factor lifted along the homomorphism and the right factor bundled in the level subgroup. -/
+theorem MonoidHom.exists_eq_mul_doubleCosetRep_mul {H : Type*} [Group H]
+    (φ : H →* G) {K : Subgroup G} {c : DoubleCoset.Quotient (φ.range : Set G) K → G}
+    (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q) (g : G) :
+    ∃ p : H × K, g = φ p.1 * c (DoubleCoset.mk φ.range K g) * p.2 := by
+  obtain ⟨⟨⟨_, ⟨h, rfl⟩⟩, k⟩, hg⟩ := φ.range.exists_eq_mul_doubleCosetRep_mul hc g
+  exact ⟨(h, k), hg⟩
 
 namespace TauCeti
 

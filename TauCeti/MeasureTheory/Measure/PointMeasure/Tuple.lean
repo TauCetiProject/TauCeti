@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Configuration
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Finset
+import TauCeti.Data.Fintype.Card.Embedding
 
 /-!
 # The point measure of a finite tuple
@@ -17,7 +18,9 @@ in the tuple keeps its multiplicity. On a measurable set its count is the number
 the tuple in the set, and reindexing the tuple by a bijection does not change it. For measurable
 singletons the mass of `{a}` is the number of indices `i` with `x i = a`, so the point measure of
 a tuple is simple exactly when the tuple is injective. The point measure `ofFinset s` of a finite
-set is the point measure of any enumeration of `s`.
+set is the point measure of any enumeration of `s`. For pairwise disjoint measurable windows
+`B j`, the factorial count moment of `ofTuple x` counts the injective choices `a` of labels
+whose `p`th point `x (a p)` lies in the window `B (c p)`.
 
 ## Main definitions
 
@@ -36,6 +39,9 @@ set is the point measure of any enumeration of `s`.
   set is the point measure of the set.
 * `TauCeti.PointMeasure.measurable_ofTuple`: the point measure of a tuple depends measurably on
   the tuple.
+* `TauCeti.PointMeasure.factorialCountMoment_ofTuple`: for pairwise disjoint measurable windows,
+  the factorial count moment is the number of injective label choices `a` with
+  `x (a p) ∈ B (c p)`.
 
 ## References
 
@@ -122,5 +128,20 @@ theorem measurable_ofTuple {n : ℕ} : Measurable (ofTuple : (Fin n → S) → P
     Measure.dirac_apply' _ hA]
   refine Finset.measurable_fun_sum Finset.univ fun i _ ↦ ?_
   exact ((measurable_one (α := ℝ≥0∞)).indicator hA).comp (measurable_pi_apply i)
+
+open Function in
+/-- For pairwise disjoint measurable windows, the factorial count moment of the point measure
+`∑ᵢ δ_{xᵢ}` of a tuple counts the injective choices `a` of labels with `x (a p) ∈ B (c p)`. -/
+theorem factorialCountMoment_ofTuple {κ : Type*} [Fintype κ] [DecidableEq κ] {n k : ℕ}
+    {B : κ → Set S} (hB : ∀ j, MeasurableSet (B j)) (hd : Pairwise (Disjoint on B))
+    (c : Fin k → κ) (x : Fin n → S) :
+    (ofTuple x).factorialCountMoment B c =
+      ∑ a : Fin k ↪ Fin n, (univ.pi fun p ↦ B (c p)).indicator 1 (x ∘ a) := by
+  classical
+  simp only [factorialCountMoment_def, count_ofTuple _ (hB _), ENat.toNat_natCast]
+  rw [← Nat.cast_prod, ← card_filter_embedding_forall_mem_eq_prod_descFactorial hd x c,
+    Finset.natCast_card_filter]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  by_cases h : ∀ p, x (a p) ∈ B (c p) <;> simp [h]
 
 end TauCeti.PointMeasure

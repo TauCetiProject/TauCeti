@@ -100,8 +100,10 @@ and a vector `v` of finite order modulo `H`, the fibres are the orbits of the cl
 (`AddSubgroup.exists_nsmul_add_eq_of_quotientMapOfLE_eq`).
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
-`Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
-read the index, nonemptiness of `Fin n`, and `FiniteIndex` off a coset bijection;
+`Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, `Subgroup.finiteIndex_of_equiv`,
+`Subgroup.card_eq_relIndex_of_bijective_quotient`, and `Subgroup.mem_iff_eq_of_injective_quotient`
+read the index, relative index, coset-zero membership, nonemptiness of `Fin n`, and `FiniteIndex`
+off a coset bijection or injection;
 `Subgroup.finiteIndex_of_surjective` and `Subgroup.index_le_of_surjective` deduce `FiniteIndex`
 and an index bound from a surjection from a finite type; `Subgroup.quotientEquivFin` constructs
 a coset bijection `G ⧸ H ≃ Fin n` from `H.index = n` when `n ≠ 0`; and
@@ -481,6 +483,31 @@ end FiniteImage
 theorem index_eq_of_equiv {G : Type*} [Group G] (H : Subgroup G) {n : ℕ}
     (e : G ⧸ H ≃ Fin n) : H.index = n := by
   rw [index_eq_card, Nat.card_congr e, Nat.card_fin]
+
+/-- A finite system of representatives `y : ι → L` of `L ⧸ K.subgroupOf L` has cardinality
+`K.relIndex L`. -/
+@[to_additive /-- A finite system of representatives `y : ι → L` of `L ⧸ K.addSubgroupOf L` has
+cardinality `K.relIndex L`. -/]
+theorem card_eq_relIndex_of_bijective_quotient {G ι : Type*} [Group G] [Fintype ι]
+    {K L : Subgroup G} {y : ι → L}
+    (hy : Function.Bijective (QuotientGroup.mk (s := K.subgroupOf L) ∘ y)) :
+    Fintype.card ι = K.relIndex L := by
+  rw [← Nat.card_eq_fintype_card, Nat.card_eq_of_bijective _ hy, ← Subgroup.index_eq_card,
+    ← Subgroup.relIndex]
+
+/-- In a family `y : ι → L` whose classes in `L ⧸ K.subgroupOf L` are distinct and where `y i₀`
+represents the trivial coset `QuotientGroup.mk 1`, `(y i : G) ∈ K` if and only if `i = i₀`. -/
+@[to_additive /-- In a family `y : ι → L` whose classes in `L ⧸ K.addSubgroupOf L` are distinct and
+where `y i₀` represents the zero coset `QuotientAddGroup.mk 0`, `(y i : G) ∈ K` if and only if
+`i = i₀`. -/]
+theorem mem_iff_eq_of_injective_quotient {G ι : Type*} [Group G] {K L : Subgroup G} {y : ι → L}
+    (hy : Function.Injective (QuotientGroup.mk (s := K.subgroupOf L) ∘ y))
+    {i₀ : ι} (hi₀ : QuotientGroup.mk (s := K.subgroupOf L) (y i₀) = QuotientGroup.mk 1) (i : ι) :
+    (y i : G) ∈ K ↔ i = i₀ := by
+  have h1 : (y i : G) ∈ K ↔ QuotientGroup.mk (s := K.subgroupOf L) (y i) = QuotientGroup.mk 1 :=
+    (QuotientGroup.mk_eq_one_iff (s := K.subgroupOf L) (a := y i)).symm
+  rw [h1, ← hi₀]
+  exact hy.eq_iff
 
 /-- Because `G ⧸ H` contains the identity coset, any equivalence `G ⧸ H ≃ Fin n` forces `n ≠ 0`. -/
 @[to_additive /-- Because `G ⧸ H` contains the zero coset, any equivalence `G ⧸ H ≃ Fin n` forces

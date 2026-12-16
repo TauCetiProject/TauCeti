@@ -114,7 +114,7 @@ theorem sInf_re_inner_ringInverse_sub (A : E →L[𝕜] E) (hA : IsSelfAdjoint A
     rw [K.orthogonal_orthogonal_eq_closure]
     exact image_closure_subset_closure_image hf
   have hGLB := (isGLB_iff_of_subset_of_subset_closure hsub hclosure).mpr h.isGLB
-  have hInf := hGLB.csInf_eq ⟨f 0, ⟨0, K.zero_mem, rfl⟩⟩
+  have hInf := hGLB.sInf_eq
   rw [Set.image_eq_range] at hInf
   exact hInf
 

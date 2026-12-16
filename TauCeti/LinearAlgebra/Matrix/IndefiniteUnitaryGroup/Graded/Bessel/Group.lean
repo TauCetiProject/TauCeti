@@ -8,8 +8,12 @@ module
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The unipotent group of the grades, the Bessel group and its projection to `U(X)`
@@ -57,11 +61,14 @@ raises the grade by at least `0` (`TauCeti.raisesDegree_of_mem_gradedBesselGroup
 column indexed by `X`, `J g` vanishes along the string vectors of grade `≥ 0`
 (`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`).
 
-For a string of odd length, `U` is the unipotent Bessel group `TauCeti.besselU` of the split form,
-read through the reordering `TauCeti.gradedSplitEquiv`
-(`TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`). All objects are defined over any
-commutative ring with involution, so that for a hermitian space over a CM field `E` graded by `J`
-they give the subgroups of its points over any `E`-algebra with involution, such as the adeles.
+For a string of odd length, `(TauCeti.splitGramGrading X ϱ N).unitaryGroupEquiv` reindexes the
+split unitary group onto the graded unitary group along `TauCeti.gradedSplitEquiv`, identifying
+the unipotent Bessel group `TauCeti.besselU` of the split form with `U`
+(`TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
+`TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`). Except where noted, all
+objects are defined over any commutative ring with involution, so that for a hermitian space over
+a CM field `E` graded by `J` they give the subgroups of its points over any `E`-algebra with
+involution, such as the adeles.
 
 Reduction of matrix entries along a ring map preserves the factorization when the source
 parameter `N` is left-regular. The two images still intersect trivially since the unipotent
@@ -95,11 +102,16 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.continuous_gradedBesselProj`: the projection is continuous.
 * `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
   grade by at least `0`.
-* `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`: the comparison with `besselU`.
+* `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
+  `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`: the comparison with
+  `besselU`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
   raising the grade by at least `0`, and by `U(X)`, preserves the filtration.
+* `TauCeti.exists_gradedUnipotent_fixing_frame_dual_eq`: for a left-regular `N`, an isotropic
+  family `W` dual to the first `ϱ` frame columns of `z⁻¹` and orthogonal to its middle column is
+  realized as the dual columns of `(q⁻¹ * z)⁻¹` for a unipotent element `q` fixing the frame.
 
 ## References
 
@@ -204,6 +216,23 @@ theorem mem_gradedUnipotent_iff_blockUnitriangular_reindex {ϱ : ℕ}
       rw [h0, one_apply_ne (by rintro rfl; exact hlt.false)]
     · have h1 := h.apply_of_eq heq.symm
       simpa only [reindex_apply, submatrix_apply, Equiv.symm_apply_apply, hone] using h1
+
+/-- Under `(splitGramGrading X ϱ N).unitaryGroupEquiv`, `besselU` corresponds to
+`gradedUnipotent`. -/
+theorem splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff {ϱ : ℕ}
+    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) N))} :
+    (splitGramGrading X ϱ N).unitaryGroupEquiv u ∈ gradedUnipotent X (2 * ϱ + 1) N ↔
+      u ∈ besselU ϱ (middleGram (κ := X) N) := by
+  rw [mem_gradedUnipotent_iff_blockUnitriangular_reindex, mem_besselU]
+  simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
+
+/-- Under `(splitGramGrading X ϱ N).unitaryGroupEquiv.symm`, `gradedUnipotent` corresponds to
+`besselU`. -/
+theorem splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff {ϱ : ℕ}
+    {g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)} :
+    (splitGramGrading X ϱ N).unitaryGroupEquiv.symm g ∈ besselU ϱ (middleGram (κ := X) N) ↔
+      g ∈ gradedUnipotent X (2 * ϱ + 1) N := by
+  rw [← splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff, MulEquiv.apply_symm_apply]
 
 /-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
 def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
@@ -745,6 +774,30 @@ theorem continuous_gradedBesselProj [TopologicalSpace R] :
     Units.continuous_val.comp (continuous_subtypeVal.comp continuous_subtypeVal)
   exact h.matrix_submatrix Sum.inl Sum.inl
 
+/-- An element of the Bessel group changes the column of the `i`-th frame index only in the rows
+of earlier frame indices: every other entry of `g - 1` in that column vanishes. A row of grade at
+most that of the column is fixed by the definition of the group, and a string row of larger grade
+is an earlier frame index. -/
+theorem gradedBesselGroup.sub_one_apply_gradedBesselFrameIndex_eq_zero
+    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N)
+    {i : Fin ((s + 1) / 2)} {a : X ⊕ Fin s}
+    (ha : a ∉ (Finset.Iio i).map (gradedBesselFrameIndex X s)) :
+    (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) a
+      (gradedBesselFrameIndex X s i) = 0 := by
+  rw [Matrix.sub_apply, sub_eq_zero, gradedBesselFrameIndex_apply]
+  have hi : 0 ≤ gradedGrade X s (.inr (i.castLE (by omega))) := by
+    rw [← gradedBesselFrameIndex_apply, gradedGrade_gradedBesselFrameIndex]
+    have := i.isLt
+    omega
+  refine mem_gradedBesselGroup_iff.mp hg _ _ hi ?_
+  rcases a with a | b
+  · simpa only [gradedGrade_inl] using hi
+  · by_contra! hlt
+    have hbi : b.val < i.val := by
+      simp only [gradedGrade_inr, Fin.val_castLE] at hlt
+      omega
+    exact ha (Finset.mem_map.mpr ⟨⟨b, hbi.trans i.isLt⟩, Finset.mem_Iio.mpr hbi, by simp⟩)
+
 end TauCeti
 
 /-! ### Reduction of the Bessel group -/
@@ -836,3 +889,160 @@ theorem card_map_gradedBesselGroup (f : R →+* S) (hN : IsLeftRegular N) :
     (bijOn_mul_map_gradedBesselGroup (X := X) (s := s) f hN).equiv).symm
 
 end RingHom
+
+namespace TauCeti
+
+section DualRealization
+
+section Ring
+
+variable {R X : Type*} [Ring R] [StarRing R] [Fintype X] [DecidableEq X]
+
+private theorem dualCols_eq_besselDualCols {ϱ : ℕ} {N : R} (hN : IsLeftRegular N)
+    (z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
+    {W : Matrix (X ⊕ Fin (2 * ϱ + 1)) (Fin ϱ) R}
+    (hVJW : ((z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val.submatrix id
+        (fun a : Fin ϱ ↦ .inr ⟨a, by omega⟩))ᴴ * gradedGram X (2 * ϱ + 1) N * W = 1)
+    (hZJW : ((z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val.submatrix id
+        (fun _ : Unit ↦ .inr ⟨ϱ, by omega⟩))ᴴ * gradedGram X (2 * ϱ + 1) N * W = 0) :
+    let C := ((z : GL (X ⊕ Fin (2 * ϱ + 1)) R).val * W).submatrix
+      (gradedSplitEquiv X ϱ).symm id
+    C = Matrix.besselDualCols (Matrix.of fun a b ↦ C (.inl a) b)
+      (Matrix.of fun x b ↦ C (.inr (.inl (.inl x))) b) := by
+  intro C
+  let J := gradedGram X (2 * ϱ + 1) N
+  let A := (z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val
+  have hJzW : J * ((z : GL (X ⊕ Fin (2 * ϱ + 1)) R).val * W) = Aᴴ * J * W := by
+    have hzA : J * (z : GL (X ⊕ Fin (2 * ϱ + 1)) R).val = Aᴴ * J := by
+      simpa only [A, J, Matrix.star_eq_conjTranspose, Subgroup.coe_inv, inv_inv] using
+        Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem z.property)
+    rw [← Matrix.mul_assoc, hzA]
+  ext (a | (x | ⟨⟩) | a) b
+  · simp [Matrix.besselDualCols_def]
+  · simp [Matrix.besselDualCols_def]
+  · have h1 := congrFun (congrFun hJzW (.inr ⟨ϱ, by omega⟩)) b
+    rw [gradedGram_mul_apply_inr, gradedGram_inr_inr, Fin.rev_mid] at h1
+    simp only [↓reduceIte] at h1
+    have hrhs : (Aᴴ * J * W) (.inr ⟨ϱ, by omega⟩) b = 0 := by
+      rw [Matrix.conjTranspose_submatrix_id_mul_mul] at hZJW
+      exact (Matrix.submatrix_apply ..).symm.trans (congrFun (congrFun hZJW ()) b)
+    rw [hrhs, neg_mul, neg_eq_zero] at h1
+    have h0 := hN (h1.trans (mul_zero N).symm)
+    simpa [C, Matrix.besselDualCols_def, gradedSplitEquiv_symm_inr_inl_inr] using h0
+  · have h1 := congrFun (congrFun hJzW (.inr ⟨a, by omega⟩)) b
+    have hrev : (⟨a, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨2 * ϱ - a, by omega⟩ := by
+      ext; simp [Fin.val_rev]
+    have hne : (⟨a, by omega⟩ : Fin (2 * ϱ + 1)) ≠ ⟨2 * ϱ - a, by omega⟩ := by
+      simp only [ne_eq, Fin.ext_iff]; omega
+    rw [gradedGram_mul_apply_inr, gradedGram_inr_inr, hrev] at h1
+    simp only [↓reduceIte, hne, one_mul] at h1
+    have hrhs : (Aᴴ * J * W) (.inr ⟨a, by omega⟩) b = (1 : Matrix (Fin ϱ) (Fin ϱ) R) a b := by
+      rw [Matrix.conjTranspose_submatrix_id_mul_mul] at hVJW
+      exact (Matrix.submatrix_apply ..).symm.trans (congrFun (congrFun hVJW a) b)
+    simpa [C, Matrix.besselDualCols_def, gradedSplitEquiv_symm_inr_inr] using h1.trans hrhs
+
+private theorem dualCols_eichler_cond {ϱ : ℕ} {N : R}
+    (z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
+    {W : Matrix (X ⊕ Fin (2 * ϱ + 1)) (Fin ϱ) R}
+    {α : Matrix (Fin ϱ) (Fin ϱ) R} {β : Matrix X (Fin ϱ) R}
+    (hC_eq : ((z : GL (X ⊕ Fin (2 * ϱ + 1)) R).val * W).submatrix
+      (gradedSplitEquiv X ϱ).symm id = Matrix.besselDualCols α β)
+    (hWJW : Wᴴ * gradedGram X (2 * ϱ + 1) N * W = 0) :
+    (-α) + (-α)ᴴ = (-β)ᴴ * (-β) := by
+  let Z := (z : GL (X ⊕ Fin (2 * ϱ + 1)) R).val
+  have hC_iso : (Matrix.besselDualCols α β)ᴴ * splitGram ϱ (middleGram (κ := X) N) *
+      Matrix.besselDualCols α β = 0 := by
+    have hS := (reindex_gradedGram (X := X) ϱ N).symm
+    rw [← hC_eq, hS, Matrix.reindex_apply, Matrix.conjTranspose_submatrix,
+      Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv, Matrix.submatrix_id_id,
+      Matrix.conjTranspose_mul]
+    have hzJ : Zᴴ * gradedGram X (2 * ϱ + 1) N * Z = gradedGram X (2 * ϱ + 1) N := by
+      simpa [Z, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp z.property
+    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc Zᴴ, ← Matrix.mul_assoc _ Z,
+      hzJ, ← Matrix.mul_assoc, hWJW]
+  rw [Matrix.conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols] at hC_iso
+  rw [Matrix.conjTranspose_neg, Matrix.conjTranspose_neg, Matrix.neg_mul, Matrix.mul_neg,
+    neg_neg, ← neg_add, eq_neg_of_add_eq_zero_left hC_iso, neg_neg]
+
+end Ring
+
+variable {R X : Type*} [CommRing R] [StarRing R] [Fintype X] [DecidableEq X]
+
+/-- Reindexing `besselEichlerU0` along `splitGramGrading X ϱ N` yields `besselEichler`
+reindexed by `gradedSplitEquiv X ϱ`. -/
+theorem coe_splitGramGrading_unitaryGroupEquiv_besselEichlerU0 {ϱ : ℕ} {N : R}
+    {ω : Matrix X (Fin ϱ) R} {μ : Matrix (Fin ϱ) (Fin ϱ) R} (h : μ + μᴴ = ωᴴ * ω) :
+    (((splitGramGrading X ϱ N).unitaryGroupEquiv (besselEichlerU0 N h) :
+      GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) =
+      Matrix.reindex (gradedSplitEquiv X ϱ).symm (gradedSplitEquiv X ϱ).symm
+        (Matrix.besselEichler ω μ) := by
+  rw [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv, coe_besselEichlerU0,
+    Matrix.reindex_apply]
+
+/-- For a left-regular `N`, an isotropic `ϱ`-tuple of columns `W` that is `gradedGram`-dual to the
+first `ϱ` frame columns of `z⁻¹` and orthogonal to its middle column is realized as the dual
+columns of `(q⁻¹ * z)⁻¹` for a unipotent element `q ∈ gradedUnipotent X (2 * ϱ + 1) N` fixing the
+frame columns of `z⁻¹`. -/
+theorem exists_gradedUnipotent_fixing_frame_dual_eq {ϱ : ℕ} {N : R} (hN : IsLeftRegular N)
+    (z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
+    {W : Matrix (X ⊕ Fin (2 * ϱ + 1)) (Fin ϱ) R}
+    (hVJW : ((z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val.submatrix id
+        (fun a : Fin ϱ ↦ .inr ⟨a, by omega⟩))ᴴ * gradedGram X (2 * ϱ + 1) N * W = 1)
+    (hZJW : ((z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val.submatrix id
+        (fun _ : Unit ↦ .inr ⟨ϱ, by omega⟩))ᴴ * gradedGram X (2 * ϱ + 1) N * W = 0)
+    (hWJW : Wᴴ * gradedGram X (2 * ϱ + 1) N * W = 0) :
+    ∃ q : gradedUnipotent X (2 * ϱ + 1) N,
+      (∀ a : Fin (2 * ϱ + 1), (a : ℕ) ≤ ϱ →
+        ((q.val⁻¹ * z)⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val.col (.inr a) =
+          (z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val.col (.inr a)) ∧
+      (∀ b : Fin ϱ,
+        ((q.val⁻¹ * z)⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val.col
+          (.inr ⟨2 * ϱ - b, by omega⟩) = W.col b) := by
+  let e := gradedSplitEquiv X ϱ
+  let Z := (z : GL (X ⊕ Fin (2 * ϱ + 1)) R).val
+  let Zinv := (z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val
+  let C := (Z * W).submatrix e.symm id
+  let α : Matrix (Fin ϱ) (Fin ϱ) R := Matrix.of fun a b ↦ C (.inl a) b
+  let β : Matrix X (Fin ϱ) R := Matrix.of fun x b ↦ C (.inr (.inl (.inl x))) b
+  have hC_eq : C = Matrix.besselDualCols α β := dualCols_eq_besselDualCols hN z hVJW hZJW
+  let q₀ := besselEichlerU0 N (dualCols_eichler_cond z hC_eq hWJW)
+  let q : gradedUnipotent X (2 * ϱ + 1) N :=
+    ⟨(splitGramGrading X ϱ N).unitaryGroupEquiv q₀.val,
+      splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff.mpr
+        ((mem_besselU0 ϱ _).mp q₀.property).1⟩
+  let Q := (q.val : GL (X ⊕ Fin (2 * ϱ + 1)) R).val
+  have hinv_eq : ((q.val⁻¹ * z)⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) R).val = Zinv * Q := by
+    have : (q.val⁻¹ * z)⁻¹ = z⁻¹ * q.val := by group
+    simpa only [Q, Zinv, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul] using
+      congrArg (fun g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N) ↦
+        (g : GL (X ⊕ Fin (2 * ϱ + 1)) R).val) this
+  have hq_entry (k l : X ⊕ Fin (2 * ϱ + 1)) :
+      Q k l = Matrix.besselEichler (-β) (-α) (e k) (e l) := by
+    have hQ : Q = Matrix.reindex e.symm e.symm (Matrix.besselEichler (-β) (-α)) :=
+      coe_splitGramGrading_unitaryGroupEquiv_besselEichlerU0 _
+    rw [hQ, Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm]
+  refine ⟨q, fun a ha ↦ ?_, fun b ↦ ?_⟩
+  · have hq_col (k : X ⊕ Fin (2 * ϱ + 1)) :
+        Q k (.inr a) = (1 : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) k (.inr a) := by
+      have hfr : e (.inr a) = besselFrame ⟨a, by omega⟩ := by
+        simpa [gradedBesselFrameIndex_apply] using
+          gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨a, by omega⟩
+      rw [hq_entry, hfr, Matrix.besselEichler_apply_besselFrame, ← hfr]
+      simp only [Matrix.one_apply, e.injective.eq_iff]
+    rw [hinv_eq]; ext k
+    rw [Matrix.col_apply, Matrix.col_apply, Matrix.mul_apply]
+    simp_rw [hq_col]
+    rw [← Matrix.mul_apply, Matrix.mul_one]
+  · have hqC (l : X ⊕ Fin (2 * ϱ + 1)) : Q l (.inr ⟨2 * ϱ - b, by omega⟩) = (Z * W) l b := by
+      rw [hq_entry, ← gradedSplitEquiv_symm_inr_inr (X := X) ϱ b, Equiv.apply_symm_apply,
+        Matrix.besselEichler_apply_eStar, neg_neg, neg_neg, ← hC_eq]
+      simp [C, e]
+    rw [hinv_eq]; ext k
+    have hZinvZ : Zinv * Z = 1 := Units.inv_mul (z : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+    rw [Matrix.col_apply, Matrix.col_apply, Matrix.mul_apply]
+    simp_rw [hqC]
+    rw [← Matrix.mul_apply, ← Matrix.mul_assoc, hZinvZ, Matrix.one_mul]
+
+end DualRealization
+
+end TauCeti

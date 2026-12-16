@@ -74,7 +74,13 @@ theorem zeroFreeRightOf_dedekindZetaC_iff_forall_primitiveCharacter {σ : ℝ} :
 
 /-- For a nonnegative threshold, cyclotomic Dedekind zeta is zero-free to its right if and
 only if the L-functions of all Dirichlet characters at the cyclotomic level are. The latter
-need not be primitive. -/
+need not be primitive.
+
+The restriction on the threshold enters only when changing level. A deleted Euler factor
+`1 - χ(p) p^(-s)` can vanish only on `Re s = 0`, which the strict inequality `σ < Re s`
+excludes even when `σ = 0`. For instance, raising the trivial character from level one to
+prime level `p` introduces the factor `1 - p^(-s)`, which vanishes at zero while
+`ζ(0) = -1/2`. For thresholds below zero, use the primitive-factor criterion above. -/
 theorem zeroFreeRightOf_dedekindZetaC_iff_forall_LFunction {σ : ℝ} (hσ : 0 ≤ σ) :
     ZeroFreeRightOf σ (dedekindZetaC K) ↔
       ∀ χ : DirichletCharacter ℂ n, ZeroFreeRightOf σ χ.LFunction := by

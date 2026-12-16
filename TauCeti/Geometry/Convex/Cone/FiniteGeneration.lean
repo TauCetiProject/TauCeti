@@ -217,7 +217,7 @@ theorem hull_halfspaceGenerators (s : Finset V) (f : V →ₗ[K] K) :
       apply subset_hull
       exact mem_halfspaceGenerators_iff.mpr
         (Or.inr ⟨i.val, i.property, j.val, j.property, hi, hj, rfl⟩)
-    · exact fun i => (c i).property
+    · exact fun i => (c i).val_nonneg
     · simpa only [hc'] using hfx
 
 end Finset

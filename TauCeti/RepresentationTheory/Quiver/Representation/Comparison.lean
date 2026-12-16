@@ -150,7 +150,7 @@ theorem indecProjRepToSimpleRep_app_self_apply (i : Q)
     (indecProjRepToSimpleRep k i).app i x
       = (indecProjRepBasis k i i).repr x Quiver.Path.nil • simpleRepGenerator k i := by
   have key : ((indecProjRepToSimpleRep k i).app ((Paths.of Q).obj i)).hom
-      = LinearMap.smulRight (Finsupp.lapply Quiver.Path.nil ∘ₗ
+      = LinearMap.smulRight (FunLike.evalLinearMap k (Quiver.Path i i →₀ k) Quiver.Path.nil ∘ₗ
           (indecProjRepBasis k i i).repr.toLinearMap) (simpleRepGenerator k i) := by
     refine (indecProjRepBasis k i i).ext fun p ↦ ?_
     by_cases hp : p.length = 0

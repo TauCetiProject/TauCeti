@@ -42,6 +42,13 @@ theorem weightTorus_injective : Function.Injective d.weightTorus := by
   exact (MulEquiv.arrowCongr (finCongr d.rank_eq_two) (MulEquiv.refl _)).injective
     (weightTorusPoints_injective d.val.Closure h)
 
+/-- Every point of the carrier's weight torus is a point of the indexed weight torus, at the
+parameters reindexed by the rank identification. -/
+theorem weightTorus_comp_finCongr (s : Fin 2 → d.val.Closureˣ) :
+    d.weightTorus (s ∘ finCongr d.rank_eq_two) = weightTorusPoints d.val.Closure s := by
+  rw [weightTorus_apply]
+  simp
+
 /-- The half-Frobenius swaps the two weight-torus coordinates and cubes the one
 that moves to the second coordinate. -/
 @[simp]
@@ -152,6 +159,28 @@ theorem coe_fixedTorus (t : d.val.fixedFieldˣ) :
         (Units.map d.val.fixedField.subtype.toMonoidHom t) ^
           (3 ^ (d.toSuzukiReeIndex.halfExponent + 1))] ∘ finCongr d.rank_eq_two) := by
   exact congrArg d.weightTorus (d.torusParameters_apply t)
+
+/-- **The matrix of a torus element of the Ree fixed-point group** is diagonal, with entries
+`t, t^(s-1), t^(2-s), 1, t^(s-2), t^(1-s), t⁻¹`, where `s = 3^(m+1)` for the parameter
+`q = 3^(2m+1)`. -/
+theorem coe_fixedTorus_eq_diagonal (t : d.val.fixedFieldˣ) :
+    (((d.fixedTorus t : d.AmbientGroup) : Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+      Matrix (Fin 7) (Fin 7) d.val.Closure) =
+        Matrix.diagonal ![((t : d.val.fixedField) : d.val.Closure),
+          (t : d.val.Closure)⁻¹ * (t : d.val.Closure) ^ 3 ^ (d.toSuzukiReeIndex.halfExponent + 1),
+          (t : d.val.Closure) ^ 2 * ((t : d.val.Closure) ^
+            3 ^ (d.toSuzukiReeIndex.halfExponent + 1))⁻¹,
+          1,
+          ((t : d.val.Closure) ^ 2)⁻¹ * (t : d.val.Closure) ^
+            3 ^ (d.toSuzukiReeIndex.halfExponent + 1),
+          (t : d.val.Closure) * ((t : d.val.Closure) ^
+            3 ^ (d.toSuzukiReeIndex.halfExponent + 1))⁻¹,
+          (t : d.val.Closure)⁻¹] := by
+  rw [coe_fixedTorus, weightTorus_apply, coe_weightTorusPoints,
+    G2ShortRoot.IntegralToralClosure.coe_weightTorusPoints_eq_diagonal]
+  congr 1
+  funext a
+  fin_cases a <;> simp [torusCharacter_def, Fin.prod_univ_two, zpow_ofNat]
 
 /-- Distinct nonzero fixed-field parameters give distinct Ree torus elements. -/
 theorem fixedTorus_injective : Function.Injective d.fixedTorus := by

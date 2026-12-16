@@ -173,7 +173,7 @@ private theorem neg_mul_inner_toLp_sub_integral_inner_powerNonlinearity
       ⟪φ.toLp 2, g⟫ := by
   have hint (f : Lp ℂ 2 (volume : Measure E)) : Integrable fun x ↦ ⟪φ x, f x⟫ :=
     (L2.integrable_inner (φ.toLp 2) f).congr
-      (by filter_upwards [φ.coeFn_toLp 2] with x hx; rw [hx])
+      (by filter_upwards [φ.coeFn_toLp two_ne_zero volume] with x hx; rw [hx])
   have hN : ∫ x, ⟪φ x, powerNonlinearity μ p (w x)⟫ =
       ∫ x, (-((m ^ 2 : ℝ) : ℂ) * ⟪φ x, w x⟫ - ⟪φ x, g x⟫) := by
     refine integral_congr_ae ?_

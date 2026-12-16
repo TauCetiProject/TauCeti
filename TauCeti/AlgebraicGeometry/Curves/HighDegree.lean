@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 public import TauCeti.AlgebraicGeometry.LineBundle.HighDegree
+public import TauCeti.AlgebraicGeometry.Curves.Smooth
 
 /-!
 # High-degree line bundles on smooth proper curves
@@ -67,6 +68,41 @@ theorem high_degree_hypotheses_of_smooth :
   exact ⟨inferInstance, inferInstance, hcoheight,
     ((isFunctionField_functionField_iff k).mpr hdim),
     isIntegrallyClosedIn_functionField_of_geometricallyIntegral⟩
+
+/-- Supply the curve, divisor, cohomology and function-field instances of a smooth proper
+geometrically connected curve to an argument that uses the general curve API. -/
+def smoothCurveInstancesElim {P : Sort*}
+    (h : ∀ [Smooth (X ↘ Spec (.of k))] [IsIntegral X] [X.IsCurveOver k] [IsNoetherian X]
+      [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
+      [Fact (∀ x : X, coheight x ≤ 1)]
+      [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 1)],
+      IsFunctionField k X.functionField → IsIntegrallyClosedIn k X.functionField → P) : P :=
+  let hgeom := high_degree_hypotheses_of_smooth (k := k) (X := X)
+  letI := hgeom.choose
+  letI := hgeom.choose_spec.1
+  letI := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
+  letI := Scheme.IsCurveOver.of_smooth k X
+  letI := Scheme.IsCurveOver.isNoetherian k X
+  letI : Fact (∀ x : X, coheight x ≤ 1) := ⟨hgeom.choose_spec.2.1⟩
+  letI := finiteDimensional_cohomology_one_trivial_of_smooth k X
+  h hgeom.choose_spec.2.2.1 hgeom.choose_spec.2.2.2
+
+/-- Evaluate the smooth curve eliminator at any proofs of its curve hypotheses. -/
+theorem smoothCurveInstancesElim_eq {P : Sort*}
+    [Smooth (X ↘ Spec (.of k))] [IsIntegral X] [IsNoetherian X]
+    [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
+    [Fact (∀ x : X, coheight x ≤ 1)]
+    [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 1)]
+    (h : ∀ [Smooth (X ↘ Spec (.of k))] [IsIntegral X] [X.IsCurveOver k] [IsNoetherian X]
+      [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
+      [Fact (∀ x : X, coheight x ≤ 1)]
+      [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 1)],
+      IsFunctionField k X.functionField → IsIntegrallyClosedIn k X.functionField → P)
+    (hcurve : X.IsCurveOver k) (hF : IsFunctionField k X.functionField)
+    (hk : IsIntegrallyClosedIn k X.functionField) :
+    smoothCurveInstancesElim h =
+      @h inferInstance inferInstance hcurve inferInstance inferInstance inferInstance inferInstance
+        hF hk := (rfl)
 
 /-- On a smooth proper geometrically connected curve over any field, a line bundle of degree
 above `2g - 2` has vanishing first cohomology. All finiteness and regularity hypotheses are

@@ -200,6 +200,19 @@ theorem mem_parabolic_iff_exists_wordProd_eq {J : Set B} {w : W} :
   ⟨cs.exists_wordProd_eq_of_mem_parabolic,
     fun ⟨_, hω, hp⟩ => hp ▸ cs.wordProd_mem_parabolic hω⟩
 
+/-- If every simple reflection indexed by `I` commutes with every one indexed by `J`,
+then the corresponding standard parabolic subgroups commute elementwise. -/
+theorem commute_of_mem_parabolic_of_forall_commute {I J : Set B} {u v : W}
+    (h : ∀ i ∈ I, ∀ j ∈ J, Commute (s i) (s j)) (hu : u ∈ cs.parabolic I)
+    (hv : v ∈ cs.parabolic J) : Commute u v := by
+  obtain ⟨α, hα, rfl⟩ := cs.exists_wordProd_eq_of_mem_parabolic hu
+  obtain ⟨β, hβ, rfl⟩ := cs.exists_wordProd_eq_of_mem_parabolic hv
+  simp only [wordProd]
+  refine Commute.list_prod_left _ _ fun x hx ↦ Commute.list_prod_right _ _ fun y hy ↦ ?_
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hy
+  exact h i (hα i hi) j (hβ j hj)
+
 /-- **Homomorphisms out of a standard parabolic subgroup are determined by the simple reflections
 it contains.** -/
 theorem parabolic_hom_ext {G : Type*} [Monoid G] {J : Set B} {φ ψ : cs.parabolic J →* G}

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.TensorProduct.Quotient
 import Mathlib.Data.ZMod.QuotientRing
 import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
@@ -138,10 +139,13 @@ theorem reducedMap_bijective_of_isLocalization (M : Submonoid R)
     (B : Type v) [CommRing B] [Algebra R B] [IsLocalization M B]
     (hM : M.map (Ideal.Quotient.mk I) ≤ IsUnit.submonoid (R ⧸ I)) :
     Function.Bijective (reducedMap I B) := by
-  have hM' : Algebra.algebraMapSubmonoid (R ⧸ I) M ≤ IsUnit.submonoid (R ⧸ I) := by
-    simpa only [Algebra.algebraMapSubmonoid, Ideal.Quotient.algebraMap_eq] using hM
-  exact (IsLocalization.atUnits (R ⧸ I) (Algebra.algebraMapSubmonoid (R ⧸ I) M)
-    (S := B ⧸ I.map (algebraMap R B)) hM').bijective
+  -- `reducedMap I B` is the map induced by `algebraMap R B` on quotients
+  have hq : reducedMap I B =
+      Ideal.quotientMap (I.map (algebraMap R B)) (algebraMap R B) Ideal.le_comap_map := by
+    ext r
+    simp
+  rw [hq]
+  exact IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ hM ⟨m, hm, rfl⟩) rfl
 
 /-- Inverting an element that is a unit modulo the ideal gives an étale neighbourhood. -/
 theorem isNeighbourhood_localization {x : R} (hx : IsUnit (Ideal.Quotient.mk I x))
@@ -199,7 +203,7 @@ theorem reducedMap_bijective_of_le {J : Ideal R} (hIJ : I ≤ J) (B : Type v) [C
         (J.map (Ideal.Quotient.mk I)).map (e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) := by
       rw [hJ, RingEquiv.ofBijective_apply, reducedMap_mk]
       exact Ideal.mem_map_of_mem _ hx
-    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingEquiv.symm_apply_apply,
+    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply,
       Ideal.mem_quotient_iff_mem hIJ] at hr
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hr
   · obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -220,7 +224,7 @@ theorem reducedMap_bijective_baseChange (S : Type*) [CommRing S] [Algebra R S]
   have hmap : (I.map (algebraMap R B)).map
       (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B) =
       (I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] B)) := by
-    rw [← Ideal.map_coe, Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+    rw [Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
     congr 1
     exact Algebra.TensorProduct.includeRight.comp_algebraMap
   -- Identify `S ⧸ IS` with `S ⊗[R] (R ⧸ I) ≅ S ⊗[R] (B ⧸ IB) ≅ (S ⊗[R] B) ⧸ I(S ⊗[R] B)`.

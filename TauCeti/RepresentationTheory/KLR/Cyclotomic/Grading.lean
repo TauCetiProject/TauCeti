@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
 public import TauCeti.RepresentationTheory.KLR.Grading
 import TauCeti.RingTheory.TwoSidedIdeal.Homogeneous
+import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 /-!
@@ -89,24 +90,18 @@ theorem mkAlgHom_mem_gradedPiece {d : ℤ} {a : QuiverHeckeAlgebra P n}
   Submodule.mem_map.mpr ⟨a, ha, rfl⟩
 
 /-- Multiplication in the cyclotomic quotient adds degrees. -/
-instance : SetLike.GradedMonoid (gradedPiece P n Λ) where
-  one_mem := by
-    simpa using mkAlgHom_mem_gradedPiece (Λ := Λ)
-      (SetLike.one_mem_graded (QuiverHeckeAlgebra.gradedPiece P n))
-  mul_mem _ _ _ _ hx hy := by
-    obtain ⟨a, ha, rfl⟩ := mem_gradedPiece_iff.mp hx
-    obtain ⟨b, hb, rfl⟩ := mem_gradedPiece_iff.mp hy
-    simpa only [← map_mul] using mkAlgHom_mem_gradedPiece (Λ := Λ)
-      (SetLike.mul_mem_graded ha hb)
+instance : SetLike.GradedMonoid (gradedPiece P n Λ) :=
+  TauCeti.GradedAlgebra.gradedMonoid_map _ mkAlgHom
 
 /-- The images of the quiver Hecke homogeneous pieces decompose the cyclotomic quotient. -/
 theorem isInternal_gradedPiece (hP : P.IsHomogeneous) :
     DirectSum.IsInternal (gradedPiece P n Λ) := by
   let : Fact P.IsHomogeneous := ⟨hP⟩
-  have hker : RingHom.ker (mkAlgHom (P := P) (n := n) (Λ := Λ)) =
+  have hker : RingHom.ker (mkAlgHom (P := P) (n := n) (Λ := Λ) :
+      QuiverHeckeAlgebra P n →+* CyclotomicQuiverHeckeAlgebra P n Λ) =
       (cyclotomicIdeal P n Λ).asIdeal := by
     ext a
-    simp only [RingHom.mem_ker, mkAlgHom_eq_zero_iff, TwoSidedIdeal.mem_asIdeal]
+    simp only [RingHom.mem_ker, RingHom.coe_coe, mkAlgHom_eq_zero_iff, TwoSidedIdeal.mem_asIdeal]
   exact TauCeti.GradedAlgebra.isInternal_map (QuiverHeckeAlgebra.gradedPiece P n)
     mkAlgHom mkAlgHom_surjective (hker ▸ isHomogeneous_cyclotomicIdeal)
 

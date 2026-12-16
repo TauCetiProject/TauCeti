@@ -22,6 +22,8 @@ Consequently the degree is independent of the reduced expression.
 The length-additive composition law gives the degree of a product of reduced crossings;
 inversion gives the same degree with source and target interchanged. These formulas
 determine the crossing contributions to the degrees of polynomial–crossing basis elements.
+Reversing a word with its target colours preserves the degree for symmetric local degrees,
+and the ascending and descending Coxeter cycles have explicit sums over the strands they cross.
 No coefficient ring or polynomial parameters enter these degrees.
 
 ## References
@@ -32,6 +34,137 @@ No coefficient ring or polynomial parameters enter these degrees.
 -/
 
 public section
+
+namespace TauCeti
+
+open BraidGroup
+
+variable {I : Type*} {n : ℕ}
+
+/-- The degree of a word with local colour degree `f`, evaluated from right to left
+on its source colours.
+The leftmost crossing sees the colours permuted by the entire suffix. -/
+noncomputable def coloredWordDegree (f : I → I → ℤ) : List (Fin (n - 1)) → (Fin n → I) → ℤ
+  | [], _ => 0
+  | r :: ω, i =>
+    f (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+      (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + coloredWordDegree f ω i
+
+@[simp]
+theorem coloredWordDegree_nil (f : I → I → ℤ) (i : Fin n → I) :
+    coloredWordDegree f [] i = 0 := (rfl)
+
+/-- Prepending a letter adds its local degree after the suffix has permuted the colours. -/
+@[simp]
+theorem coloredWordDegree_cons (f : I → I → ℤ) (r : Fin (n - 1))
+    (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    coloredWordDegree f (r :: ω) i =
+      f (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+        (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + coloredWordDegree f ω i := (rfl)
+
+/-- Concatenating diagrams adds their degrees, using the target colours of the right
+diagram as the source colours of the left diagram. This holds for all words. -/
+theorem coloredWordDegree_append (f : I → I → ℤ) (ω τ : List (Fin (n - 1))) (i : Fin n → I) :
+    coloredWordDegree f (ω ++ τ) i =
+      coloredWordDegree f ω (i ∘ (((permCoxeterSystem n).wordProd τ)⁻¹ : Equiv.Perm (Fin n))) +
+        coloredWordDegree f τ i := by
+  induction ω with
+  | nil => simp
+  | cons r ω ih =>
+    simp only [List.cons_append, coloredWordDegree_cons, CoxeterSystem.wordProd_append,
+      mul_inv_rev, Equiv.Perm.mul_apply, Function.comp_apply, ih, add_assoc]
+
+/-- Reversing a diagram and exchanging the arguments of its local degrees preserves its
+degree, using the original target colours as the new source colours. No reducedness
+assumption is needed. -/
+theorem coloredWordDegree_reverse (f : I → I → ℤ)
+    (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    coloredWordDegree (fun a b => f b a) ω.reverse
+        (i ∘ (((permCoxeterSystem n).wordProd ω)⁻¹ : Equiv.Perm (Fin n))) =
+      coloredWordDegree f ω i := by
+  induction ω with
+  | nil => simp
+  | cons r ω ih =>
+    rw [List.reverse_cons, coloredWordDegree_append, coloredWordDegree_cons]
+    have hcomp :
+        (i ∘ ⇑((permCoxeterSystem n).wordProd (r :: ω))⁻¹) ∘
+          ⇑((permCoxeterSystem n).wordProd [r])⁻¹ =
+        i ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹ := by
+      ext a
+      simp [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple, transposition_eq_swap]
+    rw [hcomp, ih]
+    simp only [coloredWordDegree_cons, coloredWordDegree_nil, CoxeterSystem.wordProd_nil,
+      inv_one, Equiv.Perm.one_apply, add_zero, Function.comp_apply,
+      CoxeterSystem.wordProd_cons, permCoxeterSystem_simple, mul_inv_rev,
+      Equiv.Perm.mul_apply, transposition_eq_swap, Equiv.swap_inv,
+      Equiv.swap_apply_left, Equiv.swap_apply_right]
+    rw [add_comm]
+
+/-- Moving the first strand past the next `t` strands contributes its local degree with
+each of them, in descending crossing order. -/
+theorem coloredWordDegree_reverse_take_finRange (f : I → I → ℤ) {n : ℕ}
+    (t : ℕ) (i : Fin (n + 1) → I) :
+    coloredWordDegree f ((List.finRange (n + 1 - 1)).take t).reverse i =
+      (((List.finRange (n + 1 - 1)).take t).map
+        (fun r => f (i 0) (i (strandSucc r)))).sum := by
+  induction t with
+  | zero => simpa only [List.take_zero, List.reverse_nil, List.map_nil, List.sum_nil] using
+      coloredWordDegree_nil f i
+  | succ t ih =>
+    by_cases hsat : n + 1 - 1 ≤ t
+    · have hlen : (List.finRange (n + 1 - 1)).length ≤ t := by simp; omega
+      simpa only [List.take_of_length_le hlen,
+        List.take_of_length_le (by omega : (List.finRange (n + 1 - 1)).length ≤ t + 1)] using ih
+    · have ht' : t < n + 1 - 1 := by omega
+      have h0 := prod_map_transposition_take_reverse_apply_zero t (by omega : t < n + 1)
+      have hs := prod_map_transposition_take_reverse_apply_of_lt t
+        (s := strandSucc (⟨t, ht'⟩ : Fin (n + 1 - 1))) (by simp)
+      have hpre : ((permCoxeterSystem (n + 1)).wordProd
+          ((List.finRange (n + 1 - 1)).take t).reverse)⁻¹ (strand ⟨t, ht'⟩) = 0 := by
+        rw [Equiv.Perm.inv_eq_iff_eq]
+        symm
+        rw [← mk_eq_strand _ (by omega)]
+        simpa only [permCoxeterSystem_wordProd] using h0
+      have hfixed : ((permCoxeterSystem (n + 1)).wordProd
+          ((List.finRange (n + 1 - 1)).take t).reverse)⁻¹ (strandSucc ⟨t, ht'⟩) =
+            strandSucc ⟨t, ht'⟩ := by
+        rw [Equiv.Perm.inv_eq_iff_eq]
+        symm
+        simpa only [permCoxeterSystem_wordProd] using hs
+      simp only [List.take_add_one,
+        List.getElem?_eq_getElem (l := List.finRange (n + 1 - 1)) (i := t)
+          (by simpa using ht'), List.getElem_finRange, Fin.cast_mk, Option.toList_some,
+        List.reverse_append, List.reverse_singleton, List.singleton_append,
+        coloredWordDegree_cons, List.map_append, List.map_singleton,
+        List.sum_append, List.sum_singleton, ih]
+      rw [hpre, hfixed, add_comm]
+
+/-- The descending Coxeter cycle moves the first colour past all the other colours. -/
+theorem coloredWordDegree_reverse_finRange (f : I → I → ℤ) {n : ℕ}
+    (i : Fin (n + 1) → I) :
+    coloredWordDegree f (List.finRange (n + 1 - 1)).reverse i =
+      ∑ r : Fin n, f (i 0) (i r.succ) := by
+  have hs (r : Fin n) : strandSucc (n := n + 1) (Fin.cast (by omega) r) = r.succ := by
+    apply Fin.ext
+    simp only [val_strandSucc, Fin.val_cast, Fin.val_succ]
+  have hlen : (List.finRange (n + 1 - 1)).length ≤ n := by simp
+  simpa only [List.take_of_length_le hlen,
+    ← List.ofFn_eq_map, List.sum_ofFn, Nat.add_sub_cancel, hs] using
+    coloredWordDegree_reverse_take_finRange f n i
+
+/-- The ascending Coxeter cycle moves the last colour past all preceding colours. -/
+theorem coloredWordDegree_finRange (f : I → I → ℤ)
+    {n : ℕ} (i : Fin (n + 1) → I) :
+    coloredWordDegree f (List.finRange (n + 1 - 1)) i =
+      ∑ r : Fin n, f (i r.castSucc) (i (Fin.last n)) := by
+  rw [← coloredWordDegree_reverse f, coloredWordDegree_reverse_finRange,
+    permCoxeterSystem_wordProd_finRange]
+  apply Finset.sum_congr rfl
+  intro r _
+  simp only [Function.comp_apply, Equiv.Perm.inv_def, Fin.finRotate_symm_zero,
+    Fin.finRotate_symm_succ]
+
+end TauCeti
 
 namespace TauCeti.SymmetrizableDatum
 
@@ -113,13 +246,15 @@ theorem permutationDegree_inv (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
   simp only [Equiv.Perm.inv_def, Equiv.symm_apply_apply]
   exact sum_congr rfl fun p _ => A.crossingDegree_comm _ _
 
-/-- The degree of a crossing word, evaluated from right to left on its source colours.
+/-- The degree of a crossing word, evaluated from right to left
+on its source colours.
 The leftmost crossing sees the colours permuted by the entire suffix. -/
-noncomputable def wordDegree : List (Fin (n - 1)) → (Fin n → I) → ℤ
-  | [], _ => 0
-  | r :: ω, i =>
-    A.crossingDegree (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
-      (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + wordDegree ω i
+noncomputable def wordDegree (ω : List (Fin (n - 1))) (i : Fin n → I) : ℤ :=
+  coloredWordDegree A.crossingDegree ω i
+
+/-- Crossing word degrees specialize the colour-tracking sum to crossing degrees. -/
+theorem wordDegree_def (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    A.wordDegree ω i = coloredWordDegree A.crossingDegree ω i := (rfl)
 
 @[simp]
 theorem wordDegree_nil (i : Fin n → I) : A.wordDegree [] i = 0 := (rfl)
@@ -136,12 +271,8 @@ diagram as the source colours of the left diagram. This holds for all words. -/
 theorem wordDegree_append (ω τ : List (Fin (n - 1))) (i : Fin n → I) :
     A.wordDegree (ω ++ τ) i =
       A.wordDegree ω (i ∘ (((permCoxeterSystem n).wordProd τ)⁻¹ : Equiv.Perm (Fin n))) +
-        A.wordDegree τ i := by
-  induction ω with
-  | nil => simp
-  | cons r ω ih =>
-    simp only [List.cons_append, wordDegree_cons, CoxeterSystem.wordProd_append,
-      mul_inv_rev, Equiv.Perm.mul_apply, Function.comp_apply, ih, add_assoc]
+        A.wordDegree τ i :=
+  coloredWordDegree_append A.crossingDegree ω τ i
 
 /-- The sum of the local crossing degrees along any reduced expression is the inversion
 sum at the source colours. In particular, the inversions are those of `wordProd ω`,

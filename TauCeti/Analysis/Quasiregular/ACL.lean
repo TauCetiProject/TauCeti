@@ -65,7 +65,8 @@ theorem IsQuasiregularOn.isACLpOn (hf : IsQuasiregularOn K Ω f) : IsACLpOn f n 
   have hm : AEStronglyMeasurable Du (volume.restrict L) :=
     (hDu.locallyIntegrableOn_deriv.integrableOn_compact_subset hLΩ hL).aestronglyMeasurable
   rcases eq_or_ne n 0 with rfl | hn
-  · exact_mod_cast memLp_zero_iff_aestronglyMeasurable.2 hm
+  · have : IsFiniteMeasure (volume.restrict L) := isFiniteMeasure_restrict.2 hL.measure_lt_top.ne
+    exact_mod_cast memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
   refine (integrable_norm_rpow_iff hm (by simpa using hn) (by simp)).1 ?_
   simpa only [ENNReal.toReal_natCast, Real.rpow_natCast] using
     (hint.integrableOn_compact_subset hLΩ hL).integrable

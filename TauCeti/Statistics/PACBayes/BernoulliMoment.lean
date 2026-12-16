@@ -12,7 +12,7 @@ public import TauCeti.Statistics.PACBayes.Risk
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Probability.Moments.Pi
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.Probability.Moments.Bounded
 
 /-!
 # Catoni's exponential moment bound for Bernoulli laws
@@ -226,15 +226,11 @@ private lemma integral_one_sub_mul_one_sub_exp (hm : AEMeasurable (ℓ θ) P)
 /-- **Comparison with a Bernoulli law.** For a loss with values in `[0, 1]` at `θ`, the moment
 generating function of `ℓ θ` is at most that of a Bernoulli variable with the same mean:
 `E exp (t ℓ θ) ≤ 1 − risk · (1 − exp t)` for every real `t`. -/
-theorem integral_exp_mul_le_one_sub_risk_mul (hm : AEMeasurable (ℓ θ) P)
-    (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) (t : ℝ) :
+theorem integral_exp_mul_le_one_sub_risk_mul (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) (t : ℝ) :
     ∫ z, exp (t * ℓ θ z) ∂P ≤ 1 - risk P ℓ θ * (1 - exp t) := by
-  have hint : Integrable (ℓ θ) P := .of_mem_Icc 0 1 hm hb
-  calc ∫ z, exp (t * ℓ θ z) ∂P ≤ ∫ z, 1 - ℓ θ z * (1 - exp t) ∂P :=
-        integral_mono_ae (integrable_exp_mul_of_mem_Icc hm hb)
-          ((integrable_const 1).sub (hint.mul_const _))
-          (hb.mono fun z hz ↦ Real.exp_mul_le_one_sub_mul hz t)
-    _ = 1 - risk P ℓ θ * (1 - exp t) := integral_one_sub_mul_one_sub_exp hm hb t
+  have h := Probability.mgf_le_one_add_integral_mul_of_mem_Icc prob_le_one hb t
+  rw [mgf, ← risk_def] at h
+  linarith
 
 /-- **Bernoulli losses.** For a loss with values in `{0, 1}` at `θ`,
 `E exp (t ℓ θ) = 1 − risk · (1 − exp t)` for every real `t`. -/
@@ -261,8 +257,8 @@ private lemma exp_mul_catoniPhi_mul_pow (hn : n ≠ 0) (β : ℝ) {p : ℝ} (hp 
 /-- **Catoni's exponential moment bound.** For a loss with values in `[0, 1]` at `θ`, a sample of
 size `n` drawn from the product of `P` and every real `β`,
 `E exp (β (Φ_{β/n}(risk) − empirical risk)) ≤ 1`. -/
-theorem integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_le (hm : AEMeasurable (ℓ θ) P)
-    (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) (β : ℝ) :
+theorem integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_le (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1)
+    (β : ℝ) :
     ∫ S, exp (β * (catoniPhi (β / n) (risk P ℓ θ) - empiricalRisk ℓ S θ))
       ∂(Measure.pi fun _ : Fin n ↦ P) ≤ 1 := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -272,7 +268,7 @@ theorem integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_le (hm : AEMeasurable 
       ≤ exp (β * catoniPhi (β / n) (risk P ℓ θ)) *
           (1 - risk P ℓ θ * (1 - exp (-(β / n)))) ^ n := by
         gcongr
-        exact integral_exp_mul_le_one_sub_risk_mul hm hb _
+        exact integral_exp_mul_le_one_sub_risk_mul hb _
     _ = 1 := by simpa [sub_eq_add_neg] using exp_mul_catoniPhi_mul_pow hn β (risk_mem_Icc hb)
 
 /-- **Catoni's exponential moment identity for Bernoulli losses.** For a loss with values in

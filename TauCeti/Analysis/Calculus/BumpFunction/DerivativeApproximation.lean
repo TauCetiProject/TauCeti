@@ -22,7 +22,7 @@ differentiable function with simultaneous control of its value, gradient and Hes
 localized state region. No third derivative of the original function is required.
 
 The construction combines normalized-bump uniform approximation with
-`HasCompactSupport.iteratedFDeriv_convolution_right` and the compactly supported extension
+`ContDiffBump.iteratedFDeriv_normed_convolution` and the compactly supported extension
 `ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact`.
 
 ## References
@@ -54,7 +54,10 @@ theorem HasCompactSupport.tendstoUniformly_iteratedFDeriv_normed_convolution
     (hρ : Tendsto (fun i ↦ (ρ i).rOut) l (𝓝 0)) {k : ℕ} (hk : k ≤ N) :
     TendstoUniformly (fun i ↦ iteratedFDeriv ℝ k ((ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] f))
       (iteratedFDeriv ℝ k f) l := by
-  simp_rw [hfc.iteratedFDeriv_normed_convolution hf _ hk]
+  have hD (i : ι) : iteratedFDeriv ℝ k ((ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] f) =
+      (ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] iteratedFDeriv ℝ k f :=
+    (ρ i).iteratedFDeriv_normed_convolution hf (by exact_mod_cast hk)
+  simp_rw [hD]
   exact ContDiffBump.tendstoUniformly_normed_convolution hρ
     ((hfc.iteratedFDeriv k).uniformContinuous_of_continuous
       (hf.continuous_iteratedFDeriv (by exact_mod_cast hk)))
@@ -74,19 +77,11 @@ theorem ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_iteratedFDer
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
   let μ : Measure E := Measure.addHaar
-  obtain ⟨δ, hδ, hδU⟩ := hfc.isCompact.exists_cthickening_subset_open hU hfU
+  obtain ⟨δ, hδ, K, hK, hKU, -, hgK⟩ :=
+    hfc.exists_shrinking_normed_convolution_tsupport_subset (μ := μ) (hU.mem_nhdsSet.2 hfU)
   let ρ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking hδ
-  let K := closedBall (0 : E) δ + tsupport f
-  have hKU : K ⊆ U := by
-    simpa only [K, hfc.isCompact.closedBall_add hδ.le, zero_vadd] using hδU
-  refine ⟨fun n ↦ (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] f, K,
-    (isCompact_closedBall _ _).add hfc.isCompact, hKU, ?_, ?_⟩
-  · intro n
-    refine ⟨(ρ n).hasCompactSupport_normed.contDiff_convolution_left _
-      (ρ n).contDiff_normed hf.continuous.locallyIntegrable, ?_⟩
-    have hρδ : (ρ n).rOut ≤ δ := ContDiffBump.rOut_shrinking_le hδ n
-    exact (ρ n).tsupport_normed_convolution_subset.trans
-      (add_subset_add (closedBall_subset_closedBall hρδ) Subset.rfl)
+  refine ⟨fun n ↦ (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] f, K, hK, hKU, fun n ↦ ?_, ?_⟩
+  · exact ⟨(ρ n).contDiff_normed_convolution hf.continuous.locallyIntegrable, hgK n⟩
   · intro k hk
     exact hfc.tendstoUniformly_iteratedFDeriv_normed_convolution hf
       (ContDiffBump.tendsto_rOut_shrinking hδ) hk

@@ -481,13 +481,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with an inverse Gaussian law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_inverseGaussianMeasure
     (hX : HasLaw X (inverseGaussianMeasure μ lam) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_inverseGaussianPDF μ lam).aemeasurable hX
+  hX.hasPDF (measurable_inverseGaussianPDF μ lam).aemeasurable
 
 /-- The density of a random variable with an inverse Gaussian law is `inverseGaussianPDF`. -/
 theorem pdf_eq_inverseGaussianPDF_of_hasLaw_inverseGaussianMeasure
     (hX : HasLaw X (inverseGaussianMeasure μ lam) P) :
     pdf X P volume =ᵐ[volume] inverseGaussianPDF μ lam :=
-  pdf_eq_of_hasLaw_withDensity (measurable_inverseGaussianPDF μ lam).aemeasurable hX
+  hX.pdf_eq (measurable_inverseGaussianPDF μ lam).aemeasurable
 
 end RandomVariables
 

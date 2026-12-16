@@ -45,7 +45,7 @@ theorem Subgroup.not_le_iff_exists_one_lt : ¬Γ' ≤ Δ ↔ ∃ z ∈ Γ', z �
   refine ⟨fun h ↦ ?_, fun ⟨z, hzΓ', hzΔ, _⟩ ↦ not_le_iff_exists_mem_notMem.mpr ⟨z, hzΓ', hzΔ⟩⟩
   obtain ⟨x, hxΓ', hxΔ⟩ := not_le_iff_exists_mem_notMem.mp h
   rcases lt_trichotomy x 1 with hl | rfl | hg
-  · exact ⟨x⁻¹, inv_mem hxΓ', by simpa, one_lt_inv'.mpr hl⟩
+  · exact ⟨x⁻¹, inv_mem hxΓ', by simpa, one_lt_inv.mpr hl⟩
   · exact absurd (one_mem Δ) hxΔ
   · exact ⟨x, hxΓ', hxΔ, hg⟩
 

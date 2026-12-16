@@ -33,7 +33,8 @@ for a group acting and an additive group of indices this holds for integer power
 automorphism of a tree acting on its axis, parametrized by the integers, is an example.
 
 If the action of `g` commutes with an action of scalars and `g • v = μ • v`, then the powers of
-`g` act on `v` by the powers of `μ`. A map intertwining the actions of two group elements
+`g` act on `v` by the powers of `μ`; likewise, if two commuting elements of one monoid map a point
+to the same point, then so do their powers. A map intertwining the actions of two group elements
 intertwines the actions of their integer powers.
 
 Along a path `a 0, a 1, …, a n` whose step `i` is carried back by `g i` to a translate by `l`, in
@@ -56,6 +57,8 @@ its second argument into `l'⁻¹` turns `l ^ m` on its first argument into `l' 
 * `TauCeti.pow_smul_eq_add_nsmul`, `TauCeti.zpow_smul_eq_add_zsmul`: if `g • c n = c (n + t)` for
   all `n`, then `gᵏ • c n = c (n + k • t)`.
 * `TauCeti.pow_smul_eq_of_smul_eq`: if `g • v = μ • v`, then `gˡ • v = μˡ • v`.
+* `Commute.pow_smul_eq_pow_smul`: if `h` and `c` commute and `h • y = c • y`, then
+  `hˡ • y = cˡ • y`.
 * `TauCeti.apply_zpow_smul`: if `f (a • x) = b • f x` for all `x`, then `f (aᶻ • x) = bᶻ • f x` for
   every integer `z`.
 * `TauCeti.prod_ofFn_smul_eq_pow_smul`: if `g i • a (i + 1) = l • a i` along a path of length `n`,
@@ -125,6 +128,15 @@ theorem pow_smul_eq_of_smul_eq {G K α : Type*} [Monoid G] [Monoid K] [MulAction
   induction l with
   | zero => simp
   | succ l ih => rw [pow_succ', mul_smul, ih, smul_comm, hg, smul_smul, pow_succ]
+
+/-- If two commuting elements `h` and `c` of a monoid map a point `y` to the same point, then so
+do their powers. -/
+theorem _root_.Commute.pow_smul_eq_pow_smul {M X : Type*} [Monoid M] [MulAction M X] {h c : M}
+    (hhc : Commute h c) {y : X} (hy : h • y = c • y) (l : ℕ) : h ^ l • y = c ^ l • y := by
+  induction l with
+  | zero => rw [pow_zero, pow_zero]
+  | succ l ih => rw [pow_succ, mul_smul, hy, smul_smul, (hhc.pow_left l).eq, mul_smul, ih,
+      smul_smul, ← pow_succ']
 
 /-- A map intertwining the actions of group elements `a` and `b`, `f (a • x) = b • f x`,
 intertwines the actions of their integer powers. This is `Function.Semiconj.perm_zpow_right`

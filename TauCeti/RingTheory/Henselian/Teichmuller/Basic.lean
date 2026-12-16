@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # The Teichmüller lift of a Henselian local ring with finite residue field
@@ -26,6 +27,9 @@ Thus this construction reuses the general Henselian roots-of-unity equivalence. 
 characterization says that the lift of `x` is the unique `(q - 1)`-st root of unity reducing to
 `x`; in particular its image is exactly `μ_{q-1}(R)`, and it is the *only* multiplicative section
 of reduction.
+
+Adding `0`, the values of the lift are exactly the roots of `X ^ q - X` in `R`, and these form a set
+of representatives of `k`: reduction maps them bijectively onto `k`.
 
 Since the lift is a section of reduction, `Rˣ` is the internal direct product of `μ_{q-1}(R)`
 and the kernel `1 + 𝔪` of reduction on units, the *principal units*: this is the Teichmüller
@@ -43,6 +47,10 @@ fields.
 * `TauCeti.eq_teichmuller`: it is the only multiplicative section of reduction.
 * `TauCeti.range_teichmuller`: its image is exactly `μ_{q-1}(R)`.
 * `TauCeti.teichmuller_neg_one`: for odd `q` it sends `-1` to `-1`.
+* `TauCeti.pow_card_residueField_eq_self_iff`: the roots of `X ^ q - X` in `R` are `0` and the
+  values of the lift.
+* `TauCeti.bijOn_residue_setOf_pow_card_residueField_eq_self`: these roots form a set of
+  representatives of the residue field (Prestel–Roquette, Lemma 3.5).
 * `TauCeti.unitsMap_teichmuller`: it is natural along local homomorphisms.
 * `TauCeti.rootsOfUnityMulEquivUnitsResidueField`: reduction is an isomorphism `μ_{q-1}(R) ≃* kˣ`.
 * `TauCeti.isComplement'_rootsOfUnity_ker_unitsMap_residue`,
@@ -55,15 +63,17 @@ fields.
 
 * J.-P. Serre, *Corps Locaux*, II §4.
 * J. Neukirch, *Algebraic Number Theory*, II §5.
+* A. Prestel, P. Roquette, *Formally p-adic fields*, Lecture Notes in Mathematics 1050, Springer,
+  1984, Lemma 3.5.
 -/
 
 public section
 
 noncomputable section
 
-namespace TauCeti
-
 open IsLocalRing
+
+namespace TauCeti
 
 variable (R : Type*) [CommRing R] [HenselianLocalRing R] [Finite (ResidueField R)]
 
@@ -189,6 +199,58 @@ whose lift is `1`.) -/
 theorem teichmuller_neg_one (hq : Odd (Nat.card (ResidueField R))) :
     teichmuller R (-1) = -1 :=
   (teichmuller_eq_iff R).2 ⟨(Nat.Odd.sub_odd hq odd_one).neg_one_pow, by simp⟩
+
+/-! ### The roots of `X ^ q - X` -/
+
+/-- The roots of `X ^ q - X` in `R`, for `q` the order of the residue field, are `0` and the
+values of the Teichmüller lift. -/
+theorem pow_card_residueField_eq_self_iff {x : R} :
+    x ^ Nat.card (ResidueField R) = x ↔ x = 0 ∨ ∃ a, (teichmuller R a : R) = x := by
+  have hq := card_residueField_sub_one_ne_zero R
+  rw [IsLocalRing.pow_eq_self_iff Nat.card_pos.ne']
+  refine or_congr_right ⟨fun h ↦ ?_, ?_⟩
+  · have : NeZero (Nat.card (ResidueField R) - 1) := ⟨hq⟩
+    obtain ⟨a, ha⟩ : (rootsOfUnity.mkOfPowEq x h : Rˣ) ∈ (teichmuller R).range := by
+      rw [range_teichmuller]
+      exact (rootsOfUnity.mkOfPowEq x h).property
+    exact ⟨a, by rw [ha, rootsOfUnity.coe_mkOfPowEq]⟩
+  · rintro ⟨a, rfl⟩
+    rw [← Units.val_pow_eq_pow_val, teichmuller_pow_card_sub_one, Units.val_one]
+
+/-- The Teichmüller lift takes its values among the roots of `X ^ q - X`. -/
+theorem teichmuller_pow_card (x : (ResidueField R)ˣ) :
+    (teichmuller R x : R) ^ Nat.card (ResidueField R) = teichmuller R x :=
+  (pow_card_residueField_eq_self_iff R).2 (.inr ⟨x, rfl⟩)
+
+/-- The simplifier-normalized form of `teichmuller_pow_card`, stated with `Fintype.card` rather
+than `Nat.card`. -/
+@[simp] theorem teichmuller_pow_fintype_card (x : (ResidueField R)ˣ) :
+    (teichmuller R x : R) ^ @Fintype.card (ResidueField R) (Fintype.ofFinite _) =
+      teichmuller R x := by
+  rw [← @Nat.card_eq_fintype_card (ResidueField R) (Fintype.ofFinite _)]
+  exact teichmuller_pow_card R x
+
+/-- **Teichmüller representatives.** The roots of `X ^ q - X` in `R`, for `q` the order of the
+residue field, form a set of representatives of the residue field: reduction maps them
+bijectively onto it. For a henselian p-valued field this is the first step of Prestel–Roquette,
+*Formally p-adic fields*, Lemma 3.5. -/
+theorem bijOn_residue_setOf_pow_card_residueField_eq_self :
+    Set.BijOn (residue R) {x : R | x ^ Nat.card (ResidueField R) = x} Set.univ := by
+  refine ⟨Set.mapsTo_univ _ _, fun x hx y hy hxy ↦ ?_, fun a _ ↦ ?_⟩
+  · rw [Set.mem_ofPred_eq, pow_card_residueField_eq_self_iff] at hx hy
+    rcases hx with rfl | ⟨a, rfl⟩ <;> rcases hy with rfl | ⟨b, rfl⟩
+    · rfl
+    · exact absurd hxy.symm (by simp)
+    · exact absurd hxy (by simp)
+    · rw [residue_teichmuller, residue_teichmuller, Units.val_inj] at hxy
+      rw [hxy]
+  · rcases eq_or_ne a 0 with rfl | ha
+    · refine ⟨0, ?_, map_zero _⟩
+      rw [Set.mem_ofPred_eq]
+      exact zero_pow Nat.card_pos.ne'
+    · refine ⟨_, ?_, residue_teichmuller R (.mk0 a ha)⟩
+      rw [Set.mem_ofPred_eq]
+      exact teichmuller_pow_card R (.mk0 a ha)
 
 section Naturality
 

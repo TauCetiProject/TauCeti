@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Prod
@@ -20,9 +21,10 @@ hull of a single vector and of the cone hull of a set on which some linear funct
 It records the sign bounds behind that salience: a linear functional nonnegative (respectively
 positive) on a set is nonnegative on its cone hull (respectively positive on the nonzero vectors
 of it), and it gives a cone-hull inclusion for the image of a set under an indexing map, splitting
-off one index. It also computes the dimension of the linear span of the cone hull of a single
-nonzero vector, which is the one-dimensionality making such a cone a ray, and the invariance of
-that dimension under multiplying a cone by the zero cone. None of these statements involves a
+off one index, and describes the convex cone hull of such an image by positive combinations. It
+also computes the dimension of the linear span of the cone hull of a single nonzero vector, which
+is the one-dimensionality making such a cone a ray, and the invariance of that dimension under
+multiplying a cone by the zero cone. None of these statements involves a
 lattice, so they belong to the generic convex-cone API rather than to any consumer of it.
 
 ## Main declarations
@@ -44,6 +46,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
   unchanged.
 * `PointedCone.mapsTo_nsmul_linearMap_id`: multiplication by a natural number carries a pointed
   cone into itself.
+* `ConvexCone.mem_hull_image_iff`: the convex cone hull of a subfamily `v '' s` consists of the
+  positive combinations of `v` with a nonzero nonnegative weight supported on `s`.
 * `PointedCone.map_linearEquiv_mul`: mapping a pointed cone by a product of linear automorphisms
   maps it by each factor in turn; `PointedCone.map_map_linearEquiv_inv` and
   `PointedCone.map_inv_map_linearEquiv` cancel a linear automorphism against its inverse.
@@ -287,3 +291,52 @@ theorem mapsTo_nsmul_linearMap_id (q : ℕ) (σ : PointedCone R V) :
   simpa using σ.nsmul_mem hx q
 
 end PointedCone
+
+namespace ConvexCone
+
+variable {ι R V : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] [AddCommMonoid V]
+  [Module R V]
+
+/-- An element of the convex cone hull of a subfamily `v '' s` is exactly a positive combination
+`∑ w(i) • v i` of the family `v`, for a nonzero nonnegative finitely supported weight `w`
+supported on `s`. -/
+theorem mem_hull_image_iff {v : ι → V} {s : Set ι} {x : V} :
+    x ∈ hull R (v '' s) ↔ ∃ w : ι →₀ R, w ≠ 0 ∧ 0 ≤ w ∧ ↑w.support ⊆ s ∧
+      x = w.sum fun i r ↦ r • v i := by
+  classical
+  constructor
+  · -- The positive combinations form a convex cone containing `v '' s`.
+    let C : ConvexCone R V :=
+      { carrier := {x | ∃ w : ι →₀ R, w ≠ 0 ∧ 0 ≤ w ∧ ↑w.support ⊆ s ∧
+          x = w.sum fun i r ↦ r • v i}
+        smul_mem' := by
+          rintro r hr _ ⟨w, hw0, hwpos, hws, rfl⟩
+          obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hw0
+          refine ⟨r • w, Finsupp.ne_iff.mpr ⟨i, ?_⟩, smul_nonneg hr.le hwpos,
+            (Finset.coe_subset.mpr Finsupp.support_smul).trans hws, ?_⟩
+          · exact (mul_pos hr ((hwpos i).lt_of_ne' hi)).ne'
+          · rw [Finsupp.sum_smul_index' (h := fun i r ↦ r • v i) fun _ ↦ zero_smul R _,
+              Finsupp.smul_sum]
+            exact Finsupp.sum_congr fun i _ ↦ (smul_assoc r (w i) (v i)).symm
+        add_mem' := by
+          rintro _ ⟨w, hw0, hwpos, hws, rfl⟩ _ ⟨w', -, hwpos', hws', rfl⟩
+          refine ⟨w + w', ?_, add_nonneg hwpos hwpos', ?_, ?_⟩
+          · obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hw0
+            exact Finsupp.ne_iff.mpr ⟨i, (add_pos_of_pos_of_nonneg ((hwpos i).lt_of_ne' hi)
+              (hwpos' i)).ne'⟩
+          · intro i hi
+            rcases Finset.mem_union.mp (Finsupp.support_add hi) with hi | hi
+            exacts [hws hi, hws' hi]
+          · exact (Finsupp.sum_add_index' (h := fun i r ↦ r • v i) (fun _ ↦ zero_smul R _)
+              fun _ _ _ ↦ add_smul _ _ _).symm }
+    refine fun hx ↦ (hull_min (C := C) ?_) hx
+    rintro _ ⟨i, hi, rfl⟩
+    exact ⟨Finsupp.single i 1, by simp, by simp,
+      (Finset.coe_subset.mpr Finsupp.support_single_subset).trans (by simpa using hi), by simp⟩
+  · rintro ⟨w, hw0, hwpos, hws, rfl⟩
+    refine Finset.sum_induction_nonempty _ (· ∈ hull R (v '' s)) (fun _ _ ↦ add_mem)
+      (Finsupp.support_nonempty_iff.mpr hw0) fun i hi ↦ ?_
+    exact (hull R (v '' s)).smul_mem ((hwpos i).lt_of_ne' (Finsupp.mem_support_iff.mp hi))
+      (subset_hull ⟨i, hws hi, rfl⟩)
+
+end ConvexCone

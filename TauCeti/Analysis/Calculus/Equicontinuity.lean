@@ -23,7 +23,11 @@ A family of differentiable maps on an open subset of a proper real normed space 
 equicontinuous if its derivatives are uniformly bounded on each compact subset. The
 mean-value inequality supplies a common Lipschitz bound on a small ball around each point.
 This criterion is useful when applying Arzelà–Ascoli to families controlled by interior
-estimates, without requiring a global bound on the derivatives.
+estimates, without requiring a global bound on the derivatives. The same holds up to the
+boundary of a closed convex set `s`, for maps on `s ∩ Ω` with `Ω` open whose derivatives within
+`s` are bounded on compact subsets of `s ∩ Ω`
+(`TauCeti.equicontinuousOn_inter_of_forall_isCompact_norm_fderivWithin_le`), the form needed for
+estimates up to the boundary of a half-space.
 
 Applied to the derivatives themselves, Arzelà–Ascoli gives convergence in `C¹`
 (`TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_fderiv`): if `uₙ → v` pointwise on an open
@@ -99,36 +103,52 @@ theorem exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly {𝕜 E 
 variable {E F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Set E} {u : ι → E → F}
 
+/-- **Equicontinuity up to the boundary of a closed convex set.** Let `s` be a closed convex set
+and `Ω` an open set. Maps differentiable on `s ∩ Ω` whose derivatives within `s` are bounded on
+each compact subset of `s ∩ Ω`, uniformly in the index, are equicontinuous on `s ∩ Ω`, up to the
+boundary of `s`. No compactness or completeness assumption on the target is needed. -/
+theorem equicontinuousOn_inter_of_forall_isCompact_norm_fderivWithin_le {s : Set E}
+    (hs : Convex ℝ s) (hsc : IsClosed s) (hΩ : IsOpen Ω)
+    (hu : ∀ i, DifferentiableOn ℝ (u i) (s ∩ Ω))
+    (hb : ∀ C, IsCompact C → C ⊆ s ∩ Ω → ∃ M, ∀ i, ∀ x ∈ C, ‖fderivWithin ℝ (u i) s x‖ ≤ M) :
+    EquicontinuousOn u (s ∩ Ω) := by
+  rw [← equicontinuous_restrict_iff]
+  intro x
+  obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.mp hΩ x x.property.2
+  have hball : s ∩ closedBall (x : E) (r / 2) ⊆ s ∩ Ω :=
+    inter_subset_inter_right _ ((closedBall_subset_ball (by linarith : r / 2 < r)).trans hrΩ)
+  obtain ⟨M, hM⟩ := hb _ ((isCompact_closedBall (x : E) (r / 2)).inter_left hsc) hball
+  let L : ℝ≥0 := ⟨max M 0, le_max_right _ _⟩
+  -- On `s ∩ closedBall x (r / 2)` the derivative within `s` is a derivative within this set.
+  have hLip : ∀ i, LipschitzOnWith L (u i) (s ∩ closedBall (x : E) (r / 2)) := by
+    intro i
+    have hconv : Convex ℝ (s ∩ closedBall (x : E) (r / 2)) := hs.inter (convex_closedBall _ _)
+    refine hconv.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le (f' := fderivWithin ℝ (u i) s)
+      (fun y hy ↦ ?_) fun y hy ↦ ?_
+    · have hyΩ := hball hy
+      exact (((differentiableWithinAt_inter (hΩ.mem_nhds hyΩ.2)).1
+        (hu i y hyΩ)).hasFDerivWithinAt).mono inter_subset_left
+    · exact_mod_cast (hM i y hy).trans (le_max_left M 0)
+  have hmod : Continuous (fun y : ↥(s ∩ Ω) ↦ (L : ℝ) * dist (x : E) (y : E)) :=
+    continuous_const.mul (continuous_const.dist continuous_subtypeVal)
+  apply Metric.equicontinuousAt_of_continuity_modulus
+    (fun y : ↥(s ∩ Ω) ↦ (L : ℝ) * dist (x : E) (y : E))
+    (by simpa using (hmod.continuousAt (x := x)).tendsto) _
+  have hnear : ∀ᶠ y : ↥(s ∩ Ω) in 𝓝 x, (y : E) ∈ ball (x : E) (r / 2) :=
+    continuous_subtypeVal.continuousAt (ball_mem_nhds (x : E) (by positivity))
+  filter_upwards [hnear] with y hy i
+  exact (hLip i).dist_le_mul _ ⟨x.property.1, mem_closedBall_self (by positivity)⟩ _
+    ⟨y.property.1, ball_subset_closedBall hy⟩
+
 /-- Uniform bounds on derivatives on compact subsets of an open set imply equicontinuity
-there. No compactness or completeness assumption on the target is needed. -/
+there. No compactness or completeness assumption on the target is needed. This is the case
+`s = univ` of `TauCeti.equicontinuousOn_inter_of_forall_isCompact_norm_fderivWithin_le`. -/
 theorem equicontinuousOn_of_forall_isCompact_norm_fderiv_le
     (hΩ : IsOpen Ω) (hu : ∀ i, DifferentiableOn ℝ (u i) Ω)
     (hb : ∀ C, IsCompact C → C ⊆ Ω → ∃ M, ∀ i, ∀ x ∈ C, ‖fderiv ℝ (u i) x‖ ≤ M) :
     EquicontinuousOn u Ω := by
-  rw [← equicontinuous_restrict_iff]
-  intro x
-  obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.mp hΩ x x.property
-  have hball : closedBall (x : E) (r / 2) ⊆ Ω :=
-    (closedBall_subset_ball (by linarith : r / 2 < r)).trans hrΩ
-  obtain ⟨M, hM⟩ := hb _ (isCompact_closedBall (x : E) (r / 2)) hball
-  let L : ℝ≥0 := ⟨max M 0, le_max_right _ _⟩
-  have hLip : ∀ i, LipschitzOnWith L (u i) (closedBall (x : E) (r / 2)) := by
-    intro i
-    apply (convex_closedBall (x : E) (r / 2)).lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
-    · intro y hy
-      exact (hu i y (hball hy)).differentiableAt (hΩ.mem_nhds (hball hy))
-    · intro y hy
-      exact_mod_cast (hM i y hy).trans (le_max_left M 0)
-  have hmod : Continuous (fun y : Ω ↦ (L : ℝ) * dist (x : E) (y : E)) :=
-    continuous_const.mul (continuous_const.dist continuous_subtypeVal)
-  apply Metric.equicontinuousAt_of_continuity_modulus
-    (fun y : Ω ↦ (L : ℝ) * dist (x : E) (y : E))
-    (by simpa using (hmod.continuousAt (x := x)).tendsto) _
-  have hnear : ∀ᶠ y : Ω in 𝓝 x, (y : E) ∈ ball (x : E) (r / 2) :=
-    continuous_subtypeVal.continuousAt (ball_mem_nhds (x : E) (by positivity))
-  filter_upwards [hnear] with y hy i
-  exact (hLip i).dist_le_mul _ (mem_closedBall_self (by positivity)) _
-    (ball_subset_closedBall hy)
+  simpa using equicontinuousOn_inter_of_forall_isCompact_norm_fderivWithin_le convex_univ
+    isClosed_univ hΩ (by simpa using hu) (by simpa [fderivWithin_univ] using hb)
 
 /-- **Arzelà–Ascoli in `C¹`.** Let `uₙ` be differentiable on an open subset `Ω` of a
 finite-dimensional space, with values in a finite-dimensional space, and converge pointwise on

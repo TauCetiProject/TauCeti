@@ -236,6 +236,23 @@ theorem measurable_wignerMatrixOfCoordinates {n : ℕ} :
   unfold wignerMatrixOfCoordinates
   fun_prop
 
+/-- Independent Wigner coordinates have the product of their coordinate laws as joint law. The
+hypotheses allow a separate law on the real diagonal; independence is required across both the
+upper-triangular and diagonal coordinates. -/
+theorem hasLaw_wignerCoordinates_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} (ξ : StrictUpper → Ω → ℂ) (η : ℕ → Ω → ℝ) (n : ℕ)
+    (μ : FinStrictUpper n → Measure ℂ) (ν : Fin n → Measure ℝ)
+    (hξ : ∀ u, HasLaw (fun ω => ξ u.toStrictUpper ω) (μ u) P)
+    (hη : ∀ i, HasLaw (fun ω => η i.val ω) (ν i) P)
+    (hind : iIndepFun (fun k ω => wignerCoordinates ξ η n ω k) P) :
+    HasLaw (fun ω k => wignerCoordinates ξ η n ω k)
+      (Measure.pi (wignerCoordinateMeasures μ ν)) P := by
+  apply hind.hasLaw_pi
+  intro k
+  cases k with
+  | inl u => exact hξ u
+  | inr i => exact hη i
+
 /-- The law of a fixed-size Wigner matrix is the pushforward of the product of its coordinate
 laws. The hypotheses allow a separate law on the real diagonal; independence is required across
 both the upper-triangular and diagonal coordinates. -/
@@ -247,14 +264,7 @@ theorem hasLaw_wignerMatrix_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω]
     (hind : iIndepFun (fun k ω => wignerCoordinates ξ η n ω k) P) :
     HasLaw (fun ω => wignerMatrix ξ η n ω)
       (Measure.map wignerMatrixOfCoordinates (Measure.pi (wignerCoordinateMeasures μ ν))) P := by
-  have hcoordinates :
-      HasLaw (fun ω k => wignerCoordinates ξ η n ω k)
-        (Measure.pi (wignerCoordinateMeasures μ ν)) P := by
-    apply hind.hasLaw_pi
-    intro k
-    cases k with
-    | inl u => exact hξ u
-    | inr i => exact hη i
+  have hcoordinates := hasLaw_wignerCoordinates_of_iIndepFun ξ η n μ ν hξ hη hind
   have hmatrix :
       HasLaw (wignerMatrixOfCoordinates (n := n))
         (Measure.map (wignerMatrixOfCoordinates (n := n))

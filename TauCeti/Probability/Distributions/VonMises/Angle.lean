@@ -176,7 +176,7 @@ theorem rnDeriv_vonMisesAngleMeasure (m : AddCircle (2 * π)) (κ : ℝ) :
 theorem hasPDF_of_hasLaw_vonMisesAngleMeasure {X : Ω → ℝ}
     (hX : HasLaw X (vonMisesAngleMeasure m κ) P) : HasPDF X P := by
   rw [vonMisesAngleMeasure_eq_withDensity_volume] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_vonMisesAnglePDF m κ).aemeasurable hX
+  exact hX.hasPDF (measurable_vonMisesAnglePDF m κ).aemeasurable
 
 /-- The density of a real random variable with the von Mises angle law is the named
 fixed-chart density. -/
@@ -184,7 +184,7 @@ theorem pdf_eq_vonMisesAnglePDF_of_hasLaw_vonMisesAngleMeasure {X : Ω → ℝ}
     (hX : HasLaw X (vonMisesAngleMeasure m κ) P) :
     pdf X P =ᵐ[volume] vonMisesAnglePDF m κ := by
   rw [vonMisesAngleMeasure_eq_withDensity_volume] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_vonMisesAnglePDF m κ).aemeasurable hX
+  exact hX.pdf_eq (measurable_vonMisesAnglePDF m κ).aemeasurable
 
 /-- Every chosen angle lies in the half-open chart, including at the seam. -/
 theorem ae_mem_Ico_vonMisesAngleMeasure (m : AddCircle (2 * π)) (κ : ℝ) :

@@ -38,11 +38,29 @@ to completions.
   extension of `L` generates an intermediate field finite dimensional over `L`.
 * `RingHom.comp_left_bijective`: a ring homomorphism from an algebraically closed field of
   characteristic zero to a field induces a bijection on the embeddings of a number field.
+* `Module.finrank_mul_finrank_of_numberField`: degrees multiply over a number field even if the
+  three embeddings do not form a commuting triangle.
 -/
 
 public section
 
 open Module
+
+/-- Over a number field `K`, the dimension formula for a division ring `L` acting on `M` holds
+without compatibility of the scalar actions. In particular, for fields `L` and `M`, the degree
+`[M : L]` can be computed using any embeddings of `K` into `L` and `M` when `[L : K]` is finite.
+As usual, `finrank` is zero in infinite dimension. -/
+theorem Module.finrank_mul_finrank_of_numberField (K L M : Type*) [Field K] [DivisionRing L]
+    [AddCommMonoid M] [NumberField K] [Module K L] [Module L M] [Module K M] :
+    finrank K L * finrank L M = finrank K M := by
+  -- Both scalar actions restrict to the unique rational action. Comparing dimensions here
+  -- avoids typeclass timeouts when applying the tower law directly to concrete class fields.
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup K
+  let := Module.compHom L (algebraMap ℚ K)
+  let := Module.compHom M (algebraMap ℚ K)
+  apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := ℚ) (M := K))
+  rw [← mul_assoc, Module.finrank_mul_finrank, Module.finrank_mul_finrank,
+    Module.finrank_mul_finrank]
 
 namespace TauCeti.NumberField
 

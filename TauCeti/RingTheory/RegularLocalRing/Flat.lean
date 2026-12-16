@@ -130,10 +130,10 @@ theorem IsRegularRing.of_flat_of_isRegularRing_fiber [IsRegularRing R] [IsNoethe
   obtain ⟨P, _, _⟩ : ∃ P : Ideal R, P.IsPrime ∧ Q.LiesOver P :=
     ⟨Q.under R, inferInstance, ⟨rfl⟩⟩
   obtain ⟨q, rfl⟩ : ∃ q : PrimeSpectrum (P.Fiber S),
-      q.asIdeal.comap Algebra.TensorProduct.includeRight = Q :=
+      q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight) = Q :=
     ⟨_, congr($((PrimeSpectrum.primesOverOrderIsoFiber R S P).symm_apply_apply
       ⟨Q, ‹_›, ‹_›⟩).val)⟩
-  set Q := q.asIdeal.comap Algebra.TensorProduct.includeRight
+  set Q := q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight)
   let := Localization.AtPrime.algebraOfLiesOver P Q
   -- The closed fibre of `R_P → S_Q` is the local ring of the fibre `κ(P) ⊗[R] S` at `q`.
   have := h P

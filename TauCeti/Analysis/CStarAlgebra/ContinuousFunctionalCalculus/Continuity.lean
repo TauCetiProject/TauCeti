@@ -8,17 +8,22 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 
 /-!
-# Continuity of the functional calculus in its function at elements of finite spectrum
+# Continuity of the functional calculus at elements of finite spectrum
 
 Mathlib's `tendsto_cfc_fun` passes uniform convergence on the spectrum, among functions continuous
 on the spectrum, to the continuous functional calculus. When the spectrum of `a` is finite, every
 function is continuous on it and pointwise convergence on it is uniform, so pointwise convergence
-on the spectrum alone gives `cfc (F x) a → cfc f a`. This applies, for example, to every matrix.
+on the spectrum alone gives `cfc (F x) a → cfc f a`. Consequently, for a real function `f`
+continuous at the nonzero points of the spectrum of `a`, `cfc f (c • a) → cfc f a` as `c → 1`.
+This applies, for example, to every matrix.
 
 ## Main results
 
 * `TauCeti.tendsto_cfc_fun_of_finite_spectrum` — at an element of finite spectrum, pointwise
   convergence of functions on the spectrum gives convergence of their functional calculi.
+* `TauCeti.tendsto_cfc_smul_nhds_one_of_finite_spectrum` — at an element `a` of finite real
+  spectrum, `cfc f (c • a) → cfc f a` as `c → 1` for `f` continuous at the nonzero points of the
+  spectrum.
 -/
 
 public section
@@ -38,5 +43,32 @@ theorem tendsto_cfc_fun_of_finite_spectrum {l : Filter X} {F : X → R → R} {f
     Tendsto (fun x ↦ cfc (F x) a) l (𝓝 (cfc f a)) :=
   tendsto_cfc_fun (fun _ hu ↦ ha.eventually_all.2 fun t ht ↦
     Uniform.tendsto_nhds_right.1 (hFf t ht) hu) (.of_forall fun _ ↦ ha.continuousOn _)
+
+/-- If the real spectrum of `a` is finite and `f` is continuous at each of its nonzero points, then
+`cfc f (c • a) → cfc f a` as `c → 1`. No continuity at `0` is needed, since scaling fixes the
+spectral value `0`. (If `a` does not satisfy the predicate `p` of the functional calculus, both
+sides are the junk value `0` near `c = 1`.) -/
+theorem tendsto_cfc_smul_nhds_one_of_finite_spectrum {A : Type*} {p : A → Prop} [Ring A]
+    [StarRing A] [TopologicalSpace A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A p]
+    [ContinuousMap.UniqueHom ℝ A] {f : ℝ → ℝ} {a : A} (ha : (spectrum ℝ a).Finite)
+    (hf : ∀ t ∈ spectrum ℝ a, t ≠ 0 → ContinuousAt f t) :
+    Tendsto (fun c : ℝ ↦ cfc f (c • a)) (𝓝 1) (𝓝 (cfc f a)) := by
+  by_cases hpa : p a
+  swap
+  · -- Near `c = 1`, `c • a` does not satisfy `p` either, since `a = c⁻¹ • (c • a)`.
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ne_nhds one_ne_zero] with c hc0
+    have hpca : ¬p (c • a) := fun h ↦ hpa <| by
+      have h' := cfc_predicate (p := p) (fun t : ℝ ↦ c⁻¹ • t) (c • a)
+      rwa [cfc_smul_id c⁻¹ (c • a) h, inv_smul_smul₀ hc0] at h'
+    rw [cfc_apply_of_not_predicate a hpa, cfc_apply_of_not_predicate _ hpca]
+  have heq (c : ℝ) : cfc f (c • a) = cfc (fun t ↦ f (c * t)) a :=
+    (cfc_comp_const_mul c f a ((ha.image _).continuousOn _) hpa).symm
+  simp_rw [heq]
+  refine tendsto_cfc_fun_of_finite_spectrum ha fun t ht ↦ ?_
+  rcases eq_or_ne t 0 with rfl | ht0
+  · simp
+  · exact (hf t ht ht0).tendsto.comp
+      (by simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).mul_const t)
 
 end TauCeti

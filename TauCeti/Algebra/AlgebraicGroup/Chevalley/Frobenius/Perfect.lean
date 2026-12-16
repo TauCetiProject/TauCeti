@@ -153,7 +153,7 @@ theorem frobeniusEquiv_symm_rootSubgroupPoints (γ : Fin t.numRoots) (u : A) :
       D.rootSubgroupPoints γ A
         (Multiplicative.ofAdd ((iterateFrobeniusEquiv A p k).symm u)) := by
   rw [frobeniusEquiv_symm_apply, map_rootSubgroupPoints, toAdd_ofAdd]
-  simp only [RingEquiv.coe_toRingHom]
+  simp only [RingHom.coe_coe]
 
 /-- Inverse Frobenius acts coordinatewise on the actual weight-lattice torus. -/
 @[simp]

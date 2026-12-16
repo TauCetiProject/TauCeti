@@ -72,8 +72,9 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   for the norm at `0`, `D⁻` is the closed unit ball of the dual space and, on a nontrivial
   space, `D⁺` is empty.
 
-The characterization by test functions that are `C¹`, or `C^∞` away from `x`, needs a smoothing
-construction and is not in this file.
+The characterization by test functions that are `C¹` on all of a finite-dimensional space, with a
+strict maximum and `φ x = u x`, is `TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
+`TauCeti.Analysis.Calculus.FrechetSubdifferential.ContDiff`.
 
 ## References
 
@@ -113,6 +114,23 @@ theorem mem_frechetSuperdifferential_iff :
       ∀ ε > 0, ∀ᶠ y in 𝓝 x, u y ≤ u x + p (y - x) + ε * ‖y - x‖ :=
   Iff.rfl
 
+/-- A Fréchet supergradient gives a one-sided first-order bound in any continuously linearly
+equivalent coordinates. -/
+theorem eventually_le_add_mul_norm_map_of_mem_frechetSuperdifferential
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    (hp : p ∈ frechetSuperdifferential u x) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 x, u y ≤ u x + p (y - x) + ε * ‖e (y - x)‖ := by
+  let C := ‖(e.symm : W →L[ℝ] V)‖ + 1
+  have hC : 0 < C := by positivity
+  filter_upwards [mem_frechetSuperdifferential_iff.1 hp (ε / C) (by positivity)] with y hy
+  have hn : ‖y - x‖ ≤ C * ‖e (y - x)‖ :=
+    calc ‖y - x‖ = ‖e.symm (e (y - x))‖ := by rw [e.symm_apply_apply]
+      _ ≤ ‖(e.symm : W →L[ℝ] V)‖ * ‖e (y - x)‖ := (e.symm : W →L[ℝ] V).le_opNorm _
+      _ ≤ C * ‖e (y - x)‖ := by gcongr; exact le_add_of_nonneg_right zero_le_one
+  refine hy.trans (add_le_add_right ?_ _)
+  calc ε / C * ‖y - x‖ ≤ ε / C * (C * ‖e (y - x)‖) := by gcongr
+    _ = ε * ‖e (y - x)‖ := by rw [← mul_assoc, div_mul_cancel₀ _ hC.ne']
+
 /-- Membership in the subdifferential, unfolded. -/
 theorem mem_frechetSubdifferential_iff :
     p ∈ frechetSubdifferential u x ↔
@@ -136,6 +154,18 @@ theorem frechetSuperdifferential_neg (u : V → ℝ) (x : V) :
 theorem frechetSubdifferential_neg (u : V → ℝ) (x : V) :
     frechetSubdifferential (fun y ↦ -u y) x = -frechetSuperdifferential u x := by
   simpa using (congr_arg Neg.neg (frechetSuperdifferential_neg (fun y ↦ -u y) x)).symm
+
+/-- A Fréchet subgradient gives a lower first-order bound in any continuously linearly
+equivalent coordinates. -/
+theorem eventually_add_mul_norm_map_le_of_mem_frechetSubdifferential
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    (hp : p ∈ frechetSubdifferential u x) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 x, u x + p (y - x) - ε * ‖e (y - x)‖ ≤ u y := by
+  have hp' : -p ∈ frechetSuperdifferential (fun y ↦ -u y) x := by simpa using hp
+  filter_upwards [eventually_le_add_mul_norm_map_of_mem_frechetSuperdifferential e hp' hε]
+    with y hy
+  simp only [neg_apply] at hy
+  linarith
 
 /-- The superdifferential is convex. -/
 theorem convex_frechetSuperdifferential (u : V → ℝ) (x : V) :

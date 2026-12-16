@@ -82,21 +82,21 @@ section Exchange
 private theorem toral_mul_root_sub_mem (j : J) (i : ι) (m n : ℕ) :
     Ring.choose h[j] m * dividedPower n e[i] -
       dividedPower n e[i] * Ring.choose h[j] m ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   have hw : ⁅(1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j), (1 : ℚ) ⊗ₜ[ℤ] root c i⁆ =
       P.toLinearMap (P.root i) (bY j) • ((1 : ℚ) ⊗ₜ[ℤ] root c i) := by
     simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul]
   rw [ringChoose_ι_mul_dividedPower_ι hw, ← mul_sub]
   refine Ring.choose_add_intCast_sub_choose_mem
-    (A := (weightedWordSpanLT g Prod.snd (m + n)).comap
+    (A := (weightedWordSpanLT ℤ g Prod.snd (m + n)).comap
       (LinearMap.mulLeft ℤ (dividedPower n e[i]))) (fun k hk ↦ ?_) _
-  simpa using prod_mem_weightedWordSpanLT g Prod.snd [(.inl i, n), (.inr j, k)]
+  simpa using prod_mem_weightedWordSpanLT ℤ g Prod.snd [(.inl i, n), (.inr j, k)]
     (by simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]; omega)
 
 /-- The shifted coroot binomials have the same degree as words in the toral binomials. -/
 private theorem ringChoose_coroot_mem (i : ι) (z : ℤ) (k : ℕ) :
     Ring.choose (ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i)) + (z : U)) k ∈
-      weightedWordSpan g Prod.snd k := by
+      weightedWordSpan ℤ g Prod.snd k := by
   let y := bY.repr (P.coroot i)
   let t := y.support.equivFin.symm
   have hcoroot : ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i)) = ∑ a, y (t a) • h[t a] := by
@@ -110,38 +110,38 @@ private theorem ringChoose_coroot_mem (i : ι) (z : ℤ) (k : ℕ) :
       (fun a ↦ h[t a]) (fun a b ↦ commute_of_lie_eq_zero (AlgHom.id ℚ _)
         (tmul_cartan_lie_tmul_cartan c (bY (t a)) (bY (t b)))) _ z k)
   simpa only [List.map_ofFn, Function.comp_def, coe_kostantGenerator_inr] using
-    prod_mem_weightedWordSpan g Prod.snd (List.ofFn fun b ↦ (.inr (t b), a b))
+    prod_mem_weightedWordSpan ℤ g Prod.snd (List.ofFn fun b ↦ (.inr (t b), a b))
       (by simpa only [List.map_ofFn, Function.comp_def, List.sum_ofFn] using ha)
 
 private theorem root_mul_opposite_sub_mem (i : ι) (m n : ℕ) :
     dividedPower m e[i] * dividedPower n e[P.reflectionPerm i i] -
       dividedPower n e[P.reflectionPerm i i] * dividedPower m e[i] ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   rw [dividedPower_root_mul_dividedPower_root_reflectionPerm c i m n,
     ← Finset.add_sum_erase (Finset.range (min m n + 1)) _ (a := 0) (by simp)]
   simp only [Nat.sub_zero, Ring.choose_zero_right, mul_one, add_sub_cancel_left]
   refine sum_mem fun k hk ↦ ?_
   have hdeg := centralBracket_degree_lt hk
   have hmid := ringChoose_coroot_mem c bY i ((2 * k : ℕ) - (m + n : ℕ)) k
-  have hl := mem_weightedWordSpan_self g Prod.snd (.inl (P.reflectionPerm i i), n - k)
-  have hr := mem_weightedWordSpan_self g Prod.snd (.inl i, m - k)
-  have h := mul_mem_weightedWordSpan g Prod.snd (mul_mem_weightedWordSpan g Prod.snd hl hmid) hr
+  have hl := mem_weightedWordSpan_self ℤ g Prod.snd (.inl (P.reflectionPerm i i), n - k)
+  have hr := mem_weightedWordSpan_self ℤ g Prod.snd (.inl i, m - k)
+  have h := mul_mem_weightedWordSpan ℤ g Prod.snd (mul_mem_weightedWordSpan ℤ g Prod.snd hl hmid) hr
   rw [← weightedWordSpanLT_succ] at h
   simpa only [coe_kostantGenerator_inl, Int.cast_sub, Int.cast_natCast, sub_add_eq_add_sub,
-    add_sub_assoc] using weightedWordSpanLT_mono g Prod.snd hdeg h
+    add_sub_assoc] using weightedWordSpanLT_mono ℤ g Prod.snd hdeg h
 
 /-- The exchange of two root divided powers along `β, α + β, 2α + β`. -/
 private theorem root_mul_root_sub_mem_of_double {α β γ δ : ι}
     (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ) (m n : ℕ) :
     dividedPower m e[α] * dividedPower n e[β] -
       dividedPower n e[β] * dividedPower m e[α] ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   by_cases hβγ : P.root β + P.root γ ∈ Set.range P.root
   · obtain ⟨ε, hε⟩ := hβγ
     rw [dividedPower_root_mul_dividedPower_root_eq_swap_add_of_g2_short_pair c hγ hδ
       (hε.trans (add_comm _ _)), add_sub_cancel_left]
     refine sum_mem fun p hp ↦ zsmul_mem ?_ _
-    simpa [mul_assoc] using prod_mem_weightedWordSpanLT g Prod.snd
+    simpa [mul_assoc] using prod_mem_weightedWordSpanLT ℤ g Prod.snd
       [(.inl β, _), (.inl γ, _), (.inl δ, _), (.inl ε, _), (.inl α, _)]
       (by simpa [add_assoc] using g2ShortPairIndex_degree_lt hp)
   by_cases hαδ : P.root α + P.root δ ∈ Set.range P.root
@@ -151,21 +151,21 @@ private theorem root_mul_root_sub_mem_of_double {α β γ δ : ι}
     rw [dividedPower_root_mul_dividedPower_root_eq_swap_add_of_triple_chain c hγ hδ hε hζ,
       add_sub_cancel_left]
     refine sum_mem fun p hp ↦ zsmul_mem ?_ _
-    simpa [mul_assoc] using prod_mem_weightedWordSpanLT g Prod.snd
+    simpa [mul_assoc] using prod_mem_weightedWordSpanLT ℤ g Prod.snd
       [(.inl β, _), (.inl γ, _), (.inl δ, _), (.inl ε, _), (.inl ζ, _), (.inl α, _)]
       (by simpa [add_assoc] using chainG2Index_degree_lt hp)
   · rw [dividedPower_root_mul_dividedPower_root_eq_swap_add_of_double_chain c hγ hδ
       (chainBotCoeff_add_chainTopCoeff_le_two_of_root_add_root_notMem_range_root hγ hδ hαδ hβγ),
       add_sub_cancel_left]
     refine sum_mem fun p hp ↦ zsmul_mem ?_ _
-    simpa [mul_assoc] using prod_mem_weightedWordSpanLT g Prod.snd
+    simpa [mul_assoc] using prod_mem_weightedWordSpanLT ℤ g Prod.snd
       [(.inl β, _), (.inl γ, _), (.inl δ, _), (.inl α, _)]
       (by simpa [add_assoc] using chainLeTwoIndex_degree_lt hp)
 
 private theorem root_mul_root_sub_mem (α β : ι) (m n : ℕ) :
     dividedPower m e[α] * dividedPower n e[β] -
       dividedPower n e[β] * dividedPower m e[α] ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   by_cases hopp : P.root α + P.root β = 0
   · obtain rfl : β = P.reflectionPerm α α := P.root.injective <| by
       rw [P.root_reflectionPerm, P.reflection_apply_self, eq_neg_of_add_eq_zero_right hopp]
@@ -185,7 +185,7 @@ private theorem root_mul_root_sub_mem (α β : ι) (m n : ℕ) :
   · rw [dividedPower_root_mul_dividedPower_root_eq_swap_add_of_no_double c hγ hαγ hβγ,
       add_sub_cancel_left]
     refine sum_mem fun k hk ↦ zsmul_mem ?_ _
-    simpa [mul_assoc] using prod_mem_weightedWordSpanLT g Prod.snd
+    simpa [mul_assoc] using prod_mem_weightedWordSpanLT ℤ g Prod.snd
       [(.inl β, _), (.inl γ, _), (.inl α, _)]
       (by simpa [add_assoc] using centralBracket_degree_lt hk)
 
@@ -195,7 +195,7 @@ by an integral combination of words in the generators of total degree less than 
 theorem kostantGenerator_mul_sub_mul_mem_weightedWordSpanLT (p q : ι ⊕ J) (m n : ℕ) :
     (kostantGenerator E H p m * kostantGenerator E H q n -
       kostantGenerator E H q n * kostantGenerator E H p m : U) ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   rcases p with α | i <;> rcases q with β | j <;>
     simp only [coe_kostantGenerator_inl, coe_kostantGenerator_inr]
   · exact root_mul_root_sub_mem c bY α β m n
@@ -253,20 +253,20 @@ theorem pbwKostantFactor_enumeratedBasis_mul_sub_mul_mem_weightedWordSpanLT
         (enumeratedBasis c bY s).pbwKostantFactor {k | (s k).isRight} l n -
       (enumeratedBasis c bY s).pbwKostantFactor {k | (s k).isRight} l n *
         (enumeratedBasis c bY s).pbwKostantFactor {k | (s k).isRight} k m ∈
-      weightedWordSpanLT (fun p : Fin r × ℕ ↦
+      weightedWordSpanLT ℤ (fun p : Fin r × ℕ ↦
         (enumeratedBasis c bY s).pbwKostantFactor {k | (s k).isRight} p.1 p.2)
         Prod.snd (m + n) := by
   simp only [pbwKostantFactor_enumeratedBasis]
   have h := kostantGenerator_mul_sub_mul_mem_weightedWordSpanLT c bY (s k) (s l) m n
-  rwa [← weightedWordSpanLT_comp_of_surjective g Prod.snd
+  rwa [← weightedWordSpanLT_comp_of_surjective ℤ g Prod.snd
     (s.surjective.prodMap Function.surjective_id)] at h
 
 /-- The words of degree at most `d` in the generators of the Kostant form and their ordered
 products of degree at most `d` have the same integral span, for every enumeration. -/
 theorem weightedWordSpan_kostantGenerator_eq_orderedFactorSpan (d : ℕ) :
-    weightedWordSpan g Prod.snd d =
-      orderedFactorSpan (fun k n ↦ (kostantGenerator E H (s k) n : U)) d := by
-  rw [← weightedWordSpan_comp_of_surjective g Prod.snd
+    weightedWordSpan ℤ g Prod.snd d =
+      orderedFactorSpan ℤ (fun k n ↦ (kostantGenerator E H (s k) n : U)) d := by
+  rw [← weightedWordSpan_comp_of_surjective ℤ g Prod.snd
     (s.surjective.prodMap Function.surjective_id), orderedFactorSpan_def]
   simpa only [pbwKostantFactor_enumeratedBasis, pbwKostantBasis_enumeratedBasis,
     Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq] using
