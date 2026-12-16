@@ -56,7 +56,7 @@ It is a stopping time once the entrance events after `n` are measurable at their
   `MeasureTheory.pairwise_disjoint_firstCrossingSet`, `MeasureTheory.biUnion_firstCrossingSet`:
   the event of first reaching a height at a given time, with its measurability, disjointness and
   covering lemma.
-* `MeasureTheory.hittingAfter_eq_iff`: in discrete time, the first entrance time equals `j`
+* `MeasureTheory.hittingAfter_eq_iff`: on well-founded time, the first entrance time equals `j`
   exactly when `j` is an entrance time preceded by none.
 * `MeasureTheory.hittingAfter_mem_set_int`, `MeasureTheory.hittingAfter_le_iff_int`,
   `MeasureTheory.hittingAfter_eq_iff_int`, `MeasureTheory.isStoppingTime_hittingAfter_int`:
@@ -149,12 +149,18 @@ theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
   · exact iff_of_true ((Function.hittingBtwn_le _ _ _ _).trans hi)
       ((Function.hittingBtwn_le _ _ _ _).trans hi)
 
-/-- In discrete time, the first entrance time into `s` after time `m` equals `j` exactly when the
-process lies in `s` at a time `j ≥ m` and outside `s` at every time in `[m, j)`. -/
-theorem hittingAfter_eq_iff {j : ℕ} :
-    Function.hittingAfter (u · ω) s m = j ↔
+end DiscreteTime
+
+section WellFoundedTime
+
+variable {ι Ω β : Type*} [ConditionallyCompleteLinearOrder ι] [WellFoundedLT ι] {u : ι → Ω → β}
+  {s : Set β} {m j : ι} {ω : Ω}
+
+/-- On well-founded time, the first entrance time into `s` after time `m` equals `j` exactly when
+the process lies in `s` at a time `j ≥ m` and outside `s` at every time in `[m, j)`. -/
+theorem hittingAfter_eq_iff :
+    Function.hittingAfter (u · ω) s m = (j : WithTop ι) ↔
       m ≤ j ∧ u j ω ∈ s ∧ ∀ i ∈ Set.Ico m j, u i ω ∉ s := by
-  rw [← WithTop.coe_natCast, Nat.cast_id]
   constructor
   · intro h
     have hmem := Function.hittingAfter_mem_of_ne_top (h ▸ WithTop.coe_ne_top :
@@ -168,7 +174,7 @@ theorem hittingAfter_eq_iff {j : ℕ} :
     obtain ⟨i, hi, his⟩ := Function.hittingAfter_lt_iff.1 hlt
     exact hbefore i hi his
 
-end DiscreteTime
+end WellFoundedTime
 
 section FirstCrossingSet
 
