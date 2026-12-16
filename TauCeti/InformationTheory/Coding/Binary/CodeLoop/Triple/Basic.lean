@@ -68,6 +68,8 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop`.
 * `tripleX_mul_tripleX`, `tripleAut_mul_tripleX`: the relations among the maps `x_d` and the
   automorphisms.
 * `tripleX_mul_tripleY`: the commutator of `x_d` and `y_e`.
+* `tripleY_mul_tripleX`: the same relation solved for `y_e * x_d`, which brings a product of
+  maps `x_d` and `y_e` into the order `x`, `y`, automorphism.
 * `tripleX_mul_tripleY_mul_tripleZ`: the relation `x_d * y_d * z_d = 1`.
 * `orderOf_triality`, `orderOf_tripleSwap`, `tripleSwap_mul_triality`: the relations between
   `τ` and `x_τ`.
@@ -281,6 +283,21 @@ theorem tripleZ_ofSign_apply (s : ZMod 2) (a b c : CodeLoop θ) :
   simp only [tripleZ, Equiv.Perm.mul_apply, triality_apply, tripleX_ofSign_apply,
     triality_inv_apply]
 
+/-- The permutation `z_{±1}` of a sign of the code loop is the product of the permutations
+`x_{±1}` and `y_{±1}` of that sign. -/
+theorem tripleZ_ofSign (s : ZMod 2) :
+    tripleZ (ofSign s : CodeLoop θ) = tripleX (ofSign s) * tripleY (ofSign s) := by
+  ext ⟨a, b, c⟩ : 1
+  simp only [tripleZ_ofSign_apply, Equiv.Perm.mul_apply, tripleY_ofSign_apply,
+    tripleX_ofSign_apply, ofSign_mul_ofSign_mul, CharTwo.add_self_eq_zero, ofSign_zero, one_mul]
+
+/-- The permutation `x_{±1}` of a sign of the code loop commutes with every permutation `y_e`. -/
+theorem commute_tripleY_tripleX_ofSign (e : CodeLoop θ) (s : ZMod 2) :
+    Commute (tripleY e) (tripleX (ofSign s)) :=
+  Equiv.ext fun ⟨a, b, c⟩ ↦ by
+    simp only [Equiv.Perm.mul_apply, tripleX_ofSign_apply, tripleY_apply, mul_ofSign_mul,
+      ofSign_mul_mul]
+
 /-! ### Products of the maps of one family -/
 
 /-- **Conway's relation `x_d * x_e = x_{d * e} * ν_{A(d, e)}`** on the triples of a code loop:
@@ -373,6 +390,21 @@ theorem tripleZ_mul_tripleZ (d e : CodeLoop θ) :
   simpa only [map_mul, conj_triality_inv_tripleY, conj_triality_inv_tripleAut] using
     congrArg (MulAut.conj triality⁻¹) (tripleY_mul_tripleY d e)
 
+/-- Multiplying `d` by a sign multiplies `x_d` by the permutation `x_{±1}` of that sign. -/
+theorem tripleX_mul_ofSign (d : CodeLoop θ) (s : ZMod 2) :
+    tripleX (d * ofSign s) = tripleX d * tripleX (ofSign s) := by
+  simp [tripleX_mul_tripleX]
+
+/-- Multiplying `d` by a sign multiplies `y_d` by the permutation `y_{±1}` of that sign. -/
+theorem tripleY_mul_ofSign (d : CodeLoop θ) (s : ZMod 2) :
+    tripleY (d * ofSign s) = tripleY d * tripleY (ofSign s) := by
+  simp [tripleY_mul_tripleY]
+
+/-- Multiplying `d` by a sign multiplies `z_d` by the permutation `z_{±1}` of that sign. -/
+theorem tripleZ_mul_ofSign (d : CodeLoop θ) (s : ZMod 2) :
+    tripleZ (d * ofSign s) = tripleZ d * tripleZ (ofSign s) := by
+  simp [tripleZ_mul_tripleZ]
+
 /-- The relation `ν_f * y_d = y_{f d} * ν_f` on the triples of a code loop, for an automorphism
 `f` of the loop. -/
 theorem tripleAut_mul_tripleY (f : MulAut (CodeLoop θ)) (d : CodeLoop θ) :
@@ -396,6 +428,13 @@ theorem tripleX_mul_tripleY_mul_tripleZ (d : CodeLoop θ) :
   simp only [Equiv.Perm.mul_apply, tripleX_apply, tripleY_apply, tripleZ_apply,
     Equiv.Perm.one_apply, ← flexible_inv, mul_mul_inv_eq_ofSign_mul, ofSign_mul_mul,
     mul_ofSign_mul, ofSign_mul_ofSign_mul, CharTwo.add_self_eq_zero, ofSign_zero, one_mul]
+
+/-- The permutation `z_d` in terms of the other two families: `z_d = y_{d⁻¹} * x_{d⁻¹}`, by the
+relation `x_d * y_d * z_d = 1`. -/
+theorem tripleZ_eq_tripleY_inv_mul_tripleX_inv (d : CodeLoop θ) :
+    tripleZ d = tripleY d⁻¹ * tripleX d⁻¹ := by
+  rw [eq_inv_of_mul_eq_one_right (tripleX_mul_tripleY_mul_tripleZ d), mul_inv_rev, tripleX_inv,
+    tripleY_inv]
 
 /-- **Conway's commutator relation `[x_d, y_e] = ν_{A(d, e)} * z_{±1}`** on the triples of a code
 loop, in the form `x_d * y_e = y_e * x_d * (ν_{A(d, e)} * z_{±1})`: here `A` is the associator
@@ -452,6 +491,50 @@ theorem tripleZ_mul_tripleX (d e : CodeLoop θ) :
   simpa only [map_mul, conj_triality_inv_tripleX, conj_triality_inv_tripleY,
     conj_triality_inv_tripleZ, conj_triality_inv_tripleAut] using
     congrArg (MulAut.conj triality⁻¹) (tripleY_mul_tripleZ d e)
+
+/-- **The relation `y_e * x_d = x_{±d} * y_{±e} * ν_{A(d, e)}`** on the triples of a code loop,
+with the common sign `(-1) ^ (|d ∩ e| / 2)`: Conway's commutator relation for `x_d` and `y_e`,
+solved for the product in the other order. It brings a product of maps `x_d` and `y_e` into the
+order `x`, `y`, automorphism. -/
+theorem tripleY_mul_tripleX (e d : CodeLoop θ) :
+    tripleY e * tripleX d =
+      tripleX (d * ofSign ((#{i | (d.word : ι → ZMod 2) i ≠ 0 ∧ (e.word : ι → ZMod 2) i ≠ 0} / 2 :
+          ℕ) : ZMod 2)) *
+        tripleY (e * ofSign ((#{i | (d.word : ι → ZMod 2) i ≠ 0 ∧ (e.word : ι → ZMod 2) i ≠ 0} / 2 :
+          ℕ) : ZMod 2)) *
+        tripleAut (diagonalAut θ (.ofAdd (associatorForm C d.word e.word))) := by
+  have h := eq_mul_inv_of_mul_eq (tripleX_mul_tripleY d e).symm
+  -- The inverse of `ν_{A(d, e)} * z_{±1}` is `y_{±1} * x_{±1} * ν_{A(d, e)}`.
+  simp only [tripleZ_ofSign, mul_inv_rev, tripleX_inv, tripleY_inv, inv_ofSign, ← map_inv,
+    ← ofAdd_neg, ZModModule.neg_eq_self] at h
+  rw [h, tripleX_mul_ofSign, tripleY_mul_ofSign]
+  simp only [mul_assoc, (commute_tripleY_tripleX_ofSign _ _).left_comm]
+
+/-- The relation `z_e * y_d = y_{±d} * z_{±e} * ν_{A(d, e)}` on the triples of a code loop, with
+the common sign `(-1) ^ (|d ∩ e| / 2)`, obtained from the relation for `y_e` and `x_d` by
+triality. -/
+theorem tripleZ_mul_tripleY (e d : CodeLoop θ) :
+    tripleZ e * tripleY d =
+      tripleY (d * ofSign ((#{i | (d.word : ι → ZMod 2) i ≠ 0 ∧ (e.word : ι → ZMod 2) i ≠ 0} / 2 :
+          ℕ) : ZMod 2)) *
+        tripleZ (e * ofSign ((#{i | (d.word : ι → ZMod 2) i ≠ 0 ∧ (e.word : ι → ZMod 2) i ≠ 0} / 2 :
+          ℕ) : ZMod 2)) *
+        tripleAut (diagonalAut θ (.ofAdd (associatorForm C d.word e.word))) := by
+  simpa only [map_mul, conj_triality_inv_tripleX, conj_triality_inv_tripleY,
+    conj_triality_inv_tripleAut] using congrArg (MulAut.conj triality⁻¹) (tripleY_mul_tripleX e d)
+
+/-- The relation `x_e * z_d = z_{±d} * x_{±e} * ν_{A(d, e)}` on the triples of a code loop, with
+the common sign `(-1) ^ (|d ∩ e| / 2)`, obtained from the relation for `y_e` and `x_d` by
+triality. -/
+theorem tripleX_mul_tripleZ (e d : CodeLoop θ) :
+    tripleX e * tripleZ d =
+      tripleZ (d * ofSign ((#{i | (d.word : ι → ZMod 2) i ≠ 0 ∧ (e.word : ι → ZMod 2) i ≠ 0} / 2 :
+          ℕ) : ZMod 2)) *
+        tripleX (e * ofSign ((#{i | (d.word : ι → ZMod 2) i ≠ 0 ∧ (e.word : ι → ZMod 2) i ≠ 0} / 2 :
+          ℕ) : ZMod 2)) *
+        tripleAut (diagonalAut θ (.ofAdd (associatorForm C d.word e.word))) := by
+  simpa only [map_mul, conj_triality_inv_tripleY, conj_triality_inv_tripleZ,
+    conj_triality_inv_tripleAut] using congrArg (MulAut.conj triality⁻¹) (tripleZ_mul_tripleY e d)
 
 /-! ### The permutation `x_τ` and the three families -/
 
