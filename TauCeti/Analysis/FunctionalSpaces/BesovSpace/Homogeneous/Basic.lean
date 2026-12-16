@@ -933,7 +933,7 @@ private theorem exists_norm_toHomogeneousBesovSpace_of_bump_le (φ' : ContDiffBu
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq f'
     (K • w) hf' fun j ↦ by
       rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hw]
-      simpa only [b, lp.toNorm_apply, norm_weightedBlocks_apply] using hle j
+      simpa only [b, lp.toNorm_coe, norm_weightedBlocks_apply] using hle j
   rw [← ext (hv.trans (MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace _).symm)]
   calc ‖v‖ ≤ ‖K • w‖ := hvn
     _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]

@@ -954,7 +954,7 @@ theorem norm_le_of_forall_rpow_mul_norm_le_sum_Ico {K : ℝ} (hK : 0 ≤ K) {L :
   calc ‖v.weightedBlocks‖ ≤ ‖K • w‖ :=
         lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ by
           rw [norm_weightedBlocks_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hw]
-          simp only [lp.toNorm_apply]
+          simp only [lp.toNorm_coe]
           exact (h j).trans (Real.le_norm_self _)
     _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
     _ ≤ K * (2 * L * ‖b‖) := by
@@ -972,7 +972,7 @@ theorem norm_le_of_rpow_mul_norm_le_sum_Ico {φ' : ContDiffBump (0 : EuclideanSp
     ‖v‖ ≤ K * (2 * L) * ‖u‖ := by
   refine (norm_le_of_forall_rpow_mul_norm_le_sum_Ico hK v (lp.toNorm u.weightedBlocks)
     fun j ↦ ?_).trans_eq (by rw [lp.norm_toNorm, norm_weightedBlocks])
-  simp only [lp.toNorm_apply, norm_norm]
+  simp only [lp.toNorm_coe, norm_norm]
   simpa only [norm_weightedBlocks_apply] using h j
 
 /-- The norms of `B^s_{p,q}(𝕋ᵈ)` built from two bump functions are comparable: there is `C`,

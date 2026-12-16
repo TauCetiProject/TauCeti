@@ -257,7 +257,7 @@ theorem lp.exists_hasSum_and_norm_le_of_summable [Fact (1 ≤ p)] [CompleteSpace
     have had := ha0 d
     set n := lp.toNorm (z d)
     calc ‖T d‖ ≤ ‖(c * a d) • n‖ := lp.norm_mono hp fun j ↦ by
-          rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.toNorm_apply,
+          rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.toNorm_coe,
             Real.norm_of_nonneg (by positivity)]
           exact ht d j
       _ ≤ c * a d * ‖x‖ := by

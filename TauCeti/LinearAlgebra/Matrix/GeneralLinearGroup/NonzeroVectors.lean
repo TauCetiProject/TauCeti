@@ -17,13 +17,11 @@ public import Mathlib.GroupTheory.Index
 -- `Nat.card` occurs in the count below.
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Non-public: `Units.mem_nonZeroSubMul` and `Units.natCard_nonZeroSubMul` unfold membership and
--- count the nonzero vectors, inside proofs only.
+-- count the nonzero vectors, and the `SubMulAction.complFixedPoint` API gives faithfulness and
+-- transitivity, inside proofs only.
 import TauCeti.GroupTheory.GroupAction.SubMulAction
 -- Non-public: extending an isomorphism of lines to the whole space, inside the transitivity proof.
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
--- Non-public: a faithful action stays faithful on a spanning invariant subset, inside the
--- faithfulness proof.
-import TauCeti.LinearAlgebra.Span.GroupAction
 -- Non-public: a right-linear automorphism of coordinate vectors is an invertible matrix, inside the
 -- transitivity proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -37,11 +35,10 @@ An invertible matrix carries a nonzero vector to a nonzero vector, because it ha
 `Matrix n n R` acting through the `Matrix.mulVec` action of `Mathlib.LinearAlgebra.Matrix.Action`,
 and the permutation representation it carries is Mathlib's `MulAction.toPermHom`.
 
-That representation is faithful: a matrix commutes with right scalar multiplication, so it is
-determined by its values on any set spanning `n → R` as a right `R`-module, and the nonzero
-vectors span (over the trivial semiring there are none, but then `n → R` is zero). Over a finite
-semiring the set being permuted has `|R| ^ |n| - 1` elements, which can make the representation
-surjective in small cases; the two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
+That representation is faithful: matrices act faithfully on `n → R`, and a faithful action stays
+faithful on the complement of the fixed point `0` (`SubMulAction.complFixedPoint.faithfulSMul`).
+Over a finite semiring the set being permuted has `|R| ^ |n| - 1` elements, which can make the
+representation surjective in small cases; the two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
 `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/FieldCardTwo.lean`.
 
 ## Main definitions
@@ -86,13 +83,11 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R]
 semiring there are no nonzero vectors, but then `GL n R` is trivial as well. -/
 instance faithfulSMulNonZeroSubMul :
     FaithfulSMul (GL n R) (Units.nonZeroSubMul (Matrix n n R) (n → R)) :=
-  -- Matrices act faithfully on `n → R`, commuting with right scalars, and the nonzero vectors
-  -- span `n → R` over `Rᵐᵒᵖ`.
+  -- Matrices act faithfully on `n → R`, and the nonzero vectors are the complement of the fixed
+  -- point `0`.
   have : FaithfulSMul (Matrix n n R) (n → R) := ⟨Matrix.ext_iff_smul.2⟩
-  SubMulAction.faithfulSMul_of_span_eq_top (R := Rᵐᵒᵖ) _ <| Submodule.eq_top_iff'.2 fun v ↦ by
-    by_cases hv : v = 0
-    · exact hv ▸ zero_mem _
-    · exact Submodule.subset_span (Units.mem_nonZeroSubMul.2 hv)
+  SubMulAction.complFixedPoint_units_zero (Matrix n n R) (n → R) ▸
+    SubMulAction.complFixedPoint.faithfulSMul
 
 /-- **A plane over a semiring with two elements has three nonzero vectors.** -/
 theorem natCard_nonZeroSubMul_fin_two_of_card_eq_two (hR : Nat.card R = 2) :
@@ -133,8 +128,8 @@ theorem exists_smul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) 
 /-- The action of `GL n D` on the nonzero vectors of `n → D` is transitive. -/
 instance isPretransitive_nonZeroSubMul :
     MulAction.IsPretransitive (GL n D) (Units.nonZeroSubMul (Matrix n n D) (n → D)) :=
-  ⟨fun v w ↦ (exists_smul_eq_of_ne_zero (Units.mem_nonZeroSubMul.1 v.property)
-    (Units.mem_nonZeroSubMul.1 w.property)).imp fun _ hg ↦ Subtype.ext hg⟩
+  SubMulAction.isPretransitive_iff.2 fun _ _ hv hw ↦
+    exists_smul_eq_of_ne_zero (Units.mem_nonZeroSubMul.1 hv) (Units.mem_nonZeroSubMul.1 hw)
 
 /-- The orbit of a nonzero vector `u : n → D` under `GL n D` is the set `{0}ᶜ` of all nonzero
 vectors. -/

@@ -387,7 +387,7 @@ def weightedBlockNorms (u : BesovSpace F φ s p q) : lp (fun _ : ℕ ↦ ℝ) q 
 @[simp]
 theorem weightedBlockNorms_apply (u : BesovSpace F φ s p q) (j : ℕ) :
     u.weightedBlockNorms j = 2 ^ (s * j) * ‖u.block j‖ :=
-  (lp.toNorm_apply _ j).trans (norm_weightedBlocks_apply u j)
+  by rw [weightedBlockNorms, lp.toNorm_coe, norm_weightedBlocks_apply]
 
 @[simp]
 theorem block_zero (j : ℕ) : (0 : BesovSpace F φ s p q).block j = 0 := by

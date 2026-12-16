@@ -26,7 +26,7 @@ the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_en
 extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`); for
 `1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
 have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); the sequence
-`lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.toNorm_apply`) and
+`lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.toNorm_coe`) and
 `ℓᵖ` norm `‖f‖` (`lp.norm_toNorm`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm
 is the sum of the `p`-th powers of the extended norms of the coordinates
 (`lp.enorm_rpow_eq_tsum`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each `e (fₙ i)`
@@ -234,10 +234,6 @@ theorem norm_eq_of_forall_norm_eq {F : ι → Type*} [∀ i, NormedAddCommGroup 
       rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← norm_ne_zero_iff, h i, norm_ne_zero_iff]
     simp only [norm_eq_card_dsupport, hs]
   · exact (norm_mono hp fun i ↦ (h i).le).antisymm (norm_mono hp fun i ↦ (h i).ge)
-
-/-- The coordinates of the sequence of coordinate norms `lp.toNorm f` are the norms of the
-coordinates of `f`. -/
-theorem toNorm_apply (f : lp E p) (i : ι) : toNorm f i = ‖f i‖ := (rfl)
 
 -- Mathlib does not mark `lp.norm_toNorm` as a simp lemma; the sequence of coordinate norms has
 -- the same norm as `f`, so `simp` uses it here.
