@@ -57,8 +57,12 @@ computes.
 * `TauCeti.aeval_snoc_zero_pPartitionEnumerator`: setting the last variable to zero preserves
   `K_(P,γ)`.
 * `TauCeti.pPartitionEnumerator_sumElim`: the enumerator of a disjoint union is the product.
+* `TauCeti.rename_pPartitionEnumerator_of_strictAnti`: reversing the alphabet turns the enumerator
+  of `P` into that of the dual poset.
 * `TauCeti.coeff_aeval_pow_pPartitionEnumerator`: the principal specializations of `K_(P,γ)`
   converge coefficientwise to the generating function of the P-partitions.
+* `TauCeti.pPartitionGenFun_orderDual_of_isSymmetric`: if the enumerators of `P` are symmetric,
+  then `P` and its dual have the same generating function of P-partitions.
 
 ## References
 
@@ -224,6 +228,23 @@ theorem aeval_snoc_zero_pPartitionEnumerator (d : ℕ) (γ : P → L) :
   rw [aeval_snoc_X_zero_eq_killCompl]
   exact killCompl_pPartitionEnumerator Fin.castSuccOrderEmb γ
 
+/-- **Reversing the alphabet passes to the dual poset**: for a strictly antitone surjection
+`f : σ → τ` of finite linearly ordered alphabets, renaming `x_a` to `x_(f a)` turns `K_(P,γ)` over
+`σ` into the P-partition enumerator over `τ` of the dual poset `Pᵒᵈ`, with the labels compared in
+the reversed order. In particular, this applies to `Fin.rev` on the variables `Fin d`. -/
+theorem rename_pPartitionEnumerator_of_strictAnti {τ : Type*} [Fintype τ] [LinearOrder τ]
+    {f : σ → τ} (hf : StrictAnti f) (hf' : Surjective f) (γ : P → L) :
+    rename f (pPartitionEnumerator σ R γ) =
+      pPartitionEnumerator τ R (OrderDual.toDual ∘ γ ∘ OrderDual.ofDual : Pᵒᵈ → Lᵒᵈ) := by
+  classical
+  let e : σᵒᵈ ↪o τ := OrderEmbedding.ofStrictMono (f ∘ OrderDual.ofDual) hf.dual_left
+  simp only [pPartitionEnumerator_def, map_sum, map_prod, rename_X]
+  refine Finset.sum_equiv (OrderDual.ofDual.symm.arrowCongr (.ofBijective f ⟨hf.injective, hf'⟩))
+    (fun g => ?_) fun g _ => ?_
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact isPPartition_orderDual_iff.symm.trans (isPPartition_comp_iff e).symm
+  · exact (Equiv.prod_comp OrderDual.ofDual fun s => (X (f (g s)) : MvPolynomial τ R)).symm
+
 end LT
 
 variable [LinearOrder L]
@@ -288,5 +309,20 @@ theorem coeff_aeval_pow_pPartitionEnumerator [LT L] (γ : P → L) {d k : ℕ} (
   · exact funext fun s => Fin.ext (Nat.mod_eq_of_lt (f s).isLt)
   · rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag] at hg
     exact hval g hg.1.1
+
+/-- **The generating function of the dual poset**: if the P-partition enumerators `K_(P,γ)` in the
+alphabets `Fin d` are symmetric polynomials, then the generating function `∑_f q^|f|` of the
+`(P, γ)`-partitions is also that of the partitions of the dual poset `Pᵒᵈ`, with the labels
+compared in the reversed order. -/
+theorem pPartitionGenFun_orderDual_of_isSymmetric [LT L] {γ : P → L}
+    (hγ : ∀ d, (pPartitionEnumerator (Fin d) R γ).IsSymmetric) :
+    pPartitionGenFun R (OrderDual.toDual ∘ γ ∘ OrderDual.ofDual : Pᵒᵈ → Lᵒᵈ) =
+      pPartitionGenFun R γ := by
+  ext k
+  have hrev : ⇑(Fin.revPerm (n := k + 1)) = Fin.rev := funext Fin.revPerm_apply
+  have h := hγ (k + 1) Fin.revPerm
+  rw [hrev, rename_pPartitionEnumerator_of_strictAnti Fin.rev_strictAnti Fin.rev_surjective] at h
+  rw [← coeff_aeval_pow_pPartitionEnumerator _ k.lt_succ_self, h,
+    coeff_aeval_pow_pPartitionEnumerator _ k.lt_succ_self]
 
 end TauCeti

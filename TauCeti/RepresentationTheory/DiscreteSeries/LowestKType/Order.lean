@@ -16,7 +16,9 @@ import TauCeti.Data.Int.Interval
 For any `l : n → ℤ` on a finite index type `n`, `TauCeti.paramAddRho l` is strictly order-preserving
 (`TauCeti.paramAddRho_lt_iff`), hence `-paramAddRho l` is `K`-dominant along `l`
 (`TauCeti.isKDominant_neg_paramAddRho`). When `l` is injective and all entries have the same parity,
-`TauCeti.lowestKType s l` is `K`-dominant along `-l` (`TauCeti.isKDominant_lowestKType`).
+`TauCeti.lowestKType s l` is `K`-dominant along `-l` (`TauCeti.isKDominant_lowestKType`), and hence
+also `K`-dominant along any ordering `o` along which `l` decreases strictly within each `s`-block
+(`TauCeti.isKDominant_lowestKType_of_lt_of_eq`).
 
 ## References
 
@@ -101,5 +103,14 @@ theorem isKDominant_lowestKType {n α : Type*} [Fintype n] [DecidableEq α] (s :
     omega
   obtain ⟨_, _⟩ := hpar a b
   simp only [lowestKType_def, paramAddRho_def]; omega
+
+/-- For an injective same-parity parameter `l : n → ℤ` that decreases strictly along `o` within
+each `s`-block, `lowestKType s l` is `K`-dominant along `o`. -/
+theorem isKDominant_lowestKType_of_lt_of_eq {n α β : Type*} [Fintype n] [DecidableEq α]
+    [LinearOrder β] (s : n → α) {o : n → β} {l : n → ℤ} (hl : Function.Injective l)
+    (hpar : ∀ a b, Even (l a - l b)) (hsame : ∀ a b, s a = s b → o a < o b → l b < l a) :
+    IsKDominant s o (lowestKType s l) :=
+  isKDominant_iff.mpr fun a b hs hab ↦
+    isKDominant_iff.mp (isKDominant_lowestKType s hl hpar) a b hs (neg_lt_neg (hsame a b hs hab))
 
 end TauCeti
