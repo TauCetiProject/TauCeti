@@ -124,8 +124,9 @@ noncomputable def homEquiv (P : SSet.{u}) : (P ⟶ diagramLiftsAt F k) ≃ Famil
   invFun a := (isPullback F k).lift
     (Subcomplex.lift a.value a.value_mem)
     (Subcomplex.lift (curry a.diagram) a.diagram_mem) (by
-      rw [← cancel_mono Y.core.ι, Category.assoc, Category.assoc, core.map_ι, core.map_ι,
-        Subcomplex.lift_ι_assoc, Subcomplex.lift_ι_assoc, curry_evalAt, a.compatibility])
+      rw [← cancel_mono Y.core.ι]
+      simp only [Category.assoc, core.map_ι, Subcomplex.lift_ι_assoc, curry_evalAt,
+        a.compatibility])
   left_inv f := by
     refine (isPullback F k).hom_ext ?_ ?_
     · rw [IsPullback.lift_fst, ← cancel_mono X.core.ι, Subcomplex.lift_ι]
@@ -177,8 +178,8 @@ variable {X' Y' : SSet.{u}} {F} {F' : X' ⟶ Y'}
 noncomputable def map (a : X ⟶ X') (b : Y ⟶ Y') (h : F ≫ b = a ≫ F') :
     diagramLiftsAt F k ⟶ diagramLiftsAt F' k :=
   pullback.lift (value F k ≫ core.map a) (diagram F k ≫ core.map ((ihom K).map b)) (by
-    rw [Category.assoc, Category.assoc, ← core.map_comp, ← core.map_comp, ← h, ihom_map_evalAt,
-      core.map_comp, core.map_comp, ← Category.assoc, condition, Category.assoc])
+    simp only [Category.assoc, ← core.map_comp, ← h, ihom_map_evalAt]
+    simpa only [core.map_comp] using condition_assoc F k (core.map b))
 
 @[reassoc (attr := simp)]
 lemma map_value (a : X ⟶ X') (b : Y ⟶ Y') (h : F ≫ b = a ≫ F') :

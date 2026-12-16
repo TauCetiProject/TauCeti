@@ -199,11 +199,16 @@ variable {K}
 of the point functor category with the target. -/
 lemma evalAt_eq_pre (k : K _⦋0⦌) (Y : SSet.{u}) :
     evalAt k Y = (pre (const k : Δ[0] ⟶ K)).app Y ≫ (sHomObj₀Iso Y).hom := by
-  ext n s
-  rw [evalAt_eq]
-  -- Precomposition by the constant simplex evaluates at k in every degree. The two
-  -- vertex formulas agree by reduction, so no separate rewrite of the simplex is needed.
-  exact (sHomObj₀Iso_hom_app Y n (((pre (const k : Δ[0] ⟶ K)).app Y).app n s)).symm
+  refine (Iso.comp_inv_eq (sHomObj₀Iso Y) (g := (pre (const k : Δ[0] ⟶ K)).app Y)).mp ?_
+  rw [sHomObj₀Iso_inv_eq]
+  -- Use the internal hom presentation of sHom so that curry_natural_left matches.
+  change evalAt k Y ≫ curry (snd (Δ[0] : SSet.{u}) Y) = (pre (const k : Δ[0] ⟶ K)).app Y
+  rw [← curry_natural_left, whiskerLeft_snd]
+  apply uncurry_injective
+  rw [uncurry_curry, ← Category.id_comp ((pre (const k : Δ[0] ⟶ K)).app Y),
+    uncurry_pre_app, uncurry_id_eq_ev, evalAt_eq, ← Category.assoc, comp_lift]
+  apply congrArg (· ≫ (ihom.ev K).app Y)
+  apply CartesianMonoidalCategory.hom_ext <;> simp
 
 /-- Evaluating at `x` and then taking the constant map is adjoint to evaluation at `x` on the
 second factor of `K ⊗ Fun(K, Z)`. -/
