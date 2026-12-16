@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
-import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Group.FiniteSum
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Telescoping
@@ -46,9 +45,9 @@ is constant from time `b` on, and has terminal value `g b ∈ Lᵖ`. Suppose tha
   `f (min k B) - f (min k A)` is a finite test with terminal value `f B - f A`, whose truncations
   are the sums `S_{A, j} f`; every interval sum inside the window is the difference of two of
   them. Exhausting `ℤ` by windows gives the bound.
-* `TauCeti.MartingaleOnCover.ae_exists_tendsto_sum_Ioc_of_approx`: with values in a Banach space,
-  the set of martingales whose interval sums converge almost everywhere as `a → -∞` and
-  `b → +∞` (along `atBot ×ˢ atTop`) is closed for the extended oscillation seminorm
+* `TauCeti.MartingaleOnCover.ae_exists_tendsto_sum_Ioc_of_approx`: with values in a complete
+  seminormed space, the set of martingales whose interval sums converge almost everywhere as
+  `a → -∞` and `b → +∞` (along `atBot ×ˢ atTop`) is closed for the extended oscillation seminorm
   `sup_{a, b} ‖f b - f a‖_p` (a quasi-seminorm for `p < 1`): almost everywhere convergence passes
   from an approximating family to its limit. The maximal inequality makes the oscillation of the
   limit's sums small outside a set of small measure. This is Banach's principle
@@ -56,7 +55,8 @@ is constant from time `b` on, and has terminal value `g b ∈ Lᵖ`. Suppose tha
   than elements of a topological group.
 * `TauCeti.MartingaleOnCover.ae_exists_tendsto_sum_Ioc_of_tendsto_eLpNorm`: if the increments
   `f b - f a` converge in `Lᵖ` as `a → -∞` and `b → +∞`, the interval sums converge almost
-  everywhere, for `0 < p < ∞`. The window tests of `f` approximate it in the oscillation seminorm
+  everywhere, for `0 < p < ∞`. The window cutoffs `f (min k n) - f (min k (-n))` of `f`, whose
+  approximation errors have `Lᵖ` increments, approximate it in the extended oscillation seminorm
   above, and their own interval sums are eventually constant.
 * `TauCeti.ae_exists_tendsto_sum_Ioc_of_isRelativeCondExp`: for `1 < p < ∞` and a measure that
   is σ-finite on every level of `ℱ`, this applies to every family of relative conditional
@@ -287,7 +287,7 @@ private theorem ae_exists_iSup_eNorm_sum_Ioc_sub_lt (hf : MartingaleOnCover f �
   simpa [D] using hω
 
 /-- **Almost everywhere convergence of interval sums passes to `Lᵖ` limits.** Let `0 < p < ∞`,
-let `Y` be a Banach space, and suppose the maximal weak-type bound of
+let `Y` be a complete seminormed space, and suppose the maximal weak-type bound of
 `TauCeti.MartingaleOnCover.eLorentzNorm_iSup_sum_Ioc_le` on finite tests. Let `f` be a martingale
 on a cover, approximated by a family `g i` of martingales on a cover in the extended oscillation
 seminorm `sup_{a, b} ‖f b - f a‖_p` (a quasi-seminorm for `p < 1`): for every `ε > 0` some `g i`
@@ -350,14 +350,14 @@ theorem ae_exists_tendsto_sum_Ioc_of_approx [CompleteSpace Y] (hf : MartingaleOn
     _ = ε := by ring
 
 omit [NormedSpace ℝ E] [CompleteSpace E] in
-/-- The window test `f (min k B) - f (min k A)` on `[A, B]` has the differences of `f` inside the
+/-- The window cutoff `f (min k B) - f (min k A)` on `[A, B]` has the differences of `f` inside the
 window and none outside, so its interval sums over any interval containing `(A, B]` are the sum
 of `f` over `(A, B]`. -/
 private theorem sum_Ioc_window_eq (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ → Ω → E) {A B a b : ℤ}
     (hAB : A ≤ B) (ha : a ≤ A) (hb : B ≤ b) (ω : Ω) :
     ∑ k ∈ Ioc a b, v k ω ((f (min k B) - f (min k A)) ω - (f (min (k - 1) B) - f (min (k - 1) A)) ω)
       = ∑ k ∈ Ioc A B, v k ω (f k ω - f (k - 1) ω) := by
-  -- The window test is constant before `A` and after `B`, so its transform pads out to `(A, B]`.
+  -- The window cutoff is constant before `A` and after `B`, so its transform pads out to `(A, B]`.
   have hw := martingaleTransform_add_sub_min 0 v (0 : Ω → E) hAB ω (g := f)
   simp only [zero_add, Pi.zero_apply, zero_apply] at hw
   have h := (martingaleTransform_eq_of_constant_before (z := 0) (v := v) (n := b)
@@ -370,15 +370,17 @@ private theorem sum_Ioc_window_eq (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ �
   · simp [min_eq_right (mem_Icc.1 hj).1, min_eq_right (hAB.trans (mem_Icc.1 hj).1), hAB]
 
 /-- **Almost everywhere convergence of interval sums from `Lᵖ` convergence.** Let `0 < p < ∞`,
-let `Y` be a Banach space, and suppose the maximal weak-type bound of
+let `Y` be a complete seminormed space, and suppose the maximal weak-type bound of
 `TauCeti.MartingaleOnCover.eLorentzNorm_iSup_sum_Ioc_le` on finite tests. Let `f` be a martingale
 on a cover whose increments `f b - f a` converge in `Lᵖ` as `a → -∞` and `b → +∞` independently.
 Then the interval sums `∑_{a < k ≤ b} v k (f k - f (k - 1))` converge almost everywhere as
 `a → -∞` and `b → +∞` independently.
 
-The window tests `f (min k n) - f (min k (-n))` approximate `f` in the extended oscillation
-seminorm `sup_{a, b} ‖f b - f a‖_p`, and their interval sums are eventually constant, so this
-follows from `TauCeti.MartingaleOnCover.ae_exists_tendsto_sum_Ioc_of_approx`. -/
+The window cutoffs `f (min k n) - f (min k (-n))` need not have terminal values in `Lᵖ`, but
+their approximation errors have `Lᵖ` increments: the cutoffs approximate `f` in the extended
+oscillation seminorm `sup_{a, b} ‖f b - f a‖_p` (a quasi-seminorm for `p < 1`), and their interval
+sums are eventually constant, so this follows from
+`TauCeti.MartingaleOnCover.ae_exists_tendsto_sum_Ioc_of_approx`. -/
 theorem ae_exists_tendsto_sum_Ioc_of_tendsto_eLpNorm [CompleteSpace Y]
     (hf : MartingaleOnCover f ℱ μ) (hp : 0 < p) (hp' : p ≠ ∞)
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ k ≤ a, g k = 0) →
@@ -421,15 +423,16 @@ variable {Ω E Y 𝕜 : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ :
 
 /-- **Almost everywhere convergence of interval sums of generated martingales.** Let the measure
 be σ-finite on every level of a filtration `ℱ` indexed by `ℤ`, let `1 < p < ∞`, let `Y` be a
-Banach space, and suppose the maximal weak-type bound of
+complete seminormed space, and suppose the maximal weak-type bound of
 `TauCeti.MartingaleOnCover.eLorentzNorm_iSup_sum_Ioc_le` on finite tests. If `f` is a family of
 relative conditional expectations of `u ∈ Lᵖ` with respect to the levels `ℱ j`, then the interval
 sums `∑_{a < k ≤ b} v k (f k - f (k - 1))` converge almost everywhere as `a → -∞` and `b → +∞`
 independently. No measurability of `f` is assumed.
 
-Strongly measurable versions of the levels form a martingale on a cover, whose increments
-`f b - f a` converge in `Lᵖ` by the expansion of a generated martingale into its differences
-(`TauCeti.MartingaleOnCover.exists_tendsto_add_sum_Ioc_sub`). -/
+By the tower property the levels are also relative conditional expectations of a relative
+conditional expectation `w` of `u` with respect to `⨆ j, ℱ j`. Their strongly measurable versions
+form a martingale on a cover whose increments `f b - f a` converge in `Lᵖ`
+(`MeasureTheory.MemLp.exists_martingaleOnCover_tendsto_eLpNorm_add_sub_sub`). -/
 theorem ae_exists_tendsto_sum_Ioc_of_isRelativeCondExp [SigmaFiniteFiltration μ ℱ]
     [CompleteSpace Y] (hp : 1 < p) (hp' : p ≠ ∞)
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ k ≤ a, g k = 0) →
@@ -439,28 +442,20 @@ theorem ae_exists_tendsto_sum_Ioc_of_isRelativeCondExp [SigmaFiniteFiltration μ
     {u : Ω → E} (hu : MemLp u p μ) (hfu : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j)) :
     ∀ᵐ ω ∂μ, ∃ y, Tendsto (fun t : ℤ × ℤ ↦ ∑ k ∈ Ioc t.1 t.2, v k ω (f k ω - f (k - 1) ω))
       (atBot ×ˢ atTop) (𝓝 y) := by
-  -- Strongly measurable versions of the levels form a martingale on a cover.
-  choose g hgm hfg using fun j ↦ (hfu j).exists_finStronglyMeasurable_trim_ae_eq
-  have hgu (j : ℤ) : IsRelativeCondExp (ℱ.le j) μ u (g j) := (hfu j).congr_right (hfg j)
-  have hg : MartingaleOnCover g ℱ μ :=
-    ⟨fun j ↦ (hgm j).stronglyMeasurable,
-      fun i j _ ↦ ((hgu j).memLp hp.le hu).sigmaIntegrable (ℱ.le i) hp.le,
-      fun i j hij ↦ (hgu j).isRelativeCondExp_of_le (hgu i) (ℱ.mono hij)
-        (hu.sigmaIntegrable (ℱ.le i) hp.le)⟩
   have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
   obtain ⟨w, hw⟩ :=
     (hu.sigmaIntegrable (iSup_le ℱ.le) hp.le).exists_isRelativeCondExp (iSup_le ℱ.le)
-  -- `c` is the backward limit of `g`, so the increments `g b - g a` tend to `w - c` in `Lᵖ`.
-  obtain ⟨-, c, -, -, -, -, -, -, -, -, hLp⟩ :=
-    hg.exists_tendsto_add_sum_Ioc_sub hp.le hp' hu hgu hw
+  -- By the tower property `f` is also generated by `w`, which is measurable for `⨆ j, ℱ j`, so
+  -- `f` has a strongly measurable version `g` whose increments `g b - g a` tend to `w - c` in
+  -- `Lᵖ`, where `c` is the backward limit of `g`.
+  obtain ⟨g, c, hg, -, -, -, hfg, hLp⟩ :=
+    (hw.memLp hp.le hu).exists_martingaleOnCover_tendsto_eLpNorm_add_sub_sub hp hp'
+      hw.aestronglyMeasurable fun j ↦
+        hw.isRelativeCondExp_of_le (hfu j) (le_iSup ℱ j) (hu.sigmaIntegrable (ℱ.le j) hp.le)
   have hconv := hg.ae_exists_tendsto_sum_Ioc_of_tendsto_eLpNorm (zero_lt_one.trans hp) hp' hK
-    (w := w - c) ((hLp hp).congr' ?_)
-  · -- The interval sums of `f` and `g` agree almost everywhere.
-    filter_upwards [hconv, ae_all_iff.2 hfg] with ω hω hfω
-    simpa only [hfω] using hω
-  filter_upwards [(eventually_le_atBot 0).prod_mk (eventually_ge_atTop 0)] with t ht
-  rw [sum_Ioc_sub_sub_one g (ht.1.trans ht.2)]
-  congr 1
-  abel
+    (w := w - c) (hLp.congr fun t ↦ by congr 1; abel)
+  -- The interval sums of `f` and `g` agree almost everywhere.
+  filter_upwards [hconv, hfg] with ω hω hfω
+  simpa only [hfω.2] using hω
 
 end TauCeti
