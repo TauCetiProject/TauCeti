@@ -295,7 +295,12 @@ theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C}
 presheaf `unopUnop C ⋙ Y` on the opposite category `Cᵒᵖ`. -/
 def unopUnop : (unopUnop C ⋙ Y).RepresentableBy (Opposite.op A) where
   homEquiv {X} := (opEquiv X (Opposite.op A)).trans e.homEquiv
-  homEquiv_comp f g := e.homEquiv_comp f.unop g.unop
+  homEquiv_comp {X X'} f g := by
+    -- This conversion unfolds only `Equiv.trans` and the forward application of `opEquiv`. The
+    -- composite-functor map stays visible for the explicit variance rewrite rather than being
+    -- discharged by definitional equality.
+    change e.homEquiv ((f ≫ g).unop) = (CategoryTheory.unopUnop C ⋙ Y).map f.op (e.homEquiv g.unop)
+    rw [unop_comp, e.homEquiv_comp, Functor.comp_map, unopUnop_map, Quiver.Hom.unop_op]
 
 /-- The representation of `unopUnop C ⋙ Y` on the opposite category classifies a morphism by the
 classifying element of its underlying morphism of `C`. Not `@[simp]`: `simp` rewrites the type
