@@ -50,12 +50,11 @@ relative to the restriction of `χ₀` along the output and to the frame along t
 concatenation that runs through the restrictions of `χ₁` and `χ₂` along the inputs. This is the
 statement for a cylinder, applied to the cap of the collared concatenation obtained by placing `u₁`
 and `u₂` side by side (`TauCeti.Floer.IsSmoothBasedCap.loopwiseTrans`), with the frame over it that
-runs through `χ₁` and `χ₂`. The input frame is the kind of frame along the end `s = 1` of a pair of
-pants for which
+runs through `χ₁` and `χ₂`. When the frames are moreover unitary,
 `TauCeti.SmoothTwoForm.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq`
-shows that `2 c₁^χ(w) + CZ^χ(Φ₁) + CZ^χ(Φ₂) - CZ^χ(Φ₀)` does not depend on the frames: read in
-frames which extend over the caps, the term `2 c₁^χ(w)` is twice the first Chern number of the
-class of the capped pair of pants.
+shows that `2 c₁^χ(w) + CZ^χ(Φ₁) + CZ^χ(Φ₂) - CZ^χ(Φ₀)` does not depend on the frames along the
+ends, and the identity above reads the term `2 c₁^χ(w)`, in frames which extend over the caps, as
+`2 c₁(pantsGlue P D₁ D₂ -ᵥ D₀)`, a statement about raw caps.
 
 **The proof.** The glued cap `W = rectangleTrans w u₂` of `γ₁` is a smooth based cap
 (`TauCeti.Floer.IsSmoothBasedHomotopy.rectangleTrans`) whose raw cap is `w ≫ u₂`; choose a frame `χ`

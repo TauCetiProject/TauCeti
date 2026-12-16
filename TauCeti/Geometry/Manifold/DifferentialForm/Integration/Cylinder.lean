@@ -807,6 +807,9 @@ theorem continuous_loopwiseTrans {X Y : Type*} [TopologicalSpace X] [Topological
         rfl
       · rw [curveConcat_of_lt (not_le.1 hp)]
         rfl
+  -- Unfolded, the concatenation is `curveConcat … (Int.fract q.2.2)`, the shape of
+  -- `ContinuousOn.comp_fract`.
+  unfold loopwiseTrans
   refine ContinuousOn.comp_fract (f := fun (q : Y × (ℝ × ℝ)) (r : ℝ) ↦
       curveConcat (fun r ↦ u₁ q.1 (q.2.1, Real.smoothTransition (2 * r - 1)))
         (fun r ↦ u₂ q.1 (q.2.1, Real.smoothTransition (2 * r))) r)
