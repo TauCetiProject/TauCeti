@@ -39,7 +39,8 @@ that `g · F_(S_l) = W_l` for the steps `l < k`, and let `U` be the union of the
 Then `W_k` contains the vectors `g eⱼ`, `j ∈ U`. On a standard chart of `W_k` at vectors
 `g e_(σ i)` with `σ i ∉ U`, an explicit automorphism of `Aᴺ` fixing the `eⱼ`, `j ∈ U`, carries
 `g⁻¹ W_k` onto `F_(S_k)` (`LinearMap.exists_linearEquiv_forall_eq_zero_iff`). The corresponding
-matrix `h` fixes the earlier steps, so `g h` lifts the first `k + 1` steps. These charts cover
+matrix `h` of the inverse automorphism carries `F_(S_k)` onto `g⁻¹ W_k` and fixes the earlier
+steps, so `g h` lifts the first `k + 1` steps. These charts cover
 `Spec A`, so each step needs one faithfully flat, finitely presented extension, the product of
 the localizations of a finite Zariski cover
 (`TauCeti.GeneralLinear.exists_faithfullyFlat_grassmannianOrbitPoint_mul_eq`); the steps compose.
