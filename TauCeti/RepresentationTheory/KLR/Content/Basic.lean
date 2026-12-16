@@ -131,7 +131,7 @@ theorem exists_content_iff {ν : I →₀ ℕ} :
 theorem content_append {I : Type*} [DecidableEq I] {n m : ℕ}
     (i : Fin n → I) (j : Fin m → I) : content (Fin.append i j) = content i + content j := by
   ext c
-  simp only [content_apply, Finsupp.add_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
+  simp only [content_apply, add_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
   rw [Fin.sum_univ_add]
   simp
 
