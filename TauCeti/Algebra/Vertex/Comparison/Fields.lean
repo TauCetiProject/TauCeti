@@ -138,7 +138,8 @@ theorem fromNativeFields_regular (F : V →ₗ[R] VertexOperator R M) :
   obtain ⟨N, hN⟩ := (F a).exists_forall_ncoeff_apply_eq_zero b
   refine ⟨N, ?_⟩
   intro n hn
-  simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply] using hN n hn
+  simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply]
+    using hN n hn
 
 /-- Source coefficients survive a forward-then-reverse conversion unchanged. -/
 @[simp]

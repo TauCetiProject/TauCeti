@@ -151,7 +151,8 @@ theorem fromNativeFields_jacobi (A : FormalVertexAxioms ℂ V) (B : A.WeakModule
     HasExponentJacobi A (fromNativeFields B.field) := by
   intro a b x n m r
   apply (moduleJacobi_normalization A (fromNativeFields B.field) a b x m n r).mpr
-  simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply] using B.jacobi a b x m n r
+  simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply]
+    using B.jacobi a b x m n r
 
 /-- The complete coefficient laws characterize the native weak-module structures exactly. -/
 def exponentCoefficientsEquivWeakModule (A : FormalVertexAxioms ℂ V) :
@@ -180,7 +181,8 @@ def exponentHomEquivNative (A : FormalVertexAxioms ℂ V)
     { toLinearMap := f.val
       map_ncoeff_field_apply' := by
         intro a n x
-        simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply] using f.property a (-n - 1) x }
+        simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply]
+          using f.property a (-n - 1) x }
   invFun f := ⟨f.toLinearMap, by
     intro a j x
     change f.toLinearMap (HVertexOperator.coeff (B.field a) j x) =
