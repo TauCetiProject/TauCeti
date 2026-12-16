@@ -34,7 +34,7 @@ for `h : i₀ + m ≤ p`. The proof is an induction on the order `m`. A minor of
 consecutive columns is positive by induction on the spread `α (m - 1) - α 0` of its rows `α`: if
 `α` is not consecutive, insert a missing row `a` with `α 0 < a < α (m - 1)` and apply Sylvester's
 three-term identity `Matrix.det_submatrix_succAbove_mul_det_submatrix_eq_add` to the `(m + 1) × m`
-matrix on the rows `α ∪ {p}`. It expresses the minor on the rows `α` through two minors of order
+matrix on the rows `α ∪ {a}`. It expresses the minor on the rows `α` through two minors of order
 `m` of smaller spread and three minors of order `m - 1`. The same argument applied to the
 transpose, with induction on the spread of the columns, reaches every minor of order `m`.
 
