@@ -82,10 +82,10 @@ theorem formsDomain_def : formsDomain F = ⨆ i, basicOpen 𝒜 (F i : MvPolynom
 
 /-- `D₊(F)` is the complement of the common zero locus of the forms: a point lies in it exactly
 when some `Fᵢ` is not in its homogeneous prime. -/
+@[simp]
 theorem mem_formsDomain_iff (x : Proj 𝒜) :
     x ∈ formsDomain F ↔ ∃ i, (F i : MvPolynomial J R) ∉ x.asHomogeneousIdeal := by
-  simp only [formsDomain, TopologicalSpace.Opens.mem_iSup]
-  rfl
+  simp only [formsDomain, TopologicalSpace.Opens.mem_iSup, mem_basicOpen]
 
 theorem basicOpen_le_formsDomain (i : I) : basicOpen 𝒜 (F i : MvPolynomial J R) ≤ formsDomain F :=
   le_iSup (fun i ↦ basicOpen 𝒜 (F i : MvPolynomial J R)) i
@@ -96,6 +96,11 @@ theorem dense_formsDomain [IsDomain R] (hF : F ≠ 0) : Dense (formsDomain F : S
   exact (dense_basicOpen_of_isDomain 𝒜 fun h ↦ hi (Subtype.ext h)).mono
     (basicOpen_le_formsDomain F i)
 
+/-- The opens `D₊(Fᵢ)` cover `D₊(F)`. -/
+theorem iSup_formsDomain_ι_preimage_basicOpen_eq_top :
+    ⨆ i, (formsDomain F).ι ⁻¹ᵁ basicOpen 𝒜 (F i : MvPolynomial J R) = ⊤ := by
+  rw [← Scheme.Hom.preimage_iSup, ← formsDomain_def, Scheme.Opens.ι_preimage_self]
+
 /-- The sections `Fᵢ` of `𝒪(a)` generate the pullback of `𝒪(a)` to `D₊(F)`. -/
 theorem iSup_nonvanishingLocus_pullbackSectionsLE_toTwistingSheaf_eq_top :
     ⨆ i, ((Scheme.Modules.pullback (formsDomain F).ι).obj
@@ -105,7 +110,7 @@ theorem iSup_nonvanishingLocus_pullbackSectionsLE_toTwistingSheaf_eq_top :
   simp only [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top,
     twistingSheaf.nonvanishingLocus_toTwistingSheaf MvPolynomial.X
       MvPolynomial.X_mem_homogeneousSubmodule (iSup_basicOpen_X_eq_top R J)]
-  rw [← Scheme.Hom.preimage_iSup, ← formsDomain_def, Scheme.Opens.ι_preimage_self]
+  exact iSup_formsDomain_ι_preimage_basicOpen_eq_top F
 
 /-- The morphism `D₊(F) ⟶ ℙ^I_R` defined by forms `Fᵢ` of a common degree `a`: the projective
 map of the sections `Fᵢ` of `𝒪(a)`, which generate it on `D₊(F)`. -/
@@ -145,17 +150,6 @@ theorem homOfForms_preimage_basicOpen (j : I) :
     (congrArg _ (twistingSheaf.nonvanishingLocus_toTwistingSheaf MvPolynomial.X
       MvPolynomial.X_mem_homogeneousSubmodule (iSup_basicOpen_X_eq_top R J) a (F j)))
 
-/-- On `D₊(Fᵢ)`, the fraction `Fⱼ / Fᵢ` carries the section `Fᵢ` of `𝒪(a)` to `Fⱼ`. -/
-private theorem awayToSection_mk_smul_toTwistingSheaf (i j : I) :
-    awayToSection 𝒜 (F i : MvPolynomial J R) (Away.mk 𝒜 (F i).property 1 (F j) (by simp)) •
-        toTwistingSheaf 𝒜 rfl (basicOpen 𝒜 (F i : MvPolynomial J R)) (F i) =
-      toTwistingSheaf 𝒜 rfl (basicOpen 𝒜 (F i : MvPolynomial J R)) (F j) := by
-  refine twistingSheaf.ext fun x ↦ ?_
-  rw [twistingSheaf.smul_apply, val_awayToSection_mk_apply, toTwistingSheaf_apply_apply,
-    toTwistingSheaf_apply_apply, Localization.mk_mul, Localization.mk_eq_mk_iff,
-    Localization.r_iff_exists]
-  exact ⟨1, by simp [mul_comm]⟩
-
 /-- **The morphism defined by forms in a chart**: on (an open of) `D₊(Fᵢ)`, `homOfForms F` pulls
 the coordinate ratio `Xⱼ / Xᵢ` back to `Fⱼ / Fᵢ`. -/
 theorem homOfForms_appLE_awayXRatio (i j : I) {V : (formsDomain F).toScheme.Opens}
@@ -189,7 +183,7 @@ theorem homOfForms_appLE_awayXRatio (i j : I) {V : (formsDomain F).toScheme.Open
       ((Scheme.ΓSpecIso (.of R)).inv ≫ ((formsDomain F).ι ≫ toSpecCoeff 𝒜).appTop).hom
       (iSup_nonvanishingLocus_pullbackSectionsLE_toTwistingSheaf_eq_top F) i j)).trans
     ((L.eq_map_sectionRatio_iff s i j hN _).mpr ?_).symm
-  rw [hres, hres, ← awayToSection_mk_smul_toTwistingSheaf F i j, map_smulₛₗ]
+  rw [hres, hres, ← awayToSection_mk_smul_toTwistingSheaf rfl (F i) (F j), map_smulₛₗ]
   -- `map_smulₛₗ` writes the scalar with `CommRingCat.Hom.hom` rather than `ConcreteCategory.hom`.
   rfl
 
@@ -200,7 +194,7 @@ theorem homOfForms_X :
       MvPolynomial.homogeneousSubmodule I R 1)) = (formsDomain _).ι := by
   refine Scheme.Hom.ext_of_appLE_awayXRatio _ _ (by simp) _ ?_
     (fun i ↦ (homOfForms_preimage_basicOpen _ i).ge) (fun i ↦ le_rfl) fun i j ↦ ?_
-  · rw [← Scheme.Hom.preimage_iSup, ← formsDomain_def, Scheme.Opens.ι_preimage_self]
+  · exact iSup_formsDomain_ι_preimage_basicOpen_eq_top _
   · rw [homOfForms_appLE_awayXRatio _ i j le_rfl, TauCeti.MvPolynomial.awayXRatio_def]
 
 section Comparison
@@ -219,23 +213,6 @@ private theorem exists_mem_basicOpen_inf_basicOpen
     fun h ↦ (x.isPrime.mem_or_mem h).elim hi hk
   rw [hFG] at hik
   exact ⟨k, fun h ↦ hik (Ideal.mul_mem_right _ _ h), hk⟩
-
-/-- On `D₊(Fᵢ) ∩ D₊(Gᵢ)`, the fractions `Fⱼ / Fᵢ` and `Gⱼ / Gᵢ` agree when `Fᵢ Gⱼ = Fⱼ Gᵢ`. -/
-private theorem map_awayToSection_eq_map_awayToSection
-    (hFG : ∀ i j, (F i : MvPolynomial J R) * G j = F j * G i) (i j : I) :
-    (Proj 𝒜).presheaf.map (homOfLE (inf_le_left : basicOpen 𝒜 (F i : MvPolynomial J R) ⊓
-        basicOpen 𝒜 (G i : MvPolynomial J R) ≤ _)).op
-        (awayToSection 𝒜 (F i : MvPolynomial J R)
-          (Away.mk 𝒜 (F i).property 1 (F j) (by simp))) =
-      (Proj 𝒜).presheaf.map (homOfLE (inf_le_right : basicOpen 𝒜 (F i : MvPolynomial J R) ⊓
-        basicOpen 𝒜 (G i : MvPolynomial J R) ≤ _)).op
-        (awayToSection 𝒜 (G i : MvPolynomial J R)
-          (Away.mk 𝒜 (G i).property 1 (G j) (by simp))) := by
-  refine AlgebraicGeometry.Proj.ext _ _ _ (funext fun x ↦ val_injective _ ?_)
-  refine (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.1⟩).trans
-    ((Localization.mk_eq_mk_iff.mpr ?_).trans
-      (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
-  exact Localization.r_iff_exists.mpr ⟨1, by simp [pow_one, hFG i j, mul_comm]⟩
 
 /-- On an open `W ⊆ D₊(F)`, the restriction of `homOfForms F` pulls `Xⱼ / Xᵢ` back to
 `Fⱼ / Fᵢ` on (an open of) `D₊(Fᵢ)`. -/
@@ -283,7 +260,8 @@ theorem homOfLE_homOfForms_eq_homOfLE_homOfForms
     homOfLE_homOfForms_appLE_awayXRatio G inf_le_right i j (W.ι.preimage_mono inf_le_right),
     ← Scheme.Hom.map_appLE W.ι le_rfl (homOfLE inf_le_left).op,
     ← Scheme.Hom.map_appLE W.ι le_rfl (homOfLE inf_le_right).op, CommRingCat.comp_apply,
-    CommRingCat.comp_apply, map_awayToSection_eq_map_awayToSection F G hFG i j]
+    CommRingCat.comp_apply, map_awayToSection_mk_eq_map_awayToSection_mk _ _ 1 1 _ _ _ _
+      (by rw [pow_one, pow_one, hFG, mul_comm])]
 
 end Comparison
 

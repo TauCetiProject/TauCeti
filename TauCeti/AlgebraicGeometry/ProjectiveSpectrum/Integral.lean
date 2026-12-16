@@ -71,7 +71,8 @@ theorem dense_basicOpen_of_isDomain [IsDomain A] {f : A} (hf : f ≠ 0) :
   have h : HomogeneousIdeal.irrelevant 𝒜 ≠ ⊥ := fun h ↦
     ProjectiveSpectrum.not_irrelevant_le (𝒜 := 𝒜) y (h ▸ bot_le)
   let x : ProjectiveSpectrum 𝒜 := ⟨⊥, Ideal.isPrime_bot, mt le_bot_iff.mp h⟩
-  have hx : x ∈ (basicOpen 𝒜 f : Set (Proj 𝒜)) := hf
+  have hx : x ∈ (basicOpen 𝒜 f : Set (Proj 𝒜)) :=
+    (mem_basicOpen 𝒜 f x).mpr (by simpa [x, ← HomogeneousIdeal.mem_iff] using hf)
   exact closure_mono (Set.singleton_subset_iff.mpr hx)
     ((ProjectiveSpectrum.le_iff_mem_closure 𝒜 x y).mp (bot_le (a := y.asHomogeneousIdeal)))
 
