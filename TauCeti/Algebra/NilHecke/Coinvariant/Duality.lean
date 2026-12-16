@@ -53,7 +53,7 @@ theorem longestDemazure_smul_mul (a : NilHeckeAlgebra R n)
       PolynomialCoinvariant.longestDemazure R n (p * (unop (reverseOpEquiv R n a) • q)) := by
   have ha : a ∈ Algebra.adjoin R (Set.range (x (R := R) (n := n)) ∪ Set.range d) := by
     rw [adjoin_range_x_union_range_d]
-    trivial
+    exact Algebra.mem_top
   induction ha using Algebra.adjoin_induction generalizing p q with
   | mem a ha =>
     rcases ha with ⟨i, rfl⟩ | ⟨r, rfl⟩
