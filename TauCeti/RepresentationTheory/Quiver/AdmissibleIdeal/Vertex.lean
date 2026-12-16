@@ -62,7 +62,7 @@ theorem isLocalRing_corner_mk_vertexIdempotent_iff (h : IsAdmissibleIdeal I) (i 
         rw [quotientTrivialCoeff_eq_single_of_vertexIdempotent_mul h.le_arrowIdeal i
           (he.mul_corner_val x), hx₀, Pi.single_zero]
       apply h.map_arrowIdeal_le_jacobson
-      rw [← ker_quotientTrivialCoeff h.le_arrowIdeal, RingHom.mem_ker]
+      rw [← ker_quotientTrivialCoeff h.le_arrowIdeal, RingHom.mem_ker, RingHom.coe_coe]
       exact hxπ
     exact f.toRingHom.domain_isLocalRing
 

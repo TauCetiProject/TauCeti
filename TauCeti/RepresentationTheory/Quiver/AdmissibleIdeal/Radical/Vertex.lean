@@ -46,12 +46,13 @@ private theorem jacobson_smul_span_le_of_paths [CommSemiring k] {S : Type*} [Rin
   obtain ⟨y, hy, rfl⟩ := Ideal.mem_mul_span_singleton.mp hx
   obtain ⟨z, hz, rfl⟩ := hφ y hy
   let F := (LinearMap.mulRight k e).comp φ
-  suffices pathSpan k Q 1 ≤ (L.restrictScalars k).comap F from this hz
+  have mem (x : pathAlgebra k Q) : x ∈ (L.restrictScalars k).comap F ↔ φ x * e ∈ L := by
+    simp [F]
+  suffices pathSpan k Q 1 ≤ (L.restrictScalars k).comap F from (mem z).mp (this hz)
   rw [pathSpan_eq_span_image_basis]
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨⟨a, b, p⟩, hp, rfl⟩
-  rw [coe_pathAlgebraBasis]
-  exact hpath a b p hp
+  simpa only [coe_pathAlgebraBasis, SetLike.mem_coe, mem] using hpath a b p hp
 
 variable [Finite Q] [CommRing k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
@@ -65,7 +66,8 @@ theorem jacobson_smul_span_vertexIdempotent (h : IsAdmissibleIdeal I)
     ?_ ?_) ?_
   · intro y hy
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective y
-    exact ⟨f, mem_pathSpan_iff.2 (mem_arrowIdeal_iff.1 ((h.mk_mem_jacobson_iff hk f).1 hy)), rfl⟩
+    exact ⟨f, mem_pathSpan_iff.2 (mem_arrowIdeal_iff.1 ((h.mk_mem_jacobson_iff hk f).1 hy)),
+      by rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]⟩
   · intro a b p hp
     rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, ← map_mul]
     by_cases ha : i = a
@@ -92,9 +94,9 @@ theorem jacobson_smul_span_vertexIdempotent_op (h : IsAdmissibleIdeal I)
   · intro y hy
     obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective y.unop
     refine ⟨f, mem_pathSpan_iff.2 (mem_arrowIdeal_iff.1 ((h.mk_mem_jacobson_iff hk f).1 ?_)),
-      congrArg op hf⟩
+      by simp [hf]⟩
     rw [hf]
-    exact Ring.op_mem_jacobson_mulOpposite_iff.mp hy
+    exact Ring.mem_jacobson_mulOpposite_iff.mp hy
   · intro a b p hp
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv,
       AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, ← op_mul, ← map_mul]

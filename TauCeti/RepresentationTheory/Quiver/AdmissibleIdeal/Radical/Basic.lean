@@ -67,9 +67,7 @@ theorem jacobson_eq_map_arrowIdeal (h : IsAdmissibleIdeal I) (hk : Ring.jacobson
   let ev := (Pi.evalRingHom (fun _ : Q ↦ k) i).comp (quotientTrivialCoeff h.le_arrowIdeal).toRingHom
   let : RingHomSurjective ev := ⟨(Pi.evalRingHom (fun _ : Q ↦ k) i).surjective.comp
     (quotientTrivialCoeff_surjective h.le_arrowIdeal)⟩
-  have hi : ev x ∈ Ring.jacobson k := Ring.le_comap_jacobson (f := ev) hx
-  rw [hk, Ideal.mem_bot] at hi
-  exact hi
+  simpa [ev, hk] using Ring.le_comap_jacobson (f := ev) hx
 
 /-- An element of the path algebra maps into the radical precisely when its trivial
 coordinates vanish. -/
