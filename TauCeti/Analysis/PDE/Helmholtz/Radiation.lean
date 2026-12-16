@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Geometry.Euclidean.Volume.Divergence
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
@@ -228,11 +229,9 @@ theorem IsRadiating.tendsto_integral_norm_radialDeriv_sub_sq (hrad : IsRadiating
     have ht := (isRadiating_iff.mp hrad).norm.pow 2
     rw [norm_zero, zero_pow (by decide : 2 ≠ 0)] at ht
     refine ht.congr fun x ↦ ?_
-    have hpow : (‖x‖ ^ ((d : ℝ) / 2)) ^ 2 = ‖x‖ ^ (d : ℝ) := by
-      rw [← Real.rpow_mul_natCast (norm_nonneg _)]
-      norm_num
     simp only [f, d, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
-      mul_pow, hpow, Real.rpow_neg (norm_nonneg _), div_inv_eq_mul, mul_comm]
+      mul_pow, Real.rpow_div_two_sq (norm_nonneg x), Real.rpow_neg (norm_nonneg _),
+      div_inv_eq_mul, mul_comm]
   rw [← Metric.cobounded_eq_cocompact] at hf
   refine (tendsto_setIntegral_sphere_of_isLittleO hd hf).congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
