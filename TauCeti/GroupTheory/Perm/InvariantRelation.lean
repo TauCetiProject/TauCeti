@@ -106,17 +106,35 @@ theorem commonNeighborCount_nil {α : Type*} [Fintype α] (r : α → α → Boo
     commonNeighborCount r [] x = (Finset.univ.filter fun y ↦ r x y = true).card := by
   simp [commonNeighborCount]
 
+/-- Transport the anchors with the permutation. No anchor needs to be fixed, and their
+order and multiplicities in the new list are irrelevant. -/
+theorem commonNeighborCount_apply_of_mem_iff {α : Type*} [Fintype α] {r : α → α → Bool}
+    {g : Equiv.Perm α} (hg : ∀ x y, r (g x) (g y) = r x y) {l l' : List α}
+    (hl : ∀ z, g z ∈ l' ↔ z ∈ l) (x : α) :
+    commonNeighborCount r l' (g x) = commonNeighborCount r l x := by
+  symm
+  apply Finset.card_equiv g
+  intro y
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, hg]
+  refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
+  · intro h z hz
+    obtain ⟨w, rfl⟩ := g.surjective z
+    rw [hg]
+    exact h w ((hl w).mp hz)
+  · intro h z hz
+    rw [← hg]
+    exact h _ ((hl z).mpr hz)
+
 /-- A permutation preserving `r` and fixing every anchor in `l` preserves
 `commonNeighborCount r l`. -/
 theorem commonNeighborCount_apply {α : Type*} [Fintype α] {r : α → α → Bool} {g : Equiv.Perm α}
     (hg : ∀ x y, r (g x) (g y) = r x y) {l : List α} (hl : ∀ z ∈ l, g z = z) (x : α) :
     commonNeighborCount r l (g x) = commonNeighborCount r l x := by
-  symm
-  apply Finset.card_equiv g
-  intro y
-  have h (z : α) (hz : z ∈ l) : r z (g y) = r z y := by
-    simpa only [hl z hz] using hg z y
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, hg]
-  exact and_congr_right fun _ ↦ forall_congr' fun z ↦ forall_congr' fun hz ↦ by rw [h z hz]
+  refine commonNeighborCount_apply_of_mem_iff hg (fun z ↦ ?_) x
+  constructor
+  · intro hz
+    rwa [g.injective (hl _ hz)] at hz
+  · intro hz
+    rwa [hl _ hz]
 
 end TauCeti
