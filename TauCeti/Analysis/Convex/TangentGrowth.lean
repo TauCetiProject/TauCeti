@@ -25,9 +25,10 @@ the gradient there. A local comparison of the tangent errors in the two directio
 growth by a scalar differential inequality along rays, which only needs to hold almost
 everywhere.
 
-Neither differentiability nor a global Lipschitz bound is assumed: both are conclusions on the
-set where the hypotheses hold. This is the form needed for Brenier potentials, which need not be
-differentiable outside the source domain.
+Neither differentiability nor a global Lipschitz bound is assumed: differentiability is a
+conclusion on the set where the hypotheses hold, and only the supporting slopes near that set are
+assumed bounded. This is the form needed for Brenier potentials, which need not be differentiable
+outside the source domain.
 
 ## Main statements
 
@@ -91,8 +92,9 @@ private lemma le_rpow_mul_of_forall_supporting {f : ℝ → ℝ} {a : ℝ} (ha :
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- A one-sided tangent growth bound at `x` with slope `p` bounds the distance from `p` to any slope
-`q` supporting `u` at a nearby point `y ≠ x`, with the same power exponent. -/
+/-- A one-sided tangent growth bound at `x` with slope `p` on `closedBall x r` bounds the distance
+from `p` to any slope `q` supporting `u` on that ball at a point `y ≠ x` with `‖y - x‖ ≤ r / 2`,
+provided the plane of slope `p` at `x` lies below `u` at `y`, with the same power exponent. -/
 theorem norm_sub_le_of_tangent_growth {u : E → ℝ} {x y p q : E} {C α : ℝ≥0} {r : ℝ}
     (hxy : y ≠ x) (hp : u x + ⟪y - x, p⟫ ≤ u y)
     (hq : ∀ z ∈ closedBall x r, u y + ⟪z - y, q⟫ ≤ u z)

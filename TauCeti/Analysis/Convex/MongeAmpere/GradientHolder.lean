@@ -13,13 +13,13 @@ import TauCeti.Analysis.Convex.Subgradient.Image
 # Hölder gradients from contained sections and Monge–Ampère bounds
 
 Let `Ω` be an open set and `u : E → ℝ` satisfy two-sided Aleksandrov Monge–Ampère bounds
-`λ μ ≤ MA_u ≤ Λ μ`, `0 < λ` (which forces `u` to be convex on `Ω`), and let `H > 0` be a common
-height of sections, centred at points of an open `U ⊆ Ω` with any supporting slope, that are
-bounded with closure inside `Ω`. Then `u` is differentiable on every compact `K ⊆ U` and its
-gradient is Hölder there with the exponent `(1 + C Λ / λ)⁻¹`, where the engulfing constant `C`
-depends only on the space and the Haar measure. Neither differentiability of `u` nor a Lipschitz
-bound outside `Ω` is assumed: the supporting slopes near `K` are bounded because `u` is bounded on
-a compact neighbourhood of `K`.
+`λ μ ≤ MA_u ≤ Λ μ`, `0 < λ` (which forces `Ω` to be convex and `u` to be convex on it), and let
+`H > 0` be a common height of sections, centred at points of an open `U ⊆ Ω` with any supporting
+slope, that are bounded with closure inside `Ω`. Then `u` is differentiable on every compact
+`K ⊆ U` and its gradient is Hölder there with the exponent `(1 + C Λ / λ)⁻¹`, where the
+engulfing constant `C` depends only on the space and the Haar measure. Neither differentiability
+of `u` nor a Lipschitz bound outside `Ω` is assumed: the supporting slopes near `K` are bounded
+because `u` is bounded on a compact neighbourhood of `K`.
 Engulfing gives a comparison of tangent errors for all supporting slopes, and the tangent-growth
 estimate converts this comparison into differentiability and the standard `HolderOnWith`
 conclusion.
@@ -120,12 +120,12 @@ private lemma convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite (μ : Measure 
 /-- **Hölder gradients from contained sections and Monge–Ampère bounds.** For an additive Haar
 measure `μ` there is a constant `C`, depending only on `E` and `μ`, with the following property.
 Let `0 < λ`, let `Ω` be an open set and let `u : E → ℝ` satisfy `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for
-the Monge–Ampère measure of `u` extended by `⊤` off `Ω` (which forces `u` to be convex on `Ω`), let
-`U ⊆ Ω` be open, and let `H > 0` be a height such that every section of `u` of height `H`
-centred at a point of `U`, with any slope supporting `u` there relative to `Ω`, is bounded with
-closure in `Ω`. Then `u` is differentiable at every point of each compact `K ⊆ U`, and its
-gradient is `α`-Hölder on `K` for `α = (1 + C Λ / λ)⁻¹ ∈ (0, 1]`, which depends only on `E`, `μ`
-and `Λ / λ`. -/
+the Monge–Ampère measure of `u` extended by `⊤` off `Ω` (which forces `Ω` to be convex and `u` to
+be convex on it), let `U ⊆ Ω` be open, and let `H > 0` be a height such that every section of `u`
+of height `H` centred at a point of `U`, with any slope supporting `u` there relative to `Ω`, is
+bounded with closure in `Ω`. Then `u` is differentiable at every point of each compact `K ⊆ U`,
+and its gradient is `α`-Hölder on `K` for `α = (1 + C Λ / λ)⁻¹ ∈ (0, 1]`, which depends only on
+`E`, `μ` and `Λ / λ`. -/
 theorem exists_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
     (μ : Measure E) [μ.IsAddHaarMeasure] :
     ∃ C : ℝ≥0, ∀ (lam Lam : ℝ≥0), 0 < lam →
