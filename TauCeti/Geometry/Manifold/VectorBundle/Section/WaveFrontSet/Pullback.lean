@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.OfFun
-import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
@@ -26,7 +26,7 @@ covectors `(f x, η)` with `η ≠ 0` and `η ∘ D f(x) = 0`. If no covector of
 pullback on a manifold (Hörmander I, Theorem 8.2.4 and the discussion after it). It extends the
 composition of continuous functions with `f` (`TauCeti.BundleDistribution.pullback_ofSection`).
 When `f` is a submersion its normal set is empty, so every scalar distribution has a pullback
-(`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`). The wave front set of `f^* T`
+(`TauCeti.BundleTest.comp_mfderiv_ne_zero_of_surjective`). The wave front set of `f^* T`
 lies in the pullback of that of `T` (`ContMDiffMap.covectorPullback`,
 `TauCeti.BundleDistribution.waveFrontSet_pullback_subset`):
 
@@ -108,10 +108,10 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   `TauCeti.BundleDistribution.eq_zero_or_mem_chartCone_iff`: it is injective over the chart
   domain, and the readings of the covectors of `Γ` are exactly the vectors of `Γ_α`.
 * `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_of_mem_chartCone`,
-  `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: the normal-set condition
-  for `f`, and the wave front hypothesis for `f`, read in the preferred charts.
-* `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`: submersions satisfy the wave
-  front hypothesis for every scalar distribution.
+  `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: nonvanishing of
+  covector pullbacks in the preferred charts, in particular for wave front covectors.
+* `TauCeti.BundleTest.comp_mfderiv_ne_zero_of_surjective`: submersions satisfy the wave front
+  hypothesis for every continuous linear functional on bundle tests.
 * `TauCeti.BundleDistribution.pullback`: the pullback `f^* T`.
 * `TauCeti.BundleDistribution.restrictCLM_chartReading_pullback`,
   `TauCeti.BundleDistribution.eq_pullback_iff`: `f^* T` is the scalar distribution whose readings
@@ -124,10 +124,10 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_pullback`,
   `TauCeti.BundleDistribution.waveFrontSet_pullback_subset`: the wave front set of `f^* T` lies in
   the pullback `{(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}` of that of `T`.
-* `ContMDiffMap.comp_mfderiv_ne_zero_of_comp`: if no covector of `Γ` lies in the
-  normal set of `g ∘ f`, then no covector of `g^* Γ` lies in the normal set of `f`;
-  `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_pullback`: so `f^* (g^* T)` is defined
-  whenever `g^* T` and `(g ∘ f)^* T` are.
+* `ContMDiffMap.comp_mfderiv_ne_zero_of_comp`: if every covector in `Γ` over `g (f x)` pulls
+  back nontrivially along `g ∘ f` at `x`, every covector in `g^* Γ` over `f x` pulls back
+  nontrivially along `f` at `x`. Applied to `WF(T)`, this gives the wave front hypothesis
+  for pulling back `g^* T` along `f` (`ContMDiffMap.comp_mfderiv_ne_zero_of_comp_pullback`).
 * `TauCeti.BundleDistribution.pullback_id`, `TauCeti.BundleDistribution.pullback_comp`: the
   pullback along the identity is the identity, and `(g ∘ f)^* T = f^* (g^* T)` whenever the left
   side and `g^* T` are defined.
@@ -155,107 +155,24 @@ open Bundle Set Function TopologicalSpace Distribution ContinuousLinearMap Inner
   MeasureTheory
 open scoped Manifold ContDiff Distributions Topology InnerProduct CompactConvergenceCLM
 
-/-! ### Pulling back sets of covectors -/
-
-section Covectors
-
-variable {E H X E' H' Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [TopologicalSpace Y] [ChartedSpace H' Y]
-  {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
-  [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z]
-  [ChartedSpace H'' Z]
-
-namespace ContMDiffMap
-
-open TauCeti (CotangentBundle)
-
-variable (f : C^∞⟮I, X; J, Y⟯)
-
-/-- The **pullback of a set `Γ` of covectors** along `f`: the covectors `η ∘ D f(x)` at the points
-`x` of `X`, for the covectors `η ∈ Γ` at `f x`. The wave front set of the pullback of a scalar
-distribution lies in the pullback of its wave front set
-(`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`). -/
-def covectorPullback (Γ : Set (CotangentBundle J Y)) : Set (CotangentBundle I X) :=
-  {p | ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
-    TotalSpace.mk (f p.proj) η ∈ Γ ∧ η ∘L mfderiv I J f p.proj = p.snd}
-
-variable {f}
-
-@[simp]
-theorem mem_covectorPullback {Γ : Set (CotangentBundle J Y)} {p : CotangentBundle I X} :
-    p ∈ f.covectorPullback Γ ↔ ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
-      TotalSpace.mk (f p.proj) η ∈ Γ ∧ η ∘L mfderiv I J f p.proj = p.snd :=
-  Iff.rfl
-
-/-- Pulling covectors back is monotone. -/
-theorem covectorPullback_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') :
-    f.covectorPullback Γ ⊆ f.covectorPullback Γ' :=
-  fun _ ⟨η, hη, hηp⟩ ↦ ⟨η, h hη, hηp⟩
-
-/-- Pulling covectors back along the identity does not change them. -/
-@[simp]
-theorem covectorPullback_id (Γ : Set (CotangentBundle J Y)) :
-    (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯).covectorPullback Γ = Γ := by
-  ext ⟨y, ξ⟩
-  have h : mfderiv J J (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯) y = ContinuousLinearMap.id ℝ _ := by
-    rw [ContMDiffMap.coe_id]
-    exact mfderiv_id
-  simp only [mem_covectorPullback, h]
-  exact ⟨fun ⟨_, hη, hηξ⟩ ↦ hηξ ▸ hη, fun h ↦ ⟨ξ, h, rfl⟩⟩
-
-/-- **Pulling covectors back is functorial**: pulling back along `g ∘ f` is pulling back along `g`
-and then along `f`, since `η ∘ D (g ∘ f)(x) = (η ∘ D g(f x)) ∘ D f(x)`. -/
-theorem covectorPullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    (Γ : Set (CotangentBundle K Z)) :
-    (g.comp f).covectorPullback Γ = f.covectorPullback (g.covectorPullback Γ) := by
-  ext ⟨x, ξ⟩
-  simp only [mem_covectorPullback, g.mfderiv_comp (by simp) f x]
-  constructor
-  · exact fun ⟨η, hη, hηξ⟩ ↦ ⟨η ∘L mfderiv J K g (f x), ⟨η, hη, rfl⟩, hηξ⟩
-  · rintro ⟨ζ, ⟨η, hη, hηζ⟩, hζξ⟩
-    rw [← hηζ] at hζξ
-    exact ⟨η, hη, hζξ⟩
-
-/-- **The normal set of a composite controls that of the first map.** If no covector of a set `Γ`
-lies in the normal set of `g ∘ f`, then no covector of its pullback `g^* Γ`
-(`ContMDiffMap.covectorPullback`) lies in the normal set of `f`. Since the wave front set of a
-pullback `g^* T` lies in `g^* WF(T)` (`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`),
-`f^* (g^* T)` is defined whenever `g^* T` and `(g ∘ f)^* T` are. -/
-theorem comp_mfderiv_ne_zero_of_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    {Γ : Set (CotangentBundle K Z)}
-    (hgf : ∀ p ∈ Γ, ∀ x, g.comp f x = p.proj → p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
-    ∀ p ∈ g.covectorPullback Γ, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0 := by
-  rintro ⟨y, ζ⟩ hp x rfl h0
-  -- `(x, ζ ∘ D f(x))` lies in `f^* (g^* Γ) = (g ∘ f)^* Γ`.
-  obtain ⟨η, hη, hηp⟩ : (TotalSpace.mk x (ζ ∘L mfderiv I J f x) : CotangentBundle I X) ∈
-      (g.comp f).covectorPullback Γ := by
-    rw [covectorPullback_comp]
-    exact ⟨ζ, hp, rfl⟩
-  -- Its witness `η` is a covector of `Γ` with `η ∘ D (g ∘ f)(x) = 0`.
-  exact hgf _ hη x rfl (hηp.trans h0)
-
-end ContMDiffMap
-
 namespace TauCeti.BundleDistribution
 
-/-- **Composing with a submersion in the source keeps the hypothesis of the pullback.** If no
-covector of a set `Γ` lies in the normal set of `g` and `f` is a submersion, then no covector of
-`Γ` lies in the normal set of `g ∘ f`. -/
-theorem comp_mfderiv_comp_ne_zero_of_surjective (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    (hfsurj : ∀ x, Surjective (mfderiv I J f x)) {Γ : Set (CotangentBundle K Z)}
-    (hg : ∀ p ∈ Γ, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0) :
-    ∀ p ∈ Γ, ∀ x, g.comp f x = p.proj → p.snd ∘L mfderiv I K (g.comp f) x ≠ 0 := by
-  refine fun p hp x hx h0 ↦ hg p hp (f x) hx (ContinuousLinearMap.ext fun v ↦ ?_)
-  obtain ⟨u, rfl⟩ := hfsurj x v
-  -- `D (g ∘ f)(x) = D g(f x) ∘ D f(x)`, so `p ∘ D g(f x)` vanishes on the range of `D f(x)`.
-  rw [g.mfderiv_comp (by simp) f x] at h0
-  exact congr($h0 u)
+variable {E H X E' H' Y : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
+  [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold J ∞ Y]
+  {n : ℕ∞ω} {f : C^n⟮I, X; J, Y⟯} in
+private theorem extChartAt_mem_chartPreimage (x : X) :
+    extChartAt I x x ∈ f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)) := by
+  have hx : scalarDensityChart I x x ∈
+      f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)) :=
+    f.map_mem_chartPreimage (mem_baseSetChart_source _ x) (mem_baseSetChart_source _ (f x))
+  rwa [coe_baseSetChart] at hx
 
 end TauCeti.BundleDistribution
-
-end Covectors
 
 /-! ### Microlocal smoothness in charts -/
 
@@ -476,20 +393,21 @@ theorem eq_zero_or_mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α y : Y}
   obtain ⟨ξ', hξ', hread⟩ := exists_of_mem_chartCone_of_mem_source hy h
   rwa [← readCovector_injective hy hread]
 
-/-- A vector of the reading of `Γ` in the preferred chart at `β`, at the image of `c_α x` under
-the coordinate expression `c_β ∘ f ∘ c_α⁻¹`, is the reading of a covector of `Γ` at `f x`. -/
-theorem exists_of_mem_chartCone {Γ : Set (CotangentBundle J Y)} {α : X} {β : Y} {x : X}
-    (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J β).source)
-    {η : E'} (hη : ((scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
-      (scalarDensityChart I α x), η) ∈ chartCone J Γ β) :
+/-- Let `c` be a chart at `x` and `c_β` the preferred chart at `β`, with `f x` in its source.
+A vector of the reading of `Γ` at `(c_β ∘ f ∘ c⁻¹) (c x)` is the reading of a covector of
+`Γ` at `f x`. -/
+theorem exists_of_mem_chartCone {M D : Type*} [TopologicalSpace M] [TopologicalSpace D]
+    {c : OpenPartialHomeomorph M D} {f : M → Y} {Γ : Set (CotangentBundle J Y)} {β : Y} {x : M}
+    (hx : x ∈ c.source) (hfx : f x ∈ (scalarDensityChart J β).source)
+    {η : E'} (hη : ((scalarDensityChart J β ∘ f ∘ c.symm) (c x), η) ∈ chartCone J Γ β) :
     ∃ ξ : TangentSpace J (f x) →L[ℝ] ℝ,
       TotalSpace.mk (f x) ξ ∈ Γ ∧ readCovector J β (f x) ξ = η := by
-  simp only [Function.comp_apply, (scalarDensityChart I α).left_inv hx] at hη
+  simp only [Function.comp_apply, c.left_inv hx] at hη
   exact exists_of_mem_chartCone_of_mem_source hfx hη
 
-/-- **The normal-set condition in charts.** If no covector of `Γ` lies in the normal set of `f`,
-then no vector of the reading of `Γ` in the preferred chart at `β` lies in the normal set of the
-coordinate expression `c_β ∘ f ∘ c_α⁻¹` of `f`. -/
+/-- **Nonvanishing in charts.** If every covector of `Γ` over `f x` pulls back nontrivially
+along `f` at `x`, then the same holds for the reading of `Γ` in the preferred chart at `β`
+and the coordinate expression `c_β ∘ f ∘ c_α⁻¹`. -/
 theorem adjoint_fderiv_apply_ne_zero_of_mem_chartCone {Γ : Set (CotangentBundle J Y)}
     (hN : ∀ p ∈ Γ, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) (α : X) (β : Y) :
     ∀ z ∈ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J β), ∀ η,
@@ -505,13 +423,6 @@ theorem adjoint_fderiv_apply_ne_zero_of_mem_chartCone {Γ : Set (CotangentBundle
   obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
   rw [readCovector_def, adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz]
   exact mt (readCovector_eq_zero_iff hx).1 (hN _ hξ x rfl)
-
-private theorem extChartAt_mem_chartPreimage (x : X) :
-    extChartAt I x x ∈ f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)) := by
-  have hx : scalarDensityChart I x x ∈
-      f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)) :=
-    f.map_mem_chartPreimage (mem_baseSetChart_source _ x) (mem_baseSetChart_source _ (f x))
-  rwa [coe_baseSetChart] at hx
 
 end ChartCone
 
@@ -979,8 +890,9 @@ theorem waveFrontSet_pullback_subset
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     BundleTest.waveFrontSet I (T.pullback f hT) ⊆
       f.covectorPullback (BundleTest.waveFrontSet J T) :=
-  BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt fun _ _ hξ ↦
-    isMicrolocallySmoothAt_pullback hT hξ
+  fun _ hp ↦ ContMDiffMap.mem_covectorPullback.2 <|
+    BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt
+      (fun _ _ hξ ↦ isMicrolocallySmoothAt_pullback hT hξ) hp
 
 /-! ### Agreement with the pullback of functions -/
 
@@ -1036,7 +948,7 @@ end TauCeti.BundleDistribution
 
 end ScalarDistributions
 
-namespace TauCeti.BundleDistribution
+namespace TauCeti
 
 /-! ### Admissibility under submersions and composition -/
 
@@ -1049,11 +961,15 @@ variable {E H X E' H' Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
 
 omit [J.Boundaryless] in
-variable {T : BundleDistribution J Y ℝ (Trivial Y ℝ)} {f : C^∞⟮I, X; J, Y⟯} in
-/-- **Submersions pull back every scalar distribution.** If the differential of `f` is surjective
-at every point, the normal set of `f` is empty, so no covector of the wave front set of `T` lies in
-it. -/
-theorem comp_mfderiv_ne_zero_of_surjective (hf : ∀ x, Surjective (mfderiv I J f x)) :
+/-- A map with surjective differential satisfies the wave front hypothesis for any
+continuous linear functional on bundle tests. For a scalar distribution and a smooth map
+under the hypotheses of `TauCeti.BundleDistribution.pullback`, this gives its pullback. -/
+theorem BundleTest.comp_mfderiv_ne_zero_of_surjective
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {V : Y → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
+    [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
+    {T : BundleTest J F V →L_c[ℝ] ℝ} {f : X → Y} (hf : ∀ x, Surjective (mfderiv I J f x)) :
     ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0 := by
   rintro ⟨y, η⟩ hp x rfl hη
   refine (BundleTest.mem_waveFrontSet_iff.1 hp).1 (ContinuousLinearMap.ext fun v ↦ ?_)
@@ -1066,19 +982,26 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''
   {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless] [TopologicalSpace Z] [ChartedSpace H'' Z]
   [T2Space Z] [IsManifold K ∞ Z]
 
-/-- If the wave front set of a scalar distribution `T` on `Z` meets neither the normal set of `g`
-nor that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal set of `f`, so
-that `f^* (g^* T)` is defined. -/
-theorem comp_mfderiv_ne_zero_of_comp_pullback (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
+/-- If the wave front set of a scalar distribution `T` on `Z` meets neither the normal set of
+`g` nor that of `g ∘ f`, then `g^* T` satisfies the wave front hypothesis for `f`. Under the
+additional source assumptions of `TauCeti.BundleDistribution.pullback`, this gives
+`f^* (g^* T)`. -/
+theorem _root_.ContMDiffMap.comp_mfderiv_ne_zero_of_comp_pullback
+    (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
     {T : BundleDistribution K Z ℝ (Trivial Z ℝ)}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
     (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
     ∀ p ∈ BundleTest.waveFrontSet J (T.pullback g hg), ∀ x, f x = p.proj →
       p.snd ∘L mfderiv I J f x ≠ 0 :=
-  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp f hgf p (waveFrontSet_pullback_subset hg hp)
+  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp f hgf p
+    (BundleDistribution.waveFrontSet_pullback_subset hg hp)
 
 end Admissibility
+
+end TauCeti
+
+namespace TauCeti.BundleDistribution
 
 /-! ### The identity and composition -/
 
@@ -1096,7 +1019,7 @@ variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
 
 /-- **The pullback along the identity** is the identity. Every scalar distribution satisfies the
 hypothesis of the pullback along the identity, a submersion
-(`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`). -/
+(`TauCeti.BundleTest.comp_mfderiv_ne_zero_of_surjective`). -/
 @[simp]
 theorem pullback_id (S : BundleDistribution I X ℝ (Trivial X ℝ))
     (h : ∀ p ∈ BundleTest.waveFrontSet I S, ∀ x, (ContMDiffMap.id : C^∞⟮I, X; I, X⟯) x = p.proj →
@@ -1136,7 +1059,7 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''
 /-- **Composition of pullbacks** (Hörmander I, Theorem 8.2.4). Let `f : X → Y` and `g : Y → Z` be
 smooth maps and `T` a scalar distribution on `Z`. If the wave front set of `T` meets neither the
 normal set of `g` nor that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal
-set of `f` (`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_pullback`), so that
+set of `f` (`ContMDiffMap.comp_mfderiv_ne_zero_of_comp_pullback`), so that
 `f^* (g^* T)` is defined, and
 
 `(g ∘ f)^* T = f^* (g^* T)`.
@@ -1149,7 +1072,7 @@ theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
     (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
     T.pullback (g.comp f) hgf =
-      (T.pullback g hg).pullback f (comp_mfderiv_ne_zero_of_comp_pullback g f hg hgf) := by
+      (T.pullback g hg).pullback f (g.comp_mfderiv_ne_zero_of_comp_pullback f hg hgf) := by
   -- Compare the readings at `x` on the open set `W` where the coordinate expressions
   -- `κ_f = c_(f x) ∘ f ∘ c_x⁻¹` and `κ_(g ∘ f) = c_(g (f x)) ∘ (g ∘ f) ∘ c_x⁻¹` are both defined.
   refine ext_restrictCLM_chartReading
@@ -1199,14 +1122,14 @@ theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
 
 /-- **Composition with a submersion in the source.** If `f : X → Y` is a submersion, the pullback
 along `g ∘ f` of a scalar distribution `T` for which `g^* T` is defined is defined as well
-(`TauCeti.BundleDistribution.comp_mfderiv_comp_ne_zero_of_surjective`), and
+(`ContMDiffMap.comp_mfderiv_comp_ne_zero_of_surjective`), and
 
 `(g ∘ f)^* T = f^* (g^* T)`. -/
 theorem pullback_comp_of_surjective (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
     (hfsurj : ∀ x, Surjective (mfderiv I J f x)) {T : BundleDistribution K Z ℝ (Trivial Z ℝ)}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0) :
-    T.pullback (g.comp f) (comp_mfderiv_comp_ne_zero_of_surjective g f hfsurj hg) =
-      (T.pullback g hg).pullback f (comp_mfderiv_ne_zero_of_surjective hfsurj) :=
+    T.pullback (g.comp f) (g.comp_mfderiv_comp_ne_zero_of_surjective f hfsurj hg) =
+      (T.pullback g hg).pullback f (BundleTest.comp_mfderiv_ne_zero_of_surjective hfsurj) :=
   pullback_comp g f hg _
 
 end Comp
