@@ -136,7 +136,7 @@ theorem HasDetailedBalance.prod_range_eq_of_cycle [CommMonoid R] [Zero R] [IsLef
 /-- Under the cycle condition, for a Metzler matrix, a positive entry `B a b` gives a positive
 entry `B b a` as soon as `b` leads to `a`. -/
 theorem IsMetzler.apply_pos_of_forall_cycle [CommMonoidWithZero R] [PartialOrder R]
-    [ZeroLEOneClass R] [Nontrivial R] [PosMulStrictMono R] {B : Matrix S S R} (hB : B.IsMetzler)
+    [PosMulStrictMono R] {B : Matrix S S R} (hB : B.IsMetzler)
     (hcyc : ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
       ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k))
     {a b : S} (hba : B.LeadsTo b a) (h : 0 < B a b) : 0 < B b a := by
@@ -150,8 +150,13 @@ theorem IsMetzler.apply_pos_of_forall_cycle [CommMonoidWithZero R] [PartialOrder
   have h2 := prod_range_succ_apply_of_forall_le Bᵀ hed
   simp only [transpose_apply] at h2
   rw [prod_range_succ_apply_of_forall_le B hed, h2, hem, hdm] at hcl
-  have hpos : 0 < (∏ k ∈ range m, B (d k) (d (k + 1))) * B a b :=
-    mul_pos (prod_pos fun k hk ↦ (hd k (mem_range.1 hk)).2) h
+  have hprod (j : ℕ) (hj : j ≤ m) : 0 < (∏ k ∈ range j, B (d k) (d (k + 1))) * B a b := by
+    induction j with
+    | zero => rwa [prod_range_zero, one_mul]
+    | succ j ih =>
+      rw [prod_range_succ, mul_right_comm]
+      exact mul_pos (ih (by omega)) (hd j (by omega)).2
+  have hpos := hprod m le_rfl
   rw [hcl] at hpos
   refine lt_of_le_of_ne (hB.apply_nonneg hab.symm) fun h0 ↦ ?_
   rw [← h0, mul_zero] at hpos
