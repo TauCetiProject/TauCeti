@@ -57,6 +57,9 @@ the volume form of a closed two-form is closed (`TauCeti.SmoothTwoForm.isClosed_
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff`: a
   tangent basis is positive for the symplectic orientation exactly when the volume form is positive
   on it.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.volumeForm_apply_pos_iff_of_volumeOrientation_eq`: two
+  nondegenerate two-forms with the same symplectic orientation have volume forms positive on the
+  same tangent bases.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientationAt_volumeOrientation`: the symplectic
   orientation of each tangent space is the linear symplectic orientation of the value of the form.
 
@@ -183,6 +186,16 @@ theorem IsNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff [Fini
     b.orientation = Manifold.Orientation.orientationAt (h.volumeOrientation hn) x ↔
       0 < (σ.volumeForm n).val x b :=
   Manifold.Orientation.orientation_eq_orientationAt_ofTopForm_iff hn _ _ b
+
+/-- Two nondegenerate two-forms with the same symplectic orientation have symplectic volume forms
+that are positive on the same tangent bases. -/
+theorem IsNondegenerate.volumeForm_apply_pos_iff_of_volumeOrientation_eq [FiniteDimensional ℝ E]
+    {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsNondegenerate) (h₁ : σ₁.IsNondegenerate)
+    (hn : finrank ℝ E = 2 * n) (ho : h₁.volumeOrientation hn = h₀.volumeOrientation hn) {x : M}
+    (b : Basis (Fin (2 * n)) ℝ (TangentSpace I x)) :
+    0 < (σ₀.volumeForm n).val x b ↔ 0 < (σ₁.volumeForm n).val x b := by
+  rw [← h₀.orientation_eq_orientationAt_volumeOrientation_iff hn,
+    ← h₁.orientation_eq_orientationAt_volumeOrientation_iff hn, ho]
 
 /-- **The symplectic orientation is the linear symplectic orientation on each tangent space**:
 at every point it is the orientation `TauCeti.SymplecticForm.orientation` of the symplectic

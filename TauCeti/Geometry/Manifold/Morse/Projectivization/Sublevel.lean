@@ -69,6 +69,8 @@ lies in `V_c`. The lines of `V_c` are fixed throughout
   the standard weights and `m ≤ c < m + 1`, the sublevel `{f ≤ c}` on `ℂℙⁿ` deformation retracts
   onto the image of the `2m`-skeleton of the standard CW structure, which is homotopy equivalent
   to it.
+* `TauCeti.projectiveMomentFunction_homeomorphProjectivization_le_of_mem_skeletonLT`: the skeleton
+  `skeletonLT k` of `ℂℙⁿ` lies in the sublevel `{f ≤ c}` when every `j` with `2j < k` has `j ≤ c`.
 * `TauCeti.exists_sublevel_deformation_projectiveMomentFunction_natCast_real`,
   `TauCeti.exists_homotopyEquiv_skeletonLT_sublevel_projectiveMomentFunction_natCast_real`: the
   same on `ℝℙⁿ`, with the `m`-skeleton.
@@ -442,6 +444,25 @@ private theorem image_skeletonLT_eq_projectivization_complex {m : ℕ} (hmc : m 
     omega
   rw [ComplexProjectiveSpace.image_homeomorphProjectivization_skeletonLT_cwComplex, h,
     setOf_natCast_le_eq_setOf_lt hmc hcm]
+
+/-- **The skeleta of `ℂℙⁿ` lie in sublevels of the moment function.** If every `j` with `2j < k`
+satisfies `j ≤ c`, the moment function `f` with the standard weights is at most `c` on the image in
+`ℙ ℂ (Fin (n + 1) → ℂ)` of the skeleton `skeletonLT k` of the standard CW structure: that image is
+the set of lines spanned by the coordinate vectors `eⱼ` with `2j < k`. -/
+theorem projectiveMomentFunction_homeomorphProjectivization_le_of_mem_skeletonLT {k : ℕ}
+    (hc : ∀ j : ℕ, 2 * j < k → (j : ℝ) ≤ c) {x : ComplexProjectiveSpace n}
+    (hx : letI := ComplexProjectiveSpace.cwComplex n
+      x ∈ (skeletonLT (univ : Set (ComplexProjectiveSpace n)) (k : ℕ∞) :
+        Set (ComplexProjectiveSpace n))) :
+    projectiveMomentFunction ℂ (fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))
+      (ComplexProjectiveSpace.homeomorphProjectivization n x) ≤ c := by
+  let := ComplexProjectiveSpace.cwComplex n
+  have hx' := mem_image_of_mem (ComplexProjectiveSpace.homeomorphProjectivization n) hx
+  rw [ComplexProjectiveSpace.image_homeomorphProjectivization_skeletonLT_cwComplex,
+    SetLike.mem_coe, Submodule.mem_projectivization_iff_submodule_le] at hx'
+  refine projectiveMomentFunction_le_of_mem_projectivization ?_
+  rw [Submodule.mem_projectivization_iff_submodule_le]
+  exact hx'.trans (Submodule.span_mono (image_mono fun j hj ↦ hc j hj))
 
 /-- With the standard weights `w i = i` and `m ≤ c < m + 1`, the homeomorphism
 `ℝℙⁿ ≃ₜ ℙ ℝ (Fin (n + 1) → ℝ)` carries the `m`-skeleton of the standard CW structure onto the

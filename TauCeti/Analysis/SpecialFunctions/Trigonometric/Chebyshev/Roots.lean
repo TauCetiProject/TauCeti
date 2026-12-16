@@ -27,6 +27,8 @@ extreme points of `T n` on `[-1, 1]`.
   `T n`.
 * `TauCeti.chebyshevRoot_injOn`: the points `chebyshevRoot n i`, `i < n`, are distinct.
 * `TauCeti.chebyshevRoot_mem_Icc`: every `chebyshevRoot n i` lies in `[-1, 1]`.
+* `TauCeti.two_mul_add_one_mul_pi_div_four_mul_mem_Ioo`: for `i < n`, the half angle
+  `(2 i + 1) π / (4 n)` lies in `(0, π / 2)`.
 * `TauCeti.roots_T_real_eq_map_chebyshevRoot`: the roots of `T n` over `ℝ` are the points
   `chebyshevRoot n i`, `i < n`, each with multiplicity one.
 * `TauCeti.sum_range_eval_T_real_chebyshevRoot`: discrete orthogonality, `T k` sums to zero over
@@ -62,6 +64,16 @@ theorem chebyshevRoot_def (n i : ℕ) :
 theorem chebyshevRoot_mem_Icc (n i : ℕ) : chebyshevRoot n i ∈ Set.Icc (-1 : ℝ) 1 := by
   rw [chebyshevRoot_def]
   exact cos_mem_Icc _
+
+/-- For `i < n`, the angle `(2 i + 1) π / (4 n)`, half the angle of the Chebyshev point
+`chebyshevRoot n i`, lies in `(0, π / 2)`. -/
+theorem two_mul_add_one_mul_pi_div_four_mul_mem_Ioo {n i : ℕ} (hi : i < n) :
+    (2 * i + 1) * π / (4 * n) ∈ Set.Ioo 0 (π / 2) := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
+  have hin : (2 * i + 1 : ℝ) < 2 * n := by exact_mod_cast (by omega : 2 * i + 1 < 2 * n)
+  refine ⟨div_pos (by positivity) (by linarith), ?_⟩
+  rw [div_lt_div_iff₀ (by linarith) two_pos]
+  nlinarith [pi_pos]
 
 /-- The Chebyshev points `chebyshevRoot n i`, `i < n`, are distinct. -/
 theorem chebyshevRoot_injOn (n : ℕ) : Set.InjOn (chebyshevRoot n) (Finset.range n) := by
