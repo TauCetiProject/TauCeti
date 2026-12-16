@@ -49,8 +49,8 @@ private lemma inl_clock (i j : ℕ) :
     stdSimplex.yonedaEquiv_map_apply]
   refine (SimplexCategory.σ_apply ⟨i, by omega⟩ _).trans ?_
   rw [Fin.predAbove_of_le_castSucc _ _ (by simpa [Fin.le_def] using k.is_le)]
-  -- The initial subinterval starts at zero, so its vertex map is the initial Fin cast.
-  rfl
+  rw [Fin.ext_iff, SimplexCategory.val_subinterval_toOrderHom_apply]
+  simp
 
 private lemma inr_clock (i j : ℕ) :
     inr _ _ ≫ clock.{u} i j =
@@ -393,7 +393,7 @@ private lemma mem_right_early (hj : 0 < j)
     rw [stdSimplex.objEquiv_symm_apply, SimplexCategory.maxRetraction_apply, max_comm]
   rw [har] at he
   have e : t (max k r) = t r := by
-    rw [stdSimplex.apply_max, hk, hr]
+    rw [(stdSimplex.monotone_apply t).map_max, hk, hr]
     exact max_eq_right (by
       have := Fin.pos_of_ne_zero hv
       exact Nat.add_le_add_left this i)
@@ -444,7 +444,7 @@ private lemma mem_left_early (A : X.Subcomplex)
     obtain ⟨u, hu⟩ := hs ⟨v.val, by omega⟩
     refine ⟨u, Fin.ext ?_⟩
     have e := coord_left x b hb u
-    rw [hbval, stdSimplex.apply_min, hu,
+    rw [hbval, (stdSimplex.monotone_apply t).map_min, hu,
       min_eq_left (by
         have h : i ≤ (t l).val := hkt.trans (stdSimplex.monotone_apply t (le_max_left _ _))
         exact Nat.le_trans v.is_le h)] at e

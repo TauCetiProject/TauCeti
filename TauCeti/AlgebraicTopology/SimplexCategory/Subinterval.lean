@@ -53,7 +53,9 @@ lemma val_subintervalRetraction_apply (n j l : ℕ) (k : Fin (n + 1)) :
 lemma subinterval_comp_subintervalRetraction {n : ℕ} (j l : ℕ) (h : j + l ≤ n) :
     subinterval j l h ≫ subintervalRetraction n j l = 𝟙 ⦋l⦌ := by
   ext k
-  exact (congrArg (fun r ↦ min r l) (Nat.add_sub_cancel k.val j)).trans (min_eq_left k.is_le)
+  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+    id_toOrderHom, OrderHom.id_coe, id_eq, val_subintervalRetraction_apply,
+    val_subinterval_toOrderHom_apply, Nat.add_sub_cancel, min_eq_left k.is_le]
 
 /-- Retracting and including fixes a vertex in the subinterval. -/
 lemma subinterval_subintervalRetraction_apply {n j l : ℕ} (h : j + l ≤ n)

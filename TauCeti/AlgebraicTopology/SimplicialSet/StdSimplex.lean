@@ -291,18 +291,9 @@ lemma map_subinterval_last (m : ℕ) :
     stdSimplex.{u}.map (SimplexCategory.subinterval (n := m) m 0 le_rfl) =
       SSet.const (obj₀Equiv.symm (Fin.last m)) := by
   refine yonedaEquiv.injective (stdSimplex.ext _ _ fun k ↦ ?_)
-  rw [Fin.eq_zero k, yonedaEquiv_map, yonedaEquiv_const]
-  exact Fin.ext (Nat.zero_add m)
-
-/-- A simplex preserves maxima of vertices. -/
-lemma apply_max {d m : ℕ} (t : (Δ[m] : SSet.{u}) _⦋d⦌) (a b : Fin (d + 1)) :
-    t (max a b) = max (t a) (t b) :=
-  (show Monotone (fun u ↦ t u) from monotone_apply t).map_max
-
-/-- A simplex preserves minima of vertices. -/
-lemma apply_min {d m : ℕ} (t : (Δ[m] : SSet.{u}) _⦋d⦌) (a b : Fin (d + 1)) :
-    t (min a b) = min (t a) (t b) :=
-  (show Monotone (fun u ↦ t u) from monotone_apply t).map_min
+  rw [Fin.eq_zero k, stdSimplex.yonedaEquiv_map_apply, yonedaEquiv_const, Fin.ext_iff,
+    SimplexCategory.val_subinterval_toOrderHom_apply]
+  simp
 
 /-- The faces of a face: `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`. -/
 @[reassoc]
