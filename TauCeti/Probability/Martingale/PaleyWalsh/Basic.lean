@@ -76,9 +76,10 @@ Conversely every such process is a martingale for the binary filtration.
   martingale at time `n + 1` is almost everywhere strongly measurable for the level `F n`, so an
   `F n`-strongly measurable version of it is a predictable majorant of the differences almost
   everywhere.
-* `TauCeti.IsPaleyWalshFiltration.integrable_zero_of_martingaleOnCover`,
+* `TauCeti.IsPaleyWalshFiltration.integrable_of_martingaleOnCover`,
+  `TauCeti.IsPaleyWalshFiltration.memLp_of_martingaleOnCover`,
   `TauCeti.IsPaleyWalshFiltration.ae_eq_of_nonpos`: a martingale on a cover for a Paley–Walsh
-  filtration is integrable at time zero and does not move before time zero.
+  filtration is integrable and in every `Lᵖ` at every time, and does not move before time zero.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
 * `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process equals
@@ -976,32 +977,46 @@ theorem aestronglyMeasurable_norm_sub [CompleteSpace E] (hF : IsPaleyWalshFiltra
   rw [h₁, h₂, paleyWalshProcess_natCast_add_one, add_sub_cancel_left, Int.toNat_natCast]
   split_ifs <;> simp
 
-/-- A martingale on a cover for a Paley–Walsh filtration is integrable at time zero, since the
-level at time zero is trivial up to null sets. -/
-theorem integrable_zero_of_martingaleOnCover (hF : IsPaleyWalshFiltration μ F r)
-    (hf : MartingaleOnCover f F μ) : Integrable (f 0) μ := by
+/-- A martingale on a cover for a Paley–Walsh filtration is integrable at every time: each cell
+of the level has positive mass, so it lies almost everywhere in a set of the cover. -/
+theorem integrable_of_martingaleOnCover (hF : IsPaleyWalshFiltration μ F r)
+    (hf : MartingaleOnCover f F μ) (j : ℤ) : Integrable (f j) μ := by
+  obtain ⟨A, hA, hAU, hAi⟩ := sigmaIntegrable_def.1 (hf.sigmaIntegrable (le_refl j))
+  obtain ⟨k, D, hD, hdisj, hcover, hae⟩ := dyadicLevel_iff.1 (hF.dyadicLevel j)
+  have hcell (i : Fin (2 ^ k)) : IntegrableOn (f j) (D i) μ := by
+    obtain ⟨l, hl⟩ : ∃ l, μ (A l ∩ D i) ≠ 0 := by
+      by_contra! h
+      have h0 : μ (D i) = 0 := by
+        simpa [← Set.iUnion_inter, hAU] using measure_iUnion_null h
+      simp [(hD i).2] at h0
+    obtain ⟨I, hI⟩ := hae (A l) (hA l)
+    have hiI : i ∈ I := by
+      by_contra hiI
+      refine hl (measure_congr (hI.inter .rfl) |>.trans ?_)
+      rw [Set.iUnion₂_inter, measure_biUnion_null_iff (Set.to_countable I)]
+      intro i' hi'
+      rw [(hdisj (ne_of_mem_of_not_mem hi' hiI)).inter_eq, measure_empty]
+    exact (hAi l).mono_set_ae <|
+      (Set.subset_biUnion_of_mem (u := D) hiI).eventuallySubset.trans hI.superset
+  rw [← integrableOn_univ, ← hcover]
+  exact integrableOn_finite_iUnion.2 hcell
+
+/-- A martingale on a cover for a Paley–Walsh filtration lies in every `Lᵖ`, including `L∞`, at
+every time, since up to null sets it is a Paley–Walsh process. -/
+theorem memLp_of_martingaleOnCover [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
+    (hf : MartingaleOnCover f F μ) (j : ℤ) (p : ENNReal) : MemLp (f j) p μ := by
   have := hF.iIndepFun.isProbabilityMeasure
-  obtain ⟨A, hA, hAU, hAi⟩ := sigmaIntegrable_def.1 (hf.sigmaIntegrable (le_refl (0 : ℤ)))
-  obtain ⟨k, hk⟩ : ∃ k, μ (A k) ≠ 0 := by
-    by_contra! h
-    simpa [hAU] using measure_iUnion_null h
-  -- A set of the level at time zero agrees almost everywhere with `∅` or with the whole space.
-  obtain ⟨t, ⟨s, -, rfl⟩, hAt⟩ := hF.exists_ae_eq_comap 0 (A k) (hA k)
-  rcases (bitPrefix r (0 : ℤ).toNat ⁻¹' s).eq_empty_or_nonempty with he | ⟨ω, hω⟩
-  · exact absurd (by rw [measure_congr hAt, he, measure_empty]) hk
-  · have huniv : bitPrefix r (0 : ℤ).toNat ⁻¹' s = Set.univ := Set.eq_univ_of_forall fun ω' ↦ by
-      have : bitPrefix r (0 : ℤ).toNat ω' = bitPrefix r (0 : ℤ).toNat ω :=
-        funext fun i ↦ absurd i.isLt (by simp)
-      rwa [Set.mem_preimage, this]
-    rw [huniv] at hAt
-    exact integrableOn_univ.1 ((hAi k).congr_set_ae hAt.symm)
+  obtain ⟨x, v, hv⟩ := hF.exists_ae_eq_paleyWalshProcess
+    ((martingaleOnCover_iff (hF.integrable_of_martingaleOnCover hf)).1 hf)
+  exact (memLp_paleyWalshProcess x v j p
+    (measurable_bitPrefix fun i ↦ hF.measurable i).aemeasurable).ae_eq (hv j).symm
 
 /-- A martingale on a cover for a Paley–Walsh filtration is almost everywhere constant up to
 time zero. -/
 theorem ae_eq_of_nonpos [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
     (hf : MartingaleOnCover f F μ) {j : ℤ} (hj : j ≤ 0) : f j =ᵐ[μ] f 0 := by
   have := hF.iIndepFun.isProbabilityMeasure
-  have h0 := hF.integrable_zero_of_martingaleOnCover hf
+  have h0 := hF.integrable_of_martingaleOnCover hf 0
   exact ((hf.isRelativeCondExp hj).ae_eq_condExp h0).trans <|
     (hF.condExp_ae_eq_condExp_zero hj _).trans <| .of_eq <|
       condExp_of_stronglyMeasurable (F.le 0) (hf.stronglyAdapted 0) h0
