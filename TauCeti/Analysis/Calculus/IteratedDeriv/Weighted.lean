@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 Bastiaan J Braams. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bastiaan J Braams
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Mul
+
+/-!
+# Iterates of a weighted derivative
+
+For a weight `w : 𝕜 → 𝕜`, this file treats the iterates of the first-order operator
+`g ↦ (x ↦ w x • (d/dx)(w x • g(x)))`. Classical derivative formulas for hypergeometric functions
+are stated with the weights `w x = x` and `w x = 1 - x`.
+
+## Main results
+
+* `TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower`: if the operator sends each member of a
+  sequence of functions to the next one on an open set, then its `n`-th iterate sends the zeroth
+  member to the `n`-th one there. The weight `w x = x` is
+  `TauCeti.iterate_smul_deriv_smul_eqOn_of_tower`.
+* `TauCeti.iterate_weight_smul_deriv_smul_const_smul`: the iterates commute with multiplication by
+  a constant.
+-/
+
+public section
+
+open scoped Topology
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- In a sequence of functions linked on an open set `U` by the operator
+`g ↦ (x ↦ w x • (d/dx)(w x • g(x)))`, so that it sends each of the first `n` members to the next
+one on `U`, the `n`-th iterate of the operator applied to the zeroth function agrees with the
+`n`-th function on `U`. -/
+theorem iterate_weight_smul_deriv_smul_eqOn_of_tower (w : 𝕜 → 𝕜) {F : ℕ → 𝕜 → E} {U : Set 𝕜}
+    (hU : IsOpen U) {n : ℕ}
+    (hF : ∀ k < n, ∀ x ∈ U, w x • deriv (fun t ↦ w t • F k t) x = F (k + 1) x) :
+    Set.EqOn ((fun g x ↦ w x • deriv (fun t ↦ w t • g t) x)^[n] (F 0)) (F n) U := by
+  induction n with
+  | zero => exact Set.eqOn_refl _ _
+  | succ n ih =>
+    intro x hx
+    have h : (fun t ↦ w t • ((fun g x ↦ w x • deriv (fun t ↦ w t • g t) x)^[n] (F 0)) t) =ᶠ[𝓝 x]
+        fun t ↦ w t • F n t :=
+      Filter.eventually_of_mem (hU.mem_nhds hx) fun t ht ↦
+        congrArg (w t • ·) (ih (fun k hk ↦ hF k (Nat.lt_succ_of_lt hk)) ht)
+    rw [Function.iterate_succ_apply', h.deriv_eq]
+    exact hF n n.lt_succ_self x hx
+
+/-- The iterates of the operator `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))` commute with multiplication
+by a constant; no differentiability is needed. -/
+theorem iterate_weight_smul_deriv_smul_const_smul (w : 𝕜 → 𝕜) (c : 𝕜) (g : 𝕜 → E) (n : ℕ) :
+    (fun g x ↦ w x • deriv (fun t ↦ w t • g t) x)^[n] (c • g) =
+      c • (fun g x ↦ w x • deriv (fun t ↦ w t • g t) x)^[n] g := by
+  have h : Function.Commute (fun g : 𝕜 → E ↦ fun x ↦ w x • deriv (fun t ↦ w t • g t) x)
+      (fun g ↦ c • g) := fun g ↦ by
+    funext x
+    simp only [Pi.smul_apply, smul_comm _ c, deriv_fun_const_smul_field]
+  exact (h.iterate_left n) g
+
+end TauCeti
