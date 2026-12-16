@@ -22,13 +22,16 @@ arbitrage is `TauCeti.Finance.noArbitrage_of_mem_equivMartingaleMeasures`; this 
 existence of the measure (`TauCeti.Finance.nonempty_equivMartingaleMeasures_of_noArbitrage`).
 
 The measure is built without a separating hyperplane. On the finitely many points of positive
-`P`-mass, the terminal gains of adapted holdings form a subspace of `ℝ^n`; absence of arbitrage
-says exactly that this subspace meets the nonnegative orthant only at `0`. Stiemke's theorem
-(`Submodule.exists_pos_dotProduct_eq_zero_iff`) then gives strictly positive weights orthogonal
-to every gain. Normalised, they define a measure `Q` charging exactly the points of positive
-`P`-mass, so `Q` and `P` have the same null sets. Testing orthogonality against the holding of
-one unit of one asset over one period on one event of `ℱ t` gives
-`∫_A X (t + 1) dQ = ∫_A X t dQ`, the martingale property.
+`P`-mass, the terminal gains of adapted holdings form a subspace of `ℝ^n`
+(`TauCeti.Finance.chargedGains`); absence of arbitrage says exactly that this subspace meets
+the nonnegative orthant only at `0` (`TauCeti.Finance.eq_zero_of_mem_chargedGains_of_nonneg`).
+Stiemke's theorem (`Submodule.exists_pos_dotProduct_eq_zero_iff`) then gives strictly positive
+weights orthogonal to every gain. Normalised, they define a measure `Q` charging exactly the
+points of positive `P`-mass, so `Q` and `P` have the same null sets. Testing orthogonality against
+the holding of one unit of one asset over one period on one event of `ℱ t` gives
+`∫_A X (t + 1) dQ = ∫_A X t dQ`, the martingale property. This step holds for any nonnegative
+weights at finitely many points that are orthogonal to the gains
+(`TauCeti.Finance.martingale_sum_smul_dirac_of_dotProduct_eq_zero`).
 
 No point needs positive mass, singletons need not be measurable, and the filtration is
 arbitrary.
@@ -61,7 +64,7 @@ variable {Ω : Type*} {d : ℕ} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- The restrictions to the points of positive `P`-mass of the terminal gains of adapted
 holdings, as a subspace of the functions on those points. -/
-private def chargedGains (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → Fin d → ℝ) (T : ℕ) :
+def chargedGains (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → Fin d → ℝ) (T : ℕ) :
     Submodule ℝ ({ω // P {ω} ≠ 0} → ℝ) where
   carrier := {v | ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
     v = fun c : {ω // P {ω} ≠ 0} ↦ gains X H T c}
@@ -73,11 +76,17 @@ private def chargedGains (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : ℕ �
     rintro c _ ⟨H, hH, rfl⟩
     exact ⟨c • H, hH.smul c, by ext; simp [gains_smul]⟩
 
+/-- Unfolding lemma for `TauCeti.Finance.chargedGains`. -/
+theorem mem_chargedGains_iff {v : {ω // P {ω} ≠ 0} → ℝ} :
+    v ∈ chargedGains P ℱ X T ↔
+      ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧ v = fun c : {ω // P {ω} ≠ 0} ↦ gains X H T c :=
+  Iff.rfl
+
 /-- Without arbitrage, the only gains that are nonnegative at every point of positive mass vanish
 at all of them. -/
-private theorem eq_zero_of_mem_chargedGains_of_nonneg [Finite Ω] (hNA : NoArbitrage P ℱ X T)
+theorem eq_zero_of_mem_chargedGains_of_nonneg [Finite Ω] (hNA : NoArbitrage P ℱ X T)
     {v : {ω // P {ω} ≠ 0} → ℝ} (hv : v ∈ chargedGains P ℱ X T) (hv0 : 0 ≤ v) : v = 0 := by
-  obtain ⟨H, hH, rfl⟩ := hv
+  obtain ⟨H, hH, rfl⟩ := mem_chargedGains_iff.1 hv
   by_contra hne
   obtain ⟨c, hc⟩ := Function.ne_iff.1 hne
   refine noArbitrage_def.1 hNA H hH (isArbitrage_iff.2
@@ -93,12 +102,15 @@ private theorem gains_ite_indicator_single {t : ℕ} (ht : t < T) (A : Set Ω)
   rw [gains_eq_sum_dotProduct, sum_eq_single_of_mem t (mem_range.2 ht) fun k _ hk ↦ by simp [hk]]
   by_cases hω : ω ∈ A <;> simp [hω, single_dotProduct]
 
-/-- Weights `q ≥ 0` on the points of positive mass that are orthogonal to all terminal gains
-define a measure `∑ c, q c • δ_c` under which the prices stopped at `T` form a martingale. -/
-private theorem martingale_sum_smul_dirac [Finite Ω] [Fintype {ω // P {ω} ≠ 0}]
-    (hX : ∀ t ≤ T, StronglyMeasurable[ℱ t] (X t)) {q : {ω // P {ω} ≠ 0} → ℝ≥0}
-    (hqK : ∀ v ∈ chargedGains P ℱ X T, (fun c ↦ (q c : ℝ)) ⬝ᵥ v = 0) :
-    Martingale (fun t ↦ X (min t T)) ℱ (∑ c, q c • Measure.dirac (c : Ω)) := by
+/-- **Martingale measures from orthogonal weights.** On a finite sample space, let each price
+`X t` be `ℱ t`-measurable for `t ≤ T`. If weights `q ≥ 0` at finitely many points `x i` are
+orthogonal to the terminal gains at those points of all adapted holdings, then the prices stopped
+at `T` form a martingale under `∑ i, q i • δ_{x i}`. -/
+theorem martingale_sum_smul_dirac_of_dotProduct_eq_zero [Finite Ω] {ι : Type*} [Fintype ι]
+    (hX : ∀ t ≤ T, StronglyMeasurable[ℱ t] (X t)) (x : ι → Ω) {q : ι → ℝ≥0}
+    (hq : ∀ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H →
+      (fun i ↦ (q i : ℝ)) ⬝ᵥ (fun i ↦ gains X H T (x i)) = 0) :
+    Martingale (fun t ↦ X (min t T)) ℱ (∑ i, q i • Measure.dirac (x i)) := by
   classical
   refine martingale_of_setIntegral_eq_succ
     (fun t ↦ (hX _ (min_le_right t T)).mono (ℱ.mono (min_le_left t T)))
@@ -120,13 +132,13 @@ private theorem martingale_sum_smul_dirac [Finite Ω] [Fintype {ω // P {ω} ≠
     · subst hk
       exact stronglyMeasurable_const.indicator hA
     · exact stronglyMeasurable_zero
-  have horth := hqK _ ⟨_, hH, rfl⟩
+  have horth := hq _ hH
   simp only [dotProduct, gains_ite_indicator_single ht] at horth
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   -- `horth` says that the weighted sums of `X (t + 1)` and `X t` over `A` differ by zero.
-  have hsub : ∀ c : {ω // P {ω} ≠ 0}, A.indicator (fun ω ↦ X (t + 1) ω i - X t ω i) c =
-      A.indicator (X (t + 1)) c i - A.indicator (X t) c i := fun c ↦ by
-    by_cases hc : (c : Ω) ∈ A <;> simp [hc]
+  have hsub : ∀ j, A.indicator (fun ω ↦ X (t + 1) ω i - X t ω i) (x j) =
+      A.indicator (X (t + 1)) (x j) i - A.indicator (X t) (x j) i := fun j ↦ by
+    by_cases hj : x j ∈ A <;> simp [hj]
   simp only [hsub, mul_sub, sum_sub_distrib] at horth
   linarith
 
@@ -156,18 +168,13 @@ theorem nonempty_equivMartingaleMeasures_of_noArbitrage [Finite Ω] [IsProbabili
     NNReal.coe_inj.1 (by simp [hq_coe, ← mul_sum, inv_mul_cancel₀ hW.ne'])
   have hprob := TauCeti.isProbabilityMeasure_sum_smul_dirac hq1 fun c ↦ (c : Ω)
   refine ⟨∑ c, q c • Measure.dirac (c : Ω), mem_equivMartingaleMeasures_iff.2
-    ⟨mem_martingaleMeasures_iff.2 ⟨hprob, ?_, martingale_sum_smul_dirac hX fun v hv ↦ ?_⟩, ?_⟩⟩
-  · -- The measure charges only points of positive `P`-mass.
-    refine Measure.AbsolutelyContinuous.mk fun s hs hPs ↦ ?_
-    rw [TauCeti.finsetSum_smul_dirac_apply _ _ _ hs]
-    refine sum_eq_zero fun c _ ↦ ?_
-    have hc : (c : Ω) ∉ s := fun hc ↦
-      c.property (measure_mono_null (Set.singleton_subset_iff.2 hc) hPs)
-    simp [hc]
+    ⟨mem_martingaleMeasures_iff.2 ⟨hprob,
+      TauCeti.finsetSum_smul_dirac_absolutelyContinuous _ fun c _ ↦ c.property,
+      martingale_sum_smul_dirac_of_dotProduct_eq_zero hX _ fun H hH ↦ ?_⟩, ?_⟩⟩
   · have hqw : (fun c ↦ (q c : ℝ)) = (∑ c, w c)⁻¹ • w := by
       ext c
       rw [hq_coe, Pi.smul_apply, smul_eq_mul]
-    rw [hqw, smul_dotProduct, hwK v hv, smul_zero]
+    rw [hqw, smul_dotProduct, hwK _ (mem_chargedGains_iff.2 ⟨H, hH, rfl⟩), smul_zero]
   · -- The measure charges every point of positive `P`-mass.
     refine Measure.AbsolutelyContinuous.mk fun s _ hQs ↦ ?_
     refine (measure_null_iff_singleton s.to_countable).2 fun ω hω ↦ not_not.1 fun h ↦ ?_

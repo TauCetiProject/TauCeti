@@ -329,17 +329,17 @@ theorem martingale_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P �
     Martingale (fun t ↦ X (min t T)) ℱ Q :=
   hQ.2.2
 
-/-- Under a martingale measure each price is known at its date, up to the horizon. -/
-theorem stronglyMeasurable_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P ℱ X T)
+/-- If the prices stopped at the horizon form a martingale, each price is known at its date, up
+to the horizon. -/
+theorem stronglyMeasurable_of_martingale (hM : Martingale (fun t ↦ X (min t T)) ℱ Q)
     {t : ℕ} (ht : t ≤ T) : StronglyMeasurable[ℱ t] (X t) := by
-  simpa [min_eq_left ht] using (martingale_of_mem_martingaleMeasures hQ).stronglyAdapted t
+  simpa [min_eq_left ht] using hM.stronglyAdapted t
 
-/-- Under a martingale measure each asset's price has, before the horizon, conditional mean
-increment zero over the next period. -/
-theorem condExp_apply_succ_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P ℱ X T)
+/-- If the prices stopped at the horizon form a martingale, each asset's price has, before the
+horizon, conditional mean increment zero over the next period. -/
+theorem condExp_apply_succ_of_martingale (hM : Martingale (fun t ↦ X (min t T)) ℱ Q)
     {t : ℕ} (ht : t < T) (i : Fin d) :
     Q[fun ω ↦ X (t + 1) ω i | ℱ t] =ᵐ[Q] fun ω ↦ X t ω i := by
-  have hM := martingale_of_mem_martingaleMeasures hQ
   have hint : Integrable (X (t + 1)) Q := by
     simpa only [min_eq_left (Nat.add_one_le_of_lt ht)] using hM.integrable (t + 1)
   have hX : Q[X (t + 1) | ℱ t] =ᵐ[Q] X t := by
@@ -359,16 +359,16 @@ section Pricing
 variable [Finite Ω] {mΩ : MeasurableSpace Ω} {P Q : Measure Ω} {ℱ : Filtration ℕ mΩ}
   {X H : ℕ → Ω → Fin d → ℝ} {T : ℕ}
 
-/-- Under a martingale measure, the gains of adapted holdings form a martingale up to the
-horizon: their conditional expectation given `ℱ t` is the gains up to `t`. -/
-theorem condExp_gains_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P ℱ X T)
-    (hH : StronglyAdapted ℱ H) {t : ℕ} (ht : t ≤ T) :
+/-- If the prices stopped at the horizon form a martingale under a finite measure `Q`, the gains
+of adapted holdings form a martingale up to the horizon: their conditional expectation given
+`ℱ t` is the gains up to `t`. -/
+theorem condExp_gains_of_martingale [IsFiniteMeasure Q]
+    (hM : Martingale (fun t ↦ X (min t T)) ℱ Q) (hH : StronglyAdapted ℱ H) {t : ℕ} (ht : t ≤ T) :
     Q[gains X H T | ℱ t] =ᵐ[Q] gains X H t := by
-  have := isProbabilityMeasure_of_mem_martingaleMeasures hQ
   -- Each asset's elementary integral is a martingale along the dates `0, 1, …, T`.
   have hXm : ∀ i, ∀ j ≤ T, StronglyMeasurable[ℱ j] fun ω ↦ X j ω i := fun i j hj ↦
     (continuous_apply i).comp_stronglyMeasurable
-      (stronglyMeasurable_of_mem_martingaleMeasures hQ hj)
+      (stronglyMeasurable_of_martingale hM hj)
   have hHm : ∀ i j, StronglyMeasurable[ℱ j] fun ω ↦ H j ω i := fun i j ↦
     (continuous_apply i).comp_stronglyMeasurable (hH j)
   have hint : ∀ i, ∀ j < T, Integrable
@@ -379,7 +379,7 @@ theorem condExp_gains_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P
       simpleGains id T (fun j ω ↦ H j ω i) (fun s ω ↦ X s ω i) t := fun i ↦
     condExp_simpleGains (τ := id) (monotone_id.monotoneOn _) (hXm i)
       (fun j hj ↦ ((hXm i j hj).mono (ℱ.le j)).aestronglyMeasurable.integrable_of_finite)
-      (fun j hj ↦ condExp_apply_succ_of_mem_martingaleMeasures hQ hj i)
+      (fun j hj ↦ condExp_apply_succ_of_martingale hM hj i)
       (fun j _ ↦ hHm i j) (hint i) ht le_rfl
   -- Sum over the assets.
   have hsum : ∀ s ≤ T, gains X H s =
@@ -406,12 +406,12 @@ theorem integral_eq_and_condExp_eq_of_attainable (hQ : Q ∈ martingaleMeasures 
   have := isProbabilityMeasure_of_mem_martingaleMeasures hQ
   have hfQ : f =ᵐ[Q] (fun _ ↦ a) + gains X H T :=
     (absolutelyContinuous_of_mem_martingaleMeasures hQ).ae_eq hf
-  have hG := integrable_gains (Q := Q)
-    (fun s hs ↦ stronglyMeasurable_of_mem_martingaleMeasures hQ hs) hH
+  have hM := martingale_of_mem_martingaleMeasures hQ
+  have hG := integrable_gains (Q := Q) (fun s hs ↦ stronglyMeasurable_of_martingale hM hs) hH
   have hcond : ∀ t ≤ T, Q[f | ℱ t] =ᵐ[Q] fun ω ↦ a + gains X H t ω := fun t ht ↦ by
     filter_upwards [condExp_congr_ae (m := ℱ t) hfQ,
       condExp_add (integrable_const a) hG (ℱ t),
-      condExp_gains_of_mem_martingaleMeasures hQ hH ht] with ω h₁ h₂ h₃
+      condExp_gains_of_martingale hM hH ht] with ω h₁ h₂ h₃
     rw [h₁, h₂, Pi.add_apply, condExp_const (ℱ.le t), h₃]
   refine ⟨?_, hcond⟩
   rw [← integral_condExp (ℱ.le 0), integral_congr_ae (hcond 0 (Nat.zero_le T))]
@@ -431,7 +431,7 @@ theorem noArbitrage_of_mem_equivMartingaleMeasures (hQ : Q ∈ equivMartingaleMe
     (absolutelyContinuous_of_mem_equivMartingaleMeasures hQ)
     (absolutelyContinuous_of_mem_martingaleMeasures hQm)).1 harb
   have hint := integrable_gains (Q := Q)
-    (fun s hs ↦ stronglyMeasurable_of_mem_martingaleMeasures hQm hs) hH
+    (fun s hs ↦ stronglyMeasurable_of_martingale (martingale_of_mem_martingaleMeasures hQm) hs) hH
   exact (harbQ.integral_pos hint).ne' h₀
 
 end Pricing

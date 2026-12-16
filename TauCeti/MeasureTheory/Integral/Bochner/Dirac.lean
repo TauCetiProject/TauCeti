@@ -10,9 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 # Integrals against Dirac measures
 
-A finite nonnegative combination `∑ i ∈ s, cᵢ δ_{xᵢ}` of Dirac measures gives a measurable set the
-total weight of the atoms it contains, and integrates a strongly measurable function to the
-weighted sum `∑ i ∈ s, cᵢ f(xᵢ)` of its values at the atoms. Mathlib's
+A finite nonnegative combination `∑ i ∈ s, cᵢ δ_{xᵢ}` of Dirac measures integrates a strongly
+measurable function to the weighted sum `∑ i ∈ s, cᵢ f(xᵢ)` of its values at the atoms. Mathlib's
 `MeasureTheory.integral_sum_dirac` asks for measurable singletons (and a finite-dimensional
 target) instead, which fails for the coarse σ-algebras of a filtration on a finite probability
 space.
@@ -26,8 +25,6 @@ origin in this way gives a measure carried by a disc, which is how the compact m
 
 ## Main results
 
-* `TauCeti.finsetSum_smul_dirac_apply`: `(∑ i ∈ s, cᵢ δ_{xᵢ})(t) = ∑ i ∈ s, cᵢ 1_t(xᵢ)` for a
-  measurable set `t`.
 * `MeasureTheory.StronglyMeasurable.integral_finsetSum_smul_dirac`:
   `∫ f d(∑ i ∈ s, cᵢ δ_{xᵢ}) = ∑ i ∈ s, cᵢ f(xᵢ)` for a strongly measurable `f`.
 * `TauCeti.restrict_add_smul_dirac_apply_compl_eq_zero`: `μ|_s + c δₐ` vanishes outside every
@@ -47,19 +44,11 @@ origin in this way gives a measure carried by a disc, which is how the compact m
 public section
 
 open MeasureTheory Set
-open scoped ENNReal NNReal
+open scoped NNReal
 
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α} {a : α}
-
-/-- A finite nonnegative combination `∑ i ∈ s, cᵢ δ_{xᵢ}` of Dirac measures gives a measurable set
-`t` the total weight of the atoms in `t`. -/
-theorem finsetSum_smul_dirac_apply {ι : Type*} (s : Finset ι) (c : ι → ℝ≥0) (x : ι → α)
-    {t : Set α} (ht : MeasurableSet t) :
-    (∑ i ∈ s, c i • Measure.dirac (x i)) t = ∑ i ∈ s, (c i : ℝ≥0∞) * t.indicator 1 (x i) := by
-  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
-    Measure.dirac_apply' _ ht, ENNReal.smul_def, smul_eq_mul]
 
 /-- The measure `μ|_s + c δₐ` vanishes outside every measurable set `t` containing `s` and `a`. -/
 theorem restrict_add_smul_dirac_apply_compl_eq_zero (c : ℝ≥0) {t : Set α} (ht : MeasurableSet t)
