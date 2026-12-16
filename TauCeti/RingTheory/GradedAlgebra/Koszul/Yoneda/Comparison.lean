@@ -56,8 +56,9 @@ variable (hn : ∀ p < 0, G.piece p = ⊥)
     [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)] [Epi G.firstPresentationMap]
     (hs : Function.Surjective (G.rightYonedaSquare hn))
 
-/-- Presentation of the second diagonal Ext group by the orthogonal relations, keeping
-the two successive shifts so that the image of a tensor is a composition. -/
+/-- Presentation of the second diagonal Ext group by the orthogonal relations.
+With the two successive shifts, the class of a pure tensor maps to a Yoneda composition.
+The class of an arbitrary tensor maps to a finite sum of such compositions. -/
 def rightYonedaSquareQuotientEquiv :
     (U ⧸ (rightRelations P).restrictScalars k) ≃ₗ[k] Ext.{w} H Y 2 :=
   (Submodule.quotEquivOfEq _ _ (G.ker_rightYonedaSquare hn).symm).trans
@@ -95,8 +96,8 @@ along the canonical isomorphism of shifts. -/
     Iso.refl_inv, Ext.mk₀_id_comp]
   rfl
 
-/-- The comparison sends a product of dual letters to Yoneda composition in the same
-multiplication order, followed by the canonical identification of the target shifts. -/
+/-- The product of the dual letters `ψ` and `φ` gives the class of `φ` followed by the
+shifted class of `ψ`, with the two successive shifts identified with a shift by two. -/
 @[simp] theorem rightQuadraticDualTwoEquivExt_mul (ψ φ : D₁)
     (h : ι P ψ * ι P φ ∈ lengthPiece P 2) :
     G.rightQuadraticDualTwoEquivExt hn hs ⟨ι P ψ * ι P φ, h⟩ =
