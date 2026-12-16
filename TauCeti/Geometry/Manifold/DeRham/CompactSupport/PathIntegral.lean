@@ -86,7 +86,6 @@ namespace compactlySupportedForms
 
 /-- The line integral along a `C¹` curve over `[a, b]`, as a linear functional on compactly
 supported one-forms. -/
-@[expose]
 def pathIntegralₗ {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
     compactlySupportedForms I M 1 →ₗ[ℝ] ℝ where
   toFun φ := pathIntegral ((φ : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ a b

@@ -112,8 +112,11 @@ theorem continuous_pathIntegral_cotangentTestEquiv_symm {γ : ℝ → M}
         γ a b := by
   -- By the universal property of the LF topology, it suffices to check continuity of this linear
   -- functional on every fixed-compact support stage `K`.
-  refine (BundleTest.continuous_iff_continuous_comp
-    (pathIntegralₗ hγ a b ∘ₗ (cotangentTestEquiv I M).symm.toLinearMap)).2 fun K ↦ ?_
+  refine ((BundleTest.continuous_iff_continuous_comp
+    (pathIntegralₗ hγ a b ∘ₗ (cotangentTestEquiv I M).symm.toLinearMap)).2 fun K ↦ ?_).congr
+    fun s ↦ pathIntegralₗ_apply hγ a b _
+  simp only [LinearMap.coe_comp, Function.comp_def, LinearEquiv.coe_toLinearMap,
+    pathIntegralₗ_apply]
   -- On a stage, the sections depend jointly continuously on the stage element and the base point,
   -- so the line integral depends continuously on the stage element.
   let e := fun x : M ↦ trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x
