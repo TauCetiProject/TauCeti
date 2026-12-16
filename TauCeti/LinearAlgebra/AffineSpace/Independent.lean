@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Tactic.FinCases
 
 /-!
-# Affine independence of small and coned families
+# Affine independence of small and coned families, and affine interpolation
 
 ## Main results
 
@@ -21,6 +22,10 @@ import Mathlib.Tactic.FinCases
   independent exactly when the point lies outside the affine span of the family. This is the
   affine form of Mathlib's `linearIndependent_fin_cons`; it shows that the cone on a simplex
   with an apex outside its affine span is again a simplex.
+* `AffineIndependent.exists_affineMap_apply_eq`: arbitrary values at the points of an affinely
+  independent family extend to an affine map.
+* `TauCeti.affineIndependent_iff_forall_exists_affineMap`: a family is affinely independent
+  exactly when arbitrary scalar values at its points extend to an affine function.
 -/
 
 public section
@@ -65,6 +70,43 @@ theorem affineIndependent_fin_cons {n : ℕ} {q : P} {p : Fin n → P} :
     fun ⟨hp, hq⟩ => (hsub.2 hp).affineIndependent_of_notMem_span (by rwa [himg])⟩
   have h0 := h.notMem_affineSpan_sdiff 0 Set.univ
   rwa [← Set.compl_eq_univ_sdiff, Set.compl_singleton_eq, himg, Fin.cons_zero] at h0
+
+/-- Arbitrary values at the points of an affinely independent family extend to an affine map of
+the ambient space. For a continuous extension see
+`AffineIndependent.exists_continuousAffineMap_eqOn`. -/
+theorem _root_.AffineIndependent.exists_affineMap_apply_eq {ι F : Type*} [AddCommGroup F]
+    [Module k F] {p : ι → P} (hp : AffineIndependent k p) (f : ι → F) :
+    ∃ A : P →ᵃ[k] F, ∀ i, A (p i) = f i := by
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
+  · exact ⟨AffineMap.const k P 0, isEmptyElim⟩
+  have hv := (affineIndependent_iff_linearIndependent_vsub k p i₀).1 hp
+  obtain ⟨L, hL⟩ := LinearMap.exists_extend
+    ((Finsupp.linearCombination k fun i : {i // i ≠ i₀} => f i - f i₀) ∘ₗ hv.repr)
+  have hLv (i : ι) (hi : i ≠ i₀) : L (p i -ᵥ p i₀) = f i - f i₀ := by
+    have h := LinearMap.congr_fun hL ⟨p i -ᵥ p i₀, Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩⟩
+    rw [LinearMap.comp_apply, Submodule.subtype_apply] at h
+    rw [h, LinearMap.comp_apply, hv.repr_eq_single ⟨i, hi⟩ _ rfl,
+      Finsupp.linearCombination_single, one_smul]
+  refine ⟨(AffineEquiv.vaddConst k (f i₀)).toAffineMap.comp
+    (L.toAffineMap.comp (AffineEquiv.vaddConst k (p i₀)).symm.toAffineMap), fun i => ?_⟩
+  by_cases hi : i = i₀
+  · simp [hi]
+  · simp [hLv i hi]
+
+/-- A family of points is affinely independent exactly when arbitrary scalar values at its points
+extend to an affine function on the ambient space. -/
+theorem affineIndependent_iff_forall_exists_affineMap {ι : Type*} {p : ι → P} :
+    AffineIndependent k p ↔ ∀ f : ι → k, ∃ A : P →ᵃ[k] k, ∀ i, A (p i) = f i := by
+  classical
+  refine ⟨fun hp f => hp.exists_affineMap_apply_eq f, fun h s w hw hp i hi => ?_⟩
+  -- Evaluate the dependence on an affine function that is `1` at `p i` and `0` at the others.
+  obtain ⟨A, hA⟩ := h (Pi.single i 1)
+  have h0 : A.linear (s.weightedVSub p w) = 0 := by rw [hp, map_zero]
+  rw [s.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero w p hw (p i),
+    s.weightedVSubOfPoint_apply, map_sum] at h0
+  simp only [map_smul, AffineMap.linear_apply_vsub, hA, vsub_eq_sub, smul_eq_mul, mul_sub,
+    Finset.sum_sub_distrib, ← Finset.sum_mul, hw, zero_mul, sub_zero] at h0
+  simpa [Pi.single_apply, hi] using h0
 
 end DivisionRing
 
