@@ -10,9 +10,10 @@ public import Mathlib.Algebra.GroupWithZero.Range
 /-!
 # The value group of a composite of monoid-with-zero homomorphisms
 
-For monoid-with-zero homomorphisms `f : M →*₀ G` into a group with zero and `g : G →*₀ H` into a
-nontrivial monoid with zero, the value group of `g.comp f` is the image of the value group of `f`
-under the map `Gˣ →* Hˣ` induced by `g`. For instance, for valuations `v` and `w = g ∘ v` with `w`
+For monoid-with-zero homomorphisms `f : M →*₀ G` and `g : G →*₀ H` such that `g` reflects units
+(`IsLocalHom g`), the value group of `g.comp f` is the image of the value group of `f` under the
+map `Gˣ →* Hˣ` induced by `g`. Every `g` from a group with zero to a nontrivial monoid with zero
+reflects units. For instance, for valuations `v` and `w = g ∘ v` with `w`
 coarser than `v`, the value group of `w` is the image of the value group of `v`.
 
 This complements `TauCeti.Algebra.GroupWithZero.Range`.
@@ -27,11 +28,11 @@ public section
 
 namespace MonoidWithZeroHom
 
-variable {M G H : Type*} [MonoidWithZero M] [GroupWithZero G] [MonoidWithZero H] [Nontrivial H]
+variable {M G H : Type*} [MonoidWithZero M] [MonoidWithZero G] [MonoidWithZero H]
 
-/-- The value group of `g.comp f` is the image of the value group of `f` under the map
-`Gˣ →* Hˣ` induced by `g`. -/
-theorem valueGroup_comp (g : G →*₀ H) (f : M →*₀ G) :
+/-- For `g` reflecting units, the value group of `g.comp f` is the image of the value group of `f`
+under the map `Gˣ →* Hˣ` induced by `g`. -/
+theorem valueGroup_comp (g : G →*₀ H) [IsLocalHom g] (f : M →*₀ G) :
     (g.comp f).valueGroup = f.valueGroup.map (Units.map (g : G →* H)) := by
   rw [valueGroup_def, valueGroup_def, MonoidHom.map_closure]
   congr 1
@@ -40,8 +41,8 @@ theorem valueGroup_comp (g : G →*₀ H) (f : M →*₀ G) :
     Set.mem_range, comp_apply]
   constructor
   · rintro ⟨m, hm⟩
-    have h0 : f m ≠ 0 := fun h0 ↦ δ.ne_zero (by rw [← hm, h0, map_zero])
-    exact ⟨Units.mk0 _ h0, ⟨m, rfl⟩, Units.ext (by simpa using hm)⟩
+    obtain ⟨u, hu⟩ := IsUnit.of_map g (f m) (hm ▸ δ.isUnit)
+    exact ⟨u, ⟨m, hu.symm⟩, Units.ext (by simpa [hu] using hm)⟩
   · rintro ⟨γ, ⟨m, hm⟩, rfl⟩
     exact ⟨m, by simp [hm]⟩
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Valuation.Composite.ResidueField
 public import TauCeti.RingTheory.Valuation.Composite.ValueGroup
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import TauCeti.Algebra.GroupWithZero.Range
