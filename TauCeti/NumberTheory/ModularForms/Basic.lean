@@ -752,3 +752,75 @@ theorem eq_zero_of_eq_const [Subgroup.IsFiniteRelIndex Γ 𝒮ℒ]
     (Subgroup.HasDetOne.det_eq hγ.2) hc
 
 end TauCeti.ModularForm
+
+namespace TauCeti.ModularForm
+
+/-- Products of scalar-covariant functions have the sum of their weights. -/
+theorem mul_slash_eq_of_slash_eq {u v : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    (hF : F ∣[u] γ = F) (hG : G ∣[v] γ = G) :
+    (F * G) ∣[u + v] γ = F * G := by
+  rw [ModularForm.mul_slash_SL2, hF, hG]
+
+/-- Sums of scalar-covariant functions of the same weight retain that weight. -/
+theorem add_slash_eq_of_slash_eq {u : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    (hF : F ∣[u] γ = F) (hG : G ∣[u] γ = G) :
+    (F + G) ∣[u] γ = F + G := by
+  rw [SlashAction.add_slash, hF, hG]
+
+/-- Differences of scalar-covariant functions of the same weight retain that weight. -/
+theorem sub_slash_eq_of_slash_eq {u : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    (hF : F ∣[u] γ = F) (hG : G ∣[u] γ = G) :
+    (F - G) ∣[u] γ = F - G := by
+  rw [SlashAction.sub_slash, hF, hG]
+
+/-- A finite sum of scalar-covariant functions of one weight retains that weight. -/
+theorem sum_slash_eq_of_slash_eq {ι : Type*} [Fintype ι] {u : ℤ}
+    (F : ι → ℍ → ℂ) {γ : SL(2, ℤ)} (hF : ∀ i, F i ∣[u] γ = F i) :
+    (∑ i, F i) ∣[u] γ = ∑ i, F i := by
+  classical
+  rw [SlashAction.sum_slash]
+  apply Finset.sum_congr rfl
+  intro i _hi
+  exact hF i
+
+/-- Pointwise products preserve local scalar covariance on a common domain. -/
+theorem mul_slash_eqOn_of_slash_eqOn {u v : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] γ) F U)
+    (hG : Set.EqOn (G ∣[v] γ) G U) :
+    Set.EqOn ((F * G) ∣[u + v] γ) (F * G) U := by
+  intro z hz
+  rw [ModularForm.mul_slash_SL2]
+  simp only [Pi.mul_apply]
+  rw [hF hz, hG hz]
+
+/-- Pointwise sums preserve local scalar covariance of a common weight. -/
+theorem add_slash_eqOn_of_slash_eqOn {u : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] γ) F U)
+    (hG : Set.EqOn (G ∣[u] γ) G U) :
+    Set.EqOn ((F + G) ∣[u] γ) (F + G) U := by
+  intro z hz
+  rw [SlashAction.add_slash]
+  simp only [Pi.add_apply]
+  rw [hF hz, hG hz]
+
+/-- Pointwise differences preserve local scalar covariance on a common domain. -/
+theorem sub_slash_eqOn_of_slash_eqOn {u : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] γ) F U)
+    (hG : Set.EqOn (G ∣[u] γ) G U) :
+    Set.EqOn ((F - G) ∣[u] γ) (F - G) U := by
+  intro z hz
+  rw [SlashAction.sub_slash]
+  simp only [Pi.sub_apply]
+  rw [hF hz, hG hz]
+
+/-- A finite sum of locally covariant functions of one weight remains locally covariant. -/
+theorem sum_slash_eqOn_of_slash_eqOn {ι : Type*} [Fintype ι] {u : ℤ}
+    (F : ι → ℍ → ℂ) {γ : SL(2, ℤ)} {U : Set ℍ}
+    (hF : ∀ i, Set.EqOn (F i ∣[u] γ) (F i) U) :
+    Set.EqOn ((∑ i, F i) ∣[u] γ) (∑ i, F i) U := by
+  intro z hz
+  rw [SlashAction.sum_slash]
+  simp only [Finset.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ hF i hz
+
+end TauCeti.ModularForm

@@ -284,6 +284,30 @@ instance instContMDiffConstSMulSL2Real {R : Type*} [CommRing R] [Algebra R ℝ] 
     ContMDiffConstSMul 𝓘(ℝ, ℂ) n SL(2, R) ℍ :=
   MulAction.contMDiffConstSMul_compHom (I := 𝓘(ℝ, ℂ)) (f := Matrix.SpecialLinearGroup.mapGL ℝ)
 
+/-- Holomorphy on an arbitrary subset of the upper half-plane becomes ordinary complex
+differentiability after precomposition with `UpperHalfPlane.ofComplex` on its complex image. -/
+theorem differentiableOn_comp_ofComplex_image {F : ℍ → ℂ} {U : Set ℍ}
+    (hF : MDiff[U] F) :
+    DifferentiableOn ℂ (F ∘ UpperHalfPlane.ofComplex) (((↑) : ℍ → ℂ) '' U) := by
+  intro w hw
+  obtain ⟨u, hu, rfl⟩ := hw
+  have hmap : (((↑) : ℍ → ℂ) '' U) ⊆ UpperHalfPlane.ofComplex ⁻¹' U := by
+    rintro z ⟨v, hv, rfl⟩
+    change UpperHalfPlane.ofComplex (v : ℂ) ∈ U
+    simpa only [UpperHalfPlane.ofComplex_apply] using hv
+  have hchart : MDiffAt[(((↑) : ℍ → ℂ) '' U)] UpperHalfPlane.ofComplex (u : ℂ) :=
+    (UpperHalfPlane.mdifferentiableAt_ofComplex u.im_pos).mdifferentiableWithinAt
+  exact ((hF u hu).comp_of_eq (u : ℂ) hchart hmap
+    (UpperHalfPlane.ofComplex_apply u)).differentiableWithinAt
+
+/-- Restricting a holomorphic complex function to the upper half-plane preserves holomorphy on
+the inverse image of its domain. -/
+theorem mdifferentiableOn_restrict_of_differentiableOn {g : ℂ → ℂ} {S : Set ℂ}
+    (hg : DifferentiableOn ℂ g S) :
+    MDiff[((↑) : ℍ → ℂ) ⁻¹' S] (fun z : ℍ ↦ g z) := by
+  exact hg.mdifferentiableOn.comp UpperHalfPlane.mdifferentiable_coe.mdifferentiableOn
+    (Set.Subset.refl _)
+
 end TauCeti.UpperHalfPlane
 
 end
