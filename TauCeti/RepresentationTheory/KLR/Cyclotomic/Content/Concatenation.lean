@@ -19,6 +19,12 @@ The initial-block map restricts to a unital algebra map from `R^Λ(β)` to the c
 at this projection. Taking `ν` to be a simple root gives the scalar action used by
 cyclotomic induction `R^Λ(β + αᵢ)e(β,i)`.
 
+The map `blockConcat` sends `z` to `ι(e(β) ⊗ z)`, and `idempotentInductionMap` gives the
+initial-block action `x ↦ ι(x ⊗ E)` for any idempotent `E` of the final block. These
+generalise the block projection and its initial-block action: taking `E = e(ν)` recovers
+`contentConcatIdempotent` by `blockConcat_contentIdempotent` and the ordinary action by
+`val_idempotentInductionMap_contentIdempotent`.
+
 The fixed-content quotients for propositionally equal strand counts and contents are identified
 by `contentCastAlgEquiv`. Cutting by `e(β, ν)` and then by `e(β + ν, μ)` is cutting by
 `e(β, ν + μ)` when every sequence of content `ν + μ` starts with one of content `ν`

@@ -49,10 +49,15 @@ Lemma 3.13.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreIdempotent`: the idempotents `E₀`, `E₁`, `E₂`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreDifferential`: the elements `d₀`, `d₁`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreHomotopy`: the elements `η₀`, `η₁`.
+* `TauCeti.KLR.QuiverHeckeAlgebra.serreNormalizedHomotopy`: the contracting homotopy
+  `(-t⁻¹η₀, t⁻¹η₁)`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreEquiv`: the isomorphism `RE₀ × RE₂ ≃ₗ[R] RE₁`.
 
 ## Main results
 
+* `TauCeti.KLR.QuiverHeckeAlgebra.serreSplitting`: the nine split-complex identities for the
+  differentials and normalized homotopies, shared by the projective-module and induction
+  Serre decompositions.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreDifferential_zero_mul_serreDifferential_one`: `d₀ d₁ = 0`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreDifferential_zero_mul_serreHomotopy_zero`,
   `TauCeti.KLR.QuiverHeckeAlgebra.serreHomotopy_one_mul_serreDifferential_one` and
