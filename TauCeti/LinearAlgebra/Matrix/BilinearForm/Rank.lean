@@ -11,8 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Kernel and rank of Gram matrices of bilinear forms
@@ -21,16 +22,18 @@ Given a finite family `v : ι → N` in an `R`-module `N` equipped with a biline
 Gram matrix `ε = LinearMap.BilinForm.toMatrixAux v ω` acts on `x : ι → R` via
 `(ε *ᵥ x) i = ω (v i) (V x)`, where `V = Fintype.linearCombination R v`.
 
-When `ω` is right-separating and `v` spans `N` over a field `K` (or spans `ℚ ⊗[ℤ] N` over `ℤ`),
-the kernel of `ε.mulVecLin` equals `LinearMap.ker V` and the rank of `ε` (over `K`, or of the
-rationalized matrix over `ℚ`) equals `Module.finrank K N` (respectively `Module.finrank ℤ N`). In
-particular, in rank two the rationalized Gram matrix has rank `2`.
+Over a commutative semiring, when `ω` is right-separating and `v` spans `N`, the kernel of
+`ε.mulVecLin` equals `LinearMap.ker V`. Over a commutative ring the rank of `ε` then equals
+`Module.finrank R N`. For an integral form and a family whose image spans `ℚ ⊗[ℤ] N` over `ℚ`,
+right separation gives the same integral kernel equality and the rational Gram matrix has rank
+`Module.finrank ℤ N`.
 
 ## Main results
 
 * `LinearMap.BilinForm.toMatrixAux_mulVec_apply`: `(ε *ᵥ x) i = ω (v i) (V x)`.
 * `LinearMap.BilinForm.ker_toMatrixAux_mulVecLin_eq_ker_linearCombination` and
-  `LinearMap.BilinForm.rank_toMatrixAux_eq_finrank`: kernel and rank of `ε` over a field.
+  `LinearMap.BilinForm.rank_toMatrixAux_eq_finrank`: kernel over a commutative semiring and rank
+  over a commutative ring.
 * `LinearMap.BilinForm.ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_int` and
   `LinearMap.BilinForm.rank_toMatrixAux_rat_eq_finrank`: kernel and rational rank of `ε` over `ℤ`.
 
@@ -48,64 +51,57 @@ namespace LinearMap.BilinForm
 
 /-- Multiplying the Gram matrix `ε_{i l} = ω (v i) (v l)` by `x` computes `ω (v i) (V x)`. -/
 @[simp]
-theorem toMatrixAux_mulVec_apply {R N ι : Type*} [CommRing R] [AddCommGroup N] [Module R N]
+theorem toMatrixAux_mulVec_apply {R N ι : Type*} [CommSemiring R] [AddCommMonoid N] [Module R N]
     [Fintype ι] (ω : LinearMap.BilinForm R N) (v : ι → N) (x : ι → R) (i : ι) :
     (BilinForm.toMatrixAux v ω *ᵥ x) i =
       ω (v i) (Fintype.linearCombination R v x) := by
   simp [Matrix.mulVec, dotProduct, Fintype.linearCombination_apply, mul_comm]
 
-section Field
-
-variable {K N ι : Type*} [Field K] [AddCommGroup N] [Module K N] [Fintype ι]
-
-/-- Over a field, if `ω` is right-separating and `v` spans `N`, then the kernel of the Gram
-matrix `ε` equals `ker V`. -/
-theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination {ω : LinearMap.BilinForm K N}
-    (hω : ω.SeparatingRight) {v : ι → N} (hspan : Submodule.span K (Set.range v) = ⊤) :
+/-- If `ω` is right-separating and `v` spans `N`, then the kernel of the Gram matrix `ε`
+equals `ker V`. -/
+theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination {R N ι : Type*}
+    [CommSemiring R] [AddCommMonoid N] [Module R N] [Fintype ι]
+    {ω : LinearMap.BilinForm R N} (hω : ω.SeparatingRight) {v : ι → N}
+    (hspan : Submodule.span R (Set.range v) = ⊤) :
     LinearMap.ker (BilinForm.toMatrixAux v ω).mulVecLin =
-      LinearMap.ker (Fintype.linearCombination K v) := by
+      LinearMap.ker (Fintype.linearCombination R v) := by
   ext x
   simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply]
   constructor
   · intro hx
-    refine hω _ fun u ↦ ?_
-    have hu : u ∈ Submodule.span K (Set.range v) := hspan ▸ Submodule.mem_top
-    induction hu using Submodule.span_induction with
-    | mem w hw =>
-      obtain ⟨i, rfl⟩ := hw
-      simpa using congrFun hx i
-    | zero => simp
-    | add a b _ _ ha hb => simp [ha, hb]
-    | smul c a _ ha => simp [ha]
+    apply LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hω
+    exact LinearMap.ext_on_range hspan fun i ↦ by simpa using congrFun hx i
   · intro hx
     ext i
     simp [hx]
 
-omit [Fintype ι] in
-/-- Over a field, if `ω` is right-separating and `v` spans `N`, then the Gram matrix `ε` has
-rank equal to `finrank K N`. -/
-theorem rank_toMatrixAux_eq_finrank [Finite ι]
-    {ω : LinearMap.BilinForm K N} (hω : ω.SeparatingRight) {v : ι → N}
-    (hspan : Submodule.span K (Set.range v) = ⊤) :
-    (BilinForm.toMatrixAux v ω).rank = Module.finrank K N := by
+/-- Over a commutative ring, if `ω` is right-separating and `v` spans `N`, then the Gram matrix
+`ε` has rank equal to `finrank R N`. -/
+theorem rank_toMatrixAux_eq_finrank {R N ι : Type*}
+    [CommRing R] [AddCommGroup N] [Module R N] [Finite ι]
+    {ω : LinearMap.BilinForm R N} (hω : ω.SeparatingRight) {v : ι → N}
+    (hspan : Submodule.span R (Set.range v) = ⊤) :
+    (BilinForm.toMatrixAux v ω).rank = Module.finrank R N := by
   have := Fintype.ofFinite ι
-  have hrange : LinearMap.range (Fintype.linearCombination K v) = ⊤ := by
-    rw [Fintype.range_linearCombination, hspan]
-  have h1 := (BilinForm.toMatrixAux v ω).mulVecLin.finrank_range_add_finrank_ker
-  have h2 := (Fintype.linearCombination K v).finrank_range_add_finrank_ker
-  rw [Matrix.finrank_range_mulVecLin, ker_toMatrixAux_mulVecLin_eq_ker_linearCombination hω hspan]
-    at h1
-  rw [hrange, finrank_top] at h2
-  omega
-
-end Field
+  let eval : N →ₗ[R] (ι → R) := LinearMap.pi fun i ↦ ω (v i)
+  have heval : (BilinForm.toMatrixAux v ω).mulVecLin =
+      eval.comp (Fintype.linearCombination R v) := by
+    ext x i
+    simp [eval]
+  have hinj : Function.Injective eval := by
+    intro x y h
+    apply hω.flip_injective
+    exact LinearMap.ext_on_range hspan fun i ↦ by simpa [eval] using congrFun h i
+  rw [← Matrix.finrank_range_mulVecLin, heval, LinearMap.range_comp_of_range_eq_top,
+    LinearMap.finrank_range_of_inj hinj]
+  rw [Fintype.range_linearCombination, hspan]
 
 section Int
 
 variable {N ι : Type*} [AddCommGroup N] [Fintype ι]
 
-/-- Over `ℤ`, if `ω` is right-separating and `v` spans `ℚ ⊗[ℤ] N`, then the kernel of the Gram
-matrix `ε` equals `ker V`. -/
+/-- Over `ℤ`, if `ω` is right-separating and the image of `v` spans `ℚ ⊗[ℤ] N` over `ℚ`,
+then the kernel of the Gram matrix `ε` equals `ker V`. -/
 theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_int {ω : LinearMap.BilinForm ℤ N}
     (hω : ω.SeparatingRight) {v : ι → N}
     (hspan : Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) = ⊤) :
@@ -116,31 +112,33 @@ theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_int {ω : LinearMap.B
   constructor
   · intro hx
     refine hω _ fun u ↦ Int.cast_injective (α := ℚ) ?_
+    let vQ : ι → ℚ ⊗[ℤ] N := fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i
+    let xQ : ι → ℚ := fun i ↦ x i
+    have hV : Fintype.linearCombination ℚ vQ xQ =
+        (1 : ℚ) ⊗ₜ[ℤ] Fintype.linearCombination ℤ v x :=
+      Fintype.linearCombination_intCast (TensorProduct.mk ℤ ℚ N 1).toAddMonoidHom v x
+    have hωQ : (ω.baseChange ℚ).SeparatingRight :=
+      hω.baseChange_of_isLocalization ℚ (nonZeroDivisors ℤ)
+    have hmem : xQ ∈ LinearMap.ker (BilinForm.toMatrixAux vQ (ω.baseChange ℚ)).mulVecLin := by
+      rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]
+      funext i
+      have hi : ω (v i) (Fintype.linearCombination ℤ v x) = 0 := by
+        simpa using congrFun hx i
+      simp [vQ, hV, LinearMap.BilinForm.baseChange_tmul, hi]
+    rw [ker_toMatrixAux_mulVecLin_eq_ker_linearCombination hωQ hspan,
+      LinearMap.mem_ker, hV] at hmem
     have hu : (ω.baseChange ℚ) ((1 : ℚ) ⊗ₜ[ℤ] u)
         ((1 : ℚ) ⊗ₜ[ℤ] Fintype.linearCombination ℤ v x) = 0 := by
-      have hq : ∀ y ∈ Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i),
-          (ω.baseChange ℚ) y ((1 : ℚ) ⊗ₜ[ℤ] Fintype.linearCombination ℤ v x) = 0 := by
-        intro y hy
-        induction hy using Submodule.span_induction with
-        | mem w hw =>
-          obtain ⟨i, rfl⟩ := hw
-          rw [LinearMap.BilinForm.baseChange_tmul]
-          have hi : ω (v i) (Fintype.linearCombination ℤ v x) = 0 := by
-            simpa using congrFun hx i
-          simp [hi]
-        | zero => simp
-        | add a b _ _ ha hb => simp [ha, hb]
-        | smul c a _ ha => simp [ha]
-      exact hq _ (hspan ▸ Submodule.mem_top)
+      rw [hmem, map_zero]
     simpa [LinearMap.BilinForm.baseChange_tmul] using hu
   · intro hx
     ext i
     simp [hx]
 
 omit [Fintype ι] in
-/-- Over `ℤ`, if `ω` is right-separating and `v` spans `ℚ ⊗[ℤ] N`, then the rational Gram matrix
-`ε` has rank equal to `finrank ℤ N`. -/
-theorem rank_toMatrixAux_rat_eq_finrank [Finite ι] [Module.Free ℤ N]
+/-- If `ω` is right-separating and the image of `v` spans `ℚ ⊗[ℤ] N` over `ℚ`, then the
+rational Gram matrix has rank equal to `finrank ℤ N`. -/
+theorem rank_toMatrixAux_rat_eq_finrank [Finite ι]
     {ω : LinearMap.BilinForm ℤ N} (hω : ω.SeparatingRight) {v : ι → N}
     (hspan : Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) = ⊤) :
     ((BilinForm.toMatrixAux v ω).map (Int.castRingHom ℚ)).rank = Module.finrank ℤ N := by
@@ -152,7 +150,7 @@ theorem rank_toMatrixAux_rat_eq_finrank [Finite ι] [Module.Free ℤ N]
         BilinForm.toMatrixAux (fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) (ω.baseChange ℚ) := by
     ext a b
     simp [LinearMap.BilinForm.baseChange_tmul]
-  rw [hmat, rank_toMatrixAux_eq_finrank hωQ hspan, Module.finrank_baseChange]
+  rw [hmat, rank_toMatrixAux_eq_finrank hωQ hspan, (TensorProduct.isBaseChange ℤ N ℚ).finrank_eq]
 
 end Int
 

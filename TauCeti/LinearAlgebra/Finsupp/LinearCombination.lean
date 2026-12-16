@@ -346,6 +346,8 @@ theorem Fintype.bijective_linearCombination_comp_equiv_iff (e : κ ≃ ι) {v : 
 
 /-- Membership in `ker (Fintype.linearCombination R v)` is invariant under precomposition by an
 equivalence of index types. -/
+-- Normalize reindexing before `LinearMap.mem_ker` turns membership into an equation.
+@[simp high]
 theorem Fintype.comp_mem_ker_linearCombination_iff (e : κ ≃ ι) (v : ι → M) (x : ι → R) :
     x ∘ e ∈ LinearMap.ker (Fintype.linearCombination R (v ∘ e)) ↔
       x ∈ LinearMap.ker (Fintype.linearCombination R v) := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.LinearAlgebra.BilinearForm.OrderedForm
+public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
@@ -14,7 +15,6 @@ import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Kernel integral lattices for ordered bilinear forms
@@ -24,12 +24,15 @@ with an alternating bilinear form `ω`, the ordered form `ω.orderedForm v` rest
 symmetric integral bilinear form on `ker V`, where `V = Fintype.linearCombination ℤ v`. Its
 rationalization `ω.orderedFormLattice hω v` is an integral lattice in `ℚ ⊗[ℤ] ker V`.
 
-This file characterizes the ambient rational form, carrier, carrier equivalence, and `ℤ`-rank of
-`ω.orderedFormLattice hω v` (in particular `#ι - 2` when `N` has rank two and `v` spans
-`ℚ ⊗[ℤ] N`), constructs lattice isometries induced by order-compatible index equivalences and
-cyclic rotations (`finRotate`), and proves that `ω.orderedFormLattice hω v` is an even lattice
-whenever `N` has rank two, `ω` takes an odd value on a basis pair, and no `v i` is divisible by
-`2`.
+This file characterizes the ambient rational form, carrier, and carrier equivalence of
+`ω.orderedFormLattice hω v` and shows that its `ℤ`-rank equals that of `ker V`. Combining this
+equality with `Fintype.finrank_ker_linearCombination_int` in
+`TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker` gives rank `#ι - 2` when `N` has rank two
+and the image of `v` spans `ℚ ⊗[ℤ] N` over `ℚ`.
+
+Order-compatible index equivalences and cyclic rotations (`finRotate`) induce lattice isometries.
+The lattice is even whenever `N` has rank two, `ω` takes an odd value on a basis pair, and no
+`v i` is divisible by `2`.
 
 ## Main definitions
 
@@ -159,6 +162,21 @@ private noncomputable def orderedFormLatticeIsometryAux {κ : Type*} [Fintype κ
       have h := (hform z_x.val z_y.val z_x.property z_y.property).symm
       simpa [z_x, z_y, Function.comp_assoc] using h
 
+private theorem orderedFormLatticeIsometryAux_apply {κ : Type*} [Fintype κ] [LinearOrder κ]
+    (ω : LinearMap.BilinForm ℤ N) (hω : ω.IsAlt) (v : ι → N) (e : κ ≃ ι)
+    (hform : ∀ x y : ι → ℤ,
+      x ∈ LinearMap.ker (Fintype.linearCombination ℤ v) →
+      y ∈ LinearMap.ker (Fintype.linearCombination ℤ v) →
+      ω.orderedForm (v ∘ e) (x ∘ e) (y ∘ e) = ω.orderedForm v x y)
+    (z : ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ (v ∘ e))) :
+    orderedFormLatticeIsometryAux ω hω v e hform z =
+      LinearEquiv.baseChange ℤ ℚ _ _ (Fintype.kerLinearCombinationCompEquiv ℤ e v) z := by
+  rw [orderedFormLatticeIsometryAux, Isometry.ofCarrierEquiv_apply]
+  symm
+  refine LinearEquiv.congr_fun (LinearEquiv.eq_extendOfIsFullLattice _ _ fun t ↦ ?_) z
+  obtain ⟨x, rfl⟩ := (ω.orderedFormLatticeCarrierEquiv hω (v ∘ e)).surjective t
+  simp
+
 /-- An index equivalence preserving the order of pairs with nonzero `ω`-pairing induces a
 lattice isometry between the corresponding ordered-form lattices. -/
 noncomputable def orderedFormLatticeIsometryOfEquiv {κ : Type*} [Fintype κ] [LinearOrder κ]
@@ -177,6 +195,28 @@ noncomputable def orderedFormLatticeIsometryOfFinRotate {m : ℕ} (ω : LinearMa
       (ω.orderedFormLattice hω v) :=
   orderedFormLatticeIsometryAux ω hω v (finRotate m ^ k)
     fun _ _ hx hy ↦ orderedForm_comp_finRotate_pow_of_mem_ker ω v k hx hy
+
+/-- The ambient action of the lattice isometry induced by an index equivalence is the
+rational base change of the kernel reindexing equivalence. -/
+@[simp]
+theorem orderedFormLatticeIsometryOfEquiv_apply {κ : Type*} [Fintype κ] [LinearOrder κ]
+    (ω : LinearMap.BilinForm ℤ N) (hω : ω.IsAlt) (v : ι → N) (e : κ ≃ ι)
+    (he : ∀ i l, ω (v (e i)) (v (e l)) ≠ 0 → (i < l ↔ e i < e l))
+    (z : ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ (v ∘ e))) :
+    ω.orderedFormLatticeIsometryOfEquiv hω v e he z =
+      LinearEquiv.baseChange ℤ ℚ _ _ (Fintype.kerLinearCombinationCompEquiv ℤ e v) z :=
+  orderedFormLatticeIsometryAux_apply ω hω v e _ z
+
+/-- The ambient action of the lattice isometry induced by a cyclic rotation is the rational
+base change of the corresponding kernel reindexing equivalence. -/
+@[simp]
+theorem orderedFormLatticeIsometryOfFinRotate_apply {m : ℕ} (ω : LinearMap.BilinForm ℤ N)
+    (hω : ω.IsAlt) (v : Fin m → N) (k : ℕ)
+    (z : ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ (v ∘ ⇑(finRotate m ^ k)))) :
+    ω.orderedFormLatticeIsometryOfFinRotate hω v k z =
+      LinearEquiv.baseChange ℤ ℚ _ _
+        (Fintype.kerLinearCombinationCompEquiv ℤ (finRotate m ^ k) v) z :=
+  orderedFormLatticeIsometryAux_apply ω hω v (finRotate m ^ k) _ z
 
 @[simp]
 theorem orderedFormLatticeCarrierEquiv_symm_orderedFormLatticeIsometryOfEquiv

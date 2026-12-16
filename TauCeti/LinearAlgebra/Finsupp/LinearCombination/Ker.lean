@@ -10,36 +10,32 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
-public import TauCeti.LinearAlgebra.Quotient.Basic
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.Flat.Localization
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Kernels of finite linear combinations
 
 Given a finite family `v : ι → N` of vectors in an `R`-module `N`, let
-`V = Fintype.linearCombination R v : (ι → R) →ₗ[R] N`. Whenever `N` is torsion-free over `R`,
-the quotient `(ι → R) ⧸ LinearMap.ker V` embeds into `N` and is therefore torsion-free (so
-`LinearMap.ker V` is saturated in `ι → R`).
+`V = Fintype.linearCombination R v : (ι → R) →ₗ[R] N`. Saturation for torsion-free `N` follows
+from the quotient torsion-freeness instance in `TauCeti.LinearAlgebra.Quotient.Basic`.
 
 Over a division ring `K`, if `v` spans `N`, then `LinearMap.ker V` has dimension
-`#ι - finrank K N`. Over `ℤ`, if `N` is finite free and the image of `v` in `ℚ ⊗[ℤ] N` spans
-`ℚ ⊗[ℤ] N`, then `LinearMap.ker V` has `ℤ`-rank `#ι - finrank ℤ N` (in particular `#ι - 2` when
-`N` has rank two).
+`#ι - finrank K N`. Over `ℤ`, if the image of `v` in `ℚ ⊗[ℤ] N` spans `ℚ ⊗[ℤ] N`, then
+`LinearMap.ker V` has `ℤ`-rank `#ι - finrank ℤ N` (in particular `#ι - 2` when `N` has rank two).
 
 ## Main results
 
-* `LinearMap.isTorsionFree_quotient_ker` gives torsion-freeness of `(ι → R) ⧸ ker V` when `N`
-  is torsion-free.
 * `Fintype.finrank_ker_linearCombination_field`: dimension of `ker V` for a spanning family over a
   division ring.
-* `Fintype.finrank_ker_linearCombination_int`: `ℤ`-rank of `ker V` when `v` spans `ℚ ⊗[ℤ] N`.
+* `Fintype.finrank_ker_linearCombination_int`: `ℤ`-rank of `ker V` when the image of `v` spans
+  `ℚ ⊗[ℤ] N` over `ℚ`.
 -/
 
 public section
@@ -69,36 +65,24 @@ section Int
 
 variable {N ι : Type*} [AddCommGroup N] [Fintype ι]
 
-/-- Over `ℤ`, if `v` spans `ℚ ⊗[ℤ] N`, then `ker V` has `ℤ`-rank `#ι - finrank ℤ N`. -/
-theorem finrank_ker_linearCombination_int [Module.Free ℤ N] [Module.Finite ℤ N] {v : ι → N}
+/-- If the image of `v` spans `ℚ ⊗[ℤ] N` over `ℚ`, then `ker V` has `ℤ`-rank
+`#ι - finrank ℤ N`. -/
+theorem finrank_ker_linearCombination_int {v : ι → N}
     (hspan : Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) = ⊤) :
     Module.finrank ℤ (LinearMap.ker (Fintype.linearCombination ℤ v)) =
       Fintype.card ι - Module.finrank ℤ N := by
-  have hspan_range :
-      Submodule.span ℚ (Set.range fun y : LinearMap.range (Fintype.linearCombination ℤ v) ↦
-        (1 : ℚ) ⊗ₜ[ℤ] (y : N)) = ⊤ := by
-    rw [eq_top_iff, ← hspan, Submodule.span_le]
+  let V := Fintype.linearCombination ℤ v
+  have htop : (LinearMap.range V).baseChange ℚ = ⊤ := by
+    rw [Submodule.baseChange_eq_span, eq_top_iff, ← hspan, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    refine Submodule.subset_span ⟨⟨v i, Fintype.range_linearCombination ℤ v ▸
-      Submodule.subset_span ⟨i, rfl⟩⟩, rfl⟩
-  let e : (LinearMap.range (Fintype.linearCombination ℤ v)).baseChange ℚ ≃ₗ[ℚ] ℚ ⊗[ℤ] N :=
-    LinearEquiv.ofTop _ (by
-      rw [Submodule.baseChange_eq_span, eq_top_iff, ← hspan_range, Submodule.span_le]
-      rintro _ ⟨y, rfl⟩
-      exact Submodule.subset_span ⟨y, y.property, rfl⟩)
-  have hfin_range :
-      Module.finrank ℤ (LinearMap.range (Fintype.linearCombination ℤ v)) = Module.finrank ℤ N := by
-    have h1 : Module.finrank ℤ (LinearMap.range (Fintype.linearCombination ℤ v)) ≤
-        Module.finrank ℤ N := Submodule.finrank_le _
-    have h3 : Module.finrank ℚ ((LinearMap.range (Fintype.linearCombination ℤ v)).baseChange ℚ) ≤
-        Module.finrank ℤ (LinearMap.range (Fintype.linearCombination ℤ v)) := by
-      have hle := LinearMap.finrank_range_le
-        ((LinearMap.range (Fintype.linearCombination ℤ v)).subtype.baseChange ℚ)
-      rwa [Module.finrank_baseChange] at hle
-    have h4 : Module.finrank ℚ ((LinearMap.range (Fintype.linearCombination ℤ v)).baseChange ℚ) =
-        Module.finrank ℤ N := by
-      rw [e.finrank_eq, Module.finrank_baseChange]
-    omega
+    exact Submodule.subset_span
+      ⟨v i, Fintype.range_linearCombination ℤ v ▸ Submodule.subset_span ⟨i, rfl⟩, rfl⟩
+  let : Module.Flat ℤ ℚ := IsLocalization.flat ℚ (nonZeroDivisors ℤ)
+  let e := (Submodule.toBaseChange.toLinearEquiv ℚ (LinearMap.range V)).trans
+    (LinearEquiv.ofTop _ htop)
+  have hfin_range : Module.finrank ℤ (LinearMap.range V) = Module.finrank ℤ N := by
+    rw [← (TensorProduct.isBaseChange ℤ (LinearMap.range V) ℚ).finrank_eq, e.finrank_eq,
+      (TensorProduct.isBaseChange ℤ N ℚ).finrank_eq]
   have hfn := (Fintype.linearCombination ℤ v).finrank_range_add_finrank_ker
   rw [Module.finrank_pi, hfin_range] at hfn
   omega
