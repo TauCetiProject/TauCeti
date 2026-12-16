@@ -536,7 +536,7 @@ theorem tendsto_of_tendsto_eLpNorm {I : Type*} {l : Filter I}
 
 section ToLpOfInterpolation
 
-variable {q : ℝ≥0∞} {θ : ℝ} {C : ℝ≥0}
+variable {q : ℝ≥0∞} {θ : ℝ} {C : ℝ≥0} [Fact (1 ≤ q)]
   {h : ∀ u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E)))),
     eLpNorm (⇑(prev _ u)) q mu ≤ C * ‖prev _ u‖ₑ ^ (1 - θ) * ‖weakFDeriv _ u‖ₑ ^ θ}
 
@@ -546,7 +546,8 @@ fields of the graph over `Lᵖ(E, F)` in `L^q`. -/
 private theorem memLp_prev_of_interpolation (hθ : θ ∈ Icc (0 : ℝ) 1)
     (u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E))))) :
     MemLp (⇑(prev _ u)) q mu :=
-  memLp_iff.2 ((h u).trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2
+    ((h u).trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
     (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) eNorm_ne_top))
     (ENNReal.rpow_lt_top_of_nonneg hθ.1 eNorm_ne_top)))
 
@@ -563,8 +564,6 @@ private theorem norm_toLp_prev_le_of_interpolation (hθ : θ ∈ Icc (0 : ℝ) 1
   rw [Lp.norm_toLp]
   simpa only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal,
     toReal_eNorm] using h'
-
-variable [Fact (1 ≤ q)]
 
 /-- **The embedding of the graph over `Lᵖ(E, F)` into `L^q(E, F)`** given by an interpolation
 inequality `‖u‖_q ≤ C ‖u‖_p ^ (1 - θ) ‖Du‖_p ^ θ` with `0 ≤ θ ≤ 1`. It does not change the field

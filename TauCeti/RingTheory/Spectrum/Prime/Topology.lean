@@ -47,7 +47,9 @@ An open subset of the prime spectrum of a commutative ring containing the zero l
 contained in the Jacobson radical is the whole spectrum: every prime ideal is contained in a
 maximal ideal, which is a point of that zero locus, and an open set contains every point that
 specializes to one of its points. For the maximal ideal of a local ring, whose zero locus is the
-closed point, this is Mathlib's `IsLocalRing.closedPoint_mem_iff`.
+closed point, this is Mathlib's `IsLocalRing.closedPoint_mem_iff`. More generally, for a closed
+map `f : X → Spec R`, every point of `X` specializes to a point lying over that zero locus
+(`IsClosedMap.exists_specializes_le_asIdeal`), since closed maps lift specializations.
 
 For a localization away from `r`, `PrimeSpectrum` is preconnected precisely when the basic open
 set `D(r)` is preconnected. The set of all prime ideals that do not contain a subset `s` is the
@@ -221,6 +223,19 @@ theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
   simpa only [ciSup_const, Set.range_const, Ideal.span_singleton_eq_top] using
     iSup_basicOpen_eq_top_iff (f := fun _ : Unit ↦ f)
 
+/-- **Specialization into the locus over the Jacobson radical.** Let `f : X → Spec S` be a closed
+map and `J` an ideal of `S` contained in the Jacobson radical. Every point of `X` specializes to a
+point whose image lies in `V(J)`. -/
+theorem _root_.IsClosedMap.exists_specializes_le_asIdeal {S : Type*} [CommRing S] {X : Type*}
+    [TopologicalSpace X] {f : X → PrimeSpectrum S} (hf : IsClosedMap f) {J : Ideal S}
+    (hJ : J ≤ Ring.jacobson S) (x : X) : ∃ y, x ⤳ y ∧ J ≤ (f y).asIdeal := by
+  obtain ⟨m, hm, hxm⟩ := (f x).asIdeal.exists_le_maximal (f x).isPrime.ne_top
+  obtain ⟨y, hxy, hy⟩ := hf.specializingMap
+    ((le_iff_specializes _ (⟨m, hm.isPrime⟩ : PrimeSpectrum S)).mp hxm)
+  refine ⟨y, hxy, ?_⟩
+  rw [hy]
+  exact hJ.trans (Ring.jacobson_le_of_isMaximal m)
+
 /-- For an ideal `I` of a commutative ring `S` contained in the Jacobson radical of `S`, an open
 subset of the prime spectrum of `S` contains the zero locus of `I` exactly when it is the whole
 spectrum. -/
@@ -229,13 +244,9 @@ theorem zeroLocus_subset_iff_eq_top_of_le_jacobson {S : Type*} [CommRing S] {I :
     zeroLocus (I : Set S) ⊆ U ↔ U = ⊤ := by
   refine ⟨fun hU ↦ TopologicalSpace.Opens.coe_eq_univ.mp (Set.eq_univ_of_forall fun x ↦ ?_),
     fun hU ↦ ?_⟩
-  · -- `x` specializes to a closed point: a maximal ideal `m` containing the prime ideal `x`
-    obtain ⟨m, hm, hxm⟩ := x.asIdeal.exists_le_maximal x.isPrime.ne_top
-    refine ((le_iff_specializes x ⟨m, hm.isPrime⟩).mp ((asIdeal_le_asIdeal _ _).mp hxm)).mem_open
-      U.isOpen (hU ?_)
-    -- a maximal ideal contains the Jacobson radical, so `m` is a point of `V(I)`
-    rw [mem_zeroLocus, SetLike.coe_subset_coe]
-    exact hI.trans (Ring.jacobson_le_of_isMaximal m)
+  · -- `x` specializes to a point `y` of `V(I)`
+    obtain ⟨y, hxy, hy⟩ := IsClosedMap.id.exists_specializes_le_asIdeal hI x
+    exact hxy.mem_open U.isOpen (hU ((mem_zeroLocus _ _).2 hy))
   · rw [hU, TopologicalSpace.Opens.coe_top]
     exact Set.subset_univ _
 

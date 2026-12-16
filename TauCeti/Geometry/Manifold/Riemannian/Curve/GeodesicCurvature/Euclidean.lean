@@ -8,6 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Curve.GeodesicCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Circle
+public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!

@@ -211,6 +211,33 @@ theorem chartTangentHom_eq_iff (hφ : φ ∈ IsManifold.maximalAtlas J 1 X)
     ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.apply_symm_apply] using
       DFunLike.congr_fun h ((NormedSpace.fromTangentSpace (𝕜 := 𝕜) z) (L₁.symm ξ))
 
+/-- **Reading a coordinate family back along `u`.** For charts `φ` and `ψ` of the `C¹` maximal
+atlases and `G : E → E →L[𝕜] F`, the family `x ↦ dψ⁻¹ ∘ G (φ x) ∘ dφ_x` along `u` has coordinate
+expression `G` in `φ` and `ψ`, at every point of the target of `φ.extend J` that `u` maps into the
+source of `ψ`. -/
+theorem chartTangentHom_mfderivWithin_extend_symm_comp (hφ : φ ∈ IsManifold.maximalAtlas J 1 X)
+    (hψ : ψ ∈ IsManifold.maximalAtlas I 1 M) (G : E → E →L[𝕜] F) {z : E}
+    (hz : z ∈ (φ.extend J).target) (hy : u ((φ.extend J).symm z) ∈ ψ.source) :
+    chartTangentHom J I φ ψ u (fun x ↦ mfderivWithin 𝓘(𝕜, F) I (ψ.extend I).symm (range I)
+      (ψ.extend I (u x)) ∘L G (φ.extend J x) ∘L mvfderiv J (φ.extend J) x) z = G z := by
+  set x := (φ.extend J).symm z
+  -- The two chart derivatives cancel against their inverses, in the source and in the target.
+  have h1 (v : E) : mvfderiv J (φ.extend J) x
+      (mfderivWithin 𝓘(𝕜, E) J (φ.extend J).symm (range J) z v) = v :=
+    congrArg (· v) (mfderiv_extend_comp_mfderivWithin_extend_symm hφ hz)
+  have h2 (w : F) : mvfderiv I (ψ.extend I) (u x)
+      (mfderivWithin 𝓘(𝕜, F) I (ψ.extend I).symm (range I) (ψ.extend I (u x)) w) = w :=
+    congrArg (· w) (mfderiv_extend_comp_mfderivWithin_extend_symm' hψ
+      (by rwa [ψ.extend_source] : u x ∈ (ψ.extend I).source))
+  ext v
+  -- `ContinuousLinearMap.comp_apply` does not fire on `chartTangentHom_apply`: the maps in the
+  -- composition land in tangent spaces at different points, which agree with `E` and `F` only by
+  -- the definition of `TangentSpace`, so the application is unfolded by `change`.
+  change mvfderiv I (ψ.extend I) (u x) (mfderivWithin 𝓘(𝕜, F) I (ψ.extend I).symm (range I)
+    (ψ.extend I (u x)) (G (φ.extend J x) (mvfderiv J (φ.extend J) x
+      (mfderivWithin 𝓘(𝕜, E) J (φ.extend J).symm (range J) z v)))) = G z v
+  rw [h1, h2, (φ.extend J).right_inv hz]
+
 /-- In preferred charts, `chartTangentHom` agrees with `ContinuousLinearMap.inCoordinates`. -/
 theorem chartTangentHom_chartAt_eq_inCoordinates [IsManifold J 1 X] [IsManifold I 1 M]
     (du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)) {x₀ x : X} {y₀ : M}

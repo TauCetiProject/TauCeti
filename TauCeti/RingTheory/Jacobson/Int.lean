@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Jacobson.Ring
 public import TauCeti.RingTheory.Jacobson.DimensionLEOne
 
+import Mathlib.Algebra.CharP.Quotient
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.RingTheory.Jacobson.FiniteType
@@ -16,7 +17,8 @@ import TauCeti.RingTheory.Jacobson.FiniteType
 # Residue fields of finite-type algebras over the integers
 
 The integers are a Jacobson ring (`Int.instIsJacobsonRing`). Consequently, maximal ideals of
-finitely generated algebras over the integers have finite residue fields.
+finitely generated algebras over the integers have finite residue fields, and so contain a prime
+number.
 -/
 
 public section
@@ -34,3 +36,13 @@ theorem Ideal.finite_quotient_of_isMaximal_of_finiteType_int {A : Type*} [CommRi
   have : Module.Finite ℤ (A ⧸ P) := finite_of_finite_type_of_isJacobsonRing ℤ (A ⧸ P)
   have : Module.Finite (ℤ ⧸ P.under ℤ) (A ⧸ P) := .of_restrictScalars_finite ℤ _ _
   exact Module.finite_of_finite (ℤ ⧸ P.under ℤ)
+
+/-- Every maximal ideal of a finite-type `ℤ`-algebra contains a prime number. -/
+theorem Ideal.exists_prime_natCast_mem_of_isMaximal_of_finiteType_int {A : Type*} [CommRing A]
+    [Algebra ℤ A] [Algebra.FiniteType ℤ A] (P : Ideal A) [P.IsMaximal] :
+    ∃ p : ℕ, p.Prime ∧ (p : A) ∈ P := by
+  -- The residue field is finite, so its characteristic is a prime number.
+  have := P.finite_quotient_of_isMaximal_of_finiteType_int
+  have hp := CharP.char_ne_zero_of_finite (A ⧸ P) (ringChar (A ⧸ P))
+  exact ⟨ringChar (A ⧸ P), (CharP.char_is_prime_or_zero (A ⧸ P) _).resolve_right hp,
+    Ideal.natCast_mem_of_charP_quotient _ P⟩

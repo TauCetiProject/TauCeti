@@ -16,6 +16,9 @@ The symmetrized Cartan matrix with entries `dᵢ aᵢⱼ` gives the integral for
 braiding between homogeneous degrees in Lusztig's half algebra. Its square norms are even,
 and its evaluation on nonnegative degrees is a weighted sum of simple-coroot pairings.
 
+`TauCeti.SymmetrizableDatum.corootPairing` evaluates a simple coroot on `Λ - β`, for a dominant
+weight `Λ` and a positive root-lattice element `β`.
+
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
@@ -69,5 +72,45 @@ theorem finsuppBilinForm_symmetrizedMatrix_mapRange_natCast (μ ν : I →₀ �
       rw [Matrix.finsuppBilinForm_single_single]
       simp [Finsupp.weight_single]
       ring
+
+/-- The value `⟨hᵢ, Λ - β⟩ = Λᵢ - ∑ⱼ aᵢⱼ βⱼ` of the coroot `hᵢ` on the weight `Λ - β`, for a
+dominant weight `Λ : I → ℕ` and `β` in the positive root lattice. -/
+def corootPairing (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) : ℤ :=
+  Λ i - β.sum fun j b ↦ A.cartan i j * b
+
+/-- Unfold `⟨hᵢ, Λ - β⟩`. -/
+theorem corootPairing_def (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) :
+    A.corootPairing Λ β i = Λ i - β.sum fun j b ↦ A.cartan i j * b :=
+  (rfl)
+
+/-- On the highest weight, `⟨hᵢ, Λ⟩ = Λᵢ`. -/
+@[simp]
+theorem corootPairing_zero (Λ : I → ℕ) (i : I) : A.corootPairing Λ 0 i = Λ i := by
+  simp [corootPairing_def]
+
+/-- Removing `β'` from the weight lowers `⟨hᵢ, Λ - β⟩` by `⟨hᵢ, β'⟩`. -/
+theorem corootPairing_add (Λ : I → ℕ) (β β' : I →₀ ℕ) (i : I) :
+    A.corootPairing Λ (β + β') i =
+      A.corootPairing Λ β i - β'.sum fun j b ↦ A.cartan i j * b := by
+  rw [corootPairing_def, corootPairing_def,
+    Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by push_cast; ring]
+  ring
+
+/-- Adding `m` copies of the simple root indexed by `j` lowers `⟨hᵢ, Λ - β⟩` by `aᵢⱼ m`. -/
+@[simp]
+theorem corootPairing_add_single (Λ : I → ℕ) (β : I →₀ ℕ) (i j : I) (m : ℕ) :
+    A.corootPairing Λ (β + Finsupp.single j m) i = A.corootPairing Λ β i - A.cartan i j * m := by
+  simp [corootPairing_add]
+
+/-- The shifts `dᵢ(m(1 - ⟨hᵢ, Λ - β⟩) + 2 binom(m, 2))` are additive along `β`: the shift for
+`β + mαᵢ` and `1`, plus the shift for `β` and `m`, is the shift for `β` and `m + 1`. -/
+theorem symmetrizer_mul_add_symmetrizer_mul (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) (m : ℕ) :
+    (A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i) +
+        (A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2) =
+      (A.symmetrizer i : ℤ) *
+        (((m + 1 : ℕ) : ℤ) * (1 - A.corootPairing Λ β i) + 2 * (m + 1).choose 2) := by
+  rw [corootPairing_add_single, cartan_apply_self, Nat.choose_succ_succ', Nat.choose_one_right]
+  push_cast
+  ring
 
 end TauCeti.SymmetrizableDatum

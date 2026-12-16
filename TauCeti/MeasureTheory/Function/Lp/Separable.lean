@@ -83,7 +83,7 @@ theorem separableSpace_of_separableSpace_Lp [Fact (1 ≤ p)] [SeparableSpace (Lp
     refine ⟨fun c ↦ (memLp_top_const c).toLp _, 1, one_ne_zero, fun a b ↦ ?_⟩
     simp only [dist_eq_norm, ← MemLp.toLp_sub, Lp.norm_toLp, NNReal.coe_one, one_mul, Pi.sub_def]
     simp [eLpNorm_const _ ENNReal.top_ne_zero hμ]
-  · obtain ⟨-, s, hs, hμs0, hμs⟩ := (nontrivial_Lp_iff (E := ℝ) (μ := μ) hp0 hp).1 inferInstance
+  · obtain ⟨-, s, hs, hμs0, hμs⟩ := (nontrivial_Lp_iff (E := ℝ) (μ := μ) hp).1 inferInstance
     have hC : 0 < μ.real s ^ (1 / p.toReal) :=
       Real.rpow_pos_of_pos (measureReal_nonneg.lt_of_ne' ((measureReal_ne_zero_iff hμs).2 hμs0)) _
     refine ⟨indicatorConstLp p hs hμs, Real.toNNReal _, (Real.toNNReal_pos.2 hC).ne',
@@ -116,8 +116,7 @@ theorem isSeparable_of_separableSpace_Lp [Fact (1 ≤ p)] [Nontrivial E]
 separable exactly when `E` is separable and the measure `μ` is separable. -/
 theorem separableSpace_Lp_iff [Fact (1 ≤ p)] (hp : p ≠ ∞) [Nontrivial (Lp E p μ)] :
     SeparableSpace (Lp E p μ) ↔ SeparableSpace E ∧ IsSeparable μ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have := ((nontrivial_Lp_iff (E := E) (μ := μ) hp0 hp).1 inferInstance).1
+  have := ((nontrivial_Lp_iff (E := E) (μ := μ) hp).1 inferInstance).1
   have := nontrivial_Lp_real_of_nontrivial_Lp E p μ
   constructor
   · intro _

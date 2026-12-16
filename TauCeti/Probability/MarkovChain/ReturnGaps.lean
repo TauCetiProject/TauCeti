@@ -46,7 +46,7 @@ omit [Countable α] in
 /-- Every gap of a recurrent chain is an excursion length plus the final return step. -/
 private theorem ae_returnGap_eq_length_excursion_add_one
     (ha : markovChainLaw (Measure.dirac a) κ
-      {x | hittingAfter (fun n x => x n) {a} 1 x ≠ ⊤} = 1) :
+      {x | Function.hittingAfter x {a} 1 ≠ ⊤} = 1) :
     ∀ᵐ x ∂markovChainLaw (Measure.dirac a) κ, ∀ k,
       returnGap (fun n x => x n) a k x = (excursion x a k).length + 1 := by
   filter_upwards [κ.ae_infinite_setOf_eq_markovChainLaw_dirac ha] with x hx k
@@ -55,7 +55,7 @@ private theorem ae_returnGap_eq_length_excursion_add_one
 /-- The successive return gaps of a recurrent chain are independent. -/
 theorem iIndepFun_returnGap
     (ha : markovChainLaw (Measure.dirac a) κ
-      {x | hittingAfter (fun n x => x n) {a} 1 x ≠ ⊤} = 1) :
+      {x | Function.hittingAfter x {a} 1 ≠ ⊤} = 1) :
     ProbabilityTheory.iIndepFun (returnGap (fun n (x : ℕ → α) => x n) a)
       (markovChainLaw (Measure.dirac a) κ) := by
   have hret := κ.ae_infinite_setOf_eq_markovChainLaw_dirac ha
@@ -69,7 +69,7 @@ theorem iIndepFun_returnGap
 /-- Every return gap has the law of an excursion length plus one. -/
 theorem hasLaw_returnGap
     (ha : markovChainLaw (Measure.dirac a) κ
-      {x | hittingAfter (fun n x => x n) {a} 1 x ≠ ⊤} = 1) (k : ℕ) :
+      {x | Function.hittingAfter x {a} 1 ≠ ⊤} = 1) (k : ℕ) :
     HasLaw (returnGap (fun n (x : ℕ → α) => x n) a k)
       ((excursionLaw κ a).map fun e => e.length + 1)
       (markovChainLaw (Measure.dirac a) κ) := by
@@ -98,7 +98,7 @@ infinite product of the excursion-length-plus-one law. -/
 theorem returnGap_infinitePi
     (hX : HasLaw (fun ω n => X n ω) (markovChainLaw (Measure.dirac a) κ) P)
     (ha : markovChainLaw (Measure.dirac a) κ
-      {x | hittingAfter (fun n x => x n) {a} 1 x ≠ ⊤} = 1) :
+      {x | Function.hittingAfter x {a} 1 ≠ ⊤} = 1) :
     HasLaw (fun ω k => returnGap X a k ω)
       (Measure.infinitePi fun _ : ℕ => (excursionLaw κ a).map fun e => e.length + 1) P := by
   have hgap := (κ.iIndepFun_returnGap ha).hasLaw_infinitePi
@@ -112,21 +112,21 @@ first-return law, with infinity retained in that law's codomain. -/
 theorem natCast_returnGap_map_hittingAfter
     (hX : HasLaw (fun ω n => X n ω) (markovChainLaw (Measure.dirac a) κ) P)
     (ha : markovChainLaw (Measure.dirac a) κ
-      {x | hittingAfter (fun n x => x n) {a} 1 x ≠ ⊤} = 1) (k : ℕ) :
+      {x | Function.hittingAfter x {a} 1 ≠ ⊤} = 1) (k : ℕ) :
     HasLaw (fun ω => (returnGap X a k ω : WithTop ℕ))
       ((markovChainLaw (Measure.dirac a) κ).map
-        (hittingAfter (fun n x => x n) {a} 1)) P := by
+        (fun ω ↦ Function.hittingAfter ω {a} 1)) P := by
   have hret := κ.ae_infinite_setOf_eq_markovChainLaw_dirac ha
   have h0 : (fun x : ℕ → α => (returnGap (fun n x => x n) a 0 x : WithTop ℕ)) =ᵐ[
-      markovChainLaw (Measure.dirac a) κ] hittingAfter (fun n x => x n) {a} 1 := by
+      markovChainLaw (Measure.dirac a) κ] (fun ω ↦ Function.hittingAfter ω {a} 1) := by
     filter_upwards [hret, markovChainLaw_dirac_ae_apply_zero κ a] with x hx hx0
-    rw [← successiveVisit_one_eq_hittingAfter_of_zero hx0,
+    rw [← successiveVisit_one_eq_hittingAfter_of_zero (X := fun n (x : ℕ → α) => x n) hx0,
       successiveVisit_eq_sum_returnGap (exists_visitCount_of_infinite hx 1) hx0]
     simp
   have heq : (markovChainLaw (Measure.dirac a) κ).map
       (fun x => (returnGap (fun n x => x n) a 0 x : WithTop ℕ)) =
       (markovChainLaw (Measure.dirac a) κ).map
-        (hittingAfter (fun n x => x n) {a} 1) := Measure.map_congr h0
+        (fun ω ↦ Function.hittingAfter ω {a} 1) := Measure.map_congr h0
   have hcast : Measurable (fun n : ℕ => (n : WithTop ℕ)) := Measurable.of_discrete
   have hfirst := (hasLaw_map hcast.aemeasurable).comp (κ.hasLaw_returnGap ha 0)
   have hk := (hasLaw_map hcast.aemeasurable).comp (κ.hasLaw_returnGap ha k)

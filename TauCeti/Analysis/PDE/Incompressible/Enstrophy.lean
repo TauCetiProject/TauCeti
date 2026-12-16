@@ -166,7 +166,7 @@ theorem memLp_apply_and_sq_le_of_mem_graph (hE : finrank ℝ E = 3)
     have := (Lp.memLp U).eLpNorm_ne_top
     have := hV₂.eLpNorm_ne_top
     finiteness
-  refine ⟨memLp_iff.2 (hB.trans_lt hfin.lt_top), ?_⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (hB.trans_lt hfin.lt_top), ?_⟩
   have hN := ENNReal.toReal_mono hfin hB
   simp only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal,
     ENNReal.toReal_ofNat] at hN
@@ -255,8 +255,8 @@ theorem memLp_apply_and_sq_le_of_mem_graph_of_finrank_eq_two (hE : finrank ℝ E
     have := (Lp.memLp U).eLpNorm_ne_top
     have := (Lp.memLp L).eLpNorm_ne_top
     finiteness
-  refine ⟨memLp_iff.2 ((ENNReal.pow_lt_top_iff.1 (hle.trans_lt hfin.lt_top)).resolve_right
-    two_ne_zero), ?_⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+    ((ENNReal.pow_lt_top_iff.1 (hle.trans_lt hfin.lt_top)).resolve_right two_ne_zero), ?_⟩
   have hN := ENNReal.toReal_mono hfin hle
   simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofNat, ← Lp.norm_def]
     using hN

@@ -178,7 +178,7 @@ scales additive Haar measure on `ι → A` by the product of the factors by whic
 additive Haar measure on `A`. -/
 @[simp]
 theorem distribHaarChar_diagGL (d : ι → Aˣ) :
-    distribHaarChar (ι → A) (TauCeti.diagGL d) = ∏ i, distribHaarChar A (d i) := by
+    distribHaarChar (ι → A) (GeneralLinearGroup.diagonal d) = ∏ i, distribHaarChar A (d i) := by
   let eval (i : ι) : (ι → Aˣ) →* Aˣ := Pi.evalMonoidHom (fun _ : ι ↦ Aˣ) i
   let action (i : ι) : DistribMulAction (ι → Aˣ) A :=
     DistribMulAction.compHom A (eval i)
@@ -196,11 +196,12 @@ theorem distribHaarChar_diagGL (d : ι → Aˣ) :
     let := action_cont i
     distribHaarChar A d
   calc
-    distribHaarChar (ι → A) (TauCeti.diagGL d) = distribHaarChar (ι → A) d := by
+    distribHaarChar (ι → A) (GeneralLinearGroup.diagonal d) = distribHaarChar (ι → A) d := by
       refine (ContinuousAddEquiv.refl (ι → A)).distribHaarChar_eq _ _ fun x ↦ ?_
       funext i
       simp only [ContinuousAddEquiv.refl_apply, Pi.smul_apply, MulAction.compHom_smul_def,
-        eval, Pi.evalMonoidHom_apply, Units.smul_def, TauCeti.diagGL_coe, smul_eq_mulVec,
+        eval, Pi.evalMonoidHom_apply, Units.smul_def, GeneralLinearGroup.coe_diagonal_apply,
+            smul_eq_mulVec,
         Matrix.mulVec_diagonal, smul_eq_mul]
     _ = ∏ i, coordChar i := by
       apply (config := { allowSynthFailures := true }) distribHaarChar_pi
@@ -229,7 +230,8 @@ theorem distribHaarChar_eq_distribHaarChar_det (g : GL ι K) :
     (fun M N hM hN hPM hPN g hg ↦ ?_) g rfl
   · have hD' : ∀ i, D i ≠ 0 := by
       simpa [det_diagonal, Finset.prod_ne_zero_iff] using hD
-    have hg' : g = TauCeti.diagGL fun i ↦ Units.mk0 (D i) (hD' i) := Units.ext (by simp [hg])
+    have hg' : g = GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (D i) (hD' i) :=
+        Units.ext (by simp [hg])
     have hdet : GeneralLinearGroup.det g = ∏ i, Units.mk0 (D i) (hD' i) :=
       Units.ext (by simp [hg, det_diagonal])
     rw [hdet, map_prod, hg', distribHaarChar_diagGL]

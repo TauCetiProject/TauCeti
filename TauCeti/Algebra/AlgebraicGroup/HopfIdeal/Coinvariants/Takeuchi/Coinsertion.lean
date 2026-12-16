@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 
 /-!
 # Hopf subalgebras are recovered from the Hopf ideals they generate

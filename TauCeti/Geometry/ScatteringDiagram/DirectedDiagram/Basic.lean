@@ -22,7 +22,9 @@ Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 The label mask comes from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Uniqueness.lean`
-at the same commit (original copyright 2026 Mei contributors).
+at the same commit (original copyright 2026 Mei contributors). The disjoint union
+`DirectedDiagram.sum` follows the append construction of
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Append.lean` at the same commit.
 -/
 
 public section
@@ -113,6 +115,24 @@ def ofFinite [Finite ι] (wall : ι → DirectedWall (d := d) h H) :
 @[simp]
 theorem ofFinite_wall [Finite ι] (wall : ι → DirectedWall (d := d) h H) (j : ι) :
     (ofFinite wall).wall j = wall j := (rfl)
+
+/-- The disjoint union of two directed diagrams. -/
+def sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) : DirectedDiagram (d := d) h H (ι ⊕ κ) where
+  wall := Sum.elim D.wall E.wall
+  finite_active k := finite_preimage_inl_and_inr.mp ⟨D.finite_active k, E.finite_active k⟩
+
+/-- Left indices of the disjoint union keep the first diagram's walls. -/
+@[simp]
+theorem sum_wall_inl {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (j : ι) :
+    (D.sum E).wall (Sum.inl j) = D.wall j := (rfl)
+
+/-- Right indices of the disjoint union keep the second diagram's walls. -/
+@[simp]
+theorem sum_wall_inr {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (j : κ) :
+    (D.sum E).wall (Sum.inr j) = E.wall j := (rfl)
 
 /-- The indices whose labels are nonidentity at order `k`. -/
 def active (k : ℕ) : Set ι :=

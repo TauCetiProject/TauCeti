@@ -75,7 +75,7 @@ theorem comap_sq_eq_arrowIdeal_sq (f : pathAlgebra k Q →ₐ[k] A) (J : Ideal A
   intro x hx
   apply Ideal.Quotient.eq_zero_iff_mem.mp
   apply hg
-  simpa only [g, Ideal.quotient_map_mkₐ, map_zero, Ideal.Quotient.mkₐ_eq_mk]
+  simpa only [g, Ideal.quotient_map_mkₐ, map_zero, Ideal.Quotient.mkₐ_eq_mk, RingHom.coe_coe]
     using Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_comap.mp hx)
 
 /-- A path-algebra map whose arrows lie in a nilpotent two-sided ideal and whose vertices and

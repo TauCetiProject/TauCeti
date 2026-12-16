@@ -21,7 +21,7 @@ Let `A` be a symmetric partial linear map on an inner product space and let `Q` 
 set of `A`, by the factorization `t ^ 2 - A² = (t - A) (t + A)`:
 `R(t, A) = (t + A) R(t ^ 2, Q)`, that is
 `R(t, A) y = t • R(t ^ 2, Q) y + A (R(t ^ 2, Q) y)`
-(`LinearPMap.IsFormalAdjoint.resolvent_apply_of_sq_mem_resolventSet`).
+(`LinearPMap.IsFormalAdjoint.resolvent_apply_of_sq_mem_continuousResolventSet`).
 
 The second summand is bounded because `A` is symmetric: for `v = R(t ^ 2, Q) y`,
 `‖A v‖ ^ 2 = re ⟪v, A (A v)⟫ = re ⟪v, t ^ 2 • v - y⟫ ≤ ‖v‖ ‖t ^ 2 • v - y‖`
@@ -36,9 +36,9 @@ operator in a product basis, to the graded tensor sum `S ⊗ 1 + Γ ⊗ T` whose
 
 ## Main results
 
-* `LinearPMap.IsFormalAdjoint.mem_resolventSet_of_sq_mem_resolventSet`: `t` is a resolvent point
-  of `A` when `t ^ 2` is a resolvent point of `A²`.
-* `LinearPMap.IsFormalAdjoint.resolvent_apply_of_sq_mem_resolventSet`: the formula
+* `LinearPMap.IsFormalAdjoint.mem_continuousResolventSet_of_sq_mem_continuousResolventSet`: `t` is a
+  resolvent point of `A` when `t ^ 2` is a resolvent point of `A²`.
+* `LinearPMap.IsFormalAdjoint.resolvent_apply_of_sq_mem_continuousResolventSet`: the formula
   `R(t, A) = (t + A) R(t ^ 2, A²)`.
 * `LinearPMap.IsFormalAdjoint.hasCompactResolvent_of_hasCompactResolvent_sq`: `A` has compact
   resolvent when `A²` has.
@@ -63,31 +63,31 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpac
 
 /-- The resolvent of `A²` at `t ^ 2` takes values in the domain of `A²`. -/
 private theorem resolvent_mem_domainPow_two (hQ : A.domainPow 2 = Q.domain)
-    (hz : t ^ 2 ∈ Q.resolventSet) (y : H) : Q.resolvent (t ^ 2) y ∈ A.domainPow 2 :=
+    (hz : t ^ 2 ∈ Q.continuousResolventSet) (y : H) : Q.resolvent (t ^ 2) y ∈ A.domainPow 2 :=
   hQ.ge (resolvent_mem_domain hz y)
 
 /-- The linear map `y ↦ A (R(t ^ 2, A²) y)`. -/
-private def applyResolvent (hQ : A.domainPow 2 = Q.domain) (hz : t ^ 2 ∈ Q.resolventSet) :
+private def applyResolvent (hQ : A.domainPow 2 = Q.domain) (hz : t ^ 2 ∈ Q.continuousResolventSet) :
     H →ₗ[𝕜] H :=
   A.toFun.comp ((Q.resolvent (t ^ 2) : H →ₗ[𝕜] H).codRestrict A.domain
     fun y ↦ A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y))
 
 private theorem applyResolvent_apply (hQ : A.domainPow 2 = Q.domain)
-    (hz : t ^ 2 ∈ Q.resolventSet) (y : H) :
+    (hz : t ^ 2 ∈ Q.continuousResolventSet) (y : H) :
     applyResolvent hQ hz y = A ⟨Q.resolvent (t ^ 2) y,
       A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y)⟩ :=
   (rfl)
 
 /-- `A (R(t ^ 2, A²) y)` lies in the domain of `A`. -/
 private theorem applyResolvent_mem_domain (hQ : A.domainPow 2 = Q.domain)
-    (hz : t ^ 2 ∈ Q.resolventSet) (y : H) : applyResolvent hQ hz y ∈ A.domain :=
+    (hz : t ^ 2 ∈ Q.continuousResolventSet) (y : H) : applyResolvent hQ hz y ∈ A.domain :=
   A.domainPow_succ_le_domain 0 (apply_mem_domainPow (resolvent_mem_domainPow_two hQ hz y))
 
 variable (hA : A.IsFormalAdjoint A) (hQ : A.domainPow 2 = Q.domain)
   (hAQ : ∀ x (hx : x ∈ A.domainPow 2),
     A ⟨A ⟨x, A.domainPow_succ_le_domain 1 hx⟩,
       A.domainPow_succ_le_domain 0 (apply_mem_domainPow hx)⟩ = Q ⟨x, hQ.le hx⟩)
-  (hz : t ^ 2 ∈ Q.resolventSet)
+  (hz : t ^ 2 ∈ Q.continuousResolventSet)
 
 include hAQ in
 /-- `A (A (R(t ^ 2, A²) y)) = t ^ 2 • R(t ^ 2, A²) y - y`. -/
@@ -190,13 +190,14 @@ private theorem isResolventAt :
 include hA hAQ hz in
 /-- **A resolvent point of `A²` gives a resolvent point of `A`.** If `A` is symmetric and
 `t ^ 2` lies in the resolvent set of its square `A²`, then `t` lies in the resolvent set of `A`. -/
-theorem mem_resolventSet_of_sq_mem_resolventSet : t ∈ A.resolventSet :=
-  (isResolventAt hA hQ hAQ hz).mem_resolventSet
+theorem mem_continuousResolventSet_of_sq_mem_continuousResolventSet :
+    t ∈ A.continuousResolventSet :=
+  (isResolventAt hA hQ hAQ hz).mem_continuousResolventSet
 
 include hA hAQ in
 /-- **`R(t, A) = (t + A) R(t ^ 2, A²)`.** For a symmetric `A` and a resolvent point `t ^ 2` of its
 square `A²`, `R(t, A) y = t • R(t ^ 2, A²) y + A (R(t ^ 2, A²) y)`. -/
-theorem resolvent_apply_of_sq_mem_resolventSet (y : H) :
+theorem resolvent_apply_of_sq_mem_continuousResolventSet (y : H) :
     A.resolvent t y = t • Q.resolvent (t ^ 2) y +
       A ⟨Q.resolvent (t ^ 2) y,
         A.domainPow_succ_le_domain 1 (hQ.ge (resolvent_mem_domain hz y))⟩ := by
@@ -232,11 +233,11 @@ theorem hasCompactResolvent_of_hasCompactResolvent_sq [CompleteSpace H]
     have hc := (hQc.countable_spectrum.preimage RCLike.ofReal_injective).mono
       (s₁ := Set.Ioo (0 : ℝ) 1) fun s hs ↦ h s hs
     exact absurd (Cardinal.Real.Ioo_countable_iff.1 hc) (by norm_num)
-  have hz : ((√s : ℝ) : 𝕜) ^ 2 ∈ Q.resolventSet := by
+  have hz : ((√s : ℝ) : 𝕜) ^ 2 ∈ Q.continuousResolventSet := by
     rw [← RCLike.ofReal_pow, Real.sq_sqrt hs.1.le]
     exact not_not.1 fun h ↦ hsQ ((mem_spectrum_iff Q _).2 h)
   exact HasCompactResolvent.of_isCompactOperator_resolvent
-    (mem_resolventSet_of_sq_mem_resolventSet hA hQ hAQ hz)
+    (mem_continuousResolventSet_of_sq_mem_continuousResolventSet hA hQ hAQ hz)
     (isCompactOperator_resolvent hA hQ hAQ hz hQc)
 
 end LinearPMap.IsFormalAdjoint

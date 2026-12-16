@@ -235,8 +235,7 @@ theorem braidPolynomial_rees (i j : I) :
     simp
   by_cases hz : A.cartan i j = 0
   · simp [braidPolynomial_of_cartan_eq_zero _ h hz]
-  have he : 0 < edgeDegree A i j :=
-    Nat.pos_of_ne_zero ((edgeDegree_eq_zero_iff A h).not.mpr hz)
+  have he : 0 < edgeDegree A i j := edgeDegree_pos A h hz
   rw [braidPolynomial_of_cartan_ne_zero _ h hz,
     braidPolynomial_of_cartan_ne_zero _ h hz]
   simp only [Finset.mul_sum, map_add, map_sum]

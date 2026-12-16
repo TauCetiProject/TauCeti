@@ -170,7 +170,7 @@ theorem gradedCartanMatrix_map_invert_transpose_mul_gradedExtEulerMatrix
   rw [map_sum, LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, hE, Matrix.transpose_apply, Matrix.map_apply]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+  simp only [RingEquiv.toRingHom_eq_coe]
   -- `B` is the form on the right, typed on the other presentation of `G₀^gr(mod A)`.
   rfl
 

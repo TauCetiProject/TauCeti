@@ -100,7 +100,7 @@ private theorem leftMulReal_mul_rightMulSum (x : R) :
 positive entries. -/
 private theorem rightMulSum_pos (ht : ∀ j l, 0 < ∑ i, b.repr (b j * b i) l) (l j : ι) :
     0 < rightMulSum b l j := by
-  rw [rightMulSum_apply, Finset.mul_sum, map_sum, Finsupp.finsetSum_apply]
+  rw [rightMulSum_apply, Finset.mul_sum, map_sum, sum_apply]
   exact_mod_cast ht j l
 
 /-- The values of a character on the basis form an eigenvector of the transpose of the matrix of
@@ -124,7 +124,8 @@ which is nonnegative on the basis is positive on the basis. -/
 theorem ringHom_apply_pos_of_nonneg {χ : R →+* ℝ} (hχ : ∀ i, 0 ≤ χ (b i)) (i : ι) :
     0 < χ (b i) := by
   classical
-  exact pos_of_mulVec_eq_smul (fun i j ↦ rightMulSum_pos b ht j i) hχ (ringHom_comp_ne_zero b χ)
+  exact pos_of_mulVec_eq_smul (fun i j ↦ rightMulSum_pos b ht j i) hχ
+    (b.addMonoidHom_comp_ne_zero χ)
     (rightMulSum_transpose_mulVec b χ) i
 
 /-- **Uniqueness of the Frobenius–Perron character.** If every basis element occurs in
@@ -137,7 +138,7 @@ theorem ringHom_eq_of_nonneg {χ ψ : R →+* ℝ} (hχ : ∀ i, 0 ≤ χ (b i))
   -- the values of `χ` are a positive eigenvector, so they are proportional.
   obtain ⟨c, -, hc⟩ := exists_pos_eq_smul_of_mulVec_eq_smul
     (fun i j ↦ rightMulSum_pos b ht j i) (ringHom_apply_pos_of_nonneg b ht hχ)
-    (rightMulSum_transpose_mulVec b χ) hψ (ringHom_comp_ne_zero b ψ)
+    (rightMulSum_transpose_mulVec b χ) hψ (b.addMonoidHom_comp_ne_zero ψ)
     (rightMulSum_transpose_mulVec b ψ)
   have hψc (l : ι) : ψ (b l) = c * χ (b l) := congrFun hc l
   -- Evaluating at `1` shows that the proportionality constant is `1`.
@@ -207,8 +208,8 @@ theorem spectralRadius_leftMulMatrix [DecidableEq ι] {χ : R →+* ℝ} (hχ : 
   have hN (j l : ι) : 0 ≤ (leftMulReal b x)ᵀ j l := by
     rw [transpose_apply, leftMulReal_apply, Int.cast_nonneg_iff]
     conv_rhs => rw [← b.sum_repr x]
-    simp only [Finset.sum_mul, smul_mul_assoc, map_sum, map_zsmul, Finsupp.finsetSum_apply,
-      Finsupp.smul_apply, smul_eq_mul]
+    simp only [Finset.sum_mul, smul_mul_assoc, map_sum, map_zsmul, sum_apply,
+      smul_apply, smul_eq_mul]
     exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hx i) (hb i j l)
   have hNχ : (leftMulReal b x)ᵀ *ᵥ (fun l ↦ χ (b l)) = χ x • fun l ↦ χ (b l) := by
     ext j

@@ -119,7 +119,7 @@ private theorem exists_toDistribution_eq_testPairing_resolvent
     ∃ Ψ : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1) →L[ℝ] A.sobolevSpace 2,
       ∀ y, A.toDistribution 2 (Ψ y) =
         testPairing ((hodgeLaplacian o hkl).resolvent (-1 : ℝ) y) := by
-  have hmem := neg_one_mem_resolventSet_hodgeLaplacian o hkl
+  have hmem := neg_one_mem_continuousResolventSet_hodgeLaplacian o hkl
   set R := (hodgeLaplacian o hkl).resolvent (-1 : ℝ)
   have hR (y : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)) : A.MemSobolev 2 (testPairing (R y)) :=
     memSobolev_two_testPairing o A hkl ⟨R y, LinearPMap.resolvent_mem_domain hmem y⟩
@@ -148,7 +148,7 @@ theorem exists_norm_ofMemSobolev_two_le
     ∃ C : ℝ, ∀ u : (hodgeLaplacian o hkl).domain,
       ‖A.ofMemSobolev 2 (memSobolev_two_testPairing o A hkl u)‖ ≤
         C * (‖(u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))‖ + ‖hodgeLaplacian o hkl u‖) := by
-  have hmem := neg_one_mem_resolventSet_hodgeLaplacian o hkl
+  have hmem := neg_one_mem_continuousResolventSet_hodgeLaplacian o hkl
   obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A hkl
   refine ⟨‖Ψ‖, fun u ↦ ?_⟩
   -- `u` is the resolvent of `-u - Δ u`.
@@ -170,7 +170,7 @@ theorem hasCompactResolvent_hodgeLaplacian [CompactSpace M] (hkl : k + 1 + 1 + l
   obtain ⟨N, ⟨A⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
     (F := CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ)
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)
-  have hmem := neg_one_mem_resolventSet_hodgeLaplacian o hkl
+  have hmem := neg_one_mem_continuousResolventSet_hodgeLaplacian o hkl
   obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A hkl
   obtain ⟨C, hC⟩ := exists_norm_le_mul_norm_ofMemSobolev_zero A
   -- Followed by the compact inclusion `H² ⊆ H⁰`, the resolvent into `H²` is compact, and by the

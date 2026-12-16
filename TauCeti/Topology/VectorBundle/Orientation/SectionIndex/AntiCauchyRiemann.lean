@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.CauchyRiemann
 import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
 import TauCeti.Analysis.Complex.Determinant
 
 /-!

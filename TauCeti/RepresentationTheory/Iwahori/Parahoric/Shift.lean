@@ -16,14 +16,16 @@ Let `K` be a field with valuation subring `A` and maximal ideal `𝔪`, let `m` 
 order, and let `ϖ : Kˣ` have the largest valuation below `1` (e.g. a uniformizer in the discrete
 case). For `a : m`, let `P'_a` be the parahoric subgroup of `GL_m(A)` in which index `a` is moved to
 the bottom of the order, and let `Q_a := TauCeti.parahoricSubgroupMinCol 𝔪 a`. For a representation
-`ρ` of `GL_m(K)`, the operator `ρ (diagGL (Pi.mulSingle a ϖ⁻¹))` carries `P'_a`-fixed vectors to
+`ρ` of `GL_m(K)`, the operator `ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a ϖ⁻¹))` carries
+`P'_a`-fixed vectors to
 `Q_a`-fixed vectors. These are the shift operators consumed by the parahoric descent in
 `TauCeti.RepresentationTheory.Iwahori.Parahoric.Descent`.
 
 ## Main results
 
 * `Representation.diagGL_mulSingle_inv_mem_invariants_parahoricSubgroupMinCol`: the shift operator
-  `ρ (diagGL (Pi.mulSingle a ϖ⁻¹))` carries the vectors fixed by `P'_a` to vectors fixed by `Q_a`.
+  `ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a ϖ⁻¹))` carries the vectors fixed by `P'_a` to
+  vectors fixed by `Q_a`.
 
 ## References
 
@@ -50,7 +52,8 @@ namespace Representation
 variable [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- Let `ϖ` have the largest valuation below `1` in the valuation subring `A`. The shift operator
-`ρ (diagGL (Pi.mulSingle a ϖ⁻¹))` carries the vectors fixed by the parahoric subgroup `P'_a`, in
+`ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a ϖ⁻¹))` carries the vectors fixed by the parahoric
+subgroup `P'_a`, in
 which index `a` is moved to the bottom of the order, to vectors fixed by
 `Q_a = parahoricSubgroupMinCol 𝔪 a`. -/
 theorem diagGL_mulSingle_inv_mem_invariants_parahoricSubgroupMinCol
@@ -61,7 +64,7 @@ theorem diagGL_mulSingle_inv_mem_invariants_parahoricSubgroupMinCol
       (TauCeti.parahoricSubgroup
         (Function.update (fun i : m ↦ WithBot.some (OrderDual.toDual (min i a))) a ⊥)
         (IsLocalRing.maximalIdeal A)).subtype)) :
-    ρ (TauCeti.diagGL (Pi.mulSingle a ϖ⁻¹)) z ∈
+    ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a ϖ⁻¹)) z ∈
       invariants ((ρ.comp (GeneralLinearGroup.map (algebraMap A K))).comp
         (TauCeti.parahoricSubgroupMinCol (IsLocalRing.maximalIdeal A) a).subtype) := by
   intro k

@@ -67,6 +67,8 @@ ring.
 * `Nat.card_sigma_of_forall_card_eq`: `Nat.card (Sigma β) = d * Nat.card α` when every fibre has
   `Nat.card` equal to `d`, for arbitrary (possibly infinite) types, where `Nat.card` of an infinite
   type is `0`.
+* `Nat.card_subtype_of_forall_eq`: on a type with a single member `a`, a subtype `{b // P b}` has
+  cardinality `1` or `0` according as `P a` holds.
 * `Nat.card_range_eq_card_range_of_comp_eq`: `Nat.card (Set.range f) = Nat.card (Set.range f')`
   when `e' ∘ f = f' ∘ e` with `e` surjective and `e'` injective on the range of `f`.
 * `TauCeti.nonempty_pi_equiv_of_infinite`: for infinite `ι` and finite nonempty `κ`, the type
@@ -80,6 +82,8 @@ ring.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
   `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
   assumes `[Finite α]`.
+* `Nat.card_lt_card_of_injective_of_notMem`: an injective map into a finite type that misses a
+  point has a domain of smaller cardinality.
 * `Nat.Coprime.subsingleton_of_infinite`: if `Nat.card α` and `Nat.card β` are coprime and `α` is
   infinite, then `β` is a subsingleton.
 * `Fintype.natCard_subtype_lt`: the strictly increasing pairs of a finite linear order `α` are
@@ -158,12 +162,32 @@ theorem card_range_eq_card_range_of_comp_eq {α β γ δ : Type*} {f : α → β
     Nat.card (Set.range f) = Nat.card (Set.range f') := by
   rw [← he.range_comp f', ← h, Set.range_comp, Nat.card_image_of_injOn he']
 
+/-- An injective map from `α` to a finite type `β` that misses a point of `β` shows that `α` has
+fewer elements than `β`. This is the `Nat.card` form of `Fintype.card_lt_of_injective_of_notMem`.
+For instance, injective nonzero points in a finite field with `q` elements exist for at most
+`q - 1` indices. -/
+theorem card_lt_card_of_injective_of_notMem {α β : Type*} [Finite β] (f : α → β)
+    (hf : Function.Injective f) {b : β} (hb : b ∉ Set.range f) : Nat.card α < Nat.card β := by
+  have : Finite α := .of_injective f hf
+  have := Fintype.ofFinite α
+  have := Fintype.ofFinite β
+  simpa only [Fintype.card_eq_nat_card] using Fintype.card_lt_of_injective_of_notMem f hf hb
+
 /-- If the cardinalities of `α` and `β` are coprime and `α` is infinite, then `β` is a
 subsingleton. -/
 theorem Coprime.subsingleton_of_infinite {α β : Type*} [Infinite α]
     (h : (Nat.card α).Coprime (Nat.card β)) : Subsingleton β := by
   rw [Nat.card_eq_zero_of_infinite, Nat.coprime_zero_left] at h
   exact (Nat.card_eq_one_iff_unique.mp h).1
+
+/-- If every member of `α` equals `a`, the members satisfying `P` are counted by whether `a`
+does. -/
+theorem card_subtype_of_forall_eq {α : Type*} {a : α} (ha : ∀ b, b = a) (P : α → Prop)
+    [Decidable (P a)] : Nat.card {b // P b} = if P a then 1 else 0 := by
+  split_ifs with h
+  · exact Nat.card_eq_one_iff_exists.mpr ⟨⟨a, h⟩, fun b ↦ Subtype.ext (ha b)⟩
+  · have : IsEmpty {b // P b} := ⟨fun b ↦ h (ha b.val ▸ b.property)⟩
+    exact Nat.card_of_isEmpty
 
 end Nat
 

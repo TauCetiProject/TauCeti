@@ -90,7 +90,7 @@ theorem equivOfRingEquiv_toRingEquiv (σ : G) (w : HeightOneSpectrum R) :
   have hσ : (((MulSemiringAction.toRingEquiv G R σ).symm : R ≃+* R) : R →+* R) =
       MulSemiringAction.toRingHom G R σ⁻¹ :=
     RingHom.ext fun x ↦ by
-      rw [RingEquiv.coe_toRingHom, MulSemiringAction.toRingEquiv_apply_symm_apply,
+      rw [RingHom.coe_coe, MulSemiringAction.toRingEquiv_apply_symm_apply,
         MulSemiringAction.toRingHom_apply]
   refine HeightOneSpectrum.ext ?_
   -- `simp only`, not `rw`: Mathlib's `equivOfRingEquiv_apply` carries a surjectivity proof whose

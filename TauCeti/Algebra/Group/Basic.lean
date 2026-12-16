@@ -33,6 +33,8 @@ public import Mathlib.Data.Set.Function
   every integer power of the product to its negative power.
 * `TauCeti.mul_zpow_conj_of_mul_self_eq_one`: conjugating the first involution by the negative
   `j`-th power of the product multiplies it on the right by the `(2 * j)`-th power.
+* `TauCeti.div_mem_iff_symm` and `TauCeti.sub_mem_iff_symm`: if `x ↦ g / x` (or the point
+  reflection `x ↦ g - x`) maps `t` onto `s`, then it maps `s` onto `t`.
 * `Commute.apply_right_of_conj`: if `g` commutes with `h` and a map `T` takes `g * h * g⁻¹` to
   `g * T h * g⁻¹`, then `g` commutes with `T h`. So a map that commutes with conjugation maps
   every centralizer to itself.
@@ -142,6 +144,13 @@ theorem eq_of_eq_neg_of_ne_of_eq_one_or_neg_one {α : Type*} [One α] [Involutiv
   · exact hba
   · exact hba.trans (neg_neg 1)
   · exact absurd rfl hac
+
+/-- If `x ↦ g / x` maps `t` onto `s`, then it maps `s` onto `t`, since it is an involution. -/
+@[to_additive /-- If the point reflection `x ↦ g - x` maps `t` onto `s`, then it maps `s` onto `t`,
+since it is an involution. -/]
+theorem div_mem_iff_symm {G : Type*} [CommGroup G] {g : G} {s t : Set G}
+    (hs : ∀ x, g / x ∈ s ↔ x ∈ t) (x : G) : g / x ∈ t ↔ x ∈ s := by
+  rw [← hs, div_div_cancel]
 
 end TauCeti
 

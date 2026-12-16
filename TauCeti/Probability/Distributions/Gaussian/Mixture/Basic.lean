@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Categorical.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Probability.Distributions.Mixture.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -246,15 +246,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_gaussianMixtureMeasure (hv : ∀ i, 0 < p.weights i → v i ≠ 0)
     (hX : HasLaw X (gaussianMixtureMeasure p m v) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_gaussianMixturePDF p m v).aemeasurable
-    (by rwa [gaussianMixtureMeasure_eq_withDensity hv] at hX)
+  HasLaw.hasPDF (by rwa [gaussianMixtureMeasure_eq_withDensity hv] at hX)
+    (measurable_gaussianMixturePDF p m v).aemeasurable
 
 /-- The canonical pdf of such a variable agrees almost everywhere with the mixture density. -/
 theorem pdf_eq_gaussianMixturePDF_of_hasLaw_gaussianMixtureMeasure
     (hv : ∀ i, 0 < p.weights i → v i ≠ 0) (hX : HasLaw X (gaussianMixtureMeasure p m v) P) :
     pdf X P volume =ᵐ[volume] gaussianMixturePDF p m v :=
-  pdf_eq_of_hasLaw_withDensity (measurable_gaussianMixturePDF p m v).aemeasurable
-    (by rwa [gaussianMixtureMeasure_eq_withDensity hv] at hX)
+  HasLaw.pdf_eq (by rwa [gaussianMixtureMeasure_eq_withDensity hv] at hX)
+    (measurable_gaussianMixturePDF p m v).aemeasurable
 
 /-! ### Integration, transforms, and moments -/
 

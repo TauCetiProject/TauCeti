@@ -74,8 +74,8 @@ private theorem sectionLinearization_comp_openDiffeomorph {x : U} (hx : s x.val 
     (contMDiff_subtypeVal (n := 1) x).mdifferentiableAt one_ne_zero
   have hc : MDifferentiableAt 𝓘(ℝ, X) 𝓘(ℝ, Y) c x :=
     ((contMDiff_subtypeVal (n := 1)).comp φ.contMDiff).mdifferentiableAt one_ne_zero
-  have hsc := (mdifferentiableAt_totalSpace 𝓘(ℝ, X) _ |>.1 hsd).2
-  have htc := (mdifferentiableAt_totalSpace 𝓘(ℝ, Y) _ |>.1 htd).2
+  have hsc := (mdifferentiableAt_totalSpace_iff 𝓘(ℝ, X) _ |>.1 hsd).2
+  have htc := (mdifferentiableAt_totalSpace_iff 𝓘(ℝ, Y) _ |>.1 htd).2
   have hsb : MDifferentiableAt 𝓘(ℝ, X) (𝓘(ℝ, X).prod 𝓘(ℝ, F))
       (fun y ↦ TotalSpace.mk' F (b y) (s (b y))) x :=
     hsd.comp x hb

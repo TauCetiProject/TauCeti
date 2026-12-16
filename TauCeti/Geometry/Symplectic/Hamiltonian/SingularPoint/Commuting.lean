@@ -249,8 +249,9 @@ theorem quadraticPoissonBracket_criticalHessian_eq_zero {f g : M → ℝ}
   obtain ⟨e, he⟩ := κ.isInvertible_mfderiv (by simp) hxs
   have hsymp : SymplecticForm.IsSymplectomorphism (hσ.isNondegenerate.symplecticFormAt x) ω₀
       e.toLinearEquiv := SymplecticForm.isSymplectomorphism_iff.2 fun u w ↦ by
-    rw [IsNondegenerate.symplecticFormAt_apply, hκσ x hxs, mvfderiv_apply_eq_mfderiv_apply,
-      mvfderiv_apply_eq_mfderiv_apply, ← he]
+    rw [IsNondegenerate.symplecticFormAt_apply, hκσ x hxs,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, ← he]
     -- Both sides apply `ω₀` to `e u` and `e w`, read once in `E` and once in the tangent space
     -- `TangentSpace 𝓘(ℝ, E) (κ x)`, which is `E` by definition.
     rfl

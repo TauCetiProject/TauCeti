@@ -44,6 +44,8 @@ pullback of global sections in degree zero. For the base change `Y = X ×_R R'` 
   short exact sequence, and `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_cohomologyδ`, its
   case of a short exact pullback;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback`: the degree-zero case;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyZeroBaseLinearEquiv_cohomologyPullback`: its formula
+  using the section identifications over the respective base rings;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_smul`: semilinearity over global functions.
 
 For an open subset `U` the analogous map is `Scheme.Hom.cohomologyOnPullback`, from
@@ -189,6 +191,17 @@ theorem cohomologyZeroEquiv_cohomologyPullback (M : X.Modules) (x : Cohomology M
       isTerminalTop ((toSheaf X).obj M) x)).trans ?_
   exact g.toSheafPullbackComparison_unit_apply M ⊤ _
 
+/-- The base-linear identification of zeroth cohomology with global sections commutes with
+pullback along any scheme morphism. -/
+theorem cohomologyZeroBaseLinearEquiv_cohomologyPullback
+    {R R' : Type u} [CommRing R] [CommRing R'] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R'))]
+    (M : X.Modules) (x : Cohomology M 0) :
+    cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)
+        (g.cohomologyPullback M 0 x) =
+      g.pullbackSections M ⊤ (cohomologyZeroBaseLinearEquiv R X M x) := by
+  rw [cohomologyZeroBaseLinearEquiv_apply, cohomologyZeroBaseLinearEquiv_apply,
+    g.cohomologyZeroEquiv_cohomologyPullback]
+
 /-- The pullback map on cohomology is semilinear for the action of global functions along
 `g^♯ : Γ(X, 𝒪_X) ⟶ Γ(Y, 𝒪_Y)`. -/
 theorem cohomologyPullback_smul (M : X.Modules) (n : ℕ) (r : Γ(X, ⊤)) (x : Cohomology M n) :
@@ -258,6 +271,19 @@ lemma cohomologyOnTopIso_hom_cohomologyOnPullback (M : X.Modules) (n : ℕ)
   exact h.trans (congrArg (CategoryTheory.Sheaf.H.map ((toSheafPullbackComparison g).app M) n)
     (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback (Opens.map g.base)
       isTerminalTop isTerminalTop F n x))
+
+/-- A class of the whole scheme has zero pullback if and only if its pullback over the top open
+vanishes, under the terminal-open comparison. -/
+lemma cohomologyOnPullback_cohomologyOnTopIso_inv_eq_zero_iff (M : X.Modules) (n : ℕ)
+    (x : Cohomology M n) :
+    g.cohomologyOnPullback M n ⊤ ((cohomologyOnTopIso M n).inv x) = 0 ↔
+      g.cohomologyPullback M n x = 0 := by
+  have h := g.cohomologyOnTopIso_hom_cohomologyOnPullback M n ((cohomologyOnTopIso M n).inv x)
+  rw [Iso.inv_hom_id_apply] at h
+  rw [← h]
+  -- The class lives over `g ⁻¹ᵁ ⊤`, which is `⊤` by definition.
+  exact (map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
+    (cohomologyOnTopIso ((Scheme.Modules.pullback g).obj M) n).hom).1).symm
 
 /-- Pullback on the cohomology of opens is natural in the coefficient module. -/
 @[reassoc]
