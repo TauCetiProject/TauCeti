@@ -36,6 +36,8 @@ X*(T) = ULift (Fin n) →₀ ℤ,    X_*(T) = ULift (Fin n) → ℤ.
 * `TauCeti.GeneralLinear.diagonalRootDatum_pairing_apply`: the closed Cartan-integer formula.
 * `TauCeti.GeneralLinear.diagonalRootDatum_coroot'_apply`: the coroot of `e_i - e_j` evaluates a
   character on the difference of its `i`-th and `j`-th coordinates.
+* `TauCeti.GeneralLinear.diagonalRootDatum_root'_apply`: the root `e_i - e_j` evaluates a
+  cocharacter on the difference of its `i`-th and `j`-th coordinates.
 * `TauCeti.GeneralLinear.diagonalRootDatum_reflection_apply` and
   `diagonalRootDatum_coreflection_apply`: reflections transpose arbitrary character and
   cocharacter coordinates.
@@ -185,6 +187,17 @@ theorem diagonalRootDatum_coroot'_apply {n : ℕ} (p : DiagonalRootIndex.{u} n)
     (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).coroot' p x =
       x p.val.1 - x p.val.2 := by
   rw [diagonalRootDatum, SplitTorus.coordinateRootDatum_coroot'_apply]
+
+/-- The root `e_i - e_j` indexed by `p = (i, j)` evaluates a cocharacter `y` to the difference
+`y i - y j` of two of its coordinates.
+
+Not `@[simp]`: `RootPairing.root'` is an `abbrev`, so `simp` would unfold the left-hand side
+before this lemma could fire. -/
+theorem diagonalRootDatum_root'_apply {n : ℕ} (p : DiagonalRootIndex.{u} n)
+    (y : ULift.{u} (Fin n) → ℤ) :
+    (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).root' p y =
+      y p.val.1 - y p.val.2 := by
+  rw [diagonalRootDatum, SplitTorus.coordinateRootDatum_root'_apply]
 
 /-- The index of the root obtained by applying the reflection in the root indexed by `p` to the
 root indexed by `q`: both entries of `q` are transposed by `Equiv.swap p.1.1 p.1.2`. -/
