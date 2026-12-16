@@ -35,17 +35,8 @@ theorem identDistrib_prodMk_of_map_eq (hind : IndepFun U X P)
     (hT : Measurable (Function.uncurry T))
     (hinv : ∀ᵐ a ∂P.map U, (P.map X).map (T a) = P.map X) :
     IdentDistrib (fun ω ↦ (U ω, T (U ω) (X ω))) (fun ω ↦ (U ω, X ω)) P P := by
-  let S : A × E → A × E := fun p ↦ (p.1, T p.1 p.2)
-  have hS : Measurable S := measurable_fst.prodMk hT
-  have hprod := hind.map_prod_eq_prod_map_map hU hX
   have hpres := (MeasurePreserving.id (P.map U)).skew_product hT hinv
-  refine ⟨hU.prodMk (hT.comp_aemeasurable (hU.prodMk hX)), hU.prodMk hX, ?_⟩
-  calc
-    P.map (fun ω ↦ (U ω, T (U ω) (X ω))) =
-        (P.map (fun ω ↦ (U ω, X ω))).map S :=
-      (hS.aemeasurable.map_map_of_aemeasurable (hU.prodMk hX)).symm
-    _ = ((P.map U).prod (P.map X)).map S := by rw [hprod]
-    _ = (P.map U).prod (P.map X) := hpres.map_eq
-    _ = P.map (fun ω ↦ (U ω, X ω)) := hprod.symm
+  have hp := hind.hasLaw_prod (hasLaw_map hU) (hasLaw_map hX)
+  exact (hpres.comp_hasLaw hp).identDistrib hp
 
 end ProbabilityTheory.IndepFun
