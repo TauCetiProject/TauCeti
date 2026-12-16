@@ -230,8 +230,6 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
       (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
         Complex.I) (u k) y ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) := by
     have hmono := hω.setIntegral_floerEnergyDensity_mono_set (hΩS k)
-      (isOpen_forall_ne (c := associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k))
-        equivRealProdCLM.symm.continuous).measurableSet
       (hE k) (fun z hz ↦ hJt _ (hτC k) z hz _) (hfl k)
     have hbd := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le hH
       (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
