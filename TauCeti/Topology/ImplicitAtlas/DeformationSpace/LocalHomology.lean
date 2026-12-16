@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Closed
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Quadrant
 public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.Chart
 
@@ -24,10 +25,18 @@ proves that its local homology along compact sets vanishes above this dimension:
 a module. This is Hatcher's Lemma 3.27(b) for the corner charts of `D_(I,J,B)`, an application of
 `TauCeti.isZero_localHomology_of_homeomorph_quadrant`.
 
-This is the input for bounding from below the cohomology of the partial virtual complexes of the
-atlas (`TauCeti.ImplicitAtlas.Core.partialVirtualComplex`), the invariant relative chains of the
-pairs `(D_(I,J,B), D_(I,J,B) ∖ Z_K)` placed in cochain degrees `d + m_B - •`, whose supports `Z_K`
-are closed but not compact.
+Along closed subsets `Z ⊆ D_(I,J,B)`, compact or not, local homology vanishes two degrees above
+the dimension: `Hₖ(D_(I,J,B), D_(I,J,B) ∖ Z) = 0` for `k > d + m_B + |I| + 1`
+(`TauCeti.ImplicitAtlas.isZero_localHomology_of_isClosed_deformationSpace`), by
+`TauCeti.isZero_localHomology_of_isClosed`; when `d + m_B + |I|` is negative, `D_(I,J,B)` is
+empty (`TauCeti.ImplicitAtlas.isEmpty_deformationSpace_of_neg`). This is the input for bounding
+from below the cohomology of the partial virtual complexes of the atlas
+(`TauCeti.ImplicitAtlas.Core.partialVirtualComplex`), the invariant relative chains of the pairs
+`(D_(I,J,B), D_(I,J,B) ∖ Z_K)` placed in cochain degrees `d + m_B - •`, whose supports `Z_K` are
+closed but in general not compact.
+
+Both bounds are stated for all finite sets `I`, not only `I ⊆ J`: indices of `I` outside `J` do
+not change the deformation space.
 
 ## References
 
@@ -54,27 +63,53 @@ variable {A : Type u} [DecidableEq A] {Γ : A → Type u} [∀ α, Group (Γ α)
   {I J B : Finset A} {Λ : Type u} [Ring Λ] (N : ModuleCat.{u} Λ)
 
 /-- **Local homology of deformation spaces vanishes above their dimension** (Hatcher,
-Lemma 3.27(b), for the corner charts of Pardon, Section 4.2). For finite sets of indices
-`I ⊆ J ⊆ B` and a compact subset `K` of the deformation space `D_(I,J,B)`, the local homology
-`Hₖ(D_(I,J,B), D_(I,J,B) ∖ K)` with coefficients in a module vanishes in every degree
-`k > d + m_B + |I|`, the dimension of `D_(I,J,B)`. -/
-theorem isZero_localHomology_of_isCompact_deformationSpace (hIJ : I ⊆ J) (hJB : J ⊆ B) {n : ℕ}
-    (hn : (n : ℤ) = d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) + I.card)
+Lemma 3.27(b), for the corner charts of Pardon, Section 4.2). For finite sets of indices `I` and
+`J ⊆ B` and a compact subset `K` of the deformation space `D_(I,J,B)`, the local homology
+`Hₖ(D_(I,J,B), D_(I,J,B) ∖ K)` with coefficients in a module vanishes in every degree `k > n`, for
+any `n ≥ d + m_B + |I|`. When `I ⊆ J`, the number `d + m_B + |I|` is the dimension of
+`D_(I,J,B)`; in general `D_(I,J,B) = D_(I ∩ J,J,B)` has the smaller dimension
+`d + m_B + |I ∩ J|`. -/
+theorem isZero_localHomology_of_isCompact_deformationSpace (hJB : J ⊆ B) {n : ℕ}
+    (hn : d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) + I.card ≤ n)
     {K : Set (𝒜.deformationSpace I hJB)} (hK : IsCompact K) {k : ℕ} (hk : n < k) :
     IsZero (localHomology N K k) := by
+  have hI := Finset.card_le_card (Finset.inter_subset_left (s₁ := I) (s₂ := J))
+  revert K
+  rw [← Core.deformationSpace_inter_left]
+  intro K hK
   refine isZero_localHomology_of_isCompact_of_forall_mem_nhds N (fun p ↦ ?_) hK hk
-  obtain ⟨m, hm, U, O, hU, hpU, hO, φ, -⟩ := 𝒜.exists_homeomorph_deformationSpace hIJ hJB p
-  -- Regroup the chart model `ℝ^m × (E_(B \ S) × ℝ^I)` as `(ℝ^m × E_(B \ S)) × ℝ^I`.
+  obtain ⟨m, hm, U, O, hU, hpU, hO, φ, -⟩ :=
+    𝒜.exists_homeomorph_deformationSpace Finset.inter_subset_right hJB p
+  -- Regroup the chart model `ℝ^m × (E_(B \ S) × ℝ^(I ∩ J))` as `(ℝ^m × E_(B \ S)) × ℝ^(I ∩ J)`.
   let e := Homeomorph.prodAssoc (EuclideanSpace ℝ (Fin m))
-    ((α : ↥(B \ positiveIndices p.val.2.1)) → E α) (↥I → ℝ)
+    ((α : ↥(B \ positiveIndices p.val.2.1)) → E α) (↥(I ∩ J) → ℝ)
   let ψ : U ≃ₜ ↥(e ⁻¹' O ∩ {x | ∀ i, 0 ≤ x.2 i}) := φ.trans (e.symm.subtype fun _ ↦ by
     rw [mem_inter_iff, mem_inter_iff, mem_preimage, e.apply_symm_apply]
     simp only [e, ← Homeomorph.coe_symm_toEquiv, Homeomorph.prodAssoc_toEquiv,
       Equiv.prodAssoc_symm_apply, mem_ofPred_eq])
-  refine ⟨U, hU.mem_nhds hpU, fun L hL hLc k hk ↦
-    isZero_localHomology_of_homeomorph_quadrant N ?_ hU (hO.preimage e.continuous) ψ hLc hL hk⟩
-  rw [finrank_prod, finrank_prod, finrank_fintype_fun_eq_card] at hm
-  rw [finrank_prod]
-  omega
+  have hdim : finrank ℝ (EuclideanSpace ℝ (Fin m) ×
+      ((α : ↥(B \ positiveIndices p.val.2.1)) → E α)) + Fintype.card ↥(I ∩ J) ≤ n := by
+    rw [finrank_prod, finrank_prod, finrank_fintype_fun_eq_card] at hm
+    rw [finrank_prod]
+    lia
+  exact ⟨U, hU.mem_nhds hpU, fun L hL hLc k hk ↦ isZero_localHomology_of_homeomorph_quadrant N rfl
+    hU (hO.preimage e.continuous) ψ hLc hL (hdim.trans_lt hk)⟩
+
+/-- **Local homology of deformation spaces along closed sets vanishes two degrees above their
+dimension.** For finite sets of indices `I` and `J ⊆ B` and a closed subset `Z` of the deformation
+space `D_(I,J,B)`, compact or not, the local homology `Hₖ(D_(I,J,B), D_(I,J,B) ∖ Z)` with
+coefficients in a module vanishes in every degree `k > d + m_B + |I| + 1`. The supports `Z_K` of
+the partial virtual complexes are such closed, noncompact sets. -/
+theorem isZero_localHomology_of_isClosed_deformationSpace (hJB : J ⊆ B)
+    {Z : Set (𝒜.deformationSpace I hJB)} (hZ : IsClosed Z) {k : ℕ}
+    (hk : d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) + I.card + 1 < k) :
+    IsZero (localHomology N Z k) := by
+  rcases lt_or_ge (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) + I.card) 0 with h | h
+  · have := 𝒜.isEmpty_deformationSpace_of_neg hJB h
+    rw [Subsingleton.elim Z ∅]
+    exact isZero_localHomology_empty N k
+  · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le h
+    exact isZero_localHomology_of_isClosed N
+      (fun _ hK _ ↦ isZero_localHomology_of_isCompact_deformationSpace N hJB hn.le hK) hZ (by lia)
 
 end TauCeti.ImplicitAtlas
