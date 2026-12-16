@@ -17,7 +17,7 @@ import TauCeti.Analysis.Convex.Gauge.Translate
 A bounded convex set `Ω` in a finite-dimensional real normed space is approximated from inside by
 sublevel sets `{g < 1}` of smooth convex functions `g : E → ℝ` with nonvanishing derivative on the
 level set `{g = 1}`: for every `δ > 0` there is such a `g` with
-`{x ∈ Ω | δ < infDist x Ωᶜ} ⊆ {g < 1} ⊆ Ω` (`TauCeti.exists_contDiff_convex_inner_approx`).
+`{x ∈ Ω | δ < infDist x Ωᶜ} ⊆ {g < 1} ⊆ Ω` (`Convex.exists_contDiff_convex_inner_approx`).
 So the sets `{g < 1}` are convex open sets whose boundary is a smooth hypersurface, by the
 implicit function theorem, and they exhaust the interior of `Ω` as `δ → 0`. This is how an
 estimate proved on convex domains with smooth boundary is carried over to an arbitrary convex
@@ -65,7 +65,7 @@ theorem _root_.Convex.exists_contDiff_convexOn_gauge_lt_lt_add {s : Set E} (hc :
 real normed space and `δ > 0`, there is a smooth convex function `g : E → ℝ` with nonvanishing
 derivative on the level set `{g = 1}` whose sublevel set `{g < 1}` lies in `Ω` and contains the
 points of `Ω` at distance more than `δ` from the complement of `Ω`. -/
-theorem exists_contDiff_convex_inner_approx {Ω : Set E} (hΩc : Convex ℝ Ω)
+theorem _root_.Convex.exists_contDiff_convex_inner_approx {Ω : Set E} (hΩc : Convex ℝ Ω)
     (hΩb : Bornology.IsBounded Ω) {δ : ℝ} (hδ : 0 < δ) :
     ∃ g : E → ℝ, ContDiff ℝ ∞ g ∧ ConvexOn ℝ univ g ∧
       (∀ x, g x = 1 → fderiv ℝ g x ≠ 0) ∧
