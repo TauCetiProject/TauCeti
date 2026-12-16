@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.LinearAlgebra.TensorPower.Symmetric.IndependentInvariants
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 
 /-!
 # Determinant insertion on symmetric tensors
@@ -65,14 +66,6 @@ private theorem determinantInsertionAmbient_apply (x : symmetricTensors R (⋀[R
       (reindex R (fun _ ↦ M) σ).toLinearMap.lTensor _ (regroupAntisymmetrization x) := by
   simp [determinantInsertionAmbient]
 
-private theorem reindex_perm_comp (a b : Equiv.Perm (Fin n)) :
-    (reindex R (fun _ ↦ M) a).toLinearMap ∘ₗ (reindex R (fun _ ↦ M) b).toLinearMap =
-      (reindex R (fun _ ↦ M) (a * b)).toLinearMap := by
-  rw [Equiv.Perm.mul_def, ← reindex_trans]
-  apply LinearMap.ext
-  intro x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
-
 private theorem determinantInsertionAmbient_fixed (x : symmetricTensors R (⋀[R]^2 M) n)
     (σ τ : Equiv.Perm (Fin n)) :
     TensorProduct.map (reindex R (fun _ ↦ M) σ).toLinearMap
@@ -83,7 +76,7 @@ private theorem determinantInsertionAmbient_fixed (x : symmetricTensors R (⋀[R
   intro ρ
   conv_lhs => rw [← regroupAntisymmetrization_diagonal x σ⁻¹]
   simp only [lTensor_def, TensorProduct.map_map, LinearMap.id_comp,
-    reindex_perm_comp, mul_inv_cancel,
+    PiTensorProduct.reindex_perm_comp, mul_inv_cancel,
     Equiv.Perm.one_def, reindex_refl, LinearEquiv.refl_toLinearMap,
     Equiv.trans_apply, Equiv.coe_mulLeft, Equiv.coe_mulRight, ← _root_.mul_assoc τ ρ σ⁻¹]
 

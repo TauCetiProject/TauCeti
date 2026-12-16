@@ -21,8 +21,10 @@ power is a pure tensor.
 
 * `PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero`: a scalar that annihilates one factor
   annihilates every element of the indexed tensor product.
+* `PiTensorProduct.reindex_perm_comp`: composing permutation reindexings of a constant family.
 * `TauCeti.PiTensorProduct.exists_eq_tprod_of_subsingleton`: over a single index, every element
-  of a tensor power is a pure tensor.
+  of a tensor power is a pure tensor. Reindexing a constant tensor family by two permutations
+in succession is reindexing by their product.
 -/
 
 public section
@@ -48,6 +50,23 @@ theorem smul_eq_zero_of_forall_smul_eq_zero (x : ⨂[R] i, M i) (i : ι) {r : R}
     rw [update_eq_self, hr, MultilinearMap.map_update_zero, RingHom.id_apply] at h
     rw [smul_comm, ← h, smul_zero]
   | add x y hx hy => rw [smul_add, hx, hy, add_zero]
+
+section
+
+variable {ι : Type uι} (R : Type uR) [CommSemiring R]
+  (M : Type uM) [AddCommMonoid M] [Module R M]
+
+/-- Composing reindexings of a constant tensor family corresponds to multiplying the
+permutations, with the right permutation applied first. -/
+theorem reindex_perm_comp (a b : Equiv.Perm ι) :
+    (reindex R (fun _ : ι ↦ M) a).toLinearMap ∘ₗ (reindex R (fun _ : ι ↦ M) b).toLinearMap =
+      (reindex R (fun _ : ι ↦ M) (a * b)).toLinearMap := by
+  rw [Equiv.Perm.mul_def, ← reindex_trans]
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+
+end
 
 end PiTensorProduct
 
