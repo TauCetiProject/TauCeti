@@ -53,8 +53,8 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   `-1` otherwise.
 * `Int.sign_eq_of_units_mul_pos`: a nonzero integer whose product with a sign is positive has
   that sign.
-* `Int.units_decide_eq_one_iff`: two signs are equal exactly when their Boolean signs
-  (`decide (· = 1)`) are equal.
+* `Int.units_decide_eq_one_iff`: two signs are equal exactly when they agree on
+  whether they are `1`.
 * `Int.units_eq_ite_of_decide_eq`: a sign is `1` or `-1` according to its Boolean sign.
 * `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
   between products of signs and the sign of a difference `b - a` of integers.
@@ -255,10 +255,10 @@ theorem sign_eq_of_units_mul_pos {u : ℤˣ} {w : ℤ}
     rw [hu] at h ⊢
     exact Int.sign_eq_neg_one_of_neg (by simpa using h)
 
-/-- Two unit signs are equal if and only if their Boolean signs are equal. -/
+/-- Two unit signs are equal if and only if they agree on whether they are `1`. -/
 @[simp]
 theorem units_decide_eq_one_iff {u v : ℤˣ} :
-    (decide (u = 1) = decide (v = 1)) ↔ u = v := by
+    (u = 1 ↔ v = 1) ↔ u = v := by
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> decide
 
