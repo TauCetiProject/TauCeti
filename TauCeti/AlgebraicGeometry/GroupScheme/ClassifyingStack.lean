@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
-public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 public import TauCeti.CategoryTheory.Comma.Over.IteratedSlice
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
@@ -297,11 +296,6 @@ lemma torsorOverPointsEquivalenceFunctorIso_inv_app_hom_hom_app
 end Naturality
 
 variable [IsAffineHom G.X.hom]
-
-/-- The base change of a group scheme affine over `S` is affine over the new base. -/
-instance isAffineHom_pullback_mapGrp_obj_X_hom :
-    IsAffineHom ((Over.pullback T.hom).mapGrp.obj G).X.hom :=
-  inferInstanceAs (IsAffineHom ((Over.pullback T.hom).obj G.X).hom)
 
 /-- **The fibres of the stack of torsors under an affine group scheme.** For a group scheme `G`
 affine over `S` and a scheme `T` over `S`, the torsors under the restriction of the sheaf of points
