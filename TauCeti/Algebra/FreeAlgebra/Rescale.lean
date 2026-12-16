@@ -57,6 +57,11 @@ theorem diagScale_diagScale (c d : I → R) (x : FreeAlgebra R I) :
     diagScale c (diagScale d x) = diagScale (c * d) x :=
   DFunLike.congr_fun (diagScale_comp_diagScale c d) x
 
+/-- Evaluating a diagonally scaled element is evaluating at the scaled images of the generators. -/
+theorem lift_diagScale {A : Type*} [Semiring A] [Algebra R A] (c : I → R) (e : I → A)
+    (x : FreeAlgebra R I) : lift R e (diagScale c x) = lift R (fun i => c i • e i) x := by
+  simp [diagScale, hom_map_lift, Function.comp_def]
+
 /-- Two diagonal scalings commute. -/
 theorem diagScale_comm (c d : I → R) (x : FreeAlgebra R I) :
     diagScale c (diagScale d x) = diagScale d (diagScale c x) := by
@@ -85,3 +90,33 @@ theorem star_diagScale (c : I → R) (x : FreeAlgebra R I) :
   | add x y hx hy => simp [hx, hy]
 
 end FreeAlgebra
+
+namespace TauCeti
+
+open FreeAlgebra
+
+variable {R I : Type*} [CommSemiring R]
+
+/-- If `κ eᵢ = cᵢ eᵢ κ` for every `i`, then `κ x(e) = (c · x)(e) κ` for every `x` in the free
+algebra, where `c · x` is the diagonal scaling `θⱼ ↦ cⱼ θⱼ`. -/
+theorem mul_lift_eq_lift_diagScale_mul {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
+    {κ : A} (c : I → R) (hκ : ∀ i, κ * e i = c i • (e i * κ)) (x : FreeAlgebra R I) :
+    κ * lift R e x = lift R e (diagScale c x) * κ := by
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simp [Algebra.commutes]
+  | grade1 i => simp [hκ i]
+  | mul x y hx hy => rw [map_mul, ← mul_assoc, hx, mul_assoc, hy, map_mul, map_mul, mul_assoc]
+  | add x y hx hy => rw [map_add, mul_add, hx, hy, map_add, map_add, add_mul]
+
+/-- If `eᵢ κ' = cᵢ κ' eᵢ` for every `i`, then `x(e) κ' = κ' (c · x)(e)` for every `x` in the free
+algebra. -/
+theorem lift_mul_eq_mul_lift_diagScale {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
+    {κ' : A} (c : I → R) (hκ' : ∀ i, e i * κ' = c i • (κ' * e i)) (x : FreeAlgebra R I) :
+    lift R e x * κ' = κ' * lift R e (diagScale c x) := by
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simp [Algebra.commutes]
+  | grade1 i => simp [hκ' i]
+  | mul x y hx hy => rw [map_mul, mul_assoc, hy, ← mul_assoc, hx, map_mul, map_mul, mul_assoc]
+  | add x y hx hy => rw [map_add, add_mul, hx, hy, map_add, map_add, mul_add]
+
+end TauCeti
