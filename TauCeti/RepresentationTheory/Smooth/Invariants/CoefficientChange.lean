@@ -81,11 +81,18 @@ noncomputable def invariantsBaseChangeEquivOfHasUnitProOrder :
 
 /-- On a pure tensor the comparison takes the invariant vector to the same vector in the
 ambient tensor product. -/
-@[simp] theorem coe_invariantsBaseChangeEquivOfHasUnitProOrder_tmul (b : B) (v : σ.invariants) :
+theorem coe_invariantsBaseChangeEquivOfHasUnitProOrder_tmul (b : B) (v : σ.invariants) :
     (σ.invariantsBaseChangeEquivOfHasUnitProOrder hK (b ⊗ₜ[A] v) : B ⊗[A] V) =
       b ⊗ₜ[A] (v : V) := by
   rw [← LinearEquiv.coe_toLinearMap, toLinearMap_invariantsBaseChangeEquivOfHasUnitProOrder,
     coe_invariantsBaseChangeMap_tmul]
+
+/-- In the ambient tensor product, the comparison acts by tensoring the inclusion of invariants. -/
+@[simp] theorem coe_invariantsBaseChangeEquivOfHasUnitProOrder (x : B ⊗[A] σ.invariants) :
+    (σ.invariantsBaseChangeEquivOfHasUnitProOrder hK x : B ⊗[A] V) =
+      σ.invariants.subtype.lTensor B x := by
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_invariantsBaseChangeEquivOfHasUnitProOrder,
+    coe_invariantsBaseChangeMap]
 
 /-- The inverse comparison acts by scalar extension of averaging into the invariant submodule. -/
 theorem invariantsBaseChangeEquivOfHasUnitProOrder_symm_apply (x : (σ.baseChange B).invariants) :
