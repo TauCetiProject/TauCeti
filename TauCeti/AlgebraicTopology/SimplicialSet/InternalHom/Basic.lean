@@ -203,12 +203,15 @@ lemma ihomObj₀Equiv_ihomCurry_app (K : SSet.{u}) {C E : SSet.{u}}
     ihomObj₀Equiv C ((ihom K).obj E) ((ihomCurry K C E).app _ v) =
       curry (ihomObj₀Equiv (K ⊗ C) E v) := by
   obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ E).symm.surjective v
+  -- Write both vertices as points `𝟙_ SSet ⟶ _` and compare the maps they correspond to.
   rw [Equiv.apply_symm_apply, ihomObj₀Equiv_symm_eq_unitHomEquiv, ← unitHomEquiv_comp,
     ihomObj₀Equiv_unitHomEquiv]
   apply uncurry_injective
+  -- Uncurrying twice after `ihomCurryIso` undoes the associator, leaving the goal
+  -- `K ◁ (ρ_ C).inv ≫ (α_ K C (𝟙_ SSet)).inv ≫ uncurry (curry' g) = g`.
   rw [uncurry_curry, uncurry', uncurry_natural_left, ← ihomCurryIso_hom,
-    uncurry_uncurry_comp_ihomCurryIso_hom, curry', uncurry_curry]
-  simp
+    uncurry_uncurry_comp_ihomCurryIso_hom]
+  simp [curry']
 
 /-- The vertex of `Fun(X, Z)` corresponding to a map `f : X ⟶ Z` is adjoint to
 `X ⊗ Δ[0] ⟶ X ⟶ Z`. -/

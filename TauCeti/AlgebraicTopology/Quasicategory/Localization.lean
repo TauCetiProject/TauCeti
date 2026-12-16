@@ -318,7 +318,7 @@ theorem of_functorCategoryIso {X Y : SSet.{u}} {f : C ⟶ D} (hf : IsLocalizatio
       funext v
       apply propext
       convert hΨ E ((Ψ E).inv.app _ v) using 1
-      rw [← NatTrans.comp_app_apply, Iso.inv_hom_id, NatTrans.id_app, types_id_apply]
+      rw [Iso.inv_hom_id_app_apply]
     let ψ := Subcomplex.isoOfPreimageEq (Ψ E) hpre
     have hψ : functorsInverting.precomp f' hW' E ≫ ψ.hom =
         (Φ E).hom ≫ functorsInverting.precomp f hf.isIso_homotopyCategoryHomMk_map _ := by
@@ -362,23 +362,18 @@ theorem of_iso {f : C ⟶ D} (hf : IsLocalization f W) {C' D' : SSet.{u}}
     have h := isIso_homotopyCategoryHomMk_map_comp W hf.isIso_homotopyCategoryHomMk_map
       j.hom w hw
     refine (Edge.isIso_homotopyCategoryHomMk_iff_of_edge_eq ?_).1 h
-    simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply]
-    have hi := congrArg (fun k ↦ k.app (op ⦋1⦌) w) i.hom_inv_id
-    simp only [NatTrans.comp_app_apply, NatTrans.id_app, types_id_apply] at hi
-    rw [hi]
+    simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply, Iso.hom_inv_id_app_apply]
   · simp only [asIso_hom, ← NatTrans.comp_app, ← pre_map]
     simp
   · obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ E).symm.surjective v
     rw [asIso_hom, pre_app_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply,
       Equiv.apply_symm_apply]
-    constructor
-    · intro h w hw
-      exact (Edge.isEquivalence_iff_of_edge_eq (by
-        simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply])).1
-          (h _ ⟨w, hw, rfl⟩)
-    · rintro h _ ⟨w, hw, rfl⟩
-      exact (Edge.isEquivalence_iff_of_edge_eq (by
-        simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply])).2 (h w hw)
+    have key (w : C _⦋1⦌) : ((Edge.mk' (i.hom.app _ w)).map g).IsEquivalence ↔
+        ((Edge.mk' w).map (i.hom ≫ g)).IsEquivalence :=
+      Edge.isEquivalence_iff_of_edge_eq (by
+        simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply])
+    rw [Set.forall_mem_image]
+    exact forall₂_congr fun w _ ↦ key w
 
 /-- **Invariance under categorical equivalences of the target**: for a categorical equivalence
 `g : D ⟶ D'` of quasicategories, `f ≫ g` is a localization of `C` at `W` exactly when `f` is. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Localization
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
 /-!
 # Localizations and products with a simplicial set
@@ -101,14 +102,10 @@ theorem whiskerRight {f : C ⟶ D} (hf : IsLocalization f W) (K : SSet.{u}) :
   have h := (hf.whiskerLeft K).of_iso (β_ K C) (β_ K D)
   have hmap : (β_ K C).inv ≫ (K ◁ f) ≫ (β_ K D).hom = f ▷ K := by
     rw [BraidedCategory.braiding_naturality_right, Iso.inv_hom_id_assoc]
-  have hswap (p : (K ⊗ C) _⦋1⦌) : (β_ K C).hom.app _ p = p.swap := by
-    -- There is no simplex-evaluation lemma for the braiding; use its two projections.
-    apply Prod.ext
-    · exact congrArg (fun g ↦ g.app _ p) (braiding_hom_fst K C)
-    · exact congrArg (fun g ↦ g.app _ p) (braiding_hom_snd K C)
   have hW : (β_ K C).hom.app _ '' (Set.range (K.σ 0) ×ˢ W) =
       W ×ˢ Set.range (K.σ 0) :=
-    (Set.image_congr (fun p _ ↦ hswap p)).trans (Set.image_swap_prod _ _)
+    (Set.image_congr fun p _ ↦ Functor.Monoidal.braiding_hom_app_apply p).trans
+      (Set.image_swap_prod _ _)
   rwa [hmap, hW] at h
 
 end IsLocalization

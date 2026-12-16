@@ -120,6 +120,7 @@ variable {K} in
 /-- Evaluating the curried form of `f : K ⊗ Y ⟶ Z` at a vertex `x` of `K` sends a simplex `y` of
 `Y` to the image under `f` of the simplex `(x, y)` of `K ⊗ Y`, with `x` degenerated to the
 dimension of `y`. -/
+@[simp]
 lemma evalAt_app_curry_app {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) {n : SimplexCategoryᵒᵖ}
     (y : Y.obj n) :
     (evalAt x Z).app n ((curry f).app n y) =
