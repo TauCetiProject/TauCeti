@@ -332,7 +332,7 @@ theorem mem_padicIntPiCongruenceSubgroup_iff {s : Finset ι}
   simp [← toAdd_eq_zero, funext_iff, PadicInt.toZModPow_eq_zero_iff_dvd]
 
 /-- Requiring congruences at more coordinates and to a higher power shrinks the subgroup. -/
-theorem padicIntPiCongruenceSubgroup_mono {s t : Finset ι} {m : ℕ} (hst : s ⊆ t) (hnm : n ≤ m) :
+theorem padicIntPiCongruenceSubgroup_anti {s t : Finset ι} {m : ℕ} (hst : s ⊆ t) (hnm : n ≤ m) :
     padicIntPiCongruenceSubgroup p ι m t ≤ padicIntPiCongruenceSubgroup p ι n s := by
   intro x hx
   exact (mem_padicIntPiCongruenceSubgroup_iff p ι n).mpr fun i ↦
