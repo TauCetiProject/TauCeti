@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.Transcendental.Baker.MDeriv
 public import TauCeti.NumberTheory.Transcendental.SchneiderLang.Auxiliary
 import TauCeti.Analysis.Complex.ExpPolynomial.Growth
+import TauCeti.Analysis.Complex.ExpPolynomial.LinearIndependence
 import TauCeti.Analysis.Complex.ExpPolynomial.TaylorCoeff
 import TauCeti.NumberTheory.Transcendental.AuxiliaryFunction
 import TauCeti.NumberTheory.Transcendental.Baker.TaylorCoeff
@@ -467,8 +468,11 @@ theorem exists_ne_zero_int_mDeriv_eq_zero {n d₀ d₁ : ℕ} {Λ : Type*} [Fint
     rcases hc₆.eq_or_lt with h0 | h0
     · rw [← h0, zero_mul, hU]
       exact mul_nonneg (by linarith) (by linarith)
-    · rw [← mul_assoc (T₁ : ℝ), hU, ← le_div_iff₀' h0, mul_assoc c₃, mul_div_right_comm]
-      simpa only [mul_assoc] using h415
+    · rw [hU, ← le_div_iff₀' h0]
+      calc (T₀ : ℝ) * Real.log (S₁ * E) + T₁ * (S₁ * E) =
+          T₀ * Real.log (S₁ * E) + T₁ * S₁ * E := by ring
+        _ ≤ _ := h415
+        _ = _ := by ring
   have hNc : c₁ * N = U / 2 := by
     rw [hN, ← mul_assoc, mul_comm c₁ c₄, hc₄c₁]
     ring

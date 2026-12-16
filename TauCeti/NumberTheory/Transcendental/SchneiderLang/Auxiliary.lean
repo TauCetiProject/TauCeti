@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Analytic.MultiIndex.TaylorCoeff
 import TauCeti.Analysis.Complex.ExpPolynomial.Growth
 import TauCeti.Analysis.Complex.ExpPolynomial.LinearIndependence
 import TauCeti.Analysis.Complex.ExpPolynomial.TaylorCoeff
+import TauCeti.LinearAlgebra.LinearIndependent.Rat
 import TauCeti.NumberTheory.Transcendental.AuxiliaryFunction
 
 /-!
@@ -22,9 +23,11 @@ The auxiliary functions for the Schneider–Lang criterion on
 that are bounded natural combinations of a given family of `d₁` vectors. Their growth bound
 keeps track of the common cutoff for both exponents and frequencies. When the bounded
 frequencies are distinct, every nonzero coefficient vector gives a nonzero Taylor coefficient
-at the origin. Rational linear independence of the generators ensures this distinctness, and
-also makes any integer combination of exponential monomials with distinct exponent–multiplier
-pairs, whatever their bounds, nonzero (`TauCeti.SchneiderLang.sum_mul_prod_pow_mul_cexp_ne_zero`).
+at the origin. Rational linear independence of the generators ensures this distinctness. For
+an arbitrary finite family, whatever the bounds on its exponents and multipliers, the
+corresponding statement is `TauCeti.sum_mul_prod_pow_mul_cexp_ne_zero`: a nonzero integer
+combination of exponential monomials with distinct exponent–multiplier pairs is not identically
+zero.
 
 ## References
 
@@ -225,47 +228,13 @@ theorem norm_auxiliaryFunction_le (h : d₀ ≤ n) (x : Fin d₁ → Fin n → �
       (fun a _ ↦ sum_auxiliaryExponent_le h a.1)
       (fun a _ ↦ sum_norm_auxiliaryFrequency_le x a.2) hz
 
-/-- Rational linear independence of the generators `xᵢ` makes natural frequency multipliers
-`t` recoverable from the frequency `∑ᵢ tᵢ xᵢ`. -/
-theorem sum_natCast_mul_injective {ι κ : Type*} [Fintype κ] {x : κ → ι → ℂ}
-    (hx : LinearIndependent ℚ x) :
-    Function.Injective fun (t : κ → ℕ) (v : ι) ↦ ∑ i, (t i : ℂ) * x i v := by
-  intro t u htu
-  exact funext <| Fintype.linearIndependent_iffₛ.1 (hx.restrict_scalars' ℕ) t u
-    (funext fun v ↦ by
-      simpa only [Finset.sum_apply, Pi.smul_apply, nsmul_eq_mul, Pi.mul_apply,
-        Pi.natCast_apply] using congrFun htu v)
-
 /-- Rational linear independence of the generators makes the natural frequency
 multipliers recoverable from the resulting vector. -/
 theorem auxiliaryFrequency_injective {x : Fin d₁ → Fin n → ℂ}
     (hx : LinearIndependent ℚ x) :
     Function.Injective (auxiliaryFrequency (T := T) x) := by
   intro t u htu
-  have := sum_natCast_mul_injective hx
-    (show (fun v ↦ ∑ i, ((t i : ℕ) : ℂ) * x i v) = fun v ↦ ∑ i, ((u i : ℕ) : ℂ) * x i v from
-      funext fun v ↦ by simpa only [auxiliaryFrequency_apply] using congrFun htu v)
-  exact funext fun i ↦ Fin.ext (congrFun this i)
-
-/-- **Nonvanishing.** An integer combination of the exponential monomials
-`z ^ τ_λ exp ((t_λ x) · z)`, with pairwise distinct pairs `(τ_λ, t_λ)` and `ℚ`-linearly
-independent `xᵢ`, is not identically zero unless all its coefficients vanish. This is the
-counterpart of `TauCeti.SchneiderLang.auxiliaryFunction_injective` for an arbitrary finite family,
-in which the bounds on exponents and multipliers may differ. -/
-theorem sum_mul_prod_pow_mul_cexp_ne_zero {ι κ Λ : Type*} [Fintype ι] [Fintype κ] [Fintype Λ]
-    {τ : Λ → ι → ℕ} {t : Λ → κ → ℕ} (hτt : Function.Injective fun a ↦ (τ a, t a))
-    {x : κ → ι → ℂ} (hx : LinearIndependent ℚ x) {p : Λ → ℤ} (hp : p ≠ 0) :
-    (fun z : ι → ℂ ↦ ∑ a, (p a : ℂ) * ((∏ v, z v ^ τ a v) *
-      Complex.exp (∑ v, (∑ i, (t a i : ℂ) * x i v) * z v))) ≠ 0 := by
-  intro hF
-  apply hp
-  -- The frequencies `t_λ x` determine the multipliers `t_λ`.
-  have hinj : Set.InjOn (fun a ↦ (τ a, fun v ↦ ∑ i, (t a i : ℂ) * x i v))
-      (univ : Finset Λ) := fun a _ b _ hab ↦
-    hτt (Prod.ext (Prod.ext_iff.1 hab).1 (sum_natCast_mul_injective hx (Prod.ext_iff.1 hab).2))
-  funext a
-  exact_mod_cast eq_zero_of_sum_mul_prod_pow_mul_cexp_eq_zero hinj (c := fun a ↦ (p a : ℂ))
-    (fun z ↦ congrFun hF z) a (mem_univ a)
+  exact funext fun i ↦ Fin.ext (congrFun (hx.sum_nsmul_injective htu) i)
 
 /-- Distinct auxiliary frequencies ensure that the function determines its coefficient vector. -/
 theorem auxiliaryFunction_injective (h : d₀ ≤ n) {x : Fin d₁ → Fin n → ℂ}
