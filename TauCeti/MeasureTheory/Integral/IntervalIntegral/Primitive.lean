@@ -39,6 +39,12 @@ used to identify weak derivatives on an interval with ordinary primitives.
 * `TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo`: if `f` is
   integrable on the open interval `(a, b)`, its primitive based at a point of `[a, b]` is
   continuous on the closed interval `[a, b]`.
+* `TauCeti.intervalIntegral.continuousOn_setIntegral_Ioo_add`: for a measure without atoms and
+  `g` integrable on `(s, t)`, the window integral `a ↦ ∫ u in Ioo a (a + α), g u ∂μ` is
+  continuous on `[s, t - α]`.
+* `TauCeti.intervalIntegral.setIntegral_Ioo_add_adjacent_intervals`: for a measure without atoms,
+  a set integral over `(a, c)` splits at any `b ∈ [a, c]` into the integrals over `(a, b)` and
+  `(b, c)`.
 * `TauCeti.intervalIntegral.tendsto_integral_excise`: excising a symmetric interval around an
   interior point `c ∈ uIoo a b` from an interval-integrable function recovers the full interval
   integral as `ε → 0`.
@@ -133,6 +139,50 @@ theorem continuousOn_primitive_interval_of_integrableOn_Ioo {μ : Measure ℝ}
   have hab : a ≤ b := ht₀.1.trans ht₀.2
   simpa [uIcc_of_le hab] using _root_.intervalIntegral.continuousOn_primitive_interval'
     ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 hf) (uIcc_of_le hab ▸ ht₀)
+
+/-- The integral of a function integrable on `(s, t)` over the window `(a, a + α)` is continuous
+in the starting point `a ∈ [s, t - α]`, for a measure without atoms. -/
+theorem continuousOn_setIntegral_Ioo_add {μ : Measure ℝ} [NullSingletonClass μ] {g : ℝ → E}
+    {s t : ℝ} (hg : IntegrableOn g (Ioo s t) μ) (α : ℝ) :
+    ContinuousOn (fun a ↦ ∫ u in Ioo a (a + α), g u ∂μ) (Icc s (t - α)) := by
+  -- For a negative length every window is empty.
+  rcases lt_or_ge α 0 with hα | hα
+  · have h0 : (fun a ↦ ∫ u in Ioo a (a + α), g u ∂μ) = fun _ ↦ 0 := funext fun a ↦ by
+      rw [Ioo_eq_empty (by linarith), Measure.restrict_empty, integral_zero_measure]
+    rw [h0]
+    exact continuousOn_const
+  rcases (Icc s (t - α)).eq_empty_or_nonempty with he | ⟨a₀, ha₀⟩
+  · rw [he]
+    exact continuousOn_empty _
+  have hst : s ≤ t := by linarith [ha₀.1, ha₀.2]
+  -- The window integral is a difference of values of the continuous primitive on `[s, t]`.
+  have hgI : IntegrableOn g (Icc s t) μ := by rwa [integrableOn_Icc_iff_integrableOn_Ioo]
+  have hG : ContinuousOn (fun x ↦ ∫ u in s..x, g u ∂μ) (Icc s t) :=
+    continuousOn_primitive_interval_of_integrableOn_Ioo hg (left_mem_Icc.2 hst)
+  have hii {x y : ℝ} (hx : x ∈ Icc s t) (hy : y ∈ Icc s t) : IntervalIntegrable g μ x y :=
+    (hgI.mono_set (uIcc_subset_Icc hx hy)).intervalIntegrable
+  refine ((hG.comp (continuous_id.add continuous_const).continuousOn
+    fun a (ha : a ∈ Icc s (t - α)) ↦
+      ⟨(by linarith [ha.1] : s ≤ a + α), (by linarith [ha.2] : a + α ≤ t)⟩).sub
+      (hG.mono fun a (ha : a ∈ Icc s (t - α)) ↦ ⟨ha.1, by linarith [ha.2]⟩)).congr
+        fun a ha ↦ ?_
+  simp only [Pi.sub_apply, Pi.add_apply, Function.comp_apply, id_eq]
+  rw [_root_.intervalIntegral.integral_interval_sub_left
+    (hii (left_mem_Icc.2 hst) ⟨by linarith [ha.1], by linarith [ha.2]⟩)
+    (hii (left_mem_Icc.2 hst) ⟨ha.1, by linarith [ha.2]⟩),
+    _root_.intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo]
+
+/-- Splitting a set integral over `(a, c)` at a point `b ∈ [a, c]`, for a measure without atoms:
+the analogue of `intervalIntegral.integral_add_adjacent_intervals` for open intervals. -/
+theorem setIntegral_Ioo_add_adjacent_intervals {μ : Measure ℝ} [NullSingletonClass μ] {c : ℝ}
+    (hab : a ≤ b) (hbc : b ≤ c) (hf : IntegrableOn f (Ioo a c) μ) :
+    (∫ x in Ioo a b, f x ∂μ) + ∫ x in Ioo b c, f x ∂μ = ∫ x in Ioo a c, f x ∂μ := by
+  have hint {x y : ℝ} (hxy : x ≤ y) : ∫ u in Ioo x y, f u ∂μ = ∫ u in x..y, f u ∂μ := by
+    rw [_root_.intervalIntegral.integral_of_le hxy, integral_Ioc_eq_integral_Ioo]
+  rw [hint hab, hint hbc, hint (hab.trans hbc)]
+  exact _root_.intervalIntegral.integral_add_adjacent_intervals
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 (hf.mono_set (Ioo_subset_Ioo_right hbc)))
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hbc).2 (hf.mono_set (Ioo_subset_Ioo_left hab)))
 
 /-- Symmetric excision around an interior point `c ∈ uIoo a b` of an interval-integrable function
 recovers the full interval integral as `ε → 0`. -/
