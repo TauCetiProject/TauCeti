@@ -35,8 +35,9 @@ namespace TauCeti
 
 variable {P : Type*} [Preorder P]
 
-/-- Appending the top element `b` to a monotone map `Fin (m + 1) → P` from `a` to some
-`x ∈ [a, b]` gives the monotone maps `Fin (m + 2) → P` from `a` to `b`. -/
+/-- `Fin.init` sends a monotone map `f : Fin (m + 2) → P` from `a` to `b` to the value
+`x ∈ [a, b]` of `f` before the last place and the monotone map `Fin.init f` from `a` to `x`. The
+inverse map appends `b` with `Fin.snoc`. -/
 def monotoneInitEquiv (m : ℕ) (a b : P) :
     {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b} ≃
       Σ x : Set.Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x} where
