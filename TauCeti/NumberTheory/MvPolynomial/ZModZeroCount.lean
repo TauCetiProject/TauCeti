@@ -503,7 +503,7 @@ theorem setOf_aeval_eq_zero_inter_preimage_singleton (x : σ → ZMod (p ^ k)) :
       (ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k)) ∘ ·) ⁻¹' {x} =
         Q.zeroLifts p k x := by
   ext y
-  exact and_comm
+  simp [mem_zeroLifts, and_comm]
 
 /-- **Zeros modulo `p ^ (k + 1)` from zeros modulo `p ^ k`.** For every prime `p`, every `k ≥ 1` and
 every variable `i`, the zeros of `Q` modulo `p ^ (k + 1)` number at most `p ^ |σ|` times the zeros
