@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Ba
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Data.Nat.MarkCycles
 import TauCeti.GroupTheory.Abelianization.Exponent
+import TauCeti.GroupTheory.IsPerfect
 import TauCeti.GroupTheory.Subgroup.NormalGeneration
 
 /-!
@@ -35,11 +36,13 @@ orders `2`, `3` and `28` of `a`, `b` and `a * b` do not give perfectness directl
 and `b` to the identity.
 
 The prime `23` divides the degree `31671 = 3⁴ · 17 · 23`, and its square does not divide the
-order `2¹⁸ · 3¹³ · 5² · 7 · 11 · 13 · 17 · 23` of `Fi₂₃`. Perfectness and a normal generator of
-order `23` are therefore what the criterion
-`TauCeti.isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card` asks of the model besides its
-order and the primitivity of its action on the `31671` points. Neither the order of the model nor
-its primitivity or simplicity is proved or used here.
+order `2¹⁸ · 3¹³ · 5² · 7 · 11 · 13 · 17 · 23` of `Fi₂₃`. The criterion
+`TauCeti.isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card` asks for a faithful
+quasi-primitive action of a nontrivial group, a prime that divides the degree and whose square
+does not divide the order of the group, and a normal generator whose power to that prime is
+trivial. Of these hypotheses this file supplies the normal generator, for the prime `23`.
+Perfectness is not among them: it is a result of its own. Neither the order of the model nor its
+primitivity or simplicity is proved or used here.
 
 ## Main declarations
 
@@ -113,12 +116,6 @@ private theorem conjugator_inv :
 
 /-! ### The images of the numbers of the points -/
 
-/-- The image of the number `m` of a point under `Fi23.a`. -/
-private def aImage (m : ℕ) : ℕ := blockField aBlock m % 31671
-
-/-- The image of the number `m` of a point under `Fi23.b`. -/
-private def bImage (m : ℕ) : ℕ := blockField bBlock m % 31671
-
 /-- The image of the number `m` of a point under `Fi23.conjugator`. -/
 private def conjugatorImage (m : ℕ) : ℕ :=
   bImage (bImage (aImage (bImage (bImage (aImage (bImage (aImage (bImage (aImage (bImage (bImage
@@ -132,18 +129,6 @@ private def conjugatorInvImage (m : ℕ) : ℕ :=
 /-- The image of the number `m` of a point under `Fi23.normalGenerator`. -/
 private def normalGeneratorImage (m : ℕ) : ℕ :=
   aImage (conjugatorImage (bImage (conjugatorInvImage m)))
-
-/-- The number of the image of a point under `Fi23.a`. -/
-private theorem a_apply_val (x : Fin 31671) : (a x : ℕ) = aImage x := by
-  rw [a_apply, Fin.val_ofNat, aImage]
-
-/-- The number of the image of a point under `Fi23.b`. -/
-private theorem b_apply_val (x : Fin 31671) : (b x : ℕ) = bImage x := by
-  rw [b_apply, Fin.val_ofNat, bImage]
-
-/-- The number of the image of a point under the inverse of `Fi23.b`, which is its square. -/
-private theorem b_inv_apply_val (x : Fin 31671) : (b⁻¹ x : ℕ) = bImage (bImage x) := by
-  rw [b_inv, pow_two, Equiv.Perm.mul_apply, b_apply_val, b_apply_val]
 
 /-- The number of the image of a point under `Fi23.conjugator`. -/
 private theorem conjugator_apply_val (x : Fin 31671) :
@@ -202,7 +187,8 @@ theorem normalClosure_normalGenerator_eq_top :
     Subtype.ext (by simp only [normalGenerator_def, Subgroup.coe_mul, Subgroup.coe_inv])
   rw [heq]
   exact Subgroup.normalClosure_singleton_mul_conj_eq_top_of_coprime
-    (Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem Fi23_def) ha hb (by norm_num)
+    (eq_top_mono Subgroup.closure_le_normalClosure
+      (Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem Fi23_def)) ha hb (by norm_num)
 
 end Fi23
 
@@ -211,9 +197,9 @@ instance isPerfect_Fi23 : Group.IsPerfect Fi23 := by
   refine .of_normalClosure_eq_top Fi23.normalClosure_normalGenerator_eq_top
     (Set.singleton_subset_iff.mpr ?_)
   refine mem_commutator_of_pow_eq_one_of_coprime (n := 6) (k := 23)
-    (Subgroup.closure_pair_eq_top_of_eq_closure Fi23.a_mem Fi23.b_mem Fi23_def) ?_
-    (orderOf_dvd_iff_pow_eq_one.mp
-      (by rw [Subgroup.orderOf_mk, Fi23.orderOf_normalGenerator])) (by norm_num)
+    (eq_top_mono Subgroup.closure_le_normalClosure
+      (Subgroup.closure_pair_eq_top_of_eq_closure Fi23.a_mem Fi23.b_mem Fi23_def)) ?_
+    (Subtype.ext Fi23.normalGenerator_pow_twenty_three) (by norm_num)
   rintro x (rfl | rfl)
   · exact orderOf_dvd_iff_pow_eq_one.mp (by rw [Subgroup.orderOf_mk, Fi23.orderOf_a]; norm_num)
   · exact orderOf_dvd_iff_pow_eq_one.mp (by rw [Subgroup.orderOf_mk, Fi23.orderOf_b]; norm_num)

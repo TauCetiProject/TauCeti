@@ -108,12 +108,12 @@ theorem markCycles_succ (f : ℕ → ℕ) (p n m : ℕ) :
   rw [markCycles, force_eq, beq_land_one_shiftRight_zero]
   cases m.testBit n <;> simp
 
-/-- **The bits of `Nat.markCycles`.** Let `m` be a mask in which every marked number is a
-periodic point of `f` of period `p` and has the first `p` numbers of its walk marked. A number is
-marked in `Nat.markCycles f p n m` exactly when it is marked in `m` or is one of
-`x, f x, …, f^[p - 1] x` for a periodic point `x` of `f` of period `p` below `n`. -/
+/-- **The bits of `Nat.markCycles`.** Let `m` be a mask in which every marked number has the
+first `p` numbers of its walk marked. A number is marked in `Nat.markCycles f p n m` exactly when
+it is marked in `m` or is one of `x, f x, …, f^[p - 1] x` for a periodic point `x` of `f` of
+period `p` below `n`. -/
 theorem testBit_markCycles_iff {n m : ℕ}
-    (hm : ∀ z, m.testBit z → Function.IsPeriodicPt f p z ∧ ∀ i < p, m.testBit (f^[i] z)) {z : ℕ} :
+    (hm : ∀ z, m.testBit z → ∀ i < p, m.testBit (f^[i] z)) {z : ℕ} :
     (markCycles f p n m).testBit z ↔
       m.testBit z ∨ ∃ x < n, Function.IsPeriodicPt f p x ∧ ∃ i < p, f^[i] x = z := by
   induction n generalizing m with
@@ -125,14 +125,14 @@ theorem testBit_markCycles_iff {n m : ℕ}
       rw [ite_eq_left hn, ih hm]
       refine ⟨fun h ↦ h.imp_right Or.inl, fun h ↦ ?_⟩
       rcases h with h | h | ⟨-, i, hi, rfl⟩
-      exacts [Or.inl h, Or.inr h, Or.inl ((hm n hn).2 i hi)]
-    · -- Otherwise the walk from `n` is added, and the new mask has the same two properties.
-      rw [ite_eq_right hn, ih fun y hy ↦ ?_, testBit_markCycle_iff]
+      exacts [Or.inl h, Or.inr h, Or.inl (hm n hn i hi)]
+    · -- Otherwise the walk from `n` is added, and the new mask is closed under the walks too.
+      rw [ite_eq_right hn, ih fun y hy i hi ↦ ?_, testBit_markCycle_iff]
       · exact or_assoc.trans (or_congr_right or_comm)
       · rcases testBit_markCycle_iff.mp hy with hy | ⟨hpn, j, -, rfl⟩
-        · exact ⟨(hm y hy).1, fun i hi ↦ testBit_markCycle_iff.mpr (Or.inl ((hm y hy).2 i hi))⟩
-        · refine ⟨hpn.apply_iterate j, fun i hi ↦ testBit_markCycle_iff.mpr (Or.inr ⟨hpn,
-            (i + j) % p, Nat.mod_lt _ (Nat.zero_lt_of_lt hi), ?_⟩)⟩
+        · exact testBit_markCycle_iff.mpr (Or.inl (hm y hy i hi))
+        · refine testBit_markCycle_iff.mpr (Or.inr ⟨hpn, (i + j) % p,
+            Nat.mod_lt _ (Nat.zero_lt_of_lt hi), ?_⟩)
           rw [hpn.iterate_mod_apply, Function.iterate_add_apply]
 
 /-- **The bits of `Nat.markCycles` on the empty mask.** A number is marked in
@@ -151,9 +151,9 @@ theorem isPeriodicPt_of_testBit_markCycles {n z : ℕ} (h : (markCycles f p n 0)
 
 /-- **A certificate that the numbers below `n` are periodic points of period `p`.** If
 `Nat.markCycles f p n 0` is `2 ^ n - 1`, the mask of all the numbers below `n`, then each of them
-is a periodic point of `f` of period `p`. For a closed function `f` and numerals `p` and `n` the
-hypothesis is an equation between numerals that the kernel decides, evaluating `f` at `p`
-arguments for each walk. -/
+is a periodic point of `f` of period `p`. When `p` and `n` are numerals and the kernel reduces
+`f` to a numeral at every number the walks visit, the hypothesis is an equation between numerals
+that the kernel decides, evaluating `f` at `p` arguments for each walk. -/
 theorem isPeriodicPt_of_markCycles_add_one_eq_two_pow {n x : ℕ}
     (h : markCycles f p n 0 + 1 = 2 ^ n) (hx : x < n) : Function.IsPeriodicPt f p x := by
   refine isPeriodicPt_of_testBit_markCycles (n := n) ?_
