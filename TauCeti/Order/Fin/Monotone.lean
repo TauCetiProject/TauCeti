@@ -32,26 +32,24 @@ This file studies the monotone maps `f : Fin (m + 1) → P` with `f 0 = a` and
 
 public section
 
-open Finset
-
 namespace Fin
 
-variable {P : Type*} [Preorder P] [LocallyFiniteOrder P]
+variable {P : Type*} [Preorder P]
 
 /-- Appending the top element `b` to a monotone map `Fin (m + 1) → P` from `a` to some
 `x ∈ [a, b]` gives the monotone maps `Fin (m + 2) → P` from `a` to `b`. -/
 def monotoneSnocEquiv (m : ℕ) (a b : P) :
     {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b} ≃
-      Σ x : Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x} where
+      Σ x : Set.Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x} where
   toFun
-    | ⟨f, hf, h0, hl⟩ => ⟨⟨f (Fin.last m).castSucc, mem_Icc.2
+    | ⟨f, hf, h0, hl⟩ => ⟨⟨f (Fin.last m).castSucc,
         ⟨h0.ge.trans (hf (Fin.zero_le _)), (hf (Fin.le_last _)).trans hl.le⟩⟩,
       ⟨Fin.init f, fun _ _ h ↦ hf (Fin.castSucc_le_castSucc_iff.2 h),
         by rw [Fin.init, Fin.castSucc_zero, h0], rfl⟩⟩
   invFun
     | ⟨⟨x, hx⟩, ⟨g, hg, h0, hl⟩⟩ => ⟨Fin.snoc g b, by
         rw [← Fin.insertNth_last']
-        exact Fin.insertNth_last_monotone hg b (hl.le.trans (mem_Icc.1 hx).2),
+        exact Fin.insertNth_last_monotone hg b (hl.le.trans hx.2),
       by rw [← Fin.castSucc_zero, Fin.snoc_castSucc, h0], Fin.snoc_last _ _⟩
   left_inv
     | ⟨f, hf, h0, hl⟩ => Subtype.ext <| (congrArg _ hl.symm).trans (Fin.snoc_init_self f)
@@ -74,7 +72,7 @@ theorem monotoneSnocEquiv_apply_snd_coe (m : ℕ) (a b : P)
 
 @[simp]
 theorem monotoneSnocEquiv_symm_apply_coe (m : ℕ) (a b : P)
-    (g : Σ x : Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x}) :
+    (g : Σ x : Set.Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x}) :
     ((monotoneSnocEquiv m a b).symm g : Fin (m + 1 + 1) → P) =
       Fin.snoc (α := fun _ ↦ P) g.snd.val b :=
   (rfl)
@@ -82,10 +80,10 @@ theorem monotoneSnocEquiv_symm_apply_coe (m : ℕ) (a b : P)
 /-- A monotone map `Fin (m + 1) → P` from `a` to `b` takes its values in `[a, b]`, so it is the
 same as a monotone map `Fin (m + 1) → [a, b]` from `a` to `b`. -/
 def monotoneIccEquiv (m : ℕ) (a b : P) :
-    {f : Fin (m + 1) → Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b} ≃
+    {f : Fin (m + 1) → Set.Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b} ≃
       {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} where
   toFun f := ⟨fun i ↦ f.val i, fun _ _ h ↦ f.property.1 h, f.property.2⟩
-  invFun f := ⟨fun i ↦ ⟨f.val i, mem_Icc.2
+  invFun f := ⟨fun i ↦ ⟨f.val i,
       ⟨f.property.2.1.ge.trans (f.property.1 (Fin.zero_le i)),
         (f.property.1 (Fin.le_last i)).trans f.property.2.2.le⟩⟩,
     fun _ _ h ↦ f.property.1 h, f.property.2⟩
@@ -94,7 +92,7 @@ def monotoneIccEquiv (m : ℕ) (a b : P) :
 
 @[simp]
 theorem monotoneIccEquiv_apply_coe (m : ℕ) (a b : P)
-    (f : {f : Fin (m + 1) → Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b}) :
+    (f : {f : Fin (m + 1) → Set.Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b}) :
     (monotoneIccEquiv m a b f : Fin (m + 1) → P) = fun i ↦ (f.val i : P) :=
   (rfl)
 
@@ -106,7 +104,7 @@ theorem monotoneIccEquiv_symm_apply_coe (m : ℕ) (a b : P)
 
 /-- In a locally finite order there are finitely many monotone maps `Fin (m + 1) → P` from `a`
 to `b`. -/
-instance instFiniteMonotoneEndpoints {m : ℕ} {a b : P} :
+instance instFiniteMonotoneEndpoints [LocallyFiniteOrder P] {m : ℕ} {a b : P} :
     Finite {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
   Finite.of_equiv _ (monotoneIccEquiv m a b)
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Grade
 public import Mathlib.RingTheory.Binomial
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Eulerian
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Order.Fin.Monotone
@@ -28,8 +29,6 @@ length `k` from `a` to `b`. For `a = ⊥` and `b = ⊤` it is the zeta polynomia
   to `b`.
 * `TauCeti.numMultichains P m a b`: the number of `m`-step multichains from `a` to `b`.
 * `TauCeti.zetaPoly P a b`: the zeta polynomial `Z(a, b; x)` in `ℚ[X]`.
-* `TauCeti.IsEulerian P`: a poset graded by `ℕ` is Eulerian when
-  `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`.
 
 ## Main statements
 
@@ -224,7 +223,7 @@ theorem zeta_sub_one_pow_apply {𝕜 : Type*} [Ring 𝕜] [DecidableLE P] (k : �
 
 /-- The element `ζ - 1` of the incidence algebra of a finite poset `P` has `(ζ - 1) ^ #P = 0`,
 since a chain has at most `#P` elements. -/
-theorem zeta_sub_one_pow_card {𝕜 : Type*} [Ring 𝕜] [Fintype P] [DecidableLE P] :
+theorem zeta_sub_one_pow_card_eq_zero {𝕜 : Type*} [Ring 𝕜] [Fintype P] [DecidableLE P] :
     ((zeta 𝕜 - 1) ^ Fintype.card P : IncidenceAlgebra 𝕜 P) = 0 := by
   refine ext fun a b _ ↦ ?_
   have h : numChains P (Fintype.card P) a b = 0 := by
@@ -244,8 +243,15 @@ section Multichains
 `f 0 = a` and `f (Fin.last m) = b`. -/
 theorem numMultichains_eq_natCard [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     numMultichains P m a b =
-      Nat.card {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
-  Nat.card_congr (Fin.monotoneIccEquiv m a b)
+      Nat.card {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} := by
+  rw [numMultichains_def, ← Nat.card_congr (Fin.monotoneIccEquiv m a b)]
+  exact Nat.card_congr
+    { toFun f := ⟨fun i ↦ ⟨f.val i, mem_Icc.1 (f.val i).property⟩, fun _ _ h ↦ f.property.1 h,
+        f.property.2⟩
+      invFun f := ⟨fun i ↦ ⟨f.val i, mem_Icc.2 (f.val i).property⟩, fun _ _ h ↦ f.property.1 h,
+        f.property.2⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
 
 /-- There is one `0`-step multichain from `a` to `b` if `a = b`, and none otherwise. -/
 @[simp]
@@ -265,7 +271,7 @@ theorem numMultichains_succ [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     numMultichains P (m + 1) a b = ∑ x ∈ Icc a b, numMultichains P m a x := by
   simp only [numMultichains_eq_natCard]
   rw [Nat.card_congr (Fin.monotoneSnocEquiv m a b), Nat.card_sigma,
-    ← sum_coe_sort (Icc a b)]
+    sum_subtype (Icc a b) fun _ ↦ mem_Icc.trans Set.mem_Icc.symm]
 
 /-- `ζ ^ m (a, b)` is the number of `m`-step multichains from `a` to `b`. -/
 theorem zeta_pow_apply {𝕜 : Type*} [Semiring 𝕜] [DecidableEq P] [LocallyFiniteOrder P]
@@ -291,7 +297,7 @@ private lemma binomialPow_zeta_apply (r : ℚ) (a b : P) :
     binomialPow (zeta ℚ : IncidenceAlgebra ℚ P) r a b = (zetaPoly P a b).eval r := by
   have hchoose (k : ℕ) : (Ring.choose (X : ℚ[X]) k).eval r = Ring.choose r k := by
     simpa using Ring.map_choose (evalRingHom r) X k
-  rw [binomialPow_eq_sum zeta_sub_one_pow_card, IncidenceAlgebra.sum_apply, zetaPoly,
+  rw [binomialPow_eq_sum zeta_sub_one_pow_card_eq_zero, IncidenceAlgebra.sum_apply, zetaPoly,
     eval_finsetSum]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [constSMul_apply, zeta_sub_one_pow_apply]
@@ -304,7 +310,7 @@ theorem eval_zetaPoly (a b : P) (m : ℕ) :
     (zetaPoly P a b).eval (m : ℚ) = numMultichains P m a b ∧
       (zetaPoly P a b).eval (m : ℚ) = (zeta ℚ ^ m : IncidenceAlgebra ℚ P) a b ∧
       (zetaPoly P a b).eval (-(m : ℚ)) = (mu ℚ ^ m : IncidenceAlgebra ℚ P) a b := by
-  have hu : IsNilpotent ((zeta ℚ : IncidenceAlgebra ℚ P) - 1) := ⟨_, zeta_sub_one_pow_card⟩
+  have hu : IsNilpotent ((zeta ℚ : IncidenceAlgebra ℚ P) - 1) := ⟨_, zeta_sub_one_pow_card_eq_zero⟩
   have hnat : binomialPow (zeta ℚ : IncidenceAlgebra ℚ P) (m : ℚ) = zeta ℚ ^ m :=
     binomialPow_natCast hu m
   have h : binomialPow (zeta ℚ : IncidenceAlgebra ℚ P) (-(m : ℚ)) * zeta ℚ ^ m = 1 := by
@@ -318,43 +324,7 @@ end ZetaPoly
 
 section Eulerian
 
-variable (P) in
-/-- A poset graded by `ℕ` is Eulerian when its Möbius function is
-`μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`, where `ρ` is the grade. -/
-def IsEulerian [LocallyFiniteOrder P] [DecidableEq P] [GradeOrder ℕ P] : Prop :=
-  ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s)
-
 variable [LocallyFiniteOrder P] [DecidableEq P]
-
-theorem isEulerian_iff [GradeOrder ℕ P] :
-    IsEulerian P ↔ ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s) :=
-  Iff.rfl
-
-/-- In an Eulerian poset, `μ ^ m (s, t) = (-1) ^ ρ(s) ζ ^ m (s, t) (-1) ^ ρ(t)`. -/
-theorem IsEulerian.mu_pow_apply {𝕜 : Type*} [Ring 𝕜] [GradeOrder ℕ P] [DecidableLE P]
-    (hP : IsEulerian P)
-    (m : ℕ) (s t : P) :
-    (mu 𝕜 ^ m : IncidenceAlgebra 𝕜 P) s t =
-      (-1) ^ grade ℕ s * (zeta 𝕜 ^ m : IncidenceAlgebra 𝕜 P) s t * (-1) ^ grade ℕ t := by
-  have hsq (x : P) : ((-1 : 𝕜) ^ grade ℕ x) * (-1) ^ grade ℕ x = 1 := by
-    rw [← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
-  induction m generalizing t with
-  | zero =>
-    rw [pow_zero, pow_zero, IncidenceAlgebra.one_apply]
-    split_ifs with h
-    · rw [h, mul_one, hsq]
-    · rw [mul_zero, zero_mul]
-  | succ m ih =>
-    rw [pow_succ, pow_succ, IncidenceAlgebra.mul_apply, IncidenceAlgebra.mul_apply, mul_sum,
-      sum_mul]
-    refine sum_congr rfl fun x hx ↦ ?_
-    have hxt := (mem_Icc.1 hx).2
-    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (grade_mono hxt : grade ℕ x ≤ grade ℕ t)
-    have hμ : mu 𝕜 x t = (-1) ^ d := by
-      rw [← map_mu (Int.castRingHom 𝕜) (map_one _), hP x t hxt, hd, Nat.add_sub_cancel_left]
-      simp
-    rw [ih, hμ, zeta_of_le hxt, hd]
-    simp [pow_add, mul_assoc]
 
 /-- Reciprocity of the zeta polynomial: if `P` is a finite bounded Eulerian poset of rank `n`,
 then `Z(P, -x) = (-1) ^ n Z(P, x)`. -/
