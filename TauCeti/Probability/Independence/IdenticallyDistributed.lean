@@ -41,9 +41,9 @@ and the joint law of finitely many of them is the product `Measure.pi (fun _ ↦
   `TauCeti.isIndependentIdenticallyDistributed_iff_map_eq_pi`,
   `TauCeti.IsIndependentIdenticallyDistributed.map_fin`: the joint law of finitely many members
   is `Measure.pi`.
-* `TauCeti.isIndependentIdenticallyDistributed_eval_pi`,
-  `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi`: the coordinates of a product
-  probability measure are i.i.d.
+* `MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_pi`,
+  `MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_infinitePi`: the coordinates of
+  a product of copies of the same probability measure `P` are i.i.d. with law `P`.
 * `TauCeti.IsIndependentIdenticallyDistributed.measure_eq_zero_or_one_of_ae_eq`: if two distinct
   members coincide almost surely, the law takes only the values `0` and `1`.
 
@@ -158,25 +158,24 @@ theorem isIndependentIdenticallyDistributed_iff_map_eq_pi [Fintype ι] [IsProbab
   refine ⟨IsIndependentIdenticallyDistributed.map_pi, fun hpi ↦ ?_⟩
   have hlaw : HasLaw (fun ω i ↦ X i ω) (Measure.pi fun _ : ι ↦ P) μ :=
     ⟨(Measurable.of_eval hX).aemeasurable, hpi⟩
-  have hmarg (i : ι) : HasLaw (X i) P μ := by
+  have hP (i : ι) : IsProbabilityMeasure P :=
     have : Nonempty ι := ⟨i⟩
-    have := hlaw.isProbabilityMeasure_of_pi
-    exact (measurePreserving_eval (fun _ : ι ↦ P) i).hasLaw.comp hlaw
-  exact ⟨hX, (iIndepFun_iff_hasLaw_pi_pi hmarg).2 hlaw, fun i ↦ (hmarg i).map_eq⟩
+    hlaw.isProbabilityMeasure_of_pi
+  obtain ⟨hind, hmarg⟩ :=
+    (@Probability.hasLaw_pi_iff _ _ _ _ _ _ (fun _ ↦ P) hP _ _).1 hlaw
+  exact ⟨hX, hind, fun i ↦ (hmarg i).map_eq⟩
 
 /-- The coordinates of a finite product `Measure.pi (fun _ ↦ P)` of a probability measure are
 i.i.d. with law `P`. -/
-theorem isIndependentIdenticallyDistributed_eval_pi [Fintype ι] (P : Measure E)
-    [IsProbabilityMeasure P] :
+theorem _root_.MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_pi [Fintype ι]
+    (P : Measure E) [IsProbabilityMeasure P] :
     IsIndependentIdenticallyDistributed (Measure.pi fun _ : ι ↦ P) (fun i x ↦ x i) P :=
-  ⟨fun i ↦ measurable_pi_apply i,
-    iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id,
-    fun i ↦ (measurePreserving_eval _ i).map_eq⟩
+  (isIndependentIdenticallyDistributed_iff_map_eq_pi measurable_pi_apply).2 Measure.map_id
 
 /-- The coordinates of an arbitrary product `Measure.infinitePi (fun _ ↦ P)` of a probability
 measure are i.i.d. with law `P`. -/
-theorem isIndependentIdenticallyDistributed_eval_infinitePi (P : Measure E)
-    [IsProbabilityMeasure P] :
+theorem _root_.MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_infinitePi
+    (P : Measure E) [IsProbabilityMeasure P] :
     IsIndependentIdenticallyDistributed (Measure.infinitePi fun _ : ι ↦ P) (fun i x ↦ x i) P :=
   ⟨fun i ↦ measurable_pi_apply i, Probability.iIndepFun_eval_infinitePi _,
     fun i ↦ Measure.infinitePi_map_eval _ i⟩

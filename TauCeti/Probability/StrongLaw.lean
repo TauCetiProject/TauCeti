@@ -75,9 +75,9 @@ law then controls the averages over these corners.
 
 The strong law for an i.i.d. sequence is Mathlib's, applied to `ω ↦ s (X i ω)`: integrability and
 the value `∫ s dP` of the limit are transported along the common law `P`. The coordinates of the
-countable power are i.i.d. by `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi`, so
-the strong law on the canonical model is a special case, and nothing is reproved about product
-measures.
+countable power are i.i.d. by
+`MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_infinitePi`, so the strong law on
+the canonical model is a special case, and nothing is reproved about product measures.
 
 The statistic `s` need only be almost-everywhere strongly measurable, as `Integrable s P` gives:
 since every `X i` has law `P`, `s` is almost-everywhere measurable for the law of each `X i`,
@@ -181,7 +181,7 @@ theorem strong_law_ae_infinitePi (Q : Measure α) [IsProbabilityMeasure Q] {f : 
     ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => Q),
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, f (x i)) atTop
         (𝓝 (∫ y, f y ∂Q)) :=
-  ae_tendsto_sampleMean_of_iid (isIndependentIdenticallyDistributed_eval_infinitePi Q) hint
+  ae_tendsto_sampleMean_of_iid Q.isIndependentIdenticallyDistributed_eval_infinitePi hint
 
 /-- **The strong law for empirical frequencies.** For a measurable set `s`, the fraction of the
 first `n` coordinates lying in `s` tends `Q^{⊗ℕ}`-almost everywhere to `Q.real s`. -/
