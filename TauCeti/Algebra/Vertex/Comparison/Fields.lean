@@ -36,12 +36,12 @@ section FieldDictionary
 
 section Coefficients
 
-variable {R V M : Type*} [CommSemiring R] [AddCommMonoid V] [AddCommGroup M]
+variable {R V M : Type*} [CommSemiring R] [AddCommMonoid V] [AddCommMonoid M]
   [Module R V] [Module R M]
 
 /-- The unnormalized coefficient family of the maintained state-field map. -/
 abbrev StateCoefficients (R V M : Type*) [CommSemiring R] [AddCommMonoid V]
-    [AddCommGroup M] [Module R V] [Module R M] :=
+    [AddCommMonoid M] [Module R V] [Module R M] :=
   V →ₗ[R] (ℤ → Module.End R M)
 
 /-- VA5, with mode n at coefficient −n−1 and a bound depending on both vectors. -/

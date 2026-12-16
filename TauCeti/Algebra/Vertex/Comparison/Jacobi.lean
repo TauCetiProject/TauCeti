@@ -170,8 +170,7 @@ def exponentCoefficientsEquivWeakModule (A : FormalVertexAxioms ℂ V) :
 
 section Morphisms
 
-variable {N P : Type*} [AddCommGroup N] [Module ℂ N]
-  [AddCommGroup P] [Module ℂ P]
+variable {N : Type*} [AddCommGroup N] [Module ℂ N]
 
 /-- All exponent-intertwining linear maps are precisely the native module morphisms. -/
 def exponentHomEquivNative (A : FormalVertexAxioms ℂ V)

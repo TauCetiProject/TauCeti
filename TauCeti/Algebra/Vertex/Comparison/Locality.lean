@@ -38,10 +38,26 @@ theorem reindex_injective : Function.Injective (reindex (M := M)) := by
   have h' := congrArg reindex h
   simpa only [reindex_reindex] using h'
 
-variable [AddCommGroup M]
+section Zero
+
+variable [Zero M]
 
 @[simp]
 theorem reindex_zero : reindex (0 : FormalDistribution M) = 0 := rfl
+
+/-- Vanishing is preserved and reflected by the full index dictionary. -/
+theorem reindex_eq_zero_iff (c : FormalDistribution M) :
+    reindex c = 0 ↔ c = 0 := by
+  constructor
+  · intro h
+    apply reindex_injective
+    simpa only [reindex_zero] using h
+  · rintro rfl
+    rfl
+
+end Zero
+
+variable [AddCommGroup M]
 
 /-- This is the coefficient formula of the maintained `mulBySub`. -/
 def exponentMulSub (c : FormalDistribution M) : FormalDistribution M :=
@@ -71,16 +87,6 @@ theorem reindex_mulSubPow (N : ℕ) (c : FormalDistribution M) :
   | succ N ih =>
     rw [exponentMulSubPow, reindex_mulSub, ih,
       pow_succ', AddMonoid.End.coe_mul, Function.comp_apply]
-
-/-- Vanishing is preserved and reflected by the full index dictionary. -/
-theorem reindex_eq_zero_iff (c : FormalDistribution M) :
-    reindex c = 0 ↔ c = 0 := by
-  constructor
-  · intro h
-    apply reindex_injective
-    simpa only [reindex_zero] using h
-  · rintro rfl
-    rfl
 
 open scoped VertexOperator
 
