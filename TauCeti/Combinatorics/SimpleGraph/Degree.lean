@@ -39,6 +39,8 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
 * `SimpleGraph.degree_smul`: a graph action preserves degrees.
 * `SimpleGraph.degree_eq_of_pretransitive`: a pretransitive graph action makes degrees equal.
+* `SimpleGraph.neighborSet_nontrivial_iff_one_lt_degree`: a vertex has at least two neighbours
+  exactly when its degree exceeds `1`.
 * `SimpleGraph.exists_injective_adj_ne_of_lt_degree`: a vertex of degree greater than `k` has an
   injective `Fin k`-indexed family of neighbours, all different from any given vertex.
 * `SimpleGraph.exists_adj_adj_ne_of_three_le_degree`: the case `k = 2`, as two distinct
@@ -47,6 +49,8 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
   injective `Fin k`-indexed family of neighbours.
 * `SimpleGraph.card_filter_adj_add_card_filter_compl_adj`: the neighbours in `s` of a vertex
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
+* `SimpleGraph.IsRegularOfDegree.succ_le_card`: a `k`-regular graph with a vertex has at
+  least `k + 1` vertices.
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
   `2 e = n d` edges, so for `d ≥ 2` it has at least as many edges as vertices
   (`SimpleGraph.IsRegularOfDegree.card_le_card_edgeFinset`).
@@ -108,6 +112,13 @@ theorem exists_injective_adj_of_le_degree {V : Type*} {G : SimpleGraph V} {v : V
   exact ⟨fun i ↦ f i, Subtype.val_injective.comp f.injective, fun i ↦
     (mem_neighborFinset ..).1 (f i).property⟩
 
+/-- A vertex has at least two neighbours exactly when its degree exceeds `1`. -/
+theorem neighborSet_nontrivial_iff_one_lt_degree {V : Type*} {G : SimpleGraph V}
+    (v : V) [Fintype (G.neighborSet v)] :
+    (G.neighborSet v).Nontrivial ↔ 1 < G.degree v := by
+  rw [← card_neighborFinset_eq_degree, Finset.one_lt_card_iff_nontrivial, ← Finset.nontrivial_coe,
+    coe_neighborFinset]
+
 /-- **Two distinct neighbours of `v` other than a given vertex `x`, from a degree of at least
 three.** -/
 theorem exists_adj_adj_ne_of_three_le_degree {V : Type*}
@@ -150,6 +161,12 @@ theorem card_filter_adj_add_card_filter_compl_adj {V : Type*} {G : SimpleGraph V
   congr 2
   refine filter_congr fun w hw ↦ ?_
   simp [compl_adj, show v ≠ w from fun hvw ↦ hv (hvw ▸ hw)]
+
+/-- A `k`-regular graph with a vertex has at least `k + 1` vertices. -/
+theorem IsRegularOfDegree.succ_le_card {V : Type*} {G : SimpleGraph V} [Fintype V]
+    [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (v : V) :
+    k + 1 ≤ Fintype.card V :=
+  h.degree_eq v ▸ G.degree_lt_card_verts v
 
 open Finset in
 /-- **The handshake lemma for a regular graph**: a `d`-regular graph on `n` vertices has `e` edges

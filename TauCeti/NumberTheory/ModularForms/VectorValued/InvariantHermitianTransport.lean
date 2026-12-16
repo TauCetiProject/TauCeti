@@ -43,26 +43,6 @@ theorem transport_inner (H : InnerProductSpace.Core ℂ V) (P : V ≃ₗ[ℂ] W)
     (H.transport P).inner x y = H.inner (P.symm x) (P.symm y) :=
   rfl
 
-theorem transport_conj_inner_symm (H : InnerProductSpace.Core ℂ V) (P : V ≃ₗ[ℂ] W)
-    (x y : W) :
-    starRingEnd ℂ ((H.transport P).inner y x) = (H.transport P).inner x y :=
-  (H.transport P).conj_inner_symm x y
-
-theorem transport_re_inner_nonneg (H : InnerProductSpace.Core ℂ V) (P : V ≃ₗ[ℂ] W)
-    (x : W) :
-    0 ≤ ((H.transport P).inner x x).re :=
-  (H.transport P).re_inner_nonneg x
-
-theorem transport_inner_self_eq_zero (H : InnerProductSpace.Core ℂ V)
-    (P : V ≃ₗ[ℂ] W) (x : W) :
-    (H.transport P).inner x x = 0 ↔ x = 0 := by
-  constructor
-  · exact (H.transport P).definite x
-  · rintro rfl
-    change H.inner (P.symm 0) (P.symm 0) = 0
-    simpa only [map_zero, zero_smul, zero_mul] using
-      H.smul_left (0 : V) (0 : V) (0 : ℂ)
-
 theorem symm_apply_intertwining {G : Type*} [Monoid G]
     (ρ : G →* (V ≃ₗ[ℂ] V)) (σ : G →* (W ≃ₗ[ℂ] W)) (P : V ≃ₗ[ℂ] W)
     (hP : ∀ g v, P (ρ g v) = σ g (P v)) (g : G) (w : W) :

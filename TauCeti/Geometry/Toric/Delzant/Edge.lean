@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import TauCeti.Geometry.Toric.Delzant.Face
+public import TauCeti.Geometry.Toric.Delzant.Face.Basic
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.KreinMilman
 

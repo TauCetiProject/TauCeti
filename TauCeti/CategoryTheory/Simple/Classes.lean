@@ -28,6 +28,8 @@ distinct simple classes hom orthogonal.
 * `TauCeti.SimpleClasses.classOf`: the class of a simple object;
 * `TauCeti.SimpleClasses.eq_iff_nonempty_iso`: two classes are equal exactly when their
   representatives are isomorphic;
+* `TauCeti.SimpleClasses.equivOfFamily` identifies the indices of a complete family of pairwise
+  nonisomorphic simple objects with the simple classes.
 * `TauCeti.SimpleClasses.equiv`: an equivalence of categories induces an equivalence between their
   types of simple classes;
 * `TauCeti.SimpleClasses.homOrthogonal_repr`: in a preadditive category with kernels, the chosen
@@ -99,6 +101,29 @@ theorem classOf_eq_iff_nonempty_iso (X Y : C) [Simple X] [Simple Y] :
     classOf X = classOf Y ↔ Nonempty (X ≅ Y) := by
   rw [Subtype.ext_iff]
   exact toSkeleton_eq_toSkeleton_iff
+
+section Family
+
+variable {ι : Type*} (S : ι → C) [∀ i, Simple (S i)]
+  (complete : ∀ (X : C) [Simple X], ∃ i, Nonempty (X ≅ S i))
+  (distinct : ∀ i j, Nonempty (S i ≅ S j) → i = j)
+
+/-- A complete family of pairwise nonisomorphic simple objects indexes the simple classes.
+This abstracts the construction for split simple families in
+`TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`. -/
+noncomputable def equivOfFamily : ι ≃ SimpleClasses C :=
+  Equiv.ofBijective (fun i ↦ classOf (S i)) <| by
+    refine ⟨fun i j h ↦ distinct i j ((classOf_eq_iff_nonempty_iso _ _).mp h), fun T ↦ ?_⟩
+    obtain ⟨i, ⟨e⟩⟩ := complete T.repr
+    exact ⟨i, ((classOf_eq_iff_nonempty_iso _ _).mpr ⟨e.symm⟩).trans (classOf_repr T)⟩
+
+@[simp]
+theorem equivOfFamily_apply (i : ι) :
+    equivOfFamily S complete distinct i = classOf (S i) := by
+  rw [equivOfFamily]
+  exact Equiv.ofBijective_apply _ _ _
+
+end Family
 
 /-- Every simple object is isomorphic to the representative of a unique simple class. -/
 theorem existsUnique_nonempty_iso_repr (X : C) [Simple X] :

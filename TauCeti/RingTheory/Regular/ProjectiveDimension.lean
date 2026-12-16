@@ -21,7 +21,7 @@ import Mathlib.RingTheory.Regular.Category
 import Mathlib.RingTheory.Regular.ProjectiveDimension
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.Projective.Quotient
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.QuotSMulTop
 

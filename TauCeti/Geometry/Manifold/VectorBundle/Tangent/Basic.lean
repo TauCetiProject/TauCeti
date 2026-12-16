@@ -77,7 +77,9 @@ changes and trivializations. For disjoint unions see
   is the vector field with constant coordinates `w` in the canonical trivialization at `x`.
 * `TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq`: a field of linear maps read in the tangent
   coordinates of a point with the same base points is unchanged, and
-  `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map.
+  `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map;
+  `TauCeti.Manifold.inCoordinates_tangentSpace_congr` replaces the target base points by equal
+  points.
 * `TauCeti.Manifold.localFrame_trivializationAt_self`: consequently its local frame at `x` is the
   chosen basis of the model space.
 * `TauCeti.Manifold.inverse_mfderiv_extChartAt`: the inverse of the differential of an extended
@@ -367,6 +369,19 @@ theorem inCoordinates_tangentSpace_self {E' H' M' : Type*} [NormedAddCommGroup E
     symmL_trivializationAt_self]
   exact continuousLinearMapAt_trivializationAt_self y (ϕ v)
 
+/-- Reading a linear map between tangent spaces in the canonical trivializations is unchanged when
+the target base points are replaced by equal points. Every tangent space is the model space, so the
+same map can be read with either choice. -/
+theorem inCoordinates_tangentSpace_congr {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M'] {x₀ x : M}
+    {y₀ y y₀' y' : M'} (hy : y = y') (hy₀ : y₀ = y₀')
+    (ϕ : TangentSpace I x →L[𝕜] TangentSpace I' y) :
+    ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace I') x₀ x y₀ y ϕ =
+      ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace I') x₀ x y₀' y' ϕ := by
+  subst hy hy₀
+  rfl
+
 /-- At a point `x` whose base points `f x` and `g x` agree with those of `x₀`, reading `ϕ x` in the
 tangent coordinates of `x₀` changes nothing: both coordinate changes are from a chart to itself. -/
 theorem inTangentCoordinates_eq_self_of_eq {E' H' M' N : Type*} [NormedAddCommGroup E']
@@ -418,15 +433,17 @@ theorem mvfderiv_extend_eventuallyEq (f : M → F) (hx : I.IsInteriorPoint x)
     (continuousAt_extChartAt x).preimage_mem_nhds (isOpen_interior.mem_nhds hx)
   filter_upwards [chart_source_mem_nhds H x, hint] with y hy hyi
   have hy' : y ∈ (extChartAt I x).source := by simpa using hy
-  rw [Function.comp_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [Function.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   by_cases hdy : DifferentiableAt 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x y)
   · rw [TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy' hdy]
-    exact congrArg _ (mfderiv_extChartAt_extend w hy)
+    exact (NormedSpace.fromTangentSpace_apply _ _).trans
+      (congrArg _ (mfderiv_extChartAt_extend w hy))
   · have hmd : ¬ MDifferentiableAt I 𝓘(𝕜, F) f y := fun hm ↦ hdy <| by
       have h := (mdifferentiableAt_iff_source_of_mem_source hy).1 hm
       rw [mdifferentiableWithinAt_iff_differentiableWithinAt] at h
       exact h.differentiableAt (mem_interior_iff_mem_nhds.mp hyi)
     rw [mfderiv_zero_of_not_mdifferentiableAt hmd, fderiv_zero_of_not_differentiableAt hdy]
+    -- Both sides are zero, read through the tangent-space identification, which is the identity.
     rfl
 
 end Extend
@@ -1038,7 +1055,8 @@ theorem tangentSpaceOpenEquiv_mfderiv_inclusion_apply {U V : Opens M} (h : U ≤
 maps each tangent vector to itself. -/
 theorem mvfderiv_subtype_val_apply {U : Opens E} (x : U) (v : TangentSpace 𝓘(𝕜, E) x) :
     mvfderiv 𝓘(𝕜, E) (Subtype.val : U → E) x v = v := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_subtype_val]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_subtype_val]
   exact tangentSpaceOpenEquiv_apply x v
 
 /-- The derivative of the inclusion of an open subset of a normed space, read in the normed space,

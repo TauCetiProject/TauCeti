@@ -105,7 +105,8 @@ private theorem mextDerivₗ_gradInteriorₗ_zero_apply (f : C^∞⟮I, M; ℝ�
     ext w
     rw [coe_gradInteriorₗ, RoughForm.interior_apply, RoughForm.ofFunction_apply,
       Subsingleton.elim w ![], ← RoughForm.inner_metricDual]
-  rw [mextDerivₗ_apply, h, mextDeriv_ofFunction_apply, ← mvfderiv_apply_eq_mfderiv_apply]
+  rw [mextDerivₗ_apply, h, mextDeriv_ofFunction_apply,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply]
   exact (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq (fun _ ↦ v) hY hG
 
 /-- **The Leibniz rule for `∇(df ∧ σ)`**: `(∇_u (df ∧ σ))(a, b)` is

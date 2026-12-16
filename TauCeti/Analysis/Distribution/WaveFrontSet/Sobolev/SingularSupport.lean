@@ -185,9 +185,8 @@ theorem isLocallySobolevAt_iff_forall_isMicrolocallySobolevAt {s : ℝ} {T : �
     T.IsLocallySobolevAt s x ↔ ∀ ξ, ξ ≠ 0 → T.IsMicrolocallySobolevAt s x ξ := by
   refine ⟨fun h ξ _ ↦ h.isMicrolocallySobolevAt ξ, fun h ↦ ?_⟩
   obtain ⟨U, hU, hL⟩ := exists_nhds_forall_memLp_of_forall_isMicrolocallySobolevAt h
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem hU (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
-  exact ⟨ψ, by simp [hψx], hL ψ (hψ.trans inter_subset_left)⟩
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hU hx (1 : ℂ)
+  exact ⟨ψ, by simp [hψx], hL ψ hψ⟩
 
 /-- Being `H^s` near `x` implies being `H^t` near `x` for every `t ≤ s`. -/
 theorem IsLocallySobolevAt.mono {s t : ℝ} {T : 𝓓'(Ω, ℂ)} {x : E}

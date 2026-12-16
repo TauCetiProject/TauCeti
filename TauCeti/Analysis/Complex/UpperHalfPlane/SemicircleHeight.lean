@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
-# Heights above a semicircle centred on the real axis
+# Heights and separation of semicircles centred on the real axis
+
+A point at height at least one lies outside every open unit half-disc centred on the real axis.
+Two closed unit half-discs with real centres at least two apart are disjoint in the upper
+half-plane.
 
 Let `z ∈ ℍ` lie on or above the semicircle of centre `m ∈ ℝ` and radius `ρ`, that is
 `ρ² ≤ |z - m|²`. This file bounds the height `Im z` from below when `Re z` lies between `m` and an
@@ -29,6 +34,36 @@ public section
 open UpperHalfPlane
 
 namespace TauCeti.UpperHalfPlane
+
+/-- A point at height at least one lies on or outside the unit semicircle about a real centre. -/
+theorem one_le_normSq_sub_of_one_le_im {z : ℍ} (h : 1 ≤ z.im) (c : ℝ) :
+    1 ≤ Complex.normSq ((z : ℂ) - c) := by
+  rw [Complex.normSq_sub_ofReal, coe_re, coe_im]
+  nlinarith [sq_nonneg (z.re - c)]
+
+/-- A point at height greater than one lies strictly outside the unit semicircle about a real
+centre. -/
+theorem one_lt_normSq_sub_of_one_lt_im {z : ℍ} (h : 1 < z.im) (c : ℝ) :
+    1 < Complex.normSq ((z : ℂ) - c) := by
+  rw [Complex.normSq_sub_ofReal, coe_re, coe_im]
+  nlinarith [sq_nonneg (z.re - c)]
+
+/-- Closed unit half-discs about real centres at least two apart are disjoint in `ℍ`. -/
+theorem disjoint_setOf_normSq_sub_le_one {a b : ℝ} (h : a + 2 ≤ b ∨ b + 2 ≤ a) :
+    Disjoint {z : ℍ | Complex.normSq ((z : ℂ) - a) ≤ 1}
+      {z : ℍ | Complex.normSq ((z : ℂ) - b) ≤ 1} := by
+  rw [Set.disjoint_left]
+  intro z ha hb
+  simp only [Set.mem_ofPred_eq, Complex.normSq_sub_ofReal, coe_re, coe_im] at ha hb
+  -- The positive height prevents the two discs from touching in the upper half-plane.
+  rcases h with hab | hba <;> nlinarith [z.im_pos, sq_nonneg (z.re - a + (z.re - b))]
+
+/-- A point in the closed unit half-disc about `b` lies strictly outside the unit half-disc about
+`a` when the two real centres are at least two apart. -/
+theorem one_lt_normSq_sub_of_normSq_sub_le_one {a b : ℝ} {z : ℍ}
+    (h : a + 2 ≤ b ∨ b + 2 ≤ a) (hb : Complex.normSq ((z : ℂ) - b) ≤ 1) :
+    1 < Complex.normSq ((z : ℂ) - a) :=
+  lt_of_not_ge fun ha ↦ Set.disjoint_left.mp (disjoint_setOf_normSq_sub_le_one h) ha hb
 
 /-- A point `z ∈ ℍ` at least as far from `m ∈ ℝ` as `p ∈ ℍ`, that is, on or above the semicircle of
 centre `m` through `p`, and whose real part lies between `Re p` and `m`, is at least as high as

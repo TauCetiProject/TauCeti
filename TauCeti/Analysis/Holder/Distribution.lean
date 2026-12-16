@@ -272,16 +272,16 @@ theorem IsLocallyCkHolderAt.smulLeftCLM (h : T.IsLocallyCkHolderAt k α x) (hα 
     ((f.holderWith_iteratedFDeriv_of_le hα le_rfl).holderOnWith univ)
   refine ⟨U ∩ Metric.ball x 1, inter_mem hU (Metric.ball_mem_nhds x one_pos),
     inter_subset_left.trans hUΩ, fg, fun ψ hψ ↦ ?_⟩
-  rw [smulLeftCLM_apply, hT _ ((TestFunction.tsupport_smulLeftCLM_subset_right hg ψ).trans
+  rw [smulLeftCLM_apply, hT _ ((TestFunction.tsupport_smulLeftCLM_subset_right _ ψ).trans
     (hψ.trans inter_subset_left))]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
   rw [show fg y = (χ y * g y) • f y from CkHolderSpace.cutoff_apply ..]
   by_cases hy : y ∈ tsupport ψ
-  · simp only [TestFunction.smulLeftCLM'_apply, smul_eq_mul, real_smul, ofReal_mul,
+  · simp only [TestFunction.smulLeftCLM_apply_apply hg, smul_eq_mul, real_smul, ofReal_mul,
       χ.one_of_mem_closedBall (Metric.ball_subset_closedBall (hψ hy).2), one_mul]
     ring
-  · simp [image_eq_zero_of_notMem_tsupport hy]
+  · simp [hg, image_eq_zero_of_notMem_tsupport hy]
 
 /-- **A cut-off distribution in `𝒞^{k+α}` represents the distribution where the cutoff is one.**
 For `0 < α < 1`, let `χ T ∈ 𝒞^{k+α} = B^{k+α}_{∞,∞}` for a test function `χ`. Then on every real
@@ -350,13 +350,13 @@ theorem IsLocallyCkHolderAt.isLocallyMemBesovAt (φ : ContDiffBump (0 : E))
     (h : T.IsLocallyCkHolderAt k α x) : T.IsLocallyMemBesovAt φ (k + α) ∞ ∞ x := by
   obtain ⟨U, hU, hUΩ, f, hT⟩ := h
   -- For `χ` supported in `U` and equal to one near `x`, `χ T = χ f ∈ 𝒞^{k+α}`.
-  obtain ⟨χ, hχ1, hχU⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    isCompact_singleton isOpen_interior
-    (singleton_subset_iff.2 (mem_interior_iff_mem_nhds.2 hU)) (interior_subset.trans hUΩ)
+  obtain ⟨χ, hχ1, hχU⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    isCompact_singleton (by rwa [nhdsSet_singleton])
+    (singleton_subset_iff.2 (hUΩ (mem_of_mem_nhds hU)))
   rw [nhdsSet_singleton] at hχ1
   refine isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨χ, hχ1, ?_⟩
   have hχS : (TestFunction.toSchwartzMapCLM ℂ χ : E → ℂ) = χ := TestFunction.coe_toSchwartzMapCLM χ
-  rw [cutoffTempered_eq_smulLeftCLM_toLpTop hT (hχU.trans interior_subset), ← hχS,
+  rw [cutoffTempered_eq_smulLeftCLM_toLpTop hT hχU, ← hχS,
     ← BesovSpace.toDistr_ofCkHolderSpace φ k f]
   exact (BesovSpace.ofCkHolderSpace ℂ φ k α f).memBesov_toDistr.smulLeftCLM
     fun n _ ↦ ⟨_, SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ n⟩

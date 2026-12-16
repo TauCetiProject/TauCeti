@@ -31,10 +31,15 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
 
 * `TauCeti.MorseChart.splitCoord_linearFlow`: the split coordinates conjugate the linear flow to
   the split hyperbolic flow.
+* `TauCeti.MorseChart.eq_of_splitEntryTime_mem_graph`: a point of the chart whose model orbit
+  enters the box on a given graph is determined by the norm of its contracting coordinate and its
+  expanding coordinate.
 * `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm`: while the model orbit stays
   in a box contained in the chart, the flow of `X` is the split hyperbolic flow. In particular
   (`TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_abs_le`) it is so for
   times `|s| ≤ log 2` from a point of the box of half the radius.
+* `TauCeti.IsAdaptedPseudoGradient.flow_neg_log_toChart_symm_splitCoord_symm`: the flow for the
+  time `-log σ` carries the point `(x₀, σ v)` of the box to `(σ x₀, v)`.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime`: the flow carries a point of the entrance
   face to its image under the passage map, at the exit time.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitEntryTime`: backward in time, the flow carries a point
@@ -74,6 +79,46 @@ theorem splitCoord_linearFlow (t : ℝ) (z : Fin (Module.finrank ℝ E) → ℝ)
   ext i
   · simp [splitQuadraticFlow_apply, i.property]
   · simp [splitQuadraticFlow_apply, (φ.weight_eq_neg_one_or_eq_one i).resolve_right i.property]
+
+/-- **The reading of a point by its split coordinates in a Morse box is injective on the orbits
+entering on a graph.** Two points `e`, `e'` of a Morse chart, with the same norm of contracting
+coordinate and the same expanding coordinate, whose model orbits enter the box of radius `ε` on the
+graph of one map `g`, are equal: both are the image, at the same time, of the same point of the
+graph. -/
+theorem eq_of_splitEntryTime_mem_graph {e e' : M} {ε : ℝ}
+    {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
+    (heφ : e ∈ φ.toChart.source) (he'φ : e' ∈ φ.toChart.source)
+    (he : (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
+        (φ.splitCoord (φ.coord (φ.toChart e)))).fst =
+      g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
+        (φ.splitCoord (φ.coord (φ.toChart e)))).snd)
+    (he' : (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e'))))
+        (φ.splitCoord (φ.coord (φ.toChart e')))).fst =
+      g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e'))))
+        (φ.splitCoord (φ.coord (φ.toChart e')))).snd)
+    (hfst : ‖(φ.splitCoord (φ.coord (φ.toChart e))).fst‖ =
+      ‖(φ.splitCoord (φ.coord (φ.toChart e'))).fst‖)
+    (hsnd : (φ.splitCoord (φ.coord (φ.toChart e))).snd =
+      (φ.splitCoord (φ.coord (φ.toChart e'))).snd) :
+    e = e' := by
+  set z := φ.splitCoord (φ.coord (φ.toChart e))
+  set z' := φ.splitCoord (φ.coord (φ.toChart e'))
+  -- The entry times agree, and so do the expanding coordinates of the entry points.
+  have hτ : splitEntryTime ε z = splitEntryTime ε z' := by
+    rw [splitEntryTime_def, splitEntryTime_def, hfst]
+  have hs : (splitQuadraticFlow (splitEntryTime ε z) z).snd =
+      (splitQuadraticFlow (splitEntryTime ε z') z').snd := by
+    simp [hτ, hsnd]
+  -- So the entry points agree, and flowing back gives the same split coordinates.
+  have hE : splitQuadraticFlow (splitEntryTime ε z) z =
+      splitQuadraticFlow (splitEntryTime ε z') z' :=
+    WithLp.ofLp_injective 2 (Prod.ext (he.trans ((congrArg g hs).trans he'.symm)) hs)
+  have hzz : z = z' := by
+    rw [← Flow.map_neg_apply_map splitQuadraticFlow (splitEntryTime ε z) z, hE, hτ,
+      Flow.map_neg_apply_map]
+  rw [← φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart heφ,
+    ← φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart he'φ]
+  exact congrArg (fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) hzz
 
 end MorseChart
 
@@ -119,6 +164,38 @@ theorem flow_toChart_symm_splitCoord_symm_of_abs_le (hX : IsAdaptedPseudoGradien
   hX.flow_toChart_symm_splitCoord_symm φ hφ hε₂ fun s' hs' ↦
     norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le ha₁ ha₂ <| by
       simpa using (abs_sub_left_of_mem_uIcc hs').trans (by simpa using hs)
+
+/-- **Flowing towards the centre.** Let `X` be linear in the Morse chart `φ` at `x`, whose
+coordinate cube of radius `ε` lies in the chart. From the point `(x₀, σ v)` of the box, with
+`‖x₀‖ ≤ ε`, `0 < σ ≤ 1` and `‖v‖ ≤ ε`, the flow for the time `-log σ` carries it to the point
+`(σ x₀, v)`. In particular this applies on the entrance face `‖x₀‖ = ε`. -/
+theorem flow_neg_log_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {σ : ℝ} (hσ : 0 < σ) (hσ₁ : σ ≤ 1) {x₀ : {i // φ.weight i = 1} → ℝ}
+    {v : {i // ¬φ.weight i = 1} → ℝ} (hx₀ : ‖x₀‖ ≤ ε) (hv : ‖v‖ ≤ ε) :
+    hX.flow (-Real.log σ) (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
+        (WithLp.toLp 2 (x₀, σ • v))))) =
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (σ • x₀, v)))) := by
+  have hT : 0 ≤ -Real.log σ := neg_nonneg.2 (Real.log_nonpos hσ.le hσ₁)
+  rw [hX.flow_toChart_symm_splitCoord_symm φ hφ hε₁ fun t ht ↦ ?_]
+  · congr 3
+    refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;>
+      simp [Real.exp_neg, Real.exp_log hσ, smul_smul, inv_mul_cancel₀ hσ.ne']
+  -- Along the way the contracting coordinate shrinks and the expanding one grows up to `v`.
+  rw [uIcc_of_le hT] at ht
+  rw [norm_fst_splitQuadraticFlow, norm_snd_splitQuadraticFlow]
+  simp only [WithLp.fst, WithLp.snd]
+  refine ⟨(mul_le_of_le_one_left (norm_nonneg _)
+    (Real.exp_le_one_iff.2 (by linarith [ht.1]))).trans hx₀, ?_⟩
+  calc Real.exp t * ‖σ • v‖ ≤ Real.exp (-Real.log σ) * ‖σ • v‖ := by
+        gcongr; exact ht.2
+    _ = ‖v‖ := by
+        rw [norm_smul, Real.norm_of_nonneg hσ.le, Real.exp_neg, Real.exp_log hσ, ← mul_assoc,
+          inv_mul_cancel₀ hσ.ne', one_mul]
+    _ ≤ ε := hv
 
 /-- **Passage through a Morse box.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart
 `φ`, and let the coordinate cube of radius `ε` lie in the chart. At the exit time

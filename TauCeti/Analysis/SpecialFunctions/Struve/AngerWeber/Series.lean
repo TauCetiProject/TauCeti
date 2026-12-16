@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
-import TauCeti.Analysis.SpecialFunctions.Bessel.J
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.SinPowMoments
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries

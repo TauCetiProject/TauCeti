@@ -53,6 +53,8 @@ oscillation bound.
 * `TauCeti.bmoSeminormLp_le_bmoSeminormLp_of_exponent_le`: monotonicity in the order.
 * `TauCeti.bmoSeminormLp_comp_add_right`, `TauCeti.bmoSeminormLp_comp_smul`: translation and
   dilation invariance.
+* `TauCeti.setLAverage_enorm_sub_setAverage_rpow_comp_smul_add_ball`: the mean oscillation on a
+  single ball under an affine change of variables.
 
 ## References
 
@@ -262,12 +264,8 @@ private theorem bmoSeminormLp_comp_of_map_eq_smul {e : X ≃ᵐ Y} (he : μ.map 
     (hball' : ∀ c' r', ∃ c r, ball c r = e ⁻¹' ball c' r') (f : Y → F) :
     bmoSeminormLp (f ∘ e) p μ = bmoSeminormLp f p ν := by
   -- The `p`-th order mean oscillation on `e ⁻¹' s` for `μ` is that on `s` for `ν`.
-  have hosc (s : Set Y) :
-      ⨍⁻ x in e ⁻¹' s, ‖f (e x) - ⨍ z in e ⁻¹' s, f (e z) ∂μ‖ₑ ^ p ∂μ =
-        ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂ν‖ₑ ^ p ∂ν := by
-    rw [setAverage_comp_preimage_of_map_eq_smul he ha ha' f s]
-    exact setLAverage_comp_preimage_of_map_eq_smul he ha ha'
-      (fun y => ‖f y - ⨍ z in s, f z ∂ν‖ₑ ^ p) s
+  have hosc (s : Set Y) :=
+    setLAverage_enorm_sub_setAverage_rpow_comp_preimage_of_map_eq_smul he ha ha' f s p
   refine le_antisymm (bmoSeminormLp_le fun c r => ?_) (bmoSeminormLp_le fun c' r' => ?_)
   · obtain ⟨c', r', h⟩ := hball c r
     simp only [Function.comp_apply, h, hosc]
@@ -300,6 +298,28 @@ theorem bmoSeminormLp_comp_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace 
       exact (preimage_smul_ball_smul_norm c (norm_pos_iff.2 ht) r).symm⟩)
     (fun c' r' => ⟨t⁻¹ • c', ‖t⁻¹‖ * r', ?_⟩) f
   rw [MeasurableEquiv.coe_smul₀, Set.preimage_smul₀ ht, smul_ball (inv_ne_zero ht)]
+
+/-- **Mean oscillations of order `p` under an affine change of variables.** For an additive Haar
+measure on a finite-dimensional real normed space and `t ≠ 0`, the `p`-th order mean oscillation of
+`x ↦ f (t • x + b)` on the ball `B(c, ρ)` is that of `f` on its image `B(t • c + b, ‖t‖ ρ)`. -/
+theorem setLAverage_enorm_sub_setAverage_rpow_comp_smul_add_ball {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] (f : E → F) (p : ℝ) {t : ℝ}
+    (ht : t ≠ 0) (b c : E) (ρ : ℝ) :
+    ⨍⁻ y in ball c ρ, ‖f (t • y + b) - ⨍ z in ball c ρ, f (t • z + b) ∂μ‖ₑ ^ p ∂μ =
+      ⨍⁻ y in ball (t • c + b) (‖t‖ * ρ),
+        ‖f y - ⨍ z in ball (t • c + b) (‖t‖ * ρ), f z ∂μ‖ₑ ^ p ∂μ := by
+  -- Translate by `b`, which preserves `μ`, then dilate by `t`, which rescales it by a constant.
+  have htr := setLAverage_enorm_sub_setAverage_rpow_comp_preimage_of_map_eq_smul
+    (e := MeasurableEquiv.addRight b) (a := 1) (by simpa using map_add_right_eq_self μ b)
+    one_ne_zero ENNReal.one_ne_top f (ball (t • c + b) (‖t‖ * ρ)) p
+  have hdil := setLAverage_enorm_sub_setAverage_rpow_comp_preimage_of_map_eq_smul
+    (e := MeasurableEquiv.smul₀ t ht) (Measure.map_addHaar_smul μ ht) (by simp [ht])
+    ENNReal.ofReal_ne_top (fun y => f (y + b)) (ball (t • c) (‖t‖ * ρ)) p
+  simp only [MeasurableEquiv.coe_addRight, preimage_add_right_ball, add_sub_cancel_right] at htr
+  simp only [MeasurableEquiv.coe_smul₀, preimage_smul_ball_smul_norm c (norm_pos_iff.2 ht) ρ]
+    at hdil
+  rw [hdil, htr]
 
 end Invariance
 

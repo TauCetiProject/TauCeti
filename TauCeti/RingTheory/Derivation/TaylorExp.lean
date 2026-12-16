@@ -47,6 +47,11 @@ polynomial ring, scaled by `r`, the Taylor exponential is the Taylor shift `p �
   `taylorExp D a`.
 * `Derivation.taylorExp_apply_eq_locallyNilpotentExp`: the Taylor exponential is the exponential
   `Module.End.locallyNilpotentExp` of the underlying linear endomorphism.
+* `Derivation.toLinearMap_taylorExp`: the same identity between linear maps.
+* `Derivation.exists_pow_taylorExp_sub_one_apply_eq_zero`: the Taylor exponential of a locally
+  nilpotent derivation is locally unipotent.
+* `Derivation.taylorExp_congr`: the Taylor exponential does not depend on the proof of local
+  nilpotence.
 * `Derivation.taylorExp_apply_of_apply_eq_zero`: the Taylor exponential fixes the elements killed
   by the derivation.
 * `Derivation.taylorExp_apply_mem`: the Taylor exponential preserves every ideal mapped into
@@ -195,11 +200,32 @@ the Taylor exponential of `D` is `Module.End.locallyNilpotentExp` of the linear 
 `D`, which is locally nilpotent since its powers are the iterates of `D`. -/
 theorem taylorExp_apply_eq_locallyNilpotentExp (a : A) :
     taylorExp D hD a = Module.End.locallyNilpotentExp D.toLinearMap
-      (fun b ↦ (hD b).imp fun _ hn ↦ by rwa [_root_.pow_apply_eq_iterate, coeFn_coe]) a := by
+      (fun b ↦ D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD b)) a := by
   obtain ⟨n, hn⟩ := hD a
   rw [taylorExp_apply_eq_sum D hD hn, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := n)
     (by rwa [_root_.pow_apply_eq_iterate, coeFn_coe])]
   simp only [_root_.pow_apply_eq_iterate, coeFn_coe]
+
+/-- The linear map underlying the Taylor exponential of a locally nilpotent derivation is the
+exponential of the underlying linear endomorphism. -/
+theorem toLinearMap_taylorExp :
+    (taylorExp D hD).toLinearMap =
+      Module.End.locallyNilpotentExp D.toLinearMap
+        (fun a ↦ D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD a)) :=
+  LinearMap.ext fun a ↦ D.taylorExp_apply_eq_locallyNilpotentExp hD a
+
+/-- **The Taylor exponential of a locally nilpotent derivation is locally unipotent.** -/
+theorem exists_pow_taylorExp_sub_one_apply_eq_zero (a : A) :
+    ∃ n : ℕ, (((D.taylorExp hD).toLinearMap - 1) ^ n) a = 0 := by
+  rw [D.toLinearMap_taylorExp hD]
+  exact Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero _ _ a
+
+/-- The Taylor exponential depends only on the derivation, not on the proof of its local
+nilpotence. -/
+theorem taylorExp_congr {D' : Derivation R A A} (hD' : ∀ a, ∃ n, D'^[n] a = 0) (h : D = D') :
+    taylorExp D hD = taylorExp D' hD' := by
+  subst h
+  rfl
 
 /-- **Constants of the derivation are fixed by its Taylor exponential**: if `D` kills `a`, then
 the Taylor exponential of `D` fixes `a`. -/

@@ -192,28 +192,28 @@ theorem withOrder_order (i : WaveFrontSeminormIndex Ω Γ) (M : ℕ) :
 /-- The data `(g φ, V, N)` of the seminorm `‖g ·‖_{φ,V,N}` of `𝓓'_Γ(Ω)` for the data
 `i = (φ, V, N)` of a seminorm of `𝓓'_Γ'(Ω)`, when `Γ'` contains the part of `Γ` over the support of
 `g`: the cutoff `g φ` has support in those of `g` and `φ`. -/
-def smulLeft {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+def smulLeft {g : E → ℝ} (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
     (i : WaveFrontSeminormIndex Ω Γ') : WaveFrontSeminormIndex Ω Γ :=
   { i with
-    cutoff := TestFunction.smulLeftCLM' hg i.cutoff
+    cutoff := TestFunction.smulLeftCLM _ _ _ g i.cutoff
     disjoint := disjoint_left.2 fun p hp hpΓ ↦ by
-      have hp₁ := TestFunction.tsupport_smulLeftCLM_subset hg _ hp.1
+      have hp₁ := TestFunction.tsupport_smulLeftCLM_subset _ _ hp.1
       exact disjoint_left.1 i.disjoint ⟨hp₁.2, hp.2⟩ (hΓ ⟨hpΓ, hp₁.1, mem_univ _⟩) }
 
 @[simp]
-theorem smulLeft_cutoff {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+theorem smulLeft_cutoff {g : E → ℝ} (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
     (i : WaveFrontSeminormIndex Ω Γ') :
-    (i.smulLeft hg hΓ).cutoff = TestFunction.smulLeftCLM' hg i.cutoff :=
+    (i.smulLeft hΓ).cutoff = TestFunction.smulLeftCLM _ _ _ g i.cutoff :=
   (rfl)
 
 @[simp]
-theorem smulLeft_cone {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
-    (i : WaveFrontSeminormIndex Ω Γ') : (i.smulLeft hg hΓ).cone = i.cone :=
+theorem smulLeft_cone {g : E → ℝ} (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+    (i : WaveFrontSeminormIndex Ω Γ') : (i.smulLeft hΓ).cone = i.cone :=
   (rfl)
 
 @[simp]
-theorem smulLeft_order {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
-    (i : WaveFrontSeminormIndex Ω Γ') : (i.smulLeft hg hΓ).order = i.order :=
+theorem smulLeft_order {g : E → ℝ} (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+    (i : WaveFrontSeminormIndex Ω Γ') : (i.smulLeft hΓ).order = i.order :=
   (rfl)
 
 /-- The data `(∂_v φ, V, N)` of the seminorm `‖·‖_{∂_v φ,V,N}` for the data `i = (φ, V, N)`: the
@@ -823,8 +823,8 @@ def smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆
       ((inter_subset_inter_left _ hT).trans hΓ))
   ⟨A, continuous_linearMap_of_le A
     ((Distribution.smulLeftCLM hg).continuous.comp continuous_toDistribution) fun i ↦
-      ⟨WaveFrontSpace.seminorm (i.smulLeft hg hΓ), continuous_seminorm _, fun u ↦
-        (seminorm_eq_of_localFourier_eq (i := i) (j := i.smulLeft hg hΓ) (v := u) rfl rfl
+      ⟨WaveFrontSpace.seminorm (i.smulLeft hΓ), continuous_seminorm _, fun u ↦
+        (seminorm_eq_of_localFourier_eq (i := i) (j := i.smulLeft hΓ) (v := u) rfl rfl
           fun _ _ ↦ localFourier_smulLeftCLM _ hg _ _).le⟩⟩
 
 @[simp]
@@ -838,7 +838,7 @@ theorem toDistribution_smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupp
 theorem seminorm_smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
     (i : WaveFrontSeminormIndex Ω Γ') (u : WaveFrontSpace Ω Γ) :
     WaveFrontSpace.seminorm i (smulLeftCLM hg hΓ u) =
-      WaveFrontSpace.seminorm (i.smulLeft hg hΓ) u :=
+      WaveFrontSpace.seminorm (i.smulLeft hΓ) u :=
   seminorm_eq_of_localFourier_eq rfl rfl fun η _ ↦ by
     rw [toDistribution_smulLeftCLM, localFourier_smulLeftCLM,
       WaveFrontSeminormIndex.smulLeft_cutoff]

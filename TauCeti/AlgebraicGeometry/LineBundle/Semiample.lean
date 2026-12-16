@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
-public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
+public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.BaseChange
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
@@ -31,6 +31,14 @@ classes form a submonoid of the Picard group containing every torsion class and 
 generated class, and they are preserved by pullback along every morphism of schemes. Every ample
 class is semiample (`LineBundleClass.IsAmple.isSemiample`), by Serre's global generation theorem.
 
+On a quasi-compact quasi-separated scheme `X` over a ring `R`, global generation descends along
+the base change `X ×_R S ⟶ X` for a faithfully flat `R → S`
+(`LineBundleClass.isGloballyGenerated_pullback_iff_of_isPullback`), so a class is semiample
+exactly when its pullback to `X ×_R S` is
+(`LineBundleClass.isSemiample_pullback_iff_of_isPullback`).
+For a quasi-compact quasi-separated scheme over a field `k` and an extension `K / k`, a line
+bundle `L` is thus semiample exactly when `L_K` is.
+
 **Semiample classes are nef.** A globally generated line bundle `L` has nonnegative degree on
 every integral curve `C` proper over `k` mapping to `X` by a closed immersion: the restriction of
 `L` to `C` is again globally generated, so it has a global section that does not vanish at the
@@ -50,6 +58,8 @@ must be positive.
 * `LineBundleClass.IsSemiample a`: some positive power of `a` is globally generated.
 * `LineBundleClass.semiampleClasses X`: the submonoid of semiample classes.
 * `LineBundleClass.IsSemiample.pullback`: semiampleness is preserved by pullback.
+* `LineBundleClass.isSemiample_pullback_iff_of_isPullback`: semiampleness is tested after a
+  faithfully flat base change, for instance an extension of the ground field.
 * `LineBundleClass.IsAmple.isSemiample`: ample classes are semiample, and more generally
   `LineBundleClass.IsAmple.eventually_isGloballyGenerated_mul_pow`: twists `b * aⁿ` of any class by
   high powers of an ample class `a` are globally generated, hence nef
@@ -197,6 +207,40 @@ theorem IsAmple.isSemiample {a : LineBundleClass X} (h : a.IsAmple) : a.IsSemiam
   refine ⟨n₀ + 1, n₀.succ_pos, ?_⟩
   rw [← mk_tensorPow, isGloballyGenerated_mk_iff]
   exact hn₀ (n₀ + 1) n₀.le_succ
+
+/-! ### Flat base change -/
+
+section BaseChange
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+  [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] [CompactSpace X] [QuasiSeparatedSpace X]
+  {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of S)) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+
+include H in
+/-- **Semiampleness descends along flat surjective base change.** Let `X` be a quasi-compact
+quasi-separated scheme over `R`, let `R → S` be flat and let `g : Y = X ×_R S ⟶ X` be the base
+change, assumed surjective. If the pullback of a class `a` on `X` is semiample, then so is `a`. -/
+theorem IsSemiample.of_pullback [Module.Flat R S] [Surjective g] {a : LineBundleClass X}
+    (h : (LineBundleClass.pullback g a).IsSemiample) : a.IsSemiample := by
+  -- A globally generated positive power of the pullback is the pullback of the same power of `a`.
+  obtain ⟨n, hn, hgen⟩ := h
+  rw [← pullback_pow] at hgen
+  exact ⟨n, hn, hgen.of_pullback H⟩
+
+include H in
+/-- **Semiampleness is tested after faithfully flat base change.** Let `X` be a quasi-compact
+quasi-separated scheme over `R`, let `R → S` be faithfully flat and let `g : Y = X ×_R S ⟶ X` be
+the base change. A class `a` on `X` is semiample exactly when its pullback to `Y` is. In
+particular, for a quasi-compact quasi-separated scheme `X` over a field `k` and any field extension
+`K / k`, a line bundle `L` on `X` is semiample exactly when its base change `L_K` to `X_K` is. -/
+theorem isSemiample_pullback_iff_of_isPullback [Module.FaithfullyFlat R S]
+    {a : LineBundleClass X} :
+    (LineBundleClass.pullback g a).IsSemiample ↔ a.IsSemiample := by
+  refine ⟨fun ⟨n, hn, hgen⟩ ↦ ⟨n, hn, ?_⟩, fun h ↦ h.pullback g⟩
+  rwa [← pullback_pow, isGloballyGenerated_pullback_iff_of_isPullback H] at hgen
+
+end BaseChange
 
 /-! ### Nefness -/
 
