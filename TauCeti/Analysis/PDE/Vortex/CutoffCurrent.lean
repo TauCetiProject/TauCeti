@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.Vortex.Flux.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.PDE.SeibergWitten.ArgumentPrinciple
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
 
@@ -202,15 +201,13 @@ theorem cutoffCurrent_connectionForm_apply_one_I_eq_add_laplacian (hx : ContDiff
 
 /-! ### Compact support and the moments of the cutoff current -/
 
-/-- The cutoff current vanishes where `|α|² > c`, if `χ = 1` on `(c, ∞)`. -/
+/-- The cutoff current vanishes where `|α|² > c`, if `χ = 1` on `(c, ∞)`: this is
+`TauCeti.SeibergWitten.cutoffCurrent_eq_zero_of_lt` for the section of a vortex. -/
 theorem cutoffCurrent_connectionForm_eq_zero_of_lt (hx : ContDiff ℝ 2 x) (hχ₀ : χ =ᶠ[𝓝 0] 0)
     {c : ℝ} (hχ₁ : EqOn χ 1 (Ioi c)) (hz : c < 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
-    SeibergWitten.cutoffCurrent χ (connectionForm x) (sectionValue x) z = 0 := by
-  rw [← normSq_sectionValue] at hz
-  refine SeibergWitten.cutoffCurrent_eq_zero (contDiff_sectionValue_of_contDiff hx).contDiffAt
-    (fun h ↦ ?_) (eventuallyEq_of_mem (Ioi_mem_nhds hz) hχ₁)
-  rw [h, map_zero] at hz
-  exact (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).not_gt hz
+    SeibergWitten.cutoffCurrent χ (connectionForm x) (sectionValue x) z = 0 :=
+  SeibergWitten.cutoffCurrent_eq_zero_of_lt (contDiff_sectionValue_of_contDiff hx).contDiffAt hχ₀
+    hχ₁ (by rwa [normSq_sectionValue])
 
 /-- **The support of the cutoff current lies near the zeros.** Let `x` be a smooth plane vortex
 with the degree-`m` end framing and zero divisor `D`, and let `χ` vanish near `0` and equal `1` on

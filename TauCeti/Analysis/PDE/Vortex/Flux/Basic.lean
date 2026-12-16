@@ -96,15 +96,6 @@ namespace TauCeti.Vortex
 
 variable {x : ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-- A multiplicity function for the zeros of the section vanishes off the zeros. -/
-private theorem eq_zero_of_sectionValue_ne_zero {n : ℂ → ℕ}
-    (hn : ∀ z, ∃ v : ℂ → ℂ, ContinuousAt v z ∧ v z ≠ 0 ∧
-      ∀ᶠ w in 𝓝 z, sectionValue x w = (w - z) ^ n z * v w)
-    {z : ℂ} (hz : sectionValue x z ≠ 0) : n z = 0 := by
-  obtain ⟨v, -, -, hfac⟩ := hn z
-  by_contra h
-  exact hz (by simpa [zero_pow h] using hfac.self_of_nhds)
-
 /-- **The distributional scalar equation of a plane vortex.** Let `x` be a `C²` vortex whose
 section `α` has finitely many zeros, and let `n z` be the multiplicity of the zero `z`, in the
 sense that `α(w) = (w - z) ^ n z * v(w)` near `z` with `v` continuous and nonzero at `z`. Then
@@ -160,7 +151,7 @@ theorem integral_laplacian_mul_log_normSq_of_eq_one
   refine finsum_congr fun z ↦ ?_
   by_cases hz : sectionValue x z = 0
   · rw [hχ1 z hz, one_mul]
-  · simp [eq_zero_of_sectionValue_ne_zero hn hz]
+  · simp [(isZeroMultiplicity_iff.2 hn).eq_zero_iff.2 hz]
 
 /-! ### Moments against harmonic weights -/
 

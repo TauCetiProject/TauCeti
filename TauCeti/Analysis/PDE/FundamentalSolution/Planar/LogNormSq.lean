@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Calculus.ContDiff.Removable
+import TauCeti.Analysis.Complex.ZeroMultiplicity
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -61,13 +62,11 @@ namespace TauCeti
 
 variable {f : ℂ → ℂ} {n : ℂ → ℕ}
 
-/-- A multiplicity function vanishes off the zeros. -/
-private theorem eq_zero_of_ne_zero
-    (hn : ∀ z, ∃ v : ℂ → ℂ, ContDiffAt ℝ 2 v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, f w = (w - z) ^ n z * v w)
-    {z : ℂ} (hz : f z ≠ 0) : n z = 0 := by
-  obtain ⟨v, -, -, hfac⟩ := hn z
-  by_contra h
-  exact hz (by simpa [zero_pow h] using hfac.self_of_nhds)
+/-- Local factorizations with `C²` factors make `n` a zero multiplicity function of `f`. -/
+private theorem isZeroMultiplicity_of_contDiffAt
+    (hn : ∀ z, ∃ v : ℂ → ℂ, ContDiffAt ℝ 2 v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, f w = (w - z) ^ n z * v w) :
+    IsZeroMultiplicity f n :=
+  isZeroMultiplicity_iff.2 fun z ↦ (hn z).imp fun _ h ↦ ⟨h.1.continuousAt, h.2⟩
 
 /-- A function with `C²` local factorizations at every point is `C²` at every point where it does
 not vanish. -/
@@ -77,7 +76,7 @@ private theorem contDiffAt_of_ne_zero
   obtain ⟨v, hv, -, hfac⟩ := hn z
   refine hv.congr_of_eventuallyEq ?_
   filter_upwards [hfac] with w hw
-  rw [hw, eq_zero_of_ne_zero hn hz, pow_zero, one_mul]
+  rw [hw, (isZeroMultiplicity_of_contDiffAt hn).eq_zero_iff.2 hz, pow_zero, one_mul]
 
 /-- Near each point `z₀`, and off `z₀`, the function `log |f|² + 4π ∑ n_z G(· - z)` agrees with a
 function `C²` at `z₀`: writing `f = (w - z₀) ^ n z₀ * v` with `v` of class `C²`, the singular part
@@ -102,7 +101,7 @@ private theorem exists_contDiffAt_eventuallyEq_log_norm_sq_add
     intro w
     by_cases h : z₀ ∈ S
     · exact (Finset.add_sum_erase S _ h).symm
-    · rw [Finset.erase_eq_of_notMem h, eq_zero_of_ne_zero hn
+    · rw [Finset.erase_eq_of_notMem h, (isZeroMultiplicity_of_contDiffAt hn).eq_zero_iff.2
         fun h' ↦ h ((Set.Finite.mem_toFinset hfin).mpr h')]
       simp
   filter_upwards [nhdsWithin_le_nhds hfac,
@@ -210,7 +209,7 @@ theorem integral_laplacian_mul_log_norm_sq
     refine finsum_eq_sum_of_support_subset _ fun z hz ↦ ?_
     have hnz : n z ≠ 0 := fun h ↦ hz (by simp [h])
     exact (Set.Finite.mem_toFinset hfin).mpr
-      (by_contra fun h ↦ hnz (eq_zero_of_ne_zero hn h))
+      (by_contra fun h ↦ hnz ((isZeroMultiplicity_of_contDiffAt hn).eq_zero_iff.2 h))
   rw [integral_congr_ae hLae, integral_sub hint₁ (hintK.const_mul _), integral_const_mul, hGreen,
     hKint, hsum]
   ring

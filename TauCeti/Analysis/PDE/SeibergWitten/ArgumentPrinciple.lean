@@ -25,6 +25,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Planar.LogNormSq
 import TauCeti.Analysis.PDE.SeibergWitten.HolomorphicGauge
 import TauCeti.Analysis.PDE.SeibergWitten.LogModulusRatio
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 import TauCeti.Topology.Algebra.Module.LocalFactorization
 
@@ -53,8 +54,11 @@ the current and the Laplacian of `log |α|²` with opposite signs and cancels.
   (`TauCeti.SeibergWitten.covariantDBar_ofComplexModule_apply`), the section solves a scalar
   equation `∂bar α = -c α`, so by the similarity principle it factors near each point as
   `(w - z) ^ n * v(w)` with `v` as regular as `b` and `v(z) ≠ 0`
-  (`TauCeti.SeibergWitten.exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero`). In particular
-  its zeros are isolated, so a section without zeros near infinity has finitely many.
+  (`TauCeti.SeibergWitten.exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero`), and a
+  factorization with a factor only continuous at `z` has a `Cᵏ` factor with the same exponent
+  (`TauCeti.SeibergWitten.exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt`).
+  In particular its zeros are isolated, so a section without zeros near infinity has finitely
+  many.
 * **`log |α|²`.** Away from the zeros, `Δ log |α|² = 2 db(1, i)`
   (`TauCeti.SeibergWitten.laplacian_log_norm_sq_eq_two_mul_extDeriv_apply_one_I`), and across
   them, as distributions, `Δ log |α|² = 2 db(1, i) + 4π ∑_{a ∈ D} δ_a`
@@ -79,8 +83,6 @@ For a plane vortex this gives the moments of its cutoff current
   `Δ log |α|² = 2 db(1, i) + 4π ∑_{a ∈ D} δ_a`.
 * `TauCeti.SeibergWitten.cutoffCurrent_apply_one_I_eq_neg_add_laplacian`:
   `Θ(1, i) = -db(1, i) + Δ(H ∘ |α|²) / 2`.
-* `TauCeti.SeibergWitten.hasCompactSupport_cutoffCurrent`: the cutoff current of a section in the
-  vacuum near infinity has compact support.
 * `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq`: the harmonic moments of the
   cutoff current are those of `2π` times the counting measure of the zeros.
 * `TauCeti.SeibergWitten.integral_cutoffCurrent_apply_one_I`: its flux is `2π |D|`.
@@ -136,22 +138,18 @@ theorem exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero {k : ℕ∞} (hk :
     (not_eventually_eq_zero_of_conjWirtingerDeriv_apply_one_eq_mul hk isOpen_univ
       isPreconnected_univ ha hα.differentiableOn heq (by simpa using hne) (mem_univ z))
 
-/-- The factorizations of a holomorphic section with a zero multiplicity function `n` can be
-taken with `C²` factors and the exponents `n`. -/
-private theorem exists_contDiffAt_eq_pow_mul_of_isZeroMultiplicity (hb : ContDiff ℝ 2 b)
-    (hα : Differentiable ℝ α)
-    (hdbar : ∀ w, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α w = 0)
-    {n : ℂ → ℕ} (hn : IsZeroMultiplicity α n) (z : ℂ) :
-    ∃ v : ℂ → ℂ, ContDiffAt ℝ 2 v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, α w = (w - z) ^ n z * v w := by
-  obtain ⟨m, V, hV, hV₀, hfacV⟩ := exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero
-    (k := 2) (by norm_num) hb hα hdbar hn.exists_ne_zero z
-  obtain ⟨v, hv, hv₀, hfac⟩ := isZeroMultiplicity_iff.1 hn z
-  -- The exponent of a local factorization with a nonvanishing continuous factor is unique.
-  obtain rfl : m = n z :=
-    hV.continuousAt.eq_of_eventually_sub_pow_smul_eq hV₀ hv hv₀ <| nhdsWithin_le_nhds <| by
-      filter_upwards [hfac, hfacV] with w hw hwV
-      rw [smul_eq_mul, smul_eq_mul, ← hwV, ← hw]
-  exact ⟨V, hV, hV₀, hfacV⟩
+/-- **`Cᵏ` factors with a prescribed exponent.** Let `α` be differentiable and holomorphic for the
+`Cᵏ` connection `i b`, `k ≥ 1`. A local factorization `α(w) = (w - z) ^ n * v(w)` with `v` only
+continuous at `z` and `v(z) ≠ 0` can be replaced by one with the same exponent and a factor of
+class `Cᵏ` at `z`. -/
+theorem exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt {k : ℕ∞}
+    (hk : 1 ≤ k) (hb : ContDiff ℝ k b) (hα : Differentiable ℝ α)
+    (hdbar : ∀ w, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α w = 0) {z : ℂ}
+    {n : ℕ} (hn : ∃ v : ℂ → ℂ, ContinuousAt v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, α w = (w - z) ^ n * v w) :
+    ∃ v : ℂ → ℂ, ContDiffAt ℝ k v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, α w = (w - z) ^ n * v w :=
+  exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul_of_continuousAt hk isOpen_univ
+    (contDiffOn_connectionZeroOneForm_apply hb.contDiffOn 1).neg hα.differentiableOn
+    (fun w _ ↦ conjWirtingerDeriv_apply_one_eq_neg_mul (hdbar w)) (mem_univ z) hn
 
 /-- A differentiable section holomorphic for a `C²` connection, with a zero multiplicity function,
 is `C²`: near every point it is a power of `w - z` times a `C²` factor. -/
@@ -159,7 +157,8 @@ private theorem contDiff_of_isZeroMultiplicity (hb : ContDiff ℝ 2 b) (hα : Di
     (hdbar : ∀ w, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α w = 0)
     {n : ℂ → ℕ} (hn : IsZeroMultiplicity α n) : ContDiff ℝ 2 α :=
   contDiff_iff_contDiffAt.2 fun z ↦ by
-    obtain ⟨v, hv, -, hfac⟩ := exists_contDiffAt_eq_pow_mul_of_isZeroMultiplicity hb hα hdbar hn z
+    obtain ⟨v, hv, -, hfac⟩ := exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt
+      (k := 2) (by norm_num) hb hα hdbar (isZeroMultiplicity_iff.1 hn z)
     have hp : ContDiffAt ℝ 2 (fun w : ℂ ↦ (w - z) ^ n z) z :=
       ((contDiffAt_id (𝕜 := ℝ)).sub contDiffAt_const).pow (n z)
     exact (hp.mul hv).congr_of_eventuallyEq hfac
@@ -172,13 +171,9 @@ theorem laplacian_log_norm_sq_eq_two_mul_extDeriv_apply_one_I {z : ℂ} (hα : C
     (hz : α z ≠ 0)
     (hdbar : ∀ᶠ w in 𝓝 z, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α w = 0) :
     Δ (fun w ↦ Real.log (‖α w‖ ^ 2)) z = 2 * extDeriv b z ![1, I] := by
-  have hJ (v w : ℂ) : ⟪AlmostComplexStructure.ofComplexModule ℂ v,
-      AlmostComplexStructure.ofComplexModule ℂ w⟫ = ⟪v, w⟫ := by
-    simp only [AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul, Complex.inner, map_mul,
-      conj_I]
-    ring_nf
-    simp [I_sq]
-  rw [laplacian_log_norm_sq_eq_sum_extDeriv hJ hα hz hdbar Complex.orthonormalBasisOneI,
+  rw [laplacian_log_norm_sq_eq_sum_extDeriv
+      AlmostComplexStructure.real_inner_ofComplexModule_ofComplexModule hα hz hdbar
+      Complex.orthonormalBasisOneI,
     Fin.sum_univ_two, Complex.coe_orthonormalBasisOneI]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
     AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul, mul_one, I_mul_I]
@@ -200,8 +195,10 @@ theorem integral_laplacian_mul_log_norm_sq_of_covariantDBar_eq_zero (hb : ContDi
   have hL : Continuous fun z ↦ 2 * extDeriv b z ![1, I] :=
     continuous_const.mul ((continuous_eval_const _).comp
       (contDiff_extDeriv (r := 0) hb (by norm_num)).continuous)
-  rw [integral_laplacian_mul_log_norm_sq (exists_contDiffAt_eq_pow_mul_of_isZeroMultiplicity hb hα
-    hdbar hn) hfin hL (fun z hz ↦ laplacian_log_norm_sq_eq_two_mul_extDeriv_apply_one_I
+  rw [integral_laplacian_mul_log_norm_sq (fun z ↦
+    exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt (k := 2) (by norm_num) hb
+      hα hdbar (isZeroMultiplicity_iff.1 hn z)) hfin hL
+    (fun z hz ↦ laplacian_log_norm_sq_eq_two_mul_extDeriv_apply_one_I
       hα₂.contDiffAt hz (Eventually.of_forall hdbar)) φ, ← integral_const_mul]
   congr 2
   exact funext fun z ↦ by ring
@@ -250,14 +247,6 @@ theorem cutoffCurrent_apply_one_I_eq_neg_add_laplacian (hα : ContDiff ℝ 2 α)
   simp only [J] at hΔ ⊢
   linarith
 
-/-- The cutoff current vanishes where `|α|² > c`, if `χ = 1` on `(c, ∞)`. -/
-private theorem cutoffCurrent_eq_zero_of_lt (hα : ContDiff ℝ 2 α) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ}
-    (hχ₁ : EqOn χ 1 (Ioi c)) {z : ℂ} (hz : c < normSq (α z)) : cutoffCurrent χ b α z = 0 := by
-  refine cutoffCurrent_eq_zero hα.contDiffAt (fun h ↦ ?_)
-    (eventuallyEq_of_mem (Ioi_mem_nhds hz) hχ₁)
-  rw [h, map_zero] at hz
-  exact (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).not_gt hz
-
 /-- A property holding near infinity holds outside a disc of positive radius. -/
 private theorem exists_pos_forall_lt_of_eventually {c : ℝ}
     (hvac : ∀ᶠ z in cocompact ℂ, c < normSq (α z)) :
@@ -266,15 +255,6 @@ private theorem exists_pos_forall_lt_of_eventually {c : ℝ}
   obtain ⟨ρ, hρ⟩ := hK.isBounded.subset_ball 0
   refine ⟨max ρ 1, by positivity, fun z hz ↦ hKs fun hzK ↦ ?_⟩
   linarith [mem_ball_zero_iff.1 (hρ hzK), le_max_left ρ 1]
-
-/-- The cutoff current of a section with `|α|² > c` near infinity has compact support, if `χ = 1`
-on `(c, ∞)`. -/
-theorem hasCompactSupport_cutoffCurrent (hα : ContDiff ℝ 2 α) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ}
-    (hχ₁ : EqOn χ 1 (Ioi c)) (hvac : ∀ᶠ z in cocompact ℂ, c < normSq (α z)) :
-    HasCompactSupport (cutoffCurrent χ b α) := by
-  obtain ⟨ρ, -, hρ⟩ := exists_pos_forall_lt_of_eventually hvac
-  exact HasCompactSupport.intro (isCompact_closedBall 0 ρ) fun z hz ↦
-    cutoffCurrent_eq_zero_of_lt hα hχ₀ hχ₁ (hρ z (le_of_lt (by simpa using hz)))
 
 /-- **The cutoff current against a test function.** For a holomorphic `C²` section and a smooth
 compactly supported `φ`, `∫ φ Θ(1, i) = -∫ φ db(1, i) + (1 / 2) ∫ Δφ H(|α|²)`, by Green's
@@ -336,7 +316,7 @@ theorem integral_mul_cutoffCurrent_apply_one_I_eq (hb : ContDiff ℝ 2 b) (hα :
     integral_congr_ae (.of_forall fun z ↦ by
       rcases le_or_gt ‖z‖ ρ with hz | hz
       · simp [hψ₁ z hz]
-      · simp [cutoffCurrent_eq_zero_of_lt hα₂ hχ₀ hχ₁ (hρ z hz.le)])
+      · simp [cutoffCurrent_eq_zero_of_lt hα₂.contDiffAt hχ₀ hχ₁ (hρ z hz.le)])
   -- `Δ (ψ g) = 0` where `ψ = 1`, and elsewhere `H(|α|²) = log |α|²`.
   have hE : ∫ z, Δ (fun w ↦ ψ w * g w) z * modulusPotential χ (normSq (α z)) =
       ∫ z, Δ (fun w ↦ ψ w * g w) z * Real.log (‖α z‖ ^ 2) :=
