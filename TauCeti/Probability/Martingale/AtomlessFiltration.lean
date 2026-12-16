@@ -29,11 +29,12 @@ does not change conditional expectations of `f (min j n)`, so the martingale pro
 A martingale on a probability space with atoms, such as a finite one, can instead be moved to an
 atomless space, with no assumption on its values or time horizon. Composed with the first
 projection, it is a martingale on the product with an atomless probability space, such as the unit
-interval with the Lebesgue measure, for the filtration whose levels are the products of its own
-levels with the whole σ-algebra of the second factor. The second factor is independent of the
+interval with the Lebesgue measure, for some filtration every level of which carries no atoms
+(`MeasureTheory.Martingale.exists_filtration_prod_forall_noAtoms_trim`). The first projection
+preserves the law of the path. The proof takes as levels the products of the martingale's own
+levels with the whole σ-algebra of the second factor: the second factor is independent of the
 first, so it does not change conditional expectations, and the product measure has no atoms on
-these levels. The first projection preserves the law of the path
-(`MeasureTheory.Martingale.exists_filtration_prod_forall_noAtoms_trim`).
+these levels.
 
 Atomless levels can be cut, inside each level, into sets of any prescribed measures
 (`MeasureTheory.NoAtoms.exists_measurable_subset_measure_eq_trim`). This is what allows the
@@ -120,10 +121,12 @@ theorem exists_filtration_forall_noAtoms_trim [IsProbabilityMeasure μ] [NoAtoms
 
 /-- **Atomless levels after adjoining an atomless factor.** Let `f` be a martingale on a
 probability space, and let `ρ` be a probability measure without atoms on a second space. Composed
-with the first projection, `j ↦ f j ∘ Prod.fst` is a martingale on the product `μ.prod ρ` for the
-filtration whose level at time `j` is the product of `F j` with the whole σ-algebra of the second
-factor, and the product measure has no atoms on any of these levels. The first projection carries
-`μ.prod ρ` to `μ`, so the law of the path is unchanged. -/
+with the first projection, `j ↦ f j ∘ Prod.fst` is a martingale on the product `μ.prod ρ` for some
+filtration on which the product measure has no atoms at any level. The first projection carries
+`μ.prod ρ` to `μ`, so the law of the path is unchanged.
+
+The proof takes as level at time `j` the product of `F j` with the whole σ-algebra of the second
+factor; the statement does not record this choice. -/
 theorem exists_filtration_prod_forall_noAtoms_trim {ι : Type*} [Preorder ι]
     [IsProbabilityMeasure μ] {T : Type*} [mT : MeasurableSpace T] {ρ : Measure T}
     [IsProbabilityMeasure ρ] [NoAtoms ρ] {F : Filtration ι m} {f : ι → Ω → E}
