@@ -106,11 +106,13 @@ theorem metricDual_timeForm_productMetric [RiemannianBundle (fun x : M ↦ Tange
     (by simp) (t, x)).surjective w
   rw [timeVectorField_mk, timeForm_apply_mfderiv_uncurry_mk]
   refine ((productMetric Φ).inner_eq (mk Φ.toDiffeomorph t x) _ _).trans ?_
-  rw [productMetric_inner_mfderiv_uncurry_mk, Manifold.inner_tangentSpace_prod,
-    ContinuousLinearEquiv.apply_symm_apply, Manifold.inner_tangentSpace_vectorSpace]
-  rw [inner_zero_left, add_zero, Real.inner_apply, NormedSpace.fromTangentSpace_apply,
-    NormedSpace.fromTangentSpace_apply]
-  exact one_mul _
+  rw [productMetric_inner_mfderiv_uncurry_mk, Manifold.inner_tangentSpace_prod]
+  simp only [ContinuousLinearEquiv.apply_symm_apply, Manifold.inner_tangentSpace_vectorSpace,
+    RCLike.inner_apply, conj_trivial, inner_zero_left, add_zero]
+  simp only [NormedSpace.fromTangentSpace_apply]
+  -- The `1` of `T` is typed in `TangentSpace 𝓘(ℝ) t`, a synonym of `ℝ`, so simp's `mul_one` does
+  -- not match it.
+  exact mul_one _
 
 /-! ### The negative dual flow of the time form -/
 
