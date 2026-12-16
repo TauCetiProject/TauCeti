@@ -86,7 +86,7 @@ theorem abs_coeff_quadratic_le {c : ℝ} (hc : |c| ≤ 2) (α : Fin 2 →₀ ℕ
   have hm : (1 : ℝ) ≤ Nat.multinomial Finset.univ α := mod_cast Nat.multinomial_pos _ _
   rw [one_mul, quadratic_eq_monomial_add]
   simp only [AddMonoidAlgebra.coeff_add, _root_.add_apply, coeff_monomial]
-  by_cases h1 : single 0 1 + single 1 1 = α
+  by_cases h1 : α = single 0 1 + single 1 1
   · subst h1
     simp [Finsupp.ext_iff, Fin.forall_fin_two, Nat.multinomial, Fin.sum_univ_two,
       Fin.prod_univ_two, hc]
