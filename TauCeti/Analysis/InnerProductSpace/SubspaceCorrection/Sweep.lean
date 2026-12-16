@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.Symmetrized
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.Order.BigOperators.Sum.IioIci
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 
 /-!
@@ -235,9 +236,7 @@ private theorem sum_norm_add_starProjection_sq (w : ∀ i, W i) :
       ‖∑ i, (w i : V)‖ ^ 2 + ∑ i, ‖(W i).starProjection (∑ j ∈ Ioi i, (w j : V))‖ ^ 2 := by
   have hsplit (i : Fin n) : ∑ j, (w j : V) =
       ∑ j ∈ Iio i, (w j : V) + ((w i : V) + ∑ j ∈ Ioi i, (w j : V)) := by
-    have e1 : univ.filter (· < i) = Iio i := by ext; simp
-    have e2 : univ.filter (fun j => ¬ j < i) = Ici i := by ext; simp
-    rw [← sum_filter_add_sum_filter_not univ (· < i), e1, e2, ← add_sum_Ioi_eq_sum_Ici]
+    rw [← sum_Iio_add_sum_Ici _ i, ← add_sum_Ioi_eq_sum_Ici]
   have hswap : ∑ i, re ⟪(w i : V), ∑ j ∈ Iio i, (w j : V)⟫_𝕜 =
       ∑ j, re ⟪(w j : V), ∑ i ∈ Ioi j, (w i : V)⟫_𝕜 := by
     simp only [inner_sum, map_sum]
