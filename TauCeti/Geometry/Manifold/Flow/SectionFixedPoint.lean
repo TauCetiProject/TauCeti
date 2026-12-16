@@ -275,7 +275,7 @@ theorem equation_apply {π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)
 theorem returnMap_apply {w : Λ}
     (hw : CMDiff 1 (fun y ↦ (⟨y, V w y⟩ : TangentBundle I M))) (x : M) :
     returnMap V p T₀ ℓ (w, x) = (w, flowOf (V w) (hittingTime V p T₀ ℓ (w, x)) x) :=
-  flowTransition_verticalField hw x
+  flowTransition_verticalField (G := levelFun (I := I) p ℓ ∘ Prod.snd) hw x
 
 section Base
 
@@ -305,7 +305,7 @@ time is jointly `C^n` at `(0, p)`. Outside the transverse hitting hypotheses it 
 theorem contMDiffAt_hittingTime
     (hg : ContMDiffAt I 𝓘(ℝ) n (levelFun (I := I) p ℓ) (flowOf (V 0) T₀ p)) :
     ContMDiffAt (𝓘(ℝ, Λ).prod I) 𝓘(ℝ) n (hittingTime V p T₀ ℓ) (0, p) :=
-  contMDiffAt_flowHittingTime_verticalField hn hVn hg
+  contMDiffAt_flowHittingTime_verticalField hn hVn (hg.comp ((0 : Λ), _) contMDiffAt_snd)
 
 include hP
 
@@ -314,7 +314,7 @@ and the level function is `C^n` at its endpoint. No return or transversality is 
 theorem contMDiffAt_returnMap
     (hg : ContMDiffAt I 𝓘(ℝ) n (levelFun (I := I) p ℓ) (flowOf (V 0) T₀ p)) :
     ContMDiffAt (𝓘(ℝ, Λ).prod I) (𝓘(ℝ, Λ).prod I) n (returnMap V p T₀ ℓ) (0, p) :=
-  contMDiffAt_flowTransition_verticalField hn hVn hP hg
+  contMDiffAt_flowTransition_verticalField hn hVn hP (hg.comp ((0 : Λ), _) contMDiffAt_snd)
 
 /-- For a jointly `C^n` family the section equation is `C^n` at the origin whenever the base
 endpoint lies in the chart. -/
@@ -524,14 +524,15 @@ include hV hP
 /-- Nearby trajectories are defined at the chosen time, even in the constant-time case. -/
 theorem eventually_mem_flowDomain_hittingTime :
     ∀ᶠ q : Λ × M in 𝓝 (0, p), (hittingTime V p T₀ ℓ q, q.2) ∈ flowDomain (V q.1) :=
-  eventually_mem_flowDomain_flowHittingTime_verticalField (g := levelFun (I := I) p ℓ) hV hP
+  eventually_mem_flowDomain_flowHittingTime_verticalField
+    (G := levelFun (I := I) p ℓ ∘ Prod.snd) hV hP
 
 /-- Nearby endpoints at the chosen time tend to the base endpoint. In particular they remain
 in any chart containing it, even without a transverse hit or a closed return. -/
 theorem tendsto_flowOf_hittingTime :
     Tendsto (fun q : Λ × M ↦ flowOf (V q.1) (hittingTime V p T₀ ℓ q) q.2)
       (𝓝 (0, p)) (𝓝 (flowOf (V 0) T₀ p)) :=
-  tendsto_flowOf_flowHittingTime_verticalField (g := levelFun (I := I) p ℓ) hV hP
+  tendsto_flowOf_flowHittingTime_verticalField (G := levelFun (I := I) p ℓ ∘ Prod.snd) hV hP
 
 section Transverse
 
@@ -546,14 +547,16 @@ theorem eventually_eq_hittingTime_iff :
     ∀ᶠ q : ℝ × Λ × M in 𝓝 (T₀, 0, p),
       levelFun (I := I) p ℓ (flowOf (V q.2.1) q.1 q.2.2) =
         levelFun (I := I) p ℓ (flowOf (V 0) T₀ p) ↔ q.1 = hittingTime V p T₀ ℓ q.2 :=
-  eventually_eq_flowHittingTime_verticalField_iff hV hP hg hgv
+  eventually_eq_flowHittingTime_verticalField_iff (G := levelFun (I := I) p ℓ ∘ Prod.snd)
+    hV hP (hg.comp (0, _) contMDiffAt_snd) hgv
 
 /-- Nearby trajectories reach the level through the base endpoint at their hitting time. -/
 theorem eventually_levelFun_flowOf_hittingTime_eq :
     ∀ᶠ q : Λ × M in 𝓝 (0, p),
       levelFun (I := I) p ℓ (flowOf (V q.1) (hittingTime V p T₀ ℓ q) q.2) =
         levelFun (I := I) p ℓ (flowOf (V 0) T₀ p) :=
-  (eventually_flowHittingTime_verticalField hV hP hg hgv).mono fun _ h ↦ h.2
+  (eventually_flowHittingTime_verticalField (G := levelFun (I := I) p ℓ ∘ Prod.snd)
+    hV hP (hg.comp (0, _) contMDiffAt_snd) hgv).mono fun _ h ↦ h.2
 
 /-- Near the base point the vertical return branch agrees locally with the transition
 map of the individual field at the hitting time. -/
@@ -561,7 +564,8 @@ theorem eventually_eventuallyEq_snd_returnMap :
     ∀ᶠ q : Λ × M in 𝓝 (0, p),
       (fun x ↦ (returnMap V p T₀ ℓ (q.1, x)).2) =ᶠ[𝓝 q.2]
         flowTransition (V q.1) (levelFun (I := I) p ℓ) (hittingTime V p T₀ ℓ q) q.2 :=
-  eventually_eventuallyEq_snd_flowTransition_verticalField_at_hittingTime hV hP hg hgv
+  eventually_eventuallyEq_snd_flowTransition_verticalField_at_hittingTime
+    (G := levelFun (I := I) p ℓ ∘ Prod.snd) hV hP (hg.comp (0, _) contMDiffAt_snd) hgv
 
 end Transverse
 
@@ -638,8 +642,10 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
           ContMDiffAt I 𝓘(ℝ) 1 (levelFun (I := I) p ℓ) (I.extChartAtSymmAdd p y) ∧
           mvfderiv I (levelFun (I := I) p ℓ) (I.extChartAtSymmAdd p y)
             (V q.1 (I.extChartAtSymmAdd p y)) ≠ 0) := by
-  obtain ⟨σ, hentry, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto hV
-    (contMDiffAt_levelFun (mem_extChartAt_source p)) (mvfderiv_levelFun_self_ne_zero hℓ)
+  obtain ⟨σ, hentry, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto
+    (G := levelFun (I := I) p ℓ ∘ Prod.snd) hV
+    ((contMDiffAt_levelFun (mem_extChartAt_source p)).comp (0, p) contMDiffAt_snd)
+    (mvfderiv_levelFun_self_ne_zero hℓ)
   set φ := extChartAt I p
   set π := ℓ.projKerAlong (V 0 p) hℓ
   -- Read the entry point in projected chart coordinates, retaining the parameter.
@@ -672,7 +678,7 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
     refine huniq.1 ?_
     rw [hftx, hp]
     exact hlev
-  rw [levelFun_apply, levelFun_apply] at hlev
+  simp only [comp_apply, levelFun_apply] at hlev
   have hyker : φ x - φ p ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := by
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero]
     exact hlev

@@ -325,7 +325,7 @@ private theorem eventually_exists_flowOf_eq_of_eqOn_orbit (hk : 1 ≤ k)
   have hxZ : flowOf Z r y = x := (hZr r).trans hr
   have hperZ : flowOf Z t x = x := by
     rw [← hxZ, flowOf_flowOf_eq_flowOf_iff (h1 Z) (hc Z), hZr, hy]
-  obtain ⟨-, s, -, hs⟩ := hZ hperZ ((hc Z).mem_flowDomain _ _) hper'
+  obtain ⟨-, s, -, hs⟩ := hZ hperZ hper'
   refine ⟨r + s, ?_⟩
   rw [← (flowOf_add (h1 Z) ((hc Z).mem_flowDomain _ _) ((hc Z).mem_flowDomain _ _)).2, hxZ, hs]
 
