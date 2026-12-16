@@ -1,0 +1,179 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.ScalarMap
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
+import TauCeti.Analysis.Meromorphic.Derivation
+import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Germ
+import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Place
+
+/-!
+# Isogenies of Weierstrass curves induced by lattice maps
+
+For a nonzero complex scalar with `c Λ ⊆ Λ'`, `PeriodPair.scalarIsogeny` realizes multiplication
+by `c` on the complex tori as an algebraic isogeny. Its function-field pullback is
+`PeriodPair.scalarFunctionFieldHom` and its action on complex points is `PeriodPair.scalarPointHom`.
+The degree is the index `d = [Λ' : c Λ]`, and the dual is induced by `d / c`.
+For `c = 1`, the lattice inclusion induces the quotient map of tori with dual induced by `d`.
+The pullback of the invariant differential is multiplication by `c`, as in the uniformizing
+coordinate.
+
+## References
+
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VI.4.
+-/
+
+public noncomputable section
+
+open TauCeti TauCeti.Isogeny WeierstrassCurve.Affine
+
+namespace PeriodPair
+
+variable {L L' : PeriodPair} (c : ℂˣ) (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice)
+
+private theorem isEquiv_comap_scalarFunctionFieldHom (z : ℂ) :
+    ((pointEquivDegreeOnePlace _ (L.weierstrassPoint z)).val.valuation.comap
+      (scalarFunctionFieldHom c h).toRingHom).IsEquiv
+        (pointEquivDegreeOnePlace _ (L'.weierstrassPoint (c * z))).val.valuation := by
+  apply Valuation.isEquiv_of_val_le_one
+  intro f
+  simp only [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    valuation_pointEquivDegreeOnePlace_weierstrassPoint_le_one_iff,
+    functionFieldEquiv_scalarFunctionFieldHom, affineComap_apply_mk, add_zero]
+
+/-- The isogeny of Weierstrass curves induced by `z ↦ c z` for `c Λ ⊆ Λ'`. -/
+def scalarIsogeny : Isogeny L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine where
+  pullback := (scalarFunctionFieldHom c h).comp
+    (IsScalarTower.toAlgHom ℂ L'.weierstrassCurve.toAffine.CoordinateRing
+      L'.weierstrassCurve.toAffine.FunctionField)
+  mapsInfinity := by
+    apply (CoordinatePullback.mapsInfinity_iff_isEquiv_comap_infinityPlace _).2
+    simpa only [mul_zero, weierstrassPoint_zero, Point.zero_def,
+      coe_pointEquivDegreeOnePlace_zero, Place.valuation_infinity] using
+      isEquiv_comap_scalarFunctionFieldHom c h 0
+
+/-- The coordinate pullback is the restriction of the scalar map on function fields. -/
+@[simp]
+theorem scalarIsogeny_pullback :
+    (scalarIsogeny c h).pullback = (scalarFunctionFieldHom c h).comp
+      (IsScalarTower.toAlgHom ℂ L'.weierstrassCurve.toAffine.CoordinateRing
+        L'.weierstrassCurve.toAffine.FunctionField) := (rfl)
+
+/-- The pullback on function fields is precomposition with multiplication by `c` on the torus. -/
+@[simp]
+theorem fieldPullback_scalarIsogeny :
+    (scalarIsogeny c h).fieldPullback = scalarFunctionFieldHom c h :=
+  ((scalarIsogeny c h).fieldPullback_unique _ fun x ↦ by simp).symm
+
+/-- The isogeny acts on complex points by the scalar map under uniformization. -/
+@[simp]
+theorem pointMap_ofIsogeny_scalarIsogeny (P : L.weierstrassCurve.toAffine.Point) :
+    (Hom.ofIsogeny (scalarIsogeny c h)).pointMap P = scalarPointHom c h P := by
+  obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
+  rw [scalarPointHom_weierstrassPoint, Hom.pointMap_ofIsogeny_eq_iff, fieldPullback_scalarIsogeny]
+  exact isEquiv_comap_scalarFunctionFieldHom c h z
+
+/-- The induced homomorphism of point groups sends `P(z)` to `P'(c z)`. -/
+@[simp]
+theorem toPointHom_scalarIsogeny :
+    (scalarIsogeny c h).toPointHom = scalarPointHom c h := by
+  ext P
+  rw [← Hom.pointMap_ofIsogeny_eq_toPointHom, pointMap_ofIsogeny_scalarIsogeny]
+
+/-- The degree is the index of `c Λ` in `Λ'`. -/
+@[simp]
+theorem degree_scalarIsogeny :
+    (scalarIsogeny c h).degree =
+      (c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup := by
+  rw [degree_def, fieldPullback_scalarIsogeny, finrank_fieldRange_scalarFunctionFieldHom]
+
+/-- Multiplication by one on a torus induces the identity isogeny. -/
+@[simp]
+theorem scalarIsogeny_one :
+    scalarIsogeny (L := L) (L' := L) 1 (fun z hz ↦ by simpa using hz) =
+      Isogeny.id L.weierstrassCurve.toAffine := by
+  apply Hom.ofIsogeny_injective
+  rw [← Hom.id_def]
+  exact Hom.ext_pointMap fun P ↦ by simp
+
+/-- Composing scalar isogenies multiplies their scalars. -/
+@[simp]
+theorem scalarIsogeny_comp {L'' : PeriodPair} (d : ℂˣ)
+    (h' : ∀ z ∈ L'.lattice, (d : ℂ) * z ∈ L''.lattice) :
+    (scalarIsogeny d h').comp (scalarIsogeny c h) =
+      scalarIsogeny (d * c) (fun z hz ↦ by rw [Units.val_mul, mul_assoc]; exact h' _ (h z hz)) := by
+  apply Hom.ofIsogeny_injective
+  refine Hom.ext_pointMap fun P ↦ ?_
+  rw [← Hom.ofIsogeny_comp_ofIsogeny, Hom.comp_pointMap]
+  simp
+
+/-- The dual is the scalar isogeny of `d / c`, where `d = [Λ' : c Λ]` is the degree. -/
+theorem dual_scalarIsogeny :
+    (scalarIsogeny c h).dual =
+      scalarIsogeny (Units.mk0
+        ((c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup / (c : ℂ))
+        (relIndex_div_ne_zero c h))
+        (fun z hz ↦ by rw [Units.val_mk0]; exact relIndex_div_mul_mem_lattice c hz) := by
+  apply Hom.ofIsogeny_injective
+  refine Hom.ext_pointMap fun Q ↦ ?_
+  obtain ⟨P, rfl⟩ := Hom.pointMap_surjective (Hom.ofIsogeny_ne_zero (scalarIsogeny c h)) Q
+  rw [pointMap_dual_pointMap, degree_scalarIsogeny, pointMap_ofIsogeny_scalarIsogeny,
+    pointMap_ofIsogeny_scalarIsogeny]
+  simpa only [Units.val_mk0, AddMonoidHom.comp_apply, AddMonoidHom.nsmul_apply,
+    AddMonoidHom.id_apply] using (DFunLike.congr_fun (scalarPointHom_dual_comp c h) P).symm
+
+/-- For a lattice inclusion of index `n`, the dual sends `P'(z)` to `P(n z)`. -/
+theorem pointMap_ofIsogeny_dual_scalarIsogeny_one_weierstrassPoint
+    (hle : L.lattice ≤ L'.lattice) (z : ℂ) :
+    (Hom.ofIsogeny (scalarIsogeny (L := L) (L' := L') 1
+      (fun _ hz ↦ by simpa using hle hz)).dual).pointMap (L'.weierstrassPoint z) =
+        L.weierstrassPoint (L.lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup * z) := by
+  simp [dual_scalarIsogeny]
+
+open KaehlerDifferential
+
+/-- Multiplication by `c` pulls the invariant differential back to `c` times the invariant
+differential, corresponding to `d(c z) = c dz` on the universal cover. -/
+@[simp]
+theorem pullbackDifferential_scalarIsogeny_invariantDifferential :
+    (scalarIsogeny c h).pullbackDifferential (invariantDifferential L'.weierstrassCurve.toAffine) =
+      (c : ℂ) • invariantDifferential L.weierstrassCurve.toAffine := by
+  -- Read rational functions as meromorphic germs in the uniformizing coordinate at zero.
+  let ι := (L.uniformizingGerm 0).comp L.functionFieldEquiv.toAlgHom
+  let evalDeriv := (meromorphicGerms.derivation (𝕜 := ℂ) (a := 0)).liftKaehlerDifferential
+  have eval {M : PeriodPair} (a : ℂˣ) (ha : ∀ z ∈ L.lattice, (a : ℂ) * z ∈ M.lattice) :
+      evalDeriv (mapSemilinear ι ((scalarIsogeny a ha).pullbackDifferential
+        (invariantDifferential M.weierstrassCurve.toAffine))) = algebraMap ℂ _ (a : ℂ) := by
+    -- In the germ field the numerator is d℘(a z) and the denominator is ℘'(a z).
+    simp only [invariantDifferential_def, pullbackDifferential_smul, pullbackDifferential_D,
+      mapSemilinear_smul, mapSemilinear_D, map_smul, evalDeriv,
+      Derivation.liftKaehlerDifferential_comp_D, map_inv₀, smul_eq_mul]
+    rw [inv_mul_eq_iff_eq_mul₀ (by simp [invariantDifferentialDenom_ne_zero])]
+    have : CharZero (meromorphicGerms ℂ 0) :=
+      charZero_of_injective_algebraMap (algebraMap ℂ _).injective
+    simp only [fieldPullback_scalarIsogeny, ι, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+      invariantDifferentialDenom_def, weierstrassCurve_a₁, weierstrassCurve_a₃, map_zero,
+      zero_mul, add_zero, map_mul, map_ofNat, functionFieldEquiv_scalarFunctionFieldHom_genericX,
+      functionFieldEquiv_scalarFunctionFieldHom_genericY, map_div₀,
+      IsEllipticFunction.uniformizingGerm_toMeromorphicFunction]
+    rw [mul_div_cancel₀ _ two_ne_zero, mul_comm, ← Algebra.smul_def, meromorphicGerms.derivation_mk,
+      ← meromorphicGerms.mk_smul, meromorphicGerms.mk_eq_mk_iff]
+    exact .of_forall fun z ↦ by simp [deriv_comp_mul_left]
+  -- The identity case normalizes the source differential. Compare coefficients in this basis.
+  have h₁ := eval (M := L) 1 (fun z hz ↦ by simpa using hz)
+  simp only [scalarIsogeny_one, pullbackDifferential_id, LinearMap.id_apply, Units.val_one,
+    map_one] at h₁
+  obtain ⟨b, hb, -⟩ := existsUnique_smul_invariantDifferential L.weierstrassCurve.toAffine
+    ((scalarIsogeny c h).pullbackDifferential (invariantDifferential L'.weierstrassCurve.toAffine))
+  have hc := eval c h
+  rw [← hb, mapSemilinear_smul, map_smul, h₁, smul_eq_mul, mul_one, ← ι.commutes] at hc
+  rw [← hb, ι.injective hc, algebraMap_smul]
+
+end PeriodPair
