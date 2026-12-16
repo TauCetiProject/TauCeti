@@ -74,6 +74,8 @@ multiplicities come from.
 * `TauCeti.coeff_sum_single_monomialQuasisymmetric`: the coefficient of `M_α` at the monomial
   `∏ᵢ x_(φ i)^(bᵢ)` of a composition `β`, for strictly increasing `φ`, is `1` if `α = β` and `0`
   otherwise.
+* `TauCeti.coeff_monomialQuasisymmetric_eq_ite_ofFinsupp`: the coefficient of `M_α` at an exponent
+  vector `t` of degree `n` is `1` if `α` is the composition of `t` and `0` otherwise.
 * `TauCeti.killCompl_monomialQuasisymmetric`: discarding letters along a strictly increasing
   map of alphabets preserves `M_α`.
 * `TauCeti.isQuasisymmetric_monomialQuasisymmetric`: `M_α` is quasisymmetric.
@@ -189,6 +191,15 @@ theorem coeff_sum_single_monomialQuasisymmetric (α β : Composition n) {φ : Fi
       _ = β := β.ofFinsupp_sum_single hφ
   · rintro rfl
     exact ⟨φ, hφ, rfl⟩
+
+/-- **The coefficients of `M_α` through compositions of exponent vectors**: the coefficient of `M_α`
+at an exponent vector `t` of degree `n` is `1` when `α` is the composition of `t`, and `0`
+otherwise. -/
+theorem coeff_monomialQuasisymmetric_eq_ite_ofFinsupp (α : Composition n) (t : σ →₀ ℕ)
+    (ht : t.degree = n) :
+    (monomialQuasisymmetric σ R α).coeff t = if α = Composition.ofFinsupp t ht then 1 else 0 := by
+  conv_lhs => rw [← Composition.sum_single_ofFinsupp_blocksFun t ht]
+  exact coeff_sum_single_monomialQuasisymmetric α _ (OrderEmbedding.strictMono _)
 
 /-- The coefficient of `M_α` at the exponent vector of `∏ᵢ x_(φ i)^(aᵢ)`, for a strictly increasing
 map `φ`, is `1`. -/

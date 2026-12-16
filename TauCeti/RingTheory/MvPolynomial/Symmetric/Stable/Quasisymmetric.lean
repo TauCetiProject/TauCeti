@@ -1,0 +1,56 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.GradedBialgebra
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra
+
+/-!
+# The specializations of the symmetric functions as maps to quasisymmetric polynomials
+
+The bialgebra `Λ_R` of symmetric functions over a commutative ring `R`, graded by its summands
+`Λⁿ`, is a connected graded bialgebra: its comultiplication preserves degree
+(`TauCeti.SymmetricFunction.isHomogeneous_comul`) and its elements of degree `0` are the scalars
+(`TauCeti.SymmetricFunction.algebraMap_summand_zero_surjective`). Its character `f ↦ f(1)`, the
+evaluation at the single value `1`, therefore defines for each `d` an algebra map from `Λ_R` to the
+polynomials in `d` variables with quasisymmetric values, `AlgHom.toQuasisymmetricPolynomial`.
+
+For each `d` this map is the specialization `Λ_R → R[x_0, …, x_(d-1)]`, `f ↦ f(x_0, …, x_(d-1))`
+(`TauCeti.SymmetricFunction.toQuasisymmetricPolynomial_eval_one`). The proof is by uniqueness,
+since the specializations preserve degree and split along the alphabet
+(`TauCeti.SymmetricFunction.toConv_specialization_add`).
+
+## References
+
+* M. Aguiar, N. Bergeron, F. Sottile, *Combinatorial Hopf algebras and generalized Dehn–Sommerville
+  relations*, Compos. Math. 142 (2006), Section 4.
+* D. Grinberg, V. Reiner, *Hopf algebras in combinatorics*, arXiv:1409.8356v7, Section 7.1.
+-/
+
+public section
+
+open DirectSum MvPolynomial WithConv
+
+namespace TauCeti.SymmetricFunction
+
+variable (R : Type*) [CommRing R]
+
+/-- **The quasisymmetric polynomials attached to the character `f ↦ f(1)` of the symmetric
+functions are the specializations**: the algebra map `Λ_R → R[x_0, …, x_(d-1)]` defined by the
+evaluation at the single value `1` is `f ↦ f(x_0, …, x_(d-1))`. -/
+theorem toQuasisymmetricPolynomial_eval_one (d : ℕ) :
+    (eval R (1 : Fin 1 → R)).toQuasisymmetricPolynomial
+      (summand R fun n => stableSymmetricSubmodule R n) d = specialization R d := by
+  refine ((eval R (1 : Fin 1 → R)).eq_toQuasisymmetricPolynomial (isHomogeneous_comul R)
+    (algebraMap_summand_zero_surjective R) (specialization R) (fun d n x hx => ?_)
+    (fun d => toConv_specialization_add R d 1) (fun x => (eval_apply _ x).symm) d).symm
+  obtain ⟨f, rfl⟩ := mem_summand.mp hx
+  rw [specialization_of]
+  exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).property).2
+
+end TauCeti.SymmetricFunction
