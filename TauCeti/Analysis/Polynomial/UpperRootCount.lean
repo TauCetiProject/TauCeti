@@ -23,7 +23,8 @@ symbol `P`, the number of roots `τ` of `P(ξ + τζ)` in the upper half-plane i
 boundary conditions the operator takes. The results here are tools for computing it.
 
 * Reversing the variable, `p(-X)`, or conjugating the coefficients exchanges the roots in the two
-  half-planes (`Polynomial.upperRootCount_comp_neg_X`, `Polynomial.upperRootCount_map_conj`). So a
+  half-planes (`Polynomial.upperRootCount_comp_neg_X`, `Polynomial.upperRootCount_map_conj` and
+  their `lowerRootCount` counterparts). So a
   polynomial with real coefficients and no real roots has exactly half of its roots in the upper
   half-plane (`Polynomial.two_mul_upperRootCount_of_map_conj_eq`).
 * Along a connected family of polynomials of fixed degree with continuous coefficients and no real
@@ -143,19 +144,36 @@ theorem lowerRootCount_pow (p : ℂ[X]) (n : ℕ) :
 
 /-- The roots of `p(-X)` in the upper half-plane are the negatives of the roots of `p` in the lower
 half-plane. -/
+@[simp]
 theorem upperRootCount_comp_neg_X (p : ℂ[X]) :
     (p.comp (-X)).upperRootCount = p.lowerRootCount := by
   simp [upperRootCount_def, lowerRootCount_def, roots_comp_neg_X, Multiset.countP_map,
     ← Multiset.countP_eq_card_filter]
 
+/-- The roots of `p(-X)` in the lower half-plane are the negatives of the roots of `p` in the upper
+half-plane. -/
+@[simp]
+theorem lowerRootCount_comp_neg_X (p : ℂ[X]) :
+    (p.comp (-X)).lowerRootCount = p.upperRootCount := by
+  rw [← upperRootCount_comp_neg_X, comp_neg_X_comp_neg_X]
+
 /-- The roots of the conjugate polynomial in the upper half-plane are the conjugates of the roots
 of `p` in the lower half-plane (`Polynomial.roots_map_star`). -/
+@[simp]
 theorem upperRootCount_map_conj (p : ℂ[X]) :
     (p.map (starRingEnd ℂ)).upperRootCount = p.lowerRootCount := by
   have h := roots_map_star p (RingHom.id ℂ)
   rw [RingHom.star_def, RingHom.comp_id, map_id] at h
   rw [upperRootCount_def, h, Multiset.countP_map]
   simp [lowerRootCount_def, ← Multiset.countP_eq_card_filter]
+
+/-- The roots of the conjugate polynomial in the lower half-plane are the conjugates of the roots
+of `p` in the upper half-plane: apply `Polynomial.upperRootCount_map_conj` to the conjugate of
+`p`. -/
+@[simp]
+theorem lowerRootCount_map_conj (p : ℂ[X]) :
+    (p.map (starRingEnd ℂ)).lowerRootCount = p.upperRootCount := by
+  rw [← upperRootCount_map_conj, map_map, RingHomCompTriple.comp_eq, map_id]
 
 /-- A root of a complex polynomial without real roots is off the real axis. -/
 theorem im_ne_zero_of_mem_roots {p : ℂ[X]} (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) ≠ 0) {z : ℂ}
@@ -178,8 +196,14 @@ theorem upperRootCount_add_lowerRootCount {p : ℂ[X]} (hreal : ∀ τ : ℝ, p.
 exactly half of its roots in the upper half-plane, since its roots come in conjugate pairs. -/
 theorem two_mul_upperRootCount_of_map_conj_eq {p : ℂ[X]} (hp : p.map (starRingEnd ℂ) = p)
     (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) ≠ 0) : 2 * p.upperRootCount = p.natDegree := by
-  conv_rhs => rw [← upperRootCount_add_lowerRootCount hreal, ← upperRootCount_map_conj, hp]
-  ring
+  obtain ⟨q, rfl⟩ := exists_map_of_map_conj_eq hp
+  -- `q` has no real roots, so the count `natDegree_eq_two_mul_card_filter_im_pos_add_...` reduces
+  -- to its roots in the upper half-plane
+  have hreal' : (q.aroots ℂ).filter (fun z ↦ z.im = 0) = 0 :=
+    Multiset.filter_eq_nil.2 fun _ hz ↦ im_ne_zero_of_mem_roots hreal hz
+  rw [natDegree_map_eq_of_injective (algebraMap ℝ ℂ).injective,
+    natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero q, hreal',
+    Multiset.card_zero, add_zero, upperRootCount_def, Multiset.countP_eq_card_filter, aroots_def]
 
 /-- **The count is constant along a connected family.** Let `F x` be complex polynomials of
 degree `n`, with coefficients continuous at the points of a preconnected set `S`, and without real

@@ -80,6 +80,14 @@ theorem eval_aeval_C_add_C_mul_X_ne_zero {P : MvPolynomial σ ℂ}
   rw [hpt]
   exact hell _ hne
 
+/-- If the symbol `P` is elliptic and `ξ, ζ` are linearly independent, then `P(ζ) ≠ 0`: the
+leading coefficient of `τ ↦ P(ξ + τζ)` is nonzero. -/
+theorem eval_ne_zero_of_linearIndependent {P : MvPolynomial σ ℂ}
+    (hell : ∀ ξ : σ → ℝ, ξ ≠ 0 → MvPolynomial.eval (fun i ↦ (ξ i : ℂ)) P ≠ 0)
+    {ξ ζ : σ → ℝ} (hξζ : LinearIndependent ℝ ![ξ, ζ]) :
+    MvPolynomial.eval (fun i ↦ (ζ i : ℂ)) P ≠ 0 :=
+  hell ζ (by simpa using hξζ.ne_zero 1)
+
 /-- **Real coefficients.** If the elliptic symbol `P`, homogeneous of degree `k`, has real
 coefficients, then for linearly independent `ξ, ζ` exactly `k / 2` roots of `τ ↦ P(ξ + τζ)` lie in
 the upper half-plane; in particular `k` is even. -/
@@ -88,9 +96,9 @@ theorem two_mul_upperRootCount_of_im_coeff_eq_zero {k : ℕ} {P : MvPolynomial �
     (hell : ∀ ξ : σ → ℝ, ξ ≠ 0 → MvPolynomial.eval (fun i ↦ (ξ i : ℂ)) P ≠ 0)
     {ξ ζ : σ → ℝ} (hξζ : LinearIndependent ℝ ![ξ, ζ]) :
     2 * (MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) P).upperRootCount = k := by
-  have hζ : MvPolynomial.eval (fun i ↦ (ζ i : ℂ)) P ≠ 0 := hell ζ (by simpa using hξζ.ne_zero 1)
   rw [two_mul_upperRootCount_of_map_conj_eq ?_ (eval_aeval_C_add_C_mul_X_ne_zero hell hξζ),
-    MvPolynomial.natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hP _ hζ]
+    MvPolynomial.natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hP _
+      (eval_ne_zero_of_linearIndependent hell hξζ)]
   -- conjugating the coefficients fixes `P` and the real points `ξ, ζ`
   have hPconj : MvPolynomial.map (starRingEnd ℂ) P = P := by
     ext γ
@@ -115,7 +123,7 @@ theorem two_mul_upperRootCount_of_three_le [Fintype σ] (hd : 3 ≤ Fintype.card
   have htriple : LinearIndependent ℝ ![ξ, ζ, w] := by
     convert linearIndependent_finSnoc.2 ⟨hξζ, hw⟩ using 1
     ext i
-    fin_cases i <;> rfl
+    fin_cases i <;> simp
   -- rotating `ζ` to `-ζ` in the plane of `ζ` and `w` keeps the pair independent
   set ζs : ℝ → σ → ℝ := fun s ↦ Real.cos s • ζ + Real.sin s • w with hζs
   have hind (s : ℝ) : LinearIndependent ℝ ![ξ, ζs s] :=
@@ -123,7 +131,7 @@ theorem two_mul_upperRootCount_of_three_le [Fintype σ] (hd : 3 ≤ Fintype.card
       by_contra! h
       simpa [h.1, h.2] using Real.sin_sq_add_cos_sq s
   have hell' (s : ℝ) : MvPolynomial.eval (fun i ↦ (ζs s i : ℂ)) P ≠ 0 :=
-    hell _ (by simpa using (hind s).ne_zero 1)
+    eval_ne_zero_of_linearIndependent hell (hind s)
   -- the number of roots in the upper half-plane is constant along the rotation
   have hconst := upperRootCount_eq_of_isPreconnected (S := Set.univ) (n := k)
     (F := fun s ↦ MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζs s i : ℂ) * X) P)
@@ -146,7 +154,7 @@ theorem two_mul_upperRootCount_of_three_le [Fintype σ] (hd : 3 ≤ Fintype.card
   simp only [hζs, Real.cos_zero, Real.sin_zero, one_smul, zero_smul, add_zero] at hconst
   rw [← hcomp, upperRootCount_comp_neg_X] at hconst
   rw [two_mul, ← MvPolynomial.natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hP
-    (fun i ↦ (ξ i : ℂ)) (hell ζ (by simpa using hξζ.ne_zero 1)),
+    (fun i ↦ (ξ i : ℂ)) (eval_ne_zero_of_linearIndependent hell hξζ),
     ← upperRootCount_add_lowerRootCount (eval_aeval_C_add_C_mul_X_ne_zero hell hξζ)]
   exact congrArg (p.upperRootCount + ·) hconst
 
@@ -206,7 +214,9 @@ theorem upperRootCount_aeval_bitsadzeSymbol (ξ ζ : Fin 2 → ℝ) :
       ring
     have hnorm : 0 < Complex.normSq b := Complex.normSq_pos.2 hb
     have him : (-a / b).im = (ξ 0 * ζ 1 - ξ 1 * ζ 0) / Complex.normSq b := by
-      simp [Complex.div_im, a, b]
+      simp only [Complex.div_im, Complex.neg_im, Complex.neg_re, Complex.add_im, Complex.add_re,
+        Complex.mul_im, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+        Complex.ofReal_im, a, b]
       ring
     rw [hlin, mul_pow, ← mul_assoc, ← C_pow, ← C_mul,
       upperRootCount_C_mul (mul_ne_zero (by norm_num) (pow_ne_zero 2 hb)), upperRootCount_pow,

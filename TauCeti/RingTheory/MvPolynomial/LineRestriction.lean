@@ -223,9 +223,7 @@ theorem map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x a : �
     Polynomial.map f (aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (a i) * Polynomial.X) p) =
       aeval (fun i ↦ Polynomial.C (f (x i)) + Polynomial.C (f (a i)) * Polynomial.X)
         (map f p) := by
-  rw [← Polynomial.coe_mapRingHom, aeval_def, ← coe_eval₂Hom, map_eval₂Hom, aeval_def,
-    eval₂_map, Polynomial.algebraMap_eq, Polynomial.mapRingHom_comp_C]
-  simp
+  induction p using MvPolynomial.induction_on <;> simp_all
 
 /-- Let `L` be a derivation sending each variable `X i` to the constant `v i`.
 Along an affine line with base point in an `R`-algebra and direction `v`, the derivative of
