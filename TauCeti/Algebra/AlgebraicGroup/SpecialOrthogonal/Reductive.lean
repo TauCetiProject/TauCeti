@@ -31,14 +31,13 @@ reductivity follows in dimension at least three. Together with the dimension-zer
 dimension-one cases, where the group is special linear, and the dimension-two case, where it is a
 torus, this makes every standard special orthogonal group reductive away from characteristic two.
 
-The hypothesis that `2` is invertible is not a limitation of the proof. Here `SOₙ` is the
-determinant-one group of the standard symmetric bilinear form, and in characteristic two it is not
-the special orthogonal group of a nondegenerate quadratic form. For instance, over a ring `A` of
-characteristic two, `a ↦ [[1 + a, a], [a, 1 + a]]` embeds the additive group of `A` in the points of
-`SO₂`, whereas the split special orthogonal group of rank two is a torus. So the rank-two torus and
-reductivity statements are not expected to hold in characteristic two, and nothing is claimed here
-in higher dimension. The characteristic-free group, the kernel of the Dickson invariant in even
-rank, is not yet in the library; its ingredients are under
+Here `SOₙ` is the determinant-one group of the standard symmetric bilinear form, and in
+characteristic two it is not the special orthogonal group of a nondegenerate quadratic form. For
+instance, over a ring `A` of characteristic two, `a ↦ [[1 + a, a], [a, 1 + a]]` embeds the additive
+group of `A` in the points of `SO₂`, whereas the split special orthogonal group of rank two is a
+torus. So the rank-two torus and reductivity statements are not expected to hold in characteristic
+two, and nothing is claimed here in higher dimension. The characteristic-free group, the kernel of
+the Dickson invariant in even rank, is not yet in the library; its ingredients are under
 `TauCeti/Algebra/AlgebraicGroup/QuadraticOrthogonal/`.
 
 ## Main declarations
@@ -82,10 +81,10 @@ three**, over an algebraically closed field of characteristic different from two
 
 The conclusion is contravariant: the defining Hopf ideal of the subgroup is the augmentation
 ideal of the special-orthogonal coordinate algebra.
-The hypothesis that `2` is invertible is not a limitation of the proof: this scheme is the
-determinant-one group of the standard symmetric bilinear form, which in characteristic two is not
-the special orthogonal group of a nondegenerate quadratic form, and the theorem makes no claim
-there. Dimension two is the checked example; see the module docstring. -/
+The theorem makes no claim in characteristic two, where this scheme, the determinant-one group of
+the standard symmetric bilinear form, is not the special orthogonal group of a nondegenerate
+quadratic form. Whether the conclusion persists there is not addressed: the rank-two example of the
+module docstring lies outside the range `3 ≤ n`. -/
 theorem eq_augmentation_of_isNormal_of_smoothUnipotent_of_three_le
     (k : Type u) [Field k] [IsAlgClosed k] [NeZero (2 : k)] (n : Nat) (hn : 3 ≤ n)
     (I : HopfIdeal k (finiteTypeCoordinateHopfAlgebra k n)) (hI : I.IsNormal)
@@ -114,10 +113,10 @@ if and only if it is geometrically connected.**
 
 Smoothness and triviality of every normal smooth unipotent subgroup of the geometric fibre are
 automatic under these hypotheses, so geometric connectedness is the only remaining condition.
-The hypothesis that `2` is invertible is not a limitation of the proof: this scheme is the
-determinant-one group of the standard symmetric bilinear form, which in characteristic two is not
-the special orthogonal group of a nondegenerate quadratic form, and the theorem makes no claim
-there. Dimension two is the checked example; see the module docstring. -/
+The theorem makes no claim in characteristic two, where this scheme, the determinant-one group of
+the standard symmetric bilinear form, is not the special orthogonal group of a nondegenerate
+quadratic form. Whether the conclusion persists there is not addressed: the rank-two example of the
+module docstring lies outside the range `3 ≤ n`. -/
 theorem reductiveCommHopfAlgProperty_iff_geometricallyConnected_of_three_le
     (k : Type u) [Field k] [NeZero (2 : k)] (n : Nat) (hn : 3 ≤ n) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k n) ↔
@@ -151,12 +150,12 @@ The dimension-zero and dimension-one groups are special linear, the dimension-tw
 torus, and from dimension three on the standard representation is simple, which makes the
 unipotent radical trivial.
 
-The hypothesis that `2` is invertible is not a limitation of the proof. This scheme is the
-determinant-one group of the standard symmetric bilinear form, which in characteristic two is not
-the special orthogonal group of a nondegenerate quadratic form, and the theorem makes no claim
-there. Dimension two is the checked example; see the module docstring. The characteristic-free
-group, the kernel of the Dickson invariant in even rank, is not yet in the library; see
-`TauCeti/Algebra/AlgebraicGroup/QuadraticOrthogonal/`. -/
+This scheme is the determinant-one group of the standard symmetric bilinear form, which in
+characteristic two is not the special orthogonal group of a nondegenerate quadratic form, and the
+theorem makes no claim there. In rank two the statement is not expected to hold in characteristic
+two (see the module docstring); in higher rank the question is not addressed. The
+characteristic-free group, the kernel of the Dickson invariant in even rank, is not yet in the
+library; see `TauCeti/Algebra/AlgebraicGroup/QuadraticOrthogonal/`. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
     (k : Type u) [Field k] [NeZero (2 : k)] (n : Nat) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k n) :=
