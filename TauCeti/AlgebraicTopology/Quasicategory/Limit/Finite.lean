@@ -73,10 +73,8 @@ theorem isColimit_iff_isColimit_coprod_targets_of_isInitialVertex
     {s : (Λ[2, 0] : SSet.{u}) ⟶ C}
     (hs : C.IsInitialVertex (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s)))
     (c : (coslice s) _⦋0⦌) :
-    let i : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
-      coprod.desc (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂)
-    IsColimit s c ↔ IsColimit (i ≫ s) ((map (p := s) (q := i ≫ s) i (𝟙 C) (by simp)).app _ c) := by
-  dsimp only
+    IsColimit s c ↔ IsColimit (horn₂₀.ιTargets ≫ s)
+      ((map (p := s) (q := horn₂₀.ιTargets ≫ s) horn₂₀.ιTargets (𝟙 C) (by simp)).app _ c) := by
   rw [isColimit_iff, isColimit_iff,
     isInitialVertex_app_iff_of_rlp_monomorphisms (rlp_map_coprod_targets_of_isInitialVertex hs)]
 
@@ -141,6 +139,22 @@ theorem exists_isColimit_of_finite [K.Finite] (p : K ⟶ C) :
 
 end coslice
 
+namespace horn₂₂
+
+/-- The inclusion of the two sources `0` and `1` of the cospan `Λ[2, 2]`. -/
+noncomputable def ιSources : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 2] : SSet.{u}) :=
+  coprod.desc (stdSimplex.δ 1 ≫ ι₀₂) (stdSimplex.δ 1 ≫ ι₁₂)
+
+@[reassoc (attr := simp)]
+lemma inl_ιSources : coprod.inl ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₀₂ :=
+  coprod.inl_desc _ _
+
+@[reassoc (attr := simp)]
+lemma inr_ιSources : coprod.inr ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₁₂ :=
+  coprod.inr_desc _ _
+
+end horn₂₂
+
 namespace slice
 
 /-- Every diagram in a quasicategory indexed by a standard simplex has a limit. -/
@@ -156,19 +170,16 @@ private lemma isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
     (hs : C.op.IsTerminalVertex (opObjEquiv.symm
       (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s))))
     (c : (slice (opFunctor.map s)) _⦋0⦌) :
-    let i : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
-      coprod.desc (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂)
-    IsLimit (opFunctor.map s) c ↔ IsLimit (opFunctor.map (i ≫ s))
-      ((map (opFunctor.map i) (𝟙 C.op) (by simp)).app _ c) := by
-  let i : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
-    coprod.desc (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂)
+    IsLimit (opFunctor.map s) c ↔ IsLimit (opFunctor.map (horn₂₀.ιTargets ≫ s))
+      ((map (opFunctor.map horn₂₀.ιTargets) (𝟙 C.op) (by simp)).app _ c) := by
   let d : (coslice s) _⦋0⦌ := (coslice.opSliceIso s).inv.app _
     ((slice (opFunctor.map s)).opObjEquiv.symm c)
   have hd : (slice (opFunctor.map s)).opObjEquiv ((coslice.opSliceIso s).hom.app _ d) = c := by
     simp [d]
   have h₁ := coslice.isColimit_iff_isLimit_op d
-  have h₂ := coslice.isColimit_map_iff_isLimit_op (p := s) (q := i ≫ s) i (𝟙 C) (by simp)
-    (i' := opFunctor.map i) (g' := 𝟙 C.op) rfl (by simp) d
+  have h₂ := coslice.isColimit_map_iff_isLimit_op (p := s) (q := horn₂₀.ιTargets ≫ s)
+    horn₂₀.ιTargets (𝟙 C) (by simp) (i' := opFunctor.map horn₂₀.ιTargets) (g' := 𝟙 C.op) rfl
+    (by simp) d
   rw [hd] at h₁ h₂
   exact h₁.symm.trans ((coslice.isColimit_iff_isColimit_coprod_targets_of_isInitialVertex
     ((isInitialVertex_iff_isTerminalVertex_op _).2 hs) d).trans h₂)
@@ -179,18 +190,57 @@ private lemma op_horn₂₀_face_vertex
       SimplexCategory.rev.map (SimplexCategory.δ i' ≫ SimplexCategory.δ j')) :
     (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ i ≫ horn.ι 0 j hj) =
       stdSimplex.δ i' ≫ horn.ι 2 j' hj' ≫ (horn.opIso 2 0).inv := by
+  -- The reversal of the horn `Λ[2, 0]` is the horn `Λ[2, 2]`, as `(0 : Fin 3).rev = 2`.
+  have hι : (horn.opIso.{u} 2 0).inv ≫ opFunctor.map Λ[2, 0].ι =
+      Λ[2, 2].ι ≫ (stdSimplex.opIso ⦋2⦌).inv :=
+    horn.opIso_inv_opFunctor_map_ι 2 0
   apply (cancel_mono (opFunctor.map Λ[2, 0].ι)).1
-  rw [Category.assoc, ← Functor.map_comp, Category.assoc, horn.ι_ι]
-  rw [Category.assoc, Category.assoc, horn.opIso_inv_opFunctor_map_ι 2 (0 : Fin 3)]
-  change _ = stdSimplex.δ i' ≫ horn.ι 2 j' hj' ≫ Λ[2, 2].ι ≫ (stdSimplex.opIso ⦋2⦌).inv
-  rw [horn.ι_ι_assoc]
-  change (stdSimplex.opIso ⦋0⦌).inv ≫
-      opFunctor.map (stdSimplex.map (SimplexCategory.δ i) ≫
-        stdSimplex.map (SimplexCategory.δ j)) =
-    stdSimplex.map (SimplexCategory.δ i') ≫
-      stdSimplex.map (SimplexCategory.δ j') ≫ (stdSimplex.opIso ⦋2⦌).inv
-  rw [← Functor.map_comp, ← Category.assoc, ← Functor.map_comp,
-    stdSimplex.map_comp_opIso_inv, h]
+  simp only [Category.assoc, ← Functor.map_comp, horn.ι_ι, hι, horn.ι_ι_assoc,
+    CosimplicialObject.δ]
+  rw [← Category.assoc, ← Functor.map_comp, stdSimplex.map_comp_opIso_inv, h]
+
+/-- Reversal exchanges the vertices `0` and `2` and fixes the vertex `1`, so it carries the two
+targets of the span `Λ[2, 0]` to the two sources of the cospan `Λ[2, 2]`, in swapped order. -/
+private lemma coprodComparison_comp_opFunctor_map_ιTargets :
+    ((coprod.braiding (Δ[0] : SSet.{u}) Δ[0]).hom ≫
+      coprod.map (stdSimplex.opIso ⦋0⦌).inv (stdSimplex.opIso ⦋0⦌).inv ≫
+        coprodComparison opFunctor (Δ[0] : SSet.{u}) Δ[0]) ≫ opFunctor.map horn₂₀.ιTargets =
+      horn₂₂.ιSources ≫ (horn.opIso 2 0).inv := by
+  apply coprod.hom_ext
+  · simpa only [Category.assoc, coprod.braiding_hom, coprod.inl_desc_assoc, coprod.inr_map_assoc,
+      inr_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inr_ιTargets,
+      horn₂₂.inl_ιSources_assoc] using
+        op_horn₂₀_face_vertex 0 1 (by decide) 1 1 (by decide) (by decide)
+  · simpa only [Category.assoc, coprod.braiding_hom, coprod.inr_desc_assoc, coprod.inl_map_assoc,
+      inl_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inl_ιTargets,
+      horn₂₂.inr_ιSources_assoc] using
+        op_horn₂₀_face_vertex 0 2 (by decide) 1 0 (by decide) (by decide)
+
+/-- If the source `0` of the cospan `q` is a terminal vertex of `C`, then the source of the
+corresponding span `s` in `Cᵒᵖ` is a terminal vertex of `Cᵒᵖᵒᵖ`. -/
+private lemma isTerminalVertex_op_op_of_isTerminalVertex {q : (Λ[2, 2] : SSet.{u}) ⟶ C}
+    {s : (Λ[2, 0] : SSet.{u}) ⟶ C.op}
+    (hs : (horn.opIso 2 0).hom ≫ q ≫ (opFunctorCompOpFunctorIso.app C).inv = opFunctor.map s)
+    (hq : C.IsTerminalVertex (yonedaEquiv (stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q))) :
+    C.op.op.IsTerminalVertex
+      (opObjEquiv.symm (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s))) := by
+  rw [← Category.assoc]
+  let E : C.op.op ≅ C := opFunctorCompOpFunctorIso.app C
+  let v : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 1 ≫ horn₂₀.ι₀₁
+  have hv : (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map v =
+      stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ (horn.opIso 2 0).inv :=
+    op_horn₂₀_face_vertex 1 2 (by decide) 0 1 (by decide) (by decide)
+  have hw : (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (v ≫ s) ≫ E.hom =
+      stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q := by
+    simp only [Functor.map_comp, ← Category.assoc, hv, ← hs]
+    simp [E]
+  -- The vertex of `C` at the source of the cospan `q` is the image under `E` of the vertex of
+  -- `Cᵒᵖᵒᵖ` at the source of the span `s`.
+  have hvertex := yonedaEquiv_comp
+    (yonedaEquiv.symm (opObjEquiv.symm (yonedaEquiv (v ≫ s)))) E.hom
+  rw [Equiv.apply_symm_apply, ← stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm,
+    Equiv.symm_apply_apply, Category.assoc, hw] at hvertex
+  exact (isTerminalVertex_iff_of_iso E _).1 (hvertex ▸ hq)
 
 /-- A cone on a cospan over a terminal vertex is a pullback cone exactly when its restriction to
 the two sources is a binary product cone. -/
@@ -198,13 +248,8 @@ theorem isLimit_iff_isLimit_coprod_sources_of_isTerminalVertex
     {q : (Λ[2, 2] : SSet.{u}) ⟶ C}
     (hq : C.IsTerminalVertex (yonedaEquiv (stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q)))
     (c : (slice q) _⦋0⦌) :
-    let j : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 2] : SSet.{u}) :=
-      coprod.desc (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) (stdSimplex.δ 1 ≫ horn₂₂.ι₁₂)
-    IsLimit q c ↔ IsLimit (j ≫ q) ((map j (𝟙 C) (by simp)).app _ c) := by
-  let j : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 2] : SSet.{u}) :=
-    coprod.desc (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) (stdSimplex.δ 1 ≫ horn₂₂.ι₁₂)
-  let i : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
-    coprod.desc (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂)
+    IsLimit q c ↔
+      IsLimit (horn₂₂.ιSources ≫ q) ((map horn₂₂.ιSources (𝟙 C) (by simp)).app _ c) := by
   let e : (Λ[2, 0] : SSet.{u}).op ≅ (Λ[2, 2] : SSet.{u}) := horn.opIso 2 0
   let E : C.op.op ≅ C := opFunctorCompOpFunctorIso.app C
   let s : (Λ[2, 0] : SSet.{u}) ⟶ C.op := opFunctor.preimage (e.hom ≫ q ≫ E.inv)
@@ -212,52 +257,30 @@ theorem isLimit_iff_isLimit_coprod_sources_of_isTerminalVertex
   let e₀ := stdSimplex.opIso.{u} ⦋0⦌
   let k := (coprod.braiding (Δ[0] : SSet.{u}) Δ[0]).hom ≫
     coprod.map e₀.inv e₀.inv ≫ coprodComparison opFunctor (Δ[0] : SSet.{u}) Δ[0]
-  -- Reversal exchanges vertices 0 and 2 and fixes vertex 1.
-  have hk : k ≫ opFunctor.map i = j ≫ e.inv := by
-    apply coprod.hom_ext
-    · simpa only [k, i, j, Category.assoc, coprod.braiding_hom, coprod.inl_desc_assoc,
-        coprod.inr_map_assoc, inr_coprodComparison_assoc, ← Functor.map_comp, coprod.inr_desc] using
-          op_horn₂₀_face_vertex 0 1 (by decide) 1 1 (by decide) (by decide)
-    · simpa only [k, i, j, Category.assoc, coprod.braiding_hom, coprod.inr_desc_assoc,
-        coprod.inl_map_assoc, inl_coprodComparison_assoc, ← Functor.map_comp, coprod.inl_desc] using
-          op_horn₂₀_face_vertex 0 2 (by decide) 1 0 (by decide) (by decide)
-  let v : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 1 ≫ horn₂₀.ι₀₁
-  have hv : e₀.inv ≫ opFunctor.map v = stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ e.inv :=
-    op_horn₂₀_face_vertex 1 2 (by decide) 0 1 (by decide) (by decide)
-  have hterminal : C.op.op.IsTerminalVertex (opObjEquiv.symm (yonedaEquiv (v ≫ s))) := by
-    apply (isTerminalVertex_iff_of_iso E _).1
-    have hw : e₀.inv ≫ opFunctor.map (v ≫ s) ≫ E.hom = stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q := by
-      simp only [Functor.map_comp, ← Category.assoc, hv, ← hs]
-      simp
-    have hvertex := yonedaEquiv_comp
-      (yonedaEquiv.symm (opObjEquiv.symm (yonedaEquiv (v ≫ s)))) E.hom
-    rw [Equiv.apply_symm_apply, ← stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm,
-      Equiv.symm_apply_apply, Category.assoc, hw] at hvertex
-    exact hvertex ▸ hq
+  have hk : k ≫ opFunctor.map horn₂₀.ιTargets = horn₂₂.ιSources ≫ e.inv :=
+    coprodComparison_comp_opFunctor_map_ιTargets
   let d := (map e.hom E.inv hs).app _ c
-  have h : IsLimit (opFunctor.map s) d ↔ IsLimit (opFunctor.map (i ≫ s))
-      ((map (opFunctor.map i) (𝟙 C.op.op) (by simp)).app _ d) :=
-    isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex hterminal d
-  have hr : k ≫ opFunctor.map (i ≫ s) ≫ E.hom = j ≫ q := by
+  have h := isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
+    (isTerminalVertex_op_op_of_isTerminalVertex hs hq) d
+  have hr : k ≫ opFunctor.map (horn₂₀.ιTargets ≫ s) ≫ E.hom = horn₂₂.ιSources ≫ q := by
     rw [Functor.map_comp, ← Category.assoc, ← Category.assoc, hk, ← hs]
-    simp
+    simp [e, E]
   have hm :
-      map (opFunctor.map i) (𝟙 _) (by simp) ≫ map k E.hom hr =
+      map (opFunctor.map horn₂₀.ιTargets) (𝟙 _) (by simp) ≫ map k E.hom hr =
         map e.inv E.hom (p := opFunctor.map s) (q := q) (by simp [← hs]) ≫
-          map j (𝟙 C) (by simp) := by
+          map horn₂₂.ιSources (𝟙 C) (by simp) := by
     simp [map_comp, hk]
   have hc : (map e.inv E.hom (by simp [← hs])).app _ d = c := by
     simp [d, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app]
-  change _ ↔ IsLimit (j ≫ q) ((map j (𝟙 C) (by simp)).app _ c)
   refine (isLimit_map_iff_of_isIso e.hom E.inv hs c).symm.trans (h.trans ?_)
   rw [← isLimit_map_iff_of_isIso k E.hom hr, ← ConcreteCategory.comp_apply,
     ← NatTrans.comp_app, hm, NatTrans.comp_app, ConcreteCategory.comp_apply, hc]
 
 /-- A quasicategory with a terminal vertex and pullbacks has limits of all finite simplicial
 diagrams. A pullback is the limit of a cospan indexed by `Λ[2, 2]`. -/
-theorem exists_isLimit_of_finite [C.Quasicategory] [K.Finite] (p : K ⟶ C)
+theorem exists_isLimit_of_finite [C.Quasicategory]
     (hpull : ∀ q : (Λ[2, 2] : SSet.{u}) ⟶ C, ∃ c, IsLimit q c)
-    (hterminal : ∃ x, C.IsTerminalVertex x) :
+    (hterminal : ∃ x, C.IsTerminalVertex x) [K.Finite] (p : K ⟶ C) :
     ∃ c, IsLimit p c := by
   have hi : ∃ x, C.op.IsInitialVertex x := by
     obtain ⟨x, hx⟩ := hterminal

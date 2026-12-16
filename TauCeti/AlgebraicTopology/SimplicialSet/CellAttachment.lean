@@ -54,9 +54,9 @@ private lemma preimage_eraseSimplex (x : K.nonDegenerate n) (hx : IsMax (N.mk x.
   let c : relativeCellComplexOfMono.Cell (eraseSimplex x).ι n :=
     ⟨x.val, x.property, by
       simpa [← Subfunctor.range_obj, Subfunctor.range_ι] using notMem_eraseSimplex x hx⟩
-  have hs : skeletonOfMono (eraseSimplex x).ι n = eraseSimplex x := by
-    change Subfunctor.range (eraseSimplex x).ι ⊔ K.skeleton n = eraseSimplex x
-    rw [Subfunctor.range_ι, sup_eq_left.mpr (skeleton_le_eraseSimplex x)]
+  have hs : skeletonOfMono (eraseSimplex x).ι n = eraseSimplex x :=
+    le_antisymm (sup_le (Subfunctor.range_ι _).le (skeleton_le_eraseSimplex x))
+      ((Subfunctor.range_ι _).symm.le.trans le_sup_left)
   rw [← hs]
   exact c.preimage_map
 
@@ -65,37 +65,47 @@ private lemma range_sup_eraseSimplex (x : K.nonDegenerate n) :
   rw [← N.iSup_subcomplex_eq_top K,
     iSup_split_single (fun y : K.N ↦ y.subcomplex) (N.mk x.val x.property),
     eraseSimplex, iSup_subtype, Subcomplex.range_eq_ofSimplex, Equiv.apply_symm_apply]
-  rfl
+  simp only [N.mk, S.subcomplex]
+
+private lemma objEquiv_symm_notMem_boundary_iff {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
+    stdSimplex.objEquiv.symm f ∉ (boundary.{u} n).obj (op ⦋m⦌) ↔ Epi f := by
+  simp only [boundary, Set.mem_ofPred, not_not, SimplexCategory.epi_iff_surjective]
+  rw [stdSimplex.coe_asOrderHom_objEquiv_symm]
+  -- The concrete structure of `SimplexCategory` is given by `SimplexCategory.Hom.toOrderHom`.
+  exact Iff.rfl
+
+/-- The map from the standard simplex classifying a nondegenerate simplex is injective on the
+simplices outside the boundary. -/
+theorem injOn_yonedaEquiv_symm_app_compl_boundary (x : K.nonDegenerate n)
+    (d : SimplexCategoryᵒᵖ) :
+    Set.InjOn ((yonedaEquiv.symm x.val).app d) ((boundary n).obj d)ᶜ := by
+  obtain ⟨⟨m⟩⟩ := d
+  intro a ha a' _ he
+  obtain ⟨f, rfl⟩ := stdSimplex.objEquiv.symm.surjective a
+  obtain ⟨g, rfl⟩ := stdSimplex.objEquiv.symm.surjective a'
+  have hf : Epi f := (objEquiv_symm_notMem_boundary_iff f).1 ha
+  have he' : K.map f.op x.val = K.map g.op x.val :=
+    (yonedaEquiv_symm_app_objEquiv_symm x.val (m := op ⦋m⦌) f).symm.trans
+      (he.trans (yonedaEquiv_symm_app_objEquiv_symm x.val (m := op ⦋m⦌) g))
+  exact congrArg stdSimplex.objEquiv.symm (K.unique_nonDegenerate_map _ f x rfl g x he')
 
 private lemma isPushout_eraseSimplex (x : K.nonDegenerate n) (hx : IsMax (N.mk x.val x.property)) :
     ∃ t : (∂Δ[n] : SSet.{u}) ⟶ eraseSimplex x,
       IsPushout t ∂Δ[n].ι (eraseSimplex x).ι (yonedaEquiv.symm x.val) := by
-  let A := eraseSimplex x
-  let b : Δ[n] ⟶ K := yonedaEquiv.symm x.val
   let f := Subcomplex.eqToIso (preimage_eraseSimplex x hx).symm
-  let t : (∂Δ[n] : SSet.{u}) ⟶ (A : SSet.{u}) := f.hom ≫ A.fromPreimage b
-  have hb : ∀ d, Set.InjOn (b.app d) ((A.preimage b).obj d)ᶜ := by
-    rintro ⟨⟨m⟩⟩ a ha a' _ he
-    obtain ⟨f, rfl⟩ := stdSimplex.objEquiv.symm.surjective a
-    obtain ⟨g, rfl⟩ := stdSimplex.objEquiv.symm.surjective a'
-    rw [Set.mem_compl_iff, preimage_eraseSimplex x hx] at ha
-    change ¬ ¬ Function.Surjective (stdSimplex.asOrderHom (stdSimplex.objEquiv.symm f)) at ha
-    rw [stdSimplex.coe_asOrderHom_objEquiv_symm f] at ha
-    have hf : Epi f := SimplexCategory.epi_iff_surjective.2 (not_not.mp ha)
-    have he' : K.map f.op x.val = K.map g.op x.val :=
-      (yonedaEquiv_symm_app_objEquiv_symm x.val (m := op ⦋m⦌) f).symm.trans
-        (he.trans (yonedaEquiv_symm_app_objEquiv_symm x.val (m := op ⦋m⦌) g))
-    exact congrArg stdSimplex.objEquiv.symm (K.unique_nonDegenerate_map _ f x rfl g x he')
   let e := Subcomplex.eqToIso (range_sup_eraseSimplex x) ≪≫ Subcomplex.topIso K
-  have he : e.hom = (Subfunctor.range b ⊔ A).ι := by
-    change e.hom = (Subcomplex.range (yonedaEquiv.symm x.val) ⊔ eraseSimplex x).ι
+  have he : e.hom = (Subcomplex.range (yonedaEquiv.symm x.val) ⊔ eraseSimplex x).ι := by
     simp [e, Subcomplex.eqToIso_hom]
-  refine ⟨t, (Subfunctor.isPushout_preimage A b hb).flip.of_iso'
-    f (Iso.refl _) (Iso.refl _) e.symm ?_ ?_ ?_ ?_⟩
-  · rfl
-  · change f.hom ≫ (A.preimage b).ι = ∂Δ[n].ι
-    dsimp only [f]
-    rw [Subcomplex.eqToIso_hom, Subcomplex.homOfLE_ι]
+  have hb (d : SimplexCategoryᵒᵖ) : Set.InjOn ((yonedaEquiv.symm x.val).app d)
+      (((eraseSimplex x).preimage (yonedaEquiv.symm x.val)).obj d)ᶜ := by
+    rw [preimage_eraseSimplex x hx]
+    exact injOn_yonedaEquiv_symm_app_compl_boundary x d
+  refine ⟨f.hom ≫ Subfunctor.fromPreimage (eraseSimplex x) (yonedaEquiv.symm x.val),
+    (Subfunctor.isPushout_preimage _ _ hb).flip.of_iso' f (Iso.refl _) (Iso.refl _) e.symm
+      ?_ ?_ ?_ ?_⟩
+  · exact (Category.comp_id _).symm
+  · rw [Iso.refl_hom, Category.comp_id, Subcomplex.eqToIso_hom]
+    exact Subcomplex.homOfLE_ι _
   · apply (cancel_mono e.hom).1
     simp only [Category.assoc, Iso.symm_hom, Iso.inv_hom_id, Category.comp_id, Iso.refl_hom,
       Category.id_comp]
