@@ -44,6 +44,7 @@ the value `1 / x`.
   Borel measurable.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
 * `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the `L^∞` bound `M_u f ≤ ‖f‖_∞`.
+* `TauCeti.eLpNorm_top_uncenteredMaximalFunction_le`: `‖M_u f‖_∞ ≤ ‖f‖_∞` for every measure.
 * `TauCeti.uncenteredMaximalFunction_const_le`, `TauCeti.uncenteredMaximalFunction_const`:
   `M_u c ≤ ‖c‖ₑ` for a constant `c`, with equality for an open positive, locally finite measure.
 * `TauCeti.uncenteredMaximalFunction_mono_ae`: `M_u f ≤ M_u g` when `‖f‖ₑ ≤ ‖g‖ₑ` almost everywhere.
