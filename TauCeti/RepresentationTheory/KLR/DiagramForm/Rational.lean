@@ -119,40 +119,6 @@ private theorem expansion_norm (i : I) :
   rw [hx, ← RatFunc.single_one_eq_pow]
   exact inv_eq_of_mul_eq_one_right h
 
-/-- On words, the rational pairing is the normalized pairing times the product of the
-rational generator norms. The normalized pairing is obtained from the integral Laurent form
-by coefficient extension. -/
-theorem rationalDiagramForm_list_prod_list_prod (u v : List I) :
-    A.rationalDiagramForm (u.map (ι (RatFunc ℚ))).prod (v.map (ι (RatFunc ℚ))).prod =
-      (u.map fun i => (1 - (RatFunc.X : RatFunc ℚ) ^ (2 * A.symmetrizer i))⁻¹).prod *
-        laurentEval (R := ℤ) (Units.mk0 (RatFunc.X : RatFunc ℚ) RatFunc.X_ne_zero)
-          (freePairing A.formBicharacter (u.map (ι ℤ[T;T⁻¹])).prod
-            (v.map (ι ℤ[T;T⁻¹])).prod) := by
-  have hχ : (fun i j => algebraMap ℤ[T;T⁻¹] (RatFunc ℚ) (A.formBicharacter i j)) =
-      (fun i j => (RatFunc.X : RatFunc ℚ) ^ A.crossingDegree i j) := by
-    funext i j
-    simp [formBicharacter_def, RingHom.algebraMap_toAlgebra, laurentEval_T]
-  have hw (w : List I) :
-      lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) (w.map (ι ℤ[T;T⁻¹])).prod =
-        (w.map (ι (RatFunc ℚ))).prod := by
-    simp [map_list_prod, Function.comp_def]
-  rw [rationalDiagramForm_def, freePairingWithNorms_apply, diagScale_list_prod]
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-  rw [← hχ, ← hw u, ← hw v, freePairing_lift_ι_lift_ι]
-  simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-
-/-- **Rational comparison on words.** Laurent expansion of the rational form is the
-coefficientwise inclusion of the integral diagram-counting form. -/
-theorem algebraMap_rationalDiagramForm_list_prod_list_prod (u v : List I) :
-    algebraMap (RatFunc ℚ) ℚ⸨X⸩
-        (A.rationalDiagramForm (u.map (ι (RatFunc ℚ))).prod (v.map (ι (RatFunc ℚ))).prod) =
-      HahnSeries.mapRingHom (Int.castRingHom ℚ)
-        (A.diagramForm (u.map (ι ℤ[T;T⁻¹])).prod (v.map (ι ℤ[T;T⁻¹])).prod) := by
-  rw [rationalDiagramForm_list_prod_list_prod, diagramForm_list_prod_list_prod]
-  simp only [map_mul, map_list_prod, List.map_map, Function.comp_def, expansion_norm]
-  congr 1
-  exact LaurentPolynomial.algebraMap_ratFunc_laurentEval _
-
 /-- Laurent expansion of the rational form after extending both inputs along Laurent
 evaluation at `RatFunc.X` is the coefficientwise inclusion of the integral diagram form. -/
 theorem algebraMap_rationalDiagramForm_lift_ι (x y : FreeAlgebra ℤ[T;T⁻¹] I) :
@@ -189,16 +155,39 @@ theorem algebraMap_rationalDiagramForm_lift_ι (x y : FreeAlgebra ℤ[T;T⁻¹] 
     rw [← hr, freeRemove_lift_ι]
     simp only [map_mul, expansion_norm, hx, diagramForm_ι_mul_left]
 
+/-- **Rational comparison on words.** Laurent expansion of the rational form is the
+coefficientwise inclusion of the integral diagram-counting form. -/
+theorem algebraMap_rationalDiagramForm_list_prod_list_prod (u v : List I) :
+    algebraMap (RatFunc ℚ) ℚ⸨X⸩
+        (A.rationalDiagramForm (u.map (ι (RatFunc ℚ))).prod (v.map (ι (RatFunc ℚ))).prod) =
+      HahnSeries.mapRingHom (Int.castRingHom ℚ)
+        (A.diagramForm (u.map (ι ℤ[T;T⁻¹])).prod (v.map (ι ℤ[T;T⁻¹])).prod) := by
+  simpa [map_list_prod, Function.comp_def] using
+    A.algebraMap_rationalDiagramForm_lift_ι
+      (u.map (ι ℤ[T;T⁻¹])).prod (v.map (ι ℤ[T;T⁻¹])).prod
+
+/-- On words, the rational pairing is the normalized pairing times the product of the
+rational generator norms. The normalized pairing is obtained from the integral Laurent form
+by coefficient extension. -/
+theorem rationalDiagramForm_list_prod_list_prod (u v : List I) :
+    A.rationalDiagramForm (u.map (ι (RatFunc ℚ))).prod (v.map (ι (RatFunc ℚ))).prod =
+      (u.map fun i => (1 - (RatFunc.X : RatFunc ℚ) ^ (2 * A.symmetrizer i))⁻¹).prod *
+        laurentEval (R := ℤ) (Units.mk0 (RatFunc.X : RatFunc ℚ) RatFunc.X_ne_zero)
+          (freePairing A.formBicharacter (u.map (ι ℤ[T;T⁻¹])).prod
+            (v.map (ι ℤ[T;T⁻¹])).prod) := by
+  apply (algebraMap (RatFunc ℚ) ℚ⸨X⸩).injective
+  rw [algebraMap_rationalDiagramForm_list_prod_list_prod, diagramForm_list_prod_list_prod]
+  simp only [map_mul, map_list_prod, List.map_map, Function.comp_def, expansion_norm,
+    LaurentPolynomial.algebraMap_ratFunc_laurentEval, algebraMap_eq_toLaurentSeries,
+    algebraMap_int_eq]
+
 /-- Every value of the integral diagram form is the Laurent expansion of a unique rational
 function. The comparison of integral and rational coefficients takes place in `ℚ⸨X⸩`. -/
 theorem existsUnique_ratFunc_diagramForm (x y : FreeAlgebra ℤ[T;T⁻¹] I) :
     ∃! f : RatFunc ℚ, algebraMap (RatFunc ℚ) ℚ⸨X⸩ f =
       HahnSeries.mapRingHom (Int.castRingHom ℚ) (A.diagramForm x y) := by
-  refine ⟨A.rationalDiagramForm (lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) x)
-    (lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) y), A.algebraMap_rationalDiagramForm_lift_ι x y, ?_⟩
-  intro g hg
-  exact (algebraMap (RatFunc ℚ) ℚ⸨X⸩).injective
-    (hg.trans (A.algebraMap_rationalDiagramForm_lift_ι x y).symm)
+  apply (algebraMap (RatFunc ℚ) ℚ⸨X⸩).injective.existsUnique_iff_exists.mpr
+  exact ⟨_, A.algebraMap_rationalDiagramForm_lift_ι x y⟩
 
 end TauCeti.SymmetrizableDatum
 
