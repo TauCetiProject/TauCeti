@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Norm
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -116,11 +117,11 @@ theorem IsUnitaryPosition.gram_last_eq_neg_one
     rintro u ⟨⟨c, rfl⟩, huW⟩
     by_contra hu0
     exact not_lt_of_ge (hnonneg c) (hWneg _ huW hu0)
-  have hle := Submodule.finrank_add_finrank_le_of_disjoint (disjoint_iff.mpr hdisj)
-  rw [LinearMap.finrank_range_of_inj hfc_inj, hWdim, finrank_fintype_fun_eq_card,
-    finrank_fintype_fun_eq_card] at hle
-  simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit] at hle
-  omega
+  exact Submodule.inf_ne_bot_of_finrank_lt (by
+    rw [LinearMap.finrank_range_of_inj hfc_inj, hWdim, finrank_fintype_fun_eq_card,
+      finrank_fintype_fun_eq_card]
+    simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
+    omega) hdisj
 
 /-- **Graded Bessel length bound for an isometry carrying a frame to `besselFrameMatrix`.** If
 `x ∈ U(splitGram ϱ (middleGram 1))` satisfies `x * v = besselFrameMatrix` and the columns of `v`
