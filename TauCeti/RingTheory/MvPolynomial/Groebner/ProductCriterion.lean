@@ -74,10 +74,7 @@ private theorem tail_mul_bound (hgh : m.degree g ⊓ m.degree h = 0)
     rw [(m.degree g).tsub_eq_left_of_inf_eq_zero hgh] at hle
     exact (m.degree_sub_leadingTerm_lt_degree
       (m.degree_ne_zero_of_sub_leadingTerm_ne_zero hg')).not_ge (m.toSyn_monotone hle)
-  have hdiff := sub_ne_zero.mpr (ne_of_apply_ne m.degree hne)
-  simp only [sup_le_iff, m.withBotDegree_le_withBotDegree_iff_of_ne_zero _ hdiff]
-  rw [sub_eq_add_neg (_ * h) (_ * g), m.degree_add_of_ne (by simpa using hne), degree_neg]
-  exact ⟨le_sup_left, le_sup_right⟩
+  exact m.sup_withBotDegree_le_withBotDegree_sub_of_degree_ne hne
 
 /-- Buchberger's product criterion for a pair whose nonzero members have regular leading
 coefficients. No condition is needed on the other divisors. -/
