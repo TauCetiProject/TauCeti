@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.RingTheory.Localization.Annihilator
 import Mathlib.RingTheory.RingHom.Injective
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
@@ -205,11 +206,9 @@ private theorem IsAffineOpen.presheaf_map_injective_of_exists_isSMulRegular {V W
   by_contra hs0
   -- a minimal prime `p` over the annihilator `I` of `s` is a point `x` of `V` at which `s` has
   -- nonzero germ
-  set I : Ideal Γ(X, V) := (Submodule.span Γ(X, V) {s}).annihilator
-  have hI : I ≠ ⊤ := fun hI ↦ hs0 <| by
-    have h1 : (1 : Γ(X, V)) ∈ I := hI ▸ Submodule.mem_top
-    rw [← one_smul Γ(X, V) s]
-    exact (Submodule.mem_annihilator_span_singleton s 1).mp h1
+  set I : Ideal Γ(X, V) := (Ideal.span {s}).annihilator
+  have hI : I ≠ ⊤ := by
+    rwa [Ne, Submodule.annihilator_eq_top_iff, Ideal.span_singleton_eq_bot]
   obtain ⟨p, hp⟩ := Ideal.nonempty_minimalPrimes hI
   have hpp := hp.1.1
   obtain ⟨x, hx⟩ : ∃ x : V, hV.primeIdealOf x = ⟨p, hpp⟩ := hV.isoSpec.hom.surjective _
@@ -231,12 +230,8 @@ private theorem IsAffineOpen.presheaf_map_injective_of_exists_isSMulRegular {V W
   rw [← IsLocalization.AtPrime.map_eq_maximalIdeal p,
     ← IsLocalization.AtPrime.radical_map_of_mem_minimalPrimes _ p I hp] at hm
   obtain ⟨n, hn⟩ := hm
-  have hle : I.map (algebraMap Γ(X, V) (X.presheaf.stalk (x : X))) ≤
-      (Submodule.span _ {algebraMap Γ(X, V) (X.presheaf.stalk (x : X)) s}).annihilator := by
-    rw [Ideal.map_le_iff_le_comap]
-    intro t ht
-    rw [Ideal.mem_comap, Submodule.mem_annihilator_span_singleton, smul_eq_mul, ← map_mul,
-      ← smul_eq_mul, (Submodule.mem_annihilator_span_singleton s t).mp ht, map_zero]
+  have hle := (IsLocalization.map_annihilator_span_singleton p.primeCompl
+    (X.presheaf.stalk (x : X)) s).le
   exact hgerm (IsSMulRegular.right_eq_zero_of_smul (hreg.pow n)
     ((Submodule.mem_annihilator_span_singleton _ _).mp (hle hn)))
 
