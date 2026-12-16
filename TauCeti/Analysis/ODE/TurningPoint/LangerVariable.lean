@@ -131,11 +131,8 @@ private noncomputable def langerQuot (p : ℝ → ℝ) (x₀ x : ℝ) : ℝ :=
 
 private lemma add_sq_mul_sub_mem (hI : I.OrdConnected) (hx₀ : x₀ ∈ I) (hx : x ∈ I) {v : ℝ}
     (hv : v ∈ Icc (0 : ℝ) 1) : x₀ + v ^ 2 * (x - x₀) ∈ I := by
-  apply hI.uIcc_subset hx₀ hx
-  have h1 : v ^ 2 ≤ 1 := by nlinarith [hv.1, hv.2]
-  rcases le_total x₀ x with h | h
-  · rw [uIcc_of_le h]; constructor <;> nlinarith [sq_nonneg v]
-  · rw [uIcc_of_ge h]; constructor <;> nlinarith [sq_nonneg v]
+  simpa [smul_eq_mul] using
+    hI.convex.add_smul_sub_mem hx₀ hx (t := v ^ 2) ⟨sq_nonneg v, pow_le_one₀ hv.1 hv.2⟩
 
 private lemma contDiffOn_langerAmp {n : ℕ∞} (hI : IsOpen I) (hI' : I.OrdConnected)
     (hx₀ : x₀ ∈ I) (hp : ContDiffOn ℝ n p I) (hp0 : ∀ x ∈ I, 0 < p x) :
