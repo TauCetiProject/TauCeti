@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Module.Projective.Schanuel
 public import TauCeti.Algebra.Module.PseudoCoherent.FiniteProjectiveDimension
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Module.StablyFree.Prod
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
@@ -302,18 +303,11 @@ theorem isStablyFree [Module.Projective R M] (h : HasFiniteFreeResolutionLE R n 
     infer_instance
   | succ n ih =>
     obtain ⟨k, f, hf, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
-    -- `f` splits, so `Rᵏ ≃ ker f × M`, where `ker f` is projective with a shorter resolution.
-    obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hf
-    let e := ((exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype ⟨s, hs⟩).val
+    -- In `0 → ker f → Rᵏ → M → 0`, `ker f` is projective with a shorter resolution.
     have := f.projective_ker_of_surjective hf
     have := ih hK
     have := hK.finite
-    obtain ⟨N, _, _, _, _, _⟩ := Module.IsStablyFree.exist_free_prod R (ker f)
-    -- Then `ker f × N` is a finite free complement of `M`.
-    have : Module.Free R (M × (ker f × N)) := .of_equiv <|
-      ((e.prodCongr (.refl R N)).trans ((LinearEquiv.prodComm R _ M).prodCongr (.refl R N))).trans
-        (LinearEquiv.prodAssoc R M _ N)
-    exact .of_free_prod R M (ker f × N)
+    exact .of_exact_right (ker f).injective_subtype hf (exact_subtype_ker_map f)
 
 end HasFiniteFreeResolutionLE
 
