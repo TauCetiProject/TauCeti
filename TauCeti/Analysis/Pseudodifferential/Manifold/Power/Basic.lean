@@ -293,13 +293,15 @@ private theorem IsClassicalElliptic.greenOperator_pow_mem_range_chartSobolevToLp
     chartSobolevToLp_zero] at hG
   exact hG.2 ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).surjective g)
 
-/-- A variable order `r = k m` lets the base case specialize to the realization of order zero. -/
+/-- For `r = k m` and `u ∈ H^r(M)`, the order-`r` realization of `P^k` satisfies
+`G^{k + 1} P^k u = G u`, even when the realization of `P` has nontrivial kernel. -/
 private theorem greenOperator_pow_succ_chartSobolevRealization_pow_of_eq
     (hP : P ∈ classicalPseudodifferentialOperators m)
     (k : ℕ) {r : ℝ} (hr : 0 ≤ r) (hkr : k * m = r) :
     ∀ u : (chartSobolevRealization hμ hc ψ hψ (P ^ k) hr).domain,
       (LinearPMap.greenOperator _ hA h ^ (k + 1))
         (chartSobolevRealization hμ hc ψ hψ (P ^ k) hr u) = LinearPMap.greenOperator _ hA h u := by
+  -- Generalizing `r` lets the base case specialize to the realization of order zero.
   induction k generalizing r with
   | zero =>
     obtain rfl : r = 0 := by simpa using hkr.symm
