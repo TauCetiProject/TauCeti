@@ -49,6 +49,8 @@ elements as `B` (`Set.ncard_preimage_eq_two_mul_ncard`).
 
 ## Main results
 
+* `TauCeti.sum_oddSingle_smul`: the sum of `oddSingle σ x r y • F y` over `y` is
+  `r • F x - r • F (σ x)`.
 * `TauCeti.oddSupportedRep_apply_oddSingle`: the group permutes the functions `oddSingle σ x m`.
 * `TauCeti.nonempty_oddSupported_preimage_linearEquiv`: for a map whose fibres are the pairs
   `{x, σ x}`, the odd functions supported on the preimage of `B` are the functions on `B`.
@@ -131,6 +133,17 @@ theorem oddSingle_mem_oddSupported (hσ : Involutive σ) {x : X} (hx : x ∈ S) 
   · have h₁ : y ≠ x := fun h ↦ hy (h ▸ hx)
     have h₂ : y ≠ σ x := fun h ↦ hy (h ▸ hσx)
     simp [oddSingle_apply, Pi.single_eq_of_ne h₁, Pi.single_eq_of_ne h₂]
+
+/-- At a point `x` that `σ` does not fix, the function `oddSingle σ x m` has the value `m`. -/
+theorem oddSingle_apply_self {x : X} (hx : σ x ≠ x) (m : M) : oddSingle σ x m x = m := by
+  simp [oddSingle_apply, Pi.single_eq_of_ne hx.symm]
+
+/-- The sum over `y` of `oddSingle σ x r y • F y` is `r • F x - r • F (σ x)`: the function
+`oddSingle σ x r` has the value `r` at `x` and the value `-r` at `σ x`. -/
+theorem sum_oddSingle_smul {A N : Type*} [Ring A] [AddCommGroup N] [Module A N] [Fintype X]
+    (σ : X → X) (x : X) (r : A) (F : X → N) :
+    ∑ y, oddSingle σ x r y • F y = r • F x - r • F (σ x) := by
+  simp [oddSingle_apply, sub_smul, Finset.sum_sub_distrib, Pi.single_apply, ite_smul]
 
 end Single
 

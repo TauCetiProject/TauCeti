@@ -46,12 +46,16 @@ standard automorphisms of the Parker loop belong to it as well
 
 * `TauCeti.BinaryGolay.shortElements`: the short elements of `Q_x`.
 * `TauCeti.BinaryGolay.shortModule`: the module `98280_x`.
+* `TauCeti.BinaryGolay.shortVector`: Conway's vector `X_r` of a short element `r`.
 * `TauCeti.BinaryGolay.shortAut`: the automorphisms of `Q_x` preserving the short elements.
 * `TauCeti.BinaryGolay.shortRep`: the representation of these automorphisms on `98280_x`.
 
 ## Main results
 
 * `TauCeti.BinaryGolay.ncard_shortElements`: there are `196560` short elements.
+* `TauCeti.BinaryGolay.mul_self_of_mem_shortElements`,
+  `TauCeti.BinaryGolay.mul_comm_of_mem_shortElements`: the short elements are involutions, and
+  two short elements whose product is short commute.
 * `TauCeti.BinaryGolay.finrank_shortModule`: the module `98280_x` is free of rank `98280`.
 * `TauCeti.BinaryGolay.conj_mem_shortAut`, `TauCeti.BinaryGolay.toMulAut_mem_shortAut`: the inner
   automorphisms of `Q_x` and the standard automorphisms of the Parker loop preserve the short
@@ -123,6 +127,50 @@ theorem smul_mem_shortElements_iff (p : standardAut θ) {x : DiagonalExtension �
   rw [mem_shortElements_iff, leechModTwoHom_smul, toAdd_ofAdd,
     Co1.smul_mem_normClassesModTwo_four_iff, mem_shortElements_iff]
 
+/-- **The short elements of `Q_x` are involutions**: the square of `x` is `x_{-1} ^ q(v)`, for the
+quadratic form `q` of the Leech lattice modulo two and the image `v` of `x`, and `q` vanishes on
+the classes of the minimal vectors, whose norm `4` is twice an even number. -/
+theorem mul_self_of_mem_shortElements {x : DiagonalExtension θ} (hx : x ∈ shortElements θ) :
+    x * x = 1 := by
+  have h : (leechModTwoHom θ x).toAdd ∈ leechLattice.normClassesModTwo ((4 : ℤ) : ℚ) := by
+    simpa using mem_shortElements_iff.mp hx
+  have h2 : ((4 / 2 : ℤ) : ZMod 2) = 0 := by decide
+  rw [mul_self_eq_ofLoop_ofSign_reduceModTwo,
+    IntegralLattice.reduceModTwo_quadraticForm_of_mem_normClassesModTwo isEven_leechLattice h,
+    h2, ofSign_zero, DiagonalExtension.ofLoop_one]
+
+/-- A short element of `Q_x` is its own inverse. -/
+theorem inv_eq_self_of_mem_shortElements {x : DiagonalExtension θ} (hx : x ∈ shortElements θ) :
+    x⁻¹ = x :=
+  inv_eq_of_mul_eq_one_left (mul_self_of_mem_shortElements hx)
+
+/-- The inverse of `x` is short exactly when `x` is. -/
+@[simp]
+theorem inv_mem_shortElements_iff {x : DiagonalExtension θ} :
+    x⁻¹ ∈ shortElements θ ↔ x ∈ shortElements θ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rwa [inv_eq_self_of_mem_shortElements h]⟩
+  have hx := inv_eq_self_of_mem_shortElements h
+  rw [inv_inv] at hx
+  rwa [hx]
+
+/-- Two short elements of `Q_x` whose product is short commute: the three elements are
+involutions. -/
+theorem mul_comm_of_mem_shortElements {x y : DiagonalExtension θ} (hx : x ∈ shortElements θ)
+    (hy : y ∈ shortElements θ) (hxy : x * y ∈ shortElements θ) : x * y = y * x :=
+  calc x * y = (x * y)⁻¹ := (inv_eq_self_of_mem_shortElements hxy).symm
+    _ = y * x := by
+      rw [mul_inv_rev, inv_eq_self_of_mem_shortElements hx, inv_eq_self_of_mem_shortElements hy]
+
+variable (θ) in
+/-- The identity of `Q_x` is not short: its image in the Leech lattice modulo two is zero, and
+the class of a minimal vector is not zero. -/
+theorem one_notMem_shortElements : (1 : DiagonalExtension θ) ∉ shortElements θ := fun h ↦ by
+  rw [mem_shortElements_iff, map_one, toAdd_one] at h
+  have h0 : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∈ leechLattice.normClassesModTwo 0 :=
+    leechLattice.mem_normClassesModTwo.mpr ⟨0, by simp, Submodule.Quotient.mk_zero _⟩
+  exact Set.disjoint_left.mp
+    (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)) h0 h
+
 variable (θ) in
 /-- **Conway's group `Q_x` has `196560` short elements**, two above each of the `98280` classes
 of minimal vectors of the Leech lattice modulo two. -/
@@ -156,6 +204,28 @@ theorem apply_ofLoop_ofSign_mul_of_mem_shortModule {f : DiagonalExtension θ →
   obtain rfl | rfl := ZMod.eq_zero_or_eq_one a
   · simp
   · simpa [ofSign_one] using apply_map_of_mem_oddSupported hf x
+
+/-- A function in the module `98280_x` takes the same value at `x` and at `x⁻¹`: a short element
+is its own inverse, and the inverse of an element that is not short is not short. -/
+theorem apply_inv_of_mem_shortModule {f : DiagonalExtension θ → R} (hf : f ∈ shortModule R θ)
+    (x : DiagonalExtension θ) : f x⁻¹ = f x := by
+  by_cases hx : x ∈ shortElements θ
+  · rw [inv_eq_self_of_mem_shortElements hx]
+  · rw [apply_eq_zero_of_mem_oddSupported hf hx,
+      apply_eq_zero_of_mem_oddSupported hf (inv_mem_shortElements_iff.not.mpr hx)]
+
+/-- A function in the module `98280_x` takes the same value at the two products `x * y` and
+`y * x` of short elements: the products are equal when they are short, and neither is short
+otherwise. -/
+theorem apply_mul_comm_of_mem_shortModule {f : DiagonalExtension θ → R}
+    (hf : f ∈ shortModule R θ) {x y : DiagonalExtension θ} (hx : x ∈ shortElements θ)
+    (hy : y ∈ shortElements θ) : f (x * y) = f (y * x) := by
+  by_cases hxy : x * y ∈ shortElements θ
+  · rw [mul_comm_of_mem_shortElements hx hy hxy]
+  · have hyx : y * x ∉ shortElements θ := fun h ↦ hxy <| by
+      simpa [mul_assoc] using
+        (mul_mul_inv_mem_shortElements_iff (x := y * x) (y := x)).mpr h
+    rw [apply_eq_zero_of_mem_oddSupported hf hxy, apply_eq_zero_of_mem_oddSupported hf hyx]
 
 variable (R θ) in
 /-- The module `98280_x` is isomorphic to the functions on the classes of the minimal vectors of
@@ -242,6 +312,26 @@ theorem oddSingle_mem_shortModule {x : DiagonalExtension θ} (hx : x ∈ shortEl
   oddSingle_mem_oddSupported
     (fun y ↦ by simp [← mul_assoc, DiagonalExtension.ofLoop_neg_one_mul_self]) hx
     (ofLoop_neg_one_mul_mem_shortElements_iff.mpr hx) c
+
+variable (R θ) in
+/-- **Conway's vector `X_r`** of a short element `r` of `Q_x`, in the module `98280_x`: the
+function with value `1` at `r`, value `-1` at `x_{-1} * r` and zero elsewhere. -/
+def shortVector (r : shortElements θ) : shortModule R θ :=
+  ⟨oddSingle (DiagonalExtension.ofLoop (-1) * ·) (r : DiagonalExtension θ) 1,
+    oddSingle_mem_shortModule r.property 1⟩
+
+/-- Conway's vector `X_r` is the function `TauCeti.oddSingle` with value `1` at `r` and `-1` at
+`x_{-1} * r`. -/
+theorem coe_shortVector (r : shortElements θ) :
+    (shortVector R θ r : DiagonalExtension θ → R) =
+      oddSingle (DiagonalExtension.ofLoop (-1) * ·) (r : DiagonalExtension θ) 1 :=
+  (rfl)
+
+/-- Conway's vector `X_r` has the value `1` at `r`. -/
+@[simp]
+theorem shortVector_apply_self (r : shortElements θ) :
+    (shortVector R θ r : DiagonalExtension θ → R) r = 1 :=
+  oddSingle_apply_self (mul_ne_right.mpr DiagonalExtension.ofLoop_neg_one_ne_one) 1
 
 /-- **The automorphisms of `Q_x` preserving the short elements permute Conway's vectors**: the
 automorphism `α` carries the vector `X_r` to `X_{α r}`. -/
