@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.Algebra.Algebra.SMulDistribClass
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 /-!
@@ -28,8 +29,6 @@ type synonym `TauCeti.SemilinearTensor L D D'` of `D ⊗[L] D'`, identified with
 
 ## Main definitions
 
-* `TauCeti.DistribMulAction.toSemilinearMap L D g`: the action of `g` on a semilinear module, as a
-  semilinear map along the action of `g` on `L`.
 * `TauCeti.SemilinearTensor L D D'`: the tensor product `D ⊗[L] D'`, carrying the diagonal action
   of every monoid acting semilinearly on `D` and `D'`, with pure tensors
   `TauCeti.SemilinearTensor.tmul L x y`.
@@ -54,9 +53,9 @@ The action of `g` is built directly from `TensorProduct.liftAddHom` and the elem
 rather than from `TauCeti.SemilinearTensor.map`, which records the ring homomorphism
 `MulSemiringAction.toRingHom G L g` in its type. For a submonoid `H` of `G`, the action of `H`
 on `SemilinearTensor L D D'` by restriction and its diagonal action through the restricted
-actions on `D` and `D'` are then equal up to reducible and instance unfolding, so the two
-instances do not form a diamond. `TauCeti.SemilinearTensor.smul_eq_map` recovers the
-description by `map`.
+actions on `D` and `D'` are then equal up to reducible and instance unfolding (checked by an
+`example` after the instances), so the two instances do not form a diamond.
+`TauCeti.SemilinearTensor.smul_eq_map` recovers the description by `map`.
 
 ## References
 
@@ -70,24 +69,6 @@ public section
 open TensorProduct
 
 namespace TauCeti
-
-namespace DistribMulAction
-
-variable (L : Type*) [Semiring L] (D : Type*) [AddCommMonoid D] [Module L D] {G : Type*}
-  [Monoid G] [MulSemiringAction G L] [DistribMulAction G D] [SMulDistribClass G L D]
-
-/-- The action of `g` on an `L`-module `D` on which `G` acts semilinearly, as a semilinear map
-along the action of `g` on `L`. -/
-def toSemilinearMap (g : G) : D →ₛₗ[MulSemiringAction.toRingHom G L g] D where
-  toFun := (g • ·)
-  map_add' := smul_add g
-  map_smul' := smul_distrib_smul g
-
-@[simp]
-theorem toSemilinearMap_apply (g : G) (x : D) : toSemilinearMap L D g x = g • x :=
-  (rfl)
-
-end DistribMulAction
 
 variable (L : Type*) [CommSemiring L] (D D' D'' : Type*) [AddCommMonoid D] [Module L D]
   [AddCommMonoid D'] [Module L D'] [AddCommMonoid D''] [Module L D'']
@@ -154,7 +135,7 @@ theorem tmul_add (x : D) (y y' : D') : tmul L x (y + y') = tmul L x y + tmul L x
   TensorProduct.tmul_add x y y'
 
 @[simp]
-theorem smul_tmul' (a : L) (x : D) (y : D') : tmul L (a • x) y = a • tmul L x y :=
+theorem smul_tmul_left (a : L) (x : D) (y : D') : tmul L (a • x) y = a • tmul L x y :=
   (TensorProduct.smul_tmul' a x y).symm
 
 @[simp]
@@ -251,7 +232,7 @@ theorem smul_eq_map (g : G) (z : SemilinearTensor L D D') :
       map L (DistribMulAction.toSemilinearMap L D g) (DistribMulAction.toSemilinearMap L D' g) z :=
   congrArg (equiv L D D').symm <| DFunLike.congr_fun (AddMonoidHom.ext fun w ↦ by
     induction w with
-    | tmul x y => rfl
+    | tmul x y => simp
     | add w w' hw hw' => rw [map_add, map_add, hw, hw'] :
     TensorProduct.liftAddHom _ _ = (TensorProduct.map (DistribMulAction.toSemilinearMap L D g)
       (DistribMulAction.toSemilinearMap L D' g)).toAddMonoidHom) (equiv L D D' z)
@@ -260,26 +241,40 @@ theorem smul_eq_map (g : G) (z : SemilinearTensor L D D') :
 theorem smul_tmul (g : G) (x : D) (y : D') : g • tmul L x y = tmul L (g • x) (g • y) :=
   (rfl)
 
+/-- The diagonal action distributes over addition. This is `smul_add` once the `DistribMulAction`
+instance below is available; `lid_smul` and `rid_smul` still use it, because `rw` and `simp` do
+not find `smul_add` on a semilinear tensor product with `L` as a factor. -/
+private theorem smul_add_aux (g : G) (z z' : SemilinearTensor L D D') :
+    g • (z + z') = g • z + g • z' := by
+  rw [smul_eq_map, map_add, ← smul_eq_map, ← smul_eq_map]
+
 instance : DistribMulAction G (SemilinearTensor L D D') where
   one_smul z := by
     induction z with
     | tmul x y => simp
-    | add z z' hz hz' => rw [smul_eq_map, map_add, ← smul_eq_map, ← smul_eq_map, hz, hz']
+    | add z z' hz hz' => rw [smul_add_aux, hz, hz']
   mul_smul g h z := by
     induction z with
     | tmul x y => simp [mul_smul]
-    | add z z' hz hz' =>
-      simp only [smul_eq_map, map_add] at hz hz' ⊢
-      rw [hz, hz']
+    | add z z' hz hz' => rw [smul_add_aux, smul_add_aux, smul_add_aux, hz, hz']
   smul_zero g := by rw [smul_eq_map, map_zero]
-  smul_add g z z' := by rw [smul_eq_map, map_add, ← smul_eq_map, ← smul_eq_map]
+  smul_add g z z' := by exact smul_add_aux L g z z'
 
 /-- The diagonal action is semilinear. -/
 instance : SMulDistribClass G L (SemilinearTensor L D D') where
   smul_distrib_smul g a z := by
     induction z using induction_on with
-    | tmul x y => rw [← smul_tmul', smul_tmul, smul_tmul, smul_distrib_smul, smul_tmul']
+    | tmul x y => rw [← smul_tmul_left, smul_tmul, smul_tmul, smul_distrib_smul, smul_tmul_left]
     | add z z' hz hz' => simp only [smul_add, hz, hz']
+
+/- For a submonoid `H` of `G`, the diagonal action of `H` through the restricted actions on `D` and
+`D'` is the restriction of the diagonal action of `G`, up to reducible and instance unfolding, so
+the two instances form no diamond. `TauCeti.PhiNGModule.map_evalOne_mem_homSubmodule` relies on
+this. -/
+example {S : Type*} [SetLike S G] [SubmonoidClass S G] (H : S) :
+    (instDistribMulAction L : DistribMulAction H (SemilinearTensor L D D')) =
+      Submonoid.instDistribMulActionSubtypeMem H := by
+  with_reducible_and_instances rfl
 
 variable [DistribMulAction G D''] [SMulDistribClass G L D'']
 
@@ -339,6 +334,23 @@ theorem assoc_tmul (x : D) (y : D') (z : D'') :
     assoc L D D' D'' (tmul L (tmul L x y) z) = tmul L x (tmul L y z) :=
   (rfl)
 
+@[simp]
+theorem comm_symm_tmul (x : D) (y : D') : (comm L D D').symm (tmul L y x) = tmul L x y :=
+  (rfl)
+
+@[simp]
+theorem lid_symm_apply (x : D) : (lid L D).symm x = tmul L 1 x :=
+  (rfl)
+
+@[simp]
+theorem rid_symm_apply (x : D) : (rid L D).symm x = tmul L x 1 :=
+  (rfl)
+
+@[simp]
+theorem assoc_symm_tmul (x : D) (y : D') (z : D'') :
+    (assoc L D D' D'').symm (tmul L x (tmul L y z)) = tmul L (tmul L x y) z :=
+  (rfl)
+
 variable {G : Type*} [Monoid G] [MulSemiringAction G L] [DistribMulAction G D]
   [SMulDistribClass G L D] [DistribMulAction G D'] [SMulDistribClass G L D']
   [DistribMulAction G D''] [SMulDistribClass G L D'']
@@ -354,17 +366,13 @@ theorem comm_smul (g : G) (z : SemilinearTensor L D D') :
 theorem lid_smul (g : G) (z : SemilinearTensor L L D) : lid L D (g • z) = g • lid L D z := by
   induction z using induction_on with
   | tmul a x => simp [smul_distrib_smul]
-  | add z z' hz hz' =>
-    simp only [smul_eq_map, map_add] at hz hz' ⊢
-    rw [hz, hz', smul_add]
+  | add z z' hz hz' => rw [smul_add_aux, map_add, map_add, hz, hz', smul_add]
 
 /-- The right unitor commutes with the actions. -/
 theorem rid_smul (g : G) (z : SemilinearTensor L D L) : rid L D (g • z) = g • rid L D z := by
   induction z using induction_on with
   | tmul x a => simp [smul_distrib_smul]
-  | add z z' hz hz' =>
-    simp only [smul_eq_map, map_add] at hz hz' ⊢
-    rw [hz, hz', smul_add]
+  | add z z' hz hz' => rw [smul_add_aux, map_add, map_add, hz, hz', smul_add]
 
 /-- The associator commutes with the diagonal actions. -/
 theorem assoc_smul (g : G) (w : SemilinearTensor L (SemilinearTensor L D D') D'') :

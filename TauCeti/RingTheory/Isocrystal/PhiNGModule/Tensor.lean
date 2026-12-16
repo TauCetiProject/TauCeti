@@ -207,6 +207,10 @@ variable {S : Type*} [SetLike S G] [SubmonoidClass S G] {H : S} {W W' W'' : Type
   (hσ : ∀ (g : G) (a : L), g • σ a = σ (g • a)) (hc : ∀ g : G, g • c = c)
   (M : PhiNGModule σ c H W) (M' : PhiNGModule σ c H W') (M'' : PhiNGModule σ c H W'')
 
+-- The statement typechecks because the two actions of `H` on `coind M ⊗ coind M'`, by
+-- restriction of the diagonal action of `G` and diagonally through the restricted actions, agree
+-- up to reducible and instance unfolding. This is checked by an `example` after the diagonal
+-- action instances in `TauCeti.LinearAlgebra.TensorProduct.SemilinearTensor`.
 omit [Module F W'] [IsScalarTower F L W'] in
 /-- The tensor product of the two evaluations at `1` is a morphism from the restriction of
 `coind M ⊗ coind M'` to `H` to `M ⊗ M'`: restriction to `H` is compatible with tensor products,
