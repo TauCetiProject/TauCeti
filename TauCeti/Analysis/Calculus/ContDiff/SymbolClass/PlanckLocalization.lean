@@ -526,10 +526,10 @@ theorem semiclassicalSymbolSeminorm_planckPiece_le {δ m : ℝ} (hδ : 0 ≤ δ)
           (a := fun h ξ ↦ planckCutoff δ p h ξ • a h ξ) hh
 
 /-- **The Planck pieces are uniformly in `S^0_δ`.** For every order `m` and degree `i` there is a
-constant `C`, depending only on `m`, `i` and `E`, such that for every type `δ ≥ 0`, every set of
-parameters in `(0, 1]`, every family `a` of `C^i` maps and every index `p`, the seminorm of degree
-`i` of the piece `a_p` in `S^0_δ` is at most `C` times the sum of the seminorms of degrees `≤ i` of
-`a` in `S^m_δ`. -/
+constant `C`, independent of `δ`, `I`, `a` and `p`, such that for every type `δ ≥ 0`, every set
+`I` of parameters in `(0, 1]`, every family `a` of `C^i` maps and every index `p`, the seminorm
+of degree `i` of the piece `a_p` in `S^0_δ` is at most `C` times the sum of the seminorms of
+degrees `≤ i` of `a` in `S^m_δ`. -/
 theorem exists_semiclassicalSymbolSeminorm_planckPiece_le (m : ℝ) (i : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ⦃δ : ℝ⦄, 0 ≤ δ → ∀ ⦃I : Set ℝ⦄, I ⊆ Ioc 0 1 → ∀ (a : ℝ → E → F),
       (∀ h ∈ I, ContDiff ℝ i (a h)) → ∀ p : ℕ × (Fin (finrank ℝ E) → ℤ),
