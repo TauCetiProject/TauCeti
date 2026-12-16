@@ -28,6 +28,10 @@ The increments of a cumulative lower integral are the integrals over half-open i
 Lower integrals over `(a, s]` are monotone in `s` (`TauCeti.monotone_setLIntegral_Ioc`), and
 right-continuous in `s` wherever they are finite somewhere to the right of `s`
 (`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`).
+
+For an atomless measure, the cumulative lower integral takes every value `c > 0` below a finite
+value of it, and there is a last point where it does
+(`TauCeti.exists_setLIntegral_Iic_eq_and_forall_le_iff`).
 -/
 
 public section
@@ -110,5 +114,54 @@ theorem tendsto_setLIntegral_Ioc_nhdsGT {ι : Type*} [LinearOrder ι] [Topologic
       withDensity_apply _ measurableSet_Ioc]
   simp only [← hν] at hf ⊢
   exact tendsto_measure_Iic_nhdsGT hf
+
+/-- **The last point where a cumulative lower integral reaches a value.** For an atomless measure,
+if `0 < c` is strictly below the lower integral of `f` over `(-∞, y]` and the latter is finite, then
+some `x < y` has `∫_{(-∞, x]} f = c` and `{t | ∫_{(-∞, t]} f ≤ c} = (-∞, x]`. No measurability of
+`f` is needed. -/
+theorem exists_setLIntegral_Iic_eq_and_forall_le_iff {ι : Type*}
+    [ConditionallyCompleteLinearOrder ι] [DenselyOrdered ι] [TopologicalSpace ι] [OrderTopology ι]
+    [FirstCountableTopology ι] [(atBot : Filter ι).IsCountablyGenerated] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] {μ : Measure ι} [NullSingletonClass μ] {f : ι → ℝ≥0∞} {c : ℝ≥0∞}
+    {y : ι} (hc : 0 < c) (hcy : c < ∫⁻ s in Iic y, f s ∂μ) (hy : ∫⁻ s in Iic y, f s ∂μ ≠ ∞) :
+    ∃ x < y, ∫⁻ s in Iic x, f s ∂μ = c ∧ ∀ t, ∫⁻ s in Iic t, f s ∂μ ≤ c ↔ t ≤ x := by
+  set F : ι → ℝ≥0∞ := fun t ↦ ∫⁻ s in Iic t, f s ∂μ
+  have hF : Monotone F := fun s t hst ↦ lintegral_mono_set (Iic_subset_Iic.2 hst)
+  have hFμ (t : ι) : μ.withDensity f (Iic t) = F t := withDensity_apply _ measurableSet_Iic
+  -- Some `F t₀` is at most `c`, since `F` tends to `0` at `-∞`.
+  obtain ⟨t₀, ht₀⟩ : ∃ t, F t ≤ c := by
+    have : Nonempty ι := ⟨y⟩
+    have h := tendsto_measure_iInter_atBot (μ := μ.withDensity f) (s := fun t : ι ↦ Iic t)
+      (fun t ↦ measurableSet_Iic.nullMeasurableSet) (fun s t hst ↦ Iic_subset_Iic.2 hst)
+      ⟨y, by rwa [hFμ]⟩
+    have h0 : μ.withDensity f (⋂ t : ι, Iic t) = 0 := Set.Subsingleton.measure_zero
+      (fun a ha b hb ↦ le_antisymm (mem_iInter.1 ha b) (mem_iInter.1 hb a)) _
+    rw [h0] at h
+    obtain ⟨t, ht⟩ := (h.eventually (gt_mem_nhds hc)).exists
+    exact ⟨t, (hFμ t).symm.trans_lt ht |>.le⟩
+  -- `x` is the supremum of the sublevel set, which contains it by left-continuity.
+  set S := {t | F t ≤ c}
+  have hSy : ∀ t ∈ S, t < y := fun t ht ↦ lt_of_not_ge fun hyt ↦ (hcy.trans_le (hF hyt)).not_ge ht
+  have hbdd : BddAbove S := ⟨y, fun t ht ↦ (hSy t ht).le⟩
+  set x := sSup S
+  have hlt (t : ι) (ht : t < x) : F t ≤ c := by
+    obtain ⟨s, hs, hts⟩ := exists_lt_of_lt_csSup ⟨t₀, ht₀⟩ ht
+    exact (hF hts.le).trans hs
+  have hxS : F x ≤ c := by
+    by_cases ha : ∃ a, a < x
+    · have : (𝓝[<] x).NeBot := nhdsLT_neBot_of_exists_lt ha
+      exact le_of_tendsto (μ.isLeftContinuous_setLIntegral_Iic f x)
+        (eventually_mem_nhdsWithin.mono hlt)
+    · exact (hF (le_of_not_gt fun h ↦ ha ⟨t₀, h⟩)).trans ht₀
+  have hiff (t : ι) : F t ≤ c ↔ t ≤ x := ⟨fun ht ↦ le_csSup hbdd ht, fun ht ↦ (hF ht).trans hxS⟩
+  refine ⟨x, hSy x hxS, le_antisymm hxS ?_, hiff⟩
+  -- `c < F t` for `t > x`, so `c ≤ F x` by right-continuity.
+  have hxy := hSy x hxS
+  have : (𝓝[>] x).NeBot := nhdsGT_neBot_of_exists_gt ⟨y, hxy⟩
+  have hright : Tendsto F (𝓝[>] x) (𝓝 (F x)) := by
+    simpa only [hFμ] using tendsto_measure_Iic_nhdsGT (μ := μ.withDensity f) (a := x)
+      ⟨y, hxy, by rwa [hFμ]⟩
+  exact ge_of_tendsto hright (eventually_mem_nhdsWithin.mono fun t ht ↦
+    (lt_of_not_ge fun h ↦ (not_le.2 ht) ((hiff t).1 h)).le)
 
 end TauCeti

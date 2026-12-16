@@ -23,7 +23,8 @@ in `ℝᴺ` their plain sum satisfies
 (`TauCeti.sum_eLpNorm_indicator_le`). For `r = 1` this is additivity of the integral over disjoint
 sets, and for `r = ∞` it is the bound of each piece by `‖g‖_∞`. Such sums arise when a function is
 cut into many pieces of comparable size, as in the dyadic decompositions behind the Christ–Kiselev
-lemma.
+lemma. For an exponent `0 < p < ∞` and a countable or uncountable family of pieces, the `ℓʳ` sum of
+the `Lᵖ` seminorms is at most `‖g‖_p` for every `r ≥ p` (`TauCeti.tsum_eLpNorm_indicator_rpow_le`).
 
 A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a function in `Lᵖ(t)`
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
@@ -108,6 +109,36 @@ theorem sum_eLpNorm_indicator_le {α ι F : Type*} [MeasurableSpace α] [Topolog
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul]
         congr 2
         field_simp
+
+/-- **Superadditivity of powers of the `Lᵖ` seminorm over disjoint pieces.** For `p ≠ 0, ∞` and
+`p ≤ r`, the `r`-th powers of the `Lᵖ` seminorms of the restrictions of `g` to the members of a
+family of pairwise disjoint measurable sets add up to at most `‖g‖_p ^ r`. -/
+theorem tsum_eLpNorm_indicator_rpow_le {α ι F : Type*} [MeasurableSpace α] [TopologicalSpace F]
+    [ESeminormedAddMonoid F] {μ : Measure α} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {r : ℝ}
+    (hpr : p.toReal ≤ r) {J : ι → Set α} (hJ : ∀ i, MeasurableSet (J i))
+    (hd : Pairwise (Function.onFun Disjoint J)) (g : α → F) :
+    ∑' i, eLpNorm ((J i).indicator g) p μ ^ r ≤ eLpNorm g p μ ^ r := by
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  by_cases hg : AEStronglyMeasurable g μ
+  swap
+  · rw [eLpNorm_of_not_aestronglyMeasurable hg, ENNReal.top_rpow_of_pos (hp'.trans_le hpr)]
+    exact le_top
+  have hrp : 1 ≤ r / p.toReal := (one_le_div hp').2 hpr
+  -- The `r`-th power of an `Lᵖ` seminorm is the power `r / p` of an integral.
+  have hpow {f : α → F} (hf : AEStronglyMeasurable f μ) :
+      eLpNorm f p μ ^ r = (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (r / p.toReal) := by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf, ← ENNReal.rpow_mul, one_div_mul_eq_div]
+  have hpiece (i : ι) : eLpNorm ((J i).indicator g) p μ ^ r =
+      (∫⁻ x in J i, ‖g x‖ₑ ^ p.toReal ∂μ) ^ (r / p.toReal) := by
+    rw [eLpNorm_indicator_eq_eLpNorm_restrict (hJ i).nullMeasurableSet,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hg.restrict, ← ENNReal.rpow_mul,
+      one_div_mul_eq_div]
+  simp only [hpiece, hpow hg]
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun s ↦ ?_
+  refine (ENNReal.sum_rpow_le_rpow_sum _ _ hrp).trans (ENNReal.rpow_le_rpow ?_ (by positivity))
+  rw [← lintegral_biUnion_finset (fun i _ j _ hij ↦ hd hij) fun i _ ↦ hJ i]
+  exact setLIntegral_le_lintegral _ _
 
 /-- A function in `Lᵖ(t ∩ s)`, extended by zero off the measurable set `s`, lies in `Lᵖ(t)`. -/
 theorem memLp_indicator_of_memLp_restrict_inter {α ε : Type*} [MeasurableSpace α]
