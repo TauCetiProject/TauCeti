@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Parabolic normal form for a complete isotropic splitting
@@ -143,19 +142,22 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
   obtain ⟨M, _, hM, hM_red⟩ :=
     GeneralLinearGroup.exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem
       (K := E) (ι := p)
-  let leviM : GL p 𝔸[E] → adelicUnitaryGroup E s := fun m ↦
-    D.adelicLevi (TauCeti.prodEquivGL p (InfiniteAdeleRing E) 𝔸ᶠ[E] m, 1)
+  let e := GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
+  let leviM : GL p 𝔸[E] → adelicUnitaryGroup E s := fun m ↦ D.adelicLevi (e m, 1)
+  have he_cont : Continuous e :=
+    ((Continuous.generalLinearGroup_map (f := RingHom.fst _ _) continuous_fst).prodMk
+      (Continuous.generalLinearGroup_map (f := RingHom.snd _ _) continuous_snd)).congr
+      fun m ↦ (GeneralLinearGroup.prodEquiv_apply p (InfiniteAdeleRing E) 𝔸ᶠ[E] m).symm
   refine ⟨N ×ˢ ((adelicUnitaryGroup.maxCompact E s : Set (adelicUnitaryGroup E s)) * leviM '' M)⁻¹,
     hN.prod ((adelicUnitaryGroup.isCompact_maxCompact s).mul
-      (hM.image (D.continuous_adelicLevi.comp
-        (TauCeti.continuous_prodEquivGL.prodMk continuous_const)))).inv, fun g γ ↦ ?_⟩
+      (hM.image (D.continuous_adelicLevi.comp (he_cont.prodMk continuous_const)))).inv,
+    fun g γ ↦ ?_⟩
   -- Iwasawa decomposition of `γ⁻¹ g`, `GL_p` reduction of `a`, and additive shift of `y⁻¹ z (y⁻¹)ᴴ`
   obtain ⟨κ, hκ, a, -, -, c, z, g₀, h_iwa⟩ :=
     exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi h₄ h₇ D hj (0 : p → ℕ)
       ((V.rationalEmbedding γ)⁻¹ * g)
   obtain rfl : c = 0 := Subsingleton.elim c 0
   obtain rfl : g₀ = 1 := Subsingleton.elim g₀ 1
-  let e := GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
   let aA : GL p 𝔸[E] := e.symm a
   obtain ⟨x, y, hm, -⟩ := hM_red aA
   let yInf : GL p (InfiniteAdeleRing E) := GeneralLinearGroup.map (algebraMap E _) y⁻¹
@@ -173,12 +175,10 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     have hlevi : D.adelicLevi (d, 1) * D.adelicLevi ((yInf, yFin) * a, 1) = (leviM m)⁻¹ := by
       have hy : e (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) =
           (GeneralLinearGroup.map (algebraMap E _) y, GeneralLinearGroup.map (algebraMap E _) y) :=
-        (GeneralLinearGroup.prodEquiv_apply ..).trans <| Prod.ext
-          (Units.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_fst_def]))
-          (Units.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_snd_def]))
+        GeneralLinearGroup.prodEquiv_apply ..
       dsimp only [leviM]
       rw [← map_mul, Prod.mk_mul_mk, one_mul, ← map_inv, Prod.inv_mk, inv_one,
-        GeneralLinearGroup.prodEquivGL_eq_prodEquiv, ← e.apply_symm_apply a]
+        ← e.apply_symm_apply a]
       simp only [d, m, yInf, yFin, aA, e, map_mul, map_inv, hy, _root_.mul_inv_rev, inv_inv,
         Prod.inv_mk, mul_assoc]
     refine Set.mem_inv.mpr ⟨κ, hκ, leviM m, Set.mem_image_of_mem leviM hm, ?_⟩

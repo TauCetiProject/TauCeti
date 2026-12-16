@@ -26,8 +26,6 @@ are arbitrary, possibly noncommutative, semirings.
 * `TauCeti.coe_prodEquivGL_symm_apply`: the matrix over `A × B` with given components.
 * `TauCeti.unitsMap_fst_prodEquivGL_symm`, `TauCeti.unitsMap_snd_prodEquivGL_symm`: the two
   projections recover the components of the matrix over `A × B` with given components.
-* `Matrix.GeneralLinearGroup.prodEquivGL_eq_prodEquiv`: over commutative rings,
-  `TauCeti.prodEquivGL` agrees with Mathlib's `Matrix.GeneralLinearGroup.prodEquiv`.
 -/
 
 public section
@@ -80,17 +78,3 @@ theorem unitsMap_snd_prodEquivGL_symm (p : GL n A × GL n B) :
   rw [← RingHom.toMonoidHom_eq_coe, ← prodEquivGL_apply_snd, MulEquiv.apply_symm_apply]
 
 end TauCeti
-
-namespace Matrix.GeneralLinearGroup
-
-/-- Over commutative rings, `TauCeti.prodEquivGL` agrees with Mathlib's
-`Matrix.GeneralLinearGroup.prodEquiv`. -/
-theorem prodEquivGL_eq_prodEquiv {n A B : Type*} [Fintype n] [DecidableEq n]
-    [CommRing A] [CommRing B] (w : GL n (A × B)) :
-    TauCeti.prodEquivGL n A B w = prodEquiv n A B w := by
-  rw [prodEquiv_apply]
-  refine Prod.ext (Units.ext (Matrix.ext fun i j ↦ ?_)) (Units.ext (Matrix.ext fun i j ↦ ?_))
-  · simp [TauCeti.prodEquivGL_apply_fst]
-  · simp [TauCeti.prodEquivGL_apply_snd]
-
-end Matrix.GeneralLinearGroup
