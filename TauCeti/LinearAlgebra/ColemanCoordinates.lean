@@ -94,6 +94,22 @@ theorem colemanCoordinates_zero (e : Module.Basis κ R W) :
     colemanCoordinates e (0 : H →ₗ[R] W) = 0 :=
   LinearMap.comp_zero _
 
+@[simp]
+theorem colemanCoordinates_add (e : Module.Basis κ R W) (f g : H →ₗ[R] W) :
+    colemanCoordinates e (f + g) = colemanCoordinates e f + colemanCoordinates e g :=
+  LinearMap.comp_add _ _ _
+
+/-- The Coleman coordinates of the identity are the coordinate map of the basis. -/
+@[simp]
+theorem colemanCoordinates_id (e : Module.Basis κ R W) :
+    colemanCoordinates e LinearMap.id = e.equivFun.toLinearMap :=
+  LinearMap.comp_id _
+
+/-- The Coleman coordinates of the identity of `κ → R` in its standard basis are the identity. -/
+theorem colemanCoordinates_basisFun_id :
+    colemanCoordinates (Pi.basisFun R κ) LinearMap.id = LinearMap.id := by
+  simp
+
 /-- The Coleman coordinates of `f` vanish exactly where `f` does. -/
 @[simp]
 theorem ker_colemanCoordinates (e : Module.Basis κ R W) (f : H →ₗ[R] W) :
@@ -215,16 +231,21 @@ section TargetBasisChange
 variable {R A W Y κ κ' ι' : Type*} [Semiring R] [CommSemiring A] [AddCommMonoid W] [Module R W]
   [AddCommMonoid Y] [Module A Y] [Module R Y]
 
+/-- For commutative `A`, the logarithmic matrix is the transpose of the matrix expressing the family
+`j ∘ e` in the basis `b`. -/
+theorem logarithmicMatrix_eq_transpose_basis_toMatrix (e : Module.Basis κ R W)
+    (b : Module.Basis κ' A Y) (j : W →ₗ[R] Y) :
+    logarithmicMatrix e b j = (b.toMatrix (j ∘ e))ᵀ :=
+  (rfl)
+
 /-- Changing the basis of the target: if `b'` is another basis of `Y`, the logarithmic matrix in
 `b` is the logarithmic matrix in `b'` times the transpose of `b.toMatrix b'`, the matrix expressing
 `b'` in `b`. -/
 theorem logarithmicMatrix_mul_basis_toMatrix_transpose [Fintype ι'] (e : Module.Basis κ R W)
     (b : Module.Basis κ' A Y) (b' : Module.Basis ι' A Y) (j : W →ₗ[R] Y) :
     logarithmicMatrix e b' j * (b.toMatrix b')ᵀ = logarithmicMatrix e b j := by
-  ext i k
-  rw [mul_apply_eq_vecMul, vecMul_transpose, logarithmicMatrix_apply]
-  conv_rhs => rw [← b'.sum_repr (j (e i))]
-  simp [-Module.Basis.sum_repr, mulVec, dotProduct, Module.Basis.toMatrix_apply, mul_comm]
+  rw [logarithmicMatrix_eq_transpose_basis_toMatrix, logarithmicMatrix_eq_transpose_basis_toMatrix,
+    ← transpose_mul, b.toMatrix_mul_toMatrix]
 
 end TargetBasisChange
 
