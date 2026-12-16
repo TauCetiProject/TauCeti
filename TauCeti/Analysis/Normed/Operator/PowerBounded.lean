@@ -226,8 +226,8 @@ theorem maxGenEigenspace_eq_eigenspace_of_norm_pow_le {𝕜 E : Type*} [RCLike �
   have hker : LinearMap.ker ((f - z • 1) ^ 2) = LinearMap.ker (f - z • 1) := by
     refine le_antisymm (fun v hv ↦ ?_) fun v hv ↦ ?_
     · have hv' : (f - z • 1) ((f - z • 1) v) = 0 := by simpa [sq] using hv
-      exact eq_zero_of_norm_pow_le_of_apply_eq hC hz (v := v) (by simp [f])
-        (by simpa [f, sub_eq_zero] using hv')
+      exact LinearMap.mem_ker.2 (eq_zero_of_norm_pow_le_of_apply_eq hC hz (v := v)
+        (w := (f - z • 1) v) (by simp [f]) (by simpa [f, sub_eq_zero] using hv'))
     · simp_all [sq]
   rw [Module.End.maxGenEigenspace_eq_maxGenEigenspace_zero,
     Module.End.maxGenEigenspace_zero_eq_ker_of_ker_sq_eq _ hker, Module.End.eigenspace_def]
