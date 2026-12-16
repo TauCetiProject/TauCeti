@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
@@ -34,10 +34,9 @@ It also carries the multiplicativity predicate
 relatively prime nonzero ideals — together with its two factorization consequences:
 `IsMultiplicative.map_prod` for a pairwise relatively prime finite product, and, over a number
 field, `IsMultiplicative.map_prod_pow` for a prime-power factorization of a nonzero ideal, the
-factorizations themselves being supplied by `Ideal.exists_eq_prod_pow`. Two comparison
-principles follow: multiplicative functions agreeing on all prime powers are equal
-(`IsMultiplicative.eq_of_forall_primeIdealPow`), and a bound on the prime-power values in norm
-bounds every value (`IsMultiplicative.norm_apply_le`).
+factorizations themselves being supplied by `Ideal.exists_eq_prod_pow`. Its comparison
+principle `IsMultiplicative.eq_of_forall_primeIdealPow` says that multiplicative functions
+agreeing on all prime powers are equal.
 
 The two operations are inverse precisely on functions vanishing at the zero ideal. The resulting
 existence-and-uniqueness API is recorded without exposing the implementation of `zeroExtend`:
@@ -179,18 +178,6 @@ theorem IsMultiplicative.eq_of_forall_primeIdealPow (hf : f.IsMultiplicative)
   obtain ⟨S, e, hI⟩ := Ideal.exists_eq_prod_pow (nonZeroDivisors.coe_ne_zero I)
   rw [hf.map_prod_primeIdealPow S e I hI, hg.map_prod_primeIdealPow S e I hI]
   exact Finset.prod_congr rfl fun P _ ↦ h P (e P)
-
-/-- **A bound at the prime powers bounds a multiplicative function everywhere.** If every
-prime-power value of `f` is at most the corresponding value of `g` in norm, then so is every
-value. -/
-theorem IsMultiplicative.norm_apply_le (hf : f.IsMultiplicative) (hg : g.IsMultiplicative)
-    (h : ∀ (P : HeightOneSpectrum (𝓞 K)) (n : ℕ),
-      ‖f (P.primeIdealPow n)‖ ≤ ‖g (P.primeIdealPow n)‖) (I : (Ideal (𝓞 K))⁰) :
-    ‖f I‖ ≤ ‖g I‖ := by
-  obtain ⟨S, e, hI⟩ := Ideal.exists_eq_prod_pow (nonZeroDivisors.coe_ne_zero I)
-  rw [hf.map_prod_primeIdealPow S e I hI, hg.map_prod_primeIdealPow S e I hI, norm_prod,
-    norm_prod]
-  exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun P _ ↦ h P (e P)
 
 end Factorization
 
