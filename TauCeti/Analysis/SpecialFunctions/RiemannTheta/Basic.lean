@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
-public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Bounds
+public import TauCeti.LinearAlgebra.Complex.IntVec
+import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Bounds
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
 /-!
@@ -25,18 +27,20 @@ For a finite index type `ι` (of cardinality the genus `g`), real characteristic
 (`TauCeti.riemannThetaChar`), and the **Riemann theta function** is `θ(z|Ω) = θ[0, 0](z|Ω)`
 (`TauCeti.riemannTheta`). Both are totalized sums (`tsum`).
 
-The series converges absolutely as soon as the imaginary part `Im Ω` is positive definite
-(`TauCeti.summable_norm_riemannThetaCharTerm`); in particular on the Siegel upper half space
-`TauCeti.SiegelUpperHalfSpace g`, whose members satisfy this by
-`TauCeti.SiegelUpperHalfSpace.posDef_im`. Symmetry of `Re Ω` is not needed for convergence; the
-hypothesis `(Ω.map Complex.im).PosDef`, which includes symmetry of `Im Ω`, is all that is used,
-via the uniform positivity `Matrix.PosDef.exists_pos_mul_sum_sq_le`. For such `Ω` the theta
-function is entire in `z` (`TauCeti.differentiable_riemannThetaChar`), by Osgood's lemma: the series
-converges uniformly on every slab `|Im zᵢ| < S`.
+The series converges absolutely as soon as the quadratic form `x ↦ x·(Im Ω)x` is positive on
+nonzero real vectors (`TauCeti.summable_norm_riemannThetaCharTerm`); neither `Ω` nor `Im Ω` need be
+symmetric. This holds in particular on the Siegel upper half space
+`TauCeti.SiegelUpperHalfSpace g`, whose members have positive definite imaginary part by
+`TauCeti.SiegelUpperHalfSpace.posDef_im`; `Matrix.PosDef.dotProduct_mulVec_pos` converts. The proof
+uses the uniform positivity `Matrix.exists_pos_mul_sum_sq_le_dotProduct_mulVec`. For such `Ω` the
+series converges uniformly on every slab `|Im zᵢ| ≤ S`
+(`TauCeti.hasSumUniformlyOn_riemannThetaChar`), and by Osgood's lemma the theta function is entire
+in `z` (`TauCeti.differentiable_riemannThetaChar`).
 
-For symmetric `Ω` the theta functions are quasi-periodic under translation by the subgroup
-`ℤ^g + Ωℤ^g` (`TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`). For
-`Ω` in the Siegel upper half space, which is symmetric by
+The theta functions are quasi-periodic under translation by `m + Ωm′`, for `m, m′ ∈ ℤ^g`, whenever
+`Ωᵀm′ = Ωm′` (`TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`). This
+covers the integer translations, `m′ = 0`, for every `Ω`, and for symmetric `Ω` all translations by
+the subgroup `ℤ^g + Ωℤ^g`. For `Ω` in the Siegel upper half space, which is symmetric by
 `TauCeti.SiegelUpperHalfSpace.transpose_eq`, this subgroup is a lattice.
 
 In genus one (an index type with exactly one element, such as `Unit` or `Fin 1`) the Riemann
@@ -45,7 +49,6 @@ theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integ
 
 ## Main definitions
 
-* `TauCeti.intVec m`: an integer vector `m : ι → ℤ` as a complex vector.
 * `TauCeti.riemannThetaCharTerm a b z Ω n`: the `n`-th term of the theta series.
 * `TauCeti.riemannThetaChar a b z Ω`: the theta function `θ[a, b](z|Ω)`.
 * `TauCeti.riemannTheta z Ω`: the Riemann theta function `θ(z|Ω)`.
@@ -55,7 +58,10 @@ theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integ
 * `TauCeti.norm_riemannThetaCharTerm`: the modulus of a term,
   `exp(−π x·(Im Ω)x − 2π x·Im z)` with `x = n + a`.
 * `TauCeti.summable_norm_riemannThetaCharTerm`, `TauCeti.hasSum_riemannThetaChar`: absolute
-  convergence for `Im Ω` positive definite.
+  convergence when the quadratic form of `Im Ω` is positive.
+* `TauCeti.hasSumUniformlyOn_riemannThetaChar`: uniform convergence on the slabs `|Im zᵢ| ≤ S`.
+* `TauCeti.exists_summable_bound_riemannThetaCharTerm`: a summable majorant of the terms, uniform in
+  `b`, `z` and `Ω`.
 * `TauCeti.continuous_riemannThetaChar`, `TauCeti.differentiable_riemannThetaChar`: the theta
   function is continuous and entire in `z`.
 * `TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`: quasi-periodicity.
@@ -83,49 +89,6 @@ open scoped Real Topology
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The integer vector `m` as a complex vector. -/
-noncomputable def intVec (m : ι → ℤ) : ι → ℂ := fun i ↦ (m i : ℂ)
-
-omit [Fintype ι] in
-/-- The `i`-th entry of `intVec m` is `m i`. -/
-@[simp]
-theorem intVec_apply (m : ι → ℤ) (i : ι) : intVec m i = (m i : ℂ) := (rfl)
-
-omit [Fintype ι] in
-/-- `intVec` of the zero vector is zero. -/
-@[simp]
-theorem intVec_zero : intVec (0 : ι → ℤ) = 0 := by
-  funext i
-  simp
-
-omit [Fintype ι] in
-/-- `intVec` is additive. -/
-@[simp]
-theorem intVec_add (n m : ι → ℤ) : intVec (n + m) = intVec n + intVec m := by
-  funext i
-  simp
-
-omit [Fintype ι] in
-/-- `intVec` preserves negation. -/
-@[simp]
-theorem intVec_neg (n : ι → ℤ) : intVec (-n) = -intVec n := by
-  funext i
-  simp
-
-omit [Fintype ι] in
-/-- `intVec` preserves subtraction. -/
-@[simp]
-theorem intVec_sub (n m : ι → ℤ) : intVec (n - m) = intVec n - intVec m := by
-  funext i
-  simp
-
-/-- The dot product of integer vectors agrees with their integer dot product cast to `ℂ`. -/
-@[simp]
-theorem intVec_dotProduct_intVec (n m : ι → ℤ) :
-    intVec n ⬝ᵥ intVec m = ((n ⬝ᵥ m : ℤ) : ℂ) := by
-  have h (k : ι → ℤ) : intVec k = fun i ↦ (k i : ℂ) := funext (intVec_apply k)
-  rw [h, h, intCast_dotProduct]
 
 /-- The term `exp(πi (n + a)·Ω(n + a) + 2πi (n + a)·(z + b))` of the theta series with real
 characteristic `(a, b)`. -/
@@ -227,24 +190,33 @@ theorem exists_summable_bound_riemannThetaCharTerm (a : ι → ℝ) {c : ℝ} (h
   ⟨majorant c S a, summable_majorant hc S a,
     fun _ _ _ hY hS ↦ norm_riemannThetaCharTerm_le_majorant hY hS⟩
 
-/-- Every coordinate of `z` satisfies `|Im zᵢ| ≤ ∑ⱼ |Im zⱼ|`. -/
-private theorem abs_im_le_sum (z : ι → ℂ) (i : ι) : |(z i).im| ≤ ∑ j, |(z j).im| :=
-  Finset.single_le_sum (f := fun j ↦ |(z j).im|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)
-
-/-- **Absolute convergence** of the theta series with characteristic for `Im Ω` positive
-definite, in particular on the Siegel upper half space (Mumford, Ch. II, Prop. 1.1). -/
+/-- **Absolute convergence** of the theta series with characteristic when the quadratic form of
+`Im Ω` is positive, in particular on the Siegel upper half space (Mumford, Ch. II, Prop. 1.1). -/
 theorem summable_norm_riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) {Ω : Matrix ι ι ℂ}
-    (hΩ : (Ω.map Complex.im).PosDef) :
+    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
     Summable (fun n ↦ ‖riemannThetaCharTerm a b z Ω n‖) := by
-  obtain ⟨c, hc, hY⟩ := PosDef.exists_pos_mul_sum_sq_le hΩ
-  refine (summable_majorant hc _ a).of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) (norm_riemannThetaCharTerm_le_majorant hY (abs_im_le_sum z))
+  obtain ⟨c, hc, hY⟩ := exists_pos_mul_sum_sq_le_dotProduct_mulVec hΩ
+  exact (summable_majorant hc ‖z‖ a).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+    (norm_riemannThetaCharTerm_le_majorant hY fun i ↦
+      (abs_im_le_norm (z i)).trans (norm_le_pi_norm z i))
 
-/-- The theta series sums to `θ[a, b](z|Ω)` for `Im Ω` positive definite. -/
+/-- The theta series sums to `θ[a, b](z|Ω)` when the quadratic form of `Im Ω` is positive. -/
 theorem hasSum_riemannThetaChar (a b : ι → ℝ) (z : ι → ℂ) {Ω : Matrix ι ι ℂ}
-    (hΩ : (Ω.map Complex.im).PosDef) :
+    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
     HasSum (riemannThetaCharTerm a b z Ω) (riemannThetaChar a b z Ω) :=
   (summable_norm_riemannThetaCharTerm a b z hΩ).of_norm.hasSum
+
+/-- **Uniform convergence on slabs**: when the quadratic form of `Im Ω` is positive, the theta
+series converges to `θ[a, b](·|Ω)` uniformly on the slab `{z | ∀ i, |Im zᵢ| ≤ S}`, for every
+real `S`. -/
+theorem hasSumUniformlyOn_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
+    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) (S : ℝ) :
+    HasSumUniformlyOn (fun n z ↦ riemannThetaCharTerm a b z Ω n)
+      (fun z ↦ riemannThetaChar a b z Ω) {z | ∀ i, |(z i).im| ≤ S} := by
+  obtain ⟨c, hc, hY⟩ := exists_pos_mul_sum_sq_le_dotProduct_mulVec hΩ
+  simp only [riemannThetaChar_def]
+  exact .of_norm_le_summable (summable_majorant hc S a)
+    fun n z hz ↦ norm_riemannThetaCharTerm_le_majorant hY hz n
 
 /-! ### Holomorphy in `z` -/
 
@@ -253,42 +225,39 @@ private theorem differentiable_riemannThetaCharTerm (a b : ι → ℝ) (Ω : Mat
   simp only [riemannThetaCharTerm_def, dotProduct]
   fun_prop
 
-/-- Every coordinate of `z` lies in the slab `|Im w| < 1 + ∑ᵢ |Im zᵢ|`. -/
-private theorem abs_im_lt_one_add_sum (z : ι → ℂ) (i : ι) :
-    |(z i).im| < 1 + ∑ j, |(z j).im| := by
-  linarith [abs_im_le_sum z i]
-
-/-- The theta function with characteristic is **entire** in `z` for `Im Ω` positive definite
-(Mumford, Ch. II, Prop. 1.1). -/
+/-- The theta function with characteristic is **entire** in `z` when the quadratic form of
+`Im Ω` is positive (Mumford, Ch. II, Prop. 1.1). -/
 theorem differentiable_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
-    (hΩ : (Ω.map Complex.im).PosDef) :
+    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
     Differentiable ℂ fun z ↦ riemannThetaChar a b z Ω := by
-  obtain ⟨c, hc, hY⟩ := PosDef.exists_pos_mul_sum_sq_le hΩ
+  obtain ⟨c, hc, hY⟩ := exists_pos_mul_sum_sq_le_dotProduct_mulVec hΩ
   intro z₀
   -- The series is dominated by the summable majorant on the open slab `|Im zᵢ| < S` around `z₀`.
-  set S := 1 + ∑ i, |(z₀ i).im|
+  set S := ‖z₀‖ + 1
   have hU : IsOpen {z : ι → ℂ | ∀ i, |(z i).im| < S} := by
     rw [Set.ofPred_forall]
     exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
   exact (analyticOnNhd_tsum_of_summable_norm (summable_majorant hc S a)
     (fun n ↦ (differentiable_riemannThetaCharTerm a b Ω n).differentiableOn) hU
     (fun n z hz ↦ norm_riemannThetaCharTerm_le_majorant hY (fun i ↦ (hz i).le) n) z₀
-    (abs_im_lt_one_add_sum z₀)).differentiableAt
+    fun i ↦ ((abs_im_le_norm (z₀ i)).trans (norm_le_pi_norm z₀ i)).trans_lt
+      (lt_add_one _)).differentiableAt
 
-/-- The theta function with characteristic is continuous in `z` for `Im Ω` positive definite. -/
+/-- The theta function with characteristic is continuous in `z` when the quadratic form of
+`Im Ω` is positive. -/
 theorem continuous_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
-    (hΩ : (Ω.map Complex.im).PosDef) :
+    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
     Continuous fun z ↦ riemannThetaChar a b z Ω :=
   (differentiable_riemannThetaChar a b hΩ).continuous
 
 /-! ### Quasi-periodicity -/
 
-/-- **Quasi-periodicity** of the theta function with characteristic: for symmetric `Ω` (for
-instance `Ω` in the Siegel upper half space) and `m, m′ ∈ ℤ^g`,
+/-- **Quasi-periodicity** of the theta function with characteristic: for `m, m′ ∈ ℤ^g` with
+`Ωᵀm′ = Ωm′` (for instance `m′ = 0`, or any `m′` when `Ω` is symmetric),
 `θ[a, b](z + m + Ωm′|Ω) = e^{2πi a·m} e^{−πi m′·Ωm′ − 2πi m′·(z + b)} θ[a, b](z|Ω)`
 (Mumford, Ch. II §1, p. 123). -/
 theorem riemannThetaChar_add_lattice (a b : ι → ℝ) (z : ι → ℂ) {Ω : Matrix ι ι ℂ}
-    (hΩ : Ωᵀ = Ω) (m m' : ι → ℤ) :
+    (m m' : ι → ℤ) (hshift : Ωᵀ *ᵥ intVec m' = Ω *ᵥ intVec m') :
     riemannThetaChar a b (z + intVec m + Ω *ᵥ intVec m') Ω =
       cexp (2 * π * I * ((fun i ↦ (a i : ℂ)) ⬝ᵥ intVec m) -
         π * I * (intVec m' ⬝ᵥ (Ω *ᵥ intVec m')) -
@@ -304,26 +273,25 @@ theorem riemannThetaChar_add_lattice (a b : ι → ℝ) (z : ι → ℂ) {Ω : M
   have hZ (w : ι → ℂ) : (fun i ↦ w i + b i) = w + B := by
     funext i
     simp [B]
-  -- `Matrix.IsSymm Ω` is by definition `Ωᵀ = Ω`
-  have hS : Ω.IsSymm := hΩ
+  have hcomm (v : ι → ℂ) : intVec m' ⬝ᵥ (Ω *ᵥ v) = v ⬝ᵥ (Ω *ᵥ intVec m') := by
+    rw [← hshift, dotProduct_transpose_mulVec]
   simp only [Equiv.coe_addRight, riemannThetaCharTerm_def, hX, hZ, intVec_add, ← exp_add]
   rw [exp_eq_exp_iff_exists_int]
   refine ⟨n ⬝ᵥ m, ?_⟩
   simp only [dotProduct_add, add_dotProduct, mulVec_add, intVec_dotProduct_intVec]
-  rw [hS.dotProduct_mulVec_comm (x := intVec m') (y := intVec n),
-    hS.dotProduct_mulVec_comm (x := intVec m') (y := A)]
+  rw [hcomm (intVec n), hcomm A]
   ring
 
-/-- **Quasi-periodicity** of the Riemann theta function: for symmetric `Ω` (for instance `Ω` in
-the Siegel upper half space) and `m, m′ ∈ ℤ^g`,
+/-- **Quasi-periodicity** of the Riemann theta function: for `m, m′ ∈ ℤ^g` with `Ωᵀm′ = Ωm′`
+(for instance `m′ = 0`, or any `m′` when `Ω` is symmetric),
 `θ(z + m + Ωm′|Ω) = exp(−πi m′·Ωm′ − 2πi m′·z) θ(z|Ω)` (Mumford, Ch. II §1, p. 120;
 DLMF 21.3.3). -/
-theorem riemannTheta_add_lattice (z : ι → ℂ) {Ω : Matrix ι ι ℂ} (hΩ : Ωᵀ = Ω)
-    (m m' : ι → ℤ) :
+theorem riemannTheta_add_lattice (z : ι → ℂ) {Ω : Matrix ι ι ℂ} (m m' : ι → ℤ)
+    (hshift : Ωᵀ *ᵥ intVec m' = Ω *ᵥ intVec m') :
     riemannTheta (z + intVec m + Ω *ᵥ intVec m') Ω =
       cexp (-(π * I * (intVec m' ⬝ᵥ (Ω *ᵥ intVec m'))) - 2 * π * I * (intVec m' ⬝ᵥ z)) *
         riemannTheta z Ω := by
-  rw [riemannTheta_def, riemannThetaChar_add_lattice 0 0 z hΩ m m', riemannTheta_def]
+  rw [riemannTheta_def, riemannThetaChar_add_lattice 0 0 z m m' hshift, riemannTheta_def]
   congr 2
   simp only [Pi.zero_apply, ofReal_zero, ← Pi.zero_def, zero_dotProduct, add_zero]
   ring
@@ -331,10 +299,6 @@ theorem riemannTheta_add_lattice (z : ι → ℂ) {Ω : Matrix ι ι ℂ} (hΩ :
 /-! ### Genus one
 
 The index type is any type with exactly one element, such as `Unit` or `Fin 1`. -/
-
-/-- Cancellation of the factor `π` in the arguments `π z / π` of the genus-one identities. -/
-private theorem ofReal_pi_mul_div_ofReal_pi (z : ℂ) : (π : ℂ) * z / π = z :=
-  mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)
 
 section Unique
 
@@ -359,7 +323,7 @@ theorem riemannTheta_unique_eq (z τ : ℂ) :
     riemannTheta (ι := ι) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) = jacobiThetaThree (π * z) τ := by
   have h := riemannThetaChar_unique_eq (ι := ι) 0 0 z τ
   rw [riemannTheta_def, Pi.zero_def, h, jacobiThetaThree_def,
-    ofReal_pi_mul_div_ofReal_pi]
+    mul_div_cancel_left₀ z (ofReal_ne_zero.2 Real.pi_ne_zero)]
   simp
 
 /-- In genus one, `θ[0, ½](z|τ) = θ₄(πz|τ)`. -/
@@ -367,7 +331,7 @@ theorem riemannThetaChar_unique_zero_half_eq (z τ : ℂ) :
     riemannThetaChar (ι := ι) 0 (fun _ ↦ 1 / 2) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       jacobiThetaFour (π * z) τ := by
   rw [Pi.zero_def, riemannThetaChar_unique_eq, jacobiThetaFour_def,
-    ofReal_pi_mul_div_ofReal_pi]
+    mul_div_cancel_left₀ z (ofReal_ne_zero.2 Real.pi_ne_zero)]
   simp
 
 /-- In genus one, `θ[½, 0](z|τ) = θ₂(πz|τ)`. -/
@@ -375,7 +339,7 @@ theorem riemannThetaChar_unique_half_zero_eq (z τ : ℂ) :
     riemannThetaChar (ι := ι) (fun _ ↦ 1 / 2) 0 (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       jacobiThetaTwo (π * z) τ := by
   rw [Pi.zero_def, riemannThetaChar_unique_eq, jacobiThetaTwo_def,
-    thetaMultiplier_def, ofReal_pi_mul_div_ofReal_pi]
+    thetaMultiplier_def, mul_div_cancel_left₀ z (ofReal_ne_zero.2 Real.pi_ne_zero)]
   congr 1 <;> (congr 1; push_cast; ring)
 
 /-- In genus one, `θ[½, ½](z|τ) = −θ₁(πz|τ)`. -/
