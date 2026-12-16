@@ -35,16 +35,11 @@ noncomputable section
 namespace TauCeti.KLR.BlockCyclotomicModule
 
 open QuiverHeckeAlgebra
+open scoped CyclotomicQuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
   (a n m : ℕ) (h : a + n ≤ m)
-
-/-- The regular cyclotomic module with scalars restricted along the quotient map.
-Activate with `open scoped TauCeti.KLR.BlockCyclotomicModule`. -/
-scoped instance instModuleCyclotomicQuiverHeckeAlgebra :
-    Module (QuiverHeckeAlgebra P n) (CyclotomicQuiverHeckeAlgebra P n Λ) :=
-  Module.compHom _ (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom
 
 private theorem quotientRelations_eq :
     Ideal.map ↑(blockMap P a n m h)
@@ -111,9 +106,7 @@ theorem inducedEquiv_tmul_one (x : QuiverHeckeAlgebra P m) :
 theorem inducedEquiv_symm_mk (x : QuiverHeckeAlgebra P m) :
     (inducedEquiv P Λ a n m h).symm (mk P Λ a n m h x) =
       BalancedExtension.tmul _ x (1 : CyclotomicQuiverHeckeAlgebra P n Λ) := by
-  apply (inducedEquiv P Λ a n m h).injective
-  rw [LinearEquiv.apply_symm_apply, ← map_one CyclotomicQuiverHeckeAlgebra.mkAlgHom,
-    inducedEquiv_tmul_mkAlgHom, map_one, mul_one]
+  rw [LinearEquiv.symm_apply_eq, inducedEquiv_tmul_one]
 
 /-- Right multiplication on the cyclotomic tensor factor agrees with the right action on the
 partial quotient. This characterizes the bimodule compatibility of the identification. -/
