@@ -53,6 +53,8 @@ The argument adapts the real Fischer decomposition of
 * `MvPolynomial.bidegreeWeight ι`: the weight sending `zⱼ` to `(1, 0)` and `conj zⱼ` to
   `(0, 1)`.
 * `MvPolynomial.complexLaplacian`: the complex Laplacian `∑ⱼ ∂²/∂zⱼ∂(conj zⱼ)`.
+* `MvPolynomial.complexGradientPairing`: the bilinear form
+  `Γ(f, g) = ∑ⱼ (∂f/∂zⱼ ∂g/∂(conj zⱼ) + ∂f/∂(conj zⱼ) ∂g/∂zⱼ)`, bundled as an `R`-bilinear map.
 * `MvPolynomial.complexNormSq ι R`: the polynomial `|z|² = ∑ⱼ zⱼ conj zⱼ`.
 * `MvPolynomial.bidegreeHarmonic ι R p q`: the harmonic polynomials `H^{p,q}` of bidegree
   `(p, q)`.
@@ -64,6 +66,8 @@ The argument adapts the real Fischer decomposition of
   in `conj z`.
 * `MvPolynomial.IsWeightedHomogeneous.complexLaplacian`: the complex Laplacian lowers the bidegree
   by `(1, 1)`.
+* `MvPolynomial.complexLaplacian_mul`: the product rule
+  `L (f g) = L f · g + f · L g + Γ(f, g)`, with `Γ = MvPolynomial.complexGradientPairing`.
 * `MvPolynomial.complexLaplacian_complexNormSq_mul`: `L (|z|² q) = |z|² L q + (n + a + b) q`.
 * `MvPolynomial.eq_zero_of_complexLaplacian_complexNormSq_mul_eq_zero`: with at least one variable
   and over coefficients without additive torsion (`HasUniqueDiv R`), `L (|z|² q) = 0` forces
@@ -184,6 +188,83 @@ theorem complexLaplacian_C (a : R) : complexLaplacian (C a : MvPolynomial (ι �
 theorem complexLaplacian_X (i : ι ⊕ ι) : complexLaplacian (X i : MvPolynomial (ι ⊕ ι) R) = 0 := by
   classical
   simp [complexLaplacian_apply, pderiv_X, Pi.single_apply, apply_ite]
+
+/-- The bilinear form `Γ(f, g) = ∑ⱼ (∂f/∂zⱼ ∂g/∂(conj zⱼ) + ∂f/∂(conj zⱼ) ∂g/∂zⱼ)` that measures
+the failure of the complex Laplacian to be a derivation:
+`L (f g) = L f · g + f · L g + Γ(f, g)` (`MvPolynomial.complexLaplacian_mul`). It is bundled as
+an `R`-bilinear map, so additivity and homogeneity in each argument come from the `LinearMap` API
+(`map_add`, `map_smul`, `map_sum`, `LinearMap.add_apply`, `LinearMap.smul_apply`, ...). -/
+noncomputable def complexGradientPairing :
+    MvPolynomial (ι ⊕ ι) R →ₗ[R] MvPolynomial (ι ⊕ ι) R →ₗ[R] MvPolynomial (ι ⊕ ι) R :=
+  LinearMap.mk₂ R
+    (fun f g ↦ ∑ j, (pderiv (.inl j) f * pderiv (.inr j) g + pderiv (.inr j) f * pderiv (.inl j) g))
+    (fun f₁ f₂ g ↦ by
+      simp only [map_add, add_mul, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun _ _ ↦ by ring)
+    (fun c f g ↦ by simp only [Derivation.map_smul, Finset.smul_sum, smul_add, smul_mul_assoc])
+    (fun f g₁ g₂ ↦ by
+      simp only [map_add, mul_add, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun _ _ ↦ by ring)
+    (fun c f g ↦ by simp only [Derivation.map_smul, Finset.smul_sum, smul_add, mul_smul_comm])
+
+/-- The definition of `Γ(f, g)` as a sum over the variables. -/
+theorem complexGradientPairing_def (f g : MvPolynomial (ι ⊕ ι) R) :
+    complexGradientPairing f g =
+      ∑ j, (pderiv (.inl j) f * pderiv (.inr j) g + pderiv (.inr j) f * pderiv (.inl j) g) :=
+  (rfl)
+
+/-- Pairing with the coordinate `zⱼ` differentiates in the opposite variable. -/
+@[simp]
+theorem complexGradientPairing_X_inl (f : MvPolynomial (ι ⊕ ι) R) (j : ι) :
+    complexGradientPairing f (X (Sum.inl j)) = pderiv (Sum.inr j) f := by
+  classical
+  simp [complexGradientPairing_def, pderiv_X, Pi.single_apply]
+
+/-- Pairing with the coordinate `conj zⱼ` differentiates in the opposite variable. -/
+@[simp]
+theorem complexGradientPairing_X_inr (f : MvPolynomial (ι ⊕ ι) R) (j : ι) :
+    complexGradientPairing f (X (Sum.inr j)) = pderiv (Sum.inl j) f := by
+  classical
+  simp [complexGradientPairing_def, pderiv_X, Pi.single_apply]
+
+/-- **The product rule of the complex Laplacian**: `L (f g) = L f · g + f · L g + Γ(f, g)`. -/
+theorem complexLaplacian_mul (f g : MvPolynomial (ι ⊕ ι) R) :
+    complexLaplacian (f * g) =
+      complexLaplacian f * g + f * complexLaplacian g + complexGradientPairing f g := by
+  simp only [complexLaplacian_apply, complexGradientPairing_def, pderiv_mul, map_add,
+    Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- The form `Γ` is symmetric. -/
+theorem complexGradientPairing_comm (f g : MvPolynomial (ι ⊕ ι) R) :
+    complexGradientPairing f g = complexGradientPairing g f := by
+  simp only [complexGradientPairing_def]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- `Γ(f, C a) = 0`: constants pair to zero. -/
+@[simp]
+theorem complexGradientPairing_C_right (f : MvPolynomial (ι ⊕ ι) R) (a : R) :
+    complexGradientPairing f (C a) = 0 := by
+  simp [complexGradientPairing_def]
+
+/-- `Γ(C a, g) = 0`: constants pair to zero. -/
+@[simp]
+theorem complexGradientPairing_C_left (a : R) (g : MvPolynomial (ι ⊕ ι) R) :
+    complexGradientPairing (C a) g = 0 := by
+  simp [complexGradientPairing_def]
+
+/-- `Γ(f, ·)` is a derivation: `Γ(f, g h) = g Γ(f, h) + h Γ(f, g)`. -/
+theorem complexGradientPairing_mul_right (f g h : MvPolynomial (ι ⊕ ι) R) :
+    complexGradientPairing f (g * h) =
+      g * complexGradientPairing f h + h * complexGradientPairing f g := by
+  simp only [complexGradientPairing_def, pderiv_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- `Γ(f, gᵏ) = k gᵏ⁻¹ Γ(f, g)`. -/
+theorem complexGradientPairing_pow_right (f g : MvPolynomial (ι ⊕ ι) R) (k : ℕ) :
+    complexGradientPairing f (g ^ k) = k * g ^ (k - 1) * complexGradientPairing f g := by
+  simp only [complexGradientPairing_def, pderiv_pow, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- The complex Laplacian lowers the bidegree by `(1, 1)`, with truncated subtraction. On the
 bidegrees `(0, b)` and `(a, 0)` it vanishes

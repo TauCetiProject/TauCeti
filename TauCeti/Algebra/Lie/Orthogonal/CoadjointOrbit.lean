@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.Lie.Orthogonal.Basic
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 
 /-!
@@ -62,6 +63,8 @@ spheres is in `TauCeti.Geometry.Symplectic.Coadjoint.Sphere`.
 * `TauCeti.specialOrthogonalAdjointRepresentation_soThreeEquiv`,
   `TauCeti.specialOrthogonalCoadjointRepresentation_soThreeDualEquiv`: for `SO(3)` both actions
   are the rotation of `R³`.
+* `TauCeti.isInvariantForm_specialOrthogonalAdjointRepresentation_soThreeForm`: the dot product
+  on `so(3)` is invariant under the adjoint action of `SO(3)`.
 * `TauCeti.mem_stabilizer_specialOrthogonalCoadjointRepresentation_soThreeDualEquiv_iff`: the
   coadjoint stabilizer of `ν_m` consists of the rotations fixing `m`.
 * `TauCeti.soThreeDualEquiv_mem_range_specialOrthogonalCoadjointRepresentation_iff`,
@@ -202,6 +205,17 @@ theorem specialOrthogonalCoadjointRepresentation_soThreeDualEquiv
   refine LinearMap.ext fun A ↦ ?_
   obtain ⟨u, rfl⟩ := (soThreeEquiv R).surjective A
   simp [specialOrthogonalCoadjointRepresentation_apply_apply, dotProduct_mulVec, vecMul_transpose]
+
+/-- **The dot product on `so(3)` is invariant under the adjoint action of `SO(3)`**: rotations
+preserve the dot product, so `B(Ad_g û, Ad_g v̂) = (g u) ⬝ᵥ (g v) = u ⬝ᵥ v`. -/
+theorem isInvariantForm_specialOrthogonalAdjointRepresentation_soThreeForm :
+    TauCeti.Representation.IsInvariantForm (specialOrthogonalAdjointRepresentation (Fin 3) R)
+      (soThreeForm R) := by
+  refine TauCeti.Representation.isInvariantForm_iff.mpr fun g A C ↦ ?_
+  obtain ⟨u, rfl⟩ := (soThreeEquiv R).surjective A
+  obtain ⟨v, rfl⟩ := (soThreeEquiv R).surjective C
+  simp only [specialOrthogonalAdjointRepresentation_soThreeEquiv, soThreeForm_apply_soThreeEquiv]
+  exact mem_orthogonalGroup_iff_dotProduct_mulVec.mp g.property.1 u v
 
 /-- **The coadjoint stabilizer of `ν_m` is the group of rotations fixing `m`.** -/
 theorem mem_stabilizer_specialOrthogonalCoadjointRepresentation_soThreeDualEquiv_iff
