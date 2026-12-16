@@ -94,7 +94,7 @@ def bPlacesPlaces : Finset (NumberField.InfinitePlace (P.hostField (22 * D.e))) 
     exact ⟨_, h, (P.hostPlaceEquiv (22 * D.e)).symm_apply_apply w⟩
 
 /-- The sparse places have the same cardinality as the sparse labels. -/
-theorem card_bPlacesPlaces : D.bPlacesPlaces.card = D.bPlaces.card :=
+@[simp] theorem card_bPlacesPlaces : D.bPlacesPlaces.card = D.bPlaces.card :=
   Finset.card_map _
 
 /-- Every sparse place has class `-1` modulo the base modulus, through its label. -/
