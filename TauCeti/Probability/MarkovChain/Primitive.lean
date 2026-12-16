@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
+public import TauCeti.LinearAlgebra.Matrix.Irreducible.Period
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.MarkovChain.Period
 
@@ -18,11 +18,11 @@ of the real transition matrix `P x y = κ x {y}` are the transition matrices of 
 so `P` is primitive exactly when, for some `k > 0`, every state reaches every state with positive
 probability in exactly `k` steps.
 
-This file shows that this happens exactly when the chain is irreducible and aperiodic. An
-irreducible aperiodic chain reaches every state from every state at all sufficiently large times,
-so a common time `k` exists. Conversely, a time `k > 0` at which every entry of `P ^ k` is positive
-shows that every state reaches every state, and that every state returns to itself after both `k`
-and `k + 1` steps, so its period divides `k` and `k + 1` and is therefore `1`.
+This file shows that this happens exactly when the chain is irreducible and aperiodic, by
+transferring the matrix criterion `Matrix.isPrimitive_iff_period_eq_one` (primitive iff irreducible
+of period one) along two bridges: the transition matrix is irreducible exactly when every state
+reaches every state in a positive number of steps, and the period of a state for the transition
+matrix is its period for the kernel.
 
 Primitivity is the hypothesis of the Perron–Frobenius theorem for primitive matrices, which makes
 `1` the only eigenvalue of modulus `1` of the transition matrix of an irreducible aperiodic chain.
@@ -32,6 +32,10 @@ Primitivity is the hypothesis of the Perron–Frobenius theorem for primitive ma
 * `ProbabilityTheory.Kernel.isPrimitive_transitionMatrix_iff_exists_pos_pow`: the transition
   matrix is primitive exactly when some positive power of the kernel charges every state from
   every state.
+* `ProbabilityTheory.Kernel.isIrreducible_transitionMatrix_iff`: the transition matrix is
+  irreducible exactly when every state reaches every state in a positive number of steps.
+* `ProbabilityTheory.Kernel.period_transitionMatrix`: the periods of the transition matrix are
+  those of the kernel.
 * `ProbabilityTheory.Kernel.IsAperiodic.isPrimitive_transitionMatrix`: the transition matrix of an
   irreducible aperiodic kernel is primitive.
 * `ProbabilityTheory.Kernel.isPrimitive_transitionMatrix_iff`: the transition matrix is primitive
@@ -60,34 +64,47 @@ theorem isPrimitive_transitionMatrix_iff_exists_pos_pow :
   simp only [← transitionMatrix_pow, transitionMatrix_apply, measureReal_def,
     ENNReal.toReal_pos_iff, measure_lt_top, and_true]
 
-/-- **An irreducible aperiodic chain has a primitive transition matrix.** Every state reaches every
-state with positive probability at all sufficiently large times, hence at a common time. -/
-theorem IsAperiodic.isPrimitive_transitionMatrix [IsIrreducible Measure.count κ]
-    (hκ : κ.IsAperiodic) : κ.transitionMatrix.IsPrimitive := by
-  obtain ⟨k, hk, hk0⟩ := ((eventually_all.2 fun x ↦ eventually_all.2 fun y ↦
-    hκ.eventually_pos_pow_apply_singleton x y).and (eventually_gt_atTop 0)).exists
-  exact isPrimitive_transitionMatrix_iff_exists_pos_pow.2 ⟨k, hk0, hk⟩
+omit [Fintype S] [DecidableEq S] in
+/-- The transition matrix of a finite kernel is irreducible exactly when, for all `x` and `y`,
+some `k > 0` has `0 < (κ ^ k) x {y}`. -/
+theorem isIrreducible_transitionMatrix_iff [Finite S] :
+    κ.transitionMatrix.IsIrreducible ↔ ∀ x y, ∃ k > 0, 0 < (κ ^ k) x {y} := by
+  cases nonempty_fintype S
+  classical
+  rw [Matrix.isIrreducible_iff_exists_pow_pos (transitionMatrix_nonneg κ)]
+  simp only [← transitionMatrix_pow, transitionMatrix_apply, measureReal_def,
+    ENNReal.toReal_pos_iff, measure_lt_top, and_true]
+
+/-- The period of a state for the transition matrix of a finite kernel is its period for the
+kernel. -/
+theorem period_transitionMatrix (x : S) : κ.transitionMatrix.period x = κ.period x := by
+  rw [Matrix.period_def, period_def]
+  congr 1
+  ext n
+  simp only [Matrix.mem_returnLengths, mem_returnLengths, ← transitionMatrix_pow,
+    transitionMatrix_apply, measureReal_def, ENNReal.toReal_pos_iff, measure_lt_top, and_true]
 
 /-- **Primitivity criterion.** The transition matrix of a finite kernel on a finite state space is
-primitive exactly when the kernel is irreducible and aperiodic. -/
+primitive exactly when the kernel is irreducible and aperiodic. This is the kernel form of
+`Matrix.isPrimitive_iff_period_eq_one`. -/
 theorem isPrimitive_transitionMatrix_iff :
     κ.transitionMatrix.IsPrimitive ↔ IsIrreducible Measure.count κ ∧ κ.IsAperiodic := by
-  refine ⟨fun h ↦ ?_, fun ⟨_, hκ⟩ ↦ hκ.isPrimitive_transitionMatrix⟩
-  obtain ⟨k, hk, hpos⟩ := isPrimitive_transitionMatrix_iff_exists_pos_pow.1 h
-  refine ⟨isIrreducible_count_iff_forall_reaches.2 fun x y ↦
-    (reaches_def x y).2 ⟨k, hpos x y⟩, isAperiodic_iff.2 fun x ↦ ?_⟩
-  -- The chain leaves `x` in one step: the first step of a positive `k`-step mass charges some `z`.
-  obtain ⟨z, hz⟩ : ∃ z, 0 < κ x {z} := by
-    have hx := hpos x x
-    rw [← Nat.add_sub_cancel' hk, pow_add_apply_eq_tsum, pos_iff_ne_zero,
-      Ne, tsum_eq_zero_iff, not_forall] at hx
-    obtain ⟨z, hz⟩ := hx
-    exact ⟨z, pos_iff_ne_zero.2 (by simpa using left_ne_zero_of_mul hz)⟩
-  -- So `x` returns after `k` steps and after `1 + k` steps, and its period divides both.
-  have hdvd : κ.period x ∣ k :=
-    period_dvd_of_mem_returnLengths (mem_returnLengths.2 ⟨hk, hpos x x⟩)
-  have hdvd' : κ.period x ∣ 1 + k := period_dvd_of_mem_returnLengths
-    (mem_returnLengths.2 ⟨by lia, pow_add_apply_pos (by rwa [pow_one]) (hpos z x)⟩)
-  exact Nat.dvd_one.1 ((Nat.dvd_add_left hdvd).1 hdvd')
+  obtain hS | ⟨⟨x⟩⟩ := isEmpty_or_nonempty S
+  · exact iff_of_true (isPrimitive_transitionMatrix_iff_exists_pos_pow.2 ⟨1, one_pos, isEmptyElim⟩)
+      ⟨isIrreducible_count_iff_forall_reaches.2 isEmptyElim, isAperiodic_iff.2 isEmptyElim⟩
+  rw [Matrix.isPrimitive_iff_period_eq_one x, isIrreducible_transitionMatrix_iff,
+    period_transitionMatrix]
+  refine ⟨fun ⟨h, hx⟩ ↦ ?_, fun ⟨_, hκ⟩ ↦ ⟨fun x y ↦ ?_, isAperiodic_iff.1 hκ x⟩⟩
+  · have : IsIrreducible Measure.count κ := isIrreducible_count_iff_forall_reaches.2
+      fun x y ↦ (reaches_def x y).2 ((h x y).imp fun _ ↦ And.right)
+    exact ⟨this, (isAperiodic_iff_period_eq_one x).2 hx⟩
+  · obtain ⟨k, hk, hk0⟩ :=
+      ((hκ.eventually_pos_pow_apply_singleton x y).and (eventually_gt_atTop 0)).exists
+    exact ⟨k, hk0, hk⟩
+
+/-- **An irreducible aperiodic chain has a primitive transition matrix.** -/
+theorem IsAperiodic.isPrimitive_transitionMatrix [IsIrreducible Measure.count κ]
+    (hκ : κ.IsAperiodic) : κ.transitionMatrix.IsPrimitive :=
+  isPrimitive_transitionMatrix_iff.2 ⟨‹_›, hκ⟩
 
 end ProbabilityTheory.Kernel
