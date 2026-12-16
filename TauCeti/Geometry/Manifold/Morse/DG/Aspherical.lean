@@ -257,19 +257,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
   (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S) {W : Set Y} [CWComplex W]
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
-/-- If the Morse index of a critical point `q` is smaller than that of every other critical point,
-then every critical point of index `0` is `q`. -/
-private theorem eq_of_manifoldMorseIndex_eq_zero {q : criticalPoints 𝓘(ℝ, E) f}
-    (hq : ∀ x, x ≠ q → manifoldMorseIndex 𝓘(ℝ, E) f q < manifoldMorseIndex 𝓘(ℝ, E) f x)
-    (y : M) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0) (hy0 : manifoldMorseIndex 𝓘(ℝ, E) f y = 0) :
-    y = q := by
-  by_contra hyq
-  have := hq ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy⟩ fun h ↦ hyq (congrArg Subtype.val h)
-  rw [hy0] at this
-  omega
-
 /-- **Brown's theorem for the Morse fibration comparison over an aspherical space, at a unique
 minimum and modulo two.** Suppose that `π_(n + 2)(Y, y₀)` vanishes for every `n`, that the index of
 the twisting chain system `S` is the Morse index, that `2 = 0` in `R`, and that `q` is a critical
@@ -319,7 +306,7 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of
       hX.morseFibrationComparison h hf hc hdense hθ K Γ p u' +
         cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
   -- Every critical point other than `q` has positive index, so `q` is the only one of index `0`.
-  have huniq := eq_of_manifoldMorseIndex_eq_zero fun x hx ↦ by
+  have huniq := eq_of_manifoldMorseIndex_eq_zero_of_forall_lt fun x hx ↦ by
     have := hq x hx
     rw [hind, hind] at this
     exact_mod_cast this
@@ -404,7 +391,7 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of
       hX.morseFibrationComparison h hf hc hdense hθ K Γ p u' +
         cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
   -- Every critical point other than `q` has positive index, so `q` is the only one of index `0`.
-  have huniq := eq_of_manifoldMorseIndex_eq_zero hq
+  have huniq := eq_of_manifoldMorseIndex_eq_zero_of_forall_lt hq
   exact hX.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_groupAlgebra h
     hf hc hdense hθ K Γ hY (fun x hx ↦ Nat.cast_lt.2 (hq x hx))
     (h.loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_zero_of_trajectorySign
