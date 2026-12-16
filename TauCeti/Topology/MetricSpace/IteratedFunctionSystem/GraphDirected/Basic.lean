@@ -225,7 +225,7 @@ end IsAttractor
 attractor. -/
 theorem not_isAttractor_of_forall_src_ne {v : V} (hv : ∀ e, G.src e ≠ v) (K : V → Set X) :
     ¬ G.IsAttractor K := by
-  intro (hK : G.IsAttractor K)
+  intro hK
   obtain ⟨x, hx⟩ := hK.nonempty v
   rw [← hK.iUnion_image_eq v, mem_iUnion₂] at hx
   obtain ⟨e, he, -⟩ := hx
@@ -278,6 +278,11 @@ theorem isAttractor_toGraphIFS_iff {K : Set X} :
 theorem isSimilarity_toGraphIFS_iff : F.toGraphIFS.IsSimilarity ↔ F.IsSimilarity := by
   rw [GraphIFS.isSimilarity_iff, coe_toGraphIFS, ratio_toGraphIFS]
   exact ⟨fun h ↦ ⟨h⟩, fun h ↦ h.dist_image⟩
+
+/-- A common fixed point `x` of the maps of `F` gives the attractor `{x}` at the one vertex of
+`F.toGraphIFS`. -/
+example [Nonempty ι] {x : X} (hx : ∀ i, F i x = x) : F.toGraphIFS.IsAttractor fun _ ↦ {x} :=
+  F.isAttractor_toGraphIFS_iff.2 (isAttractor_singleton_iff.2 hx)
 
 end IFS
 
