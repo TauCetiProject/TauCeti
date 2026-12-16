@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Logic.Equiv.Fin.Basic
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.A.First
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.A.Second
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.B.First
