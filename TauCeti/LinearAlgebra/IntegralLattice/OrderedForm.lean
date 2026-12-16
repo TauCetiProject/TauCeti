@@ -114,6 +114,14 @@ theorem coe_orderedFormLatticeCarrierEquiv_apply (ω : LinearMap.BilinForm ℤ N
       1 ⊗ₜ[ℤ] x :=
   ofIntegralForm.coe_carrierEquiv_apply _ _ x
 
+/-- The inverse carrier equivalence recovers a kernel vector from its unit pure tensor. -/
+@[simp]
+theorem orderedFormLatticeCarrierEquiv_symm_tmul (ω : LinearMap.BilinForm ℤ N) (hω : ω.IsAlt)
+    (v : ι → N) (x : LinearMap.ker (Fintype.linearCombination ℤ v))
+    (h : (1 : ℚ) ⊗ₜ[ℤ] x ∈ (ω.orderedFormLattice hω v).carrier) :
+    (ω.orderedFormLatticeCarrierEquiv hω v).symm ⟨1 ⊗ₜ[ℤ] x, h⟩ = x :=
+  ofIntegralForm.carrierEquiv_symm_tmul _ _ x h
+
 @[simp]
 theorem integralForm_orderedFormLatticeCarrierEquiv (ω : LinearMap.BilinForm ℤ N) (hω : ω.IsAlt)
     (v : ι → N) (x y : LinearMap.ker (Fintype.linearCombination ℤ v)) :
@@ -177,6 +185,18 @@ private theorem orderedFormLatticeIsometryAux_apply {κ : Type*} [Fintype κ] [L
   obtain ⟨x, rfl⟩ := (ω.orderedFormLatticeCarrierEquiv hω (v ∘ e)).surjective t
   simp
 
+private theorem orderedFormLatticeIsometryAux_symm_apply {κ : Type*} [Fintype κ] [LinearOrder κ]
+    (ω : LinearMap.BilinForm ℤ N) (hω : ω.IsAlt) (v : ι → N) (e : κ ≃ ι)
+    (hform : ∀ x y : ι → ℤ,
+      x ∈ LinearMap.ker (Fintype.linearCombination ℤ v) →
+      y ∈ LinearMap.ker (Fintype.linearCombination ℤ v) →
+      ω.orderedForm (v ∘ e) (x ∘ e) (y ∘ e) = ω.orderedForm v x y)
+    (z : ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ v)) :
+    (orderedFormLatticeIsometryAux ω hω v e hform).symm z =
+      (LinearEquiv.baseChange ℤ ℚ _ _ (Fintype.kerLinearCombinationCompEquiv ℤ e v)).symm z := by
+  apply EquivLike.injective (orderedFormLatticeIsometryAux ω hω v e hform)
+  rw [Isometry.apply_symm_apply, orderedFormLatticeIsometryAux_apply, LinearEquiv.apply_symm_apply]
+
 /-- An index equivalence preserving the order of pairs with nonzero `ω`-pairing induces a
 lattice isometry between the corresponding ordered-form lattices. -/
 noncomputable def orderedFormLatticeIsometryOfEquiv {κ : Type*} [Fintype κ] [LinearOrder κ]
@@ -217,6 +237,28 @@ theorem orderedFormLatticeIsometryOfFinRotate_apply {m : ℕ} (ω : LinearMap.Bi
       LinearEquiv.baseChange ℤ ℚ _ _
         (Fintype.kerLinearCombinationCompEquiv ℤ (finRotate m ^ k) v) z :=
   orderedFormLatticeIsometryAux_apply ω hω v (finRotate m ^ k) _ z
+
+/-- The inverse of the lattice isometry induced by an index equivalence acts as the inverse
+rational base change of the kernel reindexing equivalence. -/
+@[simp]
+theorem orderedFormLatticeIsometryOfEquiv_symm_apply {κ : Type*} [Fintype κ] [LinearOrder κ]
+    (ω : LinearMap.BilinForm ℤ N) (hω : ω.IsAlt) (v : ι → N) (e : κ ≃ ι)
+    (he : ∀ i l, ω (v (e i)) (v (e l)) ≠ 0 → (i < l ↔ e i < e l))
+    (z : ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ v)) :
+    (ω.orderedFormLatticeIsometryOfEquiv hω v e he).symm z =
+      (LinearEquiv.baseChange ℤ ℚ _ _ (Fintype.kerLinearCombinationCompEquiv ℤ e v)).symm z :=
+  orderedFormLatticeIsometryAux_symm_apply ω hω v e _ z
+
+/-- The inverse of the lattice isometry induced by a cyclic rotation acts as the inverse rational
+base change of the corresponding kernel reindexing equivalence. -/
+@[simp]
+theorem orderedFormLatticeIsometryOfFinRotate_symm_apply {m : ℕ} (ω : LinearMap.BilinForm ℤ N)
+    (hω : ω.IsAlt) (v : Fin m → N) (k : ℕ)
+    (z : ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ v)) :
+    (ω.orderedFormLatticeIsometryOfFinRotate hω v k).symm z =
+      (LinearEquiv.baseChange ℤ ℚ _ _
+        (Fintype.kerLinearCombinationCompEquiv ℤ (finRotate m ^ k) v)).symm z :=
+  orderedFormLatticeIsometryAux_symm_apply ω hω v (finRotate m ^ k) _ z
 
 @[simp]
 theorem orderedFormLatticeCarrierEquiv_symm_orderedFormLatticeIsometryOfEquiv

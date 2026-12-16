@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Rat.Defs
-public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Algebra.Rat
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
@@ -26,14 +25,15 @@ Given a finite family `v : ι → N` of vectors in an `R`-module `N`, let
 `V = Fintype.linearCombination R v : (ι → R) →ₗ[R] N`. Saturation for torsion-free `N` follows
 from the quotient torsion-freeness instance in `TauCeti.LinearAlgebra.Quotient.Basic`.
 
-Over a division ring `K`, if `v` spans `N`, then `LinearMap.ker V` has dimension
-`#ι - finrank K N`. Over `ℤ`, if the image of `v` in `ℚ ⊗[ℤ] N` spans `ℚ ⊗[ℤ] N`, then
+Over a ring `R` satisfying `StrongRankCondition` and `HasRankNullity` (such as a division ring
+or a commutative domain), if `v` spans `N`, then `LinearMap.ker V` has rank
+`#ι - finrank R N`. Over `ℤ`, if the image of `v` in `ℚ ⊗[ℤ] N` spans `ℚ ⊗[ℤ] N`, then
 `LinearMap.ker V` has `ℤ`-rank `#ι - finrank ℤ N` (in particular `#ι - 2` when `N` has rank two).
 
 ## Main results
 
-* `Fintype.finrank_ker_linearCombination_field`: dimension of `ker V` for a spanning family over a
-  division ring.
+* `Fintype.finrank_ker_linearCombination`: rank of `ker V` for a spanning family over a ring
+  satisfying `StrongRankCondition` and `HasRankNullity`.
 * `Fintype.finrank_ker_linearCombination_int`: `ℤ`-rank of `ker V` when the image of `v` spans
   `ℚ ⊗[ℤ] N` over `ℚ`.
 -/
@@ -44,22 +44,26 @@ open Module TensorProduct
 
 namespace Fintype
 
-section DivisionRing
+section Ring
 
-variable {K N ι : Type*} [DivisionRing K] [AddCommGroup N] [Module K N] [Fintype ι]
+universe u v
 
-/-- Over a division ring, if `v` spans `N`, then `ker V` has dimension `#ι - finrank K N`. -/
-theorem finrank_ker_linearCombination_field {v : ι → N}
-    (hspan : Submodule.span K (Set.range v) = ⊤) :
-    Module.finrank K (LinearMap.ker (Fintype.linearCombination K v)) =
-      Fintype.card ι - Module.finrank K N := by
-  have hrange : LinearMap.range (Fintype.linearCombination K v) = ⊤ := by
+variable {R : Type u} {N : Type*} {ι : Type v} [Ring R] [StrongRankCondition R]
+  [HasRankNullity.{max v u} R] [AddCommGroup N] [Module R N] [Fintype ι]
+
+/-- Over a ring satisfying `StrongRankCondition` and `HasRankNullity`, if `v` spans `N`, then
+`ker V` has rank `#ι - finrank R N`. -/
+theorem finrank_ker_linearCombination {v : ι → N}
+    (hspan : Submodule.span R (Set.range v) = ⊤) :
+    Module.finrank R (LinearMap.ker (Fintype.linearCombination R v)) =
+      Fintype.card ι - Module.finrank R N := by
+  have hrange : LinearMap.range (Fintype.linearCombination R v) = ⊤ := by
     rw [Fintype.range_linearCombination, hspan]
-  have h := (Fintype.linearCombination K v).finrank_range_add_finrank_ker
+  have h := (Fintype.linearCombination R v).finrank_range_add_finrank_ker
   rw [hrange, finrank_top, Module.finrank_pi] at h
   omega
 
-end DivisionRing
+end Ring
 
 section Int
 
