@@ -17,7 +17,6 @@ import TauCeti.LinearAlgebra.SymmetricPower.Charpoly
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.RingTheory.Polynomial.Roots
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
 /-!
 # Traces on symmetric powers
