@@ -29,6 +29,8 @@ hypercontractive inequality on the cube is stated.
 * `TauCeti.cubeNorm_add_le`: Minkowski's inequality `cubeNorm p (f + g) ≤ cubeNorm p f +
   cubeNorm p g` for `1 ≤ p`.
 * `TauCeti.cubeNorm_walsh`: Walsh characters have norm `1`.
+* `TauCeti.expect_mul_le_cubeNorm_mul_cubeNorm`: Hölder's inequality
+  `𝔼 x, f x * g x ≤ cubeNorm p f * cubeNorm q g` for conjugate exponents `p` and `q`.
 
 ## References
 
@@ -61,6 +63,21 @@ lemma cubeNorm_two_sq (f : (ι → ZMod 2) → ℝ) : cubeNorm 2 f ^ 2 = 𝔼 x,
   have h : 0 ≤ 𝔼 x, f x ^ 2 := expect_nonneg fun _ _ ↦ sq_nonneg _
   simp_rw [cubeNorm_def, rpow_two, sq_abs]
   exact_mod_cast rpow_inv_natCast_pow h two_ne_zero
+
+/-- The `p`-th power of the `L^p` norm is the mean of `|f| ^ p`. -/
+lemma cubeNorm_rpow {p : ℝ} (hp : p ≠ 0) (f : (ι → ZMod 2) → ℝ) :
+    cubeNorm p f ^ p = 𝔼 x, |f x| ^ p :=
+  rpow_inv_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hp
+
+/-- The `L^r` norm of `|f| ^ p` is the `p`-th power of the `L^(p * r)` norm of `f`. -/
+lemma cubeNorm_abs_rpow (p r : ℝ) (f : (ι → ZMod 2) → ℝ) :
+    cubeNorm r (fun x ↦ |f x| ^ p) = cubeNorm (p * r) f ^ p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [cubeNorm_def]
+  have hA : 0 ≤ 𝔼 x, |f x| ^ (p * r) := expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _
+  simp_rw [cubeNorm_def, abs_of_nonneg (rpow_nonneg (abs_nonneg _) _),
+    ← rpow_mul (abs_nonneg _), ← rpow_mul hA, mul_inv, mul_comm p⁻¹, mul_assoc,
+    inv_mul_cancel₀ hp, mul_one]
 
 /-- A Walsh character has norm `1` in every `L^p`. -/
 @[simp] lemma cubeNorm_walsh (p : ℝ) (S : Finset ι) : cubeNorm p (walsh S) = 1 := by
@@ -103,5 +120,19 @@ theorem cubeNorm_add_le {p : ℝ} (hp : 1 ≤ p) (f g : (ι → ZMod 2) → ℝ)
   simp_rw [cubeNorm_def, Pi.add_apply, Fintype.expect_eq_sum_div_card,
     div_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le, ← add_div, ← one_div]
   gcongr
+
+/-- **Hölder's inequality** on the cube: for conjugate exponents `p` and `q`, the mean of the
+product of two functions is at most the product of their norms. -/
+theorem expect_mul_le_cubeNorm_mul_cubeNorm {p q : ℝ} (hpq : p.HolderConjugate q)
+    (f g : (ι → ZMod 2) → ℝ) : 𝔼 x, f x * g x ≤ cubeNorm p f * cubeNorm q g := by
+  simp_rw [cubeNorm_def, Fintype.expect_eq_sum_div_card]
+  set N : ℝ := (Fintype.card (ι → ZMod 2) : ℝ)
+  have hN : 0 < N := Nat.cast_pos.2 Fintype.card_pos
+  have hNN : N ^ p⁻¹ * N ^ q⁻¹ = N := by
+    rw [← rpow_add hN, hpq.inv_add_inv_eq_one, rpow_one]
+  have h := inner_le_Lp_mul_Lq univ f g hpq
+  rw [div_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le,
+    div_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le, div_mul_div_comm, hNN]
+  simpa only [one_div] using div_le_div_of_nonneg_right h hN.le
 
 end TauCeti
