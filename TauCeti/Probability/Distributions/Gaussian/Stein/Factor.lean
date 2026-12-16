@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.IntervalIntegral.Rotation
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Weight
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 

@@ -312,8 +312,7 @@ theorem integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian {ι F
     (EuclideanSpace.basisFun ι ℝ).toBasis f hf i (by simpa using hxf) (by simpa using hdf)
   simpa [covariance_eval_multivariateGaussian hS] using h
 
-open scoped RealInnerProductSpace
-
+open scoped RealInnerProductSpace in
 /-- **Gaussian integration by parts along a direction.** For a standard Gaussian vector `X`, a
 vector `v` and a differentiable `F` such that both sides are integrable,
 `E[⟪v, X⟫ F(X)] = E[F'(X) v]`. -/
@@ -337,6 +336,7 @@ theorem integral_inner_smul_stdGaussian {E V : Type*} [NormedAddCommGroup E]
 section Isotropic
 
 open _root_.Real InnerProductSpace Laplacian
+open scoped RealInnerProductSpace
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
