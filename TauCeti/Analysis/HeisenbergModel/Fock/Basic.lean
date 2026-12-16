@@ -192,8 +192,7 @@ instance : LocallyCompactSpace (unitaryGroup ε) :=
 
 /-- For the constant sign vector `1`, `U(1)` is the unitary subgroup of `GL ι ℂ`. -/
 theorem unitaryGroup_one : unitaryGroup (1 : ι → ℤˣ) = unitarySubgroup (GL ι ℂ) := by
-  rw [unitaryGroup, signMatrix_eq_diagonal]
-  simp [unitaryGroupOf_one]
+  rw [unitaryGroup, signMatrix_one, unitaryGroupOf_one]
 
 /-- `U(1)` is compact, being the unitary subgroup of `GL ι ℂ`. -/
 instance : CompactSpace (unitaryGroup (1 : ι → ℤˣ)) :=
@@ -505,12 +504,9 @@ theorem measurableEmbedding_holomorphicCoord :
 
 end HolomorphicCoord
 
-section Vacuum
+section FiniteCoordinates
 
-variable [Fintype ι]
-
-section
-variable {ε : ι → ℤˣ}
+variable [Fintype ι] {ε : ι → ℤˣ}
 
 /-- The holomorphic coordinates `ζ` preserve the measure `π^{-|ι|} dx`: on each coordinate `ζ` is
 the identity or the complex conjugation, a linear isometry of `ℂ`. -/
@@ -547,11 +543,13 @@ theorem norm_phase_le (v y : ι → ℂ) :
           (norm_nonneg _))
     _ = Fintype.card ι * ‖v‖ * ‖y‖ := by simp [mul_assoc]
 
-end
+end FiniteCoordinates
 
 /-! ### The reproducing kernel and the Gaussian vacuum -/
 
-variable [DecidableEq ι] {ε : ι → ℤˣ}
+section Vacuum
+
+variable [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
 /-- **The reproducing kernel of the Gaussian**: with `ζ` the holomorphic coordinates,
 `β(y, x) e(x - y) = e(x) e(y) exp (∑ i, conj (ζ(y) i) * ζ(x) i)`. -/
@@ -595,9 +593,7 @@ instance isVacuum_gaussian : (heisenbergDatum ε).IsVacuum (measure ι) (gaussia
   integrable := integrable_gaussian
   apply_zero := gaussian_zero
   apply_neg x := by simp [gaussian]
-  conj_apply x := by
-    simp only [gaussian, ← Complex.exp_conj, map_div₀, map_neg, map_sum, map_pow, conj_ofReal,
-      map_ofNat]
+  conj_apply x := by rw [← ofReal_norm_gaussian, Complex.conj_ofReal]
   integral_mul_apply y x := by
     simp_rw [gaussian_mul_heisenbergDatum, integral_const_mul]
     rw [measure, integral_cexp_reproducing one_pos]
@@ -641,7 +637,7 @@ theorem measurePreserving_mulVec_of_conjTranspose_mul_self {κ : Type*} [Fintype
 
 end Vacuum
 
-/-! ### Principal blocks of a signed matrix -/
+/-! ### Principal blocks indexed by sign -/
 
 section Blocks
 
