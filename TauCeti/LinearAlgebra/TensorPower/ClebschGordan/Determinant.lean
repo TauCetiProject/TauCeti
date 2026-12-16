@@ -17,9 +17,6 @@ permutation invariance makes the result invariant in both blocks independently. 
 determinant insertion for the integral Clebsch–Gordan map of
 [Kings–Loeffler–Zerbes, §5.1](https://arxiv.org/abs/1501.03289v2), using the ordered
 wedge convention of the construction at the start of that section.
-
-The ambient single-block permutation sum follows the earlier construction in
-[Tau Ceti PR #59335](https://github.com/TauCetiProject/TauCeti/pull/59335).
 -/
 
 public section

@@ -25,7 +25,7 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
 ## Main definitions
 
 * `exteriorPower.antisymmetrizeTwo`: antisymmetrization from the exterior square to the binary
-  tensor square, following [Tau Ceti PR #59335](https://github.com/TauCetiProject/TauCeti/pull/59335).
+  tensor square.
 * `exteriorPower.wedgeTwo`: the projection from the binary tensor square to the exterior square.
 * `LinearMap.IsAlt.exteriorSquareEquiv`: the isomorphism `⋀²M ≃ N` induced by an alternating
   bilinear map carrying the ordered pairs of a basis of `M` to a basis of `N`.

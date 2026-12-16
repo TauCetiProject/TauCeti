@@ -327,8 +327,7 @@ private theorem exists_leftInverse_symmetricTensors_subtype_of_free (d : ℕ)
 end Free
 
 open TensorPower in
-/-- The inclusion of symmetric tensors of a projective module splits over the base ring.
-Transport the free splitting along a retraction onto the module. -/
+/-- The inclusion of symmetric tensors of a projective module splits over the base ring. -/
 theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
     [Module.Projective R M] :
     ∃ r : (⨂[R]^d M) →ₗ[R] symmetricTensors R M d,
