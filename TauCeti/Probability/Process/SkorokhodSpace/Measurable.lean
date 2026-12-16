@@ -7,38 +7,48 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
-import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Topology.Separation.PerfectlyNormal
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
-import TauCeti.Topology.Instances.NNReal.Dyadic.Grid
+import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.IsLUB
 
 /-!
 # Measurable functionals of càdlàg paths
 
+These measurability results let users evaluate a random càdlàg path at a measurable random time,
+including taking its left limit at that time. For an ordered state space, the supremum result also
+makes the running maximum of a random path measurable at each fixed time.
+
 Fixed-time evaluation, joint evaluation in path and time, and the left-limit functional are Borel
-measurable on half-line càdlàg paths with their J1 topology. For real paths, `sSup (x '' J)` is
-measurable for every set of times `J`; Mathlib's `sSup` is zero for an empty image or one
-unbounded above. These results need no separability or completeness of the state space.
+measurable on half-line càdlàg paths with their J1 topology. For ordered paths, `sSup (x '' J)` is
+measurable for every set of times `J`; conditionally complete orders use `sSup ∅` for an empty image
+or one unbounded above (zero in the real case). Evaluation and left limits need no separability or
+completeness of the state space.
 
 ## Main declarations
 
 * `TauCeti.Cadlag.measurable_eval`: measurability of evaluation at a fixed time.
 * `TauCeti.Cadlag.measurable_eval₂`: joint measurability of path and time evaluation.
-* `TauCeti.Cadlag.measurable_leftLim`: measurability of the left-limit functional.
-* `TauCeti.Cadlag.measurable_sSup_image`: measurability of arbitrary suprema of real paths.
+* `TauCeti.Cadlag.measurable_leftLim₂`: joint measurability of the left limit in path and time.
+* `TauCeti.Cadlag.measurable_leftLim`: measurability of the left-limit functional at a fixed time.
+* `TauCeti.Cadlag.measurable_sSup_image`: measurability of arbitrary suprema of ordered paths.
 
 ## Implementation notes
 
 Fixed-time evaluation is recovered from Ethier–Kurtz's right-hand time averages (7.2),
 `ε⁻¹ ∫_t^{t+ε} f(x(s)) ds` for bounded continuous real test functions, adapting Mathlib's
 limit-of-measurable argument `measurable_of_tendsto_metrizable'`. Their limit comes from Tau
-Ceti's `intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`.
-Joint evaluation uses right dyadic approximations and left limits use the leftward neighborhood
-filter. Suprema use Mathlib's `exists_countable_subset_mem_closure_inter_Ici`, as in
+Ceti's `intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`, with right continuity transported
+through nonnegative-time truncation by `IsRightContinuous.comp_monotone`.
+Joint evaluation samples stopped values at Tau Ceti's dyadic ceilings `dyadicCeilTime` and uses
+`tendsto_stoppedValue_dyadicCeilTime`; left limits use evaluations at `t - 1 / (n + 1)`. Suprema use
+Mathlib's `exists_countable_subset_mem_closure_inter_Ici`, as in
 `IsRightContinuousOn.separableSpace_image`, to choose a countable subset whose rightward closure
-contains every time in `J`.
+contains every time in `J`, and Tau Ceti's `csSup_eq_of_subset_of_subset_closure` to compare the two
+suprema.
 
 ## References
 
@@ -94,13 +104,10 @@ private theorem tendsto_rightAverage [TopologicalSpace E]
   have hmeas : StronglyMeasurableAtFilter (fun u : ℝ ↦ f (x u.toNNReal))
       (𝓝[>] (t : ℝ)) volume :=
     (measurable_time_comp f x).stronglyMeasurable.stronglyMeasurableAtFilter
-  have hg : ContinuousWithinAt (fun u : ℝ ↦ f (x u.toNNReal)) (Ioi (t : ℝ)) (t : ℝ) :=
-    ContinuousWithinAt.comp_of_eq (g := fun t : ℝ≥0 ↦ f (x t))
-      (continuousWithinAt_Ioi_iff_Ici.mp
-        (x.isCadlag.isRightContinuous.continuous_comp f.continuous t))
-      continuous_real_toNNReal.continuousWithinAt (fun _ hu ↦ Set.mem_Ici.2 (by
-        simpa only [Real.toNNReal_coe] using
-          Real.toNNReal_le_toNNReal (Set.mem_Ioi.1 hu).le)) Real.toNNReal_coe
+  have hg : ContinuousWithinAt (fun u : ℝ ↦ f (x u.toNNReal)) (Ioi (t : ℝ)) (t : ℝ) := by
+    simpa only [Function.comp_def, Real.toNNReal_coe] using
+      ((IsRightContinuous.comp_monotone x.isCadlag.isRightContinuous Real.toNNReal_monotone
+        continuous_real_toNNReal).continuous_comp f.continuous (t : ℝ))
   simpa only [Real.toNNReal_coe] using
     TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT hmeas hg
 
@@ -124,82 +131,80 @@ theorem measurable_eval [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E
     · rw [tendsto_pi_nhds]
       exact fun x ↦ tendsto_rightAverage f x t
   rw [hC]
-  have hpre : (fun x : Cadlag E ↦ x t) ⁻¹' (g ⁻¹' {0}) =
-      (fun x : Cadlag E ↦ f (x t)) ⁻¹' {0} := by
-    ext x
-    simp only [mem_preimage, mem_singleton_iff, f,
-      BoundedContinuousFunction.coe_ofNormedAddCommGroup]
-  rw [hpre]
+  -- The preimages agree because `f` is `g` as a bounded continuous function.
+  change MeasurableSet ((fun x : Cadlag E ↦ f (x t)) ⁻¹' {0})
   exact hm (measurableSet_singleton 0)
-
-/-- Evaluation at the upward level-`n` dyadic time is measurable in path and time. -/
-private theorem measurable_eval_rightDyadic [PseudoEMetricSpace E] [MeasurableSpace E]
-    [BorelSpace E] (n : ℕ) : Measurable fun p : Cadlag E × ℝ≥0 ↦
-      p.1 (dyadicNNRat n (⌊(p.2 : ℝ) * 2 ^ n⌋₊ + 1)) := by
-  apply Measurable.eval_index
-    (g := fun (p : Cadlag E × ℝ≥0) (k : ℕ) ↦ p.1 (dyadicNNRat n (k + 1)))
-    (f := fun p : Cadlag E × ℝ≥0 ↦ ⌊(p.2 : ℝ) * 2 ^ n⌋₊)
-  · exact Measurable.of_eval fun k ↦ (measurable_eval _).comp measurable_fst
-  · exact ((measurable_coe_nnreal_real.mul_const _).nat_floor).comp measurable_snd
 
 /-- Evaluation is jointly Borel measurable in a càdlàg path and a time. -/
 theorem measurable_eval₂ [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E] :
     Measurable fun p : Cadlag E × ℝ≥0 ↦ p.1 p.2 := by
-  have ht (t : ℝ≥0) : Tendsto
-      (fun n ↦ (dyadicNNRat n (⌊(t : ℝ) * 2 ^ n⌋₊ + 1) : ℝ≥0)) atTop (𝓝[>] t) := by
-    have hzero : Tendsto (fun n : ℕ ↦ (2 : ℝ≥0)⁻¹ ^ n) atTop (𝓝 0) :=
-      NNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
-    refine tendsto_nhdsWithin_iff.mpr ⟨?_, Eventually.of_forall fun n ↦
-      lt_coe_dyadicNNRat_floor_add_one n t⟩
-    apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (by simpa only [add_zero] using tendsto_const_nhds.add hzero)
-    · exact Eventually.of_forall fun n ↦ (lt_coe_dyadicNNRat_floor_add_one n t).le
-    · exact Eventually.of_forall fun n ↦ by
-        simpa only [inv_pow] using tsub_le_iff_left.mp
-          (coe_dyadicNNRat_floor_add_one_sub_le n t)
+  let X : ℝ≥0 → (Cadlag E × ℝ≥0) → E := fun s p ↦ p.1 s
+  let τ : (Cadlag E × ℝ≥0) → WithTop ℝ≥0 := fun p ↦ p.2
+  have hX (s : ℝ≥0) : Measurable (X s) := (measurable_eval s).comp measurable_fst
+  have hτ : Measurable τ := measurable_snd.withTop_coe
   apply measurable_of_tendsto_metrizable
-    (f := fun n p ↦ p.1 (dyadicNNRat n (⌊(p.2 : ℝ) * 2 ^ n⌋₊ + 1)))
-  · exact measurable_eval_rightDyadic
+    (f := fun n ↦ stoppedValue X (fun p ↦ dyadicCeilTime n (τ p)))
+  · intro n
+    exact measurable_stoppedValue_of_countable_range hX
+      ((monotone_dyadicCeilTime n).measurable.comp hτ)
+      (countable_range_dyadicCeilTime τ n)
   · rw [tendsto_pi_nhds]
     rintro ⟨x, t⟩
-    exact (x.isCadlag.isRightContinuous t).tendsto.comp (ht t)
+    have hrc : ContinuousWithinAt (fun s ↦ X s (x, t))
+        (Ici (τ (x, t)).untopA) (τ (x, t)).untopA :=
+      continuousWithinAt_Ioi_iff_Ici.mp (x.isCadlag.isRightContinuous t)
+    have hval : stoppedValue X τ (x, t) = x t := stoppedValue_of_eq (by rfl)
+    simpa only [hval] using
+      tendsto_stoppedValue_dyadicCeilTime X τ (x, t) WithTop.coe_ne_top hrc
+
+/-- Taking the left limit jointly in a càdlàg path and a time is Borel measurable for the J1
+topology. -/
+theorem measurable_leftLim₂ [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E] :
+    Measurable fun p : Cadlag E × ℝ≥0 ↦ Function.leftLim p.1 p.2 := by
+  have hε : Tendsto (fun n : ℕ ↦ (1 / (n + 1) : ℝ≥0)) atTop (𝓝 0) := by
+    rw [← NNReal.tendsto_coe]
+    convert (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)) using 1 <;> simp
+  apply measurable_of_tendsto_metrizable
+    (f := fun n (p : Cadlag E × ℝ≥0) ↦ p.1 (p.2 - 1 / (n + 1)))
+  · intro n
+    exact measurable_eval₂.comp (measurable_fst.prodMk (measurable_snd.sub measurable_const))
+  · rw [tendsto_pi_nhds]
+    rintro ⟨x, t⟩
+    have htlim : Tendsto (fun n : ℕ ↦ t - 1 / (n + 1)) atTop (𝓝 t) := by
+      have hsub : Tendsto (fun ε : ℝ≥0 ↦ t - ε) (𝓝 0) (𝓝 (t - 0)) :=
+        (continuous_const.sub continuous_id).tendsto 0
+      simpa only [Function.comp_def, tsub_zero] using hsub.comp hε
+    by_cases ht : t = 0
+    · subst t
+      simpa [leftLim_eq_of_isBot isBot_zero] using
+        (tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ x 0) atTop (𝓝 (x 0)))
+    · apply (x.isCadlag.tendsto_nhdsLT_leftLim t).comp
+      rw [tendsto_nhdsWithin_iff]
+      refine ⟨htlim, Eventually.of_forall fun n ↦
+        tsub_lt_self (pos_of_ne_zero ht) (by positivity)⟩
 
 /-- Taking the left limit at a fixed time is Borel measurable for the J1 topology. -/
 theorem measurable_leftLim [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E]
-    (t : ℝ≥0) : Measurable fun x : Cadlag E ↦ Function.leftLim x t := by
-  by_cases ht : t = 0
-  · subst t
-    simpa [leftLim_eq_of_isBot isBot_zero] using (measurable_eval (E := E) 0)
-  let _ : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, pos_of_ne_zero ht⟩
-  apply measurable_of_tendsto_metrizable' (𝓝[<] t) fun s ↦ measurable_eval s
-  rw [tendsto_pi_nhds]
-  exact fun x ↦ x.isCadlag.tendsto_nhdsLT_leftLim t
+    (t : ℝ≥0) : Measurable fun x : Cadlag E ↦ Function.leftLim x t :=
+  measurable_leftLim₂.comp (measurable_id.prodMk measurable_const)
 
-/-- For every set of times `J`, `x ↦ sSup (x '' J)` is Borel measurable on real càdlàg paths.
+/-- For every set of times `J`, `x ↦ sSup (x '' J)` is Borel measurable on ordered càdlàg paths.
 It is the supremum of `x` over `J` when `J` is nonempty and `x` is bounded above on `J`;
-Mathlib's `sSup` is `0` for an empty image or one unbounded above. -/
-theorem measurable_sSup_image (J : Set ℝ≥0) : Measurable fun x : Cadlag ℝ ↦ sSup (x '' J) := by
+conditional completeness uses `sSup ∅` for an empty image or one unbounded above
+(so `0` for `ℝ`). -/
+theorem measurable_sSup_image [PseudoEMetricSpace E] [ConditionallyCompleteLinearOrder E]
+    [OrderTopology E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    (J : Set ℝ≥0) : Measurable fun x : Cadlag E ↦ sSup (x '' J) := by
   obtain ⟨D, hDJ, hDc, hJD⟩ := exists_countable_subset_mem_closure_inter_Ici J
-  have hclosure (x : Cadlag ℝ) : x '' J ⊆ closure (x '' D) := by
+  have hclosure (x : Cadlag E) : x '' J ⊆ closure (x '' D) := by
     rintro _ ⟨s, hsJ, rfl⟩
     have hxIci : ContinuousWithinAt x (Ici s) s :=
       continuousWithinAt_Ioi_iff_Ici.mp (x.isCadlag.isRightContinuous s)
     have hm : x s ∈ closure (x '' (D ∩ Ici s)) :=
       (hxIci.mono inter_subset_right).mem_closure_image (hJD s hsJ)
     exact closure_mono (image_mono inter_subset_left) hm
-  have heq (x : Cadlag ℝ) : sSup (x '' J) = sSup (x '' D) := by
-    have hsub : x '' D ⊆ x '' J := image_mono hDJ
-    by_cases hne : (x '' D).Nonempty
-    · by_cases hb : BddAbove (x '' D)
-      · exact ((isLUB_iff_of_subset_of_subset_closure hsub (hclosure x)).1
-          (Real.isLUB_sSup hne hb)).sSup_eq
-      · rw [Real.sSup_of_not_bddAbove hb, Real.sSup_of_not_bddAbove]
-        exact fun h ↦ hb (h.mono hsub)
-    · have hDe : x '' D = ∅ := not_nonempty_iff_eq_empty.mp hne
-      have hJe : x '' J = ∅ := eq_empty_iff_forall_notMem.2 fun y hy ↦ by
-        have hc := hclosure x hy
-        simp [hDe] at hc
-      rw [hDe, hJe]
+  have heq (x : Cadlag E) : sSup (x '' J) = sSup (x '' D) :=
+    TauCeti.csSup_eq_of_subset_of_subset_closure (image_mono hDJ) (hclosure x)
   simp_rw [heq]
   exact Measurable.sSup hDc fun s _ ↦ measurable_eval s
 
