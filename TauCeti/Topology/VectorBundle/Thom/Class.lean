@@ -305,8 +305,6 @@ theorem fiberThomPairMap_comp_thomPairIso_hom (he : e.baseSet = Set.univ) (b : B
   simp only [fiberThomPairMap_fst_apply, thomPairIso_hom_fst_apply,
     homeomorphTrivial_apply_eq_continuousLinearEquivAt 𝕜,
     ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply]
-  -- `TotalSpace.mk'` is `TotalSpace.mk` with the fibre made explicit.
-  rfl
 
 end Geometry
 
@@ -345,7 +343,6 @@ theorem thomPairOverIso_hom_fst_apply (v : π F E ⁻¹' W) :
     TopPair.Hom.fst (e.thomPairOverIso R hW).hom v = (⟨v.val.proj, v.property⟩, (e v).2) :=
   e.preimageHomeomorph_apply hW v
 
-@[simp]
 theorem thomPairOverIso_hom_snd_apply (v : (thomPairOver F E W).snd) :
     (TopPair.Hom.snd (e.thomPairOverIso R hW).hom v).val = (⟨v.val.proj, v.property.1⟩, (e v.val).2)
         :=
@@ -357,7 +354,6 @@ theorem thomPairOverIso_inv_fst_apply (p : W × F) :
   (e.preimageHomeomorph hW).eq_symm_apply.2
     ((TopPair.proj₁.mapIso (e.thomPairOverIso R hW)).inv_hom_id_apply p)
 
-@[simp]
 theorem thomPairOverIso_inv_snd_apply (p : (prodThomPair W F).snd) :
     (TopPair.Hom.snd (e.thomPairOverIso R hW).inv p).val = (e.preimageHomeomorph hW).symm p.val :=
   (congrArg Subtype.val ((TopPair.Hom.w_apply (e.thomPairOverIso R hW).inv p).trans
@@ -731,7 +727,6 @@ theorem thomPairOverMapOfNeZero_fst_apply (x : (TopPair.ofSubset (Sᶜ : Set (To
 
 omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [∀ b, Module ℝ (E b)] in
-@[simp]
 theorem thomPairOverMapOfNeZero_snd_apply (x : (TopPair.ofSubset (Sᶜ : Set (TopCat.of X))).snd) :
     TopPair.Hom.snd (thomPairOverMapOfNeZero f hfW hS) x =
       ⟨f x.val, hfW x.val, mem_zeroSectionCompl.2 (hS x.val x.property)⟩ :=

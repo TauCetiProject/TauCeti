@@ -34,7 +34,11 @@ admissible functions through their boundary traces:
   holomorphic bounded strip functions with bounded continuous boundary traces `g` (respectively,
   boundary traces in `C₀(ℝ, X₀) × C₀(ℝ, X₁)`). Both satisfy the three-lines bound
   `‖F z‖ ≤ ‖g₀‖ ^ (1 - re z) * ‖g₁‖ ^ re z` (`IsBoundedStripFunction.norm_le_rpow_mul_rpow`,
-  `IsStripFunction.norm_le_rpow_mul_rpow`);
+  `IsStripFunction.norm_le_rpow_mul_rpow`). The values of an admissible function on the boundary
+  lines vanish at infinity (`IsStripFunction.tendsto_apply_mul_I`,
+  `IsStripFunction.tendsto_apply_one_add_mul_I`), so a constant function is admissible only when
+  it is zero (`CompatibleCouple.isStripFunction_const_iff`), although every constant with value in
+  the intersection is a bounded-boundary strip function (`IsBoundedStripFunction.const`);
 * `CompatibleCouple.stripTraces`: the submodule of `C₀(ℝ, X₀) × C₀(ℝ, X₁)` of the boundary
   traces of admissible functions, normed by `max ‖g₀‖ ‖g₁‖`. It is closed when `X₀` and `X₁` are
   complete (`CompatibleCouple.isClosed_stripTraces`), hence then a Banach space;
@@ -253,7 +257,41 @@ theorem eqOn (hF : C.IsStripFunction F g) (hG : C.IsStripFunction G g) :
     EqOn F G (verticalClosedStrip 0 1) :=
   hF.isBoundedStripFunction.eqOn hG.isBoundedStripFunction
 
+/-- **Boundary vanishing on `re z = 0`.** The values `F (t * I)` of an admissible function on the
+line `re z = 0` tend to `0` in the sum space as `|t| → ∞`, since they are the values of its trace
+`g₀ ∈ C₀(ℝ, X₀)`. -/
+theorem tendsto_apply_mul_I (hF : C.IsStripFunction F g) :
+    Tendsto (fun t : ℝ => F (t * I)) (cocompact ℝ) (𝓝 0) := by
+  have h := (C.fstToSum.continuous.tendsto 0).comp (ZeroAtInftyContinuousMapClass.zero_at_infty g.1)
+  rw [map_zero] at h
+  exact h.congr fun t => (hF.apply_mul_I t).symm
+
+/-- **Boundary vanishing on `re z = 1`.** The values `F (1 + t * I)` of an admissible function on
+the line `re z = 1` tend to `0` in the sum space as `|t| → ∞`, since they are the values of its
+trace `g₁ ∈ C₀(ℝ, X₁)`. -/
+theorem tendsto_apply_one_add_mul_I (hF : C.IsStripFunction F g) :
+    Tendsto (fun t : ℝ => F (1 + t * I)) (cocompact ℝ) (𝓝 0) := by
+  have h := (C.sndToSum.continuous.tendsto 0).comp (ZeroAtInftyContinuousMapClass.zero_at_infty g.2)
+  rw [map_zero] at h
+  exact h.congr fun t => (hF.apply_one_add_mul_I t).symm
+
 end IsStripFunction
+
+variable {C} in
+/-- **Constant admissible functions.** A constant function `z ↦ v` on the strip is admissible
+with boundary traces `g` only when `v = 0` and `g = 0`: its values on the boundary lines do not
+vanish at infinity otherwise (`IsStripFunction.tendsto_apply_mul_I`). By contrast, the constant
+function with value in the intersection is a bounded-boundary strip function
+(`IsBoundedStripFunction.const`), whose traces need only be bounded. -/
+@[simp]
+theorem isStripFunction_const_iff {v : C.SumSpace} {g : C₀(ℝ, X₀) × C₀(ℝ, X₁)} :
+    C.IsStripFunction (fun _ => v) g ↔ v = 0 ∧ g = 0 := by
+  refine ⟨fun hF => ?_, fun ⟨hv, hg⟩ => hv ▸ hg ▸ IsStripFunction.zero⟩
+  have hv : v = 0 := tendsto_nhds_unique tendsto_const_nhds hF.tendsto_apply_mul_I
+  refine ⟨hv, Prod.ext (ZeroAtInftyContinuousMap.ext fun t => ?_)
+    (ZeroAtInftyContinuousMap.ext fun t => ?_)⟩
+  · exact C.fstToSum_injective (by simpa [hv] using (hF.apply_mul_I t).symm)
+  · exact C.sndToSum_injective (by simpa [hv] using (hF.apply_one_add_mul_I t).symm)
 
 variable {C} in
 /-- **Gaussian damping of a bounded holomorphic function.** Let `Φ` be holomorphic on the strip,

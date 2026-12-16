@@ -148,4 +148,4 @@ theorem PowerBasis.span_range_basis_eq_restrictScalars_one {R K S E : Type*} [Co
       Algebra.map_top]
   rw [pb.span_range_basis_eq_adjoin hint, ha]
   ext y
-  simp [Submodule.mem_one, IsScalarTower.toAlgHom_apply]
+  simp [Submodule.mem_one]

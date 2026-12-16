@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
 /-!
@@ -17,6 +18,10 @@ exactly when `ξ` is trivial on the ideles fixed by conjugation. The character d
 division map `ideleDivConj`, which is a quotient map (`isQuotientMap_ideleDivConj`); the
 descended character kills the principal norm-one ideles by Hilbert's Theorem 90
 (`exists_ideleDivConj_unitEmbedding_eq`).
+
+Automorphic characters of `U(1)` are unitary: writing a norm-one idele as `y / conj y`, the base
+change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have the same module since
+`y` and `conj y` have the same idele norm.
 
 ## Main definitions
 
@@ -31,12 +36,18 @@ descended character kills the principal norm-one ideles by Hilbert's Theorem 90
   base change from `U(1)` iff it is trivial on the ideles fixed by conjugation.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_ofNormOneHom_iff`: the same for the bundled
   map `ofNormOneHom`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`:
+  automorphic characters of `U(1)` are unitary.
 
 ## Provenance
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), `grh/src/Lib/ClassField/HeckeCharacter/SplittingCharacters.lean`:
-`New.HeckeChar.exists_baseChange_eq` and `New.HeckeChar.exists_baseChange_iff`.
+`New.HeckeChar.exists_baseChange_eq` and `New.HeckeChar.exists_baseChange_iff`. The unitarity of
+automorphic characters of `U(1)`, built into the circle-valued characters of
+`src/Lib/Weil/DualPair/Defs.lean` in the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0),
+is proved here for `ℂˣ`-valued characters.
 
 ## References
 
@@ -63,7 +74,7 @@ def normOneAutomorphicCharacters :
   carrier := {ν | ∀ x : normOneIdeles (maximalRealSubfield E) E,
     x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1}
   mul_mem' {ν ν'} hν hν' x hx := by
-    rw [ContinuousMonoidHom.mul_apply, hν x hx, hν' x hx, mul_one]
+    rw [mul_apply, hν x hx, hν' x hx, mul_one]
   one_mem' _ _ := rfl
   inv_mem' {ν} hν x hx := by simp [hν x hx]
 
@@ -130,6 +141,27 @@ theorem mem_range_ofNormOneHom_iff {ξ : HeckeCharacter E} :
     ξ ∈ Set.range ofNormOneHom ↔
       ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x → ξ (QuotientGroup.mk x) = 1 :=
   Iff.trans ⟨fun ⟨ν, hν⟩ ↦ ⟨ν.val, _, hν⟩, fun ⟨ν, hν, h⟩ ↦ ⟨⟨ν, hν⟩, h⟩⟩ exists_ofNormOne_eq_iff
+
+/-- **Automorphic characters of `U(1)` are unitary**: `|ν(x)| = 1` for every norm-one idele `x`.
+Writing `x = y / conj y`, the base change of `ν` takes the values `ν(x)` at `y` and `ν(x)⁻¹` at
+`conj y`, which have the same module. -/
+@[simp]
+theorem norm_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicCharacters E)
+    (x : normOneIdeles (maximalRealSubfield E) E) : ‖((ν.val x : ℂˣ) : ℂ)‖ = 1 := by
+  obtain ⟨y, rfl⟩ := ideleDivConj_surjective x
+  have h₁ := (ofNormOneHom ν).norm_apply_eq_rpow_shift (QuotientGroup.mk y)
+  have h₂ := (ofNormOneHom ν).norm_apply_eq_rpow_shift (QuotientGroup.mk (complexConj E • y))
+  rw [ofNormOneHom_apply_mk, ideleClassNorm_mk] at h₁ h₂
+  -- The shift at `y` gives `‖ν(x)‖ = ‖y‖^σ`. The shift at `conj y`, where the base change takes the
+  -- value `ν(conj y / y) = ν(x)⁻¹` and `‖conj y‖ = ‖y‖`, gives `‖ν(x)‖⁻¹ = ‖y‖^σ`.
+  have h : ‖((ν.val (ideleDivConj y) : ℂˣ) : ℂ)‖⁻¹ = ‖((ν.val (ideleDivConj y) : ℂˣ) : ℂ)‖ := by
+    rwa [IdeleGroup.ideleDivConj_complexConj_smul, map_inv, Units.val_inv_eq_inv_val, norm_inv,
+      ideleNorm_smul, ← h₁] at h₂
+  -- A positive real `t` with `t⁻¹ = t` satisfies `t * t = 1`, hence `t = 1`.
+  have hpos : 0 < ‖((ν.val (ideleDivConj y) : ℂˣ) : ℂ)‖ := norm_pos_iff.2 (Units.ne_zero _)
+  have hsq := inv_mul_cancel₀ hpos.ne'
+  rw [h] at hsq
+  exact (mul_self_eq_one_iff.1 hsq).resolve_right (neg_one_lt_zero.trans hpos).ne'
 
 end HeckeCharacter
 

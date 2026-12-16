@@ -16,6 +16,9 @@ import Mathlib.Tactic.Abel
 /-!
 # Directional derivatives
 
+If a map on a topological vector space has Fréchet derivative `L` at `x`, its derivative along
+`v` is `L v` (`HasFDerivAt.hasLineDerivAt'`).
+
 For a function `f : 𝕜 → F` of one variable, the directional derivative in the direction `1` is
 the ordinary derivative. This identifies the weak directional derivatives of
 `TauCeti.HasWeakLineDerivOn` on the real line with one-variable derivatives.
@@ -75,6 +78,15 @@ theorem lineDeriv_of_notMem_tsupport {E : Type*} [AddCommGroup E] [Module 𝕜 E
     (notMem_tsupport_iff_eventuallyEq.1 h).comp_tendsto
       (Continuous.tendsto' (by fun_prop) 0 x (by simp))
   rw [lineDeriv, hzero.deriv_eq, deriv_const]
+
+/-- If `f` has Fréchet derivative `L` at `x`, its derivative along `v` is `L v`.
+This extends Mathlib's `HasFDerivAt.hasLineDerivAt` to domains without a norm. -/
+theorem _root_.HasFDerivAt.hasLineDerivAt' {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E] {f : E → F} {L : E →L[𝕜] F}
+    {x : E} (hf : HasFDerivAt f L x) (v : E) : HasLineDerivAt 𝕜 f (L v) x v := by
+  rw [hasLineDerivAt_iff_tendsto_slope_zero]
+  -- In HasFDerivAt.lim, take the reciprocal of the line parameter so its norm tends to infinity.
+  simpa only [inv_inv] using hf.lim v (c := fun t : 𝕜 ↦ t⁻¹) tendsto_norm_inv_nhdsNE_zero_atTop
 
 /-- If `f (x + t • v) = g (c + t)` for every scalar `t` near `0` and `g` has derivative `g'` at `c`,
 then `f` has derivative `g'` at `x` in the direction `v`. -/

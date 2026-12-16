@@ -20,9 +20,10 @@ the zero section and preserves the projection, without a choice of global trivia
 More generally, over a `𝕜`-charted base, scalar multiplication by `𝕜'`-valued maps along a normed
 field extension `𝕜 ⊆ 𝕜'` preserves `C^n` regularity and equips `C^n` sections with compatible
 `Module 𝕜'` and `IsScalarTower 𝕜 𝕜'` instances (`ContMDiffSection.instModuleOfNormedAlgebra`);
-multiplication by a constant of `𝕜'` also preserves differentiability of sections
-(`MDifferentiableAt.const_smul_section`), and multiplying the trivial line bundle by a `C^n`
-section `s`, `r ↦ r • s x`, is a `C^n` bundle map
+multiplication by a differentiable `𝕜'`-valued map preserves differentiability
+(`MDifferentiableAt.smul_totalSpace`), in particular multiplication by a constant of `𝕜'`
+preserves differentiability of sections (`MDifferentiableAt.const_smul_section`); and multiplying
+the trivial line bundle by a `C^n` section `s`, `r ↦ r • s x`, is a `C^n` bundle map
 (`ContMDiffSection.contMDiff_toSpanSingleton_totalSpace`).
 
 For normal bundles, positive rescaling converts unit-radius fibre coordinates to a radius
@@ -92,17 +93,57 @@ theorem ContMDiff.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace F V}
       (fun y => (⟨(g y).proj, a y • (g y).snd⟩ : TotalSpace F V)) :=
   fun x => (ha x).smul_totalSpace (hg x)
 
+/-- Multiplying a bundle-valued map by a scalar-valued map preserves differentiability within a
+set at a point. The base point of the bundle-valued map may vary. -/
+theorem MDifferentiableWithinAt.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace F V}
+    {s : Set M} {x : M} (ha : MDifferentiableWithinAt J 𝓘(𝕜, 𝕜') a s x)
+    (hg : MDifferentiableWithinAt J (I.prod 𝓘(𝕜, F)) g s x) :
+    MDifferentiableWithinAt J (I.prod 𝓘(𝕜, F))
+      (fun y => (⟨(g y).proj, a y • (g y).snd⟩ : TotalSpace F V)) s x := by
+  rw [mdifferentiableWithinAt_totalSpace_iff] at hg ⊢
+  obtain ⟨hb, hv⟩ := hg
+  refine ⟨hb, ?_⟩
+  let e := trivializationAt F V (g x).proj
+  have he : ∀ᶠ y in 𝓝[s] x, (g y).proj ∈ e.baseSet :=
+    hb.continuousWithinAt.preimage_mem_nhdsWithin
+      (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V (g x).proj))
+  refine ((contDiff_smul (𝕜 := 𝕜) (𝕜' := 𝕜') (F := F) (n := 1)).differentiable one_ne_zero
+    _).comp_mdifferentiableWithinAt (ha.prodMk_space hv)
+    |>.congr_of_eventuallyEq ?_ ?_
+  · filter_upwards [he] with y hy
+    exact (e.linear 𝕜' hy).map_smul (a y) (g y).snd
+  · exact (e.linear 𝕜' (mem_baseSet_trivializationAt F V (g x).proj)).map_smul
+      (a x) (g x).snd
+
+/-- Multiplying a bundle-valued map by a scalar-valued map preserves differentiability at a
+point, with the base point of the vector allowed to vary. -/
+theorem MDifferentiableAt.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace F V} {x : M}
+    (ha : MDifferentiableAt J 𝓘(𝕜, 𝕜') a x)
+    (hg : MDifferentiableAt J (I.prod 𝓘(𝕜, F)) g x) :
+    MDifferentiableAt J (I.prod 𝓘(𝕜, F))
+      (fun y => (⟨(g y).proj, a y • (g y).snd⟩ : TotalSpace F V)) x :=
+  mdifferentiableWithinAt_univ.mp
+    (ha.mdifferentiableWithinAt.smul_totalSpace hg.mdifferentiableWithinAt)
+
+/-- Multiplying a bundle-valued map by a scalar-valued map preserves differentiability on a set. -/
+theorem MDifferentiableOn.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace F V} {s : Set M}
+    (ha : MDifferentiableOn J 𝓘(𝕜, 𝕜') a s) (hg : MDifferentiableOn J (I.prod 𝓘(𝕜, F)) g s) :
+    MDifferentiableOn J (I.prod 𝓘(𝕜, F))
+      (fun y => (⟨(g y).proj, a y • (g y).snd⟩ : TotalSpace F V)) s :=
+  fun x hx => (ha x hx).smul_totalSpace (hg x hx)
+
+/-- Multiplying a bundle-valued map by a scalar-valued map preserves differentiability. -/
+theorem MDifferentiable.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace F V}
+    (ha : MDifferentiable J 𝓘(𝕜, 𝕜') a) (hg : MDifferentiable J (I.prod 𝓘(𝕜, F)) g) :
+    MDifferentiable J (I.prod 𝓘(𝕜, F))
+      (fun y => (⟨(g y).proj, a y • (g y).snd⟩ : TotalSpace F V)) :=
+  fun x => (ha x).smul_totalSpace (hg x)
+
 /-- Multiplying a section of a `𝕜'`-linear vector bundle by a constant of `𝕜'` preserves
 differentiability at a point, where differentiability is taken over `𝕜`. -/
 theorem MDifferentiableAt.const_smul_section {σ : Π b, V b} {x : B} (hσ : MDiffAt (T% σ) x)
-    (c : 𝕜') : MDiffAt (T% (c • σ)) x := by
-  rw [mdifferentiableAt_section] at hσ ⊢
-  set e := trivializationAt F V x
-  have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt F V x
-  let L : F →L[𝕜] F := c • ContinuousLinearMap.id 𝕜 F
-  refine (L.mdifferentiableAt.comp x hσ).congr_of_eventuallyEq ?_
-  filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-  exact (e.linear 𝕜' hy).map_smul c (σ y)
+    (c : 𝕜') : MDiffAt (T% (c • σ)) x :=
+  mdifferentiableAt_const.smul_totalSpace hσ
 
 namespace TauCeti
 

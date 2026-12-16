@@ -43,6 +43,8 @@ finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and ot
 
 ## Main results
 
+* `Module.Basis.sum_repr_mul_apply`: a functional is the sum of the coordinates times its values
+  at the basis vectors.
 * `Module.Basis.dualBasis_dualBasis`: the double dual basis is the evaluation image of the basis.
 * `LinearMap.dualMap_dualBasis_castAdd_eq_natAdd`: a dual map sends blocks of dual bases of
   adapted bases to blocks of dual bases.
@@ -77,6 +79,13 @@ theorem oppositeDualEquiv_apply (b : Basis ι R M) (φ : Module.Dual R M) (i : �
 theorem oppositeDualEquiv_symm_apply_self (b : Basis ι R M) (v : ι → Rᵐᵒᵖ) (i : ι) :
     b.oppositeDualEquiv.symm v (b i) = (v i).unop := by
   simp [oppositeDualEquiv]
+
+/-- The value of a functional at `x` is the sum of the coordinates of `x` in a finite basis times
+the values of the functional at the basis vectors. -/
+theorem sum_repr_mul_apply [Fintype ι] (b : Basis ι R M) (f : M →ₗ[R] R) (x : M) :
+    ∑ i, b.repr x i * f (b i) = f x := by
+  conv_rhs => rw [← b.sum_repr x]
+  simp only [map_sum, map_smul, smul_eq_mul]
 
 section DualBasis
 

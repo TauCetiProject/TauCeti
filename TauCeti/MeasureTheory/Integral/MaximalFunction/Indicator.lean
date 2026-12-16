@@ -388,7 +388,8 @@ theorem memLp_maximalFunction_indicator_Icc_iff (hab : a < b) {p : ℝ≥0∞} (
   have key : 1 < p.toReal ↔ 1 < p := by
     rw [← ENNReal.toReal_one]
     exact ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hp_top hmeas.aestronglyMeasurable,
+  rw [memLp_iff_eLpNorm_of_ne_zero hp,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hp_top hmeas.aestronglyMeasurable,
     ENNReal.rpow_lt_top_iff_of_pos (by simp [ENNReal.toReal_pos hp hp_top])]
   simp only [eNorm_eq_self]
   rcases lt_or_ge 1 p.toReal with h | h

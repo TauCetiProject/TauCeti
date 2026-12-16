@@ -31,7 +31,9 @@ represented by an honest function `U → ℂ`, normalized as follows
 least `-D x`, at the points where `D x ≤ 0` it is holomorphic, and at the finitely many points
 where `D x > 0` its value is `0`. Values are pinned at every point, so a section is determined by
 the meromorphic function it represents: two sections agreeing outside a closed discrete set are
-equal (`TauCeti.RiemannSurface.eq_of_eventuallyEq_codiscrete`). (That every meromorphic function
+equal (`TauCeti.RiemannSurface.eq_of_eventuallyEq_codiscrete`), and so are two sections agreeing
+on a punctured neighbourhood of every point (`TauCeti.RiemannSurface.divisorSections_ext_nhdsNE`).
+(That every meromorphic function
 with divisor at least `-D` on `U` has such a normalized representative is not proved in this
 file.) The normalization does not depend
 on the function, so these functions form a complex vector space under the pointwise operations, and
@@ -334,6 +336,13 @@ theorem eq_of_eventuallyEq_codiscrete {U : Opens X} {f g : U → ℂ}
       ((hcont hg₁ eg).tendsto.mono_left nhdsWithin_le_nhds)
       ((eventuallyEq_codiscreteWithin_iff_forall_eventually_nhdsNE.1 h x (mem_univ _)).mono
         fun y hy ↦ hy (mem_univ y))
+
+/-- Two sections of `𝒪_D` over `U` which agree on a punctured neighbourhood of every point of `U`
+are equal. -/
+theorem divisorSections_ext_nhdsNE {U : Opens X} {f g : divisorSections D U}
+    (h : ∀ x : U, ∀ᶠ y in 𝓝[≠] x, f.val y = g.val y) : f = g :=
+  Subtype.ext (eq_of_eventuallyEq_codiscrete f.property g.property
+    (eventually_codiscrete_iff_forall_eventually_nhdsNE.2 h))
 
 /-- On an open set disjoint from the support of `D`, the sections of `𝒪_D` are the holomorphic
 functions. -/

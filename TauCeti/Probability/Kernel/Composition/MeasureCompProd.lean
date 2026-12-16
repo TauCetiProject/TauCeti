@@ -38,6 +38,8 @@ kernel masses of the vertical sections.
   its input back along `f` pushes the composition-product forward along `Prod.map id g`.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
   composition-product to `s ×ˢ univ`.
+* `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
+  `μ {a}` times the row `κ a` on the fibre over `a`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
@@ -49,6 +51,9 @@ kernel masses of the vertical sections.
   `(x, y)` the mass `μ {x} κ x {y}`, and a rectangle the sum of these masses over its pairs.
 * `MeasureTheory.Measure.ae_compProd_measure_singleton_ne_zero` — on a countable space with
   measurable singletons, `μ ⊗ₘ κ`-almost every `(x, z)` has `κ x {z} ≠ 0`.
+* `MeasureTheory.Measure.ae_compProd_of_ae_eq_dirac` — if `κ a = Measure.dirac (f a)` for
+  `μ`-almost every `a` and `f` has countable range into a space with measurable singletons, then
+  `μ ⊗ₘ κ`-almost every pair lies on the graph of `f`.
 * `ProbabilityTheory.Kernel.fst_const` — the first marginal of a constant kernel is the constant
   kernel of the first marginal.
 * `ProbabilityTheory.Kernel.const_compProd_prodMkLeft` and
@@ -182,6 +187,13 @@ theorem compProd_restrict_left (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
   rw [compProd, compProd, ← Kernel.restrict_const hs, ← Kernel.restrict_apply _ (hs.prod .univ),
     Kernel.compProd_restrict_left]
 
+/-- Restricting the base of a composition-product to a point `a` leaves the row `κ a` on the fibre
+over `a`, weighted by the mass `μ {a}`. -/
+theorem restrict_singleton_compProd (μ : Measure W) (a : W)
+    (κ : Kernel W Z) [IsSFiniteKernel κ] :
+    μ.restrict {a} ⊗ₘ κ = μ {a} • (κ a).map (Prod.mk a) := by
+  rw [restrict_singleton, compProd_smul_left, dirac_compProd]
+
 /-- Restricting a composition-product `μ ⊗ₘ κ` to a measurable set `A` and projecting onto the
 first coordinate weights the base measure `μ` by the kernel masses of the sections of `A`.
 This generalizes the product-measure identity `map_fst_restrict_prod_eq_withDensity` to
@@ -231,6 +243,26 @@ theorem ae_compProd_measure_singleton_ne_zero [Countable Z] [MeasurableSingleton
   refine ae_compProd_of_ae_ae ?_ (ae_of_all _ fun _ ↦ ae_iff_of_countable.2 fun _ ↦ id)
   exact (measurableSet_eq_fun (measurable_from_prod_countable_left fun z ↦
     κ.measurable_coe (measurableSet_singleton z)) measurable_const).compl
+
+/-- If a kernel `κ` agrees `μ`-almost everywhere with `Measure.dirac (f a)` for a function `f`
+with countable range into a space with measurable singletons, then almost every pair drawn from
+`μ ⊗ₘ κ` lies on the graph of `f`. -/
+theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
+    {μ : Measure W} {κ : Kernel W Z} {f : W → Z} (hf : (Set.range f).Countable)
+    (hκ : ∀ᵐ a ∂μ, κ a = Measure.dirac (f a)) :
+    ∀ᵐ x ∂(μ ⊗ₘ κ), x.2 = f x.1 := by
+  -- Test each possible output separately, since the graph of f need not be measurable.
+  have h : ∀ᵐ x ∂(μ ⊗ₘ κ), ∀ z ∈ Set.range f, κ x.1 {z} = 1 → x.2 = z := by
+    refine (ae_ball_iff hf).2 fun z _ ↦ ae_compProd_of_ae_ae ?_ ?_
+    · exact MeasurableSet.imp
+        (((κ.measurable_coe (measurableSet_singleton z)).comp measurable_fst)
+          (measurableSet_singleton 1))
+        (measurable_snd (measurableSet_singleton z))
+    filter_upwards [hκ] with w hw
+    rw [hw, ae_dirac_eq, Filter.eventually_pure]
+    simp [Set.indicator_eq_one_iff_mem]
+  filter_upwards [h, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with x hx hκx
+  exact hx _ (Set.mem_range_self x.1) (by simp [hκx])
 
 end MeasureTheory.Measure
 

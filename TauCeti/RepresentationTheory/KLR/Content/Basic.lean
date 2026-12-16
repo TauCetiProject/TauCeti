@@ -61,6 +61,15 @@ theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} :
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
 
+/-- The constant sequence has content `nα_c`. -/
+@[simp]
+theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c n := by
+  ext d
+  by_cases h : c = d
+  · subst d
+    simp [content_apply]
+  · simp [content_apply, h, Ne.symm h]
+
 /-- The colours occurring in a sequence form the support of its content. -/
 @[simp]
 theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.image i := by
@@ -68,6 +77,31 @@ theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.im
   rw [Finsupp.mem_support_iff, content_apply, ← Nat.pos_iff_ne_zero, Finset.card_pos,
     Finset.filter_nonempty_iff]
   simp
+
+/-- A sequence whose content is a multiple of `α_c` has all its entries equal to `c`. -/
+theorem apply_eq_of_content_eq_single {i : Fin n → I} {c : I} {m : ℕ}
+    (h : content i = Finsupp.single c m) (r : Fin n) : i r = c := by
+  have hr : i r ∈ (content i).support := by simp
+  rw [h] at hr
+  exact Finset.mem_singleton.1 (Finsupp.support_single_subset hr)
+
+/-- A sequence has content `nα_c` exactly when all its entries are `c`, including when
+there are no strands. -/
+@[simp]
+theorem content_eq_single_iff (i : Fin n → I) (c : I) :
+    content i = Finsupp.single c n ↔ i = fun _ => c := by
+  refine ⟨fun h ↦ funext (apply_eq_of_content_eq_single h), ?_⟩
+  rintro rfl
+  exact content_const c
+
+/-- Every sequence of content `mα_c + pα_c` starts with one of content `mα_c`. -/
+theorem content_castAdd_eq_single (c : I) (m p : ℕ)
+    (j : Fin ((Finsupp.single c m).degree + (Finsupp.single c p).degree) → I)
+    (hj : content j = Finsupp.single c m + Finsupp.single c p) :
+    content (fun r : Fin (Finsupp.single c m).degree ↦ j (Fin.castAdd _ r)) =
+      Finsupp.single c m := by
+  rw [← Finsupp.single_add] at hj
+  simp only [apply_eq_of_content_eq_single hj, content_const, Finsupp.degree_single]
 
 /-- The content of a sequence of length `n` has height `n`. -/
 @[simp]
@@ -101,17 +135,81 @@ theorem content_append {I : Type*} [DecidableEq I] {n m : ℕ}
   rw [Fin.sum_univ_add]
   simp
 
+/-- The content of a block of `p + q` consecutive positions is the sum of the contents of its
+first `p` and last `q` positions. -/
+theorem content_block_add {N : ℕ} (l : Fin N → I) (a p q : ℕ) (h : a + (p + q) ≤ N) :
+    content (fun r : Fin (p + q) ↦ l ⟨a + r, by omega⟩) =
+      content (fun r : Fin p ↦ l ⟨a + r, by omega⟩) +
+        content (fun r : Fin q ↦ l ⟨a + p + r, by omega⟩) := by
+  rw [← content_append]
+  congr 1
+  rw [← Fin.append_castAdd_natAdd (f := fun r : Fin (p + q) ↦ l ⟨a + r, by omega⟩)]
+  simp [Nat.add_assoc]
+
+/-- The block conditions behind the transitivity of restriction: a sequence has contents `β`, `ν`
+on its first two blocks and `β + ν`, `μ` on the first `n₁ + n₂` and last `n₃` positions exactly
+when it has contents `β`, `ν + μ`, provided every sequence of content `ν + μ` starts with one of
+content `ν`. -/
+theorem content_blocks_iff {n₁ n₂ n₃ : ℕ} (β ν μ : I →₀ ℕ)
+    (hνμ : ∀ j : Fin (n₂ + n₃) → I, content j = ν + μ →
+      content (fun r : Fin n₂ ↦ j (Fin.castAdd n₃ r)) = ν) (l : Fin (n₁ + n₂ + n₃) → I) :
+    ((content (fun r : Fin n₁ ↦ l ⟨r, by omega⟩) = β ∧
+        content (fun r : Fin n₂ ↦ l ⟨n₁ + r, by omega⟩) = ν) ∧
+      (content (fun r : Fin (n₁ + n₂) ↦ l ⟨r, by omega⟩) = β + ν ∧
+        content (fun r : Fin n₃ ↦ l ⟨n₁ + n₂ + r, by omega⟩) = μ)) ↔
+      content (fun r : Fin n₁ ↦ l ⟨r, by omega⟩) = β ∧
+        content (fun r : Fin (n₂ + n₃) ↦ l ⟨n₁ + r, by omega⟩) = ν + μ := by
+  have h12 := content_block_add l 0 n₁ n₂ (by omega)
+  have h23 := content_block_add l n₁ n₂ n₃ (by omega)
+  simp only [Nat.zero_add] at h12
+  rw [h12, h23]
+  constructor
+  · rintro ⟨⟨hβ, hν⟩, -, hμ⟩
+    exact ⟨hβ, by rw [hν, hμ]⟩
+  · rintro ⟨hβ, hνμ'⟩
+    have hν : content (fun r : Fin n₂ ↦ l ⟨n₁ + r, by omega⟩) = ν := by
+      have := hνμ _ (h23 ▸ hνμ')
+      simpa using this
+    refine ⟨⟨hβ, hν⟩, by rw [hβ, hν], ?_⟩
+    rw [hν] at hνμ'
+    exact add_left_cancel hνμ'
+
 /-- Permuting the positions of a sequence does not change its content. -/
 @[simp]
 theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     content (i ∘ w) = content i := by
   rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+/-- Composing a colour sequence with a map of colours pushes its content forward. -/
+theorem content_comp (g : I → J) (i : Fin n → I) :
+    content (g ∘ i) = (content i).mapDomain g := by
+  apply Multiset.toFinsupp.symm.injective
+  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
+    Multiset.toFinsupp_toMultiset, Multiset.map_map]
+
+/-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
+theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
+    content (f ∘ i) = (content i).embDomain f := by
+  rw [Finsupp.embDomain_eq_mapDomain, content_comp]
+
 /-- Relabelling the colours of a sequence relabels its content. -/
 theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
     content (σ ∘ i) = (content i).equivMapDomain σ := by
-  ext c
-  simp [content_apply, ← Equiv.eq_symm_apply]
+  rw [Finsupp.equivMapDomain_eq_mapDomain, content_comp]
+
+/-- A sequence whose content is pushed forward along an embedding of colours factors through the
+embedding, by a sequence of the original content. -/
+theorem exists_comp_eq_of_content_eq_embDomain (f : J ↪ I) {i : Fin n → I} {ν : J →₀ ℕ}
+    (h : content i = ν.embDomain f) : ∃ j : Fin n → J, f ∘ j = i ∧ content j = ν := by
+  have hr : Set.range i ⊆ Set.range f := by
+    rintro _ ⟨r, rfl⟩
+    apply Finset.coe_map_subset_range f ν.support
+    rw [← Finsupp.support_embDomain, ← h, support_content]
+    exact Finset.mem_image_of_mem i (Finset.mem_univ r)
+  obtain ⟨j, hj⟩ := Set.range_subset_range_iff_exists_comp.mp hr
+  have hfj := hj.symm
+  refine ⟨j, hfj, Finsupp.embDomain_injective f ?_⟩
+  rw [← content_comp_embedding, hfj, h]
 
 end Content
 
@@ -134,6 +232,22 @@ def contentIdempotent (ν : I →₀ ℕ) : QuiverHeckeAlgebra P n :=
 
 theorem contentIdempotent_def (ν : I →₀ ℕ) :
     contentIdempotent (P := P) (n := n) ν = ∑ i with content i = ν, e i := (rfl)
+
+/-- The content idempotent at `nα_c` is the idempotent of the constant sequence. -/
+@[simp]
+theorem contentIdempotent_single (c : I) :
+    contentIdempotent (P := P) (n := n) (Finsupp.single c n) = e (fun _ => c) := by
+  classical
+  simp only [contentIdempotent_def, content_eq_single_iff]
+  rw [Finset.sum_eq_single (fun _ => c)] <;> simp_all
+
+/-- The content idempotent of `mα_c` on `n` strands is the idempotent of the constant sequence
+when `m = n`. This applies with `n` the height `(Finsupp.single c m).degree` of `mα_c`, the strand
+count of the fixed-content algebra `R(mα_c)`. -/
+theorem contentIdempotent_single_of_eq (c : I) {m : ℕ} (h : m = n) :
+    contentIdempotent (P := P) (n := n) (Finsupp.single c m) = e (fun _ => c) := by
+  subst h
+  exact contentIdempotent_single c
 
 /-- `e(ν) e(i)` is `e(i)` when `i` has content `ν`, and zero otherwise. -/
 @[simp]

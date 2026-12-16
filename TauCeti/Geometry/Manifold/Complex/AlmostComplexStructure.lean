@@ -73,8 +73,11 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 * `TauCeti.isPseudoholomorphic_ofComplexManifold_subtype_val`,
   `TauCeti.isPseudoholomorphic_ofComplexManifold_inclusion`: inclusions of open subsets are
   pseudoholomorphic.
-* `TauCeti.isPseudoholomorphic_equivRealProdCLM`: the identification of `ℂ` with the standard
-  complex line `ℝ × ℝ` is pseudoholomorphic.
+* `TauCeti.isPseudoholomorphic_equivRealProdCLM`,
+  `TauCeti.isPseudoholomorphic_equivRealProdCLM_symm`: the identification of `ℂ` with the
+  standard complex line `ℝ × ℝ` and its inverse are pseudoholomorphic.
+* `TauCeti.isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp`: a map `w` to the
+  standard complex line `ℝ × ℝ` is pseudoholomorphic exactly when `w₁ + i w₂` is holomorphic.
 * `TauCeti.mfderiv_symm_apply_I_of_mem_maximalAtlas`: for a holomorphic chart of a complex curve,
   the coordinate vector `∂ₜ` is `j ∂ₛ`.
 * `TauCeti.mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas`: the inverse of a
@@ -432,6 +435,39 @@ theorem isPseudoholomorphic_equivRealProdCLM :
         ext <;> simp
       exact h₃ v
 
+/-- The identification `(a, b) ↦ a + i b` of `ℝ × ℝ` with `ℂ`, the inverse of
+`Complex.equivRealProdCLM`, is pseudoholomorphic from the standard structure `(a, b) ↦ (-b, a)` of
+`ℝ × ℝ` to the complex structure of `ℂ`. -/
+theorem isPseudoholomorphic_equivRealProdCLM_symm :
+    IsPseudoholomorphic (AlmostComplexStructure.product ℝ).constSmooth (ofComplexManifold ℂ ℂ)
+      Complex.equivRealProdCLM.symm := isPseudoholomorphic_iff.2 fun z ↦
+  isPseudoholomorphicAt_of_hasMFDerivAt
+    (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).hasMFDerivAt fun v ↦ by
+      -- As in `isPseudoholomorphic_equivRealProdCLM`, the structures act on the model spaces
+      -- `ℝ × ℝ` and `ℂ`, and the coordinate identity `h₃` is stated there.
+      have h₁ := AlmostComplexStructure.constSmooth_apply (AlmostComplexStructure.product ℝ) z v
+      have h₂ := SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ) (M := ℂ)
+        (Complex.equivRealProdCLM.symm z) (Complex.equivRealProdCLM.symm v)
+      beta_reduce at h₁ h₂ ⊢
+      rw [h₁]
+      refine Eq.trans ?_ h₂.symm
+      have h₃ (w : ℝ × ℝ) : Complex.equivRealProdCLM.symm (AlmostComplexStructure.product ℝ w) =
+          Complex.I • Complex.equivRealProdCLM.symm w := by
+        apply Complex.ext <;> simp
+      exact h₃ v
+
+/-- A map `w` from a complex manifold to the plane `ℝ × ℝ` with its standard structure
+`(a, b) ↦ (-b, a)` is pseudoholomorphic exactly when `x ↦ w₁ x + i w₂ x` is holomorphic. -/
+theorem isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp {w : M → ℝ × ℝ} :
+    IsPseudoholomorphic (ofComplexManifold E M) (AlmostComplexStructure.product ℝ).constSmooth w ↔
+      MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (Complex.equivRealProdCLM.symm ∘ w) := by
+  refine ⟨fun hw ↦ isPseudoholomorphic_ofComplexManifold_iff.1
+    (isPseudoholomorphic_equivRealProdCLM_symm.comp hw), fun hw ↦ ?_⟩
+  have h := isPseudoholomorphic_equivRealProdCLM.comp
+    (isPseudoholomorphic_ofComplexManifold_iff.2 hw)
+  rwa [SmoothAlmostComplexStructure.product_eq_constSmooth, ← Function.comp_assoc,
+    ContinuousLinearEquiv.self_comp_symm, Function.id_comp] at h
+
 /-- **Coordinate vectors of a holomorphic chart.** For a holomorphic chart `φ` of a complex curve
 `X` and a point `z` of its target, the coordinate vector `∂ₜ = dφ⁻¹ i` is `j ∂ₛ`, where
 `∂ₛ = dφ⁻¹ 1` and `j` is the almost complex structure of `X`. -/
@@ -486,7 +522,8 @@ theorem mdifferentiableAt_iff_mvfderiv_ofComplexManifold_apply {f : M → ℂ} {
     isPseudoholomorphicAt_iff_mfderiv]
   simp only [hf, true_and]
   refine forall_congr' fun v ↦ ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact Iff.of_eq (congrArg (_ = ·) (ofComplexManifold_apply (E := ℂ) (f x) _))
 
 /-! ### Integrability -/

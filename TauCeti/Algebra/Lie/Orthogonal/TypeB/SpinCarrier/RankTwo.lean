@@ -464,7 +464,8 @@ private theorem symplecticChangeOfBasis_conj_weightTorusPoints (A : Type v) [Com
       Units.val_one, Matrix.mul_one]
   rw [Equiv.coe_reindexGL, coe_weightTorusPoints, SpStd.coe_weightTorusPoints,
     TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-    TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe, diagGL_coe,
+    TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+        GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply,
     submatrix_diagonal_equiv]
   ext a j
   rw [mul_diagonal, diagonal_mul]

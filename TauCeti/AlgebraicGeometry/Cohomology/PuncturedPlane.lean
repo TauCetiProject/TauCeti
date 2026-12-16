@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.MayerVietoris
 public import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
 public import TauCeti.AlgebraicGeometry.PuncturedAffineSpace
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
-import TauCeti.CategoryTheory.Sites.SheafCohomology.SectionsQuotient
+import TauCeti.CategoryTheory.Sites.SheafCohomology.SectionsQuotient.Basic
 
 /-!
 # The punctured plane has nonzero first cohomology

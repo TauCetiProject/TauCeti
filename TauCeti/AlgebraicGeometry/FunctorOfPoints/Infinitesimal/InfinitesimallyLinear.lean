@@ -261,8 +261,8 @@ lemma add_val_of_prod {M : Type u}
     (v + w).val =
       F.map (sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id ∘ₗ f.prod g)).op.op u := by
   rw [← map_sqZeroExtMap_apply]
-  exact add_val_of_fst_snd _ (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, hf])
-    (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, hg])
+  exact add_val_of_fst_snd _ (by rw [map_sqZeroExtMap_apply, LinearMap.fst_comp_prod, hf])
+    (by rw [map_sqZeroExtMap_apply, LinearMap.snd_comp_prod, hg])
 
 /-- The tangent space of an infinitesimally linear presheaf is an additive commutative monoid. -/
 noncomputable instance : AddCommMonoid (tangentSpace F x) where

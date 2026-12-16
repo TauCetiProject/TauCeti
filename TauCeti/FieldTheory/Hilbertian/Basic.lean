@@ -46,6 +46,8 @@ is not Hilbertian.
   irreducible.
 * `TauCeti.RationalSpecialization.hilbertSet_singleton_X_sub_C`: the Hilbert set of `Y - f` is
   the set where `f` is regular.
+* `TauCeti.RationalSpecialization.mem_hilbertSet_singleton_X_pow_sub_C_algebraMap_iff`: the
+  Hilbert set of `Y ^ n - g(T)` for a polynomial `g` is where `Y ^ n - g(t)` is irreducible.
 * `TauCeti.RationalSpecialization.mem_hilbertSet_singleton_X_pow_sub_C_X_iff_of_prime`: for a
   prime `q`, the Hilbert set of `Y ^ q - T` is the set of non-`q`-th powers.
 * `TauCeti.IsHilbertian.exists_notMem_eval_ne_zero_mem_hilbertSet`: over a Hilbertian field,
@@ -163,17 +165,24 @@ theorem hilbertSet_singleton_X_sub_C_inv_algebraMap {h : K[X]} (hh : h ≠ 0) :
   rw [hilbertSet_singleton_X_sub_C, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
     ← mem_regularSubring_iff, inv_algebraMap_mem_regularSubring_iff hh]
 
-/-- The Hilbert set of `Y ^ n - T` is the set of parameters `t` for which `Y ^ n - t` is
-irreducible. -/
-theorem mem_hilbertSet_singleton_X_pow_sub_C_X_iff {n : ℕ} {t : K} :
-    t ∈ hilbertSet {X ^ n - C (RatFunc.X : RatFunc K)} ↔ Irreducible (X ^ n - C t) := by
-  have hmap : (X ^ n - C (RatFunc.X : RatFunc K)) =
-      (X ^ n - C X : K[X][X]).map (algebraMap K[X] (RatFunc K)) := by
-    simp [RatFunc.algebraMap_X]
+/-- The Hilbert set of `Y ^ n - g(T)`, for a polynomial `g ∈ K[T]`, is the set of parameters `t`
+for which `Y ^ n - g(t)` is irreducible. -/
+theorem mem_hilbertSet_singleton_X_pow_sub_C_algebraMap_iff {n : ℕ} {g : K[X]} {t : K} :
+    t ∈ hilbertSet {X ^ n - C (algebraMap K[X] (RatFunc K) g)} ↔
+      Irreducible (X ^ n - C (g.eval t)) := by
+  have hmap : (X ^ n - C (algebraMap K[X] (RatFunc K) g)) =
+      (X ^ n - C g : K[X][X]).map (algebraMap K[X] (RatFunc K)) := by
+    simp
   -- The coefficients are polynomials in `T`, regular everywhere, and both degrees are `n`.
   simp only [mem_hilbertSet, Set.mem_singleton_iff, forall_eq, hmap, coeff_map,
     RatFunc.denom_algebraMap, eval_one, specialize_map_algebraMap]
   simp
+
+/-- The Hilbert set of `Y ^ n - T` is the set of parameters `t` for which `Y ^ n - t` is
+irreducible. -/
+theorem mem_hilbertSet_singleton_X_pow_sub_C_X_iff {n : ℕ} {t : K} :
+    t ∈ hilbertSet {X ^ n - C (RatFunc.X : RatFunc K)} ↔ Irreducible (X ^ n - C t) := by
+  rw [← RatFunc.algebraMap_X, mem_hilbertSet_singleton_X_pow_sub_C_algebraMap_iff, eval_X]
 
 /-- For a prime `q`, the Hilbert set of `Y ^ q - T` is the set of parameters that are not `q`-th
 powers in `K`. -/

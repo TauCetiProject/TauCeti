@@ -117,6 +117,32 @@ theorem projectRight_comp_includeRight :
   ext y
   simp
 
+/-- The left projection is `rid ∘ (id ⊗ ε)` as a linear map. -/
+theorem projectLeft_toLinearMap :
+    (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap =
+      (_root_.TensorProduct.rid R H₁).toLinearMap ∘ₗ
+        (Coalgebra.counit (R := R) (A := H₂)).lTensor H₁ :=
+  _root_.TensorProduct.ext' fun x y => by simp
+
+/-- The right projection is `lid ∘ (ε ⊗ id)` as a linear map. -/
+theorem projectRight_toLinearMap :
+    (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap =
+      (_root_.TensorProduct.lid R H₂).toLinearMap ∘ₗ
+        (Coalgebra.counit (R := R) (A := H₁)).rTensor H₂ :=
+  _root_.TensorProduct.ext' fun x y => by simp
+
+/-- The left projection is a left inverse of the comultiplication: `(id ⊗ ε) (Δ a) = a`. -/
+@[simp]
+theorem projectLeft_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A) :
+    projectLeft (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
+  simpa using LinearMap.congr_fun projectLeft_toLinearMap (Coalgebra.comul (R := R) a)
+
+/-- The right projection is a left inverse of the comultiplication: `(ε ⊗ id) (Δ a) = a`. -/
+@[simp]
+theorem projectRight_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A) :
+    projectRight (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
+  simpa using LinearMap.congr_fun projectRight_toLinearMap (Coalgebra.comul (R := R) a)
+
 /-- Tensor products of bialgebra maps commute with the left inclusions. -/
 @[simp]
 theorem map_comp_includeLeft {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]

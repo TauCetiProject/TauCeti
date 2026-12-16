@@ -59,11 +59,13 @@ theorem toLp_schroedingerSchwartz (hψ : Continuous ψ) (hψ1 : ∀ c, ‖ψ c�
     (B.schroedingerSchwartz ψ V hψ hψ1 hB h φ).toLp p μ =
       B.schroedingerLp ψ V μ p hψ1
         (fun y ↦ (hψ.comp (hB y)).aestronglyMeasurable) h (φ.toLp p μ) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp only [SchwartzMap.toLp_zero, map_zero]
   refine Lp.ext ?_
-  filter_upwards [(B.schroedingerSchwartz ψ V hψ hψ1 hB h φ).coeFn_toLp p μ,
+  filter_upwards [(B.schroedingerSchwartz ψ V hψ hψ1 hB h φ).coeFn_toLp hp μ,
     coeFn_schroedingerLp hψ1 (fun y ↦ (hψ.comp (hB y)).aestronglyMeasurable) h
       (φ.toLp p μ),
-    schroedinger_congr_ae (ψ := ψ) h (φ.coeFn_toLp p μ)] with u h₁ h₂ h₃
+    schroedinger_congr_ae (ψ := ψ) h (φ.coeFn_toLp hp μ)] with u h₁ h₂ h₃
   rw [h₁, schroedingerSchwartz_apply, h₂, h₃]
 
 variable [Fact (1 ≤ p)]
@@ -100,7 +102,7 @@ theorem schroedingerSchwartzToLp_injective [μ.IsOpenPosMeasure]
     (hB : ∀ y, Continuous fun u ↦ B u y) :
     Function.Injective (schroedingerSchwartzToLp (V := V) (μ := μ) (p := p) hψ hψ1 hB) := by
   intro φ χ h
-  apply SchwartzMap.injective_toLp p μ
+  apply SchwartzMap.injective_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' μ
   simpa only [schroedingerSchwartzToLp_apply] using h
 
 end
