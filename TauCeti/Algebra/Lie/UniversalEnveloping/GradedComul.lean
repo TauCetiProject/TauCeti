@@ -41,10 +41,6 @@ Friedrichs' criterion that identifies logarithms of group-like elements with Lie
   criterion.
 * `TauCeti.UniversalEnvelopingAlgebra.comul_mem_tensorProduct_ideal`: the comultiplication
   preserves total-degree filtration orders.
-* `TauCeti.UniversalEnvelopingAlgebra.counit_eq_zero_of_mem_degreeFiltration_one`: the counit
-  vanishes on the first term of the total-degree filtration.
-* `TauCeti.UniversalEnvelopingAlgebra.mem_degreeFiltration_one_of_counit_eq_zero`: for a grading
-  in strictly positive degrees, the kernel of the counit lies in the first filtration term.
 * `TauCeti.UniversalEnvelopingAlgebra.map_proj_eq_zero_of_mem_tensorProduct_ideal`: bihomogeneous
   components of total degree below `k` vanish on the order-`k` filtration term of `U ⊗ U`.
 
@@ -195,22 +191,6 @@ that defines the completed comultiplication `TauCeti.AlgFiltration.completedComu
 theorem degreeFiltration_ideal_le_comap_comul (k : ℕ) :
     (𝓕).ideal k ≤ (((𝓕).tensorProduct R 𝓕).ideal k).comap (Bialgebra.comulAlgHom R U) :=
   fun _ ha => comul_mem_tensorProduct_ideal ℒ ha
-
-/-- The counit of the enveloping algebra vanishes on the first term of the total-degree
-filtration. -/
-theorem counit_eq_zero_of_mem_degreeFiltration_one :
-    ∀ a ∈ (𝓕).ideal 1, Coalgebra.counit (R := R) a = 0 := fun _ ha =>
-  (HopfIdeal.mem_augmentation R U).mp (degreeFiltration_le_augmentation ℒ _ _ one_pos ha)
-
-/-- For a grading in strictly positive degrees, the kernel of the counit lies in the first term of
-the total-degree filtration. -/
-theorem mem_degreeFiltration_one_of_counit_eq_zero (hpos : ℒ 0 = ⊥) {a : U}
-    (ha : Coalgebra.counit (R := R) a = 0) : a ∈ (𝓕).ideal 1 :=
-  augmentation_le_degreeFiltration_one ℒ _
-    (fun n hn => by
-      obtain rfl : n = 0 := by simpa using hn
-      exact hpos)
-    ((HopfIdeal.mem_augmentation R U).mpr ha)
 
 /-- The bihomogeneous component in a bidegree of total degree below `k` vanishes on the
 order-`k` term of the total-degree filtration of `U ⊗ U`. -/

@@ -81,10 +81,17 @@ end Primitive
 
 section GroupLike
 
+omit [GradedLieAlgebra ℒ] in
+/-- A grading in strictly positive degrees vanishes in every degree of nonpositive cast. -/
+private theorem eq_bot_of_natCast_nonpos (hpos : ℒ 0 = ⊥) :
+    ∀ n, Nat.castAddMonoidHom ℤ n ≤ 0 → ℒ n = ⊥ := fun n hn => by
+  obtain rfl : n = 0 := by simpa using hn
+  exact hpos
+
 /-- For a grading in strictly positive degrees, Lie elements have filtration order one. -/
 private theorem ι_mem_degreeFiltration_one_of_zero_eq_bot (hpos : ℒ 0 = ⊥) (y : L) :
     ι y ∈ (𝓕).ideal 1 :=
-  mem_degreeFiltration_one_of_counit_eq_zero ℒ hpos (counit_ι R L y)
+  ι_mem_degreeFiltration_one ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos) y
 
 /-- For a grading in strictly positive degrees, classes of Lie elements are nilpotent in every
 finite-order quotient. -/
@@ -100,14 +107,15 @@ of the completed enveloping algebra is completed group-like exactly when each of
 components is the exponential of the class of a Lie element. -/
 theorem isCompletedGroupLike_iff_forall_exists_exp_ι (hpos : ℒ 0 = ⊥) {u : (𝓕).completion} :
     (𝓕).IsCompletedGroupLike R (degreeFiltration_ideal_le_comap_comul ℒ)
-        (counit_eq_zero_of_mem_degreeFiltration_one ℒ) u ↔
+        (counit_eq_zero_of_mem_degreeFiltration_one ℒ _ _) u ↔
       ∀ k, ∃ y : L, IsNilpotent.exp (Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y)) =
         (𝓕).projection k u := by
   -- The counit makes `R` a rational algebra, as it is a ring retraction of `U`.
   let _ : Algebra ℚ R := ((Bialgebra.counitAlgHom R U : U →+* R).comp (algebraMap ℚ U)).toAlgebra
   constructor
   · intro hu k
-    have hsub := hu.sub_one_mem fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ hpos
+    have hsub := hu.sub_one_mem fun _ =>
+      mem_degreeFiltration_one_of_counit_eq_zero ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos)
     obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι ℒ).mp
       ((AlgFiltration.isCompletedPrimitive_completedLog_iff R _ _ _ ⟨u, hsub⟩).mpr hu) k
     refine ⟨y, ?_⟩
