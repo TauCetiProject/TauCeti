@@ -21,7 +21,7 @@ public section
 
 /-- The quotient map modulo the `n`-primary component of a torsion abelian group is bijective
 on the elements with order prime to `n`. -/
-theorem IsAddTorsion.bijective_mk_primaryComponent {A : Type*} [AddCommGroup A]
+theorem IsAddTorsion.mk_primaryComponent_restrict_coprime_bijective {A : Type*} [AddCommGroup A]
     (hA : IsAddTorsion A) (n : ℕ) :
     Function.Bijective fun x : {x : A // (addOrderOf x).Coprime n} ↦
       (x.val : A ⧸ AddCommGroup.primaryComponent A n) := by

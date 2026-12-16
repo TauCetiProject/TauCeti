@@ -240,6 +240,18 @@ end AddSubgroup
 
 namespace Subgroup
 
+/-- The index of the `n`-th powers in `Multiplicative G` is the index of the multiples of
+`n` in the additive group `G`. -/
+@[simp]
+theorem index_range_powMonoidHom_multiplicative (G : Type*) [AddCommGroup G] (n : ℕ) :
+    (powMonoidHom (α := Multiplicative G) n).range.index =
+      (nsmulAddMonoidHom (α := G) n).range.index := by
+  have h : powMonoidHom (α := Multiplicative G) n =
+      AddMonoidHom.toMultiplicative (nsmulAddMonoidHom n) := by
+    ext x
+    simp
+  rw [h, MonoidHom.coe_toMultiplicative_range, AddSubgroup.index_toSubgroup]
+
 /-- **The index of the `n`-th powers in a finitely generated commutative group** `G` is
 `n ^ finrank ℤ (Additive G) * #G[n]`, where `G[n]` is the `n`-torsion subgroup. This is
 `AddSubgroup.index_range_nsmul_of_fg` read in `Additive G`. -/
