@@ -86,7 +86,7 @@ theorem sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos [CompactSp
     Function.Surjective (hD.sobolevL A hDs volume p) := by
   -- The cokernel of `D` has the dimension of the kernel of `D*`, which is zero.
   have hker : hD.kerFormalAdjoint cov = ⊥ := (Submodule.eq_bot_iff _).2 fun η hη ↦
-    hD.eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint cov hDs hJ hV
+    hD.eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint cov hDs hJ
       hpos hη
   have := finiteDimensional_quotient_range_sobolevL A hD hDs hp hp_top
   have h0 := finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint A hD hDs cov hp hp_top

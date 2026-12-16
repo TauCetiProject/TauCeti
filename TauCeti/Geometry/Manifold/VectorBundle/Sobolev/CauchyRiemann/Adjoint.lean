@@ -17,12 +17,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 /-!
 # Sobolev realization of the formal adjoint of a real Cauchy–Riemann operator
 
-On a complex curve with compatible metrics on the tangent bundle and the coefficient bundle,
+On a complex curve with a conformal metric and a smooth real metric on the coefficient bundle,
 let `D` be a smooth real Cauchy–Riemann operator and `cov` an auxiliary smooth connection on the
 coefficient bundle. The operator `hD.formalAdjoint cov` built from them extends to a bounded
 real-linear map from `W^{1,q}` bundle-valued `(0,1)`-forms to `L^q` sections for `1 ≤ q < ∞`.
-The connection `cov` is not assumed metric-compatible here; when it is, `hD.formalAdjoint cov` is
-the formal adjoint of `D` on smooth forms
+When the fibre metric is Hermitian and `cov` preserves it, `hD.formalAdjoint cov` is the formal
+adjoint of `D` on smooth forms
 (`TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`) and does not depend on `cov`
 (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_eq_of_isMetricCompatible`).
 In each chart of a finite bundle atlas the operator is given by the classical chart formula,
@@ -59,7 +59,7 @@ namespace TauCeti.IsRealCauchyRiemannOperator
 
 open FiniteBundleAtlas SmoothAlmostComplexStructure
 
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
   [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
@@ -81,7 +81,6 @@ variable [RiemannianBundle V] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
   (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
     ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
-  (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
   (μ : Measure ℂ) [μ.IsAddHaarMeasure] (q : ℝ≥0∞) [Fact (1 ≤ q)]
 
 /-- Twice the complex-linear part of the derivative of the evaluation of a one-form at `1`,
@@ -113,14 +112,14 @@ private theorem derivCoordAtOneL_apply (j : Fin (finrank ℝ F)) (X : ℂ →L[�
   simp only [derivCoordAtOneL, ContinuousLinearMap.comp_apply,
     LinearMap.coe_toContinuousLinearMap', derivativeAtOneL_apply, Basis.coord_apply]
 
-include hDs hJ hV in
+include hDs in
 private theorem contDiffOn_adjointZerothOrder (i : Fin A.n) :
     ContDiffOn ℝ ∞
       (fun y ↦ (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y).comp (apply ℝ F (1 : ℂ)))
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) :=
-  (A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs hJ hV).clm_comp contDiffOn_const
+  (A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs).clm_comp contDiffOn_const
 
-omit [T2Space M] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
+omit [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
   [RiemannianBundle V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
@@ -138,13 +137,13 @@ private def adjointZerothMultiplierL (i : Fin A.n) :
     (A.tangentHom.isCompact_closure_image i)
     (A.tangentHom.closure_image_subset_target_inter_preimage_baseSet i)
     0 (finBasis ℝ (ℂ →L[ℝ] F)) (finBasis ℝ F)
-    (contDiffOn_adjointZerothOrder A hD cov hDs hJ hV i)
+    (contDiffOn_adjointZerothOrder A hD cov hDs i)
 
 /-- The zeroth-order components of the adjoint, on the chart image for one-forms. -/
 private def adjointZerothOrderL (i : Fin A.n) :
     A.tangentHom.sectionChartData.SobolevData μ q 1 →L[ℝ]
       (Fin (finrank ℝ F) → Wkp μ (A.tangentHom.sectionChartData.image i) q 0) :=
-  (adjointZerothMultiplierL A hD cov hDs hJ hV μ q i).comp
+  (adjointZerothMultiplierL A hD cov hDs μ q i).comp
     ((ContinuousLinearMap.proj (R := ℝ) (φ := fun j : Fin A.tangentHom.sectionChartData.n ↦
       ∀ _ : Fin (finrank ℝ (ℂ →L[ℝ] F)), Wkp μ (A.tangentHom.sectionChartData.image j) q 0) i).comp
       (SectionChartData.SobolevData.mapL fun _ ↦ Wkp.lowerOrderL 0))
@@ -170,13 +169,13 @@ private def adjointFirstOrderL (i : Fin A.n) (j : Fin (finrank ℝ F)) :
 private def adjointChartL (i : Fin A.n) (j : Fin (finrank ℝ F)) :
     A.tangentHom.sectionChartData.SobolevData μ q 1 →L[ℝ]
       Wkp μ (A.tangentHom.sectionChartData.image i) q 0 :=
-  (ContinuousLinearMap.proj j).comp (adjointZerothOrderL A hD cov hDs hJ hV μ q i) -
+  (ContinuousLinearMap.proj j).comp (adjointZerothOrderL A hD cov hDs μ q i) -
     adjointFirstOrderL A μ q i j
 
 private theorem value_adjointZerothMultiplierL_ae (i : Fin A.n)
     (u : Fin (finrank ℝ (ℂ →L[ℝ] F)) → Wkp μ (A.tangentHom.sectionChartData.image i) q 0)
     (j : Fin (finrank ℝ F)) :
-    (Wkp.value 0 (adjointZerothMultiplierL A hD cov hDs hJ hV μ q i u j) : ℂ → ℝ)
+    (Wkp.value 0 (adjointZerothMultiplierL A hD cov hDs μ q i u j) : ℂ → ℝ)
       =ᵐ[μ.restrict (A.tangentHom.sectionChartData.image i)] fun y ↦
         (finBasis ℝ F).repr (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y
           ((∑ l, Wkp.value 0 (u l) y • finBasis ℝ (ℂ →L[ℝ] F) l) 1)) j := by
@@ -188,11 +187,11 @@ private theorem value_adjointZerothMultiplierL_ae (i : Fin A.n)
       (A.tangentHom.isCompact_closure_image i)
       (A.tangentHom.closure_image_subset_target_inter_preimage_baseSet i)
       0 (finBasis ℝ (ℂ →L[ℝ] F)) (finBasis ℝ F)
-      (contDiffOn_adjointZerothOrder A hD cov hDs hJ hV i) u j
+      (contDiffOn_adjointZerothOrder A hD cov hDs i) u j
 
 private theorem value_adjointZerothOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ F))
     (w : A.tangentHom.sectionChartData.SobolevData μ q 1) :
-    (Wkp.value 0 (adjointZerothOrderL A hD cov hDs hJ hV μ q i w j) : ℂ → ℝ)
+    (Wkp.value 0 (adjointZerothOrderL A hD cov hDs μ q i w j) : ℂ → ℝ)
       =ᵐ[μ.restrict (A.tangentHom.sectionChartData.image i)] fun y ↦
         (finBasis ℝ F).repr (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y
           (A.tangentHom.sectionChartData.chartValueL μ q 1 i w y 1)) j := by
@@ -207,15 +206,15 @@ private theorem value_adjointZerothOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ
         ∀ _ : Fin (finrank ℝ (ℂ →L[ℝ] F)), Wkp μ (C.image a) q 0) i
       (SectionChartData.SobolevData.mapL (fun _ ↦ Wkp.lowerOrderL 0) w)
     exact hproj.trans (funext fun c ↦ SectionChartData.SobolevData.mapL_apply _ w i c)
-  have hz : adjointZerothOrderL A hD cov hDs hJ hV μ q i w =
-      adjointZerothMultiplierL A hD cov hDs hJ hV μ q i fun c ↦ Wkp.lowerOrderL 0 (w i c) := by
+  have hz : adjointZerothOrderL A hD cov hDs μ q i w =
+      adjointZerothMultiplierL A hD cov hDs μ q i fun c ↦ Wkp.lowerOrderL 0 (w i c) := by
     rw [adjointZerothOrderL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hinput]
   rw [hz]
-  filter_upwards [value_adjointZerothMultiplierL_ae A hD cov hDs hJ hV μ q i _ j,
+  filter_upwards [value_adjointZerothMultiplierL_ae A hD cov hDs μ q i _ j,
     C.chartValueL_apply_ae μ q 0 i (fun a c ↦ Wkp.lowerOrderL 0 (w a c))] with y hy hv
   rw [hy, ← hv, C.chartValueL_lowerOrderL μ q 0 i w]
 
-omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
+omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] [RiemannianBundle V] in
 private theorem value_adjointFirstOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ F))
     (w : A.tangentHom.sectionChartData.SobolevData μ q 1) :
@@ -242,7 +241,7 @@ private theorem value_adjointFirstOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ 
 
 private theorem value_adjointChartL_ae (i : Fin A.n) (j : Fin (finrank ℝ F))
     (w : A.tangentHom.sectionChartData.SobolevData μ q 1) :
-    (Wkp.value 0 (adjointChartL A hD cov hDs hJ hV μ q i j w) : ℂ → ℝ)
+    (Wkp.value 0 (adjointChartL A hD cov hDs μ q i j w) : ℂ → ℝ)
       =ᵐ[μ.restrict (A.tangentHom.sectionChartData.image i)] fun y ↦
         (finBasis ℝ F).repr
           (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y
@@ -251,9 +250,9 @@ private theorem value_adjointChartL_ae (i : Fin A.n) (j : Fin (finrank ℝ F))
                 (A.tangentHom.sectionChartData.chartDerivL μ q i w y 1 1 -
                   Complex.I •
                     A.tangentHom.sectionChartData.chartDerivL μ q i w y Complex.I 1)) j := by
-  refine (Wkp.value_sub_ae 0 (adjointZerothOrderL A hD cov hDs hJ hV μ q i w j)
+  refine (Wkp.value_sub_ae 0 (adjointZerothOrderL A hD cov hDs μ q i w j)
     (adjointFirstOrderL A μ q i j w)).trans ?_
-  filter_upwards [value_adjointZerothOrderL_ae A hD cov hDs hJ hV μ q i j w,
+  filter_upwards [value_adjointZerothOrderL_ae A hD cov hDs μ q i j w,
     value_adjointFirstOrderL_ae A μ q i j w] with y hz hd
   simp only [Pi.sub_apply, hz, hd, map_sub, Finsupp.sub_apply]
 
@@ -262,7 +261,7 @@ private def adjointDataL : zeroOneSobolevSections A μ q 1 →L[ℝ]
     A.sectionChartData.SobolevData μ q 0 :=
   (ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.pi fun j ↦
     (Wkp.restrictL (sectionChartData_image_tangentHom A i).ge 0).comp
-      (adjointChartL A hD cov hDs hJ hV μ q i j)).comp
+      (adjointChartL A hD cov hDs μ q i j)).comp
     ((A.tangentHom.sectionChartData.sobolevSections μ q 1).subtypeL.comp
       (zeroOneSobolevSections A μ q 1).subtypeL)
 
@@ -270,13 +269,13 @@ private def adjointDataL : zeroOneSobolevSections A μ q 1 →L[ℝ]
 image. -/
 private theorem adjointDataL_apply (w : zeroOneSobolevSections A μ q 1) (i : Fin A.n)
     (j : Fin (finrank ℝ F)) :
-    adjointDataL A hD cov hDs hJ hV μ q w i j =
+    adjointDataL A hD cov hDs μ q w i j =
       Wkp.restrictL (sectionChartData_image_tangentHom A i).ge 0
-        (adjointChartL A hD cov hDs hJ hV μ q i j w.val.val) :=
+        (adjointChartL A hD cov hDs μ q i j w.val.val) :=
   rfl
 
 private theorem chartValueL_adjointDataL_ae (i : Fin A.n) (w : zeroOneSobolevSections A μ q 1) :
-    A.sectionChartData.chartValueL μ q 0 i (adjointDataL A hD cov hDs hJ hV μ q w)
+    A.sectionChartData.chartValueL μ q 0 i (adjointDataL A hD cov hDs μ q w)
       =ᵐ[μ.restrict (A.image i)] fun y ↦
         A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y
           (A.tangentHom.sectionChartData.chartValueL μ q 1 i w.val.val y 1) -
@@ -284,12 +283,12 @@ private theorem chartValueL_adjointDataL_ae (i : Fin A.n) (w : zeroOneSobolevSec
               (A.tangentHom.sectionChartData.chartDerivL μ q i w.val.val y 1 1 -
                 Complex.I •
                   A.tangentHom.sectionChartData.chartDerivL μ q i w.val.val y Complex.I 1) := by
-  have h := A.sectionChartData.chartValueL_apply_ae μ q 0 i (adjointDataL A hD cov hDs hJ hV μ q w)
+  have h := A.sectionChartData.chartValueL_apply_ae μ q 0 i (adjointDataL A hD cov hDs μ q w)
   have hres := ae_all_iff.2 fun j ↦ Wkp.value_restrictL_ae
     (sectionChartData_image_tangentHom A i).ge 0
-    (adjointChartL A hD cov hDs hJ hV μ q i j w.val.val)
+    (adjointChartL A hD cov hDs μ q i j w.val.val)
   have hval := (ae_image_tangentHom_iff A μ i).1 <|
-    ae_all_iff.2 fun j ↦ value_adjointChartL_ae A hD cov hDs hJ hV μ q i j w.val.val
+    ae_all_iff.2 fun j ↦ value_adjointChartL_ae A hD cov hDs μ q i j w.val.val
   filter_upwards [h, hres, hval] with y hy hres hy'
   rw [hy]
   calc
@@ -299,13 +298,14 @@ private theorem chartValueL_adjointDataL_ae (i : Fin A.n) (w : zeroOneSobolevSec
       exact (hres j).trans (hy' j)
     _ = _ := (finBasis ℝ F).sum_repr _
 
+include hJ in
 private theorem chartValueL_adjointDataL_ofContMDiffSection_ae
     (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯)
     (hη : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x))
     (w : zeroOneSobolevSections A μ q 1)
     (hw : w.val = SobolevSection.ofContMDiffSection A.tangentHom μ q 1
       (ContMDiffSection.ofLE ENat.LEInfty.out η)) (i : Fin A.n) :
-    A.sectionChartData.chartValueL μ q 0 i (adjointDataL A hD cov hDs hJ hV μ q w)
+    A.sectionChartData.chartValueL μ q 0 i (adjointDataL A hD cov hDs μ q w)
       =ᵐ[μ.restrict (A.image i)] A.coord i (hD.formalAdjoint cov η) := by
   have hcoord : A.tangentHom.sectionChartData.chartValueL μ q 1 i w.val.val
       =ᵐ[μ.restrict (A.tangentHom.image i)] A.tangentHom.coord i η := by
@@ -321,42 +321,45 @@ private theorem chartValueL_adjointDataL_ofContMDiffSection_ae
     (hc.mono hsubset).of_le (by simp)
   have hderiv := (A.tangentHom.sectionChartData.hasWeakFDerivOn_chartValueL μ q i w.val.val).ae_eq
     ((hc₁.hasWeakFDerivOn_fderiv (μ := μ) (Ω := A.tangentHom.image i)).congr_ae hcoord.symm)
-  refine (chartValueL_adjointDataL_ae A hD cov hDs hJ hV μ q i w).trans ?_
+  refine (chartValueL_adjointDataL_ae A hD cov hDs μ q i w).trans ?_
   apply (ae_image_tangentHom_iff A μ i).1
   filter_upwards [hcoord, hderiv, ae_restrict_mem (A.tangentHom.image i).isOpen.measurableSet]
     with y hycoord hyderiv hy
-  have hy' : y ∈ A.image i := A.image_tangentHom i ▸ hy
   have hd := (hc.contDiffAt (hU.mem_nhds (hsubset hy))).differentiableAt (by simp)
   have he : fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y =
       (apply ℝ F (1 : ℂ)).comp (fderiv ℝ (A.tangentHom.coord i η) y) :=
     ((apply ℝ F (1 : ℂ)).hasFDerivAt.comp y hd.hasFDerivAt).fderiv
-  rw [hycoord, hyderiv, A.coord_formalAdjoint_eq i hD cov hJ η.contMDiff hη hy', he]
+  have hr : DifferentiableAt ℝ (fun z ↦ A.tangentHom.coord i η z 1) y :=
+    hd.clm_apply (differentiableAt_const _)
+  rw [hycoord, hyderiv, A.coord_formalAdjoint_eq i hD cov (hsubset hy) (hJ _)
+    (Filter.Eventually.of_forall hη) hr, he]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
 
 /-- The bounded Sobolev realization of `hD.formalAdjoint cov` for an auxiliary smooth connection
 `cov`, from order-one `(0,1)`-forms to order-zero sections, for every finite exponent `q ≥ 1`.
-For a metric-compatible `cov` this realizes the formal adjoint of `D`. -/
+For a Hermitian fibre metric and a metric connection this realizes the formal adjoint of `D`. -/
 def formalAdjointSobolevL (hq : q ≠ ⊤) :
     zeroOneSobolevSections A μ q 1 →L[ℝ] SobolevSection A μ q 0 :=
-  (adjointDataL A hD cov hDs hJ hV μ q).codRestrict
+  (adjointDataL A hD cov hDs μ q).codRestrict
     (A.sectionChartData.sobolevSections μ q 0) fun w ↦ by
+      have := A.t2Space
       have hdense := dense_ofContMDiffSection_zeroOneSobolevSections A μ (p := q) 1 hq
       have hclosed := (SectionChartData.isClosed_sobolevSections (μ := μ) (p := q) (k := 0)
         (A.aeTransition_sectionChartData μ)).preimage
-          (adjointDataL A hD cov hDs hJ hV μ q).continuous
-      apply closure_minimal (t := (adjointDataL A hD cov hDs hJ hV μ q) ⁻¹'
+          (adjointDataL A hD cov hDs μ q).continuous
+      apply closure_minimal (t := (adjointDataL A hD cov hDs μ q) ⁻¹'
         A.sectionChartData.sobolevSections μ q 0) _ hclosed (hdense w)
       rintro u ⟨η, hη, hu⟩
       exact (A.sectionChartData.mem_sobolevSections_iff μ q 0).2
         ⟨hD.formalAdjoint cov η, fun i ↦
-          (chartValueL_adjointDataL_ofContMDiffSection_ae A hD cov hDs hJ hV μ q η hη u hu i).trans
+          (chartValueL_adjointDataL_ofContMDiffSection_ae A hD cov hDs hJ μ q η hη u hu i).trans
             (A.sectionChartData_coord_ae_eq μ i _).symm⟩
 
 /-- **The weak chart formula.** The chart reading of the Sobolev adjoint is given almost everywhere
 by the classical formula with the weak derivative of the one-form reading. -/
 theorem chartValueL_formalAdjointSobolevL_ae (hq : q ≠ ⊤) (i : Fin A.n)
     (w : zeroOneSobolevSections A μ q 1) :
-    A.sectionChartData.chartValueL μ q 0 i (hD.formalAdjointSobolevL A cov hDs hJ hV μ q hq w)
+    A.sectionChartData.chartValueL μ q 0 i (hD.formalAdjointSobolevL A cov hDs hJ μ q hq w)
       =ᵐ[μ.restrict (A.image i)] fun y ↦
         A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y
           (A.tangentHom.sectionChartData.chartValueL μ q 1 i w.val.val y 1) -
@@ -365,27 +368,31 @@ theorem chartValueL_formalAdjointSobolevL_ae (hq : q ≠ ⊤) (i : Fin A.n)
                 Complex.I •
                   A.tangentHom.sectionChartData.chartDerivL μ q i w.val.val y Complex.I 1) := by
   rw [formalAdjointSobolevL, ContinuousLinearMap.coe_codRestrict_apply]
-  exact chartValueL_adjointDataL_ae A hD cov hDs hJ hV μ q i w
+  exact chartValueL_adjointDataL_ae A hD cov hDs μ q i w
 
 /-- **Agreement on smooth forms.** The Sobolev adjoint applied to a smooth `(0,1)`-form gives
 the order-zero Sobolev section of its classical formal adjoint. -/
 theorem formalAdjointSobolevL_ofContMDiffSection (hq : q ≠ ⊤)
     (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯)
     (hη : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x)) :
-    hD.formalAdjointSobolevL A cov hDs hJ hV μ q hq
+    hD.formalAdjointSobolevL A cov hDs hJ μ q hq
       ⟨SobolevSection.ofContMDiffSection A.tangentHom μ q 1
         (ContMDiffSection.ofLE ENat.LEInfty.out η),
         ofContMDiffSection_mem_zeroOneSobolevSections (by
           simpa only [ContMDiffSection.coe_ofLE] using hη)⟩ =
       SobolevSection.ofContMDiffSection A μ q 0
         (ContMDiffSection.ofLE ENat.LEInfty.out
-          ⟨hD.formalAdjoint cov η, hD.contMDiff_formalAdjoint cov hDs hJ hV η.contMDiff hη⟩) := by
+          ⟨hD.formalAdjoint cov η, by
+            have := A.t2Space
+            exact hD.contMDiff_formalAdjoint_of_complex_vectorBundle cov hDs η.contMDiff⟩) := by
+  have := A.t2Space
   refine SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_
-  refine (chartValueL_adjointDataL_ofContMDiffSection_ae A hD cov hDs hJ hV μ q
+  refine (chartValueL_adjointDataL_ofContMDiffSection_ae A hD cov hDs hJ μ q
     η hη _ rfl i).trans ?_
   simpa only [ContMDiffSection.coe_ofLE, ContMDiffSection.coeFn_mk] using
     (SobolevSection.chartValueL_ofContMDiffSection_ae A μ q 0
       (ContMDiffSection.ofLE ENat.LEInfty.out
-        ⟨hD.formalAdjoint cov η, hD.contMDiff_formalAdjoint cov hDs hJ hV η.contMDiff hη⟩) i).symm
+        ⟨hD.formalAdjoint cov η, hD.contMDiff_formalAdjoint_of_complex_vectorBundle cov hDs
+          η.contMDiff⟩) i).symm
 
 end TauCeti.IsRealCauchyRiemannOperator

@@ -71,6 +71,9 @@ is of `∂`-type.
 * `TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_congr_of_eventuallyEq`: `D*` is local.
 * `TauCeti.IsRealCauchyRiemannOperator.contMDiff_formalAdjoint`: for compatible metrics, `D*`
   sends smooth `(0,1)`-forms to smooth sections.
+* `TauCeti.IsRealCauchyRiemannOperator.contMDiff_formalAdjoint_of_complex_vectorBundle`: on a
+  complex vector bundle, the same formula sends all smooth one-forms to smooth sections without
+  compatibility assumptions on the metrics.
 * `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`: Green's formula
   `∫ ⟪D* η, ξ⟫ dV = ∫ ⟪η, D ξ⟫_HS dV` for compactly supported `ξ`, and
   `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint_of_compactSpace` on a closed
@@ -352,6 +355,25 @@ private theorem hilbertSchmidtInner_difference {x : M} (hηx : j.IsZeroOneForm (
 
 variable [ContMDiffCovariantDerivative cov ∞]
 
+/-- It suffices to test smoothness of the zeroth-order pairing on smooth sections. -/
+private theorem contMDiff_formalAdjoint_of_pairing
+    (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)))
+    (hpair : ∀ σ : Π x : M, V x, CMDiff ∞ (T% σ) →
+      CMDiff ∞ (fun x ↦ (η x).hilbertSchmidtInner (hD.difference
+        (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x (σ x)))) :
+    CMDiff ∞ (T% (hD.formalAdjoint cov η)) := by
+  let ψ : Π x : M, V x →L[ℝ] Trivial M ℝ x := fun x ↦ (η x).hilbertSchmidtInnerL.comp
+    (hD.difference (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x)
+  have hψ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) x (ψ x)) := by
+    refine (TauCeti.Manifold.contMDiff_hom_iff ψ).2 fun s hs ↦ ?_
+    refine Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
+    simpa only [ψ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerL_apply]
+      using hpair s hs
+  exact (cov.contMDiff_formalAdjoint (leviCivitaConnection I M) hη).add_section
+    (IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse.clm_bundle_apply hψ)
+
 /-- The formal adjoint of a smooth real Cauchy–Riemann operator sends smooth `(0,1)`-forms to
 smooth sections, for compatible metrics and a smooth connection. -/
 theorem contMDiff_formalAdjoint (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
@@ -361,22 +383,26 @@ theorem contMDiff_formalAdjoint (hDs : ContMDiffCovariantDerivativeOn F ∞ D un
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)))
     (hη01 : ∀ x, j.IsZeroOneForm (η x)) :
     CMDiff ∞ (T% (hD.formalAdjoint cov η)) := by
-  -- The covector field `e ↦ ⟪η, a e⟫_HS` is smooth: on a smooth section `s` it is
-  -- `⟪η, D s⟫_HS - ⟪η, ∇ s⟫_HS`.
-  let ψ : Π x : M, V x →L[ℝ] Trivial M ℝ x := fun x ↦ (η x).hilbertSchmidtInnerL.comp
-    (hD.difference (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x)
-  have hψ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) x (ψ x)) := by
-    refine (TauCeti.Manifold.contMDiff_hom_iff ψ).2 fun s hs ↦ ?_
-    refine Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
-    refine ((hη.hilbertSchmidtInner_bundle (hDs.contMDiff_univ (by simpa using hs))).sub
-      (hη.hilbertSchmidtInner_bundle (cov.contMDiff_covariantDerivative (by simpa using hs)))).congr
-      fun x ↦ ?_
-    simp only [ψ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerL_apply]
-    exact hilbertSchmidtInner_difference hD cov (hη01 x) (hJ x) (hV x)
-      ((hs x).mdifferentiableAt (by simp))
-  exact (cov.contMDiff_formalAdjoint (leviCivitaConnection I M) hη).add_section
-    (IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse.clm_bundle_apply hψ)
+  refine hD.contMDiff_formalAdjoint_of_pairing cov hη fun s hs ↦ ?_
+  refine ((hη.hilbertSchmidtInner_bundle (hDs.contMDiff_univ hs)).sub
+    (hη.hilbertSchmidtInner_bundle (cov.contMDiff_covariantDerivative hs))).congr fun x ↦ ?_
+  exact hilbertSchmidtInner_difference hD cov (hη01 x) (hJ x) (hV x)
+    ((hs x).mdifferentiableAt (by simp))
+
+/-- On a complex vector bundle, the formula for `D*` sends any smooth one-form to a smooth
+section without compatibility assumptions on the metrics. Indeed, the antilinear part of
+the connection is smooth, so its difference from `D` is a smooth bundle map. -/
+theorem contMDiff_formalAdjoint_of_complex_vectorBundle
+    [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+    (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x))) :
+    CMDiff ∞ (T% (hD.formalAdjoint cov η)) := by
+  refine hD.contMDiff_formalAdjoint_of_pairing cov hη fun s hs ↦ ?_
+  have hcov := (ContMDiffCovariantDerivative.contMDiff (cov := cov)).zeroOnePart j le_rfl
+  refine (hη.hilbertSchmidtInner_bundle
+    ((hDs.contMDiff_univ hs).sub_section (hcov.contMDiff_univ hs))).congr fun x ↦ ?_
+  rw [hD.difference_apply _ ((hs x).mdifferentiableAt (by simp)), Pi.sub_apply]
 
 /-! ### Green's formula -/
 

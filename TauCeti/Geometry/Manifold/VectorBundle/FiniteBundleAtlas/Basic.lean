@@ -74,6 +74,7 @@ closed upper half-plane are read in `ℂ` in
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`: existence of atlases subordinate
   to given neighbourhoods, and of joint atlases.
 * `TauCeti.FiniteBundleAtlas.compactSpace`: a manifold with a finite bundle atlas is compact.
+* `TauCeti.FiniteBundleAtlas.t2Space`: if the model is Hausdorff, so is the manifold.
 * `TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`: the chart domains of a finite
   bundle atlas of a Hausdorff manifold, or of any family of its charts still covering it, have a
   shrinking.
@@ -247,6 +248,22 @@ theorem dom_subset_baseSet (i : Fin A.n) : A.dom i ⊆ (A.triv i).baseSet :=
 
 theorem exists_mem_dom (x : M) : ∃ i, x ∈ A.dom i :=
   mem_iUnion.1 (A.iUnion_dom ▸ mem_univ x)
+
+include A in
+/-- A finite bundle atlas with Hausdorff model space makes the manifold Hausdorff.
+The closure of each chart domain still lies in the source of the chart. -/
+theorem t2Space [T2Space E] : T2Space M := by
+  refine t2Space_iff_nhds.2 fun x y hxy ↦ ?_
+  obtain ⟨i, hx⟩ := A.exists_mem_dom x
+  by_cases hy : y ∈ closure (A.dom i)
+  · have hxs := A.dom_subset_chart_source i hx
+    have hys := A.closure_dom_subset_source i hy
+    obtain ⟨U, V, hu, hv, hd⟩ := t2_separation_nhds
+      (show A.chart i x ≠ A.chart i y from fun h ↦ hxy ((A.chart i).injOn hxs hys h))
+    exact ⟨_, ((A.chart i).continuousAt hxs).preimage_mem_nhds hu,
+      _, ((A.chart i).continuousAt hys).preimage_mem_nhds hv, hd.preimage (A.chart i)⟩
+  · exact ⟨_, (A.isOpen_dom i).mem_nhds hx, _, isClosed_closure.isOpen_compl.mem_nhds hy,
+      disjoint_compl_right.mono_left subset_closure⟩
 
 /-- The open set `chart i '' dom i` of the model space on which sections are read in chart `i`. -/
 def image (i : Fin A.n) : Opens E :=

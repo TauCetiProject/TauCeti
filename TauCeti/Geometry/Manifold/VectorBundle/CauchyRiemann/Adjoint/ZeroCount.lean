@@ -15,17 +15,18 @@ public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyR
 # The zero count for the kernel of the formal adjoint of a real Cauchy–Riemann operator
 
 Let `L` be a smooth complex line bundle over a compact Riemann surface `M`, `D` a smooth real
-Cauchy–Riemann operator on `L`, and `D*` its formal adjoint on `(0,1)`-forms with values in `L`,
-for compatible metrics and a smooth connection. This file proves the zero count for the kernel of
-`D*`: a smooth `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
+Cauchy–Riemann operator on `L`, and `D*` the operator given by the formal adjoint formula
+for a conformal metric on `M`, a smooth real metric on `L` and a smooth connection. This file
+proves that a smooth `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
 `-(c₁(L)[M] + χ(M))` zeros
 (`TauCeti.IsRealCauchyRiemannOperator.`
 `ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint`).
 On a connected `M` with `c₁(L)[M] + χ(M) > 0` the kernel of `D*` is therefore zero
 (`TauCeti.IsRealCauchyRiemannOperator.`
 `eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`).
-Since the kernel of `D*` is the cokernel of `D`, this is the surjectivity half of the vanishing
-theorem for line bundles (McDuff–Salamon, Theorem C.1.10 (iii)); the injectivity half is
+For a Hermitian metric on `L` and a metric connection, the kernel of `D*` represents the cokernel
+of `D`. This gives the surjectivity half of the vanishing theorem for line bundles
+(McDuff–Salamon, Theorem C.1.10 (iii)). The injectivity half is
 `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_neg`.
 
 The number `c₁(L)[M] + χ(M)` is the first Chern number of the complex line bundle `Λ^{0,1} ⊗ L` of
@@ -161,7 +162,9 @@ private def b₀ : ℂ := finBasis ℝ ℂ k₀
 
 section Chart
 
-variable [RiemannianBundle L] (A : FiniteBundleAtlas ℂ M ℂ L)
+omit [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)]
+
+variable (A : FiniteBundleAtlas ℂ M ℂ L)
 
 /-- The trivialization of `Λ^{0,1} ⊗ L` given by the chart frame form `zeroOneFrame A i k₀`. -/
 private def frameTriv (i : Fin A.n) : Trivialization Model (π Model (Fib L)) :=
@@ -238,7 +241,6 @@ variable [RiemannianBundle L] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘
   (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
   (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
     ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
-  (hV : ∀ x (u v : L x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
   {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
 
 /-- The bound `λᵢ ‖Kᵢ‖ / 2` of the Cauchy–Riemann inequality solved by the readings of the kernel
@@ -278,8 +280,8 @@ private theorem chartTriv_reading (A : FiniteBundleAtlas ℂ M ℂ L) (hη : η 
       wirtingerDeriv (b₀⁻¹ • fun y ↦ A.tangentHom.coord i η y 1) y := by
     rw [wirtingerDeriv_eq_complexLinearPart, wirtingerDeriv_eq_complexLinearPart,
       (Filter.eventuallyEq_of_mem ((A.image i).isOpen.mem_nhds hy) heq).fderiv_eq]
-  have hb := A.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint hD cov hJ
-    hη i hy
+  have hb := A.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint hD cov hη
+    i (A.image_subset_target_inter_preimage_baseSet_tangentHom i hy) (hJ _)
   rw [ContinuousLinearMap.complexLinearPartL_apply, ← wirtingerDeriv_eq_complexLinearPart] at hb
   have hy' := heq hy
   simp only [Pi.smul_apply] at hy'
@@ -290,25 +292,25 @@ private theorem chartTriv_reading (A : FiniteBundleAtlas ℂ M ℂ L) (hη : η 
             ‖A.tangentHom.coord i η y 1‖) := by gcongr
     _ = _ := by ring
 
-include hDs hJ hV in
+include hDs in
 /-- The bound `λᵢ ‖Kᵢ‖ / 2` is locally bounded on the image of chart `i`. -/
-private theorem exists_eventually_chartBound_le [T2Space M] (A : FiniteBundleAtlas ℂ M ℂ L)
+private theorem exists_eventually_chartBound_le (A : FiniteBundleAtlas ℂ M ℂ L)
     (i : Fin A.n)
     {y : ℂ} (hy : y ∈ A.image i) : ∃ B, ∀ᶠ w in 𝓝 y, chartBound hD cov A i w ≤ B := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have hsub := A.image_subset_target_inter_preimage_baseSet_tangentHom i
   have hC : ContinuousOn (chartBound hD cov A i) (A.image i) :=
     (((A.contDiffOn_chartConformalFactor i).continuousOn.mono fun z hz ↦ (hsub hz).1).mul
-      ((A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs hJ hV).continuousOn.mono
+      ((A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs).continuousOn.mono
         hsub).norm).div_const 2
   exact (hC.continuousAt ((A.image i).isOpen.mem_nhds hy)).tendsto.isBoundedUnder_le
 
 variable [T2Space M] [CompactSpace M]
 
-include hD hDs hJ hV in
+include hD hDs hJ in
 /-- **The zero count for the kernel of the formal adjoint.** On a compact Riemann surface `M`, let
 `D` be a smooth real Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` its
-formal adjoint for compatible metrics and a smooth connection. A smooth `(0,1)`-form `η` with
+formal adjoint for a conformal metric and a smooth connection. A smooth `(0,1)`-form `η` with
 `D* η = 0` and finitely many zeros has at most `-(c₁(L)[M] + χ(M))` zeros. -/
 theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
     (hη : η ∈ hD.kerFormalAdjoint cov) (hZ : {x | η x = 0}.Finite) :
@@ -341,10 +343,10 @@ theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
       (IsManifold.chart_mem_maximalAtlas (n := 1) _) (A.dom_subset_chart_source _ (hidx z)))
     (fun z _ ↦ (A.image _).isOpen) (fun z _ ↦ A.mem_image.2 ⟨z, hidx z, rfl⟩)
     (fun z _ ↦ (chartTriv_reading hD cov hJ A hη hmem _).1)
-    (fun z _ _ hy ↦ exists_eventually_chartBound_le hD cov hDs hJ hV A _ hy)
+    (fun z _ _ hy ↦ exists_eventually_chartBound_le hD cov hDs A _ hy)
     (fun z _ ↦ (chartTriv_reading hD cov hJ A hη hmem _).2)
 
-include hD hDs hJ hV in
+include hD hDs hJ in
 /-- **Vanishing of the kernel of the formal adjoint in large degree.** On a compact connected
 Riemann surface `M`, if `c₁(L)[M] + χ(M) > 0`, every smooth `(0,1)`-form `η` with `D* η = 0` is
 zero. -/
@@ -356,8 +358,8 @@ theorem eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoin
   -- A nonzero kernel element has finitely many zeros, at most `-(c₁(L)[M] + χ(M)) < 0` of them.
   by_contra hne
   obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
-  have hZ := hD.finite_setOf_eq_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη ⟨x, hx⟩
-  have := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint hD cov hDs hJ hV
+  have hZ := hD.finite_setOf_eq_zero_of_mem_kerFormalAdjoint cov hJ hDs hη ⟨x, hx⟩
+  have := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint hD cov hDs hJ
     hη hZ
   omega
 
