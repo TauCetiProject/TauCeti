@@ -79,7 +79,7 @@ private theorem eulerCharBelow_blowup [IsAlgClosed K] :
   intro
   let e := X.dualGraphVertexEquiv p
   have hcover : ⨆ v, X.blowupComponent (e v) = ⊤ := by
-    rw [e.iSup_comp (g := X.blowupComponent), X.iSup_blowupComponent K]
+    rw [e.iSup_comp (g := X.blowupComponent), X.iSup_blowupComponent_eq_top K]
   have hdisj : Pairwise (Function.onFun Disjoint fun v ↦ X.blowupComponent (e v)) :=
     fun v w hvw ↦ X.pairwise_disjoint_blowupComponent K (e.injective.ne hvw)
   rw [eulerCharBelow_eq_sum_clopenCover _ K hcover hdisj _ 2 fun i _ v ↦ Module.Finite.equiv

@@ -53,7 +53,7 @@ here. Its form `pₐ(X) + #V = Σ_v g_v + 1 + δ` with the `δ`-invariant of `X`
 * `AlgebraicGeometry.Scheme.branchPointEquiv`: the two points over a node, labelled by `Fin 2`.
 * `AlgebraicGeometry.Scheme.blowupComponent`: an irreducible component of the blowup of a
   prestable curve along its singular subscheme, as an open subscheme. The components form a
-  clopen partition of the blowup (`AlgebraicGeometry.Scheme.iSup_blowupComponent` and
+  clopen partition of the blowup (`AlgebraicGeometry.Scheme.iSup_blowupComponent_eq_top` and
   `AlgebraicGeometry.Scheme.pairwise_disjoint_blowupComponent`).
 * `AlgebraicGeometry.Scheme.dualGraph`: the dual graph of a prestable curve over a separably
   closed field with markings at smooth points.
@@ -161,7 +161,7 @@ theorem topologicalKrullDim_blowupComponent_le_one
 
 variable (K) in
 /-- The components of the blowup cover it: every point lies on its own irreducible component. -/
-theorem iSup_blowupComponent : ⨆ v, X.blowupComponent (K := K) v = ⊤ :=
+theorem iSup_blowupComponent_eq_top : ⨆ v, X.blowupComponent (K := K) v = ⊤ :=
   eq_top_iff.mpr fun b _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
     ⟨irreducibleComponentOf b, mem_irreducibleComponentOf b⟩
 

@@ -144,7 +144,7 @@ theorem surjective_blowupToBase_singularLocus
 
 /-- The singular subscheme of a nodal curve has empty interior: the smooth locus is dense, as a
 nodal curve is geometrically reduced. -/
-theorem interior_support_singularLocus
+theorem interior_support_singularLocus_eq_empty
     (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
     letI := hnodal.syntomic
     interior ((X.singularLocus K).support : Set X) = ∅ := by
@@ -164,7 +164,7 @@ theorem isModification_blowupToBase_singularLocus
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
   exact IdealSheafData.isModification_blowupToBase
     (fun U ↦ have := IsLocallyNoetherian.component_noetherian U; IsNoetherian.noetherian _)
-    (X.interior_support_singularLocus hnodal)
+    (X.interior_support_singularLocus_eq_empty hnodal)
 
 /-- Blowing up the singular subscheme resolves a nodal curve over any field: every local ring
 of the blowup is regular. -/
