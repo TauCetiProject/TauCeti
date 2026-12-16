@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling
+public import TauCeti.Geometry.Sphere.Circle
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -34,6 +35,23 @@ namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {σ : sphere (0 : F) 1 ≃ₜ sphere (0 : F) 1} {L : ℝ≥0}
+
+section Circle
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+/-- The standard identification of the Euclidean unit circle with the complex unit circle
+preserves the filling area of any boundary map. -/
+theorem fillingArea_comp_sphereHomeomorphCircle (γ : Circle → M) :
+    fillingArea I (γ ∘ EuclideanSpace.sphereHomeomorphCircle) = fillingArea I γ := by
+  convert fillingArea_comp_linearIsometryEquiv (I := I) γ
+    Complex.orthonormalBasisOneI.repr.symm using 2
+  funext x
+  exact congrArg γ (Subtype.ext (EuclideanSpace.coe_sphereHomeomorphCircle_apply x))
+
+end Circle
 
 section Transport
 
