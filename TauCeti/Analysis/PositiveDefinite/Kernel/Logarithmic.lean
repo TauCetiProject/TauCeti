@@ -88,12 +88,11 @@ namespace MeasureTheory
 variable {μ ν : Measure ℝ}
 
 /-- The pushforward of the standard Gaussian measure on `ℝ` under `t ↦ √(2s) t` is
-`gaussianReal 0 (2 s)`, by `TauCeti.Probability.stdGaussian_real` and
-`gaussianReal_map_const_mul`. -/
+`gaussianReal 0 (2 s)`: the case `c = √(2s)` of
+`TauCeti.Probability.map_const_mul_stdGaussian_real`. -/
 private theorem map_sqrt_smul_stdGaussian (s : ℝ≥0) :
     (stdGaussian ℝ).map (fun t : ℝ ↦ √(2 * (s : ℝ)) • t) = gaussianReal 0 (2 * s) := by
-  simp_rw [TauCeti.Probability.stdGaussian_real, smul_eq_mul, gaussianReal_map_const_mul,
-    mul_zero, mul_one]
+  simp_rw [smul_eq_mul, TauCeti.Probability.map_const_mul_stdGaussian_real]
   congr 1
   ext
   push_cast

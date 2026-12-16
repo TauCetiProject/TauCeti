@@ -33,6 +33,8 @@ More generally, the coordinates along an orthonormal family are independent stan
 * `TauCeti.Probability.map_inner_stdGaussian`: the law of `⟪x, ν⟫` is `gaussianReal 0 ‖ν‖²`,
   and `gaussianReal 0 1` for a unit vector (`map_inner_stdGaussian_of_norm_eq_one`).
 * `TauCeti.Probability.stdGaussian_real`: the standard Gaussian on `ℝ` is `gaussianReal 0 1`.
+* `TauCeti.Probability.map_const_mul_stdGaussian_real`: scaling it by `c` gives
+  `gaussianReal 0 (c ^ 2)`.
 * `TauCeti.Probability.map_cdf_inner_stdGaussian_of_norm_eq_one`: for a unit vector `ν`, the
   level `Φ ⟪x, ν⟫` is uniform on `[0, 1]`.
 * `TauCeti.Probability.stdGaussian_setOf_inner_eq`: affine hyperplanes `{x | ⟪x, ν⟫ = a}` are
@@ -144,6 +146,12 @@ theorem map_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
 the law of the coordinate along the unit vector `1`. -/
 theorem stdGaussian_real : stdGaussian ℝ = gaussianReal 0 1 := by
   simpa using map_inner_stdGaussian_of_norm_eq_one (E := ℝ) norm_one
+
+/-- Scaling the standard Gaussian measure on `ℝ` by `c` gives the centered normal law of
+variance `c ^ 2`. -/
+theorem map_const_mul_stdGaussian_real (c : ℝ) :
+    (stdGaussian ℝ).map (c * ·) = gaussianReal 0 (.mk (c ^ 2) (sq_nonneg c)) := by
+  rw [stdGaussian_real, gaussianReal_map_const_mul, mul_zero, mul_one]
 
 /-- **Probability integral transform along a unit vector.** Under the standard Gaussian, the
 level `Φ ⟪x, ν⟫` along a unit vector `ν` is uniformly distributed on `[0, 1]`. -/
