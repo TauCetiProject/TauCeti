@@ -119,7 +119,7 @@ theorem of_algEquiv [h : IsSyntomic R S] (e : S ≃ₐ[R] S') : IsSyntomic R S' 
   classical
   obtain ⟨s, hs, hst⟩ := h.exists_cover
   refine ⟨⟨s.image e, ?_, ?_⟩⟩
-  · rw [Finset.coe_image, ← Ideal.map_span, hs, Ideal.map_top]
+  · rw [Finset.coe_image, ← RingHom.coe_coe e, ← Ideal.map_span, hs, Ideal.map_top]
   · simp only [Finset.mem_image]
     rintro - ⟨g, hg, rfl⟩
     obtain ⟨n, hn⟩ := hst g hg
@@ -134,7 +134,9 @@ instance baseChange [h : IsSyntomic R S] (T : Type w) [CommRing T] [Algebra R T]
   -- The charts are `T ⊗[R] S[1/g] ≅ (T ⊗[R] S)[1/(1 ⊗ g)]` for `g` in a cover of `Spec S`.
   obtain ⟨s, hs, hst⟩ := h.exists_cover
   refine ⟨⟨s.image (_root_.Algebra.TensorProduct.includeRight (R := R) (A := T)), ?_, ?_⟩⟩
-  · rw [Finset.coe_image, ← Ideal.map_span, hs, Ideal.map_top]
+  · rw [Finset.coe_image,
+      ← RingHom.coe_coe (_root_.Algebra.TensorProduct.includeRight (R := R) (A := T)),
+      ← Ideal.map_span, hs, Ideal.map_top]
   · simp only [Finset.mem_image]
     rintro - ⟨g, hg, rfl⟩
     obtain ⟨n, _⟩ := hst g hg

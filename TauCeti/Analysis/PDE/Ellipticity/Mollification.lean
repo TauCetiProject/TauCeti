@@ -70,7 +70,7 @@ theorem uniformlyEllipticOn_mollifiedCoeff (ha : AEStronglyMeasurable a volume)
     rw [toEuclideanCLM_mollifiedCoeff]
     exact φ.normed_convolution_mem_of_convex (convex_ellipticCLMSet lam Lam)
       (isClosed_ellipticCLMSet lam Lam) (hell.locallyIntegrable_toEuclideanCLM ha)
-      (fun y => (toEuclideanCLM_mem_ellipticCLMSet_iff _).2
+      (.of_forall fun y => (toEuclideanCLM_mem_ellipticCLMSet_iff _).2
         ((uniformlyEllipticOn_iff.1 hell).2.2 (mem_univ y))) x
 
 /-- A mollified coefficient field is `α`-Hölder on every bounded set, for every `α ≤ 1`. -/

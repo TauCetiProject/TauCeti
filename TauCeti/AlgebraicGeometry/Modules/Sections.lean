@@ -241,6 +241,13 @@ def sectionsBasePresheafFunctor : X.Modules ⥤ (X.Opensᵒᵖ ⥤ ModuleCat.{u}
   map_id _ := rfl
   map_comp _ _ := rfl
 
+/-- The base ring `R` acts on the sections over `W` of the presheaf of `R`-modules of sections
+through `Scheme.baseRingToStructurePresheaf`. -/
+lemma sectionsBasePresheafFunctor_obj_obj_smul (M : X.Modules) (W : X.Opens) (r : R)
+    (x : ((sectionsBasePresheafFunctor R).obj M).obj (op W)) :
+    r • x = HSMul.hSMul (β := Γ(M, W)) ((X.baseRingToStructurePresheaf R).app (op W) r) x :=
+  rfl
+
 /-- The restriction maps of the presheaf of `R`-modules of sections are those of `M`. -/
 @[simp]
 lemma sectionsBasePresheafFunctor_obj_map_hom_apply (M : X.Modules) {W V : X.Opensᵒᵖ}

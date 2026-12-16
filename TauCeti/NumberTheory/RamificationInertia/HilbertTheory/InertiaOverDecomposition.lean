@@ -57,7 +57,8 @@ namespace IsDecompositionField
 variable (K L : Type*) {B : Type*} [Field K] [Field L] [Algebra K L] [CommRing B] (P : Ideal B)
   [Algebra B L] [IsFractionRing B L] [MulSemiringAction Gal(L/K) B]
   [SMulDistribClass Gal(L/K) B L]
-  (D 𝓞D : Type*) [Field D] [Algebra D L] [IsDecompositionField K L P D] [CommRing 𝓞D]
+  (D 𝓞D : Type*) [Field D] [Algebra D L]
+  [IsGaloisGroup (MulAction.stabilizer Gal(L/K) P) D L] [CommRing 𝓞D]
   [Algebra 𝓞D D] [IsFractionRing 𝓞D D] [Algebra 𝓞D B] [Algebra 𝓞D L] [IsScalarTower 𝓞D D L]
   [IsScalarTower 𝓞D B L]
 
@@ -86,11 +87,13 @@ variable (A K L : Type*) {B : Type*} [Field K] [Field L] [Algebra K L] [CommRing
   [IsScalarTower A B L] [IsFractionRing B L] [MulSemiringAction Gal(L/K) B]
   [SMulDistribClass Gal(L/K) B L]
 
-variable (D 𝓞D : Type*) [Field D] [Algebra D L] [IsDecompositionField K L P D] [CommRing 𝓞D]
+variable (D 𝓞D : Type*) [Field D] [Algebra D L]
+  [IsGaloisGroup (MulAction.stabilizer Gal(L/K) P) D L] [CommRing 𝓞D]
   [Algebra 𝓞D D] [IsFractionRing 𝓞D D] [Algebra 𝓞D B] [Algebra 𝓞D L] [IsScalarTower 𝓞D D L]
   [IsScalarTower 𝓞D B L]
 
-variable (E 𝓞E : Type*) [Field E] [Algebra E L] [IsInertiaField K L P E] [CommRing 𝓞E]
+variable (E 𝓞E : Type*) [Field E] [Algebra E L]
+  [IsGaloisGroup (Ideal.inertia Gal(L/K) P) E L] [CommRing 𝓞E]
   [Algebra 𝓞E E] [IsFractionRing 𝓞E E] [Algebra 𝓞E B] [Algebra 𝓞E L] [IsScalarTower 𝓞E E L]
   [IsScalarTower 𝓞E B L] [Algebra 𝓞D 𝓞E] [IsScalarTower 𝓞D 𝓞E B]
 
@@ -109,7 +112,7 @@ theorem ramificationIdx_under_eq_one_of_isDecompositionField :
   have : IsDomain B := .of_faithfulSMul B L
   have : FaithfulSMul 𝓞E B := .of_field_isFractionRing 𝓞E B E L
   have h := ramificationIdx_tower (R := 𝓞D) (P.under 𝓞E) P
-  rw [IsDecompositionField.ramificationIdx_eq A K L P D 𝓞D,
+  rw [TauCeti.IsDecompositionField.ramificationIdx_eq A K L P D 𝓞D,
     ramificationIdx_eq A K L P E 𝓞E] at h
   exact (right_eq_mul₀ (ramificationIdx_pos A P).ne').mp h
 
@@ -121,7 +124,8 @@ theorem inertiaDeg_under_eq_finSepDegree_of_isDecompositionField :
     (P.under 𝓞E).inertiaDeg 𝓞D = Field.finSepDegree (A ⧸ P.under A) (B ⧸ P) := by
   have : IsDomain B := .of_faithfulSMul B L
   have h := inertiaDeg_tower (R := 𝓞D) (P.under 𝓞E) P
-  rw [IsDecompositionField.inertiaDeg_eq A K L P D 𝓞D, inertiaDeg_eq_finInsepDegree A K L P E 𝓞E,
+  rw [TauCeti.IsDecompositionField.inertiaDeg_eq A K L P D 𝓞D,
+    inertiaDeg_eq_finInsepDegree A K L P E 𝓞E,
     inertiaDeg_eq_of_isMaximal (P.under A) P, ← Field.finSepDegree_mul_finInsepDegree] at h
   exact (Nat.eq_of_mul_eq_mul_right
     (NeZero.pos (Field.finInsepDegree (A ⧸ P.under A) (B ⧸ P))) h).symm

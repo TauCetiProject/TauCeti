@@ -140,7 +140,7 @@ theorem le_riemannianVolume_image_of_le_norm_mfderiv
   refine lintegral_mono_ae ((ae_restrict_mem₀ hs).mono fun y hy ↦ ?_)
   rw [riemannianJacobian_eq_normDet]
   exact ENNReal.ofReal_le_ofReal
-    (LinearMap.pow_finrank_le_normDet_of_mul_norm_le _ c.property (hc y hy))
+    (LinearMap.pow_finrank_le_normDet_of_mul_norm_le _ c.val_nonneg (hc y hy))
 
 /-- An injective map differentiable at every point of a null-measurable carrier `s`, between
 spaces of equal dimension, has image volume at most `C ^ n * volume s` if its differential

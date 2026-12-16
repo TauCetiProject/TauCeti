@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Spherical
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Cross
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Complex
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Comparison
 public import TauCeti.Topology.PathSpace.Moore.Rotation
 
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Cubical.Sign
@@ -103,6 +104,10 @@ rotations of the circle (`TauCeti.MooreFreeLoopSpace.toCircleMap_rotate`), so th
   `TauCeti.MooreFreeLoopSpace.torusClassHom_map`: the torus class is natural in the space.
 * `TauCeti.freeLoopTorusClassHom_map_comp_eq_zero_of_isZero`: loops of free loops through a space
   without second homology have zero torus class.
+* `TauCeti.d_rawCubicalChainOfCube_freeLoopTorusCube`: the torus swept out by a loop of free loops
+  is a raw cubical cycle.
+* `TauCeti.freeLoopTorusClassHom_ofMul_mk`: the torus class is the singular class of the ordered
+  triangulation of that cycle.
 * `TauCeti.MooreFreeLoopSpace.torusClassHom_fundamentalGroupHom_rotationLoop`: the rotation loop of
   a free Moore loop has zero torus class.
 
@@ -455,6 +460,26 @@ theorem freeLoopTorusCube_top {γ : C(Circle, Q)} (Λ : Ω^ (Fin 1) C(Circle, Q)
     Matrix.cons_val_fin_one, Matrix.cons_val_zero]
   rw [GenLoop.boundary Λ _ ⟨0, Or.inr rfl⟩]
 
+/-- **The torus swept out by a loop of free loops is a raw cubical cycle**: its opposite faces
+agree. -/
+theorem d_rawCubicalChainOfCube_freeLoopTorusCube {γ : C(Circle, Q)}
+    (Λ : Ω^ (Fin 1) C(Circle, Q) γ) :
+    ((rawCubicalChainComplex R).obj (TopCat.of Q)).d 2 1
+      (rawCubicalChainOfCube (freeLoopTorusCube (Λ : SingularCube C(Circle, Q) 1))) = 0 := by
+  set c := freeLoopTorusCube (Λ : SingularCube C(Circle, Q) 1)
+  have h₀ : SingularCube.face 0 0 c = SingularCube.face 0 1 c := ContinuousMap.ext fun y ↦ by
+    have hy (r : I) : (Fin.insertNth 0 r y : Fin 2 → I) = ![r, y 0] := by
+      ext j; fin_cases j <;> simp
+    rw [SingularCube.face_apply, SingularCube.face_apply, hy, hy]
+    exact (freeLoopTorusCube_right_eq_left Λ (y 0)).symm
+  have h₁ : SingularCube.face 1 0 c = SingularCube.face 1 1 c := ContinuousMap.ext fun y ↦ by
+    have hy (r : I) : (Fin.insertNth 1 r y : Fin 2 → I) = ![y 0, r] := by
+      ext j; fin_cases j <;> simp [Fin.insertNth_apply_below]
+    rw [SingularCube.face_apply, SingularCube.face_apply, hy, hy]
+    exact (freeLoopTorusCube_bottom Λ (y 0)).trans (freeLoopTorusCube_top Λ (y 0)).symm
+  rw [rawCubicalChainComplex_d_rawCubicalChainOfCube (n := 1), Fin.sum_univ_two, h₀, h₁]
+  simp
+
 /-- The torus swept out by a loop of free loops at the constant loop at `x`, all of whose loops
 start at `x`, is a generalized loop of `Q` at `x`: its boundary is sent to `x`. -/
 def _root_.GenLoop.freeLoopTorus {x : Q}
@@ -628,6 +653,24 @@ theorem freeLoopTorusClassHom_apply (γ : C(Circle, Q))
     freeLoopTorusClassHom Q γ a =
       (singularCubicalHomologyIso ℤ (TopCat.of Q) 2).inv (cubicalFreeLoopTorusClassHom Q ℤ γ a) :=
   (rfl)
+
+/-- **The torus class is the class of the triangulated torus.** The torus class of a loop of free
+loops is the image, under the ordered triangulation of cubes into simplices, of the class of the raw
+cubical cycle of the torus it sweeps out. -/
+theorem freeLoopTorusClassHom_ofMul_mk {γ : C(Circle, Q)} (Λ : Ω^ (Fin 1) C(Circle, Q) γ) :
+    freeLoopTorusClassHom Q γ (Additive.ofMul ⟦Λ⟧) =
+      (HomologicalComplex.homologyMap ((orderedTriangulationNatTrans ℤ).app (TopCat.of Q)) 2).hom
+        ((((rawCubicalChainComplex ℤ).obj (TopCat.of Q)).homologyπ 2).hom
+          (((rawCubicalChainComplex ℤ).obj (TopCat.of Q)).moduleCatCyclesMk
+            (rawCubicalChainOfCube (freeLoopTorusCube (Λ : SingularCube C(Circle, Q) 1))) 1
+            (ChainComplex.next_nat_succ 1) (d_rawCubicalChainOfCube_freeLoopTorusCube ℤ Λ))) := by
+  rw [homologyMap_orderedTriangulationNatTrans_app, ModuleCat.comp_apply,
+    freeLoopTorusClassHom_apply, HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
+  congr 1
+  refine cubicalFreeLoopTorusClassHom_mk ℤ Λ ?_
+  rw [HomologicalComplex.iCycles_moduleCatCyclesMk,
+    rawCubicalChainComplexπ_app_f_rawCubicalChainOfCube,
+    normalizedCubicalChainComplexXEquiv_symm_apply]
 
 /-- **The torus classes at a constant loop are the Hurewicz classes of `π₂`.** At the constant
 loop at `x`, the image of the torus class `π₁(𝓛Q, x) → H₂(Q; ℤ)` is the image of the Hurewicz map

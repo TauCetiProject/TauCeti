@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import Mathlib.Data.Set.Finite.Lemmas
+public import TauCeti.Algebra.BigOperators.Finprod
 public import TauCeti.Combinatorics.Matroid.SymmExchange
 
 /-!
@@ -48,9 +48,17 @@ on the ground set the base of maximum weight is unique.
   `Matroid.IsBase.isMaxWeightBase_iff_forall_exists_bijOn`: the three optimality criteria.
 * `Matroid.IsMaxWeightBase.isBasis_inter_preimage`: a base of maximum weight meets the preimage
   of every upper set of weights in a basis of that preimage.
+* `Matroid.IsMaxWeightBase.encard_inter_preimage_eq_eRk`,
+  `Matroid.IsMaxWeightBase.encard_inter_preimage_singleton_add_eRk_preimage_Ioi`: the number of
+  elements of a base of maximum weight with weight in an upper set is the rank of the preimage
+  of that set, and the number of elements of weight `r` plus the rank of the elements of weight
+  greater than `r` is the rank of the elements of weight at least `r`.
 * `Matroid.IsMaxWeightBase.encard_inter_preimage_singleton_eq`: two bases of maximum weight have
   the same number of elements of each weight.
 * `Matroid.IsMaxWeightBase.eq_of_injOn`: uniqueness for a weight injective on the ground set.
+* `Matroid.IsMaxWeightBase.exists_symm_exchange`: equal-weight symmetric exchange between
+  maximizing bases, preserving maximality in both bases.
+* `Matroid.isMaxWeightBase_add_const_iff`: constant shifts preserve the maximizing family.
 
 ## References
 
@@ -215,6 +223,12 @@ theorem IsBase.isMaxWeightBase_of_forall_isBasis [M.RankFinite] (hB : M.IsBase B
     (h : ∀ t, M.IsBasis (B ∩ {e | t ≤ w e}) (M.E ∩ {e | t ≤ w e})) : M.IsMaxWeightBase w B :=
   hB.isMaxWeightBase_of_forall_exchange fun _ _ he _ ↦ le_of_forall_isBasis_inter h he
 
+/-- For a constant weight every base is maximizing. -/
+@[simp] theorem isMaxWeightBase_const_iff [M.RankFinite] (c : R) :
+    M.IsMaxWeightBase (fun _ ↦ c) B ↔ M.IsBase B := by
+  refine ⟨IsMaxWeightBase.isBase, fun hB ↦ ?_⟩
+  exact hB.isMaxWeightBase_of_forall_exchange fun _ _ _ _ _ ↦ le_rfl
+
 end OrderedMonoid
 
 section OrderedCancelMonoid
@@ -225,12 +239,9 @@ variable [AddCommMonoid R] [PartialOrder R] [IsOrderedCancelAddMonoid R]
 `f` by a strictly heavier element. This needs cancellation in `R`. -/
 theorem IsMaxWeightBase.le_of_isBase_exchange [M.RankFinite] (hB : M.IsMaxWeightBase w B)
     (he : e ∉ B) (hf : f ∈ B) (hB' : M.IsBase (insert e (B \ {f}))) : w e ≤ w f := by
-  have hle := hB.finsum_le hB'
-  rw [finsum_mem_insert _ (show e ∉ B \ {f} from fun h ↦ he h.1)
-      (hB.isBase.finite.subset sdiff_subset),
-    ← finsum_mem_add_sdiff (singleton_subset_iff.2 hf) hB.isBase.finite,
-    finsum_mem_singleton] at hle
-  exact le_of_add_le_add_right hle
+  have hle := add_le_add (hB.finsum_le hB') (le_refl (w f))
+  rw [hB.isBase.finite.finsum_mem_insert_sdiff_singleton_add he hf] at hle
+  exact le_of_add_le_add_left hle
 
 /-- **Exchange criterion.** A base `B` of a matroid of finite rank is of maximum weight if and
 only if no exchange `insert e (B \ {f})` that is again a base replaces `f` by a strictly heavier
@@ -239,6 +250,46 @@ theorem IsBase.isMaxWeightBase_iff_forall_exchange [M.RankFinite] (hB : M.IsBase
     M.IsMaxWeightBase w B ↔
       ∀ ⦃e f⦄, e ∉ B → f ∈ B → M.IsBase (insert e (B \ {f})) → w e ≤ w f :=
   ⟨fun h _ _ ↦ h.le_of_isBase_exchange, hB.isMaxWeightBase_of_forall_exchange⟩
+
+/-- Symmetric exchange between maximizing bases can be performed with elements of equal weight,
+and both exchanged bases still maximize weight. -/
+theorem IsMaxWeightBase.exists_symm_exchange [M.RankFinite] (hB : M.IsMaxWeightBase w B)
+    (hB' : M.IsMaxWeightBase w B') (he : e ∈ B \ B') :
+    ∃ f ∈ B' \ B, w e = w f ∧
+      M.IsMaxWeightBase w (insert f (B \ {e})) ∧
+      M.IsMaxWeightBase w (insert e (B' \ {f})) := by
+  obtain ⟨f, hf, hBf, hB'e⟩ := hB.isBase.exists_symm_exchange hB'.isBase he
+  have hw : w e = w f := le_antisymm
+    (hB'.le_of_isBase_exchange he.2 hf.1 hB'e)
+    (hB.le_of_isBase_exchange hf.2 he.1 hBf)
+  have hweight : ∑ᶠ x ∈ insert f (B \ {e}), w x = ∑ᶠ x ∈ B, w x := by
+    apply add_right_cancel (b := w e)
+    rw [hB.isBase.finite.finsum_mem_insert_sdiff_singleton_add hf.2 he.1, hw]
+  have hweight' : ∑ᶠ x ∈ insert e (B' \ {f}), w x = ∑ᶠ x ∈ B', w x := by
+    apply add_right_cancel (b := w f)
+    rw [hB'.isBase.finite.finsum_mem_insert_sdiff_singleton_add he.2 hf.1, hw]
+  exact ⟨f, hf, hw, ⟨hBf, fun _ h ↦ hweight ▸ hB.finsum_le h⟩,
+    ⟨hB'e, fun _ h ↦ hweight' ▸ hB'.finsum_le h⟩⟩
+
+/-- The maximum-weight bases satisfy the basis exchange axiom. -/
+theorem isMaxWeightBase_exchange (M : Matroid α) [M.RankFinite] (w : α → R) :
+    ExchangeProperty (M.IsMaxWeightBase w) := by
+  intro B B' hB hB' e he
+  obtain ⟨f, hf, -, hBf, -⟩ := hB.exists_symm_exchange hB' he
+  exact ⟨f, hf, hBf⟩
+
+/-- Adding a constant to all coordinates preserves the maximizing family. -/
+@[simp] theorem isMaxWeightBase_add_const_iff [M.RankFinite] (c : R) :
+    M.IsMaxWeightBase (fun e ↦ w e + c) B ↔ M.IsMaxWeightBase w B := by
+  constructor
+  · intro hB
+    apply hB.isBase.isMaxWeightBase_of_forall_exchange
+    intro e f he hf h
+    exact (add_le_add_iff_right c).1 (hB.le_of_isBase_exchange he hf h)
+  · intro hB
+    apply hB.isBase.isMaxWeightBase_of_forall_exchange
+    intro e f he hf h
+    exact (add_le_add_iff_right c).2 (hB.le_of_isBase_exchange he hf h)
 
 /-- **Domination criterion.** A base `B` of a matroid of finite rank is of maximum weight if and
 only if every base `B'` maps bijectively onto `B` by a map that never decreases the weight. -/
@@ -262,24 +313,33 @@ theorem IsBase.isMaxWeightBase_iff_forall_isBasis [M.RankFinite] (hB : M.IsBase 
     M.IsMaxWeightBase w B ↔ ∀ t, M.IsBasis (B ∩ {e | t ≤ w e}) (M.E ∩ {e | t ≤ w e}) := by
   rw [hB.isMaxWeightBase_iff_forall_exchange, hB.forall_exchange_iff_forall_isBasis]
 
+/-- In a matroid of finite rank, for a base `B` of maximum weight and an upper set `U` of weights,
+the number of elements of `B` with weight in `U` is the rank of the set of elements with weight
+in `U`. -/
+theorem IsMaxWeightBase.encard_inter_preimage_eq_eRk [M.RankFinite] (hB : M.IsMaxWeightBase w B)
+    {U : Set R} (hU : IsUpperSet U) : (B ∩ w ⁻¹' U).encard = M.eRk (w ⁻¹' U) := by
+  rw [(hB.isBasis_inter_preimage hU).encard_eq_eRk, eRk_ground_inter]
+
+/-- In a matroid of finite rank, for a base `B` of maximum weight and a weight `r`, the number of
+elements of `B` of weight `r`, plus the rank of the elements of weight greater than `r`, is the
+rank of the elements of weight at least `r`. -/
+theorem IsMaxWeightBase.encard_inter_preimage_singleton_add_eRk_preimage_Ioi [M.RankFinite]
+    (hB : M.IsMaxWeightBase w B) (r : R) :
+    (B ∩ w ⁻¹' {r}).encard + M.eRk (w ⁻¹' Ioi r) = M.eRk (w ⁻¹' Ici r) := by
+  have hdisj : Disjoint (B ∩ w ⁻¹' Ioi r) (B ∩ w ⁻¹' {r}) :=
+    disjoint_left.2 fun _ hx hx' ↦ hx.2.ne' hx'.2
+  rw [← hB.encard_inter_preimage_eq_eRk (IsUpperSet.Ioi r),
+    ← hB.encard_inter_preimage_eq_eRk (IsUpperSet.Ici r), ← Ioi_union_left, preimage_union,
+    inter_union_distrib_left, encard_union_eq hdisj, add_comm]
+
 /-- Two bases of maximum weight of a matroid of finite rank have, for every weight `r`, the same
 number of elements of weight `r`. -/
 theorem IsMaxWeightBase.encard_inter_preimage_singleton_eq [M.RankFinite]
     (hB : M.IsMaxWeightBase w B) (hB' : M.IsMaxWeightBase w B') (r : R) :
-    (B ∩ w ⁻¹' {r}).encard = (B' ∩ w ⁻¹' {r}).encard := by
-  -- Both bases meet `w ⁻¹' Ioi r` and `w ⁻¹' Ici r` in bases of the same sets, so in the same
-  -- number of elements, and `w ⁻¹' Ici r` is the disjoint union of `w ⁻¹' Ioi r` and `w ⁻¹' {r}`.
-  have hsplit (B : Set α) : (B ∩ w ⁻¹' Ici r).encard =
-      (B ∩ w ⁻¹' Ioi r).encard + (B ∩ w ⁻¹' {r}).encard := by
-    rw [← Ioi_union_left, preimage_union, inter_union_distrib_left]
-    exact encard_union_eq (disjoint_left.2 fun _ hx hx' ↦ hx.2.ne' hx'.2)
-  have hIci := (hB.isBasis_inter_preimage (IsUpperSet.Ici r)).encard_eq_eRk.trans
-    (hB'.isBasis_inter_preimage (IsUpperSet.Ici r)).encard_eq_eRk.symm
-  have hIoi := (hB.isBasis_inter_preimage (IsUpperSet.Ioi r)).encard_eq_eRk.trans
-    (hB'.isBasis_inter_preimage (IsUpperSet.Ioi r)).encard_eq_eRk.symm
-  rw [hsplit, hsplit, hIoi] at hIci
-  exact (WithTop.add_left_inj
-    ((hB'.isBase.finite.subset inter_subset_left).encard_lt_top.ne)).1 hIci
+    (B ∩ w ⁻¹' {r}).encard = (B' ∩ w ⁻¹' {r}).encard :=
+  (WithTop.add_right_inj (eRk_lt_top_iff.2 (RankFinite.isRkFinite _)).ne).1 <|
+    (hB.encard_inter_preimage_singleton_add_eRk_preimage_Ioi r).trans
+      (hB'.encard_inter_preimage_singleton_add_eRk_preimage_Ioi r).symm
 
 /-- If the weight is injective on the ground set, a matroid of finite rank has at most one base
 of maximum weight. -/

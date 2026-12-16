@@ -67,17 +67,18 @@ variable {O A : Type*} [CommRing O] [CommRing A] [Algebra O A] (φ : A →ₐ[O]
 
 /-- The *congruence ideal* `η_φ = φ (Ann_A (ker φ))` of an augmentation `φ : A →ₐ[O] O`. -/
 def congruenceIdeal : Ideal O :=
-  (RingHom.ker φ).annihilator.map φ
+  (RingHom.ker (φ : A →+* O)).annihilator.map (φ : A →+* O)
 
 /-- The congruence ideal is the image under `φ` of the annihilator of `ker φ`. -/
-theorem congruenceIdeal_def : φ.congruenceIdeal = (RingHom.ker φ).annihilator.map φ :=
+theorem congruenceIdeal_def :
+    φ.congruenceIdeal = (RingHom.ker (φ : A →+* O)).annihilator.map (φ : A →+* O) :=
   (rfl)
 
 /-- An element of `O` lies in the congruence ideal exactly when it is the value of an element of
 `A` killed by `ker φ`. -/
 theorem mem_congruenceIdeal {x : O} :
-    x ∈ φ.congruenceIdeal ↔ ∃ a : A, (∀ b ∈ RingHom.ker φ, b * a = 0) ∧ φ a = x := by
-  rw [congruenceIdeal, Ideal.mem_map_iff_of_surjective _ φ.augmentation_surjective]
+    x ∈ φ.congruenceIdeal ↔ ∃ a : A, (∀ b ∈ RingHom.ker (φ : A →+* O), b * a = 0) ∧ φ a = x := by
+  rw [congruenceIdeal, Ideal.mem_map_iff_of_surjective (φ : A →+* O) φ.augmentation_surjective]
   simp [Submodule.mem_annihilator, mul_comm]
 
 variable (M : Type*) [AddCommGroup M] [Module A M] [Module O M] [IsScalarTower O A M]
@@ -85,15 +86,15 @@ variable (M : Type*) [AddCommGroup M] [Module A M] [Module O M] [IsScalarTower O
 /-- The canonical map `M[ker φ] → (M ⧸ (ker φ) M)_tf` from the `ker φ`-torsion of `M` to the
 quotient of `M ⧸ (ker φ) M` by its `O`-torsion. -/
 noncomputable def congruenceMap :
-    torsionBySet A M (RingHom.ker φ) →ₗ[O]
-      (M ⧸ (RingHom.ker φ • ⊤ : Submodule A M)) ⧸
-        torsion O (M ⧸ (RingHom.ker φ • ⊤ : Submodule A M)) :=
-  (torsion O _).mkQ ∘ₗ (RingHom.ker φ • ⊤ : Submodule A M).mkQ.restrictScalars O ∘ₗ
-    (torsionBySet A M (RingHom.ker φ)).subtype.restrictScalars O
+    torsionBySet A M (RingHom.ker (φ : A →+* O)) →ₗ[O]
+      (M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M)) ⧸
+        torsion O (M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M)) :=
+  (torsion O _).mkQ ∘ₗ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M).mkQ.restrictScalars O ∘ₗ
+    (torsionBySet A M (RingHom.ker (φ : A →+* O))).subtype.restrictScalars O
 
 /-- The canonical map sends `n` to the class of `n` modulo `(ker φ) M` and torsion. -/
 @[simp]
-theorem congruenceMap_apply (n : torsionBySet A M (RingHom.ker φ)) :
+theorem congruenceMap_apply (n : torsionBySet A M (RingHom.ker (φ : A →+* O))) :
     φ.congruenceMap M n = Submodule.Quotient.mk (Submodule.Quotient.mk (n : M)) :=
   (rfl)
 
@@ -105,7 +106,7 @@ abbrev congruenceModule : Type _ :=
 /-- The projection `M → Ψ_φ(M)`. -/
 noncomputable def congruenceModuleMk : M →ₗ[O] φ.congruenceModule M :=
   (LinearMap.range (φ.congruenceMap M)).mkQ ∘ₗ (torsion O _).mkQ ∘ₗ
-    (RingHom.ker φ • ⊤ : Submodule A M).mkQ.restrictScalars O
+    (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M).mkQ.restrictScalars O
 
 /-- The class of `m` in `Ψ_φ(M)` is its image in the iterated quotient. This is not a simp
 lemma, so that simp keeps working with `AlgHom.congruenceModuleMk`. -/
@@ -129,15 +130,15 @@ variable {M} in
 /-- An element `m` vanishes in `Ψ_φ(M)` exactly when, for some `n ∈ M[ker φ]` and some
 nonzerodivisor `s` of `O`, `s • (m - n)` lies in `(ker φ) M`. -/
 theorem congruenceModuleMk_eq_zero_iff (m : M) :
-    φ.congruenceModuleMk M m = 0 ↔ ∃ n ∈ torsionBySet A M (RingHom.ker φ), ∃ s ∈ O⁰,
-      s • (m - n) ∈ (RingHom.ker φ • ⊤ : Submodule A M) := by
+    φ.congruenceModuleMk M m = 0 ↔ ∃ n ∈ torsionBySet A M (RingHom.ker (φ : A →+* O)), ∃ s ∈ O⁰,
+      s • (m - n) ∈ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M) := by
   rw [congruenceModuleMk, LinearMap.comp_apply, mkQ_apply, Submodule.Quotient.mk_eq_zero]
   simp only [LinearMap.mem_range, congruenceMap_apply, LinearMap.comp_apply, mkQ_apply,
     LinearMap.restrictScalars_apply, Submodule.Quotient.eq, mem_torsion_iff, Subtype.exists,
     Submonoid.mk_smul, exists_prop]
   have key (n : M) (s : O) : s • (Submodule.Quotient.mk n - Submodule.Quotient.mk m :
-      M ⧸ (RingHom.ker φ • ⊤ : Submodule A M)) = 0 ↔
-      s • (m - n) ∈ (RingHom.ker φ • ⊤ : Submodule A M) := by
+      M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M)) = 0 ↔
+      s • (m - n) ∈ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M) := by
     rw [← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
       ← neg_mem_iff, ← smul_neg, neg_sub]
   simp only [key]
@@ -150,7 +151,8 @@ instance [Module.Finite O M] : Module.Finite O (φ.congruenceModule M) :=
 `(ker φ) M` to an element of `M[ker φ]`. -/
 theorem isTorsion_congruenceModule_iff :
     Module.IsTorsion O (φ.congruenceModule M) ↔ ∀ m : M, ∃ s ∈ O⁰,
-      ∃ n ∈ torsionBySet A M (RingHom.ker φ), s • m - n ∈ (RingHom.ker φ • ⊤ : Submodule A M) := by
+      ∃ n ∈ torsionBySet A M (RingHom.ker (φ : A →+* O)),
+        s • m - n ∈ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M) := by
   refine ⟨fun h m => ?_, fun h x => ?_⟩
   · obtain ⟨t, ht⟩ := h (x := φ.congruenceModuleMk M m)
     rw [Submonoid.smul_def, ← map_smul, congruenceModuleMk_eq_zero_iff] at ht
@@ -168,12 +170,14 @@ inverting the nonzerodivisors of `O`. In particular `Ψ_φ(M)` is torsion when t
 isomorphism after extending scalars to the total ring of fractions of `O`. -/
 theorem isTorsion_congruenceModule_iff_surjective :
     Module.IsTorsion O (φ.congruenceModule M) ↔ Function.Surjective (LocalizedModule.map O⁰
-      ((RingHom.ker φ • ⊤ : Submodule A M).mkQ.restrictScalars O ∘ₗ
-        (torsionBySet A M (RingHom.ker φ)).subtype.restrictScalars O)) := by
+      ((RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M).mkQ.restrictScalars O ∘ₗ
+        (torsionBySet A M (RingHom.ker (φ : A →+* O))).subtype.restrictScalars O)) := by
   rw [LinearMap.localizedMap_surjective_iff_subsingleton_localized_coker,
     LocalizedModule.subsingleton_iff, isTorsion_congruenceModule_iff]
-  have key (s : O) (m n : M) : (Submodule.Quotient.mk n : M ⧸ (RingHom.ker φ • ⊤ : Submodule A M))
-      = s • Submodule.Quotient.mk m ↔ s • m - n ∈ (RingHom.ker φ • ⊤ : Submodule A M) := by
+  have key (s : O) (m n : M) :
+      (Submodule.Quotient.mk n : M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M)) =
+          s • Submodule.Quotient.mk m ↔
+        s • m - n ∈ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M) := by
     rw [← Submodule.Quotient.mk_smul, eq_comm, Submodule.Quotient.eq]
   refine ⟨fun h x => ?_, fun h m => ?_⟩
   · obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ x
@@ -338,7 +342,8 @@ section Self
 theorem congruenceModuleMk_self_eq_zero_iff (a : A) :
     φ.congruenceModuleMk A a = 0 ↔ φ a ∈ φ.congruenceIdeal := by
   rw [congruenceModuleMk_eq_zero_iff, mem_congruenceIdeal]
-  simp only [mem_torsionBySet_iff, Subtype.forall, smul_eq_mul, Ideal.mul_top, RingHom.mem_ker]
+  simp only [mem_torsionBySet_iff, Subtype.forall, smul_eq_mul, Ideal.mul_top, RingHom.mem_ker,
+    RingHom.coe_coe]
   constructor
   · rintro ⟨n, hn, s, hs, h⟩
     refine ⟨n, hn, ?_⟩

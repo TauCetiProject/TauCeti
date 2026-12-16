@@ -99,12 +99,13 @@ variable {K : Type*} [Field K]
 and `1` in the others. For a uniformizer `π` its double coset is that of the split-place Hecke
 operator `T^{(j)}`. For `j ≥ n` it is the scalar matrix `π`. -/
 def minusculeDiag (π : Kˣ) (n j : ℕ) : GL (Fin n) K :=
-  diagGL fun i ↦ if (i : ℕ) < j then π else 1
+  GeneralLinearGroup.diagonal fun i ↦ if (i : ℕ) < j then π else 1
 
 /-- The defining equation of `minusculeDiag`, for modules that import it: the definition is not
 exposed. -/
 theorem minusculeDiag_def (π : Kˣ) (n j : ℕ) :
-    minusculeDiag π n j = diagGL fun i : Fin n ↦ if (i : ℕ) < j then π else 1 :=
+    minusculeDiag π n j = GeneralLinearGroup.diagonal fun i : Fin n ↦ if (i : ℕ) <
+        j then π else 1 :=
   (rfl)
 
 /-- The entries of `diag(π^{(i)}, 1^{(n - i)})⁻¹ M diag(π'^{(j)}, 1^{(n - j)})`: the rows `a < i`
@@ -117,8 +118,10 @@ theorem coe_minusculeDiag_inv_mul_mul_apply (π π' : Kˣ) {n : ℕ} (i j : ℕ)
         Matrix (Fin n) (Fin n) K) a b =
       ((if (a : ℕ) < i then π else 1 : Kˣ)⁻¹ : K) * (M : Matrix (Fin n) (Fin n) K) a b *
         ((if (b : ℕ) < j then π' else 1 : Kˣ) : K) := by
-  rw [minusculeDiag, minusculeDiag, ← map_inv, Units.val_mul, Units.val_mul, diagGL_coe,
-    diagGL_coe, mul_diagonal, diagonal_mul, Pi.inv_apply, Units.val_inv_eq_inv_val]
+  rw [minusculeDiag, minusculeDiag, ← map_inv, Units.val_mul, Units.val_mul,
+      GeneralLinearGroup.coe_diagonal_apply,
+    GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, Pi.inv_apply,
+        Units.val_inv_eq_inv_val]
 
 /-- `diag(π^{(j)}, 1^{(n - j)})` is multiplicative in `π`. -/
 theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
@@ -146,7 +149,8 @@ theorem inverseTranspose_minusculeDiag (π : Kˣ) (n j : ℕ) :
 @[simp]
 theorem det_minusculeDiag (π : Kˣ) {n j : ℕ} (hj : j ≤ n) :
     ((minusculeDiag π n j : GL (Fin n) K) : Matrix (Fin n) (Fin n) K).det = (π : K) ^ j := by
-  simp only [minusculeDiag_def, diagGL_coe, det_diagonal, apply_ite Units.val, Units.val_one]
+  simp only [minusculeDiag_def, GeneralLinearGroup.coe_diagonal_apply, det_diagonal,
+      apply_ite Units.val, Units.val_one]
   simp [Finset.prod_ite, Fin.card_filter_val_lt, hj]
 
 /-- The scalar matrix `π` is `η_j` for every `j ≥ n`. -/
@@ -169,7 +173,7 @@ theorem minusculeDiag_min (π : Kˣ) (n j : ℕ) :
 /-- `η_0` is the identity. -/
 @[simp]
 theorem minusculeDiag_zero (π : Kˣ) (n : ℕ) : minusculeDiag π n 0 = 1 := by
-  rw [minusculeDiag, ← map_one (diagGL (k := K) (ι := Fin n))]
+  rw [minusculeDiag, ← map_one (GeneralLinearGroup.diagonal (R := K) (n := Fin n))]
   simp
 
 end Minuscule
@@ -216,7 +220,8 @@ theorem det_minusculeDiagLift (ϖ : R) {n j : ℕ} (hj : j ≤ n) :
 theorem map_minusculeDiagLift (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
     (minusculeDiagLift ϖ n j).map (algebraMap R K) =
       (minusculeDiag π n j : Matrix (Fin n) (Fin n) K) := by
-  rw [minusculeDiagLift_def, minusculeDiag_def, diagGL_coe, diagonal_map (map_zero _)]
+  rw [minusculeDiagLift_def, minusculeDiag_def, GeneralLinearGroup.coe_diagonal_apply,
+      diagonal_map (map_zero _)]
   congr 1
   funext i
   split_ifs <;> simp [hπ]
@@ -372,7 +377,8 @@ theorem doubleCoset_minusculeDiag_eq {ϖ' : R} {π' : Kˣ} (hϖ : Irreducible ϖ
   -- the integral diagonal `diag(u^{(j)}, 1^{(n - j)})` carries `η_j` to the diagonal of `π'`
   set t : Fin n → Rˣ := fun i ↦ if (i : ℕ) < j then u else 1
   have hmul : minusculeDiag π' n j =
-      minusculeDiag π n j * GeneralLinearGroup.map (algebraMap R K) (diagGL t) := by
+      minusculeDiag π n j * GeneralLinearGroup.map (algebraMap R K)
+          (GeneralLinearGroup.diagonal t) := by
     rw [minusculeDiag_def, minusculeDiag_def, TauCeti.map_diagGL, ← map_mul]
     congr 1
     funext i
@@ -380,7 +386,7 @@ theorem doubleCoset_minusculeDiag_eq {ϖ' : R} {π' : Kˣ} (hϖ : Irreducible ϖ
     by_cases hi : (i : ℕ) < j <;>
       simp [t, hi, ← hπ, ← hπ', ← hu]
   refine DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.2
-    ⟨1, one_mem _, _, ⟨diagGL t, rfl⟩, ?_⟩)
+    ⟨1, one_mem _, _, ⟨GeneralLinearGroup.diagonal t, rfl⟩, ?_⟩)
   rw [one_mul, hmul]
 
 variable (R) in

@@ -87,7 +87,7 @@ theorem compProd_eq_map_const_false {η : Kernel Bool Bool} [IsSFiniteKernel η]
     (Measure.dirac false).map (fun _ : Bool ↦ false) ⊗ₘ η =
       (Measure.dirac false).map fun x : Bool ↦ (false, x) := by
   ext s hs
-  rw [Measure.map_const, measure_univ, one_smul, Measure.dirac_compProd_apply hs, hη,
+  rw [Measure.map_const, measure_univ, one_smul, Measure.dirac_compProd_apply s, hη,
     Measure.map_apply (by fun_prop) hs]
 
 /-- For `T` constant `false` and `μ = δ_false` on `Bool`, the conditional law of a point given

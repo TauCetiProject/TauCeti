@@ -82,7 +82,7 @@ theorem fderiv_clm_schurComplement_apply (hA : DifferentiableAt 𝕜 A x)
   rw [h.fderiv]
   ext w
   simp only [sub_apply, add_apply, comp_apply, compL_apply, flip_apply, neg_apply, map_add, map_neg,
-    bilinearRestrictScalars_apply_apply]
+    bilinearRestrictScalars_apply, coe_restrictScalars']
   abel
 
 /-- **The derivative of a Schur complement.** If the blocks `A`, `B`, `C`, `D` of a family of

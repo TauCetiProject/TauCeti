@@ -87,8 +87,9 @@ variable [CommRing k]
 /-- Evaluation at `(T, T²)` in `k[T] ⧸ (T⁴ − 1)` kills `x² − y` and `y² − 1`. -/
 private theorem span_le_ker_aeval_root :
     (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)) ≤ RingHom.ker
-      (aeval ![AdjoinRoot.root (Polynomial.X ^ 4 - 1 : Polynomial k),
-        AdjoinRoot.root (Polynomial.X ^ 4 - 1 : Polynomial k) ^ 2]) := by
+      (aeval (R := k) ![AdjoinRoot.root (Polynomial.X ^ 4 - 1 : Polynomial k),
+        AdjoinRoot.root (Polynomial.X ^ 4 - 1 : Polynomial k) ^ 2] :
+          MvPolynomial (Fin 2) k →+* AdjoinRoot (Polynomial.X ^ 4 - 1 : Polynomial k)) := by
   have h := AdjoinRoot.eval₂_root (Polynomial.X ^ 4 - 1 : Polynomial k)
   simp only [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_one] at h
   rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
@@ -248,6 +249,7 @@ private theorem toMatrix_lmul_pow (s : Fin 4) :
     ← pow_add,
     pow_eq_pow_mod _ mk_X_zero_pow_four, hj, ← basisPow_apply, Module.Basis.repr_self,
     Finsupp.single_apply, Matrix.of_apply]
+  simp only [eq_comm]
 
 /-- The characteristic polynomial of multiplication by the class of `x` on
 `k[x, y] ⧸ (x² − y, y² − 1)` is `T⁴ − 1 = (T − 1)(T + 1)(T² + 1)`. -/

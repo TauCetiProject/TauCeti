@@ -160,7 +160,7 @@ theorem restrictCLM_chartComponent_eq_sum (T : BundleDistribution I M G W) (v : 
         G →L[ℝ] G))) :
     (restrictCLM ((trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x)
         α').chartComponent c' hc' hct' T v) : 𝓓'(B, ℂ)) =
-      ∑ j, smulLeftCLM (hg j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
+      ∑ j, smulLeftCLM B ℂ ⊤ (g j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
         ((trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).chartComponent
           c hc hct T (Module.finBasis ℝ (G →L[ℝ] ℝ) j))) := by
   refine Bundle.Trivialization.restrictCLM_chartComponent_eq_sum T v he he' hB hBc hg

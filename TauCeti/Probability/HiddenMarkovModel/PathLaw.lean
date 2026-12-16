@@ -21,9 +21,9 @@ of `s'`, the measure with density `M.dens s'` with respect to `M.ref`; the old o
 not used. The **path law** `M.jointLaw` is the law of this chain on the path space `ℕ → S × Y`,
 started from the initial state drawn from `M.init` and its observation drawn from its emission law.
 
-This file constructs the transition kernel `M.transKernel` of the hidden states, the emission kernel
-`M.emitKernel`, the kernel `M.pairKernel` of the pair chain and the path law, and proves the
-conditional laws on which the probabilistic reading of filtering and smoothing rests:
+The transition kernel `M.transKernel` only needs a discrete measurable state space. For countable
+state spaces we also construct the emission kernel `M.emitKernel`, the pair kernel `M.pairKernel`
+and the path law. We prove the conditional laws used in filtering and smoothing:
 
 * at time `0`, the state has law `M.init` and the observation has the emission law of that state
   (`jointLaw_map_eval_zero`);
@@ -82,14 +82,34 @@ namespace TauCeti
 
 namespace HMM
 
-variable {S Y : Type*} [MeasurableSpace Y] [MeasurableSpace S] [Countable S]
-  [DiscreteMeasurableSpace S] (M : HMM S Y)
+variable {S Y : Type*} [MeasurableSpace Y] [MeasurableSpace S]
 
 /-! ### The kernels -/
+
+section Transition
+
+variable [DiscreteMeasurableSpace S] (M : HMM S Y)
 
 /-- The transition kernel of the hidden states of `M`: from `s`, the measure of `M.trans s`. -/
 def transKernel : Kernel S S :=
   Kernel.ofPMF M.trans
+
+theorem transKernel_def : M.transKernel = Kernel.ofPMF M.trans :=
+  (rfl)
+
+theorem transKernel_apply (s : S) : M.transKernel s = (M.trans s).toMeasure :=
+  Kernel.ofPMF_apply _ _
+
+@[simp]
+theorem transKernel_apply_singleton (s s' : S) : M.transKernel s {s'} = M.trans s s' :=
+  Kernel.ofPMF_apply_singleton _ _ _
+
+instance : IsMarkovKernel M.transKernel :=
+  inferInstanceAs (IsMarkovKernel (Kernel.ofPMF _))
+
+end Transition
+
+variable [Countable S] [DiscreteMeasurableSpace S] (M : HMM S Y)
 
 /-- The emission kernel of `M`: from `s`, the measure with density `M.dens s` with respect to the
 reference measure `M.ref`, a probability measure by `M.lintegral_dens`. -/
@@ -102,23 +122,10 @@ observation `y` is not used (`pairKernel_apply`). -/
 def pairKernel : Kernel (S × Y) (S × Y) :=
   Kernel.prodMkRight Y M.transKernel ⊗ₖ M.emitKernel.comap Prod.snd measurable_snd
 
-theorem transKernel_def : M.transKernel = Kernel.ofPMF M.trans :=
-  (rfl)
-
 theorem pairKernel_def :
     M.pairKernel =
       Kernel.prodMkRight Y M.transKernel ⊗ₖ M.emitKernel.comap Prod.snd measurable_snd :=
   (rfl)
-
-theorem transKernel_apply (s : S) : M.transKernel s = (M.trans s).toMeasure :=
-  Kernel.ofPMF_apply _ _
-
-@[simp]
-theorem transKernel_apply_singleton (s s' : S) : M.transKernel s {s'} = M.trans s s' :=
-  Kernel.ofPMF_apply_singleton _ _ _
-
-instance : IsMarkovKernel M.transKernel :=
-  inferInstanceAs (IsMarkovKernel (Kernel.ofPMF _))
 
 theorem emitKernel_apply (s : S) :
     M.emitKernel s = M.ref.withDensity fun y ↦ (M.dens s y : ℝ≥0∞) :=

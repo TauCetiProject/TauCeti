@@ -222,7 +222,7 @@ image under `e`, with the same base and model. -/
   completionEquiv := P.completionEquiv.trans e
   ideals_eq i := by
     rw [RingEquiv.toRingHom_trans', RingHom.comp_assoc, ← Ideal.map_map, P.ideals_eq i,
-      RingEquiv.toRingHom_eq_coe, Ideal.map_coe]
+      RingEquiv.toRingHom_eq_coe]
 
 section ofRingEquiv
 
@@ -301,8 +301,11 @@ theorem isPartiallyAlgebraizable_congr {A' : Type u} [CommRing A'] [IsLocalRing 
     [IsNoetherianRing A'] [IsAdicComplete (maximalIdeal A') A'] (e : A ≃+* A') :
     IsPartiallyAlgebraizable A' (fun i ↦ (I i).map e) ↔ IsPartiallyAlgebraizable A I := by
   refine ⟨fun ⟨P⟩ ↦ ?_, fun ⟨P⟩ ↦ ⟨P.ofRingEquiv e⟩⟩
-  have hI : (fun i ↦ ((I i).map e).map e.symm) = I := funext fun i ↦ by ext x; simp
-  exact hI ▸ ⟨P.ofRingEquiv e.symm⟩
+  have hI : (fun i ↦ ((I i).map e).map (e.symm : A' →+* A)) = I :=
+    funext fun _ ↦ Ideal.map_of_equiv e
+  have P' := P.ofRingEquiv e.symm
+  rw [hI] at P'
+  exact ⟨P'⟩
 
 section MvPowerSeries
 

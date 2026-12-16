@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Algebra.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -14,6 +17,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Data.Int.SumSquares
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Dot products
@@ -57,6 +61,8 @@ the coordinate `u` makes the form negative.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul`: if `A *ᵥ x = a • x'` and `Aᵀ *ᵥ y' = b • y`,
   then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`.
+* `Matrix.dotProduct_smul_transpose_mul_self_mulVec`: the quadratic form of `a • (Xᵀ * X)`
+  is `a` times the sum of squares of the entries of `X *ᵥ v`.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
@@ -69,8 +75,13 @@ the coordinate `u` makes the form negative.
   `B - Gᴴ * A * G` is that of `B` minus that of `A` pulled back along `G`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * B` pulls back
   the standard form along `A` and `B`.
+* `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
+  by its conjugate transpose.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`.
+* `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one`: if `G₂` is
+  Hermitian, `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`, then
+  `star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ᴴ *ᵥ y)`.
 * `Matrix.star_dotProduct_mulVec_self_mem_skewAdjoint`: `x* S x` is skew-adjoint for a
   skew-hermitian `S`.
 * `Matrix.star_dotProduct_add_conjTranspose_mulVec`: the form of `A + Aᴴ` at `v` is
@@ -142,6 +153,14 @@ theorem TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul {m n R : Type*} [Fintype m] 
   rwa [hx, hy, dotProduct_comm x, dotProduct_comm y', smul_dotProduct, smul_dotProduct,
     dotProduct_comm y, eq_comm] at key
 
+/-- The quadratic form of a scaled column Gram matrix is the scaled sum of squares of the
+coordinates of the image vector. -/
+theorem Matrix.dotProduct_smul_transpose_mul_self_mulVec {m n R : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] (X : Matrix m n R) (a : R) (v : n → R) :
+    v ⬝ᵥ (a • (Xᵀ * X)) *ᵥ v = a * ∑ i, (X *ᵥ v) i ^ 2 := by
+  rw [smul_mulVec, dotProduct_smul, ← mulVec_mulVec, dotProduct_transpose_mulVec]
+  simp [dotProduct, sq]
+
 /-! ### Sesquilinear and star identities -/
 
 /-- Scaling both arguments of the sesquilinear form `(x, y) ↦ star x ⬝ᵥ y` by `c` multiplies it
@@ -199,6 +218,13 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mulVec {k l₁ l₂ α : Type*}
     star x ⬝ᵥ (Aᴴ * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ B *ᵥ y := by
   rw [← mulVec_mulVec, dotProduct_mulVec, star_mulVec]
 
+/-- Moving a matrix across the form `⟨x, y⟩ = star x ⬝ᵥ y` replaces it by its conjugate transpose:
+`star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y)`. -/
+theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
+    star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
+  rw [star_mulVec, ← dotProduct_mulVec]
+
 /-- If `Sᴴ * G₁ = G₂ * T`, then `T` is the right adjoint of `S` between the sesquilinear forms of
 `G₁` and `G₂`: `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`. -/
 theorem Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq {k l m n α : Type*}
@@ -207,6 +233,19 @@ theorem Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq {k l m n α
     (h : Sᴴ * G₁ = G₂ * T) (ξ : k → α) (η : n → α) :
     star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η)) := by
   rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, h, mulVec_mulVec, dotProduct_mulVec]
+
+/-- **Pullback of a Hermitian form under an adjoint with `T * C = c • 1`.**
+If `G₂` is Hermitian over a commutative star semiring, `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`,
+then `star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ᴴ *ᵥ y)`. -/
+theorem Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one
+    {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R] [StarRing R] [DecidableEq m]
+    {G₁ : Matrix m m R} {G₂ : Matrix n n R} (hG₂ : G₂.IsHermitian)
+    {T : Matrix m n R} {C : Matrix n m R} {c : R}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) (y : m → R) :
+    star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ᴴ *ᵥ y) := by
+  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
+    hG₂.conjTranspose_mul_mul_eq_smul_conjTranspose hGC hTC, smul_mulVec, dotProduct_smul,
+    smul_eq_mul]
 
 /-- The value `x* S x` of the sesquilinear form of a skew-hermitian matrix `S` on the diagonal
 is skew-adjoint. -/
@@ -370,6 +409,14 @@ theorem RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span {m n K R : Type*}
   have h_star : star (f ∘ γ) = f ∘ star γ := funext fun i ↦ by
     simpa only [Pi.star_apply, Function.comp_apply] using (hf (γ i)).symm
   rw [h_star, ← f.map_dotProduct_mulVec, hst γ hγ η hη, map_zero]
+
+/-- The pairing `(v, w) ↦ star v ⬝ᵥ G *ᵥ w` of rational vectors in a rational matrix, computed
+in a division ring of characteristic zero, is the cast of the rational pairing. -/
+theorem Matrix.star_ratCast_dotProduct_mulVec {m n K : Type*} [Fintype n] [Fintype m]
+    [DivisionRing K] [CharZero K] [StarRing K] (G : Matrix m n ℚ) (v : m → ℚ) (w : n → ℚ) :
+    star (fun i ↦ (v i : K)) ⬝ᵥ (G.map (algebraMap ℚ K) *ᵥ fun i ↦ (w i : K)) =
+      ((v ⬝ᵥ (G *ᵥ w) : ℚ) : K) := by
+  simp [dotProduct, mulVec]
 
 /-- Over a field in which `2 ≠ 0`, **every unit vector in a space of dimension at least two has an
 orthogonal unit vector**: the reflection exchanging a suitable signed standard basis vector `±eᵢ`

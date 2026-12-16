@@ -316,8 +316,8 @@ theorem c0SumSingle_mul_c0SumTrunc {j : ι} {s : Finset ι} (hj : j ∉ s) (a : 
   refine c0Sum_ext fun k ↦ ?_
   by_cases hk : k = j
   · subst hk
-    simp [lp.infty_coeFn_mul, hj]
-  · simp [lp.infty_coeFn_mul, Pi.single_eq_of_ne hk]
+    simp [hj]
+  · simp [Pi.single_eq_of_ne hk]
 
 /-- The truncation to `s` is the sum of the coordinates in `s`, placed in their factors. -/
 theorem c0SumTrunc_apply (s : Finset ι) (a : c0Sum A) :

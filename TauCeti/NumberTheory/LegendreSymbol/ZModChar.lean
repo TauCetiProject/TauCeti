@@ -14,12 +14,14 @@ import TauCeti.Data.ZMod.Divisibility
 
 This file adds to Mathlib's `ZMod.χ₄` and `ZMod.χ₈` the facts that `χ₄` is odd and `χ₈` is even,
 in the form used under reflection `b ↦ b'` with `n ∣ b + b'`, together with `χ₄ a ^ 2 = 1` for odd
-`a`, the normalization `a * χ₄ a ≡ 1 (mod 4)` for odd integers, the description of the
-zeros of `χ₈`, and the formula `χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd integers.
+`a`, the change of sign of `χ₈` under `x ↦ x + 4` and `x ↦ 4 - x`, the normalization
+`a * χ₄ a ≡ 1 (mod 4)` for odd integers, the description of the zeros of `χ₈`, and the formula
+`χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd integers.
 
 ## Main statements
 
 * `ZMod.χ₄_neg`, `ZMod.χ₈_neg`: `χ₄` is odd and `χ₈` is even.
+* `ZMod.χ₈_add_four`, `ZMod.χ₈_four_sub`: `χ₈ (x + 4) = χ₈ (4 - x) = -χ₈ x`.
 * `ZMod.χ₄_two_mul_add_one`: `χ₄ (2 v + 1) = (-1) ^ v`.
 * `ZMod.χ₄_natCast_eq_neg_of_dvd_add`, `ZMod.χ₈_natCast_eq_of_dvd_add`: the same statements for
   natural numbers `b`, `b'` with `4 ∣ b + b'`, respectively `8 ∣ b + b'`.
@@ -40,6 +42,24 @@ theorem χ₄_neg (x : ZMod 4) : χ₄ (-x) = -χ₄ x := by
 /-- The character `χ₈` is even. -/
 theorem χ₈_neg (x : ZMod 8) : χ₈ (-x) = χ₈ x := by
   revert x
+  decide
+
+/-- Adding `4` changes the sign of `χ₈`. -/
+theorem χ₈_add_four (x : ZMod 8) : χ₈ (x + 4) = -χ₈ x := by
+  revert x
+  decide
+
+/-- Reflecting `x` to `4 - x` changes the sign of `χ₈`. -/
+theorem χ₈_four_sub (x : ZMod 8) : χ₈ (4 - x) = -χ₈ x := by
+  revert x
+  decide
+
+/-- For three residues with nonzero `χ₈`, adding `4` to the first two and choosing the
+sign of each residue can increase their total by `4`. The first two characters change sign,
+while the third stays the same. -/
+theorem exists_sum_eq_add_four_of_χ₈_ne_zero : ∀ a b c : ZMod 8, χ₈ a ≠ 0 → χ₈ b ≠ 0 → χ₈ c ≠ 0 →
+    ∃ u v w : Bool, (if u then 4 - a else a + 4) + (if v then 4 - b else b + 4) +
+      (if w then -c else c) = a + b + c + 4 := by
   decide
 
 /-- If `4 ∣ b + b'`, then `χ₄ b' = -χ₄ b`, since `χ₄` is odd. -/

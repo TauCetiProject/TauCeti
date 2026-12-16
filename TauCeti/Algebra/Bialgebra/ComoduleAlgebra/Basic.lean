@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer

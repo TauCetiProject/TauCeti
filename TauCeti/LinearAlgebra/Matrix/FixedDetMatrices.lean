@@ -23,6 +23,8 @@ Mathlib's `FixedDetMatrices.reps n` is the set of integral matrices `(a b; 0 d)`
 `n ≠ 0`, the reduction algorithm carries every determinant-`n` matrix into it. This file completes
 that to the statement that `FixedDetMatrices.reps n` is a set of representatives for the action of
 `SL(2, ℤ)` by left multiplication on the determinant-`n` matrices, `n ≠ 0`, and counts it.
+Since the adjugate reverses products and inverts `SL(2, ℤ)`, the adjugates `(d -b; 0 a)` of the
+representatives are a set of representatives for the action by right multiplication.
 It also records that only finitely many integral matrices of a given determinant have entries
 bounded by a given constant. Restricted to the primitive matrices, those whose entries have greatest
 common divisor one, the representatives `FixedDetMatrices.primitiveReps n` are the
@@ -40,6 +42,13 @@ and then `p ∣ b` with `0 ≤ b < p` forces `b = 0`.
   `FixedDetMatrices.reps n` into `FixedDetMatrices.reps n` is `g = 1`; hence
   (`FixedDetMatrices.eq_of_smul_eq_of_mem_reps`) two matrices of `FixedDetMatrices.reps n` in the
   same `SL(2, ℤ)`-orbit are equal.
+* `FixedDetMatrices.adjugate_mul_eq_adjugate_iff_inv_smul_eq`: over a commutative ring,
+  `adjugate A * g = adjugate B` exactly when `g⁻¹ • A = B`, for `g ∈ SL(2, R)`.
+* `FixedDetMatrices.exists_mem_reps_eq_adjugate_mul`,
+  `FixedDetMatrices.eq_of_adjugate_mul_eq_of_mem_reps` and
+  `FixedDetMatrices.eq_one_of_adjugate_mul_eq_of_mem_reps`: for `n ≠ 0`, every determinant-`n`
+  matrix is `adjugate B * g` for exactly one `B ∈ FixedDetMatrices.reps n` and one
+  `g ∈ SL(2, ℤ)`.
 * `FixedDetMatrices.pos_val_one_one_of_mem_reps`: a representative `(a b; 0 d)` of positive
   determinant has `0 < d`.
 * `FixedDetMatrices.repsEquiv`: the representatives are parametrized by positive factor pairs
@@ -143,6 +152,44 @@ theorem eq_of_smul_eq_of_mem_reps {A B : FixedDetMatrix (Fin 2) ℤ n} {g : SL(2
     (hA : A ∈ reps n) (hB : B ∈ reps n) (h : g • A = B) : A = B := by
   subst h
   rw [eq_one_of_smul_mem_reps hA hB, one_smul]
+
+/-- **The orbits of right multiplication by `SL(2, ℤ)`**: for `n ≠ 0`, every orbit of right
+multiplication by `SL(2, ℤ)` on the determinant-`n` matrices contains the adjugate `(d -b; 0 a)` of
+a representative `(a b; 0 d) ∈ reps n`: every such matrix is `adjugate B * g` with `B ∈ reps n` and
+`g ∈ SL(2, ℤ)`. Both `B` and `g` are unique (`eq_of_adjugate_mul_eq_of_mem_reps`,
+`eq_one_of_adjugate_mul_eq_of_mem_reps`). -/
+theorem exists_mem_reps_eq_adjugate_mul (hn : n ≠ 0) (A : FixedDetMatrix (Fin 2) ℤ n) :
+    ∃ B ∈ reps n, ∃ g : SL(2, ℤ), A.val = adjugate B.val * g := by
+  have hA : (adjugate A.val).det = n := by simpa [det_adjugate] using A.property
+  obtain ⟨g, hg⟩ := exists_smul_mem_reps hn ⟨_, hA⟩
+  refine ⟨_, hg, g, ?_⟩
+  simp [smul_coe _ _ _ g ⟨_, hA⟩, adjugate_mul_distrib, adjugate_adjugate', Matrix.mul_assoc,
+    adjugate_mul]
+
+/-- **Right multiplication on adjugates is left multiplication by the inverse**: for `2 × 2`
+matrices `A`, `B` of determinant `m` over a commutative ring and `g ∈ SL(2, R)`,
+`adjugate A * g = adjugate B` exactly when `g⁻¹ • A = B`, since the adjugate reverses products
+and sends `g` to `g⁻¹`. -/
+theorem adjugate_mul_eq_adjugate_iff_inv_smul_eq {R : Type*} [CommRing R] {m : R}
+    {A B : FixedDetMatrix (Fin 2) R m} {g : SpecialLinearGroup (Fin 2) R} :
+    adjugate A.val * g = adjugate B.val ↔ g⁻¹ • A = B := by
+  refine ⟨fun h ↦ Subtype.ext ?_, fun h ↦ ?_⟩
+  · simpa [smul_coe, adjugate_mul_distrib, adjugate_adjugate'] using congrArg adjugate h
+  · simp [← h, smul_coe, adjugate_mul_distrib, adjugate_adjugate']
+
+/-- No nontrivial element of `SL(2, ℤ)` moves the adjugate of a representative to the adjugate of
+a representative by right multiplication: if `A, B ∈ reps n` and `adjugate A * g = adjugate B`,
+then `g = 1`. -/
+theorem eq_one_of_adjugate_mul_eq_of_mem_reps {A B : FixedDetMatrix (Fin 2) ℤ n} {g : SL(2, ℤ)}
+    (hA : A ∈ reps n) (hB : B ∈ reps n) (h : adjugate A.val * g = adjugate B.val) : g = 1 :=
+  inv_eq_one.mp <| eq_one_of_smul_mem_reps hA <|
+    (adjugate_mul_eq_adjugate_iff_inv_smul_eq.mp h).symm ▸ hB
+
+/-- Two matrices of `reps n` whose adjugates differ by right multiplication by `SL(2, ℤ)` are
+equal: the adjugates of the representatives lie in distinct orbits. -/
+theorem eq_of_adjugate_mul_eq_of_mem_reps {A B : FixedDetMatrix (Fin 2) ℤ n} {g : SL(2, ℤ)}
+    (hA : A ∈ reps n) (hB : B ∈ reps n) (h : adjugate A.val * g = adjugate B.val) : A = B :=
+  eq_of_smul_eq_of_mem_reps hA hB (adjugate_mul_eq_adjugate_iff_inv_smul_eq.mp h)
 
 /-- The diagonal entries of an upper-triangular `2 × 2` matrix of determinant `m` multiply to
 `m`. -/

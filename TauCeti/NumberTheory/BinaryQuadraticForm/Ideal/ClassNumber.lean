@@ -10,9 +10,9 @@ public import TauCeti.NumberTheory.BinaryQuadraticForm.PrimitiveReduced
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import Mathlib.RingTheory.ClassGroup.ExtendedHom
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Examples
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
 import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
 import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
@@ -162,7 +162,8 @@ theorem card_pic_intAddMulOrder_eq_card_primitiveReducedForms (hK : Module.finra
     rcases TauCeti.NumberField.discr_emod_four_eq_zero_or_one K with h | h <;>
       rcases Int.emod_two_eq_zero_or_one (f : ℤ) with h' | h' <;> simp [h, h']
   -- `f` times a square root of `D` is a square root of `-n = f² D`.
-  obtain ⟨δ, hδ⟩ := Multiquadratic.exists_sq_eq_discr hK
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
   have hfδ : ((f : K) * δ) ^ 2 = ((-n : ℤ) : K) := by
     rw [mul_pow, hδ, ← hn]
     push_cast

@@ -125,7 +125,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The Floer energy density of a `C¹` map on the plane is continuous when the Hamiltonian vector
 fields of `K_s` and `K_t`, read in the charts of `M`, are `C²`. -/
 private theorem continuous_floerEnergyDensity_of_contDiffOn_inChartAt {u : ℝ × ℝ → M}

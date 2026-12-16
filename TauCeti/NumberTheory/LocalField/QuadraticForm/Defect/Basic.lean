@@ -500,7 +500,7 @@ theorem exists_valuation_sub_sq_le_of_lt_natCastValuation (h2 : (2 : K) ≠ 0)
       _ = valuation K (π : K) ^ (natCastValuation K 2 h2 + k) := by
           rw [pow_add, mul_one, mul_one]
       _ ≤ valuation K (π : K) ^ (2 * k + 1) :=
-          pow_le_pow_right_of_le_one' hπ1.le (by omega)
+          pow_le_pow_right_of_le_one hπ1.le (by omega)
   rw [hid]
   exact le_trans ((valuation K).map_sub _ _) (max_le hb1 hb2)
 

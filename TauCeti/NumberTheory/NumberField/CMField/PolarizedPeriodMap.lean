@@ -96,7 +96,11 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `#T · Λ_T ⊆ Λ_0`.
 * `TauCeti.PolarizedPeriodMap.mem_latticeOver_ker_nsmulAddMonoidHom_iff`: for `m ≠ 0`, `u` lies
   over the `m`-torsion iff `m u ∈ Λ_0`; e.g. `u ∈ Λ_{T[r]} ↔ r u ∈ Λ_0`.
+* `TauCeti.PolarizedPeriodMap.scalarAction_mem_latticeOver_rTorsion`: `c Λ_{T[r]} ⊆ Λ_{T[r]}`.
+* `TauCeti.PolarizedPeriodMap.scalarAction_comm`: the actions of `c` and `c'` in `E` commute.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_left`: `E_B (c u, w) = E_B (u, conj c w)`.
+* `TauCeti.PolarizedPeriodMap.sum_riemannForm_scalarAction`: if `Σ_k conj (a_k) a_k = m`, then
+  `Σ_k E_B (a_k u, a_k v) = m E_B (u, v)`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_rescaledBeta_add_eq_self`:
   `E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`.
 * `TauCeti.PolarizedPeriodMap.scalarAction_rescaledBeta_mem_latticeOver`: for `S ⊆ T`,
@@ -480,6 +484,12 @@ def scalarAction : E →+* V →L[ℂ] V :=
   haveI := x.finiteDimensional
   (Module.End.toContinuousLinearMap V).toRingHom.comp x.isPeriodMap.scalarAction
 
+/-- The actions of two elements of `E` on `V` commute. -/
+theorem scalarAction_comm (c c' : E) (v : V) :
+    x.scalarAction c (x.scalarAction c' v) = x.scalarAction c' (x.scalarAction c v) := by
+  simpa only [mul_apply_eq_comp] using
+    DFunLike.congr_fun ((Commute.all c c').map x.scalarAction).eq v
+
 variable (x) in
 /-- Multiplication by `c ∈ E` on `V` corresponds under `Q` to the action of the scalar `c` on
 `(E ⊗ ℝ)ⁿ`. -/
@@ -518,6 +528,16 @@ theorem riemannForm_scalarAction_left (c : E) (u w : V) :
       dotProduct_smul, smul_eq_mul, star_smul, star_star, smul_dotProduct]
   simpa using LinearMap.congr_fun₂ h u w
 
+/-- If `Σ_k conj (a_k) a_k = m`, then `Σ_k E_B (a_k u, a_k v) = m E_B (u, v)`. -/
+theorem sum_riemannForm_scalarAction {K : Type*} [Fintype K] {a : K → E} {m : ℕ}
+    (ha : ∑ k, star (a k) * a k = m) (u v : V) :
+    ∑ k, x.form.riemannForm (x.scalarAction (a k) u) (x.scalarAction (a k) v) =
+      m * x.form.riemannForm u v := by
+  simp only [riemannForm_scalarAction_left,
+    ← mul_apply_eq_comp (x.scalarAction _) (x.scalarAction _), ← map_mul]
+  rw [← map_sum (x.form.riemannForm u), ← sum_apply, ← map_sum x.scalarAction, ha, map_natCast,
+    ContinuousLinearMap.natCast_apply, map_nsmul, nsmul_eq_mul]
+
 variable (x) in
 /-- `β₁ = #T β - ⌊#T / 2⌋` (`TauCeti.PELData.rescaledBeta`) is an **adjoint half** for the
 Riemann form `E_B` of `B`: `E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`, as
@@ -547,6 +567,13 @@ variable (x) in
 theorem scalarAction_mem_periodLattice (c : 𝓞 E) {u : V} (hu : u ∈ x.periodLattice) :
     x.scalarAction (algebraMap (𝓞 E) E c) u ∈ x.periodLattice :=
   x.scalarAction_mem_latticeOver c (fun s hs ↦ by simp [AddSubgroup.mem_bot.mp hs]) hu
+
+/-- Multiplication by `c ∈ 𝓞_E` maps `Λ_{T[r]}` into itself, as `T[r]` is an `𝓞_E`-submodule. -/
+theorem scalarAction_mem_latticeOver_rTorsion (c : 𝓞 E) {u : V}
+    (hu : u ∈ x.latticeOver D.rTorsion) :
+    x.scalarAction (algebraMap (𝓞 E) E c) u ∈ x.latticeOver D.rTorsion := by
+  rw [mem_latticeOver_rTorsion_iff, ← map_nsmul]
+  exact x.scalarAction_mem_periodLattice c (mem_latticeOver_rTorsion_iff.mp hu)
 
 variable (x) in
 /-- Multiplication by `β₁ = #T β - ⌊#T / 2⌋` is `u ↦ β (#T u) - ⌊#T / 2⌋ u`. -/

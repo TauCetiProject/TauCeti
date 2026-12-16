@@ -12,10 +12,10 @@ public import Mathlib.NumberTheory.Ostrowski
 # Weak approximation for absolute values restricting to standard ones on `ℚ`
 
 Mathlib's `AbsoluteValue.denseRange_algebraMap_pi` approximates finitely many targets for a family
-of nontrivial, pairwise inequivalent absolute values. This file states it for a finite set of
-absolute values in which equivalent ones are equal, and supplies that hypothesis for absolute values
-on a field which agree on natural-number casts with the real or a `q`-adic absolute value on `ℚ`:
-two such that are equivalent are equal.
+of nontrivial, pairwise inequivalent absolute values. We give its ε-form for indexed families
+and for finite sets in which equivalent absolute values are equal. We verify this last condition
+for absolute values that agree on natural-number casts with the real or a `q`-adic absolute
+value on `ℚ`.
 
 ## Main definitions
 
@@ -23,6 +23,8 @@ two such that are equivalent are equal.
 
 ## Main results
 
+* `AbsoluteValue.exists_forall_apply_sub_lt`: simultaneous approximation for an indexed family
+  of pairwise inequivalent absolute values.
 * `TauCeti.exists_forall_apply_sub_lt`: simultaneous approximation for a finite set of absolute
   values in which equivalent ones are equal.
 * `AbsoluteValue.IsEquiv.eq_of_apply_eq`: equivalent absolute values agreeing at a nonzero element
@@ -36,6 +38,20 @@ two such that are equivalent are equal.
 
 public section
 
+/-- **Weak approximation.** A single field element approximates arbitrary targets for a finite
+family of pairwise inequivalent nontrivial absolute values. -/
+theorem AbsoluteValue.exists_forall_apply_sub_lt {K ι : Type*} [Field K] [Finite ι]
+    {a : ι → AbsoluteValue K ℝ}
+    (ha : ∀ i, (a i).IsNontrivial) (hne : Pairwise fun i j ↦ ¬ (a i).IsEquiv (a j))
+    (z : ι → K) {ε : ℝ} (hε : 0 < ε) :
+    ∃ x : K, ∀ i, a i (x - z i) < ε := by
+  let := Fintype.ofFinite ι
+  obtain ⟨x, hx⟩ := (AbsoluteValue.denseRange_algebraMap_pi ha hne).exists_dist_lt
+    (fun i ↦ WithAbs.toAbs (a i) (z i)) hε
+  refine ⟨x, fun i ↦ ?_⟩
+  simpa [dist_eq_norm', WithAbs.norm_eq_apply_ofAbs, WithAbs.algebraMap_right_apply] using
+    (dist_pi_lt_iff hε).mp hx i
+
 namespace TauCeti
 
 /-- **Weak approximation for a finite set of absolute values.** For a finite set `S` of nontrivial
@@ -45,13 +61,11 @@ theorem exists_forall_apply_sub_lt {F : Type*} [Field F] (S : Finset (AbsoluteVa
     (hS : ∀ v ∈ S, v.IsNontrivial) (hS' : ∀ v ∈ S, ∀ w ∈ S, v.IsEquiv w → v = w)
     (t : AbsoluteValue F ℝ → F) {ε : ℝ} (hε : 0 < ε) :
     ∃ x : F, ∀ v ∈ S, v (x - t v) < ε := by
-  obtain ⟨x, hx⟩ := (AbsoluteValue.denseRange_algebraMap_pi (v := fun v : S ↦ v.val)
+  obtain ⟨x, hx⟩ := AbsoluteValue.exists_forall_apply_sub_lt (a := fun v : S ↦ v.val)
     (fun v ↦ hS v.val v.property)
-    (fun v w hvw h ↦ hvw (Subtype.ext (hS' v.val v.property w.val w.property h)))).exists_dist_lt
-      (fun v : S ↦ WithAbs.toAbs v.val (t v.val)) hε
-  refine ⟨x, fun v hv ↦ ?_⟩
-  have h := (dist_pi_lt_iff hε).mp hx ⟨v, hv⟩
-  rwa [dist_comm, dist_eq_norm, WithAbs.norm_eq_apply_ofAbs, WithAbs.ofAbs_sub] at h
+    (fun v w hvw h ↦ hvw (Subtype.ext (hS' v.val v.property w.val w.property h)))
+    (t ∘ Subtype.val) hε
+  exact ⟨x, fun v hv ↦ hx ⟨v, hv⟩⟩
 
 /-- Two equivalent absolute values on a field are equal as soon as they agree at a nonzero element
 at which they do not take the value `1`. -/

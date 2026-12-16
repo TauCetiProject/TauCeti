@@ -186,9 +186,10 @@ private theorem exists_apply_sum_block_le (σ : ℝ) :
           N (f - ∑ j ∈ s, u.block j) ≤
             C * K * (∑' j, ((s : Set ℤ)ᶜ).indicator (fun j ↦ ‖u.weightedBlocks j‖ₑ) j ^ 2) ^
               (2⁻¹ : ℝ) := by
-  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   obtain ⟨L₁, hL₁⟩ :=
     exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock (G := F) φ
   obtain ⟨L₂, hL₂⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ

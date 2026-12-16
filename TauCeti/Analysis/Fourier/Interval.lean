@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Fourier.PeriodicSinc
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Fourier transforms of interval cutoffs
@@ -17,6 +18,9 @@ An interval integral against the Fourier kernel gives the transform of a functio
 extended by zero outside a closed interval. Pairing opposite frequencies gives
 an interval integral against a cosine. The transform of the indicator of `[α, β]` itself is
 `(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)` (`TauCeti.fourier_indicator_Icc_one`).
+For `α ≤ β`, its modulus is `(β - α) |sinc (π (β - α) w)|`
+(`TauCeti.norm_fourier_indicator_Icc_one`). The transform of the indicator of `(-r, r]`
+has modulus at least `r` on the band `2π |t| r ≤ 1/2` (`Real.le_norm_fourier_indicator_Ioc`).
 -/
 
 public section
@@ -98,4 +102,34 @@ theorem fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
   push_cast
   ring
 
+/-- The modulus of the Fourier transform of the indicator of `[α, β]` is the interval
+length times `|sinc (π (β - α) w)|`. -/
+theorem norm_fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
+    ‖𝓕 ((Icc α β).indicator (1 : ℝ → ℂ)) w‖ = (β - α) * |Real.sinc (π * (β - α) * w)| := by
+  rw [fourier_indicator_Icc_one hαβ, ← Complex.ofReal_sub, ← Complex.ofReal_neg]
+  simp only [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real,
+    Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hαβ)]
+
 end TauCeti
+
+/-- On the frequency band `2π |t| r ≤ 1/2`, the Fourier transform of the indicator of
+`(-r, r]` has modulus at least `r`. -/
+theorem Real.le_norm_fourier_indicator_Ioc {r t : ℝ}
+    (ht : 2 * Real.pi * |t| * r ≤ 1 / 2) :
+    r ≤ ‖𝓕 ((Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℂ))) t‖ := by
+  by_cases hr : 0 ≤ r
+  swap
+  · exact (le_of_not_ge hr).trans (norm_nonneg _)
+  have hind : (Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℂ)) =ᵐ[volume]
+      (Set.Icc (-r) r).indicator (1 : ℝ → ℂ) :=
+    indicator_ae_eq_of_ae_eq_set Ioc_ae_eq_Icc
+  rw [Real.fourier_congr_ae hind, TauCeti.norm_fourier_indicator_Icc_one (by linarith),
+    sub_neg_eq_add, ← two_mul]
+  have hlen : 0 ≤ 2 * r := by positivity
+  have hband : |π * (2 * r) * t| ≤ 1 / 2 := by
+    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ π * (2 * r))]
+    calc
+      π * (2 * r) * |t| = 2 * π * |t| * r := by ring
+      _ ≤ 1 / 2 := ht
+  have hs := (TauCeti.le_sinc_of_abs_le_half hband).trans (le_abs_self _)
+  nlinarith only [mul_le_mul_of_nonneg_left hs hlen, hlen]

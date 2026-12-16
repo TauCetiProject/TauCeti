@@ -62,9 +62,13 @@ discrete series coefficients with a large gap.
 
 * `TauCeti.IsUnitaryPosition.gram_fromCols`: for Hermitian `J`, the framing matrix `[i₀ v]`
   pulls `J` back to `fromBlocks J' 0 0 (vᴴ J v)`.
+* `TauCeti.IsUnitaryPosition.gram_eq_single`: the Gram matrix `vᴴ J v` has the single nonzero
+  entry `⟨v_{d+1}, v_{d+1}⟩_J`.
 * `TauCeti.IsUnitaryPosition.exists_eq_mul_of_orthogonal`: a matrix whose columns are orthogonal
   to `v₁, …, v_d` factors through the columns of `i₀` and `v`.
 * `TauCeti.LowersFlag.sum_eq_of_linearIndependent`: the sum `σ` is determined by `Y`.
+* `TauCeti.LowersFlag.conj_of_mul`, `TauCeti.InducesModFlag.conj_of_mul`: both properties pull
+  back along an invertible change of coordinates `x`, from `x v` and `x i₀` to `v` and `i₀`.
 * `TauCeti.IsUnitaryPosition.trace_eq`: `tr Y = tr Y'`.
 * `TauCeti.IsStationaryPosition.trace_mul_sub_trace_mul_eq`: `tr (μ Y) - tr (μ' Y') = σ + star σ'`.
 * `TauCeti.IsStationaryPosition.pow_mulVec_col_zero`: `μ ^ a v₁ = v_{a+1}`.
@@ -91,7 +95,10 @@ discrete series coefficients with a large gap.
   `src/New/Appendix/DiscreteSeries/Positions.lean`, and the Gram identity of the framing matrix
   from `New.DiscreteSeries.IsPosition.gram_fromCols` in
   `src/New/Appendix/DiscreteSeries/PositionGroup.lean`; they are stated here for arbitrary
-  invertible Hermitian Gram matrices and weights.
+  invertible Hermitian Gram matrices and weights. `TauCeti.IsUnitaryPosition.gram_eq_single`
+  follows the steps `h_entry` and `h_frame` of
+  `New.DiscreteSeries.IsPosition.exists_mul_eq_frameCols_and_besselLength_le` in
+  `src/New/Spanning/Bessel/LargeFunction.lean`.
 -/
 
 public section
@@ -128,6 +135,28 @@ theorem inducesModFlag_iff {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} 
     InducesModFlag v i₀ Y Y' ↔ ∃ C : Matrix (Fin d) m K,
       Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C :=
   Iff.rfl
+
+/-- **Flag lowering pulls back along a change of coordinates**: if `x' x = 1` and `Y` lowers the
+flag of the columns of the matrix `x v`, then `x' Y x` lowers the flag of the columns of `v`,
+with the same sum. -/
+theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
+    {v : Matrix n (Fin (d + 1)) K} {Y : Matrix n n K} {σ : K} (h : LowersFlag (x * v) Y σ) :
+    LowersFlag v (x' * Y * x) σ := by
+  obtain ⟨N, hN, hY, hσ⟩ := h
+  refine ⟨N, hN, ?_, hσ⟩
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, hY, ← Matrix.mul_submatrix_id_left, ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc, hx, Matrix.one_mul]
+
+/-- **Inducing pulls back along a change of coordinates**: if `x' x = 1` and `Y` induces `Y'` on
+the image of `x i₀` modulo the flag of `x v`, then `x' Y x` induces `Y'` on the image of `i₀`
+modulo the flag of `v`. -/
+theorem InducesModFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
+    {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} {Y : Matrix n n K} {Y' : Matrix m m K}
+    (h : InducesModFlag (x * v) (x * i₀) Y Y') : InducesModFlag v i₀ (x' * Y * x) Y' := by
+  obtain ⟨C, hC⟩ := h
+  refine ⟨C, ?_⟩
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, hC, ← Matrix.mul_submatrix_id_left]
+  simp only [Matrix.mul_add, ← Matrix.mul_assoc, hx, Matrix.one_mul]
 
 /-- **The sum of a flag-lowering matrix is unique**: if the vectors `v_j` are independent and `Y`
 lowers their flag with the sums `σ` and `σ'`, then `σ = σ'`. -/
@@ -194,6 +223,17 @@ theorem conjTranspose_mul_mul_submatrix_eq_zero (hP : IsUnitaryPosition J J' d v
 theorem submatrix_conjTranspose_mul_mul_eq_zero (hP : IsUnitaryPosition J J' d v i₀) :
     (v.submatrix id Fin.castSucc)ᴴ * J * v = 0 :=
   Matrix.ext fun a b ↦ hP.gram_eq_zero a.castSucc b (Or.inl a.castSucc_ne_last)
+
+/-- The Gram matrix `vᴴ J v` of the vectors of a position has the single nonzero entry
+`⟨v_{d+1}, v_{d+1}⟩_J` in the last position. -/
+theorem gram_eq_single (hP : IsUnitaryPosition J J' d v i₀) :
+    vᴴ * J * v = single (Fin.last d) (Fin.last d) ((vᴴ * J * v) (Fin.last d) (Fin.last d)) := by
+  ext a b
+  by_cases hab : a = Fin.last d ∧ b = Fin.last d
+  · obtain ⟨rfl, rfl⟩ := hab
+    simp
+  · rw [hP.gram_eq_zero a b (not_and_or.1 hab), single_apply_of_ne]
+    tauto
 
 variable [DecidableEq m]
 

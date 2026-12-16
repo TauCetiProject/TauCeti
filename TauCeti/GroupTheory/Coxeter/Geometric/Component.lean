@@ -84,7 +84,7 @@ private theorem geometricForm_eq_sum_filter {ι : Type*} [DecidableEq ι] (c : B
   -- `x` is the sum of its parts on the fibres over `s`.
   have hxs : x = ∑ k ∈ s, x.filter (c · = k) := by
     ext i
-    simp only [Finsupp.finsetSum_apply, Finsupp.filter_apply]
+    simp only [sum_apply, Finsupp.filter_apply]
     rw [Finset.sum_ite_eq]
     split_ifs with hi
     · rfl

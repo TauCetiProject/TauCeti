@@ -80,7 +80,7 @@ theorem centralizerHopfIdeal_le_leviDefiningHopfIdeal (l : H →ₐc[k] LaurentP
   suffices hker : (TauCeti.centralizerHopfIdeal H
       ((Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm (derivationComp (B := k) l
         ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))).toIdeal ≤
-      RingHom.ker g.ofConv from fun a ha ↦ hker (HopfIdeal.mem_toIdeal.mpr ha)
+      RingHom.ker (g.ofConv : H →+* A) from fun a ha ↦ hker (HopfIdeal.mem_toIdeal.mpr ha)
   rw [TauCeti.centralizerHopfIdeal_le_ker_iff, ← Derivation.cotangentDualLieEquiv_apply,
     LieEquiv.apply_symm_apply,
     MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one,

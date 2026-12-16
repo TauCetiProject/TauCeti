@@ -53,7 +53,7 @@ variable (k : Type*) {ι A : Type*} [CommRing k] [CommSemiring A] [Algebra k A]
 
 /-- The coordinate ring of the standard affine chart `X i = 1` of the homogeneous cone of `g`. -/
 abbrev ConeAffineChart (g : ι → A) {i : ι} (hg : IsUnit (g i)) : Type _ :=
-  MvPolynomial ι k ⧸ RingHom.ker (coneChartEval k g hg)
+  MvPolynomial ι k ⧸ RingHom.ker (coneChartEval k g hg : MvPolynomial ι k →+* A)
 
 variable {k}
 
@@ -66,7 +66,8 @@ noncomputable def coord (g : ι → A) {i : ι} (hg : IsUnit (g i)) (l : ι) :
 /-- The quotient class of `X l` in `ConeAffineChart k g hg` is `coord g hg l`. -/
 @[simp]
 theorem mk_X (g : ι → A) {i : ι} (hg : IsUnit (g i)) (l : ι) :
-    Ideal.Quotient.mk (RingHom.ker (coneChartEval k g hg)) (X l) = coord (k := k) g hg l :=
+    Ideal.Quotient.mk (RingHom.ker (coneChartEval k g hg : MvPolynomial ι k →+* A)) (X l) =
+      coord (k := k) g hg l :=
   (rfl)
 
 /-- Two `k`-algebra homomorphisms out of `ConeAffineChart k g hg` agree if they agree on every
@@ -94,8 +95,8 @@ theorem coord_self (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
 theorem liesOnCone_coord (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
     LiesOnCone k g (coord (k := k) g hg) :=
   liesOnCone_iff.mpr fun P _ hP hPg ↦ by
-    rw [aeval_coord, Ideal.Quotient.eq_zero_iff_mem, RingHom.mem_ker, coneChartEval_def,
-      hP.aeval_smul_of_algebra, hPg, smul_zero]
+    rw [aeval_coord, Ideal.Quotient.eq_zero_iff_mem, RingHom.mem_ker, RingHom.coe_coe,
+      coneChartEval_def, hP.aeval_smul_of_algebra, hPg, smul_zero]
 
 section Specialize
 variable {B : Type*} [CommSemiring B] [Algebra k B] {g : ι → A} {i : ι} (hg : IsUnit (g i))

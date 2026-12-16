@@ -326,7 +326,7 @@ theorem pointsMulEquivGLSymplecticFin_weightTorusPoints {A : Type v} [CommRing A
     kostantTorusMatrix_apply, GLSymplecticFin.coe_diagonal]
   apply Matrix.GeneralLinearGroup.ext
   intro i j
-  simp only [diagGL_coe, Matrix.diagonal_apply]
+  simp only [GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply]
   congr 1
   obtain ⟨i | i, rfl⟩ := finSumFinEquiv.surjective i
   · rw [finSumFinEquiv_apply_left, GLSymplecticFin.diagonalCoordinates_castAdd,

@@ -31,6 +31,8 @@ and projects to `f` under `g ↦ Finsupp.mapDomain QuotientGroup.mk a.coeff g`.
 * `Representation.isHeckeOperatorOf_one`: `1` on `W^K` is realized by the indicator of `K`.
 * `Representation.IsHeckeOperatorOf.apply_eq_heckeOperator`: a realized endomorphism agrees with
   `ρ.heckeOperator K f` on `W^K`.
+* `Representation.heckeOperator_indicator_self_apply`: on any `K`-invariant vector, the Hecke
+  operator of the indicator of `K` acts as the identity.
 * `Representation.IsHeckeOperatorOf.heckeOperator_mul`: left composition with
   `Representation.heckeOperator (ρ.comp a) J F` realizes the left-translated Hecke sum of `f`.
 * `Representation.heckeOperator_funLeft_mul_of_leftInvariant`: left-invariant factors commute past
@@ -38,8 +40,9 @@ and projects to `f` under `g ↦ Finsupp.mapDomain QuotientGroup.mk a.coeff g`.
 * `Representation.IsHeckeOperatorOf.heckeOperator_mul_of_leftInvariant`: left-composing a realized
   Hecke operator of `ψ * φ` with a Hecke operator whose support leaves `ψ` invariant realizes
   `ψ` times the left-translated Hecke sum of `φ`.
-* `Representation.heckeOperator_comp_apply_mem_weightSpace_of_retraction`: if `a h` centralizes
-  `r.ker ⊓ L` on the support of an `L₀`-bi-invariant `F` with finite coset support, then
+* `Representation.heckeOperator_comp_apply_mem_weightSpace_of_retraction`: under a group
+  retraction `r ∘ a = id` with `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, if `a h` centralizes
+  `r.ker ⊓ L` on the support of an `L₀`-bi-invariant `F`, then
   `Representation.heckeOperator (ρ.comp a) L₀ F` preserves `W^L`.
 * `Representation.heckeOperator_funLeft_indicator_of_retraction`: under a group retraction
   `r ∘ a = id` with `L = L₀.comap r ⊓ M` and `∀ h, a h ∈ M`, applying the left-translation Hecke
@@ -100,6 +103,12 @@ theorem IsHeckeOperatorOf.apply_eq_heckeOperator {ρ : Representation A G W} {K 
   obtain ⟨a, hf, hTa⟩ := isHeckeOperatorOf_iff.mp hT
   rw [hTa, asAlgebraHom_apply_eq_heckeOperator, funext hf]
 
+/-- On a `K`-invariant vector, the Hecke operator of the indicator of `K` acts as the identity. -/
+theorem heckeOperator_indicator_self_apply {ρ : Representation A G W} {K : Subgroup G} {v : W}
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.heckeOperator K ((K : Set G).indicator 1) v = v :=
+  ((isHeckeOperatorOf_one ρ K).apply_eq_heckeOperator ⟨v, hv⟩).symm
+
 /-- Composing a Hecke operator `T` of `f` with `Representation.heckeOperator (ρ.comp a) J F` along
 `a : G' →* G` yields a Hecke operator of the left-translated Hecke sum of `f`. -/
 theorem IsHeckeOperatorOf.heckeOperator_mul {G' : Type*} [Group G'] {ρ : Representation A G W}
@@ -158,25 +167,28 @@ theorem IsHeckeOperatorOf.heckeOperator_mul_of_leftInvariant {H : Type*} [Group 
     hT.heckeOperator_mul hF_fin h_mem
 
 /-- Under a group retraction `r ∘ a = id` with `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, if an
-`L₀`-bi-invariant `F : H → A` has finite coset support and `a h` centralizes `r.ker ⊓ L` for every
-`h` with `F h ≠ 0`, then `Representation.heckeOperator (ρ.comp a) L₀ F` preserves `W^L`. -/
+`L₀`-bi-invariant `F : H → A` satisfies that `a h` centralizes `r.ker ⊓ L` for every `h` with
+`F h ≠ 0`, then `Representation.heckeOperator (ρ.comp a) L₀ F` preserves `W^L`. -/
 theorem heckeOperator_comp_apply_mem_weightSpace_of_retraction {H : Type*} [Group H]
     {ρ : Representation A G W} {a : H →* G} {r : G →* H} (hr : ∀ h, r (a h) = h)
     {L : Subgroup G} {L₀ : Subgroup H} (hL₀ : L₀ ≤ L.comap a) (hL : L ≤ L₀.comap r)
     {F : H → A} (hF_right : ∀ h, ∀ k ∈ L₀, F (h * k) = F h)
     (hF_left : ∀ k ∈ L₀, ∀ h, F (k * h) = F h)
-    (hF_fin : (support fun q : H ⧸ L₀ ↦ F q.out).Finite)
     (hcomm : ∀ h : H, F h ≠ 0 → ∀ k ∈ r.ker ⊓ L, Commute (a h) k)
     {v : W} (hv : v ∈ weightSpace (ρ.comp L.subtype) 1) :
     heckeOperator (ρ.comp a) L₀ F v ∈ weightSpace (ρ.comp L.subtype) 1 := by
   rw [weightSpace_eq_inf_of_retraction ρ hr hL₀ hL] at hv ⊢
-  refine ⟨heckeOperator_apply_mem_weightSpace (χ' := 1) hF_right hF_fin
+  refine ⟨heckeOperator_apply_mem_weightSpace (χ' := 1) hF_right
     (fun k h ↦ by simpa using hF_left k k.property h) hv.left, ?_⟩
-  rw [heckeOperator_eq_sum hF_fin, LinearMap.sum_apply]
-  refine Submodule.sum_mem _ fun q hq ↦ Submodule.smul_mem _ _ ?_
-  have hFq : F q.out ≠ 0 := Function.mem_support.mp (hF_fin.mem_toFinset.mp hq)
-  exact map_mem_weightSpace_of_commute hv.right fun k ↦
-    (hcomm q.out hFq k k.property).symm.map ρ
+  rw [heckeOperator_def]
+  refine finsum_induction (p := fun T : Module.End A W ↦
+      T v ∈ weightSpace (ρ.comp (r.ker ⊓ L).subtype) 1) (by simp)
+    (fun f g hf hg ↦ by simpa only [LinearMap.add_apply] using add_mem hf hg) fun q ↦ ?_
+  by_cases hFq : F q.out = 0
+  · simp [hFq]
+  · simpa only [LinearMap.smul_apply, MonoidHom.comp_apply] using Submodule.smul_mem _ _
+      (map_mem_weightSpace_of_commute hv.right fun k ↦
+        (hcomm q.out hFq k k.property).symm.map ρ)
 
 /-- Under a group retraction `r ∘ a = id` with `L = L₀.comap r ⊓ M` and `∀ h, a h ∈ M`, for any
 right `L₀`-invariant `F : H → A` with finite coset support, applying the left-translation Hecke

@@ -131,7 +131,7 @@ theorem tendsto_sum_iff_of_nonneg (hab : a ≤ b) (hμ : ∀ᵐ t ∂μ, t ∈ I
     have := (ContinuousMap.dist_apply_le_dist (f := (1 : C(Icc a b, ℝ))) (g := g₀)
       ⟨x n i, hxn i⟩).trans_lt hg₀
     rw [IccExtend_of_mem hab _ (hxn i)]
-    rw [ContinuousMap.one_apply, Real.dist_eq] at this
+    rw [one_apply, Real.dist_eq] at this
     linarith [(abs_lt.1 this).2]
   refine tendsto_sum_smul_of_forall_exists_approx hμ hx hbdd
     fun ε hε ↦ ?_

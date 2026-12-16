@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IsAdjoinRoot
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -35,6 +36,15 @@ collections whose coefficients of weight less than `N` vanish; equivalently, the
 component is divisible by `u ^ ⌊(N - 1) / m⌋`. The jet coordinate vector at precision `N` lists
 the reduced coordinates of weight less than `N`; it is surjective, and its kernel is exactly
 `P_{R,N}`.
+
+The product is the inverse limit of its finite Taylor quotients `TaylorProduct R ⧸ P_{R,N}`: two
+collections have the same class modulo `P_{R,N}` exactly when their coefficients of weight less
+than `N` agree, so the coefficient of weight `m (k + 1)` is retained from precision
+`m (k + 1) + 1` on. The filtration is therefore complete and separated: in a sequence whose
+consecutive terms agree modulo deeper and deeper `P_{R,N}`, each coefficient is eventually
+constant, and these eventual coefficients form the limit. By
+`TauCeti.IsCompleteFiltration.toLimQuotients_bijective`, a family of classes compatible under the
+reductions comes from a unique collection.
 
 ## Main definitions
 
@@ -71,11 +81,16 @@ the reduced coordinates of weight less than `N`; it is surjective, and its kerne
 * `TauCeti.TaylorProduct.finite_jetIndex`, `TauCeti.TaylorProduct.instFiniteJetIndex`,
   `TauCeti.TaylorProduct.ker_jet`, `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are
   finitely many, also as a type, cut out exactly `P_{R,N}`, and take every value.
+* `TauCeti.TaylorProduct.mk_eq_mk_iff_coeff_eq`: the class modulo `P_{R,N}` records exactly the
+  coefficients of weight less than `N`.
+* `TauCeti.TaylorProduct.isCompleteFiltration_weightIdeal`: the weighted Taylor filtration is
+  complete and separated, so the product is the limit of its finite Taylor quotients.
 
 ## References
 
 * S. Garoufalidis, P. Scholze, C. Wheeler, D. Zagier, *The Habiro ring of a number field*,
-  arXiv:2412.04241v2, §5.1, (298)–(300), p. 59, and (304)–(305), p. 60.
+  arXiv:2412.04241v2, §5.1, (298)–(300), p. 59, and (304)–(305), with the inverse limit
+  `P_R = lim_N P_R^N` after (305), p. 60.
 -/
 
 public section
@@ -359,6 +374,43 @@ theorem jet_surjective (N : ℕ) : Function.Surjective (jet (R := R) N) := by
   exact dite_eq_left hi
 
 end Jet
+
+section Reconstruction
+
+/-- **The finite Taylor quotients.** Two collections have the same class modulo `P_{R,N}` exactly
+when their coefficients of weight `m (k + 1) < N` agree. -/
+theorem mk_eq_mk_iff_coeff_eq {N : ℕ} {x x' : TaylorProduct R} :
+    Ideal.Quotient.mk (weightIdeal R N) x = Ideal.Quotient.mk _ x' ↔
+      ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N →
+        PowerSeries.coeff k (x m) = PowerSeries.coeff k (x' m) := by
+  simp only [Ideal.Quotient.eq, mem_weightIdeal_iff_coeff_eq_zero, Pi.sub_apply, map_sub,
+    sub_eq_zero]
+
+/-- **Reconstruction from the finite Taylor quotients.** The weighted Taylor filtration is complete
+and separated. In a sequence whose consecutive terms agree modulo deeper and deeper `P_{R,N}`, the
+coefficient of weight `m (k + 1)` is constant from precision `m (k + 1) + 1` on, and these
+coefficients form the limit. Hence, by `IsCompleteFiltration.toLimQuotients_bijective`, the
+product is the inverse limit `P_R = lim_N P_R^N` of its finite Taylor quotients. -/
+theorem isCompleteFiltration_weightIdeal : IsCompleteFiltration (weightIdeal R) where
+  antitone := weightIdeal_antitone
+  eq_zero_of_forall_mem x hx := by
+    rw [← Submodule.mem_bot (TaylorProduct R), ← iInf_weightIdeal]
+    exact Submodule.mem_iInf _ |>.2 hx
+  exists_limit x hx := by
+    refine ⟨fun m ↦ PowerSeries.mk fun k ↦ PowerSeries.coeff k (x ((m : ℕ) * (k + 1) + 1) m),
+      fun n ↦ mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ ?_⟩
+    rw [Pi.sub_apply, map_sub, PowerSeries.coeff_mk, sub_eq_zero]
+    -- The coefficient is constant along the sequence from precision `m (k + 1) + 1` on.
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt hk
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [ih (by omega)]
+      refine (sub_eq_zero.1 ?_).symm
+      rw [← map_sub, ← Pi.sub_apply]
+      exact mem_weightIdeal_iff_coeff_eq_zero.1 (hx _) m k (by omega)
+
+end Reconstruction
 
 end TaylorProduct
 

@@ -42,6 +42,8 @@ use.
 
 ## Main results
 
+* `Module.Basis.tendsto_bilinForm_apply`: convergence on pairs of basis vectors
+  gives convergence on any pair of vectors.
 * `LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap`: making a finite-dimensional
   bilinear form continuous and then forgetting continuity returns the original form.
 * `ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective`: the bilinear form of a
@@ -136,6 +138,21 @@ public section
 open scoped Matrix
 
 namespace TauCeti
+
+open Filter in
+open scoped Topology in
+/-- If bilinear forms converge on every pair of vectors in a basis, they converge
+on every pair of vectors. -/
+theorem _root_.Module.Basis.tendsto_bilinForm_apply
+    {R V A ι : Type*} [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R]
+    [SeparatelyContinuousMul R]
+    [AddCommMonoid V] [Module R V] (b : Module.Basis ι R V)
+    {l : Filter A} {F : A → LinearMap.BilinForm R V} {F₀ : LinearMap.BilinForm R V}
+    (h : ∀ i j, Tendsto (fun t ↦ F t (b i) (b j)) l (𝓝 (F₀ (b i) (b j)))) (u v : V) :
+    Tendsto (fun t ↦ F t u v) l (𝓝 (F₀ u v)) := by
+  simp_rw [← LinearMap.BilinForm.sum_repr_mul_repr_mul (B := _) b u v, Finsupp.sum, smul_eq_mul]
+  exact tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦
+    ((h i j).const_mul _).const_mul _
 
 /-- Making a bilinear form on a finite-dimensional topological vector space continuous and
 then forgetting continuity returns the original form. -/
@@ -334,6 +351,37 @@ theorem _root_.ContinuousLinearMap.isInvertible_of_pos
   ContinuousLinearMap.isInvertible_of_separatingLeft fun v hv ↦ by
     by_contra hv0
     exact (hpos v hv0).ne' (hv v)
+
+/-- A positive quadratic lower bound makes a continuous bilinear form invertible
+as a map into the dual of a finite-dimensional real normed space. -/
+theorem _root_.ContinuousLinearMap.isInvertible_of_mul_norm_sq_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {B : E →L[ℝ] E →L[ℝ] ℝ} {a : ℝ} (ha : 0 < a)
+    (hB : ∀ v, a * ‖v‖ ^ 2 ≤ B v v) : B.IsInvertible :=
+  ContinuousLinearMap.isInvertible_of_pos fun v hv ↦
+    (mul_pos ha (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hv))).trans_le (hB v)
+
+/-- A positive quadratic lower bound controls the norm of the inverse map from the dual. -/
+theorem _root_.ContinuousLinearMap.norm_inverse_le_of_mul_norm_sq_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {B : E →L[ℝ] E →L[ℝ] ℝ} {a : ℝ} (ha : 0 < a)
+    (hB : ∀ v, a * ‖v‖ ^ 2 ≤ B v v) : ‖B.inverse‖ ≤ a⁻¹ := by
+  have hInv := ContinuousLinearMap.isInvertible_of_mul_norm_sq_le ha hB
+  apply ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr ha.le)
+  intro ξ
+  let r := ‖B.inverse ξ‖
+  have hr : 0 ≤ r := norm_nonneg _
+  have h := hB (B.inverse ξ)
+  rw [hInv.self_apply_inverse] at h
+  have hle : a * r ^ 2 ≤ ‖ξ‖ * r := h.trans ((le_abs_self _).trans (ξ.le_opNorm (B.inverse ξ)))
+  rw [inv_mul_eq_div]
+  apply (le_div_iff₀ ha).2
+  by_cases hz : ‖B.inverse ξ‖ = 0
+  · rw [hz, zero_mul]
+    exact norm_nonneg _
+  have hp : 0 < r := lt_of_le_of_ne hr (Ne.symm hz)
+  have hmul : (r * a) * r ≤ ‖ξ‖ * r := by nlinarith only [hle]
+  exact le_of_mul_le_mul_right hmul hp
 
 section Convex
 
