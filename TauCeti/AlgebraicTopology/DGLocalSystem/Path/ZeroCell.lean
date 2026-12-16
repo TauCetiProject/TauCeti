@@ -200,7 +200,7 @@ theorem exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFr
     ?_, ?_⟩
   · refine Finsupp.ext fun q ↦ ?_
     simp only [map_sum, mapRange.linearMap_apply, mapRange_single, sum_apply,
-      single_apply, Finset.sum_ite_eq']
+      single_apply, Finset.sum_ite_eq]
     split_ifs with hq
     · exact hα' q hq
     · exact (notMem_support_iff.1 fun h ↦ hq (hys h)).symm

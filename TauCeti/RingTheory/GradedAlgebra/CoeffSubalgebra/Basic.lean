@@ -328,7 +328,7 @@ private noncomputable def decomposeAux (f : coeffSubalgebra M) : ⨁ n, grade M 
 private theorem decomposeAux_apply (f : coeffSubalgebra M) (n : ℕ) :
     decomposeAux f n = component n f := by
   classical
-  rw [decomposeAux, DFinsupp.finsetSum_apply]
+  rw [decomposeAux, D_root_.sum_apply]
   simp_rw [of_apply]
   rw [Finset.sum_dite_eq']
   split_ifs with h

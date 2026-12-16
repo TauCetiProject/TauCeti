@@ -194,7 +194,7 @@ theorem exteriorCreation_mul_exteriorContraction_add_swap (i j : I) :
   obtain ⟨x, rfl⟩ := b.ExteriorAlgebra.equivFun.surjective φ
   simp only [LinearMap.add_apply, mul_apply_eq_comp, exteriorContraction_equivFun,
     exteriorCreation_equivFun, contractLeft_ι_mul, ← map_add, add_sub_cancel,
-    Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
+    Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, @eq_comm _ j]
   split_ifs with h
   · subst h
     simp

@@ -551,7 +551,7 @@ theorem zigzagProjectiveQuadraticDifferential_mem_grade (i : V) {p : ℤ}
   classical
   simp only [zigzagProjectiveQuadraticDifferential, DFinsupp.lsum_apply_apply,
     DFinsupp.sumAddHom_apply, DFinsupp.sum, LinearMap.toAddMonoidHom_coe,
-    DFinsupp.finsetSum_apply]
+    D_root_.sum_apply]
   exact Submodule.sum_mem _ fun r _ =>
     zigzagProjectiveQuadraticRelationMap_mem_grade k G i r (hx r) j
 

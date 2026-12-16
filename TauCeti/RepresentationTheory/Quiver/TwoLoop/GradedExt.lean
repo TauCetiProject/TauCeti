@@ -106,7 +106,7 @@ private theorem repr_mul_xyWord_xyPow_comp (f : pathAlgebra k TwoLoop) (m n : �
   classical
   induction f using induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [add_mul, map_add, Finsupp.add_apply, hf, hg]; split_ifs <;> simp
+  | add f g hf hg => simp only [add_mul, map_add, _root_.add_apply, hf, hg]; split_ifs <;> simp
   | single z c =>
     obtain ⟨⟨⟩, ⟨⟩, p⟩ := z
     rw [xyWord_def, ofPath_eq_single, single_mul_single_of_comp, mul_one,
@@ -125,8 +125,8 @@ theorem linearIndependent_xyWord : LinearIndependent (pathAlgebra k TwoLoop) (xy
   obtain ⟨⟨⟩, ⟨⟩, q⟩ := z
   have := congrArg
     (fun F => (pathAlgebraBasis k TwoLoop).repr F ⟨vertex, vertex, (xyPow i).comp q⟩) hg
-  simp only [smul_eq_mul, map_sum, Finsupp.finsetSum_apply, repr_mul_xyWord_xyPow_comp,
-    map_zero, Finsupp.coe_zero, Pi.zero_apply] at this
+  simp only [smul_eq_mul, map_sum, _root_.sum_apply, repr_mul_xyWord_xyPow_comp,
+    map_zero, FunLike.coe_zero, Pi.zero_apply] at this
   rw [Finset.sum_ite_eq' s i] at this
   simpa [hi] using this
 

@@ -209,7 +209,7 @@ theorem tupleChain_apply_eq_dite (g : Fin (n + 1) → ι) (c : RealizationCell K
   split_ifs with hπ
   · have hg : tupleChain (K := K) R g = tupleChain R (c.vertexEmbedding ∘ hπ.choose) :=
       congrArg _ (funext hπ.choose_spec)
-    rw [hg, tupleChain_vertexEmbedding_comp, Finsupp.smul_apply, single_eq_same, Units.smul_def,
+    rw [hg, tupleChain_vertexEmbedding_comp, _root_.smul_apply, single_eq_same, Units.smul_def,
       zsmul_one]
   · by_contra hne
     exact hπ (RealizationCell.exists_perm_of_image_eq

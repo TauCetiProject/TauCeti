@@ -60,7 +60,7 @@ coordinate of the projection onto the span of `J` unchanged. -/
 theorem repr_starProjection_relativeSpan (h : I ⊆ J) (x : E) {i : ι} (hi : i ∉ I) :
     b.repr ((b.relativeSpan I J).starProjection x) i =
       b.repr ((span 𝕜 (b '' (J : Set ι))).starProjection x) i := by
-  rw [b.starProjection_relativeSpan_apply h, map_sub, Finsupp.sub_apply]
+  rw [b.starProjection_relativeSpan_apply h, map_sub, _root_.sub_apply]
   exact sub_eq_self.mpr (b.mem_span_image_iff_repr_eq_zero.mp (starProjection_apply_mem _ _) i hi)
 
 variable [DecidableEq ι]

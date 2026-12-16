@@ -297,7 +297,7 @@ theorem hasLaw_gaussianEnsemble {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Mea
   have hv : gaussianReal 0 v = (gaussianReal 0 1).map (Real.sqrt v * ·) := by
     rw [gaussianReal_map_const_mul, mul_zero, mul_one]
     congr
-    exact NNReal.eq (Real.sq_sqrt v.property).symm
+    exact NNReal.eq (Real.sq_sqrt v.val_nonneg).symm
   have hpi : Measure.pi (fun _ : Fin n × Fin n ↦ gaussianReal 0 v) =
       (Measure.pi fun _ : Fin n × Fin n ↦ gaussianReal 0 1).map (Real.sqrt v • ·) := by
     rw [hv, ← Measure.pi_map_pi fun _ ↦ by fun_prop]

@@ -253,7 +253,7 @@ private theorem coeff_aeval_crossSubst {n : ℕ} (P : MvPolynomial (Fin (n + 1) 
   classical
   induction P using MvPolynomial.induction_on' with
   | add P Q hP hQ =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hP, hQ,
+    simp only [map_add, AddMonoidAlgebra.coeff_add, _root_.add_apply, hP, hQ,
       Finset.sum_add_distrib]
     abel
   | monomial l c =>

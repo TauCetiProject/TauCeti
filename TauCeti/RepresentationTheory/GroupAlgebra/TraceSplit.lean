@@ -138,7 +138,7 @@ theorem sumOfConjugates_mapRange_single_one_eq_id (ι : Type*) :
   classical
   refine Finsupp.lhom_ext' fun i ↦ MonoidAlgebra.lhom_ext' fun h ↦ LinearMap.ext_ring ?_
   simp +contextual [LinearMap.sumOfConjugates_apply, LinearMap.conjugate_apply, Finsupp.smul_single,
-    MonoidAlgebra.coeff_single, Finsupp.single_apply, mul_eq_one_iff_eq_inv,
+    MonoidAlgebra.coeff_single, Finsupp.single_apply, @eq_comm G 1, mul_eq_one_iff_eq_inv,
     Fintype.sum_eq_single h⁻¹]
 
 /-- **Higman's criterion for `H = 1`, projective modules.** The identity of a projective

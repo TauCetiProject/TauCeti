@@ -223,7 +223,7 @@ private theorem repr_symmetrizer_tensorPowerBasis_eq_card_rowSubgroup (t : Young
     intro σ _
     rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
       Finsupp.single_apply]
-    exact if_congr (hcond σ) rfl rfl
+    exact if_congr (eq_comm.trans (hcond σ)) rfl rfl
   rw [Finset.sum_congr rfl hterm]
   have hcoeff : ∀ σ ∈ rowSubgroup t, (youngSymmetrizerOver k t).coeff σ = 1 := by
     intro σ hσ

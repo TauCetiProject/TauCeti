@@ -148,7 +148,7 @@ private noncomputable def componentIdeal (I : Ideal A) : Ideal (AssociatedGraded
     exact Submodule.zero_mem _
   smul_mem' c z hz n := by
     classical
-    rw [smul_eq_mul, DirectSum.mul_eq_sum_support_ghas_mul, DFinsupp.finsetSum_apply]
+    rw [smul_eq_mul, DirectSum.mul_eq_sum_support_ghas_mul, D_root_.sum_apply]
     refine Submodule.sum_mem _ fun ij _ => ?_
     by_cases h : n = ij.1 + ij.2
     · subst h

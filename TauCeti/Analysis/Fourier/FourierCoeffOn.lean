@@ -23,8 +23,8 @@ of the `(b - a)`-periodic function agreeing with `f` on `(a, b]`. This file reco
 integrand of such a coefficient stays interval-integrable
 (`IntervalIntegrable.fourier_smul`), the additivity of `fourierCoeffOn`
 on interval-integrable functions (`TauCeti.fourierCoeffOn_add`, `TauCeti.fourierCoeffOn_sub`),
-the interval counterparts of Mathlib's `fourierCoeff.add`, writes the coefficients with the
-exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
+the interval counterparts of Mathlib's `AddCircle.fourierCoeff_add`, writes the coefficients with
+the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
 (`TauCeti.fourierCoeffOn_eq_integral_exp`), bounds them by the mean of `‖g‖` on `[a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one

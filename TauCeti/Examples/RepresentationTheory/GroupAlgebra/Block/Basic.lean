@@ -109,7 +109,7 @@ theorem isBlockIdempotent_ePlus : IsBlockIdempotent (toCenter ePlus) := by
     (by decide) (by decide)
   funext g
   revert g
-  simp only [coe_toCenter, coeff_neg, coeff_add, neg_apply, add_apply,
+  simp only [coe_toCenter, coeff_neg, coeff_add, coeff_neg, add_apply,
     of_apply, one_def, coeff_single, Finsupp.single_apply]
   decide
 
@@ -119,7 +119,7 @@ theorem isBlockIdempotent_eMinus : IsBlockIdempotent (toCenter eMinus) := by
     (χ := fun g ↦ if g = 1 then 2 else 1) ?_ (by decide) (by decide) (by decide)
   funext g
   revert g
-  simp only [coe_toCenter, coeff_neg, coeff_sub, neg_apply, sub_apply,
+  simp only [coe_toCenter, coeff_neg, coeff_sub, coeff_neg, sub_apply,
     of_apply, one_def, coeff_single, Finsupp.single_apply]
   decide
 
@@ -130,12 +130,12 @@ theorem completeOrthogonalIdempotents_ePlus_eMinus :
     Subtype.ext (ext (Finsupp.ext fun g ↦ ?_))⟩
   · revert g
     simp only [MulMemClass.coe_mul, coe_toCenter, coeff_mul_eq_sum, coeff_neg, coeff_sub,
-      coeff_add, neg_apply, sub_apply, add_apply, ZeroMemClass.coe_zero,
+      coeff_add, coeff_neg, sub_apply, add_apply, ZeroMemClass.coe_zero,
       coeff_zero, zero_apply, of_apply, one_def, coeff_single, Finsupp.single_apply]
     decide
   · revert g
     simp only [AddMemClass.coe_add, coe_toCenter, coeff_neg, coeff_sub, coeff_add,
-      neg_apply, sub_apply, add_apply, OneMemClass.coe_one, of_apply,
+      coeff_neg, sub_apply, add_apply, OneMemClass.coe_one, of_apply,
       one_def, coeff_single, Finsupp.single_apply]
     decide
 

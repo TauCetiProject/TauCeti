@@ -45,10 +45,6 @@ integration-by-parts arguments:
 * `ContinuousLinearMap.integrable_of_bilin_of_continuousOn`: a continuous bilinear pairing of a
   function integrable on a compact set `K` and vanishing almost everywhere off `K` with a function
   continuous on `K` is integrable.
-* `ContinuousLinearMap.norm_lpPairing_apply_apply_le`: Hölder's inequality
-  `‖B.lpPairing μ p q g f‖ ≤ ‖B‖ * ‖g‖ * ‖f‖` for the integral pairing of a bilinear map `B`.
-* `ContinuousLinearMap.norm_lpPairing_le`: the Hölder pairing induced by a continuous bilinear map
-  `B` has norm at most `‖B‖`.
 * `ContinuousLinearMap.norm_holder_le`: Hölder's inequality `‖B.holder r f g‖ ≤ ‖f‖ * ‖g‖` for a
   bilinear map `B` with `‖B x y‖ ≤ ‖x‖ * ‖y‖`.
 * `TauCeti.enorm_integral_smul_le`: Hölder's inequality `‖∫ a • f‖ ≤ ‖a‖_p ‖f‖_q` for the
@@ -298,30 +294,6 @@ theorem integrable_of_bilin_of_continuousOn (B : E →L[𝕜] F →L[𝕜] G) {f
       ae_restrict_of_ae hfK] with x hx hxK
     exact by_contra fun h ↦ Function.mem_support.mp hx (hxK h)
   · simp [Function.notMem_support.mp hx]
-
-end ContinuousLinearMap
-
-namespace ContinuousLinearMap
-
-open MeasureTheory
-
-variable {α 𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G] [CompleteSpace G] {mα : MeasurableSpace α}
-  {μ : Measure α} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
-
-/-- **Hölder's inequality** for the integral pairing `lpPairing` of a bilinear map `B`. -/
-theorem norm_lpPairing_apply_apply_le (B : E →L[𝕜] F →L[𝕜] G) (g : Lp E p μ) (f : Lp F q μ) :
-    ‖B.lpPairing μ p q g f‖ ≤ ‖B‖ * ‖g‖ * ‖f‖ := by
-  have h : B.lpPairing μ p q g f = L1.integral (B.holder 1 g f) := by
-    simp [lpPairing, L1.integral_eq' 𝕜]
-  rw [h]
-  exact (L1.norm_integral_le _).trans (B.norm_holder_apply_apply_le _ _)
-
-/-- **Hölder's inequality for the pairing** `∫ B (f x) (g x) dx` of `Lᵖ` and `L^q`: the Hölder
-pairing induced by a continuous bilinear map `B` has norm at most `‖B‖`. -/
-theorem norm_lpPairing_le (B : E →L[𝕜] F →L[𝕜] G) : ‖B.lpPairing μ p q‖ ≤ ‖B‖ :=
-  opNorm_le_bound₂ _ (norm_nonneg B) B.norm_lpPairing_apply_apply_le
 
 end ContinuousLinearMap
 

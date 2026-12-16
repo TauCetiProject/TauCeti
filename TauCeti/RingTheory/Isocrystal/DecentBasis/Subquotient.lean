@@ -90,7 +90,7 @@ theorem exists_basis_iterate_eq_of_mapsTo (he : ∀ i, Φ^[r] (e i) = π ^ a i �
   have h : (⟨Φ^[r] (b j), hW _ (b j).property⟩ : W) = π ^ a j • b j :=
     b.repr.injective <| Finsupp.ext fun i ↦ by
       rw [hb, hb, repr_iterate he]
-      simp only [hbj, Submodule.coe_smul, map_smul, Finsupp.smul_apply]
+      simp only [hbj, Submodule.coe_smul, map_smul, _root_.smul_apply]
       split_ifs with h <;> simp [h, iterate_map_one, iterate_map_zero]
   exact congrArg Subtype.val h
 

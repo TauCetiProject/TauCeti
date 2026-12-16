@@ -176,7 +176,7 @@ private def liftLinearMap (B : X →L[ℝ] X) :
 include hb in
 private theorem norm_weightedOrbit_le (x : X)
     (t : ℝ≥0) : ‖Real.exp (-(omega * (t : ℝ))) • S t x‖ ≤ M * ‖x‖ := by
-  have ht : 0 ≤ (t : ℝ) := t.property
+  have ht : 0 ≤ (t : ℝ) := t.val_nonneg
   have hbound := hb.bound (t : ℝ) ht
   rw [S.realOperator_coe] at hbound
   have hSx : ‖S t x‖ ≤ M * Real.exp (omega * (t : ℝ)) * ‖x‖ := by

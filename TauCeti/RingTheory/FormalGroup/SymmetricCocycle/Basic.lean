@@ -342,7 +342,7 @@ theorem coeff_lazardCocycle (n : ℕ) (d : Fin 2 →₀ ℕ) :
       else 0 := by
   classical
   rw [lazardCocycle, coeff_sum]
-  simp only [coeff_monomial, single_add_single_eq_iff]
+  simp only [coeff_monomial, @eq_comm _ d, single_add_single_eq_iff]
   split_ifs with h
   · rw [Finset.sum_eq_single (d 0)]
     · rw [ite_eq_left ⟨rfl, by omega⟩]
@@ -379,10 +379,10 @@ theorem lazardGcd_nsmul_lazardCocycle {n : ℕ} (hn : n ≠ 0) :
     lazardGcd n • lazardCocycle n R = (X 0 + X 1) ^ n - X 0 ^ n - X 1 ^ n := by
   classical
   ext d
-  have h0 : Finsupp.single 0 n = d ↔ d 0 = n ∧ d 1 = 0 := by
-    simpa using single_add_single_eq_iff (i := n) (j := 0) (d := d)
-  have h1 : Finsupp.single 1 n = d ↔ d 0 = 0 ∧ d 1 = n := by
-    simpa using single_add_single_eq_iff (i := 0) (j := n) (d := d)
+  have h0 : d = Finsupp.single 0 n ↔ d 0 = n ∧ d 1 = 0 :=
+    eq_comm.trans (by simpa using single_add_single_eq_iff (i := n) (j := 0) (d := d))
+  have h1 : d = Finsupp.single 1 n ↔ d 0 = 0 ∧ d 1 = n :=
+    eq_comm.trans (by simpa using single_add_single_eq_iff (i := 0) (j := n) (d := d))
   rw [AddMonoidAlgebra.coeff_smul_apply, coeff_lazardCocycle, AddMonoidAlgebra.coeff_sub_apply,
     AddMonoidAlgebra.coeff_sub_apply, coeff_add_pow, coeff_X_pow, coeff_X_pow]
   simp only [h0, h1, mem_antidiagonal]

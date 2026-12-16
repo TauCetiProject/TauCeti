@@ -147,7 +147,7 @@ theorem exists_val_eq_coe_arrowSum_mem [DecidableEq V] (hst : s ≠ t)
     ∃ f : NonnegFlow cap s t, (∀ ⦃x y⦄ (e : Q x y), (f.nonnegAssignment e : K) ∈ H) ∧
       ∃ S : Finset V, s ∈ S ∧ t ∉ S ∧ f.val = (↑(arrowSum cap S Sᶜ) : K) := by
   obtain ⟨f, hf, hfH⟩ := Flow.exists_isMaximum_mem
-    (cap := cap.map Subtype.val) (fun _ _ e ↦ (cap e).property) H hcap
+    (cap := cap.map Subtype.val) (fun _ _ e ↦ (cap e).val_nonneg) H hcap
   obtain ⟨S, hs, ht, hS⟩ := hf.exists_val_eq_arrowSum hst
   exact ⟨f, hfH, S, hs, ht, by simpa using hS⟩
 

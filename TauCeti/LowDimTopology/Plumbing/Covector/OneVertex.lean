@@ -198,7 +198,7 @@ private theorem covectorDifferentialOnGenerator_oneVertexPlumbing_apply_empty {n
         (if C = ⟨oneVertexCovector n (t - n), {0}⟩ then Polynomial.X ^ (t - n).toNat else 0) := by
   obtain ⟨s, rfl | rfl⟩ := exists_oneVertexCovector_covectorCube_eq C
   · simp [(Finset.singleton_nonempty (0 : Fin 1)).ne_empty.symm]
-  rw [covectorDifferentialOnGenerator_oneVertexPlumbing_singleton, Finsupp.add_apply,
+  rw [covectorDifferentialOnGenerator_oneVertexPlumbing_singleton, _root_.add_apply,
     Finsupp.single_apply, Finsupp.single_apply]
   simp only [PlumbingGraph.CovectorCube.mk.injEq, oneVertexCovector_inj, and_true]
   by_cases h : s = t

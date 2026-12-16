@@ -193,7 +193,7 @@ theorem mul_mem_valuationOrders_iff {m : ℕ} (hm : 0 < m) (hmΔ : m.Coprime Δ)
   · simp [mem_valuationOrders]
   simp only [mem_valuationOrders, Nat.mul_pos_iff_of_pos_right hm, hn, true_and]
   refine forall_congr' fun p ↦ ?_
-  rw [Nat.factorization_mul hn.ne' hm.ne', Finsupp.add_apply,
+  rw [Nat.factorization_mul hn.ne' hm.ne', _root_.add_apply,
     Nat.factorization_eq_zero_of_not_dvd (hmΔ.symm.not_dvd_of_mem_primeFactors p.property),
     add_zero]
 

@@ -152,7 +152,7 @@ theorem single_apply [DecidableEq C] {x y : C} (f : x ⟶ y) (x' y' : C) :
 @[simp]
 theorem finsetSum_apply {ι : Type*} (s : Finset ι) (a : ι → CategoryAlgebra C) (x y : C) :
     (∑ i ∈ s, a i) (x, y) = ∑ i ∈ s, a i (x, y) :=
-  DFinsupp.finsetSum_apply (β := fun p : C × C ↦ p.1 ⟶ p.2) s a (x, y)
+  D_root_.sum_apply (β := fun p : C × C ↦ p.1 ⟶ p.2) s a (x, y)
 
 /-- Two additive maps out of the category algebra agree once they agree on matrix units. -/
 @[ext]

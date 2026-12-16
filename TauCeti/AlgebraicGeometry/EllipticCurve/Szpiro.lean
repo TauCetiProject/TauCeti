@@ -266,7 +266,7 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ} (h₄ : x₄ ≠ 0) (h
             (hp.not_dvd_six_of_five_le h5))
         · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr h)
-    simp only [h2.symm, h3.symm, ite_false]
+    simp only [h2, h3, ite_false]
     omega
   · -- a prime not dividing `6 x₄ x₆ D` does not divide `x₄`
     have : ¬ 1 ≤ x₄.factorization p := fun h =>
@@ -303,7 +303,7 @@ private theorem dvd_two_pow_mul_three_pow_mul_pow {x N a b k m : ℕ} (hx : x �
   have hf : 1 ≤ x.factorization p → 2 * k ≤ k * N.factorization p := fun h =>
     (Nat.mul_comm 2 k).le.trans (Nat.mul_le_mul_left k ((hv hN 2).1
       (hN₂ p hp h5 (by simpa using (hv hx 1).2 h))))
-  simp only [h2.symm, h3.symm, ite_false]
+  simp only [h2, h3, ite_false]
   omega
 
 /-- The exponent bookkeeping: if `m ≤ C₀ y ^ (1 + ε₀)` and `y⁶ ≤ 432⁶ m⁵ n⁶`, then

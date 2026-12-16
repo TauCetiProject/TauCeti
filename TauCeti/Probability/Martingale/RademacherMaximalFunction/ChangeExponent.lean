@@ -111,7 +111,7 @@ private def columnLpₗ (N : ℕ) : (Fin (N + 1) → X) →ₗ[ℝ] ColumnLp �
       (rademacherSecondMoment_smul_le_rademacherMaximalNorm x a.property)⟩⟩
   map_add' x y := by
     ext a ε
-    simp only [lp.coeFn_add, Pi.add_apply, WithLp.ofLp_add, columnFun]
+    simp only [FunLike.coe_add, Pi.add_apply, WithLp.ofLp_add, columnFun]
     simp [smul_add, sum_add_distrib]
   map_smul' r x := by
     have := (ContinuousConstSMul.smulCommClass_real 𝕜 X).symm

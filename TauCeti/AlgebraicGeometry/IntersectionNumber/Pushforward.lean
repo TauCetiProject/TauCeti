@@ -240,7 +240,7 @@ theorem relCyclePushforward_nonneg {c : RelCurve f' →₀ ℝ} (hc : ∀ γ, 0 
     0 ≤ relCyclePushforward g hg c δ := by
   rw [relCyclePushforward, Finsupp.linearCombination_apply, Finsupp.sum_apply]
   exact Finset.sum_nonneg fun γ _ ↦ by
-    simp only [Finsupp.smul_apply, smul_eq_mul]
+    simp only [_root_.smul_apply, smul_eq_mul]
     exact mul_nonneg (hc γ) (γ.pushforward_nonneg g hg δ)
 
 /-- **The projection formula for 1-cycles**: `(α · g_* c) = (g^* α · c)` for every real class

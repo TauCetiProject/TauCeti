@@ -112,7 +112,7 @@ theorem ramificationIdx_under_eq_one_of_isDecompositionField :
   have : IsDomain B := .of_faithfulSMul B L
   have : FaithfulSMul 𝓞E B := .of_field_isFractionRing 𝓞E B E L
   have h := ramificationIdx_tower (R := 𝓞D) (P.under 𝓞E) P
-  rw [IsDecompositionField.ramificationIdx_eq A K L P D 𝓞D,
+  rw [Ideal.IsDecompositionRing.ramificationIdx_eq_one A K L P D 𝓞D,
     ramificationIdx_eq A K L P E 𝓞E] at h
   exact (right_eq_mul₀ (ramificationIdx_pos A P).ne').mp h
 
@@ -124,7 +124,8 @@ theorem inertiaDeg_under_eq_finSepDegree_of_isDecompositionField :
     (P.under 𝓞E).inertiaDeg 𝓞D = Field.finSepDegree (A ⧸ P.under A) (B ⧸ P) := by
   have : IsDomain B := .of_faithfulSMul B L
   have h := inertiaDeg_tower (R := 𝓞D) (P.under 𝓞E) P
-  rw [IsDecompositionField.inertiaDeg_eq A K L P D 𝓞D, inertiaDeg_eq_finInsepDegree A K L P E 𝓞E,
+  rw [Ideal.IsDecompositionRing.inertiaDeg_eq_one A K L P D 𝓞D,
+    inertiaDeg_eq_finInsepDegree A K L P E 𝓞E,
     inertiaDeg_eq_of_isMaximal (P.under A) P, ← Field.finSepDegree_mul_finInsepDegree] at h
   exact (Nat.eq_of_mul_eq_mul_right
     (NeZero.pos (Field.finInsepDegree (A ⧸ P.under A) (B ⧸ P))) h).symm

@@ -243,7 +243,7 @@ def lieModuleHomDirectSumEquiv :
     rw [_root_.LieModuleHom.comp_apply, _root_.sum_apply]
     simp only [_root_.LieModuleHom.comp_apply, DirectSum.lieModuleOf_apply,
       DirectSum.lieModuleComponent_apply]
-    rw [DFinsupp.finsetSum_apply, Finset.sum_eq_single j]
+    rw [D_root_.sum_apply, Finset.sum_eq_single j]
     · simp
     · exact fun b _ hb ↦ _root_.DirectSum.of_eq_of_ne _ _ _ (Ne.symm hb)
     · simp

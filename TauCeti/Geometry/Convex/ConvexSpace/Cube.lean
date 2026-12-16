@@ -376,7 +376,7 @@ private lemma splitLast_weights (c : StdSimplex ℝ (Fin (n + 1))) (w : StdSimpl
   rw [splitLast, iConvexComb, weights_sConvexComb, weights_map,
     Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul]),
     Finsupp.sum_fintype _ _ (by simp), sum_apply, Fin.sum_univ_castSucc, add_comm]
-  simp [Finsupp.single_apply]
+  simp [Finsupp.single_apply, @eq_comm _ k]
 
 @[simp]
 lemma splitLast_weights_castAdd (c : StdSimplex ℝ (Fin (n + 1))) (w : StdSimplex ℝ (Fin (m + 1)))

@@ -248,7 +248,7 @@ theorem zsmul_average_mem_groupRingSubalgebra_iff [Fintype G] {k : ℤ} :
     k • GroupAlgebra.average ℚ G ∈ groupRingSubalgebra ℤ ℚ G ↔ (Fintype.card G : ℤ) ∣ k := by
   have hG : (Fintype.card G : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have hcoeff (g : G) : (k • GroupAlgebra.average ℚ G).coeff g = k * (Fintype.card G : ℚ)⁻¹ := by
-    rw [← Int.cast_smul_eq_zsmul ℚ, MonoidAlgebra.coeff_smul, smul_apply,
+    rw [← Int.cast_smul_eq_zsmul ℚ, MonoidAlgebra.coeff_smul, coeff_smul_apply,
       GroupAlgebra.coeff_average, smul_eq_mul, invOf_eq_inv]
   simp only [mem_groupRingSubalgebra, hcoeff, RingHom.mem_range, eq_intCast, forall_const]
   refine ⟨fun ⟨m, hm⟩ => ⟨m, ?_⟩, fun ⟨m, hm⟩ => ⟨m, ?_⟩⟩

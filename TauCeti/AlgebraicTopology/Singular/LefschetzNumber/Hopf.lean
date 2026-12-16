@@ -257,8 +257,8 @@ private theorem det_coordMatrix_ne_zero : (coordMatrix c h d).det ≠ 0 := by
     fun i j hij ↦ d.vertexEmbedding.injective (congrArg Subtype.val hij)
   refine hv (funext (Fintype.linearIndependent_iff.1 hli v ?_))
   ext u
-  simp only [Function.comp_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
-    Pi.smul_apply, smul_eq_mul, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [Function.comp_apply, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+    Pi.smul_apply, smul_eq_mul, FunLike.coe_zero, Pi.zero_apply]
   by_cases hu : u ∈ c.val.val
   · obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (c.image_vertexEmbedding ▸ hu)
     exact congrFun hvH j

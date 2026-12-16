@@ -920,8 +920,8 @@ theorem rank_comp_starProjection_le {F : Type*} [TopologicalSpace F] [AddCommMon
     [V.HasOrthogonalProjection] (hV : Module.rank 𝕜 V ≤ n) :
     (T ∘L V.starProjection).rank ≤ n := by
   rw [toLinearMap_comp]
-  exact Cardinal.lift_le_nat_iff.mp <| (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans
-    (by simpa using hV)
+  exact Cardinal.lift_le_natCast_iff.mp <|
+    (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans (by simpa using hV)
 
 /-- The orthogonal projection onto the closure of the range of `a` lies under a star projection
 `r` exactly when `r` fixes `a`: `r * a = a`. -/

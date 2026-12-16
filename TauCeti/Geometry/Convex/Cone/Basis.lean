@@ -37,7 +37,7 @@ theorem mem_pointedCone_hull_range_iff {ι R M : Type*}
     | add w z _ _ hw hz => simpa using add_nonneg hw hz
     | smul a w _ hw =>
       simpa only [← Nonneg.coe_smul, map_smul, smul_apply, smul_eq_mul] using
-        mul_nonneg a.property hw
+        mul_nonneg a.val_nonneg hw
   · intro hv
     rw [← b.linearCombination_repr v, Finsupp.linearCombination_apply, Finsupp.sum]
     apply Submodule.sum_mem

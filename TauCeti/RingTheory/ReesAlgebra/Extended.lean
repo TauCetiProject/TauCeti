@@ -401,7 +401,7 @@ theorem toAssociatedGraded_apply (f : I.extendedReesAlgebra) (n : ℕ) :
   rw [coe_toAssociatedGraded,
     symbolFun_eq_sum I f (s := insert n (trunc (f : R[T;T⁻¹])).support) fun m hm ↦ by
       simpa using (not_or.mp (Finset.mem_insert.not.mp hm)).2,
-    DFinsupp.finsetSum_apply, Finset.sum_eq_single_of_mem _ (Finset.mem_insert_self _ _)]
+    D_root_.sum_apply, Finset.sum_eq_single_of_mem _ (Finset.mem_insert_self _ _)]
   · rw [symbolTerm, AssociatedGraded.mk_apply, DirectSum.of_eq_same]
   · intro m _ hm
     rw [symbolTerm, AssociatedGraded.mk_apply, DirectSum.of_eq_of_ne _ _ _ hm.symm]

@@ -18,9 +18,9 @@ The canonical map from the strong dual to the weak dual and precomposition on we
 are continuous, and polars of any zero-neighbourhood basis cover `WeakDual 𝕜 M`
 (`WeakDual.exists_mem_polar_of_hasBasis`). Every weak-star continuous linear functional on
 `WeakDual 𝕜 F` is evaluation at a point of `F`.
-This is Mathlib's weak representation theorem `LinearMap.dualEmbedding_surjective` for the
-canonical pairing `topDualPairing 𝕜 F`, stated directly for the `WeakDual` type synonym, so that
-it applies to `WeakDual 𝕜 F` whatever instance path elaborated it. Hahn–Banach separation in a
+This is Mathlib's weak representation theorem `LinearMap.IsCompatibleDual.toStrongDual_surjective`
+for the canonical pairing `topDualPairing 𝕜 F`, stated directly for the `WeakDual` type synonym, so
+that it applies to `WeakDual 𝕜 F` whatever instance path elaborated it. Hahn–Banach separation in a
 weak dual produces such functionals, and this lemma turns them into points of the predual.
 
 Over `𝕜 = ℝ` or `ℂ`, the dual `WeakDual 𝕜 F` is also a real vector space. A real multiple `c • f`

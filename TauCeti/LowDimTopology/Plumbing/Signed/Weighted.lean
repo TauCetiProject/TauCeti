@@ -422,7 +422,7 @@ private theorem mem_cofaces_of_apply_ne_zero {w : PlumbingCube V → ℤ} {C D :
     (h : signedWeightedBoundaryOnGenerator R w C D ≠ 0) : C ∈ cofaces D := by
   classical
   have := Fintype.ofFinite V
-  rw [signedWeightedBoundaryOnGenerator_def, Finsupp.finsetSum_apply] at h
+  rw [signedWeightedBoundaryOnGenerator_def, _root_.sum_apply] at h
   obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   simp only [cofaces, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
     Finset.mem_insert, Finset.mem_singleton]

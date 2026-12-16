@@ -259,7 +259,7 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul
     Finsupp.ext fun j' ↦ MonoidAlgebra.coeff_injective <| Finsupp.ext fun h ↦ ?_
   rw [coeff_cellularChainComplexGroupRingBasis_repr,
     cellularChainComplexGroupRingBasis_natCast_apply]
-  simp only [Basis.repr_self, map_smul, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul,
+  simp only [Basis.repr_self, map_smul, _root_.smul_apply, Finsupp.single_apply, smul_eq_mul,
     MonoidAlgebra.of_apply]
   -- The lifted cell `s' n i` is `h • s n i'` exactly when `i' = i` and `h = g n i`.
   have hcell : ∀ i i' : cell C n, s' n i = h • s n i' ↔ i = i' ∧ g n i = h := by
@@ -272,7 +272,7 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul
     simp only [Equiv.symm_apply_apply, ite_true]
     rw [mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
     exact if_congr ((hcell _ _).trans (and_iff_right rfl)) rfl rfl
-  · rw [ite_eq_right hj, mul_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply, ite_eq_right]
+  · rw [ite_eq_right hj, mul_zero, MonoidAlgebra.coeff_zero, _root_.zero_apply, ite_eq_right]
     rw [hcell]
     rintro ⟨hii', -⟩
     exact hj (by rw [hii', Equiv.apply_symm_apply])

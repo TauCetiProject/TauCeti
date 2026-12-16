@@ -193,6 +193,7 @@ private theorem factorization_prod_levelLoweringPrimes (q : ℕ) :
       = ∑ p ∈ levelLoweringPrimes M Δ ℓ, if p = q then 1 else 0 :=
         Finset.sum_congr rfl fun p hp ↦ by
           rw [(prime_of_mem_levelLoweringPrimes hp).factorization, Finsupp.single_apply]
+          exact if_congr eq_comm rfl rfl
     _ = _ := Finset.sum_ite_eq' _ _ _
 
 /-- **The exponents of the reduced level**: at a prime `q`, the exponent of `q` in `M₀` is `0` if
