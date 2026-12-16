@@ -55,6 +55,7 @@ the underlying complex of abelian groups of `E_p(C)` is the normalized décalage
 
 * `CochainComplex.smul_principalDecalageD`, `CochainComplex.principalDecalageD_eq_iff`: `δ x` is
   the unique `y` with `f • y = d x`.
+* `CochainComplex.coe_principalDecalageD_mk_smul`: `δ (f • w) = d w`.
 * `CochainComplex.principalDecalageD_eq_zero_iff`: the cocycles of `E_f(C)` are those of `C`.
 * `CochainComplex.exists_principalDecalage_d_eq_iff`: an element `z` is a coboundary of `E_f(C)`
   exactly when `f • z` is a coboundary of `C`.
@@ -208,6 +209,13 @@ lemma coe_principalDecalageD_one (hC : ∀ n, IsSMulRegular (C.X n) (1 : R)) (n 
     (x : C.decalageSubmodule 1 n) :
     (principalDecalageD hC n x : C.X (n + 1)) = C.d n (n + 1) x :=
   (principalDecalageD_eq_iff hC).2 (one_smul R _)
+
+/-- The divided differential sends the multiple `f • w ∈ E_f(C)ⁿ` of any `w ∈ Cⁿ` to `d w`. -/
+@[simp]
+lemma coe_principalDecalageD_mk_smul {n : ℤ} (w : C.X n) :
+    (principalDecalageD hC n ⟨f • w, smul_mem_decalageSubmodule f w⟩ : C.X (n + 1)) =
+      C.d n (n + 1) w :=
+  (principalDecalageD_eq_iff hC).2 (map_smul _ f w).symm
 
 end DividedDifferential
 

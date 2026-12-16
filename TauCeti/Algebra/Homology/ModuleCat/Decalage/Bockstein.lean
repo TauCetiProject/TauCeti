@@ -142,6 +142,14 @@ lemma smul_principalDecalageToCycles_apply {n : ℤ} (x : C.decalageSubmodule f 
     rw [map_smul, iCycles_principalDecalageToCycles_apply, smul_moduleCatToQuotSMulTop_f_apply,
       map_zero])
 
+/-- The reduction of the multiple `f • w ∈ E_f(C)ⁿ` of any `w ∈ Cⁿ` is zero. -/
+@[simp]
+lemma principalDecalageToCycles_mk_smul {n : ℤ} (w : C.X n) :
+    C.principalDecalageToCycles f hC n ⟨f • w, smul_mem_decalageSubmodule f w⟩ = 0 :=
+  (C.moduleCatQuotSMulTop f).moduleCat_iCycles_injective n (by
+    rw [iCycles_principalDecalageToCycles_apply, map_zero]
+    exact (map_smul _ f w).trans (smul_moduleCatToQuotSMulTop_f_apply w))
+
 /-- The class of the reduction of `x ∈ E_f(C)ⁿ⁺¹` vanishes in `Hⁿ⁺¹(C / f)` iff `x` is congruent
 to a coboundary modulo `f`: `f s = x - d w` for some `w ∈ Cⁿ` and `s ∈ Cⁿ⁺¹`. -/
 lemma homologyπ_principalDecalageToCycles_eq_zero_iff {n : ℤ}
@@ -297,22 +305,6 @@ lemma moduleCatToQuotSMulTop_comp_principalDecalageQuotToBocksteinComplex :
       C.principalDecalageToBocksteinComplex hC :=
   moduleCatToQuotSMulTop_comp_moduleCatQuotSMulTopDesc _ _
 
-/-- The element `f • w` of `E_f(C)ⁿ`, for any `w ∈ Cⁿ`. -/
-private abbrev smulDecalage {n : ℤ} (w : C.X n) : C.decalageSubmodule f n :=
-  ⟨f • w, smul_mem_decalageSubmodule f w⟩
-
-/-- The divided differential sends `f • w` to `d w`. -/
-private lemma principalDecalageD_smulDecalage {n : ℤ} (w : C.X n) :
-    (principalDecalageD hC n (smulDecalage w) : C.X (n + 1)) = C.d n (n + 1) w :=
-  (principalDecalageD_eq_iff hC).2 (map_smul _ f w).symm
-
-/-- The reduction of `f • w` is zero. -/
-private lemma principalDecalageToCycles_smulDecalage {n : ℤ} (w : C.X n) :
-    C.principalDecalageToCycles f hC n (smulDecalage w) = 0 :=
-  (C.moduleCatQuotSMulTop f).moduleCat_iCycles_injective n (by
-    rw [iCycles_principalDecalageToCycles_apply, map_zero]
-    exact (map_smul _ f w).trans (smul_moduleCatToQuotSMulTop_f_apply w))
-
 /-- `E_f(C) / f ⟶ (H*(C / f), β)` is surjective on cohomology. A cocycle of the Bockstein complex
 is the class `[x]` of some `x ∈ E_f(C)ⁿ` with `β [x] = [d x / f] = 0`, so `d x / f = d w + f t`.
 Then `x - f w ∈ E_f(C)ⁿ` has the same reduction and `δ (x - f w) = f t`, where `t` is a cocycle
@@ -333,14 +325,15 @@ private lemma surjective_homologyMap_principalDecalageQuotToBocksteinComplex (n 
     homologyπ_principalDecalageToCycles_eq_zero_iff] at hβ
   obtain ⟨w, t, ht⟩ := hβ
   -- The cocycle `x - f w` of `E_f(C) / f`: its divided differential is `f t`, and `d t = 0`.
-  have hx' : f • t = (principalDecalageD hC n (x - smulDecalage w) : C.X (n + 1)) := by
-    rw [ht, map_sub, Submodule.coe_sub, principalDecalageD_smulDecalage]
+  have hx' : f • t =
+      (principalDecalageD hC n (x - ⟨f • w, smul_mem_decalageSubmodule f w⟩) : C.X (n + 1)) := by
+    rw [ht, map_sub, Submodule.coe_sub, coe_principalDecalageD_mk_smul]
   have ht' : t ∈ C.decalageSubmodule f (n + 1) := by
     refine mem_decalageSubmodule_of_d_eq_zero f (hC (n + 1 + 1) ?_)
     beta_reduce
     rw [smul_zero, ← map_smul, hx', d_principalDecalageD]
   have hcyc : (E.moduleCatQuotSMulTop f).d n (n + 1)
-      ((E.moduleCatToQuotSMulTop f).f n (x - smulDecalage w)) = 0 := by
+      ((E.moduleCatToQuotSMulTop f).f n (x - ⟨f • w, smul_mem_decalageSubmodule f w⟩)) = 0 := by
     rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply,
       moduleCatToQuotSMulTop_f_apply_eq_zero_iff, principalDecalage_d_apply]
     exact ⟨⟨t, ht'⟩, Subtype.ext hx'⟩
@@ -350,11 +343,11 @@ private lemma surjective_homologyMap_principalDecalageQuotToBocksteinComplex (n 
   refine congrArg _ (B.moduleCat_iCycles_injective n ?_)
   rw [moduleCat_iCycles_cyclesMap_apply, iCycles_moduleCatCyclesMk,
     principalDecalageQuotToBocksteinComplex_f_apply, ← hc, map_sub,
-    principalDecalageToCycles_smulDecalage, sub_zero]
+    principalDecalageToCycles_mk_smul, sub_zero]
 
 /-- `E_f(C) / f ⟶ (H*(C / f), β)` is injective on cohomology. Let `x ∈ E_f(C)ⁿ⁺¹` represent a
 cocycle of `E_f(C) / f`, so `d x / f = f t`, whose image `[x]` is a Bockstein coboundary
-`β [u] = [d u / f]` with `u ∈ E_f(C)ⁿ`. Then `x = d u / f + d w + f s`, and `s ∈ E_f(C)ⁿ⁺¹`
+`β [u] = [d u / f]` with `u ∈ E_f(C)ⁿ`. Then `x = d u / f - d w - f s`, and `s ∈ E_f(C)ⁿ⁺¹`
 since `f d s = - d x = - f² t`; so `x ≡ δ (u - f w)` modulo `f E_f(C)`. -/
 private lemma injective_homologyMap_principalDecalageQuotToBocksteinComplex (n : ℤ) :
     Function.Injective (homologyMap (C.principalDecalageQuotToBocksteinComplex hC) (n + 1)) := by
@@ -373,7 +366,7 @@ private lemma injective_homologyMap_principalDecalageQuotToBocksteinComplex (n :
   obtain ⟨u, rfl⟩ := C.principalDecalageToCycles_surjective hC n b'
   rw [moduleCatBocksteinComplex_d, moduleCatBockstein_homologyπ_principalDecalageToCycles_apply,
     ← sub_eq_zero, ← map_sub, ← map_sub, homologyπ_principalDecalageToCycles_eq_zero_iff] at hb
-  -- `d u / f - x` is congruent to a coboundary `d w` modulo `f`: `x = d u / f + d w + f s`.
+  -- `d u / f - x` is congruent to a coboundary `d w` modulo `f`: `x = d u / f - d w - f s`.
   obtain ⟨w, s, hs⟩ := hb
   rw [Submodule.coe_sub] at hs
   -- `s ∈ E_f(C)ⁿ⁺¹`, since `f d s = - d x = - f (d x / f) = - f² t`.
@@ -386,12 +379,12 @@ private lemma injective_homologyMap_principalDecalageQuotToBocksteinComplex (n :
   -- `x = δ (u - f w) - f s`.
   refine ((E.moduleCatQuotSMulTop f).moduleCat_homologyπ_eq_zero_iff_exists_d_eq
     (by simp : (ComplexShape.up ℤ).prev (n + 1) = n) _).2
-    ⟨(E.moduleCatToQuotSMulTop f).f n (u - smulDecalage w), ?_⟩
+    ⟨(E.moduleCatToQuotSMulTop f).f n (u - ⟨f • w, smul_mem_decalageSubmodule f w⟩), ?_⟩
   rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, ← hx,
     moduleCatToQuotSMulTop_f_apply_eq_iff, principalDecalage_d_apply]
   refine ⟨⟨s, hsE⟩, Subtype.ext ?_⟩
   rw [Submodule.coe_smul, hs, map_sub, Submodule.coe_sub, Submodule.coe_sub,
-    principalDecalageD_smulDecalage]
+    coe_principalDecalageD_mk_smul]
   abel
 
 /-- **The Bockstein comparison** (Bhatt–Morrow–Scholze, Proposition 6.12, for a principal ideal).
