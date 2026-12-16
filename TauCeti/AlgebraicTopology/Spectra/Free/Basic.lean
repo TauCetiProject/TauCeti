@@ -328,6 +328,20 @@ noncomputable def freeDesc {n : ℕ} {K : PointedSSet.{0}} (E : SymmetricSpectru
     (f : K ⟶ (evaluation n).obj E) : (free n).obj K ⟶ E :=
   ((freeEvaluationAdjunction n).homEquiv K E).symm f
 
+/-- The inverse spectral adjunction is the free module extension of the sequence map. -/
+lemma freeEvaluationAdjunction_homEquiv_symm_eq_freeModDesc {n : ℕ} {K : PointedSSet.{0}}
+    (E : SymmetricSpectrum) (f : K ⟶ (evaluation n).obj E) :
+    ((freeEvaluationAdjunction n).homEquiv K E).symm f =
+      freeModDesc SymmetricSequence.sphere E
+        (((SymmetricSequence.freeEvaluationAdjunction n).homEquiv K E.X).symm f) := by
+  have he := Adjunction.comp_homEquiv (SymmetricSequence.freeEvaluationAdjunction n)
+    (freeModAdjunction SymmetricSequence.sphere)
+  refine (congrArg (fun e ↦ (e K E).symm f) he).trans ?_
+  exact (congrArg (fun e ↦ e.symm
+    (((SymmetricSequence.freeEvaluationAdjunction n).homEquiv K E.X).symm f))
+      (freeModAdjunction_homEquiv SymmetricSequence.sphere _ E)).trans
+        (freeModHomEquiv_symm_apply _ _ _ _)
+
 open scoped CategoryTheory.MonObj in
 /-- On underlying symmetric sequences, extension first extends along the free sequence and
 then applies the sphere action of the target. -/
@@ -336,11 +350,7 @@ lemma freeDesc_hom {n : ℕ} {K : PointedSSet.{0}} (E : SymmetricSpectrum)
     (freeDesc E f).hom = SymmetricSequence.sphere ◁
       ((SymmetricSequence.freeEvaluationAdjunction n).homEquiv K E.X).symm f ≫
         γ[SymmetricSequence.sphere, E.X] := by
-  -- The composite adjunction uses the underlying sequence of the spectrum by reduction.
-  erw [freeDesc, freeEvaluationAdjunction, Adjunction.comp_homEquiv,
-    Equiv.symm_trans_apply, freeModAdjunction_homEquiv,
-    freeModHomEquiv_symm_apply, freeModDesc_hom]
-  rfl
+  rw [freeDesc, freeEvaluationAdjunction_homEquiv_symm_eq_freeModDesc, freeModDesc_hom]
 
 /-- The inverse adjunction bijection extends a map from the generating level. -/
 @[simp]

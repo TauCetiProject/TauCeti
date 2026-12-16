@@ -87,20 +87,12 @@ lemma tensorFreeShuffleι_comp_whiskerLeft (X : SymmetricSequence.{0}) {Y : Symm
     tensorFreeShuffleι X K S σ ≫ (X ◁ g).natTrans.app (mk m) =
       X.functor.obj (mk S.card) ◁ (freeι n K ≫ g.natTrans.app (mk n) ≫ Y.functor.map σ) ≫
         (DayFunctor.shuffleCofan X Y (mk m)).inj S := by
-  have h := DayFunctor.η_app_comp_whiskerLeft_natTrans_app_assoc X g (mk S.card)
-    (mk Sᶜ.card) ((X ⊗ Y).functor.map (shuffle S))
-  rw [← NatTrans.naturality, ← Category.assoc] at h
-  -- Express the square with cofan legs. Their codomains are the Day levels by
-  -- `DayFunctor.shuffleCofan_pt`, and the legs compute by `DayFunctor.shuffleCofan_inj`.
-  have leg : (DayFunctor.shuffleCofan X ((free n).obj K) (mk m)).inj S ≫
-      (X ◁ g).natTrans.app (mk m) = X.functor.obj (mk S.card) ◁ g.natTrans.app (mk Sᶜ.card) ≫
-        (DayFunctor.shuffleCofan X Y (mk m)).inj S := by
-    dsimp only [DayFunctor.shuffleCofan_inj, DayFunctor.shuffleCofan_pt]
-    exact h
-  -- The shuffle cofan point reduces to the corresponding Day convolution level.
-  erw [tensorFreeShuffleι_def, Category.assoc, leg, ← whiskerLeft_comp_assoc,
-    Category.assoc, NatTrans.naturality]
-  rfl
+  rw [tensorFreeShuffleι_def]
+  refine (Category.assoc _ _ _).trans ?_
+  refine (_ ≫= DayFunctor.shuffleCofan_inj_comp_whiskerLeft X g (mk m) S).trans ?_
+  refine (Category.assoc _ _ _).symm.trans ?_
+  refine congrArg (· ≫ _) ?_
+  rw [← whiskerLeft_comp, Category.assoc, NatTrans.naturality]
 
 /-- A bijection of output coordinates permutes the shuffle summands of the convolution with
 a free sequence. Its left block acts on the symmetric sequence and its right block transports
@@ -111,9 +103,10 @@ lemma tensorFreeShuffleι_comp_map (X : SymmetricSequence.{0}) (K : PointedSSet.
     tensorFreeShuffleι X K S σ ≫ (X ⊗ (free n).obj K).functor.map τ =
       X.functor.map (blockLeft (shuffle S ≫ τ)) ▷ K ≫
         tensorFreeShuffleι X K (blockImage (shuffle S ≫ τ)) (σ ≫ blockRight (shuffle S ≫ τ)) := by
-  -- The shuffle cofan point reduces to the corresponding Day convolution level.
-  erw [tensorFreeShuffleι_def, tensorFreeShuffleι_def, Category.assoc,
-    DayFunctor.shuffleCofan_inj_comp_map, ← Category.assoc]
+  rw [tensorFreeShuffleι_def, tensorFreeShuffleι_def]
+  refine (Category.assoc _ _ _).trans ?_
+  refine (_ ≫= DayFunctor.shuffleCofan_inj_comp_map X ((free n).obj K) S τ).trans ?_
+  refine (Category.assoc _ _ _).symm.trans ?_
   refine Eq.trans ?_ (Category.assoc _ _ _)
   refine congrArg (· ≫ _) ?_
   rw [MonoidalCategory.tensorHom_def, ← Category.assoc, whisker_exchange, Category.assoc,

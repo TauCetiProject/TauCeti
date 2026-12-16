@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Final
 public import Mathlib.CategoryTheory.Monoidal.DayConvolution.DayFunctor
 public import TauCeti.CategoryTheory.FiniteBijection
 public import TauCeti.GroupTheory.Perm.Shuffle
+import TauCeti.CategoryTheory.Monoidal.DayConvolution.Basic
 
 /-!
 # Shuffles and the wedge formula for left Kan extensions along the block sum
@@ -261,39 +262,51 @@ lemma map_complementEmbedding {n m : ℕ} (S : Finset (Fin m)) (σ : mk n ⟶ mk
   rw [complementEmbedding, ← Finset.map_map, Finset.map_univ_equiv, Finset.map_eq_image]
   exact Finset.image_orderEmbOfFin_univ _ rfl
 
+/-- The selected coordinates determine both the shuffle block and the bijection. -/
+lemma complementEmbedding_injective {n m : ℕ} :
+    Function.Injective (fun p : Σ S : Finset (Fin m), mk n ⟶ mk Sᶜ.card ↦
+      complementEmbedding p.fst p.snd) := by
+  rintro ⟨S, σ⟩ ⟨T, τ⟩ h
+  dsimp only at h
+  have hs := congrArg (Finset.univ.map ·) h
+  rw [map_complementEmbedding, map_complementEmbedding] at hs
+  have : S = T := compl_injective hs
+  subst T
+  congr 1
+  exact hom_ext fun i ↦ (Sᶜ.orderEmbOfFin rfl).injective (DFunLike.congr_fun h i)
+
+/-- Enumerate the image of the embedding in the order of its target. -/
+noncomputable def complementBijection {n m : ℕ} (f : Fin n ↪ Fin m) :
+    mk n ⟶ mk (Finset.univ.map f)ᶜᶜ.card := by
+  let S := (Finset.univ.map f)ᶜ
+  have hs : Sᶜ = Finset.univ.map f := compl_compl _
+  have hmem (i : Fin n) : f i ∈ Sᶜ := by
+    rw [hs]
+    exact Finset.mem_map.2 ⟨i, Finset.mem_univ _, rfl⟩
+  let u : Fin n → ↥Sᶜ := fun i ↦ ⟨f i, hmem i⟩
+  have hu : Function.Bijective u := by
+    refine ⟨fun _ _ h ↦ f.injective (congrArg Subtype.val h), ?_⟩
+    rintro ⟨j, hj⟩
+    rw [hs] at hj
+    obtain ⟨i, _, rfl⟩ := Finset.mem_map.1 hj
+    exact ⟨i, rfl⟩
+  let e := Sᶜ.orderIsoOfFin rfl
+  exact ⟨(Equiv.ofBijective u hu).trans e.toEquiv.symm⟩
+
+lemma complementEmbedding_complementBijection {n m : ℕ} (f : Fin n ↪ Fin m) :
+    complementEmbedding (Finset.univ.map f)ᶜ (complementBijection f) = f := by
+  refine Function.Embedding.ext fun i ↦ ?_
+  rw [complementEmbedding_apply, ← Finset.coe_orderIsoOfFin_apply]
+  simp [complementBijection, Equiv.ofBijective]
+
 /-- An injection selects the generator coordinates of a free summand. Its complement gives the
 shuffle block occupied by the left symmetric sequence. -/
 noncomputable def complementEmbeddingEquiv (n m : ℕ) :
-    (Σ S : Finset (Fin m), mk n ⟶ mk Sᶜ.card) ≃ (Fin n ↪ Fin m) :=
-  Equiv.ofBijective (fun p ↦ complementEmbedding p.fst p.snd) (by
-    constructor
-    · rintro ⟨S, σ⟩ ⟨T, τ⟩ h
-      dsimp only at h
-      have hs := congrArg (Finset.univ.map ·) h
-      rw [map_complementEmbedding, map_complementEmbedding] at hs
-      have : S = T := compl_injective hs
-      subst T
-      congr 1
-      exact hom_ext fun i ↦ (Sᶜ.orderEmbOfFin rfl).injective (DFunLike.congr_fun h i)
-    · intro f
-      let S := (Finset.univ.map f)ᶜ
-      have hs : Sᶜ = Finset.univ.map f := compl_compl _
-      have hmem (i : Fin n) : f i ∈ Sᶜ := by
-        rw [hs]
-        exact Finset.mem_map.2 ⟨i, Finset.mem_univ _, rfl⟩
-      let u : Fin n → ↥Sᶜ := fun i ↦ ⟨f i, hmem i⟩
-      have hu : Function.Bijective u := by
-        refine ⟨fun _ _ h ↦ f.injective (congrArg Subtype.val h), ?_⟩
-        rintro ⟨j, hj⟩
-        rw [hs] at hj
-        obtain ⟨i, _, rfl⟩ := Finset.mem_map.1 hj
-        exact ⟨i, rfl⟩
-      let e := Sᶜ.orderIsoOfFin rfl
-      refine ⟨⟨S, ⟨(Equiv.ofBijective u hu).trans e.toEquiv.symm⟩⟩, ?_⟩
-      refine Function.Embedding.ext fun i ↦ ?_
-      -- The complement is enumerated by the order isomorphism underlying orderEmbOfFin.
-      rw [complementEmbedding_apply, ← Finset.coe_orderIsoOfFin_apply]
-      exact congrArg Subtype.val (e.apply_symm_apply (u i)))
+    (Σ S : Finset (Fin m), mk n ⟶ mk Sᶜ.card) ≃ (Fin n ↪ Fin m) where
+  toFun p := complementEmbedding p.fst p.snd
+  invFun f := ⟨(Finset.univ.map f)ᶜ, complementBijection f⟩
+  left_inv _ := complementEmbedding_injective (complementEmbedding_complementBijection _)
+  right_inv := complementEmbedding_complementBijection
 
 @[simp]
 lemma complementEmbeddingEquiv_apply (n m : ℕ) (p : Σ S : Finset (Fin m), mk n ⟶ mk Sᶜ.card) :
@@ -309,9 +322,7 @@ lemma complementEmbedding_complementEmbeddingEquiv_symm {n m : ℕ} (f : Fin n �
 /-- The left shuffle block consists of the coordinates missed by the injection. -/
 @[simp]
 lemma complementEmbeddingEquiv_symm_fst {n m : ℕ} (f : Fin n ↪ Fin m) :
-    ((complementEmbeddingEquiv n m).symm f).1 = (Finset.univ.map f)ᶜ := by
-  obtain ⟨p, rfl⟩ := (complementEmbeddingEquiv n m).surjective f
-  rw [Equiv.symm_apply_apply, complementEmbeddingEquiv_apply, map_complementEmbedding, compl_compl]
+    ((complementEmbeddingEquiv n m).symm f).1 = (Finset.univ.map f)ᶜ := (rfl)
 
 /-- Permuting the output coordinates postcomposes the injection of generator coordinates. -/
 lemma complementEmbedding_blockRight {n m l : ℕ} (S : Finset (Fin m))
@@ -479,5 +490,17 @@ lemma shuffleCofan_inj_comp_map (F G : FiniteBijection ⊛⥤ V) {n m : FiniteBi
   dsimp only [shuffleCofan_inj, shuffleCofan_pt]
   rw [Category.assoc, ← Functor.map_comp]
   exact η_app_comp_map_eq_tensorHom_comp_shuffleCofan_inj F G (shuffle S ≫ τ)
+
+/-- Whiskering acts on the complementary block of each shuffle summand. -/
+@[reassoc]
+lemma shuffleCofan_inj_comp_whiskerLeft (F : FiniteBijection ⊛⥤ V)
+    {G G' : FiniteBijection ⊛⥤ V} (g : G ⟶ G') (n : FiniteBijection)
+    (S : Finset (Fin n.len)) :
+    (shuffleCofan F G n).inj S ≫ (F ◁ g).natTrans.app n =
+      F.functor.obj (FiniteBijection.mk S.card) ◁ g.natTrans.app (FiniteBijection.mk Sᶜ.card) ≫
+        (shuffleCofan F G' n).inj S := by
+  dsimp only [shuffleCofan_inj, shuffleCofan_pt]
+  rw [Category.assoc, NatTrans.naturality]
+  exact η_app_comp_whiskerLeft_natTrans_app_assoc F g _ _ _
 
 end CategoryTheory.MonoidalCategory.DayFunctor
