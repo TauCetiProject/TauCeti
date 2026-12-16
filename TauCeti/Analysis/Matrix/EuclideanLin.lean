@@ -52,6 +52,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.inner_toEuclideanLin_toEuclideanLin` — the quadratic form of `B` at `A x` is the
   quadratic form of `Aᴴ * B * A` at `x`;
 * `Matrix.toEuclideanLinearIsometry` — a matrix with orthonormal columns as a linear isometry;
+* `Matrix.inner_toEuclideanLin_toEuclideanLin_eq_star_dotProduct_mulVec` — the inner product
+  `⟪A x, A y⟫` is the form of the column Gram matrix `Aᴴ * A` at `x` and `y`;
 * `Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry` — the form `y ↦ ⟪A y, y⟫` along that
   isometry is the same form of the compression `Sᴴ * A * S`;
 * `Matrix.inner_toEuclideanLin_eq_sum` — for a real matrix, `⟪r, X d⟫ = ∑ⱼ (Xᵀ r)ⱼ dⱼ`;
@@ -222,6 +224,16 @@ theorem inner_toEuclideanLin_toEuclideanLin (A : Matrix κ ι 𝕜) (B : Matrix 
       ⟪x, (Aᴴ * B * A).toEuclideanLin x⟫_𝕜 := by
   rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint]
   simp only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
+
+omit [DecidableEq κ] in
+/-- The inner product of the images of two vectors under `A` is the form of the column Gram matrix
+`Aᴴ * A` at the two vectors. -/
+theorem inner_toEuclideanLin_toEuclideanLin_eq_star_dotProduct_mulVec (A : Matrix κ ι 𝕜)
+    (x y : EuclideanSpace 𝕜 ι) :
+    ⟪A.toEuclideanLin x, A.toEuclideanLin y⟫_𝕜 = star x.ofLp ⬝ᵥ (Aᴴ * A) *ᵥ y.ofLp := by
+  classical
+  rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint]
+  simp [toLpLin_apply, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- For a real matrix `X`, the inner product `⟪r, X d⟫` is `∑ⱼ (Xᵀ r)ⱼ dⱼ`: the `j`-th
 coordinate of `Xᵀ r` is the inner product of `r` with the `j`-th column of `X`. -/
