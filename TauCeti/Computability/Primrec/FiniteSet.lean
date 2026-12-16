@@ -18,7 +18,7 @@ Primitive recursion certificates for membership, cardinality, the characteristic
 bounded filtering, and least-element search on binary finite-set codes. This file also
 certifies codes for list entries, ranges, images, finite products, and tagged sums.
 The certificates use Mathlib's `Finset.equivBitIndices` and the code operations in
-`TauCeti.Data.Nat.BitIndices`.
+`TauCeti.Data.Nat.Bit.Indices`.
 
 The certificates are uniform in their numerical inputs and, for bounded filtering, in the
 primitive recursive predicate, so they can be used in computable finite-stage constructions.
