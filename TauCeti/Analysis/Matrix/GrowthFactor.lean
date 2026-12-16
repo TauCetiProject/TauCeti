@@ -121,6 +121,20 @@ theorem entryMax_eq_zero_iff {β : Type*} [NormedAddCommGroup β] {A : Matrix m 
   ext i j
   simpa [h] using nnNorm_le_entryMax A i j
 
+/-- Every entry of a submatrix is an entry of the matrix, so its largest entry is no larger. -/
+theorem entryMax_submatrix_le {m' n' : Type*} [Fintype m'] [Fintype n'] (A : Matrix m n α)
+    (e : m' → m) (f : n' → n) : entryMax (A.submatrix e f) ≤ entryMax A :=
+  entryMax_le_iff.2 fun i j ↦ nnNorm_le_entryMax A (e i) (f j)
+
+/-- Permuting or repeating rows and columns does not change the largest entry. -/
+theorem entryMax_submatrix {m' n' : Type*} [Fintype m'] [Fintype n'] (A : Matrix m n α)
+    {e : m' → m} {f : n' → n} (he : Function.Surjective e) (hf : Function.Surjective f) :
+    entryMax (A.submatrix e f) = entryMax A := by
+  refine le_antisymm (entryMax_submatrix_le A e f) (entryMax_le_iff.2 fun i j ↦ ?_)
+  obtain ⟨i, rfl⟩ := he i
+  obtain ⟨j, rfl⟩ := hf j
+  exact nnNorm_le_entryMax (A.submatrix e f) i j
+
 end EntryMax
 
 section GrowthFactor
