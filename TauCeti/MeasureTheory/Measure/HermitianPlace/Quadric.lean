@@ -259,36 +259,30 @@ section QuadricDisintegration
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
 private theorem lintegral_form_eq_lintegral_quadricChart {T : Matrix ι ι A} (hT : T.IsHermitian)
-    {f : A × (SplitIndex 1 ι → A) → ℝ≥0∞} (hf : Measurable f) (t : Aˣ) (w : ι → A) :
+    {f : A × (SplitIndex 1 ι → A) → ℝ≥0∞} (t : Aˣ) (w : ι → A)
+    (hG : Measurable fun s : A ↦
+      let v : SplitIndex 1 ι → A := Sum.elim (fun _ ↦ s) (Sum.elim w fun _ ↦ (t : A))
+      f (star v ⬝ᵥ splitGram 1 T *ᵥ v, v)) :
     (∫⁻ s : A,
       let v : SplitIndex 1 ι → A := Sum.elim (fun _ ↦ s) (Sum.elim w fun _ ↦ (t : A))
       f (star v ⬝ᵥ splitGram 1 T *ᵥ v, v)) =
       ∫⁻ β : skewAdjoint A, ∫⁻ a : skewAdjoint A,
         f (↑P.δ⁻¹ * β, P.quadricChart T β (t, w, a)) ∂P.ν ∂P.ν := by
-  let v (s : A) : SplitIndex 1 ι → A := Sum.elim (fun _ ↦ s) (Sum.elim w fun _ ↦ (t : A))
-  let G (s : A) : ℝ≥0∞ := f (star (v s) ⬝ᵥ splitGram 1 T *ᵥ v s, v s)
-  have hG : Measurable G := by
-    have hv : Continuous v := continuous_pi fun i ↦ by
-      rcases i with _ | i | _
-      · exact continuous_id
-      · exact continuous_const
-      · exact continuous_const
-    exact hf.comp ((((continuous_star.comp hv).dotProduct
-      (continuous_const.matrix_mulVec hv)).prodMk hv).measurable)
   have h_point (β a : skewAdjoint A) :
-      v ((↑(star t)⁻¹ : A) * (P.skewSplitEquiv
-        (β, mulSkewAdjoint (IsSelfAdjoint.mul_star_self (t : A)) a) -
-        P.τ * (star w ⬝ᵥ T *ᵥ w))) = P.quadricChart T β (t, w, a) := by
+      Sum.elim (fun _ ↦ (↑(star t)⁻¹ : A) * (P.skewSplitEquiv
+        (β, (IsSelfAdjoint.mul_star_self (t : A)).mulSkewAdjoint a) -
+        P.τ * (star w ⬝ᵥ T *ᵥ w))) (Sum.elim w fun _ ↦ (t : A)) =
+        P.quadricChart T β (t, w, a) := by
     ext i
     rcases i with _ | i | _
-    · simp only [v, Sum.elim_inl, quadricChart_inl, skewSplitEquiv_apply, coe_mulSkewAdjoint,
-        ← Units.coe_star, Ring.inverse_unit]
+    · simp only [Sum.elim_inl, quadricChart_inl, skewSplitEquiv_apply,
+        IsSelfAdjoint.coe_mulSkewAdjoint, ← Units.coe_star, Ring.inverse_unit]
       linear_combination (t : A) * (a : A) * Units.inv_mul (star t)
-    · simp [v]
-    · simp [v]
+    · simp
+    · simp
   rw [P.lintegral_eq_lintegral_skewSplit hG t (P.τ * (star w ⬝ᵥ T *ᵥ w))]
   refine lintegral_congr fun β ↦ lintegral_congr fun a ↦ ?_
-  simp only [G, h_point,
+  simp only [h_point,
     P.star_quadricChart_dotProduct_splitGram_mulVec β hT (p := (↑t, w, a)) t.isUnit]
 
 /-- For hermitian `T`, integrating `f (star x ⬝ᵥ splitGram 1 T *ᵥ x, x)` against `volume` on
@@ -322,8 +316,11 @@ theorem lintegral_splitGram_eq_lintegral_quadricMeasure {T : Matrix ι ι A} (hT
         lintegral_prod_symm' _ (hΦ.comp volume_preserving_sumFinOne.measurable)
     _ = ∫⁻ p : A × (ι → A), ∫⁻ β : skewAdjoint A, ∫⁻ a : skewAdjoint A,
           f (↑P.δ⁻¹ * β, P.quadricChart T β (p.1, p.2, a)) ∂P.ν ∂P.ν :=
-        lintegral_congr_ae (h_unit.mono fun p hp ↦
-          P.lintegral_form_eq_lintegral_quadricChart hT hf hp.unit p.2)
+        lintegral_congr_ae (h_unit.mono fun ⟨p1, w⟩ hp ↦ by
+          obtain ⟨t, rfl⟩ := hp
+          exact P.lintegral_form_eq_lintegral_quadricChart hT t w
+            ((hΦ.comp volume_preserving_sumFinOne.measurable).comp
+              (measurable_prodMk_right (y := ((t : A), w)))))
     _ = ∫⁻ β : skewAdjoint A, ∫⁻ p : A × (ι → A), ∫⁻ a : skewAdjoint A,
           f (↑P.δ⁻¹ * β, P.quadricChart T β (p.1, p.2, a)) ∂P.ν ∂volume ∂P.ν :=
         lintegral_lintegral_swap hfiber_meas.aemeasurable

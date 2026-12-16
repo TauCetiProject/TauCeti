@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.MeasureTheory.Group.Arithmetic
+public import TauCeti.Algebra.Star.SelfAdjoint
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
 
 /-!
@@ -61,6 +62,8 @@ measurably the product of their units (`MeasurableEquiv.piUnits`).
   `MeasurableEquiv.coe_piUnits_symm`: for any family of monoids with measurable spaces,
   `MulEquiv.piUnits` as a measurable equivalence `(Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ`, the units carrying
   Mathlib's σ-algebra pulled back along `Units.val`.
+* `IsSelfAdjoint.measurable_mulSkewAdjoint`: left multiplication of a skew-adjoint element by a
+  fixed self-adjoint element is measurable.
 -/
 
 public section
@@ -212,3 +215,11 @@ theorem coe_piUnits_symm : ⇑(piUnits (M := M)).symm = MulEquiv.piUnits.symm :=
   (rfl)
 
 end MeasurableEquiv
+
+/-- Left multiplication of a skew-adjoint element by a fixed self-adjoint element is measurable. -/
+theorem IsSelfAdjoint.measurable_mulSkewAdjoint {A : Type*} [NonUnitalCommRing A] [StarRing A]
+    [MeasurableSpace A] [MeasurableMul A] {u : A} (hu : IsSelfAdjoint u) :
+    Measurable hu.mulSkewAdjoint := by
+  refine measurable_comap_iff.mpr ?_
+  simpa only [Function.comp_def, hu.coe_mulSkewAdjoint] using
+    (measurable_const_mul u).comp measurable_subtypeVal
