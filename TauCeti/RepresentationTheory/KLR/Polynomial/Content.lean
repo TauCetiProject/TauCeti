@@ -8,9 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.CentralScalars
 public import TauCeti.RepresentationTheory.KLR.Sequence
 public import TauCeti.RingTheory.MvPolynomial.PermInvariant.FiberSubgroup
-import TauCeti.LinearAlgebra.Basis.Semilinear
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
 # Invariants of fixed-content polynomial families
@@ -172,11 +170,8 @@ private def contentPolynomialEquiv (i : Seq ν) :
       ((contentPolynomialInvariantsEquiv (k := k) i).toRingEquiv :
         contentPolynomialInvariants ν k →+* permInvariants k (fiberSubgroup i))]
       (Seq ν → MvPolynomial (Fin ν.degree) k) where
-  toFun f j := rename ⇑(toSequence i j)⁻¹ (f j)
-  invFun g j := rename (toSequence i j) (g j)
-  left_inv f := by ext j; simp [rename_rename]
-  right_inv f := by ext j; simp [rename_rename]
-  map_add' f g := by ext j; simp
+  toAddEquiv := (AlgEquiv.piCongrRight fun j : Seq ν ↦
+    MvPolynomial.renameEquiv k (toSequence i j).symm).toAddEquiv
   map_smul' c f := by
     ext j
     have hc : c.val j = rename (toSequence i j) (c.val i) := by
