@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.TypeTwo.Computable
+import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Data.PFun.Basic
 
@@ -77,11 +78,13 @@ private theorem eval_query {a h s R : Code} {p q x : ℕ → ℕ} {F : (ℕ → 
   funext z
   have h1 : Code.eval (join (join p q) x : ℕ →. ℕ) (.comp R h) z = Part.some (F x (z / 2)) := by
     rw [Code.eval_comp, hh, PFun.some_bind, hR]
+  -- the query at `4 ⌊z / 2⌋ + 2` returns the value of the total oracle there
+  have h0 : Code.eval (join (join p q) x : ℕ →. ℕ) (.comp .oracle a) z =
+      Part.some (join (join p q) x (4 * (z / 2) + 2)) :=
+    (Code.eval_comp_oracle (ha _ z)).trans (PFun.coe_val _ _)
   rw [Code.eval_comp, Code.eval_pair_of_left_eq_some (Code.eval_pair_left_right z),
-    Code.eval_pair_of_left_eq_some
-      (Code.eval_comp_oracle (O := (join (join p q) x : ℕ →. ℕ)) (ha _ z)),
-    PFun.coe_val, h1, Part.map_some, Part.map_some, PFun.some_bind, hs,
-    Part.some_inj, Nat.unpair_pair, Nat.unpair_pair]
+    Code.eval_pair_of_left_eq_some h0, h1]
+  simp only [Part.map_some, PFun.some_bind, hs, PFun.coe_val, Part.some_inj, Nat.unpair_pair]
   obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z
   · -- the even address `2 k` reads `q k` at `4 k + 2`
     have hdiv : 2 * k / 2 = k := by omega
@@ -110,13 +113,7 @@ theorem exists_compose :
       (.const 2)).to_comp
   obtain ⟨h, hh⟩ := Code.exists_code_of_computable (g := fun z => z / 2)
     (Primrec.nat_div.comp .id (.const 2)).to_comp
-  obtain ⟨s, hs⟩ := Code.exists_code_of_computable
-    (g := fun w => if w.unpair.1 % 2 = 0 then w.unpair.2.unpair.1 else w.unpair.2.unpair.2)
-    (Primrec.ite
-      (Primrec.eq.comp (Primrec.nat_mod.comp (Primrec.fst.comp Primrec.unpair) (.const 2))
-        (.const 0))
-      (Primrec.fst.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair)))
-      (Primrec.snd.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair)))).to_comp
+  obtain ⟨s, hs⟩ := Code.exists_code_of_computable Primrec.unpair_parity_select.to_comp
   let Q : Code → Code := fun eF =>
     .comp s (.pair (.pair .left .right)
       (.pair (.comp .oracle a) (.comp (eF.subst (.comp .oracle r)) h)))
