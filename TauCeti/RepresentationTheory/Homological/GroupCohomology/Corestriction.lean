@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -267,56 +268,6 @@ variable {S} {G' : Type u} [Group G'] {S' : Subgroup G'} {f : G' →* G} {f' : S
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
-omit [S.FiniteIndex] in
-/-- For a compatible pair `(f, φ)` and a homomorphism `f' : S' →* S` lying over `f`, the map
-`Res_f Coind_S^G Res_S A ⟶ Coind_{S'}^{G'} Res_{S'} A'`, `F ↦ (x ↦ φ (F (f x)))`. Shapiro's
-isomorphisms carry the map it induces on cohomology to the map of the pair `(f', φ)`
-(`coindIso_hom_comp_map`). -/
-private noncomputable def coindPullback (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A') :
-    res f (coind S.subtype (res S.subtype A)) ⟶ coind S'.subtype (res S'.subtype A') :=
-  Rep.ofHom
-    { toFun F := ⟨fun x ↦ φ.hom (F.val (f x)), fun s x ↦ by
-        have hF := F.property (f' s) (f x)
-        simp only [Subgroup.coe_subtype, res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply,
-          hf'] at hF ⊢
-        rw [map_mul, hF]
-        exact Rep.hom_comm_apply φ s _⟩
-      map_add' F F' := by
-        ext x
-        simp
-      map_smul' c F := by
-        ext x
-        simp
-      isIntertwining' y := by
-        ext F x
-        simp }
-
-omit [S.FiniteIndex] in
-private theorem coindPullback_hom_apply (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
-    (F : coind S.subtype (res S.subtype A)) (x : G') :
-    ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) :=
-  (rfl)
-
-omit [S.FiniteIndex] in
-/-- Shapiro's isomorphisms intertwine the map of the pair `(f', φ')` with the map induced by
-`coindPullback`. -/
-private theorem coindIso_hom_comp_map (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
-    (φ' : res f' (res S.subtype A) ⟶ res S'.subtype A')
-    (hφ : φ'.hom.toLinearMap = φ.hom.toLinearMap) (n : ℕ) :
-    (groupCohomology.coindIso (res S.subtype A) n).hom ≫ map f' φ' n =
-      map f (coindPullback hf' φ) n ≫ (groupCohomology.coindIso (res S'.subtype A') n).hom := by
-  rw [coindIso_hom, coindIso_hom, ← map_comp, ← map_comp]
-  refine map_congr (MonoidHom.ext fun x ↦ hf' x) ?_ n
-  ext F
-  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
-    Representation.IntertwiningMap.toLinearMap_apply]
-  -- Both sides evaluate at `1`.
-  have h₁ := resCoindAdjunction_counit_app_hom_apply S.subtype (res S.subtype A) F
-  have h₂ := resCoindAdjunction_counit_app_hom_apply S'.subtype (res S'.subtype A')
-    ((coindPullback hf' φ).hom F)
-  rw [h₁, h₂, coindPullback_hom_apply, map_one]
-  exact LinearMap.congr_fun hφ _
-
 open scoped Classical in
 /-- When `f` induces a bijection of the right cosets of `S'` onto those of `S`, `coindPullback`
 followed by the trace for `S'` is the trace for `S` followed by `φ`. -/
@@ -328,49 +279,25 @@ private theorem coindPullback_comp_counit [S'.FiniteIndex] (hf' : ∀ x, (f' x :
   ext F
   simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
     Representation.IntertwiningMap.toLinearMap_apply]
-  have h₁ := Subgroup.coindResAdjunction_counit_app_hom_apply S A F
-  have h₂ := Subgroup.coindResAdjunction_counit_app_hom_apply S' A' ((coindPullback hf' φ).hom F)
+  rw [Subgroup.coindResAdjunction_counit_app_hom_apply,
+    Subgroup.coindResAdjunction_counit_app_hom_apply, map_sum]
   have hΨ (x : G') : ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) :=
     coindPullback_hom_apply hf' φ F x
-  rw [h₁, h₂, map_sum]
   simp only [hΨ]
-  -- The summand `y ↦ y⁻¹ • F y` of the trace depends only on the right coset `S y`.
-  have hT (y y' : G) (h : QuotientGroup.rightRel S y y') :
-      A.ρ y⁻¹ (F.val y) = A.ρ y'⁻¹ (F.val y') := by
-    rw [QuotientGroup.rightRel_apply] at h
-    have hF := F.property ⟨y' * y⁻¹, h⟩ y
-    simp only [Subgroup.coe_subtype, res_obj_ρ, inv_mul_cancel_right] at hF
-    rw [hF, ← mul_apply_eq_comp, MonoidHom.comp_apply, Subgroup.coe_subtype, ← map_mul]
-    congr 2
-    group
   -- `f` induces a bijection of the right cosets of `S'` onto those of `S`.
-  let e : Quotient (QuotientGroup.rightRel S') → Quotient (QuotientGroup.rightRel S) :=
-    Quotient.map' f fun a b h ↦ by
-      rw [QuotientGroup.rightRel_apply] at h ⊢
-      rw [← map_inv, ← map_mul, ← hf' ⟨_, h⟩]
-      exact (f' ⟨_, h⟩).property
-  have he : Function.Bijective e := by
-    refine ⟨fun q₁ q₂ h ↦ ?_, fun q ↦ ?_⟩
-    · obtain ⟨a, rfl⟩ := Quotient.mk''_surjective q₁
-      obtain ⟨b, rfl⟩ := Quotient.mk''_surjective q₂
-      refine Quotient.sound' ?_
-      have h' := Quotient.exact' h
-      rw [QuotientGroup.rightRel_apply] at h' ⊢
-      refine hS ?_
-      rw [Subgroup.mem_comap, map_mul, map_inv]
-      exact h'
-    · obtain ⟨g, rfl⟩ := Quotient.mk''_surjective q
-      obtain ⟨x, hx⟩ := hsurj ((g⁻¹ : G) : G ⧸ S)
-      refine ⟨Quotient.mk'' x⁻¹, Quotient.sound' ?_⟩
-      rw [QuotientGroup.rightRel_apply, map_inv, inv_inv]
-      simpa [mul_inv_rev] using inv_mem (QuotientGroup.eq.1 hx)
-  refine Fintype.sum_bijective e he _ _ fun q ↦ ?_
-  have heq : e q = Quotient.mk'' (f q.out) := by
-    conv_lhs => rw [← Quotient.out_eq' q]
-    rfl
-  have hq : QuotientGroup.rightRel S (f q.out) (e q).out :=
-    Quotient.exact' (heq.symm.trans (Quotient.out_eq' (e q)).symm)
-  rw [← hT _ _ hq, ← map_inv]
+  have hmap (a b : G') (h : QuotientGroup.rightRel S' a b) :
+      QuotientGroup.rightRel S (f a) (f b) := by
+    rw [QuotientGroup.rightRel_apply] at h ⊢
+    rw [← map_inv, ← map_mul, ← hf' ⟨_, h⟩]
+    exact (f' ⟨_, h⟩).property
+  refine Fintype.sum_bijective _ (QuotientGroup.map'_rightRel_bijective hmap hS hsurj) _ _
+    fun q ↦ ?_
+  have heq : Quotient.map' f hmap q = Quotient.mk'' (f q.out) := by
+    rw [← Quotient.map'_mk'' f hmap, Quotient.out_eq']
+  have hq : QuotientGroup.rightRel S (f q.out) (Quotient.map' f hmap q).out :=
+    Quotient.exact' (heq.symm.trans (Quotient.out_eq' _).symm)
+  -- The summand `y ↦ y⁻¹ • F y` of the trace depends only on the right coset `S y`.
+  rw [← Subgroup.ρ_inv_coind_val_eq_of_rightRel S F hq, ← map_inv]
   exact (Rep.hom_comm_apply φ q.out⁻¹ _).symm
 
 /-- **Corestriction is natural in the group.** Let `f : G' →* G` be a homomorphism, `S ≤ G` a
