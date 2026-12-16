@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.Discrepancy
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.Nets
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Algebra.Order.Floor.Digits
 import TauCeti.Data.Fin.Tuple.NatAntidiagonal
 import TauCeti.MeasureTheory.Constructions.UnitInterval
@@ -36,6 +36,8 @@ These bound both the count and the volume of the remainder.
 
 ## Main results
 
+* `TauCeti.volume_real_elementaryBox`: an elementary box with depths `d` has volume
+  `b^{-∑ⱼ dⱼ}`.
 * `TauCeti.IsNet.starDiscrepancy_le`: `D*(P) ≤ (m + 1)^{s-1} b^{t+s-1} / b^m` for every
   `(t, m, s)`-net `P` in a base `b ≥ 1`.
 * `TauCeti.starDiscrepancy_net_le`: for `b ≥ 2` there is `C` with
@@ -64,29 +66,22 @@ variable {b t m s : ℕ}
 
 /-! ### Elementary boxes and the points they contain -/
 
-/-- The elementary box `∏ⱼ [aⱼ b^{-dⱼ}, (aⱼ + 1) b^{-dⱼ})` with depths `d` and indices `a`. -/
-private def box (b : ℕ) (d a : Fin s → ℕ) : Set (Fin s → ℝ) :=
-  Set.pi Set.univ fun j ↦ Ico ((a j : ℝ) / (b : ℝ) ^ d j) (((a j : ℝ) + 1) / (b : ℝ) ^ d j)
+/-- Elementary boxes are measurable. -/
+theorem measurableSet_elementaryBox (b : ℕ) (d a : Fin s → ℕ) :
+    MeasurableSet (elementaryBox b d a) :=
+  elementaryBox_def b d a ▸ MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico
 
-private theorem mem_box_iff (hb : 0 < b) {d a : Fin s → ℕ} {y : Fin s → ℝ} :
-    y ∈ box b d a ↔ ∀ j, 0 ≤ y j ∧ ⌊(b : ℝ) ^ d j * y j⌋₊ = a j := by
-  refine Set.mem_univ_pi.trans (forall_congr' fun j ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩)
-  · have hy : 0 ≤ y j := le_trans (by positivity) h.1
-    exact ⟨hy, (floor_pow_mul_eq_iff_mem_Ico hy hb.ne' _ _).2 h⟩
-  · exact (floor_pow_mul_eq_iff_mem_Ico h.1 hb.ne' _ _).1 h.2
-
-private theorem measurableSet_box (b : ℕ) (d a : Fin s → ℕ) : MeasurableSet (box b d a) :=
-  MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico
-
-private theorem volume_box_ne_top (b : ℕ) (d a : Fin s → ℕ) : volume (box b d a) ≠ ∞ := by
-  rw [box, Real.volume_pi_Ico]
+/-- Elementary boxes have finite volume. -/
+theorem volume_elementaryBox_ne_top (b : ℕ) (d a : Fin s → ℕ) :
+    volume (elementaryBox b d a) ≠ ∞ := by
+  rw [elementaryBox_def, Real.volume_pi_Ico]
   exact ENNReal.prod_ne_top fun _ _ ↦ ENNReal.ofReal_ne_top
 
 /-- An elementary box with depths `d` has volume `b^{-∑ⱼ dⱼ}`. -/
-private theorem volume_real_box (hb : 0 < b) (d a : Fin s → ℕ) :
-    volume.real (box b d a) = ((b : ℝ) ^ ∑ j, d j)⁻¹ := by
+theorem volume_real_elementaryBox (hb : 0 < b) (d a : Fin s → ℕ) :
+    volume.real (elementaryBox b d a) = ((b : ℝ) ^ ∑ j, d j)⁻¹ := by
   have hB (j : Fin s) : (0 : ℝ) < (b : ℝ) ^ d j := by positivity
-  rw [measureReal_def, box, Real.volume_pi_Ico_toReal fun j ↦
+  rw [measureReal_def, elementaryBox_def, Real.volume_pi_Ico_toReal fun j ↦
     div_le_div_of_nonneg_right (by linarith) (hB j).le, ← Finset.prod_pow_eq_pow_sum,
     ← Finset.prod_inv_distrib]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -94,17 +89,15 @@ private theorem volume_real_box (hb : 0 < b) (d a : Fin s → ℕ) :
 
 /-- A `(t, m, s)`-net counts every elementary box of volume at least `b^{t-m}` exactly:
 the box holds `b ^ m` times its volume of the points. -/
-private theorem count_box {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b) (hP : IsNet b t m s P)
-    {d a : Fin s → ℕ} (hd : ∑ j, d j ≤ m - t) (ha : ∀ j, a j < b ^ d j) :
-    (particleCount P (box b d a) : ℝ) = (b : ℝ) ^ m * volume.real (box b d a) := by
+private theorem particleCount_elementaryBox {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b)
+    (hP : IsNet b t m s P) {d a : Fin s → ℕ} (hd : ∑ j, d j ≤ m - t) (ha : ∀ j, a j < b ^ d j) :
+    (particleCount P (elementaryBox b d a) : ℝ) =
+      (b : ℝ) ^ m * volume.real (elementaryBox b d a) := by
   have htm := (isNet_iff.1 hP).1
   have hnet := (isNet_iff.1 (hP.mono hb (u := m - ∑ j, d j) (by omega) (Nat.sub_le _ _))).2.2 d
     (by omega) a ha
-  classical
-  rw [volume_real_box hb, ← pow_sub₀ _ (by positivity) (by omega), particleCount_def]
-  simp only [box, Set.mem_univ_pi]
-  convert congrArg (fun k : ℕ ↦ (k : ℝ)) hnet using 2
-  exact (Nat.cast_pow _ _).symm
+  rw [volume_real_elementaryBox hb, ← pow_sub₀ _ (by positivity) (by omega), particleCount_def,
+    hnet, Nat.cast_pow]
 
 /-! ### The decomposition of an anchored box -/
 
@@ -120,7 +113,7 @@ private def innerIdx (b k : ℕ) (x : Fin s → _root_.unitInterval) :
 
 /-- The inner box with index `p = (h, c)`: depths `hⱼ + 1` and indices `cⱼ`. -/
 private def innerBox (b : ℕ) (p : (Fin s → ℕ) × (Fin s → ℕ)) : Set (Fin s → ℝ) :=
-  box b (fun j ↦ p.1 j + 1) p.2
+  elementaryBox b (fun j ↦ p.1 j + 1) p.2
 
 private theorem mem_innerIdx {k : ℕ} {x : Fin s → _root_.unitInterval}
     {p : (Fin s → ℕ) × (Fin s → ℕ)} :
@@ -136,7 +129,7 @@ private theorem digits_of_mem_innerBox (hb : 0 < b) {k : ℕ} {x : Fin s → _ro
     (hy : y ∈ innerBox b p) (j : Fin s) :
     0 ≤ y j ∧ ⌊(b : ℝ) ^ p.1 j * y j⌋₊ = unitInterval.cellIdx (b ^ p.1 j) (x j) ∧
       ⌊(b : ℝ) ^ (p.1 j + 1) * y j⌋₊ < unitInterval.cellIdx (b ^ (p.1 j + 1)) (x j) := by
-  obtain ⟨hy0, hyc⟩ := (mem_box_iff hb).1 hy j
+  obtain ⟨hy0, hyc⟩ := (mem_elementaryBox_iff_floor_eq hb).1 hy j
   have hpj := ((mem_innerIdx.1 hp).2.2 j)
   refine ⟨hy0, ?_, hyc ▸ hpj.2⟩
   rw [floor_pow_mul_eq_floor_pow_succ_mul_div (y j) hb.ne', hyc, hpj.1]
@@ -153,7 +146,8 @@ private theorem pairwiseDisjoint_innerBox (hb : 0 < b) (k : ℕ) (x : Fin s → 
     have := unitInterval.lt_of_floor_pow_mul_lt_of_eq hb (hdq j).2.2 (hdp j).2.1
     omega
   refine Prod.ext h1 (funext fun j ↦ ?_)
-  rw [← ((mem_box_iff hb).1 hyp j).2, ← ((mem_box_iff hb).1 hyq j).2]
+  rw [← ((mem_elementaryBox_iff_floor_eq hb).1 hyp j).2,
+    ← ((mem_elementaryBox_iff_floor_eq hb).1 hyq j).2]
   simp only [h1]
 
 /-- The part `[0, x] ∩ [0, 1)^s` of the anchored box that can contain points of `[0, 1)^s`. -/
@@ -172,7 +166,7 @@ private theorem innerBox_subset_lowerBox (hb : 0 < b) {k : ℕ} {x : Fin s → _
 /-- The corner box with depths `e`: the elementary box of volume `b^{-∑ⱼ eⱼ}` containing the
 corner, or the top one in coordinates `j` with `xⱼ = 1`. -/
 private def cornerBox (b : ℕ) (x : Fin s → _root_.unitInterval) (e : Fin s → ℕ) : Set (Fin s → ℝ) :=
-  box b e fun j ↦ unitInterval.cellIdx (b ^ e j) (x j)
+  elementaryBox b e fun j ↦ unitInterval.cellIdx (b ^ e j) (x j)
 
 /-- Every point of `[0, x] ∩ [0, 1)^s` lies in an inner box at precision `k` or in a corner box
 whose depths sum to `k + 1 - s`. -/
@@ -189,7 +183,7 @@ private theorem mem_inner_or_mem_cornerBox (hb : 0 < b) (k : ℕ) (x : Fin s →
       ⌊(b : ℝ) ^ h j * y j⌋₊ = unitInterval.cellIdx (b ^ h j) (x j) :=
     Nat.findGreatest_spec (P := fun l ↦ ⌊(b : ℝ) ^ l * y j⌋₊ =
       unitInterval.cellIdx (b ^ l) (x j)) (Nat.zero_le k)
-      (unitInterval.floor_pow_zero_mul_eq_cellIdx (hy' j).2)
+      (by rw [pow_zero, one_mul, pow_zero, unitInterval.cellIdx_one, Nat.floor_eq_zero.2 (hy' j).2])
   have hsum : ∑ j, (h j + 1) = ∑ j, h j + s := by
     rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
       mul_one]
@@ -206,7 +200,7 @@ private theorem mem_inner_or_mem_cornerBox (hb : 0 < b) (k : ℕ) (x : Fin s →
           unitInterval.cellIdx (b ^ l) (x j)) (Nat.lt_succ_self _) (hhk j))
     refine mem_iUnion₂.2 ⟨(h, fun j ↦ ⌊(b : ℝ) ^ (h j + 1) * y j⌋₊), mem_innerIdx.2
       ⟨⟨fun j ↦ hhk j, fun j ↦ ?_⟩, hs, fun j ↦ ⟨?_, hlt j⟩⟩,
-      (mem_box_iff hb).2 fun j ↦ ⟨(hy' j).1.1, rfl⟩⟩
+      (mem_elementaryBox_iff_floor_eq hb).2 fun j ↦ ⟨(hy' j).1.1, rfl⟩⟩
     · exact (hlt j).trans_le ((unitInterval.cellIdx_lt (pow_pos hb _) _).le.trans
         (Nat.pow_le_pow_right hb (hhk j)))
     · dsimp only
@@ -214,7 +208,7 @@ private theorem mem_inner_or_mem_cornerBox (hb : 0 < b) (k : ℕ) (x : Fin s →
   · -- The coordinates agree with the corner in at least `k + 1 - s` digits in total.
     right
     obtain ⟨e, he, hle⟩ := Finset.Nat.exists_mem_antidiagonalTuple_le h (k := k + 1 - s) (by omega)
-    refine ⟨e, he, (mem_box_iff hb).2 fun j ↦ ⟨(hy' j).1.1, ?_⟩⟩
+    refine ⟨e, he, (mem_elementaryBox_iff_floor_eq hb).2 fun j ↦ ⟨(hy' j).1.1, ?_⟩⟩
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (hle j)
     exact unitInterval.floor_pow_mul_eq_cellIdx_of_add hb (d := d) (hd ▸ hagree j)
 
@@ -244,7 +238,7 @@ private def innerSet (b k : ℕ) (x : Fin s → _root_.unitInterval) : Set (Fin 
 
 private theorem measurableSet_innerSet (b k : ℕ) (x : Fin s → _root_.unitInterval) :
     MeasurableSet (innerSet b k x) :=
-  Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_box _ _ _
+  Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_elementaryBox _ _ _
 
 private theorem innerSet_subset_lowerBox (hb : 0 < b) (k : ℕ) (x : Fin s → _root_.unitInterval) :
     innerSet b k x ⊆ lowerBox x :=
@@ -257,10 +251,10 @@ private theorem count_innerSet {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b) 
       (b : ℝ) ^ m * volume.real (innerSet b (m - t) x) := by
   rw [innerSet, particleCount_biUnion P (pairwiseDisjoint_innerBox hb _ x),
     measureReal_biUnion_finset (pairwiseDisjoint_innerBox hb _ x)
-      (fun _ _ ↦ measurableSet_box _ _ _) (fun _ _ ↦ volume_box_ne_top _ _ _),
+      (fun _ _ ↦ measurableSet_elementaryBox _ _ _) (fun _ _ ↦ volume_elementaryBox_ne_top _ _ _),
     Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p hp ↦
-    count_box hb hP (by have := (mem_innerIdx.1 hp).2.1; omega) fun j ↦ ?_
+    particleCount_elementaryBox hb hP (by have := (mem_innerIdx.1 hp).2.1; omega) fun j ↦ ?_
   exact ((mem_innerIdx.1 hp).2.2 j).2.trans (unitInterval.cellIdx_lt (pow_pos hb _) _)
 
 /-- Outside the inner boxes, `[0, x] ∩ [0, 1)^s` is covered by the corner boxes. -/
@@ -275,7 +269,7 @@ private theorem lowerBox_sdiff_innerSet_subset (hb : 0 < b) (k : ℕ)
 private theorem volume_real_cornerBox (hb : 0 < b) (x : Fin s → _root_.unitInterval) {K : ℕ}
     {e : Fin s → ℕ} (he : e ∈ Finset.Nat.antidiagonalTuple s K) :
     volume.real (cornerBox b x e) = ((b : ℝ) ^ K)⁻¹ := by
-  rw [cornerBox, volume_real_box hb, Finset.Nat.mem_antidiagonalTuple.1 he]
+  rw [cornerBox, volume_real_elementaryBox hb, Finset.Nat.mem_antidiagonalTuple.1 he]
 
 /-- A `(t, m, s)`-net counts each corner box at precision `m - t` exactly. -/
 private theorem count_cornerBox {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b) (hP : IsNet b t m s P)
@@ -290,7 +284,7 @@ private theorem count_cornerBox {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b)
       simp at he
     · omega
   rw [← volume_real_cornerBox hb x he, cornerBox,
-    count_box hb hP hK fun j ↦ unitInterval.cellIdx_lt (pow_pos hb _) _]
+    particleCount_elementaryBox hb hP hK fun j ↦ unitInterval.cellIdx_lt (pow_pos hb _) _]
 
 /-- The points of a `(t, m, s)`-net in `[0, x]` outside the inner boxes number at most
 `N b^{m-K}`, where `N` is the number of corner boxes and `K = m - t + 1 - s`. -/
@@ -315,7 +309,7 @@ private theorem volume_real_lowerBox_sdiff_le (hb : 0 < b) (k : ℕ)
       (Finset.Nat.antidiagonalTuple s (k + 1 - s)).card * ((b : ℝ) ^ (k + 1 - s))⁻¹ := by
   have hfin : volume (⋃ e ∈ Finset.Nat.antidiagonalTuple s (k + 1 - s), cornerBox b x e) ≠ ∞ :=
     ((measure_biUnion_finset_le _ _).trans_lt
-      (ENNReal.sum_lt_top.2 fun _ _ ↦ (volume_box_ne_top _ _ _).lt_top)).ne
+      (ENNReal.sum_lt_top.2 fun _ _ ↦ (volume_elementaryBox_ne_top _ _ _).lt_top)).ne
   calc volume.real (lowerBox x \ innerSet b k x) ≤
         volume.real (⋃ e ∈ Finset.Nat.antidiagonalTuple s (k + 1 - s), cornerBox b x e) :=
         measureReal_mono (lowerBox_sdiff_innerSet_subset hb k x) hfin

@@ -109,6 +109,11 @@ theorem cellIdx_lt (hm : 0 < m) (x : I) : cellIdx m x < m :=
 theorem cellIdx_zero (x : I) : cellIdx 0 x = 0 := by
   simp [cellIdx]
 
+/-- With a single cell every point has index `0`. -/
+@[simp]
+theorem cellIdx_one (x : I) : cellIdx 1 x = 0 := by
+  simp [cellIdx]
+
 /-- A cell below the top one has the half-open fibre: `cellIdx m x = i` exactly when
 `i / m ≤ x < (i + 1) / m`. -/
 @[simp]
@@ -298,14 +303,6 @@ theorem lt_of_floor_pow_mul_lt_of_eq {b : ℕ} {y : ℝ} {z : I} (hb : 0 < b) {L
   by_contra! hle
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
   exact hlt.ne (floor_pow_mul_eq_cellIdx_of_add hb heq)
-
-/-- At level `0` there is a single cell: every `y < 1` has `⌊b⁰ y⌋₊ = cellIdx (b ^ 0) z`. -/
-theorem floor_pow_zero_mul_eq_cellIdx {b : ℕ} {y : ℝ} {z : I} (hy1 : y < 1) :
-    ⌊(b : ℝ) ^ 0 * y⌋₊ = cellIdx (b ^ 0) z := by
-  have := cellIdx_lt (m := b ^ 0) (by simp) z
-  rw [pow_zero, one_mul, Nat.floor_eq_zero.2 hy1]
-  simp only [pow_zero] at this ⊢
-  omega
 
 /-- As the number of cells grows, the left endpoints of the cells containing `x` converge to
 `x`. -/
