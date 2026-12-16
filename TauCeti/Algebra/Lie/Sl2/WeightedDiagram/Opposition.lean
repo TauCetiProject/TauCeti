@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Finite
-public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
 
 /-!
@@ -52,21 +52,15 @@ theorem root_opposition_apply {h : H} {e f : L} (t : IsSl2TripleOrZero (h : L) e
   let h' := -((w : (rootSystem H).Aut).coweightEquiv h)
   have hroot (j : H.root) :
       (j : Weight K H L) h' = ((opposition (rootSystem H) b j : H.root) : Weight K H L) h := by
-    have hr := congrArg (fun a : Module.Dual K H ↦ a h) (root_opposition (rootSystem H) b j)
-    have ht := (w : (rootSystem H).Aut).toLinearMap_weightEquiv ((rootSystem H).root j) h
-    simp only [rootSystem_toLinearMap_apply, rootSystem_root_apply, Weight.toLinear_apply] at ht
-    -- The Weyl subgroup acts on weights through its underlying root-pairing automorphism.
-    have haction (x : Module.Dual K H) :
-        longestElement (rootSystem H) b • x =
-          (w : (rootSystem H).Aut).weightEquiv x := rfl
-    rw [haction] at hr
-    simp only [rootSystem_root_apply, LinearMap.neg_apply, Weight.toLinear_apply] at hr
-    calc
-      (j : Weight K H L) h' = -((j : Weight K H L)
-          ((w : (rootSystem H).Aut).coweightEquiv h)) := map_neg _ _
-      _ = -(((w : (rootSystem H).Aut).weightEquiv ((rootSystem H).root j)) h) :=
-        congrArg Neg.neg ht.symm
-      _ = ((opposition (rootSystem H) b j : H.root) : Weight K H L) h := hr.symm
+    let δ := RootPairing.oppositionAut (rootSystem H) b
+    have hr := δ.root'_coweightEquiv j (δ.coweightEquiv h)
+    simp only [LinearEquiv.symm_apply_apply] at hr
+    dsimp only [δ] at hr
+    rw [RootPairing.oppositionAut_indexEquiv_apply,
+      RootPairing.oppositionAut_coweightEquiv] at hr
+    simpa only [RootPairing.root', rootSystem_toLinearMap_apply, rootSystem_root_apply,
+      Weight.toLinear_apply, LinearEquiv.trans_apply, LinearEquiv.neg_apply, map_neg,
+      h', w] using hr.symm
   have hh' : ∀ j ∈ b.support, ∃ n : ℕ, (j : Weight K H L) h' = n := by
     intro j hj
     rw [hroot]
