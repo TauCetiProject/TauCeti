@@ -26,8 +26,6 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
 ## Main definitions
 
 * `TauCeti.IsotropicSplitting.homSource`: the induced splitting of `Hom(V, T)` over `Hom(V₀, T)`.
-* `TauCeti.FramedHermitianSpace.homScaling`: the point `t = (x_T⁻¹)* ⊗ 1` of `GL(Hom(V₀, T))`
-  (that is, of `GL_{n′ × p}`), with archimedean and finite components.
 
 ## Main results
 
@@ -38,10 +36,12 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
   frame of `T`, the Heisenberg datum of the standard signs on `𝔸^{n′ × p}` is the datum of the
   signs `(i, c) ↦ s′_i`.
 * `TauCeti.IsotropicSplitting.adelicFramesAt_homSource_one_homScaling`: the adelic frames of the
-  induced splitting at the point `1` scaled by `t` are the Kronecker products of the identity with
-  the transposed coordinates of the adelic frames of `D`.
+  induced splitting at the point `1` scaled by `t = (x_T*)⁻¹ ⊗ 1`
+  (`TauCeti.FramedHermitianSpace.homScaling`, a point of `GL_{n′ × p}(𝔸)`) are the Kronecker
+  products of the identity with the transposed coordinates of the adelic frames of `D`, except for
+  the archimedean `l` block, which is `diag(s′) ⊗ lCoord_∞ᵀ`.
 * `TauCeti.IsotropicSplitting.isAdapted_homSource`: if `D` is base-adapted, the induced splitting
-  is adapted at the point `1` to `t = (x_T⁻¹)* ⊗ 1`.
+  is adapted at the point `1` to `t`.
 
 ## References
 
@@ -90,46 +90,6 @@ theorem adelicHeisenbergDatum_adelicUncurry_frame_mul (t : E) (ht : t ∈ skewAd
       conjTranspose_one, Matrix.one_mul, conjTranspose_mul,
       ← conjTranspose_map _ (fun r ↦ algebraMap_star_comm r), T.isHermitian_gram.eq]
     rw [← star_eq_conjTranspose, T.star_mul_gram_mul_snd, one_kronecker_one]
-
-variable (p) in
-/-- The **scaling of the space of maps** `t = (x_T*)⁻¹ ⊗ 1` in `GL_{n′ × p}(𝔸)`, by archimedean and
-finite components. -/
-def homScaling : GL (n' × p) (InfiniteAdeleRing E) × GL (n' × p) 𝔸ᶠ[E] :=
-  (GeneralLinearGroup.kroneckerHom ((star T.frame.1)⁻¹, 1),
-    GeneralLinearGroup.kroneckerHom ((star T.frame.2)⁻¹, 1))
-
-/-- The archimedean component of the inverse of the scaling `t = (x_T*)⁻¹ ⊗ 1` is
-`x_{T,∞}* ⊗ 1`. -/
-theorem coe_inv_homScaling_fst :
-    (((T.homScaling p).1⁻¹ : GL (n' × p) (InfiniteAdeleRing E)) :
-        Matrix (n' × p) (n' × p) (InfiniteAdeleRing E)) =
-      star (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ (1 : Matrix p p _) := by
-  rw [homScaling, ← map_inv, Prod.inv_mk, inv_inv, inv_one, GeneralLinearGroup.coe_kroneckerHom,
-    Units.coe_star, Units.val_one]
-
-/-- The finite component of the inverse of the scaling `t = (x_T*)⁻¹ ⊗ 1` is `x_{T,f}* ⊗ 1`. -/
-theorem coe_inv_homScaling_snd :
-    (((T.homScaling p).2⁻¹ : GL (n' × p) 𝔸ᶠ[E]) : Matrix (n' × p) (n' × p) 𝔸ᶠ[E]) =
-      star (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ (1 : Matrix p p _) := by
-  rw [homScaling, ← map_inv, Prod.inv_mk, inv_inv, inv_one, GeneralLinearGroup.coe_kroneckerHom,
-    Units.coe_star, Units.val_one]
-
-/-- The archimedean component of the scaling `t = (x_T*)⁻¹ ⊗ 1`. -/
-@[simp]
-theorem coe_homScaling_fst :
-    (((T.homScaling p).1 : GL (n' × p) (InfiniteAdeleRing E)) :
-        Matrix (n' × p) (n' × p) (InfiniteAdeleRing E)) =
-      (star (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)))⁻¹ ⊗ₖ (1 : Matrix p p _) := by
-  rw [homScaling, GeneralLinearGroup.coe_kroneckerHom, coe_units_inv, Units.coe_star,
-    Units.val_one]
-
-/-- The finite component of the scaling `t = (x_T*)⁻¹ ⊗ 1`. -/
-@[simp]
-theorem coe_homScaling_snd :
-    (((T.homScaling p).2 : GL (n' × p) 𝔸ᶠ[E]) : Matrix (n' × p) (n' × p) 𝔸ᶠ[E]) =
-      (star (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]))⁻¹ ⊗ₖ (1 : Matrix p p _) := by
-  rw [homScaling, GeneralLinearGroup.coe_kroneckerHom, coe_units_inv, Units.coe_star,
-    Units.val_one]
 
 end FramedHermitianSpace
 
@@ -289,13 +249,13 @@ theorem isAdapted_homSource (hD : IsBaseAdapted V V₀ D) :
         (isOrthoIntegral_diagonal_intCast (E := E) s₀))
     dsimp only at h
     convert h using 2
-    · simp only [kCoord_def, lCoord_def, ιCoord_def, transpose_mul, conjTranspose,
-        transpose_transpose, transpose_map, diagonal_transpose,
+    · simp only [kCoord_def, lCoord_def, ιCoord_def, transpose_mul, conjTranspose_transpose,
+        diagonal_transpose,
         inv_eq_left_inv (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s₀),
         fromCols_map, mul_fromCols, fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero,
         add_zero, zero_add, Matrix.mul_assoc]
-    · simp only [kCoord_def, lCoord_def, ιCoord_def, conjTranspose, transpose_transpose,
-        transpose_map, inv_one, fromCols_map, fromCols_mul_fromBlocks, Matrix.mul_one,
+    · simp only [kCoord_def, lCoord_def, ιCoord_def, conjTranspose_transpose, inv_one,
+        fromCols_map, fromCols_mul_fromBlocks, Matrix.mul_one,
         Matrix.one_mul, Matrix.mul_zero, add_zero, zero_add]
   -- So are the Kronecker products `1 ⊗ kCoordᵀ`, `1 ⊗ lCoordᵀ` and `1 ⊗ ιCoordᵀ` side by side:
   -- reorder the columns `n′ × ((p ⊕ p) ⊕ n₀)` of `1 ⊗ (kCoordᵀ, lCoordᵀ, ιCoordᵀ)`.

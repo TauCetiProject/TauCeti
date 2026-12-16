@@ -65,11 +65,10 @@ theorem map_star [Fintype m] [DecidableEq n]
     {M : Matrix m n (InfiniteAdeleRing E) × Matrix m n 𝔸ᶠ[E]} (hM : IsOrthoIntegral M) :
     IsOrthoIntegral (M.1.map star, M.2.map star) where
   conjTranspose_mul_self := by
-    -- `(M_∞.map star)ᴴ (M_∞.map star)` is the transpose of `M_∞ᴴ M_∞`.
-    have h := congrArg transpose hM.conjTranspose_mul_self
-    rw [transpose_mul, transpose_one, conjTranspose, ← transpose_map, transpose_transpose] at h
-    have h_star : (M.1.map star)ᴴ = M.1ᵀ := by ext i j; simp
-    rwa [h_star]
+    -- `(M_∞.map star)ᴴ (M_∞.map star) = M_∞ᵀ M_∞ᴴᵀ` is the transpose of `M_∞ᴴ M_∞`.
+    rw [← transpose_conjTranspose, conjTranspose_conjTranspose,
+      conjTranspose_transpose_eq_transpose_conjTranspose, ← transpose_mul,
+      hM.conjTranspose_mul_self, transpose_one]
   mem_integralAdeles i j :=
     IsCMField.star_mem_integralAdeles_iff.2 (hM.mem_integralAdeles i j)
 
