@@ -105,15 +105,18 @@ theorem isHypergeometricTerm_of_eventually_eq_zero (ht : ∀ᶠ k : ℕ in atTop
     filter_upwards [ht, (tendsto_add_atTop_nat 1).eventually ht] with k hk hk1
     simp [hk, hk1]⟩
 
+/-- In prime characteristic `ℓ` the polynomial `X ^ ℓ - X` vanishes at every natural number. -/
+theorem _root_.Polynomial.eval_natCast_X_pow_sub_X {R : Type*} [CommRing R] (ℓ : ℕ)
+    [Fact ℓ.Prime] [CharP R ℓ] (k : ℕ) : (X ^ ℓ - X : R[X]).eval (k : R) = 0 := by
+  rw [eval_sub, eval_pow, eval_X, ← frobenius_def, map_natCast, sub_self]
+
 /-- Over a field of prime characteristic `ℓ` every sequence is a hypergeometric term, with
 `p = q = X ^ ℓ - X`, which vanishes at every natural number. This is why the theory of
 hypergeometric terms is developed in characteristic zero. -/
 theorem isHypergeometricTerm_of_charP (ℓ : ℕ) [Fact ℓ.Prime] [CharP K ℓ] (t : ℕ → K) :
-    IsHypergeometricTerm t := by
-  have h (k : ℕ) : (X ^ ℓ - X : K[X]).eval (k : K) = 0 := by
-    rw [eval_sub, eval_pow, eval_X, ← frobenius_def, map_natCast, sub_self]
-  exact ⟨X ^ ℓ - X, X ^ ℓ - X, X_pow_sub_X_ne_zero (Fact.out : ℓ.Prime).one_lt,
-    fun k ↦ by rw [h, zero_mul, zero_mul]⟩
+    IsHypergeometricTerm t :=
+  ⟨X ^ ℓ - X, X ^ ℓ - X, X_pow_sub_X_ne_zero (Fact.out : ℓ.Prime).one_lt,
+    fun k ↦ by rw [eval_natCast_X_pow_sub_X, zero_mul, zero_mul]⟩
 
 /-- To show that a sequence is a hypergeometric term it suffices to do so in characteristic zero:
 every field has characteristic zero or prime characteristic, and in the latter case every
