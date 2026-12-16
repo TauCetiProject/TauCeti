@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Proper
 public import TauCeti.FieldTheory.FunctionField.AffineModel.IntegrallyClosed
@@ -46,6 +47,8 @@ The embedding is unique: any open immersion over `k` of `C` into a regular prope
 * `TauCeti.AlgebraicGeometry.twoChartModel.finite_compl_range_ιSpec`: `Spec A` has finite
   complement in `X_F`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.ιSpec_over`: the open immersion is a morphism over `k`.
+* the instance `(ιSpec …).IsOver (Spec k)`, with `Spec A` over `Spec k` through Mathlib's
+  `AlgebraicGeometry.specOverSpec`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.existsUnique_iso_comp_hom_eq_ιSpec`: any open immersion
   of `Spec A` over `k` into a regular proper curve `Y` over `k` is identified with `ιSpec` by a
   unique isomorphism of `Y` with the two-chart model over `k`.
@@ -110,13 +113,18 @@ theorem finite_compl_range_ιSpec : (Set.range (ιSpec hF x hx))ᶜ.Finite := by
 
 /-- **The open immersion `Spec A ⟶ X_F` is a morphism over `k`**: followed by the structure
 morphism of the two-chart model, it is `Spec` of the structure map `k → A`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem ιSpec_over : ιSpec hF x hx ≫ (twoChartModel hF hx ↘ Spec (.of k)) =
     Spec.map (CommRingCat.ofHom (algebraMap k A)) := by
   rw [ιSpec_eq, Category.assoc, ιFinite_over, ← Spec.map_comp]
   congr 1
   ext a
   exact (algEquivHolomorphyRing hF x).symm.commutes a
+
+/-- `ιSpec` is a morphism over `Spec k`, where `Spec A` lies over `Spec k` through Mathlib's
+`AlgebraicGeometry.specOverSpec`. -/
+instance : (ιSpec hF x hx).IsOver (Spec (.of k)) where
+  comp_over := by rw [ιSpec_over, specOverSpec_over]
 
 /-- **The two-chart model is the unique regular compactification of `Spec A`**: if
 `j : Spec A ⟶ Y` is an open immersion over `k` into a regular proper curve `Y` over `k`, there is
@@ -125,13 +133,9 @@ exactly one isomorphism `e : Y ≅ X_F` over `k` from `Y` to the two-chart model
 theorem existsUnique_iso_comp_hom_eq_ιSpec (Y : Scheme.{u}) [Y.Over (Spec (.of k))]
     [Y.IsCurveOver k]
     [∀ y : CodimensionOnePoint Y, IsDiscreteValuationRing (Y.presheaf.stalk (y : Y))]
-    (j : Spec (.of A) ⟶ Y) [IsOpenImmersion j]
-    (hj : j ≫ (Y ↘ Spec (.of k)) = Spec.map (CommRingCat.ofHom (algebraMap k A))) :
+    (j : Spec (.of A) ⟶ Y) [IsOpenImmersion j] [j.IsOver (Spec (.of k))] :
     ∃! e : Y ≅ twoChartModel hF hx,
       e.hom.IsOver (Spec (.of k)) ∧ j ≫ e.hom = ιSpec hF x hx := by
-  let : (Spec (.of A)).Over (Spec (.of k)) := ⟨Spec.map (CommRingCat.ofHom (algebraMap k A))⟩
-  have : j.IsOver (Spec (.of k)) := ⟨hj⟩
-  have : (ιSpec hF x hx).IsOver (Spec (.of k)) := ⟨ιSpec_over hF x hx⟩
   have : Nontrivial A := (IsFractionRing.nontrivial_iff_nontrivial A F).mpr inferInstance
   have : Nonempty (Spec (.of A)) := inferInstanceAs (Nonempty (PrimeSpectrum A))
   exact Scheme.existsUnique_iso_comp_hom_eq_of_isOpenImmersion
@@ -147,8 +151,7 @@ model of `F` built from `x`, whose image has finite complement. -/
 theorem exists_isOpenImmersion_finite_compl_range [Algebra.FiniteType k A] :
     ∃ (x : F) (hx : x ≠ 0) (f : Spec (.of A) ⟶ twoChartModel hF hx),
       Transcendental k x ∧ IsOpenImmersion f ∧ (Set.range f)ᶜ.Finite ∧
-        f ≫ (twoChartModel hF hx ↘ Spec (.of k)) =
-          Spec.map (CommRingCat.ofHom (algebraMap k A)) := by
+        f.IsOver (Spec (.of k)) := by
   -- `A` has Krull dimension the transcendence degree of `F`, which is one.
   have hA : ringKrullDim A = 1 := by
     rw [ringKrullDim_eq_toNat_trdeg_of_isFractionRing k A F, hF.trdeg_eq_one]
@@ -157,6 +160,6 @@ theorem exists_isOpenImmersion_finite_compl_range [Algebra.FiniteType k A] :
   have hxt' : Transcendental k (algebraMap A F x) :=
     (transcendental_algebraMap_iff (IsFractionRing.injective A F)).mpr hxt
   exact ⟨_, hxt'.ne_zero, ιSpec hF x hxt'.ne_zero, hxt', inferInstance,
-    finite_compl_range_ιSpec hF x hxt'.ne_zero, ιSpec_over hF x hxt'.ne_zero⟩
+    finite_compl_range_ιSpec hF x hxt'.ne_zero, inferInstance⟩
 
 end TauCeti.AlgebraicGeometry.twoChartModel
