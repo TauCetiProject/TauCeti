@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Algebra
 public import TauCeti.RingTheory.WittVector.Ramified.Twisted.Basic
 
 import Mathlib.RingTheory.AdicCompletion.RingHom
-import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
@@ -200,7 +199,8 @@ private theorem mk_pow_twistedFontaineTheta (n : ℕ) (y : TW T) :
 
 private theorem twistedFontaineTheta_algebraMap (a : O) :
     twistedFontaineTheta (algebraMap O (TW T) a) = algebraMap O R a := by
-  refine IsHausdorff.eq_of_forall_mk_pow_succ_eq (algebraMap O R π) fun n ↦ ?_
+  refine congrFun (IsHausdorff.StrictMono.funext' 𝔭 (a := (· + 1)) (strictMono_id.add_const 1)
+    (f := fun _ : Unit ↦ _) (g := fun _ ↦ _) fun n _ ↦ ?_) ()
   rw [mk_pow_twistedFontaineTheta_eq, fontaineThetaModPow, RingHom.comp_apply,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes, ghostComponentModPow_algebraMap,
     Ideal.Quotient.mk_algebraMap]
@@ -239,7 +239,8 @@ theorem fontaineTheta_ramifiedEquiv_single (hQ₀ : Q.eval 0 = 0) (a : T) :
     fontaineTheta (ramifiedEquiv (⟨Pi.single 0 a⟩ : TW T)) = a.coeff 0 := by
   have hP₀ : (Q.map (algebraMap O R)).eval 0 = 0 := by
     rw [← map_zero (algebraMap O R), eval_map_apply, hQ₀]
-  refine IsHausdorff.eq_of_forall_mk_pow_succ_eq (algebraMap O R π) fun n ↦ ?_
+  refine congrFun (IsHausdorff.StrictMono.funext' 𝔭 (a := (· + 1)) (strictMono_id.add_const 1)
+    (f := fun _ : Unit ↦ _) (g := fun _ ↦ _) fun n _ ↦ ?_) ()
   rw [mk_pow_fontaineTheta, AlgEquiv.symm_apply_apply, Finset.sum_eq_single 0]
   · simp
   · intro i _ hi
@@ -268,7 +269,8 @@ theorem surjective_fontaineTheta (hF : Function.Surjective (frobenius (R ⧸ �
       rw [Finset.sum_range_succ, hrn]
       linear_combination ih + algebraMap O R π ^ n * hd n (r n)
   refine ⟨ramifiedEquiv (⟨fun i ↦ y i (r i)⟩ : TW T),
-    IsHausdorff.eq_of_forall_mk_pow_succ_eq (algebraMap O R π) fun n ↦ ?_⟩
+    congrFun (IsHausdorff.StrictMono.funext' 𝔭 (a := (· + 1)) (strictMono_id.add_const 1)
+      (f := fun _ : Unit ↦ _) (g := fun _ ↦ _) fun n _ ↦ ?_) ()⟩
   rw [mk_pow_fontaineTheta, AlgEquiv.symm_apply_apply, Ideal.Quotient.eq, Ideal.span_singleton_pow,
     Ideal.mem_span_singleton]
   exact ⟨-r (n + 1), by linear_combination -hr (n + 1)⟩
@@ -289,7 +291,8 @@ theorem fontaineTheta_map (g : R →ₐ[O] S) (x : RamifiedWittVector π T) :
     rw [Polynomial.map_map, AlgHom.comp_algebraMap]
   have hgI (n : ℕ) : (𝔭 ^ (n + 1)).map (g : R →+* S) ≤ Ideal.span {algebraMap O S π} ^ (n + 1) := by
     rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton, RingHom.coe_coe, AlgHom.commutes]
-  refine IsHausdorff.eq_of_forall_mk_pow_succ_eq (algebraMap O S π) fun n ↦ ?_
+  refine congrFun (IsHausdorff.StrictMono.funext' (Ideal.span {algebraMap O S π}) (a := (· + 1))
+    (strictMono_id.add_const 1) (f := fun _ : Unit ↦ _) (g := fun _ ↦ _) fun n _ ↦ ?_) ()
   rw [mk_pow_fontaineTheta, ramifiedEquiv_symm_map]
   have h := mk_pow_fontaineTheta x n
   rw [Ideal.Quotient.eq] at h ⊢

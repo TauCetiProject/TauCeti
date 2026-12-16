@@ -43,6 +43,8 @@ An `O`-algebra map `R → S` induces an `O`-algebra map of twisted pretilts
 
 ## Main results
 
+* `TauCeti.TwistedPreTilt.mapOfResidueField_apply`: the induced map is
+  `TauCeti.TwistedPreTilt.map`.
 * `TauCeti.TwistedPreTilt.mk_coeff_algebraMap_of_residueField`: every coordinate of a scalar
   reduces modulo `π` to that scalar.
 * `TauCeti.TwistedPreTilt.coeffResidue_surjective`: if Frobenius is surjective on `R ⧸ π`, so is
@@ -185,8 +187,11 @@ noncomputable def mapOfResidueField (g : R →ₐ[O] S) :
     (quotientMap_algebraMap g)
   { φ.toRingHom with commutes' a := φ.commutes (residue O a) }
 
-private theorem mapOfResidueField_apply (g : R →ₐ[O] S) (x : T) :
-    mapOfResidueField (P' := P') g x = map (g : R →+* S) (le_comap_span g) x := by
+/-- The induced `O`-algebra map is the map `TwistedPreTilt.map` of twisted pretilts induced by
+`g`, so the existing API of `map` applies to it. -/
+theorem mapOfResidueField_apply (g : R →ₐ[O] S)
+    (hg : 𝔭 ≤ (Ideal.span {algebraMap O S π}).comap (g : R →+* S)) (x : T) :
+    mapOfResidueField (P' := P') g x = map (g : R →+* S) hg x := by
   have := FiniteField.charP_of_natCard_eq_prime_pow (Fact.out : Nat.card (ResidueField O) = p ^ f)
   rw [mapOfResidueField, AlgHom.coe_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, mapₐ_apply]
 
@@ -195,12 +200,12 @@ private theorem mapOfResidueField_apply (g : R →ₐ[O] S) (x : T) :
 theorem mk_coeff_mapOfResidueField (g : R →ₐ[O] S) (x : T) (n : ℕ) :
     Ideal.Quotient.mk (Ideal.span {algebraMap O S π}) ((mapOfResidueField (P' := P') g x).coeff n) =
       Ideal.Quotient.mk (Ideal.span {algebraMap O S π}) (g (x.coeff n)) := by
-  rw [mapOfResidueField_apply, mk_coeff_map, RingHom.coe_coe]
+  rw [mapOfResidueField_apply g (le_comap_span g), mk_coeff_map, RingHom.coe_coe]
 
 /-- If `g` carries `P` to `P'`, the induced map applies `g` to every coordinate. -/
 theorem coeff_mapOfResidueField (g : R →ₐ[O] S) (hP : P.map (g : R →+* S) = P') (x : T) (n : ℕ) :
     (mapOfResidueField (P' := P') g x).coeff n = g (x.coeff n) := by
-  rw [mapOfResidueField_apply, coeff_map _ _ hP, RingHom.coe_coe]
+  rw [mapOfResidueField_apply g (le_comap_span g), coeff_map _ _ hP, RingHom.coe_coe]
 
 end Map
 

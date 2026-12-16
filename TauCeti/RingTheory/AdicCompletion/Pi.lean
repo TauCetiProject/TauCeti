@@ -52,8 +52,6 @@ element or a Cauchy sequence of `A j` may be placed in the `j`-th coordinate.
   divisibility by `π ^ m`.
 * `TauCeti.eq_zero_of_forall_pow_dvd`: over a Hausdorff ring, a coordinate family divisible by every
   power of `π` vanishes; `IsHausdorff.eq_zero_of_forall_pow_dvd` is the case of a single element.
-* `IsHausdorff.eq_of_forall_pow_succ_dvd_sub`, `IsHausdorff.eq_of_forall_mk_pow_succ_eq`: over a
-  `π`-adically Hausdorff ring, elements congruent modulo every power `π ^ (n + 1)` are equal.
 * `TauCeti.sModEq_span_singleton_pow_iff`: congruence modulo `(π) ^ n` is divisibility by `π ^ n`.
 * `TauCeti.sModEq_span_singleton_pow_pi_iff`: in a product of rings, congruence modulo `(π) ^ n`
   is coordinatewise congruence modulo `(π i) ^ n`.
@@ -193,23 +191,6 @@ theorem eq_zero_of_forall_pow_dvd (π : R) [IsHausdorff (Ideal.span {π}) R] {x 
 theorem _root_.IsHausdorff.eq_zero_of_forall_pow_dvd (π : R) [IsHausdorff (Ideal.span {π}) R]
     {x : R} (hx : ∀ m, π ^ m ∣ x) : x = 0 :=
   congrFun (TauCeti.eq_zero_of_forall_pow_dvd (ι := Unit) π (x := fun _ ↦ x) fun m _ ↦ hx m) ()
-
-/-- Over a `π`-adically Hausdorff ring, two elements whose difference is divisible by every power
-`π ^ (n + 1)` are equal. -/
-theorem _root_.IsHausdorff.eq_of_forall_pow_succ_dvd_sub (π : R) [IsHausdorff (Ideal.span {π}) R]
-    {x y : R} (h : ∀ n, π ^ (n + 1) ∣ x - y) : x = y :=
-  sub_eq_zero.1 (IsHausdorff.eq_zero_of_forall_pow_dvd π fun n ↦
-    (pow_dvd_pow _ n.le_succ).trans (h n))
-
-/-- Over a `π`-adically Hausdorff ring, two elements with the same image modulo every power
-`(π) ^ (n + 1)` are equal. -/
-theorem _root_.IsHausdorff.eq_of_forall_mk_pow_succ_eq (π : R) [IsHausdorff (Ideal.span {π}) R]
-    {x y : R}
-    (h : ∀ n, Ideal.Quotient.mk (Ideal.span {π} ^ (n + 1)) x =
-      Ideal.Quotient.mk (Ideal.span {π} ^ (n + 1)) y) : x = y :=
-  IsHausdorff.eq_of_forall_pow_succ_dvd_sub π fun n ↦ by
-    rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← Ideal.Quotient.eq]
-    exact h n
 
 end TauCeti
 
