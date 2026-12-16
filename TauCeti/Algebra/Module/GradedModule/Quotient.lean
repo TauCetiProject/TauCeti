@@ -133,9 +133,9 @@ theorem mem_submodule_piece {p : ι} {x : U} :
 
 /-- A homogeneous submodule inherits the graded scalar action from the ambient module. -/
 instance gradedSMul_submodule {ιA σ : Type*} [VAdd ιA ι] [SetLike σ S] {𝒜 : ιA → σ}
-    [SetLike.GradedSMul 𝒜 G.piece] : SetLike.GradedSMul 𝒜 (G.submodule U hU).piece where
-  smul_mem := fun {_ _} _ _ ha hx => (G.mem_submodule_piece U hU).2
-    (SetLike.GradedSMul.smul_mem ha ((G.mem_submodule_piece U hU).1 hx))
+    [SetLike.GradedSMul 𝒜 G.piece] : SetLike.GradedSMul 𝒜 (G.submodule U hU).piece :=
+  U.subtype.gradedSMul_of_mem_iff 𝒜 (G.submodule U hU).piece G.piece
+    (G.mem_submodule_piece U hU)
 
 /-- Homogeneous projection in a homogeneous submodule is homogeneous projection in the ambient
 module. -/
