@@ -20,12 +20,12 @@ between charted spaces, and how punctured neighbourhoods are carried by the inve
 are the facts needed to read a local notion of one variable (meromorphy, orders, ...) on a
 charted space in its preferred charts and to check that it is well behaved. Some global properties
 of the model space also pass to the charted space: having no isolated points, having no countable
-set with nonempty interior, being Hausdorff locally, and, for a Lindelöf charted space, second
-countability and smallness. A property of charts that is local in the sense that it holds
-on a chart as soon as it holds near every point of its source holds on a whole family of charts
-exactly when it holds on a covering subfamily; this is how a notion defined in the preferred
-charts is shown to be independent of the atlas. Finally, the charts of an open subspace extend
-to the whole space, so an atlas is assembled from an atlas of an open subspace and charts at the
+set with nonempty interior, being Hausdorff locally, first countability, and, for a Lindelöf charted
+space, second countability and smallness. A property of charts that is local in the sense that it
+holds on a chart as soon as it holds near every point of its source holds on a whole family of
+charts exactly when it holds on a covering subfamily; this is how a notion defined in the preferred
+charts is shown to be independent of the atlas. Finally, the charts of an open subspace extend to
+the whole space, so an atlas is assembled from an atlas of an open subspace and charts at the
 remaining points.
 
 ## Main results
@@ -48,6 +48,8 @@ remaining points.
   parametrizations form an atlas with a prescribed chart at each point.
 * `ChartedSpace.perfectSpace`: a charted space over a space without isolated points has no
   isolated points.
+* `ChartedSpace.firstCountableTopology`: a charted space over a first countable model space is
+  first countable.
 * `ChartedSpace.isEmpty_of_discreteTopology`: so a nonempty discrete space has no atlas modelled on
   such a space.
 * `ChartedSpace.dense_compl_of_countable`: countable sets have dense complements in a charted
@@ -219,6 +221,15 @@ end TauCeti
 theorem ChartedSpace.perfectSpace {H X : Type*} [TopologicalSpace H] [PerfectSpace H]
     [TopologicalSpace X] [ChartedSpace H X] : PerfectSpace X :=
   perfectSpace_iff_forall_not_isolated.2 fun x ↦ (chartAt H x).nhdsNE_neBot (mem_chart_source H x)
+
+/-- A charted space over a first countable space is first countable: the neighbourhoods of `x` are
+the images under the inverse of the chart at `x` of those of `chartAt H x x`. -/
+theorem ChartedSpace.firstCountableTopology {H X : Type*} [TopologicalSpace H]
+    [FirstCountableTopology H] [TopologicalSpace X] [ChartedSpace H X] :
+    FirstCountableTopology X :=
+  ⟨fun x ↦ by
+    rw [← (chartAt H x).symm_map_nhds_eq (mem_chart_source H x)]
+    infer_instance⟩
 
 /-- Countable sets have dense complements in a charted space whose model space has this property,
 such as a nontrivial real vector space (`Set.Countable.dense_compl`): a nonempty open set read in
