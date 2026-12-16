@@ -12,6 +12,8 @@ public import TauCeti.MeasureTheory.Measure.HermitianMatrix.SkewHermitian
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Fiber
+import TauCeti.Analysis.Matrix.SelfAdjoint
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Topology.Instances.Matrix
 
@@ -239,11 +241,11 @@ theorem isLeFiberMeasure_besselDualCols {N : ℂ} (hN : N ≠ 0) (hNs : star N =
     (.of_forall fun u ↦ ⟨Continuous.continuousAt (by unfold ψ; fun_prop),
       continuousAt_const.lowerSemicontinuousAt⟩) fun K hK ↦ ?_
   · unfold ψ
-    rw [hJ.gram_mul (mem_unitaryGroupOf_iff.mp u.val.property)]
+    rw [Matrix.unitaryGroupOf.gram_mul u.val hJ]
     apply Subtype.ext
-    have hS : (S : Matrix (Fin ϱ) (Fin ϱ) ℂ).IsHermitian := S.property
     rw [IsHermitian.coe_gram, conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols]
-    simp only [conjTranspose_smul, star_trivial, hS.eq, Matrix.mul_zero, add_zero]
+    simp only [conjTranspose_smul, star_trivial, selfAdjoint.conjTranspose_coe,
+      Matrix.mul_zero, add_zero]
     module
   · rw [Measure.restrict_univ, lintegral_map hK (by fun_prop), lintegral_besselDualCols hN hK]
     have hc : ((2 : ℝ≥0∞) ^ ϱ)⁻¹ ≠ ∞ := by finiteness
