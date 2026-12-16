@@ -50,6 +50,9 @@ geometric degrees.
   `TauCeti.Instanton.ReducibleMaps.Hom.reducedPointMap_comp_mapReducedHomology`,
   `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomology_injective` and
   `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomology_surjective`.
+* `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomologyEquiv`: the isomorphism `Î ≃ Î'` in a
+  degree where `f_*` is bijective, with
+  `TauCeti.Instanton.ReducibleMaps.Hom.reducedPointMap_comp_mapReducedHomologyEquiv`.
 
 ## References
 
@@ -354,6 +357,26 @@ theorem mapReducedHomology_surjective {i : ZMod 8}
   obtain ⟨x, rfl⟩ := h y
   exact ⟨Submodule.Quotient.mk ⟨x, (φ.comap_homologyMap_reducedCycles i).le hy⟩,
     φ.mapReducedHomology_mk _⟩
+
+/-- In a degree where `f_*` is bijective on homology, for instance for a quasi-isomorphism, the
+induced map is an isomorphism `Î ≃ Î'`. -/
+def mapReducedHomologyEquiv {i : ZMod 8} (h : Function.Bijective (homologyMap φ.f i)) :
+    D.reducedHomology i ≃ₗ[R] D'.reducedHomology i :=
+  LinearEquiv.ofBijective (φ.mapReducedHomology i)
+    ⟨φ.mapReducedHomology_injective h.1, φ.mapReducedHomology_surjective h.2⟩
+
+@[simp]
+theorem coe_mapReducedHomologyEquiv {i : ZMod 8} (h : Function.Bijective (homologyMap φ.f i)) :
+    ⇑(φ.mapReducedHomologyEquiv h) = φ.mapReducedHomology i :=
+  funext fun _ ↦ LinearEquiv.ofBijective_apply _ _
+
+/-- The isomorphism `Î ≃ Î'` carries the point map `u` to `u'`. -/
+theorem reducedPointMap_comp_mapReducedHomologyEquiv {i : ZMod 8}
+    (h : Function.Bijective (homologyMap φ.f i))
+    (h' : Function.Bijective (homologyMap φ.f (i - 4))) :
+    D'.reducedPointMap i ∘ₗ (φ.mapReducedHomologyEquiv h).toLinearMap =
+      (φ.mapReducedHomologyEquiv h').toLinearMap ∘ₗ D.reducedPointMap i :=
+  φ.reducedPointMap_comp_mapReducedHomology i
 
 end Hom
 
