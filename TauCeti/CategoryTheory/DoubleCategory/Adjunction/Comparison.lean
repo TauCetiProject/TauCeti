@@ -371,10 +371,8 @@ theorem extract_mates_trans_extractOrdinaryIso :
   refine HEq.trans ?_ (h.trans ?_)
   · erw [Equiv.refl_apply, RepresentedImplicitDoubleFunctor.extract_map]
     rfl
-  · apply heq_of_eq
-    erw [ImplicitDoubleFunctor.mapSquare_def]
-    erw [DoubleCategoryStruct.Cell.cast_rfl, rightAdjointDoubleCategory.mates_map]
-    rfl
+  · exact heq_of_eq ((rightAdjointDoubleCategory.matesFunctor_mapSquare_eq _).trans
+      (rightAdjointDoubleCategory.mates_map _))
 
 variable {B} {a b c d : B} {p : a ⟶ b} {q : c ⟶ d}
   {l : Adj.Hom a c} {r : Adj.Hom b d}
