@@ -55,9 +55,11 @@ and global action–angle coordinates moreover force
 * **injective actions**: the developing map `a` is injective
   (`IsLagrangianFibration.injective_of_actionAngle`).
 
-The differential of the actions is invertible even for a surjective Lagrangian fibration with
-noncompact fibres. If `B` is compact and both `B` and `ι` are nonempty, the actions of even a
-continuous open map cannot descend to `B`. The range of `a` would be both open and compact in `ℝ^ι`
+Smoothness of the actions descends along any submersion with boundaryless source model at
+every point of its image. For a Lagrangian fibration the differential of the actions is
+invertible there, even for noncompact fibres. If `B` is compact and both `B` and `ι` are nonempty,
+the actions of even a continuous open map cannot descend to `B`. The range of `a` would be both
+open and compact in `ℝ^ι`
 (`Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace`).
 
 Together these are **Duistermaat's criterion**: for a local diffeomorphism `a`, there are
@@ -116,7 +118,10 @@ closedness of the gauge.
 
 ## Main results
 
-* `Manifold.IsSubmersion.contMDiff_of_actionAngle`: smooth actions descend to the base.
+* `Manifold.IsSubmersion.contMDiffAt_of_actionAngle` and
+  `Manifold.IsSubmersion.contMDiff_of_actionAngle`: when the actions of a `C^n` map factor through
+  a `C^n` submersion, they descend with the same regularity at every point of its image, hence on
+  the whole base for a surjective submersion.
 * `IsLagrangianFibration.bijective_mfderiv_of_actionAngle`: the differential of the actions is
   invertible on the image of the fibration.
 * `IsLagrangianFibration.exists_apply_eq_actionAngleCover_of_actionAngle`: every nonempty
@@ -233,35 +238,44 @@ theorem _root_.Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace [Co
 
 section Descent
 
-variable (hπ : Manifold.IsSubmersion I J ∞ π)
+variable {n : ℕ∞} (hπ : Manifold.IsSubmersion I J n π) (hsurj : Surjective π)
+  (hΦm : ContMDiff I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
+    𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) n Φ)
 
-include hπ
+omit [IsManifold I ∞ M]
+include hπ hΦa hΦm
+
+/-- If the actions of a `C^n` map `Φ` factor through a `C^n` submersion `π` with boundaryless
+source model, the induced actions are `C^n` at each point in the image of `π`. -/
+theorem _root_.Manifold.IsSubmersion.contMDiffAt_of_actionAngle (b : B) (hb : b ∈ range π) :
+    ContMDiffAt J 𝓘(ℝ, ι → ℝ) n a b := by
+  obtain ⟨y, rfl⟩ := hb
+  refine ((hπ.isSubmersionAt y).contMDiffAt_comp_iff le_rfl).1 ?_
+  rw [show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm]
+  exact ((contMDiff_torusActions (ι := ι) p).of_le (show (n : ℕ∞ω) ≤ ∞ by simp)).comp hΦm y
+
+include hsurj in
+/-- The actions of a `C^n` map descend along a surjective `C^n` submersion with boundaryless
+source model. -/
+theorem _root_.Manifold.IsSubmersion.contMDiff_of_actionAngle : ContMDiff J 𝓘(ℝ, ι → ℝ) n a :=
+  fun b ↦ hπ.contMDiffAt_of_actionAngle p hΦa hΦm b (hsurj b)
+
+end Descent
+
+/-! ### The differential of the actions -/
 
 omit [I.Boundaryless] [IsManifold I ∞ M] [DecidableEq ι] in
 include hΦ in
 /-- A chart at a point identifies the model of `M` with a finite-dimensional space.
 The differential of `π` then exhibits the model of `B` as a quotient. -/
-private theorem finiteDimensional_of_actionAngle [Nonempty M] :
+private theorem finiteDimensional_of_actionAngle [Nonempty M]
+    (hπ : Manifold.IsSubmersion I J ∞ π) :
     FiniteDimensional ℝ E ∧ FiniteDimensional ℝ F := by
   obtain ⟨x⟩ := ‹Nonempty M›
   have hE : FiniteDimensional ℝ E :=
     ((hΦ x).mfderivToContinuousLinearEquiv (by simp)).symm.toLinearEquiv.finiteDimensional
   exact ⟨hE, FiniteDimensional.of_surjective (mfderiv I J π x).toLinearMap
     (hπ.surjective_mfderiv (by simp) x)⟩
-
-omit [IsManifold I ∞ M] in
-include hΦa in
-/-- Smooth actions descend along a surjective submersion. -/
-theorem _root_.Manifold.IsSubmersion.contMDiff_of_actionAngle (hsurj : Surjective π)
-    (hΦm : ContMDiff I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
-      𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ) : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ a := by
-  refine (hπ.contMDiff_comp_iff hsurj le_rfl).1 ?_
-  rw [show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm]
-  exact (contMDiff_torusActions p).comp hΦm
-
-end Descent
-
-/-! ### The differential of the actions -/
 
 include hΦ hΦa in
 /-- **The differential of the actions is invertible.** If the actions of a local diffeomorphism

@@ -128,10 +128,8 @@ private theorem mfderiv_comp_dotProduct_comm_of_actionAngle
         mfderiv I 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y w =
       mfderiv I (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G ∘ π) y w ⬝ᵥ
           mfderiv I 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y v := by
-  have ha : MDifferentiableAt J 𝓘(ℝ, ι → ℝ) a (π y) := by
-    rw [← (hπ.isSubmersionAt y).mdifferentiableAt_comp_iff (by simp),
-      show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm]
-    exact ((contMDiff_torusActions (ι := ι) p).comp hΦm).mdifferentiableAt (by simp)
+  have ha := (hπ.contMDiffAt_of_actionAngle p hΦa hΦm (π y)
+    (mem_range_self y)).mdifferentiableAt (by simp)
   have hy := hπ.isOpenMap.isOpen_range.mem_nhds (mem_range_self y)
   have hGy := (hG.contMDiffAt hy).mdifferentiableAt (by simp)
   have hdπ := (hπ.contMDiff y).mdifferentiableAt (n := ∞) (by simp)
