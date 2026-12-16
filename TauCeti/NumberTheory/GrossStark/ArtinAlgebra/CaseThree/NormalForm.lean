@@ -38,8 +38,8 @@ are lines spanned by the powers of `y`.
   of `TauCeti.GrossStark.CaseThreeAlgebra.sub_pow_notMem_pow_succ`: `z^n ∉ 𝔪^(n+1)` for `n < s`.
 * The `y`-adic filtration: for `1 ≤ n < t` no nonzero multiple of `y^n` lies in `y^(n+1) W₃`
   (`TauCeti.GrossStark.CaseThreeAlgebra.smul_y_pow_mem_span_iff`), and `r y^t = 0` exactly when
-  `r c = 0` (`TauCeti.GrossStark.CaseThreeAlgebra.smul_y_pow_eq_zero_iff`). Over a field with
-  `c ≠ 0` and for `1 ≤ n ≤ t`, `y^n W₃ / y^(n+1) W₃` is therefore one-dimensional
+  `r c = 0` (`TauCeti.GrossStark.CaseThreeAlgebra.smul_y_pow_eq_zero_iff`). Over a field, for
+  `1 ≤ n ≤ t` and with `c ≠ 0` when `n = t`, `y^n W₃ / y^(n+1) W₃` is therefore one-dimensional
   (`TauCeti.GrossStark.CaseThreeAlgebra.finrank_span_y_pow_eq_finrank_span_y_pow_succ_add_one`).
 
 The normal form is proved by an explicit coordinate map: each monomial in `π`, `y` and the `ε_i`
@@ -756,23 +756,23 @@ lemma smul_y_pow_eq_zero_iff (hts : t ≤ s) (r : R) :
   have h' := congrArg (fun v => (basis R ι s t a c hts).repr v (.inl ⟨s, by omega⟩)) h
   simpa [-basis_inl] using h'
 
-/-- Over a field with `d ≠ 0` and for `1 ≤ n ≤ t ≤ s`, the power `y^n` is nonzero: for `n < t` it
-is a basis vector, and `y^t = d π^s`. -/
-private lemma y_pow_ne_zero_of_le {K : Type*} [Field K] (b d : K) (hd : d ≠ 0) (hts : t ≤ s)
-    {n : ℕ} (hn : n ≠ 0) (hnt : n ≤ t) : y K ι s t b d ^ n ≠ 0 := by
+/-- Over a field and for `1 ≤ n ≤ t ≤ s`, the power `y^n` is nonzero, provided `d ≠ 0` when
+`n = t`: for `n < t` it is a basis vector, and `y^t = d π^s`. -/
+private lemma y_pow_ne_zero_of_le {K : Type*} [Field K] (b d : K) (hts : t ≤ s)
+    {n : ℕ} (hn : n ≠ 0) (hnt : n ≤ t) (hd : n = t → d ≠ 0) : y K ι s t b d ^ n ≠ 0 := by
   intro h0
   rcases hnt.lt_or_eq with hlt | rfl
   · exact one_ne_zero ((smul_y_pow_mem_span_iff K b d hts hn hlt 1).mp
       (by rw [one_smul, h0]; exact zero_mem _))
   · have h := (smul_y_pow_eq_zero_iff K (ι := ι) b d hts 1).mp (by rw [one_smul, h0])
     rw [one_mul] at h
-    exact hd h
+    exact hd rfl h
 
-/-- Over a field `K` with `d ≠ 0` and for `1 ≤ n ≤ t ≤ s`, the graded piece
-`y^n W₃ / y^(n+1) W₃` of the `y`-adic filtration is one-dimensional over `K` (it is spanned by
-`y^n`): the `K`-dimension of `y^n W₃` exceeds that of `y^(n+1) W₃` by one. -/
+/-- Over a field `K` and for `1 ≤ n ≤ t ≤ s`, the graded piece `y^n W₃ / y^(n+1) W₃` of the
+`y`-adic filtration is one-dimensional over `K` (it is spanned by `y^n`), provided `d ≠ 0` when
+`n = t`: the `K`-dimension of `y^n W₃` exceeds that of `y^(n+1) W₃` by one. -/
 theorem finrank_span_y_pow_eq_finrank_span_y_pow_succ_add_one {K : Type*} [Field K]
-    (b d : K) (hd : d ≠ 0) (hts : t ≤ s) {n : ℕ} (hn : n ≠ 0) (hnt : n ≤ t) :
+    (b d : K) (hts : t ≤ s) {n : ℕ} (hn : n ≠ 0) (hnt : n ≤ t) (hd : n = t → d ≠ 0) :
     Module.finrank K ((Ideal.span {y K ι s t b d ^ n}).restrictScalars K) =
       Module.finrank K ((Ideal.span {y K ι s t b d ^ (n + 1)}).restrictScalars K) + 1 := by
   have : NeZero s := ⟨by have := NeZero.ne t; omega⟩
@@ -809,7 +809,7 @@ theorem finrank_span_y_pow_eq_finrank_span_y_pow_succ_add_one {K : Type*} [Field
       exact zero_mem _
   have h := Submodule.finrank_sup_add_finrank_inf_eq L Q
   rw [← hsup, hinf, finrank_bot, add_zero,
-    finrank_span_singleton (y_pow_ne_zero_of_le b d hd hts hn hnt), add_comm] at h
+    finrank_span_singleton (y_pow_ne_zero_of_le b d hts hn hnt hd), add_comm] at h
   exact h
 
 end normalForm

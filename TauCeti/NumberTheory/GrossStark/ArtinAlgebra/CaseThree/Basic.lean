@@ -183,6 +183,7 @@ lemma pi_pow_succ_eq_zero : pi R ι s t a c ^ (s + 1) = 0 := by
   have h := mk_eq_zero_of_mem R ι s t a c (p := X none ^ (s + 1)) (by simp [relations])
   rwa [map_pow, mk_X_none] at h
 
+@[simp]
 lemma pi_pow_eq_zero {n : ℕ} (hn : s < n) : pi R ι s t a c ^ n = 0 :=
   pow_eq_zero_of_le hn (pi_pow_succ_eq_zero R ι s t a c)
 
@@ -191,6 +192,7 @@ lemma y_pow_succ_eq_zero : y R ι s t a c ^ (t + 1) = 0 := by
   have h := mk_eq_zero_of_mem R ι s t a c (p := X (some none) ^ (t + 1)) (by simp [relations])
   rwa [map_pow, mk_X_some_none] at h
 
+@[simp]
 lemma y_pow_eq_zero {n : ℕ} (hn : t < n) : y R ι s t a c ^ n = 0 :=
   pow_eq_zero_of_le hn (y_pow_succ_eq_zero R ι s t a c)
 
@@ -226,6 +228,7 @@ lemma pi_pow_mul_y_pow (k : ℕ) {l : ℕ} (hl : l ≠ 0) :
     ring_nf
 
 /-- The relation `y^t = c π^s`. -/
+@[simp]
 lemma y_pow_eq_smul_pi_pow : y R ι s t a c ^ t = c • pi R ι s t a c ^ s := by
   have h := mk_eq_zero_of_mem R ι s t a c (p := X (some none) ^ t - C c * X none ^ s)
     (by simp [relations])
@@ -249,11 +252,11 @@ lemma pi_pow_mul_aeval_eq (hts : t ≤ s) {W₀ : Polynomial R} (hW₀ : W₀.co
   rw [map_mul, map_pow, Polynomial.aeval_X, ← mul_assoc, ← pow_add, Nat.add_sub_cancel' hts,
     pi_pow_mul_aeval, hW₀, y_pow_eq_smul_pi_pow]
 
-@[simp]
 lemma eps_sq_eq_zero (i : ι) : eps R ι s t a c i ^ 2 = 0 := by
   have h := mk_eq_zero_of_mem R ι s t a c (p := X (some (some i)) ^ 2) (by simp [relations])
   rwa [map_pow, mk_X_some_some] at h
 
+@[simp]
 lemma eps_pow_eq_zero (i : ι) {n : ℕ} (hn : 2 ≤ n) : eps R ι s t a c i ^ n = 0 :=
   pow_eq_zero_of_le hn (eps_sq_eq_zero R ι s t a c i)
 
