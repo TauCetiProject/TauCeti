@@ -25,6 +25,13 @@ with sections `b ↦ X b` and `p ↦ X p`. This is the augmented first stage of 
 standard simplicial polynomial resolution. The difference of the two faces has image
 exactly the augmentation kernel, giving exactness at `R[B]` of its underlying module complex.
 
+Two consequences of freeness describe maps out of polynomial rings. The polynomial ring
+`R[T]` in one variable corepresents the forgetful functor, by evaluation at `T`
+(`CommAlgCat.forgetCorepresentableBy`). The polynomial ring `R[σ]` on a type `σ` is the
+coproduct of `σ` copies of `R[T]`, the `x`-th inclusion sending `T` to the variable `x`
+(`CommAlgCat.isColimitMvPolynomialCofan`). Hence a functor sending colimits of commutative
+algebras to limits takes `R[σ]` to the `σ`-fold power of its value on `R[T]`.
+
 ## References
 
 * The Stacks Project, Definition 92.3.1 (Tag 08PM), the standard polynomial resolution.
@@ -211,5 +218,59 @@ def polynomialCoequalizer : IsColimit B.polynomialCofork := by
     obtain ⟨p, rfl⟩ := hf b
     have hgb : g.hom (aeval (id : B → B) p) = q p := congr($(hg).hom p)
     exact hgb.trans (AlgHom.liftOfSurjective_apply _ hf q hk p).symm
+
+section Free
+
+variable (R)
+
+/-- The polynomial ring in one variable corepresents the forgetful functor: an algebra map out
+of `R[T]` is determined by the image of `T`. -/
+def forgetCorepresentableBy :
+    (forget (CommAlgCat.{max u v} R)).CorepresentableBy
+      (of R (MvPolynomial PUnit.{max u v + 1} R)) :=
+  ((adj.{u, v} R).corepresentableBy PUnit).ofIso
+    (Functor.isoWhiskerLeft _ Coyoneda.punitIso ≪≫ Functor.rightUnitor _)
+
+/-- The corepresentation of the forgetful functor evaluates at the variable. -/
+@[simp]
+lemma forgetCorepresentableBy_homEquiv {B : CommAlgCat.{max u v} R}
+    (f : of R (MvPolynomial PUnit.{max u v + 1} R) ⟶ B) :
+    (forgetCorepresentableBy.{u, v} R).homEquiv f = f.hom (X PUnit.unit) := (rfl)
+
+/-- The inverse of the corepresentation sends `b` to evaluation at `b`. -/
+@[simp]
+lemma forgetCorepresentableBy_homEquiv_symm {B : CommAlgCat.{max u v} R} (b : B) :
+    (forgetCorepresentableBy.{u, v} R).homEquiv.symm b = ofHom (aeval fun _ ↦ b) := by
+  apply (forgetCorepresentableBy.{u, v} R).homEquiv.injective
+  rw [Equiv.apply_symm_apply]
+  exact (aeval_X (fun _ ↦ b) PUnit.unit).symm
+
+/-- The forgetful functor on commutative `R`-algebras in the universe of `R` is corepresentable.
+In particular it preserves all limits, of any size. Other universes are covered by
+`CommAlgCat.forgetCorepresentableBy`, but cannot be found by instance search. -/
+instance : (forget (CommAlgCat.{u} R)).IsCorepresentable :=
+  (forgetCorepresentableBy.{u, u} R).isCorepresentable
+
+/-- The polynomial ring on `σ` as the coproduct of `σ` copies of the polynomial ring in one
+variable: the `x`-th inclusion sends the variable to `X x`. -/
+abbrev mvPolynomialCofan (σ : Type v) :
+    Cofan fun _ : σ ↦ of R (MvPolynomial PUnit.{max u v + 1} R) :=
+  Cofan.mk (of R (MvPolynomial σ R)) fun x ↦ ofHom (rename fun _ ↦ x)
+
+/-- The `x`-th inclusion of `mvPolynomialCofan` renames the variable to `x`. -/
+@[simp]
+lemma mvPolynomialCofan_inj (σ : Type v) (x : σ) :
+    (mvPolynomialCofan.{u, v} R σ).inj x = ofHom (rename fun _ ↦ x) := (rfl)
+
+/-- The polynomial ring on `σ` is the coproduct of `σ` copies of the polynomial ring in one
+variable. -/
+def isColimitMvPolynomialCofan (σ : Type v) : IsColimit (mvPolynomialCofan.{u, v} R σ) :=
+  Cofan.IsColimit.mk _ (fun s ↦ ofHom (aeval fun x ↦ (s.inj x).hom (X PUnit.unit)))
+    (fun _ _ ↦ hom_ext (algHom_ext fun _ ↦ (aeval_rename _ _ _).trans (aeval_X _ _)))
+    (fun s m hm ↦ hom_ext (algHom_ext fun x ↦
+      ((congrArg m.hom (rename_X _ _)).symm.trans congr($(hm x).hom (X PUnit.unit))).trans
+        (aeval_X (fun x ↦ (s.inj x).hom (X PUnit.unit)) x).symm))
+
+end Free
 
 end CommAlgCat
