@@ -130,6 +130,12 @@ variable {M} in
 theorem IsConnected.isPretransitive (hM : M.IsConnected) :
     MulAction.IsPretransitive M.cartographicGroup D := hM.2
 
+/-- A map is connected exactly when it has one connected component. -/
+theorem isConnected_iff_card_connectedComponent_eq_one :
+    M.IsConnected ↔ Nat.card M.ConnectedComponent = 1 := by
+  rw [Nat.card_eq_one_iff_unique, isConnected_iff, and_comm, nonempty_quotient_iff,
+    MulAction.pretransitive_iff_subsingleton_quotient]
+
 /-! ### Comparison with the permutation triple -/
 
 variable {n : ℕ} (e : D ≃ Fin n)
