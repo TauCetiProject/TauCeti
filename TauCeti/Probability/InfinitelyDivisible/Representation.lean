@@ -110,8 +110,8 @@ theorem one_sub_sinc_mul_sincLevyKernel (t : ℝ) {x : ℝ} (hx : x ≠ 0) :
 theorem norm_sincLevyKernel_le (t x : ℝ) :
     ‖sincLevyKernel t x‖ ≤ 14 * (t ^ 2 / 2 + |t| + 2) := by
   rcases eq_or_ne x 0 with rfl | hx
-  · rw [sincLevyKernel_zero_right, norm_mul, norm_neg, norm_pow, Complex.norm_ofNat, norm_real,
-      Real.norm_eq_abs, sq_abs]
+  · simp only [sincLevyKernel_zero_right, norm_mul, norm_neg, norm_pow, Complex.norm_ofNat,
+      norm_real, Real.norm_eq_abs, sq_abs]
     nlinarith [abs_nonneg t, sq_nonneg t]
   have hpos := Real.one_sub_sinc_pos hx
   have hnum : ‖levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I‖ ≤
@@ -119,8 +119,7 @@ theorem norm_sincLevyKernel_le (t x : ℝ) :
     refine (norm_sub_le _ _).trans ?_
     have h2 : ‖(t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * I‖ ≤
         |t| * min 1 (x ^ 2) := by
-      rw [norm_mul, norm_mul, norm_I, mul_one, norm_real, norm_real, Real.norm_eq_abs,
-        Real.norm_eq_abs]
+      simp only [norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_left (Real.abs_max_neg_min_sub_truncate_one_le x) (abs_nonneg t)
     linarith [norm_levyIntegrand_le t x]
   have hmul : ‖sincLevyKernel t x‖ * (1 - Real.sinc x) ≤
@@ -326,9 +325,8 @@ theorem exists_exponent_eq_of_tendstoLocallyUniformly {T : ℕ → LevyTriplet} 
   set w : ℂ := -((ψ 1 - ∫ x, sincLevyKernel 1 x ∂(κ : Measure ℝ)) * I)
   have hβ : Tendsto (fun n ↦ (β n : ℂ)) atTop (𝓝 w) := by
     refine (((hpt 1).sub (hint 1)).mul_const I).neg.congr fun n ↦ ?_
-    rw [exponent_eq_integral_sincLevyKernel, add_sub_cancel_right, ofReal_one, mul_one,
-      mul_assoc, I_mul_I, mul_neg_one, neg_neg]
-    simp [β]
+    rw [exponent_eq_integral_sincLevyKernel]
+    simp [β, mul_assoc]
   have hβr : Tendsto β atTop (𝓝 w.re) := by
     simpa [Function.comp_def] using (continuous_re.tendsto _).comp hβ
   refine ⟨ofSincMeasure w.re κ, funext fun t ↦ ?_⟩
