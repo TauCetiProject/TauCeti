@@ -172,14 +172,6 @@ theorem TauCeti.parameterFDeriv_apply (F : P × E → F') (x : E) (t h : P) :
     parameterFDeriv (𝕜 := 𝕜) F x t h = fderiv 𝕜 F (t, x) (h, 0) :=
   (rfl)
 
-/-- The derivative of a parametric map in the direction `(h, k)` is the sum of its derivative
-in the parameter applied to `h` and its spatial derivative applied to `k`. -/
-theorem TauCeti.fderiv_apply_eq_parameterFDeriv_add_spatialFDeriv (F : P × E → F') (t : P)
-    (x : E) (h : P) (k : E) :
-    fderiv 𝕜 F (t, x) (h, k) =
-      parameterFDeriv (𝕜 := 𝕜) F x t h + spatialFDeriv (𝕜 := 𝕜) F x t k := by
-  rw [parameterFDeriv_apply, spatialFDeriv_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-
 end Spatial
 
 /-- The parameter velocity of a parametric map at `(t, x)`. If `F` is not differentiable there,
@@ -351,10 +343,13 @@ theorem _root_.DifferentiableAt.hasFDerivAt_comp_graph {P : Type*} [NormedAddCom
     [NormedSpace 𝕜 P] {F : P × E → F'} {u : P → E} {u' : P →L[𝕜] E} {t : P}
     (hF : DifferentiableAt 𝕜 F (t, u t)) (hu : HasFDerivAt u u' t) :
     HasFDerivAt (fun s ↦ F (s, u s))
-      (parameterFDeriv (𝕜 := 𝕜) F (u t) t + spatialFDeriv (𝕜 := 𝕜) F (u t) t ∘L u') t :=
-  (hF.hasFDerivAt.comp_graph hu).congr_fderiv <| by
-    ext v
-    simpa using fderiv_apply_eq_parameterFDeriv_add_spatialFDeriv F t (u t) v (u' v)
+      (parameterFDeriv (𝕜 := 𝕜) F (u t) t + spatialFDeriv (𝕜 := 𝕜) F (u t) t ∘L u') t := by
+  -- `F` is the uncurried form of `fun s x ↦ F (s, x)` (eta for pairs), and the two partial
+  -- derivatives are the compositions of `fderiv 𝕜 F (t, u t)` with `inl` and `inr`.
+  have hF' : HasFDerivAt (Function.uncurry fun s x ↦ F (s, x)) (fderiv 𝕜 F (t, u t)) (t, u t) :=
+    hF.hasFDerivAt
+  rw [TauCeti.parameterFDeriv_def, spatialFDeriv_def]
+  exact hF'.superposition hu
 
 /-- A scalar function `F(t, x)` of a parameter and a point, viewed as a function of
 `(x, (t, e))` that ignores the extra coordinate `e`, has derivative

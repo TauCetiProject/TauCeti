@@ -77,6 +77,31 @@ theorem unrolled_of_isFixedPt {W : Type*} {Φ : Λ × W → W} {l₀ : Λ} {w₀
     (hfix : Φ (l₀, w₀) = w₀) (t : ℕ) : unrolled Φ w₀ t l₀ = w₀ :=
   Function.iterate_fixed hfix t
 
+/-- **Unrolling from a fixed point.** If `w₀` is a fixed point of `Φ (l₀, ·)` and `Φ` is
+differentiable at `(l₀, w₀)`, then the `t`-th iterate from `w₀` has derivative
+`(∑_{j < t} (∂_w Φ)^j) ∘ ∂_l Φ` at `l₀`, all at `(l₀, w₀)`. -/
+theorem hasFDerivAt_unrolled {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup Λ]
+    [NormedSpace 𝕜 Λ] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {Φ : Λ × W → W} {l₀ : Λ} {w₀ : W} (hΦ : DifferentiableAt 𝕜 Φ (l₀, w₀))
+    (hfix : Φ (l₀, w₀) = w₀) (t : ℕ) :
+    HasFDerivAt (unrolled Φ w₀ t)
+      ((∑ j ∈ Finset.range t, spatialFDeriv (𝕜 := 𝕜) Φ w₀ l₀ ^ j) ∘L
+        parameterFDeriv (𝕜 := 𝕜) Φ w₀ l₀) l₀ := by
+  induction t with
+  | zero =>
+    rw [funext (unrolled_zero Φ w₀)]
+    simpa using hasFDerivAt_const w₀ l₀
+  | succ t ih =>
+    have hΦt : DifferentiableAt 𝕜 Φ (l₀, unrolled Φ w₀ t l₀) := by
+      rwa [unrolled_of_isFixedPt hfix]
+    have h := hΦt.hasFDerivAt_comp_graph ih
+    rw [unrolled_of_isFixedPt hfix] at h
+    rw [funext (unrolled_succ Φ w₀ t)]
+    refine h.congr_fderiv ?_
+    rw [geom_sum_succ]
+    ext v
+    simp [add_comm]
+
 end Unrolled
 
 variable {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ]
@@ -105,30 +130,6 @@ theorem neumannHypergradient_zero {W : Type*} [NormedAddCommGroup W] [NormedSpac
     (Φ : Λ × W → W) (E : Λ × W → ℝ) (w : W) (l : Λ) :
     neumannHypergradient Φ E 0 w l = parameterFDeriv (𝕜 := ℝ) E w l := by
   simp [neumannHypergradient_def]
-
-/-- **Unrolling from a fixed point.** If `w₀` is a fixed point of `Φ (l₀, ·)` and `Φ` is
-differentiable at `(l₀, w₀)`, then the `t`-th iterate from `w₀` has derivative
-`(∑_{j < t} (∂_w Φ)^j) ∘ ∂_l Φ` at `l₀`, all at `(l₀, w₀)`. -/
-theorem hasFDerivAt_unrolled {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {Φ : Λ × W → W} {l₀ : Λ} {w₀ : W} (hΦ : DifferentiableAt ℝ Φ (l₀, w₀))
-    (hfix : Φ (l₀, w₀) = w₀) (t : ℕ) :
-    HasFDerivAt (unrolled Φ w₀ t)
-      ((∑ j ∈ Finset.range t, spatialFDeriv (𝕜 := ℝ) Φ w₀ l₀ ^ j) ∘L
-        parameterFDeriv (𝕜 := ℝ) Φ w₀ l₀) l₀ := by
-  induction t with
-  | zero =>
-    rw [funext (unrolled_zero Φ w₀)]
-    simpa using hasFDerivAt_const w₀ l₀
-  | succ t ih =>
-    have hΦt : DifferentiableAt ℝ Φ (l₀, unrolled Φ w₀ t l₀) := by
-      rwa [unrolled_of_isFixedPt hfix]
-    have h := hΦt.hasFDerivAt_comp_graph ih
-    rw [unrolled_of_isFixedPt hfix] at h
-    rw [funext (unrolled_succ Φ w₀ t)]
-    refine h.congr_fderiv ?_
-    rw [geom_sum_succ]
-    ext v
-    simp [add_comm]
 
 /-- **The hypergradient of unrolling from a fixed point.** If `w₀` is a fixed point of
 `Φ (l₀, ·)` and `Φ`, `E` are differentiable at `(l₀, w₀)`, then `l ↦ E (l, w_t l)`, with `w_t`
