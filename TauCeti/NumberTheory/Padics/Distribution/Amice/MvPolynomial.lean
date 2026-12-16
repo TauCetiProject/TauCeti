@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Distribution.Amice.Polynomial
 public import TauCeti.NumberTheory.Padics.Distribution.PolydiscStage
 public import TauCeti.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import TauCeti.Topology.ContinuousMap.MvPolynomial
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bilinear.Discrete
 
 /-!
 # Density of polynomial functions in the analytic stages of `ℤ_pⁿ`
@@ -148,84 +149,40 @@ section Product
 
 variable [Fintype ι]
 
-/-- The coefficient `∏ᵢ cᵢ(aᵢ, nᵢ)` of a product of one-variable coefficient vectors, as a
-multilinear function of the factors. -/
-private noncomputable def coeff (x : (ι → ZMod (p ^ h)) × (ι → ℕ)) :
-    (Π _ : ι, AnalyticStage p h ℚ_[p]) →ₘₗ[ℚ_[p]] ℚ_[p] :=
-  (MultilinearMap.mkPiAlgebra ℚ_[p] ι ℚ_[p]).compLinearMap fun i ↦
-    (ZeroAtInftyContinuousMap.evalCLM ℚ_[p] (x.1 i, x.2 i)).toLinearMap
-
-private theorem coeff_apply (x : (ι → ZMod (p ^ h)) × (ι → ℕ))
-    (c : ι → AnalyticStage p h ℚ_[p]) : coeff x c = ∏ i, c i (x.1 i, x.2 i) := by
-  simp [coeff]
-
-/-- The coefficients `∏ᵢ cᵢ(aᵢ, nᵢ)` of a product tend to zero: along the tuples whose `i`-th
-pair `(aᵢ, nᵢ)` leaves every finite set, the factor `cᵢ(aᵢ, nᵢ)` tends to zero and the others
-are bounded. -/
-private theorem tendsto_coeff (c : ι → AnalyticStage p h ℚ_[p]) :
-    Tendsto (fun x : (ι → ZMod (p ^ h)) × (ι → ℕ) ↦ coeff x c) cofinite (𝓝 0) := by
-  classical
-  have key : Tendsto (fun u : ι → ZMod (p ^ h) × ℕ ↦ ∏ i, c i (u i)) cofinite (𝓝 0) := by
-    rw [← coprodᵢ_cofinite, Filter.coprodᵢ, tendsto_iSup]
-    intro i
-    simp_rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
-    refine ((c i).tendsto_cofinite.comp tendsto_comap).zero_mul_isBoundedUnder_le
-      (isBoundedUnder_of ⟨∏ j ∈ Finset.univ.erase i, ‖c j‖, fun u ↦ ?_⟩)
-    simp only [Function.comp_apply, norm_prod]
-    gcongr with j
-    exact (c j).norm_coe_le_norm _
-  refine (key.comp (Equiv.arrowProdEquivProdArrow ι _ _).symm.injective.tendsto_cofinite).congr
-    fun x ↦ ?_
-  simp [coeff_apply]
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℚ_[p] E]
 
-/-- The product of one-variable coefficient vectors `cᵢ`, scaled by `e`, as a multilinear map
-before its norm bound. -/
-private noncomputable def prodSMulAux (e : E) :
-    (Π _ : ι, AnalyticStage p h ℚ_[p]) →ₘₗ[ℚ_[p]] MvAnalyticStage p ι h E where
-  toFun c := ZeroAtInftyContinuousMap.mkOfDiscrete (fun x ↦ coeff x c • e) <| by
-    simpa using (tendsto_coeff c).smul_const e
-  map_update_add' c i a b := by
-    ext x
-    simp [MultilinearMap.map_update_add, add_smul]
-  map_update_smul' c i r a := by
-    ext x
-    simp [MultilinearMap.map_update_smul, mul_smul]
-
-private theorem prodSMulAux_apply (e : E) (c : ι → AnalyticStage p h ℚ_[p])
-    (x : (ι → ZMod (p ^ h)) × (ι → ℕ)) :
-    prodSMulAux e c x = (∏ i, c i (x.1 i, x.2 i)) • e := by
-  simp [prodSMulAux, ZeroAtInftyContinuousMap.coe_mkOfDiscrete, coeff_apply]
-
-private theorem norm_prodSMulAux_le (e : E) (c : ι → AnalyticStage p h ℚ_[p]) :
-    ‖prodSMulAux e c‖ ≤ ‖e‖ * ∏ i, ‖c i‖ := by
-  refine (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun x ↦ ?_
-  rw [prodSMulAux_apply, norm_smul, norm_prod, mul_comm]
-  gcongr with i
-  exact (c i).norm_coe_le_norm _
-
+open ZeroAtInftyContinuousMap in
 /-- The **product of one-variable coefficient vectors**: for `cᵢ ∈ LA_h(ℚ_p)`, one for each
 variable, and `e ∈ E`, the coefficient vector `(a, n) ↦ (∏ᵢ cᵢ(aᵢ, nᵢ)) • e` in `LA_h(ℤ_pᶥ, E)`.
 It is the coefficient vector of the function `z ↦ (∏ᵢ fᵢ(zᵢ)) • e`, where `fᵢ` is the function
 defined by `cᵢ` (`TauCeti.MvAnalyticStage.eval_prodSMul`), and it is continuous and multilinear
-in the factors, with norm at most `‖e‖ * ∏ᵢ ‖cᵢ‖`. -/
+in the factors, with norm at most `‖e‖ * ∏ᵢ ‖cᵢ‖`. It is the outer product
+`ZeroAtInftyContinuousMap.piProdMul`, reindexed along `(ι → ZMod (pʰ) × ℕ) ≃ (ι → ZMod (pʰ)) × ℕᶥ`
+and scaled by `e`. -/
 noncomputable def prodSMul (e : E) :
     ContinuousMultilinearMap ℚ_[p] (fun _ : ι ↦ AnalyticStage p h ℚ_[p])
       (MvAnalyticStage p ι h E) :=
-  (prodSMulAux e).mkContinuous ‖e‖ (norm_prodSMulAux_le e)
+  (compLeft (ContinuousLinearMap.toSpanSingleton ℚ_[p] e)
+      (ContinuousLinearMap.exists_norm_toSpanSingleton_apply_le ℚ_[p] e) ∘L
+    (congrLeft ℚ_[p] ℚ_[p] (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ZMod (p ^ h))
+      (fun _ ↦ ℕ)).toHomeomorphOfDiscrete : _ →L[ℚ_[p]] _)).compContinuousMultilinearMap
+    (piProdMul ℚ_[p] fun _ : ι ↦ ZMod (p ^ h) × ℕ)
 
 /-- The coefficients of `prodSMul e c` are `(∏ᵢ cᵢ(aᵢ, nᵢ)) • e`. -/
 @[simp]
 theorem prodSMul_apply (e : E) (c : ι → AnalyticStage p h ℚ_[p])
     (x : (ι → ZMod (p ^ h)) × (ι → ℕ)) :
-    prodSMul e c x = (∏ i, c i (x.1 i, x.2 i)) • e :=
-  prodSMulAux_apply e c x
+    prodSMul e c x = (∏ i, c i (x.1 i, x.2 i)) • e := by
+  simp [prodSMul, ZeroAtInftyContinuousMap.compLeft_apply]
+  rfl
 
 /-- The product of one-variable coefficient vectors has norm at most `‖e‖ * ∏ᵢ ‖cᵢ‖`. -/
 theorem norm_prodSMul_apply_le (e : E) (c : ι → AnalyticStage p h ℚ_[p]) :
-    ‖prodSMul e c‖ ≤ ‖e‖ * ∏ i, ‖c i‖ :=
-  norm_prodSMulAux_le e c
+    ‖prodSMul e c‖ ≤ ‖e‖ * ∏ i, ‖c i‖ := by
+  refine (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun x ↦ ?_
+  rw [prodSMul_apply, norm_smul, norm_prod, mul_comm]
+  gcongr with i
+  exact (c i).norm_coe_le_norm _
 
 /-- A coordinate vector `single (a, n) e` of `LA_h(ℤ_pᶥ, E)` is the product of the one-variable
 coordinate vectors `single (aᵢ, nᵢ) 1`, scaled by `e`. -/
