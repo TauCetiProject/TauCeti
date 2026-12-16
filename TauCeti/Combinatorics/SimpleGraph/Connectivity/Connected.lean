@@ -235,11 +235,6 @@ theorem natCard_connectedComponent_bot {V : Type*} :
     ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
       fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
 
-/-- Every connected component of a graph is the component of a vertex. -/
-theorem connectedComponentMk_surjective {V : Type*} (G : SimpleGraph V) :
-    Function.Surjective G.connectedComponentMk :=
-  Quot.mk_surjective
-
 /-- On a finite vertex type, a graph with an edge has fewer connected components than vertices. -/
 theorem natCard_connectedComponent_lt_of_adj {V : Type*} [Finite V] {G : SimpleGraph V}
     {v w : V} (h : G.Adj v w) : Nat.card G.ConnectedComponent < Nat.card V := by
@@ -247,7 +242,7 @@ theorem natCard_connectedComponent_lt_of_adj {V : Type*} [Finite V] {G : SimpleG
   have := Fintype.ofFinite G.ConnectedComponent
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   exact Fintype.card_lt_of_surjective_not_injective G.connectedComponentMk
-    G.connectedComponentMk_surjective
+    (fun c ↦ c.nonempty_supp)
     fun hinj ↦ h.ne (hinj (ConnectedComponent.connectedComponentMk_eq_of_adj h))
 
 /-- A graph whose support has an infinite complement has infinitely many connected components,
@@ -284,10 +279,12 @@ theorem numComponents_empty : numComponents (∅ : Set (Sym2 V)) = Nat.card V :=
 than there are vertices. -/
 theorem numComponents_lt_natCard [Finite V] {A : Set (Sym2 V)} {e : Sym2 V} (he : e ∈ A)
     (hd : ¬e.IsDiag) : numComponents A < Nat.card V := by
-  induction e using Sym2.ind with
-  | mk v w =>
-    rw [numComponents_def]
-    exact natCard_connectedComponent_lt_of_adj ((fromEdgeSet_adj A).2 ⟨he, by simpa using hd⟩)
+  have hmem : e ∈ (fromEdgeSet A).edgeSet := by
+    rw [edgeSet_fromEdgeSet, Set.mem_sdiff, Sym2.mem_diagSet]
+    exact ⟨he, hd⟩
+  obtain ⟨v, w, h⟩ := ne_bot_iff_exists_adj.mp (edgeSet_nonempty.mp ⟨e, hmem⟩)
+  rw [numComponents_def]
+  exact natCard_connectedComponent_lt_of_adj h
 
 /-- On an infinite vertex type, a finite set of edges leaves infinitely many components, so
 `numComponents A`, a `Nat.card`, is `0`. -/
@@ -296,7 +293,7 @@ theorem numComponents_eq_zero [Infinite V] {A : Set (Sym2 V)} (hA : A.Finite) :
     numComponents A = 0 := by
   have hS : (fromEdgeSet A).support.Finite := by
     rw [← finite_edgeSet_iff_finite_support, edgeSet_fromEdgeSet]
-    exact hA.subset Set.sdiff_subset
+    exact hA.sdiff
   have := (fromEdgeSet A).infinite_connectedComponent_of_infinite_compl_support hS.infinite_compl
   rw [numComponents_def, Nat.card_eq_zero_of_infinite]
 
