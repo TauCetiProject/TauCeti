@@ -172,12 +172,9 @@ private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → �
   -- The crude bound of `exists_volterra_solution` shows that `ε` is bounded at infinity, so the
   -- sharp bound of `norm_volterra_solution_le_exp_sub_one` applies.
   obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_volterra_solution (𝕜 := ℂ) (E := ℂ) (J := Φ) (ψ := Φ) hK
-    hΦc hΦc continuousOn_const continuousOn_const (fun _ _ ↦ zero_le_one)
-    (fun _ _ ↦ by norm_num) hKle (fun x hx ↦ (hΦi x hx).norm.const_mul _)
+    hΦc hΦc continuousOn_const continuousOn_const hKle (fun x hx ↦ (hΦi x hx).norm.const_mul _)
     (fun x hx ↦ (hΦi x hx).norm.const_mul _)
-  have hεO := isBigO_of_norm_le_volterra_bound (fun _ _ ↦ zero_le_one)
-    (fun _ _ ↦ by norm_num) (fun x hx ↦ (hΦi x hx).norm.const_mul _)
-    (fun x hx ↦ (hΦi x hx).norm.const_mul _) hεle
+  have hεO := isBigO_of_norm_le_volterra_bound hεle
   refine ⟨ε, hεc, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hεeq x hx]
     congr 1 with v
