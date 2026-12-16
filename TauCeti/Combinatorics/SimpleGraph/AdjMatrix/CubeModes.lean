@@ -6,172 +6,95 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BoxProd
-public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.Prod
 
 /-!
-# 3D Kronecker-sum cube modes
+# Open cube modes via iterated box products
 
-Defines the three axis operators on `(V × W) × U`, proves pairwise commutativity
-`[axisX A, axisY B] = [axisX A, axisZ C] = [axisY B, axisZ C] = 0`, shows that the product
-mode `(v ⊗ w) ⊗ u` of vectors scaled by `A`, `B`, `C` (by `lamA`, `lamB`, `lamC`) is scaled by
-`lamA + lamB + lamC`,
-and identifies the adjacency matrix of the iterated box product `(G □ H) □ K` with
-`Matrix.cubeHamiltonian (G.adjMatrix R) (H.adjMatrix R) (K.adjMatrix R)` via
-`SimpleGraph.adjMatrix_boxProd`.
+Defines the open 3D cube `P_N □ P_N □ P_N` (`openCubeGraph`), its real adjacency matrix
+(`openCubeAdj`), and the product sine modes (`cubeSinVec`). Applying
+`SimpleGraph.adjMatrix_boxProd_mulVec` twice shows that `cubeSinVec N i j k` is an eigenvector of
+`openCubeAdj N` with eigenvalue
+`2 cos(π i / (N + 1)) + 2 cos(π j / (N + 1)) + 2 cos(π k / (N + 1))`, and at `N = 4` the
+fundamental mode `(1, 1, 1)` has eigenvalue `3 φ`.
 
 ## Main results
 
-* `Matrix.axisX`, `Matrix.axisY`, `Matrix.axisZ`: axis operators on `(V × W) × U`.
-* `Matrix.cubeHamiltonian`: 3D Kronecker-sum operator.
-* `Matrix.commute_axisX_axisY`, `Matrix.commute_axisX_axisZ`, `Matrix.commute_axisY_axisZ`.
-* `Matrix.cubeMode`: product mode `(v ⊗ w) ⊗ u`.
-* `Matrix.cubeHamiltonian_mulVec_cubeMode`: additive scaling on product modes.
-* `SimpleGraph.adjMatrix_boxProd_boxProd`: `A((G □ H) □ K) = cubeHamiltonian A(G) A(H) A(K)`.
-* `SimpleGraph.adjMatrix_boxProd_boxProd_mulVec_cubeMode`: additive scaling on `(G □ H) □ K`.
-
-The scaling identities say nothing about whether the product mode is nonzero, so they are
-eigenvector statements only when it is (for instance, over a ring without zero divisors and
-nonzero factors).
+* `TauCeti.openCubeGraph` : the iterated box product `(P_N □ P_N) □ P_N`.
+* `TauCeti.openCubeAdj` : its real adjacency matrix.
+* `TauCeti.cubeSinVec` : the 3D product sine mode.
+* `TauCeti.openCubeAdj_mulVec_cubeSinVec` : eigenvector equation on the open cube.
+* `TauCeti.openCubeAdj_four_mulVec_cubeSinVec_one` : fundamental mode at `N = 4` has
+  eigenvalue `3 φ`.
 
 ## References
 
-* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, §1.4.6, p. 10.
-* `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BoxProd` (`SimpleGraph.adjMatrix_boxProd`).
-* `TauCeti.LinearAlgebra.Matrix.Kronecker.Basic` (`Matrix.kronecker_mulVec_mul`,
-  `Matrix.commute_kronecker_one_one_kronecker`).
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
+  §1.4.4, §1.4.6.
 -/
 
 public section
 
-open scoped Kronecker
+open Matrix Real SimpleGraph
 
-namespace Matrix
+namespace TauCeti
 
-variable {V W U R : Type*}
+/-- The open cube `P_N □ P_N □ P_N` on `(Fin N × Fin N) × Fin N`. -/
+abbrev openCubeGraph (N : ℕ) : SimpleGraph ((Fin N × Fin N) × Fin N) :=
+  boxProd (boxProd (pathGraph N) (pathGraph N)) (pathGraph N)
 
-/-! ## Axis operators and commutativity -/
+/-- The real adjacency matrix of the open cube, with Tau Ceti's decidability instance for `□`. -/
+noncomputable def openCubeAdj (N : ℕ) :
+    Matrix ((Fin N × Fin N) × Fin N) ((Fin N × Fin N) × Fin N) ℝ :=
+  (openCubeGraph N).adjMatrix ℝ
 
-/-- X-axis operator `A ⊗ I ⊗ I` on `(V × W) × U`. -/
-def axisX [DecidableEq W] [DecidableEq U] [Zero R] [One R] [Mul R] (A : Matrix V V R) :
-    Matrix ((V × W) × U) ((V × W) × U) R :=
-  (A ⊗ₖ (1 : Matrix W W R)) ⊗ₖ (1 : Matrix U U R)
+theorem openCubeAdj_def (N : ℕ) : openCubeAdj N = (openCubeGraph N).adjMatrix ℝ := by
+  rw [openCubeAdj]
 
-/-- Y-axis operator `I ⊗ B ⊗ I` on `(V × W) × U`. -/
-def axisY [DecidableEq V] [DecidableEq U] [Zero R] [One R] [Mul R] (B : Matrix W W R) :
-    Matrix ((V × W) × U) ((V × W) × U) R :=
-  ((1 : Matrix V V R) ⊗ₖ B) ⊗ₖ (1 : Matrix U U R)
+@[simp]
+theorem openCubeAdj_apply (N : ℕ) (x y : (Fin N × Fin N) × Fin N) :
+    openCubeAdj N x y = if (openCubeGraph N).Adj x y then 1 else 0 := by
+  simp [openCubeAdj_def, adjMatrix_apply]
 
-/-- Z-axis operator `I ⊗ I ⊗ C` on `(V × W) × U`. -/
-def axisZ [DecidableEq V] [DecidableEq W] [Zero R] [One R] [Mul R] (C : Matrix U U R) :
-    Matrix ((V × W) × U) ((V × W) × U) R :=
-  (1 : Matrix (V × W) (V × W) R) ⊗ₖ C
+/-- The product sine vector `x ↦ pathSinVec N i x₁ · pathSinVec N j x₂ · pathSinVec N k x₃`. -/
+noncomputable def cubeSinVec (N i j k : ℕ) (x : (Fin N × Fin N) × Fin N) : ℝ :=
+  pathSinVec N i x.1.1 * pathSinVec N j x.1.2 * pathSinVec N k x.2
 
-/-- 3D Kronecker-sum Hamiltonian `axisX A + axisY B + axisZ C`. -/
-def cubeHamiltonian [DecidableEq V] [DecidableEq W] [DecidableEq U]
-    [Zero R] [One R] [Mul R] [Add R]
-    (A : Matrix V V R) (B : Matrix W W R) (C : Matrix U U R) :
-    Matrix ((V × W) × U) ((V × W) × U) R :=
-  axisX (W := W) (U := U) A + axisY (V := V) (U := U) B + axisZ (V := V) (W := W) C
+@[simp]
+theorem cubeSinVec_apply (N i j k : ℕ) (x : (Fin N × Fin N) × Fin N) :
+    cubeSinVec N i j k x = pathSinVec N i x.1.1 * pathSinVec N j x.1.2 * pathSinVec N k x.2 := by
+  rw [cubeSinVec]
 
-/-- Distinct axes commute: `axisX A` and `axisY B` commute. -/
-theorem commute_axisX_axisY [Fintype V] [Fintype W] [Fintype U]
-    [DecidableEq V] [DecidableEq W] [DecidableEq U] [CommSemiring R]
-    (A : Matrix V V R) (B : Matrix W W R) :
-    Commute (axisX (W := W) (U := U) A) (axisY (V := V) (U := U) B) := by
-  simp only [axisX, axisY, Commute, SemiconjBy, ← mul_kronecker_mul, mul_one, one_mul]
+/-- Product sine vectors are eigenvectors of the open cube, with eigenvalue the sum of the
+three path eigenvalues (`adjMatrix_boxProd_mulVec` applied twice). -/
+theorem openCubeAdj_mulVec_cubeSinVec (N i j k : ℕ) :
+    openCubeAdj N *ᵥ cubeSinVec N i j k =
+      (2 * cos (π * i / (N + 1)) + 2 * cos (π * j / (N + 1)) +
+        2 * cos (π * k / (N + 1))) • cubeSinVec N i j k := by
+  have h12 : (boxProd (pathGraph N) (pathGraph N)).adjMatrix ℝ *ᵥ
+      (fun y : Fin N × Fin N => pathSinVec N i y.1 * pathSinVec N j y.2) =
+      (2 * cos (π * i / (N + 1)) + 2 * cos (π * j / (N + 1))) •
+        (fun y : Fin N × Fin N => pathSinVec N i y.1 * pathSinVec N j y.2) :=
+    adjMatrix_boxProd_mulVec ℝ
+      (adjMatrix_pathGraph_mulVec_pathSinVec N i)
+      (adjMatrix_pathGraph_mulVec_pathSinVec N j)
+  have hvec : (fun x : (Fin N × Fin N) × Fin N =>
+      (fun y : Fin N × Fin N => pathSinVec N i y.1 * pathSinVec N j y.2) x.1 *
+        pathSinVec N k x.2) = cubeSinVec N i j k := by
+    ext x
+    simp [cubeSinVec_apply]
+  have h123 := adjMatrix_boxProd_mulVec ℝ h12 (adjMatrix_pathGraph_mulVec_pathSinVec N k)
+  rw [openCubeAdj_def, ← hvec]
+  exact h123
 
-/-- Distinct axes commute: `axisX A` and `axisZ C` commute. -/
-theorem commute_axisX_axisZ [Fintype V] [Fintype W] [Fintype U]
-    [DecidableEq V] [DecidableEq W] [DecidableEq U] [CommSemiring R]
-    (A : Matrix V V R) (C : Matrix U U R) :
-    Commute (axisX (W := W) (U := U) A) (axisZ (V := V) (W := W) C) :=
-  commute_kronecker_one_one_kronecker (A ⊗ₖ (1 : Matrix W W R)) C
-
-/-- Distinct axes commute: `axisY B` and `axisZ C` commute. -/
-theorem commute_axisY_axisZ [Fintype V] [Fintype W] [Fintype U]
-    [DecidableEq V] [DecidableEq W] [DecidableEq U] [CommSemiring R]
-    (B : Matrix W W R) (C : Matrix U U R) :
-    Commute (axisY (V := V) (U := U) B) (axisZ (V := V) (W := W) C) :=
-  commute_kronecker_one_one_kronecker ((1 : Matrix V V R) ⊗ₖ B) C
-
-/-! ## Product modes and additive scaling -/
-
-/-- Pure tensor product vector `(v ⊗ w) ⊗ u` on `(V × W) × U`. -/
-def cubeMode [Mul R] (v : V → R) (w : W → R) (u : U → R) : (V × W) × U → R :=
-  fun p ↦ (v p.1.1 * w p.1.2) * u p.2
-
-/-- Additive scaling of the 3D Kronecker-sum Hamiltonian on product modes: if `A`, `B`, `C`
-scale `v`, `w`, `u` by `λA`, `λB`, `λC`, then
-`(A ⊗ I ⊗ I + I ⊗ B ⊗ I + I ⊗ I ⊗ C) (v ⊗ w ⊗ u) = (λA + λB + λC) (v ⊗ w ⊗ u)`. -/
-theorem cubeHamiltonian_mulVec_cubeMode
-    [Fintype V] [Fintype W] [Fintype U]
-    [DecidableEq V] [DecidableEq W] [DecidableEq U] [CommSemiring R]
-    (A : Matrix V V R) (B : Matrix W W R) (C : Matrix U U R)
-    (v : V → R) (w : W → R) (u : U → R) (lamA lamB lamC : R)
-    (hA : A *ᵥ v = lamA • v) (hB : B *ᵥ w = lamB • w) (hC : C *ᵥ u = lamC • u) :
-    cubeHamiltonian A B C *ᵥ cubeMode v w u = (lamA + lamB + lamC) • cubeMode v w u := by
-  funext p
-  simp only [cubeHamiltonian, add_mulVec, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  have hx : (axisX (W := W) (U := U) A *ᵥ cubeMode v w u) p = lamA * cubeMode v w u p := by
-    unfold axisX cubeMode
-    rw [kronecker_mulVec_mul (A ⊗ₖ (1 : Matrix W W R)) (1 : Matrix U U R)
-      (fun q : V × W ↦ v q.1 * w q.2) u,
-      kronecker_mulVec_mul A (1 : Matrix W W R) v w, hA, one_mulVec, one_mulVec]
-    simp only [Pi.smul_apply, smul_eq_mul]
-    ring
-  have hy : (axisY (V := V) (U := U) B *ᵥ cubeMode v w u) p = lamB * cubeMode v w u p := by
-    unfold axisY cubeMode
-    rw [kronecker_mulVec_mul ((1 : Matrix V V R) ⊗ₖ B) (1 : Matrix U U R)
-      (fun q : V × W ↦ v q.1 * w q.2) u,
-      kronecker_mulVec_mul (1 : Matrix V V R) B v w, hB, one_mulVec, one_mulVec]
-    simp only [Pi.smul_apply, smul_eq_mul]
-    ring
-  have hz : (axisZ (V := V) (W := W) C *ᵥ cubeMode v w u) p = lamC * cubeMode v w u p := by
-    unfold axisZ cubeMode
-    rw [kronecker_mulVec_mul (1 : Matrix (V × W) (V × W) R) C
-      (fun q : V × W ↦ v q.1 * w q.2) u, one_mulVec, hC]
-    simp only [Pi.smul_apply, smul_eq_mul]
-    ring
-  rw [hx, hy, hz]
+/-- At `N = 4` the fundamental mode of the open cube has eigenvalue `3 φ`. -/
+theorem openCubeAdj_four_mulVec_cubeSinVec_one :
+    openCubeAdj 4 *ᵥ cubeSinVec 4 1 1 1 = (3 * goldenRatio) • cubeSinVec 4 1 1 1 := by
+  rw [openCubeAdj_mulVec_cubeSinVec]
+  congr 1
+  rw [goldenRatio]
+  norm_num [cos_pi_div_five]
   ring
 
-end Matrix
-
-namespace SimpleGraph
-
-open Matrix
-open scoped Kronecker
-
-variable {V W U : Type*}
-  {G : SimpleGraph V} {H : SimpleGraph W} {K : SimpleGraph U}
-  [DecidableRel G.Adj] [DecidableRel H.Adj] [DecidableRel K.Adj]
-
-/-- The adjacency matrix of the iterated 3D box product `(G □ H) □ K` equals
-`Matrix.cubeHamiltonian (G.adjMatrix R) (H.adjMatrix R) (K.adjMatrix R)`. -/
-theorem adjMatrix_boxProd_boxProd [DecidableEq V] [DecidableEq W] [DecidableEq U]
-    [DecidableRel ((G □ H) □ K).Adj] (R : Type*) [NonAssocSemiring R] :
-    ((G □ H) □ K).adjMatrix R =
-      Matrix.cubeHamiltonian (G.adjMatrix R) (H.adjMatrix R) (K.adjMatrix R) := by
-  classical
-  rw [adjMatrix_boxProd (G := G □ H) (H := K) R, adjMatrix_boxProd (G := G) (H := H) R]
-  simp only [Matrix.cubeHamiltonian, Matrix.axisX, Matrix.axisY, Matrix.axisZ,
-    Matrix.add_kronecker]
-
-/-- If the adjacency matrices of `G`, `H`, `K` scale `v`, `w`, `u` by `λG`, `λH`, `λK`, then
-the adjacency matrix of `(G □ H) □ K` scales the product mode by `λG + λH + λK`. -/
-theorem adjMatrix_boxProd_boxProd_mulVec_cubeMode
-    [Fintype V] [Fintype W] [Fintype U]
-    [DecidableRel ((G □ H) □ K).Adj]
-    {R : Type*} [CommSemiring R]
-    (v : V → R) (w : W → R) (u : U → R) (lamG lamH lamK : R)
-    (hG : G.adjMatrix R *ᵥ v = lamG • v)
-    (hH : H.adjMatrix R *ᵥ w = lamH • w)
-    (hK : K.adjMatrix R *ᵥ u = lamK • u) :
-    ((G □ H) □ K).adjMatrix R *ᵥ Matrix.cubeMode v w u =
-      (lamG + lamH + lamK) • Matrix.cubeMode v w u := by
-  classical
-  rw [adjMatrix_boxProd_boxProd (G := G) (H := H) (K := K) R]
-  exact Matrix.cubeHamiltonian_mulVec_cubeMode
-    (G.adjMatrix R) (H.adjMatrix R) (K.adjMatrix R) v w u lamG lamH lamK hG hH hK
-
-end SimpleGraph
+end TauCeti
