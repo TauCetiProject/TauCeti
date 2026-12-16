@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Cotrace.Support
+public import TauCeti.Algebra.Module.Cotrace.Coreflection
 
 /-!
 # Costandard submodules
@@ -13,8 +13,12 @@ public import TauCeti.Algebra.Module.Cotrace.Support
 For an ordered family of injective hulls E, the costandard at a label i is the largest
 submodule of E i admitting no nonzero maps to the excluded hulls E j, where j ≰ i.
 This includes incomparable labels. The construction makes sense for any family and relation.
-The factorization of maps from a left orthogonal object needs no injectivity.
+A map into E i factors through the costandard precisely when its composites into the
+excluded family vanish. In particular, every map from a left orthogonal module factors.
 Injectivity of the excluded targets ensures that the costandard itself is left orthogonal.
+
+The projective-side constructions `TauCeti.StratifiedAlgebras.standardQuotient` and
+`TauCeti.StratifiedAlgebras.standardQuotientHomEquiv` are the model for this API.
 
 ## References
 
@@ -59,13 +63,6 @@ theorem costandardι_hom :
       (Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i)).subtype := by
   rw [← cotraceι_eq_costandardι, Module.cotraceι_hom]
 
-/-- The image of the inclusion is the cotrace of the excluded family. -/
-@[simp↓]
-theorem range_costandardι :
-    LinearMap.range (costandardι E i).hom =
-      Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i) := by
-  rw [costandardι_hom, Submodule.range_subtype]
-
 /-- The costandard admits no nonzero map into an excluded injective module. -/
 theorem costandard_hom_eq_zero (j : I) (hji : ¬j ≤ i) [Injective (E j)]
     (f : costandard E i ⟶ E j) : f = 0 :=
@@ -93,11 +90,30 @@ theorem costandardHomEquiv_apply (f : M ⟶ costandard E i) :
     costandardHomEquiv E i M hM f = f ≫ costandardι E i := by
   rw [costandardHomEquiv, Module.cotraceHomEquiv_apply, cotraceι_eq_costandardι]
 
-/-- The inverse map is the unique factorization through the costandard inclusion. -/
+/-- Restrict a map to the costandard when its composites to the excluded family vanish. -/
+def costandardLift {M : ModuleCat.{v} R} (g : M ⟶ E i)
+    (hg : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, g ≫ f = 0) : M ⟶ costandard E i :=
+  Module.cotraceLift (fun j : {j // ¬j ≤ i} ↦ E j) (E i) M g
+    ((Module.range_le_cotraceFamily_iff_comp_eq_zero _ _ _ g).2 fun j ↦ hg j j.property)
+
+/-- Postcomposition with the costandard inclusion recovers the original map. -/
 @[reassoc (attr := simp)]
-theorem costandardHomEquiv_symm_apply_ι (g : M ⟶ E i) :
-    (costandardHomEquiv E i M hM).symm g ≫ costandardι E i = g := by
-  rw [← costandardHomEquiv_apply E i M hM, AddEquiv.apply_symm_apply]
+theorem costandardLift_ι {M : ModuleCat.{v} R} (g : M ⟶ E i)
+    (hg : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, g ≫ f = 0) :
+    costandardLift E i g hg ≫ costandardι E i = g := by
+  rw [costandardLift, ← cotraceι_eq_costandardι, Module.cotraceLift_ι]
+
+instance {M : ModuleCat.{v} R} (g : M ⟶ E i) [Mono g]
+    (hg : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, g ≫ f = 0) :
+    Mono (costandardLift E i g hg) :=
+  mono_of_mono_fac (costandardLift_ι E i g hg)
+
+/-- The inverse of the Hom equivalence restricts the map to the costandard. -/
+@[simp]
+theorem costandardHomEquiv_symm_apply (g : M ⟶ E i) :
+    (costandardHomEquiv E i M hM).symm g =
+      costandardLift E i g (fun j hj f ↦ hM j hj (g ≫ f)) := by
+  rw [costandardHomEquiv, Module.cotraceHomEquiv_symm_apply, costandardLift]
 
 /-- A map into the ambient module factors through the costandard precisely when all
 its composites to the excluded family vanish. -/
@@ -106,5 +122,18 @@ theorem existsUnique_comp_costandardι_iff (g : M ⟶ E i) :
       ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, g ≫ f = 0 := by
   rw [← cotraceι_eq_costandardι, ← Module.range_le_cotraceFamily_iff_existsUnique,
     Module.range_le_cotraceFamily_iff_comp_eq_zero, Subtype.forall]
+
+variable {E} {E' : I → ModuleCat.{v} R}
+
+/-- Transport costandards along pointwise isomorphisms of the ambient modules. -/
+def costandardIso (e : ∀ j, E j ≅ E' j) (i : I) : costandard E i ≅ costandard E' i :=
+  Module.cotraceSubmoduleIso (fun j : {j // ¬j ≤ i} ↦ e j) (e i)
+
+/-- Transport is compatible with the costandard inclusions. -/
+@[reassoc (attr := simp)]
+theorem costandardIso_hom_ι (e : ∀ j, E j ≅ E' j) (i : I) :
+    (costandardIso e i).hom ≫ costandardι E' i = costandardι E i ≫ (e i).hom := by
+  rw [costandardIso, ← cotraceι_eq_costandardι, ← cotraceι_eq_costandardι,
+    Module.cotraceSubmoduleIso_hom_ι]
 
 end TauCeti.StratifiedAlgebras

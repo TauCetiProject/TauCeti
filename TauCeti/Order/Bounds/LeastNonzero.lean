@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Order.Essential
 public import TauCeti.Order.Superfluous
+import Mathlib.Order.Minimal
 
 /-!
 # Essential atoms and superfluous coatoms
@@ -30,11 +31,11 @@ theorem isLeast_ne_bot_iff_isAtom_and_isEssential {α : Type*} [SemilatticeInf �
     {a : α} : IsLeast {b | b ≠ ⊥} a ↔ IsAtom a ∧ IsEssential a := by
   rw [isEssential_iff]
   constructor
-  · rintro ⟨ha, h⟩
-    refine ⟨⟨ha, fun b hb ↦ Classical.byContradiction fun hne ↦ hb.not_ge (h hne)⟩, ?_⟩
+  · intro h
+    refine ⟨minimal_ne_bot_iff.mp h.minimal, ?_⟩
     intro b hab
     by_contra hb
-    exact ha ((inf_eq_left.mpr (h hb)).symm.trans hab)
+    exact h.1 ((inf_eq_left.mpr (h.2 hb)).symm.trans hab)
   · rintro ⟨ha, h⟩
     exact ⟨ha.ne_bot, fun b hb ↦ ha.not_disjoint_iff_le.mp
       fun hd ↦ hb (h b (disjoint_iff.mp hd))⟩

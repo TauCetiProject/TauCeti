@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 public import TauCeti.RingTheory.CompositionSeries.Additivity
-import Mathlib.Algebra.Module.Shrink
+import TauCeti.Algebra.Module.Injective.Hom
 import TauCeti.RingTheory.SimpleModule.Essential
 
 /-!
@@ -32,23 +32,15 @@ universe w
 variable {R : Type*} [Ring R] {S : Type*} [AddCommGroup S] [Module R S]
   {I : Type w} [AddCommGroup I] [Module R I] {e : S →ₗ[R] I}
 
-/-- A nonzero map from a subquotient to an injective module gives a nonzero map from
-the ambient module. No simplicity or essentiality assumption is needed. -/
-theorem exists_ne_zero_of_surjective_from_submodule [Module.Injective R I] (he : e ≠ 0)
-    {M : Type*} [AddCommMonoid M] [Module R M] [Small.{w} M]
-    {N : Submodule R M} {q : N →ₗ[R] S} (hq : Function.Surjective q) :
+/-- A nonzero map from a composition factor to an injective module gives a nonzero map
+from the finite-length module in which it occurs. -/
+theorem exists_ne_zero_of_jordanHolderMultiplicity_ne_zero [Module.Injective R I] (he : e ≠ 0)
+    {M : Type*} [AddCommGroup M] [Module R M] [Small.{w} M]
+    [IsNoetherian R M] [IsArtinian R M] (h : jordanHolderMultiplicity R M S ≠ 0) :
     ∃ f : M →ₗ[R] I, f ≠ 0 := by
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
-  -- Transport the inclusion along equivalences into the universe of `I`.
-  let a := Shrink.linearEquiv.{w} R M
-  let b := Shrink.linearEquiv.{w} R N
-  obtain ⟨f, hf⟩ := Module.Injective.out (a.symm.toLinearMap ∘ₗ N.subtype ∘ₗ b.toLinearMap)
-    (a.symm.injective.comp (N.injective_subtype.comp b.injective))
-    (e ∘ₗ q ∘ₗ b.toLinearMap)
-  refine ⟨f ∘ₗ a.symm.toLinearMap, fun h ↦ he ?_⟩
-  ext x
-  obtain ⟨y, rfl⟩ := hq.comp b.surjective x
-  exact (hf y).symm.trans (LinearMap.congr_fun h (b y))
+  obtain ⟨N, P, _, ⟨a⟩⟩ := exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero h
+  exact exists_ne_zero_of_surjective_from_submodule he
+    (q := a.toLinearMap ∘ₗ P.mkQ) (a.surjective.comp P.mkQ_surjective)
 
 variable [IsSimpleModule R S]
 
@@ -107,9 +99,10 @@ theorem jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero (M : Type*) [AddComm
     jordanHolderMultiplicity R M S ≠ 0 ↔ ∃ f : M →ₗ[R] I, f ≠ 0 := by
   constructor
   · intro h
-    obtain ⟨N, P, _, ⟨a⟩⟩ := exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero h
-    exact (he.exists_surjective_from_submodule_iff_exists_ne_zero M).mp
-      ⟨N, a.toLinearMap ∘ₗ P.mkQ, a.surjective.comp P.mkQ_surjective⟩
+    have := he.moduleInjective
+    have := IsSimpleModule.nontrivial R S
+    exact exists_ne_zero_of_jordanHolderMultiplicity_ne_zero
+      (LinearMap.ne_zero_of_injective he.injective) h
   · rintro ⟨f, hf⟩
     exact he.isEssential_range.jordanHolderMultiplicity_ne_zero_of_ne_zero hf
 

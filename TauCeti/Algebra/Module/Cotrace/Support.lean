@@ -29,25 +29,14 @@ variable {R : Type u} [Ring R] {J : Type w} (E : J → ModuleCat.{v} R)
 
 /-- A family of modules detects labels by the nonzero maps it receives.
 There is no length or injectivity assumption in this reformulation. -/
-theorem leftOrthogonal_ofObj_compl_iff_exists_linearMap (s : Set J) (M : ModuleCat.{v} R) :
+theorem leftOrthogonal_ofObj_compl_iff_forall_mem_of_exists_linearMap_ne_zero
+    (s : Set J) (M : ModuleCat.{v} R) :
     (ObjectProperty.ofObj fun j : {j // j ∉ s} ↦ E j).leftOrthogonal M ↔
       ∀ j, (∃ f : M →ₗ[R] E j, f ≠ 0) → j ∈ s := by
   rw [leftOrthogonal_ofObj_compl_iff]
   exact forall_congr' fun _ ↦ imp_congr
     (ModuleCat.homAddEquiv.toEquiv.exists_congr fun _ ↦
       ModuleCat.homAddEquiv.map_ne_zero_iff.symm) Iff.rfl
-
-/-- Factoring through the cotrace inclusion is equivalent to containment of the image. -/
-theorem range_le_cotraceFamily_iff_existsUnique (g : N ⟶ M) :
-    LinearMap.range g.hom ≤ cotraceFamily R (fun j ↦ ↥(E j)) M ↔
-      ∃! f : N ⟶ cotraceSubmodule E M, f ≫ cotraceι E M = g := by
-  constructor
-  · intro h
-    exact ⟨cotraceLift E M N g h, cotraceLift_ι E M N g h, fun f hf ↦
-      (cancel_mono (cotraceι E M)).1 (hf.trans (cotraceLift_ι E M N g h).symm)⟩
-  · rintro ⟨f, rfl, -⟩
-    rw [ModuleCat.hom_comp, ← range_cotraceι E M]
-    exact LinearMap.range_comp_le_range _ _
 
 variable [∀ j, Injective (E j)]
 
@@ -65,8 +54,7 @@ theorem range_le_cotraceFamily_iff_leftOrthogonal (g : N ⟶ M) [Mono g] :
 theorem le_cotraceFamily_iff_leftOrthogonal (M : ModuleCat.{v} R) (p : Submodule R M) :
     p ≤ cotraceFamily R (fun j ↦ ↥(E j)) M ↔
       (ObjectProperty.ofObj E).leftOrthogonal (ModuleCat.of R p) := by
-  have : Mono (ModuleCat.ofHom p.subtype) :=
-    (ModuleCat.mono_iff_injective _).2 p.subtype_injective
+  have : Mono (ModuleCat.ofHom p.subtype) := ModuleCat.mono_as_hom'_subtype p
   simpa only [ModuleCat.hom_ofHom, Submodule.range_subtype] using
     range_le_cotraceFamily_iff_leftOrthogonal E (ModuleCat.ofHom p.subtype)
 

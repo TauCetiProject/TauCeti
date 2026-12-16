@@ -49,14 +49,8 @@ theorem cotraceι_hom :
     (cotraceι E M).hom = (cotraceFamily R (fun j ↦ ↥(E j)) M).subtype := by
   rfl
 
-/-- The range of the cotrace inclusion is the family cotrace. -/
-@[simp↓]
-theorem range_cotraceι :
-    LinearMap.range (cotraceι E M).hom = cotraceFamily R (fun j ↦ ↥(E j)) M :=
-  Submodule.range_subtype _
-
 instance : Mono (cotraceι E M) :=
-  (ModuleCat.mono_iff_injective _).2 Subtype.val_injective
+  ModuleCat.mono_as_hom'_subtype (cotraceFamily R (fun j ↦ ↥(E j)) M)
 
 variable {M} {N : ModuleCat.{v} R}
 
@@ -75,7 +69,9 @@ theorem cotraceSubmoduleMap_hom (f : M ⟶ N) :
 @[reassoc (attr := simp)]
 theorem cotraceSubmoduleMap_ι (f : M ⟶ N) :
     cotraceSubmoduleMap E f ≫ cotraceι E N = cotraceι E M ≫ f := by
-  rfl
+  apply ModuleCat.hom_ext
+  simp only [ModuleCat.hom_comp, cotraceSubmoduleMap_hom, cotraceι_hom,
+    LinearMap.subtype_comp_restrict, LinearMap.domRestrict]
 
 /-- Taking the cotrace of a family is functorial in the module. -/
 @[expose, simps, implicit_reducible]
@@ -91,6 +87,30 @@ instance : (cotraceSubmoduleFunctor E).Additive where
     apply (cancel_mono (cotraceι E Y)).1
     simp only [cotraceSubmoduleFunctor_map, Preadditive.add_comp, cotraceSubmoduleMap_ι,
       Preadditive.comp_add]
+
+/-- Restriction to the cotrace preserves identities. -/
+@[simp]
+theorem cotraceSubmoduleMap_id (M : ModuleCat.{v} R) :
+    cotraceSubmoduleMap E (𝟙 M) = 𝟙 (cotraceSubmodule E M) :=
+  (cotraceSubmoduleFunctor E).map_id M
+
+/-- Restriction to the cotrace preserves composition. -/
+@[simp]
+theorem cotraceSubmoduleMap_comp {P : ModuleCat.{v} R} (f : M ⟶ N) (g : N ⟶ P) :
+    cotraceSubmoduleMap E (f ≫ g) = cotraceSubmoduleMap E f ≫ cotraceSubmoduleMap E g :=
+  (cotraceSubmoduleFunctor E).map_comp f g
+
+/-- Restriction to the cotrace preserves zero morphisms. -/
+@[simp]
+theorem cotraceSubmoduleMap_zero (M N : ModuleCat.{v} R) :
+    cotraceSubmoduleMap E (0 : M ⟶ N) = 0 :=
+  (cotraceSubmoduleFunctor E).map_zero M N
+
+/-- Restriction to the cotrace preserves addition of morphisms. -/
+@[simp]
+theorem cotraceSubmoduleMap_add (f g : M ⟶ N) :
+    cotraceSubmoduleMap E (f + g) = cotraceSubmoduleMap E f + cotraceSubmoduleMap E g :=
+  (cotraceSubmoduleFunctor E).map_add
 
 /-- The cotrace inclusions give a natural transformation to the identity functor. -/
 def cotraceSubmoduleInclusion :
@@ -119,8 +139,14 @@ def cotraceSubmoduleIso (e : ∀ j, E j ≅ E' j) (a : M ≅ M') :
 @[reassoc (attr := simp)]
 theorem cotraceSubmoduleIso_hom_ι (e : ∀ j, E j ≅ E' j) (a : M ≅ M') :
     (cotraceSubmoduleIso e a).hom ≫ cotraceι E' M' = cotraceι E M ≫ a.hom := by
-  -- The change of family identifies equal submodules by the identity on elements.
-  rfl
+  rw [← cotraceSubmoduleMap_ι]
+  apply ModuleCat.hom_ext
+  ext x
+  simp only [cotraceSubmoduleIso, Iso.trans_hom, Functor.mapIso_hom,
+    cotraceSubmoduleFunctor_map, ModuleCat.hom_comp, cotraceι_hom, LinearMap.comp_apply,
+    Submodule.subtype_apply, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_toLinearMap]
+  exact LinearEquiv.coe_ofEq_apply _ _
 
 end Comparison
 
@@ -143,8 +169,20 @@ def cotraceLift (g : N ⟶ M) (h : LinearMap.range g.hom ≤ cotraceFamily R (fu
 @[reassoc (attr := simp)]
 theorem cotraceLift_ι (g : N ⟶ M)
     (h : LinearMap.range g.hom ≤ cotraceFamily R (fun j ↦ ↥(E j)) M) :
-    cotraceLift E M N g h ≫ cotraceι E M = g := by
-  rfl
+    cotraceLift E M N g h ≫ cotraceι E M = g :=
+  ModuleCat.hom_ext (LinearMap.subtype_comp_codRestrict _ _ _)
+
+/-- Factoring through the cotrace inclusion is equivalent to containment of the image. -/
+theorem range_le_cotraceFamily_iff_existsUnique {M N : ModuleCat.{v} R} (g : N ⟶ M) :
+    LinearMap.range g.hom ≤ cotraceFamily R (fun j ↦ ↥(E j)) M ↔
+      ∃! f : N ⟶ cotraceSubmodule E M, f ≫ cotraceι E M = g := by
+  constructor
+  · intro h
+    exact ⟨cotraceLift E M N g h, cotraceLift_ι E M N g h, fun f hf ↦
+      (cancel_mono (cotraceι E M)).1 (hf.trans (cotraceLift_ι E M N g h).symm)⟩
+  · rintro ⟨f, rfl, -⟩
+    simpa only [ModuleCat.hom_comp, cotraceι_hom, Submodule.range_subtype] using
+      LinearMap.range_comp_le_range f.hom (cotraceι E M).hom
 
 /-- The universal additive Hom equivalence for the cotrace inclusion. -/
 def cotraceHomEquiv (hN : ∀ j (f : N ⟶ E j), f = 0) :
@@ -176,7 +214,7 @@ theorem hom_cotraceSubmodule_eq_zero (j : J) [Injective (E j)]
     (f : cotraceSubmodule E M ⟶ E j) : f = 0 := by
   obtain ⟨g, rfl⟩ := Injective.factors f (cotraceι E M)
   exact (range_le_cotraceFamily_iff_comp_eq_zero E M (cotraceSubmodule E M) (cotraceι E M)).1
-    (range_cotraceι E M).le j g
+    (by simp only [cotraceι_hom, Submodule.range_subtype, le_refl]) j g
 
 variable [∀ j, Injective (E j)]
 
@@ -193,6 +231,18 @@ def cotraceCoreflector :
     ModuleCat.{v} R ⥤ (ObjectProperty.ofObj E).leftOrthogonal.FullSubcategory :=
   (ObjectProperty.ofObj E).leftOrthogonal.lift (cotraceSubmoduleFunctor E)
     (fun X ↦ cotraceSubmodule_leftOrthogonal E X)
+
+/-- The underlying module of the coreflection is the cotrace. -/
+@[simp]
+theorem cotraceCoreflector_obj_obj :
+    ((cotraceCoreflector E).obj M).obj = cotraceSubmodule E M :=
+  (rfl)
+
+/-- The underlying map of the coreflection is restriction to cotraces. -/
+@[simp]
+theorem cotraceCoreflector_map_hom {M N : ModuleCat.{v} R} (f : M ⟶ N) :
+    ((cotraceCoreflector E).map f).hom = cotraceSubmoduleMap E f :=
+  (rfl)
 
 /-- The inclusion of the left orthogonal of an injective family is left adjoint to
 the cotrace functor. -/
@@ -211,7 +261,7 @@ def cotraceAdjunction :
         intro X Y Y' f g
         apply ObjectProperty.hom_ext
         apply (cancel_mono (cotraceι E Y')).1
-        simp [cotraceCoreflector, Functor.FullyFaithful.homEquiv] }
+        simp [Functor.FullyFaithful.homEquiv] }
 
 /-- The counit of the cotrace adjunction is the inclusion of the cotrace. -/
 @[simp]

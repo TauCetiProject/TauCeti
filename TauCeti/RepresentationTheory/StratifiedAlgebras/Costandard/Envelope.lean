@@ -9,11 +9,13 @@ public import TauCeti.Algebra.Module.Injective.Envelope.ModuleCat
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
 public import TauCeti.RingTheory.SimpleModule.Essential
 public import Mathlib.Algebra.Category.ModuleCat.Simple
+import TauCeti.Algebra.Module.Cotrace.Support
 
 /-!
 # Costandard modules inside essential extensions
 
-The ambient modules need only be essential extensions of the given simples here.
+To test orthogonality of a simple, only the excluded modules need to be essential
+extensions of the given simples.
 If every copy of the i-th simple is allowed at i, its embedding into the ambient module
 restricts to an essential embedding into the costandard. This describes the socle and
 implies indecomposability. For distinct representatives the condition reduces to i ≤ i.
@@ -40,17 +42,6 @@ section Comparison
 
 variable {R : Type u} [Ring R] {I : Type w} [LE I] {L L' E E' : I → ModuleCat.{v} R}
 
-/-- Transport costandards along pointwise isomorphisms of the ambient modules. -/
-def costandardIso (e : ∀ j, E j ≅ E' j) (i : I) : costandard E i ≅ costandard E' i :=
-  Module.cotraceSubmoduleIso (fun j : {j // ¬j ≤ i} ↦ e j) (e i)
-
-/-- Transport is compatible with the costandard inclusions. -/
-@[reassoc (attr := simp)]
-theorem costandardIso_hom_ι (e : ∀ j, E j ≅ E' j) (i : I) :
-    (costandardIso e i).hom ≫ costandardι E' i = costandardι E i ≫ (e i).hom := by
-  rw [costandardIso, ← cotraceι_eq_costandardι, ← cotraceι_eq_costandardι,
-    Module.cotraceSubmoduleIso_hom_ι]
-
 /-- The isomorphism classes of the costandards are independent of the chosen representatives
 and of their injective envelopes. The comparisons for all labels can be chosen simultaneously. -/
 theorem exists_iso_costandard {ι : ∀ j, L j ⟶ E j} {ι' : ∀ j, L' j ⟶ E' j}
@@ -68,65 +59,58 @@ theorem exists_iso_costandard {ι : ∀ j, L j ⟶ E j} {ι' : ∀ j, L' j ⟶ E
 end Comparison
 
 variable {R : Type u} [Ring R] {I : Type w} [LE I] {L E : I → ModuleCat.{v} R}
-  {ι : ∀ j, L j ⟶ E j} [∀ j, Simple (L j)] (hι : ∀ j, IsEssentialMono (ι j)) (i : I)
+  (i : I) {S : ModuleCat.{v} R}
 
-include hι in
-/-- The simple at i is left orthogonal to the excluded family precisely when every
+/-- A simple is left orthogonal to the excluded family precisely when every
 representative isomorphic to it has allowed label. -/
-theorem hom_eq_zero_of_not_le_iff :
-    (∀ j, ¬j ≤ i → ∀ f : L i ⟶ E j, f = 0) ↔
-      ∀ j, Nonempty (L i ≅ L j) → j ≤ i := by
-  have h := Module.leftOrthogonal_ofObj_compl_iff_exists_linearMap E {j | j ≤ i} (L i)
+theorem hom_eq_zero_of_not_le_iff [Simple S] {ι : ∀ j, ¬j ≤ i → (L j ⟶ E j)}
+    (hL : ∀ j, ¬j ≤ i → Simple (L j)) (hι : ∀ j hj, IsEssentialMono (ι j hj)) :
+    (∀ j, ¬j ≤ i → ∀ f : S ⟶ E j, f = 0) ↔
+      ∀ j, Nonempty (S ≅ L j) → j ≤ i := by
+  have h := Module.leftOrthogonal_ofObj_compl_iff_forall_mem_of_exists_linearMap_ne_zero E
+    {j | j ≤ i} S
   rw [leftOrthogonal_ofObj_iff, Subtype.forall] at h
-  refine h.trans (forall_congr' fun j ↦ imp_congr ?_ Iff.rfl)
-  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).1 (hι j)
+  refine h.trans (forall_congr' fun j ↦ not_imp_not.symm.trans
+    ((imp_congr_right fun hj ↦ not_congr ?_).trans not_imp_not))
+  have := hL j hj
+  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).1 (hι j hj)
   rw [← hess.nonempty_linearEquiv_iff_exists_ne_zero hinj]
   exact ⟨fun ⟨e⟩ ↦ ⟨e.toModuleIso⟩, fun ⟨e⟩ ↦ ⟨e.toLinearEquiv⟩⟩
 
-variable (hi : ∀ j, Nonempty (L i ≅ L j) → j ≤ i)
+variable (u : S ⟶ E i) (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, u ≫ f = 0)
 
-/-- The simple embedding, restricted to the costandard. -/
-def costandardSocleι (hι : ∀ j, IsEssentialMono (ι j))
-    (hi : ∀ j, Nonempty (L i ≅ L j) → j ≤ i) : L i ⟶ costandard E i :=
-  (costandardHomEquiv E i (L i) ((hom_eq_zero_of_not_le_iff hι i).2 hi)).symm (ι i)
-
-/-- Restricting the simple embedding preserves its composite into the ambient module. -/
-@[reassoc (attr := simp)]
-theorem costandardSocleι_ι :
-    costandardSocleι i hι hi ≫ costandardι E i = ι i := by
-  rw [costandardSocleι, costandardHomEquiv_symm_apply_ι]
-
-instance : Mono (costandardSocleι i hι hi) := by
-  have : Mono (costandardSocleι i hι hi ≫ costandardι E i) := by
-    rw [costandardSocleι_ι]
-    exact (hι i).mono
-  exact mono_of_mono _ (costandardι E i)
-
-/-- The simple submodule remains essential after restriction. -/
-theorem isEssentialMono_costandardSocleι : IsEssentialMono (costandardSocleι i hι hi) := by
-  have h := ((ModuleCat.isEssentialMono_iff _).1 (hι i)).2.comap (costandardι E i).hom
+/-- An essential embedding remains essential after restriction to the costandard. -/
+theorem isEssentialMono_costandardLift (hu : IsEssentialMono u) :
+    IsEssentialMono (costandardLift E i u h) := by
+  have := hu.mono
+  have hess := ((ModuleCat.isEssentialMono_iff _).1 hu).2.comap (costandardι E i).hom
   have hinj := (ModuleCat.mono_iff_injective (costandardι E i)).1 inferInstance
-  rw [← costandardSocleι_ι hι i hi, ModuleCat.hom_comp, LinearMap.range_comp,
-    Submodule.comap_map_eq_of_injective hinj] at h
+  rw [← costandardLift_ι E i u h, ModuleCat.hom_comp, LinearMap.range_comp,
+    Submodule.comap_map_eq_of_injective hinj] at hess
   exact (ModuleCat.isEssentialMono_iff _).2
-    ⟨(ModuleCat.mono_iff_injective _).1 inferInstance, h⟩
+    ⟨(ModuleCat.mono_iff_injective _).1 inferInstance, hess⟩
+
+variable [Simple S]
 
 /-- The range of the restricted embedding is simple. -/
-instance : IsSimpleModule R (LinearMap.range (costandardSocleι i hι hi).hom) :=
+instance [Mono u] : IsSimpleModule R (LinearMap.range (costandardLift E i u h).hom) :=
   IsSimpleModule.congr (LinearEquiv.ofInjective _
-    ((ModuleCat.mono_iff_injective (costandardSocleι i hι hi)).1 inferInstance)).symm
+    ((ModuleCat.mono_iff_injective (costandardLift E i u h)).1 inferInstance)).symm
 
 /-- The socle of the costandard is the given copy of the simple. -/
-theorem range_costandardSocleι :
-    LinearMap.range (costandardSocleι i hι hi).hom = socle R (costandard E i) :=
-  ((ModuleCat.isEssentialMono_iff _).1
-    (isEssentialMono_costandardSocleι hι i hi)).2.eq_socle_of_isSimpleModule inferInstance
+theorem range_costandardLift_eq_socle (hu : IsEssentialMono u) :
+    LinearMap.range (costandardLift E i u h).hom = socle R (costandard E i) := by
+  have := hu.mono
+  exact ((ModuleCat.isEssentialMono_iff _).1
+    (isEssentialMono_costandardLift i u h hu)).2.eq_socle_of_isSimpleModule inferInstance
 
-include hι hi in
+include h in
 /-- An essential simple socle forces the costandard to be indecomposable. -/
-theorem isIndecomposableModule_costandard : IsIndecomposableModule R (costandard E i) :=
-  ((ModuleCat.isEssentialMono_iff _).1
-    (isEssentialMono_costandardSocleι hι i hi)).2.isIndecomposableModule_of_isAtom
+theorem isIndecomposableModule_costandard (hu : IsEssentialMono u) :
+    IsIndecomposableModule R (costandard E i) := by
+  have := hu.mono
+  exact ((ModuleCat.isEssentialMono_iff _).1
+    (isEssentialMono_costandardLift i u h hu)).2.isIndecomposableModule_of_isAtom
       (isSimpleModule_iff_isAtom.mp inferInstance)
 
 end TauCeti.StratifiedAlgebras
