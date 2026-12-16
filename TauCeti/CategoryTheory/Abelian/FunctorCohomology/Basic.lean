@@ -390,6 +390,13 @@ lemma Subfunctor.isDenseFor_iff_forall_isExtEquivFor {Y : C ⥤ Type w} (U : Sub
       IsExtEquivFor.{t} F (Functor.whiskerRight (U.preimage y).ι AddCommGrpCat.free) :=
   Iff.rfl
 
+/-- Unfolding `CategoryTheory.IsCoverFor`: `p` is a cover for `F` exactly when the inclusion
+`ℤ[im p] ⟶ ℤ[Y]` of its image is an equivalence for `F`. -/
+lemma isCoverFor_iff {E Y : C ⥤ Type w} (p : E ⟶ Y) :
+    IsCoverFor.{t} F p ↔
+      IsExtEquivFor.{t} F (Functor.whiskerRight (Subfunctor.range p).ι AddCommGrpCat.free) :=
+  Iff.rfl
+
 /-- A pointwise surjective map is a cover for every coefficient functor. -/
 lemma isCoverFor_of_epi {E Y : C ⥤ Type w} (p : E ⟶ Y) [Epi p] : IsCoverFor.{t} F p := by
   have : IsIso (Subfunctor.range p).ι := by
