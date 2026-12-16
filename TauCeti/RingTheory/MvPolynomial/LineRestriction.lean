@@ -26,7 +26,9 @@ direction `a` has degree at most `m`, with coefficient `p(a)` in degree `m`; so 
 exactly `m` and leading coefficient `p(a)` when `p(a) ≠ 0`. Its derivative is the restriction of
 the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`. Over a ring, substituting `-X` into the
 restriction gives the restriction in the direction `-a`
-(`MvPolynomial.aeval_C_add_C_mul_X_comp_neg_X`).
+(`MvPolynomial.aeval_C_add_C_mul_X_comp_neg_X`). Mapping the coefficients of the restriction along
+a ring homomorphism gives the restriction of the mapped polynomial to the mapped line
+(`MvPolynomial.map_aeval_C_add_C_mul_X`).
 The derivation form `derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation` also allows
 algebra-valued base points and an arbitrary variable type.
 
@@ -213,6 +215,17 @@ theorem eval_map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x 
       Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_X, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul]
     ring
+
+/-- Mapping the coefficients of the restriction of `p` to the affine line through `x` in the
+direction `a` along `f` gives the restriction of the mapped polynomial to the line through `f ∘ x`
+in the direction `f ∘ a`. -/
+theorem map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x a : σ → R) :
+    Polynomial.map f (aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (a i) * Polynomial.X) p) =
+      aeval (fun i ↦ Polynomial.C (f (x i)) + Polynomial.C (f (a i)) * Polynomial.X)
+        (map f p) := by
+  rw [← Polynomial.coe_mapRingHom, aeval_def, ← coe_eval₂Hom, map_eval₂Hom, aeval_def,
+    eval₂_map, Polynomial.algebraMap_eq, Polynomial.mapRingHom_comp_C]
+  simp
 
 /-- Let `L` be a derivation sending each variable `X i` to the constant `v i`.
 Along an affine line with base point in an `R`-algebra and direction `v`, the derivative of

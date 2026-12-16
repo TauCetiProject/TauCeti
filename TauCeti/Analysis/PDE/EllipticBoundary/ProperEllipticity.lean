@@ -39,9 +39,12 @@ This file proves that proper ellipticity is automatic in two cases.
 
 In the plane both cases are sharp. Bitsadze's operator `∂_{\bar z}² = -(D_x + iD_y)² / 4` on
 `ℂ = ℝ²` has the symbol `-(ξ₀ + iξ₁)² / 4` (`TauCeti.bitsadzeSymbol`), with complex coefficients.
-It is elliptic (`TauCeti.eval_bitsadzeSymbol_ne_zero`), but the double root of `P(ξ + τζ)` lies in
-the upper or the lower half-plane according to the orientation of the pair `(ξ, ζ)`
-(`TauCeti.upperRootCount_aeval_bitsadzeSymbol`), so it is not properly elliptic.
+It is elliptic (`TauCeti.eval_bitsadzeSymbol_ne_zero`), but for linearly independent `ξ, ζ` the
+double root of `P(ξ + τζ)` lies in the upper or the lower half-plane according to the orientation
+of the pair `(ξ, ζ)` (`TauCeti.upperRootCount_aeval_bitsadzeSymbol`), so it is not properly
+elliptic. On the line through `(ξ, 0)` in the direction `(0, 1)`, normal to the boundary `y = 0`,
+the restriction is `TauCeti.bitsadzeNormalSymbol ξ = (τ - iξ)² / 4`, with the double root `iξ`
+(`TauCeti.upperRootCount_bitsadzeNormalSymbol`).
 
 ## References
 
@@ -93,11 +96,8 @@ theorem two_mul_upperRootCount_of_im_coeff_eq_zero {k : ℕ} {P : MvPolynomial �
     ext γ
     rw [MvPolynomial.coeff_map]
     exact Complex.conj_eq_iff_im.2 (hcoeff γ)
-  rw [← Polynomial.coe_mapRingHom, MvPolynomial.aeval_def, ← MvPolynomial.coe_eval₂Hom,
-    MvPolynomial.map_eval₂Hom]
-  conv_rhs => rw [← hPconj, MvPolynomial.eval₂Hom_map_hom]
-  congr 1
-  ext <;> simp
+  rw [MvPolynomial.map_aeval_C_add_C_mul_X, hPconj]
+  simp
 
 /-- **Dimension three and higher.** If the elliptic symbol `P`, homogeneous of degree `k`, is a
 polynomial in at least three variables, then for linearly independent `ξ, ζ` exactly `k / 2` roots
@@ -147,7 +147,7 @@ theorem two_mul_upperRootCount_of_three_le [Fintype σ] (hd : 3 ≤ Fintype.card
   rw [← hcomp, upperRootCount_comp_neg_X] at hconst
   rw [two_mul, ← MvPolynomial.natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hP
     (fun i ↦ (ξ i : ℂ)) (hell ζ (by simpa using hξζ.ne_zero 1)),
-    ← upperRootCount_add_countP_im_neg (eval_aeval_C_add_C_mul_X_ne_zero hell hξζ)]
+    ← upperRootCount_add_lowerRootCount (eval_aeval_C_add_C_mul_X_ne_zero hell hξζ)]
   exact congrArg (p.upperRootCount + ·) hconst
 
 /-! ### Bitsadze's operator -/
@@ -180,7 +180,9 @@ theorem eval_bitsadzeSymbol_ne_zero {ξ : Fin 2 → ℝ} (hξ : ξ ≠ 0) :
   fin_cases i <;> simp [h0, h1]
 
 /-- Bitsadze's operator is not properly elliptic: the double root `τ` of `P(ξ + τζ)` lies in the
-upper half-plane when the pair `(ξ, ζ)` is positively oriented, and in the lower one otherwise. -/
+upper half-plane when the pair `(ξ, ζ)` is positively oriented and in the lower one when it is
+negatively oriented. When `ξ, ζ` are linearly dependent the root is real, or there is none if
+`ζ = 0`; in all cases but the first the count is `0`. -/
 theorem upperRootCount_aeval_bitsadzeSymbol (ξ ζ : Fin 2 → ℝ) :
     (MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) bitsadzeSymbol).upperRootCount =
       if 0 < ξ 0 * ζ 1 - ξ 1 * ζ 0 then 2 else 0 := by
@@ -211,5 +213,45 @@ theorem upperRootCount_aeval_bitsadzeSymbol (ξ ζ : Fin 2 → ℝ) :
       upperRootCount_X_sub_C]
     simp only [him, div_pos_iff_of_pos_right hnorm]
     split_ifs <;> rfl
+
+/-- Bitsadze's symbol on the line normal to the boundary `y = 0`: the polynomial `(τ - iξ)² / 4`
+in `τ`, for the tangential frequency `ξ`. It is the restriction of `TauCeti.bitsadzeSymbol` to the
+line through `(ξ, 0)` in the direction `(0, 1)`
+(`TauCeti.aeval_bitsadzeSymbol_eq_bitsadzeNormalSymbol`). -/
+noncomputable def bitsadzeNormalSymbol (ξ : ℝ) : ℂ[X] :=
+  C (1 / 4 : ℂ) * (X - C (Complex.I * ξ)) ^ 2
+
+/-- Restricting Bitsadze's symbol to the line through `(ξ, 0)` in the direction `(0, 1)` gives
+`(τ - iξ)² / 4 = -(ξ + iτ)² / 4`. -/
+theorem aeval_bitsadzeSymbol_eq_bitsadzeNormalSymbol (ξ : ℝ) :
+    MvPolynomial.aeval (fun i ↦ C ((![ξ, 0] : Fin 2 → ℝ) i : ℂ) +
+      C ((![0, 1] : Fin 2 → ℝ) i : ℂ) * X) bitsadzeSymbol = bitsadzeNormalSymbol ξ := by
+  have hI : (C Complex.I : ℂ[X]) ^ 2 = -1 := by rw [← C_pow, Complex.I_sq, C_neg, C_1]
+  simp only [bitsadzeSymbol, bitsadzeNormalSymbol, map_mul, map_pow, map_add, MvPolynomial.aeval_C,
+    MvPolynomial.aeval_X, Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Complex.ofReal_zero, Complex.ofReal_one,
+    C_0, C_1, zero_mul, add_zero, one_mul, neg_div, C_neg]
+  linear_combination (-C (1 / 4 : ℂ) * (C (ξ : ℂ) ^ 2 + X ^ 2)) * hI
+
+/-- Bitsadze's normal symbol vanishes at no real `τ` unless `ξ = τ = 0`. -/
+theorem eval_bitsadzeNormalSymbol_ne_zero {ξ τ : ℝ} (h : ξ ≠ 0 ∨ τ ≠ 0) :
+    (bitsadzeNormalSymbol ξ).eval (τ : ℂ) ≠ 0 := by
+  rw [← aeval_bitsadzeSymbol_eq_bitsadzeNormalSymbol, MvPolynomial.eval_aeval_C_add_C_mul_X]
+  have hpt : ((fun i ↦ ((![ξ, 0] : Fin 2 → ℝ) i : ℂ)) +
+      (τ : ℂ) • fun i ↦ ((![0, 1] : Fin 2 → ℝ) i : ℂ)) = fun i ↦ ((![ξ, τ] : Fin 2 → ℝ) i : ℂ) := by
+    ext i
+    fin_cases i <;> simp
+  rw [hpt]
+  refine eval_bitsadzeSymbol_ne_zero fun hz ↦ ?_
+  rcases h with h | h
+  · exact h (by simpa using congrFun hz 0)
+  · exact h (by simpa using congrFun hz 1)
+
+/-- The double root `iξ` of Bitsadze's normal symbol lies in the upper half-plane for `ξ > 0` and
+in the lower one for `ξ < 0`, so the number of roots in the upper half-plane is `2` or `0`. -/
+theorem upperRootCount_bitsadzeNormalSymbol (ξ : ℝ) :
+    (bitsadzeNormalSymbol ξ).upperRootCount = if 0 < ξ then 2 else 0 := by
+  rw [← aeval_bitsadzeSymbol_eq_bitsadzeNormalSymbol, upperRootCount_aeval_bitsadzeSymbol]
+  simp
 
 end TauCeti
