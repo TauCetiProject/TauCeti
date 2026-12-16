@@ -82,10 +82,8 @@ theorem IsAtomless.noMinOrder (h : IsAtomless P) : NoMinOrder P where
     exact ⟨q, lt_of_le_not_ge hqp fun hpq ↦ hqr ⟨r, hrp.trans hpq, le_rfl⟩⟩
 
 /-- A preorder is atomless exactly when the pairs of incompatible conditions are dense in `P × P`.
-A pair `(q, r)` of incompatible strengthenings of `p` lies below `(p, p)`. Conversely, an
-incompatible pair already lies in the set, and below a compatible pair, two incompatible
-strengthenings of a common strengthening of its coordinates form an incompatible pair. In product
-forcing this dense set separates the two coordinates (`Order.PFilter.not_isGeneric_prod_self`). -/
+In product forcing this dense set separates the two coordinates
+(`Order.PFilter.not_isGeneric_prod_self`). -/
 theorem isAtomless_iff_isCoinitial_setOf_not_compatible :
     IsAtomless P ↔ IsCoinitial {x : P × P | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2} := by
   refine ⟨fun h x ↦ ?_, fun h p ↦ ?_⟩

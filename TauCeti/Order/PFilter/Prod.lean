@@ -203,38 +203,37 @@ test of `𝒟` exactly when `H` meets the section `{q | ∃ p ∈ G, (p, q) ∈ 
 `D ∈ 𝒟` over `G`. -/
 theorem isGeneric_prod_iff_right :
     (G.prod H).IsGeneric 𝒟 ↔ H.IsGeneric ((fun D ↦ {q | ∃ p ∈ G, (p, q) ∈ D}) '' 𝒟) := by
-  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_prod, exists_prod_set]
-  exact forall₂_congr fun _ _ ↦ ⟨fun ⟨p, hp, q, hq, h⟩ ↦ ⟨q, hq, p, hp, h⟩,
-    fun ⟨q, hq, p, hp, h⟩ ↦ ⟨p, hp, q, hq, h⟩⟩
+  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_prod, exists_prod_set,
+    mem_ofPred_eq]
+  exact forall₂_congr fun _ _ ↦ by grind
 
 /-- **The tests a product meets, through the first factor.** The product `G.prod H` meets every
 test of `𝒟` exactly when `G` meets the section `{p | ∃ q ∈ H, (p, q) ∈ D}` of every test
 `D ∈ 𝒟` over `H`. -/
 theorem isGeneric_prod_iff_left :
     (G.prod H).IsGeneric 𝒟 ↔ G.IsGeneric ((fun D ↦ {p | ∃ q ∈ H, (p, q) ∈ D}) '' 𝒟) := by
-  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_prod, exists_prod_set]
-  rfl
+  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_prod, exists_prod_set,
+    mem_ofPred_eq]
 
 /-- The projection of a filter of `P × Q` to `P` meets every test of a family `𝒟` exactly when the
 filter meets the preimage of every test under the first projection. -/
 theorem isGeneric_map_fst_iff {G : PFilter (P × Q)} {𝒟 : Set (Set P)} :
     (G.map OrderHom.fst).IsGeneric 𝒟 ↔ G.IsGeneric ((Prod.fst ⁻¹' ·) '' 𝒟) := by
-  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_map_fst, exists_mem_image]
-  rfl
+  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_map_fst, exists_mem_image,
+    mem_preimage]
 
 /-- The projection of a filter of `P × Q` to `Q` meets every test of a family `𝒟` exactly when the
 filter meets the preimage of every test under the second projection. -/
 theorem isGeneric_map_snd_iff {G : PFilter (P × Q)} {𝒟 : Set (Set Q)} :
     (G.map OrderHom.snd).IsGeneric 𝒟 ↔ G.IsGeneric ((Prod.snd ⁻¹' ·) '' 𝒟) := by
-  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_map_snd, exists_mem_image]
-  rfl
+  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_map_snd, exists_mem_image,
+    mem_preimage]
 
 /-- **The product lemma, from the first factor.** Let `𝒟` be a family of subsets of `P × Q`, and
 suppose that `G` meets, for each `D ∈ 𝒟` and each `q`, the set `{p | ∃ q' ≤ q, (p, q') ∈ D}` (dense
 when `D` is dense, by `IsCoinitial.isCoinitial_setOf_exists_le_mk_mem_left`). If the section
 `{q | ∃ p ∈ G, (p, q) ∈ D}` of each `D ∈ 𝒟` over `G` belongs to a family `ℰ`, and `H` meets every
-dense member of `ℰ`, then `G.prod H` meets every test of `𝒟`. The first hypothesis makes these
-sections dense, so `H` meets them.
+dense member of `ℰ`, then `G.prod H` meets every test of `𝒟`.
 
 In the forcing application, `G` is generic over a ground model `M` containing the tests, `ℰ` is the
 family of subsets of `Q` lying in the extension `M[G]`, which contains the sections, and `H` is
