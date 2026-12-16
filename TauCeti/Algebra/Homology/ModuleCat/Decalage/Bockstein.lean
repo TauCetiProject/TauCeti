@@ -142,6 +142,19 @@ lemma smul_principalDecalageToCycles_apply {n : ℤ} (x : C.decalageSubmodule f 
     rw [map_smul, iCycles_principalDecalageToCycles_apply, smul_moduleCatToQuotSMulTop_f_apply,
       map_zero])
 
+/-- The class of the reduction of `x ∈ E_f(C)ⁿ⁺¹` vanishes in `Hⁿ⁺¹(C / f)` iff `x` is congruent
+to a coboundary modulo `f`: `f s = x - d w` for some `w ∈ Cⁿ` and `s ∈ Cⁿ⁺¹`. -/
+lemma homologyπ_principalDecalageToCycles_eq_zero_iff {n : ℤ}
+    (x : C.decalageSubmodule f (n + 1)) :
+    (C.moduleCatQuotSMulTop f).homologyπ (n + 1) (C.principalDecalageToCycles f hC (n + 1) x) = 0 ↔
+      ∃ (w : C.X n) (s : C.X (n + 1)), f • s = x.val - C.d n (n + 1) w := by
+  rw [moduleCat_homologyπ_eq_zero_iff_exists_d_eq _
+      (by simp : (ComplexShape.up ℤ).prev (n + 1) = n),
+    (C.moduleCatToQuotSMulTop_f_surjective f n).exists]
+  refine exists_congr fun w ↦ ?_
+  rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply,
+    iCycles_principalDecalageToCycles_apply, eq_comm, moduleCatToQuotSMulTop_f_apply_eq_iff]
+
 /-- **The Bockstein map on `E_f(C)`.** For `x ∈ E_f(C)ⁿ`, the Bockstein map sends the class of
 `x` modulo `f` to the class of `d x / f` modulo `f`. -/
 lemma moduleCatBockstein_homologyπ_principalDecalageToCycles_apply {n : ℤ}
@@ -187,9 +200,8 @@ lemma principalDecalageToCycles_comp_cyclesMap (φ : C ⟶ D) (n : ℤ) :
       (principalDecalageMap hC hD φ).f n ≫ D.principalDecalageToCycles f hD n := by
   ext x
   refine (D.moduleCatQuotSMulTop f).moduleCat_iCycles_injective n ?_
-  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, moduleCat_iCycles_cyclesMap_apply,
-    iCycles_principalDecalageToCycles_apply, iCycles_principalDecalageToCycles_apply,
-    moduleCatQuotSMulTopMap_f_apply, principalDecalageMap_f_apply]
+  simp [moduleCat_iCycles_cyclesMap_apply, C.iCycles_principalDecalageToCycles_apply hC x,
+    D.iCycles_principalDecalageToCycles_apply hD, principalDecalageMap_f_apply hC hD φ n x]
 
 end Naturality
 
@@ -249,8 +261,7 @@ noncomputable def principalDecalageToBocksteinComplex :
     fun n ↦ by
       rw [moduleCatBocksteinComplex_d]
       ext x
-      rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply,
-        moduleCatBockstein_homologyπ_principalDecalageToCycles_apply, principalDecalage_d_apply]
+      simpa using (C.moduleCatBockstein_homologyπ_principalDecalageToCycles_apply hC x).symm
 
 lemma principalDecalageToBocksteinComplex_f (n : ℤ) :
     (C.principalDecalageToBocksteinComplex hC).f n =
@@ -319,13 +330,8 @@ private lemma surjective_homologyMap_principalDecalageQuotToBocksteinComplex (n 
     rw [← moduleCatBocksteinComplex_d hC]
     exact B.moduleCat_d_iCycles_apply n (n + 1) z
   rw [← hc, moduleCatBockstein_homologyπ_principalDecalageToCycles_apply,
-    moduleCat_homologyπ_eq_zero_iff_exists_d_eq _
-      (by simp : (ComplexShape.up ℤ).prev (n + 1) = n)] at hβ
-  obtain ⟨w', hw'⟩ := hβ
-  obtain ⟨w, rfl⟩ := C.moduleCatToQuotSMulTop_f_surjective f n w'
-  rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply,
-    iCycles_principalDecalageToCycles_apply, eq_comm, moduleCatToQuotSMulTop_f_apply_eq_iff] at hw'
-  obtain ⟨t, ht⟩ := hw'
+    homologyπ_principalDecalageToCycles_eq_zero_iff] at hβ
+  obtain ⟨w, t, ht⟩ := hβ
   -- The cocycle `x - f w` of `E_f(C) / f`: its divided differential is `f t`, and `d t = 0`.
   have hx' : f • t = (principalDecalageD hC n (x - smulDecalage w) : C.X (n + 1)) := by
     rw [ht, map_sub, Submodule.coe_sub, principalDecalageD_smulDecalage]
@@ -366,16 +372,10 @@ private lemma injective_homologyMap_principalDecalageQuotToBocksteinComplex (n :
   obtain ⟨b', rfl⟩ := (C.moduleCatQuotSMulTop f).moduleCat_homologyπ_surjective n b
   obtain ⟨u, rfl⟩ := C.principalDecalageToCycles_surjective hC n b'
   rw [moduleCatBocksteinComplex_d, moduleCatBockstein_homologyπ_principalDecalageToCycles_apply,
-    ← sub_eq_zero, ← map_sub,
-    moduleCat_homologyπ_eq_zero_iff_exists_d_eq _
-      (by simp : (ComplexShape.up ℤ).prev (n + 1) = n)] at hb
+    ← sub_eq_zero, ← map_sub, ← map_sub, homologyπ_principalDecalageToCycles_eq_zero_iff] at hb
   -- `d u / f - x` is congruent to a coboundary `d w` modulo `f`: `x = d u / f + d w + f s`.
-  obtain ⟨w', hw'⟩ := hb
-  obtain ⟨w, rfl⟩ := C.moduleCatToQuotSMulTop_f_surjective f n w'
-  rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, map_sub,
-    iCycles_principalDecalageToCycles_apply, iCycles_principalDecalageToCycles_apply, ← map_sub,
-    eq_comm, moduleCatToQuotSMulTop_f_apply_eq_iff] at hw'
-  obtain ⟨s, hs⟩ := hw'
+  obtain ⟨w, s, hs⟩ := hb
+  rw [Submodule.coe_sub] at hs
   -- `s ∈ E_f(C)ⁿ⁺¹`, since `f d s = - d x = - f (d x / f) = - f² t`.
   have hsE : s ∈ C.decalageSubmodule f (n + 1) := by
     refine (C.mem_decalageSubmodule_iff f).2 ⟨-Subtype.val t, hC (n + 1 + 1) ?_⟩
