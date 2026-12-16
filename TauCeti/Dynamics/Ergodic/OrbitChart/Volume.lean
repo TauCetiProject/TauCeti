@@ -75,6 +75,24 @@ private theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z
   rw [he, measure_empty]
   exact zero_le
 
+private theorem measure_mul_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
+    [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
+    {f : Z → G} (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
+    (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
+    {S B : Set X} (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
+    (hb : MeasurableSet B) {a c : ℝ≥0∞} (hc : c ≠ ∞)
+    (hbound : ∀ x ∈ B, a ≤ c * ν {z ∈ D | f z • x ∈ S}) :
+    a * μ B ≤ c * (μ S * ν D) := by
+  rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← lintegral_const_mul' _ _ hc,
+    ← setLIntegral_const, ← lintegral_indicator hb]
+  apply lintegral_mono
+  intro x
+  by_cases hx : x ∈ B
+  · rw [indicator_of_mem hx]
+    exact hbound x hx
+  rw [indicator_of_notMem hx]
+  exact zero_le
+
 variable [SFinite μ] {f : (Fin k → ℝ) → G}
   (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
 
@@ -134,14 +152,44 @@ private theorem closedBall_subset_mul {s : ℝ} (hs : 0 ≤ s) :
     closedBall (0 : Fin k → ℝ) s ⊆ closedBall 0 (K * s) :=
   closedBall_subset_closedBall (h.expand hs)
 
+include h in
+private theorem inner_subset :
+    closedBall (0 : Fin k → ℝ) r ⊆ closedBall 0 (K * r) :=
+  h.closedBall_subset_mul h.pos.le
+
+include h in
+private theorem outer_subset :
+    closedBall (0 : Fin k → ℝ) (K * r) ⊆ closedBall 0 (K * (K * r)) :=
+  h.closedBall_subset_mul (h.pos.le.trans (h.expand h.pos.le))
+
+include h hi in
+omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
+  [T2Space X] in
+private theorem prod_eq_of_smul_eq {z v a : Fin k → ℝ}
+    (hz : z ∈ closedBall 0 (K * r)) (hv : v ∈ closedBall 0 (K * r))
+    (ha : a ∈ closedBall 0 (K * r)) (he : f z • (f v • y) = f a • y) : p z v = a := by
+  apply hi (h.prod_mem_closedBall le_rfl hz hv) (h.outer_subset ha)
+  dsimp only
+  rw [h.prod (mem_closedBall_zero_iff.mp hz) (mem_closedBall_zero_iff.mp hv), mul_smul, he]
+
+include h hi in
+omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
+  [T2Space X] in
+private theorem prod_neg_eq_of_smul_eq {z v a : Fin k → ℝ}
+    (hz : z ∈ closedBall 0 (K * r)) (hv : v ∈ closedBall 0 (K * r))
+    (ha : a ∈ closedBall 0 (K * r)) (he : f z • (f v • y) = f a • y) : p a (-v) = z := by
+  have hza := h.prod_eq_of_smul_eq hi hz hv ha he
+  have hv' := mem_closedBall_zero_iff.mp hv
+  apply h.prod_eq_of_smul_eq hi ha (by simpa using hv) hz
+  rw [← hza, h.prod (mem_closedBall_zero_iff.mp hz) hv', h.inv hv', mul_smul, smul_inv_smul]
+
 include h hi in
 private theorem measurableSet_image {A : Set (Fin k → ℝ)}
     (ha : MeasurableSet A) (had : A ⊆ closedBall 0 r) :
     MeasurableSet ((fun z ↦ f z • y) '' A) := by
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
   exact ha.image_of_continuousOn_injOn hc.continuousOn
-    (hi.mono ((had.trans (h.closedBall_subset_mul h.pos.le)).trans
-      (h.closedBall_subset_mul (h.pos.le.trans (h.expand h.pos.le)))))
+    (hi.mono ((had.trans h.inner_subset).trans h.outer_subset))
 
 include h in
 omit [T2Space X] in
@@ -163,33 +211,22 @@ theorem volume_mul_measure_image_closedBall_le {A : Set (Fin k → ℝ)}
   let T (x : X) := {z ∈ E | f z • x ∈ S}
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
   have hS := h.measurableSet_image hi ha had
-  have hde := h.closedBall_subset_mul h.pos.le
-  have heu := h.closedBall_subset_mul (h.pos.le.trans (h.expand h.pos.le))
-  rw [← lintegral_measure_smul_mem volume h.measurable_uncurry_smul hμ hS measurableSet_closedBall,
-     ← lintegral_const_mul' _ _ (by finiteness),
-    ← setLIntegral_const, ← lintegral_indicator
-      ((isCompact_closedBall _ _).image hc).measurableSet]
-  apply lintegral_mono
-  intro x
-  by_cases hx : x ∈ (fun z ↦ f z • y) '' D
-  · rw [indicator_of_mem hx]
-    obtain ⟨v, hv, rfl⟩ := hx
-    have hv' := mem_closedBall_zero_iff.mp (hde hv)
+  refine measure_mul_le_of_fiber_lower_bound volume h.measurable_uncurry_smul hμ hS
+    measurableSet_closedBall ((isCompact_closedBall _ _).image hc).measurableSet
+    (by finiteness) ?_
+  · rintro _ ⟨v, hv, rfl⟩
+    have hv' := mem_closedBall_zero_iff.mp (h.inner_subset hv)
     have hsub : T (f v • y) ⊆ E := fun _ hz ↦ hz.1
     have hb := h.volume_image_le hv' hsub
     refine le_trans (measure_mono ?_) hb
     intro a ha'
     have hav := had ha'
-    have ha'' := mem_closedBall_zero_iff.mp (hde hav)
+    have ha'' := mem_closedBall_zero_iff.mp (h.inner_subset hav)
     let z := p a (-v)
     have hz : z ∈ E := h.prod_mem_closedBall (h.expand h.pos.le) hav (by simpa [D] using hv)
     have he : f z • (f v • y) = f a • y := h.smul_smul_prod_neg ha'' hv' y
-    refine ⟨z, ⟨hz, a, ha', he.symm⟩, hi (h.prod_mem_closedBall le_rfl hz (hde hv))
-      (heu (hde hav)) ?_⟩
-    dsimp only
-    rwa [h.prod (mem_closedBall_zero_iff.mp hz) hv', mul_smul]
-  rw [indicator_of_notMem hx]
-  exact zero_le
+    exact ⟨z, ⟨hz, a, ha', he.symm⟩,
+      h.prod_eq_of_smul_eq hi hz (h.inner_subset hv) (h.inner_subset hav) he⟩
 
 include h in
 omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
@@ -220,30 +257,17 @@ theorem measure_image_mul_volume_closedBall_le {A : Set (Fin k → ℝ)}
       (K : ℝ≥0∞) ^ k * volume A * μ ((fun z ↦ f z • y) '' closedBall 0 (K * r)) := by
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
   have hS := h.measurableSet_image hi ha had
-  have hde := h.closedBall_subset_mul h.pos.le
-  have heu := h.closedBall_subset_mul (h.pos.le.trans (h.expand h.pos.le))
   refine measure_mul_le_of_fiber_bound volume h.measurable_uncurry_smul hμ hS
     measurableSet_closedBall ((isCompact_closedBall _ _).image hc).measurableSet ?_
     (fun _ _ hz hzx ↦ h.mem_image_of_smul_mem had hz hzx)
   · rintro _ ⟨v, hv, rfl⟩
     have hv' := mem_closedBall_zero_iff.mp hv
     have hn : ‖-v‖ ≤ K * r := by rwa [norm_neg]
-    have hb := h.volume_image_le hn (had.trans hde)
+    have hb := h.volume_image_le hn (had.trans h.inner_subset)
     refine le_trans (measure_mono ?_) hb
     rintro z ⟨hz, a, ha', he⟩
-    have hz' := hde hz
-    have ha'' := hde (had ha')
-    refine ⟨a, ha', hi (h.prod_mem_closedBall le_rfl ha''
-      (mem_closedBall_zero_iff.mpr hn)) (heu hz') ?_⟩
-    dsimp only at he ⊢
-    have hza : p z v = a := by
-      apply hi (h.prod_mem_closedBall le_rfl hz' hv) (heu ha'')
-      dsimp only
-      rw [h.prod (mem_closedBall_zero_iff.mp hz') hv', mul_smul, ← he]
-    -- The chart identifies a with the product of z and v. Cancel v on the right.
-    rw [h.prod (mem_closedBall_zero_iff.mp ha'') hn, h.inv hv', ← hza,
-      h.prod (mem_closedBall_zero_iff.mp hz') hv']
-    simp [mul_assoc]
+    exact ⟨a, ha', h.prod_neg_eq_of_smul_eq hi (h.inner_subset hz) hv
+      (h.inner_subset (had ha')) he.symm⟩
 
 end HasChartBounds
 
