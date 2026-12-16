@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Reading
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
 import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Elliptic
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.UnitFrequency
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -373,29 +374,6 @@ variable {N : ℕ} {c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n)}
   {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
   (T : Fin N → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
   (T' : Fin N → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-include hc in
-/-- **Unit frequencies over the chart cutoffs.** Let `cᵢ` be charts with cutoffs `θᵢ` whose
-pullbacks add up to `1`. Every nonzero covector `ξ` at a point `x` is, for some `i`, taken at a
-point `x = cᵢ⁻¹ y` with `y` in the support of `θᵢ`, and is a positive multiple `r • (⟪u, ·⟫ ∘ dcᵢ)`
-of the covector of a unit frequency `u` in the chart `cᵢ`. -/
-theorem exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv
-    (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1) (x : M)
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
-    ∃ i, ∃ y ∈ tsupport (θ i), (c i).symm y = x ∧ ∃ u : CoordinateSpace n, ‖u‖ = 1 ∧
-      ∃ r : ℝ, 0 < r ∧ ξ = r • (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) x) := by
-  obtain ⟨i, hx, hxθ⟩ := exists_mem_tsupport_of_sum_cutoffPullback_eq_one hc (hθ x)
-  have hc₁ : c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) (hc i)
-  -- Normalize the frequency `η` of `ξ` in the chart to the unit sphere.
-  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) x).inverse)
-  have hη : η ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hx hξ
-  refine ⟨i, c i x, hxθ, (c i).left_inv hx, ‖η‖⁻¹ • η, norm_smul_inv_norm hη, ‖η‖,
-    norm_pos_iff.2 hη, ?_⟩
-  rw [map_smul, ContinuousLinearMap.smul_comp,
-    smul_inv_smul₀ (norm_ne_zero_iff.2 hη), innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hx ξ]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ W] in
 include hc in
