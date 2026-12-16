@@ -34,9 +34,7 @@ namespace TauCeti
 
 /-- The Rademacher law, with masses `1/2` at `±1`, is at `1`-Wasserstein distance
 `E | |X| - 1 |` from a negation-invariant probability law `X ∼ μ` on `ℝ` with a finite first
-moment. By Kantorovich–Rubinstein duality it suffices to compare expectations of `1`-Lipschitz
-functions: symmetrizing `μ` bounds every such difference by `E | |X| - 1 |`, and the
-`1`-Lipschitz function `x ↦ | |x| - 1 |`, which vanishes at both atoms, attains it. -/
+moment. -/
 theorem wassersteinEDist_rademacherMeasure_of_isNegInvariant {μ : Measure ℝ}
     [IsProbabilityMeasure μ] [μ.IsNegInvariant] (hμ : HasFiniteMoment 1 μ) :
     wassersteinEDist 1 Probability.rademacherMeasure μ = ENNReal.ofReal (∫ x, |(|x| - 1)| ∂μ) := by

@@ -63,9 +63,7 @@ theorem wassersteinEDist_dirac_gaussianReal (m : ℝ) (v : ℝ≥0) :
   rw [eNorm_eq_self, edist_dist, Real.dist_eq, abs_sub_comm]
 
 /-- The Rademacher law, with masses `1/2` at `±1`, is at `1`-Wasserstein distance
-`E | |X| - 1 |` from a centred Gaussian law `X ∼ N(0, v)`, for every `v`: the Gaussian law is
-negation-invariant with a finite first moment, so this is
-`TauCeti.wassersteinEDist_rademacherMeasure_of_isNegInvariant`. -/
+`E | |X| - 1 |` from a centred Gaussian law `X ∼ N(0, v)`, for every `v`. -/
 theorem wassersteinEDist_rademacherMeasure_gaussianReal (v : ℝ≥0) :
     wassersteinEDist 1 Probability.rademacherMeasure (gaussianReal 0 v) =
       ENNReal.ofReal (∫ x, |(|x| - 1)| ∂gaussianReal 0 v) :=
