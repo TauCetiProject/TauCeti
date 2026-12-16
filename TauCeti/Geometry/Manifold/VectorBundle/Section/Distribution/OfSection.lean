@@ -13,7 +13,6 @@ import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Geometry.Manifold.Density.Regularity
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Measure.Atlas
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -38,8 +37,8 @@ basis of the model. On a `C¹` manifold, even with boundary or corners, it suffi
 any open cover subordinate to preferred charts and trivializations
 (`TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`). On compact subsets of each overlap,
 the inverse Jacobian and the change of frame are continuous. This lets us transport integrability
-using `TauCeti.setIntegral_image_extChartAt_changeChart`, which takes derivatives within the
-range of the model.
+using `TauCeti.integrableOn_image_extChartAt_comp_changeChart`, which uses the chart derivative
+within the range of the model.
 
 Almost everywhere equality of local representatives can also be checked on an arbitrary open cover
 (`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`). This works for any fibre bundle because each
@@ -266,35 +265,6 @@ open FirstJetBundle (mem_extChartAt_source_of_mem_baseSet)
 
 variable [IsManifold I 1 M] {α β : M} {D : Set M}
 
-/-- On a compact chart overlap, the inverse Jacobian is continuous. Multiplying by it
-cancels the Jacobian in the chart change formula, even at the boundary. -/
-private theorem integrableOn_comp_coordChange (μ : Measure E) [μ.IsAddHaarMeasure]
-    {f : E → G} (hs : D ⊆ (extChartAt I α).source ∩ (extChartAt I β).source)
-    (hD : IsCompact D) (hf : LocallyIntegrableOn f (extChartAt I β '' D) μ) :
-    IntegrableOn (f ∘ extChartAt I β ∘ (extChartAt I α).symm) (extChartAt I α '' D) μ := by
-  let g := fun z ↦ |(tangentCoordChange I β α ((extChartAt I β).symm z)).det| • f z
-  have hα := hD.image_of_continuousOn ((continuousOn_extChartAt α).mono
-    (hs.trans inter_subset_left))
-  have hβ := hD.image_of_continuousOn ((continuousOn_extChartAt β).mono
-    (hs.trans inter_subset_right))
-  refine (setIntegral_image_extChartAt_changeChart (g := g) α β hs hα.measurableSet
-    ?_ μ).2.mpr ?_
-  · intro x hx
-    simp only [g, Function.comp_apply, (extChartAt I α).left_inv (hs hx).1,
-      (extChartAt I β).left_inv (hs hx).2, smul_smul]
-    change (|(tangentCoordChange I α β x).det| * |(tangentCoordChange I β α x).det|) •
-      f (extChartAt I β x) = _
-    rw [← abs_mul, det_tangentCoordChange_mul_det_tangentCoordChange (hs hx), abs_one, one_smul]
-  · refine (hf.integrableOn_compact_subset subset_rfl hβ).continuousOn_smul
-      (ContinuousLinearMap.continuous_det.comp_continuousOn
-        ((continuousOn_tangentCoordChange β α).comp ((continuousOn_extChartAt_symm β).mono ?_)
-          ?_)).abs hβ
-    · rintro _ ⟨x, hx, rfl⟩
-      exact (extChartAt I β).map_source (hs hx).2
-    · rintro _ ⟨x, hx, rfl⟩
-      rw [(extChartAt I β).left_inv (hs hx).2]
-      exact ⟨(hs hx).2, (hs hx).1⟩
-
 /-- Transfer integrability of the local representative across a compact chart overlap. -/
 private theorem integrableOn_localRep_of_locallyIntegrableOn (μ : Measure E)
     [μ.IsAddHaarMeasure] {u : (x : M) → W x} (hD : IsCompact D)
@@ -317,8 +287,8 @@ private theorem integrableOn_localRep_of_locallyIntegrableOn (μ : Measure E)
     rw [(extChartAt I α).left_inv (hs hx).1]
     exact ⟨((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ hx)).1,
       ((FirstJetBundle.mem_baseSet_iff G W).1 (hDα hx)).1⟩
-  refine ((integrableOn_comp_coordChange μ hs hD hu).continuousOn_clm_apply hc hK).congr_fun
-    ?_ hK.measurableSet
+  have hi := integrableOn_image_extChartAt_comp_changeChart hs hD hu
+  refine (hi.continuousOn_clm_apply hc hK).congr_fun ?_ hK.measurableSet
   rintro _ ⟨x, hx, rfl⟩
   exact (FirstJetBundle.localRep_eventuallyEq_fiberCoordChange_nhds I G u (hDβ hx)
     (hDα hx)).eq_of_nhds.symm
@@ -366,13 +336,13 @@ end VectorBundle
 
 /-! ### Preferred frames of dual densities -/
 
-variable [IsManifold I ∞ M]
+section PreferredFrames
+
+variable [IsManifold I 1 M]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
   [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
   [FiberBundle G W] [VectorBundle ℝ G W]
-
-local notation "𝒯" => trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x)
 
 /-- **Paired densities in preferred charts.** Read in the preferred chart at `α` and the fixed basis
 of the model, the density `x ↦ φ x (u x)` paired from a section `φ` of the dual-density bundle and
@@ -383,7 +353,8 @@ theorem RoughDensity.inChartAt_pairing (φ : (x : M) → W x →L[ℝ] DensityBu
     (α : M) {y : E} (hy : y ∈ (extChartAt I α).target)
     (hyb : (extChartAt I α).symm y ∈ (trivializationAt G W α).baseSet) :
     RoughDensity.inChartAt (fun x ↦ φ x (u x)) (Module.finBasis ℝ E) α y =
-      (𝒯 α ⟨(extChartAt I α).symm y, φ ((extChartAt I α).symm y)⟩).2
+      (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α
+        ⟨(extChartAt I α).symm y, φ ((extChartAt I α).symm y)⟩).2
         (trivializationAt G W α ⟨(extChartAt I α).symm y, u ((extChartAt I α).symm y)⟩).2 := by
   have hxd : (extChartAt I α).symm y ∈ (trivializationAt ℝ (DensityBundle I M) α).baseSet := by
     simpa [TauCeti.Density.trivializationAt_eq, ← extChartAt_source] using
@@ -428,6 +399,71 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
     DensityBundle.trivializationAt_apply_eq_abs_det_mul hα hβ,
     ← trivializationAt_scalarDensity_apply_one hβ, Trivialization.apply_mk_symm _ (hb β hβ)]
   simp
+
+/-! ### Restrictions of a preferred chart -/
+
+section ChartRestriction
+
+variable {α : M} (c : OpenPartialHomeomorph M E)
+  (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
+    (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
+  (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
+
+include hct
+
+/-- A chart whose source lies over the base set of the preferred frame of the dual-density bundle
+at `α` has its source in the chart source and in the base set of `W` at `α`. -/
+theorem source_subset_of_subset_baseSet :
+    c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
+  intro x hx
+  have h := hct hx
+  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt] at h
+  exact ⟨h.2, h.1⟩
+
+include hcα
+
+/-- A restriction of the preferred chart at `α` has the inverse of the preferred chart. -/
+theorem symm_eq_extChartAt_symm {y : E} (hy : y ∈ c.target) :
+    c.symm y = (extChartAt I α).symm y := by
+  have hx := c.map_target hy
+  have hxs : c.symm y ∈ (extChartAt I α).source := by
+    rw [extChartAt_source]
+    exact (source_subset_of_subset_baseSet c hct hx).1
+  rw [← c.right_inv hy, c.left_inv hx, hcα _ hx, (extChartAt I α).left_inv hxs]
+
+/-- The target of a restriction of the preferred chart at `α` lies where the readings at `α` are
+defined. -/
+theorem target_subset_inter_preimage_baseSet :
+    c.target ⊆ (extChartAt I α).target ∩
+      (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
+  intro y hy
+  have hx := c.map_target hy
+  have h := source_subset_of_subset_baseSet c hct hx
+  refine ⟨?_, by rw [mem_preimage, ← symm_eq_extChartAt_symm c hct hcα hy]; exact h.2⟩
+  rw [← c.right_inv hy, hcα _ hx]
+  exact (extChartAt I α).map_source (by rw [extChartAt_source]; exact h.1)
+
+variable [MeasurableSpace E] [BorelSpace E] {u : (x : M) → W x} in
+/-- The reading at `α` of a locally integrable section is locally integrable on the target of a
+restriction of the preferred chart at `α`. -/
+theorem LocallyIntegrableSection.locallyIntegrableOn_target
+    (hu : LocallyIntegrableSection I G u) :
+    LocallyIntegrableOn (FirstJetBundle.localRep I G u α) c.target (Module.finBasis ℝ E).addHaar :=
+  (hu.locallyIntegrableOn α).mono_set (target_subset_inter_preimage_baseSet c hct hcα)
+
+end ChartRestriction
+
+end PreferredFrames
+
+/-! ### Pairing sections with dual-density tests -/
+
+variable [IsManifold I ∞ M]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
+  [FiberBundle G W] [VectorBundle ℝ G W]
+
+local notation "𝒯" => trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x)
 
 /-- The density paired from a test and a section vanishes where the test does. -/
 private theorem tsupport_pairing_subset
@@ -491,66 +527,6 @@ private def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u
     rw [h, integralDensity_smul, smul_eq_mul, RingHom.id_apply]
 
 end Pairing
-
-/-! ### Restrictions of a preferred chart -/
-
-section ChartRestriction
-
-variable [MeasurableSpace E] [BorelSpace E] {u : (x : M) → W x} {α : M}
-  (c : OpenPartialHomeomorph M E)
-  (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
-    (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
-  (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
-
-include hct
-
-section ChartDomain
-
-omit [MeasurableSpace E] [BorelSpace E]
-
-/-- A chart whose source lies over the base set of the preferred frame of the dual-density bundle
-at `α` has its source in the chart source and in the base set of `W` at `α`. -/
-theorem source_subset_of_subset_baseSet :
-    c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
-  intro x hx
-  have h := hct hx
-  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt] at h
-  exact ⟨h.2, h.1⟩
-
-include hcα
-
-/-- A restriction of the preferred chart at `α` has the inverse of the preferred chart. -/
-theorem symm_eq_extChartAt_symm {y : E} (hy : y ∈ c.target) :
-    c.symm y = (extChartAt I α).symm y := by
-  have hx := c.map_target hy
-  have hxs : c.symm y ∈ (extChartAt I α).source := by
-    rw [extChartAt_source]
-    exact (source_subset_of_subset_baseSet c hct hx).1
-  rw [← c.right_inv hy, c.left_inv hx, hcα _ hx, (extChartAt I α).left_inv hxs]
-
-/-- The target of a restriction of the preferred chart at `α` lies where the readings at `α` are
-defined. -/
-theorem target_subset_inter_preimage_baseSet :
-    c.target ⊆ (extChartAt I α).target ∩
-      (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
-  intro y hy
-  have hx := c.map_target hy
-  have h := source_subset_of_subset_baseSet c hct hx
-  refine ⟨?_, by rw [mem_preimage, ← symm_eq_extChartAt_symm c hct hcα hy]; exact h.2⟩
-  rw [← c.right_inv hy, hcα _ hx]
-  exact (extChartAt I α).map_source (by rw [extChartAt_source]; exact h.1)
-
-end ChartDomain
-
-include hcα in
-/-- The reading at `α` of a locally integrable section is locally integrable on the target of a
-restriction of the preferred chart at `α`. -/
-theorem LocallyIntegrableSection.locallyIntegrableOn_target
-    (hu : LocallyIntegrableSection I G u) :
-    LocallyIntegrableOn (FirstJetBundle.localRep I G u α) c.target (Module.finBasis ℝ E).addHaar :=
-  (hu.locallyIntegrableOn α).mono_set (target_subset_inter_preimage_baseSet c hct hcα)
-
-end ChartRestriction
 
 variable [T2Space M] [I.Boundaryless] [SigmaCompactSpace M] in
 /-- Chart cutoffs along the preferred charts restricted to the base sets of the preferred
@@ -723,7 +699,7 @@ bundle analogue of Mathlib's `Distribution.ofFun`, and follows its convention of
 the input is not locally integrable. -/
 def ofSection (u : (x : M) → W x) : BundleDistribution I M G W :=
   if hu : LocallyIntegrableSection I G u then
-    { ofSectionₗ hu with cont := continuous_ofSectionₗ hu }
+    show BundleDistribution I M G W from { ofSectionₗ hu with cont := continuous_ofSectionₗ hu }
   else 0
 
 /-- A locally integrable section acts on a dual-density test by integrating the paired
@@ -731,7 +707,8 @@ density. -/
 theorem ofSection_apply (hu : LocallyIntegrableSection I G u)
     (φ : DualDensityTest I M G W) :
     ofSection I G u φ = integralDensity fun x ↦ φ x (u x) := by
-  erw [ofSection, dite_eq_left hu]
+  rw [ofSection, dite_eq_left hu]
+  -- The continuous linear map in the integrable branch applies `ofSectionₗ hu` to the test.
   rfl
 
 /-- The distributional section of a section that is not locally integrable is zero. -/
