@@ -18,7 +18,9 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 Let `(L, W) / (K, V)` be an extension of valued fields, `W.comap (algebraMap K L) = V`, in which
 `V` and `W` are p-valuations of the same p-rank `d`. Then `V / pV` embeds into `W / pW`, and both
 have `p ^ d` elements, so every element of `W` is congruent modulo `p` to an element of `V`, and
-by induction modulo every power `p ^ m`.
+by induction modulo every power `p ^ m`. Conversely, if `V` is a p-valuation of p-rank `d` and
+every element of `W` is congruent modulo `p` to an element of `V`, the embedding is onto, so `W`
+is a p-valuation of p-rank `d` as well.
 
 When `W` is moreover henselian, Hensel's lemma makes every element of `1 + n² 𝔪_W` an `n`-th
 power (`TauCeti.HenselianRing.exists_pow_eq_one_add_sq_mul_of_mem`). Write `n = p ^ k n'` with
@@ -35,6 +37,9 @@ extensions, is built from.
 * `TauCeti.IsPValuation.exists_eq_algebraMap_add_pow_mul_of_comap_eq`: if `V` and `W` have the
   same p-rank, every element of `W` is congruent to an element of `V` modulo `p ^ m`, for every
   `m`.
+* `TauCeti.IsPValuation.of_comap_eq_of_forall_exists_eq_algebraMap_add_mul`: conversely, if every
+  element of `W` is congruent modulo `p` to an element of `V`, then `W` is a p-valuation of the
+  p-rank of `V`.
 * `TauCeti.IsPValuation.exists_eq_algebraMap_mul_pow_of_comap_eq`: if moreover `W` is henselian,
   every `b ∈ L` with `|b| = |c|` for some `c ∈ K` is `c' · uⁿ` with `c' ∈ K` and `|u| = 1`, for
   every `n ≠ 0`.
@@ -89,6 +94,30 @@ theorem exists_eq_algebraMap_add_pow_mul_of_comap_eq (hV : IsPValuation p d V)
     refine ⟨x + p ^ m * x', add_mem hx (mul_mem (pow_mem (natCast_mem _ _) _) hx'), z', hz', ?_⟩
     simp only [map_add, map_mul, map_pow, map_natCast]
     ring
+
+/-- **The same p-rank from approximation by a subfield.** Let `W` prolong `V` along `K → L`, with
+`V` a p-valuation of p-rank `d`. If every `y ∈ W` is `x + p z` with `x ∈ V` and `z ∈ W`, then `W`
+is a p-valuation of p-rank `d`: the embedding of `V / pV` into `W / pW` is onto. This is the
+converse of the case `m = 1` of
+`TauCeti.IsPValuation.exists_eq_algebraMap_add_pow_mul_of_comap_eq`. -/
+theorem of_comap_eq_of_forall_exists_eq_algebraMap_add_mul (hV : IsPValuation p d V)
+    (hVW : W.comap (algebraMap K L) = V)
+    (h : ∀ y ∈ W, ∃ x ∈ V, ∃ z ∈ W, y = algebraMap K L x + p * z) : IsPValuation p d W := by
+  subst hVW
+  have := hV.charZero
+  have hspan := W.comap_span_singleton_restrict (algebraMap K L) (p : W.comap (algebraMap K L))
+  rw [map_natCast] at hspan
+  refine ⟨hV.prime, (RingHom.charZero_iff (algebraMap K L).injective).mp this, hV.rank_pos, ?_⟩
+  rw [← hV.card_quotient]
+  refine (Nat.card_congr (Equiv.ofBijective _
+    ⟨Ideal.quotientMap_injective' (H := hspan.ge) hspan.le, fun q ↦ ?_⟩)).symm
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
+  obtain ⟨x, hx, z, hz, hyxz⟩ := h y y.property
+  refine ⟨Ideal.Quotient.mk _ ⟨x, hx⟩, ?_⟩
+  rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, Ideal.mem_span_singleton']
+  exact ⟨-⟨z, hz⟩, Subtype.ext (by
+    push_cast [RingHom.coe_restrict_apply]
+    linear_combination hyxz)⟩
 
 /-- **Radical factorization over a subfield of the same p-rank** (Prestel–Roquette, Lemma 3.6).
 Let `W` be henselian and prolong `V` along `K → L`, both p-valuations of p-rank `d`, and let
