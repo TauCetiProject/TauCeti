@@ -48,6 +48,17 @@ theorem euclideanQuadForm_def (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
     euclideanQuadForm A x = ⟪x, toEuclideanCLM (𝕜 := ℝ) A x⟫ :=
   (rfl)
 
+/-- Variance `euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2` of a real square
+matrix at a vector of Euclidean space. Evaluates the algebraic formula without normalizing `x`;
+its quantum-mechanical interpretation requires `x` to be a unit vector and `A` to be Hermitian. -/
+noncomputable def variance (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) : ℝ :=
+  euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2
+
+/-- `A.variance x = euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2`. -/
+theorem variance_def (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    variance A x = euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2 :=
+  (rfl)
+
 /-- The quadratic form of a matrix on coordinates. -/
 theorem euclideanQuadForm_eq_dotProduct (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
     euclideanQuadForm A x = x.ofLp ⬝ᵥ A *ᵥ x.ofLp :=

@@ -6,17 +6,13 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Normalize
+public import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 
 /-!
 # The finite open tight-binding chain: observables and fundamental mode
 
-This file defines the finite open tight-binding chain on `ℓ²(Fin N)` under `TauCeti.OpenChain`
-and matrix observable helpers under `Matrix`:
-- `Matrix.expectation` and `Matrix.variance` : quadratic-form expectation `A.expectation ψ` and
-  variance `A.variance ψ` on `EuclideanSpace ℝ (Fin N)`. Both evaluate the algebraic formulas
-  without normalizing `ψ`; their quantum-mechanical interpretation requires a unit vector `ψ` and
-  a Hermitian observable `A`.
+This file defines the finite open tight-binding chain on `ℓ²(Fin N)` under `TauCeti.OpenChain`:
 - `openChainAdj N` : the real adjacency matrix `A(P_N)` of the `N`-vertex path graph.
 - `openHamiltonian t N` : the tight-binding Hamiltonian `H = -t · A(P_N)`.
 - `positionOp a N` : the diagonal position observable `(X ψ)_i = a (i + 1) ψ_i`.
@@ -34,35 +30,6 @@ It proves symmetry (`IsHermitian`) of `openChainAdj`, `openHamiltonian`, and `po
 public section
 
 open Matrix Real
-open scoped InnerProductSpace
-
-namespace Matrix
-
-/-- Expectation value `⟪ψ, A.toEuclideanLin ψ⟫_ℝ` of an observable `A` in `ψ`.
-Evaluates the formula directly without normalizing `ψ`; its quantum-mechanical interpretation
-requires `ψ` to be a unit vector and `A` to be Hermitian. -/
-noncomputable def expectation {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
-    (ψ : EuclideanSpace ℝ (Fin N)) : ℝ :=
-  ⟪ψ, A.toEuclideanLin ψ⟫_ℝ
-
-/-- Variance `(A ^ 2).expectation ψ - (A.expectation ψ) ^ 2` of an observable `A` in `ψ`.
-Evaluates the displayed formula directly without normalizing `ψ`; its quantum-mechanical
-interpretation requires `ψ` to be a unit vector and `A` to be Hermitian. -/
-noncomputable def variance {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
-    (ψ : EuclideanSpace ℝ (Fin N)) : ℝ :=
-  (A ^ 2).expectation ψ - (A.expectation ψ) ^ 2
-
-/-- `A.expectation ψ = ⟪ψ, A.toEuclideanLin ψ⟫_ℝ`. -/
-theorem expectation_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) (ψ : EuclideanSpace ℝ (Fin N)) :
-    A.expectation ψ = ⟪ψ, A.toEuclideanLin ψ⟫_ℝ :=
-  (rfl)
-
-/-- `A.variance ψ = (A ^ 2).expectation ψ - (A.expectation ψ) ^ 2`. -/
-theorem variance_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) (ψ : EuclideanSpace ℝ (Fin N)) :
-    A.variance ψ = (A ^ 2).expectation ψ - (A.expectation ψ) ^ 2 :=
-  (rfl)
-
-end Matrix
 
 namespace TauCeti.OpenChain
 
