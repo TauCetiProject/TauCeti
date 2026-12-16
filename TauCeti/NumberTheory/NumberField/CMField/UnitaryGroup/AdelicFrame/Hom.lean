@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Kronecker
@@ -412,23 +413,13 @@ theorem rationalEmbedding_hom {k : unitaryGroupOf (S.hom T).gram} {γ : unitaryG
       GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ)) :
     (S.hom T).rationalEmbedding k =
       adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding γ, T.rationalEmbedding γ') := by
-  -- Entrywise maps commute with inverse transposes and Kronecker products;
-  -- `GeneralLinearGroup.map f` is `Units.map f.mapMatrix`, the form of
-  -- `GeneralLinearGroup.map_inverseTranspose` and `RingHom.map_kroneckerHom`. Both adele rings lie
-  -- in the universe of `E`; `type_of% E` fixes that universe, so `simp` can use these.
-  have h_map {B : type_of% E} [CommRing B] (f : E →+* B) (g : GL n E) :
-      GeneralLinearGroup.map f (GeneralLinearGroup.inverseTranspose g) =
-        GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map f g) :=
-    GeneralLinearGroup.map_inverseTranspose f g
-  have h_kron {B : type_of% E} [CommRing B] (f : E →+* B) (p : GL n' E × GL n E) :
-      GeneralLinearGroup.map f (GeneralLinearGroup.kroneckerHom p) =
-        GeneralLinearGroup.kroneckerHom
-          (GeneralLinearGroup.map f p.1, GeneralLinearGroup.map f p.2) :=
-    f.map_kroneckerHom p
+  -- `GeneralLinearGroup.map_eq_unitsMap` puts the entrywise maps in the `Units.map` form of
+  -- `GeneralLinearGroup.map_inverseTranspose` and `RingHom.map_kroneckerHom`.
   -- Both sides are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`.
   refine Subtype.ext (Prod.ext ?_ ?_) <;>
   simp only [coe_rationalEmbedding, frame_hom, hk, adelicUnitaryGroup.coe_onHom,
-    h_kron, h_map, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
+    GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
+    GeneralLinearGroup.map_inverseTranspose, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
 /-- The action `x ↦ h x g⁻¹` of rational points `g ∈ Γ_S` and `h ∈ Γ_T` is a rational point of
 `Hom(S, T)`. -/

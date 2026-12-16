@@ -78,6 +78,7 @@ variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
 /-- Entrywise application of a ring homomorphism commutes with Kronecker products of invertible
 matrices. -/
+@[simp]
 theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
     (g : GL m A × GL n A) :
     Units.map (MonoidHom.ofClass (f.mapMatrix (m := m × n))) (GeneralLinearGroup.kroneckerHom g) =
