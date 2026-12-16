@@ -31,10 +31,11 @@ commutative Hopf algebra `K` is induced by a morphism between `K` and
 (`CategoryTheory.NatTrans.homToCommHopfAlgCatOfCorepresentableBy`,
 `CategoryTheory.NatTrans.homFromCommHopfAlgCatOfCorepresentableBy`).
 
-The comultiplication, counit and antipode are never written down: the structure is Mathlib's
-`CategoryTheory.GrpObj.ofRepresentableBy` on the object `op T` of the cartesian monoidal category
-`(CommAlgCat R)ᵒᵖ`, carried across the equivalence `commHopfAlgCatEquivCogrpCommAlgCat` between
-commutative Hopf algebras and cogroup objects.
+The comultiplication, counit and antipode are never written down: the structure is the group
+object `CategoryTheory.Functor.grpObjOfCorepresentableBy` on the object `op T` of the cartesian
+monoidal category `(CommAlgCat R)ᵒᵖ`, an instance of Mathlib's
+`CategoryTheory.GrpObj.ofRepresentableBy`, carried across the equivalence
+`commHopfAlgCatEquivCogrpCommAlgCat` between commutative Hopf algebras and cogroup objects.
 
 ## Main declarations
 
@@ -74,13 +75,6 @@ universe u
 
 variable {R : Type u} [CommRing R] (F : CommAlgCat.{u} R ⥤ GrpCat.{u}) {T : CommAlgCat.{u} R}
   (e : (F ⋙ forget GrpCat.{u}).CorepresentableBy T)
-
-/-- The group object structure on `op T` in the opposite of the category of commutative
-`R`-algebras whose groups of points are the values of the group functor `F` corepresented by
-`T`. -/
-@[instance_reducible]
-noncomputable def Functor.grpObjOfCorepresentableBy : GrpObj (op T) :=
-  GrpObj.ofRepresentableBy (op T) (unopUnop (CommAlgCat.{u} R) ⋙ F) e.unopUnop
 
 /-- The commutative Hopf algebra of a group functor `F` on commutative `R`-algebras whose
 underlying set-valued functor is corepresented by `T`: the algebra `T`, with the Hopf algebra
