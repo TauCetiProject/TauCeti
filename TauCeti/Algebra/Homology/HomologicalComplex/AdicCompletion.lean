@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -91,15 +92,6 @@ theorem coe_homologyToLimReduction_apply (i : ι) (x : K.homology i) (n : ℕ) :
       (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom x :=
   (K.homologyReductionTower r i).coe_limLift_apply _ _ x n
 
-/-- Projecting the comparison to level `n` gives reduction modulo `r ^ n` on homology.
-For `simp`, this is already `ModuleTower.limπ_apply` followed by
-`coe_homologyToLimReduction_apply`. -/
-theorem limπ_homologyToLimReduction (i : ι) (n : ℕ) (x : K.homology i) :
-    (K.homologyReductionTower r i).limπ n (K.homologyToLimReduction r i x) =
-      (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom x :=
-  ((K.homologyReductionTower r i).limπ_apply n _).trans
-    (K.coe_homologyToLimReduction_apply r i x n)
-
 variable {r} (h : ∀ i, IsSMulRegular (K.X i) r)
 
 include h in
@@ -118,9 +110,9 @@ theorem ker_homologyMap_cokernel_π_smul_id (i : ι) :
   have he := ((K.shortExact_smul_id_cokernel h).homology_exact₂ i).moduleCat_range_eq_ker
   simp only [homologyMap_smul, homologyMap_id,
     ModuleCat.hom_smul, ModuleCat.hom_id] at he
-  rw [← he]
-  ext x
-  simp [Submodule.mem_smul_pointwise_iff_exists]
+  rw [← he, Submodule.pointwise_smul_def]
+  -- The linear map for the pointwise action is `r • LinearMap.id`.
+  exact (Submodule.map_top _).symm
 
 /-- The image of the Bockstein connecting map consists precisely of the `r`-torsion. -/
 theorem range_δ_smul_id_cokernel (i j : ι) (hij : c.Rel i j) :
@@ -165,8 +157,8 @@ theorem limπ_homologyToLimReduction_eq_iff_smodEq (i : ι) (n : ℕ) (u v : K.h
     (K.homologyReductionTower r i).limπ n (K.homologyToLimReduction r i u) =
       (K.homologyReductionTower r i).limπ n (K.homologyToLimReduction r i v) ↔
     u ≡ v [SMOD (Ideal.span {r} ^ n • ⊤ : Submodule R (K.homology i))] := by
-  rw [limπ_homologyToLimReduction, limπ_homologyToLimReduction, SModEq.sub_mem,
-    Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
+  simp only [ModuleTower.limπ_apply, coe_homologyToLimReduction_apply]
+  rw [SModEq.sub_mem, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
     ← K.ker_homologyMap_cokernel_π_smul_id (fun a ↦ (h a).pow n)]
   exact LinearMap.sub_mem_ker_iff.symm
 
@@ -205,7 +197,9 @@ theorem homologyToLimReduction_surjective
     have hx := K.δ_limπ_homologyReductionTower_eq_zero h hij hj x n
     have he := (K.shortExact_smul_id_cokernel fun a ↦ (h a).pow n).homology_exact₃ i j hij
     obtain ⟨z, hz⟩ := (ShortComplex.moduleCat_exact_iff _).mp he _ hx
-    exact ⟨z, (K.limπ_homologyToLimReduction r i n z).trans hz⟩
+    refine ⟨z, ?_⟩
+    rw [ModuleTower.limπ_apply, coe_homologyToLimReduction_apply]
+    exact hz
   choose z hz using hlift
   -- The kernel calculation makes these lifts Cauchy, regardless of the choices.
   have he := K.limπ_homologyToLimReduction_eq_iff_smodEq h i
@@ -222,18 +216,17 @@ reductions. Both hypotheses follow from termwise derived completeness by
 def adicCompletionHomologyEquiv (hi : IsPrecomplete (Ideal.span {r}) (K.homology i))
     (hj : Function.Injective (telescope (K.homology j) r)) :
     AdicCompletion (Ideal.span {r}) (K.homology i) ≃ₗ[R] (K.homologyReductionTower r i).lim :=
-  ((AdicCompletion.of _ _).quotKerEquivOfSurjective (AdicCompletion.of_surjective _ _)).symm.trans
-    ((Submodule.quotEquivOfEq _ _ (K.ker_homologyToLimReduction h i).symm).trans
-      ((K.homologyToLimReduction r i).quotKerEquivOfSurjective
-        (K.homologyToLimReduction_surjective h hij hi hj)))
+  LinearMap.equivOfSurjectiveOfKerEq (AdicCompletion.of _ _) (K.homologyToLimReduction r i)
+    (AdicCompletion.of_surjective _ _) (K.homologyToLimReduction_surjective h hij hi hj)
+    (K.ker_homologyToLimReduction h i).symm
 
 /-- The comparison sends an integral class to its family of reductions. -/
 @[simp]
 theorem adicCompletionHomologyEquiv_of (hi : IsPrecomplete (Ideal.span {r}) (K.homology i))
     (hj : Function.Injective (telescope (K.homology j) r)) (x : K.homology i) :
     K.adicCompletionHomologyEquiv h hij hi hj (AdicCompletion.of _ _ x) =
-      K.homologyToLimReduction r i x := by
-  simp [adicCompletionHomologyEquiv]
+      K.homologyToLimReduction r i x :=
+  LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ x
 
 include h hij in
 /-- **Integral control** (Pan, Lemma 4.4.4). If the inverse limit of the homology of the
