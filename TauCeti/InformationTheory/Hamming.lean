@@ -49,7 +49,8 @@ only depends on which coordinates vanish; this is how weight monomials `X^(n - w
 factor over the coordinates. For set indicators, weight is cardinality and distance is the
 cardinality of the symmetric difference; the restriction `(B : Set ι).indicator x` of a word to a
 finite set `B` has weight at most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so
-its weight is at most `1`.
+its weight is at most `1`. The words of weight `1` are the words `Pi.single i a` with `a ≠ 0`
+(`TauCeti.hammingNorm_eq_one_iff_exists_eq_single`).
 
 Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
 `∑ y, x ^ hammingDist y c = (1 + x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and for every
@@ -257,6 +258,25 @@ theorem hammingNorm_add_of_disjoint {x y : ι → A} (h : Disjoint (support x) (
   have := hammingNorm_add_add_ncard_inter_add_ncard_sdiff x y
   rw [h.inter_eq, hdiff, Set.ncard_empty] at this
   omega
+
+/-- A word of Hamming weight at most `t₁ + t₂` is the sum of a word of weight at most `t₁` and a
+word of weight at most `t₂`. -/
+theorem exists_add_eq_and_hammingNorm_le_of_hammingNorm_le_add {x : ι → A} {t₁ t₂ : ℕ}
+    (h : hammingNorm x ≤ t₁ + t₂) :
+    ∃ y z : ι → A, y + z = x ∧ hammingNorm y ≤ t₁ ∧ hammingNorm z ≤ t₂ := by
+  classical
+  -- `S` is the support of `x`, and `B ⊆ S` keeps `hammingNorm x - t₂ ≤ t₁` of its coordinates.
+  let S : Finset ι := {i | x i ≠ 0}
+  have hS : S.card = hammingNorm x := by rw [hammingNorm]
+  obtain ⟨B, hBS, hB⟩ := Finset.exists_subset_card_eq (s := S) (n := hammingNorm x - t₂) (by omega)
+  refine ⟨(B : Set ι).indicator x, ((S \ B : Finset ι) : Set ι).indicator x, ?_,
+    (hammingNorm_indicator_le B x).trans (by omega), (hammingNorm_indicator_le _ x).trans ?_⟩
+  · ext i
+    by_cases hi : i ∈ B
+    · simp [hi]
+    · by_cases hx : x i = 0 <;> simp [hi, hx, S]
+  · rw [Finset.card_sdiff_of_subset hBS]
+    omega
 
 end AddZeroClass
 
@@ -596,6 +616,16 @@ theorem hammingDist_eq_one_iff {x y : ∀ i, β i} :
   · simp
   · rw [Function.update_of_ne hj]
     exact (not_not.1 fun hne ↦ hj (huniq j hne)).symm
+
+/-- A word has Hamming weight `1` exactly when it is `Pi.single i a` for a coordinate `i` and a
+nonzero letter `a`. -/
+theorem hammingNorm_eq_one_iff_exists_eq_single [∀ i, Zero (β i)] {x : ∀ i, β i} :
+    hammingNorm x = 1 ↔ ∃ i, ∃ a : β i, a ≠ 0 ∧ x = Pi.single i a := by
+  -- `Pi.single i a` is `Function.update 0 i a` by definition. Mathlib has no lemma for this.
+  have hs (i : ι) (a : β i) : Pi.single i a = Function.update (0 : ∀ i, β i) i a := rfl
+  rw [← hammingDist_zero_left, hammingDist_eq_one_iff]
+  exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨i, x i, hi.symm, by rw [hs]; exact hx⟩,
+    fun ⟨i, a, ha, hx⟩ ↦ ⟨i, by simp [hx, ha.symm], by rw [hx, Pi.single_eq_same, hs]⟩⟩
 
 omit [DecidableEq ι] in
 /-- Two words that agree off one coordinate are at Hamming distance at most `1`. -/

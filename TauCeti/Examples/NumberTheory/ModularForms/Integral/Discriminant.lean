@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
-public import TauCeti.NumberTheory.ModularForms.DedekindEta.Nebentypus
+public import TauCeti.Examples.NumberTheory.ModularForms.Integral.EtaTwentyThree
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
-import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
@@ -19,7 +15,7 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 The eta product `f = η(z) η(23z)` is a cusp form of weight one on `Γ₁(23)`. Its `q`-expansion is
 `q ∏ₙ (1 - qⁿ)(1 - q²³ⁿ) = q - q² - q³ + ⋯`, the pentagonal series times its `q²³`-expansion
-(`TauCeti.ModularForm.qExpansion_etaQuotient_prime`).
+(`TauCeti.Examples.EtaTwentyThree.qExpansion_etaTwentyThree`).
 Multiplying by `Δ = q - 24q² + 252q³ + ⋯` gives the form `f Δ = q² - 25q³ + ⋯` of weight `13`.
 Multiplying back by `Δ⁻¹ = q⁻¹ (1 + 24q + ⋯)` recovers `a₁ = b₂ = 1` and
 `a₂ = b₃ + 24 b₂ = -1` from the coefficients `bₙ` of `f Δ`: integral combinations, so the
@@ -33,50 +29,6 @@ open Matrix.SpecialLinearGroup TauCeti TauCeti.ModularForm
 open scoped MatrixGroups Real
 
 namespace TauCeti.Examples.EtaTwentyThree
-
-/-- The exponents of `η(z) η(23z)` sum to twice the weight `1`. -/
-theorem sum_exponents : ∑ δ ∈ Nat.divisors 23, (fun _ ↦ (1 : ℤ)) δ = 2 * 1 := by
-  simp [(by decide : Nat.Prime 23).divisors]
-
-/-- The order condition at `∞`: `24 ∣ 1 + 23`. -/
-theorem dvd_sum_divisor_mul_exponents :
-    (24 : ℤ) ∣ ∑ δ ∈ Nat.divisors 23, (δ : ℤ) * (fun _ ↦ (1 : ℤ)) δ := by
-  simp [(by decide : Nat.Prime 23).divisors]
-
-/-- The order condition at `0`: `24 ∣ 23 + 1`. -/
-theorem dvd_sum_codivisor_mul_exponents :
-    (24 : ℤ) ∣ ∑ δ ∈ Nat.divisors 23, ((23 / δ : ℕ) : ℤ) * (fun _ ↦ (1 : ℤ)) δ := by
-  simp [(by decide : Nat.Prime 23).divisors]
-
-/-- `η(z) η(23z)` vanishes at every cusp. -/
-theorem etaQuotientOrder_pos :
-    ∀ d ∈ Nat.divisors 23, 0 < etaQuotientOrder 23 (fun _ ↦ 1) d := by
-  simp only [(by decide : Nat.Prime 23).divisors, Finset.mem_insert, Finset.mem_singleton,
-    etaQuotientOrder_def]
-  rintro d (rfl | rfl) <;> norm_num [Finset.sum_pair]
-
-/-- The eta product `η(z) η(23z)`, a cusp form of weight one on `Γ₁(23)`. -/
-noncomputable def etaTwentyThree : CuspForm ((Gamma1 23).map (mapGL ℝ)) 1 :=
-  etaQuotientCuspForm 23 (fun _ ↦ 1) 1 sum_exponents dvd_sum_divisor_mul_exponents
-    dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
-
-/-- The `q`-expansion of `η(z) η(23z)` is `q P(q) P(q²³)`, with `P` the pentagonal series. -/
-theorem qExpansion_etaTwentyThree :
-    qExpansion 1 etaTwentyThree =
-      X * (pentagonalSeries ℂ * expand 23 (by norm_num) (pentagonalSeries ℂ)) := by
-  rw [etaTwentyThree, coe_etaQuotientCuspForm, qExpansion_etaQuotient_prime
-    (by decide : Nat.Prime 23) (r := fun _ ↦ 1) (a := 1) (b := 1) (m := 1) rfl rfl (by norm_num)]
-  simp only [pow_one]
-
-/-- `η(z) η(23z) = q - q² - q³ + ⋯`. -/
-theorem qExpansion_etaTwentyThree_coeff :
-    (qExpansion 1 etaTwentyThree).coeff 0 = 0 ∧ (qExpansion 1 etaTwentyThree).coeff 1 = 1 ∧
-      (qExpansion 1 etaTwentyThree).coeff 2 = -1 ∧ (qExpansion 1 etaTwentyThree).coeff 3 = -1 := by
-  have h2 : coeff 2 (pentagonalSeries ℂ) = -1 := by
-    simpa [(by norm_num [pentagonal_def] : pentagonal (-1) = 2)] using
-      coeff_pentagonalSeries_pentagonal ℂ (-1)
-  simp [qExpansion_etaTwentyThree, coeff_mul, Finset.Nat.sum_antidiagonal_succ, coeff_expand,
-    coeff_X, h2]
 
 /-- `f Δ`, a modular form of weight `13` on `Γ₁(23)`. -/
 noncomputable abbrev etaTwentyThreeMulDiscriminant : ModularForm ((Gamma1 23).map (mapGL ℝ)) 13 :=
@@ -92,12 +44,9 @@ theorem qExpansion_etaTwentyThreeMulDiscriminant :
         one_mem_strictPeriods_SL
   have hcoe : ⇑(CuspForm.toModularFormₗ etaTwentyThree) = ⇑etaTwentyThree :=
     funext (CuspForm.toModularFormₗ_apply _)
-  have hf : AnalyticAt ℂ (cuspFunction 1 etaTwentyThree) 0 := by
-    rw [etaTwentyThree, coe_etaQuotientCuspForm]
-    exact analyticAt_cuspFunction_etaQuotient_prime (by decide : Nat.Prime 23)
-      (r := fun _ ↦ 1) (a := 1) (b := 1) (m := 1) rfl rfl (by norm_num)
   rw [coe_mulDiscriminant, hcoe]
-  exact qExpansion_mul hf hΔ
+  exact qExpansion_mul (ModularFormClass.analyticAt_cuspFunction_zero etaTwentyThree one_pos
+    (one_mem_strictPeriods_Gamma1_map 23)) hΔ
 
 /-- `f Δ = q² - 25q³ + ⋯`. -/
 theorem qExpansion_etaTwentyThreeMulDiscriminant_coeff :

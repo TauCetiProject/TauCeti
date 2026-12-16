@@ -183,18 +183,28 @@ instance (m : ℕ) : Module.Finite K (algebraicFunctionsDegreeLE K G m) := by
   unfold algebraicFunctionsDegreeLE
   infer_instance
 
+/-- The matrix entries of a subgroup element in the coefficient ring. -/
+noncomputable def entryCoord (g : G) : n × n → K :=
+  fun ij ↦ ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).mapMatrix
+    (g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2
+
+omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
+@[simp] theorem entryCoord_apply (g : G) (ij : n × n) :
+    entryCoord K G g ij =
+      algebraMap ℚ_[p] K ((g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 : ℚ_[p]) := by
+  simp [entryCoord, RingHom.mapMatrix_apply]
+
 /-- Restriction to a matrix subgroup is the bounded-degree coordinate space pulled
 back along the inclusion of continuous functions into all functions. -/
 theorem algebraicFunctionsDegreeLE_eq_comap (m : ℕ) :
     algebraicFunctionsDegreeLE K G m =
-      (polynomialsDegLEVia (fun (g : G) (ij : n × n) ↦
-        algebraMap ℚ_[p] K ((g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 : ℚ_[p])) m).comap
-          (FunLike.coeLinearMap K C(G, K)) := by
+      (polynomialsDegLEVia (entryCoord K G) m).comap (FunLike.coeLinearMap K C(G, K)) := by
   ext f
   rw [Submodule.mem_comap, mem_polynomialsDegLEVia_iff]
   simp only [algebraicFunctionsDegreeLE, Submodule.mem_map, mem_restrictTotalDegree,
-    AlgHom.toLinearMap_apply, ContinuousMap.ext_iff, polynomialRestriction_apply,
+    AlgHom.toLinearMap_apply, ContinuousMap.ext_iff, polynomialRestriction_apply_eq_eval_mapMatrix,
     FunLike.coeLinearMap_apply]
+  rfl
 
 /-- A continuous function lies in `C^alg_{≤m}` exactly when it is the restriction of a
 polynomial of total degree at most `m`. -/
@@ -202,7 +212,9 @@ theorem mem_algebraicFunctionsDegreeLE_iff {m : ℕ} {f : C(G, K)} :
     f ∈ algebraicFunctionsDegreeLE K G m ↔
       ∃ P : MvPolynomial (n × n) K, P.totalDegree ≤ m ∧ polynomialRestriction K G P = f := by
   rw [algebraicFunctionsDegreeLE_eq_comap, Submodule.mem_comap, mem_polynomialsDegLEVia_iff]
-  simp only [ContinuousMap.ext_iff, polynomialRestriction_apply, FunLike.coeLinearMap_apply]
+  simp only [ContinuousMap.ext_iff, polynomialRestriction_apply_eq_eval_mapMatrix,
+    FunLike.coeLinearMap_apply]
+  rfl
 
 /-- The degree filtration is increasing. -/
 theorem algebraicFunctionsDegreeLE_mono : Monotone (algebraicFunctionsDegreeLE K G) :=
@@ -236,24 +248,18 @@ theorem comp_mul_mul_mem_algebraicFunctionsDegreeLE (g₁ g₂ : G) {m : ℕ} {f
   rw [algebraicFunctionsDegreeLE_eq_comap, Submodule.mem_comap] at hf ⊢
   let ι : ℤ_[p] →+* K := (algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom
   let A (g : G) : Matrix n n K := ι.mapMatrix (g : SpecialLinearGroup n ℤ_[p])
-  let c (g : G) (ij : n × n) := A g ij.1 ij.2
   have hlin (ij : n × n) :
-      (fun g ↦ c (g₁ * g * g₂) ij) ∈ polynomialsDegLEVia c 1 := by
+      (fun g ↦ entryCoord K G (g₁ * g * g₂) ij) ∈ polynomialsDegLEVia (entryCoord K G) 1 := by
     refine mem_polynomialsDegLEVia_iff.mpr
       ⟨mvPolynomialSubst (A g₁) (A g₂) (X ij), ?_, fun g ↦ ?_⟩
     · rw [mvPolynomialSubst_X]
       exact (isHomogeneous_map_mul_mvPolynomialX_mul_map_apply _ _ _ _).totalDegree_le
     · have hm : (A g₁).map (algebraMap K K) * A g * (A g₂).map (algebraMap K K) =
           A (g₁ * g * g₂) := by simp [A, Matrix.map_id]
-      simp only [c, ← aeval_eq_eval, aeval_mvPolynomialSubst, hm, aeval_X]
-  have hc : c = fun (g : G) (ij : n × n) ↦
-      algebraMap ℚ_[p] K ((g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 : ℚ_[p]) := by
-    funext g ij
-    simp [c, A, ι, RingHom.mapMatrix_apply]
-  rw [hc] at hlin
-  have h := comp_mem_polynomialsDegLEVia hf (fun g ↦ g₁ * g * g₂) hlin
-  rw [Nat.mul_one] at h
-  exact h
+      unfold entryCoord
+      simp only [← aeval_eq_eval, aeval_mvPolynomialSubst, aeval_X]
+      exact congrArg (fun M : Matrix n n K ↦ M ij.1 ij.2) hm
+  simpa using comp_mem_polynomialsDegLEVia hf (fun g ↦ g₁ * g * g₂) hlin
 
 /-- `C^alg(G, K)` is stable under the two-sided translation action of `G × G`. -/
 theorem comp_mul_mul_mem_algebraicFunctions (g₁ g₂ : G) {f : C(G, K)}

@@ -35,7 +35,8 @@ coefficient is.
 
 For a ring homomorphism `f : R →+* S` with finitely generated kernel, the kernel of the induced
 map `R⟦X⟧ →+* S⟦X⟧` is the extension of `ker f` along the constant embedding `C`. This is the
-one-variable form of `MvPowerSeries.ker_map_of_fg`.
+one-variable form of `MvPowerSeries.ker_map_of_fg`. When `ker f = (u)` is principal, the kernel
+of the induced map is the principal ideal `(C u)`.
 
 Applied to the quotient map `R → R ⧸ (r)`, whose kernel is principal, this identifies
 `R⟦X⟧ ⧸ (r)` with `(R ⧸ (r))⟦X⟧`. Hence a constant series `C r` is a prime element of `R⟦X⟧`
@@ -67,6 +68,7 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
+* `PowerSeries.ker_map_of_ker_eq_span_singleton`: `ker (map f) = (C u)` when `ker f = (u)`.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
   ideal `I`, the series in `I.map C` are those with all coefficients in `I`, and `I.map C` is prime
   when `I` is.
@@ -211,6 +213,13 @@ theorem ker_map_of_fg (f : R →+* S) (hf : (RingHom.ker f).FG) :
   -- `PowerSeries.map` is `MvPowerSeries.map` over `Unit`, and `C` is `MvPowerSeries.C`.
   rw [map, MvPowerSeries.ker_map_of_fg _ hf]
   rfl
+
+/-- If `f : R →+* S` has principal kernel `(u)`, the kernel of the coefficientwise map
+`R⟦X⟧ →+* S⟦X⟧` is the principal ideal `(C u)`: a series reduces to zero exactly when it is a
+multiple of `u`. -/
+theorem ker_map_of_ker_eq_span_singleton {f : R →+* S} {u : R}
+    (h : RingHom.ker f = Ideal.span {u}) : RingHom.ker (map f) = Ideal.span {C u} := by
+  rw [ker_map_of_fg f (h ▸ Submodule.fg_span_singleton u), h, Ideal.map_span, Set.image_singleton]
 
 /-- For a finitely generated ideal `I`, a power series lies in the extension `I.map C` iff all of
 its coefficients lie in `I`. -/

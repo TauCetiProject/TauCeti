@@ -99,7 +99,7 @@ private lemma staircaseSimplex_prism_last {n : ℕ} (r : Fin (n + 1)) (π : Perm
       StdSimplex.weights_single, Finsupp.single_apply]
     -- The two local affine coordinates have reduced to weights of their vertex values;
     -- the remaining reduction identifies the real `0` and `1` literals in those weights.
-    change (if (r : ℕ) < (k : ℕ) then (1 : ℝ) else 0) = if f k = 1 then 1 else 0
+    change (if (r : ℕ) < (k : ℕ) then (1 : ℝ) else 0) = if 1 = f k then 1 else 0
     have hf : f k = if (r : ℕ) < (k : ℕ) then 1 else 0 := by
       dsimp only [f]
       refine (SSet.stdSimplex.objMk₁_apply.{0} _ _).trans ?_

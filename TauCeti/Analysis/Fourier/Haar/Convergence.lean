@@ -15,7 +15,7 @@ import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 Replace every cancellative Haar function by a bounded real combination of its descendants at
 one fixed depth. On a Banach space with finite upper and lower real-sign randomized
 martingale bounds, this series converges unconditionally in Bochner `Lᵖ` for finite `p ≥ 1`.
-Its sum on a mean-zero input has norm at most the product of those bounds times the input
+Its sum has norm at most the product of those bounds times the input
 norm, independently of the depth. The coefficients can vary between parent cells.
 
 Depth zero includes the even Haar generator and depth one includes Petermichl's odd
@@ -175,11 +175,11 @@ theorem summable_haarBlockShiftTermLp_haarCoeff (ha : ∀ j, 0 < j → |a j| ≤
     _ < ((A * B : ℝ≥0) + 1) * (ε / ((A * B : ℝ≥0) + 1)) := by gcongr; exact hs t ht
     _ = ε := mul_div_cancel₀ _ (by positivity)
 
-/-- The unconditionally convergent block shift of a mean-zero input has norm bounded
+/-- The unconditionally convergent block shift of an arbitrary input has norm bounded
 by the product of the lower and upper real-sign randomized martingale bounds. -/
 theorem norm_tsum_haarBlockShiftTermLp_haarCoeff_le (ha : ∀ j, 0 < j → |a j| ≤ 1)
     (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
-    (hp : p ≠ ∞) (f : Lp E p (volume : Measure I)) (hf : ∫ x, f x = 0) :
+    (hp : p ≠ ∞) (f : Lp E p (volume : Measure I)) :
     ‖∑' n, haarBlockShiftTermLp p r a n (haarCoeff f (n + 1))‖ ≤
       (A * B : ℝ≥0) * ‖f‖ := by
   have ht := (summable_haarBlockShiftTermLp_haarCoeff (r := r) ha hA hB hp f)
@@ -188,7 +188,7 @@ theorem norm_tsum_haarBlockShiftTermLp_haarCoeff_le (ha : ∀ j, 0 < j → |a j|
   apply Eventually.of_forall
   intro N
   have hb := eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le (r := r) ha
-    hA hB Fact.out hp (Lp.memLp f) hf N
+    hA hB Fact.out hp (Lp.memLp f) N
   have hsum (x : I) := Fin.sum_univ_eq_sum_range (fun n : ℕ ↦
     haarBlockGenerator r a n x • haarCoeff f (n + 1)) N
   simp_rw [hsum] at hb

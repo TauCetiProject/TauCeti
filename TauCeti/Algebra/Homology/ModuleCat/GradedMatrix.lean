@@ -332,7 +332,7 @@ theorem toMatrix_gradedMatrixComplex_d_reindex_eq_unitsSMul {e' : ι → A} {D' 
   rw [toMatrix_gradedMatrixComplex_d_reindex_apply (e := e') (κ := κ)
     fun a ↦ (Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (σ a), LinearMap.toMatrix_apply]
   simp only [Basis.unitsSMul_apply, Basis.repr_unitsSMul, Units.smul_def, map_smul,
-    Finsupp.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   rw [← LinearMap.toMatrix_apply, toMatrix_gradedMatrixComplex_d_reindex_apply σ, hu]
   simp only [Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply_coe]
   ring

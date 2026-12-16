@@ -231,7 +231,7 @@ theorem mul_div_mem_cyclicDistanceCutTimes {L : ℝ≥0} {δ : Fin (m + 1) → �
     exact_mod_cast hab
   · rw [← NNReal.coe_le_coe]
     push_cast
-    exact mul_le_of_le_one_right L.property ((div_le_one hm).2 (by linarith))
+    exact mul_le_of_le_one_right L.val_nonneg ((div_le_one hm).2 (by linarith))
   · convert hgap 0 using 1
     push_cast [Fin.val_zero, Fin.val_last]
     field_simp
