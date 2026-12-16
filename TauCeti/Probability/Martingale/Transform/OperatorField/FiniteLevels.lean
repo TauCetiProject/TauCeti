@@ -16,8 +16,8 @@ are each generated up to null sets by finitely many disjoint cells, for instance
 levels (`TauCeti.DyadicLevel`), an operator-valued martingale transform admits
 coefficients that are strongly predictable in operator norm.
 The new coefficients retain the separate orbitwise bounds of the original coefficients
-and preserve every truncation through the horizon for every almost everywhere strongly
-measurable process.
+and preserve every truncation through the horizon for every process whose levels up to the
+truncation time are almost everywhere strongly measurable.
 In particular the Banach adjoints of the new coefficients are strongly predictable,
 even when the original coefficients are only predictable on each fixed vector.
 
@@ -57,8 +57,8 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 for a finite measure, replace orbitwise predictable coefficients by
 operator-norm predictable coefficients with predictable Banach adjoints. The original
 bounds hold everywhere for the replacements, and every truncation through the horizon
-is unchanged almost everywhere for every process with almost everywhere strongly
-measurable levels in the window. No completeness of the input fibre or measurability
+is unchanged almost everywhere for every process whose levels up to the truncation time
+are almost everywhere strongly measurable. No completeness of the input fibre or measurability
 of the original adjoints is required. -/
 theorem exists_predictable_adjoint_coefficients [IsFiniteMeasure μ]
     (hinit : ∃ (n : ℕ) (D : Fin n → Set Ω), (∀ i, MeasurableSet[F a] (D i)) ∧
@@ -82,10 +82,9 @@ theorem exists_predictable_adjoint_coefficients [IsFiniteMeasure μ]
       (∀ j ∈ Ioc a b, StronglyMeasurable[F (j - 1)]
         (fun ω ↦ (ContinuousLinearMap.precomp 𝕜 (v' j ω) :
           StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 E))) ∧
-      ∀ f : ℤ → Ω → E, AEStronglyMeasurable (f a) μ →
-        (∀ j ∈ Ioc a b, AEStronglyMeasurable (f j) μ) →
-        ∀ n ≤ b, martingaleTransform z' v' a f n =ᵐ[μ]
-          martingaleTransform z v a f n := by
+      ∀ f : ℤ → Ω → E, AEStronglyMeasurable (f a) μ → ∀ n ≤ b,
+        (∀ j ∈ Ioc a n, AEStronglyMeasurable (f j) μ) →
+        martingaleTransform z' v' a f n =ᵐ[μ] martingaleTransform z v a f n := by
   classical
   -- Apply the existing cell-average construction at each conditioning level.
   have hav {c : MeasurableSpace Ω} (hc : c ≤ m) (hgen : ∃ (n : ℕ) (D : Fin n → Set Ω),
@@ -118,9 +117,9 @@ theorem exists_predictable_adjoint_coefficients [IsFiniteMeasure μ]
   · intro j hj
     exact (ContinuousLinearMap.compL 𝕜 E Y 𝕜).flip.continuous.comp_stronglyMeasurable
       ((hv' j hj).symm ▸ hw ⟨j, hj⟩)
-  · intro f hfa hf n hn
+  · intro f hfa n hn hf
     have hsub : Ioc a n ⊆ Ioc a b := Ioc_subset_Ioc_right hn
-    exact martingaleTransform_ae_eq hfa (fun j hj ↦ hf j (hsub hj)) hz'eq fun j hj x ↦ by
+    exact martingaleTransform_ae_eq hfa hf hz'eq fun j hj x ↦ by
       simpa only [hv' j (hsub hj)] using hweq ⟨j, hsub hj⟩ x
 
 end TauCeti
