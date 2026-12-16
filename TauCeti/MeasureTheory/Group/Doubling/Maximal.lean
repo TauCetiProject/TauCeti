@@ -13,7 +13,7 @@ public import TauCeti.MeasureTheory.Group.Action
 
 We prove a weak-type maximal inequality for averages over a `DoublingFamily` under
 a measure-preserving action. The bound is uniform in the positive index.
-`Visits.lean` applies it to obtain uniform visit estimates.
+`UniformVisits.lean` applies it to obtain uniform visit estimates.
 -/
 
 public section
