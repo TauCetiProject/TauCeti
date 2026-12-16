@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
+public import TauCeti.MeasureTheory.Group.Convolution.Ordered
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Complex
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -19,8 +20,10 @@ import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Star.SkewAdjoint
 import TauCeti.Topology.Constructions.Pi
 
@@ -47,10 +50,14 @@ parametrization `TauCeti.floorHeisenbergParam` (`(v, r) ↦ ν_a(v, r i)`) and m
 This file proves two-sided translation invariance of `TauCeti.HermitianPlace.floorHeisenbergMeasure`
 (without assuming `IsUnit T`, for arbitrary finite `μ` on parametrized elements and for all elements
 of `TauCeti.floorUnipotent ϱ T a` when `μ = κ ⊕ Unit`, under `[ContinuousStar A] [PolishSpace A]`
-`[BorelSpace A]`), proves that elements of `H_{a+1}` commute with it under convolution when
-`μ = κ ⊕ Unit` and `IsUnit T` (under `[ContinuousStar A] [PolishSpace A] [BorelSpace A]`), and
-derives the corresponding results for `TauCeti.floorHeisenbergMeasure` over `ℂ` (together with
-inversion invariance and σ-finiteness).
+`[BorelSpace A]`), proves that elements of `H_{a+1}` with unitary determinant (in particular, all
+elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `μ = κ ⊕ Unit` (under
+`[ContinuousStar A] [PolishSpace A] [BorelSpace A]`), extends these to the indexed sequence
+`TauCeti.HermitianPlace.floorHeisenbergMeasureAt` and its ascending convolution
+`TauCeti.ascConv (P.floorHeisenbergMeasureAt ϱ hT) j` (`η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}`, supported on
+`𝒩_{<j}`, commuting with `H_j` for unitary determinant or `IsUnit T`, and two-sided
+`𝒩_{<j}`-invariant without `IsUnit T`), and derives the corresponding single-floor results for
+`TauCeti.floorHeisenbergMeasure` over `ℂ` (together with inversion invariance and σ-finiteness).
 
 ## Main definitions
 
@@ -58,6 +65,9 @@ inversion invariance and σ-finiteness).
   floor Heisenberg group at a place `P`.
 * `TauCeti.HermitianPlace.floorHeisenbergMeasure`: the pushforward of `volume.prod P.ν` under
   `TauCeti.HermitianPlace.floorHeisenbergParam`.
+* `TauCeti.HermitianPlace.floorHeisenbergMeasureAt`: the indexed sequence `η_l`, equal to
+  `P.floorHeisenbergMeasure hT ⟨l, hl⟩` for `l < ϱ` and `MeasureTheory.Measure.dirac 1` for
+  `l ≥ ϱ`.
 * `TauCeti.floorHeisenbergParam`: the real-coordinate parametrization `(v, r) ↦ ν_a(v, r i)` over
   `ℂ`.
 * `TauCeti.floorHeisenbergMeasure`: the pushforward of Lebesgue measure under
@@ -86,12 +96,31 @@ inversion invariance and σ-finiteness).
   `TauCeti.HermitianPlace.floorHeisenbergMeasure_compl_floorUnipotent`,
   `TauCeti.HermitianPlace.floorHeisenbergMeasure_mconv_dirac`,
   `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasure`,
+  `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasure_comm_of_det_mem_unitary`,
   `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasure_comm`: unfolding, s-finiteness and
   σ-finiteness, support on `TauCeti.floorUnipotent`, two-sided translation invariance without
   assuming `IsUnit T` (arbitrary `μ` for parametrized elements, `μ = κ ⊕ Unit` for
   `TauCeti.floorUnipotent`, under `[ContinuousStar A] [PolishSpace A] [BorelSpace A]`), and
-  `H_{a+1}`-conjugation commutation (for `μ = κ ⊕ Unit` and `IsUnit T`, under `[ContinuousStar A]`
-  `[PolishSpace A] [BorelSpace A]`) at a place `P`.
+  `H_{a+1}`-conjugation commutation for unitary determinant (in particular `IsUnit T`, for
+  `μ = κ ⊕ Unit`, under `[ContinuousStar A] [PolishSpace A] [BorelSpace A]`) at a place `P`.
+* `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_of_lt`,
+  `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_of_ge`,
+  `TauCeti.HermitianPlace.sFinite_floorHeisenbergMeasureAt`,
+  `TauCeti.HermitianPlace.sigmaFinite_floorHeisenbergMeasureAt`,
+  `TauCeti.HermitianPlace.ae_floorHeisenbergMeasureAt_mem_floorUnipotent`,
+  `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_mconv_dirac`,
+  `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasureAt`,
+  `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary`,
+  `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasureAt_comm`: indexed floor-measure API.
+* `TauCeti.HermitianPlace.ae_ascConv_floorHeisenbergMeasureAt_mem_unipotentBelow`,
+  `TauCeti.HermitianPlace.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary`,
+  `TauCeti.HermitianPlace.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm`,
+  `TauCeti.HermitianPlace.ascConv_floorHeisenbergMeasureAt_succ_comm`,
+  `TauCeti.HermitianPlace.ascConv_floorHeisenbergMeasureAt_mconv_dirac`,
+  `TauCeti.HermitianPlace.dirac_mconv_ascConv_floorHeisenbergMeasureAt`: support on `𝒩_{<j}`,
+  commutation with `H_j` (for unitary determinant or `IsUnit T`), factor commutation, and two-sided
+  `𝒩_{<j}` translation invariance (all without `IsUnit T`, except the `IsUnit T` wrapper for `H_j`
+  commutation) of the ascending convolution `η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}` at a Polish Borel place `P`.
 * `TauCeti.floorHeisenbergParam_def`, `TauCeti.floorHeisenbergParam_zero`,
   `TauCeti.floorHeisenbergParam_mul`, `TauCeti.floorHeisenbergParam_inv`,
   `TauCeti.floorHeisenbergParam_injective`, `TauCeti.floorHeisenbergParam_inj`,
@@ -119,9 +148,10 @@ The statements and proofs are adapted from [ShortProof], files
 `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean` (the `IsInvInvariant` instance for
 `complexPlace.heisenbergMeasure`) and `grh/src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean`
 (`New.Floors.FloorGroups.mul_heisenbergElem`, `New.Floors.heisenbergMeasure_mconv_dirac`,
-`New.Floors.dirac_mconv_heisenbergMeasure_comm`), generalized to an arbitrary Hermitian middle block
-`T` on `SplitIndex ϱ μ` (with `μ = κ ⊕ Unit` for `floorUnipotent` and `floorFixingSubgroup`, and
-`IsUnit T` for `H_{a+1}`-conjugation commutation).
+`New.Floors.dirac_mconv_heisenbergMeasure_comm`, `New.Floors.ae_ascConv_mem_unipotentBelow`,
+`New.Floors.ascConv_heisenbergMeasure_invariant`), generalized to an arbitrary Hermitian middle
+block `T` on `SplitIndex ϱ μ` (with `μ = κ ⊕ Unit` for `floorUnipotent` and `floorFixingSubgroup`,
+and without `IsUnit T` for ascending-convolution support and translation invariance).
 
 ## References
 
@@ -290,11 +320,14 @@ theorem floorHeisenbergMeasure_def (hT : T.IsHermitian) (a : Fin ϱ) :
     P.floorHeisenbergMeasure hT a = (volume.prod P.ν).map (P.floorHeisenbergParam hT a) := (rfl)
 
 /-- The floor Heisenberg measure at a place `P` is s-finite. -/
-instance sFinite_floorHeisenbergMeasure [SFinite P.ν] [SigmaFinite (volume : Measure A)]
+instance sFinite_floorHeisenbergMeasure [SigmaFinite (volume : Measure A)]
     (hT : T.IsHermitian) (a : Fin ϱ) :
     SFinite (P.floorHeisenbergMeasure hT a) := by
-  unfold floorHeisenbergMeasure
-  infer_instance
+  by_cases hν : SFinite P.ν
+  · unfold floorHeisenbergMeasure
+    infer_instance
+  · rw [floorHeisenbergMeasure, Measure.prod_eq_zero_of_not_sfinite hν, Measure.map_zero]
+    infer_instance
 
 /-- The floor Heisenberg measure at a Polish Borel place `P` is σ-finite. -/
 instance sigmaFinite_floorHeisenbergMeasure [ContinuousStar A] [PolishSpace A] [BorelSpace A]
@@ -349,6 +382,40 @@ theorem dirac_mconv_floorHeisenbergMeasure_param [ContinuousStar A] [PolishSpace
   simp only [P.floorHeisenbergParam_mul]
   congr 1
   exact Prod.ext (add_comm v q.1) (by rw [← add_assoc, add_comm β q.2])
+
+/-- The indexed sequence `η_l` of floor Heisenberg measures at a place `P`, equal to
+`P.floorHeisenbergMeasure hT ⟨l, hl⟩` for `l < ϱ` and `MeasureTheory.Measure.dirac 1` for
+`l ≥ ϱ`. -/
+noncomputable def floorHeisenbergMeasureAt (ϱ : ℕ) (hT : T.IsHermitian) (l : ℕ) :
+    Measure (unitaryGroupOf (splitGram ϱ T)) :=
+  if hl : l < ϱ then P.floorHeisenbergMeasure hT ⟨l, hl⟩ else dirac 1
+
+/-- For `l < ϱ`, `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` is the floor Heisenberg measure
+at floor `⟨l, hl⟩`. -/
+@[simp]
+theorem floorHeisenbergMeasureAt_of_lt (ϱ : ℕ) (hT : T.IsHermitian) {l : ℕ} (hl : l < ϱ) :
+    P.floorHeisenbergMeasureAt ϱ hT l = P.floorHeisenbergMeasure hT ⟨l, hl⟩ :=
+  dite_eq_left hl
+
+/-- For `ϱ ≤ l`, `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` is `dirac 1`. -/
+@[simp]
+theorem floorHeisenbergMeasureAt_of_ge (ϱ : ℕ) (hT : T.IsHermitian) {l : ℕ} (hl : ϱ ≤ l) :
+    P.floorHeisenbergMeasureAt ϱ hT l = dirac 1 :=
+  dite_eq_right (not_lt.mpr hl)
+
+/-- Each `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` is s-finite. -/
+instance sFinite_floorHeisenbergMeasureAt [SigmaFinite (volume : Measure A)]
+    (ϱ : ℕ) (hT : T.IsHermitian) (l : ℕ) :
+    SFinite (P.floorHeisenbergMeasureAt ϱ hT l) := by
+  unfold floorHeisenbergMeasureAt
+  split_ifs <;> infer_instance
+
+/-- Each `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` at a Polish Borel place is σ-finite. -/
+instance sigmaFinite_floorHeisenbergMeasureAt [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (ϱ : ℕ) (hT : T.IsHermitian) (l : ℕ) :
+    SigmaFinite (P.floorHeisenbergMeasureAt ϱ hT l) := by
+  unfold floorHeisenbergMeasureAt
+  split_ifs <;> infer_instance
 
 end Param
 
@@ -463,11 +530,12 @@ theorem mul_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ)
   congr 1
   exact floorHeisenbergElement_congr hT P.τ_add_star a _ _ _ _ hs_vec rfl
 
-/-- For invertible Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_{a+1}`, `dirac s` commutes with
-`TauCeti.HermitianPlace.floorHeisenbergMeasure hT a` under convolution. -/
-theorem dirac_mconv_floorHeisenbergMeasure_comm [ContinuousStar A] [PolishSpace A] [BorelSpace A]
-    (hT : T.IsHermitian) (hTu : IsUnit T) (a : Fin ϱ)
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T (a + 1)) :
+/-- For Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_{a+1}` with unitary determinant, `dirac s` commutes
+with `TauCeti.HermitianPlace.floorHeisenbergMeasure hT a` under convolution. -/
+theorem dirac_mconv_floorHeisenbergMeasure_comm_of_det_mem_unitary [ContinuousStar A]
+    [PolishSpace A] [BorelSpace A] (hT : T.IsHermitian) (a : Fin ϱ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T (a + 1))
+    (hsdet : (s : GL (BesselIndex ϱ κ) A).val.det ∈ unitary A) :
     dirac s ∗ₘ P.floorHeisenbergMeasure hT a = P.floorHeisenbergMeasure hT a ∗ₘ dirac s := by
   have : (volume : Measure A).IsAddHaarMeasure := P.isAddHaarMeasure_volume
   let M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A := (s : GL (BesselIndex ϱ κ) A)
@@ -477,8 +545,7 @@ theorem dirac_mconv_floorHeisenbergMeasure_comm [ContinuousStar A] [PolishSpace 
       fun k hk i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i k <|
         (splitFloor_lt_iff_besselFloor_lt (Nat.succ_le_of_lt a.isLt) k).1 <|
           not_le.1 fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
-  have hBunit : B.det ∈ unitary A :=
-    hdet ▸ det_mem_unitary_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hTu) s.property
+  have hBunit : B.det ∈ unitary A := hdet ▸ hsdet
   let u : Aˣ := Unitary.toUnits ⟨B.det, hBunit⟩
   have hmp : MeasurePreserving (B *ᵥ ·) volume volume := by
     refine ⟨(continuous_const.matrix_mulVec continuous_id).measurable, ?_⟩
@@ -497,6 +564,163 @@ theorem dirac_mconv_floorHeisenbergMeasure_comm [ContinuousStar A] [PolishSpace 
   rw [hcomm, ← Measure.map_map
     ((measurable_mul_const s).comp (P.continuous_floorHeisenbergParam hT a).measurable)
     hprod.measurable, hprod.map_eq]
+
+/-- For invertible Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_{a+1}`, `dirac s` commutes with
+`TauCeti.HermitianPlace.floorHeisenbergMeasure hT a` under convolution. -/
+theorem dirac_mconv_floorHeisenbergMeasure_comm [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (hT : T.IsHermitian) (hTu : IsUnit T) (a : Fin ϱ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T (a + 1)) :
+    dirac s ∗ₘ P.floorHeisenbergMeasure hT a = P.floorHeisenbergMeasure hT a ∗ₘ dirac s :=
+  P.dirac_mconv_floorHeisenbergMeasure_comm_of_det_mem_unitary hT a hs
+    (det_mem_unitary_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hTu) s.property)
+
+/-- Each `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` is supported on
+`TauCeti.floorUnipotent ϱ T l`. -/
+theorem ae_floorHeisenbergMeasureAt_mem_floorUnipotent [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (ϱ : ℕ) (hT : T.IsHermitian) (l : ℕ) :
+    ∀ᵐ u ∂P.floorHeisenbergMeasureAt ϱ hT l, u ∈ floorUnipotent ϱ T l := by
+  by_cases hl : l < ϱ
+  · rw [P.floorHeisenbergMeasureAt_of_lt ϱ hT hl]
+    exact P.ae_floorHeisenbergMeasure_mem_floorUnipotent hT ⟨l, hl⟩
+  · rw [P.floorHeisenbergMeasureAt_of_ge ϱ hT (not_lt.mp hl), ae_dirac_eq]
+    exact one_mem _
+
+/-- Right translation invariance of `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` under
+`TauCeti.floorUnipotent ϱ T l`. -/
+theorem floorHeisenbergMeasureAt_mconv_dirac [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (hT : T.IsHermitian) (l : ℕ) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorUnipotent ϱ T l) :
+    P.floorHeisenbergMeasureAt ϱ hT l ∗ₘ dirac s = P.floorHeisenbergMeasureAt ϱ hT l := by
+  by_cases hl : l < ϱ
+  · rw [P.floorHeisenbergMeasureAt_of_lt ϱ hT hl]
+    exact P.floorHeisenbergMeasure_mconv_dirac hT ⟨l, hl⟩ hs
+  · have h1 : s = 1 := Subgroup.mem_bot.1 (floorUnipotent_eq_bot (T := T) (not_lt.mp hl) ▸ hs)
+    rw [P.floorHeisenbergMeasureAt_of_ge ϱ hT (not_lt.mp hl), h1, mconv_dirac_one]
+
+/-- Left translation invariance of `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` under
+`TauCeti.floorUnipotent ϱ T l`. -/
+theorem dirac_mconv_floorHeisenbergMeasureAt [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (hT : T.IsHermitian) (l : ℕ) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorUnipotent ϱ T l) :
+    dirac s ∗ₘ P.floorHeisenbergMeasureAt ϱ hT l = P.floorHeisenbergMeasureAt ϱ hT l := by
+  by_cases hl : l < ϱ
+  · rw [P.floorHeisenbergMeasureAt_of_lt ϱ hT hl]
+    exact P.dirac_mconv_floorHeisenbergMeasure hT ⟨l, hl⟩ hs
+  · have h1 : s = 1 := Subgroup.mem_bot.1 (floorUnipotent_eq_bot (T := T) (not_lt.mp hl) ▸ hs)
+    rw [P.floorHeisenbergMeasureAt_of_ge ϱ hT (not_lt.mp hl), h1, dirac_one_mconv]
+
+/-- For Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_{l+1}` with unitary determinant, `dirac s` commutes
+with `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` under convolution. -/
+theorem dirac_mconv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary [ContinuousStar A]
+    [PolishSpace A] [BorelSpace A] (hT : T.IsHermitian) (l : ℕ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T (l + 1))
+    (hsdet : (s : GL (BesselIndex ϱ κ) A).val.det ∈ unitary A) :
+    dirac s ∗ₘ P.floorHeisenbergMeasureAt ϱ hT l =
+      P.floorHeisenbergMeasureAt ϱ hT l ∗ₘ dirac s := by
+  by_cases hl : l < ϱ
+  · rw [P.floorHeisenbergMeasureAt_of_lt ϱ hT hl]
+    exact P.dirac_mconv_floorHeisenbergMeasure_comm_of_det_mem_unitary hT ⟨l, hl⟩ hs hsdet
+  · rw [P.floorHeisenbergMeasureAt_of_ge ϱ hT (not_lt.mp hl), mconv_dirac_one, dirac_one_mconv]
+
+/-- For invertible Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_{l+1}`, `dirac s` commutes with
+`TauCeti.HermitianPlace.floorHeisenbergMeasureAt` under convolution. -/
+theorem dirac_mconv_floorHeisenbergMeasureAt_comm [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (hT : T.IsHermitian) (hTu : IsUnit T) (l : ℕ) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T (l + 1)) :
+    dirac s ∗ₘ P.floorHeisenbergMeasureAt ϱ hT l =
+      P.floorHeisenbergMeasureAt ϱ hT l ∗ₘ dirac s :=
+  P.dirac_mconv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary hT l hs
+    (det_mem_unitary_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hTu) s.property)
+
+/-- The ascending convolution `η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}` is supported on `𝒩_{<j}`. -/
+theorem ae_ascConv_floorHeisenbergMeasureAt_mem_unipotentBelow [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (ϱ : ℕ) (hT : T.IsHermitian) (j : ℕ) :
+    ∀ᵐ u ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j, u ∈ unipotentBelow ϱ T j := by
+  refine ae_mem_ascConv (Matrix.isClosed_unipotentBelow T j).measurableSet (one_mem _) ?_
+    fun l hl ↦ ?_
+  · rintro _ ⟨a, ha, b, hb, rfl⟩
+    exact mul_mem ha hb
+  · exact (P.ae_floorHeisenbergMeasureAt_mem_floorUnipotent ϱ hT l).mono fun u hu ↦
+      unipotentBelow_monotone (Nat.succ_le_of_lt hl) (mem_floorUnipotent.1 hu).2
+
+/-- For Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_j` with unitary determinant, `dirac s` commutes with
+the ascending convolution `η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}`. -/
+theorem dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary [ContinuousStar A]
+    [PolishSpace A] [BorelSpace A] (hT : T.IsHermitian) (j : ℕ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T j)
+    (hsdet : (s : GL (BesselIndex ϱ κ) A).val.det ∈ unitary A) :
+    dirac s ∗ₘ ascConv (P.floorHeisenbergMeasureAt ϱ hT) j =
+      ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∗ₘ dirac s :=
+  mconv_ascConv_comm (fun _ _ ↦ inferInstance) fun l hl ↦
+    P.dirac_mconv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary hT l
+      (floorFixingSubgroup_antitone (Nat.succ_le_of_lt hl) hs) hsdet
+
+/-- For invertible Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_j`, `dirac s` commutes with the ascending
+convolution `η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}`. -/
+theorem dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (hT : T.IsHermitian) (hTu : IsUnit T) (j : ℕ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T j) :
+    dirac s ∗ₘ ascConv (P.floorHeisenbergMeasureAt ϱ hT) j =
+      ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∗ₘ dirac s :=
+  P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary hT j hs
+    (det_mem_unitary_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hTu) s.property)
+
+/-- The last factor `η_j` of the ascending convolution
+`ascConv (P.floorHeisenbergMeasureAt ϱ hT) (j + 1)` commutes to the front. -/
+theorem ascConv_floorHeisenbergMeasureAt_succ_comm [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (ϱ : ℕ) (hT : T.IsHermitian) (j : ℕ) :
+    ascConv (P.floorHeisenbergMeasureAt ϱ hT) (j + 1) =
+      P.floorHeisenbergMeasureAt ϱ hT j ∗ₘ ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
+  rw [ascConv_succ]
+  refine (mconv_comm_of_ae_dirac_comm
+    ((P.ae_floorHeisenbergMeasureAt_mem_floorUnipotent ϱ hT j).mono fun x hx ↦
+      P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary hT j
+        (mem_floorUnipotent.1 hx).1 ?_)).symm
+  rw [det_eq_one_of_mem_besselU ϱ T (unipotentBelow_le_besselU _ (mem_floorUnipotent.1 hx).2)]
+  exact one_mem _
+
+private theorem ascConv_floorHeisenbergMeasureAt_invariant [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (hT : T.IsHermitian) (j : ℕ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T j) :
+    ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∗ₘ dirac s =
+      ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∧
+    dirac s ∗ₘ ascConv (P.floorHeisenbergMeasureAt ϱ hT) j =
+      ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
+  induction j generalizing s with
+  | zero =>
+    have h1 : s = 1 := Subgroup.mem_bot.1 (unipotentBelow_zero (ϱ := ϱ) (T := T) ▸ hs)
+    simp [h1]
+  | succ j ih =>
+    obtain ⟨x, ⟨hx_mem, rfl⟩, -⟩ := existsUnique_prod_ofFn_of_mem_unipotentBelow hT hs
+    rw [List.ofFn_succ', List.prod_concat, ← dirac_mconv_dirac]
+    obtain ⟨hνR, hνL⟩ := ih (prod_ofFn_mem_unipotentBelow fun l : Fin j ↦ hx_mem l.castSucc)
+    have hγR := P.floorHeisenbergMeasureAt_mconv_dirac hT j (hx_mem (Fin.last j))
+    have hγL := P.dirac_mconv_floorHeisenbergMeasureAt hT j (hx_mem (Fin.last j))
+    constructor
+    · rw [P.ascConv_floorHeisenbergMeasureAt_succ_comm ϱ hT j, ← mconv_assoc,
+        mconv_assoc _ (ascConv (P.floorHeisenbergMeasureAt ϱ hT) j), hνR,
+        ← P.ascConv_floorHeisenbergMeasureAt_succ_comm ϱ hT j, ascConv_succ, mconv_assoc, hγR]
+    · rw [P.ascConv_floorHeisenbergMeasureAt_succ_comm ϱ hT j, mconv_assoc,
+        ← mconv_assoc (dirac (x (Fin.last j))), hγL,
+        ← P.ascConv_floorHeisenbergMeasureAt_succ_comm ϱ hT j, ascConv_succ, ← mconv_assoc, hνL]
+
+/-- Right translation invariance of the ascending convolution `η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}` under
+`𝒩_{<j}`. -/
+theorem ascConv_floorHeisenbergMeasureAt_mconv_dirac [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (hT : T.IsHermitian) (j : ℕ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T j) :
+    ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∗ₘ dirac s =
+      ascConv (P.floorHeisenbergMeasureAt ϱ hT) j :=
+  (P.ascConv_floorHeisenbergMeasureAt_invariant hT j hs).1
+
+/-- Left translation invariance of the ascending convolution `η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}` under
+`𝒩_{<j}`. -/
+theorem dirac_mconv_ascConv_floorHeisenbergMeasureAt [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (hT : T.IsHermitian) (j : ℕ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T j) :
+    dirac s ∗ₘ ascConv (P.floorHeisenbergMeasureAt ϱ hT) j =
+      ascConv (P.floorHeisenbergMeasureAt ϱ hT) j :=
+  (P.ascConv_floorHeisenbergMeasureAt_invariant hT j hs).2
 
 end Unipotent
 
