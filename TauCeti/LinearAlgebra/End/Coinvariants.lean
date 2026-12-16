@@ -8,9 +8,14 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.LinearAlgebra.Matrix.Transvection
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
 public import Mathlib.LinearAlgebra.Unimodular
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.Module
 
 /-!
@@ -25,11 +30,24 @@ On a free rank-two module,
 `hasRankOneCoinvariants_of_primitive_unipotent` expresses primitivity as the image not being
 contained in the maximal ideal times the module. These criteria apply, for example, to the
 coinvariants of a primitive unipotent monodromy operator on a rank-two lattice.
+
+The property forces the coinvariants to be torsion-free of rank one
+(`HasRankOneCoinvariants.isTorsionFree`, `HasRankOneCoinvariants.finrank_eq_one`), and over a
+principal ideal domain these two conditions characterise it for finitely generated modules
+(`hasRankOneCoinvariants_iff_isTorsionFree_and_finrank_eq_one`). It is preserved by extension
+of scalars along any commutative algebra (`HasRankOneCoinvariants.baseChange`), for instance a
+finite extension of discrete valuation rings.
+
+For the elementary unipotent matrix with entry `a` above the diagonal,
+`hasRankOneCoinvariants_mulVecLin_transvection_iff` shows that the property holds exactly when `a`
+is a unit, while `finrank_quotient_range_mulVecLin_transvection_sub_one` shows that the
+coinvariants have rank one whenever `a ≠ 0` in a domain. So for a nonzero nonunit `a`, such as
+a uniformiser of a discrete valuation ring, rank one alone does not give the property.
 -/
 
 public section
 
-open Module
+open Module TensorProduct
 
 namespace Module.End
 
@@ -64,9 +82,44 @@ theorem hasRankOneCoinvariants_congr_iff {T₂ : Type*} [AddCommGroup T₂] [Mod
   rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff]
   exact ⟨fun ⟨a⟩ ↦ ⟨q.symm.trans a⟩, fun ⟨a⟩ ↦ ⟨q.trans a⟩⟩
 
+variable {u : End O T}
+
+/-- Free rank-one coinvariants are torsion-free: regular scalars act injectively on them. -/
+theorem HasRankOneCoinvariants.isTorsionFree (h : HasRankOneCoinvariants u) :
+    IsTorsionFree O (T ⧸ LinearMap.range (u - 1)) :=
+  let ⟨e⟩ := h
+  e.injective.moduleIsTorsionFree _ (map_smul e)
+
+/-- Free rank-one coinvariants have rank one. -/
+theorem HasRankOneCoinvariants.finrank_eq_one [StrongRankCondition O]
+    (h : HasRankOneCoinvariants u) : finrank O (T ⧸ LinearMap.range (u - 1)) = 1 :=
+  let ⟨e⟩ := h
+  e.finrank_eq.trans (finrank_self O)
+
 end Ring
 
 variable {O T : Type*} [CommRing O] [AddCommGroup T] [Module O T]
+
+/-- Over a principal ideal domain, an endomorphism of a finitely generated module has free
+rank-one coinvariants if and only if its coinvariants are torsion-free of rank one. -/
+theorem hasRankOneCoinvariants_iff_isTorsionFree_and_finrank_eq_one [IsDomain O]
+    [IsPrincipalIdealRing O] [Module.Finite O T] {u : End O T} :
+    HasRankOneCoinvariants u ↔ IsTorsionFree O (T ⧸ LinearMap.range (u - 1)) ∧
+      finrank O (T ⧸ LinearMap.range (u - 1)) = 1 := by
+  refine ⟨fun h ↦ ⟨h.isTorsionFree, h.finrank_eq_one⟩, fun ⟨_, h⟩ ↦ ?_⟩
+  obtain ⟨e⟩ := nonempty_linearEquiv_of_finrank_eq_one h
+  exact ⟨e.symm⟩
+
+/-- Free rank-one coinvariants are preserved by extension of scalars: if `u` has free rank-one
+coinvariants over `O`, then so does its base change to any commutative `O`-algebra `A`. -/
+theorem HasRankOneCoinvariants.baseChange {u : End O T} (A : Type*) [CommRing A] [Algebra O A]
+    (h : HasRankOneCoinvariants u) : HasRankOneCoinvariants (u.baseChange A) := by
+  obtain ⟨e⟩ := h
+  have hrange : LinearMap.range ((u - 1).baseChange A) = LinearMap.range (u.baseChange A - 1) := by
+    rw [LinearMap.baseChange_sub, LinearMap.baseChange_one]
+  exact ⟨(Submodule.quotEquivOfEq _ _ hrange.symm).trans
+    ((u - 1).cokernelBaseChangeEquiv.symm.trans
+      ((e.baseChange O A _ _).trans (AlgebraTensorModule.rid O A A)))⟩
 
 /-- An endomorphism `u` of a free rank-two module has free rank-one coinvariants if
 `u - 1` is square-zero and takes some vector `x` to a unimodular vector. -/
@@ -116,5 +169,73 @@ theorem hasRankOneCoinvariants_of_primitive_unipotent [IsLocalRing O] [Free O T]
   obtain ⟨_, ⟨x, rfl⟩, hx⟩ := not_le_iff_exists_mem_notMem.mp hprim
   exact hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular hrank hsq
     (x := x) (isUnimodular_iff_notMem_maximalIdeal_smul_top.mpr hx)
+
+section Transvection
+
+/-- The image of the elementary unipotent matrix with entry `a` above the diagonal, minus the
+identity, is the line spanned by `(a, 0)`. -/
+theorem range_mulVecLin_transvection_sub_one (a : O) :
+    LinearMap.range ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin - 1) =
+      O ∙ Pi.single 0 a := by
+  have key (w : Fin 2 → O) :
+      ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin - 1) w = w 1 • Pi.single 0 a := by
+    ext i
+    fin_cases i <;> simp [Matrix.transvection, Matrix.single_mulVec, mul_comm]
+  ext v
+  simp only [LinearMap.mem_range, key, Submodule.mem_span_singleton]
+  exact ⟨fun ⟨w, hw⟩ ↦ ⟨w 1, hw⟩, fun ⟨r, hr⟩ ↦ ⟨Pi.single 1 r, by simpa using hr⟩⟩
+
+/-- The elementary unipotent matrix with entry `a` above the diagonal has free rank-one
+coinvariants if and only if `a` is a unit. -/
+@[simp]
+theorem hasRankOneCoinvariants_mulVecLin_transvection_iff {a : O} :
+    HasRankOneCoinvariants ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin) ↔ IsUnit a := by
+  rw [hasRankOneCoinvariants_iff, range_mulVecLin_transvection_sub_one]
+  constructor
+  · rintro ⟨e⟩
+    -- `φ` is a surjection `O² → O` whose kernel is the line spanned by `(a, 0)`.
+    obtain ⟨φ, hker, hsurj⟩ : ∃ φ : (Fin 2 → O) →ₗ[O] O,
+        LinearMap.ker φ = (O ∙ Pi.single 0 a) ∧ Function.Surjective φ :=
+      ⟨e.toLinearMap ∘ₗ Submodule.mkQ _, by simp [LinearMap.ker_comp],
+        e.surjective.comp (Submodule.mkQ_surjective _)⟩
+    have hφ (v : Fin 2 → O) : φ v = v 0 * φ (Pi.single 0 1) + v 1 * φ (Pi.single 1 1) := by
+      have hv : v = v 0 • Pi.single 0 1 + v 1 • Pi.single 1 1 := by
+        ext i
+        fin_cases i <;> simp
+      conv_lhs => rw [hv]
+      simp only [map_add, map_smul, smul_eq_mul]
+    -- The vector `(φ e₁, -φ e₀)` lies in the kernel, so `φ e₀ = 0` and `a ∣ φ e₁`.
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp <| hker ▸ LinearMap.mem_ker.mpr <|
+      (hφ ![φ (Pi.single 1 1), -φ (Pi.single 0 1)]).trans (by simp [mul_comm])
+    have hc : φ (Pi.single 0 1) = 0 := by simpa using (congrFun hr 1).symm
+    have hd : φ (Pi.single 1 1) = r * a := by simpa using (congrFun hr 0).symm
+    -- Surjectivity of `φ` now makes `a` a unit.
+    obtain ⟨v, hv⟩ := hsurj 1
+    rw [hφ, hc, hd, mul_zero, zero_add, ← mul_assoc] at hv
+    exact IsUnit.of_mul_eq_one_right _ hv
+  · intro ha
+    let p : (Fin 2 → O) →ₗ[O] O := LinearMap.proj 1
+    have hp : Function.Surjective p := fun t ↦ ⟨Pi.single 1 t, by simp [p]⟩
+    have hker : (O ∙ Pi.single (0 : Fin 2) a) = LinearMap.ker p := by
+      ext v
+      rw [Submodule.mem_span_singleton, LinearMap.mem_ker, LinearMap.proj_apply (i := 1) v]
+      refine ⟨fun ⟨r, hr⟩ ↦ by simp [← hr], fun hv ↦ ⟨v 0 * ↑ha.unit⁻¹, ?_⟩⟩
+      ext i
+      fin_cases i <;> simp [hv, mul_assoc]
+    exact ⟨(Submodule.quotEquivOfEq _ _ hker).trans (p.quotKerEquivOfSurjective hp)⟩
+
+/-- Over a domain, the coinvariants of the elementary unipotent matrix with nonzero entry `a`
+above the diagonal have rank one, whether or not `a` is a unit. -/
+theorem finrank_quotient_range_mulVecLin_transvection_sub_one [IsDomain O] {a : O} (ha : a ≠ 0) :
+    finrank O ((Fin 2 → O) ⧸
+      LinearMap.range ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin - 1)) = 1 := by
+  have h := Submodule.finrank_quotient_add_finrank
+    (LinearMap.range ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin - 1))
+  rw [range_mulVecLin_transvection_sub_one, ← (LinearEquiv.toSpanNonzeroSingleton O _ _
+    (by simpa using ha)).finrank_eq, finrank_self, finrank_fin_fun] at h
+  rw [range_mulVecLin_transvection_sub_one]
+  omega
+
+end Transvection
 
 end Module.End
