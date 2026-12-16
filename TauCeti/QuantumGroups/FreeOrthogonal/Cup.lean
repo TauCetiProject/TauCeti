@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
 public import TauCeti.CategoryTheory.Dagger.SignedCup
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 import TauCeti.QuantumGroups.FreeOrthogonal.Admissible
 
 /-!
@@ -169,9 +170,8 @@ theorem whiskerLeft_cup_comp_dagger_cup_of_mul_map_star_eq (F : Matrix n n 𝕜)
   have : (ObjectProperty.homMk ((c : 𝕜) • (1 : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n)) :
       FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) ⟶ FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)) =
       (c : 𝕜) • 𝟙 _ := by
-    -- The inclusion into `HilbertCat 𝕜` is linear and faithful.
     ext1
-    rw [← ObjectProperty.ι_map (f := (c : 𝕜) • 𝟙 _), Functor.map_smul, ObjectProperty.ι_map,
+    rw [ObjectProperty.smul_hom,
       ObjectProperty.FullSubcategory.id_hom, HilbertCat.id_eq_id, ObjectProperty.homMk_hom,
       ContinuousLinearMap.one_def]
   rw [this, Linear.smul_comp, Linear.comp_smul, Category.id_comp]
