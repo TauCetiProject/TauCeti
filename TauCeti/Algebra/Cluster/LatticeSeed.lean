@@ -217,14 +217,10 @@ theorem exchangeMatrix_mutation :
     generalize (-((σ : ℤ) * s.exchangeMatrix k j))⁺ = r at *
     have hw' : (s.weight j : ℚ) * q = s.weight k * r := by exact_mod_cast hw
     linear_combination d.form (s.vec i) (s.vec k) * hw'
-  rw [matrixMutation_apply_of_ne (by simpa using hi) hj, key, Function.Embedding.refl_apply]
-  have ha := posPart_sub_negPart (s.exchangeMatrix i k)
-  have hb := posPart_sub_negPart (s.exchangeMatrix k j)
-  rcases Int.units_eq_one_or σ with rfl | rfl
-  · simp only [Units.val_one, one_mul, posPart_neg]
-    linear_combination -(s.exchangeMatrix i k)⁺ * hb - (s.exchangeMatrix k j)⁻ * ha
-  · simp only [Units.val_neg, Units.val_one, neg_mul, one_mul, neg_neg, posPart_neg]
-    linear_combination -(s.exchangeMatrix i k)⁻ * hb - (s.exchangeMatrix k j)⁺ * ha
+  have hσ : -(σ : ℤ) = 1 ∨ -(σ : ℤ) = -1 := by
+    rcases Int.units_eq_one_or σ with rfl | rfl <;> simp
+  rw [matrixMutation_apply_of_ne_eq_signed (by simpa using hi) hj hσ, key,
+    Function.Embedding.refl_apply, neg_neg, neg_mul]
 
 /-- Mutations in the same direction with opposite signs are mutually inverse. -/
 @[simp]
