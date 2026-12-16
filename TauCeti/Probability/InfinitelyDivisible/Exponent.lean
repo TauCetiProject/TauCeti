@@ -41,6 +41,9 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
+* `TauCeti.LevyTriplet.re_exponent`, `TauCeti.HasLevyTriplet.norm_charFun`: the real part of the
+  exponent is `-(σ² t² / 2 + ∫ (1 - cos (t x)) dν(x))`, which gives the modulus of the
+  characteristic function.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
   measure.
 * `TauCeti.HasLevyTriplet.measure_eq`: a triplet determines its law.
@@ -95,6 +98,11 @@ theorem conj_levyIntegrand (t x : ℝ) :
     simp
   rw [levyIntegrand_def, levyIntegrand_def]
   simp [hexp]
+
+/-- The real part of the Lévy–Khintchine integrand is `cos (t x) - 1`. -/
+theorem re_levyIntegrand (t x : ℝ) : (levyIntegrand t x).re = Real.cos (t * x) - 1 := by
+  rw [levyIntegrand_def, ← ofReal_mul, ← ofReal_mul, sub_re, sub_re, exp_ofReal_mul_I_re, one_re,
+    re_ofReal_mul, I_re, mul_zero, sub_zero]
 
 /-- The Lévy–Khintchine integrand is Borel measurable in the jump size. -/
 @[fun_prop]
@@ -249,6 +257,31 @@ theorem exponent_sub_add_div_two (T : LevyTriplet) (t h : ℝ) :
   simp only [exponent_def, ofReal_pow, ofReal_add, ofReal_sub]
   ring
 
+/-- The function `x ↦ 1 - cos (t x)` is integrable against the Lévy measure of every triplet: it is
+the real part of `-levyIntegrand t`. -/
+theorem integrable_one_sub_cos_mul (T : LevyTriplet) (t : ℝ) :
+    Integrable (fun x ↦ 1 - Real.cos (t * x)) T.levyMeasure :=
+  (T.integrable_levyIntegrand t).re.neg.congr (ae_of_all _ fun x ↦ by
+    simp [re_levyIntegrand])
+
+/-- **The real part of the exponent** is `-(σ² t² / 2 + ∫ (1 - cos (t x)) dν(x))`; the drift and the
+truncation do not enter. -/
+theorem re_exponent (T : LevyTriplet) (t : ℝ) :
+    (T.exponent t).re =
+      -(T.gaussVar * t ^ 2 / 2 + ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure) := by
+  have hint : (∫ x, levyIntegrand t x ∂T.levyMeasure).re =
+      -∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure := by
+    rw [← integral_neg, ← RCLike.re_eq_complex_re, ← integral_re (T.integrable_levyIntegrand t)]
+    simp [re_levyIntegrand]
+  have hgauss : (T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2).re =
+      -(T.gaussVar * t ^ 2 / 2) := by
+    have : (T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2) =
+        ((-(T.gaussVar * t ^ 2 / 2) : ℝ) : ℂ) + ((T.drift * t : ℝ) : ℂ) * I := by
+      push_cast
+      ring
+    rw [this, add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
+  rw [exponent_def, add_re, hint, hgauss, neg_add]
+
 end LevyTriplet
 
 /-- A measure `μ` on `ℝ` has Lévy–Khintchine triplet `T` when its characteristic function is
@@ -273,6 +306,13 @@ theorem HasLevyTriplet.isProbabilityMeasure {μ : Measure ℝ} {T : LevyTriplet}
   have h0 : μ Set.univ = 1 := by
     simpa [measureReal_def, ENNReal.toReal_eq_one_iff] using h.charFun_eq 0
   exact ⟨h0⟩
+
+/-- The modulus of the characteristic function of a law with triplet `(b, σ², ν)` is
+`exp (-(σ² t² / 2 + ∫ (1 - cos (t x)) dν(x)))`. -/
+theorem HasLevyTriplet.norm_charFun {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
+    (t : ℝ) : ‖charFun μ t‖ =
+      Real.exp (-(T.gaussVar * t ^ 2 / 2 + ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure)) := by
+  rw [h.charFun_eq, norm_exp, T.re_exponent]
 
 /-- **Uniqueness.** A Lévy–Khintchine triplet determines its law: two measures with the same
 triplet have the same characteristic function `exp ∘ ψ`, hence are equal. -/
