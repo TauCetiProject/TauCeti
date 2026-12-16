@@ -24,7 +24,8 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
-/-- Stabilizers along an orbit are conjugate, so they are discrete together. -/
+/-- Stabilizers along an orbit are conjugate. Separate continuity makes conjugation
+by a fixed element a homeomorphism, so the stabilizers are discrete together. -/
 theorem discreteTopology_stabilizer_of_mem_orbit {X : Type*} [MulAction G X]
     {x y : X} [DiscreteTopology (stabilizer G x)] (hy : y ∈ orbit G x) :
     DiscreteTopology (stabilizer G y) := by

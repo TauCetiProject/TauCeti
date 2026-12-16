@@ -20,6 +20,8 @@ and both spaces carry their Borel measurable structures. A continuous
 orbit map admits a Borel section even if the orbit is not closed.
 We restrict the orbit map to a Borel set of representatives for the
 quotient by the stabilizer and invert this measurable embedding.
+The group topology makes the quotient map open. Continuity of the orbit
+map alone need not give a Borel orbit.
 -/
 
 public section
