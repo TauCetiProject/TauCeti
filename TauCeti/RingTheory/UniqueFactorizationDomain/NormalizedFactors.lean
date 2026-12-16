@@ -8,17 +8,23 @@ module
 public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
-# Irreducibility from the number of normalized factors
+# Complements on normalized factors
 
 In a unique factorization monoid with a normalization, an element is irreducible exactly when its
 normalized factors, counted with multiplicity, consist of a single element. This complements
 Mathlib's `UniqueFactorizationMonoid.normalizedFactors_irreducible`, which computes the normalized
 factors of an irreducible element.
 
+A multiplicative equivalence that commutes with the normalizations maps the normalized factors of
+an element, with their multiplicities, to those of its image. Mathlib's
+`UniqueFactorizationMonoid.normalizedFactorsEquiv` is the underlying bijection of sets of factors.
+
 ## Main results
 
 * `UniqueFactorizationMonoid.card_normalizedFactors_eq_one_iff`: `a` has exactly one normalized
   factor, counted with multiplicity, if and only if `a` is irreducible.
+* `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv`: normalized factors are compatible
+  with multiplicative equivalences that commute with the normalizations.
 -/
 
 public section
@@ -39,5 +45,19 @@ theorem card_normalizedFactors_eq_one_iff {a : α} :
   rw [hq, Multiset.prod_singleton] at hprod
   exact hprod.irreducible
     (irreducible_of_normalized_factor q (hq ▸ Multiset.mem_singleton_self q))
+
+/-- A multiplicative equivalence `f` that commutes with `normalize` maps the multiset of
+normalized factors of `a` to that of `f a`. -/
+theorem normalizedFactors_map_mulEquiv {β F : Type*} [CommMonoidWithZero β]
+    [NormalizationMonoid β] [UniqueFactorizationMonoid β] [EquivLike F α β] [MulEquivClass F α β]
+    {f : F} (hf : ∀ x, normalize (f x) = f (normalize x)) (a : α) :
+    normalizedFactors (f a) = (normalizedFactors a).map f := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  rw [← ((prod_normalizedFactors ha).map f).normalizedFactors_eq, map_multiset_prod,
+    normalizedFactors_prod_eq _ (Multiset.forall_mem_map_iff.mpr fun x hx ↦
+      (MulEquiv.irreducible_iff f).mpr (irreducible_of_normalized_factor x hx)), Multiset.map_map]
+  exact Multiset.map_congr rfl fun x hx ↦ by
+    rw [Function.comp_apply, hf, normalize_normalized_factor x hx]
 
 end UniqueFactorizationMonoid
