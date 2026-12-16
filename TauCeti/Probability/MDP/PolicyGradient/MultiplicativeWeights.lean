@@ -78,11 +78,10 @@ private theorem sum_mul_mul_advantage_div (q π : S → A → ℝ) (γ : ℝ≥0
 variable {M} {γ : ℝ≥0} {π : S → A → ℝ}
 
 /-- The multiplicative-weights step of a policy is a policy. -/
-theorem isChannel_mwStep (hπ : IsChannel π) (γ : ℝ≥0) (η : ℝ) : IsChannel (M.mwStep γ η π) := by
-  have h (s : S) : M.mwStep γ η π s ∈ simplex A :=
+theorem isChannel_mwStep (hπ : IsChannel π) (γ : ℝ≥0) (η : ℝ) : IsChannel (M.mwStep γ η π) :=
+  isChannel_iff_forall_mem_simplex.2 fun s ↦
     normalizeWeights_mem_simplex (fun a ↦ mul_nonneg (hπ.nonneg s a) (Real.exp_pos _).le)
       (sum_mul_exp_pos (hπ.nonneg s) (by rw [hπ.sum_eq_one]; exact one_ne_zero) _).ne'
-  exact ⟨fun s ↦ (mem_simplex_iff.1 (h s)).1, fun s ↦ (mem_simplex_iff.1 (h s)).2⟩
 
 /-- With the step size `0`, the multiplicative-weights step does not change a weight table whose
 rows sum to `1`. -/

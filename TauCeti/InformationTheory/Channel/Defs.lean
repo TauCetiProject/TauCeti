@@ -28,6 +28,8 @@ from the states to the actions.
   `fun a b ↦ (p a b).toReal`.
 * `TauCeti.isChannel_single`: a map `d : A → B` gives a deterministic channel.
 * `TauCeti.IsChannel.sum_mul_le`: the `W a`-mean of a function bounded above by `c` is at most `c`.
+* `TauCeti.isChannel_iff_forall_mem_simplex`: a table is a channel exactly when each row is a
+  point of the probability simplex.
 * `TauCeti.IsChannel.mem_simplex`: each row of a channel is a point of the probability simplex.
 -/
 
@@ -57,14 +59,20 @@ theorem isChannel_single [Fintype B] [DecidableEq B] (d : A → B) :
   nonneg a := Pi.single_nonneg.2 zero_le_one
   sum_eq_one a := by simp
 
+/-- A table is a channel exactly when each of its rows is a point of the probability simplex. -/
+theorem isChannel_iff_forall_mem_simplex [Fintype B] {W : A → B → ℝ} :
+    IsChannel W ↔ ∀ a, W a ∈ simplex B :=
+  ⟨fun hW a ↦ mem_simplex_iff.2 ⟨hW.nonneg a, hW.sum_eq_one a⟩,
+    fun h ↦ ⟨fun a ↦ (mem_simplex_iff.1 (h a)).1, fun a ↦ (mem_simplex_iff.1 (h a)).2⟩⟩
+
 /-- Each row of a channel is a point of the probability simplex. -/
 theorem IsChannel.mem_simplex [Fintype B] {W : A → B → ℝ} (hW : IsChannel W) (a : A) :
     W a ∈ simplex B :=
-  mem_simplex_iff.2 ⟨hW.nonneg a, hW.sum_eq_one a⟩
+  isChannel_iff_forall_mem_simplex.1 hW a
 
 /-- The `W a`-mean of a function of the outputs bounded above by `c` is at most `c`. -/
 theorem IsChannel.sum_mul_le [Fintype B] {W : A → B → ℝ} (hW : IsChannel W) (a : A)
-    {f : B → ℝ} {c : ℝ} (hf : ∀ b, f b ≤ c) : ∑ b, W a b * f b ≤ c :=
-  dotProduct_le_of_mem_simplex (hW.mem_simplex a) hf
+    {f : B → ℝ} {c : ℝ} (hf : ∀ b, f b ≤ c) : ∑ b, W a b * f b ≤ c := by
+  simpa only [dotProduct] using dotProduct_le_of_mem_simplex (hW.mem_simplex a) hf
 
 end TauCeti
