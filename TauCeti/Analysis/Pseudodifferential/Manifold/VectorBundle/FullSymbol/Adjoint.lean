@@ -319,8 +319,9 @@ variable [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
 
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x)] in
 /-- **The formal adjoint of a chart quantization between bundles is the chart quantization of the
-weighted adjoint symbol.** Let `μ` read in the chart `e` as `ρ(y) dy`, and let `g` and `k` be
-smooth weights on `V` and `W`, with `g(y)` invertible, reading the density and the fibre metrics of
+weighted adjoint symbol.** Let `μ` read in the chart `e` as `ρ(y) dy`, with `ρ` a.e. measurable
+and a.e. nonnegative on the chart target. Let `g` and `k` be smooth weights on `V` and `W`, with
+`g(y)` invertible, reading the density and the fibre metrics of
 `E` and `F` in the frames `t` and `t'`: `Re ⟪v, g(y) w⟫ = ρ(y) ⟪t⁻¹ v, t⁻¹ w⟫` at `e⁻¹ y` on the
 support of `ψ`, and `Re ⟪v, k(y) w⟫ = ρ(y) ⟪t'⁻¹ v, t'⁻¹ w⟫` at `e⁻¹ y` on the support of `φ`.
 For a classical symbol `a` with compact spatial support, let `a^♯ = g⁻¹ (k† a)*` be its weighted
@@ -333,7 +334,8 @@ from `E` to `F` localized by `φ` and `ψ`:
 for all smooth sections `u` of `E` and `v` of `F`. -/
 theorem integral_inner_sectionChartQuantization_weightedAdjoint [MeasurableSpace M] [BorelSpace M]
     {μ : Measure M} [IsContinuousRiemannianBundle V E] [IsContinuousRiemannianBundle W F]
-    (hρ : AEMeasurable ρ (volume.restrict e.target)) (hρ0 : ∀ y ∈ e.target, 0 ≤ ρ y)
+    (hρ : AEMeasurable ρ (volume.restrict e.target))
+    (hρ0 : ∀ᵐ y ∂volume.restrict e.target, 0 ≤ ρ y)
     (hμ : (μ.restrict e.source).map e =
       (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hφ : e.symm '' tsupport φ ⊆ t'.baseSet)
@@ -360,8 +362,7 @@ theorem integral_inner_sectionChartQuantization_weightedAdjoint [MeasurableSpace
   have hread {f : M → ℝ} (hf : Continuous f) (hf0 : ∀ x ∉ e.source, f x = 0)
       {G : CoordinateSpace n → ℝ} (hG : ∀ y ∈ e.target, ρ y * f (e.symm y) = G y)
       (hG0 : ∀ y ∉ e.target, G y = 0) : ∫ x, f x ∂μ = ∫ y, G y := by
-    rw [integral_eq_setIntegral_target_smul hμ hρ
-        (ae_restrict_of_forall_mem e.open_target.measurableSet hρ0)
+    rw [integral_eq_setIntegral_target_smul hμ hρ hρ0
         (e.aestronglyMeasurable_comp_symm_map_iff.2 hf.aestronglyMeasurable.restrict)
         (ae_of_all _ hf0), ← setIntegral_eq_integral_of_forall_compl_eq_zero hG0]
     exact setIntegral_congr_fun e.open_target.measurableSet hG
@@ -475,9 +476,9 @@ private theorem isFormalAdjoint_smul_comp_comp_smul_sub_sectionChartQuantization
       (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra
         hΦ _)))
       (ContMDiffSection.integrable_inner (.inr hc₂)),
-    e.integral_inner_sectionChartQuantization_weightedAdjoint he t t' hρ hρ0 hμe ψ φ hψ hφ hg hgi
-      hk (fun y hy ↦ hgρ y (φ.tsupport_subset hy)) (fun y hy ↦ hkρ y (ψ.tsupport_subset hy)) hp s
-      σ]
+    e.integral_inner_sectionChartQuantization_weightedAdjoint he t t' hρ
+      (ae_restrict_of_forall_mem e.open_target.measurableSet hρ0) hμe ψ φ hψ hφ hg hgi hk
+      (fun y hy ↦ hgρ y (φ.tsupport_subset hy)) (fun y hy ↦ hkρ y (ψ.tsupport_subset hy)) hp s σ]
   congr 1
   -- The cutoffs are real, so they move from one side of the pairing to the other.
   calc ∫ x, ⟪(Ψ • P (Φ • s)) x, σ x⟫ ∂μ
