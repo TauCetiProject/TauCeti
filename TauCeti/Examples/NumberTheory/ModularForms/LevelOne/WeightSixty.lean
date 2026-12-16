@@ -47,18 +47,6 @@ open Polynomial
 
 namespace TauCeti
 
-/-- The characteristic polynomial of `T₂` in weight 60 at level one is monic over `ℤ`. -/
-@[simp]
-theorem monic_heckeCharpolySixtyTwo : heckeCharpolySixtyTwo.Monic := by
-  rw [heckeCharpolySixtyTwo_def]
-  monicity!
-
-/-- The characteristic polynomial of `T₂` in weight 60 at level one has degree five. -/
-@[simp]
-theorem natDegree_heckeCharpolySixtyTwo : heckeCharpolySixtyTwo.natDegree = 5 := by
-  rw [heckeCharpolySixtyTwo_def]
-  compute_degree!
-
 -- Compute the integer coefficient map once for the three reductions.
 private theorem map_heckeCharpolySixtyTwo (R : Type*) [Ring R] :
     heckeCharpolySixtyTwo.map (Int.castRingHom R) =
@@ -141,7 +129,8 @@ theorem irreducible_heckeCharpolySixtyTwo_mod_eightyThree :
 
 local instance : Fact (Nat.Prime 37) := ⟨by decide⟩
 
-/-- Modulo 37 the three linear factors leave a single irreducible quadratic. -/
+/-- Modulo 37 the polynomial factors into three linear factors and a quadratic.
+See `factorDegrees_heckeCharpolySixtyTwo_thirtySeven` for the irreducible factor degrees. -/
 theorem map_heckeCharpolySixtyTwo_thirtySeven :
     heckeCharpolySixtyTwo.map (Int.castRingHom (ZMod 37)) =
       (X - C 16) * (X - C 22) * (X - C 23) * (X ^ 2 + C 30 * X + C 34) := by
