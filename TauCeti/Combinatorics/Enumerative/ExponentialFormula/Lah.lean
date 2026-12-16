@@ -18,7 +18,8 @@ For fixed `k`, the Lah numbers `L(n, k)` have the exponential generating functio
 
 ## Main results
 
-* `TauCeti.egf_lah`: `k! • egf (L(·, k)) = (X * mk 1) ^ k`.
+* `TauCeti.egf_lah`: `k! • egf (L(·, k)) = (X * mk 1) ^ k`, over every semiring that is a
+  `ℚ`-algebra.
 
 ## References
 
@@ -33,13 +34,25 @@ open PowerSeries
 
 open scoped Nat
 
-/-- 6.4: `k! ∑ₙ L(n, k) Xⁿ/n! = (X/(1 - X))ᵏ` (Charalambides, Theorem 8.14, (8.47), at
-`s = -1`). -/
-theorem egf_lah {A : Type*} [CommRing A] [Algebra ℚ A] (k : ℕ) :
+/-- The exponential generating function of the Lah numbers:
+`k! ∑ₙ L(n, k) Xⁿ/n! = (X/(1 - X))ᵏ` (Charalambides, Theorem 8.14, (8.47), at `s = -1`). -/
+theorem egf_lah {A : Type*} [Semiring A] [Algebra ℚ A] (k : ℕ) :
     (k.factorial : ℚ) • egf (fun n => (Nat.lah n k : A)) =
       (PowerSeries.X * PowerSeries.mk 1) ^ k := by
+  -- The identity over `ℚ` maps to `A` along `algebraMap ℚ A`.
+  suffices h : (k.factorial : ℚ) • egf (fun n => (Nat.lah n k : ℚ)) =
+      (PowerSeries.X * PowerSeries.mk 1) ^ k by
+    have hmk : map (algebraMap ℚ A) (mk 1) = mk 1 := by
+      ext n
+      simp
+    have hmap := congrArg (map (algebraMap ℚ A)) h
+    rw [map_pow, map_mul, map_X, hmk] at hmap
+    rw [← hmap]
+    ext n
+    simp [Algebra.smul_def]
   ext n
-  rw [PowerSeries.coeff_smul, coeff_egf]
+  rw [PowerSeries.coeff_smul, coeff_egf, smul_eq_mul, show algebraMap ℚ ℚ = RingHom.id ℚ from rfl,
+    RingHom.id_apply]
   cases k with
   | zero =>
     cases n with
@@ -50,14 +63,11 @@ theorem egf_lah {A : Type*} [CommRing A] [Algebra ℚ A] (k : ℕ) :
     cases n with
     | zero => simp
     | succ m =>
-      have key : ((k + 1).factorial : ℚ) •
-          (algebraMap ℚ A (1 / (m + 1)!) * (Nat.lah (m + 1) (k + 1) : A)) = (m.choose k : A) := by
+      have key : ((k + 1).factorial : ℚ) * (1 / (m + 1)! * (Nat.lah (m + 1) (k + 1) : ℚ)) =
+          (m.choose k : ℚ) := by
         have h : (Nat.lah (m + 1) (k + 1) : ℚ) * ((k + 1)! : ℚ) =
             (m.choose k : ℚ) * ((m + 1)! : ℚ) := mod_cast Nat.lah_succ_succ_mul_factorial m k
         have hm : (((m + 1)! : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-        rw [Algebra.smul_def, ← map_natCast (algebraMap ℚ A) (Nat.lah (m + 1) (k + 1)), ← map_mul,
-          ← map_mul, ← map_natCast (algebraMap ℚ A) (m.choose k)]
-        congr 1
         field_simp
         linear_combination h
       rw [key]
