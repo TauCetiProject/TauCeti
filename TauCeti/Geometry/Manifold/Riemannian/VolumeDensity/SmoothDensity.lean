@@ -26,7 +26,10 @@ a smooth positive density (`TauCeti.hasSmoothPositiveDensity_riemannianVolume`),
 on manifolds that are stated for such a measure, such as formal adjoints of pseudodifferential
 operators and their realizations in `L²`, apply to the Riemannian volume. Since every σ-compact
 Hausdorff manifold carries a smooth metric, it carries a locally finite measure with a smooth
-positive density (`TauCeti.exists_hasSmoothPositiveDensity`).
+positive density (`TauCeti.exists_hasSmoothPositiveDensity`). Comparing with such a reference
+measure shows that, on a second countable Hausdorff manifold, a measure has a smooth positive
+density as soon as it has one in the preferred chart at every point
+(`TauCeti.hasSmoothPositiveDensity_of_forall_chartAt`), as for a product of two such measures.
 
 ## Main results
 
@@ -34,6 +37,9 @@ positive density (`TauCeti.exists_hasSmoothPositiveDensity`).
   has a smooth positive density.
 * `TauCeti.exists_hasSmoothPositiveDensity`: a σ-compact Hausdorff manifold carries a locally
   finite measure with a smooth positive density.
+* `TauCeti.hasSmoothPositiveDensity_of_forall_chartAt`: on a second countable Hausdorff manifold,
+  a measure that reads as a smooth positive density in the preferred chart at every point has a
+  smooth positive density.
 
 ## References
 
@@ -114,5 +120,26 @@ theorem exists_hasSmoothPositiveDensity [MeasureSpace E] [BorelSpace E]
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
   exact ⟨riemannianVolume 𝓘(ℝ, E) M, hasSmoothPositiveDensity_riemannianVolume, inferInstance⟩
+
+/-- **Smooth positive densities are detected in the preferred charts.** On a second countable
+Hausdorff manifold without boundary, a measure `μ` has a smooth positive density as soon as it
+reads in the preferred chart at every point as `w(y) dy` on the chart target, for a function `w`
+smooth and positive there; the charts of the whole maximal atlas need not be tested. Indeed `μ` is
+then a smooth positive multiple of a reference measure with a smooth positive density
+(`TauCeti.exists_hasSmoothPositiveDensity`,
+`TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity_of_forall_chartAt`). -/
+theorem hasSmoothPositiveDensity_of_forall_chartAt [MeasureSpace E] [BorelSpace E]
+    [(volume : Measure E).IsAddHaarMeasure] [T2Space M] [SecondCountableTopology M]
+    {μ : Measure M}
+    (h : ∀ x, ∃ w : E → ℝ, ContDiffOn ℝ ∞ w (chartAt E x).target ∧
+      (∀ y ∈ (chartAt E x).target, 0 < w y) ∧
+      (μ.restrict (chartAt E x).source).map (chartAt E x) =
+        (volume.restrict (chartAt E x).target).withDensity fun y ↦ ENNReal.ofReal (w y)) :
+    HasSmoothPositiveDensity E μ := by
+  -- Locally compact and second countable, so σ-compact.
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace E M
+  obtain ⟨μ₀, hμ₀, _⟩ := exists_hasSmoothPositiveDensity (E := E) (M := M)
+  obtain ⟨ρ, hρ, hρpos, rfl⟩ := hμ₀.exists_eq_withDensity_of_forall_chartAt h
+  exact hμ₀.withDensity hρ hρpos
 
 end TauCeti

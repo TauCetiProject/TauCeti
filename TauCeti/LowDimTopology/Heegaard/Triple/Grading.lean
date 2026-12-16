@@ -45,7 +45,7 @@ and its counterparts). On a geometric diagram `e(P) + 2 n_x(P)` is the pairing o
 with the class of `P`, so a Maslov grading exists only when every generator of the diagram lies in
 a torsion spin^c structure, and the results below say nothing about a diagram with some
 non-torsion generator. The genus-one push-off triple of
-`TauCeti.LowDimTopology.Heegaard.Triple.PushOff`, whose `(β, γ)` diagram is a diagram of
+`TauCeti.LowDimTopology.Heegaard.Triple.PushOff.Torus`, whose `(β, γ)` diagram is a diagram of
 `S¹ × S²` with both generators in its torsion spin^c structure, carries such gradings.
 
 The additivity of the Maslov index at the three corners of a triangle domain
