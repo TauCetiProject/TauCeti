@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.Conformal.Schwarzian
 public import TauCeti.Analysis.ODE.Complex.Wronskian
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Complex.BranchLogRoot
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # The Schwarzian differential equation

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Mean value theorem and monotonicity
@@ -39,6 +40,8 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
   derivative on `(a, b)`.
+* `TauCeti.le_of_tendsto_endpoints_of_deriv_ge`: a vanishing lower error bound for derivatives
+  orders the limiting endpoint values.
 * `TauCeti.mem_Icc_of_derivWithin_ne_zero`: a nonzero derivative within `[l, r]` lies in `[l, r]`.
 * `TauCeti.derivWithin_ne_zero_of_abs_div_le`: a curvature bound prevents the derivative from
   vanishing on `[l, r]`.
@@ -48,6 +51,10 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
+* `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
+  `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
+* `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
+  there and a common limit at `a⁻` coincide on `(-∞, a)`.
 
 ## The mean value theorem for second differences
 
@@ -100,6 +107,27 @@ theorem strictMonoOn_Icc_of_hasDerivAt_pos {f f' : ℝ → ℝ} {a b : ℝ}
   strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc a b) hfc
     (fun x hx => (hf x (by rwa [interior_Icc] at hx)).hasDerivWithinAt)
     (fun x hx => hf' x (by rwa [interior_Icc] at hx))
+
+/-- For a family of functions continuous on `[a, b]` and differentiable on `(a, b)`,
+a derivative lower bound `-B j` with `B` tending to zero orders the limiting endpoint
+values. -/
+theorem le_of_tendsto_endpoints_of_deriv_ge
+    {ι : Type*} {l : Filter ι} [l.NeBot] {a b A A' : ℝ} (hab : a ≤ b)
+    {f : ι → ℝ → ℝ} {B : ι → ℝ} (hcont : ∀ j, ContinuousOn (f j) (Icc a b))
+    (hd : ∀ j t, t ∈ Ioo a b → DifferentiableAt ℝ (f j) t ∧ -B j ≤ deriv (f j) t)
+    (ha : Tendsto (fun j ↦ f j a) l (𝓝 A))
+    (hb : Tendsto (fun j ↦ f j b) l (𝓝 A'))
+    (hBlim : Tendsto B l (𝓝 0)) : A ≤ A' := by
+  have hbound (j : ι) : f j a - f j b ≤ B j * (b - a) := by
+    have h := (convex_Icc a b).mul_sub_le_image_sub_of_le_deriv (hcont j)
+      (by rw [interior_Icc]; exact fun t ht ↦ (hd j t ht).1.differentiableWithinAt)
+      (by rw [interior_Icc]; exact fun t ht ↦ (hd j t ht).2)
+      a (left_mem_Icc.2 hab) b (right_mem_Icc.2 hab) hab
+    linarith
+  have hlim : Tendsto (fun j ↦ B j * (b - a)) l (𝓝 0) := by
+    simpa only [zero_mul] using hBlim.mul_const (b - a)
+  exact sub_nonpos.mp (le_of_tendsto_of_tendsto (ha.sub hb) hlim
+    (Eventually.of_forall hbound))
 
 /-- A point with a nonzero derivative within a closed interval belongs to that interval. -/
 theorem mem_Icc_of_derivWithin_ne_zero {f : ℝ → ℝ} {l r c : ℝ}
@@ -231,5 +259,32 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
     exact ⟨d, hd, by simp⟩
   · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
     exact ⟨d, hd, by linarith⟩
+
+/-- **A derivative bound from endpoint values.** If `f` is continuous on `[p, q]`, `p < q`, has
+derivative `f'` on `(p, q)`, and `|f p| ≤ C` and `|f q| ≤ C`, then `|f' ξ| ≤ 2 C / (q - p)` at
+some `ξ ∈ (p, q)`. -/
+theorem exists_abs_deriv_le_of_abs_le {f f' : ℝ → ℝ} {p q C : ℝ} (hpq : p < q)
+    (hf : ContinuousOn f (Icc p q)) (hf' : ∀ y ∈ Ioo p q, HasDerivAt f (f' y) y)
+    (hp : |f p| ≤ C) (hq : |f q| ≤ C) : ∃ ξ ∈ Ioo p q, |f' ξ| ≤ 2 * C / (q - p) := by
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope f f' hpq hf hf'
+  refine ⟨ξ, hξ, ?_⟩
+  rw [hξeq, abs_div, abs_of_pos (sub_pos.2 hpq)]
+  gcongr
+  linarith [abs_sub (f q) (f p)]
+
+/-- Two functions differentiable on `(-∞, a)` with equal derivatives there and the same limit at
+`a⁻` coincide on `(-∞, a)`: they differ by a constant, which the limits force to vanish. -/
+theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E}
+    {a : ℝ} {L : E} (hf : DifferentiableOn ℝ f (Iio a))
+    (hg : DifferentiableOn ℝ g (Iio a)) (hfg : EqOn (deriv f) (deriv g) (Iio a))
+    (hfL : Tendsto f (𝓝[<] a) (𝓝 L)) (hgL : Tendsto g (𝓝[<] a) (𝓝 L)) :
+    EqOn f g (Iio a) := by
+  obtain ⟨C, hC⟩ := isOpen_Iio.exists_eq_add_of_deriv_eq isPreconnected_Iio hf hg hfg
+  have hC0 : C = 0 := by
+    have h : Tendsto f (𝓝[<] a) (𝓝 (L + C)) :=
+      (hgL.add_const C).congr' (eventuallyEq_nhdsWithin_of_eqOn hC).symm
+    simpa using tendsto_nhds_unique h hfL
+  intro t ht
+  simpa [hC0] using hC ht
 
 end TauCeti

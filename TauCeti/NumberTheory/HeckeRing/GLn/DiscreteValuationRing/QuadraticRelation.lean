@@ -407,7 +407,8 @@ private theorem minusculeCoset_sq_ne (hϖ : Irreducible ϖ) (hπ : algebraMap R 
     exact mem_doubleCoset_self _ _ _
   obtain ⟨-, hinv, -⟩ := (mem_doubleCoset_minusculeDiag_iff_forall_mem_range hϖ hπ hn _).mp hmem
   have h0 := hinv ⟨0, by omega⟩ ⟨0, by omega⟩
-  rw [minusculeDiag_inv, minusculeDiag_def, diagGL_coe, diagonal_apply_eq] at h0
+  rw [minusculeDiag_inv, minusculeDiag_def, GeneralLinearGroup.coe_diagonal_apply,
+      diagonal_apply_eq] at h0
   simp only [Nat.lt_one_iff, ite_true, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val] at h0
   rw [show (π : K) * ((π : K) ^ 2)⁻¹ = (π : K)⁻¹ * algebraMap R K 1 by
       rw [map_one]; field_simp,

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 
 /-!
@@ -197,13 +198,10 @@ theorem tendsto_fderiv_planarNewtonianKernel_convolution_cocompact (hf : ContDif
     Tendsto (fderiv ℝ (planarNewtonianKernel ⋆ f)) (cocompact ℂ) (𝓝 0) := by
   -- `D(G ⋆ f) = G ⋆ Df`, where the convolution of the operator-valued `Df` is along scalar
   -- multiplication.
-  have hL : ((lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompR ℂ) = lsmul ℝ ℝ := by
-    ext
-    simp
   have hD : fderiv ℝ (planarNewtonianKernel ⋆ f) = planarNewtonianKernel ⋆ fderiv ℝ f := by
     funext z
     rw [(hc.hasFDerivAt_convolution_right (lsmul ℝ ℝ) locallyIntegrable_planarNewtonianKernel
-      hf z).fderiv, hL]
+      hf z).fderiv, precompR_lsmul]
   have h := tendsto_planarNewtonianKernel_convolution_sub_cocompact (hc.fderiv (𝕜 := ℝ))
   rw [integral_fderiv_eq_zero_of_hasCompactSupport hf hc] at h
   simpa [hD] using h

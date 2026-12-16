@@ -51,9 +51,11 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
 ## Main declarations
 
 * `TauCeti.BundleTest.sectionPseudodifferentialCLM`: the action of `P` on bundle tests, as a
-  continuous linear map, with `TauCeti.BundleTest.sectionPseudodifferentialCLM_apply`, the
+  continuous linear map, with `TauCeti.BundleTest.sectionPseudodifferentialCLM_apply` and, on a
+  compact manifold, `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofCompactSpace`, the
   identity, linearity and composition rules `TauCeti.BundleTest.sectionPseudodifferentialCLM_id`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_add`,
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_sub`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_zero`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofReal_smul` and
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_comp`, the cutoff rule
@@ -343,6 +345,15 @@ theorem sectionPseudodifferentialCLM_apply (hP : P ∈ sectionClassicalPseudodif
   exact congrArg (fun s ↦ s x)
     (val_symm_testLinearMap (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 Φ)
 
+/-- On a compact manifold, a pseudodifferential operator acts on the bundle test of a smooth
+section as it acts on the section. -/
+@[simp]
+theorem sectionPseudodifferentialCLM_ofCompactSpace [CompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    sectionPseudodifferentialCLM P hP (ofCompactSpace _ V E s) = ofCompactSpace _ W F (P s) :=
+  BundleTest.ext fun x ↦ by simp
+
 /-- For a local operator, such as a differential operator, the action on bundle tests is the
 action of local operators, `TauCeti.BundleTest.localOperatorCLM`. -/
 theorem sectionPseudodifferentialCLM_eq_localOperatorCLM
@@ -373,6 +384,17 @@ theorem sectionPseudodifferentialCLM_add {m' m'' : ℝ}
     (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m'') :
     sectionPseudodifferentialCLM (P + P') hPP' =
       sectionPseudodifferentialCLM P hP + sectionPseudodifferentialCLM P' hP' := by
+  ext
+  simp
+
+/-- The action on bundle tests of a difference is the difference of the actions, at any orders. -/
+theorem sectionPseudodifferentialCLM_sub {m' m'' : ℝ}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P - P' ∈ sectionClassicalPseudodifferentialOperators m'') :
+    sectionPseudodifferentialCLM (P - P') hPP' =
+      sectionPseudodifferentialCLM P hP - sectionPseudodifferentialCLM P' hP' := by
   ext
   simp
 

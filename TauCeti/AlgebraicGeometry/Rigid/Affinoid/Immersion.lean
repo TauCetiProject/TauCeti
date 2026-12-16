@@ -170,7 +170,7 @@ theorem IsAffinoidLocallyClosedImmersion.surjective_of_finite {φ : A →ₐ[K] 
   refine RingHom.Finite.surjective_of_forall_exists_sub_mem_pow (f := φ.toRingHom) hfin
     (fun 𝔫 𝔫' h𝔫 h𝔫' he ↦ ?_) fun 𝔫 h𝔫 k b ↦ ?_
   · exact congrArg MaximalSpectrum.asIdeal (hφ.maximalSpectrumComap_injective (a₁ := ⟨𝔫, h𝔫⟩)
-      (a₂ := ⟨𝔫', h𝔫'⟩) (MaximalSpectrum.ext (by simpa [Ideal.comap_coe] using he)))
+      (a₂ := ⟨𝔫', h𝔫'⟩) (MaximalSpectrum.ext (by simpa using he)))
   · exact exists_sub_mem_pow_of_surjective_stalkMap (y := ⟨𝔫, h𝔫⟩) φ rfl
       (hφ.stalkMap_surjective rfl) k b
 

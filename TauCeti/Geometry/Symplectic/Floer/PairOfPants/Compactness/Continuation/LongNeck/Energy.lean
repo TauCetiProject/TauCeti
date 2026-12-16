@@ -189,7 +189,7 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pant
     (h₀.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le J₁ J₂ hJ₁ hJ₂ hG hH
       hGs hHs hGB hHB hΔ hu hx harea hfl htop (iUnion_subset hUS))
 
-omit [CompactSpace M] in
+omit [I.Boundaryless] [CompactSpace M] in
 /-- On one solution of the continuation family for neck positions `L` with `T ≤ L q` and
 `c ≤ L q`, the energy densities of the pieces at the long-neck end are nonnegative and integrable:
 on a measurable window `Ω ⊆ S_T` the energy density for the pair-of-pants perturbation of `G`, and

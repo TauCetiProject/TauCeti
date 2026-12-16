@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import TauCeti.Algebra.Squarefree
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 
 /-!
 # Normalised pointed lattices and CM lattices
@@ -98,6 +98,11 @@ theorem cmOmega_def : cmOmega d = (1 + (√(d : ℝ) : ℂ) * I) / 2 := (rfl)
 /-- The imaginary part of `ω` is `√d / 2`. -/
 @[simp] theorem im_cmOmega : (cmOmega d).im = √(d : ℝ) / 2 := by
   simp [cmOmega]
+
+/-- For `d ≠ 0`, `ω` is not real: `(cmOmega d).im ≠ 0`. -/
+theorem im_cmOmega_ne_zero (hd : d ≠ 0) : (cmOmega d).im ≠ 0 := by
+  rw [im_cmOmega]
+  exact (half_pos (Real.sqrt_pos.mpr (by exact_mod_cast Nat.pos_of_ne_zero hd))).ne'
 
 /-- `ω + conj(ω) = 1`. -/
 theorem cmOmega_add_conj : cmOmega d + (starRingEnd ℂ) (cmOmega d) = 1 := by
@@ -220,6 +225,11 @@ theorem IsCMPoint.of_lattice_eq {L' : PeriodPair} (h : L.IsCMPoint d t)
   cmOmega_mul_notMem := hL ▸ h.cmOmega_mul_notMem
   conj_cmOmega_mul_notMem := hL ▸ h.conj_cmOmega_mul_notMem
 
+/-- For a CM point of `L`, `cmOmega d` lies in the multiplier order `L.lattice.leftOrder`. -/
+theorem IsCMPoint.cmOmega_mem_leftOrder (h : L.IsCMPoint d t) :
+    cmOmega d ∈ L.lattice.leftOrder :=
+  Submodule.mem_leftOrder_iff.mpr fun _ hl ↦ h.cmOmega_mul_mem hl
+
 /-- Being a CM lattice depends only on the lattice of the period pair. -/
 theorem IsCMLattice.of_lattice_eq {L' : PeriodPair} (h : L.IsCMLattice d t a₁)
     (hL : L.lattice = L'.lattice) : L'.IsCMLattice d t a₁ :=
@@ -313,6 +323,23 @@ theorem one_sub_eq_cmOmega_or_eq_conj {b : ℂ}
   rcases hb with rfl | rfl
   · exact .inr (by linear_combination -h)
   · exact .inl (by linear_combination -h)
+
+/-- A ring endomorphism of `ℂ` maps `ω` and `conj(ω)`, the roots of `X² - X + (d + 1) / 4`, to
+`ω` or `conj(ω)`. -/
+theorem map_eq_cmOmega_or_eq_conj (σ : ℂ →+* ℂ) {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    σ b = cmOmega d ∨ σ b = (starRingEnd ℂ) (cmOmega d) := by
+  have h₁ := cmOmega_add_conj (d := d)
+  have h₂ := cmOmega_mul_conj (d := d)
+  have hb' : (b - cmOmega d) * (b - (starRingEnd ℂ) (cmOmega d)) = 0 := by
+    rcases hb with rfl | rfl <;> ring
+  have hq := congrArg σ (show b ^ 2 - b + ((d : ℂ) + 1) / 4 = 0 by
+    linear_combination hb' + b * h₁ - h₂)
+  simp only [map_add, map_sub, map_pow, map_div₀, map_natCast, map_one, map_ofNat,
+    map_zero] at hq
+  rcases mul_eq_zero.1 (show (σ b - cmOmega d) * (σ b - (starRingEnd ℂ) (cmOmega d)) = 0 by
+    linear_combination hq - σ b * h₁ + h₂) with h | h
+  exacts [.inl (sub_eq_zero.1 h), .inr (sub_eq_zero.1 h)]
 
 /-- If `ω conj(ω) = (d + 1) / 4` is even, it kills every half-period of a lattice. -/
 private theorem cmOmega_mul_conj_mul_mem_of_even {n : ℕ}
@@ -633,5 +660,12 @@ theorem leftOrder_lattice_eq_complexOrder_iff (hd : Squarefree d)
   have h4 := TauCeti.Int.not_four_dvd_of_squarefree (Int.squarefree_natCast.mpr hd)
   exact ⟨fun h _ hl ↦ cmOmega_mul_mem_of_leftOrder_eq (by omega) h hl,
     fun hL ↦ leftOrder_eq_complexOrder_of_cmOmega_mul_mem hd hL hn⟩
+
+/-- A ring endomorphism of `ℂ` fixing `cmOmega d` fixes every multiplier of a period lattice closed
+under `cmOmega d`. -/
+theorem map_eq_self_of_cmOmega_mem (hω : cmOmega d ∈ L.lattice.leftOrder) {σ : ℂ →+* ℂ}
+    (hσ : σ (cmOmega d) = cmOmega d) {a : ℂ} (ha : a ∈ L.lattice.leftOrder) : σ a = a := by
+  have hd4 := L.mod_four_eq_three_of_cmOmega_mul_mem (Submodule.mem_leftOrder_iff.mp hω)
+  exact L.map_eq_self_of_mem_leftOrder_lattice hω (im_cmOmega_ne_zero (by omega)) hσ ha
 
 end PeriodPair

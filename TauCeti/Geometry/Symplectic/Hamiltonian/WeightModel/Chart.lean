@@ -246,7 +246,7 @@ theorem mem_isotropy_fundamental_iff_of_mfderiv_eq (hx : x ∈ chart.source)
       ∀ k, ((chart x).1 k ≠ 0 ∨ (chart x).2 k ≠ 0) → α k ξ = 0 := by
   rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
     ← (chart.bijective_mvfderiv (by simp) hx).1.eq_iff' (map_zero _),
-    mvfderiv_apply_eq_mfderiv_apply, hgen]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, hgen]
   exact LinearMap.mem_ker.symm.trans (mem_ker_weightInfinitesimalAction_iff α (chart x) ξ)
 
 /-- **Orbit rank in a weight chart.** In a chart whose differential carries the fundamental vector
@@ -267,7 +267,7 @@ theorem finrank_orbitTangent_fundamental_of_mfderiv_eq (hx : x ∈ chart.source)
     LinearMap.ext fun ξ ↦ by
       rw [LinearMap.comp_apply, InfinitesimalAction.eval_apply,
         InfinitesimalAction.fundamental_apply, ContinuousLinearMap.coe_coe,
-        mvfderiv_apply_eq_mfderiv_apply]
+        mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
       exact hgen ξ
   rw [InfinitesimalAction.orbitTangent_eq_range,
     (Submodule.equivMapOfInjective _ (chart.bijective_mvfderiv (by simp) hx).1

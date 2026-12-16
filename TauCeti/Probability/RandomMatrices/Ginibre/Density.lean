@@ -200,15 +200,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {m n : ℕ}
 
 /-- A complex Ginibre random matrix has a density with respect to matrix volume. -/
 theorem HasLaw.hasPDF_ginibreComplex (hX : HasLaw X (ginibreComplex m n) P) : HasPDF X P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_ginibreComplexPDF m n).aemeasurable
+  HasLaw.hasPDF
     (by rwa [← ginibreComplex_eq_withDensity])
+    (measurable_ginibreComplexPDF m n).aemeasurable
 
 /-- The density of a complex Ginibre random matrix is its explicit matrix density. -/
 theorem HasLaw.pdf_eq_ginibreComplexPDF (hX : HasLaw X (ginibreComplex m n) P) :
     pdf X P =ᵐ[volume] ginibreComplexPDF m n :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_ginibreComplexPDF m n).aemeasurable
+  HasLaw.pdf_eq
     (by rwa [← ginibreComplex_eq_withDensity])
+    (measurable_ginibreComplexPDF m n).aemeasurable
 
 end ProbabilityTheory

@@ -31,7 +31,9 @@ Marcinkiewicz). This file records its elementary arithmetic.
 * `TauCeti.mem_uIcc_of_inv_eq`: `s` lies between `s₀` and `s₁`.
 * `TauCeti.exists_inv_eq_of_mem_Ioo`: conversely, every `s` strictly between `s₀` and `s₁` is
   interpolated with some `0 < θ < 1`.
-* `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`.
+* `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`; so `s` is
+  finite when `s₀` is (`TauCeti.ne_top_of_inv_eq`), and then, for nonzero endpoints, has positive
+  real part (`TauCeti.toReal_pos_of_inv_eq`).
 * `TauCeti.one_sub_mul_toReal_div_add_mul_toReal_div_eq_one`: for finite `s`, the ratios
   `s / s₀` and `s / s₁` average to one, `(1 - θ) (s / s₀) + θ (s / s₁) = 1`;
   `TauCeti.exists_nonneg_mul_ofReal_eq_of_inv_eq` gives such balancing ratios `r₀, r₁ ≥ 0` with
@@ -42,7 +44,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
   interpolated exponent is `s = s₀ / (1 - θ)`.
 * `TauCeti.exists_mul_ofReal_eq_of_inv_eq`: for `0 < θ < 1` and finite nonzero `s₀`, `s₁`, the
   ratios `r₀ = s / s₀` and `r₁ = s / s₁` are positive reals with `(1 - θ) r₀ + θ r₁ = 1`.
-* `TauCeti.one_le_of_inv_eq`: interpolating exponents in `[1, ∞]` stays in `[1, ∞]`.
+* `TauCeti.one_le_of_inv_eq`: interpolating exponents in `[1, ∞]` stays in `[1, ∞]`, and
+  `TauCeti.one_le_toReal_of_inv_eq` its real form `1 ≤ s.toReal` when `s₀` or `s₁` is finite.
 * `TauCeti.inv_conjExponent_eq_of_inv_eq`: the conjugate exponents interpolate in the same way.
 * `TauCeti.exists_slope_of_inv_eq`: for `0 < θ < 1`, the exponents `(1 - t) / s₀ + t / s₁` along
   `0 ≤ t ≤ 1` are `(1 + (t - θ) κ) / s` for a fixed slope `κ`, with nonnegative factor.
@@ -176,6 +179,19 @@ theorem eq_top_iff_of_inv_eq (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
   rw [← ENNReal.inv_eq_zero, hs]
   simp [hθ.1.not_ge, hθ.2.not_ge]
 
+/-- For `0 < θ < 1`, an interpolated exponent is finite when the endpoint exponent `s₀` is. -/
+theorem ne_top_of_inv_eq (hθ : θ ∈ Set.Ioo (0 : ℝ) 1) (hs₀ : s₀ ≠ ∞)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) : s ≠ ∞ :=
+  fun h ↦ hs₀ ((eq_top_iff_of_inv_eq hθ hs).1 h).1
+
+/-- For `0 < θ < 1`, an interpolated exponent between nonzero endpoints, with `s₀` finite, has
+positive real part. -/
+theorem toReal_pos_of_inv_eq (hs₀0 : s₀ ≠ 0) (hs₁0 : s₁ ≠ 0) (hs₀ : s₀ ≠ ∞)
+    (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) : 0 < s.toReal :=
+  ENNReal.toReal_pos ((lt_inf_iff.2 ⟨pos_iff_ne_zero.2 hs₀0, pos_iff_ne_zero.2 hs₁0⟩).trans_le
+    (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hs).1).ne' (ne_top_of_inv_eq hθ hs₀ hs)
+
 /-- For a finite interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁` with nonzero endpoints, the
 ratios `s / s₀` and `s / s₁` of the real exponents, with `∞` read as `0`, average to one:
 `(1 - θ) (s / s₀) + θ (s / s₁) = 1`. -/
@@ -272,6 +288,16 @@ theorem exists_mul_ofReal_eq_of_inv_eq (hs₀0 : s₀ ≠ 0) (hs₁0 : s₁ ≠ 
 theorem one_le_of_inv_eq (hs₀ : 1 ≤ s₀) (hs₁ : 1 ≤ s₁) (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) : 1 ≤ s :=
   (le_inf hs₀ hs₁).trans (mem_uIcc_of_inv_eq hθ hs).1
+
+/-- For `0 < θ < 1` and exponents `s₀, s₁ ≥ 1`, at least one of them finite, the interpolated
+exponent is a finite exponent `s ≥ 1`, so its real value is at least `1`. -/
+theorem one_le_toReal_of_inv_eq (hs₀ : 1 ≤ s₀) (hs₁ : 1 ≤ s₁) (hfin : s₀ ≠ ∞ ∨ s₁ ≠ ∞)
+    (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) : 1 ≤ s.toReal := by
+  have hs_top : s ≠ ∞ := fun h ↦
+    hfin.elim (· ((eq_top_iff_of_inv_eq hθ hs).1 h).1) (· ((eq_top_iff_of_inv_eq hθ hs).1 h).2)
+  simpa using ENNReal.toReal_mono hs_top
+    (one_le_of_inv_eq hs₀ hs₁ (Set.Ioo_subset_Icc_self hθ) hs)
 
 /-- Conjugate exponents interpolate in the same way as the exponents themselves. -/
 theorem inv_conjExponent_eq_of_inv_eq (hs₀ : 1 ≤ s₀) (hs₁ : 1 ≤ s₁)

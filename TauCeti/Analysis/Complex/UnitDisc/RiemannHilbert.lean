@@ -408,7 +408,7 @@ private theorem sub_sum_range_toNat_sub_zpow_mul_conj_eq {G : ℂ → ℂ}
       fourierCoeff_comp_toCircle, hcoeff, hcoeff,
       solutionCoeff_sub_conj (fun n ↦ fourierCoeffOn_eq_neg_conj hb n) hvan n, sub_self]
   have := congrArg (fun F : C(AddCircle (2 * π), ℂ) ↦ F (arg w : AddCircle (2 * π))) hD
-  simp only [ContinuousMap.coe_mk, ContinuousMap.zero_apply, fourier_apply_eq_coe_toCircle_zpow,
+  simp only [ContinuousMap.coe_mk, zero_apply, fourier_apply_eq_coe_toCircle_zpow,
     toCircle_arg_of_mem_sphere hw] at this
   exact sub_eq_zero.1 this
 

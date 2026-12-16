@@ -265,7 +265,6 @@ theorem isRegularImmersionAt_comp_iff_of_isOpenImmersion_right (g : Z ⟶ Y) (i 
   have hker : RingHom.ker (i.hom.stalkMap (g.hom.base z) ≫ g.hom.stalkMap z).hom =
       (RingHom.ker (g.hom.stalkMap z).hom).comap e := by
     rw [CommRingCat.hom_comp, ← RingHom.comap_ker, ← he, RingEquiv.toRingHom_eq_coe]
-    exact Ideal.comap_coe e _
   refine and_congr (Function.Surjective.of_comp_iff (g.hom.stalkMap z) hi.2) ⟨?_, ?_⟩
   · rintro ⟨rs, hrs, h⟩
     obtain ⟨ts, -, hts, hreg⟩ := (Ideal.exists_isRegular_ofList_eq_comap_iff e rs.length).mp

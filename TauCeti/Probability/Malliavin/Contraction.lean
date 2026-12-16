@@ -179,9 +179,10 @@ theorem memLp_integral_contraction [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ mi
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     MemLp (fun x ↦ ∫ u, f (contractionArgLeft p q r x u) * g (contractionArgRight p q r x u)
       ∂kernelMeasure μ r) 2 (kernelMeasure μ (p + q - 2 * r)) :=
-  (eLpNorm_integral_contraction_le μ hr (Lp.stronglyMeasurable f).measurable
-    (Lp.stronglyMeasurable g).measurable).trans_lt
-      (ENNReal.mul_lt_top (Lp.memLp f).eLpNorm_lt_top (Lp.memLp g).eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+    (eLpNorm_integral_contraction_le μ hr (Lp.stronglyMeasurable f).measurable
+      (Lp.stronglyMeasurable g).measurable).trans_lt
+        (ENNReal.mul_lt_top (Lp.memLp f).eLpNorm_lt_top (Lp.memLp g).eLpNorm_lt_top)
 
 /-- For `r ≤ min p q`, `f ⊗ᵣ g` is represented by `x ↦ ∫ f(s, u) g(t, u) dμ^r(u)`. -/
 theorem coeFn_contraction [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)

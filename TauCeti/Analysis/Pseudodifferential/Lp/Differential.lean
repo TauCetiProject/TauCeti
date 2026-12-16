@@ -116,7 +116,7 @@ theorem toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol (m : �
       Finset.smul_sum]
   · -- The integrand is `φ` times the Schwartz function `bᵢ ∂^{vᵢ} w`.
     have h := (SchwartzMap.integrable (SchwartzMap.bilinLeftCLM (ContinuousLinearMap.apply ℂ W)
-      (hgr i hi) (∂^{v i} w))).smul_of_top_right (φ.memLp ⊤)
+      (hgr i hi) (∂^{v i} w))).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
     rw [SchwartzMap.bilinLeftCLM_apply] at h
     exact h
 

@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Subfunctor.Image
-public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Category.Grp.Adjunctions
+public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
 public import TauCeti.CategoryTheory.Subfunctor.Image
@@ -48,7 +48,10 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   is corepresented by `A`, morphisms `ℤ[Y] ⟶ F` are the elements of `F(A)`. Hence `ℤ[Y]` is
   projective, so its cohomology vanishes in positive degrees (`Ext.eq_zero_of_projective`). For
   `uliftCoyoneda.obj (op c)`, the morphism attached to `s ∈ F(c)` sends the generator of
-  `f : c ⟶ d` to `F(f)(s)` (`CategoryTheory.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`).
+  `f : c ⟶ d` to `F(f)(s)` (`CategoryTheory.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`). A map
+  `u : Y' ⟶ Y` between corepresentable functors is an equivalence for `F` exactly when `F` maps
+  the morphism `A ⟶ A'` classifying `u` to a bijection
+  (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -99,18 +102,6 @@ lemma subsingleton_ext_cokernel_congr [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
   subst e
   rfl
 
-/-- Precomposing `φ : ℤ[Y] ⟶ N` with the inclusion `ℤ[U] ⟶ ℤ[Y]` evaluates `φ` on the generator
-of the underlying point of `Y`. Not a `simp` lemma: `simp` first splits the composite by
-`NatTrans.comp_app`. -/
-lemma Subfunctor.whiskerRight_ι_free_comp_app_freeMk {Y : C ⥤ Type w} (U : Subfunctor Y)
-    {N : C ⥤ AddCommGrpCat.{w}} (φ : Y ⋙ AddCommGrpCat.free ⟶ N) {d : C} (x : U.obj d) :
-    (Functor.whiskerRight U.ι AddCommGrpCat.free ≫ φ).app d (AddCommGrpCat.freeMk x) =
-      φ.app d (AddCommGrpCat.freeMk x.val) := by
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply]
-  rw [AddCommGrpCat.free_map_apply]
-  -- `U.ι.app d x` is `x.val` once the morphism of types is unfolded
-  simp only [Subfunctor.ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-
 /-- In the relative free abelian functor `ℤ[Y] / ℤ[U]`, the class of a point of `U` vanishes. -/
 lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subfunctor Y) {d : C}
     {y : Y.obj d} (hy : y ∈ U.obj d) :
@@ -119,6 +110,49 @@ lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subf
   have hcond := congrArg (fun g ↦ g.app d (AddCommGrpCat.freeMk ⟨y, hy⟩))
     (cokernel.condition (Functor.whiskerRight U.ι AddCommGrpCat.free))
   rwa [U.whiskerRight_ι_free_comp_app_freeMk] at hcond
+
+/-- Pushing a projected free generator `[y]` in `ℤ[Y] / ℤ[U]` along a morphism `f : c ⟶ d` gives
+`[Y.map f y]`. -/
+lemma Subfunctor.cokernel_map_cokernel_π_freeMk {Y : C ⥤ Type w} (U : Subfunctor Y)
+    {c d : C} (f : c ⟶ d) (y : Y.obj c) :
+    (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).map f
+        ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app c
+          (AddCommGrpCat.freeMk y)) =
+      (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app d
+        (AddCommGrpCat.freeMk (Y.map f y)) := by
+  rw [← NatTrans.naturality_apply (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)) f
+    (AddCommGrpCat.freeMk y), Functor.comp_map, AddCommGrpCat.free_map_apply]
+
+/-- The morphism of relative free abelian functors `ℤ[E] / ℤ[u⁻¹ U] ⟶ ℤ[Y] / ℤ[U]` induced by a
+morphism `u : E ⟶ Y` and a subfunctor `U : Subfunctor Y`. -/
+noncomputable def Subfunctor.relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
+    cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free) ⟶
+      cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
+  cokernel.map _ _ (Functor.whiskerRight (U.fromPreimage u) AddCommGrpCat.free)
+    (Functor.whiskerRight u AddCommGrpCat.free) <| by
+    rw [← Functor.whiskerRight_comp, ← Functor.whiskerRight_comp, U.fromPreimage_ι u]
+
+/-- Compatibility of `Subfunctor.relFreeMap` with the cokernel projections. -/
+@[reassoc (attr := simp)]
+lemma Subfunctor.cokernel_π_relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
+    cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free) ≫
+        Subfunctor.relFreeMap u U =
+      Functor.whiskerRight u AddCommGrpCat.free ≫
+        cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
+  cokernel.π_desc _ _ _
+
+/-- Pointwise action of `Subfunctor.relFreeMap u U` on a projected free generator `[x]`. -/
+lemma Subfunctor.relFreeMap_app_cokernel_π_freeMk {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y)
+    {d : C} (x : E.obj d) :
+    (Subfunctor.relFreeMap u U).app d
+        ((cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)).app d
+          (AddCommGrpCat.freeMk x)) =
+      (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app d
+        (AddCommGrpCat.freeMk (u.app d x)) := by
+  have h := congrArg (fun g ↦ g.app d (AddCommGrpCat.freeMk x))
+    (Subfunctor.cokernel_π_relFreeMap u U)
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply] at h
+  rwa [AddCommGrpCat.free_map_apply] at h
 
 /-- In `ℤ[Y] / ℤ[U]`, the class of a point `y ∈ Y(d)` is killed by every map `g : d ⟶ e` that moves
 `y` into `U`. -/
@@ -130,8 +164,7 @@ lemma Subfunctor.preimage_le_annihilatorSubfunctor_cokernel {Y : C ⥤ Type (max
           (AddCommGrpCat.freeMk y)) := fun e g hg ↦ by
   rw [Subfunctor.preimage_obj, Set.mem_preimage, uliftCoyonedaEquiv_symm_apply_app] at hg
   simp only [ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk] at hg
-  rw [Functor.mem_annihilatorSubfunctor_iff, ← NatTrans.naturality_apply, Functor.comp_map,
-    AddCommGrpCat.free_map_apply]
+  rw [Functor.mem_annihilatorSubfunctor_iff, U.cokernel_map_cokernel_π_freeMk]
   exact U.cokernel_π_free_app_freeMk_of_mem hg
 
 /-- Let `L` be a functor out of `C ⥤ Type w`. For a monomorphism `g : E ⟶ Y` with range `U`, the
@@ -223,6 +256,57 @@ instance projective_free {Y : C ⥤ Type w} [Y.IsCorepresentable] :
       (e.freeHomAddEquiv X f)
     refine ⟨(e.freeHomAddEquiv E).symm x, ?_⟩
     rw [e.freeHomAddEquiv_symm_comp, hx, AddEquiv.symm_apply_apply]
+
+/-- The additive Yoneda bijection is natural in the functor: for functors `Y` and `Y'`
+corepresented by `A` and `A'`, precomposing a morphism `ℤ[Y] ⟶ F` with `ℤ[u]` for `u : Y' ⟶ Y`
+applies `F` to the morphism `A ⟶ A'` that classifies `u`, the one corresponding to the image under
+`u` of the universal element of `Y'`. -/
+lemma Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp {Y Y' : C ⥤ Type w} {A A' : C}
+    (e : Y.CorepresentableBy A) (e' : Y'.CorepresentableBy A') (u : Y' ⟶ Y)
+    (F : C ⥤ AddCommGrpCat.{w}) (f : Y ⋙ AddCommGrpCat.free ⟶ F) :
+    e'.freeHomAddEquiv F (Functor.whiskerRight u AddCommGrpCat.free ≫ f) =
+      F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.freeHomAddEquiv F f) := by
+  -- Write `f` as the morphism corresponding to some `g ∈ F(A)`; both sides are then the value of
+  -- that morphism at the generator of the image under `u` of the universal element of `Y'`.
+  obtain ⟨g, rfl⟩ := (e.freeHomAddEquiv F).symm.surjective f
+  rw [AddEquiv.apply_symm_apply, freeHomAddEquiv_apply, NatTrans.comp_app,
+    Functor.whiskerRight_app]
+  exact e.freeHomAddEquiv_symm_apply_app_of F g (u.app A' (e'.homEquiv (𝟙 A')))
+
+/-- Let `Y` and `Y'` be corepresented by `A` and `A'`. A map `u : Y' ⟶ Y` is an equivalence for
+`F` exactly when `F` maps the morphism `A ⟶ A'` classifying `u` to a bijection: both free functors
+are projective, so their cohomology vanishes in positive degrees, and in degree `0` the additive
+Yoneda lemma turns pull-back along `u` into this map. -/
+lemma Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {Y Y' : C ⥤ Type w} {A A' : C}
+    (e : Y.CorepresentableBy A) (e' : Y'.CorepresentableBy A') (u : Y' ⟶ Y)
+    (F : C ⥤ AddCommGrpCat.{w}) :
+    IsExtEquivFor.{t} F (Functor.whiskerRight u AddCommGrpCat.free) ↔
+      Function.Bijective (F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A'))))) := by
+  have := e.isCorepresentable
+  have := e'.isCorepresentable
+  -- In degree `0`, pull-back along `u` becomes `F.map` of the classifying morphism.
+  let E := (Ext.addEquiv₀ (X := Y ⋙ AddCommGrpCat.free) (Y := F)).trans (e.freeHomAddEquiv F)
+  let E' := (Ext.addEquiv₀ (X := Y' ⋙ AddCommGrpCat.free) (Y := F)).trans (e'.freeHomAddEquiv F)
+  have hcomm : ⇑E' ∘ ⇑((Ext.mk₀ (Functor.whiskerRight u AddCommGrpCat.free)).precomp.{t} F
+      (zero_add 0)) = ⇑(F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A'))))) ∘ ⇑E := by
+    funext x
+    simp only [E, E', Function.comp_apply, AddEquiv.trans_apply, Ext.precomp,
+      Ext.bilinearComp_apply_apply, TauCeti.ext_addEquiv₀_mk₀_comp,
+      e.freeHomAddEquiv_whiskerRight_comp e']
+  rw [isExtEquivFor_iff]
+  refine ⟨fun h ↦ ?_, fun h n ↦ ?_⟩
+  · rw [← Function.Bijective.of_comp_iff _ E.bijective, ← hcomm]
+    exact E'.bijective.comp (h 0)
+  · cases n with
+    | zero =>
+      rw [← E'.bijective.of_comp_iff', hcomm]
+      exact h.comp E.bijective
+    | succ n =>
+      -- In positive degrees both groups vanish, the free functors being projective.
+      have := Ext.subsingleton_of_projective.{t} (Y ⋙ AddCommGrpCat.free) F n
+      have := Ext.subsingleton_of_projective.{t} (Y' ⋙ AddCommGrpCat.free) F n
+      exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 /-! ### Disjoint unions -/
 

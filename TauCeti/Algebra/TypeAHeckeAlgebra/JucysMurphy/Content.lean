@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Units.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
+public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Tactic.LinearCombination
@@ -20,6 +22,11 @@ The additive content `[c]_Q` is the Laurent polynomial extending
 content `c`. Negative contents use negative powers of `Q`. These are the scalar
 values associated with the rescaled Jucys–Murphy elements, in the convention
 `g_i = q T_i` and `Q = q²`.
+
+The ring-valued `unitAdditiveContent Q c` gives `[c]_Q` over every ring
+at a unit `Q`, without division by `Q - 1`. It commutes with coefficient change
+(`map_unitAdditiveContent`) and agrees with `additiveContent` over fields
+(`unitAdditiveContent_eq_additiveContent`).
 
 For positive real `Q`, additive contents are strictly increasing in `c`, including
 at `Q = 1`. Consequently they separate the addable boxes of each fixed Young
@@ -39,6 +46,73 @@ public section
 
 namespace TauCeti.TypeAHeckeAlgebra
 
+/-- The additive quantum content at a unit parameter, over any ring.
+Finite geometric sums give `[c]_Q` without division by `Q - 1`, including at `Q = 1`. -/
+def unitAdditiveContent {R : Type*} [Ring R] (Q : Rˣ) : ℤ → R
+  | .ofNat n => ∑ i ∈ Finset.range n, (Q : R) ^ i
+  | .negSucc n => -∑ i ∈ Finset.range (n + 1), (↑Q⁻¹ : R) ^ (i + 1)
+
+/-- A nonnegative unit-parameter content is a geometric sum. -/
+@[simp]
+theorem unitAdditiveContent_natCast {R : Type*} [Ring R] (Q : Rˣ) (n : ℕ) :
+    unitAdditiveContent Q (n : ℤ) = ∑ i ∈ Finset.range n, (Q : R) ^ i := (rfl)
+
+/-- A negative unit-parameter content is a negative sum of inverse powers. -/
+theorem unitAdditiveContent_neg_natCast {R : Type*} [Ring R] (Q : Rˣ) (n : ℕ) :
+    unitAdditiveContent Q (-(n : ℤ)) = -∑ i ∈ Finset.range n, (↑Q⁻¹ : R) ^ (i + 1) := by
+  cases n with
+  | zero => simp [unitAdditiveContent]
+  | succ n => rfl
+
+/-- The content zero has value zero at every unit parameter. -/
+@[simp]
+theorem unitAdditiveContent_zero {R : Type*} [Ring R] (Q : Rˣ) :
+    unitAdditiveContent Q 0 = 0 := by
+  simp [unitAdditiveContent]
+
+/-- The content one has value one at every unit parameter. -/
+@[simp]
+theorem unitAdditiveContent_one_right {R : Type*} [Ring R] (Q : Rˣ) :
+    unitAdditiveContent Q 1 = 1 := by
+  simp [unitAdditiveContent]
+
+/-- At the unit parameter one, additive content is the ordinary integer content. -/
+@[simp]
+theorem unitAdditiveContent_one {R : Type*} [Ring R] (c : ℤ) :
+    unitAdditiveContent (1 : Rˣ) c = c := by
+  cases c <;> simp [unitAdditiveContent, Int.cast_negSucc]
+
+/-- The Laurent-polynomial identity relating unit-parameter additive and multiplicative
+contents, without division by the parameter minus one. -/
+theorem sub_one_mul_unitAdditiveContent {R : Type*} [Ring R] (Q : Rˣ) (c : ℤ) :
+    ((Q : R) - 1) * unitAdditiveContent Q c = ((Q ^ c : Rˣ) : R) - 1 := by
+  cases c with
+  | ofNat n =>
+    simpa only [unitAdditiveContent, Int.ofNat_eq_natCast, zpow_natCast,
+      Units.val_pow_eq_pow_val] using mul_geom_sum (Q : R) n
+  | negSucc n =>
+    simp only [unitAdditiveContent, zpow_negSucc]
+    rw [← inv_pow, Units.val_pow_eq_pow_val]
+    simp_rw [pow_succ' (↑Q⁻¹ : R)]
+    rw [← Finset.mul_sum, mul_neg]
+    have h : -((Q : R) - 1) * (↑Q⁻¹ : R) = (↑Q⁻¹ : R) - 1 := by
+      rw [neg_mul, sub_mul, Units.mul_inv, one_mul, neg_sub]
+    rw [← mul_assoc, ← neg_mul, ← neg_mul, h, mul_geom_sum, pow_succ']
+
+/-- Additive content at a unit parameter commutes with change of coefficients. -/
+@[simp]
+theorem map_unitAdditiveContent {R S G : Type*} [Ring R] [Ring S]
+    [FunLike G R S] [RingHomClass G R S] (g : G) (Q : Rˣ) (c : ℤ) :
+    g (unitAdditiveContent Q c) = unitAdditiveContent (Units.map (g : R →* S) Q) c := by
+  cases c <;> simp [unitAdditiveContent, map_sum]
+
+/-- A coefficient map sending a unit to another unit preserves their additive contents. -/
+theorem map_unitAdditiveContent_of_eq {R S G : Type*} [Ring R] [Ring S]
+    [FunLike G R S] [RingHomClass G R S] {g : G} {u : Rˣ} {v : Sˣ}
+    (h : g u = v) (c : ℤ) :
+    g (unitAdditiveContent u c) = unitAdditiveContent v c := by
+  rw [map_unitAdditiveContent, Units.map_eq_of_val_eq h]
+
 variable {R : Type*} [Field R]
 
 /-- The additive quantum content `[c]_Q`, defined by finite geometric sums so
@@ -47,6 +121,12 @@ contents are used. -/
 def additiveContent (Q : R) : ℤ → R
   | .ofNat n => ∑ i ∈ Finset.range n, Q ^ i
   | .negSucc n => -∑ i ∈ Finset.range (n + 1), (Q⁻¹) ^ (i + 1)
+
+/-- Over a field, the unit-parameter content agrees with the scalar-parameter content. -/
+@[simp]
+theorem unitAdditiveContent_eq_additiveContent (Q : Rˣ) (c : ℤ) :
+    unitAdditiveContent Q c = additiveContent (Q : R) c := by
+  cases c <;> simp [unitAdditiveContent, additiveContent, Units.val_inv_eq_inv_val]
 
 /-- A nonnegative additive content is a geometric sum. -/
 theorem additiveContent_natCast (Q : R) (n : ℕ) :
@@ -75,6 +155,17 @@ theorem ne_zero_of_additiveContent_ne_zero {Q : R} {c : ℤ} (h : additiveConten
 theorem additiveContent_one_right (Q : R) : additiveContent Q 1 = 1 := by
   simpa using additiveContent_natCast Q 1
 
+/-- If the quantum integer `[2]_Q` at `Q = q ^ 2` is nonzero, then so is `q + q⁻¹`, since
+`[2]_Q = 1 + q ^ 2 = q * (q + q⁻¹)`. -/
+theorem val_add_val_inv_ne_zero_of_additiveContent_two_ne_zero {q : Rˣ}
+    (h : additiveContent ((q : R) ^ 2) 2 ≠ 0) : (q : R) + ↑q⁻¹ ≠ 0 := by
+  intro h0
+  apply h
+  rw [← Nat.cast_ofNat (R := ℤ) (n := 2), additiveContent_natCast, Finset.sum_range_succ,
+    Finset.sum_range_one]
+  have hq : (q : R) * ↑q⁻¹ = 1 := q.mul_inv
+  linear_combination (q : R) * h0 - hq
+
 /-- At `Q = 1` the additive content is the ordinary integer content. -/
 @[simp]
 theorem additiveContent_one (c : ℤ) : additiveContent (1 : R) c = c := by
@@ -88,6 +179,15 @@ theorem additiveContent_ne_zero_of_factorial_ne_zero {Q : R} (hQ : Q = 1) {n : �
   rw [hQ, additiveContent_one, Int.cast_natCast] at h
   obtain ⟨c, hc⟩ := Nat.dvd_factorial hd hdn
   exact hn (by rw [hc, Nat.cast_mul, h, zero_mul])
+
+/-- At `Q = 1` the split-semisimplicity criterion `[d]_Q ≠ 0`, `0 < d ≤ n`, implies that `n!` is
+nonzero. -/
+theorem factorial_ne_zero_of_additiveContent_ne_zero {Q : R} (hQ : Q = 1) {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) : (n.factorial : R) ≠ 0 := by
+  rw [Nat.factorial_eq_prod_range_add_one, Nat.cast_prod]
+  refine Finset.prod_ne_zero_iff.mpr fun i hi => ?_
+  have h := hn (i + 1) i.succ_pos (Finset.mem_range.mp hi)
+  rwa [hQ, additiveContent_one, Int.cast_natCast] at h
 
 /-- Consecutive additive contents differ by `Q ^ c`. This identity also holds
 at `Q = 1`, unlike a computation using division by `Q - 1`. -/
@@ -214,6 +314,12 @@ theorem additiveContent_natCast_ne_zero_of_pos [LinearOrder R] [IsStrictOrderedR
     {Q : R} (hQ : 0 < Q) {d : ℕ} (hd : 0 < d) : additiveContent Q d ≠ 0 := by
   simpa only [additiveContent_zero] using
     (strictMono_additiveContent hQ (Int.natCast_pos.mpr hd)).ne'
+
+/-- Squares of positive parameters have nonzero additive contents at positive natural indices. -/
+theorem additiveContent_sq_ne_zero [LinearOrder R] [IsStrictOrderedRing R]
+    {q : R} (hq : 0 < q) {m : ℕ} :
+    ∀ d : ℕ, 0 < d → d ≤ m → additiveContent (q ^ 2) d ≠ 0 :=
+  fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
 
 /-- The positive-real additive content family is continuous through `Q = 1`. -/
 @[fun_prop]

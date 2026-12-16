@@ -113,6 +113,6 @@ theorem finite_continuousZModDual (hfg : IsTopologicallyFinitelyGenerated G) :
   obtain ⟨s, hs⟩ := isTopologicallyFinitelyGenerated_iff.mp hfg
   exact Module.rank_lt_aleph0_iff.mp <|
     (rank_continuousZModDual_le_of_convergesToOne s.finite_toSet.convergesToOne hs).trans_lt
-      s.finite_toSet.lt_aleph0
+      s.finite_toSet.mk_lt_aleph0
 
 end TauCeti

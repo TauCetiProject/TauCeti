@@ -9,11 +9,13 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasur
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.Order.Filter.IndicatorFunction
 import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Topology.MetricSpace.MetricSeparated
 
 /-!
 # Almost everywhere strong measurability
@@ -540,26 +542,41 @@ theorem not_aestronglyMeasurable_restrict_of_pairwise_le_dist {α β : Type*} [M
     ¬ AEStronglyMeasurable u (μ.restrict s) := by
   intro hmeas
   obtain ⟨t, ht_sep, ht_ae⟩ := hmeas.isSeparable_ae_range
-  -- Open `(ε / 2)`-balls in the separable subspace `t` around `u x` (`x ∈ s ∩ u ⁻¹' t`) are
-  -- pairwise disjoint, so `s ∩ u ⁻¹' t` is countable and therefore `μ`-null.
-  have hpair : Set.PairwiseDisjoint (s ∩ u ⁻¹' t)
-      fun x : α => ((↑) : t → β) ⁻¹' Metric.ball (u x) (ε / 2) := by
-    rintro x ⟨hxs, _⟩ y ⟨hys, _⟩ hxy
-    refine Set.disjoint_left.2 fun z hzx hzy => ?_
-    have htri : dist (u x) (u y) ≤ dist (u x) (z : β) + dist (z : β) (u y) :=
-      dist_triangle _ _ _
-    have hdx : dist (u x) (z : β) < ε / 2 := by simpa [dist_comm] using Metric.mem_ball.1 hzx
-    have hdy : dist (z : β) (u y) < ε / 2 := Metric.mem_ball.1 hzy
-    linarith [hsep hxs hys hxy]
-  have hcnt : (s ∩ u ⁻¹' t).Countable := by
-    have : TopologicalSpace.SeparableSpace t := ht_sep.separableSpace
-    exact hpair.countable_of_isOpen (fun _ _ => Metric.isOpen_ball.preimage continuous_subtypeVal)
-      fun x hx => ⟨⟨u x, hx.2⟩, Set.mem_preimage.2 (Metric.mem_ball_self (half_pos hε))⟩
+  -- The points `u x` (`x ∈ s`) are pairwise more than `ε / 2` apart, so the separable set `t`
+  -- contains countably many of them. As `u` is injective on `s`, `s ∩ u ⁻¹' t` is countable and
+  -- therefore `μ`-null.
+  have hinj : Set.InjOn u s := fun x hx y hy hxy => by
+    by_contra hne
+    have := hsep hx hy hne
+    simp only [hxy, dist_self] at this
+    linarith
+  have hsep' : Metric.IsSeparated (ENNReal.ofReal (ε / 2)) (u '' s) := by
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne
+    have hxy := hsep hx hy fun h => hne (h ▸ rfl)
+    rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (hε.trans_le hxy)]
+    linarith
+  have hcnt : (s ∩ u ⁻¹' t).Countable :=
+    Set.MapsTo.countable_of_injOn (t := u '' s ∩ t)
+      (fun x hx => ⟨Set.mem_image_of_mem u hx.1, hx.2⟩) (hinj.mono Set.inter_subset_left)
+      ((hsep'.subset Set.inter_subset_left).countable_of_isSeparable
+        (ENNReal.ofReal_pos.2 (half_pos hε)).ne' (ht_sep.mono Set.inter_subset_right))
   have hnull : μ s = 0 := by
     refine measure_mono_null (fun x hx => ?_)
       (measure_union_null (hcnt.measure_zero μ)
         (Measure.measure_inter_eq_zero_of_restrict (mem_ae_iff.1 ht_ae)))
     exact (em (x ∈ u ⁻¹' t)).imp (fun h => ⟨hx, h⟩) (fun h => ⟨h, hx⟩)
   exact hμs hnull
+
+/-- A finite sum of scalar products from the two factors is a.e. strongly measurable on
+the product when each factor is a.e. strongly measurable, for arbitrary measures. -/
+theorem aestronglyMeasurable_sum_smul_prod
+    {α β ι 𝕜 X : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β}
+    [Fintype ι] [TopologicalSpace 𝕜] [TopologicalSpace X] [AddCommMonoid X] [ContinuousAdd X]
+    [SMul 𝕜 X] [ContinuousSMul 𝕜 X] (k : ι → α → 𝕜) (v : ι → β → X)
+    (hk : ∀ i, AEStronglyMeasurable (k i) μ)
+    (hv : ∀ i, AEStronglyMeasurable (v i) ν) :
+    AEStronglyMeasurable (fun z : α × β ↦ ∑ i, k i z.1 • v i z.2) (μ.prod ν) := by
+  exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hk i).comp_fst.smul (hv i).comp_snd
 
 end TauCeti

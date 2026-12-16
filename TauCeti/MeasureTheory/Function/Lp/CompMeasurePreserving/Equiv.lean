@@ -29,6 +29,8 @@ one-sided inverse has that inverse on both sides.
 
 ## Main declarations
 
+* `MeasureTheory.Lp.compMeasurePreserving_smul` and `MeasureTheory.Lp.star_compMeasurePreserving`:
+  precomposition commutes with scalar multiplication and with the star operation.
 * `MeasureTheory.Lp.compMeasurePreservingₗᵢ_apply` is the application lemma for Mathlib's
   linear isometry. Mathlib's `@[simps!]` generates only `compMeasurePreservingₗᵢ_apply_coe`,
   which unfolds one level too far to rewrite with. `MeasureTheory.Lp.coe_compMeasurePreservingₗᵢ`
@@ -51,8 +53,6 @@ one-sided inverse has that inverse on both sides.
   inverse with precomposition by `f` and by `g` respectively.
 * `MeasureTheory.Lp.compMeasurePreserving_congr`: precomposition depends only on the almost
   everywhere class of the map.
-* `MeasureTheory.Lp.compMeasurePreserving_smul`: precomposition commutes with scalar
-  multiplication.
 * `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_eq_refl`,
   `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_trans` and
   `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_symm`: the identity, composition and inverse laws,
@@ -127,15 +127,27 @@ theorem ae_compMeasurePreserving_eq_zero_iff (hf : MeasurePreserving f μ μb) {
   filter_upwards [coeFn_compMeasurePreserving u hf] with x hx
   rw [hx, Function.comp_apply]
 
-/-- Precomposition by a measure-preserving map commutes with scalar multiplication on `Lp`: the
-`MeasureTheory.Lp.compMeasurePreserving` form of `map_smul` for Mathlib's linear map
-`MeasureTheory.Lp.compMeasurePreservingₗ`, whose underlying function is that additive map by
-definition. -/
+/-- Precomposition by a measure-preserving map commutes with scalar multiplication. It is only an
+additive homomorphism, so `map_smul` does not apply to it directly. -/
 @[simp]
-theorem compMeasurePreserving_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-    (hf : MeasurePreserving f μ μb) (c : 𝕜) (g : Lp E p μb) :
-    compMeasurePreserving f hf (c • g) = c • compMeasurePreserving f hf g :=
-  map_smul (compMeasurePreservingₗ 𝕜 f hf) c g
+theorem compMeasurePreserving_smul {R : Type*} [NormedRing R] [Module R E] [IsBoundedSMul R E]
+    (hf : MeasurePreserving f μ μb) (c : R) (x : Lp E p μb) :
+    compMeasurePreserving f hf (c • x) = c • compMeasurePreserving f hf x := by
+  simpa only [compMeasurePreservingₗ_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] using
+    map_smul (compMeasurePreservingₗ R f hf) c x
+
+/-- Precomposition by a measure-preserving map commutes with the star operation. -/
+@[simp]
+theorem star_compMeasurePreserving [StarAddMonoid E] [NormedStarGroup E]
+    (hf : MeasurePreserving f μ μb) (x : Lp E p μb) :
+    star (compMeasurePreserving f hf x) = compMeasurePreserving f hf (star x) := by
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_star (compMeasurePreserving f hf x),
+    coeFn_compMeasurePreserving (star x) hf,
+    hf.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_star x),
+    coeFn_compMeasurePreserving x hf] with z h₁ h₂ h₃ h₄
+  simp only [Pi.star_apply, Function.comp_apply] at h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
 
 variable (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [Fact (1 ≤ p)]
 
