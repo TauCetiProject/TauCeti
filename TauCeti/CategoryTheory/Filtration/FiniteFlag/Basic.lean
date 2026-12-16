@@ -180,8 +180,9 @@ and hence the chosen cokernels, are unchanged. Exposed so that `π_ofIso` compar
 the projections in the same morphism type. -/
 @[expose, implicit_reducible]
 def ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) : FiniteFlag E P Y n := by
-  -- Spell out the objects of the composite so that the source of each projection
-  -- reduces under the transparency used by simp, without unfolding MonoOver.map.
+  -- MonoOver.map sends an object to Over.mk of its arrow postcomposed with e.hom,
+  -- with a proof of monicity. Spelling out this same object lets simp see the source
+  -- of π. The proof field is irrelevant, so filtration_ofIso still holds by rfl.
   let G : Filtration Y (Fin (n + 1)) :=
     ⟨{ F.filtration.toMonoOver ⋙ MonoOver.map e.hom with
        obj i := ⟨Over.mk (F.filtration.ι.app i ≫ e.hom),

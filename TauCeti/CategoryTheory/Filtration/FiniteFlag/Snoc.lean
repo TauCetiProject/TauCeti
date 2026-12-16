@@ -96,6 +96,22 @@ section
 
 variable {S : ShortComplex C}
 
+/-- Postcomposing the old stages by a mono and adjoining the identity adds the
+top subobject after the direct images. -/
+private lemma stages_postcomp {Y : C} (F : FiniteFlag E P X n) (f : X ⟶ Y) [Mono f]
+    (B : ComposableArrows (MonoOver Y) (n + 1))
+    (hB : ∀ i : Fin (n + 1), B.obj i.castSucc =
+      (F.filtration.toMonoOver ⋙ MonoOver.map f).obj i)
+    (last : B.obj (Fin.last (n + 1)) = ⊤) :
+    List.ofFn (fun i : Fin (n + 1) ↦ Subobject.mk (B.obj i.succ).arrow) =
+      F.stages.map (Subobject.map f).obj ++ [⊤] := by
+  have ht : Subobject.mk (⊤ : MonoOver Y).arrow = ⊤ := (Subobject.top_eq_id _).symm
+  rw [List.ofFn_succ', List.concat_eq_append, stages_def, List.map_ofFn]
+  rw [Fin.succ_last, last, ht]
+  refine congrArg (fun l ↦ l ++ [⊤]) (congrArg List.ofFn (funext fun i ↦ ?_))
+  rw [Fin.succ_castSucc, hB]
+  exact (Subobject.map_mk (F.filtration.ι.app i.succ) f).symm
+
 private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
     letI := (E.isKernelCokernelPair S hS).mono_f
     ∃ G : FiniteFlag E P S.X₂ (n + 1), G.piece = Fin.snoc F.piece S.X₃ ∧
@@ -109,16 +125,7 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
   let B := A.postcomp t
   have hB (i : Fin (n + 1)) : B.obj i.castSucc = A.obj i := A.postcomp_obj_castSucc t i
   have last : B.obj (Fin.last (n + 1)) = ⊤ := A.postcomp_obj_last t
-  have hs : List.ofFn (fun i : Fin (n + 1) ↦ Subobject.mk (B.obj i.succ).arrow) =
-      F.stages.map (Subobject.map S.f).obj ++ [⊤] := by
-    rw [List.ofFn_succ', List.concat_eq_append, stages_def, List.map_ofFn]
-    rw [Fin.succ_last, last]
-    have ht : Subobject.mk (⊤ : MonoOver S.X₂).arrow = ⊤ := (Subobject.top_eq_id _).symm
-    rw [ht]
-    refine congrArg (fun l ↦ l ++ [⊤]) (congrArg List.ofFn (funext fun i ↦ ?_))
-    rw [Fin.succ_castSucc, hB]
-    exact (Subobject.map_mk (F.filtration.ι.app i.succ) S.f).symm
-  rw [← hs]
+  rw [← F.stages_postcomp S.f B hB last]
   apply exists_of_steps B (Fin.snoc F.piece S.X₃) (fun {Y} d ↦
     Fin.snoc (α := fun _ ↦ Σ B : C, BinaryFan Y B)
       (fun j ↦ F.projection j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩)
@@ -220,12 +227,13 @@ Exposed so that its projection in `π_single` has type `X ⟶ X`. -/
 noncomputable def single (E : ExactStructure C) (hX : P X) : FiniteFlag E P X 1 := by
   let u := MonoOver.leTop (MonoOver.mk (0 : (0 : C) ⟶ X))
   -- Specify the identity mono explicitly so that simp can see the source of π
-  -- without unfolding the top object of MonoOver.
+  -- without unfolding the top object of MonoOver. The latter is Over.mk (𝟙 X)
+  -- with a proof of monicity, hence filtration_single holds by proof irrelevance.
   let F : Filtration X (Fin 2) :=
     ⟨ComposableArrows.mk₁ (X₁ := ⟨Over.mk (𝟙 X), inferInstanceAs (Mono (𝟙 X))⟩) u⟩
-  let p (i : Fin 1) : F.obj i.succ ⟶ X := by
-    obtain rfl := Subsingleton.elim i 0
-    exact 𝟙 X
+  -- The zero branch computes directly to the identity in π_single.
+  let p : ∀ i : Fin 1, F.obj i.succ ⟶ X :=
+    Fin.cases (𝟙 X) (fun i ↦ Fin.elim0 i)
   have hu : F.flagStep 0 = (0 : (0 : C) ⟶ X) :=
     FilteredObject.stepMap_mk F.toMonoOver (homOfLE (Fin.castSucc_le_succ (0 : Fin 1)))
   have w (i : Fin 1) : F.flagStep i ≫ p i = 0 := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subobject.Lattice
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Inverse images along a fixed morphism
@@ -17,11 +18,20 @@ on representatives agrees with Mathlib’s `Subobject.pullback` when all pullbac
 
 public section
 
-namespace CategoryTheory.Subobject
+namespace CategoryTheory
 
 open Limits
 
 variable {C : Type*} [Category* C] {X Y : C}
+
+/-- Supply the pullbacks required by `Subobject.pullbackAlong` from a morphism property.
+Only base changes along monomorphisms into `Y` are needed. -/
+lemma MorphismProperty.hasPullback_of_mem_of_mono (P : MorphismProperty C) {f : X ⟶ Y}
+    [h : ∀ {A : C} (i : A ⟶ Y) [Mono i], P.HasPullbacksAlong i] (hp : P f) :
+    ∀ {A : C} (i : A ⟶ Y) [Mono i], HasPullback f i :=
+  fun i ↦ (h i).hasPullback f hp
+
+namespace Subobject
 
 /-- The inverse image of a subobject along a morphism admitting pullbacks of monomorphisms. -/
 noncomputable def pullbackAlong (f : X ⟶ Y)
@@ -77,4 +87,6 @@ theorem pullbackAlong_eq_pullback [HasPullbacks C] :
   simpa only [mk_arrow, pullbackAlong] using
     (pullback_obj_mk (IsPullback.of_hasPullback f S.arrow).flip).symm
 
-end CategoryTheory.Subobject
+end Subobject
+
+end CategoryTheory

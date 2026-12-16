@@ -43,13 +43,13 @@ variable {Q : ObjectProperty C} {X : C} (F : FiniteFlag E Q X n)
 noncomputable def liftedStages (i : Fin n) (H : FiniteFlag E P (F.piece i) m) :
     List (Subobject X) :=
   (H.stages.map (Subobject.pullbackAlong (F.π i)
-        (fun j ↦ E.hasPullbacks_deflations.hasPullback j (F.isDeflation i)))).map
+      (E.deflations.hasPullback_of_mem_of_mono (F.isDeflation i)))).map
     (Subobject.map (F.filtration.ι.app i.succ)).obj
 
 lemma liftedStages_def (i : Fin n) (H : FiniteFlag E P (F.piece i) m) :
     F.liftedStages i H =
       (H.stages.map (Subobject.pullbackAlong (F.π i)
-        (fun j ↦ E.hasPullbacks_deflations.hasPullback j (F.isDeflation i)))).map
+        (E.deflations.hasPullback_of_mem_of_mono (F.isDeflation i)))).map
         (Subobject.map (F.filtration.ι.app i.succ)).obj := (rfl)
 
 @[simp]
@@ -62,7 +62,7 @@ lemma getElem_liftedStages (i : Fin n) (H : FiniteFlag E P
     (F.piece i) m) (j : ℕ) (hj : j < (F.liftedStages i H).length) :
     (F.liftedStages i H)[j] = (Subobject.map (F.filtration.ι.app i.succ)).obj
       ((Subobject.pullbackAlong (F.π i)
-        (fun j ↦ E.hasPullbacks_deflations.hasPullback j (F.isDeflation i)))
+        (E.deflations.hasPullback_of_mem_of_mono (F.isDeflation i)))
         (H.stages[j]'(by simpa using hj))) := by
   simp only [liftedStages, List.getElem_map]
 
@@ -119,7 +119,7 @@ private theorem exists_prefix (hS : E.Conflation S) (F : FiniteFlag E P S.X₁ m
       List.ofFn H.piece = List.ofFn F.piece ++ (List.ofFn G.piece).take i.val ∧
       H.stages.map (Subobject.map d).obj = F.stages.map (Subobject.map S.f).obj ++
         (G.stages.take i.val).map (Subobject.pullbackAlong S.g
-          (fun j ↦ E.hasPullbacks_deflations.hasPullback j (E.isDeflation_g hS))) ∧
+          (E.deflations.hasPullback_of_mem_of_mono (E.isDeflation_g hS))) ∧
       PrefixProjections (S := S) F G H d := by
   have := (E.isKernelCokernelPair S hS).mono_f
   induction i using Fin.induction generalizing D with
@@ -163,7 +163,7 @@ private theorem exists_append (hS : E.Conflation S) (F : FiniteFlag E P S.X₁ m
     ∃ H : FiniteFlag E P S.X₂ (m + n), H.piece = Fin.append F.piece G.piece ∧
       H.stages = F.stages.map (Subobject.map S.f).obj ++
         G.stages.map (Subobject.pullbackAlong S.g
-          (fun j ↦ E.hasPullbacks_deflations.hasPullback j (E.isDeflation_g hS))) ∧
+          (E.deflations.hasPullback_of_mem_of_mono (E.isDeflation_g hS))) ∧
       (∀ i : Fin m, ∀ {Y : C} (f : S.X₂ ⟶ Y),
         H.projection (i.castAdd n) f = F.projection i (S.f ≫ f)) ∧
       ∀ i : Fin n, ∃ (Z : C) (l : Z ⟶ S.X₂) (r : Z ⟶ G.filtration.obj i.succ),
@@ -214,7 +214,7 @@ lemma stages_append (F : FiniteFlag E P S.X₁ m) (hS : E.Conflation S)
     letI := (E.isKernelCokernelPair S hS).mono_f
     (F.append hS G).stages = F.stages.map (Subobject.map S.f).obj ++
       G.stages.map (Subobject.pullbackAlong S.g
-          (fun j ↦ E.hasPullbacks_deflations.hasPullback j (E.isDeflation_g hS))) :=
+        (E.deflations.hasPullback_of_mem_of_mono (E.isDeflation_g hS))) :=
   (exists_append hS F G).choose_spec.2.1
 
 /-- A stage of the subobject flag keeps its projection under concatenation. -/
@@ -226,7 +226,7 @@ lemma projection_append_left (F : FiniteFlag E P S.X₁ m) (hS : E.Conflation S)
 
 /-- On the quotient side, pull back the stage inclusion, then compose the map to
 that stage with its given projection. The same square works for every `f`. -/
-lemma projection_append_right (F : FiniteFlag E P S.X₁ m) (hS : E.Conflation S)
+lemma exists_projection_append_right (F : FiniteFlag E P S.X₁ m) (hS : E.Conflation S)
     (G : FiniteFlag E P S.X₃ n) (i : Fin n) :
     ∃ (Z : C) (l : Z ⟶ S.X₂) (r : Z ⟶ G.filtration.obj i.succ),
       IsPullback l r S.g (G.filtration.ι.app i.succ) ∧
@@ -259,7 +259,7 @@ private theorem BlockProjections.append (i : Fin n)
     refine ⟨j.castAdd (k i), hj, Z, l, r, sq, ?_⟩
     simpa only [projection_append_left, Filtration.flagStep_ι_app] using e
   · obtain rfl := Fin.ext h
-    obtain ⟨Z, l, r, sq, e⟩ := H.projection_append_right (F.conflation a) (G a) b
+    obtain ⟨Z, l, r, sq, e⟩ := H.exists_projection_append_right (F.conflation a) (G a) b
     exact ⟨b.natAdd _, rfl, Z, l, r, sq, e _⟩
 
 private theorem exists_refinement :
@@ -327,7 +327,7 @@ lemma stages_refinement :
 /-- In block `i`, the projection at position `j` is the pullback projection followed
 by the prescribed quotient map in the block. The stage inclusion factors through
 the upper endpoint of the block. -/
-lemma projection_refinement (i : Fin n) (j : Fin (k i)) :
+lemma exists_projection_refinement (i : Fin n) (j : Fin (k i)) :
     ∃ (Z : C) (l : Z ⟶ F.filtration.obj i.succ) (r : Z ⟶ (G i).filtration.obj j.succ),
       IsPullback l r (F.π i) ((G i).filtration.ι.app j.succ) ∧
       (F.refinement G).projection (finSigmaFinEquiv ⟨i, j⟩) (𝟙 X) =
