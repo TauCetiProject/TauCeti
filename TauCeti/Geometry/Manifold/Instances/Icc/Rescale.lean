@@ -46,13 +46,13 @@ theorem toHomeomorph_iccDiffeomorph :
       (iccHomeoI a b hab.out).trans (iccHomeoI c d hcd.out).symm := (rfl)
 
 @[simp]
-theorem coe_iccDiffeomorph_apply (x : Icc a b) :
+theorem iccDiffeomorph_apply_coe (x : Icc a b) :
     (iccDiffeomorph a b c d k x : ℝ) = (d - c) * ((x - a) / (b - a)) + c := by
   rw [← Diffeomorph.coe_toHomeomorph]
   simp
 
 @[simp]
-theorem coe_iccDiffeomorph_symm_apply (x : Icc c d) :
+theorem iccDiffeomorph_symm_apply_coe (x : Icc c d) :
     ((iccDiffeomorph a b c d k).symm x : ℝ) = (b - a) * ((x - c) / (d - c)) + a := by
   rw [← Diffeomorph.coe_toHomeomorph_symm]
   simp
