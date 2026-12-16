@@ -302,8 +302,8 @@ theorem isLeFiberMeasure_gram_mul_cayleyMeasure {J : Matrix n n ℂ} (hJ : J.IsH
     simp only [Function.comp_apply, φ, IsHermitian.coe_gram, conjTranspose_mul, ← hR,
       Matrix.mul_assoc]
   have h := isLeFiberMeasure_map_inv_two_pow_smul_cayleyMeasure hHerm (one_mul _)
-  rw [← hgram, Function.comp_apply, show φ 1 = R from Matrix.mul_one R] at h
-  have hmap := h.map hφ.measurable hφ hJ.continuous_gram.measurable
+  simp only [← hgram, Function.comp_apply, φ, Matrix.mul_one] at h
+  have hmap := h.map hφ.measurable hφ hJ.measurable_gram
   rw [Measure.map_map hφ.measurable continuous_val.measurable] at hmap
   exact hmap
 
