@@ -23,6 +23,9 @@ isotropic for `e_n`: lift its first argument through `φ̂` and use the adjointn
 `φ` and `φ̂`. This kernel pairing is the coefficient pairing used in the local duality
 of isogeny descent, unlike the restriction of `e_n` to `ker φ × ker φ`, which is zero.
 
+Exchanging `φ` and `φ̂` along with the two kernel points inverts the value of the pairing
+(`TauCeti.Isogeny.kerWeilPairing_dual`).
+
 The construction uses the native point maps, the existing Weil pairing and its adjointness
 under dual isogenies. No choice of bases or cyclicity of either kernel is required.
 The maps `kerToTorsion` and `torsionToDualKer` are the native-point counterparts of
@@ -153,5 +156,41 @@ theorem kerWeilPairing_nondegenerate_right
   apply Subtype.ext
   rw [coe_torsionToDualKer, ← hT_coe]
   exact congrArg Subtype.val hT
+
+/-! ### The sign under duality -/
+
+-- State the lift formula at an equal degree, so we can use it for the dual without
+-- transporting the pairing, torsion points and roots of unity separately.
+private theorem coe_kerWeilPairing_of_lift {n : ℕ} (hn : φ.degree = n)
+    (P : (Hom.ofIsogeny φ).pointMapHom.ker)
+    (Q : (Hom.ofIsogeny φ.dual).pointMapHom.ker)
+    (R S : Submodule.torsionBy ℤ W₁.Point (n : ℤ))
+    (hR : (R : W₁.Point) = P) (hS : (Hom.ofIsogeny φ).pointMap S = Q) :
+    letI : NeZero n := hn ▸ (inferInstance : NeZero φ.degree)
+    (φ.kerWeilPairing hd P Q).toMul.val =
+      (weilPairing W₁ n (by rwa [← hn]) R S).toMul.val := by
+  subst n
+  have h₁ : R = φ.kerToTorsion P := Subtype.ext (hR.trans (φ.coe_kerToTorsion P).symm)
+  have h₂ : φ.torsionToDualKer S = Q := Subtype.ext ((φ.coe_torsionToDualKer S).trans hS)
+  rw [h₁, ← h₂, kerWeilPairing_torsionToDualKer]
+
+/-- Dualizing the isogeny and swapping the two kernel points inverts the pairing.
+We compare values in `Fˣ` since the degrees agree by `degree_dual`. -/
+theorem kerWeilPairing_dual (P : (Hom.ofIsogeny φ).pointMapHom.ker)
+    (Q : (Hom.ofIsogeny φ.dual).pointMapHom.ker) :
+    (φ.dual.kerWeilPairing (by rwa [degree_dual]) Q
+      ⟨P.val, by rw [dual_dual]; exact P.property⟩).toMul.val =
+        (φ.kerWeilPairing hd P Q).toMul.val⁻¹ := by
+  obtain ⟨_, _⟩ := φ.isSeparable_dual_and_self_iff.mpr hd
+  obtain ⟨R, rfl⟩ := φ.torsionToDualKer_surjective Q
+  obtain ⟨S, hS⟩ := φ.exists_dual_pointMap_eq_of_mem_ker P.property
+  let T := torsionByMap _ (Hom.ofIsogeny φ).pointMapHom.toIntLinearMap R
+  have hT : (T : W₂.Point) = (Hom.ofIsogeny φ).pointMap R := by
+    rw [coe_torsionByMap_apply, AddMonoidHom.coe_toIntLinearMap, Hom.pointMapHom_apply]
+  rw [φ.dual.coe_kerWeilPairing_of_lift (by rwa [degree_dual]) φ.degree_dual _ _ T S
+        (hT.trans (φ.coe_torsionToDualKer R).symm) hS,
+    φ.weilPairing_eq_weilPairing_dual φ.degree hd (S := R) (T' := φ.kerToTorsion P)
+      hT.symm (hS.trans (φ.coe_kerToTorsion P).symm),
+    kerWeilPairing_torsionToDualKer, ← neg_weilPairing W₁, toMul_neg, Subgroup.coe_inv]
 
 end TauCeti.Isogeny

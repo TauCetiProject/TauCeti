@@ -112,6 +112,16 @@ noncomputable def pointMapHom (f : Hom W₁ W₂) : W₁.Point →+ W₂.Point :
 theorem pointMapHom_apply (f : Hom W₁ W₂) (P : W₁.Point) : f.pointMapHom P = f.pointMap P :=
   (rfl)
 
+/-- Over a separably closed field, the kernel of a separable isogeny on points has
+cardinality equal to its degree. -/
+@[simp↓] theorem _root_.TauCeti.Isogeny.card_ker_pointMapHom_ofIsogeny
+    [IsSepClosed F] (φ : Isogeny W₁ W₂)
+    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.FunctionField] :
+    Nat.card (Hom.ofIsogeny φ).pointMapHom.ker = φ.degree := by
+  have h : (Hom.ofIsogeny φ).pointMapHom = φ.toPointHom :=
+    AddMonoidHom.ext fun P ↦ by rw [Hom.pointMapHom_apply, Hom.pointMap_ofIsogeny_eq_toPointHom]
+  rw [h, card_ker_toPointHom_eq_degree]
+
 /-- The identity morphism induces the identity point homomorphism. -/
 @[simp]
 theorem id_pointMapHom : (id W₁).pointMapHom = AddMonoidHom.id W₁.Point := by
