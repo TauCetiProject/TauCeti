@@ -65,20 +65,12 @@ theorem isIdempotentElem_of_splitting_right : IsIdempotentElem e₂ := by
         simp only [mul_assoc]
     _ = e₂ := by rw [h₁, hb₁, h₂]
 
-include hb₀ ha₁ h₀ h₂ h₁ ha hb in
-/-- The middle idempotent of a split complex of principal left ideals: if `b₀ e₀ = b₀`,
-`a₁ e₂ = a₁`, `a₀ b₀ = e₀`, `b₁ a₁ = e₂`, `b₀ a₀ + a₁ b₁ = e₁`, `a₀ a₁ = 0` and `b₁ b₀ = 0`, then
-`e₁` is idempotent. -/
+include ha₀ hb₁ h₁ in
+/-- The middle idempotent of a split complex of principal left ideals: if `a₀ e₁ = a₀`,
+`b₁ e₁ = b₁` and `b₀ a₀ + a₁ b₁ = e₁`, then `e₁` is idempotent. -/
 theorem isIdempotentElem_of_splitting_middle : IsIdempotentElem e₁ := by
-  rw [IsIdempotentElem, ← h₁]
-  calc (b₀ * a₀ + a₁ * b₁) * (b₀ * a₀ + a₁ * b₁)
-      = b₀ * (a₀ * b₀) * a₀ + b₀ * (a₀ * a₁) * b₁ + a₁ * (b₁ * b₀) * a₀ +
-          a₁ * (b₁ * a₁) * b₁ := by
-        simp only [mul_add, add_mul, mul_assoc]
-        abel
-    _ = b₀ * a₀ + a₁ * b₁ := by
-        rw [h₀, h₂, ha, hb, hb₀, ha₁]
-        simp
+  calc e₁ * e₁ = (b₀ * a₀ + a₁ * b₁) * e₁ := by rw [h₁]
+    _ = e₁ := by rw [add_mul, mul_assoc, mul_assoc, ha₀, hb₁, h₁]
 
 include ha₀ h₀ h₁ ha in
 /-- In a split complex of principal left ideals the first differential satisfies
@@ -130,7 +122,7 @@ def prodSpanSingletonLinearEquiv :
     · simp [add_mul, mul_assoc, ha, h₂, hx₂]
   right_inv w := by
     have hw := (mem_span_singleton_iff_mul_eq_self
-      (isIdempotentElem_of_splitting_middle hb₀ ha₁ h₀ h₂ h₁ ha hb)).1 w.property
+      (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁)).1 w.property
     ext
     simp [mul_assoc, ← mul_add, h₁, hw]
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Basic
 public import TauCeti.RepresentationTheory.KLR.Serre.Basic
-public import TauCeti.RingTheory.Morita.Corner.Induction.Decomposition
 
 /-!
 # Cyclotomic induction through an idempotent of the final block
@@ -91,11 +90,11 @@ theorem idempotentInductionFunctor_contentIdempotent :
 /-! ### Additivity along split complexes -/
 
 variable {P β ν} {E₀ E₁ E₂ a₀ b₀ a₁ b₁ : QuiverHeckeAlgebra P m}
-  (ha₀ : a₀ * E₁ = a₀) (hb₀ : b₀ * E₀ = b₀) (ha₁ : a₁ * E₂ = a₁) (hb₁ : b₁ * E₁ = b₁)
+  (ha₀ : a₀ * E₁ = a₀) (hb₁ : b₁ * E₁ = b₁)
   (h₀ : a₀ * b₀ = E₀) (h₂ : b₁ * a₁ = E₂) (h₁ : b₀ * a₀ + a₁ * b₁ = E₁)
   (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
 
-include ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb in
+include ha₀ hb₁ h₀ h₂ h₁ ha hb in
 /-- **Induction through idempotents is additive.** A split complex `RₘE₀ → RₘE₁ → RₘE₂` of
 principal left ideals, given by right multiplication by `a₀`, `a₁` with contracting homotopy `b₀`,
 `b₁` (the hypotheses of `TauCeti.prodSpanSingletonLinearEquiv`), induces
@@ -110,7 +109,7 @@ def idempotentInductionProdEquiv
         (isIdempotentElem_mkAlgHom_contentIdempotent
           (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner]
       (idempotentInductionFunctor P Λ β ν
-        (isIdempotentElem_of_splitting_middle hb₀ ha₁ h₀ h₂ h₁ ha hb)).obj N :=
+        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁)).obj N :=
   IsIdempotentElem.Induction.prodEquiv (N := N)
     (a₀ := blockConcat P Λ β ν a₀) (b₀ := blockConcat P Λ β ν b₀)
     (a₁ := blockConcat P Λ β ν a₁) (b₁ := blockConcat P Λ β ν b₁)
@@ -121,7 +120,7 @@ def idempotentInductionProdEquiv
     (val_idempotentInductionMap_mul_blockConcat Λ _ _
       ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm))
 
-include ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb in
+include ha₀ hb₁ h₀ h₂ h₁ ha hb in
 /-- The additivity equivalence sends `(b ⊗ n, b' ⊗ n')` to
 `b ι(e(β) ⊗ a₀) ⊗ n + b' ι(e(β) ⊗ b₁) ⊗ n'`. -/
 @[simp]
@@ -130,7 +129,7 @@ theorem idempotentInductionProdEquiv_apply_tmul
       (P := P) (n := β.degree) (Λ := Λ) β).Corner}
     (b b' : (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner) (n n' : N) :
-    idempotentInductionProdEquiv Λ ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb N
+    idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb N
         (IsIdempotentElem.Induction.tmul _ _ b n, IsIdempotentElem.Induction.tmul _ _ b' n') =
       IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν a₀) n +
         IsIdempotentElem.Induction.tmul _ _ (b' * blockConcat P Λ β ν b₁) n' :=
@@ -138,7 +137,7 @@ theorem idempotentInductionProdEquiv_apply_tmul
     (congrArg₂ (· + ·) (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _)
       (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _))
 
-include ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb in
+include ha₀ hb₁ h₀ h₂ h₁ ha hb in
 /-- The inverse of the additivity equivalence sends `b ⊗ n` to
 `(b ι(e(β) ⊗ b₀) ⊗ n, b ι(e(β) ⊗ a₁) ⊗ n)`. -/
 @[simp]
@@ -147,7 +146,7 @@ theorem idempotentInductionProdEquiv_symm_apply_tmul
       (P := P) (n := β.degree) (Λ := Λ) β).Corner}
     (b : (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner) (n : N) :
-    (idempotentInductionProdEquiv Λ ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb N).symm
+    (idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb N).symm
         (IsIdempotentElem.Induction.tmul _ _ b n) =
       (IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν b₀) n,
         IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν a₁) n) :=
@@ -155,7 +154,7 @@ theorem idempotentInductionProdEquiv_symm_apply_tmul
     (Prod.ext (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _)
       (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _))
 
-include ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb in
+include ha₀ hb₁ h₀ h₂ h₁ ha hb in
 /-- The additivity equivalence is natural in the induced module. -/
 theorem idempotentInductionFunctor_map_idempotentInductionProdEquiv
     {N N' : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
@@ -165,9 +164,9 @@ theorem idempotentInductionFunctor_map_idempotentInductionProdEquiv
       (idempotentInductionFunctor P Λ β ν
         (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb)).obj N) :
     (idempotentInductionFunctor P Λ β ν
-        (isIdempotentElem_of_splitting_middle hb₀ ha₁ h₀ h₂ h₁ ha hb)).map u
-        (idempotentInductionProdEquiv Λ ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb N x) =
-      idempotentInductionProdEquiv Λ ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb N'
+        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁)).map u
+        (idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb N x) =
+      idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb N'
         ((idempotentInductionFunctor P Λ β ν
             (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha)).map u x.1,
           (idempotentInductionFunctor P Λ β ν
@@ -198,7 +197,7 @@ def serreInductionEquiv (ha : A.cartan i j = -1)
       (idempotentInductionFunctor P Λ β ν
         (isIdempotentElem_serreIdempotent (P := P) i j 1)).obj N :=
   let h := serreSplitting (P := P) ha
-  idempotentInductionProdEquiv Λ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+  idempotentInductionProdEquiv Λ h.1 h.2.2.2.1 h.2.2.2.2.1
     h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 N
 
 section Serre
@@ -218,7 +217,7 @@ theorem serreInductionEquiv_apply_tmul
         IsIdempotentElem.Induction.tmul _ _ (b' * blockConcat P Λ β ν
           (serreNormalizedHomotopy (P := P) ha 1)) n' := by
   have h := serreSplitting (P := P) ha
-  exact idempotentInductionProdEquiv_apply_tmul Λ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+  exact idempotentInductionProdEquiv_apply_tmul Λ h.1 h.2.2.2.1 h.2.2.2.2.1
     h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 b b' n n'
 
 /-- The inverse Serre equivalence uses the normalized homotopy and the second differential. -/
@@ -234,7 +233,7 @@ theorem serreInductionEquiv_symm_apply_tmul
         IsIdempotentElem.Induction.tmul _ _
           (b * blockConcat P Λ β ν (serreDifferential P i j 1)) n) := by
   have h := serreSplitting (P := P) ha
-  exact idempotentInductionProdEquiv_symm_apply_tmul Λ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+  exact idempotentInductionProdEquiv_symm_apply_tmul Λ h.1 h.2.2.2.1 h.2.2.2.2.1
     h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 b n
 
 /-- The Serre equivalence commutes with induction of module maps. -/
@@ -255,7 +254,7 @@ theorem idempotentInductionFunctor_map_serreInductionEquiv
             (isIdempotentElem_serreIdempotent (P := P) i j 2)).map u x.2) := by
   have h := serreSplitting (P := P) ha
   exact idempotentInductionFunctor_map_idempotentInductionProdEquiv Λ
-    h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+    h.1 h.2.2.2.1 h.2.2.2.2.1
     h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 u x
 
 end Serre
