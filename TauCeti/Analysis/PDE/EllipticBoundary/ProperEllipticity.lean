@@ -165,17 +165,24 @@ theorem two_mul_upperRootCount_of_three_le [Fintype σ] (hd : 3 ≤ Fintype.card
 noncomputable def bitsadzeSymbol : MvPolynomial (Fin 2) ℂ :=
   MvPolynomial.C (-1 / 4) * (MvPolynomial.X 0 + MvPolynomial.C Complex.I * MvPolynomial.X 1) ^ 2
 
+/-- Unfolding `TauCeti.bitsadzeSymbol`. -/
+theorem bitsadzeSymbol_def : bitsadzeSymbol = MvPolynomial.C (-1 / 4) *
+    (MvPolynomial.X 0 + MvPolynomial.C Complex.I * MvPolynomial.X 1) ^ 2 :=
+  (rfl)
+
 /-- The value of Bitsadze's symbol at a point `ξ` of `ℂ²`. -/
+@[simp]
 theorem eval_bitsadzeSymbol (ξ : Fin 2 → ℂ) :
     MvPolynomial.eval ξ bitsadzeSymbol = -(ξ 0 + Complex.I * ξ 1) ^ 2 / 4 := by
-  simp only [bitsadzeSymbol, map_mul, map_pow, map_add, MvPolynomial.eval_C, MvPolynomial.eval_X]
+  simp only [bitsadzeSymbol_def, map_mul, map_pow, map_add, MvPolynomial.eval_C,
+    MvPolynomial.eval_X]
   ring
 
 /-- Bitsadze's symbol is homogeneous of degree `2`, the order of `∂_{\bar z}²`. -/
 theorem isHomogeneous_bitsadzeSymbol : bitsadzeSymbol.IsHomogeneous 2 := by
   have h := ((MvPolynomial.isHomogeneous_X ℂ (0 : Fin 2)).add
     ((MvPolynomial.isHomogeneous_X ℂ (1 : Fin 2)).C_mul Complex.I)).pow 2
-  simpa [bitsadzeSymbol] using (MvPolynomial.isHomogeneous_C (Fin 2) (-1 / 4 : ℂ)).mul h
+  simpa [bitsadzeSymbol_def] using (MvPolynomial.isHomogeneous_C (Fin 2) (-1 / 4 : ℂ)).mul h
 
 /-- Bitsadze's operator is elliptic: its symbol vanishes at no real `ξ ≠ 0`. -/
 theorem eval_bitsadzeSymbol_ne_zero {ξ : Fin 2 → ℝ} (hξ : ξ ≠ 0) :
@@ -198,7 +205,7 @@ theorem upperRootCount_aeval_bitsadzeSymbol (ξ ζ : Fin 2 → ℝ) :
   set b : ℂ := ζ 0 + Complex.I * ζ 1
   have hP : MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) bitsadzeSymbol =
       C (-1 / 4) * (C a + C b * X) ^ 2 := by
-    simp only [bitsadzeSymbol, map_mul, map_pow, map_add, MvPolynomial.aeval_C,
+    simp only [bitsadzeSymbol_def, map_mul, map_pow, map_add, MvPolynomial.aeval_C,
       MvPolynomial.aeval_X, Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
       a, b]
     ring
@@ -248,8 +255,9 @@ theorem aeval_bitsadzeSymbol_eq_bitsadzeNormalSymbol (ξ : ℝ) :
     MvPolynomial.aeval (fun i ↦ C ((![ξ, 0] : Fin 2 → ℝ) i : ℂ) +
       C ((![0, 1] : Fin 2 → ℝ) i : ℂ) * X) bitsadzeSymbol = bitsadzeNormalSymbol ξ := by
   have hI : (C Complex.I : ℂ[X]) ^ 2 = -1 := by rw [← C_pow, Complex.I_sq, C_neg, C_1]
-  simp only [bitsadzeSymbol, bitsadzeNormalSymbol, map_mul, map_pow, map_add, MvPolynomial.aeval_C,
-    MvPolynomial.aeval_X, Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+  simp only [bitsadzeSymbol_def, bitsadzeNormalSymbol_def, map_mul, map_pow, map_add,
+    MvPolynomial.aeval_C, MvPolynomial.aeval_X, Polynomial.algebraMap_apply,
+    Algebra.algebraMap_self, RingHom.id_apply]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Complex.ofReal_zero, Complex.ofReal_one,
     C_0, C_1, zero_mul, add_zero, one_mul, neg_div, C_neg]
   linear_combination (-C (1 / 4 : ℂ) * (C (ξ : ℂ) ^ 2 + X ^ 2)) * hI
