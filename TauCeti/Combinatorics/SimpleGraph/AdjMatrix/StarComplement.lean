@@ -30,8 +30,7 @@ The formalization is due to Vilin97, in
 definition of a star set and the theorems of this file with their proofs, and the supporting
 results that now live in more general files. These are the principal-minor theorem
 `Matrix.IsSymm.exists_finset_card_eq_rank_and_principalMinor_ne_zero`
-(`TauCeti/LinearAlgebra/Matrix/Symmetric/PrincipalMinor.lean`), the adjacency blocks
-`SimpleGraph.adjBlock` and the block decomposition
+(`TauCeti/LinearAlgebra/Matrix/Symmetric/PrincipalMinor.lean`), the block decomposition
 `SimpleGraph.exists_submatrix_smul_one_sub_adjMatrix`
 (`TauCeti/Combinatorics/SimpleGraph/AdjMatrix/Basic.lean`), and the rank form
 `SimpleGraph.rank_add_count_adjSpectrum` of the eigenvalue multiplicity
@@ -73,11 +72,14 @@ theorem exists_isStarSet (θ : ℝ) : ∃ X, G.IsStarSet θ X := by
   · have hr : M.rank + G.adjSpectrum.count θ = Fintype.card V :=
       G.rank_add_count_adjSpectrum θ
     rw [Finset.card_compl, hY, ← hr, Nat.add_sub_cancel_left]
-  · rw [compl_compl, mem_adjSpectrum_iff, ← G.adjBlock_self ℝ,
+  · have hself : (G.adjMatrix ℝ).toBlock (· ∈ Y) (· ∈ Y) = (G.induce (Y : Set V)).adjMatrix ℝ :=
+      G.submatrix_adjMatrix_induce _
+    rw [compl_compl, mem_adjSpectrum_iff, ← hself,
       spectrum.notMem_iff_isUnit_smul_one_sub, isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
-    have hshifted : θ • (1 : Matrix Y Y ℝ) - G.adjBlock ℝ Y Y =
+    have hshifted : θ • (1 : Matrix Y Y ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ Y) (· ∈ Y) =
         M.submatrix (Subtype.val : Y → V) Subtype.val := by
-      simp only [M, adjBlock_def, submatrix_sub, submatrix_smul, Pi.sub_apply, Pi.smul_apply,
+      rw [toBlock_def]
+      simp only [M, submatrix_sub, submatrix_smul, Pi.sub_apply, Pi.smul_apply,
         submatrix_one _ Subtype.val_injective]
     rwa [hshifted]
 
@@ -100,14 +102,18 @@ Then `X` is a star set for `θ` exactly when `θ` is absent from the spectrum of
 `θI - A_X = B (θI - C)⁻¹ Bᵀ`. -/
 theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
     G.IsStarSet θ X ↔
-      θ ∉ spectrum ℝ (G.adjBlock ℝ Xᶜ Xᶜ) ∧
-      θ • (1 : Matrix X X ℝ) - G.adjBlock ℝ X X =
-        G.adjBlock ℝ X Xᶜ * (θ • 1 - G.adjBlock ℝ Xᶜ Xᶜ)⁻¹ * G.adjBlock ℝ Xᶜ X := by
-  let C := θ • (1 : Matrix ↥(Xᶜ) ↥(Xᶜ) ℝ) - G.adjBlock ℝ Xᶜ Xᶜ
-  let B := G.adjBlock ℝ X Xᶜ
-  let D := G.adjBlock ℝ Xᶜ X
-  let A := θ • (1 : Matrix X X ℝ) - G.adjBlock ℝ X X
-  rw [isStarSet_def, (G.induce (↑Xᶜ : Set V)).mem_adjSpectrum_iff, ← G.adjBlock_self ℝ Xᶜ,
+      θ ∉ spectrum ℝ ((G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ)) ∧
+      θ • (1 : Matrix X X ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X) =
+        (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ Xᶜ) *
+          (θ • 1 - (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ))⁻¹ *
+          (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X) := by
+  let C := θ • (1 : Matrix ↥(Xᶜ) ↥(Xᶜ) ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ)
+  let B := (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ Xᶜ)
+  let D := (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X)
+  let A := θ • (1 : Matrix X X ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X)
+  have hself : (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ) =
+      (G.induce (↑Xᶜ : Set V)).adjMatrix ℝ := G.submatrix_adjMatrix_induce _
+  rw [isStarSet_def, (G.induce (↑Xᶜ : Set V)).mem_adjSpectrum_iff, ← hself,
     and_comm (a := X.card = G.adjSpectrum.count θ)]
   refine and_congr_right fun hC ↦ ?_
   have hu : IsUnit C := spectrum.notMem_iff_isUnit_smul_one_sub.mp hC
@@ -135,11 +141,12 @@ adjacency block and `Bᵀ` has rows on the complement and columns on the star se
 theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet θ X) (v : V → ℝ) :
     G.adjMatrix ℝ *ᵥ v = θ • v ↔
       (fun x : ↥Xᶜ ↦ v x) =
-        (θ • 1 - G.adjBlock ℝ Xᶜ Xᶜ)⁻¹ *ᵥ (G.adjBlock ℝ Xᶜ X *ᵥ fun x : X ↦ v x) := by
+        (θ • 1 - (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ))⁻¹ *ᵥ
+          ((G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X) *ᵥ fun x : X ↦ v x) := by
   obtain ⟨hC, hA⟩ := (G.isStarSet_iff θ X).mp hX
-  let C := θ • (1 : Matrix ↥Xᶜ ↥Xᶜ ℝ) - G.adjBlock ℝ Xᶜ Xᶜ
-  let D := G.adjBlock ℝ Xᶜ X
-  let B := G.adjBlock ℝ X Xᶜ
+  let C := θ • (1 : Matrix ↥Xᶜ ↥Xᶜ ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ)
+  let D := (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X)
+  let B := (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ Xᶜ)
   let u : X → ℝ := fun x ↦ v x
   let w : ↥Xᶜ → ℝ := fun x ↦ v x
   have hd := C.isUnit_iff_isUnit_det.mp (spectrum.notMem_iff_isUnit_smul_one_sub.mp hC)
@@ -177,19 +184,25 @@ theorem eq_of_isStarSet {H : SimpleGraph V} [DecidableRel H.Adj] {θ : ℝ}
     {X : Finset V} (hG : G.IsStarSet θ X) (hH : H.IsStarSet θ X)
     (hC : ∀ x y, x ∉ X → y ∉ X → (G.Adj x y ↔ H.Adj x y))
     (hB : ∀ x y, x ∈ X → y ∉ X → (G.Adj x y ↔ H.Adj x y)) : G = H := by
-  have hC' : G.adjBlock ℝ Xᶜ Xᶜ = H.adjBlock ℝ Xᶜ Xᶜ := by
+  have hC' : (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ) =
+      (H.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ) := by
     ext x y
     simp [adjMatrix_apply, hC x y (Finset.mem_compl.mp x.property)
       (Finset.mem_compl.mp y.property)]
-  have hB' : G.adjBlock ℝ X Xᶜ = H.adjBlock ℝ X Xᶜ := by
+  have hB' : (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ Xᶜ) =
+      (H.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ Xᶜ) := by
     ext x y
     simp [adjMatrix_apply, hB x y x.property (Finset.mem_compl.mp y.property)]
-  have hD' : G.adjBlock ℝ Xᶜ X = H.adjBlock ℝ Xᶜ X := by
-    simpa using congrArg Matrix.transpose hB'
-  have hshift : θ • (1 : Matrix X X ℝ) - G.adjBlock ℝ X X =
-      θ • (1 : Matrix X X ℝ) - H.adjBlock ℝ X X := by
+  have hD' : (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X) =
+      (H.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X) := by
+    ext x y
+    exact ((G.isSymm_adjMatrix (α := ℝ)).apply (y : V) (x : V)).trans
+      ((congrFun₂ hB' y x).trans ((H.isSymm_adjMatrix (α := ℝ)).apply (x : V) (y : V)))
+  have hshift : θ • (1 : Matrix X X ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X) =
+      θ • (1 : Matrix X X ℝ) - (H.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X) := by
     rw [((G.isStarSet_iff θ X).mp hG).2, ((H.isStarSet_iff θ X).mp hH).2, hC', hB', hD']
-  have hA' : G.adjBlock ℝ X X = H.adjBlock ℝ X X := sub_right_injective hshift
+  have hA' : (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X) =
+      (H.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X) := sub_right_injective hshift
   ext x y
   by_cases hx : x ∈ X
   · by_cases hy : y ∈ X
