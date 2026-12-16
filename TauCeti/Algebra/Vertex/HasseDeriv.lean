@@ -206,7 +206,7 @@ theorem factorial_smul_ncoeff_apply_of_state_derivative
     (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (k : ℕ) :
     k.factorial • ((F a)[[-(k : ℤ) - 1]]) vac = (T ^ k) a := by
   have hs : Function.Semiconj F T derivative := hd
-  rw [Module.End.pow_apply_eq_iterate, ← hc (T^[k] a), hs.iterate_right k a,
+  rw [pow_apply_eq_iterate, ← hc (T^[k] a), hs.iterate_right k a,
     iterate_derivative_eq_factorial_smul_hasseDeriv, map_nsmul, Pi.smul_apply,
     ncoeff_neg_one_hasseDeriv, LinearMap.smul_apply]
 
