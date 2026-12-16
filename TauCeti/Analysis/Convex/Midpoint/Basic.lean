@@ -28,8 +28,8 @@ is available, as in the Bruhat--Tits form of nonpositive curvature in metric geo
   function lies below the chord joining its values at `0` and `1`.
 * `TauCeti.convexOn_of_midpoint` — on a convex subset of a real topological vector space, an
   upper semicontinuous midpoint-convex function is convex.
-* `TauCeti.le_chord_of_midpoint_of_bddAbove`, `TauCeti.convexOn_of_midpoint_of_bddAbove` — the same
-  for midpoint-convex functions that are bounded above on segments, with no continuity assumption.
+* `BddAbove.le_chord_of_midpoint`, `Convex.convexOn_of_bddAbove_of_midpoint` — the same for
+  midpoint-convex functions that are bounded above on segments, with no continuity assumption.
 * `IsClosed.convex_of_midpoint_mem` — the set version: a closed set in a real topological vector
   space that contains the midpoint of any two of its points is convex.
 
@@ -54,7 +54,7 @@ theorem midpoint_eq_add_div_two {k : Type*} [DivisionRing k] [Invertible (2 : k)
 
 /-- On `[0, 1]`, a midpoint-convex function that is bounded above lies below its chord: its value
 at `t` is at most `(1 - t) * g 0 + t * g 1`. No continuity is assumed. -/
-theorem le_chord_of_midpoint_of_bddAbove {g : ℝ → ℝ} (hg : BddAbove (g '' Icc 0 1))
+theorem _root_.BddAbove.le_chord_of_midpoint {g : ℝ → ℝ} (hg : BddAbove (g '' Icc 0 1))
     (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, g (midpoint ℝ s t) ≤ (g s + g t) / 2)
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : g t ≤ (1 - t) * g 0 + t * g 1 := by
   -- The gap `c` between `g` and its chord vanishes at both ends of `[0, 1]`, and every point of
@@ -100,18 +100,19 @@ at `t` is at most `(1 - t) * g 0 + t * g 1`. -/
 theorem le_chord_of_midpoint {g : ℝ → ℝ} (hg : UpperSemicontinuousOn g (Icc 0 1))
     (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, g (midpoint ℝ s t) ≤ (g s + g t) / 2)
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : g t ≤ (1 - t) * g 0 + t * g 1 :=
-  le_chord_of_midpoint_of_bddAbove (hg.bddAbove_of_isCompact isCompact_Icc) h ht
+  (hg.bddAbove_of_isCompact isCompact_Icc).le_chord_of_midpoint h ht
 
 /-- A midpoint-convex function on a convex set that is bounded above on every segment of the set is
 convex. No continuity is assumed, and the function may jump at the boundary of the set. -/
-theorem convexOn_of_midpoint_of_bddAbove {E : Type*} [AddCommGroup E] [Module ℝ E] {s : Set E}
-    {f : E → ℝ} (hs : Convex ℝ s) (hf : ∀ x ∈ s, ∀ y ∈ s, BddAbove (f '' segment ℝ x y))
+theorem _root_.Convex.convexOn_of_bddAbove_of_midpoint {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {s : Set E} {f : E → ℝ} (hs : Convex ℝ s)
+    (hf : ∀ x ∈ s, ∀ y ∈ s, BddAbove (f '' segment ℝ x y))
     (h : ∀ x ∈ s, ∀ y ∈ s, f (midpoint ℝ x y) ≤ (f x + f y) / 2) :
     ConvexOn ℝ s f := by
   refine ⟨hs, fun x hx y hy a b ha hb hab => ?_⟩
   have hmaps : MapsTo (AffineMap.lineMap x y) (Icc (0 : ℝ) 1) s := fun t ht =>
     hs.lineMap_mem hx hy ht
-  have key := le_chord_of_midpoint_of_bddAbove (g := fun t => f (AffineMap.lineMap x y t))
+  have key := BddAbove.le_chord_of_midpoint (g := fun t => f (AffineMap.lineMap x y t))
     (by simpa only [segment_eq_image_lineMap, image_image] using hf x hx y hy)
     (fun s' hs' t ht => by
       simpa only [AffineMap.map_midpoint] using h _ (hmaps hs') _ (hmaps ht))
@@ -127,7 +128,7 @@ theorem convexOn_of_midpoint {E : Type*} [AddCommGroup E] [Module ℝ E] [Topolo
     (hf : UpperSemicontinuousOn f s)
     (h : ∀ x ∈ s, ∀ y ∈ s, f (midpoint ℝ x y) ≤ (f x + f y) / 2) :
     ConvexOn ℝ s f := by
-  refine convexOn_of_midpoint_of_bddAbove hs (fun x hx y hy ↦ ?_) h
+  refine hs.convexOn_of_bddAbove_of_midpoint (fun x hx y hy ↦ ?_) h
   exact (hf.mono (hs.segment_subset hx hy)).bddAbove_of_isCompact (isCompact_segment ℝ x y)
 
 /-- A closed set of reals that contains the midpoint `(x + y) / 2` of any two of its points

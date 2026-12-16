@@ -206,8 +206,8 @@ theorem convexOn_map_heinz (N : UnitarilyInvariantSeminorm 𝕜 E F) (hA : A.IsP
     ConvexOn ℝ (Set.Icc (-c) c) fun t ↦
       N (hA.isSymmetric.cfc (· ^ (c + t)) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ (c - t)) +
         hA.isSymmetric.cfc (· ^ (c - t)) ∘ₗ X ∘ₗ hB.isSymmetric.cfc (· ^ (c + t))) := by
-  refine convexOn_of_midpoint_of_bddAbove (f := fun t ↦ N (heinzSum hA hB X c t))
-    (convex_Icc _ _) (fun s hs t ht ↦
+  refine (convex_Icc _ _).convexOn_of_bddAbove_of_midpoint
+    (f := fun t ↦ N (heinzSum hA hB X c t)) (fun s hs t ht ↦
     (bddAbove_map_heinzSum N hA hB X c).mono
       (Set.image_mono ((convex_Icc _ _).segment_subset hs ht))) ?_
   have key {s t : ℝ} (hs : s ∈ Set.Icc (-c) c) (ht : t ∈ Set.Icc (-c) c) (hst : s ≤ t) :
