@@ -323,6 +323,54 @@ theorem contentCastAlgEquiv_compressAlgHom {n m : ℕ} (h : n = m) {γ γ' : I �
   rw [IsIdempotentElem.compressAlgHom_apply, IsIdempotentElem.compressAlgHom_apply,
     contentCastAlgEquiv, IsIdempotentElem.cornerAlgEquiv_compress, castAlgEquiv_apply]
 
+section ZeroBlock
+
+/-- With an empty final block of content zero, the block projection `e(β, 0)` is the content
+projection `e(β)`. -/
+@[simp]
+theorem concatIdempotent_zero_right (n : ℕ) (β : I →₀ ℕ) :
+    concatIdempotent P Λ n 0 β 0 = mkAlgHom (contentIdempotent β) := by
+  rw [concatIdempotent_def, contentIdempotent_zero_zeroStrand, map_one, mul_one]
+  exact AlgHom.congr_fun (initialBlockMap_self (P := P) (Λ := Λ) n) _
+
+variable {P Λ} {n m : ℕ} {β ν : I →₀ ℕ}
+
+/-- If the final block is empty, with content zero, the block projection `e(β, ν)` is the unit
+of the total-content algebra `R^Λ(β + ν)`. The strand count `m` and content `ν` are only
+propositionally zero, as for `ν = (Finsupp.single i 0)` on `(Finsupp.single i 0).degree`
+strands. -/
+theorem compressAlgHom_concatIdempotent_eq_one (hm : m = 0) (hν : ν = 0) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n + m) (Λ := Λ)
+      (β + ν)).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (concatIdempotent P Λ n m β ν) = 1 := by
+  subst hm hν
+  have he : mkAlgHom (Λ := Λ) (contentIdempotent (P := P) (n := n) β) =
+      mkAlgHom (contentIdempotent (β + 0)) := by rw [add_zero]
+  rw [concatIdempotent_zero_right, he]
+  exact IsIdempotentElem.compressAlgHom_self (R := k) _ _
+
+/-- If the final block is empty, with content zero, the initial-block action of `a ∈ R^Λ(β)` on
+`R^Λ(β + ν)` is the transport `contentCastAlgEquiv` of `a`. -/
+theorem compressAlgHom_val_contentInitialBlockMap_eq_contentCastAlgEquiv (hm : m = 0)
+    (hν : ν = 0)
+    (a : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n + m) (Λ := Λ)
+      (β + ν)).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (contentInitialBlockMap P Λ n m β ν a).val =
+      contentCastAlgEquiv P Λ (by omega) (by rw [hν, add_zero]) a := by
+  subst hm hν
+  apply Subtype.ext
+  -- On `n + 0` strands the initial-block map is the identity.
+  have hb (x : CyclotomicQuiverHeckeAlgebra P n Λ) : initialBlockMap P Λ n (n + 0) le_rfl x = x :=
+    AlgHom.congr_fun (initialBlockMap_self (P := P) (Λ := Λ) n) x
+  have he : mkAlgHom (Λ := Λ) (contentIdempotent (P := P) (n := n) (β + 0)) =
+      mkAlgHom (contentIdempotent β) := by rw [add_zero]
+  rw [val_contentInitialBlockMap_apply, contentIdempotent_zero_zeroStrand, map_one, mul_one,
+    IsIdempotentElem.val_compressAlgHom, val_contentCastAlgEquiv_apply, hb, he]
+  exact IsIdempotentElem.mul_corner_val _ a
+
+end ZeroBlock
+
 /-- The image of a two-block projection under the next initial-block map is the product
 of its ambient initial-block image and the final content projection. -/
 theorem val_contentInitialBlockMap_contentConcatIdempotent (n₁ n₂ n₃ : ℕ)

@@ -29,12 +29,17 @@ Applied to `Eᵢ`, this identifies the composite of `Eᵢ` at `β + mαᵢ` with
 and the corresponding shift. This is the inductive step identifying the `m`-fold composite
 `Eᵢ^m` of Kang–Kashiwara with graded restriction along `mαᵢ` with this shift, which
 `exists_iso_directSumObj_gradedDividedPowerRestriction` decomposes as `[m]ᵢ!` shifted copies of
-the divided power `Eᵢ^(m)`; the induction itself is not carried out here.
+the divided power `Eᵢ^(m)`; the induction is carried out in
+`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Composite`. Its base case is
+`gradedRestrictionIsoOfEqZero`: graded restriction along the zero content is the identity, up to
+the transport `contentCastFunctor`.
 
 Everything holds over every commutative coefficient ring and for all parameters.
 
 ## Main definitions
 
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestrictionIsoOfEqZero`: graded restriction
+  along the zero content is the transport of modules.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestrictionCompIso`: transitivity of graded
   restriction.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestrictionCompIso`: `Eᵢ` followed by the
@@ -62,6 +67,57 @@ universe v
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
+
+section Zero
+
+variable (β : I →₀ ℕ) {ν : I →₀ ℕ} (hν : ν = 0)
+
+/-- **Restriction along the zero content.** Graded restriction along a content `ν = 0` is the
+transport `contentCastFunctor` of modules from `R^Λ(β + ν)` to `R^Λ(β)`: the block projection
+`e(β, ν)` is the unit and the initial-block action is the transport of scalars. The content is
+only required to be propositionally zero, as for `ν = Finsupp.single i 0`. The isomorphism does
+not change underlying vectors. -/
+def gradedRestrictionIsoOfEqZero :
+    gradedRestriction.{v} P Λ β ν ≅
+      contentCastFunctor P Λ (by rw [hν, map_zero, add_zero]) (by rw [hν, add_zero]) :=
+  NatIso.ofComponents (fun M ↦ isoMk
+    { toFun x := (contentCastObjAddEquiv P Λ _ _ M).symm (gradedRestrictionInclusion P Λ β ν M x)
+      invFun y := gradedRestrictionMk P Λ β ν M (contentCastObjAddEquiv P Λ _ _ M y) <| by
+        rw [compressAlgHom_concatIdempotent_eq_one (by rw [hν, map_zero]) hν, one_smul]
+      map_add' x y := by simp
+      map_smul' a x := by
+        apply (contentCastObjAddEquiv P Λ _ _ M).injective
+        rw [RingHom.id_apply, contentCastObjAddEquiv_smul, AddEquiv.apply_symm_apply,
+          AddEquiv.apply_symm_apply, gradedRestrictionInclusion_smul,
+          compressAlgHom_val_contentInitialBlockMap_eq_contentCastAlgEquiv
+            (by rw [hν, map_zero]) hν]
+      left_inv x := by ext; simp
+      right_inv y := by simp }
+    fun p x ↦ by simp) fun f ↦ by
+    ext x
+    apply (contentCastObjAddEquiv P Λ _ _ _).injective
+    simp
+
+variable {β} {M : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + ν.degree) (β + ν))}
+
+/-- The components of `gradedRestrictionIsoOfEqZero` do not change underlying vectors. -/
+@[simp]
+theorem contentCastObjAddEquiv_gradedRestrictionIsoOfEqZero_hom_app
+    (x : (gradedRestriction P Λ β ν).obj M) :
+    contentCastObjAddEquiv P Λ _ _ M (((gradedRestrictionIsoOfEqZero P Λ β hν).hom.app M).hom x) =
+      gradedRestrictionInclusion P Λ β ν M x := by
+  simp [gradedRestrictionIsoOfEqZero]
+
+/-- The inverse components of `gradedRestrictionIsoOfEqZero` do not change underlying vectors. -/
+@[simp]
+theorem gradedRestrictionInclusion_gradedRestrictionIsoOfEqZero_inv_app
+    (y : (contentCastFunctor P Λ (by rw [hν, map_zero, add_zero]) (by rw [hν, add_zero])).obj M) :
+    gradedRestrictionInclusion P Λ β ν M
+        (((gradedRestrictionIsoOfEqZero P Λ β hν).inv.app M).hom y) =
+      contentCastObjAddEquiv P Λ _ _ M y := by
+  simp [gradedRestrictionIsoOfEqZero]
+
+end Zero
 
 section Transitivity
 

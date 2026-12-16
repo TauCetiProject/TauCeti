@@ -284,6 +284,14 @@ theorem contentIdempotent_eq_zero_of_degree_ne {ν : I →₀ ℕ} (hν : ν.deg
   Finset.sum_eq_zero fun i hi ↦
     absurd ((degree_content i).symm.trans (congrArg _ (Finset.mem_filter.mp hi).2)) hν.symm
 
+/-- On zero strands the idempotent of the zero content is the unit: the empty sequence is the
+only sequence, and it has content zero. -/
+@[simp]
+theorem contentIdempotent_zero_zeroStrand : contentIdempotent (P := P) (n := 0) 0 = 1 := by
+  rw [contentIdempotent_def, ← sum_e (P := P) (n := 0)]
+  refine Finset.sum_congr (Finset.filter_true_of_mem fun i _ ↦ ?_) fun _ _ ↦ rfl
+  exact (Finsupp.degree_eq_zero_iff _).1 (degree_content i)
+
 /-- The content idempotents, over the contents of the sequences of length `n`, form a complete
 family of orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_contentIdempotent :

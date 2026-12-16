@@ -35,7 +35,8 @@ along `mαᵢ` decomposes into `[m]ᵢ!` shifted copies of `Eᵢ^(m)M`:
 
 the sum over the Artin exponents `a`. The shifts `dᵢ(2|a| - m(m-1)/2)` are the exponents of the
 quantum factorial `[m]ᵢ!` in `qᵢ = q^(dᵢ)`. Once the `m`-fold composite `Eᵢ^m` is identified
-with graded restriction along `mαᵢ` (which is not proved here), this gives
+with graded restriction along `mαᵢ` (done in
+`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Composite`), this gives
 `Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)` on modules. The isomorphism is given by fixed elements of `R(mαᵢ)` on
 the last `m` strands, the same for every module, so it commutes with all module maps. It is
 obtained from the homogeneous splitting of `e(iᵐ)` into divided powers
@@ -792,8 +793,8 @@ end Splitting
 Artin exponents `a` of `Eᵢ^(m)M⟨dᵢ(2|a| - m(m-1)/2)⟩`. The shifts are the exponents of `[m]ᵢ!`.
 The isomorphism and its inverse are given by fixed elements `tₐ`, `gₐ` of `R(mαᵢ)` acting on the
 last strands, the same for every `M`, so they commute with all module maps. This gives
-`Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)` once `Eᵢ^m` is identified with graded restriction along `mαᵢ`, which
-is not proved here. -/
+`Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)` once `Eᵢ^m` is identified with graded restriction along `mαᵢ`
+(`nonempty_iso_directSumObj_gradedColorRestrictionPow`). -/
 theorem exists_iso_directSumObj_gradedDividedPowerRestriction :
     ∃ g t : ArtinExponent (Finsupp.single i m).degree →
         QuiverHeckeAlgebra P (Finsupp.single i m).degree,
