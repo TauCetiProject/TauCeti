@@ -129,7 +129,7 @@ private instance (hπ : π.IsUnitary) : IsMulCommutative (algebra hπ) := by
     · rintro _ ⟨g, rfl⟩ _ ⟨h, rfl⟩ _
       simp only [coe_unitaryOp, star_apply hπ]
       exact commute_apply g h⁻¹
-  unfold algebra generatedCStarAlgebra
+  rw [algebra, generatedCStarAlgebra_def]
   infer_instance
 
 private instance (hπ : π.IsUnitary) : IsClosed (algebra hπ : Set (H →L[ℂ] H)) :=
