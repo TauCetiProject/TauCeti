@@ -78,7 +78,7 @@ theorem exists_cm_square_of_cmOmega_mul_mem {d : ℕ} [NeZero d] (hp : Nat.Prime
   refine ⟨hstable, w * Units.mk0 _ hn, J, ?_⟩
   simpa only [Units.val_mul, Units.val_mk0, hdiscr, Int.cast_neg, Int.cast_natCast, abs_neg,
     Nat.abs_cast]
-    using mixedEmbedding.normalized_square_of_image_sq
+    using mixedEmbedding.mem_iff_and_mul_absNorm_mem_and_covolume_eq_of_image_sq
       hK φ w J (L := L.lattice) (himage.trans hw)
 
 end PeriodPair

@@ -110,7 +110,7 @@ theorem covolume_smul_map_fractionalIdeal (hK : finrank ℚ K = 2) (σ : K →+*
 
 /-- Normalize the image of an ideal square by dividing by the norm of the ideal.
 The scale then determines the area and its product with the norm belongs to the lattice. -/
-theorem normalized_square_of_image_sq
+theorem mem_iff_and_mul_absNorm_mem_and_covolume_eq_of_image_sq
     (hK : Module.finrank ℚ K = 2)
     (φ : K →+* ℂ) (w : ℂˣ) (J : (Ideal (𝓞 K))⁰) {L : Submodule ℤ ℂ}
     (hL : (L : Set ℂ) = ((w : ℂ) * φ ·) '' (↑((J : FractionalIdeal (𝓞 K)⁰ K) ^ 2) : Set K)) :
