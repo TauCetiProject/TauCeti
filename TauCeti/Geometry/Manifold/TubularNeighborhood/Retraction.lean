@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
 public import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.RegularValue.Section
 import TauCeti.Topology.MetricSpace.ContinuousRadius
 
 /-!
@@ -17,21 +18,22 @@ Let `e : M → N` be a smooth embedding between manifolds with boundaryless mode
 open neighbourhood `W` with a smooth retraction `r : W → M` that is a submersion at every point of
 `W` (`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_forall_isSubmersionAt`).
 
-When `M` is compact and `N` is a finite-dimensional real normed space `V`, the retraction also has
-a uniform radius (`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_pos_forall_dist_lt`): for
-every neighbourhood `D` of the diagonal of `M` there is `ε > 0` such that every `v` within `ε` of
-`e x` lies in `W`, and `(r v, x) ∈ D`. This is the form used to perturb maps into `M` relative to a
-closed set through the ambient space (Lee, *Introduction to Smooth Manifolds*, proof of
-Theorem 6.36): a perturbation `e (f x) + s` with `‖s‖ < ε` is pushed back to `M` by `r`, it stays
-`D`-close to `f`, and it is a submersion in the perturbation parameter.
+When `M` is compact and `N` carries a metric, the retraction also has a uniform radius
+(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_pos_forall_dist_lt`): for every
+neighbourhood `D` of the diagonal of `M` there is `ε > 0` such that every `v` within `ε` of `e x`
+lies in `W`, and `(r v, x) ∈ D`. This is the form used to perturb maps into `M` relative to a
+closed set through an ambient normed space (Lee, *Introduction to Smooth Manifolds*, proof of
+Theorem 6.36): with a smooth cutoff `0 ≤ β ≤ 1` vanishing near the closed set, a perturbation
+`e (f x) + β x • s` with `‖s‖ < ε` is pushed back to `M` by `r`, it stays `D`-close to `f` and
+equals `f` where `β = 0`, and it is a submersion in the perturbation parameter where `β x > 0`.
 
 ## Main results
 
 * `TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_forall_isSubmersionAt`: a smooth
   retraction onto the image which is a submersion on its whole domain.
 * `TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_pos_forall_dist_lt`: for a compact source
-  in a normed space, such a retraction together with a uniform radius controlled by a neighbourhood
-  of the diagonal.
+  in a metric manifold, such a retraction together with a uniform radius controlled by a
+  neighbourhood of the diagonal.
 
 ## References
 
@@ -48,14 +50,16 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothEmbedding
 
-variable {E F V H G M N : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E F H G M : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [Nonempty M]
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
+
+section Submersion
+
+variable {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
   [T2Space N] [SecondCountableTopology N]
 
 /-- **A submersive tubular retraction.** A smooth embedding `e : M → N` between manifolds with
@@ -67,49 +71,53 @@ theorem exists_contMDiffOn_retraction_forall_isSubmersionAt (e : SmoothEmbedding
     ∃ W : Set N, IsOpen W ∧ range e ⊆ W ∧ W ⊆ O ∧ ∃ r : N → M,
       ContMDiffOn J I ∞ r W ∧ (∀ x, r (e x) = x) ∧
       ∀ v ∈ W, IsSubmersionAt J I ∞ r v := by
+  -- `M` is finite-dimensional, as it immerses in the finite-dimensional `N`.
+  have : FiniteDimensional ℝ E :=
+    finiteDimensional_of_injective_mfderiv (e.isImmersion.mfderiv_injective (by simp)
+      (Classical.arbitrary M))
   obtain ⟨W, hW, heW, hWO, r, hr, hre⟩ := e.exists_contMDiffOn_retraction hO heO
   refine ⟨W ∩ {v | IsSubmersionAt J I ∞ r v}, hW.inter isOpen_isSubmersionAt, ?_,
     inter_subset_left.trans hWO, r, hr.mono inter_subset_left, hre, fun v hv ↦ hv.2⟩
   rintro _ ⟨x, rfl⟩
   have hxW : e x ∈ W := heW (mem_range_self x)
-  -- The derivative of `r` at `e x` has the right inverse `de_x`, since `r ∘ e = id`.
-  have hrx : MDifferentiableAt J I r (e x) :=
-    (hr.contMDiffAt (hW.mem_nhds hxW)).mdifferentiableAt (by simp)
+  -- `e` is a smooth section of `r`, so `e x` is a regular point of `r`.
   have hs : Surjective (mfderiv J I r (e x)) :=
-    hrx.surjective_mfderiv_of_eventuallyEq_id (e.contMDiff.mdifferentiableAt (x := x) (by simp))
-      (Filter.Eventually.of_forall hre)
+    isRegularPoint_iff.mp (isRegularPoint_of_contMDiffOn_section (by simp) isOpen_univ
+      e.contMDiff.contMDiffOn (fun y _ ↦ hre y) (mem_univ x) (hr.contMDiffAt (hW.mem_nhds hxW)))
   exact ⟨hxW,
     (hr.isSubmersionAtOfComplement_of_surjective_mfderiv hW hxW (by simp) hs).isSubmersionAt⟩
 
+end Submersion
+
+section Metric
+
+variable {N : Type*} [MetricSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
+  [SecondCountableTopology N]
+
 /-- **A submersive tubular retraction with a uniform radius.** For a smooth embedding `e` of a
-compact manifold with a boundaryless model into a finite-dimensional real normed space,
-and a neighbourhood `D` of the diagonal of `M`, there are an open neighbourhood `W` of the image, a
-smooth retraction `r : W → M` which is a submersion at every point of `W`, and a radius `ε > 0`
-such that every `v` within `ε` of a point `e x` lies in `W`, with `(r v, x) ∈ D`. -/
+compact manifold with a boundaryless model into a second countable metric manifold with a
+boundaryless model, and a neighbourhood `D` of the diagonal of `M`, there are an open
+neighbourhood `W` of the image, a smooth retraction `r : W → M` which is a submersion at every
+point of `W`, and a radius `ε > 0` such that every `v` within `ε` of a point `e x` lies in `W`, with
+`(r v, x) ∈ D`. -/
 theorem exists_contMDiffOn_retraction_pos_forall_dist_lt [CompactSpace M]
-    (e : SmoothEmbedding I 𝓘(ℝ, V) ∞ M V) {D : Set (M × M)} (hD : D ∈ 𝓝ˢ (diagonal M)) :
-    ∃ W : Set V, IsOpen W ∧ range e ⊆ W ∧ ∃ r : V → M,
-      ContMDiffOn 𝓘(ℝ, V) I ∞ r W ∧ (∀ x, r (e x) = x) ∧
-      (∀ v ∈ W, IsSubmersionAt 𝓘(ℝ, V) I ∞ r v) ∧
+    (e : SmoothEmbedding I J ∞ M N) {D : Set (M × M)} (hD : D ∈ 𝓝ˢ (diagonal M)) :
+    ∃ W : Set N, IsOpen W ∧ range e ⊆ W ∧ ∃ r : N → M,
+      ContMDiffOn J I ∞ r W ∧ (∀ x, r (e x) = x) ∧
+      (∀ v ∈ W, IsSubmersionAt J I ∞ r v) ∧
       ∃ ε > 0, ∀ x v, dist v (e x) < ε → v ∈ W ∧ (r v, x) ∈ D := by
-  -- `M` is Hausdorff, as it embeds in a normed space.
+  -- `M` is Hausdorff, as it embeds in a metric space.
   have : T2Space M := e.isEmbedding.t2Space
   obtain ⟨W, hW, heW, -, r, hr, hre, hsub⟩ :=
     e.exists_contMDiffOn_retraction_forall_isSubmersionAt isOpen_univ (subset_univ _)
-  have hrc : ContinuousOn r W := hr.continuousOn
-  -- The pairs `(x, v)` with `v ∈ W` and `(r v, x)` in the interior of `D` form an open set
-  -- containing the graph of `e`. A positive continuous radius around that graph stays in it, and
-  -- its minimum over the compact `M` is a uniform radius.
-  let Ω : Set (M × V) := (univ ×ˢ W) ∩ (fun p ↦ (r p.2, p.1)) ⁻¹' interior D
-  have hΩ : IsOpen Ω := ContinuousOn.isOpen_inter_preimage
-    ((hrc.comp continuousOn_snd fun (_ : M × V) hp ↦ (mem_prod.1 hp).2).prodMk
-      continuous_fst.continuousOn) (isOpen_univ.prod hW) isOpen_interior
-  have heΩ (x : M) : (x, e x) ∈ Ω :=
-    ⟨⟨mem_univ x, heW (mem_range_self x)⟩, subset_interior_iff_mem_nhdsSet.2 hD (by simp [hre])⟩
-  obtain ⟨δ, hδpos, hδΩ⟩ := hΩ.exists_continuous_pos_forall_dist_lt e.contMDiff.continuous heΩ
+  -- A positive continuous radius around `e`, as in `SmoothEmbedding.exists_contMDiff_homotopyRel`
+  -- for the identity map of `M`; its minimum over the compact `M` is a uniform radius.
+  obtain ⟨δ, hδpos, hδ⟩ := hW.exists_continuous_pos_forall_dist_lt_retraction hr.continuousOn
+    e.contMDiff.continuous continuous_id (fun x ↦ heW (mem_range_self x)) hre hD
   obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty δ.continuous.continuousOn
-  refine ⟨W, hW, heW, r, hr, hre, hsub, δ x₀, hδpos x₀, fun x v hv ↦ ?_⟩
-  have h := hδΩ x v (hv.trans_le (hx₀ (mem_univ x)))
-  exact ⟨h.1.2, interior_subset h.2⟩
+  exact ⟨W, hW, heW, r, hr, hre, hsub, δ x₀, hδpos x₀,
+    fun x v hv ↦ hδ x v (hv.trans_le (hx₀ (mem_univ x)))⟩
+
+end Metric
 
 end TauCeti.SmoothEmbedding

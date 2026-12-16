@@ -35,7 +35,10 @@ individual steps of local transports, without averaging invertible operators.
 
 Similarly, an open subset of `X × Y` containing the graph of a continuous map `F : X → Y` into a
 pseudometric space contains `{(x, y) | dist y (F x) < δ x}` for a positive continuous function `δ`
-on a normal paracompact space `X` (`IsOpen.exists_continuous_pos_forall_dist_lt`). This is the
+on a normal paracompact space `X` (`IsOpen.exists_continuous_pos_forall_dist_lt`). Applied to the
+open set of points `y ∈ W` with `(r y, f x)` near the diagonal, it gives a radius around a lift `F`
+of `f` through a retraction `r` that stays in `W` and keeps `r y` close to `f x`
+(`IsOpen.exists_continuous_pos_forall_dist_lt_retraction`). This is the
 variable radius of a relative approximation whose straight-line homotopy must stay in a prescribed
 open set. For the zero map into `ℝ` it says that an open subset of `ℝ × X` containing `{0} × X`
 contains a tube `{(t, x) | |t| < ε x}` of positive continuous width
@@ -162,6 +165,29 @@ theorem exists_continuous_pos_forall_dist_lt [NormalSpace X] [ParacompactSpace X
     linarith [dist_triangle y (F x') (F x)]
   obtain ⟨δ, hδ⟩ := exists_continuous_forall_mem_convex_of_local_const hconv hlocal
   exact ⟨δ, fun x ↦ (hδ x).1, fun x ↦ (hδ x).2⟩
+
+/-- **A radius of positive continuous width around a retracted map.** Let `r : Y → M` be continuous
+on an open subset `W` of a pseudometric space, and let `F : X → Y` be a continuous lift of a
+continuous map `f : X → M` into `W`: `F x ∈ W` and `r (F x) = f x`. Over a normal paracompact
+space `X`, for a neighbourhood `D` of the diagonal of `M`, there is a positive continuous `δ` such
+that every `y` within `δ x` of `F x` lies in `W`, with `(r y, f x) ∈ D`. -/
+theorem exists_continuous_pos_forall_dist_lt_retraction [NormalSpace X] [ParacompactSpace X]
+    {Y M : Type*} [PseudoMetricSpace Y] [TopologicalSpace M] {W : Set Y} (hW : IsOpen W)
+    {r : Y → M} (hr : ContinuousOn r W) {F : X → Y} (hF : Continuous F) {f : X → M}
+    (hf : Continuous f) (hFW : ∀ x, F x ∈ W) (hrF : ∀ x, r (F x) = f x) {D : Set (M × M)}
+    (hD : D ∈ 𝓝ˢ (diagonal M)) :
+    ∃ δ : C(X, ℝ), (∀ x, 0 < δ x) ∧ ∀ (x : X) (y : Y), dist y (F x) < δ x →
+      y ∈ W ∧ (r y, f x) ∈ D := by
+  -- The pairs `(x, y)` with `y ∈ W` and `(r y, f x)` in the interior of `D` form an open set
+  -- containing the graph of `F`.
+  let Ω : Set (X × Y) := (univ ×ˢ W) ∩ (fun p ↦ (r p.2, f p.1)) ⁻¹' interior D
+  have hΩ : IsOpen Ω := ContinuousOn.isOpen_inter_preimage
+    ((hr.comp continuousOn_snd fun (_ : X × Y) hp ↦ (mem_prod.1 hp).2).prodMk
+      (hf.comp continuous_fst).continuousOn) (isOpen_univ.prod hW) isOpen_interior
+  have hFΩ (x : X) : (x, F x) ∈ Ω :=
+    ⟨⟨mem_univ x, hFW x⟩, subset_interior_iff_mem_nhdsSet.2 hD (by simp [hrF])⟩
+  obtain ⟨δ, hδpos, hδΩ⟩ := hΩ.exists_continuous_pos_forall_dist_lt hF hFΩ
+  exact ⟨δ, hδpos, fun x y hy ↦ ⟨(hδΩ x y hy).1.2, interior_subset (hδΩ x y hy).2⟩⟩
 
 /-- **A tube of positive continuous width.** Over a normal paracompact space `X`, an open subset
 of `ℝ × X` containing `{0} × X` contains the tube `{(t, x) | |t| < ε x}` of some positive
