@@ -35,6 +35,7 @@ variable {K : SSet.{u}}
 namespace slice
 
 /-- Slices are covariant in the ambient quasicategory under a fixed diagram. -/
+@[expose]
 noncomputable def underDiagramFunctor (K : SSet.{u}) : UnderDiagram K ⥤ QCat.{u} where
   obj p := ⟨slice p.hom, by
     have : Quasicategory ((ObjectProperty.ι Quasicategory).obj p.right) := p.right.property
@@ -59,7 +60,8 @@ lemma underDiagramFunctor_obj_obj (K : SSet.{u}) (p : UnderDiagram K) :
 
 /-- A morphism of diagrams acts on slices by
 postcomposition with its underlying map. -/
-private lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
+@[simp]
+lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
     ((underDiagramFunctor K).map f).hom =
       map (p := p.hom) (q := q.hom) (𝟙 K) f.right.hom
         (by rw [Category.id_comp]; exact StructuredArrow.w f) := rfl
@@ -81,13 +83,14 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
   rw [underDiagramFunctor_map_hom]
-  exact rlp_postcomp _ _ hg _
+  exact rlp_map_of_rlp_monomorphisms _ _ hg _
 
 end slice
 
 namespace coslice
 
 /-- Coslices are covariant in the ambient quasicategory under a fixed diagram. -/
+@[expose]
 noncomputable def underDiagramFunctor (K : SSet.{u}) : UnderDiagram K ⥤ QCat.{u} where
   obj p := ⟨coslice p.hom, by
     have : Quasicategory ((ObjectProperty.ι Quasicategory).obj p.right) := p.right.property
@@ -112,7 +115,8 @@ lemma underDiagramFunctor_obj_obj (K : SSet.{u}) (p : UnderDiagram K) :
 
 /-- A morphism of diagrams acts on coslices by
 postcomposition with its underlying map. -/
-private lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
+@[simp]
+lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
     ((underDiagramFunctor K).map f).hom =
       map (p := p.hom) (q := q.hom) (𝟙 K) f.right.hom
         (by rw [Category.id_comp]; exact StructuredArrow.w f) := rfl
@@ -134,7 +138,7 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
   rw [underDiagramFunctor_map_hom]
-  exact rlp_postcomp _ _ hg _
+  exact rlp_map_of_rlp_monomorphisms _ _ hg _
 
 end coslice
 
