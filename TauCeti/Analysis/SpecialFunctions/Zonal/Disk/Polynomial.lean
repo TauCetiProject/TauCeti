@@ -27,6 +27,7 @@ corresponding coefficient divides by zero and its value is Lean's junk value `0`
 
 ## Main definitions and results
 
+* `TauCeti.diskPolynomialCoeff` and its recurrence `TauCeti.diskPolynomialCoeff_succ`.
 * `TauCeti.diskPolynomial α p q w`: the disk polynomial `R^α_{p,q}(w)`, with
   `TauCeti.diskPolynomial_def`.
 * `TauCeti.diskPolynomial_zero_right`, `TauCeti.diskPolynomial_zero_left`:
@@ -63,19 +64,51 @@ open scoped Nat ComplexConjugate
 
 namespace TauCeti
 
+/-- The coefficient of `(1 - |w|²)ⁱ w^{p-i} (conj w)^{q-i}` in the disk polynomial. -/
+def diskPolynomialCoeff (α : ℝ) (p q i : ℕ) : ℝ :=
+  (-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) / (ascPochhammer ℝ i).eval (α + 1)
+
+theorem diskPolynomialCoeff_def (α : ℝ) (p q i : ℕ) :
+    diskPolynomialCoeff α p q i =
+      (-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) / (ascPochhammer ℝ i).eval (α + 1) := by
+  rw [diskPolynomialCoeff]
+
+@[simp]
+theorem diskPolynomialCoeff_zero (α : ℝ) (p q : ℕ) : diskPolynomialCoeff α p q 0 = 1 := by
+  simp [diskPolynomialCoeff_def]
+
+/-- Consecutive coefficients satisfy `c_{i+1}(i+1)(i+α+1) + cᵢ(p-i)(q-i) = 0`. -/
+theorem diskPolynomialCoeff_succ {α : ℝ} (hα : -1 < α) (p q i : ℕ) :
+    diskPolynomialCoeff α p q (i + 1) * ((i + 1) * (i + α + 1)) +
+      diskPolynomialCoeff α p q i * (((p - i : ℕ) : ℝ) * ((q - i : ℕ) : ℝ)) = 0 := by
+  have h1 : 0 < α + 1 := by linarith
+  have hA := (ascPochhammer_pos i _ h1).ne'
+  have hB : α + 1 + i ≠ 0 := by positivity
+  have hp : (p.choose (i + 1) : ℝ) = p.choose i * ((p - i : ℕ) : ℝ) / (i + 1) := by
+    rw [eq_div_iff (by positivity)]
+    exact_mod_cast Nat.choose_succ_right_eq p i
+  have hq : (q.choose (i + 1) : ℝ) = q.choose i * ((q - i : ℕ) : ℝ) / (i + 1) := by
+    rw [eq_div_iff (by positivity)]
+    exact_mod_cast Nat.choose_succ_right_eq q i
+  rw [diskPolynomialCoeff, diskPolynomialCoeff, ascPochhammer_succ_eval, Nat.factorial_succ]
+  push_cast
+  rw [hp, hq]
+  field_simp
+  ring
+
 /-- The **disk polynomial** `R^α_{p,q}(w) = ∑_{i ≤ min(p,q)} (-1)ⁱ C(p,i) C(q,i) i!/(α + 1)ᵢ
 (1 - |w|²)ⁱ w^{p-i} (conj w)^{q-i}`. When `(α + 1)ᵢ = 0` for some `i ≤ min(p, q)` (that is,
 `α ∈ {-1, …, -min(p, q)}`), the coefficient of that term is the junk value `0`. -/
 def diskPolynomial (α : ℝ) (p q : ℕ) (w : ℂ) : ℂ :=
   ∑ i ∈ Finset.range (min p q + 1),
-    (((-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) / (ascPochhammer ℝ i).eval (α + 1) : ℝ) : ℂ) *
+    (diskPolynomialCoeff α p q i : ℂ) *
       ((1 - ‖w‖ ^ 2 : ℝ) : ℂ) ^ i * w ^ (p - i) * conj w ^ (q - i)
 
 /-- The defining finite sum of `TauCeti.diskPolynomial`. -/
 theorem diskPolynomial_def (α : ℝ) (p q : ℕ) (w : ℂ) :
     diskPolynomial α p q w = ∑ i ∈ Finset.range (min p q + 1),
-      (((-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) / (ascPochhammer ℝ i).eval (α + 1) : ℝ) :
-        ℂ) * ((1 - ‖w‖ ^ 2 : ℝ) : ℂ) ^ i * w ^ (p - i) * conj w ^ (q - i) := by
+      (diskPolynomialCoeff α p q i : ℂ) * ((1 - ‖w‖ ^ 2 : ℝ) : ℂ) ^ i *
+        w ^ (p - i) * conj w ^ (q - i) := by
   rw [diskPolynomial]
 
 /-- `R^α_{p,0}(w) = w^p`, for every `α`. -/
@@ -98,7 +131,8 @@ theorem diskPolynomial_one (α : ℝ) (p q : ℕ) : diskPolynomial α p q 1 = 1 
 /-- **Symmetry**: `R^α_{q,p}(w) = conj R^α_{p,q}(w)`, for every `α`. -/
 theorem diskPolynomial_swap (α : ℝ) (p q : ℕ) (w : ℂ) :
     diskPolynomial α q p w = conj (diskPolynomial α p q w) := by
-  simp only [diskPolynomial_def, map_sum, map_mul, map_pow, Complex.conj_ofReal,
+  simp only [diskPolynomial_def, diskPolynomialCoeff_def, map_sum, map_mul, map_pow,
+    Complex.conj_ofReal,
     Complex.conj_conj, min_comm q p]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [mul_comm (p.choose i : ℝ) (q.choose i : ℝ)]
@@ -118,7 +152,7 @@ private theorem diskPolynomial_eq_sum_mul_pow {α : ℝ} {p q : ℕ} (hqp : q �
   have hpow : w ^ (p - i) * conj w ^ (q - i) = ((‖w‖ ^ 2 : ℝ) : ℂ) ^ (q - i) * w ^ (p - q) := by
     rw [← hr, mul_pow, show p - i = (q - i) + (p - q) by omega, pow_add]
     ring
-  rw [mul_assoc _ (w ^ (p - i)), hpow]
+  rw [diskPolynomialCoeff_def, mul_assoc _ (w ^ (p - i)), hpow]
   push_cast
   ring
 

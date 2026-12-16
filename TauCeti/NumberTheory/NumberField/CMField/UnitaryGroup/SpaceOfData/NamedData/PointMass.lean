@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.Coding.CharacterSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Residue
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar.Residue
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The datum named by a point mass modulo an ideal
@@ -32,6 +33,8 @@ Fourier inversion on `R_Nⁿ`: the lift of `x ↦ ψ_N(x·b)` is the Schrödinge
   datum named by that character is `ϱ(finVec(y_b^*)) P^S`.
 * `TauCeti.WeilData.schrodingerOp_integralBoxResidueLift_single`: the datum named by the lift of
   the point mass at `a`.
+* `TauCeti.WeilData.schrodingerOp_integralBoxResidueLift`: the datum named by the lift of any
+  function `Ψ` on `R_N^n`, expressed as a finite Fourier sum of `ϱ_f(y_b^*) P^S f`.
 
 ## Attribution
 
@@ -154,5 +157,71 @@ theorem schrodingerOp_integralBoxResidueLift_single
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [map_smul, smul_apply, schrodingerOp_integralBoxResidueLift_completedIdealAddChar_dotProduct,
     Nat.card_eq_fintype_card, mul_smul]
+
+/-- **Fourier expansion of a residue-lifted datum.** For any function `Ψ` on `R_N^n` and section `u`
+of reduction `Ô^n → R_N^n`, the operator named by the lift of `Ψ` above `S` maps `f` to the average
+of finite Heisenberg translates `ϱ_f(y_b^*) (P^S f)` weighted by the finite Fourier transform of
+`Ψ`, where `y_b = e_S (t⁻¹ u_b)`. Since `S` is disjoint from its conjugate, `semi(y_b^*) = 1`, so
+`ϱ(finVec(y_b^*))` agrees with `ϱ_f(y_b^*)`. -/
+theorem schrodingerOp_integralBoxResidueLift
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {N : Ideal (𝓞 E)} (hN : N ≠ ⊥) {t : (𝔸ᶠ[E])ˣ}
+    (ht : toFractionalIdeal t = FractionalIdeal.mk0 E ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+    (u : (n → O ⧸ completedIdeal E N) → n → O) (hu : ∀ b i, Ideal.Quotient.mk _ (u b i) = b i)
+    (Ψ : (n → O ⧸ completedIdeal E N) → ℂ) (f : W.spaceOfData s) :
+    W.schrodingerOp s hc (W.integralBoxResidueLiftRange hc hN Ψ) f =
+      ∑ᶠ b : n → O ⧸ completedIdeal E N,
+        ((Nat.card (n → O ⧸ completedIdeal E N) : ℂ)⁻¹ *
+          ∑ᶠ a : n → O ⧸ completedIdeal E N, Ψ a *
+            (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
+              hN ht (-(a ⬝ᵥ b)) : ℂ)) •
+          W.finHeisenbergOp s
+            (star (projectPlaces S fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (u b i : 𝔸ᶠ[E])))
+            (W.projOn s S f) := by
+  classical
+  have := Ideal.finiteQuotientOfFreeOfNeBot N hN
+  have := finite_quotient_completedIdeal E hN
+  let := Fintype.ofFinite (O ⧸ completedIdeal E N)
+  simp only [finsum_eq_sum_of_fintype]
+  let y (b : n → O ⧸ completedIdeal E N) : n → 𝔸ᶠ[E] :=
+    star (projectPlaces S fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (u b i : 𝔸ᶠ[E]))
+  have hsemi (b : n → O ⧸ completedIdeal E N) : W.semichar (y b) = 1 := by
+    rw [W.semichar_apply]
+    have hsum : ∑ i, star (y b i) * y b i = 0 := by
+      simp_rw [← Pi.star_apply (y b)]
+      rw [← dotProduct]
+      dsimp only [y]
+      rw [star_star, dotProduct_comm, projectPlaces_eq_smul, Matrix.star_smul_dotProduct_smul,
+        hc, zero_mul]
+    rw [hsum, mul_zero, AddChar.map_zero_eq_one]
+  have hsingle (a : n → O ⧸ completedIdeal E N) :
+      W.schrodingerOp s hc (W.integralBoxResidueLiftRange hc hN (Pi.single a 1)) f =
+      ∑ b, ((Nat.card (n → O ⧸ completedIdeal E N) : ℂ)⁻¹ *
+        (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
+          hN ht (-(a ⬝ᵥ b)) : ℂ)) • W.finHeisenbergOp s (y b) (W.projOn s S f) := by
+    have harg : W.integralBoxResidueLiftRange hc hN (Pi.single a 1) =
+        ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination hc hN (Pi.single a 1)⟩ :=
+      Subtype.ext (W.coe_integralBoxResidueLiftRange hc hN _)
+    rw [harg, W.schrodingerOp_integralBoxResidueLift_single hc hN ht a u hu
+      (W.integralBoxResidueLift_mem_range_schrodingerCombination hc hN _),
+      finsum_eq_sum_of_fintype]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [W.dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, hsemi b, inv_one, Circle.coe_one,
+      one_smul, smul_smul]
+  conv_lhs => rw [pi_eq_sum_univ' Ψ]
+  rw [map_sum, map_sum, sum_apply]
+  have hstep : ∑ a, W.schrodingerOp s hc (W.integralBoxResidueLiftRange hc hN (Ψ a • Pi.single a 1))
+      f = ∑ a, ∑ b, (Ψ a * ((Nat.card (n → O ⧸ completedIdeal E N) : ℂ)⁻¹ *
+        (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
+          hN ht (-(a ⬝ᵥ b)) : ℂ))) • W.finHeisenbergOp s (y b) (W.projOn s S f) := by
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [(W.integralBoxResidueLiftRange hc hN).map_smul, (W.schrodingerOp s hc).map_smul,
+      smul_apply, hsingle, Finset.smul_sum]
+    exact Finset.sum_congr rfl fun b _ ↦ smul_smul _ _ _
+  rw [hstep, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  simp only [← Finset.sum_smul, Finset.mul_sum]
+  congr 1
+  exact Finset.sum_congr rfl fun a _ ↦ by ring
 
 end TauCeti.WeilData
