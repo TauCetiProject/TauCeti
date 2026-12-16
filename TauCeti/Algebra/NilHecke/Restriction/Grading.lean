@@ -43,31 +43,6 @@ open scoped TensorProduct
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-variable (R n) in
-/-- Multiplication by the `t`-th power of the last dot as an endomorphism of the
-last-strand restriction of the coinvariant module. -/
-def lastDotPowMap (t : ℕ) :
-    Module.End (NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R 1)
-      (PolynomialCoinvariant R (Fin (n + 1))) where
-  toFun q := mk R (Fin (n + 1)) (X (Fin.last n)) ^ t * q
-  map_add' _ _ := mul_add _ _ _
-  map_smul' z q := (smul_mk_X_last_pow_mul z t q).symm
-
-/-- The last-dot power endomorphism multiplies coinvariant classes by `xₙᵗ`. -/
-@[simp]
-theorem lastDotPowMap_apply (t : ℕ) (q : PolynomialCoinvariant R (Fin (n + 1))) :
-    lastDotPowMap R n t q = mk R (Fin (n + 1)) (X (Fin.last n)) ^ t * q := (rfl)
-
-/-- The image of multiplication by `xₙᵗ` is the `t`-th term of the last-dot filtration. -/
-@[simp]
-theorem range_lastDotPowMap (t : ℕ) :
-    LinearMap.range (lastDotPowMap R n t) = lastDotPowSubmodule R n t := by
-  ext q
-  simp only [LinearMap.mem_range, lastDotPowMap_apply, mem_lastDotPowSubmodule,
-    Ideal.mem_span_singleton']
-  exact ⟨fun ⟨c, hc⟩ ↦ ⟨c, by rw [mul_comm, hc]⟩,
-    fun ⟨c, hc⟩ ↦ ⟨c, by rw [mul_comm, hc]⟩⟩
-
 /-- Multiplication by `xₙᵗ` raises polynomial degree by `2t`. -/
 theorem isHomogeneous_lastDotPowMap (t : ℕ) :
     LinearMap.IsHomogeneous (lastDotPowMap R n t) (coinvariantGrading R (n + 1)).piece
@@ -134,8 +109,8 @@ theorem isHomogeneous_lastDotLayerQuotientMap (t : ℕ) :
   intro e q hq
   obtain ⟨p, hp, rfl⟩ := mem_lastDotLayerGrading_piece_iff.1 hq
   rw [lastDotLayerQuotientMap_mk]
-  exact mem_lastDotLayerGrading_piece_iff.2
-    ⟨_, (isHomogeneous_lastDotPowMap t).map_mem hp, rfl⟩
+  refine mem_lastDotLayerGrading_piece_iff.2 ⟨_, ?_, rfl⟩
+  simpa only [lastDotPowMap_apply] using (isHomogeneous_lastDotPowMap t).map_mem hp
 
 section Field
 
