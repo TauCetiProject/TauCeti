@@ -31,7 +31,10 @@ either composite of the two is the full transform `𝓕 f`
 on `α` and the volume of `D`, the partial transform of an almost everywhere strongly measurable
 function is almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.fourier_prod_right`), and likewise on `D × α` for the
-transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`). On
+transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`). The
+inverse transform in the first variable, taken at a fixed point, is almost everywhere strongly
+measurable in the remaining variable for any s-finite measure
+(`MeasureTheory.AEStronglyMeasurable.fourierInv_prod_left_apply`). On
 `WithLp 2 (E × D)` itself both named partial transforms of an almost everywhere strongly
 measurable function are almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.partialFourierSnd`,
@@ -357,6 +360,21 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.fourier_prod_left {α : Type*}
   -- Swap the factors, apply the second-variable statement, and swap back.
   ((hf.comp_measurePreserving Measure.measurePreserving_swap).fourier_prod_right
     ).comp_measurePreserving Measure.measurePreserving_swap
+
+/-- At a fixed point `η`, the inverse Fourier transform `y ↦ 𝓕⁻ (f (·, y)) η` in the first variable
+of an almost everywhere strongly measurable function `f` on `D × α` is almost everywhere strongly
+measurable for any s-finite measure `μ` on `α`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.fourierInv_prod_left_apply {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} [SFinite μ] {f : D × α → F}
+    (hf : AEStronglyMeasurable f (volume.prod μ)) (η : D) :
+    AEStronglyMeasurable (fun y ↦ 𝓕⁻ (fun x ↦ f (x, y)) η) μ := by
+  -- The integrand `(x, y) ↦ 𝐞 ⟪x, η⟫ • f (x, y)` is a.e. strongly measurable, and integrating it
+  -- in `x` keeps it so.
+  have h : AEStronglyMeasurable (fun z : D × α ↦ (𝐞 ⟪z.1, η⟫ : ℂ) • f z) (volume.prod μ) :=
+    (continuous_subtypeVal.comp (continuous_fourierChar.comp
+      (by fun_prop : Continuous fun x : D ↦ ⟪x, η⟫))).aestronglyMeasurable.comp_fst.smul hf
+  simpa only [fourierInv_eq, Circle.smul_def, Prod.swap_prod_mk] using
+    h.prod_swap.integral_prod_right'
 
 /-- The partial Fourier transform `Real.partialFourierSnd f` in the second variable of an almost
 everywhere strongly measurable function `f` on `WithLp 2 (E × D)` is almost everywhere strongly
