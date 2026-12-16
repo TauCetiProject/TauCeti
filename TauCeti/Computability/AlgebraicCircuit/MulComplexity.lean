@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Computability.AlgebraicCircuit.Basic
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Fintype.Fin
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
@@ -178,7 +179,7 @@ theorem nonscalarCount_snoc (c : Circuit V R s) (g : Gate V R s)
     (c.snoc g).nonscalarCount =
       c.nonscalarCount + if (c.snoc g).IsNonscalarMul (Fin.last s) then 1 else 0 := by
   classical
-  simp only [nonscalarCount_eq_card_filter, Finset.card_filter, Fin.sum_univ_castSucc,
+  simp only [nonscalarCount_eq_card_filter, Fin.card_filter_univ_castSucc,
     isNonscalarMul_snoc_castSucc_iff]
   congr
 
@@ -479,12 +480,13 @@ theorem bilinearForms_eq_sum_smul_mul {T : Fin a → Fin b → Fin c → R} {r :
     (h : ∀ i j l, T i j l = ∑ m, A₀ i m * A₁ j m * A₂ l m) (l : Fin c) :
     bilinearForms T l = ∑ m, A₂ l m • ((∑ i, C (A₀ i m) * X (.inl i)) *
       ∑ j, C (A₁ j m) * X (.inr j)) := by
-  simp only [bilinearForms_apply, h, map_sum, map_mul, Finset.sum_mul, Finset.mul_sum,
-    Finset.smul_sum, smul_eq_C_mul]
-  -- Both sides are sums over `(i, j, m)`, in the orders `i, j, m` and `m, j, i`.
-  refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm).trans (Finset.sum_comm.trans
-    (Finset.sum_congr rfl fun m _ ↦ Finset.sum_comm.trans
-      (Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_)))
+  simp_rw [Finset.sum_mul_sum]
+  simp only [bilinearForms_apply, h, map_sum, map_mul, Finset.sum_mul, Finset.smul_sum,
+    smul_eq_C_mul]
+  -- Both sides are sums over `(i, j, m)`, in the orders `i, j, m` and `m, i, j`.
+  rw [Finset.sum_comm_cycle]
+  refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl
+    fun j _ ↦ ?_
   ring
 
 /-- **Multiplicative complexity and decompositions.** If `T` is a sum of `r` products
@@ -518,7 +520,7 @@ theorem mulComplexity_bilinearForms_le {T : Fin a → Fin b → Fin c → R} {r 
     exact Or.inl (Or.inl ⟨k, hk⟩)
   refine (mulComplexity_le_nonscalarCount γ₃ hT).trans ?_
   have := γ₀.nonscalarCount_le
-  simp only [Nat.card_eq_fintype_card, Fintype.card_fin] at n₂
+  rw [Nat.card_fin] at n₂
   omega
 
 /-- **Rank and multiplicative complexity.** An array `T` is a sum of `2 L` products of a vector
