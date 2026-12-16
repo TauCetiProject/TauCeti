@@ -52,19 +52,16 @@ theorem rank_intertwiningMap_le_one_of_isMulCommutative
   · exact rank_le_one 0 fun f ↦ ⟨0, by rw [zero_smul, hzero f]⟩
   push Not at hzero
   obtain ⟨f, hf⟩ := hzero
-  have hinj := (IsIrreducible.injective_or_eq_zero f).resolve_right hf
   -- Extend the identity along f to obtain an equivariant retraction.
   have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  have hinj := LinearMap.injective_of_ne_zero
+    ((IntertwiningMap.equivLinearMapAsModule σ ρ).map_ne_zero_iff.mpr hf)
+  obtain ⟨p, hp⟩ := IsSemisimpleModule.extension_property
+    (IntertwiningMap.equivLinearMapAsModule σ ρ f) hinj .id
+  let r := (IntertwiningMap.equivLinearMapAsModule ρ σ).symm p
   have hmap (x : σ.asModule) : IntertwiningMap.equivLinearMapAsModule σ ρ f x =
       ρ.asModuleEquiv.symm (f (σ.asModuleEquiv x)) := by
     rw [IntertwiningMap.equivLinearMapAsModule_apply, asModuleEquiv_symm_apply, asModuleEquiv_apply]
-  have hinj' : Function.Injective (IntertwiningMap.equivLinearMapAsModule σ ρ f) := by
-    intro x y hxy
-    rw [hmap, hmap] at hxy
-    exact σ.asModuleEquiv.injective (hinj (ρ.asModuleEquiv.symm.injective hxy))
-  obtain ⟨p, hp⟩ := IsSemisimpleModule.extension_property
-    (IntertwiningMap.equivLinearMapAsModule σ ρ f) hinj' .id
-  let r := (IntertwiningMap.equivLinearMapAsModule ρ σ).symm p
   have hr (x : W) : r (f x) = x := by
     simpa only [r, IntertwiningMap.equivLinearMapAsModule_symm_apply, LinearMap.comp_apply,
       hmap, LinearMap.id_apply, LinearEquiv.apply_symm_apply] using
