@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Boundary
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Representation
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Square
 
 /-!
@@ -75,16 +76,15 @@ theorem cellEquiv_representation_vId {a b : B} (p : a ⟶ b) :
   apply eq_of_heq
   -- Both boundary `rfl`s compare the represented unit `((representation B).vertical.unit x).toPath`
   -- with the empty path: both evaluate to `Adj.Hom.mk (Adjunction.id x)` by
-  -- `Path.evalAdjunction_toPath`, `verticalRepresentation_unit` and `Path.evalAdjunction_nil`;
-  -- the `eqToHom_refl _ rfl` factors are the resulting identity comparisons.
+  -- `Path.evalAdjunction_toPath`, `verticalRepresentation_unit` and `Path.evalAdjunction_nil`.
+  -- The unit comparisons are the recursive comparisons of the empty path
+  -- (`HorizontalRepresentation.repIso_nil`, `rfl`).
   refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.unitIso b) rfl
-    (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
-      ((representation B).vertical.unitIso b).hom rfl
-      ((verticalRepresentation_unitIso_hom (B := B) b).trans (eqToHom_refl _ rfl).symm)) _).trans ?_
+    (verticalCellEquiv_verticalRepresentation_repIso_hom
+      (@Path.nil B (adjunctionQuiver B) b)) _).trans ?_
   refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.unitIso a) rfl
-    (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
-      ((representation B).vertical.unitIso a).inv rfl
-      ((verticalRepresentation_unitIso_inv (B := B) a).trans (eqToHom_refl _ rfl).symm)) _).trans ?_
+    (verticalCellEquiv_verticalRepresentation_repIso_inv
+      (@Path.nil B (adjunctionQuiver B) a)) _).trans ?_
   exact heq_of_eq (cellEquiv_vId _)
 
 /-- Represented horizontal pasting evaluates to the usual pasting, with no remaining
@@ -144,18 +144,19 @@ theorem cellEquiv_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
   -- Both boundary `rfl`s compare `((representation B).vertical.mul f g).toPath` with
   -- `f.toPath.comp g.toPath`: both evaluate to `Adj.Hom.mk (f.adj.comp g.adj)` by
   -- `Path.evalAdjunction_toPath`, `verticalRepresentation_mul` and
-  -- `Path.evalAdjunction_toPath_comp_toPath`; the `eqToHom_refl _ rfl` factors are the resulting
-  -- identity comparisons.
+  -- `Path.evalAdjunction_toPath_comp_toPath`. The multiplication comparisons are the recursive
+  -- comparisons of the two-generator paths (`HorizontalRepresentation.repIso_cons_cons_nil`).
+  have hmt := verticalCellEquiv_verticalRepresentation_repIso_hom
+    (@Path.cons B (adjunctionQuiver B) _ _ _
+      (@Path.cons B (adjunctionQuiver B) _ _ _ (@Path.nil B (adjunctionQuiver B) b) m) t)
+  have hln := verticalCellEquiv_verticalRepresentation_repIso_inv
+    (@Path.cons B (adjunctionQuiver B) _ _ _
+      (@Path.cons B (adjunctionQuiver B) _ _ _ (@Path.nil B (adjunctionQuiver B) a) l) n)
+  rw [HorizontalRepresentation.repIso_cons_cons_nil] at hmt hln
   refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.mulIso m t) rfl
-    (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
-      ((representation B).vertical.mulIso m t).hom rfl
-      ((verticalRepresentation_mulIso_hom (B := B) m t).trans
-        (eqToHom_refl _ rfl).symm)) _).trans ?_
+    hmt _).trans ?_
   refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.mulIso l n) rfl
-    (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
-      ((representation B).vertical.mulIso l n).inv rfl
-      ((verticalRepresentation_mulIso_inv (B := B) l n).trans
-        (eqToHom_refl _ rfl).symm)) _).trans ?_
+    hln _).trans ?_
   have hc := cellEquiv_vComp α β
   rw [Path.evalAdjunctionComp_toPath_toPath, Path.evalAdjunctionComp_toPath_toPath] at hc
   -- The left boundary `(l.toPath.comp n.toPath).evalAdjunction.l` is `l.l ≫ n.l` by
@@ -172,6 +173,7 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
 /-- On a singleton square, the implicit mates functor acts by the strict mates isomorphism. -/
+@[simp]
 theorem matesFunctor_mapSquare_eq {a b c d : B}
     {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
     (α : (leftAdjointDoubleCategory B).Square p q l r) :
@@ -182,6 +184,7 @@ theorem matesFunctor_mapSquare_eq {a b c d : B}
 
 /-- On a singleton square, the implicit inverse mates functor acts by the inverse of the
 strict mates isomorphism. -/
+@[simp]
 theorem inverseMatesFunctor_mapSquare_eq {a b c d : B}
     {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
     (β : (rightAdjointDoubleCategory B).Square p q l r) :
@@ -280,17 +283,11 @@ theorem representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
   let β' : (leftAdjointDoubleCategory B).Square q t m n := (matesDoubleIso B).inv.map β
   have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
   have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
-  have hmα : (matesDoubleIso B).hom.map α' =
-      mateEquiv l.adj m.adj (leftAdjointDoubleCategory.cellEquiv p.toPath r.toPath _ _ α') :=
-    mates_map_singleton_eq α' rfl
-  have hmβ : (matesDoubleIso B).hom.map β' =
-      mateEquiv m.adj n.adj (leftAdjointDoubleCategory.cellEquiv q.toPath t.toPath _ _ β') :=
-    mates_map_singleton_eq β' rfl
   rw [← hα, ← hβ]
   refine (mates_map_representation_hComp α' β').symm.trans ?_
   refine (mates_map_singleton_eq _
     (leftAdjointDoubleCategory.cellEquiv_representation_hComp α' β')).trans ?_
-  rw [hmα, hmβ]
+  rw [mates_map α', mates_map β']
   exact mateEquiv_vcomp l.adj m.adj n.adj _ _
 
 /-- Represented vertical pasting of right-adjoint squares uses the usual reversed order
@@ -306,17 +303,11 @@ theorem representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
   let β' : (leftAdjointDoubleCategory B).Square q r n t := (matesDoubleIso B).inv.map β
   have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
   have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
-  have hmα : (matesDoubleIso B).hom.map α' =
-      mateEquiv l.adj m.adj (leftAdjointDoubleCategory.cellEquiv p.toPath q.toPath _ _ α') :=
-    mates_map_singleton_eq α' rfl
-  have hmβ : (matesDoubleIso B).hom.map β' =
-      mateEquiv n.adj t.adj (leftAdjointDoubleCategory.cellEquiv q.toPath r.toPath _ _ β') :=
-    mates_map_singleton_eq β' rfl
   rw [← hα, ← hβ]
   refine (mates_map_representation_vComp α' β').symm.trans ?_
   refine (mates_map_singleton_eq _
     (leftAdjointDoubleCategory.cellEquiv_representation_vComp α' β')).trans ?_
-  rw [hmα, hmβ]
+  rw [mates_map α', mates_map β']
   -- The mate equivalence is indexed by the singleton evaluations of the chosen vertical
   -- generators, which are the full composites (`Path.evalAdjunction_toPath`, `rfl`).
   exact mateEquiv_hcomp l.adj m.adj n.adj t.adj _ _
