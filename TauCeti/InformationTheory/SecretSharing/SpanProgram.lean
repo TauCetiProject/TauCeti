@@ -138,7 +138,7 @@ theorem not_mspAccepts_iff :
       have hmem : φ (M x) ∈ (Submodule.span F (M.row '' {x | ρ x ∈ B})).map φ :=
         Submodule.mem_map_of_mem (Submodule.subset_span ⟨x, hx, rfl⟩)
       rwa [hmap, Submodule.mem_bot] at hmem
-    rw [hcons, dotProduct_smul, dotProduct_comm, hy, hφx, smul_zero]
+    simp [hcons, dotProduct_comm (M x), hy, hφx]
   · simpa using h.apply_zero_eq (v := Fin.cons 1 z) (w := 0) fun x hx => by simp [hz x hx]
 
 end Field
@@ -193,24 +193,18 @@ variable [Field F] [Finite F] [MeasurableSpace F] [MeasurableSingletonClass F] [
 of parties the program rejects. -/
 theorem isPrivateOn_mspScheme (hT : ¬MspAccepts M ρ T) : (mspScheme M ρ).IsPrivateOn T := by
   obtain ⟨z, hz⟩ := not_mspAccepts_iff.1 hT
-  refine DistributionScheme.isPrivateOn_iff.2 fun s₁ s₂ v => ?_
+  refine DistributionScheme.isPrivateOn_of_measurePreserving fun s₁ s₂ =>
+    ⟨Equiv.addRight ((s₂ - s₁) • z),
+      Equiv.measurePreserving_uniformOn_univ _ (measurable_of_finite _), fun r => ?_⟩
   -- Translating the random string by `(s₂ - s₁) • z` turns the shares of `T` for `s₁` into
   -- those for `s₂`, since `(1, z)` is orthogonal to the rows of `T`.
-  have hshift : ∀ r, (mspScheme M ρ).sharesOn T s₂ (r + (s₂ - s₁) • z) =
-      (mspScheme M ρ).sharesOn T s₁ r := fun r => by
-    funext j ⟨x, hx⟩
-    have hxT : ρ x ∈ T := hx ▸ j.property
-    have hcons : (Fin.cons s₂ (r + (s₂ - s₁) • z) : Fin (b + 1) → F) =
-        Fin.cons s₁ r + (s₂ - s₁) • Fin.cons 1 z := by
-      ext k
-      refine Fin.cases ?_ (fun k => ?_) k <;> simp
-    simp [hcons, dotProduct_add, dotProduct_smul, hz x hxT]
-  have hset : {r | (mspScheme M ρ).sharesOn T s₁ r = v} =
-      Equiv.addRight ((s₂ - s₁) • z) ⁻¹' {r | (mspScheme M ρ).sharesOn T s₂ r = v} := by
-    ext r
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Equiv.coe_addRight, hshift]
-  rw [hset, mspScheme_law, (Equiv.measurePreserving_uniformOn_univ (Equiv.addRight _)
-    (measurable_of_finite _)).measure_preimage (Set.toFinite _).measurableSet.nullMeasurableSet]
+  funext j ⟨x, hx⟩
+  have hxT : ρ x ∈ T := hx ▸ j.property
+  have hcons : (Fin.cons s₂ (r + (s₂ - s₁) • z) : Fin (b + 1) → F) =
+      Fin.cons s₁ r + (s₂ - s₁) • Fin.cons 1 z := by
+    ext k
+    refine Fin.cases ?_ (fun k => ?_) k <;> simp
+  simp [hcons, dotProduct_add, dotProduct_smul, hz x hxT]
 
 /-- Over a finite field, the scheme of a monotone span program is correct exactly on the sets of
 parties the program accepts. -/
