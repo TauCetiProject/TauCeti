@@ -30,7 +30,12 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
 * `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup, containing the value of a
   nonzero `x` exactly when `x, x⁻¹ ∈ S` (`ValuationSubring.mk0_valuation_mem_convexKerMapOfLE_iff`);
   `ValuationSubring.convexKerMapOfLE_eq_bot_iff`, `ValuationSubring.convexKerMapOfLE_eq_top_iff`:
-  it is trivial exactly when `R = S`, and everything exactly when `S = ⊤`.
+  it is trivial exactly when `R = S`, and everything exactly when `S = ⊤`;
+  `ValuationSubring.toSubgroup_convexKerMapOfLE`: as a subgroup it is the kernel of
+  `ValuationSubring.unitsMapOfLE`.
+* `ValuationSubring.valueGroup_comap_valuation_eq_map_unitsMapOfLE`: for a ring homomorphism
+  `f : T →+* K`, the value group of `S` restricted along `f` is the image under `Γ_R → Γ_S` of the
+  value group of `R` restricted along `f`.
 * `ValuationSubring.comapResidueValuation`: the valuation on `κ(A)` induced by the composite,
   with valuation subring `U` (`ValuationSubring.comapResidueValuation_le_one_iff`).
 * `ValuationSubring.valueGroupToComapResidue`: the induced map of value groups with zero, strictly
@@ -89,6 +94,33 @@ variable {R S h} in
 theorem mem_convexKerMapOfLE {γ : R.ValueGroupˣ} :
     γ ∈ convexKerMapOfLE R S h ↔ R.mapOfLE S h γ = 1 := by
   simp [convexKerMapOfLE, ConvexSubgroup.mem_bot, Units.ext_iff]
+
+/-- The kernel of `Γ_R → Γ_S` along a coarsening `R ≤ S`, viewed as a subgroup, is the kernel of
+the group homomorphism `ValuationSubring.unitsMapOfLE`. -/
+theorem toSubgroup_convexKerMapOfLE :
+    (convexKerMapOfLE R S h).toSubgroup =
+      (unitsMapOfLE R S h : R.ValueGroupˣ →* S.ValueGroupˣ).ker := by
+  ext γ
+  simp [ConvexSubgroup.mem_toSubgroup, Units.ext_iff]
+
+/-- Along a coarsening `R ≤ S`, the map `Γ_R → Γ_S` sends the value group of `R` restricted along a
+ring homomorphism `f : T →+* K` onto the value group of `S` restricted along `f`. -/
+theorem valueGroup_comap_valuation_eq_map_unitsMapOfLE {T : Type*} [Ring T] (f : T →+* K) :
+    (S.valuation.comap f).valueGroup =
+      (R.valuation.comap f).valueGroup.map
+        (unitsMapOfLE R S h : R.ValueGroupˣ →* S.ValueGroupˣ) := by
+  rw [MonoidWithZeroHom.valueGroup_def, MonoidWithZeroHom.valueGroup_def, MonoidHom.map_closure]
+  congr 1
+  ext γ
+  simp only [Set.mem_image, SetLike.mem_coe, MonoidWithZeroHom.mem_valueMonoid_iff,
+    Set.mem_preimage, Set.mem_range, Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply]
+  constructor
+  · rintro ⟨t, ht⟩
+    have ht0 : R.valuation (f t) ≠ 0 := by
+      simpa using fun h0 : f t = 0 ↦ γ.ne_zero (by simp [← ht, h0])
+    exact ⟨Units.mk0 _ ht0, ⟨t, rfl⟩, Units.ext (by simp [← ht, mapOfLE_valuation_apply])⟩
+  · rintro ⟨δ, ⟨t, ht⟩, rfl⟩
+    exact ⟨t, by simp [← ht, mapOfLE_valuation_apply]⟩
 
 variable {R S h}
 
