@@ -542,7 +542,7 @@ theorem charpoly_returnDerivative_eq :
   have hA := mfderiv_flowTransition_comp (g := g') hv hsum hsumq hneg hback hg hgv
   have hB := mfderiv_flowTransition_comp (g := g) hv hneg hback hsum hsumq hg' hg'v
   rw [add_neg_cancel_right] at hA
-  rw [show -T + (T₀ + T) = T₀ by ring] at hB
+  rw [neg_add_cancel_comm_assoc] at hB
   -- Both tangent spaces are the model space `E`, so they have the same rank.
   have hrank : Module.finrank ℝ (TangentSpace I p) = Module.finrank ℝ (TangentSpace I q) := by
     rw [finrank_tangentSpace, finrank_tangentSpace]
@@ -598,6 +598,8 @@ theorem exists_linearEquiv_comp_normalReturnDerivative [CompleteSpace E]
   -- spaces of the target sections.
   have hmaps := mvfderiv_mfderiv_flowTransition_apply_eq_zero hv hT hq hg' hg'v
   have hmaps' := mvfderiv_mfderiv_flowTransition_apply_eq_zero hv hneg hback hg hgv
+  -- At the base point, the forward transition lands at `q` by `hq`. Its target tangent space
+  -- and the one at `q` both unfold to `E`, so we may restrict the derivative to the kernels.
   let f : LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ) →ₗ[ℝ]
       LinearMap.ker (mvfderiv I g' q : TangentSpace I q →ₗ[ℝ] ℝ) :=
     (show TangentSpace I p →L[ℝ] TangentSpace I q from
@@ -739,10 +741,11 @@ theorem finrank_genEigenspace_returnDerivative_eq (μ : ℝ) (k : ℕ∞) :
   · rcases eq_or_ne k 0 with rfl | hk
     · rw [Module.End.genEigenspace_zero, Module.End.genEigenspace_zero, finrank_bot, finrank_bot]
     obtain ⟨hQ, hq'⟩ := hq ▸ flowOf_flowOf_of_flowOf_eq hv hP hp
+    have hvp : v p ≠ 0 := fun h ↦ hgv (by rw [h, map_zero])
+    have hvq : v q ≠ 0 := fun h ↦ hg'v (by rw [h, map_zero])
     rw [genEigenspace_returnDerivative_zero_eq_span hv hP hp hg hgv hk,
       genEigenspace_returnDerivative_zero_eq_span hv hQ hq' hg' hg'v hk,
-      finrank_span_singleton (show v p ≠ 0 from fun h ↦ hgv (by rw [h, map_zero])),
-      finrank_span_singleton (show v q ≠ 0 from fun h ↦ hg'v (by rw [h, map_zero]))]
+      finrank_span_singleton hvp, finrank_span_singleton hvq]
   obtain ⟨T, hT, hq⟩ := exists_mem_flowDomain_of_flowOf_eq hP hq
   exact (exists_linearEquiv_genEigenspace_returnDerivative hv hT hq hP hp hg hgv hg' hg'v hμ k)
     |>.choose.finrank_eq

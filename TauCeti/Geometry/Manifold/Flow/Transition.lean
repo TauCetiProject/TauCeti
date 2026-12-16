@@ -335,7 +335,7 @@ theorem flowTransition_eventuallyEq_comp {g₀ : M → ℝ} :
   obtain ⟨hsum, he⟩ := flowOf_add hv hP (t := T) (by rwa [hp])
   have hsumq : flowOf v (T₀ + T) p = q := by rw [← he, hp, hq]
   have hmain := flowTransition_comp_eventuallyEq (g := g₀) hv hneg hback hsum hsumq hg' hg'v
-  rw [show -T + (T₀ + T) = T₀ by ring] at hmain
+  rw [neg_add_cancel_comm_assoc] at hmain
   exact ((flowTransition_comp_eventuallyEq (g := g) hv hP hp hT hq hg' hg'v).comp_tendsto
     hk |>.trans hmain).symm
 

@@ -250,11 +250,13 @@ theorem isNondegenerateFixedPt_iff_not_hasEigenvalue_one (hx : IsFixedPt f x)
     (hf : MDifferentiableAt I I f x) :
     IsNondegenerateFixedPt I f x ↔
       ¬Module.End.HasEigenvalue (mfderiv I I f x).toLinearMap 1 := by
-  let D : Module.End 𝕜 (TangentSpace I x) := (mfderiv I I f x).toLinearMap
-  change IsNondegenerateFixedPt I f x ↔ ¬D.HasEigenvalue 1
-  simp only [isNondegenerateFixedPt_iff, hx, hf, true_and, Module.End.hasEigenvalue_iff,
-    not_ne_iff, Submodule.eq_bot_iff, Module.End.mem_eigenspace_iff, one_smul]
-  rfl
+  simp only [isNondegenerateFixedPt_iff, hx, hf, true_and]
+  -- The differential targets the tangent space at `f x`. Both tangent spaces unfold to `E`,
+  -- but the eigenspace simp lemmas need an endomorphism with matching base points.
+  let D : TangentSpace I x →L[𝕜] TangentSpace I x := mfderiv I I f x
+  change (∀ v, D v = v → v = 0) ↔ ¬Module.End.HasEigenvalue D.toLinearMap 1
+  simp only [Module.End.hasEigenvalue_iff, not_ne_iff, Submodule.eq_bot_iff,
+    Module.End.mem_eigenspace_iff, one_smul, ContinuousLinearMap.coe_coe]
 
 namespace IsNondegenerateFixedPt
 

@@ -385,7 +385,7 @@ theorem not_hasEigenvalue_returnDerivative_of_surjective [FiniteDimensional ℝ 
     -- the tangent space at `Φ_{T₀}(p)`, which is the tangent space at `p` only up to unfolding
     -- `TangentSpace` to the model space `E`; `simpa [Mo]` cannot bridge the two base points.
     have hMo : Mo ξ = y + ξ - τ • v p := hξ
-    rw [hMo, show y + ξ - τ • v p - ξ - y = -(τ • v p) by abel]
+    rw [hMo, sub_right_comm _ _ ξ, add_sub_cancel_right, sub_right_comm, sub_self, zero_sub]
     exact (ℝ ∙ v p).neg_mem (Submodule.smul_mem _ τ (Submodule.mem_span_singleton_self (v p)))
   have hQ : ¬Q.HasEigenvalue 1 := by
     intro h
@@ -416,8 +416,10 @@ theorem returnDerivative_eq_smul_of_mfderiv_flowOf_sub_smul_mem_span [CompleteSp
         c • (show TangentSpace I p from mfderiv I I (flowOf v T₀) p ξ) ∈ ℝ ∙ v p) :
     returnDerivative w g S p = c • returnDerivative v g T₀ p := by
   have hgw : mvfderiv I g p (w p) ≠ 0 := by
-    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1
-      (show v p ∈ ℝ ∙ w p by rw [hwv]; exact Submodule.mem_span_singleton_self _)
+    have hvw : v p ∈ ℝ ∙ w p := by
+      rw [hwv]
+      exact Submodule.mem_span_singleton_self _
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 hvw
     exact fun h0 ↦ hgv (by rw [← hr, map_smul, h0, smul_zero])
   refine LinearMap.ext fun ξ ↦ ?_
   rw [LinearMap.smul_apply, ← sub_eq_zero]
@@ -472,7 +474,8 @@ theorem returnDerivative_eq_smul_of_eqOn_compl [CompleteSpace E] {w : (x : M) �
     mfderiv_flowOf_add_eq_of_eqOn hv hw hS.isOpen_compl hwv hτw hτσ hleg hlegS
   have hvalv : flowOf v (T₀ - σ) q = p := by
     rw [(hsplit right_mem_uIcc).2, add_sub_cancel, hp]
-  have hw0 : w p = v p := hwv (show p ∉ S from hp ▸ hSv T₀ right_mem_uIcc)
+  have hpS : p ∈ Sᶜ := hp ▸ hSv T₀ right_mem_uIcc
+  have hw0 : w p = v p := hwv hpS
   refine ⟨hdomw, hvalw.trans hvalv, fun g hg hgv ↦
     returnDerivative_eq_smul_of_mfderiv_flowOf_sub_smul_mem_span hv hP hp hg hgv hw hdomw
       (hvalw.trans hvalv) (by rw [hw0]) fun ξ ↦ ?_⟩

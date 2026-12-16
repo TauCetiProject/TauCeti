@@ -849,9 +849,10 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
   -- A linear form `ℓ` with `ℓ (V 0 p) ≠ 0` cuts out a section `{ℓ ∘ φ = ℓ (φ p)}` through `p`.
   obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : StrongDual ℝ E, ℓ (V 0 p) ≠ 0 := SeparatingDual.exists_ne_zero hp0
   set π := ℓ.projKerAlong (V 0 p) hℓ
+  have hπid : (fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u) = id :=
+    funext (ℓ.projKerAlong_apply_idem _ hℓ)
   have hπ : Bijective fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u := by
-    rw [show (fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u) = id from
-      funext (ℓ.projKerAlong_apply_idem _ hℓ)]
+    rw [hπid]
     exact bijective_id
   set S := equation V p T₀ ℓ π
   -- Parametric transversality for the section equation.
