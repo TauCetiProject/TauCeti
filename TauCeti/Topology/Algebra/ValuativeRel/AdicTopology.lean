@@ -36,11 +36,12 @@ unit filtration `U(K,n)` is a neighbourhood basis of `1` in `Kˣ`
 
 ## Main results
 
-* `TauCeti.isAdic_span_singleton`: for a nonzero topologically nilpotent `ϖ`, the topology of
-  `𝒪[K]` is the `ϖ`-adic topology.
-* `TauCeti.hasBasis_nhds_zero_span_singleton_pow`: the images in `K` of the ideals `(ϖ) ^ n` form
-  a neighbourhood basis of `0` in `K`.
-* `TauCeti.isAdicComplete_span_singleton`: when `K` is complete, `𝒪[K]` is `ϖ`-adically complete.
+* `IsTopologicallyNilpotent.isAdic_span_singleton`: for a nonzero topologically nilpotent `ϖ`,
+  the topology of `𝒪[K]` is the `ϖ`-adic topology.
+* `IsTopologicallyNilpotent.hasBasis_nhds_zero_span_singleton_pow`: the images in `K` of the
+  ideals `(ϖ) ^ n` form a neighbourhood basis of `0` in `K`.
+* `IsTopologicallyNilpotent.isAdicComplete_span_singleton`: when `K` is complete, `𝒪[K]` is
+  `ϖ`-adically complete.
 * `Irreducible.exists_valuation_pow_lt` and `Irreducible.isTopologicallyNilpotent_coe`: the
   valuations of the powers of a uniformizer eventually drop below any nonzero value, so a
   uniformizer is topologically nilpotent.
@@ -57,7 +58,7 @@ For a nonarchimedean local field the remaining point-set facts are Mathlib's: `�
 (`Valuation.isOpen_integer`) and compact (`CompactSpace 𝒪[K]`), it is `𝓂[K]`-adically complete
 (`IsAdicComplete 𝓂[K] 𝒪[K]`), and `Kˣ` is locally compact.
 
-The proof outline for `isAdic_span_singleton` follows
+The proof outline for `IsTopologicallyNilpotent.isAdic_span_singleton` follows
 `IsDedekindDomain.HeightOneSpectrum.isAdic_maximalIdeal_adicCompletionIntegers`, adapted from
 the `Valued` setting of an adic completion to the `ValuativeRel` setting of `K`.
 
@@ -83,7 +84,8 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsValuativ
 /-- **The topology of `𝒪[K]` is the `ϖ`-adic topology** for a nonzero topologically nilpotent
 `ϖ`: the powers `(ϖ) ^ n` are open, and every neighbourhood of `0` in `𝒪[K]` contains one of
 them. The valuation may have any rank. -/
-theorem isAdic_span_singleton (hϖ : IsTopologicallyNilpotent (ϖ : K)) (hϖ0 : ϖ ≠ 0) :
+theorem _root_.IsTopologicallyNilpotent.isAdic_span_singleton
+    (hϖ : IsTopologicallyNilpotent (ϖ : K)) (hϖ0 : ϖ ≠ 0) :
     IsAdic (Ideal.span {ϖ}) := by
   -- `x ∈ (ϖ) ^ n` exactly when `v(x) ≤ v(ϖ) ^ n`, as `𝒪[K]` is a valuation ring.
   have hmem (n : ℕ) (x : 𝒪[K]) :
@@ -110,25 +112,26 @@ theorem isAdic_span_singleton (hϖ : IsTopologicallyNilpotent (ϖ : K)) (hϖ0 : 
 /-- **The powers of a nonzero topologically nilpotent `ϖ` form a neighbourhood basis of `0` in
 `K`**: a subset of `K` is a neighbourhood of `0` exactly when it contains `ϖ ^ n 𝒪[K]` for some
 `n`. -/
-theorem hasBasis_nhds_zero_span_singleton_pow (hϖ : IsTopologicallyNilpotent (ϖ : K))
-    (hϖ0 : ϖ ≠ 0) :
+theorem _root_.IsTopologicallyNilpotent.hasBasis_nhds_zero_span_singleton_pow
+    (hϖ : IsTopologicallyNilpotent (ϖ : K)) (hϖ0 : ϖ ≠ 0) :
     (𝓝 (0 : K)).HasBasis (fun _ : ℕ ↦ True)
       fun n ↦ ((↑) : 𝒪[K] → K) '' ((Ideal.span {ϖ} ^ n : Ideal 𝒪[K]) : Set 𝒪[K]) := by
-  have h := ((isAdic_span_singleton hϖ hϖ0).hasBasis_nhds_zero).map ((↑) : 𝒪[K] → K)
+  have h := ((hϖ.isAdic_span_singleton hϖ0).hasBasis_nhds_zero).map ((↑) : 𝒪[K] → K)
   rwa [map_nhds_subtypeVal, ZeroMemClass.coe_zero,
     nhdsWithin_eq_nhds.mpr (((valuation K).isOpen_integer).mem_nhds (zero_mem _))] at h
 
 /-- In a complete valued field `K`, the valuation ring `𝒪[K]` is `ϖ`-adically complete for every
 topologically nilpotent `ϖ`. -/
-theorem isAdicComplete_span_singleton {K : Type*} [Field K] [ValuativeRel K] [UniformSpace K]
-    [IsUniformAddGroup K] [IsValuativeTopology K] [CompleteSpace K] {ϖ : 𝒪[K]}
+theorem _root_.IsTopologicallyNilpotent.isAdicComplete_span_singleton {K : Type*} [Field K]
+    [ValuativeRel K] [UniformSpace K] [IsUniformAddGroup K] [IsValuativeTopology K]
+    [CompleteSpace K] {ϖ : 𝒪[K]}
     (hϖ : IsTopologicallyNilpotent (ϖ : K)) :
     IsAdicComplete (Ideal.span {ϖ}) 𝒪[K] := by
   rcases eq_or_ne ϖ 0 with rfl | hϖ0
   · -- every ring is complete for the zero ideal
     rw [Ideal.span_singleton_eq_bot.mpr rfl]
     infer_instance
-  · exact (isAdic_span_singleton hϖ hϖ0).isAdicComplete_iff.2
+  · exact (hϖ.isAdic_span_singleton hϖ0).isAdicComplete_iff.2
       ⟨completeSpace_integer K, inferInstance⟩
 
 end PseudoUniformizer
@@ -181,7 +184,7 @@ every neighbourhood of `0` in `𝒪[K]` contains one of them. -/
 theorem isAdic_maximalIdeal : IsAdic 𝓂[K] := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   rw [hπ.maximalIdeal_eq]
-  exact isAdic_span_singleton hπ.isTopologicallyNilpotent_coe hπ.ne_zero
+  exact hπ.isTopologicallyNilpotent_coe.isAdic_span_singleton hπ.ne_zero
 
 /-- **The powers of the maximal ideal form a neighbourhood basis of `0` in `K`**: a subset of `K`
 is a neighbourhood of `0` exactly when it contains `𝓂[K] ^ n` for some `n`. -/
@@ -190,7 +193,7 @@ theorem hasBasis_nhds_zero_maximalIdeal_pow :
       fun n ↦ ((↑) : 𝒪[K] → K) '' ((𝓂[K] ^ n : Ideal 𝒪[K]) : Set 𝒪[K]) := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   rw [hπ.maximalIdeal_eq]
-  exact hasBasis_nhds_zero_span_singleton_pow hπ.isTopologicallyNilpotent_coe hπ.ne_zero
+  exact hπ.isTopologicallyNilpotent_coe.hasBasis_nhds_zero_span_singleton_pow hπ.ne_zero
 
 /-- Each power `𝓂[K] ^ n` of the maximal ideal is open in `K`. -/
 theorem isOpen_image_maximalIdeal_pow (n : ℕ) :

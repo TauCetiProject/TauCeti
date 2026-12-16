@@ -45,7 +45,7 @@ the two valuative topologies.
 * `TauCeti.algebraMap_comp_algebraMap_integerRing`: the structure maps of the valuation rings and
   of the fields form a commuting square.
 * `TauCeti.algebraMap_integerRing_dvd_iff`: the map of valuation rings reflects divisibility.
-* `TauCeti.comap_map_algebraMap_integerRing`: every ideal of the valuation ring of `K` is the
+* `Ideal.comap_map_algebraMap_integerRing`: every ideal of the valuation ring of `K` is the
   contraction of its extension to the valuation ring of `L`.
 * `TauCeti.aroots_eq_map_roots_integerRing`: the roots in `L` of a monic polynomial over the
   valuation ring of `K` are its roots in the valuation ring of `L`.
@@ -171,7 +171,7 @@ theorem algebraMap_integerRing_dvd_iff {x y : 𝒪ᵥ[K]} :
 /-- **An ideal of `𝒪ᵥ[K]` is the contraction of its extension to `𝒪ᵥ[L]`**: an element of
 `𝒪ᵥ[K]` lying in `I 𝒪ᵥ[L]` lies in `I`. -/
 @[simp]
-theorem comap_map_algebraMap_integerRing (I : Ideal 𝒪ᵥ[K]) :
+theorem _root_.Ideal.comap_map_algebraMap_integerRing (I : Ideal 𝒪ᵥ[K]) :
     (I.map (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L])).comap (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L]) = I := by
   refine le_antisymm (fun x hx ↦ ?_) Ideal.le_comap_map
   obtain ⟨a, ha, hax⟩ := (Ideal.mem_map_iff_exists_dvd _).mp (Ideal.mem_comap.mp hx)

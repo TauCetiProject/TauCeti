@@ -252,12 +252,12 @@ variable {I : Ideal 𝒪[K]}
 
 /-- **Completion does not change `𝒪[K]` modulo an open ideal**: for an open ideal `I` of `𝒪[K]`,
 the map `𝒪[K] ⧸ I → 𝒪[Completion K] ⧸ I 𝒪[Completion K]` is bijective. It is injective for every
-ideal (`TauCeti.comap_map_algebraMap_integerRing`), but not surjective for `I = 0` unless `K` is
+ideal (`Ideal.comap_map_algebraMap_integerRing`), but not surjective for `I = 0` unless `K` is
 complete. -/
 theorem quotientMap_algebraMap_integer_bijective (hI : IsOpen (I : Set 𝒪[K])) :
     Function.Bijective (Ideal.quotientMap (I.map (algebraMap 𝒪[K] 𝒪[Completion K]))
       (algebraMap 𝒪[K] 𝒪[Completion K]) Ideal.le_comap_map) := by
-  refine ⟨Ideal.quotientMap_injective' (TauCeti.comap_map_algebraMap_integerRing I).le,
+  refine ⟨Ideal.quotientMap_injective' (I.comap_map_algebraMap_integerRing).le,
     fun z ↦ ?_⟩
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
   obtain ⟨r, hr⟩ :=
@@ -279,13 +279,13 @@ theorem integerQuotientRingEquiv_mk (hI : IsOpen (I : Set 𝒪[K])) (r : 𝒪[K]
   rw [integerQuotientRingEquiv, RingEquiv.ofBijective_apply, Ideal.quotientMap_mk]
 
 /-- **`𝒪[Completion K]` is `ϖ`-adically complete** for every topologically nilpotent `ϖ` of
-`𝒪[K]`. For `ϖ ≠ 0` the ideals `(ϖ) ^ n` are open (`TauCeti.isAdic_span_singleton`), and together
-with `integerQuotientRingEquiv` for them this identifies `𝒪[Completion K]` with the `ϖ`-adic
-completion of `𝒪[K]`. -/
+`𝒪[K]`. For `ϖ ≠ 0` the ideals `(ϖ) ^ n` are open
+(`IsTopologicallyNilpotent.isAdic_span_singleton`), and together with `integerQuotientRingEquiv`
+for them this identifies `𝒪[Completion K]` with the `ϖ`-adic completion of `𝒪[K]`. -/
 theorem isAdicComplete_span_algebraMap_integer {ϖ : 𝒪[K]}
     (hϖ : IsTopologicallyNilpotent (ϖ : K)) :
     IsAdicComplete (Ideal.span {algebraMap 𝒪[K] 𝒪[Completion K] ϖ}) 𝒪[Completion K] := by
-  refine TauCeti.isAdicComplete_span_singleton ?_
+  refine IsTopologicallyNilpotent.isAdicComplete_span_singleton ?_
   rw [coe_algebraMap_integer]
   exact hϖ.map (φ := Completion.coeRingHom) (Completion.continuous_coe K)
 
