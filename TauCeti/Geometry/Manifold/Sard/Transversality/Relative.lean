@@ -33,6 +33,9 @@ This is the relative transversality theorem with an abstract retraction.
 * `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`,
   `TauCeti.dense_setOf_forall_transverse_retractFamily_halfSpace`: the same for a source modelled
   on a half-space, stratum by stratum.
+* `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`,
+  `TauCeti.dense_setOf_forall_transverse_retractFamily_quadrant`: the same for a source modelled
+  on a quadrant, depth stratum by depth stratum.
 
 ## References
 
@@ -358,5 +361,81 @@ theorem dense_setOf_forall_transverse_retractFamily_halfSpace (hW : IsOpen W)
   simp only [mem_ofPred_eq, mem_compl_iff, mem_union, not_or, not_exists, not_and, not_not]
 
 end HalfSpace
+
+section Quadrant
+
+variable [IP.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EP] [FiniteDimensional ℝ EZ]
+  [FiniteDimensional ℝ V] {n : ℕ∞ω} [IsManifold IP n P] [IsManifold IZ n Z] {d : ℕ}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanQuadrant d) M]
+  [IsManifold (𝓡c d) 1 M] [IsManifold (𝓡c d) n M] [LindelofSpace M]
+  {e : P → V} {r : V → P} {W : Set V} {h : M → P} {β : M → ℝ} {U : Opens V} {g : Z → P}
+
+/-- **Retracted relative perturbations of a map on a manifold with corners are generically
+transverse.** The analogue of `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily` for a
+Lindelöf source `M` modelled on the quadrant `𝓡c d`: if for every `k` the restriction of `h` to the
+depth stratum `(𝓡c d).depthStratum M k` is transverse to `g` at the zeros of `β`, then the `s ∈ U`
+for which the restriction of `x ↦ r (e (h x) + β x • s)` to some depth stratum fails to be
+transverse to `g` form a null set. -/
+theorem isNullSet_setOf_exists_not_transverse_retractFamily_quadrant [MeasurableSpace V]
+    [BorelSpace V] (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
+    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
+    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff (𝓡c d) IP n h)
+    (hβ : ContMDiff (𝓡c d) 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
+    (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+    (hk : ((d + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (htr : ∀ k, ∀ (x : (𝓡c d).depthStratum M k) z, β x = 0 → h x = g z →
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+          (fun x : (𝓡c d).depthStratum M k ↦ h x) x).range ⊔
+        (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    IsNullSet 𝓘(ℝ, V)
+      {s : U | ∃ k, ∃ p : (𝓡c d).depthStratum M k × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 ∧
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+            (fun x : (𝓡c d).depthStratum M k ↦ r (e (h x) + β x • (s : V))) p.1).range ⊔
+          (((tangentSpaceCast IP (g p.2)
+            (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+              (mfderiv IZ IP g p.2)).range ≠ ⊤} := by
+  have := (𝓡c d).secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof (EuclideanQuadrant d) M
+  rw [ofPred_exists]
+  refine IsNullSet.iUnion fun k ↦ ?_
+  have hι :=
+    (isSmoothEmbedding_subtypeVal_depthStratum (M := M) (n := d) (k := k) (r := n)).contMDiff
+  refine isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he (hh.comp hι)
+    (hβ.comp hι) (fun x ↦ hβ0 x) (fun x ↦ hUW x) hg hgi (le_trans ?_ hk) (htr k)
+  rw [finrank_euclideanSpace_fin]
+  gcongr
+  omega
+
+/-- **Retracted relative perturbations of a map on a manifold with corners are generically
+transverse**, as a density statement: under the hypotheses of
+`TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`, the `s ∈ U` for which the
+restriction of `x ↦ r (e (h x) + β x • s)` to every depth stratum of `M` is transverse to `g` are
+dense in `U`. -/
+theorem dense_setOf_forall_transverse_retractFamily_quadrant (hW : IsOpen W)
+    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
+    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff (𝓡c d) IP n h)
+    (hβ : ContMDiff (𝓡c d) 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
+    (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+    (hk : ((d + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (htr : ∀ k, ∀ (x : (𝓡c d).depthStratum M k) z, β x = 0 → h x = g z →
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+          (fun x : (𝓡c d).depthStratum M k ↦ h x) x).range ⊔
+        (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    Dense {s : U | ∀ k, ∀ p : (𝓡c d).depthStratum M k × Z,
+      r (e (h p.1) + β p.1 • (s : V)) = g p.2 →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+            (fun x : (𝓡c d).depthStratum M k ↦ r (e (h x) + β x • (s : V))) p.1).range ⊔
+          (((tangentSpaceCast IP (g p.2)
+            (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+              (mfderiv IZ IP g p.2)).range = ⊤} := by
+  borelize V
+  convert (isNullSet_setOf_exists_not_transverse_retractFamily_quadrant hW hr hrs hre he hh hβ
+    hβ0 hUW hg hgi hk htr).dense_compl using 1
+  ext s
+  simp only [mem_ofPred_eq, mem_compl_iff, not_exists, not_and, not_not]
+
+end Quadrant
 
 end TauCeti
