@@ -274,28 +274,60 @@ lemma comp_fiberMap (F : CoCartesianFunctor p q) (G : CoCartesianFunctor q r) (b
     (F.comp G).fiberMap b = F.fiberMap b ≫ G.fiberMap b :=
   fiber.map_comp _ _ _ _ _
 
-/-- CoCartesian functors are the vertices of the simplicial set `SSet.coCartesianFunctors p q`. -/
-def equivObj₀ : CoCartesianFunctor p q ≃ (coCartesianFunctors p q : SSet) _⦋0⦌ where
-  toFun F := coCartesianFunctors.obj₀Equiv.symm ⟨⟨F.hom, F.hom_comp⟩, fun _ _ ↦ F.isCoCartesian_map⟩
-  invFun f :=
-    { hom := (coCartesianFunctors.obj₀Equiv f).val.val
-      hom_comp := (coCartesianFunctors.obj₀Equiv f).val.property
-      isCoCartesian_map e := (coCartesianFunctors.obj₀Equiv f).property e }
-  left_inv F := by ext1; simp only [Equiv.apply_symm_apply]
-  right_inv f := by simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
+end CoCartesianFunctor
+
+namespace coCartesianFunctors
+
+/-- The vertices of the simplicial set `SSet.coCartesianFunctors p q` are the coCartesian functors
+from `p` to `q`. -/
+def obj₀EquivCoCartesianFunctor :
+    (coCartesianFunctors p q : SSet) _⦋0⦌ ≃ CoCartesianFunctor p q where
+  toFun f :=
+    { hom := (obj₀Equiv f).val.val
+      hom_comp := (obj₀Equiv f).val.property
+      isCoCartesian_map e := (obj₀Equiv f).property e }
+  invFun F := obj₀Equiv.symm ⟨⟨F.hom, F.hom_comp⟩, fun _ _ ↦ F.isCoCartesian_map⟩
+  left_inv f := by simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
+  right_inv F := by ext1; simp only [Equiv.apply_symm_apply]
+
+/-- The underlying map of the coCartesian functor of a vertex is its underlying relative map. -/
+@[simp]
+lemma obj₀EquivCoCartesianFunctor_apply_hom (f : (coCartesianFunctors p q : SSet) _⦋0⦌) :
+    dsimp% (obj₀EquivCoCartesianFunctor f).hom = (ihomOver.obj₀Equiv f.val).val :=
+  congrArg Subtype.val (obj₀Equiv_apply_val f)
 
 /-- The vertex of a coCartesian functor is that of its underlying map over the base. -/
 @[simp]
-lemma equivObj₀_apply (F : CoCartesianFunctor p q) :
-    dsimp% equivObj₀ F =
-      coCartesianFunctors.obj₀Equiv.symm ⟨⟨F.hom, F.hom_comp⟩, fun _ _ ↦ F.isCoCartesian_map⟩ :=
+lemma obj₀EquivCoCartesianFunctor_symm_apply (F : CoCartesianFunctor p q) :
+    dsimp% obj₀EquivCoCartesianFunctor.symm F =
+      obj₀Equiv.symm ⟨⟨F.hom, F.hom_comp⟩, fun _ _ ↦ F.isCoCartesian_map⟩ :=
   (rfl)
 
+variable (p) in
+/-- On vertices, the simplicial identity is the identity coCartesian functor. -/
 @[simp]
-lemma equivObj₀_symm_apply_hom (f : (coCartesianFunctors p q : SSet) _⦋0⦌) :
-    dsimp% (equivObj₀.symm f).hom = (coCartesianFunctors.obj₀Equiv f).val.val :=
-  (rfl)
+lemma obj₀EquivCoCartesianFunctor_id_app (a : (𝟙_ SSet.{u}) _⦋0⦌) :
+    dsimp% obj₀EquivCoCartesianFunctor ((id p).app _ a) = CoCartesianFunctor.id p := by
+  apply CoCartesianFunctor.ext
+  rw [obj₀EquivCoCartesianFunctor_apply_hom, CoCartesianFunctor.id_hom,
+    ← ihomOver.obj₀Equiv_id_app_coe p a, ← id_ι]
+  -- The subtype projection is definitionally evaluation after the inclusion.
+  rfl
 
-end CoCartesianFunctor
+/-- On vertices, simplicial composition gives the composite coCartesian functor. -/
+@[simp]
+lemma obj₀EquivCoCartesianFunctor_comp_app (f : (coCartesianFunctors p q : SSet) _⦋0⦌)
+    (g : (coCartesianFunctors q r : SSet) _⦋0⦌) :
+    dsimp% obj₀EquivCoCartesianFunctor ((comp p q r).app _ (f, g)) =
+      (obj₀EquivCoCartesianFunctor f).comp (obj₀EquivCoCartesianFunctor g) := by
+  apply CoCartesianFunctor.ext
+  rw [obj₀EquivCoCartesianFunctor_apply_hom, CoCartesianFunctor.comp_hom,
+    obj₀EquivCoCartesianFunctor_apply_hom, obj₀EquivCoCartesianFunctor_apply_hom]
+  -- The subtype projection is definitionally evaluation after the inclusion.
+  change (ihomOver.obj₀Equiv ((comp p q r ≫ (coCartesianFunctors p r).ι).app _ (f, g))).val = _
+  rw [comp_ι, ← lift_fst_comp_snd_comp, ihomOver.lift_comp, ihomOver.obj₀Equiv_compHom_app_coe]
+  rfl
+
+end coCartesianFunctors
 
 end SSet

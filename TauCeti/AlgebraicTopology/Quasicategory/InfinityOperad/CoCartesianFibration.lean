@@ -87,14 +87,16 @@ symmetric monoidal quasicategories.** -/
 theorem symmetricMonoidal_iff_operadicCoCartesianFibration (p : X ⟶ nerve FinPointed.{u}) :
     SymmetricMonoidal p ↔ OperadicCoCartesianFibration (𝟙 (nerve FinPointed.{u})) p := by
   refine ⟨fun h ↦ { isSegalAlong := fun {n y} L ↦ ?_ }, fun h ↦ { isSegal := ?_ }⟩
-  · obtain rfl : y = n.vertex := L.app_eq
+  · have hy := L.app_eq
+    rw [NatTrans.id_app, ConcreteCategory.id_apply] at hy
+    subst hy
     exact ((isSegal_iff_isSegalAlong p).1 h.isSegal n).of_edge_eq fun i ↦ (L.map_edge i).symm
   · exact (isSegal_iff_isSegalAlong p).2 fun n ↦ h.isSegalAlong (y := n.vertex)
-      { app_eq := rfl
+      { app_eq := by rw [NatTrans.id_app, ConcreteCategory.id_apply]
         color := _
         edge i := nerve.edgeMk (FinPointed.ρ i)
         isCoCartesian _ := Edge.isCoCartesian_of_isIso _ _
-        map_edge _ := rfl }
+        map_edge _ := congrArg Edge.edge (Edge.map_id_hom _) }
 
 /-! ### Base change -/
 
@@ -146,8 +148,11 @@ lemma Edge.IsCoCartesian.map_of_comp_of_inert {q : O ⟶ nerve FinPointed.{u}} {
   obtain ⟨s, g, hg, hge⟩ := InfinityOperad.exists_isCoCartesian_lift_of_inert
     (p := q) ((e.map p).map q) (by rwa [← Edge.map_comp])
   obtain ⟨z, f, hf, hfg⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) g
-  have hfe : (f.map (p ≫ q)).edge = (e.map (p ≫ q)).edge := by
-    rw [Edge.map_comp, Edge.map_comp, Edge.map_edge, hfg, ← Edge.map_edge, hge]
+  have hfe : (f.map (p ≫ q)).edge = (e.map (p ≫ q)).edge := calc
+    _ = ((f.map p).map q).edge := (f.map_map_edge_of_comp_eq rfl).symm
+    _ = (g.map q).edge := by rw [Edge.map_edge (f.map p) q, Edge.map_edge g q, hfg]
+    _ = ((e.map p).map q).edge := hge
+    _ = _ := e.map_map_edge_of_comp_eq rfl
   let t := (p ≫ q).app _ y
   have hzt : (p ≫ q).app _ z = t := by
     rw [← (f.map (p ≫ q)).tgt_eq, hfe, (e.map (p ≫ q)).tgt_eq]
