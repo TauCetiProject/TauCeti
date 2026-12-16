@@ -283,6 +283,13 @@ instance instIsScalarTower {R : Type v} [SMul R A] [SMulCommClass R A A] [IsScal
     IsScalarTower R he.Corner he.Corner :=
   ⟨fun r b c ↦ Subtype.ext (smul_mul_assoc r b.val c.val)⟩
 
+/-- A tower of scalar actions on the ambient algebra restricts to an idempotent corner. -/
+instance instIsScalarTowerScalars {R S : Type*} [SMul R A]
+    [SMulCommClass R A A] [IsScalarTower R A A] [SMul S R] [SMul S A]
+    [SMulCommClass S A A] [IsScalarTower S A A] [IsScalarTower S R A] :
+    IsScalarTower S R he.Corner :=
+  ⟨fun a b x => Subtype.ext (smul_assoc a b x.val)⟩
+
 variable {R : Type v} [Semiring R] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
 
 /-- The corner inherits the module structure of the ambient nonunital algebra. -/
