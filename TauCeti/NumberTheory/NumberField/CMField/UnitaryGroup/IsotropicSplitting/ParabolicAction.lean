@@ -14,7 +14,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 Let `D` be an isotropic splitting of a framed hermitian space `V` of signs `s` over a framed
 hermitian space `V₀` of signs `s₀`, along `p`. The adelic Levi elements `m(a, g₀)` and the adelic
 unipotent elements `n(c, b)` of `D` act on the adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and
-`x⁻¹ ι x₀ w` of the splitting through the matrix identities of the adelic frames.
+`x⁻¹ ι x₀ w` of the splitting through the matrix identities of the adelic frames. Conversely, the
+elements of `G(s)` that fix the adelic frame `k` and move the core only by vectors of `k` are
+exactly the adelic unipotent elements.
 
 ## Main results
 
@@ -29,13 +31,20 @@ unipotent elements `n(c, b)` of `D` act on the adelic vectors `x⁻¹ l a`, `x�
   core vector `x⁻¹ ι x₀ w` to `x⁻¹(ι x₀ w + k (c* ε w))`.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_smul_smul_lVec`: for `Z + Z* = c* ε c`,
   `n(c, j Z)` moves `x⁻¹ l a` to `x⁻¹(l a - ι x₀ (c a) - k (Z a))`.
+* `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff_mulVec`: for a splitting of matrices over a
+  ring, the unipotent elements are the elements of the unitary group fixing every vector `k v`
+  and moving every core vector `ι w` by a vector `k b`.
+* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_iff`: the same characterization of the
+  adelic unipotent elements on the adelic vectors.
 
 ## References
 
 The action of the parabolic elements on the frames is used throughout
 `src/Lib/Weil/MixedModel/ThetaInvariance.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). The characterization of the unipotent
+elements follows `New.Space.Splitting.exists_eq_radicalElement_iff` in
+`src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of the same repository and commit.
 -/
 
 public section
@@ -46,6 +55,32 @@ open scoped NumberField.AdeleRing
 namespace TauCeti
 
 namespace IsotropicSplitting
+
+section Matrix
+
+variable {R : Type*} [CommRing R] [StarRing R] [Invertible (2 : R)] {n n₀ p : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (S : IsotropicSplitting A A₀ p) {j : Rˣ}
+  (hj : star (j : R) = -j)
+
+/-- **The unipotent elements, on vectors**: an element `g` of the unitary group of `A` is a
+unipotent element `n(c, b)` exactly when it fixes every vector `k v` and moves every core vector
+`ι w` by a vector `k b`. -/
+theorem exists_eq_unipotent_iff_mulVec (g : unitaryGroupOf A) :
+    (∃ (c : Matrix n₀ p R) (b : Matrix p p R), g = S.unipotent hj c b) ↔
+      (∀ v, ((g : GL n R) : Matrix n n R) *ᵥ (S.k *ᵥ v) = S.k *ᵥ v) ∧
+        ∀ w, ∃ b, ((g : GL n R) : Matrix n n R) *ᵥ (S.ι *ᵥ w) = S.ι *ᵥ w + S.k *ᵥ b := by
+  refine ⟨?_, fun ⟨hk, hι⟩ ↦ (S.exists_eq_unipotent_iff hj g).2 ⟨?_, ?_⟩⟩
+  · rintro ⟨c, b, rfl⟩
+    refine ⟨fun v ↦ by rw [mulVec_mulVec, unipotent_mul_k], fun w ↦ ⟨(cᴴ * A₀) *ᵥ w, ?_⟩⟩
+    rw [mulVec_mulVec, unipotent_mul_ι, add_mulVec, mulVec_mulVec]
+  · exact ext_of_mulVec_single fun i ↦ by rw [← mulVec_mulVec, hk]
+  · refine ext_of_mulVec_single fun i ↦ ?_
+    obtain ⟨b, hb⟩ := hι (Pi.single i 1)
+    rw [← mulVec_mulVec, ← mulVec_mulVec, hb, mulVec_add, mulVec_mulVec, mulVec_mulVec,
+      ιCoord_mul_ι, ιCoord_mul_k, one_mulVec, zero_mulVec, add_zero]
+
+end Matrix
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
@@ -150,6 +185,40 @@ theorem adelicUnipotent_smul_smul_lVec
   refine Prod.ext ?_ ?_ <;>
     simp only [adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, h₁, h₂, Prod.fst_sub,
       Prod.snd_sub, Matrix.sub_mulVec]
+
+/-- **The adelic unipotent elements are the elements fixing `k` with trivial core block**: an
+element `u` of `G(s)` is an adelic unipotent element `n(c, b)` exactly when it fixes every vector
+`x⁻¹ k v` of the adelic frame `k` and moves every core vector `x⁻¹ ι x₀ w` by a vector of `k`. -/
+theorem exists_eq_adelicUnipotent_iff (u : adelicUnitaryGroup E s) :
+    (∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+      (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]), u = D.adelicUnipotent hj c b) ↔
+      (∀ v, u • D.kVec v = D.kVec v) ∧ ∀ w, ∃ b, u • D.coreVec w = D.coreVec w + D.kVec b := by
+  refine ⟨?_, fun ⟨hk, hcore⟩ ↦ ?_⟩
+  · rintro ⟨c, b, rfl⟩
+    exact ⟨D.adelicUnipotent_smul_kVec hj c b, fun w ↦ ⟨_, D.adelicUnipotent_smul_coreVec hj c b w⟩⟩
+  simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, coreVec_apply, Prod.ext_iff,
+    Prod.fst_add, Prod.snd_add] at hk hcore
+  -- Componentwise, `u` fixes `k` and moves the core by vectors of `k`, so it is unipotent.
+  obtain ⟨c₁, b₁, h₁⟩ := (D.infiniteSplitting.exists_eq_unipotent_iff_mulVec
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+    (adelicUnitaryGroup.infinitePart E s u)).2
+    ⟨fun v ↦ by simpa only [adelicUnitaryGroup.coe_infinitePart] using (hk (v, 0)).1,
+      fun w ↦ let ⟨b, hb⟩ := hcore (w, 0)
+      ⟨b.1, by simpa only [adelicUnitaryGroup.coe_infinitePart] using hb.1⟩⟩
+  obtain ⟨c₂, b₂, h₂⟩ := (D.finiteSplitting.exists_eq_unipotent_iff_mulVec
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+    (MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s u))).2
+    ⟨fun v ↦ by
+      simpa only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart] using
+        (hk (0, v)).2,
+      fun w ↦ let ⟨b, hb⟩ := hcore (0, w)
+      ⟨b.2, by
+        simpa only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart] using hb.2⟩⟩
+  refine ⟨(c₁, c₂), (b₁, b₂), Subtype.ext (Prod.ext ?_ ?_)⟩
+  · simpa only [adelicUnipotent_fst, adelicUnitaryGroup.coe_infinitePart] using
+      congrArg Subtype.val h₁
+  · simpa only [adelicUnipotent_snd, MulEquiv.subgroupCongr_apply,
+      adelicUnitaryGroup.coe_finitePart] using congrArg Subtype.val h₂
 
 end IsotropicSplitting
 
