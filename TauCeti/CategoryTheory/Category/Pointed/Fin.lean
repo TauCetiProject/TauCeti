@@ -160,6 +160,20 @@ lemma Hom.disjoint_fiber (f : m ⟶ n) {j j' : Fin n.len} (h : j ≠ j') :
     (f.fiber j).Disjoint (f.fiber j') := fun _ hi hi' ↦
   h (Fin.succ_injective _ ((mem_fiber.1 hi).symm.trans (mem_fiber.1 hi')))
 
+/-- A list without repetitions that enumerates the elements sent by `f` to `j.succ` is a
+singleton when `j.succ` has exactly one preimage. It applies to the fiber `Hom.fiber f j` and to
+any other enumeration of it. -/
+lemma Hom.exists_eq_singleton_of_existsUnique {f : m ⟶ n} {j : Fin n.len}
+    {l : List (Fin m.len)} (hl : l.Nodup) (hmem : ∀ i, i ∈ l ↔ f.toFun i.succ = j.succ)
+    (hf : ∃! i, f.toFun i = j.succ) : ∃ i, l = [i] := by
+  obtain ⟨i', hi', huniq⟩ := hf
+  obtain ⟨i, rfl⟩ :=
+    exists_eq_succ_of_toFun_ne_zero fun h ↦ Fin.succ_ne_zero j (hi'.symm.trans h)
+  refine ⟨i, List.perm_singleton.1 ((List.perm_ext_iff_of_nodup hl
+    (List.nodup_singleton i)).2 fun k ↦ ?_)⟩
+  rw [hmem, List.mem_singleton]
+  exact ⟨fun h ↦ Fin.succ_injective _ (huniq _ h), fun h ↦ h ▸ hi'⟩
+
 /-- The fibers of the identity are the singletons. -/
 @[simp]
 lemma fiber_id (j : Fin n.len) : Hom.fiber (𝟙 n) j = [j] :=
@@ -214,14 +228,9 @@ lemma Hom.IsInert.eq_of_toFun_succ_eq {f : m ⟶ n} (hf : f.IsInert) {i i' : Fin
 
 /-- Every fibre of an inert map over an element other than the basepoint is a singleton. -/
 lemma Hom.IsInert.exists_fiber_eq_singleton {f : m ⟶ n} (hf : f.IsInert) (j : Fin n.len) :
-    ∃ i, f.fiber j = [i] := by
-  obtain ⟨i, hi, -⟩ := hf.existsUnique (Fin.succ_ne_zero j)
-  obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.2 fun h : i = 0 ↦
-    Fin.succ_ne_zero j (by rw [← hi, h, Hom.map_zero])
-  refine ⟨i, List.perm_singleton.1 ((List.perm_ext_iff_of_nodup (Hom.nodup_fiber _ _)
-    (List.nodup_singleton i)).2 fun k ↦ ?_)⟩
-  simp only [Hom.mem_fiber, List.mem_singleton]
-  exact ⟨fun hk ↦ hf.eq_of_toFun_succ_eq hk hi, fun hk ↦ hk ▸ hi⟩
+    ∃ i, f.fiber j = [i] :=
+  Hom.exists_eq_singleton_of_existsUnique (Hom.nodup_fiber f j) (fun _ ↦ Hom.mem_fiber)
+    (hf.existsUnique (Fin.succ_ne_zero j))
 
 /-- The inert maps of `FinPointed`. -/
 def inert : MorphismProperty FinPointed.{u} := fun _ _ f ↦ f.IsInert

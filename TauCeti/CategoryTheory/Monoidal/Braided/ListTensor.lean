@@ -621,7 +621,7 @@ variable (M : C) [MonObj M] [IsCommMonObj M]
 /-- **The multiplication of a commutative monoid object is invariant under reordering.**
 Reordering the factors of an ordered tensor product of copies of a commutative monoid object and
 then multiplying them is multiplying them in the original order. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma listTensorPermIso_hom_listTensorMul {l l' : List ι} (h : l.Perm l') :
     (listTensorPermIso (fun _ ↦ M) h).hom ≫ listTensorMul M l' = listTensorMul M l := by
   induction h with
