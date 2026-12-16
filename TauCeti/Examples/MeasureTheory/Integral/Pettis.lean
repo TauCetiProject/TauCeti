@@ -27,10 +27,10 @@ the unit interval) do not allow the essential separability assumption to be drop
 
 public section
 
-open MeasureTheory TopologicalSpace
+open MeasureTheory TauCeti TopologicalSpace
 open scoped ENNReal
 
-namespace TauCeti.Examples.Pettis
+namespace MeasureTheory.Measure
 
 /-- On any nonzero measure space with null singletons, a function taking values in the unit
 sphere of `ℓᵖ` can have the same Pettis integrals as zero over every measurable set. No
@@ -67,4 +67,4 @@ theorem exists_norm_eq_one_pettisIntegral_restrict_eq_zero
   obtain ⟨a, ha⟩ := heq.exists
   simpa [ha] using hnorm a
 
-end TauCeti.Examples.Pettis
+end MeasureTheory.Measure
