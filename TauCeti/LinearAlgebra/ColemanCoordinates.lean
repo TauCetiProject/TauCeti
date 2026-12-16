@@ -47,8 +47,8 @@ of `R`.
 * `TauCeti.basis_toMatrix_transpose_map_mul_logarithmicMatrix_mul_basis_toMatrix_transpose`:
   constant changes of the two bases. If the new bases are `e' = U e` and `b' = B b`, the new
   matrix is `U M B⁻¹`, with `U` mapped to `A`.
-* `TauCeti.logarithmicMatrix_eq_transpose_toMatrix_liftBaseChange`: for commutative `A`, the
-  logarithmic matrix is the transpose of the matrix of the `A`-linear extension
+* `TauCeti.logarithmicMatrix_eq_transpose_linearMap_toMatrix_liftBaseChange`: for commutative
+  `A`, the logarithmic matrix is the transpose of the matrix of the `A`-linear extension
   `A ⊗[R] W →ₗ[A] Y` of `j`.
 
 ## References
@@ -235,8 +235,9 @@ variable {R A W Y κ κ' ι' : Type*} [Semiring R] [CommSemiring A] [AddCommMono
 `j ∘ e` in the basis `b`. -/
 theorem logarithmicMatrix_eq_transpose_basis_toMatrix (e : Module.Basis κ R W)
     (b : Module.Basis κ' A Y) (j : W →ₗ[R] Y) :
-    logarithmicMatrix e b j = (b.toMatrix (j ∘ e))ᵀ :=
-  (rfl)
+    logarithmicMatrix e b j = (b.toMatrix (j ∘ e))ᵀ := by
+  ext i k
+  rw [logarithmicMatrix_apply, transpose_apply, Module.Basis.toMatrix_apply, Function.comp_apply]
 
 /-- Changing the basis of the target: if `b'` is another basis of `Y`, the logarithmic matrix in
 `b` is the logarithmic matrix in `b'` times the transpose of `b.toMatrix b'`, the matrix expressing
@@ -280,8 +281,8 @@ theorem basis_toMatrix_transpose_map_mul_logarithmicMatrix_mul_basis_toMatrix_tr
 
 /-- For commutative `A`, the logarithmic matrix of `j` is the transpose of the matrix, in the
 `A`-bases `1 ⊗ e` and `b`, of the `A`-linear extension `A ⊗[R] W →ₗ[A] Y` of `j`. -/
-theorem logarithmicMatrix_eq_transpose_toMatrix_liftBaseChange [Fintype κ] [DecidableEq κ]
-    [Finite κ'] (e : Module.Basis κ R W) (b : Module.Basis κ' A Y) (j : W →ₗ[R] Y) :
+theorem logarithmicMatrix_eq_transpose_linearMap_toMatrix_liftBaseChange [Fintype κ]
+    [DecidableEq κ] [Finite κ'] (e : Module.Basis κ R W) (b : Module.Basis κ' A Y) (j : W →ₗ[R] Y) :
     logarithmicMatrix e b j =
       (LinearMap.toMatrix (Algebra.TensorProduct.basis A e) b (j.liftBaseChange A))ᵀ := by
   ext i k
