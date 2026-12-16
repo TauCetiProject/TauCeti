@@ -67,10 +67,11 @@ theorem dotProduct_self_smul_aeval_lagrangeBasis_eq_vecMulVec {M : Matrix ι ι 
   -- eigenvalues, which annihilates `M`, so `p(M)` maps every vector into the eigenspace of `μ`
   have hker (v : ι → ℝ) : aeval M p *ᵥ v ∈ ℝ ∙ u := by
     have h0 : aeval M ((X - C μ) * p) = 0 := by
+      have hnodal := Lagrange.nodal_eq_mul_nodal_erase (v := id) hroot
+      rw [id_eq] at hnodal
       rw [hp, Lagrange.basis_eq_prod_sub_inv_mul_nodal_div hroot, ←
-        Lagrange.nodal_erase_eq_nodal_div hroot, mul_left_comm]
-      change aeval M (C _ * ((X - C (id μ)) * _)) = 0
-      rw [← Lagrange.nodal_eq_mul_nodal_erase hroot, map_mul, Lagrange.nodal_eq]
+        Lagrange.nodal_erase_eq_nodal_div hroot, mul_left_comm, ← hnodal, map_mul,
+        Lagrange.nodal_eq]
       simp [hM.aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero]
     rw [← hu, Module.End.mem_eigenspace_iff, mulVecLin_apply, mulVec_mulVec, ← sub_eq_zero]
     simpa [Algebra.algebraMap_eq_smul_one, sub_mul, sub_mulVec, smul_mulVec] using
