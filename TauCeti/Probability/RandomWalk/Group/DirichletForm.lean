@@ -47,7 +47,7 @@ sum pairs with the convolution `(μ ⋆ᵣ f)(x) = ∑ₛ μ(s) f(s⁻¹x)`.
 * `TauCeti.dirichletForm_eq_mul_sq_l2Norm_sub_tsum`: `E(f) = m ‖f‖₂² - ⟨μ ⋆ᵣ f, f⟩`.
 * `TauCeti.tsum_mul_tsum_add_sq_div_two_eq_mul_sq_l2Norm_add_tsum`:
   `(1/2) ∑ₛ μ(s) ∑ₓ (f(sx) + f(x))² = m ‖f‖₂² + ⟨μ ⋆ᵣ f, f⟩`.
-* `TauCeti.dirichletForm_indicator`: `E(1_K) = edgeBoundary μ K`.
+* `TauCeti.dirichletForm_indicator_one`: `E(1_K) = edgeBoundary μ K`.
 
 ## References
 
@@ -182,7 +182,7 @@ private theorem tsum_indicator_mul_left_sub_sq [DecidableEq G] (K : Finset G) (s
 
 /-- **The energy of an indicator is the edge boundary.** For every real `μ` on a group and every
 finite `K`, `E(1_K) = edgeBoundary μ K = ∑ₛ μ(s) |sK \ K|`. -/
-theorem dirichletForm_indicator (μ : G → ℝ) (K : Finset G) :
+theorem dirichletForm_indicator_one (μ : G → ℝ) (K : Finset G) :
     dirichletForm μ ((K : Set G).indicator 1) = edgeBoundary μ K := by
   classical
   rw [dirichletForm_def, edgeBoundary_def]
