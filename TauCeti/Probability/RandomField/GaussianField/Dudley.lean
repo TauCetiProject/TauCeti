@@ -27,7 +27,7 @@ metric entropy of its index set:
 * the expected maximum over every finite nonempty `F ⊆ T` satisfies
   `E max_F f ≤ 12 J(diam T / 2)`;
 * the expected modulus over every finite nonempty set of pairs at canonical distance at most
-  `δ > 0` satisfies `E max |f t − f s| ≤ 30 J(δ)`.
+  `δ` satisfies `E max |f t − f s| ≤ 30 J(δ)`.
 
 Suprema over the uncountable index set are replaced by suprema over finite subsets, so no
 separability or compactness of `T` is assumed; both bounds are vacuous when the entropy integral
@@ -256,6 +256,20 @@ private theorem integral_sup'_abs_sub_le
   · exact le_sup'_of_le _ (hFG p hp).1 le_rfl
   · exact le_sup'_of_le _ (hFG p hp).2 (by simp)
 
+/-- Over a finite set of pairs at canonical distance `0`, the increments of `X` vanish almost
+surely, so the expected maximum of their absolute values is `0`. -/
+private theorem integral_sup'_abs_sub_eq_zero
+    (hX : ∀ s t, HasSubgaussianMGF (fun ω ↦ X s ω - X t ω) (canonicalDist f P s t ^ 2).toNNReal P)
+    {F : Finset (T × T)} (hF : F.Nonempty) (hd : ∀ p ∈ F, canonicalDist f P p.1 p.2 = 0) :
+    ∫ ω, F.sup' hF (fun p ↦ |X p.2 ω - X p.1 ω|) ∂P = 0 := by
+  have hae : ∀ᵐ ω ∂P, ∀ p ∈ F, X p.2 ω - X p.1 ω = 0 := by
+    refine (Filter.eventually_all_finset F).2 fun p hp ↦ ?_
+    have h := hX p.2 p.1
+    rw [canonicalDist_comm, hd p hp, zero_pow two_ne_zero, Real.toNNReal_zero] at h
+    exact h.ae_eq_zero_of_hasSubgaussianMGF_zero
+  exact integral_eq_zero_of_ae <| hae.mono fun ω hω ↦ le_antisymm
+    (sup'_le _ _ fun p hp ↦ by simp [hω p hp]) (le_sup'_of_le _ hF.choose_spec (abs_nonneg _))
+
 /-- **Passing through centres.** For every map `π₀ : T → T` and every finite nonempty set `G` of
 pairs, the expected maximum of `X t − X s` over `G` is at most the sum of the expected maxima of
 `X t − X (π₀ t)`, of `X (π₀ t) − X (π₀ s)` and of `−X s − (−X (π₀ s))`. -/
@@ -455,11 +469,11 @@ private theorem ofReal_integral_sup'_sub_cover_le [IsProbabilityMeasure P]
         exact mul_ofReal_le_entropyIntegral le_rfl fun x hx ↦ sqrtEntropy_antitone hx.2
 
 /-- **Dudley's entropy bound** for the modulus of continuity of a centred Gaussian field: for
-every `δ > 0` and every finite nonempty set `F` of pairs at canonical distance at most `δ`,
+every `δ` and every finite nonempty set `F` of pairs at canonical distance at most `δ`,
 `E max_{(s, t) ∈ F} |f t − f s| ≤ 30 ∫_0^δ H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞` with
 `H(ε) = log N(ε)` the metric entropy of `T` for the canonical pseudometric. -/
 theorem integral_sup'_abs_sub_le_entropyIntegral (hf : IsGaussianProcess f P)
-    (h0 : ∀ t, P[f t] = 0) {δ : ℝ} (hδ : 0 < δ) {F : Finset (T × T)} (hF : F.Nonempty)
+    (h0 : ∀ t, P[f t] = 0) {δ : ℝ} {F : Finset (T × T)} (hF : F.Nonempty)
     (hFδ : ∀ p ∈ F, canonicalDist f P p.1 p.2 ≤ δ) :
     ENNReal.ofReal (∫ ω, F.sup' hF (fun p ↦ |f p.2 ω - f p.1 ω|) ∂P) ≤
       30 * entropyIntegral f P (ENNReal.ofReal δ) := by
@@ -467,6 +481,11 @@ theorem integral_sup'_abs_sub_le_entropyIntegral (hf : IsGaussianProcess f P)
   have := hf.isProbabilityMeasure
   have hf2 := hf.isSecondOrderField
   have hX (s t : T) := hf.hasSubgaussianMGF_sub (s := s) (t := t) (by rw [h0, h0])
+  rcases le_or_gt δ 0 with hδ | hδ
+  · -- For `δ ≤ 0` the pairs are at canonical distance `0`.
+    rw [integral_sup'_abs_sub_eq_zero hX hF fun p hp ↦ le_antisymm ((hFδ p hp).trans hδ)
+      (canonicalDist_nonneg ..)]
+    simp
   rcases eq_top_or_lt_top (entropyIntegral f P (ENNReal.ofReal δ)) with hJ | hJ
   · simp [hJ]
   have hN (x : ℝ) (hx : 0 < x) : canonicalCoveringNumber f P x ≠ ⊤ := fun htop ↦ hJ.ne
@@ -534,7 +553,7 @@ theorem dudley_entropy_bound :
   ⟨30, by norm_num, fun _ _ _ _ _ _ hf h0 ↦ by
     rw [ENNReal.ofReal_ofNat]
     refine ⟨fun F hF ↦ (hf.integral_sup'_le_entropyIntegral h0 hF).trans ?_,
-      fun δ hδ F hF hFδ ↦ hf.integral_sup'_abs_sub_le_entropyIntegral h0 hδ hF hFδ⟩
+      fun δ _ F hF hFδ ↦ hf.integral_sup'_abs_sub_le_entropyIntegral h0 hF hFδ⟩
     gcongr
     norm_num⟩
 
