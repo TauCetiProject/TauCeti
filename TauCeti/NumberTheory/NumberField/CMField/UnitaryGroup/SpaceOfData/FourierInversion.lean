@@ -201,10 +201,12 @@ theorem exists_fin_smul_dataVacuum_eq_sum_finHeisenbergOp
     obtain ⟨c, havg, hinv⟩ :=
       W.exists_smul_dataVacuum_eq_sum_finHeisenbergOp hθ hinj hδ hN hy hγ hφ_diff hφ_inv
     refine ⟨fun i ↦ (y i : n → E), fun j ↦ (γ j : n → E), c, fun i ↦ ?_,
-      fun j ↦ (γ j).property, havg, hinv⟩
+      fun j ↦ (Submodule.mem_toAddSubgroup _).mp (γ j).property, havg, hinv⟩
     rcases eq_or_ne δ 0 with rfl | hδ_ne
     · simp
-    · simpa only [inv_inv, SetLike.mem_coe] using
-        (Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hδ_ne) _ _).1 (y i).property
+    · have hyi : (y i : n → E) ∈ δ⁻¹ • (W.idealLattice n : Set (n → E)) := by
+        have hmem := (Submodule.mem_toAddSubgroup _).mp (y i).property
+        rwa [← SetLike.mem_coe, Submodule.coe_pointwise_smul] at hmem
+      exact SetLike.mem_coe.mp ((Set.mem_inv_smul_set_iff₀ hδ_ne _ _).mp hyi)
 
 end TauCeti.WeilData
