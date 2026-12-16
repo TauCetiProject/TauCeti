@@ -152,21 +152,21 @@ theorem map_unitDenSubringHom_mul (t : unitDenSubring R) (x : R) :
     Subtype.ext <| by
       have h := map_addCorrection (p := p) (unitDenSubring R).subtype s u
       simp only [Subring.coe_subtype] at h
-      simp [fq, h, map_add]
+      simp [fq, h, AddPDerivation.map_add]
   let ψ : unitDenSubring R →+ R :=
     { toFun s := δ (φ s * x) - φ (fq s) * x ^ p
       map_zero' := by
         have : fq 0 = 0 := Subtype.ext (by simp [fq])
         simp [this]
       map_add' s u := by
-        rw [fq_add, _root_.map_add φ, add_mul, δ.map_add, addCorrection_mul_right,
+        rw [fq_add, map_add φ, add_mul, δ.map_add, addCorrection_mul_right,
           ← map_addCorrection]
-        simp only [_root_.map_add]
+        simp only [map_add]
         ring }
   have h := ψ.map_eq_unitDenSubringHom_mul t
   have h1 : fq 1 = 0 := Subtype.ext (by simp [fq])
-  simp only [ψ, AddMonoidHom.coe_mk, ZeroHom.coe_mk, _root_.map_one, one_mul, h1,
-    _root_.map_zero, zero_mul, sub_zero] at h
+  simp only [ψ, AddMonoidHom.coe_mk, ZeroHom.coe_mk, map_one, one_mul, h1,
+    map_zero, zero_mul, sub_zero] at h
   linear_combination h
 
 /-- `δ` sends the image in `R` of `t ∈ ℤ[S⁻¹]` to the image of

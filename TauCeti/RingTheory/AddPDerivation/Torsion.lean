@@ -69,7 +69,7 @@ theorem natCast_pow_mul_pow_succ_eq_zero {x : R} {d : ℕ} (h : (p : R) ^ (d + 1
     (p : R) ^ d * x ^ (p + 1) = 0 := by
   obtain ⟨k, hk⟩ : ∃ k, p = k + 2 := ⟨p - 2, (Nat.sub_add_cancel hp.out.two_le).symm⟩
   have hδ := δ.map_natCast_pow_succ_mul d k hk x
-  rw [h, map_zero] at hδ
+  rw [h, δ.map_zero] at hδ
   -- The term `p ^ (d + (d + 1) * (k + 1)) * x` contains the factor `p ^ (d + 1) * x`.
   have hsplit : (p : R) ^ (d + (d + 1) * (k + 1)) * x ^ (p + 1) =
       (p : R) ^ (d * (k + 1) + k) * x ^ p * ((p : R) ^ (d + 1) * x) := by
@@ -93,7 +93,7 @@ theorem pow_eq_zero_of_natCast_pow_mul_eq_zero {x : R} {d : ℕ} (h : (p : R) ^ 
 (compare Carmeli, Schlank and Yanovski, proof of Proposition 4.1.13). -/
 theorem intCast_sq_mul_eq_zero {x : R} {n : ℤ} (h : (n : R) * x = 0) : (n : R) ^ 2 * δ x = 0 := by
   have hδ := δ.map_intCast_mul n x
-  rw [h, map_zero] at hδ
+  rw [h, δ.map_zero] at hδ
   obtain ⟨k, hk⟩ : ∃ k, p = k + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.out.one_le).symm⟩
   have hxp : x ^ p = x ^ k * x := by rw [hk, pow_succ]
   set c : R := (((n - n ^ p) / p : ℤ) : R)

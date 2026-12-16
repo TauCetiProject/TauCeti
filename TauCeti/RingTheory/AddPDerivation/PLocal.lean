@@ -102,7 +102,7 @@ theorem exists_isUnit_iterate {x : R} (hx : x ∈ rationalSubring R) (hx0 : x �
     ∃ k : ℕ, δ^[k] x ∈ rationalSubring R ∧ IsUnit (δ^[k] x) := by
   have : Nontrivial R := nontrivial_of_ne x 0 hx0
   obtain ⟨t, rfl⟩ := mem_rationalSubring_iff_exists_unitDenSubringHom.mp hx
-  have ht0 : (t : ℚ) ≠ 0 := fun h ↦ hx0 (by rw [show t = 0 from Subtype.ext h, _root_.map_zero])
+  have ht0 : (t : ℚ) ≠ 0 := fun h ↦ hx0 (by rw [show t = 0 from Subtype.ext h, map_zero])
   by_cases hpR : IsUnit (p : R)
   · exact ⟨0, hx, isUnit_unitDenSubringHom_of_isUnit_natCast hR hpR ht0⟩
   -- The valuation of `t` is a natural number, since `p` does not divide its denominator.

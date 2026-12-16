@@ -53,10 +53,10 @@ def quotient (hI : ∀ x ∈ I, δ x ∈ I) : AddPDerivation p (R ⧸ I) where
   map_add' x y := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [← _root_.map_add, lift_mk, lift_mk, lift_mk, δ.map_add, _root_.map_add, _root_.map_add,
+    rw [← map_add, lift_mk, lift_mk, lift_mk, δ.map_add, map_add, map_add,
       map_addCorrection]
   map_one_eq_zero' := by
-    rw [← _root_.map_one (Ideal.Quotient.mk I), lift_mk, δ.map_one_eq_zero, _root_.map_zero]
+    rw [← map_one (Ideal.Quotient.mk I), lift_mk, δ.map_one_eq_zero, map_zero]
 
 /-- The induced additive `p`-derivation on `R ⧸ I` sends the class of `x` to the class of
 `δ x`. -/

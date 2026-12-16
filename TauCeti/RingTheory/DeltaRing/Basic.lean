@@ -301,7 +301,7 @@ theorem toFun_eq_coe (δ : AddPDerivation p R) : δ.toFun = ⇑δ :=
 variable (δ : AddPDerivation p R)
 
 /-- The sum rule of an additive `p`-derivation. -/
-theorem map_add (x y : R) : δ (x + y) = δ x + δ y + addCorrection p x y :=
+protected theorem map_add (x y : R) : δ (x + y) = δ x + δ y + addCorrection p x y :=
   δ.map_add' x y
 
 @[simp]
@@ -309,15 +309,15 @@ theorem map_one_eq_zero : δ 1 = 0 :=
   δ.map_one_eq_zero'
 
 @[simp]
-theorem map_zero : δ 0 = 0 := by
+protected theorem map_zero : δ 0 = 0 := by
   have h := δ.map_add 0 0
   rw [add_zero, addCorrection_zero_left, add_zero, left_eq_add] at h
   exact h
 
 /-- The value of an additive `p`-derivation at `-x`. -/
-theorem map_neg (x : R) : δ (-x) = -δ x - addCorrection p x (-x) := by
+protected theorem map_neg (x : R) : δ (-x) = -δ x - addCorrection p x (-x) := by
   have h := δ.map_add x (-x)
-  rw [add_neg_cancel, map_zero] at h
+  rw [add_neg_cancel, δ.map_zero] at h
   linear_combination -h
 
 /-- If `δ` maps the ideal `I` into itself, then `δ x - δ y ∈ I` whenever `x - y ∈ I`. -/
