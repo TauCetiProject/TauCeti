@@ -542,9 +542,14 @@ theorem isEquivariant_gibbsSpecification [DecidableEq I] (hΦ : Φ.IsAbsSummable
   simp only [gibbsSpecification_kernel]
   -- The action of `g` on the configurations `I → S`, `(e x) i = x (g⁻¹ • i)`.
   let e : (I → S) ≃ (I → S) := Equiv.piCongrLeft' (fun _ ↦ S) (MulAction.toPerm g)
-  refine map_gibbsKernel_eq (e := e) hΦ hΦ (measurable_pi_iff.2 fun i ↦ measurable_pi_apply _)
-    (Subshift.coe_smul g) (e.bijOn fun x ↦ ?_) fun x _ ↦ hamiltonian_smul_finset hinv g Λ x
   have he (x : I → S) (i : I) : e x i = x (g⁻¹ • i) := by simp [e]
+  have he' : ⇑e = fun x i ↦ x (g⁻¹ • i) := funext fun x ↦ funext (he x)
+  have hem : Measurable e := by
+    rw [he']
+    exact measurable_pi_iff.2 fun i ↦ measurable_pi_apply _
+  refine map_gibbsKernel_eq (e := e) hΦ hΦ hem
+    (fun ω ↦ funext fun i ↦ by rw [he, Subshift.smul_apply]) (e.bijOn fun x ↦ ?_)
+    fun x _ ↦ by rw [he', hamiltonian_smul_finset hinv g Λ x]
   simp only [Set.mem_ofPred_eq, he, Subshift.smul_apply]
   refine ⟨fun hx i hi ↦ ?_, fun hx i hi ↦ hx _ fun h ↦ hi (Finset.inv_smul_mem_iff.1 h)⟩
   simpa using hx (g • i) (by rwa [Finset.smul_mem_smul_finset_iff])

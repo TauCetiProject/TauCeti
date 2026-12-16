@@ -195,6 +195,14 @@ theorem translate_eq_smul (a : Site d) :
   rw [translate_apply, Subshift.smul_apply, ← toAdd_vadd, vadd_eq_add, toAdd_inv, toAdd_ofAdd,
     neg_neg, add_comm]
 
+theorem measurable_translate (a : Site d) : Measurable (translate a) := by
+  rw [translate_eq_smul]
+  exact measurable_const_smul _
+
+theorem continuous_translate (a : Site d) : Continuous (translate a) := by
+  rw [translate_eq_smul]
+  exact continuous_const_smul _
+
 end Symmetry
 
 /-! ### The events `plusOn A` -/
@@ -562,14 +570,15 @@ theorem isingKernel_map_spinFlip (Λ : Finset (Site d)) (ω : IsingConfig d) :
   -- The spin flip of the configurations `Site d → Bool`.
   let e : (Site d → Bool) ≃ (Site d → Bool) := Equiv.piCongrRight fun _ ↦ Equiv.boolNot
   have he (x : Site d → Bool) (i : Site d) : e x i = !x i := by simp [e]
+  have he' : ⇑e = fun x i ↦ !x i := funext fun x ↦ funext (he x)
   rw [isingKernel_def, isingKernel_def]
   have hem : Measurable e := by
-    rw [show ⇑e = fun x i ↦ !x i from funext fun x ↦ funext (he x)]
+    rw [he']
     exact measurable_pi_not
   refine Potential.map_gibbsKernel_eq (e := e) _ _ hem
     (fun ω ↦ funext fun i ↦ by rw [he, spinFlip_apply])
     (e.bijOn fun x ↦ by simp [he]) fun x _ ↦ ?_
-  simp only [Potential.hamiltonian_def]
+  simp only [Potential.hamiltonian_def, he']
   exact tsum_congr fun B ↦ isingPotential_neg_not B.val x
 
 end TauCeti

@@ -281,7 +281,11 @@ theorem hamiltonian_smul_finset {Γ : Type*} [Group Γ] [MulAction Γ I] [Decida
   let e : {B : Finset I | ¬Disjoint B Λ} ≃ {B : Finset I | ¬Disjoint B (g • Λ)} :=
     (MulAction.toPerm g).subtypeEquiv hdisj
   rw [hamiltonian_def, hamiltonian_def, ← e.tsum_eq]
-  exact tsum_congr fun B ↦ hinv g B.val x
+  refine tsum_congr fun B ↦ ?_
+  have he : (e B).val = g • B.val :=
+    (congrArg Subtype.val (Equiv.subtypeEquiv_apply _ hdisj B)).trans
+      (MulAction.toPerm_apply g B.val)
+  rw [he, hinv g B.val x]
 
 /-- The sum over `i ∈ Λ` of the sup norms of the energies of the sets containing `i`, as a function
 of the set, dominates the sup norms of the sets meeting `Λ`. -/
