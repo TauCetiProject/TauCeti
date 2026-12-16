@@ -267,7 +267,7 @@ theorem _root_.SubMulAction.isOpenEmbedding_orbitRelQuotientMap_toClosure
   refine IsOpenEmbedding.of_comp _
     ((SubMulAction.closure G (S : Set X)).inclusion.isOpenEmbedding_orbitRelQuotientMap
       (SubMulAction.isOpen_closure hS_open).isOpenEmbedding_subtypeVal Function.surjective_id) ?_
-  rw [S.orbitRelQuotientMap_toClosure]
+  rw [S.orbitRelQuotientMap_inclusion_comp_orbitRelQuotientMap_toClosure]
   exact S.isOpenEmbedding_orbitRelQuotientMap hS_open hS
 
 /-- **Orbit spaces of open slices.** Let `S` be an open `H`-invariant subset of `X` such that every
@@ -278,7 +278,7 @@ noncomputable def _root_.SubMulAction.orbitRelQuotientHomeomorphClosure
     (hS_open : IsOpen (S : Set X)) (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H) :
     orbitRel.Quotient H S ≃ₜ orbitRel.Quotient G (SubMulAction.closure G (S : Set X)) :=
   (S.isOpenEmbedding_orbitRelQuotientMap_toClosure hS_open hS).isEmbedding.toHomeomorphOfSurjective
-    S.surjective_orbitRelQuotientMap_toClosure
+    S.orbitRelQuotientMap_toClosure_surjective
 
 /-- The homeomorphism `S / H ≃ₜ (⋃ g, g • S) / G` is the map of orbit spaces induced by the
 inclusion `SubMulAction.toClosure` of `S` into the union of its translates. -/
