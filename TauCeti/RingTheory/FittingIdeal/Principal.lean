@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.Finiteness
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.Ideal.AssociatedPrime.WeaklyAssociated
-import TauCeti.Algebra.Module.SpanRank.Quotient
+import TauCeti.Algebra.Module.Submodule.Quotient.Generators
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.Basis.Expansion
 import TauCeti.LinearAlgebra.Determinant.Cons
