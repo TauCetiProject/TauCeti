@@ -388,11 +388,11 @@ theorem IsDominantIntegral.isIntegralWeight {lam : Dual K H}
 
 /-! ### Integrality from a nilpotent lowering vector -/
 
-/-- **A highest weight vector annihilated by a power of a lowering vector has an integral weight.**
-If `v` is a highest weight vector of weight `lam`, `α` is a positive root and a power of a nonzero
-vector `f` of the root space of `-α` annihilates `v`, then `lam(α^∨)` is a natural number. The root
-space being a line, `f` is a multiple of the lowering vector of an `sl₂` triple through `α`, for
-which `v` is primitive of weight `lam(α^∨)`. Unlike
+/-- **A highest weight vector annihilated by a power of a lowering vector takes a natural value on
+that coroot.** If `v` is a highest weight vector of weight `lam`, `α` is a positive root and a power
+of a nonzero vector `f` of the root space of `-α` annihilates `v`, then `lam(α^∨)` is a natural
+number. This is `TauCeti.exists_nat_of_lie_coroot_eq_smul_of_pow_toEnd_eq_zero` in the direction of
+`α`, whose root space annihilates `v` because `α` is positive. Unlike
 `TauCeti.IsHighestWeightVector.isDominantIntegral`, this asks for no finite-dimensionality. -/
 theorem IsHighestWeightVector.exists_nat_apply_coroot_of_pow_toEnd_eq_zero {lam : Dual K H}
     {v : M} (hv : IsHighestWeightVector b lam v) {i : H.root}
@@ -400,21 +400,9 @@ theorem IsHighestWeightVector.exists_nat_apply_coroot_of_pow_toEnd_eq_zero {lam 
     (hf : f ∈ rootSpace H ((-(i : Weight K H L) : Weight K H L) : H → K)) (hf0 : f ≠ 0) {k : ℕ}
     (hk : ((toEnd K L M f) ^ k) v = 0) :
     ∃ n : ℕ, lam ((IsKilling.rootSystem H).coroot i) = (n : K) := by
-  have hα : (i : Weight K H L).IsNonZero := H.isNonZero_coe_root i
-  obtain ⟨h, e, f₀, ht, he, hf₀⟩ := IsKilling.exists_isSl2Triple_of_weight_isNonZero hα
-  -- the root space of `-α` is the line through `f`
-  obtain ⟨c, rfl⟩ : ∃ c : K, c • f = f₀ := by
-    have h₀ : f₀ ∈ (rootSpace H ((-(i : Weight K H L) : Weight K H L) : H → K)).toSubmodule := hf₀
-    rw [IsKilling.toSubmodule_rootSpace_eq_span _ hα.neg f hf0 hf] at h₀
-    exact Submodule.mem_span_singleton.mp h₀
-  have P : ht.HasPrimitiveVectorWith v (lam ((IsKilling.rootSystem H).coroot i)) :=
-    { ne_zero := hv.ne_zero
-      lie_h := by
-        rw [ht.h_eq_coroot hα he hf₀, IsKilling.rootSystem_coroot_apply]
-        exact hv.lie_eq_smul _
-      lie_e := hv.lie_eq_zero_of_mem_rootSpace hi he }
-  refine P.exists_nat_of_pow_toEnd_f_eq_zero (k := k) ?_
-  rw [map_smul, smul_pow, LinearMap.smul_apply, hk, smul_zero]
+  rw [IsKilling.rootSystem_coroot_apply]
+  exact exists_nat_of_lie_coroot_eq_smul_of_pow_toEnd_eq_zero hv.ne_zero (hv.lie_eq_smul _)
+    (fun _ he ↦ hv.lie_eq_zero_of_mem_rootSpace hi he) hf hf0 hk
 
 /-! ### The weight of a highest weight vector is dominant integral -/
 
