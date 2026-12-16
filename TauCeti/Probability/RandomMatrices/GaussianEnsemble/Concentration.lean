@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargeDeviation
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
 # Concentration of the eigenvalues of the GOE and GUE
@@ -37,6 +39,10 @@ were at most `x`, then `λ_max` would exceed `(x + 2) / 2` with probability at m
 `2 exp (-N (2 - x)² / 16)`, while it is at most `(x + 2) / 2` with probability at most
 `exp (-c N²)`, and the two probabilities add up to at least `1`.
 
+The tails at speed `N` are summable in `N`, so by the Borel–Cantelli lemma every sequence of
+functions of the arrays that are Lipschitz at the scale `N^(-1/2)` is almost surely asymptotic to
+its mean, whatever the coupling of the arrays across `N`.
+
 ## Main results
 
 * `ProbabilityTheory.HasLaw.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_sqrt_two_div`:
@@ -46,6 +52,11 @@ were at most `x`, then `λ_max` would exceed `(x + 2) / 2` with probability at m
   `ProbabilityTheory.HasLaw.measureReal_abs_iSup_eigenvalues_gaussianEnsemble_sub_integral_ge_le`:
   Gaussian concentration of the ordered eigenvalues and of `λ_max` about their means, with
   tail `2 exp (-N t² / 4)`.
+* `TauCeti.Probability.ae_tendsto_sub_integral_of_lipschitzWith`: for arrays of independent
+  standard Gaussians, with any coupling across `n`, a sequence of `c / √(n + 1)`-Lipschitz
+  functions of the arrays is almost surely asymptotic to its mean;
+  `TauCeti.Probability.ae_tendsto_sub_integral_of_lipschitzWith_complex` is the same for complex
+  functions.
 * `TauCeti.Probability.eventually_lt_integral_iSup_eigenvalues_gaussianEnsemble`: for `x < 2`
   the mean of `λ_max` eventually exceeds `x`, so it is asymptotically at least the edge `2`.
 
@@ -117,6 +128,77 @@ end ProbabilityTheory.HasLaw
 namespace TauCeti.Probability
 
 variable {β : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- **Almost sure concentration at the scale of the GOE and GUE.** Let each array `G n`, indexed
+by a finite type `ι n`, have independent standard Gaussian coordinates, with any coupling across
+`n`, and let each `F n` be `c / √(n + 1)`-Lipschitz for the Euclidean norm. Then almost surely
+`F n (G n)` minus its mean tends to `0`. -/
+theorem ae_tendsto_sub_integral_of_lipschitzWith {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
+    {G : ∀ n, Ω → ι n → ℝ} (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
+    {c : ℝ≥0} {F : ∀ n, EuclideanSpace ℝ (ι n) → ℝ}
+    (hF : ∀ n : ℕ, LipschitzWith (c / NNReal.sqrt (n + 1)) (F n)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ F n (WithLp.toLp 2 (G n ω)) -
+      ∫ ω', F n (WithLp.toLp 2 (G n ω')) ∂P) atTop (𝓝 0) := by
+  have := (hG 0).isProbabilityMeasure
+  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top (g := 0) fun ε hε ↦ ?_
+  set a : ℝ := ε ^ 2 / (2 * ((c : ℝ) + 1) ^ 2) with ha_def
+  have ha : 0 < a := by positivity
+  -- With the Lipschitz constants weakened to `(c + 1) / √(n + 1)`, Gaussian concentration bounds
+  -- the `n`-th deviation probability by `2 exp (-a (n + 1))`, a geometric sequence.
+  have hbound (n : ℕ) : P {ω | ε ≤ dist (F n (WithLp.toLp 2 (G n ω)) -
+      ∫ ω', F n (WithLp.toLp 2 (G n ω')) ∂P) ((0 : Ω → ℝ) ω)} ≤
+      ENNReal.ofReal (2 * Real.exp (-a) * Real.exp (-a) ^ n) := by
+    have hK : LipschitzWith ((c + 1) / NNReal.sqrt (n + 1)) (F n) :=
+      (hF n).weaken (by gcongr; exact le_self_add)
+    have h := (hG n).measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi hK hε.le
+    simp only [Pi.zero_apply, Real.dist_eq, sub_zero]
+    rw [← ofReal_measureReal]
+    refine ENNReal.ofReal_le_ofReal (h.trans_eq ?_)
+    rw [mul_assoc, ← Real.exp_natCast_mul, ← Real.exp_add]
+    congr 2
+    push_cast
+    rw [div_pow, Real.sq_sqrt (by positivity), ha_def]
+    field_simp
+    ring
+  refine ne_top_of_le_ne_top ?_ (tsum_le_tsum hbound)
+  exact ((summable_geometric_of_lt_one (Real.exp_pos _).le
+    (Real.exp_lt_one_iff.2 (neg_lt_zero.2 ha))).mul_left _).tsum_ofReal_ne_top
+
+/-- The complex-valued form of `TauCeti.Probability.ae_tendsto_sub_integral_of_lipschitzWith`: if
+each `F n` is a `c / √(n + 1)`-Lipschitz complex function on the Euclidean space of the array `G n`
+of independent standard Gaussian coordinates, with any coupling across `n`, then almost surely
+`F n (G n)` minus its mean tends to `0`. -/
+theorem ae_tendsto_sub_integral_of_lipschitzWith_complex {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
+    {G : ∀ n, Ω → ι n → ℝ} (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
+    {c : ℝ≥0} {F : ∀ n, EuclideanSpace ℝ (ι n) → ℂ}
+    (hF : ∀ n : ℕ, LipschitzWith (c / NNReal.sqrt (n + 1)) (F n)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ F n (WithLp.toLp 2 (G n ω)) -
+      ∫ ω', F n (WithLp.toLp 2 (G n ω')) ∂P) atTop (𝓝 0) := by
+  -- A Lipschitz function grows at most linearly, so it is integrable under a Gaussian law.
+  have hint (n : ℕ) : Integrable (fun ω ↦ F n (WithLp.toLp 2 (G n ω))) P := by
+    refine (HasLaw.comp ⟨by fun_prop, map_pi_eq_stdGaussian⟩ (hG n)).integrable_comp
+      (Integrable.mono' ((integrable_const ‖F n 0‖).add
+        ((IsGaussian.integrable_id (μ := stdGaussian _)).norm.const_mul
+          (c / NNReal.sqrt (n + 1) : ℝ≥0)))
+        (hF n).continuous.aestronglyMeasurable (.of_forall fun x ↦ ?_))
+    have h := lipschitzWith_iff_norm_sub_le.1 (hF n) x 0
+    have h' := norm_le_norm_add_norm_sub' (F n x) (F n 0)
+    rw [sub_zero] at h
+    simp only [Pi.add_apply, id_eq]
+    linarith
+  have hre := ae_tendsto_sub_integral_of_lipschitzWith hG (F := fun n x ↦ (F n x).re)
+    fun n ↦ lipschitzWith_iff_norm_sub_le.2 fun x y ↦ by
+      rw [← Complex.sub_re]
+      exact (Complex.abs_re_le_norm _).trans (lipschitzWith_iff_norm_sub_le.1 (hF n) x y)
+  have him := ae_tendsto_sub_integral_of_lipschitzWith hG (F := fun n x ↦ (F n x).im)
+    fun n ↦ lipschitzWith_iff_norm_sub_le.2 fun x y ↦ by
+      rw [← Complex.sub_im]
+      exact (Complex.abs_im_le_norm _).trans (lipschitzWith_iff_norm_sub_le.1 (hF n) x y)
+  filter_upwards [hre, him] with ω hr hi
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ Complex.norm_le_abs_re_add_abs_im _) ?_
+  simpa only [← RCLike.re_to_complex, ← RCLike.im_to_complex, map_sub, integral_re (hint _),
+    integral_im (hint _), abs_zero, add_zero] using hr.abs.add hi.abs
 
 /-- The two tail bounds combined in
 `TauCeti.Probability.eventually_lt_integral_iSup_eigenvalues_gaussianEnsemble` tend to `0`. -/
