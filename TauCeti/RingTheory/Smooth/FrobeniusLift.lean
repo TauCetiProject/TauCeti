@@ -105,6 +105,18 @@ theorem ringHom_eq_of_semiconj [IsHausdorff (Ideal.span {(p : R)}) R]
 
 variable [Algebra R A]
 
+/-- Let `σ` be a Frobenius lift on an `R`-algebra `A` that is semilinear for a ring endomorphism `F`
+of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frobenius lift. -/
+theorem of_semiconj_algebraMap (hσ : IsFrobeniusLift p σ) {F : R →+* R}
+    (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
+    IsFrobeniusLift p F := by
+  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    simpa using Ideal.Quotient.mk_singleton_self (p : R)
+  refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
+  -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
+  have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
+  simpa [← hσF r, hp, sub_eq_zero] using h
+
 /-- The Frobenius twist `F⁻¹ ∘ Q ∘ σ` of an `R`-point `Q`, for an `F`-semilinear `σ`. -/
 private def twist (F : R ≃+* R) (σ : A →+* A) (hσF : Semiconj (algebraMap R A) F σ)
     (Q : A →ₐ[R] R) : A →ₐ[R] R :=
@@ -124,22 +136,29 @@ private theorem pow_succ_dvd_twist_sub_twist (hσ : IsFrobeniusLift p σ) {F : R
     (hσ.pow_succ_dvd_map_sub_map (Q := (Q₁ : A →+* R)) (Q' := Q₂) hm h x)
   simpa [twist_apply] using this
 
-/-- If `P₀ ∘ σ ≡ F ∘ P₀` modulo `p`, the Frobenius twist of `P₀` is congruent to `P₀` modulo `p`. -/
-private theorem dvd_twist_sub {F : R ≃+* R} (hσF : Semiconj (algebraMap R A) F σ)
-    {P₀ : A →ₐ[R] R} (h₀ : ∀ x, (p : R) ∣ P₀ (σ x) - F (P₀ x)) (x : A) :
+/-- The Frobenius twist of an `R`-point `P₀` is congruent to `P₀` modulo `p`. -/
+private theorem dvd_twist_sub (hσ : IsFrobeniusLift p σ) {F : R ≃+* R}
+    (hσF : Semiconj (algebraMap R A) F σ) (P₀ : A →ₐ[R] R) (x : A) :
     (p : R) ∣ twist F σ hσF P₀ x - P₀ x := by
-  simpa [twist_apply] using map_dvd (F.symm : R →+* R) (h₀ x)
+  have hF : IsFrobeniusLift p (F : R →+* R) :=
+    hσ.of_semiconj_algebraMap hσF ((Ideal.Quotient.mkₐ R _).comp P₀)
+  -- Modulo `p`, both `P₀ (σ x)` and `F (P₀ x)` are `P₀ x ^ p`.
+  have h₀ : (p : R) ∣ P₀ (σ x) - F (P₀ x) := by
+    have h₁ := map_dvd (P₀ : A →+* R) (hσ.dvd_sub_pow x)
+    have h₂ := hF.dvd_sub_pow (P₀ x)
+    simp only [RingHom.coe_coe, map_sub, map_pow, map_natCast] at h₁ h₂
+    simpa using dvd_sub h₁ h₂
+  simpa [twist_apply] using map_dvd (F.symm : R →+* R) h₀
 
-/-- If `P₀ ∘ σ ≡ F ∘ P₀` modulo `p`, the iterated Frobenius twists of `P₀` form a `p`-adic Cauchy
-sequence: the `m`-th and `n`-th agree modulo `p ^ m` for `m ≤ n`. -/
+/-- The iterated Frobenius twists of an `R`-point `P₀` form a `p`-adic Cauchy sequence: the `m`-th
+and `n`-th agree modulo `p ^ m` for `m ≤ n`. -/
 private theorem pow_dvd_iterate_twist_sub (hσ : IsFrobeniusLift p σ) {F : R ≃+* R}
-    (hσF : Semiconj (algebraMap R A) F σ) {P₀ : A →ₐ[R] R}
-    (h₀ : ∀ x, (p : R) ∣ P₀ (σ x) - F (P₀ x)) {m n : ℕ} (hmn : m ≤ n) (x : A) :
+    (hσF : Semiconj (algebraMap R A) F σ) (P₀ : A →ₐ[R] R) {m n : ℕ} (hmn : m ≤ n) (x : A) :
     (p : R) ^ m ∣ (twist F σ hσF)^[n] P₀ x - (twist F σ hσF)^[m] P₀ x := by
   set T := twist F σ hσF
   have hstep (n : ℕ) (x : A) : (p : R) ^ (n + 1) ∣ T^[n + 1] P₀ x - T^[n] P₀ x := by
     induction n generalizing x with
-    | zero => simpa [T] using dvd_twist_sub hσF h₀ x
+    | zero => simpa [T] using dvd_twist_sub hσ hσF P₀ x
     | succ n ih =>
       simp only [iterate_succ_apply' T (n + 1), iterate_succ_apply' T n] at ih ⊢
       exact pow_succ_dvd_twist_sub_twist hσ hσF n.succ_ne_zero ih x
@@ -150,15 +169,14 @@ private theorem pow_dvd_iterate_twist_sub (hσ : IsFrobeniusLift p σ) {F : R �
     exact dvd_add ((pow_dvd_pow _ (by omega)).trans (hstep n x)) ih
 
 /-- **Existence of Frobenius-compatible points.** Let `R` be `p`-adically complete with an
-automorphism `F`, and `σ` an `F`-semilinear Frobenius lift on an `R`-algebra `A`. If an `R`-point
-`P₀` satisfies `P₀ ∘ σ ≡ F ∘ P₀` modulo `p`, then some `R`-point `P` congruent to `P₀` modulo `p`
-satisfies `P ∘ σ = F ∘ P`. -/
+automorphism `F`, and `σ` an `F`-semilinear Frobenius lift on an `R`-algebra `A`. Every `R`-point
+`P₀` of `A` is congruent modulo `p` to an `R`-point `P` with `P ∘ σ = F ∘ P`. -/
 theorem exists_dvd_sub_and_semiconj [IsAdicComplete (Ideal.span {(p : R)}) R]
     (hσ : IsFrobeniusLift p σ) {F : R ≃+* R} (hσF : Semiconj (algebraMap R A) F σ)
-    {P₀ : A →ₐ[R] R} (h₀ : ∀ x, (p : R) ∣ P₀ (σ x) - F (P₀ x)) :
+    (P₀ : A →ₐ[R] R) :
     ∃ P : A →ₐ[R] R, (∀ x, (p : R) ∣ P x - P₀ x) ∧ Semiconj P σ F := by
   set T := twist F σ hσF
-  have hle {m n : ℕ} (hmn : m ≤ n) (x : A) := pow_dvd_iterate_twist_sub hσ hσF h₀ hmn x
+  have hle {m n : ℕ} (hmn : m ≤ n) (x : A) := pow_dvd_iterate_twist_sub hσ hσF P₀ hmn x
   -- The reductions of the iterated twists form a compatible system modulo the powers of `p`;
   -- `P` is their limit.
   let f (n : ℕ) : A →ₐ[R] R ⧸ Ideal.span {(p : R)} ^ n := (Ideal.Quotient.mkₐ R _).comp (T^[n] P₀)
@@ -173,7 +191,7 @@ theorem exists_dvd_sub_and_semiconj [IsAdicComplete (Ideal.span {(p : R)}) R]
       IsAdicComplete.mk_liftAlgHom _ f hf n x
   refine ⟨P, fun x ↦ ?_, fun x ↦
     sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd (p : R) fun n ↦ ?_)⟩
-  · have := dvd_add (pow_one (p : R) ▸ hP 1 x) (dvd_twist_sub hσF h₀ x)
+  · have := dvd_add (pow_one (p : R) ▸ hP 1 x) (dvd_twist_sub hσ hσF P₀ x)
     rwa [iterate_one, sub_add_sub_cancel] at this
   · -- Modulo `p ^ (n + 2)`: `P (σ x) ≡ T^[n + 1] P₀ (σ x) = F (T^[n + 2] P₀ x) ≡ F (P x)`.
     have h₁ := hσ.pow_succ_dvd_map_sub_map (Q := (P : A →+* R)) (Q' := T^[n + 1] P₀)
@@ -186,18 +204,6 @@ theorem exists_dvd_sub_and_semiconj [IsAdicComplete (Ideal.span {(p : R)}) R]
     rw [sub_sub_sub_cancel_right] at this
     exact (pow_dvd_pow _ (by omega)).trans this
 
-/-- Let `σ` be a Frobenius lift on an `R`-algebra `A` that is semilinear for a ring endomorphism `F`
-of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frobenius lift. -/
-theorem of_semiconj_algebraMap (hσ : IsFrobeniusLift p σ) {F : R →+* R}
-    (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
-    IsFrobeniusLift p F := by
-  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
-    simpa using Ideal.Quotient.mk_singleton_self (p : R)
-  refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
-  -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
-  have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
-  simpa [← hσF r, hp, sub_eq_zero] using h
-
 /-- **Frobenius-compatible lifts of residue points.** Let `R` be `p`-adically complete with an
 automorphism `F`, and `σ` an `F`-semilinear Frobenius lift on a formally smooth `R`-algebra `A`.
 Every residue point `a : A →ₐ[R] R ⧸ p` has exactly one lift to an `R`-point `P` with
@@ -206,15 +212,8 @@ theorem existsUnique_mkₐ_comp_eq_and_semiconj [IsAdicComplete (Ideal.span {(p 
     [Algebra.FormallySmooth R A] (hσ : IsFrobeniusLift p σ) {F : R ≃+* R}
     (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
     ∃! P : A →ₐ[R] R, (Ideal.Quotient.mkₐ R _).comp P = a ∧ Semiconj P σ F := by
-  have hF : IsFrobeniusLift p (F : R →+* R) := hσ.of_semiconj_algebraMap hσF a
   obtain ⟨P₀, hP₀⟩ := Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete a
-  -- Modulo `p`, both `P₀ (σ x)` and `F (P₀ x)` are `P₀ x ^ p`.
-  have h₀ (x : A) : (p : R) ∣ P₀ (σ x) - F (P₀ x) := by
-    have h₁ := map_dvd (P₀ : A →+* R) (hσ.dvd_sub_pow x)
-    have h₂ := hF.dvd_sub_pow (P₀ x)
-    simp only [RingHom.coe_coe, map_sub, map_pow, map_natCast] at h₁ h₂
-    simpa using dvd_sub h₁ h₂
-  obtain ⟨P, hPP₀, hP⟩ := hσ.exists_dvd_sub_and_semiconj hσF h₀
+  obtain ⟨P, hPP₀, hP⟩ := hσ.exists_dvd_sub_and_semiconj hσF P₀
   have hred : (Ideal.Quotient.mkₐ R (Ideal.span {(p : R)})).comp P =
       (Ideal.Quotient.mkₐ R _).comp P₀ := by
     ext x
