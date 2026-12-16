@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import TauCeti.Data.ZMod.DyadicOrder
 import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.WeilData
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
@@ -18,7 +19,8 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 Let `E = K(ζ)` be the host field of level `s`, with `K = ℚ(√−d)` and `ζ` a primitive root of
 unity of order `q₁ = q₁(s)`, and let `w` be a finite place of `E` above the prime `p` with
 `w.conjPlace = w`. Then `w` does not contain the norm `β_K * conj β_K = (d + 1) / 4` of the
-trace-one integer `β_K = (1 + √−d) / 2`, so `p ∤ q₁`, and `p ≡ −1 (mod 2 ^ (s + 1))`.
+trace-one integer `β_K = (1 + √−d) / 2` (`TauCeti.OneSidedBound.Parameters.hostTraceOne`), so
+`p ∤ q₁`, and `p ≡ −1 (mod 2 ^ (s + 1))`.
 
 The first statement holds because `w` would contain both `β_K` and `conj β_K = 1 − β_K`. For the
 last, conjugation fixes `w`, so it acts on the finite residue field `𝓞 E ⧸ w` as a power
@@ -62,12 +64,12 @@ not contain `(d + 1) / 4`, the norm `β_K * conj β_K` of `β_K = (1 + √−d) 
 it would contain `β_K` and `conj β_K = 1 − β_K`. -/
 theorem natCast_d_add_one_div_four_notMem_of_conjPlace_eq (hw : w.conjPlace = w) :
     (((P.d + 1) / 4 : ℕ) : 𝓞 (P.hostField s)) ∉ w.asIdeal := by
-  rw [← P.betaK_mul_conj s]
+  rw [← P.hostTraceOne_mul_complexConj s]
   intro h
-  have hiff := w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw (P.betaK s)
-  have hβ : P.betaK s ∈ w.asIdeal := (w.isPrime.mem_or_mem h).elim id hiff.1
+  have hiff := w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw (P.hostTraceOne s)
+  have hβ : P.hostTraceOne s ∈ w.asIdeal := (w.isPrime.mem_or_mem h).elim id hiff.1
   exact w.isPrime.ne_top ((Ideal.eq_top_iff_one _).2
-    (P.betaK_add_conj s ▸ add_mem hβ (hiff.2 hβ)))
+    (P.hostTraceOne_add_complexConj s ▸ add_mem hβ (hiff.2 hβ)))
 
 /-- **`p ∤ q₁`.** The prime `p` below a finite place `w` of the host field with `w.conjPlace = w`
 does not divide `q₁`, since `q₁` divides a power of `(d + 1) / 4 = β_K * conj β_K ∉ w`. The
