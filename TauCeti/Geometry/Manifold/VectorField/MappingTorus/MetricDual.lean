@@ -26,16 +26,15 @@ an isometry of a metric `g` on `M`, the metric `dt² + g`
 (`TauCeti.SmoothMappingTorus.metricDual_timeForm_productMetric`).
 
 For every metric with `(dt)♯ = T`, the dynamics of the closed one-form `dt` is that of the
-suspension. Its negative dual flow, the flow of `-(dt)♯`, is the suspension flow run backwards,
-`[t, x] ↦ [t - s, x]` (`TauCeti.SmoothMappingTorus.flowOf_neg_metricDual_timeForm`). It lowers the
-circle coordinate at unit speed, so `dt` drops by `s` along a trajectory of duration `s`
-(`TauCeti.SmoothMappingTorus.proj_flowOf_neg_metricDual_timeForm`), and the dual has unit length
-(`TauCeti.SmoothMappingTorus.norm_metricDual_timeForm`). Its time-`k` map returns each fibre to
-itself by `φ ^ (-k)` (`TauCeti.SmoothMappingTorus.flowOf_neg_metricDual_timeForm_intCast_mk`): the
-downward return map of the fibre over `[t]` is `φ⁻¹`. The closed orbits of the negative dual flow
-are therefore those of the suspension flow, traversed downward: the flow returns `[t, x]` to itself
-at time `s` exactly when `s` is a multiple of the least period of `x` under `φ`
-(`TauCeti.SmoothMappingTorus.isFixedPt_flowOf_neg_metricDual_timeForm_mk_iff`).
+suspension. Its negative dual flow, the flow of `-(dt)♯`, is the suspension flow run backwards
+(`TauCeti.SmoothMappingTorus.flowOf_neg_metricDual_timeForm`), so the existing suspension-flow API
+(`TauCeti.SmoothMappingTorus.flow_mk`, `TauCeti.SmoothMappingTorus.flow_intCast_mk`,
+`TauCeti.SmoothMappingTorus.proj_flow`,
+`TauCeti.SmoothMappingTorus.isFixedPt_flow_mk_iff_mem_zmultiples`) describes it at time `-s`: it
+moves `[t, x]` to `[t - s, x]`, lowers the circle coordinate at unit speed, returns each fibre to
+itself in integer time `k` by `φ ^ (-k)`, and its closed orbits are those of the suspension flow,
+traversed downward. The dual has unit length
+(`TauCeti.SmoothMappingTorus.norm_metricDual_timeForm`).
 
 ## Main results
 
@@ -45,8 +44,6 @@ at time `s` exactly when `s` is a multiple of the least period of `x` under `φ`
   such a metric.
 * `TauCeti.SmoothMappingTorus.flowOf_neg_metricDual_timeForm`: the negative dual flow of `dt` is
   the suspension flow run backwards.
-* `TauCeti.SmoothMappingTorus.isFixedPt_flowOf_neg_metricDual_timeForm_mk_iff`: its periods at
-  `[t, x]` are the multiples of the least period of `x`.
 
 ## References
 
@@ -126,37 +123,6 @@ theorem flowOf_neg_metricDual_timeForm
     (y : SmoothMappingTorus φ) :
     flowOf (-RoughForm.metricDual (timeForm φ).val) s y = flow φ (-s) y := by
   rw [h, flowOf_neg_timeVectorField]
-
-/-- The negative dual flow of the time form moves `[t, x]` to `[t - s, x]` in time `s`. -/
-theorem flowOf_neg_metricDual_timeForm_mk
-    (h : RoughForm.metricDual (timeForm φ).val = timeVectorField φ) (s t : ℝ) (x : M) :
-    flowOf (-RoughForm.metricDual (timeForm φ).val) s (mk φ t x) = mk φ (t - s) x := by
-  rw [flowOf_neg_metricDual_timeForm h, flow_mk, sub_eq_add_neg]
-
-/-- **The downward return map is `φ⁻¹`**: in integer time `k`, the negative dual flow of the time
-form returns the fibre over `[t]` to itself by `φ ^ (-k)`. -/
-theorem flowOf_neg_metricDual_timeForm_intCast_mk
-    (h : RoughForm.metricDual (timeForm φ).val = timeVectorField φ) (k : ℤ) (t : ℝ) (x : M) :
-    flowOf (-RoughForm.metricDual (timeForm φ).val) k (mk φ t x) = mk φ t ((φ ^ (-k)) x) := by
-  rw [flowOf_neg_metricDual_timeForm h, ← Int.cast_neg, flow_intCast_mk]
-
-/-- **The negative dual flow lowers the circle coordinate at unit speed**: along a trajectory of
-duration `s`, the time form drops by `s`. -/
-theorem proj_flowOf_neg_metricDual_timeForm
-    (h : RoughForm.metricDual (timeForm φ).val = timeVectorField φ) (s : ℝ)
-    (y : SmoothMappingTorus φ) :
-    proj φ (flowOf (-RoughForm.metricDual (timeForm φ).val) s y) = proj φ y - s := by
-  rw [flowOf_neg_metricDual_timeForm h, proj_flow, AddCircle.coe_neg, sub_eq_add_neg]
-
-/-- **The closed orbits of the negative dual flow are the downward suspension orbits**: it returns
-`[t, x]` to itself at time `s` exactly when `s` is an integer multiple of the least period of `x`
-under `φ`. -/
-theorem isFixedPt_flowOf_neg_metricDual_timeForm_mk_iff
-    (h : RoughForm.metricDual (timeForm φ).val = timeVectorField φ) {s t : ℝ} {x : M} :
-    IsFixedPt (flowOf (-RoughForm.metricDual (timeForm φ).val) s) (mk φ t x) ↔
-      s ∈ AddSubgroup.zmultiples (minimalPeriod φ x : ℝ) := by
-  rw [IsFixedPt, flowOf_neg_metricDual_timeForm h, ← IsFixedPt,
-    isFixedPt_flow_mk_iff_mem_zmultiples, neg_mem_iff]
 
 omit [I.Boundaryless] in
 /-- For a metric in which the suspension field is the dual of the time form, the dual has unit
