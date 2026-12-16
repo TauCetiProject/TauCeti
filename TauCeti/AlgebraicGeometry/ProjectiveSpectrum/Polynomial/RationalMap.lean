@@ -37,6 +37,8 @@ whose degrees and dynamical degrees are computed from their forms.
 
 * `AlgebraicGeometry.Proj.homOfForms_appLE_awayXRatio`: `homOfForms F` pulls `Xⱼ / Xᵢ` back to
   `Fⱼ / Fᵢ` on `D₊(Fᵢ)`.
+* `AlgebraicGeometry.Proj.rationalMapOfForms_toPartialMap_restrict_hom`: on a reduced `ℙ^J_R`,
+  `[F]` restricted to `D₊(F)` is `homOfForms F`.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_eq_of_mul_eq_mul`: proportional families of forms
   define the same rational map.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_mul` and `AlgebraicGeometry.Proj.rationalMapOfForms_X`:
@@ -306,6 +308,15 @@ theorem rationalMapOfForms_def (hF : Dense (formsDomain F : Set (Proj 𝒜))) :
 theorem formsDomain_le_domain_rationalMapOfForms (hF : Dense (formsDomain F : Set (Proj 𝒜))) :
     formsDomain F ≤ (rationalMapOfForms F hF).domain :=
   Scheme.PartialMap.le_domain_toRationalMap
+    (⟨formsDomain F, hF, homOfForms F⟩ : Scheme.PartialMap _ _)
+
+/-- **`[F]` is `homOfForms F` on `D₊(F)`**: when `ℙ^J_R` is reduced, the canonical
+representative of `[F]` on its domain of definition, restricted to `D₊(F)`, is `homOfForms F`. -/
+theorem rationalMapOfForms_toPartialMap_restrict_hom [IsReduced (Proj 𝒜)]
+    (hF : Dense (formsDomain F : Set (Proj 𝒜))) :
+    ((rationalMapOfForms F hF).toPartialMap.restrict (formsDomain F) hF
+      (formsDomain_le_domain_rationalMapOfForms F hF)).hom = homOfForms F :=
+  Scheme.PartialMap.toPartialMap_toRationalMap_restrict
     (⟨formsDomain F, hF, homOfForms F⟩ : Scheme.PartialMap _ _)
 
 /-- The rational map `[F]` lies over the coefficient ring. -/
