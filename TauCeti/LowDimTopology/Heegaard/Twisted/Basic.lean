@@ -278,7 +278,7 @@ theorem changeEquiv_apply (h : r.base = r'.base)
   classical
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add c d hc hd => rw [map_add, Finsupp.add_apply, hc, hd, Finsupp.add_apply, mul_add]
+  | add c d hc hd => rw [map_add, add_apply, hc, hd, add_apply, mul_add]
   | single y a =>
     rw [changeEquiv_single, Finsupp.single_apply, Finsupp.single_apply]
     split_ifs with hy
@@ -411,14 +411,14 @@ theorem coeff_twistedHatCoefficient (hfin : (H.hatDomains χ x y).Finite)
       {D | D ∈ H.hatDomains χ x y ∧ r.label x y D = P}.ncard := by
   classical
   have := hfin.fintype
-  rw [twistedHatCoefficient_eq_sum, coeff_sum, Finset.sum_apply']
+  rw [twistedHatCoefficient_eq_sum, coeff_sum, sum_apply]
   simp only [coeff_single, Finsupp.single_apply, EmbeddingLike.apply_eq_iff_eq]
   rw [Finset.sum_boole, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
     ← Nat.card_coe_set_eq]
   congr 1
   exact Nat.card_congr
-    { toFun := fun D => ⟨D.val, D.val.property, congrArg Subtype.val D.property⟩
-      invFun := fun D => ⟨⟨D.val, D.property.1⟩, Subtype.ext D.property.2⟩
+    { toFun := fun D => ⟨D.val, D.val.property, (congrArg Subtype.val D.property).symm⟩
+      invFun := fun D => ⟨⟨D.val, D.property.1⟩, Subtype.ext D.property.2.symm⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 

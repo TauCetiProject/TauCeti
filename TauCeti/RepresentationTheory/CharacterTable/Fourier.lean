@@ -221,7 +221,7 @@ theorem fourierInv_fourierAlgHom [Finite ι] (f : k[G]) : fourierInv ρ (fourier
     simp only [Representation.character, map_mul] at key
     simp only [coeff_fourierInv, fourierAlgHom_apply, Representation.asAlgebraHom_single,
       mul_smul_comm, map_smul, smul_eq_mul, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    simp_rw [mul_left_comm _ c, ← Finset.mul_sum, key, inv_mul_eq_one, eq_comm (a := h)]
+    simp_rw [mul_left_comm _ c, ← Finset.mul_sum, key, inv_mul_eq_one]
     split_ifs
     · rw [mul_left_comm, inv_mul_cancel₀ (Invertible.ne_zero _), mul_one]
     · simp

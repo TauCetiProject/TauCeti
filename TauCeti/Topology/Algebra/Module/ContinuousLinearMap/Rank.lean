@@ -48,7 +48,7 @@ instance instNonemptyRankLE [Nontrivial K] (c : Cardinal) :
 theorem rank_comp_le_of_rank_le (A : F →L[K] G) {R : E →L[K] F} {n : ℕ} (hR : R.rank ≤ n) :
     (A.comp R).rank ≤ n := by
   rw [toLinearMap_comp]
-  exact Cardinal.lift_le_nat_iff.mp <|
+  exact Cardinal.lift_le_natCast_iff.mp <|
     (LinearMap.lift_rank_comp_le_right _ _).trans (by simpa using hR)
 
 end ContinuousLinearMap
