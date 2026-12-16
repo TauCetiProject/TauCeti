@@ -366,6 +366,13 @@ theorem realImage_injective : Function.Injective (W.realImage (n := n)) := by
   rw [realImage_apply, Pi.zero_apply, mul_eq_zero, inv_eq_zero, map_eq_zero] at h
   exact h.resolve_left (W.ofReal_realScale_ne_zero w)
 
+/-- In coordinates, the real and finite images of a rational vector `γ ∈ E^n` recover the
+diagonal adelic vector `(γ, γ) ∈ E_∞^n × 𝔸_f^n`. -/
+theorem coordEquiv_realImage_finImage (γ : n → E) :
+    W.coordEquiv (W.realImage γ, W.finImage γ) =
+      (fun i ↦ algebraMap E (InfiniteAdeleRing E) (γ i), fun i ↦ algebraMap E 𝔸ᶠ[E] (γ i)) := by
+  rw [coordEquiv_apply, realCoord_realImage, finCoord_apply, smul_finImage]
+
 variable (n) in
 /-- The real coordinates `ℂ^{Φ × n} ≃ E_∞ⁿ`, read in the mixed space of `E`. -/
 def mixedCoord : (InfinitePlace E × n → ℂ) ≃L[ℝ] (n → mixedEmbedding.mixedSpace E) :=
