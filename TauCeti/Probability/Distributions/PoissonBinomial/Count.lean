@@ -15,7 +15,7 @@ import TauCeti.Probability.Independence.Basic
 The number of independent null-measurable events that occur has a Poisson-binomial law, also
 within a finite subfamily of events. Its mass at one is the probability
 `TauCeti.oneSuccessProb` of exactly one success. In particular, the number of independent
-coordinates belonging to prescribed measurable sets has a Poisson-binomial law; both the
+coordinates belonging to prescribed null-measurable sets has a Poisson-binomial law; both the
 coordinate laws and the sets may vary. Counting real coordinates below a threshold supplies the
 distribution function of an order statistic without requiring identical distributions or
 excluding atoms.
@@ -53,7 +53,7 @@ theorem iIndepSet.hasLaw_card_filter_mem
     fun i ↦ hasLaw_indicator_one_bernoulliMeasure (hA i)).congr (ae_of_all _ fun ω ↦ ?_)
   simp [Set.indicator_apply]
 
-/-- The number of independent coordinates belonging to their prescribed measurable sets has
+/-- The number of independent coordinates belonging to their prescribed null-measurable sets has
 the Poisson-binomial law with success probabilities given by the coordinate event masses.
 The coordinate spaces, laws, and sets may all vary with the index. -/
 theorem iIndepFun.hasLaw_card_filter_mem
@@ -61,16 +61,34 @@ theorem iIndepFun.hasLaw_card_filter_mem
     [∀ i, MeasurableSpace (α i)] {P : Measure Ω} {μ : ∀ i, Measure (α i)} {X : ∀ i, Ω → α i}
     (hindep : iIndepFun X P) (hX : ∀ i, HasLaw (X i) (μ i) P)
     {s : ∀ i, Set (α i)} [∀ i, DecidablePred (· ∈ s i)]
-    (hs : ∀ i, MeasurableSet (s i)) :
+    (hs : ∀ i, NullMeasurableSet (s i) (μ i)) :
     HasLaw (fun ω ↦ #{i | X i ω ∈ s i})
       (poissonBinomialMeasure fun i ↦ ⟨(μ i).real (s i), measureReal_nonneg, by
         have := hindep.isProbabilityMeasure
         have := (hX i).isProbabilityMeasure_iff.1 this
         simp⟩) P := by
-  have hmass (i : ι) : P.real (X i ⁻¹' s i) = (μ i).real (s i) := (hX i).measureReal_eq (hs i)
-  convert (hindep.iIndepSet_preimage hs).hasLaw_card_filter_mem fun i ↦
-    (hX i).aemeasurable.nullMeasurableSet_preimage (hs i) using 3
-  · rfl
+  -- The coordinate events are the events that the success indicators of the coordinates are `1`.
+  have hI (i : ι) : AEMeasurable ((s i).indicator (1 : α i → ℕ)) (P.map (X i)) := by
+    rw [(hX i).map_eq]
+    exact aemeasurable_one.indicator₀ (hs i)
+  have hpre (i : ι) : X i ⁻¹' s i = ((s i).indicator (1 : α i → ℕ) ∘ X i) ⁻¹' {1} := by
+    ext ω
+    simp [Set.indicator_apply]
+  have hindep' : iIndepSet (fun i ↦ X i ⁻¹' s i) P := by
+    rw [funext hpre]
+    exact (hindep.comp₀ _ (fun i ↦ (hX i).aemeasurable) hI).iIndepSet_preimage
+      fun _ ↦ measurableSet_singleton 1
+  have hnull (i : ι) : NullMeasurableSet (X i ⁻¹' s i) P := by
+    rw [hpre]
+    exact ((hI i).comp_aemeasurable (hX i).aemeasurable).nullMeasurableSet_preimage
+      (measurableSet_singleton 1)
+  have hmass (i : ι) : P.real (X i ⁻¹' s i) = (μ i).real (s i) := by
+    rw [measureReal_def, measureReal_def,
+      ← Measure.map_apply₀ (hX i).aemeasurable ((hX i).map_eq.symm ▸ hs i), (hX i).map_eq]
+  have (i : ι) : DecidablePred (· ∈ X i ⁻¹' s i) := fun ω ↦
+    inferInstanceAs (Decidable (X i ω ∈ s i))
+  convert hindep'.hasLaw_card_filter_mem hnull using 3
+  · simp only [Set.mem_preimage]
   · exact Subtype.ext (hmass _).symm
 
 open Classical in
@@ -123,13 +141,13 @@ end ProbabilityTheory
 
 namespace TauCeti.Probability
 
-/-- Under a product of probability laws, counting coordinates in prescribed measurable sets
+/-- Under a product of probability laws, counting coordinates in prescribed null-measurable sets
 gives the Poisson-binomial law of their event masses. Empty products give the count zero. -/
 theorem hasLaw_card_filter_mem_pi
     {ι : Type*} {α : ι → Type*} [Fintype ι] [∀ i, MeasurableSpace (α i)]
     (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
     {s : ∀ i, Set (α i)} [∀ i, DecidablePred (· ∈ s i)]
-    (hs : ∀ i, MeasurableSet (s i)) :
+    (hs : ∀ i, NullMeasurableSet (s i) (μ i)) :
     HasLaw (fun x ↦ #{i | x i ∈ s i})
       (poissonBinomialMeasure fun i ↦ ⟨(μ i).real (s i), by simp⟩) (Measure.pi μ) := by
   exact (iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).hasLaw_card_filter_mem

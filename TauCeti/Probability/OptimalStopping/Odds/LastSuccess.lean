@@ -114,9 +114,10 @@ theorem integral_stoppedValue_lastSuccessReward_hittingBtwn
       oneSuccessProb p k n := by
   have := hindep.isProbabilityMeasure
   classical
-  have hmeas : NullMeasurableSet {ω | #{j ∈ Finset.Ico k n | X j ω ∈ S} = 1} μ :=
-    (hindep.hasLaw_card_filter_finset_mem hX).aemeasurable.nullMeasurableSet_preimage
-      (measurableSet_singleton 1)
+  have hmeas : NullMeasurableSet {ω | #{j ∈ Finset.Ico k n | X j ω ∈ S} = 1} μ := by
+    simpa only [Set.preimage_singleton, Set.mem_ofPred_eq] using
+      (hindep.hasLaw_card_filter_finset_mem hX).aemeasurable.nullMeasurableSet_preimage
+        (measurableSet_singleton 1)
   rw [funext (stoppedValue_lastSuccessReward_hittingBtwn hk), integral_indicator₀ hmeas]
   simp only [Pi.one_apply, setIntegral_const, smul_eq_mul, mul_one]
   exact hindep.measureReal_card_filter_eq_one_eq_oneSuccessProb hX hp

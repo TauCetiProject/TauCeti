@@ -231,9 +231,10 @@ theorem condExp_secretaryReward (hR : ∀ j, Measurable (R j)) (h : IsRelativeRa
   set B := {ω | ∀ j ∈ Finset.Ioo i n, R j ω ≠ 0}
   set m₁ := ⨆ k ∈ {k : Fin n | i < k}, MeasurableSpace.comap (R k) inferInstance
   have hreward : secretaryReward n R i = A.indicator (B.indicator 1) := by
+    rw [secretaryReward_def, lastSuccessReward_of_lt hin, Set.indicator_indicator]
+    congr 1
     ext ω
-    by_cases hA : ω ∈ A <;> by_cases hB : ω ∈ B <;>
-      simp_all [A, B, secretaryReward_def, lastSuccessReward_def]
+    simp [A, B]
   have hadapted : secretaryAdaptedReward n R i = A.indicator fun _ ↦ ((i : ℝ) + 1) / n := by
     ext ω
     simp [A, secretaryAdaptedReward_def, Set.indicator_apply, hin]

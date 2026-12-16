@@ -249,7 +249,8 @@ theorem hasLaw_hitCount (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) (N : ℕ
   classical
   -- Count the coordinates in the event of a hit, which has probability `P_A(x)` for each sample.
   have h := hasLaw_card_filter_mem_pi (fun _ : Fin N => stdGaussian E)
-    (s := fun _ => {z : E | C (x + σ • z) = A}) fun _ => measurableSet_hit hC σ x A
+    (s := fun _ => {z : E | C (x + σ • z) = A})
+    fun _ => (measurableSet_hit hC σ x A).nullMeasurableSet
   simp only [mem_ofPred_eq, ← classProb_def] at h
   -- `h` counts the hits by the definition of `hitCount`, and the two proofs that the success
   -- probability lies in `[0, 1]` agree by proof irrelevance.

@@ -17,13 +17,14 @@ trial to fail, even when the trials have different probabilities.
 
 For trials `a, …, n - 1` with success probabilities `p a, …, p (n - 1)`,
 `TauCeti.oneSuccessProb p a n` is the sum over `k` of `p k` times the product of `1 - p j` over
-the other trials `j`, the probability of exactly one success when the trials are independent
+the other trials `j`, the probability of exactly one success when the success events are
+independent and null-measurable with probabilities `p j`
 (`ProbabilityTheory.iIndepSet.measureReal_card_filter_eq_one_eq_oneSuccessProb`). For `a < n` it
 obeys the recursion
 `oneSuccessProb p a n = (1 - p a) * oneSuccessProb p (a + 1) n + p a * ∏ (1 - p j)`, the product
-over `a < j < n`, according to whether trial `a` fails or is the only success. When no trial
-succeeds surely, it is the probability `∏ (1 - p j)` of no success times the sum of the odds
-`p j / (1 - p j)`.
+over `a < j < n`, according to whether trial `a` fails or is the only success. When `p j ≠ 1` for
+every trial, it is the product `∏ (1 - p j)` times the sum of the odds `p j / (1 - p j)`; for
+independent trials this product is the probability of no success.
 
 ## Main definitions
 
@@ -34,6 +35,8 @@ succeeds surely, it is the probability `∏ (1 - p j)` of no success times the s
 
 * `ProbabilityTheory.measureReal_pi_bernoulliMeasure_existsUnique_mem`: the probability that
   exactly one of independent Bernoulli trials succeeds, at an index in a given set.
+* `TauCeti.oneSuccessProb_nonneg`: for success probabilities in `[0, 1]`, `oneSuccessProb` is
+  nonnegative.
 * `TauCeti.oneSuccessProb_of_lt`: for `a < n`, the recursion for `oneSuccessProb` in its first
   trial.
 * `TauCeti.oneSuccessProb_eq_prod_mul_sum_div`: the factorization of `oneSuccessProb` into the
@@ -130,6 +133,13 @@ theorem oneSuccessProb_of_le (h : n ≤ a) : oneSuccessProb p a n = 0 := by
 theorem oneSuccessProb_self_add_one (p : ℕ → ℝ) (a : ℕ) : oneSuccessProb p a (a + 1) = p a := by
   simp [oneSuccessProb_def]
 
+/-- For success probabilities in `[0, 1]`, the probability of exactly one success is
+nonnegative. -/
+theorem oneSuccessProb_nonneg (hp₀ : ∀ j ∈ Finset.Ico a n, 0 ≤ p j)
+    (hp₁ : ∀ j ∈ Finset.Ico a n, p j ≤ 1) : 0 ≤ oneSuccessProb p a n :=
+  Finset.sum_nonneg fun k hk ↦ mul_nonneg (hp₀ k hk)
+    (Finset.prod_nonneg fun j hj ↦ sub_nonneg.2 (hp₁ j (Finset.mem_of_mem_erase hj)))
+
 /-- **The recursion for the probability of exactly one success.** For `a < n`, among trials
 `a, …, n - 1` there is exactly one success when trial `a` fails and exactly one of the later
 trials succeeds, or when trial `a` succeeds and all later trials fail. -/
@@ -153,9 +163,10 @@ theorem oneSuccessProb_of_lt (h : a < n) :
         rw [Finset.prod_insert (by simp)]
         ring
 
-/-- **The odds factorization.** If no trial among `a, …, n - 1` succeeds surely, the probability
-of exactly one success is the probability `∏ (1 - p j)` of no success times the sum of the odds
-`p j / (1 - p j)`.
+/-- **The odds factorization.** If `p j ≠ 1` for every trial `j` among `a, …, n - 1`, then
+`oneSuccessProb p a n` is the product `∏ (1 - p j)` times the sum of the odds `p j / (1 - p j)`.
+When the trials are independent with success probabilities `p j`, this says that the probability
+of exactly one success is the probability of no success times the sum of the odds.
 
 See Bruss, *Sum the odds to one and stop*, the proof of Theorem 1. -/
 theorem oneSuccessProb_eq_prod_mul_sum_div (hp : ∀ j ∈ Finset.Ico a n, p j ≠ 1) :
