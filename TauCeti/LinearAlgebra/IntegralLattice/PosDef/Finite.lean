@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Rat.Floor
 public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
-import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
 
 /-!
 # Finiteness in a definite lattice: bounded-norm sets, shells and isometries
@@ -106,14 +105,6 @@ theorem IsPosDef.finite_setOf_norm_le (hL : L.IsPosDef) (C : ℚ) :
 theorem IsPosDef.finite_vectorsOfNorm (hL : L.IsPosDef) (n : ℚ) :
     (L.vectorsOfNorm n).Finite :=
   (hL.finite_setOf_norm_le n).subset fun _ hx ↦ (mem_vectorsOfNorm.mp hx).le
-
-/-- If every nonzero vector has norm at least `m > 0`, the norm-`m` shell is finite. -/
-theorem finite_vectorsOfNorm_of_le_norm (L : IntegralLattice V) {m : ℚ} (hm : 0 < m)
-    (hmin : ∀ v : L, v ≠ 0 → m ≤ L.norm v) : (L.vectorsOfNorm m).Finite := by
-  refine (L.isPosDef_iff_posDef_integralNorm.mpr fun v hv ↦ ?_).finite_vectorsOfNorm m
-  have hlt : (0 : ℚ) < L.norm v := hm.trans_le (hmin v hv)
-  rw [← L.integralNorm_cast v] at hlt
-  exact_mod_cast hlt
 
 /-- The negated integral norm form of a negative definite lattice is positive definite. -/
 theorem IsNegDef.posDef_neg_integralNorm (hL : L.IsNegDef) : (-L.integralNorm).PosDef := by

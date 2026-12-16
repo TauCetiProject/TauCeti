@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Pi
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Minimum
+import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
 
 /-!
 # Norm shells of orthogonal sums
@@ -194,7 +195,7 @@ theorem representationNumber_pi_eq_sum {m : ℚ} (hm : 0 < m)
     (pi L).representationNumber m = ∑ i, (L i).representationNumber m := by
   classical
   have hfin (i : ι) : Finite ((L i).vectorsOfNorm m) :=
-    (finite_vectorsOfNorm_of_le_norm (L i) hm (hmin i)).to_subtype
+    (((L i).isPosDef_of_le_norm hm (hmin i)).finite_vectorsOfNorm m).to_subtype
   rw [representationNumber_def, ← Nat.card_coe_set_eq,
     ← Nat.card_congr (piVectorsOfNormEquiv L hm hmin), Nat.card_sigma]
   exact Finset.sum_congr rfl fun i _ ↦
@@ -306,24 +307,15 @@ noncomputable def orthogonalSumVectorsOfNormEquiv {m : ℚ} (hm : 0 < m)
     (Sum.elim
       (fun a ↦ ⟨orthogonalSumInl L₁ L₂ a.val, orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ a.property⟩)
       (fun b ↦ ⟨orthogonalSumInr L₁ L₂ b.val, orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ b.property⟩))
-    ⟨by
-      rintro (a₁ | b₁) (a₂ | b₂) h
-      · have h' := congrArg (fun p ↦ orthogonalSumFst L₁ L₂ p.val) h
-        simp only [Sum.elim_inl, orthogonalSumFst_inl] at h'
-        exact congrArg Sum.inl (Subtype.ext h')
-      · have hf0 := congrArg (fun p ↦ orthogonalSumFst L₁ L₂ p.val) h
-        simp only [Sum.elim_inl, Sum.elim_inr, orthogonalSumFst_inl, orthogonalSumFst_inr] at hf0
-        have ha : L₁.norm a₁.val = m := mem_vectorsOfNorm.mp a₁.property
-        simp [hf0] at ha
-        linarith
-      · have hf0 := congrArg (fun p ↦ orthogonalSumFst L₁ L₂ p.val) h
-        simp only [Sum.elim_inl, Sum.elim_inr, orthogonalSumFst_inr, orthogonalSumFst_inl] at hf0
-        have ha : L₁.norm a₂.val = m := mem_vectorsOfNorm.mp a₂.property
-        simp [← hf0] at ha
-        linarith
-      · have h' := congrArg (fun p ↦ orthogonalSumSnd L₁ L₂ p.val) h
-        simp only [Sum.elim_inr, orthogonalSumSnd_inr] at h'
-        exact congrArg Sum.inr (Subtype.ext h'),
+    ⟨Function.Injective.sumElim
+      (fun _ _ h ↦ Subtype.ext (orthogonalSumInl_injective L₁ L₂ (congrArg Subtype.val h)))
+      (fun _ _ h ↦ Subtype.ext (orthogonalSumInr_injective L₁ L₂ (congrArg Subtype.val h)))
+      fun a _ h ↦ by
+        have hf0 := congrArg (fun p ↦ orthogonalSumFst L₁ L₂ p.val) h
+        simp only [orthogonalSumFst_inl, orthogonalSumFst_inr] at hf0
+        have ha : L₁.norm a.val = m := mem_vectorsOfNorm.mp a.property
+        rw [hf0, ZeroMemClass.coe_zero, norm_zero] at ha
+        exact hm.ne ha,
     fun x ↦ by
       rcases (mem_vectorsOfNorm_orthogonalSum_iff L₁ L₂ hm hmin₁ hmin₂ x.val).mp x.property with
         ⟨a, ha, hx⟩ | ⟨b, hb, hx⟩
@@ -377,8 +369,10 @@ theorem representationNumber_orthogonalSum_eq_add {m : ℚ} (hm : 0 < m)
     (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v) :
     (L₁.orthogonalSum L₂).representationNumber m =
       L₁.representationNumber m + L₂.representationNumber m := by
-  have : Finite (L₁.vectorsOfNorm m) := (finite_vectorsOfNorm_of_le_norm L₁ hm hmin₁).to_subtype
-  have : Finite (L₂.vectorsOfNorm m) := (finite_vectorsOfNorm_of_le_norm L₂ hm hmin₂).to_subtype
+  have : Finite (L₁.vectorsOfNorm m) :=
+    ((L₁.isPosDef_of_le_norm hm hmin₁).finite_vectorsOfNorm m).to_subtype
+  have : Finite (L₂.vectorsOfNorm m) :=
+    ((L₂.isPosDef_of_le_norm hm hmin₂).finite_vectorsOfNorm m).to_subtype
   rw [representationNumber_def, ← Nat.card_coe_set_eq,
     ← Nat.card_congr (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂), Nat.card_sum,
     Nat.card_coe_set_eq, Nat.card_coe_set_eq, ← representationNumber_def,
@@ -407,6 +401,26 @@ theorem coe_orthogonalSumVectorsOfNormTwoEquiv_inr (hL₁ : L₁.IsPosDef) (hL�
     (orthogonalSumVectorsOfNormTwoEquiv L₁ L₂ hL₁ hL₂ he₁ he₂ (Sum.inr b) : L₁.orthogonalSum L₂) =
       orthogonalSumInr L₁ L₂ b.val :=
   (rfl)
+
+/-- The inverse of `orthogonalSumVectorsOfNormTwoEquiv` recovers a left summand root. -/
+@[simp]
+theorem orthogonalSumVectorsOfNormTwoEquiv_symm_inl (hL₁ : L₁.IsPosDef) (hL₂ : L₂.IsPosDef)
+    (he₁ : L₁.IsEven) (he₂ : L₂.IsEven) (a : L₁.vectorsOfNorm 2) :
+    (orthogonalSumVectorsOfNormTwoEquiv L₁ L₂ hL₁ hL₂ he₁ he₂).symm
+      ⟨orthogonalSumInl L₁ L₂ a.val, orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ a.property⟩ =
+      Sum.inl a :=
+  orthogonalSumVectorsOfNormEquiv_symm_inl L₁ L₂ two_pos
+    (fun _ ↦ hL₁.two_le_norm he₁) (fun _ ↦ hL₂.two_le_norm he₂) a
+
+/-- The inverse of `orthogonalSumVectorsOfNormTwoEquiv` recovers a right summand root. -/
+@[simp]
+theorem orthogonalSumVectorsOfNormTwoEquiv_symm_inr (hL₁ : L₁.IsPosDef) (hL₂ : L₂.IsPosDef)
+    (he₁ : L₁.IsEven) (he₂ : L₂.IsEven) (b : L₂.vectorsOfNorm 2) :
+    (orthogonalSumVectorsOfNormTwoEquiv L₁ L₂ hL₁ hL₂ he₁ he₂).symm
+      ⟨orthogonalSumInr L₁ L₂ b.val, orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ b.property⟩ =
+      Sum.inr b :=
+  orthogonalSumVectorsOfNormEquiv_symm_inr L₁ L₂ two_pos
+    (fun _ ↦ hL₁.two_le_norm he₁) (fun _ ↦ hL₂.two_le_norm he₂) b
 
 variable {L₁ L₂}
 
