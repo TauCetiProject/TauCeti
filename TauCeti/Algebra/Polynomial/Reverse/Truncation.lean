@@ -57,6 +57,12 @@ theorem two_mul_natDegree_modByMonic_X_pow_half_lt (f : R[X]) {d : ℕ} (hd : 0 
   rw [natDegree_X_pow] at hdeg
   omega
 
+/-- The coefficients of an anti-reciprocal polynomial are antisymmetric under the exponent
+reversal `revAt d`. -/
+theorem coeff_revAt_of_reflect_eq_neg {f : R[X]} {d : ℕ} (hanti : f.reflect d = -f) (k : ℕ) :
+    f.coeff (revAt d k) = -f.coeff k := by
+  rw [← coeff_reflect, hanti, coeff_neg]
+
 /-- An anti-reciprocal polynomial with zero middle coefficient is the reciprocal difference
 of its negative lower-half truncation. The degree bound ensures there are no terms beyond
 the interval on which reflection reverses exponents. -/
@@ -70,8 +76,8 @@ theorem reflect_neg_modByMonic_X_pow_half_sub {f : R[X]} {d : ℕ}
     coeff_modByMonic_X_pow_half, coeff_modByMonic_X_pow_half]
   by_cases hkd : k ≤ d
   · rw [revAt_le hkd]
-    have hc := congrArg (fun p : R[X] => p.coeff k) hanti
-    rw [coeff_reflect, revAt_le hkd, coeff_neg] at hc
+    have hc := coeff_revAt_of_reflect_eq_neg hanti k
+    rw [revAt_le hkd] at hc
     rcases lt_trichotomy (2 * k) d with hk | hk | hk
     · rw [ite_eq_right (by omega), ite_eq_left hk]
       simp
@@ -92,14 +98,14 @@ theorem reflect_neg_modByMonic_X_pow_half_sub_of_isAddTorsionFree [IsAddTorsionF
       (- (f %ₘ X ^ ((d + 1) / 2))) = f := by
   have hf : f.natDegree ≤ d := by
     refine natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
-    have hc := congrArg (fun p : R[X] => p.coeff k) hanti
-    rw [coeff_reflect, revAt_eq_self_of_lt hk, coeff_neg] at hc
+    have hc := coeff_revAt_of_reflect_eq_neg hanti k
+    rw [revAt_eq_self_of_lt hk] at hc
     exact self_eq_neg.mp hc
   apply reflect_neg_modByMonic_X_pow_half_sub hf hanti
   intro k hk
-  have hc := congrArg (fun p : R[X] => p.coeff k) hanti
+  have hc := coeff_revAt_of_reflect_eq_neg hanti k
   have hdk : d - k = k := by omega
-  rw [coeff_reflect, revAt_le (by omega), coeff_neg, hdk] at hc
+  rw [revAt_le (by omega), hdk] at hc
   exact self_eq_neg.mp hc
 
 /-- Every polynomial anti-reciprocal at a positive bound has a unique
