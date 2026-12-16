@@ -62,7 +62,7 @@ theorem substitute_mulSub (c : FormalDistribution M) (p q : ℤ)
   let u : ℕ → M := fun k ↦ c (p + 1 - k) (q + k)
   have hu : Function.HasFiniteSupport u := hc
   have hv : Function.HasFiniteSupport (fun k ↦ u (k + 1)) :=
-    hu.comp_of_injective (by intro a b h; omega)
+    hu.comp_of_injective (by intro a b h; dsimp at h; omega)
   have hpascal := TauCeti.Ring.finsum_neg_one_pow_mul_choose_smul (R := ℤ) p hu
   have h₁ (k : ℕ) : c (p - k + 1) (q + k) = u k := by
     dsimp [u]
@@ -72,7 +72,13 @@ theorem substitute_mulSub (c : FormalDistribution M) (p q : ℤ)
     dsimp [u]
     congr 1 <;> omega
   simp only [substitute, mulSub_apply, smul_sub, h₁, h₂]
-  rw [finsum_sub_distrib (hu.smul_right _) (hv.smul_right _)]
+  have hw : Function.HasFiniteSupport
+      (fun k : ℕ ↦ ((-1 : ℤ) ^ k * Ring.choose p k) • u k) :=
+    hu.smul_right (fun k : ℕ ↦ (-1 : ℤ) ^ k * Ring.choose p k)
+  have hwv : Function.HasFiniteSupport
+      (fun k : ℕ ↦ ((-1 : ℤ) ^ k * Ring.choose p k) • u (k + 1)) :=
+    hv.smul_right (fun k : ℕ ↦ (-1 : ℤ) ^ k * Ring.choose p k)
+  rw [finsum_sub_distrib hw hwv]
   exact sub_eq_iff_eq_add.mpr (by simpa only [add_comm] using hpascal)
 
 /-- Every power of the variable difference becomes the corresponding shift. Only the
@@ -86,7 +92,7 @@ theorem substitute_mulSub_pow (N : ℕ) (c : FormalDistribution M) (p q : ℤ)
     let u : ℕ → M := fun k ↦ c (p + (N + 1 : ℕ) - k) (q + k)
     have hu : Function.HasFiniteSupport u := hc
     have hv : Function.HasFiniteSupport (fun k ↦ u (k + 1)) :=
-      hu.comp_of_injective (by intro a b h; omega)
+      hu.comp_of_injective (by intro a b h; dsimp at h; omega)
     have hdiff : Function.HasFiniteSupport
         (fun k : ℕ ↦ mulSub c (p + N - k) (q + k)) := by
       have heq : (fun k : ℕ ↦ mulSub c (p + N - k) (q + k)) =
