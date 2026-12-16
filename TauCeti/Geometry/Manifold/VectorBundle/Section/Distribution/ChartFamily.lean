@@ -119,31 +119,14 @@ dual densities at `β` to the frame at `α` is multiplication by `|det Dκ|⁻¹
 private theorem abs_det_smul_coordChangeL_scalarDensity {y : E}
     (hs : c.source ⊆ (extChartAt I α).source) (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
     (hs' : c'.source ⊆ (extChartAt I β).source) (hcβ : ∀ x ∈ c'.source, c' x = extChartAt I β x)
-    (hy : y ∈ (c'.symm.trans c).source) :
+    (hy : y ∈ (c'.symm.trans c).source) (w : ℝ →L[ℝ] ℝ) :
     |(fderiv ℝ (c'.symm.trans c) y).det| • (trivializationAt (ℝ →L[ℝ] ℝ)
         (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) β).coordChangeL ℝ
         (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α)
-        (c'.symm y) (.id ℝ ℝ) = .id ℝ ℝ := by
-  obtain ⟨hyt, hyc⟩ : y ∈ c'.target ∧ c'.symm y ∈ c.source := by simpa using hy
-  have hxβ := hs' (c'.map_target hyt)
-  -- The open target of the restriction lies inside the model range, even for a model
-  -- with boundary. Thus the within-derivative agrees with the ordinary derivative here.
-  have hr : range I ∈ 𝓝 y := by
-    refine mem_of_superset (c'.open_target.mem_nhds hyt) fun z hz ↦ ?_
-    have hz' := (extChartAt I β).map_source (hs' (c'.map_target hz))
-    rw [← hcβ _ (c'.map_target hz), c'.right_inv hz] at hz'
-    exact extChartAt_target_subset_range β hz'
-  have hD : fderiv ℝ (c'.symm.trans c) y = tangentCoordChange I β α (c'.symm y) := by
-    rw [tangentCoordChange_def, ← hcβ _ (c'.map_target hyt), c'.right_inv hyt,
-      fderivWithin_of_mem_nhds hr]
-    refine (eventuallyEq_of_mem ((c'.symm.trans c).open_source.mem_nhds hy)
-      fun z hz ↦ ?_).fderiv_eq
-    obtain ⟨hzt, hzc⟩ : z ∈ c'.target ∧ c'.symm z ∈ c.source := by simpa using hz
-    have he : c'.symm z = (extChartAt I β).symm z :=
-      symm_eq_extChartAt_symm c'.toPartialEquiv hs' hcβ hzt
-    rw [c'.symm.trans_apply c, hcα _ hzc, he, Function.comp_apply]
-  rw [coordChangeL_scalarDensity_apply (hs hyc) hxβ, hD, ← tangentCoordChange_def, smul_smul,
-    ← abs_mul, det_tangentCoordChange_mul_det_tangentCoordChange ⟨hxβ, hs hyc⟩, abs_one, one_smul]
+        (c'.symm y) w = w := by
+  rw [coordChangeL_scalarDensity_apply (x := c'.symm y) (hs hy.2) (hs' (c'.map_target hy.1)),
+    ← tangentCoordChange_def, smul_smul,
+    abs_det_fderiv_mul_abs_det_tangentCoordChange hs hs' hcα hcβ hy, one_smul]
 
 variable [IsManifold I ∞ M] [T2Space M]
 
@@ -182,8 +165,8 @@ theorem chartTestCLM_monoCLM_eq_chartTestCLM_pushforwardCLM
     exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) hct').trans inter_subset_left
   rw [Trivialization.chartTestCLM_eq_sum_chartTestCLM (hc := hc) (hct := hct) (.id ℝ ℝ)
     (fun _ : Unit ↦ .id ℝ ℝ) he he' hB hBc (g := fun _ _ ↦ 1) (fun _ ↦ contDiff_const)
-    (fun y hy ↦ (abs_det_smul_coordChangeL_scalarDensity hs hcα hs' hcβ (hB hy)).trans
-      (by simp)) φ, Fintype.sum_unique]
+    (fun y hy ↦ (abs_det_smul_coordChangeL_scalarDensity hs hcα hs' hcβ (hB hy)
+      (.id ℝ ℝ)).trans (by simp)) φ, Fintype.sum_unique]
   congr 3
   ext y
   simp
