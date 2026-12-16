@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Moyal
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Mixed-window localization operators
@@ -78,6 +79,10 @@ theorem IsLocalization.isPositive {g : H} {m : E × E → ℂ} {T : H →L[ℂ] 
 def localization (g h : H) (m : M) : H →L[ℂ] H :=
   (analysis h).adjoint ∘L Lp.multiplicationOperator m ∘L analysis g
 
+theorem localization_def (g h : H) (m : M) :
+    localization g h m = (analysis h).adjoint ∘L Lp.multiplicationOperator m ∘L analysis g :=
+  (rfl)
+
 theorem localization_apply (g h : H) (m : M) (f : H) :
     localization g h m f =
       (analysis h).adjoint (Lp.multiplicationOperator m (analysis g f)) := (rfl)
@@ -102,15 +107,13 @@ theorem norm_localization_le (g h : H) (m : M) :
     ‖localization g h m‖ ≤ ‖m‖ * ‖g‖ * ‖h‖ := by
   have ha (u : H) : ‖analysis u‖ ≤ ‖u‖ :=
     (analysis u).opNorm_le_bound (norm_nonneg _) fun f ↦ (norm_analysis u f).le
-  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-  intro f
-  rw [localization_apply]
-  refine ((analysis h).adjoint.le_opNorm _).trans ?_
-  rw [ContinuousLinearMap.adjoint.norm_map]
-  refine (mul_le_mul (ha h) (Lp.norm_multiplicationOperator_apply_le m (analysis g f))
-    (norm_nonneg _) (norm_nonneg _)).trans ?_
-  rw [norm_analysis]
-  exact le_of_eq (by ring)
+  rw [localization_def]
+  refine (ContinuousLinearMap.opNorm_comp_comp_le _ _ _).trans ?_
+  rw [ContinuousLinearMap.adjoint.norm_map, mul_rotate]
+  gcongr
+  · exact Lp.norm_multiplicationOperator_le m
+  · exact ha g
+  · exact ha h
 
 @[simp] theorem localization_zero_mask (g h : H) : localization g h 0 = 0 :=
   norm_le_zero_iff.mp ((norm_localization_le g h 0).trans (by simp))

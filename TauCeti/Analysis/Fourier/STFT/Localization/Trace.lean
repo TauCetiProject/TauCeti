@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Localization.Basic
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.RankOne
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
+import TauCeti.MeasureTheory.Function.L1Space.RepresentableOperator
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
@@ -46,6 +47,9 @@ local notation "M" => Lp ℂ 1 (volume : Measure (E × E))
 def localizationAtom (g h : H) (z : E × E) : S :=
   traceClassRankOne ℂ (shift z h) (shift z g)
 
+theorem localizationAtom_def (g h : H) (z : E × E) :
+    localizationAtom g h z = traceClassRankOne ℂ (shift z h) (shift z g) := (rfl)
+
 @[simp] theorem toContinuousLinearMap_localizationAtom (g h : H) (z : E × E) :
     (localizationAtom g h z).toContinuousLinearMap =
       InnerProductSpace.rankOne ℂ (shift z h) (shift z g) := by
@@ -73,13 +77,12 @@ theorem integrable_smul_localizationAtom {m : E × E → ℂ} (hm : Integrable m
 
 /-- Localization as a bounded linear map from L¹ masks into the trace class. -/
 def localizationL1 (g h : H) : M →L[ℂ] S :=
-  ((ContinuousLinearMap.lsmul ℂ ℂ (E := S)).lpPairing volume 1 ∞).flip
-    ((memLp_localizationAtom g h).toLp _)
+  representableOperatorMap ℂ ((memLp_localizationAtom g h).toLp _)
 
 /-- Any representative of the mask gives the same trace-norm integral. -/
 theorem localizationL1_eq_integral (g h : H) (m : M) {a : E × E → ℂ} (ha : ⇑m =ᵐ[volume] a) :
     localizationL1 g h m = ∫ z, a z • localizationAtom g h z := by
-  rw [localizationL1, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lpPairing_eq_integral]
+  rw [localizationL1, representableOperatorMap_apply]
   apply integral_congr_ae
   filter_upwards [ha, (memLp_localizationAtom g h).coeFn_toLp] with z hz hr
   simp [hz, hr]
@@ -105,9 +108,10 @@ theorem norm_localizationL1_le (g h : H) (m : M) :
   exact norm_le_zero_iff.mp ((norm_localizationL1_le g 0 m).trans (by simp))
 
 /-- The trace only sees the pairing of the two windows and the integral of the mask. -/
-theorem trace_localizationL1 (g h : H) (m : M) :
-    traceClassTraceCLM ℂ H (localizationL1 g h m) = ⟪g, h⟫_ℂ * ∫ z, m z := by
-  rw [localizationL1_apply, ← (traceClassTraceCLM ℂ H).integral_comp_comm
+@[simp] theorem trace_localizationL1 (g h : H) (m : M) :
+    (localizationL1 g h m).toContinuousLinearMap.trace = ⟪g, h⟫_ℂ * ∫ z, m z := by
+  rw [← traceClassTraceCLM_apply, localizationL1_apply,
+    ← (traceClassTraceCLM ℂ H).integral_comp_comm
     (integrable_smul_localizationAtom (L1.integrable_coeFn m) g h)]
   simp only [map_smul, traceClassTraceCLM_apply, toContinuousLinearMap_localizationAtom,
     ContinuousLinearMap.trace_rankOne, LinearIsometry.inner_map_map, smul_eq_mul,

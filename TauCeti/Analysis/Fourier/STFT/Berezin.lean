@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Localization.Basic
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
@@ -38,10 +40,7 @@ local notation "H" => Lp ℂ 2 (volume : Measure E)
 
 private theorem norm_inner_shift_le (u : H) (T : H →L[ℂ] H) (z : E × E) :
     ‖⟪shift z u, T (shift z u)⟫_ℂ‖ ≤ ‖u‖ ^ 2 * ‖T‖ := by
-  refine (norm_inner_le_norm _ _).trans ?_
-  refine (mul_le_mul_of_nonneg_left (T.le_opNorm _) (norm_nonneg _)).trans ?_
-  rw [LinearIsometry.norm_map]
-  exact le_of_eq (by ring)
+  simpa using ContinuousLinearMap.norm_innerPositiveLinearMap_apply_le (shift z u) T
 
 /-- The Berezin transform with testing window `u`, linear in the operator. -/
 def berezin (u : H) : (H →L[ℂ] H) →L[ℂ] (E × E →ᵇ ℂ) :=
@@ -89,16 +88,15 @@ theorem memLp_berezinKernel_top (g h u : H) : MemLp (berezinKernel g h u) ∞ :=
   rw [berezinKernel_apply, norm_mul, Complex.norm_conj]
   exact mul_le_mul (norm_stft_le g u _) (norm_stft_le h u _) (norm_nonneg _) (by positivity)
 
-local instance : (volume : Measure (E × E)).IsAddHaarMeasure := by
-  rw [Measure.volume_eq_prod]
-  infer_instance
+local instance : (volume : Measure (E × E)).IsNegInvariant :=
+  Measure.IsAddHaarMeasure.isNegInvariant_of_innerRegular volume
 
 theorem integrable_berezinKernel (g h u : H) : Integrable (berezinKernel g h u) :=
   (Measure.measurePreserving_neg (volume : Measure (E × E))).integrable_comp_of_integrable
     ((memLp_stft g u).integrable_mul (memLp_stft h u).star)
 
 /-- The kernel has mass `⟪g, h⟫` when the testing window is normalized. -/
-theorem integral_berezinKernel (g h u : H) :
+@[simp] theorem integral_berezinKernel (g h u : H) :
     ∫ v, berezinKernel g h u v = (‖u‖ : ℂ) ^ 2 * ⟪g, h⟫_ℂ := by
   rw [← integral_neg_eq_self (berezinKernel g h u) volume]
   simpa only [berezinKernel_apply, neg_neg, RCLike.inner_apply, inner_self_eq_norm_sq_to_K,
