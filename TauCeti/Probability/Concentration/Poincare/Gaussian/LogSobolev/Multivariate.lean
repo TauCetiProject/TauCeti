@@ -39,6 +39,10 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
   constant `C` is admissible iff `1 ≤ C`.
 * `TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian`:
   Gaussian concentration of Lipschitz functions about their mean.
+* `ProbabilityTheory.HasLaw.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi`:
+  the same concentration for a Lipschitz function of an array with independent standard Gaussian
+  coordinates (a `HasLaw` to `Measure.pi fun _ ↦ gaussianReal 0 1`), transported along
+  `map_pi_eq_stdGaussian`.
 * `TauCeti.Probability.logSobolevInequality_multivariateGaussian`: the Gaussian with covariance
   matrix `S` satisfies the inequality with constant the `L²` operator norm of `S`, by
   `MeasureTheory.Measure.LogSobolevInequality.map_continuousLinearMap`: the law is the image of
@@ -94,6 +98,38 @@ theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian {f : E �
       2 * Real.exp (-t ^ 2 / (2 * (K : ℝ) ^ 2)) := by
   simpa only [one_mul] using
     (logSobolevInequality_stdGaussian E).measureReal_abs_sub_integral_ge_le_of_lipschitzWith hf ht
+
+end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+/-- **Gaussian concentration for an array of independent standard Gaussians.** If `G` has
+independent standard Gaussian coordinates indexed by a finite type `ι`, then a function `F` that
+is `K`-Lipschitz for the Euclidean norm, evaluated at `G`, deviates from its mean by at least
+`t ≥ 0` with probability at most `2 exp (-t² / (2 K²))`, whatever the number of coordinates. -/
+theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi {ι Ω : Type*}
+    [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → ι → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {F : EuclideanSpace ℝ ι → ℝ}
+    {K : ℝ≥0} (hF : LipschitzWith K F) {t : ℝ} (ht : 0 ≤ t) :
+    P.real {ω | t ≤ |F (WithLp.toLp 2 (G ω)) - ∫ ω', F (WithLp.toLp 2 (G ω')) ∂P|} ≤
+      2 * Real.exp (-t ^ 2 / (2 * (K : ℝ) ^ 2)) := by
+  have hY : HasLaw (fun ω ↦ WithLp.toLp 2 (G ω)) (stdGaussian (EuclideanSpace ℝ ι)) P := by
+    rw [← map_pi_eq_stdGaussian]
+    exact HasLaw.comp ⟨by fun_prop, rfl⟩ hG
+  have hmean : ∫ ω, F (WithLp.toLp 2 (G ω)) ∂P = ∫ x, F x ∂stdGaussian (EuclideanSpace ℝ ι) :=
+    hY.integral_comp hF.continuous.aestronglyMeasurable
+  have hS : MeasurableSet
+      {x : EuclideanSpace ℝ ι | t ≤ |F x - ∫ y, F y ∂stdGaussian (EuclideanSpace ℝ ι)|} :=
+    measurableSet_le measurable_const (hF.continuous.sub continuous_const).abs.measurable
+  rw [hmean]
+  exact (hY.measureReal_eq hS).le.trans
+    (measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian _ hF ht)
+
+end ProbabilityTheory.HasLaw
+
+namespace TauCeti.Probability
 
 section multivariateGaussian
 

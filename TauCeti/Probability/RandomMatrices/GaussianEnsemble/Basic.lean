@@ -34,6 +34,11 @@ GOE (`β = 1`) or the GUE (`β = 2`). Realizations are Wigner matrices
   matrix is real-linear in the array, so `TauCeti.Probability.gaussianEnsemble_eq_sum_smul_single`
   expands it in the ensembles of the unit arrays.
 * `TauCeti.Probability.continuous_gaussianEnsemble`: it depends continuously on the array.
+* `TauCeti.Probability.norm_gaussianEnsemble_apply_sq_le`,
+  `TauCeti.Probability.frobenius_norm_gaussianEnsemble_sq_le` and
+  `TauCeti.Probability.lipschitzWith_gaussianEnsemble`: each entry has squared modulus at most
+  `(g (i, j) ² + g (j, i) ²) / n`, so the matrix is `√2 / √n`-Lipschitz in the Euclidean
+  coordinates of the array for the Frobenius norm.
 * `TauCeti.Probability.hasLaw_gaussianEnsemble`: with independent `N(0, v)` coordinates the
   ensemble has the law of `√v` times the ensemble of standard Gaussian coordinates.
 * `TauCeti.Probability.gaussianEnsemble_one_zero_zero_hasLaw` and
@@ -230,6 +235,55 @@ theorem measurable_gaussianEnsemble : Measurable (gaussianEnsemble β n) :=
   continuous_gaussianEnsemble.measurable
 
 end Linear
+
+section Norm
+
+open scoped Matrix.Norms.Frobenius
+
+variable {β n : ℕ}
+
+/-- Each entry of `gaussianEnsemble β n g` has squared modulus at most
+`(g (i, j) ² + g (j, i) ²) / n`. Equality holds on the diagonal for `β = 1`, where the entry is
+`√2 g (i, i) / √n`. For `β ≠ 1` the squared modulus is exactly half the bound, both on and off
+the diagonal: for `i < j` the entry is `(g (i, j) + I * g (j, i)) / √(2 n)`, and the entries
+below the diagonal are the complex conjugates of those above it. -/
+theorem norm_gaussianEnsemble_apply_sq_le (g : Fin n × Fin n → ℝ) (i j : Fin n) :
+    ‖gaussianEnsemble β n g i j‖ ^ 2 ≤ (g (i, j) ^ 2 + g (j, i) ^ 2) / n := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast i.pos
+  have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  -- Rewrite each of the six entry kinds by its `@[simp]` formula, then compare the numerators.
+  rcases lt_trichotomy i j with h | h | h <;> by_cases hβ : β = 1 <;>
+    simp [h, hβ, h2, hn, ← div_eq_inv_mul, div_pow, mul_pow, div_le_div_iff_of_pos_right,
+      Complex.sq_norm, Complex.normSq_apply] <;>
+    nlinarith
+
+/-- The Frobenius norm of `gaussianEnsemble β n g` is at most `√(2 / n)` times the Euclidean norm
+of the array `g`. -/
+theorem frobenius_norm_gaussianEnsemble_sq_le (g : Fin n × Fin n → ℝ) :
+    ‖gaussianEnsemble β n g‖ ^ 2 ≤ 2 / n * ∑ p, g p ^ 2 := by
+  rw [Matrix.frobenius_norm_sq_eq_sum_norm_sq]
+  calc ∑ i, ∑ j, ‖gaussianEnsemble β n g i j‖ ^ 2
+      ≤ ∑ i, ∑ j, (g (i, j) ^ 2 + g (j, i) ^ 2) / n := by
+        gcongr with i _ j _
+        exact norm_gaussianEnsemble_apply_sq_le g i j
+    _ = 2 / n * ∑ p, g p ^ 2 := by
+      simp only [← Finset.sum_div, Finset.sum_add_distrib, Fintype.sum_prod_type]
+      rw [Finset.sum_comm (f := fun i j ↦ g (j, i) ^ 2)]
+      ring
+
+/-- In the Euclidean coordinates of the array `g`, the matrix `gaussianEnsemble β n g` is
+`√2 / √n`-Lipschitz for the Frobenius norm. -/
+theorem lipschitzWith_gaussianEnsemble (β n : ℕ) :
+    LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n)
+      (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦ gaussianEnsemble β n x.ofLp) := by
+  refine lipschitzWith_iff_norm_sub_le.mpr fun x y ↦ le_of_sq_le_sq ?_ (by positivity)
+  rw [← gaussianEnsemble_sub, ← WithLp.ofLp_sub]
+  refine (frobenius_norm_gaussianEnsemble_sq_le _).trans_eq ?_
+  push_cast
+  rw [mul_pow, div_pow, Real.sq_sqrt zero_le_two, Real.sq_sqrt (Nat.cast_nonneg n),
+    EuclideanSpace.real_norm_sq_eq]
+
+end Norm
 
 /-- **The law of a Gaussian ensemble with independent `N(0, v)` coordinates.** If the coordinates
 `g (i, j)` are independent with law `N(0, v)`, the ensemble has the law of `√v` times the ensemble

@@ -38,6 +38,8 @@ kernel masses of the vertical sections.
   its input back along `f` pushes the composition-product forward along `Prod.map id g`.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
   composition-product to `s ×ˢ univ`.
+* `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
+  `μ {a}` times the row `κ a` on the fibre over `a`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
@@ -184,6 +186,13 @@ theorem compProd_restrict_left (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
   · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
   rw [compProd, compProd, ← Kernel.restrict_const hs, ← Kernel.restrict_apply _ (hs.prod .univ),
     Kernel.compProd_restrict_left]
+
+/-- Restricting the base of a composition-product to a point `a` leaves the row `κ a` on the fibre
+over `a`, weighted by the mass `μ {a}`. -/
+theorem restrict_singleton_compProd (μ : Measure W) (a : W)
+    (κ : Kernel W Z) [IsSFiniteKernel κ] :
+    μ.restrict {a} ⊗ₘ κ = μ {a} • (κ a).map (Prod.mk a) := by
+  rw [restrict_singleton, compProd_smul_left, dirac_compProd]
 
 /-- Restricting a composition-product `μ ⊗ₘ κ` to a measurable set `A` and projecting onto the
 first coordinate weights the base measure `μ` by the kernel masses of the sections of `A`.

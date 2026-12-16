@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Rat
 public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.DoubleCoset.Mass
+public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.Algebra.Module.Rat
 import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -667,6 +668,26 @@ theorem classIntegral_finsetSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] {
     doubleCosetClassSum_finsetSum, Finset.smul_sum]
   exact Finset.sum_congr rfl fun a ha ↦
     (classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum (hl a ha) hJK (hJf a ha)).symm
+
+/-- **Jointly invariant class integrals at a free level.** Let `Γ \ G / K` be finite and the level
+`K` free: every stabilizer `Γ ∩ g K g⁻¹` is trivial. Let each `f a`, `a ∈ s`, be left invariant
+under `Γ` and fixed by right translation by a subgroup of finite index in `K`, and let the sum
+`∑ a ∈ s, f a` be right invariant under `K`. Then the sum of the class integrals `I_{Γ, K}(f a)` is
+the unweighted sum, over the classes `q` in `Γ \ G / K`, of `∑ a ∈ s, f a` at the chosen
+representative `c q`. -/
+theorem sum_classIntegral_eq_finsum [Finite (DoubleCoset.Quotient (Γ : Set G) K)]
+    (hfree : ∀ g, mackeySubgroup g K Γ = ⊥) {α : Type*}
+    (s : Finset α) {f : α → G → W} (hl : ∀ a ∈ s, ∀ γ ∈ Γ, ∀ g, f a (γ * g) = f a g)
+    (hf : ∀ a ∈ s, (rightTranslationStabilizer (f a)).IsFiniteRelIndex K)
+    (hr : ∀ k ∈ K, ∀ g, ∑ a ∈ s, f a (g * k) = ∑ a ∈ s, f a g)
+    (c : DoubleCoset.Quotient (Γ : Set G) K → G) (hc : ∀ q, DoubleCoset.mk Γ K (c q) = q) :
+    ∑ a ∈ s, classIntegral Γ K (f a) = ∑ᶠ q, ∑ a ∈ s, f a (c q) := by
+  have hr_sum : ∀ k ∈ K, ∀ g, (∑ a ∈ s, f a) (g * k) = (∑ a ∈ s, f a) g := fun k hk g ↦ by
+    simpa only [Finset.sum_apply] using hr k hk g
+  rw [← classIntegral_finsetSum s hl hf,
+    classIntegral_eq_doubleCosetClassSum fun k hk ↦ mem_rightTranslationStabilizer.2 (hr_sum k hk),
+    doubleCosetClassSum_eq_finsum (finsetSum_apply_mul_left hl) hr_sum c hc]
+  simp only [hfree, Nat.card_unique, Nat.cast_one, inv_one, one_smul, Finset.sum_apply]
 
 variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 
