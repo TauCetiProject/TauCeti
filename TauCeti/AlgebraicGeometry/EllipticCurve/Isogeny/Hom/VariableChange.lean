@@ -28,9 +28,9 @@ The direction matters here. For `C • W = W'` the isogeny goes from `W` to `W'`
 
 public section
 
-open WeierstrassCurve WeierstrassCurve.Affine
+open TauCeti.Isogeny WeierstrassCurve.Affine
 
-namespace TauCeti.Isogeny.Hom
+namespace WeierstrassCurve.VariableChange
 
 variable {F : Type*} [Field F] [DecidableEq F] {W W' : WeierstrassCurve F}
 
@@ -40,7 +40,7 @@ the resulting point transported along the equality of target models. -/
 theorem pointMap_ofIsogeny_variableChangeIsogeny [W.IsElliptic]
     (C : VariableChange F) (h : C • W = W') (P : W.toAffine.Point) :
     letI : W'.IsElliptic := h ▸ (inferInstance : (C • W).IsElliptic)
-    (ofIsogeny (variableChangeIsogeny C h)).pointMap P =
+    (Hom.ofIsogeny (variableChangeIsogeny C h)).pointMap P =
       AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point) h
         ((Point.addEquivVariableChange W C).symm P) := by
   subst W'
@@ -53,7 +53,7 @@ theorem pointMap_ofIsogeny_variableChangeIsogeny [W.IsElliptic]
   have he := translation_comp_fieldPullback_variableChangeIsogeny C
     (Point.equivBaseChangeSelf W P)
   rw [hP] at he
-  refine pointMap_ofIsogeny_of_isEquiv _ (Valuation.isEquiv_iff_val_lt_one.mpr ?_)
+  refine Hom.pointMap_ofIsogeny_of_isEquiv _ (Valuation.isEquiv_iff_val_lt_one.mpr ?_)
   intro g
   have hg := AlgHom.congr_fun he g
   simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] at hg
@@ -63,4 +63,4 @@ theorem pointMap_ofIsogeny_variableChangeIsogeny [W.IsElliptic]
   exact Valuation.isEquiv_iff_val_lt_one.mp
     (variableChangeIsogeny C (W₁ := W) rfl).isEquiv_comap_infinityPlace
 
-end TauCeti.Isogeny.Hom
+end WeierstrassCurve.VariableChange

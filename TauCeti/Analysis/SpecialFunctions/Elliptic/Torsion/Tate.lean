@@ -107,7 +107,7 @@ theorem weilPairing_complexTateTorsionFrame (x y : Fin 2 → ZMod N) :
     (τ.complexTateVariableChange_smul_weierstrassCurve hq)
   have h (u : Fin 2 → ZMod N) : (Hom.ofIsogeny φ).pointMap
       ((τ.periodPair.torsionEquivCoordinates N).symm u) = τ.complexTateTorsionFrame hq N u := by
-    rw [Hom.pointMap_ofIsogeny_variableChangeIsogeny, coe_complexTateTorsionFrame]
+    rw [VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, coe_complexTateTorsionFrame]
   simpa only [φ, degree_variableChangeIsogeny, one_smul] using
     φ.weilPairing_eq_degree_nsmul_weilPairing N (NeZero.ne _) (h x) (h y)
 

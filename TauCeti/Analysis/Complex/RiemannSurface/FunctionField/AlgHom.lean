@@ -98,7 +98,7 @@ private theorem map_inv_sub_algebraMap_apply_eq_infty {g : MeromorphicFunction Y
 which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. A value `c`
 of `g` is recognized by the pole of `(g - c)⁻¹`, which `σ` carries to the pole of
 `(σ g - c)⁻¹`. -/
-private theorem apply_eq_of_integers_place_eq {x : X} {y : Y}
+theorem apply_eq_of_integers_place_eq {x : X} {y : Y}
     (h : (place y).integers = (place x).integers.comap σ.toRingHom) (g : MeromorphicFunction Y) :
     g y = σ g x := by
   have hinf : ∀ g : MeromorphicFunction Y, g y = ∞ ↔ σ g x = ∞ := fun g ↦ by

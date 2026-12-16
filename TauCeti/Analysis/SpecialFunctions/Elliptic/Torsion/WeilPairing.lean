@@ -83,13 +83,13 @@ theorem exists_principal_eq_weilPairingDivisor_of_period (l : L.lattice) :
   simp only [Subtype.val_inj, Equiv.apply_eq_iff_eq, natCast_zsmul, ← weierstrassPoint_nsmul,
     nsmul_eq_mul, weierstrassPoint_eq_zero_iff, weierstrassPoint_eq_weierstrassPoint_iff]
 
-/-- **The Weil pairing in periods.** For `S = P(m / N)` and `T = P(l / N)`, the value of
-`e_N(S, T)` is the exponential of the alternating quasi-period form divided by `N`. -/
-theorem weilPairing_torsionEquivLatticeQuotient_symm_mk (m l : L.lattice) :
+/-- The multiplier for translation by `m / N` of the Weil pairing function for `l / N`
+is the algebraic Weil pairing of the corresponding division points. -/
+private theorem weilPairing_eq_of_weilPairingFunction_add_div (m l : L.lattice) (u : ℂ)
+    (hu : ∀ z : ℂ, L.weilPairingFunction N l (z + m / N) = u * L.weilPairingFunction N l z) :
     (((weilPairing L.weierstrassCurve N (NeZero.ne _)
       ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk m))
-      ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk l))).toMul : ℂˣ) : ℂ) =
-      cexp ((L.quasiPeriod l * m - L.quasiPeriod m * l) / N) := by
+      ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk l))).toMul : ℂˣ) : ℂ) = u := by
   obtain ⟨g, hg, hdiv⟩ := L.exists_principal_eq_weilPairingDivisor_of_period N l
   rw [← coe_torsionEquivLatticeQuotient_symm_mk] at hdiv
   apply (algebraMap ℂ L.weierstrassCurve.toAffine.FunctionField).injective
@@ -100,8 +100,16 @@ theorem weilPairing_torsionEquivLatticeQuotient_symm_mk (m l : L.lattice) :
     IsEllipticFunction.translateAlgEquiv_toMeromorphicFunction,
     ← IsEllipticFunction.toMeromorphicFunction_const,
     ← IsEllipticFunction.toMeromorphicFunction_mul]
-  exact IsEllipticFunction.toMeromorphicFunction_congr _ _
-    (Filter.Eventually.of_forall fun z ↦ L.weilPairingFunction_add_div N l m z)
+  exact IsEllipticFunction.toMeromorphicFunction_congr _ _ (Filter.Eventually.of_forall hu)
+
+/-- **The Weil pairing in periods.** For `S = P(m / N)` and `T = P(l / N)`, the value of
+`e_N(S, T)` is the exponential of the alternating quasi-period form divided by `N`. -/
+theorem weilPairing_torsionEquivLatticeQuotient_symm_mk (m l : L.lattice) :
+    (((weilPairing L.weierstrassCurve N (NeZero.ne _)
+      ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk m))
+      ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk l))).toMul : ℂˣ) : ℂ) =
+      cexp ((L.quasiPeriod l * m - L.quasiPeriod m * l) / N) :=
+  L.weilPairing_eq_of_weilPairingFunction_add_div N m l _ (L.weilPairingFunction_add_div N l m)
 
 end PeriodPair
 
@@ -116,15 +124,10 @@ theorem weilPairing_periodPair (a b c d : ℤ) :
       ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
       ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
       cexp (2 * π * I * (a * d - b * c) / N) := by
-  have h : (τ.periodPair.ω₂ / τ.periodPair.ω₁).im < 0 := by
-    simpa [one_div, inv_neg] using τ.im_inv_neg_coe_pos
-  simp only [PeriodPair.torsionEquivCoordinates_symm_intCast,
-    PeriodPair.weilPairing_torsionEquivLatticeQuotient_symm_mk]
-  rw [τ.periodPair.quasiPeriod_mul_sub_quasiPeriod_mul _ _ (a := c) (b := d) (c := a) (d := b)
-      (by simp [zsmul_eq_mul]) (by simp [zsmul_eq_mul]),
-    τ.periodPair.quasiPeriod_legendre_of_im_neg h]
-  congr 1
-  ring
+  simp only [PeriodPair.torsionEquivCoordinates_symm_intCast]
+  apply PeriodPair.weilPairing_eq_of_weilPairingFunction_add_div
+  exact τ.weilPairingFunction_periodPair_add_div N _ _ (by simp [zsmul_eq_mul])
+    (by simp [zsmul_eq_mul])
 
 /-- **The standard torsion frame** `(τ / N, 1 / N)` has Weil pairing `exp(2π i / N)`. -/
 @[simp]
