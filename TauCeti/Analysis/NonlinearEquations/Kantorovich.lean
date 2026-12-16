@@ -121,6 +121,16 @@ theorem kantorovich_factorization (hL : L ≠ 0) (h : 2 * b * L ≤ 1) (t : ℝ)
   field_simp
   linarith only [hs]
 
+/-- The quadratic majorant vanishes at the Kantorovich radius when `L ≠ 0` and `2 b L ≤ 1`. -/
+theorem majorant_kantorovichRadius_eq_zero (hL : L ≠ 0) (h : 2 * b * L ≤ 1) :
+    L / 2 * kantorovichRadius L b ^ 2 - kantorovichRadius L b + b = 0 := by
+  rw [kantorovich_factorization hL h, sub_self, mul_zero, zero_mul]
+
+/-- The quadratic majorant vanishes at the outer radius when `L ≠ 0` and `2 b L ≤ 1`. -/
+theorem majorant_kantorovichOuterRadius_eq_zero (hL : L ≠ 0) (h : 2 * b * L ≤ 1) :
+    L / 2 * kantorovichOuterRadius L b ^ 2 - kantorovichOuterRadius L b + b = 0 := by
+  rw [kantorovich_factorization hL h, sub_self, mul_zero]
+
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
   {f : E → F} {f' : E → E →L[ℝ] F}
@@ -295,8 +305,7 @@ private theorem kantorovich_rates (hb0 : b ≠ 0) (hbL : 2 * b * L ≤ 1) :
     exact lt_of_le_of_ne (nonneg_of_mul_nonneg_left
       ((norm_nonneg _).trans (hLip x hx y hy)) (norm_sub_pos_iff.mpr hne)) hL0.symm
   have ha : 0 ≤ 1 - L * r := by simp [r, Real.sqrt_nonneg]
-  have hroot := kantorovich_factorization hL0 hbL r
-  rw [sub_self, mul_zero, zero_mul] at hroot
+  have hroot := majorant_kantorovichRadius_eq_zero hL0 hbL
   obtain ⟨hmem, xStar, hstar, hf0, ht, hu, hd⟩ :=
     kantorovich_convergence hf hfc hA hLip hL ha le_rfl hball hr (by linarith only [hb, hroot])
   refine ⟨hmem, xStar, hstar, hf0, ht, hu, fun k ↦ ?_⟩
