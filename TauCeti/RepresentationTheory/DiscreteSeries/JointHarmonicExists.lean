@@ -229,14 +229,6 @@ private theorem units_eq_of_decide_eq {u : ℤˣ} {b : Bool} (h : decide (u = 1)
       · exact h1
     simp [hu, hb2]
 
-/-- The product of a sign with the absolute value of an integer is the integer. -/
-private theorem natAbs_mul_sign (w : ℤ) : (w.natAbs : ℤ) * w.sign = w := by
-  have e : (w.natAbs : ℤ) = |w| := by simp
-  rcases lt_trichotomy w 0 with h | h | h
-  · rw [e, abs_of_neg h, Int.sign_eq_neg_one_of_neg h]; ring
-  · rw [h]; simp
-  · rw [e, abs_of_pos h, Int.sign_eq_one_of_pos h, mul_one]
-
 omit [DecidableEq I] [DecidableEq I'] in
 /-- The gap `500 (n + n')³` of a matching dominates the difference of the numbers of rows
 and columns. -/
@@ -712,7 +704,7 @@ private theorem sum_layerRows_eq
       (if w.1 = w.2 then (1 : ℂ) else -1) else 0)
   · rw [Finset.sum_product]
   · rw [Finset.sum_congr rfl (fun k _ ↦ hstep k), hsum, ← Int.cast_natCast, ← Int.cast_mul,
-      natAbs_mul_sign]
+      mul_comm, Int.sign_mul_natAbs]
 
 omit [DecidableEq I] in
 /-- **The column layer sum.** Summing the signed layer contributions of a column `c`
@@ -833,7 +825,7 @@ private theorem sum_layerCols_eq
       (if w.1 = w.2 then (1 : ℂ) else -1) else 0)
   · rw [Finset.sum_product]
   · rw [Finset.sum_congr rfl (fun k _ ↦ hstep k), hsum, ← Int.cast_natCast, ← Int.cast_mul,
-      natAbs_mul_sign]
+      mul_comm, Int.sign_mul_natAbs]
 
 
 /-- **The product of the layer minors is `K`-highest for the rows**, of the weight of
