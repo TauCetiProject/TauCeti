@@ -55,7 +55,7 @@ base, once one exists, are exactly the charts obtained from one of them in this 
 * `Manifold.IsSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle` and
   `Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle`: translating
   the angles by a closed gauge preserves local invertibility and the pullback of the canonical
-  form. These results only require a submersion.
+  form. For a submersion `π`, the gauge need only be smooth and closed on the image of `π`.
 * `IsLagrangianTorusFibration.injective_translateAngles_of_actionAngle`: translating the angles
   of a global chart preserves injectivity.
 * `IsLagrangianTorusFibration.exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle`:
@@ -110,19 +110,19 @@ section Translation
 variable (hπ : Manifold.IsSubmersion I J ∞ π)
   (hΦm : ContMDiff I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
     𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ)
+  (hG : ContMDiffOn J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ G (range π))
+  (hGs : ∀ b ∈ range π, ∀ v w,
+    mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b v ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b w =
+      mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b w ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v)
 
 omit [T2Space M] [IsManifold J ∞ B] [T2Space B]
-include hπ hΦa
+include hπ hΦa hG hGs
 
 omit [IsManifold I ∞ M] in
 include hΦm in
-/-- A gauge `G` closed in the actions `a` on the base gives, on `M`, a gauge `G ∘ π` closed in the
-actions `I ∘ Φ = a ∘ π`. -/
+/-- A gauge `G` closed in the actions `a` on the image of `π` gives a gauge `G ∘ π` closed in
+the actions `I ∘ Φ = a ∘ π` on `M`. -/
 private theorem mfderiv_comp_dotProduct_comm_of_actionAngle
-    (hG : ContMDiff J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ G)
-    (hGs : ∀ b v w, mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b v ⬝ᵥ
-        mfderiv J 𝓘(ℝ, ι → ℝ) a b w =
-      mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b w ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v)
     (y : M) (v w : TangentSpace I y) :
     mfderiv I (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G ∘ π) y v ⬝ᵥ
         mfderiv I 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y w =
@@ -132,46 +132,41 @@ private theorem mfderiv_comp_dotProduct_comm_of_actionAngle
     rw [← (hπ.isSubmersionAt y).mdifferentiableAt_comp_iff (by simp),
       show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm]
     exact ((contMDiff_torusActions (ι := ι) p).comp hΦm).mdifferentiableAt (by simp)
-  have hGy := (hG (π y)).mdifferentiableAt (n := ∞) (by simp)
+  have hy := hπ.isOpenMap.isOpen_range.mem_nhds (mem_range_self y)
+  have hGy := (hG.contMDiffAt hy).mdifferentiableAt (by simp)
   have hdπ := (hπ.contMDiff y).mdifferentiableAt (n := ∞) (by simp)
   rw [show torusActions p ∘ Φ = a ∘ π from funext hΦa, mfderiv_comp_apply y hGy hdπ,
     mfderiv_comp_apply y hGy hdπ, mfderiv_comp_apply y ha hdπ, mfderiv_comp_apply y ha hdπ]
-  exact hGs (π y) _ _
+  exact hGs (π y) (mem_range_self y) _ _
 
 include hΦ in
 /-- **Translating the angles by a closed gauge gives a local diffeomorphism.** If `G : B → Tⁿ` is
-smooth and closed in the actions `a` of action–angle coordinates `Φ`, then `x ↦ T(G(π x), Φ x)` is
-a local diffeomorphism. -/
-theorem _root_.Manifold.IsSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle
-    (hG : ContMDiff J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ G)
-    (hGs : ∀ b v w, mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b v ⬝ᵥ
-        mfderiv J 𝓘(ℝ, ι → ℝ) a b w =
-      mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b w ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v) :
+smooth and closed in the actions `a` on the image of `π`, then `x ↦ T(G(π x), Φ x)` is a local
+diffeomorphism. -/
+theorem _root_.Manifold.IsSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle :
     IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞
       (fun x ↦ translateAngles p (G (π x)) (Φ x)) := by
   intro x
   have : FiniteDimensional ℝ E :=
     ((hΦ x).mfderivToContinuousLinearEquiv (by simp)).symm.toLinearEquiv.finiteDimensional
-  exact isLocalDiffeomorph_translateAngles p (hG.comp hπ.contMDiff) hΦ
+  exact isLocalDiffeomorph_translateAngles p (hG.comp_contMDiff hπ.contMDiff mem_range_self) hΦ
     (mfderiv_comp_dotProduct_comm_of_actionAngle p hΦa hπ hΦ.contMDiff hG hGs) x
 
 include hΦm in
 /-- **Translating the angles by a closed gauge preserves the pullback of the canonical form.**
-If the actions of a smooth map `Φ` descend along `π`, then translating by a gauge closed in those
-actions leaves `Φ^* ω` unchanged. -/
-theorem _root_.Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle
-    (hG : ContMDiff J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ G)
-    (hGs : ∀ b v w, mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b v ⬝ᵥ
-        mfderiv J 𝓘(ℝ, ι → ℝ) a b w =
-      mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b w ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v) :
+If the actions of a smooth map `Φ` descend along `π`, then translating by a gauge smooth and
+closed in those actions on the image of `π` leaves `Φ^* ω` unchanged. -/
+theorem _root_.Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle :
     SmoothForm.mpullback (fun x ↦ translateAngles p (G (π x)) (Φ x))
-        ((contMDiff_translateAngles p).comp ((hG.comp hπ.contMDiff).prodMk hΦm))
+        ((contMDiff_translateAngles p).comp
+          ((hG.comp_contMDiff hπ.contMDiff mem_range_self).prodMk hΦm))
         (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
           (ι → AddCircle p)) =
       SmoothForm.mpullback Φ hΦm
         (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
           (ι → AddCircle p)) :=
-  (mpullback_translateAngles_symplecticForm_eq_iff p (hG.comp hπ.contMDiff) hΦm).2
+  (mpullback_translateAngles_symplecticForm_eq_iff p
+    (hG.comp_contMDiff hπ.contMDiff mem_range_self) hΦm).2
     (mfderiv_comp_dotProduct_comm_of_actionAngle p hΦa hπ hΦm hG hGs)
 
 end Translation
@@ -185,8 +180,7 @@ theorem injective_translateAngles_of_actionAngle (hΦi : Injective Φ) :
   intro x x' hxx'
   have hπ : π x = π x' := h.injective_of_actionAngle p hΦ hΦσ hΦa hΦi <| by
     simpa only [torusActions_translateAngles, hΦa] using congrArg (torusActions p) hxx'
-  simp only [hπ] at hxx'
-  exact hΦi (translateAngles_injective p _ hxx')
+  exact injOn_translateAngles_of_injOn p G (f := π) (b := π x') hΦi.injOn hπ rfl hxx'
 
 /-! ### Integral affine changes and angle gauges together -/
 
@@ -260,18 +254,17 @@ theorem exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle
     rw [Function.comp_apply, torusActions_integralAffineDiffeomorph_inverseTranspose, hΦa]
   -- Then translate its angles by the closed gauge `g ∘ π`.
   refine ⟨fun x ↦ translateAngles p (fun i ↦ (g (π x) i : AddCircle p)) ((Ψ ∘ Φ) x),
-    h.isSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle p hΨΦ hΨΦa hg hgs,
-    fun b x hx y hy hxy ↦ ?_,
+    h.isSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle p hΨΦ hΨΦa
+      hg.contMDiffOn (fun b _ ↦ hgs b),
+    fun b ↦ injOn_translateAngles_of_injOn p (fun b i ↦ (g b i : AddCircle p))
+      (Ψ.injective.comp_injOn (hΦi b)),
     fun hi ↦ h.injective_translateAngles_of_actionAngle p (Φ := Ψ ∘ Φ)
       (G := fun b i ↦ (g b i : AddCircle p)) (a := fun b ↦ (P : Matrix ι ι ℤ).map (↑) *ᵥ a b + b₀)
       hΨΦ hΨΦσ hΨΦa (Ψ.injective.comp hi),
     (h.isSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle p hΨΦa
-      hΨΦ.contMDiff hg hgs).trans hΨΦσ,
+      hΨΦ.contMDiff hg.contMDiffOn (fun b _ ↦ hgs b)).trans hΨΦσ,
     fun y ↦ by rw [torusActions_translateAngles]; exact hΨΦa y, fun x θ hx ↦ ?_⟩
-  · -- On a single fibre both angles undergo the same translation.
-    simp only [show π x = b from hx, show π y = b from hy] at hxy
-    exact Ψ.injective.comp_injOn (hΦi b) hx hy (translateAngles_injective p _ hxy)
-  · simp only [Ψ, Function.comp_apply, hx,
-      integralAffineDiffeomorph_inverseTranspose_actionAngleCover, translateAngles_actionAngleCover]
+  simp only [Ψ, Function.comp_apply, hx,
+    integralAffineDiffeomorph_inverseTranspose_actionAngleCover, translateAngles_actionAngleCover]
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

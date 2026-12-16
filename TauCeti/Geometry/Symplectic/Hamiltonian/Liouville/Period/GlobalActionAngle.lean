@@ -56,8 +56,8 @@ and global action–angle coordinates moreover force
   (`IsLagrangianTorusFibration.injective_of_actionAngle`).
 
 The differential of the actions is invertible even for a surjective Lagrangian fibration with
-noncompact fibres. If `B` is compact and both `B` and `ι` are nonempty, no such chart exists. The
-range of `a` would be both open and compact in `ℝ^ι`
+noncompact fibres. If `B` is compact and both `B` and `ι` are nonempty, the actions of even a
+continuous open map cannot descend to `B`. The range of `a` would be both open and compact in `ℝ^ι`
 (`Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace`).
 
 Together these are **Duistermaat's criterion**: for a local diffeomorphism `a`, there are
@@ -119,8 +119,8 @@ closedness of the gauge.
 * `Manifold.IsSubmersion.contMDiff_of_actionAngle`: smooth actions descend to the base.
 * `IsLagrangianFibration.bijective_mfderiv_of_actionAngle`: the differential of the actions is
   invertible on the image of the fibration.
-* `Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace`: a compact nonempty base
-  admits no action–angle coordinates with a nonempty set of actions.
+* `Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace`: over a compact nonempty
+  base, even a continuous open map cannot have a nonempty family of actions on the base.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`:
 
@@ -206,21 +206,19 @@ theorem _root_.TauCeti.CotangentBundle.isOpenMap_of_actionAngle (hπ : Continuou
 
 omit [I.Boundaryless] [IsManifold I ∞ M] in
 /-- **No action–angle coordinates over a compact base.** For a quotient map onto a nonempty
-compact base, the actions of a local diffeomorphism cannot descend to the base if there is at
+compact base, the actions of a continuous open map cannot descend to the base if there is at
 least one action. Their range would be both open and compact in a positive-dimensional vector
 space. This applies in particular to every surjective submersion with boundaryless source. -/
 theorem _root_.Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace [CompactSpace B]
     [Nonempty B] [Nonempty ι] (hπ : Topology.IsQuotientMap π) :
     ¬ ∃ (a : B → ι → ℝ)
-      (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
-      (_ : IsLocalDiffeomorph I
-        ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
-      ∀ y, torusActions p (Φ y) = a (π y) := by
-  rintro ⟨a, Φ, hΦ, hΦa⟩
+      (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)),
+      Continuous Φ ∧ IsOpenMap Φ ∧ ∀ y, torusActions p (Φ y) = a (π y) := by
+  rintro ⟨a, Φ, hΦc, hΦo, hΦa⟩
   have ha : Continuous a := by
     rw [hπ.continuous_iff, show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm]
-    exact (contMDiff_torusActions (ι := ι) p).continuous.comp hΦ.contMDiff.continuous
-  have hopen := isOpenMap_of_actionAngle p hΦa hπ.continuous hπ.surjective hΦ.isOpenMap
+    exact (contMDiff_torusActions (ι := ι) p).continuous.comp hΦc
+  have hopen := isOpenMap_of_actionAngle p hΦa hπ.continuous hπ.surjective hΦo
   have hc := isCompact_range ha
   exact hc.ne_univ (IsClopen.eq_univ ⟨hc.isClosed, hopen.isOpen_range⟩ (range_nonempty a))
 

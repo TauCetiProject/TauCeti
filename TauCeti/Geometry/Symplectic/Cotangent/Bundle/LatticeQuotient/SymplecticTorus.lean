@@ -475,7 +475,9 @@ theorem not_exists_actionAngle_torusSymplecticForm [DecidableEq ι] [Nonempty ι
         ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
       ∀ x, torusActions q (Φ x) = a fun j ↦ x (.inr j) := by
   have h := isLagrangianTorusFibration_torusSymplecticForm (ι := ι) p
-  exact (h.isSubmersion.isOpenMap.isQuotientMap h.contMDiff.continuous h.surjective)
-    |>.not_exists_actionAngle_of_compactSpace q
+  have hπ := h.isSubmersion.isOpenMap.isQuotientMap h.contMDiff.continuous h.surjective
+  rintro ⟨a, Φ, hΦ, hΦa⟩
+  exact hπ.not_exists_actionAngle_of_compactSpace q
+    ⟨a, Φ, hΦ.contMDiff.continuous, hΦ.isOpenMap, hΦa⟩
 
 end TauCeti
