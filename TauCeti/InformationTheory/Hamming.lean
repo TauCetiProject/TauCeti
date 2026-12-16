@@ -443,9 +443,8 @@ theorem prod_ite_eq_pow_mul_pow_hammingDist {M : Type*} {β : ι → Type*} [Fin
     ∏ i, (if x i = y i then a else b) =
       a ^ (Fintype.card ι - hammingDist x y) * b ^ hammingDist x y := by
   have h := card_filter_eq_add_hammingDist x y
-  have hne : #{i | ¬ x i = y i} = hammingDist x y := by
-    apply Nat.add_left_cancel (n := #{i | x i = y i})
-    rw [card_filter_add_card_filter_not, card_univ, h]
+  -- The second filter in `prod_ite` counts disagreements by definition.
+  have hne : #{i | ¬ x i = y i} = hammingDist x y := rfl
   simp only [prod_ite, prod_const, Nat.eq_sub_of_add_eq h, hne]
 
 /-- A product over the coordinates which takes the value `a` at the zero coordinates of a word

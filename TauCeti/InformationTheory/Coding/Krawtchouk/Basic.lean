@@ -24,11 +24,11 @@ the normalized version has rational coefficients.
 
 `TauCeti.krawtchouk_hammingDist_eq_sum` expresses `krawtchouk q n k (hammingDist x y)` as a
 sum over `k`-subsets of coordinates. Each product has a factor `q - 1` for each agreement
-and `-1` for each disagreement in the subset. `Coding/Bounds/Delsarte.lean` uses this
+and `-1` for each disagreement in the subset. `Coding/Krawtchouk/Kernel.lean` uses this
 expansion to prove that the Krawtchouk kernel is positive semidefinite. On words over
 `q ≥ 2` letters and for `k ≤ n`, this is the entry formula for the degree-`k` Hamming
-scheme idempotent scaled by `q ^ n`; see C. Godsil, *Association Schemes* (2010), §4.4,
-pp. 38–39, for the symmetric power construction.
+scheme idempotent scaled by `q ^ n`; see C. Godsil, *Generalized Hamming Schemes*
+(arXiv:1011.1044), §4, equation (4.2), for the projection decomposition.
 
 ## References
 
