@@ -51,6 +51,8 @@ one-sided inverse has that inverse on both sides.
   inverse with precomposition by `f` and by `g` respectively.
 * `MeasureTheory.Lp.compMeasurePreserving_congr`: precomposition depends only on the almost
   everywhere class of the map.
+* `MeasureTheory.Lp.compMeasurePreserving_smul`: precomposition commutes with scalar
+  multiplication.
 * `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_eq_refl`,
   `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_trans` and
   `MeasureTheory.Lp.compMeasurePreservingₗᵢEquiv_symm`: the identity, composition and inverse laws,
@@ -124,6 +126,16 @@ theorem ae_compMeasurePreserving_eq_zero_iff (hf : MeasurePreserving f μ μb) {
   refine Filter.eventually_congr ?_
   filter_upwards [coeFn_compMeasurePreserving u hf] with x hx
   rw [hx, Function.comp_apply]
+
+/-- Precomposition by a measure-preserving map commutes with scalar multiplication on `Lp`: the
+`MeasureTheory.Lp.compMeasurePreserving` form of `map_smul` for Mathlib's linear map
+`MeasureTheory.Lp.compMeasurePreservingₗ`, whose underlying function is that additive map by
+definition. -/
+@[simp]
+theorem compMeasurePreserving_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    (hf : MeasurePreserving f μ μb) (c : 𝕜) (g : Lp E p μb) :
+    compMeasurePreserving f hf (c • g) = c • compMeasurePreserving f hf g :=
+  map_smul (compMeasurePreservingₗ 𝕜 f hf) c g
 
 variable (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [Fact (1 ≤ p)]
 

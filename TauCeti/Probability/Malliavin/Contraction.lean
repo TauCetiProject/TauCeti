@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
 public import TauCeti.Probability.Malliavin.Kernel
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.HilbertSchmidt
 
 /-!
@@ -250,16 +251,9 @@ theorem contraction_add_left [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
 theorem contraction_smul_left [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) (a : ℝ)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     contraction μ r (a • f) g = a • contraction μ r f g := by
-  have eN := measurePreserving_append_kernelMeasure μ
-    (by omega : p + q - 2 * r = (p - r) + (q - r))
-  have eP := measurePreserving_append_kernelMeasure μ (by omega : p = (p - r) + r)
-  have hN : Lp.compMeasurePreserving _ eN (a • contraction μ r f g) =
-      a • Lp.compMeasurePreserving _ eN (contraction μ r f g) :=
-    map_smul (Lp.compMeasurePreservingₗ ℝ _ eN) a _
-  have hP : Lp.compMeasurePreserving _ eP (a • f) = a • Lp.compMeasurePreserving _ eP f :=
-    map_smul (Lp.compMeasurePreservingₗ ℝ _ eP) a f
-  refine (Lp.isometry_compMeasurePreserving eN).injective ?_
-  rw [hN, compMeasurePreserving_contraction hr, compMeasurePreserving_contraction hr, hP,
+  refine (Lp.isometry_compMeasurePreserving (measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r)))).injective ?_
+  simp only [Lp.compMeasurePreserving_smul, compMeasurePreserving_contraction hr,
     compKernel_smul_left]
 
 /-- The contraction is additive in its right argument. -/
@@ -274,17 +268,9 @@ theorem contraction_add_right [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q
 theorem contraction_smul_right [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) (a : ℝ)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     contraction μ r f (a • g) = a • contraction μ r f g := by
-  have eN := measurePreserving_append_kernelMeasure μ
-    (by omega : p + q - 2 * r = (p - r) + (q - r))
-  have eQ := (measurePreserving_append_kernelMeasure μ (by omega : q = (q - r) + r)).comp
-    (Measure.measurePreserving_swap (μ := kernelMeasure μ r) (ν := kernelMeasure μ (q - r)))
-  have hN : Lp.compMeasurePreserving _ eN (a • contraction μ r f g) =
-      a • Lp.compMeasurePreserving _ eN (contraction μ r f g) :=
-    map_smul (Lp.compMeasurePreservingₗ ℝ _ eN) a _
-  have hQ : Lp.compMeasurePreserving _ eQ (a • g) = a • Lp.compMeasurePreserving _ eQ g :=
-    map_smul (Lp.compMeasurePreservingₗ ℝ _ eQ) a g
-  refine (Lp.isometry_compMeasurePreserving eN).injective ?_
-  rw [hN, compMeasurePreserving_contraction hr, compMeasurePreserving_contraction hr, hQ,
+  refine (Lp.isometry_compMeasurePreserving (measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r)))).injective ?_
+  simp only [Lp.compMeasurePreserving_smul, compMeasurePreserving_contraction hr,
     compKernel_smul_right]
 
 variable (μ) in
