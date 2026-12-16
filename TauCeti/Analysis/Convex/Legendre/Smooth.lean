@@ -28,14 +28,14 @@ and `η` is `C^{n+1}` with `n ≠ 0`, then each `D²η(u)` is invertible, and by
 theorem `Dη` is a `C^n` change of variables from `U` onto the open set `Dη(U)` of the dual.
 
 The **Legendre transform** of `η` on `U` is `η*(w) = w(u) − η(u)` for `w = Dη(u)`, `u ∈ U`
-(`TauCeti.legendreTransformOn`). Under the hypotheses above it is the largest value of
-`a ↦ w(a) − η(a)` on `U`, attained at `u`: the Legendre–Fenchel conjugate
-(`TauCeti.fenchelConjugate`) of the restriction of `η` to `U`, evaluated at the slopes of `η`. Its
-calculus needs less: for `η` of class `C^{n+1}`, `n ≠ 0`, on an open subset `U` of a Banach space,
-with `Dη` injective on `U` and every `D²η(u)` invertible, `η*` is `C^{n+1}` on `Dη(U)`, its
-derivative at `Dη(u)` is `u` seen in the double dual, `Dη*(Dη(u))(w) = w(u)`, and its second
-derivative there is `D²η(u)⁻¹`, positive definite when `D²η(u)` is. The first derivative at `Dη(u)`
-only needs `η` to be `C²` near `u`, `Dη` injective near `u` and `D²η(u)` invertible.
+(`TauCeti.legendreTransformOn`). If `η` is convex on `U` and differentiable at every point of
+`U`, it is the largest value of `a ↦ w(a) − η(a)` on `U`, attained at `u`: the Legendre–Fenchel
+conjugate (`TauCeti.fenchelConjugate`) of the restriction of `η` to `U`, evaluated at the slopes of
+`η`. Its calculus needs no convexity: for `η` of class `C^{n+1}`, `n ≠ 0`, on an open subset `U` of
+a Banach space, with `Dη` injective on `U` and every `D²η(u)` invertible, `η*` is `C^{n+1}` on
+`Dη(U)`, its derivative at `Dη(u)` is `u` seen in the double dual, `Dη*(Dη(u))(w) = w(u)`, and its
+second derivative there is `D²η(u)⁻¹`, positive definite when `D²η(u)` is. The first derivative at
+`Dη(u)` only needs `η` to be `C²` near `u`, `Dη` injective near `u` and `D²η(u)` invertible.
 
 For a system of conservation laws with a strictly convex entropy `η`, the slopes `w = Dη(u)` are
 the *entropy variables*. In them the system takes Godunov's symmetric form
@@ -95,8 +95,8 @@ section Legendre
 
 /-- The **Legendre transform** of `η` on `U`: at a slope `w = Dη(u)` with `u ∈ U`, it is
 `w(u) − η(u)`, where `u` is recovered as `invFunOn (fderiv ℝ η) U w`. Off the set of slopes
-`Dη(U)` its value carries no meaning. When `η` is differentiable and has positive definite second
-derivative on a convex set `U`, this is the largest value of `a ↦ w(a) − η(a)` on `U`
+`Dη(U)` its value carries no meaning. When `η` is convex on `U` and differentiable at every point
+of `U`, this is the largest value of `a ↦ w(a) − η(a)` on `U`
 (`TauCeti.isGreatest_legendreTransformOn`). -/
 def legendreTransformOn (η : E → ℝ) (U : Set E) (w : StrongDual ℝ E) : ℝ :=
   w (invFunOn (fderiv ℝ η) U w) - η (invFunOn (fderiv ℝ η) U w)
@@ -112,37 +112,38 @@ theorem legendreTransformOn_fderiv (hinj : InjOn (fderiv ℝ η) U) {u : E} (hu 
     legendreTransformOn η U (fderiv ℝ η u) = fderiv ℝ η u u - η u := by
   rw [legendreTransformOn_def, hinj.leftInvOn_invFunOn hu]
 
-/-- **The Legendre transform is a maximum.** If `η` is differentiable on a convex set `U` on which
-its second derivative is positive definite, then at the slope `Dη(b)`, `b ∈ U`, the Legendre
-transform is the largest value of `a ↦ Dη(b)(a) − η(a)` on `U`. -/
-theorem isGreatest_legendreTransformOn (hUc : Convex ℝ U) (hd : ∀ u ∈ U, DifferentiableAt ℝ η u)
-    (hpos : ∀ u ∈ U, ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ η) u v v) {b : E} (hb : b ∈ U) :
+/-- **The Legendre transform is a maximum.** If `η` is convex on `U` and differentiable at every
+point of `U`, then at the slope `Dη(b)`, `b ∈ U`, the Legendre transform is the largest value of
+`a ↦ Dη(b)(a) − η(a)` on `U`. -/
+theorem isGreatest_legendreTransformOn (hη : ConvexOn ℝ U η)
+    (hd : ∀ u ∈ U, DifferentiableAt ℝ η u) {b : E} (hb : b ∈ U) :
     IsGreatest ((fun a ↦ fderiv ℝ η b a - η a) '' U) (legendreTransformOn η U (fderiv ℝ η b)) := by
-  rw [legendreTransformOn_fderiv (injOn_fderiv_of_fderiv_fderiv_pos hUc hpos) hb]
-  refine ⟨mem_image_of_mem _ hb, ?_⟩
+  -- `invFunOn` picks some `u ∈ U` with `Dη(u) = Dη(b)`; `u` maximizes `a ↦ Dη(u)(a) − η(a)`.
+  obtain ⟨hu, hDu⟩ := invFunOn_pos (f := fderiv ℝ η) ⟨b, hb, rfl⟩
+  set u := invFunOn (fderiv ℝ η) U (fderiv ℝ η b)
+  refine ⟨⟨u, hu, by rw [legendreTransformOn_def]⟩, ?_⟩
   rintro _ ⟨a, ha, rfl⟩
-  rcases eq_or_ne a b with rfl | hab
-  · exact le_rfl
-  have h := bregmanDiv_pos_of_fderiv_fderiv_pos hUc hd hpos ha hb hab
-  rw [bregmanDiv_def, map_sub] at h
+  have h := hη.bregmanDiv_nonneg ha hu (hd u hu)
+  rw [bregmanDiv_def, map_sub, hDu] at h
+  rw [legendreTransformOn_def]
   dsimp only
   linarith
 
 /-- **The Legendre transform is the Legendre–Fenchel conjugate** of the restriction of `η` to `U`,
-extended by `⊤` off `U`, at the slope `Dη(b)`, `b ∈ U`, when `η` is differentiable on a convex set
-`U` on which its second derivative is positive definite. -/
-theorem legendreTransformOn_fderiv_eq_fenchelConjugate [DecidablePred (· ∈ U)] (hUc : Convex ℝ U)
-    (hd : ∀ u ∈ U, DifferentiableAt ℝ η u)
-    (hpos : ∀ u ∈ U, ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ η) u v v) {b : E} (hb : b ∈ U) :
+extended by `⊤` off `U`, at the slope `Dη(b)`, `b ∈ U`, when `η` is convex on `U` and
+differentiable at every point of `U`. -/
+theorem legendreTransformOn_fderiv_eq_fenchelConjugate [DecidablePred (· ∈ U)]
+    (hη : ConvexOn ℝ U η) (hd : ∀ u ∈ U, DifferentiableAt ℝ η u) {b : E} (hb : b ∈ U) :
     (legendreTransformOn η U (fderiv ℝ η b) : EReal) =
       fenchelConjugate (topDualPairing ℝ E).flip (fun a ↦ if a ∈ U then (η a : EReal) else ⊤)
         (fderiv ℝ η b) := by
-  have h := isGreatest_legendreTransformOn hUc hd hpos hb
-  rw [legendreTransformOn_fderiv (injOn_fderiv_of_fderiv_fderiv_pos hUc hpos) hb] at h ⊢
+  have h := isGreatest_legendreTransformOn hη hd hb
   refine le_antisymm ?_ (fenchelConjugate_le (topDualPairing ℝ E).flip
     (f := fun a ↦ if a ∈ U then (η a : EReal) else ⊤) fun a ↦ ?_)
-  · simpa [hb] using sub_le_fenchelConjugate (topDualPairing ℝ E).flip
-      (fun a ↦ if a ∈ U then (η a : EReal) else ⊤) b (fderiv ℝ η b)
+  · obtain ⟨u, hu, hL⟩ := h.1
+    rw [← hL]
+    simpa [hu] using sub_le_fenchelConjugate (topDualPairing ℝ E).flip
+      (fun a ↦ if a ∈ U then (η a : EReal) else ⊤) u (fderiv ℝ η b)
   · by_cases ha : a ∈ U
     · simp only [ha, ite_true]
       exact_mod_cast h.2 (mem_image_of_mem _ ha)
