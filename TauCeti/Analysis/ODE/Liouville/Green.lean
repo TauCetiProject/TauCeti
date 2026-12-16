@@ -148,16 +148,16 @@ private lemma norm_mul_one_add_le {Φ ε : ℂ} {C : ℝ} (hε : ‖ε‖ ≤ C)
 /-- The Volterra integral equation of the Liouville–Green error has a continuous solution with
 the sharp bound `|ε(x)| ≤ exp(V(x) / 2) - 1`, where `V(x) = ∫ₓ^∞ |Φ|`. -/
 private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → ℂ} {a : ℝ}
-    (hξc : ContinuousOn ξ (Ioi a)) (hξm : MonotoneOn ξ (Ioi a)) (hΦc : ContinuousOn Φ (Ioi a))
+    (hξc : ContinuousOn ξ (Ioi a)) (hξm : MonotoneOn ξ (Ioi a))
     (hΦi : ∀ x ∈ Ioi a, IntegrableOn Φ (Ioi x)) :
     ∃ ε : ℝ → ℂ, ContinuousOn ε (Ioi a) ∧
       (∀ x ∈ Ioi a, ε x = ∫ v in Ioi x,
         (((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ) * (Φ v * (1 + ε v))) ∧
       ∀ x ∈ Ioi a, ‖ε x‖ ≤ Real.exp ((∫ v in Ioi x, ‖Φ v‖) / 2) - 1 := by
-  set S : Set (ℝ × ℝ) := {p | a < p.1 ∧ p.1 ≤ p.2}
+  set S : Set (ℝ × ℝ) := {p | a < p.1 ∧ p.1 < p.2}
   have h1 : ContinuousOn (fun p : ℝ × ℝ ↦ ξ p.1) S := hξc.comp continuousOn_fst fun p hp ↦ hp.1
   have h2 : ContinuousOn (fun p : ℝ × ℝ ↦ ξ p.2) S :=
-    hξc.comp continuousOn_snd fun p hp ↦ hp.1.trans_le hp.2
+    hξc.comp continuousOn_snd fun p hp ↦ hp.1.trans hp.2
   have hK : ContinuousOn (Function.uncurry fun x v ↦
       (((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ)) S :=
     Complex.continuous_ofReal.comp_continuousOn
@@ -165,9 +165,14 @@ private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → �
         continuousOn_const).div_const 2)
   have hΦi' (x : ℝ) (hx : x ∈ Ioi a) : IntegrableOn (fun v ↦ 1 / 2 * ‖Φ v‖) (Ioi x) :=
     (hΦi x hx).norm.const_mul _
+  have hΦloc : LocallyIntegrableOn Φ (Ioi a) := by
+    intro x hx
+    obtain ⟨c, hc, hcx⟩ := exists_between (mem_Ioi.1 hx)
+    exact ⟨Ioi c, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hcx), hΦi c hc⟩
+  have hΦm := hΦloc.aestronglyMeasurable
   obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_volterra_solution_exp_sub_one
-    (Q := fun _ ↦ 1 / 2) hK hΦc hΦc continuousOn_const
-    (fun _ _ hx hxv ↦ norm_liouvilleGreen_kernel_le hξm hx hxv) (fun _ _ ↦ le_rfl) hΦi'
+    (Q := fun _ ↦ 1 / 2) hK hΦm hΦm aestronglyMeasurable_const
+    (fun _ _ hx hxv ↦ norm_liouvilleGreen_kernel_le hξm hx hxv.le) (fun _ _ ↦ le_rfl) hΦi'
   refine ⟨ε, hεc, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hεeq x hx]
     congr 1 with v
@@ -408,7 +413,7 @@ theorem exists_liouvilleGreen_atTop {f ξ : ℝ → ℝ} {g Φ : ℝ → ℂ} {a
   have hξc : ContinuousOn ξ (Ioi a) := fun x hx ↦ (hξ x hx).continuousAt.continuousWithinAt
   have hξm := monotoneOn_of_hasDerivAt_sqrt hξ
   have hΦc := continuousOn_liouvilleGreen_control hf hf0 hg hΦ
-  obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_liouvilleGreen_volterra hξc hξm hΦc hΦi
+  obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_liouvilleGreen_volterra hξc hξm hΦi
   have hint (x : ℝ) (hx : x ∈ Ioi a) :=
     integrableOn_liouvilleGreen_tails hξc hξm hΦc hΦi hεc hεle hx
   set G : ℝ → ℂ := fun v ↦ Φ v * (1 + ε v)
