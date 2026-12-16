@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra.Reversal
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Reverse
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Opposite
 
@@ -40,7 +42,23 @@ the cocycle of `negTwistingChainSystem` is the DG Morse cochain complex of `f`, 
 reversal. This is an ingredient of the comparison between the DG Morse complex of `-f` and the DG
 Morse cochain complex of `f`, on which Poincaré duality for DG Morse homology and the Umkehr maps
 built from it rest (Barraud, Damian, Humilière and Oancea, Chapter 9); it is not that comparison
-itself, which also needs `negTwistingChainSystem` to represent the fundamental classes of `-f`.
+itself.
+
+The chain of `negTwistingChainSystem` from `x` to `y` is the reversed chain of `S` from `y` to
+`x`, which represents the class of the chain of `S` up to the sign of the reversed system
+(`TauCeti.TwistingChainSystem.isRepresentingChain_reverse_chain`), carried along the homeomorphism
+of trajectory spaces, which keeps the boundaries
+(`morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff`). So it
+represents that signed class carried to the trajectory space of `-X`
+(`TauCeti.IsAdaptedPseudoGradient.isRepresentingChain_negTwistingChainSystem_chain`). A unit
+multiple of a fundamental class is one (`TauCeti.isFundamentalClassRel_smul_iff`), and a
+homeomorphism of pairs carries fundamental classes relative to a subspace to fundamental classes
+relative to its image (`TauCeti.IsFundamentalClassRel.map_homeomorph`). Hence,
+if `S` represents fundamental classes of the trajectory spaces of `X` relative to their boundaries,
+classes generating the local homology at every unbroken trajectory, then `negTwistingChainSystem`
+represents fundamental classes of the trajectory spaces of `-X` relative to theirs
+(`exists_isFundamentalClassRel_and_isRepresenting_negTwistingChainSystem`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
 
 With the Morse index of `f` as the grading, `-ind` differs from the Morse index `n - ind` of `-f`
 by the constant `n = dim M`, which does not change the twisting equations.
@@ -58,6 +76,13 @@ by the constant `n = dim M`, which does not change the twisting equations.
   trajectory read backwards is the reversed loop.
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negTwistingChainSystem_m`: the
   Barraud–Cornea cocycle of `-f` is the transposed cocycle of `f`, read through loop reversal.
+* `TauCeti.IsAdaptedPseudoGradient.isRepresentingChain_negTwistingChainSystem_chain`: its chains
+  represent the classes of the chains of `S`, up to a sign, carried to the trajectory spaces of
+  `-X`.
+* `exists_isFundamentalClassRel_and_isRepresenting_negTwistingChainSystem`, in the namespace
+  `TauCeti.IsAdaptedPseudoGradient` (the full name exceeds the line length): if `S` represents
+  fundamental classes relative to the boundaries, so does `negTwistingChainSystem` of `S`, on the
+  trajectory spaces of `-X`.
 
 ## References
 
@@ -71,6 +96,8 @@ open Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
+
+section Cocycle
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -186,5 +213,130 @@ theorem barraudCorneaCocycle_negTwistingChainSystem_m
   exact (LinearMap.congr_fun (cubicalChainSumMap_comp _ _) _).symm
 
 end IsAdaptedPseudoGradient
+
+end Cocycle
+
+/-! ### The fundamental classes of `-f` -/
+
+section Representing
+
+universe u
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type u}
+
+namespace IsAdaptedPseudoGradient
+
+variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+  {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  [Fintype (criticalPoints 𝓘(ℝ, E) (-f))] {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+
+/-- **The classes represented by the chains of the system of `-X`.** If the chain of `S` from `y`
+to `x`, critical points of `f`, represents a class `μ` of the relative homology of
+`(L(y, x), ∂L(y, x))`, then the chain of `negTwistingChainSystem` from `x` to `y`, critical points
+of `-f`, represents the class `-(-1) ^ (k choose 2) • μ` with `k = ind y - ind x`, carried to
+`(L'(x, y), ∂L'(x, y))` along the homeomorphism
+`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph` of trajectory spaces,
+which keeps the boundaries. -/
+theorem isRepresentingChain_negTwistingChainSystem_chain
+    {S : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      ind (hX.morseBrokenTrajectorySpaceComp hc) R}
+    {x y : criticalPoints 𝓘(ℝ, E) (-f)} {n : ℕ}
+    {μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c
+        (Set.equivOfEq criticalPoints_neg y) (Set.equivOfEq criticalPoints_neg x)))
+      (hX.morseBrokenTrajectorySpaceBoundary c (Set.equivOfEq criticalPoints_neg y)
+        (Set.equivOfEq criticalPoints_neg x))).cubicalChainComplex R).homology n}
+    (h : IsRepresentingChain
+      (S.chain (Set.equivOfEq criticalPoints_neg y) (Set.equivOfEq criticalPoints_neg x)) μ) :
+    IsRepresentingChain ((hX.negTwistingChainSystem hf hc S).chain x y)
+      ((HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap R
+        (TopPair.ofSubsetMap (TopCat.ofHom (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c _ _ :
+            hX.morseBrokenTrajectorySpace c (Set.equivOfEq criticalPoints_neg y)
+              (Set.equivOfEq criticalPoints_neg x) ≃ₜ
+                (hX.neg hf).morseBrokenTrajectorySpace (-c) x y).toContinuousMap) fun _ ↦
+          (hX.morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
+            hf c).2)) n).hom
+        (-((InternalGrading.quadraticExponent (ind (Set.equivOfEq criticalPoints_neg y) -
+          ind (Set.equivOfEq criticalPoints_neg x))).negOnePow • μ))) := by
+  rw [negTwistingChainSystem_chain]
+  exact (TwistingChainSystem.isRepresentingChain_reverse_chain
+    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+    S h).map _ _
+
+/-- **The chain system of `-X` read off from a representing one represents the fundamental
+classes.** If a twisting chain system `S` on the trajectory spaces of `X` represents classes
+`μ x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); R)` generating the local homology at every
+unbroken trajectory, the fundamental classes relative to the boundaries, then the twisting chain
+system `negTwistingChainSystem` of `-X` represents classes of the trajectory spaces of `-X`
+relative to their boundaries with the same property: the classes of
+`isRepresentingChain_negTwistingChainSystem_chain`. -/
+theorem exists_isFundamentalClassRel_and_isRepresenting_negTwistingChainSystem
+    {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+      ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+        (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex R).homology
+        (ind x - ind y - 1).toNat}
+    (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, ind y < ind x → IsFundamentalClassRel (μ x y))
+    {S : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      ind (hX.morseBrokenTrajectorySpaceComp hc) R}
+    (hS : TwistingChainSystem.IsRepresenting
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      (ι := hX.morseBrokenTrajectorySpaceComp hc)
+      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ) :
+    ∃ ν : ∀ x y : criticalPoints 𝓘(ℝ, E) (-f),
+        ((TopPair.ofSubset (X := TopCat.of ((hX.neg hf).morseBrokenTrajectorySpace (-c) x y))
+          ((hX.neg hf).morseBrokenTrajectorySpaceBoundary (-c) x y)).cubicalChainComplex
+            R).homology
+          (-ind (Set.equivOfEq criticalPoints_neg x) - -ind (Set.equivOfEq criticalPoints_neg y) -
+            1).toNat,
+      (∀ x y : criticalPoints 𝓘(ℝ, E) (-f),
+        -ind (Set.equivOfEq criticalPoints_neg y) < -ind (Set.equivOfEq criticalPoints_neg x) →
+          IsFundamentalClassRel (ν x y)) ∧
+      TwistingChainSystem.IsRepresenting
+        (M := fun x y : criticalPoints 𝓘(ℝ, E) (-f) ↦
+          TopCat.of ((hX.neg hf).morseBrokenTrajectorySpace (-c) x y))
+        (ι := (hX.neg hf).morseBrokenTrajectorySpaceComp
+          (neg_apply_ne_of_forall_criticalPoints_ne hc))
+        (fun x y ↦ (hX.neg hf).morseBrokenTrajectorySpaceBoundary (-c) x y)
+        (hX.negTwistingChainSystem hf hc S) ν := by
+  have key : ∀ x y : criticalPoints 𝓘(ℝ, E) (-f),
+      ∃ ν : ((TopPair.ofSubset (X := TopCat.of ((hX.neg hf).morseBrokenTrajectorySpace (-c) x y))
+          ((hX.neg hf).morseBrokenTrajectorySpaceBoundary (-c) x y)).cubicalChainComplex
+            R).homology
+          (-ind (Set.equivOfEq criticalPoints_neg x) - -ind (Set.equivOfEq criticalPoints_neg y) -
+            1).toNat,
+        -ind (Set.equivOfEq criticalPoints_neg y) < -ind (Set.equivOfEq criticalPoints_neg x) →
+          IsFundamentalClassRel ν ∧
+            IsRepresentingChain ((hX.negTwistingChainSystem hf hc S).chain x y) ν := by
+    intro x y
+    by_cases hyx :
+        -ind (Set.equivOfEq criticalPoints_neg y) < -ind (Set.equivOfEq criticalPoints_neg x)
+    · have hxy := neg_lt_neg_iff.1 hyx
+      -- The degrees of the two trajectory spaces agree only propositionally.
+      rw [show -ind (Set.equivOfEq criticalPoints_neg x) - -ind (Set.equivOfEq criticalPoints_neg y)
+        - 1 = ind (Set.equivOfEq criticalPoints_neg y) - ind (Set.equivOfEq criticalPoints_neg x)
+          - 1 by ring]
+      refine ⟨_, fun _ ↦ ⟨?_, hX.isRepresentingChain_negTwistingChainSystem_chain hf hc
+        ((TwistingChainSystem.isRepresenting_iff _ _).1 hS _ _ hxy)⟩⟩
+      -- The signed class is a fundamental class, and so is its image along the homeomorphism.
+      refine IsFundamentalClassRel.map_homeomorph _ (fun _ ↦
+        (hX.morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff hf
+          c).symm) ?_
+      -- The sign `-ε` is a unit of `ℤ`, acting through its image in `R`.
+      rw [← Units.neg_smul, Units.smul_def, ← Int.cast_smul_eq_zsmul R]
+      exact (isFundamentalClassRel_smul_iff ((Units.isUnit _).map (Int.castRingHom R)) _).2
+        (hμ _ _ hxy)
+    · exact ⟨0, fun h ↦ absurd h hyx⟩
+  choose ν hν using key
+  exact ⟨ν, fun x y hyx ↦ (hν x y hyx).1, (TwistingChainSystem.isRepresenting_iff _ _).2
+    fun x y hyx ↦ (hν x y hyx).2⟩
+
+end IsAdaptedPseudoGradient
+
+end Representing
 
 end TauCeti

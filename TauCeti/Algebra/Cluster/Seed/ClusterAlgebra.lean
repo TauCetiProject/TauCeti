@@ -469,6 +469,46 @@ theorem clusterAlgebra_ringHom_mem_of_generators {D : Type*} [Semiring D]
   obtain ⟨y, hy, hxy⟩ := Subalgebra.mem_map.mp (hle x.property)
   exact (Subtype.ext hxy : y = x) ▸ hy
 
+/-- A ring homomorphism out of `s.clusterAlgebra S` sends the selected inverse of a frozen
+coordinate to the inverse of any unit that is the image of that coordinate. -/
+theorem clusterAlgebra_ringHom_inv_frozen_eq {A : Type*} [Semiring A] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (f : s.clusterAlgebra S →+* A)
+    {j : {i : I // i ∉ Set.range row}} (hj : j ∈ S) (a : Aˣ)
+    (ha : f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ = a) :
+    f ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩ = ((a⁻¹ : Aˣ) : A) := by
+  have huv : (⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ : s.clusterAlgebra S) *
+      ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩ = 1 := Subtype.ext (Units.mul_inv _)
+  exact (left_inv_eq_right_inv (b := ((a⁻¹ : Aˣ) : A)) (by rw [ha, Units.inv_mul])
+    (map_mul_eq_one f huv)).symm
+
+/-- A ring homomorphism out of `s.clusterAlgebra S` lands in `t.clusterAlgebra S` once every
+mutation word from `s` exists from `t`, scalars map into `t.clusterAlgebra S`, and coordinates
+along matching mutation words map to the corresponding target coordinates; the selected frozen
+inverses follow from the empty word. -/
+theorem clusterAlgebra_ringHom_mem_clusterAlgebra_of_words
+    {𝕂' R' D : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
+    {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
+    (s : Seed c row u B) (t : Seed c' row u' D) (S : Set {i : I // i ∉ Set.range row})
+    (f : s.clusterAlgebra S →+* D)
+    (hword : ∀ {w : List K} {s' : Seed c row u B}, s.IsMutationWord w s' →
+      ∃ t', t.IsMutationWord w t')
+    (halg : ∀ r : R, f (algebraMap R (s.clusterAlgebra S) r) ∈ t.clusterAlgebra S)
+    (hcoord : ∀ {w : List K} {s' : Seed c row u B} {t' : Seed c' row u' D}
+      (hw_s : s.IsMutationWord w s') (_hw_t : t.IsMutationWord w t') (i : I),
+      f ⟨(s'.chart.monomial (Finsupp.single i 1) : B),
+        coordinate_mem_clusterAlgebra hw_s.reachable S i⟩ =
+        (t'.chart.monomial (Finsupp.single i 1) : D))
+    (x : s.clusterAlgebra S) : f x ∈ t.clusterAlgebra S := by
+  refine s.clusterAlgebra_ringHom_mem_of_generators S f (t.clusterAlgebra S).toSubsemiring
+    halg (fun s' hs' k ↦ ?_) (fun j ↦ ?_) (fun j hj ↦ ?_) x
+  · obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
+    obtain ⟨t', hw_t⟩ := hword hw_s
+    exact (hcoord hw_s hw_t (row k)).symm ▸
+      mutable_coordinate_mem_clusterAlgebra hw_t.reachable S k
+  · exact (hcoord (.nil s) (.nil t) j.val).symm ▸ t.frozen_coordinate_mem_clusterAlgebra S j
+  · exact (s.clusterAlgebra_ringHom_inv_frozen_eq S f hj _
+      (hcoord (.nil s) (.nil t) j.val)).symm ▸ t.inv_frozen_mem_clusterAlgebra S hj
+
 /-- An algebra homomorphism into a cluster algebra is surjective if its range contains the
 mutable cluster variables, frozen coordinates and selected frozen inverses. -/
 theorem clusterAlgebra_algHom_surjective_of_generators {A : Type*} [Semiring A] [Algebra R A]
@@ -481,6 +521,53 @@ theorem clusterAlgebra_algHom_surjective_of_generators {A : Type*} [Semiring A] 
     Function.Surjective f := fun x ↦
   s.clusterAlgebra_ringHom_mem_of_generators S (RingHom.id _) f.range.toSubsemiring
     (fun r ↦ f.range.algebraMap_mem r) hm hf hi x
+
+/-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once they agree on the scalars,
+the reachable mutable coordinates, and the frozen coordinates; the selected frozen inverses
+follow. -/
+theorem clusterAlgebra_ringHom_ext {A : Type*} [Semiring A] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {f g : s.clusterAlgebra S →+* A}
+    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hvar : ∀ (t : Seed c row u B) (ht : s.Reachable t) (k : K),
+      f ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩ =
+        g ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩)
+    (hfr : ∀ j : {i : I // i ∉ Set.range row},
+      f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
+        g ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
+    f = g := by
+  refine RingHom.ext fun x ↦ s.clusterAlgebra_ringHom_mem_of_generators S (RingHom.id _)
+    (RingHom.eqLocusS f g) halg hvar hfr (fun j hj ↦ ?_) x
+  -- The inverse `v` of the frozen coordinate `u` is determined by the value on `u`.
+  let u : s.clusterAlgebra S := ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩
+  let v : s.clusterAlgebra S := ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩
+  have huv : u * v = 1 := Subtype.ext (Units.mul_inv _)
+  have hvu : v * u = 1 := Subtype.ext (Units.inv_mul _)
+  exact (left_inv_eq_right_inv (a := f u) (by rw [hfr j]; exact map_mul_eq_one g hvu)
+    (map_mul_eq_one f huv)).symm
+
+/-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once every mutation word from `s`
+also exists from `t` and the two homomorphisms agree on scalars, on mutable coordinates
+reached along matching words, and on frozen coordinates; the selected frozen inverses follow. -/
+theorem clusterAlgebra_ringHom_ext_of_words
+    {𝕂' R' D A : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
+    [Semiring A] {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
+    (s : Seed c row u B) (t : Seed c' row u' D) (S : Set {i : I // i ∉ Set.range row})
+    (hword : ∀ {w : List K} {s' : Seed c row u B}, s.IsMutationWord w s' →
+      ∃ t', t.IsMutationWord w t')
+    {f g : s.clusterAlgebra S →+* A}
+    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hvar : ∀ (w : List K) (s' : Seed c row u B) (t' : Seed c' row u' D)
+      (hw_s : s.IsMutationWord w s') (_hw_t : t.IsMutationWord w t') (k : K),
+      f ⟨_, mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩ =
+        g ⟨_, mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩)
+    (hfr : ∀ j : {i : I // i ∉ Set.range row},
+      f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
+        g ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
+    f = g := by
+  refine clusterAlgebra_ringHom_ext s S halg (fun s' hs' k ↦ ?_) hfr
+  obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
+  obtain ⟨t', hw_t⟩ := hword hw_s
+  exact hvar w s' t' hw_s hw_t k
 
 /-- The frozen algebra is contained in the cluster algebra. -/
 theorem frozenAlgebra_le_clusterAlgebra (s : Seed c row u B)
