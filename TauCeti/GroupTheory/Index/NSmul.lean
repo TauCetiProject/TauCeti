@@ -238,12 +238,11 @@ theorem index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [AddGroup.FG G] (n 
 
 end AddSubgroup
 
-namespace Subgroup
-
 /-- The index of the `n`-th powers in `Multiplicative G` is the index of the multiples of
 `n` in the additive group `G`. -/
 @[simp]
-theorem index_range_powMonoidHom_multiplicative (G : Type*) [AddCommGroup G] (n : ℕ) :
+theorem TauCeti.Subgroup.index_range_powMonoidHom_multiplicative
+    (G : Type*) [AddCommGroup G] (n : ℕ) :
     (powMonoidHom (α := Multiplicative G) n).range.index =
       (nsmulAddMonoidHom (α := G) n).range.index := by
   have h : powMonoidHom (α := Multiplicative G) n =
@@ -251,6 +250,8 @@ theorem index_range_powMonoidHom_multiplicative (G : Type*) [AddCommGroup G] (n 
     ext x
     simp
   rw [h, MonoidHom.coe_toMultiplicative_range, AddSubgroup.index_toSubgroup]
+
+namespace Subgroup
 
 /-- **The index of the `n`-th powers in a finitely generated commutative group** `G` is
 `n ^ finrank ℤ (Additive G) * #G[n]`, where `G[n]` is the `n`-torsion subgroup. This is
