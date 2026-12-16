@@ -132,22 +132,13 @@ theorem contentTotalProjection_apply (ν : I →₀ ℕ) (x : CyclotomicQuiverHe
         (isMulCentral_mkAlgHom_contentIdempotent ν) x :=
   (rfl)
 
-/-- The ambient value of total-graded projection is multiplication by the content idempotent.
-Not a simp lemma: the projection rule and `IsIdempotentElem.val_compressAlgHom` already simplify
-its left-hand side. -/
-theorem val_contentTotalProjection (ν : I →₀ ℕ) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
-    (contentTotalProjection P 𝓑 Λ ν x).val = mkAlgHom (contentIdempotent ν) * x :=
-  IsIdempotentElem.val_compressAlgHom _ _ _ _
-
 /-- Every homogeneous element of a content block lifts to an ambient element of the same degree. -/
 theorem contentTotalProjection_surjective_on_piece (ν : I →₀ ℕ) (d : ℤ)
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := n) (Λ := Λ) ν).Corner)
     (hx : x ∈ contentTotalGradedPiece P 𝓑 Λ ν d) :
     ∃ y ∈ totalGradedPiece P 𝓑 n Λ d, contentTotalProjection P 𝓑 Λ ν y = x :=
-  ⟨x.val, hx, by
-    rw [contentTotalProjection_apply, IsIdempotentElem.compressAlgHom_apply,
-      IsIdempotentElem.compress_val]⟩
+  ⟨x.val, hx, by rw [contentTotalProjection_apply, IsIdempotentElem.compressAlgHom_val]⟩
 
 /-- A homogeneous block element has an ordinary quiver Hecke representative of the same total
 degree, followed by the cyclotomic quotient and content compression. -/
@@ -159,11 +150,9 @@ theorem mem_contentTotalGradedPiece_iff_exists (ν : I →₀ ℕ) (d : ℤ)
         contentTotalProjection P 𝓑 Λ ν (mkAlgHom a) = x := by
   constructor
   · intro hx
-    obtain ⟨a, ha, hax⟩ := mem_totalGradedPiece_iff.mp
-      ((mem_contentTotalGradedPiece_iff P 𝓑 Λ ν d x).mp hx)
-    exact ⟨a, ha, by
-      rw [hax, contentTotalProjection_apply, IsIdempotentElem.compressAlgHom_apply,
-        IsIdempotentElem.compress_val]⟩
+    obtain ⟨y, hy, rfl⟩ := contentTotalProjection_surjective_on_piece P 𝓑 Λ ν d x hx
+    obtain ⟨a, ha, rfl⟩ := mem_totalGradedPiece_iff.mp hy
+    exact ⟨a, ha, rfl⟩
   · rintro ⟨a, ha, rfl⟩
     exact (contentTotalProjection P 𝓑 Λ ν).map_mem (mkAlgHom_mem_totalGradedPiece ha)
 
