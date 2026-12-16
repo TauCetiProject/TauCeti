@@ -239,7 +239,7 @@ theorem exists_norm_sub_projection_apply_le
         C * Λ ^ (-(s : ℝ)) * ‖x‖ := by
   obtain ⟨C, hC⟩ := hPe.exists_norm_le_mul_norm_posPow hA h hpos hP hker s
   refine ⟨max C 0, le_max_right C 0, fun Λ hΛ x ↦ ?_⟩
-  have hx := hPe.sectionChartSobolevToLpSection_mem_domain_posPow hA h hpos hP hker x
+  have hx := hA.sectionChartSobolevToLpSection_mem_domain_posPow h hpos hP hker x
   have hΛs : 0 ≤ Λ ^ (-(s : ℝ)) := (Real.rpow_pos_of_pos hΛ _).le
   calc _ ≤ Λ ^ (-(s : ℝ)) * ‖(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
           b hψ hρψ P hm).posPow hA h s ⟨_, hx⟩‖ :=

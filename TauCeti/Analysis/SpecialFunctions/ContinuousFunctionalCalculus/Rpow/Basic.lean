@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
-# Real powers of nonnegative multiples
+# Real powers in the continuous functional calculus
+
+For `k : ℕ` and `k ≤ s`, the power `a ^ s` factors as `a ^ k * a ^ (s - k)`
+(`CFC.rpow_eq_pow_mul_rpow_sub`), including at noninvertible elements.
 
 For a nonnegative element `a` of an algebra with a continuous functional calculus and a real
 number `c ≥ 0`, the real powers of `c • a` split as `(c • a) ^ y = c ^ y • a ^ y`
@@ -38,6 +41,16 @@ namespace CFC
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+
+/-- Factor an integer power out of a real power with at least that exponent.
+If `a` is not nonnegative, both real powers are zero by definition. -/
+theorem rpow_eq_pow_mul_rpow_sub (a : A) {s : ℝ} {k : ℕ} (hks : k ≤ s) :
+    a ^ s = a ^ k * a ^ (s - k) := by
+  by_cases ha : 0 ≤ a
+  · rw [← rpow_natCast a k ha, rpow_def, rpow_def, rpow_def, ← cfc_mul _ _ a]
+    congr! 1 with x
+    rw [← NNReal.rpow_add_of_nonneg x (Nat.cast_nonneg k) (sub_nonneg.mpr hks), add_sub_cancel]
+  · simp [rpow_def, cfc_apply_of_not_predicate _ ha]
 
 /-- Real powers of a nonnegative multiple of a nonnegative element:
 `(c • a) ^ y = c ^ y • a ^ y` for `0 ≤ c`. -/
