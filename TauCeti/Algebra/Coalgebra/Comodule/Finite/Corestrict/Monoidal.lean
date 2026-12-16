@@ -75,15 +75,28 @@ noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
   isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) (by
     change TensorProduct.map (LinearMap.id (R := R) (M := M ⊗[R] N)) LinearMap.id ∘ₗ _ = _
     rw [TensorProduct.map_id]
-    change Comodule.tensorCombine ∘ₗ
-        TensorProduct.map (Comodule.corestrictCoact (M := M) f.toCoalgHom)
-          (Comodule.corestrictCoact (M := N) f.toCoalgHom) =
-      TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap ∘ₗ
-        (Comodule.tensorCombine ∘ₗ TensorProduct.map (Comodule.coact (M := M) (C := C))
-          (Comodule.coact (M := N) (C := C)))
-    unfold Comodule.corestrictCoact
-    rw [TensorProduct.map_comp, ← LinearMap.comp_assoc, tensorCombine_comp_map_map,
-      LinearMap.comp_assoc])
+    let : Comodule R D M := Comodule.Corestrict f.toCoalgHom
+    let : Comodule R D N := Comodule.Corestrict f.toCoalgHom
+    have h : Comodule.tensorCoact (R := R) (C := D) (M := M) (N := N) =
+        TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap ∘ₗ
+          Comodule.tensorCoact (R := R) (C := C) (M := M) (N := N) := by
+      apply TensorProduct.ext'
+      intro m n
+      simp only [Comodule.tensorCoact_tmul, LinearMap.comp_apply,
+        Comodule.corestrict_coact_apply]
+      have hmn := LinearMap.congr_fun (tensorCombine_comp_map_map f M N)
+        (Comodule.coact (C := C) m ⊗ₜ[R] Comodule.coact (C := C) n)
+      simpa only [LinearMap.comp_apply, TensorProduct.map_tmul] using hmn
+    rw [LinearEquiv.refl_toLinearMap]
+    exact h)
+
+private theorem corestrictUnitIso_hom_toLinearMap :
+    (corestrictUnitIso f).hom.hom.toLinearMap = LinearMap.id := by
+  rfl
+
+private theorem corestrictTensorIso_hom_toLinearMap (M N : FGComoduleCat.{u, v, u} R C) :
+    (corestrictTensorIso f M N).hom.hom.toLinearMap = LinearMap.id := by
+  rfl
 
 /-- Corestriction along a bialgebra map is a monoidal functor. The unit and tensor comparisons
 are identities on underlying modules. -/
@@ -92,18 +105,33 @@ noncomputable instance instMonoidalCorestrict :
   Functor.CoreMonoidal.toMonoidal
     { εIso := corestrictUnitIso f
       μIso := corestrictTensorIso f
-      μIso_hom_natural_left _ _ := rfl
-      μIso_hom_natural_right _ _ := rfl
+      μIso_hom_natural_left _ _ := hom_ext_toLinearMap <| by
+        simp only [← tensorHom_id, toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
+          corestrict_map_toLinearMap, corestrictTensorIso_hom_toLinearMap]
+        erw [LinearMap.id_comp]
+      μIso_hom_natural_right _ _ := hom_ext_toLinearMap <| by
+        simp only [← id_tensorHom, toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
+          corestrict_map_toLinearMap, corestrictTensorIso_hom_toLinearMap]
+        erw [LinearMap.id_comp]
       associativity X Y Z := hom_ext_toLinearMap <| by
+        simp only [← tensorHom_id, ← id_tensorHom, toLinearMap_comp, tensorHom_toLinearMap,
+          toLinearMap_id, corestrict_map_toLinearMap, corestrictTensorIso_hom_toLinearMap,
+          associator_hom_toLinearMap]
         change (TensorProduct.assoc R X Y Z).toLinearMap ∘ₗ
             TensorProduct.map LinearMap.id LinearMap.id =
           TensorProduct.map LinearMap.id LinearMap.id ∘ₗ (TensorProduct.assoc R X Y Z).toLinearMap
         simp only [TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id]
       left_unitality X := hom_ext_toLinearMap <| by
+        simp only [← tensorHom_id, toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
+          corestrict_map_toLinearMap, corestrictUnitIso_hom_toLinearMap,
+          corestrictTensorIso_hom_toLinearMap, leftUnitor_hom_toLinearMap]
         change (TensorProduct.lid R X).toLinearMap =
           (TensorProduct.lid R X).toLinearMap ∘ₗ TensorProduct.map LinearMap.id LinearMap.id
         rw [TensorProduct.map_id, LinearMap.comp_id]
       right_unitality X := hom_ext_toLinearMap <| by
+        simp only [← id_tensorHom, toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
+          corestrict_map_toLinearMap, corestrictUnitIso_hom_toLinearMap,
+          corestrictTensorIso_hom_toLinearMap, rightUnitor_hom_toLinearMap]
         change (TensorProduct.rid R X).toLinearMap =
           (TensorProduct.rid R X).toLinearMap ∘ₗ TensorProduct.map LinearMap.id LinearMap.id
         rw [TensorProduct.map_id, LinearMap.comp_id] }
