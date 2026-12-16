@@ -182,7 +182,8 @@ theorem suspensionAreaHom_circleCrossHom (hσ : SmoothForm.mpullback φ φ.contM
     (hσc : σ.IsClosed)
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
     suspensionAreaHom hσ hσc (circleCrossHom φ c) = timePeriodHom φ c := by
-  rw [suspensionAreaHom_apply, uliftIntHomologyIso_hom_circleCrossHom, map_neg, neg_neg,
+  rw [suspensionAreaHom_def, closedForms.classArea_apply, uliftIntHomologyIso_hom_circleCrossHom,
+    map_neg, neg_neg,
     closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilinear_fundamentalClass]
 
 variable (φ) in

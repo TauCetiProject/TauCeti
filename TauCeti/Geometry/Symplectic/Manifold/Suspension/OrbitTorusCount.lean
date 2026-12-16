@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Zeta
 public import TauCeti.Geometry.Symplectic.Manifold.FixedPoint
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Period
@@ -120,14 +121,11 @@ makes the area of the class of an embedded pseudoholomorphic orbit torus positiv
 (`TauCeti.SmoothMappingTorus.suspensionAreaHom_embeddedCurveClass_range_orbitTorus`), since that
 class is minus the class of the parametrized orbit torus, on which `Ω` has positive period. -/
 def suspensionAreaHom : secondHomology (UnitAddCircle × SmoothMappingTorus φ) →+ ℝ :=
-  -((closedFormHomologyPeriod (suspensionClosedForm hσ hσc)).comp <| LinearMap.toAddMonoidHom <|
-    (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom)
+  closedForms.classArea (suspensionClosedForm hσ hσc)
 
-/-- The area of a class is minus the `Ω`-period of the class read with coefficients `ℤ`. -/
-theorem suspensionAreaHom_apply (A : secondHomology (UnitAddCircle × SmoothMappingTorus φ)) :
-    suspensionAreaHom hσ hσc A =
-      -closedFormHomologyPeriod (suspensionClosedForm hσ hσc)
-        ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom A) :=
+/-- The suspension area is the class area of the closed suspension form. -/
+theorem suspensionAreaHom_def :
+    suspensionAreaHom hσ hσc = closedForms.classArea (suspensionClosedForm hσ hσc) :=
   (rfl)
 
 variable {hσ hσc}
@@ -145,8 +143,9 @@ theorem suspensionAreaHom_embeddedCurveClass_range_orbitTorus [I.Boundaryless] {
         (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2)) :
     suspensionAreaHom hσ hσc (embeddedCurveClass J (range (orbitTorus φ hx))) = d := by
   have : Fact (0 < (d : ℝ)) := ⟨Nat.cast_pos.2 hd⟩
-  rw [suspensionAreaHom_apply, uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin hJ,
-    map_neg, closedFormHomologyPeriod_suspensionClosedForm_orbitTorusHomologyClass, neg_neg]
+  rw [suspensionAreaHom_def, closedForms.classArea_apply,
+    uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin hJ, map_neg,
+    closedFormHomologyPeriod_suspensionClosedForm_orbitTorusHomologyClass, neg_neg]
 
 /-! ### The orbit tori of a family of periodic orbits -/
 
