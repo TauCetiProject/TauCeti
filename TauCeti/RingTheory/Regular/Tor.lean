@@ -16,8 +16,11 @@ public import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 public import TauCeti.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import Mathlib.RingTheory.Regular.RegularSequence
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.ProjectiveDimension
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Regular.SMul
+import TauCeti.RingTheory.Regular.ProjectiveDimension
 
 /-!
 # `Tor` against the quotient by a regular element
@@ -37,6 +40,10 @@ In particular, when `f` kills `X`, `Tor₁^R(X, R ⧸ (f))` is `X` itself
 classical computation `Tor₁^R(R ⧸ (f), R ⧸ (f)) ≅ R ⧸ (f)`
 (`ModuleCat.torOneQuotientSpanSingletonSelfIso`): the class lost when one forms the homology of
 the resolution before reducing modulo `f`.
+
+In the first variable, `R ⧸ (f)` has projective dimension at most one over `R`, so
+`Torₙ^R(R ⧸ (f), X)` vanishes for `n ≥ 2` as well
+(`ModuleCat.isZero_Tor_add_two_quotientSpanSingleton_left`).
 
 This is how `Tor` measures the failure of a nonflat change of coefficients to commute with
 homology. The complex `R → R` of multiplication by `f` has homology `R ⧸ (f)` in degree zero only,
@@ -58,6 +65,8 @@ exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays inject
 * `ModuleCat.torOneQuotientSpanSingletonIso`: `Tor₁^R(X, R ⧸ (f)) ≅ X[f]` for `f` regular.
 * `ModuleCat.Tor_map_app_comp_torOneQuotientSpanSingletonIso_hom`: its naturality in `X`.
 * `ModuleCat.isZero_Tor_add_two_quotientSpanSingleton`: `Torₙ^R(X, R ⧸ (f)) = 0` for `n ≥ 2`.
+* `ModuleCat.isZero_Tor_add_two_quotientSpanSingleton_left`: `Torₙ^R(R ⧸ (f), X) = 0` for
+  `n ≥ 2`, since `R ⧸ (f)` has projective dimension at most one.
 * `ModuleCat.torOneQuotientSpanSingletonIsoOfIsTorsionBy`: `Tor₁^R(X, R ⧸ (f)) ≅ X` when `f`
   kills `X`, with `ModuleCat.torOneQuotientSpanSingletonIsoOfIsTorsionBy_hom` relating it to
   `ModuleCat.torOneQuotientSpanSingletonIso`.
@@ -169,6 +178,17 @@ theorem isZero_Tor_add_two_quotientSpanSingleton (hf : IsSMulRegular R f)
     IsZero (((Tor (ModuleCat.{u} R) (n + 2)).obj X).obj (of R (R ⧸ Ideal.span {f}))) :=
   ((shortExact_smulShortComplex hf).isZero_Tor_add_two X n).of_iso
     (((Tor (ModuleCat.{u} R) (n + 2)).obj X).mapIso (quotSMulTopIso f).symm)
+
+/-- `Torₙ^R(R ⧸ (f), X)`, with `R ⧸ (f)` in the first variable, vanishes for `n ≥ 2` when `f` is
+regular on `R`: `R ⧸ (f)` has projective dimension at most one over `R`. -/
+theorem isZero_Tor_add_two_quotientSpanSingleton_left (hf : IsSMulRegular R f)
+    (X : ModuleCat.{u} R) (n : ℕ) :
+    IsZero (((Tor (ModuleCat.{u} R) (n + 2)).obj (of R (R ⧸ Ideal.span {f}))).obj X) := by
+  have : HasProjectiveDimensionLE (of (R ⧸ Ideal.span {f}) (R ⧸ Ideal.span {f})) 0 :=
+    projective_iff_hasProjectiveDimensionLT_one.1 inferInstance
+  exact isZero_Tor_of_hasProjectiveDimensionLE _ X
+    (hasProjectiveDimensionLE_of_isScalarTower_quotient
+      ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors f).1 hf) 0 _) (by omega)
 
 /-- If `f` is regular on `R` and kills `X`, then `Tor₁^R(X, R ⧸ (f))` is `X`. This applies to
 `X = R ⧸ (f)`. -/

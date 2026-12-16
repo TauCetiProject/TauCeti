@@ -15,6 +15,7 @@ import Mathlib.RingTheory.PowerSeries.CoeffMulMem
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 -- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
@@ -56,6 +57,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
   constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
+* `PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`: a natural number is left-regular in
+  `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
@@ -132,6 +135,12 @@ theorem quotientSpanXAlgEquiv_comp_mk :
     ((quotientSpanXAlgEquiv A S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S).comp
       (Ideal.Quotient.mk _)) = constantCoeff :=
   RingHom.ext quotientSpanXAlgEquiv_mk
+
+/-- A natural number is left-regular in `S⟦X⟧ ⧸ (X) ≃ S` exactly when it is left-regular in `S`;
+for instance `p` is a nonzerodivisor on `ℤ_p⟦X⟧ ⧸ (X)`. -/
+theorem isLeftRegular_natCast_quotient_span_X_iff (n : ℕ) :
+    IsLeftRegular (n : S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) ↔ IsLeftRegular (n : S) := by
+  rw [← TauCeti.isLeftRegular_map_iff (quotientSpanXAlgEquiv ℕ S), map_natCast]
 
 end Ring
 
