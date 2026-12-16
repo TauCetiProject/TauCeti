@@ -348,9 +348,11 @@ theorem inv_smul_one_sub_eq_primaryFunction (A : Matrix n n K) {ζ : K} (hζ : �
     simp only [eval_sub, eval_add, eval_mul, eval_C, eval_X, eval_smul]
     rw [hr μ hμ j hj]
     rcases j with _ | j
-    · simp
+    · simp only [Nat.factorial_zero, Nat.cast_one, zero_add, pow_one, zero_nsmul, add_zero,
+        Function.iterate_zero, id_eq, eval_one]
       field_simp
-    · simp [hr μ hμ j (by omega), Nat.factorial_succ]
+    · simp only [hr μ hμ j (by omega), Nat.factorial_succ, Nat.cast_mul, add_tsub_cancel_right,
+        nsmul_eq_mul, iterate_derivative_one j.succ_pos, eval_zero]
       field_simp
       ring
   simpa [Algebra.algebraMap_eq_smul_one, mul_sub] using h
