@@ -32,11 +32,13 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
 
 * `TauCeti.dunkl_X_mul`, `TauCeti.dunkl_X_self_mul`, `TauCeti.dunkl_X_mul_of_ne`: the
   commutation relations of the Dunkl operators with multiplication by a variable.
-* `TauCeti.rename_dunkl`: renaming the variables by a permutation `e` conjugates `dunkl k i`
-  to `dunkl k (e i)`.
+* `TauCeti.rename_dunkl`: renaming the variables along an equivalence `e : σ ≃ τ`, for instance
+  a permutation of `σ`, intertwines `dunkl k i` with `dunkl k (e i)`.
 * `TauCeti.commute_dunkl`: any two Dunkl operators commute, for every multiplicity.
-* `TauCeti.algebraMap_dunkl`, `TauCeti.dunklCondition_dunkl`: when the variables have distinct
-  images in `K`, the Dunkl operators satisfy the Dunkl condition.
+* `TauCeti.algebraMap_dunkl`: when the image of `Xᵢ` in `K` differs from the images of the other
+  variables, the value of the Dunkl operator at `i` maps to the Dunkl expression.
+* `TauCeti.dunklCondition_dunkl`: when the variables have pairwise distinct images in `K`, the
+  Dunkl operators satisfy the Dunkl condition.
 * `TauCeti.dunklCondition_iff`, `TauCeti.exists_unique_dunkl`: when the polynomials embed into
   `K`, the Dunkl operators are the unique linear family satisfying the Dunkl condition.
 * `TauCeti.dunkl_commute`, `TauCeti.dunkl_equivariant`: commutation and permutation
@@ -134,9 +136,10 @@ theorem dunkl_X_mul_of_ne (k : R) {i l : σ} (hl : l ≠ i) (f : MvPolynomial σ
     · rw [demazure_X_of_ne h hl (Ne.symm hj), zero_mul]
   · simp
 
-/-- **Permutation equivariance**: renaming the variables by a permutation `e` intertwines
-`dunkl k i` with `dunkl k (e i)`. -/
-theorem rename_dunkl (k : R) (e : Equiv.Perm σ) (i : σ) (f : MvPolynomial σ R) :
+/-- **Equivariance under renaming**: renaming the variables along an equivalence `e : σ ≃ τ`, for
+instance a permutation of `σ`, intertwines `dunkl k i` with `dunkl k (e i)`. -/
+theorem rename_dunkl {τ : Type*} [Fintype τ] [DecidableEq τ] (k : R) (e : σ ≃ τ) (i : σ)
+    (f : MvPolynomial σ R) :
     rename e (dunkl k i f) = dunkl k (e i) (rename e f) := by
   rw [dunkl_apply, dunkl_apply, map_add, map_smul, pderiv_rename e.injective, map_sum]
   congr 2
@@ -241,11 +244,13 @@ theorem dunklCondition_def (k : R) (D : σ → Module.End R (MvPolynomial σ R))
 
 variable {K}
 
-/-- **Polynomial cancellation**: in a division ring `K` in which the variables have distinct
-images, the image of the Dunkl operator's value is the Dunkl expression with honest division. The
-polynomials need not embed into `K`: evaluation at a point with distinct coordinates is allowed. -/
-theorem algebraMap_dunkl (k : R)
-    (hX : Function.Injective fun i : σ ↦ algebraMap (MvPolynomial σ R) K (X i)) (i : σ)
+/-- **Polynomial cancellation**: in a division ring `K` in which the image of `X i` differs from
+the images of the other variables, the image of the value of the Dunkl operator at `i` is the Dunkl
+expression with honest division. The polynomials need not embed into `K`, and the other variables
+may have equal images: for `i = 0`, evaluation at the point `(0, 1, 1)` is allowed. -/
+theorem algebraMap_dunkl (k : R) (i : σ)
+    (hX : ∀ j, i ≠ j →
+      algebraMap (MvPolynomial σ R) K (X i) ≠ algebraMap (MvPolynomial σ R) K (X j))
     (f : MvPolynomial σ R) :
     algebraMap _ K (dunkl k i f) = dunklFraction K k i f := by
   rw [dunkl_apply, dunklFraction_def, map_add, smul_eq_C_mul, map_mul, map_sum]
@@ -253,15 +258,15 @@ theorem algebraMap_dunkl (k : R)
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   by_cases h : i = j
   · simp [h]
-  rw [dite_eq_right h, ite_eq_right (Ne.symm h), eq_div_iff (sub_ne_zero.2 (hX.ne h)), ← map_sub,
+  rw [dite_eq_right h, ite_eq_right (Ne.symm h), eq_div_iff (sub_ne_zero.2 (hX j h)), ← map_sub,
     ← map_sub, ← map_mul, mul_comm, X_sub_X_mul_demazure]
 
-/-- If the variables have distinct images in `K`, the Dunkl operators satisfy the Dunkl
+/-- If the variables have pairwise distinct images in `K`, the Dunkl operators satisfy the Dunkl
 condition. -/
 theorem dunklCondition_dunkl (k : R)
     (hX : Function.Injective fun i : σ ↦ algebraMap (MvPolynomial σ R) K (X i)) :
     DunklCondition K k (dunkl (σ := σ) k) :=
-  algebraMap_dunkl k hX
+  fun i ↦ algebraMap_dunkl k i fun _ ↦ hX.ne
 
 variable (K) [FaithfulSMul (MvPolynomial σ R) K]
 
@@ -275,7 +280,7 @@ theorem dunklCondition_iff (k : R) (D : σ → Module.End R (MvPolynomial σ R))
   have hX : Function.Injective fun i : σ ↦ algebraMap (MvPolynomial σ R) K (X i) :=
     hinj.comp (X_injective (R := R))
   refine ⟨fun hD ↦ funext fun i ↦ LinearMap.ext fun f ↦ ?_, fun hD ↦ hD ▸ dunklCondition_dunkl k hX⟩
-  exact hinj ((hD i f).trans (algebraMap_dunkl k hX i f).symm)
+  exact hinj ((hD i f).trans (dunklCondition_dunkl k hX i f).symm)
 
 /-- If the polynomials embed into `K`, there is exactly one family of linear endomorphisms
 satisfying the Dunkl condition. -/
