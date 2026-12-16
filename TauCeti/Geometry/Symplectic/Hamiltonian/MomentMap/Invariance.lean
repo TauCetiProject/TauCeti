@@ -53,10 +53,20 @@ theorem SmoothTwoForm.IsMomentMap.mpullback_smul_of_mem_connectedComponent
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  let P (a : G) := SmoothForm.mpullback (fun x : M ↦ a • x)
-    (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ
-  have hexp (X : LeftInvariantDerivation I G) : P (lieExp X) := by
-    rw [lieExp_eq_mulInvariantExp]
+  -- Diffeomorph.smulContinuousMonoidHom assumes compactness of M.
+  -- Here only the group action is needed, and Diffeomorph.smul acts by a ↦ (x ↦ a • x).
+  let ρ : G →* (M ≃ₘ⟮I', I'⟯ M) :=
+    { toFun := Diffeomorph.smul I I' ∞
+      map_one' := Diffeomorph.ext fun x ↦ one_smul G x
+      map_mul' := fun a b ↦ Diffeomorph.ext fun x ↦ mul_smul a b x }
+  let S := (SmoothForm.diffeomorphStabilizer σ).comap ρ
+  have mem (a : G) : a ∈ S ↔ SmoothForm.mpullback (fun x : M ↦ a • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ := by
+    rw [Subgroup.mem_comap, SmoothForm.mem_diffeomorphStabilizer]
+    -- The underlying map of ρ a is scalar multiplication by a.
+    rfl
+  have hexp (X : LeftInvariantDerivation I G) : lieExp X ∈ S := by
+    rw [mem, lieExp_eq_mulInvariantExp]
     generalize leftInvariantDerivationEquivGroupLieAlgebra _ X = Z
     have hc := isCompleteVectorField_fundamentalVectorField (I' := I') (M := M) Z
     have hv := contMDiff_fundamentalVectorField (I' := I') (M := M) (m := 1) (n := ∞) (by simp) Z
@@ -68,22 +78,10 @@ theorem SmoothTwoForm.IsMomentMap.mpullback_smul_of_mem_connectedComponent
     rw [hflow] at hpres
     apply Subtype.ext
     rwa [SmoothForm.coe_mpullback]
-  have hmul {a b : G} (ha : P a) (hb : P b) : P (a * b) := by
-    have he := SmoothForm.mpullback_mpullback (fun x : M ↦ b • x) (fun x : M ↦ a • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) b)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ
-    rw [ha, hb] at he
-    simpa only [P, Function.comp_def, ← mul_smul] using he.symm
-  -- Exponential generation is an equality of subgroups. The carrier of the identity component
-  -- subgroup is definitionally the connected component of the identity.
-  change g ∈ Subgroup.connectedComponentOfOne G at hg
-  rw [← closure_range_lieExp_eq_connectedComponentOfOne (I := I)] at hg
-  refine Subgroup.closure_induction_left (p := fun a _ ↦ P a) ?_ ?_ ?_ hg
-  · simpa only [lieExp_zero] using hexp 0
-  · rintro _ ⟨X, rfl⟩ _ _ hy
-    exact hmul (hexp X) hy
-  · rintro _ ⟨X, rfl⟩ _ _ hy
-    rw [← lieExp_neg]
-    exact hmul (hexp (-X)) hy
+  have hle : Subgroup.connectedComponentOfOne G ≤ S := by
+    rw [← closure_range_lieExp_eq_connectedComponentOfOne (I := I), Subgroup.closure_le]
+    exact Set.range_subset_iff.mpr hexp
+  -- The identity component subgroup has carrier connectedComponent 1.
+  exact (mem g).mp (hle hg)
 
 end TauCeti
