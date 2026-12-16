@@ -31,10 +31,13 @@ A set `D` of zero-indexed descent positions gives the composition `Composition.o
 whose interior boundaries are the `i + 1` with `i ∈ D`
 (`Composition.castSucc_mem_boundaries_ofDescentSet`).
 The composition `(1, …, 1)` has every point as a boundary, and the composition `(n)` only `0` and
-`n`. Through their boundaries, the compositions between two compositions `α` and `γ` in the
-refinement order are the sets between `α.boundaries` and `γ.boundaries`, so the alternating sum
-`∑ (-1)^(ℓ(β) - ℓ(α))` over them is `1` if `α = γ` and `0` otherwise
-(`Composition.sum_neg_one_pow_length_sub_length`).
+`n`. A composition `β` of `n` is coarser than `α`, and `α` refines `β`, when the boundaries of `β`
+are among those of `α`. Through their boundaries, the compositions between two compositions `α` and
+`γ` in this refinement order are the sets between `α.boundaries` and `γ.boundaries`
+(`Composition.sum_boundaries_mem_Icc`), so the alternating sums `∑ (-1)^(ℓ(β) - ℓ(α))` and
+`∑ (-1)^(ℓ(γ) - ℓ(β))` over them are `1` if `α = γ` and `0` otherwise
+(`Composition.sum_neg_one_pow_length_sub_length` and
+`Composition.sum_neg_one_pow_length_sub_length_right`).
 
 A word `f : Fin n → τ` over a linear order is cut before each strict ascent by the composition
 `TauCeti.ascentComposition f`. For a weakly increasing word its blocks are the maximal constant
@@ -52,14 +55,7 @@ A composition also splits after any number `i` of its blocks, into the compositi
 the remaining ones. These are the two halves in the deconcatenation coproduct of the
 quasisymmetric functions.
 
-## Coarsening, concatenation and near-concatenation
-
-A composition `β` of `n` is coarser than `α`, and `α` refines `β`, when the boundaries of `β` are
-among those of `α`. Through their boundaries, the compositions between two compositions in this
-order are the sets between their boundaries (`Composition.sum_boundaries_mem_Icc`), so the signed
-sums `∑ (-1)^(ℓ(β) - ℓ(α))` and `∑ (-1)^(ℓ(γ) - ℓ(β))` over the `β` between `α` and `γ` are `1`
-if `α = γ` and `0` otherwise (`Composition.sum_neg_one_pow_length_sub_length` and
-`Composition.sum_neg_one_pow_length_sub_length_right`).
+## Concatenation and near-concatenation
 
 The boundaries of a concatenation `α.append β` of compositions of `m` and of `n` are those of `α`
 and those of `β` shifted by `m` (`Composition.boundaries_append`). The near-concatenation
@@ -266,6 +262,26 @@ theorem castSucc_mem_boundaries_ofDescentSet {D : Finset ℕ} {i k : Fin n}
   · omega
   · rwa [show (i : ℕ) = j by omega]
 
+/-- The compositions `β` whose boundaries lie between those of `γ` and those of `α` correspond,
+through their boundaries, to the sets of points between `γ.boundaries` and `α.boundaries`: every
+set of points of `Fin (n + 1)` containing `0` and `n` is the set of boundaries of exactly one
+composition. -/
+theorem sum_boundaries_mem_Icc {M : Type*} [AddCommMonoid M] (γ α : Composition n)
+    (f : Finset (Fin (n + 1)) → M) :
+    ∑ β : Composition n with γ.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ α.boundaries,
+        f β.boundaries =
+      ∑ s ∈ Finset.Icc γ.boundaries α.boundaries, f s := by
+  refine Finset.sum_nbij boundaries (fun β hβ => ?_)
+    (fun β _ β' _ h => boundaries_injective h)
+    (fun s hs => ?_) fun _ _ => rfl
+  · simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Icc] using hβ
+  · obtain ⟨h₁, h₂⟩ := Finset.mem_Icc.1 hs
+    refine ⟨CompositionAsSet.toComposition
+      ⟨s, h₁ γ.toCompositionAsSet.zero_mem, h₁ γ.toCompositionAsSet.getLast_mem⟩, ?_, ?_⟩ <;>
+      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
+        CompositionAsSet.toComposition_boundaries]
+    exact ⟨h₁, h₂⟩
+
 /-- **The Möbius function of the refinement order on compositions**: the signed sum
 `∑ (-1)^(ℓ(β) - ℓ(α))` over the compositions `β` whose boundaries lie between those of `α` and
 those of `γ` is `1` if `α = γ` and `0` otherwise. Through the boundaries, these `β` are the sets
@@ -274,21 +290,43 @@ theorem sum_neg_one_pow_length_sub_length {R : Type*} [Ring R] (α γ : Composit
     ∑ β : Composition n with α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries,
         (-1 : R) ^ (β.length - α.length) =
       if α = γ then 1 else 0 := by
-  classical
   rw [← if_congr boundaries_injective.eq_iff rfl rfl,
-    ← Finset.sum_Icc_neg_one_pow_card_sub_card_left]
-  refine Finset.sum_nbij boundaries (fun β hβ => ?_) (fun β _ β' _ h => boundaries_injective h)
-    (fun u hu => ?_) (fun β _ => ?_)
-  · simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Icc] using hβ
-  · obtain ⟨h₁, h₂⟩ := Finset.mem_Icc.mp hu
-    refine ⟨CompositionAsSet.toComposition
-      ⟨u, h₁ α.zero_mem_boundaries, h₁ α.last_mem_boundaries⟩, ?_, ?_⟩ <;>
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
-        CompositionAsSet.toComposition_boundaries]
-    exact ⟨h₁, h₂⟩
-  · rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length]
-    congr 1
-    omega
+    ← Finset.sum_Icc_neg_one_pow_card_sub_card_left,
+    ← sum_boundaries_mem_Icc α γ fun s => (-1 : R) ^ (s.card - α.boundaries.card)]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length, Nat.add_sub_add_right]
+
+/-- A coarser composition has at most as many parts. -/
+theorem length_le_length_of_boundaries_subset {α β : Composition n}
+    (h : β.boundaries ⊆ α.boundaries) : β.length ≤ α.length := by
+  have := Finset.card_le_card h
+  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length] at this
+  omega
+
+/-- Interchanging a double sum over a composition `β` coarser than `α` and a composition `γ`
+coarser than `β`: it is a sum over the `γ` coarser than `α` and the `β` between them. -/
+theorem sum_sum_boundaries_subset_comm {M : Type*} [AddCommMonoid M] (α : Composition n)
+    (f : Composition n → Composition n → M) :
+    ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
+        ∑ γ : Composition n with γ.boundaries ⊆ β.boundaries, f β γ =
+      ∑ γ : Composition n with γ.boundaries ⊆ α.boundaries,
+        ∑ β : Composition n with γ.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ α.boundaries,
+          f β γ := by
+  refine Finset.sum_comm' fun β γ => ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact ⟨fun ⟨hβ, hγ⟩ => ⟨⟨hγ, hβ⟩, hγ.trans hβ⟩, fun ⟨⟨hγ, hβ⟩, _⟩ => ⟨hβ, hγ⟩⟩
+
+/-- The signed sum `∑ (-1)^(ℓ(γ) - ℓ(β))` over the compositions `β` whose boundaries lie between
+those of `α` and those of `γ` is `1` if `α = γ` and `0` otherwise. -/
+theorem sum_neg_one_pow_length_sub_length_right {R : Type*} [Ring R] (α γ : Composition n) :
+    ∑ β : Composition n with α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries,
+        (-1 : R) ^ (γ.length - β.length) =
+      if α = γ then 1 else 0 := by
+  rw [← if_congr boundaries_injective.eq_iff rfl rfl,
+    ← Finset.sum_Icc_neg_one_pow_card_sub_card_right,
+    ← sum_boundaries_mem_Icc α γ fun s => (-1 : R) ^ (γ.boundaries.card - s.card)]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length, Nat.add_sub_add_right]
 
 /-- The block-coordinate equivalence embeds the indicated position of the indicated block. -/
 @[simp]
@@ -375,63 +413,6 @@ theorem drop_blocksFun (c : Composition n) (i : ℕ) (j : Fin (c.drop i).length)
     (c.drop i).blocksFun j =
       c.blocksFun ⟨i + j, Nat.lt_sub_iff_add_lt'.mp (c.length_drop i ▸ j.isLt)⟩ := by
   simp [blocksFun]
-
-/-! ### Coarsening through boundaries
-
-A composition `β` of `n` is coarser than `α`, and `α` refines `β`, when the boundaries of `β` are
-among those of `α`. Every set of points of `Fin (n + 1)` containing `0` and `n` is the set of
-boundaries of exactly one composition, so the compositions between two compositions in this order
-are the sets between their boundaries. -/
-
-/-- The compositions `β` whose boundaries lie between those of `γ` and those of `α` correspond,
-through their boundaries, to the sets of points between `γ.boundaries` and `α.boundaries`. -/
-theorem sum_boundaries_mem_Icc {M : Type*} [AddCommMonoid M] (γ α : Composition n)
-    (f : Finset (Fin (n + 1)) → M) :
-    ∑ β : Composition n with γ.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ α.boundaries,
-        f β.boundaries =
-      ∑ s ∈ Finset.Icc γ.boundaries α.boundaries, f s := by
-  refine Finset.sum_nbij boundaries (fun β hβ => ?_)
-    (fun β _ β' _ h => boundaries_injective h)
-    (fun s hs => ?_) fun _ _ => rfl
-  · simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Icc] using hβ
-  · obtain ⟨h₁, h₂⟩ := Finset.mem_Icc.1 hs
-    refine ⟨CompositionAsSet.toComposition
-      ⟨s, h₁ γ.toCompositionAsSet.zero_mem, h₁ γ.toCompositionAsSet.getLast_mem⟩, ?_, ?_⟩ <;>
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
-        CompositionAsSet.toComposition_boundaries]
-    exact ⟨h₁, h₂⟩
-
-/-- A coarser composition has at most as many parts. -/
-theorem length_le_length_of_boundaries_subset {α β : Composition n}
-    (h : β.boundaries ⊆ α.boundaries) : β.length ≤ α.length := by
-  have := Finset.card_le_card h
-  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length] at this
-  omega
-
-/-- Interchanging a double sum over a composition `β` coarser than `α` and a composition `γ`
-coarser than `β`: it is a sum over the `γ` coarser than `α` and the `β` between them. -/
-theorem sum_sum_boundaries_subset_comm {M : Type*} [AddCommMonoid M] (α : Composition n)
-    (f : Composition n → Composition n → M) :
-    ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
-        ∑ γ : Composition n with γ.boundaries ⊆ β.boundaries, f β γ =
-      ∑ γ : Composition n with γ.boundaries ⊆ α.boundaries,
-        ∑ β : Composition n with γ.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ α.boundaries,
-          f β γ := by
-  refine Finset.sum_comm' fun β γ => ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  exact ⟨fun ⟨hβ, hγ⟩ => ⟨⟨hγ, hβ⟩, hγ.trans hβ⟩, fun ⟨⟨hγ, hβ⟩, _⟩ => ⟨hβ, hγ⟩⟩
-
-/-- The signed sum `∑ (-1)^(ℓ(γ) - ℓ(β))` over the compositions `β` whose boundaries lie between
-those of `α` and those of `γ` is `1` if `α = γ` and `0` otherwise. -/
-theorem sum_neg_one_pow_length_sub_length_right {R : Type*} [Ring R] (α γ : Composition n) :
-    ∑ β : Composition n with α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries,
-        (-1 : R) ^ (γ.length - β.length) =
-      if α = γ then 1 else 0 := by
-  rw [← if_congr boundaries_injective.eq_iff rfl rfl,
-    ← Finset.sum_Icc_neg_one_pow_card_sub_card_right,
-    ← sum_boundaries_mem_Icc α γ fun s => (-1 : R) ^ (γ.boundaries.card - s.card)]
-  refine Finset.sum_congr rfl fun β _ => ?_
-  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length, Nat.add_sub_add_right]
 
 /-! ### Boundaries of concatenations -/
 
