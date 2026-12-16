@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.ScalarMap
 public import TauCeti.NumberTheory.ModularForms.Fricke.OrbitSpace
+import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.SemidirectProduct
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.NumberTheory.ModularForms.Fricke.Operator
 
@@ -33,6 +34,7 @@ This identifies the Fricke involution of `Γ₁(N) \ ℍ` with taking the quotie
 
 * `UpperHalfPlane.quotientPeriodPair`: the period pair `(z, 1 / N)`.
 * `UpperHalfPlane.quotientPointHom`: the quotient map `E_z(ℂ) →+ (ℂ / (ℤ z + ℤ / N))(ℂ)`.
+* `UpperHalfPlane.frickeVariableChange`: the scaling `u ↦ -u / z` of the quotient lattice.
 * `UpperHalfPlane.quotientPointedWeierstrassCurve`: the quotient of `(E_z, 1 / N)` by its marked
   point, marked by the image of `-z / N`.
 
@@ -142,6 +144,38 @@ theorem lattice_periodPair_frickeGL_smul (z : ℍ) {c : ℂˣ} (hc : (c : ℂ) =
   · rintro ⟨m, n, rfl⟩
     exact ⟨n, -m, by push_cast; field_simp; ring⟩
 
+/-- The scaling `u ↦ -u/z` from the quotient to the standard Fricke model. -/
+noncomputable def frickeVariableChange (z : ℍ) : VariableChange ℂ :=
+  VariableChange.scaling ℂ (Units.mk0 (-(z : ℂ)) (neg_ne_zero.mpr z.ne_zero))⁻¹
+
+/-- The Fricke change of variables has scaling factor `-1/z` and no translation or shear. -/
+theorem frickeVariableChange_def (z : ℍ) :
+    z.frickeVariableChange =
+      ⟨(Units.mk0 (-(z : ℂ)) (neg_ne_zero.mpr z.ne_zero))⁻¹, 0, 0, 0⟩ := by
+  rw [frickeVariableChange, VariableChange.scaling_apply]
+
+/-- The multiplier of the Fricke change of variables on the invariant differential. -/
+@[simp]
+theorem coe_frickeVariableChange_u (z : ℍ) : (z.frickeVariableChange.u : ℂ) = -(z : ℂ)⁻¹ := by
+  simp [frickeVariableChange_def]
+
+@[simp] theorem frickeVariableChange_r (z : ℍ) : z.frickeVariableChange.r = 0 := by
+  rw [frickeVariableChange_def]
+
+@[simp] theorem frickeVariableChange_s (z : ℍ) : z.frickeVariableChange.s = 0 := by
+  rw [frickeVariableChange_def]
+
+@[simp] theorem frickeVariableChange_t (z : ℍ) : z.frickeVariableChange.t = 0 := by
+  rw [frickeVariableChange_def]
+
+/-- Scaling the quotient lattice by `-1/z` gives the Weierstrass model at `-1/(Nz)`. -/
+@[simp]
+theorem frickeVariableChange_smul_weierstrassCurve (z : ℍ) :
+    z.frickeVariableChange • (z.quotientPeriodPair N).weierstrassCurve =
+      (frickeGL ℝ N • z).periodPair.weierstrassCurve := by
+  rw [PeriodPair.weierstrassCurve_eq_smul_of_lattice_eq
+    (z.lattice_periodPair_frickeGL_smul N z.coe_frickeVariableChange_u), frickeVariableChange_def]
+
 /-- **The quotient of `(E_z, 1 / N)` by its marked point**: the curve of `ℤ z + ℤ / N`, marked by
 the point of `-z / N`, which is the image of the point `-z / N` of `E_z` under the quotient map
 (`UpperHalfPlane.quotientPointHom_weierstrassPoint`). -/
@@ -185,10 +219,10 @@ theorem smul_quotientPointedWeierstrassCurve (z : ℍ) {c : ℂˣ} (hc : (c : �
 /-- The marked point `-z / N` of the quotient has exact order `N`. -/
 theorem quotientPointedWeierstrassCurve_mem_exactOrder (z : ℍ) :
     z.quotientPointedWeierstrassCurve N ∈ PointedWeierstrassCurve.exactOrder ℂ N := by
-  let c : ℂˣ := Units.mk0 (-(z : ℂ)⁻¹) (neg_ne_zero.mpr (inv_ne_zero z.ne_zero))
-  rw [← inv_smul_smul (⟨c, 0, 0, 0⟩ : VariableChange ℂ) (z.quotientPointedWeierstrassCurve N),
-    smul_quotientPointedWeierstrassCurve N z (Units.val_mk0 _)]
-  exact SubMulAction.smul_mem _ _ (frickeGL ℝ N • z).pointedWeierstrassCurve_mem_exactOrder
+  rw [← inv_smul_smul z.frickeVariableChange (z.quotientPointedWeierstrassCurve N),
+    frickeVariableChange_def, smul_quotientPointedWeierstrassCurve]
+  · exact SubMulAction.smul_mem _ _ (frickeGL ℝ N • z).pointedWeierstrassCurve_mem_exactOrder
+  · simp
 
 end UpperHalfPlane
 
@@ -206,8 +240,8 @@ theorem gamma1QuotientEquivExactOrder_gamma1QuotientFricke_mk (z : ℍ) :
       ⟦⟨z.quotientPointedWeierstrassCurve N,
         z.quotientPointedWeierstrassCurve_mem_exactOrder N⟩⟧ := by
   rw [gamma1QuotientFricke_mk, gamma1QuotientEquivExactOrder_mk]
-  let c : ℂˣ := Units.mk0 (-(z : ℂ)⁻¹) (neg_ne_zero.mpr (inv_ne_zero z.ne_zero))
   exact Quotient.sound (orbitRel_apply.mpr (mem_orbit_iff.mpr
-    ⟨⟨c, 0, 0, 0⟩, Subtype.ext (smul_quotientPointedWeierstrassCurve N z (Units.val_mk0 _))⟩))
+    ⟨z.frickeVariableChange, Subtype.ext (by
+      simp [frickeVariableChange_def, smul_quotientPointedWeierstrassCurve])⟩))
 
 end TauCeti
