@@ -45,7 +45,7 @@ box of functions read through `π` are integrals over `F^p`.
 * `TauCeti.ReadsAt.isOpen`: `O` is open in `F`.
 * `TauCeti.ReadsAt.secondCountableTopology`, `TauCeti.ReadsAt.isTopologicalAddGroup`: `F` is a
   second countable topological additive group.
-* `TauCeti.ReadsAt.sigmaFinite`: a left invariant measure `μ` on `F` with `μ O = 1` is σ-finite.
+* `TauCeti.ReadsAt.sigmaFinite`: a left invariant measure `μ` on `F` with `μ O < ∞` is σ-finite.
 * `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp`: `x ↦ Φ (π ∘ x)` is Schwartz–Bruhat above `A`.
 * `TauCeti.ReadsAt.measurePreserving_comp`: `π` carries the Haar measure on the box of `𝔸_f^p`
   integral outside `A` to the product of a left invariant measure `μ` on `F` with `μ O = 1`.
@@ -203,32 +203,23 @@ theorem secondCountableTopology [Countable (HeightOneSpectrum R)]
     |>.isInducing.secondCountableTopology
 
 include h in
-/-- Addition and negation on `F` are continuous, being read through `π` and `σ` from `𝔸_f`:
-`y + y' = π (σ y + σ y')` and `-y = π (-σ y)`. -/
-theorem isTopologicalAddGroup : IsTopologicalAddGroup F where
-  continuous_add := by
-    have h_add : (fun q : F × F ↦ q.1 + q.2) = fun q ↦ π (h.lift q.1 + h.lift q.2) :=
-      funext fun q ↦ by rw [map_add, h.apply_lift, h.apply_lift]
-    rw [h_add]
-    exact h.continuous.comp ((h.continuous_lift.comp continuous_fst).add
-      (h.continuous_lift.comp continuous_snd))
-  continuous_neg := by
-    have h_neg : (Neg.neg : F → F) = fun y ↦ π (-h.lift y) :=
-      funext fun y ↦ by rw [map_neg, h.apply_lift]
-    rw [h_neg]
-    exact h.continuous.comp h.continuous_lift.neg
+/-- Addition and negation on `F` are continuous: the additive section `σ` embeds `F` into the
+topological additive group `𝔸_f`. -/
+theorem isTopologicalAddGroup : IsTopologicalAddGroup F :=
+  (Function.LeftInverse.isEmbedding h.apply_lift h.continuous h.continuous_lift)
+    |>.isInducing.isTopologicalAddGroup h.lift
 
 open MeasureTheory in
 include h in
-/-- A left invariant measure `μ` on `F` with `μ O = 1` is σ-finite: it is locally finite, the
-translates of the open set `O` having mass one, and `F` is second countable. -/
+/-- A left invariant measure `μ` on `F` with `μ O` finite is σ-finite: it is locally finite, the
+translates of the open set `O` having finite mass, and `F` is second countable. -/
 theorem sigmaFinite [Countable (HeightOneSpectrum R)]
     [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] [MeasurableSpace F] [BorelSpace F]
-    (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O = 1) : SigmaFinite μ := by
+    (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O ≠ ⊤) : SigmaFinite μ := by
   have := h.secondCountableTopology
   have := h.isTopologicalAddGroup
   have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant F h.isOpen
-    ⟨0, O.zero_mem⟩ (by rw [hμ]; exact ENNReal.one_ne_top)
+    ⟨0, O.zero_mem⟩ hμ
   infer_instance
 
 open MeasureTheory in
@@ -248,7 +239,7 @@ theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
   -- Addition and negation on `F` are measurable, and `μ` is σ-finite.
   have := h.secondCountableTopology
   have := h.isTopologicalAddGroup
-  have := h.sigmaFinite μ hμ
+  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
   have hπ_meas : Measurable π := h.continuous.measurable
   have h_meas : Measurable fun b : p → FiniteAdeleRing R K ↦ π ∘ b :=
     Measurable.of_eval fun i ↦ hπ_meas.comp (measurable_pi_apply i)
