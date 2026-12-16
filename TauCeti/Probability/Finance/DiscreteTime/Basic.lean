@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.L1Space.Finite
 public import TauCeti.Probability.Finance.Arbitrage
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Discrete-time markets with finitely many assets
@@ -340,15 +341,10 @@ horizon, conditional mean increment zero over the next period. -/
 theorem condExp_apply_succ_of_martingale (hM : Martingale (fun t ↦ X (min t T)) ℱ Q)
     {t : ℕ} (ht : t < T) (i : Fin d) :
     Q[fun ω ↦ X (t + 1) ω i | ℱ t] =ᵐ[Q] fun ω ↦ X t ω i := by
-  have hint : Integrable (X (t + 1)) Q := by
-    simpa only [min_eq_left (Nat.add_one_le_of_lt ht)] using hM.integrable (t + 1)
-  have hX : Q[X (t + 1) | ℱ t] =ᵐ[Q] X t := by
-    simpa only [min_eq_left (Nat.add_one_le_of_lt ht), min_eq_left ht.le] using
-      hM.condExp_ae_eq (Nat.le_succ t)
-  have hi := (ContinuousLinearMap.proj i : (Fin d → ℝ) →L[ℝ] ℝ).comp_condExp_comm hint (m := ℱ t)
-  simp only [Function.comp_def, ContinuousLinearMap.proj_apply] at hi
-  filter_upwards [hi, hX] with ω h₁ h₂
-  exact h₁.symm.trans (congrFun h₂ i)
+  simpa only [min_eq_left (Nat.add_one_le_of_lt ht), min_eq_left ht.le,
+    ContinuousLinearMap.proj_apply] using
+    ((ContinuousLinearMap.proj i : (Fin d → ℝ) →L[ℝ] ℝ).martingale_comp hM).condExp_ae_eq
+      (Nat.le_succ t)
 
 end MartingaleMeasures
 

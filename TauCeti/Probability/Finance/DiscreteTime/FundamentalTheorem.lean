@@ -19,7 +19,8 @@ pricing** (`TauCeti.Finance.noArbitrage_iff_nonempty_equivMartingaleMeasures`): 
 `X t` is `ℱ t`-measurable for `t ≤ T`, the market has no arbitrage under a probability measure
 `P` if and only if there is an equivalent martingale measure. The direction from a measure to no
 arbitrage is `TauCeti.Finance.noArbitrage_of_mem_equivMartingaleMeasures`; this file proves the
-existence of the measure (`TauCeti.Finance.nonempty_equivMartingaleMeasures_of_noArbitrage`).
+existence of the measure (`TauCeti.Finance.nonempty_equivMartingaleMeasures_of_noArbitrage`),
+which needs only `P ≠ 0`.
 
 The measure is built without a separating hyperplane. On the finitely many points of positive
 `P`-mass, the terminal gains of adapted holdings form a subspace of `ℝ^n`
@@ -143,9 +144,9 @@ theorem martingale_sum_smul_dirac_of_dotProduct_eq_zero [Finite Ω] {ι : Type*}
   linarith
 
 /-- **Existence of an equivalent martingale measure.** On a finite sample space, if each price
-`X t` is `ℱ t`-measurable for `t ≤ T` and the market has no arbitrage under the probability
-measure `P`, then there is an equivalent martingale measure. -/
-theorem nonempty_equivMartingaleMeasures_of_noArbitrage [Finite Ω] [IsProbabilityMeasure P]
+`X t` is `ℱ t`-measurable for `t ≤ T` and the market has no arbitrage under a nonzero measure
+`P`, then there is an equivalent martingale measure. -/
+theorem nonempty_equivMartingaleMeasures_of_noArbitrage [Finite Ω] [NeZero P]
     (hX : ∀ t ≤ T, StronglyMeasurable[ℱ t] (X t)) (hNA : NoArbitrage P ℱ X T) :
     (equivMartingaleMeasures P ℱ X T).Nonempty := by
   classical
@@ -158,7 +159,7 @@ theorem nonempty_equivMartingaleMeasures_of_noArbitrage [Finite Ω] [IsProbabili
     by_contra h
     have hP : P Set.univ = 0 := (measure_null_iff_singleton Set.univ.to_countable).2
       fun ω _ ↦ not_not.1 fun hω ↦ h ⟨⟨ω, hω⟩⟩
-    simp at hP
+    exact NeZero.ne P (Measure.measure_univ_eq_zero.1 hP)
   have hW : 0 < ∑ c, w c := sum_pos (fun c _ ↦ hw c) univ_nonempty
   -- The normalised weights.
   let q : {ω // P {ω} ≠ 0} → ℝ≥0 := fun c ↦ ⟨(∑ c, w c)⁻¹ * w c, (mul_pos (inv_pos.2 hW) (hw c)).le⟩
