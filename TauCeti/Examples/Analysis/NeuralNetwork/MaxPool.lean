@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.NeuralNetwork.MaxPool.Derivative
-import Mathlib.Analysis.Calculus.Deriv.Abs
-import Mathlib.Analysis.Calculus.FDeriv.Pi
+import TauCeti.Examples.Analysis.Matrix.SpectralGradient
 
 /-!
 # Worked example: max pooling has no derivative at a tie
@@ -28,6 +27,10 @@ namespace TauCeti.MaxPoolExamples
 
 /-- A single window containing both positions of `Fin 2`. -/
 def window : Unit → Finset (Fin 2) := fun _ => univ
+
+@[simp]
+theorem window_apply (k : Unit) : window k = univ :=
+  (rfl)
 
 /-- Along the first coordinate axis, the pool of the window `{0, 1}` is `max t 0`. -/
 theorem maxPool_window_smul_single (t : ℝ) :
@@ -53,15 +56,8 @@ theorem not_differentiableAt_maxPool_window : ¬DifferentiableAt ℝ (maxPool wi
       rwa [zero_smul]
     exact differentiableAt_pi.1 (hh.comp 0 hg) ()
   simp only [maxPool_window_smul_single] at hline
-  -- `|t| = 2 * max t 0 - t` would then be differentiable at `0`.
-  refine not_differentiableAt_abs_zero ?_
-  have habs : (fun t : ℝ => 2 * max t 0 - t) = abs := by
-    ext t
-    rcases le_total 0 t with ht | ht
-    · rw [max_eq_left ht, abs_of_nonneg ht]
-      ring
-    · rw [max_eq_right ht, abs_of_nonpos ht]
-      ring
-  exact habs ▸ (hline.const_mul 2).sub differentiableAt_id
+  -- `t ↦ 1 + max t 0` would then be differentiable at `0`.
+  exact SpectralGradientExamples.not_differentiableAt_one_add_max_zero
+    ((differentiableAt_const (1 : ℝ)).add hline)
 
 end TauCeti.MaxPoolExamples

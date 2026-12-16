@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Ring.Abs
+import TauCeti.Data.Real.Supremum
 
 /-!
 # Max pooling and its Lipschitz constants
@@ -64,6 +65,10 @@ noncomputable def maxPool (S : κ → Finset ι) (x : ι → ℝ) : κ → ℝ :
 
 variable {S : κ → Finset ι} {x y : ι → ℝ} {k : κ}
 
+theorem maxPool_apply (S : κ → Finset ι) (x : ι → ℝ) (k : κ) :
+    maxPool S x k = if hk : (S k).Nonempty then (S k).sup' hk x else 0 :=
+  (rfl)
+
 theorem maxPool_of_nonempty (hk : (S k).Nonempty) : maxPool S x k = (S k).sup' hk x := by
   simp [maxPool, hk]
 
@@ -110,15 +115,10 @@ theorem maxPool_sub_maxPool_le {i : ι} (hi : i ∈ S k) (hxi : maxPool S x k = 
 single entry of the window. -/
 theorem exists_abs_maxPool_sub_maxPool_le (hk : (S k).Nonempty) (x y : ι → ℝ) :
     ∃ i ∈ S k, |maxPool S x k - maxPool S y k| ≤ |x i - y i| := by
-  rcases le_total (maxPool S y k) (maxPool S x k) with h | h
-  · obtain ⟨i, hi, hxi⟩ := exists_mem_maxPool_eq (x := x) hk
-    refine ⟨i, hi, ?_⟩
-    rw [abs_of_nonneg (sub_nonneg.2 h)]
-    exact (maxPool_sub_maxPool_le hi hxi).trans (le_abs_self _)
-  · obtain ⟨i, hi, hyi⟩ := exists_mem_maxPool_eq (x := y) hk
-    refine ⟨i, hi, ?_⟩
-    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h), abs_sub_comm]
-    exact (maxPool_sub_maxPool_le hi hyi).trans (le_abs_self _)
+  obtain ⟨i, hi, hmax⟩ := (S k).exists_max_image (fun j => |x j - y j|) hk
+  refine ⟨i, hi, ?_⟩
+  rw [maxPool_of_nonempty hk, maxPool_of_nonempty hk, sup'_eq_csSup_image, sup'_eq_csSup_image]
+  exact Real.abs_sSup_image_sub_sSup_image_le_of_abs_le (abs_nonneg _) hmax
 
 /-- The squared change of the pool of one window is at most the sum of the squared changes of
 the entries of that window. -/

@@ -17,13 +17,17 @@ import TauCeti.Probability.Independence.InfinitePi
 # The derivative of max pooling
 
 Backpropagation through a max pooling layer sends the gradient of each output to one position of
-its window, a position where the window attains its maximum. This file justifies that rule.
+its window, a position where the window attains its maximum; an empty window, whose output is the
+constant `0`, sends nothing. This file justifies that rule.
 
-Off ties the rule is the derivative: if each nonempty window `S k` has a unique largest entry
-`x (σ k)`, then near `x` the pool of every window is the entry at `σ k`, so max pooling agrees
-with the continuous linear map `poolSelection S σ : y ↦ (k ↦ y (σ k))` and has it as its Fréchet
-derivative at `x`. At a tie the pool need not be differentiable (with one window `{1, 2}`, the
-pool of `(t, 0)` is `max t 0`).
+The forward derivative is a selection map. If each nonempty window `S k` has a unique largest
+entry, at the position `σ k`, then near `x` the pool of every nonempty window is the entry at
+`σ k` and the pool of every empty window is `0`. So max pooling agrees with the continuous linear
+map `poolSelection S σ : y ↦ (k ↦ y (σ k))` (`0` on the empty windows) and has it as its Fréchet
+derivative at `x`. Backpropagation applies the transpose of this map: the gradient at position
+`i` is the sum of the output gradients of the windows that select `i`, so a position selected by
+several overlapping windows collects all their contributions. At a tie the pool need not be
+differentiable (with one window `{0, 1}`, the pool of `(t, 0)` is `max t 0`).
 
 Ties are rare, and the rule is correct almost everywhere whatever the tie-breaking: for any choice
 `σ x k` of a largest entry of `x` on each nonempty window, with no measurability assumed,
@@ -34,11 +38,13 @@ strict.
 ## Main definitions
 
 * `TauCeti.poolSelection S σ`: the continuous linear map `y ↦ (k ↦ y (σ k))` on nonempty windows,
-  `0` on empty ones; the `0/1` selection matrix of backpropagation through max pooling.
+  `0` on empty ones; its matrix is the `0/1` forward Jacobian of max pooling off ties, and
+  backpropagation applies its transpose.
 
 ## Main results
 
-* `TauCeti.hasFDerivAt_maxPool`: off ties, `maxPool S` has derivative `poolSelection S σ` at `x`.
+* `TauCeti.hasFDerivAt_maxPool`: if `σ k` is the unique maximizer of `x` on each nonempty window
+  `S k`, then `maxPool S` has derivative `poolSelection S σ` at `x`.
 * `TauCeti.ae_hasFDerivAt_maxPool`: for every rule `σ` picking a maximizer in each nonempty
   window, `maxPool S` has derivative `poolSelection S (σ x)` at almost every `x`.
 
@@ -59,15 +65,16 @@ strict.
 
 public section
 
-open Filter MeasureTheory Topology
+open Asymptotics Filter MeasureTheory Topology
 
 namespace TauCeti
 
 variable {ι κ : Type*}
 
 /-- The selection map of a choice `σ k` of one position per window: the continuous linear map
-`y ↦ (k ↦ y (σ k))` on the nonempty windows `S k`, and `0` on the empty ones. Off ties it is the
-derivative of `maxPool S` (`TauCeti.hasFDerivAt_maxPool`). -/
+`y ↦ (k ↦ y (σ k))` on the nonempty windows `S k`, and `0` on the empty ones. When `σ k` is the
+unique maximizer of `x` on each nonempty window `S k`, it is the derivative of `maxPool S` at `x`
+(`TauCeti.hasFDerivAt_maxPool`). -/
 noncomputable def poolSelection (S : κ → Finset ι) (σ : κ → ι) : (ι → ℝ) →L[ℝ] (κ → ℝ) :=
   ContinuousLinearMap.pi fun k =>
     if (S k).Nonempty then ContinuousLinearMap.proj (σ k) else 0
@@ -89,27 +96,38 @@ theorem maxPool_eq_poolSelection {S : κ → Finset ι} {σ : κ → ι} {y : ι
   · exact maxPool_eq_of_forall_le (h k hk).1 (h k hk).2
   · exact maxPool_of_eq_empty (Finset.not_nonempty_iff_eq_empty.1 hk)
 
-variable [Finite κ]
-
 /-- **Max pooling is differentiable off ties.** If on every nonempty window `S k` the position
 `σ k ∈ S k` carries the unique largest entry of `x`, then `maxPool S` has the selection map
-`poolSelection S σ` as its Fréchet derivative at `x`. -/
-theorem hasFDerivAt_maxPool [Finite ι] (S : κ → Finset ι) (x : ι → ℝ) (σ : κ → ι)
+`poolSelection S σ` as its Fréchet derivative at `x`. Only the windows need to be finite: the
+input and output index types are arbitrary, with the product topologies. -/
+theorem hasFDerivAt_maxPool (S : κ → Finset ι) (x : ι → ℝ) (σ : κ → ι)
     (hσ : ∀ k, (S k).Nonempty → σ k ∈ S k ∧ ∀ i ∈ S k, i ≠ σ k → x i < x (σ k)) :
     HasFDerivAt (maxPool S) (poolSelection S σ) x := by
-  -- The finitely many strict inequalities persist near `x`.
-  have hev : ∀ᶠ y in 𝓝 x, ∀ k i, (S k).Nonempty → i ∈ S k → i ≠ σ k → y i < y (σ k) := by
-    refine eventually_all.2 fun k => eventually_all.2 fun i => ?_
-    by_cases h : (S k).Nonempty ∧ i ∈ S k ∧ i ≠ σ k
-    · exact ((continuous_apply i).continuousAt.eventually_lt (continuous_apply (σ k)).continuousAt
-        ((hσ k h.1).2 i h.2.1 h.2.2)).mono fun y hy _ _ _ => hy
-    · exact Eventually.of_forall fun y h₁ h₂ h₃ => (h ⟨h₁, h₂, h₃⟩).elim
-  -- There, max pooling is the selection map, a continuous linear map.
-  refine (poolSelection S σ).hasFDerivAt.congr_of_eventuallyEq (hev.mono fun y hy => ?_)
-  refine maxPool_eq_poolSelection fun k hk => ⟨(hσ k hk).1, fun i hi => ?_⟩
-  rcases eq_or_ne i (σ k) with rfl | hne
-  · exact le_rfl
-  · exact (hy k i hk hi hne).le
+  -- It suffices to differentiate each output, which near `x` is the selected entry or `0`.
+  rw [hasFDerivAt_iff_isLittleOTVS, isLittleOTVS_pi]
+  intro k
+  have hk : (maxPool S · k) =ᶠ[𝓝 x] (poolSelection S σ · k) := by
+    by_cases hne : (S k).Nonempty
+    · -- The finitely many strict inequalities on the window `S k` persist near `x`.
+      have hev : ∀ᶠ y in 𝓝 x, ∀ i ∈ S k, i ≠ σ k → y i < y (σ k) :=
+        (eventually_all_finset (S k)).2 fun i hi => by
+          by_cases h : i = σ k
+          · exact Eventually.of_forall fun _ hne' => (hne' h).elim
+          · exact ((continuous_apply i).continuousAt.eventually_lt
+              (continuous_apply (σ k)).continuousAt ((hσ k hne).2 i hi h)).mono fun _ hy _ => hy
+      refine hev.mono fun y hy => ?_
+      dsimp only
+      rw [poolSelection_apply, ite_eq_left hne]
+      refine maxPool_eq_of_forall_le (hσ k hne).1 fun i hi => ?_
+      rcases eq_or_ne i (σ k) with rfl | h
+      · exact le_rfl
+      · exact (hy i hi h).le
+    · refine Eventually.of_forall fun y => ?_
+      dsimp only
+      rw [poolSelection_apply, ite_eq_right hne]
+      exact maxPool_of_eq_empty (Finset.not_nonempty_iff_eq_empty.1 hne)
+  exact (((ContinuousLinearMap.proj k).comp (poolSelection S σ)).hasFDerivAt.congr_of_eventuallyEq
+    hk).isLittleOTVS
 
 /-- **Any tie-breaking rule gives the derivative almost everywhere.** Let `σ x k` be, for every
 `x` and every nonempty window `S k`, some position of `S k` where `x` attains its maximum on
