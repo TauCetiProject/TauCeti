@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
+import TauCeti.Algebra.Group.Action.SemiconjBy
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.TakeDrop
 
@@ -516,8 +517,8 @@ theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
     induction v with
     | nil => simp
     | cons j v ih =>
-      simp only [List.map_cons, List.prod_cons, ← mul_assoc, haκ i j, smul_mul_assoc]
-      rw [mul_assoc (κ j), ih, mul_smul_comm, smul_smul, ← mul_assoc]
+      simpa only [List.map_cons, List.prod_cons] using
+        TauCeti.mul_mul_eq_smul_of_mul_eq_smul_right (haκ i j) ih
   induction w with
   | nil => simp
   | cons i w ih =>
