@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.FDeriv.Smul
@@ -55,26 +54,50 @@ def IsRadiating (k : ℝ) (u : V → ℂ) : Prop :=
   Tendsto (fun x ↦ (‖x‖ ^ (((finrank ℝ V - 1 : ℕ) : ℝ) / 2) : ℝ) •
     (fderiv ℝ u x (‖x‖⁻¹ • x) - Complex.I * k * u x)) (cocompact V) (𝓝 0)
 
-variable {k R₀ r s : ℝ} {u : V → ℂ}
+variable {k R₀ r s : ℝ} {u v : V → ℂ}
 
 /-- The weighted radial residual tends to zero at infinity. -/
 theorem isRadiating_iff : IsRadiating k u ↔
     Tendsto (fun x ↦ (‖x‖ ^ (((finrank ℝ V - 1 : ℕ) : ℝ) / 2) : ℝ) •
       (fderiv ℝ u x (‖x‖⁻¹ • x) - Complex.I * k * u x)) (cocompact V) (𝓝 0) := (Iff.rfl)
 
+/-- The zero field satisfies the Sommerfeld condition. -/
+@[simp] theorem IsRadiating.zero : IsRadiating k (0 : V → ℂ) := by
+  simp [isRadiating_iff, tendsto_const_nhds]
+
+/-- The sum of two radiating fields radiates if both are differentiable outside compact sets. -/
+theorem IsRadiating.add (hu : IsRadiating k u) (hv : IsRadiating k v)
+    (du : ∀ᶠ x in cocompact V, DifferentiableAt ℝ u x)
+    (dv : ∀ᶠ x in cocompact V, DifferentiableAt ℝ v x) : IsRadiating k (u + v) := by
+  have h := (isRadiating_iff.mp hu).add (isRadiating_iff.mp hv)
+  rw [zero_add] at h
+  refine isRadiating_iff.mpr (h.congr' ?_)
+  filter_upwards [du, dv] with x hx hy
+  simp only [fderiv_add hx hy, add_apply, Pi.add_apply, mul_add, ← smul_add, sub_add_sub_comm]
+
+/-- Multiplication by a complex constant preserves the Sommerfeld condition. -/
+theorem IsRadiating.const_smul (hu : IsRadiating k u) (c : ℂ) : IsRadiating k (c • u) := by
+  refine isRadiating_iff.mpr (((isRadiating_iff.mp hu).const_smul_zero c).congr fun x ↦ ?_)
+  rw [smul_comm c]
+  simp only [fderiv_const_smul_field, Pi.smul_apply, smul_apply, smul_sub, mul_smul_comm]
+
+/-- Negating a radiating field preserves the Sommerfeld condition. -/
+theorem IsRadiating.neg (hu : IsRadiating k u) : IsRadiating k (-u) := by
+  simpa using hu.const_smul (-1)
+
+/-- The difference of radiating fields radiates if both are differentiable outside compact sets. -/
+theorem IsRadiating.sub (hu : IsRadiating k u) (hv : IsRadiating k v)
+    (du : ∀ᶠ x in cocompact V, DifferentiableAt ℝ u x)
+    (dv : ∀ᶠ x in cocompact V, DifferentiableAt ℝ v x) : IsRadiating k (u - v) := by
+  rw [sub_eq_add_neg]
+  exact hu.add hv.neg du (dv.mono fun _ hx ↦ hx.neg)
+
+omit [InnerProductSpace ℝ V] in
+private theorem sphere_subset_exterior (hr : R₀ < r) :
+    sphere (0 : V) r ⊆ {x | R₀ < ‖x‖} :=
+  fun _ hx ↦ hr.trans_eq (mem_sphere_zero_iff_norm.1 hx).symm
+
 variable [FiniteDimensional ℝ V]
-
-/-- A classical solution of the Helmholtz equation `Δu + k²u = 0` on `U`. -/
-structure IsHelmholtzOn (k : ℝ) (u : V → ℂ) (U : Set V) : Prop where
-  /-- Twice continuous differentiability on the domain. -/
-  contDiffOn : ContDiffOn ℝ 2 u U
-  /-- The Helmholtz equation at each point of the domain. -/
-  laplacian : ∀ x ∈ U, Δ u x = -((k : ℂ) ^ 2 * u x)
-
-/-- A Helmholtz solution restricts to every subset of its domain. -/
-theorem IsHelmholtzOn.mono {U W : Set V} (hu : IsHelmholtzOn k u U) (h : W ⊆ U) :
-    IsHelmholtzOn k u W :=
-  ⟨hu.contDiffOn.mono h, fun x hx ↦ hu.laplacian x (h hx)⟩
 
 /-- The real vector field whose radial component is `Im(conj(u) ∂ᵣu)`. -/
 private noncomputable def current (u : V → ℂ) (x : V) : V :=
@@ -105,7 +128,9 @@ private theorem trace_fderiv_current_eq_zero {x : V} (h : ContDiffAt ℝ 2 u x)
   simp only [← laplacian_eq_trace_fderiv_gradient, ← inner_gradient_left,
     h.laplacian_CLM_comp_left]
   rw [real_inner_comm]
-  simp [hΔ, pow_two]
+  simp only [hΔ, pow_two, Function.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply,
+    Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
+    Complex.ofReal_im]
   ring
 
 private theorem inner_current_div_norm {x : V} (h : DifferentiableAt ℝ u x) :
@@ -120,7 +145,7 @@ private theorem inner_current_div_norm {x : V} (h : DifferentiableAt ℝ u x) :
 /-- The restriction of a classical exterior solution to a sphere is continuous. -/
 theorem IsHelmholtzOn.continuousOn_sphere (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖})
     (hr : R₀ < r) : ContinuousOn u (sphere 0 r) :=
-  hu.contDiffOn.continuousOn.mono fun _ hx ↦ hr.trans_eq (mem_sphere_zero_iff_norm.1 hx).symm
+  hu.contDiffOn.continuousOn.mono (sphere_subset_exterior hr)
 
 /-- The radial derivative of a classical exterior solution is continuous on each sphere.
 At radius zero the sphere is a singleton. -/
@@ -129,9 +154,8 @@ theorem IsHelmholtzOn.continuousOn_sphere_radialDeriv
     ContinuousOn (fun x ↦ fderiv ℝ u x (‖x‖⁻¹ • x)) (sphere 0 r) := by
   have hd := hu.contDiffOn.continuousOn_fderiv_of_isOpen
     (isOpen_lt continuous_const continuous_norm) (by simp)
-  have hs : sphere (0 : V) r ⊆ {x | R₀ < ‖x‖} :=
-    fun _ hx ↦ hr.trans_eq (mem_sphere_zero_iff_norm.1 hx).symm
-  refine ((hd.mono hs).clm_apply ((continuousOn_const (c := r⁻¹)).smul continuousOn_id)).congr ?_
+  refine ((hd.mono (sphere_subset_exterior hr)).clm_apply
+    ((continuousOn_const (c := r⁻¹)).smul continuousOn_id)).congr ?_
   intro x hx
   simp [mem_sphere_zero_iff_norm.1 hx]
 
@@ -144,18 +168,17 @@ private theorem IsHelmholtzOn.im_integral_eq_current
     (∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 r)).im =
       ∫ x in sphere (0 : V) (max r 0), ⟪current u x, x - 0⟫ / ‖x - 0‖
         ∂μHE[finrank ℝ V - 1] := by
-  rw [boundaryMeasure_def]
   rcases le_or_gt r 0 with h | h
-  · simp [ball_eq_empty.2 h, max_eq_right h]
-  rw [frontier_ball _ h.ne', max_eq_left h.le]
+  · simp [boundaryMeasure_ball_of_nonpos _ h, max_eq_right h]
+  rw [boundaryMeasure_ball _ h.ne', max_eq_left h.le]
   have hi : IntegrableOn (fun x ↦ conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x)) (sphere 0 r)
       μHE[finrank ℝ V - 1] :=
     ((hu.continuousOn_sphere hr).conj.mul
       (hu.continuousOn_sphere_radialDeriv hr)).integrableOn_sphere_euclideanHausdorffMeasure
   rw [← Complex.imCLM_apply, ← Complex.imCLM.integral_comp_comm hi]
   refine setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦ ?_
-  have hx' : R₀ < ‖x‖ := hr.trans_eq (mem_sphere_zero_iff_norm.1 hx).symm
-  have hd := hu.contDiffOn.contDiffAt ((isOpen_lt continuous_const continuous_norm).mem_nhds hx')
+  have hd := hu.contDiffAt (isOpen_lt continuous_const continuous_norm)
+    (sphere_subset_exterior hr hx)
   rw [sub_zero, inner_current_div_norm (hd.differentiableAt (by simp))]
   exact Complex.imCLM_apply _
 
@@ -172,7 +195,7 @@ theorem IsHelmholtzOn.im_integral_conj_mul_radialDeriv_eq
   have h {x : V} (hx : x ∉ ball (0 : V) (max r 0)) : R₀ < ‖x‖ :=
     (hr.trans_le (le_max_left _ _)).trans_le (not_lt.1 (mt mem_ball_zero_iff.2 hx))
   have hd {x : V} (hx : x ∉ ball (0 : V) (max r 0)) : ContDiffAt ℝ 2 u x :=
-    hu.contDiffOn.contDiffAt ((isOpen_lt continuous_const continuous_norm).mem_nhds (h hx))
+    hu.contDiffAt (isOpen_lt continuous_const continuous_norm) (h hx)
   have he := integral_divergence_ball_sdiff_closedBall (V := current u) (c := 0)
     (le_max_right r 0) (max_le_max hrs le_rfl)
     fun _ hx ↦ contDiffAt_current (hd hx.2)
@@ -191,10 +214,9 @@ theorem integral_sphere_norm_radialDeriv_sq_add (k : ℝ) (hu : ContinuousOn u (
       (∫ x, ‖fderiv ℝ u x (‖x‖⁻¹ • x) - Complex.I * k * u x‖ ^ 2
         ∂boundaryMeasure (ball 0 r)) +
       2 * k * (∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 r)).im := by
-  rw [boundaryMeasure_def]
   rcases le_or_gt r 0 with h | h
-  · simp [ball_eq_empty.2 h]
-  rw [frontier_ball _ h.ne']
+  · simp [boundaryMeasure_ball_of_nonpos _ h]
+  rw [boundaryMeasure_ball _ h.ne']
   let v := fun x ↦ fderiv ℝ u x (‖x‖⁻¹ • x)
   have hi : IntegrableOn (fun x ↦ conj (u x) * v x) (sphere 0 r) μHE[finrank ℝ V - 1] :=
     (hu.conj.mul hd).integrableOn_sphere_euclideanHausdorffMeasure
@@ -227,13 +249,15 @@ theorem IsRadiating.tendsto_integral_norm_radialDeriv_sub_sq (hrad : IsRadiating
     have ht := (isRadiating_iff.mp hrad).norm.pow 2
     rw [norm_zero, zero_pow (by decide : 2 ≠ 0)] at ht
     refine ht.congr fun x ↦ ?_
-    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _), mul_pow,
-      ← Real.rpow_mul_natCast (norm_nonneg _), Real.rpow_neg (norm_nonneg _), div_inv_eq_mul]
-    rw [Nat.cast_ofNat, div_mul_cancel₀ _ (by norm_num : (2 : ℝ) ≠ 0), mul_comm]
+    have hpow : (‖x‖ ^ ((d : ℝ) / 2)) ^ 2 = ‖x‖ ^ (d : ℝ) := by
+      rw [← Real.rpow_mul_natCast (norm_nonneg _)]
+      norm_num
+    simp only [f, d, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
+      mul_pow, hpow, Real.rpow_neg (norm_nonneg _), div_inv_eq_mul, mul_comm]
   rw [← Metric.cobounded_eq_cocompact] at hf
   refine (tendsto_setIntegral_sphere_of_isLittleO hd hf).congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
-  rw [boundaryMeasure_def, frontier_ball _ hr.ne']
+  rw [boundaryMeasure_ball _ hr.ne']
 
 /-- For a radiating solution the total radial energy on large spheres tends to
 `2k` times the imaginary flux through any fixed exterior sphere. -/
@@ -262,11 +286,10 @@ private theorem IsHelmholtzOn.exists_bound_integral_norm_sq_Icc
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (hc.mono fun x hx ↦
     hs.trans_le (not_lt.1 (mt mem_ball_zero_iff.2 hx.2)))
   refine ⟨|B| * (μHE[finrank ℝ V - 1] (sphere (0 : V) T)).toReal, fun r hr ↦ ?_⟩
-  rw [boundaryMeasure_def]
   rcases le_or_gt r 0 with h | h
-  · rw [ball_eq_empty.2 h, frontier_empty, Measure.restrict_empty, integral_zero_measure]
+  · rw [boundaryMeasure_ball_of_nonpos _ h, integral_zero_measure]
     positivity
-  rw [frontier_ball _ h.ne']
+  rw [boundaryMeasure_ball _ h.ne']
   refine (le_abs_self _).trans ?_
   rw [← Real.norm_eq_abs]
   refine (norm_setIntegral_le_of_norm_le_const
@@ -299,7 +322,7 @@ theorem IsHelmholtzOn.exists_bound_integral_norm_sq
   rw [mul_comm, ← integral_const_mul]
   refine le_trans ?_ (hT r ((le_max_left _ _).trans ht.le))
   dsimp only
-  rw [boundaryMeasure_def, frontier_ball _ ((le_max_right _ _).trans_lt ht).ne']
+  rw [boundaryMeasure_ball _ ((le_max_right _ _).trans_lt ht).ne']
   have hr' := hs.trans_le hr
   have ha := (hu.continuousOn_sphere_radialDeriv hr').norm.pow 2
   have hb := (hu.continuousOn_sphere hr').norm.pow 2
@@ -316,10 +339,9 @@ private theorem IsHelmholtzOn.sq_im_integral_sub_le
       (∫ x, ‖u x‖ ^ 2 ∂boundaryMeasure (ball 0 r)) *
         ∫ x, ‖fderiv ℝ u x (‖x‖⁻¹ • x) - Complex.I * k * u x‖ ^ 2
           ∂boundaryMeasure (ball 0 r) := by
-  rw [boundaryMeasure_def]
   rcases le_or_gt r 0 with hr₀ | hr₀
-  · simp [ball_eq_empty.2 hr₀]
-  rw [frontier_ball _ hr₀.ne']
+  · simp [boundaryMeasure_ball_of_nonpos _ hr₀]
+  rw [boundaryMeasure_ball _ hr₀.ne']
   let v := fun x ↦ fderiv ℝ u x (‖x‖⁻¹ • x)
   let w := fun x ↦ v x - Complex.I * k * u x
   let μ := (μHE[finrank ℝ V - 1] : Measure V).restrict (sphere 0 r)
@@ -343,7 +365,9 @@ private theorem IsHelmholtzOn.sq_im_integral_sub_le
         (φ := fun x ↦ conj (u x) * w x)
         (ha.conj.mul hw).integrableOn_sphere_euclideanHausdorffMeasure]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    simp [w, Complex.sq_norm, Complex.normSq_apply]
+    simp only [w, Complex.imCLM_apply, Complex.sq_norm, Complex.normSq_apply, Complex.sub_re,
+      Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
     ring
   rw [he, ← sq_abs]
   refine le_trans (pow_le_pow_left₀ (abs_nonneg _) ((Complex.abs_im_le_norm _).trans
