@@ -14,15 +14,16 @@ public import TauCeti.Statistics.Samples.EmpiricalMean
 For `n` independent draws `z` from a probability law `P`, given by the product measure
 `Measure.pi fun _ ↦ P`, the centred terms `± (g - ∫ g dP) / n` of the empirical mean of a function
 `g` with values in `[0, b]` satisfy Bernstein's condition with second moment at most `b m / n²` for
-any `m ≥ ∫ g dP` (`TauCeti.hasSubgammaMGF_sub_integral` and `TauCeti.HasSubgammaMGF.const_mul`).
-Their sums over the draws are sub-gamma (`TauCeti.HasSubgammaMGF.sum_pi`). The quantile bound
-gives Bernstein's inequality for the empirical mean: it deviates from `∫ g dP` by more than
+any `m ≥ ∫ g dP` (`MeasureTheory.Measure.hasSubgammaMGF_sub_integral` and
+`TauCeti.HasSubgammaMGF.const_mul`). Their sums over the draws are sub-gamma
+(`TauCeti.HasSubgammaMGF.sum_pi`). The quantile bound gives Bernstein's inequality for the
+empirical mean: it deviates from `∫ g dP` by more than
 `√(2 b m log(2/δ) / n) + b log(2/δ) / (3 n)` with probability at most `δ`.
 
 ## Main results
 
-* `TauCeti.measureReal_lt_abs_empiricalMean_sub_le`: Bernstein's inequality for the empirical
-  mean of a function with values in `[0, b]`.
+* `MeasureTheory.Measure.measureReal_lt_abs_empiricalMean_sub_le`: Bernstein's inequality
+  for the empirical mean of a function with values in `[0, b]`.
 
 ## References
 
@@ -43,9 +44,9 @@ variable {Z : Type*} [MeasurableSpace Z] (P : Measure Z) {g : Z → ℝ} {b : �
 everywhere and `∫ g dP ≤ m` for a probability law `P`, then for `n ≥ 1` independent draws from `P`
 and every `δ > 0`, the empirical mean of `g` deviates from `∫ g dP` by more than
 `√(2 b m log(2/δ) / n) + b log(2/δ) / (3 n)` with probability at most `δ`. -/
-theorem measureReal_lt_abs_empiricalMean_sub_le [IsProbabilityMeasure P] [NeZero n]
-    (hgm : AEStronglyMeasurable g P) (hg : ∀ᵐ u ∂P, g u ∈ Icc 0 b) {m : ℝ}
-    (hm : ∫ u, g u ∂P ≤ m) {δ : ℝ} (hδ : 0 < δ) :
+theorem _root_.MeasureTheory.Measure.measureReal_lt_abs_empiricalMean_sub_le
+    [IsProbabilityMeasure P] [NeZero n] (hgm : AEStronglyMeasurable g P)
+    (hg : ∀ᵐ u ∂P, g u ∈ Icc 0 b) {m : ℝ} (hm : ∫ u, g u ∂P ≤ m) {δ : ℝ} (hδ : 0 < δ) :
     (Measure.pi fun _ : Fin n ↦ P).real {z |
       √(2 * b * m * Real.log (2 / δ) / n) + b * Real.log (2 / δ) / (3 * n) <
         |empiricalMean g z - ∫ u, g u ∂P|} ≤ δ := by
@@ -54,7 +55,7 @@ theorem measureReal_lt_abs_empiricalMean_sub_le [IsProbabilityMeasure P] [NeZero
   set μg := ∫ u, g u ∂P
   have hb : 0 ≤ b := by obtain ⟨u, hu⟩ := hg.exists; exact hu.1.trans hu.2
   have hm0 : 0 ≤ m := (integral_nonneg_of_ae (hg.mono fun _ hu ↦ hu.1)).trans hm
-  obtain ⟨hY, hY'⟩ := hasSubgammaMGF_sub_integral P hgm hg hm
+  obtain ⟨hY, hY'⟩ := P.hasSubgammaMGF_sub_integral hgm hg hm
   have hsum (z : Fin n → Z) : ∑ i, (g (z i) - μg) / n = empiricalMean g z - μg := by
     rw [empiricalMean_def, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const,
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]

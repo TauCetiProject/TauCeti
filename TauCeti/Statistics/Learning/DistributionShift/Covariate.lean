@@ -27,7 +27,7 @@ features (`MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`). Fo
 `n⁻¹ ∑ w(Xᵢ) L(Xᵢ, Yᵢ)` of `n ≥ 1` independent source pairs is unbiased for `R_T = E_S[w L]`, has
 mean squared error at most `B / n`, and by Bernstein's inequality deviates from `R_T` by more than
 `√(2 B log(2/δ) / n) + 2 B log(2/δ) / (3 n)` with probability at most `δ`
-(`TauCeti.measureReal_lt_abs_empiricalMean_sub_le`).
+(`MeasureTheory.Measure.measureReal_lt_abs_empiricalMean_sub_le`).
 
 ## Main definitions
 
@@ -38,13 +38,13 @@ mean squared error at most `B / n`, and by Bernstein's inequality deviates from 
 * `TauCeti.hDeltaHDivergence_self`, `TauCeti.hDeltaHDivergence_comm`,
   `TauCeti.hDeltaHDivergence_nonneg`, `TauCeti.hDeltaHDivergence_le_two`,
   `TauCeti.hDeltaHDivergence_of_subsingleton`: basic properties.
-* `TauCeti.two_mul_abs_measureReal_sub_le_hDeltaHDivergence`: each pair of classifiers in `H`
-  contributes at most the divergence.
+* `MeasureTheory.Measure.two_mul_abs_measureReal_sub_le_hDeltaHDivergence`: each pair of
+  classifiers in `H` contributes at most the divergence.
 * `TauCeti.hDeltaHDivergence_le_of_forall`: a common bound on the contributions of all pairs
   bounds the divergence.
-* `TauCeti.classificationError_target_le`: the domain-adaptation bound.
-* `TauCeti.importanceWeighted_risk_spec`: unbiasedness, mean squared error and the Bernstein
-  deviation bound of importance-weighted validation.
+* `MeasureTheory.Measure.classificationError_target_le`: the domain-adaptation bound.
+* `MeasureTheory.Measure.importanceWeighted_risk_spec`: unbiasedness, mean squared error and
+  the Bernstein deviation bound of importance-weighted validation.
 
 ## References
 
@@ -119,9 +119,9 @@ private theorem bddAbove_abs_measureReal_sub (H : Set (X → Bool)) (PS PT : Mea
 
 /-- For finite measures and classifiers `h, h' ∈ H`, twice the difference of the masses of the
 disagreement region `{h ≠ h'}` under the two laws is at most the `HΔH`-divergence. -/
-theorem two_mul_abs_measureReal_sub_le_hDeltaHDivergence {H : Set (X → Bool)}
-    (PS PT : Measure (X × Bool)) [IsFiniteMeasure PS] [IsFiniteMeasure PT] {h h' : X → Bool}
-    (hh : h ∈ H) (hh' : h' ∈ H) :
+theorem _root_.MeasureTheory.Measure.two_mul_abs_measureReal_sub_le_hDeltaHDivergence
+    {H : Set (X → Bool)} (PS PT : Measure (X × Bool)) [IsFiniteMeasure PS] [IsFiniteMeasure PT]
+    {h h' : X → Bool} (hh : h ∈ H) (hh' : h' ∈ H) :
     2 * |PS.real {z | h z.1 ≠ h' z.1} - PT.real {z | h z.1 ≠ h' z.1}| ≤
       hDeltaHDivergence H PS PT := by
   rw [hDeltaHDivergence_def]
@@ -155,8 +155,8 @@ theorem hDeltaHDivergence_le_two (H : Set (X → Bool)) (PS PT : Measure (X × B
 `PT` on labelled pairs and a classifier `h` in a class `H`, the target error of `h` is at most its
 source error, plus half the `HΔH`-divergence, plus the best joint error
 `inf_{g ∈ H} (R_S(g) + R_T(g))` of the class. -/
-theorem classificationError_target_le (PS PT : Measure (X × Bool)) [IsFiniteMeasure PS]
-    [IsFiniteMeasure PT] (H : Set (X → Bool)) (h : X → Bool) (hh : h ∈ H) :
+theorem _root_.MeasureTheory.Measure.classificationError_target_le (PS PT : Measure (X × Bool))
+    [IsFiniteMeasure PS] [IsFiniteMeasure PT] (H : Set (X → Bool)) (h : X → Bool) (hh : h ∈ H) :
     classificationError PT h ≤ classificationError PS h + 1 / 2 * hDeltaHDivergence H PS PT +
       ⨅ g : H, (classificationError PS g + classificationError PT g) := by
   have : Nonempty H := ⟨⟨h, hh⟩⟩
@@ -165,7 +165,7 @@ theorem classificationError_target_le (PS PT : Measure (X × Bool)) [IsFiniteMea
       ⨅ g : H, (classificationError PS g + classificationError PT g) by linarith
   refine le_ciInf fun g ↦ ?_
   have h1 := classificationError_le_add_measureReal_ne PT h g
-  have h2 := two_mul_abs_measureReal_sub_le_hDeltaHDivergence PS PT hh g.property
+  have h2 := PS.two_mul_abs_measureReal_sub_le_hDeltaHDivergence PT hh g.property
   have h3 := measureReal_ne_le_classificationError_add PS h g
   have h4 := le_abs_self (PT.real {z | h z.1 ≠ (g : X → Bool) z.1} -
     PS.real {z | h z.1 ≠ (g : X → Bool) z.1})
@@ -181,10 +181,10 @@ everywhere. For `n ≥ 1` independent draws from `PS`, the weighted mean `n⁻¹
 has mean `R_T = E_S[w L]`, mean squared error at most `B / n`, and for every `δ > 0` it deviates
 from `R_T` by more than `√(2 B log(2/δ) / n) + 2 B log(2/δ) / (3 n)` with probability at most `δ`
 (for `δ ≥ 1` the last claim is trivial). -/
-theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y] (PS : Measure (X × Y))
-    [IsProbabilityMeasure PS] (w : X → ℝ) (B : ℝ) (hwB : ∀ᵐ z ∂PS, w z.1 ∈ Icc 0 B)
-    (hw1 : ∫ z, w z.1 ∂PS = 1) (L : X × Y → ℝ) (hL : AEStronglyMeasurable L PS)
-    (hL01 : ∀ᵐ z ∂PS, L z ∈ Icc (0 : ℝ) 1) (n : ℕ) (hn : 0 < n) :
+theorem _root_.MeasureTheory.Measure.importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y]
+    (PS : Measure (X × Y)) [IsProbabilityMeasure PS] (w : X → ℝ) (B : ℝ)
+    (hwB : ∀ᵐ z ∂PS, w z.1 ∈ Icc 0 B) (hw1 : ∫ z, w z.1 ∂PS = 1) (L : X × Y → ℝ)
+    (hL : AEStronglyMeasurable L PS) (hL01 : ∀ᵐ z ∂PS, L z ∈ Icc (0 : ℝ) 1) (n : ℕ) (hn : 0 < n) :
     ∫ z, empiricalMean (fun u : X × Y ↦ w u.1 * L u) z ∂(Measure.pi fun _ : Fin n ↦ PS) =
         ∫ u, w u.1 * L u ∂PS ∧
       ∫ z, (empiricalMean (fun u : X × Y ↦ w u.1 * L u) z - ∫ u, w u.1 * L u ∂PS) ^ 2
@@ -229,7 +229,7 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y] (PS : Measu
     · exact measureReal_le_one.trans hδ1
     have hℓ : 0 ≤ Real.log (2 / δ) := Real.log_nonneg (by rw [le_div_iff₀ hδ]; linarith)
     refine (measureReal_mono ?_).trans
-      (measureReal_lt_abs_empiricalMean_sub_le (n := n) PS hgm hgIcc hR1 hδ)
+      (PS.measureReal_lt_abs_empiricalMean_sub_le (n := n) hgm hgIcc hR1 hδ)
     intro z hz
     simp only [mem_ofPred_eq, mul_one] at hz ⊢
     refine lt_of_le_of_lt ?_ hz

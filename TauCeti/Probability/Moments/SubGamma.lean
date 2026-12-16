@@ -45,8 +45,8 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
   integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
-* `TauCeti.hasSubgammaMGF_sub_integral`: for `0 ≤ g ≤ b` with `∫ g dμ ≤ m`, the centred variables
-  `± (g - ∫ g dμ)` are sub-gamma with variance factor `b m` and scale `b / 3`;
+* `MeasureTheory.Measure.hasSubgammaMGF_sub_integral`: for `0 ≤ g ≤ b` with `∫ g dμ ≤ m`, the
+  centred variables `± (g - ∫ g dμ)` are sub-gamma with variance factor `b m` and scale `b / 3`;
 * `TauCeti.HasSubgammaMGF.const_mul`: scaling by `r ≥ 0` multiplies the variance factor by `r²`
   and the scale by `r`;
 * `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and
@@ -456,9 +456,9 @@ variable (μ) in
 /-- **Bernstein's condition for a bounded function.** If `0 ≤ g ≤ b` almost everywhere and
 `∫ g dμ ≤ m` for a probability law `μ`, then the centred variables `± (g - ∫ g dμ)` are sub-gamma
 with variance factor `b m` and scale `b / 3`. -/
-theorem hasSubgammaMGF_sub_integral [IsProbabilityMeasure μ] {g : Ω → ℝ} {b : ℝ}
-    (hgm : AEStronglyMeasurable g μ) (hg : ∀ᵐ u ∂μ, g u ∈ Set.Icc 0 b) {m : ℝ}
-    (hm : ∫ u, g u ∂μ ≤ m) :
+theorem _root_.MeasureTheory.Measure.hasSubgammaMGF_sub_integral [IsProbabilityMeasure μ]
+    {g : Ω → ℝ} {b : ℝ} (hgm : AEStronglyMeasurable g μ) (hg : ∀ᵐ u ∂μ, g u ∈ Set.Icc 0 b)
+    {m : ℝ} (hm : ∫ u, g u ∂μ ≤ m) :
     HasSubgammaMGF (fun u ↦ g u - ∫ u, g u ∂μ) (b * m).toNNReal (b.toNNReal / 3) μ ∧
       HasSubgammaMGF (fun u ↦ ∫ u, g u ∂μ - g u) (b * m).toNNReal (b.toNNReal / 3) μ := by
   set μg := ∫ u, g u ∂μ
