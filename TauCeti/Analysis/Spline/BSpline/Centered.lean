@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Fourier.Convolution
+import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Interval
 
 /-!
@@ -201,13 +202,10 @@ theorem fourier_centeredBSpline (n : ℕ) (w : ℝ) :
 theorem integral_centeredBSpline_mul_exp (n : ℕ) (ω : ℝ) :
     ∫ x, (centeredBSpline n x : ℂ) * cexp (-(x * ω * I)) =
       (Real.sinc (ω / 2) : ℂ) ^ (n + 1) := by
-  have hw : Real.pi * (ω / (2 * Real.pi)) = ω / 2 := by field_simp
-  rw [← hw, ← fourier_centeredBSpline, Real.fourier_real_eq_integral_exp_smul]
-  congr with x
-  rw [smul_eq_mul, mul_comm]
-  congr 2
-  push_cast
-  field_simp
+  have hw : Real.pi * ((2 * Real.pi)⁻¹ * ω) = ω / 2 := by field_simp
+  have h := integral_exp_smul_eq_fourier (fun x ↦ (centeredBSpline n x : ℂ)) ω
+  rw [smul_eq_mul, fourier_centeredBSpline, hw] at h
+  simpa [mul_comm] using h
 
 /-- The integral of a centred B-spline over `ℝ` is `1`. -/
 @[simp]
