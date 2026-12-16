@@ -22,10 +22,10 @@ is at finite `W_p`-distance from `N(m, v)` exactly when it has a finite `p`-th m
 
 The distance from `N(m, v)` to the unit mass at its mean is the mean absolute deviation, so
 `W₁(δ_m, N(m, v)) = √(2v/π)`. The distance from `N(0, v)` to the Rademacher law, with masses
-`1/2` at `±1`, is `E | |X| - 1 |`: for `v ≠ 0` this is the formula
-`TauCeti.wassersteinEDist_rademacherMeasure_of_isNegInvariant` for symmetric laws with no atom at
-`0`, and for `v = 0` both sides are `1`. These values are the reference points against which
-bounds on the distance to the standard normal law, such as those of Stein's method, are tested.
+`1/2` at `±1`, is `E | |X| - 1 |`, an instance of the formula
+`TauCeti.wassersteinEDist_rademacherMeasure_of_isNegInvariant` for symmetric laws. These values
+are the reference points against which bounds on the distance to the standard normal law, such as
+those of Stein's method, are tested.
 
 ## Main results
 
@@ -63,24 +63,13 @@ theorem wassersteinEDist_dirac_gaussianReal (m : ℝ) (v : ℝ≥0) :
   rw [eNorm_eq_self, edist_dist, Real.dist_eq, abs_sub_comm]
 
 /-- The Rademacher law, with masses `1/2` at `±1`, is at `1`-Wasserstein distance
-`E | |X| - 1 |` from a centred Gaussian law `X ∼ N(0, v)`, for every `v`. For `v ≠ 0` the
-Gaussian law is negation-invariant with no atom at `0`, so this is
-`TauCeti.wassersteinEDist_rademacherMeasure_of_isNegInvariant`; for `v = 0` the Gaussian law is
-the unit mass at `0`, and both sides are `1`. -/
+`E | |X| - 1 |` from a centred Gaussian law `X ∼ N(0, v)`, for every `v`: the Gaussian law is
+negation-invariant with a finite first moment, so this is
+`TauCeti.wassersteinEDist_rademacherMeasure_of_isNegInvariant`. -/
 theorem wassersteinEDist_rademacherMeasure_gaussianReal (v : ℝ≥0) :
     wassersteinEDist 1 Probability.rademacherMeasure (gaussianReal 0 v) =
-      ENNReal.ofReal (∫ x, |(|x| - 1)| ∂gaussianReal 0 v) := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · -- every atom of the Rademacher law is at distance `1` from `0`
-    have hae : (fun x : ℝ => edist x 0) =ᵐ[Probability.rademacherMeasure] fun _ => 1 := by
-      filter_upwards [Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
-        Measure.map_id] with x hx
-      rcases hx with h | h <;> rw [id_eq] at h <;> simp [h, edist_dist]
-    rw [gaussianReal_zero_var, wassersteinEDist_dirac_right measurable_edist, integral_dirac,
-      eLpNorm_congr_ae hae, eLpNorm_const _ one_ne_zero (IsProbabilityMeasure.ne_zero _)]
-    simp
-  have := nullSingletonClass_gaussianReal (μ := 0) hv
-  exact wassersteinEDist_rademacherMeasure_of_isNegInvariant (measure_singleton 0)
+      ENNReal.ofReal (∫ x, |(|x| - 1)| ∂gaussianReal 0 v) :=
+  wassersteinEDist_rademacherMeasure_of_isNegInvariant
     (hasFiniteMoment_gaussianReal ENNReal.one_ne_top 0 v)
 
 end TauCeti
