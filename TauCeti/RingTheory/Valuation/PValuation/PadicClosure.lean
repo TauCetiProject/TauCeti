@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RingTheory.Valuation.PValuation.PadicallyClosed
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.RingTheory.Valuation.PValuation.SameRank
 
@@ -20,9 +19,9 @@ of valued fields, `W.comap (algebraMap K M) = V`, that is p-adically closed of t
 
 The proof is by Zorn's lemma. Consider the pairs `(M, W)` of an intermediate field `M` of `Ω / K`,
 algebraic over `K`, and a p-valuation `W` of p-rank `d` on `M` prolonging `V`, ordered by
-prolongation. A chain has an upper bound: the union of its fields, with the union of its valuation
-rings, which is a p-valuation of p-rank `d` because every element of it is congruent modulo `p`
-to an element of the valuation ring of any fixed member of the chain
+prolongation. A nonempty chain has an upper bound: the union of its fields, with the union of its
+valuation rings, which is a p-valuation of p-rank `d` because every element of it is congruent
+modulo `p` to an element of the valuation ring of any fixed member of the chain
 (`TauCeti.IsPValuation.exists_eq_algebraMap_add_pow_mul_of_comap_eq` and its converse
 `TauCeti.IsPValuation.of_comap_eq_of_forall_exists_eq_algebraMap_add_mul`). A maximal pair is
 p-adically closed: an algebraic extension `L` of `M` embeds into `Ω` over `M` since `Ω` is
@@ -113,7 +112,8 @@ section Chain
 -- `variable`s, since a `variable` cannot mention the private `Pair` and `Prolongs`.
 variable {ι : Type*}
 
-/-- The union of the fields of a family of pairs. -/
+/-- The supremum of the fields of a family of pairs; for a nonempty directed family it is their
+union. -/
 private abbrev supField (t : ι → Pair K Ω) : IntermediateField K Ω :=
   ⨆ i, (t i).1
 
