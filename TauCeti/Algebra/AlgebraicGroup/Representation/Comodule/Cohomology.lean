@@ -85,6 +85,7 @@ noncomputable def cohomologyFunctorZeroIso :
 
 /-- In degree zero, the comparison with invariants is the comparison for the comodule of the
 representation, followed by the comparison of the two kinds of invariants. -/
+@[simp]
 theorem cohomologyFunctorZeroIso_hom_app (V : PointRepresentationCat.{u, v, max v w} R H) :
     (cohomologyFunctorZeroIso R H).hom.app V =
       (Comodule.Cohomology.cohomologyZeroIso R H ((toComodule R H).obj V)).hom ≫
@@ -94,6 +95,7 @@ theorem cohomologyFunctorZeroIso_hom_app (V : PointRepresentationCat.{u, v, max 
 
 /-- In degree zero, the inverse comparison with invariants is the comparison of the two kinds of
 invariants, followed by the inverse comparison for the comodule of the representation. -/
+@[simp]
 theorem cohomologyFunctorZeroIso_inv_app (V : PointRepresentationCat.{u, v, max v w} R H) :
     (cohomologyFunctorZeroIso R H).inv.app V =
       (invariantsFunctorIso R H).hom.app V ≫
