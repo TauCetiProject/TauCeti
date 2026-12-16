@@ -245,8 +245,8 @@ example : (ofList 0 [2, 3, 7] (by simp)).genusOfOrder 168 = 3 ∧
     (natCast_eq_eighty_four_mul_genusOfOrder_sub_one_iff (by norm_num)).2 ⟨h_ofList, ?_⟩⟩
   exact periods_ofList_of_sortedLE (by decide)
 
-/-- `C₁₀` acting in genus `2` with signature `(0; 2, 5, 10)`, where `μ = 1/5`: the order `10` is
-below Hurwitz's bound `84`, but the action is large, `4 (2 - 1) < 10`. -/
+/-- `C₁₀` acting in genus `2` with signature `(0; 2, 5, 10)`, where `μ = 1/5`: the action is
+large, `4 (2 - 1) < 10`. -/
 example : (ofList 0 [2, 5, 10] (by simp)).mu = 1 / 5 ∧
     (ofList 0 [2, 5, 10] (by simp)).genusOfOrder 10 = 2 ∧
     4 * ((ofList 0 [2, 5, 10] (by simp)).genusOfOrder 10 - 1) < (10 : ℕ) := by
@@ -254,7 +254,7 @@ example : (ofList 0 [2, 5, 10] (by simp)).mu = 1 / 5 ∧
   norm_num
 
 /-- The trivial group acting on a surface of genus `2`, with signature `(2; ∅)` and `μ = 2`, is
-within Hurwitz's bound, `1 ≤ 84`, and is not large, since `1 ≤ 4 (2 - 1)`. -/
+not large, since `1 ≤ 4 (2 - 1)`. -/
 example : (ofList 2 [] (by simp)).genusOfOrder 1 = 2 ∧
     ¬4 * ((ofList 2 [] (by simp)).genusOfOrder 1 - 1) < (1 : ℕ) := by
   simp only [genusOfOrder_def, mu_ofList]
