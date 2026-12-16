@@ -62,21 +62,40 @@ variable {R K k G : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R
 
 section FDRepReduction
 
+omit [IsDomain R] [IsDiscreteValuationRing R] [Finite G] in
+/-- The tensor unit of `FDRep R G` carries the trivial representation: its action is
+`Representation.trivial R G R`, since both actions are the identity, by
+`FDRep.tensorUnit_ρ`. This is the identification used silently, through definitional
+equality, in `fdRepReductionK0_tensorUnit` below. -/
+private lemma fdRepTensorUnit_ρ_eq_trivial :
+    (MonoidalCategoryStruct.tensorUnit (FDRep R G)).ρ =
+      _root_.Representation.trivial R G R := by
+  apply MonoidHom.ext
+  intro g
+  exact FDRep.tensorUnit_ρ g
+
 /-- The reduction class of the tensor unit is `1`. -/
 private lemma fdRepReductionK0_tensorUnit
     (hπ_surj : Surjective (algebraMap R k))
     (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R) :
-    FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G)
+    FDRep.reductionK0 k (O := R) (K := K) (G := G)
       (MonoidalCategoryStruct.tensorUnit (FDRep K G)) = 1 := by
   let _ : Module.Finite k[G]
       (_root_.Representation.baseChange k (_root_.Representation.trivial R G R)).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
   let _ : Module.Finite k[G] (_root_.Representation.trivial k G k).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
+  have hunitK : (FDRep.of (_root_.Representation.baseChange K
+      (MonoidalCategoryStruct.tensorUnit (FDRep R G)).ρ) : FDRep K G) ≅
+      MonoidalCategoryStruct.tensorUnit (FDRep K G) :=
+    baseChangeFDRepUnitIso (k := R) K
+  rw [fdRepTensorUnit_ρ_eq_trivial] at hunitK
+  have htriv₀ := FDRep.isoToEquiv hunitK
+  rw [FDRep.of_ρ'] at htriv₀
   let htriv : (_root_.Representation.baseChange K
       (_root_.Representation.trivial R G R)).Equiv
       (MonoidalCategoryStruct.tensorUnit (FDRep K G)).ρ :=
-    FDRep.isoToEquiv (baseChangeFDRepUnitIso (k := R) K)
+    htriv₀
   rw [FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker
     (MonoidalCategoryStruct.tensorUnit (FDRep K G))
     (_root_.Representation.trivial R G R) htriv, exactK0_of_asModuleFG_eq_fdRep]
@@ -84,7 +103,12 @@ private lemma fdRepReductionK0_tensorUnit
       (_root_.Representation.trivial R G R))) =
       (1 : ExactK0 (ExactStructure.abelian (FDRep k G))) := by
     rw [ExactK0.one_def]
-    exact ExactK0.of_congr (baseChangeFDRepUnitIso (k := R) k)
+    have hunitk : (FDRep.of (_root_.Representation.baseChange k
+        (MonoidalCategoryStruct.tensorUnit (FDRep R G)).ρ) : FDRep k G) ≅
+        MonoidalCategoryStruct.tensorUnit (FDRep k G) :=
+      baseChangeFDRepUnitIso (k := R) k
+    rw [fdRepTensorUnit_ρ_eq_trivial] at hunitk
+    exact ExactK0.of_congr hunitk
   rw [hunit, map_one]
 
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [Finite G] in
@@ -106,37 +130,36 @@ private lemma fdRepReductionK0_tensorObj
     (hπ_surj : Surjective (algebraMap R k))
     (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R)
     (X Y : FDRep K G) :
-    FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G)
+    FDRep.reductionK0 k (O := R) (K := K) (G := G)
         (MonoidalCategoryStruct.tensorObj X Y) =
-      FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G) X *
-        FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G) Y := by
+      FDRep.reductionK0 k (O := R) (K := K) (G := G) X *
+        FDRep.reductionK0 k (O := R) (K := K) (G := G) Y := by
   obtain ⟨LX, _, _, _, _, _, ρX, ⟨eX⟩⟩ := TauCeti.exists_free_lattice_equiv (O := R) X.ρ
   obtain ⟨LY, _, _, _, _, _, ρY, ⟨eY⟩⟩ := TauCeti.exists_free_lattice_equiv (O := R) Y.ρ
   obtain ⟨eXY⟩ := baseChange_tprod_equiv_tensorObj (R := R) X Y ρX ρY eX eY
-  let WX : FDRep R G := FDRep.of ρX
-  let WY : FDRep R G := FDRep.of ρY
-  have hρ : (MonoidalCategoryStruct.tensorObj WX WY).ρ = ρX.tprod ρY := by
+  have hρ : (MonoidalCategoryStruct.tensorObj (FDRep.of ρX) (FDRep.of ρY)).ρ =
+      ρX.tprod ρY := by
     ext g : 1
     rw [FDRep.tensor_ρ, _root_.Representation.tprod_apply, FDRep.of_ρ' ρX, FDRep.of_ρ' ρY]
   have iso_k : FDRep.of (_root_.Representation.baseChange k
-      (MonoidalCategoryStruct.tensorObj WX WY).ρ) ≅
+      (MonoidalCategoryStruct.tensorObj (FDRep.of ρX) (FDRep.of ρY)).ρ) ≅
       MonoidalCategoryStruct.tensorObj
-        (FDRep.of (_root_.Representation.baseChange k WX.ρ))
-        (FDRep.of (_root_.Representation.baseChange k WY.ρ)) :=
-    baseChangeFDRepTensorIso k WX WY
+        (FDRep.of (_root_.Representation.baseChange k ρX))
+        (FDRep.of (_root_.Representation.baseChange k ρY)) :=
+    baseChangeFDRepTensorIso k (FDRep.of ρX) (FDRep.of ρY)
   rw [hρ] at iso_k
-  have hXY_eq : FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G)
+  have hXY_eq : FDRep.reductionK0 k (O := R) (K := K) (G := G)
         (MonoidalCategoryStruct.tensorObj X Y) =
       fdRepK0RingEquiv k G (ExactK0.of (FDRep.of
         (_root_.Representation.baseChange k (ρX.tprod ρY)))) := by
     exact (FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker _ (ρX.tprod ρY) eXY).trans
       (exactK0_of_asModuleFG_eq_fdRep _)
-  have hX_eq : FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G) X =
+  have hX_eq : FDRep.reductionK0 k (O := R) (K := K) (G := G) X =
       fdRepK0RingEquiv k G (ExactK0.of (FDRep.of
         (_root_.Representation.baseChange k ρX))) := by
     exact (FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker X ρX eX).trans
       (exactK0_of_asModuleFG_eq_fdRep _)
-  have hY_eq : FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G) Y =
+  have hY_eq : FDRep.reductionK0 k (O := R) (K := K) (G := G) Y =
       fdRepK0RingEquiv k G (ExactK0.of (FDRep.of
         (_root_.Representation.baseChange k ρY))) := by
     exact (FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker Y ρY eY).trans
@@ -153,7 +176,7 @@ private noncomputable def decompositionMapK0Lift
     ExactK0 (ExactStructure.abelian (FDRep K G)) →+*
       ExactK0 (finiteModulesExactStructure k[G]) :=
   ExactK0.liftRingHom
-    { obj := FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G)
+    { obj := FDRep.reductionK0 k (O := R) (K := K) (G := G)
       map_conflation := fun {S} hS ↦
         FDRep.reductionK0_X₂_eq_add_of_shortExact (O := R) (K := K) (G := G) (k := k)
           hπ_surj hπ_ker ((ExactStructure.abelian_conflation S).mp hS) }
@@ -183,9 +206,9 @@ theorem decompositionMapK0_of_fdRep
     (V : FDRep K G) :
     decompositionMapK0 hπ_surj hπ_ker
         (ExactK0.of (FGModuleCat.of K[G] (Representation.asModule V.ρ))) =
-      FDRep.reductionK0 (k := k) (O := R) V := by
+      FDRep.reductionK0 k (O := R) V := by
   have h : decompositionMapK0 hπ_surj hπ_ker (fdRepK0RingEquiv K G (ExactK0.of V)) =
-      FDRep.reductionK0 (k := k) (O := R) V := by
+      FDRep.reductionK0 k (O := R) V := by
     simp only [decompositionMapK0, decompositionMapK0Lift, RingHom.comp_apply,
       RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_apply,
       ExactK0.liftRingHom_of]

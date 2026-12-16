@@ -95,9 +95,9 @@ representation `V` of a subgroup `S` of `G` over `K`, the reduction class of the
 representation `Ind_S^G V` is the induction, from `S` to `G`, of the reduction class of
 `V`. -/
 theorem _root_.FDRep.reductionK0_indFDRep (V : FDRep K S) :
-    FDRep.reductionK0 (O := O) (K := K) (G := G) (indFDRep V) =
+    FDRep.reductionK0 (IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) (indFDRep V) =
       indK0 (IsLocalRing.ResidueField O) S
-        (FDRep.reductionK0 (O := O) (K := K) (G := S) V) := by
+        (FDRep.reductionK0 (IsLocalRing.ResidueField O) (O := O) (K := K) (G := S) V) := by
   classical
   have : S.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   let := Module.restrictScalars O K (Representation.IndV S.subtype V.ρ)
@@ -133,7 +133,7 @@ theorem _root_.FDRep.reductionK0_indFDRep (V : FDRep K S) :
     ⟨M.rationalizationEquiv.trans
       ((L.rationalizationEquiv.ind S.subtype).symm.trans
         (Rep.indBaseChangeEquiv (Rep.of L.toRepresentation)).symm)⟩
-  calc FDRep.reductionK0 (O := O) (K := K) (G := G) (indFDRep V)
+  calc FDRep.reductionK0 (IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) (indFDRep V)
       = reductionK0 (IsLocalRing.ResidueField O) M'.toRepresentation :=
         FDRep.reductionK0_eq_of_isFullLattice (indFDRep V) M'
     _ = reductionK0 (IsLocalRing.ResidueField O) M.toRepresentation :=
@@ -145,7 +145,7 @@ theorem _root_.FDRep.reductionK0_indFDRep (V : FDRep K S) :
           (reductionK0 (IsLocalRing.ResidueField O) L.toRepresentation) :=
         reductionK0_ind_subtype S (IsLocalRing.ResidueField O) L.toRepresentation
     _ = indK0 (IsLocalRing.ResidueField O) S
-          (FDRep.reductionK0 (O := O) (K := K) (G := S) V) := by
+          (FDRep.reductionK0 (IsLocalRing.ResidueField O) (O := O) (K := K) (G := S) V) := by
         rw [FDRep.reductionK0_eq_of_isFullLattice V L]
 
 /-- **The decomposition map commutes with induction**, as a composite of homomorphisms:

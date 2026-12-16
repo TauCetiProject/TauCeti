@@ -95,7 +95,8 @@ variable {G : Type u} [Monoid G] [Finite G]
 /-- The reduction class at `k` of the chosen stable lattice of a finite-dimensional
 representation. The `O`-module structure on the carrier is the restriction-of-scalars
 structure `Module.restrictScalars O K V`, supplied locally. -/
-noncomputable def _root_.FDRep.reductionK0 (V : FDRep K G) :
+noncomputable def _root_.FDRep.reductionK0 (k : Type u) [CommRing k] [Algebra O k]
+    (V : FDRep K G) :
     ExactK0 (finiteModulesExactStructure k[G]) :=
   letI := Module.restrictScalars O K V
   letI := IsScalarTower.restrictScalars O K V
@@ -115,7 +116,7 @@ theorem _root_.FDRep.reductionK0_eq_of_isFullLattice (V : FDRep K G) :
     letI := IsScalarTower.restrictScalars O K V
     ∀ (L : Subrepresentation (Representation.restrictScalars O V.ρ))
       [L.toSubmodule.IsFullLattice K],
-      FDRep.reductionK0 (O := O) (K := K) (G := G) V =
+      FDRep.reductionK0 (IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) V =
         letI : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
         TauCeti.reductionK0 (IsLocalRing.ResidueField O) L.toRepresentation := by
   intro L _
@@ -141,7 +142,7 @@ theorem _root_.FDRep.reductionK0_eq_of_equiv
     (V : FDRep K G) {L : Type u} [AddCommGroup L] [Module O L]
     [Module.Finite O L] [Module.IsTorsionFree O L] (ρL : Representation O G L)
     (e : (Representation.baseChange K ρL).Equiv V.ρ) :
-    FDRep.reductionK0 (O := O) (K := K) (G := G) V =
+    FDRep.reductionK0 k (O := O) (K := K) (G := G) V =
       ExactK0.of (Representation.asModuleFG (Representation.baseChange k ρL)) := by
   let := Module.restrictScalars O K V
   let := IsScalarTower.restrictScalars O K V
@@ -166,8 +167,8 @@ theorem _root_.FDRep.reductionK0_eq_of_iso
     (hπ_surj : Function.Surjective (algebraMap O k))
     (hπ_ker : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
     {V W : FDRep K G} (e : V ≅ W) :
-    FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) V =
-      FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) W := by
+    FDRep.reductionK0 k (O := O) (K := K) (G := G) V =
+      FDRep.reductionK0 k (O := O) (K := K) (G := G) W := by
   let := Module.restrictScalars O K V
   let := IsScalarTower.restrictScalars O K V
   let : Module.Finite O
@@ -222,9 +223,9 @@ private theorem fdRepReductionK0_shortExact_of_latticeMaps
       [Module.Finite O L₁.toSubmodule] [Module.Finite O L₃.toSubmodule]
       [Module.Free O L₃.toSubmodule]
       [Module.IsTorsionFree O L₁.toSubmodule] [Module.IsTorsionFree O L₃.toSubmodule],
-      FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₂ =
-        FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₁ +
-          FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₃ := by
+      FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₂ =
+        FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₁ +
+          FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₃ := by
   intro L₁ L₃ e₁ e₃ φ ψ hφ_inj hφψ_ex hψ_surj _ _ _ _ _
   let := Module.restrictScalars O K S.X₁
   let := IsScalarTower.restrictScalars O K S.X₁
@@ -407,9 +408,9 @@ theorem _root_.FDRep.reductionK0_X₂_eq_add_of_shortExact
     (hπ_surj : Function.Surjective (algebraMap O k))
     (hπ_ker : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
     {S : ShortComplex (FDRep K G)} (hS : S.ShortExact) :
-    FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₂ =
-      FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₁ +
-        FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₃ := by
+    FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₂ =
+      FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₁ +
+        FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₃ := by
   let := Module.restrictScalars O K S.X₁
   let := IsScalarTower.restrictScalars O K S.X₁
   let := Module.restrictScalars O K S.X₂
@@ -439,9 +440,9 @@ theorem _root_.FDRep.reductionK0_X₂_eq_add_of_conflation
     (hπ_ker : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
     {S : ShortComplex (FDRep K G)}
     (hS : (ExactStructure.abelian (FDRep K G)).Conflation S) :
-    FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₂ =
-      FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₁ +
-        FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₃ :=
+    FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₂ =
+      FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₁ +
+        FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₃ :=
   FDRep.reductionK0_X₂_eq_add_of_shortExact hπ_surj hπ_ker
     ((ExactStructure.abelian_conflation _).mp hS)
 
@@ -451,7 +452,7 @@ representation of `G` over `K` is sent to the class in `G₀(k[G])` of the reduc
 noncomputable def decompositionMap :
     ExactK0 (finiteModulesExactStructure K[G]) →+
       ExactK0 (finiteModulesExactStructure (IsLocalRing.ResidueField O)[G]) :=
-  liftFDRepK0 FDRep.reductionK0
+  liftFDRepK0 (FDRep.reductionK0 (IsLocalRing.ResidueField O))
     (fun {S} hS ↦ FDRep.reductionK0_X₂_eq_add_of_conflation
       IsLocalRing.residue_surjective IsLocalRing.ker_residue
       ((ExactStructure.abelian_conflation S).mpr hS))
@@ -465,7 +466,7 @@ group-algebra module `Representation.asModule V.ρ` — the form that the simp l
 theorem decompositionMap_of_fdRep (V : FDRep K G) :
     decompositionMap (O := O) (K := K) (G := G)
         (ExactK0.of (FGModuleCat.of K[G] (Representation.asModule V.ρ))) =
-      FDRep.reductionK0 (O := O) (K := K) (G := G) V :=
+      FDRep.reductionK0 (IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) V :=
   liftFDRepK0_of _ _ V
 
 /-- **The decomposition map on a representation class.** For a finite-dimensional
