@@ -26,7 +26,7 @@ circle. Zero coefficients cause no exception: multiplying a zero radius by any u
 gives zero.
 
 The measure identity `MeasureTheory.Measure.eq_map_norm_mul_unitSphere` gives the factorization.
-Its random-variable version `MeasureTheory.AEMeasurable.polar_law` accepts almost everywhere
+Its random-variable version `AEMeasurable.polar_law` accepts almost everywhere
 measurable representatives on any s-finite measure space. The finite-family version keeps the
 entire vector of moduli on one factor of a product probability space and all the independent
 Haar units on the other.
@@ -53,6 +53,9 @@ theorem map_mul_unitSphere_eq_map_norm_mul (ν : Measure (Metric.sphere (0 : �
       ν.map (fun u : Metric.sphere (0 : 𝕜) 1 => (‖a‖ : 𝕜) * (u : 𝕜)) := by
   obtain ⟨c, hc, hca⟩ := RCLike.exists_norm_mul_eq_self a
   let u : Metric.sphere (0 : 𝕜) 1 := ⟨c, mem_sphere_zero_iff_norm.mpr hc⟩
+  -- The carrier of `Submonoid.unitSphere 𝕜` is definitionally this metric sphere.
+  -- Mathlib's `Metric.unitSphere.instMonoid` uses the same transfer; here we reuse
+  -- the submonoid's scalar action and measurability, with coercions given by `smul_def`.
   let : MulAction (Metric.sphere (0 : 𝕜) 1) 𝕜 :=
     inferInstanceAs (MulAction (Submonoid.unitSphere 𝕜) 𝕜)
   let : MeasurableSMul (Metric.sphere (0 : 𝕜) 1) 𝕜 :=
@@ -96,7 +99,7 @@ theorem eq_map_norm_mul_unitSphere (μ : Measure 𝕜) [SFinite μ]
 
 end MeasureTheory.Measure
 
-namespace MeasureTheory.AEMeasurable
+namespace AEMeasurable
 
 variable {𝕜 Ω : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
   {μ : Measure Ω} [SFinite μ] {a : Ω → 𝕜}
@@ -119,7 +122,7 @@ theorem polar_law (ha : AEMeasurable a μ)
     simpa only [AEMeasurable.map_map_of_aemeasurable measurable_norm.aemeasurable ha,
       Function.comp_def] using h
 
-end MeasureTheory.AEMeasurable
+end AEMeasurable
 
 namespace ProbabilityTheory.iIndepFun
 
