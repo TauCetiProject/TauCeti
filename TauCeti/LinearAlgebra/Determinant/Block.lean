@@ -12,7 +12,9 @@ public import Mathlib.LinearAlgebra.Determinant
 
 Restrict an endomorphism to a submodule and project the result back to the submodule.
 Right composition by an endomorphism that preserves the submodule multiplies this
-determinant by the determinant of the restriction. The same formula holds for left
+determinant by the determinant of the restriction. The preservation hypothesis
+defines the restriction in each formula. The projected determinant itself is
+defined on all endomorphisms. The same formula holds for left
 composition if the endomorphism also commutes with the projection.
 -/
 

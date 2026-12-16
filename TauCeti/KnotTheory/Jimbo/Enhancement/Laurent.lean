@@ -55,13 +55,13 @@ theorem jimboWeight_sum_genericUnit_ne_zero (R : Type*) [Semiring R] [Nontrivial
   have hc := congrArg (fun p : LaurentPolynomial R ↦ p.coeff ((N : ℤ) - 1)) h
   simp only [jimboWeight_def, LaurentPolynomial.genericUnit_zpow_val,
     AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_zero,
-    Finset.sum_apply', Finsupp.zero_apply] at hc
+    sum_apply, zero_apply] at hc
   have hterm : ∀ a : Fin N,
       (LaurentPolynomial.T ((N : ℤ) - 1 - 2 * (a : ℕ)) : LaurentPolynomial R).coeff
         ((N : ℤ) - 1) = if a = 0 then 1 else 0 := by
     intro a
     rw [LaurentPolynomial.T_apply]
-    have hiff : (N : ℤ) - 1 - 2 * (a : ℕ) = (N : ℤ) - 1 ↔ a = 0 := by
+    have hiff : (N : ℤ) - 1 = (N : ℤ) - 1 - 2 * (a : ℕ) ↔ a = 0 := by
       constructor
       · intro heq
         exact Fin.ext (by simp only [Fin.val_zero]; omega)

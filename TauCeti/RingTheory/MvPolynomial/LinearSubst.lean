@@ -179,7 +179,7 @@ theorem coeff_linearSubst_eq_coeff_rescale_of_least_weight {Γ : Type*} [AddComm
     intro α hα
     have hsupport : (monomial β r + p).support = (monomial β r).support ∪ p.support :=
       Finsupp.support_add_eq (disjoint_support_monomial hβ hr)
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply]
     rw [hm α (fun γ hγ ↦ hα γ (hsupport ▸ Finset.mem_union_left _ hγ)),
       hp α (fun γ hγ ↦ hα γ (hsupport ▸ Finset.mem_union_right _ hγ))]
   | mul_X p i hp =>

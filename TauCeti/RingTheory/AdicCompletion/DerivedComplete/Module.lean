@@ -685,10 +685,10 @@ theorem not_isDerivedComplete_finsupp {f : R} (hf : f ∈ nonZeroDivisors R) (hu
   obtain ⟨k, hk⟩ := Infinite.exists_notMem_finset (x 0).support
   -- The `k`-th coordinate of `x₀ = ∑_{j ≤ k} fʲ • eⱼ + fᵏ⁺¹ • xₖ₊₁` is `fᵏ (1 + f rₖ)`.
   have h₀ := congr($(eq_sum_range_add_pow_smul_of_telescope_eq hx 0 (k + 1)) k)
-  rw [Finsupp.notMem_support_iff.1 hk, Finsupp.add_apply, Finset.sum_apply',
+  rw [Finsupp.notMem_support_iff.1 hk, add_apply, sum_apply,
     sum_eq_single_of_mem k (self_mem_range_succ k) fun j _ hj ↦ by
       simp [hj]] at h₀
-  simp only [zero_add, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one] at h₀
+  simp only [zero_add, smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one] at h₀
   have h₁ : (1 + f * x (k + 1) k) * f ^ k = 0 := by rw [h₀]; ring
   rw [mul_right_mem_nonZeroDivisors_eq_zero_iff (pow_mem hf k)] at h₁
   exact hu (.of_mul_eq_one (-x (k + 1) k) (by linear_combination -h₁))
