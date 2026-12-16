@@ -51,6 +51,8 @@ so the identity theorem extends it there.
 * `Complex.integral_cpow_neg_mul_inv_add`: the Stieltjes transform of `t ^ (-α)` on the slit plane.
 * `Complex.integral_pow_mul_one_sub_pow`: Euler's beta integral at natural exponents,
   `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`.
+* `Complex.integral_sub_cpow_mul_sub_cpow`: Euler's beta integral on an arbitrary interval,
+  `∫_u^x (t - u) ^ (a - 1) (x - t) ^ (b - 1) dt = Γ(a) Γ(b) / Γ(a + b) (x - u) ^ (a + b - 1)`.
 
 ## References
 
@@ -279,5 +281,20 @@ theorem integral_pow_mul_one_sub_pow (p q : ℕ) :
   rw [eq_div_iff (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))]
   -- `h` is the same identity with the two factors of the left side swapped.
   exact (mul_comm _ _).trans h.symm
+
+/-- **Euler's beta integral on an arbitrary interval**, with complex parameters of positive real
+part: for `u < x`, the integral of `(t - u) ^ (a - 1) * (x - t) ^ (b - 1)` over `(u, x)` is
+`Gamma a * Gamma b / Gamma (a + b) * (x - u) ^ (a + b - 1)`. -/
+theorem integral_sub_cpow_mul_sub_cpow {a b : ℂ} {u x : ℝ}
+    (ha : 0 < a.re) (hb : 0 < b.re) (hux : u < x) :
+    (∫ t in u..x, ((t - u : ℝ) : ℂ) ^ (a - 1) * ((x - t : ℝ) : ℂ) ^ (b - 1)) =
+      Gamma a * Gamma b / Gamma (a + b) * ((x - u : ℝ) : ℂ) ^ (a + b - 1) := by
+  have hΓ : Gamma (a + b) ≠ 0 := Gamma_ne_zero_of_re_pos (by rw [add_re]; positivity)
+  have hshift := intervalIntegral.integral_comp_sub_right
+    (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * (((x - u : ℝ) : ℂ) - t) ^ (b - 1)) (a := u) (b := x) u
+  rw [sub_self, betaIntegral_scaled a b (sub_pos.2 hux)] at hshift
+  rw [Gamma_mul_Gamma_eq_betaIntegral ha hb, mul_div_cancel_left₀ _ hΓ, mul_comm, ← hshift]
+  refine intervalIntegral.integral_congr fun t _ ↦ ?_
+  simp only [ofReal_sub, sub_sub_sub_cancel_right]
 
 end Complex
