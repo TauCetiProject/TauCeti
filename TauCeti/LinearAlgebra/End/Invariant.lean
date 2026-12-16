@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Prod
@@ -15,6 +16,7 @@ public import TauCeti.LinearAlgebra.Prod.Shear
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
@@ -42,7 +44,9 @@ The block upper triangular endomorphism `Module.End.blockTriangular a b x` of `V
 * `Submodule.comap_mem_invtSubmodule`: the preimage of an invariant submodule under an
   intertwining map is invariant.
 * `LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp`: the range of an injective map `j` is
-  `g`-invariant exactly when `g ∘ j = j ∘ a` for some endomorphism `a` of the source.
+  `g`-invariant exactly when `g ∘ j = j ∘ a` for some endomorphism `a` of the source;
+  `LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp_of_projective` is the same for any `j`
+  with projective source.
 * `LinearMap.sum_invtSubmodule_comap`: preimage under an intertwining map is a bijection from the
   invariant submodules in its range to those containing its kernel.
 * `Submodule.dualAnnihilator_mem_invtSubmodule`,
@@ -100,21 +104,30 @@ theorem Submodule.comap_mem_invtSubmodule (p : M →ₗ[R] M') (hp : ∀ x, p (g
   (Module.End.mem_invtSubmodule _).2 fun x hx ↦ by
     simpa [hp] using (Module.End.mem_invtSubmodule _).1 hU hx
 
+-- `g` is bound after `j` in the next two lemmas: an endomorphism is itself a `LinearMap`, so dot
+-- notation on `j` would otherwise fill `g`.
 /-- The range of an injective linear map `j` is invariant under `g` exactly when `g ∘ j = j ∘ a` for
 some endomorphism `a` of the source, which is then the action of `g` in the coordinates `j`. -/
-theorem LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp {j : M' →ₗ[R] M}
-    (hj : Function.Injective j) :
+theorem LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp (j : M' →ₗ[R] M)
+    (hj : Function.Injective j) {g : Module.End R M} :
     LinearMap.range j ∈ g.invtSubmodule ↔ ∃ a : Module.End R M', g ∘ₗ j = j ∘ₗ a := by
-  rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
-  constructor
-  · intro h
-    let e := LinearEquiv.ofInjective j hj
-    refine ⟨e.symm.toLinearMap ∘ₗ g.restrict h ∘ₗ e.toLinearMap, LinearMap.ext fun x ↦ ?_⟩
-    have he (y : LinearMap.range j) : j (e.symm y) = y :=
-      congrArg Subtype.val (e.apply_symm_apply y)
-    simp [he, e]
-  · rintro ⟨a, ha⟩ _ ⟨x, rfl⟩
-    exact ⟨a x, (LinearMap.congr_fun ha x).symm⟩
+  rw [Module.End.mem_invtSubmodule]
+  refine ⟨fun h ↦ ?_, fun ⟨_, ha⟩ ↦ LinearMap.range_le_comap_range_of_comp_eq ha⟩
+  let e := LinearEquiv.ofInjective j hj
+  exact ⟨e.symm.toLinearMap ∘ₗ g.restrict h ∘ₗ e.toLinearMap, LinearMap.ext fun x ↦ by simp [e]⟩
+
+/-- The range of a linear map `j` with projective source is invariant under `g` exactly when
+`g ∘ j = j ∘ a` for some endomorphism `a` of the source. Unless `j` is injective, `a` need not be
+unique. -/
+theorem LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp_of_projective
+    [Module.Projective R M'] (j : M' →ₗ[R] M) {g : Module.End R M} :
+    LinearMap.range j ∈ g.invtSubmodule ↔ ∃ a : Module.End R M', g ∘ₗ j = j ∘ₗ a := by
+  rw [Module.End.mem_invtSubmodule]
+  refine ⟨fun h ↦ ?_, fun ⟨_, ha⟩ ↦ LinearMap.range_le_comap_range_of_comp_eq ha⟩
+  -- Lift `g ∘ j`, as a map into the range of `j`, along the surjection of the source onto it.
+  obtain ⟨a, ha⟩ := Module.projective_lifting_property j.rangeRestrict
+    (g.restrict h ∘ₗ j.rangeRestrict) j.surjective_rangeRestrict
+  exact ⟨a, LinearMap.ext fun x ↦ (congrArg Subtype.val (LinearMap.congr_fun ha x)).symm⟩
 
 /-- Over a finite semiring, an endomorphism of a finite module has finitely many invariant
 submodules. -/

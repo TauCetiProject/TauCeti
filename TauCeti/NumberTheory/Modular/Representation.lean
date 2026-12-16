@@ -27,8 +27,8 @@ following; this file proves the first three:
 * a sesquilinear form `H` is invariant exactly when `A` and `B` preserve it. Positivity of `H` is a
   separate matter, which these equations do not address;
 * a submodule is invariant exactly when `A` and `B` map it into itself. The inverses of `A` and `B`
-  need no separate check, over any ring and in any dimension, because `S` and `T` generate
-  `SL(2, ℤ)` as a monoid (`TauCeti.Matrix.SpecialLinearGroup.submonoidClosure_S_T`);
+  need no separate check, over any commutative semiring and in any dimension, because `S` and `T`
+  generate `SL(2, ℤ)` as a monoid (`TauCeti.Matrix.SpecialLinearGroup.submonoidClosure_S_T`);
 * a homomorphism `SL(2, ℤ) →* G` takes values in a subgroup `K` exactly when it sends `S` and `T`
   into `K` (`MonoidHom.range_le_iff_S_T`, in
   `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup`, since it is plain group

@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Submodule
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.LinearAlgebra.End.Invariant
+import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
 # The underlying module of a subrepresentation
@@ -667,27 +667,26 @@ theorem mem_invtSubmodule_iff_of_closure_eq_top {s : Set G} (hs : Submonoid.clos
     p ∈ ρ.invtSubmodule ↔ ∀ g ∈ s, p ∈ Module.End.invtSubmodule (ρ g) := by
   rw [mem_invtSubmodule]
   refine ⟨fun h g _ ↦ h g, fun h g ↦ ?_⟩
-  simp only [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem] at h ⊢
   induction hs.ge (Submonoid.mem_top g) using Submonoid.closure_induction with
   | mem g hg => exact h g hg
   | one => simp
   | mul g g' _ _ hg hg' =>
-    intro x hx
-    rw [map_mul, mul_apply_eq_comp]
-    exact hg _ (hg' x hx)
+    rw [map_mul]
+    exact Module.End.invtSubmodule.mul _ hg hg'
 
 /-- An injective linear map `j` whose range is invariant under `ρ` is an intertwiner for exactly one
 representation on its source. -/
 theorem existsUnique_isIntertwiningMap_of_injective {j : U →ₗ[A] W} (hj : Function.Injective j)
     (h : LinearMap.range j ∈ ρ.invtSubmodule) :
     ∃! σ : Representation A G U, IsIntertwiningMap σ ρ j := by
-  choose a ha using fun g ↦
-    (LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp hj).1 (ρ.mem_invtSubmodule.1 h g)
-  have ha' (g : G) (u : U) : j (a g u) = ρ g (j u) := (LinearMap.congr_fun (ha g) u).symm
-  refine ⟨⟨⟨a, ?_⟩, fun g g' ↦ ?_⟩, ⟨ha'⟩, fun σ hσ ↦ MonoidHom.ext fun g ↦ ?_⟩
-  · exact LinearMap.ext fun u ↦ hj (by simp [ha'])
-  · exact LinearMap.ext fun u ↦ hj (by simp [ha'])
-  · exact LinearMap.ext fun u ↦ hj ((hσ.isIntertwining g u).trans (ha' g u).symm)
+  -- Transport the restriction of `ρ` to the range along the equivalence `j` induces.
+  let e := LinearEquiv.ofInjective j hj
+  have hle (g : G) : LinearMap.range j ≤ (LinearMap.range j).comap (ρ g) :=
+    (Module.End.mem_invtSubmodule _).1 (ρ.mem_invtSubmodule.1 h g)
+  have hint : IsIntertwiningMap ((ρ.subrepresentation _ hle).transport e.symm) ρ j :=
+    ⟨fun g u ↦ by simp [e]⟩
+  exact ⟨_, hint, fun σ hσ ↦ MonoidHom.ext fun g ↦ LinearMap.ext fun u ↦
+    hj ((hσ.isIntertwining g u).trans (hint.isIntertwining g u).symm)⟩
 
 end Invariant
 

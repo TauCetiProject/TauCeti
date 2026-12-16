@@ -75,6 +75,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
+* `Matrix.toLin'_comp_mulVecLin_eq_iff` and `Matrix.toLin'_pow_comp_mulVecLin_eq_smul_iff`: the
+  matrix equations `M J = K A` and `M ^ k J = ε K` are the equations between the corresponding
+  linear maps.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
@@ -522,6 +525,21 @@ theorem toLin_bijective_iff_isUnit_det {R V M ι : Type*} [CommRing R] [AddCommM
     (v : Module.Basis ι R V) (b : Module.Basis ι R M) (A : Matrix ι ι R) :
     Function.Bijective (Matrix.toLin v b A) ↔ IsUnit A.det := by
   rw [toLin_bijective_iff, isUnit_iff_isUnit_det]
+
+/-- A matrix equation `M J = K A` is the equation between the corresponding linear maps. -/
+theorem toLin'_comp_mulVecLin_eq_iff {R l m n p : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] [Fintype p] [DecidableEq m] (M : Matrix l n R) (J : Matrix n m R)
+    (K : Matrix l p R) (A : Matrix p m R) :
+    toLin' M ∘ₗ J.mulVecLin = K.mulVecLin ∘ₗ toLin' A ↔ M * J = K * A := by
+  rw [toLin'_apply', toLin'_apply', ← mulVecLin_mul, ← mulVecLin_mul, mulVecLin_injective.eq_iff]
+
+/-- The matrix equation `M ^ k J = ε K` is the equation between the corresponding linear maps. -/
+theorem toLin'_pow_comp_mulVecLin_eq_smul_iff {R m n : Type*} [CommSemiring R] [Fintype m]
+    [Fintype n] [DecidableEq n] (M : Matrix n n R) (k : ℕ) (J K : Matrix n m R) (ε : R) :
+    (toLin' M ^ k) ∘ₗ J.mulVecLin = ε • K.mulVecLin ↔ M ^ k * J = ε • K := by
+  have hsmul : ε • K.mulVecLin = (ε • K).mulVecLin := LinearMap.ext fun v ↦ by
+    rw [LinearMap.smul_apply, mulVecLin_apply, mulVecLin_apply, smul_mulVec]
+  rw [toLin'_apply', ← mulVecLin_pow, ← mulVecLin_mul, hsmul, mulVecLin_injective.eq_iff]
 
 /-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
 coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/
