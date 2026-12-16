@@ -44,7 +44,8 @@ are in `TauCeti.RepresentationTheory.Symmetric.Stable.Kronecker`.
 * `TauCeti.SymmetricFunction.internalMul_of_of_of_ne`: the internal product of symmetric functions
   of different degrees is `0`; `TauCeti.SymmetricFunction.of_stableInternalMul`: in degree `n` it
   is the internal product on `Λⁿ`.
-* `TauCeti.SymmetricFunction.omega_internalMul`: `ω (f ∗ g) = (ω f) ∗ g`.
+* `TauCeti.SymmetricFunction.omega_internalMul`: `ω (f ∗ g) = (ω f) ∗ g`, and
+  `TauCeti.SymmetricFunction.omega_internalMul_right`: `ω (f ∗ g) = f ∗ (ω g)`.
 * `TauCeti.SymmetricFunction.map_internalMul`: the internal product commutes with changing the
   coefficients.
 * `TauCeti.SymmetricFunction.hallInner_internalMul_of_stableSchur`: `⟨s_μ ∗ s_ν, s_ρ⟩ = g(μ, ν, ρ)`
@@ -172,7 +173,7 @@ theorem internalMul_of_of_apply_of_ne {n k : ℕ} (h : k ≠ n) (f g : stableSym
       tmul_hallInner_internalComul_eq_zero (Or.inl h.symm), map_zero, _root_.zero_apply]
 
 /-- **`ω` passes into the second factor of the internal product**: `ω (f ∗ g) = f ∗ ω g`. -/
-private theorem omega_internalMul_right (x y : SymmetricFunction R) :
+theorem omega_internalMul_right (x y : SymmetricFunction R) :
     omega R (internalMul R x y) = internalMul R x (omega R y) :=
   eq_internalMul_iff.2 fun z => by
     rw [hallInner_omega_left, hallInner_internalMul, ← map_omega_internalComul,
