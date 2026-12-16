@@ -485,7 +485,7 @@ theorem l2_opNorm_vecMulVec {m : Type*} [Fintype m] (u : m → 𝕜) (v : n → 
 @[simp]
 theorem l2_opNNNorm_vecMulVec {m : Type*} [Fintype m] (u : m → 𝕜) (v : n → 𝕜) :
     ‖vecMulVec u v‖₊ = ‖WithLp.toLp 2 u‖₊ * ‖WithLp.toLp 2 v‖₊ :=
-  Subtype.ext <| l2_opNorm_vecMulVec u v
+  NNReal.eq <| l2_opNorm_vecMulVec u v
 
 /-- The `ℓ²` operator norm of a matrix with a single row `v` is the Euclidean norm of `v`: the
 functional `x ↦ v ⬝ᵥ x` on Euclidean space has dual norm `‖v‖₂`. -/
@@ -499,7 +499,7 @@ theorem l2_opNorm_replicateRow {ι : Type*} [Fintype ι] [Unique ι] (v : n → 
 @[simp]
 theorem l2_opNNNorm_replicateRow {ι : Type*} [Fintype ι] [Unique ι] (v : n → 𝕜) :
     ‖replicateRow ι v‖₊ = ‖WithLp.toLp 2 v‖₊ :=
-  Subtype.ext <| l2_opNorm_replicateRow v
+  NNReal.eq <| l2_opNorm_replicateRow v
 
 /-- The `ℓ²` operator norm of a matrix with a single column `v` is the Euclidean norm of `v`. -/
 @[simp]
@@ -512,7 +512,7 @@ theorem l2_opNorm_replicateCol {m ι : Type*} [Fintype m] [Fintype ι] [Decidabl
 @[simp]
 theorem l2_opNNNorm_replicateCol {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι]
     [Unique ι] (v : m → 𝕜) : ‖replicateCol ι v‖₊ = ‖WithLp.toLp 2 v‖₊ :=
-  Subtype.ext <| l2_opNorm_replicateCol v
+  NNReal.eq <| l2_opNorm_replicateCol v
 
 /-- Entrywise conjugation preserves the Euclidean operator norm. -/
 @[simp]

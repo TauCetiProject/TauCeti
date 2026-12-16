@@ -260,7 +260,6 @@ noncomputable def bMaxAwayFrobeniusEqLocusEquiv (t : Localization.Away (p : Dhat
 
 /-- Coercion of `bMaxAwayFrobeniusEqLocusEquiv p ε t ht y` to `Localization.Away (toBMaxPlus p ε t)`
 is `Localization.awayMap (toBMaxPlus p ε) t y`. -/
-@[simp]
 theorem coe_bMaxAwayFrobeniusEqLocusEquiv_apply (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t)))
     (y : (bCrisAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away t))) :
@@ -270,7 +269,6 @@ theorem coe_bMaxAwayFrobeniusEqLocusEquiv_apply (t : Localization.Away (p : Dhat
 
 /-- Coercion of `(bMaxAwayFrobeniusEqLocusEquiv p ε t ht).symm x` to `Localization.Away t` is
 `frobeniusToBCrisAway p ε t ht x`. -/
-@[simp]
 theorem coe_bMaxAwayFrobeniusEqLocusEquiv_symm_apply (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t)))
     (x : (bMaxAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away (toBMaxPlus p ε t)))) :
