@@ -149,6 +149,16 @@ theorem range_localCyclotomicCharacter_le_range :
   exact ⟨Field.absoluteGaloisGroup.map (algebraMap K L) g,
     localCyclotomicCharacter_map p (algebraMap K L) g⟩
 
+/-- A purely inseparable extension does not change the image of the cyclotomic character. -/
+theorem range_localCyclotomicCharacter_eq_of_isPurelyInseparable [IsPurelyInseparable K L] :
+    (localCyclotomicCharacter p L).range = (localCyclotomicCharacter p K).range := by
+  let _ : Algebra (AlgebraicClosure K) (AlgebraicClosure L) :=
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure L).toAlgebra
+  refine le_antisymm (range_localCyclotomicCharacter_le_range p K L) ?_
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨σ, rfl⟩ := (bijective_absoluteGaloisGroup_mapOfAlgebra K L).surjective g
+  exact ⟨σ, (localCyclotomicCharacter_mapOfAlgebra p K L σ).symm⟩
+
 section Modular
 
 variable (N : ℕ) [NeZero (N : K)]

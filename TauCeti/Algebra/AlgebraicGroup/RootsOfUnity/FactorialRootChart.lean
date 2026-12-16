@@ -25,7 +25,9 @@ character map `F_n : A[h]/(hⁿ - 1) → A[ℚ/ℤ]` (`TauCeti.RootsOfUnityGroup
 which is injective; and every basis element `e_[k/n]` is in the image of `F_n`. Hence `F` is an
 isomorphism of `A`-algebras `E : H_A ≃ A[ℚ/ℤ]` (`TauCeti.factorialRootChart.ratCharacterEquiv`),
 under which the comultiplication `Δ_A = ρ_1`, the augmentation `ε_A` and the antipode `S_A` of
-`H_A` become the comultiplication, counit and antipode of the group algebra.
+`H_A` become the comultiplication, counit and antipode of the group algebra. So `E` is an
+isomorphism of bialgebras for the bialgebra structure `TauCeti.factorialRootChart.bialgebra` of
+`H_A` (`TauCeti.factorialRootChart.ratCharacterBialgEquiv`).
 
 Composing the universal coaction `ρ_f : C_A(f) → H_A ⊗[A] C_A(f)` of `H_A` on the factorial root
 chart `C_A(f)` with `F ⊗ id` gives the rational-character coaction
@@ -47,6 +49,7 @@ and the nilpotents of the finite charts (for instance `h - 1` in `𝔽₂[h]/(h�
   `hᵢ ↦ e_[1/(i + 1)!]`.
 * `TauCeti.factorialRootChart.ratCharacterEquiv`: the `A`-algebra isomorphism `E : H_A ≃ A[ℚ/ℤ]`
   with underlying map `F`.
+* `TauCeti.factorialRootChart.ratCharacterBialgEquiv`: `E` as an isomorphism of bialgebras.
 * `TauCeti.factorialRootChart.ratCharacterCoaction`: the rational-character coaction
   `η_f = (F ⊗ id) ∘ ρ_f : C_A(f) → A[ℚ/ℤ] ⊗[A] C_A(f)`.
 * `TauCeti.factorialRootChart.invariantEquiv`: the isomorphism of `A` with the equalizer of `η_f`
@@ -242,6 +245,38 @@ theorem antipode_ratCharacter (x : factorialRootChart A 1) :
     HopfAlgebra.antipode A (ratCharacter A x) = ratCharacter A (antipode A x) := by
   rw [← HopfAlgebra.antipodeAlgHom_apply, ← AlgHom.comp_apply, antipodeAlgHom_comp_ratCharacter,
     AlgHom.comp_apply]
+
+/-- The character isomorphism `TauCeti.factorialRootChart.ratCharacterEquiv` is an isomorphism of
+bialgebras `C_A(1) ≃ A[ℚ/ℤ]`, for the bialgebra structure `TauCeti.factorialRootChart.bialgebra`
+(comultiplication `Δ_A = ρ_1`, counit `ε_A`) of the unity-root colimit and the group-algebra
+bialgebra of `A[ℚ/ℤ]`. It also intertwines the antipodes
+(`TauCeti.factorialRootChart.antipode_ratCharacter`), so it identifies the Hopf algebra
+`TauCeti.factorialRootChart.hopfAlgebra` with the group algebra `A[ℚ/ℤ]`. -/
+noncomputable def ratCharacterBialgEquiv :
+    letI := bialgebra A
+    factorialRootChart A 1 ≃ₐc[A] MonoidAlgebra A (Multiplicative (AddCircle (1 : ℚ))) :=
+  letI := bialgebra A
+  BialgEquiv.ofAlgEquiv (ratCharacterEquiv A)
+    (by rw [toAlgHom_ratCharacterEquiv, counitAlgHom_comp_ratCharacter,
+      bialgebra_counitAlgHom])
+    (by rw [toAlgHom_ratCharacterEquiv, comulAlgHom_comp_ratCharacter,
+      bialgebra_comulAlgHom])
+
+/-- The underlying map of `TauCeti.factorialRootChart.ratCharacterBialgEquiv` is the character
+map. -/
+@[simp]
+theorem ratCharacterBialgEquiv_apply (x : factorialRootChart A 1) :
+    letI := bialgebra A
+    ratCharacterBialgEquiv A x = ratCharacter A x := by
+  simp [ratCharacterBialgEquiv]
+
+/-- The underlying algebra isomorphism of `TauCeti.factorialRootChart.ratCharacterBialgEquiv` is
+`TauCeti.factorialRootChart.ratCharacterEquiv`. -/
+@[simp]
+theorem toAlgEquiv_ratCharacterBialgEquiv :
+    letI := bialgebra A
+    (ratCharacterBialgEquiv A : factorialRootChart A 1 ≃ₐ[A] _) = ratCharacterEquiv A :=
+  AlgEquiv.ext fun x => by simp
 
 /-- The unity-root colimit `C_A(1)` is a free `A`-module, for every commutative ring `A`: it is
 isomorphic to the group algebra `A[ℚ/ℤ]` (`TauCeti.factorialRootChart.ratCharacterEquiv`). -/

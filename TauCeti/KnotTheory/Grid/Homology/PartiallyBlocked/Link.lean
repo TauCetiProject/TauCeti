@@ -133,8 +133,8 @@ theorem nonempty_linearEquiv_partiallyBlockedHomology_of_bijOn {S S' : Finset (F
     (hS : Set.BijOn G.componentOfColumn S Set.univ)
     (hS' : Set.BijOn G.componentOfColumn S' Set.univ) :
     Nonempty (G.partiallyBlockedHomology S ≃ₗ[F] G.partiallyBlockedHomology S') :=
-  have := G.finite_partiallyBlockedHomology (G.exists_mem_sameCycle_of_surjOn hS.surjOn)
-  have := G.finite_partiallyBlockedHomology (G.exists_mem_sameCycle_of_surjOn hS'.surjOn)
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS.surjOn
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS'.surjOn
   ⟨LinearEquiv.ofFinrankEq _ _ (G.finrank_partiallyBlockedHomology_eq_of_bijOn hS hS')⟩
 
 /-! ### Changing one blocked column along a homotopy -/
