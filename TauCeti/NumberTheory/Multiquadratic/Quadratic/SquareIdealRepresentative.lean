@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.TwoRank
 public import TauCeti.RingTheory.ClassGroup.Square
 public import TauCeti.Algebra.Group.SquareRoot
-public import TauCeti.NumberTheory.NumberField.Quadratic.IdealLattice
 
 /-!
 # Square ideal representatives in quadratic fields
@@ -111,54 +110,5 @@ theorem exists_classGroup_mk_eq_and_prod_eq_one (hK : Module.finrank ℚ K = 2)
       (∀ 𝒞, ClassGroup.mk K (𝔠 𝒞) = 𝒞) ∧ ∏ 𝒞, 𝔠 𝒞 = 1 :=
   (ClassGroup.mk K).exists_rightInverse_prod_eq_one (ClassGroup.induction K fun I ↦ ⟨I, rfl⟩)
     (bijective_sq_classGroup_of_card_primeFactors_discr_eq_one hK hD)
-
-open scoped Pointwise Real in
-/-- Normalize the image of an ideal square by dividing by the norm of the ideal.
-The scale then determines the area and its product with the norm belongs to the lattice. -/
-theorem normalized_square_of_image_sq
-    [IsTotallyComplex K] (hK : Module.finrank ℚ K = 2)
-    (φ : K →+* ℂ) (w : ℂˣ) (J : (Ideal (𝓞 K))⁰) {L : Submodule ℤ ℂ}
-    (hL : (L : Set ℂ) = ((w : ℂ) * φ ·) '' (↑((J : FractionalIdeal (𝓞 K)⁰ K) ^ 2) : Set K)) :
-    let Ω := (w : ℂ) * J.val.absNorm
-    (∀ z : ℂ, z ∈ L ↔ ∃ a ∈ J.val ^ 2, Ω * φ ((a : K) / J.val.absNorm) = z) ∧
-      Ω * J.val.absNorm ∈ L ∧
-      ZLattice.covolume L = ‖Ω‖ ^ 2 * √|(NumberField.discr K : ℝ)| / 2 := by
-  have hn : (J.val.absNorm : ℂ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Ideal.absNorm_ne_zero_of_nonZeroDivisors J)
-  let Ω := (w : ℂ) * J.val.absNorm
-  have h (z : ℂ) : z ∈ L ↔
-      ∃ y ∈ (J : FractionalIdeal (𝓞 K)⁰ K) ^ 2, (w : ℂ) * φ y = z :=
-    Set.ext_iff.mp hL z
-  have h_lat (z : ℂ) : z ∈ L ↔ ∃ a ∈ J.val ^ 2,
-      (Ω : ℂ) * φ ((a : K) / J.val.absNorm) = z := by
-    rw [h, ← FractionalIdeal.coeIdeal_pow]
-    have cancel (a : 𝓞 K) : (Ω : ℂ) * φ ((a : K) / J.val.absNorm) = (w : ℂ) * φ (a : K) := by
-      simp only [map_div₀, map_natCast, Ω]
-      field_simp
-    simp only [cancel, FractionalIdeal.mem_coeIdeal]
-    simp only [RingOfIntegers.coe_eq_algebraMap]
-    exact Set.exists_mem_image (f := algebraMap (𝓞 K) K) (s := (J.val ^ 2 : Ideal (𝓞 K)))
-      (p := fun y ↦ (w : ℂ) * φ y = z)
-  let 𝔠 := J.val
-  have h_mult : (Ω : ℂ) * 𝔠.absNorm ∈ L := by
-    refine (h_lat _).mpr ⟨(𝔠.absNorm : 𝓞 K) ^ 2, Ideal.pow_mem_pow 𝔠.absNorm_mem 2, ?_⟩
-    have hcast : (((𝔠.absNorm : 𝓞 K) ^ 2 : 𝓞 K) : K) = (𝔠.absNorm : K) ^ 2 := by
-      rw [RingOfIntegers.coe_eq_algebraMap, map_pow, map_natCast]
-    rw [hcast, map_div₀, map_pow, map_natCast, sq]
-    field_simp [hn, 𝔠]
-  refine ⟨h_lat, h_mult, ?_⟩
-  · let A := (FractionalIdeal.mk0 K J) ^ 2
-    have hlat : L = (w : ℂ) • ((A : Submodule (𝓞 K) K).restrictScalars ℤ).map
-        φ.toAddMonoidHom.toIntLinearMap := by
-      apply SetLike.coe_injective
-      rw [Submodule.coe_pointwise_smul, Submodule.map_coe, ← Set.image_smul, Set.image_image]
-      simp only [A, Units.val_pow_eq_pow_val, FractionalIdeal.coe_mk0,
-        Submodule.coe_restrictScalars, AddMonoidHom.coe_toIntLinearMap,
-        RingHom.toAddMonoidHom_eq_coe, smul_eq_mul]
-      exact hL
-    rw [hlat, mixedEmbedding.covolume_smul_map_fractionalIdeal hK]
-    simp only [A, Units.val_pow_eq_pow_val, FractionalIdeal.coe_mk0, map_pow,
-      FractionalIdeal.coeIdeal_absNorm, Rat.cast_pow, Rat.cast_natCast,
-      norm_mul, Complex.norm_natCast, mul_pow]
 
 end TauCeti.Multiquadratic

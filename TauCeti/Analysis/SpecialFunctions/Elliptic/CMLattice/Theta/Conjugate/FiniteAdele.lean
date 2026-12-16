@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Lattice
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.TranslateCongruence
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 
@@ -82,7 +83,7 @@ private theorem exists_nhds_twistedTranslate_eq
 
 /-- One finite adele matches the conjugate Taylor series for all multiples of a period,
 locally around each βx, provided the target lattice lies in Ω e⁻¹ φ(𝒪_K). -/
-theorem exists_finAdele_taylorSeries_twistedTranslate_eq_map
+theorem exists_finiteAdele_taylorSeries_twistedTranslate_eq_map
     {K : Type*} [Field K] [NumberField K] (φ : K →+* ℂ)
     {L L' : PeriodPair} {d : ℕ} {t t' a₁ : ℂ}
     (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ)
@@ -155,7 +156,7 @@ theorem complex_multiplication_theta {d : ℕ} [NeZero d] (hp : Nat.Prime d) (hd
   obtain ⟨hφ, Ω, ⟨𝔠, h𝔠⟩, h_lat, h_mult, h_area⟩ :=
     exists_cm_square_of_cmOmega_mul_mem hp (L := L') fun _ hl ↦
       (hC.of_isNormalizedPointed_map hd σ hC').isCMPoint.cmOmega_mul_mem hl
-  obtain ⟨β, hβ⟩ := hC.exists_finAdele_taylorSeries_twistedTranslate_eq_map
+  obtain ⟨β, hβ⟩ := hC.exists_finiteAdele_taylorSeries_twistedTranslate_eq_map
     (cmEmbedding d) hd σ hσ hC' (f := 1) one_ne_zero
     (fun a ↦ by
       rw [Nat.cast_one, one_mul]

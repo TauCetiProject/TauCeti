@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Ideal
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.SquareIdealRepresentative
-public import TauCeti.NumberTheory.QuadraticOrder.Maximal
+public import TauCeti.NumberTheory.QuadraticOrder.Field
 import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass.Maximal
+import TauCeti.NumberTheory.NumberField.Quadratic.IdealLattice
 
 /-!
 # Normalized square ideals for CM lattices
@@ -30,17 +31,6 @@ open scoped nonZeroDivisors Real
 namespace PeriodPair
 
 local notation "Kcm(" d ")" => QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0
-
-/-- The complex embedding used for the CM lattice of discriminant `-d`. -/
-noncomputable def cmEmbedding (d : ℕ) : Kcm(d) →+* ℂ :=
-  (complexEmbedding (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)))).toRingHom
-
-/-- Evaluation of the CM embedding agrees with the standard quadratic embedding.
-Use this explicitly since `Rat.intCast_neg` changes the domain in simp normal form. -/
-theorem cmEmbedding_apply (d : ℕ) (x : Kcm(d)) :
-    cmEmbedding d x =
-      complexEmbedding (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d))) x :=
-  (rfl)
 
 /-- A lattice stable under the CM generator for prime d has a normalized square ideal
 representative. Its area determines the norm of the scaling factor. -/
@@ -88,7 +78,7 @@ theorem exists_cm_square_of_cmOmega_mul_mem {d : ℕ} [NeZero d] (hp : Nat.Prime
   refine ⟨hstable, w * Units.mk0 _ hn, J, ?_⟩
   simpa only [Units.val_mul, Units.val_mk0, hdiscr, Int.cast_neg, Int.cast_natCast, abs_neg,
     Nat.abs_cast]
-    using TauCeti.Multiquadratic.normalized_square_of_image_sq
+    using mixedEmbedding.normalized_square_of_image_sq
       hK φ w J (L := L.lattice) (himage.trans hw)
 
 end PeriodPair
