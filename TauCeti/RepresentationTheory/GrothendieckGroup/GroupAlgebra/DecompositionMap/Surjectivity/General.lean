@@ -136,7 +136,7 @@ theorem one_mem_indClassesK0_isElementary_of_isPrimitiveRoot {n : ℕ} [NeZero n
 omit [IsDomain O] [IsDiscreteValuationRing O] [Finite G] in
 /-- The base change of the trivial representation on `O` is the trivial representation:
 `A ⊗_O O` is identified with `A` by `TensorProduct.AlgebraTensorModule.rid`. -/
-def baseChange_trivial_equiv {A : Type u} [CommRing A] [Algebra O A] :
+def baseChangeTrivialEquiv {A : Type u} [CommRing A] [Algebra O A] :
     (Representation.baseChange A (Representation.trivial O G O)).Equiv
       (Representation.trivial A G A) where
   toLinearEquiv := TensorProduct.AlgebraTensorModule.rid O A A
@@ -157,11 +157,11 @@ theorem decompositionMap_one :
     rw [exactK0_one_eq_of_trivial]
     exact ExactK0.of_congr
       (Representation.asModuleLinearEquivOfEquiv
-        (baseChange_trivial_equiv (O := O)).symm).toFGModuleCatIso
+        (baseChangeTrivialEquiv (O := O)).symm).toFGModuleCatIso
   rw [hK, decompositionMap_of_baseChange, reductionK0_def]
   refine (ExactK0.of_congr
     (Representation.asModuleLinearEquivOfEquiv
-      (baseChange_trivial_equiv (O := O))).toFGModuleCatIso).trans ?_
+      (baseChangeTrivialEquiv (O := O))).toFGModuleCatIso).trans ?_
   exact exactK0_one_eq_of_trivial.symm
 
 /-! ### Surjectivity for elementary groups and in residue characteristic zero -/
@@ -301,11 +301,11 @@ integral combination of simple classes
 hypothesis `hexh` puts every simple class among the scalar extensions, through
 `Representation.ofModule'` and `TauCeti.Representation.isIrreducible_ofModule'_iff`. -/
 private theorem span_range_exactK0_baseChange_eq_top
-    {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [CharZero O]
-    {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
+    {O : Type u} [CommRing O]
+    {K : Type u} [Field K] [Algebra O K]
     {G : Type u} [Group G] [Finite G] {κ : Type u}
     (L : κ → Type u) [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
-    [∀ c, Module.Free O (L c)] [∀ c, Module.Finite O (L c)]
+    [∀ c, Module.Finite O (L c)]
     (ρ : ∀ c, Representation O G (L c))
     (hexh : ∀ (V : Type u) [AddCommGroup V] [Module K V]
       [FiniteDimensional K V] (σ : Representation K G V),
@@ -349,14 +349,13 @@ extension to the reduction class (`TauCeti.decompositionMap_of_baseChange`), by 
 on the span membership of `x`. -/
 private theorem exactK0OfFamily_mem_span_reductionK0
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-    [IsAdicComplete (IsLocalRing.maximalIdeal O) O] [CharZero O]
-    {G : Type u} [Group G] [Finite G] {ι κ : Type u} [Finite ι]
+    [CharZero O]
+    {G : Type u} [Group G] [Finite G] {ι κ : Type u}
     (S : ι → FGModuleCat.{u} (MonoidAlgebra (IsLocalRing.ResidueField O) G))
-    [∀ i, IsSimpleModule (MonoidAlgebra (IsLocalRing.ResidueField O) G) (S i)]
     (L : κ → Type u) [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
     [∀ c, Module.Free O (L c)] [∀ c, Module.Finite O (L c)]
     (ρ : ∀ c, Representation O G (L c))
-    [IsArtinianRing (IsLocalRing.ResidueField O)[G]] (j : ι)
+    (j : ι)
     (x : ExactK0 (finiteModulesExactStructure (FractionRing O)[G]))
     (hx : decompositionMap (O := O) (K := FractionRing O) (G := G) x =
       exactK0OfFamily S j)
@@ -383,14 +382,13 @@ the reduction class of `ρ c` to the decomposition row of `c`, by
 `TauCeti.jordanHolderCoordinate_of` and `TauCeti.reductionK0_def`. -/
 private theorem pi_single_mem_span_of_mem_span_reductionK0
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-    [IsAdicComplete (IsLocalRing.maximalIdeal O) O] [CharZero O]
-    {G : Type u} [Group G] [Finite G] {ι κ : Type u} [Finite ι] [DecidableEq ι]
+    {G : Type u} [Group G] [Finite G] {ι κ : Type u} [DecidableEq ι]
     (S : ι → FGModuleCat.{u} (MonoidAlgebra (IsLocalRing.ResidueField O) G))
     [∀ i, IsSimpleModule (MonoidAlgebra (IsLocalRing.ResidueField O) G) (S i)]
     (hSnoniso : Pairwise fun i j ↦
       IsEmpty ((S i : Type u) ≃ₗ[MonoidAlgebra (IsLocalRing.ResidueField O) G] S j))
     (L : κ → Type u) [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
-    [∀ c, Module.Free O (L c)] [∀ c, Module.Finite O (L c)]
+    [∀ c, Module.Finite O (L c)]
     (ρ : ∀ c, Representation O G (L c))
     [IsArtinianRing (IsLocalRing.ResidueField O)[G]] (j : ι)
     (hmem : exactK0OfFamily S j ∈ Submodule.span ℤ (Set.range fun c ↦
@@ -448,7 +446,7 @@ reduction class of `ρ c` are the row entries, by `TauCeti.jordanHolderCoordinat
 private theorem pi_single_mem_span_decompositionRows
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [IsAdicComplete (IsLocalRing.maximalIdeal O) O] [CharZero O]
-    {G : Type u} [Group G] [Finite G] {ι κ : Type u} [Finite ι] [DecidableEq ι]
+    {G : Type u} [Group G] [Finite G] {ι κ : Type u} [DecidableEq ι]
     (S : ι → FGModuleCat.{u} (MonoidAlgebra (IsLocalRing.ResidueField O) G))
     [∀ i, IsSimpleModule (MonoidAlgebra (IsLocalRing.ResidueField O) G) (S i)]
     (hSnoniso : Pairwise fun i j ↦
