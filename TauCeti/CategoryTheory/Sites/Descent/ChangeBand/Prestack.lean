@@ -183,6 +183,20 @@ lemma pullback_obj (f : V ⟶ U) (x : b.ChangeBandFiber φ U) :
 lemma pullback_map (f : V ⟶ U) {x y : b.ChangeBandFiber φ U} (s : x ⟶ y) :
     (pullback b φ f).map s = pullbackHom f s := (rfl)
 
+/-- An arrow of the changed-band fibre is a translate of the image of any parallel arrow of `F`. -/
+lemma exists_smul_eq {x y : b.ChangeBandFiber φ U} (z : x ⟶ y) (p : x.obj ⟶ y.obj) :
+    ∃ a : Multiplicative (B.obj.obj (op U)), a • (b.toChangeBandFiber φ).map p = z :=
+  MulAction.exists_smul_eq (Multiplicative (B.obj.obj (op U)))
+    ((b.toChangeBandFiber φ).map p : x ⟶ y) z
+
+/-- Composing a translated image with two other images translates the image of the composite. -/
+lemma comp_smul_map_comp {x₀ x₁ x₂ x₃ : b.ChangeBandFiber φ U}
+    (u : x₀.obj ⟶ x₁.obj) (p : x₁.obj ⟶ x₂.obj) (v : x₂.obj ⟶ x₃.obj)
+    (a : Multiplicative (B.obj.obj (op U))) :
+    (b.toChangeBandFiber φ).map u ≫ (a • (b.toChangeBandFiber φ).map p) ≫
+      (b.toChangeBandFiber φ).map v = a • (b.toChangeBandFiber φ).map (u ≫ p ≫ v) := by
+  simp only [changeBandFiber_smul_comp, changeBandFiber_comp_smul, Functor.map_comp]
+
 end ChangeBandFiber
 
 end pullback
@@ -366,6 +380,51 @@ lemma pullbackComp_inv_app (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U) (h : g ≫
     (pullbackComp b φ f g gf h).inv.app x = (b.toChangeBandFiber φ).map
       ((F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc
         (by rw [← h]; rfl)).inv.toNatTrans.app x.obj) := (rfl)
+
+variable {b φ}
+
+/-- The pullback along a composite is the iterated pullback conjugated by the composition
+isomorphisms. -/
+lemma pullbackHom_eq_pullbackHom_pullbackHom (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U)
+    (h : g ≫ f = gf) {x y : b.ChangeBandFiber φ U} (z : x ⟶ y) :
+    pullbackHom gf z = (b.toChangeBandFiber φ).map ((F.mapComp' f.op.toLoc g.op.toLoc
+        gf.op.toLoc (by rw [← h]; rfl)).hom.toNatTrans.app x.obj) ≫
+      pullbackHom g (pullbackHom f z) ≫ (b.toChangeBandFiber φ).map ((F.mapComp' f.op.toLoc
+        g.op.toLoc gf.op.toLoc (by rw [← h]; rfl)).inv.toNatTrans.app y.obj) := by
+  have e := (pullbackComp b φ f g gf h).hom.naturality z
+  simp only [Functor.comp_map, pullback_map, pullbackComp_hom_app] at e
+  exact ((Iso.eq_comp_inv ((b.toChangeBandFiber φ).mapIso ((Cat.Hom.toNatIso
+    (F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc (by rw [← h]; rfl))).app y.obj))).2 e).trans
+      (Category.assoc _ _ _)
+
+/-- The iterated pullback is the pullback along the composite conjugated by the inverse
+composition isomorphisms. -/
+lemma pullbackHom_pullbackHom_eq_pullbackHom (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U)
+    (h : g ≫ f = gf) {x y : b.ChangeBandFiber φ U} (z : x ⟶ y) :
+    pullbackHom g (pullbackHom f z) =
+      (b.toChangeBandFiber φ).map ((F.mapComp' f.op.toLoc g.op.toLoc
+        gf.op.toLoc (by rw [← h]; rfl)).inv.toNatTrans.app x.obj) ≫
+      pullbackHom gf z ≫ (b.toChangeBandFiber φ).map ((F.mapComp' f.op.toLoc
+        g.op.toLoc gf.op.toLoc (by rw [← h]; rfl)).hom.toNatTrans.app y.obj) := by
+  let Ex := (pullbackComp b φ f g gf h).app x
+  let Ey := (pullbackComp b φ f g gf h).app y
+  have e : pullbackHom gf z = Ex.hom ≫ pullbackHom g (pullbackHom f z) ≫ Ey.inv :=
+    pullbackHom_eq_pullbackHom_pullbackHom f g gf h z
+  exact ((Iso.comp_inv_eq Ey).1 ((Iso.inv_comp_eq Ex).2 e).symm).trans (Category.assoc _ _ _)
+
+/-- A translate `a • p` of the image of an arrow `p` of `F` restricts along `g` to the translate
+of the image of the restriction of `p` by the restriction of `a`. -/
+lemma pullbackHom_eq_smul_pullHom (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U)
+    (h : g ≫ f = gf) {x y : b.ChangeBandFiber φ U} (z : x ⟶ y)
+    (p : (F.map f.op.toLoc).toFunctor.obj x.obj ⟶ (F.map f.op.toLoc).toFunctor.obj y.obj)
+    (a : Multiplicative (B.obj.obj (op V)))
+    (hz : pullbackHom f z = a • (b.toChangeBandFiber φ).map p) :
+    pullbackHom gf z = Multiplicative.ofAdd (B.obj.map g.op a.toAdd) •
+      (b.toChangeBandFiber φ).map (pullHom p g gf gf h h) := by
+  refine (pullbackHom_eq_pullbackHom_pullbackHom f g gf h z).trans ?_
+  refine (congrArg (fun t ↦ _ ≫ t ≫ _) ((congrArg (pullbackHom g) hz).trans
+    ((pullbackHom_smul g a _).trans (congrArg _ (pullbackHom_toChangeBandFiber_map g p))))).trans ?_
+  exact comp_smul_map_comp _ _ _ _
 
 end ChangeBandFiber
 
@@ -595,6 +654,24 @@ def changeBandPrestackBanding : (b.changeBandPrestack φ).AbelianBanding J B whe
 @[simp]
 lemma changeBandPrestackBanding_mulEquiv (U : C) (x : b.ChangeBandFiber φ U) :
     (b.changeBandPrestackBanding φ).mulEquiv U x = b.changeBandFiberAutEquiv φ x := (rfl)
+
+/-- The band automorphism of a coefficient `a` is the translate of the identity by `a`, as an
+arrow of the change-of-band prestack. -/
+lemma changeBandPrestackBanding_mulEquiv_asIso_hom {U : C} (x : b.ChangeBandFiber φ U)
+    (a : Multiplicative (B.obj.obj (op U))) :
+    ((b.changeBandPrestackBanding φ).mulEquiv U x a).asIso.hom = a • 𝟙 x :=
+  (congrArg (fun e ↦ (e a).asIso.hom) (b.changeBandPrestackBanding_mulEquiv φ U x)).trans
+    (b.changeBandFiberAutEquiv_apply_asIso_hom φ x a)
+
+/-- The translate `a • s` of an arrow of the change-of-band prestack is the action of `a` for the
+induced banding. -/
+@[simp]
+lemma changeBandPrestackBanding_homAct {U : C} {x y : b.ChangeBandFiber φ U} (s : x ⟶ y)
+    (a : Multiplicative (B.obj.obj (op U))) :
+    (b.changeBandPrestackBanding φ).homAct s a = a • s := by
+  -- `homAct_def` composes in the value of the prestack, which `erw` identifies with the fibre.
+  erw [homAct_def, b.changeBandPrestackBanding_mulEquiv_asIso_hom φ y a]
+  exact (changeBandFiber_comp_smul b φ a s (𝟙 y)).trans (congrArg (a • ·) (Category.comp_id s))
 
 /-- The strong transformation from `F` to its change-of-band prestack is compatible with the
 homomorphism `φ` of bands. -/
