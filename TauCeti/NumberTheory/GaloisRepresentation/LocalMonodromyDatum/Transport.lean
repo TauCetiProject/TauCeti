@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Purity
+public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Transport of weight–monodromy purity along isomorphisms of local monodromy data
@@ -19,8 +20,11 @@ is weight–monodromy pure of weight `w` relative to `D` exactly when `ρ'` is r
 This is how purity moves between profinite groups that are not Galois groups of the same field:
 in Scholze's proof of the weight–monodromy conjecture for complete intersections in toric
 varieties, the Galois group of the completed `p`-power Kummer tower of a `p`-adic field and that of
-its tilt, a local field of characteristic `p`, are identified as marked groups, and purity proved
-on the tilted side is carried back along such an isomorphism.
+its tilt are identified as marked groups. The tilt is not itself a local field: it is the completed
+perfection of a local field of characteristic `p`, whose absolute Galois group it shares, because
+passing to the perfection (a purely inseparable extension) and then completing (a henselian field)
+does not change the absolute Galois group. Purity proved on the characteristic-`p` side is carried
+back along such an isomorphism.
 
 If `N'` is a monodromy operator of `ρ'` for `D'`, acting through `σ' ↦ exp(t'(σ') N')` on an open
 subgroup `U'` of the inertia of `D'`, then on the open subgroup `α⁻¹(U')` of the inertia of `D` the
@@ -54,25 +58,6 @@ namespace TauCeti
 namespace LocalMonodromyDatum
 
 universe u v
-
-section Helpers
-
-variable {H H' E V : Type*} [Group H] [TopologicalSpace H] [Group H'] [TopologicalSpace H']
-  [CommSemiring E] [AddCommMonoid V] [Module E V]
-
-/-- Precomposing a representation with `α` and then with `α⁻¹` gives back the representation; the
-converse directions of the transport theorems rewrite with this. -/
-private theorem comp_comp_symm (α : H ≃ₜ* H') (ρ' : Representation E H' V) :
-    (ρ'.comp (α : H →* H')).comp (α.symm : H' →* H) = ρ' :=
-  MonoidHom.ext fun _ ↦ by simp
-
-/-- Precomposing a representation with the identity isomorphism gives back the representation;
-the `*_smul_iff` corollaries rewrite with this. -/
-private theorem comp_refl (ρ : Representation E H V) :
-    ρ.comp ((ContinuousMulEquiv.refl H : H ≃ₜ* H) : H →* H) = ρ :=
-  MonoidHom.ext fun _ ↦ by simp
-
-end Helpers
 
 variable {ℓ : ℕ} [Fact ℓ.Prime]
   {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [CompactSpace H] [T2Space H]
@@ -112,7 +97,8 @@ theorem isMonodromyOperator_comp_iff (hα : IsIso D D' α c) {ρ' : Representati
   have hc : algebraMap ℚ_[ℓ] E c ≠ 0 := (map_ne_zero _).2 c.ne_zero
   -- Transport back along the inverse isomorphism, which has constant `c⁻¹`.
   have h' := hα.symm.isMonodromyOperator_comp h
-  rwa [comp_comp_symm, Units.val_inv_eq_inv_val, map_inv₀, inv_smul_smul₀ hc] at h'
+  rwa [MonoidHom.comp_assoc, ContinuousMulEquiv.toMonoidHom_comp_toMonoidHom_symm,
+    MonoidHom.comp_id, Units.val_inv_eq_inv_val, map_inv₀, inv_smul_smul₀ hc] at h'
 
 variable [CharZero E] [FiniteDimensional E V] {w : ℤ}
 
@@ -136,7 +122,8 @@ theorem isWeightMonodromyPure_comp_iff (hα : IsIso D D' α c) {ρ' : Representa
   refine ⟨fun h ↦ ?_, hα.isWeightMonodromyPure_comp⟩
   -- Transport back along the inverse isomorphism.
   have h' := hα.symm.isWeightMonodromyPure_comp h
-  rwa [comp_comp_symm] at h'
+  rwa [MonoidHom.comp_assoc, ContinuousMulEquiv.toMonoidHom_comp_toMonoidHom_symm,
+    MonoidHom.comp_id] at h'
 
 end IsIso
 
@@ -146,7 +133,7 @@ monodromy operator `N` for `c • D`. This is `IsIso.isMonodromyOperator_comp_if
 theorem isMonodromyOperator_smul_iff {ρ : Representation E H V} {N : End E V} (c : ℚ_[ℓ]ˣ) :
     (c • D).IsMonodromyOperator ρ N ↔ D.IsMonodromyOperator ρ (algebraMap ℚ_[ℓ] E c • N) := by
   have h := (isIso_refl_smul c D).isMonodromyOperator_comp_iff (ρ' := ρ) (N' := N)
-  rw [comp_refl] at h
+  rw [ContinuousMulEquiv.toMonoidHom_refl, MonoidHom.comp_id] at h
   exact h.symm
 
 /-- **Purity does not depend on the normalization of the tame character**: purity relative to
@@ -158,7 +145,7 @@ theorem isWeightMonodromyPure_smul_iff [CharZero E] [FiniteDimensional E V] {w :
     {ρ : Representation E H V} (c : ℚ_[ℓ]ˣ) :
     (c • D).IsWeightMonodromyPure ρ w ↔ D.IsWeightMonodromyPure ρ w := by
   have h := (isIso_refl_smul c D).isWeightMonodromyPure_comp_iff (ρ' := ρ) (w := w)
-  rw [comp_refl] at h
+  rw [ContinuousMulEquiv.toMonoidHom_refl, MonoidHom.comp_id] at h
   exact h.symm
 
 end LocalMonodromyDatum
