@@ -49,6 +49,8 @@ gets the weight `K((x i - t)/h)` at the point `t`.
 
 * `TauCeti.nadarayaWatson_eq_div`, `TauCeti.sum_nadarayaWatsonWeight`: the estimator is a
   ratio of weighted sums, and the weights sum to `1` unless they all sum to `0`.
+* `TauCeti.nadarayaWatson_comp_equiv`, `TauCeti.localPolynomialCoeff_comp_equiv`: the estimators do
+  not change when the data are re-indexed.
 * `TauCeti.localPolynomialCriterion_add`: the exact quadratic expansion of the criterion.
 * `TauCeti.localPolynomialCoeff_eq_iff`: for an invertible `Xᵀ W X`, `β̂(t)` is the unique
   solution of the normal equations `Xᵀ W (Y - X β) = 0`, the zeros of the gradient.
@@ -61,7 +63,8 @@ gets the weight `K((x i - t)/h)` at the point `t`.
 * `Matrix.leaveOneOut_eq`, `Matrix.sum_sq_leaveOneOut_eq`: the leave-one-out identity for a
   linear smoother.
 * `TauCeti.nadarayaWatson_leaveOneOut`: the leave-one-out prediction of Nadaraya–Watson is the
-  estimator without the observation.
+  estimator without the observation; `TauCeti.nadarayaWatson_leaveOneOut_fin` is the form for data
+  indexed by `Fin (n + 1)`, with `Fin.succAbove`.
 
 ## References
 
@@ -135,6 +138,20 @@ theorem nadarayaWatson_smul (c : ℝ) (Y : ι → ℝ) (t : ℝ) :
     nadarayaWatson K h x (c • Y) t = c • nadarayaWatson K h x Y t := by
   simp [nadarayaWatson_def, mul_left_comm, mul_sum]
 
+/-- Re-indexing the design re-indexes the Nadaraya–Watson weights. -/
+@[simp]
+theorem nadarayaWatsonWeight_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (t : ℝ) (k : κ) :
+    nadarayaWatsonWeight K h (x ∘ e) t k = nadarayaWatsonWeight K h x t (e k) := by
+  simp only [nadarayaWatsonWeight_def, Function.comp_apply,
+    e.sum_comp fun i ↦ K ((x i - t) / h)]
+
+/-- The Nadaraya–Watson estimator does not change when the data are re-indexed. -/
+@[simp]
+theorem nadarayaWatson_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (Y : ι → ℝ) (t : ℝ) :
+    nadarayaWatson K h (x ∘ e) (Y ∘ e) t = nadarayaWatson K h x Y t := by
+  simp only [nadarayaWatson_def, nadarayaWatsonWeight_comp_equiv, Function.comp_apply,
+    e.sum_comp fun i ↦ nadarayaWatsonWeight K h x t i * Y i]
+
 variable {K h x} in
 /-- Each Nadaraya–Watson weight is `0` when the kernel values sum to `0`. -/
 @[simp]
@@ -200,6 +217,14 @@ theorem localPolynomialGram_apply (t : ℝ) (j l : Fin (p + 1)) :
   ext i
   ring
 
+/-- The local polynomial Gram matrix does not change when the design is re-indexed. -/
+@[simp]
+theorem localPolynomialGram_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (e : κ ≃ ι)
+    (t : ℝ) : localPolynomialGram K h p (x ∘ e) t = localPolynomialGram K h p x t := by
+  ext j l
+  simp only [localPolynomialGram_apply, Function.comp_apply,
+    e.sum_comp fun i ↦ K ((x i - t) / h) * (x i - t) ^ ((j : ℕ) + (l : ℕ))]
+
 /-- The local polynomial coefficients `β̂(t) = (Xᵀ W X)⁻¹ Xᵀ W Y` of degree `p` at `t`
 (Fan–Gijbels, (3.5)), with Mathlib's inverse, which is `0` for a singular `Xᵀ W X`. -/
 def localPolynomialCoeff (Y : ι → ℝ) (t : ℝ) : Fin (p + 1) → ℝ :=
@@ -232,6 +257,17 @@ theorem localPolynomialCoeff_smul (c : ℝ) (Y : ι → ℝ) (t : ℝ) :
   ext i
   simp [mul_left_comm]
 
+/-- The local polynomial coefficients do not change when the data are re-indexed. -/
+@[simp]
+theorem localPolynomialCoeff_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (e : κ ≃ ι)
+    (Y : ι → ℝ) (t : ℝ) :
+    localPolynomialCoeff K h p (x ∘ e) (Y ∘ e) t = localPolynomialCoeff K h p x Y t := by
+  rw [localPolynomialCoeff_def, localPolynomialCoeff_def, localPolynomialGram_comp_equiv]
+  congr 1
+  ext k
+  simp only [mulVec, dotProduct, transpose_apply, localPolynomialDesign_apply,
+    Function.comp_apply, e.sum_comp fun i ↦ (x i - t) ^ (k : ℕ) * (K ((x i - t) / h) * Y i)]
+
 variable {K h p x} in
 /-- The local polynomial coefficients vanish when the Gram matrix is singular. -/
 @[simp]
@@ -251,6 +287,16 @@ theorem localPolynomialCriterion_def (Y : ι → ℝ) (t : ℝ) (β : Fin (p + 1
     localPolynomialCriterion K h p x Y t β =
       ∑ i, K ((x i - t) / h) * (Y i - ∑ k, β k * (x i - t) ^ (k : ℕ)) ^ 2 := by
   simp only [localPolynomialCriterion, mulVec, dotProduct, localPolynomialDesign_apply, mul_comm]
+
+omit [DecidableEq ι] in
+/-- The local polynomial criterion does not change when the data are re-indexed. -/
+@[simp]
+theorem localPolynomialCriterion_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (Y : ι → ℝ)
+    (t : ℝ) (β : Fin (p + 1) → ℝ) :
+    localPolynomialCriterion K h p (x ∘ e) (Y ∘ e) t β =
+      localPolynomialCriterion K h p x Y t β := by
+  simp only [localPolynomialCriterion_def, Function.comp_apply,
+    e.sum_comp fun i ↦ K ((x i - t) / h) * (Y i - ∑ k, β k * (x i - t) ^ (k : ℕ)) ^ 2]
 
 /-- `Xᵀ W X v = Xᵀ (w · X v)`. -/
 private theorem localPolynomialGram_mulVec (t : ℝ) (v : Fin (p + 1) → ℝ) :
@@ -414,5 +460,16 @@ theorem nadarayaWatson_leaveOneOut (K : ℝ → ℝ) (h : ℝ) (x Y : ι → ℝ
     rw [hS, div_zero, zero_div, sum_eq_zero hz, div_zero]
   · rw [hsum] at hS ⊢
     rw [one_sub_div hS, add_sub_cancel_left, div_div_div_cancel_right₀ hS]
+
+/-- **Leave-one-out for Nadaraya–Watson, for data indexed by `Fin (n + 1)`.** The data without
+observation `i` are `x ∘ i.succAbove` and `Y ∘ i.succAbove`, indexed by `Fin n`. -/
+theorem nadarayaWatson_leaveOneOut_fin (K : ℝ → ℝ) (h : ℝ) {n : ℕ} (x Y : Fin (n + 1) → ℝ)
+    {i : Fin (n + 1)} (hK : ∀ j, 0 ≤ K ((x j - x i) / h)) :
+    (∑ j ∈ univ.erase i, nadarayaWatsonWeight K h x (x i) j * Y j) /
+        (1 - nadarayaWatsonWeight K h x (x i) i) =
+      nadarayaWatson K h (x ∘ i.succAbove) (Y ∘ i.succAbove) (x i) := by
+  rw [nadarayaWatson_leaveOneOut K h x Y hK,
+    ← nadarayaWatson_comp_equiv K h _ (finSuccAboveEquiv i)]
+  simp only [Function.comp_def, finSuccAboveEquiv_apply]
 
 end TauCeti
