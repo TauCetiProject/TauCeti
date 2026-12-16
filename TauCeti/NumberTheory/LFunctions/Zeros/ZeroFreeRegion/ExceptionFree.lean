@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Modulus.Refinement
 import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
@@ -290,35 +291,20 @@ theorem exists_pos_mul_mul_rpow_neg_le_one_sub_of_LFunction_eq_zero :
     ∃ c : ℝ, 0 < c ∧ ∀ (ε : ℝ) (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N), χ ≠ 1 →
       ∀ β : ℝ, χ.LFunction β = 0 → c * ε * (N : ℝ) ^ (-ε) ≤ 1 - β := by
   obtain ⟨c, hc, h⟩ := exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero
-  refine ⟨c / 2, by positivity, fun ε N _ χ hne β hzero ↦ ?_⟩
+  refine ⟨c / 3, by positivity, fun ε N _ χ hne β hzero ↦ ?_⟩
   have hN3 : (3 : ℝ) ≤ N := mod_cast χ.three_le_level_of_ne_one hne
   have hL : 0 < Real.log N := zero_lt_one.trans (one_lt_log_level_of_ne_one hne)
-  have hN : (0 : ℝ) < N := by linarith
-  -- at height `0` the zero-free region reads `β ≤ 1 - c / log (3 N)`, and `log (3 N) ≤ 2 log N`
-  have hβ := h N χ hne β hzero
-  rw [ofReal_re, ofReal_im, abs_zero, zero_add] at hβ
-  have hlog3 : Real.log (N * 3) ≤ 2 * Real.log N := by
-    rw [Real.log_mul hN.ne' three_ne_zero]
-    linarith [Real.log_le_log three_pos hN3]
-  have hgap : c / 2 ≤ (1 - β) * Real.log N := by
-    have := (div_le_div_of_nonneg_left hc.le (Real.log_pos (by linarith)) hlog3).trans
-      (le_sub_comm.mp hβ)
-    rwa [← div_div, div_le_iff₀ hL] at this
-  have h1β : 0 < 1 - β := pos_of_mul_pos_left ((half_pos hc).trans_le hgap) hL.le
-  rcases le_or_gt ε 0 with hε | hε
-  · -- the left side is not positive
-    exact (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (half_pos hc).le hε)
-      (Real.rpow_nonneg hN.le _)).trans h1β.le
-  -- `ε log N ≤ N ^ ε`, so `(c / 2) ε N ^ (-ε) log N ≤ c / 2 ≤ (1 - β) log N`
-  have hlog : ε * Real.log N * (N : ℝ) ^ (-ε) ≤ 1 := by
-    have := (le_div_iff₀ hε).mp (Real.log_natCast_le_rpow_div N hε)
-    rw [Real.rpow_neg hN.le, ← div_eq_mul_inv, div_le_one (Real.rpow_pos_of_pos hN _)]
-    linarith
+  -- at height `0` the zero-free region keeps `β` at distance `c / (3 log N)` from `1`
+  have hgap : c / 3 ≤ (1 - β) * Real.log N := by
+    have := div_three_mul_log_le_one_sub hc hN3 (by norm_num) (h N χ hne β hzero)
+    rwa [ofReal_re, ← div_div, div_le_iff₀ hL] at this
+  -- `ε log N N ^ (-ε) ≤ 1`, so `(c / 3) ε N ^ (-ε) log N ≤ c / 3 ≤ (1 - β) log N`
   refine le_of_mul_le_mul_right ?_ hL
-  calc c / 2 * ε * (N : ℝ) ^ (-ε) * Real.log N =
-        c / 2 * (ε * Real.log N * (N : ℝ) ^ (-ε)) := by ring
-    _ ≤ c / 2 * 1 := mul_le_mul_of_nonneg_left hlog (half_pos hc).le
-    _ = c / 2 := mul_one _
+  calc c / 3 * ε * (N : ℝ) ^ (-ε) * Real.log N =
+        c / 3 * (ε * Real.log N * (N : ℝ) ^ (-ε)) := by ring
+    _ ≤ c / 3 * 1 := mul_le_mul_of_nonneg_left
+        (Real.mul_log_mul_rpow_neg_le_one ε (Nat.cast_nonneg N)) (by positivity)
+    _ = c / 3 := mul_one _
     _ ≤ (1 - β) * Real.log N := hgap
 
 end TauCeti.LFunctions
