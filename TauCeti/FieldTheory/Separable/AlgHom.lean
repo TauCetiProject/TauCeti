@@ -28,4 +28,4 @@ public section
 not be injective. -/
 protected theorem IsSeparable.algHom {F A B : Type*} [Field F] [Ring A] [Ring B] [Algebra F A]
     [Algebra F B] (f : A →ₐ[F] B) {x : A} (h : IsSeparable F x) : IsSeparable F (f x) :=
-  h.of_dvd <| minpoly.dvd F _ <| by rw [Polynomial.aeval_algHom_apply, minpoly.aeval, map_zero]
+  h.of_dvd <| minpoly.dvd F _ <| minpoly.aeval_algHom F f x
