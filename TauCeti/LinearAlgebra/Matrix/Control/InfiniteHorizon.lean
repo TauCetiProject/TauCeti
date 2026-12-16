@@ -17,7 +17,6 @@ import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Topology.Algebra.Matrix.Symmetric
 
 /-!
