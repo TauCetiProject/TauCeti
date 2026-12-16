@@ -214,9 +214,9 @@ theorem continuousOn_twoPointConstant : ContinuousOn twoPointConstant (Ioo 0 1) 
     rw [h24] at hlim
     rw [← continuousWithinAt_compl_self, ContinuousWithinAt, twoPointConstant_half]
     refine hlim.congr' (eventually_nhdsWithin_of_forall fun x hx => ?_)
+    have hlog0 : log ((1 - 1 / 2) / (1 / 2) : ℝ) = 0 := by norm_num
     rw [twoPointConstant_of_ne (mem_compl_singleton_iff.mp hx)]
-    simp only [Pi.div_apply, slope_def_field]
-    norm_num
+    simp only [Pi.div_apply, slope_def_field, hlog0, sub_zero]
     field_simp
     ring
   · have hne : (1 - p) / p ≠ 0 := div_ne_zero (by linarith [hp.2]) hp.1.ne'
@@ -347,13 +347,13 @@ private theorem twoPointConstant_mul_entropy_le {p : ℝ} (hp0 : 0 < p) (hp1 : p
   · -- `a = 0`: the entropy is `-q b² log q`, and `e^{-C p} = q k ≤ q`.
     have hexp : exp (-(C * p)) ≤ q := by nlinarith [exp_pos (-(C * q)), exp_pos (-(C * p))]
     have := entropy_le_of_exp_neg_le hq0 hexp b
-    norm_num at this ⊢
+    simp only [zero_pow two_ne_zero, zero_mul, mul_zero, zero_add, zero_sub, neg_sq]
     linarith
   rcases eq_or_ne b 0 with rfl | hb
   · -- `b = 0`: the entropy is `-p a² log p`, and `e^{-C q} = p k ≤ p`.
     have hexp : exp (-(C * q)) ≤ p := by nlinarith [exp_pos (-(C * q)), exp_pos (-(C * p))]
     have := entropy_le_of_exp_neg_le hp0 hexp a
-    norm_num at this ⊢
+    simp only [zero_pow two_ne_zero, zero_mul, mul_zero, add_zero, sub_zero]
     linarith
   have := entropy_le_of_ne_zero hp0 hq0 hα hβ hlog h2 (by ring) hαk hβk ha hb
   linarith
@@ -364,13 +364,17 @@ namespace MeasureTheory.Measure
 
 variable (π : Measure Bool)
 
+/-- The masses of the two points of `Bool` add up to one under a probability measure. -/
+private theorem measureReal_true_eq_one_sub [IsProbabilityMeasure π] :
+    π.real {true} = 1 - π.real {false} := by
+  linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
+
 /-- The logarithmic Sobolev inequality of the chain on two points that redraws from `π`: for a
 probability measure `π` on `Bool`, `c(π {false}) Ent_π(f²) ≤ Var_π(f)`, where `c` is the
 two-point constant. -/
 theorem twoPointConstant_mul_entropy_sq_le_variance [IsProbabilityMeasure π] (f : Bool → ℝ) :
     Real.twoPointConstant (π.real {false}) * π.entropy (fun x => f x ^ 2) ≤ Var[f; π] := by
-  have hq : π.real {true} = 1 - π.real {false} := by
-    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
+  have hq := π.measureReal_true_eq_one_sub
   have hp0 : 0 ≤ π.real {false} := measureReal_nonneg
   have hp1 : π.real {false} ≤ 1 := by linarith [(measureReal_nonneg : 0 ≤ π.real {true})]
   rcases hp0.lt_or_eq with hp0 | hp0
@@ -397,8 +401,7 @@ private theorem le_logSobolevConstant_of_dirichletForm_bool (hr : 0 ≤ r)
     (hp : 0 < π.real {false}) (hq : 0 < π.real {true}) :
     r / (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) ≤
       κ.logSobolevConstant π := by
-  have hq : π.real {true} = 1 - π.real {false} := by
-    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
+  have hq := π.measureReal_true_eq_one_sub
   refine κ.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm π
     (π.exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one
       (Bool.forall_bool.2 ⟨by linarith, by linarith⟩)) fun f => ?_
@@ -426,10 +429,11 @@ private theorem logSobolevConstant_le_of_dirichletForm_bool_of_eq_half
   rw [Measure.variance_bool, hE] at h
   simp only [Bool.false_eq_true, ↓reduceIte, sub_zero, one_pow, mul_one] at h
   have hq2 : π.real {true} = 1 / 2 := by
-    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
+    rw [π.measureReal_true_eq_one_sub, hhalf]
+    norm_num
   rw [hhalf, hq2] at h ⊢
-  rw [Real.twoPointConstant_half]
-  norm_num at h ⊢
+  have hr : r / (2 * (1 / 2) * (1 / 2)) * (1 / 2) = r := by ring
+  rw [Real.twoPointConstant_half, hr]
   linarith
 
 /-- Upper bound of `logSobolevConstant_bool` away from `π₀ = 1/2`: the test function
@@ -441,8 +445,7 @@ private theorem logSobolevConstant_le_of_dirichletForm_bool_of_ne_half
       r / (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) := by
   set p := π.real {false} with hpdef
   set q := π.real {true} with hqdef
-  have hpq : q = 1 - p := by
-    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
+  have hpq : q = 1 - p := π.measureReal_true_eq_one_sub
   have hqp : q - p ≠ 0 := fun h => hhalf (by linarith)
   have hlog : Real.log q - Real.log p ≠ 0 := fun h =>
     hqp (sub_eq_zero.2 (Real.log_injOn_pos hq hp (sub_eq_zero.1 h)))
@@ -473,8 +476,7 @@ theorem logSobolevConstant_bool (κ : Kernel Bool Bool) (π : Measure Bool)
       (π.real {false} * (κ false).real {true} + π.real {true} * (κ true).real {false}) /
         (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) := by
   have hE := dirichletForm_bool κ π
-  have hq : π.real {true} = 1 - π.real {false} := by
-    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
+  have hq := π.measureReal_true_eq_one_sub
   have hp0 : 0 ≤ π.real {false} := measureReal_nonneg
   have hq0 : 0 ≤ π.real {true} := measureReal_nonneg
   by_cases hdeg : π.real {false} = 0 ∨ π.real {true} = 0

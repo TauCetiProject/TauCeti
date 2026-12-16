@@ -580,8 +580,9 @@ theorem variance_bool [IsProbabilityMeasure π] (f : Bool → ℝ) :
   rw [TauCeti.variance_fintype, integral_fintype Integrable.of_finite]
   simp only [Fintype.sum_bool, smul_eq_mul]
   -- `{true}` is the complement of `{false}`, so its mass is `1 - π {false}`.
-  rw [← Bool.not_false, ← Bool.compl_singleton,
-    probReal_compl_eq_one_sub (measurableSet_singleton false)]
+  have hq := probReal_compl_eq_one_sub (μ := π) (measurableSet_singleton false)
+  rw [Bool.compl_singleton, Bool.not_false] at hq
+  rw [hq]
   ring
 
 end MeasureTheory.Measure

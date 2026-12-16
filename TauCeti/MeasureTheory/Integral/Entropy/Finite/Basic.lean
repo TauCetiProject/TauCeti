@@ -82,6 +82,6 @@ theorem entropy_bool (π : Measure Bool) [IsFiniteMeasure π] (g : Bool → ℝ)
         Real.log (π.real {false} * g false + π.real {true} * g true) := by
   rw [entropy_def, integral_fintype Integrable.of_finite, integral_fintype Integrable.of_finite]
   simp only [Fintype.sum_bool, smul_eq_mul]
-  rw [add_comm (π.real {true} * g true), add_comm (π.real {true} * (g true * _))]
+  ring_nf
 
 end MeasureTheory.Measure
