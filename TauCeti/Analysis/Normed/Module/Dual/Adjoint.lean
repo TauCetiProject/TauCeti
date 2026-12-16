@@ -434,14 +434,16 @@ noncomputable def kerPrecompEquivKerDualMap :
         simpa using mem_ker_precomp_iff.1 hφ x)
     ⟨fun φ ψ h ↦ Subtype.ext <| coe_injective <| congrArg Subtype.val h, fun ψ ↦ by
       have hψ : T.range ≤ LinearMap.ker (ψ : Dual 𝕜 F) := by
-        rintro _ ⟨x, rfl⟩
-        exact LinearMap.congr_fun (LinearMap.mem_ker.1 ψ.property) x
+        rw [LinearMap.range_le_ker_iff, ← LinearMap.dualMap_apply']
+        exact LinearMap.mem_ker.1 ψ.property
       -- `ψ` factors through the Hausdorff finite-dimensional quotient by the closed range.
       have : IsClosed (T.range : Set F) := hT
       have hcont : Continuous (ψ : Dual 𝕜 F) := by
         rw [← T.range.liftQ_mkQ (ψ : Dual 𝕜 F) hψ, LinearMap.coe_comp]
         exact (T.range.liftQ _ hψ).continuous_of_finiteDimensional.comp continuous_quot_mk
-      exact ⟨⟨⟨ψ, hcont⟩, mem_ker_precomp_iff.2 fun x ↦ hψ ⟨x, rfl⟩⟩, rfl⟩⟩
+      refine ⟨⟨⟨ψ, hcont⟩, mem_ker_precomp_iff.2 fun x ↦ ?_⟩, rfl⟩
+      simpa only [coe_mk', coe_coe] using
+        LinearMap.mem_ker.1 (hψ (LinearMap.mem_range_self _ x))⟩
 
 @[simp]
 theorem coe_kerPrecompEquivKerDualMap_apply
