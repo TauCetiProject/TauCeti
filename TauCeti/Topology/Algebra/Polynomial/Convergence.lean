@@ -26,12 +26,12 @@ namespace TauCeti
 
 variable {ι : Type*} {l : Filter ι} {d : ℕ}
 
-variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F]
+variable {F : Type*} [Field F] [TopologicalSpace F]
   {p : ι → F[X]} {q : F[X]}
 
 /-- A common degree bound turns pointwise convergence into convergence
-of every coefficient over any infinite field with continuous ring operations. -/
-theorem tendsto_coeff_of_tendsto_eval [Infinite F]
+of every coefficient over any infinite semitopological field. -/
+theorem tendsto_coeff_of_tendsto_eval [IsSemitopologicalRing F] [Infinite F]
     (hp : ∀ᶠ i in l, (p i).natDegree ≤ d)
     (hc : ∀ s, Tendsto (fun i ↦ (p i).eval s) l (𝓝 (q.eval s))) (k : ℕ) :
     Tendsto (fun i ↦ (p i).coeff k) l (𝓝 (q.coeff k)) := by
@@ -49,7 +49,8 @@ theorem tendsto_coeff_of_tendsto_eval [Infinite F]
 
 /-- If the inverses of nonzero roots tend to zero, the limit has degree strictly below
 the common bound. This also applies to fields without a real-valued norm. -/
-theorem degree_lt_of_tendsto_of_escaping_root [T1Space F] [l.NeBot] {t : ι → F}
+theorem degree_lt_of_tendsto_of_escaping_root [IsTopologicalRing F] [T1Space F] [l.NeBot]
+    {t : ι → F}
     (hp : ∀ᶠ i in l, (p i).natDegree ≤ d)
     (hc : ∀ s, Tendsto (fun i ↦ (p i).eval s) l (𝓝 (q.eval s)))
     (ht : Tendsto (fun i ↦ (t i)⁻¹) l (𝓝 0)) (ht₀ : ∀ᶠ i in l, t i ≠ 0)
