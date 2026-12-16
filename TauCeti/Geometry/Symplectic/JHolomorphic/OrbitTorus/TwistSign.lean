@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Data.ZMod.IntUnitsPower
 import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The degenerate twists of the normal operator of an orbit torus
@@ -100,6 +101,20 @@ which the prescribed signs never vanish are the signs prescribed by its return m
 reach the untwisted sign of a positive hyperbolic loop, `sgn det (1 - P) = -1`: along a segment
 from a complex-linear loop, where that sign is `+`, it would have to vanish.
 
+* **Rotating the frame.** Reading a loop `S(t) = 2 (ν + μ conj)` in the frame rotating by
+  `e^(k π i t / d)`, `k ∈ ℤ`, gives the loop
+  `S'(t) = 2 ((ν + k π / (2 d)) + μ e^(2 k π i t / d) conj)`. Its propagator is that of `S`
+  followed by the rotation (`TauCeti.dysonSeriesLeft_apply_of_rotate`), so its return map is
+  `(-1) ^ k P`, and that of the cover with periods `q ℓ` and `a ℓ + n d i` is
+  `(-1) ^ (k n) P ^ n`; `-P` prescribes on `χ` the sign that `P` prescribes on `χ + ι`, for the
+  character `ι` nontrivial on the orbit only (`TauCeti.orbitTorusTwistSign_neg`). For odd `k n`
+  the frame changes sign along the period `a ℓ + n d i`, and the twisted sign of `S'` at `χ` is
+  that of `S` at `χ + k n ι` (`TauCeti.torusTwistSign_eq_torusTwistSign_add_zsmul`). Hence the
+  identification of the twisted signs with the prescribed signs passes from `S` to `S'`
+  (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rotate`). Applied to a hyperbolic model,
+  this reaches hyperbolic loops of every Conley–Zehnder index, which segments of nondegenerate
+  loops from that model do not.
+
 ## Main results
 
 * `TauCeti.orbitTorusOperator_comp_equivRealProdCLM_symm_apply`: on `V = ℂ` with `J₀ = i`, the
@@ -123,6 +138,11 @@ from a complex-linear loop, where that sign is `+`, it would have to vanish.
   twisted signs with the prescribed signs propagates along such a segment.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear`: for a complex-linear loop the
   twisted signs are the prescribed signs.
+* `TauCeti.torusTwistSign_eq_torusTwistSign_add_zsmul`: in the frame rotating by
+  `e^(k π i t / d)`, the twisted sign at `χ` on the cover with periods `q ℓ` and `a ℓ + n d i` is
+  the twisted sign of the original operator at `χ + k n ι`.
+* `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rotate`: the identification of the twisted
+  signs with the prescribed signs passes to the loop read in a rotating frame.
 
 ## References
 
@@ -609,6 +629,209 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear (hμ₀ : ∀ x, 
   -- Two signs which vanish together and are never `-1` agree.
   have key : ∀ σ τ : SignType, (σ = 0 ↔ τ = 0) → σ ≠ -1 → τ ≠ -1 → σ = τ := by decide
   exact key _ _ h₀ h₁ h₂
+
+/-! ### Rotating the frame along the orbit -/
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- On the cover with periods `e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i` of the orbit torus, the
+period `e (m, n')` has imaginary part `n' n d`. -/
+private theorem im_coe_addEquiv {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
+    (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) (m n' : ℤ) :
+    ((e (m, n') : Λ) : ℂ).im = n' * n * d := by
+  have h := Λ.subtype.apply_addEquiv_prod_int e m n'
+  rw [AddSubgroup.subtype_apply, AddSubgroup.subtype_apply, AddSubgroup.subtype_apply, he₁,
+    he₂] at h
+  simp [h, mul_assoc]
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- **The lift of a rotated twist.** On the cover with periods `e (1, 0) = q ℓ` and
+`e (0, 1) = a ℓ + n d i` of the orbit torus, if the real linear form `c` lifts the sign character
+`χ`, then `c - k Im / (2 d)` lifts `χ + k n ι`, where `ι` is the sign character nontrivial on
+`e (0, 1)` only. -/
+private theorem cexp_sub_intCast_smul_imCLM {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ} (hd : d ≠ 0)
+    (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) (k : ℤ)
+    {c : ℂ →L[ℝ] ℝ} {χ : Λ →+ ZMod 2}
+    (hc : ∀ g, cexp (2 * Real.pi * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (g : Λ) :
+    cexp (2 * Real.pi * I * (c - (k : ℝ) • ((2 * d)⁻¹ • Complex.imCLM)) (Λ.subtype g)) =
+      (((-1 : ℤˣ) ^ (χ + (k * n : ℤ) • (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp
+        e.symm.toAddMonoidHom) g : ℤˣ) : ℂ) := by
+  obtain ⟨⟨m, n'⟩, rfl⟩ := e.surjective g
+  have hι : ((k * n : ℤ) • (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp e.symm.toAddMonoidHom)
+      (e (m, n')) = ((k * n * n' : ℤ) : ZMod 2) := by
+    simp [prodIntAddMonoidHomEquiv_apply, zsmul_eq_mul]
+  have hexp : 2 * Real.pi * I *
+      ((c - (k : ℝ) • ((2 * d)⁻¹ • Complex.imCLM)) (Λ.subtype (e (m, n'))) : ℂ) =
+        2 * Real.pi * I * c (Λ.subtype (e (m, n'))) +
+          ((-(k * n * n') : ℤ) : ℂ) * (Real.pi * I) := by
+    have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+    simp only [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
+      Complex.imCLM_apply, smul_eq_mul, AddSubgroup.subtype_apply, im_coe_addEquiv he₁ he₂]
+    push_cast
+    field_simp
+    ring
+  -- The rotation contributes the sign `exp (-k n n' π i) = (-1) ^ (k n n')`.
+  have hsign : cexp (((-(k * n * n') : ℤ) : ℂ) * (Real.pi * I)) =
+      (((-1 : ℤˣ) ^ ((k * n * n' : ℤ) : ZMod 2) : ℤˣ) : ℂ) := by
+    rw [← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, uzpow_intCast_eq_negOnePow,
+      ← Int.negOnePow_neg, Int.cast_negOnePow]
+  rw [hexp, Complex.exp_add, hc, hsign, AddMonoidHom.add_apply, hι, uzpow_add, Units.val_mul]
+  exact (Int.cast_mul _ _).symm
+
+/-- **The twisted signs in a rotating frame.** Let `ℂ ⧸ Λ` be the cover with periods
+`e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i` of the orbit torus, and `k` an integer. Read in the
+frame rotating by `e^(k π i t / d)` along the orbit, the normal operator `∂bar + ν + μ conj`
+becomes `∂bar + ν' + μ' conj` with `ν' = ν + k π / (2 d)` and `μ' = μ e^(2 k π i Im z / d)`. For
+odd `k n` this frame is not periodic on the cover: it changes sign along `e (0, 1)`. So the
+operator of `ν'`, `μ'` twisted by `χ` has the determinant sign of the operator of `ν`, `μ` twisted
+by `χ + k n ι`, where `ι` is the sign character nontrivial on `e (0, 1)` only. Both are the
+determinant sign of one operator read in the phase frames of two lifts of these characters
+(`TauCeti.torusTwistSign_eq_detLineSign`). -/
+theorem torusTwistSign_eq_torusTwistSign_add_zsmul (hp : 1 < p) (hp_top : p ≠ ⊤) (hd : d ≠ 0)
+    {q n : ℕ} (a : ℤ) (e : ℤ × ℤ ≃+ Λ) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) (k : ℤ)
+    {ν' μ' : ℂ ⧸ Λ → ℂ} (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν')
+    (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+    (hν'ν : ∀ z : ℂ, ν' z = ν z + (k * Real.pi / (2 * d) : ℝ))
+    (hμ'μ : ∀ z : ℂ, μ' z = μ z * cexp (2 * k * Real.pi * I * z.im / d)) (χ : Λ →+ ZMod 2) :
+    torusTwistSign A hν' hμ' hp hp_top χ = torusTwistSign A hν hμ hp hp_top
+      (χ + (k * n : ℤ) • (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp
+        e.symm.toAddMonoidHom) := by
+  have hc := cexp_signCharacterLift χ
+  have hph := cexp_neg_two_smul_signCharacterLift χ
+  -- Both signs are determinant signs of the operator of `ν'`, `μ'` in the phase frame of the
+  -- chosen lift `c` of `χ`; for `χ + k n ι` the lift is `c - k Im / (2 d)`.
+  rw [torusTwistSign_eq_detLineSign A hν' hμ' hp hp_top (signCharacterLift χ) hc
+      (ν' := fun x ↦ ν' x + Real.pi * I * (signCharacterLift χ 1 + I * signCharacterLift χ I))
+      (μ' := fun x ↦ μ' x * torusLinearPhase Λ (-2 • signCharacterLift χ) hph x)
+      (hν'.add contMDiff_const)
+      (contDiff_mul.comp_contMDiff (hμ'.prodMk_space (contMDiff_torusLinearPhase hph)))
+      (fun z ↦ rfl) (fun z ↦ by rw [torusLinearPhase_mk]),
+    torusTwistSign_eq_detLineSign A hν hμ hp hp_top _
+      (cexp_sub_intCast_smul_imCLM hd he₁ he₂ k hc)
+      (ν' := fun x ↦ ν' x + Real.pi * I * (signCharacterLift χ 1 + I * signCharacterLift χ I))
+      (μ' := fun x ↦ μ' x * torusLinearPhase Λ (-2 • signCharacterLift χ) hph x)
+      (hν'.add contMDiff_const)
+      (contDiff_mul.comp_contMDiff (hμ'.prodMk_space (contMDiff_torusLinearPhase hph)))
+      (fun z ↦ ?_) (fun z ↦ ?_)]
+  · rw [hν'ν]
+    simp only [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
+      Complex.imCLM_apply, Complex.one_im, Complex.I_im, smul_eq_mul]
+    push_cast
+    linear_combination (k * Real.pi / (2 * d) : ℂ) * Complex.I_sq
+  · rw [torusLinearPhase_mk, hμ'μ, linearPhase_apply, linearPhase_apply, mul_assoc,
+      ← Complex.exp_add]
+    congr 2
+    have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+    simp only [smul_sub, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
+      Complex.imCLM_apply, smul_eq_mul]
+    simp only [zsmul_eq_mul]
+    push_cast
+    field_simp
+    ring
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- **A loop in a rotating frame.** If `S(t) = 2 (ν + μ conj)` and `S'(t) = 2 (ν' + μ' conj)` at the
+points of imaginary part `t`, with `ν' = ν + k π / (2 d)` and `μ' = μ e^(2 k π i Im z / d)`, then
+`S'` is `S` read in the frame rotating by `e^(θ t i)`, `θ = k π / d`:
+`S'(t) (e^(θ t i) w) = e^(θ t i) (S(t) w + θ w)`. -/
+private theorem apply_cexp_mul_of_rotate (hd : d ≠ 0) (k : ℤ) {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν'ν : ∀ z : ℂ, ν' z = ν z + (k * Real.pi / (2 * d) : ℝ))
+    (hμ'μ : ∀ z : ℂ, μ' z = μ z * cexp (2 * k * Real.pi * I * z.im / d))
+    {S' : ℝ → ℂ →L[ℝ] ℂ} (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
+    (hνμ' : ∀ (z : ℂ) w, S' z.im w = 2 * (ν' z * w + μ' z * conj w)) (t : ℝ) (w : ℂ) :
+    S' t (cexp ((k * Real.pi / d : ℝ) * t * I) * w) =
+      cexp ((k * Real.pi / d : ℝ) * t * I) * (S t w + (k * Real.pi / d : ℝ) * w) := by
+  have hz : ((t : ℂ) * I).im = t := by simp
+  have h' := hνμ' (t * I) (cexp ((k * Real.pi / d : ℝ) * t * I) * w)
+  have h₀ := hνμ (t * I) w
+  rw [hz] at h' h₀
+  rw [h', h₀, hν'ν, hμ'μ, hz]
+  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+  -- `e^(2 θ t i)` times the conjugate of `e^(θ t i)` is `e^(θ t i)`.
+  have hkey : cexp (2 * k * Real.pi * I * t / d) * conj (cexp ((k * Real.pi / d : ℝ) * t * I)) =
+      cexp ((k * Real.pi / d : ℝ) * t * I) := by
+    rw [← Complex.exp_conj, ← Complex.exp_add]
+    congr 1
+    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
+    push_cast
+    field_simp
+    ring
+  rw [map_mul]
+  push_cast at hkey ⊢
+  linear_combination (2 * μ (t * I : ℂ) * conj w) * hkey
+
+/-- **The signs prescribed by a power of a return map times `e^(k π i)`.** If `f' = e^(k π i) f`,
+which is `(-1) ^ k f`, then `f' ^ n` prescribes on `ψ` the sign that `f ^ n` prescribes on
+`ψ + k n ι`, for the character `ι` nontrivial on the orbit only. -/
+private theorem orbitTorusTwistSign_pow_add_zsmul_of_eq_cexp_mul {f f' : ℂ →L[ℝ] ℂ} (k : ℤ)
+    (hf : ∀ z, f' z = cexp (k * (Real.pi * I)) * f z) (n : ℕ) (ψ : ℤ × ℤ →+ ZMod 2) :
+    orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) ^ n)
+        (ψ + (k * n : ℤ) • prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI (f' : ℂ →ₗ[ℝ] ℂ) ^ n) ψ := by
+  -- `f' = (-1) ^ k f`, so `f' ^ n = (-1) ^ (k n) f ^ n`.
+  have hf' : (f' : ℂ →ₗ[ℝ] ℂ) = ((-1 : ℝ) ^ k) • (f : ℂ →ₗ[ℝ] ℂ) := by
+    refine LinearMap.ext fun z ↦ ?_
+    rw [ContinuousLinearMap.coe_coe, hf, ← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I,
+      LinearMap.smul_apply, ContinuousLinearMap.coe_coe, Complex.real_smul, Complex.ofReal_zpow,
+      Complex.ofReal_neg, Complex.ofReal_one]
+  rw [hf', map_smul, smul_pow, ← zpow_natCast ((-1 : ℝ) ^ k) n, ← zpow_mul, ← Int.cast_negOnePow,
+    Int.cast_smul_eq_zsmul, ← Units.smul_def, orbitTorusTwistSign_negOnePow_smul]
+
+/-- **The identification of the twisted signs with the return map survives rotating the frame.**
+Let `ℂ ⧸ Λ` be the cover with periods `e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i` of the orbit
+torus, and `S`, `S'` continuous loops of real-linear maps of `ℂ` written `S(t) = 2 (ν + μ conj)`
+and `S'(t) = 2 (ν' + μ' conj)` at the points of imaginary part `t`, where `S'` is `S` read in the
+frame rotating by `e^(k π i t / d)`: `ν' = ν + k π / (2 d)` and `μ' = μ e^(2 k π i Im z / d)`.
+Write `P` and `P'` for the matrices of their return maps, so that `P' = (-1) ^ k P` and the return
+maps of the cover are `P ^ n` and `P' ^ n = (-1) ^ (k n) P ^ n`. If the twisted sign of `S` at
+`χ + k n ι` is the sign that `P ^ n` prescribes there, `ι` being the sign character nontrivial on
+`e (0, 1)` only, then the twisted sign of `S'` at `χ` is the sign that `P' ^ n` prescribes. So a
+model loop whose signs are identified with its return map gives identified models in the frames
+of every winding number `k` along the orbit, which are in general not joined to it by segments of
+nondegenerate loops. -/
+theorem torusTwistSign_eq_orbitTorusTwistSign_of_rotate (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hd : d ≠ 0) {q n : ℕ} (a : ℤ) (e : ℤ × ℤ ≃+ Λ) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I)
+    (k : ℤ) {ν' μ' : ℂ ⧸ Λ → ℂ} (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν')
+    (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+    (hν'ν : ∀ z : ℂ, ν' z = ν z + (k * Real.pi / (2 * d) : ℝ))
+    (hμ'μ : ∀ z : ℂ, μ' z = μ z * cexp (2 * k * Real.pi * I * z.im / d))
+    {S' : ℝ → ℂ →L[ℝ] ℂ} (hS : Continuous S) (hS' : Continuous S')
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
+    (hνμ' : ∀ (z : ℂ) w, S' z.im w = 2 * (ν' z * w + μ' z * conj w)) {χ : Λ →+ ZMod 2}
+    (h : torusTwistSign A hν hμ hp hp_top
+        (χ + (k * n : ℤ) • (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp
+          e.symm.toAddMonoidHom) =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ) ^ n)
+        ((χ + (k * n : ℤ) • (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp
+          e.symm.toAddMonoidHom).comp e.toAddMonoidHom)) :
+    torusTwistSign A hν' hμ' hp hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S' t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom) := by
+  have hP (z : ℂ) := dysonSeriesLeft_apply_of_rotate (continuous_const.clm_comp hS)
+    (continuous_const.clm_comp hS') (M := fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s)
+    (M' := fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S' s) (θ := k * Real.pi / d)
+    (fun t w ↦ by
+      simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+        ContinuousLinearMap.id_apply, smul_eq_mul,
+        apply_cexp_mul_of_rotate hd k hν'ν hμ'μ hνμ hνμ']
+      ring) d z
+  -- The rotation is `e^(k π i)` at `t = d`.
+  have hdk : ((k * Real.pi / d : ℝ) : ℂ) * d * I = k * (Real.pi * I) := by
+    have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+    push_cast
+    field_simp
+  simp only [hdk, smul_eq_mul] at hP
+  have hcomp : (χ + (k * n : ℤ) • (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp
+      e.symm.toAddMonoidHom).comp e.toAddMonoidHom =
+        χ.comp e.toAddMonoidHom + (k * n : ℤ) • prodIntAddMonoidHomEquiv (ZMod 2) (0, 1) := by
+    ext x
+    simp
+  rw [torusTwistSign_eq_torusTwistSign_add_zsmul A hν hμ hp hp_top hd a e he₁ he₂ k hν' hμ' hν'ν
+    hμ'μ, h, hcomp, orbitTorusTwistSign_pow_add_zsmul_of_eq_cexp_mul k hP]
 
 end Sobolev
 
