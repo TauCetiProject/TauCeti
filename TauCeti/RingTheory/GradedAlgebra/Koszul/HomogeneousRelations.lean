@@ -45,19 +45,15 @@ local notation "V₁" => G.piece 1
 
 /-- Homogeneous projection of the suffix of a balanced first-letter tensor. -/
 def firstLetterProjection (p : ℤ) : G.firstLetterModule →ₗ[k] G.firstLetterStrand p :=
-  BalancedTensorProduct.map LinearMap.id (homogeneousProj G.piece p) (fun _ _ => rfl)
-    (fun s a => by
-      let : GradedAlgebra G.piece := G.isInternal.gradedAlgebra
-      simp only [homogeneousProj_apply]
-      exact Subtype.ext (DirectSum.coe_decompose_mul_of_left_mem_zero G.piece s.prop))
+  RightInduced.projection G V₁ p
 
 -- Omit bundled linear-map types from the simp keys, as for firstLetterInclusion_tmul.
 /-- Projection of a pure first-letter tensor projects its suffix. -/
 @[simp] theorem firstLetterProjection_tensor (p : ℤ) (v : V₁) (a : A) :
     DFunLike.coe (F := no_index (_)) (G.firstLetterProjection p) (G.firstLetterTensor v a) =
       BalancedTensorProduct.tmul k S₀ v (homogeneousProj G.piece p a) := by
-  rw [firstLetterProjection, G.firstLetterTensor_eq_tmul, BalancedTensorProduct.map_tmul,
-    LinearMap.id_apply]
+  rw [firstLetterProjection, G.firstLetterTensor_eq_tmul]
+  exact RightInduced.projection_tmul G V₁ p v a
 
 -- The bundled intermediate carrier is the projection's domain and the inclusion's codomain.
 -- Omit both occurrences from the simp key so it can match across imports.
@@ -65,11 +61,8 @@ def firstLetterProjection (p : ℤ) : G.firstLetterModule →ₗ[k] G.firstLette
 @[simp] theorem firstLetterProjection_inclusion (p : ℤ) (z : G.firstLetterStrand p) :
     DFunLike.coe (F := no_index (_)) (α := no_index (_)) (G.firstLetterProjection p)
       (DFunLike.coe (F := no_index (_)) (β := no_index (_)) (G.firstLetterInclusion p) z) = z := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht v a =>
-    rw [G.firstLetterInclusion_tmul, G.firstLetterProjection_tensor,
-      homogeneousProj_apply_of_mem G.piece a.prop]
-  | ha x y hx hy => simp only [map_add, hx, hy]
+  rw [firstLetterProjection]
+  exact RightInduced.projection_inclusion G V₁ p z
 
 private def appendLetter {p : ℤ} (a : G.piece p) : V₁ →ₗ[k] G.piece (p + 1) :=
   (((LinearMap.mul k A).flip a.val).comp (G.piece 1).subtype).codRestrict _

@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Relations
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Cover
+import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
+
+/-!
+# Canonical right Koszul syzygies and their diagonal Ext groups
+
+At each stage we take the kernel of the cover induced from the generating weight.
+Over a semisimple degree-zero ring the terms are projective. This gives a canonical
+choice of syzygies, independent of the resolution witnessing Koszulity. Maps from
+these syzygies to the shifted augmentation module represent diagonal Ext classes
+uniquely, including in degree zero.
+
+Adapted from an earlier unpublished formalization by The Tau Ceti contributors.
+For the role of the linear resolution in the comparison with the quadratic dual, see
+Beilinson, Ginzburg and Soergel, *Koszul duality patterns in representation theory*,
+Theorem 2.10.1. We work with right modules.
+-/
+
+public noncomputable section
+
+namespace TauCeti.InternalGrading.RightInduced
+
+open CategoryTheory CategoryTheory.Abelian GradedModuleCat
+open scoped FirstLetter
+
+universe w u v
+variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
+    (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
+
+local notation "C" => GradedModuleCat G.opposite.piece
+local notation "H" => G.rightAugmentationModule
+
+/-- The first `n` projective presentations and the generating weight of the last syzygy. -/
+structure Stage (n : ℕ) where
+  /-- The last syzygy, with the augmentation module itself in degree zero. -/
+  obj : GradedModuleCat.{u} G.opposite.piece
+  /-- The successive presentations starting from the augmentation module. -/
+  chain : ProjectivePresentationChain C n H obj
+  /-- The syzygy is generated in degree `n`. -/
+  generated : obj.grading.IsGeneratedInDegree Aᵐᵒᵖ n
+
+variable (h : G.IsRightKoszul)
+
+namespace Stage
+
+variable {n : ℕ} (T : Stage G n)
+
+/-- The component generating the `n`th syzygy, as a right module over degree zero. -/
+abbrev generators := strand G T.obj n
+
+/-- Induce from the generating weight of the syzygy. -/
+abbrev induced := term G (T.generators G) n
+
+/-- The evaluation map onto the syzygy. -/
+abbrev projection := cover G T.obj n
+
+instance projection_epi : Epi (T.projection G) := cover_epi G _ _ T.generated
+
+instance projective_induced [IsSemisimpleRing (G.piece 0)] : Projective (T.induced G) := by
+  let := Module.projective_of_isSemisimpleRing (R := (G.piece 0)ᵐᵒᵖ) (M := T.generators G)
+  exact projective G _ _
+
+/-- Extend a stage by the kernel of its induced presentation. The kernel must reduce
+definitionally so that maps of presentations act on the next stage. -/
+@[expose] def next [hp : Projective (T.induced G)] : Stage G (n + 1) where
+  obj := kernelObj (T.projection G)
+  chain := T.chain.snoc (shortExact_kernelι (T.projection G)
+    ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) hp
+  generated := by
+    obtain ⟨r, hr⟩ := h.exists_isLinear
+    exact hr.isGeneratedInDegree_succ_kernelObj T.chain (RightInduced.generated G _ _)
+      (T.projection G) (cover_injOn G _ _)
+
+end Stage
+
+variable [IsSemisimpleRing (G.piece 0)]
+
+/-- Canonical right Koszul syzygies. The recursive equations expose the kernel
+objects used as the domains of lifted maps. -/
+@[expose] def tower : (n : ℕ) → Stage G n
+  | 0 => {
+    obj := H
+    chain := .nil _
+    generated := isGeneratedInDegree_of_piece_eq_top _ 0
+      (piece_eq_top_of_concentrated fun _ => G.rightAugmentationModule_piece_eq_bot
+        h.piece_eq_bot_of_neg) }
+  | n + 1 => (tower n).next G h
+
+@[simp] theorem tower_chain_zero : (tower G h 0).chain = .nil H := (rfl)
+
+theorem tower_chain_succ (n : ℕ) :
+    (tower G h (n + 1)).chain = (tower G h n).chain.snoc
+      (shortExact_kernelι ((tower G h n).projection G)
+        ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
+      ((tower G h n).projective_induced G) := (rfl)
+
+variable [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
+
+/-- A target missing weight `n` computes Ext in degree `n + 1` by maps from the next syzygy. -/
+def syzygyEquivExt (n : ℕ) (Y : C) (hY : Y.grading.piece n = ⊥) :
+    ((tower G h (n + 1)).obj ⟶ Y) ≃ₗ[k] Ext.{w} H Y (n + 1) := by
+  let T := tower G h n
+  let : Subsingleton (T.induced G ⟶ Y) :=
+    subsingleton_of_forall_eq (0 : T.induced G ⟶ Y)
+      (hom_eq_zero_of_isGeneratedInDegree (RightInduced.generated G _ _) hY)
+  exact ProjectivePresentationChain.boundaryEquiv k T.chain
+    (shortExact_kernelι (T.projection G) ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) Y
+
+@[simp] theorem syzygyEquivExt_apply (n : ℕ) (Y : C) (hY : Y.grading.piece n = ⊥)
+    (f : (tower G h (n + 1)).obj ⟶ Y) :
+    syzygyEquivExt G h n Y hY f = (tower G h (n + 1)).chain.boundary f := by
+  -- The successor syzygy reduces to the kernel of this presentation.
+  dsimp only [syzygyEquivExt]
+  erw [ProjectivePresentationChain.boundaryEquiv_apply]
+  rfl
+
+/-- Every diagonal Ext class of the right augmentation has a unique syzygy representative. -/
+def diagonalEquiv (n : ℕ) :
+    ((tower G h n).obj ⟶ (H).shiftObj n) ≃ₗ[k] Ext.{w} H ((H).shiftObj n) n := by
+  cases n with
+  | zero => exact Ext.linearEquiv₀.symm
+  | succ n =>
+    exact syzygyEquivExt G h n _ (G.rightAugmentationModule_shiftObj_piece_eq_bot
+      h.piece_eq_bot_of_neg _ _ (by omega))
+
+@[simp] theorem diagonalEquiv_apply (n : ℕ) (f : (tower G h n).obj ⟶ (H).shiftObj n) :
+    diagonalEquiv G h n f = (tower G h n).chain.boundary f := by
+  cases n with
+  | zero => exact (ProjectivePresentationChain.boundary_nil f).symm
+  | succ n =>
+    exact syzygyEquivExt_apply G h n _ (G.rightAugmentationModule_shiftObj_piece_eq_bot
+      h.piece_eq_bot_of_neg _ _ (by omega)) f
+
+end TauCeti.InternalGrading.RightInduced

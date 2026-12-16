@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.MultiplicationStrand
 import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Relations
 
@@ -38,32 +39,12 @@ variable {k : Type v} {A : Type u}
 
 attribute [local instance] pieceRightModule pieceLeftModule
 
-local notation "V₀[" 𝒢 "]" => ofDecomposition (trivialGrading k (InternalGrading.piece 𝒢 1))
-
-section Semiring
-
-variable [CommSemiring k] [Semiring A] [Algebra k A]
-    (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
-
-local notation "S₀" => G.piece 0
-local notation "T₀" => trivialGrading k S₀
-
-/-- The right base action preserves the generator factor. -/
-local instance generatorGradedSMul : SetLike.GradedSMul (ofDecomposition T₀).opposite.piece
-    V₀[G].piece := by
-  rw [ofDecomposition_piece]
-  exact instGradedSMulTrivialGradingOpposite k S₀ (M := G.piece 1)
-
-end Semiring
-
 variable [CommRing k] [Ring A] [Algebra k A] (G : InternalGrading k A ℤ)
 
 local notation "S₀" => G.piece 0
 local notation "V₁" => G.piece 1
-local notation "T₀" => trivialGrading k S₀
 
-attribute [local instance] degreeZeroModule degreeZeroActionsComm generatorGradedSMul
-  degreeZeroGradedSMul oppositeGradedSMul
+attribute [local instance] degreeZeroModule degreeZeroActionsComm
 
 section
 
@@ -74,10 +55,6 @@ abbrev firstLetterModuleCarrier := BalancedTensorProduct k S₀ V₁ A
 
 local notation "P₁" => G.firstLetterModuleCarrier
 
-/-- Total grading before shifting the generating factor. -/
-abbrev unshiftedFirstLetterGrading :=
-  BalancedTensorProduct.grading (𝒜 := T₀) V₀[G] G
-
 section BundledModule
 
 /-- The outer right action multiplies the suffix. -/
@@ -85,20 +62,11 @@ local instance firstLetterRightModule : Module Aᵐᵒᵖ P₁ := BalancedTensor
 /-- The outer action extends the ground scalars. -/
 local instance firstLetterRightTower : IsScalarTower k Aᵐᵒᵖ P₁ :=
   BalancedTensorProduct.rightIsScalarTower Aᵐᵒᵖ
-/-- The outer right action adds degrees before the shift. -/
-local instance firstLetterGradedSMul :
-    SetLike.GradedSMul G.opposite.piece (unshiftedFirstLetterGrading G).piece :=
-  BalancedTensorProduct.gradedSMul_right V₀[G] G Aᵐᵒᵖ G.opposite.piece
-
-/-- The underlying graded module before shifting. -/
-abbrev unshiftedFirstLetterModule : GradedModuleCat G.opposite.piece where
-  carrier := P₁
-  grading := unshiftedFirstLetterGrading G
 
 /-- The induced graded right module `A₁ ⊗_{A₀} A`, shifted so the tensors `v ⊗ 1`
 lie in degree one. -/
 abbrev firstLetterModule : GradedModuleCat G.opposite.piece :=
-  (unshiftedFirstLetterModule G).shiftObj 1
+  RightInduced.term G V₁ 1
 
 end BundledModule
 
@@ -166,22 +134,19 @@ tensors. -/
 @[ext]
 theorem firstLetterModule_hom_ext {N : GradedModuleCat.{u} G.opposite.piece}
     {f g : G.firstLetterModule ⟶ N}
-    (h : ∀ v a, f.hom (G.firstLetterTensor v a) = g.hom (G.firstLetterTensor v a)) : f = g := by
-  refine hom_ext (LinearMap.ext fun z => ?_)
-  induction z using firstLetterModule.induction_on G with
-  | tensor v a => exact h v a
-  | add x y hx hy => simp only [map_add, hx, hy]
+    (h : ∀ v a, f.hom (G.firstLetterTensor v a) = g.hom (G.firstLetterTensor v a)) : f = g :=
+  RightInduced.term_hom_ext G V₁ 1 h
 
 /-- Include a strand into the whole induced module. -/
-def firstLetterInclusion (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.firstLetterModule :=
-  BalancedTensorProduct.map LinearMap.id (G.piece p).subtype (fun _ _ => rfl) (fun _ _ => rfl)
+abbrev firstLetterInclusion (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.firstLetterModule :=
+  RightInduced.inclusion G V₁ p
 
 -- Omit the bundled linear-map type from the simp key of the evaluation lemmas.
 /-- Inclusion forgets only the assigned degree of the suffix. -/
 @[simp] theorem firstLetterInclusion_tmul (p : ℤ) (x : V₁) (y : G.piece p) :
     DFunLike.coe (F := no_index (_)) (G.firstLetterInclusion p) (G.firstLetterTmul x y) =
       G.firstLetterTensor x y.val :=
-  BalancedTensorProduct.map_tmul ..
+  RightInduced.inclusion_tmul G V₁ p x y
 
 attribute [local instance] pieceActionsComm pieceRightTower in
 attribute [local instance 100] BalancedTensorProduct.rightModule in
@@ -202,50 +167,18 @@ theorem firstLetterInclusion_op_smul {p : ℤ} (b : S₀ᵐᵒᵖ) (z : G.firstL
 
 /-- Every homogeneous tensor is represented by a strand of one smaller suffix degree. -/
 theorem firstLetterModule_piece (p : ℤ) :
-    G.firstLetterModule.grading.piece (p + 1) = LinearMap.range (G.firstLetterInclusion p) := by
-  have h : G.firstLetterModule.grading.piece (p + 1) = (unshiftedFirstLetterGrading G).piece p := by
-    refine Submodule.ext fun z => ?_
-    simpa only [add_sub_cancel_right] using (unshiftedFirstLetterModule G).mem_shiftObj_piece_iff
-      1 (p + 1) z
-  rw [h, unshiftedFirstLetterGrading, BalancedTensorProduct.grading_piece_eq_iSup]
-  apply le_antisymm
-  · refine iSup_le fun q => Submodule.map₂_le.2 fun x hx y hy => ?_
-    rw [ofDecomposition_piece, mem_trivialGrading_iff] at hx
-    rcases hx with rfl | rfl
-    · rw [sub_zero] at hy
-      rw [BalancedTensorProduct.mk_apply]
-      exact ⟨G.firstLetterTmul x ⟨y, hy⟩, G.firstLetterInclusion_tmul p x ⟨y, hy⟩⟩
-    · simp
-  · rintro _ ⟨z, rfl⟩
-    induction z using BalancedTensorProduct.induction_on with
-    | ht x y =>
-      rw [G.firstLetterInclusion_tmul]
-      apply (le_iSup (fun q : ℤ => Submodule.map₂ (BalancedTensorProduct.mk k S₀)
-        (V₀[G].piece q) (G.piece (p - q))) 0 : _ ≤ _)
-      rw [firstLetterTensor, ← BalancedTensorProduct.mk_apply]
-      apply Submodule.apply_mem_map₂
-      · simp [ofDecomposition_piece]
-      · simp
-    | ha x y hx hy => simpa only [map_add] using Submodule.add_mem _ hx hy
+    G.firstLetterModule.grading.piece (p + 1) = LinearMap.range (G.firstLetterInclusion p) :=
+  RightInduced.piece G V₁ 1 p
 
 /-- A letter with unit suffix lies in degree one of the induced module. -/
 @[simp↓] theorem firstLetterTensor_one_mem (v : V₁) :
-    G.firstLetterTensor v 1 ∈ G.firstLetterModule.grading.piece 1 := by
-  rw [← zero_add (1 : ℤ), G.firstLetterModule_piece]
-  exact ⟨G.firstLetterTmul v (1 : S₀), G.firstLetterInclusion_tmul 0 v 1⟩
+    G.firstLetterTensor v 1 ∈ G.firstLetterModule.grading.piece 1 :=
+  RightInduced.tmul_one_mem G V₁ 1 v
 
 /-- The induced module is generated by its degree-one piece as a right module over the algebra. -/
 theorem isGeneratedInDegree_one_firstLetterModule :
-    G.firstLetterModule.grading.IsGeneratedInDegree Aᵐᵒᵖ 1 := by
-  apply (isGeneratedInDegree_iff _ _).2
-  intro z
-  induction z using firstLetterModule.induction_on G with
-  | tensor v a =>
-    have he : op a • G.firstLetterTensor v 1 = G.firstLetterTensor v a := by
-      simpa only [one_mul] using G.smul_firstLetterTensor v a 1
-    rw [← he]
-    exact Submodule.smul_mem _ (op a) (Submodule.subset_span (G.firstLetterTensor_one_mem v))
-  | add x y hx hy => exact Submodule.add_mem _ hx hy
+    G.firstLetterModule.grading.IsGeneratedInDegree Aᵐᵒᵖ 1 :=
+  RightInduced.generated G V₁ 1
 
 private def wholeMul : P₁ →ₗ[k] A :=
   BalancedTensorProduct.lift ((LinearMap.mul k A).comp (G.piece 1).subtype)
@@ -278,7 +211,7 @@ end
 
 variable [SetLike.GradedMonoid G.piece]
 
-attribute [local instance] firstLetterRightTower firstLetterGradedSMul
+attribute [local instance] firstLetterRightTower
 
 private theorem wholeMulOp_mem (z : G.firstLetterModule) :
     wholeMulOp G z ∈ gradedPositiveMulIdeal G.opposite.piece 1 := by

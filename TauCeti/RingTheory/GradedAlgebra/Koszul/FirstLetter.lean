@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.FirstPresentation
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Projective
 public import TauCeti.Algebra.DirectSum.Component
 import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
@@ -45,41 +46,18 @@ attribute [local instance] degreeZeroModule degreeZeroActionsComm firstLetterRig
 local notation "S₀" => G.piece 0
 local notation "V₁" => G.piece 1
 
-namespace FirstLetter
-
--- Prefer Mathlib's regular right action in degree zero, as used by the canonical right dual.
-attribute [scoped instance 900] pieceRightModule
-attribute [scoped instance] pieceLeftModule pieceLeftTower pieceRightTower pieceActionsComm
-  gradedAlgebra gradeZeroLeftTower gradeZeroRightTower
-
-/-- Restriction of a graded right module to the opposite of the degree-zero algebra. -/
-scoped instance rightBaseModule (N : GradedModuleCat G.opposite.piece) : Module S₀ᵐᵒᵖ N :=
-  Module.compHom N (SetLike.GradeZero.subalgebra G.piece).val.toRingHom.op
-
-/-- A restricted scalar acts through its image in the opposite algebra. -/
-@[simp] theorem rightBaseModule_smul (N : GradedModuleCat G.opposite.piece)
-    (s : S₀ᵐᵒᵖ) (x : N) : s • x = op s.unop.val • x := (rfl)
-
-/-- Restriction to degree zero preserves the ground-scalar tower. -/
-scoped instance rightBaseTower (N : GradedModuleCat G.opposite.piece) :
-    IsScalarTower k S₀ᵐᵒᵖ N where
-  smul_assoc c b x := smul_assoc c (op b.unop.val) x
-
-end FirstLetter
-
 open scoped FirstLetter
 
 /-- Inclusion of the letters with unit suffix. -/
-def firstLetterAtUnit : V₁ →ₗ[k] G.firstLetterModule where
-  toFun v := G.firstLetterTensor v 1
-  map_add' v w := G.firstLetterTensor_add_left v w 1
-  map_smul' c v := G.firstLetterTensor_smul_left c v 1
+def firstLetterAtUnit : V₁ →ₗ[k] G.firstLetterModule :=
+  (RightInduced.atUnit G V₁ 1).restrictScalars k
 
 -- Keep the expanded linear map type out of the simplifier's lookup key.
 /-- Evaluation of the inclusion of letters. -/
 @[simp] theorem firstLetterAtUnit_apply (v : V₁) :
     DFunLike.coe (F := no_index _) G.firstLetterAtUnit v = G.firstLetterTensor v 1 := by
-  simp only [firstLetterAtUnit, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [firstLetterAtUnit, LinearMap.restrictScalars_apply, RightInduced.atUnit_apply,
+    G.firstLetterTensor_eq_tmul]
 
 /-- The inclusion of the letters takes values in degree one. -/
 @[simp↓] theorem firstLetterAtUnit_mem (v : V₁) :
@@ -87,116 +65,47 @@ def firstLetterAtUnit : V₁ →ₗ[k] G.firstLetterModule where
   rw [G.firstLetterAtUnit_apply]
   exact G.firstLetterTensor_one_mem v
 
-/-- The right action on a letter with unit suffix supplies its whole suffix. -/
-theorem smul_firstLetterAtUnit (a : A) (v : V₁) :
-    op a • G.firstLetterAtUnit v = G.firstLetterTensor v a := by
-  rw [firstLetterAtUnit_apply, G.smul_firstLetterTensor, one_mul]
-
-/-- Balancing a degree-zero coefficient at the unit. -/
-theorem firstLetterAtUnit_op_smul (s : S₀) (v : V₁) :
-    G.firstLetterAtUnit (op s • v) = op s.val • G.firstLetterAtUnit v := by
-  rw [firstLetterAtUnit_apply, G.smul_firstLetterAtUnit, G.firstLetterTensor_balance]
-  exact congrArg (G.firstLetterTensor v) (mul_one s.val)
-
 variable {N : GradedModuleCat.{u} G.opposite.piece}
 
 /-- Evaluate a graded map out of the induced module at letters with unit suffix. -/
-def firstLetterEvalAtUnit (g : G.firstLetterModule ⟶ N) : V₁ →ₗ[S₀ᵐᵒᵖ] N where
-  toFun v := g.hom (G.firstLetterAtUnit v)
-  map_add' v w := by rw [map_add, map_add]
-  map_smul' s v := by
-    rw [RingHom.id_apply, FirstLetter.rightBaseModule_smul]
-    simpa only [op_unop, map_smul] using
-      congrArg g.hom (G.firstLetterAtUnit_op_smul s.unop v)
+def firstLetterEvalAtUnit (g : G.firstLetterModule ⟶ N) : V₁ →ₗ[S₀ᵐᵒᵖ] N :=
+  RightInduced.evalAtUnit G V₁ 1 g
 
 /-- Evaluation at the unit applies the graded map to the included letter. -/
 @[simp] theorem firstLetterEvalAtUnit_apply (g : G.firstLetterModule ⟶ N) (v : V₁) :
-    G.firstLetterEvalAtUnit g v = g.hom (G.firstLetterAtUnit v) := (rfl)
+    G.firstLetterEvalAtUnit g v = g.hom (G.firstLetterAtUnit v) := by
+  rw [firstLetterEvalAtUnit, firstLetterAtUnit, LinearMap.restrictScalars_apply,
+    RightInduced.evalAtUnit_apply]
 
 /-- Evaluating a graded map at a letter gives a value in degree one of the target. -/
 @[simp↓] theorem firstLetterEvalAtUnit_mem (g : G.firstLetterModule ⟶ N) (v : V₁) :
-    G.firstLetterEvalAtUnit g v ∈ N.grading.piece 1 := by
-  rw [G.firstLetterEvalAtUnit_apply]
-  exact GradedModuleCat.map_mem g (G.firstLetterAtUnit_mem v)
+    G.firstLetterEvalAtUnit g v ∈ N.grading.piece 1 :=
+  RightInduced.evalAtUnit_mem G V₁ 1 g v
 
 /-- A graded map out of the induced module is determined by its values on the letters. -/
 theorem firstLetterEvalAtUnit_injective :
-    Function.Injective (G.firstLetterEvalAtUnit (N := N)) := by
-  intro f g h
-  apply G.firstLetterModule_hom_ext
-  intro v a
-  rw [← G.smul_firstLetterAtUnit, f.hom.map_smul, g.hom.map_smul]
-  exact congrArg (op a • ·) (LinearMap.congr_fun h v)
-
-private def letterBilinear (f : V₁ →ₗ[S₀ᵐᵒᵖ] N) : V₁ →ₗ[k] A →ₗ[k] N :=
-  ((Algebra.lsmul k k N (A := Aᵐᵒᵖ)).toLinearMap.comp
-    (opLinearEquiv k : A ≃ₗ[k] Aᵐᵒᵖ).toLinearMap).flip.comp (f.restrictScalars k)
-
-private theorem letterBilinear_apply (f : V₁ →ₗ[S₀ᵐᵒᵖ] N) (v : V₁) (a : A) :
-    letterBilinear G f v a = op a • f v := by
-  simp only [letterBilinear, LinearMap.comp_apply, LinearMap.flip_apply, AlgHom.toLinearMap_apply,
-    coe_opLinearEquiv_toLinearMap, Algebra.lsmul_apply, LinearMap.restrictScalars_apply]
-
-private theorem letterBilinear_balanced (f : V₁ →ₗ[S₀ᵐᵒᵖ] N) (s : S₀) (v : V₁) (a : A) :
-    letterBilinear G f (op s • v) a = letterBilinear G f v (s • a) := by
-  -- The degree-zero subsemiring acts on the suffix by left multiplication.
-  have hs : s • a = s.val * a := (rfl)
-  rw [letterBilinear_apply, letterBilinear_apply, f.map_smul, FirstLetter.rightBaseModule_smul,
-    unop_op, hs, op_mul, mul_smul]
-
-/-- Extend a right-linear assignment on letters over arbitrary suffixes. -/
-def extendFirstLetter (f : V₁ →ₗ[S₀ᵐᵒᵖ] N) : G.firstLetterModule →ₗ[Aᵐᵒᵖ] N where
-  toFun := BalancedTensorProduct.lift (letterBilinear G f) (letterBilinear_balanced G f)
-  map_add' := map_add _
-  map_smul' s z := BalancedTensorProduct.lift_smul_right Aᵐᵒᵖ
-    (letterBilinear G f) (letterBilinear_balanced G f)
-    (fun s v a => by
-      rw [letterBilinear_apply, letterBilinear_apply, MulOpposite.smul_eq_mul_unop, op_mul,
-        op_unop, mul_smul]) s z
-
-/-- The induced map evaluates a tensor by the outer right action on its assigned value. -/
-@[simp] theorem extendFirstLetter_tensor (f : V₁ →ₗ[S₀ᵐᵒᵖ] N) (v : V₁) (a : A) :
-    G.extendFirstLetter f (G.firstLetterTensor v a) = op a • f v := by
-  -- Expose the existing tensor carrier to apply the balanced universal property's formula.
-  simp only [extendFirstLetter, G.firstLetterTensor_eq_tmul, LinearMap.coe_mk, AddHom.coe_mk,
-    BalancedTensorProduct.lift_tmul, letterBilinear_apply]
+    Function.Injective (G.firstLetterEvalAtUnit (N := N)) :=
+  RightInduced.evalAtUnit_injective G V₁ 1
 
 /-- A degree-one assignment induces a graded map from the first-letter module. -/
 def extendFirstLetterHom (f : V₁ →ₗ[S₀ᵐᵒᵖ] N) (hf : ∀ v, f v ∈ N.grading.piece 1) :
-    G.firstLetterModule ⟶ N := by
-  refine ofHom (G.extendFirstLetter f) (LinearMap.isHomogeneous_def.2 fun p z hz => ?_)
-  rw [add_zero]
-  have hz' : z ∈ G.firstLetterModule.grading.piece ((p - 1) + 1) := by simpa using hz
-  rw [G.firstLetterModule_piece] at hz'
-  obtain ⟨x, rfl⟩ := hz'
-  clear hz
-  induction x using BalancedTensorProduct.induction_on with
-  | ht v a =>
-    rw [G.firstLetterInclusion_tmul, G.extendFirstLetter_tensor]
-    have := N.gradedSMul.smul_mem ((G.op_mem_opposite_piece_iff _ _).2 a.prop) (hf v)
-    simpa only [vadd_eq_add, sub_add_cancel] using this
-  | ha x y hx hy => simpa only [map_add] using Submodule.add_mem _ hx hy
+    G.firstLetterModule ⟶ N :=
+  RightInduced.extendHom G V₁ 1 f hf
 
+-- Exclude the bundled domain from the simp key, as for the general graded extension.
 /-- Evaluation of the graded extension on a pure tensor. -/
 @[simp] theorem extendFirstLetterHom_tensor (f : V₁ →ₗ[S₀ᵐᵒᵖ] N)
     (hf : ∀ v, f v ∈ N.grading.piece 1) (v : V₁) (a : A) :
-    (G.extendFirstLetterHom f hf).hom (G.firstLetterTensor v a) = op a • f v := by
-  rw [extendFirstLetterHom, GradedModuleCat.hom_ofHom]
-  exact G.extendFirstLetter_tensor f v a
+    DFunLike.coe (F := no_index _) (α := no_index _) (G.extendFirstLetterHom f hf).hom
+      (G.firstLetterTensor v a) = op a • f v := by
+  rw [G.firstLetterTensor_eq_tmul]
+  exact RightInduced.extendHom_tmul G V₁ 1 f hf v a
 
 /-- Evaluation recovers the original degree-one assignment from its graded extension. -/
 @[simp] theorem firstLetterEvalAtUnit_extendFirstLetterHom (f : V₁ →ₗ[S₀ᵐᵒᵖ] N)
     (hf : ∀ v, f v ∈ N.grading.piece 1) :
-    G.firstLetterEvalAtUnit (G.extendFirstLetterHom f hf) = f := by
-  apply LinearMap.ext
-  intro v
-  rw [G.firstLetterEvalAtUnit_apply, G.firstLetterAtUnit_apply, G.extendFirstLetterHom_tensor,
-    op_one, one_smul]
-
-/-- Extending the values of a graded map on the letters recovers the map. -/
-@[simp] theorem extendFirstLetterHom_firstLetterEvalAtUnit (g : G.firstLetterModule ⟶ N) :
-    G.extendFirstLetterHom (G.firstLetterEvalAtUnit g) (G.firstLetterEvalAtUnit_mem g) = g :=
-  G.firstLetterEvalAtUnit_injective (G.firstLetterEvalAtUnit_extendFirstLetterHom _ _)
+    G.firstLetterEvalAtUnit (G.extendFirstLetterHom f hf) = f :=
+  RightInduced.evalAtUnit_extendHom G V₁ 1 f hf
 
 /-- Maps from the first-letter module lift across a graded epimorphism whose kernel vanishes
 in degree one. The lift is obtained by lifting the letters in degree one and extending over
