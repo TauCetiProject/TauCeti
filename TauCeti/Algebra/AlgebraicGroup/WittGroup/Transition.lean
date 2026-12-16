@@ -422,15 +422,18 @@ theorem ker_iterateVerschiebung (k : ℕ) :
     obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := Fin.eq_castLE_or_eq_addNat j
     · exact iff_of_true (fun ⟨j, hj⟩ ↦ Fin.castLE_ne_addNat i j hj.symm) ⟨i, rfl⟩
     · exact iff_of_false (fun h ↦ h ⟨i, rfl⟩) fun ⟨j, hj⟩ ↦ Fin.castLE_ne_addNat j i hj
-  have hS : (Set.range fun i : Fin k ↦
+  -- The span of the first `k` coordinates is the image of the kernel of `killCompl`.
+  have hS : Ideal.span (Set.range fun i : Fin k ↦
       coordinateAlgEquiv p (n + k) R (X (Fin.castLE (Nat.le_add_left k n) i))) =
-        coordinateAlgEquiv p (n + k) R '' (X '' (Set.range (Fin.addNatEmb k))ᶜ) := by
-    rw [hc, ← Set.range_comp, ← Set.range_comp]
-    rfl
+        (RingHom.ker (killCompl (R := R) (Fin.addNatEmb (n := n) k).injective :
+          MvPolynomial (Fin (n + k)) R →+* MvPolynomial (Fin n) R)).map
+          (coordinateAlgEquiv p (n + k) R : MvPolynomial (Fin (n + k)) R →+* _) := by
+    rw [ker_killCompl, Ideal.map_span]
+    simp only [hc, RingHom.coe_coe, ← Set.range_comp, Function.comp_def]
   ext a
+  -- `a` is killed by `v^k` exactly when `killCompl` kills its coordinate polynomial.
   rw [BialgHom.mem_ker_toAlgHom_toRingHom, iterateVerschiebung_hom_apply,
-    map_eq_zero_iff _ (AlgEquiv.injective _), ← AlgHom.coe_toRingHom, ← RingHom.mem_ker,
-    ker_killCompl, hS, ← RingHom.coe_coe (coordinateAlgEquiv p (n + k) R), ← Ideal.map_span,
+    map_eq_zero_iff _ (AlgEquiv.injective _), hS,
     Ideal.mem_map_iff_of_surjective _ (AlgEquiv.surjective _)]
   exact ⟨fun h ↦ ⟨_, h, AlgEquiv.apply_symm_apply _ a⟩, fun ⟨b, hb, hba⟩ ↦ hba ▸ by simpa⟩
 
