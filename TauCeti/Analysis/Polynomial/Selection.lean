@@ -96,8 +96,16 @@ theorem le_finrank_innerLimitOfSelections_of_polynomial {f : K → Fin d → Mat
       have hxV : x ∈ innerLimitOfSelections atTop V :=
         mem_innerLimitOfSelections_iff.mpr
           ⟨_, hm.mono fun t h ↦ (V t).smul_mem _ (h 0), ht⟩
-      have hc : IsClosed (LinearMap.ker l : Set (Matrix ι κ K)) :=
-        isClosed_eq (continuous_id.matrix_elem i j) continuous_const
+      have hl : Continuous l := by
+        change Continuous (fun a ↦ l a)
+        simp only [l, Matrix.entryLinearMap_apply]
+        exact continuous_id.matrix_elem i j
+      have hc : IsClosed (LinearMap.ker l : Set (Matrix ι κ K)) := by
+        have hk : (LinearMap.ker l : Set (Matrix ι κ K)) = l ⁻¹' {0} := by
+          ext a
+          simp only [SetLike.mem_coe, LinearMap.mem_ker, Set.mem_preimage, Set.mem_singleton_iff]
+        rw [hk]
+        exact isClosed_singleton.preimage hl
       have hk : innerLimitOfSelections atTop W ≤ LinearMap.ker l :=
         hc.innerLimitOfSelections_le
           (Eventually.of_forall fun _ ↦ inf_le_right).frequently
