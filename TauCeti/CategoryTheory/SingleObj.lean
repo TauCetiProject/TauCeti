@@ -29,13 +29,15 @@ products in the ring.
 
 * `CategoryTheory.SingleObj.mulOppositeEquiv M : SingleObj Mᵐᵒᵖ ≌ (SingleObj M)ᵒᵖ`, with the
   computation lemmas `mulOppositeEquiv_functor_obj`, `mulOppositeEquiv_functor_map`,
-  `mulOppositeEquiv_inverse_obj` and `mulOppositeEquiv_inverse_map`.
+  `mulOppositeEquiv_inverse_obj` and `mulOppositeEquiv_inverse_map`, and identity unit and counit
+  components.
 
 ## Main results
 
 * The instance `EssentiallySmall.{w} (SingleObj M)` for a `w`-small monoid `M`.
 * `CategoryTheory.SingleObj.unop_ofSequence_map_homOfLE_zero`: in `SingleObj Mᵐᵒᵖ`, the composite
-  of the first `n` arrows of a sequence is the product of the arrows in `M`, in order.
+  of the first `n` arrows of a sequence is the product of the arrows in `M`, in order, and
+  `CategoryTheory.SingleObj.unop_ofSequence_map_homOfLE_zero_comp` follows it by one more arrow.
 -/
 
 public section
@@ -91,6 +93,30 @@ theorem mulOppositeEquiv_inverse_map {X Y : (SingleObj M)ᵒᵖ} (f : X ⟶ Y) :
     (mulOppositeEquiv M).inverse.map f = (MulOpposite.op f.unop : Mᵐᵒᵖ) :=
   (rfl)
 
+/-- The unit of `mulOppositeEquiv M` is the identity. -/
+@[simp]
+theorem mulOppositeEquiv_unitIso_hom_app (X : SingleObj Mᵐᵒᵖ) :
+    (mulOppositeEquiv M).unitIso.hom.app X = 𝟙 X :=
+  (rfl)
+
+/-- The inverse unit of `mulOppositeEquiv M` is the identity. -/
+@[simp]
+theorem mulOppositeEquiv_unitIso_inv_app (X : SingleObj Mᵐᵒᵖ) :
+    (mulOppositeEquiv M).unitIso.inv.app X = 𝟙 X :=
+  (rfl)
+
+/-- The counit of `mulOppositeEquiv M` is the identity. -/
+@[simp]
+theorem mulOppositeEquiv_counitIso_hom_app (X : (SingleObj M)ᵒᵖ) :
+    (mulOppositeEquiv M).counitIso.hom.app X = 𝟙 X :=
+  (rfl)
+
+/-- The inverse counit of `mulOppositeEquiv M` is the identity. -/
+@[simp]
+theorem mulOppositeEquiv_counitIso_inv_app (X : (SingleObj M)ᵒᵖ) :
+    (mulOppositeEquiv M).counitIso.inv.app X = 𝟙 X :=
+  (rfl)
+
 /-- **Composites of sequences in `SingleObj Mᵐᵒᵖ`.** The composite `c₀ ⟶ cₙ` of a sequence of
 arrows `fᵢ : cᵢ ⟶ cᵢ₊₁` is the product `f₀ ⋯ fₙ₋₁` in `M`: passing through the multiplicative
 opposite puts the newest factor on the right. -/
@@ -103,6 +129,15 @@ theorem unop_ofSequence_map_homOfLE_zero {c : ℕ → SingleObj Mᵐᵒᵖ} (f :
   | succ n ih =>
     rw [Functor.ofSequence_map_homOfLE_le_succ f (Nat.zero_le n), SingleObj.comp_as_mul,
       MulOpposite.unop_mul, ih, List.prod_range_succ]
+
+/-- In `SingleObj Mᵐᵒᵖ`, following the composite `c₀ ⟶ cₘ` of a sequence of arrows by `t`
+multiplies the product `f₀ ⋯ fₘ₋₁` in `M` by `t` on the right. -/
+theorem unop_ofSequence_map_homOfLE_zero_comp {c : ℕ → SingleObj Mᵐᵒᵖ}
+    (f : ∀ i, c i ⟶ c (i + 1)) (m : ℕ) {X : SingleObj Mᵐᵒᵖ}
+    (t : (Functor.ofSequence f).obj m ⟶ X) :
+    MulOpposite.unop ((Functor.ofSequence f).map (homOfLE (Nat.zero_le m)) ≫ t) =
+      ((List.range m).map fun i ↦ MulOpposite.unop (f i)).prod * MulOpposite.unop t := by
+  rw [SingleObj.comp_as_mul, MulOpposite.unop_mul, unop_ofSequence_map_homOfLE_zero]
 
 /-- A one-object category is essentially small as soon as its endomorphism monoid is small. -/
 instance [Small.{w} M] : EssentiallySmall.{w} (SingleObj M) :=

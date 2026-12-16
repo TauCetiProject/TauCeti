@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Basic
+import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
 import TauCeti.Algebra.Category.GradedModuleCat.DegreeQuotient
 import TauCeti.Algebra.Module.GradedModule.Nakayama
 
@@ -28,7 +29,6 @@ public noncomputable section
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Abelian GradedModuleCat
-open scoped Pointwise
 
 universe uk uA
 
@@ -39,9 +39,8 @@ private theorem headKernel_piece_eq_bot (hneg : ∀ p < 0, 𝒜 p = ⊥) {p : �
     (kernelObj (gradedPositiveMulQuotientπ (SetLike.one_mem_graded 𝒜))).grading.piece p = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun x hx => ?_
   have hmem := (mem_ofIdeal_piece_iff _).1 ((InternalGrading.mem_ker_piece _ _).1 hx)
-  have hk := (gradedPositiveMulQuotientMk_eq_zero_iff (SetLike.one_mem_graded 𝒜) x.val).1
-    (by simpa only [LinearMap.mem_ker, gradedPositiveMulQuotientπ_hom] using x.prop)
-  have hz := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg (SetLike.one_mem_graded 𝒜) hk hp
+  have hk := mem_gradedPositiveMulIdeal_of_kernelObj (SetLike.one_mem_graded 𝒜) x
+  have hz := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg hk hp
   exact Subtype.ext (Subtype.ext (by
     -- Both subtype inclusions preserve zero in the ambient algebra.
     change x.val.val = 0
@@ -76,13 +75,8 @@ theorem GradedProjectiveResolution.IsLinear.isGeneratedInDegree_one_kernelObj
   obtain ⟨z, hz⟩ := Ext.contravariant_sequence_exact₁ hS N
     (Ext.mk₀ f) (show 1 + 0 = 1 by rfl) (Subsingleton.elim _ _)
   obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).surjective z
-  have hzero : g = 0 := by
-    let e := ofIdealSpanSingletonHomEquiv IsIdempotentElem.one (SetLike.one_mem_graded 𝒜)
-      (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, SetLike.one_mem_graded 𝒜⟩) N
-    apply e.injective
-    have h0 : (1 : A) • N.grading.piece 0 = ⊥ := by simpa only [one_smul] using hN 0 (Ne.symm hp₀)
-    rw [map_zero]
-    exact Subtype.ext ((Submodule.eq_bot_iff _).1 h0 _ (e g).property)
+  have hzero := hom_eq_zero_of_isGeneratedInDegree
+    (isGeneratedInDegree_ofIdeal_span_singleton (SetLike.one_mem_graded 𝒜)) (hN 0 (Ne.symm hp₀)) g
   simpa [hzero, Ext.mk₀_comp_mk₀, Ext.mk₀_eq_zero_iff] using hz.symm
 
 end TauCeti

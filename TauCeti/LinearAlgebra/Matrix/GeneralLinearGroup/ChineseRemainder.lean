@@ -13,9 +13,11 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 # General linear groups over coprime quotients
 
 Entrywise reduction identifies the general linear group over a quotient by a product
-of coprime ideals with the product of the two general linear groups. This lets one
-compute the index of a level with identity reduction at the first factor and an
-arbitrary subgroup condition at the second.
+of coprime ideals with the product of the two general linear groups. In particular,
+reduction modulo `J` parametrizes the invertible matrices over `R/(IJ)` that are
+congruent to the identity modulo `I`. The decomposition also lets one compute the
+index of a level with identity reduction at the first factor and an arbitrary subgroup
+condition at the second.
 -/
 
 public section
@@ -48,6 +50,48 @@ include hIJ in
 theorem natCard_quotient_mul :
     Nat.card (GL n (R ⧸ I * J)) = Nat.card (GL n (R ⧸ I)) * Nat.card (GL n (R ⧸ J)) :=
   (Nat.card_congr (quotientMulEquivProd n hIJ).toEquiv).trans (Nat.card_prod _ _)
+
+section CongruenceKernel
+
+variable {n}
+
+/-- If `I` and `J` are comaximal, reduction modulo `J` identifies the kernel of reduction modulo
+`I` in `GL n (R/(IJ))` with the full general linear group over `R/J`. -/
+noncomputable def kerMapQuotientMulEquivOfIsCoprime (h : IsCoprime I J) :
+    (map (n := n) (Ideal.Quotient.factor (Ideal.mul_le_left : I * J ≤ I))).ker ≃*
+      GL n (R ⧸ J) where
+  toFun g := (quotientMulEquivProd n h g).2
+  invFun u := ⟨(quotientMulEquivProd n h).symm (1, u), MonoidHom.mem_ker.mpr (by
+    rw [← quotientMulEquivProd_apply_fst n h, MulEquiv.apply_symm_apply])⟩
+  left_inv g := Subtype.ext <| (quotientMulEquivProd n h).injective <| by
+    rw [MulEquiv.apply_symm_apply]
+    refine Prod.ext ?_ rfl
+    rw [quotientMulEquivProd_apply_fst]
+    exact (MonoidHom.mem_ker.mp g.property).symm
+  right_inv u := congrArg Prod.snd ((quotientMulEquivProd n h).apply_symm_apply (1, u))
+  map_mul' g g' := congrArg Prod.snd (map_mul (quotientMulEquivProd n h) g.val g'.val)
+
+/-- The kernel equivalence acts by the ordinary reduction modulo `J`. -/
+@[simp] theorem kerMapQuotientMulEquivOfIsCoprime_apply (h : IsCoprime I J)
+    (g : (map (n := n) (Ideal.Quotient.factor (Ideal.mul_le_left : I * J ≤ I))).ker) :
+    kerMapQuotientMulEquivOfIsCoprime h g = map (Ideal.Quotient.factor Ideal.mul_le_right) g.val :=
+  quotientMulEquivProd_apply_snd n h g.val
+
+/-- Reducing the inverse lift modulo `I` gives the identity matrix. -/
+@[simp] theorem map_factor_left_kerMapQuotientMulEquivOfIsCoprime_symm
+    (h : IsCoprime I J) (g : GL n (R ⧸ J)) :
+    map (Ideal.Quotient.factor Ideal.mul_le_left)
+      ((kerMapQuotientMulEquivOfIsCoprime h).symm g).val = 1 :=
+  MonoidHom.mem_ker.mp ((kerMapQuotientMulEquivOfIsCoprime h).symm g).property
+
+/-- Reducing the inverse lift modulo `J` recovers the original matrix. -/
+@[simp] theorem map_factor_right_kerMapQuotientMulEquivOfIsCoprime_symm
+    (h : IsCoprime I J) (g : GL n (R ⧸ J)) :
+    map (Ideal.Quotient.factor Ideal.mul_le_right)
+      ((kerMapQuotientMulEquivOfIsCoprime h).symm g).val = g := by
+  rw [← kerMapQuotientMulEquivOfIsCoprime_apply h, MulEquiv.apply_symm_apply]
+
+end CongruenceKernel
 
 end Matrix.GeneralLinearGroup
 

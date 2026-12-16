@@ -55,7 +55,6 @@ theorem IsPrimitive.legendreTwist {N p : ℕ} [Fact p.Prime]
 
 /-- Twisting at the current level by a lifted Legendre character gives the same primitive
 source as the twist at the product level, even when the levels are not coprime. -/
-@[simp]
 theorem of_mul_changeLevel_quadraticChar {N p : ℕ} [NeZero N] [Fact p.Prime]
     (χ : DirichletCharacter ℂ N) (hp : p ∣ N) :
     TauCeti.PrimitiveDirichletCharacter.of

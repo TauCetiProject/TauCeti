@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Field.IsField
 public import Mathlib.RingTheory.Localization.Defs
+public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.Regular.Submonoid
 public import TauCeti.RingTheory.Localization.Defs
 
@@ -135,6 +136,17 @@ theorem mk'_eq_div [IsDomain R] (r : R) (s : regulars R) :
     IsLocalization.mk' (TotalQuotient R) r s =
       algebraMap R (TotalQuotient R) r / algebraMap R (TotalQuotient R) s := by
   rw [eq_div_iff (IsLocalization.map_units _ s).ne_zero, IsLocalization.mk'_spec]
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- For a commutative ring, the total quotient is a fraction ring. -/
+instance isFractionRing : IsFractionRing R (TotalQuotient R) := by
+  rw [IsFractionRing, ← regulars_eq_nonZeroDivisors]
+  infer_instance
+
+end CommRing
 
 end TotalQuotient
 

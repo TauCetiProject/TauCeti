@@ -43,6 +43,8 @@ complex characters of order `d` exactly for `d ∣ #F - 1`.
   it has order `n`.
 * `MulChar.card_filter_pow_eq_one_and_ne_one_le`: with values in a domain and `Mˣ` finite and
   cyclic, at most `d - 1` nontrivial characters satisfy `χ ^ d = 1`.
+* `MulChar.zpowers_eq_top_of_orderOf_eq_card`: a character of order `#Mˣ` generates the group
+  of domain-valued characters.
 * `MulChar.existsUnique_lt_and_pow_eq`: with values in a domain, every character is `ω ^ m` for
   exactly one `m < n`, for any character `ω` of order `n`.
 * `MulChar.injective_toUnitHom_of_orderOf_eq_card`: with values in a domain, a character of
@@ -126,11 +128,10 @@ theorem card_filter_pow_eq_one_and_ne_one_le [Finite Mˣ] [IsCyclic Mˣ]
   rw [he, card_erase_of_mem (by simp)]
   omega
 
-/-- For a monoid with finitely many units and characters valued in a domain, a character `ω`
-whose order is `#Mˣ` generates the character group: every character is `ω ^ m` for exactly one
-`m < #Mˣ`. Such an `ω` exists only if `Mˣ` is cyclic, so this is not a hypothesis. -/
-theorem existsUnique_lt_and_pow_eq [Finite Mˣ] (ω : MulChar M R) (hω : orderOf ω = Nat.card Mˣ)
-    (χ : MulChar M R) : ∃! m : ℕ, m < Nat.card Mˣ ∧ ω ^ m = χ := by
+/-- With values in a domain, a character of order `#Mˣ` generates the character group when
+`Mˣ` is finite. -/
+theorem zpowers_eq_top_of_orderOf_eq_card [Finite Mˣ] (ω : MulChar M R)
+    (hω : orderOf ω = Nat.card Mˣ) : Subgroup.zpowers ω = ⊤ := by
   -- The exponent of `Mˣ` kills every unit, so it kills `ω`; hence `Mˣ` is cyclic.
   have hexp : orderOf ω ∣ Monoid.exponent Mˣ := ω.orderOf_dvd_exponent
   obtain ⟨g, hg⟩ := (IsCyclic.of_exponent_eq_card
@@ -139,10 +140,17 @@ theorem existsUnique_lt_and_pow_eq [Finite Mˣ] (ω : MulChar M R) (hω : orderO
   let e := mulEquivRootsOfUnityOfGenerator (R := R) hg
   have : Finite (MulChar M R) := Finite.of_equiv _ e.symm.toEquiv
   have : NeZero (Nat.card Mˣ) := ⟨Nat.card_pos.ne'⟩
+  apply Subgroup.eq_top_of_le_card
+  rw [Nat.card_zpowers, hω, Nat.card_congr e.toEquiv]
+  exact card_rootsOfUnity R _
+
+/-- For a monoid with finitely many units and characters valued in a domain, a character `ω`
+whose order is `#Mˣ` generates the character group: every character is `ω ^ m` for exactly one
+`m < #Mˣ`. Such an `ω` exists only if `Mˣ` is cyclic, so this is not a hypothesis. -/
+theorem existsUnique_lt_and_pow_eq [Finite Mˣ] (ω : MulChar M R) (hω : orderOf ω = Nat.card Mˣ)
+    (χ : MulChar M R) : ∃! m : ℕ, m < Nat.card Mˣ ∧ ω ^ m = χ := by
   have hχ : χ ∈ Subgroup.zpowers ω := by
-    rw [Subgroup.eq_top_of_le_card (Subgroup.zpowers ω) (by
-      rw [Nat.card_zpowers, hω, Nat.card_congr e.toEquiv]
-      exact card_rootsOfUnity R _)]
+    rw [ω.zpowers_eq_top_of_orderOf_eq_card hω]
     exact Subgroup.mem_top χ
   -- The powers `ω ^ m` with `m < orderOf ω` list the elements of `zpowers ω`, without repetition.
   have hfin : IsOfFinOrder ω := orderOf_pos_iff.mp (hω ▸ Nat.card_pos)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Constancy.CoordPlane
-public import TauCeti.Analysis.Distribution.Rectifiable.Integral
+public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
 import TauCeti.Analysis.Distribution.AELeOfIntegral
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic

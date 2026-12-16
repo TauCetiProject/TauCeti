@@ -587,7 +587,7 @@ lemma singularHomology₀Section_comp_singularHomologyπ_eq_cellLocalClass {i : 
         singularHomology₀Section R x :=
     -- After rewriting the point, the two sides differ only in the presentation of the
     -- `0`-skeleton as a `TopCat` object.
-    (singularHomology₀Section_naturality R (TopPair.Hom.fst g) pt).trans (by rw [hpt]; rfl)
+    (singularHomology₀Section_naturality R (TopPair.Hom.fst g) pt).trans (by rw [hpt])
   exact ((h₂ =≫ _).symm.trans (Category.assoc _ _ _)).trans
     ((_ ≫= h₁).trans (Category.assoc _ _ _).symm)
 
@@ -745,7 +745,6 @@ theorem cellularIncidence_eq_zero_of_not_mem_cellFrontier {i : cell C n}
     rw [comp_zero] at h
     refine Eq.trans ?_ ((Category.assoc _ _ _).trans h)
     rw [← SSet.homologyMap_comp, ← Functor.map_comp, hfac]
-    rfl
   rw [cellularIncidence_eq_inv_cellLocalClass C R x hx j]
   erw [← ModuleCat.comp_apply, ← ModuleCat.comp_apply, ← Category.assoc, hzero, zero_comp]
   rfl
@@ -777,7 +776,6 @@ private theorem singularHomologyMap_characteristicCellPairMap_comp_eq_zero
     rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, characteristicCellPairMap_fst,
       skeletonPairMap_fst, skeletonPairToComplSingleton_fst]
     erw [Category.comp_id]
-    rfl
   have hnotEq (p : TopCat.disk.{w} n) :
       (TopPair.Hom.fst Φ p : skeletonObj C' (n + 1)) ≠ x := by
     intro hp
@@ -882,7 +880,7 @@ theorem cellularChainGroupMap_cellularChainBasis_eq_zero
       (skeletonLT C' (n : ℕ∞) : Set Y)) :
     cellularChainGroupMap C C' hf (ModuleCat.of R R) n (cellularChainBasis C R n i) = 0 := by
   refine (cellularChainBasis C' R n).repr.injective (Finsupp.ext fun k ↦ ?_)
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   let x : skeletonObj C' (n + 1) := ⟨map n k 0, map_mem_skeletonLT_succ k (by simp)⟩
   have hx : (x : Y) ∈ openCell n k := ⟨0, mem_ball_zero_iff.2 (by simp), rfl⟩
   exact cellularChainBasis_repr_cellularChainGroupMap_eq_zero_of_notMem C C' R hf x hx

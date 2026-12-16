@@ -68,7 +68,7 @@ theorem mk_plucker_eq_mk_plucker_iff {x y : Fin p → ι → K} (hx : LinearInde
       apply ((Pi.basisFun K ι).exteriorPower p).repr.injective
       ext s
       rw [← plucker_eq_repr_ιMulti, ← ha, Units.smul_def, Units.smul_def, map_smul,
-        Finsupp.smul_apply, Pi.smul_apply, ← plucker_eq_repr_ιMulti]
+        smul_apply, Pi.smul_apply, ← plucker_eq_repr_ιMulti]
     ext v
     rw [exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hx,
       exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hy, hι, Units.smul_def,

@@ -48,9 +48,14 @@ the convex functions `t ↦ max (t - c) 0` detect it.
   `maxSubsetSum i` is monotone and subadditive.
 * `TauCeti.nsmul_sum_le_card_nsmul_maxSubsetSum`: in an ordered additive monoid,
   `i • ∑ j, a j ≤ card ι • maxSubsetSum i a`.
+* `TauCeti.sum_max_sub_eq_of_le`: at a level `c` below every summand, the stop-loss sum
+  `∑ max (v i - c) 0` is the linear sum `∑ (v i - c)`.
 * `TauCeti.maxSubsetSum_le_sum_max_sub_add`, `TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`: in
   an ordered additive group, `maxSubsetSum i a` is the least value of
   `∑ j, max (a j - c) 0 + i • c` over the levels `c`.
+* `TauCeti.prefixSum_le_maxSubsetSum`, `TauCeti.prefixSum_add_apply_le_maxSubsetSum`: on
+  `Fin n`, the sum of the first `j` coordinates, and the sum of the first `j - 1` coordinates and
+  one later coordinate, are at most the largest sum of `j` coordinates.
 * `Antitone.maxSubsetSum_eq_prefixSum`, `TauCeti.maxSubsetSum_eq_prefixSum_sortDesc`: in an
   ordered additive monoid, on `Fin n`, the largest sum of `i` coordinates is a prefix sum of the
   decreasing rearrangement.
@@ -255,6 +260,12 @@ section StopLoss
 
 variable [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
 
+/-- At a level `c` below every coordinate `v i` with `i ∈ s`, the stop-loss sum over `s` is
+linear: `∑ i ∈ s, max (v i - c) 0 = ∑ i ∈ s, (v i - c)`. -/
+theorem sum_max_sub_eq_of_le {α : Type*} {s : Finset α} {v : α → M} {c : M}
+    (h : ∀ i ∈ s, c ≤ v i) : ∑ i ∈ s, max (v i - c) 0 = ∑ i ∈ s, (v i - c) :=
+  sum_congr rfl fun i hi ↦ max_eq_left (sub_nonneg.2 (h i hi))
+
 /-- At every level `c`, the largest sum of `i` coordinates of `a` is at most
 `∑ j, max (a j - c) 0 + i • c`. -/
 theorem maxSubsetSum_le_sum_max_sub_add (i : Fin (Fintype.card ι)) (a : ι → M) (c : M) :
@@ -285,7 +296,7 @@ theorem exists_sum_max_sub_add_eq_maxSubsetSum (i : Fin (Fintype.card ι)) (a : 
         fun j hj ↦ le_inf' hne a fun k hk ↦ le_of_sum_eq_maxSubsetSum hT hTsum hj hk⟩
   refine ⟨c, ?_⟩
   have hon : ∑ j ∈ T, max (a j - c) 0 = ∑ j ∈ T, (a j - c) :=
-    sum_congr rfl fun j hj ↦ max_eq_left (sub_nonneg.2 (hcT j hj))
+    sum_max_sub_eq_of_le hcT
   have hoff : ∑ j ∈ Tᶜ, max (a j - c) 0 = 0 :=
     sum_eq_zero fun j hj ↦ max_eq_right (sub_nonpos.2 (hcTc j (mem_compl.1 hj)))
   rw [← sum_add_sum_compl T, hon, hoff, add_zero, sum_sub_distrib, sum_const, hT, sub_add_cancel,
@@ -295,17 +306,41 @@ end StopLoss
 
 /-! ### Largest subset sums of tuples -/
 
+section Tuple
+
+variable {n : ℕ} [AddCommMonoid M] [LinearOrder M]
+
+/-- The sum of the first `j` coordinates is at most the largest sum of `j` coordinates. -/
+theorem prefixSum_le_maxSubsetSum (j : Fin (Fintype.card (Fin n))) (x : Fin n → M) :
+    prefixSum j x ≤ maxSubsetSum j x := by
+  rw [prefixSum_def]
+  exact sum_le_maxSubsetSum (by
+    rw [Fin.card_filter_val_lt, min_eq_right (by simpa using j.isLt.le)])
+
+/-- The sum of the first `k` coordinates and a coordinate `i ≥ k` is at most the largest sum of
+`k + 1` coordinates. -/
+theorem prefixSum_add_apply_le_maxSubsetSum {k : ℕ} {i : Fin n} (hki : k ≤ i)
+    {j : Fin (Fintype.card (Fin n))} (hj : (j : ℕ) = k + 1) (x : Fin n → M) :
+    prefixSum k x + x i ≤ maxSubsetSum j x := by
+  have hi : i ∉ univ.filter fun l : Fin n ↦ (l : ℕ) < k := by
+    simp only [mem_filter, mem_univ, true_and, not_lt]
+    exact hki
+  have hkn : k ≤ n := hki.trans i.isLt.le
+  rw [prefixSum_def, add_comm, ← sum_insert hi]
+  exact sum_le_maxSubsetSum (by rw [card_insert_of_notMem hi, Fin.card_filter_val_lt,
+    min_eq_right hkn, hj])
+
+end Tuple
+
 section Sorted
 
 variable {n : ℕ} [AddCommMonoid M] [LinearOrder M] [IsOrderedAddMonoid M]
 
 /-- For an antitone tuple, the largest sum of `i` coordinates is the sum of the first `i`. -/
 theorem _root_.Antitone.maxSubsetSum_eq_prefixSum {x : Fin n → M} (hx : Antitone x)
-    (i : Fin (Fintype.card (Fin n))) : maxSubsetSum i x = prefixSum i x := by
-  refine le_antisymm (maxSubsetSum_le_iff.mpr fun s hs ↦ hs ▸ hx.sum_le_prefixSum s) ?_
-  rw [prefixSum_def]
-  refine sum_le_maxSubsetSum ?_
-  rw [Fin.card_filter_val_lt, min_eq_right (by simpa using i.isLt.le)]
+    (i : Fin (Fintype.card (Fin n))) : maxSubsetSum i x = prefixSum i x :=
+  le_antisymm (maxSubsetSum_le_iff.mpr fun s hs ↦ hs ▸ hx.sum_le_prefixSum s)
+    (prefixSum_le_maxSubsetSum i x)
 
 /-- On `Fin n`, the largest sum of `i` coordinates of `x` is the sum of the first `i`
 coordinates of its decreasing rearrangement. -/

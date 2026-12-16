@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Moving a matrix across the inner product of Euclidean space
@@ -20,6 +21,7 @@ product as `Lᴴ`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`. For a real matrix `Lᴴ = L
 * `Matrix.inner_toEuclideanLin_eq_inner_transpose`: `⟪a, L u⟫ = ⟪Lᵀ a, u⟫` for a real matrix.
 * `Matrix.adjoint_toEuclideanLin_eq_toEuclideanLin_transpose`: the adjoint of the map of a real
   matrix `L` is the map of `Lᵀ`.
+* `Matrix.norm_toEuclideanLin_sq_sub_norm_sq`: `‖L u‖² - ‖u‖² = re ⟪(Lᴴ * L - 1) u, u⟫`.
 -/
 
 public section
@@ -49,5 +51,16 @@ theorem inner_toEuclideanLin_eq_inner_transpose (L : Matrix m n ℝ)
 theorem adjoint_toEuclideanLin_eq_toEuclideanLin_transpose (L : Matrix m n ℝ) :
     LinearMap.adjoint L.toEuclideanLin = Lᵀ.toEuclideanLin := by
   rw [← toEuclideanLin_conjTranspose_eq_adjoint, conjTranspose_eq_transpose_of_trivial]
+
+omit [DecidableEq m] in
+/-- The defect `‖L u‖² - ‖u‖²` of a matrix from an isometry is the quadratic form of
+`Lᴴ * L - 1` at `u`. -/
+theorem norm_toEuclideanLin_sq_sub_norm_sq (L : Matrix m n 𝕜) (u : EuclideanSpace 𝕜 n) :
+    ‖L.toEuclideanLin u‖ ^ 2 - ‖u‖ ^ 2 = RCLike.re ⟪(Lᴴ * L - 1).toEuclideanLin u, u⟫_𝕜 := by
+  classical
+  have h := congrArg RCLike.re (L.inner_toEuclideanLin_toEuclideanLin 1 u)
+  simp only [toLpLin_one, LinearMap.id_apply, Matrix.mul_one, inner_self_eq_norm_sq] at h
+  rw [map_sub, LinearMap.sub_apply, inner_sub_left, map_sub, toLpLin_one,
+    LinearMap.id_apply, inner_self_eq_norm_sq, h, inner_re_symm]
 
 end Matrix

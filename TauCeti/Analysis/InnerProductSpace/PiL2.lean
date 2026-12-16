@@ -110,6 +110,9 @@ Borel measurable structure on the scalar field.
   a copy in `EuclideanSpace 𝕜 ι` with the same norms and mutual inner products.
 * `EuclideanSpace.sumEquivProd_apply_fst` and `EuclideanSpace.sumEquivProd_apply_snd`: the
   coordinates of the two blocks of `EuclideanSpace.sumEquivProd`.
+* `EuclideanSpace.inner_finAddEquivProd_symm_mk_zero` and
+  `EuclideanSpace.inner_finAddEquivProd_symm_zero_mk`: pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector supported
+  in one block of `EuclideanSpace.finAddEquivProd` only sees the corresponding block of `ζ`.
 * `EuclideanSpace.sumComplEquivProd`: splitting the coordinates along a predicate `p` identifies
   `EuclideanSpace 𝕜 ι` with `EuclideanSpace 𝕜 {i // p i} × EuclideanSpace 𝕜 {i // ¬p i}`.
 * `EuclideanSpace.finsetComplEquivProd`: splitting the coordinates of `𝕜ⁿ` into those outside a
@@ -177,6 +180,12 @@ theorem dotProduct_ofLp_self {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ �
     WithLp.ofLp x ⬝ᵥ WithLp.ofLp x = ‖x‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct]
   simp
+
+open scoped ComplexConjugate in
+/-- The sum of `conj xⱼ * xⱼ` over the coordinates of a Euclidean vector `x` is `‖x‖²`. -/
+theorem sum_conj_mul_self {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (x : EuclideanSpace 𝕜 ι) : ∑ j, conj (x j) * x j = (‖x‖ : 𝕜) ^ 2 := by
+  simpa only [PiLp.inner_apply, RCLike.inner_apply'] using inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) x
 
 /-- The positive orthant in finite real Euclidean space is measurable. -/
 theorem measurableSet_setOf_forall_pos {ι : Type*} [Finite ι] :
@@ -728,6 +737,25 @@ theorem sumEquivProd_apply_snd (x : EuclideanSpace 𝕜 (ι ⊕ κ)) (k : κ) :
   rfl
 
 end sumEquivProd
+
+section finAddEquivProd
+
+/-- Pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector of the first block `𝕜ⁿ` only sees the first block of `ζ`. -/
+theorem inner_finAddEquivProd_symm_mk_zero (ζ : EuclideanSpace 𝕜 (Fin (n + m)))
+    (w : EuclideanSpace 𝕜 (Fin n)) :
+    inner 𝕜 ζ ((finAddEquivProd (𝕜 := 𝕜) (n := n) (m := m)).symm (w, 0)) =
+      inner 𝕜 (finAddEquivProd ζ).1 w := by
+  simp [inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_add]
+
+/-- Pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector of the second block `𝕜ᵐ` only sees the second block of
+`ζ`. -/
+theorem inner_finAddEquivProd_symm_zero_mk (ζ : EuclideanSpace 𝕜 (Fin (n + m)))
+    (w : EuclideanSpace 𝕜 (Fin m)) :
+    inner 𝕜 ζ ((finAddEquivProd (𝕜 := 𝕜) (n := n) (m := m)).symm (0, w)) =
+      inner 𝕜 (finAddEquivProd ζ).2 w := by
+  simp [inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_add]
+
+end finAddEquivProd
 
 section sumCompl
 

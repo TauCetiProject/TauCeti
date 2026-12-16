@@ -91,6 +91,15 @@ open scoped Nat Topology ENNReal
 
 namespace Complex
 
+open scoped ComplexConjugate in
+/-- Conjugating the parameters and argument conjugates the regularized Gauss series. -/
+theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
+    regularizedGaussHGFun (conj a) (conj b) (conj c) (conj z) =
+      conj (regularizedGaussHGFun a b c z) := by
+  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun,
+    regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
+  simpa using regularizedHGFun_map_conj {a, b} {c} z
+
 private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {a, b} {c} k = (regularizedGaussHGFunSeries a b c).coeff k := by
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
@@ -145,6 +154,14 @@ theorem regularizedGaussHGFun_eq_tsum_coeff_mul_pow (a b c z : ℂ) :
     regularizedGaussHGFun a b c z =
       ∑' n : ℕ, (regularizedGaussHGFunSeries a b c).coeff n * z ^ n := by
   simp [regularizedGaussHGFun, FormalMultilinearSeries.sum, mul_comm]
+
+/-- The regularized Gauss function is the sum of the series with generalized hypergeometric
+coefficients for upper parameters `{a, b}` and lower parameter `{c}`, for every `z`. -/
+theorem regularizedGaussHGFun_eq_tsum_regularizedHGFunCoeff (a b c z : ℂ) :
+    regularizedGaussHGFun a b c z =
+      ∑' n : ℕ, regularizedHGFunCoeff {a, b} {c} n * z ^ n := by
+  simpa only [regularizedHGFunCoeff_pair_singleton] using
+    regularizedGaussHGFun_eq_tsum_coeff_mul_pow a b c z
 
 /-- At `z = 0`, the regularized Gaussian hypergeometric function evaluates to `(Gamma c)⁻¹` for all
 complex parameters `a`, `b`, `c`. -/

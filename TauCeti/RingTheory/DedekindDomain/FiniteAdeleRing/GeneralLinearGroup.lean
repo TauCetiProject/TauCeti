@@ -26,7 +26,9 @@ continuous injective group homomorphism onto the elements of `GL_n(𝔸ᶠ)` tri
 These are the local factors from which elements of adelic groups supported at finitely many places
 are built, such as the embedding of `GL_n(E_w)` in the finite adelic unitary group of a CM field
 `E` at a split place `w` (`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace`). Elements of
-`GL_n(𝔸ᶠ)` trivial at complementary sets of places commute
+`GL_n(𝔸ᶠ)` whose components commute at every place commute
+(`IsDedekindDomain.FiniteAdeleRing.commute_of_forall_commute_map_proj`), in particular elements
+trivial at complementary sets of places
 (`IsDedekindDomain.FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or`).
 
 ## Main definitions
@@ -49,6 +51,8 @@ are built, such as the embedding of `GL_n(E_w)` in the finite adelic unitary gro
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_injective`,
   `IsDedekindDomain.FiniteAdeleRing.continuous_ofAdicCompletionGL`: it is injective and
   continuous.
+* `IsDedekindDomain.FiniteAdeleRing.commute_of_forall_commute_map_proj`: two elements of
+  `GL_n(𝔸ᶠ)` commute when their components commute at every place.
 * `IsDedekindDomain.FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or`: two elements of
   `GL_n(𝔸ᶠ)` commute when at every place one of them has component `1`.
 
@@ -87,12 +91,11 @@ theorem generalLinearGroup_ext {g h : GL ι (FiniteAdeleRing R K)}
   refine Units.ext <| Matrix.ext fun i j ↦ ext K fun v ↦ ?_
   simpa using congrArg (fun x : GL ι (v.adicCompletion K) ↦ x.val i j) (H v)
 
-/-- Two elements of `GL_n(𝔸ᶠ)` **commute when at every place one of them has component `1`**,
-for instance two elements trivial away from two different places. -/
-theorem commute_of_forall_map_proj_eq_one_or {x y : GL ι (FiniteAdeleRing R K)}
+/-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
+theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
     (h : ∀ v : HeightOneSpectrum R,
-      GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x = 1 ∨
-        GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) y = 1) : Commute x y :=
+      Commute (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x)
+        (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) y)) : Commute x y :=
   generalLinearGroup_ext fun v ↦ by
     -- `generalLinearGroup_ext` reads components through `(proj K v).toRingHom`, which factors
     -- through `ContinuousAlgHom.toAlgHom`; no rewrite lemma (not even `AlgHom.toRingHom_eq_coe`)
@@ -100,7 +103,20 @@ theorem commute_of_forall_map_proj_eq_one_or {x y : GL ι (FiniteAdeleRing R K)}
     change GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (x * y) =
       GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (y * x)
     rw [map_mul, map_mul]
-    rcases h v with hv | hv <;> rw [hv, one_mul, mul_one]
+    exact (h v).eq
+
+/-- Two elements of `GL_n(𝔸ᶠ)` **commute when at every place one of them has component `1`**,
+for instance two elements trivial away from two different places. -/
+theorem commute_of_forall_map_proj_eq_one_or {x y : GL ι (FiniteAdeleRing R K)}
+    (h : ∀ v : HeightOneSpectrum R,
+      GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x = 1 ∨
+        GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) y = 1) : Commute x y :=
+  commute_of_forall_commute_map_proj fun v ↦ by
+    rcases h v with hv | hv
+    · rw [hv]
+      exact Commute.one_left _
+    · rw [hv]
+      exact Commute.one_right _
 
 /-! ### Matrices placed at a single place -/
 
@@ -214,7 +230,7 @@ theorem range_ofAdicCompletionGL (v : HeightOneSpectrum R) :
     generalLinearGroup_ext fun u ↦ ?_⟩⟩
   · rintro ⟨g, rfl⟩ u hu
     exact map_proj_ofAdicCompletionGL_of_ne hu g
-  · -- As in `commute_of_forall_map_proj_eq_one_or`: pass from `(proj K u).toRingHom` to the
+  · -- As in `commute_of_forall_commute_map_proj`: pass from `(proj K u).toRingHom` to the
     -- definitionally equal `RingHomClass` coercion, for which no rewrite lemma exists.
     change GeneralLinearGroup.map (proj K u : FiniteAdeleRing R K →+* u.adicCompletion K) _ =
       GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) x

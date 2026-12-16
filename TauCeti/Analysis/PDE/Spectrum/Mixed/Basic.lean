@@ -36,8 +36,9 @@ symmetric energy form:
   spectrum of the mixed realization `A`
   (`TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`);
 * `0` is a resolvent point of `A`, with resolvent `-S` there
-  (`TauCeti.PDE.zero_mem_resolventSet_mixedOperator`, `TauCeti.PDE.resolvent_mixedOperator_zero`),
-  so `A` has the inverse `S`, which is symmetric and, under the Rellich property, compact.
+  (`TauCeti.PDE.zero_mem_continuousResolventSet_mixedOperator`,
+  `TauCeti.PDE.resolvent_mixedOperator_zero`), so `A` has the inverse `S`, which is symmetric and,
+  under the Rellich property, compact.
 
 For the mixed Laplacian `-Δ_Γ`, with energy form `∫_Ω ∇u · ∇v`, coercivity on `H¹_Γ(Ω)` is exactly
 a **Poincaré–Friedrichs inequality** `‖u‖_{L²} ≤ P ‖∇u‖_{L²}`
@@ -362,7 +363,7 @@ theorem exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain
       IsLeast {P : ℝ | 0 ≤ P ∧ ∀ u ∈ w1pVanishingOnSubmodule volume Omega 2 Γ,
           ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖} (√(firstMixedEigenvalue _ Γ hB))⁻¹ ∧
       (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
-        (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolventSet ∧
+        (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).continuousResolventSet ∧
       (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent 0 =
           -mixedSolutionOperator _ Γ hB ∧
@@ -383,7 +384,7 @@ theorem exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain
   exact ⟨hB, firstMixedEigenvalue_pos _ hB hΓΩ hOmega,
     isLeast_spectrum_mixedOperator_firstMixedEigenvalue _ hB hΓΩ hsymm hK hOmega,
     isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_firstMixedEigenvalue hΓΩ hOmega hB,
-    zero_mem_resolventSet_mixedOperator _ hΓΩ hB, resolvent_mixedOperator_zero _ hΓΩ hB,
+    zero_mem_continuousResolventSet_mixedOperator _ hΓΩ hB, resolvent_mixedOperator_zero _ hΓΩ hB,
     isCompactOperator_mixedSolutionOperator _ hB hK, isSymmetric_mixedSolutionOperator _ hB hsymm⟩
 
 end Laplacian

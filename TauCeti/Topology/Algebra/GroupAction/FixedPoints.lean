@@ -17,7 +17,7 @@ import TauCeti.GroupTheory.GroupAction.Hom
 The fixed points of a subgroup carry the subspace topology from the coefficient space. This file
 proves continuity of restricted biadditive pairings and supplies the continuous quotient actions
 used by invariant coefficients. Continuity of the inclusion into the ambient coefficient space
-follows from Mathlib's generic `continuous_subtype_val`, for additive monoids as well as groups.
+follows from Mathlib's generic `continuous_subtypeVal`, for additive monoids as well as groups.
 
 For a normal subgroup `H`, the algebraic `G ⧸ H`-action on the fixed points of `H` is supplied by
 `TauCeti/GroupTheory/GroupAction/FixedPoints.lean`. If the coefficients are discrete and `H` is

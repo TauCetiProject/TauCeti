@@ -56,7 +56,7 @@ theorem exists_faithfullyFlat_baseChange
     (Ideal.faithfullyFlat_baseChange_iff_map_eq_top I hI).mp inferInstance
   let J (j : ι) := I.map (algebraMap A (B j))
   have hJ (j k : ι) (hjk : j ≤ k) : J j ≤ (J k).comap (f j k hjk) := by
-    rw [← Ideal.map_le_iff_le_comap, ← Ideal.map_coe, Ideal.map_map]
+    rw [← Ideal.map_le_iff_le_comap, Ideal.map_map]
     exact le_of_eq (congrArg (I.map ·) (f j k hjk).comp_algebraMap)
   have hJA (j : ι) :
       (J j).map (DirectLimit.Ring.of B f j) = I.map (algebraMap A (DirectLimit B f)) := by

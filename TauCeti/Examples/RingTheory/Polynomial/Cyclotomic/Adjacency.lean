@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
 
-import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
@@ -114,8 +113,7 @@ example : ReflTransGen (fun a b ↦ a ∈ (Set.univ : Set ℕ) ∧ b ∈ (Set.un
 /-- The divisors of twelve are connected over `ℤ`. -/
 example : IsCycloAdjConnected ℤ ((12 : ℕ).divisors : Set ℕ) :=
   (isCycloAdjConnected_divisors_iff (by decide)).2 fun p hp ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2
-      (Nat.prime_iff_prime_int.1 (Nat.prime_of_mem_primeFactors hp)).not_isUnit
+    (Nat.prime_of_mem_primeFactors hp).isHausdorff_int_span_singleton
 
 /-- The divisors of twelve are not connected over `ℤ[1/3]`, where `3` is a unit. -/
 example : ¬IsCycloAdjConnected (Localization.Away (3 : ℤ)) ((12 : ℕ).divisors : Set ℕ) := by

@@ -45,7 +45,7 @@ theorem quasiFiniteAt_aeval [Algebra.FiniteType k A]
     {B : Type*} [CommRing B] [Algebra k B] (f : A →ₐ[k] B)
     (hf : Function.Surjective f) (x : A)
     [Algebra.QuasiFinite k (B ⧸ Ideal.span {f x})] (q : Ideal A) [q.IsPrime]
-    (hx : x ∈ q) (hker : RingHom.ker f ≤ (q.under k).map (algebraMap k A)) :
+    (hx : x ∈ q) (hker : RingHom.ker (f : A →+* B) ≤ (q.under k).map (algebraMap k A)) :
     letI := (aeval (R := k) x).toAlgebra
     Algebra.QuasiFiniteAt k[X] q := by
   let := (aeval (R := k) x).toAlgebra
@@ -53,10 +53,12 @@ theorem quasiFiniteAt_aeval [Algebra.FiniteType k A]
   have : Algebra.FiniteType k[X] A := .of_restrictScalars_finiteType k k[X] A
   let g := (Ideal.Quotient.mkₐ k (Ideal.span {f x})).comp f
   have hg : Function.Surjective g := Ideal.Quotient.mk_surjective.comp hf
-  have : Algebra.QuasiFinite k (A ⧸ RingHom.ker g) :=
+  have : Algebra.QuasiFinite k (A ⧸ RingHom.ker (g : A →+* B ⧸ Ideal.span {f x})) :=
     (Algebra.QuasiFinite.iff_of_algEquiv (Ideal.quotientKerAlgEquivOfSurjective hg)).mpr ‹_›
-  have : Algebra.QuasiFinite k[X] (A ⧸ RingHom.ker g) := .of_restrictScalars k _ _
-  refine Algebra.QuasiFiniteAt.of_quasiFinite_quotient q (RingHom.ker g) ?_
+  have : Algebra.QuasiFinite k[X] (A ⧸ RingHom.ker (g : A →+* B ⧸ Ideal.span {f x})) :=
+    .of_restrictScalars k _ _
+  refine Algebra.QuasiFiniteAt.of_quasiFinite_quotient q
+    (RingHom.ker (g : A →+* B ⧸ Ideal.span {f x})) ?_
   have hbase : (q.under k).map (algebraMap k A) ≤
       (q.under k[X]).map (algebraMap k[X] A) := by
     rw [← Ideal.under_under (A := k) (B := k[X]) q,
@@ -67,10 +69,11 @@ theorem quasiFiniteAt_aeval [Algebra.FiniteType k A]
   have hxmap : x ∈ (q.under k[X]).map (algebraMap k[X] A) := by
     simpa [RingHom.algebraMap_toAlgebra] using
       Ideal.mem_map_of_mem (algebraMap k[X] A) hX
-  have hkg : RingHom.ker g = Ideal.span {x} ⊔ RingHom.ker f := by
-    rw [← AlgHom.comap_ker, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker, ← Set.image_singleton,
+  have hkg : RingHom.ker (g : A →+* B ⧸ Ideal.span {f x}) =
+      Ideal.span {x} ⊔ RingHom.ker (f : A →+* B) := by
+    rw [← AlgHom.comap_ker, Ideal.Quotient.mkₐ_ker, ← RingHom.coe_coe f, ← Set.image_singleton,
       ← Ideal.map_span]
-    exact Ideal.comap_map_of_surjective' f hf _
+    exact Ideal.comap_map_of_surjective' _ hf _
   rw [hkg]
   exact sup_le ((Ideal.span_singleton_le_iff_mem _).mpr hxmap) (hker.trans hbase)
 

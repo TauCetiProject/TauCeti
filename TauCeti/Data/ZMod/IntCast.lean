@@ -14,8 +14,10 @@ import TauCeti.Data.ZMod.ValMinAbs
 /-!
 # Integers read in `ZMod p`
 
-Three facts about the cast of integers into `ZMod p`. Bézout's identity `c q + d p = 1`, read in
-`ZMod p`, says that `c` is an inverse of `q` (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
+Four facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
+modulo `p` reduces to that integer in `ZMod p` (`ZMod.natCast_toNat_emod`). Bézout's identity
+`c q + d p = 1`, read in `ZMod p`, says that `c` is an inverse of `q`
+(`ZMod.intCast_mul_intCast_eq_one`). Weighting each
 point `j ∈ ZMod p` by `j`, the weighted sum of the differences `f (j - d) - f j` of an
 integer-valued `f` is `d` times the total of `f` (`ZMod.sum_intCast_sub_mul`). Since a nonzero
 integer of absolute value less than `p` stays nonzero in `ZMod p`
@@ -28,6 +30,10 @@ public section
 namespace ZMod
 
 variable {p : ℕ}
+
+/-- The least nonnegative residue of an integer `x` modulo `p` reduces to `x` in `ZMod p`. -/
+theorem natCast_toNat_emod [NeZero p] (x : ℤ) : (((x % p).toNat : ℕ) : ZMod p) = x := by
+  rw [natCast_toNat _ (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (NeZero.ne p))), intCast_mod]
 
 /-- Bézout's identity `c q + d p = 1`, read in `ZMod p`: `c q = 1`. -/
 theorem intCast_mul_intCast_eq_one {c d q : ℤ} (h : c * q + d * p = 1) :

@@ -68,8 +68,8 @@ through it. -/
 theorem exists_comp_eq_of_range_le {φ : A →⋆ₙₐ[R] C} {ψ : B →⋆ₙₐ[R] C}
     (hψ : Function.Injective ψ) (h : φ.range ≤ ψ.range) : ∃ g : A →⋆ₙₐ[R] B, ψ.comp g = φ := by
   let e := StarAlgEquiv.ofInjective' ψ hψ
-  refine ⟨(ofClass e.symm).comp (φ.codRestrict ψ.range fun x ↦ h (φ.mem_range_self x)),
-    ext fun x ↦ ?_⟩
+  refine ⟨(NonUnitalStarAlgHom.ofClass e.symm).comp
+    (φ.codRestrict ψ.range fun x ↦ h (φ.mem_range_self x)), ext fun x ↦ ?_⟩
   rw [comp_apply, ← StarAlgEquiv.ofInjective'_apply ψ hψ]
   simp [e]
 

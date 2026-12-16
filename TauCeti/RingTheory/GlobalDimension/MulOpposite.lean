@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.CharacterModule.MulOpposite
-public import TauCeti.RingTheory.Morita.GlobalDimension
+public import TauCeti.RingTheory.GlobalDimension
 
-import Mathlib.Algebra.Category.ModuleCat.ProjectiveDimension
-import Mathlib.RingTheory.Finiteness.Small
-import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Presentable
-import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
-import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Noetherian
+import TauCeti.RingTheory.Flat.Balanced.Dual
+import TauCeti.RingTheory.GlobalDimension.Noetherian
 
 /-!
 # Left and right global dimension of a Noetherian ring
@@ -43,25 +40,25 @@ have projective dimension at most two.
 
 ## Implementation notes
 
-Auslander compares both dimensions with the weak dimension, defined through `Tor`. Mathlib's tensor
-product of modules needs a commutative base ring, so for the comparison of left and right global
-dimensions we use instead Lambek's character modules (`CharacterModule.injective_iff_projective`),
-which send a projective resolution of a finite left module to an injective coresolution of a right
-module, and detect the projectivity of its syzygies.
-
-The bound by finitely presented right modules is deduced from Auslander's theorem for modules over
-a preadditive category, `TauCeti.ModCat.globalDimension_le_of_forall_isFinitelyPresentedFunctor`,
-applied to the one-object category `SingleObj Aᵐᵒᵖ`, whose representable module is Noetherian
-when `A` is left Noetherian. Covariant modules over `SingleObj Aᵐᵒᵖ` are right `A`-modules
-(`TauCeti.moduleCatMulOppositeEquivModCatOp`), and finite presentation transfers along this
-equivalence.
+Auslander compares both dimensions with the weak global dimension, defined through `Tor`, which
+makes no distinction between left and right modules (`TauCeti.weakGlobalDimension_mulOpposite`).
+Over a left Noetherian ring it equals the left global dimension
+(`TauCeti.globalDimension_eq_weakGlobalDimension`, Auslander's theorem), and it is bounded by the
+right global dimension (`TauCeti.weakGlobalDimension_le_globalDimension_mulOpposite`) and by the
+flat, hence the projective, dimensions of the finitely presented right modules
+(`TauCeti.weakGlobalDimension_le_tfae`). All three facts are deduced from the theory of modules
+over the one-object category `SingleObj Aᵐᵒᵖ`, so the results of this file are too. Likewise the
+character-module criterion combines the equality of flat and projective dimensions of finite
+modules over a left Noetherian ring (`TauCeti.flatDimension_eq_projectiveDimension_of_finite`) with
+the equality of the flat dimension of a module and the injective dimension of its character
+module (`TauCeti.flatDimension_eq_injectiveDimension_characterModule`).
 
 ## References
 
 * M. Auslander, *On the dimension of modules and algebras III: global dimension*, Nagoya Math. J.
-  9 (1955), 67–77.
-* J. Lambek, *A module is flat if and only if its character module is injective*, Canad. Math. Bull.
-  7 (1964), 237–243.
+  9 (1955), 67–77, §2, Theorem 4 and Corollary 5, p. 70.
+* T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
+  §5D, (5.57)–(5.60), p. 184.
 -/
 
 public section
@@ -77,67 +74,25 @@ namespace TauCeti
 /-- Over a left Noetherian ring, the character module of a finite module `M` has injective
 dimension at most `n` exactly when `M` has projective dimension at most `n`. -/
 theorem hasInjectiveDimensionLE_characterModule_iff {A : Type u} [Ring A] [IsNoetherianRing A]
-    (M : Type u) [AddCommGroup M] [Module A M] [Module.Finite A M] (n : ℕ) :
+    [Small.{v} A] (M : Type v) [AddCommGroup M] [Module A M] [Module.Finite A M] (n : ℕ) :
     HasInjectiveDimensionLE (ModuleCat.of Aᵐᵒᵖ (CharacterModule M)) n ↔
       HasProjectiveDimensionLE (ModuleCat.of A M) n := by
-  induction n generalizing M with
-  | zero =>
-    have := Module.finitePresentation_of_finite A M
-    rw [← injective_iff_hasInjectiveDimensionLE_zero,
-      ← projective_iff_hasProjectiveDimensionLE_zero, ← Module.injective_iff_injective_object,
-      ← IsProjective.iff_projective]
-    exact CharacterModule.injective_iff_projective
-  | succ n ih =>
-    obtain ⟨k, f, hf⟩ := Module.Finite.exists_fin' A M
-    have hex := LinearMap.exact_subtype_ker_map f
-    let S : ShortComplex (ModuleCat.{u} Aᵐᵒᵖ) :=
-      .mk (ModuleCat.ofHom (CharacterModule.opDual f))
-        (ModuleCat.ofHom (CharacterModule.opDual (LinearMap.ker f).subtype))
-        (by
-          ext χ x
-          exact DFunLike.congr_fun ((CharacterModule.exact_opDual hex).apply_apply_eq_zero χ) x)
-    have hS : S.ShortExact :=
-      { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).mpr
-          (CharacterModule.exact_opDual hex)
-        mono_f := (ModuleCat.mono_iff_injective _).mpr
-          (CharacterModule.opDual_injective_of_surjective f hf)
-        epi_g := (ModuleCat.epi_iff_surjective _).mpr
-          (CharacterModule.opDual_surjective_of_injective _ (Submodule.injective_subtype _)) }
-    have hinj : Injective S.X₂ :=
-      have : Module.Injective Aᵐᵒᵖ (CharacterModule (Fin k → A)) :=
-        CharacterModule.injective_of_projective
-      Module.injective_object_of_injective_module _ _
-    exact (hS.hasInjectiveDimensionLT_X₃_iff n hinj).symm.trans
-      ((ih (LinearMap.ker f)).trans (f.hasProjectiveDimensionLE_succ_iff_ker hf n).symm)
+  rw [← injectiveDimension_le_iff, ← projectiveDimension_le_iff,
+    ← flatDimension_eq_projectiveDimension_of_finite (ModuleCat.of A M),
+    flatDimension_eq_injectiveDimension_characterModule]
 
 /-- Over a left Noetherian ring, the left global dimension is at most the right global dimension. -/
 theorem globalDimension_le_globalDimension_mulOpposite (A : Type u) [Ring A] [IsNoetherianRing A]
-    [Small.{v} A] : globalDimension.{v} A ≤ globalDimension.{v} Aᵐᵒᵖ := by
-  have : Small.{v} Aᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
-  rw [globalDimension_eq_globalDimension.{v, u} A, globalDimension_eq_globalDimension.{v, u} Aᵐᵒᵖ]
-  induction h : globalDimension.{u} Aᵐᵒᵖ using WithBot.recBotCoe with
-  | bot =>
-    have : Subsingleton Aᵐᵒᵖ := (globalDimension_eq_bot_iff.{u} Aᵐᵒᵖ).mp h
-    have : Subsingleton A := MulOpposite.op_injective.subsingleton
-    exact ((globalDimension_eq_bot_iff.{u} A).mpr this).le
-  | coe d =>
-    induction d with
-    | top => exact le_top
-    | coe n =>
-      refine ((globalDimension_le_tfae.{u} A n).out 2 1).mp fun M hM ↦ ?_
-      have := hM
-      exact (hasInjectiveDimensionLE_characterModule_iff M n).mp
-        ((Abelian.globalDimension_le_iff_hasInjectiveDimensionLE (ModuleCat.{u} Aᵐᵒᵖ) n).mp h.le _)
+    [Small.{v} A] : globalDimension.{v} A ≤ globalDimension.{v} Aᵐᵒᵖ :=
+  (globalDimension_eq_weakGlobalDimension A).trans_le
+    (weakGlobalDimension_le_globalDimension_mulOpposite A)
 
 /-- **Auslander**: over a ring that is left and right Noetherian, the left and right global
 dimensions agree. Auslander, *On the dimension of modules and algebras III*, Cor. 5. -/
 theorem globalDimension_mulOpposite (A : Type u) [Ring A] [IsNoetherianRing A]
-    [IsNoetherianRing Aᵐᵒᵖ] [Small.{v} A] : globalDimension.{v} Aᵐᵒᵖ = globalDimension.{v} A :=
-  have : Small.{v} Aᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
-  le_antisymm
-    ((globalDimension_le_globalDimension_mulOpposite Aᵐᵒᵖ).trans_eq
-      (RingEquiv.opOp A).globalDimension_eq.symm)
-    (globalDimension_le_globalDimension_mulOpposite A)
+    [IsNoetherianRing Aᵐᵒᵖ] [Small.{v} A] : globalDimension.{v} Aᵐᵒᵖ = globalDimension.{v} A := by
+  rw [globalDimension_eq_weakGlobalDimension, globalDimension_eq_weakGlobalDimension,
+    weakGlobalDimension_mulOpposite]
 
 /-- **Auslander's bound by right modules.** Over a left Noetherian ring, if every finitely
 presented right module has projective dimension at most `n`, then the left global dimension is at
@@ -147,24 +102,10 @@ theorem globalDimension_le_of_forall_finitePresentation_mulOpposite {A : Type u}
     (h : ∀ N : ModuleCat.{v} Aᵐᵒᵖ, Module.FinitePresentation Aᵐᵒᵖ N →
       HasProjectiveDimensionLE N n) :
     globalDimension.{v} A ≤ n := by
-  refine (globalDimension_eq_globalDimension.{v, u} A).trans_le
-    ((globalDimension_moduleCat_eq_singleObj A).trans_le
-      (ModCat.globalDimension_le_of_forall_isFinitelyPresentedFunctor _ n fun G hG ↦ ?_))
-  -- Transport `G` to the right `A`-module `N` and then to the universe `v`.
-  let E := moduleCatMulOppositeEquivModCatOp.{u} A
-  let N := E.inverse.obj G
-  let e : E.functor.obj N ≅ G := E.counitIso.app G
-  have : Module.FinitePresentation Aᵐᵒᵖ N :=
-    (ModuleCat.isFinitelyPresentedFunctor_moduleCatMulOppositeEquivModCatOp_iff N).1
-      ((isFinitelyPresentedFunctor _).prop_of_iso
-        ((additiveFunctor _ AddCommGrpCat.{u}).ι.mapIso e.symm) hG)
-  have : Small.{v} N := Module.Finite.small Aᵐᵒᵖ N
-  let N' := ModuleCat.of.{v} Aᵐᵒᵖ (Shrink.{v} N)
-  have := h N' (Module.FinitePresentation.of_equiv (Shrink.linearEquiv Aᵐᵒᵖ N).symm)
-  have := ModuleCat.hasProjectiveDimensionLE_of_linearEquiv.{v, u} (M := N')
-    (Shrink.linearEquiv Aᵐᵒᵖ N) n
-  have := (E.functor.hasProjectiveDimensionLT_obj_iff N (n + 1)).2 this
-  exact hasProjectiveDimensionLT_of_iso e (n + 1)
+  rw [globalDimension_eq_weakGlobalDimension]
+  refine ((weakGlobalDimension_le_tfae.{v} A n).out 3 1).1 fun N hN ↦ ?_
+  rw [← flatDimension_le_iff]
+  exact (flatDimension_le_projectiveDimension N).trans ((projectiveDimension_le_iff N n).2 (h N hN))
 
 /-- An algebra that is a finite module over a commutative Noetherian ring, for instance an Artin
 algebra, has equal left and right global dimension. -/

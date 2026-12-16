@@ -243,6 +243,23 @@ theorem sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension
       (c i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (hc i) (s i)
         (s' i) (θ i) (ψ₀ i) (hθ i) (hψ₀ i) (a i)) hψ hρψ le_rfl u, LinearMap.sum_apply]
 
+/-- **Changing the Sobolev order.** When the data defining `H^r(M; E)` form a chart partition, the
+chart quantization on the Sobolev scale commutes with the inclusions of Sobolev spaces: for
+`r ≤ r'`, quantizing the inclusion in `H^r(M; E)` of an element of `H^{r'}(M; E)` gives the
+inclusion in `H^{r - m}(M; F)` of its quantization in `H^{r' - m}(M; F)`. -/
+theorem sectionChartSobolevQuantization_comp_sectionChartSobolevInclusion
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (T : γ → Symbol n V W m)
+    (hT : ∀ i, (T i).HasCompactSpatialSupport) {r r' : ℝ} (h : r ≤ r') :
+    sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ T hT
+        r ∘L sectionChartSobolevInclusion he ψ t ρ hρ b h =
+      sectionChartSobolevInclusion he' φ t' χ hχ b' (sub_le_sub_right h m) ∘L
+        sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀
+          T hT r' := by
+  refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
+  simp [sectionChartSobolevQuantization_toSectionChartSobolevSpace he t hρ b he' φ t' χ hχ b' hc θ
+    ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ hψ hρψ]
+
 end Smooth
 
 /-! ### Linearity, bounds and continuity in the symbols -/

@@ -31,9 +31,11 @@ namespace TauCeti.FinitePolyhedralComplex
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {C D : FinitePolyhedralComplex h}
 
-/-- Each point of an original cell is in a subdividing cell with the same affine span. -/
-theorem IsSubdivision.exists_mem_cells_subset_affineSpan_eq (hCD : C.IsSubdivision D)
-    {P : Set V} (hP : P ∈ D.cells) {x : V} (hx : x ∈ P) :
+/-- If a convex set is covered by cells contained in it, it is covered by those with
+the same affine span. -/
+theorem exists_mem_cells_subset_affineSpan_eq_of_cover (C : FinitePolyhedralComplex h)
+    {P : Set V} (hconv : Convex ℝ P)
+    (hcover : ∀ x ∈ P, ∃ Q ∈ C.cells, Q ⊆ P ∧ x ∈ Q) {x : V} (hx : x ∈ P) :
     ∃ Q ∈ C.cells, Q ⊆ P ∧ x ∈ Q ∧ affineSpan ℝ Q = affineSpan ℝ P := by
   classical
   let := h.finiteDimensional
@@ -52,7 +54,7 @@ theorem IsSubdivision.exists_mem_cells_subset_affineSpan_eq (hCD : C.IsSubdivisi
     obtain ⟨Q, hdir⟩ := (affineSpan ℝ P).exists_direction_le_of_forall_mem
       (fun Q : Bad => affineSpan ℝ (Q.val : Set V)) z.property
       (inter_mem hW (hU.isOpen_compl.mem_nhds hyU)) (fun w hw hw' => by
-        obtain ⟨Q, hQ, hQP, hwQ⟩ := hCD.exists_mem_cells_subset hP (hWP ⟨hw'.1, hw⟩)
+        obtain ⟨Q, hQ, hQP, hwQ⟩ := hcover w (hWP ⟨hw'.1, hw⟩)
         have hne : affineSpan ℝ Q ≠ affineSpan ℝ P := fun he =>
           hw'.2 (mem_iUnion.mpr ⟨⟨⟨Q, hQ⟩, hQP, he⟩, hwQ⟩)
         exact ⟨⟨⟨Q, hQ⟩, hQP, hne⟩, subset_affineSpan ℝ Q hwQ⟩)
@@ -61,14 +63,21 @@ theorem IsSubdivision.exists_mem_cells_subset_affineSpan_eq (hCD : C.IsSubdivisi
       (le_antisymm (AffineSubspace.direction_le hle) hdir)
       ((C.nonempty Q.val Q.val.property).mono (subset_affineSpan ℝ (Q.val : Set V))) hle)
   -- The union is closed, so coverage extends from the relative interior to the boundary.
-  have hconv := (D.isConvexPolyhedron hP).convex
-  obtain ⟨z, hz⟩ := (D.nonempty P hP).intrinsicInterior hconv
+  have hne : P.Nonempty := ⟨x, hx⟩
+  obtain ⟨z, hz⟩ := hne.intrinsicInterior hconv
   have hseg := (hconv.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
     hz (subset_intrinsicClosure hx)).trans hri
   have hxU := closure_minimal hseg hU
     (segment_subset_closure_openSegment (right_mem_segment ℝ z x))
   obtain ⟨Q, hxQ⟩ := mem_iUnion.mp hxU
   exact ⟨Q.val, Q.val.property, Q.property.1, hxQ, Q.property.2⟩
+
+/-- Each point of an original cell is in a subdividing cell with the same affine span. -/
+theorem IsSubdivision.exists_mem_cells_subset_affineSpan_eq (hCD : C.IsSubdivision D)
+    {P : Set V} (hP : P ∈ D.cells) {x : V} (hx : x ∈ P) :
+    ∃ Q ∈ C.cells, Q ⊆ P ∧ x ∈ Q ∧ affineSpan ℝ Q = affineSpan ℝ P :=
+  C.exists_mem_cells_subset_affineSpan_eq_of_cover (D.isConvexPolyhedron hP).convex
+    (fun _ hx => hCD.exists_mem_cells_subset hP hx) hx
 
 /-- Each cell of a fixed codimension is covered by subdividing cells of that codimension. -/
 theorem IsSubdivision.exists_mem_cellsOfCodimension_subset (hCD : C.IsSubdivision D)

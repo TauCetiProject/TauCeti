@@ -28,6 +28,9 @@ finitely many arrows has a potential.
 * `TauCeti.isMinCost_iff_isConservative`: minimum cost means that the residual costs are
   conservative on the residual network.
 * `TauCeti.isMinCost_iff_exists_isPotential`: reduced-cost optimality.
+* `TauCeti.IsPotential.eq_lo_of_reweight_pos`, `TauCeti.IsPotential.eq_hi_of_reweight_neg`: for
+  such a potential, an arrow of positive reduced cost sits at its lower bound and one of negative
+  reduced cost at its upper bound.
 
 ## References
 
@@ -71,5 +74,48 @@ theorem isMinCost_iff_exists_isPotential (c : Assignment Q K) (f : ExcessFlow lo
       IsPotential (Q := PositiveHom (residualCapacity lo hi f.val))
         (fun _ _ a ↦ residualCost c a.val) p := by
   rw [isMinCost_iff_isConservative, exists_isPotential_iff]
+
+end TauCeti
+
+namespace TauCeti
+
+/-! ### Complementary slackness on the original arrows -/
+
+variable {V : Type*} {Q : V → V → Type*} {K : Type*} [AddCommGroup K] [PartialOrder K]
+  [IsOrderedAddMonoid K] {lo hi f c : Assignment Q K} {p : V → K}
+
+/-- If `p` is a potential for the residual costs on the residual arrows of positive residual
+capacity of `f`, and `lo ≤ f`, then `f` sits at its lower bound on every arrow of positive reduced
+cost: otherwise the reverse residual copy of the arrow has positive capacity and negative reduced
+cost. -/
+theorem IsPotential.eq_lo_of_reweight_pos
+    (hp : IsPotential (Q := PositiveHom (residualCapacity lo hi f))
+      (fun _ _ a ↦ residualCost c a.val) p)
+    (hf : lo ≤ f) {x y : V} (e : Q x y) (h : 0 < reweight c p e) : f e = lo e := by
+  by_contra hne
+  have hcap : 0 < residualCapacity lo hi f (Sum.inr e : ResidualHom Q y x) := by
+    rw [residualCapacity_inr, sub_pos]
+    exact lt_of_le_of_ne (hf x y e) (Ne.symm hne)
+  have hle := isPotential_def.1 hp (⟨Sum.inr e, hcap⟩ : PositiveHom _ y x)
+  rw [residualCost_inr] at hle
+  rw [reweight_apply] at h
+  exact h.not_ge (sub_nonpos.2 ((add_comm _ _).trans_le (le_add_neg_iff_add_le.1 hle)))
+
+/-- If `p` is a potential for the residual costs on the residual arrows of positive residual
+capacity of `f`, and `f ≤ hi`, then `f` sits at its upper bound on every arrow of negative reduced
+cost: otherwise the forward residual copy of the arrow has positive capacity and negative reduced
+cost. -/
+theorem IsPotential.eq_hi_of_reweight_neg
+    (hp : IsPotential (Q := PositiveHom (residualCapacity lo hi f))
+      (fun _ _ a ↦ residualCost c a.val) p)
+    (hf : f ≤ hi) {x y : V} (e : Q x y) (h : reweight c p e < 0) : f e = hi e := by
+  by_contra hne
+  have hcap : 0 < residualCapacity lo hi f (Sum.inl e : ResidualHom Q x y) := by
+    rw [residualCapacity_inl, sub_pos]
+    exact lt_of_le_of_ne (hf x y e) hne
+  have hle := isPotential_def.1 hp (⟨Sum.inl e, hcap⟩ : PositiveHom _ x y)
+  rw [residualCost_inl] at hle
+  rw [reweight_apply] at h
+  exact h.not_ge (sub_nonneg.2 (hle.trans_eq (add_comm _ _)))
 
 end TauCeti

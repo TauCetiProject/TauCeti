@@ -17,7 +17,8 @@ For a regular graph, the Laplacian is the degree times the identity minus adjace
 Off the diagonal, the Laplacian is the negated adjacency matrix
 (`SimpleGraph.lapMatrix_apply_of_ne`).
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
-the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
+the Laplacians of a graph and its complement sum to the Laplacian of the complete graph, so the
+Laplacian of the complement is `nI - J - L` (`SimpleGraph.lapMatrix_compl`).
 For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at the degree.
 The trace of the Laplacian is twice the number of edges
 (`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
@@ -167,6 +168,15 @@ theorem lapMatrix_add_lapMatrix_compl (R : Type*) [AddGroupWithOne R] (G : Simpl
     exact sup_compl_eq_top
   rw [← lapMatrix_sup_of_disjoint R disjoint_compl_right, htop, lapMatrix_top]
 
+/-- The Laplacian of the complement is `nI - J - L`, where `n` is the number of vertices, `J` the
+all-ones matrix and `L` the Laplacian of the graph. -/
+theorem lapMatrix_compl (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) [NonAssocRing R] :
+    Gᶜ.lapMatrix R = (Fintype.card V : R) • (1 : Matrix V V R) - Matrix.of (fun _ _ ↦ 1) -
+      G.lapMatrix R := by
+  rw [eq_sub_iff_add_eq, add_comm, lapMatrix_add_lapMatrix_compl]
+  ext i j
+  by_cases h : i = j <;> simp [h, Matrix.natCast_apply]
+
 /-- The all-ones vector is orthogonal to the range of the Laplacian: `𝟙 ⬝ᵥ (L *ᵥ y) = 0`. -/
 theorem one_dotProduct_mulVec_lapMatrix (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}
     [NonAssocRing R] (y : V → R) : 1 ⬝ᵥ (G.lapMatrix R *ᵥ y) = 0 := by
@@ -196,6 +206,15 @@ theorem Iso.reindex_lapMatrix {R : Type*} [AddGroupWithOne R] (e : G ≃g H) :
     (G.lapMatrix R).reindex e e = H.lapMatrix R := by
   rw [lapMatrix, lapMatrix, ← e.reindex_degMatrix, ← e.reindex_adjMatrix R]
   ext i j
+  simp
+
+/-- Along an isomorphism `e`, the Laplacian of `H` applied to `v ∘ e.symm` is the Laplacian of `G`
+applied to `v`, composed with `e.symm`. -/
+theorem Iso.lapMatrix_mulVec_comp_symm {R : Type*} [NonAssocRing R] (e : G ≃g H) (v : V → R) :
+    H.lapMatrix R *ᵥ (v ∘ e.symm) = (G.lapMatrix R *ᵥ v) ∘ e.symm := by
+  rw [← e.reindex_lapMatrix, reindex_apply, submatrix_mulVec_equiv]
+  congr 2
+  ext x
   simp
 
 end SimpleGraph

@@ -16,9 +16,9 @@ import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 
 For `0 ≤ x ≤ 1` and `0 ≤ q ≤ 1` in a linearly ordered commutative ring, every factor
 `1 - x q ^ i` of the finite q-Pochhammer product `(x; q)_n = ∏_{i < n} (1 - x q ^ i)` lies in
-`[0, 1]`. Hence `0 ≤ (x; q)_n ≤ 1`, and `0 < (x; q)_n` when `x < 1`. The Weierstrass product
-inequality gives `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`; in a field with `q < 1` the geometric series
-turns this into the lower bound `1 - x / (1 - q) ≤ (x; q)_n`, uniform in `n`.
+`[1 - x, 1]`. Hence `(1 - x) ^ n ≤ (x; q)_n ≤ 1`, and `0 < (x; q)_n` when `x < 1`. The
+Weierstrass product inequality gives `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`; in a field with `q < 1`
+the geometric series turns this into the lower bound `1 - x / (1 - q) ≤ (x; q)_n`, uniform in `n`.
 
 With `qPochhammer_add`, these bounds control how far a partial product `(x; q)_m` is from a longer
 one `(x; q)_n = (x; q)_m (x q ^ m; q)_{n - m}`: the second factor lies in
@@ -59,6 +59,16 @@ theorem qPochhammer_le_one (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q)
   exact prod_le_one₀
     (fun i _ ↦ sub_nonneg.2 (mul_pow_le_one hx₀ hx₁ hq₀ hq₁ i))
     fun i _ ↦ sub_le_self _ (mul_nonneg hx₀ (pow_nonneg hq₀ i))
+
+/-- For `0 ≤ x ≤ 1` and `0 ≤ q ≤ 1`, every factor `1 - x q ^ i` of `(x; q)_n` is at least
+`1 - x`, so `(1 - x) ^ n ≤ (x; q)_n`. -/
+theorem one_sub_pow_le_qPochhammer (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1)
+    (n : ℕ) : (1 - x) ^ n ≤ qPochhammer x q n := by
+  calc (1 - x) ^ n = ∏ _i ∈ range n, (1 - x) := by simp
+    _ ≤ qPochhammer x q n := by
+      rw [qPochhammer_def]
+      exact prod_le_prod₀ (fun _ _ ↦ sub_nonneg.2 hx₁)
+        fun i _ ↦ sub_le_sub_left (mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁)) 1
 
 /-- **Weierstrass product inequality** for q-Pochhammer products: for `0 ≤ x ≤ 1` and
 `0 ≤ q ≤ 1`, `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`. -/

@@ -174,9 +174,11 @@ theorem isCompleteContraction (π : F) : (π : A →ₗ[ℂ] B).IsCompleteContra
 amplifications are injective star homomorphisms, hence isometric. -/
 theorem isCompleteIsometry (π : F) (hπ : Function.Injective π) :
     (π : A →ₗ[ℂ] B).IsCompleteIsometry := fun n x ↦ by
-  have hinj : Function.Injective (CStarMatrix.mapₙₐ (n := Fin n) (ofClass π : A →⋆ₙₐ[ℂ] B)) :=
+  have hinj : Function.Injective
+      (CStarMatrix.mapₙₐ (n := Fin n) (NonUnitalStarAlgHom.ofClass π : A →⋆ₙₐ[ℂ] B)) :=
     CStarMatrix.map_injective hπ
-  simpa using norm_map (CStarMatrix.mapₙₐ (n := Fin n) (ofClass π : A →⋆ₙₐ[ℂ] B)) hinj x
+  simpa using
+    norm_map (CStarMatrix.mapₙₐ (n := Fin n) (NonUnitalStarAlgHom.ofClass π : A →⋆ₙₐ[ℂ] B)) hinj x
 
 end NonUnitalStarAlgHom
 

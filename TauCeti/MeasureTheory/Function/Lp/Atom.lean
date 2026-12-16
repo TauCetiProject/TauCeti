@@ -88,12 +88,12 @@ variable {𝕜 S X : Type*} [MeasurableSpace S] {μ : Measure S} [NormedAddCommG
 
 namespace MeasureTheory.MemLp
 
-/-- **Infinite atoms carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`, `0 < p < ∞`,
+/-- **Infinite atoms carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`, `p < ∞`,
 vanishes almost everywhere on an atom of infinite measure. -/
 theorem ae_eq_zero_restrict_of_measure_eq_top_of_isAtom {f : S → X} (hf : MemLp f p μ)
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
+    (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
     f =ᵐ[μ.restrict A] 0 :=
-  hf.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp0 hp
+  hf.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp
     hAatom.measurableSet.nullMeasurableSet fun _ htA _ ↦
       (hAatom.measure_eq_zero_or_eq htA).imp_right (·.trans hAinf)
 
@@ -194,12 +194,11 @@ private theorem setIntegral_atomDensity (hp : p ≠ ∞) (hA : ∀ i, μ.IsAtom 
       Φ (((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
         ((A i).indicator f)) := by
   by_cases hi : μ (A i) = ∞
-  · have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
+  · have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
         ((A i).indicator f) = 0 :=
       Lp.eq_zero_iff_ae_eq_zero.2 <| (MemLp.coeFn_toLp _).trans <|
         indicator_ae_eq_zero_of_restrict_ae_eq_zero (hA i).measurableSet <|
-          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp0 hp hi (hA i)
+          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp hi (hA i)
     simp [h0, atomDensity, hi]
   · rw [Φ.apply_toLp_indicator_eq_setIntegral_of_atom (Lp.memLp f) hi (hA i)]
     simp [atomDensity, hi]
@@ -292,9 +291,8 @@ private theorem bochnerDualMap_toLp_eq_of_eq_atomDensity (hp : p ≠ ∞) (hA : 
     bochnerDualMap 𝕜 X μ p q (hg.toLp g) = Φ := by
   ext f
   rw [bochnerDualMap_apply_of_ae_eq hg.coeFn_toLp (ae_eq_refl _)]
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   obtain ⟨J, hJc, hfJ⟩ :=
-    ((Lp.memLp f).aefinStronglyMeasurable hp0 hp).exists_countable_ae_mem_biUnion_of_ne_zero hcov
+    ((Lp.memLp f).aefinStronglyMeasurable hp).exists_countable_ae_mem_biUnion_of_ne_zero hcov
   have := hJc.to_subtype
   simp only [biUnion_eq_iUnion] at hfJ
   have hdJ : Pairwise (Disjoint on fun i : J ↦ A i) := hd.comp_of_injective Subtype.val_injective
@@ -358,7 +356,9 @@ theorem exists_bochnerDualMap_eq_of_atoms (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ Si
   have hg_le : eLpNorm g q μ ≤ ENNReal.ofReal ‖Φ‖ :=
     Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun F ↦ eLpNorm_sum_indicator_le hp hμ hA hd Φ _) hG
       (aestronglyMeasurable_of_tendsto_ae atTop hG (.of_forall hlim)) (.of_forall hlim)
-  have hg_mem : MemLp g q μ := hg_le.trans_lt ENNReal.ofReal_lt_top
+  have hg_mem : MemLp g q μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2
+      (hg_le.trans_lt ENNReal.ofReal_lt_top)
   have hJ := bochnerDualMap_toLp_eq_of_eq_atomDensity hp hA hd hcov Φ hg_mem hg_eq
   refine ⟨hg_mem.toLp g, fun i hi ↦ ?_, hJ⟩
   filter_upwards [ae_restrict_of_ae hg_mem.coeFn_toLp, ae_restrict_mem (hA i).measurableSet]

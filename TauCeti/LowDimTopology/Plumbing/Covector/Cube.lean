@@ -11,6 +11,7 @@ public import TauCeti.LowDimTopology.Plumbing.SpinC
 import Mathlib.Algebra.CharP.Two
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LowDimTopology.Plumbing.Cube.Face.Translation
 import TauCeti.LowDimTopology.Plumbing.OneVertex
 
@@ -159,6 +160,12 @@ noncomputable def covectorDifferential :
     P.CovectorChain →ₗ[PlumbingCoefficient] P.CovectorChain :=
   Finsupp.linearCombination PlumbingCoefficient P.covectorDifferentialOnGenerator
 
+/-- The differential is the linear combination of the differentials of the generators. -/
+theorem covectorDifferential_eq_linearCombination :
+    P.covectorDifferential =
+      Finsupp.linearCombination PlumbingCoefficient P.covectorDifferentialOnGenerator := by
+  rw [covectorDifferential]
+
 /-- The differential sends a generator with coefficient `a` to `a` times its differential. -/
 @[simp]
 theorem covectorDifferential_single (C : P.CovectorCube) (a : PlumbingCoefficient) :
@@ -171,19 +178,9 @@ theorem covectorDifferential_apply_eq_sum (x : P.CovectorChain) (D : P.CovectorC
     {s : Finset P.CovectorCube}
     (hs : ∀ C, P.covectorDifferentialOnGenerator C D ≠ 0 → C ∈ s) :
     P.covectorDifferential x D = ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D := by
-  classical
-  conv_lhs => rw [← Finsupp.sum_single x]
-  rw [map_finsuppSum, Finsupp.sum, Finsupp.finsetSum_apply]
-  simp only [covectorDifferential_single, Finsupp.smul_apply, smul_eq_mul]
-  have h₁ : ∑ C ∈ x.support, x C * P.covectorDifferentialOnGenerator C D =
-      ∑ C ∈ x.support ∪ s, x C * P.covectorDifferentialOnGenerator C D :=
-    Finset.sum_subset Finset.subset_union_left fun C _ hC => by
-      rw [Finsupp.notMem_support_iff.mp hC, zero_mul]
-  have h₂ : ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D =
-      ∑ C ∈ x.support ∪ s, x C * P.covectorDifferentialOnGenerator C D :=
-    Finset.sum_subset Finset.subset_union_right fun C _ hC => by
-      rw [not_not.mp (mt (hs C) hC), mul_zero]
-  rw [h₁, h₂]
+  rw [covectorDifferential_eq_linearCombination,
+    Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero x D hs]
+  simp only [smul_eq_mul]
 
 /-! ### Comparison with Némethi's complex -/
 
@@ -285,7 +282,7 @@ theorem exists_mem_directions_eq_erase_of_covectorDifferentialOnGenerator_apply_
     {C D : P.CovectorCube} (h : P.covectorDifferentialOnGenerator C D ≠ 0) :
     ∃ v ∈ C.directions, D.directions = C.directions.erase v := by
   obtain ⟨K, E⟩ := C
-  rw [covectorDifferentialOnGenerator_mk, Finsupp.finsetSum_apply] at h
+  rw [covectorDifferentialOnGenerator_mk, sum_apply] at h
   obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   refine ⟨v, hv, ?_⟩
   by_contra hD
@@ -306,7 +303,7 @@ theorem covectorDifferentialOnGenerator_mk_apply_mk_erase {K K' : P.characterist
           (Polynomial.X ^ P.characteristicUpperFaceExponent K 0 E hv) :
         P.characteristicVectors →₀ PlumbingCoefficient) K' := by
   classical
-  rw [covectorDifferentialOnGenerator_mk, Finsupp.finsetSum_apply,
+  rw [covectorDifferentialOnGenerator_mk, sum_apply,
     Finset.sum_eq_single_of_mem ⟨v, hv⟩ (Finset.mem_attach _ _)]
   · simp [Finsupp.single_apply, CovectorCube.mk.injEq]
   · -- The faces in another direction `w` have the directions `E ∖ w ≠ E ∖ v`.

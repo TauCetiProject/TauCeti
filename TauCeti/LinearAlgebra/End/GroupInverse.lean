@@ -22,7 +22,11 @@ inverse** `f^#` of `f` (`LinearMap.groupInverse`) inverts this automorphism afte
 it: `f^# x` is the only `u ∈ range f` with `f u = x - Π x` (`LinearMap.groupInverse_eq_iff`). In
 the language of Drazin, `f` has index at most one, and `f^#` is its Drazin inverse; it commutes
 with `f` (`LinearMap.commute_groupInverse`) and with every linear map intertwining `f`
-(`LinearMap.groupInverse_comp_of_comp_eq`).
+(`LinearMap.groupInverse_comp_of_comp_eq`). Conversely, the three identities `f g = g f`,
+`f g f = f` and `g f g = g` characterize the group inverse (`LinearMap.groupInverse_eq_of_commute`),
+and the first two already force range and kernel to be complementary
+(`LinearMap.isCompl_range_ker_of_commute`). This is how a Green operator built by other means is
+recognized as the group inverse of its Laplacian.
 
 This is the algebraic form of the **Green operator** of a Laplacian. On the smooth sections of a
 bundle over a compact manifold, the range and kernel of an elliptic formally self-adjoint Laplacian
@@ -41,6 +45,9 @@ in `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`.
 * `LinearMap.apply_groupInverse_apply`, `LinearMap.groupInverse_apply_apply`:
   `f f^# = f^# f = 1 - Π`.
 * `LinearMap.groupInverse_eq_iff`: the characterization of `f^# x`.
+* `LinearMap.isCompl_range_ker_of_commute`, `LinearMap.groupInverse_eq_of_commute`: a map `g`
+  commuting with `f` with `f g f = f` makes range and kernel complementary, and if moreover
+  `g f g = g`, then `g` is the group inverse of `f`.
 * `LinearMap.groupInverse_add_projection_comp_add_projection`,
   `LinearMap.add_projection_comp_groupInverse_add_projection`: `f + Π` is invertible, with inverse
   `f^# + Π`.
@@ -231,5 +238,41 @@ theorem groupInverse_comp_of_comp_eq {f' : N →ₗ[R] N} (h' : IsCompl (range f
     exact mem_range_self f' _
   · rw [← comp_apply f', hT, comp_apply, apply_groupInverse_apply, map_sub, ← comp_apply T,
       ← projection_comp_of_comp_eq h h' hT, comp_apply]
+
+/-! ### Recognizing the group inverse -/
+
+section Recognition
+
+variable {g : M →ₗ[R] M}
+
+/-- **Range and kernel are complementary** as soon as some `g` commuting with `f` satisfies
+`f g f = f`. -/
+theorem isCompl_range_ker_of_commute (hfg : Commute f g) (hfgf : f ∘ₗ g ∘ₗ f = f) :
+    IsCompl (range f) (ker f) := by
+  have hfgf' (x : M) : f (g (f x)) = f x := LinearMap.congr_fun hfgf x
+  have hgf (x : M) : f (g x) = g (f x) := LinearMap.congr_fun hfg.eq x
+  refine ⟨Submodule.disjoint_def.2 fun y ⟨x, hx⟩ hy ↦ ?_, Submodule.codisjoint_iff_exists_add_eq.2
+    fun z ↦ ⟨f (g z), z - f (g z), mem_range_self f _, ?_, add_sub_cancel _ _⟩⟩
+  · rw [← hx, ← hfgf' x, hgf, hx, mem_ker.1 hy, map_zero]
+  · rw [mem_ker, map_sub, hgf, hfgf', sub_self]
+
+/-- **Uniqueness of the group inverse.** A map `g` commuting with `f` with `f g f = f` and
+`g f g = g` is the group inverse of `f`. -/
+theorem groupInverse_eq_of_commute (hfg : Commute f g) (hfgf : f ∘ₗ g ∘ₗ f = f)
+    (hgfg : g ∘ₗ f ∘ₗ g = g) : f.groupInverse h = g := by
+  have hgf (x : M) : f (g x) = g (f x) := LinearMap.congr_fun hfg.eq x
+  ext x
+  rw [groupInverse_eq_iff]
+  refine ⟨⟨g (g x), ?_⟩, ?_⟩
+  · -- `f (g (g x)) = g (f (g x)) = g x`.
+    exact (hgf _).trans (LinearMap.congr_fun hgfg x)
+  · -- `x - Π x = f y` lies in the range, where `f g` is the identity, and `Π x` in the kernel.
+    obtain ⟨y, hy⟩ := Submodule.sub_projection_mem h.symm x
+    have hp := mem_ker.1 (Submodule.projection_apply_mem h.symm x)
+    conv_lhs => rw [← sub_add_cancel x ((ker f).projection (range f) h.symm x), ← hy]
+    rw [map_add, map_add, hgf ((ker f).projection (range f) h.symm x), hp, map_zero, add_zero]
+    exact (LinearMap.congr_fun hfgf y).trans hy
+
+end Recognition
 
 end LinearMap

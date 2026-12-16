@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
@@ -36,9 +37,15 @@ the `p`-adic absolute values of the values of algebraic Hecke characters.
   `σ`.
 * `RingHom.norm_finiteAdeleRingExtension_le_one_iff`,
   `RingHom.norm_finiteAdeleRingExtension_le_one_of_mem_integralAdeles`,
-  `RingHom.norm_finiteAdeleRingExtension_eq_iff`: its norm is at most `1` exactly when the
+  `RingHom.norm_finiteAdeleRingExtension_eq_iff`,
+  `RingHom.norm_finiteAdeleRingExtension_eq_one_iff`: its norm is at most `1` exactly when the
   component at the prime of `σ` is integral, in particular on the integral finite adeles, and it
   detects the valuation at the prime of `σ`.
+* `RingHom.finiteAdeleRingExtension_comp_algebraMap`: for an extension `E / E'`, the extension of
+  `σ ∘ algebraMap E' E` is the extension of `σ` after the extension map of finite adeles.
+* `RingHom.finiteAdeleRingExtension_comp_ringEquiv`: for a field isomorphism `g : E' ≃+* E`, the
+  extension of `σ ∘ g` to the finite adeles is the extension of `σ` after transporting finite adeles
+  along `TauCeti.GlobalNumberFields.finiteAdeleEquiv E' E g`.
 
 ## References
 
@@ -71,6 +78,13 @@ theorem finiteAdeleRingExtension_apply (x : FiniteAdeleRing (𝓞 E) E) :
     σ.finiteAdeleRingExtension p x = σ.adicCompletionExtension p (x (σ.padicPrime p)) := by
   simp [finiteAdeleRingExtension]
 
+/-- The extension of `σ` to the finite adeles extends `σ` on the diagonal. Not `@[simp]`: `simp`
+already proves it from `finiteAdeleRingExtension_apply`. -/
+theorem finiteAdeleRingExtension_algebraMap (x : E) :
+    σ.finiteAdeleRingExtension p (algebraMap E (FiniteAdeleRing (𝓞 E) E) x) = σ x := by
+  rw [finiteAdeleRingExtension_apply, FiniteAdeleRing.algebraMap_apply,
+    adicCompletionExtension_coe]
+
 /-- The extension of `σ` to the finite adeles is continuous. -/
 theorem continuous_finiteAdeleRingExtension : Continuous (σ.finiteAdeleRingExtension p) :=
   (σ.continuous_adicCompletionExtension p).comp (FiniteAdeleRing.proj E _).continuous
@@ -81,7 +95,37 @@ theorem eq_finiteAdeleRingExtension_of_continuous {f : FiniteAdeleRing (𝓞 E) 
     (hf : Continuous f) (hσ : ∀ x : E, f (algebraMap E (FiniteAdeleRing (𝓞 E) E) x) = σ x) :
     f = σ.finiteAdeleRingExtension p :=
   DFunLike.coe_injective <| (FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E).equalizer hf
-    (σ.continuous_finiteAdeleRingExtension p) (funext fun x ↦ by simp [hσ])
+    (σ.continuous_finiteAdeleRingExtension p)
+    (funext fun x ↦ by simp only [Function.comp_apply, hσ, finiteAdeleRingExtension_algebraMap])
+
+/-- **The adelic extension of an embedding restricted along a field embedding.** For an extension
+`E / E'` of number fields, the extension of `σ ∘ algebraMap E' E` to the finite adeles of `E'` is
+the extension of `σ` after the extension map `𝔸_{E', f} → 𝔸_{E, f}` of finite adeles. -/
+theorem finiteAdeleRingExtension_comp_algebraMap {E' : Type*} [Field E'] [NumberField E']
+    [Algebra E' E] :
+    (σ.comp (algebraMap E' E)).finiteAdeleRingExtension p =
+      (σ.finiteAdeleRingExtension p).comp (finiteAdeleExtension (𝓞 E') E' (𝓞 E) E) := by
+  -- Both sides are continuous ring homomorphisms extending `σ ∘ algebraMap E' E`.
+  refine ((σ.comp (algebraMap E' E)).eq_finiteAdeleRingExtension_of_continuous p ?_
+    fun x ↦ ?_).symm
+  · exact (σ.continuous_finiteAdeleRingExtension p).comp
+      (continuous_finiteAdeleExtension (𝓞 E') E' (𝓞 E) E)
+  · rw [RingHom.comp_apply, finiteAdeleExtension_algebraMap, finiteAdeleRingExtension_algebraMap,
+      RingHom.comp_apply]
+
+/-- **The adelic extension of an embedding precomposed with a field isomorphism.** For a ring
+isomorphism `g : E' ≃+* E`, the extension of `σ ∘ g` to the finite adeles is the extension of `σ`
+after transporting finite adeles along `g`. -/
+theorem finiteAdeleRingExtension_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E']
+    (g : E' ≃+* E) :
+    (σ.comp (g : E' →+* E)).finiteAdeleRingExtension p =
+      (σ.finiteAdeleRingExtension p).comp
+        (TauCeti.GlobalNumberFields.finiteAdeleEquiv E' E g : _ →+* _) := by
+  -- With `g` as the algebra map, transport along `g` is the adelic extension along `E'/E`.
+  let := (g : E' →+* E).toAlgebra
+  rw [TauCeti.GlobalNumberFields.finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension,
+    ← finiteAdeleRingExtension_comp_algebraMap, RingHom.algebraMap_toAlgebra,
+    RingEquiv.toRingHom_eq_coe]
 
 /-- A finite adele has image of norm at most `1` under the extension of `σ` exactly when its
 component at the prime of `σ` is integral. -/
@@ -132,5 +176,11 @@ theorem norm_finiteAdeleRingExtension_eq_iff (x y : FiniteAdeleRing (𝓞 E) E) 
       Valued.v (x (σ.padicPrime p)) = Valued.v (y (σ.padicPrime p)) := by
   rw [finiteAdeleRingExtension_apply, finiteAdeleRingExtension_apply,
     norm_adicCompletionExtension_eq_iff]
+
+/-- A finite adele has image of norm `1` under the extension of `σ` exactly when its component at
+the prime of `σ` has valuation `1`. -/
+theorem norm_finiteAdeleRingExtension_eq_one_iff (x : FiniteAdeleRing (𝓞 E) E) :
+    ‖σ.finiteAdeleRingExtension p x‖ = 1 ↔ Valued.v (x (σ.padicPrime p)) = 1 := by
+  simpa using σ.norm_finiteAdeleRingExtension_eq_iff p x 1
 
 end RingHom

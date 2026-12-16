@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.WeightedCircle.Slice
+public import TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
 
 /-!
