@@ -18,9 +18,9 @@ Its counital maps are computed componentwise.
 Taking every factor to be the bialgebra `R` gives the algebra `n → R` of functions on a finite
 type. It is the algebra of the discrete groupoid with object set `n`, whose only morphisms are
 identities: its unit is the sum of the identities and `Δ(1) = ∑ i, eᵢ ⊗ eᵢ`, which differs from
-`1 ⊗ 1` as soon as `n` has two elements (`Pi.comul_one_ne_one`). So for such `n` this
-comultiplication does not make `n → R` a bialgebra. Both counital maps of `n → R` are the
-identity.
+`1 ⊗ 1` as soon as `n` has two elements and `R` is nontrivial (`Pi.comul_one_ne_one`). So for
+such `n` and `R` this comultiplication does not make `n → R` a bialgebra. Both counital maps of
+`n → R` are the identity.
 
 ## Main results
 

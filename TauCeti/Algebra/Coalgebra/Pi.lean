@@ -23,7 +23,8 @@ every `A i` is moreover an algebra, it computes componentwise the products in
 
 For the algebra `n → R` of functions on a finite type, with indicator functions `eᵢ`, this gives
 `Δ f = ∑ i, eᵢ ⊗ f i eᵢ`. Multiplication after comultiplication is then the identity, and
-`Δ(1) = ∑ i, eᵢ ⊗ eᵢ` differs from `1 ⊗ 1` as soon as `n` has two elements.
+`Δ(1) = ∑ i, eᵢ ⊗ eᵢ` differs from `1 ⊗ 1` as soon as `n` has two elements and `R` is
+nontrivial.
 
 ## Main results
 
