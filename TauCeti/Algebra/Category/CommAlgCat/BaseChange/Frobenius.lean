@@ -60,7 +60,8 @@ private def frobeniusToRestrict (B : CommAlgCat.{v} A) :
       map_add' := fun x y ↦ TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero
         Fact.out (by simp [← map_natCast (algebraMap A B) p, CharP.cast_eq_zero]) }
   have h (a : A) : F (@algebraMap A B _ _ B.algebra a) = @algebraMap A C _ _ C.algebra a :=
-    (map_pow (algebraMap A B) a p).symm
+    (map_pow (algebraMap A B) a p).symm.trans
+      (algebraMap_restrictScalarsObj (frobenius A p) B a).symm
   exact @ofHom A _ B C _ B.algebra _ C.algebra
     (@AlgHom.mk A B C _ _ _ B.algebra C.algebra F h fun a b ↦ by
       rw [@Algebra.smul_def A B _ _ B.algebra, @Algebra.smul_def A C _ _ C.algebra]

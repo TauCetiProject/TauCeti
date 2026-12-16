@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Tor
-public import TauCeti.Algebra.Category.CommAlgCat.Frobenius
+public import TauCeti.Algebra.Category.CommAlgCat.BaseChange.Frobenius
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Homology
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
@@ -32,14 +32,14 @@ open CategoryTheory Opposite SimplicialObject.Augmented
 
 universe u v
 
-namespace TauCeti.DerivedDeRham
+namespace CommAlgCat
 
 variable (A : Type u) [CommRing A] (p : ℕ) [Fact p.Prime] [CharP A p]
 
 /-- The simplicial model of derived base change along Frobenius, augmented to the ordinary
 Frobenius twist. This is obtained by applying ordinary base change to the standard polynomial
 resolution before passing to homotopy. -/
-noncomputable abbrev frobeniusTwist :
+noncomputable abbrev derivedFrobeniusTwist :
     CommAlgCat.{max u v} A ⥤ SimplicialObject.Augmented (CommAlgCat.{max u v} A) :=
   CommAlgCat.polynomialAugmentedResolution A ⋙
     (whiskering _ _).obj (CommAlgCat.frobeniusTwist A p)
@@ -73,20 +73,20 @@ def frobeniusTwistPolynomialIso (B : CommAlgCat.{max u v} A) (n : ℕ) :
 
 /-- Relative Frobenius from the twisted resolution to the original resolution, compatible
 with their augmentations and natural in the resolved algebra. -/
-def relativeFrobenius :
-    frobeniusTwist.{u, v} A p ⟶ CommAlgCat.polynomialAugmentedResolution A :=
+def derivedRelativeFrobenius :
+    derivedFrobeniusTwist.{u, v} A p ⟶ CommAlgCat.polynomialAugmentedResolution A :=
   Functor.whiskerLeft _ ((whiskering _ _).map (CommAlgCat.relativeFrobeniusNatTrans A p))
 
 /-- On every simplicial level, the comparison is relative Frobenius of that term. -/
-@[simp] theorem relativeFrobenius_app_left_app (B : CommAlgCat.{max u v} A)
+@[simp] theorem derivedRelativeFrobenius_app_left_app (B : CommAlgCat.{max u v} A)
     (n : SimplexCategoryᵒᵖ) :
-    ((relativeFrobenius A p).app B).left.app n =
+    ((derivedRelativeFrobenius A p).app B).left.app n =
       (((CommAlgCat.polynomialSimplicialResolution A).obj B).obj n).relativeFrobenius p :=
   CommAlgCat.relativeFrobeniusNatTrans_app A p _
 
 /-- On augmentation targets the comparison is the ordinary relative Frobenius. -/
-@[simp] theorem relativeFrobenius_app_right (B : CommAlgCat.{max u v} A) :
-    ((relativeFrobenius A p).app B).right = B.relativeFrobenius p :=
+@[simp] theorem derivedRelativeFrobenius_app_right (B : CommAlgCat.{max u v} A) :
+    ((derivedRelativeFrobenius A p).app B).right = B.relativeFrobenius p :=
   CommAlgCat.relativeFrobeniusNatTrans_app A p B
 
 open AlgebraicTopology Limits MonoidalCategory HomologicalComplex
@@ -99,7 +99,7 @@ local notation "U" => (forget₂ (CommAlgCat A) (AlgCat A) ⋙ forget₂ (AlgCat
 over the new base. -/
 noncomputable abbrev frobeniusTwistModule (B : CommAlgCat.{u} A) :
     SimplicialObject.Augmented (ModuleCat.{u} A) :=
-  ((whiskering _ _).obj U).obj ((frobeniusTwist A p).obj B)
+  ((whiskering _ _).obj U).obj ((derivedFrobeniusTwist A p).obj B)
 
 /-- The alternating face map complex of the derived twist, augmented to the ordinary
 twist placed in degree zero. -/
@@ -149,7 +149,12 @@ private theorem frobeniusTwistComplexIso_hom_comp_augmentation_f_zero
       (ChainComplex.single₀ _).map (frobeniusTwistModuleIso p B).hom).f 0 =
         (F).map (B.polynomialModuleResolution.π.f 0) := by
   rw [CommAlgCat.polynomialModuleResolution_π]
-  rfl
+  rw [comp_f, comp_f, ChainComplex.single₀_map_f_zero, frobeniusTwistComplexIso, Iso.app_hom,
+    alternatingFaceMapComplexCompMapHomologicalComplexIso_hom_app_f, frobeniusTwistAugmentation,
+    AlternatingFaceMapComplex.ε_app_f_zero, AlternatingFaceMapComplex.ε_app_f_zero,
+    frobeniusTwistModuleIso, Iso.refl_hom]
+  -- Both augmentations tensor the polynomial counit with the identity on the new base.
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
 /-- The augmentation to the ordinary twist induces an isomorphism in degree zero. -/
 theorem quasiIsoAt_zero_frobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
@@ -201,4 +206,4 @@ theorem quasiIso_frobeniusTwistAugmentation_iff (B : CommAlgCat.{u} A) :
       rw [(G).map_id, (G).map_zero]
       exact ((h n).of_iso (frobeniusTwistHomologyIsoTor p B (n + 1))).eq_of_src _ _
 
-end TauCeti.DerivedDeRham
+end CommAlgCat

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.Algebra.Category.CommAlgCat.Frobenius
+public import TauCeti.Algebra.Category.CommAlgCat.BaseChange.Frobenius
 public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.RingTheory.Derivation.Basic
 
