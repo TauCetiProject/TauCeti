@@ -39,8 +39,8 @@ exponent linearly to `1/2 - σ`.
 ## Main results
 
 * `TauCeti.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le`: Rademacher's inequality above.
-* `TauCeti.norm_Gammaℝ_one_sub_div_Gammaℝ_le`, `TauCeti.norm_Gammaℂ_one_sub_div_Gammaℂ_le`: its
-  forms for the archimedean factors `Γℝ` and `Γℂ`.
+* `TauCeti.norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le`,
+  `TauCeti.norm_Gammaℂ_one_sub_div_Gammaℂ_le`: its forms for the archimedean factors `Γℝ` and `Γℂ`.
 * `TauCeti.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_one_half`,
   `TauCeti.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_neg_one_half`: the values
   on the two edges, which show that the bound is attained for `a ∈ {0, 1}`.
@@ -253,7 +253,7 @@ theorem norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le {s : ℂ} {a : �
 /-- Rademacher's gamma quotient bound for Deligne's real archimedean factor: for real
 `0 ≤ a ≤ 1` and `-1/2 ≤ Re s ≤ 1/2`,
 `|Γℝ(1 - s + a) / Γℝ(s + a)| ≤ (|1 + s| / (2π)) ^ (1/2 - Re s)`. -/
-theorem norm_Gammaℝ_one_sub_div_Gammaℝ_le {s : ℂ} {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
+theorem norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le {s : ℂ} {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
     (hσ₁ : -1 / 2 ≤ s.re) (hσ₂ : s.re ≤ 1 / 2) :
     ‖Gammaℝ (1 - s + a) / Gammaℝ (s + a)‖ ≤ (‖1 + s‖ / (2 * π)) ^ (1 / 2 - s.re) := by
   -- The powers of `π` contribute `π ^ (Re s - 1/2)`.
@@ -278,8 +278,8 @@ theorem norm_Gammaℝ_one_sub_div_Gammaℝ_le {s : ℂ} {a : ℝ} (ha₀ : 0 ≤
 `-1/2 ≤ Re s ≤ 1/2`, `|Γℂ(1 - s) / Γℂ(s)| ≤ (|1 + s| / (2π)) ^ (1 - 2 Re s)`. -/
 theorem norm_Gammaℂ_one_sub_div_Gammaℂ_le {s : ℂ} (hσ₁ : -1 / 2 ≤ s.re) (hσ₂ : s.re ≤ 1 / 2) :
     ‖Gammaℂ (1 - s) / Gammaℂ s‖ ≤ (‖1 + s‖ / (2 * π)) ^ (1 - 2 * s.re) := by
-  have h₀ := norm_Gammaℝ_one_sub_div_Gammaℝ_le le_rfl zero_le_one hσ₁ hσ₂
-  have h₁ := norm_Gammaℝ_one_sub_div_Gammaℝ_le zero_le_one le_rfl hσ₁ hσ₂
+  have h₀ := norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le le_rfl zero_le_one hσ₁ hσ₂
+  have h₁ := norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le zero_le_one le_rfl hσ₁ hσ₂
   push_cast at h₀ h₁
   simp only [add_zero] at h₀
   have hpos : 0 < ‖1 + s‖ / (2 * π) :=
