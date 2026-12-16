@@ -19,8 +19,8 @@ vanishes in the field, `J / n` is the zero matrix, as `0⁻¹ = 0`.
 
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
-* `Matrix.isIdempotentElem_inv_card_smul_allOnes`: `J / n` is idempotent.
-* `Matrix.trace_inv_card_smul_allOnes`: `J / n` has trace one when `n` is invertible.
+* `Matrix.isIdempotentElem_inv_card_smul_of_one`: `J / n` is idempotent.
+* `Matrix.trace_inv_card_smul_of_one`: `J / n` has trace one when `n` is invertible.
 -/
 
 public section
@@ -38,7 +38,7 @@ theorem of_one_mul_of_one {l m n R : Type*} [Fintype m] [NonAssocSemiring R] :
 variable {ι K : Type*} [Fintype ι] [Field K]
 
 /-- The averaging matrix `J / n` is idempotent. When `n` vanishes in `K` it is `0`, as `0⁻¹ = 0`. -/
-theorem isIdempotentElem_inv_card_smul_allOnes :
+theorem isIdempotentElem_inv_card_smul_of_one :
     IsIdempotentElem ((Fintype.card ι : K)⁻¹ • of fun _ _ => (1 : K) : Matrix ι ι K) := by
   by_cases hι : (Fintype.card ι : K) = 0
   · simp [hι, IsIdempotentElem]
@@ -46,7 +46,7 @@ theorem isIdempotentElem_inv_card_smul_allOnes :
   simp [smul_smul, hι]
 
 /-- The averaging matrix `J / n` has trace one when the number `n` of indices is invertible. -/
-theorem trace_inv_card_smul_allOnes (hι : (Fintype.card ι : K) ≠ 0) :
+theorem trace_inv_card_smul_of_one (hι : (Fintype.card ι : K) ≠ 0) :
     ((Fintype.card ι : K)⁻¹ • of fun _ _ => (1 : K) : Matrix ι ι K).trace = 1 := by
   simp [trace, hι]
 

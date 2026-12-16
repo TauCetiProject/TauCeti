@@ -133,7 +133,7 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
 /-- The multiplicity of the idempotent `E 0 = J / |X|` is `1`. -/
 theorem trace_apply_zero (hE : IsPrimitiveIdempotents rel E) : (E 0).trace = 1 := by
   have : Nonempty X := not_isEmpty_iff.1 fun _ ↦ hE.ne_zero 0 (Subsingleton.elim _ _)
-  rw [hE.apply_zero, trace_inv_card_smul_allOnes (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+  rw [hE.apply_zero, trace_inv_card_smul_of_one (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
 
 /-- The multiplicities `tr E_i` of the primitive idempotents add up to `|X|`. -/
 theorem sum_trace (hE : IsPrimitiveIdempotents rel E) :
@@ -238,7 +238,7 @@ theorem exists_isPrimitiveIdempotents (h : IsAssocScheme rel) :
     (h.mem_bmSubalgebra).2 (Submodule.smul_mem _ _ (matrixOf_mem_bmAlgebra rel fun _ ↦ 1))⟩
   have hJ₀ : IsPrimitiveIdempotent J₀ :=
     IsPrimitiveIdempotent.of_map h.bmSubalgebra.val Subtype.val_injective
-      isPrimitiveIdempotent_inv_card_smul_allOnes
+      isPrimitiveIdempotent_inv_card_smul_of_one
   obtain ⟨i₀, hi₀, -⟩ := he.existsUnique_eq_of_isPrimitiveIdempotent hep hJ₀
   -- Reindex so that `J / |X|` comes first.
   let σ := Equiv.swap 0 i₀
