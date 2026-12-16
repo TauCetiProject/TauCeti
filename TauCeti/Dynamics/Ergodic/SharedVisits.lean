@@ -33,12 +33,12 @@ variable {X : Type*} {T : X → X} {A : Set X}
 namespace TauCeti
 
 /-- The points that spend too much time outside `A` in some initial interval. -/
-def infrequentVisits (T : X → X) (a : ℝ) (A : Set X) : Set X :=
+def maximalMissSet (T : X → X) (a : ℝ) (A : Set X) : Set X :=
   {x | (a : EReal) < birkhoffAverageSup T (Aᶜ.indicator (fun _ ↦ (1 : ℝ))) x}
 
 /-- The exceptional set is a strict superlevel set of the maximal average. -/
-theorem infrequentVisits_def (T : X → X) (a : ℝ) (A : Set X) :
-    infrequentVisits T a A =
+theorem maximalMissSet_def (T : X → X) (a : ℝ) (A : Set X) :
+    maximalMissSet T a A =
       {x | (a : EReal) < birkhoffAverageSup T (Aᶜ.indicator (fun _ ↦ (1 : ℝ))) x} :=
   (rfl)
 
@@ -46,31 +46,31 @@ variable {a : ℝ}
 
 /-- Membership means that some initial interval exceeds the threshold for visits outside `A`. -/
 @[simp]
-theorem mem_infrequentVisits_iff {x : X} :
-    x ∈ infrequentVisits T a A ↔
+theorem mem_maximalMissSet_iff {x : X} :
+    x ∈ maximalMissSet T a A ↔
       ∃ n, a < birkhoffAverage ℝ T (Aᶜ.indicator (fun _ ↦ (1 : ℝ))) n x := by
-  simp only [infrequentVisits_def, mem_ofPred_eq, birkhoffAverageSup, lt_iSup_iff,
+  simp only [maximalMissSet_def, mem_ofPred_eq, birkhoffAverageSup, lt_iSup_iff,
     EReal.coe_lt_coe_iff]
 
 /-- Every initial interval satisfies the bound outside the exceptional set. -/
-theorem birkhoffAverage_compl_le_of_notMem_infrequentVisits
-    {x : X} (hx : x ∉ infrequentVisits T a A) (n : ℕ) :
+theorem birkhoffAverage_compl_le_of_notMem_maximalMissSet
+    {x : X} (hx : x ∉ maximalMissSet T a A) (n : ℕ) :
     birkhoffAverage ℝ T (Aᶜ.indicator (fun _ ↦ (1 : ℝ))) n x ≤ a :=
-  le_of_not_gt fun h ↦ hx (mem_infrequentVisits_iff.mpr ⟨n, h⟩)
+  le_of_not_gt fun h ↦ hx (mem_maximalMissSet_iff.mpr ⟨n, h⟩)
 
 /-- Enlarging the test set shrinks the exceptional set. -/
-theorem infrequentVisits_antitone (T : X → X) (a : ℝ) : Antitone (infrequentVisits T a) := by
+theorem maximalMissSet_antitone (T : X → X) (a : ℝ) : Antitone (maximalMissSet T a) := by
   intro B C h x hx
-  obtain ⟨n, hn⟩ := mem_infrequentVisits_iff.mp hx
-  refine mem_infrequentVisits_iff.mpr ⟨n, hn.trans_le ?_⟩
+  obtain ⟨n, hn⟩ := mem_maximalMissSet_iff.mp hx
+  refine mem_maximalMissSet_iff.mpr ⟨n, hn.trans_le ?_⟩
   simp only [birkhoffAverage, birkhoffSum, smul_eq_mul]
   refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ ?_) (by positivity)
   exact indicator_le_indicator_apply_of_subset (compl_subset_compl.mpr h) zero_le_one
 
 /-- Two points with small maximal averages of the complement return together. -/
-theorem frequently_iterate_mem_and_mem_of_notMem_infrequentVisits
+theorem frequently_iterate_mem_and_mem_of_notMem_maximalMissSet
     (ha : a < 1 / 2) {x y : X}
-    (hx : x ∉ infrequentVisits T a A) (hy : y ∉ infrequentVisits T a A) :
+    (hx : x ∉ maximalMissSet T a A) (hy : y ∉ maximalMissSet T a A) :
     ∃ᶠ n in atTop, T^[n] x ∈ A ∧ T^[n] y ∈ A := by
   classical
   let f := Aᶜ.indicator (fun _ ↦ (1 : ℝ))
@@ -90,17 +90,17 @@ theorem frequently_iterate_mem_and_mem_of_notMem_infrequentVisits
     (Finset.sum_le_sum (s := Finset.range n) fun i _ ↦ hl i) (inv_nonneg.mpr (Nat.cast_nonneg n))
   simp only [Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_range, Finset.sum_add_distrib,
     mul_add, inv_mul_cancel₀ hnR.ne'] at hs
-  have hm (z : X) (hz : z ∉ infrequentVisits T a A) :
+  have hm (z : X) (hz : z ∉ maximalMissSet T a A) :
       (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f (T^[i] z) ≤ a := by
     simpa only [f, birkhoffAverage, birkhoffSum, smul_eq_mul] using
-      birkhoffAverage_compl_le_of_notMem_infrequentVisits hz n
+      birkhoffAverage_compl_le_of_notMem_maximalMissSet hz n
   linarith [hm x hx, hm y hy]
 
 /-- Every exceptional orbit leaves the test set when the threshold is nonnegative. -/
-theorem exists_iterate_notMem_of_mem_infrequentVisits (ha : 0 ≤ a) {x : X}
-    (hx : x ∈ infrequentVisits T a A) : ∃ i : ℕ, T^[i] x ∉ A := by
+theorem exists_iterate_notMem_of_mem_maximalMissSet (ha : 0 ≤ a) {x : X}
+    (hx : x ∈ maximalMissSet T a A) : ∃ i : ℕ, T^[i] x ∉ A := by
   by_contra! h
-  obtain ⟨n, hn⟩ := mem_infrequentVisits_iff.mp hx
+  obtain ⟨n, hn⟩ := mem_maximalMissSet_iff.mp hx
   exact ha.not_gt (by simpa [birkhoffAverage, birkhoffSum, h] using hn)
 
 end TauCeti
@@ -112,17 +112,17 @@ variable {a : ℝ} [MeasurableSpace X] {μ : Measure X}
 namespace MeasureTheory.MeasurePreserving
 
 -- Localize the constant threshold to keep both observables integrable.
-private theorem measure_infrequentVisits_inter_le (ht : MeasurePreserving T μ μ)
+private theorem measure_maximalMissSet_inter_le (ht : MeasurePreserving T μ μ)
     (ha₀ : 0 < a) (ha : MeasurableSet Aᶜ) (ha' : μ Aᶜ ≠ ∞) {B : Set X} (hb : MeasurableSet B)
-    (hb' : μ B ≠ ∞) : μ (infrequentVisits T a A ∩ B) ≤ μ Aᶜ / ENNReal.ofReal a := by
+    (hb' : μ B ≠ ∞) : μ (maximalMissSet T a A ∩ B) ≤ μ Aᶜ / ENNReal.ofReal a := by
   let f := Aᶜ.indicator (fun _ ↦ (1 : ℝ))
   let b := B.indicator (fun _ ↦ (a : ℝ))
   let E := {x | 0 < birkhoffSumSup T (f - b) x}
   have hi : Integrable f μ := (integrable_indicator_iff ha).mpr (integrableOn_const ha')
   have hj : Integrable b μ := (integrable_indicator_iff hb).mpr (integrableOn_const hb')
-  have hsub : infrequentVisits T a A ⊆ E := by
+  have hsub : maximalMissSet T a A ⊆ E := by
     intro x hx
-    rw [infrequentVisits_def, mem_ofPred_eq,
+    rw [maximalMissSet_def, mem_ofPred_eq,
       lt_birkhoffAverageSup_iff_lt_birkhoffSumSup ha₀.le] at hx
     refine hx.trans_le (iSup_mono fun n ↦ EReal.coe_le_coe_iff.mpr ?_)
     refine Finset.sum_le_sum fun i _ ↦ sub_le_sub_left ?_ _
@@ -141,32 +141,32 @@ private theorem measure_infrequentVisits_inter_le (ht : MeasurePreserving T μ �
 
 -- Every exceptional orbit meets the complement. Finite unions of its preimages
 -- give a countable cover by sets of finite measure.
-private theorem measure_infrequentVisits_le_of_measurable (ht : MeasurePreserving T μ μ)
+private theorem measure_maximalMissSet_le_of_measurable (ht : MeasurePreserving T μ μ)
     (ha₀ : 0 < a) (ha : MeasurableSet Aᶜ) (ha' : μ Aᶜ ≠ ∞) :
-    μ (infrequentVisits T a A) ≤ μ Aᶜ / ENNReal.ofReal a := by
+    μ (maximalMissSet T a A) ≤ μ Aᶜ / ENNReal.ofReal a := by
   let S (i : ℕ) := T^[i] ⁻¹' Aᶜ
-  have hsub : infrequentVisits T a A ⊆ ⋃ n, infrequentVisits T a A ∩ accumulate S n := by
+  have hsub : maximalMissSet T a A ⊆ ⋃ n, maximalMissSet T a A ∩ accumulate S n := by
     intro x hx
-    obtain ⟨i, hi⟩ := TauCeti.exists_iterate_notMem_of_mem_infrequentVisits ha₀.le hx
+    obtain ⟨i, hi⟩ := TauCeti.exists_iterate_notMem_of_mem_maximalMissSet ha₀.le hx
     exact mem_iUnion.mpr ⟨i, hx, subset_accumulate hi⟩
-  have hm : Monotone (fun n ↦ infrequentVisits T a A ∩ accumulate S n) :=
+  have hm : Monotone (fun n ↦ maximalMissSet T a A ∩ accumulate S n) :=
     fun _ _ h ↦ inter_subset_inter_right _ (monotone_accumulate h)
   refine (measure_mono hsub).trans ?_
   rw [hm.measure_iUnion]
-  refine iSup_le fun n ↦ ht.measure_infrequentVisits_inter_le ha₀ ha ha' ?_ ?_
+  refine iSup_le fun n ↦ ht.measure_maximalMissSet_inter_le ha₀ ha ha' ?_ ?_
   · exact MeasurableSet.iUnion fun i ↦ MeasurableSet.iUnion fun _ ↦ (ht.iterate i).measurable ha
   · refine (measure_biUnion_lt_top (finite_Iic n) (f := S) fun i _ ↦ ?_).ne
     exact ((ht.iterate i).measure_preimage_le _).trans_lt ha'.lt_top
 
 /-- The exceptional mass is at most the missing mass divided by the nonnegative threshold. -/
-theorem measure_infrequentVisits_le (ht : MeasurePreserving T μ μ) (ha₀ : 0 ≤ a) :
-    μ (infrequentVisits T a A) ≤ μ Aᶜ / ENNReal.ofReal a := by
+theorem measure_maximalMissSet_le (ht : MeasurePreserving T μ μ) (ha₀ : 0 ≤ a) :
+    μ (maximalMissSet T a A) ≤ μ Aᶜ / ENNReal.ofReal a := by
   rcases ha₀.eq_or_lt with he | ha₀
   · subst a
     by_cases hz : μ Aᶜ = 0
-    · have hsub : infrequentVisits T 0 A ⊆ ⋃ i : ℕ, T^[i] ⁻¹' Aᶜ := by
+    · have hsub : maximalMissSet T 0 A ⊆ ⋃ i : ℕ, T^[i] ⁻¹' Aᶜ := by
         intro x hx
-        exact mem_iUnion.mpr (exists_iterate_notMem_of_mem_infrequentVisits le_rfl hx)
+        exact mem_iUnion.mpr (exists_iterate_notMem_of_mem_maximalMissSet le_rfl hx)
       have hnull : μ (⋃ i : ℕ, T^[i] ⁻¹' Aᶜ) = 0 :=
         measure_iUnion_null fun i ↦
           le_bot_iff.mp (((ht.iterate i).measure_preimage_le _).trans_eq hz)
@@ -177,10 +177,10 @@ theorem measure_infrequentVisits_le (ht : MeasurePreserving T μ μ) (ha₀ : 0 
     exact le_top
   let B := (toMeasurable μ Aᶜ)ᶜ
   have hB : B ⊆ A := compl_subset_comm.mpr (subset_toMeasurable μ _)
-  refine (measure_mono (infrequentVisits_antitone T a hB)).trans ?_
+  refine (measure_mono (maximalMissSet_antitone T a hB)).trans ?_
   have hm : MeasurableSet Bᶜ := by simp [B, measurableSet_toMeasurable]
   have he : μ Bᶜ = μ Aᶜ := by simp [B]
-  exact (ht.measure_infrequentVisits_le_of_measurable ha₀ hm (he.trans_ne ha)).trans_eq
+  exact (ht.measure_maximalMissSet_le_of_measurable ha₀ hm (he.trans_ne ha)).trans_eq
     (congrArg (· / ENNReal.ofReal a) he)
 
 /-- A summable sequence of missing masses gives simultaneous visits on a conull set. -/
@@ -188,17 +188,17 @@ theorem exists_conull_eventually_frequently_iterate_mem_and_mem (ht : MeasurePre
     {M : ℕ → Set X} (hs : (∑' k, μ (M k)ᶜ) ≠ ∞) :
     ∃ Z : Set X, (∀ᵐ x ∂μ, x ∈ Z) ∧ ∀ x ∈ Z, ∀ y ∈ Z, ∀ᶠ k in atTop,
       ∃ᶠ n in atTop, T^[n] x ∈ M k ∧ T^[n] y ∈ M k := by
-  have hsum : (∑' k, μ (infrequentVisits T (1 / 4) (M k))) ≠ ∞ := by
+  have hsum : (∑' k, μ (maximalMissSet T (1 / 4) (M k))) ≠ ∞ := by
     have ha : (0 : ℝ) < 1 / 4 := by norm_num
     refine ne_of_lt ((tsum_le_tsum (g := fun k ↦ μ (M k)ᶜ / ENNReal.ofReal (1 / 4))
-      fun _ ↦ ht.measure_infrequentVisits_le ha.le).trans_lt ?_)
+      fun _ ↦ ht.measure_maximalMissSet_le ha.le).trans_lt ?_)
     simp_rw [div_eq_mul_inv]
     rw [ENNReal.tsum_mul_right]
     exact ENNReal.mul_lt_top hs.lt_top
       (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr ha).ne').lt_top
-  refine ⟨{x | ∀ᶠ k in atTop, x ∉ infrequentVisits T (1 / 4) (M k)}, ae_eventually_notMem hsum, ?_⟩
+  refine ⟨{x | ∀ᶠ k in atTop, x ∉ maximalMissSet T (1 / 4) (M k)}, ae_eventually_notMem hsum, ?_⟩
   intro x hx y hy
   exact (Filter.Eventually.and hx hy).mono fun _ h ↦
-    frequently_iterate_mem_and_mem_of_notMem_infrequentVisits (by norm_num) h.1 h.2
+    frequently_iterate_mem_and_mem_of_notMem_maximalMissSet (by norm_num) h.1 h.2
 
 end MeasureTheory.MeasurePreserving
