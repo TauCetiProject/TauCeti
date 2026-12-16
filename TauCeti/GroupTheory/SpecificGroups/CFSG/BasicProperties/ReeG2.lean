@@ -19,6 +19,11 @@ Ree family, which `TauCeti.ReeG2LieIndex.isSimpleGroup_group` proves simple and
 This file reads those results on the dispatcher, for every parameter `m` the validity predicate
 retains.
 
+The file follows its counterpart for the Suzuki family,
+`TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Suzuki`, whose theorem
+`TauCeti.ValidLieTypeIndex.isSimpleGroup_suzuki` reads the simplicity of the Suzuki candidate
+group on the dispatcher in the same way.
+
 ## Main results
 
 * `TauCeti.ValidLieTypeIndex.isSimpleGroup_reeG2`: the group attached to every valid Ree index of

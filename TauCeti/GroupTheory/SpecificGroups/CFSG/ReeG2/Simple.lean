@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.NormalClosure
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.TitsSystem
-import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.DoubleCoset.Generation
 
 /-!
@@ -27,16 +26,21 @@ is `H` itself, and that it has order `q³ (q³ + 1) (q - 1)`.
 * These are the two hypotheses of Tits's simplicity criterion for the split Tits system
   `(B, N, U)` of `TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.TitsSystem`, so the candidate
   group is simple.
-* The intersection `Z` of the conjugates of `B` is trivial. It normalizes `U` and meets it
-  trivially, so it centralizes the conjugates of `U`, hence `H`. An element of `Z` lies in `B`
-  and in `n B n⁻¹`, so it is a torus element `h(t)`; as it commutes with `u(0, 0, 1)`, whose
-  conjugate by `h(t)` is `u(0, 0, t)`, it is trivial.
-* By Tits's theorem on the normal subgroups of a group with a Tits system, the centre of `H` lies
-  in `Z` or is `H`, and a perfect group which is its own centre is trivial. So `H` has trivial
-  centre, and a perfect group with trivial centre is its own derived subgroup modulo the centre
-  of that derived subgroup.
+* The centre of `H` is the intersection `Z` of the conjugates of `B`, as for every perfect group
+  with a split Tits system with irreducible Weyl group in which the conjugates of `U` generate
+  and `Z` meets `U` trivially
+  (`TauCeti.SplitTitsSystem.center_eq_normalCore_of_normalClosure_eq_top`).
+* An element of `Z` lies in `B` and in `n B n⁻¹`, so it is a torus element `h(t)`; as it is
+  central, it commutes with `u(0, 0, 1)`, whose conjugate by `h(t)` is `u(0, 0, t)`, so it is
+  trivial. So `Z` and the centre of `H` are trivial, and a perfect group with trivial centre is
+  its own derived subgroup modulo the centre of that derived subgroup.
 
 The hypothesis `1 ≤ m` is part of the validity of a Ree index; the group `²G₂(3)` is not perfect.
+
+The comparison of the candidate group with the group of Steinberg fixed points
+(`TauCeti.ReeG2LieIndex.groupEquivFixedPoints` and its two evaluation lemmas) follows the
+construction for the Suzuki family, `TauCeti.SuzukiLieIndex.groupEquivFixedPoints` in
+`TauCeti.GroupTheory.SpecificGroups.CFSG.Suzuki.Candidate`.
 
 ## Main definitions
 
@@ -119,40 +123,40 @@ theorem isSimpleGroup_group : IsSimpleGroup d.Group := by
 
 /-! ### The intersection of the conjugates of the Borel subgroup, and the centre -/
 
+/-- The centre of the Ree fixed-point group is the intersection of the conjugates of the Borel
+subgroup, by the general identity for a perfect group with a split Tits system in which the
+conjugates of the unipotent subgroup generate. Both subgroups are trivial, by
+`TauCeti.ReeG2LieIndex.normalCore_fixedBorelSubgroup_eq_bot` and
+`TauCeti.ReeG2LieIndex.center_fixedPoints_eq_bot`. -/
+private theorem center_fixedPoints_eq_normalCore_fixedBorelSubgroup :
+    Subgroup.center d.FixedPoints = d.fixedBorelSubgroup.normalCore := by
+  rw [← titsSystem_subgroupB, ← splitTitsSystem_toTitsSystem]
+  exact d.splitTitsSystem.center_eq_normalCore_of_normalClosure_eq_top
+    (by rw [splitTitsSystem_toTitsSystem]; exact d.isIrreducible_titsSystem)
+    (by
+      rw [splitTitsSystem_toTitsSystem, titsSystem_subgroupB, splitTitsSystem_subgroupU]
+      exact d.normalCore_fixedBorelSubgroup_inf_fixedUnipotentSubgroup)
+    (by rw [splitTitsSystem_subgroupU]; exact d.normalClosure_fixedUnipotentSubgroup_eq_top)
+
 /-- **The conjugates of the Borel subgroup of the Ree fixed-point group intersect trivially.** -/
 @[simp]
 theorem normalCore_fixedBorelSubgroup_eq_bot : d.fixedBorelSubgroup.normalCore = ⊥ := by
-  -- The normal core normalizes the unipotent subgroup and meets it trivially, so it centralizes
-  -- the conjugates of the unipotent subgroup, which generate the group.
-  have hcenter := le_centralizer_normalClosure_of_le_normalizer_of_inf_eq_bot
-    (d.fixedBorelSubgroup.normalCore_le.trans
-      d.fixedBorelSubgroup_le_normalizer_fixedUnipotentSubgroup)
-    d.normalCore_fixedBorelSubgroup_inf_fixedUnipotentSubgroup
-  rw [normalClosure_fixedUnipotentSubgroup_eq_top, Subgroup.coe_top, Subgroup.centralizer_univ]
-    at hcenter
   refine eq_bot_iff.mpr fun g hg ↦ ?_
   -- An element of the normal core lies in `B` and in `n B n⁻¹`, so it is a torus element `h(t)`.
   obtain ⟨t, rfl⟩ := (d.fixedWeylRepresentative_conj_mem_fixedBorelSubgroup_iff
     (d.fixedBorelSubgroup.normalCore_le hg)).mp
       (d.fixedBorelSubgroup.normalCore_le
         (d.fixedBorelSubgroup.normalCore_normal.conj_mem _ hg _))
-  -- It commutes with `u(0, 0, 1)`, whose conjugate by `h(t)` is `u(0, 0, t)`.
-  have h := eq_mul_inv_of_mul_eq
-    (Subgroup.mem_center_iff.mp (hcenter hg) (d.fixedUnipotent 0 0 1))
+  -- It is central, so it commutes with `u(0, 0, 1)`, whose conjugate by `h(t)` is `u(0, 0, t)`.
+  have h := eq_mul_inv_of_mul_eq (Subgroup.mem_center_iff.mp
+    (d.center_fixedPoints_eq_normalCore_fixedBorelSubgroup.ge hg) (d.fixedUnipotent 0 0 1))
   rw [fixedTorus_conj_fixedUnipotent, fixedUnipotent_inj, mul_one] at h
   rw [Subgroup.mem_bot, Units.val_eq_one.mp h.2.2.symm, map_one]
 
 /-- **The Ree fixed-point group has trivial centre.** -/
 @[simp]
 theorem center_fixedPoints_eq_bot : Subgroup.center d.FixedPoints = ⊥ := by
-  rcases d.titsSystem.le_normalCore_or_eq_top_of_normal d.isIrreducible_titsSystem
-    (by rw [titsSystem_subgroupB]; exact d.fixedBorelSubgroup_le_normalizer_fixedUnipotentSubgroup)
-    d.normalClosure_fixedUnipotentSubgroup_eq_top (Subgroup.center d.FixedPoints) with h | h
-  · rwa [titsSystem_subgroupB, normalCore_fixedBorelSubgroup_eq_bot, le_bot_iff] at h
-  · -- A perfect group which is its own centre is trivial.
-    have : IsMulCommutative d.FixedPoints := Subgroup.center_eq_top_iff.mp h
-    have := Group.IsPerfect.subsingleton_of_isMulCommutative (G := d.FixedPoints)
-    exact Subsingleton.elim _ _
+  rw [center_fixedPoints_eq_normalCore_fixedBorelSubgroup, normalCore_fixedBorelSubgroup_eq_bot]
 
 /-! ### The candidate group is the fixed-point group -/
 

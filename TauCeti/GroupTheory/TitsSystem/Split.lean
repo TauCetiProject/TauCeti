@@ -28,7 +28,8 @@ The structure supplies the hypotheses on `U` of Tits's simplicity criterion
 only has to supply the remaining group-theoretic inputs: an irreducible Weyl group, `Z ∩ U = 1`
 for `Z = ⋂_{g : G} g B g⁻¹`, the equality of the normal closure of `U` with `[G, G]`, and
 perfectness of `[G, G]`. Under these hypotheses the centre of `[G, G]` is `Z ∩ [G, G]`, and the
-derived central quotient `[G, G] / Z([G, G])` is simple as soon as `U ≠ 1`.
+derived central quotient `[G, G] / Z([G, G])` is simple as soon as `U ≠ 1`. When `G` itself is
+perfect and is the normal closure of `U`, the centre of `G` is `Z`.
 
 Split Tits systems pull back along multiplicative equivalences, with the same Weyl group and
 simple reflections. Together with `TauCeti.DerivedCentralQuotient.congr` and
@@ -53,6 +54,8 @@ prove simplicity for every group isomorphic to it.
   hold for the pullback exactly when they hold for the original split Tits system.
 * `TauCeti.SplitTitsSystem.center_commutator_eq_normalCore_subgroupOf`: the centre of `[G, G]` is
   `Z ∩ [G, G]`.
+* `TauCeti.SplitTitsSystem.center_eq_normalCore_of_normalClosure_eq_top`: the centre of a perfect
+  group `G` which is the normal closure of `U` is `Z`.
 * `TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient`: the derived central quotient is
   simple.
 
@@ -193,6 +196,27 @@ theorem center_commutator_eq_normalCore_subgroupOf (hirr : S.IsIrreducible)
   rintro P rfl _
   exact S.center_normalClosure_eq_normalCore_subgroupOf hirr S.subgroupB_le_normalizer
     S.subgroupB_le_sup hZU
+
+/-- **The centre of a perfect group with a split Tits system.** For a split Tits system with
+irreducible Weyl group on a perfect group `G` such that `U` meets `Z = ⋂_{g : G} g B g⁻¹`
+trivially and the conjugates of `U` generate `G`, the centre of `G` is `Z`. -/
+theorem center_eq_normalCore_of_normalClosure_eq_top (hirr : S.IsIrreducible)
+    (hZU : S.subgroupB.normalCore ⊓ S.subgroupU = ⊥)
+    (hU : Subgroup.normalClosure (S.subgroupU : Set G) = ⊤) [Group.IsPerfect G] :
+    Subgroup.center G = S.subgroupB.normalCore := by
+  -- Replace the normal closure of `U` by `⊤`, where the centre is the centre of `G`.
+  suffices key : ∀ P : Subgroup G, P = ⊤ →
+      Subgroup.center P = S.subgroupB.normalCore.subgroupOf P →
+      Subgroup.center G = S.subgroupB.normalCore by
+    have : Group.IsPerfect (Subgroup.normalClosure (S.subgroupU : Set G)) := by
+      rw [hU]
+      infer_instance
+    exact key _ hU (S.center_normalClosure_eq_normalCore_subgroupOf hirr
+      S.subgroupB_le_normalizer S.subgroupB_le_sup hZU)
+  rintro _ rfl h
+  rw [← Subgroup.map_center_eq Subgroup.topEquiv, h]
+  -- The homomorphism underlying `Subgroup.topEquiv` is the inclusion of `⊤` in `G`.
+  exact Subgroup.map_subgroupOf_eq_of_le le_top
 
 /-- **Simplicity of the derived central quotient from a split Tits system.** Suppose the Weyl
 group is irreducible, `U ≠ 1` meets `Z = ⋂_{g : G} g B g⁻¹` trivially, the normal closure of `U`
