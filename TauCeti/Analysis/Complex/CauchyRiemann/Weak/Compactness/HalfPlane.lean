@@ -102,6 +102,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-! ### Uniform estimates -/
 
+omit [FiniteDimensional ℝ V] in
 /-- The base of the uniform estimates up to the real axis: images of compact subsets of
 `Ω ∩ {0 ≤ im}` in one compact set and bounds for the weak derivatives in `Lᵖ` on upper halves
 give bounds in `W^{1,p}(W ∩ {0 ≤ im})` for every `W` with compact closure in `Ω`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 import TauCeti.Analysis.Complex.Poisson.InverseSquare
+import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Symmetry
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -23,6 +24,11 @@ the rows of the principal series, and the bound `|𝔓^τ_{n+k,n}(cosh t)| ≤ 1
 at `n = k = 0` that is the bound `|P_{-1/2+iρ}(cosh t)| ≤ 1` of the conical functions. The weight
 `n` is any real number, not only a weight `n ∈ -e/2 + ℤ` of the principal series.
 
+The reflection `𝔓^{-τ-1}_{n+k,n} = (-1)^k 𝔓^τ_{n,n+k}`
+(`TauCeti.SU11.boostMatrixElement_reflect_swap`) turns the columns of degree `τ` into the rows of
+degree `-τ-1`, so the column sums are row sums:
+`Σ_k |𝔓^τ_{n,n+k}(cosh t)|² = Re 𝔓^{-2 Re τ - 2}_{00}(cosh t)`, which is `1` on `Re τ = -1/2`.
+
 ## Main declarations
 
 * `TauCeti.SU11.boostMatrixElement_neg_one_zero_zero`: `𝔓^{-1}_{00}(cosh t) = 1`.
@@ -31,6 +37,10 @@ at `n = k = 0` that is the bound `|P_{-1/2+iρ}(cosh t)| ≤ 1` of the conical f
 * `TauCeti.SU11.hasSum_norm_sq_boostMatrixElement_row`: `Σ_k |𝔓^τ_{n+k,n}(cosh t)|² = 1` for
   `Re τ = -1/2`.
 * `TauCeti.SU11.norm_boostMatrixElement_le_one`: `|𝔓^τ_{n+k,n}(cosh t)| ≤ 1` for `Re τ = -1/2`.
+* `TauCeti.SU11.hasSum_norm_sq_boostMatrixElement_column_re_zero_zero`: for every `τ ∈ ℂ`,
+  `Σ_k |𝔓^τ_{n,n+k}(cosh t)|² = Re 𝔓^{-2 Re τ - 2}_{00}(cosh t)`.
+* `TauCeti.SU11.hasSum_norm_sq_boostMatrixElement_column`: `Σ_k |𝔓^τ_{n,n+k}(cosh t)|² = 1` for
+  `Re τ = -1/2`.
 
 ## References
 
@@ -125,5 +135,31 @@ theorem norm_boostMatrixElement_le_one {τ : ℂ} (hτ : τ.re = -1 / 2) (n : �
     ‖boostMatrixElement τ (n + k) n t‖ ≤ 1 :=
   (sq_le_one_iff₀ (norm_nonneg _)).mp <|
     le_hasSum (hasSum_norm_sq_boostMatrixElement_row hτ n t) k fun _ _ => by positivity
+
+/-- **Column sums of squares.** For every degree `τ`, real `n` and `t`,
+`Σ_{k ∈ ℤ} |𝔓^τ_{n,n+k}(cosh t)|² = Re 𝔓^{-2 Re τ - 2}_{00}(cosh t)`: by the reflection
+`𝔓^{-τ-1}_{n+k,n} = (-1)^k 𝔓^τ_{n,n+k}` the column of degree `τ` has the moduli of the row of
+degree `-τ-1`. -/
+theorem hasSum_norm_sq_boostMatrixElement_column_re_zero_zero (τ : ℂ) (n t : ℝ) :
+    HasSum (fun k : ℤ => ‖boostMatrixElement τ n (n + k) t‖ ^ 2)
+      (boostMatrixElement (-2 * τ.re - 2 : ℝ) 0 0 t).re := by
+  have h := hasSum_norm_sq_boostMatrixElement_row_re_zero_zero (-τ - 1) n t
+  have hre : 2 * (-τ - 1).re = -2 * τ.re - 2 := by
+    simp only [sub_re, neg_re, one_re]
+    ring
+  rw [hre] at h
+  have hk (k : ℤ) : ‖boostMatrixElement τ n (n + k) t‖ ^ 2 =
+      ‖boostMatrixElement (-τ - 1) (n + k) n t‖ ^ 2 := by
+    rw [boostMatrixElement_reflect_swap, norm_mul, norm_zpow, norm_neg, norm_one, one_zpow,
+      one_mul]
+  simpa only [hk] using h
+
+/-- **Unitarity relation of the columns of the principal series.** For `Re τ = -1/2` and real
+`n`, `Σ_{k ∈ ℤ} |𝔓^τ_{n,n+k}(cosh t)|² = 1`. -/
+theorem hasSum_norm_sq_boostMatrixElement_column {τ : ℂ} (hτ : τ.re = -1 / 2) (n t : ℝ) :
+    HasSum (fun k : ℤ => ‖boostMatrixElement τ n (n + k) t‖ ^ 2) 1 := by
+  have h := hasSum_norm_sq_boostMatrixElement_column_re_zero_zero τ n t
+  rwa [hτ, show ((-2 * (-1 / 2) - 2 : ℝ) : ℂ) = -1 by norm_num,
+    boostMatrixElement_neg_one_zero_zero, one_re] at h
 
 end TauCeti.SU11

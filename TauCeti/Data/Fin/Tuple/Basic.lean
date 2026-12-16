@@ -74,6 +74,9 @@ entry chosen relative to the set of the earlier ones.
   `Fin.append` and `Sum.elim` across `finSumFinEquiv`.
 * `Fin.append_single_zero`, `Fin.append_zero_single`: padding `Pi.single` on the right or left by
   `0` reindexes `Pi.single` by `Fin.castAdd` or `Fin.natAdd`.
+* `Fin.append_inj`: `Fin.append u v = Fin.append u' v' ↔ u = u' ∧ v = v'`.
+* `Fin.append_zero_zero`, `Fin.append_eq_zero_iff`: the concatenation of two tuples is zero
+  exactly when both tuples are zero.
 * `Fin.contractNth_zero_cons`, `Fin.contractNth_succ_cons`: contracting entries of a tuple
   `Fin.cons x a`.
 * `Fin.contractNth_castSucc_castSucc_snoc`, `Fin.contractNth_castSucc_last_snoc`: contracting
@@ -353,6 +356,25 @@ theorem append_zero_single {α : Type*} [Zero α] {m n : ℕ} (i : Fin n) (a : �
     simp at hv
     omega
   · simp [Pi.single_apply]
+
+/-- Two concatenated tuples are equal exactly when their left parts and their right parts are
+equal. -/
+@[simp]
+theorem append_inj {α : Type*} {n : ℕ} {u u' : Fin m → α} {v v' : Fin n → α} :
+    append u v = append u' v' ↔ u = u' ∧ v = v' :=
+  ((appendEquiv m n).apply_eq_iff_eq (x := (u, v)) (y := (u', v'))).trans Prod.ext_iff
+
+/-- The concatenation of two zero tuples is zero. -/
+@[simp]
+theorem append_zero_zero {α : Type*} [Zero α] {n : ℕ} :
+    append (0 : Fin m → α) (0 : Fin n → α) = 0 :=
+  funext fun i ↦ addCases (fun _ ↦ by simp) (fun _ ↦ by simp) i
+
+/-- The concatenation of two tuples is zero exactly when both tuples are zero. -/
+@[simp]
+theorem append_eq_zero_iff {α : Type*} [Zero α] {n : ℕ} {u : Fin m → α} {v : Fin n → α} :
+    append u v = 0 ↔ u = 0 ∧ v = 0 := by
+  rw [← append_zero_zero (m := m) (n := n), append_inj]
 
 section ContractNth
 
@@ -965,5 +987,10 @@ end InsertNth
 theorem range_fin_two {α : Type*} (u : Fin 2 → α) : Set.range u = {u 0, u 1} := by
   ext x
   simp [Fin.exists_fin_two, eq_comm]
+
+/-- The range of a triple consists of its three entries. -/
+theorem range_fin_three {α : Type*} (u : Fin 3 → α) : Set.range u = {u 0, u 1, u 2} := by
+  ext x
+  simp [Fin.exists_fin_succ, eq_comm]
 
 end Fin

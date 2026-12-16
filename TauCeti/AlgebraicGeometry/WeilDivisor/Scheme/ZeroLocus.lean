@@ -33,6 +33,9 @@ fibre, whose components then carry the multiplicities `ord_C(π)`.
   regular function at a codimension-one point vanishes exactly when the function is a unit there;
 * `TauCeti.AlgebraicGeometry.Scheme.ord_germToFunctionField_pos_iff`: the order of a nonzero
   regular function at a codimension-one point is positive exactly when the function vanishes there;
+* `TauCeti.AlgebraicGeometry.Scheme.exists_coheight_eq_one_specializes_ord_pos`: a nonzero germ
+  vanishing at a point has positive order at a codimension-one generization of it, by Krull's
+  principal ideal theorem;
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.finite_setOf_mem_zeroLocus`: the zero locus of a
   nonzero global function on a Noetherian integral scheme contains finitely many codimension-one
   points;
@@ -88,6 +91,46 @@ theorem ord_germToFunctionField_pos_iff {U : X.Opens} [Nonempty U] {a : Γ(X, U)
     ← ord_germToFunctionField_eq_zero_iff ha hxU hx]
   have h := ord_germToFunctionField_nonneg a hxU
   omega
+
+/-- **A nonunit vanishes in codimension one.** A nonzero germ `b` in the maximal ideal of the
+local ring at `w` has positive order at some codimension-one generization of `w`, the generic
+point of a component of the zero locus of `b` through `w`. -/
+theorem exists_coheight_eq_one_specializes_ord_pos {w : X} {b : X.presheaf.stalk w}
+    (hb : b ∈ IsLocalRing.maximalIdeal (X.presheaf.stalk w)) (hb0 : b ≠ 0) :
+    ∃ η : X, coheight η = 1 ∧ η ⤳ w ∧
+      0 < X.ord (algebraMap (X.presheaf.stalk w) X.functionField b) η := by
+  obtain ⟨W, hwW, r, rfl⟩ : ∃ (W : X.Opens) (hwW : w ∈ W) (r : Γ(X, W)),
+      X.presheaf.germ W w hwW r = b := X.presheaf.exists_germ_eq b
+  have : Nonempty W := ⟨⟨w, hwW⟩⟩
+  set a : Γ(W.toScheme, ⊤) := W.topIso.inv r
+  have ha : a ≠ 0 := by
+    intro h
+    have hr : W.topIso.hom a = r := CategoryTheory.Iso.inv_hom_id_apply W.topIso r
+    exact hb0 (by rw [← hr, h, map_zero, map_zero])
+  -- A point of the open subscheme `W` lies in the basic open of `a` exactly when its image in
+  -- `X` lies in the basic open of `r`.
+  have hmem (y : W.toScheme) : y ∈ W.toScheme.basicOpen a ↔ y.val ∈ X.basicOpen r := by
+    rw [← Scheme.Opens.ι_image_basicOpen_topIso_inv W r]
+    exact (W.ι.isOpenEmbedding.injective.mem_set_image).symm
+  let w' : W.toScheme := ⟨w, hwW⟩
+  have hwZ : w' ∈ W.toScheme.zeroLocus {a} := by
+    rw [Scheme.zeroLocus_singleton]
+    intro h
+    exact (IsLocalRing.mem_maximalIdeal _).mp hb ((X.mem_basicOpen r w hwW).mp ((hmem w').mp h))
+  obtain ⟨y, hy, hyw⟩ := exists_maximal_mem_zeroLocus_specializes hwZ
+  have hy1 : coheight y.val = 1 :=
+    (coheight_eq_of_isOpenImmersion (x := y) W.ι).trans
+      (coheight_eq_one_of_maximal_mem_zeroLocus ha hy)
+  have hyw' : y.val ⤳ w := hyw.map continuous_subtypeVal
+  refine ⟨y.val, hy1, hyw', lt_of_le_of_ne (ord_algebraMap_stalk_nonneg hy1 hyw' _) ?_⟩
+  -- The germ of `r` at `y` is not a unit, since `y` lies in the zero locus of `a`.
+  refine fun h ↦ (ord_algebraMap_stalk_eq_zero_iff hy1 hyw' hb0).mp h.symm ?_
+  have hyZ : y ∉ W.toScheme.basicOpen a := by
+    have := hy.prop
+    rwa [Scheme.zeroLocus_singleton] at this
+  rw [hmem, X.mem_basicOpen r y.val (hyw'.mem_open W.isOpen hwW)] at hyZ
+  rw [Ideal.mem_comap, ← CommRingCat.comp_apply, TopCat.Presheaf.germ_stalkSpecializes]
+  exact (IsLocalRing.mem_maximalIdeal _).mpr hyZ
 
 end Scheme
 

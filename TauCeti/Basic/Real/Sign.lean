@@ -18,8 +18,9 @@ For `a < b`, the function `t ↦ (sign (b - t) - sign (a - t)) / 2` is the indic
 interval `(a, b)` with half weight at each endpoint (`Real.sign_sub_sub_sign_sub_div_two`). The
 sign itself is bounded by one in absolute value (`Real.abs_sign_le_one`), as are its powers
 (`Real.abs_sign_pow_le_one`), with absolute value one away from zero (`Real.abs_sign_of_ne_zero`),
-and `|r| sign r = r` (`Real.abs_mul_sign`). For a finite family `w` of nonzero reals, `∑ sign wᵢ`
-is the number of positive `wᵢ` minus the number of negative ones
+and `|r| sign r = r` (`Real.abs_mul_sign`), while `r sign r = |r|` (`Real.self_mul_sign`).
+For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
+the number of negative ones
 (`Real.sum_sign_eq_ncard_pos_sub_ncard_neg`).
 
 The subgradients of `λ |·|` (for `λ ≥ 0`) are computed by
@@ -58,6 +59,12 @@ theorem abs_mul_sign (r : ℝ) : |r| * sign r = r := by
     ring
   · simp
   · rw [abs_of_pos h, sign_of_pos h, mul_one]
+
+/-- A real number times its sign is its absolute value. -/
+@[simp]
+theorem self_mul_sign (r : ℝ) : r * sign r = |r| := by
+  rcases lt_trichotomy r 0 with h | rfl | h <;>
+    simp [sign_of_neg, sign_of_pos, abs_of_neg, abs_of_pos, *]
 
 /-- For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
 the number of negative ones. -/

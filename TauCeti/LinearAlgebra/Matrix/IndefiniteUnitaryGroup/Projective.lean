@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut.Charpoly
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 
 /-!
@@ -24,7 +25,9 @@ scalars act trivially, and it is injective: an element of `U(p, q)` whose conjug
 central in the general linear group, hence central in `U(p, q)`
 (`TauCeti.Matrix.indefiniteUnitaryGroup.center_eq_comap_center`). It is the
 representation through which neat subgroups of `PU(1, n)` are defined, by the eigenvalues of
-`Ad(γ)`. The topological statements about `Ad` over `ℝ` and `ℂ` (it is a closed embedding) are in
+`Ad(γ)`. Over an algebraically closed field such as `ℂ`, these eigenvalues, with multiplicity,
+are the ratios `λᵢ / λⱼ` of the eigenvalues `λ₀, …` of a lift of `γ` to `U(p, q)`. The
+topological statements about `Ad` over `ℝ` and `ℂ` (it is a closed embedding) are in
 `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Projective`.
 
 ## Main definitions
@@ -40,6 +43,9 @@ representation through which neat subgroups of `PU(1, n)` are defined, by the ei
   restricted to `U(p, q)` is the centre of `U(p, q)`.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.innerAut_injective`: the conjugation
   representation of `PU(p, q)` is faithful.
+* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.charpoly_innerAut_mk`: when the
+  characteristic polynomial of `g` splits, that of `Ad` of the class of `g` is `∏ (X - λ / μ)`
+  over ordered pairs of eigenvalues of `g`.
 
 ## References
 
@@ -52,7 +58,7 @@ representation through which neat subgroups of `PU(1, n)` are defined, by the ei
 
 public section
 
-open Matrix
+open Matrix Polynomial
 
 namespace TauCeti
 
@@ -104,6 +110,20 @@ central in `U(p, q)`, hence trivial in `PU(p, q)`. -/
 theorem innerAut_injective : Function.Injective (innerAut (p := p) (q := q) (K := K)) :=
   (QuotientGroup.injective_lift_iff _ _ _).2
     indefiniteUnitaryGroup.ker_innerAut_comp_subtype.symm
+
+/-- **The spectrum of the conjugation representation.** If the characteristic polynomial of
+`g ∈ U(p, q)` splits, for instance over an algebraically closed field, the characteristic
+polynomial of `Ad` of the class of `g` is the product of the `X - C (λ / μ)` over all ordered pairs
+of eigenvalues `λ`, `μ` of `g`, counted with multiplicity: the eigenvalues of `Ad([g])` are the
+`(|p| + |q|)²` ratios of eigenvalues of a lift. -/
+theorem charpoly_innerAut_mk (g : indefiniteUnitaryGroup p q K)
+    (hg : ((g : GL (p ⊕ q) K) : Matrix (p ⊕ q) (p ⊕ q) K).charpoly.Splits) :
+    (innerAut (g : ProjectiveIndefiniteUnitaryGroup p q K)).toLinearMap.charpoly =
+      (((((g : GL (p ⊕ q) K) : Matrix (p ⊕ q) (p ⊕ q) K).charpoly.roots ×ˢ
+        ((g : GL (p ⊕ q) K) : Matrix (p ⊕ q) (p ⊕ q) K).charpoly.roots).map
+          fun x ↦ x.1 / x.2).map (X - C ·)).prod := by
+  rw [innerAut_mk]
+  exact GeneralLinearGroup.charpoly_innerAut_of_splits hg
 
 end ProjectiveIndefiniteUnitaryGroup
 

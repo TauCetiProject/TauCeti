@@ -113,6 +113,17 @@ theorem mpPow_ne_bot_iff_exists_walk (A : Matrix n n (WithBot R)) (k : ℕ) (i j
       ∀ t : Fin k, A (w t.castSucc) (w t.succ) ≠ ⊥ := by
   simp [mpPow_apply, Finset.sup_eq_bot_iff, ← walkWeight_ne_bot_iff]
 
+/-- Each entry of a positive max-plus power is attained by a walk of that length, including
+when its weight is `⊥`. -/
+theorem exists_walkWeight_eq_mpPow_succ (A : Matrix n n (WithBot R)) (k : ℕ) (i j : n) :
+    ∃ w : Fin (k + 2) → n, w 0 = i ∧ w (Fin.last (k + 1)) = j ∧
+      A.walkWeight w = A.mpPow (k + 1) i j := by
+  obtain ⟨w, hw, hweight⟩ := (univ.filter fun w : Fin (k + 2) → n ↦
+    w 0 = i ∧ w (Fin.last (k + 1)) = j).exists_mem_eq_sup
+      ⟨Fin.cons i (fun _ ↦ j), by simp⟩ A.walkWeight
+  obtain ⟨-, hfirst, hlast⟩ := mem_filter.mp hw
+  exact ⟨w, hfirst, hlast, hweight.symm.trans (A.mpPow_apply (k + 1) i j).symm⟩
+
 /-- A closed walk weighs at most the diagonal entry, at its first vertex, of the max-plus power
 of its length. -/
 theorem cycleWeight_le_mpPow_apply_self (A : Matrix n n (WithBot R)) {k : ℕ}
@@ -126,11 +137,9 @@ theorem cycleWeight_le_mpPow_apply_self (A : Matrix n n (WithBot R)) {k : ℕ}
 length through the index. -/
 theorem exists_cycleWeight_eq_mpPow_apply_self (A : Matrix n n (WithBot R)) (k : ℕ) (i : n) :
     ∃ c : Fin (k + 1) → n, c 0 = i ∧ A.cycleWeight c = A.mpPow (k + 1) i i := by
-  obtain ⟨w, hw, hweight⟩ := (univ.filter fun w : Fin (k + 2) → n ↦
-    w 0 = i ∧ w (Fin.last (k + 1)) = i).exists_mem_eq_sup ⟨fun _ ↦ i, by simp⟩ A.walkWeight
-  obtain ⟨-, hfirst, hlast⟩ := Finset.mem_filter.mp hw
+  obtain ⟨w, hfirst, hlast, hweight⟩ := A.exists_walkWeight_eq_mpPow_succ k i i
   refine ⟨Fin.init w, by simpa [Fin.init] using hfirst, ?_⟩
-  rw [A.cycleWeight_init w (hlast.trans hfirst.symm), mpPow_apply, hweight]
+  rw [A.cycleWeight_init w (hlast.trans hfirst.symm), hweight]
 
 section Quiver
 
@@ -240,5 +249,16 @@ theorem isIrreducible_mpPattern_iff (A : Matrix n n (WithBot R)) :
     mpPow_ne_bot_iff_pow_mpPattern_pos, gt_iff_lt]
 
 end Pattern
+
+/-- A finite max-plus power entry is attained by a path of the same length in the quiver
+of the matrix's finite entries. -/
+theorem exists_mpPattern_path_length_eq_addWeight_eq_mpPow
+    [Fintype n] [DecidableEq n] [AddCommMonoid R] [LinearOrder R]
+    (A : Matrix n n (WithBot R)) {k : ℕ} {i j : n} (h : A.mpPow k i j ≠ ⊥) :
+    let := toQuiver A.mpPattern
+    ∃ p : Quiver.Path i j, p.length = k ∧ p.addWeight (fun {i j} _ ↦ A i j) = A.mpPow k i j := by
+  let := toQuiver A.mpPattern
+  exact A.exists_path_length_eq_addWeight_eq_mpPow
+    (fun x y hxy ↦ ⟨PLift.up ((A.mpPattern_apply_pos_iff x y).mpr hxy)⟩) h
 
 end Matrix

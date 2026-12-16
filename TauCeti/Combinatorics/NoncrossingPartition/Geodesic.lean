@@ -70,27 +70,6 @@ private theorem isNoncrossingPerm_one : IsNoncrossingPerm (1 : Perm α) := by
     simp
   · exact absurd (sameCycle_one.1 hac) (hab.trans hbc).ne
 
-/-- The permutation of a noncrossing partition has increasing, noncrossing cycles. -/
-private theorem IsNoncrossing.isNoncrossingPerm_formPerm {P : Finpartition s}
-    (hP : P.IsNoncrossing) : IsNoncrossingPerm P.formPerm := by
-  have hmem {x y : α} (hxy : x ≠ y) (h : P.formPerm.SameCycle x y) : x ∈ s := by
-    by_contra hx
-    exact hxy (h.eq_of_left (P.formPerm_apply_of_notMem hx))
-  refine ⟨fun x w hxw => ?_, fun a b c d hac hbd hab hbc hcd => ?_⟩
-  · by_cases hx : x ∈ s
-    · have hw := (P.sameCycle_formPerm_iff hx).1 hxw
-      obtain ⟨-, h₁, h₂⟩ := (P.formPerm_apply_eq_iff hx).1 rfl
-      exact ⟨fun h hlt => h₁ h w hw hlt, fun h => h₂ h w hw⟩
-    · have hfix := P.formPerm_apply_of_notMem hx
-      obtain rfl := hxw.eq_of_left hfix
-      simp [hfix]
-  · have has := hmem (hab.trans hbc).ne hac
-    have hbs := hmem (hbc.trans hcd).ne hbd
-    rw [P.sameCycle_formPerm_iff has] at hac ⊢
-    rw [P.sameCycle_formPerm_iff hbs] at hbd
-    rw [isNoncrossing_iff_part.1 hP a has b hbs c hac d hbd hab hbc hcd]
-    exact P.mem_part hbs
-
 /-- A permutation supported on `s` with increasing, noncrossing cycles is the permutation of the
 noncrossing partition of `s` into its cycles. -/
 private theorem exists_isNoncrossing_formPerm_eq_of_isNoncrossingPerm {σ : Perm α}
@@ -309,9 +288,10 @@ private theorem isNoncrossingPerm_of_orbitCount_add_orbitCount_eq [Finite α] (s
   rcases t.eq_empty_or_nonempty with rfl | ht
   · -- A permutation moving at most the point `m` is the identity.
     have := Fintype.ofFinite α
-    have hsupp : σ.support ⊆ {m} := fun x hx =>
-      by_contra fun h => (mem_support.1 hx) (hσ x (by simpa using h))
-    obtain rfl : σ = 1 := card_support_le_one.1 ((card_le_card hsupp).trans (card_singleton m).le)
+    have hsupp : σ.supportFinset ⊆ {m} := fun x hx =>
+      by_contra fun h => (mem_supportFinset_iff.1 hx) (hσ x (by simpa using h))
+    obtain rfl : σ = 1 :=
+      card_supportFinset_le_one.1 ((card_le_card hsupp).trans (card_singleton m).le)
     exact isNoncrossingPerm_one
   -- The cycle through `insert m t` is the cycle through `t` with `m` inserted after `m'`.
   have hm' := t.max'_mem ht
@@ -326,7 +306,7 @@ private theorem isNoncrossingPerm_of_orbitCount_add_orbitCount_eq [Finite α] (s
       · rw [hxm, hσm]
       · exact hσ x (by simp [hxm, hx])
     have hfix : (σ⁻¹ * (⊤ : Finpartition t).formPerm) m = m := by
-      rw [mul_apply, hγm, Perm.inv_eq_iff_eq, hσm]
+      rw [Perm.mul_apply, hγm, Perm.inv_eq_iff_eq, hσm]
     have hX : orbitCount (σ⁻¹ * (⊤ : Finpartition (insert m t)).formPerm) + 1 =
         orbitCount (σ⁻¹ * (⊤ : Finpartition t).formPerm) := by
       rw [hγ, ← mul_assoc]
@@ -339,12 +319,12 @@ private theorem isNoncrossingPerm_of_orbitCount_add_orbitCount_eq [Finite α] (s
     by_contra hpt
     exact hpm ((hσ p (by simp [hpm, hpt])).symm.trans hσp)
   obtain ⟨σ', hσ'⟩ : ∃ σ', σ' = σ * swap p m := ⟨_, rfl⟩
-  have hσ'm : σ' m = m := by rw [hσ', mul_apply, swap_apply_right, hσp]
+  have hσ'm : σ' m = m := by rw [hσ', Perm.mul_apply, swap_apply_right, hσp]
   have hσ't : ∀ x ∉ t, σ' x = x := fun x hx => by
     by_cases hxm : x = m
     · rw [hxm, hσ'm]
     · have hxp : x ≠ p := fun h => hx (h ▸ hpt)
-      rw [hσ', mul_apply, swap_apply_of_ne_of_ne hxp hxm, hσ x (by simp [hxm, hx])]
+      rw [hσ', Perm.mul_apply, swap_apply_of_ne_of_ne hxp hxm, hσ x (by simp [hxm, hx])]
   -- By induction `σ'` is the permutation of a noncrossing partition `P'` of `t`, and the points
   -- above `p` form a union of parts of `P'`, because of the Kreweras complement of `P'`.
   obtain ⟨hgeo, hpm'⟩ := orbitCount_add_orbitCount_mul_swap_eq hγ hcγ hmt hm'm hpm hσ' hσ'm h

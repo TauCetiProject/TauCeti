@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Measure
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 public import TauCeti.MeasureTheory.Measure.Glue
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -39,6 +40,8 @@ GTM 176 (2018), Proposition 2.44 and the discussion of the Riemannian density fo
 * `TauCeti.riemannianVolume_restrict_source`: on the source of each preferred chart, the
   Riemannian volume is the chart volume.
 * `TauCeti.eq_riemannianVolume_iff`: this property characterizes the Riemannian volume.
+* `TauCeti.riemannianVolume_eq_of_riemannianBundle_eq`: equal bundle metrics determine the same
+  volume measure.
 * `TauCeti.riemannianVolume_apply_of_subset`: the volume of a subset of a chart source is its
   chart volume.
 * `TauCeti.riemannianVolume_apply_eq_setLIntegral_of_subset`: the volume of a measurable subset
@@ -76,7 +79,7 @@ GTM 176 (2018), Proposition 2.44 and the discussion of the Riemannian density fo
 public section
 
 open Bundle MeasureTheory Set
-open scoped ENNReal Manifold Topology
+open scoped ContDiff ENNReal Manifold Topology
 
 noncomputable section
 
@@ -108,6 +111,39 @@ unique measure whose restriction to the source of each preferred chart is the ch
 metric Gram determinant. It is characterized by `TauCeti.eq_riemannianVolume_iff`. -/
 def riemannianVolume : Measure M :=
   (existsUnique_restrict_eq_chartRiemannianVolume I M).exists.choose
+
+/-- Reinstalling the same bundle metric preserves the Riemannian volume measure. -/
+theorem riemannianVolume_eq_of_riemannianBundle_eq :
+    let ambient : RiemannianBundle (fun x : M ↦ TangentSpace I x) := inferInstance
+    let μ := riemannianVolume I M
+    ∀ (b : RiemannianBundle (fun x : M ↦ TangentSpace I x)) (_ : b = ambient)
+      (hcont : letI := b; IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)),
+      (letI := b; letI := hcont; riemannianVolume I M) = μ := by
+  intro ambient μ b hb hcont
+  -- Substitute the bundle before comparing its dependent continuity instances.
+  subst b
+  rfl
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- Lowering the regularity of a bundled metric preserves its Riemannian volume measure. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.riemannianVolume_ofLE {m n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (h : m ≤ n) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨(g.ofLE h).toRiemannianMetric⟩
+     letI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+       instIsContinuousRiemannianBundle (g.ofLE h).toContinuousRiemannianMetric
+     riemannianVolume I M) =
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+     letI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+       instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+     riemannianVolume I M) := by
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+  exact riemannianVolume_eq_of_riemannianBundle_eq (I := I) (M := M)
+    ⟨(g.ofLE h).toRiemannianMetric⟩
+    (congrArg RiemannianBundle.mk (g.toRiemannianMetric_ofLE h))
+    (instIsContinuousRiemannianBundle (g.ofLE h).toContinuousRiemannianMetric)
 
 /-- On the source of each preferred chart, the Riemannian volume is the chart volume. -/
 @[simp]

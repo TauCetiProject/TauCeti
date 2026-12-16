@@ -244,11 +244,6 @@ private theorem rotheInterp_eq [CompleteSpace V] (hh : 0 < h) {k : ℕ} {s : ℝ
     rw [rotheInterp] at hnode
     rw [hnode]
 
-/-- The interpolant takes the values of the scheme at the nodes. -/
-private theorem rotheInterp_node [CompleteSpace V] (hh : 0 < h) (k : ℕ) :
-    rotheInterp x a h (a + k * h) = x k := by
-  rw [rotheInterp_eq hh ⟨le_rfl, by nlinarith⟩, sub_self, zero_div, zero_smul, add_zero]
-
 /-- On `(a, b)`, the interpolant is within one step of the piecewise constant interpolant. -/
 private theorem norm_rotheInterp_sub_le [CompleteSpace V] {b t : ℝ} (ht : t ∈ Ioo a b) {N : ℕ}
     (hN : 0 < N)

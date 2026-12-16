@@ -7,10 +7,11 @@ module
 
 public import TauCeti.SetTheory.Forcing.ChainCondition
 public import TauCeti.SetTheory.Forcing.Distributive
+public import TauCeti.SetTheory.Forcing.RegularCompletion.Atoms
 public import TauCeti.SetTheory.Forcing.RegularCompletion.Equivalence
 
 /-!
-# Chain conditions and distributivity under forcing equivalence
+# Chain conditions, distributivity and atomlessness under forcing equivalence
 
 A preorder `P` of forcing conditions with a completion map `e : P → B` into a Boolean algebra is,
 through `e`, a dense map into the nonzero elements of `B`
@@ -20,6 +21,8 @@ dense maps are therefore properties of `B` alone, and hence invariants of forcin
 * the countable chain condition, the Knaster property, σ-linkedness and σ-centeredness hold for
   `P` exactly when they hold for the nonzero elements of `B`, and so they hold for `P` exactly when
   they hold for any preorder forcing equivalent to `P`;
+* atomlessness holds for `P` exactly when `B` has no atoms, so it is an invariant of forcing
+  equivalence; in particular adjoining a weakest condition to a nonempty preorder preserves it;
 * `<κ`-distributivity passes from `P` to the nonzero elements of `B`, and back when `P` is
   separative. So among separative preorders, `<κ`-distributivity is an invariant of forcing
   equivalence, and a distributive preorder makes every separative preorder forcing equivalent to
@@ -40,6 +43,10 @@ distributive (`TauCeti.Forcing.not_isCountablyDistributive_orderDual_nat`).
   the nonzero elements of `B`.
 * `TauCeti.Forcing.ForcingEquivalent.isCCC_iff` and its analogues: invariance of the width
   properties under forcing equivalence.
+* `TauCeti.Forcing.ForcingEquivalent.isAtomless_iff`: invariance of atomlessness under forcing
+  equivalence.
+* `TauCeti.Forcing.isAtomless_withTop_iff`: adjoining a weakest condition preserves atomlessness
+  exactly for nonempty preorders.
 * `TauCeti.Forcing.ForcingEquivalent.isLtDistributive`,
   `TauCeti.Forcing.ForcingEquivalent.isLtDistributive_iff`: distributivity under forcing
   equivalence, for separative preorders.
@@ -134,6 +141,12 @@ protected theorem isSigmaCentered_iff (h : ForcingEquivalent P Q) :
   rw [← e.isSigmaCentered_subtypeNeBot_iff,
     regularCompletionMap.isSigmaCentered_subtypeNeBot_iff]
 
+/-- Atomlessness is invariant under forcing equivalence: it says that the completion has no
+atoms. -/
+protected theorem isAtomless_iff (h : ForcingEquivalent P Q) : IsAtomless P ↔ IsAtomless Q := by
+  obtain ⟨e⟩ := forcingEquivalent_iff_nonempty_completionMap.1 h
+  rw [← e.forall_not_isAtom_iff, regularCompletionMap.forall_not_isAtom_iff]
+
 /-- A separative preorder forcing equivalent to a `<κ`-distributive preorder is `<κ`-distributive.
 The tails preorder `ℕᵒᵈ` shows that separativity cannot be dropped
 (`TauCeti.Forcing.forcingEquivalent_orderDual_nat_punit`). -/
@@ -152,6 +165,21 @@ protected theorem isLtDistributive_iff (h : ForcingEquivalent P Q)
   ⟨h.isLtDistributive hsepQ, h.symm.isLtDistributive hsepP⟩
 
 end ForcingEquivalent
+
+/-- Adjoining a weakest condition to a preorder gives an atomless preorder exactly when the
+preorder is nonempty and atomless. For empty `P`, the only condition of `WithTop P` is `⊤`. -/
+theorem isAtomless_withTop_iff : IsAtomless (WithTop P) ↔ Nonempty P ∧ IsAtomless P := by
+  refine ⟨fun h ↦ ?_, fun ⟨hne, hP⟩ ↦ (forcingEquivalent_withTop_iff.2 hne).isAtomless_iff.1 hP⟩
+  -- Two incompatible conditions of `WithTop P` cannot both be `⊤`.
+  have hne : Nonempty P := by
+    obtain ⟨q, -, r, -, hqr⟩ := isAtomless_iff.1 h ⊤
+    induction q using WithTop.recTopCoe with
+    | top =>
+      induction r using WithTop.recTopCoe with
+      | top => exact (hqr ⟨⊤, le_rfl, le_rfl⟩).elim
+      | coe r => exact ⟨r⟩
+    | coe q => exact ⟨q⟩
+  exact ⟨hne, (forcingEquivalent_withTop_iff.2 hne).isAtomless_iff.2 h⟩
 
 /-- The tails preorder `ℕᵒᵈ`, with larger numbers stronger, is forcing equivalent to the
 one-condition order: any two of its conditions are compatible. The one-condition order is

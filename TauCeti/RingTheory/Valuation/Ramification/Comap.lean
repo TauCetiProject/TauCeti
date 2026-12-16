@@ -61,7 +61,7 @@ theorem mem_decompositionSubgroup_comap_iff {g : L' ≃ₐ[K'] L'} {h : L ≃ₐ
     (hgh : ∀ x : L', h (c x) = c (g x)) :
     h ∈ A.decompositionSubgroup K ↔ g ∈ (A.comap (c : L' →+* L)).decompositionSubgroup K' := by
   rw [mem_decompositionSubgroup_iff, mem_decompositionSubgroup_iff, c.surjective.forall]
-  simp only [hgh, mem_comap, RingEquiv.coe_toRingHom]
+  simp only [hgh, mem_comap, RingHom.coe_coe]
 
 variable (φ : (L' ≃ₐ[K'] L') →* (L ≃ₐ[K] L))
   (hφ : ∀ (g : L' ≃ₐ[K'] L') (x : L'), φ g (c x) = c (g x))
@@ -111,7 +111,7 @@ theorem residueField_mapEquiv_restrict_smul
         ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap)) r := by
   obtain ⟨x, rfl⟩ := residue_surjective r
   simp only [← ResidueField.residue_smul, ResidueField.mapEquiv_apply, ResidueField.map_residue,
-    RingEquiv.coe_toRingHom, A.restrict_smul c φ hφ g x]
+    RingHom.coe_coe, A.restrict_smul c φ hφ g x]
 
 /-- `decompositionSubgroupComap` acts as `r ↦ r ^ q` on `ResidueField A` iff `g` does on `A'`. -/
 theorem residue_smul_decompositionSubgroupComap_eq_pow_iff

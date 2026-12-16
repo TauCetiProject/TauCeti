@@ -63,6 +63,12 @@ the cycle at maximal distance from `x`.
 * `SimpleGraph.card_eq_mooreBound_iff`: a finite graph of diameter `D ≥ 1` whose degrees are at
   most `k` has exactly `mooreBound k D` vertices if and only if it is `k`-regular and has no
   cycle of length at most `2D`. These graphs are the Moore graphs.
+* `SimpleGraph.connected_of_card_eq_mooreBound`: a finite graph with `mooreBound k G.diam` vertices
+  is connected, including when its diameter is zero.
+* `SimpleGraph.card_adj_dist_add_one_eq_of_card_eq_mooreBound`,
+  `SimpleGraph.card_adj_dist_eq_add_one_of_card_eq_mooreBound`: the numbers of neighbours one step
+  closer to, or farther from, a fixed vertex in a graph attaining the Moore bound, at every
+  distance.
 
 ## References
 
@@ -227,6 +233,18 @@ theorem Connected.card_le_mooreBound [Fintype V] [DecidableRel G.Adj] (hconn : G
   refine card_le_mooreBound_of_eccent_le hdeg (x := Classical.arbitrary V) ?_
   rw [natCast_diam_eq_ediam_iff.mpr (connected_iff_ediam_ne_top.mp hconn)]
   exact eccent_le_ediam
+
+/-- A finite graph with `mooreBound k G.diam` vertices is connected: a disconnected graph has
+diameter `0`, and `mooreBound k 0 = 1`. -/
+theorem connected_of_card_eq_mooreBound [Fintype V]
+    (hcard : Fintype.card V = mooreBound k G.diam) :
+    G.Connected := by
+  obtain hD | hD := eq_or_ne G.diam 0
+  · rw [hD, mooreBound_zero] at hcard
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 hcard.le
+    have : Nonempty V := Fintype.card_pos_iff.1 (hcard ▸ Nat.one_pos)
+    exact ⟨fun u v ↦ Subsingleton.elim u v ▸ Reachable.refl u⟩
+  · exact connected_of_diam_ne_zero hD
 
 /-! ### The Moore bound for the girth and the graphs attaining the Moore bound -/
 
@@ -433,6 +451,39 @@ theorem card_eq_mooreBound_iff (hdeg : ∀ v, G.degree v ≤ k) (hD : 1 ≤ G.di
   · have := hconn.nonempty
     exact le_antisymm (hconn.card_le_mooreBound hdeg)
       (mooreBound_le_card (fun v ↦ (hreg v).ge) hg)
+
+/-- Let `G` be a graph whose degrees are at most `k` and which has `mooreBound k G.diam`
+vertices. Then a vertex `y ≠ x` has exactly one neighbour one step closer to `x`, and `x` has
+none. -/
+theorem card_adj_dist_add_one_eq_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
+    (hcard : Fintype.card V = mooreBound k G.diam) (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} = if G.dist x y = 0 then 0 else 1 := by
+  have hconn := connected_of_card_eq_mooreBound hcard
+  have := hconn.nonempty
+  split_ifs with h
+  · exact card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ by omega)
+  · have hle := dist_le_diam (connected_iff_ediam_ne_top.1 hconn) (u := x) (v := y)
+    exact (card_adj_eq_of_card_eq_mooreBound hdeg hcard x (i := G.dist x y - 1) (by omega)).2 y
+      (by omega)
+
+/-- Let `G` be a graph whose degrees are at most `k` and which has `mooreBound k G.diam`
+vertices. Then the number of neighbours of `y` one step farther from `x` than `y` is `0` if `y` is
+at distance `G.diam` from `x`, and otherwise `k` if `y = x` and `k - 1` if `y ≠ x`. -/
+theorem card_adj_dist_eq_add_one_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
+    (hcard : Fintype.card V = mooreBound k G.diam) (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} =
+      if G.diam ≤ G.dist x y then 0 else if G.dist x y = 0 then k else k - 1 := by
+  have hconn := connected_of_card_eq_mooreBound hcard
+  have := hconn.nonempty
+  split_ifs with h h0
+  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ ?_)
+    have := dist_le_diam (connected_iff_ediam_ne_top.1 hconn) (u := x) (v := z)
+    omega
+  · obtain rfl := (hconn.preconnected x y).dist_eq_zero_iff.1 h0
+    rw [dist_self, zero_add, card_adj_dist_eq_one_eq_degree]
+    exact ((card_eq_mooreBound_iff hdeg (by omega)).1 hcard).1 x
+  · exact (card_adj_eq_of_card_eq_mooreBound hdeg hcard x (i := G.dist x y) (by omega)).1
+      (by omega) y rfl
 
 end Girth
 

@@ -302,7 +302,7 @@ private theorem isLocalDiffeomorph_torusFamilyFiberQuotient_mk_and_isManifold :
     hbmul hy fun l ↦ (hP l).continuous
   have := isCancelSMul_torusFamilyFiberMulAction R hone hmul P ρ hequiv b hb hbmul hy hfree
   have := contMDiffConstSMul_torusFamilyFiberMulAction P R ρ hequiv b hb hone hmul hbmul hR hy
-  exact ⟨isLocalDiffeomorph_quotientMk, instIsManifoldQuotient⟩
+  exact ⟨isLocalDiffeomorph_quotientMk, inferInstance⟩
 
 omit [IsManifold I n Y] in
 /-- **The orbit space of the fibre over a fixed point is a manifold.** Let `Γ` act properly

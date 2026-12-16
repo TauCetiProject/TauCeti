@@ -76,7 +76,7 @@ theorem _root_.IsSelfAdjoint.hasCompactResolvent_iff_isCompactOperator_resolvent
     (hA : IsSelfAdjoint A) (hz : RCLike.im z ≠ 0) :
     A.HasCompactResolvent ↔ IsCompactOperator (A.resolvent z) :=
   LinearPMap.hasCompactResolvent_iff_isCompactOperator_resolvent
-    (hA.mem_resolventSet_of_im_ne_zero hz)
+    (hA.mem_continuousResolventSet_of_im_ne_zero hz)
 
 /-- A self-adjoint operator has compact resolvent exactly when the inverse
 `(A - z)⁻¹ = R(-z, -A)` at a given nonreal point `z` is compact. For `z = i` this is the
@@ -86,7 +86,7 @@ theorem _root_.IsSelfAdjoint.hasCompactResolvent_iff_isCompactOperator_resolvent
     A.HasCompactResolvent ↔ IsCompactOperator ((-A).resolvent (-z)) := by
   rw [← hasCompactResolvent_neg_iff]
   exact LinearPMap.hasCompactResolvent_iff_isCompactOperator_resolvent
-    (mem_resolventSet_neg_iff.mpr (hA.mem_resolventSet_of_im_ne_zero hz))
+    (mem_continuousResolventSet_neg_iff.mpr (hA.mem_continuousResolventSet_of_im_ne_zero hz))
 
 /-- An operator with compact resolvent has a finite-dimensional, hence complete, kernel, which
 therefore admits an orthogonal projection. -/
@@ -119,14 +119,14 @@ theorem _root_.IsSelfAdjoint.hasCompactResolvent_toPMap_top_iff {T : H →L[ℂ]
 /-- For an operator with compact resolvent, the eigenspaces of the compact operator
 `(1 + A²)⁻¹` for nonzero eigenvalues are finite-dimensional. -/
 theorem _root_.LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq
-    (hp : I ∈ A.resolventSet) (h : A.HasCompactResolvent) {μ : ℂ} (hμ : μ ≠ 0) :
+    (hp : I ∈ A.continuousResolventSet) (h : A.HasCompactResolvent) {μ : ℂ} (hμ : μ ≠ 0) :
     FiniteDimensional ℂ (eigenspace (A.invOneAddSq : End ℂ H) μ) :=
   ContinuousLinearMap.finite_dimensional_eigenspace (h.isCompactOperator_invOneAddSq hp) μ hμ
 
 /-- For a self-adjoint operator, `(1 + A²)⁻¹ = R(i)* R(i)`. -/
 theorem _root_.IsSelfAdjoint.invOneAddSq_eq_adjoint_comp (hA : IsSelfAdjoint A) :
     A.invOneAddSq = (A.resolvent I).adjoint ∘L A.resolvent I := by
-  rw [hA.adjoint_resolvent hA.I_mem_resolventSet, conj_I, invOneAddSq_def]
+  rw [hA.adjoint_resolvent hA.I_mem_continuousResolventSet, conj_I, invOneAddSq_def]
 
 /-- For a self-adjoint operator, `(1 + A²)⁻¹` is a positive operator. -/
 theorem _root_.IsSelfAdjoint.isPositive_invOneAddSq (hA : IsSelfAdjoint A) :
@@ -140,12 +140,13 @@ complement is zero. -/
 theorem _root_.IsSelfAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot
     (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
     (⨆ (μ : ℂ) (_ : μ ≠ 0), eigenspace (A.invOneAddSq : End ℂ H) μ)ᗮ = ⊥ := by
-  have h0 := eigenspace_invOneAddSq_zero_eq_bot hA.I_mem_resolventSet hA.neg_I_mem_resolventSet
+  have h0 := eigenspace_invOneAddSq_zero_eq_bot hA.I_mem_continuousResolventSet
+    hA.neg_I_mem_continuousResolventSet
   have hsup := iSup_split_single (fun μ => eigenspace (A.invOneAddSq : End ℂ H) μ) 0
   rw [h0, bot_sup_eq] at hsup
   rw [← hsup]
   exact ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot
-    (h.isCompactOperator_invOneAddSq hA.I_mem_resolventSet)
+    (h.isCompactOperator_invOneAddSq hA.I_mem_continuousResolventSet)
     hA.isPositive_invOneAddSq.isSymmetric
 
 end Complex

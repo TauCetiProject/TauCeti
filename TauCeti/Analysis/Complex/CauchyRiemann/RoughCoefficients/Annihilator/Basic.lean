@@ -117,7 +117,7 @@ theorem IsSobolevCRCoefficients.memWkpLoc_one_of_forall_integral_inner_eq_zero {
     (ae_crReflectedAdjointCoeff_mul_self_eq_neg_one hρ hJ2) hpq hr hr_top hrp
     continuousOn_const.memLpLoc
   -- Reflecting back along `ρ`, using `ρ ∘ ρ = id`.
-  simpa using hW.comp_neg_conj fun z hz ↦ by simpa [Ω'] using hz
+  simpa using hW.comp_neg_conj (U := (Ω : Set ℂ)) fun z hz ↦ by simpa [Ω'] using hz
 
 /-- **Higher regularity of the annihilator of a real Cauchy–Riemann operator with Sobolev
 coefficients.** Let `Ω ⊆ ℂ` be open, `V` a finite-dimensional real inner product space, and

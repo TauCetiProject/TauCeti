@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Hom
 
 /-!
 # Coordinates of tangent fields along curves
@@ -23,6 +24,10 @@ relation `TauCeti.Manifold.sectionCoord_coordChange`, proved for tangent fields 
 `TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent`: readings in the preferred
 tangent-bundle trivializations at two points differ by the tangent coordinate change between the
 two charts, wherever the curve lies in both base sets.
+
+At a zero of a tangent field the derivative of its reading is intrinsic, and the differential of a
+`C¹` map carries it to the derivative of the reading of the transported field, read at the image
+point.
 
 Transporting a tangent field along `γ` by the differential of a map `f` which is `C^n` at the base
 point, with `2 ≤ n`, gives a tangent field along `f ∘ γ`, and differentiability in local
@@ -36,6 +41,10 @@ coordinates is preserved.
   (`2 ≤ n`) at `γ t` preserves differentiability of tangent fields along curves in local
   coordinates.
 * `ContMDiffAt.differentiableAt_sectionCoord_mfderiv`: the unrestricted form.
+* `ContMDiffAt.hasDerivWithinAt_sectionCoord_mfderiv_of_eq_zero`,
+  `ContMDiffAt.hasDerivAt_sectionCoord_mfderiv_of_eq_zero`: at a zero of the field, the derivative
+  of the reading of its transport by the differential of a `C¹` map is the differential applied to
+  the derivative of its own reading.
 -/
 
 public section
@@ -144,6 +153,48 @@ theorem _root_.ContMDiffAt.differentiableAt_sectionCoord_mfderiv {t : 𝕜}
   rw [← differentiableWithinAt_univ]
   exact hf.differentiableWithinAt_sectionCoord_mfderiv hn hγ.mdifferentiableWithinAt
     hV.differentiableWithinAt
+
+/-- **The differential of a map applied to a tangent field at its zero.** Let `f` be `C^n` at
+`γ t`, with `1 ≤ n`, and let `V` be a tangent field along a curve `γ` continuous within `s` at `t`,
+vanishing at `t`, whose reading in the trivialization at `γ t` has derivative `w` within `s` at
+`t`. Then the reading of the field `df (V)` along `f ∘ γ` in the trivialization at `f (γ t)` has
+derivative `df_{γ t} w` within `s` at `t`: since `V t = 0`, the variation of the differentials
+`df_{γ r}` between the two trivializations does not contribute, so only continuity of `df` is
+needed. This is the manifold-target counterpart of
+`TauCeti.Manifold.hasDerivWithinAt_clm_apply_of_eq_zero`, from which it follows. -/
+theorem _root_.ContMDiffAt.hasDerivWithinAt_sectionCoord_mfderiv_of_eq_zero {s : Set 𝕜} {t : 𝕜}
+    {w : E} (hf : ContMDiffAt I J n f (γ t)) (hn : 1 ≤ n) (hγ : ContinuousWithinAt γ s t)
+    (hV : HasDerivWithinAt (sectionCoord 𝕜 (F := E) γ V (γ t)) w s t) (hzero : V t = 0) :
+    HasDerivWithinAt
+      (sectionCoord 𝕜 (F := F) (f ∘ γ) (fun r ↦ mfderiv I J f (γ r) (V r)) (f (γ t)))
+      (mfderiv I J f (γ t) w) s t := by
+  -- The reading of `df (V r)` is `V r` under the differential followed by the trivialization at
+  -- `f (γ t)`; read in the trivializations at `γ t` and `f (γ t)`, these maps are the
+  -- differentials of `f` in tangent coordinates, which are continuous since `f` is `C¹`.
+  have hA : ContinuousWithinAt (fun r ↦ TotalSpace.mk' (E →L[𝕜] F)
+      (E := fun x ↦ TangentSpace I x →L[𝕜] F) (γ r)
+      ((trivializationAt F (TangentSpace J) (f (γ t))).continuousLinearMapAt 𝕜 (f (γ r)) ∘L
+        mfderiv I J f (γ r))) s t := by
+    refine (continuousWithinAt_hom_bundle _ _).2 ⟨hγ, ?_⟩
+    simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+      Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp]
+    exact (hf.mfderiv_const (m := 0) (by simpa using hn)).continuousAt.comp_continuousWithinAt hγ
+  have h := hasDerivWithinAt_clm_apply_of_eq_zero γ V _ hA hV hzero
+  refine (h.congr (fun r _ ↦ sectionCoord_apply ..) (sectionCoord_apply ..)).congr_deriv ?_
+  -- Over their own base points both trivializations are the identity.
+  rw [symmL_trivializationAt_self]
+  exact (ContinuousLinearMap.comp_apply _ _ _).trans
+    (continuousLinearMapAt_trivializationAt_self _ _)
+
+/-- The unrestricted form of `ContMDiffAt.hasDerivWithinAt_sectionCoord_mfderiv_of_eq_zero`. -/
+theorem _root_.ContMDiffAt.hasDerivAt_sectionCoord_mfderiv_of_eq_zero {t : 𝕜} {w : E}
+    (hf : ContMDiffAt I J n f (γ t)) (hn : 1 ≤ n) (hγ : ContinuousAt γ t)
+    (hV : HasDerivAt (sectionCoord 𝕜 (F := E) γ V (γ t)) w t) (hzero : V t = 0) :
+    HasDerivAt
+      (sectionCoord 𝕜 (F := F) (f ∘ γ) (fun r ↦ mfderiv I J f (γ r) (V r)) (f (γ t)))
+      (mfderiv I J f (γ t) w) t := by
+  exact (hf.hasDerivWithinAt_sectionCoord_mfderiv_of_eq_zero (s := Set.univ) hn
+    hγ.continuousWithinAt hV.hasDerivWithinAt hzero).hasDerivAt univ_mem
 
 end Map
 

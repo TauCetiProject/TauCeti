@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
+import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 
@@ -23,8 +26,12 @@ measure `π`, with real transition matrix `P x y = κ x {y}`. Detailed balance
 Reversibility also makes the symmetrized matrix `A x y = √(π {x}) · P x y / √(π {y})`
 (`Kernel.symmetrizedTransitionMatrix`) symmetric
 (`Kernel.IsReversible.isSymm_symmetrizedTransitionMatrix`); this holds also where `π` has zeros,
-since then both entries are `0`. The matrix `A` intertwines the powers of `P` with multiplication
-by `√π`, `A ^ k (√π · v) = √π · (P ^ k v)`
+since then both entries are `0`. It is the product `D P D'` of the diagonal matrices `D` of the
+square roots of the masses and `D'` of their inverses
+(`Kernel.symmetrizedTransitionMatrix_eq_diagonal_mul_mul_diagonal`); when every state has positive
+mass, `D' = D⁻¹`, so `A` and `P` have the same characteristic polynomial
+(`Kernel.charpoly_symmetrizedTransitionMatrix`). The matrix `A` intertwines the powers of `P` with
+multiplication by `√π`, `A ^ k (√π · v) = √π · (P ^ k v)`
 (`Kernel.IsReversible.symmetrizedTransitionMatrix_pow_mulVec_sqrt_mul`), so `⟨v, P ^ k v⟩_π` is
 the quadratic form of `A ^ k` at `√π · v`. The spectral theorem for `A` gives an orthonormal basis
 of eigenvectors that contains `√π`, with eigenvalue `1`, for every reversing probability measure
@@ -102,18 +109,47 @@ theorem IsReversible.isSymm_symmetrizedTransitionMatrix [MeasurableSingletonClas
     - κ.transitionMatrix x y * Real.mul_self_sqrt (measureReal_nonneg (s := {x}))
     - h.measureReal_mul_transitionMatrix x y
 
-variable [Fintype S] [MeasurableSingletonClass S]
+/-- The symmetrized transition matrix of a kernel reversible for `π` is Hermitian, also at the
+states where `π` vanishes. -/
+theorem IsReversible.isHermitian_symmetrizedTransitionMatrix [MeasurableSingletonClass S]
+    {κ : Kernel S S} {π : Measure S} (h : κ.IsReversible π) :
+    (κ.symmetrizedTransitionMatrix π).IsHermitian :=
+  Matrix.isHermitian_iff_isSymm.2 h.isSymm_symmetrizedTransitionMatrix
+
+variable [Fintype S]
+
+/-- The symmetrized transition matrix is `D P D⁻¹`, where `D` is the diagonal matrix of the
+square roots `√(π {x})` of the masses and `D⁻¹` the diagonal matrix of their inverses. When some
+state has real mass `0`, the second factor is not the inverse of the first. -/
+theorem symmetrizedTransitionMatrix_eq_diagonal_mul_mul_diagonal [DecidableEq S] (κ : Kernel S S)
+    (π : Measure S) :
+    κ.symmetrizedTransitionMatrix π =
+      Matrix.diagonal (fun x => √(π.real {x})) * κ.transitionMatrix *
+        Matrix.diagonal (fun x => (√(π.real {x}))⁻¹) := by
+  ext x y
+  simp [Matrix.diagonal_mul, Matrix.mul_diagonal, div_eq_mul_inv]
+
+/-- When every state has positive real mass, the symmetrized transition matrix, a conjugate of
+the transition matrix, has the same characteristic polynomial. -/
+theorem charpoly_symmetrizedTransitionMatrix [DecidableEq S] (κ : Kernel S S) {π : Measure S}
+    (hpos : ∀ x, 0 < π.real {x}) :
+    (κ.symmetrizedTransitionMatrix π).charpoly = κ.transitionMatrix.charpoly := by
+  have hD : Matrix.diagonal (fun x => (√(π.real {x}))⁻¹) * Matrix.diagonal (fun x => √(π.real {x}))
+      = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun x => inv_mul_cancel₀ (Real.sqrt_pos.2 (hpos x)).ne')
+  rw [symmetrizedTransitionMatrix_eq_diagonal_mul_mul_diagonal, Matrix.charpoly_mul_comm,
+    ← Matrix.mul_assoc, hD, Matrix.one_mul]
+
+variable [MeasurableSingletonClass S]
 
 /-- The transition matrix of a kernel reversible for `π` is self-adjoint for the weighted inner
 product `⟨f, g⟩_π = Σ_x f x · g x · π {x}`: `⟨P f, g⟩_π = ⟨f, P g⟩_π`. -/
 theorem IsReversible.sum_transitionMatrix_mulVec_mul {κ : Kernel S S} {π : Measure S}
     (h : κ.IsReversible π) (f g : S → ℝ) :
     ∑ x, (κ.transitionMatrix *ᵥ f) x * g x * π.real {x} =
-      ∑ x, f x * (κ.transitionMatrix *ᵥ g) x * π.real {x} := by
-  simp only [Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-  linear_combination (f y * g x) * h.measureReal_mul_transitionMatrix x y
+      ∑ x, f x * (κ.transitionMatrix *ᵥ g) x * π.real {x} :=
+  (Matrix.hasDetailedBalance_iff.mpr h.measureReal_mul_transitionMatrix).sum_mulVec_mul_mul f g
 
 /-- The symmetrized transition matrix of a kernel reversible for `π` intertwines the
 transition matrix with multiplication by `√π`: `A (√π · v) = √π · (P v)`. Where `π {y} = 0`,
@@ -164,7 +200,7 @@ theorem IsReversible.exists_eigenvectors_symmetrizedTransitionMatrix [DecidableE
       (∀ z y, ∑ j, φ j z * φ j y = if z = y then 1 else 0) ∧
       l j₀ = 1 ∧ φ j₀ = fun x => √(π.real {x}) := by
   set A := κ.symmetrizedTransitionMatrix π
-  have hA : A.IsHermitian := Matrix.isHermitian_iff_isSymm.2 hrev.isSymm_symmetrizedTransitionMatrix
+  have hA : A.IsHermitian := hrev.isHermitian_symmetrizedTransitionMatrix
   have hb (i : S) : Matrix.toEuclideanLin A (hA.eigenvectorBasis i) =
       hA.eigenvalues i • hA.eigenvectorBasis i := by
     simpa only [RCLike.ofReal_real_eq_id, id_eq] using hA.toEuclideanLin_eigenvectorBasis i

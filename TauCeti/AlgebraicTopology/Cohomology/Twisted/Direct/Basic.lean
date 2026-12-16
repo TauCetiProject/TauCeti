@@ -144,6 +144,13 @@ lemma cochains_map_apply {m n : SimplexCategory} (α : m ⟶ n) (c : cochainsAt 
         ((cochains L).map α (eqToHom (cochains_obj L m).symm c)) σ =
       L.map (inv (vertexTransport α.op σ)) (c ((TopCat.toSSet.obj X).map α.op σ)) := (rfl)
 
+/-- A family of simplex coefficients, regarded as a cosimplicial cochain, takes its prescribed
+value on every simplex. -/
+@[simp]
+lemma cochainsEval_eqToHom_cochains_obj_symm {n : SimplexCategory} (c : cochainsAt L n)
+    (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) :
+    cochainsEval L σ (eqToHom (cochains_obj L n).symm c) = c σ := (rfl)
+
 /-- The singular cochain complex with values in the local coefficient system `L`. -/
 def cochainComplex : CochainComplex (ModuleCat.{max v w} R) ℕ :=
   (AlgebraicTopology.alternatingCofaceMapComplex _).obj (cochains L)
@@ -174,11 +181,28 @@ lemma cochainComplexXIso_hom_apply (n : ℕ) (c : (cochainComplex L).X n)
     (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     (cochainComplexXIso L n).hom c σ = cochainComplexEval L n σ c := (rfl)
 
+/-- The identification `TauCeti.LocalCoefficientSystem.cochainComplex_eq` of the cochain complex
+with the alternating coface map complex of its cosimplicial cochains preserves the value of a
+cochain on every simplex. -/
+-- Not `@[simp]`: simp first rewrites the left-hand side by `HomologicalComplex.eqToHom_f`.
+lemma cochainsEval_eqToHom_f (n : ℕ) (c : (cochainComplex L).X n)
+    (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainsEval L σ ((eqToHom (cochainComplex_eq L)).f n c) = cochainComplexEval L n σ c :=
+  (rfl)
+
 /-- Cochains are determined by their values on every singular simplex. -/
 @[ext]
 lemma cochainComplex_ext {n : ℕ} {c d : (cochainComplex L).X n}
     (h : ∀ σ, cochainComplexEval L n σ c = cochainComplexEval L n σ d) : c = d :=
   funext h
+
+/-- The values of a cochain on two equal simplices correspond under the identification of the
+fibres over their initial vertices. -/
+lemma eqToHom_cochainComplexEval {n : ℕ} {σ τ : (TopCat.toSSet.obj X) _⦋n⦌} (h : σ = τ)
+    (h' : L.obj (initialVertex σ) = L.obj (initialVertex τ)) (c : (cochainComplex L).X n) :
+    eqToHom h' (cochainComplexEval L n σ c) = cochainComplexEval L n τ c := by
+  subst h
+  simp
 
 /-- The differential is the alternating sum of the face values, transported back to the
 initial vertex of the original simplex. -/
@@ -387,6 +411,10 @@ instance : (cochainComplexFunctor.{u, v, w} R X).Additive where
 
 variable {R X}
 
+/-- An isomorphism of local coefficient systems induces an isomorphism of direct cochains. -/
+instance (η : L ⟶ K) [IsIso η] : IsIso (cochainComplexCoefficientMap η) :=
+  (cochainComplexFunctor R X).map_isIso η
+
 variable (L)
 
 /-- Singular cohomology with values in `L`. -/
@@ -416,6 +444,14 @@ lemma cohomologyCoefficientMap_comp (η : L ⟶ K) (θ : K ⟶ N) (n : ℕ) :
       cohomologyCoefficientMap η n ≫ cohomologyCoefficientMap θ n := by
   simp [cohomologyCoefficientMap, cochainComplexCoefficientMap_comp,
     HomologicalComplex.homologyMap_comp]
+
+/-- An isomorphism of local coefficient systems induces an isomorphism on cohomology with values in
+them. -/
+instance isIso_cohomologyCoefficientMap (η : L ⟶ K) [IsIso η] (n : ℕ) :
+    IsIso (cohomologyCoefficientMap η n) := by
+  have : IsIso (cochainComplexCoefficientMap η) := (cochainComplexFunctor R X).map_isIso η
+  rw [cohomologyCoefficientMap_eq]
+  infer_instance
 
 /-- A monomorphism of local systems induces an injection on degree-zero cohomology. -/
 lemma mono_cohomologyCoefficientMap_zero (η : L ⟶ K) [Mono η] :

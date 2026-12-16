@@ -59,8 +59,8 @@ subgroups `TauCeti.GLSymplecticFin.RootSubgroupIndex.hom` available over that fi
 * R. W. Carter, *Simple Groups of Lie Type*, §§1.2 and 11.3.
 * R. Steinberg, *Endomorphisms of linear algebraic groups*, Memoirs AMS **80** (1968), §11.
 
-The organization follows `TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.TypeA`, the same
-transport for the special linear group.
+The organization follows `TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.TypeA.Basic`,
+the same transport for the special linear group.
 -/
 
 public section

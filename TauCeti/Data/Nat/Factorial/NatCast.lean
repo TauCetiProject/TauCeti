@@ -8,15 +8,18 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.GroupWithZero.Divisibility
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
+public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Data.Int.Cast.Basic
 import Mathlib.Data.Nat.Cast.Order.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Factorial.NatCast
+import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Factorials vanishing in a semiring
@@ -27,12 +30,15 @@ integers `0, …, d` are distinct in it, since their differences are positive an
 When `n !` is a unit in a ring, the alternating sum of the products of the inverse
 factorials `1 / (i ! (n - i)!)` over `i ≤ n` vanishes for `n ≠ 0`, being `(1 - 1) ^ n / n !`.
 
-In an ordered semiring, `n ! ≤ M ^ n` whenever `n ≤ M`, since `n ! ≤ n ^ n`.
+In an ordered semiring, `n ! ≤ M ^ n` whenever `n ≤ M`, since `n ! ≤ n ^ n`. In an ordered ring,
+a power of `n` exceeds the corresponding falling factorial by at most the pairwise-collision bound.
 
 ## Main results
 
 * `Nat.cast_factorial_eq_zero_of_le`: `(m : R) = 0` with `0 < m ≤ k` gives `(k ! : R) = 0`.
 * `Nat.cast_factorial_le_pow_of_le`: `(n ! : R) ≤ M ^ n` when `(n : R) ≤ M`.
+* `Nat.cast_pow_succ_sub_descFactorial_succ_le`:
+  `(n : R) ^ (k + 1) - (n)_{k + 1} ≤ ((k + 1).choose 2) * (n : R) ^ k` in an ordered ring.
 * `TauCeti.injective_natCast_fin_of_factorial_ne_zero`: if `d !` is nonzero in a ring, the
   integers `0, …, d` are distinct in it.
 * `TauCeti.sum_range_neg_one_pow_mul_ringInverse_factorial`: if `n !` is a unit,
@@ -58,9 +64,24 @@ theorem cast_factorial_le_pow_of_le [PartialOrder R] [IsOrderedRing R] {n : ℕ}
         (Nat.mono_cast (Nat.factorial_le_pow n)).trans_eq (Nat.cast_pow n n)
     _ ≤ M ^ n := pow_le_pow_left₀ (Nat.cast_nonneg _) hn n
 
+/-- In an ordered ring, a power of `n` exceeds the corresponding falling factorial by at most the
+pairwise-collision bound: `(n : A) ^ (k + 1) - (n)_{k + 1} ≤ ((k + 1).choose 2) * (n : A) ^ k`.
+This is the cast of `Nat.pow_succ_le_descFactorial_succ_add`. -/
+theorem cast_pow_succ_sub_descFactorial_succ_le {A : Type*} [Ring A] [PartialOrder A]
+    [IsOrderedRing A] (n k : ℕ) :
+    (n : A) ^ (k + 1) - n.descFactorial (k + 1) ≤ (k + 1).choose 2 * (n : A) ^ k :=
+  sub_le_iff_le_add'.2 <| by
+    simpa using Nat.mono_cast (α := A) (Nat.pow_succ_le_descFactorial_succ_add n k)
+
 end Nat
 
 namespace TauCeti
+
+/-- The inverse of a unit factorial cancels multiplication by that factorial on a module. -/
+theorem inverse_factorial_smul_factorial_nsmul {R M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {n : ℕ} (hn : IsUnit (n.factorial : R)) (x : M) :
+    Ring.inverse (n.factorial : R) • (n.factorial • x) = x := by
+  rw [← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.inverse_mul_cancel _ hn, one_smul]
 
 /-- **The integers `0, …, d` are distinct in a ring where `d !` is nonzero**: their differences are
 positive integers at most `d`, which would otherwise make `d !` vanish. In particular this holds

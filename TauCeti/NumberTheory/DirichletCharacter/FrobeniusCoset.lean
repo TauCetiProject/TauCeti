@@ -8,6 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 import Mathlib.RingTheory.IntegralDomain
+import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.Data.ZMod.DyadicOrder
+import TauCeti.Data.ZMod.ExactDivisor
+import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.RepresentationTheory.LinearCharacter.QuadraticCoset
@@ -24,6 +28,16 @@ to level `N`.
 In particular, at a ramified prime the primitive value is not in general the value of the
 character at level `N` (which vanishes at primes dividing `N`).
 
+When the kernel of `f` reduces into the signs modulo `2 ^ (n + 2)` with `n ≠ 0` (so modulo at
+least `8`), the prime `2` is ramified (`MonoidHom.cyclotomicInertia_two_ne_bot_of_ker_le`).
+Whenever the kernel of `f` reduces into the signs modulo `2 ^ (n + 2)`, the signed Frobenius
+`f (-1) * g` of an odd prime `p` is the image of a lift of `-p`. So a signed Frobenius whose order
+has small `2`-adic valuation forces `p ≡ ±1` at a lower dyadic level
+(`MonoidHom.natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_neg_one_mul`). This
+identification of the signed Frobenius with the class of `-p` is that of
+`New.Parameters.q_eq_pow_lcm_of_inert` in
+[`src/New/Derivatives/Field/PrimeDecomposition.lean`][community], ported to Frobenius cosets.
+
 The coset API also isolates the elements outside a quadratic kernel. This gives the local
 contributions to a Frobenius-restricted prime sum, including the inertia mean at a ramified prime.
 
@@ -33,6 +47,8 @@ formalization of the Riemann hypothesis for Dirichlet L-functions,
 `Development/AutomorphicArithmetic/PrimitiveCosets/PrimRead.lean`
 (<https://github.com/leanprover-community/riemann-hypothesis>). The proof here uses the conductor
 criterion for factoring through a reduction of units and character orthogonality.
+
+[community]: https://github.com/leanprover-community/riemann-hypothesis/blob/bc0e48a9c6/src/New/Derivatives/Field/PrimeDecomposition.lean
 -/
 
 public section
@@ -183,6 +199,57 @@ theorem card_frobeniusCoset (f : (ZMod N)ˣ →* G) (hp : p.Prime) (i : ℕ) :
     _ = _ := by
       rw [f.coe_frobeniusCoset_eq_leftCoset hp hu]
       exact Nat.card_congr (Subgroup.leftCosetEquivSubgroup (f u))
+
+section Dyadic
+
+variable {n : ℕ} {f : (ZMod N)ˣ →* G}
+
+/-- If the kernel of `f` reduces into the signs modulo `2 ^ (n + 2)` with `n ≠ 0`, then the
+prime `2` is ramified for `f`: its inertia image is nontrivial. -/
+theorem cyclotomicInertia_two_ne_bot_of_ker_le (h : 2 ^ (n + 2) ∣ N) (hn : n ≠ 0)
+    (hf : f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ)).comap (ZMod.unitsMap h)) :
+    f.cyclotomicInertia 2 ≠ ⊥ := by
+  -- A unit that is `5` modulo `2 ^ (n + 2)` and `1` modulo the odd part of `N` lies in the inertia.
+  have : Subsingleton (ZMod (ordCompl[2] (2 ^ (n + 2)))) := by
+    rw [Nat.ordCompl_self_pow Nat.prime_two]
+    infer_instance
+  obtain ⟨w, hw, hw'⟩ := (ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff h 2 ZMod.unitFive 1).mpr
+    (Subsingleton.elim _ _)
+  intro hbot
+  have hin : f w ∈ f.cyclotomicInertia 2 := (mem_cyclotomicInertia_iff f).mpr ⟨w, hw', rfl⟩
+  rw [hbot, Subgroup.mem_bot] at hin
+  have hsign : ZMod.unitFive ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ) := by
+    rw [← hw, ← Subgroup.mem_comap]
+    exact hf hin
+  have hfive := Subgroup.disjoint_def.mp (ZMod.disjoint_zpowers_unitFive_neg_one _)
+    (Subgroup.mem_zpowers _) hsign
+  have hord := ZMod.orderOf_unitFive (n + 2)
+  rw [hfive, orderOf_one, Nat.add_sub_cancel] at hord
+  exact hn (Nat.pow_eq_one.mp hord.symm |>.resolve_left (by decide))
+
+/-- Let the kernel of `f` reduce into the signs modulo `2 ^ (n + k + 2)`, and let `g` lie in the
+Frobenius coset of an odd prime `p`. If the signed Frobenius `f (-1) * g` has order not divisible by
+`2 ^ (k + 1)`, then `p ≡ ±1` modulo `2 ^ (n + 2)`. -/
+theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_neg_one_mul {k : ℕ}
+    (h : 2 ^ (n + k + 2) ∣ N)
+    (hf : f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ)).comap (ZMod.unitsMap h))
+    (hp : p.Prime) (hp₂ : p ≠ 2) {g : G} (hg : g ∈ f.frobeniusCoset hp 1)
+    (hord : ¬ 2 ^ (k + 1) ∣ orderOf (f (-1) * g)) :
+    (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 := by
+  obtain ⟨u, hu, rfl⟩ := (mem_frobeniusCoset_iff f hp).mp hg
+  rw [pow_one] at hu
+  rw [← map_mul, neg_one_mul] at hord
+  -- The prime-to-`p` part of `N` keeps the whole dyadic level, where `u` is the class of `p`.
+  have hd : 2 ^ (n + 2) ∣ ordCompl[p] N := Nat.dvd_ordCompl_of_dvd_not_dvd
+    ((pow_dvd_pow 2 (by omega)).trans h)
+    fun hdvd ↦ hp₂ ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow hdvd))
+  have hs := ZMod.unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf h hf hord
+  rw [← ZMod.unitsMap_comp hd (Nat.ordCompl_dvd N p), MonoidHom.comp_apply,
+    ZMod.unitsMap_neg (Nat.ordCompl_dvd N p), hu] at hs
+  exact (ZMod.unitsMap_neg_unitOfCoprime_eq_one_or_neg_one_iff hd _).mp hs
+
+
+end Dyadic
 
 section Quadratic
 

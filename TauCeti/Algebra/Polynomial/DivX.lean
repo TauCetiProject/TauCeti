@@ -46,6 +46,15 @@ theorem coeff_iterate_divX (m : ℕ) (p : R[X]) (n : ℕ) :
   | zero => simp
   | succ m ih => rw [Function.iterate_succ_apply', coeff_divX, ih, add_right_comm, add_assoc]
 
+/-- The `m`-th iterate of `divX` lowers the natural degree by at least `m`, with
+truncated subtraction for polynomials of degree less than `m`. -/
+theorem natDegree_iterate_divX_le (m : ℕ) (p : R[X]) :
+    (divX^[m] p).natDegree ≤ p.natDegree - m := by
+  apply natDegree_le_iff_coeff_eq_zero.2
+  intro n hn
+  rw [coeff_iterate_divX]
+  exact coeff_eq_zero_of_natDegree_lt (by omega)
+
 /-- The iterates of `divX` are additive. -/
 @[simp]
 theorem iterate_divX_add (m : ℕ) (p q : R[X]) :

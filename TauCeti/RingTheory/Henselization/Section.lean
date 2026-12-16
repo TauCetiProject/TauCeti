@@ -101,7 +101,7 @@ private theorem nonempty_algHom_of_smul_eq_mul [Module.Flat S C] (hJ : J ≤ Rin
     rw [Algebra.ofId_apply, map_mul, map_pow, map_pow, ← hD hσ, ← hD hs]
     linear_combination algebraMap S D s * hτσ
   -- The kernel `K` of `S → D` is a pure ideal inside `J`, hence zero.
-  let K := RingHom.ker (Algebra.ofId S D)
+  let K := RingHom.ker (Algebra.ofId S D : S →+* D)
   have hKJ : K ≤ J := by
     intro s hs
     have hs' : algebraMap C D (algebraMap S C s) = 0 := by
@@ -112,7 +112,8 @@ private theorem nonempty_algHom_of_smul_eq_mul [Module.Flat S C] (hJ : J ≤ Rin
   have : K.Pure :=
     Module.Flat.of_linearEquiv (Ideal.quotientKerAlgEquivOfSurjective hsurj).toLinearEquiv
   have hinj : Function.Injective (Algebra.ofId S D) :=
-    (RingHom.injective_iff_ker_eq_bot _).mpr (Ideal.eq_bot_of_pure_of_le_jacobson (hKJ.trans hJ))
+    (RingHom.injective_iff_ker_eq_bot (Algebra.ofId S D : S →+* D)).mpr
+      (Ideal.eq_bot_of_pure_of_le_jacobson (hKJ.trans hJ))
   exact ⟨((AlgEquiv.ofBijective _ ⟨hinj, hsurj⟩).symm : D →ₐ[S] S).comp
     (IsScalarTower.toAlgHom S C D)⟩
 
@@ -285,7 +286,7 @@ theorem nonempty_algHom_of_bijective_reducedMap [HenselianRing S J]
     Ideal.map_le_iff_le_comap.mpr fun j hj ↦ by
       simpa [Ideal.mem_comap] using Ideal.mem_map_of_mem (algebraMap S C) hj
   convert neg_mem (add_mem hγ1 (hJC heγ)) using 1
-  simp only [Subalgebra.coe_val, AddSubgroupClass.coe_sub]
+  simp only [RingHom.coe_coe, Subalgebra.coe_val, AddSubgroupClass.coe_sub]
   ring
 
 /-- **Étale neighbourhoods of a Henselian pair have unique sections.** If `(S, J)` is a Henselian

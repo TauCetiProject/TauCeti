@@ -183,6 +183,11 @@ is compact and open (`TauCeti.FiniteStabilizerOrbits.of_isCompact_of_isOpen`). -
 class FiniteStabilizerOrbits : Prop where
   finite_orbit (x y : S) : (orbit (stabilizer G x) y).Finite
 
+/-- Every action on a finite set has finite stabilizer orbits. -/
+instance (priority := 100) FiniteStabilizerOrbits.of_finite [Finite S] :
+    FiniteStabilizerOrbits G S where
+  finite_orbit _ _ := Set.toFinite _
+
 variable {G S} [FiniteStabilizerOrbits G S]
 
 /-- The points `t` with `(t, s)` in a given diagonal orbit form a finite set: they lie in one orbit

@@ -119,7 +119,7 @@ theorem dualGraph_reindex {L' : Type*} (e : L' ↪ L) :
   simp only [dualGraph, DualGraph.reindex, Marking.point_reindex]
 
 /-- The endpoint `k` of an edge is the component of the flag point selected by `k`. -/
-private theorem fst_flagPoint_finTwoEquiv (f : Flag) (k : Fin 2) :
+theorem fst_flagPoint_finTwoEquiv (f : Flag) (k : Fin 2) :
     (flagPoint d (f, finTwoEquiv k)).1 = (dualGraph g m).endpoint f k := by
   fin_cases k <;> simp [finTwoEquiv, fstPoint_def, sndPoint_def]
 

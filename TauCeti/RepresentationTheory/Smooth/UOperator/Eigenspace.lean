@@ -20,14 +20,16 @@ index type `m` with bottom element `⊥`, let `I₁` be the image in `GL_m(K)` o
 the image of the line-stabilizer parahoric subgroup
 `TauCeti.parahoricSubgroup (fun i ↦ decide (i = ⊥)) (IsLocalRing.maximalIdeal 𝒪)`.
 Applying `Representation.apply_uOperator_of_forall_exists_conj_mem` with
-`t = TauCeti.diagGL (Pi.mulSingle ⊥ ϖ)` (`Valued.v (ϖ : K) ≤ 1`) and `c k = χ (k ⊥ ⊥)` shows that
+`t = GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)` (`Valued.v (ϖ : K) ≤ 1`) and `c k = χ (k ⊥ ⊥)`
+shows that
 both `U_t` and the double coset operator `[I₁ t I₁]` preserve the `I₁`-fixed vectors on which `P`
 acts through the `(⊥, ⊥)`-entry.
 
 ## Main results
 
 * `Representation.apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup`: `U_t`-invariance
-  of `I₁`-fixed line-stabilizer parahoric eigenspaces for `t = diagGL (Pi.mulSingle ⊥ ϖ)`.
+  of `I₁`-fixed line-stabilizer parahoric eigenspaces for
+  `t = GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)`.
 * `Representation.apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup`:
   corresponding invariance for `[I₁ t I₁]` (deriving compactness and invertible pro-order of `I₁`
   from those of `P`).
@@ -59,13 +61,13 @@ private theorem exists_mem_iwahoriOne_conj_diagGL_mulSingle_bot_mem_parahoricSub
       (GeneralLinearGroup.map (algebraMap _ K))) :
     ∃ u ∈ (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)),
-      (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ))⁻¹ * (u * g) *
-        TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ) ∈
+      (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))⁻¹ * (u * g) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ) ∈
         (TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
           (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
           (GeneralLinearGroup.map (algebraMap _ K)) ∧
-      χ ((((TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ))⁻¹ * (u * g) *
-          TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ) : GL m K) : Matrix m m K) ⊥ ⊥) =
+      χ ((((GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))⁻¹ * (u * g) *
+          GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ) : GL m K) : Matrix m m K) ⊥ ⊥) =
         χ (((u * g : GL m K) : Matrix m m K) ⊥ ⊥) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have hle : (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K)) ≤
@@ -87,7 +89,8 @@ For a smooth `A`-linear representation `ρ` of `GL_m(K)` (`[IsSmooth ρ]`), let 
 images in `GL_m(K)` of `TauCeti.iwahoriOne m 𝒪` and the line-stabilizer parahoric subgroup
 `TauCeti.parahoricSubgroup (fun i ↦ decide (i = ⊥)) (IsLocalRing.maximalIdeal 𝒪)`, both compact
 (`[CompactSpace I₁]`, `[CompactSpace P]`) with invertible pro-order in `A` (`hI₁`, `hP`), and let
-`t = diagGL (Pi.mulSingle ⊥ ϖ)` with `Valued.v (ϖ : K) ≤ 1`. If `y ∈ V^{I₁}` satisfies
+`t = GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)` with `Valued.v (ϖ : K) ≤ 1`. If `y ∈ V^{I₁}`
+satisfies
 `ρ k y = χ (k ⊥ ⊥) • y` for all `k ∈ P`, then `ρ.uOperator I₁ hI₁ t y` satisfies the same
 eigenvalue identity for all `k ∈ P`. -/
 theorem apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
@@ -116,9 +119,9 @@ theorem apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
     (hk : k ∈ (TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
       (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
       (GeneralLinearGroup.map (algebraMap _ K))) :
-    ρ k (ρ.uOperator _ hI₁ (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)) y) =
+    ρ k (ρ.uOperator _ hI₁ (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) y) =
       χ ((k : Matrix m m K) ⊥ ⊥) •
-        ρ.uOperator _ hI₁ (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)) y :=
+        ρ.uOperator _ hI₁ (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) y :=
   apply_uOperator_of_forall_exists_conj_mem ρ _ hI₁
     (Subgroup.map_mono TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot) hP hyI₁ hyP
     (fun _ hg ↦ exists_mem_iwahoriOne_conj_diagGL_mulSingle_bot_mem_parahoricSubgroup hϖ χ hg) hk
@@ -151,12 +154,12 @@ theorem apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
     ρ k (ρ.doubleCosetOperator
         ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K)))
-        (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)) y) =
+        (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) y) =
       χ ((k : Matrix m m K) ⊥ ⊥) •
         ρ.doubleCosetOperator
           ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
             (GeneralLinearGroup.map (algebraMap _ K)))
-          (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)) y := by
+          (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) y := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ : Subgroup (GL m K) :=
     (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))

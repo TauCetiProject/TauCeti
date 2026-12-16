@@ -71,9 +71,9 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 exactly the multiples of `φ`. -/
 theorem ker_aeval_eq_span_singleton_of_irreducible {φ : MvPolynomial (Fin 2) k}
     (hφ : Irreducible φ) {x y : F} (hx : Transcendental k x) (h : aeval ![x, y] φ = 0) :
-    RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) k →ₐ[k] F) = Ideal.span {φ} := by
+    RingHom.ker (aeval (R := k) ![x, y] : MvPolynomial (Fin 2) k →+* F) = Ideal.span {φ} := by
   refine le_antisymm (fun ψ hψ ↦ ?_) ((Ideal.span_singleton_le_iff_mem _).mpr h)
-  rw [RingHom.mem_ker] at hψ
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hψ
   -- Read `φ` and `ψ` as polynomials in `Y` over `k[X]`, and `F` as a `k(X)`-algebra with
   -- `X ↦ x`.
   let _ := ratFuncAlgebraOfTranscendental hx
@@ -125,17 +125,18 @@ theorem isDomain_tensorProduct_of_irreducible_map (K : Type*) [Field K] [Algebra
   let g := Algebra.TensorProduct.map (AlgHom.id k K) f.rangeRestrict
   have hg : Function.Surjective g :=
     Algebra.TensorProduct.map_surjective _ _ Function.surjective_id f.rangeRestrict_surjective
-  have hker : RingHom.ker g = Ideal.span {(1 : K) ⊗ₜ[k] φ} := by
+  let gr : K ⊗[k] MvPolynomial (Fin 2) k →+* K ⊗[k] f.range := g
+  have hker : RingHom.ker gr = Ideal.span {(1 : K) ⊗ₜ[k] φ} := by
     rw [Algebra.TensorProduct.lTensor_ker _ f.rangeRestrict_surjective, AlgHom.ker_rangeRestrict,
       ker_aeval_eq_span_singleton_of_irreducible (Irreducible.of_map hφ) hx h, Ideal.map_span,
-      Set.image_singleton, Algebra.TensorProduct.includeRight_apply]
+      Set.image_singleton, Algebra.TensorProduct.includeRightRingHom_apply]
   have hprime : Prime ((1 : K) ⊗ₜ[k] φ) := by
     rw [← MulEquiv.prime_iff (algebraTensorAlgEquiv k K), algebraTensorAlgEquiv_tmul, one_smul]
     exact hφ.prime
-  have : (RingHom.ker g).IsPrime := hker ▸ (Ideal.span_singleton_prime hprime.ne_zero).mpr hprime
+  have : (RingHom.ker gr).IsPrime := hker ▸ (Ideal.span_singleton_prime hprime.ne_zero).mpr hprime
   have : IsDomain (K ⊗[k] f.range) :=
-    (RingHom.quotientKerEquivOfSurjective hg).toMulEquiv.isDomain_iff.mp
-      (Ideal.Quotient.isDomain (RingHom.ker g))
+    (RingHom.quotientKerEquivOfSurjective (f := gr) hg).toMulEquiv.isDomain_iff.mp
+      (Ideal.Quotient.isDomain (RingHom.ker gr))
   have : IsDomain (f.range ⊗[k] K) :=
     (Algebra.TensorProduct.comm k K f.range).toMulEquiv.isDomain_iff.mp inferInstance
   exact isDomain_tensorProduct_of_isLocalization (nonZeroDivisors f.range) le_rfl F K

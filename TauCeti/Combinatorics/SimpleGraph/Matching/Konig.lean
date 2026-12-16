@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Matching.EdgeCover
 
 import Mathlib.Combinatorics.SimpleGraph.Hall
 import TauCeti.Combinatorics.Graph.Bipartition
 import TauCeti.Combinatorics.Graph.Matching.OfSimpleGraph
 import TauCeti.Combinatorics.Graph.Matching.VertexCover
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
 # Kőnig's theorem, the Kőnig–Ore deficiency formula, and Hall's theorem
 
-This file proves Kőnig's min-max theorem and the Kőnig–Ore deficiency theorem for finite bipartite
-simple graphs, together with the resulting Hall marriage equivalences:
+This file proves Kőnig's min-max theorem, Kőnig's edge cover theorem, and the Kőnig–Ore deficiency
+theorem for finite bipartite simple graphs, together with the resulting Hall marriage equivalences:
 
 * **Kőnig's theorem** (`SimpleGraph.IsBipartite.matchingNum_eq_vertexCoverNum`): in every finite
   bipartite simple graph `G`, `G.matchingNum = G.vertexCoverNum`. Combining
@@ -27,6 +27,11 @@ simple graphs, together with the resulting Hall marriage equivalences:
   `SimpleGraph.IsBipartite.exists_isMaximumMatching_isMinimumVertexCover_ncard_eq`), universal
   equal-size duality (`encard_edgeSet_eq_of_isMinimumVertexCover_of_matchingNum_eq`), and
   dual-witness characterizations in `ℕ∞` and `ℕ`.
+* **Kőnig's edge cover theorem** (`SimpleGraph.IsBipartite.indepNum_eq_edgeCoverNum`): in a finite
+  bipartite simple graph in which every vertex has a neighbour, `α(G) = ρ(G)`. It follows from
+  Kőnig's theorem `ν = τ`, Gallai's identity `α + τ = n`
+  (`SimpleGraph.indepNum_add_vertexCoverNum_eq_enatCard`) and Gallai's identity `ν + ρ = n`
+  (`SimpleGraph.matchingNum_add_edgeCoverNum`).
 * **The Kőnig–Ore deficiency formula**: for any `G.IsBipartiteWith L R`, every matching `M` and
   every `S ⊆ L` satisfy `M.edgeSet.encard + S.encard ≤ L.encard + (⋃ x ∈ S, G.neighborSet x).encard`
   (`SimpleGraph.Subgraph.IsMatching.encard_edgeSet_add_encard_le`, with finite `ℕ` form
@@ -66,6 +71,8 @@ places all neighbours of `S` inside `C \ L`, yielding Kőnig–Ore directly with
   Ért. 34 (1916), 104--119.
 * P. Hall, *On representatives of subsets*, J. London Math. Soc. 10 (1935), 26--30.
 * Ø. Ore, *Graphs and matching theorems*, Duke Math. J. 22 (1955), 625--639.
+* A. Schrijver, *A Course in Combinatorial Optimization*, lecture notes, CWI/UvA, version of
+  March 23, 2017: Corollary 3.3a, p. 42 (Kőnig's edge cover theorem).
 * [Mathlib PR #33032](https://github.com/leanprover-community/mathlib4/pull/33032) for the design
   precedent of the extremal Kőnig interface.
 -/
@@ -112,6 +119,15 @@ theorem IsBipartite.exists_isMaximumMatching_isMinimumVertexCover_ncard_eq [Fini
   exact ⟨M, c, hM, hc,
     (hM.isMatching.encard_edgeSet_eq_iff_ncard_edgeSet_eq hc.isVertexCover
       (Set.toFinite c)).1 heq⟩
+
+/-- **Kőnig's edge cover theorem.** In a finite bipartite graph in which every vertex has a
+neighbour, the independence number equals the edge cover number: `α(G) = ρ(G)`. -/
+theorem IsBipartite.indepNum_eq_edgeCoverNum [Finite V] (hG : G.IsBipartite)
+    (h : ∀ v, ∃ w, G.Adj v w) : (G.indepNum : ℕ∞) = G.edgeCoverNum := by
+  have hsum : (G.indepNum : ℕ∞) + G.vertexCoverNum = G.edgeCoverNum + G.vertexCoverNum := by
+    rw [indepNum_add_vertexCoverNum_eq_enatCard, ← hG.matchingNum_eq_vertexCoverNum, add_comm,
+      matchingNum_add_edgeCoverNum h]
+  exact (ENat.add_left_injective_of_ne_top vertexCoverNum_ne_top_of_finite) hsum
 
 /-! ### The Kőnig–Ore deficiency formula and Hall's theorem -/
 

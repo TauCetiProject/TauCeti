@@ -16,6 +16,7 @@ public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Tactic.Positivity.Finset
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # The matrix bilinear form on Euclidean space
@@ -97,6 +98,12 @@ lemma matrixBilinearForm_apply (A : Matrix n n ℝ) (η ξ : EuclideanSpace ℝ 
   rw [matrixBilinearForm, LinearMap.toContinuousBilinearMap_apply, LinearMap.BilinForm.comp_apply]
   simp [Matrix.toBilin'Aux, Matrix.toLinearMap₂'Aux, Matrix.mulVec, dotProduct, Finset.mul_sum,
     mul_left_comm, mul_comm]
+
+/-- On the line, the bilinear form of a `1 × 1` matrix is the product of the two coordinates with
+its single entry. -/
+lemma matrixBilinearForm_fin_one_apply (A : Matrix (Fin 1) (Fin 1) ℝ)
+    (η ξ : EuclideanSpace ℝ (Fin 1)) : matrixBilinearForm A η ξ = η 0 * A 0 0 * ξ 0 := by
+  simp [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, mul_assoc]
 
 /-- Matrix bilinear forms are linear in scalar multiplication of the coefficient matrix. -/
 lemma matrixBilinearForm_smul_apply (c : ℝ) (A : Matrix n n ℝ) (η ξ : EuclideanSpace ℝ n) :
@@ -382,12 +389,10 @@ lemma abs_sum_mul_apply_single_mul_apply_single_le [DecidableEq n] {A : Matrix n
       Lam * ‖L₁‖ * ‖L₂‖ := by
   set X := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ n)).symm L₁
   set Y := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ n)).symm L₂
-  have hX (i : n) : L₁ (EuclideanSpace.single i 1) = X i := by
-    rw [← InnerProductSpace.toDual_symm_apply, EuclideanSpace.inner_single_right]
-    simp [X]
-  have hY (i : n) : L₂ (EuclideanSpace.single i 1) = Y i := by
-    rw [← InnerProductSpace.toDual_symm_apply, EuclideanSpace.inner_single_right]
-    simp [Y]
+  have hX (i : n) : L₁ (EuclideanSpace.single i 1) = X i :=
+    (EuclideanSpace.toDual_symm_apply L₁ i).symm
+  have hY (i : n) : L₂ (EuclideanSpace.single i 1) = Y i :=
+    (EuclideanSpace.toDual_symm_apply L₂ i).symm
   have h := hA X Y
   rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
   convert h using 2

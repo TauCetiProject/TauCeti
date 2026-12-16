@@ -22,6 +22,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 -- `AlgHom.projectiveCharpolyRev_lmul_rTensor`.
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Polynomial.QDerivative
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The reversed characteristic polynomial on a finite projective module
@@ -42,7 +43,8 @@ If `π : R ^ n → M` and `σ : M → R ^ n` split `M` off a free module, then
 (`LinearMap.projectiveCharpolyRev_eq_charpolyRev_toMatrix`). Through this description:
 
 * its value at `t` is the determinant of `1 - t f` (`LinearMap.eval_projectiveCharpolyRev`), so
-  its value at `0` is `1` (`LinearMap.eval_zero_projectiveCharpolyRev`), and
+  its value at `0` is `1` (`LinearMap.eval_zero_projectiveCharpolyRev`) and it is nonzero over a
+  nontrivial ring (`LinearMap.projectiveCharpolyRev_ne_zero`), and
   its coefficient in degree one is minus the trace `LinearMap.projectiveTrace` of `f`
   (`LinearMap.coeff_projectiveCharpolyRev_one`);
 * it commutes with base change (`LinearMap.projectiveCharpolyRev_baseChange`);
@@ -161,6 +163,11 @@ theorem projectiveCharpolyRev_eq_reverse_charpoly [Module.Free R M] (f : Module.
   rw [projectiveCharpolyRev_eq_charpolyRev (Module.Free.chooseBasis R M), ← Matrix.reverse_charpoly,
     charpoly_toMatrix]
 
+/-- On a free module of finite rank, `det (1 - X (c • id)) = (1 - c X) ^ rank`. -/
+theorem projectiveCharpolyRev_smul_id [Module.Free R M] (c : R) :
+    projectiveCharpolyRev (c • id : Module.End R M) = (1 - C c * X) ^ finrank R M := by
+  rw [projectiveCharpolyRev_eq_reverse_charpoly, reverse_charpoly_smul_id]
+
 /-- The constant coefficient of the reversed characteristic polynomial is `1`. -/
 @[simp]
 theorem coeff_projectiveCharpolyRev_zero (f : Module.End R M) :
@@ -168,6 +175,12 @@ theorem coeff_projectiveCharpolyRev_zero (f : Module.End R M) :
   obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin n)) π σ h,
     coeff_zero_eq_eval_zero, Matrix.eval_charpolyRev]
+
+/-- Over a nontrivial ring the reversed characteristic polynomial is nonzero, since its constant
+coefficient is `1`. -/
+theorem projectiveCharpolyRev_ne_zero [Nontrivial R] (f : Module.End R M) :
+    projectiveCharpolyRev f ≠ 0 := fun h ↦ by
+  simpa [h] using coeff_projectiveCharpolyRev_zero f
 
 /-- The value at `t` of the reversed characteristic polynomial `det (1 - X f)` is the
 determinant of `1 - t f`. -/
@@ -261,13 +274,11 @@ statement in a basis. -/
 private theorem aeval_projectiveCharpolyRev_eq_zero_of_mul_eq_one_of_free [Module.Free R M]
     {f g : Module.End R M} (h : g * f = 1) : aeval g (projectiveCharpolyRev f) = 0 := by
   let b := Module.Free.chooseBasis R M
-  have hT (φ : Module.End R M) : toMatrixAlgEquiv b φ = toMatrix b b φ :=
-    Matrix.ext fun i j ↦ by rw [toMatrixAlgEquiv_apply, toMatrix_apply]
   have hmap : toMatrixAlgEquiv b (aeval g (projectiveCharpolyRev f)) =
       aeval (toMatrixAlgEquiv b g) (projectiveCharpolyRev f) :=
     (aeval_algHom_apply (toMatrixAlgEquiv b).toAlgHom g _).symm
   apply (toMatrixAlgEquiv b).injective
-  rw [map_zero, hmap, hT, projectiveCharpolyRev_eq_charpolyRev b]
+  rw [map_zero, hmap, toMatrixAlgEquiv_eq_toMatrix, projectiveCharpolyRev_eq_charpolyRev b]
   exact Matrix.aeval_charpolyRev_eq_zero_of_mul_eq_one (by rw [← toMatrix_mul, h, toMatrix_one])
 
 open scoped TensorProduct in
@@ -331,7 +342,7 @@ theorem natDegree_projectiveCharpolyRev_eq_finrank_iff [Nontrivial R] [Module.Fr
   · -- a vanishing leading coefficient would make the polynomial zero, but its constant term is `1`
     have hlead : (projectiveCharpolyRev f).leadingCoeff = 0 := by
       rw [leadingCoeff, h, hc, hdet, mul_zero]
-    simpa [leadingCoeff_eq_zero.1 hlead] using coeff_projectiveCharpolyRev_zero f
+    exact projectiveCharpolyRev_ne_zero f (leadingCoeff_eq_zero.1 hlead)
   · rwa [hc, Ne, hunit.mul_right_eq_zero]
 
 /-- On a free module over a nontrivial ring, the degree of `det (1 - X f)` is the rank when `f`
