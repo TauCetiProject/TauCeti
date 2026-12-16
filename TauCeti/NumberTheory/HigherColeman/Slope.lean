@@ -244,20 +244,6 @@ theorem minusStronglySmallSlopeRegion_subset_minusSmallSlopeRegion :
 
 /-! ### Serre duality -/
 
-omit [Invertible (2 : R)] in
-include hw₀ hmax in
-/-- `w₀,M` is an involution, so it cancels against itself: `(u w₀,M) (w₀,M x) = u x`. -/
-private lemma mul_smul_smul_self (u : P.weylGroup) (x : M) : (u * w₀) • w₀ • x = u • x := by
-  rw [smul_smul, mul_assoc, (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, mul_one]
-
-omit [Invertible (2 : R)] in
-include hw₀ hmax in
-/-- Serre duality is an involution when `w₀` is the longest element of `W_M`. -/
-private lemma serreDualWeight_serreDualWeight_of_forall_length_le (κ : M) :
-    serreDualWeight P b J w₀ (serreDualWeight P b J w₀ κ) = κ :=
-  serreDualWeight_serreDualWeight hw₀
-    ((weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax) κ
-
 include hw₀ hmax in
 /-- **Serre duality on the small-slope regions**: the `+` small-slope region of `κ^∨` is the
 negative of the `-` small-slope region of `κ`, since `A_w(κ^∨) = -B_w(κ)`. -/
@@ -268,7 +254,8 @@ theorem plusSmallSlopeRegion_serreDualWeight (κ : M) :
   simp only [mem_plusSmallSlopeRegion, plusCompatibleStrata_serreDualWeight hw₀ hmax,
     Set.mem_neg, mem_minusSmallSlopeRegion]
   refine forall₃_congr fun w _ _ ↦ not_congr ?_
-  rw [serreDualWeight_add_weylVector hw₀ hmax, smul_neg, mul_smul_smul_self hw₀ hmax,
+  rw [serreDualWeight_add_weylVector hw₀ hmax, smul_neg, smul_smul,
+    (weylCoxeterSystem P b).mul_mul_cancel_right_of_forall_length_le hw₀ hmax,
     ← P.rootConeLE_neg_iff b _ (-s), neg_neg, neg_sub, neg_add_eq_sub]
 
 include hw₀ hmax in
@@ -284,7 +271,8 @@ theorem plusStronglySmallSlopeRegion_serreDualWeight (κ : M) :
   refine forall₃_congr fun w _ _ ↦ not_congr ?_
   have ha : (w⁻¹ * w₀) • serreDualWeight P b J w₀ κ =
       -(w⁻¹ • κ + w⁻¹ • twoParabolicWeylVector P b J) := by
-    rw [serreDualWeight_def, smul_sub, smul_neg, mul_smul_smul_self hw₀ hmax, mul_smul,
+    rw [serreDualWeight_def, smul_sub, smul_neg, smul_smul,
+      (weylCoxeterSystem P b).mul_mul_cancel_right_of_forall_length_le hw₀ hmax, mul_smul,
       smul_twoParabolicWeylVector P b J hw₀]
     abel
   have ha' : (w⁻¹ * w₀) • serreDualWeight P b J w₀ κ + w⁻¹ • twoParabolicWeylVector P b J =
