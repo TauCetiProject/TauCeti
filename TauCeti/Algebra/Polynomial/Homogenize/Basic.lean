@@ -89,6 +89,7 @@ roots of `F(X, 1)` multiplied by `a`.
   sum `∑_{i < p} (X ^ m) ^ i` takes the value `∑_{i < p} (a ^ m) ^ i (b ^ m) ^ (p - 1 - i)`.
 * `MvPolynomial.aeval_X_one_map`: the dehomogenization `F(X, 1)` commutes with mapping the
   coefficients along a ring homomorphism.
+* `MvPolynomial.eval_aeval_X_one`: the value of `F(X, 1)` at `t` is `F(t, 1)`.
 * `MvPolynomial.coeff_zero_aeval_X_one`: the constant coefficient of `F(X, 1)` is `F(0, 1)`.
 * `MvPolynomial.IsHomogeneous.coeff_aeval_X_one`: for a binary form `F` of degree `n`, the
   coefficient of `X ^ n` in `F(X, 1)` is `F(1, 0)`.
@@ -423,16 +424,22 @@ theorem aeval_X_one_map {R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R 
   · funext i
     fin_cases i <;> simp
 
+/-- The dehomogenization `F(X, 1)` of a polynomial in two variables takes the value `F(t, 1)`
+at `t`. -/
+@[simp]
+theorem eval_aeval_X_one {R : Type*} [CommSemiring R] (F : MvPolynomial (Fin 2) R) (t : R) :
+    (aeval ![Polynomial.X, 1] F : Polynomial R).eval t = eval ![t, 1] F := by
+  induction F using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp => fin_cases i <;> simp [hp]
+
 /-- The constant coefficient of the dehomogenization `F(X, 1)` of a binary form is its value
 `F(0, 1)`. -/
 @[simp]
 theorem coeff_zero_aeval_X_one {R : Type*} [CommSemiring R] (F : MvPolynomial (Fin 2) R) :
     (aeval ![Polynomial.X, 1] F : Polynomial R).coeff 0 = eval ![0, 1] F := by
-  rw [Polynomial.coeff_zero_eq_eval_zero]
-  induction F using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp => fin_cases i <;> simp [hp]
+  rw [Polynomial.coeff_zero_eq_eval_zero, eval_aeval_X_one]
 
 /-- The coefficient of `X ^ n` in the dehomogenization `F(X, 1)` of a binary form `F` of degree
 `n` is its value `F(1, 0)`. -/
