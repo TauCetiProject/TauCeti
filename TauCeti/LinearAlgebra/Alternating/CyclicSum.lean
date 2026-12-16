@@ -21,28 +21,30 @@ Given a family of vectors `w : ι → N` indexed by a torsor `ι` under `ZMod n`
 2-form `ω : N [⋀^Fin 2]→ₗ[R] P`, cutting the cyclic order at a base point `i₀ : ι` induces the
 counterclockwise linear order `p ↦ (p : ZMod n) +ᵥ i₀` (`p : Fin n`) and the clockwise linear
 order `p ↦ -(p : ZMod n) +ᵥ i₀`. Summing `ω ![w_p, w_q]` over strictly increasing pairs `p < q`
-yields the ordered area sums `AlternatingMap.cutAreaSum` and `AlternatingMap.clockwiseAreaSum`.
+yields the ordered area sums `AlternatingMap.counterclockwiseAreaSum` and
+`AlternatingMap.clockwiseAreaSum`.
 
 This file establishes the general cyclic identities for arbitrary vector families `w`:
 
-* `AlternatingMap.cutAreaSum_shift`: moving the cut one step forward adds
+* `AlternatingMap.counterclockwiseAreaSum_shift`: moving the cut one step forward adds
   `(-2 : ℤ) • ω ![w i₀, ∑ j, w j]`.
-* `AlternatingMap.cutAreaSum_eq_of_sum_eq_zero`: when `∑ j, w j = 0`, `cutAreaSum` is
-  independent of the cut.
-* `AlternatingMap.clockwiseAreaSum_eq_neg_cutAreaSum`: the clockwise sum from `i₀` is the
-  negative of the counterclockwise sum from `(1 : ZMod n) +ᵥ i₀`.
+* `AlternatingMap.counterclockwiseAreaSum_eq_of_sum_eq_zero`: when `∑ j, w j = 0`,
+  `counterclockwiseAreaSum` is independent of the cut.
+* `AlternatingMap.clockwiseAreaSum_eq_neg_counterclockwiseAreaSum`: the clockwise sum from `i₀`
+  is the negative of the counterclockwise sum from `(1 : ZMod n) +ᵥ i₀`.
 
 ## Main declarations
 
-* `AlternatingMap.cutAreaSum`, `AlternatingMap.clockwiseAreaSum`: the counterclockwise and
-  clockwise ordered pair sums.
-* `AlternatingMap.cutAreaSum_def`, `AlternatingMap.clockwiseAreaSum_def`: defining double-sum
-  expansions.
-* `AlternatingMap.cutAreaSum_smul`, `AlternatingMap.clockwiseAreaSum_smul`: specializations to
-  scaled families `s j • v j`.
-* `AlternatingMap.cutAreaSum_shift`, `AlternatingMap.cutAreaSum_eq_of_sum_eq_zero`,
-  `AlternatingMap.clockwiseAreaSum_eq_neg_cutAreaSum`: cyclic shift, cut independence, and order
-  reversal.
+* `AlternatingMap.counterclockwiseAreaSum`, `AlternatingMap.clockwiseAreaSum`: the
+  counterclockwise and clockwise ordered pair sums.
+* `AlternatingMap.counterclockwiseAreaSum_def`, `AlternatingMap.clockwiseAreaSum_def`: defining
+  double-sum expansions.
+* `AlternatingMap.counterclockwiseAreaSum_smul`, `AlternatingMap.clockwiseAreaSum_smul`:
+  specializations to scaled families `s j • v j`.
+* `AlternatingMap.counterclockwiseAreaSum_shift`,
+  `AlternatingMap.counterclockwiseAreaSum_eq_of_sum_eq_zero`,
+  `AlternatingMap.clockwiseAreaSum_eq_neg_counterclockwiseAreaSum`: cyclic shift, cut
+  independence, and order reversal.
 -/
 
 public section
@@ -56,7 +58,7 @@ variable {R N P : Type*} [Semiring R] [AddCommMonoid N] [Module R N] [AddCommMon
 
 /-- The counterclockwise ordered pair sum `∑_{p < q} ω(w_p, w_q)` along the linear order
 `p ↦ (p : ZMod n) +ᵥ i₀` (`p : Fin n`) obtained by cutting the cycle at `i₀`. -/
-def cutAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) : P :=
+def counterclockwiseAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) : P :=
   ∑ p : Fin n, ∑ q ∈ Finset.Ioi p,
     ω ![w (((p : ℕ) : ZMod n) +ᵥ i₀), w (((q : ℕ) : ZMod n) +ᵥ i₀)]
 
@@ -66,9 +68,9 @@ def clockwiseAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) 
   ∑ p : Fin n, ∑ q ∈ Finset.Ioi p,
     ω ![w (-((p : ℕ) : ZMod n) +ᵥ i₀), w (-((q : ℕ) : ZMod n) +ᵥ i₀)]
 
-/-- Unfolding rule for `cutAreaSum`. -/
-theorem cutAreaSum_def (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) :
-    ω.cutAreaSum i₀ w = ∑ p : Fin n, ∑ q ∈ Finset.Ioi p,
+/-- Unfolding rule for `counterclockwiseAreaSum`. -/
+theorem counterclockwiseAreaSum_def (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) :
+    ω.counterclockwiseAreaSum i₀ w = ∑ p : Fin n, ∑ q ∈ Finset.Ioi p,
       ω ![w (((p : ℕ) : ZMod n) +ᵥ i₀), w (((q : ℕ) : ZMod n) +ᵥ i₀)] :=
   (rfl)
 
@@ -78,13 +80,13 @@ theorem clockwiseAreaSum_def (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι
       ω ![w (-((p : ℕ) : ZMod n) +ᵥ i₀), w (-((q : ℕ) : ZMod n) +ᵥ i₀)] :=
   (rfl)
 
-/-- Expanding `cutAreaSum` for a scaled family `j ↦ s j • v j`. -/
-theorem cutAreaSum_smul (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (s : ι → R) (v : ι → N) :
-    ω.cutAreaSum i₀ (fun j ↦ s j • v j) =
+/-- Expanding `counterclockwiseAreaSum` for a scaled family `j ↦ s j • v j`. -/
+theorem counterclockwiseAreaSum_smul (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (s : ι → R) (v : ι → N) :
+    ω.counterclockwiseAreaSum i₀ (fun j ↦ s j • v j) =
       ∑ p : Fin n, ∑ q ∈ Finset.Ioi p,
         (s (((p : ℕ) : ZMod n) +ᵥ i₀) * s (((q : ℕ) : ZMod n) +ᵥ i₀)) •
           ω ![v (((p : ℕ) : ZMod n) +ᵥ i₀), v (((q : ℕ) : ZMod n) +ᵥ i₀)] := by
-  simp only [cutAreaSum_def, ω.map_vecCons_smul, ω.map_vecCons_smul_right, smul_smul]
+  simp only [counterclockwiseAreaSum_def, ω.map_vecCons_smul, ω.map_vecCons_smul_right, smul_smul]
 
 /-- Expanding `clockwiseAreaSum` for a scaled family `j ↦ s j • v j`. -/
 theorem clockwiseAreaSum_smul (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (s : ι → R) (v : ι → N) :
@@ -102,15 +104,15 @@ variable {R N P : Type*} [Semiring R] [AddCommMonoid N] [Module R N] [AddCommGro
   [Module R P] {m : ℕ} {ι : Type*} [AddTorsor (ZMod (m + 1)) ι]
 
 /-- Splitting off the last element `i₀` of the order obtained by cutting at `i₁ = i₀ + 1`. -/
-private theorem cutAreaSum_split_last (ω : N [⋀^Fin 2]→ₗ[R] P) {i₀ i₁ : ι}
+private theorem counterclockwiseAreaSum_split_last (ω : N [⋀^Fin 2]→ₗ[R] P) {i₀ i₁ : ι}
     (h1 : (1 : ZMod (m + 1)) +ᵥ i₀ = i₁) (w : ι → N) :
-    ω.cutAreaSum i₁ w =
+    ω.counterclockwiseAreaSum i₁ w =
       (∑ p : Fin m, ∑ q ∈ Finset.Ioi p,
         ω ![w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁), w (((q : ℕ) : ZMod (m + 1)) +ᵥ i₁)]) +
       ∑ p : Fin m, ω ![w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁), w i₀] := by
   have hlast : ((m : ℕ) : ZMod (m + 1)) +ᵥ i₁ = i₀ := by
     rw [← h1, vadd_vadd, ← Nat.cast_succ, ZMod.natCast_self, zero_vadd]
-  rw [cutAreaSum_def, Fin.sum_univ_castSucc]
+  rw [counterclockwiseAreaSum_def, Fin.sum_univ_castSucc]
   have htop : Finset.Ioi (Fin.last m) = ∅ := Finset.Ioi_top
   rw [htop, Finset.sum_empty, add_zero, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -123,16 +125,16 @@ private theorem cutAreaSum_split_last (ω : N [⋀^Fin 2]→ₗ[R] P) {i₀ i₁
 
 /-- Splitting off the first element `i₀` of the order obtained by cutting at `i₀`; the rest is
 the order obtained by cutting at `i₁ = i₀ + 1` with its last element removed. -/
-private theorem cutAreaSum_split_first (ω : N [⋀^Fin 2]→ₗ[R] P) {i₀ i₁ : ι}
+private theorem counterclockwiseAreaSum_split_first (ω : N [⋀^Fin 2]→ₗ[R] P) {i₀ i₁ : ι}
     (h1 : (1 : ZMod (m + 1)) +ᵥ i₀ = i₁) (w : ι → N) :
-    ω.cutAreaSum i₀ w =
+    ω.counterclockwiseAreaSum i₀ w =
       (∑ q : Fin m, ω ![w i₀, w (((q : ℕ) : ZMod (m + 1)) +ᵥ i₁)]) +
       ∑ p : Fin m, ∑ q ∈ Finset.Ioi p,
         ω ![w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁), w (((q : ℕ) : ZMod (m + 1)) +ᵥ i₁)] := by
   have hsucc (x : Fin m) :
       (((x : ℕ) : ZMod (m + 1)) + 1) +ᵥ i₀ = ((x : ℕ) : ZMod (m + 1)) +ᵥ i₁ := by
     rw [← h1, vadd_vadd, add_comm ((x : ℕ) : ZMod (m + 1)) 1]
-  rw [cutAreaSum_def, Fin.sum_univ_succ]
+  rw [counterclockwiseAreaSum_def, Fin.sum_univ_succ]
   refine congrArg₂ (· + ·) ?_ (Finset.sum_congr rfl fun p _ ↦ ?_)
   · rw [Fin.sum_Ioi_zero]
     simp only [Fin.val_zero, Nat.cast_zero, zero_vadd, Fin.val_succ, Nat.cast_add, Nat.cast_one,
@@ -142,8 +144,8 @@ private theorem cutAreaSum_split_first (ω : N [⋀^Fin 2]→ₗ[R] P) {i₀ i�
 
 /-- The shift identity on `m + 1` vectors, with the sum over the order obtained by cutting at
 `i₀`. -/
-private theorem cutAreaSum_shift_succ (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) :
-    ω.cutAreaSum ((1 : ZMod (m + 1)) +ᵥ i₀) w - ω.cutAreaSum i₀ w =
+private theorem counterclockwiseAreaSum_shift_succ (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) :
+    ω.counterclockwiseAreaSum ((1 : ZMod (m + 1)) +ᵥ i₀) w - ω.counterclockwiseAreaSum i₀ w =
       (-2 : ℤ) • ∑ p : Fin (m + 1), ω ![w i₀, w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₀)] := by
   obtain ⟨i₁, h1⟩ : ∃ i₁ : ι, (1 : ZMod (m + 1)) +ᵥ i₀ = i₁ := ⟨_, rfl⟩
   have hsum : (∑ p : Fin (m + 1), ω ![w i₀, w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₀)]) =
@@ -156,7 +158,8 @@ private theorem cutAreaSum_shift_succ (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun p _ ↦
       ω.map_vecCons_swap (w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁)) (w i₀)
-  rw [h1, ω.cutAreaSum_split_last h1 w, ω.cutAreaSum_split_first h1 w, hneg, ← hsum]
+  rw [h1, ω.counterclockwiseAreaSum_split_last h1 w, ω.counterclockwiseAreaSum_split_first h1 w,
+    hneg, ← hsum]
   rw [neg_smul, two_smul]
   abel
 
@@ -167,31 +170,34 @@ section CyclicLaws
 variable {R N P : Type*} [Semiring R] [AddCommMonoid N] [Module R N] [AddCommGroup P]
   [Module R P] {n : ℕ} {ι : Type*} [AddTorsor (ZMod n) ι]
 
-/-- Moving the cut from `i₀` to `i₀ + 1` changes `cutAreaSum` by
+/-- Moving the cut from `i₀` to `i₀ + 1` changes `counterclockwiseAreaSum` by
 `(-2 : ℤ) • ω ![w i₀, ∑ j, w j]`. -/
-theorem cutAreaSum_shift [Fintype ι] (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) :
-    ω.cutAreaSum ((1 : ZMod n) +ᵥ i₀) w - ω.cutAreaSum i₀ w =
+theorem counterclockwiseAreaSum_shift [Fintype ι] (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι)
+    (w : ι → N) :
+    ω.counterclockwiseAreaSum ((1 : ZMod n) +ᵥ i₀) w - ω.counterclockwiseAreaSum i₀ w =
       (-2 : ℤ) • ω ![w i₀, ∑ j : ι, w j] := by
   have := TauCeti.neZero_of_finite_zmod_torsor i₀
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  rw [ω.cutAreaSum_shift_succ i₀ w, TauCeti.sum_eq_sum_range_zmod_vadd w i₀, Finset.sum_range,
-    ω.map_vecCons_sum_right]
+  rw [ω.counterclockwiseAreaSum_shift_succ i₀ w, TauCeti.sum_eq_sum_range_zmod_vadd w i₀,
+    Finset.sum_range, ω.map_vecCons_sum_right]
 
-/-- When `∑ j, w j = 0`, `cutAreaSum` does not depend on the cut. -/
-theorem cutAreaSum_eq_of_sum_eq_zero [Fintype ι] (ω : N [⋀^Fin 2]→ₗ[R] P) {w : ι → N}
+/-- When `∑ j, w j = 0`, `counterclockwiseAreaSum` does not depend on the cut. -/
+theorem counterclockwiseAreaSum_eq_of_sum_eq_zero [Fintype ι] (ω : N [⋀^Fin 2]→ₗ[R] P) {w : ι → N}
     (hw : ∑ j : ι, w j = 0) (i₀ i₁ : ι) :
-    ω.cutAreaSum i₁ w = ω.cutAreaSum i₀ w := by
-  refine TauCeti.eq_of_forall_vadd_one_eq (f := fun i ↦ ω.cutAreaSum i w) (fun k ↦ ?_) i₀ i₁
-  have h := ω.cutAreaSum_shift k w
+    ω.counterclockwiseAreaSum i₁ w = ω.counterclockwiseAreaSum i₀ w := by
+  refine TauCeti.eq_of_forall_vadd_one_eq (f := fun i ↦ ω.counterclockwiseAreaSum i w) (fun k ↦ ?_)
+    i₀ i₁
+  have h := ω.counterclockwiseAreaSum_shift k w
   rw [hw, ω.map_coord_zero (1 : Fin 2) rfl, smul_zero, sub_eq_zero] at h
   exact h
 
 /-- Reversing the cyclic order negates the area sum: the clockwise order from `i₀` is the
 reverse of the counterclockwise order from `i₀ + 1`. -/
-theorem clockwiseAreaSum_eq_neg_cutAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) :
-    ω.clockwiseAreaSum i₀ w = -ω.cutAreaSum ((1 : ZMod n) +ᵥ i₀) w := by
+theorem clockwiseAreaSum_eq_neg_counterclockwiseAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι)
+    (w : ι → N) :
+    ω.clockwiseAreaSum i₀ w = -ω.counterclockwiseAreaSum ((1 : ZMod n) +ᵥ i₀) w := by
   cases n with
-  | zero => simp [clockwiseAreaSum_def, cutAreaSum_def]
+  | zero => simp [clockwiseAreaSum_def, counterclockwiseAreaSum_def]
   | succ m =>
     obtain ⟨i₁, h1⟩ : ∃ i₁ : ι, (1 : ZMod (m + 1)) +ᵥ i₀ = i₁ := ⟨_, rfl⟩
     rw [h1]
@@ -226,7 +232,7 @@ theorem clockwiseAreaSum_eq_neg_cutAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀
         (fun p hp ↦ Finset.mem_Ioi.2 (Fin.rev_lt_rev.2 (Finset.mem_Iio.1 hp)))
         (fun _ _ ↦ Fin.rev_rev _) (fun _ _ ↦ Fin.rev_rev _) fun p _ ↦ ?_
       rw [hrev p, hrev' q]
-    rw [hperm, cutAreaSum_def, ← Finset.sum_neg_distrib]
+    rw [hperm, counterclockwiseAreaSum_def, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun p _ ↦ ?_

@@ -39,8 +39,9 @@ are the same type. This file develops the intersection theory of a ray cycle:
 * the exact degree sequence `0 → ClassGroup u.ray → ℤ^ι → N → 0`, whose last map
   `s ↦ ∑_j s_j u_j` is `Fintype.linearCombination ℤ u.ray`;
 * the area identity: cutting the cycle at any `i₀ : ι` gives the linear order
-  `p ↦ p +ᵥ i₀` (`p : Fin n`), and `ω.cutAreaSum i₀ (fun j ↦ (H · D_j) • u_j) = H · H`
-  (`cutAreaSum_classDegree`), while in clockwise order
+  `p ↦ p +ᵥ i₀` (`p : Fin n`), and
+  `ω.counterclockwiseAreaSum i₀ (fun j ↦ (H · D_j) • u_j) = H · H`
+  (`counterclockwiseAreaSum_classDegree`), while in clockwise order
   `ω.clockwiseAreaSum i₀ (fun j ↦ (H · D_j) • u_j) = -H · H` (`clockwiseAreaSum_classDegree`).
 
 ## Main declarations
@@ -53,7 +54,7 @@ are the same type. This file develops the intersection theory of a ray cycle:
   `TauCeti.Toric.RayCycle.linearCombination_surjective` and
   `TauCeti.Toric.RayCycle.classDegree_injective`: the exact degree sequence.
 * `TauCeti.Toric.RayCycle.finrank_classGroup`: the class group has rank `n - 2`.
-* `TauCeti.Toric.RayCycle.cutAreaSum_classDegree` and
+* `TauCeti.Toric.RayCycle.counterclockwiseAreaSum_classDegree` and
   `TauCeti.Toric.RayCycle.clockwiseAreaSum_classDegree`: the area identity.
 
 ## References
@@ -716,9 +717,9 @@ private theorem sum_Iio_divisorDegree_smul (u : RayCycle ω n ι) [Module.Free �
   rw [hmap, Fin.map_valEmbedding_Iio, Nat.Iio_eq_range]
   exact sum_range_divisorDegree_smul u hN a i₀ q.val
 
-/-- The inner sum of `cutAreaSum_classDegree`, evaluated through `cyclePotential`. -/
-private theorem cutAreaSum_inner_divisorDegree (u : RayCycle ω n ι) [Module.Free ℤ N]
-    (hN : Module.finrank ℤ N = 2) (a : ι → ℤ) (i₀ : ι) (q : Fin n) :
+/-- The inner sum of `counterclockwiseAreaSum_classDegree`, evaluated through `cyclePotential`. -/
+private theorem counterclockwiseAreaSum_inner_divisorDegree (u : RayCycle ω n ι)
+    [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (a : ι → ℤ) (i₀ : ι) (q : Fin n) :
     (∑ p ∈ Finset.Iio q,
       ω ![u.divisorDegree a (((p : ℕ) : ZMod n) +ᵥ i₀) • u (((p : ℕ) : ZMod n) +ᵥ i₀),
         u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀) • u (((q : ℕ) : ZMod n) +ᵥ i₀)]) =
@@ -745,9 +746,10 @@ private theorem cutAreaSum_inner_divisorDegree (u : RayCycle ω n ι) [Module.Fr
 /-- **Area identity** (counterclockwise order): for any class `H` and any cut `i₀`, the area sum
 of the intersection degrees `s_j = H · D_j` along the order obtained by cutting at `i₀` is
 `∑_{p < q} s_p s_q ω(u_p, u_q) = H · H`. -/
-theorem cutAreaSum_classDegree (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
+theorem counterclockwiseAreaSum_classDegree (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) (i₀ : ι) (H : ClassGroup u.ray) :
-    ω.cutAreaSum i₀ (fun j ↦ u.classDegree hN H j • u j) = u.classIntersectionForm hN H H := by
+    ω.counterclockwiseAreaSum i₀ (fun j ↦ u.classDegree hN H j • u j) =
+      u.classIntersectionForm hN H H := by
   obtain ⟨a, rfl⟩ := divisorClass_surjective H
   have hray : (∑ q : Fin n, u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀) *
       ω ![cyclePotential u a ((-1 : ZMod n) +ᵥ i₀), u (((q : ℕ) : ZMod n) +ᵥ i₀)]) = 0 := by
@@ -759,18 +761,18 @@ theorem cutAreaSum_classDegree (u : RayCycle ω n ι) [Fintype ι] [Module.Free 
       Finset.sum_range, ω.map_vecCons_sum_right] at h0
     simpa only [ω.map_vecCons_smul_right, smul_eq_mul] using h0
   calc
-    ω.cutAreaSum i₀ (fun j ↦ u.classDegree hN (divisorClass u.ray a) j • u j) =
+    ω.counterclockwiseAreaSum i₀ (fun j ↦ u.classDegree hN (divisorClass u.ray a) j • u j) =
         ∑ q : Fin n, ∑ p ∈ Finset.Iio q,
           ω ![u.divisorDegree a (((p : ℕ) : ZMod n) +ᵥ i₀) • u (((p : ℕ) : ZMod n) +ᵥ i₀),
             u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀) • u (((q : ℕ) : ZMod n) +ᵥ i₀)] := by
       simp_rw [classDegree_divisorClass]
-      rw [ω.cutAreaSum_def, ← Finset.sum_sum_Iio_eq_sum_sum_Ioi]
+      rw [ω.counterclockwiseAreaSum_def, ← Finset.sum_sum_Iio_eq_sum_sum_Ioi]
     _ = (∑ q : Fin n, a (((q : ℕ) : ZMod n) +ᵥ i₀) *
           u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀)) -
         ∑ q : Fin n, u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀) *
           ω ![cyclePotential u a ((-1 : ZMod n) +ᵥ i₀), u (((q : ℕ) : ZMod n) +ᵥ i₀)] := by
-      simp_rw [u.cutAreaSum_inner_divisorDegree hN a i₀, mul_sub, Finset.sum_sub_distrib,
-        mul_comm (u.divisorDegree a _)]
+      simp_rw [u.counterclockwiseAreaSum_inner_divisorDegree hN a i₀, mul_sub,
+        Finset.sum_sub_distrib, mul_comm (u.divisorDegree a _)]
     _ = u.classIntersectionForm hN (divisorClass u.ray a) (divisorClass u.ray a) := by
       rw [hray, sub_zero, classIntersectionForm_divisorClass, divisorIntersectionForm_apply,
         TauCeti.sum_eq_sum_range_zmod_vadd _ i₀, Finset.sum_range]
@@ -781,7 +783,7 @@ theorem clockwiseAreaSum_classDegree (u : RayCycle ω n ι) [Fintype ι] [Module
     (hN : Module.finrank ℤ N = 2) (i₀ : ι) (H : ClassGroup u.ray) :
     ω.clockwiseAreaSum i₀ (fun j ↦ u.classDegree hN H j • u j) =
       -u.classIntersectionForm hN H H := by
-  rw [ω.clockwiseAreaSum_eq_neg_cutAreaSum, u.cutAreaSum_classDegree]
+  rw [ω.clockwiseAreaSum_eq_neg_counterclockwiseAreaSum, u.counterclockwiseAreaSum_classDegree]
 
 end AreaIdentity
 

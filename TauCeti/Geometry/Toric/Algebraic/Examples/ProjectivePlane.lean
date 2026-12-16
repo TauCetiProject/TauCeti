@@ -64,12 +64,12 @@ theorem projectivePlane_classDegree_rayDivisorClass (i j : ZMod 3) :
 
 /-- On `ℙ²`, the counterclockwise area sum of the degrees `(1, 1, 1)` of a line is `1 = H²`, for
 every cut. -/
-theorem projectivePlane_cutAreaSum_rayDivisorClass (i₀ i : ZMod 3) :
-    (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).cutAreaSum i₀
+theorem projectivePlane_counterclockwiseAreaSum_rayDivisorClass (i₀ i : ZMod 3) :
+    (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).counterclockwiseAreaSum i₀
       (fun j ↦ projectivePlane.classDegree (Module.finrank_fin_fun ℤ)
         (projectivePlane.rayDivisorClass i) j • projectivePlane j) = 1 := by
-  rw [cutAreaSum_classDegree, classIntersectionForm_rayDivisorClass_self, projectivePlane_wallCoeff,
-    neg_neg]
+  rw [counterclockwiseAreaSum_classDegree, classIntersectionForm_rayDivisorClass_self,
+    projectivePlane_wallCoeff, neg_neg]
 
 /-- On `ℙ²`, the clockwise area sum of the degrees `(1, 1, 1)` of a line is `-1 = -H²`, for every
 cut. -/
@@ -83,14 +83,15 @@ theorem projectivePlane_clockwiseAreaSum_rayDivisorClass (i₀ i : ZMod 3) :
 /-- Without `∑ s_j u_j = 0` the area sum depends on the cut: on `ℙ²`, `s = (1, 1, 0)` gives
 `1` when cut at `0` and `-1` when cut at `1`. -/
 theorem projectivePlane_cut_dependence :
-    (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).cutAreaSum 0
+    (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).counterclockwiseAreaSum 0
         (fun j ↦ (Pi.single 0 (1 : ℤ) + Pi.single 1 1 : ZMod 3 → ℤ) j •
           projectivePlane j) = 1 ∧
-      (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).cutAreaSum 1
+      (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).counterclockwiseAreaSum 1
         (fun j ↦ (Pi.single 0 (1 : ℤ) + Pi.single 1 1 : ZMod 3 → ℤ) j •
           projectivePlane j) = -1 := by
   constructor <;>
-    simp +decide [AlternatingMap.cutAreaSum_def, ← Finset.filter_lt_eq_Ioi, Finset.sum_filter,
-      Fin.sum_univ_three, Matrix.detRowAlternating_fin_two, Pi.single_apply, vadd_eq_add]
+    simp +decide [AlternatingMap.counterclockwiseAreaSum_def, ← Finset.filter_lt_eq_Ioi,
+      Finset.sum_filter, Fin.sum_univ_three, Matrix.detRowAlternating_fin_two, Pi.single_apply,
+      vadd_eq_add]
 
 end TauCeti.Toric.RayCycle
