@@ -113,7 +113,7 @@ theorem twistedHomologyComplRestriction_comp_orientationLocalSystemSupportIso_ho
   -- `rw` cannot see through, so the equalities are composed as terms.
   exact (twistedHomologyComplRestriction_naturality_coefficient_assoc
     (X := TopCat.of (I.interior M)) _ _ k _).trans ((congrArg (_ ≫ ·)
-      (twistedHomologyComplRestriction_preimage_comp_twistedHomologyMap_excisionMap _ _ h k)).trans
+      (twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction _ _ h k).symm).trans
         (Category.assoc _ _ _).symm)
 
 end ModelWithCorners
