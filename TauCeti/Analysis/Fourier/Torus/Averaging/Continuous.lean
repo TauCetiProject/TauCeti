@@ -176,15 +176,18 @@ theorem tendsto_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike 𝕜] [Norm
         (integral_nonneg fun x ↦ Real.rpow_nonneg (norm_nonneg _) _)]
     simp [mul_comm]
 
-/-- The normalized periodic averaging limit for a continuous Banach-valued torus input.
-For `ε ↓ 0`, multiplying by `ε^(d/p)` compensates for the expanding window `w(ε ·)`. -/
-theorem tendsto_rpow_mul_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
+/-- Rescaling a periodic averaging limit gives the normalized expanding-window limit.
+No regularity of either factor is needed for this change of variables. -/
+theorem tendsto_rpow_mul_lpNorm_window_smul_of_tendsto
+    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    {p : ℝ≥0∞} {w : EuclideanSpace ℝ d → 𝕜} {f : UnitAddTorus d → X}
+    (hav : Tendsto (fun R : ℝ ↦ lpNorm
+      (fun x ↦ w x • f (fun i ↦ ((R • x) i : UnitAddCircle))) p volume) atTop
+      (𝓝 (lpNorm w p volume * lpNorm f p volume))) :
     Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
       (fun x ↦ w (ε • x) • f (fun i ↦ (x i : UnitAddCircle))) p volume) (𝓝[>] 0)
       (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
-  have h := (tendsto_lpNorm_window_smul_periodic hp0 hp hw f).comp tendsto_inv_nhdsGT_zero
+  have h := hav.comp tendsto_inv_nhdsGT_zero
   apply h.congr'
   filter_upwards [self_mem_nhdsWithin] with ε hε
   have hεpos : 0 < ε := hε
@@ -198,5 +201,17 @@ theorem tendsto_rpow_mul_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike �
   rw [heq, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
     toReal_eLpNorm, toReal_eLpNorm, abs_of_pos hεpos, finrank_euclideanSpace] at hs
   exact hs
+
+
+/-- The normalized periodic averaging limit for a continuous Banach-valued torus input.
+For `ε ↓ 0`, multiplying by `ε^(d/p)` compensates for the expanding window `w(ε ·)`. -/
+theorem tendsto_rpow_mul_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
+    Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
+      (fun x ↦ w (ε • x) • f (fun i ↦ (x i : UnitAddCircle))) p volume) (𝓝[>] 0)
+      (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
+  exact tendsto_rpow_mul_lpNorm_window_smul_of_tendsto
+    (tendsto_lpNorm_window_smul_periodic hp0 hp hw f)
 
 end TauCeti.UnitAddTorus
