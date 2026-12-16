@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeF4.Weyl
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
 /-!
@@ -55,6 +56,8 @@ group is made.
   `TauCeti.ReeF4LieIndex.relIndex_range_fixedTorus_fixedMonomialSubgroup` and
   `TauCeti.ReeF4LieIndex.natCard_fixedMonomialSubgroup`: the orders `16`, `16` and
   `16 (q - 1)²`.
+* `TauCeti.ReeF4LieIndex.fixedWeylGroup_mk_eq_mk_iff`: two elements of `N` have the same class
+  in `W` exactly when the second is the first multiplied on the right by an element of `T`.
 * `TauCeti.ReeF4LieIndex.mem_fixedMonomialSubgroup_iff`: the sixteen cosets of `T` in `N`.
 
 ## References
@@ -278,6 +281,15 @@ theorem natCard_fixedMonomialSubgroup :
 /-! ### The sixteen cosets of the torus -/
 
 variable {d} in
+/-- Two monomial elements of the Ree F₄ fixed-point group have the same class in the Weyl group
+exactly when the second is the first multiplied on the right by an element of the torus. -/
+theorem fixedWeylGroup_mk_eq_mk_iff {x y : d.fixedMonomialSubgroup} :
+    (QuotientGroup.mk x : d.FixedWeylGroup) = QuotientGroup.mk y ↔
+      ∃ t, (x : d.FixedPoints) * d.fixedTorus t = y := by
+  rw [QuotientGroup.eq_subgroupOf, QuotientGroup.eq, MonoidHom.mem_range]
+  exact exists_congr fun t ↦ eq_inv_mul_iff_mul_eq
+
+variable {d} in
 /-- **The monomial subgroup of the Ree F₄ fixed-point group is the union of sixteen cosets of the
 torus**: with `c = n₁ n₂` the Coxeter representative, a Steinberg fixed point is monomial exactly
 when it lies in one of the cosets `c^k T` and `n₁ c^k T` with `k < 8`. -/
@@ -287,26 +299,18 @@ theorem mem_fixedMonomialSubgroup_iff {g : d.FixedPoints} :
         g = d.fixedEndWeylRepresentative * d.fixedCoxeterWeylRepresentative ^ k *
           d.fixedTorus t := by
   refine ⟨fun hg ↦ ?_, ?_⟩
-  · -- The class of `g` in the Weyl group is a rotation or a reflection of the dihedral group.
+  · -- The class of `g` in the Weyl group is a rotation or a reflection of the dihedral group,
+    -- that is, the class of `c ^ k` or of `n₁ c ^ k`; so `g` differs from it by a torus element.
     obtain ⟨x, hx⟩ := d.dihedralGroupMulEquivFixedWeylGroup.surjective
       (QuotientGroup.mk ⟨g, hg⟩)
-    rcases x with i | i
-    · refine ⟨i.val, ZMod.val_lt i, ?_⟩
-      rw [dihedralGroupMulEquivFixedWeylGroup_r, fixedEndReflection_mul_fixedMiddleReflection,
-        ← QuotientGroup.mk_pow, QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.coe_mul,
-        Subgroup.coe_inv, Subgroup.coe_pow, Subgroup.coe_mk d.fixedMonomialSubgroup,
-        Subgroup.coe_mk d.fixedMonomialSubgroup, MonoidHom.mem_range] at hx
+    rcases x with i | i <;>
+      simp only [dihedralGroupMulEquivFixedWeylGroup_r, dihedralGroupMulEquivFixedWeylGroup_sr,
+        fixedEndReflection_def, fixedMiddleReflection_def, ← QuotientGroup.mk_mul,
+        ← QuotientGroup.mk_pow, fixedWeylGroup_mk_eq_mk_iff, Subgroup.coe_mul, Subgroup.coe_pow,
+        ← fixedCoxeterWeylRepresentative_def] at hx <;>
       obtain ⟨t, ht⟩ := hx
-      exact ⟨t, Or.inl (eq_mul_of_inv_mul_eq ht.symm)⟩
-    · refine ⟨i.val, ZMod.val_lt i, ?_⟩
-      rw [dihedralGroupMulEquivFixedWeylGroup_sr, fixedEndReflection_mul_fixedMiddleReflection,
-        fixedEndReflection_def, ← QuotientGroup.mk_pow, ← QuotientGroup.mk_mul, QuotientGroup.eq,
-        Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_mul,
-        Subgroup.coe_pow, Subgroup.coe_mk d.fixedMonomialSubgroup,
-        Subgroup.coe_mk d.fixedMonomialSubgroup, Subgroup.coe_mk d.fixedMonomialSubgroup,
-        MonoidHom.mem_range] at hx
-      obtain ⟨t, ht⟩ := hx
-      exact ⟨t, Or.inr (eq_mul_of_inv_mul_eq ht.symm)⟩
+    · exact ⟨i.val, ZMod.val_lt i, t, Or.inl ht.symm⟩
+    · exact ⟨i.val, ZMod.val_lt i, t, Or.inr ht.symm⟩
   · have hc := d.fixedCoxeterWeylRepresentative_mem_fixedMonomialSubgroup
     have ht (t) : d.fixedTorus t ∈ d.fixedMonomialSubgroup :=
       d.range_fixedTorus_le_fixedMonomialSubgroup ⟨t, rfl⟩
