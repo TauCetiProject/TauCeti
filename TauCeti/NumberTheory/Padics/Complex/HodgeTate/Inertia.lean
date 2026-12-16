@@ -62,6 +62,11 @@ private theorem smul_scalar_embedding (g : Gal(PadicAlgCl p/K)) (x : K) :
     algEquiv_restrictScalars_smul, algEquiv_smul_coe_intermediateField]
 
 omit [FiniteDimensional ℚ_[p] K] in
+private theorem restrictScalarsHom_smul_eq (g : Gal(PadicAlgCl p/K)) (x : PadicAlgCl p) :
+    AlgEquiv.restrictScalarsHom ℚ_[p] g • x = g • x := by
+  simp only [AlgEquiv.smul_def, AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
+
+omit [FiniteDimensional ℚ_[p] K] in
 private theorem eventually_eq_one_of_restrictScalars_isFrob
     (η : Gal(PadicAlgCl p/K) →ₜ* Kˣ)
     (hη : (((PadicAlgCl.integerValuationSubring p).inertiaGroup
@@ -79,12 +84,13 @@ private theorem eventually_eq_one_of_restrictScalars_isFrob
   intro h
   rw [← map_inv] at h
   have hgI : g⁻¹ ∈ H := by
-    rw [ValuationSubring.mem_inertiaGroup_iff]
-    simpa only [ValuationSubring.comap_id] using ValuationSubring.IsFrob.comap
-      (f := RingHom.id (PadicAlgCl p)) (σ := g⁻¹) (τ := j g⁻¹) (by
-        intro x
-        simp only [RingHom.id_apply, j, AlgEquiv.smul_def, AlgEquiv.restrictScalarsHom_apply,
-          AlgEquiv.restrictScalars_apply]) h
+    have hj : j g⁻¹ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+        Gal(PadicAlgCl p/ℚ_[p]) := (ValuationSubring.mem_inertiaGroup_iff _ _).2 h
+    have hle := ValuationSubring.comap_inertiaGroup_le (f := RingHom.id (PadicAlgCl p))
+      (φ := j) (fun σ x ↦ (restrictScalarsHom_smul_eq σ x).symm)
+      (PadicAlgCl.integerValuationSubring p)
+    rw [ValuationSubring.comap_id] at hle
+    exact hle (Subgroup.mem_comap.2 hj)
   by_contra hn
   exact hg ⟨⟨g, H.inv_mem_iff.mp hgI, rfl⟩, hn⟩
 
@@ -103,10 +109,7 @@ theorem hasHodgeTateJumps_inv_of_finite_inertia
     (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p)).toAlgebra
   have hj : IsOpenEmbedding j :=
     IsProfiniteGaloisGroup.isOpenEmbedding_of_smul_eq_smul (Ω := PadicAlgCl p)
-      ℚ_[p] K j (by
-        intro g x
-        simp only [j, AlgEquiv.smul_def, AlgEquiv.restrictScalarsHom_apply,
-          AlgEquiv.restrictScalars_apply])
+      ℚ_[p] K j restrictScalarsHom_smul_eq
   let ν := (Units.map (algebraMap K (PadicAlgCl p)).toMonoidHom).comp η.toMonoidHom
   have hc : Continuous ν := (Continuous.units_map _ continuous_subtypeVal).comp η.continuous
   have hi : ∀ᶠ g : Gal(PadicAlgCl p/K) in 𝓝 1,
@@ -174,7 +177,8 @@ theorem exists_invariant_generator_of_finite_inertia
       rw [smul_eq_mul]
       exact (ContinuousRep.ofCharacter_apply η⁻¹ g x).trans (by rw [inv_apply])
     have hg := mem_hodgeTateInvariants.mp hf g x
-    rw [ha, map_smulₛₗ, smul_eq_mul, neg_zero, twist_zero, one_mul,
+    rw [ha, map_smulₛₗ] at hg
+    simp only [smul_eq_mul, neg_zero, twist_zero, one_mul,
       AlgEquiv.restrictScalarsHom_apply, algEquiv_restrictScalars_smul] at hg
     rw [← hg, ← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
   refine ⟨e f x, hx, ?_, fun z hz ↦ ?_⟩
