@@ -74,7 +74,7 @@ theorem cycleType_translation [Fintype F] [DecidableEq F]
   have hb : g.left ^ Fintype.card F = 1 := by
     simpa only [Fintype.card_multiplicative] using (pow_card_eq_one (x := g.left))
   have hpow : g ^ Fintype.card F = 1 := by
-    rw [← inl_left_of_right_eq_one hright, ← map_pow, hb, map_one]
+    rw [← SemidirectProduct.inl_left_of_right_eq_one hright, ← map_pow, hb, map_one]
   let ρ := MulAction.toPermHom (AffineGroup F) F
   have hρ : Function.Injective ρ := MulAction.toPerm_injective
   have hne : g ≠ 1 := by

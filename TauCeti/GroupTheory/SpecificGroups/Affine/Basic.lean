@@ -193,10 +193,6 @@ open SemidirectProduct Multiplicative
 
 variable {F : Type*} [Ring F] {x a : AffineGroup F}
 
-/-- An affine map with linear part one is the translation by its left coordinate. -/
-theorem inl_left_of_right_eq_one (ha : a.right = 1) : inl a.left = a := by
-  simpa only [ha, map_one, mul_one] using inl_left_mul_inr_right a
-
 /-- An integral power of a translation multiplies its displacement by the exponent. -/
 theorem zpow_translation (ha : a.right = 1) (s : ℤ) :
     a ^ s = inl (ofAdd ((s : F) * a.left.toAdd)) := by
