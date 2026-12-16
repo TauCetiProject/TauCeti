@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
@@ -42,9 +43,11 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 (`Matrix.mul_map_nonsing_inv_mul`).
 
 When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either order, returns it
-(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`). If `G` is invertible,
-`S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then `G⁻¹ * A` commutes with `S`
-(`Matrix.commute_inv_mul_of_mul_mul_eq`).
+(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`); for invertible `A`,
+`A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z)` (`Matrix.mulVec_sub_nonsing_inv_mulVec`).
+
+If `G` is invertible, `S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then
+`G⁻¹ * A` commutes with `S` (`Matrix.commute_inv_mul_of_mul_mul_eq`).
 
 For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
 (`Matrix.inv_mul_eq_one_sub_inv_mul`). If `Q = P + d • N` with `P` and `Q` invertible and
@@ -52,6 +55,10 @@ For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
 (`Matrix.smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul`).
 
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
+
+On an index type covered by two distinct indices, the entries of the inverse are those of the
+`2 × 2` adjugate divided by `M a a * M b b - M a b * M b a`, stated with this denominator cleared
+(`Matrix.inv_apply_mul_eq_of_eq_or_eq`).
 
 By the cofactor formula, the last diagonal entry of the inverse of a matrix of size `k + 1` is
 `Ring.inverse` of its determinant times its leading principal minor of order `k`
@@ -179,6 +186,31 @@ theorem inv_submatrix_apply_of_subsingleton {ι m K : Type*} [Fintype m] [Decida
   rw [inv_subsingleton, Subsingleton.elim b a, diagonal_apply_eq, Ring.inverse_eq_inv,
     submatrix_apply]
 
+/-- **The inverse on two indices.** If every index is `a` or `b`, with `a ≠ b`, and `det M` is a
+unit, then multiplying the entries of `M⁻¹` by `D = M a a * M b b - M a b * M b a` gives the
+`2 × 2` adjugate: `M⁻¹ a a * D = M b b`, `M⁻¹ a b * D = -M a b`, `M⁻¹ b a * D = -M b a` and
+`M⁻¹ b b * D = M a a`. -/
+theorem inv_apply_mul_eq_of_eq_or_eq {m : Type*} [Fintype m] [DecidableEq m] {M : Matrix m m R}
+    (hM : IsUnit M.det) {a b : m} (hab : a ≠ b) (hm : ∀ c, c = a ∨ c = b) :
+    M⁻¹ a a * (M a a * M b b - M a b * M b a) = M b b ∧
+      M⁻¹ a b * (M a a * M b b - M a b * M b a) = -M a b ∧
+      M⁻¹ b a * (M a a * M b b - M a b * M b a) = -M b a ∧
+      M⁻¹ b b * (M a a * M b b - M a b * M b a) = M a a := by
+  -- The four entries of `M * M⁻¹ = 1`, each a sum over the two indices `a` and `b`.
+  have h (c d : m) : M c a * M⁻¹ a d + M c b * M⁻¹ b d = (1 : Matrix m m R) c d := by
+    rw [← mul_nonsing_inv M hM, Matrix.mul_apply, Finset.sum_eq_add a b hab
+      (fun k _ hk ↦ ((hm k).elim hk.1 hk.2).elim) (by simp) (by simp)]
+  have e₁ := h a a
+  have e₂ := h a b
+  have e₃ := h b a
+  have e₄ := h b b
+  simp only [one_apply_eq, one_apply_ne hab, one_apply_ne hab.symm] at e₁ e₂ e₃ e₄
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · linear_combination M b b * e₁ - M a b * e₃
+  · linear_combination M b b * e₂ - M a b * e₄
+  · linear_combination M a a * e₃ - M b a * e₁
+  · linear_combination M a a * e₄ - M b a * e₂
+
 /-- **Corner entry of the inverse.** For a square matrix `A` of size `k + 1`, the last diagonal
 entry of `A⁻¹` is `Ring.inverse (det A)` times the leading principal minor of order `k`; over a
 field this is the minor divided by `det A`. Both sides are `0` when `det A` is not a unit. -/
@@ -224,6 +256,12 @@ theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
 theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A⁻¹ *ᵥ (A *ᵥ v) = v := by
   rw [mulVec_mulVec, nonsing_inv_mul A h, one_mulVec]
+
+/-- For invertible `A`, multiplying the error `z - A⁻¹ *ᵥ b` by `A` gives minus the residual
+`b - A *ᵥ z`. -/
+theorem mulVec_sub_nonsing_inv_mulVec {A : Matrix n n R} (hA : IsUnit A) (z b : n → R) :
+    A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z) := by
+  rw [mulVec_sub, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA), neg_sub]
 
 /-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`. -/
 theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :

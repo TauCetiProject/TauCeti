@@ -6,9 +6,11 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
+import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.RingHom.Flat
@@ -253,3 +255,29 @@ theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : �
     exact (congrArg PrimeSpectrum.asIdeal hq).ge
 
 end TauCeti
+
+
+namespace AlgHom
+
+/-- The product of the principal localizations of a finite Zariski cover is a faithfully flat,
+finitely presented algebra extension. -/
+public theorem faithfullyFlat_finitePresentation_pi_localizationAway
+    (R : Type*) {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (s : Finset A) (hs : Ideal.span (s : Set A) = ⊤) :
+    (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom.FaithfullyFlat ∧
+    (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom.FinitePresentation := by
+  have hφ : (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom =
+      RingHom.pi fun c : s ↦ algebraMap A (Localization.Away (c : A)) := by
+    ext
+    simp
+  rw [hφ]
+  refine ⟨RingHom.FaithfullyFlat.pi_algebraMap_localizationAway _ ?_, ?_⟩
+  · rwa [Subtype.range_coe_subtype, Finset.setOfPred_mem]
+  · have (c : s) : Algebra.FinitePresentation A (Localization.Away (c : A)) :=
+      IsLocalization.Away.finitePresentation (c : A)
+    exact RingHom.finitePresentation_algebraMap.2 inferInstance
+
+end AlgHom

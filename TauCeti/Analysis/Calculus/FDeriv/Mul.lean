@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
-# Derivatives of families with locally constant square
+# Derivatives of products and inverses
+
+`HasFDerivAt.mul_of_tvs` gives the product rule for functions into a commutative normed
+algebra when the domain is a topological vector space, not necessarily normable.
 
 If a family `f` of elements of a normed algebra has locally constant square `f y * f y = c`, then
 differentiating the square shows that every derivative of `f` anticommutes with `f`:
@@ -28,6 +31,23 @@ derivative: `‖d(f g)(x)‖ ≤ ‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`.
 public section
 
 open scoped Topology
+
+/-- The product rule for functions on a topological vector space, without a norm on the domain. -/
+theorem HasFDerivAt.mul_of_tvs {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {f g : E → 𝔸} {f' g' : E →L[𝕜] 𝔸} {x : E}
+    (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) :
+    HasFDerivAt (f * g) (f x • g' + g x • f') x := by
+  -- Pair the maps via the two inclusions, since `HasFDerivAt.prodMk` needs a normed domain.
+  have hp : HasFDerivAt (fun y ↦ (f y, g y)) (f'.prod g') x := by
+    have hl := (hasFDerivAt_prodMk_left (f x) (0 : 𝔸)).comp x hf
+    have hr := (hasFDerivAt_prodMk_right (0 : 𝔸) (g x)).comp x hg
+    have h := hl.fun_add hr
+    simp only [Function.comp_apply, Prod.mk_add_mk, zero_add, add_zero] at h
+    exact h.congr_fderiv (by ext <;> simp)
+  refine ((hasFDerivAt_fst.mul hasFDerivAt_snd).comp x hp).congr_fderiv ?_
+  ext
+  simp
 
 namespace TauCeti
 
