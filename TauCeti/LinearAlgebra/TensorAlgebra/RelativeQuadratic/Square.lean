@@ -10,8 +10,9 @@ public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Relations
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
-# The degree-two component of a relative quadratic algebra
+# Low-degree components of a relative quadratic algebra
 
+The components of lengths zero and one are the images of the base and generator maps.
 Multiplication identifies the balanced square modulo the defining relations with the
 length-two component. To detect its kernel, act on the first three terms of the truncated
 tensor algebra, with the relations imposed in the last term. Applying a product of two
@@ -133,8 +134,10 @@ private theorem mul_mem_lowDegreeRange {m n : ℕ} {a b : Q}
     simpa only [map_one, one_mul, AlgHom.toLinearMap_apply] using
       eval₂_smul_tmul (base R) (ι R) (ι_smul R) (ι_op_smul R) 1 y x
 
-private theorem mem_lowDegreeRange {n : ℕ} {a : Q} (ha : HasLength R n a) :
-    a ∈ lowDegreeRange R n := by
+private theorem lengthPiece_le_lowDegreeRange (n : ℕ) :
+    lengthPiece R n ≤ lowDegreeRange R n := by
+  intro a ha
+  rw [mem_lengthPiece] at ha
   induction ha with
   | base s => exact ⟨s, rfl⟩
   | gen v => exact ⟨v, rfl⟩
@@ -143,12 +146,20 @@ private theorem mem_lowDegreeRange {n : ℕ} {a : Q} (ha : HasLength R n a) :
   | smul c _ hx => exact (lowDegreeRange R _).smul_mem c hx
   | mul _ _ hx hy => exact mul_mem_lowDegreeRange R hx hy
 
+/-- The length-zero component is the image of the base algebra. -/
+theorem range_base : LinearMap.range (base R).toLinearMap = lengthPiece R 0 :=
+  le_antisymm (Set.range_subset_iff.mpr (base_mem_lengthPiece_zero R))
+    (lengthPiece_le_lowDegreeRange R 0)
+
+/-- The length-one component is the image of the generating bimodule. -/
+theorem range_ι : LinearMap.range (ι R) = lengthPiece R 1 :=
+  le_antisymm (Set.range_subset_iff.mpr (ι_mem_lengthPiece_one R))
+    (lengthPiece_le_lowDegreeRange R 1)
+
 /-- All homogeneous elements of length two come from the balanced tensor square. -/
-theorem range_eval₂_base_ι : LinearMap.range μ = lengthPiece R 2 := by
-  apply le_antisymm
-  · rintro _ ⟨z, rfl⟩
-    exact eval₂_base_ι_mem_lengthPiece_two R z
-  · exact fun _ h ↦ mem_lowDegreeRange R ((mem_lengthPiece R 2 _).mp h)
+theorem range_eval₂_base_ι : LinearMap.range μ = lengthPiece R 2 :=
+  le_antisymm (Set.range_subset_iff.mpr (eval₂_base_ι_mem_lengthPiece_two R))
+    (lengthPiece_le_lowDegreeRange R 2)
 
 /-- Ordered multiplication identifies the balanced square modulo the relation bimodule
 with the degree-two component of the relative quadratic algebra. -/

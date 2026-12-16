@@ -61,6 +61,11 @@ theorem base_mem_lengthPiece_zero (s : S) : base R s ∈ lengthPiece R 0 :=
 theorem ι_mem_lengthPiece_one (v : V) : ι R v ∈ lengthPiece R 1 :=
   (mem_lengthPiece R 1 _).2 (.gen v)
 
+/-- A product of two generators has length two. -/
+@[simp]
+theorem ι_mul_ι_mem_lengthPiece_two (x y : V) : ι R x * ι R y ∈ lengthPiece R 2 :=
+  (mem_lengthPiece R 2 _).2 (.mul (.gen x) (.gen y))
+
 /-- Multiplication adds the tensor lengths of homogeneous elements. -/
 instance : SetLike.GradedMonoid (lengthPiece R) where
   one_mem := by
@@ -105,7 +110,7 @@ private theorem eval₂_tag (z : BalancedTensorProduct k S V V) :
   | ht x y =>
     refine ⟨?_, ?_⟩
     · rw [eval₂_tmul]
-      exact HasLength.mul (HasLength.gen (R := R) x) (HasLength.gen (R := R) y)
+      exact ι_mul_ι_mem_lengthPiece_two R x y
     · rw [eval₂_tmul, genTag_apply, genTag_apply, DirectSum.of_mul_of]
       exact congrArg (DirectSum.of L 2) (Subtype.ext (eval₂_tmul ..).symm)
   | ha x y hx hy =>

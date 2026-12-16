@@ -81,28 +81,13 @@ def rightAugmentationBoundaryEquiv [HasExt.{w} (GradedModuleCat.{u} G.opposite.p
   exact (LinearEquiv.ofBijective_apply (G.rightAugmentationBoundary Y) f).trans
     (homBoundary_apply ..)
 
-/-- The shift of the right augmentation module by one is concentrated in internal degree one. -/
-theorem rightAugmentationModule_shiftObj_one_piece_eq_bot (hn : ∀ p < 0, G.piece p = ⊥)
-    (p : ℤ) (hp : p ≠ 1) : (G.rightAugmentationModule.shiftObj 1).grading.piece p = ⊥ :=
-  shiftObj_piece_eq_bot_of_concentrated (p := 0)
-    (fun _ => G.rightAugmentationModule_piece_eq_bot hn) 1 p (by rwa [zero_add])
-
-/-- Two successive shifts concentrate the right augmentation module in the sum of their
-internal degrees. -/
-theorem rightAugmentationModule_shiftObj_shiftObj_piece_eq_bot (hn : ∀ p < 0, G.piece p = ⊥)
-    (i j p : ℤ) (hp : p ≠ i + j) :
-    ((G.rightAugmentationModule.shiftObj i).shiftObj j).grading.piece p = ⊥ :=
-  shiftObj_piece_eq_bot_of_concentrated (p := i)
-    (fun q hq => shiftObj_piece_eq_bot_of_concentrated (p := 0)
-      (fun _ => G.rightAugmentationModule_piece_eq_bot hn) i q (by rwa [zero_add])) j p hp
-
 /-- The first graded self-Ext of the right augmentation module is computed by maps from
 the actual induced module, with the target shifted to internal degree one. -/
 def firstLetterHomEquivExt [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
     (hn : ∀ p < 0, G.piece p = ⊥) :
     (G.firstLetterModule ⟶ G.rightAugmentationModule.shiftObj 1) ≃ₗ[k]
       Ext.{w} H (G.rightAugmentationModule.shiftObj 1) 1 := by
-  let hc := G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn
+  let hc := G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1
   exact (G.firstPresentationHomEquiv hn _ hc).symm.trans
     (G.rightAugmentationBoundaryEquiv _ (hc 0 (by decide)))
 
@@ -112,7 +97,7 @@ theorem firstLetterHomEquivExt_apply
     (hn : ∀ p < 0, G.piece p = ⊥) (g : G.firstLetterModule ⟶ (H).shiftObj 1) :
     G.firstLetterHomEquivExt hn g =
       G.rightAugmentationBoundary _ ((G.firstPresentationHomEquiv hn _
-        (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn)).symm g) := by
+        (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1)).symm g) := by
   rw [firstLetterHomEquivExt, LinearEquiv.trans_apply, G.rightAugmentationBoundaryEquiv_apply,
     rightAugmentationBoundary, homBoundary_apply]
 
@@ -123,7 +108,7 @@ theorem firstLetterHomEquivExt_symm_apply
     (hn : ∀ p < 0, G.piece p = ⊥) (e : Ext.{w} H ((H).shiftObj 1) 1) :
     (G.firstLetterHomEquivExt hn).symm e =
       G.firstPresentationMap ≫ (G.rightAugmentationBoundaryEquiv _
-        (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn 0 (by decide))).symm e := by
+        (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1 0 (by decide))).symm e := by
   rw [firstLetterHomEquivExt, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
     G.firstPresentationHomEquiv_apply]
 
@@ -134,6 +119,6 @@ theorem firstLetterHomEquivExt_comp
     G.firstLetterHomEquivExt hn (G.firstPresentationMap ≫ f) =
       G.rightAugmentationBoundary _ f := by
   rw [G.firstLetterHomEquivExt_apply, ← G.firstPresentationHomEquiv_apply hn _
-    (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn) f, LinearEquiv.symm_apply_apply]
+    (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1) f, LinearEquiv.symm_apply_apply]
 
 end TauCeti.InternalGrading

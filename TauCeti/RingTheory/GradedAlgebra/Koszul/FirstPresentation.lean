@@ -189,15 +189,16 @@ attribute [local instance 100] BalancedTensorProduct.rightModule in
 outer right action on the induced module. -/
 theorem firstLetterInclusion_op_smul {p : ℤ} (b : S₀ᵐᵒᵖ) (z : G.firstLetterStrand p) :
     G.firstLetterInclusion p (b • z) = op b.unop.val • G.firstLetterInclusion p z := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht v w =>
-    rw [BalancedTensorProduct.smul_tmul_right]
-    -- Use the strand abbreviation for the balanced tensor in the inclusion formula.
-    change G.firstLetterInclusion p (G.firstLetterTmul v (b • w)) =
-      op b.unop.val • G.firstLetterInclusion p (G.firstLetterTmul v w)
-    rw [G.firstLetterInclusion_tmul, G.firstLetterInclusion_tmul, G.smul_firstLetterTensor]
-    exact congrArg (G.firstLetterTensor v) (G.coe_pieceRightModule_smul b.unop w)
-  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+  -- The target carries the full right action of A. Restrict it to degree zero for the lift.
+  let _ : Module S₀ᵐᵒᵖ G.firstLetterModule :=
+    Module.compHom _ (SetLike.GradeZero.subalgebra G.piece).val.toRingHom.op
+  rw [← BalancedTensorProduct.liftEquiv.apply_symm_apply (G.firstLetterInclusion p),
+    BalancedTensorProduct.liftEquiv_apply]
+  refine BalancedTensorProduct.lift_smul_right S₀ᵐᵒᵖ _ _ ?_ b z
+  intro s v w
+  simp only [BalancedTensorProduct.liftEquiv_symm_apply, G.firstLetterInclusion_tmul]
+  exact (congrArg (G.firstLetterTensor v) (G.coe_pieceRightModule_smul s.unop w)).trans
+    (G.smul_firstLetterTensor v s.unop.val w.val).symm
 
 /-- Every homogeneous tensor is represented by a strand of one smaller suffix degree. -/
 theorem firstLetterModule_piece (p : ℤ) :
