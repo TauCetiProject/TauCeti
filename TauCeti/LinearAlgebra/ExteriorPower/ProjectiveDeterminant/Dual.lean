@@ -52,17 +52,16 @@ private theorem surjective_detPairing :
     Function.Surjective (detPairing (R := R) (M := M)) := by
   intro f
   -- Lift the restriction of the functional separately on each rank locus.
-  suffices f ∈ LinearMap.range detPairing from this
+  suffices f ∈ LinearMap.range detPairing from LinearMap.mem_range.mp this
   have hs : Set.range (rankAtStalk (R := R) M) ⊆
       (finite_range_rankAtStalk (R := R) (P := M)).toFinset := by simp
   rw [← sum_rankIdempotent_smul hs f]
   refine Submodule.sum_mem _ fun n _ ↦ ?_
   obtain ⟨φ, hφ⟩ := (_root_.exteriorPower.bijective_pairingDual_of_projective
     (R := R) (M := M) n).surjective (f.comp (projectiveDeterminantOfExteriorPower n))
-  refine ⟨projectiveDeterminantOfExteriorPower n φ, LinearMap.ext fun x ↦ ?_⟩
-  rw [detPairing_ofExteriorPower, hφ, LinearMap.comp_apply,
-    projectiveDeterminantOfExteriorPower_component, map_smul, smul_smul,
-    (isIdempotentElem_rankIdempotent n).eq, LinearMap.smul_apply]
+  refine LinearMap.mem_range.mpr ⟨projectiveDeterminantOfExteriorPower n φ, ?_⟩
+  ext x
+  simp [detPairing_ofExteriorPower, hφ, ← mul_assoc, (isIdempotentElem_rankIdempotent n).eq]
 
 variable (R M) in
 /-- **The determinant line of the dual is the dual of the determinant line**, via the

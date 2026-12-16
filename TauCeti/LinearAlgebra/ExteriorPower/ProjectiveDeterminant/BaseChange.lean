@@ -40,12 +40,10 @@ theorem _root_.ExteriorAlgebra.baseChangeEquiv_symm_map_projectiveDeterminant :
     (projectiveDeterminant A (A ⊗[R] M)).map
       (ExteriorAlgebra.baseChangeEquiv R M A).symm.toLinearMap =
       (projectiveDeterminant R M).baseChange A := by
-  rw [projectiveDeterminant_def, projectiveDeterminant_def, Submodule.map_iSup,
-    Submodule.baseChange_iSup]
+  simp only [projectiveDeterminant_def, Submodule.map_iSup, Submodule.baseChange_iSup]
   refine iSup_congr fun n ↦ ?_
-  rw [Submodule.map_pointwise_smul, ExteriorAlgebra.baseChangeEquiv_symm_map_exteriorPower,
-    ← algebraMap_rankIdempotent, Submodule.pointwise_smul_def, Submodule.pointwise_smul_def,
-    Submodule.baseChange_map]
+  rw [Submodule.map_pointwise_smul, ExteriorAlgebra.baseChangeEquiv_symm_map_exteriorPower]
+  simp only [← algebraMap_rankIdempotent, Submodule.pointwise_smul_def, Submodule.baseChange_map]
   congr 1
   apply TensorProduct.AlgebraTensorModule.ext
   intro a x
@@ -66,7 +64,7 @@ noncomputable def projectiveDeterminantBaseChangeEquiv :
   LinearEquiv.ofBijective (f.codRestrict _ fun x ↦ h ▸ f.mem_range_self x)
     (Module.Invertible.bijective_of_surjective fun y ↦
       have hy : (y : ExteriorAlgebra A (A ⊗[R] M)) ∈ f.range := h.symm ▸ y.property
-      have ⟨x, hx⟩ := hy
+      have ⟨x, hx⟩ := LinearMap.mem_range.mp hy
       ⟨x, Subtype.ext hx⟩)
 
 @[simp]
