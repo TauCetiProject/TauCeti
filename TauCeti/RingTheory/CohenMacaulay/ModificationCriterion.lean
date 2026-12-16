@@ -45,9 +45,9 @@ bad sequence.
 ## Main results
 
 * `TauCeti.exists_algHom_isWeaklyRegular_and_exists_isModificationSequence`: `T` maps to an
-  `R`-algebra `B` on which `xs` is weakly regular and in which every finite system of polynomial
-  equations over `T` with a solution comes from a solution in some sequence of algebra
-  modifications `T → T'`.
+  `R`-algebra `B` on which `xs` is weakly regular and such that every finite system of polynomial
+  equations over `T` that has a solution in `B` also has a solution in the target of some sequence
+  of algebra modifications `T → T'`.
 * `TauCeti.exists_algHom_isWeaklyRegular_iff`: `T` maps to an `R`-algebra on which `xs` is weakly
   regular and `I B ≠ B` if and only if `I T' ≠ T'` for every sequence of algebra modifications
   `T → T'` with respect to `xs`.
@@ -312,8 +312,8 @@ private theorem exists_extend {n : ℕ} :
     obtain ⟨hk, hu⟩ := hL (u, k) List.mem_cons_self
     have hu₂ : algebraMap R T₂ xs[k] * φ₂ (rename (emb T n) u) ∈
         (Ideal.ofList (xs.take k)).map (algebraMap R T₂) := by
-      have := Ideal.mem_map_of_mem (g : T₁ →+* T₂) hu
-      rwa [Ideal.map_map_algebraMap, RingHom.coe_coe, map_mul, AlgHom.commutes, ← hφ₂₁] at this
+      have := Ideal.algebraMap_mul_mem_map_of_mem g hu
+      rwa [Ideal.map_map_algebraMap, ← hφ₂₁] at this
     obtain ⟨T₃, _, _, f₃, φ₃, ι, hf₃, hφ₃, hlow, hX₃, hgen⟩ :=
       exists_extend_one hf₂ φ₂ hφ₂ u hk hu₂
     refine ⟨T₃, inferInstance, inferInstance, f₃, φ₃, ι.comp g, hf₃, hφ₃,
@@ -382,9 +382,9 @@ private theorem realizes_of_subset_gens :
     obtain ⟨T₁, _, _, f₁, φ₁, hf₁, hφ₁, hs₀φ⟩ := realizes_of_subset_gens n s₀ hs₀
     obtain ⟨T₂, _, _, f₂, φ₂, g, hf₂, hφ₂, hφ₂₁, hgen⟩ := exists_extend L hf₁ φ₁ hφ₁
       fun r hr ↦ (hL r hr).imp fun _ hr' ↦ by
-        have := Ideal.mem_map_of_mem (φ₁ : MvPolynomial (Name T) T →+* T₁) hr'
+        have := Ideal.algebraMap_mul_mem_map_of_mem φ₁ hr'
         rwa [Ideal.map_sup_span_of_forall_eq_zero (φ₁ : MvPolynomial (Name T) T →+* T₁) _ hs₀φ,
-          Ideal.map_map_algebraMap, RingHom.coe_coe, map_mul, AlgHom.commutes] at this
+          Ideal.map_map_algebraMap] at this
     refine ⟨T₂, inferInstance, inferInstance, f₂, φ₂, hf₂, hφ₂, fun q hq ↦ ?_⟩
     rcases hsL q hq with hq₀ | ⟨r, hr, rfl⟩
     · obtain ⟨q', rfl⟩ := exists_rename_emb_eq_of_mem_gens (hs₀ hq₀)
@@ -494,8 +494,8 @@ open ModificationCriterion in
 `R`-algebra `B`, in the universe of `T`, on which `xs` is weakly regular and which is approximated
 by finite sequences of algebra modifications of `T`: a finite system of polynomial equations over
 `T` that is satisfied by elements of `B` has a solution in `T'` for some sequence of algebra
-modifications `T → T'` with respect to `xs`. So every relation in `B`, and every witness of
-`1 ∈ I B`, already occurs at a finite stage. -/
+modifications `T → T'` with respect to `xs`. In particular, if `1 ∈ I B` then `1 ∈ I T'` for
+some sequence of algebra modifications `T → T'`. -/
 theorem exists_algHom_isWeaklyRegular_and_exists_isModificationSequence {R : Type u} [CommRing R]
     (xs : List R) (T : Type v) [CommRing T] [Algebra R T] :
     ∃ (B : Type v) (_ : CommRing B) (_ : Algebra R B) (α : T →ₐ[R] B),

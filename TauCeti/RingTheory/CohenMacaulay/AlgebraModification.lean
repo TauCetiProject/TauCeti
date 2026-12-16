@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.CohenMacaulay.Big
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -305,11 +306,10 @@ theorem exists_comp_eq (hf : IsModificationSequence xs f) {D : Type w} [CommRing
       have hreg := hD.regular_mod_prev k hk
       rw [Ideal.smul_top_eq_map] at hreg
       refine mem_of_isSMulRegular_quotient_of_smul_mem hreg ?_
-      -- Push `hu` forward along `β`, using `β ∘ algebraMap R T' = algebraMap R D`.
-      have hβu := Ideal.mem_map_of_mem (β : T' →+* D) hu
-      rw [Ideal.map_map, AlgHom.comp_algebraMap] at hβu
-      rw [Submodule.restrictScalars_mem, Algebra.smul_def, ← β.commutes, ← map_mul]
-      exact hβu
+      -- Push `hu` forward along `β`.
+      have hβu := Ideal.algebraMap_mul_mem_map_of_mem β hu
+      rw [Ideal.map_map_algebraMap] at hβu
+      rwa [Submodule.restrictScalars_mem, Algebra.smul_def]
     obtain ⟨γ, hγ⟩ := AlgebraModification.exists_comp_eq (R := R) (u := u)
         (a := fun j : Fin (xs.take k).length ↦ algebraMap R T' (xs.take k)[j]) β <| by
       simpa only [Ideal.ofList_eq_span_range_getElem, Ideal.map_span, ← Set.range_comp,
