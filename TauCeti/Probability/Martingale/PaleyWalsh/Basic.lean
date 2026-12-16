@@ -444,6 +444,14 @@ theorem condExp_ae_eq_condExp_comap [CompleteSpace E] (hF : IsPaleyWalshFiltrati
     (measurable_bitPrefix (fun i ↦ hF.measurable i)).comap_le (hF.exists_ae_eq_comap j)
     (hF.exists_ae_eq_of_comap j)
 
+/-- The nonpositive levels of a Paley–Walsh filtration are trivial up to null sets, so
+conditioning on one of them is conditioning on the level at time zero. -/
+theorem condExp_ae_eq_condExp_zero [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r) {j : ℤ}
+    (hj : j ≤ 0) (g : Ω → E) : μ[g | F j] =ᵐ[μ] μ[g | F 0] := by
+  have h := hF.condExp_ae_eq_condExp_comap j g
+  rw [Int.toNat_of_nonpos hj] at h
+  exact h.trans (hF.condExp_ae_eq_condExp_comap 0 g).symm
+
 /-- An integrable function measurable at level `n` of a Paley–Walsh filtration is, up to a null
 set, the function of the first `n` bits given by its averages over their atoms. -/
 theorem ae_eq_setIntegral_bitPrefix [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
