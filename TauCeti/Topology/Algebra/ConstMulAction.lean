@@ -12,7 +12,6 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.ConstMulAction
-public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Constructions
@@ -148,14 +147,6 @@ theorem isClosed_stabilizer {G X : Type*} [Group G] [MulAction G X] [Topological
     [TopologicalSpace X] [T1Space X] {x : X} (hx : Continuous fun g : G ↦ g • x) :
     IsClosed (MulAction.stabilizer G x : Set G) :=
   isClosed_singleton.preimage hx
-
-/-- The closure of a subgroup that fixes a point also fixes it if its orbit map is
-continuous and singletons are closed. -/
-theorem _root_.Subgroup.topologicalClosure_le_stabilizer {G X : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] [MulAction G X] [TopologicalSpace X]
-    [T1Space X] {U : Subgroup G} {x : X} (h : U ≤ MulAction.stabilizer G x)
-    (hx : Continuous fun g : G ↦ g • x) : U.topologicalClosure ≤ MulAction.stabilizer G x :=
-  U.topologicalClosure_minimal h (TauCeti.isClosed_stabilizer hx)
 
 /-- Under a jointly continuous action of a compact space, the points whose whole orbit lies in an
 open set `s` form an open set. For a group action, this set is the largest invariant subset of

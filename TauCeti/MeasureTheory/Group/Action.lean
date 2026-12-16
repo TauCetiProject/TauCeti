@@ -30,9 +30,7 @@ measurable singletons every atom has a finite orbit (`finite_orbit_of_measure_si
 Continuous scalar maps that preserve the measure also preserve its support
 (`Measure.orbit_subset_support`). If a subgroup orbit contains the support, each larger
 subgroup of symmetries acts transitively on it (`Measure.orbit_eq_support_of_support_subset_orbit`
-and `Measure.ae_orbit_eq_support_of_support_subset_orbit`). For a continuous transitive
-action on a Lindelöf space, a nonzero invariant measure gives positive mass to every
-nonempty open set (`isOpenPosMeasure_of_isPretransitive`).
+and `Measure.ae_orbit_eq_support_of_support_subset_orbit`).
 For a countable group, pushing forward a measure without atoms to the orbit space gives a measure
 without atoms (`nullSingletonClass_map_quotientMk`). The product of two s-finite invariant
 measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), the
@@ -240,25 +238,6 @@ theorem eq_measure_univ_smul_map_smul_const [MeasurableSMul₂ G X] [IsProbabili
       rw [lintegral_const, smul_apply, smul_eq_mul, mul_comm]
 
 end OrbitLaw
-
-/-- A nonzero invariant measure on a Lindelöf space gives positive mass
-to every nonempty open set if the scalar maps act transitively. -/
-theorem isOpenPosMeasure_of_isPretransitive {X : Type*} [TopologicalSpace X]
-    [LindelofSpace X] [MeasurableSpace X] (μ : Measure X) [NeZero μ]
-    (G : Type*) [SMul G X] [ContinuousConstSMul G X] [MulAction.IsPretransitive G X]
-    [SMulInvariantMeasure G X μ] : μ.IsOpenPosMeasure := by
-  constructor
-  rintro U ho ⟨y, hy⟩ hzero
-  let V (g : G) := (g • ·) ⁻¹' U
-  have hcov : univ ⊆ ⋃ g, V g := by
-    intro x _
-    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G x y
-    exact mem_iUnion.mpr ⟨g, hy⟩
-  obtain ⟨S, hS, hsub⟩ := isLindelof_univ.elim_countable_subcover V
-    (fun g ↦ ho.preimage (continuous_const_smul g)) hcov
-  apply Measure.measure_univ_ne_zero.mpr (NeZero.ne μ)
-  exact measure_mono_null hsub ((measure_biUnion_null_iff hS).mpr
-    fun g _ ↦ measure_preimage_smul_null hzero g)
 
 section Prod
 

@@ -143,15 +143,15 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] {U V : Subgroup G}
 
 /-- For almost every point, its orbit under the connected stabilizer equals the support.
 The subgroup `V` need not act ergodically or be connected. -/
-theorem MeasureTheory.Measure.HasClosedHomogeneousOrbit.ae_orbit_connectedSmulStabilizer_eq_support
+theorem MeasureTheory.Measure.HasClosedHomogeneousOrbit.ae_orbit_connectedSMulStabilizer_eq_support
     [MeasurableConstSMul G X] [ContinuousConstSMul G X] [HereditarilyLindelofSpace X]
     (h : μ.HasClosedHomogeneousOrbit V) :
-    ∀ᵐ y ∂μ, orbit (μ.connectedSmulStabilizer G) y = μ.support := by
+    ∀ᵐ y ∂μ, orbit (μ.connectedSMulStabilizer G) y = μ.support := by
   obtain ⟨L, x, -, -, hL, hc, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
   have : SMulInvariantMeasure L X μ :=
     Measure.le_smulStabilizer_iff.mp fun g hg ↦ Measure.mem_smulStabilizer.mpr (by
       simpa only [Subgroup.mk_smul] using hp ⟨g, hg⟩)
-  have hle := Measure.le_connectedSmulStabilizer (μ := μ) (U := L)
+  have hle := Measure.le_connectedSMulStabilizer (μ := μ) (U := L)
   exact Measure.ae_orbit_eq_support_of_support_subset_orbit hle
     (Measure.support_subset_of_isClosed hc (μ := μ) hμ)
 
@@ -165,13 +165,13 @@ variable [BorelSpace X] [ContinuousSMul G X] [FirstCountableTopology G] [HasOute
 
 /-- If the connected stabilizer acts transitively on the support, its orbit witnesses
 homogeneity for any connected subgroup that preserves the measure. -/
-theorem HasClosedHomogeneousOrbit.of_orbit_connectedSmulStabilizer_eq_support
+theorem HasClosedHomogeneousOrbit.of_orbit_connectedSMulStabilizer_eq_support
     [HereditarilyLindelofSpace X] (U : Subgroup G) [ConnectedSpace U]
-    [SMulInvariantMeasure U X μ] {x : X} (hx : orbit (μ.connectedSmulStabilizer G) x = μ.support) :
+    [SMulInvariantMeasure U X μ] {x : X} (hx : orbit (μ.connectedSMulStabilizer G) x = μ.support) :
     μ.HasClosedHomogeneousOrbit U :=
   Measure.hasClosedHomogeneousOrbit_def.mpr
-    ⟨μ.connectedSmulStabilizer G, x, Measure.le_connectedSmulStabilizer,
-      μ.isClosed_connectedSmulStabilizer G,
+    ⟨μ.connectedSMulStabilizer G, x, Measure.le_connectedSMulStabilizer,
+      μ.isClosed_connectedSMulStabilizer G,
       inferInstance, hx.symm ▸ Measure.isClosed_support,
       by rw [hx]; exact Measure.measure_compl_support, fun l ↦ measurePreserving_smul l μ⟩
 
@@ -181,8 +181,8 @@ theorem HasClosedHomogeneousOrbit.of_invariant
     [HereditarilyLindelofSpace X] [NeZero μ]
     (h : μ.HasClosedHomogeneousOrbit V) (U : Subgroup G) [ConnectedSpace U]
     [SMulInvariantMeasure U X μ] : μ.HasClosedHomogeneousOrbit U := by
-  obtain ⟨x, hx⟩ := h.ae_orbit_connectedSmulStabilizer_eq_support.exists
-  exact HasClosedHomogeneousOrbit.of_orbit_connectedSmulStabilizer_eq_support U hx
+  obtain ⟨x, hx⟩ := h.ae_orbit_connectedSMulStabilizer_eq_support.exists
+  exact HasClosedHomogeneousOrbit.of_orbit_connectedSMulStabilizer_eq_support U hx
 
 variable [SecondCountableTopology X]
 
@@ -193,15 +193,15 @@ theorem hasClosedHomogeneousOrbit_iff_measure_setOf_isClosed_orbit_ne_zero
     [NeZero μ] (U : Subgroup G) [ConnectedSpace U]
     [ErgodicSMul U X μ] :
     μ.HasClosedHomogeneousOrbit U ↔
-    μ {x | IsClosed (orbit (μ.connectedSmulStabilizer G) x)} ≠ 0 := by
+    μ {x | IsClosed (orbit (μ.connectedSMulStabilizer G) x)} ≠ 0 := by
   constructor
   · intro h
-    have ha := h.ae_orbit_connectedSmulStabilizer_eq_support
+    have ha := h.ae_orbit_connectedSMulStabilizer_eq_support
     exact frequently_ae_iff.mp (ha.mono fun _ he ↦ he.symm ▸ Measure.isClosed_support).frequently
   · intro h
-    have hle := Measure.le_connectedSmulStabilizer (μ := μ) (U := U)
+    have hle := Measure.le_connectedSMulStabilizer (μ := μ) (U := U)
     obtain ⟨x, hx⟩ := MeasureTheory.exists_orbit_eq_support hle h
-    exact HasClosedHomogeneousOrbit.of_orbit_connectedSmulStabilizer_eq_support U hx
+    exact HasClosedHomogeneousOrbit.of_orbit_connectedSMulStabilizer_eq_support U hx
 
 /-- Closed orbits on a set of positive measure suffice. The acting subgroup itself
 need not be closed. This includes periodic orbits. -/
@@ -209,9 +209,9 @@ theorem HasClosedHomogeneousOrbit.of_measure_setOf_isClosed_orbit_ne_zero (U : S
     [ConnectedSpace U] [ErgodicSMul U X μ] (h : μ {x | IsClosed (orbit U x)} ≠ 0) :
     μ.HasClosedHomogeneousOrbit U := by
   obtain ⟨x, hx⟩ := MeasureTheory.exists_orbit_eq_support (le_refl U) h
-  have hle := Measure.le_connectedSmulStabilizer (μ := μ) (U := U)
+  have hle := Measure.le_connectedSMulStabilizer (μ := μ) (U := U)
   have hxs : x ∈ μ.support := hx ▸ mem_orbit_self (M := U) x
-  exact HasClosedHomogeneousOrbit.of_orbit_connectedSmulStabilizer_eq_support U
+  exact HasClosedHomogeneousOrbit.of_orbit_connectedSMulStabilizer_eq_support U
     (Measure.orbit_eq_support_of_support_subset_orbit hle hx.ge hxs)
 
 end Criterion
@@ -233,9 +233,9 @@ theorem HasClosedHomogeneousOrbit.of_measure_singleton_ne_zero [T1Space X]
     MeasureTheory.ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
       (measurableSet_singleton x).nullMeasurableSet hi hx
   have hcl : U.topologicalClosure ≤ stabilizer G x :=
-    Subgroup.topologicalClosure_le_stabilizer (fun g hg ↦ mem_stabilizer_iff.mpr (by
+    U.topologicalClosure_minimal (fun g hg ↦ mem_stabilizer_iff.mpr (by
       simpa only [Subgroup.mk_smul] using hf ⟨g, hg⟩))
-      (continuous_id.smul continuous_const)
+      (TauCeti.isClosed_stabilizer (continuous_id.smul continuous_const))
   have he (g : U.topologicalClosure) : g • x = x := by
     rw [Subgroup.smul_def]
     exact mem_stabilizer_iff.mp (hcl g.property)

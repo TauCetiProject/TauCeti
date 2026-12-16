@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import TauCeti.Topology.Algebra.Group.Connected
-import Mathlib.MeasureTheory.Group.MeasurableEquiv
 -- Proof-only: continuity of a parametric integral under a uniform bound.
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -27,14 +26,14 @@ the measure is left-invariant.
 ## Main definitions
 
 * `MeasureTheory.Measure.smulStabilizer`: the subgroup that preserves the measure.
-* `MeasureTheory.Measure.connectedSmulStabilizer`: its identity component in the ambient group.
+* `MeasureTheory.Measure.connectedSMulStabilizer`: its identity component in the ambient group.
 
 ## Main results
 
 * For a finite measure, the stabilizer and its identity component are closed
-  (`Measure.isClosed_smulStabilizer` and `Measure.isClosed_connectedSmulStabilizer`).
+  (`Measure.isClosed_smulStabilizer` and `Measure.isClosed_connectedSMulStabilizer`).
 * A connected subgroup that preserves the measure lies in the identity component
-  of its stabilizer (`Measure.le_connectedSmulStabilizer`).
+  of its stabilizer (`Measure.le_connectedSMulStabilizer`).
 * `MeasureTheory.Measure.isClosed_setOf_map_smul_eq_self`,
   `MeasureTheory.Measure.isClosed_setOf_map_vadd_eq_self`: the elements whose action preserves a
   finite measure form a closed set.
@@ -200,39 +199,39 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
 variable (G μ) in
 /-- The connected component of the identity in the stabilizer of the measure. -/
 @[to_additive /-- The connected component of zero in the additive stabilizer of the measure. -/]
-noncomputable def connectedSmulStabilizer : Subgroup G :=
+noncomputable def connectedSMulStabilizer : Subgroup G :=
   (μ.smulStabilizer G).ambientConnectedComponentOfOne
 
 /-- The connected stabilizer is the ambient identity component of the stabilizer. -/
 @[to_additive]
-theorem connectedSmulStabilizer_def :
-    μ.connectedSmulStabilizer G = (μ.smulStabilizer G).ambientConnectedComponentOfOne := (rfl)
+theorem connectedSMulStabilizer_def :
+    μ.connectedSMulStabilizer G = (μ.smulStabilizer G).ambientConnectedComponentOfOne := (rfl)
 
 /-- Membership in the connected stabilizer is membership in the component of the identity. -/
 @[to_additive (attr := simp)]
-theorem mem_connectedSmulStabilizer {g : G} :
-    g ∈ μ.connectedSmulStabilizer G ↔
+theorem mem_connectedSMulStabilizer {g : G} :
+    g ∈ μ.connectedSMulStabilizer G ↔
       g ∈ connectedComponentIn (μ.smulStabilizer G : Set G) 1 := by
-  rw [connectedSmulStabilizer_def, ← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
+  rw [connectedSMulStabilizer_def, ← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
 
 /-- The identity component of the stabilizer preserves the measure. -/
 @[to_additive]
-theorem connectedSmulStabilizer_le_smulStabilizer :
-    μ.connectedSmulStabilizer G ≤ μ.smulStabilizer G :=
+theorem connectedSMulStabilizer_le_smulStabilizer :
+    μ.connectedSMulStabilizer G ≤ μ.smulStabilizer G :=
   (μ.smulStabilizer G).ambientConnectedComponentOfOne_le
 
 @[to_additive]
-instance : SMulInvariantMeasure (μ.connectedSmulStabilizer G) X μ :=
-  le_smulStabilizer_iff.mp connectedSmulStabilizer_le_smulStabilizer
+instance : SMulInvariantMeasure (μ.connectedSMulStabilizer G) X μ :=
+  le_smulStabilizer_iff.mp connectedSMulStabilizer_le_smulStabilizer
 
 @[to_additive]
-instance : ConnectedSpace (μ.connectedSmulStabilizer G) :=
+instance : ConnectedSpace (μ.connectedSMulStabilizer G) :=
   inferInstanceAs (ConnectedSpace (μ.smulStabilizer G).ambientConnectedComponentOfOne)
 
 /-- A connected subgroup that preserves the measure lies in its connected stabilizer. -/
 @[to_additive]
-theorem le_connectedSmulStabilizer {U : Subgroup G} [ConnectedSpace U]
-    [SMulInvariantMeasure U X μ] : U ≤ μ.connectedSmulStabilizer G :=
+theorem le_connectedSMulStabilizer {U : Subgroup G} [ConnectedSpace U]
+    [SMulInvariantMeasure U X μ] : U ≤ μ.connectedSMulStabilizer G :=
   Subgroup.le_ambientConnectedComponentOfOne (le_smulStabilizer_iff.mpr inferInstance)
 
 end Stabilizer
@@ -249,10 +248,10 @@ theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
 variable (G μ) in
 /-- The identity component of the stabilizer of a finite measure is closed. -/
 @[to_additive]
-theorem isClosed_connectedSmulStabilizer [TopologicalSpace G] [IsTopologicalGroup G]
+theorem isClosed_connectedSMulStabilizer [TopologicalSpace G] [IsTopologicalGroup G]
     [FirstCountableTopology G] [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X]
     [HasOuterApproxClosed X] [IsFiniteMeasure μ] :
-    IsClosed (μ.connectedSmulStabilizer G : Set G) :=
+    IsClosed (μ.connectedSMulStabilizer G : Set G) :=
   Subgroup.isClosed_ambientConnectedComponentOfOne (μ.isClosed_smulStabilizer G)
 
 end MeasureTheory.Measure
