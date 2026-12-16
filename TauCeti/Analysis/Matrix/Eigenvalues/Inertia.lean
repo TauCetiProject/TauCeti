@@ -23,7 +23,10 @@ squared norm on a subspace, then at least as many sorted eigenvalues of `G` as i
 at most `θ` (apply the first count to `G - θ • 1`). If the form is less than `θ` times the squared
 norm at every nonzero vector of a subspace, then at least as many sorted eigenvalues as its
 dimension are less than `θ`: the eigenvectors with eigenvalue at least `θ` span a subspace on
-which the form is at least `θ` times the squared norm.
+which the form is at least `θ` times the squared norm. If the form is only at most `θ` times the
+squared norm on the subspace, the vectors where that span meets it are eigenvectors for `θ`, so its
+dimension is at most the number of sorted eigenvalues less than `θ` plus the dimension of its
+intersection with the eigenspace of `θ`.
 
 If the form is nonpositive on a subspace `W`, nonnegative on a subspace `W'`, and the dimensions
 of `W` and `W'` add up to at least the size of `G`, then either `G` is singular or exactly
@@ -40,6 +43,9 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
 * `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt`: if the form is less than `θ` times the
   squared norm at every nonzero vector of a subspace, at least its dimension of the sorted
   eigenvalues are less than `θ`.
+* `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace`: if the form is
+  at most `θ` times the squared norm on a subspace, its dimension is at most the number of sorted
+  eigenvalues less than `θ` plus the dimension of its intersection with the eigenspace of `θ`.
 * `Matrix.IsHermitian.neg_one_pow_finrank_mul_re_det_nonneg`: the sign of the determinant.
 -/
 
@@ -193,6 +199,68 @@ theorem finrank_le_card_eigenvalues₀_lt (hG : G.IsHermitian) {θ : ℝ} {W : S
   rw [hG.card_eigenvalues_eq_card_eigenvalues₀ (θ ≤ ·)] at h
   have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ hG.eigenvalues₀ i < θ
   simp only [not_lt, card_univ, Fintype.card_fin] at hsplit
+  omega
+
+/-- A combination of eigenvectors of `G` whose eigenvalues are at least `θ`, on which the form of
+`G` is at most `θ` times the squared norm, is an eigenvector of `G` for `θ`. -/
+private theorem eigenColumns_mulVec_mem_eigenspace (hG : G.IsHermitian) {θ : ℝ}
+    (c : {i // θ ≤ hG.eigenvalues i} → 𝕜)
+    (hc : RCLike.re (star (hG.eigenColumns _ *ᵥ c) ⬝ᵥ G *ᵥ (hG.eigenColumns _ *ᵥ c)) ≤
+      θ * RCLike.re (star (hG.eigenColumns _ *ᵥ c) ⬝ᵥ hG.eigenColumns _ *ᵥ c)) :
+    hG.eigenColumns _ *ᵥ c ∈ Module.End.eigenspace (toLin' G) (θ : 𝕜) := by
+  rw [re_star_dotProduct_mulVec_eigenColumns, re_star_dotProduct_eigenColumns, Finset.mul_sum,
+    ← sub_nonpos, ← Finset.sum_sub_distrib] at hc
+  -- Every term `(λᵢ - θ) ‖cᵢ‖²` is nonnegative and their sum is not positive, so each vanishes.
+  have hterm (i : {i // θ ≤ hG.eigenvalues i}) : (hG.eigenvalues i - θ) * ‖c i‖ ^ 2 = 0 := by
+    have hnn (j : {i // θ ≤ hG.eigenvalues i}) : 0 ≤ (hG.eigenvalues j - θ) * ‖c j‖ ^ 2 :=
+      mul_nonneg (sub_nonneg.2 j.property) (sq_nonneg _)
+    refine (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hnn j).1 ?_ i (Finset.mem_univ _)
+    refine le_antisymm (le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) hc)
+      (Finset.sum_nonneg fun j _ ↦ hnn j)
+    ring
+  -- The columns are eigenvectors, so `G` acts on the coordinates by the eigenvalues.
+  have hcol : G * hG.eigenColumns (fun i ↦ θ ≤ hG.eigenvalues i) =
+      hG.eigenColumns _ * diagonal fun i ↦ (hG.eigenvalues i.val : 𝕜) := by
+    refine Matrix.ext fun k j ↦ ?_
+    have h := congrFun (hG.mulVec_eigenvectorBasis j.val) k
+    simp only [mulVec, dotProduct, Pi.smul_apply, RCLike.real_smul_eq_coe_mul] at h
+    simp only [Matrix.mul_apply, submatrix_apply, id,
+      eigenvectorUnitary_apply, h]
+    rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [diagonal_apply_ne _ hij, mul_zero])
+      (by simp), diagonal_apply_eq, mul_comm]
+  rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, mulVec_mulVec, hcol,
+    ← mulVec_mulVec, ← mulVec_smul]
+  congr 1
+  ext i
+  rw [mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
+  rcases mul_eq_zero.1 (hterm i) with h | h
+  · rw [sub_eq_zero.1 h]
+  · rw [norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h), mul_zero, mul_zero]
+
+open Finset in
+/-- **Eigenvalues below a bound and the eigenspace.** If the form of the Hermitian matrix `G` is
+at most `θ` times the squared norm on a subspace `W`, then the dimension of `W` is at most the
+number of sorted eigenvalues of `G` less than `θ` plus the dimension of the part of `W` in the
+eigenspace of `θ`. -/
+theorem finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace (hG : G.IsHermitian)
+    {θ : ℝ} {W : Submodule 𝕜 (ι → 𝕜)}
+    (hW : ∀ v ∈ W, RCLike.re (star v ⬝ᵥ G *ᵥ v) ≤ θ * RCLike.re (star v ⬝ᵥ v)) :
+    finrank 𝕜 W ≤ #{i | hG.eigenvalues₀ i < θ} +
+      finrank 𝕜 ↥(W ⊓ Module.End.eigenspace (toLin' G) (θ : 𝕜)) := by
+  -- The span `U` of the eigenvectors with eigenvalue at least `θ` meets `W` inside the
+  -- eigenspace of `θ`, and `dim W + dim U ≤ size + dim (W ⊓ U)`.
+  set U := LinearMap.range (hG.eigenColumns fun i ↦ θ ≤ hG.eigenvalues i).mulVecLin
+  have hsub : W ⊓ U ≤ W ⊓ Module.End.eigenspace (toLin' G) (θ : 𝕜) := by
+    rintro _ ⟨hvW, c, rfl⟩
+    exact ⟨hvW, hG.eigenColumns_mulVec_mem_eigenspace c (hW _ hvW)⟩
+  have hdim := Submodule.finrank_sup_add_finrank_inf_eq W U
+  have hsup := Submodule.finrank_le (W ⊔ U)
+  have hU : finrank 𝕜 U = _ := hG.finrank_range_eigenColumns fun i ↦ θ ≤ hG.eigenvalues i
+  have hmono := Submodule.finrank_mono hsub
+  rw [hG.card_eigenvalues_eq_card_eigenvalues₀ (θ ≤ ·)] at hU
+  have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ hG.eigenvalues₀ i < θ
+  simp only [not_lt, card_univ, Fintype.card_fin] at hsplit
+  rw [finrank_fintype_fun_eq_card] at hsup
   omega
 
 /-- **The sign of the determinant of a Hermitian matrix.** If the form of the Hermitian matrix
