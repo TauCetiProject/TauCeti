@@ -11,7 +11,9 @@ public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Gluing
 public import TauCeti.RingTheory.IntegralOrder.Basic
 public import TauCeti.RingTheory.TensorProduct.Maps
+import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -32,7 +34,7 @@ To a finite idele `α` we attach the `A`-submodule `I(α) = B ∩ ∏_v α_v Λ_
 (`TauCeti.OrderIdeles.lattice`), a right `Λ`-module glued from the local lattices `α_v Λ_v` with
 `TauCeti.glueCompletions`. Since `Λ` spans `B`, `I(α)` spans `B` over `F`, its completion at every
 `v` is exactly `α_v Λ_v`, `I(α) = I(β)` exactly when `α U_f(Λ) = β U_f(Λ)`, and left multiplication
-by a unit `b` of `B` carries `I(α)` onto `I(bα)`. When `A` is not a field, `I(1) = Λ`.
+by a unit `b` of `B` carries `I(α)` onto `I(bα)`. The identity idele recovers `Λ`.
 Whenever `Λ` is an order, every `I(α)` is finitely generated over `A` and hence a
 full `A`-lattice in `B`. Restricted ideles thus act on full lattices by prescribing all their
 completions; this is the input for describing locally free lattices over an order by idele double
@@ -68,6 +70,8 @@ its finite part, so `U(Λ)` is exactly the stabiliser of the lattices: `I(α) = 
 * `TauCeti.OrderIdeles.lattice_eq_lattice_iff`: `I(α) = I(β)` if and only if `α⁻¹ β ∈ U_f(Λ)`.
 * `TauCeti.OrderIdeles.lattice_principal_mul`: `I(bα) = b I(α)` for a unit `b` of `B`.
 * `TauCeti.OrderIdeles.lattice_one`: `I(1) = Λ` when `A` is not a field.
+* `TauCeti.OrderIdeles.lattice_one_of_span`: `I(1) = Λ` whenever `Λ` spans `B` over `F`.
+* `TauCeti.OrderIdeles.lattice_mul`: `I(αβ) = I(α) I(β)` when `B` is commutative and `Λ` spans it.
 * `TauCeti.OrderIdeles.lattice_mulSingle_principal`: an idele equal to a unit `b` of `B` at one
   place and to `1` elsewhere has lattice `b Λ`, provided `b` is a unit of `Λ_v` at every other
   place.
@@ -110,6 +114,12 @@ abbrev FiniteIdeles : Type _ :=
     [(v.adicCompletionIntegers F ⊗[A] B)ˣ,
       (Λ.baseChange (v.adicCompletionIntegers F)).toSubmonoid.units]
 
+/-- In a commutative algebra the finite idele group is commutative, so every subgroup is normal. -/
+instance {E : Type*} [CommRing E] [Algebra A E] {S : Subalgebra A E} :
+    IsMulCommutative (FiniteIdeles F S) :=
+  -- Inference sees the restricted product's own multiplication instead of `CommMagma.toMul`.
+  @CommMagma.to_isCommutative (FiniteIdeles F S) inferInstance
+
 /-- The subgroup `U_f(Λ)` of **unit ideles**: the finite ideles with every component a unit of
 `Λ_v`. -/
 def unitIdeles : Subgroup (FiniteIdeles F Λ) where
@@ -147,6 +157,14 @@ theorem mul_mem_lattice {α : FiniteIdeles F Λ} {x y : B} (hx : x ∈ lattice F
   have := mul_mem (hx v) (Subalgebra.tmul_mem_baseChange hy 1)
   rwa [mul_assoc, Algebra.TensorProduct.tmul_mul_tmul, mul_one] at this
 
+/-- If `A` is a field, it has no height-one primes and every idele lattice is all of `B`. -/
+theorem lattice_eq_top_of_isField (hA : IsField A) (γ : FiniteIdeles F Λ) :
+    lattice F Λ γ = ⊤ := by
+  have : IsEmpty (HeightOneSpectrum A) :=
+    ⟨fun v ↦ Ring.not_isField_of_ne_of_ne v.ne_bot v.isPrime.ne_top hA⟩
+  ext x
+  simp [mem_lattice_iff]
+
 /-- **The identity idele gives `Λ`** when `A` is not a field. -/
 @[simp]
 theorem lattice_one (hA : ¬IsField A) : lattice F Λ 1 = Subalgebra.toSubmodule Λ := by
@@ -155,6 +173,16 @@ theorem lattice_one (hA : ¬IsField A) : lattice F Λ 1 = Subalgebra.toSubmodule
   simp [mem_lattice_iff, mem_glueCompletions, ← Subalgebra.toSubmodule_baseChange]
 
 variable [Algebra F B] [IsScalarTower A F B]
+
+/-- The identity idele recovers any subalgebra spanning `B` over `F`, even if `A` is a field. -/
+theorem lattice_one_of_span (hΛ : span F (Λ : Set B) = ⊤) :
+    lattice F Λ 1 = Λ.toSubmodule := by
+  by_cases hA : IsField A
+  · have hs := (IsFractionRing.surjective_iff_isField (R := A) (K := F)).mpr hA
+    have ht := restrictScalars_span A F hs (Λ.toSubmodule : Set B)
+    rw [span_eq, Subalgebra.coe_toSubmodule, hΛ, restrictScalars_top] at ht
+    rw [lattice_eq_top_of_isField hA, ht]
+  exact lattice_one hA
 
 variable (F Λ) in
 /-- The **principal ideles**: a unit `b` of `B` has components `1 ⊗ₜ b`, which are units of `Λ_v`
@@ -245,6 +273,19 @@ theorem lattice_principal_mul (hΛ : span F (Λ : Set B) = ⊤) (b : Bˣ) (α : 
   rw [RestrictedProduct.mul_apply, mul_inv_rev, Units.val_mul, mul_assoc, hb,
     Algebra.TensorProduct.tmul_mul_tmul, one_mul]
 
+/-- Multiplication of finite ideles induces multiplication of their intersection lattices. -/
+theorem lattice_mul {E : Type*} [CommRing E] [Algebra A E] [Algebra F E] [IsScalarTower A F E]
+    {Λ : Subalgebra A E} (hΛ : span F (Λ : Set E) = ⊤) (α β : FiniteIdeles F Λ) :
+    lattice F Λ (α * β) = lattice F Λ α * lattice F Λ β := by
+  by_cases hA : IsField A
+  · simp only [lattice_eq_top_of_isField hA]
+    exact (Subalgebra.isIdempotentElem_toSubmodule (⊤ : Subalgebra A E)).symm
+  rw [eq_iff_forall_baseChange_adicCompletionIntegers_eq F hA]
+  intro v
+  simp only [baseChange_mul, baseChange_lattice hΛ, RestrictedProduct.mul_apply, Units.smul_def,
+    Units.val_mul, smul_mul_smul_comm,
+    (Subalgebra.isIdempotentElem_toSubmodule _).eq]
+
 /-- **Ideles concentrated at one place.** Let `b` be a unit of `B` whose image is a unit of `Λ_v`
 at every place `v ≠ w`. The idele which is `b` at `w` and `1` elsewhere has lattice `b Λ`. -/
 theorem lattice_mulSingle_principal [DecidableEq (HeightOneSpectrum A)]
@@ -252,7 +293,7 @@ theorem lattice_mulSingle_principal [DecidableEq (HeightOneSpectrum A)]
     (hb : ∀ v ≠ w, principal F Λ hΛ b v ∈
       (Λ.baseChange (v.adicCompletionIntegers F)).toSubmonoid.units) :
     lattice F Λ (.mulSingle _ w (principal F Λ hΛ b w)) = b • Subalgebra.toSubmodule Λ := by
-  rw [← lattice_one (F := F) (Ring.not_isField_of_ne_of_ne w.ne_bot w.isPrime.ne_top),
+  rw [← lattice_one_of_span hΛ,
     ← lattice_principal_mul hΛ, mul_one, lattice_eq_lattice_iff hΛ]
   intro v
   rw [RestrictedProduct.mul_apply, RestrictedProduct.inv_apply]
@@ -268,12 +309,6 @@ theorem isFullLattice_lattice (hΛ : IntegralOrder.IsOrder F Λ)
     (α : FiniteIdeles F Λ) : (lattice F Λ α).IsFullLattice F := by
   refine { toIsLattice := IsLattice.of_fg F ?_, span_eq_top := span_lattice hΛ.span_eq_top α }
   have hfg := (IntegralOrder.isOrder_iff_isFullLattice.1 hΛ).fg
-  by_cases hA : IsField A
-  · -- Over a field the spanning order already contains every element of B.
-    refine hfg.of_le fun x _ ↦ ?_
-    obtain ⟨a, ha, hx⟩ := IsLattice.exists_ne_zero_smul_mem F Λ.toSubmodule hΛ.span_eq_top x
-    have hu : IsUnit a := isUnit_iff_exists_inv.mpr (hA.mul_inv_cancel ha)
-    exact (Λ.toSubmodule.smul_mem_iff_of_isUnit hu).mp hx
   -- Some nonzero `a ∈ A` makes every `a • α_v` integral, so that `a • I(α) ⊆ I(1) = Λ`.
   obtain ⟨a, ha, hav⟩ := exists_ne_zero_forall_smul_inv_mem_baseChange hΛ.span_eq_top α⁻¹
   have ha' : algebraMap A F a ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective A F)).2 ha
@@ -283,7 +318,7 @@ theorem isFullLattice_lattice (hΛ : IntegralOrder.IsOrder F Λ)
       ← algebraMap_smul F a y] at hxy
     exact smul_right_injective B ha' hxy
   refine fg_of_fg_map_injective _ hinj (hfg.of_le ?_)
-  rw [← lattice_one (F := F) hA]
+  rw [← lattice_one_of_span hΛ.span_eq_top]
   rintro _ ⟨x, hx, rfl⟩
   refine mem_lattice_iff.2 fun v ↦ ?_
   have := mul_mem (hav v) (mem_lattice_iff.1 hx v)

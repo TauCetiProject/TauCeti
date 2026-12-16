@@ -31,6 +31,11 @@ Comparing with the expansion through the Schur polynomials, `h_μ = ∑_ξ K_{ξ
 Robinson–Schensted–Knuth correspondence between matrices of natural numbers and pairs of
 semistandard tableaux of the same shape.
 
+Evaluating `h_n` at the monomials of degree `m`, each once, gives the polynomial whose
+coefficient of `x^e` counts the multisets of `n` multisets of `m` letters in which each letter `i`
+occurs `eᵢ` times in total (`TauCeti.coeff_aeval_hsymm_prod_map_X`). This is the plethysm `hₙ[hₘ]`
+in finitely many variables.
+
 ## Main results
 
 * `TauCeti.coeff_prod_hsymm`: the coefficient of `x^e` in `h_{r₁} ⋯ h_{r_k}` counts the matrices of
@@ -40,6 +45,8 @@ semistandard tableaux of the same shape.
 * `TauCeti.hsymm_eq_sum_msymm`: `h_n = ∑_ν m_ν`, the sum of all monomials of degree `n`.
 * `TauCeti.coeff_hsymmPart_eq_natMatrixCount`: the coefficient of `h_μ` at any monomial `x^e` of
   degree `n` is `N_{μν}` for the partition `ν` of the exponents of `e`.
+* `TauCeti.coeff_aeval_hsymm_prod_map_X`: the coefficients of `h_n` evaluated at the monomials of
+  degree `m` count multisets of `n` multisets of `m` letters.
 
 ## References
 
@@ -73,6 +80,29 @@ theorem coeff_prod_hsymm {ι : Type*} [Fintype ι] [DecidableEq ι] (r : ι → 
   rw [coeff_prod_X_pow, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
   refine if_congr ?_ rfl rfl
   simp [Finsupp.ext_iff, eq_comm]
+
+/-- **`hₙ` at the monomials of degree `m` counts multisets of multisets**: evaluate `h_n` at the
+monomials of degree `m` in the variables `σ`, each once, indexed by the multisets of `m` letters.
+The coefficient of `x^e` in the result is the number of multisets of `n` multisets of `m` letters
+in which each letter `i` occurs `eᵢ` times in total. -/
+theorem coeff_aeval_hsymm_prod_map_X (m n : ℕ) (e : σ →₀ ℕ) :
+    (aeval (fun s : Sym σ m => ((s : Multiset σ).map (X : σ → MvPolynomial σ R)).prod)
+        (hsymm (Sym σ m) R n)).coeff e =
+      Nat.card {t : Sym (Sym σ m) n //
+        Multiset.toFinsupp ((t : Multiset (Sym σ m)).bind (↑)) = e} := by
+  rw [hsymm, map_sum, coeff_sum]
+  simp only [Sym.val_eq_coe]
+  -- The term of `t` is the monomial of the letters of all the multisets in `t`.
+  have hterm (t : Sym (Sym σ m) n) :
+      aeval (fun s : Sym σ m => ((s : Multiset σ).map (X : σ → MvPolynomial σ R)).prod)
+          (((t : Multiset (Sym σ m)).map X).prod : MvPolynomial (Sym σ m) R) =
+        monomial (Multiset.toFinsupp ((t : Multiset (Sym σ m)).bind (↑))) 1 := by
+    rw [map_multiset_prod, Multiset.map_map, ← prod_map_X_eq_monomial, Multiset.map_bind,
+      Multiset.prod_bind]
+    simp
+  refine (sum_congr rfl fun t _ =>
+    congrArg (fun p : MvPolynomial σ R => p.coeff e) (hterm t)).trans ?_
+  simp only [coeff_monomial, sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- The coefficient of `h_μ` at the monomial `x^ν` whose exponents are the parts of `ν`, in the
 alphabet with one letter per part of `ν`, is `N_{μν}`. -/

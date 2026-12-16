@@ -69,6 +69,11 @@ characteristic zero, a nonzero polynomial vanishes at only finitely many natural
 (`Polynomial.eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero`), and forces `p = 0` when
 `t(k) ≠ 0` for infinitely many `k` (`Polynomial.eq_zero_of_eventually_eval_natCast_mul_eq_zero`).
 
+Over a domain of characteristic zero, a nonzero polynomial has roots `β` and `β + N`, `N ∈ ℕ`,
+for only finitely many `N` (`Polynomial.finite_setOf_isRoot_add_natCast`), so if it has a root
+then it has such a pair with `N` largest, where neither `β - 1` nor `β + N + 1` is a root
+(`Polynomial.exists_isRoot_add_natCast_maximal`).
+
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
 homomorphisms `g, g' : R →+* S` into a nontrivial commutative ring satisfy a nontrivial identity
@@ -302,6 +307,38 @@ theorem eq_zero_of_eventually_eval_natCast_mul_eq_zero [CharZero R] {p : R[X]} {
   obtain ⟨k, htk, hk⟩ :=
     (ht.and_eventually (eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero hp h)).exists
   exact htk hk
+
+/-- Over a domain of characteristic zero, a nonzero `p` has roots `β` and `β + N` for only finitely
+many natural numbers `N`. -/
+theorem finite_setOf_isRoot_add_natCast [CharZero R] {p : R[X]} (hp : p ≠ 0) :
+    {N : ℕ | ∃ β, p.IsRoot β ∧ p.IsRoot (β + N)}.Finite := by
+  classical
+  let rts := p.roots.toFinset
+  refine (((rts ×ˢ rts).image fun q ↦ q.2 - q.1).finite_toSet.preimage
+    Nat.cast_injective.injOn).subset ?_
+  rintro N ⟨β, h₁, h₂⟩
+  simp only [Set.mem_preimage, Finset.coe_image, Set.mem_image, Finset.mem_coe,
+    Finset.mem_product, Prod.exists]
+  exact ⟨β, β + N, ⟨by simpa [rts, hp] using h₁, by simpa [rts, hp] using h₂⟩,
+    add_sub_cancel_left β _⟩
+
+/-- **Maximal root shifts.** Over a domain of characteristic zero, a nonzero `p` with a root has
+roots `β` and `β + N`, `N ∈ ℕ`, with `N` largest: neither `β - 1` nor `β + N + 1` is a root. -/
+theorem exists_isRoot_add_natCast_maximal [CharZero R] {p : R[X]} (hp : p ≠ 0) {α : R}
+    (hα : p.IsRoot α) :
+    ∃ (β : R) (N : ℕ), p.IsRoot β ∧ p.IsRoot (β + N) ∧ ¬p.IsRoot (β - 1) ∧
+      ¬p.IsRoot (β + N + 1) := by
+  set S : Set ℕ := {N | ∃ β, p.IsRoot β ∧ p.IsRoot (β + N)}
+  have hS : S.Finite := finite_setOf_isRoot_add_natCast hp
+  have hS₀ : S.Nonempty := ⟨0, α, hα, by simpa using hα⟩
+  -- Take the largest shift `N`.
+  obtain ⟨β, hβ, hβN⟩ := Nat.sSup_mem hS₀ hS.bddAbove
+  have hmax : sSup S + 1 ∉ S := fun hN ↦ by
+    have := le_csSup hS.bddAbove hN
+    omega
+  refine ⟨β, sSup S, hβ, hβN, fun h' ↦ hmax ⟨β - 1, h', ?_⟩, fun h' ↦ hmax ⟨β, hβ, ?_⟩⟩
+  · rwa [Nat.cast_succ, show β - 1 + ((sSup S : ℕ) + 1 : R) = β + sSup S by ring]
+  · rwa [Nat.cast_succ, ← add_assoc]
 
 end Polynomial
 

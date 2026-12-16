@@ -208,6 +208,12 @@ def mkAlgHom : QuiverHeckeAlgebra P n →ₐ[k] CyclotomicQuiverHeckeAlgebra P n
 theorem mkAlgHom_surjective : Function.Surjective (mkAlgHom (P := P) (n := n) (Λ := Λ)) :=
   RingCon.mkₐ_surjective _
 
+/-- The regular cyclotomic module with scalars restricted along the quotient map.
+Activate with `open scoped TauCeti.KLR.CyclotomicQuiverHeckeAlgebra`. -/
+scoped instance instModuleQuiverHeckeAlgebra :
+    Module (QuiverHeckeAlgebra P n) (CyclotomicQuiverHeckeAlgebra P n Λ) :=
+  Module.compHom _ (mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom
+
 variable (P n Λ) in
 /-- Sequence idempotents remain idempotent in the cyclotomic quotient. -/
 theorem isIdempotentElem_mkAlgHom_e (i : Fin n → I) :

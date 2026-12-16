@@ -28,8 +28,10 @@ a Hausdorff space are determined on `U` by their values on `U \ S`
 `IsOpen.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete`).
 
 A nonempty preperfect set is nontrivial (`Preperfect.nontrivial`), and in particular a nonempty
-space without isolated points is nontrivial (`PerfectSpace.nontrivial`). A product `∀ i, π i` of
-topological spaces is perfect if and only if either infinitely many factors are nontrivial or some
+space without isolated points is nontrivial (`PerfectSpace.nontrivial`). In a `T₁` space without
+isolated points every neighbourhood of a point is infinite, so the injective families indexed by a
+finite type are dense (`TauCeti.dense_setOf_injective`). A product `∀ i, π i` of topological
+spaces is perfect if and only if either infinitely many factors are nontrivial or some
 factor is itself a perfect space (`TauCeti.perfectSpace_pi_iff`), with no separation axiom needed.
 In particular, a product of infinitely many nontrivial spaces is perfect
 (`TauCeti.perfectSpace_pi`), covering Cantor space `ℕ → Bool` and Baire space `ℕ → ℕ`.
@@ -50,6 +52,8 @@ In particular, a product of infinitely many nontrivial spaces is perfect
   uniqueness across discrete subsets of preperfect sets and open sets in perfect spaces.
 * `Preperfect.nontrivial`, `PerfectSpace.nontrivial`: nonempty preperfect sets and nonempty perfect
   spaces have at least two distinct points.
+* `TauCeti.dense_setOf_injective`: in a `T₁` perfect space, injective families over a finite
+  type are dense.
 * `TauCeti.perfectSpace_pi_iff`, `TauCeti.perfectSpace_pi`: exact characterization of perfect
   product spaces, and the instance for infinite products of nontrivial spaces.
 
@@ -168,6 +172,35 @@ theorem PerfectSpace.nontrivial (X : Type*) [TopologicalSpace X] [PerfectSpace X
   nontrivial_univ_iff.1 (PerfectSpace.univ_preperfect.nontrivial univ_nonempty)
 
 namespace TauCeti
+
+/-- **Injective families are dense.** In a `T₁` space without isolated points, the injective
+families indexed by a finite type are dense in the space of all families: near any family, its
+entries can be moved apart, since every neighbourhood of a point is infinite. -/
+theorem dense_setOf_injective {X : Type*} [TopologicalSpace X] [T1Space X] [PerfectSpace X]
+    {L : Type*} [Finite L] : Dense {z : L → X | Function.Injective z} := by
+  classical
+  cases nonempty_fintype L
+  refine dense_iff_inter_open.2 fun U hU ⟨z, hz⟩ ↦ ?_
+  obtain ⟨V, hV, hVU⟩ := isOpen_pi_iff'.1 hU z hz
+  -- Choose the entries one label at a time, each in its open set and off the previous ones.
+  have key (s : Finset L) : ∃ w : L → X, (∀ l, w l ∈ V l) ∧ InjOn w s := by
+    induction s using Finset.induction_on with
+    | empty => exact ⟨z, fun l ↦ (hV l).2, by simp⟩
+    | insert a s ha ih =>
+      obtain ⟨w, hwV, hw⟩ := ih
+      obtain ⟨y, hyV, hy⟩ := ((infinite_of_mem_nhds (z a) ((hV a).1.mem_nhds (hV a).2)).sdiff
+        (s.finite_toSet.image w)).nonempty
+      have heq : EqOn (Function.update w a y) w s := fun l hl ↦
+        Function.update_of_ne (ne_of_mem_of_not_mem hl ha) _ _
+      refine ⟨Function.update w a y, fun l ↦ ?_, ?_⟩
+      · rcases eq_or_ne l a with rfl | hl
+        · simpa using hyV
+        · simpa [hl] using hwV l
+      · rw [Finset.coe_insert, injOn_insert (by simpa using ha), heq.image_eq,
+          Function.update_self]
+        exact ⟨hw.congr heq.symm, hy⟩
+  obtain ⟨w, hwV, hw⟩ := key Finset.univ
+  exact ⟨w, hVU fun l _ ↦ hwV l, fun l l' h ↦ hw (by simp) (by simp) h⟩
 
 /-- **Characterization of perfect product spaces.** A product `∀ i, π i` of topological spaces is
 perfect if and only if either infinitely many factors are nontrivial or some factor is itself a
