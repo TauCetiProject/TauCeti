@@ -181,13 +181,10 @@ tensorator of `ω` on underlying vector spaces. -/
 @[simp]
 theorem markedTensorIso_reconstructionFiberIso_inv_hom (X Y : C) :
     (ω.toReconstructionComodule.markedTensorIso (ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor)
-      ω.reconstructionFiberIso X Y).inv.hom = (δ ω X Y).hom := by
-  refine LinearMap.ext fun z => (ω.toReconstructionComodule.fiberTensorEquiv
-    (ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor) ω.reconstructionFiberIso X Y).injective ?_
-  rw [markedTensorIso_inv_hom, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-    ← LinearEquiv.coe_toLinearMap, ← markedTensorIso_hom_hom,
-    markedTensorIso_reconstructionFiberIso_hom_hom]
-  exact (ModuleCat.hom_inv_apply (Monoidal.μIso ω X Y) z).symm
+      ω.reconstructionFiberIso X Y).inv.hom = (δ ω X Y).hom :=
+  -- The inverse of the linear equivalence of `μIso ω X Y` is `δ ω X Y` by definition.
+  SemimoduleCat.inv_hom_eq_symm_toLinearMap _ (f := (Monoidal.μIso ω X Y).toLinearEquiv)
+    (markedTensorIso_reconstructionFiberIso_hom_hom ω X Y) |>.trans (rfl)
 
 /-- For the marking `reconstructionFiberIso`, the marked unit comparison is the unit map of `ω`
 on underlying vector spaces. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.SemimoduleCat.Iso
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Intertwiner
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
@@ -230,11 +231,8 @@ theorem markedTensorIso_hom_hom (X Y : C) :
 /-- Over a bialgebra, the inverse marked tensor comparison is the inverse of the identification
 of underlying spaces prescribed by the marking. -/
 theorem markedTensorIso_inv_hom (X Y : C) :
-    (E.markedTensorIso ω θ X Y).inv.hom = (E.fiberTensorEquiv ω θ X Y).symm.toLinearMap := by
-  refine LinearMap.ext fun z => (E.fiberTensorEquiv ω θ X Y).injective ?_
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, ← LinearEquiv.coe_toLinearMap,
-    ← markedTensorIso_hom_hom]
-  exact SemimoduleCat.hom_inv_apply (E.markedTensorIso ω θ X Y) z
+    (E.markedTensorIso ω θ X Y).inv.hom = (E.fiberTensorEquiv ω θ X Y).symm.toLinearMap :=
+  SemimoduleCat.inv_hom_eq_symm_toLinearMap _ (markedTensorIso_hom_hom E ω θ X Y)
 
 /-- The unit comparison specified by the same marking. -/
 noncomputable def markedUnitIso : (forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k)).obj
@@ -262,11 +260,8 @@ theorem markedUnitIso_hom_hom :
 /-- Over a bialgebra, the inverse marked unit comparison is the unit identification prescribed by
 the marking. -/
 theorem markedUnitIso_inv_hom :
-    (E.markedUnitIso ω θ).inv.hom = (E.fiberUnitEquiv ω θ).toLinearMap := by
-  refine LinearMap.ext fun z => (E.fiberUnitEquiv ω θ).symm.injective ?_
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, ← LinearEquiv.coe_toLinearMap,
-    ← markedUnitIso_hom_hom]
-  exact SemimoduleCat.hom_inv_apply (E.markedUnitIso ω θ) z
+    (E.markedUnitIso ω θ).inv.hom = (E.fiberUnitEquiv ω θ).toLinearMap :=
+  SemimoduleCat.inv_hom_eq_symm_toLinearMap _ (markedUnitIso_hom_hom E ω θ)
 
 /-- Tensor colinearity for the comparisons prescribed by the marking. -/
 def MarkedTensorColinear : Prop :=
