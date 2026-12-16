@@ -58,12 +58,10 @@ namespace IsStoppingTime
 
 variable {τ : Ω → ℕ∞}
 
-variable [SigmaFiniteFiltration μ ℱ]
-
 /-- One step of multiplicative drift: the integral of `X (t + 1)` over `A ∩ {t + 1 < τ}` is at
 most `1 - δ` times the integral of `X t` over `A ∩ {t < τ}`. -/
 theorem setIntegral_inter_lt_succ_le (hτ : IsStoppingTime ℱ τ) {t : ℕ}
-    (hint : Integrable (X t) μ) (hint' : Integrable (X (t + 1)) μ)
+    [SigmaFinite (μ.trim (ℱ.le t))] (hint : Integrable (X t) μ) (hint' : Integrable (X (t + 1)) μ)
     (hnonneg : ∀ᵐ ω ∂μ, ((t + 1 : ℕ) : ℕ∞) ≤ τ ω → 0 ≤ X (t + 1) ω)
     (hdrift : ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → δ * X t ω ≤ X t ω - μ[X (t + 1) | ℱ t] ω)
     (hA : MeasurableSet[ℱ t] A) :
@@ -95,7 +93,7 @@ theorem setIntegral_inter_lt_succ_le (hτ : IsStoppingTime ℱ τ) {t : ℕ}
 and `δ * X t ≤ X t - μ[X (t + 1) | ℱ t]` before `τ`, then for every `A ∈ ℱ 0` and every
 `t : ℕ`, the integral of `X t` over `A ∩ {t < τ}` is at most
 `exp (-δ * t) * ∫ ω in A, X 0 ω ∂μ`. -/
-theorem setIntegral_inter_lt_le_exp_mul (hτ : IsStoppingTime ℱ τ)
+theorem setIntegral_inter_lt_le_exp_mul [SigmaFiniteFiltration μ ℱ] (hτ : IsStoppingTime ℱ τ)
     (hint : ∀ t, Integrable (X t) μ)
     (hnonneg : ∀ t : ℕ, ∀ᵐ ω ∂μ, (t : ℕ∞) ≤ τ ω → 0 ≤ X t ω)
     (hdrift : ∀ t : ℕ, ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → δ * X t ω ≤ X t ω - μ[X (t + 1) | ℱ t] ω)
