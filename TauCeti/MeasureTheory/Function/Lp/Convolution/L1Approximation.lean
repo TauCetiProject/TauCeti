@@ -37,8 +37,24 @@ open scoped ENNReal Convolution Topology
 namespace ContinuousLinearMap
 
 variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [RCLike 𝕜]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure E} [μ.IsAddHaarMeasure]
+
+section NormedField
+
+variable [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
+
+/-- Applying a bounded L¹ operator to dilations of a kernel with L¹ norm at most one produces
+kernels of norm at most the operator norm, at every scale. -/
+theorem norm_apply_comp_inv_smul_toL1_le {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace 𝕜 Y] (T : Lp 𝕜 1 μ →L[𝕜] Y) {k : E → 𝕜} (hk : Integrable k μ)
+    (hknorm : ∫ x, ‖k x‖ ∂μ ≤ 1) (ε : ℝ) :
+    ‖T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _)‖ ≤ ‖T‖ := by
+  apply T.unit_le_opNorm
+  rw [L1.norm_of_fun_eq_integral_norm]
+  exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le k ε).trans hknorm
+
+variable [SMulCommClass ℝ 𝕜 𝕜] [CompleteSpace 𝕜]
   (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 1 μ)
   (hT : ∀ a f, T (μ.translateLp 1 a f) = μ.translateLp 1 a (T f))
 
@@ -51,6 +67,13 @@ theorem addConvolutionL_apply_eq_apply_addConvolutionL (k f : Lp 𝕜 1 μ) :
   rw [Lp.addConvolutionL_comm, ← T.map_addConvolutionL hT ENNReal.one_ne_top
     ENNReal.one_ne_top, Lp.addConvolutionL_comm]
 
+end NormedField
+
+variable [RCLike 𝕜] (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 1 μ)
+  (hT : ∀ a f, T (μ.translateLp 1 a f) = μ.translateLp 1 a (T f))
+
+include hT
+
 /-- Convolution with the image of a dilated mass-one kernel converges strongly to the
 translation-invariant L¹ operator. The original kernel need not be nonnegative. -/
 theorem tendsto_addConvolutionL_apply_comp_inv_smul {k : E → 𝕜} (hk : Integrable k μ)
@@ -62,16 +85,6 @@ theorem tendsto_addConvolutionL_apply_comp_inv_smul {k : E → 𝕜} (hk : Integ
   rw [hk1, one_smul] at h
   simpa only [Function.comp_def, T.addConvolutionL_apply_eq_apply_addConvolutionL hT] using
     (T.continuous.tendsto f).comp h
-
-omit hT in
-/-- Applying a bounded L¹ operator to dilations of a kernel with L¹ norm at most one produces
-kernels of norm at most the operator norm, at every scale. -/
-theorem norm_apply_comp_inv_smul_toL1_le {k : E → 𝕜} (hk : Integrable k μ)
-    (hknorm : ∫ x, ‖k x‖ ∂μ ≤ 1) (ε : ℝ) :
-    ‖T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _)‖ ≤ ‖T‖ := by
-  apply T.unit_le_opNorm
-  rw [L1.norm_of_fun_eq_integral_norm]
-  exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le k ε).trans hknorm
 
 /-- A bound on the images of an approximate identity bounds a translation-invariant L¹
 operator. It suffices that the kernel bound hold eventually as the scale tends to zero. -/

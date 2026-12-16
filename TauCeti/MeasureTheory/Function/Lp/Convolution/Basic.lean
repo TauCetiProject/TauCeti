@@ -19,6 +19,7 @@ import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Convolution with an integrable kernel as an operator on `Lᵖ`
@@ -580,7 +581,7 @@ theorem addConvolutionL_toL1_eq_integral_smul_translateLp {𝕜 : Type*}
 /-- A bounded scalar-linear operator commuting with translations commutes with convolution
 by every scalar `L¹` kernel. Both exponents are finite. -/
 theorem _root_.ContinuousLinearMap.map_addConvolutionL {𝕜 G : Type*}
-    [RCLike 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
     [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
     [SMulCommClass ℝ 𝕜 G] [CompleteSpace G] {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (T : Lp F p μ →L[𝕜] Lp G q μ)
@@ -590,7 +591,7 @@ theorem _root_.ContinuousLinearMap.map_addConvolutionL {𝕜 G : Type*}
   have hk := L1.integrable_coeFn k
   rw [← Integrable.toL1_coeFn k hk, addConvolutionL_toL1_eq_integral_smul_translateLp hp hk,
     addConvolutionL_toL1_eq_integral_smul_translateLp hq hk,
-    ← T.integral_comp_comm (integrable_smul_translateLp hp hk f)]
+    ← integral_comp_comm_of_addMonoidHomClass T (integrable_smul_translateLp hp hk f)]
   simp only [map_smul, hT]
 
 /-- For a real kernel and `p < ∞`, convolution with `k` is the bilinear convolution
