@@ -30,7 +30,7 @@ colimit. The restriction itself does not need a zero object, and neither do the 
   colimit cocone.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits
 
@@ -41,7 +41,7 @@ variable {C ι ι' J : Type*} [Category* C] [Category* J] [HasZeroMorphisms C] {
 
 /-- The diagram of the restrictions along `e` of the terms of a diagram `F` of complexes. When
 `C` has a zero object, it is `F ⋙ e.restrictionFunctor C`. -/
-@[simps]
+@[expose, simps]
 def restrictionDiagram (F : J ⥤ HomologicalComplex C c') : J ⥤ HomologicalComplex C c where
   obj j := (F.obj j).restriction e
   map φ := restrictionMap (F.map φ) e
@@ -49,7 +49,7 @@ def restrictionDiagram (F : J ⥤ HomologicalComplex C c') : J ⥤ HomologicalCo
   map_comp φ ψ := by rw [F.map_comp, restrictionMap_comp]
 
 /-- The restriction along `e` of a cocone over a diagram of complexes. -/
-@[simps]
+@[expose, simps]
 def restrictionCocone {F : J ⥤ HomologicalComplex C c'} (s : Cocone F) :
     Cocone (restrictionDiagram e F) where
   pt := s.pt.restriction e
