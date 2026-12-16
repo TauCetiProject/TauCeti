@@ -89,16 +89,11 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 /-- The source exponent-indexed commutator for fields already on the native carrier. -/
 def exponentCommutator (A B : VertexOperator R V) :
     FormalDistribution (Module.End R V) :=
-  fun m n => A[[-m - 1]] * B[[-n - 1]] - B[[-n - 1]] * A[[-m - 1]]
+  reindex (A.commutatorDistribution B)
 
 theorem reindex_exponentCommutator (A B : VertexOperator R V) :
-    reindex (exponentCommutator A B) = A.commutatorDistribution B := by
-  funext m n
-  rw [VertexOperator.commutatorDistribution_apply]
-  change A[[-(-m - 1) - 1]] * B[[-(-n - 1) - 1]] -
-    B[[-(-n - 1) - 1]] * A[[-(-m - 1) - 1]] =
-    A[[m]] * B[[n]] - B[[n]] * A[[m]]
-  simp only [show -(-m - 1) - 1 = m by omega, show -(-n - 1) - 1 = n by omega]
+    reindex (exponentCommutator A B) = A.commutatorDistribution B :=
+  reindex_reindex _
 
 /-- Exact locality-order comparison for all fields, not a finite-mode check. -/
 theorem exponent_locality_iff (A B : VertexOperator R V) (N : ℕ) :

@@ -107,15 +107,6 @@ theorem coeff_toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y)
   rw [VertexOperator.coeff_eq_ncoeff, ncoeff_toNativeFields,
     show -(-j - 1) - 1 = j by omega]
 
-/-- The conversion does not depend on the chosen proof of pointwise regularity. -/
-theorem toNativeFields_proof_independent (Y : StateCoefficients R V M)
-    (h₁ h₂ : IsRegular Y) : toNativeFields Y h₁ = toNativeFields Y h₂ := by
-  apply LinearMap.ext
-  intro a
-  apply VertexOperator.ext_ncoeff
-  intro n
-  simp only [ncoeff_toNativeFields]
-
 /-- Native fields determine the entire source state-field family. -/
 theorem toNativeFields_injective {Y Z : StateCoefficients R V M}
     (hY : IsRegular Y) (hZ : IsRegular Z)
