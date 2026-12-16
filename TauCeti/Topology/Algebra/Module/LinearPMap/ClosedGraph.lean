@@ -25,8 +25,8 @@ public noncomputable section
 namespace LinearPMap
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- Converting a full-domain partial linear map to a linear map and back retains its domain
 and action. -/
@@ -55,6 +55,8 @@ theorem graph_toLinearMap (T : E →ₗ.[𝕜] F) (h : T.domain = ⊤) :
       z.2 = T x := hTx.symm
       _ = T.toLinearMap h x := (T.toLinearMap_apply_eq h (x := x)).symm
       _ = T.toLinearMap h z.1 := congrArg (T.toLinearMap h) hx
+
+variable [CompleteSpace E] [CompleteSpace F]
 
 /-- A closed full-domain partial linear map between Banach spaces equals the entire partial
 map of a continuous linear map, with its original domain and action. -/
