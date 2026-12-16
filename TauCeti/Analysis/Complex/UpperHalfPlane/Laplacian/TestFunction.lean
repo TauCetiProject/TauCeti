@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+public import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 
 /-!
@@ -44,27 +45,27 @@ namespace TauCeti.UpperHalfPlane
 
 variable {n : ℕ∞}
 
-/-- A test function on `ℍ`, read on `ℍ`, has compact support. -/
-private theorem hasCompactSupport_comp_coe (φ : 𝓓^{n}(upperHalfPlaneOpens, ℂ)) :
-    HasCompactSupport (φ ∘ ((↑) : ℍ → ℂ)) := by
-  have hsub : tsupport φ ⊆ range ((↑) : ℍ → ℂ) := fun w hw ↦
-    ⟨⟨w, mem_upperHalfPlaneOpens.mp (φ.tsupport_subset hw)⟩, rfl⟩
-  refine HasCompactSupport.intro (K := ((↑) : ℍ → ℂ) ⁻¹' tsupport φ)
-    (isOpenEmbedding_coe.isInducing.isCompact_preimage' φ.hasCompactSupport.isCompact hsub)
-    fun z hz ↦ image_eq_zero_of_notMem_tsupport (f := φ) (x := (z : ℂ)) hz
-
 /-- **A test function on `ℍ` as a compactly supported continuous function on `ℍ`**: the
 restriction `z ↦ φ z` of a test function `φ ∈ 𝓓^{n}(ℍ, ℂ)`, whose support is a compact subset
-of the upper half-plane. -/
+of the upper half-plane. It is `TestFunction.toCompactlySupportedContinuousMap` read on `ℍ`
+through `TauCeti.homeomorphUpperHalfPlaneOpens`. -/
 def restrictTestFunction : 𝓓^{n}(upperHalfPlaneOpens, ℂ) →ₗ[ℂ] C_c(ℍ, ℂ) where
-  toFun φ := ⟨⟨φ ∘ (↑), φ.continuous.comp continuous_coe⟩, hasCompactSupport_comp_coe φ⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  toFun φ := φ.toCompactlySupportedContinuousMap.comp homeomorphUpperHalfPlaneOpens.toCocompactMap
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+
+/-- `TauCeti.UpperHalfPlane.restrictTestFunction` is the restriction to
+`TauCeti.upperHalfPlaneOpens` given by `TestFunction.toCompactlySupportedContinuousMap`, transported
+to `ℍ` along `TauCeti.homeomorphUpperHalfPlaneOpens`. -/
+theorem restrictTestFunction_eq_comp (φ : 𝓓^{n}(upperHalfPlaneOpens, ℂ)) :
+    restrictTestFunction φ =
+      φ.toCompactlySupportedContinuousMap.comp homeomorphUpperHalfPlaneOpens.toCocompactMap :=
+  (rfl)
 
 @[simp]
 theorem restrictTestFunction_apply (φ : 𝓓^{n}(upperHalfPlaneOpens, ℂ)) (z : ℍ) :
-    restrictTestFunction φ z = φ z :=
-  (rfl)
+    restrictTestFunction φ z = φ z := by
+  simp [restrictTestFunction_eq_comp]
 
 /-- The restriction of a test function of class `Cⁿ` on `ℍ` is of class `Cⁿ` on `ℍ`: read through
 `ofComplex`, it is the test function itself on the upper half-plane. -/
