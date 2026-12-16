@@ -73,6 +73,9 @@ depending polynomially on `λ`, that takes `v_λ` to a highest weight vector on 
   when `n = ⟨λ + ρ, α^∨⟩`, and the root space of `αⱼ` kills it for every `n`.
 * `TauCeti.isHighestWeightVector_shapovalovVector`: in any module, if `n = ⟨λ + ρ, α^∨⟩`, then
   `θ(v)` is a highest weight vector of weight `λ - n (αᵢ + αⱼ)` when it is nonzero.
+* `TauCeti.shapovalovVector_vermaGenerator_eq_universalEnvelopingEquivVermaModule`: `θ(v_λ)` is
+  the image under `U(n⁻) ≃ M(λ)` of
+  `∑_{a + k = n} C(n, k) (c + 1) c ⋯ (c - k + 2) • y^a [x, y]^k x^a`.
 * `RootPairing.Base.shapovalovVector_vermaGenerator_ne_zero`: `θ(v_λ)` is nonzero in `M(λ)` for
   nonzero `x` and `y`.
 * `TauCeti.isHighestWeightVector_shapovalovVector_vermaGenerator`: so, for nonzero `x` and `y` and
@@ -165,29 +168,19 @@ theorem shapovalovVector_smul_right (t : R) (f₁ f₂ : L) (c : R) (n : ℕ) (v
   rw [← mem_antidiagonal.mp hp, pow_add]
   module
 
-/-- The Shapovalov vector of positive length vanishes when one of the two operators is zero. -/
-private theorem shapovalovVector_succ_eq_zero {f₁ f₂ : L} (h : f₁ = 0 ∨ f₂ = 0) (c : R) (n : ℕ)
-    (v : M) : shapovalovVector f₁ f₂ c (n + 1) v = 0 := by
-  have hz : ⁅f₁, f₂⁆ = 0 := by rcases h with rfl | rfl <;> simp
-  refine sum_eq_zero fun p hp ↦ ?_
-  rw [mem_antidiagonal] at hp
-  rcases p with ⟨_ | a, _ | k⟩
-  · simp at hp
-  · simp [hz]
-  · rcases h with rfl | rfl <;> simp
-  · simp [hz]
-
 /-- The Shapovalov vector of positive length vanishes when the first operator is zero. -/
 @[simp]
 theorem shapovalovVector_zero_left (f₂ : L) (c : R) (n : ℕ) (v : M) :
-    shapovalovVector 0 f₂ c (n + 1) v = 0 :=
-  shapovalovVector_succ_eq_zero (.inl rfl) c n v
+    shapovalovVector 0 f₂ c (n + 1) v = 0 := by
+  simpa only [zero_smul, zero_pow (Nat.succ_ne_zero n)] using
+    shapovalovVector_smul_left (0 : R) 0 f₂ c (n + 1) v
 
 /-- The Shapovalov vector of positive length vanishes when the second operator is zero. -/
 @[simp]
 theorem shapovalovVector_zero_right (f₁ : L) (c : R) (n : ℕ) (v : M) :
-    shapovalovVector f₁ 0 c (n + 1) v = 0 :=
-  shapovalovVector_succ_eq_zero (.inr rfl) c n v
+    shapovalovVector f₁ 0 c (n + 1) v = 0 := by
+  simpa only [zero_smul, zero_pow (Nat.succ_ne_zero n)] using
+    shapovalovVector_smul_right (0 : R) f₁ 0 c (n + 1) v
 
 /-- **Morphisms of Lie modules commute with Shapovalov vectors**: `φ (θ(v)) = θ(φ v)`. -/
 @[simp]
@@ -443,6 +436,27 @@ section Verma
 
 variable (b lam)
 
+variable {b lam} in
+/-- **The Shapovalov vector of the canonical generator in `U(n⁻)`**: for `x` and `y` in the negative
+nilradical, `θ(v_lam)` is the image under `U(n⁻) ≃ M(lam)` of
+`∑_{a + k = n} C(n, k) (c + 1) c ⋯ (c - k + 2) • y^a [x, y]^k x^a`. -/
+theorem shapovalovVector_vermaGenerator_eq_universalEnvelopingEquivVermaModule
+    (hx : x ∈ negativeNilradical H b) (hy : y ∈ negativeNilradical H b) (c : K) (n : ℕ) :
+    shapovalovVector x y c n (vermaGenerator b lam) =
+      universalEnvelopingEquivVermaModule b lam (∑ p ∈ antidiagonal n,
+        ((n.choose p.2 : K) * (descPochhammer K p.2).eval (c + 1)) •
+          (_root_.UniversalEnvelopingAlgebra.ι K (⟨y, hy⟩ : negativeNilradical H b) ^ p.1 *
+            (_root_.UniversalEnvelopingAlgebra.ι K
+                ⁅(⟨x, hx⟩ : negativeNilradical H b), ⟨y, hy⟩⁆ ^ p.2 *
+              _root_.UniversalEnvelopingAlgebra.ι K
+                (⟨x, hx⟩ : negativeNilradical H b) ^ p.1))) := by
+  rw [shapovalovVector, map_sum]
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [LinearMapClass.map_smul_of_tower, ← mul_one (_root_.UniversalEnvelopingAlgebra.ι K
+      (⟨x, hx⟩ : negativeNilradical H b) ^ p.1), universalEnvelopingEquivVermaModule_ι_pow_mul,
+    universalEnvelopingEquivVermaModule_ι_pow_mul, universalEnvelopingEquivVermaModule_ι_pow_mul,
+    universalEnvelopingEquivVermaModule_one, LieSubalgebra.coe_bracket]
+
 /-- **The Shapovalov vector of the canonical generator of a Verma module is nonzero**, for nonzero
 `x` and `y` in the negative nilradical: through the freeness `U(n⁻) ≃ M(lam)` it is the image of
 an element of `U(n⁻)` whose term `y^n x^n` has PBW degree `2n` while all other terms have smaller
@@ -451,21 +465,8 @@ theorem _root_.RootPairing.Base.shapovalovVector_vermaGenerator_ne_zero
     (hx : x ∈ negativeNilradical H b) (hy : y ∈ negativeNilradical H b) (hx0 : x ≠ 0)
     (hy0 : y ≠ 0) (c : K) (n : ℕ) :
     shapovalovVector x y c n (vermaGenerator b lam) ≠ 0 := by
-  have key : shapovalovVector x y c n (vermaGenerator b lam) =
-      universalEnvelopingEquivVermaModule b lam (∑ p ∈ antidiagonal n,
-        ((n.choose p.2 : K) * (descPochhammer K p.2).eval (c + 1)) •
-          (_root_.UniversalEnvelopingAlgebra.ι K (⟨y, hy⟩ : negativeNilradical H b) ^ p.1 *
-            (_root_.UniversalEnvelopingAlgebra.ι K
-                ⁅(⟨x, hx⟩ : negativeNilradical H b), ⟨y, hy⟩⁆ ^ p.2 *
-              (_root_.UniversalEnvelopingAlgebra.ι K (⟨x, hx⟩ : negativeNilradical H b) ^ p.1 *
-                1)))) := by
-    rw [shapovalovVector, map_sum]
-    refine sum_congr rfl fun p _ ↦ ?_
-    rw [LinearMapClass.map_smul_of_tower, universalEnvelopingEquivVermaModule_ι_pow_mul,
-      universalEnvelopingEquivVermaModule_ι_pow_mul, universalEnvelopingEquivVermaModule_ι_pow_mul,
-      universalEnvelopingEquivVermaModule_one, LieSubalgebra.coe_bracket]
-  rw [key, LinearEquiv.map_ne_zero_iff]
-  simp only [mul_one]
+  rw [shapovalovVector_vermaGenerator_eq_universalEnvelopingEquivVermaModule hx hy,
+    LinearEquiv.map_ne_zero_iff]
   have hx' : (⟨x, hx⟩ : negativeNilradical H b) ≠ 0 := ne_of_apply_ne Subtype.val hx0
   have hy' : (⟨y, hy⟩ : negativeNilradical H b) ≠ 0 := ne_of_apply_ne Subtype.val hy0
   exact UniversalEnvelopingAlgebra.sum_antidiagonal_smul_ι_pow_mul_ne_zero hx' hy' _
