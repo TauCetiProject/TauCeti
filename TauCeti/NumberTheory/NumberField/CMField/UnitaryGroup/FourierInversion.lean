@@ -61,9 +61,10 @@ Let `δ ∈ E` be integral at every finite place with `δ * star δ = N ∈ ℕ`
   representatives of `δ⁻¹ 𝔞₀ⁿ / (δ⁻¹ 𝔞₀ⁿ ∩ 𝔞₀ⁿ)` and `𝔞₀ⁿ / (𝔞₀ⁿ ∩ star δ • 𝔞₀ⁿ)` have the same
   cardinality.
 * `TauCeti.WeilData.relIndex_idealLattice_inv_smul`,
-  `TauCeti.WeilData.relIndex_star_smul_idealLattice`: for `N ≠ 0`, both quotients have order
-  `N ^ r`, and `[𝔞₀ⁿ : star δ • 𝔞₀ⁿ] = N ^ r` holds unconditionally under the relative-index
-  convention.
+  `TauCeti.WeilData.relIndex_star_smul_idealLattice`,
+  `TauCeti.WeilData.exists_fin_bijective_quotient_idealLattice`: for `N ≠ 0`, both quotients have
+  order `N ^ r` and admit bijective systems of representatives indexed by `Fin (N ^ r)`, and
+  `[𝔞₀ⁿ : star δ • 𝔞₀ⁿ] = N ^ r` holds unconditionally under the relative-index convention.
 * `TauCeti.WeilData.sum_semichar_smul_twistedTranslate_mem_thetaSpace`: averaging a `K`-invariant
   entire function over `𝔞₀ⁿ / (𝔞₀ⁿ ∩ K)` lies in `(W.thetaDatum n).thetaSpace`.
 * `TauCeti.WeilData.sum_twistedTranslate_neg_sum_semichar_smul_twistedTranslate`: Fourier inversion
@@ -349,6 +350,45 @@ theorem relIndex_star_smul_idealLattice {δ : E} {N : ℕ}
     rw [← Submodule.natCard_quotient_submoduleOf, W.smul_idealLattice_eq_pi,
       W.idealLattice_eq_pi, Fintype.card_prod]
     exact natCard_quotient_pi_spanSingleton_complexConj_mul n (toFractionalIdeal W.α) hN_ne hN
+
+/-- For `δ ∈ E` integral at every finite place with `δ * star δ = N` and
+`N ^ #(InfinitePlace E × n) ≠ 0`, both quotients `δ⁻¹ 𝔞₀ⁿ / (δ⁻¹ 𝔞₀ⁿ ∩ 𝔞₀ⁿ)` and
+`𝔞₀ⁿ / (𝔞₀ⁿ ∩ star δ • 𝔞₀ⁿ)` admit bijective systems of representatives indexed by
+`Fin (N ^ #(InfinitePlace E × n))`. -/
+theorem exists_fin_bijective_quotient_idealLattice {δ : E} {N : ℕ}
+    (hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E)
+    (hpow : N ^ Fintype.card (InfinitePlace E × n) ≠ 0) (hN : δ * star δ = N) :
+    ∃ (y : Fin (N ^ Fintype.card (InfinitePlace E × n)) →
+        (δ⁻¹ • W.idealLattice n).toAddSubgroup)
+      (γ : Fin (N ^ Fintype.card (InfinitePlace E × n)) → (W.idealLattice n).toAddSubgroup),
+      Function.Bijective
+        (QuotientAddGroup.mk
+          (s := (W.idealLattice n).toAddSubgroup.addSubgroupOf
+            (δ⁻¹ • W.idealLattice n).toAddSubgroup) ∘ y) ∧
+      Function.Bijective
+        (QuotientAddGroup.mk
+          (s := (star δ • W.idealLattice n).toAddSubgroup.addSubgroupOf
+            (W.idealLattice n).toAddSubgroup) ∘ γ) := by
+  have : NeZero (N ^ Fintype.card (InfinitePlace E × n)) := ⟨hpow⟩
+  have hY : (W.idealLattice n).toAddSubgroup.relIndex (δ⁻¹ • W.idealLattice n).toAddSubgroup =
+      N ^ Fintype.card (InfinitePlace E × n) := by
+    rcases eq_or_ne N 0 with rfl | hN_ne
+    · have hcard0 : Fintype.card (InfinitePlace E × n) = 0 := by
+        by_contra hne
+        exact hpow (zero_pow hne)
+      have hδ0 : δ = 0 := by simpa using hN
+      subst hδ0
+      rw [hcard0, pow_zero, _root_.inv_zero, zero_smul, Submodule.zero_eq_bot,
+        Submodule.bot_toAddSubgroup, AddSubgroup.relIndex_bot_right]
+    · exact W.relIndex_idealLattice_inv_smul hδ hN_ne hN
+  let eY := AddSubgroup.quotientEquivFin
+    ((W.idealLattice n).toAddSubgroup.addSubgroupOf (δ⁻¹ • W.idealLattice n).toAddSubgroup) hY
+  let eΓ := AddSubgroup.quotientEquivFin
+    ((star δ • W.idealLattice n).toAddSubgroup.addSubgroupOf (W.idealLattice n).toAddSubgroup)
+    (W.relIndex_star_smul_idealLattice hδ hN)
+  exact ⟨Quotient.out ∘ eY.symm, Quotient.out ∘ eΓ.symm,
+    by simpa only [Function.comp_def, Quotient.out_eq] using eY.symm.bijective,
+    by simpa only [Function.comp_def, Quotient.out_eq] using eΓ.symm.bijective⟩
 
 /-- For `δ ∈ E` integral at every finite place with `δ * star δ = N`, the product of the
 indices `[𝔞₀ⁿ : star δ • 𝔞₀ⁿ]` and `[δ⁻¹ • 𝔞₀ⁿ : 𝔞₀ⁿ]` is `N ^ (2 * #(InfinitePlace E × n))`. -/
