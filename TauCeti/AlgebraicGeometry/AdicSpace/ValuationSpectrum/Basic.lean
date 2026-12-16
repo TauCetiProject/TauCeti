@@ -51,6 +51,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
 * `TauCeti.ValuationSpectrum.vle_of_specializes` and
   `TauCeti.ValuationSpectrum.vlt_of_specializes` : comparisons `w(f) ≤ w(s) ≠ 0` at a
   specialization `w` of `v` hold at `v`, and strict comparisons at `v` persist at `w`.
+* `TauCeti.ValuationSpectrum.valuation_le_one_of_specializes` : a generization of a point bounded
+  by `1` is bounded by `1`.
 * `TauCeti.ValuationSpectrum.quotientLift 𝔞 h` : Lift the implicitly inferred point `v` with
   `𝔞 ≤ supp v` to `Spv (A ⧸ 𝔞)`.
 * `TauCeti.ValuationSpectrum.localizationComapSection S B v hS` : Lift `v` to a localization
@@ -428,6 +430,18 @@ elements. -/
 lemma valuation_eq_zero_iff_of_supp_eq {v w : Spv A} (h : v.supp = w.supp) (f : A) :
     v.valuation f = 0 ↔ w.valuation f = 0 := by
   rw [← mem_supp_iff_valuation_eq_zero, h, mem_supp_iff_valuation_eq_zero]
+
+/-- **Generizations preserve the bound by `1`.** A generization `w` of a point `v` of `Spv A`
+bounded by `1` is bounded by `1`: each `v(f) ≤ v(1)` puts `v` in a basic open, which then
+contains `w`. -/
+theorem valuation_le_one_of_specializes {v w : Spv A} (h : w ⤳ v) (hv : ∀ f, v.valuation f ≤ 1)
+    (f : A) : w.valuation f ≤ 1 := by
+  rw [← map_one w.valuation, valuation_le_iff]
+  refine vle_of_specializes h ?_ fun h0 ↦ ?_
+  · rw [← valuation_le_iff, map_one]
+    exact hv f
+  · rw [← valuation_le_iff, map_one, map_zero] at h0
+    exact one_ne_zero (le_antisymm h0 zero_le)
 
 /-- The support of a pullback is the preimage of the support. -/
 lemma supp_comap {B : Type*} [CommRing B] (φ : A →+* B) (v : Spv B) :
