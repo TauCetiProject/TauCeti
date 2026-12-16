@@ -86,7 +86,7 @@ noncomputable def symmetricDeterminantInsertion (n : ℕ)
   determinantInsertionAmbient.codRestrictOfInjective _
     (Module.Flat.tensorProduct_mapIncl_injective_of_right
       (symmetricTensors R M n) (symmetricTensors R M n)) fun x ↦
-      (mem_range_map_symmetricTensors_subtype_iff _).2
+      (TensorProduct.mem_range_map_symmetricTensors_subtype_iff _).2
         ⟨fun σ ↦ by
           simpa only [reindex_refl, LinearEquiv.refl_toLinearMap, rTensor_def] using
             determinantInsertionAmbient_fixed x σ (Equiv.refl _),

@@ -42,6 +42,12 @@ instance flat_symmetricTensors_one [Module.Flat R M] :
 
 end
 
+end TensorPower
+
+namespace TensorProduct
+
+open TensorPower (symmetricTensors mem_symmetricTensors)
+
 variable {R A M N : Type*} [CommRing R] [AddCommGroup A] [Module R A]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
@@ -98,4 +104,4 @@ theorem mem_range_map_symmetricTensors_subtype_iff {m n : ℕ}
     rw [← hz]
     simp [c, ← LinearMap.lTensor_comm]
 
-end TensorPower
+end TensorProduct
