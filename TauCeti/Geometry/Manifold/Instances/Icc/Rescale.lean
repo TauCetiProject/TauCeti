@@ -85,6 +85,19 @@ theorem toHomeomorph_iccDiffeomorphI :
   ext x
   simp [iccDiffeomorphI, iccHomeoI_apply_coe, iccHomeoI_symm_apply_coe]
 
+-- Give the endpoint rules below priority over the general application formulas.
+/-- The rescaling to the unit interval acts by Mathlib's affine homeomorphism. -/
+@[simp low]
+theorem iccDiffeomorphI_apply (x : Icc a b) :
+    iccDiffeomorphI a b k x = iccHomeoI a b hab.out x := by
+  rw [← Diffeomorph.coe_toHomeomorph, toHomeomorph_iccDiffeomorphI]
+
+/-- The inverse rescaling acts by the inverse affine homeomorphism. -/
+@[simp low]
+theorem iccDiffeomorphI_symm_apply (y : unitInterval) :
+    (iccDiffeomorphI a b k).symm y = (iccHomeoI a b hab.out).symm y := by
+  rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_iccDiffeomorphI]
+
 @[simp]
 theorem iccDiffeomorphI_bot : iccDiffeomorphI a b k ⊥ = 0 :=
   iccDiffeomorph_bot a b 0 1 k

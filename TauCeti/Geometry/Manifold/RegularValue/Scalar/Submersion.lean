@@ -431,8 +431,8 @@ theorem scalarSubmersionChartAt_extend_snd {p w : M × ℝ}
     funext v
     rw [comp_apply, extChartAt_prod_modelSpace_symm_apply]
   congr 1
-  rw [he, fderiv_snd, extChartAt_prod_modelSpace_apply, extChartAt_prod_modelSpace_apply]
-  rfl
+  rw [he, fderiv_snd]
+  simp
 
 /-! ### The submersion chart on a regular level -/
 

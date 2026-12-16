@@ -54,10 +54,9 @@ theorem contMDiffWithinAt_iff_comp_subtypeVal_boundary
   obtain ⟨hc, hd⟩ := contMDiffWithinAt_iff_target.mp hf
   refine contMDiffWithinAt_iff_target.mpr
     ⟨Topology.IsInducing.subtypeVal.continuousWithinAt_iff.mpr hc, ?_⟩
-  simpa only [Function.comp_def, extChartAt, OpenPartialHomeomorph.extend_coe,
-    modelWithCornersSelf_coe, id_eq, boundaryChartedSpace_chartAt_apply,
-    EuclideanHalfSpace.boundaryProj_coe, modelWithCornersEuclideanHalfSpace_toFun] using
-    (euclideanHalfSpaceBoundaryProj n).contMDiff.contMDiffAt.comp_contMDiffWithinAt x hd
+  exact ((euclideanHalfSpaceBoundaryProj n).contMDiff.contMDiffAt.comp_contMDiffWithinAt x hd).congr
+    (fun y _ ↦ (boundaryProj_extChartAt (f x) (f y)).symm)
+    (boundaryProj_extChartAt (f x) (f x)).symm
 
 /-- Smoothness of a map into the intrinsic boundary can be checked after ambient inclusion. -/
 theorem contMDiff_iff_comp_subtypeVal_boundary

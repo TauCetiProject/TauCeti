@@ -25,12 +25,6 @@ Compose with the identity diffeomorphism `J.prodIccBandDiffeomorph` or its inver
 check smoothness componentwise in the product model while working with the half-space
 atlas. `J.prodIccBandBoundaryDiffeomorph` identifies the boundary manifold with `Y ⊕ Y`,
 with the lower face on the left.
-
-The ambient smoothness criteria are `TauCeti.contMDiff_subtypeVal_comp_scalarRegularBand_snd_iff`
-and Mathlib's `contMDiff_iff_comp_subtypeVal_Icc`. The boundary description combines Mathlib's
-`boundary_product` with `OpenPartialHomeomorph.isBoundaryPoint_iff`. Smoothness on the induced
-boundary uses `TauCeti.contMDiff_iff_comp_subtypeVal_boundary` and
-`ContMDiff.comp_subtypeVal_boundary`.
 -/
 
 public section
@@ -48,8 +42,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   (a b : ℝ) [hab : Fact (a < b)] {k : ℕ∞ω}
 
 /-- The half-space atlas on `Y × [a,b]` transported by `Homeomorph.Set.preimageSnd`
-from the regular band of `Prod.snd`. Both heights are regular by `TauCeti.isRegularValue_snd`.
-Use as a local instance alongside the usual product atlas. -/
+from the regular band of `Prod.snd`. Use as a local instance alongside the usual product atlas. -/
 @[instance_reducible]
 def prodIccBandChartedSpace : ChartedSpace (EuclideanHalfSpace (n + 1)) (Y × Icc a b) :=
   letI := scalarRegularBandChartedSpace (M := Y × ℝ) (contMDiff_snd (I := J) (J := 𝓘(ℝ)))
@@ -142,6 +135,8 @@ private def prodIccBandBoundaryEquiv :
   let ends : B ≃ ↥(face ⊥ ∪ face ⊤) := Equiv.subtypeEquivRight (J.mem_boundary_prodIccBand Y hn a b)
   exact ((ends.trans (Equiv.Set.union hd)).trans ((proj ⊥).sumCongr (proj ⊤))).symm
 
+-- On either summand, `prodUnique.symm` pairs `y` with the unique endpoint in the
+-- singleton. `preimageSnd.symm`, `union.symm` and `ends.symm` just repackage that pair.
 private theorem prodIccBandBoundaryEquiv_inl (y : Y) :
     J.prodIccBandBoundaryEquiv Y hn a b (.inl y) =
       ⟨(y, ⊥), (J.mem_boundary_prodIccBand Y hn a b _).mpr (.inl rfl)⟩ := (rfl)
@@ -157,15 +152,15 @@ private theorem prodIccBandBoundaryEquiv_symm_apply :
         if x.val.2 = ⊥ then .inl x.val.1 else .inr x.val.1 := by
   classical
   intro x
-  simp only [prodIccBandBoundaryEquiv, Equiv.symm_symm, Equiv.trans_apply]
+  rw [Equiv.symm_apply_eq]
   split
   · rename_i h
-    rw [Equiv.Set.union_apply_left _ h]
-    rfl
+    rw [prodIccBandBoundaryEquiv_inl]
+    exact Subtype.ext (Prod.ext rfl h)
   · rename_i h
     have ht := ((J.mem_boundary_prodIccBand Y hn a b _).mp x.property).resolve_left h
-    rw [Equiv.Set.union_apply_right _ ht]
-    rfl
+    rw [prodIccBandBoundaryEquiv_inr]
+    exact Subtype.ext (Prod.ext rfl ht)
 
 /-- The two endpoint inclusions into the induced boundary manifold, lower end first.
 The inverse projects to `Y` in the summand selected by the endpoint height. -/

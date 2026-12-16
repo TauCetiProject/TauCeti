@@ -53,8 +53,6 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 ## Main results
 
 * `TauCeti.SmoothCollar.isOpenEmbedding`: a smooth collar is an open embedding.
-* `TauCeti.SmoothCollar.contMDiff_subtypeVal_boundary`: the boundary inclusion is `C^k`
-  from the given collar, without a global ambient-manifold regularity assumption.
 * `TauCeti.SmoothCollar.contMDiff_of_comp`: a map out of a collared manifold is `C^m` if it is
   `C^m` on the interior and composed with the collar.
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
@@ -152,16 +150,6 @@ theorem apply_zero (x : ↥((𝓡∂ (n + 1)).boundary M)) : c (x, normalIioOpen
 /-- A smooth collar is `C^k`. -/
 protected theorem contMDiff : ContMDiff ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) k c :=
   c.isLocalDiffeomorph.contMDiff
-
-/-- A given `C^k` collar makes the boundary inclusion `C^k`, even without assuming that the
-ambient charted space is globally a `C^k` manifold. The canonical boundary immersion theorem
-requires that stronger ambient regularity, so the collar's zero slice is used here. -/
-protected theorem contMDiff_subtypeVal_boundary (c : SmoothCollar n k M) :
-    ContMDiff (𝓡 n) (𝓡∂ (n + 1)) k
-      (Subtype.val : ↥((𝓡∂ (n + 1)).boundary M) → M) := by
-  have h := c.contMDiff.comp (contMDiff_id.prodMk
-    (contMDiff_const (c := normalIioOpensZero one_pos)))
-  exact h.congr fun y ↦ (c.apply_zero y).symm
 
 /-- A map out of a `C^k` manifold with a smooth collar `c` is `C^m`, for `m ≤ k`, as soon as it is
 `C^m` on the interior and its composite with `c` is `C^m`. -/
