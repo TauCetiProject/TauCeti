@@ -105,7 +105,7 @@ theorem inflatedMatrix_apply [Zero K] (B A : Matrix (Fin n) (Fin n) K) (ℓ : �
       if x.1 = y.1 then B x.2 y.2 else if (x.1 : ℕ) = (y.1 : ℕ) + 1 then A x.2 y.2 else 0 := by
   rfl
 
-/-- Only the first block row of the right-hand side can be nonzero. -/
+/-- Only the first block row of the coefficient matrix `N_ℓ` can be nonzero. -/
 theorem inflatedRhsMatrix_apply [Zero K] [Neg K] (A : Matrix (Fin n) (Fin n) K) (ℓ : ℕ)
     (x : Fin (ℓ + 1) × Fin n) (b : Fin n) :
     inflatedRhsMatrix A ℓ x b = if (x.1 : ℕ) = 0 then -A x.2 b else 0 := by
@@ -129,12 +129,12 @@ theorem inflatedRhsMatrix_apply [Zero K] [Neg K] (A : Matrix (Fin n) (Fin n) K) 
     inflatedMatrix B A ℓ (k, i) (m, j) = 0 := by
   simp [inflatedMatrix_apply, hd, hs]
 
-/-- The first block row of the right-hand side is `-A`. -/
+/-- The first block row of the coefficient matrix `N_ℓ` is `-A`. -/
 @[simp] theorem inflatedRhsMatrix_apply_zero [Zero K] [Neg K] (A : Matrix (Fin n) (Fin n) K)
     (ℓ : ℕ) (i j : Fin n) : inflatedRhsMatrix A ℓ (0, i) j = -A i j := by
   simp [inflatedRhsMatrix_apply]
 
-/-- Every subsequent block row of the right-hand side vanishes. -/
+/-- Every subsequent block row of the coefficient matrix `N_ℓ` vanishes. -/
 @[simp] theorem inflatedRhsMatrix_apply_succ [Zero K] [Neg K] (A : Matrix (Fin n) (Fin n) K)
     {ℓ : ℕ} (k : Fin ℓ) (i j : Fin n) : inflatedRhsMatrix A ℓ (k.succ, i) j = 0 := by
   simp [inflatedRhsMatrix_apply]
@@ -199,12 +199,12 @@ variable [NonUnitalNonAssocSemiring K] (B A : Matrix (Fin n) (Fin n) K) {ℓ : �
   · have h : ¬(k : ℕ) = k' := fun h ↦ hk'.2 (Fin.ext (by simp [h]))
     simp [Ne.symm hk'.1, h]
 
-/-- The first block of the right-hand side is the action of `-A`. -/
+/-- The first block of the contribution `N_ℓ v` is `(-A) v`. -/
 @[simp] theorem inflatedRhsMatrix_mulVec_apply_zero [Neg K] (ℓ : ℕ) (v : Fin n → K) (i : Fin n) :
     (inflatedRhsMatrix A ℓ *ᵥ v) (0, i) = ((-A) *ᵥ v) i := by
   rfl
 
-/-- All later blocks of the right-hand side vanish. -/
+/-- All later blocks of the contribution `N_ℓ v` vanish. -/
 @[simp] theorem inflatedRhsMatrix_mulVec_apply_succ [Neg K] (v : Fin n → K)
     (k : Fin ℓ) (i : Fin n) : (inflatedRhsMatrix A ℓ *ᵥ v) (k.succ, i) = 0 := by
   simp [mulVec, dotProduct, inflatedRhsMatrix_apply]
@@ -279,6 +279,24 @@ section CommRing
 
 variable [CommRing K] {B A : Matrix (Fin n) (Fin n) K} (W : WeierstrassForm B A) {ℓ : ℕ}
 
+/-- For blocks `zₖ = Q (yₖ ⊕ wₖ)`, membership in the kernel of `M_ℓ` is equivalent to the
+initial conditions and recurrences for the differential and nilpotent components. -/
+theorem inflatedMatrix_mulVec_eq_zero_iff {z : Fin (ℓ + 1) × Fin n → K}
+    {y : Fin (ℓ + 1) → Fin W.r → K} {w : Fin (ℓ + 1) → Fin W.q → K}
+    (hz : ∀ k, (fun i ↦ z (k, i)) = W.Q *ᵥ (Sum.elim (y k) (w k) ∘ W.e.symm)) :
+    inflatedMatrix B A ℓ *ᵥ z = 0 ↔
+      (y 0 = 0 ∧ W.N *ᵥ w 0 = 0) ∧
+      ∀ k : Fin ℓ, y k.succ = W.C *ᵥ (-y k.castSucc) ∧ W.N *ᵥ w k.succ = -w k.castSucc := by
+  rw [funext_iff, Prod.forall, Fin.forall_fin_succ]
+  refine and_congr ?_ (forall_congr' fun k ↦ ?_)
+  · have h := W.B_mulVec_eq_A_mulVec_iff (y := y 0) (w := w 0) (y' := 0) (w' := 0)
+    rw [← hz] at h
+    simpa [funext_iff] using h
+  · rw [← W.B_mulVec_eq_A_mulVec_iff, Sum.elim_neg_neg, Pi.neg_comp, mulVec_neg,
+      mulVec_neg, ← hz, ← hz]
+    simp only [inflatedMatrix_mulVec_apply_succ, Pi.zero_apply, add_eq_zero_iff_eq_neg,
+      funext_iff, Pi.neg_apply]
+
 /-- **The kernel of the inflated matrix** in the coordinates of a Weierstrass form: a vector `z`
 with `M_ℓ z = 0` has blocks `zₖ = Q (0 ⊕ wₖ)` with `N w₀ = 0` and `N wₖ₊₁ = -wₖ`. -/
 theorem exists_of_inflatedMatrix_mulVec_eq_zero {z : Fin (ℓ + 1) × Fin n → K}
@@ -287,25 +305,10 @@ theorem exists_of_inflatedMatrix_mulVec_eq_zero {z : Fin (ℓ + 1) × Fin n → 
       (∀ k, (fun i ↦ z (k, i)) = W.Q *ᵥ (Sum.elim 0 (w k) ∘ W.e.symm)) ∧
       W.N *ᵥ w 0 = 0 ∧ ∀ k : Fin ℓ, W.N *ᵥ w k.succ = -w k.castSucc := by
   choose y w hyw using fun k ↦ W.exists_eq_Q_mulVec (fun i ↦ z (k, i))
-  have h0 : B *ᵥ W.Q *ᵥ (Sum.elim (y 0) (w 0) ∘ W.e.symm) =
-      A *ᵥ W.Q *ᵥ (Sum.elim 0 0 ∘ W.e.symm) := by
-    rw [← hyw]
-    ext i
-    rw [← inflatedMatrix_mulVec_apply_zero B A z i, hz]
-    simp
-  have hs (k : Fin ℓ) : B *ᵥ W.Q *ᵥ (Sum.elim (y k.succ) (w k.succ) ∘ W.e.symm) =
-      A *ᵥ W.Q *ᵥ (Sum.elim (-y k.castSucc) (-w k.castSucc) ∘ W.e.symm) := by
-    rw [Sum.elim_neg_neg, Pi.neg_comp, mulVec_neg, mulVec_neg, ← hyw, ← hyw]
-    ext i
-    have h := congrFun hz (k.succ, i)
-    rw [inflatedMatrix_mulVec_apply_succ, Pi.zero_apply] at h
-    rw [Pi.neg_apply]
-    exact eq_neg_of_add_eq_zero_left h
-  obtain ⟨hy0, hw0⟩ := W.B_mulVec_eq_A_mulVec_iff.1 h0
-  have hsucc (k : Fin ℓ) := W.B_mulVec_eq_A_mulVec_iff.1 (hs k)
+  obtain ⟨⟨hy0, hw0⟩, hsucc⟩ := (W.inflatedMatrix_mulVec_eq_zero_iff hyw).mp hz
   have hy (k : Fin (ℓ + 1)) : y k = 0 := by
     induction k using Fin.induction with
-    | zero => rw [hy0, mulVec_zero]
+    | zero => exact hy0
     | succ k ih => rw [(hsucc k).1, ih, neg_zero, mulVec_zero]
   exact ⟨w, fun k ↦ by rw [hyw k, hy k], hw0, fun k ↦ (hsucc k).2⟩
 
@@ -355,22 +358,8 @@ theorem exists_inflatedMatrix_mulVec_eq_zero (hℓ : ℓ < nilpotencyClass W.N) 
     congr 3
     omega
   refine ⟨fun x ↦ (W.Q *ᵥ (Sum.elim 0 (w x.1) ∘ W.e.symm)) x.2, ?_, ?_⟩
-  · ext ⟨k, i⟩
-    induction k using Fin.cases with
-    | zero =>
-      have h : B *ᵥ W.Q *ᵥ (Sum.elim 0 (w 0) ∘ W.e.symm) =
-          A *ᵥ W.Q *ᵥ (Sum.elim 0 0 ∘ W.e.symm) :=
-        W.B_mulVec_eq_A_mulVec_iff.2 ⟨by simp, hw0⟩
-      rw [inflatedMatrix_mulVec_apply_zero]
-      simpa using congrFun h i
-    | succ k =>
-      have h : B *ᵥ W.Q *ᵥ (Sum.elim 0 (w k.succ) ∘ W.e.symm) =
-          A *ᵥ W.Q *ᵥ (Sum.elim (-(0 : Fin W.r → K)) (-w k.castSucc) ∘ W.e.symm) :=
-        W.B_mulVec_eq_A_mulVec_iff.2 ⟨by simp, hw k⟩
-      rw [Sum.elim_neg_neg, Pi.neg_comp, mulVec_neg, mulVec_neg] at h
-      rw [inflatedMatrix_mulVec_apply_succ, Pi.zero_apply]
-      simp only [h, Pi.neg_apply]
-      exact neg_add_cancel _
+  · apply (W.inflatedMatrix_mulVec_eq_zero_iff (y := fun _ ↦ 0) (w := w) (fun _ ↦ rfl)).mpr
+    exact ⟨⟨rfl, hw0⟩, fun k ↦ ⟨by simp, hw k⟩⟩
   · by_contra! h
     have h0 : w 0 = 0 := by
       apply W.mulVec_submatrix_Q_injective
