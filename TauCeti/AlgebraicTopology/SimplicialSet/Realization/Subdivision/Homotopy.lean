@@ -87,10 +87,9 @@ theorem mapsTo_lastVertexRealization_boundary (n : ℕ) :
     Set.MapsTo (lastVertexRealization.{u} (n + 1))
       (Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)))
       {w | ∃ i, w.weights i = 0} := by
-  rintro _ ⟨y, rfl⟩
-  obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
-  rw [toTop_map_sd_boundary_ι_ι]
-  exact ⟨i, mapsTo_lastVertexRealization_facet i (Set.mem_range_self w)⟩
+  rw [range_toTop_map_sd_boundary_ι]
+  exact Set.mapsTo_iUnion.2 fun i ↦
+    (mapsTo_lastVertexRealization_facet i).mono_right fun _ hw ↦ ⟨i, hw⟩
 
 /-- A face-vertex realizes at its largest vertex under the last-vertex map. -/
 @[simp]
@@ -190,9 +189,8 @@ def sdRealizationHomotopyRel {X : Type v} [TopologicalSpace X] {n : ℕ}
       (Set.range (toTop.map (sd.map ∂Δ[n + 1].ι))) where
   toHomotopy := (ContinuousMap.Homotopy.refl g).comp (sdRealizationHomotopy (n + 1))
   prop' t x hx := by
-    obtain ⟨y, rfl⟩ := hx
-    obtain ⟨i, z, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
-    rw [toTop_map_sd_boundary_ι_ι]
+    rw [range_toTop_map_sd_boundary_ι] at hx
+    obtain ⟨i, z, rfl⟩ := Set.mem_iUnion.1 hx
     -- The relative-homotopy field exposes `toFun` rather than the homotopy coercion.
     change g (sdRealizationHomotopy (n + 1)
       (t, toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i))) z)) =

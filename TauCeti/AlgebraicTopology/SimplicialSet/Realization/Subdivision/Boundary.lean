@@ -71,26 +71,29 @@ theorem mapsTo_sdRealizationHomeomorph_symm_facet {n : ℕ} (i : Fin (n + 2)) :
   rw [← sdRealizationHomeomorph_image_facet i, ← Homeomorph.preimage_symm]
   exact Set.mapsTo_preimage _ _
 
+/-- The realized subdivided boundary is the union of the realized subdivided facets. -/
+theorem range_toTop_map_sd_boundary_ι (n : ℕ) :
+    Set.range (toTop.map (sd.{u}.map ∂Δ[n + 1].ι)) =
+      ⋃ i, Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i)))) := by
+  ext z
+  rw [Set.mem_iUnion]
+  constructor
+  · rintro ⟨y, rfl⟩
+    obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
+    exact ⟨i, w, (toTop_map_sd_boundary_ι_ι i w).symm⟩
+  · rintro ⟨i, w, rfl⟩
+    exact ⟨toTop.map (sd.map (boundary.ι i)) w, toTop_map_sd_boundary_ι_ι i w⟩
+
 /-- The barycentric homeomorphism identifies the actual subdivided boundary
 image with the boundary in barycentric coordinates. -/
 theorem sdRealizationHomeomorph_preimage_boundary (n : ℕ) :
     (sdRealizationHomeomorph.{u} (n + 1)) ⁻¹'
         (Set.ofPred fun w : StdSimplex ℝ (Fin (n + 2)) ↦ ∃ i, w.weights i = 0) =
       Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)) := by
-  have hRange : Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)) =
-      ⋃ i, Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i)))) := by
-    ext z
-    rw [Set.mem_iUnion]
-    constructor
-    · rintro ⟨y, rfl⟩
-      obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
-      exact ⟨i, w, (toTop_map_sd_boundary_ι_ι i w).symm⟩
-    · rintro ⟨i, w, rfl⟩
-      exact ⟨toTop.map (sd.map (boundary.ι i)) w, toTop_map_sd_boundary_ι_ι i w⟩
   have hImage : sdRealizationHomeomorph.{u} (n + 1) ''
       Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)) =
         {w | ∃ i, w.weights i = 0} := by
-    rw [hRange, Set.image_iUnion]
+    rw [range_toTop_map_sd_boundary_ι, Set.image_iUnion]
     simp_rw [sdRealizationHomeomorph_image_facet]
     ext w
     exact Set.mem_iUnion
