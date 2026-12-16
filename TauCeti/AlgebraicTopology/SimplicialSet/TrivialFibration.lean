@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
@@ -44,6 +45,9 @@ structure.
   particular it is surjective on vertices (`SSet.exists_app_eq_of_rlp`).
 * `SSet.rlp_lift_of_isPullback`: trivial fibrations `E_k ⟶ C ×_T V_k` over a trivial fibration
   `C ⟶ T` induce a trivial fibration `E₁ ×_C E₂ ⟶ V₁ ×_T V₂`.
+* `SSet.app_surjective_of_rlp_monomorphisms`, `SSet.exists_edge_map_eq_of_rlp_monomorphisms`: a
+  trivial fibration is surjective on simplices of every dimension, and lifts edges with prescribed
+  endpoints.
 * `SSet.exists_homotopy_of_rlp_monomorphisms`: maps into the source of a trivial fibration which
   agree after composing with it are homotopic over its target.
 * `SSet.Shrinking.ofRLP`: every section of a trivial fibration extends to a shrinking.
@@ -89,11 +93,17 @@ lemma isSplitEpi_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u
   exact ⟨⟨sq.lift, sq.fac_right⟩⟩
 
 /-- A morphism with the right lifting property with respect to all monomorphisms is surjective on
+simplices. -/
+lemma app_surjective_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
+    (n : SimplexCategoryᵒᵖ) : Function.Surjective (p.app n) := by
+  have := isSplitEpi_of_rlp_monomorphisms hp
+  exact (epi_iff_surjective _).1 inferInstance
+
+/-- A morphism with the right lifting property with respect to all monomorphisms is surjective on
 vertices. -/
 lemma exists_app_eq_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSet.{u}).rlp f) (y : Y _⦋0⦌) :
-    ∃ x, f.app _ x = y := by
-  have := isSplitEpi_of_rlp_monomorphisms hf
-  exact ⟨(section_ f).app _ y, congrArg (fun g ↦ g.app _ y) (IsSplitEpi.id f)⟩
+    ∃ x, f.app _ x = y :=
+  app_surjective_of_rlp_monomorphisms hf _ y
 
 /-- **Lifting through a fibre product.** Let `S = E₁ ×_C E₂`, let `C ⟶ T` be a trivial fibration
 and, for `k = 1, 2`, let `E_k ⟶ C ×_T V_k` be a trivial fibration. Then the induced map
@@ -137,6 +147,25 @@ lemma rlp_lift_of_isPullback {S E₁ E₂ C T V₁ V₂ : SSet.{u}} {σ₁ : S �
   · apply pullback.hom_ext
     · rw [Category.assoc, pullback.lift_fst, hP.lift_fst_assoc, e₁']
     · rw [Category.assoc, pullback.lift_snd, hP.lift_snd_assoc, e₂']
+
+/-- A morphism with the right lifting property with respect to all monomorphisms lifts edges with
+prescribed endpoints. -/
+lemma exists_edge_map_eq_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
+    {x₀ x₁ : X _⦋0⦌} (e : Y.Edge (p.app _ x₀) (p.app _ x₁)) :
+    ∃ e' : X.Edge x₀ x₁, e'.map p = e := by
+  have := hp ∂Δ[1].ι (monomorphisms.infer_property _)
+  have sq : CommSq (boundary.descOne x₀ x₁) ∂Δ[1].ι p (yonedaEquiv.symm e.edge) := ⟨by
+    refine (boundary.eq_ι_comp_iff _ _).2 fun j ↦ ?_
+    rw [boundary.ι_descOne_assoc]
+    fin_cases j
+    · simpa [const_comp, e.tgt_eq] using yonedaEquiv_const _
+    · simpa [const_comp, e.src_eq] using yonedaEquiv_const _⟩
+  have h := (boundary.eq_ι_comp_iff _ _).1 sq.fac_left.symm
+  refine ⟨Edge.mk (yonedaEquiv sq.lift) ((h 1).symm.trans ?_) ((h 0).symm.trans ?_), ?_⟩
+  · simpa using yonedaEquiv_const _
+  · simpa using yonedaEquiv_const _
+  · apply Edge.ext
+    simp [← yonedaEquiv_comp]
 
 /-- Two morphisms `f g : Z ⟶ X` which agree after composing with a morphism `p : X ⟶ Y` having
 the right lifting property with respect to all monomorphisms are homotopic over `Y`. -/

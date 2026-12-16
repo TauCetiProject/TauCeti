@@ -280,6 +280,20 @@ theorem rlp_lift_map_horn₂₀ {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
 
 end coslice
 
+namespace HomotopyCategory
+
+/-- Parallel edges out of an initial vertex have the same class. -/
+lemma edgeClass_eq_of_isInitialVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q _⦋0⦌}
+    (ha : IsInitialVertex a) (η : Q.Edge a b) (η' : Q.Edge a b') (hb : b = b') {z z' : T _⦋0⦌}
+    (h h' h'') :
+    (edgeClass q η h h' : mk z ⟶ mk z') = edgeClass q η' h h'' := by
+  subst hb h h'
+  obtain ⟨s⟩ := ha.nonempty_compStruct (.id a) η η'
+  rw [← edgeClass_comp q s rfl rfl rfl, edgeClass_eq_id q _ _ (by
+    rw [Edge.id_edge, σ_naturality_apply]), Category.id_comp]
+
+end HomotopyCategory
+
 end SSet
 
 namespace CategoryTheory.nerve
