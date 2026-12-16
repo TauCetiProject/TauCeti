@@ -40,7 +40,7 @@ private def rootedCyclePath
   let σ := q.val.2
   let k := q.val.1
   have hc := q.property.1.inv
-  have hk : k ∈ (σ⁻¹).support := Perm.mem_support.mpr
+  have hk : k ∈ (σ⁻¹).supportFinset := Perm.mem_supportFinset_iff.mpr
     (hc.apply_ne Set.nontrivial_univ (Set.mem_univ k))
   refine ⟨(σ⁻¹).toList k, Perm.nodup_toList _ _, fun x => ?_, ?_⟩
   · exact Perm.mem_toList_iff.mpr ⟨hc.2 (Set.mem_univ _) (Set.mem_univ _), hk⟩
@@ -70,8 +70,8 @@ private theorem rootedCyclePath_bijective : Function.Bijective (rootedCyclePath 
     have hrk := hr.apply_ne Set.nontrivial_univ (Set.mem_univ r.val.1)
     have hl := congrArg Subtype.val h
     rw [rootedCyclePath_val, rootedCyclePath_val] at hl
-    have hq0 := Perm.toList_getElem_zero _ _ (Perm.mem_support.mpr hqk)
-    have hr0 := Perm.toList_getElem_zero _ _ (Perm.mem_support.mpr hrk)
+    have hq0 := Perm.toList_getElem_zero _ _ (Perm.mem_supportFinset_iff.mpr hqk)
+    have hr0 := Perm.toList_getElem_zero _ _ (Perm.mem_supportFinset_iff.mpr hrk)
     have hk : q.val.1 = r.val.1 := by
       exact hq0.symm.trans ((List.getElem_of_eq hl _).trans hr0)
     have hp := congrArg List.formPerm hl

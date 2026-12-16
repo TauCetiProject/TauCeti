@@ -39,7 +39,8 @@ where `1` is a line element, `f[d]` for a natural number `d` is the value of `f`
 variables equal to `1`.
 
 None of this needs the pre-λ structure to be special. Specialness enters with the scaling rule
-`pₙ[t g] = tⁿ pₙ[g]` for a line element `t`, which uses the multiplicativity of `ψⁿ`.
+`f[t g] = tⁿ f[g]` for `f` of degree `n` and a line element `t`: in a special λ-ring
+`λʳ(t g) = tʳ λʳ(g)`, and `f` is a polynomial of weighted degree `n` in the `eᵣ`.
 
 ## Main definitions
 
@@ -59,10 +60,13 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
   `TauCeti.SymmetricFunction.plethysm_zero_apply`, `TauCeti.SymmetricFunction.plethysm_neg_apply`:
   `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`.
 * `TauCeti.SymmetricFunction.plethysm_sum_of_isLine`: plethysm with a sum of line elements is the
-  evaluation at those elements.
-* `TauCeti.SymmetricFunction.plethysm_zsmul_of_stablePsum`,
-  `TauCeti.SymmetricFunction.plethysm_mul_of_stablePsum_of_isLine`: `pₙ[c g] = c pₙ[g]` for an
-  integer `c`, and `pₙ[t g] = tⁿ pₙ[g]` for a line element `t` of a special λ-ring.
+  evaluation at those elements; `TauCeti.SymmetricFunction.plethysm_sum_of_stableHsymm_of_isLine`
+  computes `hₙ[∑ᵢ lᵢ]` for a family of line elements indexed by any finite type.
+* `TauCeti.SymmetricFunction.plethysm_mul_of_isLine`: `f[t g] = tⁿ f[g]` for `f` of degree `n`
+  and a line element `t` of a special λ-ring, in particular
+  `TauCeti.SymmetricFunction.plethysm_mul_of_stablePsum_of_isLine`, `pₙ[t g] = tⁿ pₙ[g]`.
+* `TauCeti.SymmetricFunction.plethysm_zsmul_of_stablePsum`: `pₙ[c g] = c pₙ[g]` for an integer
+  `c`.
 
 ## References
 
@@ -214,6 +218,17 @@ theorem plethysm_sum_of_isLine {d : ℕ} (l : Fin d → B) (hl : ∀ i, Λ.IsLin
     rw [Fin.sum_univ_castSucc, toConv_plethysm_add, ih _ fun i => hl _,
       plethysm_of_isLine (hl _), toConv_eval_mul_toConv_eval, happend]
 
+/-- **Plethysm of `hₙ` with a sum of line elements**: for a family `l` of line elements indexed
+by a finite type `ι`, `hₙ[∑ᵢ lᵢ]` is the complete homogeneous symmetric polynomial `hₙ` in the
+variables `ι`, evaluated at `l`. -/
+theorem plethysm_sum_of_stableHsymm_of_isLine {ι : Type*} [Fintype ι] [DecidableEq ι] (l : ι → B)
+    (hl : ∀ i, Λ.IsLine (l i)) (n : ℕ) :
+    plethysm R Λ (∑ i, l i) (DirectSum.of _ n (stableHsymm R n)) = aeval l (hsymm ι R n) := by
+  let e := Fintype.equivFin ι
+  rw [← e.symm.sum_comp, plethysm_sum_of_isLine _ fun i => hl _, eval_apply, specialization_of,
+    coe_stableSymmetricProj_stableHsymm, ← rename_hsymm (R := R) (n := n) (e := e.symm),
+    aeval_rename, Function.comp_def]
+
 /-! ### Adams operations and scaling -/
 
 /-- `pₙ[c g] = c pₙ[g]` for an integer `c`. -/
@@ -222,12 +237,24 @@ theorem plethysm_zsmul_of_stablePsum (c : ℤ) (g : B) {n : ℕ} (hn : n ≠ 0) 
       c • plethysm R Λ g (DirectSum.of _ n (stablePsum R hn)) := by
   rw [plethysm_of_stablePsum, plethysm_of_stablePsum, map_zsmul]
 
+/-- **Scaling by a line element**: `f[t g] = tⁿ f[g]` for a symmetric function `f` of degree `n`
+and a line element `t` of a special λ-ring. Each `λʳ(t g) = tʳ λʳ(g)` carries the factor `tʳ`, and
+`f` is a polynomial of weighted degree `n` in the `eᵣ`. -/
+theorem plethysm_mul_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t) (g : B) {n : ℕ}
+    (f : stableSymmetricSubmodule R n) :
+    plethysm R Λ (t * g) (DirectSum.of _ n f) = t ^ n * plethysm R Λ g (DirectSum.of _ n f) := by
+  have hl : (fun r => Λ.lambda (r + 1) (t * g)) = fun r => t ^ (r + 1) * Λ.lambda (r + 1) g :=
+    funext fun r => by rw [mul_comm t, hΛ.lambda_mul_of_isLine ht, mul_comm]
+  rw [← (esymmAlgEquiv R).apply_symm_apply (DirectSum.of _ n f), esymmAlgEquiv_apply,
+    plethysm_esymmAlgHom, plethysm_esymmAlgHom, hl,
+    (isWeightedHomogeneous_esymmAlgEquiv_symm_of R f).aeval_pow_mul]
+
 /-- `pₙ[t g] = tⁿ pₙ[g]` for a line element `t` of a special λ-ring. -/
 theorem plethysm_mul_of_stablePsum_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t)
     (g : B) {n : ℕ} (hn : n ≠ 0) :
     plethysm R Λ (t * g) (DirectSum.of _ n (stablePsum R hn)) =
-      t ^ n * plethysm R Λ g (DirectSum.of _ n (stablePsum R hn)) := by
-  rw [plethysm_of_stablePsum, plethysm_of_stablePsum, hΛ.adams_mul, ht.adams_eq_pow hn]
+      t ^ n * plethysm R Λ g (DirectSum.of _ n (stablePsum R hn)) :=
+  plethysm_mul_of_isLine hΛ ht g (stablePsum R hn)
 
 end SymmetricFunction
 

@@ -204,8 +204,9 @@ theorem proj_comp_fromPoly (i : ι) : (proj i).comp (fromPoly g) = AdjoinRoot.mk
 /-- The image of a polynomial `p` lies in the kernel of the projection to `R[X]/(g i)` exactly
 when `g i` divides `p`. -/
 theorem fromPoly_mem_ker_proj_iff (i : ι) {p : R[X]} :
-    fromPoly g p ∈ RingHom.ker (proj i) ↔ g i ∣ p := by
-  rw [RingHom.mem_ker, proj_fromPoly, AdjoinRoot.mk_eq_zero]
+    fromPoly g p ∈ RingHom.ker (proj (g := g) i : PolyFamilyLimit g →+* AdjoinRoot (g i)) ↔
+      g i ∣ p := by
+  rw [RingHom.mem_ker, RingHom.coe_coe, proj_fromPoly, AdjoinRoot.mk_eq_zero]
 
 /-- Every projection is surjective: a residue is the projection of the image of any polynomial
 representing it. -/

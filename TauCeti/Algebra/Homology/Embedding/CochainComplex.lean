@@ -26,7 +26,8 @@ of `K`. It describes the canonical truncation `τ_{≤ n} K` of a complex strict
 `n`, and the cokernel sequence `K.shortComplexTruncLE n` of the inclusion `K.truncLE n ⟶ K`: the
 inclusion is a quasi-isomorphism when `K` is exact in degrees `> n`, and the cokernel is exact in
 degrees at most `n` and keeps the strict bounds of `K`. The canonical maps between lower
-truncations at different bounds are `CochainComplex.truncGETransition`.
+truncations at different bounds are `CochainComplex.truncGETransition`. In the lowest degree `n`
+of a complex strictly bounded below by `n`, the cohomology is the kernel of the differential.
 
 ## Main results
 
@@ -48,6 +49,8 @@ truncations at different bounds are `CochainComplex.truncGETransition`.
   quasi-isomorphism when `K` is exact in degrees `> n`, and its cokernel keeps the strict upper
   bounds of `K`.
 * `CochainComplex.truncGETransition`: canonical maps between lower truncations at different bounds.
+* `CochainComplex.homologyIsoKernel`: the cohomology of a complex strictly bounded below by `n`
+  in degree `n` is the kernel of its differential out of degree `n`.
 -/
 
 public section
@@ -92,6 +95,34 @@ instance isStrictlyLE_truncGE [HasZeroObject A] (K : CochainComplex A ℤ) [∀ 
   · exact ((K.isZero_of_isStrictlyLE b a).of_epi (K.pOpcycles a)).of_iso
       (K.truncGEXIsoOpcycles a)
   · exact (K.truncGE a).isZero_of_isStrictlyGE a i
+
+section HomologyIsoKernel
+
+variable (K : CochainComplex A ℤ) (n : ℤ) [K.IsStrictlyGE n] [K.HasHomology n]
+  [HasKernel (K.d n (n + 1))]
+
+/-- The cohomology in degree `n` of a cochain complex strictly bounded below by `n` is the kernel
+of its differential `K.d n (n + 1)`, as no differential enters degree `n`. -/
+noncomputable def homologyIsoKernel : K.homology n ≅ kernel (K.d n (n + 1)) :=
+  (K.isoHomologyπ (n - 1) n (by simp)
+      ((K.isZero_of_isStrictlyGE n (n - 1) (by omega)).eq_of_src _ _)).symm ≪≫
+    (K.cyclesIsKernel n (n + 1) (by simp)).conePointUniqueUpToIso
+      (t := KernelFork.ofι _ (kernel.condition _)) (kernelIsKernel _)
+
+/-- Under `CochainComplex.homologyIsoKernel`, the projection of the cycles onto the cohomology in
+degree `n` is the identification of the cycles with the kernel of `K.d n (n + 1)`. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_comp_homologyIsoKernel_hom :
+    K.homologyπ n ≫ (K.homologyIsoKernel n).hom =
+      kernel.lift (K.d n (n + 1)) (K.iCycles n) (by simp) := by
+  refine (cancel_mono (kernel.ι (K.d n (n + 1)))).1 ?_
+  simp only [homologyIsoKernel, Iso.trans_hom, Iso.symm_hom, Category.assoc, kernel.lift_ι]
+  have h := IsLimit.conePointUniqueUpToIso_hom_comp (K.cyclesIsKernel n (n + 1) (by simp))
+    (kernelIsKernel (K.d n (n + 1))) WalkingParallelPair.zero
+  simp only [Fork.ofι_π_app] at h
+  simp [h]
+
+end HomologyIsoKernel
 
 section Truncation
 

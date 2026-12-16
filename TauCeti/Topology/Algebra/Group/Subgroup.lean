@@ -291,7 +291,7 @@ theorem isClosed_of_weaklyLocallyCompactSpace [T0Space G] (K : Subgroup G)
 
 omit [IsTopologicalGroup G] in
 /-- The inclusion of a subgroup into the ambient group, as a group homomorphism, is continuous.
-This is `continuous_subtype_val` stated for `H.subtype`, whose coercion to a function is
+This is `continuous_subtypeVal` stated for `H.subtype`, whose coercion to a function is
 `Subtype.val` only up to unfolding, so that constructions taking a continuous homomorphism can be
 applied to `H.subtype`. -/
 @[fun_prop]

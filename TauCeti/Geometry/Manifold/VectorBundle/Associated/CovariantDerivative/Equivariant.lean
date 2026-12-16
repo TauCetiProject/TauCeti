@@ -118,7 +118,7 @@ theorem covariantDerivative_equivOfEquivariant (ρ : G →* H) (hρ : MDifferent
       (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x := by
     rw [← preferredSection_def]
     exact mdifferentiableAt_preferredSection x
-  have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section IB σ).1 hσ
+  have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section_iff IB σ).1 hσ
   have hσs : ∀ᶠ y in 𝓝 x, σ y = mk G (s y) (w y) :=
     eventually_eq_mk_symm_one_trivializationAt_snd (mem_baseSet_trivializationAt G P x) σ
   -- The image of `σ` is `[s', w]` for the local section `s' = φ ∘ s` of `Q`.

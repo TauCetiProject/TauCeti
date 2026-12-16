@@ -47,7 +47,21 @@ inverse unit and inverse counit, giving `Equivalence.mateIsoEquiv`.
 * `CategoryTheory.Bicategory.Equivalence.mateIsoEquiv`: for adjoint equivalences `e₁ : a ≌ b` and
   `e₂ : c ≌ d`, the bijection `(g ≫ e₂.hom ≅ e₁.hom ≫ h) ≃ (e₁.inv ≫ g ≅ h ≫ e₂.inv)`,
   together with its evaluation on identity equivalences
-  (`Equivalence.mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm`).
+  (`Equivalence.mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm`);
+* `CategoryTheory.Bicategory.leftAdjointSquare.vcomp_whiskerRight_left`,
+  `CategoryTheory.Bicategory.leftAdjointSquare.vcomp_whiskerRight_right`,
+  `CategoryTheory.Bicategory.rightAdjointSquare.vcomp_whiskerLeft_left`,
+  `CategoryTheory.Bicategory.rightAdjointSquare.vcomp_whiskerLeft_right`,
+  `CategoryTheory.Bicategory.leftAdjointSquare.hcomp_whiskerLeft_left`,
+  `CategoryTheory.Bicategory.leftAdjointSquare.hcomp_whiskerLeft_right`,
+  `CategoryTheory.Bicategory.rightAdjointSquare.hcomp_whiskerRight_left`,
+  `CategoryTheory.Bicategory.rightAdjointSquare.hcomp_whiskerRight_right`: boundary-whiskering
+  compatibility for vertical and horizontal square pastings;
+* `CategoryTheory.Bicategory.leftAdjointSquare.vcomp_assoc`,
+  `CategoryTheory.Bicategory.rightAdjointSquare.vcomp_assoc`,
+  `CategoryTheory.Bicategory.leftAdjointSquare.hcomp_assoc`,
+  `CategoryTheory.Bicategory.rightAdjointSquare.hcomp_assoc`: associativity of vertical and
+  horizontal square pastings up to the ambient associators.
 
 ## References
 
@@ -382,5 +396,159 @@ lemma mateIsoEquiv_inv_counit (α : g ≫ e₂.hom ≅ e₁.hom ≫ h) :
       bicategory
 
 end Equivalence
+
+section SquarePasting
+
+section VerticalPasting
+
+variable {a b c d e f x y : B}
+  {g₁ : a ⟶ c} {g₂ : c ⟶ e} {g₃ : e ⟶ x}
+  {h₁ : b ⟶ d} {h₂ : d ⟶ f} {h₃ : f ⟶ y}
+  {l₁ : a ⟶ b} {l₂ : c ⟶ d} {l₃ : e ⟶ f} {l₄ : x ⟶ y}
+  {r₁ : b ⟶ a} {r₂ : d ⟶ c} {r₃ : f ⟶ e} {r₄ : y ⟶ x}
+
+/-- Changing the vertical (left and right) boundaries of the top cell in `leftAdjointSquare.vcomp`
+pulls out as whiskered boundary changes. -/
+theorem leftAdjointSquare.vcomp_whiskerRight_left {g₁' : a ⟶ c} {h₁' : b ⟶ d}
+    (σ : g₁' ⟶ g₁) (τ : h₁ ⟶ h₁') (α : g₁ ≫ l₂ ⟶ l₁ ≫ h₁) (β : g₂ ≫ l₃ ⟶ l₂ ≫ h₂) :
+    leftAdjointSquare.vcomp (σ ▷ l₂ ≫ α ≫ l₁ ◁ τ) β =
+      (σ ▷ g₂) ▷ l₃ ≫ leftAdjointSquare.vcomp α β ≫ l₁ ◁ (τ ▷ h₂) := by
+  dsimp only [leftAdjointSquare.vcomp]
+  calc
+    _ = 𝟙 _ ⊗≫ (g₁' ◁ β ≫ σ ▷ (l₂ ≫ h₂)) ⊗≫ α ▷ h₂ ⊗≫
+          l₁ ◁ (τ ▷ h₂) ⊗≫ 𝟙 _ := by
+      bicategory
+    _ = _ := by
+      rw [whisker_exchange]
+      bicategory
+
+/-- Changing the vertical (left and right) boundaries of the bottom cell in
+`leftAdjointSquare.vcomp` pulls out as whiskered boundary changes. -/
+theorem leftAdjointSquare.vcomp_whiskerRight_right {g₂' : c ⟶ e} {h₂' : d ⟶ f}
+    (σ : g₂' ⟶ g₂) (τ : h₂ ⟶ h₂') (α : g₁ ≫ l₂ ⟶ l₁ ≫ h₁) (β : g₂ ≫ l₃ ⟶ l₂ ≫ h₂) :
+    leftAdjointSquare.vcomp α (σ ▷ l₃ ≫ β ≫ l₂ ◁ τ) =
+      (g₁ ◁ σ) ▷ l₃ ≫ leftAdjointSquare.vcomp α β ≫ l₁ ◁ (h₁ ◁ τ) := by
+  dsimp only [leftAdjointSquare.vcomp]
+  calc
+    _ = 𝟙 _ ⊗≫ (g₁ ◁ σ) ▷ l₃ ⊗≫ g₁ ◁ β ⊗≫
+          ((g₁ ≫ l₂) ◁ τ ≫ α ▷ h₂') ⊗≫ 𝟙 _ := by
+      bicategory
+    _ = _ := by
+      rw [whisker_exchange]
+      bicategory
+
+/-- Changing the vertical (left and right) boundaries of the top cell in `rightAdjointSquare.vcomp`
+pulls out as whiskered boundary changes. -/
+theorem rightAdjointSquare.vcomp_whiskerLeft_left {g₁' : a ⟶ c} {h₁' : b ⟶ d}
+    (σ : g₁' ⟶ g₁) (τ : h₁ ⟶ h₁') (α : r₁ ≫ g₁ ⟶ h₁ ≫ r₂) (β : r₂ ≫ g₂ ⟶ h₂ ≫ r₃) :
+    rightAdjointSquare.vcomp (r₁ ◁ σ ≫ α ≫ τ ▷ r₂) β =
+      r₁ ◁ (σ ▷ g₂) ≫ rightAdjointSquare.vcomp α β ≫ (τ ▷ h₂) ▷ r₃ := by
+  dsimp only [rightAdjointSquare.vcomp]
+  calc
+    _ = 𝟙 _ ⊗≫ r₁ ◁ (σ ▷ g₂) ⊗≫ α ▷ g₂ ⊗≫
+          (τ ▷ (r₂ ≫ g₂) ≫ h₁' ◁ β) ⊗≫ 𝟙 _ := by
+      bicategory
+    _ = _ := by
+      rw [← whisker_exchange]
+      bicategory
+
+/-- Changing the vertical (left and right) boundaries of the bottom cell in
+`rightAdjointSquare.vcomp` pulls out as whiskered boundary changes. -/
+theorem rightAdjointSquare.vcomp_whiskerLeft_right {g₂' : c ⟶ e} {h₂' : d ⟶ f}
+    (σ : g₂' ⟶ g₂) (τ : h₂ ⟶ h₂') (α : r₁ ≫ g₁ ⟶ h₁ ≫ r₂) (β : r₂ ≫ g₂ ⟶ h₂ ≫ r₃) :
+    rightAdjointSquare.vcomp α (r₂ ◁ σ ≫ β ≫ τ ▷ r₃) =
+      r₁ ◁ (g₁ ◁ σ) ≫ rightAdjointSquare.vcomp α β ≫ (h₁ ◁ τ) ▷ r₃ := by
+  dsimp only [rightAdjointSquare.vcomp]
+  calc
+    _ = 𝟙 _ ⊗≫ (α ▷ g₂' ≫ (h₁ ≫ r₂) ◁ σ) ⊗≫ h₁ ◁ β ⊗≫
+          (h₁ ◁ τ) ▷ r₃ ⊗≫ 𝟙 _ := by
+      bicategory
+    _ = _ := by
+      rw [← whisker_exchange]
+      bicategory
+
+/-- Vertical pasting of left-adjoint squares is associative up to the ambient associators on the
+left and right composite 1-cells. -/
+theorem leftAdjointSquare.vcomp_assoc
+    (α : g₁ ≫ l₂ ⟶ l₁ ≫ h₁) (β : g₂ ≫ l₃ ⟶ l₂ ≫ h₂) (γ : g₃ ≫ l₄ ⟶ l₃ ≫ h₃) :
+    leftAdjointSquare.vcomp (leftAdjointSquare.vcomp α β) γ =
+      (α_ g₁ g₂ g₃).hom ▷ l₄ ≫ leftAdjointSquare.vcomp α (leftAdjointSquare.vcomp β γ) ≫
+        l₁ ◁ (α_ h₁ h₂ h₃).inv := by
+  dsimp only [leftAdjointSquare.vcomp]
+  bicategory
+
+/-- Vertical pasting of right-adjoint squares is associative up to the ambient associators on the
+left and right composite 1-cells. -/
+theorem rightAdjointSquare.vcomp_assoc
+    (α : r₁ ≫ g₁ ⟶ h₁ ≫ r₂) (β : r₂ ≫ g₂ ⟶ h₂ ≫ r₃) (γ : r₃ ≫ g₃ ⟶ h₃ ≫ r₄) :
+    rightAdjointSquare.vcomp (rightAdjointSquare.vcomp α β) γ =
+      r₁ ◁ (α_ g₁ g₂ g₃).hom ≫ rightAdjointSquare.vcomp α (rightAdjointSquare.vcomp β γ) ≫
+        (α_ h₁ h₂ h₃).inv ▷ r₄ := by
+  dsimp only [rightAdjointSquare.vcomp]
+  bicategory
+
+end VerticalPasting
+
+section HorizontalPasting
+
+variable {a b c d e f x y : B}
+  {g : a ⟶ d} {h : b ⟶ e} {k : c ⟶ f} {m : x ⟶ y}
+  {l₁ : a ⟶ b} {l₂ : d ⟶ e} {l₃ : b ⟶ c} {l₄ : e ⟶ f} {l₅ : c ⟶ x} {l₆ : f ⟶ y}
+  {r₁ : b ⟶ a} {r₂ : e ⟶ d} {r₃ : c ⟶ b} {r₄ : f ⟶ e} {r₅ : x ⟶ c} {r₆ : y ⟶ f}
+
+/-- Changing the horizontal (top and bottom) boundaries of the left cell in
+`leftAdjointSquare.hcomp` pulls out as whiskered boundary changes. -/
+theorem leftAdjointSquare.hcomp_whiskerLeft_left {l₁' : a ⟶ b} {l₂' : d ⟶ e}
+    (σ : l₂' ⟶ l₂) (τ : l₁ ⟶ l₁') (α : g ≫ l₂ ⟶ l₁ ≫ h) (β : h ≫ l₄ ⟶ l₃ ≫ k) :
+    leftAdjointSquare.hcomp (g ◁ σ ≫ α ≫ τ ▷ h) β =
+      g ◁ (σ ▷ l₄) ≫ leftAdjointSquare.hcomp α β ≫ (τ ▷ l₃) ▷ k :=
+  rightAdjointSquare.vcomp_whiskerLeft_left σ τ α β
+
+/-- Changing the horizontal (top and bottom) boundaries of the right cell in
+`leftAdjointSquare.hcomp` pulls out as whiskered boundary changes. -/
+theorem leftAdjointSquare.hcomp_whiskerLeft_right {l₃' : b ⟶ c} {l₄' : e ⟶ f}
+    (σ : l₄' ⟶ l₄) (τ : l₃ ⟶ l₃') (α : g ≫ l₂ ⟶ l₁ ≫ h) (β : h ≫ l₄ ⟶ l₃ ≫ k) :
+    leftAdjointSquare.hcomp α (h ◁ σ ≫ β ≫ τ ▷ k) =
+      g ◁ (l₂ ◁ σ) ≫ leftAdjointSquare.hcomp α β ≫ (l₁ ◁ τ) ▷ k :=
+  rightAdjointSquare.vcomp_whiskerLeft_right σ τ α β
+
+/-- Changing the horizontal (top and bottom) boundaries of the left cell in
+`rightAdjointSquare.hcomp` pulls out as whiskered boundary changes. -/
+theorem rightAdjointSquare.hcomp_whiskerRight_left {r₁' : b ⟶ a} {r₂' : e ⟶ d}
+    (σ : r₁' ⟶ r₁) (τ : r₂ ⟶ r₂') (α : r₁ ≫ g ⟶ h ≫ r₂) (β : r₃ ≫ h ⟶ k ≫ r₄) :
+    rightAdjointSquare.hcomp (σ ▷ g ≫ α ≫ h ◁ τ) β =
+      (r₃ ◁ σ) ▷ g ≫ rightAdjointSquare.hcomp α β ≫ k ◁ (r₄ ◁ τ) :=
+  leftAdjointSquare.vcomp_whiskerRight_right σ τ β α
+
+/-- Changing the horizontal (top and bottom) boundaries of the right cell in
+`rightAdjointSquare.hcomp` pulls out as whiskered boundary changes. -/
+theorem rightAdjointSquare.hcomp_whiskerRight_right {r₃' : c ⟶ b} {r₄' : f ⟶ e}
+    (σ : r₃' ⟶ r₃) (τ : r₄ ⟶ r₄') (α : r₁ ≫ g ⟶ h ≫ r₂) (β : r₃ ≫ h ⟶ k ≫ r₄) :
+    rightAdjointSquare.hcomp α (σ ▷ h ≫ β ≫ k ◁ τ) =
+      (σ ▷ r₁) ▷ g ≫ rightAdjointSquare.hcomp α β ≫ k ◁ (τ ▷ r₂) :=
+  leftAdjointSquare.vcomp_whiskerRight_left σ τ β α
+
+/-- Horizontal pasting of left-adjoint squares is associative up to the ambient associators on
+the top and bottom composite 1-cells. -/
+theorem leftAdjointSquare.hcomp_assoc
+    (α : g ≫ l₂ ⟶ l₁ ≫ h) (β : h ≫ l₄ ⟶ l₃ ≫ k) (γ : k ≫ l₆ ⟶ l₅ ≫ m) :
+    leftAdjointSquare.hcomp (leftAdjointSquare.hcomp α β) γ =
+      g ◁ (α_ l₂ l₄ l₆).hom ≫ leftAdjointSquare.hcomp α (leftAdjointSquare.hcomp β γ) ≫
+        (α_ l₁ l₃ l₅).inv ▷ m :=
+  rightAdjointSquare.vcomp_assoc α β γ
+
+/-- Horizontal pasting of right-adjoint squares is associative up to the ambient associators on
+the reversed top and bottom composite 1-cells. -/
+theorem rightAdjointSquare.hcomp_assoc
+    (α : r₁ ≫ g ⟶ h ≫ r₂) (β : r₃ ≫ h ⟶ k ≫ r₄) (γ : r₅ ≫ k ⟶ m ≫ r₆) :
+    rightAdjointSquare.hcomp (rightAdjointSquare.hcomp α β) γ =
+      (α_ r₅ r₃ r₁).inv ▷ g ≫ rightAdjointSquare.hcomp α (rightAdjointSquare.hcomp β γ) ≫
+        m ◁ (α_ r₆ r₄ r₂).hom := by
+  dsimp only [rightAdjointSquare.hcomp]
+  bicategory
+
+end HorizontalPasting
+
+end SquarePasting
 
 end CategoryTheory.Bicategory

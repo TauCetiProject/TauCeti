@@ -85,7 +85,7 @@ edge restriction. -/
     v ∈ T.originFunctions n r src g ↔
       ∃ (j : ℕ) (u : X × Exponent N k n → R),
         T.edgeRestriction n r src g *ᵥ u = T.w ^ j • v := by
-  simp [originFunctions_def, Submonoid.mem_powers_iff, LinearMap.mem_range]
+  simp [originFunctions_def, Submonoid.mem_powers_iff]
 
 omit [Fintype X] in
 /-- Selecting one edge at each origin gives a left inverse up to a power of `w`: multiply by

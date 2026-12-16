@@ -193,8 +193,7 @@ theorem forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantD
           gaugeGroup G P IB IG) ∈ gaugeStabilizer A) ↔
       ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA) := by
   rw [forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff hβ hA
-    (mem_adTensorialForms.1 ξ.property), LinearMap.mem_ker, ← coe_adCovariantDeriv hβ hA ξ]
-  exact ZeroMemClass.coe_eq_zero
+    (mem_adTensorialForms.1 ξ.property), mem_ker_adCovariantDeriv_iff hβ hA]
 
 end Infinitesimal
 

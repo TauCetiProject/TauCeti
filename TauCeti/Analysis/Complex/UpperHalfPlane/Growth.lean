@@ -16,11 +16,15 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 An exponential growth bound with real rate `k` on the upper half-plane (typically at `i∞`), in
 the form `exp (2 π k Im z / w)` or `exp (k Im z)`, remains valid after increasing `k`. This
 monotonicity feeds the independence of a cusp Laurent expansion from the chosen growth bound, and
-the closure properties of exponential growth conditions such as that defining weak forms.
+the closure properties of exponential growth conditions such as that defining weak forms. Every
+bound `O(exp (c Im z))` is also a bound `O(exp (2 π k Im z / w))` with an integer rate `k`, for
+any `w > 0` (`TauCeti.UpperHalfPlane.exists_isBigO_exp_div`): the form of the growth condition at
+a cusp of width `w`.
 
-At `i∞` the constant `1` is `O(Im z)` (`TauCeti.UpperHalfPlane.isBigO_one_im`), and so is `z`
-itself on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`). So a
-polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a function that is
+At `i∞` the constant `1` is `O(Im z)` (`TauCeti.UpperHalfPlane.isBigO_one_im`), more generally
+`(Im z)ᵐ = O((Im z)ⁿ)` for `m ≤ n` (`TauCeti.UpperHalfPlane.isBigO_im_pow_of_le`), and `z` itself
+is `O(Im z)` on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`).
+So a polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a function that is
 `O(exp (-c Im z))` at `i∞`, with `0 < c`, times one that is `O((Im z)ⁿ)` tends to `0`
 (`TauCeti.UpperHalfPlane.tendsto_mul_of_isBigO_exp`).
 
@@ -47,15 +51,21 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
     {k k' : ℝ} (hkk' : k ≤ k') {f : ℍ → E}
     (hf : f =O[l] fun z ↦ Real.exp (2 * Real.pi * k * z.im / w)) :
     f =O[l] fun z ↦ Real.exp (2 * Real.pi * k' * z.im / w) := by
-  have hrate (c : ℝ) (z : ℍ) : 2 * Real.pi * c * z.im / w = 2 * Real.pi * c / w * z.im := by
-    ring
-  simp only [hrate] at hf ⊢
+  simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
 
 /-- At `i∞`, `1 = O(Im z)`. -/
 theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by
   have h1 : ∀ᶠ z : ℍ in atImInfty, 1 ≤ z.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
   exact IsBigO.of_bound 1 (h1.mono fun z hz ↦ by simpa [abs_of_pos z.im_pos] using hz)
+
+/-- At `i∞`, `(Im z)ᵐ = O((Im z)ⁿ)` for `m ≤ n`. -/
+theorem isBigO_im_pow_of_le {m n : ℕ} (hmn : m ≤ n) :
+    (fun z : ℍ ↦ z.im ^ m) =O[atImInfty] fun z ↦ z.im ^ n := by
+  have h1 : ∀ᶠ z : ℍ in atImInfty, 1 ≤ z.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
+  refine IsBigO.of_bound 1 (h1.mono fun z hz ↦ ?_)
+  simp only [norm_pow, Real.norm_of_nonneg z.im_pos.le, one_mul]
+  exact pow_le_pow_right₀ hz hmn
 
 /-- On a vertical strip `a ≤ Re z ≤ b`, `z = O(Im z)` at `i∞`. -/
 theorem isBigO_coe_im_strip (a b : ℝ) :
@@ -86,5 +96,17 @@ theorem tendsto_mul_of_isBigO_exp {R : Type*} [NormedRing R] {l : Filter ℍ}
       rw [neg_mul, Real.exp_neg, div_eq_mul_inv, mul_comm]
   exact hO.trans_tendsto ((isLittleO_pow_exp_pos_mul_atTop n hc).tendsto_div_nhds_zero.comp
     (tendsto_comap.mono_left hl))
+
+/-- **An exponential growth bound has an integer rate.** For `w > 0`, a bound `O(exp (c · Im z))`
+on `ℍ` is a bound `O(exp (2 π k Im z / w))` for an integer `k`, namely `k = ⌈c w / (2 π)⌉`. -/
+theorem exists_isBigO_exp_div {E : Type*} [Norm E] {l : Filter ℍ} {c w : ℝ} (hw : 0 < w)
+    {f : ℍ → E} (hf : f =O[l] fun z ↦ Real.exp (c * z.im)) :
+    ∃ k : ℤ, f =O[l] fun z ↦ Real.exp (2 * Real.pi * k * z.im / w) := by
+  refine ⟨⌈c * w / (2 * Real.pi)⌉, ?_⟩
+  have hc : c ≤ 2 * Real.pi * ⌈c * w / (2 * Real.pi)⌉ / w := by
+    rw [le_div_iff₀ hw, ← div_le_iff₀' (by positivity)]
+    exact Int.le_ceil _
+  simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w]
+  exact isBigO_exp_mul_im_of_le hc hf
 
 end TauCeti.UpperHalfPlane

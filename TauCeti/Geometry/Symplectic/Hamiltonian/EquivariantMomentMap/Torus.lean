@@ -37,6 +37,10 @@ manifold they are the only other ones
 action preserving `σ` on a preconnected manifold, invariance of a moment map can be tested at a
 single point (`TauCeti.SmoothTwoForm.IsMomentMap.hamiltonianTorusData_iff`).
 
+Since `μ` is invariant, `T` preserves the preimage `μ⁻¹(F)` of every set `F` of covectors and
+acts on it (`TauCeti.SmoothTwoForm.HamiltonianTorusData.preimageMulAction`); for instance on the
+preimage of a face of the moment polytope.
+
 Hamiltonian torus data pull back along smooth equivariant maps `f : N → M`, with form `f^* σ`
 and moment map `μ ∘ f` (`TauCeti.SmoothTwoForm.HamiltonianTorusData.mpullback`); this covers
 invariant open subsets and invariant submanifolds. They restrict along smooth homomorphisms
@@ -59,6 +63,9 @@ manifolds.
 
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData σ μ`: the action of the commutative Lie group `T`
   on `(M, σ)` preserves `σ` and has the coadjoint-equivariant moment map `μ`.
+
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.preimageMulAction`: the action of `T` on the
+  preimage under the moment map of a set of covectors.
 
 ## Main results
 
@@ -125,6 +132,28 @@ so a moment map of Hamiltonian torus data is constant along orbits. -/
 theorem HamiltonianTorusData.apply_smul_eq (h : σ.HamiltonianTorusData μ) (g : G) (x : M) :
     μ (g • x) = μ x := by
   rw [h.apply_smul, Lie.coadjointRepresentation_eq_one, one_apply_eq_self]
+
+/-- **The action on a preimage of the moment map.** The moment map of Hamiltonian torus data is
+invariant (`TauCeti.SmoothTwoForm.HamiltonianTorusData.apply_smul_eq`), so `G` preserves the
+preimage `μ⁻¹(F)` of every set `F` of covectors, read in the continuous dual `𝔤*`, and acts on it
+by `g • y = g • (y : M)`, as the action of the corresponding `SubMulAction`. -/
+@[instance_reducible]
+noncomputable def HamiltonianTorusData.preimageMulAction [FiniteDimensional ℝ E]
+    (h : σ.HamiltonianTorusData μ) (F : Set (StrongDual ℝ E)) :
+    MulAction G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' F) :=
+  SubMulAction.mulAction
+    { carrier := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' F
+      smul_mem' := fun g y hy ↦ by rwa [Set.mem_preimage, h.apply_smul_eq] }
+
+/-- `G` acts on a preimage of the moment map as it acts on `M`. -/
+@[simp]
+theorem HamiltonianTorusData.coe_smul_preimageMulAction [FiniteDimensional ℝ E]
+    (h : σ.HamiltonianTorusData μ) (F : Set (StrongDual ℝ E)) (g : G)
+    (y : (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' F) :
+    letI := h.preimageMulAction F
+    ((g • y : (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' F) : M) =
+      g • (y : M) :=
+  (rfl)
 
 /-- **Characterization of Hamiltonian torus data.** An action of a commutative Lie group carries
 Hamiltonian torus data with moment map `μ` exactly when it preserves `σ`, `μ` is a moment map of

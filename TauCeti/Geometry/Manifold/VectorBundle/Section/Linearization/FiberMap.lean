@@ -66,7 +66,7 @@ theorem sectionLinearization_fiberMap_of_eq_zero (b : C(P, M)) (c : C(P, N))
     exact (Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt b c (hc z) A
       hA).continuousAt
   have hu : MDifferentiableAt 𝓘(ℝ, Z) 𝓘(ℝ, F) u z :=
-    ((mdifferentiableAt_totalSpace 𝓘(ℝ, X) (fun x ↦ TotalSpace.mk' F (b x) (s x))).1 hs).2
+    ((mdifferentiableAt_totalSpace_iff 𝓘(ℝ, X) (fun x ↦ TotalSpace.mk' F (b x) (s x))).1 hs).2
   have hzero : u z = 0 := by
     simp only [u, hz]
     exact congrArg Prod.snd (e.zeroSection ℝ he)

@@ -81,6 +81,69 @@ theorem mem_invariantPolynomialFamilies {f : (σ → I) → MvPolynomial σ k} :
     f ∈ invariantPolynomialFamilies I σ k ↔
       ∀ (w : Equiv.Perm σ) (i : σ → I), f (i ∘ ⇑w⁻¹) = rename w (f i) := Iff.rfl
 
+/-- A colour-dependent product in an extra indeterminate. Each bivariate factor is
+evaluated with the indeterminate first and the strand variable second. -/
+def colorPolynomialProduct [Fintype σ] (F : I → MvPolynomial (Fin 2) k)
+    (i : σ → I) : Polynomial (MvPolynomial σ k) :=
+  ∏ r, eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X r)] (F (i r))
+
+/-- The defining strandwise product, before assembling sequence components. -/
+theorem colorPolynomialProduct_def [Fintype σ] (F : I → MvPolynomial (Fin 2) k)
+    (i : σ → I) :
+    colorPolynomialProduct F i =
+      ∏ r, eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X r)] (F (i r)) := (rfl)
+
+/-- Permuting the sequence and the dot variables has the same effect on a colour product;
+the extra polynomial indeterminate is fixed. -/
+theorem colorPolynomialProduct_comp [Fintype σ] (F : I → MvPolynomial (Fin 2) k)
+    (w : Equiv.Perm σ) (i : σ → I) :
+    colorPolynomialProduct F (i ∘ ⇑w⁻¹) =
+      (colorPolynomialProduct F i).map (rename (R := k) w).toRingHom := by
+  have hr (p : MvPolynomial (Fin 2) k) (r : σ) :
+      Polynomial.map (rename (R := k) w).toRingHom
+          (eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X r)] p) =
+        eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X (w r))] p := by
+    rw [← Polynomial.coe_mapRingHom, MvPolynomial.eval₂_comp_left]
+    congr 1
+    · ext a
+      simp
+    · funext j
+      fin_cases j <;> simp
+  simp only [colorPolynomialProduct, Polynomial.map_prod, hr]
+  exact Fintype.prod_equiv w.symm _ _ (fun r => by simp)
+
+/-- Evaluate the extra indeterminate at the first variable and shift the strand variables
+to the tail. Each colour factor uses the first variable and its corresponding tail variable. -/
+theorem colorPolynomialProduct_eval₂ {n : ℕ} (F : I → MvPolynomial (Fin 2) k) (i : Fin n → I) :
+    (colorPolynomialProduct F i).eval₂ (rename Fin.succ).toRingHom (X 0) =
+      ∏ r : Fin n, rename ![0, r.succ] (F (i r)) := by
+  rw [colorPolynomialProduct_def, ← Polynomial.coe_eval₂RingHom, map_prod]
+  apply Finset.prod_congr rfl
+  intro r _
+  have h : (Polynomial.eval₂AlgHom (rename (R := k) Fin.succ)
+        (X 0 : MvPolynomial (Fin (n + 1)) k) (fun _ => Commute.all _ _)).comp
+        (aeval ![Polynomial.X, Polynomial.C (X r)]) =
+      rename ![0, r.succ] := by
+    ext s
+    fin_cases s <;> simp
+  have hcoeff : algebraMap k (Polynomial (MvPolynomial (Fin n) k)) =
+      Polynomial.C.comp C := by
+    ext a
+    simp only [Polynomial.algebraMap_apply, MvPolynomial.algebraMap_eq, RingHom.comp_apply]
+  simpa only [AlgHom.comp_apply, Polynomial.eval₂AlgHom_apply, MvPolynomial.aeval_def,
+    hcoeff, Polynomial.coe_eval₂RingHom, AlgHom.toRingHom_eq_coe] using
+    AlgHom.congr_fun h (F (i r))
+
+/-- Every coefficient of a colour product is an invariant polynomial family. -/
+theorem coeff_colorPolynomialProduct_mem_invariantPolynomialFamilies [Fintype σ]
+    (F : I → MvPolynomial (Fin 2) k) (m : ℕ) :
+    (fun i : σ → I => (colorPolynomialProduct F i).coeff m) ∈
+      invariantPolynomialFamilies I σ k := by
+  rw [mem_invariantPolynomialFamilies]
+  intro w i
+  simpa only [Polynomial.coeff_map, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
+    congrArg (fun p => p.coeff m) (colorPolynomialProduct_comp F w i)
+
 /-- Symmetric polynomials give invariant constant families. -/
 def constantSymmetricFamily : symmetricSubalgebra σ k →ₐ[k]
     invariantPolynomialFamilies I σ k :=

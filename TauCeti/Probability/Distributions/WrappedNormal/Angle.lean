@@ -175,7 +175,7 @@ density. -/
 theorem hasPDF_of_hasLaw_wrappedNormalAngleMeasure {X : Ω → ℝ}
     (hX : HasLaw X (wrappedNormalAngleMeasure m v) P) (hv : v ≠ 0) : HasPDF X P := by
   rw [wrappedNormalAngleMeasure_eq_withDensity_volume m hv] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_wrappedNormalAnglePDF m v).aemeasurable hX
+  exact hX.hasPDF (measurable_wrappedNormalAnglePDF m v).aemeasurable
 
 /-- The density of a real random variable with a positive-variance wrapped normal angle law is
 the named fixed-chart density. -/
@@ -183,7 +183,7 @@ theorem pdf_eq_wrappedNormalAnglePDF_of_hasLaw_wrappedNormalAngleMeasure {X : Ω
     (hX : HasLaw X (wrappedNormalAngleMeasure m v) P) (hv : v ≠ 0) :
     pdf X P =ᵐ[volume] wrappedNormalAnglePDF m v := by
   rw [wrappedNormalAngleMeasure_eq_withDensity_volume m hv] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_wrappedNormalAnglePDF m v).aemeasurable hX
+  exact hX.pdf_eq (measurable_wrappedNormalAnglePDF m v).aemeasurable
 
 /-- Every chosen angle lies in the half-open chart, including at the seam. -/
 theorem ae_mem_Ico_wrappedNormalAngleMeasure (m : AddCircle (2 * π)) (v : ℝ≥0) :

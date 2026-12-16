@@ -89,7 +89,8 @@ variable [Algebra K ℂ] [FaithfulSMul K ℂ] [Algebra K (MeromorphicFunction �
 
 /-- The plane ideal consists of the polynomials over `K` vanishing at the pair of j-functions. -/
 theorem modularPolynomialPlaneIdeal_eq_ker :
-    modularPolynomialPlaneIdeal n K = RingHom.ker (aevalAeval (R := K) J JN) := by
+    modularPolynomialPlaneIdeal n K =
+      RingHom.ker (aevalAeval (R := K) J JN : K[X][Y] →+* MeromorphicFunction ℍ) := by
   -- The monic modular polynomial divides a polynomial over `K` as soon as it divides its image
   -- over `ℂ`, so the complex kernel lemma descends to `K`.
   have hΦ : (ΦK).map (mapRingHom (algebraMap K ℂ)) = Φℂ := by

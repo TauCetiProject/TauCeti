@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 
 /-!
 # Degree on smooth proper curves
@@ -115,6 +116,7 @@ theorem eulerDegree_mul_of_smooth (k : Type u) [Field k] {X : Scheme.{u}}
   exact eulerDegree_mul k (fun x ↦ by
     exact_mod_cast (coheight_le_topologicalKrullDim x).trans hdim.le) a b
 
+open scoped FieldValuedPullback in
 /-- On every field-valued fibre of a smooth proper geometrically connected family of curves,
 the Euler-characteristic degree is additive. The point may have values in an arbitrary field,
 including an imperfect field. -/
@@ -125,14 +127,7 @@ theorem eulerDegree_mul_fieldValuedBaseChange {X S : Scheme.{u}} (f : X ⟶ S) [
     (a b : LineBundleClass (pullback s f)) :
     letI : (pullback s f).Over (Spec (.of k)) := ⟨pullback.fst s f⟩
     eulerDegree k (a * b) = eulerDegree k a + eulerDegree k b := by
-  let _ : (pullback s f).Over (Spec (.of k)) := ⟨pullback.fst s f⟩
   have := SmoothOfRelativeDimension.smooth 1 f
-  have : IsProper (pullback s f ↘ Spec (.of k)) :=
-    inferInstanceAs (IsProper (pullback.fst s f))
-  have : SmoothOfRelativeDimension 1 (pullback s f ↘ Spec (.of k)) :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst s f))
-  have : IsIntegral (pullback s f) :=
-    GeometricallyIntegral.geometrically_isIntegral s _ _ (IsPullback.of_hasPullback s f).flip
   exact eulerDegree_mul_of_smooth k a b
 
 end LineBundleClass

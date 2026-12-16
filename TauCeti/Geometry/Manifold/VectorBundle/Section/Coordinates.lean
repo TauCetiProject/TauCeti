@@ -15,7 +15,9 @@ A field of model vectors determines a section through the inverse of an atlas tr
 The section has the regularity of that field on the frame domain. For Hom bundles, this is
 the inverse coordinate conjugation, with no algebraic condition on the field. Conversely, the
 coordinates of a section in the preferred trivialization at a point have the regularity of the
-section there (`ContMDiffAt.contMDiffAt_continuousLinearMapAt_trivializationAt`).
+section there (`ContMDiffAt.contMDiffAt_continuousLinearMapAt_trivializationAt`), and a section
+`C^n` near the point has `C^n` coordinates near it
+(`Bundle.eventually_contMDiffAt_trivializationAt`).
 -/
 
 public noncomputable section
@@ -75,3 +77,17 @@ theorem ContMDiffAt.contMDiffAt_continuousLinearMapAt_trivializationAt {𝕜 M F
   filter_upwards [(trivializationAt F V x₀).open_baseSet.mem_nhds
     (FiberBundle.mem_baseSet_trivializationAt' x₀)] with x hx
   exact (trivializationAt F V x₀).continuousLinearMapAt_apply_of_mem R hx _
+
+/-- A section `C^n` near `x` has a `C^n` coordinate near `x` in the trivialization at `x`. -/
+theorem Bundle.eventually_contMDiffAt_trivializationAt {𝕜 B F : Type*} [NontriviallyNormedField 𝕜]
+    [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*}
+    [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
+    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E] {EB HB : Type*}
+    [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] [TopologicalSpace HB] [ChartedSpace HB B]
+    {IB : ModelWithCorners 𝕜 EB HB} {n : ℕ∞ω} [ContMDiffVectorBundle n F E IB] {s : ∀ x, E x}
+    {x : B}
+    (hs : ∀ᶠ y in 𝓝 x, ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) n (fun z ↦ TotalSpace.mk' F z (s z)) y) :
+    ∀ᶠ y in 𝓝 x, ContMDiffAt IB 𝓘(𝕜, F) n (fun z ↦ (trivializationAt F E x ⟨z, s z⟩).2) y := by
+  filter_upwards [hs, (trivializationAt F E x).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt F E x)] with y hy hyb
+  exact ((trivializationAt F E x).contMDiffAt_section_iff hyb).1 hy

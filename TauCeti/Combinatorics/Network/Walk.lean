@@ -1123,6 +1123,12 @@ theorem PositiveHom.pos_of_mem_arrows_mapPath_incl (p : ArrowWalk (PositiveHom c
   obtain ⟨a, -, rfl⟩ := List.mem_map.1 ha
   exact a.2.2.property
 
+/-- A walk along the arrows of positive capacity is a path exactly when it is a path in `Q`. -/
+@[simp] theorem PositiveHom.isPath_mapPath_incl_iff {p : ArrowWalk (PositiveHom c) s t} :
+    ArrowWalk.IsPath (Q := Q) (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p) ↔
+      p.IsPath := by
+  rw [ArrowWalk.isPath_def, ArrowWalk.isPath_def, ArrowWalk.vertices_mapPath_of_obj_eq_id _ rfl]
+
 /-- A walk along the arrows of positive capacity is a cycle exactly when it is a cycle in `Q`. -/
 theorem PositiveHom.isCycle_mapPath_incl_iff {p : ArrowWalk (PositiveHom c) s s} :
     ArrowWalk.IsCycle (Q := Q) (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s s p) ↔

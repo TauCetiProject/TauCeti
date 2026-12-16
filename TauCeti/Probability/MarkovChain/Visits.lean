@@ -103,7 +103,7 @@ time `n` returns to `y` at a positive time. -/
 private theorem setOf_successiveVisit_succ_ne_top (y : α) (k : ℕ) :
     {x : ℕ → α | successiveVisit (fun n x => x n) y k x ≠ ⊤} ∩
         stoppedValue (fun n => (shift α)^[n]) (successiveVisit (fun n x => x n) y k) ⁻¹'
-          {z | hittingAfter (fun n z => z n) {y} 1 z ≠ ⊤} =
+          {z | Function.hittingAfter z {y} 1 ≠ ⊤} =
       {x | successiveVisit (fun n x => x n) y (k + 1) x ≠ ⊤} := by
   ext x
   simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage]
@@ -115,7 +115,7 @@ private theorem setOf_successiveVisit_succ_ne_top (y : α) (k : ℕ) :
   | coe n =>
     rw [successiveVisit_succ_eq_hittingAfter h]
     simp only [ne_eq, WithTop.coe_ne_top, not_false_eq_true, true_and, stoppedValue, h,
-      WithTop.untopD_coe, hittingAfter_eq_top_iff, shift_iterate_apply, not_forall,
+      WithTop.untopD_coe, Function.hittingAfter_eq_top_iff, shift_iterate_apply, not_forall,
       Set.mem_singleton_iff, not_not, exists_prop]
     constructor
     · rintro ⟨j, hj, hx⟩
@@ -149,8 +149,8 @@ counting the first entrance as visit zero, exists with probability
 `ℙ_ν(H_y < ∞) · ρ_y ^ k`, where `ρ_y = ℙ_y(T_y⁺ < ∞)` is the return probability of `y`. -/
 theorem markovChainLaw_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
     markovChainLaw ν κ {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} =
-      markovChainLaw ν κ {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} *
-        markovChainLaw (dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} ^ k := by
+      markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
+        markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -159,7 +159,7 @@ theorem markovChainLaw_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
       Filtration.adapted_piLE.isStoppingTime_successiveVisit (measurableSet_singleton y) k
     have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) σ) :=
       measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hσ.measurable'
-    have hB : MeasurableSet {z : ℕ → α | hittingAfter (fun n z => z n) {y} 1 z ≠ ⊤} :=
+    have hB : MeasurableSet {z : ℕ → α | Function.hittingAfter z {y} 1 ≠ ⊤} :=
       measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 1
     rw [← setOf_successiveVisit_succ_ne_top, Set.inter_comm, ← restrict_apply (hB.preimage hθ),
       ← map_apply hθ hB, markovChainLaw_restrict_map_successiveVisit_eq_smul,
@@ -171,8 +171,8 @@ where the number of visits `#{n | X_n = y}` is counted in `ℕ∞` and includes 
 probability measure `ν` this mass is a probability. -/
 theorem markovChainLaw_setOf_lt_encard_setOf_eq (y : α) (k : ℕ) :
     markovChainLaw ν κ {x | (k : ℕ∞) < {n | x n = y}.encard} =
-      markovChainLaw ν κ {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} *
-        markovChainLaw (dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} ^ k := by
+      markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
+        markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
   have hset : {x : ℕ → α | (k : ℕ∞) < {n | x n = y}.encard} =
       {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} :=
     Set.ext fun x =>
@@ -183,21 +183,21 @@ theorem markovChainLaw_setOf_lt_encard_setOf_eq (y : α) (k : ℕ) :
 at `y` returns to `y` almost surely, then for every initial measure, almost every path that
 reaches `y` visits it infinitely often. -/
 theorem ae_infinite_setOf_eq_of_hittingAfter_ne_top {y : α}
-    (hy : markovChainLaw (dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = 1) :
+    (hy : markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} = 1) :
     ∀ᵐ x ∂markovChainLaw ν κ,
-      hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤ → {n | x n = y}.Infinite := by
+      Function.hittingAfter x {y} 0 ≠ ⊤ → {n | x n = y}.Infinite := by
   -- The statement for a finite initial measure, used at Dirac starts below.
   have key : ∀ (ν : Measure α) [IsFiniteMeasure ν], ∀ᵐ x ∂markovChainLaw ν κ,
-      hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤ → {n | x n = y}.Infinite := by
+      Function.hittingAfter x {y} 0 ≠ ⊤ → {n | x n = y}.Infinite := by
     intro ν _
     have hσ : ∀ k, MeasurableSet {x : ℕ → α | successiveVisit (fun n x => x n) y k x ≠ ⊤} :=
       measurableSet_setOf_successiveVisit_ne_top (fun n => measurable_pi_apply n)
         (measurableSet_singleton y)
     -- Each visit exists exactly on the event that `y` is reached, up to a null set.
-    have hk : ∀ k, ∀ᵐ x ∂markovChainLaw ν κ, hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤ →
+    have hk : ∀ k, ∀ᵐ x ∂markovChainLaw ν κ, Function.hittingAfter x {y} 0 ≠ ⊤ →
         successiveVisit (fun n x => x n) y k x ≠ ⊤ := fun k => by
       have hsub : {x : ℕ → α | successiveVisit (fun n x => x n) y k x ≠ ⊤} ⊆
-          {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} := fun x hx => by
+          {x | Function.hittingAfter x {y} 0 ≠ ⊤} := fun x hx => by
         have hle : successiveVisit (fun n (x : ℕ → α) => x n) y 0 x ≤
             successiveVisit (fun n x => x n) y k x :=
           successiveVisit_monotone _ y x (Nat.zero_le k)
@@ -210,7 +210,7 @@ theorem ae_infinite_setOf_eq_of_hittingAfter_ne_top {y : α}
       exact hx.2 hH
     filter_upwards [ae_all_iff.mpr hk] with x hx hH
     exact forall_successiveVisit_lt_top_iff.mp fun k => lt_top_iff_ne_top.mpr (hx k hH)
-  have hH : MeasurableSet {x : ℕ → α | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} :=
+  have hH : MeasurableSet {x : ℕ → α | Function.hittingAfter x {y} 0 ≠ ⊤} :=
     measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 0
   have hI : MeasurableSet {x : ℕ → α | {n | x n = y}.Infinite} :=
     measurableSet_setOf_infinite_setOf_eq (fun n => measurable_pi_apply n)
@@ -225,14 +225,14 @@ theorem ae_infinite_setOf_eq_of_hittingAfter_ne_top {y : α}
 probability of `y` is less than one, then for every initial measure the chain visits `y`
 infinitely often with probability zero. -/
 theorem markovChainLaw_setOf_infinite_setOf_eq_eq_zero {y : α}
-    (hy : markovChainLaw (dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} < 1) :
+    (hy : markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1) :
     markovChainLaw ν κ {x | {n | x n = y}.Infinite} = 0 := by
   -- The statement for a finite initial measure, used at Dirac starts below.
   have key : ∀ (ν : Measure α) [IsFiniteMeasure ν],
       markovChainLaw ν κ {x | {n | x n = y}.Infinite} = 0 := by
     intro ν _
     have ht := ENNReal.Tendsto.const_mul (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hy)
-      (Or.inr (measure_ne_top (markovChainLaw ν κ) {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤}))
+      (Or.inr (measure_ne_top (markovChainLaw ν κ) {x | Function.hittingAfter x {y} 0 ≠ ⊤}))
     rw [mul_zero] at ht
     refine nonpos_iff_eq_zero.mp (ge_of_tendsto' ht fun k => ?_)
     rw [← markovChainLaw_setOf_successiveVisit_ne_top]
@@ -247,8 +247,8 @@ chain is at `y` is `ℙ_ν(H_y < ∞) · (1 - ρ_y)⁻¹`, where `ρ_y` is the r
 It is infinite when `y` is reached with positive probability and `ρ_y = 1`. -/
 theorem lintegral_encard_setOf_eq_markovChainLaw (y : α) :
     ∫⁻ x, ({n | x n = y}.encard : ℝ≥0∞) ∂markovChainLaw ν κ =
-      markovChainLaw ν κ {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} *
-        (1 - markovChainLaw (dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤})⁻¹ := by
+      markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
+        (1 - markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤})⁻¹ := by
   -- The number of visits is the number of indices `k` whose visit exists.
   simp_rw [← encard_setOf_successiveVisit_ne_top (X := fun n (x : ℕ → α) => x n)]
   rw [lintegral_encard_setOf_eq_tsum _ (measurableSet_setOf_successiveVisit_ne_top
@@ -262,28 +262,28 @@ positive times at which the chain is at `y` is `ℙ_ν(T_y⁺ < ∞) · (1 - ρ_
 of `y`. These visits are the visits of the path shifted by one step. -/
 theorem lintegral_encard_setOf_succ_eq_markovChainLaw (y : α) :
     ∫⁻ x, ({n | x (n + 1) = y}.encard : ℝ≥0∞) ∂markovChainLaw ν κ =
-      markovChainLaw ν κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} *
-        (1 - markovChainLaw (dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤})⁻¹ := by
+      markovChainLaw ν κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} *
+        (1 - markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤})⁻¹ := by
   have hm : Measurable fun x : ℕ → α => ({n | x n = y}.encard : ℝ≥0∞) :=
     Measurable.of_discrete.comp (measurable_encard.comp (measurable_set_iff.mpr fun n =>
       ((measurableSet_singleton y).preimage (measurable_pi_apply n)).mem))
   have hH := measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y)
   -- The shifted path enters `y` exactly when the path is at `y` at a positive time.
-  have hpre : shift α ⁻¹' {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} =
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} := by
+  have hpre : shift α ⁻¹' {x | Function.hittingAfter x {y} 0 ≠ ⊤} =
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} := by
     ext x
     simp [hittingAfter_coord_succ {y} 0 x]
   -- The statement for a finite initial measure, used at Dirac starts below.
   have key : ∀ (ν : Measure α) [IsFiniteMeasure ν],
       ∫⁻ x, ({n | x (n + 1) = y}.encard : ℝ≥0∞) ∂markovChainLaw ν κ =
-        markovChainLaw ν κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} *
-          (1 - markovChainLaw (dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤})⁻¹ := by
+        markovChainLaw ν κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} *
+          (1 - markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤})⁻¹ := by
     intro ν _
     have hmap := markovChainLaw_map_shift_iterate ν κ 1
     rw [Function.iterate_one] at hmap
-    have hhit : markovChainLaw ν κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} =
+    have hhit : markovChainLaw ν κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} =
         markovChainLaw ((κ ^ 1 : Kernel α α) ∘ₘ ν) κ
-          {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} := by
+          {x | Function.hittingAfter x {y} 0 ≠ ⊤} := by
       rw [← hmap, map_apply measurable_shift (hH 0), hpre]
     rw [hhit, ← lintegral_encard_setOf_eq_markovChainLaw, ← hmap,
       lintegral_map hm measurable_shift]
@@ -300,8 +300,8 @@ theorem lintegral_encard_setOf_succ_eq_markovChainLaw (y : α) :
 visits `ℙ_ν(H_y < ∞) · (1 - ρ_y)⁻¹`. -/
 private theorem tsum_markovChainLaw_setOf_apply_eq (y : α) :
     ∑' n, markovChainLaw ν κ {x | x n = y} =
-      markovChainLaw ν κ {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} *
-        (1 - markovChainLaw (dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤})⁻¹ := by
+      markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
+        (1 - markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤})⁻¹ := by
   rw [← lintegral_encard_setOf_eq_tsum (P := fun n (x : ℕ → α) => x n = y) _ fun n =>
     (measurableSet_singleton y).preimage (measurable_pi_apply n),
     lintegral_encard_setOf_eq_markovChainLaw]
@@ -317,14 +317,14 @@ variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] (κ : K
 
 /-- Started at `y`, the chain enters `y` at time zero. -/
 theorem ae_hittingAfter_zero_ne_top_markovChainLaw_dirac (y : α) :
-    ∀ᵐ x ∂markovChainLaw (Measure.dirac y) κ, hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤ := by
+    ∀ᵐ x ∂markovChainLaw (Measure.dirac y) κ, Function.hittingAfter x {y} 0 ≠ ⊤ := by
   filter_upwards [markovChainLaw_dirac_ae_apply_zero κ y] with x hx
   exact ne_top_of_le_ne_top WithTop.coe_ne_top
-    (hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hx))
+    (Function.hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hx))
 
 /-- Started at `y`, the chain reaches `y` with probability one. -/
 theorem markovChainLaw_dirac_setOf_hittingAfter_zero_ne_top (y : α) :
-    markovChainLaw (Measure.dirac y) κ {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} = 1 := by
+    markovChainLaw (Measure.dirac y) κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} = 1 := by
   rw [measure_congr (ae_eq_univ.mpr (mem_ae_iff.mp
     (ae_hittingAfter_zero_ne_top_markovChainLaw_dirac κ y))), measure_univ]
 
@@ -332,7 +332,7 @@ theorem markovChainLaw_dirac_setOf_hittingAfter_zero_ne_top (y : α) :
 probability `ρ_y ^ k`. -/
 theorem markovChainLaw_dirac_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
     markovChainLaw (Measure.dirac y) κ {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} =
-      markovChainLaw (Measure.dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} ^ k := by
+      markovChainLaw (Measure.dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
   rw [Measure.markovChainLaw_setOf_successiveVisit_ne_top,
     markovChainLaw_dirac_setOf_hittingAfter_zero_ne_top, one_mul]
 
@@ -340,7 +340,7 @@ theorem markovChainLaw_dirac_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
 the hypothesis of the excursion decomposition
 `TauCeti.Probability.markovChainLaw_eq_map_pathOfExcursions`. -/
 theorem ae_infinite_setOf_eq_markovChainLaw_dirac {y : α}
-    (hy : markovChainLaw (Measure.dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = 1) :
+    (hy : markovChainLaw (Measure.dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} = 1) :
     ∀ᵐ x ∂markovChainLaw (Measure.dirac y) κ, {n | x n = y}.Infinite := by
   filter_upwards [Measure.ae_infinite_setOf_eq_of_hittingAfter_ne_top (Measure.dirac y) κ hy,
     ae_hittingAfter_zero_ne_top_markovChainLaw_dirac κ y] with x hx h0
@@ -353,7 +353,7 @@ theorem ae_infinite_setOf_eq_markovChainLaw_dirac {y : α}
 sides are one. -/
 theorem markovChainLaw_dirac_setOf_le_encard_setOf_succ_eq (y : α) (k : ℕ) :
     markovChainLaw (Measure.dirac y) κ {x | (k : ℕ∞) ≤ {n | x (n + 1) = y}.encard} =
-      markovChainLaw (Measure.dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} ^ k := by
+      markovChainLaw (Measure.dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
   -- Started at `y`, the visits to `y` are time zero and the positive-time visits.
   have hevent : {x : ℕ → α | (k : ℕ∞) ≤ {n | x (n + 1) = y}.encard} =ᵐ[
       markovChainLaw (Measure.dirac y) κ] {x | (k : ℕ∞) < {n | x n = y}.encard} := by
@@ -369,9 +369,9 @@ is `ρ_y / (1 - ρ_y)` in `ℝ≥0∞`, where `ρ_y = ℙ_y(T_y⁺ < ∞)` is th
 It is finite exactly when `ρ_y < 1`. -/
 theorem lintegral_encard_setOf_succ_eq_markovChainLaw_dirac (y : α) :
     ∫⁻ x, ({n | x (n + 1) = y}.encard : ℝ≥0∞) ∂markovChainLaw (Measure.dirac y) κ =
-      markovChainLaw (Measure.dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} /
+      markovChainLaw (Measure.dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} /
         (1 - markovChainLaw (Measure.dirac y) κ
-          {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤}) := by
+          {x | Function.hittingAfter x {y} 1 ≠ ⊤}) := by
   rw [Measure.lintegral_encard_setOf_succ_eq_markovChainLaw, div_eq_mul_inv]
 
 /-- **The Green function at the diagonal.** The mean number of visits to `y` of the chain started
@@ -380,7 +380,7 @@ probability of `y`. -/
 theorem tsum_pow_apply_singleton_self (y : α) :
     ∑' n : ℕ, (κ ^ n) y {y} =
       (1 - markovChainLaw (Measure.dirac y) κ
-        {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤})⁻¹ := by
+        {x | Function.hittingAfter x {y} 1 ≠ ⊤})⁻¹ := by
   have hn : ∀ n, (κ ^ n) y {y} = markovChainLaw (Measure.dirac y) κ {x | x n = y} := fun n => by
     rw [Measure.markovChainLaw_setOf_apply_eq_comp, Measure.dirac_bind (κ ^ n).measurable]
   simp_rw [hn, Measure.tsum_markovChainLaw_setOf_apply_eq,
@@ -391,7 +391,7 @@ theorem tsum_pow_apply_singleton_self (y : α) :
 number of visits `∑ n, (κ ^ n) y {y}` of the chain started at `y`. -/
 theorem tsum_pow_comp_apply_singleton (ν : Measure α) (y : α) :
     ∑' n : ℕ, ((κ ^ n) ∘ₘ ν) {y} =
-      markovChainLaw ν κ {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} *
+      markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
         ∑' n : ℕ, (κ ^ n) y {y} := by
   rw [tsum_pow_apply_singleton_self, ← Measure.tsum_markovChainLaw_setOf_apply_eq]
   simp_rw [Measure.markovChainLaw_setOf_apply_eq_comp]
@@ -400,7 +400,7 @@ theorem tsum_pow_comp_apply_singleton (ν : Measure α) (y : α) :
 the mean number of visits `∑ n, (κ ^ n) y {y}` is infinite. -/
 theorem tsum_pow_apply_singleton_self_eq_top_iff (y : α) :
     ∑' n : ℕ, (κ ^ n) y {y} = ∞ ↔
-      markovChainLaw (Measure.dirac y) κ {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = 1 := by
+      markovChainLaw (Measure.dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} = 1 := by
   rw [tsum_pow_apply_singleton_self, ENNReal.inv_eq_top, tsub_eq_zero_iff_le]
   exact ⟨fun h => le_antisymm prob_le_one h, fun h => h.ge⟩
 

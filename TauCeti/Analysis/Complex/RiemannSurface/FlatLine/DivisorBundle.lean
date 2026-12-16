@@ -34,7 +34,7 @@ records its zeros.
 `N ⊕ N² ⊕ ⋯ ⊕ Nᵐ`: the orbit space of `ℂ × (Fin m → ℂ)` under
 `ω +ᵥ (z, c) = (z + ω, (ψ ω ^ (j + 1) c j)_j)`, whose `j`-th coordinate is a point of
 `N^(j + 1)`. It is a complex manifold of dimension `m + 1`, like `N` itself
-(`TauCeti.instIsManifoldAddQuotient`); its projection to the torus
+(`AddAction.instIsManifoldQuotient`); its projection to the torus
 (`TauCeti.DivisorBundle.proj`) and its components `DivisorBundle ψ m → FlatLine (ψ ^ (j + 1))`
 (`TauCeti.DivisorBundle.component`) are holomorphic, and a point is determined by its base point
 and its components (`TauCeti.DivisorBundle.ext_iff`), any compatible family of which occurs
@@ -194,7 +194,7 @@ complex torus `ℂ / L`: the orbit space of `ℂ × (Fin m → ℂ)` under
 `ω +ᵥ (z, c) = (z + ω, (ψ ω ^ (j + 1) c j)_j)`, whose `j`-th coordinate is a point of the flat line
 `N^(j + 1)` of holonomy `ψ ^ (j + 1)`. For a full lattice `L` it is a complex manifold of
 dimension `m + 1`, and the orbit projection is a local biholomorphism
-(`TauCeti.instIsManifoldAddQuotient`, `TauCeti.isLocalDiffeomorph_addQuotientMk`). It is the
+(`AddAction.instIsManifoldQuotient`, `TauCeti.isLocalDiffeomorph_addQuotientMk`). It is the
 space of fibrewise effective divisors of degree `m` of `N`, through their elementary symmetric
 functions (`TauCeti.FlatLineSym.divisorBundleHomeomorph`). -/
 abbrev DivisorBundle := AddAction.orbitRel.Quotient (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ))

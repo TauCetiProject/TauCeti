@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
+import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Shifted dyadic grids
@@ -40,7 +43,13 @@ over the cubes of the `3ⁿ` shifted dyadic grids, each of which is nested like 
   `TauCeti.shiftedDyadicCube_subset_or_disjoint`: the levels of a shifted grid are nested.
 * `TauCeti.volume_shiftedDyadicCube`: a shifted dyadic cube of level `k` has volume `(2ᵏ)ⁿ`, and
   `TauCeti.shiftedDyadicCube_subset_closedBall` places it in the closed sup-norm ball of the same
-  volume around its centre.
+  volume around its centre. It contains the open ball (`TauCeti.ball_subset_shiftedDyadicCube`),
+  so it agrees with it up to a null set for every additive Haar measure
+  (`TauCeti.shiftedDyadicCube_ae_eq_ball`).
+* `TauCeti.comap_shiftedDyadicIndex_eq_generateFrom`, `TauCeti.antitone_comap_shiftedDyadicIndex`:
+  the σ-algebra of the cubes of level `k` of a grid, which decreases as `k` grows.
+* `TauCeti.iSup_comap_shiftedDyadicIndex`, `TauCeti.generateFrom_shiftedDyadicCube`: the cubes of
+  a shifted dyadic grid generate the Borel σ-algebra.
 * `TauCeti.exists_Icc_subset_shiftedDyadicCube`: a box whose sides are at most `2 · 2ᵏ / 3` lies
   in a shifted dyadic cube of level `k`.
 * `TauCeti.exists_Icc_subset_shiftedDyadicCube_of_le`,
@@ -90,6 +99,14 @@ index. -/
 theorem mem_shiftedDyadicCube_shiftedDyadicIndex (a : ι → Fin 3) (k : ℤ) (x : ι → ℝ) :
     x ∈ shiftedDyadicCube a k (shiftedDyadicIndex a k x) :=
   mem_shiftedDyadicCube.2 rfl
+
+/-- The shifted dyadic cubes of level `k` are the fibres of the shifted dyadic index of
+level `k`. -/
+@[simp]
+theorem preimage_shiftedDyadicIndex_singleton (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    shiftedDyadicIndex a k ⁻¹' {m} = shiftedDyadicCube a k m := by
+  ext x
+  simp
 
 /-- The zero shift gives the standard dyadic index. -/
 @[simp]
@@ -145,6 +162,31 @@ theorem measurableSet_shiftedDyadicCube [Countable ι] (a : ι → Fin 3) (k : �
   rw [shiftedDyadicCube_eq_pi]
   exact MeasurableSet.univ_pi fun _ => measurableSet_Ico
 
+/-- Shifted dyadic cubes are bounded. -/
+theorem isBounded_shiftedDyadicCube (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    Bornology.IsBounded (shiftedDyadicCube a k m) := by
+  rw [shiftedDyadicCube_eq_pi]
+  exact Bornology.IsBounded.pi fun _ => isBounded_Ico _ _
+
+/-- In finite dimension, shifted dyadic cubes have finite measure for every measure that is
+finite on compact sets. -/
+@[simp]
+theorem measure_shiftedDyadicCube_ne_top [Finite ι] {μ : Measure (ι → ℝ)}
+    [IsFiniteMeasureOnCompacts μ] (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    μ (shiftedDyadicCube a k m) ≠ ∞ := by
+  have := Fintype.ofFinite ι
+  exact (isBounded_shiftedDyadicCube a k m).measure_lt_top.ne
+
+/-- In finite dimension, a locally integrable function is integrable on every shifted dyadic cube,
+since the cube is bounded. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.integrableOn_shiftedDyadicCube [Finite ι]
+    {E : Type*} [NormedAddCommGroup E] {μ : Measure (ι → ℝ)} {f : (ι → ℝ) → E}
+    (hf : LocallyIntegrable f μ) (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    IntegrableOn f (shiftedDyadicCube a k m) μ := by
+  have := Fintype.ofFinite ι
+  exact hf.integrableOn_isCompact (isBounded_shiftedDyadicCube a k m).isCompact_closure
+    |>.mono_set subset_closure
+
 /-- A shifted dyadic cube of level `k` has volume `(2ᵏ)ⁿ`. -/
 theorem volume_shiftedDyadicCube [Fintype ι] (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
     volume (shiftedDyadicCube a k m) = ENNReal.ofReal ((2 ^ k) ^ Fintype.card ι) := by
@@ -161,6 +203,28 @@ theorem shiftedDyadicCube_subset_closedBall [Fintype ι] (a : ι → Fin 3) (k :
   refine pi_mono fun i _ y hy => ?_
   rw [Real.closedBall_eq_Icc]
   constructor <;> linarith [hy.1, hy.2]
+
+/-- A shifted dyadic cube contains the open sup-norm ball around its centre whose radius is half
+its side length. -/
+theorem ball_subset_shiftedDyadicCube [Fintype ι] (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    ball (fun i => ((m i : ℝ) + (-1) ^ k * (a i : ℕ) / 3 + 2⁻¹) * 2 ^ k) (2 ^ k / 2) ⊆
+      shiftedDyadicCube a k m := by
+  rw [shiftedDyadicCube_eq_pi, ball_pi _ (by positivity)]
+  refine pi_mono fun i _ y hy => ?_
+  rw [Real.ball_eq_Ioo] at hy
+  constructor <;> linarith [hy.1, hy.2]
+
+/-- For an additive Haar measure, a shifted dyadic cube agrees almost everywhere with the open
+sup-norm ball around its centre whose radius is half its side length: it lies between that ball
+and the closed ball, whose boundary is null. -/
+theorem shiftedDyadicCube_ae_eq_ball [Fintype ι] (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure]
+    (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    shiftedDyadicCube a k m =ᵐ[μ]
+      ball (fun i => ((m i : ℝ) + (-1) ^ k * (a i : ℕ) / 3 + 2⁻¹) * 2 ^ k) (2 ^ k / 2) :=
+  ((shiftedDyadicCube_subset_closedBall a k m).eventuallySubset.congr .rfl
+    (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero _ _
+      (by positivity : (0 : ℝ) < 2 ^ k / 2).ne')).antisymm
+    (ball_subset_shiftedDyadicCube a k m).eventuallySubset
 
 /-- Shifted dyadic cubes are nonempty: the cube `Qᵃ(k, m)` contains its corner. -/
 theorem shiftedDyadicCube_nonempty (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
@@ -222,6 +286,88 @@ theorem shiftedDyadicCube_subset_or_disjoint (hjk : j ≤ k) (m m' : ι → ℤ)
   rintro ⟨x, hxj, hxk⟩
   rw [← mem_shiftedDyadicCube.1 hxk]
   exact shiftedDyadicCube_subset_shiftedDyadicCube hjk hxj
+
+/-! ### The σ-algebras of the levels -/
+
+/-- The σ-algebra generated by the shifted dyadic index of level `k` decreases as `k` grows: every
+cube of a coarser level is a union of cubes of a finer level. -/
+theorem antitone_comap_shiftedDyadicIndex (a : ι → Fin 3) :
+    Antitone fun k => MeasurableSpace.comap (shiftedDyadicIndex a k) ⊤ := by
+  intro j k hjk s hs
+  refine MeasurableSpace.measurableSet_comap.2
+    ⟨shiftedDyadicIndex a j '' s, trivial, Subset.antisymm ?_ (subset_preimage_image _ _)⟩
+  rintro y ⟨x, hx, hxy⟩
+  exact hs.preimage_singleton_subset_of_comap hx (shiftedDyadicIndex_eq_of_le hjk hxy).symm
+
+section Finite
+
+variable [Finite ι]
+
+/-- In finite dimension the shifted dyadic index of each level is measurable: its fibres are the
+cubes of that level. -/
+theorem measurable_shiftedDyadicIndex (a : ι → Fin 3) (k : ℤ) :
+    Measurable (shiftedDyadicIndex a k) :=
+  measurable_to_countable' fun m => by simpa using measurableSet_shiftedDyadicCube a k m
+
+/-- In finite dimension the shifted dyadic index of each level is measurable for the discrete
+σ-algebra on positions: every set of positions has a Borel preimage. -/
+theorem comap_shiftedDyadicIndex_le (a : ι → Fin 3) (k : ℤ) :
+    MeasurableSpace.comap (shiftedDyadicIndex a k) ⊤ ≤
+      (inferInstance : MeasurableSpace (ι → ℝ)) :=
+  (@measurable_to_countable' (ι → ℤ) _ ⊤ _ _ _ fun m => by
+    simpa using measurableSet_shiftedDyadicCube a k m).comap_le
+
+/-- The σ-algebra generated by the shifted dyadic index of level `k` is the σ-algebra generated by
+the cubes of level `k`. -/
+theorem comap_shiftedDyadicIndex_eq_generateFrom (a : ι → Fin 3) (k : ℤ) :
+    MeasurableSpace.comap (shiftedDyadicIndex a k) ⊤ =
+      MeasurableSpace.generateFrom (range (shiftedDyadicCube a k)) := by
+  refine le_antisymm (@measurable_to_countable' (ι → ℤ) (ι → ℝ) ⊤ _
+    (.generateFrom (range (shiftedDyadicCube a k))) _ fun m => ?_).comap_le
+    (MeasurableSpace.generateFrom_le ?_)
+  · rw [preimage_shiftedDyadicIndex_singleton]
+    exact MeasurableSpace.measurableSet_generateFrom (mem_range_self m)
+  · rintro _ ⟨m, rfl⟩
+    exact MeasurableSpace.measurableSet_comap.2
+      ⟨{m}, trivial, preimage_shiftedDyadicIndex_singleton ..⟩
+
+/-- **The levels of a shifted dyadic grid generate the Borel σ-algebra.** The shifted dyadic
+indices of all levels separate points, since two points in the same cube of level `k` are within
+`2ᵏ` of each other, so they generate the σ-algebra of the standard Borel space `ι → ℝ`
+(`TauCeti.measurableSpace_eq_iSup_comap_of_separatesPoints`). -/
+theorem iSup_comap_shiftedDyadicIndex (a : ι → Fin 3) :
+    ⨆ k, MeasurableSpace.comap (shiftedDyadicIndex a k) ⊤ =
+      (inferInstance : MeasurableSpace (ι → ℝ)) := by
+  have := Fintype.ofFinite ι
+  have htop : (inferInstance : MeasurableSpace (ι → ℤ)) = ⊤ :=
+    eq_top_iff.2 fun _ _ => MeasurableSet.of_discrete
+  rw [← htop]
+  refine (measurableSpace_eq_iSup_comap_of_separatesPoints (β := fun _ : ℤ => ι → ℤ)
+    (measurable_shiftedDyadicIndex a) fun x y hxy => ?_).symm
+  refine dist_le_zero.1 (le_of_forall_pos_lt_add fun ε hε => ?_)
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (2⁻¹ : ℝ) < 1)
+  have hx := mem_shiftedDyadicCube_shiftedDyadicIndex a (-n) x
+  have hy := mem_shiftedDyadicCube_shiftedDyadicIndex a (-n) y
+  rw [hxy] at hx
+  rw [shiftedDyadicCube_eq_preimage_dyadicCube] at hx hy
+  have := dist_lt_of_mem_dyadicCube hx hy
+  rw [dist_sub_right, zpow_neg, zpow_natCast, ← inv_pow] at this
+  linarith
+
+/-- In finite dimension, the cubes of a shifted dyadic grid generate the Borel σ-algebra of
+`ι → ℝ`. The zero shift gives the standard dyadic cubes (`TauCeti.shiftedDyadicCube_zero`). -/
+theorem generateFrom_shiftedDyadicCube (a : ι → Fin 3) :
+    MeasurableSpace.generateFrom {s : Set (ι → ℝ) | ∃ k m, shiftedDyadicCube a k m = s} =
+      MeasurableSpace.pi := by
+  have h : {s : Set (ι → ℝ) | ∃ k m, shiftedDyadicCube a k m = s} =
+      ⋃ k, range (shiftedDyadicCube a k) := by
+    ext
+    simp
+  rw [h, ← MeasurableSpace.iSup_generateFrom]
+  simp_rw [← comap_shiftedDyadicIndex_eq_generateFrom]
+  exact iSup_comap_shiftedDyadicIndex a
+
+end Finite
 
 /-! ### Capturing boxes -/
 

@@ -17,6 +17,9 @@ For a ring endomorphism `σ : R →+* R`, raising `Polynomial.mapRingHom σ` to 
 (`Polynomial.mapRingHom_pow`) and iterating it `l` times (`Polynomial.mapRingHom_iterate_apply`)
 both equal mapping coefficients by `σ ^ l`.
 
+An injective coefficient map detects constant polynomials: `p.map f = C (f a)` exactly when
+`p = C a` (`Polynomial.map_eq_C_iff_of_injective`).
+
 An injective coefficient map `f : R →+* S` preserves the multiplicity of every linear factor
 `X - C a` (`Polynomial.multiplicity_X_sub_C_map`), in particular of `X`
 (`Polynomial.multiplicity_X_map`).
@@ -40,6 +43,13 @@ theorem mapRingHom_pow {R : Type*} [Semiring R] (σ : R →+* R) (l : ℕ) :
 theorem mapRingHom_iterate_apply {R : Type*} [Semiring R] (σ : R →+* R) (l : ℕ) (f : R[X]) :
     (mapRingHom σ)^[l] f = f.map (σ ^ l) := by
   rw [← RingHom.coe_pow, mapRingHom_pow, coe_mapRingHom]
+
+/-- An injective coefficient map detects constant polynomials: `p.map f = C (f a)` exactly when
+`p = C a`. -/
+theorem map_eq_C_iff_of_injective {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
+    (hf : Function.Injective f) {p : R[X]} {a : R} :
+    p.map f = C (f a) ↔ p = C a := by
+  rw [← map_C, (map_injective f hf).eq_iff]
 
 section Multiplicity
 

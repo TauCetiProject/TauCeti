@@ -115,7 +115,7 @@ for a bounded `S`.
   and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
   isomorphically onto carries a norm equivalent to `‖A^s ·‖`.
-* `LinearPMap.neg_ofReal_mem_resolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
+* `LinearPMap.neg_ofReal_mem_continuousResolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
   `LinearPMap.resolvent_neg_eq_neg_cfc`: the resolvent at `-t` is
   `-(A + t)⁻¹ = -G (1 + t G)⁻¹`.
 * `LinearPMap.posPow_apply_eq_apply_negPow`: for `σ ≤ 1`, `A^σ f = A A^{-(1 - σ)} f` whenever
@@ -239,7 +239,7 @@ theorem re_inner_negPow_apply_eq_norm_sq (s : ℝ≥0) (f : H) :
 /-- Powers of negative powers: `(A^{-s})^t = A^{-s t}`. -/
 theorem negPow_rpow (s : ℝ≥0) (t : ℝ≥0) : A.negPow hA h s ^ (t : ℝ) = A.negPow hA h (s * t) := by
   simp only [negPow_def, NNReal.coe_mul]
-  exact CFC.rpow_rpow_of_exponent_nonneg _ _ _ s.property t.property
+  exact CFC.rpow_rpow_of_exponent_nonneg _ _ _ s.val_nonneg t.val_nonneg
       (greenOperator_nonneg hA h hpos)
 
 /-- Natural powers: `A^{-n} = G ^ n`. -/
@@ -259,7 +259,7 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (
   rw [negPow_def, CFC.rpow_eq_cfc_real hG]
   refine ((A.isCompactOperator_greenOperator hA h).cfc_apply_of_apply_eq_smul
     (fun x : ℝ ↦ x ^ (s : ℝ)) (inv_ne_zero hlam.ne') hGu
-    (Real.continuous_rpow_const s.property).continuousOn hG.isSelfAdjoint).trans ?_
+    (Real.continuous_rpow_const s.val_nonneg).continuousOn hG.isSelfAdjoint).trans ?_
   rw [Real.inv_rpow hlam.le, Real.rpow_neg hlam.le]
 
 /-- The negative powers of a strictly positive operator are injective. -/
@@ -690,8 +690,9 @@ theorem isResolventAt_neg_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
 variable (hA h) in
 include hA h in
 /-- For `t ≥ 0`, the point `-t` lies in the resolvent set of a strictly positive operator. -/
-theorem neg_ofReal_mem_resolventSet {t : ℝ} (ht : 0 ≤ t) : -(t : ℂ) ∈ A.resolventSet :=
-  (isResolventAt_neg_neg_cfc (hA := hA) (h := h) hpos hker ht).mem_resolventSet
+theorem neg_ofReal_mem_continuousResolventSet {t : ℝ} (ht : 0 ≤ t) :
+    -(t : ℂ) ∈ A.continuousResolventSet :=
+  (isResolventAt_neg_neg_cfc (hA := hA) (h := h) hpos hker ht).mem_continuousResolventSet
 
 /-- For `t ≥ 0`, the resolvent `(-t - A)⁻¹ = -(A + t)⁻¹` of a strictly positive operator is
 `-G (1 + t G)⁻¹`, for the Green operator `G = A⁻¹`. -/
@@ -770,7 +771,7 @@ theorem posPow_apply_eq_integral_resolvent {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 :
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   -- `-(-t - A)⁻¹ A u = -A (-t - A)⁻¹ u = u + t (-t - A)⁻¹ u`.
-  have hmem := neg_ofReal_mem_resolventSet hA h hpos hker ht.le
+  have hmem := neg_ofReal_mem_continuousResolventSet hA h hpos hker ht.le
   rw [_root_.smul_apply, _root_.neg_apply, resolvent_apply_comm hmem, apply_resolvent hmem,
     neg_sub]
   congr 1
@@ -799,7 +800,7 @@ private theorem neg_resolvent_neg_eq_sub_mul {t : ℝ} (ht : 0 ≤ t) {B R : H �
   obtain ⟨hf, hBf⟩ := hBR f
   -- `-B f` solves `(-t - A) x = f` up to the error `R f`.
   have hB := resolvent_apply_eq_sub_of_smul_sub_apply_eq
-    (neg_ofReal_mem_resolventSet hA h hpos hker ht) (-⟨B f, hf⟩) (y := f) (z := R f)
+    (neg_ofReal_mem_continuousResolventSet hA h hpos hker ht) (-⟨B f, hf⟩) (y := f) (z := R f)
     (by rw [A.map_neg, Submodule.coe_neg, ← hBf]; module)
   simp only [_root_.sub_apply, _root_.neg_apply, mul_apply_eq_comp, hB, Submodule.coe_neg]
   abel
@@ -1058,7 +1059,7 @@ private theorem apply_add_smul_eq_of_forall_gt (s : ℝ≥0) {T : ℝ} {B R : �
   intro t ht f
   by_cases htT : T < t
   · simpa only [htT, ↓reduceIte, indicator_of_mem (show t ∈ Ioi T from htT)] using hBR t htT f
-  have hmem := neg_ofReal_mem_resolventSet hA h hpos hker ht.le
+  have hmem := neg_ofReal_mem_continuousResolventSet hA h hpos hker ht.le
   simp only [htT, ↓reduceIte, _root_.neg_apply]
   refine ⟨A.domain.neg_mem (resolvent_mem_domain hmem f), ?_⟩
   have hA' : A ⟨-A.resolvent (-(t : ℂ)) f, A.domain.neg_mem (resolvent_mem_domain hmem f)⟩ =

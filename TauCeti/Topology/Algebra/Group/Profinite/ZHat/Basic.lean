@@ -176,7 +176,7 @@ theorem exists_hom_gen_mul {N : Type v} [CommMonoid N] [TopologicalSpace N] [Con
     ∃ ψ : zHat.{u} →ₜ* N, ψ gen = a * b := by
   obtain ⟨ψa, rfl⟩ := ha
   obtain ⟨ψb, rfl⟩ := hb
-  exact ⟨ψa * ψb, ContinuousMonoidHom.mul_apply ψa ψb gen⟩
+  exact ⟨ψa * ψb, mul_apply ψa ψb gen⟩
 
 /-- If `n ↦ a ^ n` extends to a continuous homomorphism `ℤ̂ → M`, then for a continuous
 homomorphism `f : M → N`, `n ↦ f a ^ n` extends to `ℤ̂ → N`, as the composite with `f`. -/
@@ -263,7 +263,7 @@ theorem lift_one : (lift (1 : P) : zHat.{u} →ₜ* P) = 1 :=
 /-- The lift of `1` is constant equal to `1`. -/
 @[simp]
 theorem lift_one_apply (x : zHat.{u}) : (lift (1 : P) : zHat.{u} →ₜ* P) x = 1 := by
-  rw [lift_one, ContinuousMonoidHom.coe_one, Pi.one_apply]
+  rw [lift_one, FunLike.coe_one, Pi.one_apply]
 
 section Naturality
 

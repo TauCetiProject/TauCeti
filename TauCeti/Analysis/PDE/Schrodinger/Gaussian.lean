@@ -40,9 +40,10 @@ Strichartz estimates.
 
 * **The dispersive estimate is sharp.** The dispersive estimate
   `‖S(t) f‖_∞ ≤ (4π|t|)^(-n/2) ‖f‖₁` (`TauCeti.eLpNorm_schrodingerPropagator_le`) is attained by
-  `g` as `|t| → ∞`: `(4π|t|)^(n/2) ‖S(t) g‖_∞ → 1 = ‖g‖₁`. Hence neither the decay exponent `n/2`
-  nor the constant can be improved: no estimate `‖S(t) f‖_∞ ≤ A |t|^(-n/2) ‖f‖₁` holds with
-  `A < (4π)^(-n/2)`.
+  `g` as `|t| → ∞`: `(4π|t|)^(n/2) ‖S(t) g‖_∞ → 1 = ‖g‖₁`, so the decay exponent `n/2` cannot be
+  improved. At each fixed time `t ≠ 0` the constant cannot be lowered either: the narrow
+  Gaussians `g_b`, `b → ∞`, have `‖S(t) g_b‖_∞ / ‖g_b‖₁ → (4π|t|)^(-n/2)`, so no estimate
+  `‖S(t) f‖_∞ ≤ B ‖f‖₁` holds with `B < (4π|t|)^(-n/2)`.
 * **The time integrability of the Strichartz norms.** The function `t ↦ ‖S(t) g‖_r` lies in
   `L^q(ℝ)` exactly when `q n (1/2 - 1/r) > 1`. In particular it does so for every admissible pair
   `2/q + n/r = n/2` with `q < ∞`, where `q n (1/2 - 1/r) = 2`. On the line the Gaussian evolution
@@ -65,8 +66,8 @@ Strichartz estimates.
   `TauCeti.eLpNorm_schrodingerPropagator_toLp_gaussian`: the `Lʳ` norms of the evolution of `g_π`.
 * `TauCeti.tendsto_rpow_mul_eLpNorm_schrodingerPropagator_toLp_gaussian_top`: the dispersive
   estimate is attained in rate, and
-  `TauCeti.four_mul_pi_rpow_le_of_eLpNorm_schrodingerPropagator_le`: the dispersive constant
-  `(4π)^(-n/2)` cannot be lowered.
+  `TauCeti.ofReal_four_mul_pi_mul_abs_rpow_le_of_eLpNorm_schrodingerPropagator_le`: at each
+  time `t ≠ 0` the dispersive constant `(4π|t|)^(-n/2)` cannot be lowered.
 * `TauCeti.memLp_eLpNorm_schrodingerPropagator_toLp_gaussian_iff`: the exact range of time
   integrability, and `TauCeti.memLp_eLpNorm_schrodingerPropagator_toLp_gaussian_of_admissible` at
   the admissible pairs.
@@ -189,7 +190,7 @@ theorem coeFn_schrodingerPropagator_toLp_gaussian {c : ℝ} (hc : 0 < c) (t : �
   have h := SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul _
     (memLp_phaseSymbol (E := E) laplacianSymbol t).coeFn_toLp hfourier
   rw [schrodingerPropagator_def, phasePropagator_def, ← h]
-  filter_upwards [(𝓕⁻ (a • SchwartzMap.gaussian hb : 𝓢(E, ℂ))).coeFn_toLp 2] with x hx
+  filter_upwards [(𝓕⁻ (a • SchwartzMap.gaussian hb : 𝓢(E, ℂ))).coeFn_toLp two_ne_zero] with x hx
   rw [hx, FourierTransform.fourierInv_smul, smul_apply,
     SchwartzMap.fourierInv_gaussian, smul_eq_mul, ← mul_assoc]
   have hw : w.arg ≠ π := (mem_slitPlane_iff_arg.1 (mem_slitPlane_iff.2 (Or.inl (by simp [w])))).1
@@ -354,60 +355,69 @@ theorem tendsto_rpow_mul_eLpNorm_schrodingerPropagator_toLp_gaussian_top :
   rw [eLpNorm_schrodingerPropagator_toLp_gaussian_top pi_pos, ENNReal.toReal_ofReal (by positivity),
     Function.comp_apply, key]
 
-/-- **The dispersive constant is sharp.** If `‖S(t) f‖_∞ ≤ A |t|^(-n/2) ‖f‖₁` for every `t > 0`
-and every integrable `f ∈ L²`, then `A ≥ (4π)^(-n/2)`, the constant of
-`TauCeti.eLpNorm_schrodingerPropagator_le`. The Gaussian `g_π` has `‖g_π‖₁ = 1` and
-`‖S(t) g_π‖_∞ = (1 + 16π²t²)^(-n/4)`, which is `(4π|t|)^(-n/2)` to leading order as
-`t → ∞`. -/
-theorem four_mul_pi_rpow_le_of_eLpNorm_schrodingerPropagator_le {A : ℝ}
-    (h : ∀ t : ℝ, 0 < t → ∀ f : Lp ℂ 2 (volume : Measure E), Integrable f volume →
-      eLpNorm (schrodingerPropagator ℂ t f) ∞ volume ≤
-        ENNReal.ofReal (A * |t| ^ (-(finrank ℝ E : ℝ) / 2)) * eLpNorm f 1 volume) :
-    (4 * π) ^ (-(finrank ℝ E : ℝ) / 2) ≤ A := by
+/-- **The dispersive constant is sharp at every time.** If `‖S(t) f‖_∞ ≤ B ‖f‖₁` for every
+integrable `f ∈ L²`, then `B ≥ (4π|t|)^(-n/2)`, the constant of
+`TauCeti.eLpNorm_schrodingerPropagator_le` for `t ≠ 0`. So `(4π|t|)^(-n/2)` is the best constant
+in the dispersive estimate at each fixed time. It is approached by the narrow Gaussians
+`g_b(x) = exp(-b ‖x‖²)` as `b → ∞`: `‖g_b‖₁ = (π / b)^(n/2)` and
+`‖S(t) g_b‖_∞ = (1 + 16b²t²)^(-n/4)`, and the ratio of the two tends to `(4π|t|)^(-n/2)`. -/
+theorem ofReal_four_mul_pi_mul_abs_rpow_le_of_eLpNorm_schrodingerPropagator_le {t : ℝ} {B : ℝ≥0∞}
+    (h : ∀ f : Lp ℂ 2 (volume : Measure E), Integrable f volume →
+      eLpNorm (schrodingerPropagator ℂ t f) ∞ volume ≤ B * eLpNorm f 1 volume) :
+    ENNReal.ofReal ((4 * π * |t|) ^ (-(finrank ℝ E : ℝ) / 2)) ≤ B := by
+  rcases eq_or_ne B ∞ with rfl | hB
+  · exact le_top
   set n : ℝ := (finrank ℝ E : ℝ)
-  set g : 𝓢(E, ℂ) := SchwartzMap.gaussian (b := π) (by simpa using pi_pos)
-  have hg : Integrable (g.toLp 2 (μ := volume)) volume :=
-    (g.integrable (μ := volume)).congr (g.coeFn_toLp 2 volume).symm
-  -- `g_π` has unit mass.
-  have hg1 : eLpNorm (g.toLp 2 (μ := volume)) 1 volume = 1 := by
-    rw [eLpNorm_congr_ae (g.coeFn_toLp 2 volume),
-      SchwartzMap.eLpNorm_gaussian _ one_ne_zero ENNReal.one_ne_top]
-    simp [pi_ne_zero]
-  -- For `u > 0`, testing at `t = u⁻¹` gives `(u² + 16π²)^(-n/4) ≤ A`.
-  have key : ∀ u : ℝ, 0 < u → (u ^ 2 + 16 * π ^ 2) ^ (-n / 4) ≤ A := fun u hu ↦ by
-    have hu2 : 0 < u ^ 2 := by positivity
-    have ht := h u⁻¹ (inv_pos.2 hu) _ hg
-    rw [eLpNorm_schrodingerPropagator_toLp_gaussian_top pi_pos, hg1, mul_one,
-      ENNReal.ofReal_le_ofReal_iff'] at ht
-    have hlhs : (1 + 16 * π ^ 2 * u⁻¹ ^ 2) ^ (-n / 4) =
-        (u ^ 2 + 16 * π ^ 2) ^ (-n / 4) * (u ^ 2) ^ (n / 4) := by
-      rw [show 1 + 16 * π ^ 2 * u⁻¹ ^ 2 = (u ^ 2 + 16 * π ^ 2) * (u ^ 2)⁻¹ by
-          field_simp,
-        Real.mul_rpow (by positivity) (by positivity), Real.inv_rpow hu2.le, ← Real.rpow_neg hu2.le,
-        neg_div, neg_neg]
-    have hrhs : |u⁻¹| ^ (-n / 2) = (u ^ 2) ^ (n / 4) := by
-      rw [abs_of_pos (inv_pos.2 hu), Real.inv_rpow hu.le, ← Real.rpow_neg hu.le,
-        ← Real.rpow_natCast, ← Real.rpow_mul hu.le]
+  -- Testing `g_b` with `b = v⁻¹` gives `(π² (v² + 16t²))^(-n/4) ≤ B` for every `v > 0`.
+  have key : ∀ v : ℝ, 0 < v → (π ^ 2 * (v ^ 2 + 16 * t ^ 2)) ^ (-n / 4) ≤ B.toReal := fun v hv ↦ by
+    set g : 𝓢(E, ℂ) := SchwartzMap.gaussian (b := ((v⁻¹ : ℝ) : ℂ)) (by simpa using hv)
+    have hg : Integrable (g.toLp 2 (μ := volume)) volume :=
+      (g.integrable (μ := volume)).congr (g.coeFn_toLp two_ne_zero volume).symm
+    have hg1 : eLpNorm (g.toLp 2 (μ := volume)) 1 volume = ENNReal.ofReal ((π * v) ^ (n / 2)) := by
+      rw [eLpNorm_congr_ae (g.coeFn_toLp two_ne_zero volume),
+        SchwartzMap.eLpNorm_gaussian _ one_ne_zero ENNReal.one_ne_top]
+      simp [n, div_eq_mul_inv]
+    have hle := h _ hg
+    rw [eLpNorm_schrodingerPropagator_toLp_gaussian_top (inv_pos.2 hv), hg1,
+      ← ENNReal.ofReal_toReal hB, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at hle
+    -- `(1 + 16 v⁻² t²)^(-n/4) = (π² (v² + 16t²))^(-n/4) (πv)^(n/2)`.
+    have hfac : (1 + 16 * v⁻¹ ^ 2 * t ^ 2) ^ (-n / 4) =
+        (π ^ 2 * (v ^ 2 + 16 * t ^ 2)) ^ (-n / 4) * (π * v) ^ (n / 2) := by
+      have hpv : (π * v) ^ (n / 2) = ((π * v) ^ 2)⁻¹ ^ (-n / 4) := by
+        rw [Real.inv_rpow (by positivity), ← Real.rpow_neg (by positivity), ← Real.rpow_natCast,
+          ← Real.rpow_mul (by positivity)]
+        congr 1
+        push_cast
+        ring
+      rw [hpv, ← Real.mul_rpow (by positivity) (by positivity)]
       congr 1
-      push_cast
-      ring
-    have hpos : 0 < (u ^ 2 + 16 * π ^ 2) ^ (-n / 4) * (u ^ 2) ^ (n / 4) := by positivity
-    rcases ht with ht | ht
-    · rw [hlhs, hrhs] at ht
-      exact le_of_mul_le_mul_right ht (by positivity)
-    · rw [hlhs] at ht
-      exact absurd ht (not_le.2 hpos)
-  -- Let `u → 0⁺`.
-  have hcont : ContinuousAt (fun u : ℝ ↦ (u ^ 2 + 16 * π ^ 2) ^ (-n / 4)) 0 :=
-    (continuousAt_id.pow 2 |>.add continuousAt_const).rpow_const
-      (Or.inl (by positivity : (0 : ℝ) ^ 2 + 16 * π ^ 2 ≠ 0))
+      field_simp
+    rw [hfac] at hle
+    exact le_of_mul_le_mul_right hle (by positivity)
+  rcases eq_or_ne t 0 with rfl | ht
+  · -- At `t = 0` the constant is `0 ^ (-n/2)`: `0` in positive dimension, and `1` otherwise.
+    rw [abs_zero, mul_zero]
+    rcases eq_or_ne n 0 with hn | hn
+    · have h1 := key 1 one_pos
+      rw [hn, neg_zero, zero_div, Real.rpow_zero] at h1 ⊢
+      rw [← ENNReal.ofReal_toReal hB]
+      exact ENNReal.ofReal_le_ofReal h1
+    · rw [Real.zero_rpow (by simpa using hn), ENNReal.ofReal_zero]
+      exact zero_le
+  -- For `t ≠ 0`, let `v → 0⁺`.
+  have hcont : ContinuousAt (fun v : ℝ ↦ (π ^ 2 * (v ^ 2 + 16 * t ^ 2)) ^ (-n / 4)) 0 :=
+    (continuousAt_const.mul ((continuousAt_id.pow 2).add continuousAt_const)).rpow_const
+      (Or.inl (by positivity : π ^ 2 * ((0 : ℝ) ^ 2 + 16 * t ^ 2) ≠ 0))
   have hlim := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
-  have hle := le_of_tendsto hlim (eventually_nhdsWithin_of_forall fun u hu ↦ key u hu)
-  have h0 : ((0 : ℝ) ^ 2 + 16 * π ^ 2) ^ (-n / 4) = (4 * π) ^ (-n / 2) := by
-    rw [show -n / 2 = 2 * (-n / 4) by ring, Real.rpow_mul (by positivity), Real.rpow_two]
-    congr 1
-    ring
-  rwa [h0] at hle
+  have hle := le_of_tendsto hlim (eventually_nhdsWithin_of_forall fun v hv ↦ key v hv)
+  have h0 : (π ^ 2 * ((0 : ℝ) ^ 2 + 16 * t ^ 2)) ^ (-n / 4) = (4 * π * |t|) ^ (-n / 2) := by
+    rw [show -n / 2 = 2 * (-n / 4) by ring, Real.rpow_mul (by positivity), Real.rpow_two,
+      mul_pow, mul_pow, sq_abs]
+    ring_nf
+  rw [h0] at hle
+  rw [← ENNReal.ofReal_toReal hB]
+  exact ENNReal.ofReal_le_ofReal hle
 
 /-! ### Time integrability -/
 
@@ -431,7 +441,7 @@ private theorem memLp_mul_one_add_rpow_iff {c : ℝ} (hc : 0 < c) (a : ℝ) {q :
     mul_ne_zero (eNorm_ne_zero.2 hc.ne') (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have hiff := memLp_rpow_neg_one_add_norm_sq_iff (V := ℝ) volume a hq0 hq
   rw [Module.finrank_self, Nat.cast_one] at hiff
-  rw [hf, ← hiff, memLp_iff, memLp_iff, he]
+  rw [hf, ← hiff, memLp_iff_eLpNorm_of_ne_zero hq0, memLp_iff_eLpNorm_of_ne_zero hq0, he]
   exact ⟨fun h ↦ ENNReal.lt_top_of_mul_ne_top_right h.ne hk0,
     ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top ENNReal.ofReal_lt_top)⟩
 
@@ -515,7 +525,7 @@ private theorem eNorm_toLp_gaussian {c : ℝ} (hc : 0 < c) :
     ‖(SchwartzMap.gaussian (b := c) (by simpa using hc) : 𝓢(E, ℂ)).toLp 2 (μ := volume)‖ₑ =
       ENNReal.ofReal (c ^ (-((finrank ℝ E : ℝ) / 2) / 2)) *
         eLpNorm (profile (E := E) 0) 2 volume := by
-  rw [Lp.eNorm_def, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume)]
+  rw [Lp.eNorm_def, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume)]
   have hfun : ⇑(SchwartzMap.gaussian (b := c) (by simpa using hc) : 𝓢(E, ℂ)) =
       fun x ↦ profile (E := E) 0 ((√c)⁻¹⁻¹ • x) := funext fun x ↦ by
     rw [profile_zero, inv_inv, SchwartzMap.gaussian_apply, SchwartzMap.gaussian_apply,
@@ -547,7 +557,7 @@ theorem two_mul_inv_add_finrank_mul_inv_eq_of_eLpNorm_schrodingerPropagator_le {
   have hΓ : Γ ≠ ∞ := by
     rw [hΓdef, show profile (E := E) 0 = (SchwartzMap.gaussian (b := 1) (by simp) : 𝓢(E, ℂ))
       from funext profile_zero]
-    exact (SchwartzMap.memLp _ 2 volume).eLpNorm_ne_top
+    exact (SchwartzMap.memLp _ 2 two_ne_zero volume).eLpNorm_ne_top
   -- The estimate for `g_c`, as powers of `c` times `Φ` and `Γ`.
   have hscale : ∀ c : ℝ, 0 < c →
       ENNReal.ofReal (c ^ (-(n / r.toReal) / 2) * c ^ (-q.toReal⁻¹)) * Φ ≤

@@ -169,6 +169,13 @@ theorem intCast_add (v w : Fin n → ℤ) : intCast (v + w) = intCast v + intCas
 theorem intCast_neg (v : Fin n → ℤ) : intCast (-v) = -intCast v := by
   ext; simp
 
+/-- The real vector of a concatenated integer vector is the concatenation of the real vectors. -/
+@[simp]
+theorem intCast_append {m : ℕ} (u : Fin n → ℤ) (v : Fin m → ℤ) :
+    intCast (Fin.append u v) = Fin.append (intCast u) (intCast v) := by
+  ext i
+  induction i using Fin.addCases <;> simp
+
 @[simp]
 theorem intCast_sub (v w : Fin n → ℤ) : intCast (v - w) = intCast v - intCast w := by
   ext; simp
