@@ -271,6 +271,15 @@ theorem norm_le_norm_mulVariation_add {z : ℂ} (hy : 4 * (y z 2 ^ 2 + y z 3 ^ 2
       mul_nonneg ht0 (sq_nonneg ‖k z‖)]
   linarith
 
+/-- Where `|α_y| ≤ 1`, the transported variation `mulVariation k y` of a continuous `Lᵖ` field `k`
+is in `Lᵖ`. -/
+theorem memLp_mulVariation {p : ℝ≥0∞} (hk : Continuous k) (hkp : MemLp k p volume)
+    (hy : Continuous y) (hy₁ : ∀ z, 4 * (y z 2 ^ 2 + y z 3 ^ 2) ≤ 1) :
+    MemLp (mulVariation k y) p volume :=
+  hkp.of_le (contDiff_mulVariation (n := 0) (contDiff_zero.2 hk)
+    (contDiff_zero.2 hy)).continuous.aestronglyMeasurable
+    (.of_forall fun _ ↦ norm_mulVariation_le (hy₁ _))
+
 /-- **The defect of a transported kernel element.** Let `k` be a solution of `L_x k = 0` at `z`,
 where `|α_x| ≤ 1` and the section of `y` satisfies the holomorphicity rows. Then the gauge-fixed
 operator of the product field `mulField x y` sends `mulVariation k y` to a vector of length at most
