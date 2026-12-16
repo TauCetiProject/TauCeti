@@ -196,7 +196,7 @@ theorem exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure [IsAlgClos
 
 open Polynomial in
 /-- **Irreducible polynomials over a prime-to-`p` closure in an algebraic closure** have `p`-power
-degree, since the field they define is a finite extension. -/
+degree. -/
 theorem exists_natDegree_eq_pow_of_maximal_isPExtension_of_isAlgClosure [IsAlgClosure F E]
     (hK : Maximal (fun M : IntermediateField F E ↦ IsPExtension {p}ᶜ F M) K) {f : K[X]}
     (hf : Irreducible f) : ∃ n, f.natDegree = p ^ n := by
@@ -211,9 +211,7 @@ open Polynomial in
 `L / F` be a `{p}ᶜ`-extension for a prime `p`, over which every irreducible polynomial has
 `p`-power degree, as over a prime-to-`p` closure of `F` in an algebraic closure
 (`TauCeti.exists_natDegree_eq_pow_of_maximal_isPExtension_of_isAlgClosure`). Then an irreducible
-polynomial over `F` of degree `p` stays irreducible over `L`: a root in `L` would generate a
-subextension of `L / F` of degree `p`, and an irreducible factor over `L` of degree at least `p` is
-the whole polynomial up to a unit. -/
+polynomial over `F` of degree `p` stays irreducible over `L`. -/
 theorem irreducible_map_of_isPExtension_compl_singleton {L : Type*} [Field L] [Algebra F L]
     (hp : p.Prime) (hL : IsPExtension {p}ᶜ F L)
     (hpow : ∀ g : L[X], Irreducible g → ∃ k, g.natDegree = p ^ k) {f : F[X]} (hf : Irreducible f)

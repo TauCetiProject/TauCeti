@@ -79,12 +79,10 @@ theorem ratFuncPlaceTransfer_eq_degreeMap_algHom
     Ideal.Quotient.algHom_ext F <| Polynomial.algHom_ext <| by simp [hX]
   have hx : degreeMap (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})) n
       (degreeMap (φ : (F[X] ⧸ Ideal.span {(π : F[X])}) →+* F) n x) = x := by
-    apply Subtype.ext
-    rw [coe_degreeMap, coe_degreeMap, map_map]
     have : (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})).comp
         (φ : (F[X] ⧸ Ideal.span {(π : F[X])}) →+* F) = RingHom.id _ :=
       congrArg AlgHom.toRingHom hφ
-    rw [this, map_id, RingHom.id_apply]
+    rw [← LinearMap.comp_apply, ← degreeMap_comp, this, degreeMap_id, LinearMap.id_apply]
   conv_lhs => rw [← hx]
   rw [ratFuncPlaceTransfer_degreeMap_algebraMap, hπ, one_smul]
 
@@ -106,8 +104,7 @@ private theorem ratFuncPlaceTransfer_X_sub_C {π : F[X]} (τ : (F[X] ⧸ Ideal.s
   have hc : aeval c (X - C c) = 0 := by simp
   rw [ratFuncPlaceTransfer_eq_degreeMap_algHom
     ⟨X - C c, monic_X_sub_C c, irreducible_X_sub_C c⟩ ((AdjoinRoot.algHomEquiv L _).symm ⟨c, hc⟩)]
-  apply Subtype.ext
-  rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, map_map]
+  rw [← LinearMap.comp_apply, ← degreeMap_comp]
   congr 2
   -- Both ring maps `F[t]/(π) → L` are `F`-linear and send `t` to `c`.
   refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun a ↦ ?_) ?_)
@@ -143,35 +140,25 @@ theorem degreeMap_algebraMap_ratFuncPlaceTransfer_of_splits
       f.IsRoot (τ (Ideal.Quotient.mk (Ideal.span {(π : F[X])}) X)) := by
     rw [IsRoot.def, hf, eval_map_algebraMap]
     exact AdjoinRoot.aeval_algHom_eq_zero _ τ
-  -- The monic irreducible factors of `π` over `L` are the `t - c`, one for each root `c` of `π`.
-  let g (c : {c : L // aeval c (π : F[X]) = 0}) : f.Factors :=
-    ⟨X - C c.val, irreducible_X_sub_C _, monic_X_sub_C _,
-      dvd_iff_isRoot.2 (by rw [IsRoot.def, hf, eval_map_algebraMap]; exact c.property)⟩
-  have hg : Function.Bijective g := by
-    refine ⟨fun c₁ c₂ h ↦ Subtype.ext <| C_injective <| sub_right_injective <|
-      congrArg Subtype.val h, fun q ↦ ?_⟩
-    -- A factor `q` of the split polynomial `f` has degree one, so it is `t - c` for a root `c`.
-    have hq1 : (q : L[X]).natDegree = 1 :=
-      le_antisymm ((hπ.of_dvd hf0 q.dvd).natDegree_le_one_of_irreducible q.irreducible)
-        q.irreducible.natDegree_pos
-    have hqc : (q : L[X]) = X - C (-(q : L[X]).coeff 0) := by
-      rw [map_neg, sub_neg_eq_add]
-      exact q.monic.eq_X_add_C hq1
-    have hc : aeval (-(q : L[X]).coeff 0) (π : F[X]) = 0 := by
-      rw [← eval_map_algebraMap, ← hf, ← IsRoot.def, ← dvd_iff_isRoot, ← hqc]
-      exact q.dvd
-    exact ⟨⟨_, hc⟩, Subtype.ext hqc.symm⟩
+  -- Every monic irreducible factor of the split polynomial `f` has degree one.
+  have hq1 (q : f.Factors) : (q : L[X]).natDegree = 1 :=
+    le_antisymm ((hπ.of_dvd hf0 q.dvd).natDegree_le_one_of_irreducible q.irreducible)
+      q.irreducible.natDegree_pos
   -- The roots of `π` in `L` are the `τ(t)`, one for each `τ` (`AdjoinRoot π` is by definition
-  -- `F[t]/(π)`, with root the class of `t`), so the factors are the `t - τ(t)`.
-  let e (τ : (F[X] ⧸ Ideal.span {(π : F[X])}) →ₐ[F] L) : f.Factors :=
-    ⟨X - C (τ (Ideal.Quotient.mk _ X)), irreducible_X_sub_C _, monic_X_sub_C _,
-      dvd_iff_isRoot.2 (hroot τ)⟩
-  have he : Function.Bijective e := by
-    refine (funext fun τ ↦ Subtype.ext ?_ : g ∘ AdjoinRoot.algHomEquiv L _ = e) ▸
-      hg.comp (AdjoinRoot.algHomEquiv L _).bijective
-    exact congrArg (X - C ·) (AdjoinRoot.coe_algHomEquiv_apply τ)
+  -- `F[t]/(π)`, with root the class of `t`), and they correspond to the linear factors of `f`, so
+  -- the factors are the `t - τ(t)`.
+  let e : ((F[X] ⧸ Ideal.span {(π : F[X])}) →ₐ[F] L) ≃ f.Factors :=
+    ((AdjoinRoot.algHomEquiv L _).trans (Equiv.subtypeEquivRight fun c ↦ by
+      rw [hf, eval_map_algebraMap])).trans
+      (Factors.linearEquivRoots.symm.trans (Equiv.subtypeUnivEquiv hq1))
+  have he (τ : (F[X] ⧸ Ideal.span {(π : F[X])}) →ₐ[F] L) : e τ =
+      ⟨X - C (τ (Ideal.Quotient.mk _ X)), irreducible_X_sub_C _, monic_X_sub_C _,
+        dvd_iff_isRoot.2 (hroot τ)⟩ :=
+    Subtype.ext ((Factors.linearEquivRoots_symm_apply _).trans
+      (congrArg (X - C ·) (AdjoinRoot.coe_algHomEquiv_apply τ)))
   rw [degreeMap_algebraMap_ratFuncPlaceTransfer]
-  refine (finsum_eq_of_bijective e he fun τ ↦ ?_).symm
+  refine (finsum_eq_of_bijective e e.bijective fun τ ↦ ?_).symm
+  rw [he]
   -- The multiplicity of the factor `t - τ(t)` is that of the root `τ(t)`, and the transfer at it
   -- is the map induced by `τ`.
   simp only [rootMultiplicity_eq_multiplicity, hf0, ↓reduceIte]

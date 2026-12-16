@@ -9,10 +9,12 @@ public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.RingTheory.MilnorK.Transfer.Norm
 public import TauCeti.RingTheory.MilnorK.Transfer.Splits
 import Mathlib.RingTheory.Norm.Basic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.FieldTheory.PrimeToClosure
 import TauCeti.FieldTheory.Separable.PrimeDegree
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -49,9 +51,9 @@ that their difference `z` vanishes, in three steps.
   algebraic closure. Over `F'` the polynomials `πᵢ` stay irreducible
   (`TauCeti.irreducible_map_of_isPExtension_compl_singleton`), so the transfers commute with
   restriction to `F'` (`TauCeti.MilnorK.degreeMap_algebraMap_ratFuncPlaceTransfer_of_irreducible`),
-  and `σ` extends to `F'[t]/(π₁) ≃ F'[t]/(π₂)`. The irreducible polynomials over `F'` have
-  `p`-power degree, so by the first step `z` vanishes in `K_nᴹ(F')`, and the kernel of
-  restriction to `F'` has no `p`-torsion
+  and `σ` extends to `F'[t]/(π₁) ≃ F'[t]/(π₂)` (`Polynomial.exists_algEquiv_comp_quotientMap`).
+  The irreducible polynomials over `F'` have `p`-power degree, so by the first step `z` vanishes
+  in `K_nᴹ(F')`, and the kernel of restriction to `F'` has no `p`-torsion
   (`TauCeti.MilnorK.eq_zero_of_pow_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`).
 
 ## Main results
@@ -109,6 +111,9 @@ private theorem ratFuncPlaceTransfer_degreeMap_algEquiv_symbol
         (map (algebraMap F (F[X] ⧸ Ideal.span {(π₁ : F[X])})) (symbol l) * ofUnit y) := by
     rw [symbol_cons, ← map_symbol, ofUnit_mul_of_mem_degree y hm, zsmul_eq_mul]
     push_cast
+    -- The two sides differ only in the ring structure on `K_*ᴹ(F[t]/(π₁))`: that of the quotient
+    -- ring on the left, from `MilnorK.ofUnit_mul_of_mem_degree`, and that of the field
+    -- `Ideal.Quotient.field` on the right; these agree by definition.
     rfl
   have hz : (⟨_, hw⟩ : degree (F[X] ⧸ Ideal.span {(π₁ : F[X])}) (n + 1)) =
       ((-1 : ℤ) ^ n) • z := Subtype.ext hs
@@ -118,8 +123,9 @@ private theorem ratFuncPlaceTransfer_degreeMap_algEquiv_symbol
   rw [coe_ratFuncPlaceTransfer_map_algebraMap_mul π₁ ⟨_, hl'⟩
       (degreeOneEquiv (Additive.ofMul y)) z (by rw [coe_degreeOneEquiv, toMul_ofMul]),
     coe_ratFuncPlaceTransfer_map_algebraMap_mul π₂ ⟨_, hl'⟩
-      (degreeOneEquiv (Additive.ofMul (Units.map (σ : (F[X] ⧸ Ideal.span {(π₁ : F[X])}) →*
-        (F[X] ⧸ Ideal.span {(π₂ : F[X])})) y))) _ ?_,
+      (degreeOneEquiv (Additive.ofMul (Units.map ((σ : (F[X] ⧸ Ideal.span {(π₁ : F[X])}) →+*
+        (F[X] ⧸ Ideal.span {(π₂ : F[X])})) : (F[X] ⧸ Ideal.span {(π₁ : F[X])}) →*
+          (F[X] ⧸ Ideal.span {(π₂ : F[X])})) y))) _ ?_,
     ratFuncPlaceTransfer_degreeOneEquiv, ratFuncPlaceTransfer_degreeOneEquiv]
   · congr 4
     ext
@@ -129,7 +135,6 @@ private theorem ratFuncPlaceTransfer_degreeMap_algEquiv_symbol
         (F[X] ⧸ Ideal.span {(π₂ : F[X])})).comp (algebraMap F _) = algebraMap F _ :=
       RingHom.ext σ.commutes
     rw [coe_degreeMap, coe_degreeOneEquiv, toMul_ofMul, map_mul, map_map, hσ, map_ofUnit]
-    rfl
 
 /-- **Independence of the presentation over a field whose irreducible polynomials have `p`-power
 degree.** Let every irreducible polynomial over `F` have degree a power of `p`, as over a
@@ -144,9 +149,8 @@ theorem ratFuncPlaceTransfer_degreeMap_algEquiv_of_forall_natDegree_eq_pow {p : 
     ratFuncPlaceTransfer F n π₂ (degreeMap (σ : (F[X] ⧸ Ideal.span {(π₁ : F[X])}) →+*
       (F[X] ⧸ Ideal.span {(π₂ : F[X])})) n x) = ratFuncPlaceTransfer F n π₁ x := by
   -- The two places have the same degree.
-  have hdeg : (π₂ : F[X]).natDegree = (π₁ : F[X]).natDegree := by
-    rw [← finrank_quotient_span_eq_natDegree, ← finrank_quotient_span_eq_natDegree]
-    exact σ.toLinearEquiv.finrank_eq.symm
+  have hdeg : (π₂ : F[X]).natDegree = (π₁ : F[X]).natDegree :=
+    (natDegree_eq_of_algEquiv_quotient σ).symm
   cases n with
   | zero =>
     obtain ⟨m, rfl⟩ := degreeZeroEquiv.surjective x
@@ -186,79 +190,6 @@ theorem ratFuncPlaceTransfer_degreeMap_algEquiv_of_forall_natDegree_eq_pow {p : 
           r • ⟨s, hs'⟩ := rfl
       rw [hrs, map_zsmul, map_zsmul, map_zsmul, ih hs']
 
-/-! ### Extending the isomorphism to a field over which the polynomials stay irreducible -/
-
-/-- An algebra map between the residue fields `F[t]/(π₁)` and `F[t]/(π₂)` of two irreducible
-polynomials of the same degree is bijective. -/
-private theorem bijective_of_irreducible_of_natDegree_eq {π₁ π₂ : F[X]} (h₁ : Irreducible π₁)
-    (h₂ : Irreducible π₂) (hdeg : π₁.natDegree = π₂.natDegree)
-    (φ : (F[X] ⧸ Ideal.span {π₁}) →ₐ[F] (F[X] ⧸ Ideal.span {π₂})) : Function.Bijective φ := by
-  have : (Ideal.span {π₁}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible h₁
-  have : (Ideal.span {π₂}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible h₂
-  let := Ideal.Quotient.field (Ideal.span {π₁})
-  let := Ideal.Quotient.field (Ideal.span {π₂})
-  have : FiniteDimensional F (F[X] ⧸ Ideal.span {π₁}) :=
-    Module.finite_of_finrank_pos (by
-      rw [finrank_quotient_span_eq_natDegree]; exact h₁.natDegree_pos)
-  have : FiniteDimensional F (F[X] ⧸ Ideal.span {π₂}) :=
-    Module.finite_of_finrank_pos (by
-      rw [finrank_quotient_span_eq_natDegree]; exact h₂.natDegree_pos)
-  have hφ : Function.Injective φ :=
-    (φ : (F[X] ⧸ Ideal.span {π₁}) →+* (F[X] ⧸ Ideal.span {π₂})).injective
-  refine ⟨hφ, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_
-    (f := φ.toLinearMap)).1 hφ⟩
-  rw [finrank_quotient_span_eq_natDegree, finrank_quotient_span_eq_natDegree, hdeg]
-
-/-- An `F`-isomorphism `σ : F[t]/(π₁) ≃ F[t]/(π₂)` extends to an `F'`-isomorphism
-`F'[t]/(π₁) ≃ F'[t]/(π₂)` over a field extension `F' / F` over which both polynomials stay
-irreducible, compatibly with the maps `F[t]/(πᵢ) → F'[t]/(πᵢ)`. -/
-private theorem exists_algEquiv_comp_quotientMap {F' : Type*} [Field F'] [Algebra F F']
-    {π₁ π₂ : F[X]} (h₁ : Irreducible (π₁.map (algebraMap F F')))
-    (h₂ : Irreducible (π₂.map (algebraMap F F')))
-    (σ : (F[X] ⧸ Ideal.span {π₁}) ≃ₐ[F] (F[X] ⧸ Ideal.span {π₂})) :
-    ∃ σ' : (F'[X] ⧸ Ideal.span {π₁.map (algebraMap F F')}) ≃ₐ[F']
-        (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}),
-      (σ' : _ →+* _).comp (Ideal.quotientMap (Ideal.span {π₁.map (algebraMap F F')})
-          (mapRingHom (algebraMap F F'))
-          (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)) =
-        (Ideal.quotientMap (Ideal.span {π₂.map (algebraMap F F')}) (mapRingHom (algebraMap F F'))
-          (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)).comp
-          (σ : (F[X] ⧸ Ideal.span {π₁}) →+* (F[X] ⧸ Ideal.span {π₂})) := by
-  set q₂ := Ideal.quotientMap (Ideal.span {π₂.map (algebraMap F F')})
-    (mapRingHom (algebraMap F F')) (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)
-  -- `q₂` commutes with the structure maps from `F`.
-  have hq₂ : q₂.comp (algebraMap F (F[X] ⧸ Ideal.span {π₂})) =
-      algebraMap F (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}) := by
-    ext a
-    simp [q₂, ← Polynomial.algebraMap_eq, ← Ideal.Quotient.mk_algebraMap,
-      IsScalarTower.algebraMap_apply F F' (F'[X])]
-  -- The image `s` of `σ(t)` is a root of `π₁` over `F'`; `AdjoinRoot π₁` is by definition
-  -- `F[t]/(π₁)`, with root the class of `t`.
-  set s := q₂ (σ (Ideal.Quotient.mk _ X))
-  have hσX : aeval (σ (Ideal.Quotient.mk _ X)) π₁ = 0 :=
-    AdjoinRoot.aeval_algHom_eq_zero π₁ σ.toAlgHom
-  have hs : aeval s (π₁.map (algebraMap F F')) = 0 := by
-    rw [aeval_map_algebraMap, aeval_def, ← hq₂, ← hom_eval₂, ← aeval_def, hσX, map_zero]
-  -- The `F'`-algebra map `φ : F'[t]/(π₁) → F'[t]/(π₂)` sending `t` to `s` is an isomorphism.
-  let φ : (F'[X] ⧸ Ideal.span {π₁.map (algebraMap F F')}) →ₐ[F']
-      (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}) :=
-    (AdjoinRoot.algHomEquiv _ _).symm ⟨s, hs⟩
-  have hbij : Function.Bijective φ := bijective_of_irreducible_of_natDegree_eq h₁ h₂
-    (by rw [natDegree_map, natDegree_map, ← finrank_quotient_span_eq_natDegree,
-      ← finrank_quotient_span_eq_natDegree, σ.toLinearEquiv.finrank_eq]) φ
-  refine ⟨AlgEquiv.ofBijective φ hbij, ?_⟩
-  -- Both ring maps `F[t]/(π₁) → F'[t]/(π₂)` are `F`-linear and send `t` to `s`.
-  refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun a ↦ ?_) ?_)
-  · simp only [RingHom.comp_apply, Ideal.quotientMap_mk, coe_mapRingHom, map_C, RingHom.coe_coe]
-    rw [← Polynomial.algebraMap_eq, ← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap,
-      Ideal.Quotient.mk_algebraMap, AlgEquiv.commutes, AlgEquiv.commutes, ← RingHom.comp_apply q₂,
-      hq₂]
-    simpa using (IsScalarTower.algebraMap_apply F F' _ a).symm
-  · simp only [RingHom.comp_apply, Ideal.quotientMap_mk, coe_mapRingHom, map_X, RingHom.coe_coe]
-    rw [AlgEquiv.ofBijective_apply]
-    exact (AdjoinRoot.algHomEquiv_symm_apply_mk (f := π₁.map (algebraMap F F')) ⟨s, hs⟩ X).trans
-      (aeval_X s)
-
 /-! ### Normal extensions of prime degree -/
 
 section Splits
@@ -289,33 +220,8 @@ private theorem degreeMap_algebraMap_ratFuncPlaceTransfer_degreeMap_algEquiv
   have hτ : (τ.comp (σ : _ →ₐ[F] _)) (σ.symm (Ideal.Quotient.mk _ X)) =
       τ (Ideal.Quotient.mk _ X) := by
     simp
-  rw [hmult, hτ]
-  congr 1
-  apply Subtype.ext
-  rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, map_map]
-  rfl
-
-/-- If `π` is separable, every root of `π` in `L` is simple. -/
-private theorem rootMultiplicity_eq_one {π : F[X]} (hπ : π.Separable)
-    (τ : (F[X] ⧸ Ideal.span {π}) →ₐ[F] L) :
-    (π.map (algebraMap F L)).rootMultiplicity (τ (Ideal.Quotient.mk _ X)) = 1 := by
-  refine le_antisymm (rootMultiplicity_le_one_of_separable hπ.map _)
-    ((rootMultiplicity_pos (Polynomial.map_ne_zero_iff (algebraMap F L).injective |>.2
-      hπ.ne_zero)).2 ?_)
-  -- `AdjoinRoot π` is by definition `F[t]/(π)`, with root the class of `t`.
-  rw [IsRoot.def, eval_map_algebraMap]
-  exact AdjoinRoot.aeval_algHom_eq_zero _ τ
-
-/-- If `π = (t - c) ^ m` over `L`, its only root `τ(t)` in `L` has multiplicity `deg π`. -/
-private theorem rootMultiplicity_eq_natDegree {π : F[X]} {c : L} {m : ℕ}
-    (hc : π.map (algebraMap F L) = (X - C c) ^ m) (τ : (F[X] ⧸ Ideal.span {π}) →ₐ[F] L) :
-    (π.map (algebraMap F L)).rootMultiplicity (τ (Ideal.Quotient.mk _ X)) = π.natDegree := by
-  -- `AdjoinRoot π` is by definition `F[t]/(π)`, with root the class of `t`.
-  have hroot : aeval (τ (Ideal.Quotient.mk (Ideal.span {π}) X)) π = 0 :=
-    AdjoinRoot.aeval_algHom_eq_zero _ τ
-  rw [← eval_map_algebraMap, hc, eval_pow, eval_sub, eval_X, eval_C] at hroot
-  rw [hc, eq_of_sub_eq_zero (eq_zero_of_pow_eq_zero hroot), rootMultiplicity_X_sub_C_pow,
-    ← natDegree_map (algebraMap F L), hc, natDegree_pow, natDegree_X_sub_C, mul_one]
+  rw [hmult, hτ, AlgHom.comp_toRingHom, AlgEquiv.toAlgHom_toRingHom, degreeMap_comp,
+    LinearMap.comp_apply]
 
 /-- **Independence of the presentation for a place of prime degree split by a field of the same
 degree.** Let `π₁` have prime degree `p`, and `σ : F[t]/(π₁) ≃ F[t]/(π₂)` an `F`-isomorphism.
@@ -334,10 +240,8 @@ private theorem ratFuncPlaceTransfer_degreeMap_algEquiv_of_splits
     (x : degree (F[X] ⧸ Ideal.span {(π₁ : F[X])}) n) :
     ratFuncPlaceTransfer F n π₂ (degreeMap (σ : (F[X] ⧸ Ideal.span {(π₁ : F[X])}) →+*
       (F[X] ⧸ Ideal.span {(π₂ : F[X])})) n x) = ratFuncPlaceTransfer F n π₁ x := by
-  set p := (π₁ : F[X]).natDegree with hpdef
-  have hdeg₂ : (π₂ : F[X]).natDegree = p := by
-    rw [hpdef, ← finrank_quotient_span_eq_natDegree, ← finrank_quotient_span_eq_natDegree]
-    exact σ.toLinearEquiv.finrank_eq.symm
+  set p := (π₁ : F[X]).natDegree
+  have hdeg₂ : (π₂ : F[X]).natDegree = p := (natDegree_eq_of_algEquiv_quotient σ).symm
   rw [← sub_eq_zero]
   -- The difference `z` vanishes in `K_nᴹ(L)`, so it is killed by `[L : F] = p`.
   have hpz : p ^ 1 • (ratFuncPlaceTransfer F n π₂ (degreeMap (σ : (F[X] ⧸ Ideal.span {(π₁ : F[X])})
@@ -369,8 +273,8 @@ private theorem ratFuncPlaceTransfer_degreeMap_algEquiv_of_splits
         (S := K[X] ⧸ Ideal.span {(π₁ : F[X]).map (algebraMap F K)}) (Ideal.quotientMap
         (Ideal.span {(π₁ : F[X]).map (algebraMap F K)}) (mapRingHom (algebraMap F K))
         (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)) n x) := by
-    apply Subtype.ext
-    rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, coe_degreeMap, map_map, map_map, hσ']
+    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply (degreeMap _ n), ← degreeMap_comp,
+      ← degreeMap_comp, hσ']
   refine (congrArg (ratFuncPlaceTransfer K n
     ⟨(π₂ : F[X]).map (algebraMap F K), π₂.property.1.map _, hi₂⟩) hx).trans ?_
   exact ratFuncPlaceTransfer_degreeMap_algEquiv_of_forall_natDegree_eq_pow hpow
@@ -386,6 +290,12 @@ section Simple
 
 variable {E E' : Type*} [Field E] [Algebra F E] [Field E'] [Algebra F E'] {a : E} {b : E'}
 
+/-- Under an `F`-isomorphism `σ : F⟮a⟯ ≃ F⟮b⟯`, the preimage `σ⁻¹(b)` of the generator `b` has the
+minimal polynomial of `b`. -/
+private theorem minpoly_algEquiv_symm_gen (σ : F⟮a⟯ ≃ₐ[F] F⟮b⟯) :
+    minpoly F (σ.symm (IntermediateField.AdjoinSimple.gen F b)) = minpoly F b := by
+  rw [minpoly.algEquiv_eq, IntermediateField.minpoly_gen]
+
 /-- In an extension `F⟮a⟯ / F` of prime degree, an `F`-isomorphism
 `τ : F[t]/(π_a) ≃ F[t]/(π_b)` matches the multiplicities of the roots `τ'(t)` of `π_a` and
 `(τ' ∘ τ⁻¹)(t)` of `π_b` in `F⟮a⟯`. -/
@@ -396,8 +306,12 @@ private theorem rootMultiplicity_minpoly_eq (ha : IsIntegral F a) (hb : IsIntegr
     ((minpoly F a).map (algebraMap F F⟮a⟯)).rootMultiplicity (τ' (Ideal.Quotient.mk _ X)) =
       ((minpoly F b).map (algebraMap F F⟮a⟯)).rootMultiplicity
         (τ' (τ.symm (Ideal.Quotient.mk (Ideal.span {minpoly F b}) X))) := by
-  have hσb : minpoly F (σ.symm (IntermediateField.AdjoinSimple.gen F b)) = minpoly F b := by
-    rw [minpoly.algEquiv_eq, IntermediateField.minpoly_gen]
+  have hσb := minpoly_algEquiv_symm_gen σ
+  -- `AdjoinRoot π` is by definition `F[t]/(π)`, with root the class of `t`.
+  have hroot {π : F[X]} (φ : (F[X] ⧸ Ideal.span {π}) →ₐ[F] F⟮a⟯) :
+      (π.map (algebraMap F F⟮a⟯)).IsRoot (φ (Ideal.Quotient.mk _ X)) := by
+    rw [IsRoot.def, eval_map_algebraMap]
+    exact AdjoinRoot.aeval_algHom_eq_zero _ φ
   have hdeg : (minpoly F a).natDegree = (minpoly F b).natDegree := by
     rw [← IntermediateField.adjoin.finrank ha, ← IntermediateField.adjoin.finrank hb]
     exact σ.toLinearEquiv.finrank_eq
@@ -410,8 +324,8 @@ private theorem rootMultiplicity_minpoly_eq (ha : IsIntegral F a) (hb : IsIntegr
     have hsb : (minpoly F b).Separable := by
       rw [← hσb]
       exact Algebra.IsSeparable.isSeparable F _
-    exact (rootMultiplicity_eq_one hsa τ').trans
-      (rootMultiplicity_eq_one hsb (τ'.comp τ.symm.toAlgHom)).symm
+    exact (hsa.map.rootMultiplicity_eq_one (hroot τ')).trans
+      (hsb.map.rootMultiplicity_eq_one (hroot (τ'.comp τ.symm.toAlgHom))).symm
   · have := (Algebra.isPurelyInseparable_iff_not_isSeparable hp).2 hsep
     obtain ⟨q, _⟩ := ExpChar.exists F
     obtain ⟨k, hk⟩ := IsPurelyInseparable.minpoly_eq_X_sub_C_pow F q
@@ -420,8 +334,10 @@ private theorem rootMultiplicity_minpoly_eq (ha : IsIntegral F a) (hb : IsIntegr
       (σ.symm (IntermediateField.AdjoinSimple.gen F b))
     rw [IntermediateField.minpoly_gen] at hk
     rw [hσb] at hk'
-    exact ((rootMultiplicity_eq_natDegree hk τ').trans hdeg).trans
-      (rootMultiplicity_eq_natDegree hk' (τ'.comp τ.symm.toAlgHom)).symm
+    refine (rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow hk (hroot τ')).trans ?_
+    refine Eq.trans ?_
+      (rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow hk' (hroot (τ'.comp τ.symm.toAlgHom))).symm
+    rw [natDegree_map, natDegree_map, hdeg]
 
 /-- **Independence of the generator in prime degree** (Weibel, *K-book*, Lemma III.7.6.2). Let
 `F⟮a⟯ / F` be normal of prime degree, and `σ : F⟮a⟯ ≃ F⟮b⟯` an `F`-isomorphism. Then the simple
@@ -443,8 +359,8 @@ theorem simpleTransfer_degreeMap_algEquiv (ha : IsIntegral F a) (hb : IsIntegral
       (degreeMap (σ : F⟮a⟯ →+* F⟮b⟯) n x) =
       degreeMap (τ : (F[X] ⧸ Ideal.span {minpoly F a}) →+* (F[X] ⧸ Ideal.span {minpoly F b})) n
         (degreeMap (ψa.symm : F⟮a⟯ →+* (F[X] ⧸ Ideal.span {minpoly F a})) n x) := by
-    apply Subtype.ext
-    rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, coe_degreeMap, map_map, map_map]
+    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply (degreeMap _ n), ← degreeMap_comp,
+      ← degreeMap_comp]
     congr 2
     ext y
     simp [τ]
@@ -452,13 +368,11 @@ theorem simpleTransfer_degreeMap_algEquiv (ha : IsIntegral F a) (hb : IsIntegral
   refine (congrArg (ratFuncPlaceTransfer F n (minpolyPlace hb)) hx).trans ?_
   clear_value τ
   -- The minimal polynomials of `a` and `b` split over `F⟮a⟯`, which is normal.
-  have hσb : minpoly F (σ.symm (IntermediateField.AdjoinSimple.gen F b)) = minpoly F b := by
-    rw [minpoly.algEquiv_eq, IntermediateField.minpoly_gen]
   have h₁ : ((minpoly F a).map (algebraMap F F⟮a⟯)).Splits := by
     rw [← IntermediateField.minpoly_gen]
     exact Normal.splits inferInstance _
   have h₂ : ((minpoly F b).map (algebraMap F F⟮a⟯)).Splits := by
-    rw [← hσb]
+    rw [← minpoly_algEquiv_symm_gen σ]
     exact Normal.splits inferInstance _
   exact ratFuncPlaceTransfer_degreeMap_algEquiv_of_splits (L := F⟮a⟯)
     (π₁ := minpolyPlace ha) (π₂ := minpolyPlace hb)
