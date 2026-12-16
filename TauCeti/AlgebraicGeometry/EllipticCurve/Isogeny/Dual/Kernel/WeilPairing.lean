@@ -141,32 +141,6 @@ theorem kerWeilPairing_nondegenerate_left
       (hP (φ.torsionToDualKer R)))
   exact φ.kerToTorsion_injective (h.trans (map_zero φ.kerToTorsion).symm)
 
-/-- The isogeny Weil pairing is nondegenerate in its second argument. -/
-theorem kerWeilPairing_nondegenerate_right
-    {Q : (Hom.ofIsogeny φ.dual).pointMapHom.ker}
-    (hQ : ∀ P, φ.kerWeilPairing hd P Q = 0) : Q = 0 := by
-  have := (φ.isSeparable_dual_and_self_iff.mpr hd).2
-  obtain ⟨R, rfl⟩ := φ.torsionToDualKer_surjective Q
-  -- `AddSubgroup.torsionBy` is the underlying subgroup of `Submodule.torsionBy ℤ`,
-  -- so the torsion action and the Weil pairing use the same subtype of points.
-  let T := (Hom.ofIsogeny φ).torsionLinearMap φ.degree R
-  have hT_coe : (T : W₂.Point) = (Hom.ofIsogeny φ).pointMap R :=
-    Hom.torsionLinearMap_apply _ φ.degree R
-  have hT : T = 0 := weilPairing_nondegenerate W₂ φ.degree hd fun S ↦ by
-    let P : (Hom.ofIsogeny φ).pointMapHom.ker :=
-      ⟨(Hom.ofIsogeny φ.dual).pointMap S, φ.dual_pointMap_mem_ker_pointMapHom S⟩
-    have h := φ.weilPairing_eq_weilPairing_dual φ.degree hd
-      (S := R) (T := S) (S' := T)
-      (T' := φ.kerToTorsion P) hT_coe.symm (by
-        -- The underlying point of `P` is the dual image by its local definition.
-        rw [coe_kerToTorsion])
-    have hz : weilPairing W₁ φ.degree hd (φ.kerToTorsion P) R = 0 :=
-      (φ.kerWeilPairing_torsionToDualKer hd P R).symm.trans (hQ P)
-    rw [← neg_weilPairing W₁, hz, neg_zero] at h
-    exact h
-  apply Subtype.ext
-  simp only [coe_torsionToDualKer, ← hT_coe, hT, AddSubgroup.coe_zero]
-
 /-! ### Characters of the dual kernel -/
 
 /-- Pairing in the first argument identifies the kernel with all `μ_n`-valued characters
@@ -240,5 +214,14 @@ theorem kerWeilPairing_dual (P : (Hom.ofIsogeny φ).pointMapHom.ker)
     φ.weilPairing_eq_weilPairing_dual φ.degree hd (S := R) (T' := φ.kerToTorsion P)
       hT.symm (hS.trans (φ.coe_kerToTorsion P).symm),
     kerWeilPairing_torsionToDualKer, ← neg_weilPairing W₁, toMul_neg, Subgroup.coe_inv]
+
+/-- The isogeny Weil pairing is nondegenerate in its second argument. -/
+theorem kerWeilPairing_nondegenerate_right
+    {Q : (Hom.ofIsogeny φ.dual).pointMapHom.ker}
+    (hQ : ∀ P, φ.kerWeilPairing hd P Q = 0) : Q = 0 := by
+  refine φ.dual.kerWeilPairing_nondegenerate_left (by rwa [degree_dual]) fun P ↦ ?_
+  have h := φ.kerWeilPairing_dual hd ⟨P.val, by simpa only [dual_dual] using P.property⟩ Q
+  rw [hQ, toMul_zero, Subgroup.coe_one, inv_one] at h
+  exact Additive.toMul.injective (Subtype.ext h)
 
 end TauCeti.Isogeny
