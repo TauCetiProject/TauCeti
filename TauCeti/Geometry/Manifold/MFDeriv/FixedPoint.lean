@@ -128,6 +128,8 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
 
 ## Main results
 
+* `TauCeti.isNondegenerateFixedPt_iff_not_hasEigenvalue_one`: the eigenvalue test at a
+  differentiable fixed point, without a finite-dimensionality assumption.
 * `Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj`: nondegeneracy is invariant under
   conjugation by a diffeomorphism.
 * `PartialDiffeomorph.isNondegenerateFixedPt_of_eventuallyEq_symm_comp`: nondegeneracy of a map
@@ -240,6 +242,21 @@ theorem isNondegenerateFixedPt_iff :
       IsFixedPt f x ∧ MDifferentiableAt I I f x ∧
         ∀ v : TangentSpace I x, mfderiv I I f x v = v → v = 0 :=
   Iff.rfl
+
+/-- A differentiable fixed point is nondegenerate exactly when the differential
+has no eigenvalue `1`. The two tangent spaces at `x` and `f x` are both modelled on `E`,
+so the differential can be read as an endomorphism of the tangent space at `x`. -/
+theorem isNondegenerateFixedPt_iff_not_hasEigenvalue_one (hx : IsFixedPt f x)
+    (hf : MDifferentiableAt I I f x) :
+    IsNondegenerateFixedPt I f x ↔
+      ¬Module.End.HasEigenvalue (mfderiv I I f x).toLinearMap 1 := by
+  simp only [isNondegenerateFixedPt_iff, hx, hf, true_and]
+  -- The differential targets the tangent space at `f x`. Both tangent spaces unfold to `E`,
+  -- but the eigenspace simp lemmas need an endomorphism with matching base points.
+  let D : TangentSpace I x →L[𝕜] TangentSpace I x := mfderiv I I f x
+  change (∀ v, D v = v → v = 0) ↔ ¬Module.End.HasEigenvalue D.toLinearMap 1
+  simp only [Module.End.hasEigenvalue_iff, not_ne_iff, Submodule.eq_bot_iff,
+    Module.End.mem_eigenspace_iff, one_smul, ContinuousLinearMap.coe_coe]
 
 namespace IsNondegenerateFixedPt
 
