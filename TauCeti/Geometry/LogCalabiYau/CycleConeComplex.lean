@@ -16,6 +16,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Order
+import TauCeti.Data.ZMod.Basic
 
 /-!
 # The cone complex of a cycle and its integral affine charts
@@ -235,8 +236,7 @@ theorem openStar_inter_succ (hn : 3 ≤ n) (i : ZMod n) :
       · simp only [add_sub_cancel_right] at h
         exact absurd (CycleConePoint.interior.inj h).1 (pred_ne_self i)
       · have : Fact (2 < n) := ⟨hn⟩
-        exact False.elim (ZMod.neg_one_ne_one (add_left_cancel (a := i)
-          (by simpa only [sub_eq_add_neg] using (CycleConePoint.interior.inj h).1)))
+        exact absurd (CycleConePoint.interior.inj h).1 (ZMod.sub_one_ne_add_one i)
     · exact ⟨a, b, rfl⟩
   · exact fun hp => ⟨openCone_subset_openStar i hp, openCone_subset_openStar_succ i hp⟩
 
@@ -327,8 +327,8 @@ section Charts
 `d`, as a total function on `Σ(D)`: it is linear on each of the two cones `σ_{i-1,i}` and
 `σ_{i,i+1}` of the closed star `chartDomain i`, with `v_{i-1} ↦ (1, 0)`, `v_i ↦ (0, 1)` and
 `v_{i+1} ↦ (-1, -d_i)`, and it is `0` off that star. These prescriptions are compatible only when
-the rays `ρ_{i-1}`, `ρ_i`, `ρ_{i+1}` are distinct. Evaluation on `ρ_i`, `ρ_{i+1}` and
-`σ_{i,i+1}` uses the cycle-length bound `n ≥ 3`. -/
+the rays `ρ_{i-1}`, `ρ_i`, `ρ_{i+1}` are distinct. Evaluation on `ρ_i` and the open cone of index
+`i` uses `n > 1`, while evaluation on `ρ_{i+1}` and the closed cone `σ_{i,i+1}` uses `n ≥ 3`. -/
 noncomputable def chart {n : ℕ} {R : Type*} [CommRing R] [LT R]
     (d : ZMod n → ℤ) (i : ZMod n) : CycleConePoint n R → (Fin 2 → R)
   | .origin => 0
@@ -349,6 +349,12 @@ def chartImage {n : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
     (d : ZMod n → ℤ) (i : ZMod n) : Set (Fin 2 → R) :=
   {v | (d i : R) * min 0 (v 0) < v 1}
 
+/-- Membership in the chart image `chartImage d i`. -/
+@[simp] theorem mem_chartImage_iff {n : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
+    {d : ZMod n → ℤ} {i : ZMod n} {v : Fin 2 → R} :
+    v ∈ chartImage d i ↔ (d i : R) * min 0 (v 0) < v 1 :=
+  Iff.rfl
+
 section ChartEval
 
 variable {n : ℕ} {R : Type*} [CommRing R] [LT R]
@@ -357,26 +363,24 @@ variable {n : ℕ} {R : Type*} [CommRing R] [LT R]
 @[simp] theorem chart_ray_pred (d : ZMod n → ℤ) (i : ZMod n) (r : {x : R // 0 < x}) :
     chart d i (.ray (i - 1) r) = ![r.val, 0] := by simp [chart]
 
-@[simp] theorem chart_ray_self (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
+@[simp] theorem chart_ray_self (hn : 1 < n) (d : ZMod n → ℤ) (i : ZMod n)
     (r : {x : R // 0 < x}) : chart d i (.ray i r) = ![0, r.val] := by
-  have : Fact (1 < n) := ⟨by omega⟩
+  have : Fact (1 < n) := ⟨hn⟩
   simp [chart, (pred_ne_self i).symm]
 
 @[simp] theorem chart_ray_succ (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
     (r : {x : R // 0 < x}) : chart d i (.ray (i + 1) r) = ![-r.val, -(d i : R) * r.val] := by
   have : Fact (1 < n) := ⟨by omega⟩
   have : Fact (2 < n) := ⟨hn⟩
-  have hne : i + 1 ≠ i - 1 := fun h =>
-    ZMod.neg_one_ne_one (add_left_cancel (a := i) (by simpa only [sub_eq_add_neg] using h.symm))
-  simp [chart, hne, succ_ne_self i]
+  simp [chart, (ZMod.sub_one_ne_add_one i).symm, succ_ne_self i]
 
 @[simp] theorem chart_interior_pred (d : ZMod n → ℤ) (i : ZMod n) (a b : {x : R // 0 < x}) :
     chart d i (.interior (i - 1) a b) = ![a.val, b.val] := by simp [chart]
 
-@[simp] theorem chart_interior_self (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
+@[simp] theorem chart_interior_self (hn : 1 < n) (d : ZMod n → ℤ) (i : ZMod n)
     (a b : {x : R // 0 < x}) :
     chart d i (.interior i a b) = ![-b.val, a.val - (d i : R) * b.val] := by
-  have : Fact (1 < n) := ⟨by omega⟩
+  have : Fact (1 < n) := ⟨hn⟩
   simp [chart, (pred_ne_self i).symm]
 
 end ChartEval
@@ -387,7 +391,7 @@ variable {n : ℕ} {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing
 
 omit [IsStrictOrderedRing R] in
 /-- Value of `chart d i` on the preceding cone `cone (i - 1)`. -/
-theorem chart_coneMk_pred (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) {a b : R}
+theorem chart_coneMk_pred (hn : 1 < n) (d : ZMod n → ℤ) (i : ZMod n) {a b : R}
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
     chart d i (coneMk (i - 1) a b ha hb) = ![a, b] := by
   refine coneMk_cases (i - 1) ha hb (P := fun a b p => chart d i p = ![a, b]) ?_ ?_ ?_ ?_
@@ -398,7 +402,7 @@ theorem chart_coneMk_pred (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) {a b 
 
 omit [IsStrictOrderedRing R] in
 /-- Value of `chart d (i + 1)` on `cone i`. -/
-theorem chart_succ_coneMk (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) {a b : R}
+theorem chart_succ_coneMk (hn : 1 < n) (d : ZMod n → ℤ) (i : ZMod n) {a b : R}
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
     chart d (i + 1) (coneMk i a b ha hb) = ![a, b] := by
   simpa only [add_sub_cancel_right] using chart_coneMk_pred hn d (i + 1) ha hb
@@ -411,16 +415,16 @@ theorem chart_coneMk_self (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) {a b 
   refine coneMk_cases i ha hb (P := fun a b p => chart d i p = ![-b, a - (d i : R) * b])
     ?_ ?_ ?_ ?_
   · ext t; fin_cases t <;> simp
-  · intro a; simp [chart_ray_self hn]
+  · intro a; simp [chart_ray_self (n := n) (by omega)]
   · intro b; simp [chart_ray_succ hn]
-  · intro a b; simp [chart_interior_self hn]
+  · intro a b; simp [chart_interior_self (n := n) (by omega)]
 
 /-- The wall relation `v_{i-1} + v_{i+1} = -d_i v_i` in the chart `chart d i`. -/
 theorem chart_ray_add_chart_ray (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
     chart d i (ray (i - 1) ⟨1, one_pos⟩ : CycleConePoint n R) +
         chart d i (ray (i + 1) ⟨1, one_pos⟩ : CycleConePoint n R) =
       (-(d i : R)) • chart d i (ray i ⟨1, one_pos⟩ : CycleConePoint n R) := by
-  rw [chart_ray_pred, chart_ray_succ hn, chart_ray_self hn]
+  rw [chart_ray_pred, chart_ray_succ hn, chart_ray_self (by omega)]
   ext t; fin_cases t <;> simp
 
 omit [IsStrictOrderedRing R] in
@@ -430,7 +434,7 @@ theorem transitionMatrix_mulVec_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : Z
     ((transitionMatrix (d i) : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ chart d i p =
       chart d (i + 1) p := by
   rcases hp with ⟨a, b, ha, hb, rfl⟩
-  rw [chart_coneMk_self hn d i ha hb, chart_succ_coneMk hn d i ha hb]
+  rw [chart_coneMk_self hn d i ha hb, chart_succ_coneMk (by omega) d i ha hb]
   ext t; fin_cases t <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 omit [IsStrictOrderedRing R] in
@@ -476,7 +480,7 @@ theorem injOn_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
       (heq : chart d i (coneMk (i - 1) a₁ b₁ ha₁ hb₁) =
         chart d i (coneMk i a₂ b₂ ha₂ hb₂)) :
       coneMk (i - 1) a₁ b₁ ha₁ hb₁ = coneMk i a₂ b₂ ha₂ hb₂ := by
-    rw [chart_coneMk_pred hn d i ha₁ hb₁, chart_coneMk_self hn d i ha₂ hb₂] at heq
+    rw [chart_coneMk_pred (by omega) d i ha₁ hb₁, chart_coneMk_self hn d i ha₂ hb₂] at heq
     have h0 : a₁ = -b₂ := by simpa using congrFun heq 0
     have ha1 : a₁ = 0 := by linarith
     have hb2 : b₂ = 0 := by linarith
@@ -486,7 +490,8 @@ theorem injOn_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
   intro p hp q hq heq
   rcases hp with ⟨a₁, b₁, ha₁, hb₁, rfl⟩ | ⟨a₁, b₁, ha₁, hb₁, rfl⟩ <;>
     rcases hq with ⟨a₂, b₂, ha₂, hb₂, rfl⟩ | ⟨a₂, b₂, ha₂, hb₂, rfl⟩
-  · rw [chart_coneMk_pred hn d i ha₁ hb₁, chart_coneMk_pred hn d i ha₂ hb₂] at heq
+  · rw [chart_coneMk_pred (by omega) d i ha₁ hb₁,
+      chart_coneMk_pred (by omega) d i ha₂ hb₂] at heq
     have ha : a₁ = a₂ := by simpa using congrFun heq 0
     have hb : b₁ = b₂ := by simpa using congrFun heq 1
     subst ha hb; rfl
@@ -500,14 +505,14 @@ theorem injOn_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
     subst ha; rfl
 
 /-- `chart d i` maps `openStar i` into `chartImage d i`. -/
-theorem chart_mem_chartImage (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
+theorem chart_mem_chartImage (hn : 1 < n) (d : ZMod n → ℤ) (i : ZMod n)
     {p : CycleConePoint n R} (hp : p ∈ openStar i) :
     chart d i p ∈ chartImage d i := by
   rcases hp with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩
-  · simp [chartImage, chart_ray_self hn, r.property]
-  · simp [chartImage, min_eq_left a.property.le, b.property]
-  · simp only [chartImage, chart_interior_self hn, Set.mem_ofPred_eq,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  · simp [chart_ray_self hn, r.property]
+  · simp [min_eq_left a.property.le, b.property]
+  · simp only [mem_chartImage_iff, chart_interior_self hn, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one]
     rw [min_eq_right (neg_nonpos.mpr b.property.le)]
     linarith [a.property]
 
@@ -526,16 +531,16 @@ private noncomputable def chartInv {n : ℕ} {R : Type*} [CommRing R] [LinearOrd
     CycleConePoint n R :=
   if hpos : 0 < v.val 0 then
     have h1 : 0 < v.val 1 := by
-      simpa [chartImage, min_eq_left hpos.le] using v.property
+      simpa [min_eq_left hpos.le] using mem_chartImage_iff.mp v.property
     .interior (i - 1) ⟨v.val 0, hpos⟩ ⟨v.val 1, h1⟩
   else if hz : v.val 0 = 0 then
-    have h1 : 0 < v.val 1 := by simpa [chartImage, hz] using v.property
+    have h1 : 0 < v.val 1 := by simpa [hz] using mem_chartImage_iff.mp v.property
     .ray i ⟨v.val 1, h1⟩
   else
     have hneg : 0 < -v.val 0 := neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hpos) hz)
     have h1 : 0 < v.val 1 - (d i : R) * v.val 0 := by
-      have hv := v.property
-      simp only [chartImage, Set.mem_ofPred_eq, min_eq_right (not_lt.mp hpos)] at hv
+      have hv := mem_chartImage_iff.mp v.property
+      rw [min_eq_right (not_lt.mp hpos)] at hv
       exact sub_pos.mpr hv
     .interior i ⟨v.val 1 - (d i : R) * v.val 0, h1⟩ ⟨-v.val 0, hneg⟩
 
@@ -546,7 +551,7 @@ private lemma chartInv_mem_openStar (d : ZMod n → ℤ) (i : ZMod n) (v : chart
   · exact ray_mem_openStar i _
   · exact openCone_subset_openStar i ⟨_, _, rfl⟩
 
-private lemma chart_chartInv (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
+private lemma chart_chartInv (hn : 1 < n) (d : ZMod n → ℤ) (i : ZMod n)
     (v : chartImage (R := R) d i) : chart d i (chartInv d i v) = v.val := by
   dsimp only [chartInv]; split_ifs with hpos hz
   · ext t; fin_cases t <;> simp
@@ -555,9 +560,9 @@ private lemma chart_chartInv (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
 
 private lemma chartInv_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
     {p : CycleConePoint n R} (hp : p ∈ openStar i) :
-    chartInv d i ⟨chart d i p, chart_mem_chartImage hn d i hp⟩ = p :=
+    chartInv d i ⟨chart d i p, chart_mem_chartImage (by omega) d i hp⟩ = p :=
   injOn_chart hn d i (openStar_subset_chartDomain i (chartInv_mem_openStar d i _))
-    (openStar_subset_chartDomain i hp) (chart_chartInv hn d i _)
+    (openStar_subset_chartDomain i hp) (chart_chartInv (by omega) d i _)
 
 private lemma chartInv_eq_ite (d : ZMod n → ℤ) (i : ZMod n) (v : chartImage (R := R) d i) :
     chartInv (R := R) d i v = if 0 ≤ v.val 0 then
@@ -568,15 +573,16 @@ private lemma chartInv_eq_ite (d : ZMod n → ℤ) (i : ZMod n) (v : chartImage 
         (⟨max (v.val 1 - (d i : R) * v.val 0) 0, le_max_right _ _⟩,
          ⟨max (-v.val 0) 0, le_max_right _ _⟩) := by
   rcases lt_trichotomy (v.val 0) 0 with hneg | hz | hpos
-  · have hv := v.property
-    simp only [chartImage, Set.mem_ofPred_eq, min_eq_right hneg.le] at hv
+  · have hv := mem_chartImage_iff.mp v.property
+    rw [min_eq_right hneg.le] at hv
     have h1 : 0 < v.val 1 - (d i : R) * v.val 0 := sub_pos.mpr hv
     have h0 := neg_pos.mpr hneg
     simp [chartInv, hneg.ne, hneg.not_gt, hneg.not_ge, max_eq_left h1.le, max_eq_left h0.le,
       coneMk_pos_pos _ h1 h0]
-  · have h1 : 0 < v.val 1 := by simpa [chartImage, hz] using v.property
+  · have h1 : 0 < v.val 1 := by simpa [hz] using mem_chartImage_iff.mp v.property
     simp [chartInv, hz, max_eq_left h1.le, coneMk_zero_pos _ h1]
-  · have h1 : 0 < v.val 1 := by simpa [chartImage, min_eq_left hpos.le] using v.property
+  · have h1 : 0 < v.val 1 := by
+      simpa [min_eq_left hpos.le] using mem_chartImage_iff.mp v.property
     simp [chartInv, hpos, hpos.le, max_eq_left h1.le, coneMk_pos_pos _ hpos h1]
 
 private lemma continuous_chartInv_val [TopologicalSpace R] [OrderClosedTopology R]
@@ -600,7 +606,7 @@ private lemma continuous_chartInv_val [TopologicalSpace R] [OrderClosedTopology 
   rw [show chartInv (R := R) d i = fun v => if 0 ≤ v.val 0 then f₁ v else f₂ v from
     funext (chartInv_eq_ite d i)]
   refine continuous_if_le continuous_const h0 hf₁.continuousOn hf₂.continuousOn fun v hv => ?_
-  have hp1 : 0 < v.val 1 := by simpa [chartImage, hv.symm] using v.property
+  have hp1 : 0 < v.val 1 := by simpa [hv.symm] using mem_chartImage_iff.mp v.property
   simp only [f₁, f₂, hv.symm, mul_zero, sub_zero, neg_zero, max_self, max_eq_left hp1.le,
     coneMkPair_apply]
   rw [coneMk_zero_pos _ hp1, sub_add_cancel, coneMk_pos_zero _ hp1]
@@ -621,7 +627,7 @@ private lemma preimage_coneMkPair_chart_preimage (hn : 3 ≤ n) (d : ZMod n → 
   have : Fact (1 < n) := ⟨by omega⟩
   split_ifs with hji1 hji
   · subst j
-    simp [pred_ne_self i, chart_coneMk_pred hn d i x.1.property x.2.property]
+    simp [pred_ne_self i, chart_coneMk_pred (by omega) d i x.1.property x.2.property]
   · subst j
     simp [hji1, chart_coneMk_self hn d i x.1.property x.2.property]
   · simp [hji1, hji]
@@ -650,10 +656,10 @@ theorem isOpen_openStar_inter_chart_preimage [TopologicalSpace R] [OrderClosedTo
 noncomputable def chartHomeomorph [TopologicalSpace R] [OrderClosedTopology R] [IsTopologicalRing R]
     (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
     openStar (R := R) i ≃ₜ chartImage (R := R) d i where
-  toFun p := ⟨chart d i p.val, chart_mem_chartImage hn d i p.property⟩
+  toFun p := ⟨chart d i p.val, chart_mem_chartImage (by omega) d i p.property⟩
   invFun v := ⟨chartInv d i v, chartInv_mem_openStar d i v⟩
   left_inv p := Subtype.ext (chartInv_chart hn d i p.property)
-  right_inv v := Subtype.ext (chart_chartInv hn d i v)
+  right_inv v := Subtype.ext (chart_chartInv (by omega) d i v)
   continuous_toFun := by
     rw [continuous_def]; intro U hU
     rcases isOpen_induced_iff.mp hU with ⟨U', hU', rfl⟩
