@@ -915,6 +915,9 @@ private lemma π_comp_cokernelTripleδIsoOfEq_hom {s t w : Set E} (h₁ : s ⊆ 
             subst hs ht; rfl)) ≫
         cokernel.π (oneCellTransportDifference C R hp q) := by
   subst hs ht hw
+  -- After substitution the triple is `preimageSkeletonTriple p C 0` by proof irrelevance.
+  -- Write its connecting map as `skeletonδ` so that `simp` matches the projection with the
+  -- source of `cokernel.mapIso` in `cokernelSkeletonTripleδIso`.
   change cokernel.π (skeletonδ p C R q) ≫ _ = _
   simp [cokernelTripleδIsoOfEq, cokernelSkeletonTripleδIso]
 
