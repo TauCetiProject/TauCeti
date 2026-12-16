@@ -28,6 +28,10 @@ Iterating the avoidance on the generic points of irreducible components covers a
 scheme of dimension below `n` mapping to a projective spectrum by the preimages of `n` such
 basic opens.
 
+In homogeneous coordinates, the singleton case gives a form of positive degree that vanishes
+on the parameters mapping into a closed set and is nonzero at a chosen parameter outside its
+preimage.
+
 No field, finite generation, degree-one generation or nonempty-set hypothesis is required.
 The homogeneous prime-avoidance argument raises two sections to a common degree before adding
 them, so it applies over finite fields as well.
@@ -45,6 +49,8 @@ group orbits in projective and quasi-projective quotients.
   `AlgebraicGeometry.Proj.exists_homogeneous_basicOpen_superset_le`: a positive-degree homogeneous
   basic open around a finite set inside a prescribed open. The singleton case gives
   `AlgebraicGeometry.Proj.isBasis_basicOpen_pos` via Mathlib's `Opens.isBasis_iff_nbhd`.
+* `TauCeti.ProjectiveSpectrum.exists_form_of_coordinates`: a homogeneous form separating one
+  image point from a closed set, expressed in the given coordinates.
 * `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isAffineHom_proj` and
   `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion_proj`: common affine
   neighbourhoods inside prescribed source opens for affine morphisms and immersions into `Proj`.

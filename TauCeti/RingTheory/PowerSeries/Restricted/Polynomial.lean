@@ -12,10 +12,13 @@ public import Mathlib.Order.Filter.TendstoCofinite
 /-!
 # Polynomial intersections on a closed ultrametric disc
 
-Polynomial relations on a tuple of restricted power series specialize to
-polynomial relations on their values. If a form fails at one point, its
-zero set in the parameter space is finite whenever the parameter has finite
-fibres. For injective parameters there is also a Strassmann bound.
+A polynomial in restricted power series that is nonzero at some point has
+only finitely many zeros along a finite-to-one parameter. For an injective
+parameter, Strassmann's theorem bounds the number of zeros by the distinguished
+degree of the substituted series.
+
+Both results use `TauCeti.PowerSeries.IsRestricted.evalAt_aeval` from
+`TauCeti.RingTheory.PowerSeries.EvalAt` to evaluate the substituted series.
 -/
 
 public section

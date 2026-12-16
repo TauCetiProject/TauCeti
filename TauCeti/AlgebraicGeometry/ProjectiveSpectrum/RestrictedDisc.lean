@@ -50,8 +50,8 @@ variable {K L ι X T : Type*} [NormedField K] [IsUltrametricDist K] [NormedField
 variable (hz : ∀ t, ‖z t‖ ≤ c) (hfin : Filter.TendstoCofinite z)
 include hj hF hz hfin
 
-/-- A closed set missing any value of a map in restricted coordinates has
-only finitely many inverse images. No dimension assumption is needed. -/
+/-- A closed set that misses some point of the image has finite preimage `Φ ⁻¹' Z`
+in the parameter space. No dimension assumption is needed. -/
 theorem finite_preimage_of_restricted_coordinates {Z : Set X} (hZ : IsClosed Z)
     (hne : ¬ Set.range Φ ⊆ Z) : (Φ ⁻¹' Z).Finite := by
   obtain ⟨_, ⟨t, rfl⟩, ht⟩ := Set.not_subset.mp hne
@@ -73,7 +73,7 @@ theorem closure_image_eq_of_restricted_coordinates {s : Set T} (hs : s.Infinite)
 /-- The inverse image of a closed set of smaller dimension than the
 closure of the projected image is finite. Taking the identity projection
 recovers the dimension criterion on the original target. -/
-theorem finite_preimage_of_restricted_coordinates_of_dim_lt
+theorem finite_preimage_of_restricted_coordinates_of_topologicalKrullDim_lt
     {Y : Type*} [TopologicalSpace Y] {π : X → Y} (hπ : Continuous π)
     {Z : Set Y} (hZ : IsClosed Z)
     (hd : topologicalKrullDim Z < topologicalKrullDim (closure (Set.range (π ∘ Φ)))) :
