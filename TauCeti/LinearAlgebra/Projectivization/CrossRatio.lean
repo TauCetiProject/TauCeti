@@ -56,6 +56,8 @@ is a junk value.
   carries every `d` other than `b` and `c` to the point with coordinate `crossRatio a b c d`.
 * `Projectivization.crossRatio_eq_crossRatio_iff`: two ordered quadruples of pairwise distinct
   points have the same cross-ratio exactly when an element of `GL(2, K)` carries one to the other.
+* `Projectivization.crossRatio_eq_zero_or_eq_one`: when `a = b`, `a = c`, `b = c` or `c = d`, the
+  cross-ratio is `0` or `1`.
 
 ## References
 
@@ -163,6 +165,15 @@ theorem crossRatio_ne_zero_of_injective {s : Fin 4 → ℙ K (Fin 2 → K)} (hs 
   rw [crossRatio_def]
   exact inv_ne_zero (OnePoint.crossRatioSphere_ne_zero_of_injective
     (s := (OnePoint.equivProjectivization K).symm ∘ s) ((Equiv.injective _).comp hs))
+
+/-- When `a = b`, `a = c`, `b = c` or `c = d`, the cross-ratio is `0` or `1`. -/
+theorem crossRatio_eq_zero_or_eq_one {a b c d : ℙ K (Fin 2 → K)}
+    (h : a = b ∨ a = c ∨ b = c ∨ c = d) : crossRatio a b c d = 0 ∨ crossRatio a b c d = 1 := by
+  classical
+  rw [crossRatio_def, inv_eq_zero, inv_eq_one, OnePoint.crossRatioSphere_eq_zero_iff,
+    OnePoint.crossRatioSphere_eq_one_iff]
+  simp only [ne_eq, EmbeddingLike.apply_eq_iff_eq]
+  tauto
 
 /-- The cross-ratio of four pairwise distinct points is neither `0` nor `1`. -/
 theorem crossRatio_mem_compl (s : Fin 4 ↪ ℙ K (Fin 2 → K)) :

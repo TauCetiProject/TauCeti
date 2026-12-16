@@ -49,7 +49,8 @@ from `TauCeti.Analysis.Complex.Laurent.Series`, this file proves:
 * `TauCeti.circleLaurentCoeff_inv_sub_of_lt_norm`: the Laurent coefficients of a simple pole
   `(a - z)⁻¹` on a circle about `c` of radius `ρ` with `0 < ρ < ‖a - c‖`.
 * `TauCeti.hasLaurentSeriesOnAnnulus_of_differentiable_off_countable`,
-  `DifferentiableOn.hasLaurentSeriesOnAnnulus`, and
+  `DifferentiableOn.hasLaurentSeriesOnAnnulus`,
+  `DifferentiableOn.hasLaurentSeriesOnAnnulus_compl_singleton`, and
   `TauCeti.differentiableOn_iff_exists_hasLaurentSeriesOnAnnulus`: Laurent's theorem on concentric
   open annuli.
 * `TauCeti.HasLaurentSeriesOnAnnulus.exists_analyticAt_eventuallyEq_iff` and
@@ -397,6 +398,16 @@ theorem _root_.DifferentiableOn.hasLaurentSeriesOnAnnulus
   have hopen : IsOpen (eball c R \ closedBall c r) := isOpen_eball.sdiff isClosed_closedBall
   exact hasLaurentSeriesOnAnnulus_of_differentiable_off_countable hr hrρ hρR countable_empty
     hf.continuousOn fun z hz => (hf z hz.1).differentiableAt (hopen.mem_nhds hz.1)
+
+/-- **Laurent's theorem on the punctured plane `{c}ᶜ`.** Every function `f : ℂ → E` into a complex
+Banach space that is complex-differentiable on `{c}ᶜ` expands in a globally convergent Laurent
+series on `{c}ᶜ` with coefficients `circleLaurentCoeff f c ρ` for any positive radius `ρ`. -/
+theorem _root_.DifferentiableOn.hasLaurentSeriesOnAnnulus_compl_singleton
+    {f : ℂ → E} {c : ℂ} {ρ : ℝ} (hf : DifferentiableOn ℂ f {c}ᶜ) (hρ : 0 < ρ) :
+    HasLaurentSeriesOnAnnulus f (circleLaurentCoeff f c ρ) c 0 ⊤ := by
+  have hdiff : DifferentiableOn ℂ f (eball c ⊤ \ closedBall c 0) := by
+    rwa [eball_top, closedBall_zero, ← compl_eq_univ_sdiff]
+  exact hdiff.hasLaurentSeriesOnAnnulus le_rfl hρ ENNReal.ofReal_lt_top
 
 /-- For a complete target space `E`, complex differentiability on a nonempty open concentric annulus
 is equivalent to admitting a convergent Laurent series on that annulus. -/

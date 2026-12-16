@@ -70,12 +70,13 @@ theorem IsAlgClosed.of_forall_isPrime_zeroLocus_nonempty {K : Type*} [Field K] (
   have := (AdjoinRoot.powerBasis' hmon).finite
   let i : σ := Classical.arbitrary σ
   let φ : MvPolynomial σ K →ₐ[K] AdjoinRoot p := aeval fun _ ↦ AdjoinRoot.root p
-  have : Module.Finite K (MvPolynomial σ K ⧸ RingHom.ker φ) :=
+  let φ' : MvPolynomial σ K →+* AdjoinRoot p := φ
+  have : Module.Finite K (MvPolynomial σ K ⧸ RingHom.ker φ') :=
     .of_injective (Ideal.kerLiftAlg φ).toLinearMap (Ideal.kerLiftAlg_injective φ)
-  obtain ⟨a, ha⟩ := h (RingHom.ker φ) (RingHom.ker_isPrime φ)
+  obtain ⟨a, ha⟩ := h (RingHom.ker φ') (RingHom.ker_isPrime φ')
   -- `p (X i)` lies in the kernel, so it vanishes at the point `a`, and `a i` is a root of `p`.
-  have hp : Polynomial.aeval (X i) p ∈ RingHom.ker φ := by
-    rw [RingHom.mem_ker, ← Polynomial.aeval_algHom_apply]
+  have hp : Polynomial.aeval (X i) p ∈ RingHom.ker φ' := by
+    rw [RingHom.mem_ker, RingHom.coe_coe, ← Polynomial.aeval_algHom_apply]
     simp [φ]
   have hroot := mem_zeroLocus_iff.mp ha _ hp
   rw [← Polynomial.aeval_algHom_apply, aeval_X] at hroot

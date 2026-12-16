@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Analysis.Convex.Function.Along

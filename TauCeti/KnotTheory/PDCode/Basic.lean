@@ -168,6 +168,38 @@ def slotSmoothing (b : Bool) : Equiv.Perm (Fin 4) :=
 @[simp] theorem slotSmoothing_false :
     slotSmoothing false = Equiv.swap 0 3 * Equiv.swap 1 2 := (rfl)
 
+/-- The `true` smoothing joins slot `0` to slot `1`. -/
+theorem slotSmoothing_true_zero : slotSmoothing true 0 = 1 := by
+  rw [slotSmoothing_true]; decide
+
+/-- The `true` smoothing joins slot `1` to slot `0`. -/
+theorem slotSmoothing_true_one : slotSmoothing true 1 = 0 := by
+  rw [slotSmoothing_true]; decide
+
+/-- The `true` smoothing joins slot `2` to slot `3`. -/
+theorem slotSmoothing_true_two : slotSmoothing true 2 = 3 := by
+  rw [slotSmoothing_true]; decide
+
+/-- The `true` smoothing joins slot `3` to slot `2`. -/
+theorem slotSmoothing_true_three : slotSmoothing true 3 = 2 := by
+  rw [slotSmoothing_true]; decide
+
+/-- The `false` smoothing joins slot `0` to slot `3`. -/
+theorem slotSmoothing_false_zero : slotSmoothing false 0 = 3 := by
+  rw [slotSmoothing_false]; decide
+
+/-- The `false` smoothing joins slot `1` to slot `2`. -/
+theorem slotSmoothing_false_one : slotSmoothing false 1 = 2 := by
+  rw [slotSmoothing_false]; decide
+
+/-- The `false` smoothing joins slot `2` to slot `1`. -/
+theorem slotSmoothing_false_two : slotSmoothing false 2 = 1 := by
+  rw [slotSmoothing_false]; decide
+
+/-- The `false` smoothing joins slot `3` to slot `0`. -/
+theorem slotSmoothing_false_three : slotSmoothing false 3 = 0 := by
+  rw [slotSmoothing_false]; decide
+
 -- Simp uses `IsPerfectMatching.apply_apply` and the matching fact below.
 /-- A local smoothing is an involution of the four slots. -/
 theorem slotSmoothing_apply_apply (b : Bool) (slot : Fin 4) :
@@ -468,6 +500,41 @@ variable (D : PDCode n) (p q : Fin (4 * n))
 
 /-- Reconnecting arcs of the code reconnects its perfect matching of half-edges. -/
 @[simp] theorem reconnect_edgePair : (D.reconnect p q).edgePair = D.edgePair.reconnect p q := (rfl)
+
+section
+
+variable {p q}
+
+/-- In the code reconnected at the distinct half-edges `p` and `q`, the half-edge `p` is joined to
+`q`. -/
+theorem reconnect_edgePair_val_self (h : q ≠ p) : (D.reconnect p q).edgePair.val p = q := by
+  rw [reconnect_edgePair, PerfectMatching.reconnect_val_self h]
+
+/-- In the code reconnected at the distinct half-edges `p` and `q`, the other end of the old arc
+at `p` is joined to the other end of the old arc at `q`. -/
+theorem reconnect_edgePair_val_edgePair_val_self (h : q ≠ p) :
+    (D.reconnect p q).edgePair.val (D.edgePair.val p) = D.edgePair.val q := by
+  rw [reconnect_edgePair, PerfectMatching.reconnect_val_val_self h]
+
+/-- In the code reconnected at the distinct half-edges `p` and `q`, the other end of the old arc
+at `q` is joined to the other end of the old arc at `p`. -/
+theorem reconnect_edgePair_val_edgePair_val_right (h : q ≠ p) :
+    (D.reconnect p q).edgePair.val (D.edgePair.val q) = D.edgePair.val p := by
+  rw [reconnect_edgePair, PerfectMatching.reconnect_val_val_right h]
+
+/-- In the reconnected code, a half-edge off the two reconnected arcs keeps its old partner. -/
+theorem reconnect_edgePair_val_of_ne {x : Fin (4 * n)} (hxp : x ≠ p) (hxq : x ≠ q)
+    (hxp' : x ≠ D.edgePair.val p) (hxq' : x ≠ D.edgePair.val q) :
+    (D.reconnect p q).edgePair.val x = D.edgePair.val x := by
+  rw [reconnect_edgePair, PerfectMatching.reconnect_val_of_ne hxp hxq hxp' hxq']
+
+/-- Reconnecting `p` with the other end of the arc at `q` joins `q` to the other end of the arc
+at `p`. -/
+theorem reconnect_edgePair_val_edgePair_val_of_ne (h : q ≠ D.edgePair.val p) :
+    (D.reconnect p (D.edgePair.val q)).edgePair.val q = D.edgePair.val p := by
+  rw [reconnect_edgePair, PerfectMatching.reconnect_val_val_of_ne h]
+
+end
 
 /-- Reconnecting the two ends of one arc leaves the code unchanged. -/
 @[simp] theorem reconnect_partner : D.reconnect p (D.edgePair.val p) = D := by

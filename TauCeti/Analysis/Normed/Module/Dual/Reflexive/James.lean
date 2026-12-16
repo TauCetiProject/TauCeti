@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Helly
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
@@ -50,6 +51,34 @@ section Seminormed
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
+/-- A bidual point outside the canonical image of a complete space takes a fixed positive
+value on unit-ball functionals annihilating any prescribed finite family of vectors. -/
+theorem exists_pos_forall_finset_exists_dual_of_notMem_range_inclusionInDoubleDual
+    [CompleteSpace E] {φ : StrongDual 𝕜 (StrongDual 𝕜 E)}
+    (hφ : φ ∉ range (inclusionInDoubleDual 𝕜 E)) :
+    ∃ d : ℝ, 0 < d ∧ ∀ s : Finset E, ∃ f : StrongDual 𝕜 E,
+      ‖f‖ ≤ 1 ∧ φ f = (d : 𝕜) ∧ ∀ x ∈ s, f x = 0 := by
+  let J := inclusionInDoubleDual 𝕜 E
+  let R := LinearMap.range J.toLinearMap
+  have hR : IsClosed (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) := by
+    rw [LinearMap.coe_range]
+    exact isClosed_range_inclusionInDoubleDual 𝕜 E
+  have hd := (hR.notMem_iff_infDist_pos R.nonempty).mp hφ
+  obtain ⟨Φ, hΦR, hΦ, hΦφ⟩ := Submodule.exists_dual_eq_infDist (𝕜 := 𝕜) R φ
+  refine ⟨infDist φ (R : Set _) / 2, half_pos hd, fun s ↦ ?_⟩
+  -- Helly interpolation in the dual keeps the annihilation conditions exact.
+  let t : Set (StrongDual 𝕜 (StrongDual 𝕜 E)) := insert φ (J '' (s : Set E))
+  have : Finite t := ((s.finite_toSet.image J).insert φ).to_subtype
+  obtain ⟨g, hg, ht⟩ := Φ.exists_norm_lt_and_forall_apply_eq ((↑) : t → _) one_pos
+  refine ⟨(2 : 𝕜)⁻¹ • g, ?_, ?_, fun x hx ↦ ?_⟩
+  · rw [norm_smul, norm_inv, RCLike.norm_ofNat]
+    linarith
+  · have heq : φ g = Φ φ := ht ⟨φ, mem_insert _ _⟩
+    simp [map_smul, smul_eq_mul, heq, hΦφ, div_eq_inv_mul, map_ofNat]
+  · have heq : J x g = Φ (J x) := ht ⟨J x, mem_insert_of_mem _ (mem_image_of_mem J hx)⟩
+    have hz : g x = 0 := by simpa [J, dual_def] using heq.trans (hΦR (J x) ⟨x, rfl⟩)
+    simp [hz]
+
 /-- A nonreflexive Banach space admits an exact triangular array of evaluations,
 with vectors and functionals in their closed unit balls and a fixed positive entry. -/
 theorem exists_seq_dual_triangular_of_not_surjective_inclusionInDoubleDual [CompleteSpace E]
@@ -59,61 +88,25 @@ theorem exists_seq_dual_triangular_of_not_surjective_inclusionInDoubleDual [Comp
       (∀ i j, i ≤ j → f i (x j) = (θ : 𝕜)) ∧
       (∀ i j, j < i → f i (x j) = 0) := by
   classical
-  -- Completeness makes the canonical range closed, so Hahn–Banach detects
-  -- a bidual vector at a strictly positive distance from it.
   obtain ⟨φ, hφ⟩ := not_forall.mp hE
-  let J := inclusionInDoubleDual 𝕜 E
-  let R := LinearMap.range J.toLinearMap
-  have hR : IsClosed (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) :=
-    (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed
-  have hd : 0 < infDist φ (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) :=
-    (hR.notMem_iff_infDist_pos R.nonempty).1 hφ
-  obtain ⟨Φ, hΦR, hΦnorm, hΦφ⟩ := Submodule.exists_dual_eq_infDist (𝕜 := 𝕜) R φ
-  let d := infDist φ (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) / 2
+  obtain ⟨d, hd, sep⟩ :=
+    exists_pos_forall_finset_exists_dual_of_notMem_range_inclusionInDoubleDual (φ := φ) hφ
   let C := ‖φ‖ + 1
   have hC : 0 < C := by positivity
-  have hd' : 0 < d := by positivity
-  -- One interpolation step works for arbitrary finite histories: no inductive
-  -- compatibility assumptions need to be carried by the recursion.
-  have step (n : ℕ) (p : Fin n → E × StrongDual 𝕜 E) :
-      ∃ q : E × StrongDual 𝕜 E,
-        ‖q.1‖ < C ∧ ‖q.2‖ ≤ 1 ∧ φ q.2 = (d : 𝕜) ∧
-        q.2 q.1 = (d : 𝕜) ∧
-        (∀ i, q.2 (p i).1 = 0) ∧ (∀ i, (p i).2 q.1 = φ (p i).2) := by
-    let tests : Option (Fin n) → StrongDual 𝕜 (StrongDual 𝕜 E) :=
-      fun i ↦ i.elim φ (fun j ↦ J (p j).1)
-    obtain ⟨g, hg, htests⟩ := Φ.exists_norm_lt_and_forall_apply_eq tests (by norm_num : (0 : ℝ) < 1)
-    let f : StrongDual 𝕜 E := (2 : 𝕜)⁻¹ • g
-    have hfn : ‖f‖ ≤ 1 := by
-      simp only [f, norm_smul, norm_inv, RCLike.norm_ofNat]
-      linarith
-    have hfg : φ f = (d : 𝕜) := by
-      have ht := htests none
-      simp only [tests, Option.elim_none] at ht
-      simp only [f, map_smul, smul_eq_mul, ht, hΦφ, d]
-      push_cast
-      ring
-    have hfx (i : Fin n) : f (p i).1 = 0 := by
-      have ht := htests (some i)
-      simp only [tests, Option.elim_some] at ht
-      have hz : Φ (J (p i).1) = 0 := hΦR _ ⟨(p i).1, rfl⟩
-      rw [hz] at ht
-      simpa [f, dual_def, J] using congrArg (fun z : 𝕜 ↦ (2 : 𝕜)⁻¹ * z) ht
-    let fs : Option (Fin n) → StrongDual 𝕜 E := fun i ↦ i.elim f (fun j ↦ (p j).2)
-    obtain ⟨x, hx, hfs⟩ := φ.exists_norm_lt_and_forall_apply_eq fs (by norm_num : (0 : ℝ) < 1)
-    refine ⟨(x, f), hx, hfn, hfg, ?_, hfx, ?_⟩
-    · simpa only [fs, Option.elim_none, hfg] using hfs none
-    · intro i
-      exact hfs (some i)
+  let P (p : E × StrongDual 𝕜 E) :=
+    ‖p.1‖ < C ∧ ‖p.2‖ ≤ 1 ∧ φ p.2 = (d : 𝕜) ∧ p.2 p.1 = (d : 𝕜)
+  let r (p q : E × StrongDual 𝕜 E) := p.2 q.1 = (d : 𝕜) ∧ q.2 p.1 = 0
+  have step (s : Finset (E × StrongDual 𝕜 E)) (hs : ∀ p ∈ s, P p) :
+      ∃ q, P q ∧ ∀ p ∈ s, r p q := by
+    obtain ⟨f, hf, hfφ, hf0⟩ := sep (s.image Prod.fst)
+    let fs : Option s → StrongDual 𝕜 E := fun i ↦ i.elim f (fun p ↦ p.val.2)
+    obtain ⟨x, hx, hfs⟩ := φ.exists_norm_lt_and_forall_apply_eq fs one_pos
+    refine ⟨(x, f), ⟨hx, hf, hfφ, (hfs none).trans hfφ⟩, fun p hp ↦ ?_⟩
+    exact ⟨(hfs (some ⟨p, hp⟩)).trans (hs p hp).2.2.1, hf0 _ (Finset.mem_image_of_mem _ hp)⟩
   -- Iterate the finite interpolation step, then rescale the vectors into the unit ball.
-  choose next hnext using step
-  let p : ℕ → E × StrongDual 𝕜 E :=
-    Nat.strongRec fun n prev ↦ next n (fun i ↦ prev i i.isLt)
-  have hp (n : ℕ) : p n = next n (fun i : Fin n ↦ p i) := by
-    exact Nat.strongRec_eq _ n
-  have hn (n : ℕ) := hp n ▸ hnext n (fun i : Fin n ↦ p i)
+  obtain ⟨p, hn, hr⟩ := exists_seq_of_forall_finset_exists P r step
   refine ⟨d / C, fun n ↦ (C⁻¹ : 𝕜) • (p n).1, fun n ↦ (p n).2,
-    div_pos hd' hC, ?_, fun n ↦ (hn n).2.1, ?_, ?_⟩
+    div_pos hd hC, ?_, fun n ↦ (hn n).2.1, ?_, ?_⟩
   · intro n
     rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_nonneg hC.le]
     exact (mul_le_mul_of_nonneg_left (hn n).1.le (inv_nonneg.2 hC.le)).trans_eq
@@ -121,11 +114,11 @@ theorem exists_seq_dual_triangular_of_not_surjective_inclusionInDoubleDual [Comp
   · intro i j hij
     have he : (p i).2 (p j).1 = (d : 𝕜) := by
       rcases hij.eq_or_lt with rfl | hij
-      · exact (hn i).2.2.2.1
-      · exact ((hn j).2.2.2.2.2 ⟨i, hij⟩).trans (hn i).2.2.1
+      · exact (hn i).2.2.2
+      · exact (hr i j hij).1
     simp [map_smul, he, smul_eq_mul, div_eq_mul_inv, mul_comm]
   · intro i j hji
-    simp [map_smul, (hn i).2.2.2.2.1 ⟨j, hji⟩]
+    simp [map_smul, (hr j i hji).2]
 
 /-- A triangular array with uniformly bounded functionals and a fixed nonzero diagonal
 entry has no weakly convergent subsequence. The vectors need not be norm bounded. -/

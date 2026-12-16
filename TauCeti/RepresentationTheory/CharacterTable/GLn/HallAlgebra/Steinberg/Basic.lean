@@ -49,6 +49,20 @@ public section
 open Matrix
 open scoped BigOperators
 
+namespace TauCeti
+
+/-- Cutting between all consecutive indices gives the ordinary upper-triangular subgroup. -/
+-- Rewrite the subgroup before `Fin.card_filter_castSucc_lt` simplifies its ranking.
+@[simp↓]
+theorem blockTriangularGroup_fullCuts (R : Type*) [CommRing R] (n : ℕ) :
+    blockTriangularGroup R
+        (fun i : Fin (n + 1) ↦ ((Finset.univ : Finset (Fin n)).filter (·.castSucc < i)).card) =
+      upperTriangularGroup (Fin (n + 1)) R := by
+  simp only [Fin.card_filter_castSucc_lt]
+  exact blockTriangularGroup_eq_upperTriangularGroup_of_strictMono Fin.val_strictMono
+
+end TauCeti
+
 namespace TauCeti.HallAlgebra
 
 variable {k : Type*} [Field k] [Finite k]

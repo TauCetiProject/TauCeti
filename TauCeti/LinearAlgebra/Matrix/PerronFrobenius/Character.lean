@@ -124,7 +124,8 @@ which is nonnegative on the basis is positive on the basis. -/
 theorem ringHom_apply_pos_of_nonneg {χ : R →+* ℝ} (hχ : ∀ i, 0 ≤ χ (b i)) (i : ι) :
     0 < χ (b i) := by
   classical
-  exact pos_of_mulVec_eq_smul (fun i j ↦ rightMulSum_pos b ht j i) hχ (ringHom_comp_ne_zero b χ)
+  exact pos_of_mulVec_eq_smul (fun i j ↦ rightMulSum_pos b ht j i) hχ
+    (b.addMonoidHom_comp_ne_zero χ)
     (rightMulSum_transpose_mulVec b χ) i
 
 /-- **Uniqueness of the Frobenius–Perron character.** If every basis element occurs in
@@ -137,7 +138,7 @@ theorem ringHom_eq_of_nonneg {χ ψ : R →+* ℝ} (hχ : ∀ i, 0 ≤ χ (b i))
   -- the values of `χ` are a positive eigenvector, so they are proportional.
   obtain ⟨c, -, hc⟩ := exists_pos_eq_smul_of_mulVec_eq_smul
     (fun i j ↦ rightMulSum_pos b ht j i) (ringHom_apply_pos_of_nonneg b ht hχ)
-    (rightMulSum_transpose_mulVec b χ) hψ (ringHom_comp_ne_zero b ψ)
+    (rightMulSum_transpose_mulVec b χ) hψ (b.addMonoidHom_comp_ne_zero ψ)
     (rightMulSum_transpose_mulVec b ψ)
   have hψc (l : ι) : ψ (b l) = c * χ (b l) := congrFun hc l
   -- Evaluating at `1` shows that the proportionality constant is `1`.

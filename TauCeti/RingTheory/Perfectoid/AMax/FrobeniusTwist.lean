@@ -85,7 +85,7 @@ theorem natCast_pow_dvd_algebraMap_of_mem_span_pow {n : ℕ} {a : WittVector p S
       exact dvd_mul_right _ _
   have hpow : Ideal.span {(p : WittVector p S), xi p ε} ^ n ≤
       (Ideal.span {(p : AMax p ε)} ^ n).comap (algebraMap (WittVector p S) (AMax p ε)) :=
-    (pow_le_pow_left' hle n).trans (Ideal.le_comap_pow _ n)
+    (pow_le_pow_left hle n).trans (Ideal.le_comap_pow _ n)
   simpa only [Ideal.mem_comap, Ideal.span_singleton_pow, Ideal.mem_span_singleton] using hpow ha
 
 /-- Elements of `(p, ξ)` in `W(S)` map to multiples of `p` in `A_max`. -/

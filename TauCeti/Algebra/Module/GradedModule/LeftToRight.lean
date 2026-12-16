@@ -34,7 +34,8 @@ tower and the module grading.
   of `ℤ` acts by `u` times the Koszul-signed original left action.
 * `GradedOpposite.leftToRight_isScalarTower` and
   `GradedOpposite.leftToRight_gradedSMul`: compatibility with the ground-ring action and the
-  module grading.
+  module grading; `GradedOpposite.leftToRight_gradedSMul_gradedRing` states the latter for the
+  decomposition of the graded opposite carried by its graded-algebra structure.
 * `GradedOpposite.leftToRight_leibniz_iff`: a differential satisfies the right graded Leibniz rule
   for the transported action exactly when it satisfies the left graded Leibniz rule.
 
@@ -175,6 +176,18 @@ theorem leftToRight_gradedSMul (G : InternalGrading R A ℤ) (H : InternalGradin
   have hs' : s = MulOpposite.op (op G a) := by simp [a]
   rw [hs', leftToRight_smul_of_mem G H ha hx]
   exact Submodule.smul_mem _ _ (SetLike.GradedSMul.smul_mem ha hx)
+
+omit [IsScalarTower R A M] in
+/-- `TauCeti.GradedOpposite.leftToRight_gradedSMul` for the decomposition of the graded opposite
+carried by its graded-algebra structure `TauCeti.GradedOpposite.instGradedAlgebra`, which is the
+one used by Hom complexes and twisted complexes over the graded opposite. The two decompositions
+agree, but not reducibly, so instance search does not identify them. -/
+theorem leftToRight_gradedSMul_gradedRing (G : InternalGrading R A ℤ) [GradedAlgebra G.piece]
+    (H : InternalGrading R M ℤ) [SetLike.GradedSMul G.piece H.piece] :
+    letI := leftToRightModule G H
+    SetLike.GradedSMul (@InternalGrading.ofDecomposition R (GradedOpposite G) _ _ _ ℤ _
+      (grading G).piece GradedRing.toDecomposition).opposite.piece H.piece :=
+  leftToRight_gradedSMul G H
 
 end Action
 

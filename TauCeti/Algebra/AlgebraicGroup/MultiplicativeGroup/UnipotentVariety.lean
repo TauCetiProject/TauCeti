@@ -61,8 +61,10 @@ exactly at the identity unit, over any value algebra. -/
 @[simp]
 theorem unipotentVarietyIdeal_le_ker_laurentEval_iff {A : Type v} [Ring A] [Algebra k A]
     (u : Aˣ) :
-    HopfAlgebra.unipotentVarietyIdeal k k[T;T⁻¹] ≤ RingHom.ker (laurentEval u) ↔ u = 1 := by
-  rw [unipotentVarietyIdeal_eq_span, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
+    HopfAlgebra.unipotentVarietyIdeal k k[T;T⁻¹] ≤
+      RingHom.ker (laurentEval (R := k) u : k[T;T⁻¹] →+* A) ↔ u = 1 := by
+  rw [unipotentVarietyIdeal_eq_span, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker,
+    RingHom.coe_coe]
   simp only [map_sub, map_one, laurentEval_T, zpow_one, sub_eq_zero]
   constructor
   · exact fun h ↦ Units.ext h
@@ -74,7 +76,8 @@ contains only the identity point. -/
 @[simp]
 theorem unipotentVarietyIdeal_le_ker_iff {A : Type v} [CommRing A] [Algebra k A]
     (g : WithConv (k[T;T⁻¹] →ₐ[k] A)) :
-    HopfAlgebra.unipotentVarietyIdeal k k[T;T⁻¹] ≤ RingHom.ker g.ofConv ↔ g = 1 := by
+    HopfAlgebra.unipotentVarietyIdeal k k[T;T⁻¹] ≤
+      RingHom.ker (g.ofConv : k[T;T⁻¹] →+* A) ↔ g = 1 := by
   have h := unipotentVarietyIdeal_le_ker_laurentEval_iff (k := k) (laurentEvalEquiv.symm g.ofConv)
   rw [laurentEval_laurentEvalEquiv_symm] at h
   simpa only [← pointsMulEquiv_apply, MulEquiv.map_eq_one_iff] using h
@@ -197,8 +200,9 @@ theorem contentIdeal_charpoly_paired_le_ker_laurentEval_dualNumberUnit
     {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (c : A) :
     ((Matrix.diagonal ![(T 1 : R[T;T⁻¹]), T (-1)]).charpoly -
       (Polynomial.X - 1) ^ 2).contentIdeal ≤
-      RingHom.ker (laurentEval (dualNumberUnit c)) := by
-  rw [contentIdeal_charpoly_paired, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
+      RingHom.ker (laurentEval (R := R) (dualNumberUnit c) : R[T;T⁻¹] →+* DualNumber A) := by
+  rw [contentIdeal_charpoly_paired, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker,
+    RingHom.coe_coe]
   rw [map_pow, map_sub, map_one, laurentEval_T, zpow_one, coe_dualNumberUnit,
     add_sub_cancel_left, pow_two, TrivSqZeroExt.inr_mul_inr]
 
@@ -206,7 +210,7 @@ theorem contentIdeal_charpoly_paired_le_ker_laurentEval_dualNumberUnit
 theorem not_unipotentVarietyIdeal_le_ker_laurentEval_dualNumberUnit_of_ne_zero
     {A : Type v} [Ring A] [Algebra k A] {c : A} (hc : c ≠ 0) :
     ¬ HopfAlgebra.unipotentVarietyIdeal k k[T;T⁻¹] ≤
-      RingHom.ker (laurentEval (dualNumberUnit c)) := by
+      RingHom.ker (laurentEval (R := k) (dualNumberUnit c) : k[T;T⁻¹] →+* DualNumber A) := by
   rw [unipotentVarietyIdeal_le_ker_laurentEval_iff]
   intro h
   exact hc (by simpa using congrArg (fun u : (DualNumber A)ˣ ↦ (u : DualNumber A).snd) h)

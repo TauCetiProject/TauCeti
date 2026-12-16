@@ -55,6 +55,14 @@ theorem nonneg_of_abs_le_mul {a b : R} (h : |a| ≤ a * b) (hb : 0 ≤ b) : 0 �
 theorem abs_eq_mul_of_abs_eq_one {u y : R} (hu : |u| = 1) (h : 0 ≤ u * y) : |y| = u * y := by
   rw [← abs_of_nonneg h, abs_mul, hu, one_mul]
 
+/-- When two terms have nonpositive product, the absolute value of their sum is the
+absolute difference of their magnitudes. -/
+theorem abs_add_eq_abs_abs_sub_abs_of_mul_nonpos {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {x y : R} (h : x * y ≤ 0) : |x + y| = |(|x| - |y|)| := by
+  rcases mul_nonpos_iff.mp h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · rw [abs_of_nonneg hx, abs_of_nonpos hy, sub_neg_eq_add]
+  · rw [abs_of_nonpos hx, abs_of_nonneg hy, ← neg_add', abs_neg]
+
 /-- If `|d| ≤ |c| * x`, the absolute value of `c * x - d` is determined by the sign of `c`. -/
 theorem abs_mul_sub_eq_of_abs_le {c d x : R} (h : |d| ≤ |c| * x) :
     |c * x - d| = |c| * x - (if 0 < c then d else -d) := by

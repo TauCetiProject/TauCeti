@@ -28,6 +28,8 @@ of a 2-lift, with the roots of the matching polynomial.
 * `SimpleGraph.sum_charpoly_signedAdjMatrix`: `Σ_s det(x I - A_s) = 2^|E| μ(G)`.
 * `SimpleGraph.IsAcyclic.charpoly_signedAdjMatrix`: every signing of a forest has the same
   characteristic polynomial as its unsigned adjacency matrix.
+* `SimpleGraph.charpoly_adjMatrix_ne_matchingPolynomial`: for a graph with a cycle, the
+  characteristic polynomial of the adjacency matrix is not the matching polynomial.
 
 ## Implementation notes
 
@@ -47,13 +49,23 @@ The surviving permutations correspond to the matchings of `G`. A permutation swa
 the `k` edges of a matching has sign `(-1)^k` and contributes `(-1)^k x^(n - 2k)`, the term of the
 matching in `SimpleGraph.matchingPolynomial_eq_finsum`.
 
+For the unsigned adjacency matrix `A`, `det(x I - A) - μ(G)` is the sum of the terms
+`sign σ (-1)^m x^(n - m)` of the permutations `σ` that move `m` points, each to a neighbour, without
+swapping the ends of the edges of a matching. A graph with a cycle has such a permutation, which
+rotates the cycle. Among them, one moving the fewest points, `k` say, is a single cycle of length
+`k`, since its cycle through a point not swapped with its image is again one of them. A cycle of
+length `k` has sign `-(-1)^k`, so the coefficient of `x^(n - k)` in the difference is minus the
+number of these cycles, which is not zero. Here `k` is the length of a shortest cycle of `G`, but
+the argument minimises over permutations and never needs the girth.
+
 ## References
 
 * C. D. Godsil, I. Gutman, *On the matching polynomial of a graph*, in *Algebraic methods in graph
   theory*, Colloq. Math. Soc. János Bolyai 25 (1981), 241–249.
 * A. W. Marcus, D. A. Spielman, N. Srivastava, *Interlacing families I: bipartite Ramanujan
   graphs of all degrees*, Ann. of Math. 182 (2015), Theorem 3.6 and Appendix A.
-* D. A. Spielman, *Spectral and Algebraic Graph Theory*, Lemma 26.3.1.
+* C. D. Godsil, *Algebraic matching theory*, Electron. J. Combin. 2 (1995), #R8, §1.
+* D. A. Spielman, *Spectral and Algebraic Graph Theory*, Lemma 26.3.1 and Theorem 26.3.2.
 -/
 
 public section
@@ -147,12 +159,28 @@ private theorem exists_matchingOfPerm_eq {M : G.Subgraph} (hM : M.IsMatching) :
 variable [Fintype V] [DecidableEq V]
 
 /-- A permutation running along a matching moves twice as many points as the matching has edges. -/
-private theorem card_support_of_isMatchingPerm {σ : Perm V} (hσ : IsMatchingPerm G σ) :
-    #σ.support = 2 * (matchingOfPerm G σ).edgeSet.ncard := by
+private theorem card_supportFinset_of_isMatchingPerm {σ : Perm V} (hσ : IsMatchingPerm G σ) :
+    #σ.supportFinset = 2 * (matchingOfPerm G σ).edgeSet.ncard := by
   rw [← (isMatching_matchingOfPerm hσ).ncard_verts, ← Set.ncard_coe_finset]
   congr 1
   ext i
   simp [mem_verts_matchingOfPerm]
+
+/-- The term of a permutation `σ` in the expansion of a determinant, once every factor at a point
+moved by `σ` is `-1`, is `sign σ (-1)^m x^(n - m)`, where `σ` moves `m` points. -/
+private theorem sign_smul_prod_ite (σ : Perm V) :
+    sign σ • ∏ i, (if σ i = i then (X : ℤ[X]) else -1) =
+      C ((sign σ : ℤ) * (-1) ^ #σ.supportFinset) * X ^ (Fintype.card V - #σ.supportFinset) := by
+  have hsupp : ({i | ¬σ i = i} : Finset V) = σ.supportFinset := by
+    ext i
+    simp
+  have hfix : #({i | σ i = i} : Finset V) = Fintype.card V - #σ.supportFinset := by
+    have := card_filter_add_card_filter_not (s := univ) fun i ↦ σ i = i
+    rw [card_univ, hsupp] at this
+    omega
+  rw [prod_ite, prod_const, prod_const, hfix, hsupp]
+  simp [Units.smul_def, smul_eq_C_mul]
+  ring
 
 /-- The term of a permutation running along a matching with `k` edges in the expansion of the
 determinant is `(-1)^k x^(n - 2k)`. -/
@@ -161,15 +189,8 @@ private theorem sign_smul_prod_of_isMatchingPerm {σ : Perm V} (hσ : IsMatching
       C ((-1) ^ (matchingOfPerm G σ).edgeSet.ncard) *
         X ^ (Fintype.card V - 2 * (matchingOfPerm G σ).edgeSet.ncard) := by
   set k := (matchingOfPerm G σ).edgeSet.ncard
-  have hk := card_support_of_isMatchingPerm hσ
-  have hle : 2 * k ≤ Fintype.card V := hk ▸ σ.support.card_le_univ
-  have hsupp : ({i | ¬σ i = i} : Finset V) = σ.support := by
-    ext i
-    simp
-  have hfix : #({i | σ i = i} : Finset V) = Fintype.card V - 2 * k := by
-    have := card_filter_add_card_filter_not (s := univ) fun i ↦ σ i = i
-    rw [card_univ, hsupp, hk] at this
-    omega
+  have hk : #σ.supportFinset = 2 * k := card_supportFinset_of_isMatchingPerm hσ
+  have hle : 2 * k ≤ Fintype.card V := hk ▸ σ.supportFinset.card_le_univ
   have hsq : σ ^ 2 = 1 := by
     ext i
     rw [sq, Perm.mul_apply, hσ.apply_apply, Perm.one_apply]
@@ -177,8 +198,8 @@ private theorem sign_smul_prod_of_isMatchingPerm {σ : Perm V} (hσ : IsMatching
     rw [sign_of_pow_two_eq_one hsq, Perm.card_fixedPoints, Perm.sum_cycleType, hk]
     congr 1
     omega
-  rw [prod_ite, prod_const, prod_const, hfix, hsupp, hk, hsign]
-  simp [pow_mul, Units.smul_def, smul_eq_C_mul]
+  rw [sign_smul_prod_ite, hk, hsign]
+  simp [pow_mul]
 
 variable (G) in
 /-- The matching polynomial as a sum over the permutations running along matchings. -/
@@ -322,5 +343,107 @@ theorem sum_charpoly_signedAdjMatrix :
   split_ifs
   · rw [mul_comm, mul_smul_comm]
   · rw [map_zero, mul_zero, smul_zero]
+
+/-! ### Graphs with a cycle -/
+
+variable (G) in
+/-- The characteristic polynomial of the adjacency matrix as a sum over the permutations that
+send every moved point to a neighbour. -/
+private theorem charpoly_adjMatrix_eq_sum
+    [DecidablePred fun σ : Perm V ↦ ∀ i, σ i ≠ i → G.Adj (σ i) i] :
+    (G.adjMatrix ℤ).charpoly = ∑ σ with ∀ i, σ i ≠ i → G.Adj (σ i) i,
+      sign σ • ∏ i, (if σ i = i then (X : ℤ[X]) else -1) := by
+  rw [← signedAdjMatrix_one (G := G), charpoly, det_apply, sum_filter]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  rw [prod_charmatrix_signedAdjMatrix]
+  split_ifs with hadj
+  · have hprod : ∏ i, (if σ i = i then 1 else G.signedAdjMatrix 1 (σ i) i) = 1 :=
+      prod_eq_one fun i _ ↦ by
+        split_ifs with h
+        · rfl
+        · simp [signedAdjMatrix_apply_of_adj 1 (hadj i h)]
+    rw [hprod, map_one, mul_one]
+  · push Not at hadj
+    obtain ⟨i, hi, hni⟩ := hadj
+    have hprod : ∏ i, (if σ i = i then 1 else G.signedAdjMatrix 1 (σ i) i) = 0 :=
+      prod_eq_zero (mem_univ i) (by rw [ite_eq_right hi, signedAdjMatrix_apply_of_not_adj 1 hni])
+    rw [hprod, map_zero, mul_zero, smul_zero]
+
+omit [DecidableRel G.Adj] in
+/-- If `σ` sends every moved point to a neighbour without running along a matching, and no such
+permutation moves fewer points, then `σ` is a cycle: the cycle of `σ` through a point `i` with
+`σ (σ i) ≠ i` is again such a permutation, and it moves no point that `σ` fixes. -/
+private theorem isCycle_of_forall_card_supportFinset_le {σ : Perm V}
+    (hadj : ∀ i, σ i ≠ i → G.Adj (σ i) i) (hσ : ¬IsMatchingPerm G σ)
+    (hmin : ∀ τ : Perm V, (∀ i, τ i ≠ i → G.Adj (τ i) i) → ¬IsMatchingPerm G τ →
+      #σ.supportFinset ≤ #τ.supportFinset) : σ.IsCycle := by
+  obtain ⟨i, hi, hne⟩ : ∃ i, σ i ≠ i ∧ σ (σ i) ≠ i := by
+    by_contra! h
+    exact hσ fun j hj ↦ ⟨hadj j hj, h j hj⟩
+  -- The cycle of `σ` through `i` agrees with `σ` at every point it moves.
+  have hmoved (j : V) (hj : σ.cycleOf i j ≠ j) : σ.cycleOf i j = σ j := by
+    by_cases hij : σ.SameCycle i j
+    · exact hij.cycleOf_apply
+    · exact absurd (cycleOf_apply_of_not_sameCycle hij) hj
+  have hc_adj (j : V) (hj : σ.cycleOf i j ≠ j) : G.Adj (σ.cycleOf i j) j := by
+    rw [hmoved j hj]
+    exact hadj j (hmoved j hj ▸ hj)
+  have hc : ¬IsMatchingPerm G (σ.cycleOf i) := fun h ↦ hne <| by
+    simpa only [cycleOf_apply_self, cycleOf_apply_apply_self] using h.apply_apply i
+  have hsupp : (σ.cycleOf i).supportFinset = σ.supportFinset :=
+    eq_of_subset_of_card_le (supportFinset_cycleOf_le σ i) (hmin _ hc_adj hc)
+  have hcσ : σ.cycleOf i = σ := by
+    ext j
+    by_cases hj : σ.cycleOf i j = j
+    · -- A point fixed by the cycle is fixed by `σ`, since both move the same points.
+      simpa [hj, eq_comm] using congrArg (j ∈ ·) hsupp
+    · exact hmoved j hj
+  exact hcσ ▸ isCycle_cycleOf σ hi
+
+/-- The characteristic polynomial of the adjacency matrix of a finite graph with a cycle is not its
+matching polynomial. -/
+theorem charpoly_adjMatrix_ne_matchingPolynomial (hG : ¬G.IsAcyclic) :
+    (G.adjMatrix ℤ).charpoly ≠ G.matchingPolynomial := by
+  classical
+  -- `S` is the set of permutations sending every moved point to a neighbour without running along
+  -- a matching; the difference of the two polynomials is the sum of their terms.
+  set S : Finset (Perm V) := {σ | (∀ i, σ i ≠ i → G.Adj (σ i) i) ∧ ¬IsMatchingPerm G σ}
+  have hdiff : (G.adjMatrix ℤ).charpoly - G.matchingPolynomial =
+      ∑ σ ∈ S, sign σ • ∏ i, (if σ i = i then (X : ℤ[X]) else -1) := by
+    rw [charpoly_adjMatrix_eq_sum, matchingPolynomial_eq_sum_isMatchingPerm, sub_eq_iff_eq_add',
+      ← sum_filter_add_sum_filter_not _ (IsMatchingPerm G), filter_filter, filter_filter]
+    congr 2
+    exact filter_congr fun σ _ ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨fun i hi ↦ (h i hi).1, h⟩⟩
+  -- A graph with a cycle has a permutation in `S`; let `τ ∈ S` move the fewest points.
+  obtain ⟨σ₀, hσ₀⟩ : S.Nonempty := by
+    rw [isAcyclic_iff_forall_involutive] at hG
+    push Not at hG
+    obtain ⟨σ, hadj, hinv⟩ := hG
+    exact ⟨σ, mem_filter.2 ⟨mem_univ _, fun i hi ↦ (hadj i hi).symm, fun h ↦ hinv h.apply_apply⟩⟩
+  obtain ⟨τ, hτ, hmin⟩ := S.exists_min_image (fun σ ↦ #σ.supportFinset) ⟨σ₀, hσ₀⟩
+  -- With `k = #τ.supportFinset`, every permutation in `S` moving `k` points is a cycle, with term
+  -- `-x^(n - k)`; the others move more points and contribute nothing to the coefficient of
+  -- `x^(n - k)`.
+  have hcoeff : (∑ σ ∈ S, sign σ • ∏ i, (if σ i = i then (X : ℤ[X]) else -1)).coeff
+      (Fintype.card V - #τ.supportFinset) = -#{σ ∈ S | #σ.supportFinset = #τ.supportFinset} := by
+    simp_rw [finsetSum_coeff, sign_smul_prod_ite, coeff_C_mul_X_pow, card_filter, Nat.cast_sum,
+      ← sum_neg_distrib]
+    refine sum_congr rfl fun σ hσ ↦ ?_
+    have hle : #τ.supportFinset ≤ #σ.supportFinset := hmin σ hσ
+    have hn : #σ.supportFinset ≤ Fintype.card V := card_le_univ _
+    by_cases h : #σ.supportFinset = #τ.supportFinset
+    · have hcyc := isCycle_of_forall_card_supportFinset_le (mem_filter.1 hσ).2.1
+        (mem_filter.1 hσ).2.2 fun ρ h₁ h₂ ↦ h ▸ hmin ρ (mem_filter.2 ⟨mem_univ _, h₁, h₂⟩)
+      rw [ite_eq_left (by omega), ite_eq_left h, hcyc.sign]
+      push_cast
+      rw [neg_mul, ← mul_pow]
+      simp
+    · rw [ite_eq_right (by omega), ite_eq_right h]
+      simp
+  intro heq
+  have h0 := congrArg (fun p : ℤ[X] ↦ p.coeff (Fintype.card V - #τ.supportFinset)) hdiff
+  simp only [heq, sub_self, coeff_zero, hcoeff, zero_eq_neg, Nat.cast_eq_zero] at h0
+  rw [card_eq_zero, filter_eq_empty_iff] at h0
+  exact h0 hτ rfl
 
 end SimpleGraph

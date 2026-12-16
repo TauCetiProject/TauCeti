@@ -116,7 +116,7 @@ variable (S : PairColorSystem κ V) (c : κ) (i : ι)
 private theorem sum_splitDev [Nonempty ι] (x y : V) : ∑ v, splitDev S c i x y v = 0 :=
   Fintype.sum_labelDev ..
 
-private theorem abs_splitDev_le_one [Nonempty ι] (x y : V) (v : ι) :
+private theorem abs_splitDev_le_one (x y : V) (v : ι) :
     |splitDev S c i x y v| ≤ 1 :=
   Fintype.abs_labelDev_le_one ..
 

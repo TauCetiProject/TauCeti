@@ -169,10 +169,11 @@ private theorem shiftAlgHom_mem_kernelHopfIdeal_iterateFrobenius (n k m : ℕ)
     (hy : y ∈ (kernelHopfIdeal (iterateFrobenius p n R m)).toIdeal) :
     shiftAlgHom p R n k y ∈ (kernelHopfIdeal (iterateFrobenius p (n + k) R m)).toIdeal := by
   rw [kernelHopfIdeal_iterateFrobenius_toIdeal] at hy ⊢
-  refine Ideal.mem_comap.mp
-    ((Ideal.span_le (I := Ideal.comap (shiftAlgHom p R n k) (Ideal.span _))).mpr ?_ hy)
-  rintro _ ⟨i, rfl⟩
-  exact Ideal.subset_span ⟨i.addNat k, by simp [shiftAlgHom_X]⟩
+  have h := Ideal.mem_map_of_mem (shiftAlgHom p R n k).toRingHom hy
+  rw [Ideal.map_span] at h
+  refine Ideal.span_mono ?_ h
+  rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+  exact ⟨i.addNat k, by simp [shiftAlgHom_X]⟩
 
 /-- On `W_{n+k}`, the iterated Verschiebung `v^k` lands in `W_n^m` exactly on the functions in
 the kernel of the truncation `r : W_{n+k} → W_k` modulo `W_{n+k}^m`. -/

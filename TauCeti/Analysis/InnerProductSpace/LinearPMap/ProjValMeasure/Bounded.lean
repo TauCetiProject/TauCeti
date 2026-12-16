@@ -62,7 +62,7 @@ private theorem cayley_mul_integral (hA : IsSelfAdjoint A)
   have h1 : ∀ᵐ w : _root_.spectrum ℂ A.cayley ∂A.cayley.diagMeasure ξ, (w : ℂ) ≠ 1 := by
     refine ae_iff.mpr ?_
     simp only [ne_eq, not_not]
-    exact cayley_diagMeasure_singleton_one hA.neg_I_mem_resolventSet ξ
+    exact cayley_diagMeasure_singleton_one hA.neg_I_mem_continuousResolventSet ξ
   filter_upwards [h1] with w hw
   simp only [FunLike.coe_mul, Pi.mul_apply,
     BoundedBorelFunction.ofContinuousMap_apply, pull,
@@ -89,7 +89,7 @@ theorem _root_.IsSelfAdjoint.mem_graph_integral_spectralPVM (hA : IsSelfAdjoint 
   have hx := congrArg (fun T : H →L[ℂ] H => T x) h
   simp only [_root_.mul_apply_eq_comp, _root_.add_apply, _root_.sub_apply,
     _root_.smul_apply] at hx
-  apply (mem_graph_iff_exists_cayley hA.neg_I_mem_resolventSet).2
+  apply (mem_graph_iff_exists_cayley hA.neg_I_mem_continuousResolventSet).2
   refine ⟨(2 * I)⁻¹ • ((A.spectralPVM hA).integral g x +
     I • (A.spectralPVM hA).integral f x), ?_⟩
   rw [ContinuousLinearMap.map_smul, hx, Prod.mk.injEq]

@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
@@ -42,10 +43,19 @@ The entrywise derivative of the identity matrix vanishes (`Matrix.map_derivative
 Evaluating a polynomial in a matrix commutes with applying a ring homomorphism to the coefficients
 and to the entries (`Matrix.aeval_map`), and with conjugate transposition
 (`Matrix.conjTranspose_aeval`), and a rectangular matrix intertwining two square matrices
-intertwines every polynomial in them (`Matrix.aeval_mul_eq_mul_aeval`). A polynomial in a diagonal
+intertwines every polynomial in them (`Matrix.aeval_mul_eq_mul_aeval`), so annihilating polynomials
+pass to matrix retracts (`Matrix.aeval_eq_zero_of_retract`). A polynomial in a diagonal
 matrix is the diagonal matrix of its values (`Matrix.aeval_diagonal`). Natural matrix identities
 valid at unit parameters extend to all parameters by polynomial specialization
 (`Matrix.identity_of_units`).
+
+## Provenance
+
+`Matrix.aeval_eq_zero_of_retract` is adapted and generalized from
+`New.GaloisRep.polyKillsAt_of_retract` in `src/Lib/GaloisRep/Main/LocalConditions.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), stated
+over any `[CommSemiring R]`.
 -/
 
 public section
@@ -104,6 +114,16 @@ theorem aeval_mul_eq_mul_aeval {m : Type*} [Fintype m] [DecidableEq m] [CommSemi
   rw [toLin'_apply', toLin'_apply', mulVecLin_mul, mulVecLin_mul, hA, hB,
     ← aeval_algHom_apply, ← aeval_algHom_apply]
   exact Module.End.aeval_comp_of_comp_eq hAV q
+
+/-- **Annihilating polynomials pass to matrix retracts.** If `P' * P = 1` and `B * P = P * A`, then
+every polynomial annihilating `B` also annihilates `A`. -/
+theorem aeval_eq_zero_of_retract {m : Type*} [Fintype m] [DecidableEq m] [CommSemiring R]
+    {A : Matrix n n R} {B : Matrix m m R} {P : Matrix m n R} {P' : Matrix n m R}
+    (hP : P' * P = 1) (hcomm : B * P = P * A) {q : R[X]} (hq : aeval B q = 0) :
+    aeval A q = 0 :=
+  mul_right_injective_of_mul_eq_one hP <| by
+    dsimp only
+    rw [← aeval_mul_eq_mul_aeval hcomm q, hq, Matrix.zero_mul, Matrix.mul_zero]
 
 /-- The conjugate transpose of a polynomial `p` evaluated at a square matrix `A` is the polynomial
 with conjugated coefficients evaluated at the conjugate transpose of `A`. -/

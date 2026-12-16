@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.PathIntegral
 
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.FiniteDimensional
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -31,9 +32,11 @@ make `g` constant outside the compact set `L`, so `g` minus that constant is a c
 primitive. On the cylinder `ℝ × S¹`, with `L = [-R, R] × S¹`, the curves of the second kind detect
 the class of `f(r) dr` with `∫ f ≠ 0`, while every loop integral of it vanishes.
 
-When `H¹_c(M)` is finite-dimensional, finitely many such curves suffice: every linear functional
-`f` on `H¹_c(M)`, read on the forms vanishing outside `L`, is a finite linear combination of their
-line integrals (`TauCeti.compactlySupportedDeRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`).
+Finitely many such curves suffice, although `H¹_c(M)` may be infinite-dimensional: the classes of
+the forms vanishing outside `L` span a finite-dimensional subspace of `H¹_c(M)`
+(`TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`), so every linear
+functional `f` on `H¹_c(M)`, read on these forms, is a finite linear combination of their line
+integrals (`TauCeti.compactlySupportedDeRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`).
 So the coordinates in `H¹_c(M)` of a family of compactly supported closed forms, all vanishing
 outside one compact set, depend smoothly on a parameter as soon as their line integrals along smooth
 curves do. This is the compactly supported counterpart of
@@ -45,9 +48,9 @@ curves do. This is the compactly supported counterpart of
   compactly supported closed one-form vanishing outside `L` has a compactly supported primitive
   exactly when its integrals along smooth loops and along smooth curves joining points outside `L`
   vanish.
-* `TauCeti.compactlySupportedDeRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`: when
-  `H¹_c(M)` is finite-dimensional, every linear functional on it is, on the forms vanishing outside
-  `L`, a finite linear combination of such line integrals.
+* `TauCeti.compactlySupportedDeRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`: every linear
+  functional on `H¹_c(M)` is, on the forms vanishing outside `L`, a finite linear combination of
+  such line integrals.
 
 ## References
 
@@ -153,14 +156,12 @@ private theorem pathIntegralₗ_apply (L : Set M) {γ : ℝ → M} (hγ : ContMD
     pathIntegralₗ L hγ φ = pathIntegral ((φ.val : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ 0 1 :=
   rfl
 
-/-- **Line integrals span the dual of a finite-dimensional `H¹_c`.** On a connected manifold whose
-first compactly supported de Rham cohomology is finite-dimensional, let `L` be a compact set all of
-whose complementary components have noncompact closure. Every linear functional `f` on `H¹_c(M)`
-is, on the compactly supported closed one-forms vanishing outside `L`, a finite linear combination
-of line integrals along smooth curves `γ j`, each a loop or a curve with both endpoints outside `L`:
-`f [φ] = ∑ j, c j ∫_{γ j} φ`. -/
-theorem exists_apply_mk_eq_sum_pathIntegral [PreconnectedSpace M]
-    [FiniteDimensional ℝ (compactlySupportedDeRhamCohomology I M 1)] {L : Set M}
+/-- **Line integrals express the functionals on `H¹_c`.** On a connected manifold, let `L` be a
+compact set all of whose complementary components have noncompact closure. Every linear functional
+`f` on `H¹_c(M)` is, on the compactly supported closed one-forms vanishing outside `L`, a finite
+linear combination of line integrals along smooth curves `γ j`, each a loop or a curve with both
+endpoints outside `L`: `f [φ] = ∑ j, c j ∫_{γ j} φ`. -/
+theorem exists_apply_mk_eq_sum_pathIntegral [PreconnectedSpace M] {L : Set M}
     (hL : IsCompact L) (hLc : ∀ x ∈ Lᶜ, ¬IsCompact (closure (connectedComponentIn Lᶜ x)))
     (f : Module.Dual ℝ (compactlySupportedDeRhamCohomology I M 1)) :
     ∃ (n : ℕ) (γ : Fin n → ℝ → M) (c : Fin n → ℝ),
@@ -176,6 +177,11 @@ theorem exists_apply_mk_eq_sum_pathIntegral [PreconnectedSpace M]
   -- the group structure of `Z` is supplied directly.
   let : AddCommGroup Z := Z.addCommGroup
   let Q := Z ⧸ LinearMap.ker cl
+  -- The classes of forms vanishing outside the compact set `L` span a finite-dimensional subspace.
+  obtain ⟨V, hV, hVL⟩ := exists_finiteDimensional_mk_mem (I := I) hL 1
+  have : FiniteDimensional ℝ (LinearMap.range cl) := Submodule.finiteDimensional_of_le <| by
+    rintro _ ⟨φ, rfl⟩
+    exact hVL _ (closure_minimal (Function.support_subset_iff'.2 φ.property.2) hL.isClosed)
   have : FiniteDimensional ℝ Q := Module.Finite.equiv cl.quotKerEquivRange.symm
   -- The admissible curves, and their line integrals, which descend to `Q`.
   let P := {γ : ℝ → M // ContMDiff 𝓘(ℝ, ℝ) I ∞ γ ∧ (γ 0 = γ 1 ∨ γ 0 ∉ L ∧ γ 1 ∉ L)}

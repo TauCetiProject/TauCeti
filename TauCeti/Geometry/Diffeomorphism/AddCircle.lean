@@ -100,7 +100,7 @@ private def deviation (f : C^n⟮𝓘(ℝ), AddCircle T; 𝓘(ℝ), AddCircle T�
     C^n⟮𝓘(ℝ), AddCircle T; ℝ⟯ :=
   have hlift := exists_continuous_lift_add_period_eq (map_continuous f)
   have h := hlift.choose_spec.choose_spec
-  have hper := (periodic_sub_int_mul_of_lift h.2.2).comp (· - hlift.choose 0)
+  have hper := (periodic_sub_mul_of_lift h.2.2).comp (· - hlift.choose 0)
   ⟨hper.lift, hper.contMDiff_lift
     (((contDiff_of_comp_coe_eq (funext h.2.1) h.1 f.contMDiff).sub
       (contDiff_const.mul contDiff_id)).sub contDiff_const)⟩
@@ -113,8 +113,9 @@ private theorem deviation_apply_coe (f : C^n⟮𝓘(ℝ), AddCircle T; 𝓘(ℝ)
   obtain ⟨hF₀, hf₀, hd₀⟩ :=
     (exists_continuous_lift_add_period_eq (map_continuous f)).choose_spec.choose_spec
   -- `F` and the lift chosen in the definition have the same degree and differ by a constant.
-  obtain ⟨hdd, c, hc⟩ := eq_and_exists_forall_eq_add_of_lift (Fact.out : 0 < T).ne' hF hF₀
-    (fun x ↦ by rw [← hf, hf₀]) hd hd₀
+  obtain ⟨k, hc⟩ := exists_int_forall_eq_add_mul_of_lift hF hF₀ fun y ↦ by rw [← hf, hf₀]
+  have hdd := eq_of_lift_add_period_eq (Fact.out : 0 < T).ne' hF hF₀ (fun y ↦ by rw [← hf, hf₀])
+    (hd 0) (hd₀ 0)
   rw [deviation, ContMDiffMap.coeFn_mk, Function.Periodic.lift_coe, Function.comp_apply, hc, hc,
     hdd]
   ring
@@ -259,9 +260,9 @@ private theorem exists_diffeomorph_coe_eq_straighten (hn : n ≠ 0)
     linear_combination (T : ℝ) * (by exact_mod_cast hd2 : (d : ℝ) * d = 1)
   have hG : ContDiff ℝ n fun y ↦ d * (F y - F 0) := contDiff_const.mul (hF.sub contDiff_const)
   -- The time slice of `diffeotopyOfLift` with interpolation weight `1 - t`.
-  obtain ⟨u, hu⟩ := exists_diffeotopyOfLift_apply_coe_eq hG hn' hGper hpos
+  obtain ⟨u, hu⟩ := exists_diffeotopyOfLift_apply_coe_eq hG hGper hpos
     (s := 1 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  refine ⟨((diffeotopyOfLift hG hn' hGper hpos).timeSlice u).trans
+  refine ⟨((diffeotopyOfLift hG hGper hpos).timeSlice u).trans
     (TauCeti.Lie.addZSMulDiffeomorph 𝓘(ℝ) n (f 0) d hd2), funext fun θ ↦ ?_⟩
   induction θ using QuotientAddGroup.induction_on with
   | H x =>

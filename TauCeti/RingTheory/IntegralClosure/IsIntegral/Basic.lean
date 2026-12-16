@@ -46,6 +46,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsIntegral.star`: the conjugate of an integral element of a commutative star algebra is
   integral.
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
+* `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
+  `n ≠ 1` is integral over `R`.
 * `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
   of a ring, such as the values of a character of a finite group, are integral over `ℤ`.
 * `Set.Finite.fg_adjoin_of_pairwise_commute`: finitely many pairwise commuting integral
@@ -280,6 +282,18 @@ polynomial `X ^ orderOf x - 1`. -/
 theorem IsOfFinOrder.isIntegral {A : Type*} [Ring A] {x : A} (hx : IsOfFinOrder x) :
     IsIntegral ℤ x :=
   .of_pow hx.orderOf_pos (by simpa [pow_orderOf_eq_one] using isIntegral_one)
+
+/-- An element `x` of an `R`-algebra with `x ^ n = x` for some `n ≠ 1` is integral over `R`: for
+`n > 1` it is a root of the monic polynomial `X ^ n - X`, and for `n = 0` it is `1`, a root of
+`X - 1`. -/
+theorem TauCeti.isIntegral_of_pow_eq_self {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
+    {n : ℕ} (hn : n ≠ 1) (h : x ^ n = x) : IsIntegral R x := by
+  rcases Nat.lt_or_gt_of_ne hn with hn | hn
+  · rw [Nat.lt_one_iff.mp hn, pow_zero] at h
+    exact h ▸ isIntegral_one
+  · exact ⟨Polynomial.X ^ n - Polynomial.X,
+      Polynomial.monic_X_pow_sub (Polynomial.degree_X_le.trans_lt (by exact_mod_cast hn)),
+      by simp [h]⟩
 
 /-- The values of a homomorphism from a finite monoid to the units of a ring are integral
 over `ℤ`. -/

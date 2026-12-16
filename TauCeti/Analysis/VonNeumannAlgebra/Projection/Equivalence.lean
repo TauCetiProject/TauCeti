@@ -84,11 +84,13 @@ theorem of_isPartialIsometry {v : H →L[ℂ] H} (hvM : v ∈ M) (hv : v.IsParti
 
 theorem isStarProjection_left (h : ProjectionEquivalent M p q) : IsStarProjection p :=
   let ⟨_, _, hv, hvp, _⟩ := h
-  hvp ▸ (ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv).isStarProjection_star_mul_self
+  hvp ▸ (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1
+    hv).isStarProjection_star_mul_self
 
 theorem isStarProjection_right (h : ProjectionEquivalent M p q) : IsStarProjection q :=
   let ⟨_, _, hv, _, hvq⟩ := h
-  hvq ▸ (ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv).isStarProjection_mul_star_self
+  hvq ▸ (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1
+    hv).isStarProjection_mul_star_self
 
 theorem mem_left (h : ProjectionEquivalent M p q) : p ∈ M :=
   let ⟨_, hvM, _, hvp, _⟩ := h
@@ -113,7 +115,8 @@ theorem mono (hMN : M ≤ N) (h : ProjectionEquivalent M p q) : ProjectionEquiva
 
 /-- Reflexivity of Murray–von Neumann equivalence on star projections in `M`. -/
 theorem refl (hp : IsStarProjection p) (hpM : p ∈ M) : ProjectionEquivalent M p p :=
-  ⟨p, hpM, ContinuousLinearMap.isPartialIsometry_iff_starMul.2 hp.isPartialIsometry,
+  ⟨p, hpM,
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2 hp.isStarPartialIsometry,
     by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq],
     by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]⟩
 
@@ -144,8 +147,8 @@ theorem trans (hpq : ProjectionEquivalent M p q) (hqr : ProjectionEquivalent M q
       _ = w * (star w * w) * star w := by rw [hvq, ← hwq]
       _ = (w * star w) * (w * star w) := by simp only [mul_assoc]
       _ = r := by rw [hwr, hr.isIdempotentElem.eq]
-  exact ⟨w * v, mul_mem hwM hvM, ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-    (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hwvp ▸ hp)), hwvp, hwvr⟩
+  exact ⟨w * v, mul_mem hwM hvM, ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
+    (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 (hwvp ▸ hp)), hwvp, hwvr⟩
 
 /-- Equivalent projections vanish simultaneously. -/
 theorem eq_zero_iff (h : ProjectionEquivalent M p q) : p = 0 ↔ q = 0 := by
@@ -164,10 +167,10 @@ theorem add {p₁ p₂ q₁ q₂ : H →L[ℂ] H} (hp₁₂ : p₁ * p₂ = 0) (
   have hp₂ := h₂.isStarProjection_left
   obtain ⟨v₁, hv₁M, hv₁, hv₁p, hv₁q⟩ := h₁
   obtain ⟨v₂, hv₂M, hv₂, hv₂p, hv₂q⟩ := h₂
-  have hv₁' : TauCeti.IsPartialIsometry v₁ :=
-    ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv₁
-  have hv₂' : TauCeti.IsPartialIsometry v₂ :=
-    ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv₂
+  have hv₁' : IsStarPartialIsometry v₁ :=
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv₁
+  have hv₂' : IsStarPartialIsometry v₂ :=
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv₂
   have hstar_mul : star v₁ * v₂ = 0 :=
     (hv₁'.star_mul_eq_zero_iff hv₂').mpr (by rwa [hv₁q, hv₂q])
   have hortho : IsStarOrtho v₁ v₂ := by
@@ -178,9 +181,10 @@ theorem add {p₁ p₂ q₁ q₂ : H →L[ℂ] H} (hp₁₂ : p₁ * p₂ = 0) (
     rw [hortho.star_add_mul_add, hv₁p, hv₂p]
   have hadd_q : (v₁ + v₂) * star (v₁ + v₂) = q₁ + q₂ := by
     rw [hortho.add_mul_star_add, hv₁q, hv₂q]
-  exact ⟨v₁ + v₂, add_mem hv₁M hv₂M, ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-    (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2
-      (hadd_p ▸ hp₁.add hp₂ hp₁₂)), hadd_p, hadd_q⟩
+  exact ⟨v₁ + v₂, add_mem hv₁M hv₂M,
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
+      (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2
+        (hadd_p ▸ hp₁.add hp₂ hp₁₂)), hadd_p, hadd_q⟩
 
 /-- Equivalent projections in `M` have the same central support. -/
 theorem centralSupport_eq (h : ProjectionEquivalent M p q) :
@@ -196,7 +200,7 @@ theorem centralSupport_eq (h : ProjectionEquivalent M p q) :
   set z := M.centralSupport e₂
   have hqv : e₂ * v = v := by
     rw [← hv₂]
-    exact (ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv).mul_star_mul_self
+    exact (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv).mul_star_mul_self
   have hzv : z * star v = star v * z :=
     (mem_commutant_iff.1 (M.centralSupport_mem_commutant e₂) (star v) (star_mem hvM)).symm
   calc z * e₁
@@ -210,8 +214,8 @@ theorem centralSupport_eq (h : ProjectionEquivalent M p q) :
 isometry, so it implements an equivalence between its initial and final projections. -/
 theorem of_isStarProjection_star_mul_self {u : H →L[ℂ] H} (hu : u ∈ M)
     (h : IsStarProjection (star u * u)) : ProjectionEquivalent M (star u * u) (u * star u) :=
-  ⟨u, hu, ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-    (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 h), rfl, rfl⟩
+  ⟨u, hu, ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
+    (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 h), rfl, rfl⟩
 
 /-- Cutting down by a central projection `z` preserves Murray–von Neumann equivalence:
 `p ∼ q` implies `z * p ∼ z * q`. -/
@@ -252,7 +256,7 @@ theorem exists_le_projectionEquivalent_of_le (h : ProjectionEquivalent M p q) {e
   refine ⟨_, ?_, hu⟩
   have hqv : q * v = v := by
     rw [← hvq]
-    exact (ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv).mul_star_mul_self
+    exact (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv).mul_star_mul_self
   rw [hu.isStarProjection_right.le_iff_mul_eq_right hq, ← mul_assoc, ← mul_assoc, hqv]
 
 end ProjectionEquivalent

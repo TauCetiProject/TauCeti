@@ -82,6 +82,8 @@ the model space. Neither finite rank of the fibres nor Hausdorffness of the base
   `ContMDiffSection.withSeminorms_finiteAtlasSeminorm_infty`, and
   `ContMDiffSection.withSeminorms_finiteAtlasSeminorm_infty_of_cover`: generation of
   `ContMDiffSection.frameTopology` on `C^n`, `C^k`, and `C^∞` sections.
+* `ContMDiffSection.exists_finiteAtlasSeminorm_le_of_continuous`: a continuous linear map of smooth
+  sections loses finitely many derivatives in finite-atlas seminorms.
 * `ContMDiffSection.completeSpace_finiteAtlas` and
   `ContMDiffSection.isNormableSpace_frameTopology_of_compactSpace`: Banach completeness and
   normability on compact manifolds.
@@ -205,7 +207,7 @@ theorem finiteAtlasSeminorm_sub_le_iff (k : ℕ) (hk : k ≤ n) (s t : Cₛ^n⟮
   rw [finiteAtlasSeminorm_le_iff e U hU c K k hk (t - s) hr]
   refine forall_congr' fun i ↦ forall_congr' fun m ↦ forall_congr' fun hm ↦
     forall₂_congr fun z _ ↦ ?_
-  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply]
 
 /-- Membership in a finite-atlas `C^k` seminorm ball is uniform proximity of all frame-coordinate
 derivatives through order `k` on every compact piece. -/
@@ -220,7 +222,7 @@ theorem mem_ball_finiteAtlasSeminorm_iff (k : ℕ) (hk : k ≤ n) (s t : Cₛ^n�
   rw [Seminorm.mem_ball, finiteAtlasSeminorm_lt_iff e U hU c K k hk (t - s) hr]
   refine forall_congr' fun i ↦ forall_congr' fun m ↦ forall_congr' fun hm ↦
     forall₂_congr fun z _ ↦ ?_
-  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply]
 
 /-- Raising the derivative order increases the finite-atlas `C^k` seminorm. -/
 theorem finiteAtlasSeminorm_le_of_le {k l : ℕ} (hkl : k ≤ l) (hl : l ≤ n) :
@@ -258,7 +260,7 @@ theorem tendsto_chartIteratedFDeriv_of_tendsto_finiteAtlasSeminorm {k : ℕ} {hk
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun p ↦ ?_) h
   have hb := (finiteAtlasSeminorm_le_iff e U hU c K k hk (u p - s) (apply_nonneg _ _)).mp
     le_rfl i m hm z hz
-  rwa [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply] at hb
+  rwa [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply] at hb
 
 end
 
@@ -684,6 +686,43 @@ theorem withSeminorms_finiteAtlasSeminorm_infty_of_cover
   let _ := frameTopology (I := I) (n := ∞) e' U' hU'
   exact (withSeminorms_finiteAtlasSeminorm_subtype_of_cover (n := ∞) e U hU hK e' U' hU'
     hcover').congr_equiv (Equiv.subtypeUnivEquiv fun k : ℕ ↦ (by simp : (k : ℕ∞ω) ≤ ∞)).symm
+
+/-- **Continuous operators on smooth sections lose finitely many derivatives.** Let
+`T : Γ(V) → Γ(V')` be a linear map of smooth sections, continuous for the `C^∞` topologies
+`ContMDiffSection.frameTopology` of the frame families of two finite chart-frame atlases, the one
+of `V` with covering relative interiors. For every `j` there are `r` and `C` such that
+`‖T η‖_{C^j} ≤ C ‖η‖_{C^{j + r}}` in their finite-atlas seminorms. -/
+theorem exists_finiteAtlasSeminorm_le_of_continuous
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')]
+    [FiberBundle F' V'] [VectorBundle 𝕜 F' V'] [ContMDiffVectorBundle ∞ F' V' I]
+    {κ : Type*} [Fintype κ]
+    (e' : κ → Trivialization F' (π F' V')) [∀ j, MemTrivializationAtlas (e' j)]
+    (U' : κ → Opens M) (hU' : ∀ j, (U' j : Set M) ⊆ (e' j).baseSet)
+    (c' : ∀ j, U' j) (K' : ∀ j, Compacts (extChartAt I (c' j)).target)
+    (T : Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; F', V'⟯)
+    (hT : letI := frameTopology (I := I) (n := ∞) e U hU
+      letI := frameTopology (I := I) (n := ∞) e' U' hU'
+      Continuous T) (j : ℕ) :
+    ∃ r : ℕ, ∃ C : ℝ, ∀ η,
+      finiteAtlasSeminorm (n := ∞) e' U' hU' c' K' j (by simp) (T η) ≤
+        C * finiteAtlasSeminorm (n := ∞) e U hU c K (j + r) (by simp) η := by
+  let := frameTopology (I := I) (n := ∞) e U hU
+  let := frameTopology (I := I) (n := ∞) e' U' hU'
+  -- The seminorm `η ↦ ‖T η‖_{C^j}` is continuous, so it is bounded by finitely many `C^l` norms.
+  obtain ⟨s, C, -, hC⟩ := Seminorm.bound_of_continuous
+    (withSeminorms_finiteAtlasSeminorm_infty e U hU hK)
+    ((finiteAtlasSeminorm (n := ∞) e' U' hU' c' K' j (by simp)).comp T)
+    ((continuous_finiteAtlasSeminorm (n := ∞) e' U' hU' c' K' j (by simp)).comp hT)
+  -- These norms are at most the norm of order `j + s.sup id`, the finite-atlas norms increasing
+  -- with the order.
+  refine ⟨s.sup id, C, fun η ↦ (hC η).trans ?_⟩
+  rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul]
+  gcongr
+  refine Seminorm.le_def.1 (Finset.sup_le fun i hi ↦ ?_) η
+  exact finiteAtlasSeminorm_le_of_le e U hU c K
+    ((Finset.le_sup (f := id) hi).trans (Nat.le_add_left _ _)) (by simp)
 
 end SmoothTopology
 

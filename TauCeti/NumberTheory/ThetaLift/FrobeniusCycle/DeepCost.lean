@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.DivisorConstant
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
@@ -37,10 +38,21 @@ These `q ^ (r (m + 1))` points satisfy equations `x v ^ κ v = g v` with `g v` o
 (Frobenius powers of the linear forms in the entries of `A`, solved by a Vandermonde-type
 determinant with disjoint columns), so the weighted Combinatorial Nullstellensatz applies.
 
+Over a field, an exponent of cost `t` is then counted for at most `t` depths, so the dimensions
+of the spaces of deep forms of depths `1, …, M` add up to at most the total cost of all
+exponents. By symmetry in the rows every variable has the same mean exponent `n / k`, and half
+of the letters make a given row deep, so the mean cost is at most the divisor constant
+`N n (P ^ (-2 r) + r ^ 2 / (k P))`.
+
 ## Main results
 
 * `TauCeti.FrobeniusCycle.exists_le_weight_of_mem_deepForms`: a nonzero deep form has a nonzero
   coefficient at an exponent of weight at least its depth.
+* `TauCeti.FrobeniusCycle.sum_deepCost_le`: the costs of all variables add up to at most
+  `N (k / P ^ (2 r) + r ^ 2 / P)`.
+* `TauCeti.FrobeniusCycle.sum_finrank_deepForms_le`: over a field, the dimensions of the spaces
+  of deep forms of depths `1, …, M` add up to at most the divisor constant times the number of
+  exponents.
 
 ## References
 
@@ -51,7 +63,10 @@ determinant with disjoint columns), so the weighted Combinatorial Nullstellensat
   community repository `leanprover-community/riemann-hypothesis` at commit
   38dc5337b9244e83d252781133df8c4871f7d0f4, file
   `src/New/UpperBound/ElementaryDivisors/Depth.lean`
-  (`New.FrobeniusCycle.exists_le_weight_of_mem_deepForms`).
+  (`New.FrobeniusCycle.exists_le_weight_of_mem_deepForms`). The dimension count follows
+  `New.FrobeniusCycle.sum_finrank_deepForms_le`, `New.FrobeniusCycle.sum_deepIndicator_div_le` and
+  `New.mul_sum_exponentOf` in `grh/src/New/UpperBound/ElementaryDivisors/Depth.lean` of grh-lean
+  at the same commit.
 -/
 
 public section
@@ -591,5 +606,159 @@ theorem exists_le_weight_of_mem_deepForms [IsReduced K] [CharP K T.p] {n r τ : 
   have hFq_ne : q ∘ F ≠ 0 := fun h ↦ hbI (Ideal.Quotient.eq_zero_iff_mem.mp (congrFun h β))
   obtain ⟨γ, hγ, hcost⟩ := (T.map q).exists_le_weight_of_mem_deepForms_of_isDomain hk hFq hFq_ne
   exact ⟨γ, fun h ↦ hγ (by simp [h]), by simpa only [map_isDeep, map_P] using hcost⟩
+
+end TauCeti.FrobeniusCycle
+
+/-! ### The dimensions of the spaces of deep forms -/
+
+namespace TauCeti.FrobeniusCycle
+
+variable {W : Type*} [CommRing W] [IsLocalRing W] {R : Type*} [CommRing R] {N k : ℕ}
+  (T : FrobeniusCycle W R N)
+
+/-- The cost of a variable: `0` if it is shallow for `r`, `1 / P` if it is deep in a row
+`b < 2 r`, and `1 / P ^ (2 r)` if it is deep in a row `b ≥ 2 r`. -/
+noncomputable def deepCost (r : ℕ) (x : Fin k × ZMod N) : ℝ :=
+  if T.IsDeep r x then if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹
+  else 0
+
+/-- Unfolding `deepCost`. -/
+theorem deepCost_def (r : ℕ) (x : Fin k × ZMod N) : T.deepCost r x = if T.IsDeep r x then
+    if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹ else 0 := (rfl)
+
+/-- A shallow variable costs `0`. -/
+theorem deepCost_of_not_isDeep {r : ℕ} {x : Fin k × ZMod N} (hx : ¬T.IsDeep r x) :
+    T.deepCost r x = 0 := by
+  simp only [deepCost_def, hx, ↓reduceIte]
+
+/-- A deep variable in a row `b < 2 r` costs `1 / P`. -/
+theorem deepCost_of_isDeep_of_lt {r : ℕ} {x : Fin k × ZMod N} (hx : T.IsDeep r x)
+    (hb : (x.1 : ℕ) < 2 * r) : T.deepCost r x = (T.P : ℝ)⁻¹ := by
+  simp only [deepCost_def, hx, hb.not_ge, ↓reduceIte]
+
+/-- A deep variable in a row `b ≥ 2 r` costs `1 / P ^ (2 r)`. -/
+theorem deepCost_of_isDeep_of_le {r : ℕ} {x : Fin k × ZMod N} (hx : T.IsDeep r x)
+    (hb : 2 * r ≤ (x.1 : ℕ)) : T.deepCost r x = ((T.P : ℝ) ^ (2 * r))⁻¹ := by
+  simp only [deepCost_def, hx, hb, ↓reduceIte]
+
+/-- Every variable has a nonnegative cost. -/
+theorem deepCost_nonneg (r : ℕ) (x : Fin k × ZMod N) : 0 ≤ T.deepCost r x := by
+  unfold deepCost
+  split_ifs <;> positivity
+
+/-- The costs of all variables add up to at most `N (k / P ^ (2 r) + r ^ 2 / P)`. -/
+theorem sum_deepCost_le [NeZero N] (r : ℕ) :
+    ∑ x : Fin k × ZMod N, T.deepCost r x ≤ N * (k / (T.P : ℝ) ^ (2 * r) + r ^ 2 / T.P) := by
+  -- In each row half of the letters are deep.
+  have h_row (b : Fin k) : ∑ s : ZMod N, T.deepCost r (b, s) =
+      N / 2 * if 2 * r ≤ (b : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹ := by
+    have h : (2 : ℝ) * ∑ s : ZMod N, (if T.IsDeep r (b, s) then 1 else 0) = N := by
+      exact_mod_cast T.two_mul_sum_isDeep r b
+    have h_eq (s : ZMod N) : T.deepCost r (b, s) = (if T.IsDeep r (b, s) then 1 else 0) *
+        if 2 * r ≤ (b : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹ := by
+      unfold deepCost
+      split_ifs <;> simp
+    rw [Finset.sum_congr rfl fun s _ ↦ h_eq s, ← Finset.sum_mul]
+    congr 1
+    linarith
+  have hP : (0 : ℝ) < T.P := by exact_mod_cast T.P_pos
+  have h_low : (#{b : Fin k | (b : ℕ) < 2 * r} : ℝ) ≤ 2 * r := by
+    rw [Fin.card_filter_val_lt]
+    exact_mod_cast min_le_right k (2 * r)
+  calc ∑ x : Fin k × ZMod N, T.deepCost r x
+      = N / 2 * ∑ b : Fin k,
+          if 2 * r ≤ (b : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹ := by
+        rw [Fintype.sum_prod_type, Finset.mul_sum]
+        exact Finset.sum_congr rfl fun b _ ↦ h_row b
+    _ ≤ N / 2 * ∑ b : Fin k, (((T.P : ℝ) ^ (2 * r))⁻¹ +
+          if (b : ℕ) < 2 * r then (T.P : ℝ)⁻¹ else 0) := by
+        gcongr with b
+        split_ifs <;> first | omega | simp
+    _ ≤ N / 2 * (k / (T.P : ℝ) ^ (2 * r) + 2 * r / T.P) := by
+        rw [Finset.sum_add_distrib, ← Finset.sum_filter, Finset.sum_const, Finset.sum_const,
+          nsmul_eq_mul, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin, div_eq_mul_inv (k : ℝ),
+          div_eq_mul_inv (2 * (r : ℝ))]
+        exact mul_le_mul_of_nonneg_left (add_le_add le_rfl
+          (mul_le_mul_of_nonneg_right h_low (by positivity))) (by positivity)
+    _ ≤ N * (k / (T.P : ℝ) ^ (2 * r) + r ^ 2 / T.P) := by
+        have hr' : (r : ℝ) ≤ r ^ 2 := by exact_mod_cast Nat.le_self_pow two_ne_zero r
+        have hkP : 0 ≤ (k : ℝ) / (T.P : ℝ) ^ (2 * r) := by positivity
+        rw [mul_add, mul_add]
+        gcongr ?_ + ?_
+        · exact mul_le_mul_of_nonneg_right (half_le_self (Nat.cast_nonneg _)) hkP
+        · calc (N : ℝ) / 2 * (2 * r / T.P) = N * (r / T.P) := by ring
+            _ ≤ N * (r ^ 2 / T.P) := by gcongr
+
+/-- Over a field of characteristic `p` and for `2 r ≤ k`, the dimension of the space of deep
+forms of depth `τ` is at most the number of exponents of cost at least `τ`. -/
+theorem finrank_deepForms_le {K : Type*} [Field K] (T : FrobeniusCycle W K N) [CharP K T.p]
+    {n r τ : ℕ} (hk : 2 * r ≤ k) :
+    Module.finrank K (T.deepForms k n r τ) ≤
+      #{β : Exponent N k n | (τ : ℝ) ≤ Finsupp.weight (T.deepCost r) β.val} := by
+  let s : Finset (Exponent N k n) := {β | (τ : ℝ) ≤ Finsupp.weight (T.deepCost r) β.val}
+  let res : T.deepForms k n r τ →ₗ[K] s → K :=
+    (LinearMap.funLeft K K ((↑) : s → Exponent N k n)).domRestrict _
+  have h_inj : Function.Injective res := by
+    refine (injective_iff_map_eq_zero res).2 fun F hF ↦ Subtype.ext ?_
+    by_contra h_ne
+    obtain ⟨β, hβ, hβ_cost⟩ := T.exists_le_weight_of_mem_deepForms hk F.prop h_ne
+    have hβs : β ∈ s := Finset.mem_filter.2 ⟨Finset.mem_univ β, hβ_cost⟩
+    exact hβ (by simpa [res] using congrFun hF ⟨β, hβs⟩)
+  simpa using LinearMap.finrank_le_finrank_of_injective h_inj
+
+/-- **Few forms have only deep translates.** Let `T` be a Frobenius cycle over a field of
+characteristic `p` and `2 r ≤ k`. For every `M`, the dimensions of the spaces of deep
+forms `Deep(r, δ)`, `1 ≤ δ ≤ M`, add up to at most `T.divisorConstant k n r` times the number of
+exponents of degree `n` in each letter. -/
+theorem sum_finrank_deepForms_le {K : Type*} [Field K] (T : FrobeniusCycle W K N) [CharP K T.p]
+    (n : ℕ) {r : ℕ} (hk : 2 * r ≤ k) (M : ℕ) :
+    (∑ d ∈ range M, Module.finrank K (T.deepForms k n r (d + 1)) : ℝ) ≤
+      T.divisorConstant k n r * Fintype.card (Exponent N k n) := by
+  classical
+  have := T.neZero
+  let cost (β : Exponent N k n) : ℝ := Finsupp.weight (T.deepCost r) β.val
+  have h_cost (β : Exponent N k n) : cost β = ∑ x, β.val x * T.deepCost r x := by
+    simpa only [cost, nsmul_eq_mul] using Finsupp.weight_eq_sum (T.deepCost r) β.val
+  have h_nonneg (β : Exponent N k n) : 0 ≤ cost β := by
+    rw [h_cost]
+    exact Finset.sum_nonneg fun x _ ↦ mul_nonneg (Nat.cast_nonneg _) (T.deepCost_nonneg r x)
+  have h_rank (d : ℕ) := T.finrank_deepForms_le (n := n) (τ := d + 1) hk
+  -- An exponent of cost `t` is counted for at most `t` depths.
+  have h_count (β : Exponent N k n) :
+      (#{d ∈ range M | ((d + 1 : ℕ) : ℝ) ≤ cost β} : ℝ) ≤ cost β := by
+    refine le_trans ?_ (Nat.floor_le (h_nonneg β))
+    exact_mod_cast (Finset.card_le_card fun d hd ↦ Finset.mem_range.2
+      (Nat.le_floor (Finset.mem_filter.1 hd).2)).trans_eq (Finset.card_range _)
+  -- The mean cost of an exponent is at most the divisor constant.
+  have h_total : ∑ β : Exponent N k n, cost β ≤
+      T.divisorConstant k n r * Fintype.card (Exponent N k n) := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk_pos
+    · simp only [h_cost, Finset.univ_eq_empty, Finset.sum_empty, Finset.sum_const_zero]
+      exact mul_nonneg (T.divisorConstant_nonneg _ _ _) (Nat.cast_nonneg _)
+    have hk_pos : (0 : ℝ) < k := by exact_mod_cast hk_pos
+    have h_mean (x : Fin k × ZMod N) :
+        ∑ β : Exponent N k n, (β.val x : ℝ) = n * Fintype.card (Exponent N k n) / k := by
+      rw [eq_div_iff hk_pos.ne', mul_comm]
+      exact_mod_cast mul_sum_exponent_apply n x
+    calc ∑ β : Exponent N k n, cost β
+        = n * Fintype.card (Exponent N k n) / k * ∑ x, T.deepCost r x := by
+          simp only [h_cost, Finset.sum_comm (γ := Exponent N k n), ← Finset.sum_mul, h_mean,
+            Finset.mul_sum]
+          rfl
+      _ ≤ n * Fintype.card (Exponent N k n) / k *
+            (N * (k / (T.P : ℝ) ^ (2 * r) + r ^ 2 / T.P)) := by
+          gcongr
+          exact T.sum_deepCost_le r
+      _ = T.divisorConstant k n r * Fintype.card (Exponent N k n) := by
+          rw [divisorConstant_def]
+          field_simp
+  calc (∑ d ∈ range M, Module.finrank K (T.deepForms k n r (d + 1)) : ℝ)
+      ≤ ∑ d ∈ range M, (#{β : Exponent N k n | ((d + 1 : ℕ) : ℝ) ≤ cost β} : ℝ) :=
+        Finset.sum_le_sum fun d _ ↦ by exact_mod_cast h_rank d
+    _ = ∑ β : Exponent N k n, (#{d ∈ range M | ((d + 1 : ℕ) : ℝ) ≤ cost β} : ℝ) := by
+        simp only [Finset.card_filter, Nat.cast_sum]
+        exact Finset.sum_comm
+    _ ≤ ∑ β : Exponent N k n, cost β := Finset.sum_le_sum fun β _ ↦ h_count β
+    _ ≤ T.divisorConstant k n r * Fintype.card (Exponent N k n) := h_total
 
 end TauCeti.FrobeniusCycle

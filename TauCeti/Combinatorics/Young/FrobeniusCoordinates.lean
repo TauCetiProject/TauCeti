@@ -72,6 +72,11 @@ theorem armLength_diag_lt_armLength_diag {i j : ℕ} (hij : i < j) (hj : j < μ.
   simp only [armLength_def]
   omega
 
+/-- The diagonal arm lengths form a strictly decreasing function on the diagonal indices. -/
+theorem strictAntiOn_armLength_diag :
+    StrictAntiOn (fun k ↦ armLength μ (k, k)) (Set.Iio μ.durfeeSize) :=
+  fun _ _ _ hj hij ↦ μ.armLength_diag_lt_armLength_diag hij hj
+
 /-- The leg lengths of the diagonal cells strictly decrease down the diagonal. -/
 theorem legLength_diag_lt_legLength_diag {i j : ℕ} (hij : i < j) (hj : j < μ.durfeeSize) :
     legLength μ (j, j) < legLength μ (i, i) := by

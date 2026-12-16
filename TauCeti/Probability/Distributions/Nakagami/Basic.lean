@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Chi.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
 
 /-!
 # Nakagami distributions
@@ -326,13 +326,13 @@ variable {α : Type*} [MeasurableSpace α] {P : Measure α} {X : α → ℝ}
 theorem hasPDF_of_hasLaw_nakagamiMeasure (hX : HasLaw X (nakagamiMeasure m Ω) P) :
     HasPDF X P := by
   rw [nakagamiMeasure_eq_withDensity] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_nakagamiPDF m Ω).aemeasurable hX
+  exact hX.hasPDF (measurable_nakagamiPDF m Ω).aemeasurable
 
 /-- The canonical density of a Nakagami variable is the named density almost everywhere. -/
 theorem pdf_eq_nakagamiPDF_of_hasLaw_nakagamiMeasure
     (hX : HasLaw X (nakagamiMeasure m Ω) P) : pdf X P =ᵐ[volume] nakagamiPDF m Ω := by
   rw [nakagamiMeasure_eq_withDensity] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_nakagamiPDF m Ω).aemeasurable hX
+  exact hX.pdf_eq (measurable_nakagamiPDF m Ω).aemeasurable
 
 /-- Taking square roots of a Gamma variable gives a Nakagami variable. -/
 theorem hasLaw_nakagamiMeasure_of_hasLaw_gammaMeasure (hm : 0 < m) (hΩ : 0 < Ω)

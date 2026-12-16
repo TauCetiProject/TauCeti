@@ -112,7 +112,7 @@ private theorem tensorToLocallyConstant_injective :
   have hy : Algebra.IsFiniteEtaleTorsor.galoisMap (T.G i) A (T.level i) y = 0 := funext fun h ↦ by
     obtain ⟨g, rfl⟩ := T.toLevelGroup_surjective i h
     refine T.toColim_injective i ?_
-    rw [← tensorToLocallyConstant_map_toColimAlgHom, hx, LocallyConstant.zero_apply,
+    rw [← tensorToLocallyConstant_map_toColimAlgHom, hx, zero_apply,
       Pi.zero_apply, map_zero]
   rw [(Algebra.IsFiniteEtaleTorsor.galoisMap (T.G i) A (T.level i)).injective
     (hy.trans (map_zero _).symm), map_zero]

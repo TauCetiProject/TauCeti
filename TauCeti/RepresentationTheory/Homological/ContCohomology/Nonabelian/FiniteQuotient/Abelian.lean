@@ -75,7 +75,7 @@ theorem fixedPointsAdditiveEquiv_quotient_smul (q : G ⧸ N)
   induction q using QuotientGroup.induction_on with | H g =>
   apply toAdd.injective
   apply Subtype.ext
-  simp [coe_quotient_smul_fixedPoints_subgroup, coe_quotient_smul_fixedPoints_addSubgroup]
+  simp [coe_quotient_smul_fixedPoints_addSubgroup]
 
 /-- The continuous cocycles of `G ⧸ N` with values in the `N`-fixed points of `Multiplicative M`,
 read additively as the continuous `1`-cocycles with values in `Mᴺ`. -/

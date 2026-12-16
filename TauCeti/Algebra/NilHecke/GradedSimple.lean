@@ -120,53 +120,18 @@ variable {M : GradedModuleCat.{u} (gradedPiece R n)}
 homogeneous piece. -/
 private theorem exists_lowest_piece [Simple M] :
     ∃ e₀, M.grading.piece e₀ ≠ ⊥ ∧ ∀ p < e₀, M.grading.piece p = ⊥ := by
-  classical
   have : Nontrivial M := by
     by_contra h
     rw [not_nontrivial_iff_subsingleton] at h
     exact Simple.not_isZero M (GradedModuleCat.isZero_of_subsingleton M)
-  obtain ⟨d₀, m₀, hm₀, hne⟩ := GradedModuleCat.exists_ne_zero_mem_piece M
-  have hbdd : ∀ p, M.grading.piece p ≠ ⊥ → d₀ - 2 * n.choose 2 ≤ p := fun p hp ↦ by
-    by_contra! hlt
-    refine hp ((Submodule.eq_bot_iff _).2 fun y hy ↦ ?_)
-    obtain ⟨a, ha, rfl⟩ := GradedModuleCat.exists_mem_smul_eq hm₀ hne hy
-    rw [gradedPiece_eq_bot_of_lt (by omega), Submodule.mem_bot] at ha
-    rw [ha, zero_smul]
-  obtain ⟨e₀, he₀, hmin⟩ := Int.exists_least_of_bdd ⟨_, hbdd⟩
-    ⟨d₀, fun h ↦ hne (by simpa [h] using hm₀)⟩
-  exact ⟨e₀, he₀, fun p hp ↦ by_contra fun h ↦ (hmin p h).not_gt hp⟩
+  obtain ⟨c, hc⟩ := GradedModuleCat.exists_piece_eq_bot_of_lt_of_simple
+    (fun _ ↦ gradedPiece_eq_bot_of_lt (R := R) (n := n)) M
+  exact GradedModuleCat.exists_least_piece_ne_bot M hc
 
-/-- In a simple graded module with lowest nonzero piece in degree `e₀`, a symmetric polynomial
-of positive degree in the dots acts by zero: it is central and raises degrees, so its image is
-a graded submodule missing the lowest piece. -/
-private theorem polynomialMap_smul_eq_zero_of_pos [Simple M] {e₀ : ℤ}
-    (he₀ : M.grading.piece e₀ ≠ ⊥) (hlow : ∀ p < e₀, M.grading.piece p = ⊥)
-    {s : MvPolynomial (Fin n) R} (hs : s.IsSymmetric) {j : ℤ}
-    (hsj : s.IsWeightedHomogeneous (fun _ ↦ (2 : ℤ)) j) (hj : 0 < j) (y : M) :
-    polynomialMap R n s • y = 0 := by
-  have hc := Subalgebra.mem_center_iff.1 (polynomialMap_mem_center hs)
-  let μ : M.shiftObj j ⟶ M := GradedModuleCat.ofHom
-    { toFun y := polynomialMap R n s • y
-      map_add' := smul_add _
-      map_smul' a y := by rw [RingHom.id_apply, ← mul_smul, ← hc a, mul_smul] }
-    (LinearMap.isHomogeneous_def.2 fun q y hy ↦ by
-      rw [GradedModuleCat.mem_shiftObj_piece_iff] at hy
-      simpa using SetLike.GradedSMul.smul_mem (B := M.grading.piece)
-        (polynomialMap_mem_gradedPiece hsj) hy)
-  by_contra hy
-  have : Epi μ := epi_of_ne_zero_to_simple fun h ↦ hy <| by
-    simpa [μ] using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h) y
-  -- The lowest piece is not in the image, which lies in degrees above `e₀`.
-  obtain ⟨z, hz, hz₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot he₀
-  obtain ⟨w, hw, rfl⟩ := GradedModuleCat.exists_mem_piece_of_surjective μ
-    ((GradedModuleCat.epi_iff_surjective μ).1 this) e₀ hz
-  rw [GradedModuleCat.mem_shiftObj_piece_iff, hlow _ (by omega), Submodule.mem_bot] at hw
-  exact hz₀ (by rw [hw, map_zero])
-
-/-- In a simple graded module with lowest nonzero piece in degree `e₀`, every symmetric
-polynomial in the dots with zero constant coefficient acts by zero. -/
+/-- In a simple graded module whose pieces vanish below degree `e₀`, every symmetric polynomial
+in the dots with zero constant coefficient acts by zero. -/
 private theorem polynomialMap_smul_eq_zero [Simple M] {e₀ : ℤ}
-    (he₀ : M.grading.piece e₀ ≠ ⊥) (hlow : ∀ p < e₀, M.grading.piece p = ⊥)
+    (hlow : ∀ p < e₀, M.grading.piece p = ⊥)
     {s : MvPolynomial (Fin n) R} (hs : s.IsSymmetric) (hs₀ : constantCoeff s = 0) (y : M) :
     polynomialMap R n s • y = 0 := by
   classical
@@ -182,8 +147,9 @@ private theorem polynomialMap_smul_eq_zero [Simple M] {e₀ : ℤ}
   · rw [hcomp.eq_C_coeff_zero (fun _ ↦ by norm_num), coeff_weightedHomogeneousComponent,
       ← constantCoeff_eq, hs₀]
     simp
-  · exact polynomialMap_smul_eq_zero_of_pos he₀ hlow (hs.weightedHomogeneousComponent 2 j) hcomp
-      hj y
+  · exact GradedModuleCat.smul_eq_zero_of_mem_center hlow
+      (polynomialMap_mem_center (hs.weightedHomogeneousComponent 2 j))
+      (polynomialMap_mem_gradedPiece hcomp) hj.ne' y
 
 end Classification
 
@@ -203,7 +169,7 @@ theorem exists_iso_shiftObj_coinvariantModule (M : GradedModuleCat.{u} (gradedPi
   have hd (r : Fin (n - 1)) : d (R := K) r • m = 0 := by
     have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece) (d_mem_gradedPiece (R := K) r) hm
     rwa [vadd_eq_add, hlow _ (by omega), Submodule.mem_bot] at h
-  let φ := coinvariantLift n m hd fun s hs hs₀ ↦ polynomialMap_smul_eq_zero he hlow hs hs₀ m
+  let φ := coinvariantLift n m hd fun s hs hs₀ ↦ polynomialMap_smul_eq_zero hlow hs hs₀ m
   have hφ : φ 1 = m := by simpa using coinvariantLift_mk m hd _ 1
   let ψ : (coinvariantModule K n).shiftObj e ⟶ M := GradedModuleCat.ofHom φ <|
     LinearMap.isHomogeneous_def.2 fun q y hy ↦ by

@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Nat.Choose.Multinomial
+public import Mathlib.Order.Filter.AtTopBot.Archimedean
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
+import Mathlib.Topology.Algebra.MvPolynomial
+import Mathlib.Topology.Algebra.Ring.Real
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Data.Nat.Choose.Vandermonde
 import TauCeti.Data.Nat.Factorial.NatCast
@@ -25,7 +30,11 @@ on the simplex. Powers and Reznick made "large" explicit: over any linearly orde
 these coefficients are positive as soon as `d (d - 1) / 2 · L < λ (N + d)`
 (`MvPolynomial.IsHomogeneous.coeff_sum_X_pow_mul_pos`). Over an Archimedean field such as `ℝ`,
 every large `N` satisfies this bound when `λ > 0`; over a non-Archimedean field it may have no
-solution `N`, for instance when `λ` is infinitesimal compared with `L`.
+solution `N`, for instance when `λ` is infinitesimal compared with `L`. Taking for `L` the sum of
+the absolute values of the coefficients of `f` gives the qualitative theorem over an Archimedean
+field (`MvPolynomial.IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos_of_le`). A real form positive
+on the simplex has a positive lower bound there by compactness, which gives Pólya's theorem
+(`MvPolynomial.IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos`).
 
 The coefficient of `x^β` in `(∑ x_i)^N g`, for a form `g` of degree `d` and `|β| = N + d`, is
 `N! / β!` times `∑_α g_α (β)_α`, where `(β)_α = ∏_i β_i (β_i - 1) ⋯ (β_i - α_i + 1)` is a product
@@ -45,6 +54,11 @@ falling-factorial form of Vandermonde's identity
   is at least `(∑ i, x i) ^ d * lam` at every nonzero point `x` with nonnegative coordinates.
 * `MvPolynomial.IsHomogeneous.coeff_sum_X_pow_mul_pos`: Pólya's theorem with the Powers–Reznick
   bound.
+* `MvPolynomial.IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos_of_le`: over an Archimedean
+  field, a form at least `lam > 0` on the standard simplex has all coefficients of degree `N + d`
+  in `(∑ i, X i) ^ N * f` positive for every large `N`.
+* `MvPolynomial.IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos`: Pólya's theorem, for a real
+  form positive on the standard simplex.
 
 ## References
 
@@ -58,7 +72,7 @@ falling-factorial form of Vandermonde's identity
 
 public section
 
-open Finset
+open Filter Finset
 open scoped Nat
 
 namespace MvPolynomial
@@ -218,6 +232,40 @@ theorem IsHomogeneous.coeff_sum_X_pow_mul_pos {f : MvPolynomial σ R} {d : ℕ}
   refine pos_of_mul_pos_left (h ▸ mul_pos (by positivity) hG) ?_
   exact prod_nonneg fun i _ ↦ by positivity
 
+/-- **Pólya's theorem** over an Archimedean field. If a form `f` of degree `d` is at least some
+`lam > 0` on the standard simplex, then for every large `N` all the coefficients of the monomials
+of degree `N + d` in `(∑ i, X i) ^ N * f` are positive. -/
+theorem IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos_of_le [Archimedean R]
+    {f : MvPolynomial σ R} {d : ℕ} (hf : f.IsHomogeneous d) {lam : R} (hlam : 0 < lam)
+    (hmin : ∀ x : σ → R, (∀ i, 0 ≤ x i) → ∑ i, x i = 1 → lam ≤ eval x f) :
+    ∀ᶠ N in atTop, ∀ β : σ →₀ ℕ, β.degree = N + d → 0 < ((∑ i, X i) ^ N * f).coeff β := by
+  -- The sum `L` of the absolute values of the coefficients of `f` bounds each of them.
+  have hcoeff (α : σ →₀ ℕ) : |f.coeff α| ≤ f.coeff.sum fun _ a ↦ |a| :=
+    Finsupp.single_eval_le_sum f.coeff abs_zero (fun _ ↦ abs_nonneg _) α
+  have hL (α : σ →₀ ℕ) : |f.coeff α| ≤ (f.coeff.sum fun _ a ↦ |a|) * Nat.multinomial univ α :=
+    (hcoeff α).trans <| le_mul_of_one_le_right ((abs_nonneg _).trans (hcoeff 0))
+      (mod_cast Nat.multinomial_pos _ _)
+  have hlim : Tendsto (fun N : ℕ ↦ lam * (N + d)) atTop atTop :=
+    (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop).const_mul_atTop hlam
+  filter_upwards [hlim.eventually_gt_atTop ((d * (d - 1) / 2 : R) * f.coeff.sum fun _ a ↦ |a|)]
+    with N hN β hβ
+  exact hf.coeff_sum_X_pow_mul_pos hmin hL hN hβ
+
 end LinearOrderedField
+
+/-- **Pólya's theorem.** If a real form `f` of degree `d` is positive on the standard simplex,
+then for every large `N` all the coefficients of the monomials of degree `N + d` in
+`(∑ i, X i) ^ N * f` are positive. -/
+theorem IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos {f : MvPolynomial σ ℝ} {d : ℕ}
+    (hf : f.IsHomogeneous d)
+    (hpos : ∀ x : σ → ℝ, (∀ i, 0 ≤ x i) → ∑ i, x i = 1 → 0 < eval x f) :
+    ∀ᶠ N in atTop, ∀ β : σ →₀ ℕ, β.degree = N + d → 0 < ((∑ i, X i) ^ N * f).coeff β := by
+  -- `f` has a positive lower bound `lam` on the simplex, which is compact.
+  have hS : IsCompact {x : σ → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, x i = 1} := by
+    rw [Set.ofPred_and, Set.ofPred_forall, ← Convexity.StdSimplex.range_toFun_comp_weights]
+    exact isCompact_range (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ σ).continuous
+  obtain ⟨lam, hlam, hmin⟩ :=
+    hS.exists_forall_le' (continuous_eval f).continuousOn fun x hx ↦ hpos x hx.1 hx.2
+  exact hf.eventually_coeff_sum_X_pow_mul_pos_of_le hlam fun x hx0 hx1 ↦ hmin x ⟨hx0, hx1⟩
 
 end MvPolynomial

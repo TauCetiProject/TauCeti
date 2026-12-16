@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted
-public import Mathlib.CategoryTheory.Center.Basic
+import TauCeti.CategoryTheory.GradedObject.VecTwisted.Gauge
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Torsor
 
 /-!
@@ -72,75 +72,29 @@ variable [Monoid G] {c : GradedObject.TwistingCocycle (Additive G) R}
 
 section Character
 
-/-- The endomorphism of an object multiplying its component in degree `g` by `s g`. -/
-private def scaleHom (s : G → R) (X : VecTwisted R G c) : X ⟶ X :=
-  ObjectProperty.homMk fun n ↦ s n.toMul • 𝟙 (X.obj n)
-
-private theorem scaleHom_hom (s : G → R) (X : VecTwisted R G c) (n : Additive G) :
-    (scaleHom s X).hom n = s n.toMul • 𝟙 (X.obj n) :=
-  (rfl)
-
-variable (c) in
-/-- The natural endomorphism of the identity multiplying the component of every object in degree
-`g` by `s g`. -/
-private def degreeScale (s : G → R) : CatCenter (VecTwisted R G c) :=
-  End.of
-    { app := scaleHom s
-      naturality X Y f := by
-        refine ObjectProperty.hom_ext _ (GradedObject.hom_ext _ _ fun n ↦ ?_)
-        simp [scaleHom_hom] }
-
-private theorem degreeScale_app_hom (s : G → R) (X : VecTwisted R G c) (n : Additive G) :
-    ((degreeScale c s).app X).hom n = s n.toMul • 𝟙 (X.obj n) :=
-  (rfl)
-
-private theorem degreeScale_mul (s t : G → R) :
-    degreeScale c (s * t) = degreeScale c s * degreeScale c t := by
-  refine CatCenter.ext _ _ fun X ↦ ObjectProperty.hom_ext _ (GradedObject.hom_ext _ _ fun n ↦ ?_)
-  simp [CatCenter.mul_app, degreeScale_app_hom, smul_smul, mul_comm]
-
-private theorem degreeScale_one : degreeScale c (1 : G → R) = 1 := by
-  refine CatCenter.ext _ _ fun X ↦ ObjectProperty.hom_ext _ (GradedObject.hom_ext _ _ fun n ↦ ?_)
-  simp [degreeScale_app_hom]
-
 /-- The natural automorphism of the identity multiplying the component in degree `g` by `χ g`. -/
 private def characterNatIso (χ : G →* Rˣ) : 𝟭 (VecTwisted R G c) ≅ 𝟭 (VecTwisted R G c) :=
-  (Aut.unitsEndEquivAut _
-    { val := degreeScale c fun g ↦ (χ g : R)
-      inv := degreeScale c fun g ↦ ((χ g)⁻¹ : Rˣ)
-      val_inv := by
-        rw [← degreeScale_mul, ← degreeScale_one]
-        congr 1
-        funext g
-        simp
-      inv_val := by
-        rw [← degreeScale_mul, ← degreeScale_one]
-        congr 1
-        funext g
-        simp }).asIso
+  -- Use the definitional equality recorded by gaugeFunctor_refl to avoid transporting components.
+  gaugeNatIso (.refl c) (.refl c) fun n ↦ χ n.toMul
 
 private theorem characterNatIso_hom_app (χ : G →* Rˣ) (X : VecTwisted R G c) :
-    (characterNatIso χ).hom.app X = (degreeScale c fun g ↦ (χ g : R)).app X :=
-  (rfl)
+    ((characterNatIso χ).hom.app X).hom = fun n ↦ (χ n.toMul : R) • 𝟙 (X.obj n) :=
+  funext (gaugeNatIso_hom_app_hom (.refl c) (.refl c) (fun n ↦ χ n.toMul) X)
 
 variable [DecidableEq G]
 
+open CategoryTheory.GradedObject.Monoidal in
 private instance (χ : G →* Rˣ) : NatTrans.IsMonoidal (characterNatIso (c := c) χ).hom :=
   NatTrans.IsMonoidal.of_tensor _ fun X Y ↦ by
-    refine ObjectProperty.hom_ext _ (GradedObject.hom_ext _ _ fun n ↦ ?_)
-    refine GradedObject.Monoidal.tensorObj_ext _ _ fun i j h ↦ ?_
-    simp only [characterNatIso_hom_app, ObjectProperty.FullSubcategory.comp_hom,
-      TwistedGradedObject.comp_apply, Functor.id_obj]
-    rw [ι_tensorHom_hom_assoc]
-    simp only [degreeScale_app_hom, Functor.LaxMonoidal.id_μ, ObjectProperty.FullSubcategory.id_hom,
-      TwistedGradedObject.id_apply]
-    simp only [← h, tensorHom_def, Linear.smul_comp, Linear.comp_smul, smul_smul, mul_comm,
-      MonoidalLinear.smul_whiskerRight, MonoidalLinear.whiskerLeft_smul, id_whiskerRight,
-      MonoidalCategory.whiskerLeft_id, Category.id_comp, map_mul, toMul_add, Units.val_mul]
-    -- The identity sits on `(X.obj ⊗ Y.obj) n`, which is the target of the inclusion only up to
-    -- unfolding the tensor product of `TwistedGradedObject`, so `Category.comp_id` is applied up
-    -- to definitional equality.
-    exact congrArg _ (Category.comp_id _)
+    apply ObjectProperty.hom_ext
+    rw [Functor.LaxMonoidal.id_μ, Category.id_comp, Category.comp_id,
+      tensorHom_hom, characterNatIso_hom_app, characterNatIso_hom_app, characterNatIso_hom_app]
+    have ht :=
+      scaleTensorObj_comp_smul_id X.obj Y.obj (fun _ _ ↦ (1 : R)) (fun _ _ ↦ (1 : R))
+        (fun n ↦ (χ n.toMul : R)) (by simp [toMul_add])
+    -- Match the semiring structure on R through the commutative semiring in the comparison.
+    erw [scaleTensorObj_one (R := R) X.obj Y.obj, Category.id_comp, Category.comp_id] at ht
+    exact ht
 
 /-- The monoidal natural automorphism of the identity given by a character. -/
 private def monoidalAut (χ : G →* Rˣ) : Aut (LaxMonoidalFunctor.of (𝟭 (VecTwisted R G c))) :=
@@ -151,8 +105,8 @@ private def monoidalAut (χ : G →* Rˣ) : Aut (LaxMonoidalFunctor.of (𝟭 (Ve
     (by exact (inferInstance : NatTrans.IsMonoidal (characterNatIso (c := c) χ).hom)))
 
 private theorem forgetAut_monoidalAut_app (χ : G →* Rˣ) (X : VecTwisted R G c) :
-    (LaxMonoidalFunctor.forgetAut _ (monoidalAut χ)).asIso.hom.app X =
-      (degreeScale c fun g ↦ (χ g : R)).app X := by
+    ((LaxMonoidalFunctor.forgetAut _ (monoidalAut χ)).asIso.hom.app X).hom =
+      fun n ↦ (χ n.toMul : R) • 𝟙 (X.obj n) := by
   rw [LaxMonoidalFunctor.forgetAut_apply_asIso_hom]
   exact characterNatIso_hom_app χ X
 
@@ -164,14 +118,14 @@ def characterMonoidalAut : (G →* Rˣ) →* Aut (LaxMonoidalFunctor.of (𝟭 (V
     refine LaxMonoidalFunctor.forgetAut_injective _ (Aut.ext (Iso.ext ?_))
     ext X : 2
     refine ObjectProperty.hom_ext _ (GradedObject.hom_ext _ _ fun n ↦ ?_)
-    rw [forgetAut_monoidalAut_app]
-    simp [degreeScale_app_hom]
+    simp [forgetAut_monoidalAut_app]
   map_mul' χ ψ := by
     refine LaxMonoidalFunctor.forgetAut_injective _ (Aut.ext (Iso.ext ?_))
     ext X : 2
     refine ObjectProperty.hom_ext _ (GradedObject.hom_ext _ _ fun n ↦ ?_)
-    simp only [map_mul, Aut.mul_asIso, Iso.trans_hom, NatTrans.comp_app, forgetAut_monoidalAut_app]
-    simp [degreeScale_app_hom, smul_smul]
+    simp only [map_mul, Aut.mul_asIso, Iso.trans_hom, NatTrans.comp_app]
+    rw [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply]
+    simp [forgetAut_monoidalAut_app, smul_smul]
 
 /-- The monoidal natural automorphism given by a character `χ` multiplies the component of every
 object in degree `g` by `χ g`. -/
@@ -179,8 +133,7 @@ object in degree `g` by `χ g`. -/
 theorem characterMonoidalAut_app_hom (χ : G →* Rˣ) (X : VecTwisted R G c) (n : Additive G) :
     ((LaxMonoidalFunctor.forgetAut _ (characterMonoidalAut (c := c) χ)).asIso.hom.app X).hom n =
       (χ n.toMul : R) • 𝟙 (X.obj n) :=
-  (congrArg (fun f : X ⟶ X ↦ f.hom n) (forgetAut_monoidalAut_app χ X)).trans
-    (degreeScale_app_hom _ X n)
+  congrFun (forgetAut_monoidalAut_app χ X) n
 
 end Character
 
