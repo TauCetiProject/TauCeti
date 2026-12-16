@@ -31,7 +31,7 @@ Both right classes are detected by free cells. Write `F_n` for the free symmetri
 pointed simplicial set in level `n` and `K₊` for `K` with a disjoint basepoint. The functor
 `K ↦ F_n (K₊)` is left adjoint to the underlying simplicial set of level `n`, so a map has the
 right lifting property against `F_n (i₊)` exactly when its level `n` has the right lifting
-property against `i` (`SymmetricSpectrum.rlp_freeCells`). Taking for `i` the boundary inclusions
+property against `i` (`SymmetricSequence.rlp_cellsFrom`). Taking for `i` the boundary inclusions
 `∂Δ[m] ⟶ Δ[m]`, respectively the horn inclusions `Λ[m, k] ⟶ Δ[m]`, recovers the level trivial
 fibrations, respectively the level fibrations. The domains of these free cells are finitely
 presentable, since `F_n (K₊)` is the image of a finite simplicial set under a left adjoint whose
@@ -54,14 +54,14 @@ systems on simplicial sets.
 
 ## Main definitions
 
-* `SymmetricSpectrum.levelwise W`: the maps whose underlying levels lie in `W`.
-* `SymmetricSpectrum.freeCells T`: the free cells `F_n (i₊)` on the maps `i` of `T`.
+* `SymmetricSequence.levelsFrom sphere 0 W`: the maps whose underlying levels lie in `W`.
+* `SymmetricSequence.cellsFrom sphere 0 T`: the free cells `F_n (i₊)` on the maps `i` of `T`.
 * `SymmetricSpectrum.levelFibrations`, `SymmetricSpectrum.levelTrivialFibrations`,
   `SymmetricSpectrum.levelEquivalences` and `SymmetricSpectrum.projectiveCofibrations`.
 
 ## Main statements
 
-* `SymmetricSpectrum.rlp_freeCells`: lifting against free cells is detected levelwise.
+* `SymmetricSequence.rlp_cellsFrom`: lifting against free cells is detected levelwise.
 * `SymmetricSpectrum.isWeakFactorizationSystem_projectiveCofibrations` and
   `SymmetricSpectrum.isWeakFactorizationSystem_levelFibrations`: the two weak factorization
   systems, with functorial factorizations.
@@ -116,6 +116,16 @@ lemma levelsFrom_iff {d : ℕ} {W : MorphismProperty SSet.{0}}
     {X Y : Mod SymmetricSequence.{0} R} (f : X ⟶ Y) :
     levelsFrom R d W f ↔ ∀ n : ℕ, d ≤ n → W (forgetBasepoint.map ((moduleLevel R n).map f)) := by
   simp [levelsFrom]
+
+/-- At cutoff zero every level is tested. -/
+lemma levelsFrom_zero_iff {W : MorphismProperty SSet.{0}}
+    {X Y : Mod SymmetricSequence.{0} R} (f : X ⟶ Y) :
+    levelsFrom R 0 W f ↔ ∀ n, W (forgetBasepoint.map ((moduleLevel R n).map f)) :=
+  (levelsFrom_iff f).trans ⟨fun h n ↦ h n (Nat.zero_le n), fun h n _ ↦ h n⟩
+
+/-- The level test is monotone in the class of simplicial maps. -/
+lemma levelsFrom_monotone (d : ℕ) : Monotone (levelsFrom R d) :=
+  fun _ _ h _ _ f hf ↦ (levelsFrom_iff f).2 fun n hn ↦ h _ ((levelsFrom_iff f).1 hf n hn)
 
 /-- Raising the cutoff weakens the level test. -/
 lemma levelsFrom_mono (W : MorphismProperty SSet.{0}) {d e : ℕ} (h : d ≤ e) :
@@ -253,55 +263,22 @@ namespace TauCeti.SymmetricSpectrum
 
 open PointedSSet
 
-/-- The maps of symmetric spectra whose underlying map of simplicial sets lies in `W` in every
-level. -/
-abbrev levelwise (W : MorphismProperty SSet.{0}) : MorphismProperty SymmetricSpectrum :=
-  SymmetricSequence.levelsFrom SymmetricSequence.sphere 0 W
-
-lemma levelwise_iff (W : MorphismProperty SSet.{0}) {E E' : SymmetricSpectrum} (f : E ⟶ E') :
-    levelwise W f ↔ ∀ n, W ((evaluation n).map f).right := by
-  rw [levelwise, SymmetricSequence.levelsFrom_iff]
-  exact ⟨fun h n ↦ h n (Nat.zero_le n), fun h n _ ↦ h n⟩
-
-/-- `levelwise` is monotone in the class of maps of simplicial sets. -/
-lemma levelwise_monotone : Monotone levelwise :=
-  fun _ _ h _ _ f hf ↦ (levelwise_iff _ f).2 fun n ↦ h _ ((levelwise_iff _ f).1 hf n)
-
-/-- The free cells `F_n (i₊) : F_n (A₊) ⟶ F_n (B₊)` on the maps `i : A ⟶ B` of `T`, in all
-levels `n`. -/
-abbrev freeCells (T : MorphismProperty SSet.{0}) : MorphismProperty SymmetricSpectrum :=
-  SymmetricSequence.cellsFrom SymmetricSequence.sphere 0 T
-
-/-- A map is a free cell on `T` exactly when it is the image of a map of `T` under
-`K ↦ F_n (K₊)` for some level `n`. -/
-lemma freeCells_iff {T : MorphismProperty SSet.{0}} {E E' : SymmetricSpectrum} (f : E ⟶ E') :
-    freeCells T f ↔ ∃ n, T.strictMap (addBasepoint ⋙ free n) f := by
-  rw [freeCells, SymmetricSequence.cellsFrom_iff]
-  simp only [Nat.zero_le, true_and, free]
-
-/-- The free cell `F_n (i₊)` on a map `i` of `T`. -/
-lemma map_mem_freeCells {T : MorphismProperty SSet.{0}} {A B : SSet.{0}} {i : A ⟶ B} (hi : T i)
-    (n : ℕ) : freeCells T ((free n).map (addBasepoint.map i)) :=
-  SymmetricSequence.map_mem_cellsFrom (Nat.zero_le n) hi
-
-/-- A map has the right lifting property against the free cells on `T` exactly when the
-underlying map of each of its levels has the right lifting property against `T`. -/
-lemma rlp_freeCells (T : MorphismProperty SSet.{0}) : (freeCells T).rlp = levelwise T.rlp :=
-  SymmetricSequence.rlp_cellsFrom SymmetricSequence.sphere 0 T
+open SymmetricSequence (sphere levelsFrom levelsFrom_zero_iff levelsFrom_monotone cellsFrom
+  rlp_cellsFrom)
 
 /-- Level fibrations: the maps whose underlying map in every level is a Kan fibration. -/
 def levelFibrations : MorphismProperty SymmetricSpectrum :=
-  levelwise (fibrations SSet.{0})
+  levelsFrom sphere 0 (fibrations SSet.{0})
 
 /-- Level trivial fibrations: the maps whose underlying map in every level has the right lifting
 property against all monomorphisms of simplicial sets. -/
 def levelTrivialFibrations : MorphismProperty SymmetricSpectrum :=
-  levelwise (monomorphisms SSet.{0}).rlp
+  levelsFrom sphere 0 (monomorphisms SSet.{0}).rlp
 
 /-- Level equivalences: the maps whose underlying map in every level is a weak equivalence of
 simplicial sets, that is, its geometric realization is a weak homotopy equivalence. -/
 def levelEquivalences : MorphismProperty SymmetricSpectrum :=
-  levelwise (weakEquivalences SSet.{0})
+  levelsFrom sphere 0 (weakEquivalences SSet.{0})
 
 /-- Projective cofibrations: the maps with the left lifting property against all level trivial
 fibrations. -/
@@ -319,57 +296,63 @@ fibration. -/
 @[simp]
 lemma levelFibrations_iff {E E' : SymmetricSpectrum} (f : E ⟶ E') :
     levelFibrations f ↔ ∀ n, Fibration ((evaluation n).map f).right := by
-  simp only [levelFibrations, levelwise_iff, HomotopicalAlgebra.fibration_iff]
+  simp only [levelFibrations, levelsFrom_zero_iff,
+    HomotopicalAlgebra.fibration_iff]
+  -- Sphere-module evaluation forgets the basepoint by taking the right component.
+  rfl
 
 /-- A map is a level trivial fibration exactly when its underlying map in every level lifts
 against all monomorphisms. -/
 @[simp]
 lemma levelTrivialFibrations_iff {E E' : SymmetricSpectrum} (f : E ⟶ E') :
     levelTrivialFibrations f ↔ ∀ n, (monomorphisms SSet.{0}).rlp ((evaluation n).map f).right :=
-  levelwise_iff _ f
+  levelsFrom_zero_iff f
 
 /-- A map is a level equivalence exactly when its underlying map in every level is a weak
 equivalence of simplicial sets. -/
 @[simp]
 lemma levelEquivalences_iff {E E' : SymmetricSpectrum} (f : E ⟶ E') :
     levelEquivalences f ↔ ∀ n, WeakEquivalence ((evaluation n).map f).right := by
-  simp only [levelEquivalences, levelwise_iff, HomotopicalAlgebra.weakEquivalence_iff]
+  simp only [levelEquivalences, levelsFrom_zero_iff,
+    HomotopicalAlgebra.weakEquivalence_iff]
+  -- Sphere-module evaluation forgets the basepoint by taking the right component.
+  rfl
 
 /-- The level trivial fibrations are the maps lifting against the free cells on the boundary
 inclusions. -/
-lemma rlp_freeCells_I : (freeCells I.{0}).rlp = levelTrivialFibrations := by
-  rw [rlp_freeCells, levelTrivialFibrations, SSet.rlp_monomorphisms]
+lemma rlp_cellsFrom_I : (cellsFrom sphere 0 I.{0}).rlp = levelTrivialFibrations := by
+  rw [rlp_cellsFrom, levelTrivialFibrations, SSet.rlp_monomorphisms]
 
 /-- The level fibrations are the maps lifting against the free cells on the horn inclusions. -/
-lemma rlp_freeCells_J : (freeCells J.{0}).rlp = levelFibrations := by
-  rw [rlp_freeCells, levelFibrations, fibrations_eq]
+lemma rlp_cellsFrom_J : (cellsFrom sphere 0 J.{0}).rlp = levelFibrations := by
+  rw [rlp_cellsFrom, levelFibrations, fibrations_eq]
 
 /-- The projective cofibrations are generated by the free cells on the boundary inclusions. -/
-lemma llp_rlp_freeCells_I : (freeCells I.{0}).rlp.llp = projectiveCofibrations := by
-  rw [rlp_freeCells_I, projectiveCofibrations]
+lemma llp_rlp_cellsFrom_I : (cellsFrom sphere 0 I.{0}).rlp.llp = projectiveCofibrations := by
+  rw [rlp_cellsFrom_I, projectiveCofibrations]
 
 instance : levelFibrations.IsMultiplicative := by
-  rw [← rlp_freeCells_J]
+  rw [← rlp_cellsFrom_J]
   infer_instance
 
 instance : levelFibrations.IsStableUnderRetracts := by
-  rw [← rlp_freeCells_J]
+  rw [← rlp_cellsFrom_J]
   infer_instance
 
 instance : levelFibrations.IsStableUnderBaseChange := by
-  rw [← rlp_freeCells_J]
+  rw [← rlp_cellsFrom_J]
   infer_instance
 
 instance : levelTrivialFibrations.IsMultiplicative := by
-  rw [← rlp_freeCells_I]
+  rw [← rlp_cellsFrom_I]
   infer_instance
 
 instance : levelTrivialFibrations.IsStableUnderRetracts := by
-  rw [← rlp_freeCells_I]
+  rw [← rlp_cellsFrom_I]
   infer_instance
 
 instance : levelTrivialFibrations.IsStableUnderBaseChange := by
-  rw [← rlp_freeCells_I]
+  rw [← rlp_cellsFrom_I]
   infer_instance
 
 instance : levelEquivalences.RespectsIso := by
@@ -404,15 +387,17 @@ instance : projectiveCofibrations.IsStableUnderCobaseChange := by
 the boundary inclusions. -/
 lemma projectiveCofibrations_eq_retracts_transfiniteCompositions :
     projectiveCofibrations =
-      (transfiniteCompositions.{0} (coproducts.{0} (freeCells I.{0})).pushouts).retracts := by
-  rw [← llp_rlp_freeCells_I, llp_rlp_of_hasSmallObjectArgument]
+      (transfiniteCompositions.{0}
+        (coproducts.{0} (cellsFrom sphere 0 I.{0})).pushouts).retracts := by
+  rw [← llp_rlp_cellsFrom_I, llp_rlp_of_hasSmallObjectArgument]
 
 /-- The maps lifting against level fibrations are the retracts of relative cell complexes built
 from free cells on the horn inclusions. -/
 lemma llp_levelFibrations_eq_retracts_transfiniteCompositions :
     levelFibrations.llp =
-      (transfiniteCompositions.{0} (coproducts.{0} (freeCells J.{0})).pushouts).retracts := by
-  rw [← rlp_freeCells_J, llp_rlp_of_hasSmallObjectArgument]
+      (transfiniteCompositions.{0}
+        (coproducts.{0} (cellsFrom sphere 0 J.{0})).pushouts).retracts := by
+  rw [← rlp_cellsFrom_J, llp_rlp_of_hasSmallObjectArgument]
 
 /-- Every map of symmetric spectra factors functorially as a projective cofibration followed by
 a level trivial fibration. -/
@@ -440,11 +425,11 @@ instance isWeakFactorizationSystem_levelFibrations :
 /-- Level trivial fibrations are level fibrations. -/
 lemma levelTrivialFibrations_le_levelFibrations : levelTrivialFibrations ≤ levelFibrations := by
   rw [levelTrivialFibrations, levelFibrations, fibrations_eq]
-  exact levelwise_monotone (antitone_rlp J_le_monomorphisms)
+  exact levelsFrom_monotone 0 (antitone_rlp J_le_monomorphisms)
 
 /-- Level trivial fibrations are level equivalences. -/
 lemma levelTrivialFibrations_le_levelEquivalences : levelTrivialFibrations ≤ levelEquivalences :=
-  levelwise_monotone fun _ _ _ hp ↦
+  levelsFrom_monotone 0 fun _ _ _ hp ↦
     have := weakEquivalence_of_rlp_monomorphisms hp
     mem_weakEquivalences _
 

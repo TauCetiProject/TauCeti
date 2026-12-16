@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Spectra.LevelFactorization
 public import TauCeti.AlgebraicTopology.Spectra.SphereMonoid
+import TauCeti.CategoryTheory.MorphismProperty.Colimits
 
 /-!
 # Positive projective factorizations for sphere modules
@@ -45,25 +46,6 @@ open PointedSSet
 namespace SymmetricSequence
 
 variable {R : SymmetricSequence.{0}} [MonObj R]
-
-/-- Level `m` of the free `R`-module on a pointed simplicial set placed in degree `n > m`
-is initial. -/
-noncomputable def isInitialModuleLevelFree (R : SymmetricSequence.{0}) [MonObj R]
-    (K : PointedSSet.{0}) {m n : ℕ} (h : m < n) :
-    IsInitial ((moduleLevel R m).obj ((freeMod R).obj ((free n).obj K))) := by
-  let G := (free n).obj K
-  let M := FiniteBijection.mk m
-  have hs (S : Finset (Fin m)) :
-      IsInitial (R.functor.obj (FiniteBijection.mk S.card) ⊗
-        G.functor.obj (FiniteBijection.mk Sᶜ.card)) := by
-    have hc : Sᶜ.card < n := lt_of_le_of_lt (by simpa using Finset.card_le_univ Sᶜ) h
-    exact IsInitial.isInitialObj (tensorLeft _) _ (isInitialFreeObj K hc.ne)
-  let c := DayFunctor.shuffleCofan R G M
-  have hc := DayFunctor.isColimitShuffleCofan R G M
-  have : IsIso (c.inj ∅) :=
-    Cofan.IsColimit.isIso_inj_of_isInitial hc ∅ (fun S _ ↦ hs S)
-  let e := asIso (c.inj ∅)
-  exact (hs ∅).ofIso e
 
 /-- Maps with the left lifting property against maps that are levelwise isomorphisms in
 degrees `≥ d` are isomorphisms in every level `m < d`. -/
@@ -220,7 +202,7 @@ theorem positiveProjectiveCofibrations_iff {X Y : SymmetricSpectrum} (i : X ⟶ 
   refine and_congr ?_ ?_
   · have h : levelsFrom sphere 0 (monomorphisms SSet.{0}).rlp = levelTrivialFibrations := by
       ext A B p
-      exact (levelwise_iff _ p).trans (levelTrivialFibrations_iff p).symm
+      exact (levelsFrom_zero_iff p).trans (levelTrivialFibrations_iff p).symm
     rw [h]
   · refine ⟨fun h ↦ h 0 Nat.zero_lt_one, fun h n hn ↦ ?_⟩
     obtain rfl := Nat.lt_one_iff.mp hn

@@ -67,11 +67,6 @@ instance isSmall_sup (W₁ W₂ : MorphismProperty C) [IsSmall.{w} W₁] [IsSmal
     cases b <;> simp only [Bool.cond_true, Bool.cond_false] <;> infer_instance
   infer_instance
 
-/-- A coproduct of isomorphisms is an isomorphism. -/
-instance isStableUnderCoproducts_isomorphisms :
-    IsStableUnderCoproducts.{w} (isomorphisms C) :=
-  ⟨fun _ ↦ inferInstance⟩
-
 /-- The image of a small class of morphisms is small. -/
 instance isSmall_strictMap (T : MorphismProperty C) [IsSmall.{w} T] (F : C ⥤ D) :
     IsSmall.{w} (T.strictMap F) := by
