@@ -48,10 +48,16 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   is corepresented by `A`, morphisms `ℤ[Y] ⟶ F` are the elements of `F(A)`. Hence `ℤ[Y]` is
   projective, so its cohomology vanishes in positive degrees (`Ext.eq_zero_of_projective`). For
   `uliftCoyoneda.obj (op c)`, the morphism attached to `s ∈ F(c)` sends the generator of
-  `f : c ⟶ d` to `F(f)(s)` (`CategoryTheory.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`). A map
-  `u : Y' ⟶ Y` between corepresentable functors is an equivalence for `F` exactly when `F` maps
-  the morphism `A ⟶ A'` classifying `u` to a bijection
-  (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
+  `f : c ⟶ d` to `F(f)(s)` (`CategoryTheory.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`). In
+  degree `0` the cohomology of `Y` is `Ext⁰(ℤ[Y], F) ≃ F(A)`
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv`). For a map `u : Y' ⟶ Y` between
+  functors corepresented by `A'` and `A`, these bijections turn pull-back along `ℤ[u]` into `F`
+  applied to the morphism `A ⟶ A'` classifying `u`
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_comp`); for the
+  endomorphism of `Y` induced by `g : A ⟶ A`, this is `F(g)`
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp`).
+  Hence `u` is an equivalence for `F` exactly when `F` maps the morphism classifying `u` to a
+  bijection (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -273,6 +279,58 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp {Y Y' : C ⥤ 
     Functor.whiskerRight_app]
   exact e.freeHomAddEquiv_symm_apply_app_of F g (u.app A' (e'.homEquiv (𝟙 A')))
 
+section ExtZero
+
+variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+
+/-- **The additive Yoneda lemma in degree `0`.** If `Y` is corepresented by `A`, then
+`Ext⁰(ℤ[Y], F) ≃ F(A)`: a class of degree `0` is a morphism `ℤ[Y] ⟶ F`
+(`CategoryTheory.Abelian.Ext.addEquiv₀`), which is an element of `F(A)`
+(`CategoryTheory.Functor.CorepresentableBy.freeHomAddEquiv`). -/
+noncomputable def Functor.CorepresentableBy.extZeroAddEquiv {Y : C ⥤ Type w} {A : C}
+    (e : Y.CorepresentableBy A) (F : C ⥤ AddCommGrpCat.{w}) :
+    Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0 ≃+ F.obj A :=
+  Ext.addEquiv₀.trans (e.freeHomAddEquiv F)
+
+/-- `e.extZeroAddEquiv F` reads a class of degree `0` as a morphism `ℤ[Y] ⟶ F` and applies the
+additive Yoneda lemma. -/
+lemma Functor.CorepresentableBy.extZeroAddEquiv_apply {Y : C ⥤ Type w} {A : C}
+    (e : Y.CorepresentableBy A) (F : C ⥤ AddCommGrpCat.{w})
+    (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0) :
+    e.extZeroAddEquiv F x = e.freeHomAddEquiv F (Ext.addEquiv₀ x) :=
+  (rfl)
+
+/-- The class of degree `0` corresponding to an element `a` of `F(A)` is that of the morphism
+`ℤ[Y] ⟶ F` corresponding to `a`. -/
+@[simp]
+lemma Functor.CorepresentableBy.extZeroAddEquiv_symm_apply {Y : C ⥤ Type w} {A : C}
+    (e : Y.CorepresentableBy A) (F : C ⥤ AddCommGrpCat.{w}) (a : F.obj A) :
+    (e.extZeroAddEquiv F).symm a = Ext.mk₀ ((e.freeHomAddEquiv F).symm a) :=
+  (rfl)
+
+/-- Under the additive Yoneda lemma in degree `0`, for functors `Y` and `Y'` corepresented by `A`
+and `A'`, pull-back along `ℤ[u]` for `u : Y' ⟶ Y` applies `F` to the morphism `A ⟶ A'` that
+classifies `u`. -/
+lemma Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_comp {Y Y' : C ⥤ Type w}
+    {A A' : C} (e : Y.CorepresentableBy A) (e' : Y'.CorepresentableBy A') (u : Y' ⟶ Y)
+    (F : C ⥤ AddCommGrpCat.{w}) (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0) :
+    e'.extZeroAddEquiv F ((Ext.mk₀ (Functor.whiskerRight u AddCommGrpCat.free)).comp x
+      (zero_add 0)) =
+      F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.extZeroAddEquiv F x) := by
+  rw [extZeroAddEquiv_apply, extZeroAddEquiv_apply, TauCeti.ext_addEquiv₀_mk₀_comp,
+    e.freeHomAddEquiv_whiskerRight_comp e']
+
+/-- Under the additive Yoneda lemma in degree `0`, pull-back along `ℤ[e.precompEndo g]` applies
+`F(g)`: the morphism `A ⟶ A` classifying `e.precompEndo g` is `g`. -/
+lemma Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp
+    {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A) (g : A ⟶ A) (F : C ⥤ AddCommGrpCat.{w})
+    (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0) :
+    e.extZeroAddEquiv F ((Ext.mk₀ (Functor.whiskerRight (e.precompEndo g) AddCommGrpCat.free)).comp
+      x (zero_add 0)) = F.map g (e.extZeroAddEquiv F x) := by
+  rw [e.extZeroAddEquiv_mk₀_whiskerRight_comp e, e.homEquiv_symm_precompEndo_app_homEquiv_id]
+
+end ExtZero
+
 /-- Let `Y` and `Y'` be corepresented by `A` and `A'`. A map `u : Y' ⟶ Y` is an equivalence for
 `F` exactly when `F` maps the morphism `A ⟶ A'` classifying `u` to a bijection: both free functors
 are projective, so their cohomology vanishes in positive degrees, and in degree `0` the additive
@@ -286,14 +344,13 @@ lemma Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff
   have := e.isCorepresentable
   have := e'.isCorepresentable
   -- In degree `0`, pull-back along `u` becomes `F.map` of the classifying morphism.
-  let E := (Ext.addEquiv₀ (X := Y ⋙ AddCommGrpCat.free) (Y := F)).trans (e.freeHomAddEquiv F)
-  let E' := (Ext.addEquiv₀ (X := Y' ⋙ AddCommGrpCat.free) (Y := F)).trans (e'.freeHomAddEquiv F)
+  let E : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0 ≃+ F.obj A := e.extZeroAddEquiv F
+  let E' : Ext.{t} (Y' ⋙ AddCommGrpCat.free) F 0 ≃+ F.obj A' := e'.extZeroAddEquiv F
   have hcomm : ⇑E' ∘ ⇑((Ext.mk₀ (Functor.whiskerRight u AddCommGrpCat.free)).precomp.{t} F
       (zero_add 0)) = ⇑(F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A'))))) ∘ ⇑E := by
     funext x
-    simp only [E, E', Function.comp_apply, AddEquiv.trans_apply, Ext.precomp,
-      Ext.bilinearComp_apply_apply, TauCeti.ext_addEquiv₀_mk₀_comp,
-      e.freeHomAddEquiv_whiskerRight_comp e']
+    simp only [E, E', Function.comp_apply, Ext.precomp, Ext.bilinearComp_apply_apply,
+      e.extZeroAddEquiv_mk₀_whiskerRight_comp e']
   rw [isExtEquivFor_iff]
   refine ⟨fun h ↦ ?_, fun h n ↦ ?_⟩
   · rw [← Function.Bijective.of_comp_iff _ E.bijective, ← hcomm]
