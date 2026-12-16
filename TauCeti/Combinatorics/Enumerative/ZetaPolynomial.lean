@@ -18,7 +18,7 @@ import TauCeti.RingTheory.Nilpotent.BinomialPow
 For elements `a, b` of a finite poset `P`, a chain of length `k` from `a` to `b` is
 `a = t₀ < t₁ < ... < t_k = b`, counted as its set of elements, and an `m`-step multichain from `a`
 to `b` is `a = t₀ ≤ t₁ ≤ ... ≤ t_m = b`. The zeta polynomial of the pair is
-`Z(a, b; x) = ∑_{k < #P} c_k(a, b) (x choose k)`, where `c_k(a, b)` is the number of chains of
+`Z(a, b; x) = ∑_{k < #[a, b]} c_k(a, b) (x choose k)`, where `c_k(a, b)` is the number of chains of
 length `k` from `a` to `b`. For `a = ⊥` and `b = ⊤` it is the zeta polynomial `Z(P, x)` of `P`.
 
 ## Main definitions
@@ -40,10 +40,13 @@ The chain counts `TauCeti.numChains` and `TauCeti.numMultichains` are in
 `TauCeti.Order.ChainCount`, and the values of the powers of `ζ` and `ζ - 1` are in
 `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Zeta`.
 
-Put `η = ζ - 1` and `N = #P`. Then `η ^ k (a, b) = c_k(a, b)`, so `η ^ N = 0` and `ζ` is
-unipotent. Its binomial power `ζ ^ r = ∑_{k < N} (r choose k) η ^ k`
-(`TauCeti.binomialPow`) has the value `Z(a, b; r)` at `(a, b)`. It is `ζ ^ m` at a natural
-number `m`, and `ζ ^ (-m) ζ ^ m = 1`, so `ζ ^ (-m) = μ ^ m`.
+For `a ≤ b`, the proofs work in the incidence algebra of the finite interval `[a, b]`. The
+restriction from `P` to `[a, b]` keeps `1`, `ζ`, `μ`, differences and products, so it keeps the
+powers of `ζ`, `ζ - 1` and `μ` at `(a, b)`. Put `η = ζ - 1` and `N = #[a, b]`. Then
+`η ^ k (a, b) = c_k(a, b)`, and `η ^ N = 0` in the interval, so `ζ` is unipotent there. Its
+binomial power `ζ ^ r = ∑_{k < N} (r choose k) η ^ k` (`TauCeti.binomialPow`) has the value
+`Z(a, b; r)` at `(a, b)`. It is `ζ ^ m` at a natural number `m`, and `ζ ^ (-m) ζ ^ m = 1`, so
+`ζ ^ (-m) = μ ^ m`.
 
 ## References
 
@@ -59,33 +62,87 @@ namespace TauCeti
 
 variable (P : Type*) [PartialOrder P]
 
-/-- The zeta polynomial `Z(a, b; x)` of the pair `a, b`: the sum over `k < #P` of `c_k(a, b)`
-times the binomial polynomial `(x choose k) = x (x - 1) ... (x - k + 1) / k!`, where `c_k(a, b)`
-counts the chains of length `k` from `a` to `b`. For `a = ⊥` and `b = ⊤` it is the zeta
-polynomial of `P`. -/
-noncomputable def zetaPoly [Fintype P] [LocallyFiniteOrder P] (a b : P) : ℚ[X] :=
-  ∑ k ∈ range (Fintype.card P), (numChains P k a b : ℚ[X]) * Ring.choose (X : ℚ[X]) k
+/-- The zeta polynomial `Z(a, b; x)` of the pair `a, b`: the sum over `k < #[a, b]` of
+`c_k(a, b)` times the binomial polynomial `(x choose k) = x (x - 1) ... (x - k + 1) / k!`, where
+`c_k(a, b)` counts the chains of length `k` from `a` to `b`. For `a = ⊥` and `b = ⊤` it is the
+zeta polynomial of `P`. -/
+noncomputable def zetaPoly [LocallyFiniteOrder P] (a b : P) : ℚ[X] :=
+  ∑ k ∈ range #(Icc a b), (numChains P k a b : ℚ[X]) * Ring.choose (X : ℚ[X]) k
 
 variable {P}
 
-theorem zetaPoly_def [Fintype P] [LocallyFiniteOrder P] (a b : P) :
+theorem zetaPoly_def [LocallyFiniteOrder P] (a b : P) :
     zetaPoly P a b =
-      ∑ k ∈ range (Fintype.card P), (numChains P k a b : ℚ[X]) * Ring.choose (X : ℚ[X]) k :=
+      ∑ k ∈ range #(Icc a b), (numChains P k a b : ℚ[X]) * Ring.choose (X : ℚ[X]) k :=
   (rfl)
+
+section Restrict
+
+variable [LocallyFiniteOrder P]
+
+/-- The restriction of an element of the incidence algebra of `P` to the interval `[a, b]`. -/
+private def restrictIcc (a b : P) (f : IncidenceAlgebra ℚ P) :
+    IncidenceAlgebra ℚ {x // x ∈ Icc a b} :=
+  ⟨fun x y ↦ f x y, fun _ _ h ↦ apply_eq_zero_of_not_le (Subtype.coe_le_coe.not.2 h) f⟩
+
+private lemma restrictIcc_apply (a b : P) (f : IncidenceAlgebra ℚ P) (x y : {x // x ∈ Icc a b}) :
+    restrictIcc a b f x y = f x y :=
+  (rfl)
+
+private lemma restrictIcc_one [DecidableEq P] (a b : P) : restrictIcc a b 1 = 1 := by
+  refine ext fun x y _ ↦ ?_
+  simp only [restrictIcc_apply, IncidenceAlgebra.one_apply, Subtype.ext_iff]
+
+private lemma restrictIcc_zeta [DecidableLE P] (a b : P) : restrictIcc a b (zeta ℚ) = zeta ℚ := by
+  refine ext fun x y _ ↦ ?_
+  simp only [restrictIcc_apply, zeta_apply, Subtype.coe_le_coe]
+
+private lemma restrictIcc_sub (a b : P) (f g : IncidenceAlgebra ℚ P) :
+    restrictIcc a b (f - g) = restrictIcc a b f - restrictIcc a b g := by
+  refine ext fun x y _ ↦ ?_
+  simp only [restrictIcc_apply, IncidenceAlgebra.sub_apply]
+
+/-- The interval `[a, b]` is order-connected, so the restriction to it is multiplicative. -/
+private lemma restrictIcc_mul [DecidableEq P] (a b : P) (f g : IncidenceAlgebra ℚ P) :
+    restrictIcc a b (f * g) = restrictIcc a b f * restrictIcc a b g := by
+  refine ext fun x y _ ↦ ?_
+  have hc : ∀ ⦃u v z : P⦄, u ≤ z → z ≤ v → u ∈ Icc a b → v ∈ Icc a b → z ∈ Icc a b :=
+    fun _ _ _ huz hzv hu hv ↦ mem_Icc.2 ⟨(mem_Icc.1 hu).1.trans huz, hzv.trans (mem_Icc.1 hv).2⟩
+  rw [restrictIcc_apply, IncidenceAlgebra.mul_apply, IncidenceAlgebra.mul_apply,
+    ← map_subtype_embedding_Icc _ x y hc, sum_map]
+  simp only [Function.Embedding.coe_subtype, restrictIcc_apply]
+
+private lemma restrictIcc_pow [DecidableEq P] (a b : P) (f : IncidenceAlgebra ℚ P) (m : ℕ) :
+    restrictIcc a b (f ^ m) = restrictIcc a b f ^ m := by
+  induction m with
+  | zero => rw [pow_zero, pow_zero, restrictIcc_one]
+  | succ m ih => rw [pow_succ, pow_succ, restrictIcc_mul, ih]
+
+private lemma restrictIcc_mu [DecidableEq P] (a b : P) : restrictIcc a b (mu ℚ) = mu ℚ := by
+  classical
+  refine left_inv_eq_right_inv ?_ zeta_mul_mu
+  rw [← restrictIcc_zeta a b, ← restrictIcc_mul, mu_mul_zeta, restrictIcc_one]
+
+end Restrict
 
 section ZetaPoly
 
-variable [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [DecidableLE P]
+variable [DecidableEq P] [LocallyFiniteOrder P] [DecidableLE P]
 
-/-- The value at `(a, b)` of the binomial power `ζ ^ r` is `Z(a, b; r)`. -/
-private lemma binomialPow_zeta_apply (r : ℚ) (a b : P) :
-    binomialPow (zeta ℚ : IncidenceAlgebra ℚ P) r a b = (zetaPoly P a b).eval r := by
+/-- For `a ≤ b`, the value at the endpoints of the binomial power `ζ ^ r` of the interval `[a, b]`
+is `Z(a, b; r)`. -/
+private lemma binomialPow_zeta_apply {a b : P} (hab : a ≤ b) (r : ℚ) :
+    binomialPow (zeta ℚ : IncidenceAlgebra ℚ {x // x ∈ Icc a b}) r
+        ⟨a, left_mem_Icc.2 hab⟩ ⟨b, right_mem_Icc.2 hab⟩ = (zetaPoly P a b).eval r := by
   have hchoose (k : ℕ) : (Ring.choose (X : ℚ[X]) k).eval r = Ring.choose r k := by
     simpa using Ring.map_choose (evalRingHom r) X k
-  rw [binomialPow_eq_sum zeta_sub_one_pow_card_eq_zero, incidenceAlgebra_sum_apply, zetaPoly,
-    eval_finsetSum]
+  have hN : ((zeta ℚ : IncidenceAlgebra ℚ {x // x ∈ Icc a b}) - 1) ^ #(Icc a b) = 0 := by
+    have h := zeta_sub_one_pow_card_eq_zero (𝕜 := ℚ) (P := {x // x ∈ Icc a b})
+    rwa [Fintype.card_coe] at h
+  rw [binomialPow_eq_sum hN, incidenceAlgebra_sum_apply, zetaPoly, eval_finsetSum]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [constSMul_apply, zeta_sub_one_pow_apply]
+  rw [constSMul_apply, ← restrictIcc_zeta a b, ← restrictIcc_one a b, ← restrictIcc_sub,
+    ← restrictIcc_pow, restrictIcc_apply, zeta_sub_one_pow_apply]
   simp [hchoose, mul_comm]
 
 /-- The zeta polynomial evaluates at `m` to the number of `m`-step multichains and to
@@ -95,15 +152,25 @@ theorem eval_zetaPoly (a b : P) (m : ℕ) :
     (zetaPoly P a b).eval (m : ℚ) = numMultichains P m a b ∧
       (zetaPoly P a b).eval (m : ℚ) = (zeta ℚ ^ m : IncidenceAlgebra ℚ P) a b ∧
       (zetaPoly P a b).eval (-(m : ℚ)) = (mu ℚ ^ m : IncidenceAlgebra ℚ P) a b := by
-  have hu : IsNilpotent ((zeta ℚ : IncidenceAlgebra ℚ P) - 1) := ⟨_, zeta_sub_one_pow_card_eq_zero⟩
-  have hnat : binomialPow (zeta ℚ : IncidenceAlgebra ℚ P) (m : ℚ) = zeta ℚ ^ m :=
-    binomialPow_natCast hu m
-  have h : binomialPow (zeta ℚ : IncidenceAlgebra ℚ P) (-(m : ℚ)) * zeta ℚ ^ m = 1 := by
-    rw [← hnat, binomialPow_neg_mul hu]
-  have hneg : binomialPow (zeta ℚ : IncidenceAlgebra ℚ P) (-(m : ℚ)) = mu ℚ ^ m :=
-    left_inv_eq_right_inv h (pow_mul_pow_eq_one m zeta_mul_mu)
-  rw [← binomialPow_zeta_apply, ← binomialPow_zeta_apply, hnat, hneg]
-  exact ⟨zeta_pow_apply m a b, rfl, rfl⟩
+  by_cases hab : a ≤ b
+  · have hu : IsNilpotent ((zeta ℚ : IncidenceAlgebra ℚ {x // x ∈ Icc a b}) - 1) :=
+      ⟨_, zeta_sub_one_pow_card_eq_zero⟩
+    have hnat : binomialPow (zeta ℚ : IncidenceAlgebra ℚ {x // x ∈ Icc a b}) (m : ℚ) =
+        zeta ℚ ^ m :=
+      binomialPow_natCast hu m
+    have h : binomialPow (zeta ℚ : IncidenceAlgebra ℚ {x // x ∈ Icc a b}) (-(m : ℚ)) *
+        zeta ℚ ^ m = 1 := by
+      rw [← hnat, binomialPow_neg_mul hu]
+    have hneg : binomialPow (zeta ℚ : IncidenceAlgebra ℚ {x // x ∈ Icc a b}) (-(m : ℚ)) =
+        mu ℚ ^ m :=
+      left_inv_eq_right_inv h (pow_mul_pow_eq_one m zeta_mul_mu)
+    rw [← binomialPow_zeta_apply hab, ← binomialPow_zeta_apply hab, hnat, hneg,
+      ← restrictIcc_zeta a b, ← restrictIcc_mu a b, ← restrictIcc_pow, ← restrictIcc_pow,
+      restrictIcc_apply, restrictIcc_apply]
+    exact ⟨zeta_pow_apply m a b, rfl, rfl⟩
+  · rw [zetaPoly, Icc_eq_empty hab, card_empty, range_zero, sum_empty, eval_zero, eval_zero,
+      ← zeta_pow_apply (𝕜 := ℚ), apply_eq_zero_of_not_le hab, apply_eq_zero_of_not_le hab]
+    exact ⟨rfl, rfl, rfl⟩
 
 end ZetaPoly
 
@@ -113,7 +180,7 @@ variable [LocallyFiniteOrder P] [DecidableEq P]
 
 /-- Reciprocity of the zeta polynomial: if `P` is a finite bounded Eulerian poset of rank `n`,
 then `Z(P, -x) = (-1) ^ n Z(P, x)`. -/
-theorem zetaPoly_comp_neg_X [Fintype P] [BoundedOrder P] [GradeMinOrder ℕ P] (hP : IsEulerian P) :
+theorem zetaPoly_comp_neg_X [BoundedOrder P] [GradeMinOrder ℕ P] (hP : IsEulerian P) :
     (zetaPoly P ⊥ ⊤).comp (-X) = (-1) ^ grade ℕ (⊤ : P) * zetaPoly P ⊥ ⊤ := by
   classical
   refine eq_of_infinite_eval_eq _ _ (Set.infinite_of_injective_forall_mem
