@@ -26,8 +26,9 @@ difference has integral simple-root coordinates.
 Over an ordered coefficient ring `R`, `RootPairing.rootConeLE P b x y` is the saturated relation:
 `y - x` lies in the cone of nonnegative `R`-combinations of the simple roots. Over `ℝ` it is the
 order on real weights, such as valuations of torus characters, in which slopes are compared. It
-is also translation invariant, and it is antisymmetric because the simple roots are linearly
-independent; integral comparison implies it.
+is also translation invariant, it is preserved by nonnegative scalars (and, over a field, positive
+scalars cancel), and it is antisymmetric because the simple roots are linearly independent;
+integral comparison implies it.
 
 ## References
 
@@ -309,6 +310,13 @@ theorem rootConeLE_add {x₁ y₁ x₂ y₂ : M} (h₁ : P.rootConeLE b x₁ y�
 theorem rootConeLE_neg_iff (x y : M) : P.rootConeLE b (-x) (-y) ↔ P.rootConeLE b y x := by
   simp [rootConeLE, sub_eq_add_neg, add_comm]
 
+/-- Scaling both endpoints by a nonnegative scalar preserves cone dominance. Integral root
+dominance has no such property: fractions of simple roots are not allowed increments there. -/
+theorem rootConeLE_smul {c : R} (hc : 0 ≤ c) {x y : M} (h : P.rootConeLE b x y) :
+    P.rootConeLE b (c • x) (c • y) := by
+  rw [rootConeLE, ← smul_sub]
+  exact PointedCone.smul_mem _ hc h
+
 /-- Integral root dominance implies cone dominance. -/
 theorem rootConeLE_of_rootLE {x y : M} (h : P.rootLE b x y) : P.rootConeLE b x y := by
   obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
@@ -348,5 +356,19 @@ theorem rootConeLE_antisymm_iff (x y : M) :
     simp
 
 end Cone
+
+section ConeField
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Module K M]
+  [Module K N] (P : RootPairing ι K M N) (b : P.Base)
+
+/-- Over an ordered field, a positive scalar can be cancelled from both endpoints of a cone
+dominance comparison. -/
+@[simp]
+theorem rootConeLE_smul_iff {c : K} (hc : 0 < c) (x y : M) :
+    P.rootConeLE b (c • x) (c • y) ↔ P.rootConeLE b x y := by
+  rw [rootConeLE, rootConeLE, ← smul_sub, PointedCone.smul_mem_iff _ hc]
+
+end ConeField
 
 end RootPairing

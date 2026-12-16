@@ -184,31 +184,30 @@ omit [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced
 /-- `a_w ≤ A_w`, since `A_w - a_w = ρ + w⁻¹ w₀,M ρ`. -/
 private lemma rootLE_smul_add_weylVector (w : P.weylGroup) :
     P.rootLE b ((w⁻¹ * w₀) • κ) ((w⁻¹ * w₀) • (κ + weylVector P b) + weylVector P b) := by
-  rw [rootLE_iff_sub_mem_posRootCone, smul_add,
-    show (w⁻¹ * w₀) • κ + (w⁻¹ * w₀) • weylVector P b + weylVector P b - (w⁻¹ * w₀) • κ =
-      weylVector P b - -((w⁻¹ * w₀) • weylVector P b) by abel]
-  exact (P.rootLE_iff_sub_mem_posRootCone b).mp (rootLE_neg_smul_weylVector P b _)
+  convert (P.rootLE_add_left_iff b _ _ ((w⁻¹ * w₀) • (κ + weylVector P b))).mpr
+    (rootLE_neg_smul_weylVector P b (w⁻¹ * w₀)) using 1
+  rw [smul_add]
+  abel
 
 include hw₀ hmax in
 /-- `a_w + w⁻¹ 2ρ_nc ≤ A_w`, since `A_w - (a_w + w⁻¹ 2ρ_nc) = ρ - w⁻¹ ρ`. -/
 private lemma rootLE_smul_add_twoParabolicWeylVector (w : P.weylGroup) :
     P.rootLE b ((w⁻¹ * w₀) • κ + w⁻¹ • twoParabolicWeylVector P b J)
       ((w⁻¹ * w₀) • (κ + weylVector P b) + weylVector P b) := by
-  rw [rootLE_iff_sub_mem_posRootCone, smul_add, mul_smul, mul_smul,
-    smul_weylVector_eq_twoParabolicWeylVector_sub hw₀ hmax, smul_sub,
-    show w⁻¹ • w₀ • κ + (w⁻¹ • twoParabolicWeylVector P b J - w⁻¹ • weylVector P b) +
-        weylVector P b - (w⁻¹ • w₀ • κ + w⁻¹ • twoParabolicWeylVector P b J) =
-      weylVector P b - w⁻¹ • weylVector P b by abel]
-  exact (P.rootLE_iff_sub_mem_posRootCone b).mp (rootLE_smul_weylVector P b _)
+  convert (P.rootLE_add_left_iff b _ _ ((w⁻¹ * w₀) • (κ + weylVector P b))).mpr
+    (rootLE_smul_weylVector P b w⁻¹) using 1
+  rw [smul_add, mul_smul w⁻¹ w₀ (weylVector P b),
+    smul_weylVector_eq_twoParabolicWeylVector_sub hw₀ hmax, smul_sub]
+  abel
 
 omit [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced] in
 /-- `B_w ≤ b_w`, since `b_w - B_w = ρ - w⁻¹ ρ`. -/
 private lemma rootLE_smul_sub_weylVector (w : P.weylGroup) :
     P.rootLE b (w⁻¹ • (κ + weylVector P b) - weylVector P b) (w⁻¹ • κ) := by
-  rw [rootLE_iff_sub_mem_posRootCone, smul_add,
-    show w⁻¹ • κ - (w⁻¹ • κ + w⁻¹ • weylVector P b - weylVector P b) =
-      weylVector P b - w⁻¹ • weylVector P b by abel]
-  exact (P.rootLE_iff_sub_mem_posRootCone b).mp (rootLE_smul_weylVector P b _)
+  convert (P.rootLE_add_left_iff b _ _ (w⁻¹ • (κ + weylVector P b))).mpr
+    ((P.rootLE_neg_iff b _ _).mpr (rootLE_smul_weylVector P b w⁻¹)) using 1 <;>
+  · rw [smul_add]
+    abel
 
 include hw₀ hmax in
 /-- `B_w ≤ b_w + w⁻¹ 2ρ_nc`, since `b_w + w⁻¹ 2ρ_nc - B_w = ρ + w⁻¹ w₀,M ρ`. -/
@@ -217,11 +216,10 @@ private lemma rootLE_smul_sub_weylVector_add (w : P.weylGroup) :
       (w⁻¹ • κ + w⁻¹ • twoParabolicWeylVector P b J) := by
   have h : twoParabolicWeylVector P b J = w₀ • weylVector P b + weylVector P b := by
     rw [smul_weylVector_eq_twoParabolicWeylVector_sub hw₀ hmax, sub_add_cancel]
-  rw [rootLE_iff_sub_mem_posRootCone, h, smul_add, smul_add, ← mul_smul,
-    show w⁻¹ • κ + ((w⁻¹ * w₀) • weylVector P b + w⁻¹ • weylVector P b) -
-        (w⁻¹ • κ + w⁻¹ • weylVector P b - weylVector P b) =
-      weylVector P b - -((w⁻¹ * w₀) • weylVector P b) by abel]
-  exact (P.rootLE_iff_sub_mem_posRootCone b).mp (rootLE_neg_smul_weylVector P b _)
+  convert (P.rootLE_add_left_iff b _ _ (w⁻¹ • (κ + weylVector P b))).mpr
+    ((P.rootLE_neg_iff b _ _).mpr (rootLE_neg_smul_weylVector P b (w⁻¹ * w₀))) using 1 <;>
+  · simp only [h, mul_smul, smul_add]
+    abel
 
 include hw₀ hmax in
 /-- **The `+` strongly small-slope region lies in the `+` small-slope region**: `λ ≥ A_w` forces
@@ -246,6 +244,20 @@ theorem minusStronglySmallSlopeRegion_subset_minusSmallSlopeRegion :
 
 /-! ### Serre duality -/
 
+omit [Invertible (2 : R)] in
+include hw₀ hmax in
+/-- `w₀,M` is an involution, so it cancels against itself: `(u w₀,M) (w₀,M x) = u x`. -/
+private lemma mul_smul_smul_self (u : P.weylGroup) (x : M) : (u * w₀) • w₀ • x = u • x := by
+  rw [smul_smul, mul_assoc, (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, mul_one]
+
+omit [Invertible (2 : R)] in
+include hw₀ hmax in
+/-- Serre duality is an involution when `w₀` is the longest element of `W_M`. -/
+private lemma serreDualWeight_serreDualWeight_of_forall_length_le (κ : M) :
+    serreDualWeight P b J w₀ (serreDualWeight P b J w₀ κ) = κ :=
+  serreDualWeight_serreDualWeight hw₀
+    ((weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax) κ
+
 include hw₀ hmax in
 /-- **Serre duality on the small-slope regions**: the `+` small-slope region of `κ^∨` is the
 negative of the `-` small-slope region of `κ`, since `A_w(κ^∨) = -B_w(κ)`. -/
@@ -256,8 +268,7 @@ theorem plusSmallSlopeRegion_serreDualWeight (κ : M) :
   simp only [mem_plusSmallSlopeRegion, plusCompatibleStrata_serreDualWeight hw₀ hmax,
     Set.mem_neg, mem_minusSmallSlopeRegion]
   refine forall₃_congr fun w _ _ ↦ not_congr ?_
-  rw [serreDualWeight_add_weylVector hw₀ hmax, smul_neg, smul_smul, mul_assoc,
-    (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, mul_one,
+  rw [serreDualWeight_add_weylVector hw₀ hmax, smul_neg, mul_smul_smul_self hw₀ hmax,
     ← P.rootConeLE_neg_iff b _ (-s), neg_neg, neg_sub, neg_add_eq_sub]
 
 include hw₀ hmax in
@@ -273,13 +284,14 @@ theorem plusStronglySmallSlopeRegion_serreDualWeight (κ : M) :
   refine forall₃_congr fun w _ _ ↦ not_congr ?_
   have ha : (w⁻¹ * w₀) • serreDualWeight P b J w₀ κ =
       -(w⁻¹ • κ + w⁻¹ • twoParabolicWeylVector P b J) := by
-    rw [serreDualWeight_def, smul_sub, smul_neg, smul_smul, mul_assoc,
-      (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, mul_one, mul_smul,
+    rw [serreDualWeight_def, smul_sub, smul_neg, mul_smul_smul_self hw₀ hmax, mul_smul,
       smul_twoParabolicWeylVector P b J hw₀]
     abel
-  rw [ha, show -(w⁻¹ • κ + w⁻¹ • twoParabolicWeylVector P b J) +
-      w⁻¹ • twoParabolicWeylVector P b J = -(w⁻¹ • κ) by abel,
-    ← P.rootConeLE_neg_iff b (w⁻¹ • κ) (-s),
+  have ha' : (w⁻¹ * w₀) • serreDualWeight P b J w₀ κ + w⁻¹ • twoParabolicWeylVector P b J =
+      -(w⁻¹ • κ) := by
+    rw [ha]
+    abel
+  rw [ha', ha, ← P.rootConeLE_neg_iff b (w⁻¹ • κ) (-s),
     ← P.rootConeLE_neg_iff b _ (-s), neg_neg, and_comm]
 
 include hw₀ hmax in
@@ -289,8 +301,7 @@ theorem minusSmallSlopeRegion_serreDualWeight (κ : M) :
     minusSmallSlopeRegion P b J (serreDualWeight P b J w₀ κ) =
       -plusSmallSlopeRegion P b J w₀ κ := by
   have h := plusSmallSlopeRegion_serreDualWeight hw₀ hmax (serreDualWeight P b J w₀ κ)
-  rw [serreDualWeight_serreDualWeight hw₀
-    ((weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax)] at h
+  rw [serreDualWeight_serreDualWeight_of_forall_length_le hw₀ hmax] at h
   rw [h, neg_neg]
 
 include hw₀ hmax in
@@ -300,8 +311,7 @@ theorem minusStronglySmallSlopeRegion_serreDualWeight (κ : M) :
     minusStronglySmallSlopeRegion P b J (serreDualWeight P b J w₀ κ) =
       -plusStronglySmallSlopeRegion P b J w₀ κ := by
   have h := plusStronglySmallSlopeRegion_serreDualWeight hw₀ hmax (serreDualWeight P b J w₀ κ)
-  rw [serreDualWeight_serreDualWeight hw₀
-    ((weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax)] at h
+  rw [serreDualWeight_serreDualWeight_of_forall_length_le hw₀ hmax] at h
   rw [h, neg_neg]
 
 end TauCeti
