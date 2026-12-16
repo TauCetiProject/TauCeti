@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Fricke.LevelOne
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DeligneCongruence
 
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.Padics.PowerSeriesExpand
+import TauCeti.NumberTheory.Padics.PowerSeries.Expand
 
 /-!
 # A level-`p` form congruent to `1` whose Fricke image is divisible by `p`
