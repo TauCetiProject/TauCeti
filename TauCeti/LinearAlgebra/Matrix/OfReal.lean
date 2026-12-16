@@ -39,6 +39,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
   matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`.
 * `Matrix.conjTranspose_I_smul_one`: the conjugate transpose of `i·1` is `-(i·1)`.
+* `Matrix.I_smul_add_mul_neg_I_smul_add`: if `C Dᵀ = D Cᵀ`, then
+  `(C i + D)(-Cᵀ i + Dᵀ) = C Cᵀ + D Dᵀ`.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
@@ -143,6 +145,20 @@ theorem map_im_map_ofReal_of_transpose_eq {Ω : Matrix n n ℂ} (h : Ωᵀ = Ω)
 theorem conjTranspose_I_smul_one [DecidableEq n] :
     (Complex.I • (1 : Matrix n n ℂ))ᴴ = -(Complex.I • 1) := by
   rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, neg_smul]
+
+/-- For complex matrices with `C Dᵀ = D Cᵀ`, `(C i + D)(-Cᵀ i + Dᵀ) = C Cᵀ + D Dᵀ`. For real `C`
+and `D` the left-hand side is `(C i + D)(C i + D)ᴴ`. -/
+theorem I_smul_add_mul_neg_I_smul_add [Fintype n] {C D : Matrix n n ℂ} (h : C * Dᵀ = D * Cᵀ) :
+    (Complex.I • C + D) * (-Complex.I • Cᵀ + Dᵀ) = C * Cᵀ + D * Dᵀ := by
+  calc (Complex.I • C + D) * (-Complex.I • Cᵀ + Dᵀ) =
+        (Complex.I * -Complex.I) • (C * Cᵀ) + Complex.I • (C * Dᵀ) + (-Complex.I) • (D * Cᵀ) +
+          D * Dᵀ := by
+        simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_add,
+          smul_smul]
+        module
+    _ = C * Cᵀ + D * Dᵀ := by
+        rw [h, mul_neg, Complex.I_mul_I, neg_neg, one_smul, neg_smul]
+        abel
 
 /-- The entrywise coercion of real matrices to complex matrices is multiplicative. -/
 @[simp]

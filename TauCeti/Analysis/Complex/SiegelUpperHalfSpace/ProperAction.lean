@@ -51,7 +51,7 @@ symplectic matrices with bounded entries is compact.
   subgroup `Γ` of `Sp_{2g}(ℝ)`. Conversely a subgroup acting properly discontinuously is discrete
   (`Subgroup.properlyDiscontinuousSMul_iff_discreteTopology`).
 
-The action of `GSp⁺_{2g}(ℝ)` is not proper: the positive scalars act trivially
+For `g > 0` the action of `GSp⁺_{2g}(ℝ)` is not proper: the positive scalars act trivially
 (`TauCeti.SiegelUpperHalfSpace.smul_eq_self_of_coe_eq_smul_one`), so every stabilizer is
 noncompact.
 
@@ -75,18 +75,6 @@ namespace SiegelUpperHalfSpace
 variable {g : ℕ}
 
 /-! ### The imaginary part of `γ · i·1` -/
-
-/-- For complex matrices with `C Dᵀ = D Cᵀ`, `(C i + D)(-Cᵀ i + Dᵀ) = C Cᵀ + D Dᵀ`. -/
-private theorem I_smul_add_mul_neg_I_smul_add {n : Type*} [Fintype n] {C D : Matrix n n ℂ}
-    (h : C * Dᵀ = D * Cᵀ) : (I • C + D) * (-I • Cᵀ + Dᵀ) = C * Cᵀ + D * Dᵀ := by
-  calc (I • C + D) * (-I • Cᵀ + Dᵀ) =
-        (I * -I) • (C * Cᵀ) + I • (C * Dᵀ) + (-I) • (D * Cᵀ) + D * Dᵀ := by
-        simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_add,
-          smul_smul]
-        module
-    _ = C * Cᵀ + D * Dᵀ := by
-        rw [h, mul_neg, I_mul_I, neg_neg, one_smul, neg_smul]
-        abel
 
 /-- **The imaginary part of `γ · i·1`.** For `γ = [[A, B], [C, D]]` in `Sp_{2g}(ℝ)`,
 `Im(γ · i·1)⁻¹ = C Cᵀ + D Dᵀ`. -/
@@ -199,11 +187,9 @@ theorem isProperMap_smul_basePoint :
   obtain ⟨c, hc⟩ := exists_abs_apply_le hK
   -- The matrices with entries in `[-c, c]` form a compact box.
   have hbox : IsCompact {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ | ∀ i j, |M i j| ≤ c} := by
-    have h : (Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ Set.Icc (-c) c :
-        Set (Fin g ⊕ Fin g → Fin g ⊕ Fin g → ℝ)) = {M | ∀ i j, |M i j| ≤ c} := by
-      ext M
-      simp only [Set.mem_univ_pi, Set.mem_Icc, Set.mem_ofPred_eq, abs_le]
-    exact h ▸ isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc
+    simpa only [Set.matrix, Set.mem_Icc, ← abs_le] using
+      (isCompact_Icc.matrix : IsCompact ((Set.Icc (-c) c).matrix :
+        Set (Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)))
   exact ((GLSymplectic.isClosedEmbedding_coe (Fin g) ℝ).isCompact_preimage hbox).of_isClosed_subset
     (hK.isClosed.preimage hcont) fun γ hγ ↦ hc γ hγ
 

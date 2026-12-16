@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.ProperAction
 public import TauCeti.NumberTheory.ModularForms.Siegel.ArithmeticSubgroup
 import Mathlib.Topology.Algebra.Group.DiscontinuousSubgroup
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.SymplecticGroup
 
 /-!
@@ -79,25 +80,19 @@ variable {g : ℕ}
 /-- **`Sp_{2g}(ℤ)` acts properly discontinuously on the Siegel upper half space**, since it acts
 through the discrete Siegel modular group `Γ_g` and the inclusion `Sp_{2g}(ℤ) → Γ_g` is
 injective. -/
-instance : ProperlyDiscontinuousSMul (GLSymplectic (Fin g) ℤ) (SiegelUpperHalfSpace g) := by
-  refine ⟨fun {K L} hK hL ↦ (((Subgroup.properlyDiscontinuousSMul_iff
-    (GLSymplectic.siegelModularGroup (Fin g))).1 inferInstance hK hL).preimage
-    (GLSymplectic.map_injective (f := Int.castRingHom ℝ) Int.cast_injective).injOn).subset
-      fun M hM ↦ ?_⟩
-  refine ⟨GLSymplectic.mem_siegelModularGroup_iff.2 ⟨M, rfl⟩, ?_⟩
-  obtain ⟨_, ⟨Ω, hΩ, rfl⟩, hΩL⟩ := hM
-  exact ⟨_, Set.smul_mem_smul_set hΩ, by rwa [GLSymplectic.map_intCast_smul]⟩
+instance : ProperlyDiscontinuousSMul (GLSymplectic (Fin g) ℤ) (SiegelUpperHalfSpace g) :=
+  Function.Injective.properlyDiscontinuousSMul
+    (f := fun M ↦ (⟨_, GLSymplectic.mem_siegelModularGroup_iff.2 ⟨M, rfl⟩⟩ :
+      GLSymplectic.siegelModularGroup (Fin g)))
+    (fun _ _ h ↦ GLSymplectic.map_injective (f := Int.castRingHom ℝ) Int.cast_injective
+      (congrArg Subtype.val h))
+    fun M Ω ↦ GLSymplectic.map_intCast_smul M Ω
 
 /-- **`Sp_{2g}(ℤ)` acts properly discontinuously on the Siegel upper half space**, for Mathlib's
 `Matrix.symplecticGroup`. -/
-instance : ProperlyDiscontinuousSMul (symplecticGroup (Fin g) ℤ) (SiegelUpperHalfSpace g) where
-  finite_disjoint_inter_image {K L} hK hL := by
-    refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image
-      (Γ := GLSymplectic (Fin g) ℤ) hK hL).preimage
-        (GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ).symm.injective.injOn).subset
-      fun M hM ↦ ?_
-    simpa only [Set.mem_preimage, Set.mem_ofPred_eq, ← mulEquivSymplecticGroup_smul,
-      MulEquiv.apply_symm_apply] using hM
+instance : ProperlyDiscontinuousSMul (symplecticGroup (Fin g) ℤ) (SiegelUpperHalfSpace g) :=
+  (GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ).symm.injective.properlyDiscontinuousSMul
+    fun M Ω ↦ by rw [← mulEquivSymplecticGroup_smul, MulEquiv.apply_symm_apply]
 
 end SiegelUpperHalfSpace
 

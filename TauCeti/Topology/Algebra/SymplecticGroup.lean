@@ -191,14 +191,12 @@ homomorphism that is a closed embedding is a closed embedding; for instance, `Sp
 closed discrete subgroup of `Sp_{2g}(ℝ)`. This is the symplectic analogue of Mathlib's
 `Topology.IsClosedEmbedding.specialLinearGroup_map`. -/
 theorem Topology.IsClosedEmbedding.GLSymplectic_map {l R S : Type*} [Fintype l] [DecidableEq l]
-    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [CommRing S] [TopologicalSpace S]
-    [IsTopologicalRing S] [T1Space S] {f : R →+* S} (hf : IsClosedEmbedding f) :
+    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T1Space R] [CommRing S]
+    [TopologicalSpace S] {f : R →+* S} (hf : IsClosedEmbedding f) :
     IsClosedEmbedding (GLSymplectic.map l f) := by
-  have : T1Space R := hf.isEmbedding.t1Space
-  have hcomm : (fun A : GLSymplectic l S ↦ ((A : GL (l ⊕ l) S) : Matrix (l ⊕ l) (l ⊕ l) S)) ∘
-      GLSymplectic.map l f = (fun A : Matrix (l ⊕ l) (l ⊕ l) R ↦ A.map f) ∘
-        fun A : GLSymplectic l R ↦ ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) :=
-    funext fun A ↦ by simp
-  refine (GLSymplectic.isClosedEmbedding_coe l S).of_comp_iff.1 ?_
+  have hcomm : Subtype.val ∘ GLSymplectic.map l f =
+      Matrix.GeneralLinearGroup.map f ∘ Subtype.val :=
+    funext (GLSymplectic.coe_map f)
+  refine IsClosedEmbedding.of_comp .subtypeVal ?_
   rw [hcomm]
-  exact hf.matrix_map.comp (GLSymplectic.isClosedEmbedding_coe l R)
+  exact hf.generalLinearGroup_map.comp (isClosed_GLSymplectic l R).isClosedEmbedding_subtypeVal
