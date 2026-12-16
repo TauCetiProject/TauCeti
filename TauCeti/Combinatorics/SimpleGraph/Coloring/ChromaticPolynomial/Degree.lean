@@ -53,7 +53,7 @@ private lemma exists_chromaticPolynomial_eq_X_pow_add [Finite V] (G : SimpleGrap
     obtain ⟨hne, hsub⟩ := Finset.mem_erase.1 hA
     obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.1 hne
     have hlt := numComponents_lt_natCard (Finset.mem_coe.2 he)
-      (G.not_isDiag_of_mem_edgeSet (G.mem_edgeFinset.1 (Finset.mem_powerset.1 hsub he)))
+      (G.not_isDiag_of_mem_edgeFinset (Finset.mem_powerset.1 hsub he))
     have hdeg := degree_C_mul_X_pow_le (numComponents (A : Set (Sym2 V))) ((-1 : ℤ) ^ #A)
     simp only [C_pow, C_neg, C_1] at hdeg
     exact hdeg.trans_lt (by exact_mod_cast hlt)
