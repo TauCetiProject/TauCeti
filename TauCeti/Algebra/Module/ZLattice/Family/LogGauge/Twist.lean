@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.Regluing
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 
 /-!
 # Changing the lattice vector of a logarithmic gauge
@@ -83,12 +83,18 @@ noncomputable def torusFamilyLogTwist (μ : Λ) :
       AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) s × E) :=
   torusFamilyGauge P fun t ↦ -((log (t : ℂ) / (2 * π * I)) • P t μ)
 
+/-- The logarithmic twist by `μ` is the translation gauge by `-(log t / 2πi) • P t μ`, so the
+API of `TauCeti.torusFamilyGauge` applies to it. -/
+theorem torusFamilyLogTwist_eq_torusFamilyGauge (μ : Λ) :
+    torusFamilyLogTwist P μ = torusFamilyGauge P fun t ↦ -((log (t : ℂ) / (2 * π * I)) • P t μ) :=
+  (rfl)
+
 /-- The logarithmic twist on representatives, with the principal logarithm. -/
 @[simp] theorem torusFamilyLogTwist_mk (μ : Λ) (t : Metric.ball (0 : ℂ) s) (e : E) :
     letI := periodAddAction P
     torusFamilyLogTwist P μ (Quotient.mk _ (t, e)) =
       Quotient.mk _ (t, e - (log (t : ℂ) / (2 * π * I)) • P t μ) := by
-  rw [torusFamilyLogTwist, torusFamilyGauge_mk, sub_eq_add_neg, add_comm e]
+  rw [torusFamilyLogTwist_eq_torusFamilyGauge, torusFamilyGauge_mk, sub_eq_add_neg, add_comm e]
 
 /-- **Independence of the branch.** Over `t ≠ 0` the logarithmic twist may be computed with any
 logarithm `L` of `t`: replacing `L` by `L + 2πi k` changes the representative by the period
@@ -98,13 +104,8 @@ theorem torusFamilyLogTwist_mk_of_exp_eq (μ : Λ) {t : Metric.ball (0 : ℂ) s}
     letI := periodAddAction P
     torusFamilyLogTwist P μ (Quotient.mk _ (t, e)) =
       Quotient.mk _ (t, e - (L / (2 * π * I)) • P t μ) := by
-  let _ := periodAddAction P
-  have ht : (t : ℂ) ≠ 0 := hL ▸ exp_ne_zero L
-  obtain ⟨k, hk⟩ := exists_div_two_pi_I_smul_eq_add_zsmul (hL.trans (exp_log ht).symm) (P t μ)
-  rw [torusFamilyLogTwist_mk, Quotient.eq, AddAction.orbitRel_apply,
-    mem_orbit_periodAddAction_iff]
-  refine ⟨rfl, k • μ, ?_⟩
-  rw [hk, map_zsmul, sub_sub_sub_cancel_left, add_sub_cancel_left]
+  rw [torusFamilyLogTwist_mk]
+  exact torusFamily_mk_sub_smul_eq_of_exp_eq μ P ((exp_log (hL ▸ exp_ne_zero L)).trans hL.symm) t e
 
 /-- The logarithmic twist lies over the identity of the disc. -/
 @[simp] theorem torusFamilyProjection_torusFamilyLogTwist (μ : Λ)
@@ -115,13 +116,14 @@ theorem torusFamilyLogTwist_mk_of_exp_eq (μ : Λ) {t : Metric.ball (0 : ℂ) s}
 
 /-- The twist by `0` is the identity. -/
 @[simp] theorem torusFamilyLogTwist_zero : torusFamilyLogTwist P 0 = Equiv.refl _ := by
-  simp only [torusFamilyLogTwist, map_zero, smul_zero, neg_zero]
+  simp only [torusFamilyLogTwist_eq_torusFamilyGauge, map_zero, smul_zero, neg_zero]
   exact torusFamilyGauge_zero P
 
 /-- Successive logarithmic twists add their lattice vectors. -/
 @[simp] theorem torusFamilyLogTwist_trans (μ ν : Λ) :
     (torusFamilyLogTwist P μ).trans (torusFamilyLogTwist P ν) = torusFamilyLogTwist P (μ + ν) := by
-  rw [torusFamilyLogTwist, torusFamilyLogTwist, torusFamilyGauge_trans, torusFamilyLogTwist]
+  rw [torusFamilyLogTwist_eq_torusFamilyGauge, torusFamilyLogTwist_eq_torusFamilyGauge,
+    torusFamilyGauge_trans, torusFamilyLogTwist_eq_torusFamilyGauge]
   congr 1
   ext t
   simp only [Pi.add_apply, map_add, smul_add, neg_add]
@@ -129,7 +131,8 @@ theorem torusFamilyLogTwist_mk_of_exp_eq (μ : Λ) {t : Metric.ball (0 : ℂ) s}
 /-- The inverse of the twist by `μ` is the twist by `-μ`. -/
 @[simp] theorem torusFamilyLogTwist_symm (μ : Λ) :
     (torusFamilyLogTwist P μ).symm = torusFamilyLogTwist P (-μ) := by
-  rw [torusFamilyLogTwist, torusFamilyGauge_symm, torusFamilyLogTwist]
+  rw [torusFamilyLogTwist_eq_torusFamilyGauge, torusFamilyGauge_symm,
+    torusFamilyLogTwist_eq_torusFamilyGauge]
   congr 1
   ext t
   simp only [Pi.neg_apply, map_neg, smul_neg]
@@ -155,27 +158,14 @@ theorem logTranslationMulAction_add_nsmul :
     have hζ : exp (log ((ζ : ℂˣ) : ℂ) * m) = exp 0 := by
       rw [mul_comm, exp_natCast_mul, exp_log (ζ : ℂˣ).ne_zero, exp_zero,
         ← Units.val_pow_eq_pow_val, (_root_.mem_rootsOfUnity m _).1 ζ.property, Units.val_one]
-    obtain ⟨k, hk⟩ := exists_div_two_pi_I_smul_eq_add_zsmul hζ
-      (P (rootsOfUnityBall.powMap m r z) μ)
-    rw [zero_div, zero_smul, zero_add, ← div_mul_eq_mul_div, ← smul_smul,
-      Nat.cast_smul_eq_nsmul, ← map_nsmul] at hk
+    have h := torusFamily_mk_add_smul_eq_of_exp_eq μ (powPullbackPeriod m r P) hζ (ζ • z)
+      (e + (log ((ζ : ℂˣ) : ℂ) / (2 * π * I)) • P (rootsOfUnityBall.powMap m r z) l)
+    rw [zero_div, zero_smul, add_zero] at h
     refine (logTranslationMulAction_smul_mk P (l + m • μ) ζ z e).trans
-      (Eq.trans ?_ (logTranslationMulAction_smul_mk P l ζ z e).symm)
-    rw [Quotient.eq, AddAction.orbitRel_apply, mem_orbit_periodAddAction_iff]
-    refine ⟨rfl, k • μ, ?_⟩
-    rw [add_sub_add_left_eq_sub, ← smul_sub, map_add, add_sub_cancel_left, hk, map_zsmul,
-      powPullbackPeriod_apply]
-    simp only [rootsOfUnityBall.powMap_smul]
-
-/-- **Freeness depends on `l` only modulo `mΛ`.** The normalized pure translation action of
-`l + m • μ` is free exactly when that of `l` is. -/
-theorem isCancelSMul_logTranslationMulAction_add_nsmul_iff :
-    letI := periodAddAction (powPullbackPeriod m r P)
-    (letI := logTranslationMulAction P (l + m • μ); IsCancelSMul (rootsOfUnity m ℂ)
-        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) ↔
-      letI := logTranslationMulAction P l; IsCancelSMul (rootsOfUnity m ℂ)
-        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) := by
-  rw [logTranslationMulAction_add_nsmul]
+      (Eq.trans ?_ ((logTranslationMulAction_smul_mk P l ζ z e).trans h.symm).symm)
+    congr 2
+    simp only [powPullbackPeriod_apply, rootsOfUnityBall.powMap_smul, map_add, map_nsmul]
+    module
 
 /-- **Changing the lattice vector changes the gauge by a twist.** The logarithmic gauge of
 `l + m • μ` is the logarithmic gauge of `l` followed by the logarithmic twist by `μ`: over `z ≠ 0`
@@ -197,9 +187,10 @@ theorem torusFamilyLogGauge_add_nsmul
         zero_smul, sub_zero]
     have hL : exp (log (z : ℂ) * m) = ((rootsOfUnityBall.powMap m r z : _) : ℂ) := by
       rw [mul_comm, exp_natCast_mul, exp_log hz, rootsOfUnityBall.coe_powMap]
-    rw [torusFamilyLogGauge_mk, torusFamilyLogGauge_mk, torusFamilyLogTwist_mk_of_exp_eq P μ hL,
-      map_add, smul_add, sub_add_eq_sub_sub, map_nsmul, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
-      div_mul_eq_mul_div]
+    rw [torusFamilyLogGauge_mk, torusFamilyLogGauge_mk, torusFamilyLogTwist_mk_of_exp_eq P μ hL]
+    congr 2
+    simp only [map_add, map_nsmul]
+    module
 
 variable (hr : 0 ≤ r)
 
@@ -247,17 +238,10 @@ theorem contMDiffAt_torusFamilyLogTwist (μ : Λ)
   have hq := isLocalDiffeomorph_torusFamily_mk P hinj hP
   rw [← (hq (t₀, e₀)).contMDiffAt_comp_iff le_rfl]
   -- A branch centred at `t₀` is holomorphic even if `t₀` lies on the principal branch cut.
-  let L : ℂ → ℂ := fun t ↦ log t₀ + log (t / t₀)
-  have hL {t : ℂ} (ht : t ≠ 0) : exp (L t) = t := by
-    simp only [L]
-    rw [Complex.exp_add, exp_log ht₀, exp_log (div_ne_zero ht ht₀), mul_div_cancel₀ _ ht₀]
   have hLc : ContMDiffAt (𝓘(ℂ).prod 𝓘(ℂ, E)) 𝓘(ℂ) n
-      (fun p : Metric.ball (0 : ℂ) s × E ↦ L p.1) (t₀, e₀) := by
-    apply contMDiffAt_const.add
-    exact (Complex.contDiffAt_log (x := 1) one_mem_slitPlane).contMDiffAt.comp_of_eq
-      ((contDiff_id.div_const (t₀ : ℂ)).contMDiff.comp
-        (contMDiff_subtypeVal_ball.comp contMDiff_fst)).contMDiffAt
-      (by simp [ht₀])
+      (fun p : Metric.ball (0 : ℂ) s × E ↦ log (t₀ : ℂ) + log (p.1 / t₀)) (t₀, e₀) :=
+    (contDiffAt_log_add_log_div ht₀).contMDiffAt.comp_of_eq
+      (contMDiff_subtypeVal_ball.comp contMDiff_fst).contMDiffAt rfl
   have hs := hq.contMDiff.contMDiffAt.comp (t₀, e₀)
     (contMDiffAt_fst.prodMk
       (contMDiffAt_snd.sub ((hLc.div_const (2 * π * I)).smul
@@ -266,7 +250,7 @@ theorem contMDiffAt_torusFamilyLogTwist (μ : Λ)
   have hopen : IsOpen {p : Metric.ball (0 : ℂ) s × E | (p.1 : ℂ) ≠ 0} :=
     isOpen_ne_fun (continuous_subtypeVal.comp continuous_fst) continuous_const
   filter_upwards [hopen.mem_nhds ht₀] with p hp
-  exact torusFamilyLogTwist_mk_of_exp_eq P μ (hL hp) p.2
+  exact torusFamilyLogTwist_mk_of_exp_eq P μ (exp_log_add_log_div ht₀ hp) p.2
 
 /-- The logarithmic twist as an equivalence of the punctured family `Y* = {t ≠ 0}`. -/
 private noncomputable def torusFamilyLogTwistPunctured (μ : Λ) :
