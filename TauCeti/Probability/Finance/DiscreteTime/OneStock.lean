@@ -19,15 +19,13 @@ the discounted market has no arbitrage up to `n + 1` exactly when no self-financ
 stock holdings `a j` known at `j` is an arbitrage from its initial cost to its terminal wealth.
 
 No finiteness of `Ω`, no assumption on `P`, and no measurability of `S`, `β` or the bond holdings
-`b` are needed. The proof identifies the discounted terminal wealth of a self-financing strategy
-with its discounted initial cost plus the gains from the discounted stock
-(`TauCeti.Finance.IsSelfFinancing.discounted_terminal_wealth_eq`), and completes adapted stock
+`b` are needed. The proof measures an arbitrage by a self-financing strategy in bonds, where its
+terminal wealth is its initial cost plus the gains from the discounted stock
+(`TauCeti.Finance.IsSelfFinancing.isArbitrage_iff_discounted`), and completes adapted stock
 holdings to a self-financing strategy of zero cost with `TauCeti.Finance.selfFinancingBond`.
 
 ## Main results
 
-* `TauCeti.Finance.IsSelfFinancing.isArbitrage_iff_discounted`: arbitrage by a self-financing
-  strategy, measured in bonds.
 * `TauCeti.Finance.noArbitrage_div_iff_forall_isSelfFinancing`: no arbitrage of the discounted
   market is no arbitrage by self-financing strategies; the two directions are
   `TauCeti.Finance.IsSelfFinancing.not_isArbitrage_of_noArbitrage_div` and
@@ -46,26 +44,6 @@ open MeasureTheory
 namespace TauCeti.Finance
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℕ mΩ}
-
-/-- **Arbitrage measured in bonds.** For a self-financing strategy `(a, b)` against a positive
-bond `β`, an arbitrage from the cost to the terminal wealth is the same as an arbitrage from the
-discounted cost to the discounted cost plus the gains from the discounted stock `S / β`. -/
-theorem IsSelfFinancing.isArbitrage_iff_discounted {S β a b : ℕ → Ω → ℝ} {n : ℕ}
-    (hβ : ∀ t ≤ n + 1, ∀ ω, 0 < β t ω) (h : IsSelfFinancing id (n + 1) a b S β) :
-    IsArbitrage P (fun ω ↦ a 0 ω * S 0 ω + b 0 ω * β 0 ω)
-        (fun ω ↦ a n ω * S (n + 1) ω + b n ω * β (n + 1) ω) ↔
-      IsArbitrage P (fun ω ↦ (β 0 ω)⁻¹ * (a 0 ω * S 0 ω + b 0 ω * β 0 ω))
-        (fun ω ↦ (β 0 ω)⁻¹ * (a 0 ω * S 0 ω + b 0 ω * β 0 ω) +
-          simpleGains id (n + 1) a (S / β) (n + 1) ω) := by
-  have hτ : MonotoneOn (id : ℕ → ℕ) (Set.Iic (n + 1)) := monotone_id.monotoneOn _
-  have hβ' : ∀ t ∈ Set.Icc (id 0) (id (n + 1)), ∀ ω, β t ω ≠ 0 :=
-    fun t ht ω ↦ (hβ t ht.2 ω).ne'
-  rw [← isArbitrage_mul_iff (c₀ := fun ω ↦ (β 0 ω)⁻¹) (c := fun ω ↦ (β (n + 1) ω)⁻¹)
-    (.of_forall fun ω ↦ inv_ne_zero (hβ 0 (Nat.zero_le _) ω).ne')
-    (.of_forall fun ω ↦ inv_pos.2 (hβ (n + 1) le_rfl ω))]
-  -- Measured in bonds, the terminal wealth is the initial cost plus the discounted gains.
-  refine Iff.of_eq (congrArg _ (funext fun ω ↦ ?_))
-  simpa only [Pi.mul_apply, inv_mul_eq_div, id_eq] using h.discounted_terminal_wealth_eq hτ hβ' ω
 
 /-- **The one-stock market, first direction.** If the market with the discounted price `S / β`
 has no arbitrage up to `n + 1`, then no self-financing strategy with stock holdings `a j` known at
@@ -90,7 +68,10 @@ theorem IsSelfFinancing.not_isArbitrage_of_noArbitrage_div {S β a b : ℕ → �
     ext ω
     rw [gains_one_asset]
     exact simpleGains_congr (fun _ _ ↦ rfl) (fun s hs ↦ by simp only [hH, hs, ↓reduceIte]) _ _
-  obtain ⟨hcost, hnonneg, hpos⟩ := isArbitrage_iff.1 ((h.isArbitrage_iff_discounted hβ).1 harb)
+  have hdisc := h.isArbitrage_iff_discounted (P := P) (monotone_id.monotoneOn _)
+    fun t ht ↦ hβ t ht.2
+  simp only [id_eq] at hdisc
+  obtain ⟨hcost, hnonneg, hpos⟩ := isArbitrage_iff.1 (hdisc.1 harb)
   -- The discounted wealth is almost surely the gains.
   have hae : (fun ω ↦ (β 0 ω)⁻¹ * (a 0 ω * S 0 ω + b 0 ω * β 0 ω) +
       simpleGains id (n + 1) a (S / β) (n + 1) ω) =ᵐ[P]
@@ -123,8 +104,11 @@ theorem noArbitrage_div_of_forall_isSelfFinancing {S β : ℕ → Ω → ℝ} {n
   have hcost : ∀ ω, a 0 ω * S 0 ω + b 0 ω * β 0 ω = 0 := fun ω ↦
     mul_add_mul_selfFinancingBond_zero (τ := id) (v := 0)
       (fun ω ↦ (hβ 0 (Nat.zero_le _) ω).ne') ω
+  have hdisc := hsf.isArbitrage_iff_discounted (P := P) (monotone_id.monotoneOn _)
+    fun t ht ↦ hβ t ht.2
+  simp only [id_eq] at hdisc
   refine h a b (fun j _ ↦ (continuous_apply 0).comp_stronglyMeasurable (hHad j)) hsf
-    ((hsf.isArbitrage_iff_discounted hβ).2 ?_)
+    (hdisc.2 ?_)
   convert harb using 1 <;> ext ω
   · rw [hcost, mul_zero, Pi.zero_apply]
   · rw [hcost, mul_zero, zero_add, gains_one_asset]
