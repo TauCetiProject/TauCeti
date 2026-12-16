@@ -49,7 +49,7 @@ theorem submodule_le_total_of_isEssential (hR : IsNakayama R) {U : Submodule R M
   have hx0 : x ≠ 0 := fun he ↦ hxy (he.symm ▸ Y.zero_mem)
   have : Nontrivial W := nontrivial_iff_ne_bot.mpr (W.ne_bot_iff.mpr ⟨x, hxW, hx0⟩)
   have : Module.Finite R W := by infer_instance
-  let f : U.comap W.subtype →ₗ[R] U := W.subtype.restrict fun _ hz ↦ hz
+  let f := W.subtype.submoduleComap U
   have := f.submodule_le_total_of_injective ((LinearMap.injective_restrict_iff _).mpr (by simp))
   have hw := (h.comap W.subtype).isIndecomposableModule_of_total
   obtain ⟨P, _, _, N, _, _, hi, ⟨e⟩⟩ := hR.exists_indecomposable_projective_quotient W hw

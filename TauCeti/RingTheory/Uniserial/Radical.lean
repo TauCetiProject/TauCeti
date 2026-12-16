@@ -158,7 +158,7 @@ theorem length_radicalPower (n : ℕ) :
 omit hchain in
 /-- Over a semilocal ring, the powers of the ring radical annihilating a uniserial
 submodule are exactly those with exponent at least its length. -/
-theorem _root_.Submodule.jacobson_pow_smul_eq_bot_iff_length_le
+@[simp] theorem _root_.Submodule.jacobson_pow_smul_eq_bot_iff_length_le
     {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [IsSemisimpleRing (R ⧸ Ring.jacobson R)] (U : Submodule R M)
     [Std.Total (α := Submodule R U) (· ≤ ·)] (n : ℕ) :

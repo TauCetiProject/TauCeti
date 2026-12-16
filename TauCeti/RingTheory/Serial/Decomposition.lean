@@ -10,10 +10,8 @@ public import TauCeti.RingTheory.Serial.Generation
 public import TauCeti.RingTheory.Serial.Opposite
 import TauCeti.Algebra.Module.Submodule.Splitting
 import TauCeti.RingTheory.KrullSchmidt.DirectSum
-import TauCeti.Order.SupIndep
-import TauCeti.Order.SupIndep.Maximal
+import TauCeti.Order.CompactlyGenerated
 import TauCeti.RingTheory.Jacobson.MulOpposite
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # Arbitrary modules over Nakayama rings
@@ -96,9 +94,8 @@ private theorem exists_isCompl_iSup_succ (hR : IsNakayama R)
   have hd : Disjoint V (sSup s) := by
     rw [sSup_eq_iSup']
     exact hK.disjoint.symm.mono_left hV
-  have heq := hs.eq_of_le ⟨Set.insert_subset (a := V) ⟨hv, he⟩ hs.prop.1,
-    hs.prop.2.insert hd⟩ (Set.subset_insert V s)
-  have hmem : V ∈ s := heq.symm ▸ Set.mem_insert V s
+  have hmem : V ∈ s := hs.mem_of_prop_insert
+    ⟨Set.insert_subset (a := V) ⟨hv, he⟩ hs.prop.1, hs.prop.2.insert hd⟩
   have hz := hd.eq_bot_of_le (le_sSup hmem)
   rw [hz, Module.length_bot] at he
   exact (Nat.succ_ne_zero n) (by exact_mod_cast he.symm)
@@ -135,8 +132,7 @@ theorem exists_uniserial_internalSum (hR : IsNakayama R) (M : Type v)
     refine ⟨ι ⊕ κ, Sum.elim U W, ?_, hi.sum_elim hw (by rw [hW]; exact hK.disjoint), ?_⟩
     · rintro (i | j)
       · refine ⟨(Module.length_pos_iff (R := R)).mp ?_, (hu i).2⟩
-        change 0 < Module.length R (U i)
-        rw [(hu i).1]
+        rw [Sum.elim_inl, (hu i).1]
         exact_mod_cast Nat.succ_pos n
       obtain ⟨_, _⟩ := hv j
       let e := (V j).equivMapOfInjective K.subtype K.subtype_injective

@@ -21,10 +21,14 @@ individual members.
 
 * `Finset.SupIndep.isCompl_sup_erase`: a member of an independent finite family spanning a
   bounded lattice is complemented by the supremum of the other members.
+* `Finset.SupIndep.exists_le_isCompl_sup`: the property that every disjoint element extends to a
+  complement passes to finite independent suprema in a modular lattice.
 * `iSupIndep.isCompl_biSup_ne`: a member of an independent family spanning a complete lattice is
   complemented by the supremum of the other members.
 * `iSupIndep.sum_elim`: in a modular lattice, two independent families with disjoint suprema
   combine into an independent family indexed by the sum type.
+* `sSupIndep.insert`: an element disjoint from the supremum can be added to an independent
+  set in a modular lattice.
 * `iSupIndep.sigma`: in a modular lattice, independent finite families whose suprema form an
   independent finite family combine into an independent family indexed by the sigma type.
 * `CompleteSublattice.iSupIndep_coe_iff`: a family in a complete sublattice is independent exactly
@@ -41,6 +45,33 @@ theorem Finset.SupIndep.isCompl_sup_erase {ι L : Type*} [Lattice L] [BoundedOrd
   disjoint := Finset.supIndep_iff_disjoint_erase.1 hind i hi
   codisjoint := codisjoint_iff.2 <| by
     rw [← Finset.sup_insert, Finset.insert_erase hi, htop]
+
+/-- If disjoint elements extend to complements for each member of a finite independent family,
+they extend to complements for its join. -/
+theorem Finset.SupIndep.exists_le_isCompl_sup {ι L : Type*} [Lattice L] [BoundedOrder L]
+    [IsModularLattice L] {s : Finset ι} {U : ι → L} (hind : s.SupIndep U)
+    (hs : ∀ i ∈ s, ∀ K, Disjoint (U i) K → ∃ C, K ≤ C ∧ IsCompl (U i) C)
+    {K : L} (hK : Disjoint (s.sup U) K) :
+    ∃ C, K ≤ C ∧ IsCompl (s.sup U) C := by
+  classical
+  induction s using Finset.induction_on generalizing K with
+  | empty => exact ⟨⊤, le_top, by rw [Finset.sup_empty]; exact isCompl_bot_top⟩
+  | insert i s hi ih =>
+    rw [Finset.sup_insert] at hK ⊢
+    have h : Disjoint (U i) (s.sup U) :=
+      hind (Finset.subset_insert i s) (Finset.mem_insert_self i s) hi
+    obtain ⟨C, hC, hc⟩ := hs i (Finset.mem_insert_self i s) _
+      (h.disjoint_sup_right_of_disjoint_sup_left hK)
+    rw [sup_comm] at hK
+    obtain ⟨D, hD, hd⟩ := ih (hind.subset (Finset.subset_insert i s))
+      (fun j hj ↦ hs j (Finset.mem_insert_of_mem hj))
+      (h.symm.disjoint_sup_right_of_disjoint_sup_left hK)
+    -- Intersect the two complements. Modularity gives the decomposition of C along the tail.
+    have he : s.sup U ⊔ D ⊓ C = C := by
+      rw [← sup_inf_assoc_of_le _ (le_sup_left.trans hC), hd.sup_eq_top, top_inf_eq]
+    refine ⟨D ⊓ C, le_inf (le_sup_right.trans hD) (le_sup_right.trans hC), ?_⟩
+    exact (hd.disjoint.mono_right inf_le_left).isCompl_sup_left_of_isCompl_sup_right
+      (by rw [he]; exact hc)
 
 /-- In a complete lattice, a member of an independent family whose supremum is `⊤` is
 complemented by the supremum of the remaining members. -/
@@ -64,6 +95,15 @@ theorem iSupIndep.sum_elim {ι κ L : Type*} [CompleteLattice L] [IsModularLatti
   · rw [sup_comm]
     refine (hg j).disjoint_sup_right_of_disjoint_sup_left (hfg.symm.mono_left ?_)
     exact sup_le (le_iSup g j) (iSup₂_le fun j' _ ↦ le_iSup g j')
+
+/-- A member disjoint from the supremum can be adjoined to an independent family. -/
+theorem sSupIndep.insert {L : Type*} [CompleteLattice L] [IsModularLattice L] {s : Set L}
+    (hs : sSupIndep s) {x : L} (hx : Disjoint x (sSup s)) : sSupIndep (insert x s) := by
+  have hx' : Disjoint (⨆ _ : Unit, x) (⨆ y : s, (y : L)) := by
+    rwa [iSup_const, ← sSup_eq_iSup']
+  have hi := (iSupIndep_subsingleton _).sum_elim ((sSupIndep_iff s).mp hs) hx'
+  simpa only [Set.Sum.elim_range, Set.range_const, Subtype.range_coe, Set.singleton_union] using
+    hi.sSupIndep_range
 
 /-- In a complete modular lattice, finitely many independent finite families `f i` whose suprema
 `⨆ j, f ⟨i, j⟩` form an independent family combine into an independent family indexed by the

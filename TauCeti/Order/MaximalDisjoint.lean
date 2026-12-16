@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.CompactlyGenerated.Basic
+import TauCeti.Order.SupIndep
 
 /-!
 # Maximal disjoint elements
@@ -35,32 +36,6 @@ theorem Disjoint.exists_le_maximal_disjoint [CompleteLattice α] [IsCompactlyGen
 section
 
 variable [Lattice α] [BoundedOrder α] [IsModularLattice α]
-
-/-- If disjoint elements extend to complements for each member of a finite independent family,
-they extend to complements for its join. -/
-theorem Finset.SupIndep.exists_le_isCompl_sup {s : Finset ι} {U : ι → α} (hind : s.SupIndep U)
-    (hs : ∀ i ∈ s, ∀ K, Disjoint (U i) K → ∃ C, K ≤ C ∧ IsCompl (U i) C)
-    {K : α} (hK : Disjoint (s.sup U) K) :
-    ∃ C, K ≤ C ∧ IsCompl (s.sup U) C := by
-  classical
-  induction s using Finset.induction_on generalizing K with
-  | empty => exact ⟨⊤, le_top, by rw [Finset.sup_empty]; exact isCompl_bot_top⟩
-  | insert i s hi ih =>
-    rw [Finset.sup_insert] at hK ⊢
-    have h : Disjoint (U i) (s.sup U) :=
-      hind (Finset.subset_insert i s) (Finset.mem_insert_self i s) hi
-    obtain ⟨C, hC, hc⟩ := hs i (Finset.mem_insert_self i s) _
-      (h.disjoint_sup_right_of_disjoint_sup_left hK)
-    rw [sup_comm] at hK
-    obtain ⟨D, hD, hd⟩ := ih (hind.subset (Finset.subset_insert i s))
-      (fun j hj ↦ hs j (Finset.mem_insert_of_mem hj))
-      (h.symm.disjoint_sup_right_of_disjoint_sup_left hK)
-    -- Intersect the two complements. Modularity gives the decomposition of C along the tail.
-    have he : s.sup U ⊔ D ⊓ C = C := by
-      rw [← sup_inf_assoc_of_le _ (le_sup_left.trans hC), hd.sup_eq_top, top_inf_eq]
-    refine ⟨D ⊓ C, le_inf (le_sup_right.trans hD) (le_sup_right.trans hC), ?_⟩
-    exact (hd.disjoint.mono_right inf_le_left).isCompl_sup_left_of_isCompl_sup_right
-      (by rw [he]; exact hc)
 
 -- A partial join F accounts for the whole meet of X with E ⊔ K. Splitting off F
 -- leaves only K in the other summand by maximality.
