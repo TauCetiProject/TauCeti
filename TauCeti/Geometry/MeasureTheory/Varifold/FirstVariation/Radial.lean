@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 
 /-!
@@ -60,16 +61,12 @@ theorem tangentialDivergence_comp_norm_sub_sq_smul_sub (a x : E) (P : grassmanni
   have hd : HasFDerivAt (fun y ↦ c (‖y - a‖ ^ 2))
       (deriv c (‖x - a‖ ^ 2) • 2 • innerSL ℝ (x - a)) x :=
     hc.hasDerivAt.comp_hasFDerivAt x (TauCeti.hasFDerivAt_norm_sq_sub a x)
-  rw [tangentialDivergence_smul_sub hd.differentiableAt a P]
-  rw [hd.fderiv]
-  obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
-  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
-  rw [hP]
-  have hip : ⟪x - a, (LinearMap.range P.val.toLinearMap).starProjection (x - a)⟫_ℝ =
-      ‖(LinearMap.range P.val.toLinearMap).starProjection (x - a)‖ ^ 2 := by
-    rw [real_inner_comm]
-    exact Submodule.re_inner_starProjection_eq_normSq (LinearMap.range P.val.toLinearMap) (x - a)
-  rw [hip]
+  have hP : ⟪x - a, P.val (x - a)⟫_ℝ = ‖P.val (x - a)‖ ^ 2 := by
+    simpa only [ContinuousLinearMap.coe_coe, RCLike.ofReal_real_eq_id, id_eq] using
+      (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.mp
+        (grassmannian.isStarProjection P.property)).inner_self_apply_eq_norm_sq (x - a)
+  rw [tangentialDivergence_smul_sub hd.differentiableAt a P, hd.fderiv]
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, hP]
   ring
 
 variable [MeasurableSpace E] [BorelSpace E] {V : Measure (W × grassmannian ℝ E k)}
