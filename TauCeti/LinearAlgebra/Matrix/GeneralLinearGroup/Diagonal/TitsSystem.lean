@@ -68,14 +68,6 @@ section TitsSystem
 
 variable (k : Type u) [Field k]
 
-/-- Permutation matrices as elements of the monomial subgroup. -/
-private def permutationMonomial (m : ℕ) : Equiv.Perm (Fin m) →* monomialGL k m :=
-  (permutationGL (k := k)).codRestrict _ permutationGL_mem_monomialGL
-
-private theorem coe_permutationMonomial (m : ℕ) (σ : Equiv.Perm (Fin m)) :
-    (permutationMonomial k m σ : GL (Fin m) k) = permutationGL (k := k) σ :=
-  rfl
-
 private theorem upperTriangularGroup_subgroupOf_monomialGL (m : ℕ) :
     (upperTriangularGroup (Fin m) k).subgroupOf (monomialGL k m) =
       (diagonalTorus k m).subgroupOf (monomialGL k m) := by
@@ -87,31 +79,24 @@ once it is available. -/
 private instance (m : ℕ) :
     ((upperTriangularGroup (Fin m) k).subgroupOf (monomialGL k m)).Normal := by
   rw [upperTriangularGroup_subgroupOf_monomialGL]
-  exact Subgroup.normal_subgroupOf_of_le_normalizer monomialGL_le_normalizer
+  exact normal_diagonalTorus_subgroupOf_monomialGL k m
 
-/-- Every class in the Weyl quotient `N ⧸ (B ∩ N)` is represented by a permutation matrix. -/
-private theorem mk_permutationMonomial_surjective (m : ℕ) :
-    Function.Surjective ((QuotientGroup.mk'
-      ((upperTriangularGroup (Fin m) k).subgroupOf (monomialGL k m))).comp
-        (permutationMonomial k m)) := by
-  intro q
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ q
-  obtain ⟨d, σ, hg⟩ := mem_monomialGL_iff.mp g.property
-  refine ⟨σ, Eq.symm ?_⟩
-  rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
-    QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf, Subgroup.coe_div,
-    coe_permutationMonomial, hg, mul_div_cancel_right]
-  exact diagGL_mem_upperTriangularGroup d
+/-- The Weyl quotient `N ⧸ (B ∩ N)` is the monomial subgroup modulo the diagonal torus, hence the
+permutation group: a permutation corresponds to the class of its permutation matrix. -/
+private def monomialQuotientMulEquivPerm (m : ℕ) :
+    monomialGL k m ⧸ (upperTriangularGroup (Fin m) k).subgroupOf (monomialGL k m) ≃*
+      Equiv.Perm (Fin m) :=
+  (QuotientGroup.quotientMulEquivOfEq (upperTriangularGroup_subgroupOf_monomialGL k m)).trans
+    (monomialGLQuotientMulEquivPerm k m)
 
-/-- Distinct permutation matrices have distinct classes in the Weyl quotient `N ⧸ (B ∩ N)`. -/
-private theorem mk_permutationMonomial_injective (m : ℕ) :
-    Function.Injective ((QuotientGroup.mk'
-      ((upperTriangularGroup (Fin m) k).subgroupOf (monomialGL k m))).comp
-        (permutationMonomial k m)) := by
-  refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ ?_
-  rwa [MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
-    upperTriangularGroup_subgroupOf_monomialGL, Subgroup.mem_subgroupOf,
-    coe_permutationMonomial, permutationGL_mem_diagonalTorus_iff] at hσ
+/-- The identification of the Weyl quotient `N ⧸ (B ∩ N)` with the permutation group sends the
+class of a monomial matrix with permutation part `σ` to `σ`. -/
+private theorem monomialQuotientMulEquivPerm_mk_eq (m : ℕ) (g : monomialGL k m)
+    {d : Fin m → kˣ} {σ : Equiv.Perm (Fin m)}
+    (hg : (g : GL (Fin m) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
+    monomialQuotientMulEquivPerm k m (QuotientGroup.mk g) = σ := by
+  rw [monomialQuotientMulEquivPerm, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    monomialGLQuotientMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL k m g hg]
 
 /-- A diagonal left factor does not change a double coset of the upper-triangular subgroup. -/
 private theorem doubleCoset_diagGL_mul {m : ℕ} (d : Fin m → kˣ) (g : GL (Fin m) k) :
@@ -177,7 +162,14 @@ private theorem permutationGL_swap_mul_transvectionUnit_mul_inv_notMem {m : ℕ}
 /-- The permutation matrix of the transposition of `i` and `i + 1`, as an element of the
 monomial subgroup. -/
 private def glSimpleRep (n : ℕ) (i : Fin n) : monomialGL k (n + 1) :=
-  permutationMonomial k (n + 1) (Equiv.swap i.castSucc i.succ)
+  permutationMonomialGL k (n + 1) (Equiv.swap i.castSucc i.succ)
+
+/-- The underlying matrix of `glSimpleRep k n i` is the permutation matrix of the transposition
+of `i` and `i + 1`. -/
+private theorem coe_glSimpleRep (n : ℕ) (i : Fin n) :
+    (glSimpleRep k n i : GL (Fin (n + 1)) k) =
+      permutationGL (k := k) (Equiv.swap i.castSucc i.succ) :=
+  coe_permutationMonomialGL k (n + 1) _
 
 /-- The classes of the adjacent transpositions generate the Weyl quotient `N ⧸ (B ∩ N)`. -/
 private theorem closure_range_mk_glSimpleRep (n : ℕ) :
@@ -189,13 +181,15 @@ private theorem closure_range_mk_glSimpleRep (n : ℕ) :
   have hrange : (Set.range fun i : Fin n ↦ (QuotientGroup.mk (glSimpleRep k n i) :
       monomialGL k (n + 1) ⧸
         (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (monomialGL k (n + 1)))) =
-      ((QuotientGroup.mk' _).comp (permutationMonomial k (n + 1))) ''
+      (monomialQuotientMulEquivPerm k (n + 1)).symm.toMonoidHom ''
         Set.range fun i : Fin n ↦ Equiv.swap i.castSucc i.succ := by
     rw [← Set.range_comp]
-    rfl
+    exact congrArg Set.range (funext fun i ↦ (MulEquiv.eq_symm_apply _).mpr
+      (monomialQuotientMulEquivPerm_mk_eq k (n + 1) _ (d := 1)
+        (by rw [coe_glSimpleRep, map_one, one_mul])))
   rw [hrange, ← MonoidHom.map_mclosure, Equiv.Perm.mclosure_swap_castSucc_succ,
     ← MonoidHom.mrange_eq_map, MonoidHom.mrange_eq_top]
-  exact mk_permutationMonomial_surjective k (n + 1)
+  exact (monomialQuotientMulEquivPerm k (n + 1)).symm.surjective
 
 /-- The standard Tits system of `GLₙ₊₁(k)`, over every field: `B` is the upper-triangular
 subgroup, `N` is the monomial subgroup, and the simple reflections are the classes of the
@@ -220,13 +214,15 @@ def glTitsSystem (n : ℕ) : TitsSystem (GL (Fin (n + 1)) k) where
     exact one_mem _
   mul_doubleCoset_subset s hs := by
     obtain ⟨i, rfl⟩ := hs
-    exact ⟨glSimpleRep k n i, rfl,
-      doubleCoset_mul_doubleCoset_subset k (by simp)⟩
+    refine ⟨glSimpleRep k n i, rfl, fun w ↦ ?_⟩
+    rw [Subgroup.coe_mul, coe_glSimpleRep]
+    exact doubleCoset_mul_doubleCoset_subset k (by simp) w
   exists_conj_not_mem s hs := by
     obtain ⟨i, rfl⟩ := hs
-    exact ⟨glSimpleRep k n i, rfl,
-      ⟨_, transvectionUnit_mem_upperTriangularGroup (Fin.castSucc_lt_succ (i := i)) 1⟩,
-      permutationGL_swap_mul_transvectionUnit_mul_inv_notMem k (Fin.castSucc_lt_succ (i := i))⟩
+    refine ⟨glSimpleRep k n i, rfl,
+      ⟨_, transvectionUnit_mem_upperTriangularGroup (Fin.castSucc_lt_succ (i := i)) 1⟩, ?_⟩
+    rw [coe_glSimpleRep]
+    exact permutationGL_swap_mul_transvectionUnit_mul_inv_notMem k (Fin.castSucc_lt_succ (i := i))
 
 variable (n : ℕ)
 
@@ -273,7 +269,7 @@ def glTitsSystemSimpleRep (i : Fin n) : (glTitsSystem k n).subgroupN :=
 theorem coe_glTitsSystemSimpleRep (i : Fin n) :
     (glTitsSystemSimpleRep k n i : GL (Fin (n + 1)) k) =
       permutationGL (k := k) (Equiv.swap i.castSucc i.succ) :=
-  (rfl)
+  coe_glSimpleRep k n i
 
 /-- The simple reflections of the standard `GLₙ₊₁` Tits system are the classes of the adjacent
 transpositions. -/
@@ -303,8 +299,7 @@ noncomputable def glTitsSystemWeylGroupMulEquivPerm :
   -- `WeylGroup` unfolds through `glTitsSystem` to this quotient of the monomial subgroup.
   change (monomialGL k (n + 1) ⧸
     (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (monomialGL k (n + 1))) ≃* _
-  exact (MulEquiv.ofBijective _ ⟨mk_permutationMonomial_injective k (n + 1),
-    mk_permutationMonomial_surjective k (n + 1)⟩).symm
+  exact monomialQuotientMulEquivPerm k (n + 1)
 
 /-- The Weyl-group equivalence sends the class of a permutation matrix to that permutation. -/
 @[simp]
@@ -312,13 +307,10 @@ theorem glTitsSystemWeylGroupMulEquivPerm_mk_permutationGL (σ : Equiv.Perm (Fin
     glTitsSystemWeylGroupMulEquivPerm k n
       (QuotientGroup.mk ⟨permutationGL (k := k) σ,
         by simpa only [glTitsSystem_subgroupN] using permutationGL_mem_monomialGL σ⟩) = σ := by
-  -- This exposes the quotient of the monomial subgroup on which the equivalence was defined, as
-  -- the inverse of the map sending a permutation to the class of its permutation matrix.
-  change (MulEquiv.ofBijective _ ⟨mk_permutationMonomial_injective k (n + 1),
-    mk_permutationMonomial_surjective k (n + 1)⟩).symm
-      (MulEquiv.ofBijective _ ⟨mk_permutationMonomial_injective k (n + 1),
-        mk_permutationMonomial_surjective k (n + 1)⟩ σ) = σ
-  exact MulEquiv.symm_apply_apply _ σ
+  -- This exposes the quotient of the monomial subgroup on which the equivalence was defined.
+  change monomialQuotientMulEquivPerm k (n + 1)
+    (QuotientGroup.mk ⟨permutationGL (k := k) σ, permutationGL_mem_monomialGL σ⟩) = σ
+  exact monomialQuotientMulEquivPerm_mk_eq k (n + 1) _ (d := 1) (by rw [map_one, one_mul])
 
 /-- The inverse Weyl-group equivalence sends a coordinate permutation to the class of its
 permutation matrix. -/

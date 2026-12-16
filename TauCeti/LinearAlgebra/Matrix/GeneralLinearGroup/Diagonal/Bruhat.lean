@@ -9,8 +9,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 -- The monomial subgroup, which is the diagonal normalizer when there are enough units.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
--- The monomial description of the diagonal normalizer supplies its permutation quotient.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
@@ -20,7 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 # The diagonal normalizer and the Bruhat data of `GL₂`
 
 This file aligns upper-triangular Bruhat data with the monomial subgroup `Nₙ` of `GLₙ` and with
-the diagonal normalizer. An upper-triangular monomial matrix is diagonal, so over every nontrivial
+the diagonal normalizer. An upper-triangular monomial matrix is diagonal, so over every
 commutative ring
 
 `Bₙ ⊓ Nₙ = Tₙ`,
@@ -177,9 +175,13 @@ namespace UpperTriangularGroup
 
 /-- An upper-triangular monomial matrix is diagonal: an upper-triangular matrix cannot carry a
 nontrivial coordinate permutation. -/
-theorem mem_diagonalTorus_of_mem_monomialGL [Nontrivial R] {g : GL (Fin n) R}
+theorem mem_diagonalTorus_of_mem_monomialGL {g : GL (Fin n) R}
     (hg : g ∈ upperTriangularGroup (Fin n) R) (hm : g ∈ monomialGL R n) :
     g ∈ diagonalTorus R n := by
+  -- Over the zero ring every invertible matrix is the identity.
+  cases subsingleton_or_nontrivial R
+  · rw [Subsingleton.elim g 1]
+    exact one_mem _
   obtain ⟨d, σ, hfactor⟩ := mem_monomialGL_iff.mp hm
   have hupper := mem_iff.mp hg
   have hle (ι : Fin n) : σ ι ≤ ι := by
@@ -215,8 +217,8 @@ theorem mem_diagonalTorus_of_mem_monomialGL [Nontrivial R] {g : GL (Fin n) R}
   exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, hfactor.symm⟩
 
 /-- The intersection of the upper-triangular subgroup of `GLₙ` with the monomial subgroup is
-exactly the diagonal torus, over every nontrivial commutative ring. -/
-theorem inf_monomialGL_eq [Nontrivial R] :
+exactly the diagonal torus, over every commutative ring. -/
+theorem inf_monomialGL_eq :
     upperTriangularGroup (Fin n) R ⊓ monomialGL R n = diagonalTorus R n :=
   le_antisymm (fun _ hg ↦ mem_diagonalTorus_of_mem_monomialGL hg.1 hg.2)
     (le_inf diagonalTorus_le diagonalTorus_le_monomialGL)

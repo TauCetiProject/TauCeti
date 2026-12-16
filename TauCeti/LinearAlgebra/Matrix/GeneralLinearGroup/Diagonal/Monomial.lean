@@ -41,6 +41,9 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
   entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`.
 * `TauCeti.diagonalTorus_le_monomialGL`, `TauCeti.permutationGL_mem_monomialGL`,
   `TauCeti.monomialGL_le_normalizer`, `TauCeti.normalizer_diagonalTorus_eq_monomialGL`.
+* `TauCeti.permutationMonomialGL`, `TauCeti.monomialGLQuotientMulEquivPerm`: permutation matrices
+  as elements of the monomial subgroup, and the identification of the monomial subgroup modulo the
+  diagonal torus with the symmetric group over a nontrivial semiring.
 * `TauCeti.natCard_monomialGL`, `TauCeti.relIndex_diagonalTorus_monomialGL`.
 * `TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`,
   `TauCeti.neg_one_mem_monomialGL`,
@@ -140,6 +143,79 @@ theorem mem_monomialGL_iff_exists_perm {g : GL (Fin n) k} :
     rw [← not_ne_iff.1 (mt (hσ i j) hj), ← not_ne_iff.1 (mt (hσ i l) hl)]
 
 end Semiring
+
+section Quotient
+
+variable (k n) [Semiring k]
+
+/-- Permutation matrices as elements of the monomial subgroup. -/
+def permutationMonomialGL : Equiv.Perm (Fin n) →* monomialGL k n :=
+  (permutationGL (k := k)).codRestrict _ permutationGL_mem_monomialGL
+
+/-- The underlying matrix of `permutationMonomialGL k n σ` is the permutation matrix of `σ`. -/
+@[simp]
+theorem coe_permutationMonomialGL (σ : Equiv.Perm (Fin n)) :
+    (permutationMonomialGL k n σ : GL (Fin n) k) = permutationGL (k := k) σ :=
+  (rfl)
+
+/-- The diagonal torus is normal in the monomial subgroup. -/
+instance normal_diagonalTorus_subgroupOf_monomialGL :
+    ((diagonalTorus k n).subgroupOf (monomialGL k n)).Normal :=
+  Subgroup.normal_subgroupOf_of_le_normalizer monomialGL_le_normalizer
+
+/-- Over a nontrivial semiring, every class of the monomial subgroup modulo the diagonal torus is
+represented by exactly one permutation matrix. -/
+private theorem mk_permutationMonomialGL_bijective [Nontrivial k] :
+    Function.Bijective ((QuotientGroup.mk'
+      ((diagonalTorus k n).subgroupOf (monomialGL k n))).comp (permutationMonomialGL k n)) := by
+  refine ⟨(injective_iff_map_eq_one _).mpr fun σ hσ ↦ ?_, fun q ↦ ?_⟩
+  · rwa [MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
+      Subgroup.mem_subgroupOf, coe_permutationMonomialGL, permutationGL_mem_diagonalTorus_iff]
+      at hσ
+  · obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ q
+    obtain ⟨d, σ, hg⟩ := mem_monomialGL_iff.mp g.property
+    refine ⟨σ, Eq.symm ?_⟩
+    rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
+      QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf, Subgroup.coe_div,
+      coe_permutationMonomialGL, hg, mul_div_cancel_right]
+    exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩
+
+/-- **The monomial subgroup modulo the diagonal torus is the symmetric group**, over a nontrivial
+semiring: a permutation corresponds to the class of its permutation matrix. No units other than
+`1` are needed, unlike for `TauCeti.diagonalNormalizerQuotientMulEquivPerm`. -/
+def monomialGLQuotientMulEquivPerm [Nontrivial k] :
+    monomialGL k n ⧸ (diagonalTorus k n).subgroupOf (monomialGL k n) ≃* Equiv.Perm (Fin n) :=
+  (MulEquiv.ofBijective _ (mk_permutationMonomialGL_bijective k n)).symm
+
+/-- The inverse quotient equivalence sends a permutation to the class of its permutation
+matrix. -/
+@[simp]
+theorem monomialGLQuotientMulEquivPerm_symm_apply [Nontrivial k] (σ : Equiv.Perm (Fin n)) :
+    (monomialGLQuotientMulEquivPerm k n).symm σ =
+      QuotientGroup.mk (permutationMonomialGL k n σ) := by
+  rw [monomialGLQuotientMulEquivPerm, MulEquiv.symm_symm, MulEquiv.ofBijective_apply,
+    MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+
+/-- The quotient equivalence sends the class of a permutation matrix to that permutation. -/
+@[simp]
+theorem monomialGLQuotientMulEquivPerm_mk_permutationMonomialGL [Nontrivial k]
+    (σ : Equiv.Perm (Fin n)) :
+    monomialGLQuotientMulEquivPerm k n (QuotientGroup.mk (permutationMonomialGL k n σ)) = σ := by
+  rw [← monomialGLQuotientMulEquivPerm_symm_apply, MulEquiv.apply_symm_apply]
+
+/-- The quotient equivalence sends the class of a monomial matrix, the product of a diagonal
+matrix and the permutation matrix of `σ`, to the permutation `σ`. -/
+theorem monomialGLQuotientMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL [Nontrivial k]
+    (g : monomialGL k n) {d : Fin n → kˣ} {σ : Equiv.Perm (Fin n)}
+    (hg : (g : GL (Fin n) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
+    monomialGLQuotientMulEquivPerm k n (QuotientGroup.mk g) = σ := by
+  rw [← (monomialGLQuotientMulEquivPerm k n).eq_symm_apply,
+    monomialGLQuotientMulEquivPerm_symm_apply, QuotientGroup.eq_iff_div_mem,
+    Subgroup.mem_subgroupOf, Subgroup.coe_div, coe_permutationMonomialGL, hg,
+    mul_div_cancel_right]
+  exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩
+
+end Quotient
 
 section Normalizer
 
