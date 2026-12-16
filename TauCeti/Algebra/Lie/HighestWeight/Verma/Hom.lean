@@ -204,16 +204,13 @@ theorem range_simpleRootVermaHom :
   VermaModule.range_lift _ _ _
 
 /-- **The Verma embedding `M(sᵢ ⬝ lam) ↪ M(lam)`.** For a nonzero `f` in the root space of `-αᵢ`,
-the map `M(sᵢ ⬝ lam) → M(lam)` is injective: it is nonzero, `f^{n+1} · v_lam` being nonzero by
-`TauCeti.pow_toEnd_vermaGenerator_ne_zero`, and a nonzero homomorphism between Verma modules is
-injective. -/
+the map `M(sᵢ ⬝ lam) → M(lam)` is injective: it is nonzero, `f^{n+1} · v_lam` being the singular
+vector of `TauCeti.isHighestWeightVector_pow_toEnd_vermaGenerator`, and a nonzero homomorphism
+between Verma modules is injective. -/
 theorem injective_simpleRootVermaHom (hf0 : f ≠ 0) :
     Function.Injective (simpleRootVermaHom hi hn f hf) := by
   refine VermaModule.injective_of_ne_zero fun h ↦ ?_
-  have hfneg : f ∈ negativeNilradical H b :=
-    mem_negativeNilradical_of_mem_rootSpace H b (neg_mem_negRoots_of_mem_posRoots b
-      (support_subset_posRoots (IsKilling.rootSystem H) b hi)) hf
-  apply pow_toEnd_vermaGenerator_ne_zero b lam hfneg hf0 (n + 1)
+  apply (isHighestWeightVector_pow_toEnd_vermaGenerator hi hn hf hf0).ne_zero
   rw [← simpleRootVermaHom_apply_vermaGenerator hi hn f hf, h, zero_apply]
 
 end TauCeti

@@ -50,24 +50,6 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [CharZero K]
 
-/-- The weight `t` of `sl₂` takes the value `t` on the coroot `h = E₀₀ - E₁₁` of the simple
-root. -/
-theorem slTwoWeight_rootSystem_coroot_slTwoRootIndex (t : K) :
-    slTwoWeight t ((IsKilling.rootSystem (slTwoDiagonalCartan K)).coroot (slTwoRootIndex K)) =
-      t := by
-  rw [IsKilling.rootSystem_coroot_apply, coe_slTwoRootIndex, coroot_slTwoRoot,
-    slTwoWeight_slTwoCartanGenerator]
-
-/-- `f = E₁₀` lies in the root space of the negative of the simple root. -/
-theorem single_one_zero_mem_rootSpace_neg_slTwoRootIndex (c : K) :
-    SpecialLinear.single (1 : Fin 2) 0 one_ne_zero c ∈
-      rootSpace (slTwoDiagonalCartan K)
-        ((-(slTwoRootIndex K : Weight K (slTwoDiagonalCartan K) (SpecialLinear.sl (Fin 2) K)) :
-          Weight K (slTwoDiagonalCartan K) (SpecialLinear.sl (Fin 2) K)) :
-            slTwoDiagonalCartan K → K) := by
-  rw [Weight.coe_neg, coe_slTwoRootIndex]
-  exact single_one_zero_mem_rootSpace_neg_slTwoRoot c
-
 /-- **The dot action of the simple reflection of `sl₂`** is `t ↦ -t - 2`: it carries the weight
 `t` to `s(t + 1) - 1 = -(t + 1) - 1`. -/
 theorem dotAction_ofIdx_slTwoWeight (t : K) :
@@ -83,10 +65,10 @@ variable (K) in
 canonical generator to `f^{n+1} · v_n`, for `f = E₁₀`, is injective. Its domain is the Verma
 module of weight `s ⬝ n = -n - 2` (`TauCeti.dotAction_ofIdx_slTwoWeight`). -/
 theorem injective_simpleRootVermaHom_slTwo (n : ℕ) :
-    Function.Injective (simpleRootVermaHom slTwoRootIndex_mem_support
-      (slTwoWeight_rootSystem_coroot_slTwoRootIndex (n : K))
-      (SpecialLinear.single (1 : Fin 2) 0 one_ne_zero (1 : K))
-      (single_one_zero_mem_rootSpace_neg_slTwoRootIndex 1)) :=
+    Function.Injective (simpleRootVermaHom (lam := slTwoWeight (n : K)) (n := n)
+      slTwoRootIndex_mem_support (by simp) (SpecialLinear.single (1 : Fin 2) 0 one_ne_zero (1 : K))
+      (by simpa only [Weight.coe_neg, coe_slTwoRootIndex] using
+        single_one_zero_mem_rootSpace_neg_slTwoRoot (1 : K))) :=
   injective_simpleRootVermaHom _ _ _ _ (isSl2Triple_single (zero_ne_one' (Fin 2))).f_ne_zero
 
 variable (K) in
@@ -96,10 +78,11 @@ the kernel of the projection `M(n) → L(n)`. With `TauCeti.injective_simpleRoot
 `TauCeti.irreducibleQuotientMk_surjective`, the sequence `0 → M(-n - 2) → M(n) → L(n) → 0` is
 exact; for `n = 1` it is `0 → M(-3) → M(1) → V₁ → 0`. -/
 theorem exact_simpleRootVermaHom_slTwo (n : ℕ) :
-    Function.Exact (simpleRootVermaHom slTwoRootIndex_mem_support
-        (slTwoWeight_rootSystem_coroot_slTwoRootIndex (n : K))
+    Function.Exact (simpleRootVermaHom (lam := slTwoWeight (n : K)) (n := n)
+        slTwoRootIndex_mem_support (by simp)
         (SpecialLinear.single (1 : Fin 2) 0 one_ne_zero (1 : K))
-        (single_one_zero_mem_rootSpace_neg_slTwoRootIndex 1))
+        (by simpa only [Weight.coe_neg, coe_slTwoRootIndex] using
+          single_one_zero_mem_rootSpace_neg_slTwoRoot (1 : K)))
       (irreducibleQuotientMk (slTwoPositiveBase K) (slTwoWeight (n : K))) :=
   exact_simpleRootVermaHom_irreducibleQuotientMk _
     (fun _ hj ↦ Finset.mem_singleton.mp (slTwoPositiveBase_support (K := K) ▸ hj)) _ _

@@ -127,10 +127,9 @@ theorem exists_pow_toEnd_eq_zero_of_lieSpan_eq_top {x : L}
     (hx : ∀ y : L, ∃ k : ℕ, ((ad R L x) ^ k) y = 0) {v : M}
     (hgen : LieSubmodule.lieSpan R L {v} = ⊤) {k₀ : ℕ} (hk₀ : ((toEnd R L M x) ^ k₀) v = 0)
     (m : M) : ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 := by
-  have hle : LieSubmodule.lieSpan R L {v} ≤ locallyNilpotentSubmodule R M x hx :=
-    LieSubmodule.lieSpan_le.mpr
-      (Set.singleton_subset_iff.mpr (mem_locallyNilpotentSubmodule.mpr ⟨k₀, hk₀⟩))
-  exact mem_locallyNilpotentSubmodule.mp (hle (hgen ▸ LieSubmodule.mem_top m))
+  have htop : locallyNilpotentSubmodule R M x hx = ⊤ :=
+    eq_top_of_mem_of_lieSpan_singleton_eq_top (mem_locallyNilpotentSubmodule.mpr ⟨k₀, hk₀⟩) hgen
+  exact mem_locallyNilpotentSubmodule.mp (htop ▸ LieSubmodule.mem_top m)
 
 end LocallyNilpotent
 
@@ -192,12 +191,13 @@ private theorem exists_isHighestWeightVector_mem_of_heightLinearMap_eq
   obtain ⟨i, hi, x, hx, hxw⟩ := hpos
   -- the bracket `⁅x, w⁆` is an eigenvector of weight `lam - (nu - α)`
   have hxw' : ∀ y : H, ⁅(y : L), ⁅x, w⁆⁆ =
-      (lam - (nu - (IsKilling.rootSystem H).root i)) y • ⁅x, w⁆ := by
-    intro y
-    rw [leibniz_lie, ← LieSubalgebra.coe_bracket_of_module,
-      IsKilling.lie_eq_smul_of_mem_rootSpace hx y, smul_lie, hw y, lie_smul, ← add_smul]
+      (lam - (nu - (IsKilling.rootSystem H).root i)) y • ⁅x, w⁆ := fun y ↦ by
+    have h := lie_pow_toEnd_eq_smul_of_mem_rootSpace hw hx 1 y
+    rw [pow_one, toEnd_apply_apply] at h
+    rw [h]
     congr 1
-    simp only [LinearMap.sub_apply, IsKilling.rootSystem_root_apply, Weight.toLinear_apply]
+    simp only [LinearMap.sub_apply, IsKilling.rootSystem_root_apply, Weight.toLinear_apply,
+      Nat.cast_one, one_mul]
     ring
   -- so `nu - α` lies in the cone
   have hcone : nu - (IsKilling.rootSystem H).root i ∈ posRootCone (IsKilling.rootSystem H) b := by
@@ -289,9 +289,7 @@ theorem isIrreducible_of_isHighestWeightVector_of_lieSpan_eq_top_of_exists_pow_t
   subst hmu
   -- so `w` is a nonzero multiple of `v`, and `N` contains the generator
   obtain ⟨c, hc, rfl⟩ := exists_eq_smul_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen hw
-  have hvN : v ∈ N := by simpa [smul_smul, inv_mul_cancel₀ hc] using N.smul_mem c⁻¹ hwN
-  rw [eq_top_iff, ← hgen]
-  exact LieSubmodule.lieSpan_le.mpr (Set.singleton_subset_iff.mpr hvN)
+  exact eq_top_of_mem_of_lieSpan_singleton_eq_top ((N.toSubmodule.smul_mem_iff hc).mp hwN) hgen
 
 /-! ### The presentation of `L(lam)` -/
 
@@ -323,7 +321,8 @@ theorem maximalSubmodule_vermaModule_eq_iSup_lieSpan
   -- the quotient by the submodule they generate is irreducible
   have hvS : LieSubmodule.Quotient.mk' S (vermaGenerator b lam) ≠ 0 := by
     rw [Ne, LieSubmodule.Quotient.mk_eq_zero]
-    exact fun h ↦ notMem_maximalSubmodule_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen (hle h)
+    exact (le_maximalSubmodule_iff_notMem_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen).mp
+      hle
   have : LieModule.IsIrreducible K L (VermaModule b lam ⧸ S) := by
     refine isIrreducible_of_isHighestWeightVector_of_lieSpan_eq_top_of_exists_pow_toEnd_eq_zero
       (hv.map _ hvS) ?_ fun i hi ↦ ⟨f i, hf i hi, hf0 i hi, n i + 1, ?_⟩
@@ -377,7 +376,7 @@ theorem exact_simpleRootVermaHom_irreducibleQuotientMk {i : H.root} (hi : i ∈ 
     rw [ker_irreducibleQuotientMk, range_simpleRootVermaHom,
       maximalSubmodule_vermaModule_eq_iSup_lieSpan (n := fun _ ↦ n) (f := fun _ ↦ f)
         (fun j hj ↦ hsupp j hj ▸ hn) (fun j hj ↦ hsupp j hj ▸ hf) fun _ _ ↦ hf0]
-    exact le_antisymm (iSup₂_le fun _ _ ↦ le_rfl) (le_iSup₂_of_le i hi le_rfl)
+    exact biSup_const (s := (b.support : Set H.root)) ⟨i, hi⟩
   intro m
   rw [← LieModuleHom.mem_ker, hker]
   exact Iff.rfl
