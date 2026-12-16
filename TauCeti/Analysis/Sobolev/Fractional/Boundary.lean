@@ -85,6 +85,13 @@ theorem boundaryMeasure_def (Ω : Set F) :
     boundaryMeasure Ω = (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω) :=
   (rfl)
 
+/-- The surface measure of `Ω` is carried by the frontier. -/
+@[simp]
+theorem boundaryMeasure_compl_frontier (Ω : Set F) :
+    boundaryMeasure Ω (frontier Ω)ᶜ = 0 := by
+  rw [boundaryMeasure_def, Measure.restrict_apply' isClosed_frontier.measurableSet,
+    Set.compl_inter_self, measure_empty]
+
 /-- The defining iterated integral of the boundary energy. -/
 theorem boundaryEnergy_def (Ω : Set F) (s : ℝ) (p : ℝ≥0∞) (g : F → X) :
     boundaryEnergy Ω s p g =

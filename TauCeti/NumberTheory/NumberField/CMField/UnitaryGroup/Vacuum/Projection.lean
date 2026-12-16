@@ -50,9 +50,16 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
   `ϱ_f(z) f` when `z` is integral at every place of `S ∪ conj S`, and `0` otherwise.
 * `TauCeti.WeilData.innerSL_dataVacuum_smul_dataVacuum`: `⟨vac, f⟩ · vac = pr_∞ (P^{all} f)`,
   for the real projection `pr_∞` and the set `all` of all finite places.
+* `TauCeti.WeilData.setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox`: the partial
+  Fourier transform `∫ ψ₀(e_S z* b) 1_{B_S}(b + c) db = ψ₀(−e_S z* c) 1_{B_{conj S}}(z)` of a
+  translated box, over the `b` integral outside `S`.
 * `TauCeti.WeilData.projOn_mem_finitePart`: the finite part `𝒮_f(V)` is stable under `P^S`.
-* `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`: `P^S` commutes with `ϱ(finVec v)` for `v`
-  zero above `S ∪ conj S`.
+* `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`,
+  `TauCeti.WeilData.projOn_finHeisenbergOp_of_projectPlaces_eq_zero`: `P^S` commutes with
+  `ϱ(finVec v)` and with `ϱ_f(v)` for `v` zero above `S ∪ conj S`.
+* `TauCeti.WeilData.projOn_congr`: `P^S` depends only on `S ∪ conj S`.
+* `TauCeti.WeilData.projOn_realIntegrated`, `TauCeti.WeilData.projReal_projOn`: `P^S` commutes
+  with the real insertion `v ⊗ ·` and with the real projection `pr_∞`.
 * `TauCeti.WeilData.map_eq_zero_of_map_realIntegrated_polyVector_eq_zero`: a bounded linear map
   vanishing on the vectors `v_P ⊗ ϱ_f(y) vac`, for polynomial vectors `v_P` and `y` zero above
   `S ∪ conj S`, vanishes on the image of `P^S`.
@@ -63,8 +70,9 @@ The projections and their laws are ported from `New.Space.projOn` in
 `src/Lib/Weil/Construction/AdelicRepresentation.lean` and from `New.Space.dataInner_projOn`,
 `New.Space.projOn_val`, `New.Space.projOn_projOn`, `New.Space.projOn_union`,
 `New.Space.dataInner_vacElem_smul_vacElem`, `New.Space.map_eq_zero_of_map_integrated_eq_zero`,
-`New.Space.projOn_mem_finitePart` and their neighbours
-in `src/Lib/Weil/Construction/VacuumProjections.lean` of the community Riemann Hypothesis repository
+`New.Space.projOn_mem_finitePart`, `New.Space.projOn_integrated` and their neighbours
+in `src/Lib/Weil/Construction/VacuumProjections.lean`, and `New.fourier_boxIndicator` in
+`src/Lib/Weil/MixedModel/NamedData.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the elements of the space of data are
 read as functions through the theta functional; here they are functions on `𝔸ⁿ`, and the value
@@ -213,6 +221,14 @@ theorem projOn_dataHeisenbergRep_finVec {v : n → 𝔸ᶠ[E]}
     finHeisenbergOp_finHeisenbergOp_eq_smul_swap, star_dotProduct_projectPlaces, hv]
   simp
 
+/-- The vacuum projection `P^S` commutes with the finite Heisenberg operator of a vector `y` that
+vanishes at every place of `S ∪ conj S`. -/
+theorem projOn_finHeisenbergOp_of_projectPlaces_eq_zero {y : n → 𝔸ᶠ[E]}
+    (hy : projectPlaces (S ∪ conjPlace ⁻¹' S) y = 0) (f : W.spaceOfData s) :
+    W.projOn s S (W.finHeisenbergOp s y f) = W.finHeisenbergOp s y (W.projOn s S f) := by
+  rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smul,
+    W.projOn_dataHeisenbergRep_finVec hy]
+
 omit [DecidableEq n] in
 open scoped Classical in
 /-- **The mean of a character of `Ôⁿ`**: the mean over `Ôⁿ` of `x ↦ ψ₀(z* e_{S ∪ conj S} x)` is `1`
@@ -245,6 +261,58 @@ theorem setIntegral_selfDualAddChar_star_dotProduct_projectPlaces
     obtain ⟨v, hv, hχv⟩ := h
     simpa using χ.setIntegral_vadd_addSubgroup_eq_zero (finiteVectorMeasure (𝓞 E) E n)
       (piIntegralAdeles (𝓞 E) E n) 0 hv hχv
+
+omit [DecidableEq n] in
+open scoped Classical in
+/-- **The partial Fourier transform of a translated box.** For `z, c ∈ 𝔸_fⁿ`,
+`∫ ψ₀(e_S z* b) 1_{B_S}(b + c) db = ψ₀(−e_S z* c) 1_{B_{conj S}}(z)`, the integral running over
+the `b` integral at every place outside `S`, for the Haar measure giving `Ôⁿ` mass one. -/
+theorem setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox (z c : n → 𝔸ᶠ[E]) :
+    ∫ b in (integralBox (K := E) (ι := n) Sᶜ : Set (n → 𝔸ᶠ[E])),
+        (W.selfDualAddChar (indicatorOne S * (star z ⬝ᵥ b)) : ℂ) *
+          (if b + c ∈ integralBox (K := E) S then 1 else 0) ∂finiteVectorMeasure (𝓞 E) E n =
+      W.selfDualAddChar (-(indicatorOne S * (star z ⬝ᵥ c))) *
+        (if z ∈ integralBox (K := E) (conjPlace ⁻¹' S) then 1 else 0) := by
+  set e : 𝔸ᶠ[E] := indicatorOne S
+  have he : e * e = e := isIdempotentElem_indicatorOne S
+  -- Translating `b` by `-e_S c` moves the box to `B_S` and splits off the phase `ψ₀(-e_S z* c)`.
+  have h_shift : -projectPlaces S c ∈ integralBox (K := E) (ι := n) Sᶜ :=
+    neg_mem (projectPlaces_mem_integralBox_compl S c)
+  have h_off := sub_projectPlaces_mem_integralBox (K := E) S c
+  rw [← setIntegral_add_left_eq_self_of_mem _ h_shift]
+  have h_term (b : n → 𝔸ᶠ[E]) :
+      (W.selfDualAddChar (e * (star z ⬝ᵥ (-projectPlaces S c + b))) : ℂ) *
+          (if -projectPlaces S c + b + c ∈ integralBox (K := E) S then 1 else 0) =
+        W.selfDualAddChar (-(e * (star z ⬝ᵥ c))) *
+          (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator
+            (fun b ↦ (W.selfDualAddChar (e * (star z ⬝ᵥ b)) : ℂ)) b := by
+    have h_mem : -projectPlaces S c + b + c ∈ integralBox (K := E) S ↔
+        b ∈ integralBox (K := E) S := by
+      rw [neg_add_eq_sub, sub_add_eq_add_sub, add_sub_assoc, add_mem_cancel_right h_off]
+    have h_phase : e * (star z ⬝ᵥ (-projectPlaces S c + b)) =
+        -(e * (star z ⬝ᵥ c)) + e * (star z ⬝ᵥ b) := by
+      rw [dotProduct_add, dotProduct_neg, projectPlaces_eq_smul, dotProduct_smul, smul_eq_mul]
+      linear_combination (-(star z ⬝ᵥ c)) * he
+    rw [h_phase, AddChar.map_add_eq_mul, Circle.coe_mul, Set.indicator_apply]
+    simp only [h_mem, SetLike.mem_coe]
+    split_ifs <;> ring
+  simp_rw [h_term]
+  rw [integral_const_mul, setIntegral_indicator (integralBox S).isOpen.measurableSet,
+    Set.inter_comm, coe_integralBox_inter_coe_integralBox_compl]
+  -- On `Ôⁿ` the phase is `ψ₀(z'* e_{S ∪ conj S} b)` with `z'` the part of `z` above `conj S`.
+  have h_conj : conjPlace ⁻¹' (conjPlace ⁻¹' S) = S := by
+    ext v
+    simp [conjPlace_conjPlace]
+  have h_char (b : n → 𝔸ᶠ[E]) : e * (star z ⬝ᵥ b) =
+      star (projectPlaces (conjPlace ⁻¹' S) z) ⬝ᵥ projectPlaces (S ∪ conjPlace ⁻¹' S) b := by
+    rw [star_dotProduct_projectPlaces, projectPlaces_projectPlaces_of_subset
+      Set.subset_union_right, projectPlaces_eq_smul, star_smul, smul_dotProduct, smul_eq_mul,
+      star_indicatorOne, h_conj]
+  simp_rw [h_char]
+  rw [W.setIntegral_selfDualAddChar_star_dotProduct_projectPlaces,
+    projectPlaces_mem_integralBox_iff_mem_integralBox_inter,
+    Set.inter_eq_left.2 Set.subset_union_right]
+
 
 open scoped Classical in
 /-- On the image of `P^S`, `P^S ϱ_f(z)` is `ϱ_f(z)` if `z` is integral at every place of
@@ -286,10 +354,8 @@ theorem projOn_apply_apply (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E
   -- and move `P^S` to this vector, where it acts by the indicator of `z`.
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
   have hx := W.dataHeisenbergRep_coordEquiv s y z (W.dataVacuum s)
-  have hz : W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
-    rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   rw [← innerSL_dataHeisenbergRep_dataVacuum, ← innerSL_projOn, hx, map_smul,
-    projOn_dataHeisenbergRep_realVec, projOn_finHeisenbergOp_dataVacuum, hz]
+    projOn_dataHeisenbergRep_realVec, projOn_finHeisenbergOp_dataVacuum, inv_smul_coordEquiv_snd]
   split_ifs
   · rw [← hx, innerSL_dataHeisenbergRep_dataVacuum]
   · simp
@@ -321,6 +387,27 @@ theorem projOn_empty : W.projOn s ∅ = 1 :=
     classical
     simp [projOn_apply_apply]
 
+/-- The vacuum projection depends only on `S ∪ conj S`. -/
+theorem projOn_congr {S' : Set (HeightOneSpectrum (𝓞 E))}
+    (h : S ∪ conjPlace ⁻¹' S = S' ∪ conjPlace ⁻¹' S') : W.projOn s S = W.projOn s S' :=
+  ContinuousLinearMap.ext fun f ↦ by rw [projOn_apply, projOn_apply, h]
+
+/-- The vacuum projection commutes with the real insertion: `P^S (v ⊗ f) = v ⊗ P^S f`. -/
+theorem projOn_realIntegrated [DecidableEq (InfinitePlace E)]
+    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (f : W.spaceOfData s) :
+    W.projOn s S (W.realIntegrated s v f) = W.realIntegrated s v (W.projOn s S f) := by
+  rw [W.map_projOn (W.realIntegrated s v), projOn_apply]
+  exact setIntegral_congr_fun (isOpen_piIntegralAdeles _ _ _).measurableSet fun y _ ↦
+    (W.realIntegrated_finHeisenbergOp s v _ f).symm
+
+/-- The vacuum projection commutes with the real projection: `pr_∞ (P^S f) = P^S (pr_∞ f)`. -/
+theorem projReal_projOn (f : W.spaceOfData s) :
+    W.projReal s (W.projOn s S f) = W.projOn s S (W.projReal s f) := by
+  classical
+  rw [projReal_apply, projReal_apply, projOn_realIntegrated]
+
 /-! ### The finite part -/
 
 /-- **The finite part is stable under the vacuum projections**: `P^S f ∈ 𝒮_f(V)` for
@@ -343,8 +430,6 @@ where `all` is the set of all finite places. -/
 theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
     ReproducingModel.innerSL (W.dataVacuum s) f • W.dataVacuum s =
       W.projReal s (W.projOn s Set.univ f) := by
-  have hv (u : W.spaceOfData s) : ReproducingModel.innerSL (W.dataVacuum s) u = u 0 := by
-    rw [dataVacuum_eq, ReproducingModel.innerSL_vacuum]
   -- on the real translates of the vacuum both sides are `e_∞(-y) · vac`
   have hreal (y : InfinitePlace E × n → ℂ) :
       ReproducingModel.innerSL (W.dataVacuum s)
@@ -357,9 +442,10 @@ theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
     have h1 : W.finVec z' - W.realVec y = W.coordEquiv (-y, z') := by
       rw [finVec_eq_coordEquiv, realVec_eq_coordEquiv, ← map_sub, Prod.mk_sub_mk, zero_sub,
         sub_zero]
-    simp only [hv, ReproducingModel.smul_apply, projReal_apply_coordEquiv, dataHeisenbergRep_apply,
-      HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec, h0, h1, dataVacuum_apply,
-      adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _), semichar_zero, Circle.coe_one]
+    simp only [innerSL_dataVacuum, ReproducingModel.smul_apply, projReal_apply_coordEquiv,
+      dataHeisenbergRep_apply, HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec, h0,
+      h1, dataVacuum_apply, adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _),
+      semichar_zero, Circle.coe_one]
     ring
   -- `⟨vac, f⟩ = ⟨vac, P^{all} f⟩`, so both sides are bounded linear maps of `P^{all} f`, and it
   -- suffices to compare them on the translates of the vacuum

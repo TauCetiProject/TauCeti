@@ -212,6 +212,6 @@ theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M
     refine mpullback_homotopyOperator_mpullback_of_comp_eq (hS.mdifferentiable (by simp))
       ((η.isSmoothForm.mpullback hS).of_le (by simp)) ((g.subtype hgW).mdifferentiable (by simp))
       ((g.subtype hgW).mdifferentiable (by simp)) ?_ hgS
-    rw [hηv, mpullback_subtype_mpullback_subtype_val g (by simp) hgW, hgΔ]
+    rw [hηv, mpullback_subtype_mpullback_subtype_val g hgW, hgΔ]
 
 end TauCeti

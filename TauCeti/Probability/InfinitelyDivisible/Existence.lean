@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 import TauCeti.Probability.InfinitelyDivisible.Root
@@ -64,14 +65,13 @@ law `N(b - ∫ x 1_{|x| ≤ 1} dν, σ²)` convolved with the compound Poisson l
 (rate `ν ℝ` and jump law `ν / ν ℝ`) has triplet `T`. -/
 theorem hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure (T : LevyTriplet)
     [IsFiniteMeasure T.levyMeasure] :
-    HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncOne x ∂T.levyMeasure) T.gaussVar ∗
+    HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) T.gaussVar ∗
       compoundPoissonMeasure (T.levyMeasure univ).toNNReal (cond T.levyMeasure univ)) T := by
   refine hasLevyTriplet_iff.2 fun t => ?_
-  have hint : Integrable (fun x => (Real.truncOne x : ℂ)) T.levyMeasure :=
-    (Integrable.of_bound Real.measurable_truncOne.aestronglyMeasurable 1
-      (ae_of_all _ fun x => by simp [Real.abs_truncOne_le_one x])).ofReal
+  have hint : Integrable (fun x => (Real.truncate 1 x : ℂ)) T.levyMeasure :=
+    (memLp_one_iff_integrable.mp (aemeasurable_id.memLp_truncate_comp 1 1)).ofReal
   have hsplit : (fun x : ℝ => cexp (inner ℝ x t * I) - 1) =
-      fun x => levyIntegrand t x + t * I * (Real.truncOne x : ℂ) := by
+      fun x => levyIntegrand t x + t * I * (Real.truncate 1 x : ℂ) := by
     ext x
     rw [levyIntegrand_def]
     simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]

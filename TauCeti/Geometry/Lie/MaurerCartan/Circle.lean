@@ -91,3 +91,36 @@ theorem leftMaurerCartanForm_apply_mfderiv_circle (w : C^∞⟮IM, M; 𝓡 1, Ci
   exact (mvfderiv_coe_mfderiv_circleExp_apply _).symm
 
 end ContMDiffMap
+
+namespace TauCeti
+
+/-- **The Maurer–Cartan form of the circle along a curve `t ↦ z exp (i φ t)`.** For `φ : ℝ → ℝ`
+differentiable at `u`, the left Maurer–Cartan form of the circle on the velocity `v` at `u` of the
+curve `t ↦ z exp (i φ t)` is the derivative at `0` of `Circle.exp` applied to `dφ_u (v)`. Unlike
+`ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`, this needs `φ` to be differentiable at
+`u` only. -/
+theorem leftMaurerCartanForm_apply_mfderiv_mul_circleExp {φ : ℝ → ℝ} {u : ℝ}
+    (hφ : DifferentiableAt ℝ φ u) (z : Circle) (v : TangentSpace 𝓘(ℝ) u) :
+    (leftMaurerCartanForm (𝓡 1) Circle).val (z * Circle.exp (φ u))
+        ![mfderiv 𝓘(ℝ) (𝓡 1) (fun t ↦ z * Circle.exp (φ t)) u v] =
+      mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (fderiv ℝ φ u v) := by
+  have hexp (x : ℝ) : MDifferentiableAt 𝓘(ℝ) (𝓡 1) Circle.exp x :=
+    (contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero
+  have hφ' : DifferentiableAt ℝ (fun t ↦ φ t - φ u) u := hφ.sub_const _
+  have hc : MDifferentiableAt 𝓘(ℝ) (𝓡 1) (fun t ↦ z * Circle.exp (φ t)) u :=
+    (mdifferentiable_mul_left (I := 𝓡 1) _).comp u ((hexp _).comp u hφ.mdifferentiableAt)
+  -- Left translation by the inverse of the point turns the curve into `exp (i (φ - φ u))`.
+  have hcomp : ((z * Circle.exp (φ u))⁻¹ * ·) ∘ (fun t ↦ z * Circle.exp (φ t)) =
+      Circle.exp ∘ fun t ↦ φ t - φ u := funext fun t ↦ by
+    rw [Function.comp_apply, Function.comp_apply, Circle.exp_sub, mul_inv_rev, mul_assoc,
+      inv_mul_cancel_left, div_eq_inv_mul]
+  rw [leftMaurerCartanForm_apply, ← mfderiv_comp_apply u (mdifferentiable_mul_left _) hc, hcomp,
+    mfderiv_comp_apply u (hexp _) hφ'.mdifferentiableAt, mfderiv_eq_fderiv, fderiv_sub_const]
+  -- The base point `φ u - φ u` of the derivative of `Circle.exp` is `0`; it is generalized
+  -- first because the tangent space at it appears in the type of the argument.
+  generalize hx : φ u - φ u = x
+  rw [sub_self] at hx
+  subst hx
+  exact congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (NormedSpace.fromTangentSpace_symm_apply _ _)
+
+end TauCeti

@@ -69,6 +69,8 @@ such a loop is the Hamiltonian monodromy of the spherical pendulum.
   neighbourhood of the focus–focus value `(1, 0)`.
 * `TauCeti.isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec`: over every open set of
   regular values, in particular over all of them, `F` is a regular Lagrangian torus fibration.
+* `TauCeti.isRegularPoint_sphericalPendulumEnergyMomentumVec`: states over a value `(h, j)` with
+  `j ≠ 0` strictly above the curve of relative equilibria are regular points of `![H, J]`.
 
 ## References
 
@@ -269,5 +271,19 @@ theorem isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec
   rw [← Topology.IsInducing.subtypeVal.isConnected_image, hfib, Subtype.image_preimage_coe]
   exact isConnected_sphericalPendulumPhaseSpace_inter_preimage_singleton
     (mem_image_of_mem _ x.property)
+
+/-- **States above the curve of relative equilibria are regular.** If the value `(h, j)` of the
+energy–momentum map `(H, J)` at a state `y` has `j ≠ 0` and lies strictly above the curve of
+relative equilibria, that is `(h, j) ∈ sphericalPendulumTurningPointDomain`, then `y` is a regular
+point of `![H, J]`. -/
+theorem isRegularPoint_sphericalPendulumEnergyMomentumVec {h j : ℝ}
+    (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {y : sphericalPendulumPhaseSpace}
+    (hy : sphericalPendulumEnergyMomentum y = (h, j)) :
+    IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) sphericalPendulumEnergyMomentumVec y := by
+  have hy' : sphericalPendulumEnergyMomentumVec y = ![h, j] :=
+    (sphericalPendulumEnergyMomentumVec_eq_iff y _).2 (by simpa using hy)
+  exact isRegularValue_iff.1 (mem_sphericalPendulumRegularValues_iff.1
+    (mem_sphericalPendulumRegularValues_of_mem_sphericalPendulumTurningPointDomain
+      (c := ![h, j]) (by simpa using hc))).2 y hy'
 
 end TauCeti

@@ -81,7 +81,7 @@ theorem coeff_form (a : Monomials σ d → R) (m : σ →₀ ℕ) :
   · rw [Fintype.sum_eq_single ⟨m, h⟩ fun m' hm' ↦ ?_]
     · simp
     · simp only [coeff_monomial, ite_eq_right_iff]
-      exact fun h' ↦ (hm' (Subtype.ext h')).elim
+      exact fun h' ↦ (hm' (Subtype.ext h'.symm)).elim
   · refine Fintype.sum_eq_zero _ fun m' ↦ ?_
     simp only [coeff_monomial, ite_eq_right_iff]
     rintro rfl

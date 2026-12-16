@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Valuation.LinearIndependent
-import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
+import TauCeti.RingTheory.Valuation.ValuationRing.Polynomial
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!

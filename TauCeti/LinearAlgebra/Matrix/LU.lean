@@ -32,10 +32,12 @@ column `t` (an elementary transvection, undone on `U`) gives a second factorizat
 ## Main definitions
 
 * `Matrix.leadingBlock A k hk`: the leading principal block of order `k ≤ n` of `A`.
+* `Matrix.trailingBlock A k`: the trailing principal block of order `n - k` of `A`.
 * `Matrix.IsLU A L U`: `L` is unit lower triangular, `U` is upper triangular and `L * U = A`.
 
 ## Main results
 
+* `Matrix.IsLU.map`: a ring homomorphism maps LU factorizations to LU factorizations.
 * `Matrix.IsLU.leadingBlock`: the leading blocks of the factors of an LU factorization form an LU
   factorization of the leading block.
 * `Matrix.IsLU.det_leadingBlock`: the leading minor of order `k` is the product of the first `k`
@@ -157,6 +159,43 @@ theorem leadingBlock_mul_of_isUpperTriangular [NonUnitalNonAssocSemiring α]
 
 end LeadingBlock
 
+section TrailingBlock
+
+variable {α : Type*} {n : ℕ}
+
+/-- The trailing principal block of order `n - k` of a square matrix indexed by `Fin n`: the
+submatrix on its last `n - k` rows and columns. -/
+def trailingBlock (A : Matrix (Fin n) (Fin n) α) (k : ℕ) :
+    Matrix (Fin (n - k)) (Fin (n - k)) α :=
+  A.submatrix (fun i ↦ ⟨k + i, by omega⟩) (fun i ↦ ⟨k + i, by omega⟩)
+
+/-- The defining formula of `trailingBlock`. -/
+theorem trailingBlock_def (A : Matrix (Fin n) (Fin n) α) (k : ℕ) :
+    A.trailingBlock k = A.submatrix (fun i : Fin (n - k) ↦ ⟨k + i, by omega⟩)
+      (fun i : Fin (n - k) ↦ ⟨k + i, by omega⟩) :=
+  (rfl)
+
+/-- The entries of the trailing block. -/
+@[simp]
+theorem trailingBlock_apply (A : Matrix (Fin n) (Fin n) α) (k : ℕ) (i j : Fin (n - k)) :
+    A.trailingBlock k i j = A ⟨k + i, by omega⟩ ⟨k + j, by omega⟩ :=
+  (rfl)
+
+/-- The trailing block of the transpose is the transpose of the trailing block. -/
+@[simp]
+theorem trailingBlock_transpose (A : Matrix (Fin n) (Fin n) α) (k : ℕ) :
+    Aᵀ.trailingBlock k = (A.trailingBlock k)ᵀ :=
+  (rfl)
+
+/-- The trailing block of the conjugate transpose is the conjugate transpose of the trailing
+block. -/
+@[simp]
+theorem trailingBlock_conjTranspose [Star α] (A : Matrix (Fin n) (Fin n) α) (k : ℕ) :
+    Aᴴ.trailingBlock k = (A.trailingBlock k)ᴴ :=
+  (rfl)
+
+end TrailingBlock
+
 /-! ### LU factorizations -/
 
 section IsLU
@@ -189,6 +228,15 @@ theorem IsLU.blockUnitriangular [Semiring R] [DecidableEq m] {A L U : Matrix m m
     (h : IsLU A L U) : L.BlockUnitriangular toDual :=
   blockUnitriangular_iff.mpr ⟨h.isLowerTriangular, fun i j hij ↦ by
     rw [toDual_inj.mp hij, one_apply_eq, h.left_apply_self]⟩
+
+/-- The image of an LU factorization under a ring homomorphism of the entries is an LU
+factorization. -/
+theorem IsLU.map [Semiring R] {S : Type*} [Semiring S] {A L U : Matrix m m R} (h : IsLU A L U)
+    (f : R →+* S) : IsLU (A.map f) (L.map f) (U.map f) where
+  isLowerTriangular := h.isLowerTriangular.map f
+  left_apply_self i := by rw [map_apply, h.left_apply_self, map_one]
+  isUpperTriangular := h.isUpperTriangular.map f
+  mul_eq := by rw [← Matrix.map_mul, h.mul_eq]
 
 end IsLU
 
