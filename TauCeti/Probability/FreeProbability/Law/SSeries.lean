@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
 public import TauCeti.Probability.FreeProbability.Cumulant.S.Series
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
 public import TauCeti.Probability.Moments.Determinacy
-import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # The formal S-series of a measure
@@ -36,8 +35,9 @@ S-series `S_{μ_{a²}} S_{μ_b}`: for `a = p^(1/2)` with `p ≥ 0` this is the m
 `S_{μ ⊠ ν} = S_μ S_ν` of S-series under free multiplicative convolution.
 Among probability measures with nonzero mean the S-series determines every moment-determinate
 measure, for instance every compactly supported one. It is
-computed for point masses, `S_{δ_c} = c⁻¹`, for dilations, `S_{μ ∘ (c ·)⁻¹} = c⁻¹ S_μ`, and for the
-Marchenko–Pastur laws, `S_{MP_y}(z) = 1 / (1 + y z)`.
+computed for point masses, `S_{δ_c} = c⁻¹`, and for dilations, `S_{μ ∘ (c ·)⁻¹} = c⁻¹ S_μ`. The
+S-series of the Marchenko–Pastur laws is computed in
+`TauCeti.Probability.Distributions.MarchenkoPastur.SSeries`.
 
 ## Main definitions
 
@@ -57,10 +57,8 @@ Marchenko–Pastur laws, `S_{MP_y}(z) = 1 / (1 + y z)`.
   for a state `φ` (`φ 1 = 1`), whose laws have nonzero means, `S_{ab} = S_{μ_a} S_{μ_b}`.
 * `TauCeti.IsFreelyIndependentElements.sSeries_law_mul_mul`: for `a` and `b` free for a state `φ`,
   with `a` selfadjoint, `S_{μ_{a b a}} = S_{μ_{a²}} S_{μ_b}`.
-* `MeasureTheory.Measure.sSeries_dirac`, `MeasureTheory.Measure.sSeries_map_const_mul` and
-  `TauCeti.Probability.sSeries_marchenkoPastur`: `S_{δ_c} = c⁻¹`, `S_{μ ∘ (c ·)⁻¹} = c⁻¹ S_μ` and
-  `S_{MP_y} = (1 + y X)⁻¹`. By `TauCeti.Probability.eq_marchenkoPastur_of_sSeries_eq`, among
-  probability measures with nonzero mean, the last identity characterizes `MP_y`.
+* `MeasureTheory.Measure.sSeries_dirac` and `MeasureTheory.Measure.sSeries_map_const_mul`:
+  `S_{δ_c} = c⁻¹` and `S_{μ ∘ (c ·)⁻¹} = c⁻¹ S_μ`.
 
 ## References
 
@@ -73,7 +71,7 @@ public section
 noncomputable section
 
 open MeasureTheory PowerSeries PositiveLinearMap
-open scoped NNReal Polynomial ComplexOrder
+open scoped Polynomial ComplexOrder
 
 namespace MeasureTheory.Measure
 
@@ -129,14 +127,12 @@ theorem eq_sSeries_iff (hμ : ∫ x, x ∂μ ≠ 0) {S : ℝ⟦X⟧} :
       TauCeti.sSeries_eq_one_add_X_mul_boxedSSeries_momentSeries]
     congr 1
     exact boxedSSeries_congr _ _ fun k hk => by simp [TauCeti.coeff_momentSeries, hφ k hk]
-  -- The blocks of a partition are nonempty, so free cumulants ignore the moment of degree `0`.
+  -- Free cumulants also ignore the moment of degree `0`.
   have hC : TauCeti.freeCumulantSeries φ Polynomial.X = PowerSeries.mk (μ.freeCumulant ·) := by
+    rw [TauCeti.freeCumulantSeries_congr _ _ (ψ := fun p : ℝ[X] => ∫ x, p.eval x ∂μ)
+      (b := Polynomial.X) fun k hk => by simp [TauCeti.coeff_momentSeries, hφ k hk]]
     ext n
-    rw [coeff_mk, ← coeff_freeCumulantSeries_eq_freeCumulant, TauCeti.coeff_freeCumulantSeries,
-      TauCeti.coeff_freeCumulantSeries]
-    simp_rw [TauCeti.freeCumulant_eq_sum_mu_mul_partitionMoment, TauCeti.partitionMoment_const]
-    refine Finset.sum_congr rfl fun π _ => congrArg _ (Finset.prod_congr rfl fun B hB => ?_)
-    exact (hφ _ (Finset.card_ne_zero.2 (π.val.nonempty_of_mem_parts hB))).trans (by simp)
+    rw [coeff_mk, coeff_freeCumulantSeries_eq_freeCumulant]
   rw [hS, TauCeti.eq_sSeries_iff _ (by simp [φ]), hC]
 
 /-- **The S-series determines moment-determinate laws.** A measure on `ℝ` with nonzero mean, the
@@ -160,28 +156,19 @@ theorem ext_of_sSeries_eq {μ ν : Measure ℝ} (hν : ν.IsMomentDeterminate)
 @[simp]
 theorem sSeries_dirac {c : ℝ} (hc : ∫ x, x ∂(dirac c) ≠ 0) : (dirac c).sSeries hc = C c⁻¹ := by
   have hc' : IsUnit c := by simpa using hc
-  -- `δ_c` has the moments of the scalar `c` for the identity functional on `ℝ`.
-  have hM : TauCeti.momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂(dirac c)) Polynomial.X =
-      TauCeti.momentSeries (LinearMap.id : ℝ →ₗ[ℝ] ℝ) (algebraMap ℝ ℝ c) := by
-    ext n
-    simp [TauCeti.coeff_momentSeries]
-  rw [sSeries_def, TauCeti.sSeries_congr _ _ (by simpa using hc') hM,
-    TauCeti.sSeries_algebraMap rfl c hc', Ring.inverse_eq_inv']
+  rw [sSeries_def, TauCeti.sSeries_congr _ _ (by simpa using hc') (momentSeries_dirac c),
+    TauCeti.sSeries_algebraMap (by simp) c hc', Ring.inverse_eq_inv']
 
 /-- **The S-series of a dilation.** Dilating a measure of nonzero mean by a scalar `c ≠ 0`
 divides its S-series by `c`: `S_{μ ∘ (c ·)⁻¹} = c⁻¹ S_μ`. -/
 theorem sSeries_map_const_mul (hμ : ∫ x, x ∂μ ≠ 0) {c : ℝ}
     (hc : c ≠ 0) :
     (μ.map (c * ·)).sSeries (by
-      rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop), integral_const_mul]
-      exact mul_ne_zero hc hμ) = C c⁻¹ * μ.sSeries hμ := by
-  have hpow (n : ℕ) : ∫ x, x ^ n ∂(μ.map (c * ·)) = c ^ n * ∫ x, x ^ n ∂μ := by
-    rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop)]
-    simp [mul_pow, integral_const_mul]
+      simpa using (integral_pow_map_const_mul μ c 1).trans_ne (by simpa using mul_ne_zero hc hμ)) =
+      C c⁻¹ * μ.sSeries hμ := by
   have hM : (PowerSeries.mk fun n => ∫ x, x ^ n ∂(μ.map (c * ·))) =
       rescale c (PowerSeries.mk fun n => ∫ x, x ^ n ∂μ) := by
-    ext n
-    simp [hpow, coeff_rescale]
+    simp_rw [integral_pow_map_const_mul, rescale_mk]
   rw [sSeries_eq_one_add_X_mul_boxedSSeries, sSeries_eq_one_add_X_mul_boxedSSeries,
     boxedSSeries_congr _ (by simpa [coeff_rescale] using hc.isUnit.mul hμ.isUnit)
       fun k _ => congrArg (coeff k) hM,
@@ -253,46 +240,3 @@ theorem sSeries_law_mul_mul {ι A : Type*} [CStarAlgebra A] [PartialOrder A]
     simp only [TauCeti.coeff_momentSeries, h.apply_pow_mul_mul_eq hφ' i j n])
 
 end TauCeti.IsFreelyIndependentElements
-
-namespace TauCeti.Probability
-
-/-- **The S-series of the Marchenko–Pastur law.** The law `MP_y`, of mean `1`, has S-series
-`S_{MP_y}(z) = 1 / (1 + y z)`. -/
-@[simp]
-theorem sSeries_marchenkoPastur (y : ℝ≥0) :
-    (marchenkoPastur y).sSeries (by simp) = (1 + C (y : ℝ) * X)⁻¹ := by
-  rw [Measure.sSeries_eq_one_add_X_mul_boxedSSeries,
-    PowerSeries.eq_inv_iff_mul_eq_one (by simp)]
-  set M : ℝ⟦X⟧ := PowerSeries.mk fun n => ∫ x, x ^ n ∂marchenkoPastur y
-  have hM₁ : IsUnit (coeff 1 M) := by simp [M]
-  have hM₀ : constantCoeff M = 1 := by simp [M]
-  -- The quadratic equation `y X M² + ((1 - y) X - 1) M + 1 = 0` states that the reduced moment
-  -- series `ψ = M - 1` satisfies `ψ = X (1 + ψ) (1 + y ψ)`.
-  have hrec : M - C (constantCoeff M) =
-      X * ((1 + (M - C (constantCoeff M))) * (1 + (y : ℝ) • (M - C (constantCoeff M)))) := by
-    have hq : C (y : ℝ) * X * M ^ 2 + (C (1 - (y : ℝ)) * X - 1) * M + 1 = 0 :=
-      mk_integral_pow_marchenkoPastur_quadratic_eq_zero y
-    rw [map_sub, map_one] at hq
-    rw [hM₀, map_one, smul_eq_C_mul]
-    linear_combination -hq
-  -- Substituting the right compositional inverse `X B` of `ψ`, with `B = M.boxedSSeries`, gives
-  -- `X = X B (1 + X) (1 + y X)`.
-  have hXB : HasSubst (X * M.boxedSSeries hM₁) := .of_constantCoeff_zero' (by simp)
-  have key := congrArg (substAlgHom hXB) hrec
-  simp only [map_mul, map_add, map_one, map_smul, substAlgHom_X, coe_substAlgHom,
-    sub_C_constantCoeff_subst_X_mul_boxedSSeries] at key
-  have hB : M.boxedSSeries hM₁ * ((1 + X) * (1 + C (y : ℝ) * X)) = 1 :=
-    X_mul_cancel (by rw [mul_one, ← smul_eq_C_mul, ← mul_assoc]; exact key.symm)
-  linear_combination hB
-
-/-- **The S-series characterizes the Marchenko–Pastur laws.** A probability measure on `ℝ` with
-nonzero mean and S-series `1 / (1 + y X)` is `MP_y`. -/
-theorem eq_marchenkoPastur_of_sSeries_eq {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ₀ : ∫ x, x ∂μ ≠ 0) {y : ℝ≥0}
-    (h : μ.sSeries hμ₀ = (1 + C (y : ℝ) * X)⁻¹) : μ = marchenkoPastur y :=
-  Measure.ext_of_sSeries_eq
-    (.of_isCompact_of_measure_compl_eq_zero (isCompact_support_marchenkoPastur y)
-      Measure.measure_compl_support) (by simp) hμ₀ (by simp)
-    (h.trans (sSeries_marchenkoPastur y).symm)
-
-end TauCeti.Probability

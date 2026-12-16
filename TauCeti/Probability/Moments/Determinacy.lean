@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Analysis.Analytic.Order
-import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -64,8 +63,6 @@ moment-generating function takes on an arbitrarily small neighbourhood of the or
   compactly supported measures.
 * `TauCeti.charFun_eq_of_mgf_eq` and `TauCeti.Measure.ext_of_mgf`: the same two conclusions from an
   equality of moment-generating functions near `0` instead of an equality of moments.
-* `TauCeti.integrable_pow_of_forall_integral_pow_eq`: a measure with the moments of a measure with
-  finite moments that is not concentrated at `0` has finite moments.
 * `MeasureTheory.Measure.IsMomentDeterminate`: a measure on `ℝ` with finite moments that is the
   only measure with these moments. This is the hypothesis on the limit in the method of moments.
   `MeasureTheory.Measure.isMomentDeterminate_iff` unfolds it, and
@@ -271,25 +268,6 @@ theorem Measure.ext_of_forall_integral_pow_eq_of_exists_integrable_exp
   Measure.ext_of_forall_integral_pow_eq
     (zero_mem_interior_integrableExpSet_id_of_exists_integrable_exp hμ)
     (zero_mem_interior_integrableExpSet_id_of_exists_integrable_exp hν) hmom
-
-/-- **Matching a measure with finite moments gives finite moments.** A measure `μ` on `ℝ` whose
-polynomial moments are those of a measure `ν` with finite moments that is not concentrated at `0`
-has finite moments of all orders. A nonintegrable even power of `μ`, in particular the constant `1`
-when `μ` is infinite, would have Bochner integral `0`, whereas the even moments of `ν` are
-positive. -/
-theorem integrable_pow_of_forall_integral_pow_eq
-    (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν) (hν₀ : ¬∀ᵐ x ∂ν, x = 0)
-    (h : ∀ n : ℕ, ∫ x, x ^ n ∂μ = ∫ x, x ^ n ∂ν) (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) μ := by
-  have hEven (k : ℕ) : Integrable (fun x : ℝ ↦ x ^ (2 * k)) μ := by
-    by_contra hk
-    have h0 := h (2 * k)
-    rw [integral_undef hk, eq_comm, integral_eq_zero_iff_of_nonneg
-      (fun x => (even_two_mul k).pow_nonneg x) (hν _)] at h0
-    refine hν₀ ?_
-    filter_upwards [h0] with x hx
-    exact (pow_eq_zero_iff' (M₀ := ℝ)).1 hx |>.1
-  have : IsFiniteMeasure μ := by simpa [integrable_const_iff] using hEven 0
-  exact integrable_pow_of_integrable_pow_two_mul (k := n) (by omega) (hEven n)
 
 end TauCeti
 
