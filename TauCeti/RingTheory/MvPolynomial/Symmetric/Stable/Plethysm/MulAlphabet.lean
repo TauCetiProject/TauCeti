@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.SelfDual
+import TauCeti.Data.Finsupp.Antidiagonal
 
 /-!
 # The substitution of a product of alphabets `f ↦ f[X·φ]`
@@ -33,9 +33,9 @@ No λ-structure on `A` is used. When `B` is an `A`-algebra with the structure of
 which the images of the letters `a₀, …, a_(d-1)` are line elements, `f[X·(a₀ + ⋯ + a_(d-1))]` is the
 plethystic substitution: its plethysm with any `g ∈ B` is `f[(a₀ + ⋯ + a_(d-1)) g]`.
 
-The distributivity is proved with the Hall inner product. The element `∑_(μ ⊢ n) φ(m_μ) h_μ`
-represents `φ` on the symmetric functions of degree `n`, since the `h_μ` and the `m_μ` are dual, and
-multiplication is adjoint to comultiplication.
+The distributivity is proved on the `hₙ` by comparing coefficients in finitely many variables `xᵢ`:
+the coefficient of `x^a` in `hₙ[X·φ]` is `∏ᵢ φ(h_(aᵢ))` when `a` has degree `n`, and
+`(φ ∗ ψ)(h_k) = ∑_(i + j = k) φ(hᵢ) ψ(hⱼ)`.
 
 ## Main definitions
 
@@ -67,102 +67,11 @@ multiplication is adjoint to comultiplication.
 
 public section
 
-open Filter Finset TensorProduct WithConv
+open Finset TensorProduct WithConv
 
 namespace TauCeti.SymmetricFunction
 
 variable {A : Type*} [CommRing A]
-
-/-- The element `∑_(μ ⊢ n) φ(m_μ) h_μ` representing `φ` on the symmetric functions of degree `n` for
-the Hall inner product. -/
-private noncomputable def hallRepr (φ : SymmetricFunction A →ₐ[A] A) (n : ℕ) :
-    stableSymmetricSubmodule A n :=
-  ∑ μ : n.Partition, φ (DirectSum.of _ n (stableMsymm A μ)) • stableHsymmPart A μ
-
-private theorem hallInner_of_hallRepr (φ : SymmetricFunction A →ₐ[A] A) {n : ℕ}
-    (f : stableSymmetricSubmodule A n) :
-    hallInner A (DirectSum.of _ n (hallRepr φ n)) (DirectSum.of _ n f) =
-      φ (DirectSum.of _ n f) := by
-  have hf : DirectSum.of _ n f = ∑ μ, (stableMsymmBasis A n).repr f μ •
-      (DirectSum.of _ n (stableMsymm A μ) : SymmetricFunction A) := by
-    conv_lhs => rw [← (stableMsymmBasis A n).sum_repr f]
-    simp only [← DirectSum.lof_eq_of A, map_sum, map_smul, stableMsymmBasis_apply]
-  rw [hallInner_of_of, hallRepr]
-  conv_rhs => rw [hf]
-  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-    stableHallInner_stableHsymmPart_left]
-  exact sum_congr rfl fun _ _ => mul_comm _ _
-
-/-- On a fixed symmetric function, `φ` is the pairing with a large enough partial sum of the
-elements representing it. -/
-private theorem eventually_hallInner_sum_hallRepr (φ : SymmetricFunction A →ₐ[A] A)
-    (x : SymmetricFunction A) :
-    ∀ᶠ N in atTop, hallInner A (∑ i ∈ range N, DirectSum.of _ i (hallRepr φ i)) x = φ x := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x y hx hy => filter_upwards [hx, hy] with N hx hy; rw [map_add, map_add, hx, hy]
-  | of n f =>
-    filter_upwards [eventually_gt_atTop n] with N hN
-    rw [map_sum, LinearMap.sum_apply, Finset.sum_eq_single_of_mem n (mem_range.mpr hN)
-      fun i _ hi => hallInner_of_of_of_ne hi _ _, hallInner_of_hallRepr]
-
-/-- On a fixed element of `Λ_A ⊗ Λ_A`, `φ ⊗ ψ` is the pairing with the tensor product of large
-enough partial sums of the elements representing `φ` and `ψ`. -/
-private theorem eventually_tmul_hallInner (φ ψ : SymmetricFunction A →ₐ[A] A)
-    (t : SymmetricFunction A ⊗[A] SymmetricFunction A) :
-    ∀ᶠ N in atTop, (hallInner A).tmul (hallInner A)
-        ((∑ i ∈ range N, DirectSum.of _ i (hallRepr φ i)) ⊗ₜ
-          ∑ i ∈ range N, DirectSum.of _ i (hallRepr ψ i)) t =
-      Algebra.TensorProduct.lift φ ψ (fun _ _ => .all _ _) t := by
-  induction t using TensorProduct.inductionOn with
-  | tmul x y =>
-    filter_upwards [eventually_hallInner_sum_hallRepr φ x,
-      eventually_hallInner_sum_hallRepr ψ y] with N hx hy
-    rw [LinearMap.BilinForm.tensorDistrib_tmul, hx, hy, Algebra.TensorProduct.lift_tmul,
-      smul_eq_mul, mul_comm]
-  | add t t' ht ht' => filter_upwards [ht, ht'] with N ht ht'; rw [map_add, map_add, ht, ht']
-
-/-- The elements representing a convolution product are the convolution products of the elements
-representing the factors, since multiplication is adjoint to comultiplication. -/
-private theorem of_hallRepr_convMul (φ ψ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
-    DirectSum.of _ n (hallRepr (φ * ψ).ofConv n) = ∑ p ∈ antidiagonal n,
-      (DirectSum.of _ p.1 (hallRepr φ.ofConv p.1) * DirectSum.of _ p.2 (hallRepr ψ.ofConv p.2) :
-        SymmetricFunction A) := by
-  refine hallInner_injective (LinearMap.ext fun x => ?_)
-  -- products of components of other total degrees are orthogonal to degree `n`
-  have hne {i j m : ℕ} (h : i + j ≠ m) (f : stableSymmetricSubmodule A m) :
-      hallInner A (DirectSum.of _ i (hallRepr φ.ofConv i) * DirectSum.of _ j (hallRepr ψ.ofConv j))
-        (DirectSum.of _ m f) = 0 := by
-    rw [DirectSum.of_mul_of, hallInner_of_of_of_ne h]
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | of m f =>
-  rw [map_sum, LinearMap.sum_apply]
-  rcases eq_or_ne n m with rfl | hnm
-  · obtain ⟨N, hN, hnN⟩ := ((eventually_tmul_hallInner φ.ofConv ψ.ofConv
-      (Coalgebra.comul (DirectSum.of _ n f))).and (eventually_gt_atTop n)).exists
-    rw [hallInner_of_hallRepr, AlgHom.convMul_apply, ← hN, ← hallInner_mul, sum_mul_sum,
-      ← sum_product', map_sum, LinearMap.sum_apply]
-    refine (sum_subset (fun p hp => ?_) fun p _ hp =>
-      hne (fun h => hp (mem_antidiagonal.mpr h)) f).symm
-    rw [mem_antidiagonal] at hp
-    simp only [mem_product, mem_range]
-    omega
-  · rw [hallInner_of_of_of_ne hnm]
-    exact (sum_eq_zero fun p hp => hne (by rwa [mem_antidiagonal.mp hp]) f).symm
-
-/-- The element representing `φ` in degree `n` is also `∑_(μ ⊢ n) φ(h_μ) m_μ`. -/
-private theorem hallRepr_eq_sum_stableMsymm (φ : SymmetricFunction A →ₐ[A] A) (n : ℕ) :
-    hallRepr φ n = ∑ μ : n.Partition, φ (DirectSum.of _ n (stableHsymmPart A μ)) •
-      stableMsymm A μ := by
-  -- apply `φ ⊗ id` to the Cauchy element, which is fixed by the swap
-  have h := (stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm (R := A) (n := n))
-  have h' := (comm_stableCauchy (R := A) (n := n)).symm.trans
-    (congrArg (TensorProduct.comm A _ _) h)
-  simpa [hallRepr, DirectSum.lof_eq_of] using congrArg (fun t => TensorProduct.lid A _
-    ((φ.toLinearMap ∘ₗ DirectSum.lof A ℕ (fun i => stableSymmetricSubmodule A i) n).rTensor _ t))
-    (h'.symm.trans h)
 
 /-- The algebra homomorphism `f ↦ f[X·φ]`: apply `φ` to one tensor factor of the internal coproduct,
 which evaluates `f` at the products of the letters of two alphabets. -/
@@ -172,10 +81,39 @@ private noncomputable def mulAlphabetAux (φ : SymmetricFunction A →ₐ[A] A) 
     (Algebra.TensorProduct.map φ (AlgHom.id A _))).comp (internalComul A)
 
 private theorem mulAlphabetAux_of_stableHsymm (φ : SymmetricFunction A →ₐ[A] A) (n : ℕ) :
-    mulAlphabetAux φ (DirectSum.of _ n (stableHsymm A n)) = DirectSum.of _ n (hallRepr φ n) := by
+    mulAlphabetAux φ (DirectSum.of _ n (stableHsymm A n)) =
+      ∑ μ : n.Partition, φ (DirectSum.of _ n (stableHsymmPart A μ)) •
+        DirectSum.of _ n (stableMsymm A μ) := by
   rw [mulAlphabetAux, AlgHom.comp_apply, internalComul_of_stableHsymm,
-    stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm, hallRepr_eq_sum_stableMsymm]
+    stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm]
   simp [← DirectSum.lof_eq_of A]
+
+/-- The coefficient of `x^a` in the specialization of `hₙ[X·φ]` to finitely many variables is
+`∏ᵢ φ(h_(aᵢ))` if `a` has degree `n`, and `0` otherwise. -/
+private theorem coeff_specialization_mulAlphabetAux (φ : SymmetricFunction A →ₐ[A] A) (n : ℕ)
+    {d : ℕ} (a : Fin d →₀ ℕ) :
+    (specialization A d (mulAlphabetAux φ (DirectSum.of _ n (stableHsymm A n)))).coeff a =
+      if a.degree = n then ∏ i, φ (DirectSum.of _ (a i) (stableHsymm A (a i))) else 0 := by
+  simp only [mulAlphabetAux_of_stableHsymm, map_sum, map_smul, specialization_of,
+    coe_stableSymmetricProj_stableMsymm]
+  split_ifs with h
+  · rw [coeff_sum_smul_msymm A _ h, ← map_prod, prod_of_stableHsymm A a h]
+  · simp [coeff_msymm_eq_zero_of_degree_ne A _ h]
+
+private theorem mulAlphabetAux_convMul (φ ψ : WithConv (SymmetricFunction A →ₐ[A] A)) :
+    toConv (mulAlphabetAux (φ * ψ).ofConv) =
+      toConv (mulAlphabetAux φ.ofConv) * toConv (mulAlphabetAux ψ.ofConv) := by
+  refine WithConv.ext <| algHom_ext_of_stableHsymm fun r => ext_specialization fun d =>
+    MvPolynomial.ext _ _ fun a => ?_
+  rw [convMul_apply_of_stableHsymm]
+  simp only [map_sum, map_mul, MvPolynomial.coeff_sum, MvPolynomial.coeff_mul,
+    coeff_specialization_mulAlphabetAux, convMul_apply_of_stableHsymm,
+    Finsupp.prod_univ_sum_antidiagonal, ite_zero_mul_ite_zero, prod_mul_distrib]
+  -- a splitting `a = b + c` occurs on the right only for the degrees `(deg b, deg c)`
+  rw [sum_comm, ite_sum_zero]
+  refine sum_congr rfl fun p hp => ?_
+  simp only [← Prod.ext_iff (x := (p.1.degree, p.2.degree)), sum_ite_eq, mem_antidiagonal,
+    ← map_add, mem_antidiagonal.mp hp]
 
 /-- **Multiplication of the alphabet by a specialization**: `mulAlphabet φ` is the endomorphism
 `f ↦ f[X·φ]` of the `A`-algebra `Λ_A` with `hₙ[X·φ] = ∑_(μ ⊢ n) φ(m_μ) h_μ`
@@ -183,10 +121,7 @@ private theorem mulAlphabetAux_of_stableHsymm (φ : SymmetricFunction A →ₐ[A
 convolution products: `f[X·(φ + ψ)] = ∑ f₁[X·φ] f₂[X·ψ]` for `Δ f = ∑ f₁ ⊗ f₂`. -/
 noncomputable def mulAlphabet : WithConv (SymmetricFunction A →ₐ[A] A) →*
     WithConv (SymmetricFunction A →ₐ[A] SymmetricFunction A) :=
-  MonoidHom.mk' (fun φ => toConv (mulAlphabetAux φ.ofConv)) fun φ ψ =>
-    WithConv.ext <| algHom_ext_of_stableHsymm fun r => by
-      rw [convMul_apply_of_stableHsymm]
-      simp only [mulAlphabetAux_of_stableHsymm, of_hallRepr_convMul]
+  MonoidHom.mk' (fun φ => toConv (mulAlphabetAux φ.ofConv)) mulAlphabetAux_convMul
 
 /-- **Multiplication of the alphabet through the internal coproduct**: `f[X·φ]` is obtained from
 `δ(f)` by applying `φ` to the first tensor factor. -/
@@ -195,30 +130,22 @@ theorem mulAlphabet_apply (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (x :
       (Algebra.TensorProduct.map φ.ofConv (AlgHom.id A _) (internalComul A x)) :=
   (rfl)
 
-/-- `hₙ[X·φ]` is the element representing `φ` in degree `n`. -/
-private theorem mulAlphabet_of_stableHsymm_eq_hallRepr
-    (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
-    mulAlphabet φ (DirectSum.of _ n (stableHsymm A n)) =
-      DirectSum.of _ n (hallRepr φ.ofConv n) := by
-  rw [← mulAlphabetAux_of_stableHsymm, mulAlphabet_apply, mulAlphabetAux]
-  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
-
 /-- **The value on `hₙ`**: `hₙ[X·φ] = ∑_(μ ⊢ n) φ(m_μ) h_μ`. -/
 theorem mulAlphabet_of_stableHsymm (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
     mulAlphabet φ (DirectSum.of _ n (stableHsymm A n)) =
       ∑ μ : n.Partition, φ (DirectSum.of _ n (stableMsymm A μ)) •
         DirectSum.of _ n (stableHsymmPart A μ) := by
-  rw [mulAlphabet_of_stableHsymm_eq_hallRepr]
-  simp only [hallRepr, ← DirectSum.lof_eq_of A, map_sum, map_smul]
+  rw [mulAlphabet_apply, internalComul_of_stableHsymm, ← comm_stableCauchy,
+    stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm]
+  simp [← DirectSum.lof_eq_of A]
 
 /-- **The value on `hₙ` in the monomial basis**: `hₙ[X·φ] = ∑_(μ ⊢ n) φ(h_μ) m_μ`. -/
 theorem mulAlphabet_of_stableHsymm_eq_sum_stableMsymm
     (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
     mulAlphabet φ (DirectSum.of _ n (stableHsymm A n)) =
       ∑ μ : n.Partition, φ (DirectSum.of _ n (stableHsymmPart A μ)) •
-        DirectSum.of _ n (stableMsymm A μ) := by
-  rw [mulAlphabet_of_stableHsymm_eq_hallRepr, hallRepr_eq_sum_stableMsymm]
-  simp only [← DirectSum.lof_eq_of A, map_sum, map_smul]
+        DirectSum.of _ n (stableMsymm A μ) :=
+  mulAlphabetAux_of_stableHsymm φ.ofConv n
 
 /-- **The value on `eₙ`**: `eₙ[X·φ] = ∑_(μ ⊢ n) φ(e_μ) m_μ`. -/
 theorem mulAlphabet_of_stableEsymm (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
@@ -269,12 +196,6 @@ the convolution product of the scalings `f ↦ f[aᵢ X]`. -/
 theorem mulAlphabet_eval_eq_prod {d : ℕ} (a : Fin d → A) :
     mulAlphabet (toConv (eval A a)) = ∏ i, mulAlphabet (toConv (eval A ![a i])) := by
   rw [toConv_eval_eq_prod, map_prod]
-
-/-- `pₙ[(a₀ + ⋯ + a_(d-1)) X] = (a₀ⁿ + ⋯ + a_(d-1)ⁿ) pₙ` for `n ≠ 0`. -/
-theorem mulAlphabet_eval_of_stablePsum {d : ℕ} (a : Fin d → A) {n : ℕ} (hn : n ≠ 0) :
-    mulAlphabet (toConv (eval A a)) (DirectSum.of _ n (stablePsum A hn)) =
-      (∑ i, a i ^ n) • DirectSum.of _ n (stablePsum A hn) := by
-  simp [MvPolynomial.psum]
 
 /-- **The substitution commutes with the change of coefficients**: for a ring homomorphism
 `g : A → B` and specializations `φ` of `Λ_A` and `ψ` of `Λ_B` with `g(φ(hₙ)) = ψ(hₙ)` for `n ≥ 1`,

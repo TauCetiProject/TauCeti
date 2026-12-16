@@ -144,6 +144,7 @@ theorem mulOneSub_one_apply (x : SymmetricFunction A) :
 /-- **The substitution `X(1 - t)` commutes with the change of coefficients**: changing the
 coefficients of `f[X(1 - t)]` along a ring homomorphism `g : A → B` gives the image of `f` with the
 alphabet multiplied by `1 - g(t)`. -/
+@[simp]
 theorem map_mulOneSub {B : Type*} [CommRing B] (g : A →+* B) (t : A) (x : SymmetricFunction A) :
     map g (mulOneSub t x) = mulOneSub (g t) (map g x) :=
   DFunLike.congr_fun (f := (map g).comp (mulOneSub t).toRingHom)
