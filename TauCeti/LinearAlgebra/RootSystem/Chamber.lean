@@ -39,6 +39,8 @@ Weyl-invariant.
 * `RootPairing.IsRegularWeight` is regularity of a weight: no coroot functional vanishes on it.
 * `RootPairing.dominantChamber` is the closed dominant chamber of a base.
 * `RootPairing.openDominantChamber` is its open counterpart.
+* `RootPairing.leviDominantChamber` is the cone of weights dominant for the Levi subgroup of a set
+  of simple roots, cut out by their coroots alone.
 * `RootPairing.posCorootSum` is the sum of the positive coroot functionals evaluated at a weight.
 
 ## Main results
@@ -177,6 +179,42 @@ variable [Preorder R]
 /-- The closed dominant chamber of a base: the weights on which every simple coroot is
 nonnegative. -/
 def dominantChamber : Set M := {x | ∀ i ∈ b.support, 0 ≤ P.coroot' i x}
+
+/-! #### Weights dominant for a Levi subgroup -/
+
+section Levi
+
+variable (J : Set b.support)
+
+/-- The cone of weights **dominant for the Levi subgroup** of the standard parabolic subgroup of a
+set `J` of simple roots: the weights on which every simple coroot of `J` is nonnegative. -/
+def leviDominantChamber : Set M := {x | ∀ j ∈ J, 0 ≤ P.coroot' j x}
+
+variable {P b J} in
+/-- Membership in the cone of weights dominant for the Levi subgroup. -/
+@[simp]
+theorem mem_leviDominantChamber {x : M} :
+    x ∈ P.leviDominantChamber b J ↔ ∀ j ∈ J, 0 ≤ P.coroot' j x :=
+  Iff.rfl
+
+/-- A dominant weight is dominant for every Levi subgroup. -/
+theorem dominantChamber_subset_leviDominantChamber :
+    dominantChamber P b ⊆ P.leviDominantChamber b J :=
+  fun _ hx j _ ↦ hx j j.property
+
+/-- **The torus**: for the empty set of simple roots every weight is dominant for the Levi
+subgroup. -/
+@[simp]
+theorem leviDominantChamber_empty : P.leviDominantChamber b ∅ = univ :=
+  eq_univ_of_forall fun _ _ h ↦ (notMem_empty _ h).elim
+
+/-- **The whole group**: for the set of all simple roots, dominance for the Levi subgroup is
+dominance. -/
+@[simp]
+theorem leviDominantChamber_univ : P.leviDominantChamber b univ = dominantChamber P b :=
+  ext fun _ ↦ ⟨fun hx i hi ↦ hx ⟨i, hi⟩ (mem_univ _), fun hx j _ ↦ hx j j.property⟩
+
+end Levi
 
 /-- The open dominant chamber of a base: the weights on which every simple coroot is positive. -/
 def openDominantChamber : Set M := {x | ∀ i ∈ b.support, 0 < P.coroot' i x}
