@@ -48,7 +48,8 @@ and the identities for signs within and between blocks support finite-dimensiona
 * `TauCeti.rademacherSecondMoment_le_sqrt_card_mul`: the universal bound by the quadratic
   coefficient norm times the square root of the number of terms.
 * `TauCeti.rademacherSecondMoment_uncurry_sq` and
-  `TauCeti.expect_norm_sum_units_smul_row_sq`: second-moment identities for block randomization.
+  `TauCeti.expect_norm_sum_units_smul_row_sq`: squared second-moment identities for block
+  randomization.
 * `TauCeti.rademacherSecondMoment_eq_norm_toLp_two`: in an inner product space `R₂(y)` is the
   `ℓ²` norm of `y`.
 * `TauCeti.sum_norm_sq_le_sq_of_forall_norm_sum_units_smul_le`: a uniform bound `M` on signed
@@ -206,45 +207,22 @@ theorem rademacherSecondMoment_le_sqrt_card_mul (y : ι → E) :
   (rademacherSecondMoment_le_sum_norm y).trans
     (PiLp.sum_norm_le_sqrt_card_mul_norm (WithLp.toLp 2 y))
 
-/-- Block randomization preserves the second moment after averaging the independent
+/-- Block randomization preserves the squared second moment after averaging the independent
 signs inside the blocks. The outer moment randomizes the blocks themselves. -/
 theorem rademacherSecondMoment_uncurry_sq (y : ι → κ → E) :
     rademacherSecondMoment (Function.uncurry y) ^ 2 =
       𝔼 δ : ι × κ → ℤˣ,
         rademacherSecondMoment (fun i ↦ ∑ j, δ (i, j) • y i j) ^ 2 := by
   simp_rw [rademacherSecondMoment_sq]
-  rw [expect_comm]
-  have h (ε : ι → ℤˣ) :
-      (𝔼 δ : ι × κ → ℤˣ, ‖∑ i, ε i • ∑ j, δ (i, j) • y i j‖ ^ 2) =
-        𝔼 δ : ι × κ → ℤˣ, ‖∑ k, δ k • Function.uncurry y k‖ ^ 2 := by
-    calc
-      _ = 𝔼 δ : ι × κ → ℤˣ, ‖∑ k, δ k • ε k.1 • Function.uncurry y k‖ ^ 2 := by
-        congr 1
-        funext δ
-        congr 2
-        rw [Fintype.sum_prod_type]
-        apply sum_congr rfl fun i _ ↦ ?_
-        rw [smul_sum]
-        exact sum_congr rfl fun j _ ↦ smul_comm _ _ _
-      _ = _ := expect_sum_units_smul_units_smul (fun k : ι × κ ↦ ε k.1)
-        (fun z : E ↦ ‖z‖ ^ 2) (Function.uncurry y)
-  simp_rw [h]
-  simp
+  exact expect_sum_units_smul_uncurry (fun z : E ↦ ‖z‖ ^ 2) y
 
-/-- Averaging signs on a finite product gives the second moment of any fixed row. -/
+/-- Averaging the squared norm of a fixed row's signed sum over signs on a finite product
+gives the square of the row's Rademacher second moment. -/
 theorem expect_norm_sum_units_smul_row_sq (y : ι → κ → E) (i : ι) :
     (𝔼 δ : ι × κ → ℤˣ, ‖∑ j, δ (i, j) • y i j‖ ^ 2) =
       rademacherSecondMoment (y i) ^ 2 := by
-  let f : κ → ι × κ := fun j ↦ (i, j)
-  have hf : Function.Injective f := fun _ _ h ↦ congrArg Prod.snd h
-  have he (δ : ι × κ → ℤˣ) :
-      (∑ k, δ k • Function.extend f (y i) 0 k) = ∑ j, δ (i, j) • y i j := by
-    exact (Fintype.sum_of_injective f hf _ _
-      (by intro k hk; simp [Function.extend_apply' _ _ _ hk])
-      (by intro j; simp [hf.extend_apply, f])).symm
-  rw [rademacherSecondMoment_sq, ← expect_sum_units_smul_extend_zero hf
-    (fun z : E ↦ ‖z‖ ^ 2) (y i)]
-  simp_rw [he]
+  rw [rademacherSecondMoment_sq]
+  exact expect_sum_units_smul_row (fun z : E ↦ ‖z‖ ^ 2) y i
 
 section InnerProductSpace
 

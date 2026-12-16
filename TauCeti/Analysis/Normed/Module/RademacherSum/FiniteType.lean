@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Real.Sqrt
+
 /-!
 # Finite type-two constants
 
@@ -52,11 +55,9 @@ theorem finiteTypeTwoConstant_def (n : ℕ) :
   (rfl)
 
 private theorem ratio_le_sqrt (y : ι → E) :
-    rademacherSecondMoment y / ‖WithLp.toLp 2 y‖ ≤ √(Fintype.card ι : ℝ) := by
-  by_cases hy : ‖WithLp.toLp 2 y‖ = 0
-  · simp [hy]
-  · exact (div_le_iff₀ (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hy))).2
-      (rademacherSecondMoment_le_sqrt_card_mul y)
+    rademacherSecondMoment y / ‖WithLp.toLp 2 y‖ ≤ √(Fintype.card ι : ℝ) :=
+  div_le_of_le_mul₀ (norm_nonneg _) (Real.sqrt_nonneg _)
+    (rademacherSecondMoment_le_sqrt_card_mul y)
 
 private theorem ratios_bddAbove (n : ℕ) :
     BddAbove (Set.range fun y : Fin n → E ↦
@@ -93,9 +94,7 @@ theorem finiteTypeTwoConstant_le_iff {n : ℕ} {C : ℝ} (hC : 0 ≤ C) :
     (mul_le_mul_of_nonneg_right h (norm_nonneg _)), fun h ↦ ?_⟩
   refine csSup_le (Set.range_nonempty _) ?_
   rintro _ ⟨y, rfl⟩
-  by_cases hy : ‖WithLp.toLp 2 y‖ = 0
-  · simpa [hy] using hC
-  · exact (div_le_iff₀ (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hy))).2 (h y)
+  exact div_le_of_le_mul₀ (norm_nonneg _) hC (h y)
 
 /-- There are no nonzero sums at length zero. -/
 @[simp]
@@ -121,7 +120,7 @@ theorem rademacherSecondMoment_le_finiteTypeTwoConstant_card_mul (y : ι → E) 
   rwa [rademacherSecondMoment_comp_equiv e y, PiLp.norm_toLp_comp_equiv e y] at h
 
 /-- Padding a family with zeros shows that finite type-two constants increase with length. -/
-theorem finiteTypeTwoConstant_mono : Monotone (finiteTypeTwoConstant E) := by
+theorem finiteTypeTwoConstant_monotone : Monotone (finiteTypeTwoConstant E) := by
   intro m n hmn
   apply (finiteTypeTwoConstant_le_iff (finiteTypeTwoConstant_nonneg n)).2
   intro y
@@ -171,8 +170,8 @@ theorem finiteTypeTwoConstant_le_iff_forall_norm_le_one [NormedSpace ℝ E]
     · simpa [hy] using rademacherSecondMoment_le_sqrt_card_mul y
     have hypos : 0 < ‖WithLp.toLp 2 y‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hy)
     have hnorm : ‖WithLp.toLp 2 (fun i ↦ ‖WithLp.toLp 2 y‖⁻¹ • y i)‖ ≤ 1 := by
-      rw [← Pi.smul_def, WithLp.toLp_smul, norm_smul, Real.norm_eq_abs,
-        abs_of_nonneg (inv_nonneg.mpr (norm_nonneg _)), inv_mul_cancel₀ hy]
+      simpa only [← Pi.smul_def, WithLp.toLp_smul] using
+        norm_inv_norm_smul_le_one (WithLp.toLp 2 y)
     have hb := h _ hnorm
     rw [rademacherSecondMoment_smul, Real.norm_eq_abs,
       abs_of_nonneg (inv_nonneg.mpr (norm_nonneg _))] at hb
@@ -231,12 +230,11 @@ theorem finiteTypeTwoConstant_mul_le (m n : ℕ) :
 /-- Submultiplicativity iterates along powers of a fixed block length. -/
 theorem finiteTypeTwoConstant_pow_le (m k : ℕ) :
     finiteTypeTwoConstant E (m ^ k) ≤ finiteTypeTwoConstant E m ^ k := by
-  induction k with
-  | zero => simpa using finiteTypeTwoConstant_le_sqrt (E := E) 1
-  | succ k ih =>
-    rw [pow_succ, pow_succ]
-    exact (finiteTypeTwoConstant_mul_le (m ^ k) m).trans
-      (mul_le_mul_of_nonneg_right ih (finiteTypeTwoConstant_nonneg m))
+  have hone : finiteTypeTwoConstant E 1 ≤ 1 := by
+    simpa using finiteTypeTwoConstant_le_sqrt (E := E) 1
+  simpa only [Finset.prod_const, Finset.card_range] using
+    Finset.le_prod_of_submultiplicative_of_nonneg (finiteTypeTwoConstant E)
+      finiteTypeTwoConstant_nonneg hone finiteTypeTwoConstant_mul_le (Finset.range k) (fun _ ↦ m)
 
 /-- A strict improvement on the square-root bound at one length gives asymptotically
 vanishing normalized constants along its powers. -/
@@ -250,10 +248,7 @@ theorem tendsto_finiteTypeTwoConstant_pow_div_sqrt {m : ℕ}
   apply squeeze_zero (fun k ↦ div_nonneg (finiteTypeTwoConstant_nonneg _) (Real.sqrt_nonneg _))
     (fun k ↦ ?_) (tendsto_pow_atTop_nhds_zero_of_lt_one
       (div_nonneg (finiteTypeTwoConstant_nonneg m) hpos.le) hratio)
-  have hsqrt : √((m ^ k : ℕ) : ℝ) = √(m : ℝ) ^ k := by
-    rw [Nat.cast_pow, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow,
-      Real.rpow_pow_comm (Nat.cast_nonneg m)]
-  rw [hsqrt, div_pow]
+  rw [Nat.cast_pow, Real.sqrt_pow (Nat.cast_nonneg m), div_pow]
   exact div_le_div_of_nonneg_right (finiteTypeTwoConstant_pow_le m k) (pow_nonneg hpos.le k)
 
 end TauCeti
