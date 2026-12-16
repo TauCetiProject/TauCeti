@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import Mathlib.Analysis.MeanInequalitiesPow
+public import Mathlib.Analysis.Normed.Lp.PiLp
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -155,6 +156,23 @@ theorem jumpNorm_eq_sum_jumpTerm (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω 
     jumpNorm f N s ω = (∑ i ∈ range (N + 1), jumpTerm f ω i ^ s) ^ (1 / s) := by
   rw [sum_range_succ', jumpTerm_zero, jumpNorm_def, add_comm]
   simp only [jumpTerm_succ]
+
+/-- The pointwise jump norm is the finite `ℓˢ` norm of the initial value and all
+succeeding differences. No measurability or martingale assumption is needed. -/
+theorem ofReal_norm_toLp_jumpDiff (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 < s)
+    (ω : Ω) :
+    ENNReal.ofReal ‖WithLp.toLp (.ofReal s) (fun i : Fin (N + 1) ↦ jumpDiff f i ω)‖ =
+      jumpNorm f N s ω := by
+  rw [PiLp.norm_eq_sum (by rwa [ENNReal.toReal_ofReal hs.le]), ENNReal.toReal_ofReal hs.le]
+  rw [← ENNReal.ofReal_rpow_of_nonneg (p := 1 / s)
+      (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _) (by positivity),
+    ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ by positivity), jumpNorm_eq_sum_jumpTerm,
+    ← Fin.sum_univ_eq_sum_range]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs.le, ofReal_norm,
+    jumpTerm_eq_enorm_jumpDiff]
 
 /-- The `s`-th power of the jump norm is the sum of the `s`-th powers of the norms of the initial
 value and of the differences. -/
