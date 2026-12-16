@@ -10,6 +10,8 @@ public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
 public import TauCeti.Dynamics.Flow.Interval
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 import TauCeti.Analysis.ODE.Gronwall.Discrete
+import TauCeti.Analysis.ODE.RungeKutta.HeunFlowError
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 
 /-!
@@ -19,7 +21,8 @@ Let `ψ` be a flow on `[0, b]` of a field `w` that is `K`-Lipschitz in space. Su
 each initial point `x`, the map `r ↦ w r (ψ r x)` is `M₂ x`-Lipschitz on `[0, b]` and has an
 `M₃ x`-Lipschitz derivative there. Heun's method from `x` on a mesh of `[0, b]` with steps in
 `[0, hmax]` then errs at time `b` by at most
-`gronwallBound 0 (K (1 + hmax K / 2)) ((M₃ x / 12 + K M₂ x / 4) hmax²) b`.
+`gronwallBound 0 (K (1 + hmax K / 2)) ((M₃ x / 12 + K M₂ x / 4) hmax²) b`
+(`TauCeti.norm_flow_sub_heun_le`).
 
 If the initial point has the law `μ` and `M₂`, `M₃` have `L²(μ)` norms at most `m₂`, `m₃`, the
 coupling by the same initial point and Minkowski's inequality bound the Wasserstein distance of
@@ -27,8 +30,6 @@ order two between the two laws at time `b`. No continuity of `w` in time is used
 
 ## Main statements
 
-* `TauCeti.norm_flow_sub_heun_le`: the error of Heun's method along one trajectory of a flow.
-* `TauCeti.eLpNorm_coe_le_of_lintegral_sq_le`: an `L²` bound from a bound of `∫⁻ M²`.
 * `TauCeti.wassersteinEDist_map_flow_heun_le`: the Wasserstein bound for an initial measure `μ`.
 * `TauCeti.wassersteinEDist_flow_heun_le`: the Wasserstein bound for the standard Gaussian.
 
@@ -48,38 +49,7 @@ namespace TauCeti
 open ButcherTableau
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- **The error of Heun's method along a flow.** Let `ψ` be a flow of `w` on `[0, b]`, let `w` be
-`K`-Lipschitz in space, and let `r ↦ w r (ψ r x)` be `M₂`-Lipschitz on `[0, b]` with an
-`M₃`-Lipschitz derivative `y₂` within `[0, b]`. On a mesh from `0` with steps in `[0, hmax]` and
-last node `b`, Heun's method from `x` satisfies
-`‖ψ b x - Y N‖ ≤ gronwallBound 0 (K (1 + hmax K / 2)) ((M₃ / 12 + K M₂ / 4) hmax²) b`. -/
-theorem norm_flow_sub_heun_le {w ψ : ℝ → E → E} {K M₂ M₃ : ℝ≥0} {b hmax : ℝ}
-    (hK : ∀ t, LipschitzWith K (w t)) (hψ : IsFlowOn w ψ 0 b) {x : E} {y₂ : ℝ → E}
-    (hM₂ : LipschitzOnWith M₂ (fun r ↦ w r (ψ r x)) (Icc 0 b))
-    (hy₂ : ∀ r ∈ Icc 0 b, HasDerivWithinAt (fun r ↦ w r (ψ r x)) (y₂ r) (Icc 0 b) r)
-    (hM₃ : LipschitzOnWith M₃ y₂ (Icc 0 b)) {h : ℕ → ℝ} {N : ℕ}
-    (hh : ∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) (hN : meshNode 0 h N = b) :
-    ‖ψ b x - oneStepSeq (heun.increment w) 0 h x N‖ ≤
-      gronwallBound 0 (K * (1 + hmax * K / 2)) ((M₃ / 12 + K * M₂ / 4) * hmax ^ 2) b := by
-  have h := heun_error_le (hψ.isIntegralCurveOn x) hK hM₂ hy₂ hM₃ x hh hN.le le_rfl
-  rwa [hN, hψ.initial, sub_self, norm_zero, sub_zero] at h
-
-/-- If `∫⁻ M² dμ ≤ m²`, the `L²(μ)` seminorm of `M`, read as a real function, is at most `m`. -/
-theorem eLpNorm_coe_le_of_lintegral_sq_le {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {M : α → ℝ≥0} {m : ℝ≥0}
-    (hMm : AEMeasurable M μ) (hm : ∫⁻ x, (M x : ℝ≥0∞) ^ 2 ∂μ ≤ (m : ℝ≥0∞) ^ 2) :
-    eLpNorm (fun x ↦ (M x : ℝ)) 2 μ ≤ m := by
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-    hMm.coe_nnreal_real.aestronglyMeasurable]
-  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, NNReal.eNorm_eq]
-  calc (∫⁻ x, (M x : ℝ≥0∞) ^ 2 ∂μ) ^ (1 / 2 : ℝ) ≤ ((m : ℝ≥0∞) ^ 2) ^ (1 / 2 : ℝ) :=
-        ENNReal.rpow_le_rpow hm (by norm_num)
-    _ = m := by
-      rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul]
-      norm_num
-
-variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
 /-- **The law of Heun's method against the law of the flow.** Let `ψ` be a flow of `w` on
 `[0, b]` and let `w` be `K`-Lipschitz in space. Suppose that for each `x` the map
@@ -118,10 +88,19 @@ theorem wassersteinEDist_map_flow_heun_le {μ : Measure E} {w ψ : ℝ → E →
   have hpt (x : E) : ‖ψ b x - Y x‖ ≤ (A / 12) • (M₃ x : ℝ) + (A * K / 4) • (M₂ x : ℝ) := by
     obtain ⟨y₂, hy₂, hM₃x⟩ := hM₃ x
     refine (norm_flow_sub_heun_le hK hψ (hM₂ x) hy₂ hM₃x hh hN).trans_eq ?_
-    rw [gronwallBound_eq_mul_exp_add_mul, zero_mul, zero_add, smul_eq_mul, smul_eq_mul]
+    rw [gronwallBound_zero_eq_mul, smul_eq_mul, smul_eq_mul]
     ring
   have hψc : Continuous (ψ b) := (hψ.lipschitzWith (fun s _ ↦ hK s) ⟨hb, le_rfl⟩).continuous
-  have hYc : Continuous Y := (lipschitzWith_oneStepSeq_heun hK hh).continuous
+  have hYc : Continuous Y :=
+    (lipschitzWith_oneStepSeq_of_isExplicit heun_isExplicit hK hh).continuous
+  have hL2 {M : E → ℝ≥0} {m : ℝ≥0} (hMm : AEMeasurable M μ)
+      (hm : ∫⁻ x, (M x : ℝ≥0∞) ^ 2 ∂μ ≤ (m : ℝ≥0∞) ^ 2) :
+      eLpNorm (fun x ↦ (M x : ℝ)) 2 μ ≤ m := by
+    simpa only [ENNReal.ofReal_ofNat] using
+      eLpNorm_coe_le_of_lintegral_rpow_le (p := 2) two_pos hMm
+        (by simpa only [ENNReal.rpow_two] using hm)
+  have hofReal {c : ℝ} (hc : 0 ≤ c) (m : ℝ≥0) : ‖c‖ₑ * (m : ℝ≥0∞) = ENNReal.ofReal (c * m) := by
+    rw [Real.eNorm_of_nonneg hc, ENNReal.ofReal_mul hc, ENNReal.ofReal_coe_nnreal]
   calc wassersteinEDist 2 (μ.map (ψ b)) (μ.map Y)
       ≤ eLpNorm (fun x ↦ (A / 12) • (M₃ x : ℝ) + (A * K / 4) • (M₂ x : ℝ)) 2 μ :=
         wassersteinEDist_map_le_eLpNorm_of_norm_sub_le hψc.aestronglyMeasurable
@@ -130,18 +109,15 @@ theorem wassersteinEDist_map_flow_heun_le {μ : Measure E} {w ψ : ℝ → E →
           eLpNorm (fun x ↦ (A * K / 4) • (M₂ x : ℝ)) 2 μ :=
         eLpNorm_add_le (f := fun x ↦ (A / 12) • (M₃ x : ℝ))
           (g := fun x ↦ (A * K / 4) • (M₂ x : ℝ)) one_le_two
-    _ ≤ ‖A / 12‖ₑ * m₃ + ‖A * K / 4‖ₑ * m₂ := by
+    _ ≤ ENNReal.ofReal (A / 12 * m₃) + ENNReal.ofReal (A * K / 4 * m₂) := by
+        rw [← hofReal (c := A / 12) (by positivity), ← hofReal (c := A * K / 4) (by positivity)]
         refine add_le_add ?_ ?_
         · exact (eLpNorm_const_smul_le (c := A / 12) (f := fun x ↦ (M₃ x : ℝ))).trans
-            (mul_le_mul_of_nonneg_left (eLpNorm_coe_le_of_lintegral_sq_le hM₃m hm₃) (by positivity))
+            (mul_le_mul_of_nonneg_left (hL2 hM₃m hm₃) (by positivity))
         · exact (eLpNorm_const_smul_le (c := A * K / 4) (f := fun x ↦ (M₂ x : ℝ))).trans
-            (mul_le_mul_of_nonneg_left (eLpNorm_coe_le_of_lintegral_sq_le hM₂m hm₂) (by positivity))
+            (mul_le_mul_of_nonneg_left (hL2 hM₂m hm₂) (by positivity))
     _ = _ := by
-        rw [gronwallBound_eq_mul_exp_add_mul, zero_mul, zero_add,
-          Real.eNorm_of_nonneg (by positivity), Real.eNorm_of_nonneg (by positivity),
-          ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal,
-          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity), gronwallBound_zero_eq_mul]
         congr 1
         ring
 
