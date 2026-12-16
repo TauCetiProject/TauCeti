@@ -75,6 +75,12 @@ def imaginaryRep (ρ : Γ →* automorphismGroup R (Octonion R)) :
     Representation R Γ (imaginary R) :=
   LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (restrictImaginary.comp ρ)
 
+/-- The action of `imaginaryRep ρ` at `γ` is the restriction of `ρ γ` to the imaginary
+octonions. -/
+theorem imaginaryRep_apply (ρ : Γ →* automorphismGroup R (Octonion R)) (γ : Γ) :
+    imaginaryRep ρ γ = (restrictImaginary (ρ γ) : imaginary R ≃ₗ[R] imaginary R).toLinearMap :=
+  (rfl)
+
 /-- The action of `imaginaryRep ρ` at `γ` evaluates the automorphism `ρ γ`. -/
 @[simp]
 theorem coe_imaginaryRep_apply (ρ : Γ →* automorphismGroup R (Octonion R)) (γ : Γ)

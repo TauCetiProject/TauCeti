@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.GraphAutomorphism
+import TauCeti.RepresentationTheory.Charpoly
 
 /-!
 # Semisimple automorphisms of `𝕆` are determined by their characteristic polynomial
@@ -347,15 +348,14 @@ theorem charpoly_eq_X_sub_one_mul_charpoly_restrictImaginary [NeZero (2 : K)]
     (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap.charpoly =
       (X - 1) * (restrictImaginary g : imaginary K ≃ₗ[K] imaginary K).toLinearMap.charpoly := by
   let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  have h : linearEquivProdImaginary.conj (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap =
-      LinearMap.id.prodMap (restrictImaginary g : imaginary K ≃ₗ[K] imaginary K).toLinearMap := by
-    -- The splitting intertwines `octonionRep` with `1 ⊕ imaginaryRep`; for `ρ = id` these act at
-    -- `g` by `g`, the identity and `restrictImaginary g`.
-    convert (octonionRepEquivProd (MonoidHom.id _)).conj_apply_self g using 2 <;> ext <;> simp
-  rw [← LinearEquiv.charpoly_conj linearEquivProdImaginary
-      ((g : Octonion K ≃ₗ[K] Octonion K) : Module.End K (Octonion K)), h,
-    LinearMap.charpoly_prodMap,
-    ← Module.End.one_eq_id, LinearMap.charpoly_one, finrank_self, pow_one]
+  -- The splitting intertwines `octonionRep` with `1 ⊕ imaginaryRep`; for `ρ = id` these act at
+  -- `g` by `g`, the identity and `restrictImaginary g`.
+  have hO : octonionRep (MonoidHom.id _) g = (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap :=
+    LinearMap.ext fun x => octonionRep_apply _ g x
+  have :=
+    (octonionRepEquivProd (MonoidHom.id (automorphismGroup K (Octonion K)))).charpoly_apply_eq g
+  rwa [Representation.charpoly_prod_apply, Representation.charpoly_trivial_apply, finrank_self,
+    pow_one, hO, imaginaryRep_apply] at this
 
 /-- **The characteristic polynomial of `diag(a, b, c)` on the imaginary octonions** is
 `(X - 1) (X - a) (X - b) (X - c) (X - a⁻¹) (X - b⁻¹) (X - c⁻¹)`, for a diagonal element of the
@@ -398,12 +398,8 @@ theorem charpoly_restrictImaginary_eq_of_isConj {g g' : automorphismGroup K (Oct
     (restrictImaginary g : imaginary K ≃ₗ[K] imaginary K).toLinearMap.charpoly =
       (restrictImaginary g' : imaginary K ≃ₗ[K] imaginary K).toLinearMap.charpoly := by
   obtain ⟨c, rfl⟩ := isConj_iff.1 h
-  have hc : ((restrictImaginary (c * g * c⁻¹) : imaginary K ≃ₗ[K] imaginary K) :
-      Module.End K (imaginary K)) = (restrictImaginary c).conj (restrictImaginary g) := by
-    refine LinearMap.ext fun y => ?_
-    simp only [LinearEquiv.conj_apply_apply, map_mul, map_inv, LinearEquiv.coe_toLinearMap,
-      mul_apply_eq_comp, LinearEquiv.coe_inv]
-  rw [hc, LinearEquiv.charpoly_conj]
+  have := (imaginaryRep (MonoidHom.id (automorphismGroup K (Octonion K)))).charpoly_apply_conj c g
+  rwa [imaginaryRep_apply, imaginaryRep_apply, eq_comm] at this
 
 /-! ### The Weyl group on the diagonal torus -/
 
