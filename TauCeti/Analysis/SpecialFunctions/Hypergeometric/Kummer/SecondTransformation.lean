@@ -107,7 +107,7 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
     funext fun x => (hG x).deriv
   have hGode (x : ℂ) : x * deriv G' x + (2 * (a + 1 / 2) - 1) * G' x -
       x * regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * x ^ 2) = 0 := by
-    have h := regularizedHGFun_sq_div_four_ode (a + 1 / 2) x
+    have h := regularizedHGFun_zero_singleton_inv_mul_sq_ode (a + 1 / 2) x
     rwa [Function.iterate_succ_apply', Function.iterate_one, hd] at h
   set K := Gamma (a + 1 / 2) / Gamma (2 * a) with hK
   have hM0 : regularizedHGFun {a} {2 * a} (2 * 0) = (Gamma (2 * a))⁻¹ := by simp
