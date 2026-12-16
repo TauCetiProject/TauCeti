@@ -63,6 +63,7 @@ section BaseChange
 
 variable {E : Type u} [Group E] [Finite E] {W : Type u} [AddCommGroup W] [Module O W]
 
+omit [CharZero K] in
 /-- **The decomposition map on the class of a scalar extension.** For a representation
 `ρ` of a finite group `E` on a free `O`-module `W` of finite rank, the decomposition map
 sends the class of the scalar extension `K ⊗_O W` of `ρ` to the reduction class of `ρ`:
@@ -88,6 +89,7 @@ variable [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
   {p : ℕ} [Fact p.Prime] [CharP (IsLocalRing.ResidueField O) p]
   {E : Type u} [Group E] [Finite E]
 
+omit [CharZero K] in
 /-- **The class of a simple module is a decomposition row.** For a simple
 `k[E]`-module `S`, where `k` is the residue field of `O`, there is a class in `G₀(K[E])`
 mapping to `[S]` under the decomposition map: the lattice supplied by
@@ -110,6 +112,7 @@ private theorem exists_decompositionMap_eq_of_isSimpleModule
   exact ⟨ExactK0.of (FGModuleCat.of K[E] (Representation.baseChange K ρ).asModule),
     (decompositionMap_of_baseChange ρ).trans hred⟩
 
+omit [CharZero K] in
 /-- **Surjectivity of the decomposition map for a group with a normal Sylow
 `p`-subgroup.** Let `O` be a complete discrete valuation ring with fraction field `K` of
 characteristic zero and residue field `k` of characteristic `p`, and let `E` be a finite
@@ -135,6 +138,7 @@ theorem decompositionMap_surjective_of_isPGroup
           (IsLocalRing.ResidueField O)[E] S))
   exact AddMonoidHom.range_eq_top.mp htop
 
+omit [CharZero K] in
 /-- **Surjectivity of the decomposition map for a `p`-elementary group.** Let `O` be a
 complete discrete valuation ring with fraction field `K` of characteristic zero and
 residue field `k` of characteristic `p`, and let `E` be a finite `p`-elementary group.
