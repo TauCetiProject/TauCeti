@@ -35,7 +35,8 @@ The coherent Nahm field `ℚ(y)` (`TauCeti.coherentNahmField A d`) is generated 
 roots `y i` of the `x i`. There the coherent equations `1 - y i ^ d = ∏ j, y j ^ M i j` relate
 `x i = y i ^ d` and `1 - x i` with integral exponents, so the unmultiplied class
 `β = ∑ i, [y i ^ d]` (`TauCeti.coherentNahmClass A d`) is already an exterior-square cycle
-(`TauCeti.coherentNahmClass_mem_exteriorBlochGroup`). Restriction from `ℚ(x)` to `ℚ(y)` sends
+(`TauCeti.coherentNahmClass_mem_exteriorBlochGroup`), bundled as
+`TauCeti.coherentIntegralNahmClass`. Restriction from `ℚ(x)` to `ℚ(y)` sends
 `∑ i, [x i]` to `β` (`TauCeti.preBloch.map_inclusion_nahmClass`), hence `c_d` to `d • β`
 (`TauCeti.exteriorBlochGroup.map_inclusion_integralNahmClass`), and the rationalised class `ξ_A` to
 `1 ⊗ β` (`TauCeti.exteriorBlochGroup.lTensor_map_inclusion_rationalNahmClass`). These are
@@ -53,6 +54,8 @@ and all these classes vanish.
 * `TauCeti.rationalNahmClass A`: the rationalised Nahm class `ξ_A = c_d / d` in
   $\mathbb{Q} \otimes \tilde{B}(\mathbb{Q}(x))$.
 * `TauCeti.coherentNahmClass A d`: the class `β = ∑ i, [y i ^ d]` in `P(ℚ(y))`.
+* `TauCeti.coherentIntegralNahmClass hA hM`: for symmetric `A` and integral `M = d A`, the class
+  `β` as an element of $\tilde{B}(\mathbb{Q}(y))$.
 
 ## Main results
 
@@ -257,6 +260,18 @@ theorem coherentNahmClass_mem_exteriorBlochGroup (hA : A.IsSymm)
     simpa [coherentNahmClass_def] using this
   · simp [coherentNahmClass_of_not_existsUnique (mt nahmEq_nahmSolution_of_existsUnique h)]
 
+/-- The class `β = ∑ i, [y i ^ d]` of a symmetric rational matrix `A` with `M = d A` integral, as
+an element of the exterior Bloch group of the coherent Nahm field
+(`TauCeti.coherentNahmClass_mem_exteriorBlochGroup`). -/
+noncomputable def coherentIntegralNahmClass (hA : A.IsSymm)
+    (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) : exteriorBlochGroup (coherentNahmField A d) :=
+  ⟨coherentNahmClass A d, coherentNahmClass_mem_exteriorBlochGroup hA hM⟩
+
+@[simp]
+theorem coe_coherentIntegralNahmClass (hA : A.IsSymm) (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) :
+    (coherentIntegralNahmClass hA hM : preBloch (coherentNahmField A d)) = coherentNahmClass A d :=
+  (rfl)
+
 /-- **Restriction of the integral Nahm class.** For a symmetric rational matrix `A` and `d ≠ 0`
 with `M = d A` integral, the inclusion of the Nahm field into the coherent Nahm field sends the
 integral Nahm class `c_d` to `d • β`. -/
@@ -264,10 +279,11 @@ theorem exteriorBlochGroup.map_inclusion_integralNahmClass (hA : A.IsSymm) (hd :
     (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) :
     exteriorBlochGroup.map (IntermediateField.inclusion (nahmField_le_coherentNahmField A hd) :
         nahmField A →+* coherentNahmField A d) (integralNahmClass hA hM) =
-      d • ⟨coherentNahmClass A d, coherentNahmClass_mem_exteriorBlochGroup hA hM⟩ :=
+      d • coherentIntegralNahmClass hA hM :=
   Subtype.ext <| by
     rw [exteriorBlochGroup.coe_map, coe_integralNahmClass, map_nsmul,
-      preBloch.map_inclusion_nahmClass hd, AddSubmonoidClass.coe_nsmul]
+      preBloch.map_inclusion_nahmClass hd, AddSubmonoidClass.coe_nsmul,
+      coe_coherentIntegralNahmClass]
 
 /-- **Restriction of the rationalised Nahm class.** For a symmetric rational matrix `A` and
 `d ≠ 0` with `M = d A` integral, the inclusion of the Nahm field into the coherent Nahm field
@@ -277,7 +293,7 @@ theorem exteriorBlochGroup.lTensor_map_inclusion_rationalNahmClass (hA : A.IsSym
     (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) :
     (exteriorBlochGroup.map (IntermediateField.inclusion (nahmField_le_coherentNahmField A hd) :
         nahmField A →+* coherentNahmField A d)).toIntLinearMap.lTensor ℚ (rationalNahmClass A) =
-      1 ⊗ₜ ⟨coherentNahmClass A d, coherentNahmClass_mem_exteriorBlochGroup hA hM⟩ := by
+      1 ⊗ₜ coherentIntegralNahmClass hA hM := by
   rw [rationalNahmClass_eq hA hd hM, LinearMap.lTensor_tmul, AddMonoidHom.coe_toIntLinearMap,
     exteriorBlochGroup.map_inclusion_integralNahmClass hA hd hM,
     inv_natCast_tmul_nsmul (Nat.cast_ne_zero.2 hd)]

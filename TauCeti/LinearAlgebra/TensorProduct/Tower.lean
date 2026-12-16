@@ -63,8 +63,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `TensorProduct.tmul_eq_one_tmul_smul_of_mem`: in `R ⊗[B] M`, for a subring `B` of `R` and
   `r ∈ B`, `r ⊗ m = 1 ⊗ r • m`.
 * `TensorProduct.inv_natCast_mul_tmul_nsmul`, `TensorProduct.inv_natCast_tmul_nsmul`: a natural
-  number `n` invertible in a division ring `A` cancels across the tensor sign of `A ⊗[R] M`, as in
-  `n⁻¹ ⊗ n • x = 1 ⊗ x`.
+  number `n` invertible in a division semiring `A` cancels across the tensor sign of `A ⊗[R] M`,
+  as in `n⁻¹ ⊗ n • x = 1 ⊗ x`.
 * `Submodule.one_tmul_mem_baseChange_of_smul_mem`: if `a • x ∈ N` and `a` becomes a unit in `A`,
   then `1 ⊗ₜ x` lies in the base change of `N` to `A`.
 * `Submodule.map_cancelBaseChange_baseChange_baseChange`: along a tower `R → K → A`, cancelling
@@ -310,9 +310,9 @@ theorem natCast_smul_one_tmul_eq_of_nsmul_eq {a b : ℕ} {x y : T} (h : a • x 
 
 end NSMul
 
-section DivisionRing
+section DivisionSemiring
 
-variable {R A : Type*} [CommSemiring R] [DivisionRing A] [Algebra R A]
+variable {R A : Type*} [CommSemiring R] [DivisionSemiring A] [Algebra R A]
   {T : Type*} [AddCommMonoid T] [Module R T]
 
 /-- A natural number invertible in `A` cancels across the tensor sign:
@@ -327,7 +327,7 @@ theorem inv_natCast_tmul_nsmul {n : ℕ} (hn : (n : A) ≠ 0) (x : T) :
     (n : A)⁻¹ ⊗ₜ[R] (n • x) = 1 ⊗ₜ[R] x := by
   simpa using inv_natCast_mul_tmul_nsmul (R := R) hn 1 x
 
-end DivisionRing
+end DivisionSemiring
 
 end TensorProduct
 

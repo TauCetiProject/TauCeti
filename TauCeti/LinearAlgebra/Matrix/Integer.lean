@@ -44,7 +44,7 @@ theorem map_intCast_eq_smul_map_of_map_intCast_eq_smul {R : Type*} [DivisionRing
 
 /-- An integer matrix `M` with `M = c • A` for a symmetric matrix `A` over a ring of
 characteristic zero is symmetric. -/
-theorem isSymm_of_map_intCast_eq_smul {R : Type*} [Ring R] [CharZero R] {M : Matrix n n ℤ}
+theorem isSymm_of_map_intCast_eq_smul {R : Type*} [NonAssocRing R] [CharZero R] {M : Matrix n n ℤ}
     {A : Matrix n n R} {c : R} (hA : A.IsSymm) (h : M.map ((↑) : ℤ → R) = c • A) : M.IsSymm :=
   (isSymm_map_iff Int.cast_injective).1 (h ▸ hA.smul c)
 
