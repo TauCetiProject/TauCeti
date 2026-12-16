@@ -35,7 +35,7 @@ Completed primitivity can be checked levelwise: `x` is completed primitive exact
 order-`k` component of `x` (`AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem`).
 
 Over a rational algebra, the completed comultiplication commutes with the completed exponential,
-and `exp x ⊗̂ exp x = exp (1 ⊗̂ x + x ⊗̂ 1)` by
+and `exp x ⊗̂ exp y = exp (x ⊗̂ 1 + 1 ⊗̂ y)` by
 `TauCeti.RingTheory.FilteredAlgebra.TensorProduct.Exp`. Consequently the completed exponential and
 logarithm exchange the two notions: for `x` in the first completed ideal, `exp x` is completed
 group-like exactly when `x` is completed primitive
@@ -123,8 +123,10 @@ theorem projection_completedComul_eq_iff {k : ℕ} {x : F.completion} {a : A}
         (F.tensorProduct R F).ideal (k + 1) := by
   rw [map_add, F.projection_completedTensor_of_representatives R F k 1 x 1 a (by simp) ha,
     F.projection_completedTensor_of_representatives R F k x 1 a 1 ha (by simp),
-    projection_completedComul, ← ha, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, ← map_add,
-    Ideal.Quotient.eq, Bialgebra.comulAlgHom_apply]
+    projection_completedComul, ← ha]
+  simp only [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, Bialgebra.comulAlgHom_apply,
+    ← map_add]
+  exact Ideal.Quotient.eq
 
 /-- **Levelwise criterion for completed primitivity.** An element of the completion is completed
 primitive exactly when, for every representative `a` of every order-`k` component, the defect
@@ -205,10 +207,8 @@ component. -/
 theorem completedCounit_eq_counit {x : F.completion} {a : A}
     (ha : Ideal.Quotient.mk (F.ideal 1) a = F.projection 0 x) :
     F.completedCounit R hε x = Coalgebra.counit (R := R) a := by
-  have h := AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp (F.ideal 1) (Bialgebra.counitAlgHom R A)
-    fun b hb => by simpa using hε b hb) a
-  rw [completedCounit, AlgHom.comp_apply, projectionₐ_apply, ← ha]
-  simpa using h
+  rw [completedCounit, AlgHom.comp_apply, projectionₐ_apply, ← ha, Ideal.Quotient.liftₐ_apply]
+  exact Ideal.Quotient.lift_mk _ _ _
 
 /-- The completed counit extends the counit. -/
 @[simp]
@@ -230,9 +230,8 @@ theorem sub_algebraMap_completedCounit_mem
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (F.projection 0 x)
   have hmem : a - algebraMap R A (Coalgebra.counit (R := R) a) ∈ F.ideal 1 :=
     hker _ (by simp)
-  rw [completionIdeal_succ, RingHom.mem_ker, map_sub, F.completedCounit_eq_counit R hε ha,
-    projection_algebraMap, ← ha, ← Ideal.Quotient.mk_algebraMap, ← map_sub]
-  exact Ideal.Quotient.eq_zero_iff_mem.mpr hmem
+  rw [completionIdeal_succ, RingHom.mem_ker, F.completedCounit_eq_counit R hε ha]
+  simpa [← ha, ← Ideal.Quotient.mk_algebraMap, sub_eq_zero, Ideal.Quotient.eq] using hmem
 
 /-- An element of the completion is *completed group-like* when its completed counit is `1` and
 its completed comultiplication is `x ⊗̂ x`. This is the completed form of `IsGroupLikeElem`. -/
@@ -326,8 +325,9 @@ theorem isCompletedPrimitive_iff_completedComul_completedExp (x : F.completionId
     F.IsCompletedPrimitive R hΔ x ↔
       F.completedComul R hΔ (F.completedExp x) =
         F.completedTensor R F (F.completedExp x) (F.completedExp x) := by
-  rw [completedComul_completedExp, completedTensor_completedExp_self,
-    (completedExp_injective _).eq_iff, Subtype.mk.injEq, isCompletedPrimitive_iff]
+  rw [completedComul_completedExp, completedTensor_completedExp,
+    (completedExp_injective _).eq_iff, Subtype.mk.injEq, isCompletedPrimitive_iff,
+    add_comm (F.completedTensor R F x 1)]
 
 variable (hε : ∀ a ∈ F.ideal 1, Coalgebra.counit (R := R) a = 0)
 
