@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Species.DimensionSequence
-import Mathlib.Data.List.Nodup
+import Mathlib.Algebra.Order.Monoid.Prod
 import Mathlib.Tactic.Ring
 
 /-!
@@ -17,9 +17,10 @@ and then swaps the two vertices. Successive reflections use successive entries
 of the dimension sequence. The resulting integral transformation sends the
 branch at the next entry to the sink simple `(0, 1)`.
 
-A full dimension sequence acts by negation. Its branches are exactly the vectors
-that reach the sink simple at a unique proper prefix. At each earlier step the
-transformed vector belongs to the branch system for the rotated sequence.
+A full dimension sequence acts by negation, so a nonzero nonnegative vector
+leaves the nonnegative cone by the end of the run. The branches of the sequence
+are exactly the vectors that reach the sink simple at a unique proper prefix.
+At each earlier step the transformed vector is a branch for the rotated sequence.
 Both reflection functions support computation on explicit lists by kernel reduction.
 One reflection therefore matches the branches other than the old sink simple
 with the branches other than the new source simple.
@@ -96,6 +97,29 @@ theorem IsDimensionSequence.sinkReflections_eq_neg {w : List ℕ}
   rw [sinkReflections_eq_det, ((valid_iff _ _ _).1 h.valid).1]
   simp [det_def, Prod.ext_iff]
 
+/-- A nonzero nonnegative vector is outside the nonnegative cone after a full run. -/
+theorem IsDimensionSequence.not_nonneg_sinkReflections {w : List ℕ}
+    (h : IsDimensionSequence w) {v : ℤ × ℤ} (hv : 0 ≤ v) (hne : v ≠ 0) :
+    ¬ 0 ≤ sinkReflections w v := by
+  rw [h.sinkReflections_eq_neg]
+  exact fun hle ↦ hne (le_antisymm (neg_nonneg.mp hle) hv)
+
+/-- The first exit from the nonnegative cone occurs immediately after a proper prefix.
+Only the dimension sequence is needed, regardless of its realization by a bimodule. -/
+theorem IsDimensionSequence.exists_first_exit {w : List ℕ}
+    (h : IsDimensionSequence w) {v : ℤ × ℤ} (hv : 0 ≤ v) (hne : v ≠ 0) :
+    ∃ i < w.length, (∀ j ≤ i, 0 ≤ sinkReflections (w.take j) v) ∧
+      ¬ 0 ≤ sinkReflections (w.take (i + 1)) v := by
+  have hlast : ¬ 0 ≤ sinkReflections (w.take w.length) v := by
+    simpa using h.not_nonneg_sinkReflections hv hne
+  have hex : ∃ i, ¬ 0 ≤ sinkReflections (w.take i) v := ⟨w.length, hlast⟩
+  have hle := Nat.find_min' hex hlast
+  have hpos := (Nat.find_pos hex).mpr (by simp [hv])
+  obtain ⟨i, hi⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
+  obtain ⟨hout, hbefore⟩ := (Nat.find_eq_iff hex).mp hi
+  rw [hi] at hle
+  exact ⟨i, hle, fun j hj ↦ not_not.mp (hbefore j (Nat.lt_succ_of_le hj)), hout⟩
+
 /-- The current branch is the unique preimage of the sink simple. -/
 theorem sinkReflections_eq_simple_iff (l : List ℕ) (v : ℤ × ℤ) :
     sinkReflections l v = (0, 1) ↔ v = (endPair (-1, 0) (0, 1) l).2 := by
@@ -105,7 +129,7 @@ theorem sinkReflections_eq_simple_iff (l : List ℕ) (v : ℤ × ℤ) :
     generalize endPair (-1, 0) (0, 1) l = z at hd ⊢
     simp [det_def, mul_comm] at hd ⊢
     omega
-  exact ⟨fun h => sinkReflections_injective l (h.trans hs.symm), fun h => h.symm ▸ hs⟩
+  exact (sinkReflections_injective l).eq_iff' hs
 
 /-- For any list, branches are precisely the vectors carried to the sink simple by
 a proper prefix. Repeated branches may give more than one such prefix. -/

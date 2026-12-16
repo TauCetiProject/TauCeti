@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Species.ArrowOpposite
 public import TauCeti.RepresentationTheory.Species.BranchReflection
+import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
@@ -171,16 +172,22 @@ noncomputable def sinkOrbit (X : Arrow) (k : ℕ) (v : ℤ × ℤ) : ℤ × ℤ 
   sinkReflections (List.ofFn fun i : Fin k ↦
     Module.finrank (leftDual^[i.val] X).rightᵐᵒᵖ (leftDual^[i.val] X).carrier) v
 
+/-- The orbit is the list action for the successive right ranks of the left duals,
+even before a dimension sequence or a return isomorphism is known. -/
+theorem sinkOrbit_def (X : Arrow) (k : ℕ) (v : ℤ × ℤ) :
+    X.sinkOrbit k v = sinkReflections (List.ofFn fun i : Fin k ↦
+      Module.finrank (leftDual^[i.val] X).rightᵐᵒᵖ (leftDual^[i.val] X).carrier) v := (rfl)
+
 /-- The empty orbit fixes the input. -/
 @[simp] theorem sinkOrbit_zero (X : Arrow) (v : ℤ × ℤ) : X.sinkOrbit 0 v = v := by
-  simp [sinkOrbit]
+  simp [sinkOrbit_def]
 
 /-- After one step the next sink belongs to the left dual. -/
 theorem sinkOrbit_succ (X : Arrow) (k : ℕ) (v : ℤ × ℤ) :
     X.sinkOrbit (k + 1) v =
       X.leftDual.sinkOrbit k (sinkReflection (Module.finrank X.rightᵐᵒᵖ X.carrier) v) := by
   -- The tail at index i uses the defining equation f^[i+1] X = f^[i] (f X).
-  rw [sinkOrbit, List.ofFn_succ, sinkReflections_cons]
+  rw [sinkOrbit_def, List.ofFn_succ, sinkReflections_cons, sinkOrbit_def]
   rfl
 
 /-- Semilinear isomorphisms preserve the numerical action, including the
@@ -213,13 +220,9 @@ namespace IsRankTwoCertificate
 /-- A certificate computes the numerical orbit up to its return time. -/
 theorem sinkOrbit_eq (h : X.IsRankTwoCertificate l) {k : ℕ} (hk : k ≤ l.length)
     (v : ℤ × ℤ) : X.sinkOrbit k v = sinkReflections (l.take k) v := by
-  unfold sinkOrbit
-  refine congrArg (fun s ↦ sinkReflections s v) ?_
-  apply List.ext_getElem
-  · simp [Nat.min_eq_left hk]
-  · intro i hi hi'
-    rw [List.getElem_ofFn, List.getElem_take]
-    exact (h.getElem_eq i _).symm
+  rw [sinkOrbit_def, ← Fin.ofFn_take_get l hk]
+  refine congrArg (fun f ↦ sinkReflections (List.ofFn f) v) (funext fun i ↦ ?_)
+  simp only [Fin.take_apply, List.get_eq_getElem, Fin.val_castLE, h.getElem_eq]
 
 /-- The full return to a semilinearly isomorphic arrow negates the dimension vector. -/
 theorem sinkOrbit_length (h : X.IsRankTwoCertificate l) (v : ℤ × ℤ) :
@@ -229,12 +232,8 @@ theorem sinkOrbit_length (h : X.IsRankTwoCertificate l) (v : ℤ × ℤ) :
 /-- A nonzero nonnegative vector cannot stay nonnegative through a full run. -/
 theorem not_nonneg_sinkOrbit_length (h : X.IsRankTwoCertificate l) {v : ℤ × ℤ}
     (hv : 0 ≤ v) (hne : v ≠ 0) : ¬ 0 ≤ X.sinkOrbit l.length v := by
-  rw [h.sinkOrbit_length]
-  intro hle
-  apply hne
-  apply le_antisymm _ hv
-  rw [Prod.le_def] at hle ⊢
-  exact ⟨neg_nonneg.mp hle.1, neg_nonneg.mp hle.2⟩
+  rw [h.sinkOrbit_eq le_rfl, List.take_length]
+  exact h.isDimensionSequence.not_nonneg_sinkReflections hv hne
 
 /-- For a nonzero nonnegative vector there is a first step out of the
 nonnegative cone. This locates the step at which a surviving indecomposable
@@ -242,14 +241,12 @@ would have to be the sink simple. -/
 theorem exists_first_exit (h : X.IsRankTwoCertificate l) {v : ℤ × ℤ}
     (hv : 0 ≤ v) (hne : v ≠ 0) :
     ∃ i < l.length, (∀ j ≤ i, 0 ≤ X.sinkOrbit j v) ∧ ¬ 0 ≤ X.sinkOrbit (i + 1) v := by
-  have hex : ∃ i, ¬ 0 ≤ X.sinkOrbit i v := ⟨l.length, h.not_nonneg_sinkOrbit_length hv hne⟩
-  have hle := Nat.find_min' hex (h.not_nonneg_sinkOrbit_length hv hne)
-  have hout := Nat.find_spec hex
-  cases he : Nat.find hex with
-  | zero => simp [he, hv] at hout
-  | succ i =>
-    refine ⟨i, by omega, fun j hj ↦ ?_, he ▸ hout⟩
-    exact not_not.mp (Nat.find_min hex (by omega : j < Nat.find hex))
+  obtain ⟨i, hi, hbefore, hout⟩ := h.isDimensionSequence.exists_first_exit hv hne
+  refine ⟨i, hi, fun j hj ↦ ?_, ?_⟩
+  · rw [h.sinkOrbit_eq (hj.trans hi.le)]
+    exact hbefore j hj
+  · rw [h.sinkOrbit_eq hi]
+    exact hout
 
 /-- Reaching the simple at any proper prefix suffices for branch membership.
 This direction can be used before the uniqueness of the hitting time is known. -/
@@ -288,7 +285,7 @@ theorem isRankTwoCertificate_zero_iff (X : Arrow) :
     exact (Module.finrank_eq_zero_iff_of_free X.rightᵐᵒᵖ X.carrier).mp
       (h.getElem_eq 0 (by decide)).symm
   · intro h
-    let : Unique X.carrier := ⟨⟨0⟩, fun _ ↦ Subsingleton.elim _ _⟩
+    let : Unique X.carrier := uniqueOfSubsingleton 0
     let e : X.leftDual.leftDual.Iso X :=
       { left := .refl _
         right := .refl _
