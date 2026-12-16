@@ -29,6 +29,8 @@ used to work one summand at a time:
   fibres are the summands (`TauCeti.AlgebraicGeometry.sigmaIndex_fiber`);
 * `TauCeti.AlgebraicGeometry.exists_range_subset_range_sigmaι`: a morphism from a connected scheme
   to `∐ X` lands in a single summand;
+* `TauCeti.AlgebraicGeometry.sigmaIndex`: the index of the summand containing a point, a locally
+  constant function on `∐ X`;
 * `TauCeti.AlgebraicGeometry.locallyFinite_range_sigmaι`: the summands form a locally finite
   family;
 * `AlgebraicGeometry.isClosedImmersion_sigmaDesc`: a locally finite disjoint family of closed
@@ -129,6 +131,27 @@ theorem exists_range_subset_range_sigmaι {W : Scheme.{u}} [ConnectedSpace W] (f
   obtain ⟨i, y, hy⟩ := sigmaι_jointly_surjective X (f w)
   have huniv := ((isClopen_range_sigmaι X i).preimage f.continuous).eq_univ ⟨w, y, hy⟩
   exact ⟨i, Set.range_subset_iff.mpr (Set.eq_univ_iff_forall.mp huniv)⟩
+
+/-- The index of the summand of a coproduct of schemes containing a point, as a locally constant
+function: each summand is open (`TauCeti.AlgebraicGeometry.isClopen_range_sigmaι`). -/
+noncomputable def sigmaIndex : LocallyConstant (∐ X : Scheme.{u}) σ where
+  toFun x := (sigmaι_jointly_surjective X x).choose
+  isLocallyConstant := by
+    refine IsLocallyConstant.iff_isOpen_fiber.2 fun i ↦ ?_
+    convert (isClopen_range_sigmaι X i).isOpen using 1
+    ext x
+    obtain ⟨y, hy⟩ := (sigmaι_jointly_surjective X x).choose_spec
+    rw [Set.mem_preimage, Set.mem_singleton_iff]
+    conv_rhs => rw [← hy]
+    exact (sigmaι_apply_mem_range_sigmaι_iff y).symm
+
+/-- A point of the summand `X i` has index `i`. -/
+@[simp]
+theorem sigmaIndex_ι (i : σ) (x : X i) : sigmaIndex X (Sigma.ι X i x) = i := by
+  obtain ⟨y, hy⟩ := (sigmaι_jointly_surjective X (Sigma.ι X i x)).choose_spec
+  refine (sigmaι_apply_mem_range_sigmaι_iff y).1 ?_
+  rw [hy]
+  exact ⟨x, rfl⟩
 
 /-- A coproduct of locally Noetherian schemes is locally Noetherian: the summands form an open
 cover of it. -/
