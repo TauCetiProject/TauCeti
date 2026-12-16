@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.CategoryTheory.Exact.Resolution.FullSubcategory
 public import Mathlib.CategoryTheory.Limits.FullSubcategory
-public import TauCeti.CategoryTheory.Exact.Resolving
 public import TauCeti.CategoryTheory.GrothendieckGroup.Laurent.Resolving.Basic
 
 /-!
