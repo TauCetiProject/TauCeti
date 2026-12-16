@@ -65,6 +65,8 @@ the margin points of both classes and the uniqueness of the maximizing pair are 
   weight vector.
 * `TauCeti.IsHardMarginSolution.unique`: for arbitrary real labels, a solution with a nonzero
   weight vector is the only solution.
+* `TauCeti.one_le_mul_inner_add_of_mem_hardFeasible`: a feasible `(w, b)` has
+  `1 ≤ c * (⟪w, u⟫ + b)` for `u` in the convex hull of the points labelled `c`.
 * `TauCeti.two_le_inner_of_mem_hardFeasible`: a feasible `(w, b)` has `2 ≤ ⟪w, u - v⟫` for `u`
   and `v` in the convex hulls of the points labelled `1` and `-1`.
 * `TauCeti.two_le_classDistance_mul_norm`: if both labels `1` and `-1` occur, every feasible
@@ -191,6 +193,20 @@ theorem classDistance_def (x : ι → E) (y : ι → ℝ) :
 theorem classDistance_nonneg (x : ι → E) (y : ι → ℝ) : 0 ≤ classDistance x y :=
   infDist_nonneg
 
+/-- **A class hull lies in a constraint half-space.** If `(w, b)` is feasible, then
+`1 ≤ c * (⟪w, u⟫ + b)` for every `u` in the convex hull of the points labelled `c`. -/
+theorem one_le_mul_inner_add_of_mem_hardFeasible (hp : p ∈ hardFeasible x y) {c : ℝ} {u : E}
+    (hu : u ∈ convexHull ℝ (x '' {i | y i = c})) : 1 ≤ c * (⟪p.1, u⟫ + p.2) := by
+  -- The points labelled `c` lie in the closed half-space `1 - c * b ≤ ⟪·, c • w⟫`.
+  have h : 1 - c * p.2 ≤ ⟪u, c • p.1⟫ := by
+    refine convexHull_min ?_ (convex_setOf_le_inner (c • p.1) _) hu
+    rintro _ ⟨i, hi : y i = c, rfl⟩
+    have hi' := mem_hardFeasible.1 hp i
+    rw [Set.mem_ofPred_eq, real_inner_smul_right, real_inner_comm, ← hi]
+    linarith
+  rw [real_inner_smul_right, real_inner_comm] at h
+  linarith
+
 /-- **A feasible pair separates the hulls.** If `(w, b)` is feasible, then `2 ≤ ⟪w, z⟫` for every
 `z = u - v` with `u` in the convex hull of the points labelled `1` and `v` in the convex hull of
 the points labelled `-1`. The labels are arbitrary real numbers. -/
@@ -198,25 +214,9 @@ theorem two_le_inner_of_mem_hardFeasible (hp : p ∈ hardFeasible x y) {z : E}
     (hz : z ∈ convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1})) :
     2 ≤ ⟪p.1, z⟫ := by
   obtain ⟨u, hu, v, hv, rfl⟩ := hz
-  -- The points labelled `1` lie in the half-space `1 - b ≤ ⟪·, w⟫`, those labelled `-1` in
-  -- `1 + b ≤ ⟪·, -w⟫`, and so do their convex hulls.
-  have hu' : 1 - p.2 ≤ ⟪u, p.1⟫ := by
-    refine convexHull_min (t := {z | 1 - p.2 ≤ ⟪z, p.1⟫}) ?_ (convex_setOf_le_inner p.1 _) hu
-    rintro _ ⟨i, hi, rfl⟩
-    rw [Set.mem_ofPred_eq] at hi
-    have h := mem_hardFeasible.1 hp i
-    rw [hi, one_mul, real_inner_comm] at h
-    exact sub_le_iff_le_add.2 h
-  have hv' : 1 + p.2 ≤ ⟪v, -p.1⟫ := by
-    refine convexHull_min (t := {z | 1 + p.2 ≤ ⟪z, -p.1⟫}) ?_ (convex_setOf_le_inner (-p.1) _) hv
-    rintro _ ⟨i, hi, rfl⟩
-    rw [Set.mem_ofPred_eq] at hi
-    have h := mem_hardFeasible.1 hp i
-    rw [hi, real_inner_comm] at h
-    rw [Set.mem_ofPred_eq, inner_neg_right]
-    linarith
-  rw [inner_neg_right] at hv'
-  rw [inner_sub_right, real_inner_comm, real_inner_comm v]
+  have hu' := one_le_mul_inner_add_of_mem_hardFeasible hp hu
+  have hv' := one_le_mul_inner_add_of_mem_hardFeasible hp hv
+  rw [inner_sub_right]
   linarith
 
 /-! ### Support vectors -/
@@ -459,10 +459,9 @@ theorem IsHardMarginSolution.affineMargin_eq_iff [Nonempty ι] (h : IsHardMargin
     obtain ⟨hq, hqn⟩ := smul_mem_hardFeasible_and_norm_le hδ hm hw
     have hsol := h.of_norm_le hq (hqn.trans_eq hn.symm)
     have hp0 := fst_ne_zero_of_mem_hardFeasible_of_exists h.mem_hardFeasible hpos hneg
-    have hpq := Prod.ext_iff.1 (h.unique hsol hp0).symm
     have hc : classDistance x y / 2 * (2 / classDistance x y) = 1 := by field_simp
-    rw [hinv, ← hpq.1, ← hpq.2, smul_smul, ← mul_assoc, hc, one_smul, one_mul]
-    exact ⟨rfl, rfl⟩
+    rw [hinv, h.unique hsol hp0]
+    simp [smul_smul, ← mul_assoc, hc]
   · rintro ⟨rfl, rfl⟩
     rw [affineMargin_smul_of_nonneg x y _ _ (inv_nonneg.2 (norm_nonneg _)),
       h.affineMargin_eq_one hy hpos hneg, mul_one, hinv]
