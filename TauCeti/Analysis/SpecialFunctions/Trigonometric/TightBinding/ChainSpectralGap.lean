@@ -18,7 +18,7 @@ parametrization (`TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div`).
 
 ## Main results
 
-* `chainSpectralGap_eq` : unfolding equation of `chainSpectralGap N`.
+* `chainSpectralGap_def` : unfolding equation of `chainSpectralGap N`.
 * `chainSpectralGap_pos` : positive for `1 ≤ N`.
 * `chainSpectralGap_four` : `φ - (φ - 1) = 1` at `N = 4` (`largestEigenvalue_pathGraph_four`).
 -/
@@ -36,7 +36,7 @@ noncomputable def chainSpectralGap (N : ℕ) : ℝ :=
   2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1))
 
 /-- Evaluation of `chainSpectralGap N`. -/
-theorem chainSpectralGap_eq (N : ℕ) : chainSpectralGap N =
+theorem chainSpectralGap_def (N : ℕ) : chainSpectralGap N =
     2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1)) := by
   rfl
 

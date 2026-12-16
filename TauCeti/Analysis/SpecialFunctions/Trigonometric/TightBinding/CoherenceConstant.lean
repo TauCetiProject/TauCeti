@@ -26,7 +26,7 @@ Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`.
 
 - `theta_def`, `theta_pos` : evaluation and positivity of the fundamental angle.
 - `cos_theta_pos` : positivity of `cos (theta d)` for `2 ≤ d`.
-- `coherenceConstantSq_eq` : unfolding equation of `coherenceConstantSq d`.
+- `coherenceConstantSq_def` : unfolding equation of `coherenceConstantSq d`.
 - `coherenceConstantSq_two`, `coherenceConstantSq_three` : `C_N(2)² = C_N(3)² = 1`.
 - `coherenceConstantSq_four_eq` : `C_N(4)² = (99 - 42 √5) / 5`.
 - `coherenceConstantSq_five` : `C_N(5)² = 28 / 27`.
@@ -58,7 +58,7 @@ noncomputable def coherenceConstantSq (d : ℕ) : ℝ :=
     (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1)
 
 /-- Evaluation of `coherenceConstantSq d`. -/
-theorem coherenceConstantSq_eq (d : ℕ) : coherenceConstantSq d =
+theorem coherenceConstantSq_def (d : ℕ) : coherenceConstantSq d =
     2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (theta d) ^ 2) *
       (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1) := by
   rfl

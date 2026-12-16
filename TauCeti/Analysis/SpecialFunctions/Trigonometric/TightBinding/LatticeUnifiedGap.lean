@@ -5,7 +5,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph.ChainSpectralGap
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TightBinding.ChainSpectralGap
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TightBinding.CoherenceConstant
 
 /-!
@@ -22,14 +22,14 @@ Positivity `1 < C_N(d)²` for `4 ≤ d` is `one_lt_coherenceConstantSq`
 
 ## Main results
 
-* `massConstantSq_eq`: unfolding equation of `massConstantSq d`.
+* `massConstantSq_def`: unfolding equation of `massConstantSq d`.
 * `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four_eq`: `0`, `0`,
   `(94 - 42 √5) / 5`.
 * `massConstantSq_pos`, `massConstantSq_eq_zero_iff`: positive for every `d ≥ 4`, and
   zero exactly at `d = 2, 3`.
-* `latticeUnifiedGap_eq`: unfolding equation of `latticeUnifiedGap N d`.
+* `latticeUnifiedGap_def`: unfolding equation of `latticeUnifiedGap N d`.
 * `latticeUnifiedGap_pos`, `latticeUnifiedGap_four_four`.
-* `mandelstamTammRatio_eq`: unfolding equation of `mandelstamTammRatio d`.
+* `mandelstamTammRatio_def`: unfolding equation of `mandelstamTammRatio d`.
 * `mandelstamTammRatio_two`, `mandelstamTammRatio_three`, `mandelstamTammRatio_lt_one`,
   `one_sub_mandelstamTammRatio`: the closed form `1 / C_N(d)²` equals `1` at `d = 2, 3`, is below
   `1` for every `d ≥ 4`, and its deficit is `massConstantSq d / C_N(d)²`.
@@ -49,14 +49,14 @@ open Real
 noncomputable def massConstantSq (d : ℕ) : ℝ := coherenceConstantSq d - 1
 
 /-- Evaluation of `massConstantSq d`. -/
-theorem massConstantSq_eq (d : ℕ) : massConstantSq d = coherenceConstantSq d - 1 := by
+theorem massConstantSq_def (d : ℕ) : massConstantSq d = coherenceConstantSq d - 1 := by
   rfl
 
 /-- Unified lattice gap: the smaller of the chain spectral gap and the mass constant. -/
 noncomputable def latticeUnifiedGap (N d : ℕ) : ℝ := min (chainSpectralGap N) (massConstantSq d)
 
 /-- Evaluation of `latticeUnifiedGap N d`. -/
-theorem latticeUnifiedGap_eq (N d : ℕ) :
+theorem latticeUnifiedGap_def (N d : ℕ) :
     latticeUnifiedGap N d = min (chainSpectralGap N) (massConstantSq d) := by
   rfl
 
@@ -85,10 +85,10 @@ theorem massConstantSq_pos {d : ℕ} (hd : 4 ≤ d) : 0 < massConstantSq d :=
 theorem massConstantSq_eq_zero_iff {d : ℕ} :
     massConstantSq d = 0 ↔ d = 2 ∨ d = 3 := by
   have h0 : massConstantSq 0 = 1 := by
-    rw [massConstantSq_eq, coherenceConstantSq_eq, theta_def]
+    rw [massConstantSq_def, coherenceConstantSq_def, theta_def]
     norm_num [Real.cos_pi, Real.sin_pi]
   have h1 : massConstantSq 1 = -1 := by
-    rw [massConstantSq_eq, coherenceConstantSq_eq, theta_def]
+    rw [massConstantSq_def, coherenceConstantSq_def, theta_def]
     norm_num
   refine ⟨fun h => ?_, ?_⟩
   · by_contra hne
@@ -124,7 +124,7 @@ maximal-current state (physlib `TightBindingChain.mandelstamTammRatio_maxCurrent
 noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / coherenceConstantSq d
 
 /-- Evaluation of `mandelstamTammRatio d`. -/
-theorem mandelstamTammRatio_eq (d : ℕ) :
+theorem mandelstamTammRatio_def (d : ℕ) :
     mandelstamTammRatio d = 1 / coherenceConstantSq d := by
   rfl
 
