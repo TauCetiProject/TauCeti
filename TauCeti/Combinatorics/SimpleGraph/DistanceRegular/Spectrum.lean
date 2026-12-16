@@ -131,14 +131,10 @@ theorem card_adjSpectrum_toFinset : G.adjSpectrum.toFinset.card = G.diam + 1 := 
   have := hG.connected.nonempty
   refine le_antisymm ?_ G.diam_add_one_le_card_adjSpectrum_toFinset
   have hT := (G.intersectionMatrix ℝ).charpoly_monic.ne_zero
-  calc G.adjSpectrum.toFinset.card
-      ≤ (G.intersectionMatrix ℝ).charpoly.roots.toFinset.card := by
-        refine card_le_card fun θ hθ ↦ ?_
-        rw [Multiset.mem_toFinset, mem_roots hT, ← hG.mem_adjSpectrum_iff_isRoot_charpoly]
-        exact Multiset.mem_toFinset.1 hθ
-    _ ≤ (G.intersectionMatrix ℝ).charpoly.roots.card := Multiset.toFinset_card_le _
-    _ ≤ (G.intersectionMatrix ℝ).charpoly.natDegree := card_roots' _
-    _ = G.diam + 1 := by rw [charpoly_natDegree_eq_dim, Fintype.card_fin]
+  refine (card_le_degree_of_subset_roots (p := (G.intersectionMatrix ℝ).charpoly)
+    fun θ hθ ↦ ?_).trans_eq (by rw [charpoly_natDegree_eq_dim, Fintype.card_fin])
+  rw [mem_roots hT, ← hG.mem_adjSpectrum_iff_isRoot_charpoly]
+  exact Multiset.mem_toFinset.1 hθ
 
 /-- **The characteristic polynomial of `T`.** On a distance-regular graph, the characteristic
 polynomial of the intersection matrix is `∏_θ (X - θ)` over the distinct adjacency eigenvalues
