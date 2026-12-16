@@ -30,8 +30,6 @@ constant replacements.
 ## Main statements
 
 * `TauCeti.expectedUtility_pi_single`: at a pure profile, the expected utility is the utility.
-* `TauCeti.prod_mem_simplex`: the product of mixed strategies is a distribution on the action
-  profiles.
 * `TauCeti.IsCorrelatedEq.isCoarseCorrelatedEq`: a correlated equilibrium is coarse correlated.
 * `TauCeti.sum_prod_mul_update_eq`: the expected utility of a replacement `φ` of the actions of
   player `i` is the `σ i`-average of the expected utilities of the pure deviations `φ c`.
@@ -52,16 +50,6 @@ open Finset Function
 namespace TauCeti
 
 variable {N : Type*} {A : N → Type*}
-
-/-- The product of mixed strategies is a distribution on the action profiles. -/
-theorem prod_mem_simplex [Fintype N] [∀ i, Finite (A i)] {σ : ∀ i, A i → ℝ}
-    (hσ : ∀ i, σ i ∈ simplex (A i)) :
-    (fun a : ∀ i, A i ↦ ∏ j, σ j (a j)) ∈ simplex (∀ i, A i) := by
-  classical
-  have : ∀ i, Fintype (A i) := fun i ↦ Fintype.ofFinite (A i)
-  refine mem_simplex_iff.2 ⟨fun a ↦ prod_nonneg fun j _ ↦ (mem_simplex_iff.1 (hσ j)).1 _, ?_⟩
-  rw [← Fintype.prod_sum σ]
-  exact prod_eq_one fun j _ ↦ (mem_simplex_iff.1 (hσ j)).2
 
 section Game
 
