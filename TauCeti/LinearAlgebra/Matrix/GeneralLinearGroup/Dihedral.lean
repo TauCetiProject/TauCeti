@@ -103,8 +103,8 @@ def dihedralGL (S : Subgroup Rˣ) : Subgroup (GL (Fin 2) R) :=
 variable {S : Subgroup Rˣ}
 
 theorem dihedralGL_def (S : Subgroup Rˣ) :
-    dihedralGL S =
-      Subgroup.closure (insert (transvectionWeylElement zero_ne_one) (diagInvGL '' S)) := by
+    dihedralGL S = Subgroup.closure
+      (insert (transvectionWeylElement zero_ne_one) (diagInvGL (R := R) '' S)) := by
   rw [dihedralGL]
 
 /-- `dihedralGL S` is contained in a subgroup `H` exactly when `H` contains `J` and every

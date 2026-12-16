@@ -139,7 +139,9 @@ theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_mk0 {K : Type u} [Field K]
 
 section diagInvGL
 
-variable {R : Type u} [CommRing R]
+section CommSemiring
+
+variable {R : Type u} [CommSemiring R]
 
 /-- The diagonal matrix `diag(μ, μ⁻¹)`, as a homomorphism from the units of `R` to `GL₂(R)`. -/
 def diagInvGL : Rˣ →* GL (Fin 2) R where
@@ -169,6 +171,10 @@ theorem diagInvGL_injective : Function.Injective (diagInvGL (R := R)) := fun μ 
 @[simp]
 theorem diagInvGL_inj {μ ν : Rˣ} : diagInvGL μ = diagInvGL ν ↔ μ = ν :=
   diagInvGL_injective.eq_iff
+
+end CommSemiring
+
+variable {R : Type u} [CommRing R]
 
 @[simp]
 theorem diagInvGL_neg_one : diagInvGL (-1 : Rˣ) = -1 := by
