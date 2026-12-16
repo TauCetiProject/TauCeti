@@ -16,7 +16,6 @@ import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Complex.Schwarz
-import TauCeti.Analysis.Matrix.Exponential.List
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.LogDet.TraceExpansion
 import TauCeti.Analysis.Normed.Algebra.Exponential
