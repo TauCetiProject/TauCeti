@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
+import TauCeti.LinearAlgebra.Matrix.AllOnes
 import TauCeti.RingTheory.Idempotents.LinearIndependent
 import TauCeti.RingTheory.Idempotents.Primitive.Central
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
@@ -46,8 +47,9 @@ a permutation of `E_1, …, E_d` (`TauCeti.IsPrimitiveIdempotents.exists_perm_eq
 * `TauCeti.IsPrimitiveIdempotents.linearIndependent`,
   `TauCeti.IsPrimitiveIdempotents.span_eq_bmAlgebra`: such a family is a basis of the Bose–Mesner
   algebra.
-* `TauCeti.IsPrimitiveIdempotents.isPrimitiveIdempotent`: its members are primitive idempotents
-  of the Bose–Mesner algebra.
+* `TauCeti.IsPrimitiveIdempotents.completeOrthogonalIdempotents_bmSubalgebra`,
+  `TauCeti.IsPrimitiveIdempotents.isPrimitiveIdempotent`: its members are a complete family of
+  orthogonal idempotents of the Bose–Mesner algebra, each of them primitive.
 * `TauCeti.IsPrimitiveIdempotents.exists_perm_eq_comp`: two such families differ by a permutation
   of the indices fixing `0`.
 * `TauCeti.IsPrimitiveIdempotents.transpose_eq_self`, `TauCeti.IsPrimitiveIdempotents.posSemidef`:
@@ -138,13 +140,23 @@ theorem sum_trace (hE : IsPrimitiveIdempotents rel E) :
     ∑ i, (E i).trace = Fintype.card X := by
   rw [← trace_sum, hE.complete.complete, trace_one]
 
+/-- On a scheme, a family of primitive idempotents is a complete family of orthogonal idempotents
+of the Bose–Mesner algebra itself, not only of the matrix ring. -/
+theorem completeOrthogonalIdempotents_bmSubalgebra (h : IsAssocScheme rel)
+    (hE : IsPrimitiveIdempotents rel E) :
+    CompleteOrthogonalIdempotents
+      fun i ↦ (⟨E i, (h.mem_bmSubalgebra).2 (hE.mem_bmAlgebra i)⟩ : h.bmSubalgebra) :=
+  (CompleteOrthogonalIdempotents.map_injective_iff h.bmSubalgebra.val.toRingHom
+    Subtype.val_injective).1 hE.complete
+
 /-- On a scheme, every member of a family of primitive idempotents is a primitive idempotent of
 the Bose–Mesner algebra: it is not the sum of two nonzero orthogonal idempotents of the algebra. -/
 theorem isPrimitiveIdempotent (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) :
     IsPrimitiveIdempotent
       (⟨E i, (h.mem_bmSubalgebra).2 (hE.mem_bmAlgebra i)⟩ : h.bmSubalgebra) := by
-  refine isPrimitiveIdempotent_of_eq_zero_or_eq (Subtype.ext (hE.complete.idem i).eq)
+  refine isPrimitiveIdempotent_of_eq_zero_or_eq
+    ((hE.completeOrthogonalIdempotents_bmSubalgebra h).idem i).eq
     (fun h0 ↦ hE.ne_zero i (congrArg Subtype.val h0)) fun f hf hif _ ↦ ?_
   -- Write `f = ∑ j, c j • E j`; then `E i * f = f` forces `f = c i • E i`.
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
@@ -167,16 +179,10 @@ theorem exists_perm_eq_comp (h : IsAssocScheme rel) {F : Fin (d + 1) → Matrix 
     (hE : IsPrimitiveIdempotents rel E) (hF : IsPrimitiveIdempotents rel F) :
     ∃ σ : Equiv.Perm (Fin (d + 1)), σ 0 = 0 ∧ F = E ∘ σ := by
   let := h.bmCommRing
-  let e (i : Fin (d + 1)) : h.bmSubalgebra := ⟨E i, (h.mem_bmSubalgebra).2 (hE.mem_bmAlgebra i)⟩
-  let f (i : Fin (d + 1)) : h.bmSubalgebra := ⟨F i, (h.mem_bmSubalgebra).2 (hF.mem_bmAlgebra i)⟩
-  have he : CompleteOrthogonalIdempotents e :=
-    (CompleteOrthogonalIdempotents.map_injective_iff h.bmSubalgebra.val.toRingHom
-      Subtype.val_injective).1 hE.complete
-  have hf : CompleteOrthogonalIdempotents f :=
-    (CompleteOrthogonalIdempotents.map_injective_iff h.bmSubalgebra.val.toRingHom
-      Subtype.val_injective).1 hF.complete
-  obtain ⟨σ, hσ⟩ := hf.exists_equiv_of_isPrimitiveIdempotent he (hF.isPrimitiveIdempotent h)
-    (hE.isPrimitiveIdempotent h)
+  obtain ⟨σ, hσ⟩ :=
+    (hF.completeOrthogonalIdempotents_bmSubalgebra h).exists_equiv_of_isPrimitiveIdempotent
+      (hE.completeOrthogonalIdempotents_bmSubalgebra h) (hF.isPrimitiveIdempotent h)
+      (hE.isPrimitiveIdempotent h)
   have hσ' (i : Fin (d + 1)) : F i = E (σ i) := congrArg Subtype.val (hσ i)
   refine ⟨σ, hE.linearIndependent.injective ?_, funext hσ'⟩
   rw [← hσ', hE.apply_zero, hF.apply_zero]
