@@ -221,7 +221,8 @@ theorem isLeFiberMeasure_besselDualCols {N : ℂ} (hN : N ≠ 0) (hNs : star N =
       (volume.map fun p : Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ ↦
         besselDualCols p.1 p.2) (hermitianLebesgue ϱ)
       (isHermitian_splitGram (isHermitian_middleGram hNs)).gram T
-      ((((2 : ℝ≥0∞) ^ ϱ)⁻¹ • besselU0Volume ϱ κ N).map fun u ↦
+      ((((2 : ℝ≥0∞) ^ ϱ)⁻¹ • besselU0Volume ϱ κ N).map
+        fun u : besselU0 ϱ (middleGram (κ := κ) N) ↦
         ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
           besselDualCols ((2⁻¹ : ℝ) • (T : Matrix (Fin ϱ) (Fin ϱ) ℂ)) 0) := by
   let ψ (S : selfAdjoint.submodule ℝ (Matrix (Fin ϱ) (Fin ϱ) ℂ))
@@ -242,8 +243,10 @@ theorem isLeFiberMeasure_besselDualCols {N : ℂ} (hN : N ≠ 0) (hNs : star N =
     apply Subtype.ext
     have hS : (S : Matrix (Fin ϱ) (Fin ϱ) ℂ).IsHermitian := S.property
     rw [IsHermitian.coe_gram, conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols]
-    simp [conjTranspose_smul, hS.eq, ← add_smul]
+    simp only [conjTranspose_smul, star_trivial, hS.eq, Matrix.mul_zero, add_zero]
+    module
   · rw [Measure.restrict_univ, lintegral_map hK (by fun_prop), lintegral_besselDualCols hN hK]
-    simp only [ψ, lintegral_const_mul' _ _ (by finiteness), le_refl]
+    have hc : ((2 : ℝ≥0∞) ^ ϱ)⁻¹ ≠ ∞ := by finiteness
+    simp only [ψ, lintegral_const_mul' _ _ hc, le_refl]
 
 end TauCeti
