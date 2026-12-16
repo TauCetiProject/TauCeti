@@ -943,7 +943,7 @@ theorem isExhaustiveSimpleFamily_baseChangeSimpleFamily
     N₀ Φ hΦ
 
 omit [PerfectField k] in
-/-- **The §2.3 bijection over the algebraic closure**: the scalar extension
+/-- **Scalar extension to the algebraic closure is exhaustive**: the scalar extension
 of an exhaustive Schurian simple family over a field `k` to the
 algebraic closure of `k` is again an exhaustive simple family, hence (with
 simplicity, pairwise nonisomorphism and coordinate preservation) the two
