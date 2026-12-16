@@ -237,7 +237,7 @@ theorem signLocalSystemToPermutation_comp_permutationLocalSystemFiberMap :
   -- of the permutation system are formal sums only after unfolding, so this is not a rewrite.
   exact (congrArg (fun g : (p ⁻¹' {x.as}) →₀ R ↦ g e)
     (hp.permutationLocalSystemFiberMap_app_apply R σ hσ x _)).trans
-      ((key x f e).trans (Finsupp.neg_apply _ _).symm)
+      (key x f e)
 
 /-- Reading a function changing sign under `σ` as a formal sum of sheets and antisymmetrizing
 again doubles it: `e ↦ f e - f (σ e) = 2 f e`. -/
@@ -377,7 +377,7 @@ theorem signLocalSystemIsoOfSection_inv_comp_signLocalSystemToPermutation
   rw [permutationLocalSystemSingle_hom_apply, permutationLocalSystemSingle_hom_apply] at hR
   refine (hp.signLocalSystemToPermutationApp_apply R hσ hfin x _ e).trans
     (Eq.trans ?_ ((congrArg (fun f : p ⁻¹' {x.as} →₀ R ↦ f e) hR).trans
-      (Finsupp.sub_apply _ _ e)).symm)
+      (sub_apply (F := p ⁻¹' {x.as} →₀ R) _ _ e)).symm)
   rw [hσs]
   rcases hfib (s x.as) e (e.property.trans (hs x.as).symm) with he | he
   · obtain rfl : e = ⟨s x.as, hs x.as⟩ := Subtype.ext he
