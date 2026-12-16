@@ -261,7 +261,7 @@ variable {G}
 omit [NeZero n] in
 /-- A sum of horizontal and vertical annuli has total multiplicity `∑ a + ∑ b` on the squares of
 a grid state, one in each row and each column; for instance on the `O`- or the `X`-markings. -/
-private theorem sum_apply_of_eq_add {E : Fin n × Fin n → ℤ} {a b : Fin n → ℤ}
+theorem sum_apply_of_eq_add {E : Fin n × Fin n → ℤ} {a b : Fin n → ℤ}
     (h : ∀ c r, E (c, r) = a r + b c) (s : GridState n) :
     ∑ c, E (c, s c) = ∑ r, a r + ∑ c, b c := by
   simp only [h, sum_add_distrib]
