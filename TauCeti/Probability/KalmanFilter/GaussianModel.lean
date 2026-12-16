@@ -50,6 +50,8 @@ pairwise uncorrelated. So the orthogonality principle proved there holds in the 
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_state_state_succ_obsWindow`: the
   states at times `k` and `k + 1` and the observations up to time `N` are jointly Gaussian, for
   all `k` and `N`.
+* `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_state_obsWindow`: the state at
+  time `k` and the observations up to time `N` are jointly Gaussian.
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.isSecondOrderModel`: a linear Gaussian model
   whose observation-noise covariances are positive semidefinite is a second-order model.
 
@@ -234,6 +236,16 @@ theorem hasGaussianLaw_state_state_succ_obsWindow (h : M.IsLinearGaussianModel P
     ext j : 3 <;> simp [L]
   rw [hrepr]
   exact (h.hasGaussianLaw_states_obsWindow n).map_fun _
+
+/-- In a linear Gaussian model, the state `x k` and the observations up to time `N` are jointly
+Gaussian. -/
+theorem hasGaussianLaw_state_obsWindow (h : M.IsLinearGaussianModel P x y w v) (k N : ℕ) :
+    HasGaussianLaw (fun ω ↦ (x k ω, obsWindow y N ω)) P := by
+  let T : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι × (Fin (N + 1) → EuclideanSpace ℝ κ) →L[ℝ]
+      EuclideanSpace ℝ ι × (Fin (N + 1) → EuclideanSpace ℝ κ) :=
+    (ContinuousLinearMap.fst ℝ _ _).prod
+      ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))
+  simpa [T] using (h.hasGaussianLaw_state_state_succ_obsWindow k N).map_fun T
 
 /-! ### The Gaussian model is a second-order model -/
 

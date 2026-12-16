@@ -43,7 +43,9 @@ the square of any `a ≥ √(q / p)` gives at most `q`. For `-√2 - 1 < t < √
 `(t + 1)² < 2` bounds the quadratic majorant `2 t + t² < 1`.
 
 Whenever `0 ≤ a + b`, the inequality `√(ab) ≤ (a + b) / 2` holds (reducing to the AM–GM
-inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`), and for
+inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`). For
+`p, q ≥ 0`, `2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes
+with `p`: the equality case of area at most energy for a Gram determinant. For
 nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. An eventually
 nonnegative function tends to `0` along a filter exactly when its square root does, and any real
 function exactly when its square does (`Real.tendsto_sq_nhds_zero_iff`).
@@ -492,6 +494,30 @@ negative while `0 ≤ a + b`, then `a * b ≤ 0` and the left-hand side vanishes
 theorem sqrt_mul_le_half_add {a b : ℝ} (h : 0 ≤ a + b) :
     √(a * b) ≤ (a + b) / 2 :=
   sqrt_le_iff.mpr ⟨by linarith, by nlinarith [sq_nonneg (a - b)]⟩
+
+/-- The equality case of `2 √(p q - (r / 2)²) ≤ p + q`: for `p, q ≥ 0`,
+`2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes with `p`.
+This is the equality case of `2 |v ∧ w| ≤ |v|² + |w|²` for the Gram determinant of two vectors. -/
+theorem two_mul_sqrt_mul_sub_sq_eq_add_iff {p q r : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
+    (hr : p = 0 → r = 0) :
+    2 * √(p * q - (2⁻¹ * r) ^ 2) = p + q ↔ p = q ∧ r = 0 := by
+  constructor
+  · intro heq
+    -- A negative Gram determinant would force `p + q = 0`, hence `r = 0` and a determinant `0`.
+    have hG : 0 ≤ p * q - (2⁻¹ * r) ^ 2 := by
+      by_contra hneg
+      rw [Real.sqrt_eq_zero'.2 (le_of_not_ge hneg), mul_zero] at heq
+      have hp0 : p = 0 := by linarith
+      rw [hp0, hr hp0] at hneg
+      norm_num at hneg
+    have h4 : (2 * √(p * q - (2⁻¹ * r) ^ 2)) ^ 2 = 4 * (p * q - (2⁻¹ * r) ^ 2) := by
+      rw [mul_pow, Real.sq_sqrt hG]
+      norm_num
+    rw [heq] at h4
+    refine ⟨?_, ?_⟩ <;> nlinarith [sq_nonneg (p - q), sq_nonneg r]
+  · rintro ⟨rfl, rfl⟩
+    rw [show p * p - (2⁻¹ * 0 : ℝ) ^ 2 = p * p by ring, Real.sqrt_mul_self hp]
+    ring
 
 /-- For every real `μ`, the square root is no farther from `1` than `μ` is:
 `|√μ - 1| ≤ |μ - 1|`. -/
