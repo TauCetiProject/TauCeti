@@ -195,6 +195,20 @@ theorem tensorProduct_piece_le {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
   rw [tensorProduct_piece_eq_iSup]
   exact iSup_le fun p ↦ Submodule.map₂_le.2 fun x hx y hy ↦ h p x hx y hy
 
+/-- Tensor products of gradings bounded below are bounded below by the sum of the bounds. -/
+theorem tensorProduct_piece_eq_bot_of_lt (G : InternalGrading R M ℤ)
+    (H : InternalGrading R N ℤ) {a b d : ℤ}
+    (hG : ∀ p < a, G.piece p = ⊥) (hH : ∀ q < b, H.piece q = ⊥)
+    (hd : d < a + b) : (G.tensorProduct H).piece d = ⊥ := by
+  apply le_bot_iff.mp
+  refine G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_
+  by_cases hp : p < a
+  · rw [hG p hp, Submodule.mem_bot] at hx
+    simp [hx]
+  · have hq : q < b := by omega
+    rw [hH q hq, Submodule.mem_bot] at hy
+    simp [hy]
+
 /-- Shifting the grading of the first factor by `c` shifts the total grading of the tensor product
 by `c`. -/
 theorem shift_tensorProduct_piece (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ) (c : ℤ) :
