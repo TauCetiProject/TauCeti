@@ -86,6 +86,8 @@ equivalence.
   `CategoryTheory.Functor.mapRightDualIso_hom_eq_rightMate`;
 * `CategoryTheory.Functor.rightDualIso_eq_mapIso`: `F` carries the comparison between two right
   duals of `X` to the comparison between right duals of `F.obj X` evaluating through the images;
+* `CategoryTheory.Functor.rightDualIso_tensor_eq_mapIso`: likewise for the comparison between a
+  right dual of `X₁ ⊗ X₂` and the tensor product of right duals of `X₂` and `X₁`;
 * `CategoryTheory.Functor.mapLeftDualIso`: the comparison `F.obj (ᘁY) ≅ ᘁ(F.obj Y)`,
   characterized by `CategoryTheory.Functor.whiskerLeft_mapLeftDualIso_hom_evaluation`, with its
   inverse compatible with coevaluation by
@@ -330,6 +332,39 @@ theorem rightDualIso_eq_mapIso {X Y₁ Y₂ : C} (p₁ : ExactPairing X Y₁) (p
   refine Iso.ext (@ExactPairing.rightHom_ext _ _ _ (F.obj X) (F.obj Y₂) _ q₂ _ _ ?_)
   rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation, h₁, h₂, Functor.mapIso_hom,
     μ_natural_left_assoc, ← F.map_comp_assoc,
+    ExactPairing.rightDualIso_hom_whiskerRight_evaluation]
+
+variable (F) in
+/-- A strong monoidal functor carries the comparison
+`rightDualIso p ExactPairing.tensor : Y ≅ Y₂ ⊗ Y₁` between a right dual of `X₁ ⊗ X₂` and the
+tensor product of right duals of `X₂` and `X₁` to the comparison
+`F.obj Y ≅ F.obj Y₂ ⊗ F.obj Y₁` between the corresponding right duals of `F.obj X₁ ⊗ F.obj X₂`,
+up to the tensor comparison of `F`. The pairings `q`, `q₁` and `q₂` of the images are any whose
+evaluations are those of the image pairings, through the tensor comparisons of `F`. -/
+theorem rightDualIso_tensor_eq_mapIso {X₁ X₂ Y₁ Y₂ Y : C} [ExactPairing X₁ Y₁]
+    [ExactPairing X₂ Y₂] (p : ExactPairing (X₁ ⊗ X₂) Y)
+    (q : ExactPairing (F.obj X₁ ⊗ F.obj X₂) (F.obj Y))
+    (q₁ : ExactPairing (F.obj X₁) (F.obj Y₁)) (q₂ : ExactPairing (F.obj X₂) (F.obj Y₂))
+    (h : @ExactPairing.evaluation _ _ _ _ _ q = F.obj Y ◁ μ F X₁ X₂ ≫ μ F Y (X₁ ⊗ X₂) ≫
+      F.map (@ExactPairing.evaluation _ _ _ _ _ p) ≫ η F)
+    (h₁ : @ExactPairing.evaluation _ _ _ _ _ q₁ = μ F Y₁ X₁ ≫ F.map (ε_ X₁ Y₁) ≫ η F)
+    (h₂ : @ExactPairing.evaluation _ _ _ _ _ q₂ = μ F Y₂ X₂ ≫ F.map (ε_ X₂ Y₂) ≫ η F) :
+    rightDualIso q (ExactPairing.tensor (X₁ := F.obj X₁) (X₂ := F.obj X₂) (Y₁ := F.obj Y₁)
+        (Y₂ := F.obj Y₂)) =
+      F.mapIso (rightDualIso p (ExactPairing.tensor (X₁ := X₁) (X₂ := X₂) (Y₁ := Y₁)
+        (Y₂ := Y₂))) ≪≫ (μIso F Y₂ Y₁).symm := by
+  -- Through the tensor comparisons of `F`, the evaluation of the tensor product of `q₁` and `q₂`
+  -- is the image of that of `(X₁ ⊗ X₂, Y₂ ⊗ Y₁)`.
+  have ht : δ F Y₂ Y₁ ▷ (F.obj X₁ ⊗ F.obj X₂) ≫ ε_ (F.obj X₁ ⊗ F.obj X₂) (F.obj Y₂ ⊗ F.obj Y₁) =
+      F.obj (Y₂ ⊗ Y₁) ◁ μ F X₁ X₂ ≫ μ F (Y₂ ⊗ Y₁) (X₁ ⊗ X₂) ≫ F.map (ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)) ≫
+        η F := by
+    rw [← F.tensorHom_δ_comp_tensor_evaluation q₁ q₂ h₁ h₂, tensorHom_def', Category.assoc,
+      ← MonoidalCategory.whiskerLeft_comp_assoc, μ_δ, MonoidalCategory.whiskerLeft_id,
+      Category.id_comp]
+  refine Iso.ext (ExactPairing.rightHom_ext (X := F.obj X₁ ⊗ F.obj X₂) ?_)
+  rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation, h, Iso.trans_hom, Functor.mapIso_hom,
+    Iso.symm_hom, μIso_inv, MonoidalCategory.comp_whiskerRight, Category.assoc, ht,
+    ← whisker_exchange_assoc, μ_natural_left_assoc, ← F.map_comp_assoc,
     ExactPairing.rightDualIso_hom_whiskerRight_evaluation]
 
 /-- For the identity functor, the comparison between the image of a dual and the dual of an image

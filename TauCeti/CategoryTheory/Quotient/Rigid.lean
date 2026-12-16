@@ -256,16 +256,14 @@ theorem rightDualTensorIso_hom_obj (X Y : C) [HasRightDual X] [HasRightDual Y]
     [HasRightDual (X ⊗ Y)] :
     (rightDualTensorIso ((functor r).obj X) ((functor r).obj Y)).hom =
       (functor r).map (rightDualTensorIso X Y).hom := by
-  have h := (functor r).tensorHom_δ_comp_tensor_evaluation (X₁ := X) (X₂ := Y) (Y₁ := Xᘁ)
-    (Y₂ := Yᘁ) (instHasRightDualObj (r := r) X).exact (instHasRightDualObj (r := r) Y).exact
-    (evaluation_rightDual_obj_eq_μ_comp X) (evaluation_rightDual_obj_eq_μ_comp Y)
-  rw [functor_δ, functor_δ, id_tensorHom_id, Category.id_comp] at h
-  exact congrArg Iso.hom ((functor r).rightDualIso_eq_mapIso (X := X ⊗ Y) (Y₁ := (X ⊗ Y)ᘁ)
-    (Y₂ := Yᘁ ⊗ Xᘁ) HasRightDual.exact (ExactPairing.tensor (X₁ := X) (X₂ := Y)
-      (Y₁ := Xᘁ) (Y₂ := Yᘁ)) HasRightDual.exact
-    (@ExactPairing.tensor _ _ _ _ _ _ _
-      (instHasRightDualObj (r := r) X).exact (instHasRightDualObj (r := r) Y).exact)
-    (evaluation_rightDual_obj_eq_μ_comp (X ⊗ Y)) h)
+  -- The tensor comparisons of the quotient functor are identities.
+  have h := congrArg Iso.hom ((functor r).rightDualIso_tensor_eq_mapIso (X₁ := X) (X₂ := Y)
+    (Y₁ := Xᘁ) (Y₂ := Yᘁ) (Y := (X ⊗ Y)ᘁ) HasRightDual.exact HasRightDual.exact
+    (instHasRightDualObj (r := r) X).exact (instHasRightDualObj (r := r) Y).exact
+    (by rw [functor_μ, MonoidalCategory.whiskerLeft_id, Category.id_comp]
+        exact evaluation_rightDual_obj_eq_μ_comp (X ⊗ Y))
+    (evaluation_rightDual_obj_eq_μ_comp X) (evaluation_rightDual_obj_eq_μ_comp Y))
+  rwa [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv, functor_δ, Category.comp_id] at h
 
 /-- The inverse tensor comparison of the right dual also descends. -/
 theorem rightDualTensorIso_inv_obj (X Y : C) [HasRightDual X] [HasRightDual Y]

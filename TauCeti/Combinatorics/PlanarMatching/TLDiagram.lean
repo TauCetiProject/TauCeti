@@ -320,11 +320,14 @@ theorem matching_dragLeftN (k : ℕ) {a m : ℕ} (x : TLDiagram (a + k) m) :
   | succ k ih =>
     simp only [dragLeftN_succ, matching_cast, ih, matching_dragLeft,
       PlanarMatching.cast_rotate_symm]
-    rw [← Equiv.Perm.mul_apply, ← Equiv.Perm.inv_def, ← Equiv.Perm.inv_def, ← mul_inv_rev]
+    have h := PlanarMatching.rotate_pow_symm_rotate_pow_symm (k := a + k + (m + 1)) k 1
+    rw [pow_one] at h
     -- The two rotations act on the same number `a + k + m + 1` of points, written differently.
     rw [show PlanarMatching.rotate (a + k + m + 1) = PlanarMatching.rotate (a + k + (m + 1)) from
-      rfl, ← pow_succ', Equiv.Perm.inv_def, ← PlanarMatching.cast_rotate_pow_symm,
-      PlanarMatching.cast_cast, PlanarMatching.cast_cast]
+      rfl, h, ← PlanarMatching.cast_rotate_pow_symm, PlanarMatching.cast_cast,
+      PlanarMatching.cast_cast]
+    -- Both sides transport the same matching, of `a + k + 1 + m` points on the left and of
+    -- `a + (k + 1) + m` points on the right; these numbers agree by definition of addition.
     rfl
 
 /-! ### Reflections -/

@@ -96,18 +96,15 @@ private theorem rightDualTensorIso_linearize (X Y : TLDiagCat) :
     -- As in `TauCeti.TLCat.linearize_mapRightDualIso`, `Category.comp_id` applies only after
     -- unfolding `linearize` on objects, which `exact` does.
     exact (linearize_map_evaluation Z).symm.trans (Category.comp_id _).symm
-  have h := (linearize R δ).tensorHom_δ_comp_tensor_evaluation (X₁ := X) (X₂ := Y) (Y₁ := Xᘁ)
-    (Y₂ := Yᘁ) HasRightDual.exact HasRightDual.exact (hε X) (hε Y)
-  rw [linearize_δ, linearize_δ] at h
-  -- The tensor product of the two identities is an identity only up to unfolding the monoidal
-  -- structure of `TLCat R δ`, which `rw` does not do, so the equation is passed as a term.
-  replace h := (((congrArg (· ≫ _) (MonoidalCategory.id_tensorHom_id _ _)).trans
-    (Category.id_comp _)).symm).trans h
-  exact (linearize R δ).rightDualIso_eq_mapIso (X := X ⊗ Y) (Y₁ := (X ⊗ Y)ᘁ) (Y₂ := Yᘁ ⊗ Xᘁ)
-    HasRightDual.exact (ExactPairing.tensor (X₁ := X) (X₂ := Y) (Y₁ := Xᘁ) (Y₂ := Yᘁ))
-    HasRightDual.exact (ExactPairing.tensor (X₁ := (linearize R δ).obj X)
-      (X₂ := (linearize R δ).obj Y) (Y₁ := ((linearize R δ).obj X)ᘁ)
-      (Y₂ := ((linearize R δ).obj Y)ᘁ)) (hε (X ⊗ Y)) h
+  have h := (linearize R δ).rightDualIso_tensor_eq_mapIso (X₁ := X) (X₂ := Y) (Y₁ := Xᘁ)
+    (Y₂ := Yᘁ) (Y := (X ⊗ Y)ᘁ) HasRightDual.exact HasRightDual.exact HasRightDual.exact
+    HasRightDual.exact
+    (by rw [linearize_μ, MonoidalCategory.whiskerLeft_id, Category.id_comp]; exact hε (X ⊗ Y))
+    (hε X) (hε Y)
+  refine h.trans (Iso.ext ?_)
+  rw [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv, linearize_δ]
+  -- As above, `Category.comp_id` applies only after unfolding `linearize` on objects.
+  exact Category.comp_id _
 
 /-- **The tensor comparison of the double right dual functor of `TLCat R δ` is the identity.** -/
 theorem doubleRightDualFunctor_μ_eq_id (X Y : TLCat R δ) :
@@ -138,9 +135,13 @@ noncomputable instance instPivotalCategory : PivotalCategory (TLCat R δ) where
       rightAdjointMate_rightAdjointMate]
     exact (Category.comp_id f).trans (Category.id_comp f).symm
   -- The unit condition follows from the tensor condition.
-  pivotalIso_isMonoidal := NatTrans.IsMonoidal.of_tensor _ fun X Y =>
-    (Category.id_comp _).trans (((Category.comp_id _).trans (id_tensorHom_id X Y)).symm.trans
-      (congrArg _ (doubleRightDualFunctor_μ_eq_id X Y).symm))
+  pivotalIso_isMonoidal := NatTrans.IsMonoidal.of_tensor _ fun X Y => by
+    -- Every component is an identity. Stated with `X ⊗ Y` in place of the double dual objects,
+    -- which are `X ⊗ Y` by definition, the condition is `𝟙 ≫ 𝟙 = (𝟙 ⊗ₘ 𝟙) ≫ μ`.
+    change 𝟙 (X ⊗ Y) ≫ 𝟙 (X ⊗ Y) = (𝟙 X ⊗ₘ 𝟙 Y) ≫ μ (doubleRightDualFunctor (TLCat R δ)) X Y
+    rw [doubleRightDualFunctor_μ_eq_id, id_tensorHom_id]
+    -- The two sides now differ only in how the endpoints of `≫` are written.
+    rfl
 
 /-- The components of the pivotal structure of `TLCat R δ` are identities. -/
 @[simp]

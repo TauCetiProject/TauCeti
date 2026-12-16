@@ -208,6 +208,12 @@ theorem rotate_pow_self (k : ℕ) : rotate k ^ k = 1 := by
   rw [coe_rotate_pow_apply, hr, Perm.one_apply]
   exact PerfectMatching.congr_refl _
 
+/-- Inverse rotations add up: rotating back by `j` steps and then by `i` steps is rotating back by
+`i + j` steps. -/
+theorem rotate_pow_symm_rotate_pow_symm (i j : ℕ) (x : PlanarMatching k) :
+    (rotate k ^ i).symm ((rotate k ^ j).symm x) = (rotate k ^ (i + j)).symm x := by
+  rw [add_comm, pow_add, Perm.mul_def, Equiv.symm_trans_apply]
+
 /-! ### Reflection -/
 
 /-- **Reflection of planar matchings**: every arc `{a, b}` is reflected in the order reversal of

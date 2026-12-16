@@ -125,9 +125,10 @@ theorem diagram_rightAdjointMate {X Y : TLDiagCat} (f : X ⟶ Y) :
         TLDiagram.matching_reflect, PlanarMatching.reflect_rotate_pow,
         PlanarMatching.reflect_reflect]
       rw [← PlanarMatching.cast_rotate_pow_symm, ← PlanarMatching.cast_rotate_pow_symm,
-        ← Equiv.Perm.inv_def, ← Equiv.Perm.mul_apply, ← mul_inv_rev, ← pow_add,
-        PlanarMatching.rotate_pow_self, inv_one, Equiv.Perm.one_apply]
-      simp only [PlanarMatching.cast_cast]
+        Equiv.Perm.inv_def, PlanarMatching.rotate_pow_symm_rotate_pow_symm]
+      -- Rotating back by `Y.as` and `X.as` steps is a full turn of the `X.as + Y.as` points.
+      simp only [Nat.add_comm Y.as X.as, PlanarMatching.rotate_pow_self, Equiv.Perm.one_def,
+        Equiv.refl_symm, Equiv.refl_apply, PlanarMatching.cast_cast]
     · simp
   have h0 : η_ Y Y ≫ Y ◁ fᘁ = η_ X X ≫ f ▷ X := coevaluation_comp_rightAdjointMate f
   have h := congrArg (tensorLeftHomEquiv _ Y Y _).symm (h0.trans key.symm)
@@ -174,8 +175,12 @@ noncomputable instance instPivotalCategory : PivotalCategory TLDiagCat where
   pivotalIso_isMonoidal := NatTrans.IsMonoidal.of_tensor _ fun X Y => by
     have hμ : μ (doubleRightDualFunctor TLDiagCat) X Y = 𝟙 (X ⊗ Y) :=
       (isIso_iff_eq_id _).mp (inferInstanceAs (IsIso (μ (doubleRightDualFunctor TLDiagCat) X Y)))
-    exact (Category.id_comp _).trans (((Category.comp_id _).trans
-      (id_tensorHom_id X Y)).symm.trans (congrArg _ hμ.symm))
+    -- Every component is an identity. Stated with `X ⊗ Y` in place of the double dual objects,
+    -- which are `X ⊗ Y` by definition, the condition is `𝟙 ≫ 𝟙 = (𝟙 ⊗ₘ 𝟙) ≫ μ`.
+    change 𝟙 (X ⊗ Y) ≫ 𝟙 (X ⊗ Y) = (𝟙 X ⊗ₘ 𝟙 Y) ≫ μ (doubleRightDualFunctor TLDiagCat) X Y
+    rw [hμ, id_tensorHom_id]
+    -- The two sides now differ only in how the endpoints of `≫` are written.
+    rfl
 
 /-- The components of the pivotal structure of `TLDiagCat` are identities. -/
 @[simp]
