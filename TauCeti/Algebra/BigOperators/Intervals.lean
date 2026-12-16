@@ -156,6 +156,24 @@ theorem sum_Ioc_eq_sum_range {A : Type*} [AddCommMonoid A] (m n : ℕ) (f : ℕ 
     ∑ i ∈ Ioc m n, f i = ∑ i ∈ range (n - m), f (m + 1 + i) := by
   rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range, Nat.add_sub_add_right]
 
+/-- For a sequence symmetric on `0, …, R`, the sum of its central `k` terms equals
+the sum obtained by reading from the middle outwards, using the lower index of each
+reflected pair for both terms. -/
+theorem sum_range_center_eq_sum_Icc_of_symmetric {M : Type*} [AddCommMonoid M] {R k : ℕ}
+    (N : ℕ → M) (hs : ∀ i ≤ R, N (R - i) = N i)
+    (hk : k ≤ R + 1) :
+    ∑ t ∈ range k, N ((R + 1 - k) / 2 + t) = ∑ j ∈ Icc 1 k, N ((R + 1 - j) / 2) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [sum_Icc_succ_top (by omega), ← ih (by omega)]
+    by_cases h : (R + 1 - (k + 1)) / 2 = (R + 1 - k) / 2
+    · have he : (R + 1 - k) / 2 + k = R - (R + 1 - k) / 2 := by omega
+      rw [sum_range_succ, h, he, hs _ (by omega)]
+    · rw [sum_range_succ', Nat.add_zero]
+      congr 1
+      exact sum_congr rfl fun t _ ↦ congrArg N (by omega)
+
 /-- **Dyadic decomposition.** A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks
 `2 ^ j U < m ≤ 2 · 2 ^ j U` for `j < J`. -/
 theorem sum_Ioc_two_pow_mul_eq_sum_range {A : Type*} [AddCommMonoid A] (f : ℕ → A) (U J : ℕ) :

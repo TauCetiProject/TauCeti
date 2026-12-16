@@ -9,6 +9,8 @@ public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Data.Finset.Basic
 public import Mathlib.Order.Preorder.Finite
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Powerset
 
 /-!
 # Finite chains: extrema and injectivity
@@ -134,6 +136,44 @@ theorem IsChain.card_filter_eq_false_lt {α : Type*} [Preorder α] {c : Finset �
   · simpa [hgx] using (mem_filter.1 (h (mem_filter.2 ⟨hx, hfx⟩))).2
 
 namespace Finset
+
+/-- If every chain in `s` for a strict order `r` has at most `k` elements, the membership
+indicator `w` extends to a sum `l + w + u = k` at every point. When `r x y` holds, `l`
+increases by at least `w x` and `u` decreases by at least `w y`. -/
+theorem exists_chain_weights {α : Type*} {r : α → α → Prop} [IsStrictOrder α r]
+    {s : Finset α} [DecidablePred (· ∈ s)] {k : ℕ}
+    (hs : ∀ t ⊆ s, IsChain r (t : Set α) → #t ≤ k) :
+    let w (x : α) := if x ∈ s then 1 else 0
+    ∃ l u : α → ℕ, (∀ x, l x + w x + u x = k) ∧
+      ∀ x y, r x y → l x + w x ≤ l y ∧ u y + w y ≤ u x := by
+  intro w
+  classical
+  let := partialOrderOfSO r
+  let C (x : α) := s.powerset.filter fun t : Finset α ↦ IsChain r (t : Set α) ∧ ∀ z ∈ t, z < x
+  choose t ht hm using fun x ↦ (C x).exists_max_image card ⟨∅, by simp [C]⟩
+  have he (x : α) : ∃ a ⊆ s, IsChain r (a : Set α) ∧
+      #a = #(t x) + w x ∧ ∀ z ∈ a, z ≤ x := by
+    obtain ⟨hts, hc, hl⟩ := mem_filter.mp (ht x)
+    have hsub := mem_powerset.mp hts
+    by_cases hx : x ∈ s
+    · refine ⟨insert x (t x), insert_subset hx hsub, ?_, ?_, ?_⟩
+      · rw [coe_insert]
+        exact hc.insert fun z hz _ ↦ Or.inr (hl z hz)
+      · have hn : x ∉ t x := fun h ↦ (hl x h).false
+        simp [hn, w, hx]
+      · simpa using fun z hz ↦ (hl z hz).le
+    · exact ⟨t x, hsub, hc, by simp [w, hx], fun z hz ↦ (hl z hz).le⟩
+  have hb (x) : #(t x) + w x ≤ k := by
+    obtain ⟨a, ha, hc, heq, -⟩ := he x
+    exact heq ▸ hs a ha hc
+  refine ⟨fun x ↦ #(t x), fun x ↦ k - (#(t x) + w x), fun x ↦ Nat.add_sub_of_le (hb x), ?_⟩
+  intro x y hxy
+  obtain ⟨a, ha, hc, heq, hl⟩ := he x
+  have h := hm y a (mem_filter.mpr ⟨mem_powerset.mpr ha, hc,
+    fun z hz ↦ (hl z hz).trans_lt hxy⟩)
+  have := hb y
+  dsimp
+  omega
 
 /-- A nonempty finite set that is a chain for a reflexive transitive relation `r` has an element
 `a` with `r b a` for all of its elements `b`. -/

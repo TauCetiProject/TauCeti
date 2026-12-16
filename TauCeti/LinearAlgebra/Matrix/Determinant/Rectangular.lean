@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Data.Fintype.Perm
-import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
 # Determinants of rectangular products
@@ -66,6 +65,16 @@ theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fin
     simp only [Matrix.submatrix_apply, id_eq]
   simp only [smul_eq_mul, det, hsub, RingHom.id_apply]
 
+/-- A nonzero determinant of a rectangular product selects a nonzero entry in each row
+of the first factor such that the corresponding rows of the second form a nonzero minor. -/
+theorem exists_det_submatrix_ne_zero_of_det_mul_ne_zero [Fintype ι] [DecidableEq ι] [Fintype m]
+    {A : Matrix ι m R} {B : Matrix m ι R} (h : (A * B).det ≠ 0) :
+    ∃ f : ι → m, (∀ i, A i (f i) ≠ 0) ∧ (B.submatrix f id).det ≠ 0 := by
+  rw [det_mul_eq_sum_prod_mul_det_submatrix] at h
+  obtain ⟨f, -, hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨f, fun i hz ↦ left_ne_zero_of_mul hf (Finset.prod_eq_zero (Finset.mem_univ i) hz),
+    right_ne_zero_of_mul hf⟩
+
 /-- A submatrix with a repeated row index has determinant zero: if `f i = f j` for `i ≠ j`, rows
 `i` and `j` of `A.submatrix f g` agree. -/
 theorem det_submatrix_eq_zero_of_apply_eq {n : Type*} [Fintype ι] [DecidableEq ι]
@@ -73,16 +82,28 @@ theorem det_submatrix_eq_zero_of_apply_eq {n : Type*} [Fintype ι] [DecidableEq 
     (A.submatrix f g).det = 0 :=
   det_zero_of_row_eq hij (by ext k; simp [hf])
 
+/-- The row indices of a nonzero minor are distinct. -/
+theorem injective_row_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix m n R} {f : ι → m} {g : ι → n} (h : (A.submatrix f g).det ≠ 0) :
+    Function.Injective f :=
+  fun _ _ he ↦ by_contra fun hne ↦ h (det_submatrix_eq_zero_of_apply_eq A g hne he)
+
+/-- The column indices of a nonzero minor are distinct. -/
+theorem injective_col_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix m n R} {f : ι → m} {g : ι → n} (h : (A.submatrix f g).det ≠ 0) :
+    Function.Injective g := by
+  rw [← det_transpose, transpose_submatrix] at h
+  exact injective_row_indices_of_det_submatrix_ne_zero h
+
 /-- A square matrix factoring through a strictly smaller finite index type has determinant
 zero, over any commutative ring. -/
 theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
     (M : Matrix ι m R) (N : Matrix m ι R)
     (h : Fintype.card m < Fintype.card ι) : (M * N).det = 0 := by
-  rw [det_mul_eq_sum_prod_mul_det_submatrix]
-  apply Finset.sum_eq_zero
-  intro f _
-  obtain ⟨a, b, hab, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt f h
-  rw [det_submatrix_eq_zero_of_apply_eq N id hab hf, mul_zero]
+  by_contra hdet
+  obtain ⟨f, -, hf⟩ := exists_det_submatrix_ne_zero_of_det_mul_ne_zero hdet
+  exact h.not_ge (Fintype.card_le_of_injective _
+    (injective_row_indices_of_det_submatrix_ne_zero hf))
 
 /-- **The determinant of a weighted Hermitian square, summed over all maps.** For `A : ι × κ`
 and weights `d : κ → R` over a commutative star ring, `(card ι)! * det (A * diagonal d * Aᴴ)` is
