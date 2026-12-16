@@ -38,13 +38,15 @@ namespace WittVector
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- An `R`-algebra automorphism of `S` fixes the Witt vectors coming from `R`. -/
+/-- An `R`-algebra map `S → T` sends the Witt vectors coming from `R` over `S` to the same Witt
+vectors over `T`; in particular an `R`-algebra automorphism of `S` fixes them. -/
 @[simp]
-theorem map_map_algebraMap {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    (σ : S ≃ₐ[R] S) (a : WittVector p R) :
-    map (σ : S →+* S) (map (algebraMap R S) a) = map (algebraMap R S) a := by
+theorem map_map_algebraMap {R S T F : Type*} [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [FunLike F S T] [AlgHomClass F R S T]
+    (σ : F) (a : WittVector p R) :
+    map (σ : S →+* T) (map (algebraMap R S) a) = map (algebraMap R T) a := by
   ext n
-  simp
+  simp [AlgHomClass.commutes]
 
 variable (K L : Type*) [Field K] [Field L] [Algebra K L]
   [FiniteDimensional K L] [IsGalois K L]
@@ -163,13 +165,16 @@ namespace TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- An `R`-algebra automorphism of `S` fixes the truncated Witt vectors coming from `R`. -/
+/-- An `R`-algebra map `S → T` sends the truncated Witt vectors coming from `R` over `S` to the
+same truncated Witt vectors over `T`; in particular an `R`-algebra automorphism of `S` fixes
+them. -/
 @[simp]
-theorem map_map_algebraMap {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
-    (σ : S ≃ₐ[R] S) (a : TruncatedWittVector p n R) :
-    map n (σ : S →+* S) (map n (algebraMap R S) a) = map n (algebraMap R S) a := by
+theorem map_map_algebraMap {R S T F : Type*} [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [FunLike F S T] [AlgHomClass F R S T] (n : ℕ)
+    (σ : F) (a : TruncatedWittVector p n R) :
+    map n (σ : S →+* T) (map n (algebraMap R S) a) = map n (algebraMap R T) a := by
   ext i
-  simp
+  simp [AlgHomClass.commutes]
 
 variable (K L : Type*) [Field K] [Field L] [Algebra K L]
   [FiniteDimensional K L] [IsGalois K L]

@@ -54,7 +54,8 @@ built.
 ## Main results
 
 * `TauCeti.ker_artinSchreierWitt`: over a domain of characteristic `p`, the kernel of `℘` is the
-  image of the `p`-adic constants `ℤ_p = W(𝔽_p)`.
+  image of the `p`-adic constants `ℤ_p = W(𝔽_p)`; elementwise this is
+  `TauCeti.artinSchreierWitt_eq_zero_iff`.
 * `TauCeti.artinSchreierWitt_surjective_of_surjective_pow_sub_self`: in characteristic `p`, `℘`
   is onto as soon as `x ↦ x ^ p - x` is onto the coefficient ring, perfect or not.
 * `TauCeti.artinSchreierWitt_surjective`: `℘` is onto over a ring of characteristic `p` in which
@@ -126,6 +127,11 @@ theorem ker_artinSchreierWitt [CharP R p] [IsDomain R] :
     (artinSchreierWitt p R).ker = (WittVector.padicConstants p R).range.toAddSubgroup := by
   ext x
   simp [artinSchreierWitt_apply, sub_eq_zero, WittVector.frobenius_eq_self_iff]
+
+/-- Over a domain of characteristic `p`, `℘ x = 0` exactly when `x` is a `p`-adic constant. -/
+theorem artinSchreierWitt_eq_zero_iff [CharP R p] [IsDomain R] {x : 𝕎 p R} :
+    artinSchreierWitt p R x = 0 ↔ ∃ z, WittVector.padicConstants p R z = x := by
+  rw [← AddMonoidHom.mem_ker, ker_artinSchreierWitt, Subring.mem_toAddSubgroup, RingHom.mem_range]
 
 /-- In characteristic `p`, the Artin–Schreier–Witt operator commutes with the Verschiebung:
 `V (℘ x) = ℘ (V x)`. -/

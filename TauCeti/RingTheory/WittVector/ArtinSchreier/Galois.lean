@@ -91,20 +91,16 @@ theorem exists_padicConstants_eq_map_sub {a : 𝕎 p F} {y : 𝕎 p Ω}
     (hy : artinSchreierWitt p Ω y = _root_.WittVector.map (algebraMap F Ω) a)
     (σ : Ω ≃ₐ[F] Ω) :
     ∃ z, padicConstants p Ω z = _root_.WittVector.map (σ : Ω →+* Ω) y - y := by
-  have h : _root_.WittVector.map (σ : Ω →+* Ω) y - y ∈ (artinSchreierWitt p Ω).ker := by
-    rw [AddMonoidHom.mem_ker, map_sub, ← map_artinSchreierWitt, hy,
-      _root_.WittVector.map_map_algebraMap, sub_self]
-  rwa [ker_artinSchreierWitt, Subring.mem_toAddSubgroup, RingHom.mem_range] at h
+  refine artinSchreierWitt_eq_zero_iff.1 ?_
+  rw [map_sub, ← map_artinSchreierWitt, hy, _root_.WittVector.map_map_algebraMap, sub_self]
 
 /-- Two solutions of the same Artin–Schreier–Witt equation differ by a `p`-adic constant, so they
 have the same differences `σ y - y`. -/
 private theorem map_sub_eq_map_sub_of_artinSchreierWitt_eq {y y' : 𝕎 p Ω}
     (h : artinSchreierWitt p Ω y = artinSchreierWitt p Ω y') (σ : Ω →+* Ω) :
     _root_.WittVector.map σ y - y = _root_.WittVector.map σ y' - y' := by
-  have hy : y - y' ∈ (artinSchreierWitt p Ω).ker := by
-    rw [AddMonoidHom.mem_ker, map_sub, h, sub_self]
-  rw [ker_artinSchreierWitt, Subring.mem_toAddSubgroup, RingHom.mem_range] at hy
-  obtain ⟨z, hz⟩ := hy
+  obtain ⟨z, hz⟩ := artinSchreierWitt_eq_zero_iff.1 (by rw [map_sub, h, sub_self] :
+    artinSchreierWitt p Ω (y - y') = 0)
   rw [eq_add_of_sub_eq' hz.symm, map_add, WittVector.map_padicConstants]
   abel
 
