@@ -171,14 +171,6 @@ private theorem mapDiffeomorph_eq_affineChart_symm {a : ℂ} {Q : ℙ ℂ (Fin (
   have h := mapDiffeomorph_onePointBinaryForm hQ
   rwa [Homeomorph.apply_symm_apply] at h
 
-/-- Every unordered tuple of points of the Riemann sphere avoids some point of the plane. -/
-private theorem exists_coe_notMem (t : Sym (OnePoint ℂ) n) : ∃ a : ℂ, (a : OnePoint ℂ) ∉ t := by
-  classical
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset
-    (((t : Multiset (OnePoint ℂ)).toFinset).preimage ((↑) : ℂ → OnePoint ℂ)
-      OnePoint.coe_injective.injOn)
-  exact ⟨a, fun h => ha (by simpa using h)⟩
-
 /-! ### The biholomorphism -/
 
 private theorem contMDiff_onePointBinaryForm :
@@ -187,7 +179,7 @@ private theorem contMDiff_onePointBinaryForm :
   let := symChartedSpace (K := ℂ) (α := OnePoint ℂ) (n := n)
   have := isManifold_symChartedSpace (α := OnePoint ℂ) (n := n)
   intro t
-  obtain ⟨a, ha⟩ := exists_coe_notMem t
+  obtain ⟨a, ha⟩ := exists_apply_notMem OnePoint.coe_injective t
   have hΦ : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ω
       (fun c => (mapDiffeomorph (binaryFormSubstEquiv a) ω).symm
         ((affineChart (K := ℂ) (Fin.last n)).symm c)) :=
@@ -205,7 +197,7 @@ private theorem contMDiff_onePointBinaryForm_symm :
   let := symChartedSpace (K := ℂ) (α := OnePoint ℂ) (n := n)
   have := isManifold_symChartedSpace (α := OnePoint ℂ) (n := n)
   intro P
-  obtain ⟨a, ha⟩ := exists_coe_notMem (onePointBinaryForm.symm P)
+  obtain ⟨a, ha⟩ := exists_apply_notMem OnePoint.coe_injective (onePointBinaryForm.symm P)
   have ha' := mem_symInvSubChart_source.2 ha
   set κ := symInvSubChart (n := n) a
   set D := mapDiffeomorph (binaryFormSubstEquiv (n := n) a) ω

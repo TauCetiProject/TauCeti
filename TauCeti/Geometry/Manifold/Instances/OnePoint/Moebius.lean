@@ -449,6 +449,7 @@ theorem invSubChart_symm_zero (a : 𝕜) : (invSubChart a).symm 0 = (∞ : OnePo
   rw [← invSubChart_infty a, (invSubChart a).left_inv (by simp)]
 
 /-- The point with coordinate `w ≠ 0` is `a + 1 / w`. -/
+@[simp]
 theorem invSubChart_symm_of_ne_zero (a : 𝕜) {w : 𝕜} (hw : w ≠ 0) :
     (invSubChart a).symm w = ((a + w⁻¹ : 𝕜) : OnePoint 𝕜) := by
   have h : ((a + w⁻¹ : 𝕜) : OnePoint 𝕜) ∈ (invSubChart a).source := by simp [hw]

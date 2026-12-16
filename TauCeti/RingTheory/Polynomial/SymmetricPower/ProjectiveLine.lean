@@ -123,7 +123,7 @@ private theorem natDegree_C_mul_X_sub_C_le (v : Fin 2 → R) :
   exact natDegree_linear_le
 
 /-- A product of `#s` linear forms `vᵢ₁ X - vᵢ₀` has degree at most `#s`. -/
-private theorem natDegree_prod_C_mul_X_sub_C_le {ι : Type*} (v : ι → Fin 2 → R) (s : Finset ι) :
+theorem natDegree_prod_C_mul_X_sub_C_le {ι : Type*} (v : ι → Fin 2 → R) (s : Finset ι) :
     (∏ i ∈ s, (C (v i 1) * X - C (v i 0))).natDegree ≤ s.card :=
   (natDegree_prod_le _ _).trans (by
     simpa using Finset.sum_le_sum fun i (_ : i ∈ s) => natDegree_C_mul_X_sub_C_le (v i))
@@ -201,26 +201,18 @@ private theorem invSub_linear_form (a : R) (v : Fin 2 → R) :
   simp only [C_sub, C_mul, Nat.sub_self, pow_zero, pow_one]
   ring
 
-/-- The Taylor shift of a product of `#s` linear forms `vᵢ₁ X - vᵢ₀` has degree at most `#s`. -/
-private theorem natDegree_taylor_prod_C_mul_X_sub_C_le (a : R) {ι : Type*} (v : ι → Fin 2 → R)
-    (s : Finset ι) : (taylor a (∏ i ∈ s, (C (v i 1) * X - C (v i 0)))).natDegree ≤ s.card :=
-  (natDegree_taylor _ a).trans_le (natDegree_prod_C_mul_X_sub_C_le v s)
-
 /-- Substituting `[v₁ : v₀ - a v₁]` for every point `[v₀ : v₁]` of a finite family. -/
 private theorem prod_invSub_linear_form (a : R) {ι : Type*} (v : ι → Fin 2 → R) (s : Finset ι) :
     ∏ i ∈ s, (C (v i 0 - a * v i 1) * X - C (v i 1)) =
       C ((-1) ^ s.card) * reflect s.card (taylor a (∏ i ∈ s, (C (v i 1) * X - C (v i 0)))) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert j s hj ih =>
-    have hdeg := reflect_mul _ _ (natDegree_taylor_prod_C_mul_X_sub_C_le a v s)
-      (natDegree_taylor_prod_C_mul_X_sub_C_le a v {j})
-    rw [Finset.prod_singleton, Finset.card_singleton] at hdeg
-    rw [Finset.prod_insert hj, Finset.prod_insert hj, Finset.card_insert_of_notMem hj, taylor_mul,
-      mul_comm (taylor a _), hdeg, ih, invSub_linear_form]
-    simp only [pow_succ, map_mul, map_neg, map_one]
-    ring
+  have h := reflect_prod s (fun i => taylor a (C (v i 1) * X - C (v i 0))) (fun _ => 1)
+    fun i _ => (natDegree_taylor _ a).trans_le (natDegree_C_mul_X_sub_C_le (v i))
+  rw [Finset.sum_const, smul_eq_mul, mul_one] at h
+  have ht : taylor a (∏ i ∈ s, (C (v i 1) * X - C (v i 0))) =
+      ∏ i ∈ s, taylor a (C (v i 1) * X - C (v i 0)) :=
+    map_prod (taylorAlgHom a) _ s
+  rw [ht, h, Finset.prod_congr rfl fun i _ => invSub_linear_form a (v i), Finset.prod_neg,
+    map_pow, map_neg, map_one]
 
 /-- **The Möbius transformation `z ↦ 1 / (z - a)` acts on binary forms by a substitution.**
 Replacing each vector `vᵢ = (vᵢ₀, vᵢ₁)` by `(vᵢ₁, vᵢ₀ - a vᵢ₁)` turns the binary form
