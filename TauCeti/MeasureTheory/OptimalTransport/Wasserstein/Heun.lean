@@ -149,11 +149,13 @@ theorem wassersteinEDist_flow_heun_le (hK : ∀ t, LipschitzWith K (w t))
         refine (eLpNorm_add_le hp).trans (add_le_add ?_ ?_) <;>
           rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (by positivity)] <;> gcongr
     _ = _ := by
-        rw [gronwallBound_eq_mul_exp_add_mul, zero_mul, zero_add, ← ENNReal.ofReal_coe_nnreal,
-          ← ENNReal.ofReal_coe_nnreal (p := m₂), ← ENNReal.ofReal_mul (by positivity),
-          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
-            (by positivity), ← ENNReal.ofReal_mul hG]
-        congr 1
-        ring
+        have hid : gronwallBound 0 (K * (1 + hmax * K / 2)) ((m₃ / 12 + K * m₂ / 4) * hmax ^ 2) b =
+            G * (12⁻¹ * m₃ + K / 4 * m₂) := by
+          rw [gronwallBound_eq_mul_exp_add_mul]
+          ring
+        rw [hid, ENNReal.ofReal_mul hG, ENNReal.ofReal_add (by positivity) (by positivity),
+          ENNReal.ofReal_mul (p := 12⁻¹) (by positivity),
+          ENNReal.ofReal_mul (p := K / 4) (by positivity), ENNReal.ofReal_coe_nnreal,
+          ENNReal.ofReal_coe_nnreal]
 
 end TauCeti
