@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Quotient.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Flat.Equalizer
 
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -101,13 +102,8 @@ lemma index_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S] [AddCommGrou
 theorem range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommSemiring S] [AddCommMonoid M₁]
     [Module S M₁] [AddCommMonoid M₂] [Module S M₂] [AddCommMonoid N₁] [Module S N₁]
     [AddCommMonoid N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂) (f : M₁ →ₗ[S] N₁) :
-    range (e₁.arrowCongr e₂ f) = (range f).map (e₂ : N₁ →ₗ[S] N₂) := by
-  ext y
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨f (e₁.symm x), ⟨_, rfl⟩, rfl⟩
-  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-    exact ⟨e₁ x, by simp⟩
+    range (e₁.arrowCongr e₂ f) = (range f).map (e₂ : N₁ →ₗ[S] N₂) :=
+  (LinearEquiv.map_range_of_intertwine e₁ e₂ f (e₁.arrowCongr e₂ f) fun d ↦ by simp).symm
 
 /-- Transporting a linear map along linear equivalences of its domain and codomain leaves the
 dimension of its cokernel unchanged. -/
