@@ -22,7 +22,8 @@ on a complex inner-product space. The exclusion uses
 `LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul` from
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint`.
 
-It also defines expectation, centered image and standard deviation for partial linear operators,
+It also defines expectation, centered image and standard deviation for partial linear operators
+on unit vectors (`‖ψ‖ = 1`),
 and proves the form uncertainty inequality on `D(A) ∩ D(B)` and the Robertson–Schrödinger
 inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
 
@@ -38,8 +39,8 @@ inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
   no nonzero vector in `D(PQ) ∩ D(QP)` with `[P, Q] ψ = I • ψ` for formally self-adjoint
   `P, Q` is an eigenvector of `P` or `Q`.
 - `LinearPMap.expectation`, `LinearPMap.centeredApply`, `LinearPMap.stddev` : expectation,
-  centered image and standard deviation of a partial linear operator, with evaluation lemmas
-  `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`.
+  centered image and standard deviation of a partial linear operator on unit vectors, with
+  evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`.
 - `LinearPMap.form_uncertainty_le` : for `ψ ∈ D(A) ∩ D(B)` and real shifts `a, b`,
   `|Im ⟪(A - a) ψ, (B - b) ψ⟫| ≤ ‖(A - a) ψ‖ * ‖(B - b) ψ‖`.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_le` :
@@ -47,7 +48,7 @@ inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
   `a, b`, the squared commutator and covariance terms are bounded by
   `(‖(A - a) ψ‖ * ‖(B - b) ψ‖) ^ 2`.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_expectation_le` : the `a = ⟨A⟩_ψ`,
-  `b = ⟨B⟩_ψ` instance, stated with `centeredApply` and `stddev`.
+  `b = ⟨B⟩_ψ` instance for `‖ψ‖ = 1`, stated with `centeredApply` and `stddev`.
 
 Equality in `form_uncertainty_le` holds exactly in the case of
 `TauCeti.abs_im_inner_eq_norm_iff`.
@@ -158,40 +159,44 @@ namespace LinearPMap
 
 /-! ### Expectation, standard deviation, and uncertainty inequalities -/
 
-/-- The real expectation value `Re ⟪ψ, A ψ⟫_ℂ` of a partial linear operator `A` in a vector
-`ψ ∈ A.domain`. -/
+/-- The real expectation value `Re ⟪ψ, A ψ⟫_ℂ` of a partial linear operator `A` in a unit
+vector `ψ ∈ A.domain` with `‖ψ‖ = 1`. -/
 public noncomputable def expectation (A : E →ₗ.[ℂ] E) (ψ : E)
-    (hψA : ψ ∈ A.domain) : ℝ :=
+    (hψA : ψ ∈ A.domain) (_hψ : ‖ψ‖ = 1) : ℝ :=
   (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).re
 
-/-- The centered image `(A - ⟨A⟩_ψ • id) ψ` of a vector `ψ ∈ A.domain`. -/
+/-- The centered image `(A - ⟨A⟩_ψ • id) ψ` of a unit vector `ψ ∈ A.domain`. -/
 public noncomputable def centeredApply (A : E →ₗ.[ℂ] E) (ψ : E)
-    (hψA : ψ ∈ A.domain) : E :=
-  A ⟨ψ, hψA⟩ - (expectation A ψ hψA : ℂ) • ψ
+    (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) : E :=
+  A ⟨ψ, hψA⟩ - (expectation A ψ hψA hψ : ℂ) • ψ
 
-/-- The standard deviation `Δ_ψ A = ‖(A - ⟨A⟩_ψ) ψ‖` in a vector `ψ ∈ A.domain`. -/
+/-- The standard deviation `Δ_ψ A = ‖(A - ⟨A⟩_ψ) ψ‖` in a unit vector `ψ ∈ A.domain`. -/
 public noncomputable def stddev (A : E →ₗ.[ℂ] E) (ψ : E)
-    (hψA : ψ ∈ A.domain) : ℝ :=
-  ‖centeredApply A ψ hψA‖
+    (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) : ℝ :=
+  ‖centeredApply A ψ hψA hψ‖
 
 /-- Evaluation of `expectation`. -/
-public theorem expectation_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
-    expectation A ψ hψA = (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).re := by
+public theorem expectation_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
+    (hψ : ‖ψ‖ = 1) :
+    expectation A ψ hψA hψ = (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).re := by
   rfl
 
 /-- Evaluation of `centeredApply`. -/
-public theorem centeredApply_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
-    centeredApply A ψ hψA = A ⟨ψ, hψA⟩ - (expectation A ψ hψA : ℂ) • ψ := by
+public theorem centeredApply_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
+    (hψ : ‖ψ‖ = 1) :
+    centeredApply A ψ hψA hψ = A ⟨ψ, hψA⟩ - (expectation A ψ hψA hψ : ℂ) • ψ := by
   rfl
 
 /-- Evaluation of `stddev`. -/
-public theorem stddev_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
-    stddev A ψ hψA = ‖centeredApply A ψ hψA‖ := by
+public theorem stddev_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
+    (hψ : ‖ψ‖ = 1) :
+    stddev A ψ hψA hψ = ‖centeredApply A ψ hψA hψ‖ := by
   rfl
 
 /-- The standard deviation is nonnegative. -/
-public theorem stddev_nonneg (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
-    0 ≤ stddev A ψ hψA :=
+public theorem stddev_nonneg (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
+    (hψ : ‖ψ‖ = 1) :
+    0 ≤ stddev A ψ hψA hψ :=
   norm_nonneg _
 
 /-- **Form uncertainty inequality** on exact domains: for `ψ ∈ D(A) ∩ D(B)` and real shifts
@@ -231,16 +236,17 @@ public theorem robertson_schrodinger_le {A B : E →ₗ.[ℂ] E}
   exact TauCeti.im_sq_add_re_sq_le_norm_sq_mul_norm_sq _ _
 
 /-- **Robertson–Schrödinger inequality at the expectations**: the `a = ⟨A⟩_ψ`, `b = ⟨B⟩_ψ`
-instance of `robertson_schrodinger_le`, stated with `centeredApply` and `stddev`. -/
+instance of `robertson_schrodinger_le` for `‖ψ‖ = 1`, stated with `centeredApply` and
+`stddev`. -/
 public theorem robertson_schrodinger_expectation_le {A B : E →ₗ.[ℂ] E}
     (hA : A.IsFormalAdjoint A) (hB : B.IsFormalAdjoint B) {ψ : E}
-    (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
+    (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain) (hψ : ‖ψ‖ = 1)
     (hAB : B ⟨ψ, hψB⟩ ∈ A.domain) (hBA : A ⟨ψ, hψA⟩ ∈ B.domain) :
     ((1 / 2 : ℝ) * ‖⟪ψ, A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩⟫_ℂ‖) ^ 2 +
-        (⟪centeredApply A ψ hψA, centeredApply B ψ hψB⟫_ℂ).re ^ 2 ≤
-      (stddev A ψ hψA * stddev B ψ hψB) ^ 2 := by
+        (⟪centeredApply A ψ hψA hψ, centeredApply B ψ hψB hψ⟫_ℂ).re ^ 2 ≤
+      (stddev A ψ hψA hψ * stddev B ψ hψB hψ) ^ 2 := by
   have h := robertson_schrodinger_le hA hB
-    (expectation A ψ hψA) (expectation B ψ hψB) hψA hψB hAB hBA
+    (expectation A ψ hψA hψ) (expectation B ψ hψB hψ) hψA hψB hAB hBA
   simpa [centeredApply, stddev] using h
 
 end IsFormalAdjoint
