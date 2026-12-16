@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.HalfForm
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.LinearAlgebra.BilinearForm.AddChar
 
 /-!
 # Induced models of the Heisenberg group and the intertwiners between them
@@ -21,9 +21,9 @@ which `ω` vanishes, the elements `(t, a)` with `a ∈ A` form a subgroup `H(A)`
 (`LinearMap.BilinForm.heisenbergIsotropicChar`). The **induced model** `S_A` is the space of
 functions `F : H(V) → K` with `F((t, a) h) = ψ(t) F(h)` for `a ∈ A`, on which `H(V)` acts by right
 translation: Mathlib's coinduced representation `Representation.coind` of this character along the
-inclusion of `H(A)`. Every central element `(t, 0)` acts on `S_A` by `ψ(t)`, and `S_A` is nonzero
-for finite `A`. For a Lagrangian `A` in a finite symplectic space these are the polarized models of
-the Heisenberg representation with central character `ψ` (Fintzen–Schwein, Lemma 3.3.4).
+inclusion of `H(A)`. Every central element `(t, 0)` acts on `S_A` by `ψ(t)`, and `S_A` is nonzero.
+For a Lagrangian `A` in a finite symplectic space these are the polarized models of the Heisenberg
+representation with central character `ψ` (Fintzen–Schwein, Lemma 3.3.4).
 
 For two isotropic subspaces `A` and `B` with `B` finite, averaging over `B` on the left,
 `(T_{BA} F)(h) = ∑_{b ∈ B} F((0, b) h)`, maps `S_A` to `S_B` and commutes with right translation
@@ -34,9 +34,11 @@ intertwiners:
 * for alternating `ω` with `2 ≠ 0` in `k`, a nontrivial `ψ` and a Lagrangian `A`, the composite
   `T_{AB} T_{BA}` is multiplication by `|A| · |A ∩ B|`.
 
-Consequently, in characteristic zero `T_{BA}` is injective and nonzero when `A` is Lagrangian, and
-for two Lagrangians `A` and `B` and coefficients in a field it is a bijective intertwiner, hence an
-isomorphism of representations (`Representation.IntertwiningMap.ofBijective`).
+In characteristic zero `T_{BA}` is nonzero, as it sends the function `(t, v) ↦ ψ(t)` for `v ∈ A`
+and `0` otherwise to a function with value `|A ∩ B|` at the identity. By the composition law it is
+injective when `A` is Lagrangian, and for two Lagrangians `A` and `B` and coefficients in a field it
+is a bijective intertwiner, hence an isomorphism of representations
+(`Representation.IntertwiningMap.ofBijective`).
 
 ## Main definitions
 
@@ -50,16 +52,16 @@ isomorphism of representations (`Representation.IntertwiningMap.ofBijective`).
 
 * `LinearMap.BilinForm.mem_heisenbergInducedSpace_iff`: the covariance condition.
 * `LinearMap.BilinForm.heisenbergInducedModel_inl_apply`: the centre acts on `S_A` by `ψ`.
-* `LinearMap.BilinForm.nontrivial_heisenbergInducedSpace`: `S_A` is nonzero for finite `A`.
+* `LinearMap.BilinForm.nontrivial_heisenbergInducedSpace`: `S_A` is nonzero.
 * `LinearMap.BilinForm.heisenbergIntertwiner_apply`: `T_{BA}` is the left average over `B`.
 * `LinearMap.BilinForm.heisenbergIntertwiner_self`: `T_{AA} = |A| · id`.
-* `LinearMap.BilinForm.heisenbergIntertwiner_comp_heisenbergIntertwiner`:
+* `LinearMap.BilinForm.IsAlt.heisenbergIntertwiner_comp_heisenbergIntertwiner`:
   `T_{AB} T_{BA} = |A| · |A ∩ B| · id` for a Lagrangian `A`.
-* `LinearMap.BilinForm.heisenbergIntertwiner_injective`,
-  `LinearMap.BilinForm.heisenbergIntertwiner_ne_zero`: out of a Lagrangian model, `T_{BA}` is
-  injective and nonzero.
-* `LinearMap.BilinForm.heisenbergIntertwiner_bijective`: between Lagrangian models, `T_{BA}` is
-  bijective.
+* `LinearMap.BilinForm.heisenbergIntertwiner_ne_zero`: in characteristic zero, `T_{BA}` is nonzero.
+* `LinearMap.BilinForm.IsAlt.heisenbergIntertwiner_injective`: out of a Lagrangian model, `T_{BA}`
+  is injective.
+* `LinearMap.BilinForm.IsAlt.heisenbergIntertwiner_bijective`: between Lagrangian models, `T_{BA}`
+  is bijective.
 
 ## References
 
@@ -134,17 +136,6 @@ theorem heisenbergInducedModel_inl_apply (hA : A ≤ ω.orthogonal A) (t : k)
   · simp
   · simp
 
-open scoped Classical in
-/-- The covariant function supported on the centre, `(t, v) ↦ ψ(t)` for `v = 0` and `0` otherwise,
-lies in the induced model space of the zero subspace. -/
-private theorem mem_heisenbergInducedSpace_bot :
-    (fun h : ω.Heisenberg ↦ if h.right = 1 then ψ h.left.toAdd else 0) ∈
-      ω.heisenbergInducedSpace ψ (bot_le : (⊥ : Submodule k V) ≤ ω.orthogonal ⊥) := by
-  rw [mem_heisenbergInducedSpace_iff]
-  intro p hp h
-  have hp1 : p.right = 1 := by simpa using hp
-  simp [hp1, AddChar.map_add_eq_mul]
-
 /-- The left average over `B` of a function in `S_A` lies in `S_B`, for isotropic `B`. -/
 private theorem sum_mem_heisenbergInducedSpace [Fintype B] (hA : A ≤ ω.orthogonal A)
     (hB : B ≤ ω.orthogonal B) {F : ω.Heisenberg → K} (hF : F ∈ ω.heisenbergInducedSpace ψ hA) :
@@ -193,16 +184,27 @@ theorem heisenbergIntertwiner_apply [Fintype B] (hA : A ≤ ω.orthogonal A)
   -- The definition sums with the instance `Fintype.ofFinite B`; the two sums agree.
   congr!
 
-/-- **The induced models are nonzero**: for a finite subspace `A` on which `ω` vanishes, `S_A`
-contains a function with value `1` at the identity, the left average over `A` of the function
-`(t, v) ↦ ψ(t)` for `v = 0` and `0` otherwise. -/
-theorem nontrivial_heisenbergInducedSpace [Nontrivial K] [Finite A] (hA : A ≤ ω.orthogonal A) :
+open scoped Classical in
+/-- The function `(t, v) ↦ ψ(t)` for `v ∈ A` and `0` otherwise lies in `S_A`. -/
+private theorem ite_mem_heisenbergInducedSpace (hA : A ≤ ω.orthogonal A) :
+    (fun h : ω.Heisenberg ↦ if h.right.toAdd ∈ A then ψ h.left.toAdd else 0) ∈
+      ω.heisenbergInducedSpace ψ hA := by
+  rw [mem_heisenbergInducedSpace_iff]
+  intro p hp h
+  by_cases hh : h.right.toAdd ∈ A
+  · have hph : ω p.right.toAdd h.right.toAdd = 0 := hA hh _ hp
+    simp [hp, hh, hph, AddChar.map_add_eq_mul, A.add_mem]
+  · have hph : p.right.toAdd + h.right.toAdd ∉ A := fun h' ↦ hh (by simpa using A.sub_mem h' hp)
+    simp [hh, hph]
+
+/-- **The induced models are nonzero**: for a subspace `A` on which `ω` vanishes, `S_A` contains the
+function `(t, v) ↦ ψ(t)` for `v ∈ A` and `0` otherwise, whose value at the identity is `1`. -/
+theorem nontrivial_heisenbergInducedSpace [Nontrivial K] (hA : A ≤ ω.orthogonal A) :
     Nontrivial (ω.heisenbergInducedSpace ψ hA) := by
   classical
-  have := Fintype.ofFinite A
-  refine ⟨heisenbergIntertwiner ψ bot_le hA ⟨_, mem_heisenbergInducedSpace_bot⟩, 0, fun h ↦ ?_⟩
+  refine ⟨⟨_, ite_mem_heisenbergInducedSpace hA⟩, 0, fun h ↦ ?_⟩
   have h1 := congr_arg (fun F : ω.heisenbergInducedSpace ψ hA ↦ F 1) h
-  simp [heisenbergIntertwiner_apply] at h1
+  simp at h1
 
 /-- **The intertwiner from a model to itself** is multiplication by `|A|`: `T_{AA} = |A| · id`. -/
 theorem heisenbergIntertwiner_self [Finite A] (hA : A ≤ ω.orthogonal A) :
@@ -216,29 +218,33 @@ theorem heisenbergIntertwiner_self [Finite A] (hA : A ≤ ω.orthogonal A) :
     simp
   simp [h1, Nat.card_eq_fintype_card]
 
+/-- **The intertwiners between induced models are nonzero** in characteristic zero: `T_{BA}` maps
+the function `(t, v) ↦ ψ(t)` for `v ∈ A` and `0` otherwise to a function whose value at the
+identity is `|A ∩ B|`. -/
+theorem heisenbergIntertwiner_ne_zero [CharZero K] [Finite B] (hA : A ≤ ω.orthogonal A)
+    (hB : B ≤ ω.orthogonal B) : heisenbergIntertwiner ψ hA hB ≠ 0 := by
+  classical
+  have := Fintype.ofFinite B
+  intro h0
+  have h1 := congr_arg (fun F : ω.heisenbergInducedSpace ψ hB ↦ F 1)
+    (DFunLike.congr_fun h0 ⟨_, ite_mem_heisenbergInducedSpace hA⟩)
+  -- `h1` says that the sum `|A ∩ B|` vanishes, that is, that no `b ∈ B` lies in `A`.
+  revert h1
+  simpa [heisenbergIntertwiner_apply] using (⟨0, B.zero_mem, A.zero_mem⟩ : ∃ v ∈ B, v ∈ A)
+
+/-- For a finite subspace `A`, the cardinality `|A| · |A ∩ B|` is nonzero in characteristic zero. -/
+private theorem natCast_card_mul_card_inf_ne_zero [CharZero K] [Finite A] :
+    ((Nat.card A * Nat.card ↥(A ⊓ B) : ℕ) : K) ≠ 0 := by
+  have : Finite ↥(A ⊓ B) := Finite.of_injective _ (Submodule.inclusion_injective inf_le_left)
+  exact Nat.cast_ne_zero.2 (Nat.mul_ne_zero Nat.card_pos.ne' Nat.card_pos.ne')
+
 end CommSemiring
 
 section IsDomain
 
 variable [CommSemiring K] [IsDomain K] {ψ : AddChar k K}
 
-/-- For a nontrivial `ψ`, alternating `ω` and a subspace `A` with `A^⊥ ≤ A`, the character sum
-`∑_{a ∈ A} ψ(ω(b, a))` vanishes for `b ∉ A`. -/
-private theorem sum_apply_eq_zero [Fintype A] (hω : ω.IsAlt) (hψ : ψ ≠ 1)
-    (hA' : ω.orthogonal A ≤ A) {b : V} (hb : b ∉ A) : ∑ a : A, ψ (ω b a) = 0 := by
-  obtain ⟨a₀, ha₀, hba⟩ : ∃ a₀ ∈ A, ω b a₀ ≠ 0 := by
-    by_contra! h
-    exact hb (hA' fun a ha ↦ by rw [← hω.neg_eq, h a ha, neg_zero])
-  obtain ⟨t, ht⟩ := AddChar.ne_one_iff.1 hψ
-  let χ : AddChar A K := ψ.compAddMonoidHom ((ω b).domRestrict A).toAddMonoidHom
-  have hχ : χ ≠ 1 := AddChar.ne_one_iff.2
-    ⟨⟨(t / ω b a₀) • a₀, A.smul_mem _ ha₀⟩, by simpa [χ, div_mul_cancel₀ _ hba] using ht⟩
-  classical
-  -- The trivial character `1` of `A` is also written `0`.
-  have hχ0 : χ ≠ 0 := hχ
-  have hsum := χ.sum_eq_ite
-  simp only [hχ0, ↓reduceIte] at hsum
-  simpa [χ] using hsum
+namespace IsAlt
 
 /-- **The composite of two intertwiners**: for alternating `ω` with `2 ≠ 0` in `k`, a nontrivial
 `ψ`, a finite Lagrangian `A` (`A ≤ A^⊥` and `A^⊥ ≤ A`) and a finite isotropic `B`, the composite
@@ -274,7 +280,11 @@ theorem heisenbergIntertwiner_comp_heisenbergIntertwiner [Finite A] [Finite B] (
     · have h0 (a : A) : ω b a = 0 := hA a.property _ hb
       rw [hF _ (by simpa using hb)]
       simp [h0]
-    · rw [sum_apply_eq_zero hω hψ hA' hb, zero_mul]
+    · -- `ω(b, a) = ω(a, -b)`, and `-b` is not orthogonal to `A = A^⊥`.
+      have hb' : -(b : V) ∉ ω.orthogonal A := fun h' ↦ hb (by simpa using hA' h')
+      have hsum := sum_addChar_apply_eq_ite hψ ω A (-(b : V))
+      simp only [map_neg, hω.neg_eq, hb', ↓reduceIte] at hsum
+      rw [hsum, zero_mul]
   have hcard : (Finset.univ.filter fun b : B ↦ (b : V) ∈ A).card = Nat.card ↥(A ⊓ B) := by
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
     exact Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ B) (· ∈ A)).trans
@@ -282,8 +292,9 @@ theorem heisenbergIntertwiner_comp_heisenbergIntertwiner [Finite A] [Finite B] (
   simp_rw [key]
   rw [Finset.sum_comm]
   simp_rw [inner]
-  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul, hcard]
-  simp [Nat.card_eq_fintype_card]
+  simp only [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul, hcard,
+    IntertwiningMap.smul_apply, IntertwiningMap.id_apply, Submodule.coe_smul, Pi.smul_apply,
+    smul_eq_mul, Nat.cast_mul, Nat.card_eq_fintype_card (α := A)]
   ring
 
 /-- **The intertwiners out of a Lagrangian model are injective**: for alternating `ω` with
@@ -292,31 +303,21 @@ of characteristic zero, `T_{BA}` is injective, since `T_{AB} T_{BA} = |A| · |A 
 theorem heisenbergIntertwiner_injective [CharZero K] [Finite A] [Finite B] (hω : ω.IsAlt)
     (h2 : (2 : k) ≠ 0) (hψ : ψ ≠ 1) (hA : A ≤ ω.orthogonal A) (hA' : ω.orthogonal A ≤ A)
     (hB : B ≤ ω.orthogonal B) : Function.Injective (heisenbergIntertwiner ψ hA hB) := by
-  have : Finite ↥(A ⊓ B) := Finite.of_injective _ (Submodule.inclusion_injective inf_le_left)
-  have hc : ((Nat.card A * Nat.card ↥(A ⊓ B) : ℕ) : K) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Nat.mul_ne_zero Nat.card_pos.ne' Nat.card_pos.ne')
   intro F G hFG
-  refine smul_right_injective _ hc ?_
+  refine smul_right_injective _ (natCast_card_mul_card_inf_ne_zero (K := K) (A := A) (B := B)) ?_
   have := congr(heisenbergIntertwiner ψ hB hA $hFG)
   simpa [← IntertwiningMap.comp_apply,
-    heisenbergIntertwiner_comp_heisenbergIntertwiner hω h2 hψ hA hA' hB] using this
+    hω.heisenbergIntertwiner_comp_heisenbergIntertwiner h2 hψ hA hA' hB] using this
 
-/-- **The intertwiners out of a Lagrangian model are nonzero**, under the hypotheses of
-`LinearMap.BilinForm.heisenbergIntertwiner_injective`, since the induced model `S_A` is nonzero. -/
-theorem heisenbergIntertwiner_ne_zero [CharZero K] [Finite A] [Finite B] (hω : ω.IsAlt)
-    (h2 : (2 : k) ≠ 0) (hψ : ψ ≠ 1) (hA : A ≤ ω.orthogonal A) (hA' : ω.orthogonal A ≤ A)
-    (hB : B ≤ ω.orthogonal B) : heisenbergIntertwiner ψ hA hB ≠ 0 := by
-  have := nontrivial_heisenbergInducedSpace (ψ := ψ) hA
-  obtain ⟨F, hF⟩ := exists_ne (0 : ω.heisenbergInducedSpace ψ hA)
-  intro h0
-  refine hF ((heisenbergIntertwiner_injective hω h2 hψ hA hA' hB) ?_)
-  simp [h0]
+end IsAlt
 
 end IsDomain
 
 section Field
 
 variable [Field K] [CharZero K] {ψ : AddChar k K}
+
+namespace IsAlt
 
 /-- **The intertwiners between Lagrangian models are bijective**: for alternating `ω` with `2 ≠ 0`
 in `k`, a nontrivial `ψ`, two finite Lagrangians `A` and `B` and coefficients in a field of
@@ -325,14 +326,14 @@ characteristic zero, the intertwiner `T_{BA}` is a bijection `S_A → S_B`, with
 theorem heisenbergIntertwiner_bijective [Finite A] [Finite B] (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0)
     (hψ : ψ ≠ 1) (hA : A ≤ ω.orthogonal A) (hA' : ω.orthogonal A ≤ A) (hB : B ≤ ω.orthogonal B)
     (hB' : ω.orthogonal B ≤ B) : Function.Bijective (heisenbergIntertwiner ψ hA hB) := by
-  refine ⟨heisenbergIntertwiner_injective hω h2 hψ hA hA' hB, fun G ↦ ?_⟩
-  have : Finite ↥(B ⊓ A) := Finite.of_injective _ (Submodule.inclusion_injective inf_le_left)
-  have hc : ((Nat.card B * Nat.card ↥(B ⊓ A) : ℕ) : K) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Nat.mul_ne_zero Nat.card_pos.ne' Nat.card_pos.ne')
+  refine ⟨hω.heisenbergIntertwiner_injective h2 hψ hA hA' hB, fun G ↦ ?_⟩
+  have hc := natCast_card_mul_card_inf_ne_zero (K := K) (A := B) (B := A)
   refine ⟨((Nat.card B * Nat.card ↥(B ⊓ A) : ℕ) : K)⁻¹ • heisenbergIntertwiner ψ hB hA G, ?_⟩
   rw [map_smul, ← IntertwiningMap.comp_apply,
-    heisenbergIntertwiner_comp_heisenbergIntertwiner hω h2 hψ hB hB' hA,
+    hω.heisenbergIntertwiner_comp_heisenbergIntertwiner h2 hψ hB hB' hA,
     IntertwiningMap.smul_apply, IntertwiningMap.id_apply, smul_smul, inv_mul_cancel₀ hc, one_smul]
+
+end IsAlt
 
 end Field
 
