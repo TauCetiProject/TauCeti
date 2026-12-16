@@ -194,7 +194,7 @@ instance : SetLike.GradedMonoid (multiDualWeylModule R N : (∀ τ, Fin (n τ) �
     have hm0 : m = 0 := by
       rw [mem_support_iff, coeff_one] at hm
       by_contra h
-      exact hm (by simp [Ne.symm h])
+      exact hm (by simp [h])
     simp [hm0]
   mul_mem {d₁ d₂ f g} hf hg := by
     rw [mem_multiDualWeylModule] at hf hg ⊢

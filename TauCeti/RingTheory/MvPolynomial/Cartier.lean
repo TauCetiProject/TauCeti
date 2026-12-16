@@ -162,7 +162,7 @@ theorem cartier_monomial_nsmul_add [DecidableEq σ] {r s : σ →₀ ℕ} (hr : 
   split_ifs with h
   · rw [h, cartier_monomial_nsmul_add_self]
   · ext c
-    simp [coeff_monomial, nsmul_add_eq_nsmul_add_iff n hs hr, h]
+    simp [coeff_monomial, nsmul_add_eq_nsmul_add_iff n hr hs, Ne.symm h]
 
 /-- **The Cartier operators at the residues modulo `n` are the coordinates in the monomial basis
 along `expand n`.** The `letI` names the module structure along `expand n`, as in

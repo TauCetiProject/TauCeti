@@ -223,7 +223,7 @@ theorem exists_basis_norm_eq_one_and_norm_coord_eq_one {ι 𝕜 E : Type*} [Fint
   -- The coordinate functional `z.coord k` is the form `a k` of the unit ball.
   have hak : ∀ k, LinearMap.toContinuousLinearMap (z.coord k) = a k := fun k =>
     ContinuousLinearMap.coe_injective <| z.ext fun j => by
-      simp [hdual, Finsupp.single_apply, eq_comm]
+      simp [hdual, Finsupp.single_apply]
   have hone : ∀ k, (a k : StrongDual 𝕜 E) (z k) = 1 := fun k => by simp [hdual]
   -- `1 = ‖(a k) (z k)‖ ≤ ‖a k‖ * ‖z k‖`, and both factors are at most `1`.
   have hz : ∀ k, ‖z k‖ ≤ 1 := fun k => by
@@ -257,7 +257,7 @@ theorem _root_.MonoidHom.exists_norm_conj_apply_le_one {G n K : Type*} [Monoid G
   have hcoord (k : n) : ℓ (c (e.symm k)) = b.coord k := b.ext fun j ↦ by
     rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
       Module.Basis.reindex_apply, hdual]
-    exact if_congr (e.symm.injective.eq_iff.trans eq_comm) rfl rfl
+    exact if_congr e.symm.injective.eq_iff rfl rfl
   -- `b.toMatrix b₀` sends a vector to its coordinates in `b`.
   have hrepr (v : n → K) : b.toMatrix b₀ *ᵥ v = b.repr v := by
     rw [← Module.Basis.toMatrix_mulVec_repr b₀ b]

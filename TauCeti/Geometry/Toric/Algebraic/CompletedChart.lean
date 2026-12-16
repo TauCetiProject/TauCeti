@@ -195,7 +195,9 @@ noncomputable def completedChartCoeff :
     AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q)) →ₗ[R]
       ((ι →₀ ℕ) × Q → R) :=
   LinearMap.pi fun p ↦
-    FunLike.evalLinearMap _ _ ⟨p, Classical.arbitrary ι, Nat.lt_succ_self _⟩ ∘ₗ
+    FunLike.evalLinearMap R
+        ({q : (ι →₀ ℕ) × Q // ∃ i, q.1 i < p.1 (Classical.arbitrary ι) + 1} →₀ R)
+        ⟨p, Classical.arbitrary ι, Nat.lt_succ_self _⟩ ∘ₗ
       (boundaryPowQuotientBasis (p.1 (Classical.arbitrary ι) + 1)).repr.toLinearMap ∘ₗ
         (evalₐ _ _).toLinearMap.restrictScalars R
 

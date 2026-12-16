@@ -406,7 +406,7 @@ private theorem cartierIndex_mem_dvdWeight (x : (σ →₀ ℕ) × Finset σ) :
   have := hp.out.one_le
   refine ⟨weight x i, ?_⟩
   simp only [cartierIndex, weight, add_apply, smul_apply, smul_eq_mul,
-    sum_apply, Finsupp.single_apply, Finset.sum_ite_eq']
+    sum_apply, Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs <;> grind
 
 omit [LinearOrder σ] in
@@ -426,7 +426,7 @@ private theorem exists_cartierIndex_eq {x : (σ →₀ ℕ) × Finset σ} (hx : 
   simp only [weight] at hq
   simp only [cartierIndex, add_apply, smul_apply, smul_eq_mul, Finsupp.tsub_apply,
     Finsupp.mapRange_apply, sum_apply, Finsupp.single_apply,
-    Finset.sum_ite_eq']
+    Finset.sum_ite_eq]
   split_ifs at hq ⊢
   · rw [hq, Nat.mul_div_cancel_left _ hp.out.pos, Nat.mul_sub_one]
     have : p ≤ p * q := Nat.le_mul_of_pos_right p (by rcases q with _ | q <;> simp_all)

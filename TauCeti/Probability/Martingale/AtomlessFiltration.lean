@@ -93,7 +93,7 @@ theorem exists_filtration_forall_noAtoms_trim [IsProbabilityMeasure μ] [NoAtoms
     { seq := fun k => T k ⊔ H
       mono' := fun k l hkl => sup_le_sup_right (hTmono hkl) H
       le' := fun k => sup_le ((hTF k).trans (F.le _)) hHm }
-  refine ⟨G, ⟨fun k => (hsm k).mono le_sup_left, fun i j hij => ?_⟩, fun k =>
+  refine ⟨G, ⟨fun k => (hsm k).mono le_sup_left, fun {i j} hij => ?_⟩, fun k =>
     hatom _ (G.le k) le_sup_right⟩
   -- Independence of `H` removes it from the conditioning, and the tower property through
   -- `F (min i n)` gives back `f (min i n)`.
@@ -103,7 +103,7 @@ theorem exists_filtration_forall_noAtoms_trim [IsProbabilityMeasure μ] [NoAtoms
         hind.condExp_sup_eq (hTΦ i) hΦm hHm ((hsm j).mono (hTΦ j)).aestronglyMeasurable
     _ =ᵐ[μ] μ[μ[f (min j n) | F (min i n)] | T i] :=
         (condExp_condExp_of_le (hTF i) (F.le _)).symm
-    _ =ᵐ[μ] μ[f (min i n) | T i] := condExp_congr_ae (hf.2 _ _ (min_le_min_right n hij))
+    _ =ᵐ[μ] μ[f (min i n) | T i] := condExp_congr_ae (hf.2 (min_le_min_right n hij))
     _ = f (min i n) := condExp_of_stronglyMeasurable hTm (hsm i) (hf.integrable _)
 
 end MeasureTheory.Martingale

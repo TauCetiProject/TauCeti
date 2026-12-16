@@ -78,9 +78,10 @@ theorem coeff_reduction_quadratic_mod_p_sq :
     rw [coeff_quotientSpanPowIsRestrictedEquivMvPolynomialZMod_mk, coe_polynomialToRestricted,
       MvPolynomial.coeff_coe]
     simp only [q, AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul]
-  refine ⟨by simp [hred, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow],
+  refine ⟨by simp [hred, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow,
+      eq_comm (a := (0 : Fin 1 →₀ ℕ)), Finsupp.single_eq_zero],
     by simp [hred, MvPolynomial.coeff_one, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow,
-      eq_comm (a := (0 : Fin 1 →₀ ℕ)), Finsupp.single_eq_zero], ?_⟩
+      Finsupp.single_eq_zero], ?_⟩
   simpa [hred, MvPolynomial.coeff_one, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow,
     eq_comm (a := (0 : Fin 1 →₀ ℕ)), Finsupp.single_eq_zero] using
     (Nat.cast_pow (α := ZMod (p ^ 2)) p 2).symm.trans (ZMod.natCast_self (p ^ 2))

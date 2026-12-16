@@ -116,7 +116,7 @@ private theorem coeff_chamberMap_aux (q : B) (f : NodeAlgebra B q →ₗ[B] B[T;
       Finsupp.smul_single', mul_one, Finsupp.single_apply, Finsupp.single_apply]
     rcases eq_or_ne (e m) k with rfl | h
     · simp
-    · simp [e.eq_symm_apply, h]
+    · simp [Equiv.symm_apply_eq, h.symm]
 
 /-- The `k`-th Laurent coefficient of `leftChamberMap q u` is the `(-k)`-th slab basis coordinate
 multiplied by `q ^ (-k).toNat`. -/

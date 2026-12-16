@@ -417,8 +417,8 @@ theorem coeff_twistedHatCoefficient (hfin : (H.hatDomains χ x y).Finite)
     ← Nat.card_coe_set_eq]
   congr 1
   exact Nat.card_congr
-    { toFun := fun D => ⟨D.val, D.val.property, congrArg Subtype.val D.property⟩
-      invFun := fun D => ⟨⟨D.val, D.property.1⟩, Subtype.ext D.property.2⟩
+    { toFun := fun D => ⟨D.val, D.val.property, (congrArg Subtype.val D.property).symm⟩
+      invFun := fun D => ⟨⟨D.val, D.property.1⟩, Subtype.ext D.property.2.symm⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 

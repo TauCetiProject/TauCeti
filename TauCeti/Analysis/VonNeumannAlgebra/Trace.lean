@@ -100,7 +100,7 @@ theorem map_star_mul_self (τ : NormalTrace M) (x : M.toStarSubalgebra) :
 theorem monotone (τ : NormalTrace M) : Monotone τ := by
   intro x y hxy
   let z : Nonneg M.toStarSubalgebra := ⟨(y : M.toStarSubalgebra) - x, sub_nonneg.mpr hxy⟩
-  have hy : y = x + z := Subtype.ext (by simp [z])
+  have hy : y = x + z := Nonneg.ext (by simp [z])
   rw [hy, map_add]
   exact le_add_of_nonneg_right bot_le
 
@@ -225,7 +225,7 @@ theorem faithful_ofLinearMap (τ : M.toStarSubalgebra →ₗ[ℂ] ℂ)
   have hzero : τ (star y * y) = 0 := by
     rw [Complex.eq_re_of_ofReal_le (hpos y), hre]
     rfl
-  apply Subtype.ext
+  apply Nonneg.ext
   simpa [hfaithful y hzero] using hy
 
 /-- The zero trace is normal and semifinite. -/

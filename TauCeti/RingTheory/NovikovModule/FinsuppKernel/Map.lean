@@ -117,7 +117,7 @@ theorem finsuppKernelMap_ite_eq [DecidableEq S₁] :
     finsuppKernelMap (fun p q : S₁ ↦ if p = q then (1 : R) else 0)
       (finite_support_diagonal fun _ ↦ 1) = LinearMap.id := by
   refine Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_
-  simp [Finsupp.ofSupportFinite_coe, Finsupp.single_apply]
+  simp [Finsupp.ofSupportFinite_coe, Finsupp.single_apply, eq_comm]
 
 /-- A kernel of degree `c` sends finite combinations of generators of degree `a` to finite
 combinations of generators of degree `a + c`. -/

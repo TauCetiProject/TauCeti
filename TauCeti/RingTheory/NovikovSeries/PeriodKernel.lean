@@ -195,6 +195,7 @@ private theorem coeff_coeff_splitRingHom (hN : ∀ t, N (e.symm (0, t)) = 0)
   refine (?_ : _ = ∑ h ∈ s, if (e h).2 = t then a.coeff h else 0).trans ?_
   · simp [splitCharacter, coeff_map_id_right, AddMonoidAlgebra.coe_algebraMap,
       AddMonoidAlgebra.coeff_sum, sum_apply, Finsupp.single_apply]
+    exact Finset.sum_congr rfl fun _ _ => if_congr eq_comm rfl rfl
   -- Only the exponent `e⁻¹ (x, t)` contributes, if it lies in `s`.
   have hcond : ∀ h ∈ s, ((e h).2 = t ↔ e.symm (x, t) = h) := fun h hh => by
     constructor

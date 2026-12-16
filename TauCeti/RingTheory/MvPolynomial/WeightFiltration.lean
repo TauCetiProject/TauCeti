@@ -507,7 +507,7 @@ theorem weightReesSymbol_monomial {n : ℕ} {b : MvPolynomial σ R}
   ext v
   rw [coeff_weightReesSymbol, TauCeti.coeffSubalgebra.coe_monomial, Polynomial.coeff_monomial_apply,
     coeff_weightedHomogeneousComponent]
-  split_ifs <;> first | rfl | (subst_vars; contradiction)
+  split_ifs <;> rfl
 
 /-- The symbol map kills the Rees parameter. -/
 @[simp]
@@ -570,9 +570,10 @@ theorem _root_.MvPolynomial.coeff_coeff_weightHomogenization (n k : ℕ) (p : Mv
   induction p using MvPolynomial.induction_on' with
   | monomial u r =>
     rw [weightHomogenization_monomial, Polynomial.coeff_monomial_apply]
+    simp only [@eq_comm ℕ k]
     rcases eq_or_ne u v with rfl | huv
     · split_ifs <;> simp
-    · split_ifs <;> simp [coeff_monomial, huv]
+    · split_ifs <;> simp [coeff_monomial, huv.symm]
   | add p q hp hq =>
     simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp,
       hq]

@@ -55,7 +55,6 @@ private theorem coeff_one_center {k G : Type*} [CommSemiring k] [Group G] [Decid
       fun g ↦ if g = 1 then 1 else 0 := by
   funext g
   rw [OneMemClass.coe_one, one_def, coeff_single, Finsupp.single_apply]
-  simp only [eq_comm]
 
 /-! ### The cyclic group of order `2` -/
 
@@ -109,7 +108,7 @@ theorem isBlockIdempotent_ePlus : IsBlockIdempotent (toCenter ePlus) := by
     (by decide) (by decide)
   funext g
   revert g
-  simp only [coe_toCenter, coeff_neg, coeff_add, coeff_neg, add_apply,
+  simp only [coe_toCenter, coeff_neg, coeff_add, coeff_neg, _root_.neg_apply, _root_.add_apply,
     of_apply, one_def, coeff_single, Finsupp.single_apply]
   decide
 
@@ -119,7 +118,7 @@ theorem isBlockIdempotent_eMinus : IsBlockIdempotent (toCenter eMinus) := by
     (χ := fun g ↦ if g = 1 then 2 else 1) ?_ (by decide) (by decide) (by decide)
   funext g
   revert g
-  simp only [coe_toCenter, coeff_neg, coeff_sub, coeff_neg, sub_apply,
+  simp only [coe_toCenter, coeff_neg, coeff_sub, coeff_neg, _root_.neg_apply, _root_.sub_apply,
     of_apply, one_def, coeff_single, Finsupp.single_apply]
   decide
 
@@ -130,13 +129,14 @@ theorem completeOrthogonalIdempotents_ePlus_eMinus :
     Subtype.ext (ext (Finsupp.ext fun g ↦ ?_))⟩
   · revert g
     simp only [MulMemClass.coe_mul, coe_toCenter, coeff_mul_eq_sum, coeff_neg, coeff_sub,
-      coeff_add, coeff_neg, sub_apply, add_apply, ZeroMemClass.coe_zero,
-      coeff_zero, zero_apply, of_apply, one_def, coeff_single, Finsupp.single_apply]
+      coeff_add, coeff_neg, _root_.neg_apply, _root_.sub_apply, _root_.add_apply,
+      ZeroMemClass.coe_zero, coeff_zero, _root_.zero_apply, of_apply, one_def, coeff_single,
+      Finsupp.single_apply]
     decide
   · revert g
     simp only [AddMemClass.coe_add, coe_toCenter, coeff_neg, coeff_sub, coeff_add,
-      coeff_neg, sub_apply, add_apply, OneMemClass.coe_one, of_apply,
-      one_def, coeff_single, Finsupp.single_apply]
+      coeff_neg, _root_.neg_apply, _root_.sub_apply, _root_.add_apply, OneMemClass.coe_one,
+      of_apply, one_def, coeff_single, Finsupp.single_apply]
     decide
 
 /-- **`1` is not a block of `𝔽₃[C₂]`**: it is a central idempotent, the sum of the two

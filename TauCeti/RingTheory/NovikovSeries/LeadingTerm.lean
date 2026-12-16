@@ -130,7 +130,7 @@ theorem leadingTerm_single (h : H) (r : R) :
   rw [coeff_leadingTerm, order_single hr, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hg : g = h
   · simp [hg]
-  · rw [coeff_single_of_ne hg, ite_eq_right (Ne.symm hg), ite_self]
+  · rw [coeff_single_of_ne hg, ite_eq_right hg, ite_self]
 
 end LeadingTerm
 

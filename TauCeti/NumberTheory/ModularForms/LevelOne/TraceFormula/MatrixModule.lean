@@ -768,7 +768,8 @@ theorem ofWeight_eq_sum (hn : n ≠ 0)
   · simp
   · intro A _ hA
     have : ¬(A = C ∨ A = -C) := by tauto
-    simpa [Finsupp.single_apply, mk_eq_iff] using fun h ↦ (this h).elim
+    simpa [Finsupp.single_apply, mk_eq_iff] using
+      fun h ↦ (this (h.imp Eq.symm fun h ↦ by rw [h, neg_neg])).elim
   · intro hCs
     by_contra h
     exact hCs (hs C (by simpa using h))
@@ -795,9 +796,9 @@ theorem mapDomain_orbitRel_mk_coeff_ofWeight (hn : n ≠ 0)
     rw [ofWeight_eq_sum hn w B hw F hF, MonoidAlgebra.coeff_sum]
     rfl
   have hq (y : TraceFormulaMatrixModule n) :
-      (Quotient.mk (orbitRel PSL(2, ℤ)ᵐᵒᵖ (TraceFormulaMatrixModule n)) y = ⟦x⟧) ↔
+      (⟦x⟧ = Quotient.mk (orbitRel PSL(2, ℤ)ᵐᵒᵖ (TraceFormulaMatrixModule n)) y) ↔
         y ∈ orbit PSL(2, ℤ)ᵐᵒᵖ x :=
-    Quotient.eq.trans orbitRel_apply
+    eq_comm.trans (Quotient.eq.trans orbitRel_apply)
   rw [hcoeff, Finsupp.mapDomain_finsetSum]
   simp only [Finsupp.mapDomain_single, sum_apply, Finsupp.single_apply, hq]
   rw [← Finset.sum_filter]

@@ -84,7 +84,7 @@ theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
     intro σ _
     rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
       Finsupp.single_apply]
-    exact if_congr ⟨fun hc => comp_perm_symm_injective hf hc, fun hc => by rw [hc]⟩ rfl rfl
+    exact if_congr ⟨fun hc => (comp_perm_symm_injective hf hc).symm, fun hc => by rw [hc]⟩ rfl rfl
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' a.coeff.support ρ]
   by_cases hρ : ρ ∈ a.coeff.support
   · rw [ite_eq_left hρ]

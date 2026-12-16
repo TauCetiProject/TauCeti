@@ -70,6 +70,7 @@ theorem finiteProjection_dirac [Finite A] [DiscreteTopology A]
   classical
   ext a
   simp only [finiteProjection_apply, dirac_apply, fiberIndicator_apply, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- A fibre of `q` that is empty carries no mass. -/
 theorem finiteProjection_apply_of_notMem_range [Finite A] [DiscreteTopology A] {q : C(X, A)}
@@ -97,7 +98,7 @@ theorem finiteProjection_comp [Finite A] [Finite B] [DiscreteTopology A] [Discre
     simp [fiberIndicator_apply]
   rw [finiteProjection_apply, hb, apply_comp_eq_sum_finiteProjection, Finsupp.mapDomain_apply,
     Finsupp.sum_fintype _ _ fun _ ↦ by simp]
-  simp [Finsupp.single_apply]
+  simp [Finsupp.single_apply, @eq_comm _ b]
 
 /-- The sum of all finite coefficients is the total mass of the measure. -/
 @[simp]

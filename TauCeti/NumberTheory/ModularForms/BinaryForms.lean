@@ -760,7 +760,7 @@ theorem binaryFormDetPairing_binaryFormMonomialBasis (h : ∀ j ≤ w, IsUnit (w
   simp only [binaryFormMonomialBasis_repr_binaryFormDual, Fin.rev_rev, Module.Basis.repr_self,
     Finsupp.single_apply] at hφ
   have hu := isUnit_neg_one_pow_mul_choose h (Fin.rev j)
-  have hij : (i : ℕ) + j = w ↔ i = Fin.rev j := by
+  have hij : (i : ℕ) + j = w ↔ Fin.rev j = i := by
     rw [Fin.ext_iff, Fin.val_rev]
     omega
   simp only [← hij] at hφ

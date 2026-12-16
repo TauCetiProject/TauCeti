@@ -106,8 +106,7 @@ private theorem jimboGenerator_spinBasis (a : Rˣ) (j k : Fin n) :
         · simp [hlk, hk]
         simp [Equiv.swap_apply_of_ne_of_ne hlj hlk, h l (by simp [hlj, hlk])]
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or, and_imp] at h ⊢
-    simp only [eq_comm (a := t) (b := s), eq_comm (a := t ∘ Equiv.swap j k) (b := s),
-      heq, hswap, spinWord_apply_apply]
+    simp only [heq, hswap, spinWord_apply_apply]
     generalize s j = sj, s k = sk, t j = tj, t k = tk
     cases sj <;> cases sk <;> cases tj <;> cases tk <;>
       simp [Units.val_pow_eq_pow_val] <;> grind [a.mul_inv]
@@ -118,7 +117,7 @@ private theorem jimboGenerator_spinBasis (a : Rˣ) (j k : Fin n) :
       intro l hl
       have hl' : l ≠ j ∧ l ≠ k := by simpa using hl
       simpa [Equiv.swap_apply_of_ne_of_ne hl'.1 hl'.2] using (congrFun hs l).symm
-    simp only [hne.symm, hswapne, h, ite_false, mul_zero]
+    simp only [hne, hswapne.symm, h, ite_false, mul_zero]
     split_ifs <;> simp
 
 private def twistedSpinJones (a : Rˣ) :

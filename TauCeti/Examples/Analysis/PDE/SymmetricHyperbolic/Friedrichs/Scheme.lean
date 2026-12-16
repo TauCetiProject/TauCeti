@@ -65,8 +65,8 @@ theorem friedrichsStep_delta (h k : ℝ) :
   simp only [delta, Pi.zero_apply, zero_mulVec, smul_zero, sub_zero, FunLike.coe_zero,
     Matrix.zero_mulVec, Nat.cast_one, mul_one, smul_apply, add_apply,
     Pi.smul_apply, Pi.add_apply, Finsupp.single_apply]
-  have h1 : (0 = j + 1) ↔ (-1 = j) := by rw [eq_comm, add_eq_zero_iff_eq_neg, eq_comm]
-  have h2 : (0 = j - 1) ↔ (1 = j) := by rw [eq_comm, sub_eq_zero, eq_comm]
+  have h1 : (j + 1 = 0) ↔ (j = -1) := add_eq_zero_iff_eq_neg
+  have h2 : (j - 1 = 0) ↔ (j = 1) := sub_eq_zero
   simp only [h1, h2]
   split_ifs <;> norm_num
 

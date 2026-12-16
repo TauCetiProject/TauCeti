@@ -70,8 +70,7 @@ private theorem X_sub_C_notMem_span_range_X_sq [Nontrivial R] (i : σ) (c : R) :
   rw [mem_span_range_X_sq_iff]
   push Not
   refine ⟨Finsupp.single i 1, ?_, fun j ↦ ?_⟩
-  · have : (0 : σ →₀ ℕ) ≠ Finsupp.single i 1 := (Finsupp.single_ne_zero.2 one_ne_zero).symm
-    simp [coeff_X, coeff_C, this]
+  · simp [coeff_X, coeff_C]
   · rw [Finsupp.single_apply]
     split_ifs <;> omega
 

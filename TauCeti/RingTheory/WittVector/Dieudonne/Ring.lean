@@ -131,7 +131,7 @@ private lemma single_mem_subring (n : ℤ) {ξ : 𝕎 k} (h : (p : 𝕎 k) ^ (-n
   refine mem_subring.2 fun a ↦ ?_
   rw [SkewMonoidAlgebra.coeff_single, Finsupp.single_apply]
   split_ifs with ha
-  · subst ha
+  · rw [ha]
     simpa using h
   · exact dvd_zero _
 
@@ -416,7 +416,7 @@ private lemma coeff_val_linearCombination (l : ℤ →₀ 𝕎 k) (n : ℤ) :
   rw [SkewMonoidAlgebra.coeff_finsuppSum, Finsupp.sum_apply]
   simp only [SkewMonoidAlgebra.coeff_single, Finsupp.single_apply,
     EmbeddingLike.apply_eq_iff_eq]
-  rw [Finsupp.sum_ite_eq']
+  rw [Finsupp.sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [Finsupp.notMem_support_iff.1 h, zero_mul]

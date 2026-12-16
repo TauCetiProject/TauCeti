@@ -393,7 +393,6 @@ theorem basisCoordinates_basis (i : ι) :
   rw [NovikovModule.coordinates_basis, coordinates_basisCoordinates]
   ext j : 1
   rw [← basis_repr_apply, Module.Basis.repr_self, Finsupp.single_apply, Pi.single_apply]
-  simp [eq_comm]
 
 /-- **The scalar case.** For `V = R` with the basis `{1}`, the coordinate of `κ(v)` at the lift
 `⟨i, 0⟩` is the series `v` itself. -/

@@ -162,7 +162,7 @@ private lemma sum_single_apply (s : Finset (HeckeCoset Δ ⊥ H)) (v : R)
   classical
   rw [sum_apply]
   simp only [Finsupp.single_apply]
-  rw [Finset.sum_ite_eq' s x fun _ ↦ v]
+  rw [Finset.sum_ite_eq s x fun _ ↦ v]
 
 open Classical in
 /-- Coefficient of the double orbit sum at a left coset: the number of intermediate cosets
@@ -185,7 +185,7 @@ private lemma sum_smulOrbit_single_apply (t : 𝕋 Δ H R) (β : Δ) (c : R)
     ((t.sum fun D mD ↦ ∑ i ∈ smulOrbit H D.rep β, Finsupp.single i (c * mD)) :
         LeftCosetModule Δ H R) x =
       t.sum fun D mD ↦ if x ∈ smulOrbit H D.rep β then c * mD else 0 := by
-  exact Finsupp.sum_apply.trans (Finsupp.sum_congr fun D _ ↦ sum_single_apply _ _ x)
+  exact (Finsupp.sum_apply _ _ _).trans (Finsupp.sum_congr fun D _ ↦ sum_single_apply _ _ x)
 
 /-- A left coset lies in the orbit of at most one double coset. -/
 private lemma eq_of_mem_smulOrbit {g₁ g₂ β : Δ} {x : HeckeCoset Δ ⊥ H}

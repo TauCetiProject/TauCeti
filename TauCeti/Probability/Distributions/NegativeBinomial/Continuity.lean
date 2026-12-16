@@ -79,6 +79,6 @@ theorem _root_.Continuous.negativeBinomialMeasure {X : Type*} [TopologicalSpace 
         isProbabilityMeasure_negativeBinomialMeasure (hr0 x) (hp0 x) (hp1 x)⟩ :
           ProbabilityMeasure ℕ)) := by
   exact continuous_negativeBinomialMeasure.comp
-    ((hr.subtype_mk hr0).prodMk (hp.subtype_mk fun x ↦ ⟨hp0 x, hp1 x⟩))
+    ((hr.nnRealMk hr0).prodMk (hp.subtype_mk fun x ↦ ⟨hp0 x, hp1 x⟩))
 
 end TauCeti.Probability

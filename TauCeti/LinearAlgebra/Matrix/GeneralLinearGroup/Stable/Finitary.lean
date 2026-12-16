@@ -189,7 +189,7 @@ private theorem coordMatrix_mul (f : (ℕ →₀ A) →ₗ[Aᵐᵒᵖ] (ℕ →�
 private theorem coordMatrix_id (n : ℕ) :
     coordMatrix (LinearMap.id : Module.End Aᵐᵒᵖ (ℕ →₀ A)) n = 1 := by
   ext i j
-  simp [coordMatrix, Matrix.one_apply, Finsupp.single_apply, Fin.ext_iff, eq_comm]
+  simp [coordMatrix, Matrix.one_apply, Finsupp.single_apply, Fin.ext_iff]
 
 end Coordinates
 

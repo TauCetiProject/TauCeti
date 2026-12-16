@@ -208,7 +208,7 @@ theorem eq_one_of_prod_weightSubst_eq_one {M : Finset ℤ} {U : ℤ → S⟦X⟧
   have hm' := congrArg (fun f : LaurentPolynomial S ↦ f.coeff (r * m)) hsum
   simp only [coeff_weightSubst, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_zero,
     AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, FunLike.coe_zero, Pi.zero_apply,
-    sum_apply, Finsupp.single_apply, mul_right_inj' hr', sum_ite_eq', hm,
+    sum_apply, Finsupp.single_apply, mul_right_inj' hr', sum_ite_eq, hm,
     ↓reduceIte] at hm'
   simp [← hm', coeff_one, hr]
 

@@ -130,7 +130,7 @@ of `φ`. -/
 theorem repr_sum_smul_apply {ι : Type*} [Fintype ι] (c : ι → R) (v : ι → StrandsAlgebra R α)
     (φ : StrandDiagram α) :
     (basis R α).repr (∑ i, c i • v i) φ = ∑ i, c i * (basis R α).repr (v i) φ := by
-  simp [FunLike.coe_sum, Finset.sum_apply]
+  simp
 
 open scoped Classical in
 /-- The coefficients of a sum of basis elements: `1` on the summed diagrams and `0` elsewhere. -/
@@ -313,7 +313,7 @@ theorem repr_mul_apply [Fintype (StrandDiagram α)] (x y : StrandsAlgebra R α)
   rw [of_mul_of]
   by_cases h : φ.Composable ψ
   · rw [ite_eq_left h, ← basis_apply, Module.Basis.repr_self, Finsupp.single_apply]
-    by_cases h' : φ.trans ψ = χ <;> simp [h, h']
+    by_cases h' : φ.trans ψ = χ <;> simp [h, h', @eq_comm _ χ]
   · simp [h]
 
 /-- A diagram with a nonzero coefficient in a product is the composite of two composable diagrams

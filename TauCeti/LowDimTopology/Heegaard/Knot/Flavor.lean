@@ -131,7 +131,7 @@ theorem knotInfinityAlexanderLift_apply (d : H.Generator →₀ (ZMod 2)[T;T⁻�
         by_cases hm : m = k
         · simp [hm]
         · rw [Finsupp.single_eq_of_ne (by simp; omega), Finsupp.single_eq_same]
-          simp [hm]
+          simp [Ne.symm hm]
       · simp [hy]
 
 /-- **The coefficients of `CFK^∞` in `CF^∞`.** For a chain `c` of `CFK^∞`, the coefficient of

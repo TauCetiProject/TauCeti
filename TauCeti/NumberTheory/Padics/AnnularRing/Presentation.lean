@@ -307,7 +307,7 @@ private theorem coeff_toFun_eq_pow_mul_diagSum (F : MvPowerSeries (Fin 2) ℤ_[p
     simp only [coeff_T_pow_mul_U_pow, add_apply, smul_apply, smul_eq_mul,
       add_apply, Finsupp.single_apply]
     rw [ite_eq_left (by simp; omega)]
-    simp only [Fin.isValue, ↓reduceIte, mul_one, zero_ne_one, zero_add, pow_add]
+    simp only [Fin.isValue, ↓reduceIte, mul_one, one_ne_zero, zero_add, pow_add]
     ring
   · intro k hk
     have := eq_sub_of_coeff_T_pow_mul_U_pow_ne_zero (right_ne_zero_of_mul hk)

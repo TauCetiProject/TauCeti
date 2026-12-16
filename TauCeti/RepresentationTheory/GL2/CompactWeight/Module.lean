@@ -339,7 +339,7 @@ theorem equivFinsupp_lie_compactCartanH_apply (v : CompactWeightModule k μ) (j 
     equivFinsupp_weightVector]
   rw [sum_apply]
   simp only [smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq']
+    Finset.sum_ite_eq]
   split_ifs with h
   · rw [mul_comm]
   · rw [Finsupp.notMem_support_iff.mp h, mul_zero]

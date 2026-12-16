@@ -633,7 +633,7 @@ theorem coeff_decompose_alexanderChainMinusGrading (R : Type*) [CommRing R]
       by_cases ha : G.alexanderℤ y - (d.degree : ℤ) = a <;>
         [rw [DirectSum.decompose_of_mem_same _ (ha ▸ hm)];
           rw [DirectSum.decompose_of_mem_ne _ hm ha]] <;>
-        by_cases hy : y = x <;> by_cases he : d = e <;> simp_all
+        by_cases hy : y = x <;> by_cases he : e = d <;> simp_all
 
 /-- The unblocked grid differential is homogeneous of degree zero for the Alexander grading. -/
 theorem isHomogeneous_unblockedDifferential_alexanderChainMinusGrading

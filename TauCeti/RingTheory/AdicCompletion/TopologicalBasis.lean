@@ -288,7 +288,7 @@ theorem exists_adicBasis {S : Type*} {M : Type v} [CommRing S] [AddCommGroup M] 
       smul_mono_left (hI ▸ span_pow_pair_le_span_pair_pow p z n) <|
         hcoef₃ n <| smul_mono_left (hI ▸ span_pair_pow_add_le_span_pow_pair p z n n) hf⟩
   choose coord hcoord using fun i : s ↦
-    exists_linearMap_comp_eq_of_comap_le I β (FunLike.evalLinearMap _ _ i) hdense (hcont i)
+    exists_linearMap_comp_eq_of_comap_le I β (FunLike.evalLinearMap S (s →₀ S) i) hdense (hcont i)
   exact ⟨s, ⟨Subtype.val, coord, hdense, fun i ↦ LinearMap.congr_fun (hcoord i)⟩, by simpa⟩
 
 /-- **Finite freeness from a rank bound `< ℵ₀`.** Let `S` be complete for a maximal ideal

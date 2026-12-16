@@ -86,6 +86,7 @@ theorem exists_basis_iterate_eq_of_mapsTo (he : ∀ i, Φ^[r] (e i) = π ^ a i �
   refine ⟨s, b, hb, fun j ↦ ?_⟩
   have hbj (i : s) : e.repr (b j : N) i = if j = i then 1 else 0 := by
     rw [← hb, b.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   -- `Φ ^ r (b j)` and `π ^ (a j) • b j` lie in `W` and have the same `s`-coordinates.
   have h : (⟨Φ^[r] (b j), hW _ (b j).property⟩ : W) = π ^ a j • b j :=
     b.repr.injective <| Finsupp.ext fun i ↦ by

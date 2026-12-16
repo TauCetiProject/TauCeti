@@ -108,10 +108,10 @@ private theorem koszulExponent_single_add_koszulExponent_single (γ : Γ) (L : �
     simp only [koszulExponent_single_single, oddDegree_single, single_apply]
     rcases lt_trichotomy η γ with h | rfl | h
     · rcases (par γ).eq_zero_or_eq_one with hγ | hγ <;>
-        rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [hγ, hη, h, h.ne, h.not_gt]
+        rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [hγ, hη, h, h.ne', h.not_gt]
     · rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [hη]
     · rcases (par γ).eq_zero_or_eq_one with hγ | hγ <;>
-        rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [hγ, hη, h, h.ne', h.not_gt]
+        rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [hγ, hη, h, h.ne, h.not_gt]
 
 /-- The sign for removing `p_γ` from the right of `p^(K + γ) p^L`, read through `p^K`. -/
 private theorem neg_one_pow_koszulExponent_add_single_fst (K L : Γ →₀ ℕ) (γ : Γ) :
@@ -174,7 +174,7 @@ theorem pderiv_monomial_of_eq_zero {γ : Γ} {J : Γ →₀ ℕ} (hJ : J γ = 0)
 @[simp]
 theorem pderiv_C (γ : Γ) (a : Q) : pderiv par σ γ (C par σ a) = 0 := by
   rw [C_apply]
-  exact pderiv_monomial_of_eq_zero zero_apply a
+  exact pderiv_monomial_of_eq_zero (zero_apply γ) a
 
 @[simp]
 theorem pderiv_one (γ : Γ) : pderiv par σ γ (1 : SuperMvPowerSeries par σ) = 0 := by

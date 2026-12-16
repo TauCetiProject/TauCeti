@@ -74,6 +74,7 @@ theorem coeff_pow_eq_finrank_circleQuantumGrading_piece (p : ℤ) :
     AddMonoidAlgebra.coeff_sum, sum_apply, Finset.natCast_card_filter]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 end Khovanov
 

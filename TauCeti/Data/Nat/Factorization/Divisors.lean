@@ -61,7 +61,7 @@ private theorem factorization_divisorOfExponents (m : ℕ) (hm : m ≠ 0)
       apply sum_congr rfl
       intro q _
       rw [(prime_of_mem_primeFactors q.property).factorization_pow, Finsupp.single_apply]
-      simp only [Subtype.ext_iff]
+      simp only [Subtype.ext_iff, @eq_comm _ (p : ℕ)]
     _ = (f p).val := by simp
 
 private theorem divisorOfExponents_divisorExponents (m : ℕ) (hm : m ≠ 0)

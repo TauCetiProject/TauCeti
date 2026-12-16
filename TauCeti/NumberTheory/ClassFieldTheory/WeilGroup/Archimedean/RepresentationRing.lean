@@ -255,14 +255,14 @@ private def coeffs : RealWeilRepRing →+ (Irr → ℤ) :=
 private theorem coeffs_basisFun (j : Irr) : coeffs (basisFun j) = Pi.single j 1 := by
   funext i
   rcases j with _ | _ | w'
-  · cases i <;> simp [coeffs, coeffFun, basisFun, ← T_zero, T_apply, @eq_comm ℤ 0]
-  · cases i <;> simp [coeffs, coeffFun, basisFun, ← T_zero, T_apply, @eq_comm ℤ 0]
+  · cases i <;> simp [coeffs, coeffFun, basisFun, ← T_zero, T_apply]
+  · cases i <;> simp [coeffs, coeffFun, basisFun, ← T_zero, T_apply]
   · rcases i with _ | _ | w
-    · simp [coeffs, coeffFun, basisFun]
-    · simp [coeffs, coeffFun, basisFun]
+    · simp [coeffs, coeffFun, basisFun, @eq_comm ℤ 0]
+    · simp [coeffs, coeffFun, basisFun, @eq_comm ℤ 0]
     · rcases eq_or_ne w' w with rfl | h
       · simp [coeffs, coeffFun, basisFun]
-      · simp [coeffs, coeffFun, basisFun, h, h.symm]
+      · simp [coeffs, coeffFun, basisFun, h.symm]
 
 private theorem linearIndependent_basisFun : LinearIndependent ℤ basisFun := by
   refine LinearIndependent.of_comp coeffs.toIntLinearMap ?_
@@ -339,7 +339,7 @@ private theorem basis_repr_eq_coeffs (x : RealWeilRepRing) (i : Irr) :
   have : basis.coord i = LinearMap.proj i ∘ₗ coeffs.toIntLinearMap :=
     basis.ext fun j ↦ by
       rw [Basis.coord_apply, Basis.repr_self]
-      simp [basis_eq_basisFun, coeffs_basisFun, Finsupp.single_apply, Pi.single_apply, eq_comm]
+      simp [basis_eq_basisFun, coeffs_basisFun, Finsupp.single_apply, Pi.single_apply]
   simpa using LinearMap.congr_fun this x
 
 /-- The coefficient of `1` is the average of the constant term of the restriction to the circle

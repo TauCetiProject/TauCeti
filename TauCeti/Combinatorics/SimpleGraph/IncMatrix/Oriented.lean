@@ -270,7 +270,7 @@ theorem incidenceBoundary_eq_neg_mulVec [Fintype O.carrier] {R : Type*} [Ring R]
   simp only [Finsupp.equivFunOnFinite_symm_eq_sum, map_sum, SerreGraph.incidenceBoundary_single,
     FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sub,
     Pi.sub_apply, Finsupp.single_apply, toSerreGraph_src, toSerreGraph_tgt, Pi.neg_apply, mulVec,
-    dotProduct, orientedIncMatrix_apply, ← sum_neg_distrib]
+    dotProduct, orientedIncMatrix_apply, ← sum_neg_distrib, @eq_comm _ _ x]
   refine sum_congr rfl fun d _ => ?_
   split_ifs <;> simp
 
