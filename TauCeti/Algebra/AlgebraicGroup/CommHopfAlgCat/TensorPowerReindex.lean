@@ -210,6 +210,6 @@ theorem reindex_comp (f : I → J) (g : J → K) :
     _ = tensorPowerFactor H (g (f i)) a := reindex_factor H (g ∘ f) i a
     _ = (reindex H g).hom (tensorPowerFactor H (f i) a) :=
       (reindex_factor H g (f i) a).symm
-    _ = _ := by rw [hom_comp, BialgHom.comp_apply, reindex_factor]
+    _ = _ := by rw [hom_comp, BialgHom.comp_apply, reindex_factor H f i a]
 
 end CommHopfAlgCat
