@@ -26,12 +26,6 @@ namespace TauCeti.UnitGroup
 variable {R A ι : Type*} [CommRing R] [Ring A] [Algebra R A] [Finite ι]
     (b : Module.Basis ι R A) (S : Type*) [CommRing S] [Algebra R S]
 
-omit [Finite ι] in
-private theorem map_one_tmul (p : MvPolynomial ι R) :
-    MvPolynomial.algebraTensorAlgEquiv R S (1 ⊗ₜ[R] p) =
-      MvPolynomial.map (algebraMap R S) p := by
-  rw [algebraTensorAlgEquiv_tmul, one_smul]
-
 /-- The principal open of units commutes with arbitrary extension of scalars. -/
 noncomputable def baseChangeEquiv :
     S ⊗[R] CoordinateRing b ≃ₐ[S] CoordinateRing (Algebra.TensorProduct.basis S b) := by
@@ -40,7 +34,7 @@ noncomputable def baseChangeEquiv :
       (M := Submonoid.powers ((1 : S) ⊗ₜ[R] b.normForm))
       (T := Submonoid.powers (Algebra.TensorProduct.basis S b).normForm)
       _ _ (MvPolynomial.algebraTensorAlgEquiv R S) ?_)
-  rw [Submonoid.map_powers, map_one_tmul, b.normForm_baseChange]
+  simp [Submonoid.map_powers, b.normForm_baseChange]
 
 /-- On polynomial functions the base change is coefficientwise. -/
 @[simp]
@@ -49,6 +43,7 @@ theorem baseChangeEquiv_one_tmul_algebraMap (p : MvPolynomial ι R) :
       algebraMap _ (CoordinateRing (Algebra.TensorProduct.basis S b))
         (MvPolynomial.map (algebraMap R S) p) := by
   rw [baseChangeEquiv, AlgEquiv.trans_apply, IsLocalization.Away.tensorProductEquivTMulRight_tmul,
-    IsLocalization.algEquivOfAlgEquiv_eq, map_one_tmul]
+    IsLocalization.algEquivOfAlgEquiv_eq]
+  simp
 
 end TauCeti.UnitGroup

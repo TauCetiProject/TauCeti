@@ -61,7 +61,8 @@ def pointsEquiv [Finite ι] : (CoordinateRing b →ₐ[R] S) ≃ (A ⊗[R] S)ˣ 
     IsUnit.mem_submonoid_iff, b.isUnit_map_normForm_iff]
 
 /-- Forgetting the unit gives the affine point with the tensor factors exchanged. -/
-theorem coe_pointsEquiv_eq_comm [Finite ι] (f : CoordinateRing b →ₐ[R] S) :
+theorem coe_pointsEquiv_eq_comm_affinePointsEquiv [Finite ι]
+    (f : CoordinateRing b →ₐ[R] S) :
     (pointsEquiv b S f : A ⊗[R] S) = Algebra.TensorProduct.comm R S A
       (b.affinePointsEquiv S
         (f.comp (IsScalarTower.toAlgHom R (MvPolynomial ι R) (CoordinateRing b)))) := by
@@ -73,8 +74,10 @@ theorem coe_pointsEquiv_eq_comm [Finite ι] (f : CoordinateRing b →ₐ[R] S) :
 theorem coe_pointsEquiv [Fintype ι] (f : CoordinateRing b →ₐ[R] S) :
     (pointsEquiv b S f : A ⊗[R] S) =
       ∑ i, b i ⊗ₜ[R] f (algebraMap (MvPolynomial ι R) (CoordinateRing b) (X i)) := by
-  rw [coe_pointsEquiv_eq_comm, b.affinePointsEquiv_apply]
+  rw [coe_pointsEquiv_eq_comm_affinePointsEquiv, b.affinePointsEquiv_apply]
   simp
+
+section Finite
 
 variable [Finite ι]
 
@@ -103,5 +106,27 @@ theorem pointsEquiv_comp {T : Type*} [CommRing T] [Algebra R T]
 /-- Over the base ring, the principal open recovers the group of units of `A`. -/
 def basePointsEquiv : (CoordinateRing b →ₐ[R] R) ≃ Aˣ :=
   (pointsEquiv b R).trans (Units.mapEquiv (Algebra.TensorProduct.rid R R A).toMulEquiv).toEquiv
+
+end Finite
+
+/-- Over the base ring, the underlying unit is the linear combination of the basis
+vectors with coefficients given by the coordinate functions. -/
+@[simp]
+theorem coe_basePointsEquiv [Fintype ι] (f : CoordinateRing b →ₐ[R] R) :
+    (basePointsEquiv b f : A) =
+      ∑ i, f (algebraMap (MvPolynomial ι R) (CoordinateRing b) (X i)) • b i := by
+  simp [basePointsEquiv]
+
+/-- The inverse correspondence on base points sends each variable to the matching
+basis coefficient of the unit. -/
+@[simp]
+theorem basePointsEquiv_symm_apply_X [Finite ι] (u : Aˣ) (i : ι) :
+    (basePointsEquiv b).symm u (algebraMap _ (CoordinateRing b) (X i : MvPolynomial ι R)) =
+      b.repr (u : A) i := by
+  let := Fintype.ofFinite ι
+  obtain ⟨f, rfl⟩ := (basePointsEquiv b).surjective u
+  rw [Equiv.symm_apply_apply, coe_basePointsEquiv]
+  classical
+  simp [Module.Basis.repr_self, Finsupp.single_apply]
 
 end TauCeti.UnitGroup

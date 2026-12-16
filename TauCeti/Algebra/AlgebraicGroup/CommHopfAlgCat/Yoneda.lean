@@ -191,13 +191,14 @@ noncomputable def pointsCorepresentableBy
     -- through them. The step is definitional, so `exact` performs it in one place.
     exact toConv_hom_comp g f
 
-/-- The classifying map of the Hopf point corepresentation takes an algebra morphism
-to the corresponding convolution point. -/
-theorem pointsCorepresentableBy_homEquiv_apply
-    (H : Type v) [CommRing H] [_root_.HopfAlgebra R H]
-    {A : CommAlgCat.{v} R} (f : CommAlgCat.of R H ⟶ A) :
-    (pointsCorepresentableBy (R := R) H).homEquiv f = toConv f.hom :=
-  pointsHomEquiv_apply H f
+/-- The bijection of the Hopf point corepresentation is `pointsHomEquiv`.
+This lets clients use its forward and inverse computation rules without unfolding
+the corepresentation across a module boundary. -/
+theorem pointsCorepresentableBy_homEquiv
+    (H : Type v) [CommRing H] [_root_.HopfAlgebra R H] (A : CommAlgCat.{v} R) :
+    (pointsCorepresentableBy (R := R) H).homEquiv (Y := A) = pointsHomEquiv H A := by
+  -- This is the defining homEquiv field of the corepresentation.
+  rfl
 
 /-- The coyoneda functor corepresented by `H` is isomorphic to the underlying type-valued
 functor of points of `H`. -/
@@ -260,7 +261,7 @@ theorem coyonedaObjIsoPointsFunctorForget_hom_app_apply
     (A : CommAlgCat.{v} R) (f : CommAlgCat.of R H ⟶ A) :
     (coyonedaObjIsoPointsFunctorForget (R := R) H).hom.app A f = toConv f.hom := by
   rw [coyonedaObjIsoPointsFunctorForget, corepresentableBy_toIso_hom_app]
-  exact pointsCorepresentableBy_homEquiv_apply H f
+  exact pointsHomEquiv_apply H f
 
 /-- The inverse map of `coyonedaObjIsoPointsFunctorForget` bundles a point as a morphism in
 `CommAlgCat`. -/

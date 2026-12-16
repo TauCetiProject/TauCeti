@@ -49,6 +49,10 @@ allow any exponential characteristic `p`; in characteristic zero they concern on
 In the namespace `TauCeti.Algebra.WeilRestriction`:
 
 * `isUnit_sum_tmul_iff`: `∑ᵢ bᵢ ⊗ xᵢ` is a unit exactly when `N(x)` is.
+* `multiplicativeGroupUnitEquiv`: the coordinate algebra of the Weil restriction
+  is the unit-group localization at the generic norm.
+* `multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv`: this isomorphism
+  preserves the unit classified by a point.
 * `multiplicativeGroupAlgEquiv`: **`Res_{B/A} 𝔾ₘ ≅ Spec A[X][1 / N]`**, for every localization of
   `A[X]` away from the norm form `N`.
 * `multiplicativeGroupPoints_comp_multiplicativeGroupAlgEquiv`: the point attached to a
@@ -109,8 +113,8 @@ private theorem coordinatePoints_comp {R S : Type*} [CommRing R] [CommRing S]
   rw [pointsEquiv_coordinatePoints, pointsEquiv_comp, pointsEquiv_coordinatePoints]
   exact multiplicativeGroupPoints_naturality g (toConv f)
 
-/-- The Weil restriction and the general unit-group open corepresent the same functor.
-The comparison uses naturality at the universal points of both algebras. -/
+/-- The coordinate algebra of `Res_{B/A} 𝔾ₘ` is isomorphic as an `A`-algebra to the
+coordinate ring `A[X][1 / N]` of the unit group in the basis `b`, where `N` is its norm form. -/
 noncomputable def multiplicativeGroupUnitEquiv :
     WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] CoordinateRing b := by
   let W := WeilRestriction A B B[T;T⁻¹]

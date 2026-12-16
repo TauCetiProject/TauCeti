@@ -61,6 +61,8 @@ def corepresentableBy :
 theorem corepresentableBy_homEquiv_apply {S : CommAlgCat.{u} R}
     (f : CommAlgCat.of R (CoordinateRing b) ⟶ S) :
     functorObjEquiv R A S ((corepresentableBy b).homEquiv f) = pointsEquiv b S f.hom := by
+  -- The concrete hom equivalence extracts f.hom. The corepresentation then
+  -- applies pointsEquiv and the inverse of the displayed identification.
   exact (functorObjEquiv R A S).apply_symm_apply _
 
 variable (R A) [Module.Finite R A] [Module.Free R A]
@@ -92,6 +94,23 @@ def basePointsMulEquiv : WithConv (coordinateHopfAlgebra R A →ₐ[R] R) ≃* A
 
 variable {R A}
 
+/-- The unit of a base point is obtained by contracting the scalar factor of its
+point in the tensor product. -/
+theorem basePointsMulEquiv_apply (f : WithConv (coordinateHopfAlgebra R A →ₐ[R] R)) :
+    basePointsMulEquiv R A f =
+      Units.mapEquiv (Algebra.TensorProduct.rid R R A).toMulEquiv (pointsMulEquiv R A R f) := by
+  rw [basePointsMulEquiv, MulEquiv.trans_apply]
+
+/-- The convolution point of a unit becomes that unit tensored with one. -/
+@[simp]
+theorem pointsMulEquiv_basePointsMulEquiv_symm (x : Aˣ) :
+    pointsMulEquiv R A R ((basePointsMulEquiv R A).symm x) =
+      Units.mapEquiv (Algebra.TensorProduct.rid R R A).symm.toMulEquiv x := by
+  rw [basePointsMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.apply_symm_apply]
+  -- The inverse algebra equivalence has the inverse underlying multiplicative map.
+  exact DFunLike.congr_fun
+    (Units.mapEquiv_symm (Algebra.TensorProduct.rid R R A).toMulEquiv) x
+
 /-- The group isomorphism on points is natural with respect to the value algebra. -/
 theorem pointsMulEquiv_mapValue {S T : Type u} [CommRing S] [CommRing T] [Algebra R S]
     [Algebra R T] (g : S →ₐ[R] T) (f : WithConv (coordinateHopfAlgebra R A →ₐ[R] S)) :
@@ -115,8 +134,12 @@ theorem hopfCorepresentableBy_homEquiv_apply {S : CommAlgCat.{u} R}
     (f : CommAlgCat.of R (coordinateHopfAlgebra R A) ⟶ S) :
     functorObjEquiv R A S (hopfCorepresentableBy.homEquiv f) =
       pointsMulEquiv R A S (WithConv.toConv f.hom) := by
+  -- CorepresentableBy.ofIso postcomposes the original hom equivalence with the
+  -- component of the isomorphism. Whiskering forgets the group law.
+  have e := HopfAlgebra.pointsCorepresentableBy_homEquiv (R := R) (coordinateHopfAlgebra R A) S
   exact congrArg (fun p ↦ functorObjEquiv R A S ((pointsFunctorIso R A).hom.app S p))
-    (HopfAlgebra.pointsCorepresentableBy_homEquiv_apply (coordinateHopfAlgebra R A) f)
+    ((DFunLike.congr_fun e f).trans
+      (HopfAlgebra.pointsHomEquiv_apply (coordinateHopfAlgebra R A) f))
 
 /-- The underlying algebra of the representing Hopf algebra in coordinates. -/
 def coordinateHopfAlgebraAlgEquiv : coordinateHopfAlgebra R A ≃ₐ[R] CoordinateRing b :=

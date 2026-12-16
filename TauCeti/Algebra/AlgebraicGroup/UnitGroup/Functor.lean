@@ -33,6 +33,9 @@ private def tensorFunctor : CommAlgCat.{w} R ⥤ MonCat.{max v w} where
   obj S := MonCat.of (A ⊗[R] S)
   map {S T} g := MonCat.ofHom (Algebra.TensorProduct.map (AlgHom.id R A) g.hom :
     A ⊗[R] S →* A ⊗[R] T)
+  -- Tensor maps respect identities and compositions as algebra homomorphisms.
+  -- Forgetting an algebra homomorphism to a monoid homomorphism keeps both
+  -- operations definitionally, which accounts for the two final reflexivity steps.
   map_id S := by
     apply MonCat.hom_ext
     rw [MonCat.hom_ofHom, MonCat.hom_id, CommAlgCat.hom_id, Algebra.TensorProduct.map_id]
@@ -51,16 +54,19 @@ def functor : CommAlgCat.{w} R ⥤ GrpCat.{max v w} :=
 @[simp]
 theorem functor_obj (S : CommAlgCat.{w} R) :
     (functor R A).obj S = GrpCat.of (A ⊗[R] S)ˣ := by
+  -- The object part of MonCat.units takes exactly the units of the given monoid.
   rw [functor, tensorFunctor]
   rfl
 
-/-- A morphism acts on units by tensoring it with the identity. -/
-@[simp]
+/-- A morphism acts on units by tensoring it with the identity.
+Use `functorObjEquiv_map` for simplification on points, to avoid inserting transports. -/
 theorem functor_map {S T : CommAlgCat.{w} R} (g : S ⟶ T) :
     (functor R A).map g = eqToHom (functor_obj R A S) ≫
       GrpCat.ofHom (Units.map
         (Algebra.TensorProduct.map (AlgHom.id R A) g.hom : A ⊗[R] S →* A ⊗[R] T)) ≫
       eqToHom (functor_obj R A T).symm := by
+  -- The object equalities are reflexive, so these transports reduce to identities.
+  -- The morphism part of MonCat.units is the displayed Units.map by definition.
   rfl
 
 /-- The canonical identification used for componentwise formulas on points. -/
@@ -69,10 +75,13 @@ def functorObjEquiv (S : CommAlgCat.{w} R) :
   (eqToIso (functor_obj R A S)).groupIsoToMulEquiv
 
 /-- The identification of points intertwines the functorial and tensor maps. -/
+@[simp]
 theorem functorObjEquiv_map {S T : CommAlgCat.{w} R} (g : S ⟶ T) (x : (functor R A).obj S) :
     functorObjEquiv R A T ((functor R A).map g x) =
       Units.map (Algebra.TensorProduct.map (AlgHom.id R A) g.hom :
         A ⊗[R] S →* A ⊗[R] T) (functorObjEquiv R A S x) := by
+  -- Both identifications come from eqToIso of reflexive object equalities, hence
+  -- their underlying maps and the two eqToHom maps act as identities on elements.
   rw [functor_map, functorObjEquiv, functorObjEquiv]
   rfl
 
