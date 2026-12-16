@@ -12,7 +12,9 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.SpectralMeasure.Hermitization
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Independence.Matrix
 import TauCeti.Probability.RandomMatrix.CircularLaw.SingularValueLaw
 import TauCeti.Probability.RandomMatrix.ColumnDistance.AlmostSure
 import TauCeti.Probability.RandomMatrix.Frobenius
@@ -39,8 +41,10 @@ almost-sure inputs for the shifted matrices `Xₙ / √n - z`.
   Tao and Vu's polynomial lower bound on the least singular value holds almost surely for all
   large `n`, by
   `exists_ae_eventually_rpow_neg_le_minimalStretch_toEuclideanLin_add_inv_sqrt_smul` in the
-  namespace `TauCeti.Probability`. Together with almost-sure lower bounds on the distance from
-  each row to the span of the other rows it controls the small singular values
+  namespace `TauCeti.Probability`. After deleting the last `k` rows, for any
+  `k ≥ 2 ⌈(n + 1)^(7/8)⌉₊`, each remaining row is almost surely eventually at distance at least
+  of order `√(k / n)` from the span of the other remaining rows. Together these control the small
+  singular values
   (`TauCeti.Probability.ae_log_tail_zero_singularValueMeasure_addInvSqrtCardSmulEntries`).
 * **Large singular values.** The normalized squared Frobenius norms stay bounded.
 
@@ -95,8 +99,9 @@ large `n` the integral of `-log x` over `0 < x < a` against the singular-value m
 `X n / √(n + 1) - z` is at most `ε`.
 
 Tao and Vu's polynomial lower bound on the least singular value holds almost surely for all large
-`n`; together with the distances from each row to the span of the other rows it controls the
-small singular values. -/
+`n`. Together with lower bounds, after deleting the last `k` rows for `k` at least of order
+`n ^ (7 / 8)`, on the distance from each remaining row to the span of the other remaining rows, it
+controls the small singular values. -/
 theorem ae_log_tail_zero_singularValueMeasure_inv_sqrt_smul_sub_smul_one {μ : Measure ℂ}
     {X : (n : ℕ) → Ω → Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ}
     (hind : ∀ n, iIndepFun (fun (ij : Fin (n + 1) × Fin (n + 1)) ω ↦ X n ω ij.1 ij.2) P)
@@ -110,8 +115,8 @@ theorem ae_log_tail_zero_singularValueMeasure_inv_sqrt_smul_sub_smul_one {μ : M
   have : IsProbabilityMeasure μ := (hX 0 0 0).isProbabilityMeasure_iff.1 ‹_›
   -- The entry law has a finite second moment and is not a point mass.
   have hμ2 : MemLp id 2 μ := by
-    convert ((memLp_two_iff_integrable_sq_norm (by fun_prop)).2
-      (Integrable.of_integral_ne_zero hv.ne')).add (memLp_const (∫ x, x ∂μ)) using 1
+    convert ((by fun_prop : AEStronglyMeasurable (fun w ↦ w - ∫ x, x ∂μ) μ)
+      |>.memLp_two_of_integral_norm_sq_ne_zero hv.ne').add (memLp_const (∫ x, x ∂μ)) using 1
     ext w
     simp
   have hμ : ∀ c, μ ≠ Measure.dirac c := by
@@ -148,16 +153,12 @@ theorem ae_log_tail_zero_singularValueMeasure_inv_sqrt_smul_sub_smul_one {μ : M
     filter_upwards [(tendsto_add_atTop_nat 1).eventually hω] with n hn
     have hA : (-(z • 1) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ).addInvSqrtCardSmulEntries
         (Y n ω) = -(z • 1) + (√((n + 1 : ℕ) : ℝ))⁻¹ • X' (n + 1) ω := by
-      ext i j
-      simp [Y, X']
+      rw [addInvSqrtCardSmulEntries_def, Fintype.card_fin]
+      rfl
     rw [hA, ← Nat.cast_add_one]
     exact hn.trans (LinearMap.minimalStretch_le_singularValues _ (by simp))
-  · have hshift (n : ℕ) :
-        (-(z • 1) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ).addInvSqrtCardSmulEntries (Y n ω) =
-          Complex.ofReal ((Real.sqrt (n + 1))⁻¹) • X n ω - z • 1 := by
-      ext i j
-      simp [Y, Complex.real_smul, sub_eq_neg_add]
-    simpa only [hshift] using hω
+  · simpa only [Y, addInvSqrtCardSmulEntries_neg_smul_one, Fintype.card_fin, Nat.cast_add_one]
+      using hω
 
 open scoped Matrix.Norms.Frobenius in
 /-- **The circular law for i.i.d. entries under bounded Frobenius norms.** For every `n` let
@@ -181,12 +182,9 @@ theorem ae_tendsto_eigenvalueMeasure_of_frobenius_le {μ : Measure ℂ}
   let Y (n : ℕ) (ω : Ω) (ij : Fin (n + 1) × Fin (n + 1)) : ℂ := X n ω ij.1 ij.2
   have hY (n : ℕ) : HasLaw (Y n) (Measure.pi fun _ ↦ μ) P :=
     hasLaw_pi_iff.2 ⟨hind n, fun ij ↦ hX n ij.1 ij.2⟩
-  have hXm (n : ℕ) : AEMeasurable (fun ω ↦ Complex.ofReal ((Real.sqrt (n + 1))⁻¹) • X n ω) P := by
-    have h := (Matrix.measurable_of _ _ ℂ).comp_aemeasurable
-      ((MeasurableEquiv.curry _ _ ℂ).measurable.comp_aemeasurable (hY n).aemeasurable)
-    refine (measurable_const_smul _).comp_aemeasurable (h.congr (.of_forall fun ω ↦ ?_))
-    ext i j
-    simp [Y, MeasurableEquiv.coe_curry]
+  have hXm (n : ℕ) : AEMeasurable (fun ω ↦ Complex.ofReal ((Real.sqrt (n + 1))⁻¹) • X n ω) P :=
+    (measurable_const_smul _).comp_aemeasurable
+      ((hasLaw_map_pi_matrix_iff (μ := fun _ ↦ μ) (X := X n)).2 ⟨hind n, hX n⟩).aemeasurable
   refine ae_tendsto_eigenvalueMeasure_of_ae_ae_tendsto_singularValueMeasure hXm
     integrable_posLog_norm_circularLaw ?_ ?_ ?_
   · -- Large singular values: the normalized squared Frobenius norms are bounded.
@@ -202,12 +200,9 @@ theorem ae_tendsto_eigenvalueMeasure_of_frobenius_le {μ : Measure ℂ}
     refine ae_of_all _ fun z ↦ ?_
     obtain ⟨ν, -, hlog, hlim⟩ := exists_ae_tendsto_singularValueMeasure_of_hasLaw hY hmean hvar z
     filter_upwards [hlim] with ω hω
-    have hshift (n : ℕ) :
-        (-(z • 1) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ).addInvSqrtCardSmulEntries (Y n ω) =
-          Complex.ofReal ((Real.sqrt (n + 1))⁻¹) • X n ω - z • 1 := by
-      ext i j
-      simp [Y, Complex.real_smul, sub_eq_neg_add]
-    exact ⟨ν, by simpa only [hshift] using hω, hlog⟩
+    refine ⟨ν, ?_, hlog⟩
+    simpa only [Y, addInvSqrtCardSmulEntries_neg_smul_one, Fintype.card_fin, Nat.cast_add_one]
+      using hω
   · -- Small singular values: the logarithmic tails at zero vanish.
     exact ae_of_all _ fun z ↦ ae_log_tail_zero_singularValueMeasure_inv_sqrt_smul_sub_smul_one
       hind hX (by simp only [hmean, sub_zero, hvar, zero_lt_one]) z
@@ -224,8 +219,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.circular_law_ae {μ : Measure ℂ} {�
       (𝓝 (⟨circularLaw, inferInstance⟩ : ProbabilityMeasure ℂ)) := by
   have := hind.isProbabilityMeasure
   have : IsProbabilityMeasure μ := (hξ 0).isProbabilityMeasure_iff.1 ‹_›
-  have hμ2 : MemLp id 2 μ := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
-    (Integrable.of_integral_ne_zero (by simp [hvar]))
+  have hμ2 : MemLp id 2 μ :=
+    aestronglyMeasurable_id.memLp_two_of_integral_norm_sq_ne_zero (hvar.trans_ne one_ne_zero)
   refine ae_tendsto_eigenvalueMeasure_of_frobenius_le
     (fun n ↦ hind.precomp (Fin.val_injective.prodMap Fin.val_injective))
     (fun n i j ↦ hξ _) hmean hvar ?_
