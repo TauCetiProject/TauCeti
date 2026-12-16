@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Polynomial.Path
 public import Mathlib.LinearAlgebra.Lagrange
-import TauCeti.Analysis.Polynomial.LebesgueConstant
+import TauCeti.Topology.Algebra.Polynomial.Lagrange
 import Mathlib.Analysis.Normed.Group.Constructions
 import Mathlib.Topology.Sequences
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -38,7 +38,7 @@ private theorem inj_nat :
 
 private theorem eval_interpolate (hp : IsPolynomialPath d P) (j : J) (t : ℝ) :
     (interpolate d (fun i ↦ P i.val) j).eval t = P t j := by
-  obtain ⟨p, hdeg, he⟩ := isPolynomialPath_iff.mp hp j
+  obtain ⟨p, hdeg, he⟩ := hp j
   have h : p.degree < ↑(Finset.univ : Finset (Fin (d + 1))).card :=
     degree_le_natDegree.trans_lt (by
       rw [Finset.card_univ, Fintype.card_fin]
@@ -49,7 +49,9 @@ private theorem eval_interpolate (hp : IsPolynomialPath d P) (j : J) (t : ℝ) :
 
 variable {K : Set (J → ℝ)}
 
-/-- Convergence at moving arguments from compactness of the samples. -/
+/-- Suppose the paths eventually have degree at most `d`. If their values at `0, …, d`
+lie in a fixed compact set for infinitely many indices, a subsequence converges at all
+convergent sequences of arguments to the corresponding values of a polynomial path. -/
 theorem exists_tendsto_subseq_of_isPolynomialPath [Countable J] {P : ℕ → ℝ → J → ℝ}
     (hp : ∀ᶠ i in atTop, IsPolynomialPath d (P i))
     (hk : IsCompact K) (hs : ∃ᶠ i in atTop, ∀ j : ℕ, j ≤ d → P i j ∈ K) :
@@ -63,17 +65,18 @@ theorem exists_tendsto_subseq_of_isPolynomialPath [Countable J] {P : ℕ → ℝ
   obtain ⟨g, _, φ, hφ, hg⟩ := hc.tendsto_subseq' hv
   have hd (j : J) : (interpolate d g j).natDegree ≤ d := by
     unfold interpolate
-    exact (natDegree_interpolate_le (fun i ↦ g i j) inj_nat).trans
+    exact (natDegree_le_iff_degree_le.mpr
+      (Lagrange.degree_interpolate_le (fun i ↦ g i j) inj_nat)).trans
       (by rw [Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel])
   refine ⟨φ, fun t j ↦ (interpolate d g j).eval t, hφ,
-    isPolynomialPath_iff.mpr fun j ↦ ⟨_, hd j, fun _ ↦ rfl⟩, ?_⟩
+    fun j ↦ ⟨_, hd j, fun _ ↦ rfl⟩, ?_⟩
   intro t u ht
   refine tendsto_pi_nhds.mpr fun j ↦ ?_
   have hf : Tendsto (fun n i ↦ f (φ n) i j) atTop (𝓝 (fun i ↦ g i j)) :=
     tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mp (tendsto_pi_nhds.mp hg i) j
   have hlim : Tendsto (fun n ↦ (interpolate d (f (φ n)) j).eval (t n)) atTop
       (𝓝 ((interpolate d g j).eval u)) :=
-    tendsto_eval_interpolate Finset.univ (fun i : Fin (d + 1) ↦ (i.val : ℝ)) hf ht
+    Lagrange.tendsto_eval_interpolate Finset.univ (fun i : Fin (d + 1) ↦ (i.val : ℝ)) hf ht
   exact hlim.congr'
     ((hφ.tendsto_atTop.eventually hp).mono fun _ hi ↦ eval_interpolate hi j _)
 

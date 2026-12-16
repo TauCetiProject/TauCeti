@@ -59,7 +59,8 @@ private theorem separated_of_pos (hr : 0 < r)
     rw [abs_sub_comm]
     exact hdist y hy
 
-/-- Select `d + 1` distinct points with pairwise distance at least `r`. -/
+/-- If `volume s > d * (2 * r)`, then `s` contains `d + 1` points at pairwise distance
+at least `r`. -/
 theorem exists_separated_finset
     (h : ENNReal.ofReal (d * (2 * r)) < volume s) :
     ∃ S : Finset ℝ, S.card = d + 1 ∧ (∀ x ∈ S, x ∈ s) ∧
@@ -70,6 +71,15 @@ theorem exists_separated_finset
   have hi : s.Infinite := fun hf ↦ (ne_of_gt (bot_le.trans_lt h)) (hf.measure_zero volume)
   obtain ⟨S, hs, he⟩ := hi.exists_subset_card_eq (d + 1)
   exact ⟨S, he, fun _ hx ↦ hs hx, fun _ _ _ _ _ ↦ (not_lt.mp hr).trans (abs_nonneg _)⟩
+
+private theorem ofReal_mul_sub_add {a b c ε : ℝ} (hac : a ≤ c) (hcb : c ≤ b) :
+    ENNReal.ofReal (ε * (c - a)) + ENNReal.ofReal (ε * (b - c)) =
+      ENNReal.ofReal (ε * (b - a)) := by
+  have hl := sub_nonneg.mpr hac
+  have hr := sub_nonneg.mpr hcb
+  rw [ENNReal.ofReal_mul' hl, ENNReal.ofReal_mul' hr, ← mul_add,
+    ← ENNReal.ofReal_add hl hr, sub_add_sub_cancel',
+    ENNReal.ofReal_mul' (sub_nonneg.mpr (hac.trans hcb))]
 
 /-- A bisection argument for a set `K`. For each admissible interval, either
 the estimate holds or both halves are admissible. Sufficiently short
@@ -114,9 +124,6 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
     apply hv.not_ge
     rw [← Icc_union_Icc_eq_Icc hac.le hcb.le, inter_union_distrib_left]
     apply ((measure_union_le _ _).trans (add_le_add h₁ h₂)).trans
-    have h₃ := sub_nonneg.mpr hac.le
-    have h₄ := sub_nonneg.mpr hcb.le
-    rw [ENNReal.ofReal_mul' h₃, ENNReal.ofReal_mul' h₄, ← mul_add,
-      ← ENNReal.ofReal_add h₃ h₄, sub_add_sub_cancel', ENNReal.ofReal_mul' (sub_nonneg.mpr hab.le)]
+    exact (ofReal_mul_sub_add hac.le hcb.le).le
 
 end TauCeti

@@ -43,17 +43,13 @@ of the other for all time. -/
 def ProportionalWhenSmall (Q : J → ℝ → ι → ℝ) (ρ : ℝ) : Prop :=
   ∀ i j t, ‖Q i t‖ < ρ → ‖Q j t‖ < ρ → ∃ c : ℝ, ∀ u, Q j u = c • Q i u
 
-/-- The smallness condition gives a common scalar for all times. -/
-theorem proportionalWhenSmall_iff {Q : J → ℝ → ι → ℝ} : ProportionalWhenSmall Q ρ ↔
-    (∀ i j t, ‖Q i t‖ < ρ → ‖Q j t‖ < ρ → ∃ c : ℝ, ∀ u, Q j u = c • Q i u) := Iff.rfl
-
 private theorem common_witness_of_le
     (h : ProportionalWhenSmall Q ρ) (hδ : δ ≤ ρ) {S : Finset ℝ} (hne : S.Nonempty)
     {i : J} (hi : ∀ t ∈ S, ‖Q i t‖ < ρ) (hS : ∀ t ∈ S, ∃ j, ‖Q j t‖ < δ) :
     ∃ j, ∀ t ∈ S, ‖Q j t‖ ≤ δ := by
   choose j hj using fun t : S ↦ hS t t.property
   choose c hc using fun t : S ↦
-    proportionalWhenSmall_iff.mp h i (j t) t (hi t t.property) ((hj t).trans_le hδ)
+    h i (j t) t (hi t t.property) ((hj t).trans_le hδ)
   obtain ⟨u, _, hu⟩ := S.attach.exists_min_image (fun t ↦ ‖c t‖) hne.attach
   refine ⟨j u, fun t ht ↦ ?_⟩
   let v : S := ⟨t, ht⟩

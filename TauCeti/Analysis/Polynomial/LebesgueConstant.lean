@@ -48,8 +48,6 @@ values at most `M` at the nodes has absolute value at most `(d + 1) M η⁻¹ ^ 
 * `TauCeti.abs_eval_basis_le` bounds each basis polynomial for separated nodes.
 * `TauCeti.lebesgueFunction_le_of_separated` bounds the sum of their absolute values.
 * `TauCeti.abs_eval_le_of_separated` extends the bound at the nodes to the interval.
-* `TauCeti.tendsto_eval_interpolate` allows both the sample values and the argument to vary.
-* `TauCeti.natDegree_interpolate_le` bounds the natural degree for distinct nodes.
 
 * `TauCeti.lebesgueFunction`: the Lebesgue function `x ↦ ∑ᵢ |ℓᵢ(x)|` of the nodes.
 * `TauCeti.lebesgueConstant`: its supremum `Λ` over `[a, b]`.
@@ -368,29 +366,6 @@ end TauCeti
 
 namespace TauCeti
 
-open Filter
-open scoped Topology
-
-/-- With distinct nodes, the interpolant has natural degree at most the number
-of nodes minus one, including when there are no nodes. -/
-theorem natDegree_interpolate_le {I K : Type*} [DecidableEq I] [Field K] {s : Finset I}
-    {v : I → K} (f : I → K) (hv : InjOn v s) :
-    (Lagrange.interpolate s v f).natDegree ≤ s.card - 1 :=
-  natDegree_le_iff_degree_le.mpr (Lagrange.degree_interpolate_le f hv)
-
-/-- For fixed nodes, the value of the interpolant converges when the sample values
-and the argument converge. -/
-theorem tendsto_eval_interpolate {I K α : Type*} [DecidableEq I] [Field K]
-    [TopologicalSpace K] [IsTopologicalRing K] (s : Finset I) (v : I → K)
-    {l : Filter α} {f : α → I → K} {g : I → K} (hf : Tendsto f l (𝓝 g))
-    {t : α → K} {u : K} (ht : Tendsto t l (𝓝 u)) :
-    Tendsto (fun i ↦ (Lagrange.interpolate s v (f i)).eval (t i)) l
-      (𝓝 ((Lagrange.interpolate s v g).eval u)) := by
-  simp only [Lagrange.interpolate_apply, eval_finsetSum, eval_mul, eval_C]
-  refine tendsto_finsetSum _ fun i _ ↦ ?_
-  exact (tendsto_pi_nhds.mp hf i).mul
-    ((Lagrange.basis s v i).continuous.continuousAt.tendsto.comp ht)
-
 section Separated
 
 variable {d : ℕ} {a b η M : ℝ} {s : Finset ℝ}
@@ -416,7 +391,7 @@ theorem abs_eval_basis_le (hη : 0 < η)
   have hty := Real.dist_le_of_mem_Icc ht hy'
   rw [Real.dist_eq] at hty
   simp only [Lagrange.basisDivisor, eval_mul, eval_C, eval_sub, eval_X, id, abs_mul, abs_inv]
-  rw [inv_mul_le_iff₀' hpos, le_inv_mul_iff₀ hη]
+  rw [← div_eq_inv_mul, ← one_div, div_le_div_iff₀ hpos hη, one_mul, mul_comm]
   exact (mul_le_mul_of_nonneg_left hty hη.le).trans hd
 
 /-- The Lebesgue function for `d + 1` separated nodes is bounded on the interval.

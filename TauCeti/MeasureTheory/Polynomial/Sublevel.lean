@@ -82,8 +82,9 @@ theorem exists_polynomial_sublevel_bound (d : ℕ) (hε : 0 < ε) (hr : 0 < r) :
   obtain ⟨S, _, hs, hS⟩ := h {x ∈ Icc a b | ‖Q x‖ < δ} (fun _ hx ↦ hx.1) hv
   exact ht'.not_gt (hS Q hQ (fun x hx ↦ (hs x hx).2.le) t ht)
 
-/-- If a path reaches a prescribed size on an interval, it reaches a smaller
-size on every subinterval of half the length. -/
+/-- If a polynomial path of degree at most `d` reaches norm `ρ` or greater, its norm reaches
+a positive threshold depending only on `d` and `ρ` on every
+subinterval of at least half the length. -/
 theorem exists_half_interval_scale (d : ℕ) (hρ : 0 < ρ) :
     ∃ r ∈ Ioo 0 ρ, ∀ {ι : Type*} [Fintype ι] {a b c e : ℝ},
       a < b → Icc c e ⊆ Icc a b → (b - a) / 2 ≤ e - c →

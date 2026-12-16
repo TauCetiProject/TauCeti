@@ -38,7 +38,7 @@ theorem IsPolynomialPath.norm_le_of_separated [Fintype ι] {Q : ℝ → ι → �
   have hM := (norm_nonneg _).trans (h x hx)
   apply (pi_norm_le_iff_of_nonneg (by positivity)).mpr
   intro i
-  obtain ⟨p, hp, he⟩ := isPolynomialPath_iff.mp hQ i
+  obtain ⟨p, hp, he⟩ := hQ i
   rw [← he, Real.norm_eq_abs]
   apply TauCeti.abs_eval_le_of_separated hp hη hs hsep hcard _ ht
   intro x hx
