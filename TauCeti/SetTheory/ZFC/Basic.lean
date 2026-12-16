@@ -52,14 +52,13 @@ theorem IsTransitive.mem_of_pair_mem_right {M : ZFSet.{u}} (hM : M.IsTransitive)
     {x y : ZFSet.{u}} (h : pair x y ∈ M) : y ∈ M :=
   hM.mem_trans (mem_pair.2 (.inr rfl)) (hM.mem_trans (pair_mem_pair x y) h)
 
-/-- A nonempty transitive set contains the empty set: an `∈`-descending search from one of its
-elements stays in the set and ends at `∅`. -/
+/-- A nonempty transitive set contains the empty set: by regularity it has an element disjoint
+from it, which is a subset of it, hence empty. -/
 theorem IsTransitive.empty_mem_of_mem {M : ZFSet.{u}} (hM : M.IsTransitive) {x : ZFSet.{u}}
     (hx : x ∈ M) : ∅ ∈ M := by
-  induction x using ZFSet.inductionOn with
-  | h x ih =>
-    obtain rfl | ⟨y, hy⟩ := x.eq_empty_or_nonempty
-    exacts [hx, ih y hy (hM.mem_trans hy hx)]
+  obtain ⟨y, hy, he⟩ := regularity M fun h ↦ notMem_empty x (h ▸ hx)
+  rw [inter_eq_right_of_subset (hM.subset_of_mem hy)] at he
+  exact he ▸ hy
 
 /-- A set closed under unordered pairs contains the Kuratowski pair `{{x}, {x, y}}` of any two of
 its elements. -/

@@ -37,13 +37,15 @@ exactly when it holds in the universe at the same elements.
 * `ZFSet.instStructureCoe`: a set `M` as a structure for the language of set theory, with the
   inherited membership.
 * `ZFSet.subtypeEmbedding`: a set embeds into the universe of sets.
-* `ZFSet.realize_foundation_of_embedding`, `ZFSet.realize_extensionality_of_embedding`,
-  `ZFSet.realize_emptySet_iff_of_embedding`, `ZFSet.realize_infinity_iff_of_embedding`:
+* `FirstOrder.Language.Embedding.realize_foundation`,
+  `FirstOrder.Language.Embedding.realize_extensionality`,
+  `FirstOrder.Language.Embedding.realize_emptySet_iff`,
+  `FirstOrder.Language.Embedding.realize_infinity_iff`:
   Foundation, Extensionality, Empty Set and Infinity in a structure embedded into the universe of
   sets, the last three when the image contains the members of its elements.
-* `ZFSet.coe_eq_iff_forall_mem_of_embedding`: in a structure embedded into the universe of sets
-  whose image contains the members of its elements, the image of an element equals a set of
-  elements of the image exactly when they have the same elements of the image.
+* `FirstOrder.Language.Embedding.coe_eq_iff_forall_mem`: in a structure embedded into the
+  universe of sets whose image contains the members of its elements, the image of an element
+  equals a set of elements of the image exactly when they have the same elements of the image.
 * `FirstOrder.Language.BoundedFormula.IsDeltaZero.realize_val_comp`,
   `FirstOrder.Language.BoundedFormula.IsDeltaZero.formula_realize_val_comp`: `Δ₀` formulas are
   absolute between a transitive set and the universe of sets.
@@ -167,30 +169,34 @@ elements of its elements, embedded by its inclusion, such as a generic extension
 The axioms of Foundation, Extensionality, Empty Set and Infinity are decided in such a structure by
 the elements of its image. -/
 
-section Embedding
+end ZFSet
+
+namespace FirstOrder.Language.Embedding
+
+open ZFSet
 
 variable {A : Type*} [Language.set.Structure A] (f : A ↪[Language.set] ZFSet.{u})
 
 /-- In a structure embedded into the universe of sets, the membership symbol holds of a pair
 exactly when the image of its first entry belongs to the image of its second. -/
-theorem relMap_mem_iff_of_embedding (a b : A) : RelMap Language.mem ![a, b] ↔ f a ∈ f b := by
+theorem relMap_mem_iff (a b : A) : RelMap Language.mem ![a, b] ↔ f a ∈ f b := by
   rw [← f.map_rel, relMap_mem]
   simp
 
 /-- Every structure embedded into the universe of sets satisfies Foundation, since membership is
 well-founded. -/
-theorem realize_foundation_of_embedding (f : A ↪[Language.set] ZFSet.{u}) : A ⊨ set.foundation :=
+theorem realize_foundation (f : A ↪[Language.set] ZFSet.{u}) : A ⊨ set.foundation :=
   set.realize_foundation_of_wellFounded <| by
-    simp only [relMap_mem_iff_of_embedding f]
+    simp only [f.relMap_mem_iff]
     exact InvImage.wf f mem_wf
 
 /-- In a structure embedded into the universe of sets with transitive range, the image of an
 element `s` is equal to a set `y` of elements of the image as soon as it has the same elements of
 the image as `y`: all elements of the image of `s` lie in the image. -/
-theorem coe_eq_iff_forall_mem_of_embedding (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
+theorem coe_eq_iff_forall_mem (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
     y ∈ Set.range f) (s : A) {y : ZFSet.{u}} (hy : ∀ z ∈ y, z ∈ Set.range f) :
     f s = y ↔ ∀ c, f c ∈ f s ↔ f c ∈ y := by
-  refine ⟨fun h c ↦ by rw [h], fun h ↦ ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩⟩
+  refine ⟨fun h c ↦ by rw [h], fun h ↦ ZFSet.ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩⟩
   · obtain ⟨c, rfl⟩ := hf s z hz
     exact (h c).1 hz
   · obtain ⟨c, rfl⟩ := hy z hz
@@ -199,25 +205,25 @@ theorem coe_eq_iff_forall_mem_of_embedding (hf : ∀ (x : A) (y : ZFSet.{u}), y 
 /-- A structure embedded into the universe of sets with transitive range satisfies
 Extensionality: two of its elements with the same elements in it have images with the same
 elements, all of which lie in the image. -/
-theorem realize_extensionality_of_embedding (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
+theorem realize_extensionality (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
     y ∈ Set.range f) : A ⊨ set.extensionality := by
-  simp only [set.realize_extensionality, relMap_mem_iff_of_embedding f]
-  exact fun x y h ↦ f.injective <| (coe_eq_iff_forall_mem_of_embedding f hf x (hf y)).2 h
+  simp only [set.realize_extensionality, f.relMap_mem_iff]
+  exact fun x y h ↦ f.injective <| (f.coe_eq_iff_forall_mem hf x (hf y)).2 h
 
 /-- In a structure embedded into the universe of sets with transitive range, an element with no
 elements in the structure has an image with no elements at all. -/
-private theorem eq_empty_of_embedding (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
+private theorem eq_empty_of_forall_notMem (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
     y ∈ Set.range f) {x : A} (hx : ∀ c, f c ∉ f x) : f x = ∅ :=
-  (coe_eq_iff_forall_mem_of_embedding f hf x fun z hz ↦ (notMem_empty z hz).elim).2 fun c ↦
+  (f.coe_eq_iff_forall_mem hf x fun z hz ↦ (notMem_empty z hz).elim).2 fun c ↦
     iff_of_false (hx c) (notMem_empty _)
 
 /-- A structure embedded into the universe of sets with transitive range satisfies the Empty Set
 Axiom exactly when the empty set lies in the image: an element with no elements in the structure
 has an image with no elements at all. -/
-theorem realize_emptySet_iff_of_embedding (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
+theorem realize_emptySet_iff (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
     y ∈ Set.range f) : A ⊨ set.emptySet ↔ ∅ ∈ Set.range f := by
-  simp only [set.realize_emptySet, relMap_mem_iff_of_embedding f]
-  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, eq_empty_of_embedding f hf hx⟩,
+  simp only [set.realize_emptySet, f.relMap_mem_iff]
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, f.eq_empty_of_forall_notMem hf hx⟩,
     fun ⟨x, hx⟩ ↦ ⟨x, fun y ↦ hx ▸ notMem_empty _⟩⟩
 
 /-- A structure embedded into the universe of sets with transitive range satisfies the Axiom of
@@ -225,19 +231,19 @@ Infinity exactly when an inductive set lies in the image: a set containing the e
 each of its elements `y`, the successor `insert y y`. The empty set and the successors that the
 axiom asks for inside the structure have images that are the true ones, since all their elements
 lie in the image. -/
-theorem realize_infinity_iff_of_embedding (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
+theorem realize_infinity_iff (hf : ∀ (x : A) (y : ZFSet.{u}), y ∈ f x →
     y ∈ Set.range f) :
     A ⊨ set.infinity ↔ ∃ I ∈ Set.range f, ∅ ∈ I ∧ ∀ y ∈ I, insert y y ∈ I := by
-  simp only [set.realize_infinity, relMap_mem_iff_of_embedding f]
+  simp only [set.realize_infinity, f.relMap_mem_iff]
   have hsucc (b c : A) : f c ∈ insert (f b) (f b) ↔ f c ∈ f b ∨ c = b := by
     rw [mem_insert_iff, f.injective.eq_iff, or_comm]
   constructor
   · rintro ⟨I, ⟨e, he, he'⟩, hI⟩
-    refine ⟨f I, ⟨I, rfl⟩, eq_empty_of_embedding f hf he' ▸ he, fun y hy ↦ ?_⟩
+    refine ⟨f I, ⟨I, rfl⟩, f.eq_empty_of_forall_notMem hf he' ▸ he, fun y hy ↦ ?_⟩
     obtain ⟨b, rfl⟩ := hf I y hy
     obtain ⟨s, hs, hs'⟩ := hI b hy
     convert hs
-    refine ((coe_eq_iff_forall_mem_of_embedding f hf s fun z hz ↦ ?_).2 fun c ↦ ?_).symm
+    refine ((f.coe_eq_iff_forall_mem hf s fun z hz ↦ ?_).2 fun c ↦ ?_).symm
     · obtain rfl | hz := mem_insert_iff.1 hz
       exacts [⟨b, rfl⟩, hf b z hz]
     · rw [hs' c, hsucc]
@@ -247,12 +253,14 @@ theorem realize_infinity_iff_of_embedding (hf : ∀ (x : A) (y : ZFSet.{u}), y �
     obtain ⟨s, hs⟩ := hf I _ (hI _ hy)
     exact ⟨s, hs ▸ hI _ hy, fun z ↦ hs ▸ hsucc y z⟩
 
-end Embedding
+end FirstOrder.Language.Embedding
+
+namespace ZFSet
 
 /-- Every set satisfies Foundation, since membership is well-founded. -/
 @[simp high]
 theorem realize_foundation_coe (M : ZFSet.{u}) : M ⊨ set.foundation :=
-  realize_foundation_of_embedding M.subtypeEmbedding
+  M.subtypeEmbedding.realize_foundation
 
 /-- A transitive set has transitive range in the universe of sets: every member of one of its
 elements belongs to it. -/
@@ -265,7 +273,7 @@ it has the same elements of `M` as `y`: all elements of `s` lie in `M`. -/
 theorem IsTransitive.coe_eq_iff_forall_mem {M : ZFSet.{u}} (hM : M.IsTransitive) (s : M)
     {y : ZFSet.{u}} (hy : y ⊆ M) :
     (s : ZFSet.{u}) = y ↔ ∀ t : M, (t : ZFSet.{u}) ∈ (s : ZFSet.{u}) ↔ ↑t ∈ y :=
-  coe_eq_iff_forall_mem_of_embedding M.subtypeEmbedding hM.mem_range_subtypeEmbedding s
+  M.subtypeEmbedding.coe_eq_iff_forall_mem hM.mem_range_subtypeEmbedding s
     fun z hz ↦ ⟨⟨z, hy hz⟩, rfl⟩
 
 /-- In a transitive set `M`, a quantifier over the elements of `M` that belong to an element `X`
@@ -292,14 +300,14 @@ have the same elements, all of which belong to it. -/
 @[simp high]
 theorem IsTransitive.realize_extensionality {M : ZFSet.{u}} (hM : M.IsTransitive) :
     M ⊨ set.extensionality :=
-  realize_extensionality_of_embedding M.subtypeEmbedding hM.mem_range_subtypeEmbedding
+  M.subtypeEmbedding.realize_extensionality hM.mem_range_subtypeEmbedding
 
 /-- A transitive set satisfies the Empty Set Axiom exactly when the empty set belongs to it: an
 element of a transitive set with no elements in it has no elements at all. -/
 @[simp high]
 theorem IsTransitive.realize_emptySet_iff {M : ZFSet.{u}} (hM : M.IsTransitive) :
     M ⊨ set.emptySet ↔ ∅ ∈ M := by
-  simp [realize_emptySet_iff_of_embedding M.subtypeEmbedding hM.mem_range_subtypeEmbedding]
+  simp [M.subtypeEmbedding.realize_emptySet_iff hM.mem_range_subtypeEmbedding]
 
 /-- A transitive set satisfies the Axiom of Infinity exactly when one of its elements is an
 inductive set, containing the empty set and, with each of its elements `y`, the successor
@@ -307,7 +315,7 @@ inductive set, containing the empty set and, with each of its elements `y`, the 
 @[simp high]
 theorem IsTransitive.realize_infinity_iff {M : ZFSet.{u}} (hM : M.IsTransitive) :
     M ⊨ set.infinity ↔ ∃ I ∈ M, ∅ ∈ I ∧ ∀ y ∈ I, insert y y ∈ I := by
-  simp [realize_infinity_iff_of_embedding M.subtypeEmbedding hM.mem_range_subtypeEmbedding]
+  simp [M.subtypeEmbedding.realize_infinity_iff hM.mem_range_subtypeEmbedding]
 
 /-- A transitive set `M` satisfying the Separation instance for a formula `φ` is closed under
 separation by `φ`: for values `v` of the parameters in `M` and each element `z` of `M`, the

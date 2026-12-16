@@ -149,7 +149,7 @@ theorem SubnameClosed.mem_range_subtype_extension (hN : SubnameClosed N) (x : ex
 it is transitive. -/
 theorem SubnameClosed.realize_extensionality_extension (hN : SubnameClosed N) :
     extension N G ⊨ set.extensionality :=
-  ZFSet.realize_extensionality_of_embedding _ hN.mem_range_subtype_extension
+  Embedding.realize_extensionality _ hN.mem_range_subtype_extension
 
 end Extension
 
