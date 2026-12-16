@@ -75,19 +75,21 @@ theorem hasLaw_card_filter_mem_pi
   exact (iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).hasLaw_card_filter_mem
     (fun i ↦ (measurePreserving_eval μ i).hasLaw) hs
 
-/-- **The count of independent observations in a set of probability `1/2` is binomial**: if
-the laws `P i` give the measurable set `s` probability `1/2`, then the product law gives
-`k ≤ #{i | x i ∈ s}` probability `∑_{k ≤ j ≤ n} C(n, j) / 2ⁿ`, with `n` the number of
-observations. -/
-theorem measure_card_filter_mem_ge {ι α : Type*} [Fintype ι] [MeasurableSpace α]
-    (P : ι → Measure α) [∀ i, IsProbabilityMeasure (P i)] {s : Set α} [DecidablePred (· ∈ s)]
-    (hs : MeasurableSet s) (hP : ∀ i, P i s = 1 / 2) (k : ℕ) :
-    (Measure.pi P) {x | k ≤ (Finset.univ.filter fun i ↦ x i ∈ s).card} =
+/-- **The count of independent events of probability `1/2` is binomial**: if each law `P i` gives
+its measurable set `s i` probability `1/2`, then the product law gives `k ≤ #{i | x i ∈ s i}`
+probability `∑_{k ≤ j ≤ n} C(n, j) / 2ⁿ`, with `n` the number of coordinates. The coordinate
+spaces, laws, and sets may all vary with the index. -/
+theorem measure_card_filter_mem_ge
+    {ι : Type*} {α : ι → Type*} [Fintype ι] [∀ i, MeasurableSpace (α i)]
+    (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)]
+    {s : ∀ i, Set (α i)} [∀ i, DecidablePred (· ∈ s i)]
+    (hs : ∀ i, MeasurableSet (s i)) (hP : ∀ i, P i (s i) = 1 / 2) (k : ℕ) :
+    (Measure.pi P) {x | k ≤ (Finset.univ.filter fun i ↦ x i ∈ s i).card} =
       ∑ j ∈ Finset.Icc k (Fintype.card ι),
         ((Fintype.card ι).choose j : ℝ≥0∞) / 2 ^ Fintype.card ι := by
   set N := Fintype.card ι
-  have hlaw := hasLaw_card_filter_mem_pi P (s := fun _ ↦ s) fun _ ↦ hs
-  have hp : (fun i ↦ (⟨(P i).real s, by simp⟩ : unitInterval)) =
+  have hlaw := hasLaw_card_filter_mem_pi P hs
+  have hp : (fun i ↦ (⟨(P i).real (s i), by simp⟩ : unitInterval)) =
       fun _ ↦ unitInterval.half := by
     funext i
     ext

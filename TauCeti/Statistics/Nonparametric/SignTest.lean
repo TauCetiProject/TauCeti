@@ -12,9 +12,9 @@ import TauCeti.Probability.Distributions.PoissonBinomial.Count
 /-!
 # The sign test
 
-For independent observations `X i` whose laws `P i` give a set `s` probability `1/2`, the
-number of observations in `s` has the binomial law `Bin(n, 1/2)`
-(`TauCeti.Probability.measure_card_filter_mem_ge`). With `s = (θ₀, ∞)` this is the
+For independent observations `X i` whose laws `P i` give prescribed sets `s i` probability `1/2`,
+the number of indices with `X i ∈ s i` has the binomial law `Bin(n, 1/2)`
+(`TauCeti.Probability.measure_card_filter_mem_ge`). With `s i = (θ₀, ∞)` for every `i` this is the
 null law of the sign statistic `#{i | θ₀ < X i}` under the hypothesis `P i (θ₀, ∞) = 1/2` for
 every `i`: the test that rejects when the count is at least `k` has size `P(Bin(n, 1/2) ≥ k)`
 under every such family of laws, which need not be identical or symmetric. For a law with no
@@ -44,6 +44,6 @@ theorem measure_card_gt_ge {n : ℕ} (P : Fin n → Measure ℝ) [∀ i, IsProba
     (θ₀ : ℝ) (hP : ∀ i, P i (Ioi θ₀) = 1 / 2) (k : ℕ) :
     (Measure.pi P) {x | k ≤ (Finset.univ.filter fun i ↦ θ₀ < x i).card} =
       ∑ j ∈ Finset.Icc k n, (n.choose j : ℝ≥0∞) / 2 ^ n := by
-  simpa using Probability.measure_card_filter_mem_ge P measurableSet_Ioi hP k
+  simpa using Probability.measure_card_filter_mem_ge P (fun _ ↦ measurableSet_Ioi) hP k
 
 end TauCeti
