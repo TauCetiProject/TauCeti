@@ -46,6 +46,18 @@ public section
 
 open Filter Topology
 
+open RCLike Set in
+/-- A continuous linear functional attains its real-part supremum on any nonempty weakly
+compact set, without completeness or convexity. -/
+theorem StrongDual.exists_isMaxOn_re_of_isCompact_toWeakSpace
+    {𝕜 E : Type*} [RCLike 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
+    (f : StrongDual 𝕜 E) {A : Set E} (hne : A.Nonempty) (hA : IsCompact (toWeakSpace 𝕜 E '' A)) :
+    ∃ a ∈ A, IsMaxOn (fun b ↦ re (f b)) A a := by
+  have hcont : Continuous fun z : WeakSpace 𝕜 E ↦ re (f ((toWeakSpace 𝕜 E).symm z)) :=
+    continuous_re.comp (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) f)
+  obtain ⟨_, ⟨a, ha, rfl⟩, hmax⟩ := hA.exists_isMaxOn (hne.image _) hcont.continuousOn
+  exact ⟨a, ha, fun b hb ↦ by simpa using hmax (mem_image_of_mem _ hb)⟩
+
 namespace TauCeti
 
 variable {𝕜 E : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
