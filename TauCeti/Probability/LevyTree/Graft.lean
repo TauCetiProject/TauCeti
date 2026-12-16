@@ -427,14 +427,14 @@ theorem IsExcursionInterval.setOf_excursionAbove_pos_eq_Ioo {k : ℝ≥0 → ℝ
     have hv_lt : v < (b : ℝ) - (a : ℝ) := by
       by_contra hge
       have hmin : min (a + v.toNNReal) b = b := min_eq_right <|
-        (NNReal.le_add_toNNReal_iff hv0).mpr (by linarith)
+        (Real.le_add_toNNReal_iff hv0).mpr (by linarith)
       rw [hmin, h.apply_right hk] at hgt
       exact lt_irrefl _ hgt
     exact ⟨hv_pos, hv_lt⟩
   · rintro ⟨hv0, hvlt⟩
     refine ⟨le_of_lt hv0, ?_⟩
     have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv0)
-    have havb : a + v.toNNReal < b := (NNReal.add_toNNReal_lt_iff hv0.le).mpr (by linarith)
+    have havb : a + v.toNNReal < b := (Real.add_toNNReal_lt_iff hv0.le).mpr (by linarith)
     rw [min_eq_left (le_of_lt havb), ← h.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
     exact h.runMin_lt _ hav havb
 
@@ -506,9 +506,9 @@ theorem lintegral_graftPointMeasure_excursion {k : ℝ≥0 → ℝ} (hk : Contin
     refine lintegral_congr fun v ↦ ?_
     by_cases hv : v ∈ Ioo (0 : ℝ) ((b : ℝ) - (a : ℝ))
     · have hmem : (a : ℝ) + v ∈ Ioo (a : ℝ) (b : ℝ) := ⟨by linarith [hv.1], by linarith [hv.2]⟩
-      have hnn : ((a : ℝ) + v).toNNReal = a + v.toNNReal := NNReal.toNNReal_coe_add a hv.1.le
+      have hnn : ((a : ℝ) + v).toNNReal = a + v.toNNReal := Real.toNNReal_coe_add a hv.1.le
       have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv.1)
-      have havb : a + v.toNNReal < b := (NNReal.add_toNNReal_lt_iff hv.1.le).mpr hmem.2
+      have havb : a + v.toNNReal < b := (Real.add_toNNReal_lt_iff hv.1.le).mpr hmem.2
       simp only [indicator_of_mem hv, indicator_of_mem hmem,
         excursionAbove_apply_of_continuous hk, min_eq_left (le_of_lt havb), hnn,
         hi.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
@@ -612,7 +612,7 @@ theorem lintegral_graftPointMeasure_future {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0
       rw [NNReal.coe_sub hsζ]
       exact ⟨by linarith, by linarith⟩
   by_cases hr : r ∈ S₁
-  · have hadd : ((s : ℝ) + r).toNNReal = s + r.toNNReal := NNReal.toNNReal_coe_add s hr.1.1.le
+  · have hadd : ((s : ℝ) + r).toNNReal = s + r.toNNReal := Real.toNNReal_coe_add s hr.1.1.le
     have hmem : (s : ℝ) + r ∈ S₂ := by
       refine ⟨hIoo.mp hr.1, ?_⟩
       rw [hadd, branchHeight_eq_runMin_add g le_self_add, add_tsub_cancel_left]
@@ -622,7 +622,7 @@ theorem lintegral_graftPointMeasure_future {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0
   · have hnot : (s : ℝ) + r ∉ S₂ := by
       rintro ⟨h2, hlt⟩
       have h1 := hIoo.mpr h2
-      rw [NNReal.toNNReal_coe_add s h1.1.le, branchHeight_eq_runMin_add g le_self_add,
+      rw [Real.toNNReal_coe_add s h1.1.le, branchHeight_eq_runMin_add g le_self_add,
         add_tsub_cancel_left] at hlt
       exact hr ⟨h1, hlt⟩
     rw [indicator_of_notMem hr, indicator_of_notMem hnot]
