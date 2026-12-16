@@ -21,7 +21,8 @@ argument on either side are projective when `H` is finite-dimensional, which is 
 
 * Since `M ⊗ -` preserves monomorphisms, its right adjoint `Hom_k(M, -)` preserves injective
   objects, so `Hom_k(M, I)` is injective whenever `I` is
-  (`TauCeti.HopfModuleCat.injective_ihom_obj_right`). This needs no finiteness.
+  (`TauCeti.HopfModuleCat.injective_ihom_obj_right`, in
+  `TauCeti.Algebra.Category.HopfModuleCat.Closed`). This needs no finiteness.
 * For finite-dimensional `H`, the module `P ⊗ X` is projective, hence injective, for every
   projective `P`, so `P ◁ f` is a split monomorphism for every monomorphism `f`. Through the
   adjunction this makes `Hom_k(P, M)` injective for every `M`
@@ -39,7 +40,6 @@ pass to the stable module category, as the tensor product does through
 
 ## Main declarations
 
-* `TauCeti.HopfModuleCat.injective_ihom_obj_right`: `Hom_k(M, I)` is injective for injective `I`.
 * `TauCeti.HopfModuleCat.injective_ihom_obj_left`: for finite-dimensional `H`, `Hom_k(P, M)` is
   injective for projective `P`.
 * `TauCeti.HopfModuleCat.projective_ihom_obj_right`,
@@ -63,14 +63,7 @@ namespace TauCeti.HopfModuleCat
 universe u v
 
 variable {k : Type u} [Field k] {H : Type v} [Ring H] [HopfAlgebra k H]
-  {hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H)}
-
-/-- The internal Hom `Hom_k(M, I)` into an injective module `I` is injective. -/
-instance injective_ihom_obj_right (M I : HopfModuleCat k H) [Injective I] :
-    Injective ((ihom hS M).obj I) :=
-  (ihomAdjunction hS M).map_injective I ‹_›
-
-variable [FiniteDimensional k H]
+  {hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H)} [FiniteDimensional k H]
 
 /-- Over a finite-dimensional Hopf algebra, the internal Hom `Hom_k(P, M)` out of a projective
 module `P` is injective. -/
