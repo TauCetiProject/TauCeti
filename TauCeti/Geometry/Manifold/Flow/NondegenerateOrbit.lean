@@ -33,9 +33,10 @@ whose unknown and target both have the dimension of the section. Nondegeneracy s
 `v p` and maps into `ker dg_p`, so `DP_p - 1` is injective on all of `T_pM` as soon as its
 restriction to `ker dg_p` is.
 
+The fixed-point criterion works for arbitrary level functions, even in the constant-time case.
 Nondegenerate fixed points are isolated, so `p` is the only fixed point of `P` near `p`
-(`TauCeti.eventually_eq_of_isFixedPt_flowTransition`). Flowing a nearby closed orbit for a short
-time into the section, this becomes the statement that nondegenerate closed orbits are isolated
+(`TauCeti.eventually_eq_of_isFixedPt_flowTransition`). For a transverse section, flowing a nearby
+closed orbit into the section shows that nondegenerate closed orbits are isolated
 together with their periods (`TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd`): if `z` is
 close to `p`, `t` is close to `T₀` and `Φ_t(z) = z`, then `t = T₀` and `z` lies on the trajectory
 of `p`. The same holds near `k T₀` when the `k`-th power of the linearized return map has no
@@ -125,18 +126,18 @@ section Local
 
 variable (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
   (hgv : mvfderiv I g p (v p) ≠ 0)
-include hP hp hg hgv
+include hP hp
 
-/-- **Nondegenerate return branches.** If `p` returns to itself at time `T₀`, the return branch
-of a transverse section through `p` has a nondegenerate fixed point at `p` exactly when `1` is not
-an eigenvalue of the linearized return map. -/
+/-- **Nondegenerate return branches.** If `p` returns to itself at time `T₀`, the transition for
+any level function has a nondegenerate fixed point at `p` exactly when `1` is not an eigenvalue
+of its derivative. -/
 theorem isNondegenerateFixedPt_flowTransition_iff :
     IsNondegenerateFixedPt I (flowTransition v g T₀ p) p ↔
       ¬(returnDerivative v g T₀ p).HasEigenvalue 1 := by
   have hfix : IsFixedPt (flowTransition v g T₀ p) p := by
     rw [IsFixedPt, flowTransition_self, hp]
   have hdiff : MDifferentiableAt I I (flowTransition v g T₀ p) p :=
-    mdifferentiableAt_flowTransition hv hP (by rwa [hp]) (by rwa [hp])
+    mdifferentiableAt_flowTransition hv hP
   rw [isNondegenerateFixedPt_iff]
   constructor
   · rintro ⟨-, -, h⟩ h1
@@ -154,12 +155,14 @@ of the linearized return map, then `p` is the only fixed point of the return bra
 theorem eventually_eq_of_isFixedPt_flowTransition
     (hnd : ¬(returnDerivative v g T₀ p).HasEigenvalue 1) :
     ∀ᶠ y in 𝓝 p, IsFixedPt (flowTransition v g T₀ p) y → y = p := by
-  have h := ((isNondegenerateFixedPt_flowTransition_iff hv hP hp hg hgv).2
+  have h := ((isNondegenerateFixedPt_flowTransition_iff (g := g) hv hP hp).2
     hnd).eventually_not_isFixedPt
   rw [eventually_nhdsWithin_iff] at h
   filter_upwards [h] with y hy hfix
   by_contra hne
   exact hy (mem_compl_singleton_iff.2 hne) hfix
+
+include hg hgv
 
 /-- **Nondegenerate closed orbits are isolated.** Let `p` return to itself at time `T₀`, and
 suppose that for a transverse section through `p` the linearized return map has no eigenvalue `1`.
@@ -179,14 +182,14 @@ theorem eventually_fst_eq_and_exists_flowOf_eq_snd
   -- `{g = g p}`; it fixes `p`.
   set π := flowTransition v g 0 p
   have hπ : Tendsto π (𝓝 p) (𝓝 p) := by
-    have h := (continuousAt_flowTransition hv h0 hg0 hgv0).tendsto
+    have h := (continuousAt_flowTransition (g := g) hv h0).tendsto
     rwa [flowTransition_self, hp0] at h
   have hsnd : Tendsto Prod.snd (𝓝 (T₀, p)) (𝓝 p) := continuousAt_snd.tendsto
   have hlift : Tendsto (fun x : ℝ × M ↦ (x.1, π x.2)) (𝓝 (T₀, p)) (𝓝 (T₀, p)) :=
     continuousAt_fst.tendsto.prodMk_nhds (hπ.comp hsnd)
   filter_upwards [hsnd.eventually (eventually_flowHittingTime hv h0 hg0 hgv0),
     hlift.eventually (eventually_eq_flowHittingTime_iff hv hP hgP hgvP),
-    (hπ.comp hsnd).eventually (eventually_eq_of_isFixedPt_flowTransition hv hP hp hg hgv hnd)]
+    (hπ.comp hsnd).eventually (eventually_eq_of_isFixedPt_flowTransition hv hP hp hnd)]
     with ⟨t, z⟩ ⟨hτ, hτg⟩ hiff hfix hx hper
   dsimp only [comp_apply] at hτ hτg hiff hfix hx hper ⊢
   -- The point `π z` of the section returns to itself at time `t`, so `t` is its hitting time of
@@ -213,7 +216,7 @@ theorem eventually_fst_eq_natCast_mul_and_exists_flowOf_eq_snd {k : ℕ} (hk : k
     ∀ᶠ x in 𝓝 ((k : ℝ) * T₀, p), x ∈ flowDomain v → flowOf v x.1 x.2 = x.2 →
       x.1 = k * T₀ ∧ ∃ s, (s, p) ∈ flowDomain v ∧ flowOf v s p = x.2 := by
   obtain ⟨hkP, hkp⟩ := flowOf_natCast_mul_of_flowOf_eq hv hP hp k
-  rw [← returnDerivative_natCast_mul hv hP hp hg hgv hk] at hnd
+  rw [← returnDerivative_natCast_mul hv hP hp hk] at hnd
   exact eventually_fst_eq_and_exists_flowOf_eq_snd hv hkP hkp hg hgv hnd
 
 end Local

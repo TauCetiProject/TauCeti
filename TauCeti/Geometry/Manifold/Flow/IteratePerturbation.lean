@@ -137,7 +137,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
   refine ⟨g', hg', hg'v, ?_⟩
   rw [← hasEigenvalue_returnDerivative_iff hV (hdom s) rfl (hdom t) hpt hg hgV hg' hg'v]
   obtain ⟨k, hk, rfl⟩ := exists_natCast_mul_eq_of_flowOf_eq hV hT hP hp hmin ht.1 hpt
-  rw [returnDerivative_natCast_mul hV hP hp hg hgV hk, ← hret]
+  rw [returnDerivative_natCast_mul hV hP hp hk, ← hret]
   exact hpow k hk
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in

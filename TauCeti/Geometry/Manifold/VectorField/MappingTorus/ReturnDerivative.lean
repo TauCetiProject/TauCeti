@@ -113,13 +113,13 @@ theorem flowOf_timeVectorField_mk_of_isPeriodicPt {d : ℕ} {x : M} (hx : IsPeri
 variable [FiniteDimensional ℝ E] {d : ℕ} {x : M} {t : ℝ} {g : SmoothMappingTorus φ → ℝ}
 
 /-- **The return map of a closed suspension orbit is the monodromy.** Let `x` be a periodic point
-of `φ` of period `d`, and let `g` be a `C¹` function near `p = [t, x]` with `dg_p(T) ≠ 0`, so that
-its level through `p` is a local section transverse to the suspension vector field `T`. Then the
-normal return derivative of this section at time `d` is conjugate to `dφ^d_x`, by an isomorphism
-`e` from `T_x M` onto the tangent space `ker dg_p` of the section which sends `u` to the projection
+of `φ` of period `d`, and let `g` satisfy `dg_p(T) ≠ 0` at `p = [t, x]`. If the return derivative
+takes values in `ker dg_p`, as for a transverse `C¹` section, the normal return derivative
+at time `d` is conjugate to `dφ^d_x` by an isomorphism `e` from `T_x M` onto `ker dg_p`
+which sends `u` to the projection
 of the fibre vector `d[t, ·]_x u` along `T`. -/
 theorem exists_linearEquiv_normalReturnDerivative_timeVectorField
-    (hx : IsPeriodicPt φ d x) (hg : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 1 g (mk φ t x))
+    (hx : IsPeriodicPt φ d x)
     (hgT : mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) (timeVectorField φ (mk φ t x)) ≠ 0)
     {h : LinearMap.range (returnDerivative (timeVectorField φ) g d (mk φ t x)) ≤
       LinearMap.ker (mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) :
@@ -145,7 +145,7 @@ theorem exists_linearEquiv_normalReturnDerivative_timeVectorField
   let D : Module.End ℝ (TangentSpace I x) := (mfderiv I I (⇑φ)^[d] x).toLinearMap
   have hflow : flowOf (timeVectorField φ) d = flow φ d := funext (flowOf_timeVectorField φ d)
   have hconj := equivOfIsCompl_conj_normalReturnDerivative (contMDiff_timeVectorField φ)
-    (mem_flowDomain_timeVectorField φ d p) (flowOf_timeVectorField_mk_of_isPeriodicPt φ hx t) hg
+    (mem_flowDomain_timeVectorField φ d p) (flowOf_timeVectorField_mk_of_isPeriodicPt φ hx t)
     hgT (h := h) hξ (R := ι'.conj D) (by
       intro w
       obtain ⟨u, rfl⟩ := ι'.surjective w
@@ -168,14 +168,14 @@ monodromy: for a periodic point `x` of `φ` of period `d` and a section through 
 to `T`, the normal return derivative at time `d` has the eigenvalue `μ` exactly when `dφ^d_x` does,
 that is, when `dφ^d_x u = μ • u` for some nonzero `u`. -/
 theorem hasEigenvalue_normalReturnDerivative_timeVectorField_iff
-    (hx : IsPeriodicPt φ d x) (hg : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 1 g (mk φ t x))
+    (hx : IsPeriodicPt φ d x)
     (hgT : mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) (timeVectorField φ (mk φ t x)) ≠ 0)
     {h : LinearMap.range (returnDerivative (timeVectorField φ) g d (mk φ t x)) ≤
       LinearMap.ker (mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) :
         TangentSpace (𝓘(ℝ).prod I) (mk φ t x) →ₗ[ℝ] ℝ)} (μ : ℝ) :
     (normalReturnDerivative (timeVectorField φ) g d (mk φ t x) h).HasEigenvalue μ ↔
       ∃ u : TangentSpace I x, u ≠ 0 ∧ mfderiv I I (⇑φ)^[d] x u = μ • u := by
-  obtain ⟨e, -, he⟩ := exists_linearEquiv_normalReturnDerivative_timeVectorField φ hx hg hgT
+  obtain ⟨e, -, he⟩ := exists_linearEquiv_normalReturnDerivative_timeVectorField φ hx hgT
     (h := h)
   let D : Module.End ℝ (TangentSpace I x) := (mfderiv I I (⇑φ)^[d] x).toLinearMap
   have hμ : D.HasEigenvalue μ ↔
@@ -194,7 +194,7 @@ theorem hasEigenvalue_normalReturnDerivative_timeVectorField_iff
 period `d` and a section through `[t, x]` transverse to `T`, the normal return derivative at time
 `d` has no eigenvalue `1` exactly when `x` is a nondegenerate fixed point of `φ^d`. -/
 theorem not_hasEigenvalue_one_normalReturnDerivative_timeVectorField_iff
-    (hx : IsPeriodicPt φ d x) (hg : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 1 g (mk φ t x))
+    (hx : IsPeriodicPt φ d x)
     (hgT : mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) (timeVectorField φ (mk φ t x)) ≠ 0)
     {h : LinearMap.range (returnDerivative (timeVectorField φ) g d (mk φ t x)) ≤
       LinearMap.ker (mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) :
@@ -203,7 +203,7 @@ theorem not_hasEigenvalue_one_normalReturnDerivative_timeVectorField_iff
       IsNondegenerateFixedPt I (⇑φ)^[d] x := by
   have hdiff : MDifferentiableAt I I (⇑φ)^[d] x :=
     (φ.contMDiff.iterate d x).mdifferentiableAt (by simp)
-  rw [hasEigenvalue_normalReturnDerivative_timeVectorField_iff φ hx hg hgT]
+  rw [hasEigenvalue_normalReturnDerivative_timeVectorField_iff φ hx hgT]
   refine ⟨fun H ↦ isNondegenerateFixedPt_iff.2
       ⟨hx, hdiff, fun u hu ↦ by_contra fun hu0 ↦ H ⟨u, hu0, by rwa [one_smul]⟩⟩,
     fun hnd ⟨u, hu0, hu⟩ ↦ hu0 ((isNondegenerateFixedPt_iff.1 hnd).2.2 u (by rwa [one_smul] at hu))⟩

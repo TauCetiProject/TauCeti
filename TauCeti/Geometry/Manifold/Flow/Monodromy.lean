@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Charpoly.Quotient
 # The normal return derivative and the monodromy of a periodic orbit
 
 Let `v` be a `C¹` vector field on a boundaryless finite-dimensional manifold, and let `p` return to
-itself at time `T₀`. A function `g` with `dg_p (v p) ≠ 0` cuts out a local section through `p`
+itself at time `T₀`. A `C¹` function `g` with `dg_p (v p) ≠ 0` cuts out a local section through `p`
 transverse to `v`, with tangent space `ker dg_p`. The linearized return map
 `DP_p = TauCeti.returnDerivative v g T₀ p` maps `T_p M` into `ker dg_p` and kills `v p`, and its
 restriction to `ker dg_p` is the normal return derivative
@@ -25,7 +25,9 @@ section. Counted with algebraic multiplicity, the eigenvalues of `N` are the Flo
 of the orbit with one copy of the trivial multiplier `1` removed; so `N` itself has eigenvalue `1`
 exactly when `1` is a multiple Floquet multiplier. `TauCeti.Geometry.Manifold.Flow.ReturnDerivative`
 shows that the spectrum of `N` and of its powers depends neither on the section nor on the base
-point; this file relates `N` to `DP_p` and to the monodromy of the orbit.
+point. This file relates `N` to `DP_p` and to the monodromy of the orbit. The conjugacy
+formulas need only `dg_p (v p) ≠ 0` and the range inclusion defining `N`, once the field and
+the closed return are fixed.
 
 The main results are:
 
@@ -156,7 +158,7 @@ section Return
 variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
   (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
   (hgv : mvfderiv I g p (v p) ≠ 0)
-include hv hP hp hg hgv
+include hv hP hp hgv
 
 /-- **Quotient-monodromy conjugacy to the normal return derivative.** For any local section
 `{g = g p}` transverse to `v` at a periodic point `p`, identifying `T_p M ⧸ (ℝ ∙ v p)` with
@@ -175,7 +177,7 @@ theorem quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivativ
   suffices ((ℝ ∙ v p).quotientEquivOfIsCompl _ (isCompl_ker_mvfderiv_span_singleton hgv).symm).conj
       ((ℝ ∙ v p).mapQ (ℝ ∙ v p) Mo hL) = normalReturnDerivative v g T₀ p h from this
   ext w
-  have hform := mfderiv_flowTransition_apply hv hP (by rwa [hp]) (by rwa [hp]) w
+  have hform := mfderiv_flowTransition_apply (g := g) hv hP w
   rw [congrArg v hp] at hform
   simp only [LinearEquiv.conj_apply_apply, Submodule.quotientEquivOfIsCompl_symm_apply,
     Submodule.mapQ_apply, Submodule.quotientEquivOfIsCompl_apply_mk]
@@ -205,7 +207,7 @@ theorem equivOfIsCompl_conj_normalReturnDerivative
         (normalReturnDerivative v g T₀ p h) = R := by
   have hL := span_singleton_le_comap_mfderiv_flowOf hv hP hp
   rw [Submodule.equivOfIsCompl_def, ← LinearEquiv.conj_trans, LinearEquiv.trans_apply,
-    ← quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivative hv hP hp hg hgv
+    ← quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivative hv hP hp hgv
       (hL := hL),
     LinearEquiv.conj_symm_conj, Submodule.quotientEquivOfIsCompl_conj_mapQ hξ hL hR]
 
@@ -221,7 +223,7 @@ theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul
   have hv0 : v p ≠ 0 := fun h0 ↦ hgv (by rw [h0, map_zero])
   have hL := span_singleton_le_comap_mfderiv_flowOf hv hP hp
   rw [charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ hv hP hp hv0 (hL := hL),
-    ← quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivative hv hP hp hg hgv
+    ← quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivative hv hP hp hgv
       (hL := hL),
     LinearEquiv.charpoly_conj]
 
@@ -236,8 +238,10 @@ theorem hasEigenvalue_normalReturnDerivative_iff_hasEigenvalue_mfderiv_flowOf
       Module.End.HasEigenvalue (mfderiv I I (flowOf v T₀) p).toLinearMap μ := by
   refine (Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).trans
     (Iff.trans ?_ (Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).symm)
-  rw [charpoly_mfderiv_flowOf_eq_X_sub_one_mul hv hP hp hg hgv, IsRoot.def, IsRoot.def, eval_mul,
+  rw [charpoly_mfderiv_flowOf_eq_X_sub_one_mul hv hP hp hgv, IsRoot.def, IsRoot.def, eval_mul,
     eval_sub, eval_X, eval_one, mul_eq_zero, or_iff_right (sub_ne_zero.2 hμ)]
+
+include hg
 
 /-- **A transverse linearized closed-orbit equation is a nondegenerate return.** If `p` returns to
 itself at time `T₀` and every tangent vector `u` at `p` is `τ • v p + (DΦ_{T₀} ξ - ξ)` for some
@@ -277,7 +281,7 @@ theorem not_hasEigenvalue_returnDerivative_of_surjective
   intro h
   rw [← hasEigenvalue_normalReturnDerivative_iff
     (h := range_returnDerivative_le_ker hv hP hp hg hgv) one_ne_zero,
-    ← quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivative hv hP hp hg hgv
+    ← quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivative hv hP hp hgv
       (hL := hL), Module.End.hasEigenvalue_iff_isRoot_charpoly, LinearEquiv.charpoly_conj,
     ← Module.End.hasEigenvalue_iff_isRoot_charpoly] at h
   exact hQ h
@@ -311,11 +315,11 @@ theorem returnDerivative_eq_smul_of_mfderiv_flowOf_eq {w : (x : M) → TangentSp
   let Rv : E := returnDerivative v g T₀ p ξ
   have e₁ : Rw = α • V + B :=
     (returnDerivative_apply ξ).trans <|
-      (mfderiv_flowTransition_apply hw hPw (by rwa [hpw]) (by rwa [hpw]) ξ).trans <|
+      (mfderiv_flowTransition_apply (g := g) hw hPw ξ).trans <|
         congrArg₂ (fun a b : E ↦ α • a + b) ((congrArg w hpw).trans hwv) (hM ξ)
   have e₂ : Rv = β • V + A :=
     (returnDerivative_apply ξ).trans <|
-      (mfderiv_flowTransition_apply hv hP (by rwa [hp]) (by rwa [hp]) ξ).trans <|
+      (mfderiv_flowTransition_apply (g := g) hv hP ξ).trans <|
         congrArg (fun a : E ↦ β • a + A) (congrArg v hp)
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 (hD ξ)
   have e₃ : B = c • A + r • V := by
@@ -331,16 +335,12 @@ theorem returnDerivative_eq_smul_of_mfderiv_flowOf_eq {w : (x : M) → TangentSp
     rw [e₁, e₂, e₃]
     module
   -- Both lie in the tangent space `ker dg_p` of the section, which does not contain `v p`.
-  have hker : ∀ {u : (x : M) → TangentSpace I x}, CMDiff 1 (fun y ↦ (⟨y, u y⟩ :
-      TangentBundle I M)) → (T₀, p) ∈ flowDomain u → flowOf u T₀ p = p →
-      mvfderiv I g p (u p) ≠ 0 →
-      mvfderiv I g p (returnDerivative u g T₀ p ξ) = 0 := fun hu hPu hpu hgu ↦
-    LinearMap.mem_ker.1 (range_returnDerivative_le_ker hu hPu hpu hg hgu
-      (LinearMap.mem_range_self _ ξ))
   let L : E →L[ℝ] ℝ := mvfderiv I g p
   have hk : k * L V = 0 := by
-    have hRw : L Rw = 0 := hker hw hPw hpw hgw
-    have hRv : L Rv = 0 := hker hv hP hp hgv
+    have hRw : L Rw = 0 := LinearMap.mem_ker.1
+      (range_returnDerivative_le_ker hw hPw hpw hg hgw (LinearMap.mem_range_self _ ξ))
+    have hRv : L Rv = 0 := LinearMap.mem_ker.1
+      (range_returnDerivative_le_ker hv hP hp hg hgv (LinearMap.mem_range_self _ ξ))
     have h := congrArg L hdiff
     rw [map_sub, map_smul, hRw, hRv, smul_zero, sub_zero, map_smul, smul_eq_mul] at h
     exact h.symm
