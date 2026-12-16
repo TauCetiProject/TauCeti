@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Annulus.CupModule
 public import TauCeti.Geometry.Symplectic.Annulus.Gradient
 public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -69,6 +70,23 @@ boundary circles, moves the lower one by `-1/8` and the upper one by `+1/8`, and
   at once (`TauCeti.Examples.Annulus.stripGeneratingSource_shearChainGradientCurve_snd_lt_zero`,
   `TauCeti.Examples.Annulus.one_lt_stripGeneratingSource_shearChainGradientCurve_snd`): both
   boundary circles of the band belong to the exit set of the block.
+* **The opposite sign reverses the flow.** The generators `-S_k`, in the convention of
+  `TauCeti.CotangentBundle.generatingSource`, have the cyclic action `-W`
+  (`TauCeti.Examples.Annulus.cyclicAction_neg_shearChainGenerator`), so the negative gradient flow
+  of their descended action is the time reversal of the flow above
+  (`TauCeti.Examples.Annulus.isMIntegralCurve_shearChainGradientCurve_neg`). Along it the momentum
+  `y₀` of the block has velocity `(8/9)(d + 1/2)`, which is `1/3` on the face `y₀ = 0` and `-1/3`
+  on the face `y₀ = 1`: both point into the block
+  (`hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd_of_neg_of_eq_zero` and
+  `hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd_of_neg_of_eq_one`, in the
+  namespace `TauCeti.Examples.Annulus`).
+  Every reversed trajectory starting in the block has both momenta in `(0, 1)` at all positive
+  times, so the exit set of the block is empty
+  (`TauCeti.Examples.Annulus.stripGeneratingSource_shearChainGradientCurve_neg_snd_mem_Ioo`). The
+  pair `(B, ∅)` has no shifted cup module: for the closing block `B` of the chain, which has the
+  cohomology of the circle, cup product with any class of `H¹(B, ∅; Λ)` is not injective on
+  `H¹(ℝ / ℤ; Λ) ≅ Λ`, as `H²(B; Λ) = 0`
+  (`TauCeti.Examples.Annulus.not_injective_relativeCohomologyCup_empty_shearChain`).
 * **Two fixed points.** The two shears preserve area, twist with opposite signs and move the lower
   and upper boundary lines by `-1/8` and `1/8`, so the fixed-point count for chains of
   area-preserving twist maps,
@@ -592,5 +610,186 @@ example : ∃ z z' : ZMod 2 → ℝ × ℝ,
     (fun x ↦ by
       norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def]
       linarith)
+
+/-! ### The opposite sign of the generators reverses the flow -/
+
+/-- **The components of the negative gradient for the negated generators.** For the generators
+`-S_k`, in the convention `p = ∂₁ S` of `TauCeti.CotangentBundle.generatingSource`, the momentum
+`y_i` minus `Y_(i-1)` at the vertex `i` is `±(d + 1/2)/3`, with `d = q₁ - q₀`, the sign `+` at
+`i = 0` and `-` at `i = 1`: the opposite of the components for `S_k`. -/
+theorem stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_neg_shearChainGenerator
+    (q : ZMod 2 → ℝ) (i : ZMod 2) :
+    (stripGeneratingSource (fun z ↦ -shearChainGenerator i z) (q i, q (i + 1))).2 -
+        (stripGeneratingTarget (fun z ↦ -shearChainGenerator (i - 1) z) (q (i - 1), q i)).2 =
+      (if i = 0 then 1 else -1) * ((q 1 - q 0 + 1 / 2) / 3) := by
+  have h := stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator q i
+  have hneg (L : ℝ × ℝ →L[ℝ] ℝ) (v : ℝ × ℝ) : (-L) v = -L v := rfl
+  simp only [stripGeneratingSource_snd, stripGeneratingTarget_snd, fderiv_fun_neg, hneg] at h ⊢
+  split_ifs at h ⊢ <;> linarith
+
+/-- The negated generators are invariant under the diagonal translation
+`(x, X) ↦ (x + 1, X + 1)`. -/
+theorem periodic_neg_shearChainGenerator (k : ZMod 2) :
+    Function.Periodic (fun z ↦ -shearChainGenerator k z) (1, 1) := fun z ↦ by
+  simp only [periodic_shearChainGenerator k z]
+
+/-- **The negated generators negate the action.** With `d = q₁ - q₀`, the cyclic action of the
+generators `-S_k` is `-W(q) = (d + 1/2)² / 6 - 1/32`. -/
+theorem cyclicAction_neg_shearChainGenerator (q : ZMod 2 → ℝ) :
+    cyclicAction (fun i z ↦ -shearChainGenerator i z) q = (q 1 - q 0 + 1 / 2) ^ 2 / 6 - 1 / 32 := by
+  simp only [cyclicAction_apply, ZMod.sum_univ_two, zero_add, CharTwo.add_self_eq_zero,
+    shearChainGenerator_zero, shearChainGenerator_one]
+  ring
+
+/-- **The reversed trajectories.** The time reversal `t ↦ q(-t)` of the negative gradient
+trajectory `TauCeti.Examples.Annulus.shearChainGradientCurve` solves the negative gradient
+equation `dq_i/dt = y_i - Y_(i-1)` of the negated generators. -/
+theorem hasDerivAt_shearChainGradientCurve_neg (q : ZMod 2 → ℝ) (t : ℝ) :
+    HasDerivAt (fun t ↦ shearChainGradientCurve q (-t))
+      (fun i ↦ (stripGeneratingSource (fun z ↦ -shearChainGenerator i z)
+        (shearChainGradientCurve q (-t) i, shearChainGradientCurve q (-t) (i + 1))).2 -
+          (stripGeneratingTarget (fun z ↦ -shearChainGenerator (i - 1) z)
+            (shearChainGradientCurve q (-t) (i - 1), shearChainGradientCurve q (-t) i)).2) t := by
+  have h := (hasDerivAt_shearChainGradientCurve q (-t)).scomp t (hasDerivAt_neg t)
+  rw [show shearChainGradientCurve q ∘ Neg.neg = fun t ↦ shearChainGradientCurve q (-t) from
+    rfl] at h
+  convert h using 1
+  funext i
+  rw [stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_neg_shearChainGenerator,
+    Pi.smul_apply, stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator]
+  split_ifs <;> simp only [smul_eq_mul] <;> ring
+
+/-- **The negative gradient flow of the negated action.** The class of the reversed trajectory
+`t ↦ q(-t)` in the diagonal quotient is an integral curve of the negative gradient of the descended
+action of the generators `-S_k`, which is the gradient of the descended action of the `S_k`. -/
+theorem isMIntegralCurve_shearChainGradientCurve_neg (q : ZMod 2 → ℝ) :
+    letI := diagonalQuotientRiemannianBundle (ZMod 2)
+    IsMIntegralCurve
+      (fun t ↦ (shearChainGradientCurve q (-t) :
+        (ZMod 2 → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod 2 → ℝ)))
+      (fun y ↦ -mgradient 𝓘(ℝ, ZMod 2 → ℝ)
+        (quotientCyclicAction periodic_neg_shearChainGenerator) y) :=
+  isMIntegralCurve_mk_comp_neg_mgradient_quotientCyclicAction periodic_neg_shearChainGenerator
+    (fun _ i ↦ ((isStripGenerating_shearChainGenerator i).differentiableAt (mem_univ _)).neg)
+    (hasDerivAt_shearChainGradientCurve_neg q)
+
+/-- **The momentum of the negative twist along the reversed flow.** Along a solution of the
+negative gradient equation of the negated generators, the momentum `y₀ = -(4/3) d - 1/6` of the
+negative twist, the coordinate of the block, has velocity `(8/9)(d + 1/2)`. -/
+theorem hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd_of_neg
+    (hγ : HasDerivAt γ (fun i ↦ (stripGeneratingSource (fun z ↦ -shearChainGenerator i z)
+      (γ t i, γ t (i + 1))).2 -
+        (stripGeneratingTarget (fun z ↦ -shearChainGenerator (i - 1) z) (γ t (i - 1), γ t i)).2)
+      t) :
+    HasDerivAt (fun t ↦ (stripGeneratingSource (shearChainGenerator 0) (γ t 0, γ t 1)).2)
+      (8 / 9 * (γ t 1 - γ t 0 + 1 / 2)) t := by
+  have h := (hasDerivAt_pi.1 hγ 1).sub (hasDerivAt_pi.1 hγ 0)
+  rw [stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_neg_shearChainGenerator,
+    stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_neg_shearChainGenerator] at h
+  simp only [one_ne_zero, ite_false, ite_true] at h
+  simp only [stripGeneratingSource_shearChainGenerator_zero]
+  convert (h.const_mul (-(4 / 3))).sub_const (1 / 6) using 1
+  ring
+
+/-- **The reversed flow enters through the face `y₀ = 0`.** On the face `y₀ = 0` of the block,
+the momentum of the negative twist moves with velocity `1/3` along the negative gradient flow of
+the negated generators, into the block. -/
+theorem hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd_of_neg_of_eq_zero
+    (hγ : HasDerivAt γ (fun i ↦ (stripGeneratingSource (fun z ↦ -shearChainGenerator i z)
+      (γ t i, γ t (i + 1))).2 -
+        (stripGeneratingTarget (fun z ↦ -shearChainGenerator (i - 1) z) (γ t (i - 1), γ t i)).2)
+      t)
+    (h : (stripGeneratingSource (shearChainGenerator 0) (γ t 0, γ t 1)).2 = 0) :
+    HasDerivAt (fun t ↦ (stripGeneratingSource (shearChainGenerator 0) (γ t 0, γ t 1)).2)
+      (1 / 3) t := by
+  rw [stripGeneratingSource_shearChainGenerator_zero] at h
+  convert hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd_of_neg hγ using 1
+  simp only at h
+  linarith
+
+/-- **The reversed flow enters through the face `y₀ = 1`.** On the face `y₀ = 1` of the block,
+the momentum of the negative twist moves with velocity `-1/3` along the negative gradient flow of
+the negated generators, into the block. -/
+theorem hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd_of_neg_of_eq_one
+    (hγ : HasDerivAt γ (fun i ↦ (stripGeneratingSource (fun z ↦ -shearChainGenerator i z)
+      (γ t i, γ t (i + 1))).2 -
+        (stripGeneratingTarget (fun z ↦ -shearChainGenerator (i - 1) z) (γ t (i - 1), γ t i)).2)
+      t)
+    (h : (stripGeneratingSource (shearChainGenerator 0) (γ t 0, γ t 1)).2 = 1) :
+    HasDerivAt (fun t ↦ (stripGeneratingSource (shearChainGenerator 0) (γ t 0, γ t 1)).2)
+      (-(1 / 3)) t := by
+  rw [stripGeneratingSource_shearChainGenerator_zero] at h
+  convert hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd_of_neg hγ using 1
+  simp only at h
+  linarith
+
+/-- **The reversed flow has empty exit set.** The reversed trajectory through any configuration
+of the block, `0 ≤ y₀ ≤ 1`, has both momenta `y₀` and `y₁` in the open interval `(0, 1)` at all
+positive times: no point of the block leaves it, and the trajectories through its two faces enter
+its interior at once. Along the reversed flow `y₀(t) - 1/2 = (y₀(0) - 1/2) e^(-2t/3)`, and
+`y₁ = (3/4) y₀ + 1/8`. -/
+theorem stripGeneratingSource_shearChainGradientCurve_neg_snd_mem_Ioo {q : ZMod 2 → ℝ}
+    (hq : (stripGeneratingSource (shearChainGenerator 0) (q 0, q 1)).2 ∈ Icc (0 : ℝ) 1)
+    (ht : 0 < t) :
+    (stripGeneratingSource (shearChainGenerator 0)
+        (shearChainGradientCurve q (-t) 0, shearChainGradientCurve q (-t) 1)).2 ∈ Ioo (0 : ℝ) 1 ∧
+      (stripGeneratingSource (shearChainGenerator 1)
+        (shearChainGradientCurve q (-t) 1, shearChainGradientCurve q (-t) 0)).2 ∈
+          Ioo (0 : ℝ) 1 := by
+  have h := stripGeneratingSource_shearChainGradientCurve_snd q (-t)
+  have he : Real.exp (2 * -t / 3) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  have he₀ := Real.exp_pos (2 * -t / 3)
+  simp only [stripGeneratingSource_shearChainGenerator_zero,
+    stripGeneratingSource_shearChainGenerator_one, mem_Icc, mem_Ioo] at hq h ⊢
+  obtain ⟨hq₀, hq₁⟩ := hq
+  -- `|y₀(-t) - 1/2| = |y₀(0) - 1/2| e^(-2t/3) < 1/2`.
+  have hlt : |(-(4 / 3) * (shearChainGradientCurve q (-t) 1 - shearChainGradientCurve q (-t) 0) -
+      1 / 6) - 1 / 2| < 1 / 2 := by
+    rw [h, abs_mul, abs_of_pos he₀]
+    calc _ ≤ 1 / 2 * Real.exp (2 * -t / 3) := by
+            gcongr
+            rw [abs_le]
+            constructor <;> linarith
+      _ < 1 / 2 := by linarith
+  rw [abs_lt] at hlt
+  refine ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+
+/-- **The block of the reversed flow has no shifted cup module.** For the chain of two shears,
+with its one negative factor, the closing block `B` is a band around the circle of diagonal
+roots, and relative to the empty set, the exit set of the reversed flow, cup product with no class
+`u ∈ H¹(B, ∅; Λ)` is injective on `H¹(ℝ / ℤ; Λ) → H²(B, ∅; Λ)`, `v ↦ α^* v ⌣ u`, for nontrivial
+coefficients: `H²(B; Λ) = 0` while `H¹(ℝ / ℤ; Λ) ≅ Λ`. -/
+theorem not_injective_relativeCohomologyCup_empty_shearChain (R : Type*) [CommRing R]
+    {Λ : Type*} [Ring Λ] [Algebra R Λ] [Nontrivial Λ]
+    (u : AlexanderSpanier.relativeCohomology R Λ (∅ : Set (cubeLevelSet
+      (annulusClosingDefect (fun k : ℕ ↦ shearChain k) 2 {1})))
+      (Fintype.card {i : Fin 2 // (i : ℕ) ∉ ({1} : Set ℕ)})) :
+    ¬ Function.Injective fun v : AlexanderSpanier.cohomology R (AddCircle (1 : ℝ)) Λ 1 ↦
+      AlexanderSpanier.relativeCohomologyCup R Λ _ 1
+        (Fintype.card {i : Fin 2 // (i : ℕ) ∉ ({1} : Set ℕ)})
+        (1 + Fintype.card {i : Fin 2 // (i : ℕ) ∉ ({1} : Set ℕ)}) rfl
+        ((AlexanderSpanier.cohomologyMap R Λ (ContinuousMap.fst.comp
+          (cubeLevelSetProj (annulusClosingDefect (fun k : ℕ ↦ shearChain k) 2 {1}))) 1).hom v)
+        u := by
+  refine not_injective_relativeCohomologyCup_empty_annulusClosingBlock R
+    (fun k _ ↦ by rw [shearChain_eq_affineShear]; fun_prop)
+    (fun k _ x t _ ↦ by rw [shearChain_eq_affineShear]; ring)
+    (fun k _ t _ x y hxy ↦ by
+      rw [shearChain_eq_affineShear]
+      simpa using hxy)
+    (fun k hk hkP x t _ t' _ htt' ↦ by
+      interval_cases k
+      · simp at hkP
+      · simp only [Nat.cast_one, shearChain_one]
+        linarith)
+    (fun k hk hkP x t _ t' _ htt' ↦ by
+      interval_cases k
+      · simp only [Nat.cast_zero, shearChain_zero]
+        linarith
+      · simp at hkP)
+    (fun x ↦ by norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def])
+    (fun x ↦ by
+      norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def]
+      linarith) (by decide) u
 
 end TauCeti.Examples.Annulus
