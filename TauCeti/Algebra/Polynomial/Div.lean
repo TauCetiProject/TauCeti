@@ -228,13 +228,15 @@ theorem modByMonicRight_def (p q : R[X]) :
       unop ((opRingEquiv R).symm (opRingEquiv R (op p) %ₘ opRingEquiv R (op q))) :=
   (rfl)
 
+/-- The opposite-ring equivalence sends right quotients to left quotients. -/
 @[simp]
-private theorem opRingEquiv_op_divByMonicRight (p q : R[X]) :
+theorem opRingEquiv_op_divByMonicRight (p q : R[X]) :
     opRingEquiv R (op (p.divByMonicRight q)) = opRingEquiv R (op p) /ₘ opRingEquiv R (op q) := by
   simp [divByMonicRight]
 
+/-- The opposite-ring equivalence sends right remainders to left remainders. -/
 @[simp]
-private theorem opRingEquiv_op_modByMonicRight (p q : R[X]) :
+theorem opRingEquiv_op_modByMonicRight (p q : R[X]) :
     opRingEquiv R (op (p.modByMonicRight q)) = opRingEquiv R (op p) %ₘ opRingEquiv R (op q) := by
   simp [modByMonicRight]
 
@@ -322,6 +324,14 @@ theorem divByMonicRight_eq_zero_iff [Nontrivial R] {p q : R[X]} (hq : q.Monic) :
   simpa only [Function.comp_apply, opRingEquiv_op_divByMonicRight, op_zero, map_zero,
     degree_opRingEquiv, unop_op] using
     (divByMonic_eq_zero_iff (p := opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq))
+
+/-- Over a nontrivial ring, the right remainder modulo a monic polynomial equals the dividend
+exactly when the dividend has strictly smaller degree than the divisor. -/
+theorem modByMonicRight_eq_self_iff [Nontrivial R] {p q : R[X]} (hq : q.Monic) :
+    p.modByMonicRight q = p ↔ p.degree < q.degree := by
+  rw [← ((opRingEquiv R).injective.comp op_injective).eq_iff]
+  simpa only [Function.comp_apply, opRingEquiv_op_modByMonicRight, degree_opRingEquiv, unop_op]
+    using modByMonic_eq_self_iff (p := opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq)
 
 /-- Uniqueness of right Euclidean division by a monic polynomial. -/
 theorem div_modByMonicRight_unique {p q : R[X]} (Q r : R[X]) (hq : q.Monic)
