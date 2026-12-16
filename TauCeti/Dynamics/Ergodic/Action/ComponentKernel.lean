@@ -36,6 +36,10 @@ among probability-valued families with these conditional expectations.
   `TauCeti.integral_eq_integral_actionComponentKernel`: averaging the components gives `μ`.
 * `TauCeti.ae_actionComponentKernel_apply_eq_indicator`: `μ_x(A) = 1_A(x)` almost everywhere
   for every invariant set `A`.
+* `Measurable.ae_of_ae_actionComponentKernel` transfers a property with a parameter
+  measurable for the invariant σ-algebra from the component laws to `μ`.
+* `TauCeti.eq_of_ae_ergodicSMul_actionComponentKernel` identifies a probability
+  from uniqueness for its ergodic components.
 * `TauCeti.ae_forall_map_smul_actionComponentKernel`,
   `TauCeti.ae_smulInvariantMeasure_actionComponentKernel`: for a countable measurable action
   preserving `μ`, almost every component is invariant.
@@ -103,6 +107,35 @@ theorem ae_actionComponentKernel_apply_eq_indicator {A : Set X}
     (hA : MeasurableSet[aeSMulInvariants M μ] A) :
     ∀ᵐ x ∂μ, actionComponentKernel M μ x A = A.indicator 1 x :=
   Probability.ae_condExpKernel_apply_eq_indicator (aeSMulInvariants_le (M := M) (μ := μ)) hA
+
+/-- Suppose `f` is measurable for the invariant σ-algebra and its target has measurable
+equality. Assume that the event `{x | p x (f x)}` is measurable. If `p y (f x)` holds
+for almost every `y` in almost every component at `x`, then `p x (f x)` holds almost
+everywhere under the original measure. -/
+theorem _root_.Measurable.ae_of_ae_actionComponentKernel
+    {Y : Type*} [MeasurableSpace Y] [MeasurableEq Y] {f : X → Y} {p : X → Y → Prop}
+    (hf : Measurable[aeSMulInvariants M μ] f) (hp : MeasurableSet {x | p x (f x)})
+    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂actionComponentKernel M μ x, p y (f x)) :
+    ∀ᵐ x ∂μ, p x (f x) :=
+  hf.ae_of_ae_condExpKernel (p := p) aeSMulInvariants_le hp h
+
+/-- Suppose almost every component of a probability is ergodic. If a property holds
+almost everywhere and determines each ergodic probability, it determines the original
+probability. -/
+theorem eq_of_ae_ergodicSMul_actionComponentKernel (G : Type*) [SMul G X]
+    {μ ν : Measure X} [IsProbabilityMeasure ν]
+    (he : ∀ᵐ x ∂ν, ErgodicSMul G X (actionComponentKernel G ν x))
+    {P : X → Prop} (h : ∀ᵐ x ∂ν, P x) (hu : ∀ η : Measure X, IsProbabilityMeasure η →
+      ErgodicSMul G X η → (∀ᵐ x ∂η, P x) → η = μ) :
+    ν = μ := by
+  have heq : ∀ᵐ x ∂ν, actionComponentKernel G ν x = μ := by
+    filter_upwards [Probability.ae_ae_condExpKernel (aeSMulInvariants_le (M := G)) h, he]
+      with x hx her
+    exact hu _ inferInstance her hx
+  ext s hs
+  rw [measure_eq_lintegral_actionComponentKernel (M := G) hs]
+  apply lintegral_eq_const
+  exact heq.mono fun x hx ↦ congrArg (· s) hx
 
 /-- **Uniqueness.** The conditional expectations of measurable indicators on the invariant
 σ-algebra determine an almost surely probability-valued family up to almost-everywhere equality
