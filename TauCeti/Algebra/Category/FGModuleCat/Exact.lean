@@ -57,22 +57,8 @@ theorem isExtensionClosed_finiteModules :
 instance : (ModuleCat.isFG.{v} R).IsClosedUnderExtensions :=
   (ExactStructure.isExtensionClosed_abelian_iff _).1 (isExtensionClosed_finiteModules R)
 
-/-- If the composite of two morphisms of finitely generated modules is zero, then
-the second morphism sends every value of the first to zero. -/
-private lemma apply_eq_zero_of_comp_eq_zero {X Y Z : FGModuleCat.{v} R}
-    {f : X ⟶ Y} {g : Y ⟶ Z} (h : f ≫ g = 0) (a : X) : g (f a) = 0 := by
-  have h2 : (f ≫ g) a = 0 := by
-    rw [h]
-    -- The zero morphism applies definitionally as the zero function.
-    rfl
-  rwa [CategoryTheory.comp_apply] at h2
-
 /-- A complex of finitely generated modules whose image in all modules is short
-exact is short exact: the kernel and cokernel universal properties in all modules,
-given by short exactness of the image, are reflected along the fully faithful
-inclusion `(ModuleCat.isFG R).ι`, giving `C.X₁` as the kernel of `C.g` and `C.X₃`
-as the cokernel of `C.f`; the induced maps `f'` and `g'` are then identities, so
-the homology is zero on both sides. -/
+exact is short exact. -/
 private lemma shortExact_of_map_shortExact
     {C : ShortComplex (FGModuleCat.{v} R)}
     (h : (C.map (ModuleCat.isFG R).ι).ShortExact) : C.ShortExact := by
@@ -127,48 +113,29 @@ theorem shortExact_map_isFG_ι_iff {C : ShortComplex (FGModuleCat.{v} R)} :
   · intro h
     exact shortExact_of_map_shortExact (R := R) h
   · intro hC
-    have hex : Function.Exact (C.map (ModuleCat.isFG R).ι).f
-        (C.map (ModuleCat.isFG R).ι).g := by
-      intro x
-      constructor
-      · intro hx
-        -- Definitional crossing: `hx`
-        -- is about the mapped complex, whose `g` applies as `C.g` itself.
-        have hx0 : C.g x = 0 := hx
-        have := hC.exact.hasHomology
-        let A : FGModuleCat.{v} R := FGModuleCat.of R (↥(Submodule.span R {x}))
-        have : Module.Finite R (↥(Submodule.span R {x})) :=
-          Module.Finite.iff_fg.mpr (Submodule.fg_span_singleton x)
-        let incl : A ⟶ C.X₂ := FGModuleCat.ofHom (Submodule.span R {x}).subtype
-        have hcomp : incl ≫ C.g = 0 :=
-          (FGModuleCat.span_singleton_subtype_comp_eq_zero_iff C.X₂ x C.g).2 hx0
-        let cyc := C.liftCycles incl hcomp
-        have : Epi C.toCycles := hC.exact.epi_toCycles
-        have hsurj : Function.Surjective C.toCycles :=
-          (ModuleCat.epi_iff_surjective _).1
-            ((forget₂ (FGModuleCat R) (ModuleCat R)).map_epi C.toCycles)
-        obtain ⟨y, hy⟩ := hsurj (cyc ⟨x, Submodule.mem_span_singleton_self x⟩)
-        refine ⟨y, ?_⟩
-        have h2 : C.iCycles (cyc ⟨x, Submodule.mem_span_singleton_self x⟩) = x := by
-          rw [← CategoryTheory.comp_apply, C.liftCycles_i]
-          -- `incl` is the subtype inclusion: it applies definitionally as the value.
-          rfl
-        have h1 : C.f y = C.iCycles (cyc ⟨x, Submodule.mem_span_singleton_self x⟩) := by
-          have h3 : (C.toCycles ≫ C.iCycles) y = C.f y := by rw [C.toCycles_i]
-          rw [CategoryTheory.comp_apply, hy] at h3
-          exact h3.symm
-        -- Definitional crossing: the mapped complex's `f` applies as `C.f`.
-        change C.f y = x
-        rw [h1, h2]
-      · rintro ⟨y, rfl⟩
-        -- Definitional crossing: the mapped complex's `g` applies as `C.g`.
-        change C.g (C.f y) = 0
-        exact apply_eq_zero_of_comp_eq_zero (R := R) C.zero y
     have : Mono C.f := hC.mono_f
     have : Epi C.g := hC.epi_g
-    have hsurj : Function.Surjective C.g := (ModuleCat.epi_iff_surjective _).1
+    have : Balanced (FGModuleCat.{v} R) := by
+      refine ⟨fun {X Y} f _ _ => ?_⟩
+      have : Mono ((forget₂ (FGModuleCat R) (ModuleCat R)).map f) :=
+        ConcreteCategory.mono_of_injective _ (FGModuleCat.injective_of_mono f)
+      have : Epi ((forget₂ (FGModuleCat R) (ModuleCat R)).map f) :=
+        ConcreteCategory.epi_of_surjective _
+          ((ModuleCat.epi_iff_surjective _).1
+            ((forget₂ (FGModuleCat R) (ModuleCat R)).map_epi f))
+      have : IsIso ((forget₂ (FGModuleCat R) (ModuleCat R)).map f) :=
+        isIso_of_mono_of_epi _
+      exact isIso_of_reflects_iso f (forget₂ (FGModuleCat R) (ModuleCat R))
+    -- Definitional crossings: `(ModuleCat.isFG R).ι` agrees definitionally with
+    -- `forget₂ (FGModuleCat R) (ModuleCat R)`, so cokernel preservation for
+    -- `forget₂` applies to the mapped complex `C.map (ModuleCat.isFG R).ι`; and
+    -- `FGModuleCat.injective_of_mono C.f` and `(forget₂ _ _).map_epi C.g` are
+    -- used where facts about the mapped complex's `f` and `g` are expected.
+    exact ShortComplex.ShortExact.mk'
+      (ShortComplex.exact_of_g_is_cokernel _
+        (CokernelCofork.mapIsColimit _ hC.gIsCokernel
+          (forget₂ (FGModuleCat R) (ModuleCat R))))
+      (ConcreteCategory.mono_of_injective _ (FGModuleCat.injective_of_mono C.f))
       ((forget₂ (FGModuleCat R) (ModuleCat R)).map_epi C.g)
-    exact ModuleCat.shortComplex_shortExact _ hex
-      (FGModuleCat.injective_of_mono C.f) hsurj
 
 end TauCeti
