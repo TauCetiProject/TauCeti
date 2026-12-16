@@ -119,6 +119,15 @@ theorem mem_knotInfinitySurgerySubmodule_iff {c : H.knotInfinityAlexanderSubmodu
       ∀ g ∈ (c : H.Generator × ℤ × ℤ →₀ ZMod 2).support, g.2.1 ≤ 0 ∧ g.2.2 ≤ s :=
   mem_comap_knotInfinityFiltration_iff
 
+/-- A chain of `A_s` vanishes at every cell `[x, i, j]` with `0 < i` or `s < j`. -/
+theorem apply_eq_zero_of_mem_knotInfinitySurgerySubmodule {c : H.knotInfinityAlexanderSubmodule A}
+    (hc : c ∈ H.knotInfinitySurgerySubmodule A s) {x : H.Generator} {i j : ℤ}
+    (h : 0 < i ∨ s < j) : (c : H.Generator × ℤ × ℤ →₀ ZMod 2) (x, i, j) = 0 := by
+  by_contra hne
+  have := mem_knotInfinitySurgerySubmodule_iff.mp hc (x, i, j) (Finsupp.mem_support_iff.mpr hne)
+  simp only at this
+  omega
+
 /-- `A_s` is contained in `B = C{i ≤ 0}`. -/
 theorem knotInfinitySurgerySubmodule_le_knotInfinityMinusSubmodule :
     H.knotInfinitySurgerySubmodule A s ≤ H.knotInfinityMinusSubmodule A := fun _ hc =>

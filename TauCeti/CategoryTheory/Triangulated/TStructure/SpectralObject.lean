@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.SpectralObject
 public import Mathlib.Algebra.Homology.SpectralObject.HasSpectralSequence
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 
 /-!
 # The spectral sequence of a homological functor on a t-structure
@@ -47,8 +48,6 @@ quadrant by an instance.
 
 ## Main results
 
-* `CategoryTheory.Triangulated.TStructure.isZero_shift_obj_of_isGE`: a functor vanishing on the
-  objects `≥ b` has `H.shift n` vanishing on the objects `≥ a` for `n + b ≤ a`.
 * `CategoryTheory.Triangulated.TStructure.isFirstQuadrant_mapHomologicalFunctor_spectralObject`:
   the spectral object of `X ≥ 0` under a homological functor vanishing on the objects `≥ 1` is
   first quadrant.
@@ -72,14 +71,6 @@ open Limits
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ (n : ℤ), (shiftFunctor C n).Additive] [Pretriangulated C] (t : TStructure C)
-
-/-- If a functor `H` with a shift sequence vanishes on the objects `≥ b` of a t-structure, its
-shift `H.shift n` vanishes on the objects `≥ a` for `n + b ≤ a`. -/
-lemma isZero_shift_obj_of_isGE {A : Type*} [Category* A] (H : C ⥤ A) [H.ShiftSequence ℤ] {b : ℤ}
-    (hH : ∀ Y : C, t.IsGE Y b → IsZero (H.obj Y)) (Y : C) {n a : ℤ} (hna : n + b ≤ a)
-    [t.IsGE Y a] : IsZero ((H.shift n).obj Y) :=
-  have := t.isGE_of_ge Y (n + b) a
-  (hH _ (t.isGE_shift Y (n + b) n b)).of_iso ((H.isoShift n).app Y).symm
 
 /-- The functor `Hom(Z, -)` vanishes on the objects `≥ q` when `Z` is `≤ p` for some `p < q`. -/
 lemma isZero_preadditiveCoyoneda_obj_of_isLE_of_isGE (Z Y : C) {p q : ℤ} (hpq : p < q)
