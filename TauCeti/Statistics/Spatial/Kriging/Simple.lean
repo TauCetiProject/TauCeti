@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Moments.Covariance
-public import TauCeti.Analysis.Matrix.PosSemidef.Block
 public import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 public import TauCeti.MeasureTheory.Integral.Bochner.Finset
-public import TauCeti.Probability.RandomField.Basic
+public import TauCeti.Probability.Moments.Covariance.Observations
 
 /-!
 # Simple kriging: best affine prediction from finitely many observations
@@ -28,7 +26,8 @@ vector of means.
   all affine predictors of `ψ`.
 * `TauCeti.bestAffineWeights P Y ψ`: a chosen best affine predictor (intercept and weights),
   and `TauCeti.predictionError P Y ψ`: its error `ψ − c − ∑ wᵢ Yᵢ`.
-* `TauCeti.obsCov P Z x` and `TauCeti.crossCov P Z x x₀`: the matrix `𝐊` and the vector `𝐤`.
+* `TauCeti.crossCov P Z x x₀`: the vector `𝐤`; the matrix `𝐊` is `TauCeti.obsCov P Z x`, from
+  `TauCeti.Probability.Moments.Covariance.Observations`.
 
 ## Main results
 
@@ -37,8 +36,7 @@ vector of means.
   best affine predictors.
 * `TauCeti.affineMSE_eq`: `E(Z(x₀) − c − wᵀ𝐙)² = (m(x₀) − c − wᵀ𝐦)² + k₀ − 2wᵀ𝐤 + wᵀ𝐊w`.
 * `TauCeti.exists_obsCov_mulVec_eq_crossCov`: `𝐤` lies in the column space of `𝐊`, whatever
-  the rank of `𝐊`; `TauCeti.exists_obsCov_mulVec_eq_of_memLp` is the same statement for arbitrary
-  square-integrable observations `Y` and predictand `ψ`.
+  the rank of `𝐊`.
 * `TauCeti.isBestAffinePredictor_iff`: `(c, w)` is best if and only if `𝐊w = 𝐤` and
   `c = m(x₀) − wᵀ𝐦`; `TauCeti.isBestAffinePredictor_iff_of_memLp` is the same characterization
   for arbitrary square-integrable observations `Y` and predictand `ψ`.
@@ -81,49 +79,15 @@ variable {Ω T ι : Type*} [MeasurableSpace Ω]
 
 section Covariances
 
-/-- The covariance matrix `𝐊 = (Cov(Z(xᵢ), Z(xⱼ)))ᵢⱼ` of the observations of a field `Z` at the
-sites `x`. -/
-noncomputable def obsCov (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) : Matrix ι ι ℝ :=
-  Matrix.of fun i j ↦ cov[Z (x i), Z (x j); P]
-
 /-- The cross-covariance vector `𝐤 = (Cov(Z(xᵢ), Z(x₀)))ᵢ` of the observations of a field `Z` at
 the sites `x` with the predictand `Z x₀`. -/
 noncomputable def crossCov (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (x₀ : T) : ι → ℝ :=
   fun i ↦ cov[Z (x i), Z x₀; P]
 
 @[simp]
-theorem obsCov_apply (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (i j : ι) :
-    obsCov P Z x i j = cov[Z (x i), Z (x j); P] :=
-  (rfl)
-
-@[simp]
 theorem crossCov_apply (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (x₀ : T) (i : ι) :
     crossCov P Z x x₀ i = cov[Z (x i), Z x₀; P] :=
   (rfl)
-
-/-- The covariance matrix of the observations is symmetric, with no integrability hypothesis. -/
-@[simp]
-theorem obsCov_transpose (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) :
-    (obsCov P Z x)ᵀ = obsCov P Z x :=
-  Matrix.ext fun _ _ ↦ covariance_comm _ _
-
-/-- The covariance matrix of the observations of a second-order field is positive
-semidefinite. -/
-theorem posSemidef_obsCov [Finite ι] {P : Measure Ω} [IsFiniteMeasure P] {Z : T → Ω → ℝ}
-    (hZ : IsSecondOrderField Z P) (x : ι → T) : (obsCov P Z x).PosSemidef :=
-  posSemidef_covariance fun i ↦ hZ.memLp (x i)
-
-/-- A nonsingular observation covariance matrix of a second-order field is positive definite. -/
-theorem posDef_obsCov_of_isUnit_det [Fintype ι] [DecidableEq ι] {P : Measure Ω}
-    [IsFiniteMeasure P] {Z : T → Ω → ℝ} (hZ : IsSecondOrderField Z P) (x : ι → T)
-    (hK : IsUnit (obsCov P Z x).det) : (obsCov P Z x).PosDef :=
-  (posSemidef_obsCov hZ x).posDef_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2 hK)
-
-/-- The quadratic form of the covariance matrix at `w` is the variance of `∑ wᵢ Z(xᵢ)`. -/
-theorem dotProduct_obsCov_mulVec [Fintype ι] {P : Measure Ω} [IsFiniteMeasure P]
-    {Z : T → Ω → ℝ} (hZ : IsSecondOrderField Z P) (x : ι → T) (w : ι → ℝ) :
-    w ⬝ᵥ obsCov P Z x *ᵥ w = Var[fun ω ↦ ∑ i, w i * Z (x i) ω; P] :=
-  (variance_fun_sum_mul (fun i ↦ hZ.memLp (x i)) w).symm
 
 end Covariances
 
@@ -196,10 +160,10 @@ theorem affineMSE_eq (hZ : IsSecondOrderField Z P) (c : ℝ) (w : ι → ℝ) :
         fun ω ↦ (Z x₀ ω - ∑ i, w i * Z (x i) ω) - c := by
       ext ω
       ring
-    rw [hfun, variance_sub_const hD.aestronglyMeasurable, variance_fun_sub (hZ.memLp x₀) hS,
-      covariance_fun_sum_right (fun i ↦ (hY i).const_mul (w i)) (hZ.memLp x₀),
-      dotProduct_obsCov_mulVec hZ]
-    simp [covariance_const_mul_left, covariance_comm (Z x₀), dotProduct]
+    rw [hfun, variance_sub_const hD.aestronglyMeasurable]
+    -- `obsCov P Z x` and `crossCov P Z x x₀` are by definition `obsCov P (Z ∘ x) id` and the
+    -- covariances of the observations `Z (x i)` with `Z x₀`.
+    exact variance_sub_sum_mul (hZ.memLp x₀) hY w
   rw [affineMSE_def]
   simp only [Pi.pow_apply] at hmom
   rw [hmean] at hmom
@@ -222,11 +186,10 @@ theorem affineMSE_zero_eq_of_integral_eq_zero [IsFiniteMeasure P] {ε : T → Ω
   rw [affineMSE_def]
   simp only [sub_zero]
   rw [← variance_of_integral_eq_zero (X := fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω)
-      ((hε.memLp x₀).sub hS).aemeasurable hmean,
-    variance_fun_sub (hε.memLp x₀) hS,
-    covariance_fun_sum_right (fun i ↦ (hY i).const_mul (w i)) (hε.memLp x₀),
-    ← dotProduct_obsCov_mulVec hε]
-  simp [covariance_const_mul_left, covariance_comm (ε x₀), dotProduct]
+      ((hε.memLp x₀).sub hS).aemeasurable hmean]
+  -- As in `affineMSE_eq`, `obsCov P ε x` and `crossCov P ε x x₀` are by definition the
+  -- covariances of the observations `ε (x i)`.
+  exact variance_sub_sum_mul (hε.memLp x₀) hY w
 
 /-- **Completing the square**: if `𝐊v = 𝐤`, the mean squared error of `c + wᵀ𝐙` is
 `(m(x₀) − c − wᵀ𝐦)² + (k₀ − vᵀ𝐤) + (w − v)ᵀ𝐊(w − v)`. -/
@@ -256,27 +219,10 @@ omit [IsProbabilityMeasure P] in
 /-- **The cross-covariance lies in the column space** of the covariance matrix: `𝐊v = 𝐤` has a
 solution for every second-order field, whatever the rank of `𝐊`. -/
 theorem exists_obsCov_mulVec_eq_crossCov [IsFiniteMeasure P] (hZ : IsSecondOrderField Z P) :
-    ∃ v, obsCov P Z x *ᵥ v = crossCov P Z x x₀ := by
-  classical
-  -- The joint covariance matrix of `(Z(x₀), 𝐙)`, indexed by `Unit ⊕ ι`, is positive
-  -- semidefinite; its lower-left block is `𝐤` and its lower-right block is `𝐊`.
-  let Y : Unit ⊕ ι → Ω → ℝ := Sum.elim (fun _ ↦ Z x₀) fun i ↦ Z (x i)
-  let S : Matrix (Unit ⊕ ι) (Unit ⊕ ι) ℝ := Matrix.of fun a b ↦ cov[Y a, Y b; P]
-  have hS : S.PosSemidef := posSemidef_covariance
-    ((isSecondOrderField_iff.2 fun _ : Unit ↦ hZ.memLp x₀).sumElim
-      (isSecondOrderField_iff.2 fun i ↦ hZ.memLp (x i))).memLp
-  have h₂₂ : S.toBlocks₂₂ = obsCov P Z x := by
-    ext i j
-    simp [S, Y, toBlocks₂₂]
-  have h₂₁ : S.toBlocks₂₁ *ᵥ (fun _ ↦ 1) = crossCov P Z x x₀ := by
-    ext i
-    simp [S, Y, toBlocks₂₁, mulVec, dotProduct]
-  obtain ⟨y, hy⟩ := hS.range_toEuclideanLin_toBlocks₂₁_le
-    (LinearMap.mem_range_self _ (WithLp.toLp 2 fun _ ↦ 1))
-  refine ⟨WithLp.ofLp y, ?_⟩
-  have := congrArg WithLp.ofLp hy
-  simp only [ofLp_toLpLin] at this
-  rwa [h₂₂, h₂₁] at this
+    ∃ v, obsCov P Z x *ᵥ v = crossCov P Z x x₀ :=
+  -- `obsCov P Z x` and `crossCov P Z x x₀` are by definition `obsCov P (Z ∘ x) id` and the
+  -- covariances of the observations `Z (x i)` with `Z x₀`.
+  exists_obsCov_mulVec_eq_of_memLp (fun i ↦ hZ.memLp (x i)) (hZ.memLp x₀)
 
 /-- **Characterization of best affine predictors**: `c + wᵀ𝐙` is a best affine predictor of
 `Z x₀` if and only if `𝐊w = 𝐤` and `c = m(x₀) − wᵀ𝐦`. No nonsingularity of `𝐊` is needed. -/
@@ -353,18 +299,6 @@ theorem exists_isBestAffinePredictor_of_memLp {Y : ι → Ω → ℝ} (hY : ∀ 
   -- The same encoding of `(Y, ψ)` as a field on `ι ⊕ Unit` as in
   -- `isBestAffinePredictor_iff_of_memLp`.
   exists_isBestAffinePredictor Sum.inl (Sum.inr ())
-    ((isSecondOrderField_iff.2 hY).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hψ))
-
-omit [IsProbabilityMeasure P] in
-/-- **The cross-covariance lies in the column space** of the covariance matrix, for arbitrary
-square-integrable observations `Y` and predictand `ψ`: `(Cov(Yᵢ, Yⱼ))ᵢⱼ v = (Cov(Yᵢ, ψ))ᵢ` has a
-solution, whatever the rank of the matrix. -/
-theorem exists_obsCov_mulVec_eq_of_memLp [IsFiniteMeasure P] {Y : ι → Ω → ℝ}
-    (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) :
-    ∃ v, obsCov P Y id *ᵥ v = fun i ↦ cov[Y i, ψ; P] :=
-  -- The same encoding of `(Y, ψ)` as a field on `ι ⊕ Unit` as in
-  -- `isBestAffinePredictor_iff_of_memLp`.
-  exists_obsCov_mulVec_eq_crossCov Sum.inl (Sum.inr ())
     ((isSecondOrderField_iff.2 hY).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hψ))
 
 /-- **The chosen predictor is best**: for square-integrable observations `Y` and predictand

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.Spatial.Kriging.Simple
+public import TauCeti.Probability.Moments.Covariance.Observations
 
 /-!
 # Control variates: the optimal coefficients
@@ -17,18 +17,18 @@ coefficients `β` that make this variance least.
 
 Write `Σ = obsCov P Z id` for the covariance matrix `(Cov(Zᵢ, Zⱼ))ᵢⱼ` of the controls and
 `c = (Cov(Zⱼ, Y))ⱼ` for their covariances with `Y`. Then
-`Var(Y − βᵀZ) = Var Y − 2 βᵀc + βᵀΣβ`, a convex quadratic in `β`. The system `Σβ = c` always has
-a solution, and its solutions are exactly the minimizers; for positive definite `Σ` the unique
-minimizer is `Σ⁻¹c` and the least variance is `Var Y − cᵀΣ⁻¹c`. With one control `Z` this reads
+`Var(Y − βᵀZ) = Var Y − 2 βᵀc + βᵀΣβ` (`TauCeti.variance_sub_sum_mul`), a convex quadratic in
+`β`. The system `Σβ = c` always has a solution, and its solutions are exactly the minimizers; for
+positive definite `Σ` the unique minimizer is `Σ⁻¹c` and the least variance is
+`Var Y − cᵀΣ⁻¹c`. With one control `Z` this reads
 `Var Y − Cov(Y, Z)²/Var Z = (1 − ρ²) Var Y`, attained at `β = Cov(Y, Z)/Var Z`, and it holds also
 when `Var Z = 0` through the convention `x / 0 = 0`.
 
-These are the minimizations of simple kriging (`TauCeti.isBestAffinePredictor_iff_of_memLp`) with
-the intercept removed: the variance is the mean squared error of the best intercept.
+For a probability measure these are the minimizations of simple kriging
+(`TauCeti.isBestAffinePredictor_iff_of_memLp`) with the intercept removed.
 
 ## Main results
 
-* `TauCeti.variance_sub_sum_mul`: `Var(Y − βᵀZ) = Var Y − 2 βᵀc + βᵀΣβ`.
 * `TauCeti.variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq`: completing the square around a
   solution `v` of `Σv = c`.
 * `TauCeti.isLeast_variance_sub_sum_mul_of_obsCov_mulVec_eq`: for every solution `v` of `Σv = c`,
@@ -57,16 +57,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 section Several
 
 variable {ι : Type*} [Fintype ι] [IsFiniteMeasure P] {Y : Ω → ℝ} {Z : ι → Ω → ℝ}
-
-/-- **The variance of a control variate combination** `Y − ∑ βⱼ Zⱼ` is the quadratic
-`Var Y − 2 βᵀc + βᵀΣβ`, with `Σ = (Cov(Zᵢ, Zⱼ))ᵢⱼ` and `c = (Cov(Zⱼ, Y))ⱼ`. -/
-theorem variance_sub_sum_mul (hY : MemLp Y 2 P) (hZ : ∀ j, MemLp (Z j) 2 P) (β : ι → ℝ) :
-    Var[fun ω ↦ Y ω - ∑ j, β j * Z j ω; P] =
-      Var[Y; P] - 2 * (β ⬝ᵥ fun j ↦ cov[Z j, Y; P]) + β ⬝ᵥ (obsCov P Z id *ᵥ β) := by
-  have hZβ : ∀ j, MemLp (fun ω ↦ β j * Z j ω) 2 P := fun j ↦ (hZ j).const_mul (β j)
-  rw [variance_fun_sub hY (memLp_finsetSum _ fun j _ ↦ hZβ j),
-    covariance_fun_sum_right hZβ hY, dotProduct_obsCov_mulVec (isSecondOrderField_iff.2 hZ)]
-  simp [covariance_const_mul_left, covariance_comm Y, dotProduct]
 
 /-- **Completing the square**: if `Σv = c`, then
 `Var(Y − βᵀZ) = (Var Y − vᵀc) + (β − v)ᵀΣ(β − v)`. -/
