@@ -614,10 +614,8 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy
   set p₀ : Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.2 zero_le_one⟩
   set p₁ : Icc (0 : ℝ) 1 := ⟨1, right_mem_Icc.2 zero_le_one⟩
   have hHpos (p : Icc (0 : ℝ) 1) (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
-      (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) : 0 < RCLike.re ⟪H p x ξ v, H p x ξ v⟫_ℂ := by
-    rw [inner_self_eq_norm_sq]
-    exact pow_pos (norm_pos_iff.2 fun h ↦
-      hv ((hHb p p.property x ξ hξ).1 (h.trans (map_zero _).symm))) 2
+      (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) : 0 < RCLike.re ⟪H p x ξ v, H p x ξ v⟫_ℂ :=
+    re_inner_self_pos.2 fun h ↦ hv ((hHb p p.property x ξ hξ).1 (h.trans (map_zero _).symm))
   have hP₀ := sectionChartSobolevEquivariantIndex_eq_of_segment hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
     hχ b' hφ hχφ hm Φ Ψ hμG hP hPe (hQ p₀) (hQe p₀) hΦ hPG (hQG p₀) hcE hcF
     (hseg p₀ (fun x ξ hξ v hv ↦ by rw [hPH x ξ hξ]; exact hHpos p₀ x ξ hξ v hv)
