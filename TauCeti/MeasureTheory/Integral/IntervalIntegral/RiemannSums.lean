@@ -165,26 +165,32 @@ theorem ContinuousOn.tendsto_smul_sum_range_floor
   ring
 
 /-- **Vanishing error of a uniform Riemann sum.** If the errors `e k i`, `i < ⌊s/δ⌋₊`, become
-uniformly small, then `δ ∑_{i < ⌊s/δ⌋} e k i → 0` for steps `δ` that are eventually positive.
+uniformly small, then `δ ∑_{i < ⌊s/δ⌋} e k i → 0`, since `|δ| ⌊s/δ⌋₊ ≤ |s|` for every step `δ`.
 Together with `ContinuousOn.tendsto_smul_sum_range_floor` this lets a Riemann sum be perturbed by
 uniformly vanishing errors. -/
 theorem tendsto_smul_sum_range_floor_of_norm_lt {E ι : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {s : ℝ} (hs : 0 ≤ s) {l : Filter ι} {δ : ι → ℝ} (hδ : ∀ᶠ k in l, 0 < δ k)
-    {e : ι → ℕ → E} (he : ∀ ε > 0, ∀ᶠ k in l, ∀ i < ⌊s / δ k⌋₊, ‖e k i‖ < ε) :
+    [NormedSpace ℝ E] {s : ℝ} {l : Filter ι} {δ : ι → ℝ} {e : ι → ℕ → E}
+    (he : ∀ ε > 0, ∀ᶠ k in l, ∀ i < ⌊s / δ k⌋₊, ‖e k i‖ < ε) :
     Tendsto (fun k ↦ δ k • ∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i) l (𝓝 0) := by
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ((he (ε / (s + 1)) (by positivity)).and hδ).mono
-    fun k ⟨hk, hpos⟩ ↦ ?_
-  rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hpos.le]
-  have hq : (⌊s / δ k⌋₊ : ℝ) * δ k ≤ s :=
-    (le_div_iff₀ hpos).1 (Nat.floor_le (div_nonneg hs hpos.le))
-  have hsum : ‖∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i‖ ≤ ⌊s / δ k⌋₊ * (ε / (s + 1)) :=
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ (he (ε / (|s| + 1)) (by positivity)).mono
+    fun k hk ↦ ?_
+  rw [dist_zero_right, norm_smul, Real.norm_eq_abs]
+  -- The number of summands is at most `|s| / |δ|`.
+  have hq : |δ k| * ⌊s / δ k⌋₊ ≤ |s| := by
+    rcases le_or_gt (s / δ k) 0 with h | h
+    · simp [Nat.floor_of_nonpos h]
+    · calc |δ k| * ⌊s / δ k⌋₊ ≤ |δ k| * (s / δ k) :=
+            mul_le_mul_of_nonneg_left (Nat.floor_le h.le) (abs_nonneg _)
+        _ = |δ k * (s / δ k)| := by rw [abs_mul, abs_of_pos h]
+        _ ≤ |s| := by rw [mul_div_cancel₀ s (fun h0 ↦ by simp [h0] at h)]
+  have hsum : ‖∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i‖ ≤ ⌊s / δ k⌋₊ * (ε / (|s| + 1)) :=
     (norm_sum_le _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun i hi ↦
       (hk i (Finset.mem_range.1 hi)).le).trans_eq (by rw [Finset.card_range, nsmul_eq_mul]))
-  calc δ k * ‖∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i‖ ≤ δ k * (⌊s / δ k⌋₊ * (ε / (s + 1))) :=
-        mul_le_mul_of_nonneg_left hsum hpos.le
-    _ ≤ s * (ε / (s + 1)) := by
-        rw [← mul_assoc, mul_comm (δ k)]
+  calc |δ k| * ‖∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i‖
+      ≤ |δ k| * (⌊s / δ k⌋₊ * (ε / (|s| + 1))) := mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
+    _ ≤ |s| * (ε / (|s| + 1)) := by
+        rw [← mul_assoc]
         gcongr
     _ < ε := by
         rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-        nlinarith
+        nlinarith [abs_nonneg s]

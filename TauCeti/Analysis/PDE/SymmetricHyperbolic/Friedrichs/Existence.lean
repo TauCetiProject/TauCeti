@@ -176,11 +176,19 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
     (fun l ↦ by nlinarith [Int.sub_floor_div_mul_nonneg R (hh l).1])
     (fun l ↦ abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint (hh l).1 hu₀R)
     (fun l m ↦ abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint (hh l).1 (hFR _))
+  -- The coefficients are continuous: read entrywise through `Matrix.of.symm`.
+  have hcont {P : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
+      (hP : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (P p.1 p.2)) :
+      Continuous (uncurry P) := continuous_matrix fun p q ↦ by
+    simpa only [Function.comp_def, of_symm_apply, uncurry_def] using
+      (continuous_apply q).comp ((continuous_apply p).comp hP)
   obtain ⟨hcl, hu0⟩ := isClassicalSolution_of_tendstoUniformlyOn (l := atTop) hn hA0 hμ hT
     (h := fun c ↦ h (φ c)) (fun c ↦ (hh (φ c)).1)
     (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop)
-    (fun _ _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun i ↦ (hAs i).continuous) hBs.continuous hF.continuous hu₀.continuous hU
+    (fun _ _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
+    (fun _ _ _ ↦ by simp only [Finsupp.ofSupportFinite_coe, Function.comp_apply])
+    (fun _ _ ↦ by simp only [Finsupp.ofSupportFinite_coe, Function.comp_apply])
+    (fun i ↦ hcont (hAs i).continuous) (hcont hBs.continuous) hF.continuous hu₀.continuous hU
     (fun i ↦ by simpa only [coe_fwdQuot] using hW i)
   refine ⟨u, hcl, hu0, √n * (R + 3 + (T + 1) / μ), fun t _ x hx ↦ ?_⟩
   obtain ⟨i, hi⟩ := PiLp.exists_lt_norm_of_sqrt_card_mul_lt_norm (x := x)

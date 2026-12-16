@@ -74,8 +74,9 @@ theorem LinearSystem.isClassicalSolution_of_eq_add_integral {S : LinearSystem n 
   have hdx : DifferentiableAt ℝ (u t) x :=
     hd.comp (f := fun y ↦ (t, y)) x ((differentiableAt_const _).prodMk differentiableAt_id)
   have hfd (i : Fin n) : fderiv ℝ (u t) x (EuclideanSpace.single i 1) = w i t x := by
-    have hl : HasLineDerivAt ℝ (u t) (w i t x) x (EuclideanSpace.single i 1) :=
-      hder t (Ioo_subset_Icc_self htT') x i
+    have hl : HasLineDerivAt ℝ (u t) (w i t x) x (EuclideanSpace.single i 1) := by
+      unfold HasLineDerivAt
+      exact hder t (Ioo_subset_Icc_self htT') x i
     rw [← DifferentiableAt.lineDeriv_eq_fderiv hdx, hl.lineDeriv]
   rw [LinearSystem.apply_def, hA0 t ht x, one_mulVec, hdt.deriv]
   simp only [hfd, hG]

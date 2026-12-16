@@ -209,7 +209,7 @@ theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n �
       (Icc 0 t) := ((hF.comp hcx.continuousOn hline).sub
         (continuousOn_finsetSum _ fun i _ ↦ hmv (hA i) (hw i))).sub (hmv hB hu)
   -- The brackets differ from the Riemann sums of `F − ∑ᵢ Aⁱ wᵢ − B u` by `o(1)`.
-  have herr := tendsto_smul_sum_range_floor_of_norm_lt ht.1 hk fun ε hε ↦
+  have herr := tendsto_smul_sum_range_floor_of_norm_lt fun ε hε ↦
     ((eventually_norm_bracket_sub_lt hμ hh hh0 hM ha hb hg hA hB hF hU hW x hε).and hk).mono
       fun c ⟨hc, hkc⟩ m hm ↦ hc m ⟨by positivity, ((le_div_iff₀ hkc).1 ((Nat.cast_le.2 hm.le).trans
         (Nat.floor_le (div_nonneg ht.1 hkc.le)))).trans ht.2⟩

@@ -95,8 +95,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k : ι → �
   {v : ι → ℕ → (Fin n → ℤ) → E} {u : ℝ → EuclideanSpace ℝ (Fin n) → E} {T : ℝ}
 
 /-- **The limit at lattice points.** If the space-time interpolants converge uniformly on
-`[0, T] × ℝⁿ` to `u`, with meshes and time steps tending to `0` and `T ≤ M k`, then the values at
-the lattice points `(⌊t/k⌋ k, h ⌊x/h⌋)` (`interpIndex`) converge to `u(t, x)`. -/
+`[0, T] × ℝⁿ` to `u`, with eventually nonzero meshes and eventually positive time steps tending
+to `0`, and eventually `T ≤ M k`, then for `t ∈ [0, T]` the values at the lattice points
+`(⌊t/k⌋₊ k, h ⌊x/h⌋)` (`interpIndex`) converge to `u(t, x)`. -/
 theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
     (hh : ∀ᶠ a in l, h a ≠ 0) (hh0 : Tendsto h l (𝓝 0)) (hk : ∀ᶠ a in l, 0 < k a)
     (hk0 : Tendsto k l (𝓝 0)) (hM : ∀ᶠ a in l, T ≤ M a * k a)
@@ -170,19 +171,18 @@ private theorem sub_eq_integral_of_nonneg [l.NeBot] (hh : ∀ᶠ a in l, 0 < h a
   have herr : Tendsto (fun a ↦ h a • ∑ j ∈ range ⌊s / h a⌋₊,
       (timeInterp (h a) (k a) (M a) (fun m ↦ fwdQuotFun (h a) (Pi.single i 1) (v a m)) t
         (x + (j * h a) • e) - w t (x + (j * h a) • e))) l (𝓝 0) :=
-    tendsto_smul_sum_range_floor_of_norm_lt hs hh fun ε hε ↦
+    tendsto_smul_sum_range_floor_of_norm_lt fun ε hε ↦
       (Metric.tendstoUniformlyOn_iff.1 hW ε hε).mono fun a ha j _ ↦ by
         rw [← dist_eq_norm, dist_comm]
         exact ha _ (hmem _)
   refine tendsto_nhds_unique hL ((add_zero (∫ σ in 0..s, w t (x + σ • e)) ▸ hR.add herr).congr
     fun a ↦ ?_)
   rw [timeInterp_add_natCast_mul_smul_single_sub, ← smul_add, ← sum_add_distrib]
-  simp only [comp_apply, uncurry_apply_pair, add_sub_cancel]
-  rfl
+  simp only [comp_apply, uncurry_apply_pair, add_sub_cancel, e]
 
 /-- **The limit of the difference quotients integrates to the increments of the limit.** If the
 space-time interpolants of `v a m` and of `D₊ᵢ (v a m)` converge uniformly on `[0, T] × ℝⁿ` to `u`
-and `wᵢ`, with positive meshes tending to `0`, then
+and `wᵢ` along a nontrivial filter, with eventually positive meshes tending to `0`, then
 `u(t, x + s eᵢ) − u(t, x) = ∫₀ˢ wᵢ(t, x + σ eᵢ) dσ` for `t ∈ [0, T]`, every `x` and every `s`. -/
 theorem sub_eq_integral_of_tendstoUniformlyOn_timeInterp [l.NeBot] (hh : ∀ᶠ a in l, 0 < h a)
     (hh0 : Tendsto h l (𝓝 0))
