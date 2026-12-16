@@ -5,20 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.LinearMap.Scalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 
 /-!
 # The ordered dual pairing over a commutative base
 
-For modules over the ground ring, the ordered pairing on the balanced tensor product
-evaluates the rightmost dual factor on the leftmost input. Two finite dual families
-therefore reconstruct the tensor with the indices reversed. The reconstruction hypotheses
-hold for finite projective modules, even if the families are not bases.
+Over a commutative semiring, restriction of scalars identifies the right dual with the
+ordinary linear dual. Over a commutative ring, the ordered pairing on the balanced tensor
+product evaluates the rightmost dual factor on the leftmost input. Two finite dual families
+therefore reconstruct the tensor with the indices reversed. Such families exist for finite
+projective modules even when the modules have no basis.
 
 ## Source
 
-Adapted from the unpublished `DGAInfinity-11.2-Koszulity` formalisation by The Tau Ceti
-contributors, version 7, patches 25–26 (Git tree `488a30eed3701ba39a541d9160300b7a878428c7`).
+The pairing and reconstruction formulas adapt the unpublished `DGAInfinity-11.2-Koszulity`
+formalisation by The Tau Ceti contributors, version 7, patches 25–26
+(Git tree `488a30eed3701ba39a541d9160300b7a878428c7`).
 -/
 
 public noncomputable section
@@ -26,6 +29,34 @@ public noncomputable section
 namespace TauCeti.BimoduleRightDual
 
 open MulOpposite BalancedTensorProduct
+
+section ScalarDual
+
+variable (k V : Type*) [CommSemiring k] [AddCommMonoid V] [Module k V] [Module kᵐᵒᵖ V]
+  [IsScalarTower k kᵐᵒᵖ V]
+
+/-- The right dual over the scalar base is the ordinary linear dual. -/
+def scalarDualEquiv : BimoduleRightDual k V ≃ₗ[k] Module.Dual k V :=
+  (LinearMap.extendScalarsOfSurjectiveEquiv
+    (R := k) (S := kᵐᵒᵖ) (M := V) (N := k)
+    (bijective_algebraMap_of_linearEquiv (opLinearEquiv k)).2).symm
+
+/-- A right-linear functional gives a linear form by restriction of scalars. -/
+@[simp]
+theorem scalarDualEquiv_apply (f : BimoduleRightDual k V) :
+    scalarDualEquiv k V f = f.restrictScalars k := by
+  rw [scalarDualEquiv, LinearMap.extendScalarsOfSurjectiveEquiv_symm_apply]
+
+/-- The inverse extends a linear form along the map to the opposite semiring. -/
+@[simp]
+theorem scalarDualEquiv_symm_apply (f : Module.Dual k V) :
+    (scalarDualEquiv k V).symm f =
+      f.extendScalarsOfSurjective (S := kᵐᵒᵖ)
+        (bijective_algebraMap_of_linearEquiv (opLinearEquiv k)).2 := by
+  rw [LinearEquiv.symm_apply_eq, scalarDualEquiv_apply,
+    LinearMap.restrictScalars_extendScalarsOfSurjective]
+
+end ScalarDual
 
 variable (k V W : Type*) [CommRing k]
   [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]

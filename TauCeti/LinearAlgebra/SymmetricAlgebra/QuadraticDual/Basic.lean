@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.ExteriorAlgebra.RelativeQuadratic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.MultiplicationKernel
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ScalarPairing
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # The quadratic dual of the symmetric algebra
@@ -77,7 +76,7 @@ theorem mem_orthogonal_scalarCommutatorRelations_iff (z : U) :
     exact hker ((Submodule.restrictScalars_mem k C t).mpr ht)
 
 /-- Pairing with the square of a functional factors through the symmetric product. -/
-theorem pair_square_eq_evaluation (f : D) (z : T) :
+theorem tensorBimoduleMap_tmul_self_eq_lift_symmetricPairMul (f : D) (z : T) :
     P (tm f f) z = _root_.SymmetricAlgebra.lift (f.restrictScalars k)
       (symmetricPairMul k V z) := by
   induction z using BalancedTensorProduct.induction_on with
@@ -94,7 +93,8 @@ theorem scalarSquareRelations_le_orthogonal_scalarCommutatorRelations :
   rintro _ ⟨f, rfl⟩
   apply (mem_orthogonal_iff _ _).mpr
   intro z hz
-  rw [pair_square_eq_evaluation, (mem_scalarCommutatorRelations_iff k V z).mp hz, map_zero]
+  rw [tensorBimoduleMap_tmul_self_eq_lift_symmetricPairMul,
+    (mem_scalarCommutatorRelations_iff k V z).mp hz, map_zero]
 
 private def exteriorEquivOfEq (J : Relations k k D) (h : J = Sq) :
     RelativeQuadraticAlgebra J ≃ₐ[k] ExteriorAlgebra k D := by
@@ -114,14 +114,12 @@ theorem orthogonal_scalarCommutatorRelations : orthogonal C = Sq := by
   apply le_antisymm _ (scalarSquareRelations_le_orthogonal_scalarCommutatorRelations k V)
   intro z hz
   obtain ⟨n, b, φ, hb⟩ := exists_sum_dual_smul_eq (R := k) (M := V)
-  let c (i : Fin n) : D := (φ i).extendScalarsOfSurjective (S := kᵐᵒᵖ) op_surjective
-  have hc (f : D) : ∑ i, f (b i) • c i = f := by
-    ext x
-    have hcx (i : Fin n) : c i x = φ i x :=
-      LinearMap.extendScalarsOfSurjective_apply (S := kᵐᵒᵖ) op_surjective (φ i) x
-    simpa only [LinearMap.sum_apply, LinearMap.smul_apply, hcx,
-      map_sum, map_smul, LinearMap.restrictScalars_apply, smul_eq_mul, mul_comm] using
-      congrArg (f.restrictScalars k) (hb x)
+  let c (i : Fin n) := (BimoduleRightDual.scalarDualEquiv k V).symm (φ i)
+  have hb' (x : V) : ∑ i, op (c i x) • b i = x := by
+    have hs (r : k) (v : V) : op r • v = r • v := IsScalarTower.algebraMap_smul kᵐᵒᵖ r v
+    simpa only [c, BimoduleRightDual.scalarDualEquiv_symm_apply,
+      LinearMap.extendScalarsOfSurjective_apply, hs] using hb x
+  have hc := BimoduleRightDual.sum_apply_smul_eq_of_sum_op_smul_eq b c hb'
   rw [← BimoduleRightDual.sum_tmul_of_dual_family k V V b c hc b c hc z]
   exact sum_tmul_mem_scalarSquareRelations k D c (fun i j ↦ P z (tm (b i) (b j))) fun i j ↦
     (mem_orthogonal_scalarCommutatorRelations_iff k V z).mp hz (b i) (b j)
@@ -130,8 +128,7 @@ theorem orthogonal_scalarCommutatorRelations : orthogonal C = Sq := by
 algebra on the ordinary linear dual. -/
 def symmetricQuadraticDualEquiv :
     rightQuadraticDual C ≃ₐ[k] ExteriorAlgebra k (Module.Dual k V) := by
-  let e := (LinearMap.extendScalarsOfSurjectiveEquiv
-    (R := k) (S := kᵐᵒᵖ) (M := V) (N := k) op_surjective).symm
+  let e := BimoduleRightDual.scalarDualEquiv k V
   refine (exteriorEquivOfEq k V _ (orthogonal_scalarCommutatorRelations k V)).trans
     (AlgEquiv.ofBijective (ExteriorAlgebra.map e.toLinearMap) ⟨?_, ?_⟩)
   · exact ExteriorAlgebra.map_injective ⟨e.symm.toLinearMap, e.symm_comp⟩
@@ -143,9 +140,9 @@ theorem symmetricQuadraticDualEquiv_ι (f : D) :
     symmetricQuadraticDualEquiv k V (ι (orthogonal C) f) =
       ExteriorAlgebra.ι k (f.restrictScalars k) := by
   rw [symmetricQuadraticDualEquiv, AlgEquiv.trans_apply, exteriorEquivOfEq_ι]
-  -- The inverse of scalar extension acts on the same function by restriction of scalars.
-  erw [AlgEquiv.ofBijective_apply, ExteriorAlgebra.map_apply_ι]
-  rfl
+  refine (AlgEquiv.ofBijective_apply _ _ _).trans ?_
+  simp only [ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_toLinearMap,
+    BimoduleRightDual.scalarDualEquiv_apply]
 
 /-- The inverse sends a linear form to its class in the right quadratic dual. -/
 @[simp]
@@ -153,7 +150,7 @@ theorem symmetricQuadraticDualEquiv_symm_ι (f : Module.Dual k V) :
     (symmetricQuadraticDualEquiv k V).symm (ExteriorAlgebra.ι k f) =
       ι (orthogonal C) (f.extendScalarsOfSurjective (S := kᵐᵒᵖ) op_surjective) := by
   rw [AlgEquiv.symm_apply_eq, symmetricQuadraticDualEquiv_ι]
-  -- Restriction after extension preserves the underlying functional.
-  rfl
+  exact congrArg (ExteriorAlgebra.ι k)
+    (LinearMap.restrictScalars_extendScalarsOfSurjective (S := kᵐᵒᵖ) op_surjective f).symm
 
 end TauCeti.RelativeQuadraticAlgebra

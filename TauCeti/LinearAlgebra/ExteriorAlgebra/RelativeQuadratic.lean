@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Grading
 
 /-!
 # The exterior algebra as a relative quadratic quotient
 
 Over a commutative ring, the relative quadratic quotient by the span of the squares
-is canonically the exterior algebra. The equivalence identifies the two generator maps.
+is canonically the exterior algebra. The equivalence identifies the two generator maps
+and sends each tensor-length component onto the corresponding exterior power.
 
 ## Source
 
 Adapted from the unpublished `DGAInfinity-11.2-Koszulity` formalisation by The Tau Ceti
-contributors, version 7, patches 24 and 28
+contributors, version 7, patches 24, 28 and 29
 (Git tree `488a30eed3701ba39a541d9160300b7a878428c7`).
 -/
 
@@ -51,7 +52,7 @@ local notation "Q" => RelativeQuadraticAlgebra R
 local notation "tm" => tmul k k
 
 /-- A symmetric array of coefficients gives a sum of tensors in the span of squares.
-The argument pairs the off-diagonal terms and works in characteristic two. -/
+This holds without assuming that 2 is invertible. -/
 theorem sum_tmul_mem_scalarSquareRelations {I : Type*} [Fintype I] (c : I → V) (a : I → I → k)
     (hs : ∀ i j, a i j = a j i) :
     ∑ i, ∑ j, a i j • tm (c j) (c i) ∈ R := by
@@ -77,29 +78,21 @@ theorem sum_tmul_mem_scalarSquareRelations {I : Type*} [Fintype I] (c : I → V)
 
 /-- The square of each generator vanishes in the square quotient. -/
 @[simp]
-theorem scalarSquare_ι_sq (x : V) : ι R x * ι R x = 0 := by
+theorem scalarSquare_ι_sq_zero (x : V) : ι R x * ι R x = 0 := by
   simpa only [eval₂_tmul] using eval₂_base_ι_eq_zero R (scalarSquare_mem k V x)
 
 private def exteriorHom : Q →ₐ[k] ExteriorAlgebra k V := by
-  let j := Algebra.ofId k (ExteriorAlgebra k V)
-  let f := ExteriorAlgebra.ι k (M := V)
-  have hl (s : k) (x : V) : f (s • x) = j s * f x := by
-    simp only [map_smul, Algebra.smul_def, j, Algebra.ofId_apply]
-  have hr (s : k) (x : V) : f (op s • x) = f x * j s := by
-    have hs : op s • x = s • x := IsScalarTower.algebraMap_smul kᵐᵒᵖ s x
-    rw [hs, hl]
-    exact Algebra.commutes s _
-  apply lift R j f hl hr
+  apply liftOfScalars R (ExteriorAlgebra.ι k)
   rw [scalarSquareRelations_eq_span, eval₂_span_eq_zero_iff]
   rintro _ ⟨x, rfl⟩
-  simp [f]
+  simp
 
 private theorem exteriorHom_ι (x : V) : exteriorHom k V (ι R x) = ExteriorAlgebra.ι k x := by
   unfold exteriorHom
-  apply lift_ι
+  apply liftOfScalars_ι
 
 private def squareHom : ExteriorAlgebra k V →ₐ[k] Q :=
-  ExteriorAlgebra.lift k ⟨ι R, scalarSquare_ι_sq k V⟩
+  ExteriorAlgebra.lift k ⟨ι R, scalarSquare_ι_sq_zero k V⟩
 
 /-- The square quotient is the exterior algebra, with the same degree-one generators. -/
 def scalarSquareExteriorEquiv : Q ≃ₐ[k] ExteriorAlgebra k V := by
@@ -107,12 +100,9 @@ def scalarSquareExteriorEquiv : Q ≃ₐ[k] ExteriorAlgebra k V := by
   · apply ExteriorAlgebra.hom_ext
     ext x
     simp [exteriorHom_ι, squareHom]
-  · apply hom_ext R
-    · intro s
-      have hb : base R s = algebraMap k Q s := (base R).commutes s
-      simp [hb]
-    · intro x
-      simp [exteriorHom_ι, squareHom]
+  · apply hom_ext R (by simp)
+    intro x
+    simp [exteriorHom_ι, squareHom]
 
 /-- The equivalence sends each quotient generator to the corresponding exterior generator. -/
 @[simp]
@@ -125,5 +115,13 @@ theorem scalarSquareExteriorEquiv_ι (x : V) :
 theorem scalarSquareExteriorEquiv_symm_ι (x : V) :
     (scalarSquareExteriorEquiv k V).symm (ExteriorAlgebra.ι k x) = ι R x := by
   rw [← scalarSquareExteriorEquiv_ι k V x, AlgEquiv.symm_apply_apply]
+
+/-- Tensor length in the square presentation is exterior degree. -/
+theorem map_lengthPiece_scalarSquareExteriorEquiv (n : ℕ) :
+    (lengthPiece R n).map (scalarSquareExteriorEquiv k V).toLinearMap = ⋀[k]^n V := by
+  have h : (scalarSquareExteriorEquiv k V).toLinearMap.comp (ι R) =
+      ExteriorAlgebra.ι k := LinearMap.ext (scalarSquareExteriorEquiv_ι k V)
+  simpa only [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap, h] using
+    map_lengthPiece_eq_pow_range R (scalarSquareExteriorEquiv k V).toAlgHom n
 
 end TauCeti.RelativeQuadraticAlgebra

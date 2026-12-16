@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RelativeQuadratic
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Square
 
@@ -61,15 +60,6 @@ theorem mem_scalarCommutatorRelations_iff (z : T) :
   rw [← LinearMap.mem_ker, symmetricPairMul, LinearMap.ker_comp_of_ker_eq_bot _ h,
     ker_eval₂_base_ι, Submodule.restrictScalars_mem, mem_rightRelations_iff]
 
-/-- Tensor length in the commutator presentation is total degree in the symmetric algebra. -/
-theorem map_lengthPiece_scalarCommutatorSymmetricEquiv (n : ℕ) :
-    (lengthPiece R n).map (scalarCommutatorSymmetricEquiv k V).toLinearMap =
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule k V n := by
-  have h : (scalarCommutatorSymmetricEquiv k V).toLinearMap.comp (ι R) =
-      _root_.SymmetricAlgebra.ι k V := LinearMap.ext (scalarCommutatorSymmetricEquiv_ι k V)
-  simpa only [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap, h] using
-    map_lengthPiece_eq_pow_range R (scalarCommutatorSymmetricEquiv k V).toAlgHom n
-
 /-- Products of pairs of generators span the entire degree-two component. -/
 theorem range_symmetricPairMul : LinearMap.range (symmetricPairMul k V) = H₂ := by
   rw [symmetricPairMul, LinearMap.range_comp, range_eval₂_base_ι,
@@ -78,25 +68,29 @@ theorem range_symmetricPairMul : LinearMap.range (symmetricPairMul k V) = H₂ :
 /-- Multiplication identifies the balanced tensor square modulo commutators with the
 degree-two homogeneous component of the symmetric algebra. -/
 def scalarCommutatorQuotientEquiv : (T ⧸ (R).restrictScalars k) ≃ₗ[k] H₂ :=
-  Submodule.quotEquivOfEq _ (LinearMap.ker (symmetricPairMul k V)) (by
+  Submodule.quotEquivOfEq _ _ (by
     ext z
-    rw [Submodule.restrictScalars_mem, mem_scalarCommutatorRelations_iff, LinearMap.mem_ker]) ≪≫ₗ
-  (symmetricPairMul k V).quotKerEquivRange ≪≫ₗ
-  LinearEquiv.ofEq _ _ (range_symmetricPairMul k V)
+    simp only [Submodule.restrictScalars_mem, mem_rightRelations_iff]) ≪≫ₗ
+  squareQuotientEquiv R ≪≫ₗ
+  (scalarCommutatorSymmetricEquiv k V).toLinearEquiv.ofSubmodules _ _
+    (map_lengthPiece_scalarCommutatorSymmetricEquiv k V 2)
 
 /-- The image of a class is the product evaluated on any representative. -/
 @[simp]
 theorem coe_scalarCommutatorQuotientEquiv_mk (z : T) :
     (scalarCommutatorQuotientEquiv k V (Submodule.Quotient.mk z) :
       _root_.SymmetricAlgebra k V) = symmetricPairMul k V z := by
-  simp [scalarCommutatorQuotientEquiv]
+  simp [scalarCommutatorQuotientEquiv, symmetricPairMul]
 
 /-- The inverse sends a product of generators to the class of their pure tensor. -/
 @[simp]
 theorem scalarCommutatorQuotientEquiv_symm_ι_mul_ι (x y : V) (h : ι₁ x * ι₁ y ∈ H₂) :
     (scalarCommutatorQuotientEquiv k V).symm ⟨ι₁ x * ι₁ y, h⟩ =
       Submodule.Quotient.mk (tm x y) := by
-  rw [LinearEquiv.symm_apply_eq]
+  rw [LinearEquiv.symm_apply_eq, scalarCommutatorQuotientEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    ← squareQuotientEquiv_symm_mul R x y (ι_mul_ι_mem_lengthPiece_two R x y),
+    LinearEquiv.apply_symm_apply]
   exact Subtype.ext (by simp)
 
 end TauCeti.RelativeQuadraticAlgebra

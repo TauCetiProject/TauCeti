@@ -5,21 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Grading
 
 /-!
 # The symmetric algebra as a relative quadratic quotient
 
 Over a commutative ring, the relative quadratic quotient by the span of the generator
 commutators is canonically the symmetric algebra. The equivalence identifies the two
-generator maps.
+generator maps and sends each tensor-length component onto the corresponding homogeneous
+submodule.
 
 ## Source
 
 Adapted from the unpublished `DGAInfinity-11.2-Koszulity` formalisation by The Tau Ceti
-contributors, version 7, patches 25 and 27 (Git tree `488a30eed3701ba39a541d9160300b7a878428c7`).
+contributors, version 7, patches 25, 27 and 29
+(Git tree `488a30eed3701ba39a541d9160300b7a878428c7`).
 -/
 
 public section
@@ -58,14 +59,7 @@ private theorem generators_commute (x y : V) : Commute (ι R x) (ι R y) := by
     eval₂_base_ι_eq_zero R (scalarCommutator_mem k V x y)
 
 private def symmetricHom : Q →ₐ[k] S := by
-  let j := Algebra.ofId k S
-  let f := _root_.SymmetricAlgebra.ι k V
-  have hl (s : k) (x : V) : f (s • x) = j s * f x := by
-    simp only [map_smul, Algebra.smul_def, j, Algebra.ofId_apply]
-  have hr (s : k) (x : V) : f (op s • x) = f x * j s := by
-    have hs : op s • x = s • x := IsScalarTower.algebraMap_smul kᵐᵒᵖ s x
-    rw [hs, hl, mul_comm]
-  apply lift R j f hl hr
+  apply liftOfScalars R (_root_.SymmetricAlgebra.ι k V)
   rw [scalarCommutatorRelations_eq_span, eval₂_span_eq_zero_iff]
   rintro _ ⟨⟨x, y⟩, rfl⟩
   simp [mul_comm]
@@ -73,7 +67,7 @@ private def symmetricHom : Q →ₐ[k] S := by
 private theorem symmetricHom_ι (x : V) :
     symmetricHom k V (ι R x) = _root_.SymmetricAlgebra.ι k V x := by
   unfold symmetricHom
-  apply lift_ι
+  apply liftOfScalars_ι
 
 /-- The commutator quotient is the symmetric algebra, with the same generators. -/
 def scalarCommutatorSymmetricEquiv : Q ≃ₐ[k] S := by
@@ -82,12 +76,9 @@ def scalarCommutatorSymmetricEquiv : Q ≃ₐ[k] S := by
   · apply _root_.SymmetricAlgebra.algHom_ext
     ext x
     simp [symmetricHom_ι]
-  · apply hom_ext R
-    · intro s
-      have hb : base R s = algebraMap k Q s := (base R).commutes s
-      simp [hb]
-    · intro x
-      simp [symmetricHom_ι]
+  · apply hom_ext R (by simp)
+    intro x
+    simp [symmetricHom_ι]
 
 /-- The equivalence sends each quotient generator to the corresponding symmetric generator. -/
 @[simp]
@@ -100,5 +91,14 @@ theorem scalarCommutatorSymmetricEquiv_ι (x : V) :
 theorem scalarCommutatorSymmetricEquiv_symm_ι (x : V) :
     (scalarCommutatorSymmetricEquiv k V).symm (_root_.SymmetricAlgebra.ι k V x) = ι R x := by
   rw [← scalarCommutatorSymmetricEquiv_ι k V x, AlgEquiv.symm_apply_apply]
+
+/-- Tensor length in the commutator presentation is total degree in the symmetric algebra. -/
+theorem map_lengthPiece_scalarCommutatorSymmetricEquiv (n : ℕ) :
+    (lengthPiece R n).map (scalarCommutatorSymmetricEquiv k V).toLinearMap =
+      TauCeti.SymmetricAlgebra.homogeneousSubmodule k V n := by
+  have h : (scalarCommutatorSymmetricEquiv k V).toLinearMap.comp (ι R) =
+      _root_.SymmetricAlgebra.ι k V := LinearMap.ext (scalarCommutatorSymmetricEquiv_ι k V)
+  simpa only [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap, h] using
+    map_lengthPiece_eq_pow_range R (scalarCommutatorSymmetricEquiv k V).toAlgHom n
 
 end TauCeti.RelativeQuadraticAlgebra

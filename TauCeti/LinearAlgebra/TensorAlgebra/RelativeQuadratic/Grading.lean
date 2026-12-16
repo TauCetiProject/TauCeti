@@ -78,14 +78,12 @@ instance : SetLike.GradedMonoid (lengthPiece R) where
 theorem lengthPiece_eq_pow_range_ι [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]
     (R : Relations k k V) (n : ℕ) :
     lengthPiece R n = LinearMap.range (ι R) ^ n := by
-  have hbase (a : k) : base R a = algebraMap k (RelativeQuadraticAlgebra R) a := by
-    simpa only [Algebra.algebraMap_self_apply] using (base R).commutes a
   apply le_antisymm
   · intro x hx
     rw [mem_lengthPiece] at hx
     induction hx with
     | base a =>
-      rw [pow_zero, hbase]
+      rw [pow_zero, base_eq_algebraMap]
       exact Submodule.algebraMap_mem a
     | gen v => simpa only [pow_one] using LinearMap.mem_range_self (ι R) v
     | zero n => exact Submodule.zero_mem _
@@ -99,7 +97,7 @@ theorem lengthPiece_eq_pow_range_ι [Module kᵐᵒᵖ V] [IsScalarTower k kᵐ�
       rw [pow_zero]
       intro x hx
       obtain ⟨a, rfl⟩ := Submodule.mem_one.mp hx
-      simpa only [hbase] using base_mem_lengthPiece_zero R a
+      simpa only [base_eq_algebraMap] using base_mem_lengthPiece_zero R a
     | succ n ih =>
       rw [pow_succ]
       refine Submodule.mul_le.mpr ?_
