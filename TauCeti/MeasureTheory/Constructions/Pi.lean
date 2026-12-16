@@ -959,4 +959,21 @@ theorem volume_preserving_sumFinOne {ι : Type*} [Fintype ι] {α : Type*} [Meas
   ext r i
   rcases i with _ | i | _ <;> simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi]
 
+/-- Joining two coordinate vectors along an equivalence `e : η ⊕ B ≃ κ` preserves product
+measures `Measure.pi μ`. -/
+theorem measurePreserving_sumElim_comp_symm {A η B κ : Type*} [MeasurableSpace A] [Fintype η]
+    [Fintype B] [Fintype κ] (μ : κ → Measure A) [∀ i, SigmaFinite (μ i)] (e : η ⊕ B ≃ κ) :
+    MeasurePreserving (fun p : (η → A) × (B → A) ↦ Sum.elim p.1 p.2 ∘ e.symm)
+      ((Measure.pi fun i ↦ μ (e (Sum.inl i))).prod (Measure.pi fun j ↦ μ (e (Sum.inr j))))
+      (Measure.pi μ) :=
+  (measurePreserving_arrowCongr' (fun i ↦ μ (e i)) μ e (.refl A) (fun _ ↦ .id _)).comp
+    (measurePreserving_sumPiEquivProdPi_symm (X := fun _ ↦ A) (fun i ↦ μ (e i)))
+
+/-- Joining two coordinate vectors along an equivalence `e : η ⊕ B ≃ κ` preserves `volume`. -/
+theorem volume_measurePreserving_sumElim_comp_symm {A η B κ : Type*} [MeasureSpace A] [Fintype η]
+    [Fintype B] [Fintype κ] [SigmaFinite (volume : Measure A)] (e : η ⊕ B ≃ κ) :
+    MeasurePreserving (fun p : (η → A) × (B → A) ↦ Sum.elim p.1 p.2 ∘ e.symm)
+      ((volume : Measure (η → A)).prod (volume : Measure (B → A))) volume :=
+  measurePreserving_sumElim_comp_symm (fun _ ↦ volume) e
+
 end MeasureTheory
