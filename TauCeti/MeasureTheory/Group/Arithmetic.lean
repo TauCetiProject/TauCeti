@@ -217,8 +217,8 @@ theorem coe_piUnits_symm : ⇑(piUnits (M := M)).symm = MulEquiv.piUnits.symm :=
 end MeasurableEquiv
 
 /-- Left multiplication of a skew-adjoint element by a fixed self-adjoint element is measurable. -/
-theorem IsSelfAdjoint.measurable_mulSkewAdjoint {A : Type*} [NonUnitalCommRing A] [StarRing A]
-    [MeasurableSpace A] [MeasurableMul A] {u : A} (hu : IsSelfAdjoint u) :
+theorem IsSelfAdjoint.measurable_mulSkewAdjoint {A : Type*} [NonUnitalNonAssocCommRing A]
+    [StarRing A] [MeasurableSpace A] [MeasurableMul A] {u : A} (hu : IsSelfAdjoint u) :
     Measurable hu.mulSkewAdjoint := by
   refine measurable_comap_iff.mpr ?_
   simpa only [Function.comp_def, hu.coe_mulSkewAdjoint] using
