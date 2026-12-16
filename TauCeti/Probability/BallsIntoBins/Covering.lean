@@ -24,20 +24,22 @@ when `ω` is surjective, that is, when the coupon collector's waiting time `T_n`
 `n` coupons is at most `N`.
 
 By inclusion–exclusion over the set of empty bins, the probability that every bin is hit is
-`∑_{k ≤ n} (-1)^k C(n, k) (1 - k/n)^N` for `n ≥ 1` (`uniformOn_real_surjective`). If
+`∑_{k ≤ n} (-1)^k C(n, k) (1 - k/n)^N` for `n ≥ 1` (`uniformOn_real_surjective`, for maps from
+any `N`-element type to any nonempty `n`-element type). If
 `N(n) = n log n + x n + o(n)`, the `k`-th term tends to `(-1)^k e^(-k x) / k!`, and the terms are
 dominated by `M^k / k!` for some `M`, so by Tannery's theorem the probability tends to
-`exp(-e^(-x))` (`tendsto_uniformOn_real_surjective`): this is the limit law
+`exp(-e^(-x))` (`Real.tendsto_uniformOn_real_surjective`): this is the limit law
 `P(T_n ≤ n log n + x n + o(n)) → exp(-e^(-x))` of the coupon collector. The same limit stated
-with the bin counts `#{i | ω i = j} ≥ 1` is `tendsto_uniformOn_real_forall_one_le_card`.
+with the bin counts `#{i | ω i = j} ≥ 1` is `Real.tendsto_uniformOn_real_forall_one_le_card`.
 
 ## Main results
 
-* `uniformOn_real_surjective`: the probability that `N` balls hit each of `n ≥ 1` bins is
+* `TauCeti.Probability.uniformOn_real_surjective`: the probability that a uniform map from an
+  `N`-element type to a nonempty `n`-element type is surjective is
   `∑_{k ≤ n} (-1)^k C(n, k) (1 - k/n)^N`.
-* `tendsto_uniformOn_real_surjective`: for `N(n) = n log n + x n + o(n)`, the probability that
+* `Real.tendsto_uniformOn_real_surjective`: for `N(n) = n log n + x n + o(n)`, the probability that
   `N(n)` balls hit each of `n` bins tends to `exp(-e^(-x))`.
-* `tendsto_uniformOn_real_forall_one_le_card`: the same limit for the event that every bin `j`
+* `Real.tendsto_uniformOn_real_forall_one_le_card`: the same limit for the event that every bin `j`
   holds at least one ball, `1 ≤ #{i | ω i = j}`.
 
 ## References
@@ -53,18 +55,19 @@ open scoped Topology Nat
 
 namespace TauCeti.Probability
 
-/-- **Inclusion–exclusion for covering every bin.** For `n ≥ 1` bins, the probability that `N`
-uniformly thrown balls hit every bin is `∑_{k ≤ n} (-1)^k C(n, k) (1 - k/n)^N`. -/
-theorem uniformOn_real_surjective {N n : ℕ} (hn : n ≠ 0) :
-    (uniformOn (Set.univ : Set (Fin N → Fin n))).real {ω | Function.Surjective ω} =
-      ∑ k ∈ range (n + 1), (-1) ^ k * n.choose k * (1 - k / n : ℝ) ^ N := by
-  have hcard := card_surjective_eq_sum_choose (Fin N) (Fin n)
-  simp only [Fintype.card_fin] at hcard
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  rw [measureReal_def, uniformOn_toReal, Set.univ_inter, Nat.card_univ, Nat.card_fun, Nat.card_fin,
-    Nat.card_fin]
+/-- **Inclusion–exclusion for covering every bin.** For a finite type `α` of `N` balls and a
+nonempty finite type `β` of `n` bins, the probability that uniformly thrown balls hit every bin is
+`∑_{k ≤ n} (-1)^k C(n, k) (1 - k/n)^N`. -/
+theorem uniformOn_real_surjective {α β : Type*} [Fintype α] [Fintype β] [Nonempty β]
+    [MeasurableSpace β] [MeasurableSingletonClass β] :
+    (uniformOn (Set.univ : Set (α → β))).real {ω | Function.Surjective ω} =
+      ∑ k ∈ range (Fintype.card β + 1), (-1) ^ k * (Fintype.card β).choose k *
+        (1 - k / Fintype.card β : ℝ) ^ Fintype.card α := by
+  have hn' : (Fintype.card β : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  rw [measureReal_def, uniformOn_toReal, Set.univ_inter, Nat.card_univ, Nat.card_fun,
+    Nat.card_eq_fintype_card (α := α), Nat.card_eq_fintype_card (α := β)]
   simp only [Set.mem_ofPred_eq]
-  rw [← Int.cast_natCast, hcard]
+  rw [← Int.cast_natCast, card_surjective_eq_sum_choose]
   push_cast
   rw [Finset.sum_div]
   refine sum_congr rfl fun k _ ↦ ?_
@@ -127,7 +130,7 @@ private theorem tendsto_choose_mul_one_sub_div_pow {x : ℝ} {N : ℕ → ℕ}
 /-- **The coupon collector's limit** (Erdős–Rényi, formula (2) with `m = 1`). If
 `N(n) = n log n + x n + o(n)`, the probability that `N(n)` balls thrown uniformly into `n` bins
 hit every bin tends to `exp(-e^(-x))`. -/
-theorem tendsto_uniformOn_real_surjective (x : ℝ) {N : ℕ → ℕ}
+theorem _root_.Real.tendsto_uniformOn_real_surjective (x : ℝ) {N : ℕ → ℕ}
     (hN : Tendsto (fun n : ℕ ↦ ((N n : ℝ) - n * log n - x * n) / n) atTop (𝓝 0)) :
     Tendsto (fun n : ℕ ↦ (uniformOn (Set.univ : Set (Fin (N n) → Fin n))).real
       {ω | Function.Surjective ω}) atTop (𝓝 (exp (-exp (-x)))) := by
@@ -154,19 +157,19 @@ theorem tendsto_uniformOn_real_surjective (x : ℝ) {N : ℕ → ℕ}
     exact (NormedSpace.expSeries_div_hasSum_exp _).tsum_eq
   rw [hexp] at htsum
   refine htsum.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
-  dsimp only
-  rw [uniformOn_real_surjective hn]
+  have : NeZero n := ⟨hn⟩
+  simp only [uniformOn_real_surjective, Fintype.card_fin]
   exact tsum_eq_sum fun k hk ↦ by
     rw [Nat.choose_eq_zero_of_lt (by simpa using hk), Nat.cast_zero, mul_zero, zero_mul]
 
 /-- **The coupon collector's limit, with bin counts.** If `N(n) = n log n + x n + o(n)`, the
 probability that every one of `n` bins receives at least one of `N(n)` uniformly thrown balls,
 `1 ≤ #{i | ω i = j}` for all `j`, tends to `exp(-e^(-x))`. -/
-theorem tendsto_uniformOn_real_forall_one_le_card (x : ℝ) {N : ℕ → ℕ}
+theorem _root_.Real.tendsto_uniformOn_real_forall_one_le_card (x : ℝ) {N : ℕ → ℕ}
     (hN : Tendsto (fun n : ℕ ↦ ((N n : ℝ) - n * log n - x * n) / n) atTop (𝓝 0)) :
     Tendsto (fun n : ℕ ↦ (uniformOn (Set.univ : Set (Fin (N n) → Fin n))).real
       {ω | ∀ j, 1 ≤ #{i | ω i = j}}) atTop (𝓝 (exp (-exp (-x)))) := by
-  refine (tendsto_uniformOn_real_surjective x hN).congr fun n ↦ ?_
+  refine (x.tendsto_uniformOn_real_surjective hN).congr fun n ↦ ?_
   congr 1
   ext ω
   simp only [Set.mem_ofPred_eq, Finset.one_le_card, Finset.filter_nonempty_iff, mem_univ,
