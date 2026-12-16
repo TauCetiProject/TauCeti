@@ -170,13 +170,15 @@ private theorem hasDerivAt_div_of_jacobiWronskian {α β : ℂ} {w w' v v' : ℝ
   ring
 
 /-- For `Re α ≥ 0`, let `w` and `v` solve `f'' = μ f - ((2α + 1) coth s + (2β + 1) tanh s) f'` on
-`(0, ∞)`, with `w → 0` and `v → 1` at `0+`. Then their Wronskian `D (w v' - w' v)` vanishes. -/
+`(0, ∞)`, with `v → 1` at `0+`, `v ≠ 0` on `(0, δ)` and `w / v → 0` at `0+`. Then their Wronskian
+`D (w v' - w' v)` vanishes. -/
 private theorem jacobiWronskian_eq_zero {α β μ : ℂ} (hα : 0 ≤ α.re) {w w' v v' : ℝ → ℂ}
     (hw : ∀ s : ℝ, 0 < s → HasDerivAt w (w' s) s)
     (hw' : ∀ s : ℝ, 0 < s → HasDerivAt w' (μ * w s - jacobiCoeff α β s * w' s) s)
     (hv : ∀ s : ℝ, 0 < s → HasDerivAt v (v' s) s)
     (hv' : ∀ s : ℝ, 0 < s → HasDerivAt v' (μ * v s - jacobiCoeff α β s * v' s) s)
-    (hw0 : Tendsto w (𝓝[>] 0) (𝓝 0)) (hv0 : Tendsto v (𝓝[>] 0) (𝓝 1)) {s : ℝ} (hs : 0 < s) :
+    (hv0 : Tendsto v (𝓝[>] 0) (𝓝 1)) {δ : ℝ} (hδ : 0 < δ) (hvδ : ∀ s ∈ Ioo 0 δ, v s ≠ 0)
+    (hH0 : Tendsto (fun s => w s / v s) (𝓝[>] 0) (𝓝 0)) {s : ℝ} (hs : 0 < s) :
     jacobiWronskianWeight α β s * (w s * v' s - w' s * v s) = 0 := by
   -- Abel's identity: the Wronskian is a constant `C` on `(0, ∞)`.
   have hW := fun s (hs : 0 < s) =>
@@ -188,11 +190,7 @@ private theorem jacobiWronskian_eq_zero {α β μ : ℂ} (hα : 0 ≤ α.re) {w 
       (fun s hs => (hW s hs).differentiableAt.differentiableWithinAt)
       (fun s hs => (hW s hs).deriv) hs (mem_Ioi.mpr one_pos)
   rw [hWC s hs]
-  -- Near `0`, `w / v` tends to `0` and has derivative `-C / (D v²) = -C s^{-(2α+1)} (1 + o(1))`.
-  obtain ⟨δ, hδ, hvδ⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp (hv0.eventually_ne one_ne_zero)
-  have hH0 : Tendsto (fun s => w s / v s) (𝓝[>] 0) (𝓝 0) := by
-    rw [← zero_div (1 : ℂ)]
-    exact hw0.div hv0 one_ne_zero
+  -- Near `0`, `w / v` has derivative `-C / (D v²) = -C s^{-(2α+1)} (1 + o(1))`.
   have hg := ((tendsto_jacobiWronskianWeight_mul_cpow α β).mul (hv0.pow 2)).inv₀ (by simp)
   rw [one_pow, mul_one, inv_one] at hg
   refine neg_eq_zero.mp (eq_zero_of_hasDerivAt_cpow_mul (a := 2 * α) (by simpa using hα) hδ
@@ -201,7 +199,7 @@ private theorem jacobiWronskian_eq_zero {α β μ : ℂ} (hα : 0 ≤ α.re) {w 
     rw [Ne, cpow_eq_zero_iff]
     simp [hs.1.ne']
   have hD : jacobiWronskianWeight α β s ≠ 0 := exp_ne_zero _
-  have hvs : v s ≠ 0 := hvδ hs
+  have hvs : v s ≠ 0 := hvδ s hs
   convert hasDerivAt_div_of_jacobiWronskian (α := α) (β := β) (hw s hs.1) (hv s hs.1) hvs using 1
   rw [hWC s hs.1]
   field_simp
@@ -216,10 +214,14 @@ private theorem eq_zero_of_tendsto_nhdsGT {α β μ : ℂ} (hα : 0 ≤ α.re) {
     (hv' : ∀ s : ℝ, 0 < s → HasDerivAt v' (μ * v s - jacobiCoeff α β s * v' s) s)
     (hw0 : Tendsto w (𝓝[>] 0) (𝓝 0)) (hv0 : Tendsto v (𝓝[>] 0) (𝓝 1)) {s : ℝ} (hs : 0 < s) :
     w s = 0 := by
-  have hW := fun s (hs : 0 < s) => jacobiWronskian_eq_zero hα hw hw' hv hv' hw0 hv0 hs
-  -- Near `0`, `v ≠ 0` and `w / v` has derivative `0`, so it is constant, with limit `0`.
+  -- Near `0`, `v ≠ 0` and `w / v` tends to `0`.
   obtain ⟨δ, hδ, hvδ⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp (hv0.eventually_ne one_ne_zero)
   have hδ : 0 < δ := hδ
+  have hH0 : Tendsto (fun s => w s / v s) (𝓝[>] 0) (𝓝 0) := by
+    rw [← zero_div (1 : ℂ)]
+    exact hw0.div hv0 one_ne_zero
+  have hW := fun s (hs : 0 < s) => jacobiWronskian_eq_zero hα hw hw' hv hv' hv0 hδ hvδ hH0 hs
+  -- So `w / v` has derivative `0` there, hence is constant, with limit `0`.
   have hH : ∀ s ∈ Ioo 0 δ, HasDerivAt (fun s => w s / v s) 0 s := fun s hs => by
     simpa [hW s hs.1] using
       hasDerivAt_div_of_jacobiWronskian (α := α) (β := β) (hw s hs.1) (hv s hs.1) (hvδ hs)
@@ -228,18 +230,14 @@ private theorem eq_zero_of_tendsto_nhdsGT {α β μ : ℂ} (hα : 0 ≤ α.re) {
     isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
       (fun s hs => (hH s hs).differentiableAt.differentiableWithinAt)
       (fun s hs => (hH s hs).deriv) hs hmid
-  have hH0 : Tendsto (fun s => w s / v s) (𝓝[>] 0) (𝓝 0) := by
-    rw [← zero_div (1 : ℂ)]
-    exact hw0.div hv0 one_ne_zero
   have hwv : w (δ / 2) / v (δ / 2) = 0 := tendsto_nhds_unique
     (tendsto_const_nhds.congr' (eventually_of_mem (Ioo_mem_nhdsGT hδ) fun s hs =>
       (hconst s hs).symm)) hH0
   -- So `w` vanishes at `δ / 2`, and so does `w'`, since the Wronskian vanishes there.
   have hw₀ : w (δ / 2) = 0 := (div_eq_zero_iff.mp hwv).resolve_right (hvδ hmid)
   have hw₀' : w' (δ / 2) = 0 := by
-    have h := hW (δ / 2) hmid.1
-    rw [hw₀, zero_mul, zero_sub, mul_neg, neg_eq_zero, mul_eq_zero, mul_eq_zero] at h
-    exact (h.resolve_left (exp_ne_zero _)).resolve_right (hvδ hmid)
+    have hv : v (δ / 2) ≠ 0 := hvδ hmid
+    simpa [hw₀, jacobiWronskianWeight, exp_ne_zero, hv] using hW (δ / 2) hmid.1
   exact eq_zero_of_eq_zero_of_eq_zero hw hw' hmid.1 hw₀ hw₀' hs
 
 /-- A twice differentiable solution of the Jacobi equation at `s` has second derivative

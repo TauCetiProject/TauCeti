@@ -79,10 +79,8 @@ theorem exists_hasDerivAt_cpow_norm_sub (a : ℂ) :
       -- `hasDerivAt_ofReal_cpow_const'` states the antiderivative with exponent `-(a + 1) + 1`.
       have he : -(a + 1) + 1 = -a := by ring
       rwa [he] at h
-    · dsimp only
-      rw [ofReal_mul, ofReal_mul_cpow (Real.exp_pos _).le, hq, ← sub_div,
-        ← one_sub_mul, ← mul_comm, norm_div, norm_mul, norm_neg,
-        norm_cpow_eq_rpow_re_of_pos ht, neg_re]
+    · simp only [ofReal_mul, ofReal_mul_cpow (Real.exp_pos _).le, hq]
+      simp [norm_cpow_eq_rpow_re_of_pos ht, ← sub_div, ← one_sub_mul]
       ring
 
 /-- The increment estimate behind `Complex.eq_zero_of_hasDerivAt_cpow_mul`: if on
