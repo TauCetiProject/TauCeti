@@ -23,6 +23,11 @@ is a triple `(a, b, c)` of polynomials with `c ≠ 0`,
 forms are the input of Gosper's algorithm for indefinite hypergeometric summation, with `q / p` the
 ratio `t(k + 1) / t(k)` of a hypergeometric term.
 
+The conditions involve no division, so the two definitions are stated for polynomials over any
+commutative semiring, with `IsCoprime` for the coprimality conditions. Over a field, this is
+`gcd = 1`; over `ℤ`, for instance, it is stronger. The finiteness and existence theorems are
+proved over a field.
+
 ## Main definitions
 
 * `TauCeti.IsGosperForm p q a b c`: `(a, b, c)` is a Gosper form of `q / p`, with denominators
@@ -58,9 +63,9 @@ public section
 
 open Polynomial
 
-variable {K : Type*} [Field K]
-
 namespace Polynomial
+
+variable {K : Type*} [Field K]
 
 /-- In characteristic zero, two nonzero polynomials `f` and `g` have a common factor
 `gcd (f(X), g(X + h)) ≠ 1` for only finitely many `h ∈ ℕ`. -/
@@ -81,37 +86,46 @@ end Polynomial
 
 namespace TauCeti
 
+section Defs
+
+variable {R : Type*} [CommSemiring R]
+
 /-- `(a, b, c)` is a *Gosper form* of the rational function `q / p`:
 `q / p = (a / b) · (c(X + 1) / c)` with `c ≠ 0`, stated with denominators cleared, and
-`gcd (a(X), b(X + h)) = 1` for all `h ∈ ℕ` (Petkovšek–Wilf–Zeilberger, (5.2.3)–(5.2.4),
-p. 77). -/
-def IsGosperForm (p q a b c : K[X]) : Prop :=
-  c ≠ 0 ∧ q * b * c = p * a * c.comp (X + 1) ∧ ∀ h : ℕ, IsCoprime a (b.comp (X + C (h : K)))
+`a(X)` and `b(X + h)` coprime, in the sense of `IsCoprime`, for all `h ∈ ℕ`. Over a field this says
+`gcd (a(X), b(X + h)) = 1` (Petkovšek–Wilf–Zeilberger, (5.2.3)–(5.2.4), p. 77). -/
+def IsGosperForm (p q a b c : R[X]) : Prop :=
+  c ≠ 0 ∧ q * b * c = p * a * c.comp (X + 1) ∧ ∀ h : ℕ, IsCoprime a (b.comp (X + C (h : R)))
 
-theorem isGosperForm_iff {p q a b c : K[X]} :
+theorem isGosperForm_iff {p q a b c : R[X]} :
     IsGosperForm p q a b c ↔ c ≠ 0 ∧ q * b * c = p * a * c.comp (X + 1) ∧
-      ∀ h : ℕ, IsCoprime a (b.comp (X + C (h : K))) :=
+      ∀ h : ℕ, IsCoprime a (b.comp (X + C (h : R))) :=
   Iff.rfl
 
-/-- A *Gosper–Petkovšek form* of `q / p`: a Gosper form `(a, b, c)` with `b` and `c` monic,
-`gcd (a, c) = 1` and `gcd (b, c(X + 1)) = 1` (Petkovšek–Wilf–Zeilberger, Theorem 5.3.1,
-p. 84). -/
-def IsGosperPetkovsekForm (p q a b c : K[X]) : Prop :=
+/-- A *Gosper–Petkovšek form* of `q / p`: a Gosper form `(a, b, c)` with `b` and `c` monic
+such that `a`, `c` are coprime and `b`, `c(X + 1)` are coprime, in the sense of `IsCoprime`
+(Petkovšek–Wilf–Zeilberger, Theorem 5.3.1, p. 84, over a field). -/
+def IsGosperPetkovsekForm (p q a b c : R[X]) : Prop :=
   IsGosperForm p q a b c ∧ b.Monic ∧ c.Monic ∧ IsCoprime a c ∧ IsCoprime b (c.comp (X + 1))
 
-theorem isGosperPetkovsekForm_iff {p q a b c : K[X]} :
+theorem isGosperPetkovsekForm_iff {p q a b c : R[X]} :
     IsGosperPetkovsekForm p q a b c ↔
       IsGosperForm p q a b c ∧ b.Monic ∧ c.Monic ∧ IsCoprime a c ∧
         IsCoprime b (c.comp (X + 1)) :=
   Iff.rfl
 
-theorem IsGosperPetkovsekForm.isGosperForm {p q a b c : K[X]}
+theorem IsGosperPetkovsekForm.isGosperForm {p q a b c : R[X]}
     (h : IsGosperPetkovsekForm p q a b c) : IsGosperForm p q a b c :=
   h.1
 
-/-- The zero rational function has the Gosper–Petkovšek form `(0, 1, 1)`. -/
-theorem isGosperPetkovsekForm_zero (p : K[X]) : IsGosperPetkovsekForm p 0 0 1 1 := by
+/-- Over a nontrivial commutative semiring, `0 / p` has the Gosper–Petkovšek form
+`(0, 1, 1)`. -/
+theorem isGosperPetkovsekForm_zero [Nontrivial R] (p : R[X]) : IsGosperPetkovsekForm p 0 0 1 1 := by
   simp [isGosperPetkovsekForm_iff, isGosperForm_iff, isCoprime_zero_left, isCoprime_one_left]
+
+end Defs
+
+variable {K : Type*} [Field K]
 
 namespace GosperForm
 
