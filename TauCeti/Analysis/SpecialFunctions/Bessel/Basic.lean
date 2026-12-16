@@ -48,7 +48,7 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
   (`σ = 1`) and the modified Bessel equation (`σ = −1`).
 * `Complex.besselJ_ode`: Bessel's equation `z² J_ν''(z) + z J_ν′(z) + (z² − ν²) J_ν(z) = 0` on the
   slit plane (DLMF 10.2.1).
-* `Complex.bessel_ode_div_sq`, `Complex.besselOperator_add_const_mul`: Bessel's equation divided
+* `Complex.bessel_ode_div_sq`, `Complex.bessel_ode_lhs_add_const_mul`: Bessel's equation divided
   by `z²`, and linearity of the operator `w ↦ w′′ + w′/z + (σ − ν²/z²) w`.
 * `Complex.iteratedDeriv_besselJ`: `J_ν⁽ᵏ⁾(z) = 2⁻ᵏ ∑ₙ₌₀ᵏ (−1)ⁿ (k choose n) J_{ν−k+2n}(z)`
   (DLMF 10.6.7).
@@ -206,7 +206,7 @@ theorem bessel_ode_div_sq {ν z : ℂ} {w : ℂ → ℂ} (hz : z ≠ 0)
 analytic at `z`: its value at `f + c g` is its value at `f` plus `c` times its value at `g`. For
 `σ = 1` and `σ = −1` it is the operator of Bessel's equation and of the modified Bessel
 equation. -/
-theorem besselOperator_add_const_mul {σ ν z c : ℂ} {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f z)
+theorem bessel_ode_lhs_add_const_mul {σ ν z c : ℂ} {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f z)
     (hg : AnalyticAt ℂ g z) :
     deriv^[2] (fun w => f w + c * g w) z + deriv (fun w => f w + c * g w) z / z +
         (σ - ν ^ 2 / z ^ 2) * (f z + c * g z) =

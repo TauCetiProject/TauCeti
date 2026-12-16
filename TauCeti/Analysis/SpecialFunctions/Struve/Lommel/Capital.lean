@@ -450,13 +450,13 @@ private theorem lommelCapitalSFormula_ode {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ 
     funext w
     rw [lommelCapitalSFormula]
     ring
-  rw [hF, besselOperator_add_const_mul
+  rw [hF, bessel_ode_lhs_add_const_mul
     (f := fun w => lommelSmallS μ ν w +
       2 ^ (μ - 1) * Gamma ((μ - ν + 1) / 2) * Gamma ((μ + ν + 1) / 2) *
         sin ((μ - ν) * π / 2) * besselJ ν w)
     ((analyticAt_lommelSmallS μ ν hz).add (analyticAt_const.mul (analyticAt_besselJ ν hz)))
     (analyticOnNhd_besselY ν z hz),
-    besselOperator_add_const_mul (analyticAt_lommelSmallS μ ν hz) (analyticAt_besselJ ν hz),
+    bessel_ode_lhs_add_const_mul (analyticAt_lommelSmallS μ ν hz) (analyticAt_besselJ ν hz),
     lommelSmallS_ode h₁ h₂ hz, bessel_ode_div_sq hz0 (besselJ_ode ν hz),
     bessel_ode_div_sq hz0 (besselY_ode ν hz)]
   ring
