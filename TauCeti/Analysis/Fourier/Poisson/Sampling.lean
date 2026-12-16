@@ -101,14 +101,20 @@ theorem hasSum_fourier_add_div {f : ℝ → ℂ} (hc : Continuous f) {b : ℝ} (
       = ∑' n : ℤ, 𝓕 F n * AddCircle.fourier n ((T * ξ : ℝ) : UnitAddCircle) := by
         rw [← tsum_mul_left, ← (Equiv.neg ℤ).tsum_eq]
         refine tsum_congr fun n ↦ ?_
-        rw [hFF, Equiv.neg_apply, AddCircle.fourier_coe_apply, Circle.smul_def, fourierChar_apply]
+        simp only [hFF, Equiv.neg_apply, AddCircle.fourier_coe_apply, Circle.smul_def,
+          fourierChar_apply, smul_eq_mul]
+        -- Write the sample point as `-T n`: both sides become `|T| f (-T n)` times an
+        -- exponential, and it remains to match the two exponents.
+        rw [show ((-n : ℤ) : ℝ) * T = -T * n by push_cast; ring, mul_comm (Complex.exp _),
+          ← mul_assoc]
+        congr 2
         push_cast
-        ring_nf
+        ring
     _ = ∑' k : ℤ, F (T * ξ + k) := hP.symm
     _ = ∑' k : ℤ, 𝓕 f (ξ + k / T) := by
         refine tsum_congr fun k ↦ ?_
         simp only [hF]
-        rw [mul_add, ← mul_assoc, inv_mul_cancel₀ hT, one_mul, inv_mul_eq_div]
+        rw [show T⁻¹ * (T * ξ + k) = ξ + k / T by field_simp]
 
 /-- **The aliasing formula**, as an identity of sums: under the decay hypotheses of
 `Continuous.hasSum_fourier_add_div`, `∑ₖ 𝓕 f (ξ + k / T) = |T| ∑ₙ 𝐞 (-(n T ξ)) f (n T)` for
