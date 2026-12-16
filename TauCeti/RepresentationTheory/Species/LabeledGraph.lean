@@ -155,10 +155,8 @@ theorem reflectList_append (l m : List V) :
   List.foldl_append
 
 @[simp] theorem toQuiver_reflectList (l : List V) :
-    (G.reflectList l).toQuiver = Quiver.reflectList G.toQuiver l := by
-  induction l generalizing G with
-  | nil => simp
-  | cons i l ih => rw [reflectList_cons, ih, toQuiver_reflectAt, Quiver.reflectList_cons]
+    (G.reflectList l).toQuiver = Quiver.reflectList G.toQuiver l :=
+  (List.foldl_hom toQuiver (fun G i ↦ (G.toQuiver_reflectAt i).symm)).symm
 
 /-- Admissibility checks the labels after each prefix: at the next vertex all outgoing
 labels must be trivial. -/
@@ -183,6 +181,18 @@ theorem isSinkAdmissible_iff (l : List V) :
     (G.unreflectAt i).toQuiver = Quiver.reflectAt G.toQuiver i := by
   rw [← Quiver.reflectAt_reflectAt (G.unreflectAt i).toQuiver i,
     ← toQuiver_reflectAt, reflectAt_unreflectAt]
+
+omit [DecidableEq V] in
+/-- A list of sources is a list of sinks in the opposite graph, in the same order. -/
+@[simp] theorem isSinkAdmissible_op_iff (l : List V) :
+    Quiver.IsSinkAdmissible G.op.toQuiver l ↔ Quiver.IsSourceAdmissible G.toQuiver l := by
+  classical
+  induction l generalizing G with
+  | nil => simp
+  | cons i l ih =>
+    rw [Quiver.isSinkAdmissible_cons, Quiver.isSourceAdmissible_cons, isSink_iff, isSource_iff,
+      ← toQuiver_reflectAt, ← toQuiver_unreflectAt, ← ih (G.unreflectAt i), unreflectAt_def, op_op]
+    simp [List.reverse_eq_iff]
 
 /-! ## The linear action -/
 
