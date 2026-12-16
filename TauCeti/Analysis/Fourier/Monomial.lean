@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Topology.Algebra.Module.Matrix
 
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
@@ -46,6 +47,7 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_sub_one_le`: `‖e_n h - 1‖ ≤ ‖2πin/T‖ ‖h‖` on the circle, where `‖h‖` is
   the distance from `h` to `0`.
 * `TauCeti.one_le_norm_fourier_sub_one`: `1 ≤ ‖e_n x - 1‖` for `T / (6 |n|) ≤ x ≤ T / (3 |n|)`.
+* `TauCeti.four_mul_le_norm_exp_two_pi_I_mul_sub_one`: `4 x ≤ |e^{2πix} - 1|` for `0 ≤ x ≤ 1 / 2`.
 * `TauCeti.integral_fourier_mul_deriv_fourier_comp`: for a `C¹` lift `F` with
   `F (x + T) = F x + T`, `∫₀ᵀ e_{-n} (e_m ∘ F)' = (2πin/T) ∫₀ᵀ e_{-n} (e_m ∘ F)`.
 * `TauCeti.continuous_inv_one_sub_mul_fourier`,
@@ -240,6 +242,20 @@ theorem one_le_norm_fourier_sub_one (hT : 0 < T) {n : ℤ} (hn : n ≠ 0) {x : �
     · rw [h, Real.sin_neg]
       exact neg_le_abs _
   linarith
+
+/-- **Jordan's inequality for the chord to `1`.** `4 x ≤ |e^{2πix} - 1|` for `0 ≤ x ≤ 1 / 2`: the
+chord is `2 sin (πx)`, and `sin y ≥ 2y / π` on `[0, π / 2]`. -/
+theorem four_mul_le_norm_exp_two_pi_I_mul_sub_one {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 2) :
+    4 * x ≤ ‖cexp (2 * π * I * x) - 1‖ := by
+  have hexp : (2 * π * I * x : ℂ) = I * ((2 * π * x : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [hexp, Complex.norm_exp_I_mul_ofReal_sub_one, norm_mul, Real.norm_two, Real.norm_eq_abs]
+  have hsin := Real.mul_le_sin (x := 2 * π * x / 2) (by positivity) (by nlinarith [pi_pos])
+  have hpi : 2 / π * (2 * π * x / 2) = 2 * x := by
+    field_simp
+  rw [hpi] at hsin
+  nlinarith [le_abs_self (Real.sin (2 * π * x / 2))]
 
 /-- **Integration by parts against a reparametrized monomial.** For a `C¹` lift `F` with
 `F (x + T) = F x + T`,
