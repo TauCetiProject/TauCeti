@@ -12,8 +12,9 @@ public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 # The derivative of `‖g‖_q` along the generator of a reversible chain
 
 This file contains the differential inequality at the heart of Gross's theorem: a logarithmic
-Sobolev inequality makes the `L^{q(t)}` norms of a solution of the backward equation
-nonincreasing when `q (t) = 1 + e ^ (4 c t)`.
+Sobolev inequality makes the derivative of the `L^{q(t)}` norms of a solution of the backward
+equation nonpositive at each time when `q (t) = 1 + e ^ (4 c t)`. Integrating this pointwise sign
+is what makes those norms nonincreasing; that step is not carried out here.
 
 For a kernel `κ` on a finite state space, a probability measure `π`, a constant
 `c ≤ α = Kernel.logSobolevConstant κ π`, a nonnegative function `g` and `q ≥ 1`, the logarithmic
@@ -114,11 +115,11 @@ theorem IsReversible.hasDerivAt_lpNorm_ofReal_of_eq_two [IsFiniteMeasure π]
   simp only [hq2, ENNReal.ofReal_ofNat, Real.rpow_two]
   norm_num [Real.rpow_neg_one, dirichletBilinForm_self]
 
-/-- **Monotonicity of `‖g‖_q` along the generator.** Let `κ` be a Markov kernel reversible for a
-probability measure `π`, `c` at most its logarithmic Sobolev constant, and `g s`, `q s` paths as in
-`ProbabilityTheory.Kernel.IsReversible.hasDerivAt_lpNorm_ofReal`, with `q t ≥ 1` and
-`q′ = 4 c (q t - 1)`, as for `q (s) = 1 + e ^ (4 c s)`. Then `s ↦ ‖g s‖_{q s}` has a nonpositive
-derivative at `t`. -/
+/-- **Nonpositive derivative of `‖g‖_q` along the generator.** Let `κ` be a Markov kernel
+reversible for a probability measure `π`, `c` at most its logarithmic Sobolev constant, and `g s`,
+`q s` paths as in `ProbabilityTheory.Kernel.IsReversible.hasDerivAt_lpNorm_ofReal`, with
+`q t ≥ 1` and `q′ = 4 c (q t - 1)`, as for `q (s) = 1 + e ^ (4 c s)`. Then `s ↦ ‖g s‖_{q s}` has a
+nonpositive derivative at `t`. -/
 theorem IsReversible.exists_hasDerivAt_lpNorm_ofReal_nonpos [IsProbabilityMeasure π]
     (hrev : κ.IsReversible π) {c : ℝ} (hc : c ≤ κ.logSobolevConstant π) {g : ℝ → S → ℝ}
     {q : ℝ → ℝ} {q' t : ℝ}
