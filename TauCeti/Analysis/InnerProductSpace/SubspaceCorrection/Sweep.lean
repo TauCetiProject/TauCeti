@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.Symmetrized
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # Successive subspace correction and the Xu–Zikatanov identity
@@ -21,7 +22,8 @@ For orthogonal projections onto subspaces `W 0, …, W (n - 1)` that span a fini
 inner product space, the Xu–Zikatanov identity computes the norm of the sweep exactly:
 `‖sweep P‖ ^ 2 = 1 - 1 / (1 + c₀)`, where `c₀ = xzConstant W` is the supremum over unit vectors
 `v` of the least value of `∑ i, ‖P i (∑ j > i, w j)‖ ^ 2` over decompositions
-`v = ∑ i, w i` with `w i ∈ W i`. This is the exact convergence rate of the method of
+`v = ∑ i, w i` with `w i ∈ W i` (with the junk value `0` where this supremum is infinite; see
+`TauCeti.xzConstant`). This is the exact convergence rate of the method of
 alternating projections and of exact successive subspace correction, and the sweep is the error
 operator of multiplicative Schwarz methods.
 
@@ -58,6 +60,11 @@ follows from `‖E x‖ ^ 2 = ‖x‖ ^ 2 - re ⟪T x, x⟫`.
   corrections in Hilbert space*, J. Amer. Math. Soc. 15 (2002), 573–597.
 * J. Xu, L. Zikatanov, *Algebraic multigrid methods*, Acta Numerica 26 (2017), 591–721,
   equation (4.18) and Theorem 4.5 with (4.22) and (4.26), pp. 613–614.
+* B. Braams, [lean-NASC](https://github.com/bjbraams/lean-NASC), commit 609a366,
+  `NASC/Multilevel.lean`, `NASC.norm_projectionSweep_sq_eq_xuZikatanov` (prior formalization of
+  this identity over `ℝ`). The proof here takes the same minimum-energy route as that
+  formalization and Xu–Zikatanov (2017), restated for `RCLike` scalars, with the sweep defined
+  over any ring and the defect expressed through `ContinuousLinearMap.symmetrized`.
 -/
 
 public section
@@ -113,10 +120,9 @@ theorem sweep_succ (P : Fin (n + 1) → R) :
     | zero => rfl
     | succ k ih =>
       rw [partialSweep_succ P ⟨k, by omega⟩, partialSweep_succ _ ⟨k, by omega⟩,
-        ih (by omega)]
-      rfl
+        ih (by omega), Fin.castSucc_mk]
   rw [sweep_def, sweep_def, ← h n le_rfl]
-  exact partialSweep_succ P (Fin.last n)
+  simpa using partialSweep_succ P (Fin.last n)
 
 /-- The defect of the first `i` steps telescopes into the corrections made so far. -/
 theorem one_sub_partialSweep (i : Fin n) :
@@ -140,12 +146,9 @@ theorem one_sub_star_sweep_mul_sweep [StarRing R] (hP : ∀ i, IsStarProjection 
   rw [sum_range_sub', partialSweep_zero, star_one, one_mul] at h
   rw [sweep_def, ← h]
   refine sum_congr rfl fun i _ => ?_
-  have hi : (1 - P i) * (1 - P i) = 1 - P i := by
-    rw [sub_mul, one_mul, mul_sub, mul_one, (hP i).isIdempotentElem.eq, sub_self, sub_zero]
-  have hs : star (1 - P i) = 1 - P i := by
-    rw [star_sub, star_one, (hP i).isSelfAdjoint.star_eq]
-  rw [partialSweep_succ, star_mul, hs, mul_assoc (star (partialSweep P i)),
-    ← mul_assoc (1 - P i), hi]
+  rw [partialSweep_succ, star_mul, (hP i).one_sub.isSelfAdjoint.star_eq,
+    mul_assoc (star (partialSweep P i)), ← mul_assoc (1 - P i),
+    (hP i).one_sub.isIdempotentElem.eq]
   noncomm_ring
 
 end Ring
@@ -173,7 +176,13 @@ theorem mem_xzEnergies_iff (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrt
   Iff.rfl
 
 /-- The Xu–Zikatanov constant `c₀` of the subspaces `W 0, …, W (n - 1)`: the supremum over unit
-vectors `v` of the least Xu–Zikatanov energy of `v`. -/
+vectors `v` of the least Xu–Zikatanov energy of `v`.
+
+The supremum and infima are taken in `ℝ`, so the junk value is `0` where the mathematical `c₀`
+is `+∞`: when some unit vector has no decomposition (`xzEnergies W v = ∅`, possible when the
+`W i` do not span) or when the least energies are unbounded. For spanning subspaces of a
+finite-dimensional space, as in `TauCeti.norm_sweep_sq_eq_xuZikatanov`, the supremum is finite
+and `xzConstant W` is the mathematical `c₀`. -/
 noncomputable def xzConstant (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrthogonalProjection] :
     ℝ :=
   sSup ((fun v : V => sInf (xzEnergies W v)) '' {v : V | ‖v‖ = 1})
@@ -190,6 +199,22 @@ theorem xzConstant_nonneg (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrth
 
 section Helpers
 
+/-- Applied to a vector, the defect of the first `i` steps is the sum of the corrections made. -/
+private theorem one_sub_partialSweep_apply (P : Fin n → V →L[𝕜] V) (i : Fin n) (x : V) :
+    x - partialSweep P i x = ∑ j ∈ Iio i, P j (partialSweep P j x) := by
+  simpa only [sub_apply, one_apply_eq_self, sum_apply, mul_apply_eq_comp] using
+    congrArg (fun T : V →L[𝕜] V => T x) (one_sub_partialSweep P i)
+
+/-- Testing against a vector of `K`, the orthogonal projection onto `K` may be dropped. -/
+private theorem inner_starProjection_right_of_mem {K : Submodule 𝕜 V} [K.HasOrthogonalProjection]
+    {a : V} (ha : a ∈ K) (y : V) : ⟪a, K.starProjection y⟫_𝕜 = ⟪a, y⟫_𝕜 := by
+  rw [← K.inner_starProjection_left_eq_right, K.starProjection_eq_self_iff.mpr ha]
+
+/-- Tested against a vector of `K`, the orthogonal projection onto `K` may be dropped. -/
+private theorem inner_starProjection_left_of_mem {K : Submodule 𝕜 V} [K.HasOrthogonalProjection]
+    {a : V} (ha : a ∈ K) (y : V) : ⟪K.starProjection y, a⟫_𝕜 = ⟪y, a⟫_𝕜 := by
+  rw [K.inner_starProjection_left_eq_right, K.starProjection_eq_self_iff.mpr ha]
+
 variable (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrthogonalProjection]
 
 /-- Testing a decomposition `v = ∑ i, w i` against `x` through the partial sweeps. -/
@@ -197,23 +222,17 @@ private theorem inner_sum_eq_sum_inner (w : ∀ i, W i) (x : V) :
     ⟪∑ i, (w i : V), x⟫_𝕜 = ∑ i, ⟪(w i : V) + (W i).starProjection (∑ j ∈ Ioi i, (w j : V)),
       (W i).starProjection (partialSweep (fun j => (W j).starProjection) i x)⟫_𝕜 := by
   set E := partialSweep (fun j => (W j).starProjection)
-  have hx (i : Fin n) : x = E i x + ∑ j ∈ Iio i, (W j).starProjection (E j x) := by
-    have h := congrArg (fun T : V →L[𝕜] V => T x)
-      (one_sub_partialSweep (fun j => (W j).starProjection) i)
-    simp only [sub_apply, one_apply_eq_self, sum_apply, mul_apply_eq_comp] at h
-    rw [← h]
-    abel
+  have hx (i : Fin n) : x = E i x + ∑ j ∈ Iio i, (W j).starProjection (E j x) :=
+    eq_add_of_sub_eq' (one_sub_partialSweep_apply _ i x)
   have h1 (i : Fin n) : ⟪(w i : V), x⟫_𝕜 = ⟪(w i : V), (W i).starProjection (E i x)⟫_𝕜 +
       ∑ j ∈ Iio i, ⟪(w i : V), (W j).starProjection (E j x)⟫_𝕜 := by
     conv_lhs => rw [hx i]
-    rw [inner_add_right, inner_sum, ← (W i).inner_starProjection_left_eq_right,
-      (W i).starProjection_eq_self_iff.mpr (w i).property]
+    rw [inner_add_right, inner_sum, inner_starProjection_right_of_mem (w i).property]
   have h2 : ∑ i, ∑ j ∈ Iio i, ⟪(w i : V), (W j).starProjection (E j x)⟫_𝕜 =
       ∑ j, ⟪(W j).starProjection (∑ i ∈ Ioi j, (w i : V)), (W j).starProjection (E j x)⟫_𝕜 := by
-    rw [sum_comm' (s' := fun j => Ioi j) (t' := univ) (fun i j => by simp)]
+    rw [sum_sum_Iio_eq_sum_sum_Ioi]
     refine sum_congr rfl fun j _ => ?_
-    rw [← sum_inner, (W j).inner_starProjection_left_eq_right,
-      (W j).starProjection_eq_self_iff.mpr ((W j).starProjection_apply_mem _)]
+    rw [← sum_inner, inner_starProjection_left_of_mem ((W j).starProjection_apply_mem _)]
   rw [sum_inner, sum_congr rfl fun i _ => h1 i, sum_add_distrib, h2, ← sum_add_distrib]
   simp only [inner_add_left]
 
@@ -230,7 +249,7 @@ private theorem sum_norm_add_starProjection_sq (w : ∀ i, W i) :
   have hswap : ∑ i, re ⟪(w i : V), ∑ j ∈ Iio i, (w j : V)⟫_𝕜 =
       ∑ j, re ⟪(w j : V), ∑ i ∈ Ioi j, (w i : V)⟫_𝕜 := by
     simp only [inner_sum, map_sum]
-    rw [sum_comm' (s' := fun j => Ioi j) (t' := univ) (fun i j => by simp)]
+    rw [sum_sum_Iio_eq_sum_sum_Ioi]
     exact sum_congr rfl fun j _ => sum_congr rfl fun i _ => inner_re_symm _ _
   have hnorm : ‖∑ i, (w i : V)‖ ^ 2 = ∑ i, ‖(w i : V)‖ ^ 2 +
       2 * ∑ i, re ⟪(w i : V), ∑ j ∈ Ioi i, (w j : V)⟫_𝕜 := by
@@ -247,8 +266,7 @@ private theorem sum_norm_add_starProjection_sq (w : ∀ i, W i) :
   have hterm (i : Fin n) : ‖(w i : V) + (W i).starProjection (∑ j ∈ Ioi i, (w j : V))‖ ^ 2 =
       ‖(w i : V)‖ ^ 2 + 2 * re ⟪(w i : V), ∑ j ∈ Ioi i, (w j : V)⟫_𝕜 +
         ‖(W i).starProjection (∑ j ∈ Ioi i, (w j : V))‖ ^ 2 := by
-    rw [norm_add_sq (𝕜 := 𝕜), ← (W i).inner_starProjection_left_eq_right,
-      (W i).starProjection_eq_self_iff.mpr (w i).property]
+    rw [norm_add_sq (𝕜 := 𝕜), inner_starProjection_right_of_mem (w i).property]
   rw [sum_congr rfl fun i _ => hterm i, sum_add_distrib, sum_add_distrib, hnorm, ← mul_sum]
 
 /-- Every family of targets `z i ∈ W i` is attained as `w i + P i (∑ j > i, w j)` by some
@@ -283,9 +301,7 @@ private theorem inner_symmetrized_one_sub_sweep (x y : V) :
     sum_inner]
   refine sum_congr rfl fun i _ => ?_
   rw [mul_apply_eq_comp, mul_apply_eq_comp, star_eq_adjoint, adjoint_inner_left,
-    ← (W i).starProjection_eq_self_iff.mpr ((W i).starProjection_apply_mem _),
-    (W i).inner_starProjection_left_eq_right, (W i).starProjection_eq_self_iff.mpr
-      ((W i).starProjection_apply_mem _)]
+    inner_starProjection_right_of_mem ((W i).starProjection_apply_mem _)]
 
 /-- The quadratic form of the symmetrized sweep is a sum of squares. -/
 private theorem re_inner_symmetrized_one_sub_sweep (x : V) :
@@ -323,9 +339,7 @@ private theorem injective_symmetrized_one_sub_sweep (hW : ⨆ i, W i = ⊤) :
     norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp (h0 i (mem_univ i)))
   -- No correction changes `u`, so every partial sweep fixes `u` and `u ⟂ W i` for all `i`.
   have hP (i : Fin n) : (W i).starProjection u = 0 := by
-    have hEi := congrArg (fun A : V →L[𝕜] V => A u)
-      (one_sub_partialSweep (fun j => (W j).starProjection) i)
-    simp only [sub_apply, one_apply_eq_self, sum_apply, mul_apply_eq_comp] at hEi
+    have hEi := one_sub_partialSweep_apply (fun j => (W j).starProjection) i u
     rw [sum_eq_zero fun j _ => h0' j, sub_eq_zero] at hEi
     simpa [← hEi] using h0' i
   have hu' : u ∈ (⨆ i, W i)ᗮ := by
