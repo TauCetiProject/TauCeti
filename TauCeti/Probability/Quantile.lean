@@ -136,13 +136,13 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.measurePreserving_quantile`, and
   `MeasureTheory.Measure.map_pi_quantile_volume_Ioo` its version for a sample of independent
   coordinates;
+* `MeasureTheory.Measure.setIntegral_comp_quantile_eq_integral` — the integral over the levels of
+  a function composed with the quantile function is its integral against the law;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
   `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
   integrable, `MeasureTheory.Measure.integrableOn_quantile_Ioo_zero` still gives integrability on
   the levels `Ioo 0 t` for `t < 1`;
-* `MeasureTheory.Measure.setIntegral_comp_quantile` — more generally, integrals through the
-  quantile function: `∫_(0,1) f (Q(u)) du = ∫ f dμ` for a real probability law `μ`;
 * `MeasureTheory.Measure.integrableOn_max_quantile_sub` — if the lower quantile `Q` is integrable
   on `(p, 1)` for some `p < 1`, then `(Q - t)⁺` is integrable on `(0, 1)` for every `t`;
 * `MeasureTheory.Measure.setIntegral_quantile_le_add_integral_max_sub`,
@@ -1169,6 +1169,15 @@ theorem measurePreserving_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] 
     MeasurePreserving μ.quantile (volume.restrict (Ioo (0 : ℝ) 1)) μ :=
   ⟨measurable_quantile μ, map_quantile_volume_Ioo μ⟩
 
+/-- **Integrals over the levels.** The integral over the levels `Ioo 0 1` of a function composed
+with the quantile function of a real probability law is its integral against the law. -/
+theorem setIntegral_comp_quantile_eq_integral (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    (hf : AEStronglyMeasurable f μ) :
+    ∫ u in Ioo 0 1, f (μ.quantile u) = ∫ t, f t ∂μ := by
+  rw [← integral_map (measurable_quantile μ).aemeasurable
+    (by rwa [map_quantile_volume_Ioo]), map_quantile_volume_Ioo]
+
 /-- The quantile function of a real probability law (or the zero measure) is integrable on the
 levels `Ioo 0 1` exactly when the law has a finite first moment. -/
 theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] :
@@ -1218,15 +1227,6 @@ theorem integrableOn_max_quantile_sub (μ : Measure ℝ) {p : ℝ} (hp1 : p < 1)
   refine (hsmall.union hbig).mono_set fun u hu ↦ ?_
   exact (le_or_gt u p).imp (fun h ↦ ⟨hu.1, h⟩) fun h ↦ ⟨h, hu.2⟩
 
-/-- **Integrals through the quantile function.** For a real probability law `μ` and a function `f`
-measurable with respect to `μ`, `∫_(0,1) f (Q(u)) du = ∫ f dμ`, where `Q` is the lower quantile
-function. -/
-theorem setIntegral_comp_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} (hf : AEStronglyMeasurable f μ) :
-    ∫ u in Ioo 0 1, f (μ.quantile u) = ∫ x, f x ∂μ := by
-  rw [← integral_map (measurable_quantile μ).aemeasurable (by rwa [map_quantile_volume_Ioo]),
-    map_quantile_volume_Ioo]
-
 /-- For a probability measure and `p ∈ [0, 1]` such that the lower quantile function `Q` is
 integrable on `(p, 1)`, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for every `t`. Equality holds at
 `t = Q(p)` for `p ∈ (0, 1)` (`MeasureTheory.Measure.integral_max_sub_quantile_eq`). -/
@@ -1245,7 +1245,7 @@ theorem setIntegral_quantile_le_add_integral_max_sub (μ : Measure ℝ) [IsProba
         rw [integral_add (integrableOn_const (by simp)) (hM.mono_set hsub), setIntegral_const,
           Real.volume_real_Ioo_of_le hp.2, smul_eq_mul]
     _ ≤ (1 - p) * t + ∫ x, max (x - t) 0 ∂μ := by
-        rw [← setIntegral_comp_quantile μ (f := fun x ↦ max (x - t) 0)
+        rw [← setIntegral_comp_quantile_eq_integral μ (f := fun x ↦ max (x - t) 0)
           ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable]
         exact (add_le_add_iff_left _).2 (setIntegral_mono_set hM
           (ae_of_all _ fun _ ↦ le_max_right _ _) (Eventually.of_forall hsub))
@@ -1266,7 +1266,7 @@ theorem integral_max_sub_eq_setIntegral_quantile_sub (μ : Measure ℝ) [IsProba
     · rw [indicator_of_notMem hpu, max_eq_right (sub_nonpos.2 (hle u hu (not_lt.1 hpu)))]
   have hset : Ioo (0 : ℝ) 1 ∩ Ioi p = Ioo p 1 := by
     rw [Ioo_inter_Ioi, sup_eq_right.2 hp0]
-  rw [← setIntegral_comp_quantile μ (f := fun x ↦ max (x - t) 0)
+  rw [← setIntegral_comp_quantile_eq_integral μ (f := fun x ↦ max (x - t) 0)
     ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable,
     setIntegral_congr_fun measurableSet_Ioo hind,
     setIntegral_indicator measurableSet_Ioi, hset, integral_sub hQ (integrableOn_const (by simp)),
@@ -1302,7 +1302,7 @@ theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbability
     ∫ t in Ioo 0 1, μ.quantile t = ∫ x, x ∂μ := by
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
   · simp
-  exact setIntegral_comp_quantile μ aestronglyMeasurable_id
+  exact setIntegral_comp_quantile_eq_integral μ aestronglyMeasurable_id
 
 /-- **The quantile of a monotone rearrangement.** The law of `f (U)`, for `U` uniform on the open
 unit interval and `f` monotone there, has quantile function `f` at almost every level: they can
