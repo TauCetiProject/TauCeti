@@ -23,7 +23,7 @@ The **orbital integral** of `W : G → ℂ^I` at `γ` is the tensor `∫ W(y) �
 coordinates `∫ W_i(y) conj(W_j(γ⁻¹ y)) dμ(y)` (`TauCeti.besselOrbitalIntegral`). Its
 **normalisation** at a fixer `σ` of the hyperbolic basis and a sequence `p` of units is the tensor
 at `γ = w_p σ`, for the Weyl element `w_p`, times an explicit constant
-(`TauCeti.normalizedOrbitalIntegral`).
+(`TauCeti.besselNormalizedOrbitalIntegral`).
 
 **Local bounds** of `W♭` (`TauCeti.HasLocalBounds`) are forms `J i p q` that form a sieve system
 (`TauCeti.SieveSystem`) over `ℂ` and whose top form is the inner product of the normalised orbital
@@ -39,7 +39,7 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 * `TauCeti.besselOpenCellConst`, `TauCeti.besselVolumeRatio`: the constants `c_G` and `Θ`.
 * `TauCeti.besselHeadWeight`, `TauCeti.besselHeadWeights`, `TauCeti.besselDampedPower`: the
   weights `w`, `Λ_i` and the function `ℓ_j(t) = t^j min(1, t)⁶`.
-* `TauCeti.normalizedOrbitalIntegral ϱ N μ W σ p`: the normalised orbital integral.
+* `TauCeti.besselNormalizedOrbitalIntegral ϱ N μ W σ p`: the normalised orbital integral.
 * `TauCeti.HasLocalBounds ϱ N μ b W deg J`, `TauCeti.BesselSystem ϱ N μ μq b f`.
 
 ## Main results
@@ -175,7 +175,7 @@ variable (ϱ N) in
 element `w_p` (`TauCeti.splitWeylElement`) with `e_a ↦ p_a e*_a` and `e*_a ↦ e_a / conj p_a` for
 `a < ϱ`, times `c_G^{1/2} (|p_ϱ|² - 1)^{(k-1)/2} #I⁻¹ ∏_{a<ϱ} |p_a|^{k+1+2(ϱ-a-1)}`, where
 `k = #κ` and `c_G = besselOpenCellConst ϱ k`. -/
-noncomputable def normalizedOrbitalIntegral
+noncomputable def besselNormalizedOrbitalIntegral
     (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
     (W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → EuclideanSpace ℂ I)
     (σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) (p : ℕ → ℂˣ) :
@@ -185,12 +185,12 @@ noncomputable def normalizedOrbitalIntegral
       ∏ a ∈ range ϱ, ‖(p a : ℂ)‖ ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1)))) •
     besselOrbitalIntegral μ W (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram N) * σ)
 
-/-- The defining formula of `TauCeti.normalizedOrbitalIntegral`. -/
-theorem normalizedOrbitalIntegral_def
+/-- The defining formula of `TauCeti.besselNormalizedOrbitalIntegral`. -/
+theorem besselNormalizedOrbitalIntegral_def
     (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
     (W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → EuclideanSpace ℂ I)
     (σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) (p : ℕ → ℂˣ) :
-    normalizedOrbitalIntegral ϱ N μ W σ p =
+    besselNormalizedOrbitalIntegral ϱ N μ W σ p =
       (√(besselOpenCellConst ϱ (Fintype.card κ)) * √(‖(p ϱ : ℂ)‖ ^ 2 - 1) ^ (Fintype.card κ - 1) /
           Fintype.card I *
           ∏ a ∈ range ϱ, ‖(p a : ℂ)‖ ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1)))) •
@@ -219,7 +219,7 @@ structure HasLocalBounds (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) (Fin.last ϱ) (Fin.last ϱ) = p ϱ)
     (hq : q ϱ = p ϱ) :
     J (ϱ + 1) p q =
-      ⟪normalizedOrbitalIntegral ϱ N μ W σ p, normalizedOrbitalIntegral ϱ N μ W σ q⟫_ℂ
+      ⟪besselNormalizedOrbitalIntegral ϱ N μ W σ p, besselNormalizedOrbitalIntegral ϱ N μ W σ q⟫_ℂ
 
 /-! ### Bessel systems -/
 
