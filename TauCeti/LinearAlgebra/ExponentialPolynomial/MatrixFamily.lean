@@ -122,13 +122,14 @@ private theorem exists_regular_entry {A : Matrix ι ι ℂ} (hA : IsUnit A) (i j
 
 /-- The powers of an invertible complex matrix extend to a multiplicative
 matrix family with regular entries. -/
-theorem exists_regular_matrix_family {A : Matrix ι ι ℂ} (hA : IsUnit A) :
+theorem exists_isRegularMatrixFamily {A : Matrix ι ι ℂ} (hA : IsUnit A) :
     ∃ F : Point →* Matrix ι ι ℂ, IsRegularMatrixFamily F ∧ F generator = A := by
   choose f hf he using exists_regular_entry hA
   let F : Point → Matrix ι ι ℂ := fun z ↦ Matrix.of fun i j ↦ f i j z
-  have hF : IsRegularMatrixFamily F := hf
+  have hF : IsRegularMatrixFamily F := fun i j ↦ by
+    simpa only [F, Matrix.of_apply] using hf i j
   have hs (n : ℕ) : F (generator ^ n) = A ^ n :=
-    Matrix.ext fun i j ↦ he i j n
+    Matrix.ext fun i j ↦ by simp only [F, Matrix.of_apply, he]
   refine ⟨⟨⟨F, ?_⟩, hF.map_mul hs⟩, hF, ?_⟩
   · simpa only [pow_zero generator, pow_zero A] using hs 0
   · have he := hs 1

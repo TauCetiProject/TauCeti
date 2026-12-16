@@ -33,6 +33,10 @@ namespace TauCeti.ExponentialPolynomial
 evaluates the polynomial factors. -/
 abbrev Point := (ℂˣ →* ℂˣ) × Multiplicative ℂ
 
+theorem Point.ext {z w : Point} (h₁ : ∀ a, (z.1 a : ℂ) = (w.1 a : ℂ))
+    (h₂ : z.2.toAdd = w.2.toAdd) : z = w :=
+  Prod.ext (MonoidHom.ext fun a ↦ Units.ext (h₁ a)) (Multiplicative.toAdd.injective h₂)
+
 noncomputable section
 
 /-- The point `(id, ofAdd 1)`. Its `n`th power evaluates exponential polynomials at `n`. -/

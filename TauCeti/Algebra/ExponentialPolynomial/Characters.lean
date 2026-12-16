@@ -59,7 +59,7 @@ private theorem Regular.conjugate {f : Point → ℂ} (hf : Regular f) :
     exact ⟨_, hg.add hk, fun z hz ↦ by rw [he z hz, he' z hz, map_add]⟩
 
 /-- Real natural samples imply real values at every real point. -/
-theorem Regular.ofReal_re_eq_of_isRealPoint {f : Point → ℂ} (hf : Regular f)
+theorem Regular.coe_re_eq_of_isRealPoint {f : Point → ℂ} (hf : Regular f)
     (h : ∀ n : ℕ, conj (f (generator ^ n)) = f (generator ^ n))
     {z : Point} (hz : IsRealPoint z) : ((f z).re : ℂ) = f z := by
   obtain ⟨g, hg, he⟩ := hf.conjugate
@@ -96,23 +96,23 @@ theorem isRealPoint_translation (t : ℝ) : IsRealPoint (translation t) := by
 
 @[simp]
 theorem dilation_zero : dilation 0 = 1 := by
-  refine Prod.ext (MonoidHom.ext fun a ↦ Units.ext ?_) (Multiplicative.toAdd.injective ?_)
+  refine Point.ext (fun a ↦ ?_) ?_
   · simp
   · simp
 
 @[simp]
 theorem translation_zero : translation 0 = 1 := by
-  refine Prod.ext (MonoidHom.ext fun a ↦ Units.ext ?_) (Multiplicative.toAdd.injective ?_)
+  refine Point.ext (fun a ↦ ?_) ?_
   · simp
   · simp
 
 theorem dilation_add (s t : ℝ) : dilation (s + t) = dilation s * dilation t := by
-  refine Prod.ext (MonoidHom.ext fun a ↦ Units.ext ?_) (Multiplicative.toAdd.injective ?_)
+  refine Point.ext (fun a ↦ ?_) ?_
   · simp [Real.rpow_add (norm_pos_iff.mpr a.ne_zero)]
   · simp
 
 theorem translation_add (s t : ℝ) : translation (s + t) = translation s * translation t := by
-  refine Prod.ext (MonoidHom.ext fun a ↦ Units.ext ?_) (Multiplicative.toAdd.injective ?_)
+  refine Point.ext (fun a ↦ ?_) ?_
   · simp
   · simp
 
@@ -129,7 +129,7 @@ def phase : Point := (TauCeti.complexAngularCharacter.toMonoidHom, 1)
 /-- The generator is the product of the phase and the time-one dilation and translation. -/
 theorem phase_mul_dilation_one_mul_translation_one :
     phase * (dilation 1 * translation 1) = generator := by
-  refine Prod.ext (MonoidHom.ext fun a ↦ Units.ext ?_) (Multiplicative.toAdd.injective ?_)
+  refine Point.ext (fun a ↦ ?_) ?_
   · simp only [Prod.fst_mul, MonoidHom.mul_apply, Units.val_mul, coe_dilation_fst_apply,
       coe_translation_fst_apply, Real.rpow_one, mul_one, coe_phase_fst_apply, generator_fst,
       MonoidHom.id_apply]

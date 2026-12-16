@@ -11,10 +11,11 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.End.Binomial
 
 /-!
-# Interpolation of powers of a linear automorphism
+# Interpolation of powers in finite dimension
 
-Every linear coordinate of the powers of a complex automorphism has a regular
-extension to all character values and additive parameters. The result
+Let `A` be an injective endomorphism of a finite-dimensional complex vector space.
+Each linear coordinate of the powers of `A` has a regular extension to all
+character values and additive parameters. The result
 applies in particular to the entries of matrix powers.
 
 ## References
@@ -54,8 +55,8 @@ private theorem exists_regular_of_mem {v : V} {a : ℂ} (hv : v ∈ A.maxGenEige
   rw [generator_pow_fst, generator_pow_snd, Units.val_mk0, hp]
   simp [u, _root_.smul_pow, ha]
 
-/-- A linear coordinate of the powers of a complex automorphism has a
-regular extension from the natural samples to all character values. -/
+/-- For an injective endomorphism `A` of a finite-dimensional complex vector space,
+each linear coordinate `n ↦ ℓ ((A ^ n) v)` extends to a regular function on `Point`. -/
 theorem exists_regular_pow_apply [FiniteDimensional ℂ V] (v : V) :
     ∃ f : Point → ℂ, Regular f ∧ ∀ n : ℕ, f (generator ^ n) = ℓ ((A ^ n) v) := by
   have hv : v ∈ ⨆ a, A.maxGenEigenspace a := by
