@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.Topology.ContinuousMap.Compact
-public import TauCeti.MeasureTheory.Integral.ContinuousMap
 public import TauCeti.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedContinuousFunction
 public import TauCeti.MeasureTheory.VectorMeasure.Uniqueness

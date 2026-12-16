@@ -17,8 +17,9 @@ against all `C₀` tests along one nontrivial refinement of the original filter.
 regular variation and retains the same bound. No tightness assumption is needed: mass may
 escape to infinity, since the tests vanish there.
 
-In particular, uniformly `L¹`-bounded integrable kernels have such a limiting scalar measure.
-This is the compactness step in representing translation-invariant `L¹` operators by measures:
+In particular, eventually integrable, uniformly `L¹`-bounded kernels have such a limiting scalar
+measure. This is the compactness step in representing translation-invariant `L¹` operators by
+measures:
 one applies the operator to a contractive approximate identity and extracts a common limit
 for all continuous tests vanishing at infinity.
 
@@ -61,12 +62,12 @@ theorem exists_tendsto_integralZeroAtInfty_of_variation_le
   · simpa only [StrongDual.toWeakDual_apply, integralZeroAtInfty_apply, htest f] using
       (WeakDual.tendsto_iff_forall_eval_tendsto.mp hlim f)
 
-/-- Uniformly `L¹`-bounded integrable scalar kernels have a common limiting finite measure on
-all `C₀` tests. The same nontrivial refinement works for every test function, and the total
-variation of the limiting measure is at most the eventual `L¹` bound. -/
+/-- Eventually integrable, uniformly `L¹`-bounded scalar kernels have a common limiting finite
+measure on all `C₀` tests. The same nontrivial refinement works for every test function, and the
+total variation of the limiting measure is at most the eventual `L¹` bound. -/
 theorem exists_tendsto_integral_mul_of_integral_norm_le
-    {ρ : Measure X} (k : ι → X → 𝕜) (hk : ∀ i, Integrable (k i) ρ)
-    (l : Filter ι) [NeBot l] {C : ℝ}
+    {ρ : Measure X} (k : ι → X → 𝕜) (l : Filter ι) [NeBot l]
+    (hk : ∀ᶠ i in l, Integrable (k i) ρ) {C : ℝ}
     (hC : ∀ᶠ i in l, ∫ x, ‖k i x‖ ∂ρ ≤ C) :
     ∃ (ν : VectorMeasure X 𝕜) (l' : Filter ι),
       ν.variation.Regular ∧ ν.variation.real univ ≤ C ∧ l' ≤ l ∧ NeBot l' ∧
@@ -74,8 +75,12 @@ theorem exists_tendsto_integral_mul_of_integral_norm_le
         l' (𝓝 (∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ 𝕜; ν])) := by
   obtain ⟨ν, l', hν, hnorm, hle, hne, hlim⟩ :=
     exists_tendsto_integralZeroAtInfty_of_variation_le (fun i ↦ ρ.withDensityᵥ (k i)) l
-      (by simpa only [Measure.variation_real_univ_withDensityᵥ (hk _)] using hC)
+      (by
+        filter_upwards [hk, hC] with i hi hCi
+        simpa only [Measure.variation_real_univ_withDensityᵥ hi] using hCi)
   refine ⟨ν, l', hν, hnorm, hle, hne, fun f ↦ ?_⟩
-  simpa only [integral_mul_withDensityᵥ (hk _)] using hlim f
+  apply (hlim f).congr'
+  filter_upwards [hk.filter_mono hle] with i hi
+  exact integral_mul_withDensityᵥ hi
 
 end MeasureTheory.VectorMeasure
