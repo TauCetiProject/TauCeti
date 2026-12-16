@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Differential
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.ReverseMap
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Polynomial scalars on the cyclotomic induction resolution
@@ -66,6 +67,7 @@ theorem polynomialRightAction_X :
   simp [polynomialRightAction]
 
 /-- A monomial acts by a power of the extra dot followed by its cyclotomic coefficient. -/
+@[simp]
 theorem polynomialRightAction_monomial (d : ℕ)
     (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ) :
     polynomialRightAction P Λ a n m h hb hab (monomial d z) =
@@ -88,6 +90,18 @@ theorem polynomialModule_smul
     letI := polynomialModule P Λ a n m h hb hab
     p • v = polynomialRightAction P Λ a n m h hb hab p v := (rfl)
 
+/-- Polynomial scalars extend the right cyclotomic action: `polynomialModule` forms a scalar
+tower over the opposite cyclotomic algebra, so polynomial submodules restrict to it. -/
+theorem polynomialModule_isScalarTower :
+    letI := polynomialModule P Λ a n m h hb hab
+    IsScalarTower (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
+      (Polynomial (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
+      (BlockCyclotomicModule P Λ a n m h) := by
+  let _ := polynomialModule P Λ a n m h hb hab
+  refine ⟨fun z p v => ?_⟩
+  rw [smul_eq_C_mul, polynomialModule_smul, polynomialModule_smul, map_mul,
+    mul_apply_eq_comp, polynomialRightAction_C, rightAction_apply]
+
 end Block
 
 section Resolution
@@ -105,16 +119,11 @@ theorem resolutionDifferential_polynomialRightAction
           (.inr (by omega)) p v) =
       polynomialRightAction P Λ 0 n (n + 1) (by omega) (b := n) (by omega)
         (.inl (by omega)) p (resolutionDifferential P Λ n v) := by
-  induction p using Polynomial.induction_on generalizing v with
-  | C z =>
-    simpa only [polynomialRightAction_C, rightAction_apply] using
-      resolutionDifferential_op_smul P Λ n z v
-  | add p q hp hq => simp only [map_add, LinearMap.add_apply, hp, hq]
-  | monomial d z hp =>
-    rw [pow_succ, ← mul_assoc]
-    simp only [map_mul, mul_apply_eq_comp] at hp ⊢
-    rw [hp, polynomialRightAction_X, polynomialRightAction_X,
-      resolutionDifferential_disjointBlockRight]
+  simpa only [polynomialRightAction, eval₂RingHom'_apply, Polynomial.map_id,
+    LinearMap.comp_apply] using LinearMap.congr_fun
+      ((resolutionDifferential P Λ n).comp_eval₂_eq_eval₂_map_comp (φ := RingHom.id _)
+        (LinearMap.ext (resolutionDifferential_disjointBlockRight P Λ n (y 0)))
+        (fun z => LinearMap.ext (resolutionDifferential_op_smul P Λ n z)) p) v
 
 /-- The reverse resolution map is linear for the same polynomial scalars, transporting the
 extra dot from the last strand of `K₀` to the first strand of `K₁`. -/
@@ -126,16 +135,11 @@ theorem resolutionIntertwinerMap_polynomialRightAction
           (.inl (by omega)) p v) =
       polynomialRightAction P Λ 1 n (n + 1) (by omega) (b := 0) (by omega)
         (.inr (by omega)) p (resolutionIntertwinerMap P Λ n v) := by
-  induction p using Polynomial.induction_on generalizing v with
-  | C z =>
-    simpa only [polynomialRightAction_C, rightAction_apply] using
-      resolutionIntertwinerMap_op_smul P Λ n z v
-  | add p q hp hq => simp only [map_add, LinearMap.add_apply, hp, hq]
-  | monomial d z hp =>
-    rw [pow_succ, ← mul_assoc]
-    simp only [map_mul, mul_apply_eq_comp] at hp ⊢
-    rw [hp, polynomialRightAction_X, polynomialRightAction_X,
-      resolutionIntertwinerMap_disjointBlockRight]
+  simpa only [polynomialRightAction, eval₂RingHom'_apply, Polynomial.map_id,
+    LinearMap.comp_apply] using LinearMap.congr_fun
+      ((resolutionIntertwinerMap P Λ n).comp_eval₂_eq_eval₂_map_comp (φ := RingHom.id _)
+        (LinearMap.ext (resolutionIntertwinerMap_disjointBlockRight P Λ n (y 0)))
+        (fun z => LinearMap.ext (resolutionIntertwinerMap_op_smul P Λ n z)) p) v
 
 /-- The resolution differential bundled as a map over polynomial scalars. -/
 def resolutionDifferentialPolynomial :
