@@ -367,9 +367,13 @@ theorem abs_convErr_lt_inv_convDen_succ (h : ¬(of ξ).TerminatedAt (n + 1)) :
 expansion has not terminated at `n + 1`, by `Real.abs_convErr_lt_inv_convDen_succ`. -/
 theorem abs_convErr_le_inv_convDen_succ (ξ : ℝ) (n : ℕ) :
     |ξ.convErr n| ≤ 1 / ξ.convDen (n + 1) := by
-  rw [convErr_eq_convDen_mul_sub_convergent, abs_mul, abs_of_pos (cast_convDen_pos ξ n),
-    ← le_div_iff₀' (cast_convDen_pos ξ n), ← div_mul_eq_div_div_swap]
-  exact abs_sub_convergent_le ξ n
+  have hq := cast_convDen_pos ξ n
+  have h := abs_sub_convergent_le ξ n
+  simp only [← convDen_def] at h
+  rw [convErr_eq_convDen_mul_sub_convergent, abs_mul, abs_of_pos hq]
+  calc ξ.convDen n * |ξ - ξ.convergent n|
+      ≤ ξ.convDen n * (1 / (ξ.convDen n * ξ.convDen (n + 1))) := by gcongr
+    _ = 1 / ξ.convDen (n + 1) := by field_simp
 
 /-- `|qₙ ξ - pₙ| = aₙ₊₂ |qₙ₊₁ ξ - pₙ₊₁| + |qₙ₊₂ ξ - pₙ₊₂|`, where `aₙ₊₂` is the partial
 denominator `(of ξ).partDens.get? (n + 1)`. -/

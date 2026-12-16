@@ -143,7 +143,7 @@ private theorem convDen_mul_starDiscrepancy_block_le_one_add (α : ℝ) (k : ℕ
 /-- A rotation block at a convergent denominator has size-weighted star discrepancy less than
 `1 + qₖ / qₖ₊₁`, for every starting point, provided the continued fraction has not terminated
 at `k + 1`. -/
-theorem convDen_mul_starDiscrepancy_block_lt {α : ℝ} {k : ℕ}
+theorem _root_.Real.convDen_mul_starDiscrepancy_block_lt (α : ℝ) {k : ℕ}
     (h : ¬(GenContFract.of α).TerminatedAt (k + 1)) (x : ℝ) :
     α.convDen k * starDiscrepancy (fun j : Fin (α.convDen k) ↦
       Int.fract (x + j * α)) < 1 + (α.convDen k : ℝ) / α.convDen (k + 1) := by
