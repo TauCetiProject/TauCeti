@@ -5,12 +5,12 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.RingTheory.MvPolynomial.OrderAt
 import Mathlib.Algebra.CharZero.Infinite
-import Mathlib.Algebra.MvPolynomial.Funext
-import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Algebra.MvPolynomial.Fin.Two.Specialization
+import TauCeti.Algebra.MvPolynomial.Funext
 
 /-!
 # Rational functions of two variables and their shifts
@@ -34,6 +34,8 @@ quotient `p(n) / q(n)` of polynomials in `n` alone.
 
 ## Main results
 
+* `TauCeti.RatFunc₂.polyShift_eq_taylor`: the shift of polynomials by `(s, t)` is the Taylor shift
+  `MvPolynomial.taylor` at the point `(s, t)`.
 * `TauCeti.RatFunc₂.polyShift_polyShift`, `TauCeti.RatFunc₂.eval_polyShift`: shifts of
   polynomials compose additively, and `P(n + s, k + t)` takes the value `P(x₀ + s, x₁ + t)` at `x`.
 * `TauCeti.RatFunc₂.polyShift_injective`: the shift of polynomials, followed by the embedding
@@ -85,28 +87,33 @@ noncomputable def polyShift (s t : ℤ) : MvPolynomial (Fin 2) K →ₐ[K] MvPol
 theorem polyShift_def (s t : ℤ) :
     polyShift (K := K) s t = aeval ![X 0 + C (s : K), X 1 + C (t : K)] := (rfl)
 
+/-- The shift by `(s, t)` is the Taylor shift `P ↦ P(X + a)` at `a = (s, t)`. -/
+theorem polyShift_eq_taylor (s t : ℤ) : polyShift (K := K) s t = taylor ![(s : K), (t : K)] := by
+  ext i : 2
+  fin_cases i <;> simp [polyShift_def]
+
 /-- The shift sends `n` to `n + s`. -/
 @[simp]
 theorem polyShift_X_zero (s t : ℤ) : polyShift (K := K) s t (X 0) = X 0 + C (s : K) := by
-  simp [polyShift_def]
+  simp [polyShift_eq_taylor]
 
 /-- The shift sends `k` to `k + t`. -/
 @[simp]
 theorem polyShift_X_one (s t : ℤ) : polyShift (K := K) s t (X 1) = X 1 + C (t : K) := by
-  simp [polyShift_def]
+  simp [polyShift_eq_taylor]
 
 /-- The value of a shifted polynomial: `P(n + s, k + t)` at `x` is `P(x₀ + s, x₁ + t)`. -/
 theorem eval_polyShift (x : Fin 2 → K) (s t : ℤ) (P : MvPolynomial (Fin 2) K) :
     eval x (polyShift s t P) = eval ![x 0 + s, x 1 + t] P := by
-  rw [← aeval_eq_eval, ← aeval_eq_eval, polyShift_def, comp_aeval_apply]
-  refine congrArg (fun v ↦ aeval v P) (funext fun i ↦ ?_)
+  rw [polyShift_eq_taylor, eval_taylor]
+  congr 2
+  ext i
   fin_cases i <;> simp
 
 /-- Shifts of polynomials compose additively. -/
 theorem polyShift_comp_polyShift (s t s' t' : ℤ) :
-    (polyShift (K := K) s t).comp (polyShift s' t') = polyShift (s + s') (t + t') := by
-  ext i : 2
-  fin_cases i <;> simp [add_assoc]
+    (polyShift (K := K) s t).comp (polyShift s' t') = polyShift (s + s') (t + t') :=
+  AlgHom.ext fun P ↦ by simp [polyShift_eq_taylor, taylor_taylor]
 
 /-- Shifts of polynomials compose additively. -/
 @[simp]
@@ -117,23 +124,24 @@ theorem polyShift_polyShift (s t s' t' : ℤ) (P : MvPolynomial (Fin 2) K) :
 /-- The shift `(0, 0)` of polynomials is the identity. -/
 @[simp]
 theorem polyShift_zero_zero (P : MvPolynomial (Fin 2) K) : polyShift 0 0 P = P := by
-  have h : polyShift (K := K) 0 0 = AlgHom.id K _ := by
-    ext i : 2
+  have h : ![((0 : ℤ) : K), ((0 : ℤ) : K)] = 0 := by
+    ext i
     fin_cases i <;> simp
-  rw [h, AlgHom.id_apply]
+  rw [polyShift_eq_taylor, h, taylor_zero]
 
 /-- The shift by `(-s, -t)` undoes the shift by `(s, t)`. -/
 theorem polyShift_neg_polyShift (s t : ℤ) (P : MvPolynomial (Fin 2) K) :
     polyShift (-s) (-t) (polyShift s t P) = P := by
-  simp
+  simpa [polyShift_eq_taylor] using taylor_neg_taylor ![(s : K), (t : K)] P
 
 /-- The shift of polynomials followed by the embedding into rational functions is injective;
 this makes `RatFunc₂.shift` well defined. -/
 theorem polyShift_injective (s t : ℤ) :
     Function.Injective ((IsScalarTower.toAlgHom K (MvPolynomial (Fin 2) K) (RatFunc₂ K)).comp
-      (polyShift s t)) :=
-  (IsFractionRing.injective (MvPolynomial (Fin 2) K) (RatFunc₂ K)).comp
-    (Function.LeftInverse.injective (polyShift_neg_polyShift s t))
+      (polyShift s t)) := by
+  rw [polyShift_eq_taylor]
+  exact (IsFractionRing.injective (MvPolynomial (Fin 2) K) (RatFunc₂ K)).comp
+    (taylor_injective _)
 
 /-- The shift of a polynomial `p(n)` in `n` alone is `p(n + s)`. -/
 @[simp]
@@ -248,21 +256,12 @@ theorem exists_eq_polyN_div_of_shift_eq [CharZero K] {r : RatFunc₂ K} (hr : sh
     ∃ p q : Polynomial K, q ≠ 0 ∧ r = polyN p / polyN q := by
   obtain ⟨f, g, hg, rfl⟩ := IsFractionRing.div_surjective (MvPolynomial (Fin 2) K) r
   have hg0 : g ≠ 0 := nonZeroDivisors.ne_zero hg
-  obtain ⟨x, hx⟩ : ∃ x, eval x g ≠ 0 := by
-    by_contra! h
-    exact hg0 (MvPolynomial.funext fun x ↦ by simpa using h x)
-  -- `g(x₀, ·)` is a nonzero polynomial, so it does not vanish at some natural number `m`
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, eval ![x 0, (m : K)] g ≠ 0 := by
-    by_contra! h
-    have h0 : aeval ![Polynomial.C (x 0), Polynomial.X] g = 0 :=
-      Polynomial.eq_zero_of_infinite_isRoot _ <| Set.infinite_of_injective_forall_mem
-        Nat.cast_injective fun i : ℕ ↦ by simp [Polynomial.IsRoot, eval_aeval_C_X, h i]
-    refine hx ?_
-    have hpt : x = ![x 0, x 1] := by ext i; fin_cases i <;> simp
-    rw [hpt, ← eval_aeval_C_X, h0, Polynomial.eval_zero]
-  have hq : aeval ![Polynomial.X, Polynomial.C (m : K)] g ≠ 0 := fun h ↦ hm <| by
-    rw [← eval_aeval_X_C, h, Polynomial.eval_zero]
-  refine ⟨aeval ![Polynomial.X, Polynomial.C (m : K)] f, _, hq, ?_⟩
+  -- `g` does not vanish at some point `x`, so its specialization `g(·, x₁)` is nonzero.
+  obtain ⟨x, hx⟩ := exists_eval_ne_zero hg0
+  have hpt : ![x 0, x 1] = x := FinVec.etaExpand_eq x
+  have hq : aeval ![Polynomial.X, Polynomial.C (x 1)] g ≠ 0 := fun h ↦ hx <| by
+    rw [← hpt, ← eval_aeval_X_C, h, Polynomial.eval_zero]
+  refine ⟨aeval ![Polynomial.X, Polynomial.C (x 1)] f, _, hq, ?_⟩
   rw [div_eq_div_iff ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hg0)
     ((map_ne_zero_iff _ polyN_injective).2 hq), polyN_apply, polyN_apply, ← map_mul, ← map_mul,
     mul_aeval_eq_of_eval_mul_eval_eq (eval_mul_eval_eq_of_shift_eq hr)]
