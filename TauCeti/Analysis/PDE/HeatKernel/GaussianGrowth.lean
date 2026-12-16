@@ -240,13 +240,11 @@ theorem continuousOn_iteratedDeriv_heatCauchyPotential_of_integrable_exp_mul
   have hS : {p : ℝ × ℝ | 0 < p.1 ∧ 4 * c * p.1 < 1} = {r : ℝ | 0 < r ∧ 4 * c * r < 1} ×ˢ univ := by
     ext
     simp
-  have hopen : IsOpen {r : ℝ | 0 < r ∧ 4 * c * r < 1} :=
-    (isOpen_lt continuous_const continuous_id).inter
-      (isOpen_lt (continuous_const.mul continuous_id) continuous_const)
+  have hopen := isOpen_setOf_fst_pos_and_mul_fst_lt_one (c := c)
   have hsm := contDiffOn_heatCauchyPotential_of_integrable_exp_mul hg
-  rw [hS] at hsm ⊢
+  rw [hS] at hopen hsm ⊢
   simpa only [iteratedDerivWithin_univ, Function.uncurry_apply_pair] using
-    hsm.continuousOn_iteratedDerivWithin_prod_right (hopen.prod isOpen_univ).uniqueDiffOn m
+    hsm.continuousOn_iteratedDerivWithin_prod_right hopen.uniqueDiffOn m
       (by exact_mod_cast le_top)
 
 /-- **The heat flow of data of Gaussian growth solves the heat equation.** If

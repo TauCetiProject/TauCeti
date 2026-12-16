@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Smoothness and derivatives of parametric primitives
@@ -157,11 +158,9 @@ theorem hasDerivAt_integral_of_continuousOn_deriv {μ : Measure ℝ}
   have h := hasFDerivAt_integral_of_continuousOn_fderiv (𝕜 := ℝ) (μ := μ) hu hf
     (fun t ht x hx ↦ (hf' t ht x hx).differentiableAt.differentiableWithinAt)
     (hL.congr fun p hp ↦ (hf' p.2 hp.2 p.1 hp.1).hasFDerivAt.fderiv)
-  have hint : IntervalIntegrable (fun t ↦ ContinuousLinearMap.toSpanSingleton ℝ (f' x₀ t)) μ a b :=
-    (hL.comp (Continuous.prodMk_right x₀).continuousOn
-      fun _ ht ↦ ⟨mem_of_mem_nhds hu, ht⟩).intervalIntegrable
   rw [integral_congr fun t ht ↦ (hf' t ht x₀ (mem_of_mem_nhds hu)).hasFDerivAt.fderiv] at h
-  simpa [ContinuousLinearMap.intervalIntegral_apply hint] using h.hasDerivAt
+  exact hasDerivAt_iff_hasFDerivAt.2 <| h.congr_fderiv <|
+    (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := E)).intervalIntegral_comp_comm (f' x₀)
 
 /-- **Differentiation of a parametric primitive.** Let `f : H → ℝ → E` be jointly continuous and
 differentiable in its first variable, with derivative `f' x t` jointly continuous in `(x, t)`. Then
