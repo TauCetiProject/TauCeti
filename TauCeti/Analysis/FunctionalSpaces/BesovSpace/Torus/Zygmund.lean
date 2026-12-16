@@ -35,17 +35,18 @@ It is not Lipschitz, by Parseval's identity applied to its translates. Translati
 on the torus by `τ` multiplies its `n`-th Fourier coefficient by `e_n(τ)`, so
 `∑ₙ ‖(e_n(τ) - 1) ĝ(n)‖² = ∫ ‖g(· + τ) - g‖² ≤ sup ‖g(· + τ) - g‖²`
 (`TauCeti.UnitAddTorus.sum_sq_norm_mFourier_sub_one_mul_mFourierCoeff_le`). For a `K`-Lipschitz
-lift and the translation `τ = 2^{-J} eᵢ` the right side is at most `K² 4^{-J}`. For `W`, the
-frequencies `2^j eᵢ` with `j < J` each contribute at least `16 · 4^{-J}` on the left, since
+lift and the translation `τ = 2^{-J} eᵢ` the right side is at most `K² 4^{-J}`. If
+`‖ĝ(2^j eᵢ)‖ ≥ c 2^{-j}` with `c > 0`, as for `W` with `c = 1`, the frequencies `2^j eᵢ` with
+`j < J` each contribute at least `16 c² 4^{-J}` on the left, since
 `|e^{iθ} - 1| = 2 |sin (θ / 2)| ≥ 2θ / π` for `0 ≤ θ ≤ π`
-(`TauCeti.four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one`). Hence `16 J ≤ K²` for every `J`, which
-is impossible.
+(`TauCeti.four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one`). Hence `16 c² J ≤ K²` for every `J`,
+which is impossible.
 
 ## Main results
 
-* `TauCeti.UnitAddTorus.not_lipschitzWith_of_inv_two_pow_le_norm_mFourierCoeff`: a continuous
-  function on the torus whose coefficients at the frequencies `2^j eᵢ` have norm at least `2^{-j}`
-  has no Lipschitz lift.
+* `TauCeti.UnitAddTorus.not_lipschitzWith_of_mul_inv_two_pow_le_norm_mFourierCoeff`: a continuous
+  function on the torus whose coefficients at the frequencies `2^j eᵢ` have norm at least
+  `c 2^{-j}` for some `c > 0` has no Lipschitz lift.
 * `TauCeti.UnitAddTorus.BesovSpace.exists_coeff_eq_mFourierCoeff_and_forall_lipschitzWith_ne`:
   `𝒞¹(𝕋ᵈ)` contains the coefficient sequence of a continuous function without Lipschitz
   representative.
@@ -74,15 +75,16 @@ variable {d : Type*} [Fintype d]
 /-! ### A lacunary series without Lipschitz representative -/
 
 /-- **A lacunary series is not Lipschitz.** Let `g` be a continuous function on the torus whose
-Fourier coefficient at the frequency `2^j eᵢ` has norm at least `2^{-j}` for every `j`. Then the
-lift `x ↦ g (x mod ℤᵈ)` of `g` to `EuclideanSpace ℝ d` is not Lipschitz. -/
-theorem not_lipschitzWith_of_inv_two_pow_le_norm_mFourierCoeff [DecidableEq d]
-    {g : C(UnitAddTorus d, ℂ)} {i : d}
-    (hg : ∀ j : ℕ, ((2 : ℝ) ^ j)⁻¹ ≤ ‖mFourierCoeff g (Pi.single i (2 ^ j))‖) (K : ℝ≥0) :
+Fourier coefficient at the frequency `2^j eᵢ` has norm at least `c 2^{-j}` for every `j`, for some
+constant `c > 0`. Then the lift `x ↦ g (x mod ℤᵈ)` of `g` to `EuclideanSpace ℝ d` is not
+Lipschitz. -/
+theorem not_lipschitzWith_of_mul_inv_two_pow_le_norm_mFourierCoeff [DecidableEq d]
+    {g : C(UnitAddTorus d, ℂ)} {i : d} {c : ℝ} (hc : 0 < c)
+    (hg : ∀ j : ℕ, c * ((2 : ℝ) ^ j)⁻¹ ≤ ‖mFourierCoeff g (Pi.single i (2 ^ j))‖) (K : ℝ≥0) :
     ¬ LipschitzWith K (fun x : EuclideanSpace ℝ d ↦ g fun k ↦ (x k : UnitAddCircle)) := by
   intro hK
-  -- Choose `J` with `K² < 16 J` and translate by `h = 2^{-J}` along the `i`-th axis.
-  obtain ⟨J, hJ⟩ := exists_nat_gt ((K : ℝ) ^ 2 / 16)
+  -- Choose `J` with `K² < 16 c² J` and translate by `h = 2^{-J}` along the `i`-th axis.
+  obtain ⟨J, hJ⟩ := exists_nat_gt ((K : ℝ) ^ 2 / (16 * c ^ 2))
   set h : ℝ := ((2 : ℝ) ^ J)⁻¹ with h_def
   have hh0 : 0 < h := by positivity
   set τ : UnitAddTorus d := fun k ↦ ((Pi.single i h : d → ℝ) k : UnitAddCircle)
@@ -104,9 +106,9 @@ theorem not_lipschitzWith_of_inv_two_pow_le_norm_mFourierCoeff [DecidableEq d]
     ((Finset.range J).image fun j ↦ Pi.single i (2 ^ j))
   rw [Finset.sum_image fun j _ j' _ hjj' ↦ by
     simpa using congrFun hjj' i] at hsum
-  -- Each frequency `2^j eᵢ`, `j < J`, contributes at least `16 h²`.
+  -- Each frequency `2^j eᵢ`, `j < J`, contributes at least `16 c² h²`.
   have hterm (j : ℕ) (hj : j ∈ Finset.range J) :
-      16 * h ^ 2 ≤ ‖(mFourier (Pi.single i (2 ^ j)) τ - 1) *
+      16 * c ^ 2 * h ^ 2 ≤ ‖(mFourier (Pi.single i (2 ^ j)) τ - 1) *
         mFourierCoeff g (Pi.single i (2 ^ j))‖ ^ 2 := by
     have hjJ : j < J := Finset.mem_range.1 hj
     have hx0 : 0 ≤ (2 : ℝ) ^ j * h := by positivity
@@ -122,14 +124,14 @@ theorem not_lipschitzWith_of_inv_two_pow_le_norm_mFourierCoeff [DecidableEq d]
     have hlow := abs_of_nonneg hx0 ▸ four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one
       (abs_of_nonneg hx0 ▸ hx1)
     rw [hmF, norm_mul]
-    calc 16 * h ^ 2 = (4 * ((2 : ℝ) ^ j * h) * ((2 : ℝ) ^ j)⁻¹) ^ 2 := by
+    calc 16 * c ^ 2 * h ^ 2 = (4 * ((2 : ℝ) ^ j * h) * (c * ((2 : ℝ) ^ j)⁻¹)) ^ 2 := by
           field_simp
           ring
       _ ≤ _ := by gcongr; exact hg j
   have hlow := Finset.sum_le_sum hterm
   rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hlow
-  have hK2 : (K : ℝ) ^ 2 < 16 * J := by linarith [(div_lt_iff₀ (by norm_num : (0 : ℝ) < 16)).1 hJ]
-  nlinarith [hlow.trans hsum, pow_pos hh0 2, hK2]
+  have hK2 := (div_lt_iff₀ (by positivity : (0 : ℝ) < 16 * c ^ 2)).1 hJ
+  nlinarith [hlow.trans hsum, mul_lt_mul_of_pos_right hK2 (pow_pos hh0 2)]
 
 namespace BesovSpace
 
@@ -163,7 +165,7 @@ theorem exists_coeff_eq_mFourierCoeff_and_forall_lipschitzWith_ne [Nonempty d]
   have hcoeff (j : ℕ) : Function.extend ν a 0 (ν j) = a j :=
     (injective_of_norm_latticePoint_eq_two_pow hν).extend_apply _ _ _
   refine ⟨f, ⟨_, hmem⟩, hf.symm, fun K g hK hgu ↦ ?_⟩
-  exact not_lipschitzWith_of_inv_two_pow_le_norm_mFourierCoeff (g := g) (i := i)
+  exact not_lipschitzWith_of_mul_inv_two_pow_le_norm_mFourierCoeff (g := g) (i := i) one_pos
     (fun j ↦ by
       rw [show mFourierCoeff g (Pi.single i (2 ^ j)) = a j from
         (congrFun hgu (ν j)).trans (hcoeff j)]
