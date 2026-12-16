@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Induction
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Surjectivity
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Surjectivity.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.GreenRing
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.InducedClasses
 public import TauCeti.RepresentationTheory.GroupAlgebra.SimpleLift
@@ -356,10 +356,6 @@ private theorem exactK0OfFamily_mem_span_reductionK0
     (L : κ → Type u) [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
     [∀ c, Module.Free O (L c)] [∀ c, Module.Finite O (L c)]
     (ρ : ∀ c, Representation O G (L c))
-    [∀ c, IsNoetherian (MonoidAlgebra (IsLocalRing.ResidueField O) G)
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule]
-    [∀ c, IsArtinian (MonoidAlgebra (IsLocalRing.ResidueField O) G)
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule]
     [IsArtinianRing (IsLocalRing.ResidueField O)[G]] (j : ι)
     (x : ExactK0 (finiteModulesExactStructure (FractionRing O)[G]))
     (hx : decompositionMap (O := O) (K := FractionRing O) (G := G) x =
@@ -396,10 +392,6 @@ private theorem pi_single_mem_span_of_mem_span_reductionK0
     (L : κ → Type u) [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
     [∀ c, Module.Free O (L c)] [∀ c, Module.Finite O (L c)]
     (ρ : ∀ c, Representation O G (L c))
-    [∀ c, IsNoetherian (MonoidAlgebra (IsLocalRing.ResidueField O) G)
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule]
-    [∀ c, IsArtinian (MonoidAlgebra (IsLocalRing.ResidueField O) G)
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule]
     [IsArtinianRing (IsLocalRing.ResidueField O)[G]] (j : ι)
     (hmem : exactK0OfFamily S j ∈ Submodule.span ℤ (Set.range fun c ↦
       reductionK0 (IsLocalRing.ResidueField O) (ρ c))) :
@@ -464,10 +456,6 @@ private theorem pi_single_mem_span_decompositionRows
     (L : κ → Type u) [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
     [∀ c, Module.Free O (L c)] [∀ c, Module.Finite O (L c)]
     (ρ : ∀ c, Representation O G (L c))
-    [∀ c, IsNoetherian (MonoidAlgebra (IsLocalRing.ResidueField O) G)
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule]
-    [∀ c, IsArtinian (MonoidAlgebra (IsLocalRing.ResidueField O) G)
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule]
     (hexh : ∀ (V : Type u) [AddCommGroup V] [Module (FractionRing O) V]
       [FiniteDimensional (FractionRing O) V] (σ : Representation (FractionRing O) G V),
       σ.IsIrreducible →
@@ -509,10 +497,6 @@ theorem span_decompositionRows_eq_top {G O : Type u} [Group G] [Finite G] [CommR
     (L : κ → Type u) [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
     [∀ c, Module.Free O (L c)] [∀ c, Module.Finite O (L c)]
     (ρ : ∀ c, Representation O G (L c))
-    [∀ c, IsNoetherian (MonoidAlgebra (IsLocalRing.ResidueField O) G)
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule]
-    [∀ c, IsArtinian (MonoidAlgebra (IsLocalRing.ResidueField O) G)
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule]
     (hexh : ∀ (V : Type u) [AddCommGroup V] [Module (FractionRing O) V]
       [FiniteDimensional (FractionRing O) V] (σ : Representation (FractionRing O) G V),
       σ.IsIrreducible →
