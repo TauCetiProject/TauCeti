@@ -82,23 +82,8 @@ namespace TauCeti
 attribute [local instance] Algebra.TensorProduct.rightAlgebra
   Algebra.TensorProduct.right_isScalarTower
 
-section Auxiliary
-
-variable (k L : Type*) [Field k] [Field L] [Algebra k L]
-
-/-- The coefficient map `k(t) → L(t)`, as an algebra structure. -/
-private noncomputable abbrev ratFuncAlgebra : Algebra (RatFunc k) (RatFunc L) :=
-  (ratFuncMapRingHom k L).toAlgebra
-
-attribute [local instance] ratFuncAlgebra
-
-private theorem isScalarTower_ratFuncAlgebra : IsScalarTower k (RatFunc k) (RatFunc L) :=
-  RatFunc.isScalarTower_of_algebraMap_C (ratFuncMapRingHom_C k L)
-
-end Auxiliary
-
-attribute [local instance] ratFuncAlgebra compositumTensorProductAlgebra
-  isScalarTower_ratFuncAlgebra isScalarTower_left_compositumTensorProductAlgebra
+attribute [local instance] ratFuncMapAlgebra compositumTensorProductAlgebra
+  isScalarTower_ratFuncMapAlgebra isScalarTower_left_compositumTensorProductAlgebra
   isScalarTower_right_compositumTensorProductAlgebra
 
 /-! ### Maps out of a constant compositum -/
