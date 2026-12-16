@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.JointSmooth
 import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
 import TauCeti.Analysis.PDE.Vortex.Divisor.SpectralGap
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.WindowBound
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Slice
 
