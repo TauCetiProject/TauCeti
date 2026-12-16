@@ -10,6 +10,7 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
+import TauCeti.MeasureTheory.Integral.Exp.PowerDecay
 
 /-!
 # The real integrals of the Airy functions

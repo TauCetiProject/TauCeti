@@ -82,7 +82,7 @@ theorem Set.Finite.exists_pos_add_smul_mem_convexHull_iff {P : Set V} (hP : P.Fi
       (a := 1 / 2) (b := 1 / 2) (by norm_num) (by norm_num) (by norm_num) using 1
     module
   · rintro c y - ⟨ε, hε, hy⟩
-    rcases c.property.eq_or_lt with hc | hc
+    rcases c.val_nonneg.eq_or_lt with hc | hc
     · exact ⟨1, one_pos, by simpa [← Nonneg.coe_smul, ← hc] using hp⟩
     · refine ⟨ε / c, div_pos hε hc, ?_⟩
       rwa [← Nonneg.coe_smul, smul_smul, div_mul_cancel₀ _ hc.ne']

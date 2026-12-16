@@ -424,6 +424,14 @@ lemma Invariant.apply (h : form.Invariant J) (x : M) (v w : TangentSpace I x) :
       SmoothBundleForm.eval₂ form x v w :=
   h x v w
 
+/-- For a `J`-invariant form, `form(w, J v) = form(v, J w)`: the bilinear form `form(·, J ·)` is
+symmetric. -/
+theorem Invariant.eval₂_apply_comm (h : form.Invariant J) {x : M} (v w : TangentSpace I x) :
+    form.eval₂ x w (J x v) = form.eval₂ x v (J x w) := by
+  rw [← h.apply x w (J x v), J.apply_apply]
+  simp only [← SmoothForm.bilinFormAt_apply, map_neg]
+  rw [LinearMap.IsAlt.neg (SmoothForm.isAlt_bilinFormAt form x)]
+
 /-- Manifold-level invariance is the pointwise linear invariance condition once nondegeneracy has
 identified each tangent-space form as a `SymplecticForm`. -/
 lemma IsNondegenerate.invariant_iff (h : form.IsNondegenerate) :

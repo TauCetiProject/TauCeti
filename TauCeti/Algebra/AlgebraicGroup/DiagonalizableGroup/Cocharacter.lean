@@ -31,7 +31,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   cocharacters of `D(X)`.
 * `BialgHom.weightSpace_cocharacter`: the weight spaces of a representation for the cocharacter
   of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given pairing
-  with `ψ`.
+  with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
+  cocharacter (`BialgHom.weightSpace_le_weightSpace_cocharacter`).
 * `BialgHom.basePointsRepresentation_pointsHom_of_mem_weightSpace`: a point `l(s)` of a
   cocharacter `l` acts on an `m`-weight vector of `l` by multiplication by `s ^ m`.
 
@@ -171,6 +172,18 @@ theorem weightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module R V] [Como
   refine iSup_congr fun χ ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
   rw [Set.mem_preimage, Set.mem_singleton_iff, DiagonalizableGroup.pairing_def]
   exact ⟨fun h ↦ by rw [h, toAdd_ofAdd], fun h ↦ by rw [← h, ofAdd_toAdd]⟩
+
+/-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
+theorem weightSpace_le_weightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] (ψ : X →* Multiplicative ℤ) (χ : X) :
+    DiagonalizableGroup.weightSpace V π.toCoalgHom χ ≤
+      DiagonalizableGroup.weightSpace V
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
+          (π.cocharacter ψ)).toCoalgHom
+        (Multiplicative.ofAdd (DiagonalizableGroup.pairing χ ψ)) := by
+  rw [weightSpace_cocharacter]
+  exact le_iSup₂ (f := fun χ' (_ : DiagonalizableGroup.pairing χ' ψ =
+    DiagonalizableGroup.pairing χ ψ) ↦ DiagonalizableGroup.weightSpace V π.toCoalgHom χ') χ rfl
 
 /-- A point `l(s)` of a cocharacter `l : H →ₐc[R] R[T;T⁻¹]` acts on the `m`-weight space of
 `l` by multiplication by `s ^ m`. -/

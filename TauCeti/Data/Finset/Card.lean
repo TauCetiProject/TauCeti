@@ -58,6 +58,8 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_ne_and_not_disjoint_le`: if every element of `f a` lies in `f b` for at most
   `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b`
   meeting `f a`.
+* `Finset.exists_inl_notMem_and_inr_notMem_of_card_lt`: a finset with fewer elements than there
+  are disjoint pairs of points misses both points of some pair.
 -/
 
 public section
@@ -255,6 +257,26 @@ theorem card_filter_ne_and_not_disjoint_le {α β : Type*} [DecidableEq α] [Dec
       _ ≤ #(f a) * (t - 1) := card_biUnion_le_card_mul _ _ _ fun v hv ↦ by
         rw [card_erase_of_mem (mem_filter.2 ⟨ha, hv⟩)]
         exact Nat.sub_le_sub_right (ht v hv) 1
+
+/-- A finset with fewer elements than there are disjoint pairs `{p (.inl r), p (.inr r)}` of points
+misses both points of some pair. -/
+theorem exists_inl_notMem_and_inr_notMem_of_card_lt {α ι : Type*} [Fintype ι]
+    (p : ι ⊕ ι ↪ α) {s : Finset α} (hs : #s < Fintype.card ι) :
+    ∃ r, p (.inl r) ∉ s ∧ p (.inr r) ∉ s := by
+  classical
+  by_contra! h
+  have : #(univ : Finset ι) ≤ #s := by
+    refine card_le_card_of_injOn
+      (fun r => if p (.inl r) ∈ s then p (.inl r) else p (.inr r)) ?_ ?_
+    · intro r _
+      dsimp only
+      split_ifs with h'
+      exacts [h', h r h']
+    · intro r _ r' _ hrr'
+      dsimp only at hrr'
+      split_ifs at hrr' <;> simpa using p.injective hrr'
+  rw [card_univ] at this
+  omega
 
 end Finset
 

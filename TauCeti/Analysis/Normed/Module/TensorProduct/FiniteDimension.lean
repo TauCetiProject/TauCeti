@@ -137,6 +137,17 @@ theorem ProjectiveTensor.basis_apply (b : Module.Basis ι 𝕜 E) (c : Module.Ba
   rw [ProjectiveTensor.basis, Module.Basis.map_apply, Module.Basis.tensorProduct_apply,
     ProjectiveTensor.linearEquiv_symm_apply]
 
+/-- The coordinate of a pure tensor `x ⊗ y` in `ProjectiveTensor.basis b c` at `(i, j)` is the
+product of the coordinates of `x` in `b` at `i` and of `y` in `c` at `j`. -/
+@[simp]
+theorem ProjectiveTensor.basis_repr_mk_tmul (b : Module.Basis ι 𝕜 E) (c : Module.Basis κ 𝕜 F)
+    (x : E) (y : F) (k : ι × κ) :
+    (ProjectiveTensor.basis b c).repr (ProjectiveTensor.mk (x ⊗ₜ[𝕜] y)) k =
+      b.repr x k.1 * c.repr y k.2 := by
+  simp only [ProjectiveTensor.basis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm, ProjectiveTensor.linearEquiv_apply]
+  rw [← Prod.mk.eta (p := k), Module.Basis.tensorProduct_repr_tmul_apply, smul_eq_mul, mul_comm]
+
 end Basis
 
 section NormedFiniteDimensional

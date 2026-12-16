@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.Primrec.List
-public import TauCeti.Data.Nat.BitIndices
+public import TauCeti.Data.Nat.Bit.Indices
 public import Mathlib.Data.Nat.Bitwise
 
 /-!

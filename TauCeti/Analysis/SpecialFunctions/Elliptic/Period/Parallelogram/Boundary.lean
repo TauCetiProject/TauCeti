@@ -514,7 +514,7 @@ theorem exists_frontier_periodParallelogram_subset {s : Set ℂ} (hs : s ∈ cod
   rw [mem_frontier_periodParallelogram_iff] at hz
   have hcoord (i : Fin 2) :
       L.basis.repr (z - ((r : ℂ) * L.ω₁ + r * L.ω₂)) i = L.basis.repr z i - r := by
-    rw [map_sub, Finsupp.sub_apply, basis_repr_ofReal_mul_add_ofReal_mul]
+    rw [map_sub, sub_apply, basis_repr_ofReal_mul_add_ofReal_mul]
     fin_cases i <;> simp
   have hzK : z ∈ K := fun i _ ↦ by
     have h := hz.1 i

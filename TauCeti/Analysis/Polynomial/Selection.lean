@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Instances.Matrix
 public import Mathlib.Topology.Algebra.Order.Polynomial
-public import TauCeti.Topology.Algebra.Module.SelectionLimit
+public import TauCeti.Topology.Algebra.Module.InnerLimitOfSelections
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 
 /-!
@@ -68,12 +68,12 @@ theorem exists_tendsto_inv_pow_smul_of_polynomial {f : K → Matrix ι κ K}
     mul_comm] using ht
 
 /-- Polynomially varying independent vectors cannot lose dimension
-in the space of limits of convergent selections. -/
-theorem le_finrank_selectionLimit_of_polynomial {f : K → Fin d → Matrix ι κ K}
+in the inner limit obtained from convergent selections. -/
+theorem le_finrank_innerLimitOfSelections_of_polynomial {f : K → Fin d → Matrix ι κ K}
     (hp : ∀ k i j, ∃ p : K[X], ∀ t, p.eval t = f t k i j)
     (hi : ∃ᶠ t in atTop, LinearIndependent K (f t))
     (hm : ∀ᶠ t in atTop, ∀ k, f t k ∈ V t) :
-    d ≤ finrank K (selectionLimit atTop V) := by
+    d ≤ finrank K (innerLimitOfSelections atTop V) := by
   classical
   induction d generalizing V with
   | zero => exact Nat.zero_le _
@@ -89,16 +89,17 @@ theorem le_finrank_selectionLimit_of_polynomial {f : K → Fin d → Matrix ι �
       intro he
       exact h (by rw [map_smul, he, smul_zero])
     let W := fun t ↦ V t ⊓ LinearMap.ker l
-    have hlt : selectionLimit atTop W < selectionLimit atTop V := by
+    have hlt : innerLimitOfSelections atTop W < innerLimitOfSelections atTop V := by
       refine lt_of_le_not_ge
-        (Filter.Eventually.selectionLimit_mono (.of_forall fun _ ↦ inf_le_left)) ?_
+        (Filter.Eventually.innerLimitOfSelections_mono (.of_forall fun _ ↦ inf_le_left)) ?_
       intro hle
-      have hxV : x ∈ selectionLimit atTop V :=
-        mem_selectionLimit_iff.mpr ⟨_, hm.mono fun t h ↦ (V t).smul_mem _ (h 0), ht⟩
+      have hxV : x ∈ innerLimitOfSelections atTop V :=
+        mem_innerLimitOfSelections_iff.mpr
+          ⟨_, hm.mono fun t h ↦ (V t).smul_mem _ (h 0), ht⟩
       have hc : IsClosed (LinearMap.ker l : Set (Matrix ι κ K)) :=
         isClosed_eq (continuous_id.matrix_elem i j) continuous_const
-      have hk : selectionLimit atTop W ≤ LinearMap.ker l :=
-        hc.selectionLimit_le
+      have hk : innerLimitOfSelections atTop W ≤ LinearMap.ker l :=
+        hc.innerLimitOfSelections_le
           (Eventually.of_forall fun _ ↦ inf_le_right).frequently
       exact hx' (LinearMap.mem_ker.mp (hk (hle hxV)))
     let g := fun t (k : Fin d) ↦ l (f t 0) • f t k.succ - l (f t k.succ) • f t 0

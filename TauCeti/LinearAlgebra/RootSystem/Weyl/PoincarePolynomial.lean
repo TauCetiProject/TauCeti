@@ -215,7 +215,7 @@ theorem weylNumerator_neg_sum_eq_zero {S : Finset ι} (hS : S ⊆ posRootsFinset
     weylNumerator P b (-∑ i ∈ S, P.root i) = 0 := by
   refine (isDotAlternating_weylNumerator P b _).eq_of_coeff_openDotDominantChamber_eq
     (Submodule.zero_mem _) fun x hx ↦ ?_
-  rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   refine coeff_weylNumerator_eq_zero P b fun w hw ↦ h w ?_
   exact (eq_inversionsFinset_of_dotAction_mem P b w hS (hw ▸ hx)).symm
 

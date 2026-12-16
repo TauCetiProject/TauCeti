@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CMField
+public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.RingTheory.Frobenius.Involution
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 import TauCeti.RingTheory.RootsOfUnity.Seventh
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Residue fields of a CM field at the primes fixed by complex conjugation
@@ -44,6 +47,9 @@ by conjugation has cardinality `r ^ 2` with `r ≡ 3 (mod 4)`
   arithmetic Frobenius at every maximal ideal of `𝓞 K` that it fixes.
 * `NumberField.IsCMField.natCard_quotient_eq_sq`: if conjugation fixes `w` and acts nontrivially
   modulo `w`, then `#(𝓞 K ⧸ w) = #(𝓞 K⁺ ⧸ w ∩ 𝓞 K⁺) ^ 2`.
+* `NumberField.IsCMField.map_ringOfIntegersComplexConj_ne_of_natCast_absNorm_eq_one`: if `K`
+  contains a primitive `m`-th root of unity with `m > 2` and `#(𝓞 K⁺ ⧸ w ∩ 𝓞 K⁺) ≡ 1 (mod m)`,
+  with `m ∉ w`, then conjugation does not fix `w`.
 * `NumberField.IsCMField.two_notMem_of_add_eq_one_of_mul_eq_two`: if `α + conj α = 1` and
   `α * conj α = 2`, no prime fixed by conjugation contains `2`.
 * `NumberField.IsCMField.add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven`: for a primitive
@@ -174,6 +180,29 @@ theorem natCard_quotient_eq_sq (w : Ideal (𝓞 K)) [w.IsMaximal]
     Nat.card (𝓞 K ⧸ w) = Nat.card (𝓞 K⁺ ⧸ w.under (𝓞 K⁺)) ^ 2 :=
   (isArithFrobAt_ringOfIntegersComplexConj w hw).natCard_quotient_eq_sq
     (ringOfIntegersComplexConj_apply_apply K) hne
+
+/-- **Conjugation moves the primes of norm `1` modulo the order of a root of unity.** Let `K`
+contain a primitive `m`-th root of unity `ζ` with `m > 2`, and let `w` be a maximal ideal of `𝓞 K`
+not containing `m` whose residue field below `w` in `𝓞 K⁺` has `q ≡ 1 (mod m)` elements. Then
+complex conjugation does not fix `w`. -/
+theorem map_ringOfIntegersComplexConj_ne_of_natCast_absNorm_eq_one {m : ℕ} (hm : 2 < m) {ζ : K}
+    (hζ : IsPrimitiveRoot ζ m) (w : Ideal (𝓞 K)) [w.IsMaximal] (hmw : (m : 𝓞 K) ∉ w)
+    (hN : (Ideal.absNorm (w.under (𝓞 K⁺)) : ZMod m) = 1) :
+    w.map (ringOfIntegersComplexConj K) ≠ w := by
+  intro h
+  have hm0 : m ≠ 0 := by omega
+  have : NeZero m := ⟨hm0⟩
+  have hζ' := hζ.toInteger_isPrimitiveRoot
+  -- As a Frobenius, conjugation raises `ζ` to the power `q ≡ 1`, so it fixes `ζ`.
+  have hF := (isArithFrobAt_ringOfIntegersComplexConj w h).apply_of_pow_eq_one hζ'.pow_eq_one hmw
+  rw [← Ideal.absNorm_eq_natCard] at hF
+  have hpow : hζ.toInteger ^ Ideal.absNorm (w.under (𝓞 K⁺)) = hζ.toInteger ^ 1 :=
+    (hζ'.pow_eq_pow_iff_natCast_eq hm0 _ _).mpr (by rw [hN, Nat.cast_one])
+  rw [hpow, pow_one, AlgEquiv.coe_toAlgHom] at hF
+  -- Then `ζ` would be real, which a root of unity of order `m > 2` is not.
+  refine hζ.notMem_maximalRealSubfield hm ((complexConj_eq_self_iff K ζ).mp ?_)
+  simpa only [coe_ringOfIntegersComplexConj, IsPrimitiveRoot.coe_toInteger] using
+    congrArg ((↑) : 𝓞 K → K) hF
 
 /-- **The residue field below a prime fixed by conjugation has `q ≡ 3 (mod 4)` elements** when
 `K` contains a square root `i` of `-1` and the prime does not lie over `2`: if `w` is a maximal
