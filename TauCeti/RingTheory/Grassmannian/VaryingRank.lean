@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Grassmannian.StableLocus
 public import TauCeti.RingTheory.Grassmannian.Localization
 public import TauCeti.RingTheory.Spectrum.Prime.Rank.Fiber
 
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.BaseChange
 
 /-!
@@ -25,10 +24,6 @@ kernels with finite projective quotients on a standard Zariski cover glue unique
 requiring a common quotient rank. In particular, stable kernels on the clopen fibres of any
 locally constant function glue uniquely, even when some fibres are empty
 (`Module.Grassmannian.existsUnique_stable_quotient_of_fiberRing`).
-
-Base change of a kernel with finite projective quotient of varying rank keeps the quotient
-finite projective, with the pulled-back stalk ranks, and base change kernels are transitive
-along towers of coefficient algebras.
 
 ## References
 
@@ -110,64 +105,6 @@ theorem existsUnique_stable_quotient_of_isLocalized_span (hs : Ideal.span s = �
   exact (eq_glueSubmodule_iff N hs hN K).mpr hK.2.2.2
 
 end Glue
-
-section BaseChange
-
-variable {R : Type u} {M : Type v} {A B C : Type w} [CommRing R] [AddCommGroup M] [Module R M]
-  [CommRing A] [Algebra R A] [CommRing B] [CommRing C] [Algebra R B] [Algebra A B]
-  [IsScalarTower R A B] (N : Submodule A (A ⊗[R] M))
-
-/-- The base change of a kernel to the coefficient ring itself is the kernel. -/
-@[simp]
-theorem ker_baseChangeMkQ_self : (baseChangeMkQ A N).ker = N := by
-  have h : (IsScalarTower.toAlgHom R A A).toLinearMap = LinearMap.id := LinearMap.ext fun _ ↦ rfl
-  rw [ker_baseChangeMkQ, h, LinearMap.rTensor_id, LinearMap.id_coe, Set.image_id,
-    Submodule.span_eq]
-
-/-- The scalar extension of a finite quotient is finite. -/
-instance finite_quotient_ker_baseChangeMkQ [Module.Finite A ((A ⊗[R] M) ⧸ N)] :
-    Module.Finite B ((B ⊗[R] M) ⧸ (baseChangeMkQ B N).ker) :=
-  Module.Finite.equiv
-    ((baseChangeMkQ B N).quotKerEquivOfSurjective (baseChangeMkQ_surjective N)).symm
-
-/-- The scalar extension of a projective quotient is projective. -/
-instance projective_quotient_ker_baseChangeMkQ [Module.Projective A ((A ⊗[R] M) ⧸ N)] :
-    Module.Projective B ((B ⊗[R] M) ⧸ (baseChangeMkQ B N).ker) :=
-  Module.Projective.of_equiv
-    ((baseChangeMkQ B N).quotKerEquivOfSurjective (baseChangeMkQ_surjective N)).symm
-
-/-- The stalk ranks of a scalar-extended finite flat quotient are those of the original
-quotient at the image primes. -/
-theorem rankAtStalk_quotient_ker_baseChangeMkQ [Module.Finite A ((A ⊗[R] M) ⧸ N)]
-    [Module.Flat A ((A ⊗[R] M) ⧸ N)] (q : PrimeSpectrum B) :
-    rankAtStalk ((B ⊗[R] M) ⧸ (baseChangeMkQ B N).ker) q =
-      rankAtStalk ((A ⊗[R] M) ⧸ N) (q.comap (algebraMap A B)) := by
-  rw [rankAtStalk_eq_of_equiv
-    ((baseChangeMkQ B N).quotKerEquivOfSurjective (baseChangeMkQ_surjective N)),
-    rankAtStalk_baseChange]
-
-/-- The base change of the kernel over `B` along an `A`-algebra map `χ : B → C` spans the
-kernel over `C`. -/
-theorem span_rTensor_image_ker_baseChangeMkQ [Algebra R C] [Algebra A C] [IsScalarTower R A C]
-    (χ : B →ₐ[A] C) :
-    Submodule.span C
-        ((χ.restrictScalars R).toLinearMap.rTensor M '' (baseChangeMkQ B N).ker) =
-      (baseChangeMkQ C N).ker := by
-  rw [ker_baseChangeMkQ, ker_baseChangeMkQ, Submodule.span_rTensor_image_span, Set.image_image]
-  have h : (χ.restrictScalars R).toLinearMap ∘ₗ (IsScalarTower.toAlgHom R A B).toLinearMap =
-      (IsScalarTower.toAlgHom R A C).toLinearMap :=
-    LinearMap.ext fun a ↦ χ.commutes a
-  refine congrArg (Submodule.span C) (Set.image_congr fun x _ ↦ ?_)
-  rw [← LinearMap.rTensor_comp_apply, h]
-
-/-- Base change kernels are transitive along a tower `A → B → C`. -/
-theorem ker_baseChangeMkQ_ker_baseChangeMkQ [Algebra R C] [Algebra A C] [IsScalarTower R A C]
-    [Algebra B C] [IsScalarTower R B C] [IsScalarTower A B C] :
-    (baseChangeMkQ C (baseChangeMkQ B N).ker).ker = (baseChangeMkQ C N).ker := by
-  rw [ker_baseChangeMkQ (B := C) (baseChangeMkQ B N).ker]
-  exact span_rTensor_image_ker_baseChangeMkQ N (IsScalarTower.toAlgHom A B C)
-
-end BaseChange
 
 section FiberRing
 
