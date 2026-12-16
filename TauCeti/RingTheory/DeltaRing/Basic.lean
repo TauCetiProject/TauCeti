@@ -53,6 +53,9 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 * `TauCeti.DeltaRing.isDeltaMap_intCastRingHom`: the ring homomorphism `ℤ →+* A` into a
   `δ`-ring is a `δ`-map, so `δ` of the image in `A` of an integer `n` is the image in `A` of the
   exact integer quotient `(n - n ^ p) / p` (`delta_intCast`).
+* `TauCeti.DeltaRing.IsFrobeniusLift.of_semiconj_algebraMap`: if a Frobenius lift on an algebra
+  with a residue point is semilinear for an endomorphism of the base, then that endomorphism is a
+  Frobenius lift.
 * `TauCeti.DeltaRing.eq_of_isDeltaMap_of_surjective`: at most one `δ`-structure on the target of a
   surjective ring homomorphism out of a `δ`-ring makes it a `δ`-map.
 * `TauCeti.DeltaRing.isEmpty_of_natCast_eq_zero`: a nonzero ring in which `p = 0` has no
@@ -167,6 +170,18 @@ theorem isFrobeniusLift_iff_mk_eq (f : A →+* A) :
       ∀ x, Ideal.Quotient.mk (Ideal.span {(p : A)}) (f x) =
         Ideal.Quotient.mk (Ideal.span {(p : A)}) (x ^ p) := by
   simp only [isFrobeniusLift_iff, Ideal.Quotient.eq, Ideal.mem_span_singleton]
+
+/-- Let `σ` be a Frobenius lift on an `R`-algebra `A` that is semilinear for a ring endomorphism `F`
+of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frobenius lift. -/
+theorem IsFrobeniusLift.of_semiconj_algebraMap {R : Type*} [CommRing R] [Algebra R A] {σ : A →+* A}
+    (hσ : IsFrobeniusLift p σ) {F : R →+* R} (hσF : Function.Semiconj (algebraMap R A) F σ)
+    (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) : IsFrobeniusLift p F := by
+  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    simpa using Ideal.Quotient.mk_singleton_self (p : R)
+  refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
+  -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
+  have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
+  simpa [← hσF r, hp, sub_eq_zero] using h
 
 /-- A Frobenius lift `f` satisfies `f x ≡ x ^ p` modulo `p`. -/
 theorem IsFrobeniusLift.mk_eq {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A) :
