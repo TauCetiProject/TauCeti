@@ -49,9 +49,6 @@ vectors.
 * `LinearMap.BilinForm.IsLorentzian.stressForm_nonneg`: the dominant energy condition.
 * `LinearMap.BilinForm.stressForm_self_of_eq_neg_one`: the energy density in a unit timelike
   direction.
-* `LinearMap.BilinForm.IsLorentzian.apply_mul_apply_lt_two_mul_sq` and
-  `LinearMap.BilinForm.IsLorentzian.posDef_add_two_smul_linMulLin`: for timelike `X` and `w ≠ 0`,
-  `b(X, X) b(w, w) < 2 b(X, w)²`, so `b + 2 X^♭ ⊗ X^♭` is positive definite when `b(X, X) = −1`.
 * `LinearMap.BilinForm.IsLorentzian.stressForm_self_eq_zero_iff`: the energy density in a
   timelike direction vanishes only for `w = 0` and `s = 0`.
 
@@ -147,28 +144,6 @@ theorem stressForm_nonneg (hb : b.IsLorentzian) (he : b.IsTimelike e) (hX : b.Is
     simp only [map_smul, smul_eq_mul] at hYe ⊢
     have hc : 0 < c := pos_of_mul_neg_left hYe hXe.le
     nlinarith [sq_nonneg (b w X)]
-
-/-- **The energy density dominates the gradient.** For a Lorentzian form, a timelike `X` and
-`w ≠ 0`, `b(X, X) b(w, w) < 2 b(X, w)²`: the form `b − (2 / b(X, X)) X^♭ ⊗ X^♭` is positive
-definite. -/
-theorem apply_mul_apply_lt_two_mul_sq (hb : b.IsLorentzian) (hX : b.IsTimelike X) (hw : w ≠ 0) :
-    b X X * b w w < 2 * b X w ^ 2 := by
-  rw [isTimelike_iff] at hX
-  rcases eq_or_ne (b X w) 0 with h | h
-  · rw [h]
-    nlinarith [hb.apply_self_pos_of_apply_eq_zero hX h hw]
-  · nlinarith [hb.apply_mul_apply_le_sq hX.le w, sq_pos_of_ne_zero h]
-
-/-- **The metric `h_X` is Riemannian.** For a Lorentzian form and `b(X, X) = −1`, the form
-`h_X = b + 2 X^♭ ⊗ X^♭` is positive definite. -/
-theorem posDef_add_two_smul_linMulLin (hb : b.IsLorentzian) (hX : b X X = -1) :
-    (b + (2 : ℝ) • linMulLin (b X) (b X)).toQuadraticMap.PosDef := by
-  intro w hw
-  have h := hb.apply_mul_apply_lt_two_mul_sq (isTimelike_iff.mpr (by linarith)) hw
-  simp only [BilinMap.toQuadraticMap_apply, LinearMap.add_apply, LinearMap.smul_apply,
-    linMulLin_apply, smul_eq_mul]
-  rw [hX] at h
-  nlinarith
 
 /-- **The energy density in a timelike direction.** For a Lorentzian form and a timelike `X`,
 `T(X, X) = 0` exactly when `w = 0` and `s = 0`. -/
