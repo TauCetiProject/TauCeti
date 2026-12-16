@@ -79,9 +79,11 @@ theorem exists_pos_mpullback_eq_smul [PreconnectedSpace M] (Φ : M ≃ₘ^n⟮I,
         (e : TangentSpace I x →L[ℝ] TangentSpace I' (Φ x)) := by
       ext v
       rw [mpullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, he]
-      rfl
-    rw [hpb]
-    exact (e.symm.continuousAlternatingMapCongrLeft (ι := Fin k)).map_ne_zero_iff.2 (h0' (Φ x))
+      simp only [Function.comp_def]
+    have h := (EmbeddingLike.map_ne_zero_iff
+      (f := e.symm.continuousAlternatingMapCongrLeft (ι := Fin k) (F := ℝ))).2 (h0' (Φ x))
+    rwa [ContinuousLinearEquiv.continuousAlternatingMapCongrLeft_apply,
+      ContinuousLinearEquiv.symm_symm, ← hpb] at h
   -- Hence it is a nonzero multiple of the top form `φ x`.
   obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (K := ℝ) (φ x) (h0 x)).1
     (Module.finBasisOfFinrankEq ℝ E hk).finrank_continuousAlternatingMap_eq_one
