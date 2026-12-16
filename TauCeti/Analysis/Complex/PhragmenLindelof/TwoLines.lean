@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
-import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Analysis.Complex.Coordinates
 
 /-!
 # Entire functions of exponential type bounded on two lines
@@ -21,46 +21,8 @@ less than one, so compactness gives a uniform contraction of the exponential typ
 
 public section
 
-open Complex Filter Metric NormedSpace
+open Complex Filter
 open scoped Topology
-
-/-- For two distinct lines through the origin, the distance to the nearer line is at most
-a fixed fraction of the distance to the origin. The lines are `ℝ` and `u ℝ`. -/
-theorem Complex.exists_min_abs_im_le_mul_norm {u : ℂ} (hu : u.im ≠ 0) :
-    ∃ q : ℝ, 0 ≤ q ∧ q < 1 ∧ ∀ z : ℂ, min |z.im| (‖u‖ * |(z / u).im|) ≤ q * ‖z‖ := by
-  have hu₀ : u ≠ 0 := fun h => hu (by simp [h])
-  let d (z : ℂ) := min |z.im| (‖u‖ * |(z / u).im|)
-  have hc : Continuous d := by unfold d; fun_prop
-  obtain ⟨w, hw, hmax⟩ := (isCompact_sphere (0 : ℂ) 1).exists_isMaxOn
-    ⟨1, by simp⟩ hc.continuousOn
-  rw [mem_sphere_zero_iff_norm] at hw
-  refine ⟨d w, by unfold d; positivity, ?_, ?_⟩
-  · rcases eq_or_ne w.re 0 with h | h
-    · have hwu : (w / u).re ≠ 0 := by
-        intro he
-        have hi : (w / u).im = 0 := by
-          have hr := congrArg re (div_mul_cancel₀ w hu₀)
-          rw [mul_re, he, h, zero_mul, zero_sub, neg_eq_zero, mul_eq_zero] at hr
-          exact hr.resolve_right hu
-        have hz : w / u = 0 := Complex.ext he hi
-        have hw₀ := (div_eq_zero_iff.mp hz).resolve_right hu₀
-        simp [hw₀] at hw
-      refine (min_le_right _ _).trans_lt ?_
-      calc
-        _ < ‖u‖ * ‖w / u‖ := mul_lt_mul_of_pos_left (abs_im_lt_norm.mpr hwu)
-          (norm_pos_iff.mpr hu₀)
-        _ = 1 := by rw [← norm_mul, mul_div_cancel₀ _ hu₀, hw]
-    · exact (min_le_left _ _).trans_lt ((abs_im_lt_norm.mpr h).trans_eq hw)
-  · intro z
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp
-    have h := hmax (mem_sphere_zero_iff_norm.mpr (norm_normalize hz))
-    have hs : d (‖z‖ • NormedSpace.normalize z) = d (NormedSpace.normalize z) * ‖z‖ := by
-      simp only [d, real_smul, mul_div_assoc, im_ofReal_mul, abs_mul, abs_norm,
-        min_mul_of_nonneg _ _ (norm_nonneg z)]
-      ring_nf
-    rw [norm_smul_normalize] at hs
-    exact hs.le.trans (mul_le_mul_of_nonneg_right h (norm_nonneg z))
 
 namespace TauCeti.PhragmenLindelof
 
