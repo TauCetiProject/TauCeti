@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Bialgebra.SymmetricAlgebra
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 public import TauCeti.Algebra.MvPolynomial.Additive
+public import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Primitive elements of the symmetric algebra of a free module
@@ -28,10 +29,10 @@ p-polynomial, an `R`-linear combination of the monomials `x_i ^ p ^ e`
 (`MvPolynomial.isAdditive_iff_isPPolynomial`).
 
 A bialgebra map `φ : Sym(N) → Sym(M)` is determined by the primitive elements `φ(ι R N n)`
-(`SymmetricAlgebra.liftBialgHom`). When `N` has a basis `c : Basis η R N`, the homomorphisms of
-vector groups `𝔾ₐ^κ → 𝔾ₐ^η` therefore correspond to the families, indexed by `η`, of
-p-polynomials in the variables `x_i`, `i ∈ κ` (`SymmetricAlgebra.bialgHomEquivPPolynomial`). For
-`N = R` this says that the homomorphisms `𝔾ₐⁿ → 𝔾ₐ` are the p-polynomials in `n` variables.
+(`SymmetricAlgebra.bialgHomEquivPrimitive`). When `N` has a basis `c : Basis η R N`, the
+homomorphisms of vector groups `𝔾ₐ^κ → 𝔾ₐ^η` therefore correspond to the families, indexed by
+`η`, of p-polynomials in the variables `x_i`, `i ∈ κ` (`SymmetricAlgebra.bialgHomEquivPPolynomial`).
+For `N = R` this says that the homomorphisms `𝔾ₐⁿ → 𝔾ₐ` are the p-polynomials in `n` variables.
 This generalises the rank-one computation `SymmetricAlgebra.isPrimitiveElem_iff_mem_span_ι_one_pow`.
 
 ## Main declarations
@@ -80,23 +81,10 @@ noncomputable def tensorEquivMvPolynomial (b : Basis κ R M) :
 theorem tensorEquivMvPolynomial_tmul (b : Basis κ R M) (a c : SymmetricAlgebra R M) :
     tensorEquivMvPolynomial b (a ⊗ₜ[R] c) =
       rename Sum.inl (equivMvPolynomial b a) * rename Sum.inr (equivMvPolynomial b c) := by
-  have hl : ∀ f : MvPolynomial κ R, tensorEquivSum R κ κ R (f ⊗ₜ[R] 1) = rename Sum.inl f := by
-    intro f
-    have h : ((tensorEquivSum R κ κ R).toAlgHom.comp Algebra.TensorProduct.includeLeft :
-        MvPolynomial κ R →ₐ[R] MvPolynomial (κ ⊕ κ) R) = rename Sum.inl :=
-      MvPolynomial.algHom_ext fun i ↦ by simp
-    exact congr($h f)
-  have hr : ∀ f : MvPolynomial κ R, tensorEquivSum R κ κ R (1 ⊗ₜ[R] f) = rename Sum.inr f := by
-    intro f
-    have h : ((tensorEquivSum R κ κ R).toAlgHom.comp Algebra.TensorProduct.includeRight :
-        MvPolynomial κ R →ₐ[R] MvPolynomial (κ ⊕ κ) R) = rename Sum.inr :=
-      MvPolynomial.algHom_ext fun i ↦ by simp
-    exact congr($h f)
-  have hac : equivMvPolynomial b a ⊗ₜ[R] equivMvPolynomial b c =
-      (equivMvPolynomial b a ⊗ₜ[R] 1) * (1 ⊗ₜ[R] equivMvPolynomial b c) := by
+  have hac : a ⊗ₜ[R] c = (a ⊗ₜ[R] 1) * (1 ⊗ₜ[R] c) := by
     simp
-  rw [tensorEquivMvPolynomial, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
-    Algebra.TensorProduct.map_tmul, AlgEquiv.coe_toAlgHom, hac, map_mul, hl, hr]
+  rw [hac, map_mul]
+  simp [tensorEquivMvPolynomial, MvPolynomial.map_id]
 
 /-- **The comultiplication of the vector group in coordinates.** Under `tensorEquivMvPolynomial`,
 the comultiplication of `Sym(M)` sends `f(x)` to `f(x + y)`. -/
@@ -119,8 +107,8 @@ theorem isPrimitiveElem_iff_isAdditive [IsCancelAdd R] (b : Basis κ R M)
   let : IsCancelAdd (SymmetricAlgebra R M) :=
     (equivMvPolynomial b).injective.isCancelAdd _ (map_add _)
   rw [isPrimitiveElem_iff_comul_eq_tmul_add_tmul, ← (tensorEquivMvPolynomial b).injective.eq_iff,
-    tensorEquivMvPolynomial_comul, isAdditive_def, map_add, tensorEquivMvPolynomial_tmul,
-    tensorEquivMvPolynomial_tmul, map_one, map_one, map_one, one_mul, mul_one, add_comm]
+    tensorEquivMvPolynomial_comul]
+  simp [isAdditive_def, add_comm]
 
 end CommSemiring
 
@@ -168,34 +156,16 @@ the images `φ(ι R N (c i))` of the coordinates, and these are p-polynomials in
 noncomputable def bialgHomEquivPPolynomial (hR : (p : R) = 0) (b : Basis κ R M)
     (c : Basis η R N) :
     (SymmetricAlgebra R N →ₐc[R] SymmetricAlgebra R M) ≃
-      (η → {f : MvPolynomial κ R // f.IsPPolynomial p}) where
-  toFun φ i := ⟨equivMvPolynomial b (φ (ι R N (c i))),
-    (isPrimitiveElem_iff_isPPolynomial p hR b).1 (by simpa using (isPrimitiveElem_ι (c i)).map φ)⟩
-  invFun F := liftBialgHom (c.constr R fun i ↦ (equivMvPolynomial b).symm (F i)) fun n ↦ by
-    have hn : c.constr R (fun i ↦ (equivMvPolynomial b).symm (F i)) n ∈
-        Submodule.span R (Set.range fun i ↦ (equivMvPolynomial b).symm (F i).val) := by
-      rw [← c.constr_range R]
-      exact LinearMap.mem_range_self _ n
-    refine mem_skewPrimitive.1 (Submodule.span_le.2 ?_ hn)
-    rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, mem_skewPrimitive, ← IsPrimitiveElem,
-      isPrimitiveElem_iff_isPPolynomial p hR b, AlgEquiv.apply_symm_apply]
-    exact (F i).property
-  left_inv φ := by
-    apply BialgHom.coe_toAlgHom_injective
-    apply algHom_ext
-    refine c.ext fun i ↦ ?_
-    simp
-  right_inv F := by
-    ext i : 1
-    simp
+      (η → {f : MvPolynomial κ R // f.IsPPolynomial p}) :=
+  bialgHomEquivPrimitive.trans <| (c.constr R).symm.toEquiv.trans <| Equiv.piCongrRight fun _ ↦
+    (equivMvPolynomial b).toEquiv.subtypeEquiv fun _ ↦ isPrimitiveElem_iff_isPPolynomial p hR b
 
 @[simp]
 theorem coe_bialgHomEquivPPolynomial_apply (hR : (p : R) = 0) (b : Basis κ R M)
     (c : Basis η R N) (φ : SymmetricAlgebra R N →ₐc[R] SymmetricAlgebra R M) (i : η) :
     (bialgHomEquivPPolynomial p hR b c φ i : MvPolynomial κ R) =
-      equivMvPolynomial b (φ (ι R N (c i))) :=
-  (rfl)
+      equivMvPolynomial b (φ (ι R N (c i))) := by
+  simp [bialgHomEquivPPolynomial]
 
 @[simp]
 theorem bialgHomEquivPPolynomial_symm_apply_ι (hR : (p : R) = 0) (b : Basis κ R M)
