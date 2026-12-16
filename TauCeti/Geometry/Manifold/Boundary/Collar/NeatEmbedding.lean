@@ -105,8 +105,8 @@ theorem snd_nonneg (hΦ : c.IsNeatEmbedding Φ) (x : M) : 0 ≤ (Φ x).2 := by
 
 /-- **Changing the tangential coordinates.** Following a neat embedding by a linear isomorphism of
 the first factor gives a neat embedding. -/
-theorem map_fst_continuousLinearEquiv (hΦ : c.IsNeatEmbedding Φ) (hk0 : k ≠ 0)
-    (e : V ≃L[ℝ] V') : c.IsNeatEmbedding fun x ↦ (e (Φ x).1, (Φ x).2) := by
+theorem map_fst_continuousLinearEquiv (hΦ : c.IsNeatEmbedding Φ) (e : V ≃L[ℝ] V') :
+    c.IsNeatEmbedding fun x ↦ (e (Φ x).1, (Φ x).2) := by
   let L : (V × ℝ) ≃L[ℝ] (V' × ℝ) := e.prodCongr (ContinuousLinearEquiv.refl ℝ ℝ)
   have hL : (fun x ↦ (e (Φ x).1, (Φ x).2)) = (L : (V × ℝ) →L[ℝ] (V' × ℝ)) ∘ Φ := by
     ext x <;> simp [L]
@@ -115,9 +115,16 @@ theorem map_fst_continuousLinearEquiv (hΦ : c.IsNeatEmbedding Φ) (hk0 : k ≠ 
   refine ⟨(L : (V × ℝ) →L[ℝ] (V' × ℝ)).contMDiff.comp hΦ.contMDiff,
     L.toHomeomorph.isClosedEmbedding.comp hΦ.isClosedEmbedding, fun x ↦ ?_, hΦ.snd_apply,
     ⟨ε, hε, fun p hp ↦ ?_⟩⟩
-  · rw [mfderiv_comp x (L : (V × ℝ) →L[ℝ] (V' × ℝ)).mdifferentiableAt
-      (hΦ.contMDiff.mdifferentiableAt hk0), ContinuousLinearMap.mfderiv_eq]
-    exact L.injective.comp (hΦ.mfderiv_injective x)
+  · by_cases hd : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) Φ x
+    · rw [mfderiv_comp x (L : (V × ℝ) →L[ℝ] (V' × ℝ)).mdifferentiableAt hd,
+        ContinuousLinearMap.mfderiv_eq]
+      exact L.injective.comp (hΦ.mfderiv_injective x)
+    · -- Otherwise the differential of `Φ` at `x` is `0` and injective, so the tangent space is
+      -- trivial.
+      have h₀ := hΦ.mfderiv_injective x
+      rw [mfderiv_zero_of_not_mdifferentiableAt hd] at h₀
+      have : Subsingleton (TangentSpace (𝓡∂ (n + 1)) x) := ⟨fun v w ↦ h₀ rfl⟩
+      exact injective_of_subsingleton _
   · simp [hcol p hp, L]
 
 end IsNeatEmbedding
@@ -433,7 +440,7 @@ theorem exists_isNeatEmbedding (hk : k ≤ ∞) (hk0 : k ≠ 0) :
     ∃ (N : ℕ) (Φ : M → EuclideanSpace ℝ (Fin N) × ℝ), c.IsNeatEmbedding Φ := by
   obtain ⟨d, ψ, hψ, hψe, hψd⟩ := exists_embedding_euclidean_of_compact (I := 𝓡 n) (M := ↥B)
   obtain ⟨m, Φ, hΦ, -⟩ := c.exists_isNeatEmbedding_extend hk hk0 (hψ.of_le hk) hψe.injective hψd
-  exact ⟨d + m, _, hΦ.map_fst_continuousLinearEquiv hk0 EuclideanSpace.finAddEquivProd.symm⟩
+  exact ⟨d + m, _, hΦ.map_fst_continuousLinearEquiv EuclideanSpace.finAddEquivProd.symm⟩
 
 end SmoothCollar
 
