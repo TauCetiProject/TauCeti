@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.Analysis.Analytic.TaylorSeries
+import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.Analytic.PowerSubstitution
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Radius
@@ -21,6 +22,8 @@ Positive power substitution expands every exponent of this series by the same fa
 
 ## Main results
 
+* `TauCeti.eulerFunction_ne_zero`: the Euler function has no zero on the open unit ball.
+* `TauCeti.differentiableOn_eulerFunction`: the Euler function is differentiable there.
 * `TauCeti.analyticAt_eulerFunction_comp_pow`: every natural power substitution is analytic
   at zero, including the constant substitution with exponent zero.
 * `TauCeti.taylorSeries_eulerFunction`: the Euler function has the pentagonal Taylor series.
@@ -42,6 +45,22 @@ theorem eulerFunction_zero {R : Type*} [NormedCommRing R] : eulerFunction (0 : R
   · intro n hn
     simp [zero_pow hn]
 
+/-- The Euler function has no zero on the open unit ball of a complete normed field: no factor of
+the convergent product `∏_{n ≥ 0} (1 - x^{n+1})` vanishes. -/
+theorem eulerFunction_ne_zero {K : Type*} [NormedField K] [CompleteSpace K] {x : K}
+    (hx : ‖x‖ < 1) : eulerFunction x ≠ 0 := by
+  have hlt (n : ℕ) : ‖x ^ (n + 1)‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg x) hx n.succ_ne_zero
+  have hsum : Summable fun n : ℕ ↦ ‖-x ^ (n + 1)‖ := by
+    simpa only [norm_neg, norm_pow] using
+      (summable_nat_add_iff 1).2 (summable_geometric_of_lt_one (norm_nonneg x) hx)
+  have hfac (n : ℕ) : 1 + -x ^ (n + 1) ≠ 0 := fun h ↦ by
+    have hone : x ^ (n + 1) = 1 := (add_neg_eq_zero.1 h).symm
+    simpa [hone] using hlt n
+  rw [eulerFunction_eq_tprod hx]
+  simpa only [sub_eq_add_neg] using tprod_one_add_ne_zero_of_summable hfac hsum
+
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
 /-- The Euler function is represented on the open unit ball by the pentagonal series. -/
@@ -59,6 +78,12 @@ theorem hasFPowerSeriesOnBall_eulerFunction : HasFPowerSeriesOnBall (eulerFuncti
     have hqn : ‖q‖ < 1 := by
       simpa using ENNReal.toReal_strict_mono (by simp) (mem_eball_zero_iff.mp hq)
     simpa [smul_eq_mul, mul_comm] using hasSum_eulerFunction_pentagonalSeries hqn
+
+/-- The Euler function is differentiable on the open unit ball. -/
+theorem differentiableOn_eulerFunction :
+    DifferentiableOn 𝕜 (eulerFunction : 𝕜 → 𝕜) (Metric.ball 0 1) := by
+  simpa only [← Metric.eball_ofReal, ENNReal.ofReal_one] using
+    hasFPowerSeriesOnBall_eulerFunction.differentiableOn
 
 /-- The Euler function is analytic at zero. -/
 theorem analyticAt_eulerFunction_zero : AnalyticAt 𝕜 (eulerFunction : 𝕜 → 𝕜) 0 :=
