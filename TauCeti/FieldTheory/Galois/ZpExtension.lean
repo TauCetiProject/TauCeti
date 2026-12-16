@@ -51,6 +51,11 @@ multiplies that coordinate by `pⁿ` (`TauCeti.ZpExtension.toAdd_galEquiv_towerT
 the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 (`TauCeti.ZpExtension.restrictScalars_layer_towerTopOfFinite`).
 
+For `n ≤ m` the layer `Kₘ` is an algebra over `Kₙ` through the inclusion
+(`TauCeti.ZpExtension.layerAlgebra`). Along it `Kₘ / Kₙ` is Galois of degree `p ^ (m - n)`, and
+three layers form a scalar tower. This is the form in which the norms and extensions between the
+arithmetic of the layers are stated.
+
 ## Main definitions
 
 * `TauCeti.ZpExtension p K L`: a Galois extension `L / K` with a topological group isomorphism
@@ -58,6 +63,7 @@ the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 * `TauCeti.ZpExtension.layerSubgroup E n`: the open normal subgroup `Γ ^ (pⁿ)` of `Gal(L/K)`.
 * `TauCeti.ZpExtension.layer E n`: the `n`-th layer `Kₙ`, the fixed field of `Γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.layerGaloisEquiv E n`: the isomorphism `Gal(Kₙ/K) ≃* ℤ / pⁿ ℤ`.
+* `TauCeti.ZpExtension.layerAlgebra E h`: the algebra `Kₘ` over `Kₙ` for `h : n ≤ m`.
 * `TauCeti.ZpExtension.towerIndex E M`: the layer index of a finite intermediate field `M`.
 * `TauCeti.ZpExtension.towerTopOfFinite E M`: the `ℤ_p`-extension `L / M` for a finite extension
   `M / K` inside `L`.
@@ -80,6 +86,8 @@ the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 * `TauCeti.ZpExtension.layerGaloisEquiv_restrictNormal`,
   `TauCeti.ZpExtension.castHom_layerGaloisEquiv_restrictNormal`: the identification of
   `Gal(Kₙ/K)` with `ℤ / pⁿ ℤ` on restrictions, and its compatibility between layers.
+* `TauCeti.ZpExtension.finrank_layerAlgebra`, `TauCeti.ZpExtension.isGalois_layerAlgebra`:
+  `Kₘ / Kₙ` is Galois of degree `p ^ (m - n)`.
 * `TauCeti.ZpExtension.toAdd_galEquiv_towerTopOfFinite`,
   `TauCeti.ZpExtension.toAdd_galEquiv_symm_towerTopOfFinite`: the coordinate inclusion diagram
   between the tower over a finite intermediate field and the original tower.
@@ -458,7 +466,57 @@ theorem castHom_layerGaloisEquiv_restrictNormal {m n : ℕ} (hmn : m ≤ n) (σ 
   simp only [layerGaloisEquiv_restrictNormal, toAdd_ofAdd, ZMod.castHom_apply]
   exact PadicInt.cast_toZModPow m n hmn _
 
+/-! ### A layer as an extension of a lower layer -/
 
+/-- The `m`-th layer `Kₘ` as an algebra over the `n`-th layer `Kₙ` for `n ≤ m`, through the
+inclusion `Kₙ ⊆ Kₘ` of intermediate fields. It is not an instance, because it depends on the proof
+of `n ≤ m`; statements about `Kₘ / Kₙ` install it with `letI`. -/
+noncomputable abbrev layerAlgebra {n m : ℕ} (h : n ≤ m) : Algebra (E.layer n) (E.layer m) :=
+  (IntermediateField.inclusion (E.layer_mono h)).toRingHom.toAlgebra
+
+/-- Along `layerAlgebra`, an element of `Kₙ` maps to the same element of `L`. -/
+@[simp]
+theorem coe_algebraMap_layerAlgebra {n m : ℕ} (h : n ≤ m) (x : E.layer n) :
+    letI := E.layerAlgebra h
+    ((algebraMap (E.layer n) (E.layer m) x : E.layer m) : L) = x :=
+  (rfl)
+
+/-- The base field, `Kₙ` and `Kₘ` form a scalar tower along `layerAlgebra`. -/
+theorem isScalarTower_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    IsScalarTower K (E.layer n) (E.layer m) :=
+  letI := E.layerAlgebra h
+  .of_algebraMap_eq fun _ ↦ (rfl)
+
+/-- Three layers `Kₙ ⊆ Kₘ ⊆ Kₖ` form a scalar tower along `layerAlgebra`. -/
+theorem isScalarTower_layerAlgebra_layerAlgebra {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k) :
+    letI := E.layerAlgebra hnm
+    letI := E.layerAlgebra hmk
+    letI := E.layerAlgebra (hnm.trans hmk)
+    IsScalarTower (E.layer n) (E.layer m) (E.layer k) :=
+  letI := E.layerAlgebra hnm
+  letI := E.layerAlgebra hmk
+  letI := E.layerAlgebra (hnm.trans hmk)
+  .of_algebraMap_eq fun _ ↦ (rfl)
+
+/-- **`[Kₘ : Kₙ] = p ^ (m - n)`** for `n ≤ m`, along `layerAlgebra`. -/
+theorem finrank_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    Module.finrank (E.layer n) (E.layer m) = p ^ (m - n) := by
+  let := E.layerAlgebra h
+  have := E.isScalarTower_layerAlgebra h
+  have hmul := Module.finrank_mul_finrank K (E.layer n) (E.layer m)
+  rw [finrank_layer, finrank_layer] at hmul
+  refine Nat.eq_of_mul_eq_mul_left (pow_pos (Fact.out : p.Prime).pos n) ?_
+  rw [hmul, ← pow_add, Nat.add_sub_of_le h]
+
+/-- `Kₘ` is Galois over `Kₙ` for `n ≤ m`, along `layerAlgebra`. -/
+theorem isGalois_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    IsGalois (E.layer n) (E.layer m) :=
+  letI := E.layerAlgebra h
+  have := E.isScalarTower_layerAlgebra h
+  IsGalois.tower_top_of_isGalois K (E.layer n) (E.layer m)
 
 /-! ### The tower over a finite intermediate field -/
 
