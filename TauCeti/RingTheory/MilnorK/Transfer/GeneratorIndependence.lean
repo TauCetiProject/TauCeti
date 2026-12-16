@@ -220,8 +220,7 @@ private theorem degreeMap_algebraMap_ratFuncPlaceTransfer_degreeMap_algEquiv
   have hτ : (τ.comp (σ : _ →ₐ[F] _)) (σ.symm (Ideal.Quotient.mk _ X)) =
       τ (Ideal.Quotient.mk _ X) := by
     simp
-  rw [hmult, hτ, AlgHom.comp_toRingHom, AlgEquiv.toAlgHom_toRingHom, degreeMap_comp,
-    LinearMap.comp_apply]
+  rw [hmult, hτ, AlgHom.comp_toRingHom, AlgEquiv.toAlgHom_toRingHom, degreeMap_degreeMap]
 
 /-- **Independence of the presentation for a place of prime degree split by a field of the same
 degree.** Let `π₁` have prime degree `p`, and `σ : F[t]/(π₁) ≃ F[t]/(π₂)` an `F`-isomorphism.
@@ -273,8 +272,7 @@ private theorem ratFuncPlaceTransfer_degreeMap_algEquiv_of_splits
         (S := K[X] ⧸ Ideal.span {(π₁ : F[X]).map (algebraMap F K)}) (Ideal.quotientMap
         (Ideal.span {(π₁ : F[X]).map (algebraMap F K)}) (mapRingHom (algebraMap F K))
         (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)) n x) := by
-    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply (degreeMap _ n), ← degreeMap_comp,
-      ← degreeMap_comp, hσ']
+    rw [degreeMap_degreeMap, degreeMap_degreeMap, hσ']
   refine (congrArg (ratFuncPlaceTransfer K n
     ⟨(π₂ : F[X]).map (algebraMap F K), π₂.property.1.map _, hi₂⟩) hx).trans ?_
   exact ratFuncPlaceTransfer_degreeMap_algEquiv_of_forall_natDegree_eq_pow hpow
@@ -358,8 +356,7 @@ theorem simpleTransfer_degreeMap_algEquiv (ha : IsIntegral F a) (hb : IsIntegral
       (degreeMap (σ : F⟮a⟯ →+* F⟮b⟯) n x) =
       degreeMap (τ : (F[X] ⧸ Ideal.span {minpoly F a}) →+* (F[X] ⧸ Ideal.span {minpoly F b})) n
         (degreeMap (ψa.symm : F⟮a⟯ →+* (F[X] ⧸ Ideal.span {minpoly F a})) n x) := by
-    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply (degreeMap _ n), ← degreeMap_comp,
-      ← degreeMap_comp]
+    rw [degreeMap_degreeMap, degreeMap_degreeMap]
     congr 2
     ext y
     simp [τ]

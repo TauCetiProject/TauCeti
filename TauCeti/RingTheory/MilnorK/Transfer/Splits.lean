@@ -68,8 +68,7 @@ private theorem ratFuncPlaceTransfer_X_sub_C {π : F[X]} (τ : (F[X] ⧸ Ideal.s
   rw [ratFuncPlaceTransfer_eq_degreeMap_algHom
     ⟨X - C c, monic_X_sub_C c, irreducible_X_sub_C c⟩ ((quotientSpanAlgHomEquiv L _).symm ⟨c, hc⟩)]
   -- Both ring maps `F[t]/(π) → L` are `F`-linear and send `t` to `c`.
-  rw [← LinearMap.comp_apply, ← degreeMap_comp,
-    quotientSpanAlgHomEquiv_symm_comp_quotientMap h ⟨c, hc⟩ τ τ.commutes hτ]
+  rw [degreeMap_degreeMap, quotientSpanAlgHomEquiv_symm_comp_quotientMap h ⟨c, hc⟩ τ τ.commutes hτ]
 
 /-- **The transfer restricted to a splitting field.** Let `π` be a monic irreducible polynomial
 over `F` that splits over `L`. For `x ∈ K_nᴹ(F[t]/(π))`, the image of `N_π(x)` in `K_nᴹ(L)` is

@@ -283,7 +283,7 @@ theorem ratFuncPlaceTransfer_eq_degreeMap_algHom
     have : (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})).comp
         (φ : (F[X] ⧸ Ideal.span {(π : F[X])}) →+* F) = RingHom.id _ :=
       congrArg AlgHom.toRingHom hφ
-    rw [← LinearMap.comp_apply, ← degreeMap_comp, this, degreeMap_id, LinearMap.id_apply]
+    rw [degreeMap_degreeMap, this, degreeMap_id, LinearMap.id_apply]
   conv_lhs => rw [← hx]
   rw [ratFuncPlaceTransfer_degreeMap_algebraMap, hπ, one_smul]
 

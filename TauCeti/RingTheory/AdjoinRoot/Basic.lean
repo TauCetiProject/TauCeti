@@ -908,19 +908,14 @@ variable {S}
 @[simp]
 theorem coe_quotientSpanAlgHomEquiv_apply {f : R[X]} (φ : (R[X] ⧸ Ideal.span {f}) →ₐ[R] S) :
     (quotientSpanAlgHomEquiv S f φ : S) = φ (Ideal.Quotient.mk _ X) := by
-  rw [quotientSpanAlgHomEquiv, Equiv.trans_apply, AdjoinRoot.coe_algHomEquiv_apply,
-    AlgEquiv.arrowCongr_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-    AlgEquiv.toAlgHom_apply, AlgEquiv.coe_refl, id_eq, quotientSpanAlgEquivAdjoinRoot_symm_root]
+  simp [quotientSpanAlgHomEquiv]
 
 /-- Evaluating `(quotientSpanAlgHomEquiv S f).symm x` at the class of `q` gives `aeval x.val q`. -/
 @[simp]
 theorem quotientSpanAlgHomEquiv_symm_apply_mk {f : R[X]} (x : {x : S // aeval x f = 0})
     (q : R[X]) :
     (quotientSpanAlgHomEquiv S f).symm x (Ideal.Quotient.mk _ q) = aeval x.val q := by
-  rw [quotientSpanAlgHomEquiv, Equiv.symm_trans_apply, AlgEquiv.arrowCongr_symm,
-    AlgEquiv.arrowCongr_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.symm_symm,
-    AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply, quotientSpanAlgEquivAdjoinRoot_mk,
-    AdjoinRoot.algHomEquiv_symm_apply_mk, AlgEquiv.refl_symm, AlgEquiv.coe_refl, id_eq]
+  simp [quotientSpanAlgHomEquiv]
 
 /-- An algebra map out of `R[X] ⧸ (f)` sends the class of `X` to a root of `f`. -/
 theorem aeval_algHom_quotientSpan_mk_X_eq_zero {f : R[X]} (φ : (R[X] ⧸ Ideal.span {f}) →ₐ[R] S) :
