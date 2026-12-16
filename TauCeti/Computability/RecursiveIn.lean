@@ -29,8 +29,9 @@ join of two oracles.
 Mathlib's `ComputableIn₂` expresses computability of binary total functions in terms of
 encodings; `ComputableIn₂.iff_nat` restates it for functions on `ℕ` as a `Nat.RecursiveIn`
 statement on codes `Nat.pair a b` of pairs. Total oracle-computable functions are closed under
-composition, pairing, primitive recursion, forming finite initial segments of a sequence, and
-total unbounded search (`ComputableIn.find`), derived from partial Boolean search
+composition, pairing, conditional branching (`ComputableIn.cond`, `ComputableIn.ite`), primitive
+recursion, forming finite initial segments of a sequence, and total unbounded search
+(`ComputableIn.find`), derived from partial Boolean search
 (`RecursiveIn.rfind`); unbounded option search over a binary oracle-computable sequence
 (`RecursiveIn.rfindOpt`) is recursive in the same oracle, and partial oracle-recursive functions are
 closed under precomposition with total oracle-computable functions (`RecursiveIn.comp`). Empty and
@@ -238,6 +239,22 @@ end RecursiveIn
 
 namespace ComputableIn
 
+/-- Conditional branching of total oracle-computable functions on an oracle-computable Boolean
+guard. -/
+theorem cond {α β : Type*} [Primcodable α] [Primcodable β] {O : Set (ℕ →. ℕ)}
+    {c : α → Bool} {f g : α → β} (hc : ComputableIn O c) (hf : ComputableIn O f)
+    (hg : ComputableIn O g) : ComputableIn O fun a => cond (c a) (f a) (g a) :=
+  (Primrec.cond Primrec.fst (Primrec.fst.comp Primrec.snd)
+    (Primrec.snd.comp Primrec.snd)).computableIn.comp (hc.pair (hf.pair hg))
+
+/-- Conditional branching of total oracle-computable functions on an oracle-computable decidable
+predicate. -/
+theorem ite {α β : Type*} [Primcodable α] [Primcodable β] {O : Set (ℕ →. ℕ)}
+    {p : α → Prop} [DecidablePred p] {f g : α → β}
+    (hp : ComputableIn O fun a => decide (p a)) (hf : ComputableIn O f)
+    (hg : ComputableIn O g) : ComputableIn O fun a => if p a then f a else g a := by
+  simpa [Bool.cond_decide] using hp.cond hf hg
+
 /-- Binding an optional value to an optional function computable in `O` preserves computability
 in `O`. The function may also depend on the input. -/
 theorem option_bind {α β γ : Type*} [Primcodable α] [Primcodable β] [Primcodable γ]
@@ -252,7 +269,7 @@ theorem option_bind {α β γ : Type*} [Primcodable α] [Primcodable β] [Primco
     | some b => exact (hβ.false b).elim
   · have hget : ComputableIn O fun a => (f a).getD b :=
       (Primrec.option_getD.comp Primrec.id (Primrec.const b)).computableIn.comp hf
-    have htag : Primrec fun p : Bool × Option γ => cond p.1 p.2 none :=
+    have htag : Primrec fun p : Bool × Option γ => _root_.cond p.1 p.2 none :=
       Primrec.cond Primrec.fst Primrec.snd (Primrec.const none)
     refine RecursiveIn.of_eq (htag.computableIn.comp
       ((Primrec.option_isSome.computableIn.comp hf).pair (hg.comp (ComputableIn.id.pair hget))))

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Hierarchy.Basic
+import TauCeti.Computability.Primrec.List
 
 /-!
 # Closure and quantifier contraction for arithmetical pointclasses
@@ -422,5 +423,46 @@ theorem IsDelta.forall_le {r : α × ℕ → Prop} (hr : IsDelta Z n r)
     IsDelta Z n (fun x => ∀ y ≤ b x, r (x, y)) := by
   obtain ⟨hrS, hrP⟩ := isDelta_iff.1 hr
   exact isDelta_iff.2 ⟨hrS.forall_le hb, hrP.forall_le hb⟩
+
+private def binStrings (n : ℕ) : List (List Bool) :=
+  (List.replicate n [false, true]).sections
+
+private theorem primrec_binStrings : Primrec binStrings :=
+  Primrec.list_sections.comp
+    (Primrec.list_replicate.comp Primrec.id (Primrec.const [false, true]))
+
+private theorem mem_binStrings_iff {n : ℕ} {σ : List Bool} :
+    σ ∈ binStrings n ↔ σ.length = n := by
+  rw [binStrings, List.mem_sections]
+  constructor
+  · intro h
+    simpa using h.length_eq
+  · rintro rfl
+    induction σ with
+    | nil => exact List.Forall₂.nil
+    | cons b σ ih =>
+      rw [List.length_cons, List.replicate_succ]
+      exact List.Forall₂.cons (by cases b <;> simp) ih
+
+/-- Existential quantification over binary lists of a given length preserves `Σ⁰ₙ(Z)`. -/
+theorem IsSigma.exists_boolList_length {r : α × List Bool → Prop} (hr : IsSigma Z n r) :
+    IsSigma Z n fun q : α × ℕ => ∃ σ : List Bool, σ.length = q.2 ∧ r (q.1, σ) := by
+  have hmem : IsSigma Z n fun p : (α × ℕ) × ℕ =>
+      r (p.1.1, (binStrings p.1.2)[p.2]?.getD []) :=
+    hr.preimage ((ComputableIn.fst.comp ComputableIn.fst).pair
+      ((Primrec.option_getD.comp
+        (Primrec.list_getElem?.comp (primrec_binStrings.comp (Primrec.snd.comp Primrec.fst))
+          Primrec.snd)
+        (Primrec.const ([] : List Bool))).computableIn))
+  refine (hmem.exists_lt
+    (Primrec.list_length.comp (primrec_binStrings.comp Primrec.snd)).computableIn).of_eq
+    fun q => ?_
+  constructor
+  · rintro ⟨i, hi, hqi⟩
+    refine ⟨(binStrings q.2)[i], mem_binStrings_iff.1 (List.getElem_mem hi), ?_⟩
+    simpa [List.getElem?_eq_getElem hi] using hqi
+  · rintro ⟨σ, hlen, hqσ⟩
+    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 (mem_binStrings_iff.2 hlen)
+    exact ⟨i, hi, by simpa [List.getElem?_eq_getElem hi] using hqσ⟩
 
 end TauCeti.ArithmeticalHierarchy

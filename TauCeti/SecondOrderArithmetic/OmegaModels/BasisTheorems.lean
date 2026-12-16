@@ -8,10 +8,9 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.Jump.Low
+public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import TauCeti.Computability.Hierarchy.Post
-import TauCeti.Computability.Primrec.List
-import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.SingleOracle.Relative
 
 /-!
@@ -56,50 +55,6 @@ open Encodable Denumerable TauCeti.ArithmeticalHierarchy TauCeti.Oracle.Single
 
 namespace TauCeti.SecondOrderArithmetic
 
-/-! ### Bounded existential quantification over fixed-length binary strings -/
-
-private def binStrings (n : ℕ) : List (List Bool) :=
-  (List.replicate n [false, true]).sections
-
-private theorem primrec_binStrings : Primrec binStrings :=
-  Primrec.list_sections.comp
-    (Primrec.list_replicate.comp Primrec.id (Primrec.const [false, true]))
-
-private theorem mem_binStrings_iff {n : ℕ} {σ : List Bool} :
-    σ ∈ binStrings n ↔ σ.length = n := by
-  rw [binStrings, List.mem_sections]
-  constructor
-  · intro h
-    simpa using h.length_eq
-  · rintro rfl
-    induction σ with
-    | nil => exact List.Forall₂.nil
-    | cons b σ ih =>
-      rw [List.length_cons, List.replicate_succ]
-      exact List.Forall₂.cons (by cases b <;> simp) ih
-
-/-- Existential quantification over binary lists of a given length preserves `Σ⁰₀(X)`. -/
-theorem isSigma_zero_exists_boolList_length {X : Set ℕ} {α : Type*} [Primcodable α]
-    {P : α × List Bool → Prop} (hP : IsSigma X 0 P) :
-    IsSigma X 0 fun q : α × ℕ => ∃ σ : List Bool, σ.length = q.2 ∧ P (q.1, σ) := by
-  have hmem : IsSigma X 0 fun p : (α × ℕ) × ℕ =>
-      P (p.1.1, (binStrings p.1.2)[p.2]?.getD []) :=
-    hP.preimage ((ComputableIn.fst.comp ComputableIn.fst).pair
-      ((Primrec.option_getD.comp
-        (Primrec.list_getElem?.comp (primrec_binStrings.comp (Primrec.snd.comp Primrec.fst))
-          Primrec.snd)
-        (Primrec.const ([] : List Bool))).computableIn))
-  refine (hmem.exists_lt
-    (Primrec.list_length.comp (primrec_binStrings.comp Primrec.snd)).computableIn).of_eq
-    fun q => ?_
-  constructor
-  · rintro ⟨i, hi, hqi⟩
-    refine ⟨(binStrings q.2)[i], mem_binStrings_iff.1 (List.getElem_mem hi), ?_⟩
-    simpa [List.getElem?_eq_getElem hi] using hqi
-  · rintro ⟨σ, hlen, hqσ⟩
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 (mem_binStrings_iff.2 hlen)
-    exact ⟨i, hi, by simpa [List.getElem?_eq_getElem hi] using hqσ⟩
-
 /-! ### Partial oracle answers for `A.join X` from finite binary prefixes -/
 
 private noncomputable def joinPrefixAnswers (X : Set ℕ) (σ : List Bool) (z : ℕ) : Option ℕ :=
@@ -109,30 +64,20 @@ private noncomputable def joinPrefixAnswers (X : Set ℕ) (σ : List Bool) (z : 
 
 private theorem computableIn₂_joinPrefixAnswers (X : Set ℕ) :
     ComputableIn₂ {X.oracle} (joinPrefixAnswers X) := by
-  let sel : (Bool × Bool) × (Option ℕ × Option ℕ) → Option ℕ :=
-    fun p => if p.1.1 = true then (if p.1.2 = true then p.2.1 else p.2.2) else none
-  have hsel : Primrec sel :=
-    Primrec.ite (Primrec.eq.comp (Primrec.fst.comp Primrec.fst) (Primrec.const true))
-      (Primrec.ite (Primrec.eq.comp (Primrec.snd.comp Primrec.fst) (Primrec.const true))
-        (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
-      (Primrec.const none)
-  have hlt : Primrec fun p : List Bool × ℕ => decide (p.2 / 2 < p.1.length) :=
-    Primrec.nat_lt.decide.comp
-      (Primrec.nat_div.comp Primrec.snd (Primrec.const 2)) (Primrec.list_length.comp Primrec.fst)
-  have heven : Primrec fun p : List Bool × ℕ => decide (p.2 % 2 = 0) :=
-    Primrec.eq.decide.comp
-      (Primrec.nat_mod.comp Primrec.snd (Primrec.const 2)) (Primrec.const 0)
-  have hbit : Primrec fun p : List Bool × ℕ => Code.bitAnswers p.1 (p.2 / 2) :=
-    Code.primrec₂_bitAnswers.comp
-      Primrec.fst (Primrec.nat_div.comp Primrec.snd (Primrec.const 2))
+  have hlt : ComputableIn {X.oracle} fun p : List Bool × ℕ => decide (p.2 / 2 < p.1.length) :=
+    (Primrec.nat_lt.decide.comp
+      (Primrec.nat_div.comp Primrec.snd (Primrec.const 2))
+      (Primrec.list_length.comp Primrec.fst)).computableIn
+  have heven : ComputableIn {X.oracle} fun p : List Bool × ℕ => decide (p.2 % 2 = 0) :=
+    (Primrec.eq.decide.comp
+      (Primrec.nat_mod.comp Primrec.snd (Primrec.const 2)) (Primrec.const 0)).computableIn
+  have hbit : ComputableIn {X.oracle} fun p : List Bool × ℕ => Code.bitAnswers p.1 (p.2 / 2) :=
+    (Code.primrec₂_bitAnswers.comp
+      Primrec.fst (Primrec.nat_div.comp Primrec.snd (Primrec.const 2))).computableIn
   have hX : ComputableIn {X.oracle} fun p : List Bool × ℕ => some (X.indicator 1 (p.2 / 2)) :=
     Primrec.option_some.computableIn.comp (X.computableIn_indicator.comp
       (Primrec.nat_div.comp Primrec.snd (Primrec.const 2)).computableIn)
-  have hcomp := hsel.computableIn.comp
-    ((hlt.computableIn.pair heven.computableIn).pair (hbit.computableIn.pair hX))
-  exact hcomp.of_eq fun p => by
-    dsimp [sel, joinPrefixAnswers]
-    by_cases h1 : p.2 / 2 < p.1.length <;> by_cases h2 : p.2 % 2 = 0 <;> simp [h1, h2]
+  exact hlt.ite (heven.ite hbit hX) (ComputableIn.const none)
 
 private theorem computableIn_evaln_joinPrefixAnswers (X : Set ℕ) :
     ComputableIn {X.oracle} fun p : List Bool × ℕ × Code × ℕ =>
@@ -142,8 +87,9 @@ private theorem computableIn_evaln_joinPrefixAnswers (X : Set ℕ) :
 private theorem evaln_joinPrefixAnswers_use_le {X : Set ℕ} {σ : List Bool} {k : ℕ} {c : Code}
     {n : ℕ} {d : Code.Halt} (h : Code.evaln (joinPrefixAnswers X σ) k c n = some d) :
     d.use ≤ 2 * σ.length :=
-  Code.evaln_use_le_of_forall_eq_none
-    (fun z hz => by simp [joinPrefixAnswers, show ¬z / 2 < σ.length by omega]) h
+  Code.evaln_use_le_of_forall_eq_none (fun z hz => by
+    have hdiv : ¬z / 2 < σ.length := by omega
+    simp [joinPrefixAnswers, hdiv]) h
 
 private theorem evaln_joinPrefixAnswers_of_prefix {X : Set ℕ} {σ τ : List Bool} (hστ : σ <+: τ)
     {k : ℕ} {c : Code} {n : ℕ} {d : Code.Halt}
@@ -179,11 +125,12 @@ private theorem mem_eval_join_of_evaln_joinPrefixAnswers {A X : Set ℕ} {σ : L
   rw [← setAnswers_join_eq_joinPrefixAnswers hA hlt, Code.setAnswers_apply] at hy
   simp [Option.some.inj hy]
 
-private theorem extendsBits_initialSegment (f : ℕ → Bool) (m : ℕ) :
+/-- The set `{n | f n = true}` coded by a binary sequence `f : ℕ → Bool` extends every finite
+initial segment `Descriptive.Tree.initialSegment f m`. -/
+theorem extendsBits_initialSegment (f : ℕ → Bool) (m : ℕ) :
     ({n | f n = true}).ExtendsBits (Descriptive.Tree.initialSegment f m) := by
   rw [Set.extendsBits_iff_getElem]
   intro z hz
-  have _hzm : z < m := by simpa [Descriptive.Tree.length_initialSegment] using hz
   simp [Descriptive.Tree.initialSegment_def]
 
 private theorem exists_evaln_joinPrefixAnswers_of_mem_eval_join {X : Set ℕ} {f : ℕ → Bool}
@@ -257,8 +204,7 @@ private theorem isSigma_zero_mem_lowForcingTree {X : Set ℕ} {T : Descriptive.t
 private theorem isSigma_zero_jump_infinite_lowForcingTree {X : Set ℕ} {T : Descriptive.tree Bool}
     (hT : IsSigma X 0 (· ∈ (T : Set (List Bool)))) :
     IsSigma X.jump 0 fun L : List ℕ => (lowForcingTree X T L : Set (List Bool)).Infinite := by
-  have hlen :=
-    isSigma_zero_exists_boolList_length (α := List ℕ) (isSigma_zero_mem_lowForcingTree hT)
+  have hlen := (isSigma_zero_mem_lowForcingTree hT).exists_boolList_length
   have hpi : IsPi X 1 fun L : List ℕ => (lowForcingTree X T L : Set (List Bool)).Infinite :=
     isPi_succ_iff.2 ⟨fun q : List ℕ × ℕ =>
         ∃ σ : List Bool, σ.length = q.2 ∧ σ ∈ lowForcingTree X T q.1, hlen, fun L => by
@@ -318,10 +264,8 @@ theorem low_basis_theorem (X : Set ℕ) (T : Descriptive.tree Bool)
   let L : ℕ → List ℕ := Nat.rec [] fun e l => cond (decInf (e :: l)) (e :: l) l
   have hstep_comp : ComputableIn {X.jump.oracle}
       (fun q : ℕ × List ℕ => cond (decInf (q.1 :: q.2)) (q.1 :: q.2) q.2) :=
-    (Primrec.cond Primrec.fst (Primrec.fst.comp Primrec.snd)
-      (Primrec.snd.comp Primrec.snd)).computableIn.comp
-      ((hdecInf_comp.comp (Primrec.list_cons.comp Primrec.fst Primrec.snd).computableIn).pair
-        ((Primrec.list_cons.comp Primrec.fst Primrec.snd).computableIn.pair ComputableIn.snd))
+    (hdecInf_comp.comp (Primrec.list_cons.comp Primrec.fst Primrec.snd).computableIn).cond
+      (Primrec.list_cons.comp Primrec.fst Primrec.snd).computableIn ComputableIn.snd
   have hL_comp : ComputableIn {X.jump.oracle} L :=
     ComputableIn.nat_rec (h := fun (_ : ℕ) (q : ℕ × List ℕ) =>
         cond (decInf (q.1 :: q.2)) (q.1 :: q.2) q.2)
@@ -413,7 +357,7 @@ private theorem isSigma_one_finite_avoidOutputTree {X : Set ℕ} {U : Descriptiv
   have hmem : IsSigma X 0 fun p : ℕ × List Bool => p.2 ∈ avoidOutputTree X U c p.1 b :=
     (isSigma_zero_mem_avoidOutputTree hU).preimage
       ((ComputableIn.fst.pair (ComputableIn.const b)).pair ComputableIn.snd)
-  have hlen := isSigma_zero_exists_boolList_length (α := ℕ) hmem
+  have hlen := hmem.exists_boolList_length
   have hnot : IsPi X 0 fun q : ℕ × ℕ =>
       ¬ ∃ σ : List Bool, σ.length = q.2 ∧ σ ∈ avoidOutputTree X U c q.1 b :=
     isPi_zero_iff.2 (isSigma_not_iff.2 (isPi_zero_iff.2 hlen))

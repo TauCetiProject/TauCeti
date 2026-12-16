@@ -47,4 +47,18 @@ theorem computableIn_evaln {σ : α → ℕ → ℕ} (hσ : ComputableIn₂ G σ
   computableIn_evaln_option (σ := fun a z => some (σ a z))
     (Primrec.option_some.computableIn.comp hσ)
 
+/-- Bounded evaluation against the characteristic answers `setAnswers X` of a set `X` is
+computable in `X`, uniformly in the fuel, program, and input. -/
+theorem computableIn_evaln_setAnswers (X : Set ℕ) :
+    ComputableIn {X.oracle} fun p : ℕ × Code × ℕ =>
+      evaln (setAnswers X) p.1 p.2.1 p.2.2 := by
+  have hσ : ComputableIn₂ {X.oracle} (fun (_ : ℕ) z => X.indicator 1 z) :=
+    X.computableIn_indicator.comp ComputableIn.snd
+  refine ((computableIn_evaln hσ).comp ((ComputableIn.const 0).pair ComputableIn.id)).of_eq
+    fun p => congrArg Part.some ?_
+  have hfun : (fun z => some (X.indicator 1 z)) = setAnswers X :=
+    funext fun z => (setAnswers_apply X z).symm
+  rw [hfun]
+  rfl
+
 end TauCeti.Oracle.Single.Code
