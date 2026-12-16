@@ -50,10 +50,12 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   `uliftCoyoneda.obj (op c)`, the morphism attached to `s ∈ F(c)` sends the generator of
   `f : c ⟶ d` to `F(f)(s)` (`CategoryTheory.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`). In
   degree `0` the cohomology of `Y` is `Ext⁰(ℤ[Y], F) ≃ F(A)`
-  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv`). These bijections turn the
-  endomorphism `CategoryTheory.Functor.CorepresentableBy.precompEndo g` of `Y`, precomposition
-  with an endomorphism `g` of `A`, into `F(g)`
-  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp`).
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv`). For a map `u : Y' ⟶ Y` between
+  functors corepresented by `A'` and `A`, these bijections turn pull-back along `ℤ[u]` into `F`
+  applied to the morphism `A ⟶ A'` classifying `u`
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_comp`). Hence `u` is
+  an equivalence for `F` exactly when `F` maps this morphism to a bijection
+  (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -249,21 +251,6 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_symm_comp {Y : C ⥤ Type w} {A 
   (e.freeHomAddEquiv G).injective <| by
     rw [e.freeHomAddEquiv_comp, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
-/-- Under the additive Yoneda lemma, precomposition with `ℤ[e.precompEndo g]` is `F(g)`. -/
-lemma Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_precompEndo_comp {Y : C ⥤ Type w}
-    {A : C} (e : Y.CorepresentableBy A) (g : A ⟶ A) (F : C ⥤ AddCommGrpCat.{w})
-    (f : Y ⋙ AddCommGrpCat.free ⟶ F) :
-    e.freeHomAddEquiv F (Functor.whiskerRight (e.precompEndo g) AddCommGrpCat.free ≫ f) =
-      F.map g (e.freeHomAddEquiv F f) := by
-  rw [freeHomAddEquiv_apply, freeHomAddEquiv_apply]
-  -- Both sides evaluate `f` at the generator of `g`, seen as an element of `Y(A)`.
-  have h : (e.precompEndo g).app A (e.homEquiv (𝟙 A)) = Y.map g (e.homEquiv (𝟙 A)) := by
-    rw [precompEndo_app_apply, ← e.homEquiv_comp, Equiv.symm_apply_apply, Category.comp_id,
-      Category.id_comp]
-  exact (congrArg (f.app A) ((FreeAddCommGroup.map_of_apply _).trans
-    ((congrArg FreeAddCommGroup.of h).trans (FreeAddCommGroup.map_of_apply _).symm))).trans
-    (NatTrans.naturality_apply f g _)
-
 /-- The free abelian functor on a corepresentable functor is projective. -/
 instance projective_free {Y : C ⥤ Type w} [Y.IsCorepresentable] :
     Projective (Y ⋙ AddCommGrpCat.free) where
@@ -273,6 +260,22 @@ instance projective_free {Y : C ⥤ Type w} [Y.IsCorepresentable] :
       (e.freeHomAddEquiv X f)
     refine ⟨(e.freeHomAddEquiv E).symm x, ?_⟩
     rw [e.freeHomAddEquiv_symm_comp, hx, AddEquiv.symm_apply_apply]
+
+/-- The additive Yoneda bijection is natural in the functor: for functors `Y` and `Y'`
+corepresented by `A` and `A'`, precomposing a morphism `ℤ[Y] ⟶ F` with `ℤ[u]` for `u : Y' ⟶ Y`
+applies `F` to the morphism `A ⟶ A'` that classifies `u`, the one corresponding to the image under
+`u` of the universal element of `Y'`. -/
+lemma Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp {Y Y' : C ⥤ Type w} {A A' : C}
+    (e : Y.CorepresentableBy A) (e' : Y'.CorepresentableBy A') (u : Y' ⟶ Y)
+    (F : C ⥤ AddCommGrpCat.{w}) (f : Y ⋙ AddCommGrpCat.free ⟶ F) :
+    e'.freeHomAddEquiv F (Functor.whiskerRight u AddCommGrpCat.free ≫ f) =
+      F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.freeHomAddEquiv F f) := by
+  -- Write `f` as the morphism corresponding to some `g ∈ F(A)`; both sides are then the value of
+  -- that morphism at the generator of the image under `u` of the universal element of `Y'`.
+  obtain ⟨g, rfl⟩ := (e.freeHomAddEquiv F).symm.surjective f
+  rw [AddEquiv.apply_symm_apply, freeHomAddEquiv_apply, NatTrans.comp_app,
+    Functor.whiskerRight_app]
+  exact e.freeHomAddEquiv_symm_apply_app_of F g (u.app A' (e'.homEquiv (𝟙 A')))
 
 section ExtZero
 
@@ -303,17 +306,53 @@ lemma Functor.CorepresentableBy.extZeroAddEquiv_symm_apply {Y : C ⥤ Type w} {A
     (e.extZeroAddEquiv F).symm a = Ext.mk₀ ((e.freeHomAddEquiv F).symm a) :=
   (rfl)
 
-/-- Under the additive Yoneda lemma in degree `0`, pull-back along `ℤ[e.precompEndo g]` is
-`F(g)`. -/
-lemma Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp
-    {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A) (g : A ⟶ A) (F : C ⥤ AddCommGrpCat.{w})
-    (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0) :
-    e.extZeroAddEquiv F ((Ext.mk₀ (Functor.whiskerRight (e.precompEndo g)
-      AddCommGrpCat.free)).comp x (zero_add 0)) = F.map g (e.extZeroAddEquiv F x) := by
+/-- Under the additive Yoneda lemma in degree `0`, for functors `Y` and `Y'` corepresented by `A`
+and `A'`, pull-back along `ℤ[u]` for `u : Y' ⟶ Y` applies `F` to the morphism `A ⟶ A'` that
+classifies `u`. -/
+lemma Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_comp {Y Y' : C ⥤ Type w}
+    {A A' : C} (e : Y.CorepresentableBy A) (e' : Y'.CorepresentableBy A') (u : Y' ⟶ Y)
+    (F : C ⥤ AddCommGrpCat.{w}) (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0) :
+    e'.extZeroAddEquiv F ((Ext.mk₀ (Functor.whiskerRight u AddCommGrpCat.free)).comp x
+      (zero_add 0)) =
+      F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.extZeroAddEquiv F x) := by
   rw [extZeroAddEquiv_apply, extZeroAddEquiv_apply, TauCeti.ext_addEquiv₀_mk₀_comp,
-    freeHomAddEquiv_whiskerRight_precompEndo_comp]
+    e.freeHomAddEquiv_whiskerRight_comp e']
 
 end ExtZero
+
+/-- Let `Y` and `Y'` be corepresented by `A` and `A'`. A map `u : Y' ⟶ Y` is an equivalence for
+`F` exactly when `F` maps the morphism `A ⟶ A'` classifying `u` to a bijection: both free functors
+are projective, so their cohomology vanishes in positive degrees, and in degree `0` the additive
+Yoneda lemma turns pull-back along `u` into this map. -/
+lemma Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {Y Y' : C ⥤ Type w} {A A' : C}
+    (e : Y.CorepresentableBy A) (e' : Y'.CorepresentableBy A') (u : Y' ⟶ Y)
+    (F : C ⥤ AddCommGrpCat.{w}) :
+    IsExtEquivFor.{t} F (Functor.whiskerRight u AddCommGrpCat.free) ↔
+      Function.Bijective (F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A'))))) := by
+  have := e.isCorepresentable
+  have := e'.isCorepresentable
+  -- In degree `0`, pull-back along `u` becomes `F.map` of the classifying morphism.
+  let E : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0 ≃+ F.obj A := e.extZeroAddEquiv F
+  let E' : Ext.{t} (Y' ⋙ AddCommGrpCat.free) F 0 ≃+ F.obj A' := e'.extZeroAddEquiv F
+  have hcomm : ⇑E' ∘ ⇑((Ext.mk₀ (Functor.whiskerRight u AddCommGrpCat.free)).precomp.{t} F
+      (zero_add 0)) = ⇑(F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A'))))) ∘ ⇑E := by
+    funext x
+    simp only [E, E', Function.comp_apply, Ext.precomp, Ext.bilinearComp_apply_apply,
+      e.extZeroAddEquiv_mk₀_whiskerRight_comp e']
+  rw [isExtEquivFor_iff]
+  refine ⟨fun h ↦ ?_, fun h n ↦ ?_⟩
+  · rw [← Function.Bijective.of_comp_iff _ E.bijective, ← hcomm]
+    exact E'.bijective.comp (h 0)
+  · cases n with
+    | zero =>
+      rw [← E'.bijective.of_comp_iff', hcomm]
+      exact h.comp E.bijective
+    | succ n =>
+      -- In positive degrees both groups vanish, the free functors being projective.
+      have := Ext.subsingleton_of_projective.{t} (Y ⋙ AddCommGrpCat.free) F n
+      have := Ext.subsingleton_of_projective.{t} (Y' ⋙ AddCommGrpCat.free) F n
+      exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 /-! ### Disjoint unions -/
 

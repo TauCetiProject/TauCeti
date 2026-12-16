@@ -217,6 +217,31 @@ theorem mem_lastDotPowSubmodule {t : ℕ} {q : PolynomialCoinvariant R (Fin (n +
     q ∈ lastDotPowSubmodule R n t ↔ q ∈ Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n)) ^ t} :=
   Iff.rfl
 
+variable (R n) in
+/-- Multiplication by the `t`-th power of the last dot as an endomorphism of the
+last-strand restriction of the coinvariant module. -/
+def lastDotPowMap (t : ℕ) :
+    Module.End (NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R 1)
+      (PolynomialCoinvariant R (Fin (n + 1))) where
+  toFun q := mk R (Fin (n + 1)) (X (Fin.last n)) ^ t * q
+  map_add' _ _ := mul_add _ _ _
+  map_smul' z q := (smul_mk_X_last_pow_mul z t q).symm
+
+/-- The last-dot power endomorphism multiplies coinvariant classes by `xₙᵗ`. -/
+@[simp]
+theorem lastDotPowMap_apply (t : ℕ) (q : PolynomialCoinvariant R (Fin (n + 1))) :
+    lastDotPowMap R n t q = mk R (Fin (n + 1)) (X (Fin.last n)) ^ t * q := (rfl)
+
+/-- The image of multiplication by `xₙᵗ` is the `t`-th term of the last-dot filtration. -/
+@[simp]
+theorem range_lastDotPowMap (t : ℕ) :
+    LinearMap.range (lastDotPowMap R n t) = lastDotPowSubmodule R n t := by
+  ext q
+  simp only [LinearMap.mem_range, lastDotPowMap_apply, mem_lastDotPowSubmodule,
+    Ideal.mem_span_singleton']
+  exact ⟨fun ⟨c, hc⟩ ↦ ⟨c, by rw [mul_comm, hc]⟩,
+    fun ⟨c, hc⟩ ↦ ⟨c, by rw [mul_comm, hc]⟩⟩
+
 /-- The zeroth power gives the whole coinvariant module. -/
 @[simp]
 theorem lastDotPowSubmodule_zero : lastDotPowSubmodule R n 0 = ⊤ := by

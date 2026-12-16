@@ -279,4 +279,15 @@ theorem contentInductionMap_mem_grading (β ν : I →₀ ℕ) {d : ℤ}
     ((mem_concatGradedPiece_iff P Λ β ν d _).1
       (contentInitialBlockMap_mem_concatGradedPiece P Λ β ν hx))
 
+/-- The transport of fixed-content algebras preserves and reflects degrees. -/
+@[simp high]
+theorem contentCastAlgEquiv_mem_contentGradedPiece_iff (h : n = m) {γ γ' : I →₀ ℕ}
+    (hγ : γ = γ') {d : ℤ}
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) γ).Corner) :
+    contentCastAlgEquiv P Λ h hγ x ∈ contentGradedPiece P Λ γ' d ↔
+      x ∈ contentGradedPiece P Λ γ d := by
+  subst h hγ
+  rw [mem_contentGradedPiece_iff, mem_contentGradedPiece_iff, val_contentCastAlgEquiv_apply,
+    initialBlockMap_self, AlgHom.id_apply]
+
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

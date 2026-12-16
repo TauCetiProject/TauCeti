@@ -54,7 +54,11 @@ inclusion `H^{r'}(M; E) ⊆ H^{σ'}(M; E)` upgrades this by Ehrling's inequality
 `A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) G(-t) dt - S`
 
 with `G(-t)` read in `L²(E, μ)` and `S : L²(E, μ) → H^{s m}(M; E)` bounded
-(`TauCeti.IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`).
+(`TauCeti.IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`). When the
+parametrices are only available for the spectral parameters `-t` with `t > T`, as for the weakly
+parametric parametrices of an operator of any order, the integral runs over `t > T` and the missing
+part is replaced by a combination of integer powers `A^{-(k + 1)}`
+(`TauCeti.IsSectionClassicalElliptic.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add`).
 
 This is the bundle form of the section on negative powers from approximate resolvents in
 `TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic`, for operators on functions, and
@@ -72,6 +76,8 @@ follows it.
 * `TauCeti.IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`: `A^{-σ}`
   is Balakrishnan's integral of right parametrices on the Sobolev scale, modulo an operator
   `L²(E, μ) → H^{s m}(M; E)`.
+* `TauCeti.IsSectionClassicalElliptic.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add`:
+  the same for right parametrices available only for large spectral parameters.
 
 ## References
 
@@ -252,6 +258,81 @@ theorem continuousOn_sectionChartSobolevInclusion_comp_of_sub_smul_eq_add
   abel
 
 include hpos in
+/-- **Negative powers from right parametrices on the Sobolev scale for large spectral
+parameters.** Let `G z : H⁰(M; E) → H^{s'}(M; E)` be right parametrices of `P - z` with remainders
+`T z : H⁰(M; E) → H^{r'}(M; E)`, for `z` in a set `Λ` containing the half-line `{-τ | τ > T₀}`,
+`T₀ ≥ 0`, the remainders bounded uniformly and the parametrices continuous in `z` as operators into
+some `H^ρ(M; E)`, `ρ ≤ m`. Then for `0 < σ < 1`, `s m < r'` and natural `K ≥ s`, the negative
+power `A^{-σ}` of the realization `A` of `P` is Balakrishnan's integral of the parametrices
+`G(-τ)` over `τ > T₀`, read in `L²(E, μ)`, plus the combination `∑_{k < K} c_k A^{-(k + 1)}` of
+integer powers with `c_k = (-1) ^ k T₀ ^ (k + 1 - σ) / (k + 1 - σ)`, up to an operator
+`L²(E, μ) → H^{s m}(M; E)`.
+
+Such parametrices come from symbols that are elliptic with parameter only for large spectral
+parameters, as the weakly parametric resolvent parametrices of a positive elliptic operator of
+any order are. For `T₀ = 0` the integer powers drop out
+(`TauCeti.IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`). This is
+the bundle form of
+`TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add`. -/
+theorem IsSectionClassicalElliptic.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).ker = ⊥) (s : ℝ≥0) {K : ℕ} (hsK : s ≤ K) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1)
+    {T₀ : ℝ} (hT₀ : 0 ≤ T₀) {s' r' ρ' : ℝ} (hms' : m ≤ s') (hr' : 0 ≤ r') (hρs' : ρ' ≤ s')
+    (hρm : ρ' ≤ m) (hsr' : s * m < r') {Λ : Set ℂ} (hΛ : ∀ τ : ℝ, T₀ < τ → -(τ : ℂ) ∈ Λ)
+    {G : ℂ → sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ]
+      sectionChartSobolevSpace he ψ t ρ hρ b s'}
+    {T : ℂ → sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ]
+      sectionChartSobolevSpace he ψ t ρ hρ b r'}
+    (hGV : ∀ z ∈ Λ, sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P s' 0 ∘L G z -
+        z • (sectionChartSobolevInclusion he ψ t ρ hρ b (hm.trans hms') ∘L G z) =
+      1 + sectionChartSobolevInclusion he ψ t ρ hρ b hr' ∘L T z) {C : ℝ}
+    (hT : ∀ z ∈ Λ, ‖T z‖ ≤ C)
+    (hG : ContinuousOn (fun z ↦ sectionChartSobolevInclusion he ψ t ρ hρ b hρs' ∘L G z) Λ) :
+    ∃ S : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m),
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).negPow hA
+          h σ =
+        (Real.sin (Real.pi * σ) / Real.pi) • ((∫ τ in Ioi T₀, τ ^ (-(σ : ℝ)) •
+          (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (hm.trans hms') ∘L G (-τ) ∘L
+            ((sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).symm :
+              LpSection ℂ V E 2 μ →L[ℂ] _))) +
+          ∑ k ∈ Finset.range K, ((-1) ^ k * T₀ ^ ((k : ℝ) + 1 - σ) / ((k : ℝ) + 1 - σ)) •
+            (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+              hm).negPow hA h (k + 1)) -
+          sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (mul_nonneg s.coe_nonneg hm) ∘L
+            S := by
+  set e₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+  have hsr : (s : ℝ) * m ≤ r' := hsr'.le
+  -- The remainders `R τ`, read in `L²(E, μ)` and in `H^{s m}(M; E)`.
+  set R : ℝ → LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m) :=
+    fun τ ↦ sectionChartSobolevInclusion he ψ t ρ hρ b hsr ∘L T (-τ) ∘L
+      (e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] _)
+  obtain ⟨L, hL⟩ :=
+    hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA h hpos hP hker s
+  refine LinearPMap.exists_negPow_eq_integral_Ioi_add_sum_sub_comp_of_continuousOn hpos hker s hsK
+    hσ hσ1 hT₀ _ L hL (R := R) (fun τ hτ f ↦ ?_) ?_
+    (C := ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
+      (C * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b 0)‖))
+    fun τ hτ ↦ ?_
+  · obtain ⟨hf, hBf⟩ := exists_mem_domain_sectionChartSobolevRealization_sub_smul_eq_add hμ hψ hρψ
+      hm hP hms' hr' (hGV (-τ) (hΛ τ hτ)) f
+    refine ⟨hf, ?_⟩
+    rw [neg_smul, sub_neg_eq_add, ← sectionChartSobolevToLpSection_sectionChartSobolevInclusion he ψ
+      t ρ hρ b hμ hψ hρψ (mul_nonneg s.coe_nonneg hm) hsr] at hBf
+    exact hBf
+  · have hV' := continuousOn_sectionChartSobolevInclusion_comp_of_sub_smul_eq_add hψ hρψ hm hP hms'
+      hr' hρs' hρm (by nlinarith [s.coe_nonneg]) hsr' hGV hT hG
+    exact ((hV'.comp (by fun_prop : Continuous fun τ : ℝ ↦ -(τ : ℂ)).continuousOn
+      fun τ hτ ↦ hΛ τ hτ).clm_comp continuousOn_const).congr fun τ _ ↦
+        (ContinuousLinearMap.comp_assoc _ _ _).symm
+  · calc _ ≤ ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
+          (‖T (-τ)‖ * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ]
+            sectionChartSobolevSpace he ψ t ρ hρ b 0)‖) :=
+          (ContinuousLinearMap.opNorm_comp_le _ _).trans
+            (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+      _ ≤ _ := by gcongr; exact hT _ (hΛ τ hτ)
+
+include hpos in
 /-- **Negative powers from right parametrices on the Sobolev scale.** Let
 `G z : H⁰(M; E) → H^{s'}(M; E)` be right parametrices of `P - z` with remainders
 `T z : H⁰(M; E) → H^{r'}(M; E)`, for `z` in a set `Λ` containing the negative real axis, the
@@ -283,34 +364,12 @@ theorem IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_
               LpSection ℂ V E 2 μ →L[ℂ] _))) -
           sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (mul_nonneg s.coe_nonneg hm) ∘L
             S := by
-  set e₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
-  have hsr : (s : ℝ) * m ≤ r' := hsr'.le
-  -- The remainders `R t`, read in `L²(E, μ)` and in `H^{s m}(M; E)`.
-  set R : ℝ → LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m) :=
-    fun τ ↦ sectionChartSobolevInclusion he ψ t ρ hρ b hsr ∘L T (-τ) ∘L
-      (e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] _)
-  obtain ⟨L, hL⟩ :=
-    hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA h hpos hP hker s
-  refine LinearPMap.exists_negPow_eq_integral_sub_comp_of_continuousOn hpos hker s hσ hσ1 _ L hL
-    (R := R) (fun τ hτ f ↦ ?_) ?_ (C := ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
-      (C * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b 0)‖))
-    fun τ hτ ↦ ?_
-  · obtain ⟨hf, hBf⟩ := exists_mem_domain_sectionChartSobolevRealization_sub_smul_eq_add hμ hψ hρψ
-      hm hP hms' hr' (hGV (-τ) (hΛ τ hτ)) f
-    refine ⟨hf, ?_⟩
-    rw [neg_smul, sub_neg_eq_add, ← sectionChartSobolevToLpSection_sectionChartSobolevInclusion he ψ
-      t ρ hρ b hμ hψ hρψ (mul_nonneg s.coe_nonneg hm) hsr] at hBf
-    exact hBf
-  · have hV' := continuousOn_sectionChartSobolevInclusion_comp_of_sub_smul_eq_add hψ hρψ hm hP hms'
-      hr' hρs' hρm (by nlinarith [s.coe_nonneg]) hsr' hGV hT hG
-    exact ((hV'.comp (by fun_prop : Continuous fun τ : ℝ ↦ -(τ : ℂ)).continuousOn
-      fun τ hτ ↦ hΛ τ hτ).clm_comp continuousOn_const).congr fun τ _ ↦
-        (ContinuousLinearMap.comp_assoc _ _ _).symm
-  · calc _ ≤ ‖sectionChartSobolevInclusion he ψ t ρ hρ b hsr‖ *
-          (‖T (-τ)‖ * ‖(e₀.symm : LpSection ℂ V E 2 μ →L[ℂ]
-            sectionChartSobolevSpace he ψ t ρ hρ b 0)‖) :=
-          (ContinuousLinearMap.opNorm_comp_le _ _).trans
-            (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
-      _ ≤ _ := by gcongr; exact hT _ (hΛ τ hτ)
+  obtain ⟨S, hS⟩ := hPe.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add hA h hpos hP
+    hker s (Nat.le_ceil s) hσ hσ1 le_rfl hms' hr' hρs' hρm hsr' hΛ hGV hT hG
+  refine ⟨S, hS.trans ?_⟩
+  -- For `T₀ = 0` the integer powers drop out.
+  congr 2
+  exact add_eq_left.2 (LinearPMap.sum_range_zero_rpow_smul_negPow_eq_zero ⌈s⌉₊
+    (NNReal.coe_lt_one.2 hσ1))
 
 end TauCeti

@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Martingale
-public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
+public import TauCeti.Analysis.Fourier.Haar.BlockShift
 import TauCeti.Probability.IndependentSeries.PartialSum
-import TauCeti.Probability.Martingale.Difference.OnCover
 import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
-# Randomized finite Petermichl Haar shifts
+# Finite Petermichl Haar shifts
 
 The Petermichl shift sends the unnormalized Haar function `hₙ` to
 `h₂ₙ - h₂ₙ₊₁`. Its finite randomized sums have exactly the randomized seminorm of the
@@ -133,27 +131,18 @@ theorem rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul
 
 variable [CompleteSpace E]
 
-private theorem shift_lpDifferences (c : Fin N → E) (p : ℝ≥0∞) :
-    LpDifferences volume petermichlFiltration p
-      (fun i x ↦ (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i) := by
-  have h := lpDifferences_sum_Ico_haarFun_smul
-    ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2)) (by decide)
-    (fun i k ↦ if k = 2 * (i.val + 1) then c i else -c i) p
-  have he (i : Fin N) (x : I) :
-      (∑ k ∈ Finset.Ico (2 * (i.val + 1)) (2 * (i.val + 1 + 1)),
-        haarFun k x • (if k = 2 * (i.val + 1) then c i else -c i)) =
-      (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i := by
-    have htop : 2 * (i.val + 1 + 1) = 2 * (i.val + 1) + 1 + 1 := by omega
-    rw [htop,
-      Finset.sum_Ico_succ_top (by omega), Nat.Ico_succ_singleton, Finset.sum_singleton]
-    simp [sub_eq_add_neg, add_smul]
-  simpa only [petermichlFiltration, id_eq, he] using h
-
 /-- Ordered Petermichl sums with arbitrary Banach-valued coefficients form a martingale.
 At time `N`, all children of the first `N` parent Haar functions have been revealed. -/
 theorem martingale_petermichlPartialSum (c : ℕ → E) :
     Martingale (petermichlPartialSum c) petermichlFiltration volume := by
-  have hd (n : ℕ) := shift_lpDifferences (fun i : Fin (n + 1) ↦ c i.val) 1
+  have hd (n : ℕ) : LpDifferences volume petermichlFiltration 1
+      (fun i : Fin (n + 1) ↦ fun x ↦
+        (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i.val) := by
+    -- At depth one, the block filtration reveals the same two children at each step.
+    rw [petermichlFiltration]
+    simpa only [pow_one, haarBlockGenerator_one_neg_one_pow] using
+      lpDifferences_haarBlockGenerator_smul 1 (fun j ↦ (-1 : ℝ) ^ j)
+        (fun i : Fin (n + 1) ↦ c i.val) 1
   -- The last index of each prefix has value `n`, for both the time and coefficient.
   have hi (n : ℕ) : Integrable
       (fun x ↦ (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n) :=

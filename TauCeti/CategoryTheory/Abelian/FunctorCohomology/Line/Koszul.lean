@@ -100,6 +100,15 @@ private lemma whiskerRight_whiskerLeft_incl_comp {A : C} {E : C'} (hR : R.Corepr
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (TimesBNat C ⥤ AddCommGrpCat.{w})]
   [HasExt.{t''} (C' ⥤ AddCommGrpCat.{w})]
 
+/-- Under the additive Yoneda lemma in degree `0`, pull-back along `ℤ[hR.precompEndo g]` is
+`F'(g)`: the morphism `E ⟶ E` classifying `hR.precompEndo g` is `g`. -/
+private lemma extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp {E : C'}
+    (hR : R.CorepresentableBy E) (g : E ⟶ E) (x : Ext.{t''} (R ⋙ AddCommGrpCat.free) F' 0) :
+    hR.extZeroAddEquiv F' ((Ext.mk₀ (whiskerRight (hR.precompEndo g) AddCommGrpCat.free)).comp x
+      (zero_add 0)) = F'.map g (hR.extZeroAddEquiv F' x) := by
+  rw [hR.extZeroAddEquiv_mk₀_whiskerRight_comp hR, Functor.CorepresentableBy.precompEndo_app_apply,
+    Equiv.symm_apply_apply, Equiv.symm_apply_apply, Category.comp_id]
+
 /-- The composite `Extⁿ(ℤ[R], F') ⟶ Extⁿ(ℤ[Y₀], F' ∘ ψ) ⟶ Extⁿ(ind ℤ[Y₀], F' ∘ ψ ∘ proj)` of the
 comparison along `ψ` and `ℤ[e]` and the comparison along `indProj` of Shapiro's lemma. -/
 private noncomputable def wangTheta (e : incl C ⋙ Y ≅ ψ ⋙ R) (n : ℕ) :
@@ -174,7 +183,7 @@ private lemma exists_mk₀_wangSub_comp_eq {E : C'} (hR : R.CorepresentableBy E)
   rw [mk₀_wangSub_comp_wangTheta hR e g hg, ← _root_.map_sub]
   congr 1
   apply (hR.extZeroAddEquiv F').injective
-  rw [_root_.map_sub, Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp,
+  rw [_root_.map_sub, extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp,
     AddEquiv.apply_symm_apply]
   exact hb
 
@@ -226,7 +235,7 @@ private lemma map_extZeroAddEquiv_eq_of_wangTheta_eq {E : C'} (hR : R.Corepresen
     (y : Ext.{t''} (R ⋙ AddCommGrpCat.free) F' 0)
     (hy : wangTheta e 0 y = (Ext.mk₀ (wangPow (Y ⋙ AddCommGrpCat.free))).comp z (zero_add 0)) :
     F'.map g (hR.extZeroAddEquiv F' y) = hR.extZeroAddEquiv F' y := by
-  rw [← Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp]
+  rw [← extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp]
   congr 1
   refine (wangTheta_bijective e hF' 0).1 (sub_eq_zero.1 ?_)
   rw [← mk₀_wangSub_comp_wangTheta hR e g hg, hy, Ext.mk₀_comp_mk₀_assoc, wangSub_comp_wangPow,
