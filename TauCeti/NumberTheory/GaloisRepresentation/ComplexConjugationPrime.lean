@@ -32,8 +32,8 @@ must be matched together: a prime whose Frobenius matches a complex conjugation 
 need not be `-1` mod `ℓ`. When `ρ` is odd, `ρ(c)` has determinant `-1`, and in rank two it is
 traceless, so the same holds for `ρ(Frob_r)`.
 
-The condition is stated for every Frobenius at every prime of `ℚ^alg` above `r`, so it involves no
-choices, but one Frobenius suffices to test it
+The condition is stated for every Frobenius at every maximal ideal above `r` of the integral
+closure `O` of `𝓞 ℚ` in `ℚ^alg`, so it involves no choices, but one Frobenius suffices to test it
 (`TauCeti.ContinuousRep.isComplexConjugationPrime_iff_of_isArithFrobAtIntegralPrime`): at an
 unramified place the images of the Frobenius elements under `ρ` are conjugate, the complex
 conjugations form one conjugacy class, and `χ_ℓ` takes the value `r` on every Frobenius.
@@ -88,9 +88,9 @@ variable {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M] [TopologicalS
 
 /-- A finite place `v` of `ℚ` is a **complex-conjugation prime** for `ρ`, `ℓ` and `N` if its norm
 does not divide `N ℓ`, `ρ` is unramified at `v`, and every arithmetic Frobenius `σ` at every
-maximal ideal of `ℚ^alg` above `v` has the same image as some complex conjugation `c` under both
-`ρ` and the cyclotomic character mod `ℓ`. These are the auxiliary primes in Ribet's proof of level
-lowering. -/
+maximal ideal above `v` of the integral closure `O` of `𝓞 ℚ` in `ℚ^alg` has the same image as
+some complex conjugation `c` under both `ρ` and the cyclotomic character mod `ℓ`. These are the
+auxiliary primes in Ribet's proof of level lowering. -/
 def IsComplexConjugationPrime (ρ : ContinuousRep (Field.absoluteGaloisGroup ℚ) A M) (ℓ N : ℕ)
     [NeZero ℓ] (v : HeightOneSpectrum (𝓞 ℚ)) : Prop :=
   ¬Ideal.absNorm v.asIdeal ∣ N * ℓ ∧ ρ.IsUnramifiedAt v ∧
@@ -121,9 +121,9 @@ theorem IsComplexConjugationPrime.isUnramifiedAt (h : ρ.IsComplexConjugationPri
     ρ.IsUnramifiedAt v :=
   h.2.1
 
-/-- At a complex-conjugation prime, every arithmetic Frobenius `σ` at a maximal ideal of `ℚ^alg`
-above `v` has the same image as some complex conjugation `c` under both `ρ` and the cyclotomic
-character mod `ℓ`. -/
+/-- At a complex-conjugation prime, every arithmetic Frobenius `σ` at a maximal ideal above `v`
+of the integral closure `O` of `𝓞 ℚ` in `ℚ^alg` has the same image as some complex conjugation
+`c` under both `ρ` and the cyclotomic character mod `ℓ`. -/
 theorem IsComplexConjugationPrime.exists_isComplexConjugation
     (h : ρ.IsComplexConjugationPrime ℓ N v)
     {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQ : Q.IsMaximal)
@@ -170,10 +170,10 @@ theorem IsComplexConjugationPrime.natCast_absNorm_eq_neg_one
     (h : ρ.IsComplexConjugationPrime ℓ N v) : (Ideal.absNorm v.asIdeal : ZMod ℓ) = -1 :=
   (isComplexConjugationPrime_iff.1 h).2.2.1
 
-/-- **One Frobenius suffices.** Let `σ` be an arithmetic Frobenius at a maximal ideal `Q` of
-`ℚ^alg` above `v`. Then `v` is a complex-conjugation prime exactly when `v ∤ N ℓ`, `ρ` is
-unramified at `v`, and `σ` has the image of a complex conjugation under `ρ` and the cyclotomic
-character mod `ℓ`. -/
+/-- **One Frobenius suffices.** Let `σ` be an arithmetic Frobenius at a maximal ideal `Q` above
+`v` of the integral closure `O` of `𝓞 ℚ` in `ℚ^alg`. Then `v` is a complex-conjugation prime
+exactly when `v ∤ N ℓ`, `ρ` is unramified at `v`, and `σ` has the image of a complex conjugation
+under `ρ` and the cyclotomic character mod `ℓ`. -/
 theorem isComplexConjugationPrime_iff_of_isArithFrobAtIntegralPrime
     {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQ : Q.IsMaximal)
     (hQv : Q.under (𝓞 ℚ) = v.asIdeal) {σ : Field.absoluteGaloisGroup ℚ}
