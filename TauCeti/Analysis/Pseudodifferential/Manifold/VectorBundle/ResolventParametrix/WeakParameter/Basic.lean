@@ -37,7 +37,7 @@ construction of the complex powers of `P` approximates the normalized resolvent
 `(1 - r P)⁻¹ = -λ (P - λ)⁻¹`, `r = 1 / λ`, by parametrices of the weakly parametric calculus of
 Grubb and Seeley. This file reads that construction in one chart and one frame of `E`, and patches
 the local parametrices over finitely many charts and frames of a compact base; it is the bundle form
-of `Manifold/ResolventParametrix/WeakParameter.lean` for operators on functions.
+of `Manifold/ResolventParametrix/WeakParameter/Basic.lean` for operators on functions.
 
 Let `e` be a chart of the maximal atlas whose source lies in the base set of a trivialization `t`
 of `E`, with model fibre a finite-dimensional complex inner product space `V`, and let `φ`, `ψ`,
@@ -433,7 +433,7 @@ order `m` vanishing outside a compact set and cutoffs `φ`, `θ` in a chart `e` 
 the base set of `t`, the section `t⁻¹ ((θ · Op(T) (φ · t(u ∘ e⁻¹))) ∘ e)` has chart readings of
 order `r - m` bounded by `C ‖Op(T)‖_{H^r → H^{r - m}}` times those of `u` of order `r`, where `C`
 depends neither on `T` nor on `u`. -/
-private theorem exists_norm_sectionChartReading_chartCutoffSection_quantizeSchwartzValue_le
+theorem exists_norm_sectionChartReading_chartCutoffSection_quantizeSchwartzValue_le
     (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
     (hρΦ : ∀ j, ∀ y ∈ tsupport (Φ j), ρ₀ j ((c j).symm y) = 1)
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) (hE : e.source ⊆ t.baseSet)
