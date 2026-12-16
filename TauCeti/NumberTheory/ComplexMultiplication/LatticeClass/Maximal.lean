@@ -11,6 +11,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 /-!
 # Period lattices stable under the maximal order
 
+For a non-real embedding, stability under the maximal order identifies a period lattice
+with a scaled fractional ideal. This lets ideal-class arguments act on CM lattices through
+the membership criterion in `isIdealLattice_iff`.
+
 ## Provenance
 
 Extracted from the Chowla–Selberg conjugate lattice argument, based on [ShortProof],
@@ -18,7 +22,7 @@ Extracted from the Chowla–Selberg conjugate lattice argument, based on [ShortP
 Copyright 2026 Anthropic, PBC).
 -/
 
-@[expose] public section
+public section
 
 open NumberField PeriodPair TauCeti.GlobalNumberFields FractionalIdeal
 open scoped nonZeroDivisors
@@ -44,19 +48,12 @@ theorem exists_isIdealLattice (hι : ¬ ComplexEmbedding.IsReal ι) {L : PeriodP
     (O := maximalNumberFieldOrder K) hι (L := L) (by
       rintro _ ⟨x, hx, rfl⟩
       exact Submodule.mem_leftOrder_iff.mpr fun l hl ↦ hL ⟨x, by simpa using hx⟩ l hl)
-  rw [lattice_smul, Submodule.map_coe] at hI
-  have hmem : ∀ z, z ∈ L.lattice ↔
-      ∃ y ∈ maximalOrderFractionalIdealEquiv K I, ((c⁻¹ : ℂˣ) : ℂ) * ι y = z := fun z ↦ by
-    have := Set.ext_iff.1 hI (c * z)
-    simp only [Set.mem_image, SetLike.mem_coe, LinearMap.mulLeft_apply,
-      mul_right_inj' c.ne_zero, exists_eq_right] at this
-    simp only [this, mem_maximalOrderFractionalIdealEquiv]
-    exact exists_congr fun _ ↦ and_congr_right' (by
-      rw [Units.val_inv_eq_inv_val, inv_mul_eq_iff_eq_mul₀ c.ne_zero])
-  have h0 : maximalOrderFractionalIdealEquiv K I ≠ 0 := fun h0 ↦ by
-    obtain ⟨y, hy, e⟩ := (hmem _).1 L.ω₁_mem_lattice
-    rw [h0, mem_zero_iff] at hy
-    exact L.ω₁_ne_zero (by rw [← e, hy, map_zero, mul_zero])
-  exact ⟨Units.mk0 _ h0, c⁻¹, hmem⟩
+  have h0 := (maximalOrderFractionalIdealEquiv K).map_ne_zero_iff.mpr
+    (NumberFieldOrder.ne_zero_of_coe_lattice_eq hI)
+  refine ⟨Units.mk0 _ h0, c⁻¹, isIdealLattice_iff.mpr fun z ↦ ?_⟩
+  have hz := Set.ext_iff.mp hI (c * z)
+  simp only [SetLike.mem_coe, mul_mem_lattice_smul_iff, Set.mem_image] at hz
+  simp only [hz, Units.val_mk0, mem_maximalOrderFractionalIdealEquiv,
+    Units.val_inv_eq_inv_val, inv_mul_eq_iff_eq_mul₀ c.ne_zero]
 
 end TauCeti.NumberField

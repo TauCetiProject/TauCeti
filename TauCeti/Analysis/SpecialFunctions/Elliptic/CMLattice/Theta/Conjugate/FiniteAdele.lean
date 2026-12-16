@@ -52,13 +52,15 @@ private theorem exists_nhds_twistedTranslate_eq
           (L.translatedTheta t) := by
   -- Clear the denominator of u⁻¹ to obtain an integral multiple of Ω in the lattice.
   have hu₀ : u ≠ 0 := fun h ↦ L.ω₁_ne_zero (by rw [← hu, h, map_zero, mul_zero])
-  obtain ⟨e, he, hr⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ u⁻¹
+  obtain ⟨e, he, hr⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ
+    ((IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic u⁻¹))
   have hΩ : Ω * e ∈ L.lattice := by
     have h := Submodule.mem_leftOrder_iff.mp hr _ L.ω₁_mem_lattice
     rw [← hu, map_inv₀] at h
     convert h using 1
     field_simp [(map_ne_zero φ).mpr hu₀]
-  obtain ⟨m, hm, ha⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ x
+  obtain ⟨m, hm, ha⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ
+    ((IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic x))
   have hN : ((2 * m * f * e : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (by positivity)
   obtain ⟨U, hU, hsub⟩ := exists_mem_nhds_sub_mem_fractionalIdeal z
     (toPrincipalIdeal (𝓞 K) K (Units.mk0 _ hN))
@@ -101,13 +103,15 @@ theorem exists_finAdele_taylorSeries_twistedTranslate_eq_map
   choose v hv htr using fun S : Finset K ↦
     hC.exists_taylorSeries_twistedTranslate_eq_map hd σ hσ hC' hΩ₀ (S.image φ) (fun s hs ↦ by
         obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hs
-        obtain ⟨m, hm, ha⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ x
+        obtain ⟨m, hm, ha⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ
+          ((IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic x))
         exact ⟨m, Int.natCast_ne_zero.mpr hm, by rwa [Int.cast_natCast]⟩)
   choose a ha using fun S ↦ h_le _ (hv S)
   let b (S : Finset K) := (a S : K) / e
   have hb_cpt (S : Finset K) : ι (b S) ∈ ι ((e : K)⁻¹) •
       (integralAdeles (𝓞 K) K : Set (FiniteAdeleRing (𝓞 K) K)) := by
-    refine ⟨ι (a S : K), (algebraMap_mem_integralAdeles_iff _).mpr ⟨a S, rfl⟩, ?_⟩
+    refine ⟨ι (a S : K), (algebraMap_mem_integralAdeles_iff _).mpr
+      ⟨a S, (RingOfIntegers.coe_eq_algebraMap _).symm⟩, ?_⟩
     simp only [b, ι, smul_eq_mul, div_eq_inv_mul, map_mul]
   have hcomp := (isCompact_integralAdeles (R := 𝓞 K) (K := K)).smul (ι ((e : K)⁻¹))
   obtain ⟨β, -, hβ⟩ := hcomp.exists_mapClusterPt_of_frequently

@@ -115,18 +115,17 @@ theorem exists_classGroup_mk_eq_and_prod_eq_one (hK : Module.finrank ℚ K = 2)
 open scoped Pointwise Real in
 /-- Normalize the image of an ideal square by dividing by the norm of the ideal.
 The scale then determines the area and its product with the norm belongs to the lattice. -/
-theorem exists_normalized_square_of_image_sq
+theorem normalized_square_of_image_sq
     [IsTotallyComplex K] (hK : Module.finrank ℚ K = 2)
     (φ : K →+* ℂ) (w : ℂˣ) (J : (Ideal (𝓞 K))⁰) {L : Submodule ℤ ℂ}
     (hL : (L : Set ℂ) = ((w : ℂ) * φ ·) '' (↑((J : FractionalIdeal (𝓞 K)⁰ K) ^ 2) : Set K)) :
-    ∃ (Ω : ℂˣ) (𝔠 : (Ideal (𝓞 K))⁰),
-      (∀ z : ℂ, z ∈ L ↔ ∃ a ∈ 𝔠.val ^ 2,
-        (Ω : ℂ) * φ ((a : K) / 𝔠.val.absNorm) = z) ∧
-      (Ω : ℂ) * 𝔠.val.absNorm ∈ L ∧
-      ZLattice.covolume L = ‖(Ω : ℂ)‖ ^ 2 * √|(NumberField.discr K : ℝ)| / 2 := by
+    let Ω := (w : ℂ) * J.val.absNorm
+    (∀ z : ℂ, z ∈ L ↔ ∃ a ∈ J.val ^ 2, Ω * φ ((a : K) / J.val.absNorm) = z) ∧
+      Ω * J.val.absNorm ∈ L ∧
+      ZLattice.covolume L = ‖Ω‖ ^ 2 * √|(NumberField.discr K : ℝ)| / 2 := by
   have hn : (J.val.absNorm : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Ideal.absNorm_ne_zero_of_nonZeroDivisors J)
-  let Ω := w * Units.mk0 (J.val.absNorm : ℂ) hn
+  let Ω := (w : ℂ) * J.val.absNorm
   have h (z : ℂ) : z ∈ L ↔
       ∃ y ∈ (J : FractionalIdeal (𝓞 K)⁰ K) ^ 2, (w : ℂ) * φ y = z :=
     Set.ext_iff.mp hL z
@@ -134,9 +133,10 @@ theorem exists_normalized_square_of_image_sq
       (Ω : ℂ) * φ ((a : K) / J.val.absNorm) = z := by
     rw [h, ← FractionalIdeal.coeIdeal_pow]
     have cancel (a : 𝓞 K) : (Ω : ℂ) * φ ((a : K) / J.val.absNorm) = (w : ℂ) * φ (a : K) := by
-      rw [map_div₀, map_natCast, Units.val_mul, Units.val_mk0]
+      simp only [map_div₀, map_natCast, Ω]
       field_simp
     simp only [cancel, FractionalIdeal.mem_coeIdeal]
+    simp only [RingOfIntegers.coe_eq_algebraMap]
     exact Set.exists_mem_image (f := algebraMap (𝓞 K) K) (s := (J.val ^ 2 : Ideal (𝓞 K)))
       (p := fun y ↦ (w : ℂ) * φ y = z)
   let 𝔠 := J.val
@@ -146,7 +146,7 @@ theorem exists_normalized_square_of_image_sq
       rw [RingOfIntegers.coe_eq_algebraMap, map_pow, map_natCast]
     rw [hcast, map_div₀, map_pow, map_natCast, sq]
     field_simp [hn, 𝔠]
-  refine ⟨Ω, J, h_lat, h_mult, ?_⟩
+  refine ⟨h_lat, h_mult, ?_⟩
   · let A := (FractionalIdeal.mk0 K J) ^ 2
     have hlat : L = (w : ℂ) • ((A : Submodule (𝓞 K) K).restrictScalars ℤ).map
         φ.toAddMonoidHom.toIntLinearMap := by
@@ -157,8 +157,8 @@ theorem exists_normalized_square_of_image_sq
         RingHom.toAddMonoidHom_eq_coe, smul_eq_mul]
       exact hL
     rw [hlat, mixedEmbedding.covolume_smul_map_fractionalIdeal hK]
-    simp only [A, Ω, Units.val_pow_eq_pow_val, FractionalIdeal.coe_mk0, map_pow,
-      FractionalIdeal.coeIdeal_absNorm, Rat.cast_pow, Rat.cast_natCast, Units.val_mul,
-      Units.val_mk0, norm_mul, Complex.norm_natCast, mul_pow]
+    simp only [A, Units.val_pow_eq_pow_val, FractionalIdeal.coe_mk0, map_pow,
+      FractionalIdeal.coeIdeal_absNorm, Rat.cast_pow, Rat.cast_natCast,
+      norm_mul, Complex.norm_natCast, mul_pow]
 
 end TauCeti.Multiquadratic

@@ -83,9 +83,12 @@ theorem exists_cm_square_of_cmOmega_mul_mem {d : ℕ} [NeZero d] (hp : Nat.Prime
   have himage : (L.lattice : Set ℂ) =
       ((c : ℂ) * φ ·) '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) :=
     Set.ext (TauCeti.NumberField.isIdealLattice_iff.mp hc)
-  refine ⟨hstable, ?_⟩
-  simpa only [hdiscr, Int.cast_neg, Int.cast_natCast, abs_neg, Nat.abs_cast]
-    using TauCeti.Multiquadratic.exists_normalized_square_of_image_sq
+  have hn : (J.val.absNorm : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Ideal.absNorm_ne_zero_of_nonZeroDivisors J)
+  refine ⟨hstable, w * Units.mk0 _ hn, J, ?_⟩
+  simpa only [Units.val_mul, Units.val_mk0, hdiscr, Int.cast_neg, Int.cast_natCast, abs_neg,
+    Nat.abs_cast]
+    using TauCeti.Multiquadratic.normalized_square_of_image_sq
       hK φ w J (L := L.lattice) (himage.trans hw)
 
 end PeriodPair

@@ -44,16 +44,15 @@ namespace NumberField.RingOfIntegers
 variable {K : Type*} [Field K] {ι : Type*}
 
 /-- If a set contains a fixed nonzero natural multiple of every algebraic integer's
-image, it contains a nonzero natural multiple of the image of each field element. -/
-theorem exists_nat_mul_mem_of_forall_mem [CharZero K] [Algebra.IsAlgebraic ℚ K]
+image, it contains a nonzero natural multiple of the image of each algebraic element. -/
+theorem exists_nat_mul_mem_of_forall_mem
     {A : Type*} [Semiring A] {f : ℕ} (hf : f ≠ 0)
     (φ : K →+* A) {S : Set A} (hφ : ∀ a : 𝓞 K, (f : A) * φ (a : K) ∈ S)
-    (x : K) : ∃ m : ℕ, m ≠ 0 ∧ (m : A) * φ x ∈ S := by
-  have hx := (IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic x)
+    {x : K} (hx : IsAlgebraic ℤ x) : ∃ m : ℕ, m ≠ 0 ∧ (m : A) * φ x ∈ S := by
   obtain ⟨m, a, hm, ha⟩ := hx.exists_nsmul_eq (𝓞 K)
   refine ⟨f * m, mul_ne_zero hf hm, ?_⟩
   rw [Nat.cast_mul, mul_assoc, ← map_natCast φ m, ← map_mul]
-  rw [← nsmul_eq_mul m x, ha]
+  rw [← nsmul_eq_mul m x, ha, ← coe_eq_algebraMap]
   exact hφ a
 
 /-- A tuple of algebraic integers is zero exactly when its image in `K` is zero. -/

@@ -67,7 +67,8 @@ private theorem exists_isCMLattice_isIdealLattice (hK : finrank ℚ K = 2)
     obtain ⟨y, hy, rfl⟩ := (hPmem l).1 hl
     refine (hPmem _).2 ⟨y₀ * y, ?_, by rw [map_mul, hy₀]⟩
     simpa [Algebra.smul_def] using (J : FractionalIdeal (𝓞 K)⁰ K).coeToSubmodule.smul_mem y₀ hy
-  exact ⟨c • P, r, b₁, c, h, fun z ↦ by simp [lattice_smul, hPmem]⟩
+  exact ⟨c • P, r, b₁, c, h, isIdealLattice_iff.mpr fun z ↦ by
+    simp [lattice_smul, hPmem]⟩
 
 /-- If multiplying by `s ι(z)`, `z ∈ 𝔟`, maps `x ι(A)` into `y ι(B)`, then `s x = y ι(ξ)` with
 `ξ 𝔟 A ≤ B`. -/
@@ -76,6 +77,7 @@ private theorem exists_le_of_mul_mem {L M : PeriodPair} {A B 𝔟 : FractionalId
     (hM : IsIdealLattice ι M B y) (h : ∀ z ∈ 𝔟, ∀ l ∈ L.lattice, s * ι z * l ∈ M.lattice) :
     ∃ ξ : K, y * ι ξ = s * x ∧ spanSingleton (𝓞 K)⁰ ξ * 𝔟 * A ≤ B := by
   obtain ⟨z₀, hz₀, hz₀𝔟⟩ := exists_ne_zero_mem_isInteger h𝔟
+  rw [isIdealLattice_iff] at hL hM
   obtain ⟨α₀, -, e₀⟩ := (hL _).1 L.ω₁_mem_lattice
   obtain ⟨β₀, -, e⟩ := (hM _).1 (h _ hz₀𝔟 _ L.ω₁_mem_lattice)
   have hz : ι (algebraMap (𝓞 K) K z₀) ≠ 0 := by simpa using hz₀
@@ -111,8 +113,8 @@ private theorem conj_mul_mem (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ) (hσ : ∀ x,
     (hz : z ∈ 𝔟) {l : ℂ} (hl : l ∈ L'.lattice) : σ ((y : ℂ) / x) * ι z * l ∈ M'.lattice := by
   obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice (a := (y : ℂ) / x * ι z) fun _ hw ↦ by
     obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hw
-    obtain ⟨α, hα, rfl⟩ := (hL l).1 hl
-    refine (hM _).2 ⟨z * α, h (mul_mem_mul hz hα), ?_⟩
+    obtain ⟨α, hα, rfl⟩ := (isIdealLattice_iff.mp hL l).1 hl
+    refine (isIdealLattice_iff.mp hM _).2 ⟨z * α, h (mul_mem_mul hz hα), ?_⟩
     simp only [map_mul, smul_eq_mul]
     field_simp
   simpa [map_mul, hσ] using hC.conjugate_mul_mem hD hd hN σ hC' hD' hl
@@ -141,7 +143,8 @@ private theorem isIdealLattice_conj (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ) (hσ :
   rw [eq_inv_of_mul_eq_one_right hξη] at h₂
   rw [← hξ]
   rw [eq_of_le_of_le hξ0 h₁ h₂, mul_assoc] at hM'
-  exact fun z ↦ by simp [hM' z, mem_singleton_mul, mul_assoc]
+  refine isIdealLattice_iff.mpr fun z ↦ ?_
+  simp [isIdealLattice_iff.mp hM' z, mem_singleton_mul, mul_assoc]
 
 /-- The area of `c ι(I)` is `|c|² N(I) √|d_K| / 2`. -/
 private theorem IsIdealLattice.covolume_eq (hK : finrank ℚ K = 2)
@@ -152,7 +155,7 @@ private theorem IsIdealLattice.covolume_eq (hK : finrank ℚ K = 2)
   have hL : L.lattice = c • ((I : Submodule (𝓞 K) K).restrictScalars ℤ).map
       ι.toAddMonoidHom.toIntLinearMap := by
     ext z
-    simp [h z, Submodule.mem_smul_pointwise_iff_exists]
+    simp [isIdealLattice_iff.mp h z, Submodule.mem_smul_pointwise_iff_exists]
   have : IsTotallyComplex K := .of_finrank_le_two_of_not_isReal hK.le hι
   rw [← Units.val_mk0 hc, ← mixedEmbedding.covolume_smul_map_fractionalIdeal hK ι I,
     Units.val_mk0, ← hL]
@@ -233,8 +236,8 @@ private theorem covolume_mul_norm_sq_of_idealLattices [NeZero d]
   have hre := congrArg Complex.re (chowlaSelberg_classMean_covolume ι d hD χ hχ (fun 𝒞 ↦ M' (e 𝒞))
     fun 𝒞 ↦ have hc := mul_ne_zero (hs (e 𝒞)) x'.ne_zero
       ⟨𝔠 (e 𝒞) * A', by simp [e, h_class], _, inv_ne_zero hc, by
-        ext; simp only [Set.mem_image, SetLike.mem_coe, hM'I (e 𝒞) _, exists_exists_and_eq_and,
-          inv_mul_cancel_left₀ hc]⟩)
+        ext; simp only [Set.mem_image, SetLike.mem_coe, isIdealLattice_iff.mp (hM'I (e 𝒞)) _,
+          exists_exists_and_eq_and, inv_mul_cancel_left₀ hc]⟩)
   rw [Complex.sub_re, Complex.ofReal_re, Complex.ofReal_re, Fintype.sum_equiv e _
     (fun 𝒞 ↦ Real.log (ZLattice.covolume (M' 𝒞).lattice MeasureTheory.volume / π) +
       Real.log ‖(M' 𝒞).weierstrassCurve.Δ‖ / 6) fun _ ↦ rfl] at hre
