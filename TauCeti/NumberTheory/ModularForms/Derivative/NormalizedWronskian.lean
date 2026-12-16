@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
-public import TauCeti.Analysis.Complex.Wronskian
+public import TauCeti.Analysis.Analytic.Wronskian
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
 # The Wronskian criterion for the normalized derivative on the upper half-plane
@@ -17,9 +18,10 @@ functions `ℍ → ℂ` through their extension `F ∘ ofComplex` to `ℂ`. Its 
 ordinary derivatives `D^[j] F = (2πi)^{-j} (F ∘ ofComplex)^{(j)}` on `ℍ`, so the determinant
 `det (D^[j] F_i)` is `(2πi)^{-s(s-1)/2}` times the ordinary Wronskian of the extensions.
 
-Since the upper half-plane is a connected open subset of `ℂ`, the Wronskian criterion for
-holomorphic functions applies: a family `F : Fin s → ℍ → ℂ` of holomorphic functions is linearly
-independent over `ℂ` if and only if `τ ↦ det (D^[j] F_i (τ))` is not the zero function. The modular
+Since the upper half-plane is a connected open subset of `ℂ` on which holomorphic functions are
+analytic, the Wronskian criterion for analytic functions applies: a family `F : Fin s → ℍ → ℂ` of
+holomorphic functions is linearly independent over `ℂ` if and only if `τ ↦ det (D^[j] F_i (τ))`
+is not the zero function. The modular
 Wronskian `det (∂_k^[j] F_i)` built from iterated Serre derivatives differs from this determinant
 by a unit triangular change of columns, so this is the nonvanishing input for the modular
 Wronskian of the components of a vector-valued modular form.
@@ -92,7 +94,9 @@ theorem linearIndependent_iff_det_iterate_normalizedDerivOfComplex_ne_zero {s : 
     · simpa [ofComplex_apply_of_im_pos hz] using h ⟨z, hz⟩
     · simpa [ofComplex_apply] using h τ τ.im_pos
   rw [hli, linearIndependent_domRestrict_iff_exists_derivWronskian_ne_zero
-    isOpen_upperHalfPlaneSet hU fun i ↦ mdifferentiable_iff.mp (hF i), Function.ne_iff]
+    isOpen_upperHalfPlaneSet hU fun i ↦
+      (UpperHalfPlane.mdifferentiable_iff.mp (hF i)).analyticOnNhd isOpen_upperHalfPlaneSet,
+    Function.ne_iff]
   have hc : (2 * π * I)⁻¹ ^ (s * (s - 1) / 2) ≠ 0 := by simp [Real.pi_ne_zero]
   simp only [det_iterate_normalizedDerivOfComplex, Pi.zero_apply, ne_eq, mul_eq_zero, hc,
     false_or]

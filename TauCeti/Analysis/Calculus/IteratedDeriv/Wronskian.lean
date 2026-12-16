@@ -29,8 +29,8 @@ field and only need finitely many derivatives at a point:
   neighborhood of that point.
 
 The quotient identity reduces the nonvanishing of the Wronskian of a linearly independent family
-of holomorphic functions to a family with one member fewer; see
-`TauCeti.Analysis.Complex.Wronskian`.
+of analytic functions to a family with one member fewer; see
+`TauCeti.Analysis.Analytic.Wronskian`.
 
 ## Main definitions
 
@@ -59,6 +59,12 @@ open Matrix Filter Topology
 namespace TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {n : ℕ}
+
+/-- A function that is `C^(n-1)` at `x` is `C^j` at `x` for every `j < n`: the derivative orders
+that occur in a Wronskian of size `n`. -/
+private theorem contDiffAt_of_fin {g : 𝕜 → 𝕜} {x : 𝕜} (hg : ContDiffAt 𝕜 (n - 1 : ℕ) g x)
+    (j : Fin n) : ContDiffAt 𝕜 j g x :=
+  hg.of_le (by exact_mod_cast (by omega : (j : ℕ) ≤ n - 1))
 
 /-- The Wronskian of the family `f : Fin n → 𝕜 → 𝕜` at `x`: the determinant whose entry in row `i`
 and column `j` is the `j`-th derivative of `f i` at `x`. The empty family has Wronskian `1`. -/
@@ -110,10 +116,8 @@ theorem derivWronskian_mul_right {f : Fin n → 𝕜 → 𝕜} {g : 𝕜 → �
   have hmat : (of fun i j : Fin n ↦ iteratedDeriv j (f i * g) x) =
       (of fun i j : Fin n ↦ iteratedDeriv j (f i) x) * T := by
     ext i j
-    have hj : ((j : ℕ) : WithTop ℕ∞) ≤ ((n - 1 : ℕ) : WithTop ℕ∞) := by
-      exact_mod_cast (by omega : (j : ℕ) ≤ n - 1)
     simp only [of_apply, Matrix.mul_apply, T]
-    rw [iteratedDeriv_mul ((hf i).of_le hj) (hg.of_le hj),
+    rw [iteratedDeriv_mul (contDiffAt_of_fin (hf i) j) (contDiffAt_of_fin hg j),
       Fin.sum_univ_eq_sum_range (fun l ↦ iteratedDeriv l (f i) x * c l j) n]
     refine (Finset.sum_congr rfl fun l hl ↦ ?_).trans
       (Finset.sum_subset (Finset.range_mono (by omega : (j : ℕ) + 1 ≤ n)) fun l _ hl ↦ ?_)
@@ -164,11 +168,9 @@ theorem derivWronskian_eq_zero_of_sum_smul_eventuallyEq_zero {f : Fin n → 𝕜
     (h : ∑ i, c i • f i =ᶠ[𝓝 x] 0) : derivWronskian f x = 0 := by
   rw [derivWronskian_apply, ← exists_vecMul_eq_zero_iff]
   refine ⟨c, hc, funext fun j ↦ ?_⟩
-  have hj : ((j : ℕ) : WithTop ℕ∞) ≤ ((n - 1 : ℕ) : WithTop ℕ∞) := by
-    exact_mod_cast (by omega : (j : ℕ) ≤ n - 1)
   have hsum := (h.iteratedDeriv j).eq_of_nhds
   rw [iteratedDeriv_sum (I := Finset.univ) (f := fun i ↦ c i • f i)
-    fun i _ ↦ ((hf i).of_le hj).const_smul (c i)] at hsum
+    fun i _ ↦ (contDiffAt_of_fin (hf i) j).const_smul (c i)] at hsum
   simpa [vecMul, dotProduct, iteratedDeriv_const_smul_field, iteratedDeriv_const] using hsum
 
 /-- A family of `C^(n-1)` functions whose Wronskian does not vanish at `x` is linearly independent
@@ -189,8 +191,9 @@ theorem linearIndependent_domRestrict_of_derivWronskian_ne_zero {f : Fin n → �
 linearly independent. -/
 theorem linearIndependent_of_derivWronskian_ne_zero {f : Fin n → 𝕜 → 𝕜} {x : 𝕜}
     (hf : ∀ i, ContDiffAt 𝕜 (n - 1 : ℕ) (f i) x) (hW : derivWronskian f x ≠ 0) :
-    LinearIndependent 𝕜 f :=
-  .of_comp (LinearMap.funLeft 𝕜 𝕜 (Subtype.val : ↥(Set.univ : Set 𝕜) → 𝕜))
-    (linearIndependent_domRestrict_of_derivWronskian_ne_zero univ_mem hf hW)
+    LinearIndependent 𝕜 f := by
+  refine Fintype.linearIndependent_iff.mpr fun c hc ↦ funext_iff.mp (?_ : c = 0)
+  by_contra hc0
+  exact hW (derivWronskian_eq_zero_of_sum_smul_eventuallyEq_zero hf hc0 (.of_eq hc))
 
 end TauCeti
