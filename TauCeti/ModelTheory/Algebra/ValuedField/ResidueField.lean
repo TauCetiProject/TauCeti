@@ -112,14 +112,11 @@ the same residue; in `valLang`, the difference does not divide `1`. -/
 private theorem not_relMap_valDvd_sub_one_iff (x y : V) :
     ¬ @Structure.RelMap valLang K V.valStructure 2 valDvd ![(↑(x + -y) : K), ((1 : V) : K)] ↔
       IsLocalRing.residue V x = IsLocalRing.residue V y := by
-  rw [V.valStructure_relMap_valDvd_iff_exists, ← sub_eq_zero, ← map_sub,
-    IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-    isUnit_iff_exists_inv', not_iff_not, ← sub_eq_add_neg]
-  constructor
-  · rintro ⟨a, ha, h⟩
-    exact ⟨⟨a, ha⟩, Subtype.ext (by simpa using h)⟩
-  · rintro ⟨b, hb⟩
-    exact ⟨b, b.property, by simpa using congrArg Subtype.val hb⟩
+  simp only [V.valStructure_relMap_valDvd_iff_exists, ← sub_eq_zero (a := IsLocalRing.residue V x),
+    ← map_sub, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    isUnit_iff_exists_inv', ← sub_eq_add_neg]
+  refine not_congr ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, Subtype.ext (by simpa using h)⟩,
+    fun ⟨b, hb⟩ ↦ ⟨b, b.property, by simpa using congrArg Subtype.val hb⟩⟩
 
 /-- The relativizing guard of `toResidue`: the new variable `x` satisfies `1 ∣ x` exactly when it
 lies in `V`. -/
@@ -146,10 +143,9 @@ theorem realize_toResidue {n : ℕ} (φ : Language.ring.BoundedFormula α n) (v 
   | falsum => exact Iff.rfl
   | equal t₁ t₂ =>
     let := V.valStructure
-    rw [toResidue_equal, realize_not, realize_rel₂, ← Term.bdEqual, realize_bdEqual,
-      ← Sum.comp_elim, realize_onTerm_val, realize_onTerm_val, ← Sum.comp_elim,
-      HomClass.realize_term (IsLocalRing.residue V), HomClass.realize_term (IsLocalRing.residue V),
-      Ring.realize_add, Ring.realize_neg, Ring.realize_one]
+    simp only [toResidue_equal, realize_not, realize_rel₂, Realize, ← Sum.comp_elim,
+      realize_onTerm_val, HomClass.realize_term, Ring.realize_add, Ring.realize_neg,
+      Ring.realize_one]
     exact not_relMap_valDvd_sub_one_iff V _ _
   | rel R _ => exact isEmptyElim R
   | imp φ ψ ihφ ihψ => exact imp_congr (ihφ xs) (ihψ xs)
