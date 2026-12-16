@@ -6,21 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import TauCeti.Analysis.Normed.MulAction
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Group.Bounded
 
 /-!
 # Improper integrals with a moving lower endpoint
 
+`TauCeti.integrableOn_kernel_smul` gives integrability of a product `k v • F v` on any measurable
+set under a separable bound. `TauCeti.integrableOn_kernel_smul_of_continuousOn` applies it to
+slices of a continuous kernel on a ray.
+
 For a continuous kernel on `a < x ≤ v` with a separable bound `‖K x v‖ ≤ P x * Q v`,
 `TauCeti.continuousOn_integral_kernel_smul` proves continuity of
-`x ↦ ∫ v in Ioi x, K x v • F v` by local domination. The weight `Q * ‖F‖` must be integrable
-on each tail. The factor `F` need only be almost everywhere strongly measurable.
+`x ↦ ∫ v in Ioi x, K x v • F v ∂μ` by local domination when `μ` gives each point measure zero.
+The weight `Q * ‖F‖` must be integrable on each tail.
+The factor `F` need only be almost everywhere strongly measurable.
 
-When the kernel vanishes on the diagonal, `TauCeti.hasDerivAt_integral_kernel_smul` computes
-the derivative by integrating the partial derivative of the kernel. The proof writes an
-increment as a double integral and exchanges the order of integration. For incomplete target
-spaces both integrals vanish by Mathlib's convention for the Bochner integral.
+For Lebesgue measure, when the kernel vanishes on the diagonal,
+`TauCeti.hasDerivAt_integral_kernel_smul` computes the derivative by integrating the partial
+derivative of the kernel. The proof writes an increment as a double integral and exchanges the
+order of integration. For incomplete target spaces both integrals vanish by Mathlib's convention
+for the Bochner integral.
 -/
 
 public section
@@ -30,50 +37,76 @@ open scoped Topology
 
 namespace TauCeti
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {a : ℝ} {K : ℝ → ℝ → 𝕜} {P Q : ℝ → ℝ} {F : ℝ → E}
+section Integrability
 
-/-- A kernel slice times a vector-valued factor is integrable on a ray when both are almost
-everywhere strongly measurable and a separable majorant is integrable there. -/
-theorem integrableOn_kernel_smul {x C : ℝ} {k : ℝ → 𝕜}
-    (hk : AEStronglyMeasurable k (volume.restrict (Ioi x)))
-    (hk_le : ∀ v ∈ Ioi x, ‖k v‖ ≤ C * Q v)
-    (hF : AEStronglyMeasurable F (volume.restrict (Ioi x)))
-    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) (Ioi x)) :
-    IntegrableOn (fun v ↦ k v • F v) (Ioi x) := by
-  refine Integrable.mono' (hFint.const_mul C) (hk.smul hF) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with v hv
-  rw [norm_smul, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (hk_le v hv) (norm_nonneg _)
+variable {𝕜 E : Type*} [SeminormedAddGroup 𝕜] [SeminormedAddGroup E]
+  [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+
+/-- A kernel slice times a vector-valued factor is integrable on a measurable set when both
+are almost everywhere strongly measurable, `‖k v‖ ≤ C * Q v` on the set, and the weighted norm
+`Q v * ‖F v‖` is integrable there. -/
+theorem integrableOn_kernel_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α}
+    {k : α → 𝕜} {F : α → E} {C : ℝ} {Q : α → ℝ} (hs : MeasurableSet s)
+    (hk : AEStronglyMeasurable k (μ.restrict s)) (hk_le : ∀ v ∈ s, ‖k v‖ ≤ C * Q v)
+    (hF : AEStronglyMeasurable F (μ.restrict s))
+    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) s μ) :
+    IntegrableOn (fun v ↦ k v • F v) s μ := by
+  refine Integrable.mono_eNorm (hFint.const_mul C) (hk.smul hF) ?_
+  filter_upwards [ae_restrict_mem hs] with v hv
+  exact eNorm_le_iff_norm_le.mpr
+    ((norm_smul_le_of_norm_le_mul (hk_le v hv) _).trans (Real.le_norm_self _))
+
+variable {ι : Type*} {a : ι} {K : ι → ι → 𝕜} {P Q : ι → ℝ} {F : ι → E}
+
+/-- For a continuous kernel on `a < x ≤ v` with a separable bound, the product of its slice
+at `x` and an almost everywhere strongly measurable factor is integrable on `Ioi x` whenever
+the weighted norm of the factor is integrable there. -/
+theorem integrableOn_kernel_smul_of_continuousOn [LinearOrder ι] [TopologicalSpace ι]
+    [ClosedIicTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    [SecondCountableTopologyEither ι 𝕜] {μ : Measure ι}
+    (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2})
+    (hKle : ∀ x v, a < x → x ≤ v → ‖K x v‖ ≤ P x * Q v)
+    (hF : AEStronglyMeasurable F (μ.restrict (Ioi a))) {x : ι} (hx : a < x)
+    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) (Ioi x) μ) :
+    IntegrableOn (fun v ↦ K x v • F v) (Ioi x) μ :=
+  integrableOn_kernel_smul measurableSet_Ioi
+    ((hK.comp (continuous_const.prodMk continuous_id).continuousOn
+      fun _ hv ↦ ⟨hx, le_of_lt hv⟩).aestronglyMeasurable measurableSet_Ioi)
+    (fun v hv ↦ hKle x v hx (le_of_lt hv)) (hF.mono_set (Ioi_subset_Ioi hx.le)) hFint
 
 /-- A bound uniform in the first variable on a compact interval supplies a common majorant. -/
-private lemma norm_kernel_smul_le_of_bound {x v M : ℝ}
+private lemma norm_kernel_smul_le_of_bound {x v : ι} {M : ℝ}
     (hK : ‖K x v‖ ≤ P x * Q v) (hP : ‖P x‖ ≤ M) :
     ‖K x v • F v‖ ≤ M * ‖Q v * ‖F v‖‖ := by
-  rw [norm_smul, norm_mul, norm_norm, ← mul_assoc]
-  refine mul_le_mul_of_nonneg_right (hK.trans ?_) (norm_nonneg _)
-  exact (Real.le_norm_self _).trans (by rw [norm_mul]; gcongr)
+  refine (norm_smul_le_of_norm_le_mul hK _).trans ((Real.le_norm_self _).trans ?_)
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_right hP (norm_nonneg _)
+
+end Integrability
 
 section Continuity
 
-variable [NormedSpace ℝ E]
+variable {𝕜 E : Type*} [SeminormedAddGroup 𝕜] [NormedAddCommGroup E]
+  [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] [NormedSpace ℝ E]
+  {a : ℝ} {K : ℝ → ℝ → 𝕜} {P Q : ℝ → ℝ} {F : ℝ → E}
 
-/-- The tail integral of a continuous kernel against an almost everywhere strongly measurable
-factor is continuous if the kernel has a separable bound with continuous first weight and
-the second weight times the norm of the factor is integrable on every tail. -/
-theorem continuousOn_integral_kernel_smul
+/-- For measures vanishing on singletons, the tail integral of a continuous kernel against an almost
+everywhere strongly measurable factor is continuous if the kernel has a separable bound
+with continuous first weight and the second weight times the norm of the factor is integrable
+on every tail. -/
+theorem continuousOn_integral_kernel_smul {μ : Measure ℝ} [NullSingletonClass μ]
     (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2})
     (hKle : ∀ x v, a < x → x ≤ v → ‖K x v‖ ≤ P x * Q v) (hP : ContinuousOn P (Ioi a))
-    (hF : AEStronglyMeasurable F (volume.restrict (Ioi a)))
-    (hFint : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Q v * ‖F v‖) (Ioi x)) :
-    ContinuousOn (fun x ↦ ∫ v in Ioi x, K x v • F v) (Ioi a) := by
+    (hF : AEStronglyMeasurable F (μ.restrict (Ioi a)))
+    (hFint : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Q v * ‖F v‖) (Ioi x) μ) :
+    ContinuousOn (fun x ↦ ∫ v in Ioi x, K x v • F v ∂μ) (Ioi a) := by
   intro x₀ (hx₀ : a < x₀)
   refine ContinuousAt.continuousWithinAt ?_
   obtain ⟨c, hac, hcx, M, hM⟩ := hP.exists_bound_Icc_of_Ioi hx₀ (x₀ + 1)
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x₀ ⟨hcx.le, (lt_add_one x₀).le⟩)
   -- extend the integrands by zero to the fixed ray `(c, ∞)`
-  have heq : (fun x ↦ ∫ v in Ioi c, (Ioi x).indicator (fun v ↦ K x v • F v) v) =ᶠ[𝓝 x₀]
-      fun x ↦ ∫ v in Ioi x, K x v • F v := by
+  have heq : (fun x ↦ ∫ v in Ioi c, (Ioi x).indicator (fun v ↦ K x v • F v) v ∂μ) =ᶠ[𝓝 x₀]
+      fun x ↦ ∫ v in Ioi x, K x v • F v ∂μ := by
     filter_upwards [Ioi_mem_nhds hcx] with x hx
     rw [setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, sup_eq_right.2 hx.le]
   refine ContinuousAt.congr ?_ heq
@@ -81,11 +114,8 @@ theorem continuousOn_integral_kernel_smul
     ((hFint c hac).norm.const_mul M) ?_
   · filter_upwards [Ioi_mem_nhds hcx] with x hx
     have hx' := hac.trans hx
-    have hKm : ContinuousOn (K x) (Ioi x) :=
-      hK.comp (continuous_const.prodMk continuous_id).continuousOn fun _ hv ↦ ⟨hx', le_of_lt hv⟩
-    exact ((aestronglyMeasurable_indicator_iff measurableSet_Ioi).2
-      ((hKm.aestronglyMeasurable measurableSet_Ioi).smul
-        (hF.mono_set (Ioi_subset_Ioi hx'.le)))).restrict
+    have hint := integrableOn_kernel_smul_of_continuousOn hK hKle hF hx' (hFint x hx')
+    exact (hint.integrable_indicator measurableSet_Ioi).aestronglyMeasurable.restrict
   · filter_upwards [Ioo_mem_nhds hcx (lt_add_one x₀)] with x hx
     refine ae_of_all _ fun v ↦ ?_
     by_cases hxv : x < v
@@ -94,7 +124,7 @@ theorem continuousOn_integral_kernel_smul
         (hM x ⟨hx.1.le, hx.2.le⟩)
     · rw [indicator_of_notMem hxv, norm_zero]
       exact mul_nonneg hM0 (norm_nonneg _)
-  · filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume x₀)] with v hv
+  · filter_upwards [ae_restrict_of_ae (Measure.ae_ne μ x₀)] with v hv
     rcases hv.lt_or_gt with hlt | hgt
     · refine (continuousAt_const (y := (0 : E))).congr ?_
       filter_upwards [Ioi_mem_nhds hlt] with x hx
@@ -112,6 +142,9 @@ theorem continuousOn_integral_kernel_smul
 end Continuity
 
 /-! ### Differentiation for kernels vanishing on the diagonal -/
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {a : ℝ} {K : ℝ → ℝ → 𝕜} {P Q : ℝ → ℝ} {F : ℝ → E}
 
 variable {K₁ : ℝ → ℝ → 𝕜} {P₁ : ℝ → ℝ}
 
@@ -220,10 +253,7 @@ private lemma integral_Ioc_integral_kernel_smul [CompleteSpace E]
           integral_Ioc_indicator_kernel_smul hK hKdiag hK₁ hKderiv hc hcy hv
     _ = _ := by
         have hint (x : ℝ) (hx : a < x) : IntegrableOn (fun v ↦ K x v • F v) (Ioi x) :=
-          integrableOn_kernel_smul ((hK.comp (continuous_const.prodMk continuous_id).continuousOn
-            fun _ hv ↦ ⟨hx, le_of_lt hv⟩).aestronglyMeasurable measurableSet_Ioi)
-            (fun v hv ↦ hKle x v hx (le_of_lt hv)) (hF.mono_set (Ioi_subset_Ioi hx.le))
-            (hFint x hx)
+          integrableOn_kernel_smul_of_continuousOn hK hKle hF hx (hFint x hx)
         rw [integral_sub (((hint y (hc.trans_le hcy)).integrable_indicator
             measurableSet_Ioi).integrableOn) (hint c hc),
           setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, sup_eq_right.2 hcy]

@@ -16,6 +16,9 @@ A function into a seminormed additive group with bounded image on a set has a un
 there, recorded with a constant in `ℝ≥0`, the form in which Lipschitz and Hölder estimates take
 their bounds (`Bornology.IsBounded.exists_nnreal_forall_norm_le`).
 
+For local domination on an open ray, `ContinuousOn.exists_bound_Icc_of_Ioi` bounds the norm of
+a continuous function on a compact interval starting strictly below a given interior point.
+
 Along the filter `cobounded E` of complements of bounded sets, an eventual property is one that
 holds beyond some radius, `R ≤ ‖x‖` (`Filter.hasBasis_cobounded_norm`). This file records two
 consequences for a real-valued function `g` on a seminormed additive group `E`.
@@ -39,8 +42,8 @@ theorem Bornology.IsBounded.exists_nnreal_forall_norm_le {X E : Type*} [Seminorm
   exact ⟨M.toNNReal, fun x hx =>
     (hM _ (Set.mem_image_of_mem f hx)).trans (Real.le_coe_toNNReal M)⟩
 
-/-- For a continuous function on an open ray, the lower endpoint of a compact interval can be
-chosen strictly below a given interior point, with any prescribed upper endpoint. -/
+/-- If `f` is continuous on `Ioi a`, then for each `x > a` and any upper endpoint `y` there
+are `a < c < x` and a constant `M` such that `‖f z‖ ≤ M` for all `z ∈ Icc c y`. -/
 theorem ContinuousOn.exists_bound_Icc_of_Ioi {α E : Type*} [LinearOrder α] [DenselyOrdered α]
     [TopologicalSpace α] [CompactIccSpace α] [SeminormedAddGroup E]
     {a x : α} {f : α → E} (hf : ContinuousOn f (Set.Ioi a)) (hx : a < x) (y : α) :

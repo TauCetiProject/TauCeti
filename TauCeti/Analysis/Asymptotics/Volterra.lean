@@ -254,25 +254,6 @@ private lemma mul_tail_le_of_le
 
 variable [NormedSpace 𝕜 E]
 
-/-- A separable bound for a scalar extends to its action on vectors. -/
-private lemma norm_kernel_smul_le {p q : ℝ} {z : 𝕜} (h : ‖z‖ ≤ p * q) (y : E) :
-    ‖z • y‖ ≤ p * (q * ‖y‖) := by
-  rw [norm_smul, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
-
-/-- For a continuous kernel and continuous factor the measurability hypotheses of
-`integrableOn_kernel_smul` hold automatically on each slice. -/
-private lemma integrableOn_kernel_smul_of_continuousOn
-    (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2})
-    (hKle : ∀ x v, a < x → x ≤ v → ‖K x v‖ ≤ P x * Q v) {F : ℝ → E}
-    (hF : ContinuousOn F (Ioi a)) {x : ℝ} (hx : a < x)
-    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) (Ioi x)) :
-    IntegrableOn (fun v ↦ K x v • F v) (Ioi x) :=
-  integrableOn_kernel_smul ((hK.comp (continuous_const.prodMk continuous_id).continuousOn
-    fun _ hv ↦ ⟨hx, le_of_lt hv⟩).aestronglyMeasurable measurableSet_Ioi)
-    (fun v hv ↦ hKle x v hx (le_of_lt hv))
-    ((hF.mono (Ioi_subset_Ioi hx.le)).aestronglyMeasurable measurableSet_Ioi) hFint
-
 /-- Suppose `K x`, `J`, `ψ` and `h` are almost everywhere strongly measurable on `(x, ∞)`,
 `‖K x v‖ ≤ P x * Q v` for `v > x`, and the tails `Φ x` and `Ψ x` converge. If `h` is `O(P)` on
 `[x, ∞)`, then the Volterra integrand `v ↦ K x v • (J v + ψ v • h v)` is integrable on `(x, ∞)`. -/
@@ -289,7 +270,7 @@ theorem integrableOn_volterra_of_isBigO
   have hB := (integrableOn_forcing_norm hΦ).add ((integrableOn_coeff_norm hΨ).const_mul C)
   refine Integrable.mono' (hB.const_mul ‖P x‖) (hKm.smul (hJm.add (hψm.smul hm))) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with v (hv : x < v)
-  refine (norm_kernel_smul_le (hKle v hv) _).trans ?_
+  refine (norm_smul_le_of_norm_le_mul (hKle v hv) _).trans ?_
   rw [← mul_assoc, ← kernel_weight_eq (hKle v hv), Pi.add_apply]
   calc _ ≤ ‖P x‖ * ‖Q v‖ * (‖J v‖ + ‖ψ v‖ * (C * ‖P v‖)) := by
         gcongr
@@ -403,7 +384,7 @@ private lemma norm_integral_kernel_smul_le
   rw [← integral_const_mul]
   refine norm_integral_le_of_norm_le (hFint.const_mul (P x)) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with v hv
-  exact norm_kernel_smul_le (hKle x v hx (le_of_lt hv)) _
+  exact norm_smul_le_of_norm_le_mul (hKle x v hx (le_of_lt hv)) _
 
 /-! ### Existence by Picard iteration -/
 
@@ -527,7 +508,8 @@ private lemma hasSum_integral_picardTerm (H : PicardData a K J ψ P Q) {x : ℝ}
   have hTle : ∀ k, ∀ v, x ≤ v → ‖T k v‖ ≤ Φx * (Ψx ^ k / k !) * P v := fun k _ hv ↦
     norm_picardTerm_le_of_le H k hx hv
   have hFk : ∀ k, IntegrableOn (fun v ↦ K x v • ψ v • T k v) (Ioi x) := fun k ↦
-    integrableOn_kernel_smul_of_continuousOn H.hK H.hKle (H.hψ.smul (hspec k).1) hx
+    integrableOn_kernel_smul_of_continuousOn H.hK H.hKle
+      ((H.hψ.smul (hspec k).1).aestronglyMeasurable measurableSet_Ioi) hx
       (integrableOn_weight_smul_picardTerm H k hx)
   have hsum : Summable fun k ↦ ∫ v in Ioi x, ‖K x v • ψ v • T k v‖ := by
     refine Summable.of_nonneg_of_le (fun k ↦ integral_nonneg fun _ ↦ norm_nonneg _)
@@ -535,7 +517,7 @@ private lemma hasSum_integral_picardTerm (H : PicardData a K J ψ P Q) {x : ℝ}
     refine (setIntegral_mono_on (hFk k).norm
       ((H.hΨ x hx).const_mul (P x * Φx * (Ψx ^ k / k !))) measurableSet_Ioi
       fun v (hv : x < v) ↦ ?_).trans_eq (by rw [integral_const_mul]; ring)
-    refine (norm_kernel_smul_le (H.hKle x v hx hv.le) _).trans ?_
+    refine (norm_smul_le_of_norm_le_mul (H.hKle x v hx hv.le) _).trans ?_
     rw [norm_smul]
     have := H.hP0 x hx
     have := H.hQ0 v (hx.trans hv)
@@ -584,9 +566,11 @@ private lemma tsum_picardTerm_eq (H : PicardData a K J ψ P Q) {x : ℝ} (hx : a
           (mul_tail_le_of_le H.hP0 H.hQ0 H.hΦ H.hΨ (Real.exp_monotone.monotoneOn _)
             (fun _ _ ↦ (Real.exp_pos _).le) hx hv.le)
   have hKJ : IntegrableOn (fun v ↦ K x v • J v) (Ioi x) :=
-    integrableOn_kernel_smul_of_continuousOn H.hK H.hKle H.hJ hx (H.hΦ x hx)
+    integrableOn_kernel_smul_of_continuousOn H.hK H.hKle
+      (H.hJ.aestronglyMeasurable measurableSet_Ioi) hx (H.hΦ x hx)
   have hKψh : IntegrableOn (fun v ↦ K x v • ψ v • h v) (Ioi x) :=
-    integrableOn_kernel_smul_of_continuousOn H.hK H.hKle (H.hψ.smul hcont) hx hψh
+    integrableOn_kernel_smul_of_continuousOn H.hK H.hKle
+      ((H.hψ.smul hcont).aestronglyMeasurable measurableSet_Ioi) hx hψh
   simp only [smul_add]
   have htail := hasSum_integral_picardTerm H hx
   rw [integral_add hKJ hKψh, tsum_eq_zero_add' (f := fun k ↦ picardTerm K J ψ k x) htail.summable,
@@ -662,7 +646,7 @@ private lemma norm_volterra_solution_le_of_nonneg {x : ℝ} (hQ0 : ∀ v ∈ Ioi
           refine norm_integral_le_of_norm_le ((hJy.add hgb).const_mul (P y)) ?_
           filter_upwards [ae_restrict_mem measurableSet_Ioi] with v (hv : y < v)
           have hQv := hQ0 v (hy.trans_lt hv)
-          refine (norm_kernel_smul_le (hKle y v hy hv.le) _).trans ?_
+          refine (norm_smul_le_of_norm_le_mul (hKle y v hy hv.le) _).trans ?_
           gcongr P y * ?_
           · exact hP0 y hy
           calc Q v * ‖J v + ψ v • h v‖ ≤ Q v * (‖J v‖ + ‖ψ v‖ * b v) := by
@@ -801,7 +785,7 @@ theorem volterra_solution_unique (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧
   have hint {h : ℝ → E} (hc : ContinuousOn h (Ioi a)) (hO : h =O[atTop] P) (x : ℝ) (hx : a < x) :
       IntegrableOn (fun v ↦ K x v • (J v + ψ v • h v)) (Ioi x) :=
     integrableOn_kernel_smul_of_continuousOn hK (norm_kernel_le_norm_mul_norm hKle)
-      (hJ.add (hψ.smul hc)) hx (hw hc hO hx)
+      ((hJ.add (hψ.smul hc)).aestronglyMeasurable measurableSet_Ioi) hx (hw hc hO hx)
   have hray {h : ℝ → E} (hc : ContinuousOn h (Ioi a)) (hO : h =O[atTop] P)
       (h_eq : ∀ x ∈ Ioi a, h x = ∫ v in Ioi x, K x v • (J v + ψ v • h v)) (x : ℝ) (hx : a < x) :
       h =O[𝓟 (Ici x)] P :=
