@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.GodsilMcKay
+public import TauCeti.Combinatorics.SimpleGraph.GodsilMcKay.Basic
 
 /-!
 # A Godsil–McKay switching of the tree `T(2, 2, 2)`
