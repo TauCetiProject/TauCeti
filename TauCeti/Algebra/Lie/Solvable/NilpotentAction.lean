@@ -67,26 +67,25 @@ private theorem kills_weightSpace [IsAlgClosed k] [Nontrivial V] :
   exact congrArg Subtype.val h
 
 private theorem isNilpotent_commutator_of_isAlgClosed [IsAlgClosed k]
-    (V : Type w) [AddCommGroup V] [Module k V] [LieRingModule L V] [LieModule k L V]
-    [FiniteDimensional k V] {x : L}
+    {x : L}
     (hx : x ∈ ⁅(⊤ : LieIdeal k L), I⁆) : _root_.IsNilpotent (toEnd k L V x) := by
-  cases subsingleton_or_nontrivial V with
-  | inl h => exact ⟨1, Subsingleton.elim _ _⟩
-  | inr h =>
-    obtain ⟨W, _hn, hw⟩ := kills_weightSpace I V
-    obtain ⟨n, he⟩ := isNilpotent_commutator_of_isAlgClosed (V ⧸ W) hx
-    refine ⟨n + 1, ?_⟩
-    ext v
-    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
-    apply hw x hx
-    rw [← LieSubmodule.Quotient.mk_eq_zero]
-    rw [← LieModule.toEnd_pow_apply_map (LieSubmodule.Quotient.mk' W) n x v, he,
-      LinearMap.zero_apply]
-termination_by finrank k V
-decreasing_by
-  have hd : finrank k (V ⧸ W) + finrank k W = finrank k V :=
-    W.toSubmodule.finrank_quotient_add_finrank
-  exact hd ▸ Nat.lt_add_of_pos_right (finrank_pos (R := k) (M := W))
+  induction hd : finrank k V using Nat.strong_induction_on generalizing V with
+  | _ d ih =>
+    cases subsingleton_or_nontrivial V with
+    | inl h => exact ⟨1, Subsingleton.elim _ _⟩
+    | inr h =>
+      obtain ⟨W, _hn, hw⟩ := kills_weightSpace I V
+      have hlt : finrank k (V ⧸ W) < d := by
+        rw [← hd, ← W.toSubmodule.finrank_quotient_add_finrank]
+        exact Nat.lt_add_of_pos_right (finrank_pos (R := k) (M := W))
+      obtain ⟨n, he⟩ := ih _ hlt (V ⧸ W) rfl
+      refine ⟨n + 1, ?_⟩
+      ext v
+      rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
+      apply hw x hx
+      rw [← LieSubmodule.Quotient.mk_eq_zero]
+      rw [← LieModule.toEnd_pow_apply_map (LieSubmodule.Quotient.mk' W) n x v, he,
+        LinearMap.zero_apply]
 
 /-- The bracket of a Lie algebra with a solvable ideal acts nilpotently
 in every finite-dimensional representation over a field of characteristic zero. -/

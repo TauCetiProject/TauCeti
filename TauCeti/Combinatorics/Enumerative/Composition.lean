@@ -446,7 +446,7 @@ theorem ofFinsupp_sum_single (c : Composition n) {φ : Fin c.length → σ} (hφ
   classical
   set t : σ →₀ ℕ := ∑ i, Finsupp.single (φ i) (c.blocksFun i)
   have ht : ∀ i, t (φ i) = c.blocksFun i := fun i => by
-    simp [t, Finsupp.finsetSum_apply, Finsupp.single_apply, hφ.injective.eq_iff]
+    simp [t, sum_apply, Finsupp.single_apply, hφ.injective.eq_iff]
   have hsupp : t.support = Finset.univ.image φ := c.support_sum_single_blocksFun hφ.injective
   have hcard : t.support.card = c.length := by
     rw [hsupp, Finset.card_image_of_injective _ hφ.injective, Finset.card_univ, Fintype.card_fin]

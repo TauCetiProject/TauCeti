@@ -70,7 +70,7 @@ private theorem IsSpanningForest.exists_cycle_chord (hF : Γ.IsSpanningForest O 
   have hnot : (⟨f.val, f.property.1⟩ : O) ∉ Set.range (Set.inclusion hF.subset) := by
     rintro ⟨g, hg⟩
     exact f.property.2 (congrArg Subtype.val hg ▸ g.property)
-  simp only [cycleChordCoordinates_apply, c, Finsupp.sub_apply,
+  simp only [cycleChordCoordinates_apply, c, sub_apply,
     Finsupp.mapDomain_of_notMem_range b _ hnot, sub_zero, Finsupp.single_apply]
   congr 1
   simp only [Subtype.ext_iff]

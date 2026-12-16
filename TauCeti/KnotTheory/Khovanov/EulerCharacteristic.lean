@@ -248,7 +248,7 @@ theorem exists_coeff_khovanovEulerChar_ne_zero :
     ∃ j : ℤ, j % 2 = (D.componentCount : ℤ) % 2 ∧ (D.khovanovEulerChar hD R).coeff j ≠ 0 := by
   have ⟨j, hj⟩ := Finsupp.ne_iff.mp
     (AddMonoidAlgebra.coeff_eq_zero.not.mpr (D.khovanovEulerChar_ne_zero hD R))
-  simp only [Finsupp.zero_apply] at hj
+  simp only [zero_apply] at hj
   exact ⟨j, by_contra fun hmod ↦ hj (D.coeff_khovanovEulerChar_eq_zero_of_mod_two_ne hD R hmod), hj⟩
 
 end Ring

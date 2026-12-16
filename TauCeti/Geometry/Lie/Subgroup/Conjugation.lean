@@ -121,7 +121,8 @@ noncomputable def linearLieSubalgebraAd (hg : g ∈ Subgroup.normalizer (H : Set
 /-- The normalizer action in the ambient algebra is conjugation by the unit. -/
 @[simp] theorem linearLieSubalgebraAd_apply (hg : g ∈ Subgroup.normalizer (H : Set Aˣ))
     (z : H.linearLieSubalgebra) : (linearLieSubalgebraAd hg z).val = g.val * z.val * ↑(g⁻¹) := by
-  simp [linearLieSubalgebraAd, ConjAct.units_smul_def]
+  simp only [linearLieSubalgebraAd, LieEquiv.ofSubalgebras_apply, AlgEquiv.toLieEquiv_apply,
+    MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
 
 /-- Invariance of a closed subspace under a subgroup extends to its closure. -/
 theorem conj_mem_of_mem_topologicalClosure
@@ -179,10 +180,10 @@ theorem conj_expUnit_sub_mem_of_commutator_mem
       conj_expUnit_mem_of_conj_mem hV hx hy u
   have he : f t = f 0 := is_const_of_deriv_eq_zero (fun u ↦ (hd u).differentiableAt)
     (fun u ↦ (hd u).deriv) t 0
-  apply (Submodule.Quotient.mk_eq_zero V).mp
-  rw [← V.mkQ_apply, ← V.mkQL_apply, map_sub, sub_eq_zero]
   rw [TauCeti.expUnit_conj_eq]
-  simpa only [f, zero_smul, neg_zero, exp_zero, one_mul, mul_one] using he
+  apply (Submodule.Quotient.eq V).mp
+  simp only [f, zero_smul, neg_zero, exp_zero, one_mul, mul_one] at he
+  exact he
 
 /-- For closed `H`, the Lie algebra of the conjugation kernel consists of elements
 of the Lie algebra of `H` whose commutators with `V` belong to `W`. -/
