@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Descent
 public import TauCeti.Geometry.Symplectic.Lagrangian.Fibration
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.Submersion.Split
@@ -175,11 +176,8 @@ theorem isLocalDiffeomorph_prodMk_proj_of_actionAngle
       (isRegularPoint_iff.2 hda.2).mdifferentiableAt (congrArg Prod.fst hv) (congrArg Prod.snd hv)
   · -- `M` has dimension `2 dim B`, and `dim B = |ι|` since `da` is invertible.
     have hF := (LinearEquiv.ofBijective _ hda).finrank_eq
-    -- The tangent spaces of `B` and `ℝ^ι` are their model spaces.
-    change Module.finrank ℝ F = Module.finrank ℝ (ι → ℝ) at hF
-    have hE := h.two_mul_finrank
-    rw [Module.finrank_prod]
-    omega
+    rw [finrank_tangentSpace, finrank_tangentSpace] at hF
+    rw [Module.finrank_prod, ← h.two_mul_finrank, two_mul, hF]
 
 variable (hL : hσ.IsLagrangianFibration J π)
 

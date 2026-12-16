@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltoni
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 import Mathlib.Algebra.Group.Subgroup.Finsupp
 import TauCeti.Geometry.Manifold.Flow.Related
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.CoordinateCover
@@ -546,8 +545,8 @@ theorem exists_eq_mulVec_add_of_actionAngle [PreconnectedSpace B] :
   have ha := h.isSubmersion.contMDiff_of_actionAngle p hΦa h.surjective hΦ.contMDiff
   have ha' := h.isSubmersion.contMDiff_of_actionAngle p hΦ'a h.surjective hΦ'.contMDiff
   have hda (b : B) := h.bijective_mfderiv_of_actionAngle p hΦ hΦa b (h.surjective b)
-  have : FiniteDimensional ℝ F :=
-    (LinearEquiv.ofBijective _ (hda b₁)).symm.finiteDimensional
+  obtain ⟨y, _⟩ := h.surjective b₁
+  have := ((h.isSubmersion.isSubmersionAt y).finiteDimensional_of_actionAngle p (hΦ y)).2
   have : BoundarylessManifold J B :=
     h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   choose N hN using fun b ↦

@@ -113,7 +113,7 @@ theorem _root_.Manifold.IsSubmersion.contMDiffAt_of_actionAngle (b : B) (hb : b 
   obtain ⟨y, rfl⟩ := hb
   refine ((hπ.isSubmersionAt y).contMDiffAt_comp_iff le_rfl).1 ?_
   rw [← torusActions_comp_eq_of_actionAngle p hΦa]
-  exact ((contMDiff_torusActions (ι := ι) p).of_le (show (n : ℕ∞ω) ≤ ∞ by simp)).comp hΦm y
+  exact ((contMDiff_torusActions (ι := ι) p).of_le (m := n) ENat.LEInfty.out).comp hΦm y
 
 include hsurj in
 /-- If the actions of a `C^n` map factor through a surjective `C^n` submersion with boundaryless

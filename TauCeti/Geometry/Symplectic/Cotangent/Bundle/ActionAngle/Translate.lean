@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Descent
 
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 
@@ -416,14 +417,14 @@ theorem isLocalDiffeomorph_translateAngles
     exact (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       (M := ι → AddCircle p)).isNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph hΦ
   intro y
-  -- `N` has the dimension of `T*Tⁿ`, since `Φ` is a local diffeomorphism.
-  have e := (hΦ y).mfderivToContinuousLinearEquiv (by simp)
-  have : FiniteDimensional ℝ F := e.symm.toLinearEquiv.finiteDimensional
+  -- Use the dimension lemma for the identity projection, since the gauge lives on `N`.
+  have hid := Manifold.IsSubmersion.id (I := J) (n := ∞) (M := N)
+  have := ((hid.isSubmersionAt y).finiteDimensional_of_actionAngle p (hΦ y)).1
   have hy := ((hΦ y).isInteriorPoint_iff (by simp)).2 BoundarylessManifold.isInteriorPoint
   exact isLocalDiffeomorphAt_of_injective_mfderiv hT.contMDiffOn isOpen_univ (Set.mem_univ y)
     hy (by simp)
     (SmoothTwoForm.injective_mfderiv_of_isNondegenerate_mpullback hT hnd y)
-    e.toLinearEquiv.finrank_eq
+    ((hΦ y).finrank_eq (by simp))
 
 end Map
 
