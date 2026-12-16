@@ -230,16 +230,16 @@ equation of a reflection `s` to the equation of `g * s * g⁻¹`. -/
 theorem smul_mem_reflectionDenominators {g : (σ → K) ≃ᵃ[K] (σ → K)} (hg : g ∈ G)
     {p : MvPolynomial σ K} (hp : p ∈ reflectionDenominators G) :
     g • p ∈ reflectionDenominators G := by
-  suffices h : reflectionDenominators G ≤
-      (reflectionDenominators G).comap (MulSemiringAction.toRingHom _ _ g).toMonoidHom from h hp
-  refine reflectionDenominators_le_iff.2 fun ℓ v hv s hsG hs ↦ ?_
-  rw [Submonoid.mem_comap, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    MulSemiringAction.toRingHom_apply, affineEquiv_smul_def,
-    AffineMap.compMvPolynomial_toMvPolynomial]
-  refine AffineMap.toMvPolynomial_mem_reflectionDenominators _ (g.linear v) ?_
-    (G.mul_mem (G.mul_mem hg hsG) (G.inv_mem hg))
-    (g.mul_mul_inv_apply_of_apply_eq_sub_smul ℓ v hs)
-  simp [AffineEquiv.linear_symm, hv]
+  induction hp using Submonoid.closure_induction with
+  | mem _ hp =>
+    obtain ⟨ℓ, v, hv, ⟨s, hsG, hs⟩, rfl⟩ := hp
+    rw [affineEquiv_smul_def, AffineMap.compMvPolynomial_toMvPolynomial]
+    refine AffineMap.toMvPolynomial_mem_reflectionDenominators _ (g.linear v) ?_
+      (G.mul_mem (G.mul_mem hg hsG) (G.inv_mem hg))
+      (g.mul_mul_inv_apply_of_apply_eq_sub_smul ℓ v hs)
+    simp [AffineEquiv.linear_symm, hv]
+  | one => rw [smul_one]; exact one_mem _
+  | mul _ _ _ _ hp hq => rw [smul_mul']; exact mul_mem hp hq
 
 variable [NeZero (2 : K)]
 
