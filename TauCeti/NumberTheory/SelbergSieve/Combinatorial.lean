@@ -185,25 +185,27 @@ theorem brunCoeff_def (P : ℕ) (y β : ℝ) (ε : ZMod 2) (d : ℕ) :
 variable {P d : ℕ} {y β : ℝ} {ε : ZMod 2}
 
 /-- On a divisor of `P` satisfying the prefix conditions, Brun's coefficient is `μ(d)`. -/
+@[simp]
 theorem brunCoeff_eq_moebius (hd : d ∈ P.divisors)
     (h : IsBrunAdmissible y β ε d.primeFactors) : brunCoeff P y β ε d = μ d := by
   classical
   rw [brunCoeff_def, ite_eq_left ⟨hd, h⟩]
 
 /-- Brun's coefficient vanishes off the positive divisors of `P`; in particular at `d = 0`. -/
+@[simp]
 theorem brunCoeff_eq_zero_of_notMem_divisors (hd : d ∉ P.divisors) :
     brunCoeff P y β ε d = 0 := by
   classical
   rw [brunCoeff_def, ite_eq_right fun h ↦ hd h.1]
 
 /-- Brun's coefficient vanishes when the prefix conditions fail. -/
+@[simp]
 theorem brunCoeff_eq_zero_of_not_isBrunAdmissible
     (h : ¬IsBrunAdmissible y β ε d.primeFactors) : brunCoeff P y β ε d = 0 := by
   classical
   rw [brunCoeff_def, ite_eq_right fun h' ↦ h h'.2]
 
 /-- Brun's coefficients are `1` at `1`. -/
-@[simp]
 theorem brunCoeff_apply_one (hP : P ≠ 0) : brunCoeff P y β ε 1 = 1 := by
   rw [brunCoeff_eq_moebius (Nat.one_mem_divisors.2 hP) (by simp), moebius_apply_one, Int.cast_one]
 
