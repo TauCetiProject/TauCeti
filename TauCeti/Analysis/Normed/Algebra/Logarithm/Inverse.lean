@@ -34,7 +34,7 @@ the inverse of a unit near one to the negative of its logarithm.
 * `NormedSpace.exists_mem_nhds_injOn_exp_and_commute_of_commute_exp` gives a local converse to
   `Commute.exp_left`. An element near zero has the same centralizer as its exponential.
 * `NormedSpace.image_exp_mem_nhds_one` sends neighborhoods of zero to neighborhoods of one.
-  The two preimage lemmas transport these neighborhoods along a representation into the units.
+  The inducing map lemma gives a smaller neighborhood in the representation space.
 * `NormedSpace.exp_log_of_norm_sub_one_lt_one`: `exp (log x) = x` on `‖x - 1‖ < 1` in a complete
   real normed algebra.
 * `NormedSpace.log_exp_of_norm_lt_log_two`: `log (exp x) = x` on `‖x‖ < Real.log 2` in a complete
@@ -220,15 +220,6 @@ theorem _root_.Topology.IsInducing.exists_mem_nhds_preimage_image_exp_subset
   obtain ⟨W, hw, hs⟩ := mem_comap.mp hV
   have ht := tendsto_exp_nhds_zero_nhds_one ℚ (A := A)
   exact ⟨exp ⁻¹' W, ht hw, (Set.preimage_mono (Set.image_preimage_subset exp W)).trans hs⟩
-
-/-- For each neighborhood `U` of zero, the images of all elements sufficiently
-near one have a logarithm in `U`. -/
-theorem _root_.ContinuousAt.preimage_image_exp_mem_nhds (hρ : ContinuousAt ρ 1)
-    {U : Set A} (hu : U ∈ 𝓝 0) :
-    (fun g ↦ (ρ g : A)) ⁻¹' (exp '' U) ∈ 𝓝 1 := by
-  have ht := Units.continuous_val.continuousAt.tendsto.comp hρ.tendsto
-  rw [map_one, Units.val_one] at ht
-  exact ht (image_exp_mem_nhds_one hu)
 
 end Neighborhoods
 
