@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Discriminant.MonomialRelations
+public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.JacobianMinor
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.NumberTheory.Height.Arakelov.BombieriVaaler
@@ -36,10 +38,16 @@ at `κ`, all of whose coefficients have absolute value at most `√M · C ^ d`
 independent over `ℤ` stay independent over `ℂ`, and the complex span of `L` is the space of complex
 polynomials of total degree at most `d` vanishing at every conjugate of `κ`
 (`TauCeti.NumberField.span_intPoints_monomialRelations_eq_ker`), of dimension `ℓ`. So when
-`ℓ + 1 ≥ n` the relations kept span a subspace of codimension `n - 1` in it. A codimension
-smaller than `n` is what makes a common Jacobian minor of some `r` of these equations nonzero at
-every conjugate of `κ`
-(`TauCeti.NumberField.exists_aeval_jacobian_comp_ne_zero_of_rank_quotient_lt`).
+`ℓ + 1 ≥ n` the relations kept span a subspace of codimension `n - 1` in it. Suppose the
+conjugate points of `κ` are well poised in degree `d`. Then this whole space of complex
+relations maps onto the joint gradients at all conjugate points; the relations kept need not,
+but since their span has codimension smaller than `n`, some `r` of them have a common Jacobian
+minor nonzero at every conjugate of `κ`
+(`TauCeti.NumberField.exists_aeval_jacobian_comp_ne_zero_of_wellPoised`). This gives `r` integer
+equations of total degree at most `d` with coefficients at most `√M · C ^ d`, vanishing at `κ`
+and with Jacobian determinant nonzero at `κ`
+(`TauCeti.NumberField.exists_aeval_eq_zero_aeval_jacobian_ne_zero_abs_coeff_le`): the equations
+of Couveignes' small model of `K`.
 
 Couveignes measures the relations with the Euclidean norm of their coefficients and obtains the
 coefficient bound `ℓ ^ (ℓ / (2n)) · √M · C ^ d`; the sup-norm form of Minkowski's second theorem
@@ -57,11 +65,14 @@ coefficients at most `2 · 5 ^ (3 / 2)`; `X ^ 2 - 5` is such a relation.
 * `TauCeti.NumberField.exists_linearIndependent_aeval_eq_zero_abs_coeff_le`: `ℓ + 1 - n`
   linearly independent integer polynomials of total degree at most `d` vanishing at `κ`, with
   coefficients at most `√M · C ^ d` in absolute value.
+* `TauCeti.NumberField.exists_aeval_eq_zero_aeval_jacobian_ne_zero_abs_coeff_le`: when the
+  conjugate points of `κ` are well poised in degree `d`, `r` such integer polynomials, with
+  Jacobian determinant nonzero at `κ`.
 
 ## References
 
 * J.-M. Couveignes, *Enumerating number fields*, Ann. of Math. 192 (2020), 487–497, §3,
-  p. 494.
+  pp. 494–495.
 * E. Bombieri and J. Vaaler, *On Siegel's lemma*, Invent. Math. **73** (1983), 11–32.
 -/
 
@@ -161,5 +172,30 @@ theorem exists_linearIndependent_aeval_eq_zero_abs_coeff_le (hC : 1 ≤ C)
     · rw [coeff_eq_zero_of_mem_restrictTotalDegree (P _).property (not_le.1 hs), Int.cast_zero,
         abs_zero]
       exact hB
+
+/-- **Short equations with a nonzero Jacobian** (Couveignes). Let `κ` be a tuple of algebraic
+integers of house at most `C ≥ 1`, indexed by a finite type `σ`, whose conjugate points
+`(τ (κ j))_j`, `τ : K →+* ℂ`, are well poised in degree `d`: values and first partial derivatives at
+them can be prescribed by complex polynomials of total degree at most `d`. Then there are `|σ|`
+integer polynomials `E j` in the variables `σ`, of total degree at most `d` and with all
+coefficients at most `√M * C ^ d` in absolute value, where `M = (d + |σ| choose |σ|)`, which vanish
+at `κ` and whose Jacobian determinant `det (∂(E i)/∂X_j)` is nonzero at `κ`. Its image under every
+embedding `K →+* ℂ` is then nonzero too. -/
+theorem exists_aeval_eq_zero_aeval_jacobian_ne_zero_abs_coeff_le (hC : 1 ≤ C)
+    (hκ : ∀ j, house (κ j : K) ≤ C) (h : WellPoised (fun (τ : K →+* ℂ) j ↦ τ (κ j : K)) d) :
+    ∃ E : σ → MvPolynomial σ ℤ,
+      (∀ i, (E i).totalDegree ≤ d) ∧ (∀ i, aeval (fun j ↦ (κ j : K)) (E i) = 0) ∧
+      (∀ i s, |((E i).coeff s : ℝ)| ≤
+        √((d + Fintype.card σ).choose (Fintype.card σ)) * C ^ d) ∧
+      aeval (fun j ↦ (κ j : K)) (jacobian E) ≠ 0 := by
+  -- Keep `ℓ + 1 - n` short relations, where `ℓ = M - n`; they span a subspace of codimension
+  -- `min ℓ (n - 1) < n` in the space of all relations.
+  obtain ⟨F, hFli, hFdeg, hFzero, hFcoeff⟩ := exists_linearIndependent_aeval_eq_zero_abs_coeff_le
+    hC hκ (map_aeval_restrictTotalDegree_eq_top_of_wellPoised h)
+  obtain ⟨e, he⟩ := exists_aeval_jacobian_comp_ne_zero_of_wellPoised h hFli hFdeg hFzero (by
+    have : 0 < finrank ℚ K := finrank_pos
+    simp only [Fintype.card_fin]
+    omega)
+  exact ⟨F ∘ e, fun i ↦ hFdeg _, fun i ↦ hFzero _, fun i ↦ hFcoeff _, he⟩
 
 end TauCeti.NumberField

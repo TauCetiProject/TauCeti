@@ -25,7 +25,8 @@ element, for arbitrary algebra elements.
 ## Main results
 
 * `IsDGLeftModule.gradedOppositeRight`: a DG left module is a DG right module over the
-  Koszul-signed graded opposite.
+  Koszul-signed graded opposite; `IsDGLeftModule.gradedOppositeRight_gradedRing` states it for the
+  decomposition of the graded opposite carried by its graded-algebra structure.
 
 ## References
 
@@ -68,5 +69,19 @@ theorem gradedOppositeRight
     (leftToRight_gradedSMul G H) inferInstance dM hM.isHomogeneous hM.sq_zero
     ((GradedOpposite.leftToRight_leibniz_iff G H hA.map_mem
       (fun hx ↦ hM.isHomogeneous.map_mem hx)).2 hM.leibniz)
+
+/-- `TauCeti.IsDGLeftModule.gradedOppositeRight`, with the graded action of the graded opposite
+stated for its graded-algebra decomposition, as in
+`TauCeti.GradedOpposite.leftToRight_gradedSMul_gradedRing`. This is the form used by Hom complexes
+and twisted complexes over the graded opposite. -/
+theorem gradedOppositeRight_gradedRing
+    {G : InternalGrading R A ℤ} [GradedAlgebra G.piece] {H : InternalGrading R M ℤ}
+    [SetLike.GradedSMul G.piece H.piece] {d : A →ₗ[R] A} {hA : IsDGAlgebra G.piece d}
+    {dM : M →ₗ[R] M} (hM : IsDGLeftModule hA H.piece dM) :
+    letI := leftToRightModule G H
+    haveI := leftToRight_isScalarTower G H
+    haveI := leftToRight_gradedSMul_gradedRing G H
+    IsDGRightModule hA.gradedOpposite H.piece dM :=
+  hM.gradedOppositeRight
 
 end TauCeti.IsDGLeftModule
