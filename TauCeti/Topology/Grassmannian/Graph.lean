@@ -327,6 +327,17 @@ results about `graph` and `graphChart` transfer to the ordered charts through `r
 theorem orderedGraph_def (e : Fin (r + q) ≃ Fin N) (A : Matrix (Fin r) (Fin q) 𝕜) :
     orderedGraph e A = reindex e.symm (graph A) := (rfl)
 
+/-- Membership in the plane of `A` in the ordering `e` is the equation relating the coordinate
+blocks `v (e (Fin.castAdd q i))` and `v (e (Fin.natAdd r j))`, as in `mem_graph_iff`. -/
+@[simp]
+theorem mem_orderedGraph_iff (e : Fin (r + q) ≃ Fin N) (A : Matrix (Fin r) (Fin q) 𝕜)
+    (v : Fin N → 𝕜) :
+    v ∈ (orderedGraph e A).val ↔
+      (fun j ↦ v (e (Fin.natAdd r j))) = (fun i ↦ v (e (Fin.castAdd q i))) ᵥ* A := by
+  rw [orderedGraph_def, coe_reindex, Submodule.mem_map_equiv, LinearEquiv.funCongrLeft_symm,
+    Equiv.symm_symm, mem_graph_iff]
+  simp only [LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+
 /-- Coordinates in a fixed ordering determine their plane uniquely. -/
 theorem orderedGraph_injective (e : Fin (r + q) ≃ Fin N) :
     Function.Injective (orderedGraph (𝕜 := 𝕜) e) :=

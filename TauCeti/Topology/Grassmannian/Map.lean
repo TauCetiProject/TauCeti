@@ -141,6 +141,7 @@ theorem reindex_symm [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N) :
     (reindex (𝕜 := 𝕜) (r := r) e).symm = reindex e.symm := (rfl)
 
 /-- Reindexing the span of a frame spans the frame whose vectors are reindexed. -/
+@[simp]
 theorem reindex_frameSpan [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N)
     (f : finiteFullRankFrame 𝕜 r N) :
     reindex e (frameSpan f) = frameSpan (finiteFullRankFrame.map
