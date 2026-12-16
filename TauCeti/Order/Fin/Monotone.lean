@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Order.Fin.InsertNth
@@ -18,27 +17,27 @@ This file studies the monotone maps `f : Fin (m + 1) → P` with `f 0 = a` and
 
 ## Main definitions
 
-* `Fin.monotoneSnocEquiv`: a monotone map `Fin (m + 2) → P` from `a` to `b` is the same as an
+* `TauCeti.monotoneInitEquiv`: a monotone map `Fin (m + 2) → P` from `a` to `b` is the same as an
   element `x ∈ [a, b]` and a monotone map `Fin (m + 1) → P` from `a` to `x`, by `Fin.snoc` and
   `Fin.init`.
-* `Fin.monotoneIccEquiv`: a monotone map `Fin (m + 1) → P` from `a` to `b` takes its values in
+* `TauCeti.monotoneIccEquiv`: a monotone map `Fin (m + 1) → P` from `a` to `b` takes its values in
   `[a, b]`, so it is the same as a monotone map into `[a, b]` with the same endpoints.
 
 ## Main results
 
-* `Fin.instFiniteMonotoneEndpoints`: in a locally finite order there are finitely many monotone
+* `TauCeti.instFiniteMonotoneEndpoints`: in a locally finite order there are finitely many monotone
   maps `Fin (m + 1) → P` from `a` to `b`.
 -/
 
 public section
 
-namespace Fin
+namespace TauCeti
 
 variable {P : Type*} [Preorder P]
 
 /-- Appending the top element `b` to a monotone map `Fin (m + 1) → P` from `a` to some
 `x ∈ [a, b]` gives the monotone maps `Fin (m + 2) → P` from `a` to `b`. -/
-def monotoneSnocEquiv (m : ℕ) (a b : P) :
+def monotoneInitEquiv (m : ℕ) (a b : P) :
     {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b} ≃
       Σ x : Set.Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x} where
   toFun
@@ -59,21 +58,21 @@ def monotoneSnocEquiv (m : ℕ) (a b : P) :
       (Fin.init_snoc (α := fun _ ↦ P) _ _)
 
 @[simp]
-theorem monotoneSnocEquiv_apply_fst_coe (m : ℕ) (a b : P)
+theorem monotoneInitEquiv_apply_fst_coe (m : ℕ) (a b : P)
     (f : {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b}) :
-    ((monotoneSnocEquiv m a b f).fst : P) = f.val (Fin.last m).castSucc :=
+    ((monotoneInitEquiv m a b f).fst : P) = f.val (Fin.last m).castSucc :=
   (rfl)
 
 @[simp]
-theorem monotoneSnocEquiv_apply_snd_coe (m : ℕ) (a b : P)
+theorem monotoneInitEquiv_apply_snd_coe (m : ℕ) (a b : P)
     (f : {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b}) :
-    ((monotoneSnocEquiv m a b f).snd : Fin (m + 1) → P) = Fin.init f.val :=
+    ((monotoneInitEquiv m a b f).snd : Fin (m + 1) → P) = Fin.init f.val :=
   (rfl)
 
 @[simp]
-theorem monotoneSnocEquiv_symm_apply_coe (m : ℕ) (a b : P)
+theorem monotoneInitEquiv_symm_apply_coe (m : ℕ) (a b : P)
     (g : Σ x : Set.Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x}) :
-    ((monotoneSnocEquiv m a b).symm g : Fin (m + 1 + 1) → P) =
+    ((monotoneInitEquiv m a b).symm g : Fin (m + 1 + 1) → P) =
       Fin.snoc (α := fun _ ↦ P) g.snd.val b :=
   (rfl)
 
@@ -108,4 +107,4 @@ instance instFiniteMonotoneEndpoints [LocallyFiniteOrder P] {m : ℕ} {a b : P} 
     Finite {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
   Finite.of_equiv _ (monotoneIccEquiv m a b)
 
-end Fin
+end TauCeti
