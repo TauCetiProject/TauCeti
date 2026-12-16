@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
+import TauCeti.Analysis.Normed.Module.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.Field.GeomSum
 
@@ -13,14 +14,14 @@ import Mathlib.Algebra.Order.Field.GeomSum
 # Rademacher type from power growth on the unit ball
 
 A dimension bound `R₂(x) ≤ C n^γ` for unit-ball vectors implies type `s` whenever
-`1 < s` and `s γ < 1`. The type constant is independent of the number of vectors.
+`0 ≤ γ`, `1 < s` and `s γ < 1`. The type constant is independent of the number of vectors.
 No completeness assumption is needed.
 
 Decomposing a family of unit `ℓ^s` norm into dyadic norm bands bounds the size of
 band `k` by `2 ^ ((k + 1) s)`. Its Rademacher second moment is therefore at most
 `C 2 ^ (s γ) (2 ^ (s γ - 1)) ^ k`. The geometric series converges precisely when
 `s γ < 1`. This converts an improvement of the unit-ball growth exponent below one
-into nontrivial Rademacher type.
+into nontrivial Rademacher type when `0 ≤ γ`.
 
 ## References
 
@@ -188,15 +189,12 @@ private theorem powerGrowth_type (hγ : 0 ≤ γ) (hs : 1 < s) (hγs : s * γ < 
   intro n x
   let a := ‖WithLp.toLp (.ofReal s) x‖
   by_cases ha : a = 0
-  · have hx : x = 0 := by
-      ext i
-      exact norm_eq_zero.mp (le_antisymm
-        ((PiLp.norm_apply_le (WithLp.toLp (.ofReal s) x) i).trans_eq ha) (norm_nonneg _))
+  · have hx : x = 0 := (WithLp.toLp_eq_zero _).mp (norm_eq_zero.mp ha)
     simp [hx, rademacherSecondMoment_zero]
   have ha0 : 0 < a := lt_of_le_of_ne (norm_nonneg _) (Ne.symm ha)
   have ht := powerGrowth_unit_ball h hC hγ hs hγs (fun i ↦ a⁻¹ • x i) (by
-    rw [← Pi.smul_def, WithLp.toLp_smul, norm_smul,
-      Real.norm_of_nonneg (inv_nonneg.mpr ha0.le), inv_mul_cancel₀ ha])
+    rw [← Pi.smul_def, WithLp.toLp_smul]
+    exact norm_inv_norm_smul_le_one (WithLp.toLp (.ofReal s) x))
   rw [rademacherSecondMoment_smul,
     Real.norm_of_nonneg (inv_nonneg.mpr ha0.le)] at ht
   exact ((inv_mul_le_iff₀ ha0).mp ht).trans_eq (mul_comm a (T : ℝ))
@@ -207,7 +205,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   {C γ s : ℝ}
 
 /-- A power-growth bound for Rademacher sums of unit-ball vectors gives type `s` whenever
-`1 < s` and `s γ < 1`. The resulting constant is uniform over all finite families.
+`0 ≤ γ`, `1 < s` and `s γ < 1`. The resulting constant is uniform over all finite families.
 The space need not be complete or separated. -/
 theorem exists_hasType_of_power_growth (hγ : 0 ≤ γ) (hs : 1 < s) (hγs : s * γ < 1)
     (h : ∀ (n : ℕ) (x : Fin n → E), (∀ i, ‖x i‖ ≤ 1) →
@@ -215,19 +213,17 @@ theorem exists_hasType_of_power_growth (hγ : 0 ≤ γ) (hs : 1 < s) (hγs : s *
     ∃ T : ℝ≥0, HasType E (.ofReal s) T := by
   have hquot (n : ℕ) (z : Fin n → SeparationQuotient E) (hz : ∀ i, ‖z i‖ ≤ 1) :
       rademacherSecondMoment z ≤ C * (n : ℝ) ^ γ := by
-    choose x hx using fun i ↦ SeparationQuotient.surjective_mk (z i)
-    have heq : z = fun i ↦ SeparationQuotient.mk (x i) := funext fun i ↦ (hx i).symm
-    rw [heq, rademacherSecondMoment_comp_separationQuotient]
-    exact h n x (fun i ↦ by
-      rw [← SeparationQuotient.norm_mk, hx i]
-      exact hz i)
+    obtain ⟨x, rfl⟩ := SeparationQuotient.surjective_mk.comp_left z
+    simp only [Function.comp_def, SeparationQuotient.norm_mk] at hz ⊢
+    rw [rademacherSecondMoment_comp_separationQuotient]
+    exact h n x hz
   obtain ⟨T, hT⟩ := powerGrowth_type hγ hs hγs hquot
   refine ⟨T, hasType_iff.mpr fun n x ↦ ?_⟩
   have ht := hT.rademacherSecondMoment_le (fun i ↦ SeparationQuotient.mk (x i))
   rwa [rademacherSecondMoment_comp_separationQuotient,
     PiLp.norm_toLp_comp_separationQuotient] at ht
 
-/-- Unit-ball Rademacher sums growing with an exponent strictly below one force
+/-- Unit-ball Rademacher sums growing with an exponent `0 ≤ γ < 1` force
 Rademacher type strictly above one, with type exponent at most two. This includes
 zero-seminorm spaces and does not assume completeness. -/
 theorem exists_nontrivialType_of_power_growth (hγ : 0 ≤ γ) (hγ1 : γ < 1)
