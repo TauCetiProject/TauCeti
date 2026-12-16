@@ -138,27 +138,38 @@ instance isIrreducible_youngSeminormalRep : (youngSeminormalRep K μ).IsIrreduci
   exact ⟨groupAlgebraEquiv (permCoxeterSystem μ.card) inv_one.symm x, by
     rw [asAlgebraHom_youngSeminormalRep, AlgEquiv.symm_apply_apply]⟩
 
-/-- **Young's seminormal form is the Specht module.** Compose the specialization of the Hecke
-polytabloid submodule with its seminormal equivalence at `q = 1`. -/
-noncomputable def spechtEquivYoungSeminormal :
-    (spechtSubrepresentation (R := K) μ).toRepresentation.Equiv (youngSeminormalRep K μ) where
+omit [CharZero K] in
+/-- At parameter one, the polytabloid Specht module is the seminormal representation
+whenever the additive contents up to the diagram size do not vanish. -/
+noncomputable def spechtEquivSeminormalRep
+    (hn : ∀ d : ℕ, 0 < d → d ≤ μ.card → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0) :
+    (spechtSubrepresentation (R := K) μ).toRepresentation.Equiv
+      (groupRepresentationEquiv (permCoxeterSystem μ.card) inv_one.symm
+        (seminormalRep 1 μ (fun d hd hdn => hn d hd hdn.le))) where
   toLinearEquiv := (youngPolytabloidSubmoduleEquiv μ).symm.trans
-    (youngPolytabloidSeminormalEquiv (q := (1 : Kˣ))
-      (fun _ hd _ => additiveContent_one_sq_ne_zero K hd))
+    (youngPolytabloidSeminormalEquiv hn)
   isIntertwining' := by
     intro σ
     apply LinearMap.ext
     intro v
     dsimp
-    rw [youngSeminormalRep_apply, ← youngPolytabloidSeminormalEquiv_smul]
-    congr 1
-    apply (youngPolytabloidSubmoduleEquiv μ).injective
-    rw [LinearEquiv.apply_symm_apply]
-    apply Subtype.ext
-    simpa only [LinearEquiv.apply_symm_apply,
-      Subrepresentation.coe_toRepresentation_apply] using
-      (youngPolytabloidSubmoduleEquiv_Tw_smul μ σ
-        ((youngPolytabloidSubmoduleEquiv μ).symm v)).symm
+    rw [groupRepresentationEquiv_apply, ← youngPolytabloidSeminormalEquiv_smul,
+      youngPolytabloidSubmoduleEquiv_symm_apply]
+
+omit [CharZero K] in
+/-- The comparison applies the seminormal equivalence to the inverse polytabloid specialization. -/
+@[simp]
+theorem spechtEquivSeminormalRep_apply
+    (hn : ∀ d : ℕ, 0 < d → d ≤ μ.card → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0)
+    (v : (spechtSubrepresentation (R := K) μ).toSubmodule) :
+    spechtEquivSeminormalRep K μ hn v =
+      youngPolytabloidSeminormalEquiv hn ((youngPolytabloidSubmoduleEquiv μ).symm v) := (rfl)
+
+/-- **Young's seminormal form is the Specht module.** Specialize the comparison with the
+Hecke seminormal representation using nonvanishing of positive integers in characteristic zero. -/
+noncomputable def spechtEquivYoungSeminormal :
+    (spechtSubrepresentation (R := K) μ).toRepresentation.Equiv (youngSeminormalRep K μ) :=
+  spechtEquivSeminormalRep K μ (fun _ hd _ => additiveContent_one_sq_ne_zero K hd)
 
 /-- The Specht comparison evaluates the Hecke seminormal equivalence on the inverse
 specialization of a Specht vector. -/
@@ -178,9 +189,8 @@ noncomputable def spechtEquivSeminormalBlock {n : ℕ} (ν : n.Partition)
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0) :
     _root_.Representation.Equiv (spechtModule (R := K) ν).ρ
       (groupRepresentationEquiv (permCoxeterSystem n) inv_one.symm (seminormalBlockRep hn ν)) where
-  toLinearEquiv := (youngPolytabloidSubmoduleEquiv (YoungDiagram.ofPartition ν)).symm.trans
-    (youngPolytabloidSeminormalEquiv (q := (1 : Kˣ))
-      (fun d hd hdn => hn d hd (hdn.trans_eq (YoungDiagram.card_ofPartition ν))))
+  toLinearEquiv := (spechtEquivSeminormalRep K (YoungDiagram.ofPartition ν)
+    (fun d hd hdn => hn d hd (hdn.trans_eq (YoungDiagram.card_ofPartition ν)))).toLinearEquiv
   isIntertwining' σ := by
     -- The two actions use the same permutation after transporting the strand count.
     have hcast : ∀ {a b : ℕ} (h : a = b) (g : Equiv.Perm (Fin a)),
@@ -191,21 +201,13 @@ noncomputable def spechtEquivSeminormalBlock {n : ℕ} (ν : n.Partition)
       rfl
     apply LinearMap.ext
     intro v
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    simp only [LinearMap.comp_apply]
     rw [spechtModule_ρ_apply, groupRepresentationEquiv_apply,
       seminormalBlockRep_apply_eq_seminormalRep, hcast]
-    dsimp
-    rw [← youngPolytabloidSeminormalEquiv_smul
-      (fun d hd hdn => hn d hd (hdn.trans_eq (YoungDiagram.card_ofPartition ν)))]
-    congr 1
-    apply (youngPolytabloidSubmoduleEquiv (YoungDiagram.ofPartition ν)).injective
-    rw [LinearEquiv.apply_symm_apply]
-    apply Subtype.ext
-    simpa only [LinearEquiv.apply_symm_apply,
-      Subrepresentation.coe_toRepresentation_apply] using
-      (youngPolytabloidSubmoduleEquiv_Tw_smul (YoungDiagram.ofPartition ν)
-        ((finCongr (YoungDiagram.card_ofPartition ν).symm).permCongr σ)
-        ((youngPolytabloidSubmoduleEquiv (YoungDiagram.ofPartition ν)).symm v)).symm
+    simpa only [LinearMap.comp_apply, groupRepresentationEquiv_apply] using DFunLike.congr_fun
+      ((spechtEquivSeminormalRep K (YoungDiagram.ofPartition ν)
+        (fun d hd hdn => hn d hd (hdn.trans_eq (YoungDiagram.card_ofPartition ν)))).isIntertwining'
+        ((finCongr (YoungDiagram.card_ofPartition ν).symm).permCongr σ)) v
 
 omit [CharZero K] in
 /-- The partition-labelled comparison evaluates the Hecke seminormal equivalence on the
