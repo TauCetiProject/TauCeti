@@ -150,58 +150,24 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
     ← trivializationAt_scalarDensity_apply_one hβ, Trivialization.apply_mk_symm _ (hb β hβ)]
   simp
 
-/-! ### Restrictions of a preferred chart -/
-
-section ChartRestriction
-
-variable {α : M} (c : OpenPartialHomeomorph M E)
-  (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
-    (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
-  (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
-
-include hct
-
 /-- A chart whose source lies over the base set of the preferred frame of the dual-density bundle
 at `α` has its source in the chart source and in the base set of `W` at `α`. -/
-theorem source_subset_of_subset_baseSet :
+theorem source_subset_of_subset_baseSet {α : M} (c : OpenPartialHomeomorph M E)
+    (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
+      (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet) :
     c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
-  intro x hx
-  have h := hct hx
-  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt] at h
-  exact ⟨h.2, h.1⟩
+  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt, Set.inter_comm] at hct
+  exact hct
 
-include hcα
-
-/-- A restriction of the preferred chart at `α` has the inverse of the preferred chart. -/
-theorem symm_eq_extChartAt_symm {y : E} (hy : y ∈ c.target) :
-    c.symm y = (extChartAt I α).symm y := by
-  have hx := c.map_target hy
-  have hxs : c.symm y ∈ (extChartAt I α).source := by
-    rw [extChartAt_source]
-    exact (source_subset_of_subset_baseSet c hct hx).1
-  rw [← c.right_inv hy, c.left_inv hx, hcα _ hx, (extChartAt I α).left_inv hxs]
-
-/-- The target of a restriction of the preferred chart at `α` lies where the readings at `α` are
-defined. -/
-theorem target_subset_inter_preimage_baseSet :
-    c.target ⊆ (extChartAt I α).target ∩
-      (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
-  intro y hy
-  have hx := c.map_target hy
-  have h := source_subset_of_subset_baseSet c hct hx
-  refine ⟨?_, by rw [mem_preimage, ← symm_eq_extChartAt_symm c hct hcα hy]; exact h.2⟩
-  rw [← c.right_inv hy, hcα _ hx]
-  exact (extChartAt I α).map_source (by rw [extChartAt_source]; exact h.1)
-
-variable [MeasurableSpace E] [BorelSpace E] {u : (x : M) → W x} in
-/-- The reading at `α` of a locally integrable section is locally integrable on the target of a
-restriction of the preferred chart at `α`. -/
-theorem LocallyIntegrableSection.locallyIntegrableOn_target
-    (hu : LocallyIntegrableSection I G u) :
-    LocallyIntegrableOn (FirstJetBundle.localRep I G u α) c.target (Module.finBasis ℝ E).addHaar :=
-  (hu.locallyIntegrableOn α).mono_set (target_subset_inter_preimage_baseSet c hct hcα)
-
-end ChartRestriction
+/-- Restricting a preferred chart to the dual-density frame gives exactly the domain of the
+local representative of a section of `W`. The density frame imposes no further restriction
+within the chart. -/
+theorem baseSetChart_target_dualDensity [I.Boundaryless] (α : M) :
+    (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).target =
+      (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
+  rw [baseSetChart_target, hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
+  exact Set.ext fun _ ↦ ⟨fun h ↦ ⟨h.1, h.2.1⟩,
+    fun h ↦ ⟨h.1, h.2, extChartAt_symm_mem_chart_source h.1⟩⟩
 
 /-! ### Pairing with a continuous dual-density section -/
 
@@ -340,11 +306,15 @@ private theorem inChartAt_chartTestCLM (ψ : 𝓓(⟨c.target, c.open_target⟩,
       ψ y (FirstJetBundle.localRep I G u α y) := by
   by_cases hy : y ∈ c.target
   · have hx := c.map_target hy
-    have hyt := target_subset_inter_preimage_baseSet c hct hcα hy
-    rw [RoughDensity.inChartAt_pairing _ _ _ hyt.1 hyt.2, ← symm_eq_extChartAt_symm c hct hcα hy,
+    have hs := source_subset_of_subset_baseSet c hct
+    have hyt := target_subset_inter_preimage_baseSet c hs hcα hy
+    have he := symm_eq_extChartAt_symm c (by
+      rw [extChartAt_source]
+      exact hs.trans inter_subset_left) hcα hy
+    rw [RoughDensity.inChartAt_pairing _ _ _ hyt.1 hyt.2, ← he,
       Bundle.Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ hx, c.right_inv hy,
       Trivialization.symmL_apply _ (hct hx), Trivialization.apply_mk_symm _ (hct hx),
-      FirstJetBundle.localRep_apply, symm_eq_extChartAt_symm c hct hcα hy]
+      FirstJetBundle.localRep_apply, he]
   · rw [ψ.zero_on_compl hy, Pi.zero_apply, zero_apply]
     by_cases hyt : y ∈ (extChartAt I α).target
     · have hxc : (extChartAt I α).symm y ∉ c.source := fun hx ↦ by
@@ -420,7 +390,7 @@ private theorem integralDensity_eq_sum (hu : LocallyIntegrableSection I G u)
       (A.localize (fun α ↦ 𝒯 α) hA α φ))
   rw [hd, integralDensity_sum _ _ hi]
   exact Finset.sum_congr rfl fun α _ ↦ integralDensity_chartTestCLM _ _ _ (hAα α)
-    (hu.locallyIntegrableOn_target (A.chart α) (hA α) (hAα α)) _
+    (hu.locallyIntegrableOn_target (A.chart α) (source_subset_of_subset_baseSet _ (hA α)) (hAα α)) _
 
 variable [I.Boundaryless] [SigmaCompactSpace M]
 
@@ -495,7 +465,8 @@ theorem ofSection_congr_ae {v : (x : M) → W x}
         (BundleTest.isCompact_tsupport φ) subset_rfl]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [TestFunction.integralAgainstBilinCLM_congr_ae _ (ae_restrict_of_ae_restrict_of_subset
-      (target_subset_inter_preimage_baseSet (A.chart α) (hA α) (hAα α)) (h α))]
+      (target_subset_inter_preimage_baseSet (A.chart α)
+        (source_subset_of_subset_baseSet _ (hA α)) (hAα α)) (h α))]
   · rw [ofSection_eq_zero_of_not_locallyIntegrableSection hu,
       ofSection_eq_zero_of_not_locallyIntegrableSection fun hv ↦ hu
         (locallyIntegrableSection_def.2 fun α ↦ (hv.locallyIntegrableOn α).congr (h α).symm)]
@@ -588,7 +559,7 @@ theorem chartDistributionCLM_ofSection_apply_apply (hu : LocallyIntegrableSectio
     (φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) (v : G →L[ℝ] ℝ) :
     (𝒯 α).chartDistributionCLM c hc hct (BundleDistribution.ofSection I G u) φ v =
       ∫ y, φ y * v (FirstJetBundle.localRep I G u α y) ∂(Module.finBasis ℝ E).addHaar := by
-  have hloc := hu.locallyIntegrableOn_target c hct hcα
+  have hloc := hu.locallyIntegrableOn_target c (source_subset_of_subset_baseSet c hct) hcα
   rw [Bundle.Trivialization.chartDistributionCLM_apply_apply, BundleDistribution.ofSection_apply hu,
     integralDensity_chartTestCLM c hc hct hcα hloc,
     TestFunction.integralAgainstBilinCLM_eq_integral hloc]

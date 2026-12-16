@@ -225,8 +225,11 @@ private theorem localRep_smul_symm_eq {x : M} {ρ : M → ℝ} {k : E → G} {z 
   set c := baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x
   have hy := c.map_target hz
   have hy' := (FirstJetBundle.mem_baseSet_iff G W).1 (mem_firstJetBundle_baseSet hy)
-  rw [FirstJetBundle.localRep_apply, ← symm_eq_extChartAt_symm c (baseSetChart_source_subset _ x)
-    (eqOn_baseSetChart_extChartAt _ x) hz, hρ, one_smul,
+  have hs : c.source ⊆ (extChartAt I x).source := by
+    rw [baseSetChart_source, extChartAt_source]
+    exact inter_subset_left
+  rw [FirstJetBundle.localRep_apply,
+    ← symm_eq_extChartAt_symm c hs (eqOn_baseSetChart_extChartAt _ x) hz, hρ, one_smul,
     (trivializationAt G W x).apply_mk_symm hy'.1, c.right_inv hz]
 
 /-- The reading of a distributional section near a point outside its singular support, divided by

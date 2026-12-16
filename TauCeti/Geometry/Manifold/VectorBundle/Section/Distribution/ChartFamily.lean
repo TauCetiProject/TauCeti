@@ -136,9 +136,10 @@ private theorem abs_det_smul_coordChangeL_scalarDensity {y : E}
         (c'.symm y) (.id ℝ ℝ) = .id ℝ ℝ := by
   obtain ⟨hyt, hyc⟩ : y ∈ c'.target ∧ c'.symm y ∈ c.source := by simpa using hy
   have hκy : (c'.symm.trans c) y = c (c'.symm y) := c'.symm.trans_apply c
-  have hxα : c'.symm y ∈ (extChartAt I α).source := by
+  have hs : c.source ⊆ (extChartAt I α).source := by
     rw [extChartAt_source]
-    exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) c hct hyc).1
+    exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) c hct).trans
+      inter_subset_left
   have hxβ : c'.symm y ∈ (extChartAt I β).source := by
     rw [extChartAt_source]
     exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) c' hct'
@@ -153,9 +154,9 @@ private theorem abs_det_smul_coordChangeL_scalarDensity {y : E}
     rw [OpenPartialHomeomorph.trans_target, mem_inter_iff, mem_preimage] at hz
     simp only [OpenPartialHomeomorph.coe_trans_symm, OpenPartialHomeomorph.symm_symm,
       Function.comp_apply]
-    rw [hcβ _ hz.2, symm_eq_extChartAt_symm (G := ℝ) (W := Trivial M ℝ) c hct hcα hz.1]
+    rw [hcβ _ hz.2, symm_eq_extChartAt_symm c hs hcα hz.1]
   have hne := (c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hy
-  rw [coordChangeL_scalarDensity_apply hxα hxβ, hD,
+  rw [coordChangeL_scalarDensity_apply (hs hyc) hxβ, hD,
     (c'.symm.trans c).det_fderiv_symm_apply_of_contDiffOn he he' (by simp) hy, abs_inv]
   exact smul_inv_smul₀ (abs_ne_zero.2 hne) _
 
@@ -544,8 +545,10 @@ theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactS
   refine ofFun_congr_ae ((MeasureTheory.ae_restrict_iff'
     (scalarDensityChart I α).open_target.measurableSet).2 (Eventually.of_forall fun y hy ↦ ?_))
   dsimp only
-  rw [symm_eq_extChartAt_symm (G := ℝ) (W := Trivial M ℝ) _ (baseSetChart_source_subset _ α)
-    (eqOn_baseSetChart_extChartAt _ α) hy]
+  have hs : (scalarDensityChart I α).source ⊆ (extChartAt I α).source := by
+    rw [scalarDensityChart, baseSetChart_source, extChartAt_source]
+    exact inter_subset_left
+  rw [symm_eq_extChartAt_symm _ hs (eqOn_baseSetChart_extChartAt _ α) hy]
   simp [FirstJetBundle.localRep_apply]
 
 /-! ### Gluing compatible chart distributions -/

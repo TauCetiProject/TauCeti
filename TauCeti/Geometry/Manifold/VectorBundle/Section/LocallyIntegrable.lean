@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+public import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.Geometry.Manifold.Measure.Atlas
@@ -29,7 +30,9 @@ Almost everywhere equality of local representatives can also be checked on an ar
 trivialization is injective on its source and nullity is local.
 
 The model fibre needs only a continuous extended norm for the definition, so the representatives
-can take values in `ℝ≥0∞`. For normed additive groups, continuous sections are locally integrable
+can take values in `ℝ≥0∞`. Restricting the preferred chart to a smaller domain preserves local
+integrability of the representative (`TauCeti.LocallyIntegrableSection.locallyIntegrableOn_target`).
+For normed additive groups, continuous sections are locally integrable
 (`Continuous.locallyIntegrableSection`). For vector bundles the locally integrable sections are
 closed under finite sums and scalar multiplication.
 -/
@@ -130,6 +133,16 @@ theorem LocallyIntegrableSection.locallyIntegrableOn {u : (x : M) → W x}
       ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
       (Module.finBasis ℝ E).addHaar :=
   locallyIntegrableSection_def.1 hu α
+
+/-- A locally integrable section has a locally integrable reading on the target of any
+restriction of the preferred chart to the domain of its trivialization. -/
+theorem LocallyIntegrableSection.locallyIntegrableOn_target {α : M}
+    (c : OpenPartialHomeomorph M E)
+    (hs : c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet)
+    (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
+    {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u) :
+    LocallyIntegrableOn (FirstJetBundle.localRep I G u α) c.target (Module.finBasis ℝ E).addHaar :=
+  (hu.locallyIntegrableOn α).mono_set (target_subset_inter_preimage_baseSet c hs hcα)
 
 /-- A section is locally integrable when, at every `α`, its reading agrees with a locally integrable
 function wherever the reading is defined. -/

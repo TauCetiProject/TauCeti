@@ -208,7 +208,7 @@ theorem localization_ofSection (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] 
   have hloc : LocallyIntegrableOn (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, E) F φ α y) : ℂ))
       ((𝒫).chartData i).chart.target (finBasis ℝ E).addHaar :=
     (Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
-      (hφ.locallyIntegrableOn_target _ hct hcα)
+      (hφ.locallyIntegrableOn_target _ (source_subset_of_subset_baseSet _ hct) hcα)
   have hμ : (finBasis ℝ E).addHaar =
       Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) •
         (volume : Measure E) :=
