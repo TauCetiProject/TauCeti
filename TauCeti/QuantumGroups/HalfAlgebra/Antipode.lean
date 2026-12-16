@@ -195,7 +195,8 @@ theorem halfBraidedReverse_symm_word (w : List I) :
       ((-1 : R) ^ w.length * (↑(w.pairProd χ)⁻¹ : R)) •
         (w.reverse.map (halfGenerator χ₊ symm₊)).prod := by
   rw [← halfMk_list_prod_map_ι, LinearEquiv.symm_apply_eq, ← halfMk_list_prod_map_ι,
-    ← map_smul, halfBraidedReverse_halfMk, ← (w.reverse_perm.pairProd_eq hχ),
+    ← map_smul, halfBraidedReverse_halfMk,
+    ← w.reverse_perm.pairProd_eq (List.pairwise_of_forall hχ),
     ← freeHalfBraidedReverse_symm_word χ w, LinearEquiv.apply_symm_apply]
 
 /-- The square of braided reversal multiplies a word by the square of its braiding weight. -/
@@ -203,7 +204,8 @@ theorem halfBraidedReverse_halfBraidedReverse_word (w : List I) :
     halfBraidedReverse χ hχ (halfBraidedReverse χ hχ (w.map (halfGenerator χ₊ symm₊)).prod) =
       (↑(w.pairProd χ) : R) ^ 2 • (w.map (halfGenerator χ₊ symm₊)).prod := by
   rw [halfBraidedReverse_word, map_smul, halfBraidedReverse_word, List.length_reverse,
-    List.reverse_reverse, w.reverse_perm.pairProd_eq hχ, smul_smul, mul_mul_mul_comm, ← mul_pow]
+    List.reverse_reverse, w.reverse_perm.pairProd_eq (List.pairwise_of_forall hχ), smul_smul,
+    mul_mul_mul_comm, ← mul_pow]
   simp [pow_two]
 
 /-- On products of words, the reversal exchanges the two words with the product of all

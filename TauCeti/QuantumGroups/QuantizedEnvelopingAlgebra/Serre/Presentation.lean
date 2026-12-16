@@ -386,6 +386,36 @@ theorem toQuantizedEnvelopingAlgebra_surjective :
   rw [← AlgHom.coe_comp, toQuantizedEnvelopingAlgebra_comp_ofWithoutSerre]
   exact QuantizedEnvelopingAlgebra.ofWithoutSerre_surjective D q
 
+/-- The map to `U` preserves the embedding of the torus group algebra. -/
+@[simp] theorem toQuantizedEnvelopingAlgebra_comp_torusAlgHom :
+    (toQuantizedEnvelopingAlgebra hfac).comp (torusAlgHom D q) =
+      QuantizedEnvelopingAlgebra.torusAlgHom D q :=
+  AddMonoidAlgebra.algHom_ext (fun y => by simp) (Subsingleton.elim _ _)
+
+/-- For nonzero Serre quantum factorials, the map to `U` on the positive half is induced by
+the quotient from the Serre half to Lusztig's half. -/
+@[simp] theorem toQuantizedEnvelopingAlgebra_positiveHalf
+    (hfactorial : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+    (x : HalfSerre D q) :
+    toQuantizedEnvelopingAlgebra (fun _ => hfactorial) (positiveHalf D q x) =
+      QuantizedEnvelopingAlgebra.positiveHalf D q (halfSerreToHalf D q hfactorial x) := by
+  have h : (toQuantizedEnvelopingAlgebra (fun _ => hfactorial)).comp (positiveHalf D q) =
+      (QuantizedEnvelopingAlgebra.positiveHalf D q).comp (halfSerreToHalf D q hfactorial) :=
+    halfSerre_algHom_ext D q fun i => by simp
+  simpa only [AlgHom.comp_apply] using DFunLike.congr_fun h x
+
+/-- For nonzero Serre quantum factorials, the map to `U` on the negative half is induced by
+the quotient from the Serre half to Lusztig's half. -/
+@[simp] theorem toQuantizedEnvelopingAlgebra_negativeHalf
+    (hfactorial : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+    (x : HalfSerre D q) :
+    toQuantizedEnvelopingAlgebra (fun _ => hfactorial) (negativeHalf D q x) =
+      QuantizedEnvelopingAlgebra.negativeHalf D q (halfSerreToHalf D q hfactorial x) := by
+  have h : (toQuantizedEnvelopingAlgebra (fun _ => hfactorial)).comp (negativeHalf D q) =
+      (QuantizedEnvelopingAlgebra.negativeHalf D q).comp (halfSerreToHalf D q hfactorial) :=
+    halfSerre_algHom_ext D q fun i => by simp
+  simpa only [AlgHom.comp_apply] using DFunLike.congr_fun h x
+
 end ToQuantizedEnvelopingAlgebra
 
 /-- The torus embeds in the Serre presentation when `q = 0` or the Serre quantum factorials
@@ -394,11 +424,8 @@ theorem torusAlgHom_injective {D : CartanDatum ι X Y} {q : K}
     (hfac : q ≠ 0 → ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     Function.Injective (torusAlgHom D q) := by
   classical
-  have h : (toQuantizedEnvelopingAlgebra hfac).comp (torusAlgHom D q) =
-      QuantizedEnvelopingAlgebra.torusAlgHom D q :=
-    AddMonoidAlgebra.algHom_ext (fun y => by simp) (Subsingleton.elim _ _)
   refine Function.Injective.of_comp (f := toQuantizedEnvelopingAlgebra hfac) ?_
-  rw [← AlgHom.coe_comp, h]
+  rw [← AlgHom.coe_comp, toQuantizedEnvelopingAlgebra_comp_torusAlgHom]
   exact QuantizedEnvelopingAlgebra.torusAlgHom_injective D q
 
 end SerrePresentation

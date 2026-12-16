@@ -66,7 +66,8 @@ theorem lift_mul_eq_zero_of_mem_halfRadical {a κ : I → A} {c : I → I → R}
     have hprod : (u.map κ).prod = (w.map κ).prod :=
       (hperm.map κ).prod_eq' (List.pairwise_map.2 (List.pairwise_of_forall hκ))
     simp only [map_list_prod, List.map_map, Function.comp_def, lift_ι_apply]
-    rw [List.prod_map_mul_of_mul_eq_smul_mul haκ, hperm.pairProd_eq hc, hprod]
+    rw [u.prod_map_mul_of_mul_eq_smul_mul (List.pairwise_of_forall haκ),
+      hperm.pairProd_eq (List.pairwise_of_forall hc), hprod]
   | zero => simp
   | add y y' _ _ hy hy' => simp [hy, hy', mul_add]
   | smul s y _ hy => simp [hy, smul_comm s]

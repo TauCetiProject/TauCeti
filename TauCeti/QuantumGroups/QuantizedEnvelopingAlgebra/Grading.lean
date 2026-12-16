@@ -422,7 +422,7 @@ private theorem range_half_inf_gradedPiece_eq_map
     degree hinj hφ ν y).trans (decompose_of_mem_same (gradedPiece D q) hy)
 
 /-- The piece of `U⁺` of degree `ν` is the image of the degree-`ν` piece of Lusztig's half. -/
-theorem range_positiveHalf_inf_gradedPiece (ν : ι →₀ ℕ) :
+theorem range_positiveHalf_inf_gradedPiece (D : CartanDatum ι X Y) (q : K) (ν : ι →₀ ℕ) :
     (positiveHalf D q).range.toSubmodule ⊓
         gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
       (halfGradedPiece _ (cartanBraiding_symm D q) ν).map (positiveHalf D q).toLinearMap :=
@@ -431,7 +431,7 @@ theorem range_positiveHalf_inf_gradedPiece (ν : ι →₀ ℕ) :
     (fun _ _ h ↦ positiveHalf_mem_gradedPiece h) ν
 
 /-- The piece of `U⁻` of degree `-ν` is the image of the degree-`ν` piece of Lusztig's half. -/
-theorem range_negativeHalf_inf_gradedPiece (ν : ι →₀ ℕ) :
+theorem range_negativeHalf_inf_gradedPiece (D : CartanDatum ι X Y) (q : K) (ν : ι →₀ ℕ) :
     (negativeHalf D q).range.toSubmodule ⊓
         gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
       (halfGradedPiece _ (cartanBraiding_symm D q) ν).map (negativeHalf D q).toLinearMap :=
@@ -462,14 +462,14 @@ private theorem finite_range_half_inf_gradedPiece
     infer_instance
 
 /-- Every root-lattice piece of the positive part is finite-dimensional. -/
-theorem finite_range_positiveHalf_inf_gradedPiece (c : ι →₀ ℤ) :
+theorem finite_range_positiveHalf_inf_gradedPiece (D : CartanDatum ι X Y) (q : K) (c : ι →₀ ℤ) :
     Module.Finite K ((positiveHalf D q).range.toSubmodule ⊓ gradedPiece D q c : Submodule K _) :=
   finite_range_half_inf_gradedPiece _
     (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective)
     (fun _ _ h ↦ positiveHalf_mem_gradedPiece h) c
 
 /-- Every root-lattice piece of the negative part is finite-dimensional. -/
-theorem finite_range_negativeHalf_inf_gradedPiece (c : ι →₀ ℤ) :
+theorem finite_range_negativeHalf_inf_gradedPiece (D : CartanDatum ι X Y) (q : K) (c : ι →₀ ℤ) :
     Module.Finite K ((negativeHalf D q).range.toSubmodule ⊓ gradedPiece D q c : Submodule K _) :=
   finite_range_half_inf_gradedPiece _
     (neg_injective.comp (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective))
@@ -479,7 +479,7 @@ theorem finite_range_negativeHalf_inf_gradedPiece (c : ι →₀ ℤ) :
 theorem range_positiveHalf_inf_gradedPiece_zero :
     (positiveHalf D q).range.toSubmodule ⊓ gradedPiece D q 0 = K ∙ 1 := by
   simpa only [map_zero, halfGradedPiece_zero, Submodule.map_span, Set.image_singleton,
-    AlgHom.toLinearMap_apply, map_one] using range_positiveHalf_inf_gradedPiece (D := D) (q := q) 0
+    AlgHom.toLinearMap_apply, map_one] using range_positiveHalf_inf_gradedPiece D q 0
 
 end Halves
 
