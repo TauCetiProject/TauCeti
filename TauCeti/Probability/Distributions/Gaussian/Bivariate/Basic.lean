@@ -235,7 +235,9 @@ theorem map_prod_gaussianReal_eq_multivariateGaussian_corrMatrix2 {ρ : ℝ} (h�
     Measure.map_map (by fun_prop) (by fun_prop),
     ← (measurePreserving_finTwoArrow (gaussianReal 0 1)).map_eq,
     Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  refine congrArg (fun f ↦ Measure.map f _) (funext fun p ↦ ?_)
+  ext i
+  fin_cases i <;> simp
 
 /-- **The bivariate normal distribution function as a one-dimensional integral.** For
 `|ρ| < 1`, `Φ₂(h, k; ρ) = ∫_(-∞)^h φ(x) Φ((k - ρ x) / √(1 - ρ ^ 2)) dx`, where `φ` and `Φ` are the
