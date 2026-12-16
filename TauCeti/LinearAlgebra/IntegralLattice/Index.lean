@@ -193,22 +193,9 @@ theorem discriminant_restrict_mul_natCard_quotient_sq (L : IntegralLattice V) {N
     let e_sat := (L.restrictCarrierEquiv S).symm
     have hmap : (Lsub.carrier.submoduleOf Lsat.carrier).map e_sat.toLinearMap =
         N.submoduleOf S := by
-      ext z
-      rw [Submodule.mem_map]
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        have hyN : (y : ℚ ⊗[ℤ] S) ∈ Nemb := by
-          simpa [Lsub, restrictFull_carrier] using Submodule.mem_comap.mp hy
-        obtain ⟨w, hw, hyw⟩ := hyN
-        have hwy : e_sat y = w := (L.restrictCarrierEquiv S).injective <| by
-          rw [LinearEquiv.apply_symm_apply]
-          apply Subtype.ext
-          simpa only [restrictSubmoduleEmb, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-            Submodule.subtype_apply] using hyw.symm
-        exact hwy ▸ hw
-      · exact fun hz ↦ ⟨L.restrictCarrierEquiv S z,
-          Submodule.mem_comap.mpr (by rw [restrictFull_carrier]; exact ⟨z, hz, rfl⟩),
-          LinearEquiv.symm_apply_apply _ z⟩
+      rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, Submodule.submoduleOf,
+        ← Submodule.comap_comp, restrictFull_carrier]
+      exact Submodule.comap_map_eq_of_injective (L.injective_restrictSubmoduleEmb S) _
     exact Nat.card_congr (Submodule.Quotient.equiv _ _ e_sat hmap).toEquiv
   rw [← (L.isometry_restrictSubmoduleEquiv hNS hN_le).discriminant_eq, hidx] at hdisc
   exact hdisc.symm

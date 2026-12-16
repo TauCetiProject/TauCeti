@@ -10,7 +10,9 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic
 
+import Mathlib.GroupTheory.Coset.Card
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
@@ -23,7 +25,7 @@ A `NegTwoCycle` of length `n ≥ 1` in an integral lattice `L` is a cyclic famil
 satisfying `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` (so `D_0² = 0` for `n = 1` and
 `D_0 · D_1 = 2` for `n = 2`) whose sum `δ = ∑ i, D_i` is primitive in `L`.
 
-In surface geometry, this models square-zero anticanonical cycles with primitive class in
+In surface geometry, this models nef square-zero anticanonical cycles with primitive class in
 the Picard lattice of a Looijenga pair. For a reducible cycle, each component has
 self-intersection `-2`. Let
 `M = ∑ ℤ D_i`, `K = M^⊥`, and `E = L.isotropicQuotient δ` (the radical quotient of `δ^⊥`, which
@@ -36,8 +38,8 @@ identifies with `δ^⊥ / ℤδ` when `L` is nondegenerate). This module proves:
   and `disc(Mbar) = n`;
 * nondegeneracy of `R = Mbar^⊥` (the image of `K` in `E`, identifying with `K / ℤδ` when `L` is
   nondegenerate);
-* saturation index identities `s = [Mbar^sat : Mbar] = #Tor(L / M)` (when `L` is nondegenerate),
-  `disc(Mbar^sat) · s² = n`, and `s² ∣ n`;
+* for `s = [Mbar^sat : Mbar]`, the identities `disc(Mbar^sat) · s² = n` and `s² ∣ n`.
+  The order of `Tor(L / M)` divides `s` and equals it when `L` is nondegenerate;
 * concrete cycle witnesses of length `1` in `U` and length `2` in `U ⊕ U`.
 
 ## References
@@ -59,20 +61,21 @@ variable {M : Type*} [AddCommGroup M]
 
 /-- The quadratic form of a cycle with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]`
 is `-∑ i, (c i - c (i + 1)) ^ 2`. -/
-theorem apply_sum_cycle_eq_neg_sum_sq (B : LinearMap.BilinForm ℤ M) {n : ℕ} [NeZero n]
+theorem apply_sum_cycle_eq_neg_sum_sq {R : Type*} [CommRing R] [Module R M]
+    (B : LinearMap.BilinForm R M) {n : ℕ} [NeZero n]
     {D : ZMod n → M}
     (hD : ∀ i j : ZMod n, B (D i) (D j) =
       -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
         (if j = i - 1 then 1 else 0))
-    (c : ZMod n → ℤ) :
+    (c : ZMod n → R) :
     B (∑ i, c i • D i) (∑ i, c i • D i) =
       -∑ i : ZMod n, (c i - c (i + 1)) ^ 2 := by
   classical
   have hB : B (∑ i, c i • D i) (∑ j, c j • D j) =
       ∑ i : ZMod n, (-2 * c i ^ 2 + c i * c (i + 1) + c i * c (i - 1)) := by
     rw [map_sum B, LinearMap.sum_apply]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_zsmul B, LinearMap.smul_apply, smul_eq_mul, map_sum]
-    simp only [map_zsmul, smul_eq_mul, hD, mul_add, mul_ite, mul_one, mul_zero,
+    rw [map_smul B, LinearMap.smul_apply, smul_eq_mul, map_sum]
+    simp only [map_smul, smul_eq_mul, hD, mul_add, mul_ite, mul_one, mul_zero,
       Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     ring
   have hshift : ∑ i : ZMod n, c i * c (i - 1) = ∑ i : ZMod n, c (i + 1) * c i := by
@@ -85,29 +88,34 @@ theorem apply_sum_cycle_eq_neg_sum_sq (B : LinearMap.BilinForm ℤ M) {n : ℕ} 
   simp only [hB, Finset.sum_add_distrib, sub_sq, Finset.sum_sub_distrib, hshift, hcomm, hsq,
     ← Finset.mul_sum, mul_assoc]; ring
 
-/-- A cycle of vectors with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` and nonzero sum
-is linearly independent over `ℤ`. -/
-theorem linearIndependent_of_cycle [Module.IsTorsionFree ℤ M] (B : LinearMap.BilinForm ℤ M)
-    {n : ℕ} [NeZero n] {D : ZMod n → M}
-    (hD : ∀ i j : ZMod n, B (D i) (D j) =
-      -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
-        (if j = i - 1 then 1 else 0))
-    (hsum : ∑ i : ZMod n, D i ≠ 0) : LinearIndependent ℤ D := by
-  classical
-  refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
-  have hq := B.apply_sum_cycle_eq_neg_sum_sq hD c
-  rw [hc, map_zero, eq_comm, neg_eq_zero] at hq
+private theorem eq_at_zero_of_sum_cycle_sq_eq_zero {n : ℕ} [NeZero n] {c : ZMod n → ℤ}
+    (hq : ∑ i : ZMod n, (c i - c (i + 1)) ^ 2 = 0) (i : ZMod n) : c i = c 0 := by
   have hstep : ∀ i : ZMod n, c i = c (i + 1) := fun i ↦ sub_eq_zero.mp <| sq_eq_zero_iff.mp <|
     (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _).mp hq i (Finset.mem_univ i)
   have hconst : ∀ k : ℕ, c k = c 0 := fun k ↦ by
     induction k with
     | zero => simp
     | succ k ih => simpa [Nat.cast_add, Nat.cast_one] using (hstep k).symm.trans ih
-  have hall : ∀ i : ZMod n, c i = c 0 := fun i ↦ by
-    simpa only [ZMod.natCast_zmod_val] using hconst i.val
+  simpa only [ZMod.natCast_zmod_val] using hconst i.val
+
+/-- A cycle of vectors with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` whose sum has
+infinite additive order is linearly independent over `ℤ`. -/
+theorem linearIndependent_of_cycle (B : LinearMap.BilinForm ℤ M) {n : ℕ} [NeZero n]
+    {D : ZMod n → M}
+    (hD : ∀ i j : ZMod n, B (D i) (D j) =
+      -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
+        (if j = i - 1 then 1 else 0))
+    (hsum : Function.Injective (fun k : ℤ ↦ k • ∑ i : ZMod n, D i)) :
+    LinearIndependent ℤ D := by
+  classical
+  refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
+  have hq := B.apply_sum_cycle_eq_neg_sum_sq hD c
+  rw [hc, map_zero, eq_comm, neg_eq_zero] at hq
+  have hall := eq_at_zero_of_sum_cycle_sq_eq_zero hq
   have hsmul : c 0 • ∑ i : ZMod n, D i = 0 := by
     rw [Finset.smul_sum, ← hc]; exact Finset.sum_congr rfl fun i _ ↦ by rw [hall i]
-  intro i; rw [hall i, (smul_eq_zero.mp hsmul).resolve_right hsum]
+  intro i
+  rw [hall i, hsum (hsmul.trans (zero_smul _ _).symm)]
 
 end LinearMap.BilinForm
 
@@ -119,7 +127,7 @@ universe u
 
 /-- A cyclic family of `n ≥ 1` vectors `D_i` in an integral lattice `L` with
 `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` (meaning `D_0² = 0` for `n = 1` and
-`D_0 · D_1 = 2` for `n = 2`) and primitive sum `δ = ∑ i, D_i`. This models a square-zero
+`D_0 · D_1 = 2` for `n = 2`) and primitive sum `δ = ∑ i, D_i`. This models a nef square-zero
 anticanonical cycle with primitive class in the Picard lattice of a Looijenga pair. -/
 @[ext]
 structure NegTwoCycle {V : Type u} [AddCommGroup V] [Module ℚ V]
@@ -232,7 +240,8 @@ theorem orthogonalSubmodule_le_nullOrthogonal : C.orthogonalSubmodule ≤ C.null
 
 /-- The components `D_i` are linearly independent over `ℤ`. -/
 theorem linearIndependent_comp : LinearIndependent ℤ C.comp :=
-  L.integralForm.linearIndependent_of_cycle C.integralForm_comp C.isPrimitive_sum.ne_zero
+  L.integralForm.linearIndependent_of_cycle C.integralForm_comp
+    C.isPrimitive_sum.zsmul_left_injective
 
 /-- The cycle sublattice `M` has rank `n`. -/
 @[simp] theorem finrank_cycleSubmodule : Module.finrank ℤ C.cycleSubmodule = n := by
@@ -290,7 +299,7 @@ theorem quotientMap_eq_zero_iff [L.IsNondegenerate] (x : C.nullOrthogonal) :
 
 /-- When `L` is unimodular, the quotient lattice `E = δ^⊥ / ℤδ` is unimodular. -/
 theorem isUnimodular_quotientLattice (hL : L.IsUnimodular) : C.quotientLattice.IsUnimodular :=
-  L.isUnimodular_isotropicQuotient hL C.isPrimitive_sum C.integralForm_nullVector_self
+  L.isUnimodular_isotropicQuotient hL C.integralForm_nullVector_self
 
 /-- When `L` is nondegenerate, `rank E + 2 = rank L`. -/
 theorem finrank_quotientLattice_add_two [L.IsNondegenerate] :
@@ -484,11 +493,16 @@ instance instIsNondegenerateRestrictQuotientCycle :
 noncomputable def quotientOrthogonal : Submodule ℤ C.quotientLattice :=
   (C.orthogonalSubmodule.comap C.nullOrthogonal.subtype).map C.quotientMap
 
+/-- `R` is the image of `K` under the projection from `δ^⊥` to `E`. -/
+theorem quotientOrthogonal_eq_map :
+    C.quotientOrthogonal =
+      (C.orthogonalSubmodule.comap C.nullOrthogonal.subtype).map C.quotientMap := (rfl)
+
 /-- The image `R` of `K = M^⊥` in `E` equals the orthogonal complement `Mbar^⊥` of `Mbar` in `E`.
 When `L` is nondegenerate, this identifies `K / ℤδ` with `Mbar^⊥`. -/
 theorem quotientOrthogonal_eq_orthogonal :
     C.quotientOrthogonal = C.quotientLattice.integralForm.orthogonal C.quotientCycle := by
-  ext w; rw [quotientOrthogonal, LinearMap.BilinForm.mem_orthogonal_iff]; constructor
+  ext w; rw [C.quotientOrthogonal_eq_map, LinearMap.BilinForm.mem_orthogonal_iff]; constructor
   · rintro ⟨⟨x, hx⟩, hxk, rfl⟩ m hm
     rw [quotientCycle_eq_map] at hm; obtain ⟨⟨y, hy⟩, hym, rfl⟩ := hm
     rw [C.quotientLattice.isSymm_integralForm.eq, C.integralForm_quotientMap]
@@ -550,6 +564,73 @@ theorem saturationIndex_eq_natCard_torsion [L.IsNondegenerate] :
     C.quotientCycle_eq_map]
   exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_sum C.cycleSubmodule
     C.nullVector_mem_cycleSubmodule C.cycleSubmodule_le_nullOrthogonal
+
+private theorem mem_cycleSubmodule_of_quotientMap_eq_zero (x : C.nullOrthogonal)
+    (hx : C.quotientMap x = 0) {k : ℤ} (hk : k ≠ 0) (hkx : k • (x : L) ∈ C.cycleSubmodule) :
+    (x : L) ∈ C.cycleSubmodule := by
+  have hnorm : L.integralForm (k • (x : L)) (k • (x : L)) = 0 := by
+    rw [← Submodule.coe_smul, ← C.integralForm_quotientMap, map_zsmul, hx, smul_zero, map_zero]
+  rw [C.cycleSubmodule_eq_span, Submodule.mem_span_range_iff_exists_fun] at hkx
+  obtain ⟨c, hc⟩ := hkx
+  have hq := L.integralForm.apply_sum_cycle_eq_neg_sum_sq C.integralForm_comp c
+  rw [hc, hnorm, eq_comm, neg_eq_zero] at hq
+  -- Vanishing norm makes the cycle coefficients constant, so the multiple lies on the null line.
+  have hline : c 0 • C.nullVector = k • (x : L) := by
+    rw [C.nullVector_eq_sum, Finset.smul_sum, ← hc]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [LinearMap.BilinForm.eq_at_zero_of_sum_cycle_sq_eq_zero hq i]
+  have hprim : IsPrimitive C.nullVector := C.isPrimitive_sum
+  obtain ⟨φ, hφ⟩ := isPrimitive_def.mp hprim
+  have hcoeff : c 0 = k * φ x := by
+    simpa [map_zsmul, smul_eq_mul, hφ] using congrArg φ hline
+  rw [hcoeff, mul_smul] at hline
+  rw [← (smul_right_injective L hk hline)]
+  exact C.cycleSubmodule.smul_mem _ C.nullVector_mem_cycleSubmodule
+
+private theorem mem_cycleSubmodule_of_torsion_mk (x : C.nullOrthogonal)
+    (hx : Submodule.Quotient.mk (p := C.cycleSubmodule.submoduleOf C.nullOrthogonal) x ∈
+      Submodule.torsion ℤ (C.nullOrthogonal ⧸ C.cycleSubmodule.submoduleOf C.nullOrthogonal))
+    (hzero : C.quotientMap x ∈ C.quotientCycle) :
+    x ∈ C.cycleSubmodule.submoduleOf C.nullOrthogonal := by
+  let M := C.cycleSubmodule.submoduleOf C.nullOrthogonal
+  obtain ⟨k, hk⟩ := (Submodule.mem_torsion_iff _).mp hx
+  rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hk
+  rw [C.quotientCycle_eq_map, Submodule.mem_map] at hzero
+  obtain ⟨y, hy, hyx⟩ := hzero
+  have hsub : C.quotientMap (x - y) = 0 := by rw [map_sub, hyx, sub_self]
+  have hmul : (k : ℤ) • (x - y) ∈ M := by rw [smul_sub]; exact M.sub_mem hk (M.smul_mem _ hy)
+  have hmem : x - y ∈ M := C.mem_cycleSubmodule_of_quotientMap_eq_zero (x - y) hsub
+    (nonZeroDivisors.ne_zero k.property) hmul
+  simpa only [sub_add_cancel] using M.add_mem hmem hy
+
+/-- The order of `Tor(L / M)` divides the saturation index of the projected cycle in `E`. -/
+theorem natCard_torsion_dvd_saturationIndex :
+    Nat.card (Submodule.torsion ℤ (L ⧸ C.cycleSubmodule)) ∣ C.saturationIndex := by
+  let M := C.cycleSubmodule.submoduleOf C.nullOrthogonal
+  have hM : M ≤ C.quotientCycle.comap C.quotientMap := by
+    rw [C.quotientCycle_eq_map]
+    exact Submodule.le_comap_map _ _
+  let f := M.mapQ C.quotientCycle C.quotientMap hM
+  let g : Submodule.torsion ℤ (C.nullOrthogonal ⧸ M) →ₗ[ℤ]
+      Submodule.torsion ℤ (C.quotientLattice ⧸ C.quotientCycle) :=
+    (f.comp (Submodule.torsion ℤ (C.nullOrthogonal ⧸ M)).subtype).codRestrict
+      _ fun x ↦ f.le_comap_torsion x.property
+  have hg : Function.Injective g := by
+    rw [← LinearMap.ker_eq_bot, eq_bot_iff]
+    intro q hq
+    have hzero : f q.val = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hq)
+    refine (Submodule.mem_bot ℤ).mpr (Subtype.ext ?_)
+    have htor := q.property
+    obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective M q.val
+    rw [← hx] at hzero htor ⊢
+    dsimp only [f] at hzero
+    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero] at hzero
+    exact (Submodule.Quotient.mk_eq_zero M).mpr (C.mem_cycleSubmodule_of_torsion_mk x htor hzero)
+  rw [saturationIndex_def, saturation, C.quotientOrthogonal_eq_orthogonal,
+    C.quotientLattice.natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion,
+    Nat.card_congr (L.torsionQuotientOrthogonalEquiv (ℤ ∙ C.nullVector) C.cycleSubmodule
+      C.cycleSubmodule_le_nullOrthogonal).toEquiv]
+  exact AddSubgroup.card_dvd_of_injective g.toAddMonoidHom hg
 
 /-- **`disc(Mbar^sat) · s² = n`.** The discriminant of the saturation of the projected cycle,
 times the square of the saturation index, equals the cycle length. -/

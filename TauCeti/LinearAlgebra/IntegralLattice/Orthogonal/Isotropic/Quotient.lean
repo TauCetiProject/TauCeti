@@ -25,11 +25,11 @@ Given an integral lattice `L` and a vector `δ : L`, the radical quotient of the
 `L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))` is an integral lattice `L.isotropicQuotient δ`
 with nondegenerate bilinear form. When `L` is nondegenerate and `δ` is nonzero and isotropic
 (`L.integralForm δ δ = 0`), `rank (L.isotropicQuotient δ) + 2 = rank L`.
-When `δ` is also primitive:
+If `L` is unimodular and `δ` is isotropic, then `L.isotropicQuotient δ` is unimodular.
+When `L` is nondegenerate and `δ` is primitive and isotropic:
 
 * the kernel of `L.isotropicQuotientMap δ : δ^⊥ → L.isotropicQuotient δ` is `ℤ δ`, so
   `L.isotropicQuotient δ` identifies with `δ^⊥ / ℤδ`;
-* if `L` is unimodular, `L.isotropicQuotient δ` is unimodular;
 * for any sublattice `M` with `δ ∈ M ≤ δ^⊥`, the torsion subgroup of `L / M` has the same
   cardinality as the torsion subgroup of `(L.isotropicQuotient δ) / Mbar`, where `Mbar` is the
   image of `M` in `L.isotropicQuotient δ`.
@@ -81,6 +81,16 @@ noncomputable def isotropicQuotientMap (L : IntegralLattice V) (δ : L) :
     L.integralForm.orthogonal (ℤ ∙ δ) →ₗ[ℤ] L.isotropicQuotient δ :=
   (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radicalQuotientMap.comp
     (L.restrictCarrierEquiv (L.integralForm.orthogonal (ℤ ∙ δ))).toLinearMap
+
+/-- The isotropic quotient map sends a lattice vector to the class of its unit pure tensor. -/
+theorem isotropicQuotientMap_apply (L : IntegralLattice V) (δ : L)
+    (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
+    (L.isotropicQuotientMap δ x :
+      (ℚ ⊗[ℤ] L.integralForm.orthogonal (ℤ ∙ δ)) ⧸
+        (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radical) =
+      Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
+  rw [isotropicQuotientMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    radicalQuotientMap_apply, coe_restrictCarrierEquiv_apply]
 
 theorem isotropicQuotientMap_surjective (L : IntegralLattice V) (δ : L) :
     Function.Surjective (L.isotropicQuotientMap δ) :=
@@ -243,7 +253,8 @@ private theorem injective_isotropicQuotientMap_perp (L : IntegralLattice V) [L.I
       simp [LinearMap.BilinForm.orthogonal, he]
     by simpa [hx_pair] using hrad ⟨_, hy'⟩
 
-/-- An isotropic vector `δ` and a partner `e` with `δ · e = 1` give a linear equivalence
+/-- In a nondegenerate lattice, an isotropic vector `δ` and a partner `e` with `δ · e = 1`
+give a linear equivalence
 `⟨δ, e⟩^⊥ ≃ₗ[ℤ] L.isotropicQuotient δ`. -/
 noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondegenerate]
     {δ e : L} (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1) :
@@ -266,10 +277,13 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
     L.perpIsotropicQuotientEquiv h0 he x =
       L.isotropicQuotientMap δ ⟨x, L.integralForm.orthogonal_le
         ((Submodule.span_singleton_le_iff_mem δ (span ℤ (Set.range ![δ, e]))).mpr
-          (subset_span ⟨0, rfl⟩)) x.property⟩ := (rfl)
+          (subset_span ⟨0, rfl⟩)) x.property⟩ := by
+  unfold perpIsotropicQuotientEquiv
+  erw [LinearEquiv.ofBijective_apply,
+    LinearMap.comp_apply (L.isotropicQuotientMap δ) (Submodule.inclusion _) x]
 
-/-- An isotropic vector `δ` and a partner `e` with `δ · e = 1` give an isometry from the
-rationalized restriction of `⟨δ, e⟩^⊥` onto `L.isotropicQuotient δ`. -/
+/-- In a nondegenerate lattice, an isotropic vector `δ` and a partner `e` with `δ · e = 1`
+give an isometry from the rationalized restriction of `⟨δ, e⟩^⊥` onto `L.isotropicQuotient δ`. -/
 noncomputable def perpIsotropicQuotientIsometry (L : IntegralLattice V) [L.IsNondegenerate]
     {δ e : L} (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1) :
     Isometry
@@ -295,16 +309,52 @@ noncomputable def perpIsotropicQuotientIsometry (L : IntegralLattice V) [L.IsNon
       (ofIntegralForm.carrierEquiv _ _).symm.trans (L.perpIsotropicQuotientEquiv h0 he) := by
   rw [perpIsotropicQuotientIsometry, Isometry.carrierEquiv_ofCarrierEquiv]
 
-/-- When `L` is unimodular and `δ` is primitive and isotropic, `L.isotropicQuotient δ` is
-unimodular. -/
+private theorem isUnimodular_isotropicQuotient_zero (L : IntegralLattice V) (hL : L.IsUnimodular) :
+    (L.isotropicQuotient 0).IsUnimodular := by
+  have htop : L.integralForm.orthogonal (ℤ ∙ (0 : L)) = ⊤ := by simp
+  let e := (LinearEquiv.ofEq _ _ htop).trans Submodule.topEquiv
+  have hinj : Function.Injective (L.isotropicQuotientMap 0) := by
+    rw [← LinearMap.ker_eq_bot]
+    refine le_antisymm (fun x hx ↦ ?_) bot_le
+    rw [Submodule.mem_bot]
+    apply Subtype.ext
+    refine ((nondegenerate_integralForm_iff L).mpr hL.nondegenerate).1 x fun y ↦ ?_
+    exact (L.isotropicQuotientMap_eq_zero_iff_forall_integralForm 0 x).mp hx
+      ⟨y, htop.symm ▸ Submodule.mem_top⟩
+  have hf : Function.Bijective (L.isotropicQuotientMap 0) :=
+    ⟨hinj, L.isotropicQuotientMap_surjective 0⟩
+  let f := LinearEquiv.ofBijective (L.isotropicQuotientMap 0) hf
+  let g : Isometry L (L.isotropicQuotient 0) := Isometry.ofCarrierEquiv (e.symm.trans f) (by
+    intro x y
+    dsimp only [f, LinearEquiv.trans_apply]
+    rw [LinearEquiv.ofBijective_apply _ (hf := hf) (e.symm x),
+      LinearEquiv.ofBijective_apply _ (hf := hf) (e.symm y),
+      L.integralForm_isotropicQuotientMap]
+    rfl)
+  exact g.isUnimodular_iff.mp hL
+
+/-- In a unimodular lattice, the radical quotient of the orthogonal complement of any isotropic
+vector is unimodular. -/
 theorem isUnimodular_isotropicQuotient (L : IntegralLattice V) (hL : L.IsUnimodular)
-    {δ : L} (hδ : IsPrimitive δ) (h0 : L.integralForm δ δ = 0) :
+    {δ : L} (h0 : L.integralForm δ δ = 0) :
     (L.isotropicQuotient δ).IsUnimodular := by
+  by_cases hδ : δ = 0
+  · subst δ
+    exact L.isUnimodular_isotropicQuotient_zero hL
+  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
+  have hp0 : L.integralForm p p = 0 := by
+    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
+  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
+    ext x
+    simp [LinearMap.BilinForm.orthogonal, hd.ne']
+  -- The radical quotient depends only on the orthogonal submodule.
+  change (L.restrict (L.integralForm.orthogonal (ℤ ∙ d • p))).radicalQuotient.IsUnimodular
+  rw [hperp]
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
-  obtain ⟨e, he⟩ := hL.exists_integralForm_eq_one hδ
-  have hsplit := L.orthogonalSplittingIsometry (span ℤ (Set.range ![δ, e]))
-    (L.bijective_restrict_span_pair h0 he)
-  exact (L.perpIsotropicQuotientIsometry h0 he).isUnimodular_iff.mp
+  obtain ⟨e, he⟩ := hL.exists_integralForm_eq_one hp
+  have hsplit := L.orthogonalSplittingIsometry (span ℤ (Set.range ![p, e]))
+    (L.bijective_restrict_span_pair hp0 he)
+  exact (L.perpIsotropicQuotientIsometry hp0 he).isUnimodular_iff.mp
     ((isUnimodular_orthogonalSum_iff _ _).mp (hsplit.isUnimodular_iff.mpr hL)).2
 
 /-- For a primitive `δ` in a nondegenerate lattice and any submodule `M` with `δ ∈ M`,
@@ -335,7 +385,9 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
     {δ : L} (hδ : IsPrimitive δ) (M : Submodule ℤ L) (hδM : δ ∈ M)
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientQuotEquiv hδ M hδM (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (L.isotropicQuotientMap δ x) := (rfl)
+      Submodule.Quotient.mk (L.isotropicQuotientMap δ x) := by
+  dsimp only [isotropicQuotientQuotEquiv]
+  erw [LinearEquiv.ofBijective_apply, Submodule.mapQ_apply]
 
 /-- For a primitive `δ` in a nondegenerate lattice and any submodule `M` with `δ ∈ M ≤ δ^⊥`,
 `#Tor((L.isotropicQuotient δ) / Mbar) = #Tor(L / M)`. -/
