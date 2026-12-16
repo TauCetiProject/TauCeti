@@ -20,16 +20,16 @@ Riemann–Hurwitz equation `2g - 2 = n μ(σ)`, whose solution is the rational g
 order of the group off the size of `μ(σ)`.
 
 **Hurwitz's bound.** Since a hyperbolic signature has `μ(σ) ≥ 1/42`
-(`TauCeti.Signature.one_div_forty_two_le_mu`), every such action has `n ≤ 84 (g - 1)`, with
-equality exactly for the signature `(0; 2, 3, 7)`. The groups attaining the bound are the
-*Hurwitz groups*, the finite quotients of the `(2, 3, 7)` triangle group; the first is `PSL₂(𝔽₇)`,
-acting on Klein's quartic in genus `3`.
+(`TauCeti.Signature.one_div_forty_two_le_mu`), every such action has `n ≤ 84 (g - 1)`, and for
+`n > 0` equality holds exactly for the signature `(0; 2, 3, 7)`. The groups attaining the bound are
+the *Hurwitz groups*, the finite quotients of the `(2, 3, 7)` triangle group; the first is
+`PSL₂(𝔽₇)`, acting on Klein's quartic in genus `3`.
 
-**Large automorphism groups.** An action is *large* when `n > 4 (g - 1)`, which happens exactly
-when `μ(σ) < 1/2`. Such a signature has quotient genus `0` and three or four branch points, and with
-four branch points it is `(0; 2, 2, 2, m)` for some `m ≥ 3` or one of `(0; 2, 2, 3, 3)`,
-`(0; 2, 2, 3, 4)`, `(0; 2, 2, 3, 5)`. The family `(0; 2, 2, 2, m)` alone shows that there are
-infinitely many such signatures.
+**Large automorphism groups.** An action is *large* when `n > 4 (g - 1)`, which for `n > 0`
+happens exactly when `μ(σ) < 1/2`. A hyperbolic signature with `μ(σ) < 1/2` has quotient genus `0`
+and three or four branch points, and with four branch points it is `(0; 2, 2, 2, m)` for some
+`m ≥ 3` or one of `(0; 2, 2, 3, 3)`, `(0; 2, 2, 3, 4)`, `(0; 2, 2, 3, 5)`. The family
+`(0; 2, 2, 2, m)` alone shows that there are infinitely many such signatures.
 
 These are statements about signatures and the rational genus; together with the Riemann existence
 theorem they bound the order of the automorphism group of a compact Riemann surface.
@@ -80,7 +80,7 @@ theorem natCast_le_eighty_four_mul_genusOfOrder_sub_one (hσ : σ.IsHyperbolic) 
   have := mul_le_mul_of_nonneg_left (one_div_forty_two_le_mu hσ) (Nat.cast_nonneg (α := ℚ) n)
   linarith
 
-/-- **Hurwitz groups.** A nontrivial group order `n` attains Hurwitz's bound `n = 84 (g - 1)`
+/-- **Hurwitz groups.** A positive group order `n` attains Hurwitz's bound `n = 84 (g - 1)`
 exactly for the signature `(0; 2, 3, 7)`. No hyperbolicity hypothesis is needed: equality forces
 `μ(σ) = 1/42`. -/
 theorem natCast_eq_eighty_four_mul_genusOfOrder_sub_one_iff {n : ℕ} (hn : 0 < n) :
@@ -219,7 +219,7 @@ theorem mu_lt_one_half_iff (hσ : σ.IsHyperbolic) :
       linarith
 
 /-- The signatures `(0; 2, 2, 2, m + 3)` show that there are infinitely many hyperbolic signatures
-with `μ(σ) < 1/2`, so the large actions do not fall into finitely many signatures. -/
+with `μ(σ) < 1/2`. -/
 theorem infinite_setOf_isHyperbolic_and_mu_lt_one_half :
     {σ : Signature | σ.IsHyperbolic ∧ σ.mu < 1 / 2}.Infinite := by
   have hl (k : ℕ) : ∀ x ∈ [2, 2, 2, k + 3], 2 ≤ x := by simp
