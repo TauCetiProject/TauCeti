@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Cyclic
-public import TauCeti.LinearAlgebra.End.Centralizer
+public import TauCeti.LinearAlgebra.End.Centralizer.Basic
 public import TauCeti.LinearAlgebra.Pi
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 

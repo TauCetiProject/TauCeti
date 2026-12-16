@@ -12,8 +12,9 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
-import TauCeti.Algebra.Group.Center
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.End.Centralizer.Basic
 
 /-!
 # Endomorphisms commuting with a family that has a cyclic vector
@@ -83,26 +84,22 @@ local notation "Z" => Subalgebra.centralizer R (singleton T)
 
 /-- Evaluation at a cyclic vector identifies the centralizer with the module. -/
 noncomputable def centralizerEvalEquiv
-    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) : Z ≃ₗ[R] M := by
-  let e : Z →ₗ[R] M := (LinearMap.applyₗ x).comp (Z).val.toLinearMap
-  -- The carrier of the subalgebra centralizer is the set centralizer of the singleton.
-  refine LinearEquiv.ofBijective e ⟨?_, ?_⟩
-  · intro f g h
-    exact Subtype.ext (eq_of_commute_of_span_eq_top (f := fun n : ℕ ↦ T ^ n) (v := x) hx
-      (Set.mem_centralizer_singleton_iff.mp f.property).pow_left
-      (Set.mem_centralizer_singleton_iff.mp g.property).pow_left h)
-  · rw [← LinearMap.range_eq_top, eq_top_iff, ← hx]
-    refine span_le.mpr ?_
-    rintro _ ⟨n, rfl⟩
-    exact ⟨⟨T ^ n, Set.mem_centralizer_singleton_iff.mpr (Commute.self_pow T n)⟩, rfl⟩
+    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) : Z ≃ₗ[R] M :=
+  LinearEquiv.ofBijective ((LinearMap.applyₗ x).comp (Z).val.toLinearMap)
+    ⟨fun f g h ↦ Subtype.ext (eq_of_commute_of_span_eq_top (f := fun n : ℕ ↦ T ^ n) (v := x) hx
+      (Subalgebra.mem_centralizer_singleton_iff.mp f.property).pow_left
+      (Subalgebra.mem_centralizer_singleton_iff.mp g.property).pow_left h), by
+      rw [← LinearMap.range_eq_top, eq_top_iff, ← hx]
+      refine span_le.mpr ?_
+      rintro _ ⟨n, rfl⟩
+      exact ⟨⟨T ^ n, Subalgebra.mem_centralizer_singleton_iff.mpr (Commute.self_pow T n)⟩, rfl⟩⟩
 
 /-- The centralizer equivalence sends a commuting endomorphism to its value at `x`. -/
 @[simp]
 theorem centralizerEvalEquiv_apply
     (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) (f : Z) :
-    centralizerEvalEquiv (T := T) (x := x) hx f = f.val x := by
-  unfold centralizerEvalEquiv
-  exact LinearEquiv.ofBijective_apply _ _
+    centralizerEvalEquiv (T := T) (x := x) hx f = f.val x :=
+  (rfl)
 
 /-- The inverse equivalence sends `y` to the commuting endomorphism carrying `x` to `y`. -/
 @[simp]
@@ -129,9 +126,9 @@ theorem existsUnique_unit_smul_eq_of_span_pow_eq_top
     apply ex.injective
     simp [ex, hf, hg]
   refine ⟨⟨f, g, hfg, hgf⟩, ?_, ?_⟩
-  · simpa only [Units.smul_def, Subalgebra.smul_def, Module.End.smul_def] using hf
+  · simpa only [centralizer_unit_smul_apply] using hf
   · intro u hu
-    rw [Units.smul_def, Subalgebra.smul_def, Module.End.smul_def] at hu
+    rw [centralizer_unit_smul_apply] at hu
     apply Units.ext
     apply ex.injective
     simp [ex, hu, hf]
@@ -144,14 +141,11 @@ theorem orbit_eq_setOf_span_pow_eq_top
   constructor
   · rintro ⟨u, rfl⟩
     let e := DistribMulAction.toLinearEquiv R M u
-    have hc : Commute T u.val.val :=
-      Set.mem_centralizer_singleton_iff.mp u.val.property
     have h : (fun n : ℕ ↦ (T ^ n) (u • x)) = e.toLinearMap ∘ (fun n : ℕ ↦ (T ^ n) x) := by
       funext n
       simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, e,
-        DistribMulAction.toLinearEquiv_apply, Units.smul_def, Subalgebra.smul_def,
-        Module.End.smul_def]
-      exact (hc.pow_left n).apply_apply x
+        DistribMulAction.toLinearEquiv_apply, centralizer_unit_smul_apply]
+      exact ((commute_centralizer_unit u).pow_left n).apply_apply x
     rw [Set.mem_ofPred_eq, h, Set.range_comp, ← map_span, hx, Submodule.map_top, e.range]
   · intro hz
     exact (existsUnique_unit_smul_eq_of_span_pow_eq_top

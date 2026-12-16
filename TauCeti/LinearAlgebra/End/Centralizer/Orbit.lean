@@ -12,9 +12,9 @@ public import Mathlib.Topology.Separation.Basic
 public import TauCeti.LinearAlgebra.End.CyclicVector
 import Mathlib.LinearAlgebra.Center
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.Group.Center
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Eigenspace.Finite
+import TauCeti.LinearAlgebra.End.Centralizer.Basic
 
 /-!
 # Centralizer orbits on the projective line
@@ -135,11 +135,9 @@ theorem centralizer_smul_eq_of_mem_eigenlines (hV : finrank K V = 2) (hT : ∀ a
   obtain ⟨a, ha⟩ := mem_eigenlines_iff.mp hp
   have he := eigenspace_eq_submodule_of_le hV (hT a) ha
   rw [p.submodule_eq, span_singleton_le_iff_mem, mem_eigenspace_iff] at ha
-  have hc : Commute T u.val.val :=
-    Set.mem_centralizer_singleton_iff.mp u.val.property
   have hm : u • p.rep ∈ p.submodule := by
-    rw [← he, mem_eigenspace_iff, Units.smul_def, Subalgebra.smul_def, Module.End.smul_def,
-      hc.apply_apply, ha, map_smul]
+    rw [← he, mem_eigenspace_iff, centralizer_unit_smul_apply,
+      (commute_centralizer_unit u).apply_apply, ha, map_smul]
   rw [p.submodule_eq, mem_span_singleton] at hm
   rw [← p.mk_rep, Projectivization.smul_mk, Projectivization.mk_eq_mk_iff']
   exact hm
