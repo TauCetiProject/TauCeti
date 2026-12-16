@@ -93,8 +93,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
     fun v : TotalSpace F V ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd))
 
 include hΦ in
-/-- **The minimal coupling primitive of an invariant connection is invariant.** Let `g` act
-smoothly on the total space through `a_g : v ↦ (Φ g (π v))⁻¹ v`, let `∇` be invariant under `g`,
+/-- **The minimal coupling primitive of an invariant connection is invariant.** Let every
+element `g` of `G` act smoothly on the total space through `a_g : v ↦ (Φ g (π v))⁻¹ v`, let `∇` be
+invariant under one such `g`,
 `∇ (g • s) y = Φ g y ∘ ∇ s (g⁻¹ • y) ∘ d(g⁻¹ •)_y` for sections `s` differentiable at `g⁻¹ • y`, and
 let the fibre maps `Φ g y` preserve `Ω`. Then `a_g` pulls the minimal coupling primitive back to
 itself. -/
@@ -114,8 +115,9 @@ theorem mpullback_minimalCouplingPrimitive_inv_smul (g : G)
   rw [hK, ← hΩinv, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
 
 include hΦ in
-/-- **The minimal coupling form of an invariant connection is invariant.** Let `g` act smoothly on
-the total space through `a_g : v ↦ (Φ g (π v))⁻¹ v`, let `∇` be invariant under `g`, let the fibre
+/-- **The minimal coupling form of an invariant connection is invariant.** Let every element `g`
+of `G` act smoothly on the total space through `a_g : v ↦ (Φ g (π v))⁻¹ v`, let `∇` be invariant
+under one such `g`, let the fibre
 maps `Φ g y` preserve `Ω`, and let `g⁻¹ •` pull `σ` back to itself. Then `a_g` pulls the minimal
 coupling form `π^* σ + dλ_∇` back to itself. -/
 theorem mpullback_minimalCouplingForm_inv_smul (g : G)

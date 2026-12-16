@@ -147,10 +147,11 @@ private theorem connector_mfderiv_inv_smul_mfderiv_section
   -- Moving `τ` forward by `g` gives `σ` back, and invariance of `∇` concludes.
   have hστ : (fun z ↦ Φ g z (τ (g⁻¹ • z))) = σ := funext fun z ↦ Φ.map_map_inv g σ z
   conv_rhs => rw [← hστ, hinv hτ]
-  rfl
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
-/-- **The connector of an invariant connection is equivariant.** Let `g` act differentiably on the
-total space, through `a_g : v ↦ (Φ g (π v))⁻¹ v`, and let `∇` be invariant under `g`:
+/-- **The connector of an invariant connection is equivariant.** Let every element `g` of `G` act
+differentiably on the total space, through `a_g : v ↦ (Φ g (π v))⁻¹ v`, and let `∇` be invariant
+under one such `g`:
 `∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y` for every section `σ` differentiable at
 `g⁻¹ • y`. Then at a point `w` of the total space over `y`, with `y` and `g⁻¹ • y` in the set
 where `∇` is a covariant derivative, the connector `K` of `∇` satisfies
