@@ -80,7 +80,7 @@ private noncomputable def indInclude :
           ((Representation.ofModule' (k := k) (G := H) M) s m) =
           Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M)
             ((φ s)⁻¹) m :=
-        Representation.IndV.mk_one_apply φ
+        Representation.IndV.mk_one_apply_eq_mk_inv φ
           (Representation.ofModule' (k := k) (G := H) M) s m
       rw [hsm, map_smul, MonoidAlgebra.mapDomainRingHom_apply,
         MonoidAlgebra.mapDomain_single]
@@ -168,10 +168,12 @@ private theorem indInv_mk (h : G) (m : M) :
   -- `Representation.IndV.lift_mk` is applied by `exact` across the definitional
   -- unfolding of `indInv` (and the `asModule` wrapper on its domain): `rw` with
   -- `lift_mk` fails because the goal's `indInv φ (IndV.mk ..)` term is not
-  -- type-correct at the implicit transparency rewriting uses, the same
-  -- `IndV` vs `asModule` mismatch documented at `indInvIntertwining` before
-  -- this round. The remaining steps are the named rewrites of the board's
-  -- prescription: `ofModule'_apply`, `BalancedExtension.smul_tmul`, `mul_one`.
+  -- type-correct at the implicit transparency rewriting uses, the
+  -- `IndV` vs `asModule` wrapper mismatch: the goal presents the induced
+  -- representation's elements through the `asModule` wrapper, while
+  -- `lift_mk` is stated for the bare `IndV` form. The remaining steps are
+  -- the named rewrites `ofModule'_apply`, `BalancedExtension.smul_tmul`,
+  -- `mul_one`.
   exact (Representation.IndV.lift_mk φ (indTmulOne φ)
     (τ := Representation.ofModule' (k := k) (G := G)
       (BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M))
@@ -246,9 +248,11 @@ noncomputable def _root_.MonoidHom.indAsModuleEquivBalancedExtension :
         -- `LinearMap.comp_apply` (as a term) and `indInvK0_apply`: `step1`
         -- restates `(indFwd φ ∘ₗ indInvK0 φ) (IndV.mk φ _ h m)` as
         -- `indFwd φ (indInv φ (IndV.mk φ _ h m))`. (The tactic form
-        -- `rw [LinearMap.comp_apply]` fails here for the same reason as at
-        -- `indInvIntertwining`: the generator term is not type-correct at
-        -- the implicit transparency rewriting uses, `IndV` vs `asModule`.)
+        -- `rw [LinearMap.comp_apply]` fails here because the generator
+        -- term is not type-correct at the implicit transparency rewriting
+        -- uses, the `IndV` vs `asModule` wrapper mismatch: the goal
+        -- presents the generator through the `asModule` wrapper, while the
+        -- rewrite is stated for the bare `IndV` form.)
         have step1 : (indFwd φ ∘ₗ indInvK0 φ)
               (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m) =
             indFwd φ (indInv φ (Representation.IndV.mk φ
@@ -309,9 +313,9 @@ theorem _root_.MonoidHom.indAsModuleEquivBalancedExtension_mk (h : G) (m : M) :
   -- the generator `Representation.IndV.mk φ _ h m` in the statement of
   -- `indInv_mk`, is the abbreviation `IndV.mk` itself
   -- (`IndV.mk h = Coinvariants.mk _ ∘ₗ TensorProduct.mk .. (single h 1)`):
-  -- it is `rfl` by the abbreviation (compare the `rfl` step `hmk` inside
-  -- `indInv_mk`), no rewrite lemma states it, and `indInv_mk` is applied
-  -- across it by reducible definitional equality.
+  -- it is `rfl` by the abbreviation `IndV.mk` itself, no rewrite lemma
+  -- states it, and `indInv_mk` is applied across it by reducible
+  -- definitional equality.
   exact (indInvK0_apply φ _).trans (indInv_mk φ h m)
 
 /-- The inverse of the identification of the balanced extension with the induced

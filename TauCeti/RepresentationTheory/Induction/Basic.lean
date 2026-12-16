@@ -62,7 +62,7 @@ on the groups or on the representations.
   and `H`-equivariance of `Representation.IndV.lift`.
 * `Representation.ind_asAlgebraHom_single_mk`: the monomial action on a generator of the
   induced representation, through its `asAlgebraHom`.
-* `Representation.IndV.mk_one_apply`: forming the generator at `1` after applying the
+* `Representation.IndV.mk_one_apply_eq_mk_inv`: forming the generator at `1` after applying the
   original representation agrees with forming it at the inverse index.
 * `Representation.iSup_range_indV_mk_eq_top`: the images of the generator maps `a ↦ ⟦h ⊗ a⟧`
   span an induced representation.
@@ -266,7 +266,7 @@ theorem ind_asAlgebraHom_single_mk (ρ : Representation k G A) (g : H) (c : k) (
 /-- On the canonical generator `IndV.mk φ ρ 1 a`, applying the original representation
 first and then forming the generator agrees with forming the generator at the inverse
 index `(φ g)⁻¹`. -/
-theorem IndV.mk_one_apply (ρ : Representation k G A) (g : G) (a : A) :
+theorem IndV.mk_one_apply_eq_mk_inv (ρ : Representation k G A) (g : G) (a : A) :
     IndV.mk φ ρ 1 (ρ g a) = IndV.mk φ ρ (φ g)⁻¹ a :=
   (ind_apply_map_mk_one φ ρ g a).symm.trans (by rw [ind_mk, one_mul])
 
