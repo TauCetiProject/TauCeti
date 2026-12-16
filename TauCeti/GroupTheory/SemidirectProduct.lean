@@ -279,11 +279,7 @@ the join of the two subgroups. -/
 @[simp]
 theorem range_monoidHomSubgroup (hLE : K ≤ Subgroup.normalizer (H : Set G)) :
     (monoidHomSubgroup hLE).range = H ⊔ K := by
-  refine le_antisymm ?_ (sup_le (fun x hx => ⟨inl ⟨x, hx⟩, by simp⟩)
-    fun t ht => ⟨inr ⟨t, ht⟩, by simp⟩)
-  rintro _ ⟨x, rfl⟩
-  rw [monoidHomSubgroup_apply]
-  exact Subgroup.mul_mem_sup x.left.property x.right.property
+  rw [monoidHomSubgroup, range_lift, Subgroup.range_subtype, Subgroup.range_subtype]
 
 /-- The kernel of the projection of a semidirect product to the acting group, together with the
 image of the acting group, generates the semidirect product. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Semidirect
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Golay
-public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.Automorphism
 
 /-!
 # The standard automorphisms of the Parker loop
