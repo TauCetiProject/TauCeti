@@ -106,20 +106,23 @@ def torusPartBialgEquiv : AddMonoidAlgebra K Y ≃ₐc[K] Algebra.adjoin K (Set.
     rw [torusBialgHom_apply, ← range_torusAlgHom]
     exact ⟨a, rfl⟩
   let φ := (isHopfSubalgebra_adjoin_range_k D q).codRestrict (torusBialgHom D q) hmem
-  refine BialgEquiv.ofBijective φ ⟨fun a b hab => torusBialgHom_injective D q ?_, fun x => ?_⟩
-  · simpa only [φ, Subalgebra.IsHopfSubalgebra.coe_codRestrict_apply] using
-      congrArg Subtype.val hab
-  · obtain ⟨a, ha⟩ := (torusPartEquiv D q).surjective x
-    refine ⟨a, Subtype.ext ?_⟩
-    simpa only [φ, Subalgebra.IsHopfSubalgebra.coe_codRestrict_apply, torusBialgHom_apply,
-      coe_torusPartEquiv_apply] using congrArg Subtype.val ha
+  have hφ : (torusPartEquiv D q).toAlgHom = φ.toAlgHom := by
+    apply AlgHom.ext
+    intro a
+    apply Subtype.ext
+    simp only [AlgEquiv.toAlgHom_apply, coe_torusPartEquiv_apply, BialgHom.coe_toAlgHom, φ,
+      Subalgebra.IsHopfSubalgebra.coe_codRestrict_apply, torusBialgHom_apply]
+  refine BialgEquiv.ofAlgEquiv (torusPartEquiv D q) ?_ ?_
+  · rw [hφ]
+    exact BialgHom.counitAlgHom_comp φ
+  · rw [hφ]
+    exact BialgHom.map_comp_comulAlgHom φ
 
 @[simp]
 theorem coe_torusPartBialgEquiv_apply (a : AddMonoidAlgebra K Y) :
     (torusPartBialgEquiv D q a : QuantizedEnvelopingAlgebra D q) = torusAlgHom D q a := by
-  unfold torusPartBialgEquiv
-  refine (congrArg Subtype.val (BialgEquiv.ofBijective_apply _ _ a)).trans ?_
-  rw [Subalgebra.IsHopfSubalgebra.coe_codRestrict_apply, torusBialgHom_apply]
+  rw [torusPartBialgEquiv, BialgEquiv.ofAlgEquiv_apply]
+  exact coe_torusPartEquiv_apply D q a
 
 /-- `K[Y] → U` intertwines the antipodes: `S(K_y) = K_(-y)`. -/
 theorem antipode_torusAlgHom (a : AddMonoidAlgebra K Y) :

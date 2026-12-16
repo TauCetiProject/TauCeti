@@ -506,7 +506,7 @@ theorem pairProd_eq_prod_prod_Ioi {N : Type*} [CommMonoid N] (c : α → α → 
 /-- Reordering a product of the factors `κ i * a i` moves the `κ` factors before the `a` factors.
 If crossing `a i` past `κ j` contributes the scalar `c i j`, the total scalar is the
 pair product. -/
-theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [CommMonoid R] [Monoid A]
+theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
     [MulAction R A] [IsScalarTower R A A] [SMulCommClass R A A]
     {a κ : α → A} {c : α → α → R}
     (haκ : ∀ i j, a i * κ j = c i j • (κ j * a i)) (w : List α) :
@@ -522,8 +522,8 @@ theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [CommMonoid R] [Monoid A]
   | nil => simp
   | cons i w ih =>
     simp only [List.map_cons, List.prod_cons, ih, pairProd_cons]
-    rw [mul_smul_comm, mul_assoc (κ i), ← mul_assoc (a i), move, smul_mul_assoc, mul_smul_comm,
-      smul_smul, mul_comm (w.pairProd c)]
+    rw [← mul_smul_comm (w.pairProd c), ← mul_assoc, mul_assoc (κ i), move,
+      mul_smul_comm _ (κ i), smul_mul_smul_comm]
     simp only [mul_assoc]
 
 end PairProd

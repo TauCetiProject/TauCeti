@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Presentation
 
 import all Mathlib.RingTheory.HopfAlgebra.Basic
+import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
 
 /-!
@@ -154,21 +155,25 @@ at generic simple-root parameters. -/
 noncomputable instance SerrePresentation.instHopfAlgebra : HopfAlgebra K S :=
   let : DecidableEq ι := Classical.decEq ι
   let equiv : S ≃ₐc[K] U := serrePresentationBialgEquiv
-  -- Keep the bialgebra projection transparent for the Serre algebra and its scalar action.
+  -- Reduce Mathlib's transport privately while exposing the canonical bialgebra projection.
   { toBialgebra := SerrePresentation.instBialgebra
-    antipode := (equiv.symm : U ≃ₗ[K] S).toLinearMap ∘ₗ
-      HopfAlgebra.antipode K (A := U) ∘ₗ (equiv : S ≃ₗ[K] U).toLinearMap
+    antipode := private_decl% (
+      let antipode : S →ₗ[K] S := equiv.hopfAlgebra.toHopfAlgebraStruct.antipode
+      antipode)
     mul_antipode_rTensor_comul := by exact equiv.hopfAlgebra.mul_antipode_rTensor_comul
     mul_antipode_lTensor_comul := by exact equiv.hopfAlgebra.mul_antipode_lTensor_comul }
 
 /-- The antipode on the Serre presentation is transported from the quantized enveloping algebra by
 `serrePresentationEquiv`. -/
-theorem SerrePresentation.hopfAlgebra_antipode [inst : DecidableEq ι] :
+theorem SerrePresentation.hopfAlgebra_antipode [DecidableEq ι] :
     HopfAlgebra.antipode K (A := S) =
       (φ).symm.toLinearMap ∘ₗ HopfAlgebra.antipode K (A := U) ∘ₗ (φ).toLinearMap := by
-  have hinst : inst = Classical.decEq ι := Subsingleton.elim _ _
-  subst inst
-  ext x; rfl
+  ext x
+  let equiv : S ≃ₐc[K] U := serrePresentationBialgEquiv
+  have hx := congrArg equiv.symm (BialgHomClass.map_antipode equiv x)
+  rw [BialgEquiv.symm_apply_apply] at hx
+  simpa only [equiv, serrePresentationBialgEquiv_apply, serrePresentationBialgEquiv_symm_apply,
+    LinearMap.comp_apply, AlgEquiv.toLinearMap_apply] using hx
 
 @[simp] theorem SerrePresentation.antipode_e (i : ι) :
     HopfAlgebra.antipode K (SerrePresentation.e D q i) =

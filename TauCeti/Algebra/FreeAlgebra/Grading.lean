@@ -58,7 +58,7 @@ section BraidedCommutation
 open TauCeti.BraidedTensorProduct (rightRescaleChar rightRescaleChar_apply)
 open TauCeti.GradedAlgebra
 
-variable {S J A G : Type*} [CommSemiring S] [Semiring A] [Algebra S A] [AddCommMonoid G]
+variable {S J A G : Type*} [CommSemiring S] [Semiring A] [Algebra S A] [AddMonoid G]
   [DecidableEq G] (𝒯 : G → Submodule S (FreeAlgebra S J)) [GradedAlgebra 𝒯] {deg : J → G}
   (hι : ∀ i, ι S i ∈ 𝒯 (deg i)) (χ : AddChar G (AddChar G S))
 
