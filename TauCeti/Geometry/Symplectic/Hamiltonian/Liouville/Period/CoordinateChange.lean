@@ -24,7 +24,8 @@ the actions and an angle gauge `g`, smooth modulo `p ℤ^ι` and closed in the n
 `(θ, I) ↦ (θ P⁻¹ + g, P I + b₀)` with `P ∈ GL(ι, ℤ)`
 (`IsLagrangianTorusFibration.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle`).
 This file proves the converse: every such change of a chart is again a chart, so these changes
-preserve both fibrewise and global injectivity.
+preserve both fibrewise and global injectivity. This direction only needs a Lagrangian
+fibration with compact fibres, and it uses the gauge only on the image of the fibration.
 
 * **Angle gauges.** If `G : B → Tⁿ` is smooth and closed in the actions,
   `dG(v) ⬝ᵥ da(w) = dG(w) ⬝ᵥ da(v)`, then translating the angles of `Φ` by `G ∘ π`,
@@ -33,7 +34,7 @@ preserve both fibrewise and global injectivity.
   back to `σ`
   (`Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle`),
   with the same actions, and it is injective when `Φ` is
-  (`IsLagrangianTorusFibration.injective_translateAngles_of_actionAngle`). The closedness
+  (`IsLagrangianFibration.injective_translateAngles_of_actionAngle`). The closedness
   condition is necessary: the translated chart pulls `ω` back to `σ + ∑ j, d(G_j ∘ π) ∧ d(a_j ∘ π)`
   (`TauCeti.CotangentBundle.eval₂_mpullback_translateAngles_symplecticForm`). The class
   `G = [∇S ∘ a]` of the gradient of a smooth function `S` of the actions is closed, by the symmetry
@@ -43,7 +44,7 @@ preserve both fibrewise and global injectivity.
   with it gives a chart with actions changed by the corresponding integral affine map.
 
 Together
-(`IsLagrangianTorusFibration.exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle`): for
+(`IsLagrangianFibration.exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle`): for
 `P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and a gauge `g : B → ℝ^ι`, smooth modulo `p ℤ^ι` and closed in the
 actions `a' = P a + b₀`, there are action–angle coordinates `Φ'` with actions `a' ∘ π`
 which, at every point with `Φ x = κ(θ, a(π x))`, are `Φ' x = κ(θ P⁻¹ + g(π x), a'(π x))`. With
@@ -56,9 +57,9 @@ base, once one exists, are exactly the charts obtained from one of them in this 
   `Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle`: translating
   the angles by a closed gauge preserves local invertibility and the pullback of the canonical
   form. For a submersion `π`, the gauge need only be smooth and closed on the image of `π`.
-* `IsLagrangianTorusFibration.injective_translateAngles_of_actionAngle`: translating the angles
+* `IsLagrangianFibration.injective_translateAngles_of_actionAngle`: translating the angles
   of a global chart preserves injectivity.
-* `IsLagrangianTorusFibration.exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle`:
+* `IsLagrangianFibration.exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle`:
   an integral affine change with a closed gauge sends charts on `B × Tⁿ` to charts on `B × Tⁿ`
   and global charts to global charts.
 
@@ -78,7 +79,7 @@ open Bundle (TotalSpace)
 open Function Set
 open scoped ContDiff Manifold
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
+namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianFibration
 
 open CotangentBundle Matrix
 open Matrix.GeneralLinearGroup (inverseTranspose)
@@ -86,16 +87,15 @@ open Matrix.GeneralLinearGroup (inverseTranspose)
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [I.Boundaryless]
+  [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ) [Fact (0 < p)] {a : B → ι → ℝ}
   {Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)}
   {G : B → ι → AddCircle p}
 
-variable (h : hσ.IsLagrangianTorusFibration J π)
+variable (h : hσ.IsLagrangianFibration J π) (hc : ∀ b, IsCompact (π ⁻¹' {b}))
   (hΦ : IsLocalDiffeomorph I
     ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ)
   (hΦσ : SmoothForm.mpullback Φ hΦ.contMDiff
@@ -115,7 +115,7 @@ variable (hπ : Manifold.IsSubmersion I J ∞ π)
     mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b v ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b w =
       mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b w ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v)
 
-omit [T2Space M] [IsManifold J ∞ B] [T2Space B]
+omit [IsManifold J ∞ B]
 include hπ hΦa hG hGs
 
 omit [IsManifold I ∞ M] in
@@ -171,14 +171,16 @@ theorem _root_.Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of
 
 end Translation
 
-include h hΦσ hΦa in
-/-- **Translating the angles of global action–angle coordinates keeps them injective.** A point of
-the image determines its actions, hence the base point, since the actions `a` are injective, hence
-the translation `G(π x)`, which is undone. No smoothness of `G` is needed. -/
+include h hc hΦ hΦa in
+/-- **Translating angles preserves injectivity.** For a Lagrangian fibration with compact fibres,
+the actions of an injective local diffeomorphism determine the base point in the image of `π`.
+Thus we can undo the translation `G(π x)`. This needs neither smoothness of `G` nor preservation
+of the symplectic form by `Φ`. -/
 theorem injective_translateAngles_of_actionAngle (hΦi : Injective Φ) :
     Injective fun x ↦ translateAngles p (G (π x)) (Φ x) := by
   intro x x' hxx'
-  have hπ : π x = π x' := h.injective_of_actionAngle p hΦ hΦσ hΦa hΦi <| by
+  have hπ : π x = π x' := h.injOn_of_actionAngle p hΦ hΦa hc hΦi
+      (mem_range_self x) (mem_range_self x') <| by
     simpa only [torusActions_translateAngles, hΦa] using congrArg (torusActions p) hxx'
   exact injOn_translateAngles_of_injOn p G (f := π) (b := π x') hΦi.injOn hπ rfl hxx'
 
@@ -206,14 +208,15 @@ private theorem torusActions_integralAffineDiffeomorph_inverseTranspose (P : GL 
   rw [integralAffineDiffeomorph_inverseTranspose_actionAngleCover, torusActions_actionAngleCover,
     torusActions_actionAngleCover]
 
-include h hΦσ hΦa in
+include h hc hΦσ hΦa in
 /-- **Every integral affine change with a closed angle gauge is a change of action–angle
-coordinates.** Let `Φ` be coordinates on `B × Tⁿ` with period `p` and actions `a ∘ π`, let
+coordinates.** Let `π` be a Lagrangian fibration with compact fibres and `Φ` a fibrewise injective
+chart with period `p` and actions `a ∘ π`. Let
 `P ∈ GL(ι, ℤ)` and `b₀ : ι → ℝ`, and let `g : B → ℝ^ι` be a gauge, smooth modulo `p ℤ^ι` and
-closed in the actions `a' = P a + b₀`: `dg(v) ⬝ᵥ da'(w) = dg(w) ⬝ᵥ da'(v)`, as is the gradient
-`g = ∇S ∘ a'` of a smooth function `S` of the actions. Then there are action–angle coordinates
-`Φ'` on `B × Tⁿ` with period `p` and actions `a' ∘ π`. They are globally injective whenever `Φ` is.
-At every point with coordinates
+closed in the actions `a' = P a + b₀` on the image of `π`. One example is the gradient
+`g = ∇S ∘ a'` of a smooth function `S` of the actions. Then there is a fibrewise injective chart
+`Φ'` with period `p` and actions `a' ∘ π`. It is globally injective whenever `Φ` is. At every
+point with coordinates
 `Φ x = κ(θ, a(π x))`,
 
 `Φ' x = κ(θ P⁻¹ + g(π x), a'(π x))`,
@@ -224,8 +227,9 @@ uniqueness theorem
 theorem exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle
     (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b}))
     (P : GL ι ℤ) (b₀ : ι → ℝ) {g : B → ι → ℝ}
-    (hg : ContMDiff J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ fun b i ↦ (g b i : AddCircle p))
-    (hgs : ∀ b v w,
+    (hg : ContMDiffOn J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞
+      (fun b i ↦ (g b i : AddCircle p)) (range π))
+    (hgs : ∀ b ∈ range π, ∀ v w,
       mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (fun b i ↦ (g b i : AddCircle p)) b v ⬝ᵥ
           mfderiv J 𝓘(ℝ, ι → ℝ) (fun b ↦ (P : Matrix ι ι ℤ).map (↑) *ᵥ a b + b₀) b w =
         mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (fun b i ↦ (g b i : AddCircle p)) b w ⬝ᵥ
@@ -255,16 +259,16 @@ theorem exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle
   -- Then translate its angles by the closed gauge `g ∘ π`.
   refine ⟨fun x ↦ translateAngles p (fun i ↦ (g (π x) i : AddCircle p)) ((Ψ ∘ Φ) x),
     h.isSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle p hΨΦ hΨΦa
-      hg.contMDiffOn (fun b _ ↦ hgs b),
+      hg hgs,
     fun b ↦ injOn_translateAngles_of_injOn p (fun b i ↦ (g b i : AddCircle p))
       (Ψ.injective.comp_injOn (hΦi b)),
     fun hi ↦ h.injective_translateAngles_of_actionAngle p (Φ := Ψ ∘ Φ)
       (G := fun b i ↦ (g b i : AddCircle p)) (a := fun b ↦ (P : Matrix ι ι ℤ).map (↑) *ᵥ a b + b₀)
-      hΨΦ hΨΦσ hΨΦa (Ψ.injective.comp hi),
+      hc hΨΦ hΨΦa (Ψ.injective.comp hi),
     (h.isSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle p hΨΦa
-      hΨΦ.contMDiff hg.contMDiffOn (fun b _ ↦ hgs b)).trans hΨΦσ,
+      hΨΦ.contMDiff hg hgs).trans hΨΦσ,
     fun y ↦ by rw [torusActions_translateAngles]; exact hΨΦa y, fun x θ hx ↦ ?_⟩
   simp only [Ψ, Function.comp_apply, hx,
     integralAffineDiffeomorph_inverseTranspose_actionAngleCover, translateAngles_actionAngleCover]
 
-end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
+end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianFibration

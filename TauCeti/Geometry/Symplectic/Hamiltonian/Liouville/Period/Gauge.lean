@@ -164,15 +164,6 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle_of_sim
   simp only [Pi.add_apply, AddCircle.coe_add]
   rw [← congrFun (hgg₀ (π x)) i]
 
-omit hΦσ hΦa in
-/-- The actions of a global chart identify the base with an open subset of action space. -/
-private theorem isOpenEmbedding_of_actionAngle (hΦ'i : Injective Φ') :
-    Topology.IsOpenEmbedding a' :=
-  Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-    (h.isSubmersion.contMDiff_of_actionAngle p hΦ'a h.surjective hΦ'.contMDiff).continuous
-    (h.injective_of_actionAngle p hΦ' hΦ'σ hΦ'a hΦ'i)
-    (isOpenMap_of_actionAngle p hΦ'a h.contMDiff.continuous h.surjective hΦ'.isOpenMap)
-
 /-- **Gradient gauge over a simply connected base.** Let `Φ` and `Φ'` be action–angle charts with
 period `p` and actions `a ∘ π` and `a' ∘ π` over a simply connected base. Assume `Φ` is fibrewise
 injective and `Φ'` is injective. Then there are `P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and
@@ -196,9 +187,11 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
   have : Nonempty M := h.surjective.nonempty
   have ha' := h.isSubmersion.contMDiff_of_actionAngle p hΦ'a h.surjective hΦ'.contMDiff
   obtain ⟨hVo, e, he, hea'⟩ :=
-    h.isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle p hΦ' hΦ'σ hΦ'a hΦ'i
+    h.isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle p hΦ' hΦ'a h.surjective
+      h.isCompact_preimage_singleton hΦ'i
   -- The set of actions is homeomorphic to the base, hence simply connected.
-  let eB := (h.isOpenEmbedding_of_actionAngle p hΦ' hΦ'σ hΦ'a hΦ'i).toIsEmbedding.toHomeomorph
+  let eB := (h.isOpenEmbedding_of_actionAngle p hΦ' hΦ'a h.surjective
+    h.isCompact_preimage_singleton hΦ'i).toIsEmbedding.toHomeomorph
   -- `IsSimplyConnected s` is by definition `SimplyConnectedSpace s`.
   have hsc : IsSimplyConnected (range a') := eB.symm.toHomotopyEquiv.simplyConnectedSpace
   obtain ⟨P, b₀, g, hP, hg, hsym, hΦ'x⟩ :=
@@ -260,7 +253,8 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
   rcases isEmpty_or_nonempty B with hB | hB
   · exact ⟨1, 0, 0, isEmptyElim, by simp [range_eq_empty], fun x ↦ isEmptyElim (π x)⟩
   -- A nonempty star-convex set of actions is contractible, and the base is homeomorphic to it.
-  let eB := (h.isOpenEmbedding_of_actionAngle p hΦ' hΦ'σ hΦ'a hΦ'i).toIsEmbedding.toHomeomorph
+  let eB := (h.isOpenEmbedding_of_actionAngle p hΦ' hΦ'a h.surjective
+    h.isCompact_preimage_singleton hΦ'i).toIsEmbedding.toHomeomorph
   have : ContractibleSpace (range a') := hst.contractibleSpace ⟨a' hB.some, hB.some, rfl⟩
   have : SimplyConnectedSpace B := eB.toHomotopyEquiv.simplyConnectedSpace
   exact h.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle p
