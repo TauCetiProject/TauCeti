@@ -266,11 +266,11 @@ namespace SubordinatePartition
 
 variable {G X Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
   [MeasurableSpace X] [MeasurableSpace Y] [StandardBorelSpace Y] {V : Subgroup G}
-  [MeasurableSpace V] (m : Measure V) [m.IsHaarMeasure] {μ : Measure X}
+  [MeasurableSpace V] (m : Measure V) {μ : Measure X}
   (η : SubordinatePartition G μ V Y)
 
 /-- The leaf volume is positive almost everywhere. -/
-theorem ae_leafVolume_ne_zero :
+theorem ae_leafVolume_ne_zero [m.IsOpenPosMeasure] :
     ∀ᵐ x ∂μ, leafVolume m η.label x ≠ 0 := by
   filter_upwards [η.ae_isSubordinateAt] with x hx
   obtain ⟨U, hu, hu1, hU⟩ := (isSubordinateAt_iff.mp hx).2
@@ -280,7 +280,7 @@ theorem ae_leafVolume_ne_zero :
   exact hU ⟨v, hv, rfl⟩
 
 /-- If the action is almost everywhere free, leaf volumes are finite almost everywhere. -/
-theorem ae_leafVolume_ne_top
+theorem ae_leafVolume_ne_top [IsFiniteMeasureOnCompacts m]
     (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x)) :
     ∀ᵐ x ∂μ, leafVolume m η.label x ≠ ∞ := by
   filter_upwards [η.ae_isSubordinateAt, hfree] with x hx hinj
@@ -295,7 +295,7 @@ theorem ae_leafVolume_ne_top
 variable [MeasurableSMul V X]
 
 /-- Almost everywhere freeness gives a probability on almost every leaf. -/
-theorem ae_isProbabilityMeasure_normalizedLeaf
+theorem ae_isProbabilityMeasure_normalizedLeaf [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m]
     (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x)) :
     ∀ᵐ x ∂μ, IsProbabilityMeasure (normalizedLeaf m η.label x) := by
   filter_upwards [η.ae_leafVolume_ne_zero m, η.ae_leafVolume_ne_top m hfree] with x hx hf
