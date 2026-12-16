@@ -102,6 +102,14 @@ theorem isSchemeTheoreticallyDominant_of_cartierBoundaryProperty {C : Compactifi
   rw [← C.j.isoOpensRange_hom_ι, ← C.Xbar.isoOfEq_hom_ι hIC.symm, ← Category.assoc]
   infer_instance
 
+/-- An ideal sheaf whose support is disjoint from the interior of a compactification pulls back to
+the unit ideal on the interior, an effective Cartier divisor. -/
+theorem isEffectiveCartier_comap_j (C : Compactification f) {I : C.Xbar.IdealSheafData}
+    (hI : C.j.opensRange ≤ I.support.compl) : (I.comap C.j).IsEffectiveCartier := by
+  rw [(comap_eq_top_iff _ _).mpr (top_le_iff.mp ((Scheme.Hom.preimage_opensRange C.j).ge.trans
+    (Scheme.Hom.preimage_mono _ hI)))]
+  exact isEffectiveCartier_top X
+
 section Blowup
 
 variable (C : Compactification f) (I : C.Xbar.IdealSheafData)
@@ -169,10 +177,7 @@ theorem exists_strict_cartierBoundary (C : Compactification f) [IsLocallyNoether
   set I := vanishingIdeal C.j.opensRange.compl
   have hIC : I.support.compl = C.j.opensRange := by
     simp only [I, support_vanishingIdeal, TopologicalSpace.Opens.compl_compl]
-  -- The boundary ideal restricts to the unit ideal on the interior.
-  have hI : (I.comap C.j).IsEffectiveCartier := by
-    rw [(comap_eq_top_iff _ _).mpr (by rw [hIC, Scheme.Hom.preimage_opensRange])]
-    exact isEffectiveCartier_top X
+  have hI := C.isEffectiveCartier_comap_j hIC.ge
   exact ⟨_, C.blowupHom I hI I.fg_ideal, strict_blowupHom ..,
     cartierBoundaryProperty_blowup C I hI I.fg_ideal hIC⟩
 
