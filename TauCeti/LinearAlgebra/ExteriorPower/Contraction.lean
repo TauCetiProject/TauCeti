@@ -46,6 +46,7 @@ private theorem wpEquiv_apply (hkl : 1 + 1 = finrank R M)
     (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (x v : M) :
     wpEquiv hkl vol x v = wedgePairing vol hkl ((oneEquiv R M).symm v)
       ((oneEquiv R M).symm x) := by
+  -- The composite, dual map, flipped pairing and `toPerfPair` evaluate definitionally.
   rfl
 
 private theorem contraction_pairing_coordinate (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R)
@@ -83,19 +84,22 @@ private noncomputable def volTwo (hkl : 1 + 1 = finrank R M)
     (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) : ⋀[R]^2 M ≃ₗ[R] R :=
   (LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl)).trans vol
 
+omit [Module.Free R M] [Module.Finite R M] in
+private theorem wedgePairing_eq_volTwo (hkl : 1 + 1 = finrank R M)
+    (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (x y : ⋀[R]^1 M) :
+    wedgePairing vol hkl x y = volTwo hkl vol (wedge R M 1 1 x y) := by
+  simpa only [volTwo, LinearEquiv.trans_apply] using
+    wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y
+      ((LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl))
+        (wedge R M 1 1 x y)) (by simp)
+
 private theorem contraction_pairing_identity (hkl : 1 + 1 = finrank R M)
     (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (f : Dual R M) :
     wpEquiv hkl vol (contract R M 1 ((oneEquiv R (Dual R M)).symm f)
       ((volTwo hkl vol).symm 1)) = f := by
   ext v
-  rw [wpEquiv_apply]
-  convert contraction_pairing_coordinate hkl.symm (volTwo hkl vol) f v using 1
-  simpa only [volTwo, LinearEquiv.trans_apply] using
-    wedgePairing_apply_eq_of_coe_mul_eq vol hkl _ _
-      ((LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl))
-        (wedge R M 1 1 ((oneEquiv R M).symm v)
-          ((oneEquiv R M).symm (contract R M 1 ((oneEquiv R (Dual R M)).symm f)
-            ((volTwo hkl vol).symm 1))))) (by simp [volTwo])
+  rw [wpEquiv_apply, wedgePairing_eq_volTwo]
+  exact contraction_pairing_coordinate hkl.symm (volTwo hkl vol) f v
 
 /-- Contraction with the volume element identifies the dual of a free rank-two module with
 the module, using the perfect exterior-power wedge pairing. -/
@@ -110,7 +114,7 @@ theorem contractTwoEquiv_apply (hkl : 1 + 1 = finrank R M)
       (((LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl)).trans vol).symm 1) := by
   apply (wpEquiv hkl vol).injective
   rw [contractTwoEquiv, LinearEquiv.apply_symm_apply]
-  exact (contraction_pairing_identity hkl vol f).symm
+  simpa only [volTwo] using (contraction_pairing_identity hkl vol f).symm
 
 /-- Inverse contraction pairs a vector with another vector by their wedge. -/
 @[simp]
