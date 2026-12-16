@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Equiv.RestrictScalarsOfAlgEquiv
+public import TauCeti.Algebra.Module.Equiv.RestrictScalars.OfAlgEquiv
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.CyclicPermutation
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Basic
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Collapsed
@@ -153,8 +153,11 @@ noncomputable def bigradedUnblockedHomologyRelabelColumnsFinRotateEquiv (g : ℤ
     (fun _ => (G.unblockedHomologyRelabelColumnsFinRotateEquiv_mem_bigradedPiece_iff R).symm)
   map_add' x y := Subtype.ext
     ((G.val.unblockedHomologyRelabelColumnsFinRotateEquiv R).map_add x y)
-  map_smul' r y := Subtype.ext
-    ((G.val.unblockedHomologyRelabelColumnsFinRotateEquiv R).restrictScalarsOfAlgEquiv.map_smul r y)
+  map_smul' r y := Subtype.ext <| by
+    have h :=
+      (G.val.unblockedHomologyRelabelColumnsFinRotateEquiv R).restrictScalarsOfAlgEquiv.map_smul r y
+    rw [LinearEquiv.coe_restrictScalarsOfAlgEquiv] at h
+    exact h
 
 /-- On underlying classes the column-piece equivalence is the original column equivalence. -/
 @[simp]

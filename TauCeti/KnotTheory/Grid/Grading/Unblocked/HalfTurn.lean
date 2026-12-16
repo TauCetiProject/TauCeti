@@ -19,7 +19,9 @@ preserves the `O`-Maslov grading and the collapsed Alexander grading of grid sta
 it preserves the (`O`-Maslov, collapsed Alexander) bigrading of a diagram with any number of
 components. For an odd number of components the knot-normalized bigrading is a shift of it, so
 the half-turn preserves that bigrading too. These chain-level statements work over commutative
-semirings; `Homology/HalfTurn.lean` descends them to `GH⁻`.
+semirings. `Homology/HalfTurn.lean` descends the odd-component statement to `GH⁻`; the collapsed
+one is used at chain level, by
+`TauCeti.GridDiagram.stabilizeXSuccChainMap_mem_collapsedBigradedChainMinusPiece`.
 
 ## Main results
 

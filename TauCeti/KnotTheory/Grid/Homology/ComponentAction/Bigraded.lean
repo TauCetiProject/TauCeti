@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Equiv.RestrictScalarsOfAlgEquiv
+public import TauCeti.Algebra.Module.Equiv.RestrictScalars.OfAlgEquiv
+public import TauCeti.Data.Fin.Basic
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.CyclicPermutation
-public import TauCeti.KnotTheory.Grid.Homology.ComponentAction.Invariance
+public import TauCeti.KnotTheory.Grid.Homology.Commutation.Invariance
+public import TauCeti.KnotTheory.Grid.Homology.ComponentAction.Naturality
+public import TauCeti.KnotTheory.Grid.Homology.Transpose
+public import TauCeti.KnotTheory.Grid.Move.Stabilization
 public import TauCeti.KnotTheory.Grid.Stabilization.Bigraded
 public import TauCeti.KnotTheory.Grid.Stabilization.NorthEast.Grading
 
@@ -25,13 +29,22 @@ isomorphism preserving the bigrading
 (`TauCeti.GridDiagram.collapsedBigradedUnblockedHomologyIsomorphic_of_movesTo`). This is the graded
 invariance of the link form of `GH⁻` (Ozsváth–Stipsicz–Szabó, Theorem 11.1.2 with the bigrading of
 Section 8.2), for any number of components; the knot case is
-`TauCeti.GridDiagram.IsKnot.bigradedUnblockedHomologyIsomorphic_of_movesTo`, and the ungraded link
-case `TauCeti.GridDiagram.unblockedHomologyComponentIsomorphic_of_movesTo`.
+`TauCeti.GridDiagram.IsKnot.bigradedUnblockedHomologyIsomorphic_of_movesTo`. Forgetting the
+bigrading gives the ungraded link case
+`TauCeti.GridDiagram.unblockedHomologyComponentIsomorphic_of_movesTo`
+(`TauCeti.KnotTheory.Grid.Homology.ComponentAction.Invariance`).
 
-Each elementary move has a specified bijective map on `GH⁻`, semilinear along a renaming of the
-column variables compatible with a bijection of link components; these are the maps of the
-ungraded invariance (`TauCeti.KnotTheory.Grid.Homology.ComponentAction.Invariance`). What is added
-here is that each of them preserves the collapsed bigrading: the cyclic permutations
+Each elementary move already has a specified map on `GH⁻`, semilinear along a renaming `κ` of the
+column variables: the cyclic permutations, the pentagon map of a column commutation (along the
+exchange of the two columns), the diagonal reflection (along the `O`-marking permutation), and the
+two corner `X`-stabilizations (along `Fin.predAbove`, which merges the two variables of the new
+block). Each move also comes with a bijection `e` of link components with
+`e (componentOfColumn c) = componentOfColumn (κ c)`, so by
+`TauCeti.GridDiagram.map_smul_unblockedHomologyComponent` the map is semilinear along the renaming
+of component variables by `e`. A row commutation is a column commutation of the diagonal
+reflections, and every stabilization is connected to one of the two corner stabilizations by cyclic
+permutations and commutations (`TauCeti.GridDiagram.IsStabilization.exists_commutationMovesTo`).
+Each of these maps preserves the collapsed bigrading: the cyclic permutations
 (`TauCeti.GridDiagram.unblockedHomologyRelabelRowsFinRotateEquiv_mem_collapsedBigradedPiece_iff`),
 the diagonal reflection
 (`TauCeti.GridDiagram.unblockedHomologyTransposeEquiv_mem_collapsedBigradedPiece`), the pentagon
@@ -145,13 +158,6 @@ theorem trans (h : G.CollapsedBigradedUnblockedHomologyIsomorphic G' R)
   refine ⟨e.trans e', { f.toAddEquiv.trans f'.toAddEquiv with map_smul' := fun q x ↦ ?_ },
     fun g y ↦ (hf' g (f y)).trans (hf g y)⟩
   simp [rename_rename, Function.comp_def]
-
-/-- Forgetting the bigrading gives the isomorphism over the component polynomial rings. -/
-theorem unblockedHomologyComponentIsomorphic
-    (h : G.CollapsedBigradedUnblockedHomologyIsomorphic G' R) :
-    G.UnblockedHomologyComponentIsomorphic G' R := by
-  obtain ⟨e, f, -⟩ := h
-  exact unblockedHomologyComponentIsomorphic_def.mpr ⟨e, ⟨f⟩⟩
 
 /-- A bijection `f : GH⁻(G) → GH⁻(G')` that is semilinear along the renaming of column variables
 by `κ`, for `κ` compatible with a bijection `e` of link components, and that maps each collapsed

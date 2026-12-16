@@ -23,7 +23,7 @@ Let `φ : A ≃ₐ[R] B` be an equivalence of `R`-algebras, `M` an `A`-module an
   semilinear along an `R`-algebra equivalence.
 -/
 
-@[expose] public section
+public section
 
 namespace LinearEquiv
 
@@ -48,6 +48,6 @@ def restrictScalarsOfAlgEquiv (f : M ≃ₛₗ[(φ.toRingEquiv : A →+* B)] N) 
 @[simp]
 theorem coe_restrictScalarsOfAlgEquiv (f : M ≃ₛₗ[(φ.toRingEquiv : A →+* B)] N) :
     ⇑f.restrictScalarsOfAlgEquiv = f :=
-  rfl
+  (rfl)
 
 end LinearEquiv
