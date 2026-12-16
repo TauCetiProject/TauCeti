@@ -129,7 +129,7 @@ private theorem measure_maximalMissSet_inter_le (ht : MeasurePreserving T μ μ)
     intro x hx
     rw [maximalMissSet_def, mem_ofPred_eq,
       lt_birkhoffAverageSup_iff_lt_birkhoffSumSup ha₀.le] at hx
-    change 0 < birkhoffSumSup T (f - b) x
+    simp only [E, mem_ofPred_eq]
     apply hx.trans_le
     unfold birkhoffSumSup
     refine iSup_mono fun n ↦ EReal.coe_le_coe_iff.mpr (birkhoffSum_le_of_le ?_ n x)
@@ -140,9 +140,8 @@ private theorem measure_maximalMissSet_inter_le (ht : MeasurePreserving T μ μ)
   rw [integral_sub' hi.integrableOn hj.integrableOn, sub_nonneg] at h
   have hle : ∫ x in E, b x ∂μ ≤ ∫ x, f x ∂μ :=
     h.trans (setIntegral_le_integral hi (ae_of_all _ (indicator_nonneg fun _ _ ↦ zero_le_one)))
-  unfold b f at hle
-  rw [setIntegral_indicator hb, setIntegral_const, integral_indicator_const _ ha,
-    smul_eq_mul, smul_eq_mul, mul_one, measureReal_def, measureReal_def] at hle
+  simp only [b, f, setIntegral_indicator hb, integral_indicator_const _ ha, setIntegral_const,
+    smul_eq_mul, mul_one, measureReal_def] at hle
   refine (measure_mono (inter_subset_inter_left B hsub)).trans ?_
   apply (ENNReal.toReal_le_toReal (ne_top_of_le_ne_top hb' (measure_mono inter_subset_right))
     (ENNReal.div_ne_top ha' (ENNReal.ofReal_pos.mpr ha₀).ne')).mp
