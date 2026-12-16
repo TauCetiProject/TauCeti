@@ -476,16 +476,14 @@ lemma spectralSequence_pagePresentation (y : κ) (r : ℤ) (hr : 1 ≤ r) :
   | base => exact SpectralSequence.pagePresentation_self _ _
   | succ r hr ih =>
     rw [SpectralSequence.pagePresentation_add_one _ _ _ hr, ih]
-    set n := (r - 1).toNat with hn
+    set n := (r - 1).toNat
     have hn' : n + 1 = (r + 1 - 1).toNat := by lia
-    have hv : c + (b - n • a) = c + b - (r - 1) • a := by
-      rw [← Int.toNat_of_nonneg (show 0 ≤ r - 1 by lia), natCast_zsmul, ← hn]
-      abel
     exact (SubquotientPresentation.mapIso_trans _ _ _).symm.trans <|
       (congrArg (SubquotientPresentation.mapIso · _) <|
         (SubquotientPresentation.trans_mapIso _ _ _).symm.trans <|
           congrArg (X.iteratePresentation y n).trans <|
-            (X.iterate n).homologyPresentation_mapIso_eComplexHomologyIso _ hv y).trans <|
+            (X.iterate n).homologyPresentation_mapIso_eComplexHomologyIso _
+              (add_sub_toNat_smul_eq r hr) y).trans <|
       X.iteratePresentation_mapIso_eqToIso y hn'
 
 /-! ### The towers of the spectral sequence -/
@@ -629,8 +627,7 @@ theorem π_comp_spectralSequence_page_d ⦃r : ℤ⦄ ⦃n : ℕ⦄ (hn : n + 1 
   obtain rfl : (r - 1).toNat = n := by lia
   have hd : y + c + (b - (r - 1).toNat • a) = y' := by rw [← hwy, h, ← hw]; abel
   have hd' : y + (c + b - (r - 1) • a) = y' := by
-    rw [← hd, ← Int.toNat_of_nonneg (show 0 ≤ r - 1 by lia), natCast_zsmul, Int.toNat_natCast]
-    abel
+    rw [← hd, ← add_sub_toNat_smul_eq r (by lia), add_assoc]
   rw [X.spectralSequence_page_d r (by lia) hd' hd]
   -- Replace the presentations of the pages by those of the derived couples, equal to them.
   have key : ∀ (P : SubquotientPresentation (X.E y) ((X.iterate (r - 1).toNat).E y))
