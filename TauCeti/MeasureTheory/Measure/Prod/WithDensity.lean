@@ -26,7 +26,7 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- The mass assigned to a measurable set by a joint density is the integral of the
 masses of its vertical sections. -/
-theorem prod_withDensity_apply (hf : AEMeasurable f (μ.prod ν)) {s : Set (α × β)}
+theorem withDensity_prod_apply (hf : AEMeasurable f (μ.prod ν)) {s : Set (α × β)}
     (hs : MeasurableSet s) :
     (μ.prod ν).withDensity f s = ∫⁻ x, ∫⁻ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν ∂μ := by
   rw [withDensity_apply _ hs, ← lintegral_indicator hs, lintegral_prod _ (hf.indicator hs)]
@@ -36,10 +36,10 @@ theorem prod_withDensity_apply (hf : AEMeasurable f (μ.prod ν)) {s : Set (α �
 
 /-- Integrating a joint density in the second variable gives a density for the first
 marginal, without a finiteness assumption on the joint law. -/
-theorem fst_prod_withDensity (hf : AEMeasurable f (μ.prod ν)) :
+theorem fst_withDensity_prod (hf : AEMeasurable f (μ.prod ν)) :
     ((μ.prod ν).withDensity f).fst = μ.withDensity fun x ↦ ∫⁻ y, f (x, y) ∂ν := by
   ext s hs
-  rw [fst_apply hs, prod_withDensity_apply hf (measurable_fst hs), withDensity_apply _ hs,
+  rw [fst_apply hs, withDensity_prod_apply hf (measurable_fst hs), withDensity_apply _ hs,
     ← lintegral_indicator hs]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ s <;> simp [Set.preimage, hx]

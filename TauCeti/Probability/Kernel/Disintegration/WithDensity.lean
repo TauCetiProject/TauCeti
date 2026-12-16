@@ -31,7 +31,7 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 /-- For a finite joint law with density `f` against `μ.prod ν`, the conditional law of the
 second coordinate given the first has density `f` divided by its first marginal density,
 almost everywhere for the first marginal. No strict positivity is required. -/
-theorem condKernel_ae_eq_withDensity_of_eq_prod_withDensity [StandardBorelSpace β] [Nonempty β]
+theorem condKernel_ae_eq_withDensity_of_eq_withDensity_prod [StandardBorelSpace β] [Nonempty β]
     {P : Measure (α × β)} [IsFiniteMeasure P] (hP : P = (μ.prod ν).withDensity f)
     (hf : AEMeasurable f (μ.prod ν)) :
     ∀ᵐ x ∂P.fst, P.condKernel x = ν.withDensity fun y ↦ f (x, y) / ∫⁻ z, f (x, z) ∂ν := by
@@ -46,7 +46,7 @@ theorem condKernel_ae_eq_withDensity_of_eq_prod_withDensity [StandardBorelSpace 
   have hPg : P = (μ.prod ν).withDensity g := hP.trans (withDensity_congr_ae hf.ae_eq_mk)
   let Z (x : α) := ∫⁻ z, g (x, z) ∂ν
   have hZ : Measurable Z := hg.lintegral_prod_right'
-  have hfst : P.fst = μ.withDensity Z := by rw [hPg, fst_prod_withDensity hg.aemeasurable]
+  have hfst : P.fst = μ.withDensity Z := by rw [hPg, fst_withDensity_prod hg.aemeasurable]
   let d (x : α) (y : β) := g (x, y) / Z x
   have hd : Measurable (Function.uncurry d) := hg.div (hZ.comp measurable_fst)
   let K := (Kernel.const α ν).withDensity d
@@ -64,7 +64,7 @@ theorem condKernel_ae_eq_withDensity_of_eq_prod_withDensity [StandardBorelSpace 
     have hfin : IsFiniteMeasure (μ.withDensity Z) := hfst ▸ inferInstanceAs (IsFiniteMeasure P.fst)
     ext s hs
     rw [compProd_apply hs, hfst, lintegral_withDensity_eq_lintegral_mul _ hZ
-      (Kernel.measurable_kernel_prodMk_left hs), hPg, prod_withDensity_apply hg.aemeasurable hs]
+      (Kernel.measurable_kernel_prodMk_left hs), hPg, withDensity_prod_apply hg.aemeasurable hs]
     refine lintegral_congr_ae ?_
     filter_upwards [ae_lt_top hZ (isFiniteMeasure_withDensity_iff.mp hfin)] with x hx
     rw [Pi.mul_apply, hmass _ _ (measurable_prodMk_left hs)]

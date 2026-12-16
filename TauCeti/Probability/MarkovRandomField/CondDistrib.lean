@@ -58,10 +58,10 @@ private theorem exists_siteJointDensity (hπ : AEMeasurable π (Measure.pi ρ))
     funext x
     simp [e, X, MeasurableEquiv.trans_apply]
   have hfiber (x : ∀ j, E j) (y : E i) : (π (Function.update x i y) : ℝ≥0∞) = f (X x, y) := by
-    have h : e (Function.update x i y) = (X x, y) := by
-      rw [← hmap]
-      exact Prod.ext (funext fun j ↦ Function.update_of_ne j.property _ _) (Function.update_self ..)
-    simp only [f, ← h, MeasurableEquiv.symm_apply_apply]
+    refine congrArg (fun z ↦ (π z : ℝ≥0∞)) ?_
+    conv_lhs => rw [← (MeasurableEquiv.piSplitAt i E).symm_apply_apply x]
+    rw [MeasurableEquiv.update_piSplitAt_symm, e.eq_symm_apply]
+    simp [e, X, MeasurableEquiv.trans_apply]
   refine ⟨f, hf, ?_, ?_, ?_⟩
   · rw [hmap, hP, e.map_withDensity, he.map_eq]
   · intro x
@@ -81,7 +81,7 @@ theorem ae_siteNormalizer_ne_zero_and_ne_top (hπ : AEMeasurable π (Measure.pi 
   let X := fun (x : ∀ j, E j) (j : {j // j ≠ i}) ↦ x j
   have hX : Measurable X := by unfold X; fun_prop
   have hmarg := congrArg Measure.fst hjoint
-  rw [Measure.fst_map_prodMk hX (measurable_pi_apply i), Measure.fst_prod_withDensity hf] at hmarg
+  rw [Measure.fst_map_prodMk hX (measurable_pi_apply i), Measure.fst_withDensity_prod hf] at hmarg
   simp_rw [hZ]
   let Z (u) := ∫⁻ y, f (u, y) ∂ρ i
   refine ae_of_ae_map hX.aemeasurable (p := fun u ↦ Z u ≠ 0 ∧ Z u ≠ ∞) ?_
@@ -104,7 +104,7 @@ theorem condDistrib_ae_eq_withDensity_fullConditional (hπ : AEMeasurable π (Me
   let X := fun (x : ∀ j, E j) (j : {j // j ≠ i}) ↦ x j
   have hX : Measurable X := by unfold X; fun_prop
   have hY := measurable_pi_apply (X := E) i
-  have hae := Measure.condKernel_ae_eq_withDensity_of_eq_prod_withDensity hjoint hf
+  have hae := Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod hjoint hf
   rw [Measure.fst_map_prodMk hX hY] at hae
   have hcond := condDistrib_ae_eq_of_measure_eq_compProd_of_measurable (μ := P) hX hY
     (κ := (P.map fun x ↦ (X x, x i)).condKernel) (by
