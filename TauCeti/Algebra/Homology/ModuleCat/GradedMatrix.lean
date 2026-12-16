@@ -220,6 +220,15 @@ theorem gradedMatrix_eq_zero_of_map_eq {R : Type*} [Zero R] {ι κ A B : Type*} 
   rw [map_add, he i k] at h'
   exact hχ (left_eq_add.1 h')
 
+/-- **A matrix of odd degree between integer-graded generators of one parity vanishes**: the case
+of `TauCeti.gradedMatrix_eq_zero_of_map_eq` for the reduction modulo `2`. -/
+theorem gradedMatrix_eq_zero_of_odd_of_modEq {R : Type*} [Zero R] {ι κ : Type*} {e : ι → ℤ}
+    {e' : κ → ℤ} {c : ℤ} {D : Matrix ι κ R} (hD : ∀ i k, D i k ≠ 0 → e' k = e i + c)
+    (hc : Odd c) (he : ∀ i k, e' k ≡ e i [ZMOD 2]) : D = 0 :=
+  gradedMatrix_eq_zero_of_map_eq hD (Int.castAddHom (ZMod 2))
+    (by simpa [ZMod.intCast_eq_zero_iff_even] using hc) fun i k ↦ by
+      simpa only [Int.coe_castAddHom] using (ZMod.intCast_eq_intCast_iff _ _ 2).2 (he i k)
+
 /-- Rescaling the odd generators by `-1` negates a matrix `D` that changes the parities of the
 generators: `-D i k = u i * D i k * (u k)⁻¹` for the unit `u i` equal to `1` on the even and to
 `-1` on the odd generators. -/
