@@ -178,10 +178,7 @@ noncomputable abbrev tensorHom {M₁ M₂ M₃ M₄ : PhiNLatticeModule.{u} σ c
           (fun x hx y hy => ?_) hw)
       have := apply_mem_map₂ ((tmulBaseChange L B M₂ M₄).restrictScalars₁₂ A A)
         (f.baseChange_mem_lattice hx) (g.baseChange_mem_lattice hy)
-      rw [mem_comap, LinearMap.restrictScalars₁₂_apply_apply,
-        AlgebraTensorModule.tmulBaseChange_apply]
-      rwa [LinearMap.restrictScalars₁₂_apply_apply, AlgebraTensorModule.tmulBaseChange_apply,
-        AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange] at this)
+      simpa [AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange] using this)
 
 end instMonoidalCategory
 
