@@ -40,6 +40,8 @@ the projective/simple coordinates used to express the Cartan map as a matrix.
 * `TauCeti.linearIndependent_exactK0OfFamily`: pairwise nonisomorphic simple classes are
   linearly independent.
 * `TauCeti.span_range_exactK0OfFamily_eq_top`: an exhaustive family of simple classes spans.
+* `TauCeti.addSubgroup_eq_top_of_forall_isSimpleModule_mem`: an additive subgroup
+  of `G₀(mod R)` containing every simple class is the whole group.
 * `TauCeti.free_exactK0_of_isExhaustiveSimpleFamily`,
   `TauCeti.finite_exactK0_of_isExhaustiveSimpleFamily` and
   `TauCeti.finrank_exactK0_eq_card_of_isExhaustiveSimpleFamily`: `G₀(mod R)` is a free
@@ -137,6 +139,59 @@ theorem jordanHolderCoordinate_eq_zero_of_isEmpty_linearEquiv
 
 end CoordinateClasses
 
+/-! ### Simple classes generate -/
+
+section SimpleClasses
+
+/-- **An additive subgroup of `G₀(mod R)` containing every simple class is the whole
+group.** Every finitely generated module over an Artinian ring has finite length, so
+induction on a simple-quotient filtration shows that the subgroup contains every module
+class, and every class in `G₀(mod R)` is an integral combination of module classes. -/
+theorem addSubgroup_eq_top_of_forall_isSimpleModule_mem
+    {H : AddSubgroup (ExactK0 (finiteModulesExactStructure R))}
+    (hH : ∀ (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M]
+      [IsSimpleModule R M], ExactK0.of (FGModuleCat.of R M) ∈ H) :
+    H = ⊤ := by
+  have key : ∀ {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M],
+      ExactK0.of (FGModuleCat.of R M) ∈ H := by
+    intro M _ _ _
+    have hfinite : IsFiniteLength R M :=
+      isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
+    refine IsFiniteLength.rec (motive := fun (M : Type u) [AddCommGroup M] [Module R M] _ ↦
+        ∀ hM : Module.Finite R M,
+          ExactK0.of (@FGModuleCat.of R _ M _ _ hM) ∈ H) ?_ ?_ hfinite inferInstance
+    · intro M _ _ _ hM
+      let _ : Module.Finite R M := hM
+      have hzero : IsZero (FGModuleCat.of R M) := IsZero.of_full_of_faithful_of_isZero
+          (ModuleCat.isFG R).ι (FGModuleCat.of R M)
+            (ModuleCat.isZero_of_subsingleton (ModuleCat.of R M))
+      rw [ExactK0.of_eq_zero_of_isZero hzero]
+      exact H.zero_mem
+    · intro M _ _ N _ hN ih hM
+      let _ : Module.Finite R M := hM
+      let _ : IsNoetherian R N :=
+          (isFiniteLength_iff_isNoetherian_isArtinian.mp hN).1
+      let _ : IsArtinian R N :=
+          (isFiniteLength_iff_isNoetherian_isArtinian.mp hN).2
+      let _ : Module.Finite R N := inferInstance
+      let Q := M ⧸ N
+      let _ : IsSimpleModule R Q := inferInstance
+      let _ : Module.Finite R Q := inferInstance
+      have hQ : ExactK0.of (FGModuleCat.of R Q) ∈ H := hH Q
+      have hNmem : ExactK0.of (FGModuleCat.of R N) ∈ H := ih inferInstance
+      rw [exactK0_of_eq_submodule_add_quotient R N]
+      exact H.add_mem hNmem hQ
+  have hall : ∀ x : ExactK0 (finiteModulesExactStructure R), x ∈ H := by
+    intro x
+    induction x using ExactK0.induction_on with
+    | zero => exact H.zero_mem
+    | of M => exact key
+    | add x y hx hy => exact H.add_mem hx hy
+    | neg x hx => exact H.neg_mem hx
+  exact top_unique fun x _ ↦ hall x
+
+end SimpleClasses
+
 /-! ### Linear independence and spanning -/
 
 section SimpleFamily
@@ -212,57 +267,20 @@ theorem isExhaustiveSimpleFamily_iff : IsExhaustiveSimpleFamily S ↔
   (Iff.rfl)
 
 omit hS in
-private theorem exactK0_of_type_mem_span_range_simple
-    (hexhaustive : IsExhaustiveSimpleFamily S)
-    {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M] :
-    ExactK0.of (FGModuleCat.of R M) ∈
-      Submodule.span ℤ (Set.range (exactK0OfFamily S)) := by
-  let G := Submodule.span ℤ (Set.range (exactK0OfFamily S))
-  have hfinite : IsFiniteLength R M :=
-    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
-  refine IsFiniteLength.rec (motive := fun (M : Type u) [AddCommGroup M] [Module R M] _ ↦
-      ∀ hM : Module.Finite R M,
-        ExactK0.of (@FGModuleCat.of R _ M _ _ hM) ∈ G) ?_ ?_ hfinite inferInstance
-  · intro M _ _ _ hM
-    let _ : Module.Finite R M := hM
-    have hzero : IsZero (FGModuleCat.of R M) := IsZero.of_full_of_faithful_of_isZero
-        (ModuleCat.isFG R).ι (FGModuleCat.of R M)
-          (ModuleCat.isZero_of_subsingleton (ModuleCat.of R M))
-    rw [ExactK0.of_eq_zero_of_isZero hzero]
-    exact G.zero_mem
-  · intro M _ _ N _ hN ih hM
-    let _ : Module.Finite R M := hM
-    let _ : IsNoetherian R N :=
-        (isFiniteLength_iff_isNoetherian_isArtinian.mp hN).1
-    let _ : IsArtinian R N :=
-        (isFiniteLength_iff_isNoetherian_isArtinian.mp hN).2
-    let _ : Module.Finite R N := inferInstance
-    let Q := M ⧸ N
-    let _ : IsSimpleModule R Q := inferInstance
-    let _ : Module.Finite R Q := inferInstance
-    obtain ⟨i, ⟨e⟩⟩ := hexhaustive (FGModuleCat.of R Q) inferInstance
-    have hQ : ExactK0.of (FGModuleCat.of R Q) ∈ G := by
-      rw [ExactK0.of_congr e.toFGModuleCatIso]
-      exact Submodule.subset_span (Set.mem_range_self i)
-    have hNmem : ExactK0.of (FGModuleCat.of R N) ∈ G := ih inferInstance
-    rw [exactK0_of_eq_submodule_add_quotient R N]
-    exact G.add_mem hNmem hQ
-
-omit hS in
 /-- **An exhaustive family of simple classes spans `G₀(mod R)`.** Every finitely generated
 module over an Artinian ring has finite length, and induction on a simple-quotient filtration
 expresses its class as a sum of simple classes. -/
 theorem span_range_exactK0OfFamily_eq_top
     (hexhaustive : IsExhaustiveSimpleFamily S) :
     Submodule.span ℤ (Set.range (exactK0OfFamily S)) = ⊤ := by
-  apply top_unique
-  intro x hx
-  clear hx
-  induction x using ExactK0.induction_on with
-  | zero => exact Submodule.zero_mem _
-  | of M => exact exactK0_of_type_mem_span_range_simple S hexhaustive
-  | add x y hx hy => exact Submodule.add_mem _ hx hy
-  | neg x hx => exact Submodule.neg_mem _ hx
+  have htop := addSubgroup_eq_top_of_forall_isSimpleModule_mem
+    (H := (Submodule.span ℤ (Set.range (exactK0OfFamily S))).toAddSubgroup)
+    (by
+      intro M _ _ _ _
+      obtain ⟨i, ⟨e⟩⟩ := hexhaustive (FGModuleCat.of R M) inferInstance
+      rw [ExactK0.of_congr e.toFGModuleCatIso]
+      exact Submodule.subset_span (Set.mem_range_self i))
+  exact Submodule.toAddSubgroup_eq_top.mp htop
 
 /-- **The simple-class basis of `G₀(mod R)`.** Its basis vector at `i` is the class `[S i]`.
 The hypotheses say precisely that the chosen modules are simple, pairwise nonisomorphic, and
