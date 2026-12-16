@@ -110,6 +110,7 @@ theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_inv {R : Type u} [CommRing R
   split_ifs <;> simp_all
 
 /-- The two-coordinate unit diagonal matrix is multiplicative in its defining unit. -/
+@[simp]
 theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_mul {R : Type u} [CommRing R]
     {m : Type v} [Fintype m] [DecidableEq m] {i j : m} (hij : i ≠ j) (a b : Rˣ) :
     Matrix.SpecialLinearGroup.diag2nUnit hij (a * b) =
