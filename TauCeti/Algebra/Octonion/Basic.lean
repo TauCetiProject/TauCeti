@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
-public import TauCeti.Algebra.Ring.Alternative
+public import TauCeti.Algebra.Ring.Alternative.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!

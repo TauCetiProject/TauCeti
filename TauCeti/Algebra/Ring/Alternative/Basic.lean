@@ -87,55 +87,55 @@ associator vanishes whenever `n` appears in any of the three positions. -/
 theorem mem_associativeNucleus_iff_associator {R : Type*} [NonUnitalNonAssocRing R] {n : R} :
     n ∈ associativeNucleus R ↔
       ∀ x y : R, associator n x y = 0 ∧ associator x n y = 0 ∧ associator x y n = 0 := by
-  simp only [associativeNucleus, Set.mem_ofPred_eq, associator_apply, sub_eq_zero]
+  simp only [mem_associativeNucleus, associator_apply, sub_eq_zero]
 
 /-- `0` lies in the associative nucleus. -/
 theorem zero_mem_associativeNucleus {R : Type*} [MulZeroClass R] :
-    (0 : R) ∈ associativeNucleus R := by
-  intro x y
-  simp
+    (0 : R) ∈ associativeNucleus R :=
+  mem_associativeNucleus.2 fun x y => by simp
 
 /-- `1` lies in the associative nucleus. -/
 theorem one_mem_associativeNucleus {R : Type*} [MulOneClass R] :
-    (1 : R) ∈ associativeNucleus R := by
-  intro x y
-  simp [one_mul, mul_one]
+    (1 : R) ∈ associativeNucleus R :=
+  mem_associativeNucleus.2 fun x y => by simp [one_mul, mul_one]
 
 /-- Scalar multiples of `1` lie in the associative nucleus. -/
 theorem smul_one_mem_associativeNucleus {R A : Type*} [SMul R A] [MulOneClass A]
     [IsScalarTower R A A] [SMulCommClass R A A] (r : R) :
-    r • (1 : A) ∈ associativeNucleus A := by
-  intro x y
-  simp only [smul_mul_assoc, mul_smul_comm, one_mul, mul_one, and_self]
+    r • (1 : A) ∈ associativeNucleus A :=
+  mem_associativeNucleus.2 fun x y => by
+    simp only [smul_mul_assoc, mul_smul_comm, one_mul, mul_one, and_self]
 
 /-- The associative nucleus is closed under negation. -/
 theorem neg_mem_associativeNucleus {R : Type*} [Mul R] [HasDistribNeg R] {n : R}
-    (hn : n ∈ associativeNucleus R) : -n ∈ associativeNucleus R := by
-  intro x y
-  obtain ⟨h₁, h₂, h₃⟩ := hn x y
-  exact ⟨by simp only [neg_mul, h₁], by simp only [neg_mul, mul_neg, h₂],
-    by simp only [mul_neg, h₃]⟩
+    (hn : n ∈ associativeNucleus R) : -n ∈ associativeNucleus R :=
+  mem_associativeNucleus.2 fun x y => by
+    obtain ⟨h₁, h₂, h₃⟩ := mem_associativeNucleus.1 hn x y
+    exact ⟨by simp only [neg_mul, h₁], by simp only [neg_mul, mul_neg, h₂],
+      by simp only [mul_neg, h₃]⟩
 
 /-- The associative nucleus is closed under addition. -/
 theorem add_mem_associativeNucleus {R : Type*} [Distrib R] {m n : R}
     (hm : m ∈ associativeNucleus R) (hn : n ∈ associativeNucleus R) :
-    m + n ∈ associativeNucleus R := by
-  intro x y
-  obtain ⟨hm₁, hm₂, hm₃⟩ := hm x y
-  obtain ⟨hn₁, hn₂, hn₃⟩ := hn x y
-  exact ⟨by simp only [add_mul, hm₁, hn₁],
-    by simp only [mul_add, add_mul, hm₂, hn₂],
-    by simp only [mul_add, hm₃, hn₃]⟩
+    m + n ∈ associativeNucleus R :=
+  mem_associativeNucleus.2 fun x y => by
+    obtain ⟨hm₁, hm₂, hm₃⟩ := mem_associativeNucleus.1 hm x y
+    obtain ⟨hn₁, hn₂, hn₃⟩ := mem_associativeNucleus.1 hn x y
+    exact ⟨by simp only [add_mul, hm₁, hn₁],
+      by simp only [mul_add, add_mul, hm₂, hn₂],
+      by simp only [mul_add, hm₃, hn₃]⟩
 
 /-- The associative nucleus is closed under multiplication. -/
 theorem mul_mem_associativeNucleus {R : Type*} [Mul R] {m n : R}
     (hm : m ∈ associativeNucleus R) (hn : n ∈ associativeNucleus R) :
-    m * n ∈ associativeNucleus R := by
-  intro x y
-  refine ⟨?_, ?_, ?_⟩
-  · rw [(hm n x).1, (hm (n * x) y).1, (hn x y).1, ← (hm n (x * y)).1]
-  · rw [← (hm x n).2.1, (hn (x * m) y).2.1, (hm x (n * y)).2.1, ← (hm n y).1]
-  · rw [← (hm (x * y) n).2.1, (hm x y).2.2, (hn x (y * m)).2.2, (hm y n).2.1]
+    m * n ∈ associativeNucleus R :=
+  mem_associativeNucleus.2 fun x y => by
+    have hm' := mem_associativeNucleus.1 hm
+    have hn' := mem_associativeNucleus.1 hn
+    refine ⟨?_, ?_, ?_⟩
+    · rw [(hm' n x).1, (hm' (n * x) y).1, (hn' x y).1, ← (hm' n (x * y)).1]
+    · rw [← (hm' x n).2.1, (hn' (x * m) y).2.1, (hm' x (n * y)).2.1, ← (hm' n y).1]
+    · rw [← (hm' (x * y) n).2.1, (hm' x y).2.2, (hn' x (y * m)).2.2, (hm' y n).2.1]
 
 /-- The associative nucleus of a non-associative ring as a bundled `Subring`. -/
 def associativeNucleusSubring (R : Type*) [NonAssocRing R] : Subring R where
@@ -170,7 +170,7 @@ theorem associator_mul_middle_of_mem_associativeNucleus {R : Type*} [NonUnitalNo
 
 end Nucleus
 
-/-! ### Alternativity, the Moufang identities, and linearizations -/
+/-! ### Alternativity and linearizations -/
 
 section Alternativity
 
@@ -181,12 +181,12 @@ namespace AlternativeLaws
 /-- The associator vanishes when its first two arguments agree. -/
 theorem associator_self_left (hR : AlternativeLaws R) (x y : R) :
     associator x x y = 0 :=
-  sub_eq_zero.2 (hR x y).1
+  sub_eq_zero.2 (alternativeLaws_iff.1 hR x y).1
 
 /-- The associator vanishes when its last two arguments agree. -/
 theorem associator_self_right (hR : AlternativeLaws R) (x y : R) :
     associator x y y = 0 :=
-  sub_eq_zero.2 (hR y x).2
+  sub_eq_zero.2 (alternativeLaws_iff.1 hR y x).2
 
 /-- The associator changes sign when its first two arguments are swapped. -/
 theorem associator_swap_left (hR : AlternativeLaws R) (x y z : R) :
@@ -241,12 +241,18 @@ theorem mul_associator_add_associator_mul_middle_eq_zero (hR : AlternativeLaws R
   -- and `(a * d)` past `a` exposes `associator a (a * b) d` and `associator a (a * d) b`, whose
   -- `associator (a * a)` terms cancel by antisymmetry, leaving `a * associator b a d + ... = 0`.
   have hc := associator_cocycle a b a d
-  rw [hR.associator_self_outer, zero_mul, add_zero, hR.associator_swap_left a (a * b) d,
-    sub_neg_eq_add, hR.associator_swap_right a (a * d) b, sub_neg_eq_add,
-    hR.associator_self_mul_middle a b d, hR.associator_self_mul_middle a d b,
-    hR.associator_swap_right (a * a) b d, hR.associator_swap_right a b d] at hc
+  have h0 : associator a b a = 0 := hR.associator_self_outer a b
+  have h1 : associator (a * b) a d = -associator a (a * b) d :=
+    hR.associator_swap_left a (a * b) d
+  have h2 : associator a b (a * d) = -associator a (a * d) b :=
+    hR.associator_swap_right a (a * d) b
+  have h3 := hR.associator_self_mul_middle a b d
+  have h4 := hR.associator_self_mul_middle a d b
+  have h5 : associator (a * a) d b = -associator (a * a) b d :=
+    hR.associator_swap_right (a * a) b d
+  have h6 : associator a d b = -associator a b d := hR.associator_swap_right a b d
   rw [← hc]
-  simp only [mul_neg]
+  simp only [h0, h1, h2, h3, h4, h5, h6, zero_mul, mul_neg]
   abel
 
 /-- From `mul_associator_add_associator_mul_middle_eq_zero`, if `associator s m d = 0` then
