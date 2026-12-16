@@ -184,6 +184,15 @@ lemma matrixBilinearForm_smul (c : ℝ) (A : Matrix n n ℝ) :
     matrixBilinearForm (c • A) = c • matrixBilinearForm A := by
   simp only [← matrixBilinearFormLinear_apply, map_smul]
 
+/-- The operator norm of the matrix bilinear form is absolutely homogeneous in the coefficient
+matrix. -/
+lemma norm_matrixBilinearForm_smul (c : ℝ) (A : Matrix n n ℝ) :
+    ‖matrixBilinearForm (c • A)‖ = |c| * ‖matrixBilinearForm A‖ := by
+  rw [matrixBilinearForm_smul, ← Real.norm_eq_abs]
+  -- Instance search does not find `NormSMulClass` on the space of bilinear forms, so it is passed
+  -- explicitly.
+  exact @norm_smul _ _ _ _ _ NormedSpace.toNormSMulClass c (matrixBilinearForm A)
+
 /-- The zero coefficient matrix has the zero bilinear form. -/
 @[simp]
 lemma matrixBilinearForm_zero : matrixBilinearForm (0 : Matrix n n ℝ) = 0 := by

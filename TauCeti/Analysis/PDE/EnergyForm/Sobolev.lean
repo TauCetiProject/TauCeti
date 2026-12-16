@@ -535,6 +535,17 @@ theorem energyFormH1_smul_coefficients_eq_of_eq {u : W1p mu Omega 2}
   simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
     mul_add]
 
+/-- Multiplying the principal coefficients `a` and the datum `G` of the weak equation
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` by the same scalar `t` preserves its solutions, for any test function `v`,
+field `F` and measure `ν` in the pairing on the right. -/
+theorem energyFormH1_smul_eq_integral_inner {u v : W1p mu Omega 2}
+    {G F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {ν : Measure (EuclideanSpace ℝ ι)} (t : ℝ)
+    (h : energyFormH1 a 0 0 u v = ∫ x, ⟪G x, F x⟫_ℝ ∂ν) :
+    energyFormH1 (t • a) 0 0 u v = ∫ x, ⟪(t • G) x, F x⟫_ℝ ∂ν := by
+  have hsmul := energyFormH1_smul_coefficients a 0 0 t u v
+  rw [smul_zero, smul_zero, h] at hsmul
+  simp only [hsmul, Pi.smul_apply, real_inner_smul_left, integral_const_mul]
+
 /-- **Measurability of the energy form in a parameter.** If the coefficients of a divergence-form
 operator depend on a parameter `t` and are jointly a.e. strongly measurable in `(t, x)`, then for
 fixed `u, v ∈ H¹(Ω)` the energy form `t ↦ a_t(u, v)` is a.e. strongly measurable in `t`. -/
