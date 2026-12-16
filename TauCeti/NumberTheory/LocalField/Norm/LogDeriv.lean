@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.LocalField.CharacterWeight
 public import TauCeti.NumberTheory.LocalField.Norm.Basic
 public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.Normal.Closure
-import TauCeti.RingTheory.Norm.Embeddings
+import TauCeti.RingTheory.Trace.NormalClosure
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 
 /-!
 # The logarithmic derivative of the norm
@@ -48,14 +50,7 @@ theorem MonoidHom.hasLogDeriv_normUnits :
   let e := normalClosure.algHomEquiv ℚ_[p] K (AlgebraicClosure ℚ_[p])
   have hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.finrank ℚ_[p] K :=
     (Fintype.card_congr e).trans (AlgHom.card _ _ _)
-  have ht (x : K) :
-      algebraMap ℚ_[p] E (Algebra.trace ℚ_[p] K x) = ∑ σ : K →ₐ[ℚ_[p]] E, σ x := by
-    apply E.val.injective
-    -- Display the inclusion as an algebra homomorphism so that it commutes with scalars.
-    change E.val (algebraMap ℚ_[p] E (Algebra.trace ℚ_[p] K x)) =
-      E.val (∑ σ : K →ₐ[ℚ_[p]] E, σ x)
-    rw [AlgHom.commutes, trace_eq_sum_embeddings, map_sum]
-    exact (Fintype.sum_equiv e _ _ fun _ ↦ rfl).symm
+  have ht := normalClosure.algebraMap_trace_eq_sum ℚ_[p] K (AlgebraicClosure ℚ_[p])
   have he := (MonoidHom.hasLogDeriv_algebraicCharacter
     (fun _ : K →ₐ[ℚ_[p]] E ↦ (1 : ℤ))).eventually_log_eq
   refine ⟨continuous_normUnits ℚ_[p] K, ?_⟩
@@ -64,13 +59,18 @@ theorem MonoidHom.hasLogDeriv_normUnits :
   have hlog := (Algebra.ofId ℚ_[p] E).map_log_of_mem_unitFiltration_one
     (normUnits_mem_unitFiltration_one (K := ℚ_[p]) hu')
   have hN : (algebraicCharacter ℚ_[p] K E (fun _ ↦ (1 : ℤ)) u : E) =
-      algebraMap ℚ_[p] E (Algebra.normUnits ℚ_[p] u : ℚ_[p]) := by
-    rw [coe_algebraicCharacter_apply, TauCeti.Algebra.coe_normUnits,
-      Algebra.algebraMap_norm_eq_prod_algHom_of_card_eq hE]
-    simp only [zpow_one]
+      algebraMap ℚ_[p] E (Algebra.normUnits ℚ_[p] u : ℚ_[p]) :=
+    congrArg (fun f : Kˣ →* Eˣ ↦ (f u : E)) (algebraicCharacter_one hE)
   rw [ht]
   simp only [hN, Int.cast_one, one_smul, LinearMap.sum_apply, AlgHom.toLinearMap_apply] at hu
   exact hlog.trans hu
+
+variable (p K) in
+/-- The logarithmic derivative of the norm on units is the field trace. -/
+@[simp]
+theorem MonoidHom.logDeriv_normUnits :
+    (Algebra.normUnits ℚ_[p] : Kˣ →* ℚ_[p]ˣ).logDeriv p = Algebra.trace ℚ_[p] K :=
+  (MonoidHom.hasLogDeriv_normUnits p K).logDeriv_eq
 
 /-- A continuous character on `Kˣ` has logarithmic derivative `k` times the trace exactly when
 it agrees with the `k`-th power of the norm on an open subgroup of the units. -/
@@ -80,17 +80,13 @@ theorem ContinuousMonoidHom.logDeriv_eq_zsmul_trace_iff (δ : Kˣ →ₜ* ℚ_[p
         ∀ u ∈ U, δ u.val = Algebra.normUnits ℚ_[p] u.val ^ k := by
   have hn := (MonoidHom.hasLogDeriv_normUnits p K).zpow k
   rw [← hn.logDeriv_eq, MonoidHom.logDeriv_eq_logDeriv_iff δ.continuous hn.continuous]
-  constructor
-  · intro h
-    obtain ⟨i, -, hi⟩ := (hasBasis_nhds_one_unitFiltration (K := K)).mem_iff.mp h
-    let U := (unitFiltration K i).comap (unitFiltration K 0).subtype
-    have ho : IsOpen (U : Set (unitFiltration K 0)) :=
-      (isOpen_unitFiltration i).preimage continuous_subtypeVal
-    exact ⟨⟨U, ho⟩, fun _ hu ↦ hi hu⟩
-  · rintro ⟨U, hU⟩
-    have ho : IsOpen (Subtype.val '' (U : Set (unitFiltration K 0))) :=
-      (isOpen_unitFiltration 0).isOpenMap_subtypeVal _ U.isOpen
-    have h1 : (1 : Kˣ) ∈ Subtype.val '' (U : Set (unitFiltration K 0)) := ⟨1, U.one_mem, rfl⟩
-    filter_upwards [ho.mem_nhds h1] with u hu
-    obtain ⟨x, hx, rfl⟩ := hu
-    exact hU x hx
+  have hb := NonarchimedeanGroup.nhds_one_hasBasis_openSubgroup (unitFiltration K 0)
+  rw [← map_nhds_subtypeVal_eq_nhds (unitFiltration K 0).one_mem
+    (unitFiltration_mem_nhds_one 0), Filter.eventually_map]
+  -- The subtype point given by the neighbourhood map is the identity of the unit subgroup.
+  simp only [MonoidHom.zpow_apply]
+  change (∀ᶠ u in 𝓝 (1 : unitFiltration K 0), δ u.val = Algebra.normUnits ℚ_[p] u.val ^ k) ↔ _
+  rw [hb.eventually_iff]
+  simp only [true_and]
+  -- The basis states subgroup membership with an implicit element.
+  exact exists_congr fun _ ↦ ⟨fun h _ hu ↦ h hu, fun h u hu ↦ h u hu⟩

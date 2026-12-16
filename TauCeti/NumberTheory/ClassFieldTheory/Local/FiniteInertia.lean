@@ -8,8 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ArtinMap
 public import TauCeti.NumberTheory.LocalField.Norm.LogDeriv
 public import TauCeti.NumberTheory.Padics.UnitsCharacter
-import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
-import TauCeti.Topology.Algebra.Group.LocallyConstant
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 
 /-!
 # Finite inertia and powers of the local norm
@@ -39,44 +38,15 @@ namespace ContinuousMonoidHom
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
-section General
-
-variable {A : Type*} [CommGroup A] [TopologicalSpace A] [T1Space A]
-  (ρ : Field.absoluteGaloisGroup K →ₜ* A)
-
-/-- A continuous abelian character takes the same values on inertia as its local Artin
-pullback takes on the units. -/
-theorem map_unitFiltration_zero_comp_artinMap :
-    (unitFiltration K 0).map ((TopologicalAbelianization.lift ρ).toMonoidHom.comp (artinMap K)) =
-      (inertiaSubgroup K).map ρ.toMonoidHom := by
-  rw [← Subgroup.map_map, map_artinMap_unitFiltration_zero, Subgroup.map_map]
-  exact congrArg (fun f ↦ (inertiaSubgroup K).map f) (TopologicalAbelianization.coe_lift_comp_mk' ρ)
-
-/-- A continuous abelian character has finite image on inertia exactly when its pullback
-by local reciprocity is trivial on an open subgroup of the units. -/
-theorem finite_map_inertiaSubgroup_iff :
-    ((inertiaSubgroup K).map ρ.toMonoidHom : Set A).Finite ↔
-      ∃ U : OpenSubgroup (unitFiltration K 0),
-        ∀ u ∈ U, TopologicalAbelianization.lift ρ (artinMap K u.val) = 1 := by
-  let f := ((TopologicalAbelianization.lift ρ).toMonoidHom.comp (artinMap K)).comp
-    (unitFiltration K 0).subtype
-  have hc : Continuous f :=
-    (TopologicalAbelianization.lift ρ).continuous.comp
-      ((continuous_artinMap K).comp continuous_subtypeVal)
-  have he := f.isOpen_ker_iff_finite_range hc
-  rw [← MonoidHom.coe_range, MonoidHom.range_comp, Subgroup.range_subtype,
-    ρ.map_unitFiltration_zero_comp_artinMap] at he
-  refine he.symm.trans ⟨fun ho ↦ ⟨⟨f.ker, ho⟩, fun _ hu ↦ MonoidHom.mem_ker.mp hu⟩, ?_⟩
-  rintro ⟨U, hU⟩
-  exact f.ker.isOpen_of_openSubgroup (U := U) fun u hu ↦ MonoidHom.mem_ker.mpr (hU u hu)
-
-end General
-
-variable {p : ℕ} [Fact p.Prime] [FinitePadicExtension K p]
+variable {p : ℕ} [Fact p.Prime]
   (ρ : Field.absoluteGaloisGroup K →ₜ* ℚ_[p]ˣ) (k : ℤ)
 
 local notation "χ" => ContinuousMonoidHom.comp (padicIntUnitsInclusion p)
   (continuousLocalCyclotomicCharacter p K)
+
+section Cyclotomic
+
+variable [Algebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K]
 
 /-- Twisting by the `k`-th power of the cyclotomic character multiplies the arithmetic
 Artin pullback on the units by the inverse of the `k`-th power of the norm. -/
@@ -86,13 +56,10 @@ theorem lift_mul_cyclotomic_artinMap_unit (u : unitFiltration K 0) :
         (Algebra.normUnits ℚ_[p] u.val ^ k)⁻¹ := by
   obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K u.val)
   have he : (χ) σ = (Algebra.normUnits ℚ_[p] u.val)⁻¹ := by
-    have hi := localCyclotomicCharacter_artinMap_unit p K u.val
+    rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, continuousLocalCyclotomicCharacter_apply,
+      padicIntUnitsInclusion_apply, Algebra.normUnits_apply]
+    exact localCyclotomicCharacter_artinMap_unit p K u.val
       ((mem_unitFiltration_zero u.val).mp u.property) σ hσ
-    rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, continuousLocalCyclotomicCharacter_apply]
-    apply Units.ext
-    rw [coe_padicIntUnitsInclusion_apply, Units.val_inv_eq_inv_val, TauCeti.Algebra.coe_normUnits]
-    simpa only [Units.val_inv_eq_inv_val, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass, PadicInt.algebraMap_apply] using congrArg Units.val hi
   simp only [← hσ, TopologicalAbelianization.lift_mk, mul_apply, ContinuousMonoidHom.zpow_apply,
     he, inv_zpow]
 
@@ -105,6 +72,10 @@ theorem finite_map_inertiaSubgroup_mul_cyclotomic_iff :
           Algebra.normUnits ℚ_[p] u.val ^ k := by
   rw [finite_map_inertiaSubgroup_iff]
   simp only [lift_mul_cyclotomic_artinMap_unit, mul_inv_eq_one]
+
+end Cyclotomic
+
+variable [FinitePadicExtension K p]
 
 /-- The cyclotomic twist `ρ χ^k` has finite image on inertia exactly when the logarithmic
 derivative of the arithmetic Artin pullback of `ρ` is `k` times the trace. -/
