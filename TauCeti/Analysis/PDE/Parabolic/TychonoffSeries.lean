@@ -225,13 +225,12 @@ private theorem hasDerivAt_profileDeriv (k : ℕ) (t : ℝ) :
     rw [profileDeriv_of_nonpos _ hs.le]
   · -- At `0` the candidate is `O(t²)`, so its derivative there is `0`.
     obtain ⟨C, hC⟩ := exists_abs_profileDeriv_le_mul_sq k
-    rw [profileDeriv_of_nonpos _ le_rfl, hasDerivAt_iff_isLittleO_nhds_zero,
-      profileDeriv_of_nonpos _ le_rfl]
-    simp only [zero_add, smul_zero, sub_zero]
-    refine IsBigO.trans_isLittleO (IsBigO.of_bound C (Eventually.of_forall fun s ↦ ?_))
-      (isLittleO_pow_id one_lt_two)
-    rw [Real.norm_eq_abs, norm_pow, Real.norm_eq_abs, sq_abs]
-    exact hC s
+    have h : profileDeriv k =O[𝓝 0] fun s ↦ ‖s - 0‖ ^ 2 :=
+      IsBigO.of_bound C (Eventually.of_forall fun s ↦ by
+        simp only [sub_zero, norm_pow, Real.norm_eq_abs, sq_abs]
+        exact hC s)
+    rw [profileDeriv_of_nonpos _ le_rfl, hasDerivAt_iff_hasFDerivAt]
+    simpa using h.hasFDerivAt one_lt_two
   · have hd : HasDerivAt (iteratedDeriv k complexProfile)
         (iteratedDeriv (k + 1) complexProfile t) t := by
       rw [iteratedDeriv_succ]
