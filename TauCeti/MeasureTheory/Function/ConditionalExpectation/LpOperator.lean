@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Relative conditional expectation on Bochner Lᵖ
@@ -32,12 +32,13 @@ namespace TauCeti
 
 variable {Ω E : Type*} {m m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+  (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
   (p : ℝ≥0∞) [Fact (1 ≤ p)] (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
 
 /-- Relative conditional expectation as a contractive continuous linear operator on Lᵖ.
 It is characterized by `isRelativeCondExp_relativeCondExpLpCLM`. -/
 def relativeCondExpLpCLM : Lp E p μ →L[𝕜] Lp E p μ := by
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   let g (f : Lp E p μ) := ((Lp.memLp f).sigmaIntegrable hm Fact.out).exists_isRelativeCondExp hm
   let T (f : Lp E p μ) := ((g f).choose_spec.memLp Fact.out (Lp.memLp f)).toLp (g f).choose
   have hT (f : Lp E p μ) : IsRelativeCondExp hm μ f (T f) :=
@@ -89,11 +90,8 @@ theorem relativeCondExpLpCLM_eq_self_iff {f : Lp E p μ} :
 /-- Relative conditional expectation has operator norm at most one. -/
 theorem norm_relativeCondExpLpCLM_le :
     ‖(relativeCondExpLpCLM 𝕜 p hm : Lp E p μ →L[𝕜] Lp E p μ)‖ ≤ 1 := by
-  apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
-  intro f
-  simp only [one_mul, Lp.norm_def]
-  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f)
-    ((isRelativeCondExp_relativeCondExpLpCLM (𝕜 := 𝕜) hm f).eLpNorm_le Fact.out)
+  unfold relativeCondExpLpCLM
+  exact LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 variable {m₁ : MeasurableSpace Ω} (hm₁ : m₁ ≤ m₀) [SigmaFinite (μ.trim hm₁)]
 

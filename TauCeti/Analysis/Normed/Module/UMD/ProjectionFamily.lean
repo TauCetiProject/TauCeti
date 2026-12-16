@@ -36,7 +36,7 @@ namespace TauCeti.UMD
 
 variable {Ω 𝕜 E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-  [SMulCommClass ℝ 𝕜 E] [CompleteSpace E]
+  [CompleteSpace E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {F : Filtration ℕ m} [SigmaFiniteFiltration μ F] {C : ℝ≥0}
 
 private theorem CubeBound.norm_sum_range_conditionalDifference_le
@@ -81,18 +81,12 @@ theorem CubeBound.norm_sum_conditionalDifferenceProjectionFamily_le
   have hb (j : ℕ) : ‖b j‖ ≤ 1 := by
     by_cases hj : j ∈ s <;> simp [b, hj, ha j]
   have h := hC.norm_sum_range_conditionalDifference_le (F := F) hp f b hb (s.sup id)
-  have heq : ∑ j ∈ Finset.range (s.sup id + 1), b j •
-      (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component j f =
-        ∑ j ∈ s, a j • (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component j f := by
-    rw [← Finset.sum_subset (s₁ := s) (s₂ := Finset.range (s.sup id + 1))
-      (fun j hj ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hj)))
-      (fun j _ hj ↦ by simp [b, hj])]
-    exact Finset.sum_congr rfl fun j hj ↦ by simp [b, hj]
-  rwa [heq] at h
+  simpa only [b, ite_smul, zero_smul, Finset.sum_ite_mem,
+    Finset.inter_eq_right.mpr (Finset.subset_range_sup_succ s)] using h
 
 /-- A UMD cube bound gives an unconditional conditional-difference decomposition on the
 closed span, which is exactly terminal-measurable Lᵖ at finite exponents. -/
-theorem CubeBound.conditionalDifferenceProjectionFamily_unconditional
+theorem CubeBound.conditionalDifferenceProjectionFamily_onClosedSpan_unconditional
     (hC : CubeBound 𝕜 E p C) (hp : p ≠ ∞) :
     (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).onClosedSpan.Unconditional := by
   apply ProjectionFamily.onClosedSpan_unconditional_of_bound (C := C)
@@ -104,13 +98,13 @@ theorem CubeBound.conditionalDifferenceProjectionFamily_unconditional
 
 /-- On terminal-measurable Lᵖ, the bilinear map sending bounded scalar coefficients to
 their conditional-difference multiplier has norm at most the original UMD cube bound. -/
-theorem CubeBound.norm_conditionalDifferenceProjectionFamily_multiplier_le
+theorem CubeBound.norm_conditionalDifferenceProjectionFamily_multiplier_onClosedSpan_le
     (hC : CubeBound 𝕜 E p C) (hp : p ≠ ∞) :
-    ‖(hC.conditionalDifferenceProjectionFamily_unconditional
+    ‖(hC.conditionalDifferenceProjectionFamily_onClosedSpan_unconditional
       (F := F) (μ := μ) hp).multiplier‖ ≤ C := by
   let D := F.conditionalDifferenceProjectionFamily 𝕜 E p μ
   apply D.norm_multiplier_onClosedSpan_le_iff_phase_bound
-    (hC.conditionalDifferenceProjectionFamily_unconditional (μ := μ) hp) |>.mpr
+    (hC.conditionalDifferenceProjectionFamily_onClosedSpan_unconditional (μ := μ) hp) |>.mpr
   intro s f a ha
   have h := hC.norm_sum_conditionalDifferenceProjectionFamily_le (F := F) hp s
     (D.partialSum s f) a (fun j _ ↦ (ha j).le)

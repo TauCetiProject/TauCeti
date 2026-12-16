@@ -8,8 +8,9 @@ module
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.LpOperator
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.ClosedSpan
 public import TauCeti.Probability.Martingale.Convergence.Relative
-public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.Transform.Basic
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.RingTheory.Idempotents.Semisimple
 
 /-!
 # Conditional differences as a projection family
@@ -36,13 +37,13 @@ namespace MeasureTheory.Filtration
 
 section GeneralScalars
 
-variable {Ω : Type*} {m₀ : MeasurableSpace Ω} (F : Filtration ℕ m₀)
+variable {Ω ι : Type*} {m₀ : MeasurableSpace Ω} [LinearOrder ι] (F : Filtration ι m₀)
   (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E] [CompleteSpace E]
+  [NormedSpace 𝕜 E] [CompleteSpace E]
   (p : ℝ≥0∞) [Fact (1 ≤ p)] (μ : Measure Ω) [SigmaFiniteFiltration μ F]
 
 /-- The two relative expectation operators of a filtration compose to their earlier level. -/
-theorem relativeCondExpLpCLM_comp (i j : ℕ) :
+theorem relativeCondExpLpCLM_comp (i j : ι) :
     (relativeCondExpLpCLM 𝕜 p (F.le i) : Lp E p μ →L[𝕜] Lp E p μ).comp
       (relativeCondExpLpCLM 𝕜 p (F.le j)) =
         relativeCondExpLpCLM 𝕜 p (F.le (min i j)) := by
@@ -52,6 +53,8 @@ theorem relativeCondExpLpCLM_comp (i j : ℕ) :
   · rw [min_eq_right hji]
     exact relativeCondExpLpCLM_comp_of_ge (F.le i) (F.le j) (F.mono hji)
 
+variable (F : Filtration ℕ m₀) [SigmaFiniteFiltration μ F]
+
 /-- The initial expectation and successive conditional differences, as pairwise
 annihilating projections on Bochner Lᵖ. -/
 def conditionalDifferenceProjectionFamily : ProjectionFamily ℕ 𝕜 (Lp E p μ) := by
@@ -59,23 +62,16 @@ def conditionalDifferenceProjectionFamily : ProjectionFamily ℕ 𝕜 (Lp E p μ
   have hP (i j : ℕ) : P i * P j = P (min i j) :=
     F.relativeCondExpLpCLM_comp 𝕜 E p μ i j
   refine ⟨(fun | 0 => P 0 | n + 1 => P (n + 1) - P n), ?_⟩
-  apply OrthogonalIdempotents.iff_mul_eq.mpr
-  intro i j
-  cases i with
-  | zero => cases j <;> simp [mul_sub, hP]
-  | succ i =>
-    cases j with
-    | zero => simp [sub_mul, hP]
-    | succ j =>
-      simp only [mul_sub, sub_mul, hP]
-      rcases lt_trichotomy i j with hij | rfl | hji
-      · simp [Nat.min_eq_left (by omega : i + 1 ≤ j),
-          Nat.min_eq_left (by omega : i ≤ j + 1), Nat.min_eq_left hij.le,
-          Nat.min_eq_left (by omega : i + 1 ≤ j + 1), hij.ne]
-      · simp
-      · simp [Nat.min_eq_right (by omega : j + 1 ≤ i),
-          Nat.min_eq_right (by omega : j ≤ i + 1), Nat.min_eq_right hji.le,
-          Nat.min_eq_right (by omega : j + 1 ≤ i + 1), hji.ne']
+  apply OrthogonalIdempotents.of_succ_eq_sub
+    (s := fun | 0 => 1 | n + 1 => 1 - P n)
+  · intro n
+    cases n <;> simp [IsIdempotentElem, mul_sub, sub_mul, hP]
+  · intro n
+    cases n <;> simp [mul_sub, sub_mul, hP]
+  · intro n
+    cases n <;> simp [mul_sub, sub_mul, hP]
+  · intro n
+    cases n <;> simp
 
 /-- Component zero is the initial relative expectation. -/
 @[simp]
@@ -96,12 +92,11 @@ theorem conditionalDifferenceProjectionFamily_partialSum_range (n : ℕ) :
       relativeCondExpLpCLM 𝕜 p (F.le n) := by
   apply ContinuousLinearMap.ext
   intro f
-  induction n with
-  | zero => simp [Finset.range_one]
-  | succ n ih =>
-    rw [ProjectionFamily.partialSum_apply, Finset.sum_range_succ,
-      ← ProjectionFamily.partialSum_apply, ih, conditionalDifferenceProjectionFamily_component_succ]
-    simp
+  simp only [ProjectionFamily.partialSum_apply, Finset.sum_range_succ',
+    conditionalDifferenceProjectionFamily_component_zero,
+    conditionalDifferenceProjectionFamily_component_succ, sub_apply]
+  simpa only [add_comm] using
+    (Finset.eq_sum_range_sub (fun n ↦ relativeCondExpLpCLM 𝕜 p (F.le n) f) n).symm
 
 /-- A weighted initial segment of the projection family represents the corresponding
 scalar transform of any representatives of the relative expectations. -/
@@ -112,34 +107,26 @@ theorem conditionalDifferenceProjectionFamily_sum_range_ae_eq_scalarTransform
     (∑ j ∈ Finset.range (n + 1), a j •
       (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component j f : Lp E p μ) =ᵐ[μ]
         scalarTransform (fun j _ ↦ a j) g n := by
-  induction n with
-  | zero =>
-    simp only [Nat.zero_add, Finset.range_one, Finset.sum_singleton,
-      conditionalDifferenceProjectionFamily_component_zero]
-    filter_upwards [Lp.coeFn_smul (a 0) (relativeCondExpLpCLM 𝕜 p (F.le 0) f), hg 0]
-      with ω hsmul hg₀
-    simpa [scalarTransform_zero, hg₀] using hsmul
-  | succ n ih =>
-    rw [Finset.sum_range_succ]
-    filter_upwards [Lp.coeFn_add
-      (∑ j ∈ Finset.range (n + 1), a j •
-        (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component j f)
-      (a (n + 1) • (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component (n + 1) f),
-      Lp.coeFn_smul (a (n + 1))
-      ((F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component (n + 1) f),
-      Lp.coeFn_sub (relativeCondExpLpCLM 𝕜 p (F.le (n + 1)) f)
-        (relativeCondExpLpCLM 𝕜 p (F.le n) f), hg (n + 1), hg n, ih]
-      with ω hadd hsmul hsub hn₁ hn hi
-    simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply] at hadd hsmul hsub
-    rw [hadd, hsmul, hi, scalarTransform_succ]
-    simp only [conditionalDifferenceProjectionFamily_component_succ, sub_apply] at hsub ⊢
-    rw [hsub, hn₁, hn]
+  have h (j : ℕ) :
+      (a j • (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component j f : Lp E p μ) =ᵐ[μ]
+        fun ω ↦ a j • jumpDiff g j ω := by
+    apply Lp.coeFn_smul_ae_eq_of_ae_eq
+    cases j with
+    | zero =>
+      simpa only [conditionalDifferenceProjectionFamily_component_zero] using
+        (hg 0).trans (.of_forall fun ω ↦ (jumpDiff_zero g ω).symm)
+    | succ j =>
+      simpa only [conditionalDifferenceProjectionFamily_component_succ, sub_apply] using
+        (Lp.coeFn_sub_ae_eq_of_ae_eq (hg (j + 1)) (hg j)).trans
+          (.of_forall fun ω ↦ (jumpDiff_succ g j ω).symm)
+  exact (Lp.coeFn_finsetSum _ _).trans ((eventuallyEq_sum fun j _ ↦ h j).trans
+    (.of_forall fun ω ↦ by simp [scalarTransform_eq_sum_jumpDiff]))
 
 end GeneralScalars
 
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} (F : Filtration ℕ m₀)
   (𝕜 E : Type*) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E] [CompleteSpace E]
+  [NormedSpace 𝕜 E] [CompleteSpace E]
   (p : ℝ≥0∞) [Fact (1 ≤ p)] (μ : Measure Ω) [SigmaFiniteFiltration μ F]
 
 /-- The closed span of the conditional differences is exactly terminal-measurable Lᵖ,
