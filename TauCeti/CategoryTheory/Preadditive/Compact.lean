@@ -71,24 +71,24 @@ variable {J : Type w} (G : C) (X : J → C) [HasCoproduct X]
 
 /-- The canonical additive comparison from the direct sum of the Hom groups to the Hom group
 into the coproduct. -/
-noncomputable def coprodComparisonAddHom : (⨁ j, (G ⟶ X j)) →+ (G ⟶ ∐ X) := by
+noncomputable def sigmaComparisonAddHom : (⨁ j, (G ⟶ X j)) →+ (G ⟶ ∐ X) := by
   classical
   exact DirectSum.toAddMonoid fun j ↦ Preadditive.rightComp G (Sigma.ι X j)
 
 /-- On each summand, the comparison postcomposes by the coproduct inclusion. -/
 @[simp]
-theorem coprodComparisonAddHom_of [dec : DecidableEq J] (j : J) (g : G ⟶ X j) :
-    coprodComparisonAddHom G X (DirectSum.of (fun j ↦ G ⟶ X j) j g) = g ≫ Sigma.ι X j := by
+theorem sigmaComparisonAddHom_of [dec : DecidableEq J] (j : J) (g : G ⟶ X j) :
+    sigmaComparisonAddHom G X (DirectSum.of (fun j ↦ G ⟶ X j) j g) = g ≫ Sigma.ι X j := by
   -- The canonical comparison uses classical decidability internally.
   have h : dec = Classical.decEq J := Subsingleton.elim _ _
   subst dec
-  simp [coprodComparisonAddHom, Preadditive.rightComp]
+  simp [sigmaComparisonAddHom, Preadditive.rightComp]
 
 /-- Postcomposing the comparison with the coproduct projection reads the corresponding
 coordinate. -/
 @[simp]
-theorem coprodComparisonAddHom_comp_π [DecidableEq J] (a : ⨁ j, (G ⟶ X j)) (j : J) :
-    coprodComparisonAddHom G X a ≫ Sigma.π X j = a j := by
+theorem sigmaComparisonAddHom_comp_π [DecidableEq J] (a : ⨁ j, (G ⟶ X j)) (j : J) :
+    sigmaComparisonAddHom G X a ≫ Sigma.π X j = a j := by
   induction a using DirectSum.induction_on with
   | zero => simp
   | of i g =>
@@ -99,15 +99,15 @@ theorem coprodComparisonAddHom_comp_π [DecidableEq J] (a : ⨁ j, (G ⟶ X j)) 
   | add a b ha hb => simp [Preadditive.add_comp, ha, hb]
 
 /-- The comparison is injective because its coordinates recover the original family. -/
-theorem coprodComparisonAddHom_injective : Function.Injective (coprodComparisonAddHom G X) := by
+theorem sigmaComparisonAddHom_injective : Function.Injective (sigmaComparisonAddHom G X) := by
   classical
   intro a b h
   exact DFinsupp.ext fun j ↦ by simpa using congrArg (· ≫ Sigma.π X j) h
 
 /-- The comparison commutes with precomposition in the source object. -/
-theorem coprodComparisonAddHom_precomp {G' : C} (f : G' ⟶ G) (a : ⨁ j, (G ⟶ X j)) :
-    coprodComparisonAddHom G' X (DirectSum.map (fun j ↦ Preadditive.leftComp (X j) f) a) =
-      f ≫ coprodComparisonAddHom G X a := by
+theorem sigmaComparisonAddHom_precomp {G' : C} (f : G' ⟶ G) (a : ⨁ j, (G ⟶ X j)) :
+    sigmaComparisonAddHom G' X (DirectSum.map (fun j ↦ Preadditive.leftComp (X j) f) a) =
+      f ≫ sigmaComparisonAddHom G X a := by
   classical
   induction a using DirectSum.induction_on with
   | zero => simp
@@ -120,12 +120,12 @@ end Comparison
 theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
     (G : C) (X : J → C) [HasCoproduct X] :
     PreservesColimit (Discrete.functor X) (preadditiveCoyoneda.obj (op G)) ↔
-      Function.Surjective (coprodComparisonAddHom G X) := by
+      Function.Surjective (sigmaComparisonAddHom G X) := by
   classical
   let F := preadditiveCoyoneda.obj (op G)
   let c := Cofan.mk (F.obj (∐ X)) (fun j ↦ F.map (Sigma.ι X j))
   let hc := AddCommGrpCat.directSumCofanIsColimit (fun j ↦ F.obj (X j))
-  have hdesc : hc.desc c = AddCommGrpCat.ofHom (coprodComparisonAddHom G X) := by
+  have hdesc : hc.desc c = AddCommGrpCat.ofHom (sigmaComparisonAddHom G X) := by
     rw [AddCommGrpCat.directSumCofanIsColimit_desc]
     ext1
     refine DirectSum.addHom_ext fun j g ↦ ?_
@@ -133,7 +133,7 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
       Cofan.mk_ι_app]
     -- Mathlib has no simp lemma for the action of `preadditiveCoyoneda.obj (op G)` on maps; by
     -- definition it sends `g` to `g ≫ Sigma.ι X j`, which is the summand formula.
-    exact (coprodComparisonAddHom_of G X j g).symm
+    exact (sigmaComparisonAddHom_of G X j g).symm
   constructor
   · intro h
     have : PreservesColimit (Discrete.functor X) F := h
@@ -149,8 +149,8 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
     exact hs
   · intro h
     let e : (AddCommGrpCat.directSumCofan (fun j ↦ F.obj (X j))).pt ≅ c.pt :=
-      (AddEquiv.ofBijective (coprodComparisonAddHom G X)
-        ⟨coprodComparisonAddHom_injective G X, h⟩).toAddCommGrpIso
+      (AddEquiv.ofBijective (sigmaComparisonAddHom G X)
+        ⟨sigmaComparisonAddHom_injective G X, h⟩).toAddCommGrpIso
     -- Definitional: `toAddCommGrpIso` has hom `AddCommGrpCat.ofHom` of the underlying additive
     -- map of the equivalence, and `AddEquiv.ofBijective` has underlying map the comparison.
     -- The cofan points are the Hom groups only up to unfolding, so a rewrite does not apply.
@@ -164,7 +164,7 @@ is a finite sum of maps through the summands. -/
 theorem isCompactForCoproducts_iff_surjective (G : C) :
     IsCompactForCoproducts G ↔
       ∀ (J : Type v) (X : J → C) [HasCoproduct X],
-        Function.Surjective (coprodComparisonAddHom G X) := by
+        Function.Surjective (sigmaComparisonAddHom G X) := by
   constructor
   · intro h J X _
     have := h J
@@ -180,36 +180,36 @@ theorem isCompactForCoproducts_iff_surjective (G : C) :
     · exact ⟨fun hc ↦ (hK ⟨⟨_, hc⟩⟩).elim⟩
 
 /-- The canonical direct-sum comparison for a compact object, as an additive equivalence. -/
-noncomputable def IsCompactForCoproducts.coprodComparisonAddEquiv {G : C}
+noncomputable def IsCompactForCoproducts.sigmaComparisonAddEquiv {G : C}
     (hG : IsCompactForCoproducts G) {J : Type v} (X : J → C) [HasCoproduct X] :
     (⨁ j, (G ⟶ X j)) ≃+ (G ⟶ ∐ X) :=
-  AddEquiv.ofBijective (coprodComparisonAddHom G X)
-    ⟨coprodComparisonAddHom_injective G X, (isCompactForCoproducts_iff_surjective G).1 hG J X⟩
+  AddEquiv.ofBijective (sigmaComparisonAddHom G X)
+    ⟨sigmaComparisonAddHom_injective G X, (isCompactForCoproducts_iff_surjective G).1 hG J X⟩
 
 /-- The compactness equivalence is the canonical direct-sum comparison. -/
 @[simp]
-theorem IsCompactForCoproducts.coprodComparisonAddEquiv_apply {G : C}
+theorem IsCompactForCoproducts.sigmaComparisonAddEquiv_apply {G : C}
     (hG : IsCompactForCoproducts G) {J : Type v} (X : J → C) [HasCoproduct X]
     (a : ⨁ j, (G ⟶ X j)) :
-    hG.coprodComparisonAddEquiv X a = coprodComparisonAddHom G X a :=
+    hG.sigmaComparisonAddEquiv X a = sigmaComparisonAddHom G X a :=
   (rfl)
 
 /-- The compactness equivalence sends each summand to composition with its inclusion. -/
-theorem IsCompactForCoproducts.coprodComparisonAddEquiv_of {G : C}
+theorem IsCompactForCoproducts.sigmaComparisonAddEquiv_of {G : C}
     (hG : IsCompactForCoproducts G) {J : Type v} [DecidableEq J] (X : J → C) [HasCoproduct X]
     (j : J) (g : G ⟶ X j) :
-    hG.coprodComparisonAddEquiv X (DirectSum.of (fun j ↦ G ⟶ X j) j g) = g ≫ Sigma.ι X j := by
+    hG.sigmaComparisonAddEquiv X (DirectSum.of (fun j ↦ G ⟶ X j) j g) = g ≫ Sigma.ι X j := by
   simp
 
 /-- The inverse compactness equivalence sends a map to its family of coproduct projections. -/
 @[simp]
-theorem IsCompactForCoproducts.coprodComparisonAddEquiv_symm_apply {G : C}
+theorem IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply {G : C}
     (hG : IsCompactForCoproducts G) {J : Type v} [DecidableEq J] (X : J → C) [HasCoproduct X]
     (g : G ⟶ ∐ X) (j : J) :
-    (hG.coprodComparisonAddEquiv X).symm g j = g ≫ Sigma.π X j := by
-  have h : coprodComparisonAddHom G X ((hG.coprodComparisonAddEquiv X).symm g) = g :=
-    (hG.coprodComparisonAddEquiv X).apply_symm_apply g
-  exact (coprodComparisonAddHom_comp_π G X _ j).symm.trans (congrArg (· ≫ Sigma.π X j) h)
+    (hG.sigmaComparisonAddEquiv X).symm g j = g ≫ Sigma.π X j := by
+  have h : sigmaComparisonAddHom G X ((hG.sigmaComparisonAddEquiv X).symm g) = g :=
+    (hG.sigmaComparisonAddEquiv X).apply_symm_apply g
+  exact (sigmaComparisonAddHom_comp_π G X _ j).symm.trans (congrArg (· ≫ Sigma.π X j) h)
 
 /-- A zero object is compact for coproducts. -/
 theorem isCompactForCoproducts_of_isZero {G : C} (hG : IsZero G) : IsCompactForCoproducts G := by
@@ -224,7 +224,7 @@ theorem isCompactForCoproducts_zero [HasZeroObject C] :
   isCompactForCoproducts_of_isZero (isZero_zero C)
 
 /-- A finite coproduct of compact objects is compact. -/
-theorem isCompactForCoproducts_coproduct_of_finite {K : Type w} [Finite K] (Y : K → C)
+theorem isCompactForCoproducts_sigma_of_finite {K : Type w} [Finite K] (Y : K → C)
     [HasCoproduct Y] (hY : ∀ k, IsCompactForCoproducts (Y k)) : IsCompactForCoproducts (∐ Y) := by
   classical
   let := Fintype.ofFinite K
@@ -233,7 +233,7 @@ theorem isCompactForCoproducts_coproduct_of_finite {K : Type w} [Finite K] (Y : 
   choose a ha using fun k ↦
     (isCompactForCoproducts_iff_surjective (Y k)).1 (hY k) J X (Sigma.ι Y k ≫ g)
   refine ⟨∑ k, DirectSum.map (fun j ↦ Preadditive.leftComp (X j) (Sigma.π Y k)) (a k), ?_⟩
-  simp only [map_sum, coprodComparisonAddHom_precomp, ha]
+  simp only [map_sum, sigmaComparisonAddHom_precomp, ha]
   apply Sigma.hom_ext
   intro k
   rw [Preadditive.comp_sum, Finset.sum_eq_single k]
@@ -243,16 +243,16 @@ theorem isCompactForCoproducts_coproduct_of_finite {K : Type w} [Finite K] (Y : 
   · simp
 
 /-- A small coproduct with infinitely many nonzero summands is noncompact. -/
-theorem not_isCompactForCoproducts_coproduct {J : Type v} (X : J → C) [HasCoproduct X]
+theorem not_isCompactForCoproducts_sigma {J : Type v} (X : J → C) [HasCoproduct X]
     (hX : Set.Infinite { j | ¬ IsZero (X j) }) : ¬ IsCompactForCoproducts (∐ X) := by
   classical
   intro h
-  let a := (h.coprodComparisonAddEquiv X).symm (𝟙 (∐ X))
+  let a := (h.sigmaComparisonAddEquiv X).symm (𝟙 (∐ X))
   obtain ⟨j, hj, hsupport⟩ := hX.exists_notMem_finset a.support
   apply hj
   apply (IsZero.iff_id_eq_zero (X j)).2
   have hzero : a j = 0 := DFinsupp.notMem_support_iff.1 hsupport
-  simp only [a, IsCompactForCoproducts.coprodComparisonAddEquiv_symm_apply,
+  simp only [a, IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply,
     Category.id_comp] at hzero
   simpa using congrArg (Sigma.ι X j ≫ ·) hzero
 

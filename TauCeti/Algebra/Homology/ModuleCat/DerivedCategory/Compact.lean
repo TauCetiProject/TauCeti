@@ -62,7 +62,7 @@ example : Nonempty ((⨁ _ : ℕ, ℤ) ≃+ (intStalk ⟶ ∐ fun _ : ℕ ↦ in
     ((singleFunctorCompHomologyFunctorIso (ModuleCat ℤ) 0).app
       (ModuleCat.of ℤ ℤ))).addCommGroupIsoToAddEquiv
   exact ⟨(DFinsupp.mapRange.addEquiv fun _ : ℕ ↦ (e.trans e₀).symm).trans
-    ((isCompactForCoproducts_singleFunctor_obj_ring ℤ 0).coprodComparisonAddEquiv
+    ((isCompactForCoproducts_singleFunctor_obj_ring ℤ 0).sigmaComparisonAddEquiv
       (fun _ : ℕ ↦ intStalk))⟩
 
 example : ¬ IsCompactForCoproducts (∐ fun _ : ℕ ↦ intStalk) := by
@@ -70,7 +70,7 @@ example : ¬ IsCompactForCoproducts (∐ fun _ : ℕ ↦ intStalk) := by
     not_subsingleton ℤ (ModuleCat.subsingleton_of_isZero
       (IsZero.of_full_of_faithful_of_isZero
         (singleFunctor (ModuleCat ℤ) 0) (ModuleCat.of ℤ ℤ) hZ))
-  apply not_isCompactForCoproducts_coproduct
+  apply not_isCompactForCoproducts_sigma
   simpa [h] using (Set.infinite_univ : (Set.univ : Set ℕ).Infinite)
 
 end Integers
