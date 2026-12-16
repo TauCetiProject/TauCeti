@@ -83,6 +83,9 @@ infinite (`Subring.infinite_of_pow_mem`). Dually, over a domain only finitely ma
 their `d`-th power (`0 < d`) in a given finite set (`Set.Finite.preimage_pow`).
 The same bound refines finite covers by powered coordinate ratios into covers by ordinary
 coordinate ratios (`Set.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover`).
+
+Over an ordered ring, every root of `p` lies strictly inside the interval of radius one more than
+the sum of the absolute values of the distinct roots (`Polynomial.abs_lt_sum_abs_roots_add_one`).
 -/
 
 public section
@@ -549,5 +552,12 @@ theorem rootMultiplicity_eq_one_iff {R : Type*} [CommRing R] {p : R[X]} {t : R} 
   have hpos := (rootMultiplicity_pos hp).2 ht
   rw [← not_iff_not, not_not, ← (one_lt_rootMultiplicity_iff_isRoot hp).trans (and_iff_right ht)]
   omega
+
+/-- Over an ordered ring, every root of `p` has absolute value less than one more than the sum of
+the absolute values of the distinct roots of `p`. -/
+theorem abs_lt_sum_abs_roots_add_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (p : R[X]) {x : R} (hx : x ∈ p.roots.toFinset) :
+    |x| < (∑ y ∈ p.roots.toFinset, |y|) + 1 :=
+  (Finset.single_le_sum (fun y _ => abs_nonneg y) hx).trans_lt (lt_add_one _)
 
 end Polynomial

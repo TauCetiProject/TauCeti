@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.RealClosed.Sampling
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Polynomial
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Geometry.RealAlgebraic.SignDetermination.Roots
 
 /-! # Sign determination on the whole real line
@@ -51,7 +52,7 @@ public section
 
 namespace TauCeti.SignDetermination
 
-open Polynomial Finset SignType
+open _root_.Polynomial Finset SignType
 open scoped Matrix
 
 section Product

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.RealClosed.Sign
 public import TauCeti.FieldTheory.RealClosure.AbstractRolle
 import Mathlib.Order.Interval.Set.UnorderedInterval
+import TauCeti.Algebra.Polynomial.Roots
 
 /-! # Finite samples of the real line
 
@@ -68,11 +69,6 @@ theorem signSamples_zero :
 theorem signSamples_nonempty (p : R[X]) : p.signSamples.Nonempty := by
   exact ⟨(∑ x ∈ p.roots.toFinset, |x|) + 1, (p.mem_signSamples _).mpr
     (Or.inr (Or.inr (Or.inr rfl)))⟩
-
-/-- Every root lies strictly between the two outer samples of `signSamples`. -/
-theorem abs_lt_sum_abs_roots_add_one (p : R[X]) {x : R} (hx : x ∈ p.roots.toFinset) :
-    |x| < (∑ y ∈ p.roots.toFinset, |y|) + 1 :=
-  (single_le_sum (fun y _ => abs_nonneg y) hx).trans_lt (lt_add_one _)
 
 end OrderedRing
 
