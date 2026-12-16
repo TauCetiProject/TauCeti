@@ -173,6 +173,14 @@ private theorem toBoxRow_boxRowMatrix_row (p : N.boxGenerators σ) :
   rw [boxRowMatrix_row,
     toBoxRow_ofBoxRow hB hbM (hΦ' _ (single_mem_typeABoxTensor hB hidemB hbM p))]
 
+omit [CharP R 2] in
+/-- The continuation map of a matrix over `B` on functions to `B` is the product of row vectors
+with the matrix. -/
+private theorem continuationMap_self_eq_vecMul {P Q : Type*} [Fintype P] (G : Matrix P Q B)
+    (φ : P → B) : continuationMap R B G φ = Matrix.vecMul φ G :=
+  funext fun q => (continuationMap_apply G φ q).trans <| by
+    simp only [op_smul_eq_mul, Matrix.vecMul, dotProduct]
+
 omit [CharP R 2] [DecidableEq Y] in
 /-- A function on the generators of `M ⊠ N` fixed by right multiplication by their
 `B`-idempotents is the combination of the idempotent coordinate vectors with its values. -/
@@ -193,13 +201,7 @@ theorem toBoxRow_continuationMap_boxRowMatrix {φ : N.boxGenerators σ → B}
     N'.toBoxRow σ bM (continuationMap R B (boxRowMatrix N N' σ bM Φ) φ) =
       Φ (N.toBoxRow σ bM φ) := by
   classical
-  have hc : continuationMap R B (boxRowMatrix N N' σ bM Φ) φ =
-      ∑ p, φ p • boxRowMatrix N N' σ bM Φ p := by
-    funext q
-    refine Eq.trans (continuationMap_apply (R := R) (M := B)
-      (boxRowMatrix N N' σ bM Φ : N.boxGenerators σ → N'.boxGenerators σ → B) φ q) ?_
-    simp [Finset.sum_apply]
-  rw [hc, map_sum]
+  rw [continuationMap_self_eq_vecMul, Matrix.vecMul_eq_sum, map_sum]
   conv_rhs => rw [eq_sum_smul_single_idem hφ, map_sum, map_sum]
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [map_smul, map_smul, hΦ, toBoxRow_single, toBoxRow_boxRowMatrix_row hB hidemB hbM hΦ']
@@ -277,10 +279,7 @@ theorem morphismDifferential_boxRowMatrix [DecidableEq Y'] {hbd' : N'.LTensorFin
   have hδ : ((N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM).coeff * boxRowMatrix N N' σ bM Φ) p =
       continuationMap R B (boxRowMatrix N N' σ bM Φ)
         ((N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM).coeff p) := by
-    funext q
-    refine Eq.trans ?_ (continuationMap_apply (R := R) (M := B)
-      (boxRowMatrix N N' σ bM Φ : N.boxGenerators σ → N'.boxGenerators σ → B) _ q).symm
-    simp [Matrix.mul_apply]
+    rw [Matrix.mul_apply_eq_vecMul, continuationMap_self_eq_vecMul]
   rw [morphismDifferential_row, map_add,
     toBoxRow_boxDifferential_typeABoxTypeD hB hMm hbd' hιA hidemB hιB hbM hrow,
     toBoxRow_boxRowMatrix_row hB hidemB hbM hΦ' p, hδ,
