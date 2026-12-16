@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.CyclicVector
 import Mathlib.Algebra.Module.PID
 import Mathlib.LinearAlgebra.AnnihilatingPolynomial
 import Mathlib.RingTheory.PowerBasis
-import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.End.CyclicVector
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 
@@ -69,23 +69,14 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensiona
 
 namespace LinearMap
 
-/-- **A squarefree characteristic polynomial is the minimal polynomial.** Every irreducible factor
-of the characteristic polynomial divides the minimal polynomial, so when the characteristic
-polynomial is squarefree, for instance separable, the two monic polynomials agree. -/
+/-- **A squarefree characteristic polynomial is the minimal polynomial.** The characteristic
+polynomial divides a power of the minimal polynomial, so when it is squarefree, for instance
+separable, it divides the minimal polynomial, and the two monic polynomials agree. -/
 theorem minpoly_eq_charpoly_of_squarefree (hf : Squarefree f.charpoly) :
     minpoly K f = f.charpoly := by
-  obtain ⟨q, hq⟩ := minpoly_dvd_charpoly f
-  have hq0 : q ≠ 0 := by
-    rintro rfl
-    exact f.charpoly_monic.ne_zero (by simpa using hq)
-  -- an irreducible factor `r` of the cofactor `q` would make `r * r` divide `minpoly * q`
-  have hq1 : IsUnit q := by
-    by_contra hnu
-    obtain ⟨r, hr, hrq⟩ := WfDvdMonoid.exists_irreducible_factor hnu hq0
-    have hrm := dvd_minpoly_of_irreducible_of_dvd_charpoly hr (hq ▸ dvd_mul_of_dvd_right hrq _)
-    exact hr.not_isUnit (hf r (hq ▸ mul_dvd_mul hrm hrq))
+  have hd := f.charpoly_dvd_pow_of_isNilpotent_aeval (minpoly.aeval K f ▸ IsNilpotent.zero)
   exact eq_of_monic_of_associated (minpoly.monic (isIntegral f)) f.charpoly_monic
-    ⟨hq1.unit, hq.symm⟩
+    (associated_of_dvd_dvd (minpoly_dvd_charpoly f) (hf.isRadical _ _ hd))
 
 end LinearMap
 
