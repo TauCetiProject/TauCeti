@@ -7,9 +7,12 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
+import TauCeti.MeasureTheory.Group.MapRestrict
 
 /-!
-# Ring maps reading a set of places, and the character they induce
+# Ring maps reading a set of places: the induced character and Haar measure
 
 Let `𝔸_f` be the finite adeles of a Dedekind domain, `Ô` its integral finite adeles, and `e_A`
 the indicator of a set `A` of finite places. Let `O` be a subring of a topological ring `F`, such
@@ -23,6 +26,12 @@ Let `ψ₀` be a character of `𝔸_f` for which `Ô` is self-dual, such as the 
 (`TauCeti.ReadsAt.addChar`) satisfies `ψ_F (π z) = ψ₀ (e_A z)` and has conductor `O`:
 `ψ_F (t s) = 1` for all `s ∈ O` exactly when `t ∈ O`.
 
+Reading through `π` transports the analysis on `F` to the finite adeles: a locally constant
+function `Φ` with compact support on `F^ι` gives the function `x ↦ Φ (π ∘ x)`, Schwartz–Bruhat
+above `A`, and `π` carries the Haar measure on `𝔸_f^p`, restricted to the vectors integral at
+every place outside `A`, to the Haar measure on `F^p` giving `O^p` mass one. So integrals over that
+box of functions read through `π` are integrals over `F^p`.
+
 ## Main definitions
 
 * `TauCeti.ReadsAt O A π`: `π` reads the components at `A`.
@@ -34,6 +43,10 @@ Let `ψ₀` be a character of `𝔸_f` for which `Ô` is self-dual, such as the 
 * `TauCeti.ReadsAt.addChar_apply_map`: `ψ_F (π z) = ψ₀ (e_A z)`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
+* `TauCeti.ReadsAt.isOpen`: `O` is open in `F`.
+* `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp`: `x ↦ Φ (π ∘ x)` is Schwartz–Bruhat above `A`.
+* `TauCeti.ReadsAt.measurePreserving_comp`: `π` carries the Haar measure on the box of `𝔸_f^p`
+  integral outside `A` to the product of a left invariant measure `μ` on `F` with `μ O = 1`.
 * `TauCeti.readsAt_restrictAway`: forgetting the places of a finite set `S` reads `Sᶜ`; the away
   character `TauCeti.GlobalNumberFields.shiftedFiniteAdeleAddCharAway` is its `addChar`.
 
@@ -45,7 +58,13 @@ Let `ψ₀` be a character of `𝔸_f` for which `Ô` is self-dual, such as the 
 `New.Exchange.ReadsAt.ψ` and their lemmas in `src/Lib/Weil/MixedModel/Slices.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC). Here the Dedekind domain, the subring `O` and the self-dual character `ψ₀` are arbitrary, and
-`A` need not be disjoint from its conjugate.
+`A` need not be disjoint from its conjugate. `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp` and
+`TauCeti.ReadsAt.measurePreserving_comp` are adapted from `New.Exchange.ReadsAt.isSchwartzBruhat`
+in `src/Lib/Weil/DualPair/ThetaIntegrals.lean` and `New.Exchange.ReadsAt.measurePreserving_comp`
+in `src/Lib/Weil/MixedModel/Slices.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean); here the measure on `F` is any σ-finite
+left invariant measure giving `O` mass one, and `Φ` is a function on vectors.
 -/
 
 public section
@@ -133,6 +152,92 @@ theorem forall_addChar_mul_eq_one_iff
     rw [← map_mul, h.addChar_apply_map, ← (isIdempotentElem_indicatorOne A).eq,
       mul_mul_mul_comm]
     exact h_triv _ ((h.mem_iff u).1 hs)
+
+include h in
+/-- The subring `O` read by `π` is open: it is the preimage of the open set `Ô` under the
+continuous map `y ↦ e_A σ(y)`. -/
+theorem isOpen : IsOpen (O : Set F) := by
+  have h_pre : (O : Set F) = (fun y ↦ indicatorOne A * h.lift y) ⁻¹' integralAdeles R K := by
+    ext y
+    rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe, ← h.mem_iff, h.apply_lift]
+  rw [h_pre]
+  exact (isOpen_integralAdeles R K).preimage (continuous_const.mul h.continuous_lift)
+
+include h in
+/-- Applying `π` to the coordinates of the projection onto `A` of a vector `x` gives the same
+as applying it to the coordinates of `x`. -/
+theorem comp_projectPlaces {ι : Type*} (x : ι → FiniteAdeleRing R K) :
+    π ∘ projectPlaces A x = π ∘ x :=
+  funext fun i ↦ by
+    rw [Function.comp_apply, projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul, ← h.lift_apply_map,
+      h.apply_lift, Function.comp_apply]
+
+include h in
+/-- **Functions read through `π` are Schwartz–Bruhat above `A`.** If `Φ` on `F^ι` is locally
+constant with compact support, then `x ↦ Φ (π ∘ x)` on `𝔸_f^ι` is Schwartz–Bruhat above `A`. -/
+theorem isSchwartzBruhatAbove_comp {ι : Type*} {Φ : (ι → F) → ℂ} (hΦ : IsLocallyConstant Φ)
+    (hΦ_supp : HasCompactSupport Φ) :
+    IsSchwartzBruhatAbove A fun x : ι → FiniteAdeleRing R K ↦ Φ (π ∘ x) := by
+  -- The projected support lies in the image of `tsupport Φ` under the section, coordinatewise.
+  refine isSchwartzBruhatAbove_iff.2 ⟨hΦ.comp_continuous
+      (continuous_pi fun i ↦ h.continuous.comp (continuous_apply i)),
+    fun x ↦ by rw [h.comp_projectPlaces], (fun y ↦ h.lift ∘ y) '' tsupport Φ,
+    hΦ_supp.isCompact.image (continuous_pi fun i ↦ h.continuous_lift.comp (continuous_apply i)),
+    ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  refine ⟨π ∘ x, subset_tsupport _ hx, funext fun i ↦ ?_⟩
+  simp only [Function.comp_apply, projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul,
+    h.lift_apply_map]
+
+open MeasureTheory in
+include h in
+/-- **`π` carries Haar measure to Haar measure.** Let `μ` be a σ-finite left invariant measure on
+`F` with `μ O = 1`. Applying `π` coordinatewise carries the Haar measure on `𝔸_f^p` giving `Ô^p`
+mass one, restricted to the vectors integral at every place outside `A`, to the product measure
+`μ^p` on `F^p`. -/
+theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] [MeasurableSpace F]
+    [BorelSpace F] [MeasurableAdd₂ F] [MeasurableNeg F] {p : Type*} [Fintype p] (μ : Measure F)
+    [μ.IsAddLeftInvariant] [SigmaFinite μ] (hμ : μ O = 1) :
+    MeasurePreserving (fun b : p → FiniteAdeleRing R K ↦ π ∘ b)
+      ((finiteVectorMeasure R K p).restrict
+        (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)))
+      (Measure.pi fun _ : p ↦ μ) := by
+  have h_meas : Measurable fun b : p → FiniteAdeleRing R K ↦ π ∘ b :=
+    Measurable.of_eval fun i ↦ h.continuous.measurable.comp (measurable_pi_apply i)
+  refine ⟨h_meas, ?_⟩
+  -- Translations by the lifts `σ ∘ z` preserve the box, so
+  -- `measure_smul_map_restrict_eq_smul_of_isNegInvariant` applies; the preimage of `O ^ p` in the
+  -- box is `Ô ^ p`, and both have mass one.
+  have h_lift : (π.toAddMonoidHom.compLeft p).HasAddStableLifts
+      (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)) := by
+    refine AddMonoidHom.hasAddStableLifts_iff.2 fun z ↦ ?_
+    have h_mem : h.lift ∘ z ∈ integralBox (K := K) (ι := p) Aᶜ := by
+      have h_proj : projectPlaces A (h.lift ∘ z) = h.lift ∘ z :=
+        funext fun i ↦ by
+          rw [projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul, Function.comp_apply,
+            ← h.lift_apply_map, h.apply_lift]
+      rw [← h_proj]
+      exact projectPlaces_mem_integralBox_compl A _
+    refine ⟨h.lift ∘ z, funext fun i ↦ h.apply_lift (z i), fun x ↦ ?_, fun x ↦ ?_⟩
+    · exact (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup.add_mem_cancel_left h_mem
+    · exact (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup.add_mem_cancel_right h_mem
+  have h_box : (π.toAddMonoidHom.compLeft p) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) =
+      (integralBox (K := K) (ι := p) A : Set (p → FiniteAdeleRing R K)) := by
+    ext b
+    simp [mem_integralBox_iff, projectPlaces_eq_smul, h.mem_iff]
+  have h_pre : (π.toAddMonoidHom.compLeft p) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) ∩
+      (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)) =
+        Set.univ.pi fun _ ↦ (integralAdeles R K : Set (FiniteAdeleRing R K)) := by
+    rw [h_box, coe_integralBox_inter_coe_integralBox_compl]
+    ext b
+    simp
+  have h_eq := Measure.measure_smul_map_restrict_eq_smul_of_isNegInvariant
+    (finiteVectorMeasure R K p) (Measure.pi fun _ : p ↦ μ) h_meas
+    (integralBox (K := K) (ι := p) Aᶜ).isOpen.measurableSet
+    (fun x ↦ neg_mem_iff) h_lift (MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet)
+  rwa [h_pre, finiteVectorMeasure_integral, Measure.pi_pi, Finset.prod_eq_one fun _ _ ↦ hμ,
+    one_smul, one_smul] at h_eq
 
 end ReadsAt
 
