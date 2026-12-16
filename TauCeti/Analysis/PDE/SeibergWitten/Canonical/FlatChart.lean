@@ -45,10 +45,10 @@ canonical connection.
 the frozen spinor `u₀(x)`, for the connection `c`. On the canonical line the Dirac symbol is
 Clifford multiplication by `2 ∂bar`, so a solution of the Dirac equation satisfies
 
-`c(v) u₀ = -D_b β`  whenever `v♭ = 2 ∂bar_c α`,
+`c(v) u₀ = -D_b β`  whenever `v` is dual to the real part of `2 ∂bar_c α`
 
-where `v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫` is the `(0,1)`-covector of `v` for the orthogonal complex structure
-`J` with Kähler form `ω(x)` (`TauCeti.SeibergWitten.ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero`).
+(`TauCeti.SeibergWitten.ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero`). This applies in
+particular when `v♭ = 2 ∂bar_c α` for the orthogonal complex structure with Kähler form `ω(x)`.
 This is Taubes's equation `√2 ∂bar_a α = -D_A β`. Taking norms,
 
 `‖∂bar_c α‖ ≤ |∇_b β|`,  `|∇_b β|² = ∑ₖ ‖∇_{eₖ} β‖²`,
@@ -191,27 +191,28 @@ theorem flatDirac_smul_add_eq :
       simp [h0]
 
 variable (J : AlmostComplexStructure V) (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
-  (hJω : J.kahlerForm = ω x)
 
-include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ hJω in
+include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ in
 /-- **Taubes's equation `√2 ∂bar_a α = -D_A β`.** Under the hypotheses of
-`TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure with
-Kähler form `ω(x)`. If `α u + β` solves the Dirac equation at `x`, then
+`TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure whose
+canonical line contains `u(x)`, as happens when `J.kahlerForm = ω x`. If `α u + β` solves the
+Dirac equation at `x`, then
 
 `c(v) u(x) = -D_b β`  at `x`
 
-for every vector `v` whose `(0,1)`-covector `v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫` is `2 ∂bar_c α`. -/
+for every `v` dual to the real part of `2 ∂bar_c α`, in particular if `v♭ = 2 ∂bar_c α`. -/
 theorem ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero
+    (hψ : cliffordProjection o ρ J.kahlerForm (u x) = u x)
     (hD : flatDirac ρ b (fun y ↦ α y • (u y : W) + β y) x = 0) {v : V}
-    (hv : ∀ w, J.zeroOneFlat v w = 2 * covariantDBar J c α x w) :
+    (hv : ∀ w, ⟪v, w⟫ = (2 * covariantDBar J c α x w).re) :
     ρ (ι Q v) (u x : W) = -flatDirac ρ b β x := by
-  have hψ : cliffordProjection o ρ J.kahlerForm (u x) = u x := hJω ▸ hP.self_of_nhds
   rw [flatDirac_smul_add_eq hQ hkl hρ hW hω hu hsd hP hu₁ hα hβ hc e hdω,
     flatDirac_smul_const ρ hα _ e,
-    sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq hQ hJ e hψ (covariantDeriv c α x)
-      (fun w ↦ by rw [hv, covariantDBar_apply]; ring)] at hD
+    sum_smul_ι_apply_eq_ι_apply_of_inner_eq_re hQ hJ e hψ (covariantDeriv c α x)
+      (fun w ↦ by rw [hv, covariantDBar_apply, mul_div_cancel₀ _ two_ne_zero])] at hD
   exact eq_neg_of_add_eq_zero_left hD
 
+variable (hJω : J.kahlerForm = ω x) in
 include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ hJω in
 /-- **The projected Dirac equation bounds `∂bar_a α`.** Under the hypotheses of
 `TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure with

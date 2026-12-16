@@ -77,6 +77,13 @@ open Orientation.HalfSpinModel SeibergWitten
 local notation "SpinC" => spinCGroup (realCliffordForm 4 0)
   (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0))
 
+/-- Package the fibre isometry for the covector expansion and norm identities. -/
+private theorem exists_orthogonalAlmostComplexStructure {U : Type*} [NormedAddCommGroup U]
+    [InnerProductSpace ℝ U] (T : U ≃ₗᵢ[ℝ] U) (hT : ∀ v, T (T v) = -v) :
+    ∃ K : AlmostComplexStructure U, (∀ w, K w = T w) ∧ ∀ v w, ⟪K v, K w⟫ = ⟪v, w⟫ :=
+  ⟨{ toLinearMap := T.toLinearEquiv.toLinearMap, square_neg := LinearMap.ext hT },
+    fun _ ↦ rfl, T.inner_map_map⟩
+
 variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
@@ -263,17 +270,13 @@ variable (hrank : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0)
 complex structure `J x`: `v ↦ c(v) u₀`. -/
 private def cliffordMulCanonicalSpinorLinearMap :
     Jc.Fiber x →ₗ[ℂ] (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ
-      (-1) x where
-  toFun v := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
-    (ε' := -1) rfl x (Jc.fiberEquiv x v) (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)
-  map_add' v w := by simp
-  map_smul' z v := by
-    rw [Bundle.ContinuousComplexStructure.fiberEquiv_smul, map_add, _root_.map_smul,
-      _root_.map_smul, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.smul_apply, hJc,
-      cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu,
-      RingHom.id_apply, RCLike.real_smul_eq_coe_smul (K := ℂ),
-      RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, ← add_smul]
-    exact congrArg (· • _) (Complex.re_add_im z)
+      (-1) x :=
+  let T := ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
+    (ε' := -1) rfl x).flip (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)
+  (T.comp (Jc.fiberEquiv x).toLinearMap).complexOfMapISmul fun v ↦ by
+    change T (Jc.fiberEquiv x (Complex.I • v)) = Complex.I • T (Jc.fiberEquiv x v)
+    rw [Jc.fiberEquiv_I_smul, hJc]
+    exact cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu _
 
 include hrank hu₀ in
 /-- Clifford multiplication on the canonical spinor is bijective from `E x` onto `W⁻_x`, when the
@@ -296,8 +299,9 @@ private theorem bijective_cliffordMulCanonicalSpinorLinearMap :
         (Jc.fiberEquiv x).bijective)))
   convert hb using 1
   funext v
-  simp only [Function.comp_apply, cliffordMulCanonicalSpinorLinearMap, LinearMap.coe_mk,
-    AddHom.coe_mk, cliffordMul_canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p]
+  simp only [Function.comp_apply, cliffordMulCanonicalSpinorLinearMap,
+    LinearMap.coe_complexOfMapISmul, LinearMap.comp_apply, LinearMap.flip_apply,
+    cliffordMul_canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p]
   congr 1
   apply toEigenspace.injective
   apply Subtype.ext
@@ -325,8 +329,8 @@ variable {x} in
 theorem canonicalNegativeHalfSpinorEquiv_apply (v : Jc.Fiber x) :
     canonicalNegativeHalfSpinorEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hrank hu₀ x hJc v =
       (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ (ε' := -1) rfl x
-        (Jc.fiberEquiv x v) (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) :=
-  (rfl)
+        (Jc.fiberEquiv x v) (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) := by
+  simp [canonicalNegativeHalfSpinorEquiv, cliffordMulCanonicalSpinorLinearMap]
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ F = 2 * finrank ℂ G)] [FiniteDimensional ℝ F] in
@@ -432,16 +436,15 @@ theorem sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul {x : X}
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) =
       (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ (ε' := -1) rfl x v
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) := by
-  obtain ⟨g, p, hre, him⟩ := f.exists_inner_eq_re_and_inner_eq_im L
-  have heq : v = g + J x p := by
-    refine ext_inner_right ℝ fun w ↦ ?_
-    rw [hv, inner_add_left, hre, ← (J x).inner_map_map (J x p) w, hJ₂, inner_neg_left, him]
-    simp [sub_eq_add_neg]
+  obtain ⟨K, hKJ, hK⟩ := exists_orthogonalAlmostComplexStructure (J x) (hJ₂ x)
   let T := ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
     (ε' := -1) rfl x).flip (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)
-  rw [heq, map_add, LinearMap.add_apply,
-    cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu]
-  exact f.sum_smul_apply_eq_add T hre him
+  refine AlmostComplexStructure.sum_smul_apply_eq_apply_of_inner_eq_re hK f T ?_ L ?_
+  · intro w
+    rw [hKJ]
+    exact cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu w
+  · intro w
+    rw [hKJ, hv]
 
 /-- **The norm of the Dirac symbol on the canonical spinor**: if `D v = (L v + i L (J v)) / 2` is
 the complex-antilinear part of a real-linear `L : E x → ℂ`, then in every orthonormal basis `f` of
@@ -452,13 +455,7 @@ theorem norm_sum_smul_cliffordMul_canonicalSpinor {x : X} (f : OrthonormalBasis 
         (ε' := -1) rfl x (f i)
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)‖ =
       2 * ‖D‖ * ‖u‖ := by
-  -- Use the fibre isometry as an almost complex structure for the covector and norm lemmas.
-  let K : AlmostComplexStructure (E x) :=
-    { toLinearMap := (J x).toLinearEquiv.toLinearMap
-      square_neg := LinearMap.ext (hJ₂ x) }
-  have hKJ (w : E x) : K w = J x w := rfl
-  have hK (v w : E x) : ⟪K v, K w⟫ = ⟪v, w⟫ := by
-    rw [hKJ, hKJ, LinearIsometryEquiv.inner_map_map]
+  obtain ⟨K, hKJ, hK⟩ := exists_orthogonalAlmostComplexStructure (J x) (hJ₂ x)
   obtain ⟨g, p, hre, him⟩ := f.exists_inner_eq_re_and_inner_eq_im L
   have hv (w : E x) : ⟪g + K p, w⟫ = (L w + Complex.I * L (J x w)).re := by
     rw [← AlmostComplexStructure.re_zeroOneFlat_apply_apply (J := K),
@@ -506,9 +503,8 @@ theorem sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff (hu₀ : u ≠ 0) {x : 
     ContinuousLinearMap.ext_iff]
   refine forall_congr' fun w ↦ ?_
   rw [hD, zero_apply, div_eq_zero_iff, or_iff_left two_ne_zero]
-  constructor <;> intro h
-  · linear_combination (-Complex.I) * h + L (J x w) * Complex.I_sq
-  · linear_combination Complex.I * h + L w * Complex.I_sq
+  exact add_apply_eq_zero_iff_eq_apply (K := DistribSMul.toLinearMap ℝ ℂ Complex.I)
+    Complex.I_smul_I_smul (L w) (L (J x w))
 
 end DiracSymbol
 
