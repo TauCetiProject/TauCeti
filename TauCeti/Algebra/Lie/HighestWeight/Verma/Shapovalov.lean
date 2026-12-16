@@ -17,7 +17,7 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Pow
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.Algebra.Lie.Weights.Killing
 import TauCeti.Algebra.Lie.Weights.Sl2System
-import TauCeti.LinearAlgebra.RootSystem.Basic.Pairing
+import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer.Choose
 

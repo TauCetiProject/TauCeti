@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre
 public import Mathlib.Algebra.Lie.Basis.Base
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.Algebra.Lie.Weights.Killing
-import TauCeti.LinearAlgebra.RootSystem.Basic.Pairing
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # Serre systems in a split semisimple Lie algebra
