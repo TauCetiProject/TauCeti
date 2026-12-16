@@ -47,7 +47,12 @@ open scoped Gradient Laplacian RealInnerProductSpace ComplexConjugate
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+variable {V : Type*} [NormedAddCommGroup V]
+variable {k R₀ r s : ℝ} {u v : V → ℂ}
+
+section
+
+variable [NormedSpace ℝ V]
 
 /-- The **Sommerfeld radiation condition** for the time dependence `exp(-ikt)`.
 In finite dimension `d ≥ 1` the residual `∂ᵣu - iku` is `o(|x|^(-(d-1)/2))`
@@ -55,8 +60,6 @@ uniformly in direction. -/
 def IsRadiating (k : ℝ) (u : V → ℂ) : Prop :=
   Tendsto (fun x ↦ (‖x‖ ^ (((finrank ℝ V - 1 : ℕ) : ℝ) / 2) : ℝ) •
     (fderiv ℝ u x (‖x‖⁻¹ • x) - Complex.I * k * u x)) (cocompact V) (𝓝 0)
-
-variable {k R₀ r s : ℝ} {u v : V → ℂ}
 
 /-- The weighted radial residual tends to zero at infinity. -/
 theorem isRadiating_iff : IsRadiating k u ↔
@@ -94,7 +97,9 @@ theorem IsRadiating.sub (hu : IsRadiating k u) (hv : IsRadiating k v)
   rw [sub_eq_add_neg]
   exact hu.add hv.neg du (dv.mono fun _ hx ↦ hx.neg)
 
-variable [FiniteDimensional ℝ V]
+end
+
+variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- The real vector field whose radial component is `Im(conj(u) ∂ᵣu)`. -/
 private noncomputable def current (u : V → ℂ) (x : V) : V :=
@@ -108,8 +113,8 @@ private theorem contDiffAt_current {x : V} (h : ContDiffAt ℝ 2 u x) :
   exact ((ha.of_le one_le_two).smul (hb.gradient_right (m := 1) le_rfl)).sub
     ((hb.of_le one_le_two).smul (ha.gradient_right (m := 1) le_rfl))
 
-/-- The cross terms cancel by symmetry of the real inner product, and the zeroth-order
-terms cancel because the wave number is real. -/
+/-- The current of a twice continuously differentiable Helmholtz solution with real wave
+number has zero divergence. -/
 private theorem trace_fderiv_current_eq_zero {x : V} (h : ContDiffAt ℝ 2 u x)
     (hΔ : Δ u x = -((k : ℂ) ^ 2 * u x)) :
     LinearMap.trace ℝ V (fderiv ℝ (current u) x : V →ₗ[ℝ] V) = 0 := by
@@ -124,6 +129,8 @@ private theorem trace_fderiv_current_eq_zero {x : V} (h : ContDiffAt ℝ 2 u x)
     map_sub, trace_fderiv_smul da gb, trace_fderiv_smul db ga]
   simp only [← laplacian_eq_trace_fderiv_gradient, ← inner_gradient_left,
     h.laplacian_CLM_comp_left]
+  -- Symmetry of the real inner product cancels the cross terms. The zeroth-order terms
+  -- cancel because the wave number is real.
   rw [real_inner_comm]
   simp only [hΔ, pow_two, Function.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply,
     Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
@@ -331,8 +338,9 @@ private theorem IsHelmholtzOn.sq_im_integral_sub_le
   simp only [norm_mul, Complex.norm_conj]
   exact sq_integral_mul_le_integral_sq_mul_integral_sq hu₂.norm hw₂.norm
 
-/-- **The limiting mean square.** At nonzero wave number the surface integral of
-`|u|²` tends to the imaginary flux through any exterior sphere divided by `k`.
+/-- **The limiting mean square.** For a radiating Helmholtz solution at nonzero wave number
+`k`, the surface integral of `|u|²` tends to the imaginary flux through any exterior sphere
+divided by `k`.
 In particular, zero flux gives the vanishing mean square in Rellich's lemma. -/
 theorem IsHelmholtzOn.tendsto_integral_norm_sq
     (hu : IsHelmholtzOn k u {x | R₀ < ‖x‖}) (hrad : IsRadiating k u)
