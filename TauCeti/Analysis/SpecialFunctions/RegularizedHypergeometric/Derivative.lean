@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
@@ -35,6 +36,9 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
   lower parameter.
 * `Complex.hasSum_mul_deriv_regularizedHGFun`: inside the disk of convergence, `z 𝐅′(𝐚; 𝐛; z)` is
   the series `∑ₙ n cₙ zⁿ`.
+* `Complex.iteratedDeriv_regularizedHGFun_zero`, `Complex.hasSum_regularizedHGFun_zero_add`: without
+  upper parameters the derivative raises every lower parameter by `1`, which gives the iterated
+  derivatives and the Taylor expansion at any centre.
 
 ## References
 
@@ -44,6 +48,8 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
 public section
 
 noncomputable section
+
+open scoped Nat
 
 namespace Complex
 
@@ -69,6 +75,28 @@ theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right {a b : Multiset 
     (hasSum_mul_deriv_regularizedHGFun (by simp [radius_regularizedHGFunSeries_eq_top h]))).unique
     ((hasSum_regularizedHGFun hcard z).congr_fun fun n => ?_)
   rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
+  ring
+
+/-- The iterated derivatives of `₀F_q`: for every multiset `𝐛` of complex lower parameters, the
+`n`-th derivative of `𝐅(; 𝐛; z)` is `𝐅(; 𝐛 + n; z)`, with every lower parameter raised by `n`. -/
+theorem iteratedDeriv_regularizedHGFun_zero (b : Multiset ℂ) (n : ℕ) :
+    iteratedDeriv n (regularizedHGFun 0 b) = regularizedHGFun 0 (b.map (· + (n : ℂ))) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    funext z
+    rw [iteratedDeriv_succ, ih, (hasDerivAt_regularizedHGFun (by simp)).deriv]
+    simp [Multiset.map_map, add_assoc]
+
+/-- **Taylor expansion of `₀F_q`**: for every multiset `𝐛` of complex lower parameters and all
+complex `x`, `y`, `𝐅(; 𝐛; x + y) = ∑ₙ yⁿ / n! 𝐅(; 𝐛 + n; x)`. -/
+theorem hasSum_regularizedHGFun_zero_add (b : Multiset ℂ) (x y : ℂ) :
+    HasSum (fun n : ℕ => y ^ n / n ! * regularizedHGFun 0 (b.map (· + (n : ℂ))) x)
+      (regularizedHGFun 0 b (x + y)) := by
+  have h := hasSum_taylorSeries_of_entire
+    (differentiable_regularizedHGFun_of_card_le (a := 0) (b := b) (by simp)) x (x + y)
+  refine h.congr_fun fun n => ?_
+  rw [iteratedDeriv_regularizedHGFun_zero, add_sub_cancel_left, smul_eq_mul, smul_eq_mul]
   ring
 
 end Complex
