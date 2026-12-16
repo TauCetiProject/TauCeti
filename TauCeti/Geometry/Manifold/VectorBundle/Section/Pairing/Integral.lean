@@ -15,21 +15,17 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 /-!
 # Integrals of fibrewise pairings of sections
 
-Let `β x : E x × E' x → ℂ` be a fibrewise complex-bilinear pairing of complex vector bundles `E`
-and `E'` over a real manifold `M`. The arguments here require only continuity of the scalar
-functions `x ↦ β x (u x) (w x)` in question. The two sections in the integrability result may
-have different regularities. The fundamental lemma uses smooth test sections `u` to distinguish
-sections `w` of any regularity.
+Let `β x : E x × E' x → ℂ` be a fibrewise complex-bilinear pairing of complex vector bundles
+over a real manifold `M`. Let `μ` be a locally finite Borel measure positive on every nonempty
+open set. We assume the scalar pairings `x ↦ β x (u x) (w x)` are continuous for smooth test
+sections `u`. The sections `w` may have any regularity.
 
-* If `u` or `w` has compact closed support, then `x ↦ β x (u x) (w x)` is integrable for every
-  measure finite on compact sets (`Continuous.integrable_pairing_of_isCompact_tsupport`).
-* **The fundamental lemma for pairings.** Let `μ` be a locally finite Borel measure positive on
-  every nonempty open set. If `β` is nondegenerate in its second argument, the integrals
-  `∫ β u w dμ` over compactly supported smooth sections `u` determine `w`
-  (`TauCeti.eq_of_forall_integral_pairing_eq`). In particular, if they all vanish, then `w = 0`
-  (`TauCeti.eq_zero_of_forall_integral_pairing_eq_zero`). Testing with `u = g • s` determines
-  `β s w` by the scalar fundamental lemma `TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`.
-  Every vector in a fibre of `E` is the value of such a smooth section `s`.
+**The fundamental lemma for pairings.** If `β` is nondegenerate in its second argument, the
+integrals `∫ β u w dμ` over compactly supported smooth sections `u` determine `w`
+(`TauCeti.eq_of_forall_integral_pairing_eq`). In particular, if they all vanish, then `w = 0`
+(`TauCeti.eq_zero_of_forall_integral_pairing_eq_zero`). Testing with `u = g • s` determines
+`β s w` by the scalar fundamental lemma `TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`.
+Every vector in a fibre of `E` is the value of such a smooth section `s`.
 -/
 
 public section
@@ -49,16 +45,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
   {E' : M → Type*} [TopologicalSpace (TotalSpace V' E')] [∀ x, AddCommGroup (E' x)]
   [∀ x, Module ℂ (E' x)] [∀ x, TopologicalSpace (E' x)] [FiberBundle V' E']
-
-/-- A continuous pairing of two sections is integrable whenever one of them has compact
-closed support and the measure is finite on compact sets. -/
-theorem _root_.Continuous.integrable_pairing_of_isCompact_tsupport
-    [MeasurableSpace M] [OpensMeasurableSpace M]
-    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ}
-    {m n : ℕ∞ω} {u : Cₛ^m⟮I; V, E⟯} {w : Cₛ^n⟮I; V', E'⟯}
-    (hβ : Continuous fun x ↦ β x (u x) (w x)) (h : IsCompact u.tsupport ∨ IsCompact w.tsupport) :
-    Integrable (fun x ↦ β x (u x) (w x)) μ :=
-  hβ.integrable_of_hasCompactSupport (hasCompactSupport_pairing h)
 
 variable [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
   [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsLocallyFiniteMeasure μ]
