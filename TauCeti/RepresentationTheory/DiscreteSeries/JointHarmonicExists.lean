@@ -25,9 +25,6 @@ occurs in the layers at the levels below the absolute value of its relative weig
 nonzero, termwise harmonic for the rows and for the columns, and `K`-highest of the weights
 of the two lowest `K`-types.
 
-The sign wrappers `rowSign` and `colSign` are the `decide` forms of the unit signs, and
-`jointHarmonicPoly` and `layerMinor` are plain definitions; a few proofs unfold these
-definitionally, and each such step is flagged by a comment where it occurs.
 
 ## Main results
 
