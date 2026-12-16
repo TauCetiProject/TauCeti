@@ -304,13 +304,6 @@ theorem mem_rankLocus {E : FiniteLocallyFreeSheaf X} {n : ℕ} {x : X} :
     x ∈ E.rankLocus n ↔ E.rank x = n :=
   LocallyConstant.mem_fiberClopens
 
-/-- A point lies in the open set underlying the rank locus of `E` in rank `n` exactly when `E` has
-rank `n` there. -/
-@[simp]
-theorem mem_toOpens_rankLocus {E : FiniteLocallyFreeSheaf X} {n : ℕ} {x : X} :
-    x ∈ (E.rankLocus n).toOpens ↔ E.rank x = n :=
-  mem_rankLocus
-
 end FiniteLocallyFreeSheaf
 
 /-- An invertible sheaf has rank one at every point. -/

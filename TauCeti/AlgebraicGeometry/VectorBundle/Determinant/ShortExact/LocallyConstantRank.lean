@@ -116,14 +116,14 @@ private abbrev rankPairLocus (E G : FiniteLocallyFreeSheaf X) (p : ULift.{u} (�
 private lemma iSup_rankPairLocus (E G : FiniteLocallyFreeSheaf X) :
     ⨆ p, rankPairLocus E G p = ⊤ :=
   eq_top_iff.2 fun x _ ↦ TopologicalSpace.Opens.mem_iSup.2
-    ⟨⟨(E.rank x, G.rank x)⟩, mem_toOpens_rankLocus.2 rfl, mem_toOpens_rankLocus.2 rfl⟩
+    ⟨⟨(E.rank x, G.rank x)⟩, mem_rankLocus.2 rfl, mem_rankLocus.2 rfl⟩
 
 private lemma pairwise_disjoint_rankPairLocus (E G : FiniteLocallyFreeSheaf X) :
     Pairwise (Disjoint on rankPairLocus E G) := by
   intro p q hpq
   refine disjoint_iff_inf_le.2 fun x ⟨hp, hq⟩ ↦ hpq (ULift.ext (Prod.ext ?_ ?_))
-  · exact (mem_toOpens_rankLocus.1 hp.1).symm.trans (mem_toOpens_rankLocus.1 hq.1)
-  · exact (mem_toOpens_rankLocus.1 hp.2).symm.trans (mem_toOpens_rankLocus.1 hq.2)
+  · exact (mem_rankLocus.1 hp.1).symm.trans (mem_rankLocus.1 hq.1)
+  · exact (mem_rankLocus.1 hp.2).symm.trans (mem_rankLocus.1 hq.2)
 
 /-- The determinant of the extension, pulled back to the locus where `E` and `G` have ranks
 `p = (a, b)`, as an isomorphism of pulled-back `𝒪_X`-modules. -/
@@ -134,7 +134,7 @@ private def pullbackRankPairLocusIso (h : (ShortComplex.mk f g hz).ShortExact)
       (Scheme.Modules.pullback (rankPairLocus E G p).ι).obj (det F).obj :=
   (SheafOfModules.isInvertible _).ι.mapIso
     (restrictDetShortExactIso h (rankPairLocus E G p)
-      (fun _ hx ↦ mem_toOpens_rankLocus.1 hx.1) fun _ hx ↦ mem_toOpens_rankLocus.1 hx.2)
+      (fun _ hx ↦ mem_rankLocus.1 hx.1) fun _ hx ↦ mem_rankLocus.1 hx.2)
 
 /-- The forward map of `pullbackRankPairLocusIso` is `restrictDetShortExactIso` on underlying
 modules. -/
@@ -143,8 +143,8 @@ private lemma pullbackRankPairLocusIso_hom (h : (ShortComplex.mk f g hz).ShortEx
     (pullbackRankPairLocusIso h p).hom =
       eqToHom (InvertibleSheaf.pullback_obj_obj _ _).symm ≫
         (restrictDetShortExactIso h (rankPairLocus E G p)
-          (fun _ hx ↦ mem_toOpens_rankLocus.1 hx.1)
-          fun _ hx ↦ mem_toOpens_rankLocus.1 hx.2).hom.hom ≫
+          (fun _ hx ↦ mem_rankLocus.1 hx.1)
+          fun _ hx ↦ mem_rankLocus.1 hx.2).hom.hom ≫
         eqToHom (InvertibleSheaf.pullback_obj_obj _ _) :=
   -- Both `eqToHom`s are identities: the underlying module of a pulled-back line bundle is the
   -- pulled-back module.
@@ -179,7 +179,7 @@ theorem pullback_map_detShortExactIso_hom (h : (ShortComplex.mk f g hz).ShortExa
         (Scheme.Opens.ι ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens))).map
         (detShortExactIso h).hom =
       (restrictDetShortExactIso h ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens)
-        (fun _ hx ↦ mem_toOpens_rankLocus.1 hx.1) fun _ hx ↦ mem_toOpens_rankLocus.1 hx.2).hom := by
+        (fun _ hx ↦ mem_rankLocus.1 hx.1) fun _ hx ↦ mem_rankLocus.1 hx.2).hom := by
   ext1
   have hglue := Scheme.Modules.restrictFunctor_map_isoOfClopenCover_hom (rankPairLocus E G)
     (iSup_rankPairLocus E G) (pairwise_disjoint_rankPairLocus E G) (restrictRankPairLocusIso h)
