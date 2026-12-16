@@ -37,11 +37,12 @@ relation of the group `²B₂(2)` of order twenty, but no comparison with a cons
 Suzuki groups is made or used here.
 
 The proof is a comparison of matrices over `𝔽₂`. Each side is a word in the root elements `xᵢ(1)`
-and the simple Weyl representatives, the rows of these matrices are read from the integral root
-tables of `TauCeti.Algebra.Lie.F4.ShortRoot.Basic`, and the kernel checks the twenty-six rows of
+and the simple Weyl representatives. The rows of the root elements are read from the integral
+root tables of `TauCeti.Algebra.Lie.F4.ShortRoot.Basic`, those of the Weyl representatives from
+the integral rule `TauCeti.F4ShortRoot.vecMul_coe_simpleWeylPoint` of
+`TauCeti.Algebra.Lie.F4.ShortRoot.Weyl.Relations`, and the kernel checks the twenty-six rows of
 the two products. The relation then moves to every `𝔽₂`-algebra by functoriality of the points.
-The row-by-row evaluation follows the integral braid relations of
-`TauCeti.Algebra.Lie.F4.ShortRoot.Weyl.Relations`.
+The row-by-row evaluation follows the integral braid relations of that module.
 
 ## Main declarations
 
@@ -94,47 +95,22 @@ private theorem vecMul_coe_rootSubgroupPoints (k : Fin 4 ⊕ Fin 4) (v : Fin 26 
     simp [Matrix.vecMul, dotProduct, Matrix.add_apply, Matrix.one_apply, Matrix.map_apply,
       loweringMatrix_apply, loweringDividedSquareMatrix_apply, mul_add, Finset.sum_add_distrib]
 
-/-- The matrix over `𝔽₂` whose `b`th column is the sum of the coordinate vectors listed in
-`r b`. -/
-private def supportMatrix (r : Fin 26 → List (Fin 26)) : Matrix (Fin 26) (Fin 26) (ZMod 2) :=
-  Matrix.of fun a b ↦ ((r b).map fun a' ↦ if a = a' then 1 else 0).sum
-
-/-- Multiplying a row vector by a matrix given by its column supports sums the listed
-coordinates. -/
-private theorem vecMul_supportMatrix (r : Fin 26 → List (Fin 26)) (v : Fin 26 → ZMod 2) :
-    v ᵥ* supportMatrix r = fun b ↦ ((r b).map v).sum := by
+/-- Multiplying a row vector over `𝔽₂` by a simple Weyl representative permutes its coordinates
+by the integral table `weylTarget`, and adds the coordinate `13` in the two columns of the
+zero-weight block in which the representatives of the two short nodes are not monomial. This is
+the integral rule `TauCeti.F4ShortRoot.vecMul_coe_simpleWeylPoint`, whose signs disappear in
+characteristic two. The vector occurs once on the right, so that rewriting a long word with this
+rule does not duplicate it. -/
+private theorem vecMul_coe_simpleWeylPoint (i : Fin 4) (v : Fin 26 → ZMod 2) :
+    v ᵥ* ((simpleWeylPoint i (ZMod 2) : Matrix.GeneralLinearGroup (Fin 26) (ZMod 2)) :
+        Matrix (Fin 26) (Fin 26) (ZMod 2)) =
+      fun b ↦ ((weylTarget i b ::
+        if i = 2 ∧ b = 13 ∨ i = 3 ∧ b = 12 then [13] else []).map v).sum := by
+  have hcoeff : ∀ (i : Fin 4) (b : Fin 26), (weylCoeff i b : ZMod 2) = 1 := by decide
+  rw [coe_simpleWeylPoint, F4ShortRoot.vecMul_coe_simpleWeylPoint]
   ext b
-  simp only [Matrix.vecMul, dotProduct, supportMatrix, Matrix.of_apply]
-  induction r b with
-  | nil => simp
-  | cons x l ih => simp [mul_add, Finset.sum_add_distrib, ih]
-
-/-- The column supports of the simple Weyl representatives over `𝔽₂`. They are permutation
-matrices outside the two-dimensional zero-weight block, where the representatives of the two
-short nodes are not monomial. -/
-private def simpleWeylSupport : Fin 4 → Fin 26 → List (Fin 26) := ![
-  ![[0], [1], [2], [4], [3], [6], [5], [9], [8], [7], [10], [11], [12], [13], [14], [15], [18],
-    [17], [16], [20], [19], [22], [21], [23], [24], [25]],
-  ![[0], [1], [3], [2], [4], [5], [8], [7], [6], [11], [10], [9], [12], [13], [16], [15], [14],
-    [19], [18], [17], [20], [21], [23], [22], [24], [25]],
-  ![[0], [2], [1], [5], [6], [3], [4], [7], [10], [9], [8], [14], [12], [12, 13], [11], [17],
-    [16], [15], [18], [21], [22], [19], [20], [24], [23], [25]],
-  ![[1], [0], [2], [3], [4], [7], [9], [5], [11], [6], [15], [8], [12, 13], [13], [17], [10],
-    [19], [14], [20], [16], [18], [21], [22], [23], [25], [24]]]
-
-/-- The matrix of a simple Weyl representative over `𝔽₂`, checked row by row from its definition
-`nᵢ = xᵢ(1) x₋ᵢ(-1) xᵢ(1)`. -/
-private theorem coe_simpleWeylPoint_eq_supportMatrix (i : Fin 4) :
-    ((simpleWeylPoint i (ZMod 2) : Matrix.GeneralLinearGroup (Fin 26) (ZMod 2)) :
-      Matrix (Fin 26) (Fin 26) (ZMod 2)) = supportMatrix (simpleWeylSupport i) := by
-  have hneg : Multiplicative.ofAdd (-1 : ZMod 2) = Multiplicative.ofAdd 1 := by decide
-  rw [simpleWeylPoint_def, hneg]
-  refine Matrix.ext_row fun a ↦ ?_
-  simp only [Subgroup.coe_mul, Units.val_mul, ← Matrix.single_one_vecMul,
-    ← Matrix.vecMul_vecMul, vecMul_coe_rootSubgroupPoints, vecMul_supportMatrix]
-  -- The statement is now a closed equality of row vectors for each node and each row.
-  revert i a
-  decide +kernel
+  by_cases h₂ : i = 2 ∧ b = 13 <;> by_cases h₃ : i = 3 ∧ b = 12 <;>
+    simp [hcoeff, h₂, h₃, ZMod.neg_eq_self_mod_two]
 
 /-! ### The relation -/
 
@@ -153,7 +129,7 @@ private theorem middleNodesWeylPoint_eq_mul_doubleBondUnipotentPoints_zmod :
     map_one, one_mul, Subgroup.coe_mul, Units.val_mul]
   refine Matrix.ext_row fun a ↦ ?_
   simp only [← Matrix.single_one_vecMul, ← Matrix.vecMul_vecMul, vecMul_coe_rootSubgroupPoints,
-    coe_simpleWeylPoint_eq_supportMatrix, vecMul_supportMatrix]
+    vecMul_coe_simpleWeylPoint]
   -- The statement is now a closed equality of row vectors for each row.
   revert a
   decide +kernel
