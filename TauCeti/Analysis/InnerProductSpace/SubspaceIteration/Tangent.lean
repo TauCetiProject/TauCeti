@@ -56,7 +56,9 @@ theorem directedProjectionGap_map_pow_mul_sqrt_le (T : End 𝕜 E) (b : Orthonor
   dsimp only
   have hspan := b.toBasis.span_eq
   rw [b.coe_toBasis] at hspan
-  rw [T.dominantSubspace_eq_span_image hspan hbd, ← b.spanIndices_eq_span]
+  have heig (i : ι) : b i ∈ T.maxGenEigenspace (d i) :=
+    eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.mpr (hbd i))
+  rw [T.dominantSubspace_eq_span_image hspan heig, ← b.spanIndices_eq_span]
   set U := b.spanIndices s
   by_cases hall : ∀ i, α ≤ ‖d i‖
   · have hzero (Z : Submodule 𝕜 E) : Z.directedProjectionGap U = 0 :=
