@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Images
-public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import TauCeti.CategoryTheory.Limits.Shapes.NormalEpi.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.NormalMono.Basic
@@ -57,6 +57,21 @@ def kernelFunctor [HasKernels B] : Comma F (𝟭 B) ⥤ Comma (𝟭 B) F where
   map_id X := by ext <;> simp
   map_comp f g := by ext <;> simp
 
+section
+
+variable {F} [HasKernels B]
+
+/-- Kernel reflection is injective on morphisms out of an object with epic structure map. -/
+@[to_dual (reorder := X Y)
+/-- Cokernel reflection is injective on morphisms into an object with monic structure map. -/]
+theorem kernelFunctor_map_injective {X Y : Comma F (𝟭 B)} [Epi X.hom] :
+    Function.Injective ((kernelFunctor F).map (X := X) (Y := Y)) := by
+  intro f g h
+  have he : f.left = g.left := congrArg CommaMorphism.right h
+  exact hom_ext _ _ he ((cancel_epi X.hom).mp (f.w.symm.trans (he ▸ g.w)))
+
+end
+
 variable [HasKernels B] [HasCokernels B]
 
 /-- The cokernel and kernel functors are adjoint on the entire comma categories. -/
@@ -85,6 +100,14 @@ def cokernelKernelAdjunction : cokernelFunctor F ⊣ kernelFunctor F where
     refine hom_ext _ _ ((cancel_mono (kernel.ι X.hom)).mp ?_) (by simp)
     simp [kernel.map, Abelian.factorThruImage]
 
+/-- Cokernel reflection is a left adjoint to kernel reflection. -/
+instance cokernelFunctor_isLeftAdjoint : (cokernelFunctor F).IsLeftAdjoint :=
+  (cokernelKernelAdjunction F).isLeftAdjoint
+
+/-- Kernel reflection is a right adjoint to cokernel reflection. -/
+instance kernelFunctor_isRightAdjoint : (kernelFunctor F).IsRightAdjoint :=
+  (cokernelKernelAdjunction F).isRightAdjoint
+
 /-- The counit is invertible at every object whose structure map is a normal epimorphism. -/
 instance isIso_cokernelKernelAdjunction_counit_app (X : Comma F (𝟭 B)) [NormalEpi X.hom] :
     IsIso ((cokernelKernelAdjunction F).counit.app X) := by
@@ -107,9 +130,26 @@ instance isIso_cokernelKernelAdjunction_unit_app (Y : Comma (𝟭 B) F) [NormalM
 
 open MorphismProperty (epimorphisms monomorphisms)
 
+/-- The ambient counit is invertible on the full subcategory of epimorphisms. -/
+instance isIso_cokernelKernelAdjunction_counit_app_obj [IsNormalEpiCategory B]
+    (X : ((epimorphisms B).commaObj F (𝟭 B)).FullSubcategory) :
+    IsIso ((cokernelKernelAdjunction F).counit.app X.obj) :=
+  have : Epi X.obj.hom := X.property
+  letI := normalEpiOfEpi X.obj.hom
+  isIso_cokernelKernelAdjunction_counit_app F X.obj
+
+/-- The ambient unit is invertible on the full subcategory of monomorphisms. -/
+instance isIso_cokernelKernelAdjunction_unit_app_obj [IsNormalMonoCategory B]
+    (Y : ((monomorphisms B).commaObj (𝟭 B) F).FullSubcategory) :
+    IsIso ((cokernelKernelAdjunction F).unit.app Y.obj) :=
+  have : Mono Y.obj.hom := Y.property
+  letI := normalMonoOfMono Y.obj.hom
+  isIso_cokernelKernelAdjunction_unit_app F Y.obj
+
 /-- The kernel functor restricts to an equivalence from epimorphisms out of `F` to
 monomorphisms into `F` whenever all epimorphisms and monomorphisms in `B` are normal. -/
-@[implicit_reducible, simps! functor_obj_obj functor_map_hom inverse_obj_obj inverse_map_hom]
+@[implicit_reducible, simps! functor_obj_obj functor_map_hom inverse_obj_obj inverse_map_hom
+  unitIso_hom_app_hom unitIso_inv_app_hom counitIso_hom_app_hom counitIso_inv_app_hom]
 def kernelCokernelEquivalence [IsNormalEpiCategory B] [IsNormalMonoCategory B] :
     ((epimorphisms B).commaObj F (𝟭 B)).FullSubcategory ≌
       ((monomorphisms B).commaObj (𝟭 B) F).FullSubcategory :=
@@ -121,13 +161,9 @@ def kernelCokernelEquivalence [IsNormalEpiCategory B] [IsNormalMonoCategory B] :
       inverse := Q.lift (P.ι ⋙ kernelFunctor F)
         (fun X ↦ inferInstanceAs (Mono (kernel.ι X.obj.hom)))
       unitIso := NatIso.ofComponents (fun Y ↦
-        have : Mono Y.obj.hom := Y.property
-        letI := normalMonoOfMono Y.obj.hom
         Q.isoMk (asIso ((cokernelKernelAdjunction F).unit.app Y.obj)))
         (fun f ↦ ObjectProperty.hom_ext _ ((cokernelKernelAdjunction F).unit.naturality f.hom))
       counitIso := NatIso.ofComponents (fun X ↦
-        have : Epi X.obj.hom := X.property
-        letI := normalEpiOfEpi X.obj.hom
         P.isoMk (asIso ((cokernelKernelAdjunction F).counit.app X.obj)))
         (fun f ↦ ObjectProperty.hom_ext _ ((cokernelKernelAdjunction F).counit.naturality f.hom))
       functor_unitIso_comp Y :=

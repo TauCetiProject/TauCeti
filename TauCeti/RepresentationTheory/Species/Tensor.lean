@@ -68,12 +68,15 @@ def tensorFunctor : FGModuleCat.{u} M.right ⥤ FGModuleCat.{u} M.left where
   map f := ConcreteCategory.ofHom
     { (lTensor ℤ M.carrier f.hom.hom).toAddHom with
       map_smul' := by
-        intro a z
-        -- Expose the underlying map of the additive homomorphism before tensor induction.
-        change lTensor ℤ M.carrier f.hom.hom (a • z) = a • lTensor ℤ M.carrier f.hom.hom z
-        induction z using induction_on with
-        | ht m x => simp
-        | ha z w hz hw => simp only [smul_add, map_add, hz, hw] }
+        have he : lTensor ℤ M.carrier f.hom.hom =
+            BalancedTensorProduct.map LinearMap.id (f.hom.hom.restrictScalars ℤ)
+              (fun _ _ ↦ rfl) f.hom.hom.map_smul :=
+          BalancedTensorProduct.hom_ext fun m x ↦ by
+            rw [lTensor_tmul]
+            symm
+            apply map_tmul
+        rw [he]
+        exact map_smul_left M.left _ _ _ _ (fun _ _ ↦ rfl) }
   map_id _ := by
     refine FGModuleCat.hom_ext (LinearMap.restrictScalars_injective ℤ ?_)
     exact lTensor_id

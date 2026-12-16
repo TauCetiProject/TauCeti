@@ -6,16 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Retract
-public import TauCeti.CategoryTheory.Comma.Reflection
+public import TauCeti.CategoryTheory.Comma.Reflection.Basic
 public import TauCeti.CategoryTheory.Preadditive.Comma
+import TauCeti.CategoryTheory.Preadditive.Indecomposable.Split
 
 /-!
 # Objects supported at the reflected vertex
 
-The obstruction to surjectivity of the incoming map is a summand supported
-at the sink. Dually, a summand at the source obstructs injectivity.
-The converse uses a nonzero object whose identity factors through each
-nonzero morphism, as for a line in a category of vector spaces.
+Let `F : A ⥤ B` preserve zero morphisms, with `A` pointed and `B` preadditive.
+Suppose the identity of a nonzero object `U` factors through every nonzero morphism
+in `B`. An incoming map is an epimorphism exactly when the object supported at the
+sink with value `U` is not a retract. Dually, an outgoing map is a monomorphism
+exactly when the corresponding source object is not a retract.
+
+For an additive functor between additive categories, the retract test on an
+indecomposable object becomes an isomorphism test if the target has kernels in
+the sink case or cokernels in the source case.
 
 ## Reference
 
@@ -66,15 +72,15 @@ def atSink (U : B) : Comma F (𝟭 B) := ⟨0, U, 0⟩
 
 end
 
+section
+
 variable [HasZeroMorphisms A] [Preadditive B] [F.PreservesZeroMorphisms]
 
 /-- If the identity of a nonzero object `U` factors through every nonzero map in `B`,
-a map out of `F.obj a` is epic precisely when the object it defines has no summand
-supported at the sink with value `U`. -/
+the incoming map of `X` is epic precisely when `atSink F U` is not a retract of `X`. -/
 @[to_dual mono_iff_not_retract_atSource
 /-- If the identity of a nonzero object `U` factors through every nonzero map in `B`,
-a map into `F.obj a` is monic precisely when the object it defines has no summand
-supported at the source with value `U`. -/]
+the outgoing map of `X` is monic precisely when `atSource F U` is not a retract of `X`. -/]
 theorem epi_iff_not_retract_atSink (X : Comma F (𝟭 B)) (U : B) (hU : ¬ IsZero U)
     (h : ∀ {Y Z : B} (g : Y ⟶ Z), g ≠ 0 → ∃ (i : U ⟶ Y) (p : Z ⟶ U), i ≫ g ≫ p = 𝟙 U) :
     Epi X.hom ↔ ¬ Nonempty (Retract (atSink F U) X) := by
@@ -82,10 +88,7 @@ theorem epi_iff_not_retract_atSink (X : Comma F (𝟭 B)) (U : B) (hU : ¬ IsZer
   · rintro he ⟨r⟩
     have hw : r.r.right = 0 := (Preadditive.epi_iff_cancel_zero _).mp he _ _ (by
       simpa using r.r.w.symm)
-    apply hU
-    rw [IsZero.iff_id_eq_zero]
-    have hi : r.i.right ≫ r.r.right = 𝟙 U := congrArg CommaMorphism.right r.retract
-    rw [← hi, hw, comp_zero]
+    exact hU ((IsZero.iff_isSplitEpi_eq_zero (r.map (snd F (𝟭 B))).r).mpr hw)
   · intro hn
     refine Preadditive.epi_of_cancel_zero _ fun g hg ↦ ?_
     by_contra hne
@@ -93,5 +96,52 @@ theorem epi_iff_not_retract_atSink (X : Comma F (𝟭 B)) (U : B) (hU : ¬ IsZer
     apply hn
     refine ⟨⟨⟨0, i, by simp⟩, ⟨0, g ≫ p, by simp [← Category.assoc, hg]⟩, ?_⟩⟩
     exact hom_ext _ _ (by simp) hip
+
+end
+
+variable [Preadditive A] [Preadditive B] [F.Additive] [HasBinaryProducts A]
+  [HasBinaryProducts B] (U : B) (hU : ¬ IsZero U)
+  (h : ∀ {Y Z : B} (g : Y ⟶ Z), g ≠ 0 → ∃ (i : U ⟶ Y) (p : Z ⟶ U), i ≫ g ≫ p = 𝟙 U)
+
+include hU h
+
+/-- For an indecomposable object, the incoming map fails to be epic exactly at `atSink F U`. -/
+theorem epi_iff_not_iso_atSink [HasKernels B] {X : Comma F (𝟭 B)}
+    (hX : Indecomposable X) :
+    Epi X.hom ↔ ¬ Nonempty (X ≅ atSink F U) := by
+  rw [epi_iff_not_retract_atSink F X U hU h]
+  have : HasEqualizers B := Preadditive.hasEqualizers_of_hasKernels
+  refine not_congr ⟨?_, fun ⟨e⟩ ↦ ⟨Retract.ofIso e.symm⟩⟩
+  rintro ⟨r⟩
+  have : HasLimit (parallelPair r.r 0 ⋙ Comma.fst F (𝟭 _)) := by
+    refine @hasLimit_of_iso _ _ _ _ _ _ ?_ (diagramIsoParallelPair _).symm
+    -- The projected parallel pair ends at zero, so both arrows are equal.
+    change HasEqualizer r.r.left 0
+    rw [(isZero_zero A).eq_of_tgt r.r.left 0]
+    infer_instance
+  have := hX.isIso_of_isSplitEpi r.r fun hz ↦
+    hU ((isZero_iff _).mp hz).2
+  exact ⟨asIso r.r⟩
+
+/-- For an indecomposable object, the outgoing map fails to be monic exactly at `atSource F U`. -/
+theorem mono_iff_not_iso_atSource [HasCokernels B] {X : Comma (𝟭 B) F}
+    (hX : Indecomposable X) :
+    Mono X.hom ↔ ¬ Nonempty (X ≅ atSource F U) := by
+  rw [mono_iff_not_retract_atSource F X U hU (by
+    intro Y Z g hg
+    obtain ⟨i, p, hip⟩ := h g hg
+    exact ⟨p, i, (Category.assoc _ _ _).trans hip⟩)]
+  have : HasCoequalizers B := Preadditive.hasCoequalizers_of_hasCokernels
+  refine not_congr ⟨?_, fun ⟨e⟩ ↦ ⟨Retract.ofIso e.symm⟩⟩
+  rintro ⟨r⟩
+  have : HasColimit (parallelPair r.i 0 ⋙ Comma.snd (𝟭 _) F) := by
+    refine @hasColimit_of_iso _ _ _ _ _ _ ?_ (diagramIsoParallelPair _)
+    -- The projected parallel pair starts at zero, so both arrows are equal.
+    change HasCoequalizer r.i.right 0
+    rw [(isZero_zero A).eq_of_src r.i.right 0]
+    infer_instance
+  have := hX.isIso_of_isSplitMono r.i fun hz ↦
+    hU ((isZero_iff _).mp hz).1
+  exact ⟨(asIso r.i).symm⟩
 
 end CategoryTheory.Comma

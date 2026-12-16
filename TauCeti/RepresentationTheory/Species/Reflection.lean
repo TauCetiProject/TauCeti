@@ -24,10 +24,11 @@ the subcategories without a sink or source summand, respectively, by
 `FGModuleCat.epi_iff_not_retract_atSink` and `FGModuleCat.mono_iff_not_retract_atSource`.
 Both functors preserve indecomposability there.
 
-In source–sink order the integral dimension vectors change by
+On these subcategories, the integral dimension vectors in source–sink order change by
 `(x,y) ↦ (a*x-y,x)` and `(z,x) ↦ (x,a*x-z)`, where `a` is the left dimension of `M`.
-For indecomposables the sign of the changed coordinate detects the exceptional
-vertex simple. This holds even for the zero bimodule.
+For an indecomposable, the formally transformed coordinate is negative precisely at
+the exceptional vertex simple. There the actual reflection is zero. This test also
+holds for the zero bimodule.
 
 ## Reference
 
@@ -77,8 +78,8 @@ theorem dimensionVector_cokernelFunctor_obj (Y : Comma (𝟭 _) (M.tensorFunctor
   rw [add_comm] at he
   exact eq_sub_of_add_eq he.symm
 
-/-- On indecomposables, the reflected coordinate is nonnegative exactly when
-the representation survives kernel reflection as an indecomposable. -/
+/-- On indecomposables, the formally transformed coordinate is nonnegative exactly
+when the representation survives kernel reflection as an indecomposable. -/
 theorem indecomposable_kernelFunctor_obj_iff_le {X : Comma (M.tensorFunctor h) (𝟭 _)}
     (hX : Indecomposable X) :
     Indecomposable ((kernelFunctor (M.tensorFunctor h)).obj X) ↔
