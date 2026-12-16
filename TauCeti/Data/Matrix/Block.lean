@@ -121,6 +121,8 @@ them.
 * `Matrix.toBlocks₁₁_transpose`, `Matrix.toBlocks₁₂_transpose`, `Matrix.toBlocks₂₁_transpose`,
   `Matrix.toBlocks₂₂_transpose`: the blocks of a transpose are the transposed blocks, with the
   off-diagonal blocks swapped.
+* `Matrix.transpose_toBlocks₁₁_of_transpose_eq_neg`: the leading block of a skew-symmetric block
+  matrix is skew-symmetric.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -805,6 +807,13 @@ public theorem toBlocks₂₁_transpose : Mᵀ.toBlocks₂₁ = M.toBlocks₁₂
 public theorem toBlocks₂₂_transpose : Mᵀ.toBlocks₂₂ = M.toBlocks₂₂ᵀ := rfl
 
 end ToBlocksTranspose
+
+/-- The leading block of a skew-symmetric block matrix is skew-symmetric. -/
+public theorem transpose_toBlocks₁₁_of_transpose_eq_neg {ι κ R : Type*} [Neg R]
+    {x : Matrix (ι ⊕ κ) (ι ⊕ κ) R} (hx : xᵀ = -x) : x.toBlocks₁₁ᵀ = -x.toBlocks₁₁ := by
+  rw [← toBlocks₁₁_transpose, hx]
+  ext i j
+  simp [toBlocks₁₁]
 
 section FromBlocksOne
 
