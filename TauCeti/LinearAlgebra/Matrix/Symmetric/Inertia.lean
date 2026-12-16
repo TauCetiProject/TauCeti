@@ -109,10 +109,12 @@ private theorem inertia_mul_diagonal_mul_transpose {P : Matrix n n R}
         Set.toFinset_ofPred, Fintype.card_subtype]
     have hsum := LinearMap.finrank_range_add_finrank_ker (P * diagonal d * Pᵀ).mulVecLin
     rw [Module.finrank_fintype_fun_eq_card, finrank_range_mulVecLin, hrank] at hsum
-    rw [← count_zero_roots, hroots, Multiset.count, hcount]
-    have hcompl : {i | d i ≠ 0}.ncard + {i | 0 = d i}.ncard = Fintype.card n := by
+    -- `Multiset.filter_eq'` counts the zero roots as the roots `r` with `r = 0`.
+    rw [← count_zero_roots, ← Multiset.card_replicate (p.roots.count 0) (0 : R),
+      ← Multiset.filter_eq', ← Multiset.countP_eq_card_filter, hroots, hcount]
+    have hcompl : {i | d i ≠ 0}.ncard + {i | d i = 0}.ncard = Fintype.card n := by
       rw [← Nat.card_eq_fintype_card, ← Set.ncard_add_ncard_compl {i | d i ≠ 0}, Set.compl_ofPred]
-      simp_rw [not_not, eq_comm]
+      simp_rw [not_not]
     omega
 
 /-- **The positive index of inertia from Descartes' rule.** The positive index of inertia of a
