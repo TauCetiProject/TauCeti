@@ -26,7 +26,8 @@ A linear map is *unipotent along the flag* when it moves each `xₖ` only within
 ## Main statements
 
 * `TauCeti.spanFlag_le_iff`, `TauCeti.spanFlag_mono`, `TauCeti.spanFlag_of_le`: the basic order
-  properties of the flag; `TauCeti.map_spanFlag`: its image under a linear map.
+  properties of the flag; `TauCeti.spanFlag_succ`: each step adjoins one vector;
+  `TauCeti.map_spanFlag`: its image under a linear map.
 * `TauCeti.apply_mem_spanFlag_of_sub_mem`, `TauCeti.apply_sub_mem_spanFlag`: a linear map
   unipotent along the flag preserves each `X_j` and moves `X_{j+1}` only within `X_j`.
 * `TauCeti.symm_apply_mem_spanFlag`, `TauCeti.symm_apply_sub_mem_spanFlag`: so does the inverse
@@ -44,7 +45,7 @@ variable (R : Type*) {M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {r 
 /-- The flag spanned by a family `x : Fin r → M`: `spanFlag R x j` is the span `⟨x₁, …, x_j⟩` of
 the first `j` vectors (the `x k` with `k < j`, counting from `0`). It is `⊥` for `j = 0` and the
 span of the whole family for `j ≥ r`. -/
-def spanFlag (x : Fin r → M) (j : ℕ) : Submodule R M :=
+@[expose] def spanFlag (x : Fin r → M) (j : ℕ) : Submodule R M :=
   Submodule.span R (x '' {k | (k : ℕ) < j})
 
 variable {R} {x : Fin r → M}
@@ -73,6 +74,15 @@ theorem spanFlag_of_le {j : ℕ} (hj : r ≤ j) : spanFlag R x j = Submodule.spa
   have h : {k : Fin r | (k : ℕ) < j} = Set.univ :=
     Set.eq_univ_of_forall fun k ↦ k.isLt.trans_le hj
   rw [spanFlag, h, Set.image_univ]
+
+/-- Each step of the flag adjoins one vector: `⟨x₁, …, x_{k+1}⟩ = ⟨x₁, …, x_k⟩ ⊔ ⟨x_{k+1}⟩`. -/
+@[simp]
+theorem spanFlag_succ (k : Fin r) : spanFlag R x (k + 1) = spanFlag R x k ⊔ R ∙ x k := by
+  have h : {i : Fin r | (i : ℕ) < k + 1} = insert k {i : Fin r | (i : ℕ) < k} := by
+    ext i
+    simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Fin.ext_iff]
+    omega
+  rw [spanFlag, spanFlag, h, Set.image_insert_eq, Submodule.span_insert, sup_comm]
 
 /-- The image of the flag of `x` under a linear map `g` is the flag of `g ∘ x`. -/
 theorem map_spanFlag {N : Type*} [AddCommMonoid N] [Module R N] (g : M →ₗ[R] N) (j : ℕ) :

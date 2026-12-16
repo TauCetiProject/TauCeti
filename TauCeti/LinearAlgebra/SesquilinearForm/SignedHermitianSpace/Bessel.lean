@@ -186,8 +186,12 @@ def flagStabilizer : Subgroup HV.form.isometryGroup :=
 theorem mem_flagStabilizer_iff {g : HV.form.isometryGroup} :
     g ∈ f.flagStabilizer ↔
       ∀ j, (spanFlag K f.x j).map ((g : V ≃ₗ[K] V) : V →ₗ[K] V) = spanFlag K f.x j := by
+  -- `g` acts on submodules through `U(V)`, by `Submodule.map` along `v ↦ g • v = g v`.
+  have hg : DistribSMul.toLinearMap K V (g : V ≃ₗ[K] V) = ((g : V ≃ₗ[K] V) : V →ₗ[K] V) :=
+    LinearMap.ext fun v ↦ LinearEquiv.smul_def _ v
   simp only [flagStabilizer, Subgroup.mem_iInf, MulAction.mem_stabilizer_iff]
-  rfl
+  refine forall_congr' fun j ↦ ?_
+  rw [Subgroup.smul_def, Submodule.pointwise_smul_def, hg]
 
 /-- An element of the flag parabolic maps every subspace of the flag into itself. -/
 theorem apply_mem_spanFlag_of_mem_flagStabilizer {g : HV.form.isometryGroup}
