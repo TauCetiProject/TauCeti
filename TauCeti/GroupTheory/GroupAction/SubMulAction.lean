@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
+-- Non-public: `Set.ncard_compl` removes zero in `Units.natCard_nonZeroSubMul`, in one proof.
+import Mathlib.Data.Set.Card
 
 /-!
 # Invariant subsets: intersections, complements and faithful actions
@@ -26,6 +28,8 @@ Mathlib's `SubMulAction.ofStabilizer` (`SubMulAction.complFixedPoint_stabilizer`
 elements of a monoid on which a group acts by automorphisms, and the nonzero elements of an
 additive monoid on which a group acts by additive automorphisms; for the units of a monoid the
 latter is `Units.nonZeroSubMul` (`SubMulAction.complFixedPoint_units_zero`).
+Mathlib has no membership lemma for `Units.nonZeroSubMul R M`: it is `Units.mem_nonZeroSubMul`
+here, and its cardinality is `Nat.card M - 1` (`Units.natCard_nonZeroSubMul`).
 
 Restricting a faithful left-cancellative action to the complement of a fixed point preserves
 faithfulness (`SubMulAction.complFixedPoint.faithfulSMul`): its elements are determined by their
@@ -187,3 +191,22 @@ theorem stabilizer_eq_bot_iff {s : S} (hle : stabilizer G (s : X) ≤ H) :
 end Stabilizer
 
 end SubMulAction
+
+namespace Units
+
+variable {R M : Type*} [Monoid R] [AddCommMonoid M] [DistribMulAction R M]
+
+/-- An element of `M` lies in `Units.nonZeroSubMul R M` exactly when it is nonzero. -/
+@[simp]
+theorem mem_nonZeroSubMul {x : M} : x ∈ nonZeroSubMul R M ↔ x ≠ 0 :=
+  Iff.rfl
+
+variable (R M) in
+/-- **The number of nonzero elements** of `M` is `Nat.card M - 1`. When `M` is infinite both sides
+are `0`. -/
+theorem natCard_nonZeroSubMul : Nat.card (nonZeroSubMul R M) = Nat.card M - 1 := by
+  have h : (nonZeroSubMul R M : Set M) = {0}ᶜ := Set.ext fun _ ↦ mem_nonZeroSubMul
+  rw [← Set.ncard_singleton (0 : M), ← Set.ncard_compl {0}, ← SetLike.coe_sort_coe, h,
+    Nat.card_coe_set_eq]
+
+end Units
