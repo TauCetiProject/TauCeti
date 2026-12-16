@@ -37,8 +37,8 @@ with `g • τ ∈ U`, and `0` off the saturation:
 * if `U` is open and `f` is holomorphic on `U`, the extension is holomorphic on the open set
   `Γ' • U` (`Subgroup.mdifferentiableOn_automorphyExtension`).
 
-A continuous function satisfying the weight-`k` transformation law for `g` on a punctured
-neighbourhood of `τ` satisfies it at `τ` (`UpperHalfPlane.apply_smul_of_eventually_nhdsNE`).
+The weight-`k` transformation law for `g` on a punctured neighbourhood of `τ` extends to
+`τ` by continuity at `τ` and `g • τ` (`UpperHalfPlane.apply_smul_of_eventually_nhdsNE`).
 
 Extending the frame of the automorphy sheaf in one chart to the saturation of its domain is what
 makes it comparable with the frame of another chart on their overlap: the transition function
@@ -201,15 +201,17 @@ end Subgroup
 
 namespace UpperHalfPlane
 
-/-- **The transformation law extends by continuity.** A continuous function on `ℍ` satisfying the
-weight-`k` transformation law for `g` on a punctured neighbourhood of `τ` satisfies it at `τ`. -/
-theorem apply_smul_of_eventually_nhdsNE {F : ℍ → ℂ} (hF : Continuous F) {g : SL(2, ℝ)} {k : ℤ}
-    {τ : ℍ} (h : ∀ᶠ σ in 𝓝[≠] τ,
+/-- **The transformation law extends by continuity.** If `F` is continuous at `τ` and `g • τ` and
+satisfies the weight-`k` transformation law for `g` on a punctured neighbourhood of `τ`, then it
+satisfies the law at `τ`. -/
+theorem apply_smul_of_eventually_nhdsNE {F : ℍ → ℂ} {g : SL(2, ℝ)} {k : ℤ} {τ : ℍ}
+    (hFτ : ContinuousAt F τ) (hFgτ : ContinuousAt F (g • τ))
+    (h : ∀ᶠ σ in 𝓝[≠] τ,
       F (g • σ) = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) σ ^ k * F σ) :
     F (g • τ) = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ k * F τ :=
   tendsto_nhds_unique_of_eventuallyEq
-    (((hF.comp (continuous_const_smul g)).tendsto τ).mono_left nhdsWithin_le_nhds)
-    ((((mdifferentiable_denom_zpow _ _).continuous.tendsto τ).mul (hF.tendsto τ)).mono_left
+    ((hFgτ.tendsto.comp ((continuous_const_smul g).tendsto τ)).mono_left nhdsWithin_le_nhds)
+    ((((mdifferentiable_denom_zpow _ _).continuous.tendsto τ).mul hFτ.tendsto).mono_left
       nhdsWithin_le_nhds) h
 
 end UpperHalfPlane

@@ -55,6 +55,9 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
   commutes with quadratic form conjugation:
   `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
+* `Matrix.conjTranspose_submatrix_id_mul_mul`: selecting columns of the left factor along
+  `e : l → n` selects the corresponding rows of `Aᴴ * G * W`:
+  `(A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id`.
 * `Matrix.submatrix_conjTranspose_mul_self_sub_one`: selecting columns along an embedding
   commutes with the Gram defect `Fᴴ * F - 1`.
 * `Matrix.conjTranspose_submatrix_mul_submatrix_eq_of_iff`: the Gram matrix of a set of rows
@@ -247,6 +250,16 @@ end DiagonalForm
 theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Fintype n]
     [NonUnitalNonAssocSemiring R] [Star R] (F : Matrix n p R) (G : Matrix n n R) (e : q → p) :
     (F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e := by
+  rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
+  simp [conjTranspose_submatrix]
+
+/-- Selecting columns of `A` along `e : l → n` before forming `Aᴴ * G * W` selects the
+corresponding rows of `Aᴴ * G * W`:
+`(A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id`. -/
+theorem conjTranspose_submatrix_id_mul_mul {l m n p q R : Type*} [Fintype m] [Fintype p]
+    [AddCommMonoid R] [Mul R] [Star R] (A : Matrix m n R) (G : Matrix m p R) (W : Matrix p q R)
+    (e : l → n) :
+    (A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id := by
   rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
   simp [conjTranspose_submatrix]
 

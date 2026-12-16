@@ -70,6 +70,12 @@ protected theorem symm (h : CondIdentDistrib m f g μ) : CondIdentDistrib m g f 
 protected theorem trans (h : CondIdentDistrib m f g μ) (h' : CondIdentDistrib m g k μ) :
     CondIdentDistrib m f k μ := fun s hs ↦ (h s hs).trans (h' s hs)
 
+/-- Restricting to a conditioning event preserves equality of conditional laws. -/
+theorem restrict (h : CondIdentDistrib m f g μ) (hm : m ≤ mΩ) {s : Set Ω}
+    (hs : MeasurableSet[m] s) : CondIdentDistrib m f g (μ.restrict s) := by
+  intro t ht
+  simpa only [Measure.restrict_restrict (hm t ht)] using h (t ∩ s) (ht.inter hs)
+
 /-- Equality of conditional laws implies equality of the unconditional laws. -/
 theorem identDistrib (h : CondIdentDistrib m f g μ) : IdentDistrib f g μ μ := by
   simpa using h univ MeasurableSet.univ
