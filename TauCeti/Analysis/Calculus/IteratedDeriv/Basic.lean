@@ -49,6 +49,13 @@ This file collects general results about `iteratedDeriv`:
   `(x d/dx x)ⁿ = xⁿ (d/dx)ⁿ xⁿ` on `Cⁿ` functions (DLMF 13.3.29), which converts the derivative
   formulas of the confluent hypergeometric functions stated with `(x d/dx x)ⁿ` into ordinary
   iterated derivatives.
+
+## References
+
+* NIST Digital Library of Mathematical Functions, 13.3.29, <https://dlmf.nist.gov/13.3.E29>, for
+  the operator identity `(x d/dx x)ⁿ = xⁿ (d/dx)ⁿ xⁿ`; DLMF cites the next reference for it.
+* N. Fleury and A. Turbiner, *Polynomial relations in the Heisenberg algebra*, J. Math. Phys. 35
+  (1994), no. 11, 6144–6149, <https://doi.org/10.1063/1.530733>.
 -/
 
 public section

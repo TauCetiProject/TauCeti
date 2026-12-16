@@ -356,7 +356,8 @@ theorem iterate_mul_deriv_mul_cpow_mul_kummerU (n : ℕ) (a b : ℂ) :
     rw [hfun, hk, ascPochhammer_succ_eval, ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc,
       add_sub_cancel_right, ← mul_cpow_sub_one (slitPlane_ne_zero hx) (a + k)]
     ring
-  simpa [smul_eq_mul] using h
+  simpa only [smul_eq_mul, ascPochhammer_zero, Polynomial.eval_one, one_mul, Nat.cast_zero,
+    add_zero] using h
 
 /-- The first step of DLMF 13.3.25:
 `(d/dz)(z^{c − 1} U(a, c, z)) = −(a − c + 1) z^{c − 2} U(a, c − 1, z)` on the slit plane. -/
@@ -425,12 +426,11 @@ theorem iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_kummerU (n : ℕ) (a b : ℂ)
     have hfun : (fun t => t * ((-1) ^ k * t ^ (b - a + k - 1) * exp (-t) * kummerU (a - k) b t)) =
         fun t => (-1) ^ k * (t * (t ^ (b - (a - k) - 1) * exp (-t) * kummerU (a - k) b t)) := by
       funext t
-      ring_nf
-    rw [hfun, hk, pow_succ]
-    have hx₀ := TauCeti.cpow_add_one_of_ne_zero (slitPlane_ne_zero hx) (b - (a - k) - 1)
-    push_cast
-    ring_nf at hx₀ ⊢
-    rw [hx₀]
+      rw [show b - a + k - 1 = b - (a - k) - 1 by ring]
+      ring
+    rw [hfun, hk, pow_succ, show b - a + (k + 1 : ℕ) - 1 = b - (a - k) - 1 + 1 by push_cast; ring,
+      TauCeti.cpow_add_one_of_ne_zero (slitPlane_ne_zero hx), Nat.cast_succ, ← sub_sub]
+    ring
   simpa only [smul_eq_mul, pow_zero, one_mul, Nat.cast_zero, sub_zero, add_zero] using h
 
 /-- The first step of DLMF 13.3.27: `(d/dz)(e^{−z} U(a, b, z)) = −e^{−z} U(a, b + 1, z)` on the
