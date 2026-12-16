@@ -98,8 +98,7 @@ modulo `N`. -/
 theorem coe_smul_orbitQuotient_unimodular_zmod (A : SL(2, ℤ))
     (x : orbitRel.Quotient (ZMod N)ˣ (unimodularSubMulAction (ZMod N) (Fin 2 → ZMod N))) :
     (A : PSL(2, ℤ)) • x = SpecialLinearGroup.map (Int.castRingHom (ZMod N)) A • x := by
-  rw [MulAction.compHom_smul_def, QuotientGroup.lift_mk, MonoidHom.comp_apply,
-    Equiv.Perm.smul_def, MulAction.toPermHom_apply, MulAction.toPerm_apply]
+  simp [MulAction.compHom_smul_def]
 
 /-- `PSL(2, ℤ)` acts transitively on `ℙ¹(ℤ/N)`, since reduction `SL(2, ℤ) → SL(2, ℤ/N)` is
 surjective. -/
@@ -133,9 +132,8 @@ theorem coe_smul_coe_smul_mk_unimodularOneZero_eq_iff (A σ : SL(2, ℤ)) :
           orbitRel.Quotient (ZMod N)ˣ (unimodularSubMulAction (ZMod N) (Fin 2 → ZMod N))) =
       (σ : PSL(2, ℤ)) • Quotient.mk _ (unimodularOneZero (ZMod N)) ↔
       σ⁻¹ * A * σ ∈ CongruenceSubgroup.Gamma0 N := by
-  rw [← mem_Gamma0Projective_mk, ← stabilizer_mk_unimodularOneZero, mem_stabilizer_iff,
-    QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_smul, mul_smul,
-    inv_smul_eq_iff]
+  rw [← mem_Gamma0Projective_mk, ← stabilizer_mk_unimodularOneZero]
+  simp [mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
 
 variable (N) in
 /-- **The cosets of `Gamma0Projective N` are the points of `ℙ¹(ℤ/N)`**: the coset of `g` goes to
