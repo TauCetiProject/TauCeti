@@ -45,6 +45,7 @@ are shown to converge.
 * `TauCeti.UnitAddTorus.hasSum_norm_sq_mFourierCoeff`: Parseval's identity
   `‖f‖² = ∑ₙ ‖f̂(n)‖²` in `L²(𝕋ᵈ)`.
 * `TauCeti.UnitAddTorus.tendsto_fourierMultiplier_apply`: strong continuity in the symbol.
+* `TauCeti.UnitAddTorus.boundedSymbol`: a real symbol bounded by `1`, as an element of `ℓ^∞`.
 
 ## References
 
@@ -149,5 +150,23 @@ theorem tendsto_fourierMultiplier_apply {α : Type*} {l : Filter α} {m : α →
     (hm : ∀ n, Tendsto (fun a ↦ m a n) l (𝓝 (m₀ n))) (f : L²(UnitAddTorus d)) :
     Tendsto (fun a ↦ fourierMultiplier (m a) f) l (𝓝 (fourierMultiplier m₀ f)) :=
   mFourierBasis.tendsto_diagonal_apply hC hm f
+
+/-- A real symbol bounded by `1`, as an element of `ℓ^∞`. -/
+def boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1) :
+    lp (fun _ : Fin d → ℤ => ℂ) ∞ :=
+  ⟨fun k => (w k : ℂ), memℓp_infty ⟨1, by
+    rintro _ ⟨k, rfl⟩
+    simpa [Complex.norm_real, Real.norm_eq_abs] using hw k⟩⟩
+
+/-- The entry of `boundedSymbol w hw` at `k` is `w k`. -/
+@[simp]
+theorem boundedSymbol_apply {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1)
+    (k : Fin d → ℤ) : boundedSymbol w hw k = (w k : ℂ) := by
+  rw [boundedSymbol]
+
+/-- The norm of the entry of `boundedSymbol w hw` at `k` is `|w k|`. -/
+theorem norm_boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1)
+    (k : Fin d → ℤ) : ‖boundedSymbol w hw k‖ = |w k| := by
+  rw [boundedSymbol_apply, Complex.norm_real, Real.norm_eq_abs]
 
 end TauCeti.UnitAddTorus

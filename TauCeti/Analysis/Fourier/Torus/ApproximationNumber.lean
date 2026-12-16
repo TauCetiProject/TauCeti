@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import TauCeti.Analysis.Fourier.Torus.Multiplier
+public import TauCeti.Analysis.Fourier.Torus.Sobolev
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
 
 /-!
@@ -24,19 +23,13 @@ frequencies (`lp.singularValue_diagonalCLM_le_iff`), and `c ≤ aₙ` when `c �
 more than `n` frequencies (`lp.le_singularValue_diagonalCLM`). If the magnitudes `‖m k‖` decrease
 along an enumeration `e : ℕ ≃ ℤᵈ`, then `aₙ = ‖m (e n)‖` (`lp.singularValue_diagonalCLM_of_equiv`).
 
-The isotropic Sobolev space `Hˢ(𝕋ᵈ)` with the norm `∑ₖ (1 + |k|²)ˢ |f̂(k)|²` is isometric to
+The isotropic Sobolev space `Hˢ(𝕋ᵈ)` with the squared norm `∑ₖ (1 + |k|²)ˢ |f̂(k)|²` is isometric to
 `L²(𝕋ᵈ)` by the inverse multiplier, so the widths of its unit ball in `L²(𝕋ᵈ)` are the approximation
 numbers of the multiplier with the symbol `(1 + |k|²) ^ (-s/2)` (`sobolevMultiplier d s`). The
 circle Sobolev spaces `TauCeti.CircleSobolev` use the weight `(1 + |k|)^(2s)`; their inclusion
 into `L²` is the multiplier with symbol `(1 + |k|)^(-s)`, which differs from `(1 + k²)^(-s/2)` by
 a factor between `1` and `2^(s/2)`. On the circle the values `1 + k²`, `k ∈ ℤ`, in increasing
 order are `1, 2, 2, 5, 5, ...`, and the approximation numbers are `aₙ = (1 + ⌈n/2⌉²) ^ (-s/2)`.
-
-## Main definitions
-
-* `TauCeti.UnitAddTorus.boundedSymbol`: a real symbol bounded by `1`, as an element of `ℓ^∞`.
-* `TauCeti.UnitAddTorus.sobolevWeight`: the symbol `(1 + ∑ⱼ kⱼ²) ^ (-s/2)`.
-* `TauCeti.UnitAddTorus.sobolevMultiplier`: the Fourier multiplier with symbol `sobolevWeight d s`.
 
 ## Main statements
 
@@ -66,66 +59,6 @@ symbol on `ℓ²(ℤᵈ)`. -/
 theorem singularValue_fourierMultiplier {d : Type*} [Fintype d] (m : ℓ^∞(d → ℤ, ℂ)) (n : ℕ) :
     (fourierMultiplier m).singularValue n = (lp.diagonalCLM (p := 2) m).singularValue n := by
   rw [fourierMultiplier_eq_diagonal, HilbertBasis.singularValue_diagonal]
-
-/-- A real symbol bounded by `1`, as an element of `ℓ^∞`. -/
-def boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1) :
-    lp (fun _ : Fin d → ℤ => ℂ) ∞ :=
-  ⟨fun k => (w k : ℂ), memℓp_infty ⟨1, by
-    rintro _ ⟨k, rfl⟩
-    simpa [Complex.norm_real, Real.norm_eq_abs] using hw k⟩⟩
-
-/-- The entry of `boundedSymbol w hw` at `k` is `w k`. -/
-@[simp]
-theorem boundedSymbol_apply {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1)
-    (k : Fin d → ℤ) : boundedSymbol w hw k = (w k : ℂ) := by
-  rw [boundedSymbol]
-
-/-- The isotropic Sobolev symbol `(1 + |k|²) ^ (-s/2)`. -/
-def sobolevWeight (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) : ℝ :=
-  (1 + ∑ j, ((k j : ℤ) : ℝ) ^ 2) ^ (-((s : ℝ) / 2))
-
-/-- The value of the isotropic Sobolev symbol at `k` is `(1 + ∑ⱼ kⱼ²) ^ (-s/2)`. -/
-theorem sobolevWeight_def (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) :
-    sobolevWeight d s k = (1 + ∑ j, ((k j : ℤ) : ℝ) ^ 2) ^ (-((s : ℝ) / 2)) := by
-  rw [sobolevWeight]
-
-/-- The isotropic Sobolev symbol is nonnegative. -/
-theorem sobolevWeight_nonneg (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) : 0 ≤ sobolevWeight d s k :=
-  Real.rpow_nonneg (by positivity) _
-
-/-- The isotropic Sobolev symbol is bounded by `1`, so that it defines a bounded multiplier. -/
-theorem abs_sobolevWeight_le_one (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) :
-    |sobolevWeight d s k| ≤ 1 := by
-  unfold sobolevWeight
-  have h1 : (1 : ℝ) ≤ 1 + ∑ j, ((k j : ℤ) : ℝ) ^ 2 :=
-    le_add_of_nonneg_right (Finset.sum_nonneg fun j _ => sq_nonneg _)
-  rw [abs_of_nonneg (Real.rpow_nonneg (zero_le_one.trans h1) _)]
-  exact Real.rpow_le_one_of_one_le_of_nonpos h1 (by
-    have : (0 : ℝ) ≤ (s : ℝ) := s.property
-    linarith)
-
-/-- The isotropic Sobolev symbol decreases in `∑ⱼ kⱼ²`. -/
-theorem sobolevWeight_le_sobolevWeight {d : ℕ} (s : ℝ≥0) {k l : Fin d → ℤ}
-    (h : ∑ j, ((k j : ℤ) : ℝ) ^ 2 ≤ ∑ j, ((l j : ℤ) : ℝ) ^ 2) :
-    sobolevWeight d s l ≤ sobolevWeight d s k :=
-  Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith)
-    (neg_nonpos.mpr (by positivity))
-
-/-- The embedding of the isotropic Sobolev space `Hˢ(𝕋ᵈ)` into `L²(𝕋ᵈ)`, realised on `L²` as the
-multiplier with symbol `sobolevWeight d s`. -/
-def sobolevMultiplier (d : ℕ) (s : ℝ≥0) :=
-  fourierMultiplier (boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s))
-
-/-- `sobolevMultiplier d s` is the Fourier multiplier with symbol `sobolevWeight d s`. -/
-theorem sobolevMultiplier_def (d : ℕ) (s : ℝ≥0) :
-    sobolevMultiplier d s =
-      fourierMultiplier (boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s)) := by
-  rw [sobolevMultiplier]
-
-/-- The norm of the entry of `boundedSymbol w hw` at `k` is `|w k|`. -/
-theorem norm_boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1)
-    (k : Fin d → ℤ) : ‖boundedSymbol w hw k‖ = |w k| := by
-  rw [boundedSymbol_apply, Complex.norm_real, Real.norm_eq_abs]
 
 /-- On the circle the approximation numbers are `(1 + ⌈n/2⌉²) ^ (-s/2)`, with `⌈n/2⌉` written
 `(n + 1) / 2` in `ℕ`. -/
