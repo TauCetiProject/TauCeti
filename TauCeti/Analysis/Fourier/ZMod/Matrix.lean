@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 import TauCeti.LinearAlgebra.Matrix.Circulant
@@ -40,6 +40,8 @@ These identities are what turn a factorization of `F` into a factorization of it
 * `TauCeti.inv_sqrt_smul_dftMatrix_mem_unitaryGroup`: the normalized Fourier matrix is unitary.
 * `TauCeti.dftMatrix_unitary`: the Fourier matrix is symmetric, its adjoint is its
   inverse up to a scalar, and normalization gives an element of `Matrix.unitaryGroup`.
+* `TauCeti.norm_toEuclideanCLM_circulant`: the `ℓ²` operator norm of a circulant matrix is the
+  sup norm of the discrete Fourier transform of its first column.
 * `TauCeti.dftMatrix_mul_circulant`: the Fourier matrix intertwines a circulant matrix with
   the diagonal matrix of the discrete Fourier transform of its first column.
 * `TauCeti.circulant_eq_inv_dftMatrix_mul_diagonal_mul`: the resulting similarity formula.
@@ -286,6 +288,19 @@ theorem dftMatrix_unitary :
       ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ :=
   ⟨transpose_dftMatrix, conjTranspose_dftMatrix_mul_dftMatrix,
     dftMatrix_mul_conjTranspose_dftMatrix, inv_dftMatrix, inv_sqrt_smul_dftMatrix_mem_unitaryGroup⟩
+
+open scoped Matrix.Norms.L2Operator in
+/-- The `ℓ²` operator norm of the circulant with first column `v` is the sup norm of the
+discrete Fourier transform of `v`. In the scope `Matrix.Norms.L2Operator` this is
+`‖circulant v‖ = ‖ZMod.dft v‖`, by `Matrix.l2_opNorm_toEuclideanCLM`. -/
+theorem norm_toEuclideanCLM_circulant (v : ZMod N → ℂ) :
+    ‖toEuclideanCLM (𝕜 := ℂ) (circulant v)‖ = ‖ZMod.dft v‖ := by
+  have hU := inv_sqrt_smul_dftMatrix_mem_unitaryGroup (N := N)
+  have h : (((√N : ℝ) : ℂ)⁻¹ • dftMatrix N) * circulant v =
+      diagonal (ZMod.dft v) * (((√N : ℝ) : ℂ)⁻¹ • dftMatrix N) := by
+    rw [Matrix.smul_mul, Matrix.mul_smul, dftMatrix_mul_circulant]
+  rw [l2_opNorm_toEuclideanCLM, ← CStarRing.norm_mem_unitary_mul (circulant v) hU, h,
+    CStarRing.norm_mul_mem_unitary _ hU, l2_opNorm_diagonal]
 
 end TauCeti
 
