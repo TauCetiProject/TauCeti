@@ -15,9 +15,7 @@ The estimates for admissible data are stated in terms of two scalar combinations
 the error scale `f * a`, where `f` is the number of cyclotomic place labels and
 `a = x * b`, and the total remainder weighted by the chain length `2 ^ e`. This file
 gives both combinations names, identifies the place count `f` with the totient of
-the cyclotomic level, restates the main inequality and the main amount in these
-terms, and identifies the quadratic character of the jet scale with the Legendre
-twist of the trivial character.
+the cyclotomic level and restates the main inequality in these terms.
 
 The names and normalizations are those of `New.Data` in
 `New/Reduction/{PrimeSums,Data/AdmissibleData}.lean` of [lsernau/grh-lean][short-proof]
@@ -34,23 +32,6 @@ open Real
 open scoped NNReal
 
 namespace TauCeti.OneSidedBound
-
-namespace Parameters
-
-variable (P : Parameters)
-
-/-- The quadratic character of the jet scale is the Legendre twist of the trivial
-character at level `1`: the character packaging of `jetLogCorrection` agrees with
-the twist packaging at every integer argument. -/
-theorem legendreTwist_one_apply (n : ℤ) :
-    ((1 : DirichletCharacter ℂ 1).legendreTwist P.d) n =
-      ((quadraticChar (ZMod P.d)).ringHomComp (Int.castRingHom ℂ)) n := by
-  have hsym : ((quadraticChar (ZMod P.d)).ringHomComp (Int.castRingHom ℂ)) n =
-      legendreSym P.d n := by
-    simp [legendreSym, MulChar.ringHomComp_apply]
-  rw [DirichletCharacter.legendreTwist_apply, hsym]; simp
-
-end Parameters
 
 namespace AdmissibleData
 
@@ -101,15 +82,6 @@ the error scale times `(log b) ^ 5`. -/
 theorem mainInequality_iff :
     D.MainInequality ↔ D.weightedTotalRemainder ≤ D.errorScale * log D.b ^ 5 :=
   Iff.rfl
-
-/-- The main amount in transported sum form: the chain length `2 ^ e` times the rank
-factor `3 ^ e' + 1 - 2 ^ e` times the sum over all cyclotomic place labels of the
-jet sizes less the prime sums. -/
-theorem mainAmount_eq_sum :
-    D.mainAmount = (2 : ℝ) ^ D.e * ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) *
-      ∑ τ, (jetSize (log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField (22 * D.e))))
-        (D.cutoffWeight τ) - P.primeSum D (D.cutoffWeight τ) τ) := by
-  rw [mainAmount_def, directionAmount_def]
 
 end AdmissibleData
 
