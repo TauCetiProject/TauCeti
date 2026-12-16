@@ -26,6 +26,13 @@ mutually local of order `N`, then `∂_z^{(k)} A` and `∂_z^{(l)} B` are mutual
 `VertexOperator.IsLocalOfOrder.commutatorDistribution_eq_sum_deltaTerm` and absorbs the binomial
 factors with `Ring.choose_smul_choose`.
 
+The three `TauCeti.StateField` results below apply the iterated-derivative/Hasse identity to a
+creating family with state differentiation. They live here so the factorial and vacuum
+calculations need neither integer products nor Dong's lemma. The factorial identity requires
+no division; its inverse-action companion requires only the displayed factorial to be a unit.
+Complete vacuum intertwining additionally requires vanishing of nonnegative vacuum modes and
+injective positive-integer actions.
+
 ## Main definitions
 
 * `VertexOperator.hasseDeriv`: the `k`-th Hasse derivative as an `R`-linear map on
@@ -41,6 +48,15 @@ factors with `Ring.choose_smul_choose`.
   `derivative^[k] A = k! • hasseDeriv k A`.
 * `VertexOperator.IsLocalOfOrder.hasseDeriv_left`, `VertexOperator.IsLocalOfOrder.hasseDeriv_right`,
   `VertexOperator.IsLocalOfOrder.hasseDeriv`: Hasse derivatives preserve mutual locality.
+
+* `TauCeti.StateField.factorial_smul_ncoeff_apply_of_state_derivative`:
+  creation and state differentiation give `k! • ((F a)[[-k - 1]]) vac = (T ^ k) a`.
+* `TauCeti.StateField.ncoeff_apply_vacuum_neg_of_state_derivative`:
+  a unit representing the displayed factorial in any semiring acting on `V` gives its
+  inverse-action vacuum coefficient.
+* `TauCeti.StateField.apply_ncoeff_apply_vacuum_of_state_derivative`:
+  creation, vanishing of nonnegative vacuum modes and state differentiation give vacuum
+  intertwining in every integer mode, when positive-integer actions are injective.
 
 ## References
 

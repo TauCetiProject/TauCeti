@@ -10,10 +10,16 @@ public import TauCeti.Algebra.Vertex.Dong
 /-!
 # Translation from state differentiation and a zero-mode witness
 
-Creation and state differentiation give factorial-scaled vacuum identities over arbitrary
-coefficient rings. Over a module with injective positive-integer actions, they determine
-the vacuum coefficients; locality and an actual zero-mode witness then
-supply operator translation covariance, without assuming it in advance.
+This file proves operator translation covariance from creation, vanishing of all nonnegative
+vacuum modes, state differentiation, all-state locality and an actual zero-mode witness,
+over a module with injective positive-integer actions. Covariance is not assumed in advance.
+
+The state-differentiation vacuum results used here are in `HasseDeriv.lean`:
+`TauCeti.StateField.factorial_smul_ncoeff_apply_of_state_derivative`,
+`TauCeti.StateField.ncoeff_apply_vacuum_neg_of_state_derivative` and
+`TauCeti.StateField.apply_ncoeff_apply_vacuum_of_state_derivative`. Creation and state
+differentiation determine the negative vacuum coefficients under integer-action injectivity;
+vanishing of nonnegative vacuum modes is also needed for the complete vacuum comparison.
 
 We deeply thank Fedor K. Popov and Leonardo Rastelli for their foundational work and the
 maintained Lean VOA source. Adaptation by Jin-Cheng Guu, aided by Muse Spark and Codex.
@@ -29,8 +35,9 @@ open VertexOperator
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- With injective positive-integer actions, a zero-mode state supplies commutator covariance
-from VOA3, creation and all-state locality. The zero-mode witness is the actual L(−1) operator. -/
+/-- With injective positive-integer actions, creation, vanishing of all nonnegative vacuum
+modes, state differentiation `F (T a) = derivative (F a)`, all-state locality and a state `w`
+with `(F w)[[0]] = T` imply commutator covariance. -/
 theorem lie_ncoeff_of_state_derivative [HasUniqueDiv V]
     (F : V → VertexOperator R V) (vac w : V) (T : Module.End R V)
     (hc : ∀ a : V, ((F a)[[-1]]) vac = a)

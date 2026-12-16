@@ -49,6 +49,9 @@ larger order (`VertexOperator.IsLocalOfOrder.mono`), and it is symmetric in `A` 
   `v` and `A` is local with `B`, then they kill every `B₍ₘ₎ v`.
 * `VertexOperator.isLocalOfOrder_idField`: the identity field is local of order `0` with every
   field.
+* `VertexOperator.eq_of_ncoeff_apply_vacuum_eq`: for a creating family `F`, fields `A` and `B`
+  that are each local with every `F a` and agree in all integer vacuum coefficients are equal;
+  no preassembled formal vertex algebra or translation premise is required.
 
 ## References
 
