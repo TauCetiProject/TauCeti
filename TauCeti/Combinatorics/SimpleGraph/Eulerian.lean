@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 import TauCeti.Combinatorics.SimpleGraph.EvenDegree
+import TauCeti.Combinatorics.SimpleGraph.Walk.Edges
 
 /-!
 # Euler's theorem
@@ -53,23 +54,6 @@ public section
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-- A walk that starts at a vertex of `p` and uses an edge outside `p` leaves the vertices of `p`
-along an edge outside `p`: some vertex of `p` has an edge of `G` at it that is not an edge
-of `p`. -/
-private theorem Walk.exists_adj_notMem_edges {u v : V} (p : G.Walk u v) {a b : V}
-    (q : G.Walk a b) (ha : a ∈ p.support) (hq : ∃ e ∈ q.edges, e ∉ p.edges) :
-    ∃ x ∈ p.support, ∃ y, G.Adj x y ∧ s(x, y) ∉ p.edges := by
-  induction q with
-  | nil => simp at hq
-  | @cons a c b h q ih =>
-    by_cases hac : s(a, c) ∈ p.edges
-    · refine ih (p.snd_mem_support_of_mem_edges hac) ?_
-      obtain ⟨e, he, hep⟩ := hq
-      rcases List.mem_cons.mp (Walk.edges_cons h q ▸ he) with rfl | he
-      · exact absurd hac hep
-      · exact ⟨e, he, hep⟩
-    · exact ⟨a, ha, c, h, hac⟩
 
 /-- If a walk traverses every edge, any two vertices that are not isolated are joined by a
 walk. -/
@@ -186,9 +170,8 @@ theorem exists_isEulerian_trail_iff [DecidableEq V] {u v : V} (huv : u ≠ v) :
   refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun w ↦ hp.even_degree_iff, fun x y hx hy ↦
     hp.reachable_of_not_isIsolated hx hy⟩, fun ⟨hdeg, hconn⟩ ↦ ?_⟩
   -- An end of odd degree is not isolated.
-  have hodd {w : V} (hw : ¬Even (G.degree w)) : ¬G.IsIsolated w := by
-    rw [← G.notMem_support_iff_isIsolated, not_not, ← G.degree_pos_iff_mem_support]
-    exact Nat.pos_of_ne_zero fun h ↦ hw (h ▸ Even.zero)
+  have hodd {w : V} (hw : ¬Even (G.degree w)) : ¬G.IsIsolated w :=
+    fun hi ↦ hw (hi.degree_eq_zero ▸ Even.zero)
   have hu : ¬G.IsIsolated u := hodd fun h ↦ ((hdeg u).mp h huv).1 rfl
   have hv : ¬G.IsIsolated v := hodd fun h ↦ ((hdeg v).mp h huv).2 rfl
   -- Start from a path from `u` to `v`.
