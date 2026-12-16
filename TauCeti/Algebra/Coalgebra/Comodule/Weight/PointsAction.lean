@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Point actions on weight spaces and character values
@@ -188,9 +189,8 @@ theorem exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint
   obtain ⟨ψ, rfl⟩ := (groupLikeScalarTowerEquiv (K := K) hspan).surjective χ
   refine ⟨ψ, ?_⟩
   rw [val_groupLikeScalarTowerEquiv]
-  induction (ψ : L ⊗[k] H) using TensorProduct.inductionOn with
-  | tmul a h => simp
-  | add y z hy hz => simp only [map_add, hy, hz]
+  exact (g.liftEquiv_rTensor_apply (IsScalarTower.toAlgHom k L K) (IsScalarTower.toAlgHom k L K)
+    (fun _ ↦ rfl) _).symm
 
 end Tower
 

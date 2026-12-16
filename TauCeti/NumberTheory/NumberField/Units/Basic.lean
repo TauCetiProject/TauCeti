@@ -113,17 +113,13 @@ algebraic integer, hence a torsion unit of `𝓞 K`, so its `torsionOrder K`-th 
 `torsionOrder K` kills all roots of unity of `K`, not only the torsion units of `𝓞 K`. -/
 theorem pow_torsionOrder_eq_one {x : K} (hx : IsOfFinOrder x) :
     x ^ torsionOrder K = 1 := by
-  set y : 𝓞 K := ⟨x, hx.isIntegral⟩
+  obtain ⟨y, rfl⟩ : ∃ y : 𝓞 K, (y : K) = x := ⟨⟨x, hx.isIntegral⟩, RingOfIntegers.map_mk _ _⟩
   have hy : IsOfFinOrder y :=
     (FaithfulSMul.algebraMap_injective (𝓞 K) K).isOfFinOrder_iff
       (f := (algebraMap (𝓞 K) K : 𝓞 K →* K)) |>.mp hx
-  have h := congrArg (fun u : (𝓞 K)ˣ ↦ ((u : 𝓞 K) : K)) <|
+  simpa using congrArg (fun u : (𝓞 K)ˣ ↦ ((u : 𝓞 K) : K)) <|
     NumberField.Units.pow_torsionOrder_eq_one K
       (ζ := hy.unit) ((CommGroup.mem_torsion _).mpr (Units.isOfFinOrder_val.mp hy))
-  have hyx : (y : K) = x := rfl
-  simp only [Units.val_pow_eq_pow_val, IsOfFinOrder.val_unit, Units.val_one] at h
-  push_cast [hyx] at h
-  exact h
 
 end IsOfFinOrder
 
