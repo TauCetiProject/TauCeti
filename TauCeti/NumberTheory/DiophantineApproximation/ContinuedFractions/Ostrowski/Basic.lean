@@ -79,18 +79,6 @@ theorem IsOstrowskiRep.apply_zero_lt (hb : IsOstrowskiRep ξ b)
   have h := hb 0
   simpa [Real.convDen_one_eq_partQuot hξ] using h
 
-/-- A digit at a positive index is bounded by its partial quotient. -/
-theorem IsOstrowskiRep.apply_succ_le (hb : IsOstrowskiRep ξ b) {k : ℕ}
-    (hξ : ¬(GenContFract.of ξ).TerminatedAt (k + 1)) : b (k + 1) ≤ ξ.partQuot (k + 1) := by
-  have hsum := hb (k + 1)
-  rw [sum_range_succ, Real.convDen_add_two_eq_partQuot_mul_add hξ] at hsum
-  have hmono : ξ.convDen k ≤ ξ.convDen (k + 1) := Real.monotone_convDen ξ k.le_succ
-  by_contra h
-  have hmul := Nat.mul_le_mul_right (ξ.convDen (k + 1)) (Nat.succ_le_of_lt (by omega :
-    ξ.partQuot (k + 1) < b (k + 1)))
-  simp only [Nat.succ_eq_add_one, add_mul, one_mul] at hmul
-  omega
-
 /-- A maximal digit at a positive index forces the preceding digit to be zero. -/
 theorem IsOstrowskiRep.apply_eq_zero_of_succ_eq (hb : IsOstrowskiRep ξ b)
     {k : ℕ} (hξ : ¬(GenContFract.of ξ).TerminatedAt (k + 1))
@@ -112,7 +100,15 @@ theorem IsOstrowskiRep.apply_le_partQuot (hb : IsOstrowskiRep ξ b) (k : ℕ) :
     ((Nat.le_mul_of_pos_left _ h).trans_lt (hb.apply_mul_convDen_lt k))
   cases k with
   | zero => exact (hb.apply_zero_lt hξ).le
-  | succ k => exact hb.apply_succ_le hξ
+  | succ k =>
+    have hsum := hb (k + 1)
+    rw [sum_range_succ, Real.convDen_add_two_eq_partQuot_mul_add hξ] at hsum
+    have hmono : ξ.convDen k ≤ ξ.convDen (k + 1) := Real.monotone_convDen ξ k.le_succ
+    by_contra h
+    have hmul := Nat.mul_le_mul_right (ξ.convDen (k + 1)) (Nat.succ_le_of_lt (by omega :
+      ξ.partQuot (k + 1) < b (k + 1)))
+    simp only [Nat.succ_eq_add_one, add_mul, one_mul] at hmul
+    omega
 
 /-- The three digit conditions imply all the partial-sum bounds. -/
 theorem isOstrowskiRep_of_digits (hξ : Irrational ξ)
@@ -143,7 +139,7 @@ theorem isOstrowskiRep_iff (hξ : Irrational ξ) :
       b 0 < ξ.partQuot 0 ∧ (∀ k, b (k + 1) ≤ ξ.partQuot (k + 1)) ∧
         ∀ k, b (k + 1) = ξ.partQuot (k + 1) → b k = 0 := by
   exact ⟨fun hb ↦ ⟨hb.apply_zero_lt (hξ.not_of_terminatedAt 0),
-    fun k ↦ hb.apply_succ_le (hξ.not_of_terminatedAt (k + 1)),
+    fun k ↦ hb.apply_le_partQuot (k + 1),
     fun k ↦ hb.apply_eq_zero_of_succ_eq (hξ.not_of_terminatedAt (k + 1))⟩,
     fun ⟨hzero, hle, hmax⟩ ↦
       isOstrowskiRep_of_digits hξ hzero hle hmax⟩

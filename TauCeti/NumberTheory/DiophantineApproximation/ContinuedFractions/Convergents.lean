@@ -24,7 +24,8 @@ The errors alternate in sign: before the expansion terminates, `qₙ ξ - pₙ` 
 for even `n`. From the alternation and the determinant identity, every error is controlled by its
 neighbours:
 
-* `|qₙ ξ - pₙ| qₙ₊₁ + |qₙ₊₁ ξ - pₙ₊₁| qₙ = 1`, hence `|qₙ ξ - pₙ| < 1 / qₙ₊₁`;
+* `|qₙ ξ - pₙ| qₙ₊₁ + |qₙ₊₁ ξ - pₙ₊₁| qₙ = 1`, hence `|qₙ ξ - pₙ| < 1 / qₙ₊₁` if the expansion
+  has not terminated at `n + 1`;
 * `|qₙ ξ - pₙ| = aₙ₊₂ |qₙ₊₁ ξ - pₙ₊₁| + |qₙ₊₂ ξ - pₙ₊₂|`, hence the errors strictly decrease in
   absolute value.
 
@@ -59,7 +60,7 @@ non-strictly; the strict bound needs the next error to be nonzero.
   `qₙ ξ - pₙ` has sign `(-1) ^ n`; it vanishes exactly after termination.
 * `Real.convErr_pos_iff`: the errors alternate in sign.
 * `Real.abs_convErr_lt_inv_convDen_succ`, `Real.abs_convErr_le_inv_convDen_succ`:
-  `|qₙ ξ - pₙ| < 1 / qₙ₊₁` before termination, and `≤` always.
+  `|qₙ ξ - pₙ| < 1 / qₙ₊₁` if the expansion has not terminated at `n + 1`, and `≤` always.
 * `Real.abs_convErr_succ_lt`, `Real.strictAnti_abs_convErr`: the errors strictly decrease in
   absolute value.
 
@@ -366,12 +367,9 @@ theorem abs_convErr_lt_inv_convDen_succ (h : ¬(of ξ).TerminatedAt (n + 1)) :
 expansion has not terminated at `n + 1`, by `Real.abs_convErr_lt_inv_convDen_succ`. -/
 theorem abs_convErr_le_inv_convDen_succ (ξ : ℝ) (n : ℕ) :
     |ξ.convErr n| ≤ 1 / ξ.convDen (n + 1) := by
-  by_cases h : (of ξ).TerminatedAt n
-  · rw [convErr_eq_zero_of_terminatedAt h, abs_zero]
-    positivity
-  · rw [le_div_iff₀ (cast_convDen_pos ξ (n + 1)),
-      ← abs_convErr_mul_convDen_succ_add_abs_convErr_succ_mul_convDen h]
-    exact le_add_of_nonneg_right (by positivity)
+  rw [convErr_eq_convDen_mul_sub_convergent, abs_mul, abs_of_pos (cast_convDen_pos ξ n),
+    ← le_div_iff₀' (cast_convDen_pos ξ n), ← div_mul_eq_div_div_swap]
+  exact abs_sub_convergent_le ξ n
 
 /-- `|qₙ ξ - pₙ| = aₙ₊₂ |qₙ₊₁ ξ - pₙ₊₁| + |qₙ₊₂ ξ - pₙ₊₂|`, where `aₙ₊₂` is the partial
 denominator `(of ξ).partDens.get? (n + 1)`. -/

@@ -29,14 +29,15 @@ then gives a size-weighted star discrepancy less than `1 + qₖ / qₖ₊₁`, u
 starting point. This uniformity allows consecutive orbit blocks to be concatenated.
 
 The Ostrowski digits `bₖ` of `N` cut `N` consecutive orbit points into `bₖ` blocks of length `qₖ`
-for each `k`, so the size-weighted star discrepancy `N D*` of these points is bounded by
+for each `k`, so for `N ≥ 1` the size-weighted star discrepancy `N D*` of these points is bounded by
 continued-fraction data:
 
 * `natCast_mul_starDiscrepancy_fract_lt`: `N D* < ∑ (bₖ + 1)` over the nonzero digits.
-* `natCast_mul_starDiscrepancy_fract_lt_of_partQuot_le`: if all partial quotients are at most `K`,
-  then `N D* < boundedQuotientConst K * log (N + 1)`.
-* `exists_natCast_mul_starDiscrepancy_fract_le_log`: if the averages of the partial quotients are
-  bounded, then `N D* = O(log N)`.
+* `Irrational.natCast_mul_starDiscrepancy_fract_lt_of_partQuot_le`: if `α` is irrational and all
+  partial quotients are at most `K`, then `N D* < Nat.boundedQuotientConst K * log (N + 1)`.
+* `Irrational.exists_natCast_mul_starDiscrepancy_fract_le_log`: if `α` is irrational and the
+  averages of the partial quotients are bounded, then `N D* ≤ C log N` for `N ≥ 2`, with `C`
+  independent of `N`.
 * `natCast_mul_starDiscrepancy_fract_goldenRatio_lt`: for the golden rotation,
   `N D* < 2 / log 2 * log (N + 1)`.
 
@@ -101,7 +102,8 @@ theorem mul_starDiscrepancy_fract_le_of_sub_mem_Icc {q : ℕ} (y : Fin q → ℝ
   exact (abs_lt.mpr ⟨by nlinarith, by nlinarith⟩).le
 
 /-- The size-weighted star discrepancy of a rotation block at a convergent denominator `qₖ`
-exceeds one by at most `qₖ` times the convergent error, for every starting point. -/
+exceeds one by at most `qₖ` times the absolute value of the convergent error, for every
+starting point. -/
 private theorem convDen_mul_starDiscrepancy_block_le_one_add (α : ℝ) (k : ℕ) (x : ℝ) :
     α.convDen k * starDiscrepancy (fun j : Fin (α.convDen k) ↦
       Int.fract (x + j * α)) ≤ 1 + α.convDen k * |α.convErr k| := by
@@ -153,7 +155,7 @@ theorem convDen_mul_starDiscrepancy_block_lt {α : ℝ} {k : ℕ}
 
 /-- A rotation block at a convergent denominator has size-weighted star discrepancy at most
 `1 + qₖ / qₖ₊₁`, for every starting point and every rotation, rational or not. -/
-theorem convDen_mul_starDiscrepancy_block_le (α : ℝ) (k : ℕ) (x : ℝ) :
+theorem _root_.Real.convDen_mul_starDiscrepancy_block_le (α : ℝ) (k : ℕ) (x : ℝ) :
     α.convDen k * starDiscrepancy (fun j : Fin (α.convDen k) ↦
       Int.fract (x + j * α)) ≤ 1 + (α.convDen k : ℝ) / α.convDen (k + 1) := by
   refine (convDen_mul_starDiscrepancy_block_le_one_add α k x).trans ?_
@@ -165,21 +167,20 @@ theorem convDen_mul_starDiscrepancy_block_le (α : ℝ) (k : ℕ) (x : ℝ) :
 
 /-- Cutting an orbit segment of a rotation into two segments: the size-weighted star
 discrepancy of the whole is at most the sum of those of the two parts. -/
-theorem add_mul_starDiscrepancy_fract_add_mul_le (α x : ℝ) (m n : ℕ) :
+theorem _root_.Real.add_mul_starDiscrepancy_fract_add_mul_le (α x : ℝ) (m n : ℕ) :
     ((m + n : ℕ) : ℝ) * starDiscrepancy (fun j : Fin (m + n) ↦ Int.fract (x + j * α)) ≤
       m * starDiscrepancy (fun j : Fin m ↦ Int.fract (x + j * α)) +
         n * starDiscrepancy (fun j : Fin n ↦ Int.fract (x + m * α + j * α)) := by
-  convert add_mul_starDiscrepancy_append_le (fun j : Fin m ↦ Int.fract (x + j * α))
-    (fun j : Fin n ↦ Int.fract (x + m * α + j * α)) using 3
-  ext j
-  cases j using Fin.addCases with
-  | left j => simp
-  | right j => simp [add_mul, add_assoc]
+  let f : Fin (m + n) → ℝ := fun j ↦ Int.fract (x + j * α)
+  have h := add_mul_starDiscrepancy_append_le (fun j ↦ f (Fin.castAdd n j))
+    (fun j ↦ f (Fin.natAdd m j))
+  rw [Fin.append_castAdd_natAdd] at h
+  simpa [f, add_mul, add_assoc] using h
 
 /-- If the orbit segment has length `∑ bₖ qₖ`, for any finitely supported string of natural
 numbers `bₖ`, then it splits into `bₖ` blocks of length `qₖ` for each `k`, and its size-weighted
 star discrepancy is at most the sum of the bounds `1 + qₖ / qₖ₊₁` for the blocks. -/
-theorem weight_mul_starDiscrepancy_fract_le (α x : ℝ) (b : ℕ →₀ ℕ) :
+theorem _root_.Real.weight_mul_starDiscrepancy_fract_le (α x : ℝ) (b : ℕ →₀ ℕ) :
     (Finsupp.weight α.convDen b : ℝ) * starDiscrepancy
         (fun j : Fin (Finsupp.weight α.convDen b) ↦ Int.fract (x + j * α)) ≤
       b.sum fun k d ↦ d * (1 + (α.convDen k : ℝ) / α.convDen (k + 1)) := by
@@ -187,15 +188,15 @@ theorem weight_mul_starDiscrepancy_fract_le (α x : ℝ) (b : ℕ →₀ ℕ) :
   | zero => simp
   | add b c hb hc =>
     rw [map_add, Finsupp.sum_add_index' (by simp) (fun k d e ↦ by push_cast; ring)]
-    exact (add_mul_starDiscrepancy_fract_add_mul_le α x _ _).trans (add_le_add (hb x) (hc _))
+    exact (α.add_mul_starDiscrepancy_fract_add_mul_le x _ _).trans (add_le_add (hb x) (hc _))
   | single k d =>
     rw [Finsupp.weight_single, smul_eq_mul, Finsupp.sum_single_index (by simp)]
     induction d generalizing x with
     | zero => simp
     | succ d ih =>
       rw [add_one_mul, Nat.cast_succ, add_one_mul]
-      exact (add_mul_starDiscrepancy_fract_add_mul_le α x _ _).trans
-        (add_le_add (ih x) (convDen_mul_starDiscrepancy_block_le α k _))
+      exact (α.add_mul_starDiscrepancy_fract_add_mul_le x _ _).trans
+        (add_le_add (ih x) (α.convDen_mul_starDiscrepancy_block_le k _))
 
 /-! ### Bounds by Ostrowski digits and partial quotients -/
 
@@ -208,11 +209,8 @@ theorem natCast_mul_starDiscrepancy_fract_lt {α : ℝ} {b : ℕ →₀ ℕ} (hb
     N * starDiscrepancy (fun j : Fin N ↦ Int.fract (x + j * α)) <
       ∑ k ∈ b.support, (b k + 1 : ℝ) := by
   subst hbN
-  have hne : b.support.Nonempty := by
-    rw [Finsupp.support_nonempty_iff]
-    rintro rfl
-    simp at hN
-  refine (weight_mul_starDiscrepancy_fract_le α x b).trans_lt (sum_lt_sum_of_nonempty hne ?_)
+  have hne : b.support.Nonempty := Finsupp.support_nonempty_iff.mpr (ne_zero_of_map hN.ne')
+  refine (α.weight_mul_starDiscrepancy_fract_le x b).trans_lt (sum_lt_sum_of_nonempty hne ?_)
   intro k _
   have hlt : (b k * α.convDen k : ℝ) < α.convDen (k + 1) := mod_cast hb.apply_mul_convDen_lt k
   simp only [mul_one_add, ← mul_div_assoc]
@@ -221,20 +219,21 @@ theorem natCast_mul_starDiscrepancy_fract_lt {α : ℝ} {b : ℕ →₀ ℕ} (hb
 
 /-- If all partial quotients of an irrational number `α` are at most `K`, then `N ≥ 1`
 consecutive orbit points of the rotation by `α` have size-weighted star discrepancy less than
-`boundedQuotientConst K * log (N + 1)`. -/
-theorem natCast_mul_starDiscrepancy_fract_lt_of_partQuot_le {α : ℝ} (hα : Irrational α) {K : ℕ}
-    (hK : ∀ k, α.partQuot k ≤ K) {N : ℕ} (hN : 0 < N) (x : ℝ) :
+`Nat.boundedQuotientConst K * log (N + 1)`. -/
+theorem _root_.Irrational.natCast_mul_starDiscrepancy_fract_lt_of_partQuot_le {α : ℝ}
+    (hα : Irrational α) {K : ℕ} (hK : ∀ k, α.partQuot k ≤ K) {N : ℕ} (hN : 0 < N) (x : ℝ) :
     N * starDiscrepancy (fun j : Fin N ↦ Int.fract (x + j * α)) <
-      boundedQuotientConst K * Real.log (N + 1) := by
+      K.boundedQuotientConst * Real.log (N + 1) := by
   obtain ⟨b, ⟨hb, hbN⟩, -⟩ := existsUnique_isOstrowskiRep hα N
   refine (natCast_mul_starDiscrepancy_fract_lt hb hN hbN x).trans_le ?_
-  simpa only [hbN] using hb.sum_support_le_boundedQuotientConst_mul_log hK
+  simpa only [hbN] using hb.sum_support_le_boundedQuotientConst_mul_log
+    fun k ↦ (hb.apply_le_partQuot k).trans (hK k)
 
 /-- If the averages of the partial quotients of an irrational number `α` are bounded, then the
 star discrepancy of `N` consecutive orbit points of the rotation by `α` is `O(log N / N)`,
 uniformly in the starting point. -/
-theorem exists_natCast_mul_starDiscrepancy_fract_le_log {α : ℝ} (hα : Irrational α)
-    (h : ∃ C : ℝ, ∀ m : ℕ, (∑ k ∈ range m, α.partQuot k : ℝ) ≤ C * m) :
+theorem _root_.Irrational.exists_natCast_mul_starDiscrepancy_fract_le_log {α : ℝ}
+    (hα : Irrational α) (h : ∃ C : ℝ, ∀ m : ℕ, (∑ k ∈ range m, α.partQuot k : ℝ) ≤ C * m) :
     ∃ C : ℝ, ∀ N : ℕ, 2 ≤ N → ∀ x : ℝ,
       N * starDiscrepancy (fun j : Fin N ↦ Int.fract (x + j * α)) ≤ C * Real.log N := by
   obtain ⟨C, hC⟩ := h
@@ -244,11 +243,8 @@ theorem exists_natCast_mul_starDiscrepancy_fract_le_log {α : ℝ} (hα : Irrati
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
   refine ⟨C * (1 / Real.log Real.goldenRatio + 2 / Real.log 2), fun N hN x ↦ ?_⟩
   obtain ⟨b, ⟨hb, hbN⟩, -⟩ := existsUnique_isOstrowskiRep hα N
-  have hne : b.support.Nonempty := by
-    rw [Finsupp.support_nonempty_iff]
-    rintro rfl
-    simp at hbN
-    omega
+  have hne : b.support.Nonempty :=
+    Finsupp.support_nonempty_iff.mpr (ne_zero_of_map (hbN.trans_ne (by omega)))
   -- The leading index `l` of `N` satisfies `φ ^ (l - 1) ≤ q_l ≤ N`.
   let l := b.support.max' hne
   have hl : α.convDen l ≤ N := hbN ▸
@@ -258,7 +254,7 @@ theorem exists_natCast_mul_starDiscrepancy_fract_le_log {α : ℝ} (hα : Irrati
   have hlog : l * Real.log Real.goldenRatio ≤ Real.log Real.goldenRatio + Real.log N := by
     rw [← Real.log_pow, ← Real.log_mul Real.goldenRatio_ne_zero (by positivity)]
     refine Real.log_le_log (pow_pos Real.goldenRatio_pos l)
-      ((Real.goldenRatio_pow_le_mul_convDen hα l).trans ?_)
+      ((α.goldenRatio_pow_le_mul_convDen (.inr (hα.not_of_terminatedAt _))).trans ?_)
     gcongr
   have hindex : (l + 1 : ℝ) ≤
       (1 / Real.log Real.goldenRatio + 2 / Real.log 2) * Real.log N := by
@@ -287,8 +283,8 @@ consecutive orbit points have size-weighted star discrepancy less than
 theorem natCast_mul_starDiscrepancy_fract_goldenRatio_lt {N : ℕ} (hN : 0 < N) (x : ℝ) :
     N * starDiscrepancy (fun j : Fin N ↦ Int.fract (x + j * Real.goldenRatio)) <
       2 / Real.log 2 * Real.log (N + 1) := by
-  rw [← boundedQuotientConst_of_le_three (K := 1) (by norm_num)]
-  exact natCast_mul_starDiscrepancy_fract_lt_of_partQuot_le Real.goldenRatio_irrational
+  rw [← Nat.boundedQuotientConst_of_le_three (K := 1) (by norm_num)]
+  exact Real.goldenRatio_irrational.natCast_mul_starDiscrepancy_fract_lt_of_partQuot_le
     (fun k ↦ (Real.partQuot_goldenRatio k).le) hN x
 
 end TauCeti
