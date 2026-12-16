@@ -10,9 +10,10 @@ public import Mathlib.Analysis.Complex.Basic
 /-!
 # The real winding integrand
 
-This file defines the pointwise real winding integrand and records its coordinate formula,
-invariance under simultaneous nonzero complex scaling, velocity negation, vanishing at the
-origin, and a crude bound away from the origin.
+This file defines the pointwise real winding integrand and records its coordinate formula, its
+value `Im (v · conj z)` at a unit vector `z` (the signed curvature when `z = γ'` and `v = γ''`
+for a curve `γ` of unit speed), invariance under simultaneous nonzero complex scaling, velocity
+negation, vanishing at the origin, and a crude bound away from the origin.
 
 ## Provenance
 

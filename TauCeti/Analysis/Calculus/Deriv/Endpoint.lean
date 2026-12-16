@@ -8,20 +8,27 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
-# Endpoint limits from integrable derivatives
+# Endpoint limits and one-sided endpoint derivatives
 
 A curve in a complete normed space that has an integrable derivative on an interval `(a, c]`
 has a limit from the right at `a`, namely `f c - ∫ t in a..c, f' t`. Neither the value nor
 differentiability at the endpoint `a` is prescribed. This applies to finite-length radial
 approaches to an isolated singularity.
 
+Separately, a function that agrees on `[a, b]`, with `a < b`, with a function differentiable at
+an endpoint has the corresponding one-sided derivative there. This needs neither integrability
+nor completeness.
+
 ## Main results
 
 * `TauCeti.tendsto_nhdsGT_of_hasDerivAt_of_integrableOn_Ioc`: the limit, with its value.
 * `TauCeti.exists_tendsto_nhdsGT_of_hasDerivAt_of_integrableOn_Ioo`: existence of the limit
   for a curve with integrable derivative on an open interval.
+* `TauCeti.hasDerivWithinAt_Ici_of_eqOn_Icc`, `TauCeti.hasDerivWithinAt_Iic_of_eqOn_Icc`: the
+  right derivative at `a` and the left derivative at `b` of a function agreeing on `[a, b]` with
+  a differentiable one.
 
-These are the finite-endpoint analogues of Mathlib's
+The first two are the finite-endpoint analogues of Mathlib's
 `MeasureTheory.tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi`.
 -/
 

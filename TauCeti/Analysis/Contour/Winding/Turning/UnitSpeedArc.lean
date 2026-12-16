@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.IntegrableSecondDeriv
-public import TauCeti.Analysis.Calculus.Deriv.Endpoint
 public import Mathlib.Analysis.InnerProductSpace.Calculus
-public import TauCeti.Analysis.Contour.Winding.Integrand
 import Mathlib.Analysis.Calculus.Deriv.Linear
 
 /-!
@@ -18,19 +16,16 @@ Let `γ` be a planar curve, continuous on `[a, b]`, `C²` and of unit speed in `
 curvature is `k = Im (γ'' · conj γ')`, and `γ'' = i k γ'`: the acceleration is orthogonal to the
 velocity. If `k` is interval integrable on `[a, b]`, so is `γ''`, and the unit tangent `γ'`
 extends continuously to `[a, b]`. Hence `γ` is the restriction to `[a, b]` of a `C¹` curve on
-the line with unit tangents on `[a, b]`. If `a < b`, the one-sided derivatives of `γ` at `a`
-and `b` exist and are unit vectors. The curvature may be unbounded near the endpoints.
+the line with unit tangents on `[a, b]`. The curvature may be unbounded near the endpoints.
 
 ## Main results
 
-* `TauCeti.Contour.realWindingIntegrand_eq_im_mul_conj`: at a unit vector `z`, the angular
-  integrand of `(z, v)` is `Im (v · conj z)`; for `z = γ'` and `v = γ''` this is the signed
-  curvature.
+* `TauCeti.Contour.re_deriv_deriv_mul_conj_deriv_eq_zero`: the acceleration of a curve of unit
+  speed is orthogonal to its velocity.
 * `TauCeti.Contour.norm_deriv_deriv_eq_abs_im`: `‖γ''‖ = |k|` for a curve of unit speed.
+* `TauCeti.Contour.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one`: `γ''` is interval
+  integrable if `k` is.
 * `TauCeti.Contour.exists_contDiff_one_eqOn_Icc_of_norm_deriv_eq_one`: the `C¹` extension.
-* `TauCeti.hasDerivWithinAt_Ici_of_eqOn_Icc`, `TauCeti.hasDerivWithinAt_Iic_of_eqOn_Icc`: the
-  one-sided derivatives at the endpoints of `[a, b]` of a function agreeing on `[a, b]` with a
-  differentiable one.
 -/
 
 public section
