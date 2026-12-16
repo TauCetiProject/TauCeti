@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Cost
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.Coupling
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.Coupling
 
 /-!
 # The correspondence bound for Gromov–Hausdorff–Prokhorov cost

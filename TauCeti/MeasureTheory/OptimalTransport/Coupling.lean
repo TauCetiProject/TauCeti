@@ -340,14 +340,12 @@ up to mass `δ`, by the points at cost less than `δ` from `t`. -/
 theorem measure_le_of_measure_setOf_le_right (hπ : IsCoupling π μ ν) {c : X → Y → ℝ≥0∞}
     {δ : ℝ≥0∞} (h : π {z | δ ≤ c z.1 z.2} ≤ δ) {t : Set Y} (ht : MeasurableSet t) :
     ν t ≤ μ {x | ∃ y ∈ t, c x y < δ} + δ := by
-  -- The swapped exceptional set is the preimage of `{z | δ ≤ c z.1 z.2}` under `Prod.swap`.
-  have h' : π.map Prod.swap (Prod.swap ⁻¹' {z | δ ≤ c z.1 z.2}) ≤ δ :=
-    calc π.map Prod.swap (Prod.swap ⁻¹' {z | δ ≤ c z.1 z.2})
-        ≤ (π.map Prod.swap).map Prod.swap {z | δ ≤ c z.1 z.2} :=
-          Measure.le_map_apply measurable_swap.aemeasurable _
-      _ = π {z | δ ≤ c z.1 z.2} := by
-          rw [Measure.map_map measurable_swap measurable_swap, Prod.swap_swap_eq, Measure.map_id]
-      _ ≤ δ := h
+  -- The swapped exceptional set is the preimage of `{z | δ ≤ c z.1 z.2}` under `Prod.swap`, a
+  -- measurable embedding, so its mass is computed even if it is not measurable.
+  have hswap : MeasurableEmbedding (Prod.swap : X × Y → Y × X) :=
+    MeasurableEquiv.prodComm.measurableEmbedding
+  have h' : π.map Prod.swap (Prod.swap ⁻¹' {z | δ ≤ c z.1 z.2}) ≤ δ := by
+    rwa [hswap.map_apply, Prod.swap_leftInverse.preimage_preimage]
   exact hπ.swap.measure_le_of_measure_setOf_le (c := fun y x ↦ c x y) h' ht
 
 /-- Pushing a coupling forward coordinatewise along measurable maps couples the two
