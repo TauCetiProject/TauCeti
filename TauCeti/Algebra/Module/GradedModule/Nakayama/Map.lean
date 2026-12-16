@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 public import TauCeti.Algebra.Module.GradedModule.Quotient
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Graded Nakayama for linear maps
@@ -23,8 +24,16 @@ No finite-generation or Noetherian hypothesis is needed when lower bounds are su
 The final criterion supplies these lower bounds for finite modules over a nonnegatively
 graded ring.
 
+The kernel-retraction argument is the one used for the graded-category criteria
+`TauCeti.GradedModuleCat.surjective_positiveReduction_iff`,
+`TauCeti.GradedModuleCat.isIso_of_injective_positiveReduction` and
+`TauCeti.GradedModuleCat.isIso_of_bijective_positiveReduction`, stated here for linear maps
+between internally graded modules; those criteria are now derived from the present ones.
+
 ## References
 
+* D. Eisenbud, *Commutative Algebra with a View Toward Algebraic Geometry*, Section 20
+  (Theorem 20.2 and Lemma 20.3), for the projective Nakayama argument.
 * C. Năstăsescu and F. Van Oystaeyen, *Methods of Graded Rings*, Section 2.3.
 -/
 
@@ -34,14 +43,14 @@ namespace LinearMap.IsHomogeneous
 
 open TauCeti DirectSum
 
-variable {k A M N : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
-  [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
-  [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
-  {𝒜 : ℤ → Submodule k A} {G : InternalGrading k M ℤ} {H : InternalGrading k N ℤ}
-  [SetLike.GradedSMul 𝒜 G.piece] [SetLike.GradedSMul 𝒜 H.piece]
-  {f : M →ₗ[A] N} {r : ℤ}
+section Monoid
 
-omit [IsScalarTower k A M] [SetLike.GradedSMul 𝒜 G.piece] in
+variable {k A M N : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+  [AddCommMonoid M] [Module k M] [Module A M]
+  [AddCommMonoid N] [Module k N] [Module A N] [IsScalarTower k A N]
+  {𝒜 : ℤ → Submodule k A} {G : InternalGrading k M ℤ} {H : InternalGrading k N ℤ}
+  [SetLike.GradedSMul 𝒜 H.piece] {f : M →ₗ[A] N} {r : ℤ}
+
 /-- **Graded Nakayama for surjectivity.** A homogeneous map whose image generates modulo the
 positive-degree action on a bounded-below target is surjective. -/
 theorem surjective_of_range_sup_positive_smul_top_eq_top
@@ -53,6 +62,15 @@ theorem surjective_of_range_sup_positive_smul_top_eq_top
   apply range_eq_top.1
   exact InternalGrading.eq_top_of_piece_le_sup_positive_smul_top 𝒜 (range f)
     hf.isHomogeneous_range b hbelow (by simp [hrange])
+
+end Monoid
+
+variable {k A M N : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
+  [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
+  {𝒜 : ℤ → Submodule k A} {G : InternalGrading k M ℤ} {H : InternalGrading k N ℤ}
+  [SetLike.GradedSMul 𝒜 G.piece] [SetLike.GradedSMul 𝒜 H.piece]
+  {f : M →ₗ[A] N} {r : ℤ}
 
 omit [IsScalarTower k A N] [SetLike.GradedSMul 𝒜 H.piece] in
 /-- **Graded Nakayama for a split surjection.** If a homogeneous split surjection has kernel
@@ -74,14 +92,9 @@ theorem injective_of_rightInverse_of_ker_le_positive_smul_top
     simp [e, mem_ker.mp x.property]
   have hpositive :
       (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k (ker f)) = ⊤ := by
-    apply top_unique
-    intro x _
+    refine top_unique fun x _ => ?_
     rw [← he x]
-    exact Submodule.smul_induction_on (hker x.property)
-      (fun a ha m _ => by
-        rw [map_smul]
-        exact Submodule.smul_mem_smul ha Submodule.mem_top)
-      (fun x y hx hy => by simpa only [map_add] using add_mem hx hy)
+    exact Submodule.map_mem_smul_top _ e (hker x.property)
   let K := G.ker hf
   let : SetLike.GradedSMul 𝒜 K.piece :=
     ⟨fun {i j a x} ha hx => (G.mem_ker_piece hf).2
@@ -95,7 +108,7 @@ theorem injective_of_rightInverse_of_ker_le_positive_smul_top
 /-- **Graded Nakayama for bijectivity onto a projective module.** A homogeneous map between
 bounded-below modules with projective target is bijective if its image generates modulo the
 positive-degree action and its kernel lies in that action. These conditions hold in particular
-when the induced map modulo the positive-degree ideal is bijective. -/
+when the induced map modulo the positive-degree action is bijective. -/
 theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top [Module.Projective A N]
     (hf : IsHomogeneous f G.piece H.piece r) (bM bN : ℤ)
     (hM : ∀ p < bM, G.piece p = ⊥) (hN : ∀ p < bN, H.piece p = ⊥)
@@ -111,8 +124,9 @@ theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top [Module.Projec
 variable [DirectSum.Decomposition 𝒜]
 
 /-- The graded Nakayama bijectivity criterion for finite modules over a nonnegatively graded
-ring. Finite generation supplies both lower bounds; the coefficient ring can be arbitrary. -/
-theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top_of_finite
+ring. Finite generation over that ring supplies both lower bounds; the coefficient semiring may
+be any commutative semiring. -/
+theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top_of_moduleFinite
     [Module.Finite A M] [Module.Finite A N] [Module.Projective A N]
     (hf : IsHomogeneous f G.piece H.piece r) (h𝒜 : ∀ i < 0, 𝒜 i = ⊥)
     (hrange : (range f).restrictScalars k ⊔

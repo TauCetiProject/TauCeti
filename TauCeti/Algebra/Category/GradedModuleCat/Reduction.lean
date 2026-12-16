@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
+import TauCeti.Algebra.Module.GradedModule.Nakayama.Map
 import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
@@ -100,10 +100,8 @@ theorem surjective_positiveReduction_iff {b : ℤ}
     Function.Surjective (positiveReduction f) ↔ Function.Surjective f.hom := by
   constructor
   · intro hf
-    apply LinearMap.range_eq_top.mp
-    apply InternalGrading.eq_top_of_piece_le_sup_positive_smul_top 𝒜 _
-      f.isHomogeneous.isHomogeneous_range b hb
-    intro p y _
+    refine f.isHomogeneous.surjective_of_range_sup_positive_smul_top_eq_top (𝒜 := 𝒜) b hb
+      (top_unique fun y _ ↦ ?_)
     obtain ⟨x, hx⟩ := hf (Submodule.Quotient.mk y)
     obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
     have hxy : y - f.hom x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) := by
@@ -118,29 +116,11 @@ theorem isIso_of_injective_positiveReduction {bM : ℤ}
     (hM : ∀ p < bM, M.grading.piece p = ⊥) (f : M ⟶ N) {σ : N →ₗ[A] M}
     (hσ : f.hom.comp σ = LinearMap.id) (hf : Function.Injective (positiveReduction f)) :
     IsIso f := by
-  let π : M →ₗ[A] kernelObj f :=
-    LinearMap.codRestrict (LinearMap.ker f.hom) (LinearMap.id - σ.comp f.hom) fun y ↦ by
-      have hy : f.hom (σ (f.hom y)) = f.hom y := by
-        simpa only [LinearMap.comp_apply, LinearMap.id_apply] using
-          LinearMap.congr_fun hσ (f.hom y)
-      simpa [LinearMap.mem_ker, sub_eq_zero] using hy.symm
-  have hker_top :
-      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k (kernelObj f)) = ⊤ := by
-    refine top_unique fun z _ ↦ ?_
-    have hz : z.val ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) := by
-      apply (Submodule.Quotient.mk_eq_zero _).mp
-      apply hf
-      simp
-    have hπz : π z.val = z := Subtype.ext (by simp [π])
-    exact hπz ▸ Submodule.map_mem_smul_top _ π hz
-  have hker_below : ∀ p < bM, (kernelObj f).grading.piece p = ⊥ :=
-    fun p hp ↦ M.grading.ker_piece_eq_bot f.isHomogeneous (hM p hp)
-  let _ := (kernelObj f).gradedSMul
-  have : Subsingleton (kernelObj f) :=
-    InternalGrading.subsingleton_of_positive_smul_top_eq_top 𝒜 bM hker_below hker_top
+  have hinj := f.isHomogeneous.injective_of_rightInverse_of_ker_le_positive_smul_top (𝒜 := 𝒜)
+    bM hM σ hσ fun z hz ↦ (Submodule.Quotient.mk_eq_zero _).mp <| hf <| by
+      simp [LinearMap.mem_ker.mp hz]
   exact (isIso_iff_bijective f).mpr
-    ⟨LinearMap.ker_eq_bot.mp Submodule.eq_bot_of_subsingleton,
-      fun y ↦ ⟨σ y, by simpa using LinearMap.congr_fun hσ y⟩⟩
+    ⟨hinj, fun y ↦ ⟨σ y, by simpa using LinearMap.congr_fun hσ y⟩⟩
 
 /-- For a graded map between bounded-below modules with projective target, bijectivity
 modulo positive-degree scalars detects an isomorphism. -/
