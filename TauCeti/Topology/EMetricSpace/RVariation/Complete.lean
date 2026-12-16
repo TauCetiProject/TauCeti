@@ -18,9 +18,8 @@ and `r ≠ 0`. The paths `X : α → E` are measured by `‖X a‖ + V_r(X; s)`,
 `1 ≤ p < ∞`, this is the norm of Lyons–Caruana–Lévy, *Differential Equations Driven by Rough Paths*,
 Lecture Notes in Mathematics 1908, Springer 2007, Proposition 1.7, p. 5, which states that these
 paths form a Banach space. This file proves the completeness in the form of Cauchy sequences, for
-every exponent `r ≠ 0`. For `p ≥ 1`, the homogeneity `TauCeti.rEVariationOn_const_smul` and the
-subadditivity `TauCeti.rEVariationOn.sub_le` make `‖X a‖ + V_p(X; s)` a seminorm on the paths of
-finite `p`-variation.
+every exponent `r ≠ 0`; the Banach space itself is `TauCeti.PVariationSpace`, constructed in
+`TauCeti.Topology.EMetricSpace.RVariation.Space` from the results below.
 
 ## Main results
 
