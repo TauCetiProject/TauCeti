@@ -109,8 +109,7 @@ theorem IsHypergeometricTerm.exists_eval_mul_eq_eval_mul {z : ℕ → K}
   obtain _ | ⟨ℓ, hℓ, _⟩ := CharP.exists' K
   swap
   · refine ⟨0, X ^ ℓ - X, X_pow_sub_X_ne_zero hℓ.out.one_lt, fun k ↦ ?_⟩
-    rw [eval_sub, eval_pow, eval_X, ← frobenius_def, map_natCast, sub_self, eval_zero, zero_mul,
-      zero_mul]
+    rw [eval_natCast_X_pow_sub_X ℓ, eval_zero, zero_mul, zero_mul]
   obtain ⟨p, q, hp, h⟩ := isHypergeometricTerm_iff.1 hz
   -- `(q - p)(k) z(k) = p(k) (z(k + 1) - z(k)) = p(k) t(k)` for every `k`
   have key (k : ℕ) : (q - p).eval (k : K) * z k = p.eval (k : K) * t k := by
