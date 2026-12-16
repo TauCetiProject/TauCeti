@@ -10,15 +10,16 @@ public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Measure.Continuity
-import Mathlib.Topology.Algebra.Group.Pointwise
+public import TauCeti.MeasureTheory.Group.Doubling.Maximal
 
 /-!
 # Frequent visits to compact families of translates
 
 For a compact set `C`, select a subset with arbitrarily small loss of measure.
 For each positive threshold `r`, a compact set `V` makes the fraction of visits
-outside `V • C` at most `r` for every selected point and every positive index.
-Assume a weak maximal inequality for visits with a finite constant.
+outside `V • C` at most `r` for every selected point and every window.
+The general result assumes a weak maximal inequality for an arbitrary family of windows.
+For a doubling family, the maximal inequality applies to the positive indices.
 -/
 
 public section
@@ -28,23 +29,23 @@ open scoped Pointwise ENNReal Topology
 
 namespace MeasureTheory
 
-variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
+section Maximal
+
+variable {H X ι : Type*} [MeasurableSpace H] [MeasurableSpace X]
   [TopologicalSpace H] [SigmaCompactSpace H]
   [TopologicalSpace X] [T2Space X] [OpensMeasurableSpace X] [SMul H X]
-  [ContinuousSMul H X] {m : Measure H} {F : ℕ → Set H} {D : ℝ≥0∞}
+  [ContinuousSMul H X] {m : Measure H} {F : ι → Set H} {D : ℝ≥0∞}
   {μ : Measure X} [IsFiniteMeasure μ] {C : Set X}
-
-section Maximal
 
 variable (hD : D ≠ ∞)
   (hmax : ∀ {A : Set X}, MeasurableSet A → ∀ r : ℝ≥0∞,
-    r * μ {x | ∃ n, 0 < n ∧ r * m (F n) < m (F n ∩ (· • x) ⁻¹' A)} ≤ D * μ A)
+    r * μ {x | ∃ n, r * m (F n) < m (F n ∩ (· • x) ⁻¹' A)} ≤ D * μ A)
 
 include hD hmax
 
 private theorem exists_compact_translates (hc : IsCompact C) {r δ : ℝ≥0∞}
     (hr : 0 < r) (hd : 0 < δ) :
-    ∃ (V : Set H) (S : Set X), IsCompact V ∧ μ S < δ ∧ ∀ x ∈ C, x ∉ S → ∀ n, 0 < n →
+    ∃ (V : Set H) (S : Set X), IsCompact V ∧ μ S < δ ∧ ∀ x ∈ C, x ∉ S → ∀ n,
       m (F n ∩ (· • x) ⁻¹' (V • C)ᶜ) ≤ r * m (F n) := by
   let K := compactCovering H
   let A : ℕ → Set X := fun i ↦ (⋃ j, K j • C) \ K i • C
@@ -65,19 +66,19 @@ private theorem exists_compact_translates (hc : IsCompact C) {r δ : ℝ≥0∞}
   have hb := hmax (hmeas i) r
   refine ⟨K i, _, isCompact_compactCovering H i, lt_of_not_ge (fun hle ↦
     (hb.trans_lt hi).not_ge (mul_le_mul_right hle r)), ?_⟩
-  intro x hx hs n hn
-  refine le_of_not_gt fun hh ↦ hs ⟨n, hn, hh.trans_le (measure_mono ?_)⟩
+  intro x hx hs n
+  refine le_of_not_gt fun hh ↦ hs ⟨n, hh.trans_le (measure_mono ?_)⟩
   rintro u ⟨hu, hg⟩
   obtain ⟨j, hj⟩ := exists_mem_compactCovering u
   exact ⟨hu, mem_iUnion.mpr ⟨j, smul_mem_smul hj hx⟩, hg⟩
 
-/-- Assume a weak maximal inequality with finite constant for the windows `F n` at
-positive indices. For each `ε > 0`, choose `Q ⊆ C` with `μ (C \ Q) < ε`, independently
+/-- Assume a weak maximal inequality with finite constant for the windows `F n`.
+For each `ε > 0`, choose `Q ⊆ C` with `μ (C \ Q) < ε`, independently
 of `r`. For each `r > 0`, a compact `V` bounds the fraction of each window spent
-outside `V • C` by `r` for every point of `Q` and every positive index. -/
+outside `V • C` by `r` for every point of `Q` and every index. -/
 theorem exists_uniform_visits_of_maximal_ineq (hc : IsCompact C) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ Q ⊆ C, μ (C \ Q) < ε ∧ ∀ r : ℝ≥0∞, 0 < r →
-      ∃ V : Set H, IsCompact V ∧ ∀ x ∈ Q, ∀ n, 0 < n →
+      ∃ V : Set H, IsCompact V ∧ ∀ x ∈ Q, ∀ n,
         m (F n ∩ (· • x) ⁻¹' (V • C)ᶜ) ≤ r * m (F n) := by
   obtain ⟨δ, hd, hsum⟩ := ENNReal.exists_pos_sum_of_countable' hε ℕ
   choose V S hv hs he using fun i : ℕ ↦ exists_compact_translates hD hmax hc
@@ -87,10 +88,47 @@ theorem exists_uniform_visits_of_maximal_ineq (hc : IsCompact C) {ε : ℝ≥0�
     exact (measure_mono inter_subset_right).trans_lt
       ((measure_iUnion_le _).trans_lt ((tsum_le_tsum (fun i ↦ (hs i).le)).trans_lt hsum))
   obtain ⟨i, hi⟩ := ENNReal.exists_inv_nat_lt hr.ne'
-  refine ⟨V i, hv i, fun x hx n hn ↦ ?_⟩
-  exact (he i x hx.1 (fun hx' ↦ hx.2 (mem_iUnion.mpr ⟨i, hx'⟩)) n hn).trans
+  refine ⟨V i, hv i, fun x hx n ↦ ?_⟩
+  exact (he i x hx.1 (fun hx' ↦ hx.2 (mem_iUnion.mpr ⟨i, hx'⟩)) n).trans
     (mul_le_mul_left hi.le _)
 
 end Maximal
+
+section Doubling
+
+variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
+  [TopologicalSpace H] [SigmaCompactSpace H]
+  [TopologicalSpace X] [T2Space X] [OpensMeasurableSpace X] [MulAction H X]
+  [ContinuousSMul H X] {m : Measure H} {F : ℕ → Set H} {D : ℝ≥0∞}
+  {μ : Measure X} [IsFiniteMeasure μ] {C : Set X}
+
+namespace DoublingFamily
+
+variable [IsTopologicalGroup H] [T2Space H] [BorelSpace H] [MeasurableSMul₂ H X]
+  [m.IsMulRightInvariant] [IsFiniteMeasureOnCompacts m] [m.IsOpenPosMeasure]
+  (h : DoublingFamily m F D) (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure H X μ]
+
+include h
+
+/-- For a doubling family, choose a subset of the compact set `C` with loss of measure
+below `ε`. For each `r > 0`, the subset has a uniform bound `r` on the fraction of
+each positive window spent outside the compact family of translates `V • C`. -/
+theorem exists_uniform_visits (hc : IsCompact C) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ Q ⊆ C, μ (C \ Q) < ε ∧ ∀ r : ℝ≥0∞, 0 < r →
+      ∃ V : Set H, IsCompact V ∧ ∀ x ∈ Q, ∀ n, 0 < n →
+        m (F n ∩ (· • x) ⁻¹' (V • C)ᶜ) ≤ r * m (F n) := by
+  let W : {n : ℕ // 0 < n} → Set H := fun i ↦ F i.val
+  have hm {A : Set X} (ha : MeasurableSet A) (r : ℝ≥0∞) :
+      r * μ {x | ∃ i, r * m (W i) < m (W i ∩ (· • x) ⁻¹' A)} ≤ D * D * μ A := by
+    simpa only [W, Subtype.exists, exists_prop] using h.maximal_ineq (μ := μ) ha r
+  obtain ⟨Q, hQ, hl, hV⟩ := exists_uniform_visits_of_maximal_ineq
+    (ENNReal.mul_ne_top h.finite h.finite) hm hc hε
+  refine ⟨Q, hQ, hl, fun r hr ↦ ?_⟩
+  obtain ⟨V, hv, he⟩ := hV r hr
+  exact ⟨V, hv, fun x hx n hn ↦ he x hx ⟨n, hn⟩⟩
+
+end DoublingFamily
+
+end Doubling
 
 end MeasureTheory

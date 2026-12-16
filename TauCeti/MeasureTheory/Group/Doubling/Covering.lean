@@ -14,10 +14,12 @@ import TauCeti.Algebra.Group.Pointwise.Set.Intersection
 /-!
 # Covering by translates in a group
 
-For an increasing family of symmetric neighborhoods, the center of a
+`DoublingFamily` consists of increasing symmetric compact neighborhoods of the identity
+at positive indices. The measure of each square is at most a fixed finite multiple of
+the measure of the neighborhood. The center of a
 smaller translate that meets a larger translate belongs to the square
-of the larger neighborhood about its center. A doubling estimate then
-gives a maximal inequality for right translates.
+of the larger neighborhood about its center. This gives a covering estimate for right
+translates and a bound on the union of products with earlier windows.
 -/
 
 @[expose] public section
