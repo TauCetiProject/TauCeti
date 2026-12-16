@@ -10,6 +10,7 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -183,20 +184,6 @@ section Spectral
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
-variable {G} in
-/-- For an eigenvector `ψ` for `θ`, the Laplacian form at `a ψ` is `θ ‖a ψ‖²` plus the remainder
-`∑_{xy ∈ E} (a_x - a_y)² ψ_x ψ_y`. -/
-private theorem dotProduct_mulVec_lapMatrix_mul_eq {ψ : V → ℝ} {θ : ℝ}
-    (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) (a : V → ℝ) :
-    (a * ψ) ⬝ᵥ (G.lapMatrix ℝ *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) +
-      ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ (a x - a y) ^ 2 * (ψ x * ψ y),
-        fun _ _ ↦ by dsimp only; ring⟩ e := by
-  have hθ : (a * a * ψ) ⬝ᵥ (G.lapMatrix ℝ *ᵥ ψ) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
-    rw [hψ, dotProduct_smul, smul_eq_mul]
-    congr 1
-    exact sum_congr rfl fun v _ ↦ by simp only [Pi.mul_apply]; ring
-  rw [mul_dotProduct_mulVec_lapMatrix_mul, hθ]
-
 omit [DecidableEq V] in
 variable {G} in
 /-- If `a` takes equal values at adjacent vertices where `ψ` has the same strict sign, then every
@@ -216,7 +203,7 @@ the same strict sign, then the Laplacian form at `a ψ` is at most `θ` times it
 private theorem dotProduct_mulVec_lapMatrix_mul_le {ψ a : V → ℝ} {θ : ℝ}
     (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y) :
     (a * ψ) ⬝ᵥ (G.lapMatrix ℝ *ᵥ (a * ψ)) ≤ θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
-  rw [dotProduct_mulVec_lapMatrix_mul_eq hψ]
+  rw [mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul hψ]
   linarith [sum_nonpos fun e he ↦ lift_sq_mul_nonpos ha he]
 
 variable {G} in
@@ -226,7 +213,7 @@ private theorem eq_of_adj_of_mul_neg {ψ a : V → ℝ} {θ : ℝ} (hψ : G.lapM
     (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y)
     (heq : (a * ψ) ⬝ᵥ (G.lapMatrix ℝ *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ))) {x y : V}
     (hxy : G.Adj x y) (hψxy : ψ x * ψ y < 0) : a x = a y := by
-  rw [dotProduct_mulVec_lapMatrix_mul_eq hψ, add_eq_left] at heq
+  rw [mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul hψ, add_eq_left] at heq
   have h := (sum_eq_zero_iff_of_nonpos fun e he ↦ lift_sq_mul_nonpos ha he).mp heq s(x, y)
     (G.mem_edgeFinset.mpr hxy)
   simp only [Sym2.lift_mk, mul_eq_zero, hψxy.ne, or_false, pow_eq_zero_iff two_ne_zero,
@@ -456,6 +443,23 @@ def IsWeakNodalDomain (ψ : V → ℝ) (D : Set V) : Prop :=
 
 variable {G} {ψ : V → ℝ} {D D' : Set V}
 
+/-- `D` is a weak nodal domain of `ψ` if it induces a connected subgraph on which `ψ` does not
+change sign, and contains every set with these properties that contains it. -/
+theorem isWeakNodalDomain_iff : G.IsWeakNodalDomain ψ D ↔
+    ((G.induce D).Connected ∧ ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) ∧
+      ∀ ⦃T : Set V⦄, (G.induce T).Connected ∧ (∀ x ∈ T, ∀ y ∈ T, 0 ≤ ψ x * ψ y) → D ⊆ T →
+        T ⊆ D :=
+  Iff.rfl
+
+/-- A vertex set that induces a connected subgraph on which `ψ` does not change sign, and that
+contains every set with these properties that contains it, is a weak nodal domain of `ψ`. -/
+theorem IsWeakNodalDomain.intro (hD : (G.induce D).Connected)
+    (hψ : ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y)
+    (hmax : ∀ ⦃T : Set V⦄, (G.induce T).Connected → (∀ x ∈ T, ∀ y ∈ T, 0 ≤ ψ x * ψ y) →
+      D ⊆ T → T ⊆ D) :
+    G.IsWeakNodalDomain ψ D :=
+  isWeakNodalDomain_iff.mpr ⟨⟨hD, hψ⟩, fun _ hT ↦ hmax hT.1 hT.2⟩
+
 /-- A weak nodal domain induces a connected subgraph. -/
 theorem IsWeakNodalDomain.connected (hD : G.IsWeakNodalDomain ψ D) : (G.induce D).Connected :=
   hD.prop.1
@@ -631,13 +635,6 @@ private theorem dotProduct_mulVec_lapMatrix_weakDomainSpan_le (hψ : G.lapMatrix
   exact dotProduct_mulVec_lapMatrix_mul_le hψ fun _ _ hxy hp ↦ by
     simp only [Function.comp_apply, weakDomainOf_eq_of_adj hxy hp]
 
-/-- If `L f = θ f` and `f` vanishes at `z`, then `f` sums to `0` over the neighbours of `z`. -/
-private theorem sum_neighborFinset_eq_zero {f : V → ℝ} (hf : G.lapMatrix ℝ *ᵥ f = θ • f) {z : V}
-    (hz : f z = 0) : ∑ u ∈ G.neighborFinset z, f u = 0 := by
-  have h := congrFun hf z
-  rw [lapMatrix_mulVec_apply', Pi.smul_apply, hz, smul_zero] at h
-  simpa [Finset.sum_neg_distrib] using h
-
 /-- **Lemma 2 of Davies, Leydold and Stadler, at a vertex.** Let `a ψ`, with `a` the coefficients
 of the weak nodal domains, be an eigenvector for `θ` like `ψ`, and let `z`, with `ψ z = 0`, lie in
 two distinct weak nodal domains `D` and `D'`. If `z` has a neighbour `w` in `D` with `ψ w ≠ 0`,
@@ -667,11 +664,12 @@ private theorem eq_of_mem_of_adj (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) {α
         ↓reduceIte]
       ring
   -- Both `ψ` and `a ψ` vanish at `z`, so they sum to `0` over its neighbours.
-  have hsum := sum_neighborFinset_eq_zero hα (z := z) (by rw [weakDomainSpan_apply, Pi.mul_apply,
-    hz, mul_zero])
+  have hsum := sum_neighborFinset_eq_zero_of_lapMatrix_mulVec_eq_smul hα (z := z)
+    (by rw [weakDomainSpan_apply, Pi.mul_apply, hz, mul_zero])
   simp only [weakDomainSpan_apply, Pi.mul_apply] at hsum
-  rw [sum_congr rfl hterm, sum_add_distrib, ← mul_sum, sum_neighborFinset_eq_zero hψ hz,
-    mul_zero, zero_add, ← mul_sum] at hsum
+  rw [sum_congr rfl hterm, sum_add_distrib, ← mul_sum,
+    sum_neighborFinset_eq_zero_of_lapMatrix_mulVec_eq_smul hψ hz, mul_zero, zero_add,
+    ← mul_sum] at hsum
   -- The neighbours where `ψ` has the sign of `ψ w`, `w` among them, contribute a nonzero sum.
   have hpos : 0 < (∑ u ∈ G.neighborFinset z, if 0 < ψ u * ψ w then ψ u else 0) * ψ w := by
     rw [sum_mul]

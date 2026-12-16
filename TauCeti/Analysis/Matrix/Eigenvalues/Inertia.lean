@@ -201,6 +201,25 @@ theorem finrank_le_card_eigenvalues₀_lt (hG : G.IsHermitian) {θ : ℝ} {W : S
   simp only [not_lt, card_univ, Fintype.card_fin] at hsplit
   omega
 
+/-- The eigenvectors of `G` with index satisfying `P` are eigenvectors: `G` acts on their
+coordinates by the eigenvalues. -/
+private theorem mul_eigenColumns (hG : G.IsHermitian) (P : ι → Prop) [DecidablePred P] :
+    G * hG.eigenColumns P =
+      hG.eigenColumns P * diagonal fun i : {i // P i} ↦ (hG.eigenvalues i.val : 𝕜) := by
+  -- `G U = U (Uᴴ G U)` is `U` times the diagonal matrix of eigenvalues, as `U` is unitary.
+  have hU : G * (hG.eigenvectorUnitary : Matrix ι ι 𝕜) =
+      (hG.eigenvectorUnitary : Matrix ι ι 𝕜) * diagonal (RCLike.ofReal ∘ hG.eigenvalues) := by
+    have h := hG.conjStarAlgAut_star_eigenvectorUnitary
+    rw [Unitary.conjStarAlgAut_star_apply] at h
+    rw [← h, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+      Unitary.mul_star_self_of_mem hG.eigenvectorUnitary.property, Matrix.one_mul]
+  calc G * hG.eigenColumns P = (G * hG.eigenvectorUnitary).submatrix id Subtype.val := by
+        rw [submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_id_id]
+    _ = _ := by
+        rw [hU]
+        ext k j
+        simp only [submatrix_apply, mul_diagonal, Function.comp_apply, id]
+
 /-- A combination of eigenvectors of `G` whose eigenvalues are at least `θ`, on which the form of
 `G` is at most `θ` times the squared norm, is an eigenvector of `G` for `θ`. -/
 private theorem eigenColumns_mulVec_mem_eigenspace (hG : G.IsHermitian) {θ : ℝ}
@@ -219,17 +238,8 @@ private theorem eigenColumns_mulVec_mem_eigenspace (hG : G.IsHermitian) {θ : �
       (Finset.sum_nonneg fun j _ ↦ hnn j)
     ring
   -- The columns are eigenvectors, so `G` acts on the coordinates by the eigenvalues.
-  have hcol : G * hG.eigenColumns (fun i ↦ θ ≤ hG.eigenvalues i) =
-      hG.eigenColumns _ * diagonal fun i ↦ (hG.eigenvalues i.val : 𝕜) := by
-    refine Matrix.ext fun k j ↦ ?_
-    have h := congrFun (hG.mulVec_eigenvectorBasis j.val) k
-    simp only [mulVec, dotProduct, Pi.smul_apply, RCLike.real_smul_eq_coe_mul] at h
-    simp only [Matrix.mul_apply, submatrix_apply, id,
-      eigenvectorUnitary_apply, h]
-    rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [diagonal_apply_ne _ hij, mul_zero])
-      (by simp), diagonal_apply_eq, mul_comm]
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, mulVec_mulVec, hcol,
-    ← mulVec_mulVec, ← mulVec_smul]
+  rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, mulVec_mulVec,
+    hG.mul_eigenColumns, ← mulVec_mulVec, ← mulVec_smul]
   congr 1
   ext i
   rw [mulVec_diagonal, Pi.smul_apply, smul_eq_mul]

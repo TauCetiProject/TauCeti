@@ -31,6 +31,8 @@ The trace identity for `(D + bA)²` is adapted from
 (https://github.com/bjbraams/lean-ASGT).
 
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
+If `L f = θ f` and `f` vanishes at a vertex `z`, then `f` sums to `0` over the neighbours of `z`
+(`SimpleGraph.sum_neighborFinset_eq_zero_of_lapMatrix_mulVec_eq_smul`).
 -/
 
 public section
@@ -189,6 +191,15 @@ theorem one_dotProduct_mulVec_lapMatrix (G : SimpleGraph V) [DecidableRel G.Adj]
   simp only [mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] at h
   rw [← Finset.sum_mul, Finset.sum_congr rfl fun x _ ↦ (isSymm_lapMatrix R G).apply z x, h,
     zero_mul]
+
+/-- If `L f = θ f` and `f` vanishes at `z`, then `f` sums to `0` over the neighbours of `z`. -/
+theorem sum_neighborFinset_eq_zero_of_lapMatrix_mulVec_eq_smul {G : SimpleGraph V}
+    [DecidableRel G.Adj] {R : Type*} [NonAssocRing R] {θ : R} {f : V → R}
+    (hf : G.lapMatrix R *ᵥ f = θ • f) {z : V} (hz : f z = 0) :
+    ∑ u ∈ G.neighborFinset z, f u = 0 := by
+  have h := congrFun hf z
+  rw [lapMatrix_mulVec_apply', Pi.smul_apply, hz, smul_zero] at h
+  simpa [Finset.sum_neg_distrib] using h
 
 variable {W : Type*} [Fintype W] [DecidableEq W]
   {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W} [DecidableRel H.Adj]
