@@ -46,7 +46,7 @@ constructions therefore index components by blocks of labels and their sizes.
 * `TauCeti.LabelledClass.egf_sum` and `TauCeti.LabelledClass.egf_prod`: for classes with finite
   sizes, the corresponding exponential generating functions are `A(x) + B(x)` and `A(x) B(x)`.
 * `TauCeti.LabelledClass.egf_seq`: if `A` has finite sizes and no object on the empty label set,
-  then `SEQ(A)` has finite sizes and `SEQ(A)(x) · (1 - A(x)) = 1`.
+  then `SEQ(A)` has finite sizes and `(1 - A(x)) · SEQ(A)(x) = 1`.
 
 ## References
 
@@ -161,19 +161,28 @@ theorem map_egf (R : Type*) [Semiring R] [Algebra ℚ R] :
 variable {A B}
 
 /-- The disjoint union of classes with finite sizes has finite sizes. -/
-theorem FiniteSizes.sum (hA : A.FiniteSizes) (hB : B.FiniteSizes) : (A.sum B).FiniteSizes :=
-  fun n ↦ have := hA n; have := hB n; inferInstanceAs (Finite (A.obj n ⊕ B.obj n))
+theorem FiniteSizes.sum (hA : A.FiniteSizes) (hB : B.FiniteSizes) : (A.sum B).FiniteSizes := by
+  intro n
+  have := hA n
+  have := hB n
+  rw [sum_obj]
+  infer_instance
 
 /-- The labelled product of classes with finite sizes has finite sizes. -/
-theorem FiniteSizes.prod (hA : A.FiniteSizes) (hB : B.FiniteSizes) : (A.prod B).FiniteSizes :=
-  fun n ↦ have : ∀ m, Finite (A.obj m) := hA; have : ∀ m, Finite (B.obj m) := hB
-  inferInstanceAs (Finite (Σ S : Finset (Fin n), A.obj #S × B.obj (n - #S)))
+theorem FiniteSizes.prod (hA : A.FiniteSizes) (hB : B.FiniteSizes) : (A.prod B).FiniteSizes := by
+  intro n
+  have : ∀ m, Finite (A.obj m) := hA
+  have : ∀ m, Finite (B.obj m) := hB
+  rw [prod_obj]
+  infer_instance
 
 /-- The number of objects of a disjoint union is the sum of the numbers of objects. -/
 @[simp]
 theorem count_sum (hA : A.FiniteSizes) (hB : B.FiniteSizes) (n : ℕ) :
-    (A.sum B).count n = A.count n + B.count n :=
-  have := hA n; have := hB n; Nat.card_sum
+    (A.sum B).count n = A.count n + B.count n := by
+  have := hA n
+  have := hB n
+  rw [count, sum_obj, Nat.card_sum, count, count]
 
 /-- The number of objects of a labelled product on `n` labels is
 `∑ₖ C(n, k) count_A(k) count_B(n - k)`. -/
@@ -205,16 +214,20 @@ theorem egf_prod (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
 /-- Surjectivity bounds the number of blocks of a sequence by the number of labels. -/
 private noncomputable def seqBoundedEquiv (A : LabelledClass.{u}) (n : ℕ) :
     (Σ k : Fin (n + 1), Σ f : {f : Fin n → Fin k // Function.Surjective f},
-      (i : Fin k) → A.obj #{j | f.val j = i}) ≃ A.seq.obj n := by
-  rw [seq_obj]
-  refine Equiv.trans ?_ (Equiv.sigmaSubtypeEquivOfSubset _ (· < n + 1) ?_)
-  · exact Equiv.sigmaCongr Fin.equivSubtype fun _ ↦ Equiv.refl _
-  · rintro k ⟨f, _⟩
-    exact Nat.lt_succ_of_le (by simpa using Fintype.card_le_of_surjective _ f.property)
+      (i : Fin k) → A.obj #{j | f.val j = i}) ≃
+      Σ k : ℕ, Σ f : {f : Fin n → Fin k // Function.Surjective f},
+        (i : Fin k) → A.obj #{j | f.val j = i} :=
+  have hle (k : ℕ) (x : Σ f : {f : Fin n → Fin k // Function.Surjective f},
+      (i : Fin k) → A.obj #{j | f.val j = i}) : k < n + 1 :=
+    Nat.lt_succ_of_le (by simpa using Fintype.card_le_of_surjective _ x.1.property)
+  -- `Fin.equivSubtype` keeps the value of `k`, so the types of the components agree by `rfl`.
+  (Equiv.sigmaCongr Fin.equivSubtype fun _ ↦ Equiv.refl _).trans
+    (Equiv.sigmaSubtypeEquivOfSubset _ (· < n + 1) hle)
 
 /-- If `A` has finite sizes, so does `SEQ(A)`: on `n` labels there are at most `n` blocks. -/
 theorem FiniteSizes.seq (hA : A.FiniteSizes) : A.seq.FiniteSizes := fun n ↦ by
   have : ∀ m, Finite (A.obj m) := hA
+  rw [seq_obj]
   exact Finite.of_equiv _ (seqBoundedEquiv A n)
 
 /-- The number of objects of `SEQ(A)` on `n` labels with `k` blocks, as a sum over all maps
@@ -233,12 +246,11 @@ private theorem coeff_egf_seq (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ
     coeff n (A.seq.egf ℚ) = ∑ k ∈ range (n + 1), coeff n (A.egf ℚ ^ k) := by
   have : ∀ m, Finite (A.obj m) := hA
   have hc : (A.seq.count n : ℚ) = n ! * ∑ k ∈ range (n + 1), coeff n (A.egf ℚ ^ k) := by
-    rw [count, ← Nat.card_congr (seqBoundedEquiv A n), Nat.card_sigma,
+    rw [count, seq_obj, ← Nat.card_congr (seqBoundedEquiv A n), Nat.card_sigma,
       ← Fin.sum_univ_eq_sum_range (fun k ↦ coeff n (A.egf ℚ ^ k)), Nat.cast_sum, mul_sum]
     refine sum_congr rfl fun k _ ↦ ?_
     rw [card_seq_component hA h0, egf, ← Fin.prod_const (k : ℕ), factorial_mul_coeff_prod_egf]
-    push_cast
-    rfl
+    simp only [Nat.cast_sum, Nat.cast_prod]
   rw [coeff_egf, hc, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
 
 open PowerSeries.WithPiTopology in
@@ -258,7 +270,7 @@ private theorem one_sub_egf_mul_egf_seq_rat (hA : A.FiniteSizes) (h0 : A.count 0
 
 /-- **The labelled sequence construction** (Flajolet–Sedgewick, Theorem II.1): if `A` has finite
 sizes and no object on the empty label set, then `SEQ(A)` has finite sizes and
-`SEQ(A)(x) · (1 - A(x)) = 1`. -/
+`(1 - A(x)) · SEQ(A)(x) = 1`. -/
 theorem egf_seq (R : Type*) [Ring R] [Algebra ℚ R] (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
     A.seq.FiniteSizes ∧ (1 - A.egf R) * A.seq.egf R = 1 := by
   refine ⟨hA.seq, ?_⟩
