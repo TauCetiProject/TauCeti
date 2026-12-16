@@ -97,16 +97,14 @@ theorem mul_left_homotopy_of_splitting : e₁ * b₀ = b₀ := by
 include ha₁ h₂ h₁ ha in
 /-- In a split complex of principal left ideals the second differential satisfies
 `e₁ a₁ = a₁`, so `a₁ ∈ e₁Ae₂`. -/
-theorem mul_right_differential_of_splitting : e₁ * a₁ = a₁ := by
-  rw [← h₁, add_mul, mul_assoc, mul_assoc, ha, h₂, mul_zero, zero_add, ha₁]
+theorem mul_right_differential_of_splitting : e₁ * a₁ = a₁ :=
+  mul_left_homotopy_of_splitting ha₁ h₂ ((add_comm _ _).trans h₁) ha
 
 include hb₁ h₂ h₁ hb in
 /-- In a split complex of principal left ideals the second homotopy satisfies `e₂ b₁ = b₁`,
 so `b₁ ∈ e₂Ae₁`. -/
-theorem mul_right_homotopy_of_splitting : e₂ * b₁ = b₁ := by
-  calc e₂ * b₁ = b₁ * (b₀ * a₀ + a₁ * b₁) := by
-        rw [mul_add, ← mul_assoc, ← mul_assoc, hb, h₂, zero_mul, zero_add]
-    _ = b₁ := by rw [h₁, hb₁]
+theorem mul_right_homotopy_of_splitting : e₂ * b₁ = b₁ :=
+  mul_left_differential_of_splitting hb₁ h₂ ((add_comm _ _).trans h₁) hb
 
 /-- **Splitting `Ae₁` as `Ae₀ ⊕ Ae₂`.** Given `a₀ ∈ Ae₁`, `b₀ ∈ Ae₀`, `a₁ ∈ Ae₂` and `b₁ ∈ Ae₁`
 with `a₀ b₀ = e₀`, `b₁ a₁ = e₂`, `b₀ a₀ + a₁ b₁ = e₁`, `a₀ a₁ = 0` and `b₁ b₀ = 0`, the map

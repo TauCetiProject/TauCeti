@@ -94,8 +94,7 @@ def blockConcat :
     have hi : IsIdempotentElem a :=
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) β).map
         (C.comp (initialBlockMap P Λ β.degree (β.degree + m) (by omega)))
-    rw [map_mul, map_mul, mul_assoc a, ← mul_assoc (C (finalBlockMap P Λ β.degree m z)) a,
-      hc.eq, mul_assoc a, ← mul_assoc a a, hi.eq]
+    rw [map_mul, map_mul, hc.mul_mul_mul_comm, hi.eq]
 
 /-- `ι(e(β) ⊗ z)` is the compression of the cyclotomic concatenation of `e(β)` and `z`. -/
 theorem blockConcat_apply (z : QuiverHeckeAlgebra P m) :
@@ -106,11 +105,6 @@ theorem blockConcat_apply (z : QuiverHeckeAlgebra P m) :
   -- After splitting the concatenation, both sides are the defining product of `blockConcat`.
   rw [concat_tmul, map_mul]
   rfl
-
-/-- `ι(e(β) ⊗ E)` is idempotent for every idempotent `E`. -/
-theorem isIdempotentElem_blockConcat {E : QuiverHeckeAlgebra P m} (hE : IsIdempotentElem E) :
-    IsIdempotentElem (blockConcat P Λ β ν E) := by
-  simp only [IsIdempotentElem, ← map_mul, hE.eq]
 
 /-- For the content projection `e(ν)` of the final block, `ι(e(β) ⊗ e(ν))` is the block
 projection `e(β, ν)` of cyclotomic induction. -/
@@ -136,7 +130,7 @@ variable {E : QuiverHeckeAlgebra P m} (hE : IsIdempotentElem E)
 `x ↦ ι(x ⊗ E)`. -/
 def idempotentInductionMap :
     (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner →ₐ[k]
-      (isIdempotentElem_blockConcat P Λ β ν hE).Corner :=
+      (hE.map (blockConcat P Λ β ν)).Corner :=
   (isIdempotentElem_mkAlgHom_contentIdempotent β).cornerAlgHomMul
     (hE.map (((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
       (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).comp (finalBlockMap P Λ β.degree m)))
@@ -183,7 +177,7 @@ abbrev idempotentInductionFunctor :
       (P := P) (n := β.degree) (Λ := Λ) β).Corner ⥤
     ModuleCat.{max u₁ u₂ v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner :=
-  IsIdempotentElem.Induction.functor (isIdempotentElem_blockConcat P Λ β ν hE)
+  IsIdempotentElem.Induction.functor (hE.map (blockConcat P Λ β ν))
     (RingHomClass.toRingHom (idempotentInductionMap P Λ β ν hE))
 
 /-! ### Additivity along split complexes -/
@@ -311,18 +305,8 @@ abbrev serreInductionEquiv (ha : A.cartan i j = -1)
           (P := P) (n := β.degree + 3) (Λ := Λ) (β + ν)).Corner]
       (idempotentInductionFunctor P Λ β ν
         (isIdempotentElem_serreIdempotent (P := P) i j 1)).obj N :=
-  idempotentInductionProdEquiv Λ (a₀ := serreDifferential P i j 0)
-    (b₀ := -((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 0))
-    (a₁ := serreDifferential P i j 1)
-    (b₁ := (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 1)
-    (serreDifferential_zero_mul_serreIdempotent_one i j)
-    (by rw [neg_mul, smul_mul_assoc, serreHomotopy_zero_mul_serreIdempotent_zero])
-    (serreDifferential_one_mul_serreIdempotent_two i j)
-    (by rw [smul_mul_assoc, serreHomotopy_one_mul_serreIdempotent_one])
-    (by simp [serreDifferential_zero_mul_serreHomotopy_zero ha, smul_smul])
-    (by simp [serreHomotopy_one_mul_serreDifferential_one ha, smul_smul])
-    (by simp [serreDifferential_one_mul_serreHomotopy_one ha, smul_smul])
-    (serreDifferential_zero_mul_serreDifferential_one i j)
-    (by simp [serreHomotopy_one_mul_serreHomotopy_zero]) N
+  let h := serreSplitting (P := P) ha
+  idempotentInductionProdEquiv Λ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 N
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
