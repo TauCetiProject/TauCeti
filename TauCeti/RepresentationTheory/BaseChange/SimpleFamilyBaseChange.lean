@@ -91,7 +91,8 @@ noncomputable def ofModuleAsModuleLinearEquiv (M : Type u) [AddCommGroup M] [Mod
 from a module `M`, transported from its restriction-of-scalars carrier. This
 is registered as an instance so that the structure is the canonical one
 wherever an `asModule` carrier of this form occurs. -/
-noncomputable instance (M : Type u) [AddCommGroup M] [Module k[G] M] :
+noncomputable instance instAddCommGroupAsModuleRestrictScalarsMonoidAlgebraOfModuleTauCeti
+    (M : Type u) [AddCommGroup M] [Module k[G] M] :
     AddCommGroup (Representation.ofModule (k := k) (G := G) M).asModule :=
   inferInstanceAs (AddCommGroup (RestrictScalars k k[G] M))
 
@@ -634,8 +635,7 @@ omit [PerfectField k] [Finite G] in
 theorem inclusionAsModule_smul {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
     (p : Submodule k[G] (T : Type u))
     (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y)
-    [Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule] :
+      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y) :
     ∀ (a : k) (n : RestrictScalars k k[G] (p : Type u)),
       inclusionAsModule p (a • n)
         = (algebraMap L L[G] (algebraMap k L a)) • inclusionAsModule p n := by
@@ -962,7 +962,7 @@ theorem isExhaustiveSimpleFamily_baseChangeSimpleFamily_algebraicClosure
 hypotheses, the base-changed family is a basis of the Grothendieck group
 over the algebraic closure, indexed by the same set as the original
 family. -/
-noncomputable def simpleClassBasis_baseChangeSimpleFamily_algebraicClosure
+noncomputable def simpleClassBasisBaseChangeSimpleFamilyAlgebraicClosure
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
     (hexh : IsExhaustiveSimpleFamily S)
     (hEnd : ∀ i, Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1) :
