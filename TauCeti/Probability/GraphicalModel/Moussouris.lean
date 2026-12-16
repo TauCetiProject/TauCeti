@@ -181,11 +181,9 @@ theorem _root_.SimpleGraph.IsVertexSetSeparator.eq_add_two_and_mem_of_cycleGraph
     {S A B : Set (Fin 4)} {a b : Fin 4} (h : (cycleGraph 4).IsVertexSetSeparator S A B)
     (ha : a ∈ A) (hb : b ∈ B) (haS : a ∉ S) (hbS : b ∉ S) :
     b = a + 2 ∧ a + 1 ∈ S ∧ a + 3 ∈ S := by
-  have hs : (cycleGraph 4).IsSeparator a b S := isSeparator_iff_isVertexSetSeparator.2
-    ⟨haS, hbS, h.anti (Set.singleton_subset_iff.2 ha) (Set.singleton_subset_iff.2 hb)⟩
   -- Two distinct vertices that are not adjacent are opposite.
   obtain rfl : b = a + 2 := (by decide : ∀ a b : Fin 4, a ≠ b → ¬(cycleGraph 4).Adj a b →
-    b = a + 2) a b hs.ne hs.not_adj
+    b = a + 2) a b (h.isSeparator ha hb haS hbS).ne (h.isSeparator ha hb haS hbS).not_adj
   obtain ⟨h1, h2, h3, h4⟩ := (by decide : ∀ a : Fin 4, (cycleGraph 4).Adj a (a + 1) ∧
     (cycleGraph 4).Adj (a + 1) (a + 2) ∧ (cycleGraph 4).Adj a (a + 3) ∧
     (cycleGraph 4).Adj (a + 3) (a + 2)) a

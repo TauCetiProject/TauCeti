@@ -195,15 +195,21 @@ theorem IsVertexSetSeparator.union_left_or_union_right (h : G.IsVertexSetSeparat
   · exact hr v hv (.inl hvS)
   · exact hq v hv (.inl hvS)
 
+/-- If `S` separates `A` from `B`, then `S` separates a vertex `a ∈ A` from a vertex `b ∈ B`
+outside `S`. -/
+theorem IsVertexSetSeparator.isSeparator (h : G.IsVertexSetSeparator S A B) (ha : a ∈ A)
+    (hb : b ∈ B) (haS : a ∉ S) (hbS : b ∉ S) : G.IsSeparator a b S :=
+  isSeparator_iff_isVertexSetSeparator.2 ⟨haS, hbS,
+    h.anti (Set.singleton_subset_iff.2 ha) (Set.singleton_subset_iff.2 hb)⟩
+
 /-- If `S` separates `A` from `B`, then a vertex `a ∈ A` and a vertex `b ∈ B` outside `S` are not
-adjacent: `S` separates `a` from `b`, and `SimpleGraph.IsSeparator.not_adj` applies. -/
+adjacent. -/
 theorem IsVertexSetSeparator.not_adj (h : G.IsVertexSetSeparator S A B) (ha : a ∈ A) (hb : b ∈ B)
     (haS : a ∉ S) (hbS : b ∉ S) : ¬G.Adj a b :=
-  (isSeparator_iff_isVertexSetSeparator.2 ⟨haS, hbS,
-    h.anti (Set.singleton_subset_iff.2 ha) (Set.singleton_subset_iff.2 hb)⟩).not_adj
+  (h.isSeparator ha hb haS hbS).not_adj
 
 /-- If `S` separates `A` from `B`, then a common neighbour `c` of a vertex `a ∈ A` and a vertex
-`b ∈ B` outside `S` lies in `S`: the walk `a - c - b` visits `S`. -/
+`b ∈ B` outside `S` lies in `S`. -/
 theorem IsVertexSetSeparator.mem_of_adj_of_adj (h : G.IsVertexSetSeparator S A B) (ha : a ∈ A)
     (hb : b ∈ B) (haS : a ∉ S) (hbS : b ∉ S) (hac : G.Adj a c) (hcb : G.Adj c b) : c ∈ S := by
   obtain ⟨v, hv, hvS⟩ := h.exists_mem_support ha hb (.cons hac (.cons hcb .nil))
