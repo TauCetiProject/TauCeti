@@ -17,8 +17,10 @@ import TauCeti.CategoryTheory.Sites.FreeYoneda
 # Free abelian sheaves on universe-lifted representables
 
 Let `C` be a site whose morphisms live in the universe `v`. Sheafification of presheaves of
-abelian groups of the universe `v` need not exist on a large site, while it does for abelian
-groups of a larger universe `max w v`. Cohomology with coefficients in such universe-lifted
+abelian groups of the universe `v` need not exist on a large site. The constructions here instead
+assume sheafification of presheaves of abelian groups of a universe `max w v`; choosing the
+coefficient universe large enough (for instance, containing the universe of the objects of `C`)
+provides it in the intended applications. Cohomology with coefficients in such universe-lifted
 sheaves is computed as `Ext` out of the sheafified free abelian sheaf on the universe lift of a
 representable presheaf, `ℤ[ULift (yoneda.obj U)]`.
 
@@ -53,9 +55,12 @@ namespace TauCeti
 namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
-  [HasSheafify J AddCommGrpCat.{max w v}]
 
 noncomputable section
+
+section Sections
+
+variable [HasWeakSheafify J AddCommGrpCat.{max w v}]
 
 /-- The sheafification of the free abelian presheaf on the universe lift of `yoneda.obj U`,
 functorial in `U`. Its values are abelian groups of the universe `max w v`.
@@ -131,7 +136,12 @@ lemma uliftFreeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U �
   simpa only [uliftFreeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply]
     using hq
 
-variable {J} [HasExt.{w'} (_root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v})]
+end Sections
+
+section Ext
+
+variable {J} [HasSheafify J AddCommGrpCat.{max w v}]
+  [HasExt.{w'} (_root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v})]
 
 /-- Degree-zero `Ext` out of the free abelian sheaf on the universe-lifted representable presheaf
 of `U` is the group of sections over `U`. -/
@@ -176,6 +186,8 @@ lemma extZeroUliftFreeYonedaSheafEquiv_naturality_right
       g.hom.app (op U) (extZeroUliftFreeYonedaSheafEquiv F U x) := by
   rw [extZeroUliftFreeYonedaSheafEquiv_apply, ext_addEquiv₀_comp_mk₀,
     uliftFreeYonedaSheafSectionsEquiv_naturality_right, extZeroUliftFreeYonedaSheafEquiv_apply]
+
+end Ext
 
 end
 
