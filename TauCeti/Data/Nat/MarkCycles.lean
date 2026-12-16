@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
 import TauCeti.Data.Nat.Bitwise
 
 /-!
