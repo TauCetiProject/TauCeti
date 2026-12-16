@@ -261,19 +261,27 @@ noncomputable abbrev compositumTensorProductAlgebra : Algebra (F ⊗[k] k') F' :
   (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F F')
     (IsScalarTower.toAlgHom k k' F')).toRingHom.toAlgebra
 
+/-- `TauCeti.compositumTensorProductAlgebra` sends `a ⊗ c` to the product of the images of `a`
+and `c` in `F'`. -/
+@[simp]
+theorem algebraMap_compositumTensorProductAlgebra_tmul (a : F) (c : k') :
+    letI := compositumTensorProductAlgebra k F k' F'
+    algebraMap (F ⊗[k] k') F' (a ⊗ₜ c) = algebraMap F F' a * algebraMap k' F' c := by
+  simp [RingHom.algebraMap_toAlgebra]
+
 /-- Left scalar tower for `TauCeti.compositumTensorProductAlgebra`. -/
 theorem isScalarTower_left_compositumTensorProductAlgebra :
     letI := compositumTensorProductAlgebra k F k' F'
     IsScalarTower F (F ⊗[k] k') F' :=
   letI := compositumTensorProductAlgebra k F k' F'
-  .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
+  .of_algebraMap_eq fun _ ↦ by simp [Algebra.TensorProduct.algebraMap_apply]
 
 /-- Right scalar tower for `TauCeti.compositumTensorProductAlgebra`. -/
 theorem isScalarTower_right_compositumTensorProductAlgebra :
     letI := compositumTensorProductAlgebra k F k' F'
     IsScalarTower k' (F ⊗[k] k') F' :=
   letI := compositumTensorProductAlgebra k F k' F'
-  .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
+  .of_algebraMap_eq fun _ ↦ by simp [Algebra.TensorProduct.right_algebraMap_apply]
 
 /-- **A linearly disjoint compositum is the fraction field of the tensor product.** -/
 theorem isFractionRing_tensorProduct_of_linearDisjoint

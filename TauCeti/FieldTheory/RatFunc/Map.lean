@@ -215,6 +215,13 @@ noncomputable abbrev ratFuncMapAlgebra (K L : Type*) [Field K] [Field L] [Algebr
     Algebra (_root_.RatFunc K) (_root_.RatFunc L) :=
   (ratFuncMapRingHom K L).toAlgebra
 
+/-- The algebra map of `TauCeti.ratFuncMapAlgebra` is `TauCeti.ratFuncMapRingHom`. -/
+@[simp]
+theorem algebraMap_ratFuncMapAlgebra (K L : Type*) [Field K] [Field L] [Algebra K L] :
+    letI := ratFuncMapAlgebra K L
+    algebraMap (_root_.RatFunc K) (_root_.RatFunc L) = ratFuncMapRingHom K L :=
+  rfl
+
 /-- The coefficient-map algebra structure `TauCeti.ratFuncMapAlgebra` is compatible with the
 constants: `K → K(X) → L(X)` is `K → L → L(X)`. -/
 theorem isScalarTower_ratFuncMapAlgebra (K L : Type*) [Field K] [Field L] [Algebra K L] :
