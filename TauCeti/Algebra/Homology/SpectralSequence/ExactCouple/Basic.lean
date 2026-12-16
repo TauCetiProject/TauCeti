@@ -516,26 +516,28 @@ lemma isZero_iterate_E (n : ℕ) {y : κ} (hy : IsZero (X.E y)) :
   | zero => exact hy
   | succ n ih => exact (X.iterate n).isZero_derivedE ih
 
+/-- The degree of the differential of the `(r - 1)`-th derived couple, written as in the page `r`
+of `TauCeti.ExactCouple.spectralSequence`. -/
+lemma add_sub_toNat_smul_eq (r : ℤ) (hr : 1 ≤ r) :
+    c + (b - (r - 1).toNat • a) = c + b - (r - 1) • a := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg (by omega)]
+  abel
+
 /-- The spectral sequence of an exact couple, starting at the page `1`: its `r`-th page is `E`
 of the `(r - 1)`-th derived couple, with the differential `d = j ∘ k` of that couple, of degree
 `c + b - (r - 1) • a`. -/
 @[expose]
 def spectralSequence :
     SpectralSequence C (fun r ↦ ComplexShape.up' (c + b - (r - 1) • a)) 1 where
-  page r hr := (X.iterate (r - 1).toNat).eComplex _ (by
-    generalize hn : (r - 1).toNat = n
-    have : (n : ℤ) = r - 1 := by omega
-    rw [← this, natCast_zsmul]
-    abel)
+  page r hr := (X.iterate (r - 1).toNat).eComplex _ (add_sub_toNat_smul_eq r hr)
   iso r r' y hrr' hr := (X.iterate (r - 1).toNat).eComplexHomologyIso _ _ y ≪≫
     eqToIso (X.iterate_E_eq_derivedE (by omega) y).symm
 
 /-- The page `r` of the spectral sequence of an exact couple is the complex
 `TauCeti.ExactCouple.eComplex` of the `(r - 1)`-th derived couple. -/
 lemma spectralSequence_page (r : ℤ) (hr : 1 ≤ r) :
-    X.spectralSequence.page r hr = (X.iterate (r - 1).toNat).eComplex _ (by
-      rw [← natCast_zsmul, Int.toNat_of_nonneg (by omega)]
-      abel) :=
+    X.spectralSequence.page r hr =
+      (X.iterate (r - 1).toNat).eComplex _ (add_sub_toNat_smul_eq r hr) :=
   rfl
 
 @[simp]
@@ -564,9 +566,8 @@ pages given by `TauCeti.ExactCouple.spectralSequence_page`. -/
 lemma spectralSequence_iso_hom (r r' : ℤ) (y : κ) (hrr' : r + 1 = r') (hr : 1 ≤ r) :
     (X.spectralSequence.iso r r' y hrr' hr).hom =
       eqToHom (by rw [X.spectralSequence_page r hr]) ≫
-        ((X.iterate (r - 1).toNat).eComplexHomologyIso (c + b - (r - 1) • a) (by
-          rw [← natCast_zsmul, Int.toNat_of_nonneg (by omega)]
-          abel) y).hom ≫
+        ((X.iterate (r - 1).toNat).eComplexHomologyIso (c + b - (r - 1) • a)
+          (add_sub_toNat_smul_eq r hr) y).hom ≫
         eqToHom ((X.iterate_E_eq_derivedE (n := (r - 1).toNat) (m := (r' - 1).toNat) (by omega)
           y).symm.trans (X.spectralSequence_page_X r' (by omega) y).symm) := by
   dsimp only [spectralSequence, Iso.trans_hom, eqToIso.hom]

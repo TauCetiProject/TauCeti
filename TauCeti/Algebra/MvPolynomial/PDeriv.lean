@@ -206,7 +206,7 @@ theorem vars_pderiv_subset (i : σ) (p : MvPolynomial σ R) : (pderiv i p).vars 
   rw [mem_support_iff, coeff_pderiv] at hm
   refine (mem_vars_iff_mem_support j).2
     ⟨m + Finsupp.single i 1, mem_support_iff.2 (left_ne_zero_of_mul hm), ?_⟩
-  simp only [Finsupp.mem_support_iff, Finsupp.add_apply] at hjm ⊢
+  simp only [Finsupp.mem_support_iff, add_apply] at hjm ⊢
   omega
 
 /-- Partial derivatives vanish outside the finitely many variables of a polynomial, so any family
@@ -310,7 +310,7 @@ theorem degreeOf_pderiv_le (i : σ) (p : MvPolynomial σ R) :
   refine degreeOf_le_iff.2 fun m hm ↦ ?_
   rw [mem_support_iff, coeff_pderiv] at hm
   have h := monomial_le_degreeOf i (mem_support_iff.2 (left_ne_zero_of_mul hm))
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h
+  simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h
   omega
 
 /-- Partial differentiation along `Xⱼ` does not increase the degree in `Xᵢ`. -/

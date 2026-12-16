@@ -129,7 +129,7 @@ spaces. -/
 
 /-- Nonnegative-norm version of `CategoryTheory.Functor.norm_map`. -/
 @[simp] theorem nnNorm_map [F.Faithful] {X Y : C} (f : X ⟶ Y) : ‖F.map f‖₊ = ‖f‖₊ :=
-  Subtype.ext (F.norm_map f)
+  NNReal.eq (F.norm_map f)
 
 /-- The Hom-space action of a faithful `ℂ`-linear dagger functor bundled as a `ℂ`-linear
 isometry. -/

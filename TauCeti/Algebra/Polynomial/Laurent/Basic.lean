@@ -151,7 +151,7 @@ theorem T_sub_T_ne_zero {R : Type*} [Ring R] [Nontrivial R] {m n : ℤ} (h : m �
     (T m - T n : R[T;T⁻¹]) ≠ 0 := by
   intro hzero
   have hc := congrArg (fun p : R[T;T⁻¹] => p.coeff m) hzero
-  simp [AddMonoidAlgebra.coeff_sub, h.symm] at hc
+  simp [AddMonoidAlgebra.coeff_sub, h] at hc
 
 /-- Multiplying by `Tⁿ` and by `T⁻ⁿ` cancel. -/
 theorem T_mul_mul_T_neg {R : Type*} [Semiring R] (n : ℤ) (f : R[T;T⁻¹]) :
@@ -637,7 +637,7 @@ theorem rescale_one : rescale A 1 = AlgHom.id A A[T;T⁻¹] :=
 theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :
     (rescale A c p).coeff n = ((c ^ n : Aˣ) : A) * p.coeff n := by
   induction p using LaurentPolynomial.induction_on' with
-  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hr,
+  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hr,
       mul_add]
   | C_mul_T m a =>
     rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul]
