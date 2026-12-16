@@ -43,6 +43,8 @@ by finitely many basic opens, so that covers can be described and glued chart by
 * `TauCeti.IsLocalRing.preimage_puncturedSpectrum`: for an algebra `A'` over `A` whose closed
   point is the only point over the closed point of `Spec A`, the punctured spectrum of `A'` is the
   preimage of that of `A`.
+* `TauCeti.IsLocalRing.preimage_puncturedSpectrum_of_map_eq`: the special case where the maximal
+  ideal of `A` generates that of `A'`.
 
 ## References
 
@@ -202,6 +204,14 @@ theorem preimage_puncturedSpectrum
   ext x
   exact ((mem_puncturedSpectrum_iff A _).trans (key x).not).trans
     (mem_puncturedSpectrum_iff A' x).symm
+
+/-- If the maximal ideal of `A` generates that of `A'`, the punctured spectrum of `A'` is the
+preimage of the punctured spectrum of `A`. -/
+theorem preimage_puncturedSpectrum_of_map_eq
+    (h : (IsLocalRing.maximalIdeal A).map (algebraMap A A') = IsLocalRing.maximalIdeal A') :
+    Spec.map (CommRingCat.ofHom (algebraMap A A')) ⁻¹ᵁ puncturedSpectrum A =
+      puncturedSpectrum A' :=
+  preimage_puncturedSpectrum (h ▸ (IsLocalRing.maximalIdeal.isMaximal A').isPrime.radical)
 
 end
 

@@ -191,6 +191,26 @@ theorem steinberg_negativeSimpleRootSubgroup (i : Fin d.val.rank)
 /-- The fixed subgroup of the Ree G2 Steinberg endomorphism. -/
 abbrev FixedPoints : Type := ↥(fixedSubgroup d.steinberg)
 
+/-- **The matrix entries of a Steinberg fixed point lie in the field of definition**, the field
+with `q = 3^(2m+1)` elements: the Steinberg endomorphism squares to the `q`-power Frobenius. -/
+theorem coe_apply_mem_fixedField (g : d.FixedPoints) (r c : Fin 7) :
+    (((g : d.AmbientGroup) : Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+      Matrix (Fin 7) (Fin 7) d.val.Closure) r c ∈ d.val.fixedField := by
+  refine (d.mem_fixedSubgroup_frobenius_iff g).mp (mem_fixedSubgroup.mpr ?_) r c
+  rw [← d.steinberg_steinberg, mem_fixedSubgroup.mp g.property, mem_fixedSubgroup.mp g.property]
+
+/-- **The matrix of a Steinberg fixed point is fixed by the twisted special isogeny**: raising
+every entry to its `3^m`-th power, for the parameter `q = 3^(2m+1)`, and applying the signed-minor
+formula of the special isogeny gives the matrix back. -/
+theorem g2SpecialIsogeny_map_coe (g : d.FixedPoints) :
+    Matrix.g2SpecialIsogeny
+        ((((g : d.AmbientGroup) : Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+          Matrix (Fin 7) (Fin 7) d.val.Closure).map
+            (iterateFrobenius d.val.Closure 3 d.toSuzukiReeIndex.halfExponent)) =
+      (((g : d.AmbientGroup) : Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+        Matrix (Fin 7) (Fin 7) d.val.Closure) := by
+  rw [← coe_steinberg, mem_fixedSubgroup.mp g.property]
+
 /-- The Ree G2 candidate: the derived subgroup of the Steinberg fixed points modulo its own
 centre. This definition carries no assertion of finiteness, perfectness, or simplicity. -/
 abbrev Group : Type := FixedPointCandidate d.steinberg

@@ -400,7 +400,7 @@ theorem coeff_relTrace (a : conjInvariants R Q) (c : G) :
     (relTrace R Q P a : MonoidAlgebra R G).coeff c =
       ∑ q : P ⧸ Q.subgroupOf P, (a : MonoidAlgebra R G).coeff ((q.out : G)⁻¹ * c * q.out) := by
   rw [coe_relTrace, coeff_sum]
-  simp only [Finsupp.finsetSum_apply, coeff_conjRepresentation]
+  simp only [sum_apply, coeff_conjRepresentation]
 
 /-- The coefficient of `Tr_Q^P(a)` at an element of `C_G(P)` is `|P : Q|` times that of `a`. -/
 theorem coeff_relTrace_of_mem_centralizer (a : conjInvariants R Q) {c : G}
@@ -758,9 +758,9 @@ theorem coeff_relTrace_single_inf_centralizer [Finite G] (P : Subgroup G) (g : G
     rw [MulAction.mem_orbit_iff, φ.surjective.exists]
     simp only [hsmul, Subtype.exists, exists_prop]
   rw [relTrace_apply_eq_sum_of_bijective _ hbij, coeff_sum]
-  simp only [Finsupp.finsetSum_apply, conjRepresentation_single, hs, coeff_single,
+  simp only [sum_apply, conjRepresentation_single, hs, coeff_single,
     Finsupp.single_apply]
-  rw [Finset.sum_set_coe (f := fun x => if x = h then r else 0), Finset.sum_ite_eq']
+  rw [Finset.sum_set_coe (f := fun x => if h = x then r else 0), Finset.sum_ite_eq]
   simp only [Set.mem_toFinset, horbit]
 
 end OrbitSum

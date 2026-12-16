@@ -101,6 +101,15 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   has a `Cⁿ` coordinate expression solving this coordinate equation
   (`TauCeti.SmoothTwoForm.contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub`).
 
+Continuity of a Hamiltonian vector field in the chart at `x₀` over a parameter set `U` gives
+continuity of the tangent bundle section within `U × M` at `(z₀, x₀)` for every `z₀ ∈ U`
+(`TauCeti.SmoothTwoForm.continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt`).
+Applying this in every chart gives continuity over the whole set
+(`TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt`). For a
+`C¹` map on an open set this gives continuity of its Floer energy density
+(`TauCeti.SmoothTwoForm.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt`). These
+statements allow manifolds with boundary.
+
 Compactness of solutions with values in one chart, of either kind, is
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`, and the mean-value inequality in a chart
 of the atlas is `TauCeti.Geometry.Symplectic.Floer.Compactness.MeanValue`.
@@ -158,7 +167,7 @@ public section
 
 noncomputable section
 
-section
+section Atlas
 
 open Bundle ContinuousLinearMap Set
 open scoped Manifold Topology
@@ -170,6 +179,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I (⊤ : ℕ∞) M]
 
 namespace Floer
+
+section Families
 
 /-- The almost complex structures `J(z, x)` on the tangent spaces of `M`, read in the chart at
 `α`: at `(z, y)`, the structure `J(z, x)` at the point `x = (extChartAt I α).symm y` with chart
@@ -199,16 +210,6 @@ theorem almostComplexInChartAt_apply (z : P) (y v : E) :
   rw [almostComplexInChartAt, inCoordinates, comp_apply, comp_apply,
     LinearMap.coe_toContinuousLinearMap']
 
-/-- For a family `J_p(q)` of structures depending on a parameter `p` and a point `q`, the
-uncurried family read in the chart at `((p, q), y)` is the family `J_p` read in the chart at
-`(q, y)`. -/
-@[simp]
-theorem almostComplexInChartAt_uncurry {Q : Type*}
-    (J : P → Q → (x : M) → AlmostComplexStructure (TangentSpace I x)) (p : P) (q : Q) (y : E) :
-    almostComplexInChartAt I α (Function.uncurry J) ((p, q), y) =
-      almostComplexInChartAt I α (J p) (q, y) :=
-  (rfl)
-
 /-- On the chart target, the structure in the chart squares to `-1`. -/
 theorem almostComplexInChartAt_apply_apply {y : E} (hy : y ∈ (extChartAt I α).target)
     (z : P) (v : E) :
@@ -235,6 +236,16 @@ theorem almostComplexInChartAt_const (J : (x : M) → AlmostComplexStructure (Ta
     (z z' : P) (y : E) :
     almostComplexInChartAt I α (fun (_ : P) ↦ J) (z, y) =
       almostComplexInChartAt I α (fun (_ : P) ↦ J) (z', y) :=
+  (rfl)
+
+/-- For a family `J_p(q)` of structures depending on a parameter `p` and a point `q`, the
+uncurried family read in the chart at `((p, q), y)` is the family `J_p` read in the chart at
+`(q, y)`. -/
+@[simp]
+theorem almostComplexInChartAt_uncurry {Q : Type*}
+    (J : P → Q → (x : M) → AlmostComplexStructure (TangentSpace I x)) (p : P) (q : Q) (y : E) :
+    almostComplexInChartAt I α (Function.uncurry J) ((p, q), y) =
+      almostComplexInChartAt I α (J p) (q, y) :=
   (rfl)
 
 /-- For a family `J_p(q)` of structures depending on a parameter `p`, a single member `J_p` read in
@@ -296,6 +307,10 @@ theorem contDiffOn_almostComplexInChartAt_rescale [NormedAddCommGroup P] [Normed
     simp only [Function.comp_apply, almostComplexInChartAt_uncurry]
     exact almostComplexInChartAt_comp (f := fun v ↦ q.1.2 + q.2 • v) (v, x)
 
+end Families
+
+section Regularity
+
 /-- For a jointly regular family of structures over the domain `ℝ × ℝ`, the structure in the chart
 is the coordinate expression of the family in the product chart at `(p, α)`, whatever `p`. In
 particular it is `Cⁿ` on the chart target for a `Cⁿ` family
@@ -320,8 +335,8 @@ theorem almostComplexInChartAt_eq_inChart {n : ℕ∞}
 in the chart at `α`. For a domain-independent structure (a constant family) it is therefore smooth
 on the chart target (`SmoothAlmostComplexStructure.contDiffOn_inChart`). -/
 @[simp]
-theorem almostComplexInChartAt_almostComplexStructureAt (J : P → SmoothAlmostComplexStructure I M)
-    (α : M) (p : P × E) :
+theorem almostComplexInChartAt_almostComplexStructureAt {P : Type*}
+    (J : P → SmoothAlmostComplexStructure I M) (α : M) (p : P × E) :
     almostComplexInChartAt I α (fun z ↦ (J z).almostComplexStructureAt) p =
       (J p.1).inChart α p.2 := by
   rw [almostComplexInChartAt, SmoothAlmostComplexStructure.inChart_def,
@@ -381,11 +396,19 @@ theorem contDiffOn_almostComplexInChartAt_almostComplexStructureAt {Q : Type*}
       congrArg (TotalSpace.mk' _ p.2)
         ((J p.1).toContinuousLinearMap_almostComplexStructureAt p.2))) α
 
+end Regularity
+
 end Floer
 
 namespace SmoothTwoForm
 
-variable {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M} {z : ℝ × ℝ} {α : M}
+variable {ω : SmoothTwoForm I M}
+
+section HamiltonianVectorField
+
+omit [FiniteDimensional ℝ E]
+
+variable {α : M}
 
 /-- The Hamiltonian vector field of a family of Hamiltonians `K(z)`, read in the chart at `α`: at
 `(z, y)`, the vector `X_{K(z)}(x)` at `x = (extChartAt I α).symm y`, in the tangent coordinates of
@@ -396,7 +419,6 @@ def hamiltonianVectorFieldInChartAt (ω : SmoothTwoForm I M) (α : M) {Q : Type*
   (trivializationAt E (TangentSpace I) α).continuousLinearMapAt ℝ ((extChartAt I α).symm p.2)
     (ω.hamiltonianVectorField (K p.1) ((extChartAt I α).symm p.2))
 
-omit [FiniteDimensional ℝ E] in
 /-- At a chart coordinate `y`, the Hamiltonian vector field in the chart is the tangent coordinate
 of `X_{K(z)}` at `x = (extChartAt I α).symm y`. -/
 theorem hamiltonianVectorFieldInChartAt_apply (ω : SmoothTwoForm I M) (α : M) {Q : Type*}
@@ -406,7 +428,6 @@ theorem hamiltonianVectorFieldInChartAt_apply (ω : SmoothTwoForm I M) (α : M) 
         (ω.hamiltonianVectorField (K z) ((extChartAt I α).symm y)) :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] in
 /-- Reparametrizing a family of Hamiltonians reparametrizes its Hamiltonian vector field read in
 the chart. -/
 theorem hamiltonianVectorFieldInChartAt_comp (ω : SmoothTwoForm I M) (α : M) {P Q : Type*}
@@ -415,29 +436,6 @@ theorem hamiltonianVectorFieldInChartAt_comp (ω : SmoothTwoForm I M) (α : M) {
       ω.hamiltonianVectorFieldInChartAt α K (f p.1, p.2) :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] in
-/-- **The coordinate expression of `ω` on two vectors.** At a coordinate `y` in the target of the
-chart at `α`, the coordinate expression of `ω` on vectors `a` and `b` is `ω_x(a', b')` at the point
-`x = (extChartAt I α).symm y`, for the tangent vectors `a'` and `b'` at `x` with tangent coordinates
-`a` and `b`. -/
-theorem inChartAt_apply_eq_eval₂ (ω : SmoothTwoForm I M) {y : E}
-    (hy : y ∈ (extChartAt I α).target) (a b : E) :
-    RoughForm.inChartAt (ω : RoughForm I M ℝ 2) α y ![a, b] =
-      SmoothBundleForm.eval₂ ω ((extChartAt I α).symm y)
-        ((trivializationAt E (TangentSpace I) α).symmL ℝ ((extChartAt I α).symm y) a)
-        ((trivializationAt E (TangentSpace I) α).symmL ℝ ((extChartAt I α).symm y) b) := by
-  -- The coordinate expression of `ω` feeds it the vectors with the given tangent coordinates.
-  have hS := TangentBundle.symmL_trivializationAt (I := I) (𝕜 := ℝ) (x₀ := α)
-    (by simpa only [extChartAt_source] using (extChartAt I α).map_target hy)
-  rw [(extChartAt I α).right_inv hy] at hS
-  rw [RoughForm.inChartAt_apply, SmoothBundleForm.eval₂_apply, ← hS]
-  congr 1
-  funext i
-  -- Each entry is `extChartAt_coe_symm` unfolded; the trivialization occurs in an instance
-  -- argument of `symmL`, so it cannot be rewritten and `rfl` closes both goals.
-  fin_cases i <;> rfl
-
-omit [FiniteDimensional ℝ E] in
 /-- For a family `K_p(q)` of Hamiltonians depending on a parameter `p` and a point `q`, the
 Hamiltonian vector field of the uncurried family read in the chart at `((p, q), y)` is that of the
 family `K_p` read in the chart at `(q, y)`. -/
@@ -448,7 +446,6 @@ theorem hamiltonianVectorFieldInChartAt_uncurry (ω : SmoothTwoForm I M) (α : M
       ω.hamiltonianVectorFieldInChartAt α (K p) (q, y) :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] in
 /-- For a family `K_p(q)` of Hamiltonians depending on a parameter `p`, the Hamiltonian vector field
 of a single member `K_p` read in the chart is continuous wherever the vector field of the uncurried
 family read in the chart is, at the parameter `p`. -/
@@ -461,7 +458,6 @@ theorem continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry {P Q : Type*}
   (hX.comp ((continuous_const.prodMk continuous_fst).prodMk continuous_snd).continuousOn hS).congr
     fun _ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _).symm
 
-omit [FiniteDimensional ℝ E] in
 /-- For a family `K_p(q)` of Hamiltonians depending on a parameter `p`, the Hamiltonian vector field
 of a single member `K_p` read in the chart is as regular as that of the uncurried family read in
 the chart, at the parameter `p`. -/
@@ -474,7 +470,6 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry {P Q : Type*}
   (hX.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
     fun _ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _).symm
 
-omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field of a family of Hamiltonians reparametrized by a `Cⁿ` map `f` of
 the parameter, read in the chart, is as regular as that of the family read in the chart. -/
 theorem contDiffOn_hamiltonianVectorFieldInChartAt_comp {P Q : Type*} [NormedAddCommGroup P]
@@ -486,7 +481,6 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_comp {P Q : Type*} [NormedAdd
   (hX.comp ((hf.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
     fun p _ ↦ ω.hamiltonianVectorFieldInChartAt_comp α K f p
 
-omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field read in the chart of the constant family `(r, q) ↦ K q` over a
 further parameter `r` is continuous wherever that of `K` is, after forgetting `r`. -/
 theorem continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const {Q R : Type*}
@@ -497,7 +491,6 @@ theorem continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const {Q R : Type*}
   (hX.comp ((continuous_snd.comp continuous_fst).prodMk continuous_snd).continuousOn hT).congr
     fun _ _ ↦ ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _
 
-omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field read in the chart of the constant family `(r, q) ↦ K q` over a
 further parameter `r` is as regular as that of `K`, after forgetting `r`. -/
 theorem contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const {Q R : Type*}
@@ -508,6 +501,67 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const {Q R : Type*}
     ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry fun (_ : R) ↦ K)) T :=
   (hX.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hT).congr
     fun _ _ ↦ ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _
+
+/-- The Hamiltonian vector field of the zero Hamiltonian, read in a chart, vanishes. -/
+@[simp]
+theorem hamiltonianVectorFieldInChartAt_zero (ω : SmoothTwoForm I M) (α : M) {Q : Type*} :
+    ω.hamiltonianVectorFieldInChartAt α (fun (_ : Q) _ ↦ 0) = 0 := by
+  funext ⟨z, y⟩
+  rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorField_const]
+  exact map_zero _
+
+/-- The Hamiltonian vector field of the zero Hamiltonian, read in a chart, is `Cⁿ` on every set. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_zero (ω : SmoothTwoForm I M) (α : M)
+    {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞} {s : Set (Q × E)} :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (fun (_ : Q) _ ↦ 0)) s := by
+  rw [hamiltonianVectorFieldInChartAt_zero]
+  exact contDiffOn_const
+
+/-- The pushforward by any map `e` of the Hamiltonian vector field of the zero Hamiltonian
+vanishes, so it satisfies every bound `‖d e (X_K)‖ ≤ B` with `B = 0`. -/
+theorem norm_mvfderiv_hamiltonianVectorField_zero_le_zero {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (ω : SmoothTwoForm I M) (e : M → F) (x : M) :
+    ‖mvfderiv I e x (ω.hamiltonianVectorField (fun _ ↦ (0 : ℝ)) x)‖ ≤ 0 := by
+  rw [hamiltonianVectorField_const, Pi.zero_apply, map_zero, norm_zero]
+
+/-- The Hamiltonian vector field of the rescaled Hamiltonian `ε K(c + ε w)`, read in a chart, is
+`ε` times that of `K` at `c + ε w`. -/
+theorem hamiltonianVectorFieldInChartAt_rescale (ω : SmoothTwoForm I M) (α : M)
+    (K : ℝ × ℝ → M → ℝ) (c : ℝ × ℝ) (ε : ℝ) (w : ℝ × ℝ) (y : E) :
+    ω.hamiltonianVectorFieldInChartAt α (fun w x ↦ ε * K (c + ε • w) x) (w, y) =
+      ε • ω.hamiltonianVectorFieldInChartAt α K (c + ε • w, y) := by
+  rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_smul]
+  exact congrArg _ (ω.hamiltonianVectorField_const_smul (f := K (c + ε • w)) ε _)
+
+/-- **The rescaled Hamiltonians form one family.** For a family `K_p(z)` of Hamiltonians over
+parameters `p` and domain points `z`, the Hamiltonian vector fields of the rescaled Hamiltonians
+`ε K_p(z + ε v)`, as one family over the parameters `((p, z), ε)` and the points `v`, read in the
+chart are as regular as those of `K_p(z)` read in the chart, at the parameters `(p, z + ε v)`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_rescale {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {n : WithTop ℕ∞} {K : P → ℝ × ℝ → M → ℝ}
+    {S : Set ((((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E)} {T : Set ((P × (ℝ × ℝ)) × E)}
+    (hX : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry K)) T)
+    (hS : MapsTo (fun q : (((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E ↦
+      ((q.1.1.1.1, q.1.1.1.2 + q.1.1.2 • q.1.2), q.2)) S T) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+      (Function.uncurry fun (q : (P × (ℝ × ℝ)) × ℝ) (v : ℝ × ℝ) (x : M) ↦
+        q.2 * K q.1.1 (q.1.2 + q.2 • v) x)) S :=
+  ((contDiff_fst.fst.snd.contDiffOn).smul (hX.comp (by fun_prop) hS)).congr
+    fun ⟨⟨q, v⟩, x⟩ _ ↦ by
+      rw [hamiltonianVectorFieldInChartAt_uncurry, hamiltonianVectorFieldInChartAt_rescale]
+      simp only [Pi.smul_apply', Function.comp_apply, hamiltonianVectorFieldInChartAt_uncurry]
+
+/-- The Hamiltonian vector field of the family `-K(f(w))`, read in a chart, is minus that of `K` at
+`f(w)`. For the reflection `f(s, t) = (s, -t)` this reads the vector fields of the reflected
+Hamiltonian `-H_{-t}` off those of `H_t`. -/
+theorem hamiltonianVectorFieldInChartAt_neg_comp (ω : SmoothTwoForm I M) (α : M) {P Q : Type*}
+    (K : Q → M → ℝ) (f : P → Q) (w : P) (y : E) :
+    ω.hamiltonianVectorFieldInChartAt α (fun w x ↦ -K (f w) x) (w, y) =
+      -ω.hamiltonianVectorFieldInChartAt α K (f w, y) := by
+  rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_neg]
+  exact congrArg _ (ω.hamiltonianVectorField_neg (f := K (f w)) _)
+
+end HamiltonianVectorField
 
 /-- **The Hamiltonian vector field in a chart is smooth.** For a nondegenerate two-form `ω` and a
 family of Hamiltonians `K(z)`, depending on a point `z` of a normed space `Q` such as the domain
@@ -544,70 +598,31 @@ theorem IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_snd (hω : ω
   hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ _ _ ↦ (hK.comp
     ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
 
-omit [FiniteDimensional ℝ E] in
-/-- The Hamiltonian vector field of the zero Hamiltonian, read in a chart, vanishes. -/
-@[simp]
-theorem hamiltonianVectorFieldInChartAt_zero (ω : SmoothTwoForm I M) (α : M) {Q : Type*} :
-    ω.hamiltonianVectorFieldInChartAt α (fun (_ : Q) _ ↦ 0) = 0 := by
-  funext ⟨z, y⟩
-  rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorField_const]
-  exact map_zero _
+section AssociatedBilinForm
+
+variable {α : M}
 
 omit [FiniteDimensional ℝ E] in
-/-- The Hamiltonian vector field of the zero Hamiltonian, read in a chart, is `Cⁿ` on every set. -/
-theorem contDiffOn_hamiltonianVectorFieldInChartAt_zero (ω : SmoothTwoForm I M) (α : M)
-    {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞} {s : Set (Q × E)} :
-    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (fun (_ : Q) _ ↦ 0)) s := by
-  rw [hamiltonianVectorFieldInChartAt_zero]
-  exact contDiffOn_const
-
-omit [FiniteDimensional ℝ E] in
-/-- The pushforward by any map `e` of the Hamiltonian vector field of the zero Hamiltonian
-vanishes, so it satisfies every bound `‖d e (X_K)‖ ≤ B` with `B = 0`. -/
-theorem norm_mvfderiv_hamiltonianVectorField_zero_le_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (ω : SmoothTwoForm I M) (e : M → F) (x : M) :
-    ‖mvfderiv I e x (ω.hamiltonianVectorField (fun _ ↦ (0 : ℝ)) x)‖ ≤ 0 := by
-  rw [hamiltonianVectorField_const, Pi.zero_apply, map_zero, norm_zero]
-
-omit [FiniteDimensional ℝ E] in
-/-- The Hamiltonian vector field of the rescaled Hamiltonian `ε K(c + ε w)`, read in a chart, is
-`ε` times that of `K` at `c + ε w`. -/
-theorem hamiltonianVectorFieldInChartAt_rescale (ω : SmoothTwoForm I M) (α : M)
-    (K : ℝ × ℝ → M → ℝ) (c : ℝ × ℝ) (ε : ℝ) (w : ℝ × ℝ) (y : E) :
-    ω.hamiltonianVectorFieldInChartAt α (fun w x ↦ ε * K (c + ε • w) x) (w, y) =
-      ε • ω.hamiltonianVectorFieldInChartAt α K (c + ε • w, y) := by
-  rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_smul]
-  exact congrArg _ (ω.hamiltonianVectorField_const_smul (f := K (c + ε • w)) ε _)
-
-omit [FiniteDimensional ℝ E] in
-/-- **The rescaled Hamiltonians form one family.** For a family `K_p(z)` of Hamiltonians over
-parameters `p` and domain points `z`, the Hamiltonian vector fields of the rescaled Hamiltonians
-`ε K_p(z + ε v)`, as one family over the parameters `((p, z), ε)` and the points `v`, read in the
-chart are as regular as those of `K_p(z)` read in the chart, at the parameters `(p, z + ε v)`. -/
-theorem contDiffOn_hamiltonianVectorFieldInChartAt_rescale {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] {n : WithTop ℕ∞} {K : P → ℝ × ℝ → M → ℝ}
-    {S : Set ((((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E)} {T : Set ((P × (ℝ × ℝ)) × E)}
-    (hX : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry K)) T)
-    (hS : MapsTo (fun q : (((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E ↦
-      ((q.1.1.1.1, q.1.1.1.2 + q.1.1.2 • q.1.2), q.2)) S T) :
-    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
-      (Function.uncurry fun (q : (P × (ℝ × ℝ)) × ℝ) (v : ℝ × ℝ) (x : M) ↦
-        q.2 * K q.1.1 (q.1.2 + q.2 • v) x)) S :=
-  ((contDiff_fst.fst.snd.contDiffOn).smul (hX.comp (by fun_prop) hS)).congr
-    fun ⟨⟨q, v⟩, x⟩ _ ↦ by
-      rw [hamiltonianVectorFieldInChartAt_uncurry, hamiltonianVectorFieldInChartAt_rescale]
-      simp only [Pi.smul_apply', Function.comp_apply, hamiltonianVectorFieldInChartAt_uncurry]
-
-omit [FiniteDimensional ℝ E] in
-/-- The Hamiltonian vector field of the family `-K(f(w))`, read in a chart, is minus that of `K` at
-`f(w)`. For the reflection `f(s, t) = (s, -t)` this reads the vector fields of the reflected
-Hamiltonian `-H_{-t}` off those of `H_t`. -/
-theorem hamiltonianVectorFieldInChartAt_neg_comp (ω : SmoothTwoForm I M) (α : M) {P Q : Type*}
-    (K : Q → M → ℝ) (f : P → Q) (w : P) (y : E) :
-    ω.hamiltonianVectorFieldInChartAt α (fun w x ↦ -K (f w) x) (w, y) =
-      -ω.hamiltonianVectorFieldInChartAt α K (f w, y) := by
-  rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_neg]
-  exact congrArg _ (ω.hamiltonianVectorField_neg (f := K (f w)) _)
+/-- **The coordinate expression of `ω` on two vectors.** At a coordinate `y` in the target of the
+chart at `α`, the coordinate expression of `ω` on vectors `a` and `b` is `ω_x(a', b')` at the point
+`x = (extChartAt I α).symm y`, for the tangent vectors `a'` and `b'` at `x` with tangent coordinates
+`a` and `b`. -/
+theorem inChartAt_apply_eq_eval₂ (ω : SmoothTwoForm I M) {y : E}
+    (hy : y ∈ (extChartAt I α).target) (a b : E) :
+    RoughForm.inChartAt (ω : RoughForm I M ℝ 2) α y ![a, b] =
+      SmoothBundleForm.eval₂ ω ((extChartAt I α).symm y)
+        ((trivializationAt E (TangentSpace I) α).symmL ℝ ((extChartAt I α).symm y) a)
+        ((trivializationAt E (TangentSpace I) α).symmL ℝ ((extChartAt I α).symm y) b) := by
+  -- The coordinate expression of `ω` feeds it the vectors with the given tangent coordinates.
+  have hS := TangentBundle.symmL_trivializationAt (I := I) (𝕜 := ℝ) (x₀ := α)
+    (by simpa only [extChartAt_source] using (extChartAt I α).map_target hy)
+  rw [(extChartAt I α).right_inv hy] at hS
+  rw [RoughForm.inChartAt_apply, SmoothBundleForm.eval₂_apply, ← hS]
+  congr 1
+  funext i
+  -- Each entry is `extChartAt_coe_symm` unfolded; the trivialization occurs in an instance
+  -- argument of `symmL`, so it cannot be rewritten and `rfl` closes both goals.
+  fin_cases i <;> rfl
 
 /-- The bilinear forms `ω(·, J(z, x) ·)` of the structures `J(z, x)`, read in the chart at `α`: at
 `(z, y)`, the form at the point `x = (extChartAt I α).symm y` with both arguments in the tangent
@@ -679,6 +694,14 @@ theorem continuousOn_associatedBilinFormInChartAt {ω : SmoothTwoForm I M} {P : 
     ((ContinuousAlternatingMap.flatL ℝ E ℝ).continuous.comp_continuousOn
       ((ω.isSmoothForm.continuousOn_inChartAt α).comp continuousOn_snd hS))
 
+end AssociatedBilinForm
+
+section HamiltonianOneForm
+
+omit [FiniteDimensional ℝ E]
+
+variable {α : M}
+
 /-- The Hamiltonian one-form `X_K = ds ⊗ X_{K_s} + dt ⊗ X_{K_t}` of a perturbation
 `K = K_s ds + K_t dt`, read in the chart at `α`: at `(z, y)` it sends a tangent vector `(a, b)` of
 the domain to `a X_{K_s} + b X_{K_t}`, with the Hamiltonian vector fields read in the chart. This is
@@ -690,7 +713,6 @@ def hamiltonianOneFormInChartAt (ω : SmoothTwoForm I M) (α : M) {Q : Type*} (K
   (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorFieldInChartAt α Ks p) +
     (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorFieldInChartAt α Kt p)
 
-omit [FiniteDimensional ℝ E] in
 theorem hamiltonianOneFormInChartAt_apply (ω : SmoothTwoForm I M) (α : M) {Q : Type*}
     (Ks Kt : Q → M → ℝ) (p : Q × E) (v : ℝ × ℝ) :
     ω.hamiltonianOneFormInChartAt α Ks Kt p v =
@@ -698,7 +720,6 @@ theorem hamiltonianOneFormInChartAt_apply (ω : SmoothTwoForm I M) (α : M) {Q :
         v.2 • ω.hamiltonianVectorFieldInChartAt α Kt p :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] in
 @[simp]
 theorem hamiltonianOneFormInChartAt_stdComplexLineReal (ω : SmoothTwoForm I M) (α : M)
     {Q : Type*} (Ks Kt : Q → M → ℝ) (p : Q × E) :
@@ -706,7 +727,6 @@ theorem hamiltonianOneFormInChartAt_stdComplexLineReal (ω : SmoothTwoForm I M) 
       ω.hamiltonianVectorFieldInChartAt α Ks p := by
   simp [hamiltonianOneFormInChartAt_apply]
 
-omit [FiniteDimensional ℝ E] in
 @[simp]
 theorem hamiltonianOneFormInChartAt_stdComplexLineImag (ω : SmoothTwoForm I M) (α : M)
     {Q : Type*} (Ks Kt : Q → M → ℝ) (p : Q × E) :
@@ -714,7 +734,6 @@ theorem hamiltonianOneFormInChartAt_stdComplexLineImag (ω : SmoothTwoForm I M) 
       ω.hamiltonianVectorFieldInChartAt α Kt p := by
   simp [hamiltonianOneFormInChartAt_apply]
 
-omit [FiniteDimensional ℝ E] in
 /-- For families `K_{s,p}`, `K_{t,p}` of Hamiltonians depending on a parameter `p`, the Hamiltonian
 one-form of the uncurried families read in the chart at `((p, q), y)` is that of `K_p` read in the
 chart at `(q, y)`. -/
@@ -725,7 +744,6 @@ theorem hamiltonianOneFormInChartAt_uncurry (ω : SmoothTwoForm I M) (α : M) {P
       ω.hamiltonianOneFormInChartAt α (Ks p) (Kt p) (q, y) :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian one-form in a chart is as regular as the two Hamiltonian vector fields. -/
 theorem contDiffOn_hamiltonianOneFormInChartAt {Q : Type*} [NormedAddCommGroup Q]
     [NormedSpace ℝ Q] {n : WithTop ℕ∞} {Ks Kt : Q → M → ℝ} {W : Set (Q × E)}
@@ -733,6 +751,14 @@ theorem contDiffOn_hamiltonianOneFormInChartAt {Q : Type*} [NormedAddCommGroup Q
     (hXt : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α Kt) W) :
     ContDiffOn ℝ n (ω.hamiltonianOneFormInChartAt α Ks Kt) W :=
   (contDiffOn_const.smulRight hXs).add (contDiffOn_const.smulRight hXt)
+
+end HamiltonianOneForm
+
+variable {Ks Kt : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M}
+
+section FloerEquation
+
+variable {z : ℝ × ℝ} {α : M}
 
 omit [FiniteDimensional ℝ E] in
 /-- **The perturbed derivative in a chart.** In the tangent coordinates of the chart at `α`, the
@@ -760,6 +786,7 @@ of the chart at `α`. Then `u` solves the Floer equation `∂ₛu - X_{K_s} + J 
 equation `∂ₜv - X_{K_t} = J (∂ₛv - X_{K_s})` at `z`, where `J` and the Hamiltonian vector fields
 are read in the chart. -/
 theorem isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (ω : SmoothTwoForm I M) (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z)
     (hz : u z ∈ (extChartAt I α).source) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
@@ -811,56 +838,62 @@ theorem contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub (ω : Smoot
       ((hu.mdifferentiableOn hn).mdifferentiableAt (hU.mem_nhds hz)) (hus hz)).1
       (hfl z hz)
 
-omit [FiniteDimensional ℝ E] in
-/-- **Continuity of a Hamiltonian vector field at a point from its reading in one chart.** On a
-boundaryless manifold, let the Hamiltonian vector field of a family of Hamiltonians `K(z)`, read in
-the chart at `x₀`, be continuous on `U × (extChartAt I x₀).target` for an open set `U` of the
-space `Q` of the points `z`, such as the domain or a space of parameters times the domain. Then
-`(z, x) ↦ X_{K(z)}(x)` is continuous at `(z₀, x₀)` for `z₀ ∈ U`, as a map into the tangent
-bundle. -/
-theorem continuousAt_hamiltonianVectorField_of_continuousOn_inChartAt [I.Boundaryless]
+end FloerEquation
+
+section Continuity
+
+omit [FiniteDimensional ℝ E]
+
+/-- Continuity of the coordinate vector field in the chart at `x₀` gives continuity of the
+tangent bundle section within `U × M` at `(z₀, x₀)`. Only continuity *within* the chart target is
+needed, even when `x₀` lies on the boundary. -/
+theorem continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt
     (ω : SmoothTwoForm I M) {Q : Type*} [TopologicalSpace Q] {K : Q → M → ℝ} {U : Set Q}
-    (hU : IsOpen U) {z₀ : Q} (hz₀ : z₀ ∈ U) {x₀ : M}
+    {z₀ : Q} (hz₀ : z₀ ∈ U) {x₀ : M}
+    (hK : ContinuousOn (ω.hamiltonianVectorFieldInChartAt x₀ K) (U ×ˢ (extChartAt I x₀).target)) :
+    ContinuousWithinAt (fun p : Q × M ↦
+      (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (U ×ˢ univ) (z₀, x₀) := by
+  refine (FiberBundle.continuousWithinAt_totalSpace E _).2 ⟨continuousWithinAt_snd, ?_⟩
+  -- Work over the chart source, a neighbourhood of the base point.
+  have hsrc : U ×ˢ (extChartAt I x₀).source ∈ 𝓝[U ×ˢ univ] (z₀, x₀) :=
+    nhdsWithin_prod self_mem_nhdsWithin (extChartAt_source_mem_nhdsWithin x₀)
+  refine ContinuousWithinAt.mono_of_mem_nhdsWithin ?_ hsrc
+  have hc := (continuousOn_id (s := U)).prodMap (continuousOn_extChartAt (I := I) x₀)
+  refine ((hK.comp hc ((mapsTo_id U).prodMap (extChartAt I x₀).mapsTo)).congr
+    ?_) _ ⟨hz₀, mem_extChartAt_source x₀⟩
+  intro p hp
+  rw [Function.comp_apply, Prod.map_apply, hamiltonianVectorFieldInChartAt_apply,
+    (extChartAt I x₀).left_inv hp.2]
+  exact (Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _
+    (TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source hp.2) _).symm
+
+/-- If the Hamiltonian vector field is continuous in the chart at `x₀` over a neighbourhood
+of `z₀`, then it is continuous at `(z₀, x₀)` as a map into the tangent bundle. -/
+theorem continuousAt_hamiltonianVectorField_of_continuousOn_inChartAt
+    (ω : SmoothTwoForm I M) {Q : Type*} [TopologicalSpace Q] {K : Q → M → ℝ} {U : Set Q}
+    {z₀ : Q} (hU : U ∈ 𝓝 z₀) {x₀ : M}
     (hK : ContinuousOn (ω.hamiltonianVectorFieldInChartAt x₀ K) (U ×ˢ (extChartAt I x₀).target)) :
     ContinuousAt (fun p : Q × M ↦
-      (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (z₀, x₀) := by
-  refine (FiberBundle.continuousAt_totalSpace E _).2 ⟨continuousAt_snd, ?_⟩
-  -- Near `(z₀, x₀)`, the fibre coordinate in the trivialization at `x₀` is the vector field read
-  -- in the chart at `x₀`.
-  have hev : (fun p : Q × M ↦ ω.hamiltonianVectorFieldInChartAt x₀ K
-      (p.1, extChartAt I x₀ p.2)) =ᶠ[𝓝 (z₀, x₀)] fun p ↦
-      (trivializationAt E (TangentSpace I) x₀ ⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩).2 := by
-    filter_upwards [continuousAt_snd.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) x₀)]
-      with p hp
-    rw [hamiltonianVectorFieldInChartAt_apply, (extChartAt I x₀).left_inv hp,
-      Trivialization.continuousLinearMapAt_apply_of_mem]
-    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-  refine ContinuousAt.congr ?_ hev
-  exact (hK.continuousAt ((hU.prod (isOpen_extChartAt_target x₀)).mem_nhds
-    ⟨hz₀, mem_extChartAt_target x₀⟩)).comp
-    (continuousAt_fst.prodMk ((continuousAt_extChartAt (I := I) x₀).comp continuousAt_snd))
+      (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (z₀, x₀) :=
+  (ω.continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt
+    (mem_of_mem_nhds hU) hK).continuousAt (prod_mem_nhds hU Filter.univ_mem)
 
-omit [FiniteDimensional ℝ E] in
-/-- **Continuity of a Hamiltonian vector field from its chart readings.** On a boundaryless
-manifold, let the Hamiltonian vector field of a family of Hamiltonians `K(z)`, read in the chart at
-every point `α`, be continuous on `U × (extChartAt I α).target` for an open set `U` of the domain.
-Then `(z, x) ↦ X_{K(z)}(x)` is continuous on `U × M` as a map into the tangent bundle. -/
-theorem continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt [I.Boundaryless]
-    (ω : SmoothTwoForm I M) {K : ℝ × ℝ → M → ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+/-- If the Hamiltonian vector field in every chart is continuous over a parameter set `U`, then
+the field is continuous on `U × M` as a map into the tangent bundle. -/
+theorem continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt
+    (ω : SmoothTwoForm I M) {Q : Type*} [TopologicalSpace Q] {K : Q → M → ℝ} {U : Set Q}
     (hK : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α K)
       (U ×ˢ (extChartAt I α).target)) :
-    ContinuousOn (fun p : (ℝ × ℝ) × M ↦
+    ContinuousOn (fun p : Q × M ↦
       (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (U ×ˢ univ) := by
   rintro ⟨z₀, x₀⟩ ⟨hz₀, -⟩
-  exact (ω.continuousAt_hamiltonianVectorField_of_continuousOn_inChartAt hU hz₀
-    (hK x₀)).continuousWithinAt
+  exact ω.continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt hz₀ (hK x₀)
 
-omit [FiniteDimensional ℝ E] in
-/-- **Continuity of the Floer energy density from chart readings.** On a boundaryless manifold, if
+/-- **Continuity of the Floer energy density from chart readings.** If
 `u` is `C¹` on an open set `U` of the domain and the Hamiltonian vector fields of `K_s` and `K_t`,
 read in the chart at every point `α`, are continuous on `U × (extChartAt I α).target`, then the
 Floer energy density of `u` is continuous on `U`. -/
-theorem continuousOn_floerEnergyDensity_of_continuousOn_inChartAt [I.Boundaryless]
+theorem continuousOn_floerEnergyDensity_of_continuousOn_inChartAt
     (ω : SmoothTwoForm I M) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
     (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α Ks)
@@ -869,16 +902,18 @@ theorem continuousOn_floerEnergyDensity_of_continuousOn_inChartAt [I.Boundaryles
       (U ×ˢ (extChartAt I α).target)) :
     ContinuousOn (ω.floerEnergyDensity Ks Kt u) U :=
   ω.continuousOn_floerEnergyDensity hU hu
-    (ω.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt hU hXs)
-    (ω.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt hU hXt)
+    (ω.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt hXs)
+    (ω.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt hXt)
+
+end Continuity
 
 end SmoothTwoForm
 
 end TauCeti
 
-end
+end Atlas
 
-section
+section SymplecticChart
 
 open Function
 open scoped Manifold Topology
@@ -960,9 +995,9 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_iff (hω : ω.IsNondegenerate)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
-end
+end SymplecticChart
 
-section
+section CylindricalChart
 
 open Filter Function
 open scoped Manifold Topology
@@ -1007,6 +1042,6 @@ theorem floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (hω : ω.
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
-end
+end CylindricalChart
 
 end

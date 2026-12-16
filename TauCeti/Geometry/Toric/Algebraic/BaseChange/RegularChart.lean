@@ -103,7 +103,7 @@ theorem map_regularChartRingEquiv_rayChartIdeal (ρ : ToricRay σ) :
     refine ite_eq_right_iff.mpr fun hpm ↦ ?_
     exfalso
     have hpos : (0 : ℤ) < (p.1 ρ : ℤ) := by
-      rw [← hpm, coe_regularDualSemigroupEquiv_fst_apply, (hb ρ).eq_primitiveGenerator hi hσ]
+      rw [hpm, coe_regularDualSemigroupEquiv_fst_apply, (hb ρ).eq_primitiveGenerator hi hσ]
       exact hm
     omega
   · rw [boundaryCoordinate_def]

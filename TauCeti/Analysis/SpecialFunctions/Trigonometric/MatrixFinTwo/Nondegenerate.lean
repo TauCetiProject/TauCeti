@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
@@ -259,13 +260,9 @@ theorem countable_setOf_exists_det_one_sub_pow_mul_lmul_exp_eq_zero
     {A : Module.End ℝ ℂ} (hA : LinearMap.det A = 1) :
     {θ : ℝ | ∃ n ≠ 0,
       LinearMap.det (1 - (A * Algebra.lmul ℝ ℂ (exp (θ * I))) ^ n) = 0}.Countable := by
-  have hτ (f : Module.End ℝ ℂ) :
-      LinearMap.toMatrixAlgEquiv basisOneI f = LinearMap.toMatrix basisOneI basisOneI f := by
-    ext i j
-    rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   have hdet (f : Module.End ℝ ℂ) :
       LinearMap.det f = (LinearMap.toMatrixAlgEquiv basisOneI f).det := by
-    rw [hτ, LinearMap.det_toMatrix]
+    rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix, LinearMap.det_toMatrix]
   set M := LinearMap.toMatrixAlgEquiv basisOneI A
   have hM : M.det = 1 := by rw [← hdet, hA]
   -- Multiplication by `exp (θ i)` is the rotation `R(-θ)` in the basis `(1, i)`, and
@@ -275,7 +272,8 @@ theorem countable_setOf_exists_det_one_sub_pow_mul_lmul_exp_eq_zero
         (1 - ((Matrix.SpecialLinearGroup.rotation (-θ) : Matrix _ _ ℝ) * M) ^ n).det := by
     have hR : LinearMap.toMatrixAlgEquiv basisOneI (Algebra.lmul ℝ ℂ (exp (θ * I))) =
         (Matrix.SpecialLinearGroup.rotation (-θ) : Matrix (Fin 2) (Fin 2) ℝ) := by
-      rw [hτ, ← Algebra.leftMulMatrix_apply, Algebra.leftMulMatrix_complex]
+      rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix, ← Algebra.leftMulMatrix_apply,
+        Algebra.leftMulMatrix_complex]
       simp [Matrix.SpecialLinearGroup.coe_rotation, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
     rw [hdet, map_sub, map_one, map_pow, map_mul, hR, Matrix.det_one_sub_mul_pow_comm _ _ hn]
   refine ((Matrix.SpecialLinearGroup.countable_setOf_exists_det_one_sub_pow_rotation_mul_eq_zero

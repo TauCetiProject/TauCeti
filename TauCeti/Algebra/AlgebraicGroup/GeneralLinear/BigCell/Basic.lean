@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.Algebra.MvPolynomial.CommRing
+import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
 # Coordinates of the block big cell
@@ -17,7 +18,9 @@ For a ranking `b` of a finite matrix index type, the block big cell is the princ
 subset of matrix space on which all leading block minors are invertible. Its coordinate
 algebra is the polynomial ring in the matrix entries localized at the product of those
 minors. The largest leading block is the whole matrix, so this open lies in the general
-linear group, including over arbitrary commutative rings.
+linear group, including over arbitrary commutative rings. The product of the minors is a
+non-zero-divisor (`TauCeti.GeneralLinear.blockBigCellDenominator_mem_nonZeroDivisors`), so the
+polynomial ring injects into the coordinate algebra.
 
 `TauCeti.GeneralLinear.blockBigCellPointsEquiv` identifies algebra maps from this coordinate
 algebra with matrices having unit leading block minors. The universal matrix admits a block
@@ -70,6 +73,17 @@ theorem map_blockBigCellDenominator {S : Type*} [CommRing S] (f : R →+* S) :
   congr 1
   ext j k
   simp [Matrix.mvPolynomialX]
+
+/-- The block big-cell denominator is a non-zero-divisor over every commutative ring: it is a
+product of principal minors of the generic matrix. -/
+theorem blockBigCellDenominator_mem_nonZeroDivisors :
+    blockBigCellDenominator R b ∈ nonZeroDivisors (MvPolynomial (n × n) R) := by
+  rw [blockBigCellDenominator_def]
+  refine Submonoid.prod_mem _ fun i _ ↦ ?_
+  have h := Matrix.mvPolynomialMinor_mem_nonZeroDivisors (R := R)
+    (r := (Subtype.val : {j // b j ≤ b i} → n)) (c := (Subtype.val : {j // b j ≤ b i} → n))
+    Subtype.val_injective Subtype.val_injective
+  rwa [Matrix.mvPolynomialMinor_eq_det_submatrix] at h
 
 /-- The coordinate algebra of the block big cell, localized at the product of its leading
 block minors. -/

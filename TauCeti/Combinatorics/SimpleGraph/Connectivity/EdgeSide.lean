@@ -67,23 +67,13 @@ end Walk
 `u` or from `v`. -/
 theorem Reachable.reachable_deleteEdges_or_reachable_deleteEdges (h : G.Reachable u x) :
     (G.deleteEdges {s(u, v)}).Reachable u x ∨ (G.deleteEdges {s(u, v)}).Reachable v x := by
-  obtain ⟨p⟩ := h
-  suffices key : ∀ {y z : V}, G.Walk y z →
-      ((G.deleteEdges {s(u, v)}).Reachable u y ∨ (G.deleteEdges {s(u, v)}).Reachable v y) →
-      (G.deleteEdges {s(u, v)}).Reachable u z ∨ (G.deleteEdges {s(u, v)}).Reachable v z from
-    key p (.inl .rfl)
-  intro y z q
-  induction q with
-  | nil => exact id
-  | @cons a b _ hab _ ih =>
-    refine fun ha ↦ ih ?_
-    by_cases he : s(a, b) = s(u, v)
-    · -- Crossing the deleted edge lands on one of its ends.
-      rcases Sym2.eq_iff.mp he with ⟨-, rfl⟩ | ⟨-, rfl⟩
-      · exact .inr .rfl
-      · exact .inl .rfl
-    · have hab' := (deleteEdges_adj.mpr ⟨hab, Set.notMem_singleton_iff.mpr he⟩).reachable
-      exact ha.imp (·.trans hab') (·.trans hab')
+  -- An edge of `G` at a vertex other than `u` and `v` is not the deleted edge.
+  obtain ⟨w, hw, hxw⟩ := h.symm.exists_mem_reachable_of_adj (W := {u, v})
+    (H := G.deleteEdges {s(u, v)}) (fun y z hyz hy => deleteEdges_adj.2 ⟨hyz, fun he => hy <| by
+      rcases Sym2.eq_iff.1 he with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp⟩) (Set.mem_insert u _)
+  rcases hw with rfl | rfl
+  · exact .inl hxw.symm
+  · exact .inr hxw.symm
 
 /-- **Exchanging a separating edge.** If `u` and `v` are joined in `G` but no longer once the edge
 `f` is deleted, then deleting `f` and adding the edge `uv` does not change which vertices are

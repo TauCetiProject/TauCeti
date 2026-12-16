@@ -294,6 +294,20 @@ theorem beta_betaPoint (g : D.Generator) (j : Fin n) : D.beta (D.betaPoint g j) 
 theorem alpha_betaPoint (g : D.Generator) (j : Fin n) : D.alpha (D.betaPoint g j) = g.1.symm j := by
   simp [betaPoint]
 
+/-- A point lies in a generator, as its point on its own `α`-curve, exactly when it is the
+generator's point on its own `β`-curve. -/
+theorem point_alpha_eq_iff_betaPoint_beta_eq (g : D.Generator) (q : Point) :
+    D.point g (D.alpha q) = q ↔ D.betaPoint g (D.beta q) = q := by
+  constructor
+  · intro h
+    have hb : g.1.symm (D.beta q) = D.alpha q := by
+      rw [Equiv.symm_apply_eq, ← D.beta_coe g, ← point_apply, h]
+    simpa [betaPoint, ← point_apply, hb] using h
+  · intro h
+    have ha : D.alpha q = g.1.symm (D.beta q) := by
+      rw [← h, alpha_betaPoint, beta_betaPoint]
+    simpa [betaPoint, ← point_apply, ha] using h
+
 /-- The `α`-curves of the points of a generator on the `β`-curves are all different and exhaust
 the `α`-curves. -/
 theorem alpha_comp_betaPoint_bijective (g : D.Generator) :

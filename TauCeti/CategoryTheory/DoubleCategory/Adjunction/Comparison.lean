@@ -58,17 +58,17 @@ def extractOrdinaryIso :
     (fun l ↦ by
       apply (ordinaryLeftAdjointDoubleCategory.cellEquiv _ _ l l).injective
       erw [Equiv.trans_apply, Equiv.apply_symm_apply,
-        ImplicitDoubleCategory.Representation.extract_hId,
+        ImplicitDoubleCategory.Representation.extract_hId, Equiv.toFun_as_coe,
         cellEquiv_representation_hId, ordinaryLeftAdjointDoubleCategory.cellEquiv_hId])
     (fun p ↦ by
       apply (ordinaryLeftAdjointDoubleCategory.cellEquiv p p _ _).injective
       erw [Equiv.trans_apply, Equiv.apply_symm_apply,
-        ImplicitDoubleCategory.Representation.extract_vId,
+        ImplicitDoubleCategory.Representation.extract_vId, Equiv.toFun_as_coe,
         cellEquiv_representation_vId, ordinaryLeftAdjointDoubleCategory.cellEquiv_vId])
     (fun α β ↦ by
       apply (ordinaryLeftAdjointDoubleCategory.cellEquiv _ _ _ _).injective
       erw [Equiv.trans_apply, Equiv.apply_symm_apply,
-        ImplicitDoubleCategory.Representation.extract_hComp,
+        ImplicitDoubleCategory.Representation.extract_hComp, Equiv.toFun_as_coe,
         cellEquiv_representation_hComp, ordinaryLeftAdjointDoubleCategory.cellEquiv_hComp]
       erw [Equiv.trans_apply, Equiv.apply_symm_apply,
         Equiv.trans_apply, Equiv.apply_symm_apply]
@@ -76,7 +76,7 @@ def extractOrdinaryIso :
     (fun α β ↦ by
       apply (ordinaryLeftAdjointDoubleCategory.cellEquiv _ _ _ _).injective
       erw [Equiv.trans_apply, Equiv.apply_symm_apply,
-        ImplicitDoubleCategory.Representation.extract_vComp,
+        ImplicitDoubleCategory.Representation.extract_vComp, Equiv.toFun_as_coe,
         cellEquiv_representation_vComp, ordinaryLeftAdjointDoubleCategory.cellEquiv_vComp]
       erw [Equiv.trans_apply, Equiv.apply_symm_apply,
         Equiv.trans_apply, Equiv.apply_symm_apply]

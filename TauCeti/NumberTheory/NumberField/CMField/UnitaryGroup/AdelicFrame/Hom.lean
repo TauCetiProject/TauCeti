@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Kronecker
@@ -44,9 +46,15 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 * `TauCeti.FramedHermitianSpace.coe_inv_frame_fst_hom`,
   `TauCeti.FramedHermitianSpace.coe_inv_frame_snd_hom`: the inverse frame of `Hom(S, T)` is
   `x_T⁻¹ ⊗ x_Sᵀ`.
+* `TauCeti.FramedHermitianSpace.mulVec_inv_frame_hom_mul_kronecker`,
+  `TauCeti.FramedHermitianSpace.mulVec_inv_frame_hom_mul_map_kronecker`: read through this inverse
+  frame, `P ⊗ Qᵀ` acts on adelic `n′ × n` matrices as `X ↦ x_T⁻¹ P X Q x_S`.
 * `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
   `Hom(S · g, T · h)`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
+  `TauCeti.FramedHermitianSpace.onHom_mem_rationalPoints_hom`: for rational points `g ∈ Γ_S`
+  and `h ∈ Γ_T`, the action `x ↦ h x g⁻¹` is a rational point of `Hom(S, T)`.
 * `TauCeti.adelicUnitaryGroup.det_onHom`: the determinant of `x ↦ h x g⁻¹` is
   `(det h)^{|n|} (det g)^{-|n′|}`.
 * `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_fst`,
@@ -94,6 +102,15 @@ private theorem map_gram_mul_map_inv {R : Type*} [CommRing R] (f : E →+* R)
   rw [← Matrix.map_mul, Matrix.mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 S.isUnit_gram),
     Matrix.map_one _ (map_zero f) (map_one f)]
 
+/-- Over any ring receiving `E`, a matrix times the image of the inverse of the Gram matrix of a
+space times the image of the Gram matrix is the matrix: `M J⁻¹ J = M`. -/
+theorem mul_inv_gram_map_mul_gram_map {R : Type*} [CommRing R] (φ : E →+* R)
+    (S : FramedHermitianSpace E s) {a : Type*} (M : Matrix a n R) :
+    M * S.gram⁻¹.map φ * S.gram.map φ = M := by
+  rw [Matrix.mul_assoc, ← Matrix.map_mul,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp S.isUnit_gram),
+    Matrix.map_one _ (map_zero φ) (map_one φ), Matrix.mul_one]
+
 /-- The **space of maps** `Hom(S, T)` from a space `S` of signs `s` on `n` to a space `T` of signs
 `s′` on `n′`: the `n′ × n` matrices, indexed by the pairs `(i, j)`, with Gram matrix
 `J_T ⊗ (J_S⁻¹)ᵀ`, frame `x_T ⊗ (x_S⁻¹)ᵀ` at the infinite and at the finite places, and signs
@@ -123,6 +140,14 @@ variable (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
 /-- The Gram matrix of `Hom(S, T)` is `J_T ⊗ (J_S⁻¹)ᵀ`. -/
 @[simp]
 theorem gram_hom : (S.hom T).gram = T.gram ⊗ₖ S.gram⁻¹ᵀ :=
+  (rfl)
+
+-- Not `@[simp]`: it would rewrite the frame before `coe_frame_fst_hom` and `coe_frame_snd_hom`
+-- can fire.
+/-- The frame of `Hom(S, T)` is `x_T ⊗ (x_S⁻¹)ᵀ` at the infinite and at the finite places. -/
+theorem frame_hom : (S.hom T).frame =
+    (GeneralLinearGroup.kroneckerHom (T.frame.1, GeneralLinearGroup.inverseTranspose S.frame.1),
+      GeneralLinearGroup.kroneckerHom (T.frame.2, GeneralLinearGroup.inverseTranspose S.frame.2)) :=
   (rfl)
 
 /-- The infinite component of the frame of `Hom(S, T)` is `x_{T,∞} ⊗ (x_{S,∞}⁻¹)ᵀ`. -/
@@ -160,6 +185,46 @@ theorem coe_inv_frame_snd_hom :
       ((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ (S.frame.2 : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [hom, ← map_inv, Prod.inv_mk, ← map_inv, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose, inv_inv]
+
+/-- **The Kronecker product in the frame of `Hom(S, T)`**: read through the inverse frame
+`x_T⁻¹ ⊗ x_Sᵀ` of `Hom(S, T)`, the matrix `P ⊗ Qᵀ` acts on adelic matrices as
+`X ↦ x_T⁻¹ P X Q x_S`. -/
+theorem mulVec_inv_frame_hom_mul_kronecker {a b : Type*} [Fintype a] [Fintype b]
+    (P₁ : Matrix n' a (InfiniteAdeleRing E)) (Q₁ : Matrix b n (InfiniteAdeleRing E))
+    (P₂ : Matrix n' a 𝔸ᶠ[E]) (Q₂ : Matrix b n 𝔸ᶠ[E])
+    (X : Matrix a b (InfiniteAdeleRing E) × Matrix a b 𝔸ᶠ[E]) :
+    (((((S.hom T).frame.1⁻¹ : GL (n' × n) _) : Matrix (n' × n) (n' × n) _) * (P₁ ⊗ₖ Q₁ᵀ)) *ᵥ
+        (adelicUncurry E a b X).1,
+      ((((S.hom T).frame.2⁻¹ : GL (n' × n) _) : Matrix (n' × n) (n' × n) _) * (P₂ ⊗ₖ Q₂ᵀ)) *ᵥ
+        (adelicUncurry E a b X).2) =
+      adelicUncurry E n' n
+        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * P₁ * X.1 * (Q₁ * (S.frame.1 : Matrix n n _)),
+          ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * P₂ * X.2 *
+            (Q₂ * (S.frame.2 : Matrix n n _))) := by
+  have h := adelicMulVec_kronecker_adelicUncurry
+    (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * P₁) (Q₁ * (S.frame.1 : Matrix n n _))ᵀ
+    (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * P₂) (Q₂ * (S.frame.2 : Matrix n n _))ᵀ X
+  simp only [Prod.adelicMulVec_apply, transpose_transpose] at h
+  -- `(x_T⁻¹ ⊗ x_Sᵀ) (P ⊗ Qᵀ) = (x_T⁻¹ P) ⊗ (Q x_S)ᵀ`.
+  rw [coe_inv_frame_fst_hom, coe_inv_frame_snd_hom, ← mul_kronecker_mul, ← mul_kronecker_mul,
+    ← transpose_mul, ← transpose_mul, h]
+
+/-- The rational matrix `P ⊗ Qᵀ`, read through the inverse frame `x_T⁻¹ ⊗ x_Sᵀ` of `Hom(S, T)`,
+acts on adelic matrices as `X ↦ x_T⁻¹ P X Q x_S`. -/
+theorem mulVec_inv_frame_hom_mul_map_kronecker {a b : Type*} [Fintype a] [Fintype b]
+    (P : Matrix n' a E) (Q : Matrix b n E)
+    (X : Matrix a b (InfiniteAdeleRing E) × Matrix a b 𝔸ᶠ[E]) :
+    ((((S.hom T).frame.1 : Matrix (n' × n) (n' × n) _)⁻¹ * (P ⊗ₖ Qᵀ).map (algebraMap E _)) *ᵥ
+        (adelicUncurry E a b X).1,
+      (((S.hom T).frame.2 : Matrix (n' × n) (n' × n) _)⁻¹ * (P ⊗ₖ Qᵀ).map (algebraMap E _)) *ᵥ
+        (adelicUncurry E a b X).2) =
+      adelicUncurry E n' n
+        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * P.map (algebraMap E _) * X.1 *
+            (Q.map (algebraMap E _) * (S.frame.1 : Matrix n n _)),
+          ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * P.map (algebraMap E _) * X.2 *
+            (Q.map (algebraMap E _) * (S.frame.2 : Matrix n n _))) := by
+  rw [← coe_units_inv (S.hom T).frame.1, ← coe_units_inv (S.hom T).frame.2, map_kronecker,
+    map_kronecker, transpose_map, transpose_map, mulVec_inv_frame_hom_mul_kronecker]
 
 end FramedHermitianSpace
 
@@ -230,6 +295,31 @@ theorem coe_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
       ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) ⊗ₖ
         (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)ᵀ := by
   rw [coe_onHom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+
+/-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` has archimedean part `1`. -/
+@[simp]
+theorem infinitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') :
+    infinitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) = 1 :=
+  Subtype.ext <| Units.ext <| by simp
+
+/-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the finite point `(1, k₀)`,
+where `k₀` is its finite part. -/
+@[simp]
+theorem ofFinite_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') :
+    ofFinite E (pairSigns s' s)
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k'))) =
+      onHom E s s' (ofFinite E s k, ofFinite E s' k') := by
+  conv_rhs => rw [← ofFinite_finitePart_mul_ofInfinite_infinitePart (onHom E s s' _)]
+  rw [infinitePart_onHom_ofFinite, map_one, mul_one]
+
+/-- `x ↦ h x g⁻¹` for real points `g = (x, 1)`, `h = (y, 1)` has finite part `1`. -/
+@[simp]
+theorem finitePart_onHom_ofInfinite (x : infiniteAdelicUnitaryGroup E s)
+    (y : infiniteAdelicUnitaryGroup E s') :
+    finitePart E (pairSigns s' s) (onHom E s s' (ofInfinite E s x, ofInfinite E s' y)) = 1 :=
+  Subtype.ext <| Units.ext <| by simp
 
 /-- The homomorphism `(g, h) ↦ (x ↦ h x g⁻¹)` from `G(s) × G(s′)` to `G(pairSigns s′ s)` is
 continuous. -/
@@ -313,6 +403,35 @@ theorem smul_onHom_hom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
   rw [frame_smul, MulOpposite.unop_op, adelicUnitaryGroup.coe_onHom]
   simp only [hom, frame_smul, MulOpposite.unop_op, Prod.mk_mul_mk, Prod.fst_mul, Prod.snd_mul,
     ← map_mul]
+
+/-- **Rational points of the space of maps.** If `k ∈ U(J_T ⊗ (J_S⁻¹)ᵀ)` is the Kronecker product
+`γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, its rational embedding is the action
+`x ↦ h x g⁻¹` of the rational embeddings `g` of `γ` and `h` of `γ′`. -/
+theorem rationalEmbedding_hom {k : unitaryGroupOf (S.hom T).gram} {γ : unitaryGroupOf S.gram}
+    {γ' : unitaryGroupOf T.gram}
+    (hk : (k : GL (n' × n) E) =
+      GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ)) :
+    (S.hom T).rationalEmbedding k =
+      adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding γ, T.rationalEmbedding γ') := by
+  -- `GeneralLinearGroup.map_eq_unitsMap` puts the entrywise maps in the `Units.map` form of
+  -- `GeneralLinearGroup.map_inverseTranspose` and `RingHom.map_kroneckerHom`.
+  -- Both sides are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`.
+  refine Subtype.ext (Prod.ext ?_ ?_) <;>
+  simp only [coe_rationalEmbedding, frame_hom, hk, adelicUnitaryGroup.coe_onHom,
+    GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
+    GeneralLinearGroup.map_inverseTranspose, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
+
+/-- The action `x ↦ h x g⁻¹` of rational points `g ∈ Γ_S` and `h ∈ Γ_T` is a rational point of
+`Hom(S, T)`. -/
+theorem onHom_mem_rationalPoints_hom {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
+    (hg : g ∈ S.rationalPoints) (hh : h ∈ T.rationalPoints) :
+    adelicUnitaryGroup.onHom E s s' (g, h) ∈ (S.hom T).rationalPoints := by
+  rw [rationalPoints_def] at hg hh ⊢
+  obtain ⟨γ, rfl⟩ := MonoidHom.mem_range.1 hg
+  obtain ⟨γ', rfl⟩ := MonoidHom.mem_range.1 hh
+  have hSK := S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)
+  exact ⟨unitaryGroupOf.dualPairHom hSK (γ, γ'),
+    rationalEmbedding_hom S T (unitaryGroupOf.coe_dualPairHom hSK (γ, γ'))⟩
 
 end FramedHermitianSpace
 

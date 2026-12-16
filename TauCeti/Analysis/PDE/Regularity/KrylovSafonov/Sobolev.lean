@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.PowerDecay
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.PreciseRepresentative
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Convex.HarnackChain
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Sobolev
 import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Holder
 import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.LocalMaximumPrinciple
@@ -119,7 +120,8 @@ and `δ ‖f‖ₙ / λ`, and the weak Harnack inequality on `B(z, r)` bounds `�
 `r^(n/p) (ū(w) + r ‖f‖ₙ / λ)` for every `w ∈ B(z, r / 4)`. Since `δ^(-n/p) r^(n/p) = (16 √n)^(n/p)`,
 this gives `ū(z) ≤ C₀ (ū(w) + r ‖f‖ₙ / λ)` for `z, w ∈ B(x₀, r)` at distance at most `r / 5`. Two
 points of `B(x₀, r)` are at distance less than `10 (r / 5)`, and a Harnack chain of ten steps along
-the segment joining them gives the estimate with `C = 10 C₀¹⁰`.
+the segment joining them (`Convex.le_pow_mul_add_mul_of_dist_le_mul`) gives the estimate with
+`C = 10 C₀¹⁰`.
 
 ## Main declarations
 
@@ -561,43 +563,6 @@ private theorem le_max_mul_add_of_le_of_le {Cl Cw s n p r lam uc uw L F₁ F₂ 
     _ ≤ max 1 (Cl * (s ^ (n / p) * Cw + 1)) * (uw + r * F / lam) :=
         mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
 
-/-- The Harnack chain on a ball. If `g z ≤ C (g w + K)` for all points `z, w` of `B(x₀, r)` at
-distance at most `r / 5`, with `C ≥ 1` and `K ≥ 0`, then `g x ≤ C ^ N (g y + N K)` for all
-`x, y ∈ B(x₀, r)` at distance at most `N r / 5`: cut the segment from `x` to `y`, which lies in
-the ball, into `N` pieces. -/
-private theorem le_pow_mul_add_mul_of_dist_le_div_five {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {g : E → ℝ} {C K r : ℝ} {x₀ : E} (hC : 1 ≤ C) (hK : 0 ≤ K)
-    (h : ∀ z ∈ ball x₀ r, ∀ w ∈ ball x₀ r, dist z w ≤ r / 5 → g z ≤ C * (g w + K)) (N : ℕ)
-    {x y : E} (hx : x ∈ ball x₀ r) (hy : y ∈ ball x₀ r) (hxy : dist x y ≤ N * (r / 5)) :
-    g x ≤ C ^ N * (g y + N * K) := by
-  induction N generalizing x with
-  | zero =>
-    rw [Nat.cast_zero, zero_mul, dist_le_zero] at hxy
-    simp [hxy]
-  | succ N ih =>
-    -- The first piece ends at `w = x + (y - x) / (N + 1)`, at distance at most `N r / 5` from `y`.
-    have hN : (0 : ℝ) < N + 1 := by positivity
-    set θ : ℝ := ((N : ℝ) + 1)⁻¹
-    have hθ : θ ∈ Icc (0 : ℝ) 1 := ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩
-    have hxy' : dist x y ≤ (N + 1) * (r / 5) := by exact_mod_cast hxy
-    have hw : AffineMap.lineMap x y θ ∈ ball x₀ r := (convex_ball x₀ r).lineMap_mem hx hy hθ
-    have hxw : dist x (AffineMap.lineMap x y θ) ≤ r / 5 := by
-      rw [dist_left_lineMap, Real.norm_of_nonneg hθ.1]
-      exact (inv_mul_le_iff₀ hN).2 hxy'
-    have hwy : dist (AffineMap.lineMap x y θ) y ≤ N * (r / 5) := by
-      rw [dist_lineMap_right, Real.norm_of_nonneg (sub_nonneg.2 hθ.2)]
-      calc (1 - θ) * dist x y ≤ (1 - θ) * ((N + 1) * (r / 5)) :=
-            mul_le_mul_of_nonneg_left hxy' (sub_nonneg.2 hθ.2)
-        _ = N * (r / 5) := by
-            linear_combination (-(r / 5)) * (inv_mul_cancel₀ hN.ne' : θ * (N + 1) = 1)
-    have : 0 ≤ C := zero_le_one.trans hC
-    calc g x ≤ C * (g (AffineMap.lineMap x y θ) + K) := h x hx _ hw hxw
-      _ ≤ C * (C ^ N * (g y + N * K) + K) := by gcongr; exact ih hw hwy
-      _ ≤ C * (C ^ N * (g y + N * K) + C ^ N * K) := by
-          gcongr
-          exact le_mul_of_one_le_left hK (one_le_pow₀ hC)
-      _ = C ^ (N + 1) * (g y + (N + 1 : ℕ) * K) := by push_cast; ring
-
 /-- The weak Harnack inequality, in real form, for `u ∈ W^{2,n}(Ω)` with a representative `ū`
 continuous on `Ω ⊇ closedBall c R` and nonnegative on `closedBall c R`, and with
 `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere in `B(c, R)`. -/
@@ -774,7 +739,7 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
     rw [mem_ball] at hx hy
     push_cast
     linarith
-  have hchain := le_pow_mul_add_mul_of_dist_le_div_five hC₀ (by positivity)
+  have hchain := (convex_ball x₀ r).le_pow_mul_add_mul_of_dist_le_mul hC₀ (by positivity)
     (H u hΩ ha hLam hcont hū hū0 habs hf) 10 hx hy hxy
   have huy : 0 ≤ ū y := hū0 y (ball_subset_ball (by linarith) hy)
   have hC10 : 0 ≤ C₀ ^ 10 := by positivity

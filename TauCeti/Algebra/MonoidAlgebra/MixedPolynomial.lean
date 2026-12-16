@@ -116,8 +116,8 @@ theorem AddMonoidAlgebra.isLocalization_away_mapDomainRingHom_prodNatToInt [Fint
         (Int.ofNat_le.mpr (Finset.le_sup (f := fun b : β ↦ (-y.2 b).toNat) (Finset.mem_univ b)))
       simp only [AddMonoidAlgebra.prodNatToInt_apply, Finsupp.mapRange_apply,
         Finsupp.equivFunOnFinite_symm_apply_apply, Int.ofNat_toNat, Prod.smul_mk, nsmul_zero,
-        Prod.snd_add, Finsupp.coe_add, Finsupp.coe_smul, nsmul_eq_mul, Pi.add_apply, Pi.mul_apply,
-        Pi.natCast_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.univ_sum_single_apply',
+        Prod.snd_add, FunLike.coe_add, FunLike.coe_smul, nsmul_eq_mul, Pi.add_apply, Pi.mul_apply,
+        Pi.natCast_apply, FunLike.coe_sum, Finset.sum_apply, Finsupp.univ_sum_single_apply',
         Nat.cast_one, mul_one, sup_eq_left, ge_iff_le]
       omega
 

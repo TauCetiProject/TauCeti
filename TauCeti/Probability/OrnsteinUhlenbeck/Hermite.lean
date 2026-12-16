@@ -106,7 +106,7 @@ private theorem laplacian_hermiteProd [DecidableEq ι] (α : ι → ℕ) (x : Eu
   rw [hermiteProd_eq_comp, Function.comp_def,
     laplacian_comp_ofLp_apply (fun z : ι → ℝ ↦ ∏ i, aeval (z i) (hermite (α i)))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [fderiv_fderiv_prod_comp_eval_apply_single_single
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_single_self
       (φ := fun j y ↦ aeval y (hermite (α j))) (fun j ↦ (contDiff_aeval _ _).contDiffAt) i,
     ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), update_self]
   congr 1
