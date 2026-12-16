@@ -15,7 +15,7 @@ Forcing with finite partial functions over a disjoint union of coordinate sets i
 the forcings over the pieces: a condition is the same thing as a pair of conditions, one for each
 piece. For Cohen forcing this is the decomposition of `Fn(J ∪ K, 2)`, for disjoint sets `J` and
 `K` of coordinates, as the product `Fn(J, 2) × Fn(K, 2)`: a generic assignment of bits to the
-coordinates in `J ∪ K` is the same as a pair of generic assignments of bits, one to the
+coordinates in `J ∪ K` is the same as a pair of mutually generic assignments of bits, one to the
 coordinates in `J` and one to those in `K`. Taking the coordinates `(J ∪ K) × ℕ`, each index in
 `J ∪ K` carries a whole Cohen real, and the decomposition compares adding the Cohen reals indexed
 by `J ∪ K` at once with adding those indexed by `J` and those indexed by `K`.
@@ -137,47 +137,32 @@ theorem map_comap {t : Set ι} [DecidablePred (· ∈ t)] (ht : Set.range f = t)
       lookup_restrict_of_mem (Set.mem_range_self j)]
   · rw [lookup_map_eq_none_of_notMem_range f _ _ hi, lookup_restrict_of_notMem hi]
 
+/-- Pullback along `f` and transport along `f` form a Galois connection. -/
+theorem gc_comap_map : GaloisConnection (comap (β := β) f) (map f fun _ => id) := by
+  classical
+  exact GaloisConnection.monotone_intro (map_mono f _) (comap_mono f)
+    (fun p => (map_comap f rfl p).symm ▸ le_restrict p _) fun x => (comap_map f x).le
+
 /-- **Pullback is left adjoint to transport.** The pullback of `p` along `f` strengthens `x`
 exactly when `p` strengthens the transport of `x` along `f`. -/
 theorem comap_le_iff_le_map {x : FinitePartialFunction fun j => β (f j)} :
-    p.comap f ≤ x ↔ p ≤ x.map f fun _ => id := by
-  refine ⟨fun h => le_def.2 fun i b hb => ?_, fun h => le_def.2 fun j b hb => ?_⟩
-  · by_cases hi : i ∈ Set.range f
-    · obtain ⟨j, rfl⟩ := hi
-      rw [lookup_map_apply, Option.map_id_apply] at hb
-      simpa only [lookup_comap] using le_def.1 h hb
-    · rw [lookup_map_eq_none_of_notMem_range f _ _ hi] at hb
-      cases hb
-  · rw [lookup_comap]
-    exact le_def.1 h (by rw [lookup_map_apply, hb, Option.map_some, id])
-
-/-- Pullback along `f` and transport along `f` form a Galois connection. -/
-theorem gc_comap_map : GaloisConnection (comap (β := β) f) (map f fun _ => id) :=
-  fun _ _ => comap_le_iff_le_map f
+    p.comap f ≤ x ↔ p ≤ x.map f fun _ => id :=
+  (gc_comap_map f).le_iff_le
 
 /-- **Lifting along the pullback.** The pullbacks along `f` of the strengthenings of `p` are
-exactly the strengthenings of the pullback of `p`. A strengthening `x` of `p.comap f` is the
-pullback of the union of `x` transported along `f` and `p`. -/
+exactly the strengthenings of the pullback of `p`. Transported along `f`, a strengthening `x` of
+`p.comap f` is a strengthening of the restriction of `p` to the range of `f`, and so lifts along
+the restriction (`TauCeti.Forcing.FinitePartialFunction.exists_le_restrict_eq_iff`). -/
 theorem exists_le_comap_eq_iff {x : FinitePartialFunction fun j => β (f j)} :
     (∃ q ≤ p, q.comap f = x) ↔ x ≤ p.comap f := by
-  refine ⟨fun ⟨q, hq, hx⟩ => hx ▸ comap_mono f hq,
-    fun h => ⟨(x.map f fun _ => id).union p, union_le_right_of_agree ?_, ext fun j => ?_⟩⟩
-  · refine agree_iff.2 fun i b b' hb hb' => ?_
-    by_cases hi : i ∈ Set.range f
-    · obtain ⟨j, rfl⟩ := hi
-      rw [lookup_map_apply, Option.map_id_apply] at hb
-      exact Option.some.inj (hb.symm.trans (le_def.1 h (by rwa [lookup_comap])))
-    · rw [lookup_map_eq_none_of_notMem_range f _ _ hi] at hb
-      cases hb
-  · rw [lookup_comap]
-    by_cases hj : f j ∈ (x.map f fun _ => id).keys
-    · rw [lookup_union_of_mem hj, lookup_map_apply, Option.map_id_apply]
-    · have hx : x.lookup j = none := by
-        rwa [lookup_eq_none_iff, ← Finset.mem_map' f, ← keys_map f fun _ => id]
-      rw [lookup_union_of_notMem hj, hx]
-      cases hp : p.lookup (f j) with
-      | none => rfl
-      | some b => simpa only [hx, reduceCtorEq] using le_def.1 h (i := j) (by rwa [lookup_comap])
+  classical
+  refine ⟨fun ⟨q, hq, hx⟩ => hx ▸ comap_mono f hq, fun h => ?_⟩
+  obtain ⟨q, hq, hx⟩ := exists_le_restrict_eq_iff.2
+    ⟨by rw [keys_map]; exact Finset.coe_map_subset_range f x.keys,
+      map_comap f rfl p ▸ map_mono f _ h⟩
+  refine ⟨q, hq, ?_⟩
+  rw [← map_comap f rfl q] at hx
+  simpa only [comap_map] using congrArg (comap f) hx
 
 /-- **The forcing order splits along a cover of the coordinates.** If the ranges of `f` and `g`
 cover the coordinates, a condition strengthens another exactly when its pullbacks along `f` and

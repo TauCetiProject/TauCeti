@@ -364,6 +364,7 @@ theorem lookup_union_of_notMem (h : i ∉ p.keys) : (p.union q).lookup i = q.loo
   exact Finmap.lookup_union_right h
 
 /-- At a coordinate the right condition leaves undecided, the union takes the left value. -/
+@[simp, grind =]
 theorem lookup_union_of_notMem_right (h : i ∉ q.keys) : (p.union q).lookup i = p.lookup i := by
   rw [keys, Finmap.mem_keys] at h
   rw [lookup, toFinmap_union]
