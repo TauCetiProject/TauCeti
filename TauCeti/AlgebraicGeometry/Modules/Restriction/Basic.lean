@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
+public import TauCeti.AlgebraicGeometry.Modules.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Unit
+import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
-import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Restriction of module sheaves preserves limits, injectives, and free modules
@@ -171,6 +173,26 @@ lemma restrictFunctor_map_app_restrictAppTopIso_hom {X : Scheme.{u}} {M N : X.Mo
   rw [restrictAppTopIso_hom, restrictAppTopIso_hom,
     restrictFunctor_map_app_restrictAppIso_hom_assoc, Category.assoc]
   exact congrArg _ (φ.mapPresheaf.naturality _).symm
+
+/-- Restriction of a map out of the structure sheaf corresponds to restriction of its
+section under the canonical identifications over an open subscheme. -/
+theorem restrictAppTopIso_hom_unitHomEquivTop {X : Scheme.{u}} {N : X.Modules}
+    (f : unit X ⟶ N) (U : X.Opens) :
+    (N.restrictAppTopIso U).hom ((N.restrict U.ι).unitHomEquivTop
+      ((restrictUnitIso U.ι).inv ≫ (restrictFunctor U.ι).map f)) =
+      N.presheaf.map U.leTop.op (N.unitHomEquivTop f) := by
+  have h := SheafOfModules.pushforwardSections_unitHomEquiv (F := U.ι.opensFunctor)
+    (restrictRingCatSheafHom U.ι) f
+  -- The unit equivalences use SheafOfModules, while f lives in X.Modules.
+  erw [unitHomEquivTop_eq_sectionsEquivTop, unitHomEquivTop_eq_sectionsEquivTop]
+  -- Restriction is pushforward along the image functor, with unit map (restrictUnitIso U.ι).inv.
+  refine (congrArg (fun s ↦ (N.restrictAppTopIso U).hom
+    ((N.restrict U.ι).sectionsEquivTop s)) h.symm).trans ?_
+  erw [restrictAppTopIso_hom, ConcreteCategory.comp_apply, sectionsEquivTop_apply,
+    sectionsEquivTop_apply]
+  exact (PresheafOfModules.sections_property (N.unitHomEquiv f)
+    (eqToHom U.ι_image_top.symm).op).trans
+    (PresheafOfModules.sections_property (N.unitHomEquiv f) U.leTop.op).symm
 
 /-- Restricting along `e.inv` and then along `e.hom` is naturally isomorphic to the identity
 of `X.Modules`. -/

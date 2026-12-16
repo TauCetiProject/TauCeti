@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
-import Mathlib.Algebra.Homology.DerivedCategory.Fractions
+import TauCeti.Algebra.Homology.DerivedCategory.Fractions
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 
 /-!
@@ -217,19 +217,7 @@ theorem exists_restrict_homotopy_of_Q_map_eq (hb : bounded X.Modules P)
     ∃ (V : Scheme.{u}) (j : V ⟶ X) (_ : IsOpenImmersion j), x ∈ j.opensRange ∧
       Nonempty (Homotopy (((restrictFunctor j).mapHomologicalComplex (.up ℤ)).map f)
         (((restrictFunctor j).mapHomologicalComplex (.up ℤ)).map g)) := by
-  let L := HomotopyCategory.quotient X.Modules (.up ℤ)
-  have he : Qh.map (L.map f) = Qh.map (L.map g) := by
-    rw [← cancel_mono ((quotientCompQhIso X.Modules).hom.app M),
-      quotientCompQhIso_hom_naturality, quotientCompQhIso_hom_naturality, h]
-  obtain ⟨A, s, hs, hfg⟩ := (MorphismProperty.map_eq_iff_precomp Qh
-    (HomotopyCategory.quasiIso X.Modules (.up ℤ)) _ _).mp he
-  obtain ⟨K, rfl⟩ := HomotopyCategory.quotient_obj_surjective A
-  obtain ⟨s, rfl⟩ := L.map_surjective s
-  have : QuasiIso s := by
-    rwa [← mem_quasiIso_iff, ← HomotopyCategory.quotient_map_mem_quasiIso_iff]
-  have H : Homotopy (s ≫ f) (s ≫ g) := HomotopyCategory.homotopyOfEq _ _ (by
-    rw [Functor.map_comp, Functor.map_comp]
-    exact hfg)
+  obtain ⟨K, s, hs, ⟨H⟩⟩ := exists_quasiIso_homotopy_of_Q_map_eq f g h
   obtain ⟨V, j, hj, hx, t, ⟨Ht⟩⟩ := exists_restrict_homotopy_section hb hP s x
   let R := (restrictFunctor j).mapHomologicalComplex (.up ℤ)
   have H' (a : P ⟶ M) : Homotopy (t ≫ R.map (s ≫ a)) (R.map a) :=

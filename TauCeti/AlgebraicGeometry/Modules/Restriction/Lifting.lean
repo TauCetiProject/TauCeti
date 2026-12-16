@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
-public import TauCeti.AlgebraicGeometry.Modules.Unit
-public import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -31,35 +29,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 universe u
 
 variable {X : Scheme.{u}}
-
-/-- Restriction of a map out of the structure sheaf corresponds to restriction of its
-section under the canonical identifications over an open subscheme. -/
-theorem restrictAppTopIso_hom_unitHomEquivTop {N : X.Modules} (f : unit X ⟶ N) (U : X.Opens) :
-    (N.restrictAppTopIso U).hom ((N.restrict U.ι).unitHomEquivTop
-      ((restrictUnitIso U.ι).inv ≫ (restrictFunctor U.ι).map f)) =
-      N.presheaf.map U.leTop.op (N.unitHomEquivTop f) := by
-  -- On the image open, restrictAppIso is the identity and the unit comparison
-  -- acts by the ring isomorphism U.ι.appIso.
-  have h1 : (restrictUnitIso U.ι).inv.app ⊤ (1 : Γ(U.toScheme, ⊤)) =
-      (1 : Γ(X, U.ι ''ᵁ ⊤)) := by
-    have h : (restrictUnitIso U.ι).hom.app ⊤ (1 : Γ(X, U.ι ''ᵁ ⊤)) =
-        (1 : Γ(U.toScheme, ⊤)) := map_one (U.ι.appIso ⊤).hom.hom
-    rw [← h]
-    exact congrArg (fun φ ↦ φ.val.app (op ⊤) (1 : Γ(X, U.ι ''ᵁ ⊤))) (restrictUnitIso U.ι).hom_inv_id
-  -- The unit equivalence lives in SheafOfModules, while restriction lives in X.Modules.
-  erw [unitHomEquivTop_comp, ← ConcreteCategory.comp_apply,
-    restrictFunctor_map_app_restrictAppTopIso_hom, ConcreteCategory.comp_apply,
-    restrictAppTopIso_hom, ConcreteCategory.comp_apply]
-  have h2 : ((unit X).restrictAppIso U.ι ⊤).hom
-      (((unit X).restrict U.ι).unitHomEquivTop (restrictUnitIso U.ι).inv) =
-      (1 : Γ(X, U.ι ''ᵁ ⊤)) := by
-    erw [unitHomEquivTop_apply]
-    exact h1
-  erw [h2, presheaf_unit_map_apply, map_one]
-  have h := f.naturality_apply U.leTop (1 : Γ(X, ⊤))
-  rw [presheaf_unit_map_apply, map_one] at h
-  erw [unitHomEquivTop_apply]
-  exact h
 
 /-- A finite family of maps from the structure sheaf into the kernel of the second arrow
 of an exact sequence lifts through the first arrow on a common neighbourhood. -/
