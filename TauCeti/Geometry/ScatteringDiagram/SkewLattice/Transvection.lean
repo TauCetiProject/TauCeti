@@ -73,8 +73,9 @@ def transvection : d.Equiv d where
 /-- Evaluation of a transvection: `x ↦ x + {x, c v} v`. -/
 theorem transvection_apply (x : N) :
     d.transvection v c hc x = x + d.integralFlip ⟨c • (v : N), d.unfrozen.smul_mem c v.property,
-      hc⟩ x • (v : N) :=
-  (rfl)
+      hc⟩ x • (v : N) := by
+  rw [← Equiv.toLinearEquiv_apply]
+  exact LinearEquiv.transvection.apply (integralFlip_smulUnfrozenInf_apply_self d v c hc) x
 
 /-- Evaluation of a transvection through the skew form: `x ↦ x + a v` for any integer `a` equal
 to `c {x, v}`. -/
