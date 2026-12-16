@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 
 /-!
 # Tensor products of internal decompositions
@@ -48,9 +49,7 @@ theorem tensorProduct (hA : DirectSum.IsInternal A) (hB : DirectSum.IsInternal B
   let _ := hB.chooseDecomposition
   -- The summand inclusions are split by the decompositions, so their tensor product is injective.
   have hinj (i : ι) (j : κ) : Function.Injective (mapIncl (A i) (B j)) :=
-    LinearMap.injective_of_comp_eq_id _
-      (TensorProduct.map (component K ι (fun i ↦ A i) i ∘ₗ decomposeLinearEquiv A)
-        (component K κ (fun j ↦ B j) j ∘ₗ decomposeLinearEquiv B)) (by ext; simp)
+    TauCeti.DirectSum.mapIncl_injective A B i j
   let C := fun p : ι × κ ↦ Submodule.map₂ (TensorProduct.mk K M N) (A p.1) (B p.2)
   let e (p : ι × κ) : A p.1 ⊗[K] B p.2 ≃ₗ[K] C p :=
     (LinearEquiv.ofInjective _ (hinj p.1 p.2)).trans

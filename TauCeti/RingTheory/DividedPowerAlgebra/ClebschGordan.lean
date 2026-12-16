@@ -43,6 +43,8 @@ so currying the map in its second argument gives
   coproduct multiplied by the divided powers of the antisymmetric tensor.
 * `TauCeti.DividedPowerAlgebra.mapIncl_clebschGordan_dp_tmul_dp`: its value on
   `dp R (a + b) z ⊗ dp R j (x ∧ y)`.
+* `homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_toTensorProductTwo_comp_map`:
+  naturality of the divided powers of the antisymmetric tensor.
 * `TauCeti.DividedPowerAlgebra.clebschGordan_comp_map`: equivariance under linear maps of `M`.
 * `TauCeti.TensorPower.symmetricTensorsClebschGordan R M a b j`: the same map on invariant tensors
   `TSym = TensorPower.symmetricTensors` of a projective module, through Roby's comparison.
@@ -117,6 +119,21 @@ theorem mapIncl_clebschGordan_dp_tmul_dp (a b j : ℕ) (z x y : M) :
     Algebra.TensorProduct.tmul_mul_tmul, mul_smul_comm, smul_mul_assoc, smul_smul,
     mul_assoc, Nat.mul_comm p.2.factorial]
 
+/-- The divided powers of the antisymmetric tensor are natural: the map
+`Γ^j_R(⋀²M) → Γ^j_R(M) ⊗[R] Γ^j_R(M)` through which `clebschGordan` acts on its second argument
+commutes with the maps induced by a linear map `f : M → N`, acting on `⋀²M` through `⋀²f`. -/
+theorem homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_toTensorProductTwo_comp_map
+    (j : ℕ) (f : M →ₗ[R] N) :
+    homogeneousToTensorProduct R N N j ∘ₗ
+        mapHomogeneousSubmodule exteriorPower.toTensorProductTwo j ∘ₗ
+          mapHomogeneousSubmodule (exteriorPower.map 2 f) j =
+      TensorProduct.map (mapHomogeneousSubmodule f j) (mapHomogeneousSubmodule f j) ∘ₗ
+        homogeneousToTensorProduct R M M j ∘ₗ
+          mapHomogeneousSubmodule exteriorPower.toTensorProductTwo j := by
+  rw [mapHomogeneousSubmodule_comp, exteriorPower.toTensorProductTwo_comp_map,
+    ← mapHomogeneousSubmodule_comp, ← LinearMap.comp_assoc,
+    homogeneousToTensorProduct_comp_mapHomogeneousSubmodule, LinearMap.comp_assoc]
+
 /-- The Clebsch–Gordan map is equivariant: it commutes with the maps induced by a linear map
 `f : M → N`, acting on `⋀²M` through `⋀²f`. -/
 theorem clebschGordan_comp_map (a b j : ℕ) (f : M →ₗ[R] N) :
@@ -126,16 +143,9 @@ theorem clebschGordan_comp_map (a b j : ℕ) (f : M →ₗ[R] N) :
         clebschGordan R M a b j := by
   refine TensorProduct.ext' fun t s ↦ ?_
   have hΔ := LinearMap.congr_fun (homogeneousCoproduct_comp_mapHomogeneousSubmodule a b f) t
-  have hθ : homogeneousToTensorProduct R N N j (mapHomogeneousSubmodule
-        exteriorPower.toTensorProductTwo j (mapHomogeneousSubmodule (exteriorPower.map 2 f) j s)) =
-      TensorProduct.map (mapHomogeneousSubmodule f j) (mapHomogeneousSubmodule f j)
-        (homogeneousToTensorProduct R M M j
-          (mapHomogeneousSubmodule exteriorPower.toTensorProductTwo j s)) := by
-    rw [← LinearMap.comp_apply (mapHomogeneousSubmodule _ j), mapHomogeneousSubmodule_comp,
-      exteriorPower.toTensorProductTwo_comp_map, ← mapHomogeneousSubmodule_comp,
-      LinearMap.comp_apply, ← LinearMap.comp_apply (homogeneousToTensorProduct R N N j),
-      homogeneousToTensorProduct_comp_mapHomogeneousSubmodule, LinearMap.comp_apply]
-  simp only [LinearMap.comp_apply] at hΔ
+  have hθ := LinearMap.congr_fun
+    (homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_toTensorProductTwo_comp_map j f) s
+  simp only [LinearMap.comp_apply] at hΔ hθ
   simp only [clebschGordan, LinearMap.comp_apply, TensorProduct.map_tmul, hΔ, hθ,
     LinearEquiv.coe_toLinearMap]
   -- Both sides are now bilinear in the coproduct and the antisymmetric power.
@@ -182,10 +192,9 @@ theorem symmetricTensorsClebschGordan_symmetricTensorMap_tmul (a b j : ℕ)
         (symmetricTensorMap R M (a + b) t ⊗ₜ symmetricTensorMap R (⋀[R]^2 M) j s) =
       TensorProduct.map (symmetricTensorMap R M (a + j)) (symmetricTensorMap R M (b + j))
         (clebschGordan R M a b j (t ⊗ₜ s)) := by
-  rw [symmetricTensorsClebschGordan, LinearEquiv.arrowCongr_apply, ← symmetricTensorEquiv_apply,
-    ← symmetricTensorEquiv_apply, ← TensorProduct.congr_tmul, LinearEquiv.symm_apply_apply,
-    ← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr,
-    toLinearMap_symmetricTensorEquiv, toLinearMap_symmetricTensorEquiv]
+  simp only [symmetricTensorsClebschGordan, LinearEquiv.arrowCongr_apply,
+    ← toLinearMap_symmetricTensorEquiv, ← TensorProduct.toLinearMap_congr,
+    LinearEquiv.coe_toLinearMap, ← TensorProduct.congr_tmul, LinearEquiv.symm_apply_apply]
 
 /-- Roby's comparison intertwines the Clebsch–Gordan maps as linear maps. -/
 theorem symmetricTensorsClebschGordan_comp_map_symmetricTensorMap (a b j : ℕ) :
