@@ -13,6 +13,7 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -414,18 +415,11 @@ theorem isPaleyWalshFiltration_iff {F : Filtration ℤ m} :
           A =ᵐ[μ] s := by
   constructor
   · intro hF
-    refine ⟨hF.measurable, hF.iIndepFun, hF.measure_preimage_singleton, fun j s ↦ ⟨?_, ?_⟩⟩ <;>
-      rintro ⟨A, hA, hAs⟩
-    · obtain ⟨t, ht, hAt⟩ := hF.exists_ae_eq_comap j A hA
-      exact ⟨t, ht, hAt.symm.trans hAs⟩
-    · obtain ⟨t, ht, hAt⟩ := hF.exists_ae_eq_of_comap j A hA
-      exact ⟨t, ht, hAt.symm.trans hAs⟩
+    exact ⟨hF.measurable, hF.iIndepFun, hF.measure_preimage_singleton, fun j ↦
+      forall_exists_eventuallyEq_iff.1 ⟨hF.exists_ae_eq_comap j, hF.exists_ae_eq_of_comap j⟩⟩
   · rintro ⟨hr, hind, hfair, h⟩
-    refine ⟨hr, hind, hfair, fun j s hs ↦ ?_, fun j s hs ↦ ?_⟩
-    · obtain ⟨t, ht, hts⟩ := (h j s).1 ⟨s, hs, .rfl⟩
-      exact ⟨t, ht, hts.symm⟩
-    · obtain ⟨t, ht, hts⟩ := (h j s).2 ⟨s, hs, .rfl⟩
-      exact ⟨t, ht, hts.symm⟩
+    exact ⟨hr, hind, hfair, fun j ↦ (forall_exists_eventuallyEq_iff.2 (h j)).1,
+      fun j ↦ (forall_exists_eventuallyEq_iff.2 (h j)).2⟩
 
 namespace IsPaleyWalshFiltration
 

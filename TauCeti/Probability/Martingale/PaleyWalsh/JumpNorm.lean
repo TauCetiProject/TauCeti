@@ -19,9 +19,10 @@ fair bit at each positive time until its last split, and then stays flat. Its le
 agree with the bit-prefix sigma-algebras only up to null sets. Such a filtration can live on
 a finite probability space, which cannot carry an infinite independent fair-bit sequence.
 
-Every martingale on it has predictable jump norms through its horizon: on a splitting step
-the two children carry opposite differences, and on a flat step the difference is already
-measurable at the earlier level. This supplies the predictable majorant for maximal
+Every martingale on it has jump norms that are almost everywhere strongly measurable at the
+preceding level through its horizon: on a splitting step the two children carry opposite
+differences, and on a flat step the difference already has a measurable version at the
+earlier level. This supplies the predictable majorant for maximal
 transform estimates on finite binary tests. Paley–Walsh filtrations are finite binary
 filtrations through every horizon (`TauCeti.IsPaleyWalshFiltration.binaryFiltrationThrough`),
 so the result covers them too.
@@ -45,8 +46,9 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- A difference determined by a finite bit prefix, with conditional mean zero before
-the last independent fair bit is revealed, has a norm measurable before that revelation.
-The measurability and mean-zero conditions may hold only almost everywhere. -/
+the last independent fair bit is revealed, has a norm that is almost everywhere strongly
+measurable before that revelation. The measurability and mean-zero conditions may hold only
+almost everywhere. -/
 theorem aestronglyMeasurable_norm_of_condExp_eq_zero_fair_bit
     {r : ℕ → Ω → Bool} (n : ℕ)
     (hr : Measurable (bitPrefix r n)) (hn : Measurable (r n))
@@ -59,12 +61,10 @@ theorem aestronglyMeasurable_norm_of_condExp_eq_zero_fair_bit
       (fun ω ↦ ‖d ω‖) μ := by
   -- The fair bit `r n` splits the space into two halves.
   have : IsProbabilityMeasure μ := by
-    have huniv : (univ : Set Ω) = r n ⁻¹' {true} ∪ r n ⁻¹' {false} := by
-      ext ω
-      cases r n ω <;> simp
     refine ⟨?_⟩
-    rw [huniv, measure_union (Disjoint.preimage _ (by simp)) (hn (measurableSet_singleton _)),
-      hfair, hfair, ENNReal.inv_two_add_inv_two]
+    rw [← preimage_univ (f := r n), ← Finset.coe_univ,
+      ← sum_measure_preimage_singleton _ fun e _ ↦ hn (measurableSet_singleton e),
+      Fintype.sum_bool, hfair, hfair, ENNReal.inv_two_add_inv_two]
   obtain ⟨φ, -, hφ⟩ := hd.stronglyMeasurable_mk.exists_eq_measurable_comp
   have hdφ : d =ᵐ[μ] φ ∘ bitPrefix r (n + 1) := hd.ae_eq_mk.trans (.of_forall fun ω ↦ congrFun hφ ω)
   have hmean := condExp_comap_bitPrefix_succ_ae_eq n hr hn hind hfair φ
@@ -87,8 +87,9 @@ namespace BinaryFiltrationThrough
 
 variable {F : Filtration ℤ m} {b : ℤ}
 
-/-- Every jump through the horizon of a finite binary filtration has a predictable norm,
-including after its last split and at nonpositive times. The underlying probability space
+/-- Every jump through the horizon of a finite binary filtration has a norm that is almost
+everywhere strongly measurable at the preceding level, including after its last split and at
+nonpositive times. The underlying probability space
 may be finite, and the level sigma-algebras need only agree with the bit prefixes up to
 null sets. -/
 theorem aestronglyMeasurable_norm_sub

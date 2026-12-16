@@ -10,7 +10,9 @@ public import TauCeti.MeasureTheory.Measure.DyadicLevel
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Martingale.Transform.Basic
 public import TauCeti.Probability.Martingale.Difference.Finite
+import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.HasLaw
 
 /-!
 # Finite fair-bit filtrations
@@ -26,7 +28,7 @@ transforms can be used. Conditional averaging uses
 finitely many independent fair bits, one per positive time, and then stays flat, with
 levels agreeing with the bit-prefix sigma-algebras up to null sets. Equivalently
 (`TauCeti.binaryFiltrationThrough_iff`), at most `b.toNat` bits have uniform joint law and,
-up to null sets, generate each level from the bits revealed before it. Paley–Walsh
+up to null sets, generate each level `j` from the bits with index less than `j`. Paley–Walsh
 filtrations and stopped binary filtrations are examples, and the notion passes to earlier
 horizons.
 
@@ -200,7 +202,7 @@ with finitely many bits of uniform joint law. -/
         (bitPrefix r (min j.toNat N)) inferInstance] s →
         ∃ A, MeasurableSet[F j] A ∧ s =ᵐ[μ] A)
 
-/-- The bits among the first `N` that are revealed before time `j` generate the same
+/-- The bits among the first `N` with index less than `j` generate the same
 sigma-algebra as the first `min j.toNat N` bits. -/
 theorem iSup_comap_of_lt_eq_comap_bitPrefix (r : ℕ → Ω → Bool) (N : ℕ) (j : ℤ) :
     (⨆ i : Fin N, ⨆ (_ : ((i : ℕ) : ℤ) < j),
@@ -219,7 +221,7 @@ theorem iSup_comap_of_lt_eq_comap_bitPrefix (r : ℕ → Ω → Bool) (N : ℕ) 
 
 /-- A finite binary filtration is given equivalently by at most `b.toNat` measurable bits
 with uniform joint law, such that up to null sets each level `F j` through `b` is generated
-by the bits revealed before time `j`. -/
+by the bits with index less than `j`. -/
 theorem binaryFiltrationThrough_iff {F : Filtration ℤ m} {b : ℤ} :
     BinaryFiltrationThrough μ F b ↔
       ∃ (N : ℕ) (r : Fin N → Ω → Bool), N ≤ b.toNat ∧ (∀ i, Measurable (r i)) ∧
@@ -233,44 +235,31 @@ theorem binaryFiltrationThrough_iff {F : Filtration ℤ m} {b : ℤ} :
     · rw [← bitPrefix_preimage_singleton, measure_bitPrefix_preimage_singleton hind hfair le_rfl,
         one_div, ENNReal.inv_pow]
     · rw [iSup_comap_of_lt_eq_comap_bitPrefix]
-      constructor <;> rintro ⟨A, hA, hAs⟩
-      · obtain ⟨t, ht, hAt⟩ := (hlevel j hj).1 A hA
-        exact ⟨t, ht, hAt.symm.trans hAs⟩
-      · obtain ⟨t, ht, hAt⟩ := (hlevel j hj).2 A hA
-        exact ⟨t, ht, hAt.symm.trans hAs⟩
+      exact forall_exists_eventuallyEq_iff.1 (hlevel j hj) s
   · rintro ⟨N, r, hN, hr, hunif, hlevel⟩
-    -- Extend the bits by constant ones, so that their prefixes are available.
+    -- Extend the bits by false ones, so that their prefixes are available.
     obtain ⟨r', hr'r, hr'⟩ : ∃ r' : ℕ → Ω → Bool, (∀ i : Fin N, r' i = r i) ∧
         ∀ i, Measurable (r' i) :=
-      ⟨fun i ↦ if h : i < N then r ⟨i, h⟩ else fun _ ↦ false, fun i ↦ by simp,
-        fun i ↦ by dsimp only; split_ifs; exacts [hr _, measurable_const]⟩
+      ⟨fun i ω ↦ finiteWordBits N i fun k ↦ r k ω,
+        fun i ↦ funext fun ω ↦ finiteWordBits_apply i.isLt _,
+        fun i ↦ Measurable.of_discrete.comp (Measurable.of_eval hr)⟩
     obtain rfl : r = fun i : Fin N ↦ r' i := funext fun i ↦ (hr'r i).symm
-    have hX := measurable_bitPrefix (n := N) fun i ↦ hr' i
-    have hmap : μ.map (bitPrefix r' N) = uniformOn Set.univ :=
-      map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr' fun e ↦ by
-        rw [bitPrefix_preimage_singleton, hunif, one_div, ENNReal.inv_pow]
-    have : IsProbabilityMeasure μ := by
-      rw [← Measure.isProbabilityMeasure_map_iff hX.aemeasurable, hmap]
-      infer_instance
-    have hpre : (fun ω (i : Fin N) ↦ r' i ω) = bitPrefix r' N :=
-      funext fun ω ↦ funext fun i ↦ (bitPrefix_apply r' N ω i).symm
-    have hmapi (i : Fin N) : μ.map (r' i) = uniformOn Set.univ := by
-      have hcomp : r' i = Function.eval i ∘ bitPrefix r' N := congrArg (Function.eval i ∘ ·) hpre
-      rw [hcomp, ← Measure.map_map (measurable_pi_apply i) hX, hmap, Probability.uniformOn_univ_pi]
-      exact (measurePreserving_eval _ i).map_eq
-    refine ⟨N, r', hN, hr', ?_, fun i hi e ↦ ?_, fun j hj ↦ ?_⟩
-    · refine (iIndepFun_iff_map_fun_eq_pi_map fun i : Fin N ↦ (hr' i).aemeasurable).2 ?_
-      simp only [hmapi]
-      rw [hpre, hmap, Probability.uniformOn_univ_pi]
-    · rw [← Measure.map_apply (hr' i) (measurableSet_singleton e), hmapi ⟨i, hi⟩, uniformOn_univ]
+    -- The uniform law of the prefix is the product of fair marginals.
+    have hlaw : HasLaw (bitPrefix r' N)
+        (Measure.pi fun _ : Fin N ↦ uniformOn (Set.univ : Set Bool)) μ :=
+      ⟨(measurable_bitPrefix fun i ↦ hr' i).aemeasurable, by
+        rw [← Probability.uniformOn_univ_pi]
+        exact map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr' fun e ↦ by
+          rw [bitPrefix_preimage_singleton, hunif, one_div, ENNReal.inv_pow]⟩
+    obtain ⟨hind, hmarg⟩ := Probability.hasLaw_pi_iff.mp hlaw
+    simp only [bitPrefix_apply] at hind hmarg
+    refine ⟨N, r', hN, hr', hind, fun i hi e ↦ ?_, fun j hj ↦ ?_⟩
+    · rw [← Measure.map_apply (hr' i) (measurableSet_singleton e), (hmarg ⟨i, hi⟩).map_eq,
+        uniformOn_univ]
       simp
     · have h := hlevel j hj
       rw [iSup_comap_of_lt_eq_comap_bitPrefix] at h
-      refine ⟨fun s hs ↦ ?_, fun s hs ↦ ?_⟩
-      · obtain ⟨t, ht, hts⟩ := (h s).1 ⟨s, hs, .rfl⟩
-        exact ⟨t, ht, hts.symm⟩
-      · obtain ⟨t, ht, hts⟩ := (h s).2 ⟨s, hs, .rfl⟩
-        exact ⟨t, ht, hts.symm⟩
+      exact forall_exists_eventuallyEq_iff.2 h
 
 namespace BinaryFiltrationThrough
 
