@@ -7,7 +7,7 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
 import TauCeti.ModelTheory.Semantics
-import Mathlib.Tactic.FinCases
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # The language `L₂` of second-order arithmetic and ω-models
@@ -195,9 +195,10 @@ theorem bExN_def {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term (α ⊕ 
       ltFormula (t₁.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
         (t₂.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) := by
   simp only [ltFormula_def, SecondOrder.BoundedFormula.subst_rel]
-  congr 1
-  ext i
-  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]
+  exact congrArg _ (Matrix.comp_vec2
+    (fun t : L2.Term (α ⊕ Fin n) =>
+      t.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+    t₁ t₂)
 
 /-- Bound number-variable substitution commutes with `ltFormula`. -/
 @[simp] theorem substBoundN_ltFormula {α : Type u'} {β : Type v'} {m n s : ℕ}
@@ -206,9 +207,8 @@ theorem bExN_def {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term (α ⊕ 
       ltFormula (t₁.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
         (t₂.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
   simp only [ltFormula_def, SecondOrder.BoundedFormula.substBoundN_rel]
-  congr 1
-  ext i
-  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]
+  exact congrArg _ (Matrix.comp_vec2
+    (fun t : L2.Term (α ⊕ Fin m) => t.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) t₁ t₂)
 
 /-- Free number-variable substitution commutes with `leFormula`. -/
 @[simp] theorem subst_leFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
@@ -434,9 +434,8 @@ section RealizeSimp
     (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       lt (t₁.realize (Sum.elim v xs)) (t₂.realize (Sum.elim v xs)) := by
   rw [ltFormula_def, SecondOrder.BoundedFormula.realize_rel, lt_def]
-  refine iff_of_eq (congrArg (Structure.RelMap (L := L2) ltRel) ?_)
-  ext i
-  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]
+  exact iff_of_eq (congrArg (Structure.RelMap (L := L2) ltRel)
+    (Matrix.comp_vec2 (Term.realize (Sum.elim v xs)) t₁ t₂))
 
 @[simp] theorem realize_leFormula {α : Type u'} {β : Type v'} {N : Type w}
     [L2.Structure N] {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N}
@@ -507,19 +506,14 @@ section Witness
 
 open scoped FirstOrder SecondOrder
 
-/-- Witness exercising `stdModel`, `L2`, `bAllN`, and `Theory.IsSatisfiable`: every number less
-than `2` in `stdModel` equals `0` or `1`. -/
+/-- In `stdModel`, every number less than `2` equals `0` or `1`. -/
 private theorem stdModel_models_forall_lt_two_eq_zero_or_eq_one :
     stdModel ⊨
       (L2.bAllN (L2.numTerm 2)
         (((&0 =' (0 : L2.Term (Empty ⊕ Fin 1))) ⊔
           (&0 =' (1 : L2.Term (Empty ⊕ Fin 1))) :
           SecondOrder.BareFormula L2 1 0)) : SecondOrder.Sentence L2) := by
-  simp only [SecondOrder.Sentence.realize_def, L2.realize_bAllN,
-    SecondOrder.BoundedFormula.realize_sup, SecondOrder.BoundedFormula.realize_equal,
-    Function.comp_apply, Term.realize_var, Sum.elim_inr, L2.realize_numTerm, L2.realize_zero,
-    L2.realize_one, L2.lt_iff, L2.numOfNat_eq, L2.zero_eq, L2.one_eq, Nat.cast_ofNat,
-    Fin.snoc_zero]
+  simp [SecondOrder.Sentence.realize_def, Fin.snoc_zero]
   omega
 
 -- The sentence asserting that every element less than `2` is `0` or `1` is satisfiable.

@@ -21,8 +21,10 @@ and universal number quantification `∀ⁿ φ`.
 * `TauCeti.SecondOrder.BoundedFormula`: monadic second-order bounded formulas with free number
   variables in `α`, free set variables in `β`, `n` bound number variables, and `s` bound set
   variables.
-* `TauCeti.SecondOrder.Formula`, `TauCeti.SecondOrder.BareFormula`, `TauCeti.SecondOrder.Sentence`,
-  and `TauCeti.SecondOrder.Theory`: parameter-only, parameter-free, and closed specializations.
+* `TauCeti.SecondOrder.Formula`, `TauCeti.SecondOrder.BareFormula`, and
+  `TauCeti.SecondOrder.Sentence`: parameter-only, parameter-free, and closed formula
+  specializations.
+* `TauCeti.SecondOrder.Theory`: sets of second-order sentences.
 * `TauCeti.SecondOrder.BoundedFormula.relabel`, `subst`, `substBoundN`, `substLast`,
   `substLastShift`, `liftN`, `renameS`, `liftS`, `allsN`, `allsS`, `alls`, `exsN`, `exsS`, and
   `exs`: variable-management combinators and quantifier closures.
@@ -53,11 +55,14 @@ set variables (`Fin s`), paralleling `FirstOrder.Language.BoundedFormula`. Quant
 append the newly bound variable at `Fin.last`. -/
 inductive BoundedFormula (L : FirstOrder.Language.{u, v}) (α : Type u') (β : Type v') :
     ℕ → ℕ → Type max u v u' v'
+  /-- Falsity `⊥`. -/
   | falsum {n s : ℕ} : BoundedFormula L α β n s
   /-- Equality `t₁ =' t₂` between two number terms. -/
   | equal {n s : ℕ} (t₁ t₂ : L.Term (α ⊕ Fin n)) : BoundedFormula L α β n s
+  /-- Atomic relation `R ts`. -/
   | rel {n s l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
       BoundedFormula L α β n s
+  /-- Membership `t ∈ X` of a number term in a free (`.inl`) or bound (`.inr`) set variable. -/
   | mem {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (X : β ⊕ Fin s) : BoundedFormula L α β n s
   /-- Material implication `φ ⟹ ψ`. -/
   | imp {n s : ℕ} (φ ψ : BoundedFormula L α β n s) : BoundedFormula L α β n s

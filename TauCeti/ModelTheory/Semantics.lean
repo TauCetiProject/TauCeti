@@ -86,11 +86,8 @@ variable `x` in `Fin.snoc xs x`. -/
 theorem realize_liftAt_one_snoc {n : ℕ} {t : L.Term (α ⊕ Fin n)} {v : α → M} {xs : Fin n → M}
     {x : M} :
     (t.liftAt 1 n).realize (Sum.elim v (Fin.snoc xs x)) = t.realize (Sum.elim v xs) := by
-  rw [realize_liftAt_self]
-  congr 1
-  ext (a | i)
-  · rfl
-  · simp [Fin.snoc]
+  rw [liftAt_one_self, realize_relabel, Sum.elim_comp_map, Function.comp_id,
+    Fin.snoc_comp_castSucc]
 
 /-- Realizing a free-variable substitution `σ` lifted past `γ` bound positions agrees with
 evaluating `σ` under `v` on the left summand and keeping `xs` on the right. -/
