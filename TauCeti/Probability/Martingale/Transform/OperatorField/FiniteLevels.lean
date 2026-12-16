@@ -6,21 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
-public import TauCeti.MeasureTheory.Measure.DyadicLevel
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
 
 /-!
-# Predictable adjoints on finite dyadic levels
+# Predictable adjoints on finitely generated levels
 
-On a finite window of a filtration with dyadic conditioning levels, an operator-valued
-martingale transform admits coefficients that are strongly predictable in operator norm.
+Let `μ` be a finite measure. On a finite window of a filtration whose conditioning levels
+are each generated up to null sets by finitely many disjoint cells, for instance dyadic
+levels (`TauCeti.DyadicLevel`), an operator-valued martingale transform admits
+coefficients that are strongly predictable in operator norm.
 The new coefficients retain the separate orbitwise bounds of the original coefficients
 and preserve every truncation through the horizon for every almost everywhere strongly
 measurable process.
 In particular the Banach adjoints of the new coefficients are strongly predictable,
 even when the original coefficients are only predictable on each fixed vector.
 
-Only the conditioning levels used in the window need be dyadic. They need not split
+Only the conditioning levels used in the window need be finitely generated. They need not split
 at every step, and the sample space and Banach fibres need not be finite or separable.
 The initial coefficient is included. This replacement permits applying transform
 estimates to the adjoint without adding an adjoint-measurability assumption to finite
@@ -39,7 +40,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Finset
+open MeasureTheory Finset Function
 open scoped NNReal
 
 namespace TauCeti
@@ -52,15 +53,20 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y}
   {K₀ : ℝ≥0} {K : ℤ → ℝ≥0}
 
-/-- On dyadic conditioning levels, replace orbitwise predictable coefficients by
+/-- On conditioning levels generated up to null sets by finitely many disjoint cells,
+for a finite measure, replace orbitwise predictable coefficients by
 operator-norm predictable coefficients with predictable Banach adjoints. The original
 bounds hold everywhere for the replacements, and every truncation through the horizon
 is unchanged almost everywhere for every process with almost everywhere strongly
 measurable levels in the window. No completeness of the input fibre or measurability
 of the original adjoints is required. -/
-theorem exists_predictable_adjoint_coefficients
-    (hinit : DyadicLevel μ (F a))
-    (hlevels : ∀ j ∈ Ioc a b, DyadicLevel μ (F (j - 1)))
+theorem exists_predictable_adjoint_coefficients [IsFiniteMeasure μ]
+    (hinit : ∃ (n : ℕ) (D : Fin n → Set Ω), (∀ i, MeasurableSet[F a] (D i)) ∧
+      Pairwise (Disjoint on D) ∧
+      ∀ A, MeasurableSet[F a] A → ∃ I : Set (Fin n), A =ᵐ[μ] ⋃ i ∈ I, D i)
+    (hlevels : ∀ j ∈ Ioc a b, ∃ (n : ℕ) (D : Fin n → Set Ω),
+      (∀ i, MeasurableSet[F (j - 1)] (D i)) ∧ Pairwise (Disjoint on D) ∧
+      ∀ A, MeasurableSet[F (j - 1)] A → ∃ I : Set (Fin n), A =ᵐ[μ] ⋃ i ∈ I, D i)
     (hz : ∀ x, AEStronglyMeasurable[F a] (fun ω ↦ z ω x) μ)
     (hzK : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ K₀ * ‖x‖)
     (hv : ∀ j ∈ Ioc a b, ∀ x,
@@ -81,17 +87,18 @@ theorem exists_predictable_adjoint_coefficients
         ∀ n ≤ b, martingaleTransform z' v' a f n =ᵐ[μ]
           martingaleTransform z v a f n := by
   classical
-  let := hinit.isProbabilityMeasure (F.le a)
   -- Apply the existing cell-average construction at each conditioning level.
-  have hav {c : MeasurableSpace Ω} (hc : c ≤ m) (hdy : DyadicLevel μ c)
+  have hav {c : MeasurableSpace Ω} (hc : c ≤ m) (hgen : ∃ (n : ℕ) (D : Fin n → Set Ω),
+      (∀ i, MeasurableSet[c] (D i)) ∧ Pairwise (Disjoint on D) ∧
+      ∀ A, MeasurableSet[c] A → ∃ I : Set (Fin n), A =ᵐ[μ] ⋃ i ∈ I, D i)
       (u : Ω → E →L[𝕜] Y) (L : ℝ≥0)
       (hu : ∀ x, AEStronglyMeasurable[c] (fun ω ↦ u ω x) μ)
       (hL : ∀ x, ∀ᵐ ω ∂μ, ‖u ω x‖ ≤ L * ‖x‖) :
       ∃ w : Ω → E →L[𝕜] Y, StronglyMeasurable[c] w ∧
         (∀ ω, ‖w ω‖ ≤ L) ∧ ∀ x, (fun ω ↦ w ω x) =ᵐ[μ] fun ω ↦ u ω x := by
-    obtain ⟨k, D, hD, hdisj, _, hae⟩ := dyadicLevel_iff.mp hdy
-    obtain ⟨w, hw, hbound, _, heq⟩ := exists_stronglyMeasurable_clm_ae_apply_eq hc
-      (fun i ↦ (hD i).1) hdisj hae hu hL
+    obtain ⟨n, D, hD, hdisj, hae⟩ := hgen
+    obtain ⟨w, hw, hbound, _, heq⟩ :=
+      exists_stronglyMeasurable_clm_ae_apply_eq hc hD hdisj hae hu hL
     exact ⟨w, hw, hbound, heq⟩
   obtain ⟨z', hz', hz'K, hz'eq⟩ := hav (F.le a) hinit z K₀ hz hzK
   have hw (j : Ioc a b) := hav (F.le (j - 1)) (hlevels j j.property)
