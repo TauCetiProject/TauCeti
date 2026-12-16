@@ -18,6 +18,9 @@ import Mathlib.Tactic.Linarith
 
 The induced endomorphism connection of a metric-compatible connection preserves
 `LinearMap.IsSymmetric`, as does its second covariant derivative for any tangent connection.
+
+Adapted from Otis Chodosh's Simons formalization in
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/201b2155b739a56d9f8efce158d032a2ceeddde6).
 -/
 
 public noncomputable section

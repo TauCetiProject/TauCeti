@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 public import
   TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondCovariantDerivative
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.Hessian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.SelfAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
@@ -50,26 +49,10 @@ local notation "∇" => leviCivitaConnection I M
 local notation "D" => CovariantDerivative.hom (leviCivitaConnection I M)
   (leviCivitaConnection I M)
 
-/-- Differentiating the Codazzi identity interchanges the last two inputs of the second
-covariant derivative, without interchanging its two derivative slots. -/
-theorem secondCovariantDerivative_apply_comm_of_codazzi
-    (hA : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y (A y)))
-    (hc : ∀ y u v, D A y u v = D A y v u)
-    (u v w : TangentSpace I x) :
-    ((D).secondCovariantDerivative ∇ A x u v) w =
-      ((D).secondCovariantDerivative ∇ A x u w) v := by
-  obtain ⟨V, hV, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
-  have heq : (fun y ↦ D A y (V y) (W y)) =
-      fun y ↦ D A y (W y) (V y) := funext fun y ↦ hc y _ _
-  rw [secondCovariantDerivative_endomorphism_apply ∇ ∇ hA hV hW x,
-    secondCovariantDerivative_endomorphism_apply ∇ ∇ hA hW hV x, heq,
-    hc x (V x) (∇ W x u), hc x (∇ V x u) (W x)]
-  abel
-
-/-- The contraction of the second covariant derivative of a symmetric Codazzi endomorphism
-pairs with a vector as the Hessian of its trace. -/
+/-- For a symmetric Codazzi endomorphism `A` and a fixed first derivative direction `u`,
+contracting the second derivative slot with the vector input of `∇²A(u, ·)` gives, when paired
+with `w`, the Hessian of `tr A` at `(u, w)`. The two derivative slots are not contracted with
+each other, so no curvature term appears. -/
 theorem inner_sum_secondCovariantDerivative_apply_self_eq_hessian_trace_of_codazzi
     (hA : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y (A y)))
@@ -85,13 +68,14 @@ theorem inner_sum_secondCovariantDerivative_apply_self_eq_hessian_trace_of_codaz
         ⟪b i, ((D).secondCovariantDerivative ∇ A x u w) (b i)⟫_ℝ := by
     rw [((∇).isSymmetric_secondCovariantDerivative_of_isSymmetric
         (isMetricCompatible_leviCivitaConnection I) ∇ hA hs x u (b i)).apply_clm,
-      secondCovariantDerivative_apply_comm_of_codazzi hA hc u (b i) w]
+      (∇).secondCovariantDerivative_apply_comm_of_codazzi hA hc u (b i) w]
   simp_rw [hterm]
   rw [(∇).hessian_trace_endomorphism hA x u w, LinearMap.trace_eq_sum_inner _ b]
   simp only [ContinuousLinearMap.coe_coe]
 
-/-- The traced second covariant derivative of a symmetric Codazzi endomorphism pairs as
-its trace Hessian plus the curvature commutator. -/
+/-- For a symmetric Codazzi endomorphism `A`, contracting the two derivative slots of `∇²A` with
+each other and evaluating at `v` gives, when paired with `w`, the Hessian of `tr A` at `(v, w)`
+plus the curvature commutator. -/
 theorem inner_sum_secondCovariantDerivative_eq_hessian_trace_add_sum_curvatureTensor_of_codazzi
     (hA : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y (A y)))
@@ -108,7 +92,7 @@ theorem inner_sum_secondCovariantDerivative_eq_hessian_trace_add_sum_curvatureTe
         ((D).secondCovariantDerivative ∇ A x v (b i)) (b i) +
           ((∇).curvatureTensor x (b i) v (A x (b i)) -
             A x ((∇).curvatureTensor x (b i) v (b i))) := by
-    rw [secondCovariantDerivative_apply_comm_of_codazzi hA hc (b i) (b i) v]
+    rw [(∇).secondCovariantDerivative_apply_comm_of_codazzi hA hc (b i) (b i) v]
     have hcomm := congrArg (fun B : TangentSpace I x →L[ℝ] TangentSpace I x ↦ B (b i))
       (secondCovariantDerivative_sub_swap_of_isTorsionFree D ∇
         ((isTorsionFree_iff_torsion_eq_zero ∇).2
