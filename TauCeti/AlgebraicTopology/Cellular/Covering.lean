@@ -10,6 +10,9 @@ public import TauCeti.AlgebraicTopology.Cellular.Equivariant
 public import TauCeti.RepresentationTheory.FreeOfBasis
 public import TauCeti.Topology.CWComplex.Classical.Covering
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.RepresentationTheory.Rep.Iso
+
+import TauCeti.RepresentationTheory.Rep.Free
 
 /-!
 # The cellular chains of a lifted CW structure are free over the group ring
@@ -35,7 +38,9 @@ each cell of `C` (`TauCeti.cellularChainRepIsoFree`): for a choice `s` of lifts,
 the lifted cell `g • s i` corresponds to the generator `single i (single g 1)` of
 `Rep.free R G (cell C n)`. So the coefficient of `g` in the coordinate at `i` of a chain is its
 cellular coefficient on the lifted cell `g • s i`
-(`TauCeti.coeff_cellularChainRepIsoFree_hom_hom_apply`).
+(`TauCeti.coeff_cellularChainRepIsoFree_hom_hom_apply`). In each dimension in which `C` has finitely
+many cells, the term is therefore finitely generated over `R[G]`
+(`TauCeti.finite_cellularChainComplexRep_X`).
 
 ## Main definitions
 
@@ -343,5 +348,23 @@ lemma coeff_cellularChainRepIsoFree_hom_hom_apply
     (by rw [sigmaSMulLiftEquiv_apply])
 
 end Free
+
+section Finite
+
+variable (R : Type w) [CommRing R]
+
+/-- The terms of the lifted cellular chain complex in the dimensions in which `C` has finitely many
+cells are finitely generated modules over the group ring: each is free over the group ring, with
+basis one chosen lift of each cell of `C`. -/
+instance finite_cellularChainComplexRep_X (n : ℕ) [Finite (cell C n)] :
+    Module.Finite (MonoidAlgebra R G)
+      (Rep.toModuleMonoidAlgebra.obj ((cellularChainComplexRep C hG R).X n)) := by
+  let := cwComplexPreimage C hG.isCoveringMap
+  choose s hs using fun i ↦
+    exists_cellPreimageEquiv_fst_eq C hG.isCoveringMap hG.surjective (n := n) i
+  exact .of_basis (Rep.asModuleBasisOfIsoFree
+    (eqToIso (cellularChainComplexRep_X C hG R n) ≪≫ cellularChainRepIsoFree C hG R s hs))
+
+end Finite
 
 end TauCeti

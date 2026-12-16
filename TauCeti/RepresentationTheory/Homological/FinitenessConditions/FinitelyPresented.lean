@@ -25,7 +25,7 @@ presentation complex (`TauCeti.cellularClassifyingSpaceCellEquiv`): one vertex, 
 each generator and one `2`-cell for each relator; the cells attached afterwards to kill the higher
 homotopy groups have dimension at least `3`. So for finitely many generators and relators the
 terms of degree at most `2` are finitely generated, and
-`TauCeti.isOfTypeFPn_of_projectiveResolution` applies.
+`CategoryTheory.ProjectiveResolution.isOfTypeFPn` applies.
 
 ## Main results
 
@@ -53,13 +53,12 @@ universe u
 
 variable (R : Type u) [CommRing R]
 
-/-- **A group with finitely many generators and relators is of type `FP_2`** over every ring: the
-cellular resolution of `⟨S | rels⟩` is free on one vertex, the generators and the relators in
-degrees `0`, `1` and `2`. -/
+/-- **A group with finitely many generators and relators is of type `FP_2`** over every
+commutative ring: the cellular resolution of `⟨S | rels⟩` is free on one vertex, the generators
+and the relators in degrees `0`, `1` and `2`. -/
 theorem isOfTypeFPn_two_presentedGroup {S : Type u} [Finite S] (rels : Set (FreeGroup S))
     [Finite rels] : IsOfTypeFPn R (PresentedGroup rels) 2 := by
-  refine isOfTypeFPn_of_projectiveResolution (cellularClassifyingSpaceResolution rels R)
-    fun i hi ↦ ?_
+  refine (cellularClassifyingSpaceResolution rels R).isOfTypeFPn fun i hi ↦ ?_
   have hi : i ≤ 2 := by exact_mod_cast hi
   have : Finite (RelCWComplex.cell (univ : Set (PresentationComplex rels)) i) := by
     interval_cases i
@@ -70,8 +69,8 @@ theorem isOfTypeFPn_two_presentedGroup {S : Type u} [Finite S] (rels : Set (Free
   rw [cellularClassifyingSpaceResolution_complex]
   infer_instance
 
-/-- **A finitely presented group is of type `FP_2`** over every ring (Bieri–Eckmann 1974, §3.3;
-Brown, *Cohomology of Groups*, VIII.5). -/
+/-- **A finitely presented group is of type `FP_2`** over every commutative ring (Bieri–Eckmann
+1974, §3.3; Brown, *Cohomology of Groups*, VIII.5). -/
 theorem isOfTypeFPn_two_of_isFinitelyPresented (G : Type u) [Group G]
     [Group.IsFinitelyPresented G] : IsOfTypeFPn R G 2 := by
   obtain ⟨n, s, hs, ⟨e⟩⟩ := Group.IsFinitelyPresented.exists_mulEquiv_presentedGroup (G := G)

@@ -23,7 +23,7 @@ the module in degree `m` need not even be projective: a resolution `⋯ → P₁
 projective, already makes `M` `m`-pseudocoherent
 (`TauCeti.Huber.IsPseudoCoherentOver.of_exact`). In particular a projective resolution of `M` whose
 terms in degrees at most `m` are finitely generated does
-(`TauCeti.Huber.IsPseudoCoherentOver.of_projectiveResolution`).
+(`CategoryTheory.ProjectiveResolution.isPseudoCoherentOver`).
 
 This is how pseudocoherence is read off a resolution that arises naturally rather than from a
 choice of finite free covers: for instance the cellular chains of the universal cover of a
@@ -38,8 +38,8 @@ of pseudocoherence by one at each step down the resolution.
 
 * `TauCeti.Huber.IsPseudoCoherentOver.of_exact`: a partial resolution by finitely generated
   projective modules, exact at `M, P₀, …, P_{m-1}`, makes `M` `m`-pseudocoherent.
-* `TauCeti.Huber.IsPseudoCoherentOver.of_projectiveResolution`: a projective resolution whose terms
-  in degrees at most `m` are finitely generated makes `M` `m`-pseudocoherent.
+* `CategoryTheory.ProjectiveResolution.isPseudoCoherentOver`: a projective resolution whose terms in
+  degrees at most `m` are finitely generated makes `M` `m`-pseudocoherent.
 
 ## References
 
@@ -142,19 +142,23 @@ theorem of_exact {m : ℕ∞} (d : ∀ i, P (i + 1) →ₗ[R] P i) (ε : P 0 →
 
 end Exact
 
-section ProjectiveResolution
+end TauCeti.Huber.IsPseudoCoherentOver
 
-open CategoryTheory
+namespace CategoryTheory.ProjectiveResolution
+
+open TauCeti.Huber
+
+universe u v
 
 variable {R : Type u} [Ring R] [Small.{v} R] {M : ModuleCat.{v} R}
 
 /-- **Pseudocoherence from a projective resolution.** If `M` has a projective resolution `P` whose
 terms `P₀, …, P_m` are finitely generated, then `M` is `m`-pseudocoherent; for `m = ⊤` a projective
 resolution by finitely generated modules makes `M` pseudocoherent. -/
-theorem of_projectiveResolution (P : ProjectiveResolution M) {m : ℕ∞}
+theorem isPseudoCoherentOver (P : ProjectiveResolution M) {m : ℕ∞}
     (hfin : ∀ i : ℕ, (i : ℕ∞) ≤ m → Module.Finite R (P.complex.X i)) :
     IsPseudoCoherentOver R M m := by
-  refine of_exact (fun i ↦ (P.complex.d (i + 1) i).hom) (P.π.f 0).hom hfin
+  refine IsPseudoCoherentOver.of_exact (fun i ↦ (P.complex.d (i + 1) i).hom) (P.π.f 0).hom hfin
     (fun i _ ↦ inferInstance) ((ModuleCat.epi_iff_surjective _).mp inferInstance)
     (fun _ ↦ ?_) (fun i _ ↦ ?_)
   · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
@@ -162,6 +166,4 @@ theorem of_projectiveResolution (P : ProjectiveResolution M) {m : ℕ∞}
         P.isColimitCokernelCofork)
   · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (P.exact_succ i)
 
-end ProjectiveResolution
-
-end TauCeti.Huber.IsPseudoCoherentOver
+end CategoryTheory.ProjectiveResolution
