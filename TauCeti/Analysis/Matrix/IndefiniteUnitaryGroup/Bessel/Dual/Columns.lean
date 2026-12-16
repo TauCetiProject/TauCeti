@@ -235,8 +235,8 @@ theorem isLeFiberMeasure_besselDualCols {N : ℂ} (hN : N ≠ 0) (hNs : star N =
   rw [← withDensity_const]
   refine hJ.measurable_gram.isLeFiberMeasure_of_coordinates
     (ψ := ψ) (w := fun _ _ ↦ (2 ^ ϱ)⁻¹) (Measure.finiteAt_nhds _ _)
-    (fun _ ↦ (Units.continuous_val.comp
-      (continuous_subtypeVal.comp continuous_subtypeVal) |>.matrix_mul continuous_const).measurable)
+    (fun _ ↦ ((Matrix.unitaryGroupOf.continuous_val.comp continuous_subtypeVal).matrix_mul
+      continuous_const).measurable)
     (fun _ ↦ measurable_const) Filter.univ_mem (fun S _ ↦ .of_forall fun u _ ↦ ?_)
     (.of_forall fun u ↦ ⟨Continuous.continuousAt (by unfold ψ; fun_prop),
       continuousAt_const.lowerSemicontinuousAt⟩) fun K hK ↦ ?_
