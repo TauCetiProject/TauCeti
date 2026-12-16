@@ -89,7 +89,7 @@ theorem tendsto_addConvolutionL_apply_comp_inv_smul {k : E → 𝕜} (hk : Integ
 
 /-- A bound on the images of an approximate identity bounds a translation-invariant L¹
 operator. It suffices that the kernel bound hold eventually as the scale tends to zero. -/
-theorem norm_le_of_eventually_norm_apply_comp_inv_smul_toL1_le {k : E → 𝕜}
+theorem opNorm_le_of_eventually_norm_apply_comp_inv_smul_toL1_le {k : E → 𝕜}
     (hk : Integrable k μ) (hk1 : ∫ x, k x ∂μ = 1) {C : ℝ}
     (hbound : ∀ᶠ ε : ℝ in 𝓝[>] 0,
       ‖T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _)‖ ≤ C) :
