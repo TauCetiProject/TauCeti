@@ -416,8 +416,9 @@ variable {E' : Type u} {H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [ChartedSpace H' M'] [IsManifold I' 2 M'] {W' : Opens M'} {f : M → M'} {g : W → W'}
 
 omit [IsManifold I 2 M] [IsManifold I' 2 M'] in
-/-- The restriction `g : W → W'` of a smooth map `f : M → M'` is smooth. -/
-private theorem contMDiff_of_val_comp (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
+/-- A map `g : W → W'` of open subsets that restricts a smooth map `f : M → M'` (that is,
+`(g x : M') = f x`) is smooth. -/
+theorem contMDiff_of_val_comp (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
     ContMDiff I I' ∞ g :=
   (ContMDiff.subtypeVal_comp_iff W' g).mp (by
     convert hf.comp contMDiff_subtypeVal using 1

@@ -293,10 +293,10 @@ theorem relativeSmoothCohomologyIso_hom_naturality (hf : ContMDiff I I' ∞ f)
         (relativeSmoothCohomologyIso I W n).hom =
       (relativeSmoothCohomologyIso I' W' n).hom ≫
         homologyMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW)) n := by
-  rw [relativeSmoothCohomologyIso, relativeSmoothCohomologyIso, Iso.trans_hom, Iso.trans_hom,
-    Iso.symm_hom, Iso.symm_hom, asIso_inv, asIso_inv, Category.assoc, IsIso.eq_inv_comp,
-    ← homologyMap_comp_assoc, ← relativeSmoothCochainLift_naturality I W hf hW hg hfg,
-    homologyMap_comp_assoc, IsIso.hom_inv_id_assoc, extendHomologyIso_hom_naturality]
+  simp only [relativeSmoothCohomologyIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc,
+    IsIso.eq_inv_comp]
+  rw [← homologyMap_comp_assoc, ← relativeSmoothCochainLift_naturality I W hf hW hg hfg]
+  simp [homologyMap_comp, extendHomologyIso_hom_naturality]
 
 end Map
 
@@ -451,8 +451,7 @@ theorem integration_naturality (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W 
     integration I W n (map I W hf hW n x) =
       homologyMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW)) n
         (integration I' W' n x) := by
-  have hg : ContMDiff (M := W) (M' := W') I I' ∞ (hW.restrict f W W') :=
-    (ContMDiff.subtypeVal_comp_iff W' _).1 (hf.comp contMDiff_subtypeVal)
+  have hg := relativeDeRhamComplex.contMDiff_of_val_comp I W hf hW.val_restrict_apply
   suffices h : ModuleCat.ofHom (map I W hf hW n) ≫ ModuleCat.ofHom (integration I W n) =
       ModuleCat.ofHom (integration I' W' n) ≫
         homologyMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW)) n from
