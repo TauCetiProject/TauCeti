@@ -537,6 +537,21 @@ theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} 
   rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
   simp only [sq]
 
+/-- **A vector with integral coordinates and norm one is `±eₐ`**, in any ring of characteristic
+zero: its coordinates form an integral vector of norm one, a signed coordinate vector. -/
+theorem exists_eq_single_or_eq_neg_single_of_dotProduct_self_eq_one {R : Type*} [Ring R]
+    [CharZero R] {v : ι → R} (hv : ∀ a, ∃ z : ℤ, v a = z) (h1 : v ⬝ᵥ v = 1) :
+    ∃ a, v = Pi.single a 1 ∨ v = -Pi.single a 1 := by
+  choose z hz using hv
+  obtain rfl : v = fun a ↦ (z a : R) := funext hz
+  have hz1 : z ⬝ᵥ z = 1 := by
+    rw [← Int.cast_inj (α := R), Int.cast_one, ← h1]
+    simp [dotProduct]
+  obtain ⟨a, ha | ha⟩ := mem_signedCoordinateVectors.mp
+    (mem_signedCoordinateVectors_iff_dotProduct_self_eq_one.mpr hz1) <;>
+    refine ⟨a, ?_⟩ <;> [left; right] <;> funext b <;> rcases eq_or_ne b a with rfl | hb <;>
+    simp [*]
+
 /-- The zero vector is not a signed coordinate vector. -/
 @[simp]
 theorem zero_notMem_signedCoordinateVectors : (0 : ι → ℤ) ∉ signedCoordinateVectors ι := by
