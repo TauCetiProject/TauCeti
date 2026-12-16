@@ -140,6 +140,21 @@ theorem fourier_apply_sub (n : ℤ) (x y : AddCircle T) :
     AddCircle.fourier n (x - y) = AddCircle.fourier n x * AddCircle.fourier (-n) y := by
   simp [sub_eq_add_neg, AddCircle.toCircle_add]
 
+/-- Multiplying a Fourier monomial by a shifted cosine gives the two neighboring modes,
+with opposite phases determined by the shift. -/
+theorem _root_.AddCircle.cos_sub_mul_fourier (ψ β : AddCircle (2 * π)) (n : ℤ) :
+    (Real.cos_periodic.lift (ψ - β) : ℂ) * AddCircle.fourier n ψ =
+      (AddCircle.fourier (-1) β * AddCircle.fourier (n + 1) ψ +
+        AddCircle.fourier 1 β * AddCircle.fourier (n - 1) ψ) / 2 := by
+  have hcos (x : AddCircle (2 * π)) : (Real.cos_periodic.lift x : ℂ) =
+      (AddCircle.fourier 1 x + AddCircle.fourier (-1) x) / 2 := by
+    induction x using QuotientAddGroup.induction_on with | H x =>
+    simp only [Function.Periodic.lift_coe, ofReal_cos, Complex.cos, AddCircle.fourier_coe_two_pi,
+      Int.cast_neg, Int.cast_one, neg_mul, one_mul]
+  rw [hcos, fourier_apply_sub, fourier_apply_sub, neg_neg, sub_eq_add_neg n,
+    AddCircle.fourier_add, AddCircle.fourier_add]
+  ring
+
 /-- The lift `x ↦ e^{2πinx/T}` of a Fourier monomial to `ℝ` is smooth. -/
 @[fun_prop]
 theorem contDiff_fourier_coe (n : ℤ) {k : WithTop ℕ∞} :
