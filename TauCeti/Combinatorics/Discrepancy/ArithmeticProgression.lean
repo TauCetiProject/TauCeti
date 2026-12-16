@@ -43,7 +43,7 @@ terms is at most `2 n (4 L - 1)`, so for `0 < n` some set has imbalance at least
 * `TauCeti.mem_arithProg`: membership in a set of the family.
 * `TauCeti.arithProg_length_one`, `TauCeti.arithProg_length_zero`: a triple of length `1` gives a
   single point, and a triple of length `0` gives the empty set.
-* `TauCeti.arithProg_diff_zero`: a triple of difference `0` gives the empty set for length `0`
+* `TauCeti.arithProg_step_zero`: a triple of difference `0` gives the empty set for length `0`
   and a single point otherwise.
 * `TauCeti.sum_arithProg_eq_sum_range`: for a positive difference, the sum over the progression
   of `(a, d, ℓ)` is a sum over `k < ℓ`.
@@ -101,7 +101,7 @@ theorem arithProg_length_zero {n : ℕ} (a d : Fin n) : arithProg n (a, d, 0) = 
 /-- The arithmetic progression of difference `0` with start `a` is empty for length `0` and the
 single point `a` for every positive length. -/
 @[simp]
-theorem arithProg_diff_zero {n : ℕ} [NeZero n] (a : Fin n) (ℓ : Fin (n + 1)) :
+theorem arithProg_step_zero {n : ℕ} [NeZero n] (a : Fin n) (ℓ : Fin (n + 1)) :
     arithProg n (a, 0, ℓ) = if ℓ = 0 then ∅ else {a} := by
   split_ifs with h
   · rw [h, arithProg_length_zero]
@@ -280,7 +280,7 @@ theorem rpow_div_eight_le_setSystemDisc_arithProg (n : ℕ) :
       rw [hc4, one_pow, div_le_one (by norm_num)]
       exact_mod_cast hsmall.le
     exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) this
-  obtain ⟨L, hLL, hnL⟩ := Nat.exists_two_mul_mul_sub_one_le n
+  obtain ⟨L, hLL, hnL⟩ := Nat.exists_two_mul_mul_sub_one_le_and_lt_four_mul_mul n
   have hL1 : 1 ≤ L := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hnL
   have : Nonempty (Fin n × Fin n × Fin (n + 1)) := ⟨(⟨0, hn⟩, ⟨0, hn⟩, 0)⟩
   rw [le_setSystemDisc_iff]
