@@ -49,6 +49,8 @@ is such a basis, and the result identifies the decent fibre with `V ⊗ ℚ_{p^r
   elimination for the decent fibre.
 * `LinearMap.map_decentFiber_le`: a Frobenius-equivariant linear map sends decent fibres into
   decent fibres.
+* `LinearMap.mapsTo_decentFiber`: if `σ` fixes `π` and preserves the scalars from `K`, the
+  decent fibre is stable under `Φ`.
 * `LinearMap.decentFiber_eq_span_range`: the decent fibre is the `K`-span of a decent basis.
 * `LinearMap.isBaseChange_decentFiber_subtype`: the inclusion of the decent fibre into `N` is a
   base change from `K` to `L`, that is, `L ⊗[K] Φ.decentFiber K π r ≃ N`.
@@ -109,6 +111,26 @@ theorem map_decentFiber_le (f : N →ₗ[L] N') (hf : ∀ x, f (Φ x) = Φ' (f x
   intro x c hx
   refine mem_decentFiber_of_iterate_eq (c := c) ?_
   rw [coe_restrictScalars, ← (Function.Semiconj.iterate_right hf r) x, hx, map_smul]
+
+/-- If `σ` fixes `π` and sends the scalars coming from `K` to scalars coming from `K`, then `Φ`
+maps the decent fibre into itself. For `N = V ⊗ L` with Frobenius `ρ(b) σ` and
+`K = ℚ_{p^r}`, this is the stability of `V ⊗ ℚ_{p^r}` under `ρ(b) σ`. -/
+theorem mapsTo_decentFiber (hσπ : σ π = π)
+    (hσK : ∀ k : K, σ (algebraMap K L k) ∈ Set.range (algebraMap K L)) :
+    Set.MapsTo Φ (Φ.decentFiber K π r) (Φ.decentFiber K π r) := by
+  intro x hx
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨c, hc⟩ := hy
+    refine mem_decentFiber_of_iterate_eq (c := c) ?_
+    rw [← Function.iterate_succ_apply, Function.iterate_succ_apply', hc, map_smulₛₗ, map_zpow₀,
+      hσπ]
+  | zero => simp
+  | add y z _ _ hy hz => simpa using add_mem hy hz
+  | smul k y _ hy =>
+    obtain ⟨k', hk'⟩ := hσK k
+    rw [← algebraMap_smul L k y, map_smulₛₗ, ← hk', algebraMap_smul]
+    exact Submodule.smul_mem _ k' hy
 
 section DecentBasis
 

@@ -31,7 +31,9 @@ These are the facts that turn a quadratic statistic of a Gaussian vector, writte
 eigen-coordinates, into a product of one-dimensional moment-generating functions.
 
 The variance of a sum of coordinates is simpler still: the coordinates are independent, so their
-variances add (`ProbabilityTheory.variance_sum_pi`). For the average of `n` independent copies of
+variances add (`ProbabilityTheory.variance_sum_pi`), and Chebyshev's inequality bounds the
+probability that the sum deviates from its mean by at least `t` by the sum of the variances over
+`t²`. For the average of `n` independent copies of
 one square integrable statistic this gives variance `Var[f] / n`, and Chebyshev's inequality turns
 that into the **weak law of large numbers** with an explicit rate: the average deviates from the
 mean by at least `t` with probability at most `Var[f] / (n t²)`.
@@ -43,6 +45,8 @@ mean by at least `t` with probability at most `Var[f] / (n t²)`.
   statistics factors over the coordinates, for every argument;
 * `TauCeti.integrableExpSet_sum_pi` — for a product of nonzero σ-finite measures, its
   exponential-integrability domain is the intersection of the coordinate domains;
+* `TauCeti.meas_ge_le_sum_variance_div_sq_pi` — Chebyshev's inequality for a sum of
+  square-integrable coordinate statistics, with the sum of their variances;
 * `TauCeti.meas_ge_le_variance_div_card_mul_sq_pi` — the weak law of large numbers in Chebyshev's
   form, for the average of independent copies of a square-integrable statistic;
 * `TauCeti.measureReal_pi_deviation_le` — its specialization to a statistic with values in
@@ -109,6 +113,27 @@ theorem integrableExpSet_sum_pi [∀ i, SigmaFinite (μ i)] [∀ i, NeZero (μ i
 
 section WeakLaw
 
+/-- **Chebyshev's inequality for a sum of independent coordinates.** Under a finite product of
+probability measures, a sum `∑ j, f j (x j)` of square-integrable coordinate statistics deviates
+from its mean `∑ j, ∫ f j dμ j` by at least `t` with probability at most `(∑ j, Var[f j]) / t²`. -/
+theorem meas_ge_le_sum_variance_div_sq_pi [∀ i, IsProbabilityMeasure (μ i)] {f : ∀ i, E i → ℝ}
+    (hf : ∀ i, MemLp (f i) 2 (μ i)) {t : ℝ} (ht : 0 < t) :
+    Measure.pi μ {x | t ≤ |∑ j, f j (x j) - ∑ j, ∫ a, f j a ∂μ j|} ≤
+      ENNReal.ofReal ((∑ j, Var[f j; μ j]) / t ^ 2) := by
+  -- The coordinates are independent, so the variance of the sum is the sum of the variances
+  -- (`variance_sum_pi`), and this is Chebyshev's inequality `meas_ge_le_variance_div_sq`.
+  have hsum : (fun x : ∀ i, E i ↦ ∑ j, f j (x j)) = ∑ j, fun x : ∀ i, E i ↦ f j (x j) := by
+    ext x
+    simp only [Finset.sum_apply]
+  have hmemLp : MemLp (fun x : ∀ i, E i ↦ ∑ j, f j (x j)) 2 (Measure.pi μ) := by
+    rw [hsum]
+    exact memLp_finsetSum' _ fun j _ ↦ (hf j).comp_measurePreserving (measurePreserving_eval μ j)
+  have hmean : ∫ x, ∑ j, f j (x j) ∂Measure.pi μ = ∑ j, ∫ a, f j a ∂μ j := by
+    rw [integral_finsetSum _ fun j _ ↦ integrable_comp_eval ((hf j).integrable one_le_two)]
+    exact Finset.sum_congr rfl fun j _ ↦ integral_comp_eval (hf j).aestronglyMeasurable
+  have h := meas_ge_le_variance_div_sq hmemLp ht
+  rwa [hmean, hsum, variance_sum_pi hf] at h
+
 variable {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν]
 
 /-- **The weak law of large numbers, in Chebyshev's form.** Under the product of `|ι|` copies of a
@@ -118,35 +143,20 @@ theorem meas_ge_le_variance_div_card_mul_sq_pi [Nonempty ι] {f : Ω → ℝ} (h
     {t : ℝ} (ht : 0 < t) :
     (Measure.pi fun _ : ι => ν) {x | t ≤ |(∑ j, f (x j)) / Fintype.card ι - ∫ a, f a ∂ν|} ≤
       ENNReal.ofReal (Var[f; ν] / (Fintype.card ι * t ^ 2)) := by
-  -- The average has variance `Var[f] / |ι|` because the coordinates are independent
-  -- (`variance_sum_pi`), so this is Chebyshev's inequality `meas_ge_le_variance_div_sq` for it.
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  have hX : ∀ _ : ι, MemLp (fun a => f a * (Fintype.card ι : ℝ)⁻¹) 2 ν :=
-    fun _ => hf.mul_const _
-  have hsum : (fun x : ι → Ω => (∑ j, f (x j)) / Fintype.card ι) =
-      ∑ j : ι, fun x : ι → Ω => f (x j) * (Fintype.card ι : ℝ)⁻¹ := by
-    ext x
-    simp only [Finset.sum_apply, div_eq_mul_inv, Finset.sum_mul]
-  have hmemLp : MemLp (fun x : ι → Ω => (∑ j, f (x j)) / Fintype.card ι) 2
-      (Measure.pi fun _ : ι => ν) := by
-    rw [hsum]
-    exact memLp_finsetSum' _ fun j _ =>
-      (hX j).comp_measurePreserving (measurePreserving_eval (fun _ : ι => ν) j)
-  have hvar : Var[fun x : ι → Ω => (∑ j, f (x j)) / Fintype.card ι; Measure.pi fun _ : ι => ν] =
-      Var[f; ν] / Fintype.card ι := by
-    rw [hsum, variance_sum_pi hX, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      variance_mul_const]
+  -- The average is the sum of the coordinates `f (x j) / |ι|`, whose variances `Var[f] / |ι|²`
+  -- add up to `Var[f] / |ι|` (`meas_ge_le_sum_variance_div_sq_pi`).
+  have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have h := meas_ge_le_sum_variance_div_sq_pi (μ := fun _ : ι ↦ ν)
+    (f := fun _ a ↦ f a * (Fintype.card ι : ℝ)⁻¹) (fun _ ↦ hf.mul_const _) ht
+  simp only [integral_mul_const, variance_mul_const, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, ← Finset.sum_mul] at h
+  have hvar : (Fintype.card ι : ℝ) * (Var[f; ν] * (Fintype.card ι : ℝ)⁻¹ ^ 2) / t ^ 2 =
+      Var[f; ν] / (Fintype.card ι * t ^ 2) := by
     field_simp
-  have hmean : ∫ x, (∑ j, f (x j)) / Fintype.card ι ∂(Measure.pi fun _ : ι => ν) =
-      ∫ a, f a ∂ν := by
-    rw [integral_div, integral_finsetSum _ fun j _ =>
-      integrable_comp_eval (hf.integrable one_le_two)]
-    rw [Finset.sum_congr rfl fun j _ =>
-      integral_comp_eval (μ := fun _ : ι => ν) (i := j) hf.aestronglyMeasurable,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have hmean : (Fintype.card ι : ℝ) * ((∫ a, f a ∂ν) * (Fintype.card ι : ℝ)⁻¹) = ∫ a, f a ∂ν := by
     field_simp
-  have h := meas_ge_le_variance_div_sq hmemLp ht
-  rwa [hvar, hmean, div_div] at h
+  simp_rw [hmean, hvar, ← div_eq_mul_inv] at h
+  exact h
 
 /-- **Weak law of large numbers for a bounded statistic.** For an almost everywhere measurable
 `f : Ω → ℝ` with values almost everywhere in `[a, b]`, the average of `f` over the `|ι|`

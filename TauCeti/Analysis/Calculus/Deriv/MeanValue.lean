@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Mean value theorem and monotonicity
@@ -50,6 +51,10 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
+* `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
+  `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
+* `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
+  there and a common limit at `a⁻` coincide on `(-∞, a)`.
 
 ## The mean value theorem for second differences
 
@@ -254,5 +259,32 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
     exact ⟨d, hd, by simp⟩
   · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
     exact ⟨d, hd, by linarith⟩
+
+/-- **A derivative bound from endpoint values.** If `f` is continuous on `[p, q]`, `p < q`, has
+derivative `f'` on `(p, q)`, and `|f p| ≤ C` and `|f q| ≤ C`, then `|f' ξ| ≤ 2 C / (q - p)` at
+some `ξ ∈ (p, q)`. -/
+theorem exists_abs_deriv_le_of_abs_le {f f' : ℝ → ℝ} {p q C : ℝ} (hpq : p < q)
+    (hf : ContinuousOn f (Icc p q)) (hf' : ∀ y ∈ Ioo p q, HasDerivAt f (f' y) y)
+    (hp : |f p| ≤ C) (hq : |f q| ≤ C) : ∃ ξ ∈ Ioo p q, |f' ξ| ≤ 2 * C / (q - p) := by
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope f f' hpq hf hf'
+  refine ⟨ξ, hξ, ?_⟩
+  rw [hξeq, abs_div, abs_of_pos (sub_pos.2 hpq)]
+  gcongr
+  linarith [abs_sub (f q) (f p)]
+
+/-- Two functions differentiable on `(-∞, a)` with equal derivatives there and the same limit at
+`a⁻` coincide on `(-∞, a)`: they differ by a constant, which the limits force to vanish. -/
+theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E}
+    {a : ℝ} {L : E} (hf : DifferentiableOn ℝ f (Iio a))
+    (hg : DifferentiableOn ℝ g (Iio a)) (hfg : EqOn (deriv f) (deriv g) (Iio a))
+    (hfL : Tendsto f (𝓝[<] a) (𝓝 L)) (hgL : Tendsto g (𝓝[<] a) (𝓝 L)) :
+    EqOn f g (Iio a) := by
+  obtain ⟨C, hC⟩ := isOpen_Iio.exists_eq_add_of_deriv_eq isPreconnected_Iio hf hg hfg
+  have hC0 : C = 0 := by
+    have h : Tendsto f (𝓝[<] a) (𝓝 (L + C)) :=
+      (hgL.add_const C).congr' (eventuallyEq_nhdsWithin_of_eqOn hC).symm
+    simpa using tendsto_nhds_unique h hfL
+  intro t ht
+  simpa [hC0] using hC ht
 
 end TauCeti

@@ -51,6 +51,8 @@ function `F_D`, the sum of the monomials `x_(f 0) ⋯ x_(f (n - 1))` over the sa
 * `TauCeti.pPartitionGenFun_eq_sum_pPartitionGenFun_comp`: the generating function of `P` is the
   sum of those of the chains of its linear extensions.
 * `TauCeti.pPartitionGenFun_mul_prod_one_sub_X_pow`: Stanley's theorem.
+* `TauCeti.pPartitionGenFun_orderDual_mul_prod_one_sub_X_pow`: Stanley's theorem for the dual
+  poset, with the major index in place of the comajor index.
 
 ## References
 
@@ -91,15 +93,15 @@ variable {R}
 
 open Classical in
 /-- **The generating function of `P` is the sum of those of its linear extensions**: for an
-injective labelling `γ`, `∑_f q^|f|` over the `(P, γ)`-partitions is the sum, over the linear
-extensions `w : Fin n ≃ P`, of the generating functions of the chains `Fin n` labelled by
-`γ ∘ w`. -/
+injective labelling `γ` and `n = |P|`, `∑_f q^|f|` over the `(P, γ)`-partitions is the sum, over
+the linear extensions `w : Fin n ≃ P`, of the generating functions of the chains `Fin n` labelled
+by `γ ∘ w`. -/
 theorem pPartitionGenFun_eq_sum_pPartitionGenFun_comp [LinearOrder L] {γ : P → L}
-    (hγ : Function.Injective γ) :
+    (hγ : Function.Injective γ) {n : ℕ} (hn : Fintype.card P = n) :
     pPartitionGenFun R γ =
-      ∑ w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm},
-        pPartitionGenFun R (γ ∘ w.val) := by
+      ∑ w : {w : Fin n ≃ P // StrictMono w.symm}, pPartitionGenFun R (γ ∘ w.val) := by
   classical
+  subst hn
   ext m
   simp only [coeff_pPartitionGenFun, map_sum]
   rw [card_eq_sum_ones, sum_filter_isPPartition_eq_sum_comp hγ, Nat.cast_sum]
@@ -322,12 +324,41 @@ an injective labelling `γ` and `n = |P|`, the `(P, γ)`-partitions `f : P → �
 the sum over the linear extensions `w : Fin n ≃ P` of `P`, where the comajor index of the word
 `γ ∘ w` is `∑ (n - 1 - i)` over its descents `i` (`TauCeti.comaj`). -/
 theorem pPartitionGenFun_mul_prod_one_sub_X_pow {P : Type*} [PartialOrder P] [Fintype P]
-    {γ : P → L} (hγ : Function.Injective γ) :
-    pPartitionGenFun R γ * ∏ i ∈ range (Fintype.card P), (1 - X ^ (i + 1)) =
-      ∑ w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm},
-        X ^ comaj (descentSet (γ ∘ w.val)) (Fintype.card P) := by
-  rw [pPartitionGenFun_eq_sum_pPartitionGenFun_comp hγ, sum_mul]
+    {γ : P → L} (hγ : Function.Injective γ) {n : ℕ} (hn : Fintype.card P = n) :
+    pPartitionGenFun R γ * ∏ i ∈ range n, (1 - X ^ (i + 1)) =
+      ∑ w : {w : Fin n ≃ P // StrictMono w.symm}, X ^ comaj (descentSet (γ ∘ w.val)) n := by
+  rw [pPartitionGenFun_eq_sum_pPartitionGenFun_comp hγ hn, sum_mul]
   exact sum_congr rfl fun w _ => pPartitionGenFun_fin_mul_prod_one_sub_X_pow _
+
+open Classical in
+/-- **Stanley's theorem for the dual poset**: for a finite poset `P` with an injective labelling `γ`
+and `n = |P|`, the partitions `f : P → ℕ` of the dual poset `Pᵒᵈ`, with the labels compared in the
+reversed order, satisfy
+
+`(∑_f q^|f|) · ∏_(k=1)^n (1 - q^k) = ∑_w q^(maj(γ ∘ w))`,
+
+the sum over the linear extensions `w : Fin n ≃ P` of `P`, where the major index of the word
+`γ ∘ w` is `∑ (i + 1)` over its descents `i` (`TauCeti.maj`). These `f` are the order-reversing maps
+that strictly decrease along the pairs `s < t` with `γ t < γ s`. -/
+theorem pPartitionGenFun_orderDual_mul_prod_one_sub_X_pow {P : Type*} [PartialOrder P] [Fintype P]
+    {γ : P → L} (hγ : Function.Injective γ) {n : ℕ} (hn : Fintype.card P = n) :
+    pPartitionGenFun R (OrderDual.toDual ∘ γ ∘ OrderDual.ofDual : Pᵒᵈ → Lᵒᵈ) *
+        ∏ i ∈ range n, (1 - X ^ (i + 1)) =
+      ∑ w : {w : Fin n ≃ P // StrictMono w.symm}, X ^ maj (descentSet (γ ∘ w.val)) := by
+  rw [pPartitionGenFun_mul_prod_one_sub_X_pow
+    (OrderDual.toDual.injective.comp (hγ.comp OrderDual.ofDual.injective))
+    ((Fintype.card_orderDual P).trans hn)]
+  -- reading a linear extension of `P` backwards gives one of `Pᵒᵈ`
+  refine (Fintype.sum_equiv ((Equiv.equivCongr Fin.revPerm OrderDual.toDual).subtypeEquiv
+    fun w => ?_) _ _ fun w => ?_).symm
+  · have hw : ⇑(Equiv.equivCongr Fin.revPerm OrderDual.toDual w).symm =
+        Fin.rev ∘ w.symm ∘ OrderDual.ofDual :=
+      funext fun s => (Equiv.symm_apply_eq _).mpr (by simp)
+    rw [hw]
+    exact ⟨fun h => Fin.rev_strictAnti.comp h.dual_left, fun h s t hst =>
+      Fin.rev_lt_rev.mp (h (OrderDual.toDual_lt_toDual.mpr hst))⟩
+  · rw [← comaj_descentSet_toDual_comp_rev]
+    exact congrArg (fun u => (X : R⟦X⟧) ^ comaj (descentSet u) n) (funext fun i => by simp)
 
 end Stanley
 

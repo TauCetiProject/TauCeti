@@ -29,6 +29,9 @@ to the difference of their levels (`TauCeti.LatticeQuiver.level_eq_add_length`),
 coordinates increase weakly along it. Hence there are only finitely many paths between two points,
 and the number of paths with `h` east and `k` north steps is the binomial coefficient
 `(h + k).choose h` (`TauCeti.LatticeQuiver.card_path`).
+A path from `u` to `v` exists exactly when `v` is weakly north-east of `u`
+(`TauCeti.LatticeQuiver.nonempty_path_iff`), and one of them is the hook running east along the row
+of `u` and then north along the column of `v` (`TauCeti.LatticeQuiver.exists_path_hook`).
 
 `Quiver.Path.toLatticePath` reads a path of the quiver as a `TauCeti.LatticePath`, a vertex on each
 level. Through it the crossing lemma `TauCeti.LatticePath.exists_common_vertex_of_crossing` applies
@@ -207,6 +210,23 @@ theorem nonempty_path_iff : Nonempty (Path u v) ↔ u.x ≤ v.x ∧ u.y ≤ v.y 
   refine ⟨fun ⟨p⟩ ↦ le_of_path p, fun h ↦ ?_⟩
   have hc := card_path u v (v.x - u.x).toNat (v.y - u.y).toNat (by omega) (by omega)
   exact (Nat.card_pos_iff.mp (hc ▸ Nat.choose_pos (Nat.le_add_right _ _))).1
+
+/-- **The east-then-north hook.** If `v` is weakly north-east of `u`, some path from `u` to `v`
+has all its vertices on the horizontal segment from `u` to `⟨v.x, u.y⟩` or on the vertical
+segment from `⟨v.x, u.y⟩` to `v`. -/
+theorem exists_path_hook (hx : u.x ≤ v.x) (hy : u.y ≤ v.y) :
+    ∃ p : Path u v, ∀ w ∈ p.vertices,
+      w.y = u.y ∧ u.x ≤ w.x ∧ w.x ≤ v.x ∨ w.x = v.x ∧ u.y ≤ w.y ∧ w.y ≤ v.y := by
+  obtain ⟨p⟩ := (nonempty_path_iff (u := u) (v := ⟨v.x, u.y⟩)).2 ⟨hx, le_rfl⟩
+  obtain ⟨q⟩ := (nonempty_path_iff (u := ⟨v.x, u.y⟩) (v := v)).2 ⟨le_rfl, hy⟩
+  refine ⟨p.comp q, fun w hw ↦ ?_⟩
+  rcases (Path.mem_vertices_comp p q).1 hw with hw | hw
+  · obtain ⟨p₁, p₂, -⟩ := p.exists_eq_comp_of_mem_vertices hw
+    exact .inl ⟨le_antisymm (le_of_path p₂).2 (le_of_path p₁).2, (le_of_path p₁).1,
+      (le_of_path p₂).1⟩
+  · obtain ⟨q₁, q₂, -⟩ := q.exists_eq_comp_of_mem_vertices hw
+    exact .inr ⟨le_antisymm (le_of_path q₂).1 (le_of_path q₁).1, (le_of_path q₁).2,
+      (le_of_path q₂).2⟩
 
 /-- The position on a path of its vertex on a given level lies within its vertex list. -/
 private theorem toNat_sub_lt_length_vertices (p : Path u v)
