@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.ResidueField
 
 import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.Algebra.Field
 
 /-!
 # Multiplicative seminorms over a point of the base and base change to its residue field
@@ -36,6 +37,8 @@ the base change `K ⊗[k] A` that restrict to the norm of `K`:
   pointwise convergence. If the values of a family of seminorms `y` at each `a : A` vary
   continuously, so do the values of their extensions at each `t : K ⊗[k] A`, and conversely for
   restrictions.
+* `MulRingSeminorm.residueFieldBaseChangeEquiv`: the case `K = ℋ(p)` of a multiplicative seminorm
+  `p` on `k`, for the seminorms `y` on `A` with `y (algebraMap k A c) = p c`.
 
 For an affine chart `U = Spec A` over `k`, whose analytification has the multiplicative seminorms
 on `A` as points, this says that the points lying over a point `v` of `M(k)` are the points of
@@ -110,7 +113,7 @@ private theorem norm_baseToResidueField (h : K) : ‖baseToResidueField hK y hy 
 /-- The evaluation `K ⊗[k] A → ℋ(y)`, `h ⊗ₜ a ↦ h * a(y)`. -/
 private noncomputable def tensorToResidueField : K ⊗[k] A →+* y.ResidueField :=
   letI : Algebra k y.ResidueField := (y.residueMap.comp (algebraMap k A)).toAlgebra
-  (Algebra.TensorProduct.lift (S := k)
+  (Algebra.TensorProduct.lift (R := k) (S := k)
     { baseToResidueField hK y hy with
       commutes' := baseToResidueField_algebraMap hK y hy }
     { y.residueMap with commutes' := fun _ ↦ (rfl) }
@@ -322,5 +325,64 @@ theorem continuous_baseChangeEquiv_symm_apply {Z : Type*} [TopologicalSpace Z]
     (hg : ∀ t, Continuous fun w ↦ (g w : MulRingSeminorm (K ⊗[k] A)) t) (a : A) :
     Continuous fun w ↦ ((baseChangeEquiv hK).symm (g w) : MulRingSeminorm A) a := by
   simpa only [baseChangeEquiv_symm_apply] using hg (1 ⊗ₜ a)
+
+/-! ### Base change to the completed residue field -/
+
+section ResidueField
+
+variable (p : MulRingSeminorm k)
+
+private theorem denseRange_algebraMap_residueField_div :
+    DenseRange fun c : k × k ↦
+      algebraMap k p.ResidueField c.1 / algebraMap k p.ResidueField c.2 := by
+  simpa using p.denseRange_residueMap_div
+
+/-- **The fibre over a point of the base.** For a multiplicative seminorm `p` on `k`, the
+multiplicative seminorms on `A` lying over `p` correspond bijectively to the multiplicative
+seminorms on `p.ResidueField ⊗[k] A` restricting to the norm of the completed residue field
+`ℋ(p)`. This is `MulRingSeminorm.baseChangeEquiv` for `K = ℋ(p)`, whose density hypothesis is
+`MulRingSeminorm.denseRange_residueMap_div`. -/
+noncomputable def residueFieldBaseChangeEquiv :
+    {y : MulRingSeminorm A // ∀ c, y (algebraMap k A c) = p c} ≃
+      {z : MulRingSeminorm (p.ResidueField ⊗[k] A) // ∀ h, z (h ⊗ₜ 1) = ‖h‖} :=
+  (Equiv.subtypeEquivRight fun _ ↦ by simp).trans
+    (baseChangeEquiv p.denseRange_algebraMap_residueField_div)
+
+/-- The extension of `y` to `p.ResidueField ⊗[k] A` takes the value `‖h‖ * y a` at `h ⊗ₜ a`. -/
+@[simp]
+theorem residueFieldBaseChangeEquiv_apply_tmul
+    (y : {y : MulRingSeminorm A // ∀ c, y (algebraMap k A c) = p c}) (h : p.ResidueField)
+    (a : A) :
+    (residueFieldBaseChangeEquiv p y : MulRingSeminorm (p.ResidueField ⊗[k] A)) (h ⊗ₜ a) =
+      ‖h‖ * (y : MulRingSeminorm A) a :=
+  baseChangeEquiv_apply_tmul p.denseRange_algebraMap_residueField_div _ h a
+
+/-- The inverse of `MulRingSeminorm.residueFieldBaseChangeEquiv` restricts a seminorm along
+`a ↦ 1 ⊗ₜ a`. -/
+@[simp]
+theorem residueFieldBaseChangeEquiv_symm_apply
+    (z : {z : MulRingSeminorm (p.ResidueField ⊗[k] A) // ∀ h, z (h ⊗ₜ 1) = ‖h‖}) (a : A) :
+    ((residueFieldBaseChangeEquiv p).symm z : MulRingSeminorm A) a =
+      (z : MulRingSeminorm (p.ResidueField ⊗[k] A)) (1 ⊗ₜ a) :=
+  baseChangeEquiv_symm_apply p.denseRange_algebraMap_residueField_div z a
+
+/-- The extension of seminorms over `p` to `p.ResidueField ⊗[k] A` is continuous for pointwise
+convergence; this is `MulRingSeminorm.continuous_baseChangeEquiv_apply` for `K = ℋ(p)`. -/
+theorem continuous_residueFieldBaseChangeEquiv_apply {Z : Type*} [TopologicalSpace Z]
+    {f : Z → {y : MulRingSeminorm A // ∀ c, y (algebraMap k A c) = p c}}
+    (hf : ∀ a, Continuous fun w ↦ (f w : MulRingSeminorm A) a) (t : p.ResidueField ⊗[k] A) :
+    Continuous fun w ↦
+      (residueFieldBaseChangeEquiv p (f w) : MulRingSeminorm (p.ResidueField ⊗[k] A)) t :=
+  continuous_baseChangeEquiv_apply p.denseRange_algebraMap_residueField_div hf t
+
+/-- The restriction of seminorms on `p.ResidueField ⊗[k] A` to `A` is continuous for pointwise
+convergence; this is `MulRingSeminorm.continuous_baseChangeEquiv_symm_apply` for `K = ℋ(p)`. -/
+theorem continuous_residueFieldBaseChangeEquiv_symm_apply {Z : Type*} [TopologicalSpace Z]
+    {g : Z → {z : MulRingSeminorm (p.ResidueField ⊗[k] A) // ∀ h, z (h ⊗ₜ 1) = ‖h‖}}
+    (hg : ∀ t, Continuous fun w ↦ (g w : MulRingSeminorm (p.ResidueField ⊗[k] A)) t) (a : A) :
+    Continuous fun w ↦ ((residueFieldBaseChangeEquiv p).symm (g w) : MulRingSeminorm A) a := by
+  simpa only [residueFieldBaseChangeEquiv_symm_apply] using hg (1 ⊗ₜ a)
+
+end ResidueField
 
 end MulRingSeminorm

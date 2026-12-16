@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Ker
 
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Normed.Field.WithAbs
+import TauCeti.Topology.Algebra.Field
 
 /-!
 # The completed residue field of a multiplicative seminorm
@@ -35,7 +36,7 @@ usual absolute value on `ℤ`, for instance, the completed residue field is the 
 
 * `MulRingSeminorm.ResidueField`, `MulRingSeminorm.residueMap`: the completed residue field and
   the map into it, with `MulRingSeminorm.norm_residueMap` and
-  `MulRingSeminorm.ker_residueMap`.
+  `MulRingSeminorm.ker_residueMap`. The residue map makes `p.ResidueField` an `R`-algebra.
 * `MulRingSeminorm.isUltrametricDist_residueField`: the residue field of a nonarchimedean
   seminorm is ultrametric.
 * `MulRingSeminorm.denseRange_residueMap_div`: the quotients `p.residueMap a / p.residueMap b`,
@@ -104,6 +105,16 @@ private theorem residueMap_apply (a : R) :
       (algebraMap (R ⧸ p.ker) (FractionRing (R ⧸ p.ker)) (Ideal.Quotient.mk p.ker a)) :=
   rfl
 
+/-- The completed residue field is an `R`-algebra through `p.residueMap`. For `R = ℤ` this is
+propositionally, not definitionally, equal to the canonical `ℤ`-algebra structure. -/
+noncomputable instance : Algebra R p.ResidueField :=
+  p.residueMap.toAlgebra
+
+@[simp]
+theorem algebraMap_residueField_apply (a : R) :
+    algebraMap R p.ResidueField a = p.residueMap a :=
+  rfl
+
 /-- The residue map realizes the seminorm: `p` is the norm of the image in the residue field. -/
 @[simp]
 theorem norm_residueMap (a : R) : ‖p.residueMap a‖ = p a := by
@@ -129,17 +140,6 @@ theorem denseRange_residueMap_div :
   refine ⟨(a, b), ?_⟩
   simp only [residueMap_apply]
   exact (map_div₀ _ _ _).symm
-
-/-- Two continuous ring homomorphisms out of a topological field `L` into a Hausdorff topological
-semiring agree as soon as they agree on the image of a ring homomorphism `φ : R →+* L` whose
-quotients `φ a / φ b` are dense in `L`. -/
-theorem _root_.RingHom.ext_of_denseRange_div {L S : Type*} [Field L] [TopologicalSpace L]
-    [Semiring S] [TopologicalSpace S] [T2Space S] {φ : R →+* L}
-    (hφ : DenseRange fun c : R × R ↦ φ c.1 / φ c.2) {f g : L →+* S} (hf : Continuous f)
-    (hg : Continuous g) (h : ∀ a, f (φ a) = g (φ a)) : f = g := by
-  refine RingHom.ext (congrFun (hφ.equalizer hf hg (funext ?_)))
-  rintro ⟨a, b⟩
-  simp [div_eq_mul_inv, h, eq_on_inv₀ f g (h b)]
 
 /-- Two continuous ring homomorphisms out of the completed residue field into a Hausdorff
 topological semiring agree as soon as they agree on the image of `R`. -/

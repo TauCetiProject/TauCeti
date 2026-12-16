@@ -19,6 +19,9 @@ This file records basic facts about topological division rings and fields.
   continuous rational scalar multiplication has characteristic zero.
 * `Subfield.topologicalClosure_coe`: the topological closure of a subfield has the closure of the
   subfield as its underlying set.
+* `RingHom.ext_of_denseRange_div`: continuous ring homomorphisms out of a topological field `L`
+  into a Hausdorff space agree once they agree on the image of `φ : R →+* L`, provided the
+  quotients `φ a / φ b` are dense in `L`.
 -/
 
 public section
@@ -58,3 +61,18 @@ theorem topologicalClosure_coe {α : Type*} [Field α] [TopologicalSpace α]
   rfl
 
 end Subfield
+
+namespace RingHom
+
+/-- Two continuous ring homomorphisms out of a topological field `L` into a Hausdorff topological
+semiring agree as soon as they agree on the image of a ring homomorphism `φ : R →+* L` whose
+quotients `φ a / φ b` are dense in `L`. -/
+theorem ext_of_denseRange_div {R L S : Type*} [Semiring R] [Field L] [TopologicalSpace L]
+    [Semiring S] [TopologicalSpace S] [T2Space S] {φ : R →+* L}
+    (hφ : DenseRange fun c : R × R ↦ φ c.1 / φ c.2) {f g : L →+* S} (hf : Continuous f)
+    (hg : Continuous g) (h : ∀ a, f (φ a) = g (φ a)) : f = g := by
+  refine RingHom.ext (congrFun (hφ.equalizer hf hg (funext ?_)))
+  rintro ⟨a, b⟩
+  simp [div_eq_mul_inv, h, eq_on_inv₀ f g (h b)]
+
+end RingHom
