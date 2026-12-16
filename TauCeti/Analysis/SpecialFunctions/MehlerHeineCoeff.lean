@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Mehler–Heine coefficients
@@ -16,7 +17,6 @@ The recurrence in `i` gives a uniform bound even when `α` is a negative integer
 
 ## Main results
 
-* `TauCeti.tendsto_natCast_sub_div_natCast_cpow` gives the scaling limit for complex powers.
 * `TauCeti.tendsto_mehlerHeineCoeff` gives the limit for fixed `i`.
 * `TauCeti.add_mul_mehlerHeineCoeff_succ` relates successive coefficients without division by
   `α + i + 1`.
@@ -40,25 +40,12 @@ theorem mehlerHeineCoeff_def (α : ℝ) (n i : ℕ) :
     mehlerHeineCoeff α n i = (n : ℂ) ^ (-(α : ℂ)) *
       (ascPochhammer ℂ (n - i)).eval ((α : ℂ) + i + 1) / ((n - i)! * (n : ℂ) ^ i) := (rfl)
 
-/-- A fixed shift of the numerator does not affect the limit of a complex power of `n / n`. -/
-theorem tendsto_natCast_sub_div_natCast_cpow (s : ℂ) (i : ℕ) :
-    Tendsto (fun n : ℕ => (((n - i : ℕ) : ℂ) / n) ^ s) atTop (𝓝 1) := by
-  have hq : Tendsto (fun n : ℕ => ((n - i : ℕ) : ℝ) / n) atTop (𝓝 1) := by
-    have h := (tendsto_const_div_atTop_nhds_zero_nat (i : ℝ)).const_sub (1 : ℝ)
-    rw [sub_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop i, eventually_ne_atTop 0] with n hi hn
-    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-    rw [Nat.cast_sub hi]
-    field_simp
-  simpa using hq.ofReal.cpow (tendsto_const_nhds (x := s)) (by simp)
-
 /-- For each `i`, the Mehler–Heine coefficient tends to `1 / Γ(α + i + 1)`. -/
 theorem tendsto_mehlerHeineCoeff (α : ℝ) (i : ℕ) :
     Tendsto (fun n => mehlerHeineCoeff α n i) atTop (𝓝 (Complex.Gamma ((α : ℂ) + i + 1))⁻¹) := by
   have h := ((Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial
     ((α : ℂ) + i + 1)).comp (tendsto_sub_atTop_nat i)).mul
-    (tendsto_natCast_sub_div_natCast_cpow ((α : ℂ) + i) i)
+    (Complex.tendsto_natCast_sub_div_natCast_cpow ((α : ℂ) + i) i)
   rw [mul_one] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop i] with n hi
