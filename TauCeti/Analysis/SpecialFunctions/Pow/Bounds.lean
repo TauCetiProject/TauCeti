@@ -413,10 +413,11 @@ theorem lipschitzOnWith_rpow_const_Ici {p a : ℝ} (hp : p ≤ 1) (ha : 0 < a) :
   refine (convex_Ici a).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
     (fun t ht ↦ (hasDerivAt_rpow_const (Or.inl (ha.trans_le ht).ne')).hasDerivWithinAt)
     fun t (ht : a ≤ t) ↦ ?_
-  have ht₀ : 0 < t := ha.trans_le ht
-  rw [← NNReal.coe_le_coe, coe_nnNorm, coe_toNNReal _ (by positivity), norm_mul, norm_eq_abs,
-    norm_of_nonneg (by positivity)]
-  exact mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos ha ht (by linarith)) (abs_nonneg p)
+  -- `|p t^(p - 1)| = |p| t^(p - 1) ≤ |p| a^(p - 1)`, as `t ↦ t^(p - 1)` is antitone for `p ≤ 1`.
+  have h : t ^ (p - 1) ≤ a ^ (p - 1) := rpow_le_rpow_of_nonpos ha ht (by linarith)
+  rw [le_toNNReal_iff_coe_le (by positivity)]
+  simpa [abs_mul, abs_of_pos (rpow_pos_of_pos (ha.trans_le ht) _)] using
+    mul_le_mul_of_nonneg_left h (abs_nonneg p)
 
 /-- **A Lipschitz bound for truncated powers.** For `p ≤ 1`, `0 < a` and any `s`, the truncated
 power `r ↦ max s r ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`. -/

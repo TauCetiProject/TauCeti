@@ -109,12 +109,13 @@ theorem hasDerivAt_integral_max_norm_sub_rpow_smul {p : ℝ} (hp : p ≤ 0) {ρ 
   have hlip : ∀ y, LipschitzOnWith (Real.nnabs (|p| * (R / 2) ^ (p - 1) * ‖ρ y‖))
       (fun r ↦ max ‖y - c‖ r ^ p • ρ y) (Ioi (R / 2)) := fun y ↦
     LipschitzOnWith.of_dist_le_mul fun r₁ hr₁ r₂ hr₂ ↦ by
+      -- The truncated power is `|p| (R / 2)^(p - 1)`-Lipschitz; scaling by `ρ y` multiplies the
+      -- constant by `‖ρ y‖`.
       have h := (Real.lipschitzOnWith_max_rpow_const_Ici (hp.trans zero_le_one) hR2
         ‖y - c‖).dist_le_mul _ (mem_Ici.2 hr₁.le) _ (mem_Ici.2 hr₂.le)
-      rw [Real.coe_toNNReal _ hK] at h
-      rw [dist_eq_norm, ← sub_smul, norm_smul, ← dist_eq_norm, Real.coe_nnabs,
-        abs_of_nonneg (by positivity), mul_right_comm]
-      exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
+      simp only [Real.coe_toNNReal _ hK, Real.coe_nnabs, dist_eq_norm, ← sub_smul, norm_smul,
+        abs_mul, abs_norm, abs_of_nonneg hK] at h ⊢
+      nlinarith [norm_nonneg (ρ y)]
   have key := (hasDerivAt_integral_of_dominated_loc_of_lip (μ := μ)
     (F := fun r y ↦ max ‖y - c‖ r ^ p • ρ y)
     (F' := (ball c R).indicator fun y ↦ (p * R ^ (p - 1)) • ρ y)
@@ -142,9 +143,13 @@ private theorem integral_toSphere_newtonianKernel_convolution_add_zero_smul [Com
     ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         (newtonianKernel n ⋆ ρ) (c + (0 : ℝ) • (θ : EuclideanSpace ℝ (Fin n))) ∂volume.toSphere =
       ((n : ℝ) - 2)⁻¹ • ∫ y, max ‖y - c‖ 0 ^ (2 - (n : ℝ)) • ρ y := by
-  simp_rw [convolution_lsmul_swap]
-  simp [← integral_smul, smul_smul, -Measure.toSphere_real_apply_univ,
-    toSphere_real_univ_mul_newtonianKernel, norm_sub_rev c, div_eq_inv_mul]
+  -- The integrand does not depend on `θ`, so the left side is `σ(S) • (Gₙ ⋆ ρ)(c)`.
+  simp_rw [zero_smul, add_zero]
+  rw [integral_const, convolution_lsmul_swap, ← integral_smul, ← integral_smul]
+  -- Pointwise, `σ(S) Gₙ(c - y) = ‖y - c‖^(2 - n) / (n - 2)` and `max ‖y - c‖ 0 = ‖y - c‖`.
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  simp only [smul_smul, toSphere_real_univ_mul_newtonianKernel, max_eq_left (norm_nonneg _),
+    norm_sub_rev c y, div_eq_inv_mul]
 
 /-- **The spherical mean of the Newtonian potential.** For `n ≥ 3`, `ρ` integrable and `R ≥ 0`,
 the integral of the Newtonian potential `Gₙ ⋆ ρ` over the sphere of radius `R` about `c`,
