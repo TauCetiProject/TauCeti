@@ -53,11 +53,12 @@ criterion: when `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, so that the right 
 * H.-O. Georgii, *Gibbs Measures and Phase Transitions*, 2nd ed., de Gruyter (2011),
   Proposition (8.8), pp. 143–144, and its proof.
 
-The argument follows the finite-spin bound `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le` of
-`TauCeti.Probability.Gibbs.Potential.Dobrushin`, with the finite Boltzmann sums replaced by
-integrals against the a priori measure. That bound adapts B. Braams, `lean-MSSS`
+The argument adapts the finite-spin bound of B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`
-(`dobrushinCoeff_gibbsKernel_le`, `gibbsSet_subsingleton_of_oscillation`). M. Cipollina's
+(`dobrushinCoeff_gibbsKernel_le`, `gibbsSet_subsingleton_of_oscillation`), with the finite
+Boltzmann sums replaced by integrals against the a priori measure. Its finite-spin case,
+`TauCeti.Potential.dobrushinCoeff_gibbsKernel_le` of
+`TauCeti.Probability.Gibbs.Potential.Dobrushin`, is derived from the results here. M. Cipollina's
 GibbsMeasure (<https://github.com/or4nge19/GibbsMeasure>) proves a variant,
 `interdep_gibbsSpecificationOfSigmaFiniteAdmissible_le`; no code from that project is used.
 -/

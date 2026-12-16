@@ -8,9 +8,7 @@ module
 public import TauCeti.Probability.Gibbs.Dobrushin
 public import TauCeti.Probability.Gibbs.Potential.Specification
 import TauCeti.Analysis.SpecialFunctions.Artanh
-import TauCeti.Analysis.SpecialFunctions.Softmax.Lipschitz
-import TauCeti.Topology.Algebra.InfiniteSum.Basic
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Probability.Gibbs.Potential.Oscillation
 
 /-!
 # Dobrushin's condition for the specification of a potential
@@ -19,17 +17,15 @@ On the full shift over a countable site type `I`, for an absolutely summable pot
 over a finite spin space, Dobrushin's interdependence
 coefficient `c_{ij}` of its Gibbsian specification is at most half the summed oscillations
 `δ(Φ_B) = sup |Φ_B(ω) - Φ_B(η)|` of the energies of the sets containing both `i` and `j`:
-`c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)` (`TauCeti.Potential.dobrushinCoeff_gibbsKernel_le`). The law of
-the spin at `i` under the single-site kernel at `i` is the Boltzmann law of the energies
-`H_{i}(ω^s)` of the configurations `ω^s` equal to `ω` except for the spin `s` at `i`; changing `ω`
-at `j` moves each of these energies by at most `δ = ∑_{B ∋ i, j} δ(Φ_B)`, and a Boltzmann law moves
-by at most `tanh (δ / 2) ≤ δ / 2` in total variation when its energies move by at most `δ`
-(the imported `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le_tanh`), which gives the sharper bound
+`c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)` (`TauCeti.Potential.dobrushinCoeff_gibbsKernel_le`), and even
 `c_{ij} ≤ tanh (½ ∑_{B ∋ i, j} δ(Φ_B))` (`TauCeti.Potential.dobrushinCoeff_gibbsKernel_le_tanh`).
-The imported identity `TauCeti.Specification.dobrushinCoeff_self` gives `c_{ii} = 0`, so summing
-over `j` counts each set `B ∋ i` once for each of its other `|B| - 1` sites
-(`TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`), provided the weighted oscillation
-series `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is summable.
+Since `c_{ii} = 0`, summing over `j` counts each set `B ∋ i` once for each of its other `|B| - 1`
+sites (`TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`), provided the weighted oscillation
+series `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is summable. These are the counting-measure cases of the
+bounds for an arbitrary a priori measure in `TauCeti.Probability.Gibbs.Potential.Oscillation`: the
+finite-spin kernels are the Gibbs kernels for the counting measure
+(`TauCeti.Potential.gibbsKernelWith_count`), and over finite spins every energy is bounded, so the
+extended oscillations there are the real ones.
 
 For nonempty finite discrete spins and an absolutely summable potential, at high temperature
 this gives existence and uniqueness of the Gibbs measure on the full shift: if
@@ -59,12 +55,11 @@ on the full shift
 * S. Friedli and Y. Velenik, *Statistical Mechanics of Lattice Systems*, Cambridge University
   Press (2017), Section 6.5.
 
-The single-site estimate is adapted from B. Braams, `lean-MSSS`
-(<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`
-(`dobrushinCoeff_gibbsKernel_le`, `tsum_neighborOscillation`,
-`gibbsSet_subsingleton_of_oscillation`), rewritten for `TauCeti.Potential.gibbsSpecification` and
-with the
-log-odds estimate replaced by the Lipschitz bound of the sigmoid.
+The single-site estimate, now proved for an arbitrary a priori measure, is adapted from
+B. Braams, `lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>),
+`MSSS/Lattice/Gibbs/Dobrushin.lean` (`dobrushinCoeff_gibbsKernel_le`, `tsum_neighborOscillation`,
+`gibbsSet_subsingleton_of_oscillation`), with the log-odds estimate replaced by the Lipschitz bound
+of the sigmoid.
 -/
 
 public section
@@ -80,6 +75,19 @@ namespace Potential
 
 variable {I S : Type*} {Φ : Potential I S}
 
+/-- Over finite spins the extended oscillations of the sets containing `i` and `j` sum to the
+real sum of their oscillations, which converges. -/
+private theorem tsum_oscENNReal_eq_ofReal_tsum_osc [Finite S] (hΦ : Φ.IsAbsSummable) (i j : I) :
+    ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B =
+      ENNReal.ofReal (∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B) := by
+  have hs : Summable fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ Φ.osc B :=
+    (((Φ.isAbsSummable_iff.1 hΦ i).comp_injective (Set.inclusion_injective
+      (s := {B : Finset I | i ∈ B ∧ j ∈ B}) (t := {B : Finset I | i ∈ B})
+        fun _ hB ↦ hB.1)).mul_left 2).of_nonneg_of_le (fun _ ↦ Φ.osc_nonneg _)
+      fun B ↦ Φ.osc_le_two_mul_supNorm B
+  rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ Φ.osc_nonneg _) hs]
+  exact tsum_congr fun B ↦ Φ.oscENNReal_eq_ofReal_osc (Φ.bddAbove_range_abs_apply B)
+
 section Dobrushin
 
 variable [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S] [Countable I]
@@ -87,44 +95,17 @@ variable [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S] [Countable 
 
 /-- **Dobrushin's coefficient of the specification of a potential on the full shift, sharp
 form**: `c_{ij}` is at most the hyperbolic tangent of half the summed oscillations of the energies
-of the sets containing both `i` and `j`. -/
+of the sets containing both `i` and `j`. This is the counting-measure case of
+`TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le_tanh`. -/
 theorem dobrushinCoeff_gibbsKernel_le_tanh (hΦ : Φ.IsAbsSummable) (i j : I) :
     dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ hΦ Λ)) i j ≤
       ENNReal.ofReal (Real.tanh ((1 / 2) * ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B)) := by
   classical
-  have := Fintype.ofFinite S
-  refine dobrushinCoeff_le fun ω ω' hωω' A _ ↦ ?_
-  have : Nonempty S := ⟨ω.val i⟩
-  have hA : {x : (⊤ : Subshift Γ I S) | x.val i ∈ A} =
-      Subtype.val ⁻¹' {x : I → S | x i ∈ A.toFinset} := by
-    ext
-    simp
-  -- The singleton `{i}` meets exactly the sets containing `i`.
-  have hT : ∑' B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B}, Φ.osc B =
-      ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B :=
-    tsum_not_disjoint_singleton_and_mem Φ.osc i j
-  have hH (s : S) : |-Φ.hamiltonian {i} (update ω.val i s) -
-      -Φ.hamiltonian {i} (update ω'.val i s)| ≤
-        ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B := by
-    rw [neg_sub_neg, ← hT]
-    have hs : Summable fun B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B} ↦ Φ.osc B :=
-      (((hΦ.summable_supNorm {i}).comp_injective (Set.inclusion_injective
-        (s := {B : Finset I | ¬Disjoint B {i} ∧ j ∈ B}) (t := {B : Finset I | ¬Disjoint B {i}})
-          fun _ hB ↦ hB.1)).mul_left 2).of_nonneg_of_le (fun _ ↦ Φ.osc_nonneg _)
-        fun B ↦ Φ.osc_le_two_mul_supNorm B
-    refine abs_hamiltonian_sub_le_tsum_osc {i} hs (fun B ↦ Φ.bddAbove_range_abs_apply B)
-      fun k hk ↦ ?_
-    by_cases hki : k = i
-    · simp [hki]
-    · simp [update_of_ne hki, hωω' k hk]
-  rw [hA, gibbsKernel_apply_preimage, gibbsKernel_apply_preimage,
-    gibbsDistribution_singleton_apply_setOf_mem _ _ _ _ A.toFinset.measurableSet,
-    gibbsDistribution_singleton_apply_setOf_mem _ _ _ _ A.toFinset.measurableSet,
-    ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ((abs_sum_exp_div_sub_sum_exp_div_le_tanh
-    (fun s ↦ abs_le.1 (hH s)) _).trans_eq ?_)
-  congr 1
-  ring
+  have h := dobrushinCoeff_gibbsKernelWith_le_tanh Γ hΦ.isAdmissible_count i j
+    (by rw [tsum_oscENNReal_eq_ofReal_tsum_osc hΦ]; exact ENNReal.ofReal_ne_top)
+  simp only [gibbsKernelWith_count Γ hΦ, tsum_oscENNReal_eq_ofReal_tsum_osc hΦ,
+    ENNReal.toReal_ofReal (tsum_nonneg fun _ ↦ Φ.osc_nonneg _)] at h
+  rwa [one_div_mul_eq_div]
 
 /-- **Dobrushin's coefficient of the specification of a potential on the full shift**: `c_{ij}` is
 at most half
@@ -138,34 +119,31 @@ theorem dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i j : I) :
 /-- **Dobrushin's row sums for a potential on the full shift**:
 `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`, since
 `c_{ii} = 0` and each set `B ∋ i` contains `|B| - 1` sites `j ≠ i`. The weighted oscillation
-series on the right is assumed summable. -/
+series on the right is assumed summable. This is the counting-measure case of
+`TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernelWith_le`. -/
 theorem tsum_dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i : I)
     (hsum : Summable fun B : {B : Finset I // i ∈ B} ↦ (((B : Finset I).card : ℝ) - 1) * Φ.osc B) :
     ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ hΦ Λ)) i j ≤
       ENNReal.ofReal
         ((1 / 2) * ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card : ℝ) - 1) * Φ.osc B) := by
-  set e : Finset I → ℝ≥0∞ := fun B ↦ ENNReal.ofReal ((1 / 2) * Φ.osc B)
-  have hdiag := Specification.dobrushinCoeff_self (gibbsSpecification Γ hΦ) i
-  simp only [gibbsSpecification_kernel] at hdiag
-  refine (ENNReal.tsum_le_tsum_card_sub_one_mul (e := e) hdiag fun j _ ↦ ?_).trans (le_of_eq ?_)
-  · refine (dobrushinCoeff_gibbsKernel_le Γ hΦ i j).trans (le_of_eq ?_)
-    have hs : Summable fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ (1 / 2) * Φ.osc B :=
-      Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (by norm_num) (Φ.osc_nonneg _))
-        (fun B ↦ (by linarith [Φ.osc_le_two_mul_supNorm B] : (1 / 2) * Φ.osc B ≤ Φ.supNorm B))
-        ((Φ.isAbsSummable_iff.1 hΦ i).comp_injective (Set.inclusion_injective
-          (s := {B : Finset I | i ∈ B ∧ j ∈ B}) (t := {B : Finset I | i ∈ B}) fun _ hB ↦ hB.1))
-    rw [← tsum_mul_left,
-      ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ mul_nonneg (by norm_num) (Φ.osc_nonneg _)) hs]
-  · rw [← tsum_mul_left, ENNReal.ofReal_tsum_of_nonneg _ (hsum.mul_left _)]
-    · refine tsum_congr fun B ↦ ?_
-      rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
-        Nat.cast_sub (Finset.one_le_card.2 ⟨i, B.property⟩), Nat.cast_one]
-      congr 1
-      ring
-    · intro B
-      exact mul_nonneg (by norm_num) (mul_nonneg
-        (sub_nonneg.mpr (Nat.one_le_cast.mpr (Finset.one_le_card.mpr ⟨i, B.property⟩)))
-        (Φ.osc_nonneg _))
+  classical
+  have h := tsum_dobrushinCoeff_gibbsKernelWith_le Γ hΦ.isAdmissible_count i
+  simp only [gibbsKernelWith_count Γ hΦ] at h
+  refine h.trans_eq ?_
+  have hc (B : {B : Finset I // i ∈ B}) :
+      (((B : Finset I).card - 1 : ℕ) : ℝ) = ((B : Finset I).card : ℝ) - 1 := by
+    rw [Nat.cast_sub (Finset.one_le_card.2 ⟨i, B.property⟩), Nat.cast_one]
+  -- Over finite spins every energy is bounded, so each term is real.
+  have hterm (B : {B : Finset I // i ∈ B}) :
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B =
+        ENNReal.ofReal ((((B : Finset I).card : ℝ) - 1) * Φ.osc B) := by
+    rw [Φ.oscENNReal_eq_ofReal_osc (Φ.bddAbove_range_abs_apply _), ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg _), hc]
+  have hnn (B : {B : Finset I // i ∈ B}) : 0 ≤ (((B : Finset I).card : ℝ) - 1) * Φ.osc B := by
+    rw [← hc]
+    exact mul_nonneg (Nat.cast_nonneg _) (Φ.osc_nonneg _)
+  rw [tsum_congr hterm, ← ENNReal.ofReal_tsum_of_nonneg hnn hsum, ← ENNReal.ofReal_ofNat 2,
+    ← ENNReal.ofReal_div_of_pos two_pos, one_div_mul_eq_div]
 
 end Dobrushin
 

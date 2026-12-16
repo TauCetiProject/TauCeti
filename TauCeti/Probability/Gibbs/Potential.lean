@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import TauCeti.Probability.Gibbs.Quasilocal
+import TauCeti.Analysis.Normed.Group.Bounded
 
 /-!
 # Potentials and their Hamiltonians
@@ -193,20 +194,15 @@ theorem osc_empty : Φ.osc ∅ = 0 := by
   rintro _ ⟨ω, rfl⟩ _ ⟨η, rfl⟩
   simp
 
-/-- An energy range is bounded exactly when the absolute energies are bounded above. -/
-private theorem isBounded_range_iff {B : Finset I} :
-    Bornology.IsBounded (range (Φ B)) ↔ BddAbove (range fun ω ↦ |Φ B ω|) := by
-  rw [← bddAbove_image_norm_iff, ← range_comp]
-  rfl
-
 /-- An unbounded absolute energy has oscillation zero, the diameter's junk value. -/
 theorem osc_of_not_bddAbove {B : Finset I} (hB : ¬BddAbove (range fun ω ↦ |Φ B ω|)) :
     Φ.osc B = 0 :=
-  Metric.diam_eq_zero_of_unbounded (mt Φ.isBounded_range_iff.1 hB)
+  Metric.diam_eq_zero_of_unbounded (mt (isBounded_range_iff_bddAbove_norm (f := Φ B)).1 hB)
 
 theorem abs_sub_le_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) (ω η : I → S) :
     |Φ B ω - Φ B η| ≤ Φ.osc B :=
-  Metric.dist_le_diam_of_mem (Φ.isBounded_range_iff.2 hB) (mem_range_self ω) (mem_range_self η)
+  Metric.dist_le_diam_of_mem ((isBounded_range_iff_bddAbove_norm (f := Φ B)).2 hB)
+    (mem_range_self ω) (mem_range_self η)
 
 theorem osc_le {B : Finset I} {c : ℝ} (hc : 0 ≤ c) (h : ∀ ω η, |Φ B ω - Φ B η| ≤ c) :
     Φ.osc B ≤ c := by
@@ -281,15 +277,21 @@ theorem oscENNReal_empty : Φ.oscENNReal ∅ = 0 := by
   rintro _ ⟨ω, rfl⟩ _ ⟨η, rfl⟩
   simp
 
-/-- For a bounded energy the extended oscillation is the real oscillation. -/
-theorem oscENNReal_eq_ofReal_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) :
-    Φ.oscENNReal B = ENNReal.ofReal (Φ.osc B) :=
-  (ENNReal.ofReal_toReal (Φ.isBounded_range_iff.2 hB).ediam_ne_top).symm
+/-- The real oscillation is the extended oscillation in `ℝ`, with `∞` sent to the junk value `0`. -/
+@[simp]
+theorem toReal_oscENNReal (B : Finset I) : (Φ.oscENNReal B).toReal = Φ.osc B :=
+  (rfl)
 
 /-- The extended oscillation is infinite exactly when the energy is unbounded. -/
 theorem oscENNReal_eq_top_iff {B : Finset I} :
     Φ.oscENNReal B = ∞ ↔ ¬BddAbove (range fun ω ↦ |Φ B ω|) := by
-  rw [oscENNReal_def, Metric.ediam_eq_top_iff_unbounded, Φ.isBounded_range_iff]
+  rw [oscENNReal_def, Metric.ediam_eq_top_iff_unbounded]
+  exact not_congr isBounded_range_iff_bddAbove_norm
+
+/-- For a bounded energy the extended oscillation is the real oscillation. -/
+theorem oscENNReal_eq_ofReal_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) :
+    Φ.oscENNReal B = ENNReal.ofReal (Φ.osc B) := by
+  rw [← toReal_oscENNReal, ENNReal.ofReal_toReal (mt Φ.oscENNReal_eq_top_iff.1 (not_not.2 hB))]
 
 /-- Scaling a potential by `β` scales its extended oscillations by `|β|`, with `0 * ∞ = 0`. -/
 @[simp]
