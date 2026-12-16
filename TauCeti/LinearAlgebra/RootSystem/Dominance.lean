@@ -118,14 +118,12 @@ theorem toLinearMap_apply_lt_of_rootLE_of_ne [PartialOrder R] [IsOrderedAddMonoi
     (h : P.rootLE b x y) (hne : x ≠ y) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
     P.toLinearMap x c < P.toLinearMap y c := by
   obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
-  obtain ⟨i, hi, hni⟩ : ∃ i ∈ b.support, n i ≠ 0 := by
-    by_contra! H
-    refine hne (sub_eq_zero.mp (hn.trans (Finset.sum_eq_zero fun i hi ↦ ?_))).symm
-    rw [H i hi, zero_nsmul]
+  obtain ⟨i, hi, hni⟩ :=
+    Finset.exists_ne_zero_of_sum_ne_zero (hn.symm.trans_ne (sub_ne_zero.mpr hne.symm))
   rw [← sub_pos, ← LinearMap.sub_apply, ← map_sub, hn, map_sum, LinearMap.sum_apply]
   refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, ?_⟩ <;> rw [map_nsmul, LinearMap.smul_apply]
   · exact nsmul_nonneg (hc j hj).le _
-  · exact nsmul_pos (hc i hi) hni
+  · exact nsmul_pos (hc i hi) (left_ne_zero_of_smul hni)
 
 variable [CharZero R]
 

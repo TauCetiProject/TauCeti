@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.RootSystem.Dominance
 
 /-!
 # The dominant chamber of a base
@@ -594,14 +595,11 @@ counterpart of `RootPairing.coroot'_pos_of_mem_posRoots`; it needs no reducednes
 root is a nonnegative combination of the simple roots. -/
 theorem root'_pos_of_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : ι} (hj : b.IsPos j) :
     0 < P.root' j x := by
-  obtain ⟨f, -, hf⟩ := exists_root_eq_sum_nat_of_mem_posRoots P b ((mem_posRoots P b j).mpr hj)
-  -- some simple root occurs in the expansion, because a root is never zero
-  obtain ⟨k, hk, hfk⟩ : ∃ k ∈ b.support, f k ≠ 0 := by
-    by_contra! H
-    exact P.ne_zero j (hf.trans (Finset.sum_eq_zero fun k hk ↦ by simp [H k hk]))
-  simp only [root', hf, map_sum, map_nsmul, LinearMap.sum_apply, LinearMap.smul_apply]
-  exact Finset.sum_pos' (fun i hi ↦ nsmul_nonneg (hx i hi).le _)
-    ⟨k, hk, nsmul_pos (hx k hk) hfk⟩
+  have h := P.toLinearMap_apply_lt_of_rootLE_of_ne b
+    ((P.rootLE_zero_left_iff b _).mpr
+      (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b j).mpr hj)))
+    (P.ne_zero j).symm hx
+  rwa [map_zero, LinearMap.zero_apply] at h
 
 /-- **A negative root is negative wherever the simple roots are positive.** -/
 theorem root'_neg_of_not_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : ι}

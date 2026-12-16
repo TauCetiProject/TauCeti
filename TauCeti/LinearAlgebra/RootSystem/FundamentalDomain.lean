@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The closed dominant chamber is a strict fundamental domain
@@ -45,6 +47,8 @@ has one inversion fewer, which is the inductive step.
 * `TauCeti.existsUnique_mem_orbit_inter_dominantChamber_of_finite_weylGroup` and
   `TauCeti.existsUnique_mem_orbit_inter_dominantChamber`: every weight has exactly one dominant
   weight in its Weyl orbit, so the closed dominant chamber is a strict fundamental domain.
+* `TauCeti.toLinearMap_smul_apply_lt_of_mem_dominantChamber`: **a dominant weight strictly
+  maximizes, over its Weyl orbit, the pairing with a coweight positive on the simple roots.**
 
 ## Implementation notes
 
@@ -57,8 +61,10 @@ that `⟨αᵢ^∨, x⟩ • αᵢ` vanishes.
 
 Only the existence half needs a finite Weyl group, so it alone carries `[Finite P.weylGroup]`; the
 uniqueness statements hold for a crystallographic reduced pairing with finitely many roots and no
-further hypothesis. As in `RootPairing.exists_mem_dominantChamber`, the root-system form of the
-fundamental-domain statement is a corollary of the finite-Weyl-group one.
+further hypothesis. So does the strict maximum property: it maximizes over the Weyl group, which is
+finite for a base with finitely many roots (`RootPairing.finite_weylGroup_of_base`). As in
+`RootPairing.exists_mem_dominantChamber`, the root-system form of the fundamental-domain statement
+is a corollary of the finite-Weyl-group one.
 
 ## References
 
@@ -242,5 +248,41 @@ theorem existsUnique_mem_orbit_inter_dominantChamber [P.IsRootSystem] (x : M) :
     ∃! y, y ∈ MulAction.orbit P.weylGroup x ∩ dominantChamber P b :=
   letI := RootPairing.finite_weylGroup P
   existsUnique_mem_orbit_inter_dominantChamber_of_finite_weylGroup P b x
+
+/-! ### The dominant weight maximizes the coweights positive on the simple roots -/
+
+omit [Finite ι] [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced] in
+/-- A weight is dominant if no Weyl translate pairs more with a coweight `c` positive on the simple
+roots: a simple coroot negative on it would make the simple reflection increase the pairing. -/
+private theorem mem_dominantChamber_of_forall_toLinearMap_smul_apply_le {x : M} {c : N}
+    (hc : ∀ i ∈ b.support, 0 < P.root' i c)
+    (hx : ∀ v : P.weylGroup, P.toLinearMap (v • x) c ≤ P.toLinearMap x c) :
+    x ∈ dominantChamber P b := (mem_dominantChamber P b x).mpr fun i hi ↦ by
+  by_contra! hneg
+  have h := hx (_root_.RootPairing.weylGroup.ofIdx P i)
+  rw [_root_.RootPairing.weylGroup.ofIdx_smul, _root_.RootPairing.Equiv.reflection_smul,
+    _root_.RootPairing.reflection_apply, map_sub, map_smul, LinearMap.sub_apply,
+    LinearMap.smul_apply, smul_eq_mul, sub_le_self_iff] at h
+  exact (mul_neg_of_neg_of_pos hneg (hc i hi)).not_ge h
+
+omit [P.flip.IsReduced] in
+/-- **A dominant weight strictly maximizes, over its Weyl orbit, the pairing with a coweight
+positive on the simple roots**: if `x` is dominant and `w • x ≠ x`, then `⟨w • x, c⟩ < ⟨x, c⟩`.
+The pairing attains a maximum on the finite orbit, and every weight of the orbit at which it does
+is dominant, hence is `x`. -/
+theorem toLinearMap_smul_apply_lt_of_mem_dominantChamber {x : M} (hx : x ∈ dominantChamber P b)
+    {w : P.weylGroup} (hw : w • x ≠ x) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
+    P.toLinearMap (w • x) c < P.toLinearMap x c := by
+  have := P.finite_weylGroup_of_base b
+  have := P.flip_isReduced
+  have hmax {u : P.weylGroup}
+      (hu : ∀ v : P.weylGroup, P.toLinearMap (v • x) c ≤ P.toLinearMap (u • x) c) : u • x = x :=
+    smul_eq_self_of_smul_mem_dominantChamber P b u hx
+      (mem_dominantChamber_of_forall_toLinearMap_smul_apply_le P b hc fun v ↦ by
+        rw [smul_smul]
+        exact hu _)
+  obtain ⟨u, hu⟩ := Finite.exists_max fun v : P.weylGroup ↦ P.toLinearMap (v • x) c
+  rw [hmax hu] at hu
+  exact (hu w).lt_of_ne fun h ↦ hw (hmax fun v ↦ (hu v).trans h.ge)
 
 end TauCeti
