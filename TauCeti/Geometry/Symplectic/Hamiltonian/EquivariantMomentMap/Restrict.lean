@@ -273,6 +273,8 @@ theorem SmoothTwoForm.IsMomentMap.mpullback_smul_of_mem_connectedComponent
       (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ
     rw [ha, hb] at he
     simpa only [P, Function.comp_def, ← mul_smul] using he.symm
+  -- Exponential generation is an equality of subgroups. The carrier of the identity component
+  -- subgroup is definitionally the connected component of the identity.
   change g ∈ Subgroup.connectedComponentOfOne G at hg
   rw [← closure_range_lieExp_eq_connectedComponentOfOne (I := I)] at hg
   refine Subgroup.closure_induction_left (p := fun a _ ↦ P a) ?_ ?_ ?_ hg

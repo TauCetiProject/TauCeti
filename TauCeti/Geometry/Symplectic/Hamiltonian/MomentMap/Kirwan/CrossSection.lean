@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Basic
 public import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
+import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 
@@ -352,35 +353,34 @@ private theorem univ_smul_inter_setOf_exists_mem_openChamber_apply_eq_eq
         ((univ : Set G) • ({y | μ y = B (hD.chamberMap hT hB hsep hF ht hX μ y : t)} ∩
           ((T : Set G) • O)ᶜ))ᶜ := by
   ext x
-  simp only [Set.mem_smul (s := (univ : Set G)), mem_univ, true_and, mem_inter_iff,
-    mem_compl_iff, not_exists, not_and]
+  rw [mem_univ_smul_iff, mem_inter_iff, mem_compl_iff, mem_univ_smul_iff]
   constructor
-  · rintro ⟨g, y, ⟨hyO, p, hp, hyp⟩, rfl⟩
-    refine ⟨?_, fun h z ⟨hz, hzO⟩ hzx ↦ hzO ?_⟩
-    · rw [mem_ofPred_eq, hD.chamberMap_smul hT hB hsep hF ht hX hμ]
-      exact hD.chamberMap_mem_openChamber_of_apply_eq hT hB hsep hF ht hX hp hyp
-    · -- `z` lies in the principal cross-section, and `h • z = g • y` forces `z ∈ T • O`.
-      have hzc : (hD.chamberMap hT hB hsep hF ht hX μ z : t) ∈ openChamber α X := by
-        rw [← hD.chamberMap_smul hT hB hsep hF ht hX hμ h, hzx,
-          hD.chamberMap_smul hT hB hsep hF ht hX hμ]
-        exact hD.chamberMap_mem_openChamber_of_apply_eq hT hB hsep hF ht hX hp hyp
-      have hgh := hD.inv_mul_mem_torus_of_smul_eq_smul hT hB hsep hF ht hX hμ hzc hp hz hyp hzx
-      exact Set.mem_smul.mpr ⟨(g⁻¹ * h)⁻¹, T.inv_mem hgh, y, hyO, by
-        rw [mul_inv_rev, inv_inv, mul_smul, ← hzx, inv_smul_smul]⟩
+  · rintro ⟨g, hgO, p, hp, hgp⟩
+    have hx := (hD.chamberMap_mem_openChamber_iff hT hB hsep hF ht hX hμ).mpr ⟨g, p, hp, hgp⟩
+    refine ⟨hx, ?_⟩
+    rintro ⟨k, hk, hkO⟩
+    have hkc : (hD.chamberMap hT hB hsep hF ht hX μ (k • x) : t) ∈ openChamber α X := by
+      rw [hD.chamberMap_smul hT hB hsep hF ht hX hμ]
+      exact hx
+    -- The two principal representatives differ by an element of the torus.
+    have hkg : g * k⁻¹ ∈ T :=
+      (hD.exists_mem_openChamber_apply_smul_eq_iff hT hB hsep hF ht hX hμ hkc hk).mp
+        ⟨p, hp, by rwa [mul_smul, inv_smul_smul]⟩
+    exact hkO (Subgroup.mem_smul_set_iff_exists_smul_mem.mpr
+      ⟨_, hkg, by rwa [mul_smul, inv_smul_smul]⟩)
   · rintro ⟨hx, hxC⟩
-    -- A translate of `x` lies over the open chamber and must belong to `T • O`.
     obtain ⟨g, q, hq, hgx⟩ :=
       (hD.chamberMap_mem_openChamber_iff hT hB hsep hF ht hX hμ).mp hx
     have hgxO : g • x ∈ (T : Set G) • O := by
       by_contra hO'
-      refine hxC g⁻¹ (g • x) ⟨?_, hO'⟩ (inv_smul_smul g x)
+      refine hxC ⟨g, ?_, hO'⟩
       rw [mem_ofPred_eq, hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX
         (openChamber_subset_closedChamber hq) hgx]
       exact hgx
-    obtain ⟨k, hk, y, hy, hyx⟩ := Set.mem_smul.mp hgxO
-    have hyq := (apply_smul_eq_of_mem_torus hB ht hμ (T.inv_mem hk) hgx).trans hgx
-    rw [← hyx, inv_smul_smul] at hyq
-    exact ⟨g⁻¹ * k, y, ⟨hy, q, hq, hyq⟩, by rw [mul_smul, hyx, inv_smul_smul]⟩
+    obtain ⟨k, hk, hkO⟩ := Subgroup.mem_smul_set_iff_exists_smul_mem.mp hgxO
+    refine ⟨k * g, ?_⟩
+    rw [mul_smul]
+    exact ⟨hkO, (hD.exists_mem_openChamber_apply_smul_eq_iff hT hB hsep hF ht hX hμ hq hgx).mpr hk⟩
 
 variable [TopologicalSpace M] [ContinuousSMul G M]
   [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]

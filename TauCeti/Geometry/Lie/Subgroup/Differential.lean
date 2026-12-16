@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Functor
 public import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Lie.Exponential.Classification
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The Lie algebra of an embedded subgroup
@@ -40,6 +41,9 @@ independent of the choice of finite-dimensional model for the subgroup.
   the inclusion differential on underlying elements.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.finrank_eq_finrank_lieSubalgebraOfSubgroup`: the model
   space of the subgroup has the dimension of that subalgebra.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.exists_continuousLinearEquiv_comp_groupLieAlgebraMap`:
+  a bilinear form separating on the subgroup Lie algebra identifies it with the continuous
+  dual of the subgroup model.
 
 ## References
 
@@ -348,5 +352,50 @@ theorem finrank_eq_finrank_lieSubalgebraOfSubgroup :
   rw [← finrank_leftInvariantDerivation_eq_modelVectorSpace (I := 𝓘(ℝ, E')) (G := K)
     BoundarylessManifold.isInteriorPoint]
   exact d.lieEquivLieSubalgebraOfSubgroup.toLinearEquiv.finrank_eq
+
+omit [FiniteDimensional ℝ E'] in
+/-- **Duality via the inclusion differential.** Let `t` be the Lie algebra of an embedded
+subgroup `K` and let `B` be a bilinear form separating on `t`. Then `p ↦ (B p) ∘ dι`, with
+`dι` the differential of the inclusion, identifies `t` with the continuous dual of the
+model space of `K`. -/
+theorem exists_continuousLinearEquiv_comp_groupLieAlgebraMap
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} {t : Submodule ℝ (GroupLieAlgebra I G)}
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) K).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (hsep : (B.restrict t).SeparatingLeft) :
+    letI := d.chartedSpace
+    letI := d.finiteDimensional
+    ∃ Ψ : t ≃L[ℝ] StrongDual ℝ E', ∀ p : t,
+      Ψ p = LinearMap.toContinuousLinearMap
+        ((B p).comp (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).toLinearMap) := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  set dι := (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).toLinearMap
+  have hrange : LinearMap.range dι = t := by
+    rw [ht]
+    exact d.range_groupLieAlgebraMap_subtype
+  let Ψ : t →ₗ[ℝ] StrongDual ℝ E' :=
+    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E') (F' := ℝ)).toLinearMap ∘ₗ dι.dualMap ∘ₗ
+      B ∘ₗ t.subtype
+  have hinj : Function.Injective Ψ := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro p hp
+    apply hsep p
+    intro q
+    rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply]
+    obtain ⟨ξ, hξ⟩ := (show (q : GroupLieAlgebra I G) ∈ LinearMap.range dι by
+      rw [hrange]
+      exact q.property)
+    rw [← hξ]
+    -- Evaluation of `Ψ p` at `ξ` is `B p (dι ξ)` by the definitions of composition and dualMap.
+    exact (DFunLike.congr_fun hp ξ).trans (zero_apply _)
+  have hdim : Module.finrank ℝ t = Module.finrank ℝ (StrongDual ℝ E') := by
+    rw [ContinuousLinearMap.dual_finrank_eq, ← hrange,
+      LinearMap.finrank_range_of_inj d.injective_groupLieAlgebraMap_subtype]
+    -- The tangent Lie algebra at the identity of `K` is definitionally its model space `E'`.
+    rfl
+  -- The linear equivalence constructed from injectivity acts by the defining formula of `Ψ`.
+  exact ⟨(Ψ.linearEquivOfInjective hinj hdim).toContinuousLinearEquiv, fun p ↦ rfl⟩
 
 end TauCeti.Lie.EmbeddedLieSubgroupData
