@@ -208,7 +208,7 @@ theorem isLabelling_sumIncrements {δ : List ℕ → ℤ}
 
 private theorem mem_erase_nil_iff {u : List ℕ} :
     u ∈ t.vertices.toFinset.erase [] ↔ u ∈ t.vertices ∧ u ≠ [] := by
-  simpa using and_comm
+  simp [Finset.mem_erase, and_comm]
 
 /-- The nonempty prefixes `u.take (k + 1)`, `k < u.length`, of a vertex `u` are nonroot
 vertices. -/
@@ -302,8 +302,7 @@ private theorem natCard_abs_le_one : Nat.card {a : ℤ // |a| ≤ 1} = 3 := by
 /-- A plane tree has `t.size - 1` nonroot vertices. -/
 private theorem card_erase_nil :
     Fintype.card ↥(t.vertices.toFinset.erase []) = t.size - 1 := by
-  rw [Fintype.card_coe, card_erase_of_mem (by simp),
-    List.toFinset_card_of_nodup t.nodup_vertices, length_vertices]
+  simp [card_erase_of_mem, List.toFinset_card_of_nodup t.nodup_vertices, length_vertices]
 
 /-- A plane tree has `3 ^ (t.size - 1)` labellings: one increment in `{-1, 0, 1}` for each of
 its `t.size - 1` edges. -/
@@ -461,7 +460,9 @@ theorem labelledTree_def (n : ℕ) : LabelledTree n =
 /-- There are `3 ^ n * catalan n` labelled trees with `n` edges: `catalan n` plane trees with
 `n + 1` vertices, each with `3 ^ n` labellings. -/
 theorem natCard_labelledTree (n : ℕ) : Nat.card (LabelledTree n) = 3 ^ n * catalan n := by
-  -- Split a labelled tree into its tree and its labelling, then trivialize the fibres.
+  -- Split a labelled tree into its tree and its labelling, then trivialize the fibres. The
+  -- ascription and `rfl` below unfold the `@[expose]` definition `LabelledTree n` to its
+  -- subtype, as recorded by `labelledTree_def`.
   let e : LabelledTree n ≃ Σ t : {t : PlaneTree Unit // t.size = n + 1},
       {ℓ : List ℕ → ℤ // t.val.IsLabelling ℓ} :=
     { toFun x := ⟨⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩⟩
@@ -487,6 +488,9 @@ labelled trees with `n` edges whose labels satisfy `0 < 1 + ℓ u` at every vert
 `TauCeti.PlaneTree.wellLabellingEquivPosLabelling` on each tree. -/
 def wellLabelledTreeEquiv (n : ℕ) :
     WellLabelledTree n ≃ {x : LabelledTree n // ∀ u ∈ x.val.1.vertices, 0 < 1 + x.val.2 u} where
+  -- The ascriptions below unfold the `@[expose]` definitions `LabelledTree n` and
+  -- `WellLabelledTree n` to their subtypes, as recorded by `labelledTree_def` and
+  -- `wellLabelledTree_def`; the tree component is unchanged, so `Prod.ext rfl` applies.
   toFun x :=
     let ℓ := x.val.1.wellLabellingEquivPosLabelling ⟨x.val.2, x.property.2⟩
     ⟨(⟨(x.val.1, ℓ.val), x.property.1, ℓ.property.1⟩ :
