@@ -13,13 +13,13 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 Let `b` be a basis of a module `F`, let `v` be a family of `p` vectors of `F`, and let `σ` pick
 `p` coordinates. Write `A` for the `p × p` matrix of the coordinates `σ` of the vectors `v`.
-Combining the vectors `v i` by a row of the adjugate of `A` gives, in the basis `b`, the
-determinants of `A` with the corresponding column replaced by another coordinate column: this is
-Cramer's rule, applied to each coordinate.
+Combining the vectors `v i` by row `j₀` of the adjugate of `A` gives a vector whose `l`-th
+coordinate is the determinant of `A` with column `j₀` replaced by the `l`-th coordinates of the
+`v i`: this is Cramer's rule, applied to each coordinate.
 
 ## Main results
 
-* `Module.Basis.sum_adjugate_smul_eq_sum_det_updateCol_smul`: Cramer's rule in coordinates.
+* `Module.Basis.coord_sum_adjugate_smul_eq_det_updateCol`: Cramer's rule in coordinates.
 
 ## References
 
@@ -33,22 +33,14 @@ namespace Module.Basis
 
 variable {R F ι : Type*} [CommRing R] [AddCommGroup F] [Module R F] (b : Basis ι R F)
 
-/-- **Cramer's rule in coordinates.** Combining the vectors `v i` by row `j₀` of the adjugate of
-their coordinate matrix `A = (b.coord (σ j) (v i))` gives, in the basis `b`, the determinants of
-`A` with column `j₀` replaced by another coordinate column. Here `T` is a finite set of indices
-containing the coordinates of the `v i`. -/
-theorem sum_adjugate_smul_eq_sum_det_updateCol_smul {p : ℕ} (σ : Fin p → ι) (v : Fin p → F)
-    (j₀ : Fin p) {T : Finset ι} (hT : ∀ i, (b.repr (v i)).support ⊆ T) :
-    ∑ i, (Matrix.of fun i j ↦ b.coord (σ j) (v i)).adjugate j₀ i • v i =
-      ∑ l ∈ T, ((Matrix.of fun i j ↦ b.coord (σ j) (v i)).updateCol j₀
-        fun i ↦ b.coord l (v i)).det • b l := by
-  simp_rw [← Matrix.cramer_apply, Matrix.cramer_eq_adjugate_mulVec, Matrix.mulVec, dotProduct,
-    Finset.sum_smul, mul_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Finset.smul_sum]
-  conv_lhs => rw [← b.linearCombination_repr (v i),
-    Finsupp.linearCombination_apply_of_mem_supported R (Finset.coe_subset.2 (hT i))]
-  simp
+/-- **Cramer's rule in coordinates.** The `l`-th coordinate of the combination of the vectors
+`v i` by row `j₀` of the adjugate of their coordinate matrix `A = (b.coord (σ j) (v i))` is the
+determinant of `A` with column `j₀` replaced by the `l`-th coordinates of the `v i`. -/
+theorem coord_sum_adjugate_smul_eq_det_updateCol {p : ℕ} (σ : Fin p → ι) (v : Fin p → F)
+    (j₀ : Fin p) (l : ι) :
+    b.coord l (∑ i, (Matrix.of fun i j ↦ b.coord (σ j) (v i)).adjugate j₀ i • v i) =
+      ((Matrix.of fun i j ↦ b.coord (σ j) (v i)).updateCol j₀ fun i ↦ b.coord l (v i)).det := by
+  rw [← Matrix.cramer_apply, Matrix.cramer_eq_adjugate_mulVec, map_sum]
+  simp [Matrix.mulVec, dotProduct]
 
 end Module.Basis

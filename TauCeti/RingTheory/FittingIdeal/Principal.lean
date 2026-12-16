@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.Ideal.AssociatedPrime.WeaklyAssociated
 import TauCeti.Algebra.Module.SpanRank.Quotient
 import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.LinearAlgebra.Basis.Expansion
 import TauCeti.LinearAlgebra.Determinant.Cons
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basis
 import TauCeti.LinearAlgebra.Span.Basic
@@ -100,18 +101,23 @@ private theorem det_smul_mem_map_span {φ : F →ₗ[R] M} {p : ℕ} {σ : Fin p
       (span R (Set.range fun k : ((Set.range σ)ᶜ : Set ι) ↦ φ (b k))).map
         (DistribSMul.toLinearMap R M (Matrix.of fun i j ↦ b.coord (σ j) (v i)).det) := by
   classical
-  -- A finite set of indices containing `σ j₀` and the coordinates of the `v i`.
-  set T := insert (σ j₀) (Finset.univ.biUnion fun i ↦ (b.repr (v i)).support)
-  have hT (i : Fin p) : (b.repr (v i)).support ⊆ T := (Finset.subset_biUnion_of_mem
-    (fun i ↦ (b.repr (v i)).support) (Finset.mem_univ i)).trans (Finset.subset_insert _ _)
-  -- Apply `φ` to Cramer's rule: the combination of the relations vanishes in `M`.
-  have key := congrArg φ (b.sum_adjugate_smul_eq_sum_det_updateCol_smul σ v j₀ hT)
-  simp only [map_sum, map_smul, mem_ker.1 (hv _), smul_zero, Finset.sum_const_zero] at key
+  -- Cramer's rule: combining the relations by row `j₀` of the adjugate gives a vector `w` that
+  -- vanishes in `M` and whose coordinates are the minors with column `j₀` replaced.
+  let w := ∑ i, (Matrix.of fun i j ↦ b.coord (σ j) (v i)).adjugate j₀ i • v i
+  have hw : φ w = 0 := by
+    simp only [w, map_sum, map_smul, mem_ker.1 (hv _), smul_zero, Finset.sum_const_zero]
+  have hcoord (l : ι) : b.coord l w =
+      ((Matrix.of fun i j ↦ b.coord (σ j) (v i)).updateCol j₀ fun i ↦ b.coord l (v i)).det :=
+    b.coord_sum_adjugate_smul_eq_det_updateCol σ v j₀ l
+  -- Expand `w` in the basis `b` over a finite set of indices containing `σ j₀`.
+  have key := congrArg φ (b.sum_coord_smul_of_support_subset
+    (Finset.subset_insert (σ j₀) (b.repr w).support))
+  simp only [map_sum, map_smul, hcoord, hw] at key
   have hself : ((Matrix.of fun i j ↦ b.coord (σ j) (v i)).updateCol j₀
       fun i ↦ b.coord (σ j₀) (v i)) = Matrix.of fun i j ↦ b.coord (σ j) (v i) :=
     Matrix.updateCol_eq_self _ _
   rw [← Finset.add_sum_erase _ _ (Finset.mem_insert_self _ _), hself] at key
-  rw [eq_neg_of_add_eq_zero_left key.symm]
+  rw [eq_neg_of_add_eq_zero_left key]
   refine neg_mem (sum_mem fun l hl ↦ ?_)
   by_cases hlσ : l ∈ Set.range σ
   · -- Replacing the coordinate `σ j₀` by `σ j₁` for `j₁ ≠ j₀` repeats a column.

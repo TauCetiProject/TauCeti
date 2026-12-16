@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FittingIdeal.Basic
 
+import TauCeti.LinearAlgebra.Basis.Expansion
 import TauCeti.LinearAlgebra.Determinant.Cons
 
 /-!
@@ -136,9 +137,8 @@ theorem minorsIdeal_eq_span_det_coord {ι : Type*} (b : Basis ι R F) (N : Submo
     set g : Fin p → Dual R F := fun j ↦ ∑ l ∈ T, f j (b l) • b.coord l
     have hfg : (Matrix.of fun i j ↦ f j (v i)) = Matrix.of fun i j ↦ g j (v i) := by
       ext i j
-      rw [Matrix.of_apply, Matrix.of_apply]
-      conv_lhs => rw [← b.linearCombination_repr (v i),
-        Finsupp.linearCombination_apply_of_mem_supported R (Finset.coe_subset.2 (hT i))]
+      rw [Matrix.of_apply, Matrix.of_apply,
+        ← congrArg (f j) (b.sum_coord_smul_of_support_subset (hT i))]
       simp [g, mul_comm]
     have hg (j : Fin p) : g j ∈ span R (Set.range b.coord) :=
       sum_mem fun l _ ↦ smul_mem _ _ (subset_span ⟨l, rfl⟩)
