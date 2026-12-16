@@ -115,19 +115,57 @@ theorem _root_.IntervalIntegrable.backwardReducedActionDensity_congr_uIcc {T a b
     IntervalIntegrable (backwardReducedActionDensity g T δ) volume a b :=
   hγ.congr_uIoo (backwardReducedActionDensity_eqOn_uIoo h)
 
+variable (g) in
+/-- The kinetic and scalar-curvature integrand of the square-time reduced action. -/
+def regularizedReducedActionDensity (T : ℝ) (α : ℝ → M) (s : ℝ) : ℝ :=
+  (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
+    2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)
+
+variable (g) in
+/-- Evaluate the square-time reduced action density at a parameter. -/
+theorem regularizedReducedActionDensity_def (T : ℝ) (α : ℝ → M) :
+    regularizedReducedActionDensity g T α = fun s ↦
+      (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
+        2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s) := (rfl)
+
+variable (g) in
+/-- The square-time density at a parameter depends only on the germ of the spatial curve. -/
+theorem regularizedReducedActionDensity_congr {T s : ℝ} {γ δ : ℝ → M}
+    (h : γ =ᶠ[𝓝 s] δ) :
+    regularizedReducedActionDensity g T γ s = regularizedReducedActionDensity g T δ s := by
+  simp only [regularizedReducedActionDensity_def, h.curveVelocity_eq]
+  -- Rewrite the base point through the tangent-space type synonym.
+  erw [h.eq_of_nhds]
+
+/-- Spatial curves agreeing on the closed interval have equal square-time densities on
+its interior. -/
+theorem regularizedReducedActionDensity_eqOn_uIoo {T a b : ℝ} {γ δ : ℝ → M}
+    (h : EqOn γ δ (uIcc a b)) :
+    EqOn (regularizedReducedActionDensity g T γ) (regularizedReducedActionDensity g T δ)
+      (uIoo a b) :=
+  fun _ hs ↦ regularizedReducedActionDensity_congr g
+    (h.eventuallyEq_of_mem (Icc_mem_nhds hs.1 hs.2))
+
+/-- Interval integrability of the square-time density transfers to a spatial curve agreeing on
+the closed interval. -/
+theorem _root_.IntervalIntegrable.regularizedReducedActionDensity_congr_uIcc
+    {T a b : ℝ} {γ δ : ℝ → M}
+    (hγ : IntervalIntegrable (regularizedReducedActionDensity g T γ) volume a b)
+    (h : EqOn γ δ (uIcc a b)) :
+    IntervalIntegrable (regularizedReducedActionDensity g T δ) volume a b :=
+  hγ.congr_uIoo (regularizedReducedActionDensity_eqOn_uIoo h)
+
 variable (I g) in
 /-- The square-time reduced action, whose kinetic density is regular at square time zero. -/
 def regularizedReducedAction (T : ℝ) (α : ℝ → M) (a b : ℝ) : ℝ :=
-  ∫ s in a..b, (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
-    2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)
+  ∫ s in a..b, regularizedReducedActionDensity g T α s
 
 variable (I g) in
 /-- The defining integral of the regularized reduced action. -/
 @[simp] theorem regularizedReducedAction_def (T : ℝ) (α : ℝ → M) (a b : ℝ) :
     regularizedReducedAction I g T α a b =
-      ∫ s in a..b, (g (T - s ^ 2)).inner (α s) (curveVelocity I α s)
-        (curveVelocity I α s) / 2 + 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s) := by
-  rfl
+      ∫ s in a..b, regularizedReducedActionDensity g T α s :=
+  (rfl)
 
 /-- The regularized reduced action is the moving-metric action at backward square time,
 with scalar potential weighted by twice square time. -/
@@ -135,8 +173,15 @@ theorem regularizedReducedAction_eq_movingMetricAction (T : ℝ) (α : ℝ → M
     regularizedReducedAction I g T α a b =
       movingMetricAction I (fun s ↦ (g (T - s ^ 2)).ofLE (by norm_num))
         (fun s x ↦ 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature x) α a b := by
-  simp only [regularizedReducedAction_def, movingMetricAction_def,
-    ContMDiffRiemannianMetric.ofLE_inner]
+  simp only [regularizedReducedAction_def, regularizedReducedActionDensity_def,
+    movingMetricAction_def, ContMDiffRiemannianMetric.ofLE_inner]
+
+/-- Agreement of spatial curves on the closed interval gives equal square-time actions. -/
+theorem regularizedReducedAction_congr_uIcc {T a b : ℝ} {γ δ : ℝ → M}
+    (h : EqOn γ δ (uIcc a b)) :
+    regularizedReducedAction I g T γ a b = regularizedReducedAction I g T δ a b := by
+  simp only [regularizedReducedAction_def]
+  exact intervalIntegral.integral_congr_uIoo (regularizedReducedActionDensity_eqOn_uIoo h)
 
 variable (I g) in
 /-- The intrinsic Euler covector for the square-time reduced action, formed from the metric's
@@ -488,7 +533,8 @@ theorem backwardReducedAction_comp_sqrt {α : ℝ → M} {a b T : ℝ}
     rw [hsqrt] at h
     exact h
   dsimp only [L, Function.comp_apply]
-  rw [backwardReducedActionDensity_def, Function.comp_apply, hsqrt, hvel]
+  rw [backwardReducedActionDensity_def, regularizedReducedActionDensity_def, Function.comp_apply,
+    hsqrt, hvel]
   simp only [map_smul, smul_apply, smul_eq_mul]
   field_simp [ne_of_gt hspos]
   ring
