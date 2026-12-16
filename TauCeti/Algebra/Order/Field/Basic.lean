@@ -152,6 +152,8 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   `0 ≤ x`, the last step of an energy estimate.
 * `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
   `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
+* `TauCeti.mul_mem_Icc_inv_of_mem_Icc_inv_mul`: `k a ∈ [0, c⁻¹]` from `a ∈ [0, (k c)⁻¹]` for
+  `0 ≤ c`.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 -/
 
@@ -387,6 +389,20 @@ theorem sub_div_sub_mem_Icc {α : Type*} [Field α] [LinearOrder α] [IsStrictOr
     {a b c : α} (hc : c ∈ Set.Icc a b) : (c - a) / (b - a) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (sub_nonneg.2 hc.1) (sub_nonneg.2 (hc.1.trans hc.2)),
     div_le_one_of_le₀ (sub_le_sub_right hc.2 a) (sub_nonneg.2 (hc.1.trans hc.2))⟩
+
+/-- If `0 ≤ c` and `a` lies in `[0, (k * c)⁻¹]`, then `k * a` lies in `[0, c⁻¹]`. The factor `k`
+may have any sign: for `k * c ≤ 0` the first interval contains no nonzero element. -/
+theorem mul_mem_Icc_inv_of_mem_Icc_inv_mul {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a c k : α} (hc : 0 ≤ c) (ha : a ∈ Set.Icc 0 (k * c)⁻¹) :
+    k * a ∈ Set.Icc 0 c⁻¹ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simpa using Or.inr ha
+  have hk : 0 ≤ k := nonneg_of_mul_nonneg_left (inv_nonneg.1 (ha.1.trans ha.2)) hc
+  refine ⟨mul_nonneg hk ha.1, ?_⟩
+  rcases hk.eq_or_lt with rfl | hk
+  · simpa using hc.le
+  · calc k * a ≤ k * (k * c)⁻¹ := by gcongr; exact ha.2
+      _ = c⁻¹ := by field
 
 /-- For a finite family of nonnegative elements, `1 + ∑ i ∈ s, (x i)⁻¹` is positive. -/
 theorem one_add_sum_inv_pos {α ι : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]

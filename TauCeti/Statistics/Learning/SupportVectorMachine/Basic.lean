@@ -125,6 +125,7 @@ theorem kernelExpansion_def (S : ι → X × Bool) (α : ι → ℝ) :
 
 /-- The inner product with a kernel expansion is the weighted sum of the values at the sample
 points. -/
+@[simp]
 theorem inner_kernelExpansion (S : ι → X × Bool) (α : ι → ℝ) (h : H) :
     inner ℝ h (kernelExpansion H S α) = ∑ j, α j * (labelSign (S j).2 * h (S j).1) := by
   simp only [kernelExpansion_def, inner_sum, real_inner_smul_right, RKHS.inner_kerFun,
@@ -132,6 +133,7 @@ theorem inner_kernelExpansion (S : ι → X × Bool) (α : ι → ℝ) (h : H) :
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- The value of a kernel expansion at a point. -/
+@[simp]
 theorem kernelExpansion_apply (S : ι → X × Bool) (α : ι → ℝ) (x : X) :
     kernelExpansion H S α x = ∑ j, α j * labelSign (S j).2 * RKHS.kernel H x (S j).1 1 := by
   rw [← RKHS.eval_apply, kernelExpansion_def, map_sum]
@@ -197,28 +199,6 @@ theorem svmObjective_sub_two_mul_kernelDual (lam : ℝ) (S : ι → X × Bool) (
 variable {lam : ℝ}
 
 omit [CompleteSpace H] in
-/-- For a coordinate `a` of a point of the box `[0, (2λn)⁻¹]ⁿ`, the weight `2λ a` lies in
-`[0, n⁻¹]`. -/
-private theorem two_mul_mul_mem_Icc {a : ℝ} (ha : a ∈ Icc 0 (2 * lam * Fintype.card ι)⁻¹) :
-    2 * lam * a ∈ Icc 0 (Fintype.card ι : ℝ)⁻¹ := by
-  rcases (Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ _).eq_or_lt with hn | hn
-  · -- For the empty sample the box is the point `0`.
-    have ha0 : a = 0 := by
-      rw [← hn, mul_zero, inv_zero] at ha
-      exact le_antisymm ha.2 ha.1
-    rw [ha0, mul_zero, ← hn, inv_zero]
-    exact left_mem_Icc.2 le_rfl
-  have hlam : 0 ≤ lam := by
-    have := inv_nonneg.1 (ha.1.trans ha.2)
-    nlinarith
-  refine ⟨mul_nonneg (by positivity) ha.1, ?_⟩
-  rcases hlam.eq_or_lt with h0 | hpos
-  · rw [← h0, mul_zero, zero_mul]
-    positivity
-  · calc 2 * lam * a ≤ 2 * lam * (2 * lam * Fintype.card ι)⁻¹ := by gcongr; exact ha.2
-      _ = (Fintype.card ι : ℝ)⁻¹ := by field_simp
-
-omit [CompleteSpace H] in
 /-- On the box, the terms of the duality identity beyond `λ ‖h - h_α‖²` are nonnegative. -/
 private theorem sum_gap_nonneg (S : ι → X × Bool) (h : H) {α : ι → ℝ}
     (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) :
@@ -227,7 +207,7 @@ private theorem sum_gap_nonneg (S : ι → X × Bool) (h : H) {α : ι → ℝ}
           ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
             max 0 (1 - labelSign (S i).2 * h (S i).1)) := by
   refine Finset.sum_nonneg fun i _ ↦ ?_
-  have hi := two_mul_mul_mem_Icc ⟨hα.1 i, hα.2 i⟩
+  have hi := mul_mem_Icc_inv_of_mem_Icc_inv_mul (Nat.cast_nonneg _) ⟨hα.1 i, hα.2 i⟩
   refine add_nonneg (mul_nonneg hi.1 ?_) (mul_nonneg (sub_nonneg.2 hi.2) (le_max_left _ _))
   linarith [le_max_right 0 (1 - labelSign (S i).2 * h (S i).1)]
 
@@ -354,12 +334,6 @@ theorem isMaxOn_kernelDual_iff_of_mem_Icc {C : ℝ} (S : ι → X × Bool) {α :
         (α i < C → 1 ≤ labelSign (S i).2 * kernelExpansion H S α (S i).1) :=
   ⟨margin_of_isMaxOn S hα, isMaxOn_of_margin S⟩
 
-/-- The box of the dual problem has positive side length when the sample is nonempty. -/
-private theorem inv_two_mul_mul_card_pos (hlam : 0 < lam) (i : ι) :
-    0 < (2 * lam * Fintype.card ι)⁻¹ := by
-  have hn : 0 < (Fintype.card ι : ℝ) := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨i⟩)
-  positivity
-
 /-- At a maximizer of the dual objective on the box, the objective at the kernel expansion
 equals `2λ` times the dual objective. -/
 private theorem svmObjective_kernelExpansion (hlam : 0 < lam) (S : ι → X × Bool) {α : ι → ℝ}
@@ -373,8 +347,9 @@ private theorem svmObjective_kernelExpansion (hlam : 0 < lam) (S : ι → X × B
     linarith
   have h0i : 0 ≤ α i := hα.1 i
   have hCi : α i ≤ (2 * lam * Fintype.card ι)⁻¹ := hα.2 i
+  have : Nonempty ι := ⟨i⟩
   rcases h0i.eq_or_lt with h0 | hpos
-  · have hm := (hs i).2 (h0 ▸ inv_two_mul_mul_card_pos hlam i)
+  · have hm := (hs i).2 (h0 ▸ (by positivity : 0 < (2 * lam * Fintype.card ι)⁻¹))
     rw [← h0, max_eq_left (by linarith)]
     ring
   · have hm := (hs i).1 hpos
@@ -382,8 +357,7 @@ private theorem svmObjective_kernelExpansion (hlam : 0 < lam) (S : ι → X × B
     rcases hCi.lt_or_eq with hlt | heq
     · rw [le_antisymm hm ((hs i).2 hlt)]
       ring
-    · have hn : (Fintype.card ι : ℝ) ≠ 0 := (Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨i⟩)).ne'
-      rw [heq]
+    · rw [heq]
       field_simp
       ring
 
@@ -461,7 +435,8 @@ theorem isMaxOn_kernelDual_iff (lam : ℝ) (hlam : 0 < lam) (S : ι → X × Boo
   simp only [← kernelExpansion_def]
   refine ⟨(isMaxOn_kernelDual_iff_of_mem_Icc S hα).trans ⟨fun hs i ↦ ?_, fun hs i ↦ ?_⟩,
     fun hmax ↦ ?_⟩
-  · have hC := inv_two_mul_mul_card_pos hlam i
+  · have : Nonempty ι := ⟨i⟩
+    have hC : 0 < (2 * lam * Fintype.card ι)⁻¹ := by positivity
     refine ⟨fun h0 ↦ (hs i).2 (h0 ▸ hC), fun hC' ↦ (hs i).1 (hC' ▸ hC), fun hpos hlt ↦
       le_antisymm ((hs i).1 hpos) ((hs i).2 hlt)⟩
   · obtain ⟨h1, h2, h3⟩ := hs i
