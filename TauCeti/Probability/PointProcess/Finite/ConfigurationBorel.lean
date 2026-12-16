@@ -25,6 +25,9 @@ This structure makes finite configurations suitable as state spaces for regular 
 laws and Markov kernels. Throughout, configurations carry `TauCeti.configMeasurableSpace`,
 activated by the scope `TauCeti.FiniteConfiguration`, rather than the σ-algebra generated only
 by individual membership tests.
+
+A function of a point and a configuration is jointly measurable exactly when it is measurable in
+the point and the tuple on every tuple space (`TauCeti.measurable_uncurry_iff_comp_toConfig`).
 -/
 
 public section
@@ -173,5 +176,26 @@ theorem standardBorelSpace_finset [StandardBorelSpace S] : StandardBorelSpace (F
   exact (increasingTuplesMeasurableEquiv f hf hinj).symm.standardBorelSpace
 
 scoped[TauCeti.FiniteConfiguration] attribute [instance] TauCeti.standardBorelSpace_finset
+
+/-- On a standard Borel point space, a function of a point and a finite configuration is jointly
+measurable exactly when it is measurable on every tuple space, as a function of a point and a
+tuple. -/
+theorem measurable_uncurry_iff_comp_toConfig [StandardBorelSpace S] {β : Type*}
+    [MeasurableSpace β] {g : S → Finset S → β} :
+    Measurable (uncurry g) ↔
+      ∀ n : ℕ, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2) := by
+  refine ⟨fun hg ↦ hg.comp_toConfig_snd, fun hg ↦ ?_⟩
+  have := standardBorelSpace_finset (S := S)
+  -- The tuple maps present the pairs of a point and a configuration as a measurable quotient of
+  -- a standard Borel space.
+  let q : (Σ n : ℕ, S × (Fin n → S)) → S × Finset S := fun z ↦ (z.2.1, toConfig z.2.2)
+  have hq : Measurable q := measurable_sigma_iff.2 fun n ↦
+    measurable_fst.prodMk ((measurable_toConfig n).comp measurable_snd)
+  have hsurj : Surjective q := fun ⟨ξ, x⟩ ↦
+    ⟨⟨x.card, ξ, fun i ↦ x.equivFin.symm i⟩, Prod.ext rfl <| Finset.ext fun a ↦ by
+      rw [mem_toConfig]
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (x.equivFin.symm i).property,
+        fun ha ↦ ⟨x.equivFin ⟨a, ha⟩, by simp⟩⟩⟩
+  exact (hq.measurable_comp_iff_of_surjective hsurj).1 (measurable_sigma_iff.2 hg)
 
 end TauCeti
