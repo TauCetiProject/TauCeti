@@ -33,6 +33,8 @@ Hopf-algebra morphisms, and for Hopf-ideal quotients; the coordinate-ring triang
   `TauCeti.CommHopfAlgCat.comp_eq_unit_comp_counit_iff`: the trivialization criterion.
 * `TauCeti.CommHopfAlgCat.comp_mkQuotient_kernelHopfIdeal`: the coordinate-ring triangle.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_le_iff`: the Hopf-ideal-quotient form.
+* `TauCeti.CommHopfAlgCat.kernelHopfIdeal_toIdeal_eq_map_of_mkQuotient_comp_eq`: the kernel of
+  the restriction of a homomorphism to closed subgroups.
 
 ## References
 
@@ -125,6 +127,19 @@ theorem kernelHopfIdeal_comp_of_surjective (f : H ⟶ K)
     kernelHopfIdeal (f ≫ g) = kernelHopfIdeal g := by
   rw [kernelHopfIdeal_comp, kernelHopfIdeal_eq_augmentation_of_surjective f hf,
     ← kernelHopfIdeal_def]
+
+/-- **The kernel of a restricted homomorphism.** Let `f' : H ⧸ I ⟶ K ⧸ J` be compatible with
+`f : H ⟶ K` and the quotient maps, the coordinate map of the restriction `N' → N` of a
+homomorphism `G' → G` to closed subgroups. Then the ideal cutting out the kernel of `N' → N` in
+`N'` is the image of the ideal cutting out the kernel of `G' → G`. This computes the subgroup in
+a short exact sequence of closed subgroups. -/
+theorem kernelHopfIdeal_toIdeal_eq_map_of_mkQuotient_comp_eq {H K : _root_.CommHopfAlgCat.{v} R}
+    {I : HopfIdeal R H} {J : HopfIdeal R K} {f : H ⟶ K} {f' : quotient H I ⟶ quotient K J}
+    (hf : mkQuotient H I ≫ f' = f ≫ mkQuotient K J) :
+    (kernelHopfIdeal f').toIdeal =
+      Ideal.map (Ideal.Quotient.mk J.toIdeal) (kernelHopfIdeal f).toIdeal := by
+  rw [← kernelHopfIdeal_comp_of_surjective _ (mkQuotient_surjective H I), hf, kernelHopfIdeal_comp,
+    HopfIdeal.map_toIdeal, mkQuotient_toRingHom]
 
 /-- The difference between a morphism value and the counit-unit value lies in the kernel
 Hopf ideal. -/

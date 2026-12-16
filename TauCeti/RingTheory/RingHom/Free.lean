@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 
 import Mathlib.RingTheory.Ideal.Maps
@@ -38,9 +37,6 @@ free over the image of an injective endomorphism `σ` is then `σ.Free`.
 * `RingHom.Free.of_bijective_sum_mul`: `f : R →+* S` is free if some finite family `v` in `S`
   writes every element uniquely as `∑ i, v i * f (a i)`.
 * `RingHom.Free.flat`: a free ring homomorphism is flat.
-* `RingHom.FaithfullyFlat.of_basis_mul`: an algebra homomorphism `φ : A →ₐ[R] B` is faithfully
-  flat if the products `v k * φ (b i)` of a nonempty family `v` in `B` with a basis `b` of `A`
-  form a basis of `B` over `R`.
 * `RingHom.Free.of_flat_of_finite`: over a local ring, a finite flat ring homomorphism is free.
 * `RingHom.Free.exists_addMonoidHom_eq_one`: if `f : R →+* S` is free with `R` local, every
   `y ∉ f(𝔪) S` is sent to `1` by an additive map `S → R` that is linear along `f`.
@@ -132,28 +128,6 @@ theorem Free.flat {f : R →+* S} (hf : f.Free) : f.Flat := by
   algebraize [f]
   have : Module.Free R S := hf
   exact Module.Flat.of_free
-
-/-- Let `φ : A →ₐ[R] B` be a homomorphism of `R`-algebras, `b` a basis of `A` over `R` and `v` a
-nonempty family in `B`. If the products `v k * φ (b i)` form a basis of `B` over `R`, then `φ` is
-faithfully flat: `v` is a basis of `B` over `A` through `φ`. -/
-theorem FaithfullyFlat.of_basis_mul {A B ι κ : Type*} [CommRing A] [CommRing B] [Algebra R A]
-    [Algebra R B] [Nonempty κ] (φ : A →ₐ[R] B) (b : Module.Basis ι R A) (v : κ → B)
-    (β : Module.Basis (ι × κ) R B) (hβ : ∀ i k, β (i, k) = v k * φ (b i)) :
-    φ.toRingHom.FaithfullyFlat := by
-  algebraize [φ.toRingHom]
-  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
-  -- As an `R`-linear map, `Finsupp.linearCombination A v` sends the basis of `κ →₀ A` built from
-  -- `b` to the basis `β`, so it is an isomorphism.
-  let P : Module.Basis (Σ _ : κ, ι) R (κ →₀ A) := Finsupp.basis fun _ ↦ b
-  have hΨ : (Finsupp.linearCombination A v).restrictScalars R =
-      (P.equiv β ((Equiv.sigmaEquivProd κ ι).trans (Equiv.prodComm κ ι))).toLinearMap :=
-    P.ext fun ⟨k, i⟩ ↦ by
-      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
-      simp [P, hβ, Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm]
-  have hbij : Function.Bijective (Finsupp.linearCombination A v) := by
-    rw [← LinearMap.coe_restrictScalars R, hΨ]
-    exact LinearEquiv.bijective _
-  exact .of_linearEquiv _ _ (LinearEquiv.ofBijective _ hbij).symm
 
 /-- Over a local ring, a finite flat ring homomorphism is free. -/
 theorem Free.of_flat_of_finite [IsLocalRing R] {f : R →+* S} (hf : f.Flat) (hf' : f.Finite) :

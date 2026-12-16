@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Transition
-import TauCeti.RingTheory.RingHom.Free
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # The short exact sequences of finite Witt groups

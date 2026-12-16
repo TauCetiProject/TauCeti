@@ -66,8 +66,6 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
 * `TauCeti.CommHopfAlgCat.IsShortExact.kernelIso`: the identification of `N` with the kernel.
 * `TauCeti.CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal`: the canonical short exact
   sequence of a faithfully flat morphism.
-* `TauCeti.CommHopfAlgCat.kernelHopfIdeal_toIdeal_eq_map_of_mkQuotient_comp_eq`: the kernel of
-  the restriction of a homomorphism to closed subgroups.
 * `TauCeti.CommHopfAlgCat.isShortExact_iff_exists_iso`: short exact sequences are, up to
   isomorphism, the canonical ones.
 * `TauCeti.CommHopfAlgCat.IsShortExact.coinvariants_eq_range`: `O(Q) = O(G)^N`.
@@ -237,19 +235,6 @@ theorem isShortExact_baseChangeMap_iff {S : Type w} [CommRing S] [Algebra R S]
       h.kerOfSurjective_eq_kernelHopfIdeal.trans (baseChangeHopfIdeal_kernelHopfIdeal p).symm
   refine ⟨.of_lTensor S hp, hi, ?_⟩
   simp [← heq, RingHom.ker_coe_toRingHom]
-
-/-- **The kernel of a restricted homomorphism.** Let `f' : H ⧸ I ⟶ K ⧸ J` be compatible with
-`f : H ⟶ K` and the quotient maps, the coordinate map of the restriction `N' → N` of a
-homomorphism `G' → G` to closed subgroups. Then the ideal cutting out the kernel of `N' → N` in
-`N'` is the image of the ideal cutting out the kernel of `G' → G`. This computes the subgroup in
-a short exact sequence of closed subgroups. -/
-theorem kernelHopfIdeal_toIdeal_eq_map_of_mkQuotient_comp_eq {H K : _root_.CommHopfAlgCat.{v} R}
-    {I : HopfIdeal R H} {J : HopfIdeal R K} {f : H ⟶ K} {f' : quotient H I ⟶ quotient K J}
-    (hf : mkQuotient H I ≫ f' = f ≫ mkQuotient K J) :
-    (kernelHopfIdeal f').toIdeal =
-      Ideal.map (Ideal.Quotient.mk J.toIdeal) (kernelHopfIdeal f).toIdeal := by
-  rw [← kernelHopfIdeal_comp_of_surjective _ (mkQuotient_surjective H I), hf, kernelHopfIdeal_comp,
-    HopfIdeal.map_toIdeal, mkQuotient_toRingHom]
 
 /-- A faithfully flat morphism and the quotient map onto its scheme-theoretic kernel form a
 short exact sequence. -/
