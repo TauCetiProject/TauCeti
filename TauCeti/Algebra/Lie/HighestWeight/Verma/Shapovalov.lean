@@ -277,7 +277,7 @@ private theorem lie_shapovalovVector_eq_zero_fst {e₁ f₁ f₂ h₁ : L} {v : 
   convert zero_smul R _
   -- the recurrence is stated with `m + 1 - k`, which is `a + 1` here
   have hsub : m + 1 - p.2 = p.1 + 1 := by omega
-  have h₃ := choose_succ_mul_descPochhammer_succ_eval (m + 1) p.2 (c₂ + 1)
+  have h₃ := Nat.choose_succ_mul_descPochhammer_succ_eval (m + 1) p.2 (c₂ + 1)
   rw [hsub] at h₃
   have hp' := congrArg (Nat.cast : ℕ → R) hp
   push_cast at h₃ hn hp' ⊢
@@ -303,7 +303,7 @@ private theorem lie_shapovalovVector_eq_zero_snd {e₂ f₁ f₂ h₂ : L} {v : 
   convert zero_smul R _
   -- the recurrence is stated with `m + 1 - k`, which is `a + 1` here
   have hsub : m + 1 - p.2 = p.1 + 1 := by omega
-  have h₃ := choose_succ_mul_descPochhammer_succ_eval (m + 1) p.2 (c₂ + 1)
+  have h₃ := Nat.choose_succ_mul_descPochhammer_succ_eval (m + 1) p.2 (c₂ + 1)
   rw [hsub] at h₃
   push_cast at h₃ ⊢
   linear_combination -h₃

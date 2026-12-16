@@ -19,7 +19,7 @@ For a natural number `n` and an element `x` of a commutative ring, the products
 
 ## Main results
 
-* `TauCeti.choose_succ_mul_descPochhammer_succ_eval`: the recurrence of `C(n, k) (x)_k` in `k`.
+* `Nat.choose_succ_mul_descPochhammer_succ_eval`: the recurrence of `C(n, k) (x)_k` in `k`.
 
 ## References
 
@@ -28,7 +28,7 @@ For a natural number `n` and an element `x` of a commutative ring, the products
 
 public section
 
-namespace TauCeti
+namespace Nat
 
 variable {R : Type*} [CommRing R]
 
@@ -43,4 +43,4 @@ theorem choose_succ_mul_descPochhammer_succ_eval (n k : ℕ) (x : R) :
   rw [descPochhammer_succ_eval]
   linear_combination (descPochhammer R k).eval x * (x - k) * h
 
-end TauCeti
+end Nat
