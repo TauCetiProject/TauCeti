@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Manifold.Kahler
-import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 
 /-!
@@ -214,20 +214,16 @@ theorem isKahlerMetric_of_inner_eq
     {g : ContMDiffRiemannianMetric 𝓘(ℝ, V) ∞ V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x)}
     (hg : ∀ x (u w : V), g.inner x u w = (inner ℂ u w).re) :
     IsKahlerMetric g := by
-  have hI (x) (u w : V) :
-      g.inner x (Complex.I • u) (Complex.I • w) = g.inner x u w := by
-    rw [hg, hg, inner_smul_smul_of_norm_eq_one Complex.norm_I]
-  refine ⟨hI, ?_⟩
-  -- The fundamental form `ω(u, w) = ⟪i u, w⟫` is constant.
-  have hconst : (g.fundamentalForm hI).val = fun _ ↦ (g.fundamentalForm hI).val 0 :=
-    funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-      refine (g.fundamentalForm_apply hI x v).trans
-        (Eq.trans ?_ (g.fundamentalForm_apply hI 0 v).symm)
-      rw [ofComplexManifold_apply_tangentSpace]
-      exact (hg x _ _).trans ((hg 0 _ _).symm.trans (congrArg (fun u ↦ g.inner 0 u (v 1))
-        (ofComplexManifold_apply (E := V) 0 (v 0)).symm))
-  rw [SmoothForm.isClosed_def, hconst]
-  exact mextDeriv_const _
+  -- The metric is that of the constant Kähler form `Im ⟪·, ·⟫` of multiplication by `i`.
+  refine isKahlerMetric_iff_exists_isKahler.2
+    ⟨(imInnerSymplecticForm V).constSmooth, ?_, fun x (v w : V) ↦ ?_⟩
+  · rw [ofComplexManifold_self_eq_constSmooth]
+    exact SymplecticForm.isKahler_constSmooth_iff.2 imInnerSymplecticForm_compatible
+  · have h := SymplecticForm.constSmooth_apply (imInnerSymplecticForm V) x v (Complex.I • w)
+    rw [imInnerSymplecticForm_apply, inner_smul_right] at h
+    rw [hg]
+    exact (h.trans (by simp)).symm.trans
+      (congrArg (SmoothBundleForm.eval₂ _ x v) (ofComplexManifold_apply (E := V) x w).symm)
 
 end Flat
 
