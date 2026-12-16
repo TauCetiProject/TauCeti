@@ -94,7 +94,7 @@ theorem tendsto_iff_exists_orderIso :
   · intro h
     obtain ⟨r, hr, hx⟩ := tendsto_iff_exists_logSlope.1 h
     obtain ⟨m, hm, he⟩ := OrderIso.exists_tendsto_iSup_edist_eqOn_Iic
-      (OrderIso.tendsto_iSup_edist_of_tendsto_logSlope hr)
+      (OrderIso.tendsto_iSup_Iic_edist_of_tendsto_logSlope hr)
     refine ⟨m, hm, fun T ↦ (hx T).congr' ?_⟩
     filter_upwards [he T] with i hi
     exact iSup_congr fun t ↦ iSup_congr fun ht ↦ by rw [hi ht]

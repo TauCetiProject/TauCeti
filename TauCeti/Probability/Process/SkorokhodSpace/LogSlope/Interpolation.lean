@@ -109,7 +109,7 @@ theorem exists_eqOn_Iic_edist_eq (e : ℝ≥0 ≃o ℝ≥0) (T : ℝ≥0) :
     linarith
 
 /-- Time changes of vanishing log-slope approach the identity uniformly on bounded intervals. -/
-theorem tendsto_iSup_edist_of_tendsto_logSlope
+theorem tendsto_iSup_Iic_edist_of_tendsto_logSlope
     (hr : Tendsto (fun i ↦ (r i).logSlope) l (𝓝 0)) (T : ℝ≥0) :
     Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (r i t) t) l (𝓝 0) := by
   have h : Tendsto (fun i ↦ ENNReal.ofReal (T * (Real.exp (r i).logSlope.toReal - 1)))
