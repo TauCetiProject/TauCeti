@@ -82,8 +82,11 @@ theorem isCompl_of_maximal_disjoint_of_length_eq (hR : IsNakayama R) {U K : Subm
     simpa only [map_smul'', Submodule.map_top, range_mkQ, Submodule.map_bot] using
       congrArg (Submodule.map K.mkQ) hn
   have he : Module.length R (range f) = n := e.length_eq.symm.trans hu
+  have hne : Module.length R (range f) ≠ ⊤ := by
+    rw [he]
+    exact ENat.natCast_ne_top n
   have ht : range f = ⊤ := by
-    apply eq_of_le_of_length_eq le_top (he ▸ ENat.natCast_ne_top n)
+    apply eq_of_le_of_length_eq le_top hne
     exact le_antisymm (length_mono le_top) (by rw [Module.length_top, he]; exact hlen)
   rw [range_comp, range_subtype, map_mkQ_eq_top] at ht
   exact ⟨hk.prop, codisjoint_iff.mpr ((sup_comm U K).trans ht)⟩
