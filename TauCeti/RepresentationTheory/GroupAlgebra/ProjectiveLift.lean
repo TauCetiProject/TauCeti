@@ -12,11 +12,15 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
+import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Projective modules over `O[G]` and their reductions
@@ -48,6 +52,10 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
   `TauCeti.exists_projective_reduction_residue_of_projective` and
   `TauCeti.nonempty_linearEquiv_of_reduction_residue`: the reduction correspondence for
   `A = O[G]` and `B = k[G]`.
+* `TauCeti.baseChangeEquivOfReduction`: a lattice whose reduction map onto `T` is surjective
+  with kernel `ϖ X` has base change `k ⊗_O X` equivalent to `T` as a representation, and
+  `TauCeti.baseChangeEquivOfReduction_tmul`: the equivalence sends `a ⊗ x` to `a • f x`.
+  The underlying bijectivity is `TauCeti.liftBaseChange_reductionLinearMap_bijective`.
 
 ## References
 
@@ -137,5 +145,137 @@ theorem exists_projective_reduction_residue_of_projective
     (MonoidAlgebra.map_surjective _ IsLocalRing.residue_surjective) ϖ hker
 
 end GroupAlgebra
+
+section Reduction
+
+open scoped _root_.MonoidAlgebra
+
+variable {O : Type*} [CommRing O] [IsLocalRing O] {H : Type*} [Monoid H]
+  {X : Type*} [AddCommGroup X] [Module O X] [Module O[H] X] [IsScalarTower O O[H] X]
+  {T : Type*} [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
+  [Module (IsLocalRing.ResidueField O)[H] T]
+  [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T]
+  (f : X →ₛₗ[MonoidAlgebra.mapRingHom H (IsLocalRing.residue O)] T)
+
+/-- The `O`-linear map underlying a reduction map `f`: the same function as `f`, read as an
+`O`-linear map for the `O`-module structure on `T` obtained by restricting scalars along
+`O →+* ResidueField O`. Its evaluation is recorded by `TauCeti.reductionLinearMap_apply`. -/
+def reductionLinearMap [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T] :
+    X →ₗ[O] T where
+  toFun := f
+  map_add' := map_add f
+  map_smul' r x := by
+    rw [RingHom.id_apply,
+      ← IsScalarTower.algebraMap_smul (A := IsLocalRing.ResidueField O) r (f x),
+      IsLocalRing.ResidueField.algebraMap_eq]
+    exact f.map_smul_of_mapRingHom r x
+
+/-- The `O`-linear map `TauCeti.reductionLinearMap f` underlying a reduction map agrees
+with `f` on every element. -/
+@[simp]
+theorem reductionLinearMap_apply [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T] (x : X) :
+    reductionLinearMap f x = f x := by
+  rfl
+
+variable {f} {ϖ : O} (hf : Function.Surjective f)
+  (hfker : ∀ x, f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X))
+
+include hf hfker in
+/-- The base-change map of the reduction map `f` is bijective: it is surjective because
+`f` is, and its kernel is zero because an element mapping to zero lies in `ϖ X`, whose
+image in the residue field vanishes. -/
+theorem liftBaseChange_reductionLinearMap_bijective [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T]
+    (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O) :
+    Function.Bijective ((reductionLinearMap f).liftBaseChange
+      (IsLocalRing.ResidueField O)) :=
+  ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ by
+      obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective _ _ _ IsLocalRing.residue_surjective z
+      rw [TensorProduct.mk_apply, LinearMap.liftBaseChange_tmul, one_smul] at hz
+      obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp ((hfker x).mp hz)
+      rw [TensorProduct.mk_apply, ← TensorProduct.smul_tmul]
+      simp [Algebra.smul_def, (IsLocalRing.residue_eq_zero_iff ϖ).mpr hϖ],
+    fun t ↦ by
+      obtain ⟨x, rfl⟩ := hf t
+      exact ⟨1 ⊗ₜ x, by
+        rw [LinearMap.liftBaseChange_tmul, one_smul]
+        exact reductionLinearMap_apply f x⟩⟩
+
+include hf hfker in
+/-- **The reduction of the lattice is `T`.** The base change `k ⊗_O X` of the representation read
+off `X` is equivalent to the representation read off `T`, through the map
+`a ⊗ x ↦ a • f x`. -/
+noncomputable def baseChangeEquivOfReduction [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T]
+    (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O) :
+    (Representation.baseChange (IsLocalRing.ResidueField O)
+      (Representation.ofModule' (k := O) (G := H) X)).Equiv
+      (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) :=
+  have hfO := (LinearMap.isIntertwiningMap_liftBaseChange_iff
+    (Representation.ofModule' (k := O) (G := H) X)
+    (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T)
+    (reductionLinearMap (instM := instM) (instT := instT) f)).mpr
+    fun g x ↦ LinearMap.map_single_one_smul f g x
+  .mk (LinearEquiv.ofBijective ((reductionLinearMap (instM := instM) (instT := instT)
+        f).liftBaseChange _)
+      (liftBaseChange_reductionLinearMap_bijective hf hfker hϖ))
+    fun g ↦ LinearMap.ext (hfO.isIntertwining g)
+
+/-- The reduction equivalence `TauCeti.baseChangeEquivOfReduction` sends a pure tensor
+`a ⊗ x` to `a • f x`. -/
+@[simp]
+theorem baseChangeEquivOfReduction_tmul [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T]
+    (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O)
+    (a : IsLocalRing.ResidueField O) (x : X) :
+    baseChangeEquivOfReduction hf hfker hϖ (a ⊗ₜ[O] x) = a • f x := by
+  simp [baseChangeEquivOfReduction, LinearEquiv.ofBijective_apply]
+
+include hfker in
+/-- An `H`-stable submodule of a lattice `X` whose reduction `X ⧸ ϖ X ≃ T` is simple reduces to
+`0` or to all of `T`: it is contained in `ϖ X`, or together with `ϖ X` it spans `X`. -/
+theorem le_or_sup_eq_top_of_reduction [IsSimpleModule (IsLocalRing.ResidueField O)[H] T]
+    (L : Submodule O X)
+    (hL : ∀ g, ∀ x ∈ L, Representation.ofModule' (k := O) (G := H) X g x ∈ L) :
+    L ≤ Ideal.span {ϖ} • ⊤ ∨ L ⊔ Ideal.span {ϖ} • ⊤ = ⊤ := by
+  -- The image of `L` is a subrepresentation of `T`. Its underlying submodule is a
+  -- `ResidueField O`-submodule, so it cannot be formed as `Submodule.map` along the
+  -- `O`-linear `TauCeti.reductionLinearMap f` (which would give an `O`-submodule); its
+  -- membership is instead recorded by the explicit lemmas `mem_M` and `of_mem_M` below.
+  let M : Subrepresentation
+      (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) :=
+    { toSubmodule :=
+        { carrier := f '' L
+          add_mem' := by
+            rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
+            exact ⟨x + y, L.add_mem hx hy, map_add f x y⟩
+          zero_mem' := ⟨0, L.zero_mem, map_zero f⟩
+          smul_mem' := by
+            rintro a _ ⟨x, hx, rfl⟩
+            obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
+            exact ⟨r • x, L.smul_mem r hx, f.map_smul_of_mapRingHom r x⟩ }
+      apply_mem_toSubmodule := by
+        rintro g _ ⟨x, hx, rfl⟩
+        exact ⟨_, hL g x hx, LinearMap.map_single_one_smul f g x⟩ }
+  have mem_M {x : X} (hx : x ∈ L) : f x ∈ M := ⟨x, hx, rfl⟩
+  have of_mem_M {y : T} (hy : y ∈ M) : ∃ l ∈ L, f l = y := hy
+  have hT := (TauCeti.Representation.isIrreducible_ofModule'_iff
+    (k := IsLocalRing.ResidueField O) (G := H) T).mpr inferInstance
+  rcases hT.eq_bot_or_eq_top M with h0 | h1
+  · refine Or.inl fun x hx ↦ (hfker x).mp ?_
+    have hxM : f x ∈ M := mem_M hx
+    rw [h0] at hxM
+    exact Subrepresentation.mem_bot.mp hxM
+  · refine Or.inr (eq_top_iff.mpr fun x _ ↦ ?_)
+    have hxM : f x ∈ M := by
+      rw [h1]
+      exact Subrepresentation.mem_top
+    obtain ⟨l, hl, hlx⟩ := of_mem_M hxM
+    exact Submodule.mem_sup.mpr ⟨l, hl, x - l,
+      (hfker _).mp (by rw [map_sub, hlx, sub_self]), add_sub_cancel l x⟩
+
+end Reduction
 
 end TauCeti

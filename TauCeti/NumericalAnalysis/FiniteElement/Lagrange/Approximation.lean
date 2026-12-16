@@ -46,15 +46,18 @@ theorem eqOn_zero_frontier_of_cthickening_support_subset (hk : 0 < k) (hv : v �
   intro x hx
   have hx' : x ∈ M.domain := M.isClosed_domain.closure_eq ▸ hx.1
   obtain ⟨i, hi⟩ := M.mem_domain.mp hx'
-  apply M.eqOn_zero_cell_of_forall_node_eq_zero hk hv i _ hi
-  intro α
-  rw [hnode (M.range_node_subset_globalNodes k i (mem_range_self α))]
-  by_contra hne
-  have hdist : dist x ((M.cell i).node k α) ≤ M.meshSize :=
-    ((M.cell i).dist_le_cellDiam hi ((M.cell i).node_mem_closedInterior hk α)).trans
-      (by rw [Affine.Simplex.cellDiam_def]; exact M.diam_le_meshSize i)
-  exact hx.2 (M.coe_domainOpens ▸ hs
-    (mem_cthickening_of_dist_le _ _ _ _ hne hdist))
+  have hcell : EqOn v 0 (M.globalNodes k ∩ convexHull ℝ (range (M.cell i).points)) := by
+    rw [Affine.Simplex.convexHull_eq_closedInterior, M.globalNodes_inter_closedInterior k hk i]
+    rintro _ ⟨α, rfl⟩
+    rw [hnode (M.range_node_subset_globalNodes k i (mem_range_self α))]
+    by_contra hne
+    have hdist : dist x ((M.cell i).node k α) ≤ M.meshSize :=
+      ((M.cell i).dist_le_cellDiam hi ((M.cell i).node_mem_closedInterior hk α)).trans
+        (by rw [Affine.Simplex.cellDiam_def]; exact M.diam_le_meshSize i)
+    exact hx.2 (M.coe_domainOpens ▸ hs
+      (mem_cthickening_of_dist_le _ _ _ _ hne hdist))
+  exact M.eqOn_convexHull_of_eqOn_globalNodes hk hv (zero_mem _) i subset_rfl hcell
+    (by simpa only [Affine.Simplex.convexHull_eq_closedInterior] using hi)
 
 /-- On the open cell, the classical gradient error of a Lagrange function relative to a
 continuously differentiable function is bounded pointwise by the first-order Sobolev seminorm

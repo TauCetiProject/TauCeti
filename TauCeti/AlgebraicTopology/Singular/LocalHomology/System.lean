@@ -184,7 +184,6 @@ lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPoint
       -- The point section uses the singular functor's object, whereas the projection uses
       -- simplicial homology; `erw` unfolds these equal presentations before reassociating.
       erw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-      rfl
     _ = _ := (singularHomology₀Section_comp_singularHomologyComplSingletonIsoOfChart_hom
       R φ hx).symm
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
 

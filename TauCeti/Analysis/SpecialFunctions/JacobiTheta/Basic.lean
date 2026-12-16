@@ -148,6 +148,11 @@ theorem jacobiThetaThree_undef (z : ℂ) {τ : ℂ} (hτ : τ.im ≤ 0) : jacobi
 theorem jacobiThetaFour_undef (z : ℂ) {τ : ℂ} (hτ : τ.im ≤ 0) : jacobiThetaFour z τ = 0 :=
   jacobiTheta₂_undef _ hτ
 
+/-- A nonzero value of `θ₄(z|τ)` forces `τ` into the upper half-plane. -/
+theorem im_pos_of_jacobiThetaFour_ne_zero {z τ : ℂ} (h : jacobiThetaFour z τ ≠ 0) :
+    0 < τ.im :=
+  lt_of_not_ge fun hτ ↦ h (jacobiThetaFour_undef z hτ)
+
 /-! ### The bilateral Fourier series -/
 
 /-- The product of two theta series is the double series of the products of their terms. -/

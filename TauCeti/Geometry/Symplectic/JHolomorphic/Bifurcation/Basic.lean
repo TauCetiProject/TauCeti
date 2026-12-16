@@ -184,7 +184,7 @@ private theorem linearCombination_filter_ne_zero_of_finite [DecidablePred (· �
   rw [mem_compatibleConfigurations] at hl
   have hsupp (j : ℕ) : ↑(l + j • l.filter (· ∈ K)).support ⊆ (↑l.support : Set ι) :=
     fun d hd ↦ by
-      simp only [Finset.mem_coe, Finsupp.mem_support_iff, Finsupp.coe_add, Finsupp.coe_smul,
+      simp only [Finset.mem_coe, Finsupp.mem_support_iff, FunLike.coe_add, FunLike.coe_smul,
         Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finsupp.filter_apply] at hd ⊢
       intro hd'
       simp [hd'] at hd
@@ -192,7 +192,7 @@ private theorem linearCombination_filter_ne_zero_of_finite [DecidablePred (· �
     (f := fun j : ℕ ↦ l + j • l.filter (· ∈ K)) (fun j j' hj ↦ ?_) fun j ↦ ?_)
   · obtain ⟨k, hk⟩ := Finsupp.support_nonempty_iff.2 hlK
     have := DFunLike.congr_fun (add_left_cancel hj) k
-    simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at this
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at this
     exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 hk)) this
   · rw [mem_compatibleConfigurations]
     exact ⟨(hsupp j).trans hl.1, hl.2.1.mono (hsupp j), by

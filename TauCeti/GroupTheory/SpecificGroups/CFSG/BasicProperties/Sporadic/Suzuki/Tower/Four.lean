@@ -11,7 +11,7 @@ import TauCeti.GroupTheory.Coset.RankedEnumeration
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Nat.Digits.Defs
 import Mathlib.Tactic.IntervalCases
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 
 /-!
 # The index of `⟨c, d⟩` in `⟨a, b, c, d⟩` in the presented group of `Suz`

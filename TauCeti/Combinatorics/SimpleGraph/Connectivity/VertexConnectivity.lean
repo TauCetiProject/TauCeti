@@ -676,7 +676,7 @@ private theorem reachable_deleteEdges_of_walk {F : Set (Sym2 V)} {S : Set V} {a 
     (p : G.Walk a b) (hp : ∀ x ∈ p.support, x ∉ S) (huv : s(u, v) ∈ p.edges → s(u, v) ∉ F) :
     (G.deleteEdges F).Reachable a b := by
   refine ⟨p.toDeleteEdges F fun e he heF ↦ ?_⟩
-  induction e with | h x y => ?_
+  induction e with | mk x y => ?_
   by_cases hne : s(x, y) = s(u, v)
   · exact huv (hne ▸ he) (hne ▸ heF)
   · rcases hS (p.adj_of_mem_edges he) heF hne with hx | hy

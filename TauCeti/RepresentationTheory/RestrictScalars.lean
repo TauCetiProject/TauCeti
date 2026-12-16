@@ -28,6 +28,8 @@ taken in `Rep ℤ G`.
 
 * `Representation.restrictScalars`: a representation over `k`, read as a representation over a
   compatible semiring `R` with the same operators.
+* `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
+  representations.
 -/
 
 public section
@@ -36,6 +38,8 @@ namespace Representation
 
 variable {k G V : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
 variable (R : Type*) [Semiring R] [Module R V] [LinearMap.CompatibleSMul V V R k]
+variable {W : Type*} [AddCommMonoid W] [Module k W] [Module R W]
+  [LinearMap.CompatibleSMul W W R k] [LinearMap.CompatibleSMul (V × W) (V × W) R k]
 
 /-- A representation on a `k`-module, read as a representation over a semiring `R` whose action
 is compatible with that of `k`: each operator is restricted to an `R`-linear map. For `R = ℤ`
@@ -51,5 +55,15 @@ def restrictScalars (ρ : Representation k G V) : Representation R G V where
 theorem restrictScalars_apply (ρ : Representation k G V) (g : G) (v : V) :
     ρ.restrictScalars R g v = ρ g v :=
   (rfl)
+
+/-- Restriction of scalars commutes with products of representations: restricting the
+product is the product of the restrictions. The product carrier carries the compatibility
+hypothesis `LinearMap.CompatibleSMul (V × W) (V × W) R k` explicitly, since Mathlib has
+no product instance for `LinearMap.CompatibleSMul` (only the pi-type instance
+`LinearMap.CompatibleSMul.pi`). -/
+@[simp]
+theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k G W) :
+    (ρ.prod σ).restrictScalars R = (ρ.restrictScalars R).prod (σ.restrictScalars R) := by
+  ext g v <;> simp [Representation.restrictScalars_apply]
 
 end Representation

@@ -10,7 +10,8 @@ public import TauCeti.Probability.Distributions.Semicircle.LogPotential
 import TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
+import TauCeti.Probability.Distributions.Semicircle.LocationScale
 import TauCeti.Probability.Distributions.Semicircle.Moments
 
 /-!
@@ -42,6 +43,8 @@ for `μ = σ`.
 * `TauCeti.Probability.logarithmicEnergy_sq_div_two_eq_three_div_four_iff` and
   `TauCeti.Probability.isMinOn_logarithmicEnergy_sq_div_two_iff`: the semicircle law is the unique
   minimizer.
+* `TauCeti.Probability.pos_apply_Ioi_of_isMinOn_logarithmicEnergy_sq_div_two`: for `x < 2`, the
+  minimizer charges `(x, ∞)`.
 * `TauCeti.Probability.iInf_logarithmicEnergy_sq_div_two` and
   `TauCeti.Probability.logarithmicEnergyRate_sq_div_two`: the minimum energy is `3 / 4`, so the
   centred rate is `E_V(μ) - 3 / 4`.
@@ -57,22 +60,9 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set
+open scoped NNReal
 
 namespace TauCeti.Probability
-
-/-- The confinement term of the quadratic potential `x ^ 2 / 2` is bounded below. -/
-private theorem exists_le_logarithmicConfinement_sq_div_two :
-    ∃ b : ℝ, ∀ x, b ≤ logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2) x := by
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement
-    (by fun_prop : Continuous fun x : ℝ ↦ x ^ 2 / 2).lowerSemicontinuous
-    tendsto_logarithmicConfinement_sq_div_two
-  exact ⟨b, fun x ↦ hb (mem_range_self x)⟩
-
-/-- The energy kernel of the quadratic potential `x ^ 2 / 2` is bounded below. -/
-private theorem exists_le_logarithmicEnergyKernel_sq_div_two :
-    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel (fun x : ℝ ↦ x ^ 2 / 2) z := by
-  obtain ⟨b, hb⟩ := exists_le_logarithmicConfinement_sq_div_two
-  exact ⟨_, coe_two_mul_le_logarithmicEnergyKernel hb⟩
 
 /-- **The logarithmic energy of the semicircle law.** For the quadratic potential `x ^ 2 / 2`
 the weighted logarithmic energy of the standard semicircle law is `3 / 4`. -/
@@ -82,8 +72,7 @@ theorem logarithmicEnergy_semicircleReal_zero_one :
   obtain ⟨a, ha⟩ := exists_le_logarithmicEnergyKernel_sq_div_two
   have := nullSingletonClass_semicircleReal 0 (v := 1) one_pos
   have hne : ∀ᵐ z ∂(semicircleReal 0 1).prod (semicircleReal 0 1), z.1 ≠ z.2 :=
-    (measure_eq_zero_iff_ae_notMem.mp (Measure.prod_graph_eq_zero measurable_id)).mono
-      fun _ hz h ↦ hz h.symm
+    Measure.ae_fst_ne_snd_prod _ _
   have hval := logarithmicEnergy_eq_integral_sub (semicircleReal 0 1).toProbabilityMeasure ha
     ((integrable_pow_semicircleReal 0 1 2).div_const 2)
     (integrable_log_abs_sub_prod_semicircleReal 0 1) hne
@@ -149,13 +138,13 @@ private theorem exists_logarithmicEnergy_sq_div_two_eq {μ : ProbabilityMeasure 
     probReal_univ, one_smul] at hpot
   have hmass : semicircleReal 0 1 univ = μ.toMeasure univ := by simp
   have hpd := integral_log_abs_sub_add_le hmass
-    (integrable_log_abs_sub_prod_semicircleReal 0 1) hμμ hσμ
+    (integrable_log_abs_sub_prod_semicircleReal 0 1) hμμ
   rw [integral_log_abs_sub_prod_semicircleReal_zero_one] at hpd
   refine ⟨_, hE, ?_, fun h ↦ ?_⟩
   · rw [integral_div]
     linarith
   · refine ((integral_log_abs_sub_add_eq_iff hmass
-      (integrable_log_abs_sub_prod_semicircleReal 0 1) hμμ hσμ).1 ?_).symm
+      (integrable_log_abs_sub_prod_semicircleReal 0 1) hμμ).1 ?_).symm
     rw [integral_log_abs_sub_prod_semicircleReal_zero_one]
     rw [integral_div] at h
     linarith
@@ -197,6 +186,16 @@ theorem isMinOn_logarithmicEnergy_sq_div_two_iff {μ : ProbabilityMeasure ℝ} :
     intro ν _
     rw [mem_ofPred_eq, logarithmicEnergy_semicircleReal_zero_one]
     exact three_div_four_le_logarithmicEnergy_sq_div_two ν
+
+/-- For `x < 2`, every minimizer of the weighted logarithmic energy for the quadratic potential
+`x ^ 2 / 2` charges `(x, ∞)`: it is the standard semicircle law, whose support contains `2`. -/
+theorem pos_apply_Ioi_of_isMinOn_logarithmicEnergy_sq_div_two {x : ℝ} (hx : x < 2)
+    (μ : ProbabilityMeasure ℝ) (hμ : IsMinOn (logarithmicEnergy fun x : ℝ ↦ x ^ 2 / 2) univ μ) :
+    0 < (μ : Measure ℝ) (Ioi x) := by
+  rw [isMinOn_logarithmicEnergy_sq_div_two_iff.1 hμ]
+  refine (Measure.mem_support_iff_forall (μ := semicircleReal 0 1) 2).1 ?_ _ (Ioi_mem_nhds hx)
+  rw [support_semicircleReal]
+  norm_num
 
 /-- For the quadratic potential `x ^ 2 / 2`, the minimum of the weighted logarithmic energy over
 probability measures on `ℝ` is `3 / 4`. -/

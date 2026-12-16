@@ -14,6 +14,12 @@ For a family `x` and a set `s` of indices, the box `s.pi fun i ↦ {x i}` consis
 that agree with `x` on `s`. Agreement on `s` is symmetric, and two families that agree on `s`
 have the same box over `s`.
 
+A property of sequences that depends only on the first `n` terms is the preimage of a set of
+`n`-tuples under restriction to `Fin n`.
+
+A property of arbitrary functions can be checked on functions factoring through a fixed map
+and functions with a value outside that map's range.
+
 ## Main statements
 
 * `Set.mem_pi_singleton_comm`: `y` agrees with `x` on `s` exactly when `x` agrees with `y` on `s`.
@@ -21,6 +27,8 @@ have the same box over `s`.
   coincide.
 * `Set.pi_compl_singleton_eq_range_update`: the families that agree with `x` off an index `i`
   are the updates of `x` at `i`.
+* `Set.setOf_eq_preimage_restrict`: a property of sequences determined by the first `n` terms is
+  the preimage of a set of `n`-tuples.
 -/
 
 public section
@@ -55,4 +63,28 @@ theorem pi_compl_singleton_eq_range_update [DecidableEq ι] (x : ∀ i, α i) (i
     exists_eq_left, ne_eq]
   exact forall₂_congr fun _ _ ↦ eq_comm
 
+/-- A property of sequences that depends only on the first `n` terms is the preimage, under
+restriction to the first `n` terms, of the set of `n`-tuples extending to a sequence with the
+property. -/
+theorem setOf_eq_preimage_restrict {β : Type*} {n : ℕ} {p : (ℕ → β) → Prop}
+    (hp : ∀ x y, (∀ i < n, x i = y i) → p x → p y) :
+    {x | p x} = (fun x (i : Fin n) ↦ x i) ⁻¹' {v | ∃ x, (∀ i : Fin n, x i = v i) ∧ p x} := by
+  ext y
+  exact ⟨fun h ↦ ⟨y, fun _ ↦ rfl, h⟩, fun ⟨x, hx, hpx⟩ ↦ hp x y (fun i hi ↦ hx ⟨i, hi⟩) hpx⟩
+
 end Set
+
+namespace Function
+
+/-- To prove a property of every function, it suffices to treat functions factoring through
+`f` and functions with a value outside the range of `f`. -/
+theorem forall_of_comp_of_exists_notMem_range {ι α β : Type*} (f : α → β)
+    {p : (ι → β) → Prop} (hcomp : ∀ j, p (f ∘ j))
+    (hnot : ∀ i, (∃ r, i r ∉ Set.range f) → p i) (i : ι → β) : p i := by
+  by_cases hi : ∃ r, i r ∉ Set.range f
+  · exact hnot i hi
+  · obtain ⟨j, rfl⟩ := Set.range_subset_range_iff_exists_comp.mp
+      (Set.range_subset_iff.mpr (not_exists_not.mp hi))
+    exact hcomp j
+
+end Function

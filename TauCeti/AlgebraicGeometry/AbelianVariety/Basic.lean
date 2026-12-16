@@ -221,7 +221,7 @@ noncomputable instance algebraZeroResidueField (A : AbelianVariety K) :
 lemma algebraMap_zeroResidueField (A : AbelianVariety K) (k : K) :
     algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) k =
       A.zeroResidueFieldRingEquiv.symm k := by
-  rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- A constructor for abelian varieties from Mathlib's geometrically integral package. -/
 noncomputable def ofGeometricallyIntegral (G : Over (Spec (.of K))) [GrpObj G]

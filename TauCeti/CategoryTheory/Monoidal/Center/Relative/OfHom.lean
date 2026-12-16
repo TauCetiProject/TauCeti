@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
-# Relative half-braidings along a functor from a left rigid category are automatically invertible
+# Relative half-braidings along a functor from a rigid category are automatically invertible
 
 Let `F : C ⥤ D` be a strong monoidal functor. A half-braiding relative to `F` on `X : D` is a
 family of *isomorphisms* `X ⊗ F.obj U ≅ F.obj U ⊗ X`, natural in `U` and compatible with the
@@ -31,6 +31,15 @@ This lets a half-braiding relative to `F` be specified by its forward components
 how half-braidings given by explicit formulas, such as sums over bases of morphism spaces, are
 constructed.
 
+Mirror-symmetrically, when `C` is right rigid a family `γ U : F.obj U ⊗ X ⟶ X ⊗ F.obj U`
+satisfying the laws of the inverses of a half-braiding relative to `F` is invertible, with inverse
+
+`X ⊗ F U ⟶ F U ⊗ F Y ⊗ X ⊗ F U ⟶ F U ⊗ X ⊗ F Y ⊗ F U ⟶ F U ⊗ X`
+
+for an exact pairing of `U` and `Y`, and its inverses form a half-braiding relative to `F`. This
+is how half-braidings whose natural formula runs from `F.obj U ⊗ X` to `X ⊗ F.obj U`, such as
+that of the coinduced objects of `F`, are constructed.
+
 ## Main declarations
 
 * `CategoryTheory.Functor.RelativeHalfBraiding.invOfHom`: the candidate inverse of `γ U`, with
@@ -38,7 +47,13 @@ constructed.
 * `CategoryTheory.Functor.RelativeHalfBraiding.hom_comp_invOfHom` and
   `CategoryTheory.Functor.RelativeHalfBraiding.invOfHom_comp_hom`: it is a two-sided inverse;
 * `CategoryTheory.Functor.RelativeHalfBraiding.ofHom`: the half-braiding relative to `F` with
-  forward components `γ`, for `C` left rigid.
+  forward components `γ`, for `C` left rigid;
+* `CategoryTheory.Functor.RelativeHalfBraiding.invOfInv`,
+  `CategoryTheory.Functor.RelativeHalfBraiding.hom_comp_invOfInv` and
+  `CategoryTheory.Functor.RelativeHalfBraiding.invOfInv_comp_hom`: the inverse of a family given
+  in the inverse direction;
+* `CategoryTheory.Functor.RelativeHalfBraiding.ofInv`: the half-braiding relative to `F` with
+  inverse components `γ`, for `C` right rigid.
 
 ## References
 
@@ -56,6 +71,8 @@ namespace CategoryTheory.Functor.RelativeHalfBraiding
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] {F : C ⥤ D} [F.Monoidal]
+
+section Hom
 
 variable {X : D} (γ : ∀ U : C, X ⊗ F.obj U ⟶ F.obj U ⊗ X)
 
@@ -168,5 +185,147 @@ duals. -/
 theorem ofHom_β_inv [LeftRigidCategory C] (U : C) :
     ((ofHom unit monoidal naturality).β U).inv = invOfHom γ (ᘁU) U :=
   (rfl)
+
+end Hom
+
+section Inv
+
+/-!
+### Half-braidings given by their inverse components
+
+The mirror image of `RelativeHalfBraiding.ofHom`: a family
+`γ U : F.obj U ⊗ X ⟶ X ⊗ F.obj U`, natural in `U` and satisfying the laws of the inverses of a
+half-braiding relative to `F`, is automatically invertible when `C` is right rigid, and its
+inverses form a half-braiding relative to `F`. This is how half-braidings whose natural formula
+runs from `F.obj U ⊗ X` to `X ⊗ F.obj U`, such as that of the coinduced objects, are constructed.
+-/
+
+variable {X : D} (γ : ∀ U : C, F.obj U ⊗ X ⟶ X ⊗ F.obj U)
+
+/-- The candidate inverse of `γ U : F.obj U ⊗ X ⟶ X ⊗ F.obj U`, with respect to an exact pairing
+of `U` and `Y`: insert the coevaluation of the image pairing `F.mapExactPairing U Y`, move `X`
+past `F.obj Y` with `γ Y`, and evaluate. -/
+noncomputable def invOfInv (U Y : C) [ExactPairing U Y] : X ⊗ F.obj U ⟶ F.obj U ⊗ X :=
+  letI := F.mapExactPairing U Y
+  𝟙 _ ⊗≫ η_ (F.obj U) (F.obj Y) ▷ X ▷ F.obj U ⊗≫ F.obj U ◁ γ Y ▷ F.obj U ⊗≫
+    F.obj U ◁ X ◁ ε_ (F.obj U) (F.obj Y) ⊗≫ 𝟙 _
+
+variable {γ} (unit : ε F ▷ X ≫ γ (𝟙_ C) = (λ_ X).hom ≫ (ρ_ X).inv ≫ X ◁ ε F)
+  (monoidal : ∀ U U' : C, μ F U U' ▷ X ≫ γ (U ⊗ U') =
+    (α_ _ _ _).hom ≫ F.obj U ◁ γ U' ≫ (α_ _ _ _).inv ≫ γ U ▷ F.obj U' ≫ (α_ _ _ _).hom ≫
+      X ◁ μ F U U')
+  (naturality : ∀ {U U' : C} (f : U ⟶ U'), F.map f ▷ X ≫ γ U' = γ U ≫ X ◁ F.map f)
+include unit monoidal naturality
+
+omit monoidal naturality in
+/-- At the unit object, `γ` is the composite of the unitors conjugated by the unit of `F`. -/
+private theorem γ_tensorUnit_of_inv :
+    γ (𝟙_ C) = η F ▷ X ≫ (λ_ X).hom ≫ (ρ_ X).inv ≫ X ◁ ε F := by
+  rw [← unit, whiskerRight_η_ε_assoc]
+
+/-- `γ` commutes with the image of an evaluation: moving `F.obj U` and then `F.obj Y` past `X`
+and evaluating the image pairing is evaluating first. -/
+private theorem γ_comp_evaluation_of_inv (U Y : C) [ExactPairing U Y] :
+    letI := F.mapExactPairing U Y
+    (α_ _ _ _).hom ≫ F.obj Y ◁ γ U ≫ (α_ _ _ _).inv ≫ γ Y ▷ F.obj U ≫ (α_ _ _ _).hom ≫
+      X ◁ ε_ (F.obj U) (F.obj Y) = ε_ (F.obj U) (F.obj Y) ▷ X ≫ (λ_ X).hom ≫ (ρ_ X).inv := by
+  simp only [mapExactPairing_evaluation, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc]
+  rw [← reassoc_of% (monoidal Y U), ← reassoc_of% (naturality (ε_ U Y)),
+    γ_tensorUnit_of_inv unit]
+  simp
+
+/-- `γ` commutes with the image of a coevaluation. -/
+private theorem coevaluation_comp_γ_of_inv (U Y : C) [ExactPairing U Y] :
+    letI := F.mapExactPairing U Y
+    η_ (F.obj U) (F.obj Y) ▷ X ≫ (α_ _ _ _).hom ≫ F.obj U ◁ γ Y ≫ (α_ _ _ _).inv ≫
+      γ U ▷ F.obj Y ≫ (α_ _ _ _).hom = (λ_ X).hom ≫ (ρ_ X).inv ≫ X ◁ η_ (F.obj U) (F.obj Y) := by
+  have h : (α_ _ _ _).hom ≫ F.obj U ◁ γ Y ≫ (α_ _ _ _).inv ≫ γ U ▷ F.obj Y ≫ (α_ _ _ _).hom =
+      μ F U Y ▷ X ≫ γ (U ⊗ Y) ≫ X ◁ δ F U Y := by
+    rw [reassoc_of% (monoidal U Y)]
+    simp
+  simp only [mapExactPairing_coevaluation, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight,
+    Category.assoc]
+  rw [h, whiskerRight_δ_μ_assoc, reassoc_of% (naturality (η_ U Y)), reassoc_of% unit]
+
+/-- `invOfInv γ U Y` is a left inverse of `γ U`. -/
+@[reassoc (attr := simp)]
+theorem hom_comp_invOfInv (U Y : C) [ExactPairing U Y] :
+    γ U ≫ invOfInv γ U Y = 𝟙 (F.obj U ⊗ X) := by
+  let := F.mapExactPairing U Y
+  have h := γ_comp_evaluation_of_inv unit monoidal naturality U Y
+  calc
+    _ = 𝟙 _ ⊗≫ (𝟙_ D ◁ γ U ≫ η_ (F.obj U) (F.obj Y) ▷ (X ⊗ F.obj U)) ⊗≫
+          F.obj U ◁ γ Y ▷ F.obj U ⊗≫ F.obj U ◁ X ◁ ε_ (F.obj U) (F.obj Y) ⊗≫ 𝟙 _ := by
+      rw [invOfInv]; monoidal
+    _ = 𝟙 _ ⊗≫ η_ (F.obj U) (F.obj Y) ▷ F.obj U ▷ X ⊗≫
+          F.obj U ◁ ((α_ _ _ _).hom ≫ F.obj Y ◁ γ U ≫ (α_ _ _ _).inv ≫ γ Y ▷ F.obj U ≫
+            (α_ _ _ _).hom ≫ X ◁ ε_ (F.obj U) (F.obj Y)) ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange]; monoidal
+    _ = 𝟙 _ ⊗≫ (η_ (F.obj U) (F.obj Y) ▷ F.obj U ⊗≫ F.obj U ◁ ε_ (F.obj U) (F.obj Y)) ▷ X ⊗≫
+          𝟙 _ := by
+      rw [h]; monoidal
+    _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
+
+/-- `invOfInv γ U Y` is a right inverse of `γ U`. -/
+@[reassoc (attr := simp)]
+theorem invOfInv_comp_hom (U Y : C) [ExactPairing U Y] :
+    invOfInv γ U Y ≫ γ U = 𝟙 (X ⊗ F.obj U) := by
+  let := F.mapExactPairing U Y
+  have h := coevaluation_comp_γ_of_inv unit monoidal naturality U Y
+  calc
+    _ = 𝟙 _ ⊗≫ η_ (F.obj U) (F.obj Y) ▷ X ▷ F.obj U ⊗≫ F.obj U ◁ γ Y ▷ F.obj U ⊗≫
+          ((F.obj U ⊗ X) ◁ ε_ (F.obj U) (F.obj Y) ≫ γ U ▷ 𝟙_ D) ⊗≫ 𝟙 _ := by
+      rw [invOfInv]; monoidal
+    _ = 𝟙 _ ⊗≫ (η_ (F.obj U) (F.obj Y) ▷ X ≫ (α_ _ _ _).hom ≫ F.obj U ◁ γ Y ≫ (α_ _ _ _).inv ≫
+          γ U ▷ F.obj Y ≫ (α_ _ _ _).hom) ▷ F.obj U ⊗≫
+            X ◁ F.obj U ◁ ε_ (F.obj U) (F.obj Y) ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange]; monoidal
+    _ = 𝟙 _ ⊗≫ X ◁ (η_ (F.obj U) (F.obj Y) ▷ F.obj U ⊗≫ F.obj U ◁ ε_ (F.obj U) (F.obj Y)) ⊗≫
+          𝟙 _ := by
+      rw [h]; monoidal
+    _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
+
+/-- The isomorphism `X ⊗ F.obj U ≅ F.obj U ⊗ X` with inverse `γ U`. -/
+private noncomputable def isoOfInv [RightRigidCategory C] (U : C) : X ⊗ F.obj U ≅ F.obj U ⊗ X where
+  hom := invOfInv γ U Uᘁ
+  inv := γ U
+  hom_inv_id := invOfInv_comp_hom unit monoidal naturality U Uᘁ
+  inv_hom_id := hom_comp_invOfInv unit monoidal naturality U Uᘁ
+
+/-- The half-braiding relative to `F` on `X` whose inverse components are a family
+`γ U : F.obj U ⊗ X ⟶ X ⊗ F.obj U` that is natural in `U` and satisfies the laws of the inverses of
+a half-braiding relative to `F`. When `C` is right rigid such a family is automatically invertible,
+with inverse `invOfInv γ U Uᘁ`. -/
+noncomputable def ofInv [RightRigidCategory C] : F.RelativeHalfBraiding X where
+  β := isoOfInv unit monoidal naturality
+  monoidal U U' := by
+    have hγ (U : C) : γ U = (isoOfInv unit monoidal naturality U).inv := rfl
+    rw [← cancel_mono (isoOfInv unit monoidal naturality (U ⊗ U')).inv, Category.assoc,
+      Iso.hom_inv_id, Category.comp_id, ← hγ]
+    simp only [Category.assoc]
+    rw [monoidal]
+    simp [hγ]
+  unit := by
+    have hγ : γ (𝟙_ C) = (isoOfInv unit monoidal naturality (𝟙_ C)).inv := rfl
+    rw [← cancel_mono (isoOfInv unit monoidal naturality (𝟙_ C)).inv, Category.assoc,
+      Iso.hom_inv_id, Category.comp_id, ← hγ]
+    simp [unit]
+  naturality f := by
+    rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+    exact (naturality f).symm
+
+/-- The inverse components of `RelativeHalfBraiding.ofInv` are the given family. -/
+@[simp]
+theorem ofInv_β_inv [RightRigidCategory C] (U : C) :
+    ((ofInv unit monoidal naturality).β U).inv = γ U :=
+  (rfl)
+
+/-- The components of `RelativeHalfBraiding.ofInv` are computed from the family at right duals. -/
+theorem ofInv_β_hom [RightRigidCategory C] (U : C) :
+    ((ofInv unit monoidal naturality).β U).hom = invOfInv γ U Uᘁ :=
+  (rfl)
+
+end Inv
 
 end CategoryTheory.Functor.RelativeHalfBraiding

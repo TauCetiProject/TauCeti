@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
+import TauCeti.Analysis.Complex.AppellHumbert.Isogeny
 
 /-!
 # Isogeny pullback of CM theta sections
@@ -25,6 +26,8 @@ theta section for `D_θ`:
   `a ∈ {ω, conj(ω)}`, the semicharacter of `D_θ` equals `1` on `a * l` for every `l ∈ Λ`.
 * `PeriodPair.IsCMPoint.exists_int_semichar_translatedTheta_eq_neg_one_zpow`: for `d ≡ 7 mod 8`
   and `l ∈ Λ`, `n = ‖l‖² √d / (2 area(Λ))` is an integer and `χ_θ(l) = (-1) ^ n`.
+* `PeriodPair.IsCMPoint.semichar_translatedTheta_eq_circleExp`: for `d ≡ 7 mod 8` and `l ∈ Λ`,
+  `χ_θ(l) = exp (π i E(l, conj(ω) l))`, the canonical semicharacter for multiplication by `conj(ω)`.
 * `PeriodPair.IsCMPoint.semichar_translatedTheta_mul_of_isIsogeny`: under a CM isogeny of
   degree `N`, `χ'_{θ'}(a * l) = χ_θ(l) ^ N`.
 * `PeriodPair.IsCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny`: pulling back a section in
@@ -40,7 +43,7 @@ Adapted from `New.CMLattice.multiplier_quadGen_mul`,
 `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `CMLattice d` to
 `PeriodPair` and `PeriodPair.IsCMPoint`. The general pullback of twisted translations
 (`New.CMLattice.twistedTranslate_comp_isogeny`) is
-`ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq`.
+`ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq`.
 -/
 
 public section
@@ -72,6 +75,30 @@ theorem semichar_translatedTheta_cmOmega_mul (h : L.IsCMPoint d t) (hd : d % 8 =
     ZLattice.sigmaSign_of_div_two_notMem (by simpa using h.notMem),
     ZLattice.sigmaSign_of_div_two_notMem hnotMem, neg_mul_neg, one_mul]
 
+/-- For `d ≡ 7 mod 8` and `l ∈ Λ`, the translated-theta semicharacter is the canonical
+semicharacter `exp (π i E(l, conj(ω) l))` for multiplication by `conj(ω)`. -/
+theorem semichar_translatedTheta_eq_circleExp (h : L.IsCMPoint d t) (hd : d % 8 = 7)
+    (l : L.lattice) :
+    (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar l =
+      Circle.exp (π * (ZLattice.sigmaSignData L.lattice +
+        AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).riemannForm
+          l (conj (cmOmega d) * (l : ℂ))) := by
+  set Dθ := ZLattice.sigmaSignData L.lattice +
+    AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)
+  set l₁ : L.lattice := ⟨cmOmega d * l, h.cmOmega_mul_mem l.property⟩
+  set l₂ : L.lattice := ⟨conj (cmOmega d) * l, h.conj_cmOmega_mul_mem l.property⟩
+  have hsum : l₁ + l₂ = l := Subtype.ext <| by
+    simp only [Submodule.coe_add, l₁, l₂]
+    linear_combination (l : ℂ) * cmOmega_add_conj (d := d)
+  have hE : Dθ.riemannForm l₁ l₂ = Dθ.riemannForm l l₂ := by
+    rw [← hsum, Submodule.coe_add, Dθ.riemannForm.map_add, LinearMap.add_apply, Dθ.riemannForm_self,
+      add_zero]
+  have hcoc := Dθ.semichar_add_eq_circleExp_mul l₁ l₂
+  rw [hsum, hE, h.semichar_translatedTheta_cmOmega_mul hd (.inl rfl) l.property,
+    h.semichar_translatedTheta_cmOmega_mul hd (.inr rfl) l.property, mul_one, mul_one] at hcoc
+  exact hcoc
+
 /-- For `d ≡ 7 mod 8` and `l ∈ Λ`, `n = ‖l‖² * √d / (2 * covolume L)` is an integer and the
 translated-theta semicharacter satisfies `χ_θ(l) = (-1) ^ n`. -/
 theorem exists_int_semichar_translatedTheta_eq_neg_one_zpow (h : L.IsCMPoint d t)
@@ -82,26 +109,20 @@ theorem exists_int_semichar_translatedTheta_eq_neg_one_zpow (h : L.IsCMPoint d t
           Circle) : ℂ) = (-1 : ℂ) ^ n := by
   set D := ZLattice.sigmaSignData L.lattice
   set Dθ := D + AppellHumbertData.ofAddChar (D.riemannChar t)
-  set l₁ : L.lattice := ⟨cmOmega d * l, h.cmOmega_mul_mem l.property⟩
   set l₂ : L.lattice := ⟨conj (cmOmega d) * l, h.conj_cmOmega_mul_mem l.property⟩
-  have hsum : l₁ + l₂ = l := Subtype.ext <| by
-    simp only [Submodule.coe_add, l₁, l₂]
-    linear_combination (l : ℂ) * cmOmega_add_conj (d := d)
-  have hEeq : Dθ.riemannForm l₁ l₂ = D.riemannForm l₁ l := by
-    have hDθ : Dθ.riemannForm = D.riemannForm := by
-      ext u v; simp [Dθ]
-    rw [hDθ, ← hsum, Submodule.coe_add, map_add, D.riemannForm_self, zero_add]
-  obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast l₁ l
+  obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast l l₂
+  have hEeq : Dθ.riemannForm l l₂ = D.riemannForm l l₂ := by
+    rw [AppellHumbertData.riemannForm_eq_form_riemannForm, AppellHumbertData.form_add_ofAddChar,
+      ← AppellHumbertData.riemannForm_eq_form_riemannForm]
   have hval : (n : ℝ) = ‖(l : ℂ)‖ ^ 2 * √(d : ℝ) / (2 * ZLattice.covolume L.lattice) := by
     rw [← hn, ZLattice.riemannForm_sigmaSignData_apply]
-    simp only [l₁, mul_assoc, Complex.mul_conj', ← Complex.ofReal_pow, Complex.im_mul_ofReal,
-      im_cmOmega]
+    simp only [l₂, map_mul, conj_conj]
+    rw [← mul_assoc, mul_right_comm (l : ℂ), Complex.mul_conj', ← Complex.ofReal_pow, mul_comm,
+      Complex.im_mul_ofReal, im_cmOmega]
     ring
   refine ⟨n, hval, ?_⟩
-  have hcoc := Dθ.semichar_add_eq_neg_one_zpow_mul l₁ l₂ (hEeq.trans hn)
-  rwa [hsum, h.semichar_translatedTheta_cmOmega_mul hd (.inl rfl) l.property,
-    h.semichar_translatedTheta_cmOmega_mul hd (.inr rfl) l.property, Circle.coe_one, mul_one,
-    mul_one] at hcoc
+  rw [h.semichar_translatedTheta_eq_circleExp hd l, hEeq, hn, mul_comm π, Circle.exp_intCast_mul,
+    Circle.coe_zpow, Circle.coe_exp, Complex.exp_pi_mul_I]
 
 /-- Under a CM isogeny `a : ℂ` of degree `N` between two CM points for `d ≡ 7 mod 8`, the
 translated-theta semicharacters satisfy `χ'_{θ'}(a * l) = χ_θ(l) ^ N`. -/
@@ -146,21 +167,20 @@ theorem comp_mul_mem_thetaSpace_of_isIsogeny (h : L.IsCMPoint d t) (h' : L'.IsCM
     AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)
   set Dθ' := ZLattice.sigmaSignData L'.lattice +
     AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L'.lattice).riemannChar t')
-  have hg_diff := AppellHumbertData.differentiable_of_mem_thetaSpace hg
-  refine (AppellHumbertData.mem_thetaSpace_iff _).mpr ⟨by fun_prop, fun l z ↦ ?_⟩
-  have hlaw :=
-    AppellHumbertData.apply_add_of_mem_thetaSpace hg ⟨a * l, hiso.mul_mem l.property⟩ (a * z)
-  have hsem := h.semichar_translatedTheta_mul_of_isIsogeny h' hd hiso l
-  have hform (v w : ℂ) :
-      ((k * N) • Dθ).form v w = (k • Dθ').form (a * v) (a * w) := by
-    have hDθ : Dθ.form = (ZLattice.sigmaSignData L.lattice).form := by simp [Dθ]
-    have hDθ' : Dθ'.form = (ZLattice.sigmaSignData L'.lattice).form := by simp [Dθ']
-    simpa only [AppellHumbertData.form_nsmul, hDθ, hDθ'] using
-      ZLattice.form_nsmul_sigmaSignData_mul_of_covolume_eq hiso.norm_sq_mul_covolume k v w
-  rw [mul_add, hlaw]
-  congr 1
-  simp only [AppellHumbertData.factor_def, AppellHumbertData.semichar_nsmul, Pi.pow_apply, hform]
-  rw [hsem, ← pow_mul, mul_comm N k]
+  have hD : Dθ'.pullback _ hiso.mapsTo_lsmul = N • Dθ := by
+    apply AppellHumbertData.ext
+    · simpa only [AppellHumbertData.form_pullback, AppellHumbertData.form_nsmul, Dθ, Dθ',
+        AppellHumbertData.form_add_ofAddChar, ZLattice.sigmaSignData_def] using
+        hiso.form_pullback_eq_nsmul
+          (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L.lattice))
+          (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L'.lattice))
+    · funext l
+      simpa only [AppellHumbertData.semichar_pullback, AppellHumbertData.semichar_nsmul,
+        ContinuousLinearMap.lsmul_apply, smul_eq_mul, Pi.pow_apply, Dθ, Dθ'] using
+        h.semichar_translatedTheta_mul_of_isIsogeny h' hd hiso l
+  have hh := AppellHumbertData.comp_mem_thetaSpace_pullback hg _ hiso.mapsTo_lsmul
+  simpa only [AppellHumbertData.pullback_nsmul, hD, mul_nsmul', Function.comp_def,
+    ContinuousLinearMap.lsmul_apply, smul_eq_mul, Dθ] using hh
 
 end IsCMPoint
 

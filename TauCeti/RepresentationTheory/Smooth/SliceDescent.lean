@@ -140,7 +140,7 @@ private theorem IsSlice.map_eq_zero_of_completeSpace [CompleteSpace E] [T2Space 
       ((∑ q ∈ T, P q : compactlySupported R G E) : LocallyConstant G E) x =
         ∑ q ∈ T, (P q : LocallyConstant G E) x := by
     rw [Submodule.coe_sum]
-    exact map_sum (LocallyConstant.evalAddMonoidHom x) _ _
+    exact map_sum (FunLike.evalAddMonoidHom (LocallyConstant G E) x) _ _
   -- On `C`, `f` is the sum of the conjugates `Rq q` of the `g q`.
   have h₁ : I f = ∑ q ∈ T, I (Rq q) := by
     rw [← map_sum, ← sub_eq_zero, ← map_sub]
@@ -153,7 +153,7 @@ private theorem IsSlice.map_eq_zero_of_completeSpace [CompleteSpace E] [T2Space 
         ConjAct.ofConjAct_toConjAct, inv_inv]
       congr 1
       group
-    simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply, hsum_apply, hR,
+    simp only [Submodule.coe_sub, FunLike.coe_sub, Pi.sub_apply, hsum_apply, hR,
       hf γ y hy, hΦsum γ y, sub_self]
   -- The sum of the `g q` vanishes on `C`, since the sum of the pieces vanishes on `Γ × X`.
   have h₂ : I (∑ q ∈ T, g q) = 0 := by

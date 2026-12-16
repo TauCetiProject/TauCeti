@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
@@ -70,8 +69,6 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 * `TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog_of_forall_isNormalDomain`: when
   every tangent ball of radius `r` is a normal domain, the segments are smooth on the pairs at
   distance less than `r`.
-* `TauCeti.Manifold.IsNormalDomain.norm_curveVelocity_riemannianExp_smul_riemannianLog`:
-  the short normal geodesic has constant speed equal to the distance between its endpoints.
 * `TauCeti.Manifold.contMDiffOn_norm_riemannianLog_sq`,
   `TauCeti.Manifold.contMDiffOn_toReal_edist_sq`,
   `TauCeti.Manifold.contMDiffAt_toReal_edist_sq`, `TauCeti.Manifold.contMDiffAt_dist_sq`: the
@@ -274,38 +271,6 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {W : Set M} {r : ℝ}
-
-/-- The short geodesic interpolation on a normal ball has constant speed equal to the
-distance between the two endpoints. -/
-theorem IsNormalDomain.norm_curveVelocity_riemannianExp_smul_riemannianLog
-    {x y : M} {r : ℝ} (h : IsNormalDomain I M x (Metric.ball 0 r))
-    (hy : edist x y < ENNReal.ofReal r) {t : ℝ} (ht : t ∈ Icc 0 1) :
-    ‖curveVelocity I (fun s : ℝ ↦
-      riemannianExp I M x (s • riemannianLog I M x (Metric.ball 0 r) y)) t‖ =
-      (edist x y).toReal := by
-  have hy' := h.mem_image_riemannianExp_ball_of_edist_lt subset_rfl hy
-  have hlog := riemannianLog_mem hy'
-  calc
-    _ = ‖curveVelocity I (maximalGeodesic I M x (riemannianLog I M x (Metric.ball 0 r) y)) t‖ :=
-      congrArg (fun f : ℝ → M ↦ ‖curveVelocity I f t‖) (funext (riemannianExp_smul x _))
-    _ = ‖riemannianLog I M x (Metric.ball 0 r) y‖ :=
-      norm_curveVelocity_maximalGeodesic (h.mem_geodesicInterval hlog ht.1 ht.2)
-    _ = (edist x y).toReal := by
-      rw [h.edist_eq_enorm_riemannianLog_of_mem_ball subset_rfl hy', toReal_eNorm]
-
-omit [IsRiemannianManifold I M] in
-/-- The short normal geodesic is differentiable at every parameter in the unit interval. -/
-theorem IsNormalDomain.mdifferentiableAt_riemannianExp_smul_riemannianLog
-    {x y : M} (h : IsNormalDomain I M x (Metric.ball 0 r))
-    (hy : y ∈ riemannianExp I M x '' Metric.ball 0 r) {t : ℝ} (ht : t ∈ Icc 0 1) :
-    MDifferentiableAt 𝓘(ℝ) I
-      (fun s : ℝ ↦ riemannianExp I M x (s • riemannianLog I M x (Metric.ball 0 r) y)) t := by
-  let w := riemannianLog I M x (Metric.ball 0 r) y
-  have hd := h.subset_expDomain (h.smul_mem (riemannianLog_mem hy) ht.1 ht.2)
-  have hline : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, TangentSpace I x) (fun s : ℝ ↦ s • w) t :=
-    ((hasDerivAt_id t).smul_const w).differentiableAt.mdifferentiableAt
-  exact (((contMDiffOn_riemannianExp x).contMDiffAt
-    ((isOpen_expDomain x).mem_nhds hd)).mdifferentiableAt (by simp)).comp t hline
 
 /-- The pairs `(x, y)` with `x ∈ W` and `y` in the normal neighbourhood `exp_x '' B(0, r)` are the
 pairs with `x ∈ W` at distance less than `r`, when the tangent ball of radius `r` at every point

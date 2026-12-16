@@ -80,7 +80,8 @@ theorem smul_id_add_smul_lmapDomain_injective
   have hbm : b • v m = b • w m := by
     have h' := congrArg (· (s m)) hvw
     simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply, lmapDomain_apply,
-      coe_add, coe_smul, Pi.add_apply, Pi.smul_apply, mapDomain_apply_of_injective hs, hsm] at h'
+      FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+      mapDomain_apply_of_injective hs, hsm] at h'
     exact add_left_cancel h'
   have hsub : (b • v).neLocus (b • w) ⊂ v.neLocus w :=
     (Finset.ssubset_iff_of_subset fun x hx ↦

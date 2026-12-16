@@ -58,6 +58,8 @@ identify that class with a class of `u` itself, nor combine it with the input pl
 
 ## Main results
 
+* `TauCeti.Floer.outputReceivingMap_endChart_of_nonneg`: for `h ≤ -1` the receiving half is `u`
+  on the parts `s ≥ 0` of the input ends.
 * `TauCeti.Floer.continuousOn_outputReceivingMap`,
   `TauCeti.Floer.tendsto_outputReceivingMap_endChart`,
   `TauCeti.Floer.tendsto_outputReceivingMap_endChart_inf`: the receiving half is a map of the pair
@@ -151,6 +153,23 @@ theorem outputReceivingMap_endChart_of_le {s : ℝ} (hs : s ≤ h) (t : ℝ) :
     (sub_nonpos.2 ((inf.endRadius_le_endRadius_iff).2 (by linarith)))
 
 omit [TopologicalSpace X] in
+/-- **The receiving half on the input ends**: for `h ≤ -1` it is `u` on the parts `s ≥ 0` of the
+input ends, which lie within distance `3/2` of `0`. -/
+theorem outputReceivingMap_endChart_of_nonneg (hh : h ≤ -1) {q : Puncture} (hq : q ≠ inf) {s : ℝ}
+    (hs : 0 ≤ s) (t : ℝ) : outputReceivingMap h u (endChart q (s, t)) = u (endChart q (s, t)) := by
+  refine outputReceivingMap_eq_of_le ?_
+  rw [equivRealProdCLM_symm_endChart]
+  -- the input ends lie within distance `1/2` of their centers, which lie within `1` of `0`
+  have hd := norm_cylindricalEndLift_sub_endCenter q (Complex.equivRealProdCLM.symm (s, t))
+  have h₁ := endRadius_le_half hq (x := (Complex.equivRealProdCLM.symm (s, t)).re)
+    (by simpa using hs)
+  have h₂ := norm_endCenter_le_one q
+  have h₃ := norm_sub_norm_le (q.cylindricalEndLift (Complex.equivRealProdCLM.symm (s, t)))
+    q.endCenter
+  have h₄ := two_le_endRadius_inf (x := h + 1) (by linarith)
+  linarith
+
+omit [TopologicalSpace X] in
 /-- **The end loops of the plane half from the height `h` on**: at the height `s ≥ h` of the plane
 they take the value of `u` at the height `h` of the output end, at the same angle. -/
 theorem endLoopMap_positive_outputPlaneMap_of_le (y : X) {s : ℝ} (hs : h ≤ s) (t : ℝ) :
@@ -168,19 +187,13 @@ theorem endLoopMap_positive_outputPlaneMap_of_le (y : X) {s : ℝ} (hs : h ≤ s
 variable (hu : ContinuousOn u thricePuncturedSphereReal)
 include hu
 
-/-- The loop `t ↦ u(φ_∞(h, t))` of `u` along the circle `s_∞ = h ≤ 0` is continuous. -/
-private theorem continuous_apply_endChart_inf (hh : h ≤ 0) :
-    Continuous fun t : ℝ ↦ u (endChart inf (h, t)) :=
-  hu.comp_continuous ((contDiff_endChart inf 0).continuous.comp (by fun_prop))
-    fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp; linarith)
-
 /-- The **neck loop** of a map `u` of the pair of pants capped at its output: the loop
 `t ↦ u(φ_∞(h, t))` of `u` along the circle `s_∞ = h` of the output end, where it is cut into its
 receiving half and its plane half. -/
 def outputNeckLoop (hh : h ≤ 0) :
     Path (u (endChart inf (h, 0))) (u (endChart inf (h, 0))) where
   toFun t := u (endChart inf (h, t))
-  continuous_toFun := (continuous_apply_endChart_inf hu hh).comp continuous_subtypeVal
+  continuous_toFun := (continuous_apply_endChart_inf_of_nonpos hu hh).comp continuous_subtypeVal
   source' := rfl
   target' := by simpa using congrArg u (endChart_add_one inf h 0)
 
@@ -210,23 +223,15 @@ theorem tendsto_outputReceivingMap_endChart (hh : h ≤ -1) {q : Puncture} (hq :
     Tendsto (outputReceivingMap h u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
   refine hγ.congr' ?_
   filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
-  rw [Function.comp_apply, Function.comp_apply, outputReceivingMap_eq_of_le]
-  rw [equivRealProdCLM_symm_endChart]
-  -- the input ends lie within distance `1/2` of their centers, which lie within `1` of `0`
-  have hd := norm_cylindricalEndLift_sub_endCenter q (Complex.equivRealProdCLM.symm z)
-  have h₁ := endRadius_le_half hq (x := (Complex.equivRealProdCLM.symm z).re) (by simpa using hz)
-  have h₂ := norm_endCenter_le_one q
-  have h₃ := norm_sub_norm_le (q.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
-    q.endCenter
-  have h₄ := two_le_endRadius_inf (x := h + 1) (by linarith)
-  linarith
+  exact (outputReceivingMap_endChart_of_nonneg hh hq hz z.2).symm
 
 /-- **The receiving half along the output end converges to the neck loop**: beyond the circle
 `s_∞ = h` its loops are the neck loop. -/
 theorem tendsto_outputReceivingMap_endChart_inf (hh : h ≤ 0) (t : I) :
     Tendsto (outputReceivingMap h u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ))
       (𝓝 (outputNeckLoop hu hh t)) := by
-  refine (((continuous_apply_endChart_inf hu hh).tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
+  refine (((continuous_apply_endChart_inf_of_nonpos hu hh).tendsto (t : ℝ)).comp
+    tendsto_snd).congr' ?_
   filter_upwards [(eventually_le_atBot h).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, outputReceivingMap_endChart_of_le (u := u) hz]
 
@@ -313,7 +318,8 @@ the neck loop. -/
 theorem tendsto_endLoopMap_positive_outputPlaneMap (hh : h ≤ 0) (y : X) (t : I) :
     Tendsto (PSSPlane.positive.endLoopMap (outputPlaneMap h u y)) (atTop ×ˢ 𝓝 (t : ℝ))
       (𝓝 (outputNeckLoop hu hh t)) := by
-  refine (((continuous_apply_endChart_inf hu hh).tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
+  refine (((continuous_apply_endChart_inf_of_nonpos hu hh).tendsto (t : ℝ)).comp
+    tendsto_snd).congr' ?_
   filter_upwards [(eventually_ge_atTop h).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, endLoopMap_positive_outputPlaneMap_of_le (u := u) y hz]
 

@@ -122,7 +122,7 @@ theorem truncatedWittVectorSheafIterateVerschiebung_truncatedWittVectorAddCommGr
     exact ⟨x, rfl⟩
   refine (X.truncatedWittVectorAddCommGrpSheafTruncate_hom_app_apply p _ U _).trans ?_
   exact (congrArg _ (X.truncatedWittVectorSheafIterateVerschiebung_hom_app_apply p n k U x)).trans
-    (RingHom.mem_ker.1 hx)
+    (RingHom.mem_ker.1 hx :)
 
 /-- Truncating `V^k x ∈ WO_X` to its first `k` Witt coordinates gives zero. -/
 @[reassoc (attr := simp)]
@@ -135,7 +135,7 @@ theorem wittVectorSheafIterateVerschiebung_wittVectorAddCommGrpSheafTruncate (k 
       WittVector.iterate_verschiebung_coeff_eq_zero _ hi
   refine (X.wittVectorAddCommGrpSheafTruncate_hom_app_apply p k U _).trans ?_
   exact (congrArg _ (X.wittVectorSheafIterateVerschiebung_hom_app_apply p k U x)).trans
-    (RingHom.mem_ker.1 hx)
+    (RingHom.mem_ker.1 hx :)
 
 /-- `V^k : WₙO_X → W_{n+k}O_X` commutes with the truncations `W_{n+k}O_X → W_{m+k}O_X` and
 `WₙO_X → WₘO_X` to the retained Witt coordinates. -/

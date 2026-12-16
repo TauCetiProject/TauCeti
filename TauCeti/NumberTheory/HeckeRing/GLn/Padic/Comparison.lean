@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Cartan
-public import TauCeti.NumberTheory.HeckeRing.GLn.PolynomialRing.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.PPrimary
 public import TauCeti.NumberTheory.HeckeRing.Map.Injective
 public import TauCeti.NumberTheory.HeckeRing.Map.SubgroupExtension
-public import TauCeti.NumberTheory.LocalField.Padic
 
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
@@ -67,8 +63,6 @@ every unit determinant.
   coset of `diag(p^{e₁}, …, p^{eₙ})`; with `HeckeRing.GLn.exists_monotone_eq_mk_diagGL`, every
   double coset of the integral local Hecke ring is the image of a Smith representative with
   respect to `SL_n(ℤ)`.
-* `HeckeRing.GLn.pLocalSubringPadicEquiv_heckeGen_rev_zero`: the generator `T(p, …, p)` inverted
-  by the Laurent presentation goes to the double coset of the central scalar `p I`.
 * `HeckeRing.GLn.deg_pPrimaryPadicRingEquiv`, `HeckeRing.GLn.deg_pLocalSubringPadicEquiv`: the
   comparison preserves degrees.
 
@@ -164,6 +158,14 @@ section Integrality
 
 variable {n p}
 
+/-- A rational matrix with integer entries has entries in `ℤ_p`. -/
+theorem map_mem_padicIntEntries_of_hasIntEntries {g : GL (Fin n) ℚ} (hg : HasIntEntries n g) :
+    GeneralLinearGroup.map (algebraMap ℚ ℚ_[p]) g ∈ padicIntEntries (Fin n) p := by
+  obtain ⟨A, hA⟩ := (hasIntEntries_iff n).mp hg
+  refine mem_padicIntEntries_iff_norm_le_one.mpr fun i j ↦ ?_
+  rw [GeneralLinearGroup.map_apply, hA, Matrix.map_apply, map_intCast]
+  exact Padic.norm_int_le_one _
+
 /-- A `p`-primary matrix has entries in `ℤ_p`. -/
 theorem map_mem_padicIntEntries_of_mem_pPrimaryInt {γ : GL (Fin n) ℚ}
     (hγ : γ ∈ pPrimaryInt n p) :
@@ -175,12 +177,12 @@ variable (n p) in
 the diagonal matrix of the same powers of `p` over `ℚ_p`. -/
 theorem map_natDiagGL_primePowDiag (e : Fin n → ℕ) :
     GeneralLinearGroup.map (algebraMap ℚ ℚ_[p]) (natDiagGL n (primePowDiag n p e)) =
-      diagGL fun i ↦ padicPrimeUnit p ^ e i := by
+      GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ e i := by
   have hpos (i : Fin n) : 0 < primePowDiag n p e i := by
     rw [primePowDiag_apply]
     exact pow_pos (Fact.out : p.Prime).pos _
   ext i j
-  rw [GeneralLinearGroup.map_apply, natDiagGL_coe n _ hpos, diagGL_coe]
+  rw [GeneralLinearGroup.map_apply, natDiagGL_coe n _ hpos, GeneralLinearGroup.coe_diagonal_apply]
   by_cases hij : i = j
   · subst hij
     simp [primePowDiag_apply, coe_padicPrimeUnit]
@@ -206,7 +208,7 @@ theorem exists_mem_map_SLnZ_inv_mul_mem_conjAct (g : GL (Fin n) ℚ_[p]) {u : GL
   rw [glPadicInt_eq_integralGL] at hu
   obtain ⟨U, rfl⟩ := MonoidHom.mem_range.mp hu
   obtain ⟨t, ht⟩ := exists_det_mul_diagGL_eq_one U
-  have hdet : GeneralLinearGroup.det (U * (k * diagGL t * k⁻¹)) = 1 := by
+  have hdet : GeneralLinearGroup.det (U * (k * GeneralLinearGroup.diagonal t * k⁻¹)) = 1 := by
     simpa only [map_mul, map_inv, mul_inv_cancel_comm] using ht
   obtain ⟨σ, hσ⟩ := PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow hdet N
   refine ⟨SpecialLinearGroup.mapGL ℚ_[p] σ, ⟨SpecialLinearGroup.mapGL ℚ σ, coe_mem_SLnZ n σ,
@@ -224,7 +226,8 @@ private theorem exists_mul_mem_map_pPrimaryInt (δ : padicIntEntries (Fin n) p) 
   obtain ⟨e, -, hδ'⟩ := exists_monotone_mem_doubleCoset_diagGL_pow hδ
   obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := mem_doubleCoset.mp hδ'
   obtain ⟨_, ⟨σ, hσ, rfl⟩, hx⟩ :=
-    exists_mem_map_SLnZ_inv_mul_mem_conjAct (diagGL fun i ↦ padicPrimeUnit p ^ e i)⁻¹
+    exists_mem_map_SLnZ_inv_mul_mem_conjAct (GeneralLinearGroup.diagonal fun i ↦
+        padicPrimeUnit p ^ e i)⁻¹
       (inv_mem hk₂)
   rw [mem_conjAct_smul_iff, inv_inv] at hx
   refine ⟨_, mul_mem hx (inv_mem hk₁), natDiagGL n (primePowDiag n p e) * σ⁻¹,
@@ -338,7 +341,7 @@ theorem pLocalSubringPadicEquiv_diagElem (e : Fin n → ℕ) :
     pLocalSubringPadicEquiv n p ⟨diagElem (primePowDiag n p e),
         diagElem_primePowDiag_mem_pLocalSubring n p e⟩ =
       HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨diagGL fun i ↦ padicPrimeUnit p ^ e i,
+        ⟨GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ e i,
           diagGL_padicPrimeUnit_pow_mem_padicIntEntries n p e⟩) 1 := by
   have h : (⟨diagElem (primePowDiag n p e),
       diagElem_primePowDiag_mem_pLocalSubring n p e⟩ : pLocalSubring n p) =
@@ -349,21 +352,6 @@ theorem pLocalSubringPadicEquiv_diagElem (e : Fin n → ℕ) :
   rw [h, pLocalSubringPadicEquiv_pPrimaryEquivPLocalSubring, pPrimaryPadicRingEquiv_single]
   exact congrArg (HeckeCosetModule.single ℤ · 1)
     (HeckeCoset.mk_congr_val (map_natDiagGL_primePowDiag n p e))
-
-/-- `pLocalSubringPadicEquiv` sends the last Shimura generator `T(p, …, p)`, the element that the
-Laurent presentation `laurentPolynomialRingEquiv` inverts, to the double coset of the central
-scalar `p I`, whose image in the rational local Hecke ring is the unit `padicScalarUnit`. -/
-theorem pLocalSubringPadicEquiv_heckeGen_rev_zero [NeZero n] :
-    pLocalSubringPadicEquiv n p ⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩ =
-      HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1 := by
-  have hT : (⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩ : pLocalSubring n p) =
-      ⟨diagElem (primePowDiag n p fun _ ↦ 1),
-        diagElem_primePowDiag_mem_pLocalSubring n p _⟩ :=
-    Subtype.ext ((heckeGen_rev_zero n p).trans (congrArg diagElem (primePowDiag_one n p).symm))
-  rw [hT, pLocalSubringPadicEquiv_diagElem]
-  exact congrArg (HeckeCosetModule.single ℤ · 1) (HeckeCoset.mk_congr_val (Units.ext (by
-    rw [diagGL_coe, coe_padicScalar, Matrix.scalar_apply, pow_one, coe_padicPrimeUnit])))
 
 /-- **`pLocalSubringPadicEquiv` preserves degrees**: an element of `R_p` and its image have the
 same degree. -/

@@ -49,7 +49,7 @@ open LinearMap.GeneralLinearGroup Matrix.GeneralLinearGroup
 /-- The diagonal matrix `diag(2, 1/2)`, the image in `GL₂(ℂ)` of an element of `SL₂(ℚ)`, is
 neat: its eigenvalues `2` and `1/2` generate the infinite cyclic group `2 ^ ℤ`. -/
 theorem isNeat_toLin_diagGL_two_inv_two :
-    IsNeat (toLin (diagGL
+    IsNeat (toLin (Matrix.GeneralLinearGroup.diagonal
       ![Units.mk0 (2 : ℂ) two_ne_zero, (Units.mk0 (2 : ℂ) two_ne_zero)⁻¹])) := by
   set u := Units.mk0 (2 : ℂ) two_ne_zero
   refine isNeat_iff.mpr fun z hz hfin ↦ ?_

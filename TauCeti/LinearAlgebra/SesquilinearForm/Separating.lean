@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Forms definite off the origin separate vectors
@@ -20,25 +20,36 @@ A semilinear map of two arguments `B` that is definite off the origin, `B x x �
 **separates** vectors: two vectors pairing identically against every vector are equal, because
 their difference pairs to zero with itself. On a finite-dimensional space, a separating form
 represents every pairing by a linear map, and a form definite off the origin identifies the space
-semilinearly with its dual. In any dimension, the pairings of a vector with two linearly
-independent vectors can be prescribed independently through a left-separating form. In general,
-a sesquilinear map separates on the left exactly when it is injective in its left argument.
+semilinearly with its dual. In any dimension, the pairings of a vector with any finite linearly
+independent family can be prescribed independently through a separating bilinear pairing. The
+nonvanishing results only need additive commutative monoids and commuting scalar actions on the
+target.
 
 ## Main results
 
-* `LinearMap.separatingLeft_iff_injective`, `LinearMap.SeparatingLeft.injective`: a sesquilinear
-  map is left-separating exactly when it is injective in its left argument.
+* `LinearMap.SeparatingLeft.exists_apply_ne_zero` and
+  `LinearMap.SeparatingLeft.exists_apply_ne_zero_and_apply_ne_zero`: through a left-separating
+  sesquilinear map, a nonzero vector pairs nontrivially with some vector, and two nonzero vectors
+  pair nontrivially with a common vector.
 * `LinearMap.eq_of_forall_sesq_eq`: a form definite off the origin separates vectors.
 * `LinearMap.exists_linearMap_forall_apply_eq_apply`: every pairing factors through a separating
   form on a finite-dimensional space.
 * `LinearMap.bijective_of_apply_self_ne_zero`: on a finite-dimensional space, a form definite off
   the origin is a bijection onto the dual.
-* `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
-  left-separating form, the pairings with two linearly independent vectors can be prescribed
-  independently.
+* `LinearMap.SeparatingLeft.exists_forall_apply_eq`: a left-separating bilinear pairing over a
+  field realizes prescribed values on any finite linearly independent family.
+* `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq`: prescribe the two values on an
+  independent pair and obtain the two equations directly.
 * `LinearMap.SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero`: through a
   left-separating form, some vector pairs to zero with `u` and nontrivially with two given vectors
   that are not multiples of `u`.
+* `LinearMap.SeparatingRight.exists_linearMap_apply_eq`: through a right-separating bilinear map,
+  the linear functionals on a finite-dimensional right space are pairings with vectors depending
+  linearly on the functional.
+* `LinearMap.pairing_sub_apply_eq_zero`: the range of `1 - A` annihilates the fixed points of
+  an adjoint map `B`.
+* `LinearMap.SeparatingRight.injective_of_surjective_of_adjoint`: surjectivity of one map
+  implies injectivity of its adjoint for a right-separating pairing.
 * `LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one`: through a left-separating
   form over a field and a nontrivial additive character `ψ`, the characters `u ↦ ψ (B u w)`
   separate the vectors of `V`.
@@ -52,22 +63,32 @@ public section
 
 namespace LinearMap
 
-section Injective
+section Separating
 
-variable {R R₁ R₂ M M₁ M₂ : Type*} [CommSemiring R] [Semiring R₁] [Semiring R₂]
-  [AddCommMonoid M] [Module R M] [AddCommGroup M₁] [Module R₁ M₁] [AddCommMonoid M₂]
-  [Module R₂ M₂] {I₁ : R₁ →+* R} {I₂ : R₂ →+* R} {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
+variable {S₁ S₂ R₁ R₂ M M₁ M₂ : Type*} [Semiring S₁] [Semiring S₂] [Semiring R₁] [Semiring R₂]
+  [AddCommMonoid M] [Module S₁ M] [Module S₂ M] [SMulCommClass S₂ S₁ M]
+  [AddCommMonoid M₁] [Module R₁ M₁] [AddCommMonoid M₂] [Module R₂ M₂]
+  {I₁ : R₁ →+* S₁} {I₂ : R₂ →+* S₂} {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
 
-/-- A sesquilinear map is left-separating exactly when it is injective as a map from its left
-argument to the space of maps out of its right argument. -/
-theorem separatingLeft_iff_injective : B.SeparatingLeft ↔ Function.Injective B :=
-  separatingLeft_iff_linear_nontrivial.trans (injective_iff_map_eq_zero B).symm
+/-- For a left-separating sesquilinear map, a nonzero vector pairs nontrivially with some vector. -/
+theorem SeparatingLeft.exists_apply_ne_zero (hB : B.SeparatingLeft) {x : M₁} (hx : x ≠ 0) :
+    ∃ y : M₂, B x y ≠ 0 := by
+  by_contra! h
+  exact hx (hB x h)
 
-/-- A left-separating sesquilinear map is injective in its left argument. -/
-theorem SeparatingLeft.injective (hB : B.SeparatingLeft) : Function.Injective B :=
-  separatingLeft_iff_injective.mp hB
+/-- For a left-separating sesquilinear map, two nonzero vectors pair nontrivially with a common
+vector. -/
+theorem SeparatingLeft.exists_apply_ne_zero_and_apply_ne_zero (hB : B.SeparatingLeft)
+    {x y : M₁} (hx : x ≠ 0) (hy : y ≠ 0) : ∃ w : M₂, B x w ≠ 0 ∧ B y w ≠ 0 := by
+  obtain ⟨u, hu⟩ := hB.exists_apply_ne_zero hx
+  obtain ⟨v, hv⟩ := hB.exists_apply_ne_zero hy
+  by_cases hyu : B y u = 0
+  · by_cases hxv : B x v = 0
+    · exact ⟨u + v, by simpa [hxv] using hu, by simpa [hyu] using hv⟩
+    · exact ⟨v, hxv, hv⟩
+  · exact ⟨u, hu, hyu⟩
 
-end Injective
+end Separating
 
 variable {R S M P : Type*} [Semiring R] [CommSemiring S] [AddCommGroup M] [Module R M]
   [AddCommGroup P] [Module S P] {I₁ I₂ : R →+* S}
@@ -118,31 +139,26 @@ theorem bijective_of_apply_self_ne_zero {K V : Type*} [Field K] [AddCommGroup V]
   rw [hbot, finrank_bot, add_zero] at hW
   rw [hW, Subspace.dual_finrank_eq]
 
-/-- **Prescribing two pairings through a left-separating form.** Over a field, let `B` pair `V`
-with `W` and separate the vectors of `V`. For linearly independent `u` and `v` and any `a` and `b`
-there is `w` with `B u w = a` and `B v w = b`, that is, `x ↦ (B u x, B v x)` is onto `K × K`. No
-finiteness of `V` or `W` is needed. -/
-theorem SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent {K V W : Type*}
+/-- **Prescribing finitely many pairings through a left-separating pairing.** Over a field, let `B`
+pair `V` with `W` and separate the vectors of `V`. For any finite linearly independent family `v`
+in `V` and any scalars `c`, there is `w ∈ W` with `B (v i) w = c i` for all `i`. No
+finite-dimensionality of `V` or `W` is needed. -/
+theorem SeparatingLeft.exists_forall_apply_eq {K V W : Type*}
+    [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+    {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingLeft) {ι : Type*} [Finite ι]
+    {v : ι → V} (hv : LinearIndependent K v) (c : ι → K) :
+    ∃ w : W, ∀ i, B (v i) w = c i := by
+  obtain ⟨w, hw⟩ := (hv.map' B (separatingLeft_iff_ker_eq_bot.mp hB)).pi_surjective c
+  exact ⟨w, fun i ↦ by simpa only [LinearMap.pi_apply, Function.comp_apply] using congrFun hw i⟩
+
+/-- A left-separating bilinear pairing realizes any two prescribed values on an independent
+pair. Neither space needs to be finite-dimensional. -/
+theorem SeparatingLeft.exists_apply_eq_and_apply_eq {K V W : Type*}
     [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
     {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingLeft) {u v : V}
     (hli : LinearIndependent K ![u, v]) (a b : K) : ∃ w, B u w = a ∧ B v w = b := by
-  -- A linear form vanishing on the range of `φ` is `(s, t) ↦ a' * s + b' * t` with
-  -- `B (a' • u + b' • v) = 0`, so `a' = b' = 0` and the range is everything.
-  set φ := (B u).prod (B v)
-  have hφ : LinearMap.range φ = ⊤ := by
-    by_contra h
-    obtain ⟨f, hf₀, hf⟩ := (LinearMap.range φ).exists_le_ker_of_lt_top (lt_top_iff_ne_top.mpr h)
-    have hfx (x : W) : B (f (1, 0) • u + f (0, 1) • v) x = 0 := by
-      have hφx : φ x = B u x • ((1 : K), (0 : K)) + B v x • ((0 : K), (1 : K)) := by
-        ext <;> simp [φ]
-      have := LinearMap.mem_ker.mp (hf ⟨x, rfl⟩)
-      simp only [hφx, map_add, map_smul, smul_eq_mul] at this
-      simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
-      linear_combination this
-    obtain ⟨ha, hb⟩ := LinearIndependent.pair_iff.mp hli _ _ (hB _ hfx)
-    exact hf₀ (LinearMap.prod_ext (LinearMap.ext_ring ha) (LinearMap.ext_ring hb))
-  obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ (a, b)
-  exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
+  obtain ⟨w, hw⟩ := hB.exists_forall_apply_eq hli ![a, b]
+  exact ⟨w, by simpa [Fin.forall_fin_succ] using hw⟩
 
 /-- **A vector orthogonal to `u` and to neither of two vectors off the line of `u`.** Over a
 field, let `B` pair `V` with `W` and separate the vectors of `V`. If neither `x` nor `y` is a
@@ -156,12 +172,12 @@ theorem SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero 
   -- Each of `x` and `y` separately pairs nontrivially with a vector orthogonal to `u`.
   have key {t : V} (ht : t ∉ K ∙ u) : ∃ w, B u w = 0 ∧ B t w ≠ 0 := by
     rcases eq_or_ne u 0 with rfl | hu
-    · obtain ⟨w, hw⟩ := not_forall.mp fun h => ht (by simp [hB t h])
+    · obtain ⟨w, hw⟩ := hB.exists_apply_ne_zero (x := t) (by simpa using ht)
       exact ⟨w, by simp, hw⟩
-    · obtain ⟨w, hwu, hwt⟩ := hB.exists_apply_eq_and_apply_eq_of_linearIndependent
+    · obtain ⟨w, huw, htw⟩ := hB.exists_apply_eq_and_apply_eq
         ((LinearIndependent.pair_iff' hu).mpr fun a ha =>
           ht (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)) 0 1
-      exact ⟨w, hwu, hwt ▸ one_ne_zero⟩
+      exact ⟨w, huw, htw.trans_ne one_ne_zero⟩
   obtain ⟨w₁, hw₁u, hw₁x⟩ := key hx
   obtain ⟨w₂, hw₂u, hw₂y⟩ := key hy
   by_cases h₁ : B y w₁ = 0
@@ -169,6 +185,36 @@ theorem SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero 
     · exact ⟨w₁ + w₂, by simp [hw₁u, hw₂u], by simpa [h₂] using hw₁x, by simpa [h₁] using hw₂y⟩
     · exact ⟨w₂, hw₂u, h₂, hw₂y⟩
   · exact ⟨w₁, hw₁u, hw₁x, h₁⟩
+
+/-- For adjoint maps, the range of `1 - A` annihilates the fixed points of `B`. -/
+theorem pairing_sub_apply_eq_zero {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N]
+    [Module R N] {P : M →ₗ[R] N →ₗ[R] R} {A : M → M} {B : N → N}
+    (hAB : ∀ x y, P (A x) y = P x (B y)) (x : M) {y : N} (hy : B y = y) :
+    P (x - A x) y = 0 := by
+  rw [map_sub, LinearMap.sub_apply, hAB, hy, sub_self]
+
+/-- For adjoint linear maps and a pairing separating the right space, surjectivity of the
+left map implies injectivity of the right map. -/
+theorem SeparatingRight.injective_of_surjective_of_adjoint {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : M →ₗ[R] N →ₗ[R] R} (hP : P.SeparatingRight) {T : M →ₗ[R] M} {S : N →ₗ[R] N}
+    (hTS : ∀ x y, P (T x) y = P x (S y)) (hT : Function.Surjective T) :
+    Function.Injective S := by
+  refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ hP y fun x ↦ ?_
+  obtain ⟨z, rfl⟩ := hT x
+  rw [hTS, hy, map_zero]
+
+/-- For a right-separating pairing with a finite-dimensional right space, every linear
+functional is a pairing with a vector depending linearly on the functional. -/
+theorem SeparatingRight.exists_linearMap_apply_eq {K M V : Type*} [Field K] [AddCommGroup M]
+    [Module K M] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    {P : M →ₗ[K] V →ₗ[K] K} (hP : P.SeparatingRight) :
+    ∃ ρ : Module.Dual K V →ₗ[K] M, ∀ ℓ v, P (ρ ℓ) v = ℓ v := by
+  have hPsurj : Function.Surjective P := flip_injective_iff₂.mp <|
+    (injective_iff_map_eq_zero _).mpr fun v hv ↦ hP v fun x ↦ LinearMap.congr_fun hv x
+  obtain ⟨ρ, hρ⟩ := P.exists_rightInverse_of_surjective (range_eq_top.mpr hPsurj)
+  exact ⟨ρ, fun ℓ v ↦ LinearMap.congr_fun (LinearMap.congr_fun hρ ℓ) v⟩
 
 /-- **Characters of a left-separating pairing separate vectors.** Over a field, let `B` pair `V`
 with `W` and separate the vectors of `V`, and let `ψ` be a nontrivial additive character of `K`.

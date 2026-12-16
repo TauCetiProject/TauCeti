@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.ChartedSpace
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.GroupTheory.Coprod.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
@@ -13,7 +13,9 @@ public import TauCeti.Geometry.Manifold.ConnectedSum.Basic
 
 import TauCeti.AlgebraicTopology.FundamentalGroup.ComplSingleton
 import TauCeti.AlgebraicTopology.FundamentalGroup.PuncturedStarConvex
-import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.ConnectedSum.Topology
+import TauCeti.GroupTheory.Coprod.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.SimplyConnected
 
 /-!
 # The fundamental group of a connected sum
@@ -22,13 +24,17 @@ In dimension at least three, the fundamental group of a connected sum is the fre
 those of its summands. The two punctured summands form an open cover whose intersection is a
 punctured coordinate space, hence simply connected. The equivalence combines
 `TauCeti.vanKampenEquiv` for this cover with
-`TauCeti.fundamentalGroup_map_subtypeVal_compl_singleton_bijective` for the summands.
+`TauCeti.fundamentalGroup_map_subtypeVal_compl_singleton_bijective_of_mem_nhds` for the summands.
+The open embeddings supply the simply connected neighbourhoods for the latter theorem.
 
 `TauCeti.ConnectedSum.fundamentalGroupMulEquiv` uses points of the two punctured summands which
 are identified in the connected sum as basepoints. For example, a nonzero coordinate `v` gives
 these points as `e₁ v` and `e₂ (EuclideanGeometry.inversion 0 1 v)`, with their identification
 provided by `TauCeti.ConnectedSum.inl_eq_inr`. Its two characteristic equations identify the
 free factors using loops in the punctured summands and the actual puncture-inclusion maps.
+
+In the same dimension range, `TauCeti.ConnectedSum.simplyConnectedSpace_iff` characterizes
+simple connectedness of the sum by simple connectedness of both connected summands.
 
 ## References
 
@@ -83,7 +89,8 @@ theorem isSimplyConnected_range_inl_inter_range_inr (h : 2 < Module.rank ℝ E)
   rw [← range_neckMap h₁ h₂, ← image_univ]
   exact (isEmbedding_neckMap h₁ h₂).isSimplyConnected_image.2 hUniv
 
-variable [ChartedSpace E M] [ChartedSpace E N] [ConnectedSpace M] [ConnectedSpace N]
+variable [ConnectedSpace M] [ConnectedSpace N] [LocallyPathConnectedSpace M]
+  [LocallyPathConnectedSpace N]
   (h : 2 < Module.rank ℝ E) (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
   (x : puncture e₁) (y : puncture e₂) (hxy : inl e₁ e₂ x = inr e₁ e₂ y)
 
@@ -108,16 +115,10 @@ private noncomputable def puncturedFundamentalGroupEquiv :
   · rw [(isOpenEmbedding_inl h₁ h₂).isOpen_range.interior_eq,
       (isOpenEmbedding_inr h₁ h₂).isOpen_range.interior_eq, range_inl_union_range_inr]
   · rw [← image_univ]
-    have : PathConnectedSpace (puncture e₁ : Set M) := by
-      rw [← isPathConnected_iff_pathConnectedSpace, coe_puncture]
-      exact isPathConnected_compl_of_finite_of_one_lt_rank (Cardinal.one_lt_two.trans h)
-        (finite_singleton (e₁ 0))
+    have := pathConnectedSpace_puncture (Cardinal.one_lt_two.trans h) h₁
     exact isPathConnected_univ.image (continuous_inl e₁ e₂)
   · rw [← image_univ]
-    have : PathConnectedSpace (puncture e₂ : Set N) := by
-      rw [← isPathConnected_iff_pathConnectedSpace, coe_puncture]
-      exact isPathConnected_compl_of_finite_of_one_lt_rank (Cardinal.one_lt_two.trans h)
-        (finite_singleton (e₂ 0))
+    have := pathConnectedSpace_puncture (Cardinal.one_lt_two.trans h) h₂
     exact isPathConnected_univ.image (continuous_inr e₁ e₂)
 
 private theorem puncturedFundamentalGroupEquiv_inl (g : FundamentalGroup (puncture e₁) x) :
@@ -152,11 +153,21 @@ private theorem puncturedFundamentalGroupEquiv_inr (g : FundamentalGroup (punctu
   exact FundamentalGroup.mapOfEq_congr (by ext; rfl) _ _ g
 
 private theorem puncture_map_bijective {X : Type*} [TopologicalSpace X] [T1Space X]
-    [ChartedSpace E X] [ConnectedSpace X] (h : 2 < Module.rank ℝ E) (e : E → X) :
-    ∀ z : (puncture e : Set X),
-      Bijective (FundamentalGroup.map (ContinuousMap.subtypeVal (puncture e : Set X)) z) := by
+    [ConnectedSpace X] [LocallyPathConnectedSpace X] (h : 2 < Module.rank ℝ E)
+    {e : E → X} (he : IsOpenEmbedding e) :
+    ∀ x : (puncture e : Set X),
+      Bijective (FundamentalGroup.map (ContinuousMap.subtypeVal (puncture e : Set X)) x) := by
   rw [coe_puncture]
-  exact fundamentalGroup_map_subtypeVal_compl_singleton_bijective h (e 0)
+  intro x
+  let φ := (he.toOpenPartialHomeomorph e).symm
+  have hφ : e 0 ∈ φ.source := by simp [φ]
+  obtain ⟨B, hB, hBsc, hBp⟩ := φ.exists_mem_nhds_isSimplyConnected_sdiff_singleton h hφ
+  have hpath : IsPathConnected (puncture e : Set X) :=
+    isPathConnected_iff_pathConnectedSpace.mpr
+      (pathConnectedSpace_puncture (Cardinal.one_lt_two.trans h) he)
+  rw [coe_puncture] at hpath
+  exact fundamentalGroup_map_subtypeVal_compl_singleton_bijective_of_mem_nhds
+    isClosed_singleton hpath hB hBsc hBp x
 
 /-- **The fundamental group of a connected sum is the free product of the fundamental groups
 of its summands**, in dimension at least three. The basepoints `x` and `y` lie in the punctured
@@ -166,10 +177,10 @@ noncomputable def fundamentalGroupMulEquiv :
     Monoid.Coprod (FundamentalGroup M x.val) (FundamentalGroup N y.val) ≃*
       FundamentalGroup (ConnectedSum e₁ e₂) (inl e₁ e₂ x) :=
   ((MulEquiv.ofBijective (FundamentalGroup.map (ContinuousMap.subtypeVal (puncture e₁ : Set M)) x)
-      (puncture_map_bijective h e₁ x)).symm.coprodCongr
+      (puncture_map_bijective h h₁ x)).symm.coprodCongr
     (MulEquiv.ofBijective
       (FundamentalGroup.map (ContinuousMap.subtypeVal (puncture e₂ : Set N)) y)
-      (puncture_map_bijective h e₂ y)).symm).trans
+      (puncture_map_bijective h h₂ y)).symm).trans
     (puncturedFundamentalGroupEquiv h h₁ h₂ x y hxy)
 
 -- Match the factor equations before simp changes the puncture carrier coercions.
@@ -200,5 +211,31 @@ theorem fundamentalGroupMulEquiv_inr_map (g : FundamentalGroup (puncture e₂) y
   erw [MulEquiv.trans_apply, MulEquiv.coprodCongr_apply, Monoid.Coprod.map_apply_inr,
     MulEquiv.symm_apply_apply]
   exact puncturedFundamentalGroupEquiv_inr h h₁ h₂ x y hxy g
+
+/-- In dimension at least three, a connected sum of two connected and locally path-connected
+spaces is simply connected exactly when both summands are simply connected. -/
+theorem simplyConnectedSpace_iff (h : 2 < Module.rank ℝ E)
+    (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
+    SimplyConnectedSpace (ConnectedSum e₁ e₂) ↔
+      SimplyConnectedSpace M ∧ SimplyConnectedSpace N := by
+  obtain ⟨v, _, hx, hy, hxy⟩ := exists_glued_puncture_points (Cardinal.one_lt_two.trans h) h₁ h₂
+  let x : puncture e₁ := ⟨e₁ v, hx⟩
+  let y : puncture e₂ := ⟨e₂ (inversion 0 1 v), hy⟩
+  let e := fundamentalGroupMulEquiv h h₁ h₂ x y hxy
+  have : PathConnectedSpace M := .of_locallyPathConnectedSpace
+  have : PathConnectedSpace N := .of_locallyPathConnectedSpace
+  constructor
+  · intro hsc
+    obtain ⟨hM, hN⟩ := Monoid.Coprod.subsingleton_iff.mp e.injective.subsingleton
+    exact ⟨simplyConnectedSpace_of_subsingleton_fundamentalGroup x.val,
+      simplyConnectedSpace_of_subsingleton_fundamentalGroup y.val⟩
+  · rintro ⟨hM, hN⟩
+    have : Subsingleton
+        (Monoid.Coprod (FundamentalGroup M x.val) (FundamentalGroup N y.val)) :=
+      Monoid.Coprod.subsingleton_iff.mpr ⟨inferInstance, inferInstance⟩
+    have : Subsingleton (FundamentalGroup (ConnectedSum e₁ e₂) (inl e₁ e₂ x)) :=
+      e.symm.injective.subsingleton
+    have := pathConnectedSpace (Cardinal.one_lt_two.trans h) h₁ h₂
+    exact simplyConnectedSpace_of_subsingleton_fundamentalGroup (inl e₁ e₂ x)
 
 end TauCeti.ConnectedSum

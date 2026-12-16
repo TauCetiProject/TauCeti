@@ -73,10 +73,10 @@ theorem Representation.coeff_heckeOp_ofMulAction_single_mk_one {f : G → A}
   have hfin : (Function.support fun r : G ⧸ K ↦ single r (f r.out)).Finite :=
     hf.subset fun r hr h0 ↦ hr (by dsimp only; rw [h0, single_zero])
   -- `map_finsum` for the additive map `x ↦ x.coeff q`, which is the composite of
-  -- `coeffAddEquiv` and `Finsupp.applyAddHom q` by definition.
+  -- `coeffAddEquiv` and `FunLike.evalAddMonoidHom _ q` by definition.
   have hsum : (∑ᶠ r : G ⧸ K, single r (f r.out)).coeff q =
       ∑ᶠ r : G ⧸ K, (single r (f r.out)).coeff q :=
-    map_finsum ((Finsupp.applyAddHom q).comp
+    map_finsum ((FunLike.evalAddMonoidHom _ q).comp
       (coeffAddEquiv : A[G ⧸ K] ≃+ (G ⧸ K →₀ A)).toAddMonoidHom) hfin
   rw [heckeOp_def, finsum_congr hterm, hsum,
     finsum_eq_single (fun r ↦ (single r (f r.out)).coeff q) q fun r hr ↦ by

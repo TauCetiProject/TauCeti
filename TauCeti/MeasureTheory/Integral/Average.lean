@@ -82,6 +82,9 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `‖c - d‖ ≤ ⨍_s ‖g - c‖ + (μ t / μ s) ⨍_t ‖g - d‖`.
 * `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`: the average of a nonnegative function
   over a subset `s ⊆ t` is at most `μ t / μ s` times its average over `t`.
+* `TauCeti.rpow_setLAverage_le_mul_rpow_setLAverage_of_subset`: if moreover `t` has finite
+  measure and `μ t ≤ K μ s`, the `r`-th power of the average over `s` is at most `K ^ r` times that
+  over `t`, for `r ≥ 0`.
 * `TauCeti.enorm_setAverage_sub_le_of_subset`: the extended-norm form of
   `TauCeti.norm_setAverage_sub_le_of_subset`.
 * `TauCeti.norm_setAverage_le_of_norm_le_const_ae'` and
@@ -317,6 +320,18 @@ theorem laverage_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0�
     ⨍⁻ x, c * f x ∂μ = c * ⨍⁻ x, f x ∂μ := by
   rw [laverage_eq, laverage_eq, lintegral_const_mul' _ _ hc, mul_div_assoc]
 
+/-- A set over which the lower average of `f` exceeds some `t` has positive measure. -/
+theorem measure_pos_of_lt_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t < ⨍⁻ x in s, f x ∂μ) : 0 < μ s := by
+  refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+  rw [setLAverage_eq, setLIntegral_measure_zero _ _ h0, ENNReal.zero_div] at h
+  exact ENNReal.not_lt_zero h
+
+/-- A lower bound `t` on the lower average of `f` over `s` gives `t μ(s) ≤ ∫⁻_s f`. -/
+theorem mul_measure_le_setLIntegral_of_le_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t ≤ ⨍⁻ x in s, f x ∂μ) : t * μ s ≤ ∫⁻ x in s, f x ∂μ :=
+  ENNReal.mul_le_of_le_div (by rwa [setLAverage_eq] at h)
+
 /-- A constant term comes out of the lower average over a set of finite nonzero measure. -/
 theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (f : X → ℝ≥0∞)
     (c : ℝ≥0∞) : ⨍⁻ x in s, (f x + c) ∂μ = ⨍⁻ x in s, f x ∂μ + c := by
@@ -438,7 +453,7 @@ at most the mean of `‖g‖²`. If `μ s` is `0` or `∞`, both averages are `0
 theorem sq_setAverage_norm_le_setAverage_norm_sq {E : Type*} [NormedAddCommGroup E]
     {s : Set X} {g : X → E} (hg2 : IntegrableOn (fun x ↦ ‖g x‖ ^ 2) s μ) :
     (⨍ x in s, ‖g x‖ ∂μ) ^ 2 ≤ ⨍ x in s, ‖g x‖ ^ 2 ∂μ := by
-  have h1 := pow_le_pow_left' (enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s) 2
+  have h1 := pow_le_pow_left (enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s) 2
   simp only [eNorm_norm] at h1
   have h := h1.trans (sq_setLAverage_enorm_le_ofReal_setAverage_norm_sq hg2)
   have ha : 0 ≤ ⨍ x in s, ‖g x‖ ∂μ := average_nonneg fun _ ↦ norm_nonneg _
@@ -549,6 +564,20 @@ theorem setLAverage_le_div_mul_setLAverage_of_subset {g : X → ℝ≥0∞} (hst
       ← ENNReal.div_eq_inv_mul]
   rw [setLAverage_eq, setLAverage_eq, h]
   exact ENNReal.div_le_div_right (lintegral_mono_set hst) _
+
+/-- If `s ⊆ t`, `t` has finite measure and `μ t ≤ K μ s`, then for `r ≥ 0` the `r`-th power of
+the average of a nonnegative function over `s` is at most `K ^ r` times the `r`-th power of its
+average over `t`.
+Taking `r = 1 / q` and the integrand `g ^ q`, passing from `s` to `t` costs at most the factor
+`K ^ (1 / q)` in a `q`-th power mean. -/
+theorem rpow_setLAverage_le_mul_rpow_setLAverage_of_subset {g : X → ℝ≥0∞} {r : ℝ} {K : ℝ≥0∞}
+    (hr : 0 ≤ r) (hst : s ⊆ t) (ht : μ t ≠ ⊤) (hK : μ t ≤ K * μ s) :
+    (⨍⁻ x in s, g x ∂μ) ^ r ≤ K ^ r * (⨍⁻ x in t, g x ∂μ) ^ r := by
+  have havg : ⨍⁻ x in s, g x ∂μ ≤ K * ⨍⁻ x in t, g x ∂μ :=
+    (setLAverage_le_div_mul_setLAverage_of_subset hst ht).trans
+      (mul_le_mul_left (ENNReal.div_le_of_le_mul hK) _)
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ hr]
+  exact ENNReal.rpow_le_rpow havg hr
 
 /-- The average of `f` over a subset `s` of `t` differs from a constant `c` by at most `μ t / μ s`
 times the average of `‖f - c‖ₑ` over `t`. This is the extended-norm form of

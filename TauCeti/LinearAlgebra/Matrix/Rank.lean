@@ -45,6 +45,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   kernel dimension of a matrix over a field (in general, and with independent rows).
 * `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
   its number of columns.
+* `Matrix.rank_eq_of_ker_mulVecLin_eq`: over a field, matrices with the same kernel have the same
+  rank.
 * `Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero`: for an independent family `x` orthogonal
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
@@ -103,6 +105,7 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
+* `Matrix.rank_eq_zero_iff`: over a field, a matrix has rank zero exactly when it is zero.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
@@ -370,6 +373,17 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
 
+/-- Over a field, two matrices with the same column index type (possibly different row types)
+and the same kernel have the same rank. -/
+theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {A : Matrix m ι K}
+    {B : Matrix m' ι K} (h : LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin) :
+    A.rank = B.rank := by
+  have hA := A.finrank_ker_mulVecLin
+  rw [h, B.finrank_ker_mulVecLin] at hA
+  have := A.rank_le_card_width
+  have := B.rank_le_card_width
+  omega
+
 /-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
 vector lies in its kernel. -/
 theorem rank_lt_card_iff_exists_mulVec_eq_zero {K m ι : Type*} [Field K] [Fintype ι]
@@ -579,6 +593,14 @@ theorem rank_mul_eq_right_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDoma
   have h := rank_mul_ge A B
   omega
 
+/-- Right multiplication by a full-row-rank matrix preserves matrix rank. -/
+theorem rank_mul_eq_left_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDomain R]
+    [Fintype r] [Finite o] (A : Matrix m r R) (B : Matrix r o R)
+    (hB : B.rank = Fintype.card r) : (A * B).rank = A.rank := by
+  apply le_antisymm (rank_mul_le_left A B)
+  have h := rank_mul_ge A B
+  omega
+
 section ExactRankFactorRange
 
 variable {𝕜 m n : Type*} [Field 𝕜] [Fintype n]
@@ -727,6 +749,13 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
     (Submodule.finrank_add_le_finrank_add_finrank (LinearMap.range A.mulVecLin)
       (LinearMap.range B.mulVecLin))
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
+
+/-- Over a field, a matrix has rank zero exactly when it is zero. -/
+@[simp]
+theorem rank_eq_zero_iff {A : Matrix m n K} : A.rank = 0 ↔ A = 0 := by
+  have := Fintype.ofFinite n
+  rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot,
+    ← mulVecLin_zero, mulVecLin_inj]
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Specified adjunctions along locally fully faithful pseudofunctors
@@ -21,14 +22,19 @@ induced bicategories in `TauCeti.BicategoryInductionData.liftAdjunction`. It is 
 When a locally fully faithful pseudofunctor `F` has a left inverse `G` (`F.comp G = id`), the
 lifted adjunction along `F` agrees heterogeneously with `G.mapAdjunction`
 (`CategoryTheory.Pseudofunctor.liftAdjunction_heq_mapAdjunction`); the strict `2`-functor case
-is `CategoryTheory.StrictPseudofunctor.liftAdjunction_heq_mapAdjunction`.
+is `CategoryTheory.StrictPseudofunctor.liftAdjunction_heq_mapAdjunction`. In a strictly
+commuting square of pseudofunctors `F₁.comp H = G.comp F₂` with locally fully faithful horizontal
+legs `F₁` and `F₂`, given an adjunction `adj₁` in the codomain of `F₁`, mapping its lift along
+`F₁` by the vertical leg `G` agrees with lifting along `F₂` any adjunction of the required target
+type that is heterogeneously equal to `H.mapAdjunction adj₁`
+(`CategoryTheory.Pseudofunctor.mapAdjunction_liftAdjunction_of_comp_eq`).
 -/
 
 public section
 
 open CategoryTheory Bicategory
 
-universe w₁ w₂ v₁ v₂ u₁ u₂
+universe w₁ w₂ w₃ w₄ v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -38,71 +44,48 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory
 
 /-- Lift a specified adjunction along a locally fully faithful pseudofunctor, using the
 chosen preimages on its hom-categories. -/
-def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g where
-  unit := (h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv)
-  counit := (h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv)
-  left_triangle := by
-    apply (h a b).map_injective
-    -- Compute hom-functor endpoints before simplifying whiskering in C.
-    dsimp only [PrelaxFunctor.mapFunctor]
-    have hη := (h a a).map_preimage
-      ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv)
-    have hε := (h b b).map_preimage
-      ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv)
-    dsimp only [PrelaxFunctor.mapFunctor] at hη hε
-    simp [leftZigzag, bicategoricalComp, hη, hε, F.map₂_iso_inv,
-      comp_whiskerRight, whiskerLeft_comp, Category.assoc]
-    simpa [leftZigzag, bicategoricalComp, comp_whiskerRight, whiskerLeft_comp,
-      Category.assoc] using congrArg
-      (fun θ ↦ (F.mapComp (𝟙 a) f).hom ≫ (F.mapId a).hom ▷ F.map f ≫ θ ≫
-        F.map f ◁ (F.mapId b).inv ≫ (F.mapComp f (𝟙 b)).inv) adj.left_triangle
-  right_triangle := by
-    apply (h b a).map_injective
-    -- Compute hom-functor endpoints before simplifying whiskering in C.
-    dsimp only [PrelaxFunctor.mapFunctor]
-    have hη := (h a a).map_preimage
-      ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv)
-    have hε := (h b b).map_preimage
-      ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv)
-    dsimp only [PrelaxFunctor.mapFunctor] at hη hε
-    simp [rightZigzag, bicategoricalComp, hη, hε, F.map₂_iso_inv,
-      comp_whiskerRight, whiskerLeft_comp, Category.assoc]
-    simpa [rightZigzag, bicategoricalComp, comp_whiskerRight, whiskerLeft_comp,
-      Category.assoc] using congrArg
-      (fun θ ↦ (F.mapComp g (𝟙 a)).hom ≫ F.map g ◁ (F.mapId a).hom ≫ θ ≫
-        (F.mapId b).inv ▷ F.map g ≫ (F.mapComp (𝟙 b) g).inv) adj.right_triangle
-
-/-- The image of the lifted unit is the unit conjugated by the pseudofunctor constraints. -/
-@[simp]
-theorem map₂_liftAdjunction_unit (adj : F.map f ⊣ F.map g) :
-    F.map₂ (F.liftAdjunction h adj).unit =
-      (F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv :=
-  (h a a).map_preimage _
-
-/-- The image of the lifted counit is the counit conjugated by the pseudofunctor constraints. -/
-@[simp]
-theorem map₂_liftAdjunction_counit (adj : F.map f ⊣ F.map g) :
-    F.map₂ (F.liftAdjunction h adj).counit =
-      (F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv :=
-  (h b b).map_preimage _
+def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g := by
+  haveI := (h a b).faithful
+  haveI := (h b a).faithful
+  exact F.adjunctionOfMap (f := f) (g := g)
+    ((h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv))
+    ((h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv))
+    adj ((h a a).map_preimage _) ((h b b).map_preimage _)
 
 /-- Mapping a lifted adjunction recovers its full specified data. -/
 @[simp]
 theorem mapAdjunction_liftAdjunction (adj : F.map f ⊣ F.map g) :
     F.mapAdjunction (F.liftAdjunction h adj) = adj := by
-  ext <;> simp [Category.assoc]
+  have := (h a b).faithful
+  have := (h b a).faithful
+  dsimp only [liftAdjunction]
+  exact F.mapAdjunction_adjunctionOfMap _ _ adj _ _
+
+/-- The image of the lifted unit is the unit conjugated by the pseudofunctor constraints. -/
+@[simp]
+theorem map₂_liftAdjunction_unit (adj : F.map f ⊣ F.map g) :
+    F.map₂ (F.liftAdjunction h adj).unit =
+      (F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv := by
+  have hu := congrArg Bicategory.Adjunction.unit (F.mapAdjunction_liftAdjunction h adj)
+  rw [← hu, mapAdjunction_unit]
+  simp [Category.assoc]
+
+/-- The image of the lifted counit is the counit conjugated by the pseudofunctor constraints. -/
+@[simp]
+theorem map₂_liftAdjunction_counit (adj : F.map f ⊣ F.map g) :
+    F.map₂ (F.liftAdjunction h adj).counit =
+      (F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv := by
+  have hc := congrArg Bicategory.Adjunction.counit (F.mapAdjunction_liftAdjunction h adj)
+  rw [← hc, mapAdjunction_counit]
+  simp [Category.assoc]
 
 /-- Lifting a mapped adjunction recovers its full specified data. -/
 @[simp]
 theorem liftAdjunction_mapAdjunction (adj : f ⊣ g) :
     F.liftAdjunction h (F.mapAdjunction adj) = adj := by
-  ext
-  · apply (h a a).map_injective
-    dsimp only [PrelaxFunctor.mapFunctor]
-    simp [Category.assoc]
-  · apply (h b b).map_injective
-    dsimp only [PrelaxFunctor.mapFunctor]
-    simp [Category.assoc]
+  have := (h a a).faithful
+  apply F.mapAdjunction_injective
+  exact F.mapAdjunction_liftAdjunction h (F.mapAdjunction adj)
 
 /-- A locally fully faithful pseudofunctor gives an equivalence of specified adjunctions. -/
 def adjunctionEquiv : (f ⊣ g) ≃ (F.map f ⊣ F.map g) where
@@ -125,12 +108,37 @@ equal to mapping it along `G`. -/
 theorem liftAdjunction_heq_mapAdjunction (G : C ⥤ᵖ B) (hFG : F.comp G = Pseudofunctor.id B)
     (adj : F.map f ⊣ F.map g) :
     HEq (F.liftAdjunction h adj) (G.mapAdjunction adj) := by
-  have h1 : G.mapAdjunction adj = (F.comp G).mapAdjunction (F.liftAdjunction h adj) := by
-    rw [Pseudofunctor.comp_mapAdjunction, F.mapAdjunction_liftAdjunction h adj]
-  have h2 : HEq ((F.comp G).mapAdjunction (F.liftAdjunction h adj))
-      ((Pseudofunctor.id B).mapAdjunction (F.liftAdjunction h adj)) :=
-    congr_arg_heq (fun K : B ⥤ᵖ B ↦ K.mapAdjunction (F.liftAdjunction h adj)) hFG
-  exact ((heq_of_eq h1).trans (h2.trans (heq_of_eq (Pseudofunctor.id_mapAdjunction _)))).symm
+  have hmap := mapAdjunction_mapAdjunction_heq_of_comp_eq
+    (hFG.trans (Pseudofunctor.id_comp (Pseudofunctor.id B)).symm) (F.liftAdjunction h adj)
+  rw [F.mapAdjunction_liftAdjunction h adj, Pseudofunctor.id_mapAdjunction,
+    Pseudofunctor.id_mapAdjunction] at hmap
+  exact hmap.symm
+
+end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.Pseudofunctor
+
+/-- In a strictly commuting square of pseudofunctors `F₁.comp H = G.comp F₂` whose horizontal
+legs `F₁` and `F₂` are locally fully faithful, given an adjunction `adj₁` in the codomain of
+`F₁`, mapping `F₁.liftAdjunction h₁ adj₁` by `G` agrees with lifting along `F₂` any adjunction
+of the required target type heterogeneously equal to `H.mapAdjunction adj₁`. -/
+theorem mapAdjunction_liftAdjunction_of_comp_eq
+    {B₁ : Type u₁} [Bicategory.{w₁, v₁} B₁] {C₁ : Type u₂} [Bicategory.{w₂, v₂} C₁]
+    {B₂ : Type u₃} [Bicategory.{w₃, v₃} B₂] {C₂ : Type u₄} [Bicategory.{w₄, v₄} C₂]
+    (F₁ : B₁ ⥤ᵖ C₁) (F₂ : B₂ ⥤ᵖ C₂) (G : B₁ ⥤ᵖ B₂) (H : C₁ ⥤ᵖ C₂)
+    (h₁ : ∀ a b, (F₁.mapFunctor a b).FullyFaithful)
+    (h₂ : ∀ a b, (F₂.mapFunctor a b).FullyFaithful)
+    (hsq : F₁.comp H = G.comp F₂)
+    {a b : B₁} {f : a ⟶ b} {g : b ⟶ a}
+    (adj₁ : F₁.map f ⊣ F₁.map g) (adj₂ : F₂.map (G.map f) ⊣ F₂.map (G.map g))
+    (hadj : HEq (H.mapAdjunction adj₁) adj₂) :
+    G.mapAdjunction (F₁.liftAdjunction h₁ adj₁) = F₂.liftAdjunction h₂ adj₂ := by
+  apply (F₂.adjunctionEquiv h₂).injective
+  rw [adjunctionEquiv_apply, adjunctionEquiv_apply, F₂.mapAdjunction_liftAdjunction h₂ adj₂]
+  apply eq_of_heq
+  have h := mapAdjunction_mapAdjunction_heq_of_comp_eq hsq (F₁.liftAdjunction h₁ adj₁)
+  rw [F₁.mapAdjunction_liftAdjunction h₁ adj₁] at h
+  exact h.symm.trans hadj
 
 end CategoryTheory.Pseudofunctor
 

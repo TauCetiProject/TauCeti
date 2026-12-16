@@ -249,7 +249,7 @@ private noncomputable def assocKernel (f₁ f₂ f₃ : compactlySupported A G A
   ⟨(convolutionKernel f₁ f₂ : LocallyConstant (G × G) A) *
       (f₃ : LocallyConstant G A).comap ⟨fun p : G × G ↦ p.1⁻¹ * x, by fun_prop⟩,
     mem_compactlySupported.2 <| by
-      rw [LocallyConstant.coe_mul]
+      rw [FunLike.coe_mul]
       exact (mem_compactlySupported.1 (convolutionKernel f₁ f₂).property).mul_right⟩
 
 omit [T2Space G] in
@@ -303,7 +303,7 @@ theorem convolution_compactOpenIndicator_self (U : OpenSubgroup G) (hU : IsCompa
         compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
   classical
   ext x
-  rw [convolution_apply, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply]
+  rw [convolution_apply, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply]
   by_cases hx : x ∈ U
   · -- For `x ∈ U`, the integrand `y ↦ 1_U(y) 1_U(y⁻¹x)` is `1_U`.
     rw [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx),

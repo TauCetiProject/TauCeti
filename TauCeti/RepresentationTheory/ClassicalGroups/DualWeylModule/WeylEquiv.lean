@@ -25,7 +25,7 @@ is a polynomial representation (`TauCeti.DualWeylModule.isPolynomialRep_ofGL_sch
 because the entries of `schurMatrix μ g` are polynomials in the entries of `g`
 (`TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`), and twisting by `det ^ e` preserves
 rationality (`TauCeti.DualWeylModule.isRationalRep_ofGL_schurRep`). On the diagonal torus
-`diagGL t`, its character equals `(∏ i, t i) ^ e * s_μ(t)` by
+`GeneralLinearGroup.diagonal t`, its character equals `(∏ i, t i) ^ e * s_μ(t)` by
 `Representation.character_ofGL_apply` and `TauCeti.DualWeylModule.trace_schurMatrix_diagonal`.
 When `μ.colLen 0 ≤ N`, this matches the character of
 `TauCeti.rationalWeylRep ℂ N ((weightOfShape N μ).shift e)`, so by
