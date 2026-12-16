@@ -343,6 +343,15 @@ theorem productWeight_succ (n : ℕ) :
     productWeight b d (n + 1) = productWeight b d n * (b n / d (n + 1)) :=
   prod_range_succ _ _
 
+/-- For the linear death rates `d k = k μ`, the product weight of `n` is
+`(∏_(k < n) b k / μ) / n!`. -/
+theorem productWeight_linear_death (b : ℕ → R) (μ : R) (n : ℕ) :
+    productWeight b (fun k ↦ (k : R) * μ) n =
+      (∏ k ∈ range n, b k / μ) / (n.factorial : R) := by
+  rw [productWeight_def, Nat.factorial_eq_prod_range_add_one, Nat.cast_prod,
+    ← prod_div_distrib]
+  simp_rw [div_mul_eq_div_div_swap]
+
 /-- The product weights satisfy detailed balance for a birth–death generator with nonzero death
 rates. -/
 theorem hasDetailedBalance_productWeight (hd : ∀ n, 1 ≤ n → n ≤ N → d n ≠ 0) :

@@ -434,7 +434,7 @@ theorem enorm_truncate_apply_mono {f : X → ℂ} (hf : Measurable f) :
 theorem iSup_enorm_pow_truncate_apply {f : X → ℂ} (hf : Measurable f) (k : ℕ) (x : X) :
     (⨆ n : ℕ, ‖truncate f hf n x‖ₑ ^ k) = ‖f x‖ₑ ^ k := by
   refine le_antisymm (iSup_le fun n =>
-    pow_le_pow_left' (eNorm_le_iff_norm_le.2 (norm_truncate_apply_le f hf n x)) k) ?_
+    pow_le_pow_left (eNorm_le_iff_norm_le.2 (norm_truncate_apply_le f hf n x)) k) ?_
   obtain ⟨N, hN⟩ := exists_nat_ge ‖f x‖
   exact le_iSup_of_le N (by simp [hN])
 
@@ -450,7 +450,7 @@ theorem iSup_lintegral_enorm_pow_truncate {f : X → ℂ} (hf : Measurable f) (k
     (⨆ n : ℕ, ∫⁻ x, ‖truncate f hf n x‖ₑ ^ k ∂μ) = ∫⁻ x, ‖f x‖ₑ ^ k ∂μ := by
   rw [← MeasureTheory.lintegral_iSup
     (fun n => (truncate f hf n).measurable.eNorm.pow_const k)
-    (fun _ _ hmn x => pow_le_pow_left'
+    (fun _ _ hmn x => pow_le_pow_left
       (enorm_truncate_apply_mono hf (Nat.cast_le.2 hmn) x) k)]
   exact MeasureTheory.lintegral_congr fun x => iSup_enorm_pow_truncate_apply hf k x
 

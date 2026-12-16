@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import TauCeti.Analysis.Calculus.FDeriv.Integrable
+public import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Calculus.FDeriv.WithLp

@@ -100,10 +100,16 @@ compared with reduction at zero of the shifted moment map on the product with th
   the action of `G` on `G ×_K Z`.
 * `TauCeti.BalancedProduct.contMDiff_proj_rightTranslation`,
   `TauCeti.BalancedProduct.contMDiff_liftRightTranslation`: the maps to `G ⧸ K` and to a
-  `G`-manifold are smooth.
+  `G`-manifold are smooth; `TauCeti.BalancedProduct.contMDiffOn_liftRightTranslation`: the latter
+  is smooth on `G ×_K W` when `ι` is smooth on the open set `W`.
 * `TauCeti.BalancedProduct.contMDiff_zeroSectionRightTranslation`,
   `TauCeti.BalancedProduct.isSmoothEmbedding_zeroSectionRightTranslation`: the zero section
   `G ⧸ K → G ×_K Z` at a `K`-fixed point is a smooth embedding.
+* `TauCeti.BalancedProduct.contMDiff_mk_rightTranslation`: the inclusion `z ↦ [g, z]` of a fibre
+  is smooth.
+* `TauCeti.BalancedProduct.liftDiffeomorphRightTranslationOfForallMem`: when `K` is all of `G`,
+  `[g, z] ↦ g • e z` is a diffeomorphism `G ×_K Z ≃ M` for a `K`-equivariant diffeomorphism
+  `e : Z ≃ M` onto a `G`-manifold, with inverse `m ↦ [1, e⁻¹ m]`.
 * `TauCeti.BalancedProduct.contMDiff_liftProjRightTranslation`: the map
   `[g, z] ↦ (g • ι z, g K)` is smooth.
 * `TauCeti.BalancedProduct.contMDiff_iff_liftProjRightTranslation_comp`: a map into `G ×_K Z` is
@@ -462,6 +468,26 @@ theorem contMDiff_liftRightTranslation {EM HM : Type*} [NormedAddCommGroup EM] [
   exact ((Subgroup.RightTranslation.contMDiff_toRightTranslation_symm (I := I) ∞).comp
     (contMDiff_fst (J := IZ) (N := Z))).smul (hι.comp contMDiff_snd)
 
+/-- **The action map to a `G`-manifold is smooth on `G ×_K W`**, the open set of the classes
+`[g, z]` with `z ∈ W`, when the `K`-equivariant map `ι` is smooth on the open set `W`: the map
+`(g, z) ↦ g • ι z` is smooth on `G × W`, and `G × Z → G ×_K Z` is a submersion. -/
+theorem contMDiffOn_liftRightTranslation {EM HM : Type*} [NormedAddCommGroup EM]
+    [NormedSpace ℝ EM] [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} {M : Type*}
+    [TopologicalSpace M] [ChartedSpace HM M] [MulAction G M] [ContMDiffSMul I IM ∞ G M]
+    {ι : Z →ₑ[((↑) : K → G)] M} {W : Set Z} (hW : IsOpen W) (hι : ContMDiffOn IZ IM ∞ ι W) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ContMDiffOn 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞ (liftRightTranslation ι)
+      {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z} := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  rintro _ ⟨g, z, hz, rfl⟩
+  refine ContMDiffAt.contMDiffWithinAt
+    ((((isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+      (F := F)).isSubmersionAt (K.toRightTranslation g, z)).contMDiffAt_comp_iff le_rfl).1 ?_)
+  rw [liftRightTranslation_comp_quotientMk]
+  exact ((Subgroup.RightTranslation.contMDiff_toRightTranslation_symm (I := I) ∞).comp
+    (contMDiff_fst (J := IZ) (N := Z))).contMDiffAt.smul
+    ((hι.contMDiffAt (hW.mem_nhds hz)).comp _ contMDiffAt_snd)
+
 /-- **The zero section is smooth**: for a point `z₀` of `Z` fixed by `K`, the map
 `g K ↦ [g, z₀]` from the homogeneous space `G ⧸ K`, with the charts
 `Subgroup.quotientChartedSpaceOfIsClosed`, is smooth. It descends along the submersion
@@ -500,6 +526,84 @@ theorem isSmoothEmbedding_zeroSectionRightTranslation {z₀ : Z}
     ).isSmoothEmbedding_of_leftInverse (by simp)
     ((contMDiff_proj_rightTranslation (I := I) (IZ := IZ) (F := F)).of_le (by simp))
     (proj_zeroSectionRightTranslation hz₀)
+
+/-! ### The fibres -/
+
+/-- **The inclusion of a fibre is smooth**: for `g ∈ G`, the map `z ↦ [g, z]` from `Z` to
+`G ×_K Z` is the composite of `z ↦ (g, z)` with the projection from `G × Z`. -/
+theorem contMDiff_mk_rightTranslation (g : G) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ContMDiff IZ 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) ∞
+      (fun z : Z ↦ mk K (K.toRightTranslation g) z) := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  exact (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+    (F := F)).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
+
+section Top
+
+variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
+  {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+  [MulAction G M] [ContMDiffSMul I IM ∞ G M]
+
+/-- The bijection `G ×_K Z ≃ M`, `[g, z] ↦ g • e z`, for `K` all of `G` and a `K`-equivariant
+bijection `e : Z ≃ M`. Its inverse is `m ↦ [1, e⁻¹ m]`. -/
+private def liftEquivOfForallMem (hK : ∀ g : G, g ∈ K) (e : Z ≃ M)
+    (he : ∀ (k : K) (z : Z), e (k • z) = (k : G) • e z) :
+    BalancedProduct K K.RightTranslation Z ≃ M where
+  toFun := liftRightTranslation ⟨e, he⟩
+  invFun m := mk K (K.toRightTranslation 1) (e.symm m)
+  left_inv y := by
+    induction y using induction_on_toRightTranslation with
+    | h g z =>
+      -- `[1, e⁻¹ (g • e z)] = [1, g • z] = [1 g, z]`, as `g` lies in `K`.
+      have hg : e ((⟨g, hK g⟩ : K) • z) = g • e z := he ⟨g, hK g⟩ z
+      rw [liftRightTranslation_mk]
+      -- The goal applies the `invFun` field to `g • ⟨e, he⟩ z`; `change` unfolds that field and
+      -- the coercion of the bundled equivariant map `⟨e, he⟩` to `e`, which `rw` cannot see.
+      change mk K (K.toRightTranslation 1) (e.symm (g • e z)) = _
+      rw [← hg, Equiv.symm_apply_apply, ← mk_toRightTranslation_mul, Subgroup.coe_mk, one_mul]
+  right_inv m := by
+    rw [liftRightTranslation_mk_one]
+    exact e.apply_symm_apply m
+
+variable (K Z I IZ F) in
+/-- **Over the whole group, the balanced product is its fibre.** If `K` is all of `G`, a
+`K`-equivariant diffeomorphism `e : Z ≃ M` onto a smooth `G`-manifold makes `[g, z] ↦ g • e z` a
+diffeomorphism `G ×_K Z ≃ M`, with inverse `m ↦ [1, e⁻¹ m]`. For `e` the identity of a
+`G`-manifold `Z`, on which `K` acts by restriction, this is `G ×_G Z ≃ Z`. -/
+def liftDiffeomorphRightTranslationOfForallMem (hK : ∀ g : G, g ∈ K)
+    (e : Z ≃ₘ⟮IZ, IM⟯ M) (he : ∀ (k : K) (z : Z), e (k • z) = (k : G) • e z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    BalancedProduct K K.RightTranslation Z ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)), IM⟯
+      M :=
+  letI := rightTranslationChartedSpace K Z I IZ F
+  { toEquiv := liftEquivOfForallMem hK e.toEquiv he
+    contMDiff_toFun := contMDiff_liftRightTranslation (I := I) (F := F)
+      (ι := ⟨e, he⟩) e.contMDiff
+    contMDiff_invFun := (contMDiff_mk_rightTranslation (I := I) (F := F) 1).comp
+      e.symm.contMDiff }
+
+/-- The diffeomorphism `TauCeti.BalancedProduct.liftDiffeomorphRightTranslationOfForallMem` sends
+`[g, z]` to `g • e z`. -/
+@[simp]
+theorem liftDiffeomorphRightTranslationOfForallMem_mk (hK : ∀ g : G, g ∈ K)
+    (e : Z ≃ₘ⟮IZ, IM⟯ M) (he : ∀ (k : K) (z : Z), e (k • z) = (k : G) • e z) (g : G) (z : Z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    liftDiffeomorphRightTranslationOfForallMem K Z I IZ F hK e he
+        (mk K (K.toRightTranslation g) z) = g • e z :=
+  liftRightTranslation_mk (ι := ⟨e, he⟩) g z
+
+/-- The inverse of `TauCeti.BalancedProduct.liftDiffeomorphRightTranslationOfForallMem` sends `m`
+to `[1, e⁻¹ m]`. -/
+@[simp]
+theorem liftDiffeomorphRightTranslationOfForallMem_symm_apply (hK : ∀ g : G, g ∈ K)
+    (e : Z ≃ₘ⟮IZ, IM⟯ M) (he : ∀ (k : K) (z : Z), e (k • z) = (k : G) • e z) (m : M) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    (liftDiffeomorphRightTranslationOfForallMem K Z I IZ F hK e he).symm m =
+      mk K (K.toRightTranslation 1) (e.symm m) :=
+  (rfl)
+
+end Top
 
 /-! ### `G ×_K Z` as a submanifold of `M × G ⧸ K` -/
 
@@ -735,8 +839,8 @@ def orbitRelQuotientDiffeomorphRightTranslation :
       ((ProperSMul.isSubmersion_quotientMk (I := 𝓘(ℝ, F)) (G := K) (I' := IZ)
         (M := Z)).contMDiff_comp_iff Quotient.mk_surjective le_rfl).1 <|
         ((isSubmersion_quotientMk_orbitRelQuotient_rightTranslation (I := I) (IZ := IZ)
-          (F := F)).contMDiff.comp ((isSubmersion_quotientMk_rightTranslation (I := I)
-            (IZ := IZ) (F := F)).contMDiff.comp (contMDiff_const.prodMk contMDiff_id))).congr
+          (F := F)).contMDiff.comp (contMDiff_mk_rightTranslation (I := I) (IZ := IZ)
+            (F := F) 1)).congr
           fun z ↦ orbitRelQuotientEquivRightTranslation_symm_mk z }
 
 /-- The underlying equivalence of the diffeomorphism is

@@ -159,7 +159,7 @@ private theorem resolutionHomotopy_succ_step (n : ℕ) (F : (resolutionX X (n + 
         (F x - F (w x)) := by
   rw [hom_d_succ_apply_apply, resolutionHomotopy_succ_apply,
     resolutionHomotopy_succ_apply, hom_d_succ_apply_apply,
-    ContinuousMap.sub_apply, hom_d_succ_apply_apply, map_sub, map_sub]
+    sub_apply, hom_d_succ_apply_apply, map_sub, map_sub]
   abel
 
 /-- Pointwise expansion of the degree-zero homotopy step. -/
@@ -173,7 +173,7 @@ private theorem resolutionHomotopy_zero_step (F : (resolutionX X (0 + 1)).V) :
   rw [resolutionHomotopy_zero, zero_apply, map_zero, zero_add,
     resolutionHomotopy_succ_apply, hom_d_succ_apply_apply,
     resolutionHomotopy_zero, zero_apply, sub_zero,
-    ContinuousMap.sub_apply, ContinuousMap.sub_apply, resolutionPullback_succ_apply,
+    sub_apply, sub_apply, resolutionPullback_succ_apply,
     resolutionMap_subgroupSubtype_succ_apply, resolutionPullback_zero_apply]
   simp [d_zero]
   rfl
@@ -189,7 +189,7 @@ private theorem d_resolutionHomotopy_add (n : ℕ) (F : (resolutionX X (n + 1)).
     exact resolutionHomotopy_zero_step X w F
   | succ n ih =>
     refine ContinuousMap.ext fun x ↦ ?_
-    rw [ContinuousMap.add_apply, ContinuousMap.sub_apply,
+    rw [add_apply, sub_apply,
       resolutionPullback_succ_apply, resolutionMap_subgroupSubtype_succ_apply]
     rw [resolutionHomotopy_succ_step]
     rw [ih]

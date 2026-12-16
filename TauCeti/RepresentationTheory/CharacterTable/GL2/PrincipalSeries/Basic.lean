@@ -211,6 +211,12 @@ theorem character_GL2BorelRep (α β : Fˣ →* ℂˣ) (g : GL2Borel F) :
     (GL2BorelRep F α β).character g = (GL2Borel.linearChar α β g : ℂ) :=
   GL2Borel.character_linearRep (R := F) (k := ℂ) α β g
 
+/-- The Borel representation with two trivial parameters has constant character one. -/
+@[simp]
+theorem character_GL2BorelRep_one_one : (GL2BorelRep F 1 1).character = 1 := by
+  funext b
+  simp [character_GL2BorelRep]
+
 end CommRing
 
 namespace GL2Borel

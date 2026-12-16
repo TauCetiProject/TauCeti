@@ -58,6 +58,8 @@ dimension two that kernel vanishes identically, so the planar case is instead
 * `TauCeti.ballGreenKernel_eq_zero_of_norm_eq_one_left`,
   `TauCeti.ballGreenKernel_eq_zero_of_norm_eq_one_right`: vanishing when either argument lies on
   the unit sphere.
+* `TauCeti.tendsto_ballGreenKernel_of_norm_eq_one_right`: the kernel tends to `0` at every point
+  of the unit sphere.
 * `TauCeti.ballGreenKernel_pos`: positivity inside the ball outside dimension two.
 * `TauCeti.ballGreenKernel_le_newtonianKernel_sub`: outside dimension one, domination by the
   Newtonian kernel, since the corrector is nonnegative (`TauCeti.ballGreenCorrector_nonneg`).
@@ -356,6 +358,23 @@ theorem harmonicAt_ballGreenKernel {x y : EuclideanSpace ℝ (Fin n)} (hxy : y �
     HarmonicAt (ballGreenKernel n x) y := by
   rw [ballGreenKernel_fun]
   exact (harmonicAt_newtonianKernel_sub n hxy).sub (harmonicAt_ballGreenCorrector h)
+
+open Filter Topology in
+/-- The Green kernel of the unit ball with any pole `x` tends to `0` at every point `ξ` of the
+unit sphere. -/
+theorem tendsto_ballGreenKernel_of_norm_eq_one_right (x : EuclideanSpace ℝ (Fin n))
+    {ξ : EuclideanSpace ℝ (Fin n)} (hξ : ‖ξ‖ = 1) : Tendsto (ballGreenKernel n x) (𝓝 ξ) (𝓝 0) := by
+  rcases eq_or_ne ‖x‖ 1 with hx | hx
+  · -- For a pole on the sphere the kernel vanishes identically.
+    have h0 : ballGreenKernel n x = fun _ ↦ 0 :=
+      funext (ballGreenKernel_eq_zero_of_norm_eq_one_left hx)
+    rw [h0]
+    exact tendsto_const_nhds
+  have hξx : ξ ≠ x := fun h ↦ hx (h ▸ hξ)
+  have hpos : 0 < ‖x‖ ^ 2 * ‖ξ‖ ^ 2 - 2 * ⟪x, ξ⟫_ℝ + 1 :=
+    norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos (by rw [hξ, mul_one]; exact hx)
+  simpa [ballGreenKernel_eq_zero_of_norm_eq_one_right x hξ] using
+    (harmonicAt_ballGreenKernel hξx hpos).1.continuousAt.tendsto
 
 /-- For a pole in the closed unit ball, the Green kernel is harmonic on the punctured open ball. -/
 theorem harmonicOnNhd_ballGreenKernel {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :

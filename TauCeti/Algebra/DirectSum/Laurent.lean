@@ -14,7 +14,8 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 
 An integer-indexed internal decomposition of a semiring gives an additive map to its Laurent
 polynomial ring, recording the degree of each homogeneous component as an exponent.
-For a graded ring this is its multiplicative coaction; for a compatibly graded module on the
+For a graded ring this is its multiplicative coaction, bundled as the ring homomorphism
+`TauCeti.decomposeLaurentRingHom`; for a compatibly graded module on the
 same underlying semiring it intertwines multiplication with the scalar coaction. This is useful
 for studying gradings on free modules of rank one.
 -/
@@ -116,6 +117,24 @@ theorem decomposeLaurent_decompose_one_mul (i : ℤ) :
       LaurentPolynomial.C (decompose ℳ (1 : A) i : A) * LaurentPolynomial.T i := by
   rw [← decomposeLaurent_mul ℳ 𝒜, mul_one]
   exact decomposeLaurent_of_mem ℳ (decompose ℳ (1 : A) i).property
+
+section GradedRing
+
+variable {A σ : Type*} [Semiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+    (𝒜 : ℤ → σ) [GradedRing 𝒜]
+
+/-- For a graded ring, recording the homogeneous components as Laurent coefficients is a ring
+homomorphism `a ↦ ∑ₙ aₙ Tⁿ`, the coaction of the grading. -/
+def decomposeLaurentRingHom : A →+* A[T;T⁻¹] where
+  __ := decomposeLaurent 𝒜
+  map_one' := decomposeLaurent_one 𝒜
+  map_mul' a x := decomposeLaurent_mul 𝒜 𝒜 a x
+
+@[simp]
+theorem coe_decomposeLaurentRingHom : ⇑(decomposeLaurentRingHom 𝒜) = decomposeLaurent 𝒜 :=
+  (rfl)
+
+end GradedRing
 
 section CommSemiring
 

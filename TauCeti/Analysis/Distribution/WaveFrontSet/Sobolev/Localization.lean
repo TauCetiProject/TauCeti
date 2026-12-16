@@ -230,7 +230,8 @@ private theorem memLp_one_add_norm_sq_rpow_smul_of_hasSum_of_countable {ι : Typ
     · gcongr
       exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans hKle
   have hgL (i : ι) : MemLp (g i) 2 (volume.restrict Γ') :=
-    (hgle i).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hM.lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+      (hgle i).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hM.lt_top)
   -- The series of weighted translates converges absolutely in `L²(Γ')`, to `⟨η⟩ ^ s G η`.
   set f : ι → Lp ℂ 2 (volume.restrict Γ') := fun i ↦ (hgL i).toLp (g i)
   have hsum : ∑' i, ‖f i‖ₑ ≠ ⊤ := by
@@ -307,10 +308,11 @@ theorem IsMicrolocallySobolevAt.exists_nhds_cone {s : ℝ} {T : 𝓓'(Ω, ℂ)} 
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hL⟩ := isMicrolocallySobolevAt_iff.1 h
   obtain ⟨Γ', hΓ'o, hξ', hcone', c, hc, hΓ'⟩ := hΓ.exists_cone_closedBall_subset hcone hξ
   -- Near `x` every cutoff is a smooth multiple of `φ`.
-  obtain ⟨U, hU, hUφ⟩ := exists_mem_nhds_forall_exists_contDiff_eq_mul hφx
-  refine ⟨U, hU, Γ', hΓ'o, hξ', hcone', fun ψ hψ ↦ ?_⟩
-  obtain ⟨g, hg, hψg⟩ := hUφ ψ hψ
-  exact memLp_one_add_norm_sq_rpow_smul_localFourier_of_eq_mul hg.contDiffOn hψg
+  refine ⟨Function.support φ, φ.continuous.isOpen_support.mem_nhds hφx, Γ', hΓ'o, hξ', hcone',
+    fun ψ hψ ↦ ?_⟩
+  obtain ⟨g, hψg⟩ :=
+    exists_eq_mul_of_tsupport_subset_support (fun _ _ ↦ φ.contDiff.contDiffAt) hψ
+  exact memLp_one_add_norm_sq_rpow_smul_localFourier_of_eq_mul g.contDiff.contDiffOn hψg
     hΓ.measurableSet hΓ'o.measurableSet hc hΓ' hL
 
 /-- The sum of two distributions microlocally `H^s` at `(x, ξ)` is microlocally `H^s` there. -/
@@ -321,13 +323,12 @@ theorem IsMicrolocallySobolevAt.add {s : ℝ} {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
   obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hLS⟩ := hS.exists_nhds_cone
   obtain ⟨V, hV, Γ', hΓ', hξ', hcone', hLT⟩ := hT.exists_nhds_cone
   -- A cutoff supported in `U ∩ V` serves for both distributions, on the cone `Γ ∩ Γ'`.
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (inter_mem hU hV) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (inter_mem hU hV) hx (1 : ℂ)
   refine isMicrolocallySobolevAt_iff.2 ⟨ψ, by simp [hψx], Γ ∩ Γ', hΓ.inter hΓ', ⟨hξ, hξ'⟩,
     fun t ht η hη ↦ ⟨hcone t ht η hη.1, hcone' t ht η hη.2⟩, ?_⟩
-  have h₁ := (hLS ψ (hψ.trans (inter_subset_left.trans inter_subset_left))).mono_measure
+  have h₁ := (hLS ψ (hψ.trans inter_subset_left)).mono_measure
     (Measure.restrict_mono_set volume (inter_subset_left (t := Γ')))
-  have h₂ := (hLT ψ (hψ.trans (inter_subset_left.trans inter_subset_right))).mono_measure
+  have h₂ := (hLT ψ (hψ.trans inter_subset_right)).mono_measure
     (Measure.restrict_mono_set volume (inter_subset_right (s := Γ)))
   convert h₁.add h₂ using 1
   ext η
@@ -390,7 +391,7 @@ theorem IsMicrolocallySobolevAt.smulLeftCLM {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ
   refine isMicrolocallySobolevAt_iff.2 ⟨φ, hφx, Γ', hΓ'o, hξ', hcone', ?_⟩
   simp only [localFourier_smulLeftCLM]
   exact memLp_one_add_norm_sq_rpow_smul_localFourier_of_eq_mul
-    (ofRealCLM.contDiff.comp hg).contDiffOn (fun y ↦ by simp [mul_comm]) hΓ.measurableSet
+    (ofRealCLM.contDiff.comp hg).contDiffOn (fun y ↦ by simp [hg, mul_comm]) hΓ.measurableSet
     hΓ'o.measurableSet hc hΓ' hL
 
 /-- Where `g` does not vanish, a smooth multiple `g T` is microlocally `H^s` exactly where `T`
@@ -402,7 +403,7 @@ theorem isMicrolocallySobolevAt_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {
   -- A cutoff `φ` for `g T` gives the cutoff `g φ` for `T`, which does not vanish at `x`.
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hL⟩ := isMicrolocallySobolevAt_iff.1 h
   refine isMicrolocallySobolevAt_iff.2
-    ⟨TestFunction.smulLeftCLM hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
+    ⟨TestFunction.smulLeftCLM _ _ _ g φ, by simp [hg, hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
   simpa using hL
 
 /-- **Smooth multiplication.** The `H^s` wave front set of a smooth multiple `g T` lies in the
@@ -453,11 +454,10 @@ theorem isMicrolocallySobolevAt_restrictCLM_iff (h : Ω' ≤ Ω) {s : ℝ} {T : 
   · -- Every cutoff supported near `x` works for `T`; take one supported in `Ω'`.
     intro hT
     obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hL⟩ := hT.exists_nhds_cone
-    obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤)
-      (inter_mem hU (Ω'.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+    obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤) hU hx (1 : ℂ)
     refine isMicrolocallySobolevAt_iff.2 ⟨φ, by simp [hφx], Γ, hΓ, hξ, hcone, ?_⟩
     simp only [localFourier_restrictCLM]
-    exact hL _ (by simpa [h] using hφ.trans inter_subset_left)
+    exact hL _ (by simpa [h] using hφ)
 
 /-- **Restriction** to an open subset `Ω' ≤ Ω` cuts the `H^s` wave front set down to the points
 of `Ω'`. -/

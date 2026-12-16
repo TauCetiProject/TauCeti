@@ -57,10 +57,8 @@ theorem hasEigenvalue_inv_iff (g : GeneralLinearGroup K V) (μ : Kˣ) :
 theorem hasEigenvalue_congrLinearEquiv_iff (e : V ≃ₗ[K] W) (g : GeneralLinearGroup K V)
     (μ : K) :
     Module.End.HasEigenvalue (congrLinearEquiv e g : End K W) μ ↔
-      Module.End.HasEigenvalue (g : End K V) μ := by
-  rw [Module.End.hasEigenvalue_iff, Module.End.hasEigenvalue_iff,
-    TauCeti.eigenspace_eq_comap_of_intertwine (e := e) (g := (congrLinearEquiv e g : End K W))
-      (fun x ↦ by simp) μ, ne_eq, ne_eq, Submodule.comap_equiv_eq_map_symm,
-    Submodule.map_eq_bot_iff]
+      Module.End.HasEigenvalue (g : End K V) μ :=
+  (TauCeti.hasEigenvalue_iff_of_intertwine (e := e) (g := (congrLinearEquiv e g : End K W))
+    (fun x ↦ by simp) μ).symm
 
 end LinearMap.GeneralLinearGroup

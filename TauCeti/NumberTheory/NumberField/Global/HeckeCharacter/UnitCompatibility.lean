@@ -69,7 +69,7 @@ private theorem coe_infiniteComponent_real (χ : HeckeCharacter K) (n : Algebrai
   -- Split off the sign twist: the remaining character is the monomial of exponent `n`.
   have hsplit := realUnitsCharacter_add (n w.val.embedding : ℂ) 0 (n w.val.embedding : ZMod 2) (e w)
   rw [add_zero] at hsplit
-  rw [hsplit, ContinuousMonoidHom.mul_apply, Units.val_mul, coe_realUnitsCharacter_intCast,
+  rw [hsplit, mul_apply, Units.val_mul, coe_realUnitsCharacter_intCast,
     coe_realUnitsCharacter_apply, Complex.cpow_zero, one_mul]
   simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
   rw [InfinitePlace.embedding_of_isReal_apply]

@@ -284,9 +284,10 @@ private theorem realizesWeyl_torusPoints (k : Type v) [CommRing k]
     D.RealizesWeyl k (D.torusPoints k r : Matrix.GeneralLinearGroup (Fin D.dim) k) 1 := by
   intro s
   simp only [map_one, MulAut.one_apply, coe_torusPoints, kostantTorusMatrix_apply]
-  have hc : Commute (diagGL fun i => torusCharacter r (D.coordinateWeight i))
-      (diagGL fun i => torusCharacter s (D.weight i)) :=
-    (Commute.all _ _).map diagGL
+  have hc : Commute (Matrix.GeneralLinearGroup.diagonal fun i =>
+      torusCharacter r (D.coordinateWeight i))
+      (Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter s (D.weight i)) :=
+    (Commute.all _ _).map Matrix.GeneralLinearGroup.diagonal
   exact hc.mul_inv_cancel
 
 private theorem realizesWeyl_unique {k : Type v} [Field k] [Infinite k]
@@ -299,7 +300,7 @@ private theorem realizesWeyl_unique {k : Type v} [Field k] [Infinite k]
     intro s
     have hs := (h s).symm.trans (h' s)
     simp only [kostantTorusMatrix_apply] at hs
-    have heq := congrFun (diagGL_injective hs) j
+    have heq := congrFun (Matrix.GeneralLinearGroup.diagonal_injective hs) j
     simpa only [weightChar_apply, t.torusCharacter_geckWeylTorusAction ht] using heq
   let f := (w⁻¹ : (t.simplyConnectedRootDatum ht).weylGroup).val.weightEquiv.toLinearMap
   let f' := (w'⁻¹ : (t.simplyConnectedRootDatum ht).weylGroup).val.weightEquiv.toLinearMap
@@ -376,10 +377,10 @@ theorem weylProjection_eq_iff (k : Type v) [Field k] (g : D.weylSubgroup k)
       ∀ s : Fin t.rank → (AlgebraicClosure k)ˣ,
         Matrix.GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k))
             ((g : D.points k) : Matrix.GeneralLinearGroup (Fin D.dim) k) *
-          diagGL (fun j => torusCharacter s (D.weight j)) *
+          Matrix.GeneralLinearGroup.diagonal (fun j => torusCharacter s (D.weight j)) *
           (Matrix.GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k))
             ((g : D.points k) : Matrix.GeneralLinearGroup (Fin D.dim) k))⁻¹ =
-        diagGL (fun j => torusCharacter
+        Matrix.GeneralLinearGroup.diagonal (fun j => torusCharacter
           (t.geckWeylTorusAction ht (AlgebraicClosure k) w s) (D.weight j)) := by
   constructor
   · intro h
@@ -396,9 +397,9 @@ original field. The actual torus, rather than its full-weight image, generates `
 theorem weylProjection_conj_weightTorus (k : Type v) [Field k]
     (g : D.weylSubgroup k) (s : Fin t.rank → kˣ) :
     ((g : D.points k) : Matrix.GeneralLinearGroup (Fin D.dim) k) *
-        diagGL (fun j => torusCharacter s (D.weight j)) *
+        Matrix.GeneralLinearGroup.diagonal (fun j => torusCharacter s (D.weight j)) *
         ((g : D.points k) : Matrix.GeneralLinearGroup (Fin D.dim) k)⁻¹ =
-      diagGL (fun j => torusCharacter
+      Matrix.GeneralLinearGroup.diagonal (fun j => torusCharacter
         (t.geckWeylTorusAction ht k (D.weylProjection k g) s) (D.weight j)) := by
   apply Matrix.GeneralLinearGroup.map_injective (algebraMap k (AlgebraicClosure k)).injective
   simpa only [map_mul, map_inv, map_diagGL, map_torusCharacter,
@@ -494,7 +495,7 @@ theorem weylProjection_eq_one_iff (k : Type v) [Field k] [Infinite k]
     D.weylProjection k g = 1 ↔
       ∀ s : Fin t.rank → kˣ,
         Commute ((g : D.points k) : Matrix.GeneralLinearGroup (Fin D.dim) k)
-          (diagGL (fun j => torusCharacter s (D.weight j))) := by
+          (Matrix.GeneralLinearGroup.diagonal (fun j => torusCharacter s (D.weight j))) := by
   constructor
   · intro hg s
     have h := D.weylProjection_conj_weightTorus k g s

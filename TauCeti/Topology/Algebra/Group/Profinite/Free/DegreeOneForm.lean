@@ -285,11 +285,11 @@ theorem heisenbergFunctional_mul_left (χ' : freeProP p X →ₜ* Multiplicative
       (continuous_heisenbergFunctional_gradedMk _ _))
     (fun u ↦ by
       simp only [LinearMap.add_apply, heisenbergFunctional_gradedPow_gradedMkZero,
-        ContinuousMonoidHom.mul_apply, toAdd_mul]
+        mul_apply, toAdd_mul]
       rw [add_mul, nsmul_add])
     fun u v ↦ by
       simp only [LinearMap.add_apply, heisenbergFunctional_gradedBracket_gradedMkZero,
-        ContinuousMonoidHom.mul_apply, toAdd_mul]
+        mul_apply, toAdd_mul]
       ring
 
 /-- The Heisenberg functional is additive in its second character. -/
@@ -301,11 +301,11 @@ theorem heisenbergFunctional_mul_right (ψ' : freeProP p X →ₜ* Multiplicativ
       (continuous_heisenbergFunctional_gradedMk _ _))
     (fun u ↦ by
       simp only [LinearMap.add_apply, heisenbergFunctional_gradedPow_gradedMkZero,
-        ContinuousMonoidHom.mul_apply, toAdd_mul]
+        mul_apply, toAdd_mul]
       rw [mul_add, nsmul_add])
     fun u v ↦ by
       simp only [LinearMap.add_apply, heisenbergFunctional_gradedBracket_gradedMkZero,
-        ContinuousMonoidHom.mul_apply, toAdd_mul]
+        mul_apply, toAdd_mul]
       ring
 
 /-- The Heisenberg functional of the trivial character and any character vanishes. -/

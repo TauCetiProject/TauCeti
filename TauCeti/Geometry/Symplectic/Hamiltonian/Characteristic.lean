@@ -91,7 +91,7 @@ theorem orthogonal_ker_mfderiv_eq_span_singleton :
   ext v
   simp only [SymplecticForm.mem_orthogonal_span_iff, mem_singleton_iff, forall_eq,
     symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, LinearMap.mem_ker,
-    ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The two zeros are those of `ℝ` and of its tangent space at `f x`, which is `ℝ`.
   rfl
 

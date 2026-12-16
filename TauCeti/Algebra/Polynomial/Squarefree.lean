@@ -18,6 +18,8 @@ import TauCeti.Algebra.Squarefree
 A squarefree polynomial has nonzero derivative at every root in its coefficient ring.
 This supplies the pointwise simple-root premise of `TauCeti.Sturm.IsAlternating.sum_sign`,
 which requires `p.derivative.eval r ≠ 0` at each root `r` in the interval.
+A squarefree polynomial of positive degree is also not of the form `C c * h ^ ℓ` with `ℓ > 1`,
+the nondegeneracy hypothesis of Stepanov's bound for `y ^ d = f(x)`.
 
 The file also records that `-(X ^ 2 + 1)` is squarefree over a field of characteristic other than
 two, the polynomial of the conic `x ^ 2 + y ^ 2 + 1 = 0` in the form `y ^ 2 = f(x)`.
@@ -39,6 +41,17 @@ theorem eval_derivative_ne_zero {R : Type*} [CommRing R] [Nontrivial R]
     simpa using h
   obtain ⟨s, hs⟩ := dvd_iff_isRoot.mpr hq
   exact not_isUnit_X_sub_C x (hp (X - C x) ⟨s, by rw [hs, mul_assoc]⟩)
+
+/-- A squarefree polynomial of positive degree is not a constant multiple `C c * h ^ ℓ` of a proper
+power, `ℓ > 1`: such an `h` would divide it twice, so it would be a unit. -/
+theorem ne_C_mul_pow {R : Type*} [CommSemiring R] [NoZeroDivisors R] {f : R[X]}
+    (hf : Squarefree f) (hdeg : 0 < f.natDegree) (c : R) (h : R[X]) {ℓ : ℕ} (hℓ : 1 < ℓ) :
+    f ≠ C c * h ^ ℓ := by
+  rintro rfl
+  have hh : IsUnit h := hf h (dvd_mul_of_dvd_right ((sq h).symm ▸ pow_dvd_pow h hℓ) _)
+  have := (natDegree_C_mul_le c (h ^ ℓ)).trans
+    (natDegree_pow_le.trans (by rw [natDegree_eq_zero_of_isUnit hh, mul_zero]))
+  omega
 
 end Squarefree
 

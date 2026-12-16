@@ -399,7 +399,7 @@ theorem exists_diffeomorph_opens_of_isInvertible_mixedHessian
   · apply Subtype.ext
     funext z
     simp only [SmoothForm.coe_mpullback]
-    rw [mpullback_toDiffeomorphSourceTarget_apply Ψ (by simp), mpullback_subtype_val_apply]
+    rw [mpullback_toDiffeomorphSourceTarget_apply Ψ, mpullback_subtype_val_apply]
     exact hΨω z z.property
   · have hβd : MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) (S ∘ β) z :=
       ((hS.contMDiffAt (hW.mem_nhds (hβ z z.property).1)).mdifferentiableAt (by simp)).comp _
@@ -413,7 +413,7 @@ theorem exists_diffeomorph_opens_of_isInvertible_mixedHessian
         rw [Function.comp_apply, Function.comp_apply, hβeq z.property,
           Ψ.toDiffeomorphSourceTarget_apply_coe]
     simp only [SmoothForm.coe_mpullback]
-    rw [mpullback_toDiffeomorphSourceTarget_apply Ψ (by simp), mpullback_subtype_val_apply, ← hfun,
+    rw [mpullback_toDiffeomorphSourceTarget_apply Ψ, mpullback_subtype_val_apply, ← hfun,
       ← mpullback_mextDeriv_ofFunction_apply (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
         hβd,
       mpullback_subtype_val_apply]

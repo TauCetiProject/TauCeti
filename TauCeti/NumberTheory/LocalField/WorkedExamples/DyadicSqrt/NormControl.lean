@@ -45,7 +45,7 @@ theorem exists_eq_sq_sub_five_mul_sq_iff_even_normalizedValuation (b : DyadicSqr
   have hcard : Fintype.card 𝓀[DyadicSqrtTwo] = 2 := by
     rw [← Nat.card_eq_fintype_card, natCard_residueField]
   have htwo : (2 : 𝓀[DyadicSqrtTwo]) = 0 := by
-    simpa only [hcard, Nat.cast_ofNat] using FiniteField.cast_card_eq_zero 𝓀[DyadicSqrtTwo]
+    simpa only [hcard, Nat.cast_ofNat] using Nat.cast_card_eq_zero 𝓀[DyadicSqrtTwo]
   have hc (t : 𝓀[DyadicSqrtTwo]) :
       t ^ 2 + t ≠ residue 𝒪[DyadicSqrtTwo] 1 := by
     have ht : t ^ 2 = t := by simpa only [hcard] using FiniteField.pow_card t

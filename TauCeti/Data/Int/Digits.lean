@@ -33,6 +33,11 @@ estimates behind non-divisibility statements for exponents of characters of fini
 
 * `Int.eq_zero_of_sum_mul_pow_eq_zero`: if `∑ k, c k * b ^ k = 0` and every `|c k| < b`, then
   `c = 0`.
+* `Int.eq_of_sum_range_mul_pow_eq`: if `∑ k < n, c k * b ^ k = ∑ k < n, d k * b ^ k` and every
+  `|c k - d k| < b`, then `c k = d k` for every `k < n`.
+* `Int.sum_mul_eq_mul_of_sum_mul_sum_range_mul_pow_eq`: a product of an integer matrix and a
+  vector is a given multiple of a vector if this holds after packing the rows of the matrix and
+  the vector as signed digits, when the entries are small compared with `b`.
 * `Int.abs_sum_mul_pow_le`: if every `|c k| < b`, then `|∑ k, c k * b ^ k| ≤ b ^ n - 1`.
 * `Int.pow_mul_sum_range_add_mul_pow_modEq`: for a sequence `g` of period `D`, rotating its first
   `D` digits by `j` places multiplies `∑ k < D, g k * b ^ k` by `b ^ (-j)` modulo `b ^ D - 1`.
@@ -66,6 +71,52 @@ theorem eq_zero_of_sum_mul_pow_eq_zero {n : ℕ} {b : ℤ} {c : Fin n → ℤ} (
     have hs : c ∘ Fin.succ = 0 := ih (fun k => hc k.succ) hsum
     ext k
     exact Fin.cases h0 (fun k => congrFun hs k) k
+
+/-- Two integers written with `n` signed base-`b` digits agree only if the digits agree, as soon
+as the differences of the digits satisfy `|c k - d k| < b`. The digits are indexed by the natural
+numbers `k < n`. -/
+theorem eq_of_sum_range_mul_pow_eq {n : ℕ} {b : ℤ} {c d : ℕ → ℤ}
+    (hcd : ∀ k < n, |c k - d k| < b)
+    (h : ∑ k ∈ range n, c k * b ^ k = ∑ k ∈ range n, d k * b ^ k) {k : ℕ} (hk : k < n) :
+    c k = d k := by
+  have hz := eq_zero_of_sum_mul_pow_eq_zero (c := fun k : Fin n ↦ c k - d k)
+    (fun k ↦ hcd k k.isLt) (by
+      rw [Fin.sum_univ_eq_sum_range (fun k ↦ (c k - d k) * b ^ k) n]
+      simp only [sub_mul, sum_sub_distrib, h, sub_self])
+  exact sub_eq_zero.mp (congrFun hz ⟨k, hk⟩)
+
+/-- **Comparing a product of a matrix and a vector with a multiple of a vector on packed rows.**
+Pack each row `m j` of an integer matrix and a vector `y` into the integers with the signed
+base-`b` digits `m j i` and `y i`, for `i < n`. If the entries of `m`, of the vectors `x` and `y`
+and the scalar `s` have absolute value at most `B`, and `(#t + 1) * B ^ 2 < b`, then the
+combination `∑ j ∈ t, x j * m j i` of the rows is `s * y i` in every coordinate `i < n` as soon as
+the same combination of the packed rows is `s` times the packed `y`: one equation between
+integers replaces `n` equations. -/
+theorem sum_mul_eq_mul_of_sum_mul_sum_range_mul_pow_eq {ι : Type*} {t : Finset ι} {n : ℕ}
+    {b B : ℤ} {m : ι → ℕ → ℤ} {x : ι → ℤ} {y : ℕ → ℤ} {s : ℤ}
+    (hm : ∀ j ∈ t, ∀ i < n, |m j i| ≤ B) (hx : ∀ j ∈ t, |x j| ≤ B) (hy : ∀ i < n, |y i| ≤ B)
+    (hs : |s| ≤ B) (hb : (#t + 1) * B ^ 2 < b)
+    (h : ∑ j ∈ t, x j * ∑ i ∈ range n, m j i * b ^ i = s * ∑ i ∈ range n, y i * b ^ i)
+    {i : ℕ} (hi : i < n) : ∑ j ∈ t, x j * m j i = s * y i := by
+  refine eq_of_sum_range_mul_pow_eq (b := b) (c := fun i ↦ ∑ j ∈ t, x j * m j i)
+    (d := fun i ↦ s * y i) (fun i hi ↦ ?_) ?_ hi
+  · -- The digits of the two sides differ by at most `#t * B ^ 2 + B ^ 2`.
+    have hB : 0 ≤ B := (abs_nonneg s).trans hs
+    have h1 : |∑ j ∈ t, x j * m j i| ≤ #t * B ^ 2 :=
+      calc |∑ j ∈ t, x j * m j i| ≤ ∑ j ∈ t, |x j * m j i| := abs_sum_le_sum_abs _ _
+        _ ≤ ∑ _j ∈ t, B ^ 2 := sum_le_sum fun j hj ↦ by
+          rw [abs_mul, sq]
+          exact mul_le_mul (hx j hj) (hm j hj i hi) (abs_nonneg _) hB
+        _ = #t * B ^ 2 := by rw [sum_const, nsmul_eq_mul]
+    have h2 : |s * y i| ≤ B ^ 2 := by
+      rw [abs_mul, sq]
+      exact mul_le_mul hs (hy i hi) (abs_nonneg _) hB
+    linarith [abs_sub (∑ j ∈ t, x j * m j i) (s * y i)]
+  · -- Exchanging the two sums turns the packed equation into the equation of the digit sums.
+    simp only [mul_sum] at h
+    simp only [sum_mul]
+    rw [sum_comm]
+    simpa only [mul_assoc] using h
 
 /-- A combination `∑ k, c k * b ^ k` of `n` signed base-`b` digits, all with `|c k| < b`, has
 absolute value at most `b ^ n - 1`. -/

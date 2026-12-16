@@ -91,7 +91,9 @@ private theorem secondMean_piLp_le_of_meanENorm_le [CompleteSpace X₀] [Complet
       (hd : ∀ i, 0 ≤ d i) (h : ∀ i, eLpNorm (f i) q multHaar ≤ ENNReal.ofReal (d i)) :
       eLpNorm (fun t => WithLp.toLp q (fun i => f i t)) q multHaar ≤
         ENNReal.ofReal ‖WithLp.toLp q d‖ := by
-    have hm i : MemLp (f i) q multHaar := (h i).trans_lt ENNReal.ofReal_lt_top
+    have hm i : MemLp (f i) q multHaar :=
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+        ((h i).trans_lt ENNReal.ofReal_lt_top)
     have hz : MemLp (fun t => WithLp.toLp q (fun i => f i t)) q multHaar :=
       MemLp.of_eval_piLp (fun i => hm i)
     rw [← Lp.eNorm_toLp hz, ← ofReal_norm,
@@ -113,8 +115,9 @@ private theorem secondMean_piLp_le_of_meanENorm_le [CompleteSpace X₀] [Complet
       ((C.piLp ι p₀ p₁).interFst.continuous.comp_aestronglyMeasurable
         hrep.aestronglyMeasurable).norm
     simp only [id_eq] at hm
-    refine (eLpNorm_congr_norm_ae hm (memLp_iff.mpr
-      (hz.trans_lt ENNReal.ofReal_lt_top)).aestronglyMeasurable ?_).trans_le hz
+    refine (eLpNorm_congr_norm_ae hm
+      ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').mpr
+        (hz.trans_lt ENNReal.ofReal_lt_top)).aestronglyMeasurable ?_).trans_le hz
     exact .of_forall fun t => by
       simp only [Pi.mul_apply, interFst_apply, coe_interPi]
       calc _ = ‖t ^ (-θ) • WithLp.toLp p₀ (fun i => ‖C.interFst (u i t)‖)‖ := by
@@ -128,8 +131,9 @@ private theorem secondMean_piLp_le_of_meanENorm_le [CompleteSpace X₀] [Complet
       ((C.piLp ι p₀ p₁).interSnd.continuous.comp_aestronglyMeasurable
         hrep.aestronglyMeasurable).norm
     simp only [id_eq] at hm
-    refine (eLpNorm_congr_norm_ae hm (memLp_iff.mpr
-      (hz.trans_lt ENNReal.ofReal_lt_top)).aestronglyMeasurable ?_).trans_le hz
+    refine (eLpNorm_congr_norm_ae hm
+      ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').mpr
+        (hz.trans_lt ENNReal.ofReal_lt_top)).aestronglyMeasurable ?_).trans_le hz
     exact .of_forall fun t => by
       simp only [Pi.mul_apply, interSnd_apply, coe_interPi]
       calc _ = ‖t ^ (1 - θ) • WithLp.toLp p₁ (fun i => ‖C.interSnd (u i t)‖)‖ := by

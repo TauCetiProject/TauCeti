@@ -66,18 +66,6 @@ end ProjectionKZero
 
 namespace UnitizationKZero
 
-/-- A projection `e` over `A⁺` with scalar part the projection `p` over `K` gives the class
-`[e] − [p]` of `K₀(A)`. -/
-theorem of_mk_sub_inl_of_mk_mem {e : Matrix m m (_root_.Unitization K A)}
-    (he : IsStarProjection e) {p : Matrix m m K} (hp : IsStarProjection p)
-    (hep : e.map (fun x ↦ x.fst) = p) :
-    GrothendieckAddGroup.of (ProjectionMonoid.mk e he) -
-      inl K A (GrothendieckAddGroup.of (ProjectionMonoid.mk p hp)) ∈ UnitizationKZero K A := by
-  subst hep
-  rw [mem_iff, map_sub, augmentation_inl, augmentation_def, ProjectionKZero.map_of_mk, sub_eq_zero]
-  congr 2
-  exact Matrix.ext fun i j ↦ by simp
-
 /-- The **trace pairing of the nonunital `K₀`-group** `K₀(A) →+ M` of a tracial additive map
 `f : A →+ M`: the trace pairing of `f⁺ (r, a) = f a` on `K₀(A⁺)`, restricted to
 `K₀(A) = ker (K₀(A⁺) → K₀(K))`. Any other value on the scalars gives the same pairing

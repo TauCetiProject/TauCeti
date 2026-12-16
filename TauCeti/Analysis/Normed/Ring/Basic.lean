@@ -23,7 +23,8 @@ is `1`), including its form
 an estimate for `‖w - 1‖` with `‖w‖ ≤ 1` when the norm is multiplicative
 (`TauCeti.norm_sub_one_le_norm_sub_one_mul_add`), convergence to `0` of finite partial products
 when factors tend to `0` cofinitely (`TauCeti.tendsto_finsetProd_cofinite_zero`), and norm bounds
-for powers of units — including the shell lemma `Units.exists_lt_norm_zpow_lt` showing that the
+for powers of units — such as `‖uⁿ‖ ≤ rⁿ` for `n ≠ 0` when `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹`
+(`Units.norm_zpow_le`), and the shell lemma `Units.exists_lt_norm_zpow_lt` showing that the
 norms of integer powers of a unit `u` with `‖u‖ < 1` in a nontrivial normed ring visit every open
 interval `(a, b)` with `0 ≤ a` and `a * ‖u⁻¹‖ < b`.
 
@@ -236,6 +237,19 @@ theorem _root_.Units.norm_le_norm_inv_pow_mul_norm_pow_mul {R : Type*} [Seminorm
       _ ≤ ‖((u⁻¹ : Rˣ) : R)‖ ^ (n + 1) * ‖(u : R) ^ (n + 1) * x‖ :=
           mul_le_mul_of_nonneg_right (norm_pow_le' _ n.succ_pos) (norm_nonneg _)
 
+/-- A unit `u` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹` satisfies `‖uⁿ‖ ≤ rⁿ` for every nonzero integer
+`n`, by submultiplicativity of the norm applied to `u` or to `u⁻¹`. The case `n = 0` is excluded
+because `‖1‖` may exceed `1`. -/
+theorem _root_.Units.norm_zpow_le {R : Type*} [SeminormedRing R] {u : Rˣ} {r : ℝ}
+    (hu : ‖(u : R)‖ ≤ r) (hu' : ‖((u⁻¹ : Rˣ) : R)‖ ≤ r⁻¹) {n : ℤ} (hn : n ≠ 0) :
+    ‖((u ^ n : Rˣ) : R)‖ ≤ r ^ n := by
+  rcases n with k | k
+  · have hk : 0 < k := by rw [Int.ofNat_eq_natCast] at hn; omega
+    simp only [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val]
+    exact (norm_pow_le' _ hk).trans (pow_le_pow_left₀ (norm_nonneg _) hu k)
+  · simp only [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val]
+    exact (norm_pow_le' _ k.succ_pos).trans (pow_le_pow_left₀ (norm_nonneg _) hu' _)
+
 /-- In a nontrivial normed ring, `1 ≤ ‖u‖ⁿ * ‖u⁻ⁿ‖` for every unit `u` and every `n : ℕ`. -/
 theorem _root_.Units.one_le_norm_pow_mul_norm_zpow_neg {R : Type*} [NormedRing R] [Nontrivial R]
     (u : Rˣ) (n : ℕ) :
@@ -396,6 +410,15 @@ theorem norm_prod_le_prod_norm {ι R : Type*} [SeminormedCommRing R] [NormOneCla
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp
   · exact norm_prod_le_prod_norm_of_nonempty hs f
+
+/-- Multiplying each factor on the right by a unit-ball element does not increase the
+product of the factorwise norm bounds `B i`. -/
+theorem _root_.Finset.norm_prod_mul_le_prod_of_norm_le_one {ι R : Type*} [SeminormedCommRing R]
+    [NormOneClass R] (s : Finset ι) {a u : ι → R} {B : ι → ℝ}
+    (ha : ∀ i ∈ s, ‖a i‖ ≤ B i) (hu : ∀ i ∈ s, ‖u i‖ ≤ 1) :
+    ‖∏ i ∈ s, a i * u i‖ ≤ ∏ i ∈ s, B i :=
+  (norm_prod_le_prod_norm s _).trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i hi ↦
+    (norm_mul_le_of_norm_le_one_right (hu i hi) (a i)).trans (ha i hi))
 
 /-- **A finite product of unit-ball elements lies in the unit ball**, over a seminormed
 commutative ring with `‖1‖ = 1`. -/

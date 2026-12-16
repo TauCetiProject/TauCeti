@@ -21,7 +21,7 @@ of `EuclideanSpace ℝ (Fin n)`) is a discrete submodule, and a full lattice. Tr
 elements form a free, properly discontinuous action of `ℤⁿ` on `ℝⁿ` by isometries, so the orbit
 space `AddAction.orbitRel.Quotient (lattice n) ℝⁿ` is a compact connected smooth manifold modelled
 on `ℝⁿ`, for which the orbit projection `π : ℝⁿ → ℝⁿ / ℤⁿ` is a local diffeomorphism and a covering
-map (`TauCeti.instIsManifoldAddQuotient`, `Submodule.instCompactSpaceOrbitRelQuotient`).
+map (`AddAction.instIsManifoldQuotient`, `Submodule.instCompactSpaceOrbitRelQuotient`).
 
 The charts of the orbit space are local inverses of `π`, so `π` read in charts is locally a
 translation and its differential is the identity of `ℝⁿ` at every point

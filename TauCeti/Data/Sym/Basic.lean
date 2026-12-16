@@ -15,8 +15,10 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.NatAntidiagonal
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.FinRange
+import Mathlib.Data.Multiset.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Basic lemmas for symmetric powers
@@ -45,6 +47,8 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   of the ordered tuple taking that value.
 * `Sym.sum_single_eq_sum_single_iff`: two ordered tuples have the same letter counts
   `∑ₜ single (f t) 1` exactly when they have the same underlying unordered tuple.
+* `Sym.monotoneEquiv`: over a linear order, `ofFn` restricts to an equivalence between the weakly
+  increasing words `Fin n → α` and `Sym α n`, inverted by sorting.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
   `Sym.range_cons` identifies it with the range of adjoining that point.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
@@ -101,9 +105,8 @@ theorem nodup_coe_ofFn_iff {f : Fin n → α} :
 presenting `Sym α n` as a quotient of `Fin n → α`. -/
 theorem ofFn_surjective : Function.Surjective (ofFn : (Fin n → α) → Sym α n) := by
   rintro ⟨s, hs⟩
-  obtain ⟨l, rfl⟩ : ∃ l : List α, (l : Multiset α) = s := ⟨s.toList, s.coe_toList⟩
-  obtain rfl : l.length = n := by simpa using hs
-  exact ⟨l.get, Subtype.ext (by simp)⟩
+  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := Fin n) s (hs.trans (Fintype.card_fin n).symm)
+  exact ⟨f, Sym.coe_injective (by rw [coe_ofFn, ← Fin.univ_val_map, hf, Sym.coe_mk])⟩
 
 /-- **The unordered pairs over `Fin 2`** are `{0, 0}`, `{0, 1}` and `{1, 1}`. -/
 theorem fin_two_two_cases (s : Sym (Fin 2) 2) :
@@ -170,13 +173,10 @@ theorem ofFn_comp_perm (σ : Equiv.Perm (Fin n)) (f : Fin n → α) : ofFn (f �
 of the other: the fibres of `ofFn` are the orbits of the permutation action. -/
 theorem ofFn_eq_ofFn_iff {f g : Fin n → α} :
     ofFn f = ofFn g ↔ ∃ σ : Equiv.Perm (Fin n), f ∘ σ = g := by
-  classical
   refine ⟨fun h => ?_, ?_⟩
-  · -- the two tuples take each value the same number of times, so their fibres are equinumerous
-    have hcard : ∀ c : α, Fintype.card {i // g i = c} = Fintype.card {i // f i = c} := fun c => by
-      rw [Fintype.card_subtype, Fintype.card_subtype, ← count_coe_ofFn g c, ← count_coe_ofFn f c, h]
-    exact ⟨Equiv.ofFiberEquiv fun c => Fintype.equivOfCardEq (hcard c),
-      funext fun i => Equiv.ofFiberEquiv_map _ i⟩
+  · -- the two tuples take the same multiset of values, so they differ by a permutation
+    refine Function.exists_perm_of_map_univ_eq ?_
+    rw [Fin.univ_val_map, Fin.univ_val_map, ← coe_ofFn, ← coe_ofFn, h]
   · rintro ⟨σ, rfl⟩
     exact (ofFn_comp_perm σ f).symm
 
@@ -254,6 +254,47 @@ theorem range_cons (a : α) :
   ext s
   exact ⟨fun ⟨t, ht⟩ => ht ▸ Sym.mem_cons_self a t,
     fun hs => (Sym.exists_cons_of_mem hs).imp fun _ => Eq.symm⟩
+
+section LinearOrder
+
+variable [LinearOrder α]
+
+/-- A weakly increasing word is determined by its multiset of letters. -/
+theorem ofFn_injOn_monotone : {f : Fin n → α | Monotone f}.InjOn ofFn := by
+  intro f hf g hg hfg
+  have hfg : (List.ofFn f : Multiset α) = List.ofFn g := by
+    rw [← coe_ofFn, ← coe_ofFn, hfg]
+  exact List.ofFn_injective (List.Perm.eq_of_sortedLE (List.sortedLE_ofFn_iff.mpr hf)
+    (List.sortedLE_ofFn_iff.mpr hg) (Multiset.coe_eq_coe.mp hfg))
+
+/-- Every multiset of `n` letters is that of a weakly increasing word, which lists it in sorted
+order. -/
+theorem exists_monotone_ofFn_eq (s : Sym α n) : ∃ f : Fin n → α, Monotone f ∧ ofFn f = s := by
+  set l := (s : Multiset α).sort
+  have hl : l.length = n := by rw [Multiset.length_sort]; exact s.property
+  have hof : List.ofFn (fun i : Fin n => l.get (Fin.cast hl.symm i)) = l := by
+    rw [← List.ofFn_congr hl, List.ofFn_get]
+  refine ⟨fun i => l.get (Fin.cast hl.symm i), ?_, Sym.ext ?_⟩
+  · rw [← List.sortedLE_ofFn_iff, hof]
+    exact (Multiset.pairwise_sort (s : Multiset α) _).sortedLE
+  · rw [coe_ofFn, hof, Multiset.sort_eq]
+
+/-- **Weakly increasing words are multisets**: reading a weakly increasing word `Fin n → α` as the
+multiset of its letters is an equivalence onto `Sym α n`. -/
+noncomputable def monotoneEquiv (α : Type*) [LinearOrder α] (n : ℕ) :
+    {f : Fin n → α // Monotone f} ≃ Sym α n :=
+  Equiv.ofBijective (fun f => ofFn f.val)
+    ⟨fun f g h => Subtype.ext (ofFn_injOn_monotone f.property g.property h), fun s =>
+      let ⟨f, hf, hfs⟩ := exists_monotone_ofFn_eq s
+      ⟨⟨f, hf⟩, hfs⟩⟩
+
+/-- `Sym.monotoneEquiv` reads a weakly increasing word as the multiset of its letters. -/
+@[simp]
+theorem monotoneEquiv_apply (f : {f : Fin n → α // Monotone f}) :
+    monotoneEquiv α n f = ofFn f.val :=
+  (rfl)
+
+end LinearOrder
 
 end Sym
 

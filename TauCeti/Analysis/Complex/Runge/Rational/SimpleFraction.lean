@@ -61,7 +61,7 @@ private noncomputable def rationalSubalgebra (K A : Set ℂ) : Subalgebra ℂ C(
       · exact hA₂ z h
     · have h1 : q₁.eval (z : ℂ) ≠ 0 := fun h ↦ (hA₁ z h).2 z.property
       have h2 : q₂.eval (z : ℂ) ≠ 0 := fun h ↦ (hA₂ z h).2 z.property
-      simp only [ContinuousMap.add_apply, hg₁ z, hg₂ z, eval_add, eval_mul]
+      simp only [add_apply, hg₁ z, hg₂ z, eval_add, eval_mul]
       rw [div_add_div _ _ h1 h2, mul_comm (q₁.eval (z : ℂ)) (p₂.eval (z : ℂ))]
   algebraMap_mem' c := ⟨C c, 1, one_ne_zero, fun _ h ↦ by simp at h, fun _ ↦ by simp⟩
 
@@ -117,7 +117,7 @@ theorem _root_.IsCompact.exists_rational_norm_inv_sub_lt {K A : Set ℂ} (hK : I
         evalAt z 1 := by
       rw [map_mul, map_one, heval_sub, heval_mk, hyval z]
       exact mul_inv_cancel₀ (sub_ne_zero.mpr fun h : b = (z : ℂ) ↦ hb.2 (h ▸ z.property))
-    rwa [hevalAt, hevalAt, OneMemClass.coe_one, ContinuousMap.one_apply] at hz
+    rwa [hevalAt, hevalAt, OneMemClass.coe_one, one_apply] at hz
   have hspec : a ∉ spectrum ℂ x := by
     intro haspec
     have hbd := Subalgebra.isBounded_connectedComponentIn_spectrum_compl S x haspec

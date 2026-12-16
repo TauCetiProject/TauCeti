@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Order.Monotone.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Independence.Integration
 
 /-!
@@ -18,6 +19,10 @@ nondecreasing grid is the sum `∑ i < n, ξ i * (W (τ (i+1)) - W (τ i))`, whe
 `ξ i` is measurable at the left endpoint `τ i`. This file proves that these sums are square
 integrable and that their second moments equal
 `∑ i < n, E[(ξ i)²] * (τ (i+1) - τ i)`.
+
+The one-interval identity is proved for an affine multiplier: for a height `ξ` known at `s`,
+`E[(ξ (a + σ (W t - W s)))²] = E[ξ²] (a² + σ² (t - s))`
+(`TauCeti.Probability.IsFilteredPreBrownianReal.integral_sq_mul_add_mul_sub`).
 
 The heights need only be square integrable, not bounded or mutually independent. Distinct
 weighted increments are orthogonal because the later Brownian increment is centered and
@@ -74,19 +79,37 @@ theorem integral_mul_sub_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P) (hst :
       (hW.hasLaw_sub_of_le hst).integral_eq.trans integral_id_gaussianReal
   simpa only [Pi.sub_apply, hmean, mul_zero] using h
 
+/-- **Second moment of an affine Brownian multiplier.** For a height `ξ` measurable at the left
+endpoint `s` and constants `a`, `σ`, the multiplier `a + σ (W t - W s)` is independent of `ξ` and
+has second moment `a² + σ² (t - s)`, so
+`E[(ξ (a + σ (W t - W s)))²] = E[ξ²] (a² + σ² (t - s))`. No integrability is required;
+nonintegrable squares have Bochner integral zero. -/
+theorem integral_sq_mul_add_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P) (hst : s ≤ t)
+    (hξ : StronglyMeasurable[ℱ s] ξ) (a σ : ℝ) :
+    ∫ ω, (ξ ω * (a + σ * (W t ω - W s ω))) ^ 2 ∂P =
+      (∫ ω, ξ ω ^ 2 ∂P) * (a ^ 2 + σ ^ 2 * ((t : ℝ) - s)) := by
+  have hlaw := gaussianReal_const_add (gaussianReal_const_mul (hW.hasLaw_sub_of_le hst) σ) a
+  have hm : ∫ ω, (a + σ * (W t ω - W s ω)) ^ 2 ∂P = a ^ 2 + σ ^ 2 * ((t : ℝ) - s) := by
+    have h := hlaw.integral_sq_gaussianReal
+    simp only [Pi.sub_apply] at h
+    rw [h]
+    push_cast [NNReal.coe_sub hst]
+    ring
+  simp_rw [mul_pow]
+  have h := ((hW.indepFun_sub hst hξ.measurable).comp (measurable_id.pow_const 2)
+    (((measurable_id.const_mul σ).const_add a).pow_const 2)).integral_fun_mul_eq_mul_integral
+      ((hξ.mono (ℱ.le s)).measurable.pow_const 2).aestronglyMeasurable
+      ((((hW.adapted.measurable.sub hW.adapted.measurable).const_mul σ).const_add a).pow_const
+        2).aestronglyMeasurable
+  simpa only [Function.comp_apply, id_eq, Pi.sub_apply, hm] using h
+
 /-- The one-interval Brownian second-moment identity for a measurable left-endpoint height.
 No integrability is required; nonintegrable squares have Bochner integral zero. -/
 theorem integral_sq_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P) (hst : s ≤ t)
     (hξ : StronglyMeasurable[ℱ s] ξ) :
     ∫ ω, (ξ ω * (W t ω - W s ω)) ^ 2 ∂P =
       (∫ ω, ξ ω ^ 2 ∂P) * ((t : ℝ) - s) := by
-  have hΔ := hW.toIsPreBrownianReal.integral_sq_sub_of_le hst
-  simp_rw [mul_pow]
-  have h := ((hW.indepFun_sub hst hξ.measurable).comp (measurable_id.pow_const 2)
-    (measurable_id.pow_const 2)).integral_fun_mul_eq_mul_integral
-      ((hξ.mono (ℱ.le s)).measurable.pow_const 2).aestronglyMeasurable
-      ((hW.adapted.measurable.sub hW.adapted.measurable).pow_const 2).aestronglyMeasurable
-  simpa only [Function.comp_apply, id_eq, Pi.sub_apply, hΔ] using h
+  simpa using hW.integral_sq_mul_add_mul_sub hst hξ 0 1
 
 /-- The product of weighted Brownian increments on ordered disjoint intervals has integral zero.
 The heights need only be measurable at their respective left endpoints; in the square-integrable

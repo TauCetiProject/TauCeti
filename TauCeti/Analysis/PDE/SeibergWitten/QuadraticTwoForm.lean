@@ -464,12 +464,20 @@ private theorem quadraticTwoFormPolar_eq_comp (ψ : positiveHalfSpinors o ρ) :
   rw [quadraticTwoFormPolar_apply, ContinuousLinearMap.comp_apply,
     smul_apply]
 
+/-- Composing `Q₀` with a real-linear map of the endomorphisms has strict derivative `L ∘ B(ψ, ·)`.
+It is stated for an arbitrary complex inner product space for the same instance-search reason as
+`postcompQuadraticEndPolar`. -/
+private theorem hasStrictFDerivAt_comp_quadraticEnd {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (L : (E →L[ℂ] E) →L[ℝ] F) (ψ : E) :
+    HasStrictFDerivAt (L ∘ quadraticEnd) (L.comp (quadraticEndPolar ψ)) ψ :=
+  L.hasStrictFDerivAt.comp ψ (hasStrictFDerivAt_quadraticEnd ψ)
+
 /-- The real Fréchet derivative of `q` at `ψ` is `q'(ψ, ·)`; this holds in the strict sense. -/
 theorem hasStrictFDerivAt_quadraticTwoForm (ψ : positiveHalfSpinors o ρ) :
     HasStrictFDerivAt (quadraticTwoForm o ρ hkl) (quadraticTwoFormPolar o ρ hkl ψ) ψ := by
   rw [quadraticTwoForm_eq_comp, quadraticTwoFormPolar_eq_comp]
-  exact ((4 : ℝ)⁻¹ • cliffordRestrictionAdjoint o ρ hkl).hasStrictFDerivAt.comp ψ
-    (hasStrictFDerivAt_quadraticEnd ψ)
+  exact hasStrictFDerivAt_comp_quadraticEnd ((4 : ℝ)⁻¹ • cliffordRestrictionAdjoint o ρ hkl) ψ
 
 /-- The real Fréchet derivative of `q` at `ψ` is `q'(ψ, ·)`. -/
 theorem hasFDerivAt_quadraticTwoForm (ψ : positiveHalfSpinors o ρ) :

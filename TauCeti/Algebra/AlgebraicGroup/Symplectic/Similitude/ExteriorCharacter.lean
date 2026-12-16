@@ -338,7 +338,8 @@ power of the standard representation at this matrix is the value of `E_d` at `χ
 theorem character_extPowerRep_diagGL_letterWeight {K : Type*} [Field K]
     (χ : Multiplicative (Weight g) →* Kˣ) (d : ℕ) :
     (extPowerRep K (g + g) d).character
-        (diagGL fun a ↦ χ (.ofAdd (letterWeight (finSumFinEquiv.symm a)))) =
+        (Matrix.GeneralLinearGroup.diagonal fun a ↦ χ (.ofAdd (letterWeight
+            (finSumFinEquiv.symm a)))) =
       MonoidAlgebra.lift ℤ K (Multiplicative (Weight g)) ((Units.coeHom K).comp χ)
         (exteriorCharacter g d) := by
   rw [char_extPowerRep_diagonal, exteriorCharacter_natCast_eq_esymm, ← MvPolynomial.aeval_eq_eval,

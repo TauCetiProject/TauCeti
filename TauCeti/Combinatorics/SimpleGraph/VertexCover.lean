@@ -41,6 +41,8 @@ cover). This file also relates vertex covers to independent sets via Gallai’s 
 * `SimpleGraph.isMinimumVertexCover_iff_ncard_le`: a finite vertex cover is minimum if and only
   if its `Set.ncard` is at most that of every finite vertex cover (and at most that of every vertex
   cover on a finite vertex type via `SimpleGraph.isMinimumVertexCover_iff_ncard_le_of_finite`).
+* `SimpleGraph.exists_isNIndepSet_iff_exists_isVertexCover` relates independent sets of size
+  `n` to vertex covers leaving `n` vertices uncovered.
 * `SimpleGraph.isMinimumVertexCover_coe_iff_isMaximumIndepSet_compl`: on a finite vertex type, a
   finset is a minimum vertex cover exactly when its complement is a maximum independent set.
 * `SimpleGraph.indepNum_add_vertexCoverNum_eq_enatCard`: for finite `V`,
@@ -184,6 +186,19 @@ theorem isMinimumVertexCover_iff_ncard_le_of_finite [Finite V] :
       G.IsVertexCover c ∧ ∀ ⦃c' : Set V⦄, G.IsVertexCover c' → c.ncard ≤ c'.ncard := by
   rw [isMinimumVertexCover_iff_ncard_le c.toFinite]
   exact and_congr_right fun _ ↦ ⟨fun h c' hc' ↦ h hc' c'.toFinite, fun h c' hc' _ ↦ h hc'⟩
+
+/-- A finite graph has an independent set of size `n` exactly when it has a vertex cover
+leaving `n` vertices uncovered. -/
+theorem exists_isNIndepSet_iff_exists_isVertexCover [Fintype V] (G : SimpleGraph V) (n : ℕ) :
+    (∃ s, G.IsNIndepSet n s) ↔
+      ∃ c : Finset V, G.IsVertexCover (c : Set V) ∧ c.card + n = Fintype.card V := by
+  classical
+  rw [compl_surjective.exists]
+  refine exists_congr fun c ↦ ?_
+  rw [isNIndepSet_iff, Finset.coe_compl, isIndepSet_compl_iff_isVertexCover]
+  exact and_congr_right fun _ ↦ by
+    have := c.card_add_card_compl
+    omega
 
 /-- On a finite vertex type, a finset of vertices is a minimum vertex cover exactly when its
 complement is a maximum independent set. -/

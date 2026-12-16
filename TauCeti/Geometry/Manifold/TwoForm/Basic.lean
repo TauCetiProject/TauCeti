@@ -111,6 +111,22 @@ theorem eval₂_smul_add_smul_det (form : SmoothTwoForm I M) (x : M) (B : (ℝ �
   simpa only [SmoothForm.bilinFormAt_apply, smul_eq_mul] using
     (SmoothForm.isAlt_bilinFormAt form x).apply_smul_add_smul_det B v w
 
+/-- A two-form whose null space at `x` contains a subspace `W` of the tangent space at `x` vanishes
+at `x` as soon as one of its two arguments lies in `W`. -/
+theorem apply_eq_zero_of_le_ker_bilinFormAt {σ : SmoothTwoForm I M} {x : M}
+    {W : Submodule ℝ (TangentSpace I x)} (hW : W ≤ LinearMap.ker (σ.bilinFormAt x))
+    (v : Fin 2 → TangentSpace I x) {j : Fin 2} (hj : v j ∈ W) :
+    σ.val x v = 0 := by
+  -- A vector of `W` is a null direction of `σ_x`, in either slot.
+  have hnull (u w : TangentSpace I x) (hu : u ∈ W) :
+      SmoothBundleForm.eval₂ σ x u w = 0 := by
+    rw [← SmoothForm.bilinFormAt_apply, LinearMap.mem_ker.1 (hW hu), LinearMap.zero_apply]
+  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  rw [hv, ← SmoothBundleForm.eval₂_apply]
+  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
+  · exact hnull _ _ hj
+  · rw [SmoothBundleForm.eval₂_swap, hnull _ _ hj, neg_zero]
+
 end SmoothTwoForm
 
 end TauCeti

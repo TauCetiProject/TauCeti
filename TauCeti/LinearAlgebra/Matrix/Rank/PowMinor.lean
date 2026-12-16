@@ -27,6 +27,8 @@ on the entries of `y`.
 * `Matrix.powMinor_map`: the minors commute with ring homomorphisms applied to the entries.
 * `Matrix.eval_powMinor_mvPolynomialX`: `powMinor y m a` is the evaluation at the entries of `y`
   of the minor of the generic matrix `Matrix.mvPolynomialX`.
+* `Matrix.aeval_powMinor_mvPolynomialX_mul`: evaluating the minor of `mvPolynomialX * B` at the
+  entries of `A` gives the minor of `A * B`.
 * `Matrix.linearIndependent_powRows_row_iff`: the rows of `powRows y m` are linearly independent
   if and only if `1, y, …, y ^ (m - 1)` are.
 * `Matrix.forall_powMinor_eq_zero_iff`: over an integral domain, all minors `powMinor y m a`
@@ -38,6 +40,9 @@ on the entries of `y`.
   `powMinor y (Fintype.card N) a` is nonzero.
 * `Matrix.not_injective_comp_of_forall_powMinor_diagonal_eq_zero`: over an integral domain, if
   all minors `powMinor (diagonal d) m a` vanish, then `d` takes fewer than `m` distinct values.
+* `Matrix.exists_eq_of_forall_powMinor_diagonal_eq_zero`: over an integral domain, if all minors
+  `powMinor (diagonal d) (m + 1) a` vanish and `d` takes `m` distinct values `d (l i)`, then every
+  value of `d` is one of them.
 
 ## Provenance
 
@@ -56,7 +61,9 @@ commit `bc0e48a9c6`, Apache 2.0, descended from `grh-lean`), file
 `src/Lib/GaloisRep/KillingPolynomials.lean` (`New.powMinor_eq_zero_of_aeval_eq_zero`,
 `New.charpoly_eq_of_powMinor_ne_zero`, `New.exists_eq_of_powMinor_diagonal_eq_zero`). There they
 are stated for the image of a matrix under an algebra map between fields, and the last one for
-diagonal matrices of Laurent monomials.
+diagonal matrices of Laurent monomials. `Matrix.exists_eq_of_forall_powMinor_diagonal_eq_zero` is
+the form of `New.exists_eq_of_powMinor_diagonal_eq_zero` for any diagonal matrix over a domain, and
+`Matrix.aeval_powMinor_mvPolynomialX_mul` adapts `New.mvPolynomialX_map_aeval_uncurry`.
 -/
 
 public section
@@ -131,6 +138,18 @@ theorem eval_powMinor_mvPolynomialX (y : Matrix N N R) (m : ℕ) (a : Fin m → 
   congr 1
   exact mvPolynomialX_map_eval₂ (RingHom.id R) y
 
+/-- Evaluating at the entries of `A` the minor of `mvPolynomialX * B` gives the minor of
+`A * B`. -/
+theorem aeval_powMinor_mvPolynomialX_mul [Algebra R S] (A : Matrix N N S) (B : Matrix N N R)
+    (m : ℕ) (a : Fin m → N × N) :
+    MvPolynomial.aeval (Function.uncurry A)
+        ((mvPolynomialX N N R * B.map MvPolynomial.C).powMinor m a) =
+      (A * B.map (algebraMap R S)).powMinor m a := by
+  rw [← AlgHom.coe_toRingHom, ← powMinor_map, Matrix.map_mul, Matrix.map_map]
+  congr 2
+  · exact mvPolynomialX_map_eval₂ (algebraMap R S) A
+  · ext; simp
+
 /-- Over an integral domain, all minors `powMinor y m a` vanish if and only if the matrices
 `y ^ j` for `j < m` are linearly dependent. -/
 theorem forall_powMinor_eq_zero_iff [IsDomain R] {y : Matrix N N R} {m : ℕ} :
@@ -190,5 +209,15 @@ theorem not_injective_comp_of_forall_powMinor_diagonal_eq_zero [IsDomain R] {d :
   congr 1
   ext r i
   simp [diagonal_pow, vandermonde_apply]
+
+/-- Over an integral domain, if every minor `powMinor (diagonal d) (m + 1) a` vanishes and the
+values `d (l i)`, `i : Fin m`, are distinct, then every value of `d` is one of them. -/
+theorem exists_eq_of_forall_powMinor_diagonal_eq_zero [IsDomain R] {d : N → R} {m : ℕ}
+    (h : ∀ a : Fin (m + 1) → N × N, (diagonal d).powMinor (m + 1) a = 0) {l : Fin m → N}
+    (hl : Function.Injective (d ∘ l)) (j : N) : ∃ i, d (l i) = d j := by
+  by_contra! hj
+  refine not_injective_comp_of_forall_powMinor_diagonal_eq_zero h (Fin.cons j l) ?_
+  rw [Fin.comp_cons, Fin.cons_injective_iff]
+  exact ⟨fun ⟨i, hi⟩ ↦ hj i hi, hl⟩
 
 end Matrix

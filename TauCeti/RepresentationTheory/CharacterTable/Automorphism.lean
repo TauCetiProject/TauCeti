@@ -35,6 +35,8 @@ the invariant classes are compared with the classes of the fixed-point subgroup.
 * `MonoidHom.comp_mem_irreducibleCharacters` and `MulEquiv.comp_mem_irreducibleCharacters_iff`:
   precomposing with a surjective homomorphism, respectively an isomorphism, preserves irreducible
   characters.
+* `TauCeti.restrict_mem_irreducibleCharacters_congr`: restricting a function to two equal
+  subgroups gives an irreducible character of one exactly when it gives one of the other.
 * `Representation.isIrreducible_of_character_comp_mem_irreducibleCharacters`: over a field of
   characteristic zero, a representation whose restriction to a finite group has an irreducible
   character is irreducible.
@@ -89,6 +91,14 @@ theorem _root_.MulEquiv.comp_mem_irreducibleCharacters_iff {H : Type w} [Group H
   refine ⟨fun h ↦ ?_, (e : H →* G).comp_mem_irreducibleCharacters e.surjective⟩
   simpa [Function.comp_assoc] using
     e.symm.toMonoidHom.comp_mem_irreducibleCharacters e.symm.surjective h
+
+/-- Restricting a function on `G` to two equal subgroups gives an irreducible character of one
+exactly when it gives one of the other. -/
+theorem restrict_mem_irreducibleCharacters_congr {H K : Subgroup G} (h : H = K) {f : G → k} :
+    (fun x : H ↦ f x) ∈ irreducibleCharacters k H ↔
+      (fun x : K ↦ f x) ∈ irreducibleCharacters k K := by
+  subst h
+  rfl
 
 /-- **An isomorphism matches the irreducible characters**: precomposition with `e : H ≃* G` is a
 bijection from the irreducible characters of `G` onto those of `H`. -/

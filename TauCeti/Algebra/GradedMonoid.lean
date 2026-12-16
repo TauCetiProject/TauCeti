@@ -170,3 +170,11 @@ theorem SetLike.mul_list_prod_ofFn_mem_of_mul_mem {S M : Type*} [Monoid ι] [Mon
   | succ n ih =>
     simp only [List.ofFn_succ, List.prod_cons, ← mul_assoc]
     exact ih (fun i ↦ hb i.succ) (hmul hb₀ (hb 0))
+
+/-- An integer-indexed multiplicative family containing one in degree one is increasing. -/
+theorem SetLike.GradedMonoid.monotone_of_one_mem_one {S M : Type*} [Monoid M]
+    [SetLike S M] [Preorder S] [IsMemLE S M] (F : ℤ → S) [SetLike.GradedMonoid F]
+    (h1 : (1 : M) ∈ F 1) :
+    Monotone F :=
+  monotone_int_of_le_succ fun p ↦ le_iff_mem_imp_mem.mpr fun b hb ↦ by
+    simpa only [mul_one] using SetLike.mul_mem_graded hb h1

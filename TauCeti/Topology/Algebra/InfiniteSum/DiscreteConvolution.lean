@@ -47,6 +47,8 @@ convolution into the familiar sums `∑' y, L (f (x / y)) (g y)` and `∑' y, L 
 * `DiscreteConvolution.single_ringConvolution_single` and its additive version
   `DiscreteConvolution.single_addRingConvolution_single`:
   `Pi.single m a ⋆ᵣ Pi.single n b = Pi.single (m * n) (a * b)`.
+* `DiscreteConvolution.ringConvolution_mul_of_map_mul` and its additive version: multiplying both
+  factors by a character multiplies their convolution by that character.
 * `DiscreteConvolution.ringConvolution_assoc` and its additive version
   `DiscreteConvolution.addRingConvolution_assoc`: ring convolution is associative when the triple
   family and the inner convolutions are summable.
@@ -129,6 +131,19 @@ theorem single_ringConvolution_single [NonUnitalNonAssocSemiring R] [Topological
     single_convolution_single (.mul ℕ R) m n a b
 
 end Single
+
+/-- Multiplying both factors by a function that preserves multiplication multiplies their ring
+convolution by the same function. -/
+@[to_additive (dont_translate := R) addRingConvolution_mul_of_map_add
+  /-- Multiplying both factors by a function that sends sums to products multiplies their
+  additive ring convolution by the same function. -/]
+theorem ringConvolution_mul_of_map_mul {M R : Type*} [Monoid M]
+    [Semifield R] [TopologicalSpace R] [IsTopologicalSemiring R] [T2Space R]
+    {χ : M → R} (hχ : ∀ a b, χ (a * b) = χ a * χ b) (f g : M → R) (x : M) :
+    ((fun y ↦ f y * χ y) ⋆ᵣ (fun y ↦ g y * χ y)) x = (f ⋆ᵣ g) x * χ x := by
+  simp only [ringConvolution_apply, ← tsum_mul_right]
+  exact tsum_congr fun p ↦ by
+    rw [mul_mul_mul_comm, ← hχ, mem_mulFiber.mp p.property]
 
 section Assoc
 
