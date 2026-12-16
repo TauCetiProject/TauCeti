@@ -90,11 +90,13 @@ theorem mem_associativeNucleus_iff_associator {R : Type*} [NonUnitalNonAssocRing
   simp only [mem_associativeNucleus, associator_apply, sub_eq_zero]
 
 /-- `0` lies in the associative nucleus. -/
+@[simp]
 theorem zero_mem_associativeNucleus {R : Type*} [MulZeroClass R] :
     (0 : R) ∈ associativeNucleus R :=
   mem_associativeNucleus.2 fun x y => by simp
 
 /-- `1` lies in the associative nucleus. -/
+@[simp]
 theorem one_mem_associativeNucleus {R : Type*} [MulOneClass R] :
     (1 : R) ∈ associativeNucleus R :=
   mem_associativeNucleus.2 fun x y => by simp [one_mul, mul_one]
