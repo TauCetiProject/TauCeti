@@ -124,6 +124,12 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq
       exact ⟨abs_le.mpr (by constructor <;> omega), Int.even_iff.mpr (by omega)⟩
     simp only [hempty, Finset.card_empty, Nat.cast_zero, ENNReal.zero_div]
 
+/-- The simple random walk is at `x` at time `n` with probability `0` when `n + x` is odd. -/
+theorem IsSimpleRandomWalk.measure_partialSum_eq_eq_zero_of_odd_add (h : IsSimpleRandomWalk P ξ)
+    {n : ℕ} {x : ℤ} (hx : Odd ((n : ℤ) + x)) : P {ω | partialSum ξ n ω = x} = 0 := by
+  rw [h.measure_partialSum_eq]
+  exact ite_eq_right fun hn ↦ absurd hn.2 (Int.not_even_iff_odd.2 hx)
+
 /-- At even times, the return probability is the central binomial coefficient divided by `4^n`. -/
 theorem IsSimpleRandomWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div
     (h : IsSimpleRandomWalk P ξ) (n : ℕ) :

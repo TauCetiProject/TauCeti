@@ -20,8 +20,6 @@ at `1`.
 
 * `IsSimpleRandomWalk.aemeasurable_hittingAfter`: the hitting times of the walk are almost
   everywhere measurable.
-* `IsSimpleRandomWalk.measure_partialSum_eq_eq_zero_of_odd_add`: `S n = x` has probability `0`
-  when `n + x` is odd.
 * `IsSimpleRandomWalk.ae_hittingAfter_ne_top`: the walk reaches `1` almost surely.
 * `IsSimpleRandomWalk.measure_hittingAfter_eq_eq_zero_of_even`: `P(τ = n) = 0` at an even time
   `n`, since `S n = 1` is impossible there.
@@ -55,12 +53,6 @@ theorem IsSimpleRandomWalk.aemeasurable_hittingAfter (h : IsSimpleRandomWalk P �
   aemeasurable_hittingAfter_of_isClosed
     (fun k ↦ (h.aemeasurable_partialSum k).aestronglyMeasurable)
     (ae_of_all _ fun _ ↦ continuous_of_discreteTopology) (isClosed_discrete s) n
-
-/-- The simple random walk is at `x` at time `n` with probability `0` when `n + x` is odd. -/
-theorem IsSimpleRandomWalk.measure_partialSum_eq_eq_zero_of_odd_add (h : IsSimpleRandomWalk P ξ)
-    {n : ℕ} {x : ℤ} (hx : Odd ((n : ℤ) + x)) : P {ω | partialSum ξ n ω = x} = 0 := by
-  rw [h.measure_partialSum_eq]
-  exact ite_eq_right fun hn ↦ absurd hn.2 (Int.not_even_iff_odd.2 hx)
 
 /-- The walk reaches `1` by time `2 * m` with probability at least `1 - C(2m, m) / 4 ^ m`. -/
 private theorem IsSimpleRandomWalk.one_le_measure_exists_le_partialSum_add
