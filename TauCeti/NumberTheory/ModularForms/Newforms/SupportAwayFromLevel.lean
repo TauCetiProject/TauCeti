@@ -79,8 +79,9 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_coeff_eq_ite_dvd_of_copr
   rw [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos hΓ, PowerSeries.coeff_smul,
     FunLike.coe_sub, ModularForm.qExpansion_sub one_pos hΓ, map_sub, heckeTCuspNat_def,
     qExpansion_coeff_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_prime k hq A n, hAB (q * n),
-    diamondOpCuspNat_of_coprime k hqM, diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ _ hA,
-    FunLike.coe_smul, ModularForm.qExpansion_smul one_pos hΓ, PowerSeries.coeff_smul, smul_eq_mul]
+    diamondOpCuspNat_of_coprime k hqM,
+    CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hA _ one_pos hΓ,
+    PowerSeries.coeff_smul, smul_eq_mul]
   simp only [dvd_mul_right, ↓reduceIte, Nat.mul_div_cancel_left n hq.pos, add_sub_cancel_left]
   split_ifs
   · simp only [smul_eq_mul, c]

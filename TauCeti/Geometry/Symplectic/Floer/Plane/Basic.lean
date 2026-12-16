@@ -45,7 +45,9 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
 `1` on `[1, ∞)`. The results are:
 
 * `TauCeti.Floer.PSSPlane.perturbation_eq_zero_of_norm_le`: the perturbation vanishes on the
-  closed pole disc `‖w‖ ≤ exp (2π)`, where the Morse incidence condition is imposed;
+  closed pole disc `‖w‖ ≤ exp (2π)`, where the Morse incidence condition is imposed, and so do its
+  components on a set of real coordinates inside that disc
+  (`TauCeti.Floer.PSSPlane.perturbation_eq_zero_of_forall_norm_le`);
 * `TauCeti.Floer.PSSPlane.contMDiff_perturbation`: it is smooth on the whole of `ℂ × M`,
   including across the pole, and its components in the real coordinates `ℝ × ℝ ≃ ℂ` are `C^n`
   for a `C^n` Hamiltonian (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation`, and
@@ -549,6 +551,14 @@ theorem eventually_perturbation_eq_zero {w : ℂ} (hw : ‖w‖ < Real.exp (2 * 
     ∀ᶠ w' in 𝓝 w, ∀ x : M, p.perturbation H w' x = 0 := by
   filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds hw] with w' hw' x
   exact perturbation_eq_zero_of_norm_le (le_of_lt hw') x
+
+/-- The components of the perturbation, in the real coordinates `ℝ × ℝ ≃ ℂ`, vanish at every
+point of a set `U` of the closed pole disc `‖w‖ ≤ exp (2π)`. -/
+theorem perturbation_eq_zero_of_forall_norm_le {U : Set (ℝ × ℝ)}
+    (hcore : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π)) (v : ℂ) {z : ℝ × ℝ}
+    (hz : z ∈ U) : (fun x : M ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x v) = 0 := by
+  funext x
+  simp [perturbation_eq_zero_of_norm_le (hcore z hz) x]
 
 /-- **The perturbation on the end.** At every point of the cylinder, the pullback of the
 perturbation along the end lift `φ` is the continuation datum `β(ε s - 1) H(t) dt`: it sends a
