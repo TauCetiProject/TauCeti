@@ -39,6 +39,10 @@ noncomputable def SerrePresentation.counitAlgHom : S →ₐ[K] K :=
   SerrePresentation.lift WithoutSerre.counitTuple (fun _ _ _ => by simp [serreSum_def])
     (fun _ _ _ => by simp [serreSum_def])
 
+/-- The Serre presentation is nontrivial for every parameter, as witnessed by its counit. -/
+instance SerrePresentation.instNontrivial : Nontrivial S :=
+  SerrePresentation.counitAlgHom.toRingHom.domain_nontrivial
+
 @[simp] theorem SerrePresentation.counitAlgHom_e (i : ι) :
     SerrePresentation.counitAlgHom (SerrePresentation.e D q i) = 0 := by
   simp [SerrePresentation.counitAlgHom]

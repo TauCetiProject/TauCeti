@@ -55,10 +55,6 @@ needed.
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.torusAlgHom_injective`,
   `negativeAlgHom_injective`, `positiveAlgHom_injective`: the three factors embed into `U'` (the
   torus for every `q`).
-* `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e`:
-  the commutator formula for `Eᵢ` and a word in the `Fⱼ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.positiveAlgHom_mul_f_sub_f_mul_positiveAlgHom`:
-  its mirror for a word in the `Eᵢ` and `Fⱼ`.
 
 ## References
 
@@ -305,7 +301,7 @@ theorem triangularRep_triangularMap (hq : q ≠ 0) (x : FreeAlgebra K ι) (w : Y
 
 end Representation
 
-/-! ### Moving `K_y` and `Eᵢ` past words in the `Fⱼ` -/
+/-! ### Moving `K_y` past words in the `Fⱼ` -/
 
 /-- `K_y x(F) = (sᵧ x)(F) K_y`. -/
 theorem k_mul_negativeAlgHom (y : Y) (x : FreeAlgebra K ι) :
@@ -315,7 +311,7 @@ theorem k_mul_negativeAlgHom (y : Y) (x : FreeAlgebra K ι) :
   exact mul_lift_eq_lift_diagScale_mul (torusScale D q y)
     (fun j => by rw [k_mul_f, torusScale_apply]) x
 
-/-! ### Moving `K_y` and `Fⱼ` past words in the `Eᵢ` -/
+/-! ### Moving `K_y` past words in the `Eᵢ` -/
 
 /-- `z(E) K_y = K_y (sᵧ z)(E)`. -/
 theorem positiveAlgHom_mul_k (y : Y) (z : FreeAlgebra K ι) :

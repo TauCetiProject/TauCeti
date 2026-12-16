@@ -470,9 +470,10 @@ end OfFn
 
 section PairProd
 
-variable {α M : Type*} [Monoid M]
+variable {α M : Type*} [Mul M] [One M]
 
-/-- The product of `c x y` over all pairs of positions in a list with `x` preceding `y`. -/
+/-- The product of `c x y` over all pairs of positions in a list with `x` preceding `y`,
+ordered first by the position of `x` and then by that of `y`. -/
 def pairProd (c : α → α → M) : List α → M
   | [] => 1
   | x :: xs => (xs.map (c x)).prod * pairProd c xs
@@ -481,6 +482,21 @@ def pairProd (c : α → α → M) : List α → M
 
 @[simp] theorem pairProd_cons (c : α → α → M) (x : α) (xs : List α) :
     (x :: xs).pairProd c = (xs.map (c x)).prod * xs.pairProd c := (rfl)
+
+/-- The pair product of concatenated lists is the product of the two internal pair products
+and the product over all pairs with the first entry in the left list and the second in the
+right list. -/
+theorem pairProd_append {N : Type*} [CommMonoid N] (c : α → α → N) (u v : List α) :
+    (u ++ v).pairProd c = u.pairProd c * v.pairProd c *
+      ∏ i : Fin u.length, ∏ j : Fin v.length, c u[i] v[j] := by
+  induction u with
+  | nil => simp
+  | cons x u ih =>
+    simp only [List.cons_append, pairProd_cons, List.map_append, List.prod_append, ih,
+      List.length_cons, Fin.prod_univ_succ, Fin.getElem_fin, Fin.val_zero, Fin.val_succ,
+      List.getElem_cons_zero, List.getElem_cons_succ]
+    rw [Fin.prod_univ_fun_getElem v (c x)]
+    ac_rfl
 
 /-- Permuting a list preserves its pair product for a symmetric function into a commutative
 monoid. -/

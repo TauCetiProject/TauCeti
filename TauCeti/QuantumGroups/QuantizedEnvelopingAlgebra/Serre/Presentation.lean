@@ -348,7 +348,7 @@ variable [DecidableEq ι] {D q}
   (hfac : q ≠ 0 → ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
 /-- The map from the Serre presentation to the quantized enveloping algebra sending each
-generator to its namesake. For nonzero parameters it requires nonzero Serre quantum factorials. -/
+generator to its namesake, defined when `q = 0` or the Serre quantum factorials are nonzero. -/
 def toQuantizedEnvelopingAlgebra :
     SerrePresentation D q →ₐ[K] QuantizedEnvelopingAlgebra D q :=
   lift (WithoutSerre.liftEquiv (QuantizedEnvelopingAlgebra.ofWithoutSerre D q))
@@ -388,8 +388,8 @@ theorem toQuantizedEnvelopingAlgebra_surjective :
 
 end ToQuantizedEnvelopingAlgebra
 
-/-- The torus embeds in the Serre presentation. For nonzero parameters this requires
-nonzero Serre quantum factorials. -/
+/-- The torus embeds in the Serre presentation when `q = 0` or the Serre quantum factorials
+are nonzero. -/
 theorem torusAlgHom_injective {D : CartanDatum ι X Y} {q : K}
     (hfac : q ≠ 0 → ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     Function.Injective (torusAlgHom D q) := by

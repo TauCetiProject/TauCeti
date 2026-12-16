@@ -20,13 +20,13 @@ This file constructs the counit, coproduct, bialgebra structure, and Hopf algebr
 with divided-power coproduct formulas and functoriality along morphisms of Cartan data.
 
 With `qᵢ = q ^ D.symmetrizer i`, `Kᵢ = simpleK D q i`, and `Kᵢ⁻¹ = simpleKInv D q i`:
-* `ε(Eᵢ) = 0`, `ε(Fᵢ) = 0`, `ε(K_y) = 1` (proving `Nontrivial`);
+* `ε(Eᵢ) = 0`, `ε(Fᵢ) = 0`, `ε(K_y) = 1` (unconditional in `q`, proving `Nontrivial`);
 * `Δ(Eᵢ) = Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ`, `Δ(Fᵢ) = Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ`, `Δ(K_y) = K_y ⊗ K_y`.
 
 The structure exists for every `q`. The families `Eᵢ ⊗ 1` and `Kᵢ ⊗ Eᵢ` satisfy the relations of
 Lusztig's radical, the second one as a twist of `1 ⊗ Eᵢ` by toral elements, and they commute up to
 the bicharacter. So their sum satisfies these relations too, as the radical is a coideal for the
-braided coproduct (`TauCeti.lift_add_eq_zero_of_mem_halfRadical`); similarly for the `Fᵢ`.
+braided coproduct (`AddChar.lift_add_eq_zero_of_mem_halfRadical`); similarly for the `Fᵢ`.
 
 ## Main definitions and results
 
@@ -67,7 +67,7 @@ private noncomputable def counitTuple : GeneratorTuple D q K where
   radical_f x hx := by
     simpa only [WithoutSerre.counitTuple_f] using lift_zero_eq_zero_of_mem_halfRadical hx
 
-/-- The counit `ε : U_q(D) →ₐ[K] K`, sending `Eᵢ` and `Fᵢ` to `0` and `K_y` to `1`. -/
+/-- The unconditional counit `ε : U_q(D) →ₐ[K] K`, sending `Eᵢ` and `Fᵢ` to `0` and `K_y` to `1`. -/
 noncomputable def counitAlgHom : QuantizedEnvelopingAlgebra D q →ₐ[K] K :=
   lift (counitTuple D q)
 
@@ -86,8 +86,8 @@ noncomputable def counitAlgHom : QuantizedEnvelopingAlgebra D q →ₐ[K] K :=
 @[simp] theorem counitAlgHom_normalizedF (i : ι) : counitAlgHom D q (normalizedF D q i) = 0 := by
   simp [normalizedF_def]
 
-/-- The counit `counitAlgHom D q : U_q(D) →ₐ[K] K` witnesses nontriviality of
-`QuantizedEnvelopingAlgebra D q` for every parameter `q : K`. -/
+/-- The unconditional counit `counitAlgHom D q : U_q(D) →ₐ[K] K` witnesses nontriviality of
+`QuantizedEnvelopingAlgebra D q` for every parameter `q : K`, including degenerate ones. -/
 noncomputable instance : Nontrivial (QuantizedEnvelopingAlgebra D q) :=
   (counitAlgHom D q).toRingHom.domain_nontrivial
 
@@ -179,12 +179,9 @@ private theorem comul_commutator_ne {i j : ι} (hij : i ≠ j) :
 private theorem comul_radical_e {x : FreeAlgebra K ι}
     (hx : x ∈ halfRadical (cartanBraiding D q)) :
     FreeAlgebra.lift K (comulElemE D q) x = 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · have h : comulElemE D (0 : K) = 0 := by ext i; simp [comulElemE]
-    rw [h, lift_zero_eq_zero_of_mem_halfRadical hx]
   let U := QuantizedEnvelopingAlgebra D q
   refine lift_add_eq_zero_of_mem_halfRadical_cartanBraiding (a := fun i => e D q i ⊗ₜ[K] (1 : U))
-    (b := fun i => simpleK D q i ⊗ₜ[K] e D q i) hq (fun i j => ?_) (fun x hx => ?_)
+    (b := fun i => simpleK D q i ⊗ₜ[K] e D q i) (fun i j => ?_) (fun x hx => ?_)
     (fun x hx => ?_) hx
   · simp [simpleK_mul_e, TensorProduct.smul_tmul']
   · simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using

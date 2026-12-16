@@ -9,9 +9,6 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.GroupTheory.Perm.Sign
-public import TauCeti.Algebra.BigOperators.Group.List
-
-import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.Module.Basic
 import Mathlib.GroupTheory.Perm.Fin
 
