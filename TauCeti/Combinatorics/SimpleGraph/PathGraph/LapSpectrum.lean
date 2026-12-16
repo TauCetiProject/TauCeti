@@ -67,7 +67,7 @@ theorem pathCosVec_apply (n j : ℕ) (x : Fin n) :
 theorem pathCosVec_ne_zero {n j : ℕ} (hj : j < n) : pathCosVec n j ≠ 0 := by
   intro h
   have h0 := congrFun h ⟨0, Nat.zero_lt_of_lt hj⟩
-  simp only [pathCosVec, Nat.cast_zero, mul_zero, zero_add, mul_one,
+  simp only [pathCosVec_apply, Nat.cast_zero, mul_zero, zero_add, mul_one,
     Pi.zero_apply] at h0
   have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hj
   have hlt : π * j / (2 * n) < π / 2 := by
@@ -492,7 +492,7 @@ theorem lapMatrix_pathGraph_mulVec_pathCosVec_one {n : ℕ} :
       have hvec : pathCosVec 1 1 = 0 := by
         funext x
         fin_cases x
-        rw [pathCosVec_one_eq]
+        rw [pathCosVec_apply]
         norm_num [Real.cos_pi_div_two]
       have hconn : (pathGraph 1).algebraicConnectivity = 0 :=
         (pathGraph 1).algebraicConnectivity_of_lt_two (by simp)
