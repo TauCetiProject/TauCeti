@@ -46,9 +46,11 @@ theorem symplecticTransvection_mem_of_mem_span_pair {H : Subgroup ω.isometryGro
     exact hf _
   have ht := he (a / (b * ω e f))
   have hm := H.mul_mem (H.mul_mem ht hbf) (H.inv_mem ht)
-  rw [mul_symplecticTransvection_mul_inv, symplecticTransvection_apply, map_smul,
-    smul_eq_mul, div_mul_cancel₀ _ (mul_ne_zero hb hef), add_comm] at hm
-  exact hm
+  have hshear : (hω.symplecticTransvection e (a / (b * ω e f)) : V ≃ₗ[K] V) (b • f) =
+      a • e + b • f := by
+    rw [symplecticTransvection_apply, add_comm]
+    simp [hb, hef]
+  rwa [mul_symplecticTransvection_mul_inv, hshear] at hm
 
 /-- Once an isometry fixes the first vector of the plane as well as the orthogonal
 complement, it can only shear the second vector along the first. -/
@@ -60,16 +62,15 @@ private theorem eq_shear_of_fixes_orthogonal (hsep : ω.SeparatingRight) (hef : 
   have hc := hω.isCompl_span_pair_orthogonal_of_isUnit (isUnit_iff_ne_zero.mpr hef)
   obtain ⟨a, b, hb⟩ := mem_span_pair.mp
     (ω.apply_mem_of_mem_fixingSubgroup_orthogonal_of_sup_eq_top hω.isRefl hsep hc.sup_eq_top hg hf)
-  have heq := LinearMap.isometryGroup_map_app ω g e f
-  rw [hge, ← hb, map_add, map_smul, map_smul, hω.self_eq_zero, smul_zero, zero_add,
-    smul_eq_mul] at heq
-  have hb1 : b = 1 := mul_right_cancel₀ hef (heq.trans (one_mul _).symm)
+  -- Preserving the pairing with e determines the coefficient of f.
+  have hb1 : b = 1 := by
+    apply mul_right_cancel₀ hef
+    simpa [hge, ← hb, hω.self_eq_zero] using ω.isometryGroup_map_app g e f
   subst b
   refine ⟨a / ω e f, Subtype.ext (LinearEquiv.ext fun x ↦ ?_)⟩
   obtain ⟨p, hp, q, hq, rfl⟩ := mem_sup.mp (hc.sup_eq_top ▸ mem_top (x := x))
   obtain ⟨c, d, rfl⟩ := mem_span_pair.mp hp
-  have hgq := (mem_fixingSubgroup_iff _).mp hg q hq
-  rw [MulAction.subgroup_smul_def, LinearEquiv.smul_def] at hgq
+  have hgq := ω.apply_eq_of_mem_fixingSubgroup hg hq
   have heq' := (mem_orthogonal_span_pair_iff.mp hq).1
   simp only [map_add, map_smul, hge, ← hb, hgq, symplecticTransvection_apply,
     hω.self_eq_zero, heq', mul_zero, zero_smul, add_zero, one_smul, div_mul_cancel₀ _ hef]
@@ -83,7 +84,7 @@ private theorem exists_smul_eq_of_mem_plane {H : Subgroup ω.isometryGroup} (hef
   have step {x y : V} (hx : x ∈ span K {e, f}) (hy : y ∈ span K {e, f})
       (hne : ω y x ≠ 0) : ∃ k ∈ H, k • x = y :=
     ⟨_, hH _ (sub_mem hy hx) _, by
-      rw [MulAction.subgroup_smul_def, LinearEquiv.smul_def]
+      rw [ω.isometryGroup_smul_apply]
       exact hω.symplecticTransvection_sub_apply hne⟩
   have he : e ∈ span K {e, f} := subset_span (by simp)
   have hf : f ∈ span K {e, f} := subset_span (by simp)
@@ -114,7 +115,7 @@ theorem closure_range_symplecticTransvection_union_range_eq_fixingSubgroup
     refine (Subgroup.closure_le _).mpr ?_
     rintro g hg
     refine (mem_fixingSubgroup_iff _).mpr fun x hx ↦ ?_
-    rw [MulAction.subgroup_smul_def, LinearEquiv.smul_def]
+    rw [ω.isometryGroup_smul_apply]
     rcases hg with ⟨r, rfl⟩ | ⟨r, rfl⟩
     · simp [(mem_orthogonal_span_pair_iff.mp hx).1]
     · simp [(mem_orthogonal_span_pair_iff.mp hx).2]
@@ -135,9 +136,9 @@ theorem closure_range_symplecticTransvection_union_range_eq_fixingSubgroup
   -- After matching the image of e, the remaining factor is a shear along e.
   have hfix : (k⁻¹ * g) • e = e := by
     rw [mul_smul, inv_smul_eq_iff]
-    rw [MulAction.subgroup_smul_def g, LinearEquiv.smul_def]
+    rw [ω.isometryGroup_smul_apply g]
     exact hke.symm
-  rw [MulAction.subgroup_smul_def, LinearEquiv.smul_def] at hfix
+  rw [ω.isometryGroup_smul_apply] at hfix
   obtain ⟨r, hr⟩ := hω.eq_shear_of_fixes_orthogonal hsep hef
     (S.mul_mem (S.inv_mem (hHS hk)) hg) hfix
   have hkg : k⁻¹ * g ∈ H := hr.symm ▸ he r

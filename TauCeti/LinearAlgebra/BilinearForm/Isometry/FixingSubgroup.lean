@@ -12,11 +12,25 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 /-!
 # Pointwise stabilizers and orthogonal complements
 
-An isometry that fixes a submodule pointwise preserves its orthogonal complement.
+An isometry in the pointwise stabilizer of a set fixes each of its elements,
+even for a sesquilinear form with values in another module.
+For a bilinear form, fixing a submodule pointwise preserves its orthogonal complement.
 Applying this to the complement itself gives a criterion for preserving the original submodule.
 -/
 
 public section
+
+namespace LinearMap
+
+/-- An isometry in the pointwise stabilizer of a set fixes each vector in that set. -/
+theorem apply_eq_of_mem_fixingSubgroup {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    {σ τ : R →+* R} (B : M →ₛₗ[σ] M →ₛₗ[τ] N) {s : Set M} {g : B.isometryGroup} {x : M}
+    (hg : g ∈ fixingSubgroup B.isometryGroup s) (hx : x ∈ s) :
+    (g : M ≃ₗ[R] M) x = x := by
+  simpa only [isometryGroup_smul_apply] using (mem_fixingSubgroup_iff _).mp hg x hx
+
+end LinearMap
 
 namespace LinearMap.BilinForm
 
@@ -28,8 +42,7 @@ theorem apply_mem_orthogonal_of_mem_fixingSubgroup
     (hg : g ∈ fixingSubgroup B.isometryGroup (W : Set M)) (hx : x ∈ B.orthogonal W) :
     (g : M ≃ₗ[R] M) x ∈ B.orthogonal W := by
   refine mem_orthogonal_iff.mpr fun y hy ↦ ?_
-  have hgy := (mem_fixingSubgroup_iff _).mp hg y hy
-  rw [MulAction.subgroup_smul_def, LinearEquiv.smul_def] at hgy
+  have hgy := B.apply_eq_of_mem_fixingSubgroup hg hy
   rw [← hgy, LinearMap.isometryGroup_map_app]
   exact mem_orthogonal_iff.mp hx y hy
 

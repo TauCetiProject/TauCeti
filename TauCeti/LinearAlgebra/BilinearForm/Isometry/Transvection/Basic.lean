@@ -186,8 +186,8 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {ω : LinearMap.B
 /-- A single symplectic transvection sends `x` to `y` when their pairing is nonzero. -/
 theorem symplecticTransvection_sub_apply {x y : V} (h : ω y x ≠ 0) :
     (hω.symplecticTransvection (y - x) (ω y x)⁻¹ : V ≃ₗ[K] V) x = y := by
-  rw [symplecticTransvection_apply, map_sub, LinearMap.sub_apply, hω.self_eq_zero, sub_zero,
-    inv_mul_cancel₀ h, one_smul, add_sub_cancel]
+  rw [symplecticTransvection_apply]
+  simp [hω.self_eq_zero, h]
 
 /-- **The fixed space of a symplectic transvection.** For `r ≠ 0`, the vectors fixed by `T_v^r`
 are those orthogonal to `v`, the kernel of `ω(v, ·)`. -/
