@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 import TauCeti.AlgebraicTopology.Quasicategory.Isom
-import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
-import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Slice
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
 # Initial vertices of simplicial sets
@@ -176,16 +176,12 @@ theorem isInitialVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
 /-- A simplicial set with an initial vertex is weakly contractible. -/
 lemma IsInitialVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :
     IsWeaklyContractible X := by
-  -- A section of the trivial fibration `X_{x/} ⟶ X` is a cone `Δ[0] ⋆ X ⟶ X` with cone point `x`
-  -- which is the identity on `X`. Restricted to the cylinder, it is a contraction of `X`.
-  have := isSplitEpi_of_rlp_monomorphisms ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
-  let s := section_ (coslice.π (yonedaEquiv.symm x))
-  let τ := coslice.homEquiv s
-  have hs : join.inr _ _ ≫ τ.val = 𝟙 X :=
-    (coslice.comp_π s).symm.trans (IsSplitEpi.id (coslice.π (yonedaEquiv.symm x)))
-  refine .of_homotopy (x := x) (.mk' (join.cylinderToCone X ≫ τ.val) ?_ ?_)
-  · rw [join.ι₀_cylinderToCone_assoc, τ.property, yonedaEquiv_symm_zero, comp_const]
-  · rw [join.ι₁_cylinderToCone_assoc, hs]
+  -- The projection `X_{x/} ⟶ X` is a trivial fibration from a weakly contractible coslice.
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
+    ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
+  rw [yonedaEquiv_symm_zero] at this
+  exact (isWeaklyContractible_iff_of_isWeakHomotopyEquivalence
+    (coslice.π (const x : Δ[0] ⟶ X))).1 inferInstance
 
 /-- A simplicial set with a terminal vertex is weakly contractible. -/
 lemma IsTerminalVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsTerminalVertex x) :
