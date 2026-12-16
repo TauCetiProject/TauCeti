@@ -157,9 +157,8 @@ theorem isTotallyIsotropic_spanFlag (j : ℕ) : Q.IsTotallyIsotropic (spanFlag R
   -- Every vector of the flag is `associated Q`-orthogonal to every vector of the flag.
   have hle : spanFlag R D.e j ≤
       LinearMap.BilinForm.orthogonal (associated Q) (spanFlag R D.e j) := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨i, -, rfl⟩
-    rw [SetLike.mem_coe, spanFlag, LinearMap.BilinForm.orthogonal,
+    refine spanFlag_le_iff.2 fun i _ ↦ ?_
+    rw [spanFlag_def, LinearMap.BilinForm.orthogonal,
       Submodule.mem_orthogonalBilin_span]
     rintro _ ⟨k, -, rfl⟩
     exact D.associated_e_e k i
@@ -417,7 +416,7 @@ theorem baseChange_w : (D.baseChange A).w = 1 ⊗ₜ D.w := (rfl)
 /-- The isotropic flag of the base-changed datum is the base change of the flag. -/
 theorem spanFlag_baseChange_e (j : ℕ) :
     spanFlag A (D.baseChange A).e j = (spanFlag R D.e j).baseChange A := by
-  simp only [spanFlag, Submodule.baseChange_span, Set.image_image, baseChange_e,
+  simp only [spanFlag_def, Submodule.baseChange_span, Set.image_image, baseChange_e,
     TensorProduct.mk_apply]
 
 end BaseChange
@@ -444,7 +443,7 @@ theorem linearIndependent :
 /-- The `j`-th subspace `⟨e₁, …, e_j⟩` of the isotropic flag has dimension `j` for `j ≤ ℓ`. -/
 theorem finrank_spanFlag {j : ℕ} (hj : j ≤ ℓ) : finrank K (spanFlag K D.e j) = j := by
   classical
-  rw [spanFlag, Set.image_eq_range]
+  rw [spanFlag_def, Set.image_eq_range]
   refine (finrank_span_eq_card (b := fun i : {i : Fin ℓ | (i : ℕ) < j} ↦ D.e i)
     (D.linearIndependent_e.comp _ Subtype.val_injective)).trans ?_
   simp [Fintype.card_subtype, Fin.card_filter_val_lt, hj]

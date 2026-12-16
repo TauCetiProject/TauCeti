@@ -61,7 +61,8 @@ is the space of functionals on their tensor product transforming under `H` by `�
   the flag parabolic, normalized by it.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.besselCoordinate_mul_mul_inv`: conjugation by an
   isometry fixing every `xⱼ`, every `yⱼ` and `e`, for instance by an element of `U(W)`, preserves
-  the coordinate `b`.
+  the coordinate `b`; `TauCeti.SignedHermitianSpace.RelevantFrame.besselCoordinate_besselAction`
+  states this for the action of `U(W)` on `N`.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.unitaryEmbedding_injective`: the embedding of
   `U(W)` is injective; it extends `g` along `i`
   (`TauCeti.SignedHermitianSpace.RelevantFrame.unitaryEmbedding_apply_apply`) and fixes `(i W)ᗮ`.
@@ -442,6 +443,13 @@ theorem coe_besselAction_apply (g : HW.form.isometryGroup) (n : f.besselUnipoten
       f.unitaryEmbedding g * n * (f.unitaryEmbedding g)⁻¹ := by
   simp [besselAction]
 
+/-- The Bessel coordinate is invariant under the action of `U(W)` on `N`: `b(g n g⁻¹) = b(n)`. -/
+@[simp]
+theorem besselCoordinate_besselAction (g : HW.form.isometryGroup) (n : f.besselUnipotent) :
+    f.besselCoordinate (f.besselAction g n) = f.besselCoordinate n := by
+  rw [← f.besselCoordinate_unitaryEmbedding_mul_mul_inv g n.prop]
+  exact congrArg f.besselCoordinate (Subtype.ext (f.coe_besselAction_apply g n))
+
 /-- The **embedding of the Bessel subgroup** `N ⋊ U(W) → U(V) × U(W)`, `(n, g) ↦ (n g, g)`, where
 `g` acts on `V` through the embedding of `U(W)`. It is injective
 (`TauCeti.SignedHermitianSpace.RelevantFrame.besselEmbedding_injective`), and its image consists
@@ -499,9 +507,7 @@ noncomputable def besselSubgroupCoordinate :
     f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup →* Multiplicative K :=
   SemidirectProduct.lift f.besselCoordinate 1 fun g ↦ MonoidHom.ext fun n ↦ by
     simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-      MonoidHom.one_apply, map_one]
-    rw [← f.besselCoordinate_unitaryEmbedding_mul_mul_inv g n.prop]
-    exact congrArg f.besselCoordinate (Subtype.ext (f.coe_besselAction_apply g n))
+      MonoidHom.one_apply, map_one, besselCoordinate_besselAction, MulAut.one_apply]
 
 /-- The coordinate of `(n, g)` is `b(n)`. -/
 @[simp]

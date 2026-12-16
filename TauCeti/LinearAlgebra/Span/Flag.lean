@@ -45,10 +45,14 @@ variable (R : Type*) {M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {r 
 /-- The flag spanned by a family `x : Fin r → M`: `spanFlag R x j` is the span `⟨x₁, …, x_j⟩` of
 the first `j` vectors (the `x k` with `k < j`, counting from `0`). It is `⊥` for `j = 0` and the
 span of the whole family for `j ≥ r`. -/
-@[expose] def spanFlag (x : Fin r → M) (j : ℕ) : Submodule R M :=
+def spanFlag (x : Fin r → M) (j : ℕ) : Submodule R M :=
   Submodule.span R (x '' {k | (k : ℕ) < j})
 
 variable {R} {x : Fin r → M}
+
+/-- The `j`-th subspace of the flag is the span of the `x k` with `k < j`. -/
+theorem spanFlag_def (j : ℕ) : spanFlag R x j = Submodule.span R (x '' {k | (k : ℕ) < j}) :=
+  (rfl)
 
 /-- The `j`-th subspace of the flag lies in a submodule `p` exactly when every `xₖ` with `k < j`
 does. -/
