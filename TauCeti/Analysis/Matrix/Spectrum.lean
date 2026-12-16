@@ -245,36 +245,6 @@ namespace Matrix.IsHermitian
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : Matrix ι ι ℝ}
 
-/-- **Bilinear expansion of a Hermitian form.** For a real Hermitian matrix `T`,
-`x ⬝ T y = ∑_j μ_j c_j(x) c_j(y)`, where `μ_j` are the eigenvalues and
-`c_j` the eigen-coordinates. -/
-theorem dotProduct_mulVec_eq_sum (hT : T.IsHermitian) (x y : ι → ℝ) :
-    x ⬝ᵥ (T *ᵥ y) =
-      ∑ j, hT.eigenvalues j *
-        (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
-          hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
-  have hb : ∀ i, T.toEuclideanLin (hT.eigenvectorBasis i) =
-      hT.eigenvalues i • hT.eigenvectorBasis i := fun i ↦ by
-    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
-      hT.toEuclideanLin_eigenvectorBasis i
-  have hcoord : ∀ j, hT.eigenvectorBasis.repr
-        (T.toEuclideanLin (WithLp.toLp 2 y)) j =
-      hT.eigenvalues j * hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j :=
-    fun j ↦ hT.eigenvectorBasis.repr_apply_of_eigenbasis T.toEuclideanLin hb
-      (WithLp.toLp 2 y) j
-  calc x ⬝ᵥ (T *ᵥ y) =
-        ⟪WithLp.toLp 2 x, T.toEuclideanLin (WithLp.toLp 2 y)⟫_ℝ := by
-        simp only [Matrix.toLpLin_apply,
-          EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm]
-    _ = ∑ j, hT.eigenvalues j *
-          (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
-            hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
-        rw [hT.eigenvectorBasis.inner_eq_sum_repr]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [hcoord j]
-        simp only [conj_trivial]
-        ring
-
 /-- **Bilinear expansion of powers of a Hermitian matrix.** For a real Hermitian matrix `T`,
 `x ⬝ (T ^ m) y = ∑_j μ_j ^ m c_j(x) c_j(y)`, where `μ_j` are the eigenvalues and
 `c_j` the eigen-coordinates. -/
@@ -304,6 +274,16 @@ theorem dotProduct_pow_mulVec_eq_sum (hT : T.IsHermitian) (m : ℕ) (x y : ι �
         rw [hcoord j]
         simp only [conj_trivial]
         ring
+
+/-- **Bilinear expansion of a Hermitian form.** For a real Hermitian matrix `T`,
+`x ⬝ T y = ∑_j μ_j c_j(x) c_j(y)`, where `μ_j` are the eigenvalues and
+`c_j` the eigen-coordinates. -/
+theorem dotProduct_mulVec_eq_sum (hT : T.IsHermitian) (x y : ι → ℝ) :
+    x ⬝ᵥ (T *ᵥ y) =
+      ∑ j, hT.eigenvalues j *
+        (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+          hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
+  simpa only [pow_one] using hT.dotProduct_pow_mulVec_eq_sum 1 x y
 
 end Matrix.IsHermitian
 

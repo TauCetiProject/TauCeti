@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 
 /-!
@@ -55,16 +56,15 @@ theorem connected_bounds (hT : T.IsHermitian) (i0 : ι) {l1 : ℝ}
       ∑ j ∈ univ.erase i0, hT.eigenvalues j ^ k *
         ‖hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j‖ ^ 2 := by
     rw [hT.dotProduct_pow_mulVec_eq_sum k x x]
-    simp only [Real.norm_eq_abs, sq_abs, ← sq, ← Finset.add_sum_erase _ _ (Finset.mem_univ i0),
-      add_sub_cancel_left]
+    simp only [Real.norm_eq_abs, sq_abs, ← sq, Finset.sum_erase_eq_sub (Finset.mem_univ i0)]
   rw [hsum]
   constructor
   · exact sum_nonneg fun j hj ↦
       mul_nonneg (pow_nonneg (hlow j (Finset.ne_of_mem_erase hj)).1 _) (sq_nonneg _)
   · have hpar := hT.eigenvectorBasis.sum_erase_norm_repr_sq_eq (WithLp.toLp 2 x) i0
     have hnorm : ‖WithLp.toLp 2 x‖ ^ 2 = x ⬝ᵥ x := by
-      rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_toLp_toLp]
-      simp
+      simpa [RCLike.ofReal_real_eq_id] using
+        (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 x)).symm
     rw [hnorm] at hpar
     rw [← hpar, Finset.mul_sum]
     refine sum_le_sum fun j hj ↦ ?_
