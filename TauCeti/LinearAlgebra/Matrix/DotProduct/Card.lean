@@ -49,9 +49,9 @@ variable {ι k : Type*} [Fintype ι]
 /-- **Infinitely many vectors on an affine slice are not orthogonal to `v`.** Over an infinite
 ring, if `v : ι → k` is not a multiple of `eᵢ`, then for every `x` infinitely many `w` with
 `w i = x` satisfy `w ⬝ᵥ v ≠ 0`: for `vₐ ≠ 0` with `a ≠ i`, the vectors `x eᵢ + s eₐ` with
-`x vᵢ + s vₐ ≠ 0`, which are all but finitely many, since two zeros `s` and `s + 1` would give
-`vₐ = 0`. This distinguishes the count `TauCeti.natCard_apply_eq_dotProduct_ne_zero`, whose
-`Nat.card` is then `0`, from an empty set. -/
+`x vᵢ + s vₐ ≠ 0`, which form an infinite set, since otherwise some `s` and `s + 1` would both
+be zeros, giving `vₐ = 0`. This distinguishes the count
+`TauCeti.natCard_apply_eq_dotProduct_ne_zero`, whose `Nat.card` is then `0`, from an empty set. -/
 theorem infinite_apply_eq_dotProduct_ne_zero [Ring k] [Infinite k] {i : ι} {v : ι → k}
     (hv : ∃ a, a ≠ i ∧ v a ≠ 0) (x : k) :
     Infinite {w : ι → k // w i = x ∧ w ⬝ᵥ v ≠ 0} := by
