@@ -108,10 +108,10 @@ sends the class of `z₃` to the class of `z₁`. This is the continuous counter
 `CategoryTheory.ShortComplex.ShortExact.δ_apply`. -/
 theorem delta_apply (n : ℕ) (z₃ : cocycles S.X₃ n)
     (x₂ : S.X₂.homogeneousCochains.X n)
-    (hx₂ : ((cochainsMap (ContinuousMonoidHom.id G) S.g).f n).hom x₂ =
+    (hx₂ : ((cochainsResMap (ContinuousMonoidHom.id G) S.g).f n).hom x₂ =
       S.X₃.homogeneousCochains.iCycles n z₃)
     (z₁ : cocycles S.X₁ (n + 1))
-    (hx₁ : ((cochainsMap (ContinuousMonoidHom.id G) S.f).f (n + 1)).hom
+    (hx₁ : ((cochainsResMap (ContinuousMonoidHom.id G) S.f).f (n + 1)).hom
         (S.X₁.homogeneousCochains.iCycles (n + 1) z₁) =
       (S.X₂.homogeneousCochains.d n (n + 1)).hom x₂) :
     hS.delta n (π S.X₃ n z₃) = π S.X₁ (n + 1) z₁ := by
@@ -147,13 +147,13 @@ connecting map exists: a lift `x₂` of the cocycle `z` to `X₂`, and a cocycle
 image is `d x₂`. -/
 theorem exists_delta_witness (n : ℕ) (z : cocycles S.X₃ n) :
     ∃ (x₂ : S.X₂.homogeneousCochains.X n) (z₁ : cocycles S.X₁ (n + 1)),
-      ((cochainsMap (ContinuousMonoidHom.id G) S.g).f n).hom x₂ =
+      ((cochainsResMap (ContinuousMonoidHom.id G) S.g).f n).hom x₂ =
           S.X₃.homogeneousCochains.iCycles n z ∧
-        ((cochainsMap (ContinuousMonoidHom.id G) S.f).f (n + 1)).hom
+        ((cochainsResMap (ContinuousMonoidHom.id G) S.f).f (n + 1)).hom
             (S.X₁.homogeneousCochains.iCycles (n + 1) z₁) =
           (S.X₂.homogeneousCochains.d n (n + 1)).hom x₂ := by
-  let f := cochainsMap (ContinuousMonoidHom.id G) S.f
-  let g := cochainsMap (ContinuousMonoidHom.id G) S.g
+  let f := cochainsResMap (ContinuousMonoidHom.id G) S.f
+  let g := cochainsResMap (ContinuousMonoidHom.id G) S.g
   obtain ⟨x₂, hx₂⟩ := hS.cochainsMap_g_f_surjective n (S.X₃.homogeneousCochains.iCycles n z)
   -- `d x₂` maps to `d z = 0` in `X₃`, so it comes from a cochain `w` on `X₁`.
   have hg : (g.f (n + 1)).hom ((S.X₂.homogeneousCochains.d n (n + 1)).hom x₂) = 0 := by
