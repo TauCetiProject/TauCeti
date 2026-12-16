@@ -13,27 +13,27 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrC
 Let `K` be a number field, `Ω` a normal extension of `ℚ`, and `m` a function on the embeddings
 `τ : K →+* Ω` with `m(c ∘ τ) + m(τ) = w` for every complex conjugation `c`. Fix an embedding `τ₀`
 and a function `v` on embeddings. Assume `m` is constant on the fibre of `v(τ₀)`. Here `v(τ)` can be
-the place of `K` induced by `ι_p ∘ τ` for a `p`-adic embedding `ι_p` of `Ω`. If `δ ∈ Gal(Ω/ℚ)` fixes
-`v(τ₀)` (it lies in the decomposition group) and acts on the image of the largest totally real or
-CM subfield `E_K` through its complex conjugation `s`, that is `δ ∘ τ₀ = τ₀ ∘ s` on `E_K`, then
+the place of `K` induced by `ι_p ∘ τ` for a `p`-adic embedding `ι_p` of `Ω`. Suppose
+`δ ∈ Gal(Ω/ℚ)` satisfies `v(δ ∘ τ₀) = v(τ₀)` and acts on the image of the largest totally real
+or CM subfield `E_K` through its complex conjugation `s`, so `δ ∘ τ₀ = τ₀ ∘ s` on `E_K`. Then
 `2 m(τ₀) = w` (Lawrence–Venkatesh, §2.4, proof of Lemma 2.8).
 
-The proof: every complex conjugation `c` also satisfies `c ∘ τ₀ = τ₀ ∘ s` on `E_K`, so `δ ∘ τ₀`
+Every complex conjugation `c` also satisfies `c ∘ τ₀ = τ₀ ∘ s` on `E_K`, so `δ ∘ τ₀`
 and `c ∘ τ₀` agree on `E_K` and `m(δ τ₀) = m(c τ₀)` by the Artin–Weil factorization
 (`TauCeti.NumberField.apply_eq_apply_of_eqOn_maximalRealOrCMSubfield`). Place-constancy gives
 `m(δ τ₀) = m(τ₀)`, so `m(τ₀) + m(τ₀) = m(c τ₀) + m(τ₀) = w`. When `K` has no CM subfield,
 `2 m = w` holds everywhere (`TauCeti.NumberField.two_nsmul_eq_of_forall_not_isCMField`).
 
-The hypothesis on `δ` is the decomposition-group form of friendliness: a friendly place `v` is one
-unramified over `ℚ` at which, when `E_K` is CM, such a `δ` exists.
+For a place induced by a `p`-adic embedding, the equality `v(δ ∘ τ₀) = v(τ₀)` compares primes
+on `K`. It does not require `δ` to preserve the chosen prime on `Ω`.
 
 ## Main results
 
 * `TauCeti.NumberField.two_nsmul_eq_of_apply_comp_eq`: `2 m(τ₀) = w` from one `δ` with
   `m(δ τ₀) = m(τ₀)` acting on `E_K` as its complex conjugation.
 * `TauCeti.NumberField.two_nsmul_eq_of_isCMField_imp_exists_comp_eq_complexConj`: for `m`
-  constant on the fibre of `v(τ₀)`, if (when `E_K` is CM) some `δ` fixing `v(τ₀)` acts on `E_K` as
-  its complex conjugation, then `2 m(τ) = w` for every `τ` with `v(τ) = v(τ₀)`.
+  constant on the fibre of `v(τ₀)`, the conclusion `2 m(τ) = w` holds on that fibre. When
+  `E_K` is CM, this assumes a `δ` with `v(δ ∘ τ₀) = v(τ₀)` acting by complex conjugation on `E_K`.
 
 ## References
 
@@ -70,8 +70,8 @@ theorem two_nsmul_eq_of_apply_comp_eq
         (τ.comp (maximalRealOrCMSubfield K).subtype) ⟨x, hx⟩).symm
   rw [two_nsmul, ← hm c hc τ, ← hδc, hδm]
 
-/-- **`2 m(τ) = w` on the fibre of `v(τ₀)` when some `δ` fixing `v(τ₀)` acts on `E_K` as its
-complex conjugation.** Let `m` be a function on embeddings `K →+* Ω` with
+/-- **The half-weight formula on the fibre of `v(τ₀)`.**
+Let `m` be a function on embeddings `K →+* Ω` with
 `m(c ∘ τ) + m(τ) = w` for every complex conjugation `c`, constant on the fibre of `v(τ₀)`.
 Suppose that, if `E_K` is CM, some `δ ∈ Gal(Ω/ℚ)` with `v(δ ∘ τ₀) = v(τ₀)`
 satisfies `δ ∘ τ₀ = τ₀ ∘ s` on `E_K`, for the complex conjugation `s` of `E_K`. Then `2 m(τ) = w`
