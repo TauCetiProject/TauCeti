@@ -312,6 +312,11 @@ theorem isOfTypeFPn (P : ProjectiveResolution (Rep.trivial R G R))
   -- so carries `P` to a projective resolution of the trivial module over `R[G]`.
   have := Functor.additive_of_preserves_binary_products
     (Rep.toModuleMonoidAlgebra.{u} (k := R) (G := G))
-  (Rep.toModuleMonoidAlgebra.mapProjectiveResolution P).isPseudoCoherentOver hP
+  -- The module `Rep.toModuleMonoidAlgebra.obj (Rep.trivial R G R)` is by definition
+  -- `(Representation.trivial R G R).asModule`, so its pseudocoherence is type `FP_n` unfolded.
+  (isOfTypeFPn_iff R G n).mpr <|
+    show Huber.IsPseudoCoherentOver (MonoidAlgebra R G)
+      (Rep.toModuleMonoidAlgebra.obj (Rep.trivial R G R)) n from
+    (Rep.toModuleMonoidAlgebra.mapProjectiveResolution P).isPseudoCoherentOver hP
 
 end CategoryTheory.ProjectiveResolution
