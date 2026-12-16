@@ -117,21 +117,18 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
   · let t : L := ⟨G.firstLetterInclusion _ z,
       (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff _ z).2 (LinearMap.mem_ker.mp hz)⟩
     have ht : t ∈ L.grading.piece (p + 2) := by
-      apply (mem_ker_piece _ _).2
-      rw [← one_add_one_eq_two, ← add_assoc, G.firstLetterModule_piece]
-      exact ⟨z, rfl⟩
+      rw [← one_add_one_eq_two, ← add_assoc]
+      exact (G.mem_kernelObj_firstPresentationMap_piece_iff (p + 1) t).2 ⟨z, hz, rfl⟩
     rw [hL.piece_add_eq_smul G.opposite.piece] at ht
     suffices he : G.firstLetterProjection _ t.val ∈ U by
       simpa only [t, G.firstLetterProjection_inclusion] using he
     refine Submodule.smul_induction_on ht (fun b hb l hl => ?_) (fun x y hx hy => ?_)
     · let a : G.piece p := ⟨b.unop, (G.mem_opposite_piece_iff _ _).1 hb⟩
-      have hl' := (mem_ker_piece _ _).1 hl
-      rw [← one_add_one_eq_two, G.firstLetterModule_piece] at hl'
-      obtain ⟨w, hw⟩ := hl'
-      have hr : w ∈ G.degreeTwoRelations := (G.mem_degreeTwoRelations_iff w).2
-        ((G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).1 (hw ▸ l.prop))
+      obtain ⟨w, hw, he⟩ := (G.mem_kernelObj_firstPresentationMap_piece_iff 1 l).1 hl
+      have hr : w ∈ G.degreeTwoRelations :=
+        (G.mem_degreeTwoRelations_iff w).2 (LinearMap.mem_ker.mp hw)
       have ha : op a.val = b := op_unop b
-      rw [Submodule.coe_smul, ← ha, ← hw, ← G.firstLetterInclusion_appendQuadraticSuffix,
+      rw [Submodule.coe_smul, ← ha, ← he, ← G.firstLetterInclusion_appendQuadraticSuffix,
         G.firstLetterProjection_inclusion]
       exact Submodule.subset_span ⟨w, a, hr, rfl⟩
     · rw [Submodule.coe_add, map_add]

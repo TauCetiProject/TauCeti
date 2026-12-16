@@ -472,13 +472,9 @@ theorem coefficientDifferential_sub_mem_rowFiniteIndexFiltration {p : ℤ} {f : 
 /-- The coefficient differential preserves every stage of the index filtration. -/
 theorem coefficientDifferential_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
     (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) :
-    m.coefficientDifferential hM f ∈ rowFiniteIndexFiltration (R := R) ind p := by
-  have hd : Finsupp.mapRange.linearMap dM f ∈ rowFiniteIndexFiltration (R := R) ind p := by
-    rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
-    intro x hx
-    simp [hf x hx]
-  simpa using add_mem (rowFiniteIndexFiltration_mono ind (by omega : p - 1 ≤ p)
-    (m.coefficientDifferential_sub_mem_rowFiniteIndexFiltration hM hm hf)) hd
+    m.coefficientDifferential hM f ∈ rowFiniteIndexFiltration (R := R) ind p :=
+  m.coefficientDifferential_mem_supported hM (fun x hx ↦ (Finsupp.mem_supported' A _).2
+    fun y hy ↦ hm x y (le_of_lt (lt_of_le_of_lt hx (not_le.1 hy)))) hf
 
 /-- On the generators of maximal index `p` of a filtration stage, the coefficient differential is
 the coefficient differential of the module. -/

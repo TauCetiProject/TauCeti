@@ -55,6 +55,12 @@ theorem eqToHom_subschemeι {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I = J
 
 variable {X Y : Scheme.{u}} {I : X.IdealSheafData} {J : Y.IdealSheafData} {f : X ⟶ Y}
 
+/-- On points, the map of closed subschemes agrees with the ambient morphism. -/
+@[simp]
+theorem subschemeMap_apply_subschemeι (h : J ≤ I.map f) (y : I.subscheme) :
+    J.subschemeι (subschemeMap I J f h y) = f (I.subschemeι y) := by
+  rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply]
+
 /-- The inverse image under `subschemeMap I J f H` of the part of `V(J)` over an open `U` of `Y`
 is the part of `V(I)` over `f⁻¹ U`. -/
 theorem preimage_subschemeMap (H : J ≤ I.map f) (U : Y.Opens) :

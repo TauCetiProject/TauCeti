@@ -84,14 +84,15 @@ specialization `f ↦ f[P]` of `Λ_A` into `A[N]` sending `eₙ` to `λⁿ(P)`, 
 line-monomial structure on `ℤ[N]` and with its coefficients mapped to `A`. -/
 noncomputable def plethysmMonoidAlgebra (P : MonoidAlgebra ℤ N) :
     SymmetricFunction A →ₐ[A] MonoidAlgebra A N :=
-  liftEsymm A fun r => mapRingHom N (algebraMap ℤ A) ((lineMonomial N).lambda (r + 1) P)
+  liftEsymm A fun r =>
+    mapRingHom N (algebraMap ℤ A) ((lineMonomial (binomial ℤ) N).lambda (r + 1) P)
 
 /-- **The plethysm of `eₙ` is the λ-operation**: `eₙ[P] = λⁿ(P)`, with its coefficients mapped
 to `A`. -/
 @[simp]
 theorem plethysmMonoidAlgebra_of_stableEsymm (P : MonoidAlgebra ℤ N) (n : ℕ) :
     plethysmMonoidAlgebra A P (DirectSum.of _ n (stableEsymm A n)) =
-      mapRingHom N (algebraMap ℤ A) ((lineMonomial N).lambda n P) := by
+      mapRingHom N (algebraMap ℤ A) ((lineMonomial (binomial ℤ) N).lambda n P) := by
   cases n with
   | zero => rw [of_stableEsymm_zero, map_one, lambda_zero, map_one]
   | succ n => exact liftEsymm_apply_of_stableEsymm _ n
@@ -101,11 +102,11 @@ theorem plethysmMonoidAlgebra_of_stableEsymm (P : MonoidAlgebra ℤ N) (n : ℕ)
 coefficients mapped to `A`. -/
 theorem plethysmMonoidAlgebra_map_algebraMap (P : MonoidAlgebra ℤ N) (x : SymmetricFunction ℤ) :
     plethysmMonoidAlgebra A P (map (algebraMap ℤ A) x) =
-      mapRingHom N (algebraMap ℤ A) (plethysm ℤ (lineMonomial N) P x) := by
+      mapRingHom N (algebraMap ℤ A) (plethysm ℤ (lineMonomial (binomial ℤ) N) P x) := by
   obtain ⟨p, rfl⟩ := esymmAlgHom_surjective ℤ x
   have h : (plethysmMonoidAlgebra A P).comp (esymmAlgHom A) =
       MvPolynomial.aeval fun r =>
-        mapRingHom N (algebraMap ℤ A) ((lineMonomial N).lambda (r + 1) P) :=
+        mapRingHom N (algebraMap ℤ A) ((lineMonomial (binomial ℤ) N).lambda (r + 1) P) :=
     MvPolynomial.algHom_ext fun r => by simp
   rw [map_esymmAlgHom, ← AlgHom.comp_apply, h, plethysm_esymmAlgHom,
     MvPolynomial.map_aeval_eq_aeval_map (algebraMap ℤ A) _ (RingHom.ext_int _ _)]
@@ -113,14 +114,14 @@ theorem plethysmMonoidAlgebra_map_algebraMap (P : MonoidAlgebra ℤ N) (x : Symm
 /-- **Over `ℤ`, the plethysm with `P` is the evaluation `ev_P`** of the line-monomial structure on
 `ℤ[N]`. -/
 theorem plethysmMonoidAlgebra_int (P : MonoidAlgebra ℤ N) :
-    plethysmMonoidAlgebra ℤ P = plethysm ℤ (lineMonomial N) P :=
+    plethysmMonoidAlgebra ℤ P = plethysm ℤ (lineMonomial (binomial ℤ) N) P :=
   algHom_ext fun r => by simp
 
 /-- **The plethysm of `hₙ`**: `hₙ[P] = (-1)ⁿ λⁿ(-P)`, with its coefficients mapped to `A`. -/
 @[simp]
 theorem plethysmMonoidAlgebra_of_stableHsymm (P : MonoidAlgebra ℤ N) (n : ℕ) :
     plethysmMonoidAlgebra A P (DirectSum.of _ n (stableHsymm A n)) =
-      mapRingHom N (algebraMap ℤ A) ((-1) ^ n * (lineMonomial N).lambda n (-P)) := by
+      mapRingHom N (algebraMap ℤ A) ((-1) ^ n * (lineMonomial (binomial ℤ) N).lambda n (-P)) := by
   rw [← stableSymmetricMap_stableHsymm (algebraMap ℤ A), ← map_of,
     plethysmMonoidAlgebra_map_algebraMap, plethysm_of_stableHsymm]
 
@@ -140,10 +141,11 @@ theorem hsymmSeriesHom_plethysmMonoidAlgebra (P : MonoidAlgebra ℤ N) :
     hsymmSeriesHom A (MonoidAlgebra A N) (toConv (plethysmMonoidAlgebra A P)) =
       ∏ u ∈ P.coeff.support, rescale (-of A N u) (binomialSeries _ (-P.coeff u)) := by
   have h : hsymmSeriesHom A (MonoidAlgebra A N) (toConv (plethysmMonoidAlgebra A P)) =
-      (rescale (-1) ((lineMonomial N).totalSeries (-P))).map (mapRingHom N (algebraMap ℤ A)) := by
+      (rescale (-1) ((lineMonomial (binomial ℤ) N).totalSeries (-P))).map
+        (mapRingHom N (algebraMap ℤ A)) := by
     ext n
     simp [coeff_rescale]
-  simp only [h, totalSeries_lineMonomial, map_prod, coeff_neg, Finsupp.support_neg]
+  simp only [h, totalSeries_lineMonomial_binomial_int, map_prod, coeff_neg, Finsupp.support_neg]
   refine prod_congr rfl fun u _ => ?_
   rw [rescale_rescale, map_rescale_binomialSeries]
   simp [of_apply]
@@ -155,10 +157,10 @@ theorem mk_plethysmMonoidAlgebra_of_stableEsymm (P : MonoidAlgebra ℤ N) :
       ∏ u ∈ P.coeff.support, rescale (of A N u) (binomialSeries _ (P.coeff u)) := by
   have h : PowerSeries.mk
       (fun n => plethysmMonoidAlgebra A P (DirectSum.of _ n (stableEsymm A n))) =
-      ((lineMonomial N).totalSeries P).map (mapRingHom N (algebraMap ℤ A)) := by
+      ((lineMonomial (binomial ℤ) N).totalSeries P).map (mapRingHom N (algebraMap ℤ A)) := by
     ext n
     simp
-  rw [h, totalSeries_lineMonomial, map_prod]
+  rw [h, totalSeries_lineMonomial_binomial_int, map_prod]
   refine prod_congr rfl fun u _ => ?_
   rw [map_rescale_binomialSeries]
   simp [of_apply]
@@ -172,7 +174,7 @@ theorem plethysmMonoidAlgebra_sum_of {d : ℕ} (l : Fin d → N) :
   -- compute both sides from the evaluation over `ℤ` given by `plethysm_sum_of_isLine`
   rw [← stableSymmetricMap_stableEsymm (algebraMap ℤ A), ← map_of,
     plethysmMonoidAlgebra_map_algebraMap,
-    plethysm_sum_of_isLine _ fun i => isLine_lineMonomial_of (l i)]
+    plethysm_sum_of_isLine _ fun i => isLine_lineMonomial_of isLine_binomial_one (l i)]
   rw [eval_apply, eval_apply, specialization_map,
     MvPolynomial.map_aeval_eq_aeval_map (algebraMap ℤ A) _ (RingHom.ext_int _ _)]
   simp [of_apply]
@@ -188,10 +190,10 @@ theorem toMultiplicative_plethysm_mvPolynomial {σ : Type*} (p : MvPolynomial σ
       plethysmMonoidAlgebra ℤ (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) p) f := by
   -- `toMultiplicative` sends the monomial `xˢ` to the line element `[s]`; the cast to a ring hom
   -- on `MvPolynomial σ ℤ` and the rewrite by `single_eq_monomial` use the same unfolding
-  have h := (mvPolynomialHom (Λ := lineMonomial (Multiplicative (σ →₀ ℕ)))
+  have h := (mvPolynomialHom (Λ := lineMonomial (binomial ℤ) (Multiplicative (σ →₀ ℕ)))
     (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) : MvPolynomial σ ℤ →+* _) fun s => by
       simpa [← MvPolynomial.single_eq_monomial, of_apply] using
-        isLine_lineMonomial_of (Multiplicative.ofAdd s)).map_plethysm_int p f
+        isLine_lineMonomial_of isLine_binomial_one (Multiplicative.ofAdd s)).map_plethysm_int p f
   rw [coe_mvPolynomialHom] at h
   rw [plethysmMonoidAlgebra_int]
   exact h

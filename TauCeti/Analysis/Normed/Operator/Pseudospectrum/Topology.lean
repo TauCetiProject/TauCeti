@@ -17,9 +17,11 @@ import TauCeti.Topology.ConnectedComponents
 /-!
 # The shape of pseudospectra
 
-For a bounded operator `T` on a normed space and a real `ε`, the `ε`-pseudospectrum
+For a bounded operator `T` on a Banach space and a real `ε`, the `ε`-pseudospectrum
 `T.pseudospectrum ε` is open, and it lies in the open ball of radius `‖T‖ + ε` about `0`, so it is
 bounded. For a complex finite-dimensional space that is nonzero and for `ε > 0` it is nonempty.
+Completeness enters through the spectrum: near a point of the spectrum the resolvent norm is
+large, and the spectrum lies in the closed ball of radius `‖T‖`.
 
 On a finite-dimensional complex space, every connected component of the `ε`-pseudospectrum
 contains an eigenvalue, so the pseudospectrum has at most `dim E` components. The proof applies
@@ -29,9 +31,9 @@ frontier, which lies outside the pseudospectrum, the resolvent has norm at most 
 
 ## Main results
 
-* `ContinuousLinearMap.isOpen_pseudospectrum`: pseudospectra are open.
+* `ContinuousLinearMap.isOpen_pseudospectrum`: on a Banach space, pseudospectra are open.
 * `ContinuousLinearMap.pseudospectrum_subset_ball`, `ContinuousLinearMap.isBounded_pseudospectrum`:
-  the `ε`-pseudospectrum lies in the open ball of radius `‖T‖ + ε` about `0`.
+  on a Banach space, the `ε`-pseudospectrum lies in the open ball of radius `‖T‖ + ε` about `0`.
 * `ContinuousLinearMap.pseudospectrum_nonempty_isOpen_isBounded`: on a nonzero finite-dimensional
   complex space and for `ε > 0`, the pseudospectrum is nonempty, open and bounded.
 * `ContinuousLinearMap.connectedComponentIn_pseudospectrum_inter_spectrum_nonempty`,
@@ -51,36 +53,50 @@ open Set Metric Topology
 
 namespace ContinuousLinearMap
 
-/-- Every pseudospectrum is open: it is the union over unit vectors `v` of the open sets
-`{z | ‖z • v - T v‖ < ε}`. -/
-theorem isOpen_pseudospectrum {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E]
-    [NormedSpace 𝕜 E] (T : E →L[𝕜] E) (ε : ℝ) : IsOpen (T.pseudospectrum ε) := by
-  have h : T.pseudospectrum ε = ⋃ v : E, {z : 𝕜 | ‖v‖ = 1 ∧ ‖z • v - T v‖ < ε} := by
-    ext z
-    simp only [mem_pseudospectrum_iff, mem_iUnion, mem_ofPred_eq]
-  rw [h]
-  refine isOpen_iUnion fun v ↦ ?_
-  by_cases hv : ‖v‖ = 1
-  · simp only [hv, true_and]
-    exact isOpen_lt (by fun_prop) continuous_const
-  · simp only [hv, false_and, ofPred_false, isOpen_empty]
+/-- Every pseudospectrum of an operator on a Banach space is open. The scalars with a unit vector
+`v` of residual below `ε` form the union over `v` of the open sets `{z | ‖z • v - T v‖ < ε}`, and
+the open `ε`-disc about a point of the spectrum lies in the pseudospectrum
+(`ContinuousLinearMap.iUnion_ball_subset_pseudospectrum`). -/
+theorem isOpen_pseudospectrum {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [CompleteSpace E] (T : E →L[𝕜] E) (ε : ℝ) :
+    IsOpen (T.pseudospectrum ε) := by
+  have hres : IsOpen {z : 𝕜 | ∃ v : E, ‖v‖ = 1 ∧ ‖z • v - T v‖ < ε} := by
+    have h : {z : 𝕜 | ∃ v : E, ‖v‖ = 1 ∧ ‖z • v - T v‖ < ε} =
+        ⋃ v : E, {z : 𝕜 | ‖v‖ = 1 ∧ ‖z • v - T v‖ < ε} := by
+      ext z
+      simp only [mem_iUnion, mem_ofPred_eq]
+    rw [h]
+    refine isOpen_iUnion fun v ↦ ?_
+    by_cases hv : ‖v‖ = 1
+    · simp only [hv, true_and]
+      exact isOpen_lt (by fun_prop) continuous_const
+    · simp only [hv, false_and, ofPred_false, isOpen_empty]
+  refine isOpen_iff_mem_nhds.2 fun z hz ↦ ?_
+  rcases mem_pseudospectrum_iff.1 hz with ⟨hε, hzσ⟩ | hz
+  · exact Filter.mem_of_superset (ball_mem_nhds z hε) fun w hw ↦
+      T.iUnion_ball_subset_pseudospectrum ε (mem_biUnion hzσ hw)
+  · exact Filter.mem_of_superset (hres.mem_nhds hz) fun w hw ↦ mem_pseudospectrum_iff.2 (.inr hw)
 
 section Bounded
 
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [CompleteSpace E]
 
-/-- The `ε`-pseudospectrum of `T` lies in the open ball of radius `‖T‖ + ε` about `0`. -/
+/-- On a Banach space, the `ε`-pseudospectrum of `T` lies in the open ball of radius `‖T‖ + ε`
+about `0`: the spectrum lies in the closed ball of radius `‖T‖`. -/
 theorem pseudospectrum_subset_ball (T : E →L[𝕜] E) (ε : ℝ) :
     T.pseudospectrum ε ⊆ ball 0 (‖T‖ + ε) := by
   intro z hz
-  obtain ⟨v, hv, hlt⟩ := mem_pseudospectrum_iff.1 hz
+  rcases mem_pseudospectrum_iff.1 hz with ⟨hε, hz⟩ | ⟨v, hv, hlt⟩
+  · rw [mem_ball_zero_iff]
+    exact (spectrum.norm_le_norm_of_mem hz).trans_lt (lt_add_of_pos_right _ hε)
   have hTv : ‖T v‖ ≤ ‖T‖ := by simpa only [hv, mul_one] using T.le_opNorm v
   rw [mem_ball_zero_iff]
   calc ‖z‖ = ‖z • v - T v + T v‖ := by rw [sub_add_cancel, norm_smul, hv, mul_one]
     _ ≤ ‖z • v - T v‖ + ‖T v‖ := norm_add_le _ _
     _ < ‖T‖ + ε := by linarith
 
-/-- Every pseudospectrum is bounded. -/
+/-- On a Banach space, every pseudospectrum is bounded. -/
 theorem isBounded_pseudospectrum (T : E →L[𝕜] E) (ε : ℝ) :
     Bornology.IsBounded (T.pseudospectrum ε) :=
   isBounded_ball.subset (T.pseudospectrum_subset_ball ε)

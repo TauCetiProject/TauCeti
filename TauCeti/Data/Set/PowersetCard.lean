@@ -73,6 +73,18 @@ public section
 
 namespace Set.powersetCard
 
+/-- Erasing a member of an `(n + 1)`-element subset gives an `n`-element subset. -/
+def eraseOfMem {α : Type*} [DecidableEq α] {n : ℕ} (s : powersetCard α (n + 1)) {i : α}
+    (hi : i ∈ s.val) : powersetCard α n :=
+  ofCard (s := s.val.erase i) (by simp [Finset.card_erase_of_mem hi, card_eq])
+
+/-- The finite set underlying `eraseOfMem` is the original set with the member erased. -/
+@[simp]
+theorem val_eraseOfMem {α : Type*} [DecidableEq α] {n : ℕ}
+    (s : powersetCard α (n + 1)) {i : α} (hi : i ∈ s.val) :
+    (eraseOfMem s hi).val = s.val.erase i :=
+  val_ofCard _
+
 /-- An embedding induces an injective map on fixed-cardinality subsets. -/
 theorem map_injective {α β : Type*} (n : ℕ) (f : α ↪ β) :
     Function.Injective (map n f) := fun s t h ↦

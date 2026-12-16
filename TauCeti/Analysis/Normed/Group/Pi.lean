@@ -30,7 +30,9 @@ coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖a
 finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
 product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
 For a real vector, the dot product `x ⬝ᵥ x` is at most `|ι| ‖x‖²`
-(`TauCeti.dotProduct_self_le_card_mul_sq_norm`).
+(`TauCeti.dotProduct_self_le_card_mul_sq_norm`); conversely each coordinate satisfies
+`x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` gives `‖x‖ ≤ B`
+(`TauCeti.norm_le_of_dotProduct_self_le_sq`).
 -/
 
 public section
@@ -119,3 +121,13 @@ theorem TauCeti.dotProduct_self_le_card_mul_sq_norm {ι : Type*} [Fintype ι] (x
         rw [← sq_abs, ← Real.norm_eq_abs]
         exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm x i) 2
     _ = Fintype.card ι * ‖x‖ ^ 2 := by simp
+
+/-- A real vector whose Euclidean length is at most `B` has sup norm at most `B`:
+`x ⬝ᵥ x ≤ B ^ 2` and `0 ≤ B` give `‖x‖ ≤ B`. This is a converse of
+`TauCeti.dotProduct_self_le_card_mul_sq_norm`. -/
+theorem TauCeti.norm_le_of_dotProduct_self_le_sq {ι : Type*} [Fintype ι] {x : ι → ℝ} {B : ℝ}
+    (hB : 0 ≤ B) (hx : x ⬝ᵥ x ≤ B ^ 2) : ‖x‖ ≤ B := by
+  refine (pi_norm_le_iff_of_nonneg hB).2 fun i ↦ ?_
+  rw [Real.norm_eq_abs, ← pow_le_pow_iff_left₀ (abs_nonneg _) hB two_ne_zero, sq_abs, sq]
+  exact (Finset.single_le_sum (f := fun j ↦ x j * x j) (fun j _ ↦ mul_self_nonneg _)
+    (Finset.mem_univ i)).trans hx

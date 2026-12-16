@@ -75,7 +75,8 @@ variable (σ : Type*) {τ : Type*}
 monoid algebra of the monomials: the unique pre-λ structure in which every monomial is a line
 element. -/
 def mvPolynomial : PreLambdaStructure (MvPolynomial σ ℤ) :=
-  (lineMonomial (Multiplicative (σ →₀ ℕ))).map (AddMonoidAlgebra.toMultiplicative ℤ _).symm
+  (lineMonomial (binomial ℤ) (Multiplicative (σ →₀ ℕ))).map
+    (AddMonoidAlgebra.toMultiplicative ℤ _).symm
 
 variable {σ}
 

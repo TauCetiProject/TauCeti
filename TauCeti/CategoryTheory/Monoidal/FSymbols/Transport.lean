@@ -404,41 +404,36 @@ theorem reindex_reindex_symm (σ : N.Equiv N') (P : FSymbols R N') :
 
 /-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. -/
 def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
-  F a b c d := (P.F a b c d).map f
-  Finv a b c d := (P.Finv a b c d).map f
-  F_mul_Finv a b c d := by
-    rw [← Matrix.map_mul, P.F_mul_Finv, Matrix.map_one _ (map_zero f) (map_one f)]
-  Finv_mul_F a b c d := by
-    rw [← Matrix.map_mul, P.Finv_mul_F, Matrix.map_one _ (map_zero f) (map_one f)]
+  toPreFSymbols := P.toPreFSymbols.map f
   pentagon A B C D E := by
     rw [PreFSymbols.pentagonAt_iff]
     intro p q r s i₁ i₂ i₃ k m n
     have h := P.pentagon A B C D E
     rw [PreFSymbols.pentagonAt_iff] at h
     simpa [map_sum, map_mul] using congrArg f (h p q r s i₁ i₂ i₃ k m n)
-  triangle a c d j l := by
-    simp [P.triangle, apply_ite f]
-
-theorem map_F (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
-    (P.map f).F a b c d = (P.F a b c d).map f := (rfl)
-
-theorem map_Finv (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
-    (P.map f).Finv a b c d = (P.Finv a b c d).map f := (rfl)
 
 @[simp]
 theorem toPreFSymbols_map (f : R →+* S) (P : FSymbols R N) :
     (P.map f).toPreFSymbols = P.toPreFSymbols.map f := (rfl)
 
+theorem map_F (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
+    (P.map f).F a b c d = (P.F a b c d).map f := by
+  rw [toPreFSymbols_map, PreFSymbols.map_F]
+
+theorem map_Finv (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
+    (P.map f).Finv a b c d = (P.Finv a b c d).map f := by
+  rw [toPreFSymbols_map, PreFSymbols.map_Finv]
+
 @[simp]
 theorem map_id (P : FSymbols R N) : P.map (RingHom.id R) = P := by
-  ext
-  simp
+  apply toPreFSymbols_injective
+  simpa only [toPreFSymbols_map] using PreFSymbols.map_id P.toPreFSymbols
 
 @[simp]
 theorem map_map (f : R →+* S) (g : S →+* T) (P : FSymbols R N) :
     (P.map f).map g = P.map (g.comp f) := by
-  ext
-  simp
+  apply toPreFSymbols_injective
+  simpa only [toPreFSymbols_map] using PreFSymbols.map_map f g P.toPreFSymbols
 
 /-- Relabeling commutes with base change. -/
 theorem map_reindex (f : R →+* S) (σ : N.Equiv N') (P : FSymbols R N) :
