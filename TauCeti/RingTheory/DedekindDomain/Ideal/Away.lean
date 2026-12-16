@@ -128,6 +128,12 @@ variable (K) in
 theorem idealsAway_antitone : Antitone (idealsAway (R := R) K) :=
   fun _ _ h _ hI v hv ↦ hI v (h hv)
 
+/-- A fractional ideal is away from `S ∪ T` exactly when it is away from `S` and from `T`. -/
+theorem mem_idealsAway_union [DecidableEq (HeightOneSpectrum R)]
+    {S T : Finset (HeightOneSpectrum R)} {I : (FractionalIdeal R⁰ K)ˣ} :
+    I ∈ idealsAway K (S ∪ T) ↔ I ∈ idealsAway K S ∧ I ∈ idealsAway K T := by
+  simp only [mem_idealsAway_iff, Finset.mem_union, or_imp, forall_and]
+
 variable (K) in
 /-- The inclusion of fractional ideals away from `S'` into those away from `S`, for `S ⊆ S'`. -/
 def idealsAwayInclusion {S S' : Finset (HeightOneSpectrum R)} (h : S ⊆ S') :
