@@ -71,7 +71,8 @@ theorem norm_weierstrassCurve_Δ_periodPair_mul_covolume_pow (τ : ℍ) :
     ‖τ.periodPair.weierstrassCurve.Δ‖ * ZLattice.covolume τ.periodPair.lattice ^ 6 =
       (2 * π) ^ 12 * τ.discriminantPeterssonMetric := by
   rw [weierstrassCurve_Δ_periodPair, covolume_lattice_periodPair, discriminantPeterssonMetric_def]
-  simp [abs_of_pos pi_pos]
+  simp only [Complex.norm_mul, norm_pow, Complex.norm_ofNat, Complex.norm_real, norm_eq_abs,
+    abs_of_pos pi_pos]
   ring
 
 end UpperHalfPlane

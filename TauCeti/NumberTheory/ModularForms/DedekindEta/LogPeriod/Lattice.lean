@@ -40,10 +40,7 @@ theorem logPeriod_eq_of_lattice_eq {L : PeriodPair} {c : ℂˣ} {τ : ℍ}
     rw [PeriodPair.weierstrassCurve_eq_of_lattice_eq h, h,
       PeriodPair.norm_weierstrassCurve_Δ_smul_mul_covolume_pow,
       norm_weierstrassCurve_Δ_periodPair_mul_covolume_pow]
-  have hΔ : 0 < ‖L.weierstrassCurve.Δ‖ := by
-    refine pos_of_mul_pos_left (b := ZLattice.covolume L.lattice ^ 6) ?_ (by positivity)
-    rw [hΔA]
-    positivity
+  have hΔ : 0 < ‖L.weierstrassCurve.Δ‖ := norm_pos_iff.mpr L.weierstrassCurve_Δ_ne_zero
   have hlog := congrArg Real.log hΔA
   rw [Real.log_mul hΔ.ne' (by positivity), Real.log_mul (by positivity) hφ.ne', Real.log_pow,
     Real.log_pow, Real.log_mul two_ne_zero Real.pi_pos.ne'] at hlog

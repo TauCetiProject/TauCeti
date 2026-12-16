@@ -79,7 +79,8 @@ theorem discriminantPeterssonMetric_pos (τ : ℍ) : 0 < τ.discriminantPetersso
 theorem sq_discriminantPeterssonMetric (τ : ℍ) :
     τ.discriminantPeterssonMetric ^ 2 = ‖petersson 12 discriminant discriminant τ‖ := by
   rw [discriminantPeterssonMetric_def, petersson]
-  simp [abs_of_pos τ.im_pos]
+  simp only [zpow_ofNat, Complex.norm_mul, RCLike.norm_conj, norm_pow, Complex.norm_real,
+    Real.norm_eq_abs, abs_of_pos τ.im_pos]
   ring
 
 /-- **The Petersson metric of `Δ` is `SL(2, ℤ)`-invariant**: `φ(γ τ) = φ(τ)`. -/
