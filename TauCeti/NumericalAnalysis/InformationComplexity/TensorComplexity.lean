@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import TauCeti.NumericalAnalysis.InformationComplexity.Tractability
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 

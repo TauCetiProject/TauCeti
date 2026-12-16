@@ -138,10 +138,6 @@ For nonnegative `a`, `C`, `I` and `q > 0`, a bound `a ≤ C * I ^ (1 / q)` is eq
 `q`-th power `a ^ q ≤ C ^ q * I`. This is how a domination estimate by an `L^q` norm is compared
 with the corresponding integral of `q`-th powers.
 
-For `0 ≤ a < 1` and `c > 0`, only boundedly many natural powers of `a` exceed `c`: if `c < a ^ d`,
-then `d ≤ (1 - a)⁻¹ c⁻¹`, because `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`. With `c = ε²` this
-bounds the dimensions `d` in which a product of `d` factors at most `a` can exceed `ε²`.
-
 ## Main results
 
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
@@ -1128,21 +1124,5 @@ theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u < 0) (hB
     rintro _ ⟨c, ⟨hc, hBc⟩, rfl⟩
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hc
       ((le_div_iff₀ hB).2 (by rwa [mul_comm])) hu.le) ha
-
-/-- For `0 ≤ a < 1` and `c > 0`, a natural power `a ^ d` exceeds `c` only when
-`d ≤ (1 - a)⁻¹ c⁻¹`: by Bernoulli's inequality, `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`. -/
-theorem natCast_le_inv_one_sub_mul_inv_of_lt_pow {a c : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a < 1)
-    (hc : 0 < c) {d : ℕ} (h : c < a ^ d) : (d : ℝ) ≤ (1 - a)⁻¹ * c⁻¹ := by
-  have hb : 0 < 1 - a := sub_pos.2 ha₁
-  have hbern : 1 + d * (1 - a) ≤ (1 + (1 - a)) ^ d := one_add_mul_le_pow (by linarith) d
-  have hprod : a ^ d * (1 + (1 - a)) ^ d ≤ 1 := by
-    rw [← mul_pow]
-    exact pow_le_one₀ (by nlinarith) (by nlinarith)
-  have hkey : c * (1 + d * (1 - a)) ≤ 1 :=
-    calc c * (1 + d * (1 - a)) ≤ a ^ d * (1 + (1 - a)) ^ d := by
-          gcongr
-      _ ≤ 1 := hprod
-  rw [← mul_inv, ← one_div, le_div_iff₀ (mul_pos hb hc)]
-  nlinarith
 
 end TauCeti
