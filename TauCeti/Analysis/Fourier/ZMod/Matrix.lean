@@ -269,7 +269,8 @@ theorem inv_dftMatrix : (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ
 /-- The Fourier matrix divided by `√N` is unitary. -/
 theorem inv_sqrt_smul_dftMatrix_mem_unitaryGroup :
     ((√N : ℝ) : ℂ)⁻¹ • dftMatrix N ∈ unitaryGroup (ZMod N) ℂ :=
-  inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq dftMatrix_mul_conjTranspose_dftMatrix
+  inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq (Nat.cast_pos.2 N.pos_of_neZero)
+    (by rw [RCLike.ofReal_natCast]; exact dftMatrix_mul_conjTranspose_dftMatrix)
 
 /-- The Fourier matrix is symmetric, both adjoint products are `N • 1`, its inverse is
 `(N : ℂ)⁻¹` times its adjoint, and dividing by `Real.sqrt N` gives a unitary matrix.

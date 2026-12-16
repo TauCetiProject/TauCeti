@@ -101,7 +101,8 @@ divided by `√(n n')` is unitary. -/
 theorem inv_sqrt_smul_one_kronecker_fourierMatrix2_mem_unitaryGroup :
     ((√(n * n' : ℕ) : ℝ) : ℂ)⁻¹ • ((1 : Matrix ι ι ℂ) ⊗ₖ fourierMatrix2 n n') ∈
       unitaryGroup (ι × (ZMod n × ZMod n')) ℂ :=
-  inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq
-    (one_kronecker_fourierMatrix2_mul_conjTranspose_one_kronecker_fourierMatrix2 ι)
+  inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq (Nat.cast_pos.2 (n * n').pos_of_neZero)
+    (by rw [RCLike.ofReal_natCast]
+        exact one_kronecker_fourierMatrix2_mul_conjTranspose_one_kronecker_fourierMatrix2 ι)
 
 end TauCeti

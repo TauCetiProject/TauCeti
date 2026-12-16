@@ -34,8 +34,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   `Aᴴ A` is a scalar matrix and `‖det A‖ = 1` is unitary. This turns conditions that determine a
   matrix only up to a scalar factor, such as those coming from its action on a projective space,
   into unitarity.
-* `Matrix.inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq`: a complex matrix `A` with
-  `A Aᴴ = N • 1` for a nonzero natural number `N` becomes unitary after division by `√N`.
+* `Matrix.inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq`: a matrix `A` over `ℝ` or `ℂ`
+  with `A Aᴴ = r • 1` for a positive real number `r` becomes unitary after division by `√r`.
 * `Matrix.forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup`: a complex `2 × 2` matrix is
   unitary exactly when it preserves the Hermitian norm of every vector `(z, 1)`.
 * `Matrix.mem_unitaryGroup_iff_of_unique`: a `1 × 1` matrix over `ℝ` or `ℂ` is unitary exactly
@@ -94,15 +94,17 @@ theorem mem_unitaryGroup_of_star_mul_self_eq_scalar {𝕜 : Type*} [RCLike 𝕜]
     Fintype.card_ne_zero).mp hpow]
   simp
 
-/-- **Normalizing a matrix with orthogonal rows of a common length.** If `A Aᴴ = N • 1` for a
-nonzero natural number `N`, then `A / √N` is unitary. -/
-theorem inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq {A : Matrix n n ℂ} {N : ℕ}
-    [NeZero N] (h : A * Aᴴ = (N : ℂ) • 1) : ((√N : ℝ) : ℂ)⁻¹ • A ∈ unitaryGroup n ℂ := by
+/-- **Normalizing a matrix with orthogonal rows of a common length.** If `A Aᴴ = r • 1` for a
+positive real number `r`, then `A / √r` is unitary. -/
+theorem inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq {𝕜 : Type*} [RCLike 𝕜]
+    {A : Matrix n n 𝕜} {r : ℝ} (hr : 0 < r) (h : A * Aᴴ = (r : 𝕜) • 1) :
+    ((√r : ℝ) : 𝕜)⁻¹ • A ∈ unitaryGroup n 𝕜 := by
+  -- The scalar `(√r)⁻¹` is real, so it is its own conjugate, and `(√r)⁻¹ ^ 2 * r = 1`.
+  have hscalar : ((√r : ℝ) : 𝕜)⁻¹ * star ((√r : ℝ) : 𝕜)⁻¹ * (r : 𝕜) = 1 := by
+    rw [star_inv₀, RCLike.star_def, RCLike.conj_ofReal, ← sq, ← RCLike.ofReal_inv]
+    simpa only [RCLike.algebraMap_eq_ofReal] using Real.map_inv_sqrt_sq_mul (algebraMap ℝ 𝕜) hr
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_smul, smul_mul_smul_comm, h,
-    smul_smul]
-  convert one_smul ℂ (1 : Matrix n n ℂ)
-  simpa [← sq] using
-    Real.map_inv_sqrt_sq_mul (algebraMap ℝ ℂ) (show 0 < (N : ℝ) from Nat.cast_pos.2 N.pos_of_neZero)
+    smul_smul, hscalar, one_smul]
 
 open ComplexConjugate in
 /-- **Recognizing `2 × 2` unitary matrices.** A complex matrix `!![a, b; c, d]` is unitary exactly
