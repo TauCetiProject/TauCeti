@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Residue
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination
-import Mathlib.Analysis.Normed.Ring.Finite
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
 # Vacuum combinations from functions modulo an ideal
@@ -68,14 +66,13 @@ theorem isVacuumCombination_schrodingerOp_integralBoxResidueLift_of_sum_le
   let := Fintype.ofFinite (O ⧸ completedIdeal E N)
   obtain ⟨t, ht⟩ := toFractionalIdeal_surjective (K := E)
     (FractionalIdeal.mk0 E ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
-  let u : (n → O ⧸ completedIdeal E N) → n → O :=
-    fun b i ↦ (Ideal.Quotient.mk_surjective (b i)).choose
+  let u : (n → O ⧸ completedIdeal E N) → n → O := fun b i ↦ (b i).out
   let y (b : n → O ⧸ completedIdeal E N) : n → 𝔸ᶠ[E] :=
     star (projectPlaces S fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (u b i : 𝔸ᶠ[E]))
   have hproj : W.projOn s S (W.integralVacuum c s) = W.integralVacuum c s := by
     rw [W.integralVacuum_def, map_smul, W.projOn_dataVacuum]
-  rw [W.schrodingerOp_integralBoxResidueLift hc hN ht u
-    (fun b i ↦ (Ideal.Quotient.mk_surjective (b i)).choose_spec) Ψ, hproj]
+  rw [W.schrodingerOp_integralBoxResidueLift hc hN ht u (fun b i ↦ Ideal.Quotient.mk_out (b i)) Ψ,
+    hproj]
   simp only [finsum_eq_sum_of_fintype]
   refine (IsVacuumCombination.sum (t := Finset.univ)
     (C := fun _ : n → O ⧸ completedIdeal E N ↦
@@ -88,9 +85,12 @@ theorem isVacuumCombination_schrodingerOp_integralBoxResidueLift_of_sum_le
     refine (norm_sum_le _ _).trans ?_
     have hchar (z : O ⧸ completedIdeal E N) :
         ‖σ (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
-          hN ht z : ℂ)‖ = 1 :=
-      ((σ.toMonoidHom.comp Circle.coeHom).compAddChar (completedIdealAddChar W.selfDualAddChar
-        W.forall_selfDualAddChar_mul_eq_one_iff hN ht)).norm_apply z
+          hN ht z : ℂ)‖ = 1 := by
+      -- `Circle.coeHom_apply` is stated over `Submonoid.unitSphere ℂ`, not `Circle`.
+      have hcoe (x : Circle) : Circle.coeHom x = (x : ℂ) := rfl
+      simpa [MonoidHom.coe_compAddChar, hcoe] using
+        ((σ.toMonoidHom.comp Circle.coeHom).compAddChar (completedIdealAddChar W.selfDualAddChar
+          W.forall_selfDualAddChar_mul_eq_one_iff hN ht)).norm_apply z
     have hle : ∑ a, ‖σ (Ψ a) * σ (completedIdealAddChar W.selfDualAddChar
         W.forall_selfDualAddChar_mul_eq_one_iff hN ht (-(a ⬝ᵥ b)) : ℂ)‖ = ∑ a, ‖σ (Ψ a)‖ :=
       Finset.sum_congr rfl fun a _ ↦ by rw [norm_mul, hchar, mul_one]
@@ -114,9 +114,8 @@ theorem isVacuumCombination_schrodingerOp_integralBoxResidueLift
   let := Fintype.ofFinite (O ⧸ completedIdeal E N)
   refine W.isVacuumCombination_schrodingerOp_integralBoxResidueLift_of_sum_le hc hN c fun σ ↦ ?_
   rw [finsum_eq_sum_of_fintype]
-  calc ∑ a, ‖σ (Ψ a)‖ ≤ ∑ _a : n → O ⧸ completedIdeal E N, M := Finset.sum_le_sum fun a _ ↦ hM σ a
-    _ = Nat.card (n → O ⧸ completedIdeal E N) * M := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.card_eq_fintype_card]
+  simpa only [Finset.card_univ, nsmul_eq_mul, Nat.card_eq_fintype_card] using
+    Finset.sum_le_card_nsmul Finset.univ (fun a ↦ ‖σ (Ψ a)‖) M (fun a _ ↦ hM σ a)
 
 /-- The datum named by the lift of the point mass at one residue vector `a₀` on the integral vacuum
 is a vacuum combination of size `1`. -/
