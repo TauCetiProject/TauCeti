@@ -14,6 +14,8 @@ A clause has the reverse unit propagation property when adding the unit negation
 of its literals permits a unit-resolution refutation. Such a clause is entailed by the input
 clause set. Adding input clauses or adding literals to the tested clause preserves the property.
 Tautologies and unit-derivable clauses have the property, and input resolution preserves it.
+Each member of a resolution derivation has the property with respect to the input clauses
+together with the later members of the derivation.
 
 The preservation theorem extends Proposition 3 of Beame, Kautz and Sabharwal (2004)
 to input derivations with no distinctness restriction on the resolved variables.
@@ -105,5 +107,20 @@ theorem InputDerivable.isRUP {E : Clause V} (h : InputDerivable S D E) (hD : IsR
   induction h with
   | refl => exact hD
   | resolve _ hR _ _ ih => exact ih.resolve (.of_mem hR) _
+
+/-- A member `C` of a resolution derivation from `S` has the reverse unit propagation property
+with respect to `S` together with the members that come after `C` in the list. -/
+theorem IsDerivation.isRUP {L₁ L₂ : List (Clause V)}
+    (h : IsDerivation S (L₁ ++ C :: L₂)) : IsRUP (S ∪ {E | E ∈ L₂}) C := by
+  induction L₁ with
+  | nil =>
+    rw [List.nil_append] at h
+    obtain ⟨hC | ⟨A, hA, B, hB, l, -, -, rfl⟩, -⟩ := isDerivation_cons_iff.1 h
+    · exact isRUP_of_subset (.inl hC) subset_rfl
+    · exact (isRUP_of_subset (Set.mem_union_right S hB) subset_rfl).resolve
+        (.of_mem (Set.mem_union_right S hA)) l
+  | cons A L₁ ih =>
+    rw [List.cons_append] at h
+    exact ih h.of_cons
 
 end TauCeti.Propositional

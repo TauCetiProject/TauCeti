@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import TauCeti.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 
@@ -49,5 +50,13 @@ theorem norm_toContinuousLinearMap_of_ne_zero {φ : A →⋆ₙₐ[ℂ] B} (hφ 
   have hlower : 1 ≤ ‖φ.toContinuousLinearMap‖ :=
     le_of_mul_le_mul_right (by simpa only [one_mul] using hbound) (norm_pos_iff.mpr ha)
   exact le_antisymm (φ.norm_toContinuousLinearMap_le) hlower
+
+/-- Contractivity of a representation bounds its action on the image of a bounded operator. -/
+theorem norm_apply_apply_le_of_opNorm_le {H E : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) {T : E →L[ℂ] H} {C : ℝ} (hT : ‖T‖ ≤ C) (a : A) (v : E) :
+    ‖π a (T v)‖ ≤ C * ‖a‖ * ‖v‖ := by
+  rw [mul_comm C, mul_assoc]
+  exact (π a).le_of_opNorm_le_of_le (norm_apply_le π a) (T.le_of_opNorm_le hT v)
 
 end NonUnitalStarAlgHom
