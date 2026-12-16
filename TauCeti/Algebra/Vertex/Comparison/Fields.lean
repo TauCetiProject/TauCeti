@@ -164,14 +164,20 @@ def regularCoefficientsEquivNativeFields :
 
 end FieldDictionary
 
-section StateLocality
+section StateCommutator
 
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+variable {R V : Type*} [CommSemiring R] [AddCommGroup V] [Module R V]
 
 /-- The actual source two-variable field commutator, indexed by exponents. -/
 def stateCommutator (Y : StateCoefficients R V V) (a b : V) :
     FormalDistribution (Module.End R V) :=
   fun m n => Y a m * Y b n - Y b n * Y a m
+
+end StateCommutator
+
+section StateLocality
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- The constructed fields have the very same commutator as the source family. -/
 theorem exponentCommutator_toNativeFields (Y : StateCoefficients R V V)
