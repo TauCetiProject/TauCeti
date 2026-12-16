@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.Coeff.SignVariations
-public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
+public import TauCeti.Algebra.Polynomial.Homogenize.SignVariations
+public import TauCeti.Algebra.Polynomial.Reverse.SignVariations
 
 /-!
 # Descartes' rule of signs on an interval
@@ -36,6 +36,11 @@ Bernstein coefficients of `f` on `[a, b]` is
   `V_{a,b}(f)`.
 * `Polynomial.intervalSignVariations_map`: a strictly monotone ring homomorphism keeps
   `V_{a,b}(f)`.
+* `Polynomial.intervalSignVariations_comm`: `V_{a,b}(f) = V_{b,a}(f)`, so the order of the
+  endpoints does not matter; `Polynomial.intervalSignVariations_self`: `V_{a,a}(f) = 0`.
+* `Polynomial.intervalSignVariations_X_sub_C_mul_left`,
+  `Polynomial.intervalSignVariations_X_sub_C_mul_right`: a root at an endpoint is not seen by
+  `V_{a,b}`, so removing the factor `X - a` or `X - b` keeps it.
 
 ## References
 
@@ -83,6 +88,13 @@ theorem intervalSignVariations_map {S : Type*} [CommSemiring S] [LinearOrder S] 
   rw [intervalSignVariations_def, intervalSignVariations_def,
     natDegree_map_eq_of_injective hφ.injective, ← hM, ← map_homogSubst, signVariations_map hφ]
 
+/-- The Descartes bound is symmetric in the endpoints: exchanging `a` and `b` reflects the
+transformed polynomial at its formal degree, which reverses its coefficients. -/
+theorem intervalSignVariations_comm (f : R[X]) (a b : R) :
+    intervalSignVariations f a b = intervalSignVariations f b a := by
+  rw [intervalSignVariations_def, intervalSignVariations_def, ← reflect_homogSubst f _ a b 1 1,
+    signVariations_reflect (natDegree_homogSubst_le _ _ _)]
+
 end CommSemiring
 
 /-- Removing a linear factor `X - r` removes the affine factor `(b - r) X + (a - r)` from the
@@ -92,6 +104,39 @@ private theorem X_sub_C_mul_homogSubst_interval {R : Type*} [CommRing R] (g : R[
       (C (b - r) * X + C (a - r)) * g.homogSubst g.natDegree !![b, a; 1, 1] := by
   rw [X_sub_C_mul_homogSubst]
   simp
+
+section StrictOrderedCommRing
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- On the degenerate interval with equal endpoints the transformed polynomial is
+`f(a) (y + 1) ^ n`, so the Descartes bound `V_{a,a}(f)` is `0`. -/
+@[simp]
+theorem intervalSignVariations_self (f : R[X]) (a : R) : intervalSignVariations f a a = 0 :=
+  signVariations_homogSubst_const_columns_eq_zero f _ a 1
+
+/-- A root at the left endpoint is not seen by the Descartes bound: the factor `X - a` becomes the
+monomial `(b - a) y` of the transformed polynomial, so `V_{a,b}((X - a) g) = V_{a,b}(g)`. -/
+@[simp]
+theorem intervalSignVariations_X_sub_C_mul_left (g : R[X]) (a b : R) :
+    intervalSignVariations ((X - C a) * g) a b = intervalSignVariations g a b := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  have hX := signVariations_X_pow_mul (g.homogSubst g.natDegree !![b, a; 1, 1]) 1
+  rw [pow_one] at hX
+  rw [intervalSignVariations_def, X_sub_C_mul_homogSubst_interval, sub_self, map_zero, add_zero,
+    mul_assoc, signVariations_C_mul _ (sub_ne_zero.mpr hab.symm), hX, intervalSignVariations_def]
+
+/-- A root at the right endpoint is not seen by the Descartes bound: the factor `X - b` becomes
+the constant `a - b` of the transformed polynomial, nonzero when `a ≠ b`, so
+`V_{a,b}((X - b) g) = V_{a,b}(g)`. When `a = b` both bounds vanish. -/
+@[simp]
+theorem intervalSignVariations_X_sub_C_mul_right (g : R[X]) (a b : R) :
+    intervalSignVariations ((X - C b) * g) a b = intervalSignVariations g a b := by
+  rw [intervalSignVariations_comm, intervalSignVariations_X_sub_C_mul_left,
+    intervalSignVariations_comm]
+
+end StrictOrderedCommRing
 
 section OrderedField
 

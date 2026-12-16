@@ -150,6 +150,10 @@ instance hasLimitsOfSize_fullSubcategory_isSolid
     HasLimitsOfSize.{v, w} (ObjectProperty.FullSubcategory (IsSolid R)) where
   has_limits_of_shape _ _ := inferInstance
 
+/-- An object of the full subcategory of solid condensed modules is solid. -/
+instance isSolid_obj (A : ObjectProperty.FullSubcategory (IsSolid R)) : A.obj.IsSolid :=
+  A.property
+
 end CondensedMod
 
 namespace Condensed

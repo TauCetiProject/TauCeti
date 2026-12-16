@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Bimodule
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Basic
-import TauCeti.Algebra.Module.Bimodule
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Relations
 import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 import TauCeti.LinearAlgebra.Exact
 
@@ -45,7 +44,6 @@ variable (k : Type v) (S : Type uS) (V : Type uV) [CommRing k] [Ring S] [Algebra
   [AddCommGroup V] [Module k V] [Module S V] [Module Sᵐᵒᵖ V]
   [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
 
-local notation "E" => S ⊗[k] Sᵐᵒᵖ
 local notation "D" => BimoduleRightDual S
 local notation "T" => BalancedTensorProduct k S V V
 local notation "U" => BalancedTensorProduct k S (D V) (D V)
@@ -60,22 +58,14 @@ variable {k S V} (R : Relations k S V)
 /-- A dual tensor is a right relation exactly when its ordered functional factors through
 the quotient by the original relations. -/
 theorem mem_orthogonal_iff_exists_quotient (z : U) : z ∈ orthogonal R ↔
-    ∃ g : D (T ⧸ Subbimodule.toSubmodule' R),
-      g.comp (Subbimodule.toSubmodule' R).mkQ = pair z := by
-  let p := Subbimodule.toSubmodule' R
+    ∃ g : D (T ⧸ rightRelations R), g.comp (rightRelations R).mkQ = pair z := by
+  let p := rightRelations R
   have hex := Function.Exact.lcomp_of_surjective («T» := S) S
     (LinearMap.exact_subtype_mkQ p) p.mkQ_surjective (pair z)
   simp only [LinearMap.lcomp_apply', Set.mem_range] at hex
   refine Iff.trans ?_ hex
-  rw [mem_orthogonal_iff]
-  constructor
-  · intro h
-    exact LinearMap.ext fun x ↦ by
-      simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply] using
-        h x (Subbimodule.mem_toSubmodule'.1 x.property)
-  · intro h x hx
-    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply] using
-      LinearMap.congr_fun h (⟨x, Subbimodule.mem_toSubmodule'.2 hx⟩ : p)
+  rw [mem_orthogonal_iff, ← LinearMap.le_ker_iff_comp_subtype_eq_zero, le_iff_mem_imp_mem]
+  simp only [p, mem_rightRelations_iff, LinearMap.mem_ker]
 
 variable (k S V)
 
@@ -94,9 +84,9 @@ def leftOrthogonal (Q : Relations k S (D V)) : Relations k S V where
   smul_mem' a x hx z hz := by
     induction a using TensorProduct.inductionOn with
     | tmul s b =>
-      -- The `S ⊗[k] Sᵐᵒᵖ`-action on `Relations` is `TensorProduct.Algebra.module` of the outer
-      -- actions, so `Subbimodule.smul_mem'` gives closure under the right action alone.
-      have h : op s • z ∈ Q := Subbimodule.smul_mem' Q (op s) hz
+      have h : op s • z ∈ Q := by
+        simpa only [mem_rightRelations_iff] using
+          (rightRelations Q).smul_mem (op s) ((mem_rightRelations_iff Q z).2 hz)
       rw [← op_unop b, pair_smul_tmul, hx _ h, zero_mul]
     | add a b ha hb => rw [add_smul, map_add, ha, hb, zero_add]
 
@@ -110,10 +100,10 @@ variable {k S V}
 represents every right-linear form. -/
 theorem mem_leftOrthogonal_orthogonal_iff (hpair : Function.Surjective pair) (x : T) :
     x ∈ leftOrthogonal k S V (orthogonal R) ↔
-      ∀ g : D (T ⧸ Subbimodule.toSubmodule' R), g ((Subbimodule.toSubmodule' R).mkQ x) = 0 := by
+      ∀ g : D (T ⧸ rightRelations R), g ((rightRelations R).mkQ x) = 0 := by
   constructor
   · intro hx g
-    obtain ⟨z, hz⟩ := hpair (g.comp (Subbimodule.toSubmodule' R).mkQ)
+    obtain ⟨z, hz⟩ := hpair (g.comp (rightRelations R).mkQ)
     rw [mem_leftOrthogonal_iff] at hx
     have h := hx z ((mem_orthogonal_iff_exists_quotient R z).2 ⟨g, hz.symm⟩)
     rwa [hz, LinearMap.comp_apply] at h
@@ -127,13 +117,14 @@ theorem mem_leftOrthogonal_orthogonal_iff (hpair : Function.Surjective pair) (x 
 /-- Right relations are recovered by the left annihilator if the dual of their quotient
 separates points. -/
 theorem leftOrthogonal_orthogonal_of_separates (hpair : Function.Surjective pair)
-    (hsep : (LinearMap.id : D (T ⧸ Subbimodule.toSubmodule' R) →ₗ[S]
-      D (T ⧸ Subbimodule.toSubmodule' R)).SeparatingRight) :
+    (hsep :
+      (LinearMap.id : D (T ⧸ rightRelations R) →ₗ[S] D (T ⧸ rightRelations R)).SeparatingRight) :
     leftOrthogonal k S V (orthogonal R) = R := by
   apply le_antisymm
   · intro x hx
     have h := hsep _ ((mem_leftOrthogonal_orthogonal_iff R hpair x).1 hx)
-    rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Subbimodule.mem_toSubmodule'] at h
+    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_rightRelations_iff] at h
+    exact h
   · intro x hx
     rw [mem_leftOrthogonal_iff]
     exact fun z hz ↦ (mem_orthogonal_iff R z).1 hz x hx
@@ -143,7 +134,7 @@ variable [Module.Finite Sᵐᵒᵖ V]
 /-- A projective right quotient has separating dual; finite projectivity of the generators
 supplies the reversed degree-two equivalence. -/
 theorem leftOrthogonal_orthogonal_of_projective [Module.Projective Sᵐᵒᵖ V]
-    [Module.Projective Sᵐᵒᵖ (T ⧸ Subbimodule.toSubmodule' R)] :
+    [Module.Projective Sᵐᵒᵖ (T ⧸ rightRelations R)] :
     leftOrthogonal k S V (orthogonal R) = R := by
   apply leftOrthogonal_orthogonal_of_separates R
   · rw [← BimoduleRightDual.tensorBimoduleEquiv_toLinearMap]
@@ -155,7 +146,7 @@ the original relations. -/
 theorem leftOrthogonal_orthogonal_of_semisimple [IsSemisimpleRing Sᵐᵒᵖ] :
     leftOrthogonal k S V (orthogonal R) = R := by
   let := Module.projective_of_isSemisimpleRing Sᵐᵒᵖ V
-  let := Module.projective_of_isSemisimpleRing Sᵐᵒᵖ (T ⧸ Subbimodule.toSubmodule' R)
+  let := Module.projective_of_isSemisimpleRing Sᵐᵒᵖ (T ⧸ rightRelations R)
   exact leftOrthogonal_orthogonal_of_projective R
 
 end TauCeti.RelativeQuadraticAlgebra
