@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import TauCeti.Analysis.Fourier.ZMod.Matrix
+public import Mathlib.Data.Matrix.Composition
+public import TauCeti.Analysis.Fourier.ZMod.Product
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.Circulant
 
 /-!
 # Circular convolution layers and their spectrum
@@ -30,16 +31,15 @@ matrix of the `P(u, v)ᴴ P(u, v)`, so the squared singular values of `M` are th
   rows indexed by (output channel, torus point) and columns by (input channel, torus point).
 * `TauCeti.convSymbol K u v`: the symbol of a real kernel at the frequency `(u, v)`, the complex
   `O × C` matrix `∑_{p, q} K o c p q e(u p / n) e(v q / n')`, where `e(t) = exp(2πi t)`.
-* `TauCeti.fourierMatrix2 n n'`: the two-dimensional Fourier matrix, whose column at the frequency
-  `(u, v)` is the character `(r, t) ↦ e(u r / n) e(v t / n')`.
 
 ## Main results
 
 * `TauCeti.circularConvMatrix_mulVec`: the matrix acts by circular cross-correlation.
-* `TauCeti.conjTranspose_fourierMatrix2_mul_fourierMatrix2`,
-  `TauCeti.fourierMatrix2_mul_conjTranspose_fourierMatrix2`: `Fᴴ F = F Fᴴ = n n' • 1`.
 * `TauCeti.circularConvMatrix_mul_kronecker_fourier`: the block diagonalization
-  `M (1 ⊗ F) = (1 ⊗ F) diag(P(u, v))`.
+  `M (1 ⊗ F) = (1 ⊗ F) diag(P(u, v))`, with `F = TauCeti.fourierMatrix2 n n'` the
+  two-dimensional Fourier matrix.
+* `TauCeti.conjTranspose_mul_circularConvMatrix_conj_kronecker_fourier`: conjugating `Mᴴ M` by
+  `1 ⊗ F` gives `n n' • diag(P(u, v)ᴴ P(u, v))`.
 * `TauCeti.charpoly_transpose_mul_circularConvMatrix`: the characteristic polynomial of `Mᵀ M` is
   the product over all frequencies of the characteristic polynomials of `P(u, v)ᴴ P(u, v)`.
 
@@ -77,10 +77,11 @@ section ConvMatrix
 /-- The matrix of the multi-channel circular convolution (cross-correlation) on the torus
 `ZMod n × ZMod n'` with kernel `K`. Rows are indexed by an output channel and a torus point,
 columns by an input channel and a torus point, and the entry in row `(o, (r, t))` and column
-`(c, (r', t'))` is `K o c (r' - r) (t' - t)`. -/
+`(c, (r', t'))` is `K o c (r' - r) (t' - t)`: the block of the channels `(o, c)` is the transpose
+of the circulant matrix of `K o c` on the torus. -/
 def circularConvMatrix (K : Fin O → Fin C → ZMod n → ZMod n' → R) :
     Matrix (Fin O × (ZMod n × ZMod n')) (Fin C × (ZMod n × ZMod n')) R :=
-  of fun i j ↦ K i.1 j.1 (j.2.1 - i.2.1) (j.2.2 - i.2.2)
+  comp _ _ _ _ R (of fun o c ↦ (circulant fun x : ZMod n × ZMod n' ↦ K o c x.1 x.2)ᵀ)
 
 /-- The entry of the circular convolution matrix in row `(o, (r, t))` and column `(c, (r', t'))`
 is the kernel entry at the offset `(r' - r, t' - t)`. -/
@@ -114,9 +115,9 @@ theorem circularConvMatrix_mulVec [NeZero n] [NeZero n'] [NonUnitalNonAssocSemir
 
 end ConvMatrix
 
-/-! ### The symbol and the two-dimensional Fourier matrix -/
+/-! ### The symbol of a kernel -/
 
-section Fourier
+section Symbol
 
 variable [NeZero n] [NeZero n']
 
@@ -136,41 +137,7 @@ theorem convSymbol_apply (K : Fin O → Fin C → ZMod n → ZMod n' → ℝ) (u
       ∑ p, ∑ q, (K o c p q : ℂ) * ZMod.stdAddChar (u * p) * ZMod.stdAddChar (v * q) :=
   (rfl)
 
-variable (n n') in
-/-- The two-dimensional Fourier matrix on the torus `ZMod n × ZMod n'`: its column at the
-frequency `(u, v)` is the character `(r, t) ↦ e(u r / n) e(v t / n')`. It is the Kronecker
-product of the conjugate transposes of the one-dimensional Fourier matrices `TauCeti.dftMatrix`. -/
-noncomputable def fourierMatrix2 : Matrix (ZMod n × ZMod n') (ZMod n × ZMod n') ℂ :=
-  (dftMatrix n)ᴴ ⊗ₖ (dftMatrix n')ᴴ
-
-/-- The entry of the two-dimensional Fourier matrix at the point `(r, t)` and the frequency
-`(u, v)` is `e(u r / n) e(v t / n')`. -/
-@[simp]
-theorem fourierMatrix2_apply (r u : ZMod n) (t v : ZMod n') :
-    fourierMatrix2 n n' (r, t) (u, v) = ZMod.stdAddChar (u * r) * ZMod.stdAddChar (v * t) := by
-  simp only [fourierMatrix2, kroneckerMap_apply, conjTranspose_dftMatrix_apply]
-
-/-- The columns of the two-dimensional Fourier matrix are orthogonal, each of squared norm
-`n n'`. -/
-@[simp]
-theorem conjTranspose_fourierMatrix2_mul_fourierMatrix2 :
-    (fourierMatrix2 n n')ᴴ * fourierMatrix2 n n' = ((n * n' : ℕ) : ℂ) • 1 := by
-  rw [fourierMatrix2, conjTranspose_kronecker, conjTranspose_conjTranspose,
-    conjTranspose_conjTranspose, ← mul_kronecker_mul, dftMatrix_mul_conjTranspose_dftMatrix,
-    dftMatrix_mul_conjTranspose_dftMatrix, smul_kronecker, kronecker_smul, one_kronecker_one,
-    smul_smul, Nat.cast_mul]
-
-/-- The rows of the two-dimensional Fourier matrix are orthogonal, each of squared norm
-`n n'`. -/
-@[simp]
-theorem fourierMatrix2_mul_conjTranspose_fourierMatrix2 :
-    fourierMatrix2 n n' * (fourierMatrix2 n n')ᴴ = ((n * n' : ℕ) : ℂ) • 1 := by
-  rw [fourierMatrix2, conjTranspose_kronecker, conjTranspose_conjTranspose,
-    conjTranspose_conjTranspose, ← mul_kronecker_mul, conjTranspose_dftMatrix_mul_dftMatrix,
-    conjTranspose_dftMatrix_mul_dftMatrix, smul_kronecker, kronecker_smul, one_kronecker_one,
-    smul_smul, Nat.cast_mul]
-
-end Fourier
+end Symbol
 
 /-! ### Block diagonalization and the singular values -/
 
@@ -185,13 +152,21 @@ theorem sum_mul_fourierMatrix2 (K : Fin O → Fin C → ZMod n → ZMod n' → �
     (r u : ZMod n) (t v : ZMod n') :
     ∑ r', ∑ t', (K o c (r' - r) (t' - t) : ℂ) * fourierMatrix2 n n' (r', t') (u, v) =
       fourierMatrix2 n n' (r, t) (u, v) * convSymbol K u v o c := by
-  rw [← Equiv.sum_comp (Equiv.addLeft r)]
-  simp only [convSymbol_apply, fourierMatrix2_apply, mul_sum]
-  refine sum_congr rfl fun p _ ↦ ?_
-  rw [← Equiv.sum_comp (Equiv.addLeft t)]
+  -- The column of `F` at `(u, v)` is the product character of the torus.
+  let ψ : AddChar (ZMod n × ZMod n') ℂ :=
+    (ZMod.stdAddChar.mulShift u).compAddMonoidHom (AddMonoidHom.fst _ _) *
+      (ZMod.stdAddChar.mulShift v).compAddMonoidHom (AddMonoidHom.snd _ _)
+  have hψ : ∀ x, ψ x = fourierMatrix2 n n' x (u, v) := fun ⟨r', t'⟩ ↦ by
+    simp [ψ, AddChar.mulShift_apply]
+  have h := congrFun
+    (circulant_mulVec_addChar (fun x : ZMod n × ZMod n' ↦ (K o c (-x.1) (-x.2) : ℂ)) ψ) (r, t)
+  simp only [mulVec, dotProduct, circulant_apply, Fintype.sum_prod_type, Pi.smul_apply,
+    smul_eq_mul, hψ, Prod.fst_sub, Prod.snd_sub, neg_sub] at h
+  rw [h, mul_comm, convSymbol_apply, ← Equiv.sum_comp (Equiv.neg _)]
+  refine congrArg _ (sum_congr rfl fun p _ ↦ ?_)
+  rw [← Equiv.sum_comp (Equiv.neg _)]
   refine sum_congr rfl fun q _ ↦ ?_
-  simp only [Equiv.coe_addLeft, add_sub_cancel_left, mul_add, AddChar.map_add_eq_mul]
-  ring
+  simp [mul_assoc]
 
 /-- **Block diagonalization of the circular convolution** (Sedghi, Gupta and Long, the first step
 of the proof of Theorem 6). With `M` the circular convolution matrix of a real kernel `K`, viewed
@@ -210,6 +185,24 @@ theorem circularConvMatrix_mul_kronecker_fourier (K : Fin O → Fin C → ZMod n
     ite_true, Complex.coe_algebraMap]
   exact sum_mul_fourierMatrix2 K o c r u t v
 
+/-- **The Fourier basis block-diagonalizes the Gram matrix of a circular convolution.** With `M`
+the circular convolution matrix of a real kernel `K`, viewed as a complex matrix, and `F` the
+two-dimensional Fourier matrix, conjugating `Mᴴ M` by `1 ⊗ F` gives `n n'` times the
+block-diagonal matrix of the `P(u, v)ᴴ P(u, v)`, where `P(u, v) = convSymbol K u v`. -/
+theorem conjTranspose_mul_circularConvMatrix_conj_kronecker_fourier
+    (K : Fin O → Fin C → ZMod n → ZMod n' → ℝ) :
+    ((1 : Matrix (Fin C) (Fin C) ℂ) ⊗ₖ fourierMatrix2 n n')ᴴ *
+        (((circularConvMatrix K).map (algebraMap ℝ ℂ))ᴴ *
+          (circularConvMatrix K).map (algebraMap ℝ ℂ)) *
+        ((1 : Matrix (Fin C) (Fin C) ℂ) ⊗ₖ fourierMatrix2 n n') =
+      ((n * n' : ℕ) : ℂ) • blockDiagonal fun f : ZMod n × ZMod n' ↦
+        (convSymbol K f.1 f.2)ᴴ * convSymbol K f.1 f.2 := by
+  rw [← Matrix.mul_assoc, ← conjTranspose_mul, Matrix.mul_assoc,
+    circularConvMatrix_mul_kronecker_fourier, conjTranspose_mul, Matrix.mul_assoc,
+    ← Matrix.mul_assoc _ _ (blockDiagonal _),
+    conjTranspose_one_kronecker_fourierMatrix2_mul_one_kronecker_fourierMatrix2, Matrix.smul_mul,
+    Matrix.one_mul, Matrix.mul_smul, blockDiagonal_conjTranspose, ← blockDiagonal_mul]
+
 /-- **The singular values of the circular convolution** (Sedghi, Gupta and Long, Theorem 6). The
 characteristic polynomial of `Mᵀ M`, for the circular convolution matrix `M` of a real kernel `K`,
 mapped to `ℂ[X]`, is the product over all `n n'` frequencies `(u, v)` of the characteristic
@@ -219,35 +212,27 @@ polynomials of `P(u, v)ᴴ P(u, v)`, where `P(u, v) = convSymbol K u v`. So the 
 theorem charpoly_transpose_mul_circularConvMatrix (K : Fin O → Fin C → ZMod n → ZMod n' → ℝ) :
     ((circularConvMatrix K)ᵀ * circularConvMatrix K).charpoly.map (algebraMap ℝ ℂ) =
       ∏ f : ZMod n × ZMod n', ((convSymbol K f.1 f.2)ᴴ * convSymbol K f.1 f.2).charpoly := by
-  set M := (circularConvMatrix K).map (algebraMap ℝ ℂ) with hM
-  set A := (1 : Matrix (Fin C) (Fin C) ℂ) ⊗ₖ fourierMatrix2 n n' with hA
-  set B := blockDiagonal fun f : ZMod n × ZMod n' ↦ convSymbol K f.1 f.2 with hB
+  set M := (circularConvMatrix K).map (algebraMap ℝ ℂ)
+  set A := (1 : Matrix (Fin C) (Fin C) ℂ) ⊗ₖ fourierMatrix2 n n'
   set N : ℂ := ((n * n' : ℕ) : ℂ)
-  have hN0 : N ≠ 0 := Nat.cast_ne_zero.2 (mul_ne_zero (NeZero.ne n) (NeZero.ne n'))
-  -- `A / √N` is unitary.
-  have hAA : A * Aᴴ = N • 1 := by
-    rw [hA, conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, one_mul,
-      fourierMatrix2_mul_conjTranspose_fourierMatrix2, kronecker_smul, one_kronecker_one]
-  have hOO : ((1 : Matrix (Fin O) (Fin O) ℂ) ⊗ₖ fourierMatrix2 n n')ᴴ *
-      ((1 : Matrix (Fin O) (Fin O) ℂ) ⊗ₖ fourierMatrix2 n n') = N • 1 := by
-    rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, one_mul,
-      conjTranspose_fourierMatrix2_mul_fourierMatrix2, kronecker_smul, one_kronecker_one]
-  -- Conjugating `Mᴴ M` by `A` gives `N • Bᴴ B`, by the block diagonalization.
-  have hMA : M * A = ((1 : Matrix (Fin O) (Fin O) ℂ) ⊗ₖ fourierMatrix2 n n') * B :=
-    circularConvMatrix_mul_kronecker_fourier K
-  have hconj : Aᴴ * (Mᴴ * M * A) = N • (Bᴴ * B) := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, ← conjTranspose_mul, hMA, conjTranspose_mul,
-      Matrix.mul_assoc, ← Matrix.mul_assoc _ _ B, hOO, Matrix.smul_mul, Matrix.one_mul,
-      Matrix.mul_smul]
+  have hN : N ≠ 0 := Nat.cast_ne_zero.2 (mul_ne_zero (NeZero.ne n) (NeZero.ne n'))
+  -- `N⁻¹ • Aᴴ` is a right inverse of `A`.
+  have hA : A * (N⁻¹ • Aᴴ) = 1 := by
+    rw [Matrix.mul_smul,
+      one_kronecker_fourierMatrix2_mul_conjTranspose_one_kronecker_fourierMatrix2,
+      smul_smul, inv_mul_cancel₀ hN, one_smul]
   -- `M` is real, so `Mᴴ M` is `Mᵀ M` mapped to `ℂ`.
   have hreal : ((circularConvMatrix K)ᵀ * circularConvMatrix K).map (algebraMap ℝ ℂ) = Mᴴ * M := by
-    rw [Matrix.map_mul, hM, ← conjTranspose_map _ fun x ↦ by simp,
+    rw [Matrix.map_mul, ← conjTranspose_map _ fun x ↦ by simp,
       conjTranspose_eq_transpose_of_trivial]
-  rw [← charpoly_map, hreal,
-    ← (by rw [Matrix.mul_assoc, Matrix.mul_smul, hAA, smul_smul, inv_mul_cancel₀ hN0, one_smul,
-      Matrix.mul_one] : Mᴴ * M * A * (N⁻¹ • Aᴴ) = Mᴴ * M),
-    charpoly_mul_comm, Matrix.smul_mul, hconj, smul_smul, inv_mul_cancel₀ hN0, one_smul, hB,
-    blockDiagonal_conjTranspose, ← blockDiagonal_mul, charpoly_blockDiagonal]
+  calc ((circularConvMatrix K)ᵀ * circularConvMatrix K).charpoly.map (algebraMap ℝ ℂ)
+      = (Mᴴ * M * A * (N⁻¹ • Aᴴ)).charpoly := by
+        rw [← charpoly_map, hreal, Matrix.mul_assoc _ A, hA, Matrix.mul_one]
+    _ = (N⁻¹ • (Aᴴ * (Mᴴ * M) * A)).charpoly := by
+        rw [charpoly_mul_comm, Matrix.smul_mul, ← Matrix.mul_assoc]
+    _ = ∏ f : ZMod n × ZMod n', ((convSymbol K f.1 f.2)ᴴ * convSymbol K f.1 f.2).charpoly := by
+        rw [conjTranspose_mul_circularConvMatrix_conj_kronecker_fourier, smul_smul,
+          inv_mul_cancel₀ hN, one_smul, charpoly_blockDiagonal]
 
 end Spectrum
 

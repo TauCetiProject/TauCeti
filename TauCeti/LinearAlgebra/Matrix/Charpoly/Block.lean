@@ -74,12 +74,9 @@ polynomials of its blocks. -/
 @[simp]
 theorem charpoly_blockDiagonal {p : Type*} [Fintype p] [DecidableEq p] (A : o → Matrix p p R) :
     (blockDiagonal A).charpoly = ∏ i, (A i).charpoly := by
-  have h : charmatrix (blockDiagonal A) = blockDiagonal fun i ↦ charmatrix (A i) := by
-    ext ⟨k, i⟩ ⟨l, j⟩
-    rcases eq_or_ne i j with rfl | h
-    · simp [charmatrix_apply, blockDiagonal_apply_eq, diagonal_apply]
-    · simp [blockDiagonal_apply_ne _ _ _ h, h]
-  simp only [charpoly, h, det_blockDiagonal]
+  rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← charpoly_blockDiagonal' A]
+  exact charpoly_reindex ((Equiv.sigmaEquivProd o p).trans (Equiv.prodComm o p))
+    (blockDiagonal' A)
 
 section FromBlocks
 
