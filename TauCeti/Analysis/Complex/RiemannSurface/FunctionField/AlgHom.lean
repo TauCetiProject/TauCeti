@@ -95,9 +95,9 @@ private theorem map_inv_sub_algebraMap_apply_eq_infty {g : MeromorphicFunction Y
   exact sub_algebraMap_apply_eq_zero hc
 
 /-- If the valuation ring of the place at `y` consists of the meromorphic functions `g` on `Y` for
-which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. A value `c`
-of `g` is recognized by the pole of `(g - c)⁻¹`, which `σ` carries to the pole of
-`(σ g - c)⁻¹`. -/
+which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. If `g`
+is not constantly `c`, the value `c` is recognized by the pole of `(g - c)⁻¹`, which `σ` carries to
+the pole of `(σ g - c)⁻¹`. -/
 theorem _root_.AlgHom.apply_eq_of_integers_place_eq {x : X} {y : Y}
     (h : (place y).integers = (place x).integers.comap σ.toRingHom) (g : MeromorphicFunction Y) :
     g y = σ g x := by

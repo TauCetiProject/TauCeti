@@ -61,8 +61,8 @@ theorem functionFieldEquiv_translation (s : ℂ) (f : L.weierstrassCurve.toAffin
   ext g
   obtain ⟨g, rfl⟩ := L.functionFieldEquiv.surjective g
   rw [ValuationSubring.mem_comap, Place.mem_integers_iff, Place.mem_integers_iff]
-  change _ ↔ (MeromorphicFunction.place (mk z)).valuation
-    (L.functionFieldEquiv (σ (L.functionFieldEquiv.symm (L.functionFieldEquiv g)))) ≤ 1
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgEquiv.toAlgHom_apply,
+    AlgEquiv.autCongr_apply, AlgEquiv.trans_apply]
   rw [AlgEquiv.symm_apply_apply, ← valuation_pointEquivDegreeOnePlace_weierstrassPoint,
     ← valuation_pointEquivDegreeOnePlace_weierstrassPoint, hv]
 
