@@ -53,6 +53,9 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
 ## Main statements
 
 * `TauCeti.slobodeckijEnergy_congr_ae`: the energy depends only on the a.e. class of `f`.
+* `TauCeti.slobodeckijEnergy_mono_measure`: the energy is monotone in the measure.
+* `TauCeti.slobodeckijEnergy_eq_of_toReal_eq_zero`: for `p = 0` and `p = ∞` the energy does not
+  depend on the function.
 * `TauCeti.slobodeckijEnergy_eq_zero_of_subsingleton`: in dimension zero the energy vanishes.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_lintegral`: the energy as an iterated integral.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_eLpNorm_rpow`: for a translation-invariant measure, the

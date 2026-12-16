@@ -40,6 +40,10 @@ For `s > 1 - d` the integral over `ball x r` is `o(r)`, so a function `f` domina
 `C ‖x - y‖ ^ s` near `x` has `∫_{B(x, r)} ‖f‖ = o(r)`, i.e. `r⁻¹ ∫_{B(x, r)} ‖f‖` tends to `0`: the
 smallness at a point under which the point is removable for weak derivatives.
 
+The truncated kernel `min (K ‖h‖, 2 M) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral over `E` for
+`0 < s < 1` and `q > 0`. This is the kernel estimate behind the bound on the Gagliardo–Slobodeckij
+energy of a product with a bounded Lipschitz multiplier.
+
 On the real line, a pole may also sit off the line: for `e ∈ ℂ` and `s > -1`, the kernel
 `x ↦ |x - e| ^ s` has finite lower integral over every closed interval, since for `s ≤ 0` it is
 at most `|x - Re e| ^ s`.
@@ -59,6 +63,8 @@ at most `|x - Re e| ^ s`.
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
   `s < -d`, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
   `s < -d`.
+* `TauCeti.lintegral_min_rpow_div_lt_top`: for `0 < s < 1` and `q > 0`, the truncated kernel
+  `min (K ‖h‖, 2 M) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
   never integrable over the whole space, for an additive Haar measure on a nontrivial space.
 * `TauCeti.integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball`,
