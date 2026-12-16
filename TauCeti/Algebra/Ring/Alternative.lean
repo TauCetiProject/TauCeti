@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Algebra.Ring.Associator
 public import Mathlib.Algebra.Ring.Subring.Basic
-import Mathlib.Algebra.Ring.Opposite
 import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Ring.Associator
 
 /-!
-# Alternative rings, the associative nucleus, and the Moufang identities
+# Alternative rings and the associative nucleus
 
 An **alternative ring** is a not necessarily associative ring satisfying the left and right
 alternative laws `x * x * y = x * (x * y)` and `y * x * x = y * (x * x)`. In any such ring,
@@ -32,8 +31,6 @@ nucleus of a magma or non-associative ring.
 
 ## Main results
 
-* `TauCeti.AlternativeLaws.mulOpposite`: the opposite magma of an alternative magma is
-  alternative.
 * `TauCeti.AlternativeLaws.associator_swap_left`, `TauCeti.AlternativeLaws.associator_swap_right`,
   `TauCeti.AlternativeLaws.associator_self_outer`, `TauCeti.AlternativeLaws.flexible`,
   `TauCeti.AlternativeLaws.associator_rev`, `TauCeti.AlternativeLaws.associator_cyclic`:
@@ -47,9 +44,6 @@ nucleus of a magma or non-associative ring.
   `TauCeti.AlternativeLaws.associator_mul_right_outer_eq_zero_of_mem_associativeNucleus`,
   `TauCeti.AlternativeLaws.associator_self_mul_middle_eq_zero_of_mem_associativeNucleus`:
   vanishing of associators pairing repeated elements with a product by the associative nucleus.
-* `TauCeti.AlternativeLaws.moufang_left`, `TauCeti.AlternativeLaws.moufang_right`,
-  `TauCeti.AlternativeLaws.moufang_middle`:
-  the left, right, and middle Moufang identities.
 
 ## References
 
@@ -72,18 +66,6 @@ def AlternativeLaws (R : Type*) [Mul R] : Prop :=
 theorem alternativeLaws_iff {R : Type*} [Mul R] :
     AlternativeLaws R ↔ ∀ x y : R, x * x * y = x * (x * y) ∧ y * x * x = y * (x * x) :=
   (Iff.rfl)
-
-/-- The opposite magma of an alternative magma satisfies the alternative laws. -/
-theorem AlternativeLaws.mulOpposite {R : Type*} [Mul R] (hR : AlternativeLaws R) :
-    AlternativeLaws Rᵐᵒᵖ := by
-  intro x y
-  refine ⟨?_, ?_⟩
-  · apply MulOpposite.unop_injective
-    simp only [MulOpposite.unop_mul]
-    exact (hR x.unop y.unop).2.symm
-  · apply MulOpposite.unop_injective
-    simp only [MulOpposite.unop_mul]
-    exact (hR x.unop y.unop).1.symm
 
 /-- The **associative nucleus** of a magma `R` is the set of elements `n` that associate with
 every pair of elements of `R` in all three positions. -/
@@ -273,39 +255,6 @@ theorem associator_mul_middle_eq_zero_of_associator_eq_zero (hR : AlternativeLaw
     (h : associator s m d = 0) : associator m (s * m) d = 0 := by
   have hlin := hR.mul_associator_add_associator_mul_middle_eq_zero m s d
   rwa [h, mul_zero, zero_add] at hlin
-
-/-- **The left Moufang identity**: `x * y * x * z = x * (y * (x * z))`. -/
-theorem moufang_left (hR : AlternativeLaws R) (x y z : R) :
-    x * y * x * z = x * (y * (x * z)) := by
-  have hlin := hR.mul_associator_add_associator_mul_middle_eq_zero x y z
-  rw [hR.flexible x y]
-  apply eq_of_sub_eq_zero
-  have h : x * (y * x) * z - x * (y * (x * z)) =
-      x * associator y x z + associator x (y * x) z := by
-    simp only [associator_apply, mul_sub]; abel
-  rw [h, hlin]
-
-/-- **The right Moufang identity**: `x * (y * z * y) = x * y * z * y`. -/
-theorem moufang_right (hR : AlternativeLaws R) (x y z : R) :
-    x * (y * z * y) = x * y * z * y := by
-  have h := hR.mulOpposite.moufang_left (MulOpposite.op y) (MulOpposite.op z) (MulOpposite.op x)
-  apply MulOpposite.op_injective
-  rw [hR.flexible y z]
-  simp only [MulOpposite.op_mul]
-  exact h
-
-/-- **The middle Moufang identity**: `x * y * (z * x) = x * (y * z) * x`. -/
-theorem moufang_middle (hR : AlternativeLaws R) (x y z : R) :
-    x * y * (z * x) = x * (y * z) * x := by
-  rw [hR.flexible x (y * z)]
-  apply eq_of_sub_eq_zero
-  have hdiff : x * y * (z * x) - x * ((y * z) * x) =
-      associator x y (z * x) - x * associator y z x := by
-    simp only [associator_apply, mul_sub]
-    abel
-  rw [hdiff, hR.associator_cyclic y z x, hR.associator_swap_right x (z * x) y,
-    ← neg_eq_zero.2 (hR.mul_associator_add_associator_mul_middle_eq_zero x z y)]
-  abel
 
 /-- **Second linearization identity**:
 `a * associator b c d + c * associator b a d + associator a (b * c) d + associator c (b * a) d = 0`,
