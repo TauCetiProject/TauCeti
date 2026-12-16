@@ -170,7 +170,9 @@ theorem IsMarginMultiplier.isHardMarginSolution {x : ι → E} {y : ι → ℝ} 
   · nlinarith
 
 /-- **The support-vector theorem.** Every solution of the hard-margin problem has a multiplier
-vector: its weight vector is a nonnegative combination of the labelled points on its margin. -/
+vector: its weight vector is `∑ i, (α i * y i) • x i` for some nonnegative `α` supported on its
+margin with `∑ i, α i * y i = 0`. So it is a nonnegative combination of the label-scaled points
+`y i • x i` on the margin; the coefficient of `x i` itself has the sign of `y i`. -/
 theorem IsHardMarginSolution.exists_isMarginMultiplier {x : ι → E} {y : ι → ℝ} {p : E × ℝ}
     (hp : IsHardMarginSolution x y p) : ∃ α, IsMarginMultiplier x y p α := by
   let g : ι → E × ℝ → ℝ := fun i ↦ hardConstraint x y i
