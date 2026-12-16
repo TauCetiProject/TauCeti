@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Antidiag.Pi
-public import Mathlib.Data.Fintype.Pi
-public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.Data.Finsupp.OrderedCoupling.Existence
 import TauCeti.Data.Finsupp.Prod
@@ -35,8 +33,8 @@ agree, for instance the staircase coupling of the two margins
 
 ## Main results
 
-* `Nat.Partition.natMatrixCount_eq_card`: the count is the cardinality of a finite set of matrices,
-  those whose rows lie in the antidiagonals `Finset.piAntidiag` of the parts of `μ`.
+* `Nat.Partition.natMatrixCount_eq_card`: the count is the cardinality of the finite set
+  `TauCeti.marginMatrices` of matrices with these row and column sums.
 * `Nat.Partition.natMatrixCount_comm`: `N_{μν} = N_{νμ}`.
 * `Nat.Partition.natMatrixCount_pos`: `0 < N_{μν}`.
 
@@ -50,7 +48,7 @@ agree, for instance the staircase coupling of the two margins
 
 public section
 
-open Finset
+open Finset TauCeti
 
 namespace Nat.Partition
 
@@ -75,16 +73,12 @@ theorem natMatrixCount_def (μ ν : n.Partition) :
         ∀ j, ∑ i, A i j = (ofPartition ν).rowLen j} :=
   (rfl)
 
-/-- **`N_{μν}` as the cardinality of a finite set**: the matrices counted by `N_{μν}` are those
-whose rows lie in the antidiagonals of the parts of `μ` and whose column sums are the parts of
-`ν`. -/
+/-- **`N_{μν}` as the cardinality of a finite set**, that of the matrices with row sums the parts of
+`μ` and column sums the parts of `ν`. -/
 theorem natMatrixCount_eq_card (μ ν : n.Partition) :
-    natMatrixCount μ ν = #{A ∈ Fintype.piFinset fun i : Fin μ.parts.card =>
-      piAntidiag univ ((ofPartition μ).rowLen i) |
-        ∀ j : Fin ν.parts.card, ∑ i, A i j = (ofPartition ν).rowLen j} := by
-  rw [natMatrixCount_def, ← Nat.card_eq_finsetCard]
-  refine Nat.card_congr (Equiv.subtypeEquivRight fun A => ?_)
-  simp [Fintype.mem_piFinset, mem_piAntidiag]
+    natMatrixCount μ ν = #(marginMatrices (fun i : Fin μ.parts.card => (ofPartition μ).rowLen i)
+      fun j : Fin ν.parts.card => (ofPartition ν).rowLen j) := by
+  rw [natMatrixCount_def, card_marginMatrices]
 
 /-- **`N_{μν}` is symmetric**: transposing a matrix exchanges its row and column sums. -/
 theorem natMatrixCount_comm (μ ν : n.Partition) : natMatrixCount μ ν = natMatrixCount ν μ := by
@@ -108,9 +102,7 @@ theorem natMatrixCount_pos (μ ν : n.Partition) : 0 < natMatrixCount μ ν := b
     _root_.zero_le _root_.zero_le ((hsum μ).trans (hsum ν).symm)
   rw [natMatrixCount_eq_card, Finset.card_pos]
   refine ⟨fun i j => w (i, j), ?_⟩
-  simp only [mem_filter, Fintype.mem_piFinset, mem_piAntidiag, mem_univ, ne_eq, implies_true,
-    and_true]
-  refine ⟨fun i => ?_, fun j => ?_⟩
+  refine mem_marginMatrices.2 ⟨fun i => ?_, fun j => ?_⟩
   · rw [← Finsupp.mapDomain_fst_apply, hrow, Finsupp.coe_equivFunOnFinite_symm]
   · rw [← Finsupp.mapDomain_snd_apply, hcol, Finsupp.coe_equivFunOnFinite_symm]
 

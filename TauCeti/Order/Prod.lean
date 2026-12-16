@@ -13,7 +13,7 @@ public import Mathlib.Order.Prod.Lex.Basic
 For the componentwise order on `α × β`, `Prod.exists_le_le_iff` says that two pairs have a common
 lower bound exactly when their first components do and their second components do.
 
-For the lexicographic order on `α ×ₗ β`, `Prod.Lex.monotone_toLex_mk_iff` says that a map
+For the lexicographic order on `α ×ₗ β`, `TauCeti.monotone_toLex_mk_iff` says that a map
 `x ↦ (f x, u x)` is monotone exactly when `f` is monotone and `u` is weakly increasing on every
 level set of `f`.
 -/
@@ -29,8 +29,8 @@ theorem Prod.exists_le_le_iff {α β : Type*} [LE α] [LE β] {x y : α × β} :
 
 /-- A map `x ↦ (f x, u x)` into a lexicographic product is monotone exactly when `f` is monotone
 and `u` is weakly increasing on every level set of `f`. -/
-theorem Prod.Lex.monotone_toLex_mk_iff {ι α β : Type*} [PartialOrder ι] [PartialOrder α]
-    [Preorder β] {f : ι → α} {u : ι → β} :
+theorem TauCeti.monotone_toLex_mk_iff {ι α β : Type*} [Preorder ι] [PartialOrder α] [Preorder β]
+    {f : ι → α} {u : ι → β} :
     Monotone (fun x ↦ toLex (f x, u x)) ↔
-      Monotone f ∧ ∀ ⦃a b⦄, a < b → f a = f b → u a ≤ u b := by
-  simp only [monotone_iff_forall_lt (α := ι), Prod.Lex.toLex_le_toLex', forall_and]
+      Monotone f ∧ ∀ ⦃a b⦄, a ≤ b → f a = f b → u a ≤ u b := by
+  simp only [Monotone, Prod.Lex.toLex_le_toLex', forall_and]

@@ -13,21 +13,24 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBas
 
 For a composition `α = (a_0, …, a_(k-1))` write `h_α = h_(a_0) ⋯ h_(a_(k-1))` for the product of the
 complete homogeneous symmetric functions of its parts. For compositions `α` and `β` of `n`, the
-Hall inner product `⟨h_α, h_β⟩` is the number of permutations `w` of `Fin n` such that `i + 1` is a
-partial sum of `α` for every descent `i` of `w`, and a partial sum of `β` for every descent `i` of
-`w⁻¹` (`TauCeti.SymmetricFunction.hallInner_prod_blocksFun_of_stableHsymm`). Both sides count the
-matrices of natural numbers with row sums the parts of `α` and column sums the parts of `β`.
+Hall inner product `⟨h_α, h_β⟩` in the symmetric functions over a commutative ring `R` is the image
+in `R` of the number of permutations `w` of `Fin n` such that `i + 1` is a partial sum of `α` for
+every descent `i` of `w`, and a partial sum of `β` for every descent `i` of `w⁻¹`
+(`TauCeti.SymmetricFunction.hallInner_prod_blocksFun_of_stableHsymm`). Both sides count the matrices
+of natural numbers with row sums the parts of `α` and column sums the parts of `β`.
 
 This is the coarse form of the count of permutations with prescribed descent compositions for `w`
-and `w⁻¹`: by inclusion and exclusion over the compositions coarser than `α` and `β`, the number of
-`w` whose descents are exactly the interior partial sums of `α`, and those of `w⁻¹` exactly the
-interior partial sums of `β`, is the inner product of the corresponding alternating sums of the
-`h_γ`, the ribbon Schur functions. The inclusion–exclusion step is not formalized here.
+and `w⁻¹`. Descents are counted from `0`, so a descent `i` corresponds to the partial sum `i + 1`.
+By inclusion and exclusion over the compositions coarser than `α` and `β`, consider the number of
+`w` such that `{i + 1 | i is a descent of w}` is the set of interior partial sums of `α`, and
+`{i + 1 | i is a descent of w⁻¹}` is the set of interior partial sums of `β`. Its image in `R` is
+the inner product of the corresponding alternating sums of the `h_γ`, the ribbon Schur functions.
+The inclusion–exclusion step is not formalized here.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.hallInner_prod_blocksFun_of_stableHsymm`: `⟨h_α, h_β⟩` counts
-  permutations by the descents of `w` and of `w⁻¹`.
+* `TauCeti.SymmetricFunction.hallInner_prod_blocksFun_of_stableHsymm`: `⟨h_α, h_β⟩` is the
+  image in `R` of a number of permutations `w`, counted by the descents of `w` and of `w⁻¹`.
 
 ## References
 
@@ -45,14 +48,17 @@ namespace TauCeti.SymmetricFunction
 variable {R : Type*} [CommRing R]
 
 /-- **The Hall inner product `⟨h_α, h_β⟩` counts permutations by the descents of `w` and of
-`w⁻¹`**: for compositions `α` and `β` of `n`, it is the number of permutations `w` of `Fin n` such
-that `i + 1` is a partial sum of `α` for every descent `i` of `w`, and a partial sum of `β` for
-every descent `i` of `w⁻¹`. -/
+`w⁻¹`**: for compositions `α` and `β` of `n`, it is the number, cast to the coefficient ring `R`, of
+permutations `w` of `Fin n` such that `i + 1` is a partial sum of `α` for every descent `i` of `w`,
+and a partial sum of `β` for every descent `i` of `w⁻¹`. These conditions are stated as inclusions
+between the boundaries of compositions. -/
 theorem hallInner_prod_blocksFun_of_stableHsymm {n : ℕ} (α β : Composition n) :
     hallInner R (∏ i, (of _ (α.blocksFun i) (stableHsymm R (α.blocksFun i)) : SymmetricFunction R))
         (∏ j, (of _ (β.blocksFun j) (stableHsymm R (β.blocksFun j)) : SymmetricFunction R)) =
-      Nat.card {w : Equiv.Perm (Fin n) // (∀ i ∈ descentSet w, ∃ k, α.sizeUpTo k = i + 1) ∧
-        ∀ i ∈ descentSet ⇑w⁻¹, ∃ k, β.sizeUpTo k = i + 1} := by
-  rw [α.natCard_perm_descentSet_eq_card β, hallInner_prod_of_stableHsymm_prod_of_stableHsymm]
+      Nat.card {w : Equiv.Perm (Fin n) //
+        (Composition.ofDescentSet n (descentSet w)).boundaries ⊆ α.boundaries ∧
+          (Composition.ofDescentSet n (descentSet ⇑w⁻¹)).boundaries ⊆ β.boundaries} := by
+  rw [α.natCard_perm_descentSet_subset_and_inv_subset_eq_card β,
+    hallInner_prod_of_stableHsymm_prod_of_stableHsymm]
 
 end TauCeti.SymmetricFunction

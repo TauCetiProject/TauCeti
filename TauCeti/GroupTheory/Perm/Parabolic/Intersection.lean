@@ -44,8 +44,8 @@ Its fibers are the intersections of an `f`-block with the inverse image of a `g`
 private theorem monotone_lex_blocks_of_isMinimalCosetRep (hf : Monotone f) (hg : Monotone g)
     (hd : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) d) :
     Monotone (fun x => toLex (f x, g (d x))) :=
-  Prod.Lex.monotone_toLex_mk_iff.2 ⟨hf, fun _ _ hlt heq =>
-    hg ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd hlt heq).le⟩
+  monotone_toLex_mk_iff.2 ⟨hf, fun _ _ hle heq => hg <| hle.eq_or_lt.elim (fun h => (h ▸ le_rfl))
+    fun hlt => ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd hlt heq).le⟩
 
 /-- **The intersection along a minimal representative is standard parabolic.** Its simple
 indices keep both the original block and the block of the image fixed. The conjugate subgroup
