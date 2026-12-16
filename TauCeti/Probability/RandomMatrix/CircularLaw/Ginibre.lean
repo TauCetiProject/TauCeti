@@ -65,8 +65,8 @@ theorem ae_tendsto_eigenvalueMeasure_ginibreComplex
     (fun n ↦ (hasLaw_ginibreComplex_iff.1 (hX n)).1)
     (fun n ↦ (hasLaw_ginibreComplex_iff.1 (hX n)).2)
     integral_id_properComplexGaussianScalar integral_norm_sq_properComplexGaussianScalar ?_
-  -- The normalized squared Frobenius norms tend to one, so they are eventually below `2`.
+  -- The normalized squared Frobenius norms converge, so they are eventually bounded.
   filter_upwards [ae_tendsto_frobenius_norm_sq_div_sq_ginibreComplex hX] with ω hω
-  exact ⟨2, (hω.eventually (gt_mem_nhds one_lt_two)).mono fun _ h ↦ h.le⟩
+  exact hω.isBoundedUnder_le.eventually_le
 
 end TauCeti.Probability
