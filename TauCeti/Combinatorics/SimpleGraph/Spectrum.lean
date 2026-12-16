@@ -54,6 +54,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.charpoly_adjMatrix_eq_prod`: `χ_A = ∏_{θ ∈ adjSpectrum} (X - θ)`.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
+* `SimpleGraph.map_adjSpectrum_eq_roots`: its image in an integral domain is the root multiset of
+  the characteristic polynomial over that domain.
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
@@ -137,6 +139,14 @@ theorem charpoly_adjMatrix_eq_prod :
 theorem adjSpectrum_eq_roots :
     G.adjSpectrum = ((G.adjMatrix ℤ).charpoly.map (Int.castRingHom ℝ)).roots := by
   rw [← charpoly_map, adjMatrix_map, adjSpectrum_eq_roots_charpoly]
+
+/-- The image of the adjacency spectrum in an integral domain `R` under a ring homomorphism `ℝ → R`
+is the multiset of roots of the characteristic polynomial of the adjacency matrix over `R`. -/
+theorem map_adjSpectrum_eq_roots {R : Type*} [CommRing R] [IsDomain R] (f : ℝ →+* R) :
+    G.adjSpectrum.map f = (G.adjMatrix R).charpoly.roots := by
+  rw [← G.adjMatrix_map f, charpoly_map, charpoly_adjMatrix_eq_prod, Polynomial.map_multiset_prod,
+    Multiset.map_map, ← roots_multiset_prod_X_sub_C (G.adjSpectrum.map f), Multiset.map_map]
+  simp
 
 /-- The multiplicity of `θ` in the adjacency spectrum is the dimension of the eigenspace of `A`
 at `θ`. -/
