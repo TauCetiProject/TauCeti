@@ -80,16 +80,20 @@ def translation (t : ℝ) : Point := (1, Multiplicative.ofAdd (t : ℂ))
 theorem coe_dilation_fst_apply (t : ℝ) (a : ℂˣ) :
     ((dilation t).1 a : ℂ) = ((‖(a : ℂ)‖ ^ t : ℝ) : ℂ) := by
   rw [Complex.ofReal_cpow (norm_nonneg _)]
+  simp only [dilation, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
   exact TauCeti.coe_normCpowCharacter_apply ℂ (t : ℂ) a
 
 @[simp]
-theorem dilation_snd (t : ℝ) : (dilation t).2.toAdd = 0 := (rfl)
+theorem dilation_snd (t : ℝ) : (dilation t).2.toAdd = 0 := by
+  simp [dilation]
 
 @[simp]
-theorem coe_translation_fst_apply (t : ℝ) (a : ℂˣ) : ((translation t).1 a : ℂ) = 1 := (rfl)
+theorem coe_translation_fst_apply (t : ℝ) (a : ℂˣ) : ((translation t).1 a : ℂ) = 1 := by
+  simp [translation]
 
 @[simp]
-theorem translation_snd (t : ℝ) : (translation t).2.toAdd = (t : ℂ) := (rfl)
+theorem translation_snd (t : ℝ) : (translation t).2.toAdd = (t : ℂ) := by
+  simp [translation]
 
 theorem isRealPoint_dilation (t : ℝ) : IsRealPoint (dilation t) := by
   constructor <;> simp
@@ -124,10 +128,12 @@ additive part. -/
 def phase : Point := (TauCeti.complexAngularCharacter.toMonoidHom, 1)
 
 @[simp] theorem coe_phase_fst_apply (a : ℂˣ) :
-    (phase.1 a : ℂ) = a / (‖(a : ℂ)‖ : ℂ) :=
-  TauCeti.coe_complexAngularCharacter_apply a
+    (phase.1 a : ℂ) = a / (‖(a : ℂ)‖ : ℂ) := by
+  simp only [phase, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  exact TauCeti.coe_complexAngularCharacter_apply a
 
-@[simp] theorem phase_snd : phase.2.toAdd = 0 := (rfl)
+@[simp] theorem phase_snd : phase.2.toAdd = 0 := by
+  simp [phase]
 
 /-- The generator is the product of the phase and the time-one dilation and translation. -/
 theorem phase_mul_dilation_one_mul_translation_one :

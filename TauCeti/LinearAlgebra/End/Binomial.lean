@@ -36,7 +36,7 @@ theorem pow_apply_eq_sum_choose_of_sub_one_pow_apply_eq_zero (u : End R V)
   refine Finset.sum_congr_of_eq_on_inter ?_ ?_ (fun _ _ _ ↦ rfl)
   · intro k _ hk
     have hdk : d ≤ k := not_lt.mp (mt Finset.mem_range.mpr hk)
-    have hz : ((u - 1) ^ k) v = 0 := (u - 1).iterateKer.monotone hdk hd
+    have hz : ((u - 1) ^ k) v = 0 := Module.End.pow_map_zero_of_le hdk hd
     rw [hz, smul_zero]
   · intro k _ hk
     simp only [Finset.mem_range] at hk
