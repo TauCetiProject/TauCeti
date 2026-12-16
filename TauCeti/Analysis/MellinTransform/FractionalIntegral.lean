@@ -63,6 +63,7 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   Cauchy's formula rests on the Fubini step `TauCeti.integral_Ioi_integral_Ioi_pow_smul` of
   `TauCeti.MeasureTheory.Integral.Prod`, and the repeated integrals of `f_n` converge by
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
+* `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
   `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`.
 
@@ -464,6 +465,12 @@ theorem fractionalIntegral_smul_const [CompleteSpace E] (μ : ℝ) (g : ℝ → 
     fractionalIntegral μ (fun t ↦ g t • c) x = fractionalIntegral μ g x • c := by
   simp only [fractionalIntegral_def, smul_smul, smul_eq_mul]
   rw [intervalIntegral.integral_smul_const, smul_smul]
+
+/-- The fractional integral of order `1` is the integral from `0`: `I^1 g(x) = ∫₀^x g(t) dt`. -/
+@[simp]
+theorem fractionalIntegral_one (g : ℝ → E) (x : ℝ) :
+    fractionalIntegral 1 g x = ∫ t in (0 : ℝ)..x, g t := by
+  simp [fractionalIntegral_def]
 
 /-- The fractional integral of a power is a Beta integral:
 `I^μ (t ↦ t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)` for `β > -1`, `μ > 0` and `x > 0`. -/
