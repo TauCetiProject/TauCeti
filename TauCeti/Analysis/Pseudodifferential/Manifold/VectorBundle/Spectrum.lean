@@ -60,9 +60,11 @@ sections of `E`.
   eigenvalues of `P` form a discrete subset of `ℂ`
   (`TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`).
 
-The eigenbasis existence and eigenvalue finiteness theorems choose chart and frame data
-inside their proofs. Such data exist on every compact manifold
-(`TauCeti.exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff`). This is the bundle form of
+The proofs of `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq` and
+`TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul` choose chart and
+frame data internally (`TauCeti.exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff`).
+For `TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`, the caller supplies the data
+and assumes that the corresponding realization has compact resolvent. This is the bundle form of
 `TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum`, for operators on functions.
 
 ## Main results
@@ -78,16 +80,15 @@ inside their proofs. Such data exist on every compact manifold
 * `TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevRealization_eq_map`,
   `TauCeti.IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevRealization`: it is the image
   of the smooth kernel, so it has the dimension of the smooth kernel.
-* `TauCeti.exists_mem_domain_sectionChartSobolevRealization_eq_smul` converts smooth
-  eigensections to eigenvectors of the realization for any order `m ≥ 0`.
-* `TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`: the eigenvalues of an
-  orthonormal family of smooth eigensections lie in a bounded set only finitely often.
+* `TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`: if the realization has compact
+  resolvent, the eigenvalues of an orthonormal family of smooth eigensections lie in a bounded
+  set only finitely often.
 * `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`: `L²(E, μ)` has a Hilbert
   basis of smooth eigensections of a formally self-adjoint elliptic operator of positive order,
   with real eigenvalues, when the Hermitian metric is smooth.
 * `TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`: a formally
-  self-adjoint elliptic operator of positive order has only finitely many eigenvalues in a bounded
-  set.
+  self-adjoint elliptic operator of positive order on a bundle with smooth Hermitian metric
+  has only finitely many eigenvalues in a bounded set.
 
 ## References
 
@@ -285,23 +286,6 @@ theorem IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevRealization
 end Kernel
 
 /-! ### The eigenbasis -/
-
-variable {hμ he ψ t ρ hρ b hψ hρψ} in
-/-- A family represented by smooth eigensections of a classical operator of order `m ≥ 0`
-satisfies the eigenvector equations for its realization. In particular this applies to the
-Hilbert basis from `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`. -/
-theorem exists_mem_domain_sectionChartSobolevRealization_eq_smul
-    {hm : 0 ≤ m} {ν : Type*} {B : ν → LpSection ℂ V E 2 μ}
-    {u : ν → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {lam : ν → ℂ}
-    (hB : ∀ k, B k = ContMDiffSection.toLp 2 μ (u k) ∧ P (u k) = lam k • u k)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (k : ν) :
-    ∃ hk : B k ∈
-        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).domain,
-      sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
-        ⟨B k, hk⟩ = lam k • B k := by
-  obtain ⟨hBk, hPu⟩ := hB k
-  rw [hBk]
-  exact ⟨_, sectionChartSobolevRealization_toLp_of_eq_smul hμ he ψ t ρ hρ b hψ hρψ hm hP hPu⟩
 
 /-- **The eigenvalues of orthonormal eigensections are discrete.** If the realization in
 `L²(E, μ)` of a classical pseudodifferential operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` has

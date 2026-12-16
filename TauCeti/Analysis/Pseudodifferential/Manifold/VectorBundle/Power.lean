@@ -32,7 +32,7 @@ is moreover strictly positive, `0 ≤ re ⟪A u, u⟫` with `ker A = 0`, it has 
 of `A^{-s}` on its range (`LinearPMap.posPow`). A typical example is `1 + ∇*∇` for a metric
 connection `∇` on a Hermitian bundle, with `m = 2`.
 
-This file identifies the domains of the powers with the Sobolev spaces:
+For such a strictly positive realization, the domains of the powers are the Sobolev spaces
 
 `dom A^s = H^{s m}(M; E)` for every real `s ≥ 0`
 
@@ -96,8 +96,9 @@ This direction uses no ellipticity. Combining the inclusions identifies the rang
 For a positive realization, `A^{-k} = G^k`, so the same identity identifies the inverse
 `A^k` with the realization of `P^k`.
 
-The real powers come from complex interpolation (Triebel, §1.18.10). For `0 ≤ θ ≤ 1`, the domain
-of `A^θ` is the interpolation space `[L²(E, μ), dom A]_θ`
+For a strictly positive realization the real powers come from complex interpolation
+(Triebel, §1.18.10). For `0 ≤ θ ≤ 1`, the domain of `A^θ` is the interpolation space
+`[L²(E, μ), dom A]_θ`
 (`LinearPMap.domainCoupleComplexMethodEquiv`). The isomorphisms `H⁰(M; E) ≃ L²(E, μ)` and
 `A^{-1} : L²(E, μ) ≃ H^m(M; E)` identify the couple `(L²(E, μ), dom A)` with
 `(H⁰(M; E), H^m(M; E))` (`LinearPMap.exists_continuousLinearEquiv_complexMethodSpace_eq_negPow`),
@@ -119,15 +120,15 @@ the isomorphism is the one for `r + k m` conjugated by the isomorphisms
 * `IsSelfAdjoint.greenOperator_pow_succ_sectionChartSobolevRealization_pow` and
   `IsSelfAdjoint.greenOperator_pow_sectionChartSobolevRealization_pow` give
   `G^{k + 1} P^k u = G u` on `H^{k m}(M; E)` and, when `A` is injective, `G^k P^k u = u`.
-* `IsSelfAdjoint.range_negPow_sectionChartSobolevRealization_of_le_one` identifies the range
-  of `A^{-θ}` for `0 ≤ θ ≤ 1` directly from the realization domain.
+* For strictly positive `A`, `IsSelfAdjoint.range_negPow_sectionChartSobolevRealization_of_le_one`
+  gives `range A^{-θ} = H^{θ m}(M; E)` for `0 ≤ θ ≤ 1` directly from the realization domain.
   `IsSelfAdjoint.sectionChartSobolevToLpSection_mem_domain_posPow` gives the inclusion
   `H^{s m}(M; E) ⊆ dom A^s` without ellipticity for all `s ≥ 0`.
 * `TauCeti.IsSectionClassicalElliptic.greenOperator_sectionChartSobolevRealization_mem_range_iff`:
   `G` gains exactly `m` orders on every `H^s(M; E)`, `s ≥ 0`, and `G^k` gains exactly `k m` orders
   (`greenOperator_pow_sectionChartSobolevRealization_mem_range_iff` in the same namespace).
 * `TauCeti.IsSectionClassicalElliptic.range_greenOperator_pow_sectionChartSobolevRealization`: the
-  range of `G^k` is `H^{k m}(M; E)`.
+  range of `G^k` is `H^{k m}(M; E)` when `A` is injective.
 * `TauCeti.posPow_natCast_sectionChartSobolevRealization_toLp`: on
   smooth sections, `A^k` is `P^k`, and `A^{-k}` and `P^k` invert each other
   (`TauCeti.negPow_natCast_contMDiffSectionToLp_pow_apply`,
@@ -150,12 +151,12 @@ the isomorphism is the one for `r + k m` conjugated by the isomorphisms
 * `IsSelfAdjoint.exists_norm_posPow_sectionChartSobolevToLpSection_le`: the estimate
   `‖A^s x‖ ≤ C ‖x‖_{H^{s m}}` needs no ellipticity.
 * `IsSelfAdjoint.toLp_mem_domain_posPow_sectionChartSobolevRealization`:
-  smooth sections lie in the domain of every power `A^s`.
+  for strictly positive `A`, smooth sections lie in the domain of every power `A^s`, `s ≥ 0`.
 * `TauCeti.IsSectionClassicalElliptic.posPow_natCast_eq_sectionChartSobolevRealization_pow`: `A^k`
   is the realization of `P^k` with domain `H^{k m}(M; E)`.
 * `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective`,
   `TauCeti.IsSectionClassicalElliptic.isInvertible_sectionChartSobolevExtension_pow`: `P^k` is an
-  isomorphism `H^s(M; E) → H^{s - k m}(M; E)`, without the positivity assumption.
+  isomorphism `H^s(M; E) → H^{s - k m}(M; E)` for injective `A`, even without nonnegativity.
 * `TauCeti.sectionChartSobolevExtension_bijective_of_ker_eq_bot`: if `A` is injective, the
   extension of `P` to `H^m(M; E) → H⁰(M; E)` is bijective, and
   `TauCeti.greenOperator_sectionChartSobolevRealization_eq_comp_inverse`: `G` is its inverse.
@@ -377,7 +378,8 @@ theorem greenOperator_pow_sectionChartSobolevRealization_pow
   rw [← mul_apply_eq_comp, ← pow_succ']
   exact hA.greenOperator_pow_succ_sectionChartSobolevRealization_pow h hP k u
 
-/-- `H^{k m}(M; E)` lies in the range of `G^k` even without ellipticity. -/
+/-- If the realization is injective, `H^{k m}(M; E)` lies in the range of `G^k` even without
+ellipticity. -/
 theorem sectionChartSobolevToLpSection_mem_range_greenOperator_pow
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
@@ -431,10 +433,11 @@ variable
     hm).ker = ⊥)
 include hpos hker
 
-/-- **The range of `A^{-θ}` for `0 ≤ θ ≤ 1`**, by complex interpolation. The isomorphisms
-`H⁰(M; E) ≃ L²(E, μ)` and `A^{-1} : L²(E, μ) ≃ H^m(M; E)` identify the couple
-`(H⁰(M; E), H^m(M; E))` with `(L²(E, μ), dom A)`, so `A^{-θ}` is an isomorphism of `L²(E, μ)`
-onto `[H⁰(M; E), H^m(M; E)]_θ = H^{θ m}(M; E)`. -/
+/-- **The range of `A^{-θ}` is `H^{θ m}(M; E)` for `0 ≤ θ ≤ 1`.** Let `A` be a self-adjoint
+realization in `L²(E, μ)` with domain `H^m(M; E)`, `m ≥ 0`, and compact resolvent. Suppose `A`
+is nonnegative with trivial kernel. Complex interpolation between `H⁰(M; E) ≃ L²(E, μ)` and
+`A^{-1} : L²(E, μ) ≃ H^m(M; E)` identifies the range with the image of
+`[H⁰(M; E), H^m(M; E)]_θ = H^{θ m}(M; E)` in `L²(E, μ)`. -/
 theorem range_negPow_sectionChartSobolevRealization_of_le_one
     {θ : ℝ≥0} (hθ : θ ≤ 1) :
     LinearMap.range ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
@@ -556,7 +559,9 @@ theorem exists_norm_posPow_sectionChartSobolevToLpSection_le (s : ℝ≥0) :
           h hpos hP hker (le_refl s)
   exact ⟨C, hC, fun x ↦ hbound x _ (LinearPMap.negPow_posPow hpos hker s _)⟩
 
-/-- Smooth sections lie in the domain of every real power `A^s`, `s ≥ 0`. -/
+/-- Let a classical operator of order `m ≥ 0` have a self-adjoint realization `A` in `L²(E, μ)`
+with compact resolvent. If `A` is nonnegative with trivial kernel, the class of every smooth
+section lies in the domain of `A^s` for all real `s ≥ 0`. -/
 theorem toLp_mem_domain_posPow_sectionChartSobolevRealization
     (s : ℝ≥0) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ContMDiffSection.toLp 2 μ u ∈

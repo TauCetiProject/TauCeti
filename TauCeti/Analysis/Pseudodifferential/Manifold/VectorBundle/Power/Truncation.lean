@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Truncation
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 
 /-!
@@ -60,13 +59,15 @@ equations for `A`. A typical example is `L = 1 + ∇*∇` for a metric connectio
   with the one-sided bound `‖A^s x‖ ≤ C ‖x‖_{H^{s m}}`
   (`IsSelfAdjoint.exists_norm_posPow_sectionChartSobolevToLpSection_le`). Neither estimate
   requires ellipticity.
-* **Finite-rank approximation of bounded operators.** Hence every bounded operator `T` on
-  `L²(E, μ)` is approximated by the finite-rank operators `T Π_Λ`:
-  `‖T - T Π_Λ‖_{H^{s m} → L²} ≤ C ‖T‖ Λ^{-s}`
-  (`IsSelfAdjoint.exists_norm_comp_sub_comp_projection_comp_le`).
+* **Finite-rank approximation of bounded operators.** For `s ≥ 0` and every bounded linear map
+  `T : L²(E, μ) → F` into a seminormed complex vector space, the tail estimate gives
+  `‖T - T Π_Λ‖_{H^{s m} → F} ≤ C ‖T‖ Λ^{-s}` for `Λ > 0`
+  (`IsSelfAdjoint.exists_norm_comp_sub_comp_projection_comp_le`). For `s > 0` this gives
+  convergence in operator norm as `Λ → ∞`. At `s = 0` the bound is uniform in `Λ` and convergence
+  can fail, for instance for the identity on an infinite-dimensional `L²(E, μ)`.
 
-For `L = 1 + ∇*∇`, `s = 1/2` and `Λ = R²` the last estimate reads
-`‖T - T Π_{R²}‖_{H¹ → L²} ≤ C ‖T‖ / R`. This is the bundle form of
+For `L = 1 + ∇*∇`, `s = 1/2` and `Λ = R²` with `R > 0` the last estimate reads
+`‖T - T Π_{R²}‖_{H¹ → F} ≤ C ‖T‖ / R`. This is the bundle form of
 `TauCeti.Manifold.SobolevH1.norm_comp_toLp_sub_comp_projection_comp_toLp_le`, for the Laplacian on
 functions.
 
@@ -79,9 +80,8 @@ functions.
   `Π_Λ` are given on smooth sections by operators of order `-∞`.
 * `IsSelfAdjoint.exists_norm_sub_projection_apply_le`: the tail estimate
   from `H^{s m}(M; E)` to `L²(E, μ)`.
-* `IsSelfAdjoint.exists_norm_comp_sub_comp_projection_comp_le`: the
-  approximation of bounded operators by finite-rank operators in the operator norm of
-  `H^{s m}(M; E) → F`.
+* `IsSelfAdjoint.exists_norm_comp_sub_comp_projection_comp_le` bounds the truncation error in
+  the operator norm of `H^{s m}(M; E) → F` for `s ≥ 0`, with decay for `s > 0`.
 
 ## References
 
@@ -252,12 +252,14 @@ theorem exists_norm_sub_projection_apply_le
 `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `m ≥ 0` whose
 realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and strictly positive, and let
 `B` be any Hilbert basis of eigenvectors of `A`, with `A (B k) = λₖ B k`. For every real
-`s ≥ 0` there is a constant `C` such that every bounded operator `T` on `L²(E, μ)` satisfies,
-for all `Λ > 0`,
+`s ≥ 0` there is a constant `C` such that every bounded linear map `T : L²(E, μ) → F` into a
+seminormed complex vector space satisfies, for all `Λ > 0`,
 
 `‖T ∘ ι - T ∘ Π_Λ ∘ ι‖ ≤ C ‖T‖ Λ^{-s}`,
 
-where `ι : H^{s m}(M; E) → L²(E, μ)` is the inclusion and `Π_Λ = B.projection {k | λₖ ≤ Λ}`. -/
+where `ι : H^{s m}(M; E) → L²(E, μ)` is the inclusion and `Π_Λ = B.projection {k | λₖ ≤ Λ}`.
+For `s > 0`, the finite-rank maps `T ∘ Π_Λ ∘ ι` therefore converge to `T ∘ ι` in operator norm as
+`Λ → ∞`. At `s = 0`, the estimate gives only a uniform bound. -/
 theorem exists_norm_comp_sub_comp_projection_comp_le
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (s : ℝ≥0) {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F] :
