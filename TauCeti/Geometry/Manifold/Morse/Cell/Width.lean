@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Cell.Annulus
 public import TauCeti.Geometry.Manifold.Morse.Cell.Comparison
 import Mathlib.Topology.Homotopy.Affine
+import TauCeti.AlgebraicTopology.Disk.Reattachment
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.UnitInterval.Basic
@@ -303,7 +304,7 @@ private theorem coe_stageParam_zero_of_le {m : ℕ} {w : TopCat.disk.{u} m}
       2 - 2 * ‖w.down.val‖ / d := by
   have h₀ : 0 ≤ 2 - 2 * ‖w.down.val‖ / d := by
     rw [sub_nonneg, div_le_iff₀ hd₀]
-    linarith
+    exact mul_le_mul_of_nonneg_left hw' zero_le_two
   have h₁ : (‖w.down.val‖ - d) / (1 - d) ≤ 0 :=
     div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hw') (sub_nonneg.mpr d.property.2)
   rw [stageParam_zero_annulusParam d hw, max_eq_left (h₁.trans h₀), projIcc_of_mem]
@@ -318,7 +319,7 @@ private theorem stageParam_radius_of_ge {m : ℕ} {w : TopCat.disk.{u} m}
       ‖w.down.val‖ := by
   have h₀ : 2 - 2 * ‖w.down.val‖ / d ≤ 0 := by
     rw [sub_nonpos, le_div_iff₀ hd₀]
-    linarith
+    exact mul_le_mul_of_nonneg_left hw zero_le_two
   rw [stageParam_zero_annulusParam d ((half_le_self hd₀.le).trans hw),
     max_eq_right (h₀.trans (div_nonneg (sub_nonneg.mpr hw) (sub_nonneg.mpr d.property.2)))]
   simpa only [TopCat.annulusParam_def] using TopCat.add_one_sub_mul_annulusParam d.property.2 hw
@@ -674,8 +675,7 @@ private theorem stageOneMap_zero (i : ι) (w : TopCat.disk.{u} (k i)) :
     have hwd : ‖w.down.val‖ ≤ d := hw.trans (half_le_self hd₀.le)
     have hy : ‖(TopCat.ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩).down.val‖ ≤
         2⁻¹ := by
-      rw [TopCat.norm_ballScale_down, div_le_iff₀ hd₀]
-      linarith
+      rwa [TopCat.norm_ballScale_down, div_le_iff₀ hd₀, inv_mul_eq_div]
     rw [stageOneMap_of_norm_le (hw := hw),
       widthChangeInverse_morseCellAttachmentCell_of_norm_le (hR := hR) (hd := hd₀) (hg := hg)
         (hw := hwd), widthChangeCellMap_of_norm_le (hx := hy)]
@@ -689,17 +689,15 @@ private theorem stageOneMap_zero (i : ι) (w : TopCat.disk.{u} (k i)) :
     set y := TopCat.ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩
     have hyn : ‖y.down.val‖ = ‖w.down.val‖ / d := TopCat.norm_ballScale_down hd₀ _
     have hy : 2⁻¹ ≤ ‖y.down.val‖ := by
-      rw [hyn, le_div_iff₀ hd₀]
-      linarith
+      rwa [hyn, le_div_iff₀ hd₀, inv_mul_eq_div]
     rw [widthChangeInverse_morseCellAttachmentCell_of_norm_le (hR := hR) (hd := hd₀) (hg := hg)
         (hw := hwd), widthChangeCellMap_of_le_norm (hx := hy)]
     have hparam : stageParam d (0, TopCat.annulusParam ((d : ℝ) / 2) w) =
         σ (TopCat.annulusParam 2⁻¹ y) := by
       apply Subtype.ext
-      rw [coe_stageParam_zero_of_le d hd₀ hw hwd, coe_symm_eq]
-      have hhalf : (2⁻¹ : ℝ) ≤ 1 := by norm_num
-      have hs := TopCat.add_one_sub_mul_annulusParam hhalf hy
-      linear_combination 2 * hs + 2 * hyn
+      rw [coe_stageParam_zero_of_le d hd₀ hw hwd]
+      simpa only [TopCat.reattachmentTime_def, one_div, hyn, mul_div_assoc] using
+        (TopCat.coe_reattachmentTime_of_le_norm (w := y) (by rwa [one_div])).symm
     rw [hparam, TopCat.annulusDir_ballScale hd₀ (half_pos hd₀)
       (by norm_num : (0 : ℝ) < 2⁻¹) hwd hw hy]
   · -- On the annulus `d ≤ ‖w‖` the first stage reaches the radius `‖w‖`, so both maps go to the

@@ -85,7 +85,7 @@ theorem unitInterval.coe_mul_mem_Icc (t : I) {d : ℝ} (hd : 0 ≤ d) : (t : ℝ
 keeps it between zero and its original value. -/
 theorem unitInterval.mul_coe_pow_mem_Icc (t : I) {a : ℝ} (ha : 0 ≤ a) (n : ℕ) :
     a * (t : ℝ) ^ n ∈ Icc 0 a := by
-  rw [mul_comm]
+  rw [mul_comm, ← Set.Icc.coe_pow]
   exact unitInterval.coe_mul_mem_Icc (t ^ n) ha
 
 /-- The convex combination of points `x` and `y` of a real closed interval with parameter `s` lies
