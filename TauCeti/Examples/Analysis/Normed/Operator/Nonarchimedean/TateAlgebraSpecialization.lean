@@ -106,9 +106,8 @@ local notation "ev₀" =>
   PowerSeries.IsRestricted.evalAtHom K (c := (1 : ℝ)) (b := (0 : K))
     (norm_zero.trans_le zero_le_one)
 
-/-- Setting the variable to zero is a bounded ring homomorphism, in the form coefficient extension
-of operators requires. The proof takes the constant `1`, from the sharp bound
-`PowerSeries.IsRestricted.norm_evalAtHom_le`. -/
+/-- Setting `X = 0` is a bounded ring homomorphism `K⟨X⟩ → K`, in the form coefficient extension
+of operators requires; in fact `‖f(0)‖ ≤ ‖f‖`, so the constant can be taken to be `1`. -/
 theorem exists_norm_evalAtHom_le : ∃ C : ℝ≥0, ∀ f : K⟨X⟩, ‖ev₀ f‖ ≤ C * ‖f‖ :=
   ⟨1, fun f ↦ by
     simpa using PowerSeries.IsRestricted.norm_evalAtHom_le (A := K) (b := 0)
