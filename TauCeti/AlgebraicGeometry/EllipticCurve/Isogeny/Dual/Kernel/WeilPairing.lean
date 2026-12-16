@@ -8,6 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.WeilPairing
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Torsion
+import TauCeti.Algebra.Module.ZMod.Dual
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
 # The Weil pairing on the kernels of dual isogenies
@@ -22,6 +26,11 @@ It is characterized by `e_φ(P, φ R) = e_n(P, R)` for `R ∈ W₁[n]`. Every po
 isotropic for `e_n`: lift its first argument through `φ̂` and use the adjointness of
 `φ` and `φ̂`. This kernel pairing is the coefficient pairing used in the local duality
 of isogeny descent, unlike the restriction of `e_n` to `ker φ × ker φ`, which is zero.
+
+Pairing in the first argument identifies `ker φ` with the group of `μ_n`-valued characters
+of `ker φ̂` (`kerWeilPairing_bijective`). The image of the character of `P` has cardinality
+equal to the order of `P` (`card_range_kerWeilPairing`), so this character is bijective
+exactly when `P` has order `n` (`kerWeilPairing_apply_bijective_iff`).
 
 Exchanging `φ` and `φ̂` along with the two kernel points inverts the value of the pairing
 (`TauCeti.Isogeny.kerWeilPairing_dual`).
@@ -138,9 +147,11 @@ theorem kerWeilPairing_nondegenerate_right
     (hQ : ∀ P, φ.kerWeilPairing hd P Q = 0) : Q = 0 := by
   have := (φ.isSeparable_dual_and_self_iff.mpr hd).2
   obtain ⟨R, rfl⟩ := φ.torsionToDualKer_surjective Q
-  let T := torsionByMap _ (Hom.ofIsogeny φ).pointMapHom.toIntLinearMap R
-  have hT_coe : (T : W₂.Point) = (Hom.ofIsogeny φ).pointMap R := by
-    rw [coe_torsionByMap_apply, AddMonoidHom.coe_toIntLinearMap, Hom.pointMapHom_apply]
+  -- `AddSubgroup.torsionBy` is the underlying subgroup of `Submodule.torsionBy ℤ`,
+  -- so the torsion action and the Weil pairing use the same subtype of points.
+  let T := (Hom.ofIsogeny φ).torsionLinearMap φ.degree R
+  have hT_coe : (T : W₂.Point) = (Hom.ofIsogeny φ).pointMap R :=
+    Hom.torsionLinearMap_apply _ φ.degree R
   have hT : T = 0 := weilPairing_nondegenerate W₂ φ.degree hd fun S ↦ by
     let P : (Hom.ofIsogeny φ).pointMapHom.ker :=
       ⟨(Hom.ofIsogeny φ.dual).pointMap S, φ.dual_pointMap_mem_ker_pointMapHom S⟩
@@ -154,8 +165,44 @@ theorem kerWeilPairing_nondegenerate_right
     rw [← neg_weilPairing W₁, hz, neg_zero] at h
     exact h
   apply Subtype.ext
-  rw [coe_torsionToDualKer, ← hT_coe]
-  exact congrArg Subtype.val hT
+  simp only [coe_torsionToDualKer, ← hT_coe, hT, AddSubgroup.coe_zero]
+
+/-! ### Characters of the dual kernel -/
+
+/-- Pairing in the first argument identifies the kernel with all `μ_n`-valued characters
+of the dual kernel, where `n = deg φ`. Neither kernel needs to be cyclic. -/
+theorem kerWeilPairing_bijective : Function.Bijective (φ.kerWeilPairing hd) := by
+  obtain ⟨_, _⟩ := φ.isSeparable_dual_and_self_iff.mpr hd
+  have : NeZero (φ.degree : F) := ⟨hd⟩
+  have hcard := φ.dual.card_ker_pointMapHom_ofIsogeny.trans φ.degree_dual
+  let e : Additive (rootsOfUnity φ.degree F) ≃+ ZMod φ.degree :=
+    addEquivOfAddCyclicCardEq (by
+      rw [Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity, Nat.card_zmod])
+  have hchars := e.natCard_addMonoidHom_zmod
+    (M := (Hom.ofIsogeny φ.dual).pointMapHom.ker)
+    (fun Q ↦ hcard ▸ card_nsmul_eq_zero')
+  have := Nat.finite_of_card_ne_zero ((hchars.trans hcard).trans_ne φ.degree_ne_zero)
+  refine (Nat.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
+  · exact (injective_iff_map_eq_zero _).2 fun P hP ↦
+      φ.kerWeilPairing_nondegenerate_left hd fun Q ↦ by rw [hP, AddMonoidHom.zero_apply]
+  · rw [hchars, hcard, φ.card_ker_pointMapHom_ofIsogeny]
+
+/-- The character of the dual kernel defined by `P` has image of order `ord(P)`. -/
+theorem card_range_kerWeilPairing (P : (Hom.ofIsogeny φ).pointMapHom.ker) :
+    Nat.card (φ.kerWeilPairing hd P).range = addOrderOf P := by
+  rw [AddMonoidHom.card_range_eq_addOrderOf,
+    addOrderOf_injective _ (φ.kerWeilPairing_bijective hd).1 P]
+
+/-- Pairing with `P` is an isomorphism precisely when the order of `P` equals `deg φ`. -/
+theorem kerWeilPairing_apply_bijective_iff (P : (Hom.ofIsogeny φ).pointMapHom.ker) :
+    Function.Bijective (φ.kerWeilPairing hd P) ↔ addOrderOf P = φ.degree := by
+  have := φ.isSeparable_dual_of_degree_ne_zero hd
+  have : NeZero (φ.degree : F) := ⟨hd⟩
+  have hcard := φ.dual.card_ker_pointMapHom_ofIsogeny.trans φ.degree_dual
+  have := Nat.finite_of_card_ne_zero (hcard.trans_ne φ.degree_ne_zero)
+  simp only [Nat.bijective_iff_surjective_and_card, ← AddMonoidHom.range_eq_top,
+    ← AddSubgroup.card_eq_iff_eq_top, φ.card_range_kerWeilPairing hd, hcard,
+    Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity, eq_self, and_true]
 
 /-! ### The sign under duality -/
 
@@ -184,9 +231,10 @@ theorem kerWeilPairing_dual (P : (Hom.ofIsogeny φ).pointMapHom.ker)
   obtain ⟨_, _⟩ := φ.isSeparable_dual_and_self_iff.mpr hd
   obtain ⟨R, rfl⟩ := φ.torsionToDualKer_surjective Q
   obtain ⟨S, hS⟩ := φ.exists_dual_pointMap_eq_of_mem_ker P.property
-  let T := torsionByMap _ (Hom.ofIsogeny φ).pointMapHom.toIntLinearMap R
-  have hT : (T : W₂.Point) = (Hom.ofIsogeny φ).pointMap R := by
-    rw [coe_torsionByMap_apply, AddMonoidHom.coe_toIntLinearMap, Hom.pointMapHom_apply]
+  -- `AddSubgroup.torsionBy` and `Submodule.torsionBy ℤ` have the same points here too.
+  let T := (Hom.ofIsogeny φ).torsionLinearMap φ.degree R
+  have hT : (T : W₂.Point) = (Hom.ofIsogeny φ).pointMap R :=
+    Hom.torsionLinearMap_apply _ φ.degree R
   rw [φ.dual.coe_kerWeilPairing_of_lift (by rwa [degree_dual]) φ.degree_dual _ _ T S
         (hT.trans (φ.coe_torsionToDualKer R).symm) hS,
     φ.weilPairing_eq_weilPairing_dual φ.degree hd (S := R) (T' := φ.kerToTorsion P)
