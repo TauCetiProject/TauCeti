@@ -224,9 +224,9 @@ local notation "A" => K ⊗[ℤ] RootPairing.ChevalleyLieAlgebra C
 
 /-- The scalar-extended map to the normalized semisimple frame. -/
 def toDerivedLieHom : A →ₗ⁅K⁆ L :=
-  (hx.toAmbientLieHom P e he ((LinearMap.liftBaseChangeEquiv K).symm (P.cartanProjection e b))
+  (hx.toAmbientLieHom P e he ((LinearMap.liftBaseChangeEquiv K).symm (P.cartanOfSimpleRoots e b))
     (fun y i ↦ by
-      rw [LinearMap.liftBaseChangeEquiv_symm_apply, P.weight_cartanProjection e he b i]
+      rw [LinearMap.liftBaseChangeEquiv_symm_apply, P.weight_cartanOfSimpleRoots e he b i]
       simp)).liftBaseChange K
 
 /-- The normalized root vector is the image of the corresponding integral root generator. -/
@@ -234,22 +234,22 @@ def toDerivedLieHom : A →ₗ⁅K⁆ L :=
     hx.toDerivedLieHom P e he b (a ⊗ₜ[ℤ] root C i) = a • x (e i) := by
   rw [toDerivedLieHom, LieHom.liftBaseChange_tmul, hx.toAmbientLieHom_root]
 
-/-- The map on toral vectors is the projection specified by the root evaluations. -/
+/-- On toral vectors the map is the toral map specified by the simple-root evaluations. -/
 @[simp] theorem toDerivedLieHom_baseChange_cartan (y : K ⊗[ℤ] Y) :
-    hx.toDerivedLieHom P e he b ((cartan C).baseChange K y) = P.cartanProjection e b y := by
+    hx.toDerivedLieHom P e he b ((cartan C).baseChange K y) = P.cartanOfSimpleRoots e b y := by
   induction y using TensorProduct.inductionOn with
   | tmul a y =>
     rw [LinearMap.baseChange_tmul, toDerivedLieHom, LieHom.liftBaseChange_tmul,
       hx.toAmbientLieHom_cartan, LinearMap.liftBaseChangeEquiv_symm_apply]
-    have h : a • P.cartanProjection e b (1 ⊗ₜ[ℤ] y) =
-        P.cartanProjection e b (a ⊗ₜ[ℤ] y) := by
+    have h : a • P.cartanOfSimpleRoots e b (1 ⊗ₜ[ℤ] y) =
+        P.cartanOfSimpleRoots e b (a ⊗ₜ[ℤ] y) := by
       rw [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     exact congrArg Subtype.val h
   | add y z hy hz => simp [hy, hz]
 
-/-- The map on a pure toral tensor is the projection specified by the root evaluations. -/
+/-- On a pure toral tensor the map is the toral map specified by the simple-root evaluations. -/
 @[simp] theorem toDerivedLieHom_tmul_cartan (a : K) (y : Y) :
-    hx.toDerivedLieHom P e he b (a ⊗ₜ[ℤ] cartan C y) = P.cartanProjection e b (a ⊗ₜ[ℤ] y) := by
+    hx.toDerivedLieHom P e he b (a ⊗ₜ[ℤ] cartan C y) = P.cartanOfSimpleRoots e b (a ⊗ₜ[ℤ] y) := by
   rw [← LinearMap.baseChange_tmul, toDerivedLieHom_baseChange_cartan]
 
 /-- The projection to the normalized semisimple frame is surjective. -/
@@ -262,7 +262,7 @@ theorem toDerivedLieHom_surjective : Function.Surjective (hx.toDerivedLieHom P e
   · exact ⟨1 ⊗ₜ[ℤ] root C (e.symm i), by simp [B]⟩
   · refine ⟨1 ⊗ₜ[ℤ] cartan C (P.coroot (e.symm j)), ?_⟩
     rw [LieHom.coe_toLinearMap, toDerivedLieHom_tmul_cartan,
-      P.cartanProjection_tmul_coroot e he b]
+      P.cartanOfSimpleRoots_tmul_coroot e he b]
     simp [B]
 
 /-- The coordinate of the image at a normalized root vector is the corresponding integral root
@@ -274,35 +274,26 @@ theorem rootCoordinate_toDerivedLieHom (z : A) (i : ι) :
   let B := hx.toIsSl2System.rootSimpleCorootFieldBasis b
   let f := (Finsupp.lapply (.inl (e i))).comp B.repr.toLinearMap
   have h : f.comp H.incl.toLinearMap = 0 := b.toCoweightBasis.ext fun j ↦ by
-    simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
-      RootPairing.Base.toCoweightBasis_apply, rootSystem_coroot_apply, LinearMap.zero_apply]
-    -- Use the field basis vector before taking its coordinate.
-    change (B.repr (coroot (j : Weight K H L) : L)) (.inl (e i)) = 0
-    calc
-      _ = (B.repr (B (.inr j))) (.inl (e i)) :=
-        congrArg (fun v ↦ B.repr v (.inl (e i)))
-          (hx.toIsSl2System.rootSimpleCorootFieldBasis_inr b j).symm
-      _ = 0 := by rw [Basis.repr_self, Finsupp.single_eq_of_ne (by simp)]
+    simp only [f, LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
+      RootPairing.Base.toCoweightBasis_apply, rootSystem_coroot_apply, LinearMap.zero_apply,
+      LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply]
+    rw [← hx.toIsSl2System.rootSimpleCorootFieldBasis_inr b j, Basis.repr_self,
+      Finsupp.single_eq_of_ne (by simp)]
   have h' : f.comp (hx.toDerivedLieHom P e he b).toLinearMap =
       (Finsupp.lapply i).comp ((LinearMap.snd K _ _).comp (baseChangeEquiv C K).toLinearMap) := by
     apply baseChange_linearMap_ext
     · intro y
-      have hy := LinearMap.congr_fun h (P.cartanProjection e b (1 ⊗ₜ[ℤ] y))
+      have hy := LinearMap.congr_fun h (P.cartanOfSimpleRoots e b (1 ⊗ₜ[ℤ] y))
       simpa only [LinearMap.comp_apply, LinearMap.zero_apply, LieHom.coe_toLinearMap,
         toDerivedLieHom_tmul_cartan, LinearEquiv.coe_toLinearMap, LinearMap.snd_apply,
         Finsupp.lapply_apply, baseChangeEquiv_tmul_snd_apply, equivProd_cartan, Finsupp.zero_apply,
         zero_smul, LieSubalgebra.coe_incl] using hy
     · intro j
-      simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, toDerivedLieHom_tmul_root, one_smul,
-        LinearEquiv.coe_toLinearMap, baseChangeEquiv_tmul_root, LinearMap.snd_apply,
+      simp only [f, LinearMap.comp_apply, LieHom.coe_toLinearMap, toDerivedLieHom_tmul_root,
+        one_smul, LinearEquiv.coe_toLinearMap, baseChangeEquiv_tmul_root, LinearMap.snd_apply,
         Finsupp.lapply_apply]
-      -- Unfold the coordinate map to rewrite by the basis-vector equation.
-      change (B.repr (x (e j))) (.inl (e i)) = Finsupp.single j (1 : K) i
-      calc
-        _ = (B.repr (B (.inl (e j)))) (.inl (e i)) :=
-          congrArg (fun v ↦ B.repr v (.inl (e i)))
-            (hx.toIsSl2System.rootSimpleCorootFieldBasis_inl b (e j)).symm
-        _ = _ := by rw [Basis.repr_self]; simp [Finsupp.single_apply]
+      rw [← hx.toIsSl2System.rootSimpleCorootFieldBasis_inl b (e j), Basis.repr_self]
+      simp [Finsupp.single_apply]
   exact LinearMap.congr_fun h' z
 
 /-- The projection to the normalized semisimple frame has the center as its kernel. -/
@@ -319,26 +310,30 @@ theorem ker_toDerivedLieHom :
     have hzy : (cartan C).baseChange K y = z := (baseChangeEquiv C K).injective <| by
       rw [baseChangeEquiv_cartan]
       exact Prod.ext rfl hr.symm
-    have hy : P.cartanProjection e b y = 0 := by
+    have hy : P.cartanOfSimpleRoots e b y = 0 := by
       apply Subtype.val_injective
       rw [← toDerivedLieHom_baseChange_cartan hx P e he b y, hzy]
       exact hz0
+    have hker : y ∈ ⨅ i, LinearMap.ker ((P.root' i).baseChange K) := by
+      rw [← P.ker_cartanOfSimpleRoots e he b]
+      exact hy
     rw [← hzy, baseChange_cartan_mem_center_iff]
-    intro i
-    simp only [← P.weight_cartanProjection e he b, hy, map_zero]
+    simpa only [Submodule.mem_iInf, LinearMap.mem_ker] using hker
   · intro hz
     have hi := LieHom.map_center_le_center (hx.toDerivedLieHom P e he b)
       (hx.toDerivedLieHom_surjective P e he b) (LieIdeal.mem_map hz)
     simpa only [LieHom.mem_ker, center_eq_bot, LieSubmodule.mem_bot] using hi
 
-/-- The full scalar-extended algebra is the product of its center and the normalized semisimple
-Lie algebra. The first coordinate is the projection along the derived ideal. -/
-def fullFrameEquiv : A ≃ₗ⁅K⁆ center K A × L := by
-  let p := (LieHom.fst K _ _).comp (centerDerivedEquiv C K).toLieHom
+/-- The projection along the derived ideal, paired with the projection to the normalized
+semisimple frame, is bijective. -/
+theorem bijective_prod_toDerivedLieHom :
+    Function.Bijective (((LieHom.fst K (center K A) _).comp (centerDerivedEquiv C K).toLieHom).prod
+      (hx.toDerivedLieHom P e he b)) := by
+  let p := (LieHom.fst K (center K A) _).comp (centerDerivedEquiv C K).toLieHom
   let f := hx.toDerivedLieHom P e he b
-  have hz (z : center K A) : f z = 0 :=
+  have hz (z : center K A) : hx.toDerivedLieHom P e he b z = 0 :=
     LieHom.mem_ker.mp (by rw [hx.ker_toDerivedLieHom P e he b]; exact z.property)
-  refine LieEquiv.ofBijective (p.prod f) ⟨?_, ?_⟩
+  refine ⟨?_, ?_⟩
   · refine (injective_iff_map_eq_zero (p.prod f).toLinearMap).mpr fun a ha ↦ ?_
     have ha₁ : p a = 0 := congrArg Prod.fst ha
     have ha₂ : f a = 0 := congrArg Prod.snd ha
@@ -349,20 +344,23 @@ def fullFrameEquiv : A ≃ₗ⁅K⁆ center K A × L := by
   · rintro ⟨z, l⟩
     obtain ⟨a, rfl⟩ := hx.toDerivedLieHom_surjective P e he b l
     refine ⟨(z : A) + a - (p a : A), Prod.ext ?_ ?_⟩
-    · -- Project through the product to evaluate the sum in the central factor.
-      change p ((z : A) + a - (p a : A)) = z
-      simp [p]
-    · -- Project through the product to evaluate the sum in the semisimple factor.
-      change f ((z : A) + a - (p a : A)) = f a
-      simp only [map_sub, map_add, hz, zero_add, sub_zero]
+    · simp [p]
+    · simp [hz]
+
+/-- The full scalar-extended algebra is the product of its center and the normalized semisimple
+Lie algebra. The first coordinate is the projection along the derived ideal. -/
+def fullFrameEquiv : A ≃ₗ⁅K⁆ center K A × L :=
+  LieEquiv.ofBijective _ (hx.bijective_prod_toDerivedLieHom P e he b)
 
 /-- The semisimple coordinate of the full comparison. -/
 @[simp] theorem fullFrameEquiv_snd (a : A) :
-    (hx.fullFrameEquiv P e he b a).2 = hx.toDerivedLieHom P e he b a := (rfl)
+    (hx.fullFrameEquiv P e he b a).2 = hx.toDerivedLieHom P e he b a := by
+  simp [fullFrameEquiv]
 
 /-- The central coordinate of the full comparison. -/
 @[simp] theorem fullFrameEquiv_fst (a : A) :
-    (hx.fullFrameEquiv P e he b a).1 = (centerDerivedEquiv C K a).1 := (rfl)
+    (hx.fullFrameEquiv P e he b a).1 = (centerDerivedEquiv C K a).1 := by
+  simp [fullFrameEquiv]
 
 /-- A root vector lies wholly in the semisimple factor of the frame. -/
 @[simp] theorem fullFrameEquiv_tmul_root (a : K) (i : ι) :
@@ -379,7 +377,7 @@ def fullFrameEquiv : A ≃ₗ⁅K⁆ center K A × L := by
       (0, (coroot (e i : Weight K H L) : L)) := by
   have h := tmul_cartan_coroot_mem_derivedSeries_one C K i
   refine Prod.ext (by simp [centerDerivedEquiv_derivedSeries C K ⟨_, h⟩]) ?_
-  rw [fullFrameEquiv_snd, toDerivedLieHom_tmul_cartan, P.cartanProjection_tmul_coroot e he b,
+  rw [fullFrameEquiv_snd, toDerivedLieHom_tmul_cartan, P.cartanOfSimpleRoots_tmul_coroot e he b,
     rootSystem_coroot_apply]
 
 /-- The full comparison carries the signed Chevalley involution to negation on the center
