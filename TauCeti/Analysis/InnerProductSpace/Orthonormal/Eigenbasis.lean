@@ -28,6 +28,10 @@ others, so it commutes with `T`.
   eigenbasis, `P (T y) = λ • P y`.
 * `OrthonormalBasis.starProjection_eigenspace_pow_apply_apply_of_eigenbasis`: the corresponding
   formula for powers of `T`.
+* `OrthonormalBasis.sum_starProjection_eigenspace_of_eigenbasis`: the projections of `x` onto the
+  eigenspaces sum to `x`.
+* `OrthonormalBasis.inner_pow_apply_self_of_eigenbasis`:
+  `⟪x, T ^ k x⟫ = ∑ λ, λ ^ k * ‖P_λ x‖ ^ 2`, summed over the eigenvalues.
 -/
 
 public section
@@ -101,5 +105,32 @@ theorem starProjection_eigenspace_pow_apply_apply_of_eigenbasis
             b.starProjection_eigenspace_apply_apply_of_eigenbasis hbd]
         _ = lam ^ (k + 1) • (eigenspace T lam).starProjection y := by
           rw [ih, smul_smul, pow_succ']
+
+/-- **Resolution of the identity.** If `T` has an orthonormal eigenbasis, the projections of `x`
+onto the eigenspaces of any finite set of scalars that contains the eigenvalues sum to `x`. -/
+theorem sum_starProjection_eigenspace_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E)
+    {T : E →ₗ[𝕜] E} {d : ι → 𝕜} (hbd : ∀ i, T (b i) = d i • b i)
+    [∀ lam, (eigenspace T lam).HasOrthogonalProjection] {s : Finset 𝕜} (hs : ∀ i, d i ∈ s)
+    (x : E) : ∑ lam ∈ s, (eigenspace T lam).starProjection x = x := by
+  classical
+  refine b.repr.injective (PiLp.ext fun i ↦ ?_)
+  simp only [map_sum, WithLp.ofLp_sum, Finset.sum_apply,
+    b.repr_starProjection_eigenspace_apply_of_eigenbasis hbd, Finset.sum_ite_eq, hs, ite_true]
+
+/-- If `T` has an orthonormal eigenbasis, then `⟪x, T ^ k x⟫ = ∑ λ, λ ^ k * ‖P_λ x‖ ^ 2`, where
+`P_λ` is the orthogonal projection onto the eigenspace of `λ`, and the sum is over any finite set
+of scalars that contains the eigenvalues. -/
+theorem inner_pow_apply_self_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →ₗ[𝕜] E}
+    {d : ι → 𝕜} (hbd : ∀ i, T (b i) = d i • b i)
+    [∀ lam, (eigenspace T lam).HasOrthogonalProjection] {s : Finset 𝕜} (hs : ∀ i, d i ∈ s)
+    (k : ℕ) (x : E) :
+    ⟪x, (T ^ k) x⟫_𝕜 =
+      ∑ lam ∈ s, lam ^ k * (‖(eigenspace T lam).starProjection x‖ : 𝕜) ^ 2 := by
+  conv_lhs => rw [← b.sum_starProjection_eigenspace_of_eigenbasis hbd hs ((T ^ k) x)]
+  rw [inner_sum]
+  refine Finset.sum_congr rfl fun lam _ ↦ ?_
+  rw [b.starProjection_eigenspace_pow_apply_apply_of_eigenbasis hbd, inner_smul_right,
+    ← inner_self_eq_norm_sq_to_K, Submodule.inner_starProjection_left_eq_right,
+    Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem _ _)]
 
 end OrthonormalBasis
