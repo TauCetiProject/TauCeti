@@ -9,7 +9,6 @@ public import TauCeti.Analysis.BoundedVariation.OneDimensional.Weighted
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
 import TauCeti.Probability.Distributions.Gaussian.IntervalShift
-import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.MeasureTheory.Measure.ConnectedComponents
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Order.OpenInterval
