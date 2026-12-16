@@ -172,7 +172,8 @@ private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → �
   have hΦm := hΦloc.aestronglyMeasurable
   obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_volterra_solution_exp_sub_one
     (Q := fun _ ↦ 1 / 2) hK hΦm hΦm aestronglyMeasurable_const
-    (fun _ _ hx hxv ↦ norm_liouvilleGreen_kernel_le hξm hx hxv.le)
+    (fun _ hx ↦ ae_restrict_of_forall_mem measurableSet_Ioi fun _ hxv ↦
+      norm_liouvilleGreen_kernel_le hξm hx (le_of_lt hxv))
     (ae_of_all _ fun _ ↦ le_rfl) hΦi'
   refine ⟨ε, hεc, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hεeq x hx]
