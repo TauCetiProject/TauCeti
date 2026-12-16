@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PolynomialIdentity.StandardPolynomial
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The Grassmann matrix of a family of matrices
@@ -152,17 +153,6 @@ theorem grassmannMatrix_pow_self (x : Fin m → Matrix n n C) :
   · intro s hs
     exact absurd (Subtype.ext (Finset.eq_univ_of_card _ (by simp [s.prop]))) hs
 
-/-- The trace of `M.map f * scalar e` is `f (trace M) * e`. -/
-private theorem trace_map_mul_scalar {E : Type*} [Ring E] (f : C →+* E) (M : Matrix n n C)
-    (e : E) : Matrix.trace (M.map f * Matrix.scalar n e) = f (Matrix.trace M) * e := by
-  -- Multiplying on the right by a scalar matrix multiplies every entry by `e`.
-  have h : M.map f * Matrix.scalar n e =
-      M.map ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) := by
-    ext
-    simp [Matrix.scalar_apply, Matrix.mul_diagonal]
-  rw [h]
-  exact (AddMonoidHom.map_trace ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) M).symm
-
 /-- **The even powers of the Grassmann matrix are traceless.** For `k ≥ 1` the trace of
 `G^{2k}` vanishes, in every characteristic. -/
 theorem trace_grassmannMatrix_pow_two_mul_eq_zero (x : Fin m → Matrix n n C) {k : ℕ}
@@ -170,6 +160,6 @@ theorem trace_grassmannMatrix_pow_two_mul_eq_zero (x : Fin m → Matrix n n C) {
   rw [grassmannMatrix_pow, Matrix.trace_sum]
   refine Finset.sum_eq_zero fun s _ => ?_
   -- `trace M = 0` for `M = S_{2k}(x ∘ s.orderEmbOfFin _)`.
-  rw [trace_map_mul_scalar, trace_lift_standardPolynomial_eq_zero hk, map_zero, zero_mul]
+  rw [Matrix.trace_map_mul_scalar, trace_lift_standardPolynomial_eq_zero hk, map_zero, zero_mul]
 
 end TauCeti

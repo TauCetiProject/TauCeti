@@ -44,6 +44,8 @@ columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a
   the traces of its powers.
 * `Matrix.trace_smul_map_algebraMap_pow`: the traces of the powers of `a • B` for a matrix `B` over
   `R` mapped into an `R`-algebra are `tr (Bᵏ) • aᵏ`.
+* `Matrix.trace_map_mul_scalar`: `trace (M.map f * scalar n e) = f (trace M) * e` for a ring
+  homomorphism `f`.
 * `Matrix.sum_trace_prod_update_lie`: the trace of an ordered product is invariant under
   simultaneous infinitesimal conjugation.
 * `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
@@ -131,6 +133,19 @@ theorem trace_smul_map_algebraMap_pow {R S : Type*} [DecidableEq n] [CommSemirin
     ((a • B.map (algebraMap R S)) ^ k).trace = (B ^ k).trace • a ^ k := by
   rw [_root_.smul_pow, trace_smul, ← RingHom.map_trace_pow, smul_eq_mul, Algebra.smul_def,
     mul_comm]
+
+/-- Mapping a square matrix along a ring homomorphism `f` and multiplying on the right by the
+scalar matrix of `e` multiplies the mapped trace by `e`: `trace (M.map f * scalar n e) =
+f (trace M) * e`. -/
+theorem trace_map_mul_scalar {R E : Type*} [DecidableEq n] [Semiring R] [Semiring E]
+    (f : R →+* E) (M : Matrix n n R) (e : E) :
+    trace (M.map f * scalar n e) = f (trace M) * e := by
+  -- Multiplying on the right by a scalar matrix multiplies every entry by `e`.
+  have h : M.map f * scalar n e = M.map ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) := by
+    ext
+    simp [scalar_apply, mul_diagonal]
+  rw [h]
+  exact (AddMonoidHom.map_trace ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) M).symm
 
 /-- The trace of an ordered product is invariant under the simultaneous infinitesimal
 conjugation action on all its arguments. -/
