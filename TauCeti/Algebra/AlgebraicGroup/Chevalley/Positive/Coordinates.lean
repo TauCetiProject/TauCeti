@@ -28,11 +28,12 @@ unconditionally.
 This combines the collection theorem
 `mem_iSup_posRoots_chevalleyRootSubgroup_iff_exists_prod` with the integral
 uniqueness theorem `ChevalleyDatum.list_prod_map_rootSubgroupPoints_inj`.
-`ChevalleyDatum.mem_positivePoints_iff_exists_list_prod` states the existence of the product
-representation for a list of root indices, with parameters indexed by all roots.
 It gives coordinates for the positive factor in Bruhat and big-cell factorizations. It does
 not identify the entire point group with its elementary subgroup, or assert a
 scheme-theoretic factorization.
+
+`ChevalleyDatum.mem_positivePoints_iff_exists_list_prod` states the existence of the product
+representation for a list of root indices, with parameters indexed by all roots.
 
 ## References
 
