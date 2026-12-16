@@ -177,6 +177,7 @@ theorem liftCommutator_congr {x' y' : G} (h : Commute x y) (h' : Commute x' y') 
   rfl
 
 /-- In a central extension, `κ_E(x, y⁻¹) = κ_E(x, y)⁻¹`. -/
+@[simp]
 theorem liftCommutator_inv_right (hS : S.inl.range ≤ Subgroup.center E) (h : Commute x y) :
     S.liftCommutator h.inv_right = (S.liftCommutator h)⁻¹ := by
   have key := S.liftCommutator_mul_right hS h h.inv_right
@@ -185,6 +186,7 @@ theorem liftCommutator_inv_right (hS : S.inl.range ≤ Subgroup.center E) (h : C
   exact eq_inv_of_mul_eq_one_right key.symm
 
 /-- In a central extension, `κ_E(x⁻¹, y) = κ_E(x, y)⁻¹`. -/
+@[simp]
 theorem liftCommutator_inv_left (hS : S.inl.range ≤ Subgroup.center E) (h : Commute x y) :
     S.liftCommutator h.inv_left = (S.liftCommutator h)⁻¹ := by
   rw [S.liftCommutator_congr h.inv_left h.symm.inv_right.symm rfl rfl,
@@ -194,6 +196,7 @@ theorem liftCommutator_inv_left (hS : S.inl.range ≤ Subgroup.center E) (h : Co
 /-- **Conjugation invariance of the lift commutator.** In a central extension,
 `κ_E(g x g⁻¹, g y g⁻¹) = κ_E(x, y)`: conjugating lifts of `x` and `y` by a lift of `g` conjugates
 their commutator, which is central. -/
+@[simp]
 theorem liftCommutator_conj (hS : S.inl.range ≤ Subgroup.center E) (h : Commute x y) (g : G) :
     S.liftCommutator (h.conj g) = S.liftCommutator h := by
   rw [S.liftCommutator_eq_iff hS (h.conj g)
