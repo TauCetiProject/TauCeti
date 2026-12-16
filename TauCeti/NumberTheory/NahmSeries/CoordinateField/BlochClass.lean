@@ -225,6 +225,7 @@ theorem rationalNahmClass_of_not_isSymm (hA : ¬A.IsSymm) : rationalNahmClass A 
 
 /-- **The image of the rationalised Nahm class in `ℚ ⊗ P(ℚ(x))`.** For a symmetric rational
 matrix `A`, the rationalised Nahm class `ξ_A` maps to `1 ⊗ ∑ i, [x i]`. -/
+@[simp]
 theorem lTensor_subtype_rationalNahmClass (hA : A.IsSymm) :
     (exteriorBlochGroup (nahmField A)).subtype.toIntLinearMap.lTensor ℚ (rationalNahmClass A) =
       1 ⊗ₜ nahmClass A := by
@@ -275,6 +276,7 @@ theorem coe_coherentIntegralNahmClass (hA : A.IsSymm) (hM : M.map ((↑) : ℤ �
 /-- **Restriction of the integral Nahm class.** For a symmetric rational matrix `A` and `d ≠ 0`
 with `M = d A` integral, the inclusion of the Nahm field into the coherent Nahm field sends the
 integral Nahm class `c_d` to `d • β`. -/
+@[simp]
 theorem exteriorBlochGroup.map_inclusion_integralNahmClass (hA : A.IsSymm) (hd : d ≠ 0)
     (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) :
     exteriorBlochGroup.map (IntermediateField.inclusion (nahmField_le_coherentNahmField A hd) :
