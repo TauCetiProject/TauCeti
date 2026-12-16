@@ -274,7 +274,7 @@ theorem bruhatLE_of_isMinimalCosetRep_of_smul_eq (hlam : lam ∈ dominantChamber
 
 end Stabilizer
 
-section Ordered
+section ReflectionTest
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
   {lam : M}
@@ -448,7 +448,13 @@ theorem reflection_smul_eq_of_minimalCosetRepCovBy_of_coroot'_neg
   have hvy := (h.eq_or_eq v hv hyv hvx.1).resolve_right hvx.2
   rw [← hsmul, ← hvlam, hvy]
 
+end ReflectionTest
+
 /-! ### Left multiplication by a simple reflection -/
+
+section SimpleReflection
+
+variable [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic] [P.IsReduced] {lam : M}
 
 /-- Left multiplication by the simple reflection `sᵢ` acts on orbit weights as the reflection in
 `αᵢ`. -/
@@ -476,6 +482,13 @@ theorem isMinimalCosetRep_simple_mul_of_coroot'_ne_zero {u : P.weylGroup}
   refine hi (CharZero.eq_neg_self_iff.mp ?_)
   rw [← coroot'_simple_mul_smul_eq_neg, h, mul_smul, weylCoxeterSystem_simple,
     ofIdx_smul_eq_self_of_coroot'_eq_zero (mem_wallIndices.mp hj)]
+
+end SimpleReflection
+
+section Ordered
+
+variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
+  {lam : M}
 
 /-- **A simple reflection on the positive side of its wall covers.** If `u` is a minimal coset
 representative of `W / W_λ` with `⟨u λ, αᵢ^∨⟩ > 0`, then `u ⋖ sᵢ u`. Its bond is `⟨u λ, αᵢ^∨⟩`, by
