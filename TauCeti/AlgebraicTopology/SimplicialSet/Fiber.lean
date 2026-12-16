@@ -450,7 +450,26 @@ lemma mapOfCommSq_ι (sq : CommSq g p q f) (x : S _⦋0⦌) :
     mapOfCommSq sq x ≫ (fiber q (f.app _ x)).ι = (fiber p x).ι ≫ g :=
   fiber.lift_ι _ _ _ _
 
+/-- The composite with the fibre inclusion determines the map induced by a square. -/
+lemma eq_mapOfCommSq (sq : CommSq g p q f) (x : S _⦋0⦌)
+    {k : (fiber p x : SSet) ⟶ fiber q (f.app _ x)}
+    (hk : k ≫ (fiber q (f.app _ x)).ι = (fiber p x).ι ≫ g) :
+    k = mapOfCommSq sq x := by
+  rw [← cancel_mono (fiber q _).ι, hk, mapOfCommSq_ι]
+
+/-- The fibre isomorphism of a pullback acts by its underlying commutative square. -/
+lemma isoOfIsPullback_hom (sq : IsPullback g p q f) (x : S _⦋0⦌) :
+    (isoOfIsPullback sq x).hom = mapOfCommSq sq.toCommSq x :=
+  eq_mapOfCommSq _ _ (isoOfIsPullback_hom_ι sq x)
+
+/-- A square over the identity induces the ordinary map of fibres over a common base. -/
+lemma mapOfCommSq_id {r : F ⟶ S} (sq : CommSq g p r (𝟙 S)) (x : S _⦋0⦌) :
+    mapOfCommSq sq x = fiber.map g (sq.w.trans (Category.comp_id _)) x := by
+  symm
+  exact eq_mapOfCommSq sq x (fiber.map_ι _ _ _)
+
 /-- The induced fibre map acts on simplices by the top map of the square. -/
+@[simp↓]
 lemma mapOfCommSq_apply (sq : CommSq g p q f) {n : SimplexCategoryᵒᵖ}
     (a : (fiber p x : SSet).obj n) :
     ((mapOfCommSq sq x).app _ a).val = g.app _ a.val :=

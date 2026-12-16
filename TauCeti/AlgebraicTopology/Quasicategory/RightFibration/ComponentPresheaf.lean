@@ -152,6 +152,7 @@ lemma π₀Presheaf_map_homMk (e : Edge x y) :
     (π₀Presheaf p).map (HomotopyCategory.homMk e).op =
       eqToHom (π₀Presheaf_obj_mk p y) ≫ TypeCat.ofHom (transportπ₀ p e) ≫
         eqToHom (π₀Presheaf_obj_mk p x).symm := by
+  -- The presheaf values at mk are fibre components by reduction, so the casts are identities.
   change _ = 𝟙 _ ≫ TypeCat.ofHom (transportπ₀ p e) ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
   -- On a generating edge the opposite of the lifted functor appends an identity.
@@ -186,11 +187,13 @@ private lemma π₀Presheaf_naturality (sq : CommSq g p q f) {X Y : S.HomotopyCa
   | homMk e =>
     rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, mapHomotopyCategory_map_homMk,
       π₀Presheaf_map_homMk]
+    -- The mapped objects reduce to mk of the image vertices only after unfolding the functor.
     erw [π₀Presheaf_map_homMk q (e.map f)]
     ext a
     exact (transportπ₀_mapOfCommSq sq e a).symm
   | comp e e' he he' =>
     rw [op_comp, Functor.map_comp, Functor.map_comp, Category.assoc, he]
+    -- The component at the intermediate object uses the composite presheaf by reduction.
     erw [← Category.assoc, he', Category.assoc]
 
 /-- A commutative square induces a map to the presheaf of fibre components restricted
@@ -205,6 +208,7 @@ lemma π₀PresheafMap_app_mk (sq : CommSq g p q f) (x : S _⦋0⦌) :
     (π₀PresheafMap sq).app (op (HomotopyCategory.mk x)) =
       eqToHom (π₀Presheaf_obj_mk p x) ≫ TypeCat.ofHom (mapπ₀ (mapOfCommSq sq x)) ≫
         eqToHom (π₀Presheaf_obj_mk q (f.app _ x)).symm := by
+  -- On mk x the object equivalence reduces to x and the image object reduces to mk (f x).
   change _ = 𝟙 _ ≫ TypeCat.ofHom (mapπ₀ (mapOfCommSq sq x)) ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
   rfl
@@ -228,9 +232,7 @@ private lemma surjective_mapOfCommSq_iff {X Y B C : SSet.{u}} {a : X ⟶ Y} {b :
     (hg : g ≫ (fiber r y).ι = (fiber q x).ι ≫ a) :
     Function.Surjective (mapπ₀ (fiber.mapOfCommSq sq x)) ↔ Function.Surjective (mapπ₀ g) := by
   subst y
-  have : g = fiber.mapOfCommSq sq x := by
-    rw [← cancel_mono (fiber r _).ι, hg, fiber.mapOfCommSq_ι]
-  rw [this]
+  rw [fiber.eq_mapOfCommSq sq x hg]
 
 variable [RightFibration p]
 
@@ -338,7 +340,7 @@ one can use any diagram naturally equivalent to the identity. -/
 theorem rightAnodyneExtensions_iff_surjective_mapπ₀_pre {X Y : SSet.{u}} (i : X ⟶ Y)
     [Mono i] {g : Y ⟶ Y}
     (e : HomotopyCategory.mk ((ihomObj₀Equiv Y Y).symm (𝟙 Y)) ⟶
-      HomotopyCategory.mk ((ihomObj₀Equiv Y Y).symm g)) [he : IsSplitMono e] :
+      HomotopyCategory.mk ((ihomObj₀Equiv Y Y).symm g)) [IsSplitMono e] :
     rightAnodyneExtensions i ↔ ∀ {E : SSet.{u}} (p : E ⟶ Y) [RightFibration p],
       Function.Surjective (mapπ₀ (ihomOver.pre (p := p) (f := g) i)) := by
   constructor
@@ -346,6 +348,6 @@ theorem rightAnodyneExtensions_iff_surjective_mapπ₀_pre {X Y : SSet.{u}} (i :
   · intro h
     apply rightAnodyneExtensions_of_surjective_mapπ₀_pre i
     intro E p hp
-    exact @ihomOver.surjective_mapπ₀_pre_of_retract E Y Y X p i hp (𝟙 Y) g e he (h p)
+    exact ihomOver.surjective_mapπ₀_pre_of_retract p i (f := 𝟙 Y) e (h p)
 
 end SSet
