@@ -166,7 +166,8 @@ end IsStrassenPreorder
 
 /-! ### Separation and duality -/
 
-/-- A spectral point preserves asymptotic comparison. -/
+/-- A spectral point preserves asymptotic comparison if `0 + 0` and `0` are equivalent
+for `le`. -/
 theorem AsymptoticSpectrum.mono_asympLE {φ : R → ℝ} (hφ : φ ∈ asymptoticSpectrum le)
     (hzero : AntisymmRel le (0 + 0) 0) {a b : R} (hab : asympLE le a b) : φ a ≤ φ b := by
   obtain ⟨f, hf, h⟩ := asympLE_iff.mp hab
