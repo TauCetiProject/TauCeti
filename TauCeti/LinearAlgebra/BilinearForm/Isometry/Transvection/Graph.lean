@@ -39,7 +39,9 @@ private theorem transvection_add_of_neighbor {U : Submodule K V}
     (t : K) : hω.symplecticTransvection (x + y) t ∈ H := by
   have h₁ : ω (x + z) y ≠ 0 := by simpa [hxy] using hzy
   have h₂ : ω (-z) (x + z + y) ≠ 0 := by
-    simpa [hω.self_eq_zero, ← neg_add_rev] using hn
+    have e : ω (-z) (x + z + y) = -ω z (x + y) := by
+      rw [map_neg, LinearMap.neg_apply, map_add, map_add, hω.self_eq_zero, add_zero, map_add]
+    rwa [e, neg_ne_zero]
   have hp := hω.symplecticTransvection_add_mem_of_pairing_ne_zero (hU _ (U.add_mem hx hz)) hy h₁
   have h := hω.symplecticTransvection_add_mem_of_pairing_ne_zero (hU _ (U.neg_mem hz)) hp h₂ t
   rwa [show -z + (x + z + y) = x + y by module] at h
@@ -65,8 +67,11 @@ private theorem transvection_sup_span_singleton {U : Submodule K V}
   · by_cases hn : ω z (x + a • v) = 0
     · -- If z is orthogonal to the sum, it pairs nontrivially with the difference.
       have hd : ω z (x + -(a • v)) ≠ 0 := by
-        rw [map_add, add_eq_zero_iff_eq_neg] at hn
-        simpa [hn, ← two_mul, two_ne_zero] using hzy
+        have e : ω z (x + -(a • v)) = -(2 * ω z (a • v)) := by
+          rw [map_add, add_eq_zero_iff_eq_neg] at hn
+          rw [map_add, map_neg, hn, two_mul, neg_add]
+        rw [e, neg_ne_zero]
+        exact mul_ne_zero two_ne_zero hzy
       have hneg (r : K) : hω.symplecticTransvection (-(a • v)) r ∈ H := by
         simpa only [symplecticTransvection_neg] using hy' r
       have h := hω.transvection_add_of_neighbor hU hx hz hneg
