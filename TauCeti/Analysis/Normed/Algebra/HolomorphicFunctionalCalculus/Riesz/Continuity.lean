@@ -19,7 +19,7 @@ spectrum `σ(a)`. Then the part of `σ(a)` inside the circle is a clopen part of
 `(2πi)⁻¹ ∮_{|z - μ| = r} (z1 - a)⁻¹ dz` (`TauCeti.rieszIdempotent_spectrumBallClopens`).
 
 The circle also misses the spectra of all elements near `a`, and on it their resolvents converge
-uniformly to that of `a` (`spectrum.tendstoUniformlyOn_resolvent`). Integrating, the Riesz
+uniformly to that of `a` (`IsCompact.tendstoUniformlyOn_resolvent`). Integrating, the Riesz
 idempotent of the part of the spectrum inside a fixed circle depends continuously on the element
 (`TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`). For operators on a complex Banach
 space, nearby idempotents have isomorphic ranges, so the spectral subspace of the part of the
@@ -269,7 +269,7 @@ theorem continuousAt_rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r :
   have hint : Tendsto (fun b ↦ (2 * π * I)⁻¹ • ∮ z in C(μ, r), resolvent b z) (𝓝 a)
       (𝓝 ((2 * π * I)⁻¹ • ∮ z in C(μ, r), resolvent a z)) := by
     refine Tendsto.const_smul ?_ _
-    refine (spectrum.tendstoUniformlyOn_resolvent (isCompact_sphere μ r) hsub
+    refine (IsCompact.tendstoUniformlyOn_resolvent (isCompact_sphere μ r) hsub
       ).tendsto_circleIntegral_of_continuousOn hr ?_
     filter_upwards [hev] with b hb
     exact (spectrum.differentiableOn_resolvent b).continuousOn.mono fun z hz ↦

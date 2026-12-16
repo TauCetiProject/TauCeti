@@ -24,7 +24,7 @@ avoiding the spectrum of an element also avoids the spectra of all nearby elemen
 spectrum; over any normed field the same holds for compact subsets of the resolvent set
 (`IsCompact.eventually_subset_resolventSet`), since invertibility is an open condition, and on
 such a set the resolvents of nearby elements converge uniformly
-(`spectrum.tendstoUniformlyOn_resolvent`). Moreover the spectrum of an element `k` lies within
+(`IsCompact.tendstoUniformlyOn_resolvent`). Moreover the spectrum of an element `k` lies within
 `‖k - 1‖` of `1` (`spectrum.norm_sub_one_le_of_mem`).
 When the algebra also carries an isometric star involution, the spectrum of `a + star a` lies
 within `2 * ‖a - 1‖` of `2` (`spectrum.norm_sub_two_le_of_mem_add_star`), so its real spectrum
@@ -45,7 +45,7 @@ We also record injectivity and zero-character characterizations for
   spectrum, over a proper field of scalars.
 * `IsCompact.eventually_subset_resolventSet`: a compact subset of the resolvent set of `a` lies in
   the resolvent sets of all elements near `a`, over any normed field.
-* `spectrum.tendstoUniformlyOn_resolvent`: resolvents of nearby elements converge uniformly on
+* `IsCompact.tendstoUniformlyOn_resolvent`: resolvents of nearby elements converge uniformly on
   compact subsets of the resolvent set.
 * `spectrum.norm_sub_one_le_of_mem`: `‖t - 1‖ ≤ ‖k - 1‖` for `t ∈ spectrum 𝕜 k`.
 * `spectrum.norm_sub_two_le_of_mem_add_star`: `‖t - 2‖ ≤ 2 * ‖a - 1‖` for
@@ -168,7 +168,7 @@ open Filter Topology in
 resolvents of elements near `a` converge uniformly to the resolvent of `a`. By
 `IsCompact.eventually_subset_resolventSet`, `K` also lies in the resolvent sets of the nearby
 elements. -/
-theorem spectrum.tendstoUniformlyOn_resolvent {𝕜 A : Type*} [NormedField 𝕜] [NormedRing A]
+theorem IsCompact.tendstoUniformlyOn_resolvent {𝕜 A : Type*} [NormedField 𝕜] [NormedRing A]
     [NormedAlgebra 𝕜 A] [HasSummableGeomSeries A] {a : A} {K : Set 𝕜} (hK : IsCompact K)
     (h : K ⊆ resolventSet 𝕜 a) :
     TendstoUniformlyOn (fun b : A ↦ resolvent b) (resolvent a) (𝓝 a) K := by
