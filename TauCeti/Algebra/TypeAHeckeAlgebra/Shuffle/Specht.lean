@@ -15,8 +15,8 @@ The seminormal block of a partition at Hecke parameter one is the Specht module 
 partition. Thus its shuffle is ordinary symmetric-group parabolic induction of the external
 tensor product of the trivial representation and that Specht module. The equivalence below
 retains the mask-length sign of the shuffle convention and gives its inverse on induced
-generators. It applies over every characteristic-zero field and includes zero selected or
-rest strands.
+generators. It applies over every field satisfying the nonvanishing criterion for the rest block
+and includes zero selected or rest strands.
 
 This comparison identifies the shape labels on the seminormal shuffle carrier with the
 ordinary Specht labels, so symmetric-group induction rules can compute its multiplicities.
@@ -35,7 +35,7 @@ namespace TauCeti.TypeAHeckeAlgebra
 
 open _root_.Representation TensorProduct
 
-variable (K : Type*) [Field K] [CharZero K] (k : ℕ) {l : ℕ} (ν : l.Partition)
+variable (K : Type*) [Field K] (k : ℕ) {l : ℕ} (ν : l.Partition)
   (hn : ∀ d : ℕ, 0 < d → d ≤ l → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0)
 
 /-- At parameter one the shuffle of the seminormal block of `ν` is parabolic induction of
