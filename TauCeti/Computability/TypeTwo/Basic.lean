@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Stream.Init
 public import Mathlib.Logic.Encodable.Basic
 public import Mathlib.Topology.MetricSpace.PiNat
+import TauCeti.Topology.Instances.CantorSpace
 
 /-!
 # Baire space: joins, prefix codes and the continuity criterion
@@ -95,21 +96,10 @@ theorem eq_and_mem_cylinder_of_prefixCode_eq {x y : ℕ → ℕ} {m m' : ℕ}
   obtain rfl : m' = m := by simpa using congrArg List.length hres
   exact ⟨rfl, prefixCode_eq_iff.1 h⟩
 
-/-- Every finite list of naturals is the list of the first entries of some stream. -/
-private theorem exists_res_eq : ∀ L : List ℕ, ∃ x : ℕ → ℕ, PiNat.res x L.length = L
-  | [] => ⟨fun _ => 0, rfl⟩
-  | a :: L => by
-    obtain ⟨x, hx⟩ := exists_res_eq L
-    -- extend `x` by `a` at position `L.length`
-    refine ⟨fun i => if i = L.length then a else x i, ?_⟩
-    rw [List.length_cons, PiNat.res_succ, ite_eq_left rfl]
-    conv_rhs => rw [← hx]
-    exact congrArg _ (PiNat.res_eq_res.2 fun i hi => ite_eq_right hi.ne)
-
 /-- Every natural number is a prefix code. -/
 theorem exists_prefixCode_eq (k : ℕ) : ∃ (x : ℕ → ℕ) (m : ℕ), prefixCode x m = k := by
   -- `k` codes the list `Denumerable.ofNat (List ℕ) k`, which is a prefix of some stream
-  obtain ⟨x, hx⟩ := exists_res_eq (Denumerable.ofNat (List ℕ) k)
+  obtain ⟨x, hx⟩ := PiNat.exists_res_eq (Denumerable.ofNat (List ℕ) k)
   exact ⟨x, _, by rw [prefixCode, hx, Denumerable.encode_ofNat]⟩
 
 /-- **The continuity criterion.** A map into Baire space is continuous exactly when, at each input

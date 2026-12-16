@@ -33,10 +33,6 @@ input eventually become positive.
 * `TauCeti.TypeTwo.adviceTable_pair_prefixCode`: the entry at a prefix of `x` is `F x n + 1` when
   `F · n` is constant on the cylinder of that prefix, and `0` otherwise.
 
-## References
-
-* The definition and the evaluation lemma follow the roadmap's suggested statements,
-  `TauCetiRoadmap/TypeTwoComputability/Suggested.lean`, §3.1.
 -/
 
 public section
@@ -46,11 +42,12 @@ namespace TauCeti.TypeTwo
 open scoped Classical in
 /-- The **advice table** of `F`: at `Nat.pair n (prefixCode x m)` it stores `F x n + 1` when every
 stream with the same length-`m` prefix as `x` has the same `n`-th output, and `0` otherwise. Every
-address has this form (`exists_prefixCode_eq`). -/
-noncomputable def adviceTable (F : (ℕ → ℕ) → ℕ → ℕ) : ℕ → ℕ := fun k =>
-  if h : ∃ x m, k.unpair.2 = prefixCode x m ∧
-      ∀ y ∈ PiNat.cylinder x m, F y k.unpair.1 = F x k.unpair.1
-  then F h.choose k.unpair.1 + 1 else 0
+address has this form (`exists_prefixCode_eq`). The table extends this entry, a function of
+`(x, m, n)`, along the address map `(x, m, n) ↦ Nat.pair n (prefixCode x m)`. -/
+noncomputable def adviceTable (F : (ℕ → ℕ) → ℕ → ℕ) : ℕ → ℕ :=
+  Function.extend (fun q : (ℕ → ℕ) × ℕ × ℕ => Nat.pair q.2.2 (prefixCode q.1 q.2.1))
+    (fun q => if ∀ y ∈ PiNat.cylinder q.1 q.2.1, F y q.2.2 = F q.1 q.2.2 then F q.1 q.2.2 + 1
+      else 0) fun _ => 0
 
 open scoped Classical in
 /-- **The entries along a prefix.** The entry of the advice table at a prefix of `x` is `F x n + 1`
@@ -58,25 +55,18 @@ when `F · n` is constant on the cylinder of that prefix, and `0` otherwise. -/
 theorem adviceTable_pair_prefixCode (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ → ℕ) (n m : ℕ) :
     adviceTable F (Nat.pair n (prefixCode x m)) =
       if ∀ y ∈ PiNat.cylinder x m, F y n = F x n then F x n + 1 else 0 := by
-  -- equal prefix codes have equal lengths and the same cylinder
-  have hcyl : ∀ {x' : ℕ → ℕ} {m' : ℕ}, prefixCode x m = prefixCode x' m' →
-      m = m' ∧ PiNat.cylinder x m = PiNat.cylinder x' m := by
-    intro x' m' h
-    obtain ⟨rfl, hx⟩ := eq_and_mem_cylinder_of_prefixCode_eq h
-    exact ⟨rfl, PiNat.mem_cylinder_iff_eq.1 hx⟩
-  unfold adviceTable
-  simp only [Nat.unpair_pair]
-  split_ifs with h hc hc
-  · obtain ⟨hpre, hconst⟩ := h.choose_spec.choose_spec
-    obtain ⟨hm, hc'⟩ := hcyl hpre
-    rw [← hm] at hconst
-    rw [hconst x (hc' ▸ PiNat.self_mem_cylinder x m)]
-  · refine absurd (fun y hy => ?_) hc
-    obtain ⟨hpre, hconst⟩ := h.choose_spec.choose_spec
-    obtain ⟨hm, hc'⟩ := hcyl hpre
-    rw [← hm] at hconst
-    rw [hconst y (hc' ▸ hy), hconst x (hc' ▸ PiNat.self_mem_cylinder x m)]
-  · exact absurd ⟨x, m, rfl, hc⟩ h
-  · rfl
+  refine Function.FactorsThrough.extend_apply (fun ⟨x₁, m₁, n₁⟩ ⟨x₂, m₂, n₂⟩ h => ?_) _ (x, m, n)
+  -- equal addresses come from the same output coordinate and the same cylinder
+  obtain ⟨rfl, hc⟩ := Nat.pair_eq_pair.1 h
+  obtain ⟨rfl, hx⟩ := eq_and_mem_cylinder_of_prefixCode_eq hc
+  have hcyl := PiNat.mem_cylinder_iff_eq.1 hx
+  dsimp only
+  rw [hcyl]
+  by_cases h₂ : ∀ y ∈ PiNat.cylinder x₂ m₁, F y n₁ = F x₂ n₁
+  · have h₁ : F x₁ n₁ = F x₂ n₁ := h₂ x₁ (hcyl ▸ PiNat.self_mem_cylinder x₁ m₁)
+    rw [h₁, ite_eq_left h₂]
+  · have h₁ : ¬∀ y ∈ PiNat.cylinder x₂ m₁, F y n₁ = F x₁ n₁ := fun h' => h₂ fun y hy =>
+      (h' y hy).trans (h' x₂ (PiNat.self_mem_cylinder x₂ m₁)).symm
+    rw [ite_eq_right h₁, ite_eq_right h₂]
 
 end TauCeti.TypeTwo
