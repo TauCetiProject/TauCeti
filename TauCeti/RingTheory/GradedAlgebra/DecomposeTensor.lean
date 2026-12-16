@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -35,6 +36,8 @@ generators of degree one into the degree-one piece preserves every degree.
   monoid.
 * `TauCeti.DirectSum.mul_mem_range_mapIncl`: when both factors are graded, the images of the
   tensor products of pieces multiply according to the bigrading.
+* `TauCeti.DirectSum.mapIncl_map_lift_gMulLHom`: multiplying the pieces of both factors with
+  `DirectSum.gMulLHom` agrees with the multiplication of `A ⊗[R] H`.
 -/
 
 public section
@@ -129,5 +132,25 @@ instance decomposeTensor.gradedMonoid [AddMonoid ι] [SetLike.GradedMonoid 𝒜]
     SetLike.GradedMonoid (decomposeTensor 𝒜 H) where
   toGradedOne := inferInstance
   toGradedMul := inferInstance
+
+/-- Multiplying the pieces of both tensor factors at once, with `DirectSum.gMulLHom` on each side,
+agrees with the multiplication of `A ⊗[R] H`: for `x` in `𝒜 i ⊗[R] ℬ k` and `y` in
+`𝒜 j ⊗[R] ℬ l`, the image of `x ⊗ y` in `𝒜 (i + j) ⊗[R] ℬ (k + l)` includes to `x * y`. -/
+theorem mapIncl_map_lift_gMulLHom [AddMonoid ι] [SetLike.GradedMonoid 𝒜] {κ : Type*}
+    [AddMonoid κ] (ℬ : κ → Submodule R H) [SetLike.GradedMonoid ℬ] {i j : ι} {k l : κ}
+    (x : 𝒜 i ⊗[R] ℬ k) (y : 𝒜 j ⊗[R] ℬ l) :
+    TensorProduct.mapIncl _ _ (TensorProduct.map
+        (TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ 𝒜 i))
+        (TensorProduct.lift (DirectSum.gMulLHom R fun k ↦ ℬ k))
+        (TensorProduct.tensorTensorTensorComm R _ _ _ _ (x ⊗ₜ y))) =
+      TensorProduct.mapIncl _ _ x * TensorProduct.mapIncl _ _ y := by
+  induction x using TensorProduct.inductionOn with
+  | tmul x₁ x₂ =>
+    induction y using TensorProduct.inductionOn with
+    | tmul y₁ y₂ =>
+      simp [TensorProduct.mapIncl, Algebra.TensorProduct.tmul_mul_tmul, DirectSum.gMulLHom,
+        SetLike.coe_gMul]
+    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, mul_add, hy, hy']
+  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, add_mul, hx, hx']
 
 end TauCeti.DirectSum

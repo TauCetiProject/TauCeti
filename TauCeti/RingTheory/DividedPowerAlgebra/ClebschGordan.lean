@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.RingTheory.DividedPowerAlgebra.Coproduct
 public import TauCeti.RingTheory.DividedPowerAlgebra.TensorMap
+import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 
 /-!
 # Integral Clebsch–Gordan maps
@@ -67,41 +68,6 @@ variable {R : Type u} [CommRing R] {M N : Type*} [AddCommGroup M] [Module R M]
 
 local notation "Γₙ" => homogeneousSubmodule (R := R) (M := M)
 
-section Multiplication
-
-variable {P : Type*} [AddCommGroup P] [Module R P]
-
-/-- Multiplying homogeneous pieces in both tensor factors at once agrees with the multiplication
-of `Γ_R(P) ⊗[R] Γ_R(P)`. -/
-private theorem mapIncl_map_lift_gMulLHom {a b c d : ℕ}
-    (X : homogeneousSubmodule (R := R) (M := P) a ⊗[R] homogeneousSubmodule (R := R) (M := P) b)
-    (Y : homogeneousSubmodule (R := R) (M := P) c ⊗[R] homogeneousSubmodule (R := R) (M := P) d) :
-    mapIncl _ _ (TensorProduct.map
-        (TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ homogeneousSubmodule (R := R) (M := P) i))
-        (TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ homogeneousSubmodule (R := R) (M := P) i))
-        (tensorTensorTensorComm R _ _ _ _ (X ⊗ₜ Y))) =
-      mapIncl _ _ X * mapIncl _ _ Y := by
-  induction X using TensorProduct.inductionOn with
-  | tmul x₁ x₂ =>
-    induction Y using TensorProduct.inductionOn with
-    | tmul y₁ y₂ =>
-      simp [mapIncl, Algebra.TensorProduct.tmul_mul_tmul, DirectSum.gMulLHom,
-        SetLike.coe_gMul]
-    | add Y Y' hY hY' => simp only [tmul_add, map_add, mul_add, hY, hY']
-  | add X X' hX hX' => simp only [add_tmul, map_add, add_mul, hX, hX']
-
-/-- The homogeneous multiplication commutes with the maps induced by a linear map. -/
-private theorem mapHomogeneousSubmodule_lift_gMulLHom {a c : ℕ} (f : M →ₗ[R] N)
-    (x : Γₙ a) (y : Γₙ c) :
-    mapHomogeneousSubmodule f (a + c)
-        (TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ Γₙ i) (x ⊗ₜ y)) =
-      TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ homogeneousSubmodule (R := R) (M := N) i)
-        (mapHomogeneousSubmodule f a x ⊗ₜ mapHomogeneousSubmodule f c y) := by
-  ext
-  simp [DirectSum.gMulLHom, SetLike.coe_gMul]
-
-end Multiplication
-
 variable (R M) in
 /-- The integral Clebsch–Gordan map `Γ^{a+b}_R(M) ⊗[R] Γ^j_R(⋀²M) → Γ^{a+j}_R(M) ⊗[R] Γ^{b+j}_R(M)`
 of Kings–Loeffler–Zerbes. It splits its first argument by the coproduct
@@ -127,7 +93,7 @@ theorem mapIncl_clebschGordan_tmul (a b j : ℕ) (t : Γₙ (a + b))
       mapIncl _ _ (homogeneousCoproduct R M a b t) *
         toTensorProduct R M M (map R exteriorPower.toTensorProductTwo s) := by
   rw [clebschGordan, LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.map_tmul,
-    LinearEquiv.coe_toLinearMap, mapIncl_map_lift_gMulLHom, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, TauCeti.DirectSum.mapIncl_map_lift_gMulLHom, LinearMap.comp_apply,
     mapIncl_homogeneousToTensorProduct, coe_mapHomogeneousSubmodule_apply]
 
 /-- The value of the Clebsch–Gordan map on `dp R (a + b) z ⊗ dp R j (x ∧ y)`: the coproduct

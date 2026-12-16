@@ -203,6 +203,19 @@ theorem mapHomogeneousSubmodule_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) (d 
   ext x
   simp [map_comp]
 
+open scoped TensorProduct in
+/-- The maps on homogeneous pieces induced by a linear map commute with the multiplication
+`Γ^a_R(M) ⊗[R] Γ^c_R(M) → Γ^{a + c}_R(M)` of the pieces. -/
+theorem mapHomogeneousSubmodule_lift_gMulLHom {a c : ℕ} (f : M →ₗ[R] N)
+    (x : homogeneousSubmodule (R := R) (M := M) a) (y : homogeneousSubmodule (R := R) (M := M) c) :
+    mapHomogeneousSubmodule f (a + c)
+        (TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ homogeneousSubmodule (R := R) (M := M) i)
+          (x ⊗ₜ y)) =
+      TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ homogeneousSubmodule (R := R) (M := N) i)
+        (mapHomogeneousSubmodule f a x ⊗ₜ mapHomogeneousSubmodule f c y) := by
+  ext
+  simp [DirectSum.gMulLHom, SetLike.coe_gMul]
+
 section Prod
 
 open TensorProduct

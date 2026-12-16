@@ -265,14 +265,6 @@ theorem toTensorProduct_mem_range_mapIncl {d : ℕ} {z : DividedPowerAlgebra R (
   | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
   | smul r x _ hx => simpa only [map_smul] using Submodule.smul_mem _ r hx
 
-private theorem homogeneousProj_map (d : ℕ) (f : M →ₗ[R] M') (x : DividedPowerAlgebra R M) :
-    TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M')) d
-        (DividedPowerAlgebra.map R f x) =
-      mapHomogeneousSubmodule f d
-        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d x) := by
-  ext
-  simp [coe_decompose_map]
-
 variable (R M N) in
 /-- The restriction `Γ^d_R(M ⊗[R] N) → Γ^d_R(M) ⊗[R] Γ^d_R(N)` of `toTensorProduct`
 (`mapIncl_homogeneousToTensorProduct`). -/
