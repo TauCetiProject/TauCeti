@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairi
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Translation
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.WeilPairingFunction
-import TauCeti.FieldTheory.FunctionField.Place.Degree
 
 /-!
 # The Weil pairing under complex uniformization

@@ -55,9 +55,8 @@ theorem functionFieldEquiv_translation (s : ℂ) (f : L.weierstrassCurve.toAffin
         (pointEquivDegreeOnePlace _ (L.weierstrassPoint (z + s))).val.valuation g := by
     rw [← Place.valuation_smul_apply σ _ g, L.weierstrassPoint_add,
       translation_smul_pointEquivDegreeOnePlace, add_sub_cancel_right]
-  refine Eq.trans ?_ (MeromorphicFunction.apply_eq_of_integers_place_eq
-    (AlgEquiv.autCongr L.functionFieldEquiv σ).toAlgHom (x := mk z) ?_
-    (L.functionFieldEquiv f)).symm
+  refine Eq.trans ?_ ((AlgEquiv.autCongr L.functionFieldEquiv σ).toAlgHom
+    |>.apply_eq_of_integers_place_eq (x := mk z) ?_ (L.functionFieldEquiv f)).symm
   · simp [AlgEquiv.autCongr_apply, σ]
   ext g
   obtain ⟨g, rfl⟩ := L.functionFieldEquiv.surjective g
