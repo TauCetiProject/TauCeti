@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.StrongExchange
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
 # Standard parabolic subgroups and minimal coset representatives
@@ -95,6 +96,9 @@ That theorem factors an element along the standard parabolic subgroup on a pair 
   multiplication by a simple reflection keeps a minimal coset representative minimal when it
   shortens it, and in general either keeps it minimal or stays in the same coset.
 * `CoxeterSystem.parabolic_le_iff`: the universal property of a standard parabolic subgroup.
+* `CoxeterSystem.mem_parabolic_singleton_iff`: the standard parabolic subgroup of one index `i` is
+  `{1, s i}`, so `s i` is its longest element
+  (`CoxeterSystem.length_le_length_simple_of_mem_parabolic_singleton`).
 * `CoxeterSystem.parabolic_hom_ext`: homomorphisms out of a standard parabolic subgroup are
   determined by the simple reflections it contains.
 * `CoxeterSystem.length_mul_of_forall_not_isLeftDescent` and
@@ -146,6 +150,19 @@ theorem parabolic_mono {J J' : Set B} (h : J ⊆ J') : cs.parabolic J ≤ cs.par
 @[simp]
 theorem parabolic_empty : cs.parabolic (∅ : Set B) = ⊥ := by
   rw [parabolic, Set.image_empty, Subgroup.closure_empty]
+
+/-- **The standard parabolic subgroup of a single index** `i` is `{1, s i}`. -/
+theorem mem_parabolic_singleton_iff {i : B} {w : W} :
+    w ∈ cs.parabolic {i} ↔ w = 1 ∨ w = s i := by
+  rw [parabolic, Set.image_singleton, ← Subgroup.zpowers_eq_closure,
+    Subgroup.mem_zpowers_iff_of_sq_eq_one (cs.simple_sq i)]
+
+/-- `s i` is the longest element of the standard parabolic subgroup of a single index `i`. -/
+theorem length_le_length_simple_of_mem_parabolic_singleton {i : B} {w : W}
+    (hw : w ∈ cs.parabolic {i}) : ℓ w ≤ ℓ (s i) := by
+  rcases cs.mem_parabolic_singleton_iff.1 hw with rfl | rfl
+  · simp
+  · exact le_rfl
 
 /-- A word with letters in `J` spells an element of the standard parabolic subgroup of `J`. -/
 theorem wordProd_mem_parabolic {J : Set B} {ω : List B} (hω : ∀ i ∈ ω, i ∈ J) :
