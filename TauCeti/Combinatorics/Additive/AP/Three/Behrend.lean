@@ -19,6 +19,9 @@ of the natural number `∑ k, x k * d ^ k`.
 
 * `Behrend.map_lt_pow`: if every coordinate of `x` is less than `d`, then `Behrend.map d x` is
   less than `d ^ n`.
+* `Behrend.smul_apply_lt`, `Behrend.sum_smul_apply_lt`: if `c (d - 1) < D`, resp.
+  `(∑ aᵢ) (d - 1) < D`, the coordinates of `c w`, resp. of `∑ aᵢ vᵢ`, are below `D` for digit
+  vectors `w, vᵢ ∈ {0, …, d - 1}ⁿ`.
 * `Behrend.sum_smul_eq_of_sum_mul_map_eq`: if `(∑ aᵢ) (d - 1) < D`, a relation
   `∑ aᵢ map D vᵢ = (∑ aᵢ) map D w` between digit vectors `vᵢ, w ∈ {0, …, d - 1}ⁿ` holds digitwise:
   `∑ aᵢ vᵢ = (∑ aᵢ) w`.
@@ -42,6 +45,22 @@ theorem map_lt_pow {n d : ℕ} {x : Fin n → ℕ} (hx : ∀ k, x k < d) : map d
     rw [map_succ', pow_succ]
     linarith [Nat.mul_le_mul_right d (Nat.succ_le_of_lt h)]
 
+/-- **The digit bound for a multiple.** If `c (d - 1) < D`, the coordinates of `c w` are below
+`D` for `w ∈ {0, …, d - 1}ⁿ`. -/
+theorem smul_apply_lt {n d D c : ℕ} (hD : c * (d - 1) < D) {w : Fin n → ℕ} (hw : w ∈ box n d)
+    (j : Fin n) : (c • w) j < D :=
+  (Nat.mul_le_mul_left _ (Nat.le_sub_one_of_lt (mem_box.1 hw j))).trans_lt hD
+
+/-- **The digit bound for a weighted sum.** If `(∑ aᵢ) (d - 1) < D`, the coordinates of
+`∑ aᵢ vᵢ` are below `D` for `vᵢ ∈ {0, …, d - 1}ⁿ`. -/
+theorem sum_smul_apply_lt {ι : Type*} [Fintype ι] {n d D : ℕ} {a : ι → ℕ}
+    (hD : (∑ i, a i) * (d - 1) < D) {v : ι → Fin n → ℕ} (hv : ∀ i, v i ∈ box n d) (j : Fin n) :
+    (∑ i, a i • v i) j < D := by
+  simp only [Fintype.sum_apply, Pi.smul_apply, smul_eq_mul]
+  refine lt_of_le_of_lt ?_ hD
+  rw [sum_mul]
+  exact sum_le_sum fun i _ => Nat.mul_le_mul_left _ (Nat.le_sub_one_of_lt (mem_box.1 (hv i) j))
+
 /-- **The digit step.** If `(∑ aᵢ) (d - 1) < D`, vectors `vᵢ, w ∈ {0, …, d - 1}ⁿ` whose base-`D`
 readings satisfy `∑ aᵢ map D vᵢ = (∑ aᵢ) map D w` satisfy `∑ aᵢ vᵢ = (∑ aᵢ) w`, since all
 digits of both sides are below `D`. -/
@@ -49,16 +68,8 @@ theorem sum_smul_eq_of_sum_mul_map_eq {ι : Type*} [Fintype ι] {n d D : ℕ} {a
     (hD : (∑ i, a i) * (d - 1) < D) {v : ι → Fin n → ℕ} {w : Fin n → ℕ} (hv : ∀ i, v i ∈ box n d)
     (hw : w ∈ box n d) (h : ∑ i, a i * map D (v i) = (∑ i, a i) * map D w) :
     ∑ i, a i • v i = (∑ i, a i) • w := by
-  have hle (x : Fin n → ℕ) (hx : x ∈ box n d) (j : Fin n) : x j ≤ d - 1 :=
-    Nat.le_sub_one_of_lt (mem_box.1 hx j)
-  refine map_injOn (d := D) (fun j => ?_) (fun j => ?_) ?_
-  · simp only [Fintype.sum_apply, Pi.smul_apply, smul_eq_mul]
-    refine lt_of_le_of_lt ?_ hD
-    rw [sum_mul]
-    exact sum_le_sum fun i _ => Nat.mul_le_mul_left _ (hle _ (hv i) j)
-  · simp only [Pi.smul_apply, smul_eq_mul]
-    exact (Nat.mul_le_mul_left _ (hle w hw j)).trans_lt hD
-  · simpa only [map_sum, map_nsmul, smul_eq_mul] using h
+  refine map_injOn (d := D) (sum_smul_apply_lt hD hv) (smul_apply_lt hD hw) ?_
+  simpa only [map_sum, map_nsmul, smul_eq_mul] using h
 
 /-- **Behrend's sphere step for weighted means.** Let `vᵢ` and `w` lie on the sphere
 `Behrend.sphere n d R`, let all `aᵢ > 0` and `(∑ aᵢ) (d - 1) < D`. If the base-`D` readings
