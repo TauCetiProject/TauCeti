@@ -85,35 +85,42 @@ theorem aestronglyMeasurable_uncurry_fourierInv_symbol_apply
 omit [SFinite μ] in
 /-- The inverse Fourier integrand of a uniformly dominated symbol family applied to
 integrable data is integrable jointly in the parameter and frequency. Domination is only
-required almost everywhere in the parameter. -/
+required almost everywhere jointly in the parameter and frequency. -/
 theorem integrable_fourierChar_smul_symbol_apply
     (hm : StronglyMeasurable (Function.uncurry m)) (hB : Integrable B μ)
-    (hb : ∀ᵐ t ∂μ, ∀ ξ, ‖m t ξ‖ ≤ B t) {g : V → X} (hg : Integrable g) (x : V) :
+    (hb : ∀ᵐ z ∂μ.prod volume, ‖m z.1 z.2‖ ≤ B z.1)
+    {g : V → X} (hg : Integrable g) (x : V) :
     Integrable (fun z : α × V ↦ (𝐞 ⟪z.2, x⟫ : ℂ) • m z.1 z.2 (g z.2))
       (μ.prod volume) := by
   have hi : Integrable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod volume) := by
     refine (hB.mul_prod hg.norm).mono'
       (hm.aestronglyMeasurable_prod_clm_apply hg.aestronglyMeasurable) ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hb] with z hz
-    exact (m z.1 z.2).le_of_opNorm_le (hz z.2) _
+    exact hb.mono fun z hz ↦ (m z.1 z.2).le_of_opNorm_le hz _
   simpa only [Circle.smul_def] using
     hi.fourierChar_smul (φ := fun z : α × V ↦ ⟪z.2, x⟫) (by fun_prop)
 
 /-- Inverse Fourier transformation commutes with integration of a dominated family of
 operator-valued symbols applied to integrable frequency data. Domination is only required
-almost everywhere in the parameter. -/
+almost everywhere jointly in the parameter and frequency. -/
 theorem fourierInv_integral_symbol_apply
     (hm : StronglyMeasurable (Function.uncurry m)) (hB : Integrable B μ)
-    (hb : ∀ᵐ t ∂μ, ∀ ξ, ‖m t ξ‖ ≤ B t) {g : V → X} (hg : Integrable g) (x : V) :
+    (hb : ∀ᵐ z ∂μ.prod volume, ‖m z.1 z.2‖ ≤ B z.1)
+    {g : V → X} (hg : Integrable g) (x : V) :
     𝓕⁻ (fun ξ ↦ (∫ t, m t ξ ∂μ) (g ξ)) x =
       ∫ t, 𝓕⁻ (fun ξ ↦ m t ξ (g ξ)) x ∂μ := by
-  have hmi (ξ : V) : Integrable (fun t ↦ m t ξ) μ :=
-    hB.mono' hm.of_uncurry_right.aestronglyMeasurable (hb.mono fun _ ht ↦ ht ξ)
+  have hmi : ∀ᵐ ξ ∂(volume : Measure V), Integrable (fun t ↦ m t ξ) μ := by
+    filter_upwards [Measure.ae_ae_of_ae_prod
+      (Measure.measurePreserving_swap.quasiMeasurePreserving.ae hb)]
+      with ξ hξ
+    exact hB.mono' hm.of_uncurry_right.aestronglyMeasurable hξ
   have hswap := (integrable_fourierChar_smul_symbol_apply hm hB hb hg x).swap
   simp only [Real.fourierInv_eq, Circle.smul_def]
-  simp_rw [ContinuousLinearMap.integral_apply (hmi _)]
-  simp_rw [← integral_smul]
-  exact integral_integral_swap hswap
+  calc
+    _ = ∫ ξ, ∫ t, (𝐞 ⟪ξ, x⟫ : ℂ) • m t ξ (g ξ) ∂μ := by
+      apply integral_congr_ae
+      filter_upwards [hmi] with ξ hξ
+      rw [ContinuousLinearMap.integral_apply hξ, integral_smul]
+    _ = _ := integral_integral_swap hswap
 
 variable [CompleteSpace X] [CompleteSpace Y]
 
@@ -136,7 +143,7 @@ theorem FourierMultiplierBound.integral {p : ℝ≥0∞} (hp : 1 ≤ p)
     exact (hmt.integrable_apply hg).continuous_fourierInv
   have heq : 𝓕⁻ (fun ξ ↦ (∫ t, m t ξ ∂μ) (g ξ)) =
       fun x ↦ ∫ t, 𝓕⁻ (fun ξ ↦ m t ξ (g ξ)) x ∂μ :=
-    funext (fourierInv_integral_symbol_apply hm hB (.of_forall hb) hg)
+    funext (fourierInv_integral_symbol_apply hm hB (.of_forall fun z ↦ hb z.1 z.2) hg)
   rw [heq]
   refine (eLpNorm_integral_le_lintegral_eLpNorm hmeas hc hp).trans ?_
   calc

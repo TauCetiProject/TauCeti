@@ -74,12 +74,12 @@ theorem FourierMultiplierBound.randomized_integral_intervalProjection_le
       (((hk i).comp measurable_fst).stronglyMeasurable.smul
         ((stronglyMeasurable_const (b := ContinuousLinearMap.id ℂ X)).ite hs
           (stronglyMeasurable_const (b := (0 : X →L[ℂ] X)))))
-  have hmB (i : ι) : ∀ᵐ t ∂μ, ∀ ξ, ‖m i t ξ‖ ≤ B t := by
-    filter_upwards [hkB] with t ht ξ
+  have hmB (i : ι) : ∀ᵐ z ∂μ.prod volume, ‖m i z.1 z.2‖ ≤ B z.1 := by
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hkB] with z hz
     simp only [m, norm_smul, intervalProjectionSymbol_apply]
     split_ifs
     · exact (mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (norm_nonneg _)).trans
-        (by simpa using ht i)
+        (by simpa using hz i)
     · simp
   have hslice : ∀ᵐ t ∂μ,
       eLpNorm (fun z : ℝ × (ι → Circle) ↦
