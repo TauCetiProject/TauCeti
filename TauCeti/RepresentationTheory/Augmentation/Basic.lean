@@ -12,8 +12,6 @@ public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
-import Mathlib.LinearAlgebra.AffineSpace.Independent
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Trace.Exact
 
 /-!
@@ -39,7 +37,6 @@ basis. For empty `X`, both subrepresentations are zero and are still complementa
 For finite nonempty `X` over a commutative ring, the character of the augmentation
 subrepresentation is the character of `k[X]` minus `1`, by additivity of trace in the
 augmentation sequence. This holds even when `|X|` is not a unit in `k`.
-Over a field, the characteristic polynomial on `k[X]` is that on the kernel times `X - 1`.
 These constructions underlie the standard representation of the symmetric group.
 
 ## Main definitions and results
@@ -448,18 +445,6 @@ end InvariantLineTrivial
 
 section Dimension
 
-/-- The differences of the standard basis vectors from the one at `x₀` form a basis of the
-augmentation kernel, without any rank condition on `k`. -/
-private noncomputable def augmentationBasis (k : Type*) [Ring k] {X : Type*} (x₀ : X) :
-    Module.Basis {x : X // x ≠ x₀} k (LinearMap.ker (MonoidAlgebra.basis X k).sumCoords) := by
-  let b := MonoidAlgebra.basis X k
-  have hi := (affineIndependent_iff_linearIndependent_vsub k b x₀).mp
-    (b.linearIndependent.affineIndependent k)
-  refine Module.Basis.ofSpanEq hi ?_
-  rw [← vectorSpan_range_eq_span_range_vsub_right_ne k b x₀,
-    vectorSpan_range_eq_span_range_vsub_right k b x₀]
-  exact (b.ker_sumCoords_eq_span x₀).symm
-
 variable {k : Type*} [Ring k] [StrongRankCondition k] {G X : Type*}
   [Monoid G] [MulAction G X] [Fintype X]
 
@@ -475,7 +460,7 @@ theorem finrank_augmentationSubrepresentation :
         MonoidAlgebra.coeff_eq_zero.mp (Finsupp.ext fun x => isEmptyElim x)
     rw [hbot, finrank_bot, Fintype.card_eq_zero]
   rw [toSubmodule_augmentationSubrepresentation,
-    Module.finrank_eq_card_basis (augmentationBasis k (Classical.arbitrary X))]
+    Module.finrank_eq_card_basis ((MonoidAlgebra.basis X k).sumCoordsKerBasis hX.some)]
   simp
 
 end Dimension
@@ -738,12 +723,14 @@ theorem character_augmentationSubrepresentation {k : Type*} [CommRing k] {G X : 
   let b := MonoidAlgebra.basis X k
   let A := augmentationSubrepresentation k G X
   have hfin : Module.Finite k (MonoidAlgebra k X) := Module.Finite.of_basis b
-  have hfree : Module.Free k A.toSubmodule :=
-    Module.Free.of_basis (augmentationBasis k (Classical.arbitrary X))
+  have hfree : Module.Free k A.toSubmodule := by
+    rw [toSubmodule_augmentationSubrepresentation]
+    infer_instance
   have h := LinearMap.trace_eq_add_of_exact A.toSubmodule.injective_subtype
     b.sumCoords_surjective b.sumCoords.exact_subtype_ker_map
     (f := Representation.ofMulAction k G X g) (fN := A.toRepresentation g) (fQ := LinearMap.id)
-    (LinearMap.ext fun _ ↦ rfl) (LinearMap.ext (sumCoords_basis_ofMulAction k G X g))
+    (LinearMap.ext fun v ↦ (A.coe_toRepresentation_apply g v).symm)
+    (LinearMap.ext (sumCoords_basis_ofMulAction k G X g))
   simpa [Representation.character, eq_sub_iff_add_eq] using h.symm
 
 section Field
