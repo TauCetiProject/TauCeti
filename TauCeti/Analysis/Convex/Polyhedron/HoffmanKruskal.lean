@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Convex.Polyhedron.IntegralVertex
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.NonnegSolution
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -35,9 +35,6 @@ The vertex criterion and forward integrality theorem hold over any linearly orde
 * `Matrix.mem_extremePoints_nonneg_iff_forall_tight`: the nonnegative vertex criterion.
 * `Matrix.mem_extremePoints_nonneg_of_isUnit_det_submatrix`: vertices supported on a
   nonsingular minor whose rows are tight.
-* `Matrix.isUnit_det_of_forall_nonneg_mulVec_eq_intCast`: integral nonnegative solutions force a
-  unit determinant.
-* `Matrix.det_ne_zero_of_forall_nonneg_mulVec_eq_intCast`: they force a nonzero determinant.
 
 ## References
 
@@ -120,84 +117,6 @@ theorem mem_extremePoints_nonneg_of_isUnit_det_submatrix {k : Type*} [Fintype k]
   exact extend_const g 0
 
 end OrderedField
-
-/-- A square integer matrix `B` has a nonzero determinant if each nonnegative real solution `z`
-of `B z = d` with `d` integral is integral. -/
-theorem det_ne_zero_of_forall_nonneg_mulVec_eq_intCast {k : Type*} [Fintype k] [DecidableEq k]
-    {B : Matrix k k ℤ}
-    (h : ∀ z : k → ℝ, 0 ≤ z → ∀ d : k → ℤ, B.map ((↑) : ℤ → ℝ) *ᵥ z = (fun i => (d i : ℝ)) →
-      ∀ j, ∃ v : ℤ, z j = v) :
-    B.det ≠ 0 := by
-  intro h0
-  obtain ⟨c, hc, hBc⟩ := exists_mulVec_eq_zero_iff.2 h0
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hc
-  have hj' : (c j : ℝ) ≠ 0 := by exact_mod_cast hj
-  -- Shift the kernel vector `c / (2 c j)` into the orthant by an integer vector `N`.
-  let N : k → ℤ := fun _ => ∑ i, |c i|
-  let z : k → ℝ := (fun i => (N i : ℝ)) + (2 * (c j : ℝ))⁻¹ • fun i => (c i : ℝ)
-  have hz : 0 ≤ z := fun i => by
-    have h1 : (1 : ℝ) ≤ |2 * (c j : ℝ)| := by
-      rw [abs_mul, abs_two]
-      have : (1 : ℝ) ≤ |(c j : ℝ)| := by exact_mod_cast Int.one_le_abs hj
-      linarith
-    have h2 : |(c i : ℝ)| ≤ (N i : ℝ) := by
-      rw [← Int.cast_abs]
-      exact_mod_cast Finset.single_le_sum (f := fun l => |c l|)
-        (fun l _ => abs_nonneg (c l)) (Finset.mem_univ i)
-    have h3 : |(c i : ℝ) / (2 * c j)| ≤ |(c i : ℝ)| := by
-      rw [abs_div]
-      exact div_le_self (abs_nonneg _) h1
-    have h4 := neg_abs_le ((c i : ℝ) / (2 * c j))
-    simp only [z, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, inv_mul_eq_div]
-    linarith
-  obtain ⟨v, hv⟩ := h z hz (B *ᵥ N) (by
-    rw [mulVec_add, mulVec_smul, map_intCast_mulVec, map_intCast_mulVec, hBc]
-    ext i
-    simp) j
-  have hzj : z j = (N j : ℝ) + 1 / 2 := by
-    simp only [z, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    rw [mul_inv, mul_assoc, inv_mul_cancel₀ hj', mul_one, one_div]
-  have h2 : (2 : ℝ) * ((v - N j : ℤ) : ℝ) = 1 := by
-    push_cast
-    linarith
-  have h2' : 2 * (v - N j) = 1 := by exact_mod_cast h2
-  omega
-
-/-- A square integer matrix `B` has a unit determinant if each nonnegative real solution `z` of
-`B z = d` with `d` integral is integral. -/
-theorem isUnit_det_of_forall_nonneg_mulVec_eq_intCast {k : Type*} [Fintype k] [DecidableEq k]
-    {B : Matrix k k ℤ}
-    (h : ∀ z : k → ℝ, 0 ≤ z → ∀ d : k → ℤ, B.map ((↑) : ℤ → ℝ) *ᵥ z = (fun i => (d i : ℝ)) →
-      ∀ j, ∃ v : ℤ, z j = v) :
-    IsUnit B.det := by
-  have hdet := det_ne_zero_of_forall_nonneg_mulVec_eq_intCast h
-  have hB : IsUnit (B.map ((↑) : ℤ → ℝ)).det := isUnit_det_map_intCast hdet
-  refine (isUnit_iff_isUnit_det B).mp (mulVec_surjective_iff_isUnit.mp fun v => ?_)
-  obtain ⟨w, hw⟩ := mulVec_surjective_iff_isUnit.mpr
-    ((isUnit_iff_isUnit_det _).mpr hB) (fun i => (v i : ℝ))
-  -- Translate a real solution into the nonnegative orthant by an integer vector.
-  let u : k → ℤ := fun j => ⌈-w j⌉
-  let z : k → ℝ := (fun j => (u j : ℝ)) + w
-  have hz : 0 ≤ z := fun j => by
-    dsimp [z, u]
-    linarith [Int.le_ceil (-w j)]
-  have hdz : B.map ((↑) : ℤ → ℝ) *ᵥ z = fun i => ((B *ᵥ u + v) i : ℝ) := by
-    dsimp only [z]
-    rw [mulVec_add, map_intCast_mulVec, hw]
-    ext i
-    simp
-  choose q hq using h z hz _ hdz
-  have hqeq : B *ᵥ q = B *ᵥ u + v := by
-    have hreal : B.map ((↑) : ℤ → ℝ) *ᵥ (fun j => (q j : ℝ)) =
-        fun i => ((B *ᵥ u + v) i : ℝ) := by
-      rw [← funext hq]
-      exact hdz
-    rw [map_intCast_mulVec] at hreal
-    ext i
-    exact_mod_cast congrFun hreal i
-  refine ⟨q - u, ?_⟩
-  rw [mulVec_sub, hqeq]
-  abel
 
 private theorem integral_of_nonneg_solution_submatrix {A : Matrix m n ℤ}
     (hA : ∀ b : m → ℤ, ∀ x ∈ extremePoints ℝ
