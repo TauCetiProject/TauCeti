@@ -25,8 +25,10 @@ so these chains exhaust the lower grade too and `TauCeti.isPeck_of_disjoint_chai
 
 open TauCeti
 
-/-- **Stanley's criterion.** A finite graded order of rank bounded by `R` is Peck if it has
-an order-raising operator whose powers give bijections between opposite grade spans. -/
+/-- **Stanley's criterion.** Let a finite graded preorder have grades at most `R` and an
+order-raising operator `U` over a nontrivial commutative ring. The preorder is Peck if
+`U ^ (R - 2 * i)` maps the span of grade `i` bijectively onto the span of grade `R - i`
+whenever `2 * i ≤ R`. -/
 public theorem Module.End.IsOrderRaising.isPeck_of_bijOn
     {α K : Type*} [Preorder α] [DecidableEq α] [GradeOrder ℕ α] [Fintype α]
     [CommRing K] [Nontrivial K] {U : Module.End K (α → K)} {R : ℕ}

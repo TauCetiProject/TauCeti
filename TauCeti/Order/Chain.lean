@@ -13,7 +13,7 @@ import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
 
 /-!
-# Finite chains: extrema and injectivity
+# Extrema, injectivity and weights on finite chains
 
 A chain need not have a greatest element, and a finite set need not have one either, but a finite
 chain always does: comparability upgrades a maximal element to a greatest one. Dually, a minimal
@@ -31,6 +31,10 @@ The file also records that a function strictly monotone on a chain is injective 
 the order on it; these lemmas assume a partial order on the domain. Finally, monotone Boolean
 functions on a finite chain are compared by the number of elements where they are false.
 
+If a finite family meets each chain of a strict order in at most `k` points, weights `l x`
+and `u x` bound the number of its points on a chain strictly below and strictly above `x`,
+respectively. Together with the membership indicator at `x`, they sum to `k`.
+
 ## Main results
 
 * `IsChain.exists_isGreatest`: a nonempty finite chain has a greatest element.
@@ -42,6 +46,8 @@ functions on a finite chain are compared by the number of elements where they ar
 * `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
 * `IsChain.card_filter_eq_false_lt`: if the monotone Boolean function `f` is false and `g` is true
   at some element of a finite chain, then `g` is false at fewer elements of the chain than `f`.
+* `Finset.exists_chain_weights` constructs the weights `l` and `u`. Along a step from `x` to `y`,
+  `l` increases by at least the indicator at `x` and `u` decreases by at least the indicator at `y`.
 * `Finset.exists_forall_of_isChain`: a nonempty finite set that is a chain for a reflexive
   transitive relation `r` has an element above all its elements for `r`.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
@@ -143,10 +149,10 @@ increases by at least `w x` and `u` decreases by at least `w y`. -/
 theorem exists_chain_weights {α : Type*} {r : α → α → Prop} [IsStrictOrder α r]
     {s : Finset α} [DecidablePred (· ∈ s)] {k : ℕ}
     (hs : ∀ t ⊆ s, IsChain r (t : Set α) → #t ≤ k) :
-    let w (x : α) := if x ∈ s then 1 else 0
-    ∃ l u : α → ℕ, (∀ x, l x + w x + u x = k) ∧
-      ∀ x y, r x y → l x + w x ≤ l y ∧ u y + w y ≤ u x := by
-  intro w
+    ∃ l u : α → ℕ, (∀ x, l x + (if x ∈ s then 1 else 0) + u x = k) ∧
+      ∀ x y, r x y → l x + (if x ∈ s then 1 else 0) ≤ l y ∧
+        u y + (if y ∈ s then 1 else 0) ≤ u x := by
+  let w (x : α) := if x ∈ s then 1 else 0
   classical
   let := partialOrderOfSO r
   let C (x : α) := s.powerset.filter fun t : Finset α ↦ IsChain r (t : Set α) ∧ ∀ z ∈ t, z < x
@@ -172,7 +178,7 @@ theorem exists_chain_weights {α : Type*} {r : α → α → Prop} [IsStrictOrde
   have h := hm y a (mem_filter.mpr ⟨mem_powerset.mpr ha, hc,
     fun z hz ↦ (hl z hz).trans_lt hxy⟩)
   have := hb y
-  dsimp
+  dsimp only [w] at *
   omega
 
 /-- A nonempty finite set that is a chain for a reflexive transitive relation `r` has an element

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Grade.Operator
-import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.LinearAlgebra.Matrix.Determinant.Paths
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Order.Grade
 
 /-!
@@ -39,8 +39,10 @@ private theorem exists_chains_of_minor [Fintype α] (hU : U.IsOrderRaising)
     (hd : ((LinearMap.toMatrix' (U ^ n)).submatrix r c).det ≠ 0) :
     ∃ (p : ℕ → ι ↪ α) (σ : Equiv.Perm ι), (∀ x, p 0 x = c (σ x)) ∧ (∀ x, p n x = r x) ∧
       (∀ t ≤ n, ∀ x, grade ℕ (p t x) = i + t) ∧ ∀ t < n, ∀ x, p t x ⋖ p (t + 1) x := by
-  rw [← LinearMap.toMatrix_eq_toMatrix', ← LinearMap.toMatrix_pow,
-    LinearMap.toMatrix_eq_toMatrix'] at hd
+  -- The algebra equivalence has underlying map `LinearMap.toMatrix'`.
+  have hpow : LinearMap.toMatrix' (U ^ n) = LinearMap.toMatrix' U ^ n :=
+    map_pow LinearMap.toMatrixAlgEquiv' U n
+  rw [hpow] at hd
   obtain ⟨p, σ, h₀, hn, hs⟩ := exists_embedding_of_det_submatrix_pow_ne_zero hd
   have hstep (t) (ht : t < n) (x) : p t x ⋖ p (t + 1) x :=
     hU.covBy (by simpa using hs t ht x)
@@ -49,8 +51,9 @@ private theorem exists_chains_of_minor [Fintype α] (hU : U.IsOrderRaising)
   rw [grade_eq_add_of_forall_covBy (p := fun j ↦ p j x) (n := t)
     (fun j hj ↦ hstep j (hj.trans_le ht) x), h₀, hc]
 
-/-- If `U ^ n` is injective on the span of grade `i`, there are disjoint saturated chains
-of length `n` starting at every element of that grade. -/
+/-- Let `U` be an order-raising operator on a finite graded preorder over a nontrivial
+commutative ring. If `U ^ n` is injective on the span of grade `i`, there are disjoint
+saturated chains of length `n` starting at every element of that grade. -/
 theorem exists_disjoint_chains_of_injOn [Finite α] [Nontrivial K] (hU : U.IsOrderRaising)
     (h : Set.InjOn (U ^ n) (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) i)) :
     ∃ p : ℕ → {x : α // grade ℕ x = i} ↪ α, (∀ x, p 0 x = x.val) ∧
@@ -76,8 +79,9 @@ theorem exists_disjoint_chains_of_injOn [Finite α] [Nontrivial K] (hU : U.IsOrd
   exact ⟨fun t ↦ σ.symm.toEmbedding.trans (p t), fun x ↦ by simp [hp, c],
     fun t ht x ↦ hg t ht _, fun t ht x ↦ hs t ht _⟩
 
-/-- If `U ^ n` maps the span of grade `i` onto that of grade `i + n`, there are disjoint
-saturated chains from grade `i` ending at every element of grade `i + n`. -/
+/-- Let `U` be an order-raising operator on a finite graded preorder over a nontrivial
+commutative ring. If `U ^ n` maps the span of grade `i` onto that of grade `i + n`, there
+are disjoint saturated chains from grade `i` ending at every element of grade `i + n`. -/
 theorem exists_disjoint_chains_of_surjOn [Finite α] [Nontrivial K] (hU : U.IsOrderRaising)
     (h : Set.SurjOn (U ^ n) (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) i)
       (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) (i + n))) :
@@ -89,12 +93,13 @@ theorem exists_disjoint_chains_of_surjOn [Finite α] [Nontrivial K] (hU : U.IsOr
   choose v hv he using fun y ↦ h (a := Pi.single (r y) 1)
     (y.property ▸ single_mem_piDegreePiece (grade ℕ) y.val 1)
   let A := (LinearMap.toMatrix' (U ^ n)).submatrix r _root_.id
+  have hmul (w : α → K) : A *ᵥ w = (LinearMap.toMatrix' (U ^ n) *ᵥ w) ∘ r := by
+    ext y
+    simp only [A, mulVec, dotProduct, submatrix_apply, id_eq, Function.comp_apply]
   have hid : Matrix.of v * Aᵀ = 1 := by
     ext x y
-    rw [Matrix.mul_apply_eq_vecMul, Matrix.vecMul_transpose, Matrix.one_apply]
     have hvx : Matrix.of v x = v x := funext (Matrix.of_apply v x)
-    unfold A
-    rw [hvx, ← Equiv.coe_refl, Matrix.submatrix_mulVec_equiv]
+    rw [Matrix.mul_apply_eq_vecMul, Matrix.vecMul_transpose, hvx, hmul, Matrix.one_apply]
     simp [LinearMap.toMatrix'_mulVec, he, Pi.single_apply, r, Subtype.val_inj, eq_comm]
   have hd : (Matrix.of v * Aᵀ).det ≠ 0 := by simp [hid]
   obtain ⟨c, hc, hm⟩ := exists_det_submatrix_ne_zero_of_det_mul_ne_zero hd

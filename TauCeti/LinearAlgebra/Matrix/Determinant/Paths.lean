@@ -12,8 +12,8 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 # Paths from a nonzero minor of a matrix power
 
 A nonzero minor of a power gives paths through the nonzero entries, with distinct vertices
-at each fixed time. For a matrix supported on covers of a graded order, paths starting in
-a common grade are pairwise disjoint saturated chains.
+at each fixed time. The application to raising operators on graded orders is in
+`TauCeti.Order.Grade.DisjointChains`.
 -/
 
 public section

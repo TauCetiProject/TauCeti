@@ -43,6 +43,9 @@ discrete primitive vanishing at `0`. Likewise, the signed sums of `k - j`, `j ^ 
 `(k ^ 3 - k) / 6`. Grouping `i < n` into blocks of length `H`, the quotients `i / H` sum to
 `H (q choose 2) + ρ q` for `n = H q + ρ` with `ρ < H`.
 A sum over `Icc 0 N` of a sequence vanishing at `0` is its sum over `Icc 1 N`.
+For a sequence `N` symmetric on `0, …, R` and `k ≤ R + 1`,
+`Finset.sum_range_center_eq_sum_Icc_of_symmetric` identifies the sum of the `k` consecutive terms
+starting at `(R + 1 - k) / 2` with `∑ j ∈ Icc 1 k, N ((R + 1 - j) / 2)`.
 A window sum `∑_{j - L ≤ k < j + L} f k` is the sum over `d < 2 L` of the shifts of `f` that read
 `f` at `j + d - L` where this index is defined, and vanish otherwise.
 Grouping the pairs `j, k < H` by their integer difference, `∑_{j, k < H} A (k - j)` counts the

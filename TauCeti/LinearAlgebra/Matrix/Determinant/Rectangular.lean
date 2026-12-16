@@ -24,8 +24,13 @@ maps into the column index type.
 
 * `Matrix.det_mul_eq_sum_prod_mul_det_submatrix`: the expansion of `det (A * B)` for a
   rectangular middle factor, as a sum over maps into the middle index type.
+* `Matrix.exists_det_submatrix_ne_zero_of_det_mul_ne_zero` selects a nonzero entry in each
+  row of the first factor so the corresponding rows of the second form a nonzero minor.
 * `Matrix.det_submatrix_eq_zero_of_apply_eq`: a submatrix with a repeated row index has
   determinant zero.
+* `Matrix.injective_row_indices_of_det_submatrix_ne_zero` and
+  `Matrix.injective_col_indices_of_det_submatrix_ne_zero` give injectivity of both index maps
+  of a nonzero minor.
 * `Matrix.det_mul_eq_zero_of_card_lt`: a square matrix factoring through a strictly smaller
   index type has determinant zero.
 * `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`: `(card ι)! * det (A * diagonal d * Aᴴ)`

@@ -7,17 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
-import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Evaluation determinants and linear independence of functions
 
-Over a nontrivial commutative ring, a finite family of independent rows has a nonzero
-maximal minor (`LinearIndependent.exists_det_submatrix_ne_zero`). Over a field, a finite
-family of functions on an arbitrary set is linearly independent exactly when some square
-evaluation matrix is invertible.
+Over a field, a finite family of functions on an arbitrary set is linearly independent
+exactly when some square evaluation matrix is invertible. The forward implication uses
+`LinearIndependent.exists_det_submatrix_ne_zero` on the matrix with the functions as rows.
 
 Consequently linear independence of functions passes between fields through a common ring of
 values: if `v i : X → R` and `f : R →+* k`, `f' : R →+* L` are ring homomorphisms to fields with
@@ -42,23 +39,6 @@ public section
 
 open Matrix Function
 
-/-- Over a nontrivial commutative ring, a finite family of independent rows has a nonzero
-maximal minor, even if the set of columns is infinite. -/
-theorem LinearIndependent.exists_det_submatrix_ne_zero {m n R : Type*} [Fintype m]
-    [DecidableEq m] [CommRing R] [Nontrivial R] {A : Matrix m n R}
-    (h : LinearIndependent R A.row) : ∃ e : m ↪ n, (A.submatrix id e).det ≠ 0 := by
-  obtain ⟨N, hN, hcol⟩ := exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero
-    (Set.range A.col) fun t ht ↦ by
-      apply vecMul_injective_iff.mpr h
-      simp only [zero_vecMul]
-      exact funext fun j ↦ ht _ ⟨j, rfl⟩
-  choose g hg using hcol
-  have he : A.submatrix id g = N := by
-    ext i j
-    exact congrFun (hg j) i
-  rw [← he] at hN
-  exact ⟨⟨g, injective_col_indices_of_det_submatrix_ne_zero hN⟩, hN⟩
-
 variable {k n : Type*} [Field k] [Fintype n] [DecidableEq n]
 
 /-- Functions `v j : X → k` to a field, indexed by the finite type `n`, are linearly dependent if
@@ -67,11 +47,15 @@ matrix `of (flip v ∘ x)`, with entries `v j (x i)`, is zero. -/
 theorem TauCeti.det_eval_eq_zero_iff_not_linearIndependent {X : Type*} {v : n → X → k} :
     (∀ x : n → X, det (of (flip v ∘ x)) = 0) ↔ ¬LinearIndependent k v := by
   refine ⟨fun h_det h_indep ↦ ?_, fun h_dep x ↦ ?_⟩
-  · obtain ⟨e, he⟩ := h_indep.exists_det_submatrix_ne_zero (A := of v)
-    exact he ((det_transpose (of (flip v ∘ e))).trans (h_det e))
-  · -- A relation among the `v i` is a relation among the columns.
-    exact det_eq_zero_of_not_linearIndependent_cols fun h_cols ↦
-      h_dep (.of_comp (LinearMap.funLeft k k x) h_cols)
+  · have hrow : LinearIndependent k (of v).row := by rwa [row_of]
+    obtain ⟨e, he⟩ := hrow.exists_det_submatrix_ne_zero
+    have heval : (of v).submatrix id e = (of (flip v ∘ e))ᵀ := by ext; simp [flip]
+    rw [heval, det_transpose] at he
+    exact he (h_det e)
+  · have hcol : (of (flip v ∘ x)).col = LinearMap.funLeft k k x ∘ v := by ext; simp [flip]
+    apply det_eq_zero_of_not_linearIndependent_cols
+    rw [hcol]
+    exact fun h ↦ h_dep (.of_comp (LinearMap.funLeft k k x) h)
 
 /-- **Linear independence descends along ring homomorphisms with nested kernels.** Let
 `v i : X → R` be functions to a commutative ring and `f : R →+* k`, `f' : R →+* L` ring
