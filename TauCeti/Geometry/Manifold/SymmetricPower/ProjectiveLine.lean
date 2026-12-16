@@ -64,28 +64,6 @@ namespace Sym
 
 variable {n : ℕ}
 
-/-! ### The Möbius coordinate `z ↦ 1 / (z - a)` -/
-
-private theorem invSub_vec_ne_zero (a : ℂ) {v : Fin 2 → ℂ} (hv : v ≠ 0) :
-    ![v 1, v 0 - a * v 1] ≠ 0 := by
-  intro h
-  have h1 : v 1 = 0 := by simpa using congrFun h 0
-  have h0 : v 0 = 0 := by simpa [h1] using congrFun h 1
-  exact hv (funext fun i => by fin_cases i <;> simp [h0, h1])
-
-/-- In homogeneous coordinates the Möbius transformation `z ↦ 1 / (z - a)` sends `[v₀ : v₁]` to
-`[v₁ : v₀ - a v₁]`. -/
-private theorem equivProjectivization_invSubGL_smul (a : ℂ) {v : Fin 2 → ℂ} (hv : v ≠ 0) :
-    OnePoint.equivProjectivization ℂ
-        (OnePoint.invSubGL a • (OnePoint.equivProjectivization ℂ).symm
-          (Projectivization.mk ℂ v hv)) =
-      Projectivization.mk ℂ ![v 1, v 0 - a * v 1] (invSub_vec_ne_zero a hv) := by
-  rw [OnePoint.equivProjectivization_smul, Equiv.apply_symm_apply, smul_mk]
-  congr 1
-  funext i
-  fin_cases i <;>
-    simp [Units.smul_def, mulVec, dotProduct, Fin.sum_univ_two, sub_eq_add_neg, mul_comm]
-
 /-! ### The chart of the symmetric power on the tuples avoiding a point -/
 
 /-- The elementary symmetric functions of the coordinates `1 / (z - a)` of the points of an
@@ -158,17 +136,17 @@ private theorem binaryForm_map_invSubGL_smul (a : ℂ) (t : Sym (OnePoint ℂ) n
       ofFn fun i => Projectivization.mk ℂ (w i) (hw i) := by
     simp only [map_ofFn, Function.comp_def, w, mk_rep]
   have hmap' : ((ofFn p).map (OnePoint.invSubGL a • ·)).map (OnePoint.equivProjectivization ℂ) =
-      ofFn fun i =>
-        Projectivization.mk ℂ ![w i 1, w i 0 - a * w i 1] (invSub_vec_ne_zero a (hw i)) := by
+      ofFn fun i => Projectivization.mk ℂ ![w i 1, w i 0 - a * w i 1]
+        (OnePoint.invSub_vec_ne_zero a (hw i)) := by
     simp only [map_ofFn, Function.comp_def]
     congr 1
     funext i
     conv_lhs => rw [hp i]
-    exact equivProjectivization_invSubGL_smul a (hw i)
+    exact OnePoint.equivProjectivization_invSubGL_smul a (hw i)
   rw [onePointBinaryForm_apply, hmap, hmap', binaryForm_ofFn_mk, binaryForm_ofFn_mk,
     coe_mapDiffeomorph, Projectivization.map_mk]
   refine (mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨(-1) ^ n, ?_⟩
-  rw [binaryFormCoeff_invSub, LinearEquiv.coe_toLinearMap, coe_binaryFormSubstEquiv]
+  rw [binaryFormCoeff_invSub, LinearEquiv.coe_toLinearMap]
 
 /-- **The binary form in a Möbius chart.** On the unordered tuples avoiding `a`, the binary form
 followed by the substitution `F(X, Y) ↦ F(a X + Y, X)` is the inverse of the affine chart of `ℂPⁿ`

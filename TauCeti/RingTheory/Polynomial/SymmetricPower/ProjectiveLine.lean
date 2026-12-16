@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Polynomial.SymmetricPower
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.RingTheory.Polynomial.DegreeLT.Projectivization
 public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
-public import Mathlib.Algebra.Polynomial.Taylor
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import TauCeti.Algebra.Polynomial.Reverse
 
 /-!
@@ -44,9 +44,9 @@ The finite points `[t : 1]` of `ℙ¹` form the affine line `K`, embedded by Mat
 
 Möbius transformations of `ℙ¹` act on binary forms by linear substitutions. For the transformation
 `[v₀ : v₁] ↦ [v₁ : v₀ - a v₁]`, that is `z ↦ 1 / (z - a)`, the substitution is
-`F(X, Y) ↦ F(a X + Y, X)` (`TauCeti.binaryFormSubst`, `TauCeti.binaryFormCoeff_invSub`), a
-linear automorphism of the coefficient vectors over any commutative ring
-(`TauCeti.binaryFormSubstEquiv`), with inverse `G(X, Y) ↦ G(Y, X - a Y)`. It carries the
+`F(X, Y) ↦ F(a X + Y, X)` (`TauCeti.binaryFormCoeff_invSub`), a linear automorphism of the
+coefficient vectors over any commutative ring (`TauCeti.binaryFormSubstEquiv`), with inverse
+`G(X, Y) ↦ G(Y, X - a Y)` (`TauCeti.binaryFormSubstEquiv_symm_apply`). It carries the
 affine-chart description above to the tuples containing the point at infinity.
 
 ## Main declarations
@@ -54,9 +54,9 @@ affine-chart description above to the tuples containing the point at infinity.
 * `TauCeti.binaryFormCoeff`: the coefficients of the binary form `∏ᵢ (vᵢ₁ X - vᵢ₀ Y)` of a tuple
   of vectors, nonzero when every vector is (`TauCeti.binaryFormCoeff_ne_zero`), and multiplied by
   `∏ᵢ cᵢ` when each `vᵢ` is multiplied by `cᵢ` (`TauCeti.binaryFormCoeff_smul`).
-* `TauCeti.binaryFormSubst`, `TauCeti.binaryFormSubstEquiv`, `TauCeti.binaryFormCoeff_invSub`:
-  the substitution `F(X, Y) ↦ F(a X + Y, X)`, as a linear automorphism, and the action of
-  `z ↦ 1 / (z - a)` on binary forms.
+* `TauCeti.binaryFormSubstEquiv`, `TauCeti.binaryFormCoeff_invSub`: the substitution
+  `F(X, Y) ↦ F(a X + Y, X)`, as a linear automorphism, and the action of `z ↦ 1 / (z - a)` on
+  binary forms.
 * `Sym.binaryForm`: the point of `ℙⁿ` of the binary form of an unordered `n`-tuple of points of
   `ℙ¹`, computed from any homogeneous coordinates of the points by `Sym.binaryForm_ofFn_mk`.
 * `Sym.binaryForm_injective`: over any field, an unordered tuple is determined by its binary form.
@@ -143,83 +143,50 @@ section BinaryFormSubst
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- The substitution `F(X, Y) ↦ F(a X + Y, X)` in binary forms of degree `n`, on their coefficient
-vectors. In the dehomogenization `p(X) = F(X, 1)`, whose coefficient of `X ^ k` is the `k`-th
-entry, it sends `p` to the reflection in degree `n` of its Taylor shift `p(X + a)`. It is the
-action on binary forms of the Möbius transformation `[v₀ : v₁] ↦ [v₁ : v₀ - a v₁]`, that is
-`z ↦ 1 / (z - a)` (`TauCeti.binaryFormCoeff_invSub`). -/
-noncomputable def binaryFormSubst (a : R) : (Fin (n + 1) → R) →ₗ[R] Fin (n + 1) → R where
-  toFun c k := (reflect n (taylor a (∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ)))).coeff k
-  map_add' c d := by
-    funext k
-    simp only [Pi.add_apply, C_add, add_mul, Finset.sum_add_distrib]
-    rw [_root_.map_add, reflect_add, coeff_add]
-  map_smul' r c := by
-    funext k
-    simp only [Pi.smul_apply, smul_eq_mul, C_mul, mul_assoc, ← Finset.mul_sum, taylor_mul,
-      taylor_C, reflect_C_mul, coeff_C_mul, RingHom.id_apply]
-
-theorem binaryFormSubst_apply (a : R) (c : Fin (n + 1) → R) (k : Fin (n + 1)) :
-    binaryFormSubst a c k =
-      (reflect n (taylor a (∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ)))).coeff k :=
-  (rfl)
-
-/-- The polynomial with coefficient vector `c`, of degree at most `n`. -/
-private theorem natDegree_sum_fin_C_mul_X_pow_le (c : Fin (n + 1) → R) :
-    (∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ)).natDegree ≤ n :=
-  natDegree_sum_le_of_forall_le _ _ fun j _ =>
-    (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 j.isLt)
-
-private theorem coeff_sum_fin_C_mul_X_pow (c : Fin (n + 1) → R) (k : Fin (n + 1)) :
-    (∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ)).coeff k = c k := by
-  simp [Fin.val_inj]
-
-/-- A polynomial of degree at most `n` is the sum of its first `n + 1` monomials. -/
-private theorem sum_fin_C_coeff_mul_X_pow {p : R[X]} (hp : p.natDegree ≤ n) :
-    ∑ j : Fin (n + 1), C (p.coeff j) * X ^ (j : ℕ) = p := by
-  rw [Fin.sum_univ_eq_sum_range (fun j => C (p.coeff j) * X ^ j),
-    ← as_sum_range_C_mul_X_pow' p (Nat.lt_succ_of_le hp)]
-
-/-- The reflection in degree `n` of a polynomial of degree at most `n` is the polynomial with the
-reversed coefficient vector. -/
-private theorem reflect_eq_sum_fin {p : R[X]} (hp : p.natDegree ≤ n) :
-    reflect n p = ∑ j : Fin (n + 1), C ((reflect n p).coeff j) * X ^ (j : ℕ) :=
-  (sum_fin_C_coeff_mul_X_pow (natDegree_reflect_le_of_natDegree_le hp)).symm
-
-/-- The substitution `F(X, Y) ↦ F(a X + Y, X)` in binary forms of degree `n` is injective. -/
-theorem binaryFormSubst_injective (a : R) :
-    Function.Injective (binaryFormSubst (n := n) a) := by
-  refine (injective_iff_map_eq_zero _).2 fun c hc => ?_
-  have hq := (natDegree_taylor _ a).trans_le (natDegree_sum_fin_C_mul_X_pow_le c)
-  have hp0 : ∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ) = 0 := by
-    rw [← taylor_eq_zero (r := a), ← reflect_eq_zero_iff (N := n), reflect_eq_sum_fin hq]
-    exact Finset.sum_eq_zero fun j _ => by rw [← binaryFormSubst_apply, hc, Pi.zero_apply, C_0,
-      zero_mul]
-  funext j
-  rw [← coeff_sum_fin_C_mul_X_pow c j, hp0, coeff_zero, Pi.zero_apply]
-
-/-- The substitution `F(X, Y) ↦ F(a X + Y, X)` in binary forms of degree `n` is surjective: its
-inverse is the substitution `G(X, Y) ↦ G(Y, X - a Y)`. -/
-theorem binaryFormSubst_surjective (a : R) :
-    Function.Surjective (binaryFormSubst (n := n) a) := by
-  intro d
-  set q := ∑ j : Fin (n + 1), C (d j) * X ^ (j : ℕ)
-  have hp : (taylor (-a) (reflect n q)).natDegree ≤ n :=
-    (natDegree_taylor _ _).trans_le
-      (natDegree_reflect_le_of_natDegree_le (natDegree_sum_fin_C_mul_X_pow_le d))
-  refine ⟨fun j => (taylor (-a) (reflect n q)).coeff j, funext fun k => ?_⟩
-  rw [binaryFormSubst_apply, sum_fin_C_coeff_mul_X_pow hp, taylor_taylor, add_neg_cancel,
-    taylor_zero, reflect_reflect, coeff_sum_fin_C_mul_X_pow]
-
 /-- The substitution `F(X, Y) ↦ F(a X + Y, X)` in binary forms of degree `n`, as a linear
-automorphism of their coefficient vectors. -/
+automorphism of their coefficient vectors. In the dehomogenization `p(X) = F(X, 1)`, whose
+coefficient of `X ^ k` is the `k`-th entry, it sends `p` to the reflection in degree `n` of its
+Taylor shift `p(X + a)` (`TauCeti.binaryFormSubstEquiv_apply`): the Taylor shift on coefficient
+vectors `TauCeti.Polynomial.translateCoeffLinearEquiv a` followed by the reversal of the entries.
+It is the action on binary forms of the Möbius transformation `[v₀ : v₁] ↦ [v₁ : v₀ - a v₁]`, that
+is `z ↦ 1 / (z - a)` (`TauCeti.binaryFormCoeff_invSub`). -/
 noncomputable def binaryFormSubstEquiv (a : R) : (Fin (n + 1) → R) ≃ₗ[R] Fin (n + 1) → R :=
-  LinearEquiv.ofBijective (binaryFormSubst a) ⟨binaryFormSubst_injective a,
-    binaryFormSubst_surjective a⟩
+  (Polynomial.translateCoeffLinearEquiv a).trans (LinearEquiv.funCongrLeft R R Fin.revPerm)
 
-@[simp]
-theorem coe_binaryFormSubstEquiv (a : R) :
-    ⇑(binaryFormSubstEquiv (n := n) a) = binaryFormSubst a :=
+/-- The substitution `F(X, Y) ↦ F(a X + Y, X)` reflects in degree `n` the Taylor shift `p(X + a)`
+of the dehomogenization `p`, the polynomial with coefficient vector `c` assembled by
+`Polynomial.degreeLTEquiv`. -/
+theorem binaryFormSubstEquiv_apply (a : R) (c : Fin (n + 1) → R) (k : Fin (n + 1)) :
+    binaryFormSubstEquiv a c k =
+      (reflect n (taylor a ((degreeLTEquiv R (n + 1)).symm c : R[X]))).coeff k := by
+  rw [binaryFormSubstEquiv, LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply,
+    LinearMap.funLeft_apply, Polynomial.translateCoeffLinearEquiv_apply, degreeLTEquiv_apply,
+    coe_taylorLinearEquiv_apply, coeff_reflect, revAt_le (Nat.lt_succ_iff.1 k.isLt)]
+  congr 2
+  simp [Fin.revPerm, Fin.val_rev]
+
+/-- The inverse of the substitution `F(X, Y) ↦ F(a X + Y, X)` is the substitution
+`G(X, Y) ↦ G(Y, X - a Y)`: in the dehomogenization `q`, the polynomial with coefficient vector
+`d`, the Taylor shift `q(X - a)` of the reflection of `q` in degree `n`. -/
+theorem binaryFormSubstEquiv_symm_apply (a : R) (d : Fin (n + 1) → R) (k : Fin (n + 1)) :
+    (binaryFormSubstEquiv a).symm d k =
+      (taylor (-a) (reflect n ((degreeLTEquiv R (n + 1)).symm d : R[X]))).coeff k := by
+  have hq : taylor (-a) (reflect n ((degreeLTEquiv R (n + 1)).symm d : R[X])) ∈
+      degreeLT R (n + 1) :=
+    mem_degreeLT_succ_iff_natDegree_le.2 <| (natDegree_taylor _ _).trans_le <|
+      natDegree_reflect_le_of_natDegree_le <|
+        mem_degreeLT_succ_iff_natDegree_le.1 ((degreeLTEquiv R (n + 1)).symm d).property
+  suffices h : binaryFormSubstEquiv a (degreeLTEquiv R (n + 1) ⟨_, hq⟩) = d by
+    rw [(LinearEquiv.symm_apply_eq _).2 h.symm, degreeLTEquiv_apply]
+  funext j
+  rw [binaryFormSubstEquiv_apply, LinearEquiv.symm_apply_apply, taylor_taylor, add_neg_cancel,
+    taylor_zero, reflect_reflect, ← degreeLTEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The coefficient vector of the binary form, read off its dehomogenization by
+`Polynomial.degreeLTEquiv`. -/
+private theorem binaryFormCoeff_eq_degreeLTEquiv (v : Fin n → Fin 2 → R)
+    (hv : ∏ i, (C (v i 1) * X - C (v i 0)) ∈ degreeLT R (n + 1)) :
+    binaryFormCoeff v = degreeLTEquiv R (n + 1) ⟨_, hv⟩ :=
   (rfl)
 
 /-- The linear form of `[v₁ : v₀ - a v₁]` is minus the reflection in degree one of the Taylor shift
@@ -234,6 +201,11 @@ private theorem invSub_linear_form (a : R) (v : Fin 2 → R) :
   simp only [C_sub, C_mul, Nat.sub_self, pow_zero, pow_one]
   ring
 
+/-- The Taylor shift of a product of `#s` linear forms `vᵢ₁ X - vᵢ₀` has degree at most `#s`. -/
+private theorem natDegree_taylor_prod_C_mul_X_sub_C_le (a : R) {ι : Type*} (v : ι → Fin 2 → R)
+    (s : Finset ι) : (taylor a (∏ i ∈ s, (C (v i 1) * X - C (v i 0)))).natDegree ≤ s.card :=
+  (natDegree_taylor _ a).trans_le (natDegree_prod_C_mul_X_sub_C_le v s)
+
 /-- Substituting `[v₁ : v₀ - a v₁]` for every point `[v₀ : v₁]` of a finite family. -/
 private theorem prod_invSub_linear_form (a : R) {ι : Type*} (v : ι → Fin 2 → R) (s : Finset ι) :
     ∏ i ∈ s, (C (v i 0 - a * v i 1) * X - C (v i 1)) =
@@ -242,11 +214,12 @@ private theorem prod_invSub_linear_form (a : R) {ι : Type*} (v : ι → Fin 2 �
   induction s using Finset.induction_on with
   | empty => simp
   | insert j s hj ih =>
-    rw [Finset.prod_insert hj, Finset.prod_insert hj, ih, taylor_mul,
-      Finset.card_insert_of_notMem hj, add_comm s.card 1,
-      reflect_mul _ _ ((natDegree_taylor _ a).trans_le (natDegree_C_mul_X_sub_C_le (v j)))
-        ((natDegree_taylor _ a).trans_le (natDegree_prod_C_mul_X_sub_C_le v s)),
-      invSub_linear_form, pow_add, pow_one, C_mul, map_neg, map_one]
+    have hdeg := reflect_mul _ _ (natDegree_taylor_prod_C_mul_X_sub_C_le a v s)
+      (natDegree_taylor_prod_C_mul_X_sub_C_le a v {j})
+    rw [Finset.prod_singleton, Finset.card_singleton] at hdeg
+    rw [Finset.prod_insert hj, Finset.prod_insert hj, Finset.card_insert_of_notMem hj, taylor_mul,
+      mul_comm (taylor a _), hdeg, ih, invSub_linear_form]
+    simp only [pow_succ, map_mul, map_neg, map_one]
     ring
 
 /-- **The Möbius transformation `z ↦ 1 / (z - a)` acts on binary forms by a substitution.**
@@ -254,12 +227,14 @@ Replacing each vector `vᵢ = (vᵢ₀, vᵢ₁)` by `(vᵢ₁, vᵢ₀ - a vᵢ
 `∏ᵢ (vᵢ₁ X - vᵢ₀ Y)` into `(-1) ^ n` times its substitution `F(X, Y) ↦ F(a X + Y, X)`. -/
 theorem binaryFormCoeff_invSub (a : R) (v : Fin n → Fin 2 → R) :
     binaryFormCoeff (fun i => ![v i 1, v i 0 - a * v i 1]) =
-      ((-1) ^ n : R) • binaryFormSubst a (binaryFormCoeff v) := by
+      ((-1) ^ n : R) • binaryFormSubstEquiv a (binaryFormCoeff v) := by
   funext k
-  have hdeg : (∏ i, (C (v i 1) * X - C (v i 0))).natDegree ≤ n := by
-    simpa using natDegree_prod_C_mul_X_sub_C_le v Finset.univ
-  simp only [binaryFormCoeff_apply, binaryFormSubst_apply, sum_fin_C_coeff_mul_X_pow hdeg,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]
+  have hdeg : ∏ i, (C (v i 1) * X - C (v i 0)) ∈ degreeLT R (n + 1) := by
+    simpa [mem_degreeLT_succ_iff_natDegree_le] using
+      natDegree_prod_C_mul_X_sub_C_le v Finset.univ
+  rw [Pi.smul_apply, binaryFormSubstEquiv_apply, binaryFormCoeff_eq_degreeLTEquiv v hdeg,
+    LinearEquiv.symm_apply_apply]
+  simp only [binaryFormCoeff_apply, Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul]
   rw [prod_invSub_linear_form, Finset.card_univ, Fintype.card_fin, coeff_C_mul]
 
 end BinaryFormSubst

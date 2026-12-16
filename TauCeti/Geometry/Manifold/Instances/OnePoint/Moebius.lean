@@ -75,7 +75,8 @@ surface, and in the affine coordinate the transformation of `!![a, b; c, d]` has
 * `OnePoint.instContMDiffConstSMulPSL`: `PSL(2, 𝕜)` acts on `OnePoint 𝕜` by analytic maps.
 * `OnePoint.invSubChart`, `OnePoint.invSubChart_mem_maximalAtlas`: the Möbius coordinate
   `z ↦ 1 / (z - a)`, of the Möbius transformation `OnePoint.invSubGL a`, is a chart of the maximal
-  atlas on the projective line minus `a`.
+  atlas on the projective line minus `a`. In homogeneous coordinates the transformation sends
+  `[v₀ : v₁]` to `[v₁ : v₀ - a v₁]` (`OnePoint.equivProjectivization_invSubGL_smul`).
 * `OnePoint.instContMDiffConstSMulGLReal`, `OnePoint.instContMDiffConstSMulPSLReal`: `GL(2, ℂ)`
   and `PSL(2, ℂ)` act on the Riemann sphere by smooth maps of the underlying real surface.
 * `OnePoint.mfderiv_smul_coe_apply`: the derivative of a Möbius transformation in the affine
@@ -372,11 +373,34 @@ theorem coe_invSubGL (a : 𝕜) : (invSubGL a : Matrix (Fin 2) (Fin 2) 𝕜) = !
 
 omit [ProperSpace 𝕜] in
 /-- The Möbius transformation `z ↦ 1 / (z - a)` sends exactly the point `a` to `∞`. -/
+@[simp]
 theorem invSubGL_smul_eq_infty_iff (a : 𝕜) (x : OnePoint 𝕜) :
     invSubGL a • x = (∞ : OnePoint 𝕜) ↔ x = a := by
   induction x using OnePoint.rec with
   | infty => simp [smul_infty_eq_ite]
   | coe z => simp [smul_some_eq_ite, sub_eq_zero, ← sub_eq_add_neg]
+
+omit [DecidableEq 𝕜] [ProperSpace 𝕜] in
+/-- The homogeneous coordinates `(v₁, v₀ - a v₁)` of the image of `[v₀ : v₁]` under
+`z ↦ 1 / (z - a)` are nonzero. -/
+theorem invSub_vec_ne_zero (a : 𝕜) {v : Fin 2 → 𝕜} (hv : v ≠ 0) :
+    ![v 1, v 0 - a * v 1] ≠ 0 := by
+  intro h
+  have h1 : v 1 = 0 := by simpa using congrFun h 0
+  have h0 : v 0 = 0 := by simpa [h1] using congrFun h 1
+  exact hv (funext fun i => by fin_cases i <;> simp [h0, h1])
+
+omit [ProperSpace 𝕜] in
+/-- In homogeneous coordinates the Möbius transformation `z ↦ 1 / (z - a)` sends `[v₀ : v₁]` to
+`[v₁ : v₀ - a v₁]`. -/
+theorem equivProjectivization_invSubGL_smul (a : 𝕜) {v : Fin 2 → 𝕜} (hv : v ≠ 0) :
+    equivProjectivization 𝕜 (invSubGL a • (equivProjectivization 𝕜).symm (.mk 𝕜 v hv)) =
+      .mk 𝕜 ![v 1, v 0 - a * v 1] (invSub_vec_ne_zero a hv) := by
+  rw [equivProjectivization_smul, Equiv.apply_symm_apply, Projectivization.smul_mk]
+  congr 1
+  funext i
+  fin_cases i <;>
+    simp [Units.smul_def, mulVec, dotProduct, Fin.sum_univ_two, sub_eq_add_neg, mul_comm]
 
 /-- The analytic coordinate `z ↦ 1 / (z - a)` on the projective line minus `a`: the Möbius
 transformation `OnePoint.invSubGL a` followed by the affine chart. Unlike the charts
@@ -391,9 +415,44 @@ theorem invSubChart_apply (a : 𝕜) (x : OnePoint 𝕜) :
   simp [invSubChart]
 
 /-- The coordinate `z ↦ 1 / (z - a)` is defined exactly away from `a`. -/
+@[simp]
+theorem invSubChart_source (a : 𝕜) : (invSubChart a).source = {(a : OnePoint 𝕜)}ᶜ := by
+  ext x
+  simp [invSubChart]
+
 theorem mem_invSubChart_source {a : 𝕜} {x : OnePoint 𝕜} :
     x ∈ (invSubChart a).source ↔ x ≠ a := by
-  simp [invSubChart, invSubGL_smul_eq_infty_iff]
+  simp
+
+/-- The coordinate `z ↦ 1 / (z - a)` takes every value. -/
+@[simp]
+theorem invSubChart_target (a : 𝕜) : (invSubChart a).target = univ := by
+  simp [invSubChart]
+
+@[simp]
+theorem invSubChart_infty (a : 𝕜) : invSubChart a ∞ = 0 := by
+  simp [invSubChart_apply, smul_infty_eq_ite]
+
+/-- The coordinate `z ↦ 1 / (z - a)` of a finite point `z`. At `z = a`, outside the source, both
+sides are `0`. -/
+@[simp]
+theorem invSubChart_coe (a z : 𝕜) : invSubChart a z = (z - a)⁻¹ := by
+  by_cases h : z = a
+  · rw [h, invSubChart_apply, (invSubGL_smul_eq_infty_iff a a).2 rfl, sub_self, _root_.inv_zero,
+      affineChart_infty]
+  · have h' : z + -a ≠ 0 := by rwa [← sub_eq_add_neg, sub_ne_zero]
+    simp [invSubChart_apply, smul_some_eq_ite, sub_eq_add_neg, h']
+
+/-- The point with coordinate `0` is `∞`. -/
+@[simp]
+theorem invSubChart_symm_zero (a : 𝕜) : (invSubChart a).symm 0 = (∞ : OnePoint 𝕜) := by
+  rw [← invSubChart_infty a, (invSubChart a).left_inv (by simp)]
+
+/-- The point with coordinate `w ≠ 0` is `a + 1 / w`. -/
+theorem invSubChart_symm_of_ne_zero (a : 𝕜) {w : 𝕜} (hw : w ≠ 0) :
+    (invSubChart a).symm w = ((a + w⁻¹ : 𝕜) : OnePoint 𝕜) := by
+  have h : ((a + w⁻¹ : 𝕜) : OnePoint 𝕜) ∈ (invSubChart a).source := by simp [hw]
+  rw [← (invSubChart a).left_inv h, invSubChart_coe, add_sub_cancel_left, inv_inv]
 
 /-- The coordinate `z ↦ 1 / (z - a)` belongs to the maximal atlas of `OnePoint 𝕜` at every
 regularity. -/
