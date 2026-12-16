@@ -103,16 +103,19 @@ noncomputable def reducibilityDepth (ρ : Representation O G R) (ϖ : O) : ℕ�
   TauCeti.leastENatBound (ρ.IsReducibilityDepthBound ϖ)
 
 /-- The reducibility depth is at most `r` exactly when `r` is a reducibility depth bound. -/
+@[simp]
 theorem reducibilityDepth_le_iff {r : ℕ} :
     ρ.reducibilityDepth ϖ ≤ r ↔ ρ.IsReducibilityDepthBound ϖ r :=
   TauCeti.leastENatBound_le_iff_of_monotone (fun _ _ hrs h ↦ h.mono hrs) r
 
 /-- The reducibility depth vanishes exactly when `0` is a reducibility depth bound. -/
+@[simp]
 theorem reducibilityDepth_eq_zero_iff :
     ρ.reducibilityDepth ϖ = 0 ↔ ρ.IsReducibilityDepthBound ϖ 0 :=
   TauCeti.leastENatBound_eq_zero_iff
 
 /-- The reducibility depth is infinite exactly when no `r` is a reducibility depth bound. -/
+@[simp]
 theorem reducibilityDepth_eq_top_iff :
     ρ.reducibilityDepth ϖ = ⊤ ↔ ∀ r : ℕ, ¬ρ.IsReducibilityDepthBound ϖ r :=
   TauCeti.leastENatBound_eq_top_iff
