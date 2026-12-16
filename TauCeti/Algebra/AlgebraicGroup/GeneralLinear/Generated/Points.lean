@@ -53,19 +53,9 @@ theorem generatedPointsSubgroup_eq_closure (f : ∀ i, coordinateHopfAlgebra k n
         fun p : HopfAlgebra.points (R := k) (H := K i) (CommAlgCat.of k k) ↦
           pointsMulEquiv n
             ((CommHopfAlgCat.Hom.mapPointsFunctor (f i)).app (CommAlgCat.of k k) p)) := by
-  apply le_antisymm
-  · intro g hg
-    have hq : (pointsMulEquiv (R := k) n).symm g ∈ CommHopfAlgCat.quotientPointsSubgroup
-        (coordinateHopfAlgebra k n) (CommHopfAlgCat.commonKernelHopfIdeal f) (CommAlgCat.of k k) :=
-      (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr
-        ((mem_generatedPointsSubgroup_iff n f k g).mp hg)
-    rw [CommHopfAlgCat.quotientPointsSubgroup_commonKernelHopfIdeal_eq_closure] at hq
-    have hmap := Subgroup.mem_map_of_mem (pointsMulEquiv (R := k) (A := k) n).toMonoidHom hq
-    rw [MonoidHom.map_closure, Set.image_iUnion] at hmap
-    simpa [← Set.range_comp, Function.comp_def,
-      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] using hmap
-  · rw [Subgroup.closure_le]
-    rintro _ ⟨_, ⟨i, rfl⟩, p, rfl⟩
-    exact pointsMulEquiv_mapPointsFunctor_mem_generatedPointsSubgroup n f i k p
+  rw [generatedPointsSubgroup_def, ← map_pointsMulEquiv_quotientPointsSubgroup,
+    CommHopfAlgCat.quotientPointsSubgroup_commonKernelHopfIdeal_eq_closure, MonoidHom.map_closure,
+    Set.image_iUnion]
+  simp [← Set.range_comp, Function.comp_def, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
 
 end TauCeti.GeneralLinear

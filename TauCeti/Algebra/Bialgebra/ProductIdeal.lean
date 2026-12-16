@@ -26,7 +26,7 @@ product ideal is contained in `I` as soon as `J` lies in the augmentation ideal,
 * `TauCeti.Bialgebra.productIdeal`: the product ideal, with its unfolding
   `TauCeti.Bialgebra.productIdeal_def` and its order universal property
   `TauCeti.Bialgebra.le_productIdeal_iff`.
-* `TauCeti.Bialgebra.productIdeal_le_ker_convMul`: products of points of the two ideals are
+* `WithConv.productIdeal_le_ker_convMul`: products of points of the two ideals are
   points of the product ideal.
 * `Ideal.productIdeal_le_left`, `Ideal.productIdeal_le_right`: the product ideal lies in a factor
   when the other factor lies in the augmentation ideal.
@@ -87,9 +87,16 @@ theorem productIdeal_mono {I I' J J' : Ideal H} (hI : I ≤ I') (hJ : J ≤ J') 
   Ideal.comap_mono
     (sup_le_sup (Ideal.leftTensorIdeal_mono R H hI) (Ideal.rightTensorIdeal_mono R H hJ))
 
+end TauCeti.Bialgebra
+
+namespace WithConv
+
+open TauCeti.Bialgebra
+
 /-- The convolution product of a point vanishing on `I` and a point vanishing on `J` vanishes on
 the product ideal of `I` and `J`. -/
-theorem productIdeal_le_ker_convMul {A : Type w} [CommSemiring A] [Algebra R A] {I J : Ideal H}
+theorem productIdeal_le_ker_convMul {R : Type u} {H : Type v} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] {A : Type w} [CommSemiring A] [Algebra R A] {I J : Ideal H}
     (f g : WithConv (H →ₐ[R] A)) (hf : I ≤ RingHom.ker (f.ofConv : H →+* A))
     (hg : J ≤ RingHom.ker (g.ofConv : H →+* A)) :
     productIdeal R I J ≤ RingHom.ker ((f * g).ofConv : H →+* A) := by
@@ -103,14 +110,7 @@ theorem productIdeal_le_ker_convMul {A : Type w} [CommSemiring A] [Algebra R A] 
   intro x hx
   simpa [AlgHom.convMul_def] using hle hx
 
-/-- The unit point of a bialgebra vanishes on the augmentation ideal. -/
-theorem ker_counitAlgHom_le_ker_convOne (A : Type w) [CommSemiring A] [Algebra R A] :
-    RingHom.ker (Bialgebra.counitAlgHom R H : H →+* R) ≤
-      RingHom.ker ((1 : WithConv (H →ₐ[R] A)).ofConv : H →+* A) := fun x hx ↦ by
-  have hx0 : Coalgebra.counit (R := R) x = 0 := by simpa using RingHom.mem_ker.mp hx
-  rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.convOne_apply, hx0, map_zero]
-
-end TauCeti.Bialgebra
+end WithConv
 
 namespace Ideal
 

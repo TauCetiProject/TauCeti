@@ -8,12 +8,9 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.ProductIdeal
 public import TauCeti.RingTheory.FiniteType.GenericPointLifting
-import Mathlib.RingTheory.FiniteStability
-import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
-import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.Bialgebra.Generation
 import TauCeti.Algebra.HopfAlgebra.Antipode
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.FiniteType.AlgHom
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.TensorProduct.IsDomain
@@ -30,7 +27,7 @@ every `Spec (B i) ⟶ G` factors. In particular, the subgroup of `G(k)` generate
 the group of rational points of an irreducible closed subgroup.
 
 The argument is the classical one. A set `S` of rational points *contains basic open points* of an
-ideal `J` of `H` (`TauCeti.ContainsBasicOpenPoints`) if it contains every rational point of the
+ideal `J` of `H` (`Set.ContainsBasicOpenPoints`) if it contains every rational point of the
 zero locus of `J` outside the zero locus of some function not in `J`. By Chevalley's theorem on
 the image of a morphism, `S` contains basic open points of the kernel of each `φ i`. The prime
 ideals `J` in the augmentation ideal such that `S` contains basic open points of `J` are stable
@@ -40,15 +37,17 @@ is a Hopf ideal `P`. Finally, a subgroup containing the rational points `v` of `
 `g v ≠ 0`, for a function `g` not in `P`, contains every rational point `z` of `P`: there is such
 a point `v` with `g (v * z) ≠ 0` as well, and `z = v⁻¹ * (v * z)`.
 
+The steps that use only the multiplication, namely stability under the product of ideals
+(`Set.ContainsBasicOpenPoints.productIdeal`) and the existence of the least ideal
+(`Submonoid.exists_isLeast_isPrime_containsBasicOpenPoints`), hold for affine monoids and are in
+`TauCeti.Algebra.Bialgebra.Generation`.
+
 ## Main declarations
 
-* `TauCeti.ContainsBasicOpenPoints.productIdeal`,
-  `TauCeti.ContainsBasicOpenPoints.comap_antipodeAlgHom`: containing basic open points is stable
-  under products and inversion.
+* `Set.ContainsBasicOpenPoints.comap_antipodeAlgHom`: containing basic open points is stable
+  under inversion.
 * `TauCeti.HopfIdeal.mem_of_containsBasicOpenPoints_of_toIdeal_le_ker`: a subgroup containing
   basic open points of a prime Hopf ideal contains all its rational points.
-* `Submonoid.exists_isLeast_isPrime_containsBasicOpenPoints`: the least prime ideal in the
-  augmentation ideal basic open points of which lie in a given submonoid.
 * `TauCeti.HopfAlgebra.exists_hopfIdeal_isPrime_forall_mem_of_toIdeal_le_ker`: the generation
   theorem.
 
@@ -60,63 +59,11 @@ a point `v` with `g (v * z) ≠ 0` as well, and `z = v⁻¹ * (v * z)`.
 
 public section
 
-open TensorProduct WithConv
+open WithConv
 
 universe u v w
 
 namespace TauCeti
-
-section Bialgebra
-
-variable {k : Type u} {H : Type v} [Field k] [IsAlgClosed k] [CommRing H] [Bialgebra k H]
-  [Algebra.FiniteType k H]
-
-/-- If a set of rational points closed under multiplication contains basic open points of two
-prime ideals, then it contains basic open points of their product ideal: a suitable dense open
-subset of the closure of the product of two irreducible closed subschemes consists of products of
-points of given dense open subsets of the factors. -/
-theorem ContainsBasicOpenPoints.productIdeal {S : Set (WithConv (H →ₐ[k] k))}
-    (hS : ∀ a ∈ S, ∀ b ∈ S, a * b ∈ S) {I J : Ideal H} [I.IsPrime] [J.IsPrime]
-    (hI : ContainsBasicOpenPoints S I) (hJ : ContainsBasicOpenPoints S J) :
-    ContainsBasicOpenPoints S (Bialgebra.productIdeal k I J) := by
-  obtain ⟨g, hg, hgS⟩ := containsBasicOpenPoints_iff.mp hI
-  obtain ⟨g', hg', hgS'⟩ := containsBasicOpenPoints_iff.mp hJ
-  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  let φ : H →ₐ[k] (H ⧸ I) ⊗[k] (H ⧸ J) :=
-    (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k I) (Ideal.Quotient.mkₐ k J)).comp
-      (Bialgebra.comulAlgHom k H)
-  have hφ : RingHom.ker (φ : H →+* (H ⧸ I) ⊗[k] (H ⧸ J)) = Bialgebra.productIdeal k I J :=
-    (I.productIdeal_eq_ker J).symm
-  have : Algebra.FiniteType k ((H ⧸ I) ⊗[k] (H ⧸ J)) :=
-    Algebra.FiniteType.trans (S := H ⧸ I) inferInstance inferInstance
-  have ht : Ideal.Quotient.mkₐ k I g ⊗ₜ[k] Ideal.Quotient.mkₐ k J g' ≠ 0 :=
-    tmul_ne_zero (mt Ideal.Quotient.eq_zero_iff_mem.mp hg)
-      (mt Ideal.Quotient.eq_zero_iff_mem.mp hg')
-  obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (K := k)
-    φ.finitePresentation_of_isNoetherianRing ht
-  rw [hφ] at ha h
-  refine containsBasicOpenPoints_iff.mpr ⟨a, ha, fun z hz hza ↦ ?_⟩
-  obtain ⟨y, hy, hyt⟩ := h z.ofConv hz hza
-  -- The lifted point of the product splits into a point of each factor.
-  let z₁ : WithConv (H →ₐ[k] k) :=
-    toConv ((y.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ k I))
-  let z₂ : WithConv (H →ₐ[k] k) :=
-    toConv ((y.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ k J))
-  have hz : z = z₁ * z₂ := by
-    have h := AlgHom.toConv_comp_comulAlgHom
-      (y.comp (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k I) (Ideal.Quotient.mkₐ k J)))
-    rwa [AlgHom.comp_assoc, hy, toConv_ofConv, AlgHom.comp_assoc, AlgHom.comp_assoc,
-      Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
-      ← AlgHom.comp_assoc, ← AlgHom.comp_assoc] at h
-  have hne : z₁.ofConv g * z₂.ofConv g' ≠ 0 := by
-    simpa [z₁, z₂, ← map_mul] using hyt
-  have hz₁ : z₁ ∈ S := hgS z₁ (fun x hx ↦ by
-    simp [z₁, Ideal.Quotient.eq_zero_iff_mem.mpr hx]) (left_ne_zero_of_mul hne)
-  have hz₂ : z₂ ∈ S := hgS' z₂ (fun x hx ↦ by
-    simp [z₂, Ideal.Quotient.eq_zero_iff_mem.mpr hx]) (right_ne_zero_of_mul hne)
-  exact hz ▸ hS z₁ hz₁ z₂ hz₂
-
-end Bialgebra
 
 section HopfAlgebra
 
@@ -125,15 +72,16 @@ variable {k : Type u} {H : Type v} [CommSemiring k] [CommSemiring H] [HopfAlgebr
 /-- If a set of rational points closed under inversion contains basic open points of an ideal,
 then it contains basic open points of the preimage of that ideal under the antipode, which cuts
 out the image of the corresponding closed subscheme under inversion. -/
-theorem ContainsBasicOpenPoints.comap_antipodeAlgHom {S : Set (WithConv (H →ₐ[k] k))}
-    (hS : ∀ a ∈ S, a⁻¹ ∈ S) {J : Ideal H} (hJ : ContainsBasicOpenPoints S J) :
-    ContainsBasicOpenPoints S (J.comap (HopfAlgebra.antipodeAlgHom k H)) := by
-  obtain ⟨g, hg, hgS⟩ := containsBasicOpenPoints_iff.mp hJ
+theorem _root_.Set.ContainsBasicOpenPoints.comap_antipodeAlgHom
+    {S : Set (WithConv (H →ₐ[k] k))} (hS : ∀ a ∈ S, a⁻¹ ∈ S) {J : Ideal H}
+    (hJ : S.ContainsBasicOpenPoints J) :
+    S.ContainsBasicOpenPoints (J.comap (HopfAlgebra.antipodeAlgHom k H)) := by
+  obtain ⟨g, hg, hgS⟩ := Set.containsBasicOpenPoints_iff.mp hJ
   have hcomap (x : H) : HopfAlgebraStruct.antipode k x ∈
       J.comap (HopfAlgebra.antipodeAlgHom k H) ↔ x ∈ J := by
     rw [Ideal.mem_comap, RingHom.coe_coe, HopfAlgebra.antipodeAlgHom_apply,
       HopfAlgebra.antipode_antipode]
-  refine containsBasicOpenPoints_iff.mpr
+  refine Set.containsBasicOpenPoints_iff.mpr
     ⟨HopfAlgebraStruct.antipode k g, mt (hcomap g).mp hg, fun z hz hzg ↦ ?_⟩
   have hinv : z⁻¹ ∈ S :=
     hgS z⁻¹ (fun x hx ↦ by simpa using hz ((hcomap x).mpr hx)) (by simpa using hzg)
@@ -152,9 +100,9 @@ algebraically closed field. A subgroup of rational points that contains basic op
 contains every rational point vanishing on `P`. -/
 theorem HopfIdeal.mem_of_containsBasicOpenPoints_of_toIdeal_le_ker (P : HopfIdeal k H)
     [hP : P.toIdeal.IsPrime] {S : Subgroup (WithConv (H →ₐ[k] k))}
-    (hS : ContainsBasicOpenPoints (S : Set (WithConv (H →ₐ[k] k))) P.toIdeal)
+    (hS : (S : Set (WithConv (H →ₐ[k] k))).ContainsBasicOpenPoints P.toIdeal)
     {z : WithConv (H →ₐ[k] k)} (hz : P.toIdeal ≤ RingHom.ker (z.ofConv : H →+* k)) : z ∈ S := by
-  obtain ⟨g, hg, hgS⟩ := containsBasicOpenPoints_iff.mp hS
+  obtain ⟨g, hg, hgS⟩ := Set.containsBasicOpenPoints_iff.mp hS
   -- The translate of `g` by `z` is again outside `P`, as translation by `z` preserves the
   -- rational points of `P`, which are dense.
   have hg' : HopfAlgebra.rightTranslationAlgHom z g ∉ P.toIdeal := fun hzg ↦ hg <| by
@@ -176,36 +124,6 @@ theorem HopfIdeal.mem_of_containsBasicOpenPoints_of_toIdeal_le_ker (P : HopfIdea
 end Field
 
 end TauCeti
-
-open TauCeti in
-/-- For a submonoid `S` of rational points of an affine monoid of finite type over an
-algebraically closed field, there is a least ideal among the prime ideals `J` inside the
-augmentation ideal such that `S` contains basic open points of `J`. It cuts out the largest
-integral closed subscheme through the identity in which `S` contains a dense open set of rational
-points. -/
-theorem Submonoid.exists_isLeast_isPrime_containsBasicOpenPoints {k : Type u} {H : Type v}
-    [Field k] [IsAlgClosed k] [CommRing H] [Bialgebra k H] [Algebra.FiniteType k H]
-    (S : Submonoid (WithConv (H →ₐ[k] k))) :
-    ∃ P : Ideal H, IsLeast {J : Ideal H | J.IsPrime ∧
-      J ≤ RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) ∧
-        ContainsBasicOpenPoints (S : Set (WithConv (H →ₐ[k] k))) J} P := by
-  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  -- The augmentation ideal itself is such an ideal; choose one of least height.
-  obtain ⟨P, ⟨hPp, hPε, hPS⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
-    (fun J : Ideal H ↦ J.IsPrime ∧ J ≤ RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) ∧
-      ContainsBasicOpenPoints (S : Set (WithConv (H →ₐ[k] k))) J) Ideal.height
-    ⟨_, RingHom.ker_isPrime _, le_rfl, (Bialgebra.counitAlgHom k H).containsBasicOpenPoints_ker
-      (Bialgebra.counitAlgHom k H).finitePresentation_of_isNoetherianRing fun b ↦ by
-        rw [Subsingleton.elim b (Algebra.ofId k k), ← AlgHom.convOne_def]
-        exact S.one_mem⟩
-  refine ⟨P, ⟨hPp, hPε, hPS⟩, fun J ⟨hJp, hJε, hJS⟩ ↦ ?_⟩
-  -- The product ideal of `P` and `J` is again such an ideal, and it lies in `P` and in `J`.
-  have hQp : (Bialgebra.productIdeal k P J).IsPrime := P.isPrime_productIdeal J
-  have hQP : Bialgebra.productIdeal k P J ≤ P := P.productIdeal_le_left hJε
-  have hheight : P.height ≤ (Bialgebra.productIdeal k P J).height :=
-    hmin ⟨hQp, hQP.trans hPε, hPS.productIdeal (fun _ ha _ hb ↦ S.mul_mem ha hb) hJS⟩
-      (Ideal.height_mono hQP)
-  exact Ideal.eq_of_le_of_height_le _ hQP hheight ▸ J.productIdeal_le_right hPε
 
 namespace TauCeti.HopfAlgebra
 

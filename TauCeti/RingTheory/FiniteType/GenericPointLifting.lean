@@ -28,7 +28,7 @@ is the kernel of `f`, and therefore contains every prime in `V(ker f) \ V(a)`. A
 lies in the image lifts by the Nullstellensatz.
 
 For rational points over an algebraically closed field `k` this is recorded through the predicate
-`TauCeti.ContainsBasicOpenPoints S J` on a set `S` of rational points of `A` and an ideal `J` of
+`Set.ContainsBasicOpenPoints S J` on a set `S` of rational points of `A` and an ideal `J` of
 `A`: there is an element `g` outside `J` such that `S` contains every rational point which vanishes
 on `J` and not at `g`. A set containing the image of the rational points of `Spec B` satisfies it
 for the kernel of `f`.
@@ -39,9 +39,9 @@ for the kernel of `f`.
   lift.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero`: the lift can be chosen with
   a nonzero value at a prescribed nonzero element.
-* `TauCeti.ContainsBasicOpenPoints`: a set of rational points contains the rational points of a
+* `Set.ContainsBasicOpenPoints`: a set of rational points contains the rational points of a
   basic open subset of the zero locus of an ideal, with its unfolding
-  `TauCeti.containsBasicOpenPoints_iff`.
+  `Set.containsBasicOpenPoints_iff`.
 * `AlgHom.containsBasicOpenPoints_ker`: over an algebraically closed field, a set of rational
   points containing the image of `Spec B` contains the rational points of a basic open subset of
   the closure of the image.
@@ -58,15 +58,15 @@ open WithConv
 
 universe u v w x
 
-namespace TauCeti
+namespace Set
 
 variable {k : Type u} {A : Type v} [CommSemiring k] [Semiring A] [Algebra k A]
 
 /-- A set `S` of rational points of a `k`-algebra `A` *contains basic open points* of an ideal `J`
 if there is an element `g` outside `J` such that every rational point which vanishes on `J` and
-not at `g` belongs to `S`. When `k` is a field, this says that `S` contains the rational points of
-the basic open subset of the closed subscheme cut out by `J` on which `g` does not vanish. When
-moreover `J` is prime, this open subset is dense. -/
+not at `g` belongs to `S`. When `k` is a field and `A` is a commutative ring, this says that `S`
+contains the rational points of the basic open subset of the closed subscheme cut out by `J` on
+which `g` does not vanish. When moreover `J` is prime, this open subset is dense. -/
 def ContainsBasicOpenPoints (S : Set (WithConv (A →ₐ[k] k))) (J : Ideal A) : Prop :=
   ∃ g ∉ J, ∀ z : WithConv (A →ₐ[k] k),
     J ≤ RingHom.ker (z.ofConv : A →+* k) → z.ofConv g ≠ 0 → z ∈ S
@@ -74,16 +74,16 @@ def ContainsBasicOpenPoints (S : Set (WithConv (A →ₐ[k] k))) (J : Ideal A) :
 /-- A set of rational points contains basic open points of `J` exactly when it contains every
 rational point vanishing on `J` and not at `g`, for some `g` outside `J`. -/
 theorem containsBasicOpenPoints_iff {S : Set (WithConv (A →ₐ[k] k))} {J : Ideal A} :
-    ContainsBasicOpenPoints S J ↔ ∃ g ∉ J, ∀ z : WithConv (A →ₐ[k] k),
+    S.ContainsBasicOpenPoints J ↔ ∃ g ∉ J, ∀ z : WithConv (A →ₐ[k] k),
       J ≤ RingHom.ker (z.ofConv : A →+* k) → z.ofConv g ≠ 0 → z ∈ S :=
   Iff.rfl
 
 /-- Containing basic open points of an ideal is monotone in the set of points. -/
 theorem ContainsBasicOpenPoints.mono {S T : Set (WithConv (A →ₐ[k] k))} {J : Ideal A}
-    (h : ContainsBasicOpenPoints S J) (hST : S ⊆ T) : ContainsBasicOpenPoints T J :=
+    (h : S.ContainsBasicOpenPoints J) (hST : S ⊆ T) : T.ContainsBasicOpenPoints J :=
   h.imp fun _ hg ↦ ⟨hg.1, fun z hz hzg ↦ hST (hg.2 z hz hzg)⟩
 
-end TauCeti
+end Set
 
 namespace AlgHom
 
@@ -158,7 +158,7 @@ theorem containsBasicOpenPoints_ker {k : Type u} {A : Type v} {B : Type w} [Fiel
     [IsAlgClosed k] [CommRing A] [Algebra k A] [CommRing B] [IsDomain B] [Algebra k B]
     (φ : A →ₐ[k] B) (hφ : φ.FinitePresentation) {S : Set (WithConv (A →ₐ[k] k))}
     (hS : ∀ b : B →ₐ[k] k, toConv (b.comp φ) ∈ S) :
-    TauCeti.ContainsBasicOpenPoints S (RingHom.ker (φ : A →+* B)) := by
+    S.ContainsBasicOpenPoints (RingHom.ker (φ : A →+* B)) := by
   obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq (K := k) hφ
   refine ⟨a, ha, fun z hz hza ↦ ?_⟩
   obtain ⟨b, hb⟩ := h z.ofConv hz hza

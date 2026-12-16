@@ -49,7 +49,7 @@ theorem toIdeal_le_ker_convMul (P : HopfIdeal R H) (f g : WithConv (H →ₐ[R] 
     (hf : P.toIdeal ≤ RingHom.ker (f.ofConv : H →+* A))
     (hg : P.toIdeal ≤ RingHom.ker (g.ofConv : H →+* A)) :
     P.toIdeal ≤ RingHom.ker ((f * g).ofConv : H →+* A) :=
-  P.toIdeal_le_productIdeal.trans (Bialgebra.productIdeal_le_ker_convMul f g hf hg)
+  P.toIdeal_le_productIdeal.trans (f.productIdeal_le_ker_convMul g hf hg)
 
 /-- The convolution inverse of a point vanishing on a Hopf ideal vanishes on it. -/
 theorem toIdeal_le_ker_convInv (P : HopfIdeal R H) (f : WithConv (H →ₐ[R] A))
