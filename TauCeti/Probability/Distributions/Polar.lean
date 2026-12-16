@@ -53,12 +53,13 @@ theorem map_mul_unitSphere_eq_map_norm_mul (ν : Measure (Metric.sphere (0 : �
       ν.map (fun u : Metric.sphere (0 : 𝕜) 1 => (‖a‖ : 𝕜) * (u : 𝕜)) := by
   obtain ⟨c, hc, hca⟩ := RCLike.exists_norm_mul_eq_self a
   let u : Metric.sphere (0 : 𝕜) 1 := ⟨c, mem_sphere_zero_iff_norm.mpr hc⟩
-  let : MulAction (Metric.sphere (0 : 𝕜) 1) 𝕜 := MulAction.compHom 𝕜 (unitSphereToUnits 𝕜)
+  let : MulAction (Metric.sphere (0 : 𝕜) 1) 𝕜 :=
+    inferInstanceAs (MulAction (Submonoid.unitSphere 𝕜) 𝕜)
   let : MeasurableSMul (Metric.sphere (0 : 𝕜) 1) 𝕜 :=
-    { measurable_const_smul := fun u => measurable_const_mul (u : 𝕜)
-      measurable_smul_const := fun x => measurable_subtypeVal.mul_const x }
-  simpa only [MulAction.compHom_smul_def, Units.smul_def, unitSphereToUnits_apply_coe,
-    smul_eq_mul, u, hca, mul_comm] using (map_smul_const_smul ν u (‖a‖ : 𝕜))
+    inferInstanceAs (MeasurableSMul (Submonoid.unitSphere 𝕜) 𝕜)
+  have hsmul (v : Metric.sphere (0 : 𝕜) 1) (b : 𝕜) : v • b = (v : 𝕜) * b :=
+    Submonoid.smul_def (S := Submonoid.unitSphere 𝕜) v b
+  simpa only [hsmul, u, hca, mul_comm] using (map_smul_const_smul ν u (‖a‖ : 𝕜))
 
 /-- A scalar measure invariant under all unit multiplications is the mixture of Haar units
 with its modulus distribution. This includes measures with an atom at zero. -/
@@ -137,37 +138,17 @@ theorem polar_law (hind : iIndepFun a μ) (ha : ∀ i, AEMeasurable (a i) μ)
         (‖a i p.1‖ : 𝕜) * (p.2 i : 𝕜)) μ (μ.prod (Measure.pi fun _ : ι => ν)) := by
   have := hind.isProbabilityMeasure
   let r (i : ι) : Measure ℝ := μ.map (fun ω => ‖a i ω‖)
-  have hnorm : μ.map (fun ω i => ‖a i ω‖) = Measure.pi r :=
-    (iIndepFun_iff_map_fun_eq_pi_map (fun i => (ha i).norm)).mp
-      (hind.comp (fun _ => norm) (fun _ => measurable_norm))
-  have hscalar (i : ι) : μ.map (a i) =
-      ((r i).prod ν).map (fun p => (p.1 : 𝕜) * (p.2 : 𝕜)) :=
-    ((ha i).polar_law ν (hsymm i)).map_eq
+  have hmod : HasLaw (fun ω i => ‖a i ω‖) (Measure.pi r) μ :=
+    (hind.comp (fun _ => norm) (fun _ => measurable_norm)).hasLaw_pi
+      (fun i => hasLaw_map (ha i).norm)
+  have horig := hind.hasLaw_pi (fun i => hasLaw_map (ha i))
+  have hscalar (i : ι) : MeasurePreserving
+      (fun p : ℝ × Metric.sphere (0 : 𝕜) 1 => (p.1 : 𝕜) * (p.2 : 𝕜))
+      ((r i).prod ν) (μ.map (a i)) :=
+    ⟨by fun_prop, ((ha i).polar_law ν (hsymm i)).map_eq.symm⟩
   have hpair := (measurePreserving_arrowProdEquivProdArrow ℝ
     (Metric.sphere (0 : 𝕜) 1) ι r (fun _ => ν)).symm
-  refine ⟨.of_eval ha, .of_eval (fun i => ?_), ?_⟩
-  · exact ((RCLike.continuous_ofReal.measurable.comp_aemeasurable (ha i).norm).comp_fst).mul
-      (by fun_prop : Measurable (fun p : Ω × (ι → Metric.sphere (0 : 𝕜) 1) =>
-        (p.2 i : 𝕜))).aemeasurable
-  · rw [(iIndepFun_iff_map_fun_eq_pi_map ha).mp hind]
-    calc
-      Measure.pi (fun i => μ.map (a i)) =
-          (Measure.pi fun i => (r i).prod ν).map
-            (fun p i => (p i |>.1 : 𝕜) * (p i |>.2 : 𝕜)) := by
-        rw [Measure.pi_map_pi (f := fun _ (p : ℝ × Metric.sphere (0 : 𝕜) 1) =>
-          (p.1 : 𝕜) * (p.2 : 𝕜)) (fun _ => by fun_prop)]
-        simp_rw [← hscalar]
-      _ = ((Measure.pi r).prod (Measure.pi fun _ : ι => ν)).map
-          (fun p i => (p.1 i : 𝕜) * (p.2 i : 𝕜)) := by
-        rw [← hpair.map_eq, Measure.map_map (by fun_prop) hpair.measurable]
-        rfl
-      _ = (μ.prod (Measure.pi fun _ : ι => ν)).map
-          (fun p i => (‖a i p.1‖ : 𝕜) * (p.2 i : 𝕜)) := by
-        have hmod : HasLaw (fun ω i => ‖a i ω‖) (Measure.pi r) μ :=
-          ⟨.of_eval (fun i => (ha i).norm), hnorm⟩
-        exact ((hasLaw_map (by fun_prop : Measurable
-          (fun p : (ι → ℝ) × (ι → Metric.sphere (0 : 𝕜) 1) => fun i =>
-            (p.1 i : 𝕜) * (p.2 i : 𝕜))).aemeasurable).fun_comp
-          hmod.prod_extension).map_eq.symm
+  exact horig.identDistrib
+    (((measurePreserving_pi _ _ hscalar).comp hpair).hasLaw.comp hmod.prod_extension)
 
 end ProbabilityTheory.iIndepFun
