@@ -21,11 +21,14 @@ import TauCeti.Probability.ProductMeasure
 Let the edges of the lattice `ι → ℤ` (for `ι = Fin d`, the lattice `ℤ^d`) carry i.i.d. weights
 of law `ν` on `ℝ≥0`, that is, let `τ` have the law `ν^{⊗E}` on the edge set
 `E = ι × (ι → ℤ)`. Write `T(x, y)` for the first-passage time and `eᵢ` for the `i`-th unit vector.
-For every `z`, the sequence `n ↦ T(0, n z)` is a subadditive process over the translation of the
-weights by `z`, which preserves `ν^{⊗E}` and, for `z ≠ 0`, is ergodic, since its powers move
-every finite set of edges off every finite set. If `E T(0, z) < ∞`, Kingman's subadditive
-ergodic theorem gives the almost sure convergence of `T(0, n z) / n` to the constant
-`inf_{n ≥ 1} E T(0, n z) / n`; for `z = e₀` this is the time constant.
+For every index type `ι` and every `z`, the translation of the weights by `z` preserves `ν^{⊗E}`
+and, for `z ≠ 0`, is ergodic, since its powers move every finite set of edges off every finite set.
+
+Let `ι` be countable. Then the passage times are measurable functions of the weights, and the
+sequence `n ↦ T(0, n z)` is a subadditive process over the translation by `z`. If
+`E T(0, z) < ∞`, Kingman's subadditive ergodic theorem gives the almost sure convergence of
+`T(0, n z) / n` to the constant `inf_{n ≥ 1} E T(0, n z) / n`; on `ℤ^d` and for `z = e₀` this is
+the time constant.
 
 ## Main definitions
 
@@ -34,16 +37,16 @@ ergodic theorem gives the almost sure convergence of `T(0, n z) / n` to the cons
 
 ## Main results
 
-* `TauCeti.FirstPassage.measurable_passageTime`: the passage time is a measurable function of the
-  weights.
+* `TauCeti.FirstPassage.measurable_passageTime`: for countable `ι`, the passage time is a
+  measurable function of the weights.
 * `TauCeti.FirstPassage.ergodic_translateWeights_infinitePi`: the translation of i.i.d. weights
-  by a nonzero vector is ergodic.
-* `TauCeti.FirstPassage.isSubadditiveProcess_passageTime`: `n ↦ T(0, n z)` is a subadditive
-  process over the translation by `z`.
-* `TauCeti.FirstPassage.integrable_passageTime_nsmul`: if `E T(0, z) < ∞`, every `T(0, n z)` is
-  integrable.
-* `TauCeti.FirstPassage.tendsto_passageTime_nsmul_div`: if `E T(0, z) < ∞`, then `T(0, n z) / n`
-  converges almost surely to the finite constant `inf_{n ≥ 1} E T(0, n z) / n`.
+  by a nonzero vector is ergodic, for every `ι`.
+* `TauCeti.FirstPassage.isSubadditiveProcess_passageTime`: for countable `ι`, `n ↦ T(0, n z)` is a
+  subadditive process over the translation by `z`.
+* `TauCeti.FirstPassage.integrable_passageTime_nsmul`: for countable `ι`, if `E T(0, z) < ∞`, every
+  `T(0, n z)` is integrable.
+* `TauCeti.FirstPassage.tendsto_passageTime_nsmul_div`: for countable `ι`, if `E T(0, z) < ∞`, then
+  `T(0, n z) / n` converges almost surely to the finite constant `inf_{n ≥ 1} E T(0, n z) / n`.
 * `TauCeti.FirstPassage.timeConstant_le_div` and `TauCeti.FirstPassage.le_timeConstant_iff`: the
   time constant is the greatest lower bound of `E T(0, n e₀) / n` over `n ≥ 1`.
 * `TauCeti.FirstPassage.tendsto_passageTime_div`: if `E T(0, e₀) < ∞`, the time constant is finite
@@ -82,11 +85,10 @@ theorem measurePreserving_translateWeights (ν : Measure ℝ≥0) [IsProbability
 /-- **The translation of i.i.d. weights is ergodic.** The translation of i.i.d. weights by a
 nonzero vector `z` is ergodic: its powers move every finite set of edges off every finite set of
 edges, so an invariant event is null or conull by the ergodicity of Bernoulli actions
-(`TauCeti.Probability.ergodicSMul_arrowAction_infinitePi_const`). -/
+(`TauCeti.Probability.ergodicSMul_arrowAction_infinitePi_const_of_proper`). -/
 theorem ergodic_translateWeights_infinitePi (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
     {z : ι → ℤ} (hz : z ≠ 0) :
     Ergodic (translateWeights z) (Measure.infinitePi fun _ ↦ ν) := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hz
   refine Ergodic.of_preimage_eq (measurePreserving_translateWeights ν _) fun s hs hinv ↦ ?_
   -- `Multiplicative ℤ` acts on the edges by the translations along `z`.
   -- In both action laws, `change` unfolds the local scalar action before simplification.
@@ -103,22 +105,12 @@ theorem ergodic_translateWeights_infinitePi (ν : Measure ℝ≥0) [IsProbabilit
   have hsmul (g : Multiplicative ℤ) (e : ι × (ι → ℤ)) :
       g • e = (e.1, e.2 + Multiplicative.toAdd g • z) := rfl
   let _ := arrowAction (G := Multiplicative ℤ) (A := ι × (ι → ℤ)) (B := ℝ≥0)
-  have : ErgodicSMul (Multiplicative ℤ) (ι × (ι → ℤ) → ℝ≥0) (Measure.infinitePi fun _ ↦ ν) := by
-    refine ergodicSMul_arrowAction_infinitePi_const fun F Λ ↦ ?_
-    -- Translating far enough along `z` moves `F` off `Λ`, as `z i ≠ 0`.
-    set k : ℤ := 1 + ∑ e ∈ F, |e.2 i| + ∑ e ∈ Λ, |e.2 i|
-    refine ⟨Multiplicative.ofAdd k, fun e he hmem ↦ ?_⟩
-    have h₁ := Finset.single_le_sum (f := fun e : ι × (ι → ℤ) ↦ |e.2 i|)
-      (fun _ _ ↦ abs_nonneg _) he
-    have h₂ := Finset.single_le_sum (f := fun e : ι × (ι → ℤ) ↦ |e.2 i|)
-      (fun _ _ ↦ abs_nonneg _) hmem
-    simp only [hsmul, toAdd_ofAdd, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h₂
-    have hk : k ≤ |k * z i| := by
-      rw [abs_mul]
-      exact (le_abs_self k).trans (le_mul_of_one_le_right (abs_nonneg k) (Int.one_le_abs hi))
-    have h₃ := abs_sub (e.2 i + k * z i) (e.2 i)
-    rw [add_sub_cancel_left] at h₃
-    linarith
+  -- The action is proper: as `z ≠ 0`, distinct multiples of `z` move an edge to distinct edges.
+  have : ErgodicSMul (Multiplicative ℤ) (ι × (ι → ℤ) → ℝ≥0) (Measure.infinitePi fun _ ↦ ν) :=
+    ergodicSMul_arrowAction_infinitePi_const_of_proper <|
+      finite_setOf_exists_smul_mem_of_injective fun e g h hgh ↦
+        Multiplicative.toAdd.injective (IsAddTorsionFree.zsmul_left_injective hz
+          (add_left_cancel (congrArg Prod.snd hgh)))
   refine aeconst_of_forall_preimage_smul_ae_eq (Multiplicative ℤ) hs.nullMeasurableSet fun g ↦ ?_
   -- The action of `g` on the weights is the translation by `toAdd g⁻¹ • z`.
   have hg : (fun ω : ι × (ι → ℤ) → ℝ≥0 ↦ g • ω) =
@@ -213,7 +205,7 @@ theorem tendsto_passageTime_nsmul_div [Countable ι] (ν : Measure ℝ≥0) [IsP
         (𝓝 (⨅ (n : ℕ) (_ : 0 < n), (∫⁻ τ, (passageTime τ 0 (n • z) : ℝ≥0∞)
           ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν)) / n)) := by
   rcases eq_or_ne z 0 with rfl | hz0
-  · -- The translation by `0` is not ergodic, but all the passage times vanish.
+  · -- The translation by `0` need not be ergodic, but all the passage times vanish.
     have h0 : ⨅ (n : ℕ) (_ : 0 < n), (0 : ℝ≥0∞) = 0 := le_antisymm (iInf₂_le 1 one_pos) zero_le
     simp only [smul_zero, passageTime_self, ENNReal.coe_zero, lintegral_zero, ENNReal.zero_div, h0]
     exact ⟨ENNReal.zero_lt_top, .of_forall fun _ ↦ tendsto_const_nhds⟩

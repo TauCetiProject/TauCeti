@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Subadditive
+import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Topology.Instances.EReal
 
@@ -509,20 +510,12 @@ theorem iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate {f : ℕ → Ω → 
     div_nonneg (integral_nonneg fun x ↦ NNReal.coe_nonneg _) n.cast_nonneg
   have hf0 : ∀ n, 0 < n → 0 ≤ᵐ[μ] fun x ↦ (f n x : ℝ) :=
     fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _
-  have h0 := subadditiveRate_nonneg hf0
-  have hℓ := coe_toReal_subadditiveRate_of_nonneg hf0
-  set ℓ := (subadditiveRate μ fun n x ↦ (f n x : ℝ)).toReal
-  rw [iInf_congr fun n ↦ iInf_congr fun hn ↦ hdiv n hn]
-  refine le_antisymm (not_lt.1 fun h ↦ ?_)
-    (le_iInf₂ fun n hn ↦ ENNReal.ofReal_le_ofReal (EReal.coe_le_coe_iff.1
-      (hℓ ▸ subadditiveRate_le_div hn)))
-  -- Otherwise the infimum `c` exceeds some `(∫ f n) / n`, since `ℓ < c` is their infimum.
-  set c := ⨅ (n : ℕ) (_ : 0 < n), ENNReal.ofReal ((∫ x, (f n x : ℝ) ∂μ) / n)
-  have hc : c ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (iInf₂_le 1 one_pos)
-  have hℓc := (ENNReal.ofReal_lt_iff_lt_toReal (EReal.coe_nonneg.1 (hℓ ▸ h0)) hc).1 h
-  obtain ⟨n, hn, hlt⟩ := subadditiveRate_lt_iff.1 (hℓ ▸ EReal.coe_lt_coe_iff.2 hℓc)
-  exact ((ENNReal.ofReal_lt_iff_lt_toReal (hnn n) hc).2 (EReal.coe_lt_coe_iff.1 hlt)).not_ge
-    (iInf₂_le n hn)
+  -- It suffices to compare the `EReal` images, where both sides are infima over `n ≥ 1`.
+  refine (EReal.coe_ennreal_eq_coe_iff.1 ?_).2
+  rw [coe_toReal_subadditiveRate_of_nonneg hf0, subadditiveRate_def]
+  simp_rw [_root_.EReal.coe_ennreal_iInf]
+  refine iInf_congr fun n ↦ iInf_congr fun hn ↦ ?_
+  rw [hdiv n hn, _root_.EReal.coe_ennreal_ofReal, max_eq_left (hnn n)]
 
 end SubadditiveProcess
 

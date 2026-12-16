@@ -9,6 +9,8 @@ public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Basic.NNReal.Basic
+import Mathlib.Dynamics.FixedPoints.Basic
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # First-passage percolation: passage times
@@ -88,19 +90,18 @@ by `v`. -/
 @[simp]
 theorem iterate_translateWeights (v : ι → ℤ) (m : ℕ) :
     (translateWeights v)^[m] = translateWeights (m • v) := by
-  induction m with
-  | zero => funext τ e; simp
-  | succ m ih =>
-    funext τ
-    rw [Function.iterate_succ_apply', ih, translateWeights_translateWeights, succ_nsmul']
+  have h (w : ι → ℤ) : translateWeights w = fun τ ↦ τ ∘ Prod.map id (· + w) := rfl
+  funext τ
+  rw [h, h, Function.iterate_comp_right_apply, Prod.map_iterate, Function.iterate_id,
+    add_right_iterate]
 
 /-- A set of weights invariant under the translation by `v` is invariant under the translation by
 every integer multiple of `v`. -/
 theorem preimage_translateWeights_zsmul_eq {s : Set (ι × (ι → ℤ) → ℝ≥0)} {v : ι → ℤ}
     (h : translateWeights v ⁻¹' s = s) (k : ℤ) : translateWeights (k • v) ⁻¹' s = s := by
   have hnat (n : ℕ) : translateWeights ((n : ℤ) • v) ⁻¹' s = s := by
-    rw [natCast_zsmul, ← iterate_translateWeights, Set.preimage_iterate_eq]
-    exact Function.iterate_fixed h n
+    rw [natCast_zsmul, ← iterate_translateWeights]
+    exact Function.IsFixedPt.preimage_iterate h n
   obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
   · exact hnat n
   -- The translation by `-n v` undoes the translation by `n v`.
