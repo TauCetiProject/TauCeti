@@ -171,7 +171,9 @@ theorem norm_haarBlockGenerator_le {r : ℕ} {a : ℕ → ℝ}
     · simp
   · simp [haarBlockGenerator_eq_zero_of_notMem r a n hx]
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+section Contraction
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   {p : ℝ≥0∞} {N : ℕ}
 
 /-- On a block contained in one dyadic partition, a bounded Haar block shift is a
@@ -206,31 +208,31 @@ private theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ �
 
 /-- Independent signs on an arbitrary finite family of parent blocks, each contained in
 one dyadic partition, give a contraction from the original Haar blocks to their bounded
-descendant replacements. No martingale bound is needed here. -/
+descendant replacements for any s-finite spatial measure. No martingale bound is needed here. -/
 theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le {ι : Type*} [Fintype ι]
     {r : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) (m n : ι → ℕ)
     (hm : ∀ i, 0 < m i) (hn : ∀ i, n i ≤ 2 * m i)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : ι → ℕ → E) :
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : ι → ℕ → E) (μ : Measure I) [SFinite μ] :
     rademacherELpNorm (fun i x ↦ ∑ j ∈ Finset.Ico (m i) (n i),
-      haarBlockGenerator r a (j - 1) x • c i j) p volume ≤
+      haarBlockGenerator r a (j - 1) x • c i j) p μ ≤
     rademacherELpNorm (fun i x ↦ ∑ j ∈ Finset.Ico (m i) (n i),
-      haarFun j x • c i j) p volume := by
+      haarFun j x • c i j) p μ := by
   classical
   have hmg (i : ι) : AEStronglyMeasurable
       (fun x ↦ ∑ j ∈ Finset.Ico (m i) (n i),
-        haarBlockGenerator r a (j - 1) x • c i j) volume := by
+        haarBlockGenerator r a (j - 1) x • c i j) μ := by
     exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
       (measurable_haarBlockGenerator r a (j - 1)).stronglyMeasurable
         |>.aestronglyMeasurable.smul_const (c i j)
   have hmh (i : ι) : AEStronglyMeasurable
-      (fun x ↦ ∑ j ∈ Finset.Ico (m i) (n i), haarFun j x • c i j) volume := by
+      (fun x ↦ ∑ j ∈ Finset.Ico (m i) (n i), haarFun j x • c i j) μ := by
     exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
       (measurable_haarFun j).stronglyMeasurable.aestronglyMeasurable.smul_const (c i j)
   rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hmg,
     rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hmh]
   apply eLpNorm_mono_eNorm
-    ((aestronglyMeasurable_sum_units_smul_prod _ volume hmg).eLpNorm_prod_left)
+    ((aestronglyMeasurable_sum_units_smul_prod _ μ hmg).eLpNorm_prod_left)
   intro x
   simp only [eNorm_eq_self]
   choose t ht he using fun i ↦
@@ -244,17 +246,21 @@ theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le {ι : Type*} [Finty
       (fun i ↦ ∑ j ∈ Finset.Ico (m i) (n i), haarFun j x • c i j))
 
 /-- The randomization of bounded Haar block generators is dominated by that of the
-original Haar functions, with sharp contraction constant one. -/
+original Haar functions, with sharp contraction constant one for any s-finite spatial measure. -/
 theorem rademacherELpNorm_haarBlockGenerator_smul_le {r : ℕ} {a : ℕ → ℝ}
-    (ha : ∀ j, 0 < j → |a j| ≤ 1) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
-    rademacherELpNorm (fun i x ↦ haarBlockGenerator r a i.val x • c i) p volume ≤
-      rademacherELpNorm (fun i x ↦ haarFun (i.val + 1) x • c i) p volume := by
+    (ha : ∀ j, 0 < j → |a j| ≤ 1) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E)
+    (μ : Measure I) [SFinite μ] :
+    rademacherELpNorm (fun i x ↦ haarBlockGenerator r a i.val x • c i) p μ ≤
+      rademacherELpNorm (fun i x ↦ haarFun (i.val + 1) x • c i) p μ := by
   simpa only [Nat.Ico_succ_singleton, Finset.sum_singleton, Nat.add_sub_cancel] using
     rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le ha
       (fun i : Fin N ↦ i.val + 1) (fun i ↦ i.val + 2)
-      (fun _ ↦ by omega) (fun _ ↦ by omega) hp hp_top (fun i _ ↦ c i)
+      (fun _ ↦ by omega) (fun _ ↦ by omega) hp hp_top (fun i _ ↦ c i) μ
 
-variable [CompleteSpace E]
+end Contraction
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {p : ℝ≥0∞} {N : ℕ}
 
 /-- Grouped bounded-depth Haar block outputs are martingale differences at the scaled
 parent block boundaries. The parent blocks may span several generations. -/
@@ -303,7 +309,7 @@ theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le_of_randomBound
       B * eLpNorm (fun x ↦ ∑ i : Fin N, ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)),
         haarFun j x • c i j) p volume := by
   exact (rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le ha _ _
-    (fun i ↦ hτ0.trans_le (hτ (Nat.zero_le _))) hblock hp hp_top c).trans
+    (fun i ↦ hτ0.trans_le (hτ (Nat.zero_le _))) hblock hp hp_top c volume).trans
     (hB.le_of_lpDifferences (lpDifferences_sum_Ico_haarFun_smul hτ hτ0 c p) hp hp_top)
 
 /-- The scale-randomized block shift of any Bochner input is bounded by the upper
@@ -334,7 +340,7 @@ theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_haarCoeff_le
   have hb := rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le (r := r) ha
     (fun i : Fin N ↦ τ i.val) (fun i ↦ τ (i.val + 1))
     (fun i ↦ hτ0.trans_le (hτ (Nat.zero_le _))) hblock hp hp_top
-    (fun _ ↦ haarCoeff f)
+    (fun _ ↦ haarCoeff f) volume
   rw [rademacherELpNorm_congr_ae _ p volume hd] at hb
   exact hb.trans (hu.trans (mul_le_mul' le_rfl (eLpNorm_condExp_le_eLpNorm f hp)))
 
