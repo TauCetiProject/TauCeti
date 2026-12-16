@@ -289,10 +289,11 @@ theorem memBesov_add_one_iff {c : (d → ℤ) → ℂ} :
       by_contra h0
       rw [Set.mem_singleton_iff] at h0
       exact hj (by simp [b, h0]))).of_exponent_ge bot_le
-  -- A finite sum of `ℓ^q` sequences is an `ℓ^q` sequence, since `ℓ^q` is an additive subgroup.
+  -- A finite sum of `ℓ^q` sequences is an `ℓ^q` sequence: it is the coercion of a sum in `ℓ^q`.
   have hsum : Memℓp (∑ i, fun j : ℕ ↦
-      2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j (partialDeriv i c)‖) q :=
-    AddSubgroup.sum_mem (lp (fun _ : ℕ ↦ ℝ) q) fun i _ ↦ memBesov_def.1 (hc i)
+      2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j (partialDeriv i c)‖) q := by
+    simpa only [FunLike.coe_sum, lp.coe_mk] using
+      (∑ i, (⟨_, memBesov_def.1 (hc i)⟩ : lp (fun _ : ℕ ↦ ℝ) q)).memℓp
   refine memBesov_def.2 ((hb.add (hsum.const_mul C)).mono fun j ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity)]
   simpa only [b, Pi.add_apply, Finset.sum_apply] using h s p j c
@@ -361,7 +362,7 @@ theorem exists_norm_le_norm_littlewoodPaleyBlockLp_zero_add_mul_sum :
         rw [lp.norm_normSeq, norm_weightedBlocks]
   rw [norm_weightedBlocks_apply]
   refine le_trans ?_ (Real.le_norm_self _)
-  simp only [B, e, lp.coeFn_add, lp.coeFn_smul, lp.coeFn_sum, Pi.add_apply, Pi.smul_apply,
+  simp only [B, e, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_sum, Pi.add_apply, Pi.smul_apply,
     Finset.sum_apply, smul_eq_mul, lp.single_apply, Pi.single_apply, lp.normSeq_apply,
     norm_weightedBlocks_apply, coeff_partialDerivCLM, mul_ite, mul_one, mul_zero]
   exact h s p j u.coeff

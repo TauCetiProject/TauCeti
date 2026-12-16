@@ -230,10 +230,10 @@ theorem IsMicrolocallyAt.cutoffCLM_chartComponent
     rw [hd, hex] at hT
     -- Over the target of `e`, the cut-off component is `θ S`.
     have hres : (Distribution.restrictCLM (Distribution.cutoffCLM hθ hθs S) :
-        𝓓'(⟨e.target, e.open_target⟩, ℂ)) = Distribution.smulLeftCLM hθ S := by
+        𝓓'(⟨e.target, e.open_target⟩, ℂ)) = Distribution.smulLeftCLM _ _ ⊤ θ S := by
       ext φ
       rw [Distribution.restrictCLM_apply, Distribution.cutoffCLM_apply,
-        Distribution.smulLeftCLM_apply]
+        Distribution.smulLeftCLM_apply_apply]
       congr 1
       ext z
       simp [hθ]

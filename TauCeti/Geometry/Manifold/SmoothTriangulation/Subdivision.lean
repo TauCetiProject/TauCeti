@@ -89,12 +89,12 @@ theorem barycentricSubdivisionRealizationHomeomorph_trans {K : AbstractSimplicia
     funext τ
     refine Fintype.linearIndependent_iff.mp (linearIndepOn_faceBarycenter K hρ.2) v ?_ τ
     ext b
-    rw [Finset.sum_apply']
+    rw [sum_apply]
     by_cases hb : b ∈ σ.val
     · have hvb := congrFun hv ⟨b, hb⟩
       simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
         Pi.zero_apply] at hvb
-      simp only [Finsupp.smul_apply, smul_eq_mul]
+      simp only [smul_apply, smul_eq_mul]
       -- As above, the two sums differ only in how the type of faces of `K` is written.
       exact hvb
     · refine Finset.sum_eq_zero fun τ _ => ?_

@@ -119,7 +119,7 @@ theorem ker_firstJetMap_originAndBasisVectors (S : Set σ) :
   rw [mem_ker_firstJetMap_iff, Submodule.mem_comap, Submodule.subtype_apply,
     mem_restrictSupport_iff, Option.forall]
   simp only [originAndBasisVectors_none, originAndBasisVectors_some, Subtype.forall,
-    eval_zero, constantCoeff_eq, coeff_pderiv, zero_add, Finsupp.coe_zero, Pi.zero_apply,
+    eval_zero, constantCoeff_eq, coeff_pderiv, zero_add, FunLike.coe_zero, Pi.zero_apply,
     Nat.cast_zero, mul_one]
   constructor
   · rintro ⟨⟨h0, h1⟩, hS⟩
