@@ -44,29 +44,17 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 local instance : Module (QuiverHeckeAlgebra P n) (CyclotomicQuiverHeckeAlgebra P n Λ) :=
   Module.compHom _ (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom
 
-private def quotientMap : QuiverHeckeAlgebra P n →ₗ[QuiverHeckeAlgebra P n]
-    CyclotomicQuiverHeckeAlgebra P n Λ where
-  toFun := CyclotomicQuiverHeckeAlgebra.mkAlgHom
-  map_add' := map_add _
-  map_smul' r z := (CyclotomicQuiverHeckeAlgebra.mkAlgHom (Λ := Λ)).map_mul r z
-
-@[simp]
-private theorem quotientMap_apply (z : QuiverHeckeAlgebra P n) :
-    quotientMap P Λ n z = CyclotomicQuiverHeckeAlgebra.mkAlgHom z := (rfl)
-
-private theorem quotientMap_surjective : Function.Surjective (quotientMap P Λ n) := by
-  intro z
-  obtain ⟨z, rfl⟩ := CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective z
-  exact ⟨z, quotientMap_apply P Λ n z⟩
-
 private theorem quotientRelations_eq :
-    BalancedExtension.quotientRelations ↑(blockMap P a n m h)
-        (quotientMap P Λ n).ker = blockCyclotomicRelations P Λ a n m h := by
-  rw [BalancedExtension.quotientRelations_def, blockCyclotomicRelations_def]
-  congr 1
-  ext x
-  simp only [Set.mem_image, SetLike.mem_coe, LinearMap.mem_ker, quotientMap_apply,
-    CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff, RingHom.coe_coe]
+    Ideal.map ↑(blockMap P a n m h)
+      (Module.compHom.toLinearMap
+        (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom).ker =
+      blockCyclotomicRelations P Λ a n m h := by
+  rw [← Ideal.span_eq (Module.compHom.toLinearMap
+      (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom).ker,
+    Ideal.map_span, blockCyclotomicRelations_def]
+  congr 2
+  ext r
+  exact CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff (P := P) (Λ := Λ) r
 
 /-- The partial cyclotomic quotient is the module induced from the regular module of the
 smaller cyclotomic algebra. Scalars on that regular module act through the cyclotomic
@@ -78,11 +66,13 @@ def inducedEquiv :
       QuiverHeckeAlgebra P m] BlockCyclotomicModule P Λ a n m h :=
   (BalancedExtension.congr
     (blockMap P a n m h : QuiverHeckeAlgebra P n →+* QuiverHeckeAlgebra P m)
-    ((quotientMap P Λ n).quotKerEquivOfSurjective
-      (quotientMap_surjective P Λ n)).symm).trans
+    (LinearMap.quotKerEquivOfSurjective (Module.compHom.toLinearMap
+      (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom)
+      CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective).symm).trans
     ((BalancedExtension.quotientEquiv
       (blockMap P a n m h : QuiverHeckeAlgebra P n →+* QuiverHeckeAlgebra P m)
-      (quotientMap P Λ n).ker).trans
+      (Module.compHom.toLinearMap
+        (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom).ker).trans
       (Submodule.quotEquivOfEq _ _ (quotientRelations_eq P Λ a n m h)))
 
 /-- On representatives, the induced-module identification is multiplication by the placed
@@ -94,10 +84,13 @@ theorem inducedEquiv_tmul_mkAlgHom (x : QuiverHeckeAlgebra P m)
       (CyclotomicQuiverHeckeAlgebra.mkAlgHom z)) =
         mk P Λ a n m h (x * blockMap P a n m h z) := by
   rw [inducedEquiv, LinearEquiv.trans_apply, BalancedExtension.congr_tmul]
-  have hz := (quotientMap P Λ n).quotKerEquivOfSurjective_symm_apply
-    (quotientMap_surjective P Λ n) z
-  rw [quotientMap_apply] at hz
-  rw [hz, LinearEquiv.trans_apply, BalancedExtension.quotientEquiv_tmul]
+  have hz := LinearMap.quotKerEquivOfSurjective_symm_apply (Module.compHom.toLinearMap
+    (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom)
+    CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective z
+  -- Reduction aligns the restricted scalar action with the ring-hom view of the quotient.
+  erw [hz]
+  rw [LinearEquiv.trans_apply]
+  erw [BalancedExtension.quotientEquiv_tmul]
   -- The tensor quotient uses the ring-hom view of blockMap; the partial quotient
   -- uses its algebra-hom view. Unfolding these coercions aligns the regular module actions.
   erw [Submodule.mkQ_apply]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
+public import Mathlib.RingTheory.Ideal.Maps
 
 /-!
 # Inducing a quotient of the regular module
@@ -25,38 +26,24 @@ namespace TauCeti.BalancedExtension
 
 variable {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (N : Submodule R R)
 
-/-- The left relations obtained by placing a left ideal along a ring homomorphism. -/
-def quotientRelations : Submodule S S := Submodule.span S (f '' (N : Set R))
-
-/-- The induced relations are exactly the left span of the image of the original ones. -/
-theorem quotientRelations_def : quotientRelations f N = Submodule.span S (f '' (N : Set R)) :=
-  (rfl)
-
-private def quotientGenerator : R ⧸ N →ₛₗ[f] S ⧸ quotientRelations f N :=
-  N.liftQ (((quotientRelations f N).mkQ).comp f.toSemilinearMap)
-    (fun r hr ↦ Submodule.Quotient.mk_eq_zero _ |>.mpr
-      (Submodule.subset_span ⟨r, hr, rfl⟩))
-
-@[simp]
-private theorem quotientGenerator_mk (r : R) :
-    quotientGenerator f N (Submodule.Quotient.mk r) = (quotientRelations f N).mkQ (f r) :=
-  (rfl)
-
-private def quotientForward : BalancedExtension f (R ⧸ N) →ₗ[S] S ⧸ quotientRelations f N :=
-  lift (quotientGenerator f N)
+private def quotientForward : BalancedExtension f (R ⧸ N) →ₗ[S] S ⧸ Ideal.map f N :=
+  lift (N.mapQ (Ideal.map f N) f.toSemilinearMap (fun _ hr ↦ Ideal.mem_map_of_mem f hr))
 
 @[simp]
 private theorem quotientForward_tmul (s : S) (r : R) :
     quotientForward f N (tmul f s (Submodule.Quotient.mk r)) =
-      (quotientRelations f N).mkQ (s * f r) := by
-  rw [quotientForward, lift_tmul, quotientGenerator_mk, ← map_smul, smul_eq_mul]
+      (Ideal.map f N).mkQ (s * f r) := by
+  rw [quotientForward, lift_tmul]
+  erw [Submodule.mapQ_apply]
+  rw [RingHom.coe_toSemilinearMap, ← Submodule.Quotient.mk_smul, smul_eq_mul]
+  rfl
 
-private def quotientBackward : S ⧸ quotientRelations f N →ₗ[S] BalancedExtension f (R ⧸ N) :=
-  (quotientRelations f N).liftQ
+private def quotientBackward : S ⧸ Ideal.map f N →ₗ[S] BalancedExtension f (R ⧸ N) :=
+  (Ideal.map f N).liftQ
     ((LinearMap.ringLmapEquivSelf S ℤ _).symm (tmul f 1 (N.mkQ 1))) (by
-      rw [quotientRelations_def, Submodule.span_le]
-      rintro _ ⟨r, hr, rfl⟩
-      simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.ringLmapEquivSelf_symm_apply,
+      rw [Ideal.map_le_iff_le_comap]
+      intro r hr
+      simp only [Ideal.mem_comap, LinearMap.mem_ker, LinearMap.ringLmapEquivSelf_symm_apply,
         LinearMap.smulRight_apply, one_apply_eq_self,
         ← one_tmul_smul]
       rw [← map_smul, smul_eq_mul, mul_one,
@@ -72,12 +59,12 @@ private theorem quotientBackward_mk (s : S) :
 
 /-- Inducing a quotient of the regular module identifies it with the quotient by the left
 span of the placed relations. No injectivity or flatness assumption on `f` is needed. -/
-def quotientEquiv : BalancedExtension f (R ⧸ N) ≃ₗ[S] S ⧸ quotientRelations f N :=
+def quotientEquiv : BalancedExtension f (R ⧸ N) ≃ₗ[S] S ⧸ Ideal.map f N :=
   LinearEquiv.ofLinearMap (quotientForward f N) (quotientBackward f N)
     (by
       apply LinearMap.ext
       intro x
-      obtain ⟨s, rfl⟩ := (quotientRelations f N).mkQ_surjective x
+      obtain ⟨s, rfl⟩ := (Ideal.map f N).mkQ_surjective x
       simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotientBackward_mk,
         quotientForward_tmul, map_one, mul_one, LinearMap.id_apply])
     (by
@@ -93,7 +80,7 @@ def quotientEquiv : BalancedExtension f (R ⧸ N) ≃ₗ[S] S ⧸ quotientRelati
 @[simp]
 theorem quotientEquiv_tmul (s : S) (r : R) :
     quotientEquiv f N (tmul f s (Submodule.Quotient.mk r)) =
-      (quotientRelations f N).mkQ (s * f r) := by
+      (Ideal.map f N).mkQ (s * f r) := by
   simpa only [quotientEquiv, LinearEquiv.coe_ofLinearMap, Submodule.mkQ_apply] using
     quotientForward_tmul f N s r
 
