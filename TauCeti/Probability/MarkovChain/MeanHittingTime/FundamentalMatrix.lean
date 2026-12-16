@@ -80,11 +80,18 @@ theorem toReal_meanHittingTime_dirac_eq (hπ : κ.Invariant π) (x y : S) :
   refine (congrFun ((eq_toReal_meanHittingTime_iff (h := fun z => (Z y y - Z z y) / π.real {y})
     fun z => exists_pos_pow_apply_singleton z y).2 ⟨fun a ha => ?_, fun z hz => ?_⟩) x).symm
   · rw [Set.mem_singleton_iff.1 ha, sub_self, zero_div]
-  · have hz' : z ≠ y := hz
+  · have hz' : z ≠ y := Set.mem_singleton_iff.not.1 hz
     simp only [mul_div_assoc', ← Finset.sum_div, mul_sub, Finset.sum_sub_distrib,
       ← Finset.sum_mul, hone, one_mul, hcol z hz']
     field_simp
     ring
+
+/-- For an irreducible chain on a finite state space with stationary law `π` and fundamental
+matrix `Z`, `(Z y y - Z x y) / π(y)` is nonnegative, since it is the real number `E_x τ_y`. -/
+theorem fundamentalMatrix_sub_fundamentalMatrix_div_nonneg (hπ : κ.Invariant π) (x y : S) :
+    0 ≤ (κ.fundamentalMatrix π y y - κ.fundamentalMatrix π x y) / π.real {y} := by
+  rw [← toReal_meanHittingTime_dirac_eq hπ]
+  exact ENNReal.toReal_nonneg
 
 /-- **The mean hitting time formula** (Aldous–Fill, Lemma 2.12). For an irreducible chain on a
 finite state space with stationary law `π` and fundamental matrix `Z`, and all states `x`, `y`,
@@ -109,7 +116,7 @@ theorem meanHittingTime_stationary_eq (hπ : κ.Invariant π) (x : S) :
   rw [meanHittingTime_eq_lintegral (measurableSet_singleton x)]
   simp_rw [meanHittingTime_dirac_eq hπ _ x]
   rw [← ofReal_integral_eq_lintegral_ofReal Integrable.of_finite (ae_of_all _ fun y =>
-    toReal_meanHittingTime_dirac_eq hπ y x ▸ ENNReal.toReal_nonneg),
+    fundamentalMatrix_sub_fundamentalMatrix_div_nonneg hπ y x),
     integral_fintype Integrable.of_finite]
   simp only [smul_eq_mul, mul_div_assoc', ← Finset.sum_div, mul_sub, Finset.sum_sub_distrib,
     ← Finset.sum_mul, hmass, one_mul, hvec, sub_zero]
@@ -127,7 +134,7 @@ theorem sum_mul_meanHittingTime_eq_trace (hπ : κ.Invariant π) (x : S) :
       congrFun (fundamentalMatrix_mulVec_const hA 1) x
   simp_rw [mul_comm (π _), ← lintegral_fintype, meanHittingTime_dirac_eq hπ x]
   rw [← ofReal_integral_eq_lintegral_ofReal Integrable.of_finite (ae_of_all _ fun y =>
-    toReal_meanHittingTime_dirac_eq hπ x y ▸ ENNReal.toReal_nonneg),
+    fundamentalMatrix_sub_fundamentalMatrix_div_nonneg hπ x y),
     integral_fintype Integrable.of_finite]
   congr 1
   simp only [smul_eq_mul]
@@ -149,7 +156,7 @@ theorem meanHittingTime_cycle [Finite S] (hπ : κ.IsReversible π) (a b c : S) 
   have hinv := hπ.invariant
   set Z := κ.fundamentalMatrix π
   have hnn (x y : S) : 0 ≤ (Z y y - Z x y) / π.real {y} :=
-    toReal_meanHittingTime_dirac_eq hinv x y ▸ ENNReal.toReal_nonneg
+    fundamentalMatrix_sub_fundamentalMatrix_div_nonneg hinv x y
   have hpos (x : S) : π.real {x} ≠ 0 := (hinv.measureReal_singleton_pos x).ne'
   simp only [meanHittingTime_dirac_eq hinv]
   rw [← ENNReal.ofReal_add (hnn a b) (hnn b c),
