@@ -135,6 +135,16 @@ noncomputable def basisTw : Module.Basis W R (M.HeckeAlgebra c) :=
 theorem coe_basisTw : ⇑(basisTw c cs) = Tw c cs :=
   Module.Basis.coe_mk _ _
 
+/-- The coordinates of `T_w` in the basis `T_w` are those of the basis vector `w`. -/
+@[simp]
+theorem basisTw_repr_Tw (w : W) : (basisTw c cs).repr (Tw c cs w) = single w 1 := by
+  rw [← coe_basisTw, Module.Basis.repr_self]
+
+/-- The coordinates of `1` in the basis `T_w` are those of the basis vector `1`. -/
+@[simp]
+theorem basisTw_repr_one : (basisTw c cs).repr 1 = single 1 1 := by
+  rw [← Tw_one c cs, basisTw_repr_Tw]
+
 /-- The coordinates of `x` in the basis `T_w` are the image under the regular representation of
 `x` of the basis vector of `1`. -/
 theorem basisTw_repr_apply (x : M.HeckeAlgebra c) :

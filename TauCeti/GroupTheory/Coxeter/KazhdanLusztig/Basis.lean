@@ -64,9 +64,11 @@ basis of `H` (`CoxeterSystem.kazhdanLusztigBasis`). For example `C_1 = 1` and
 * D. Kazhdan and G. Lusztig, *Representations of Coxeter groups and Hecke algebras*,
   Invent. Math. 53 (1979), 165–184, Theorem 1.1.
 * G. Lusztig, *Hecke algebras with unequal parameters*, CRM Monograph Series 18, AMS (2003),
-  §5, for the triangular existence argument.
+  §5, for the triangular existence argument and for the normalization used here: Theorem 5.2
+  gives `c_w ∈ T_w + Σ v⁻¹ ℤ[v⁻¹] T_x` for the relation `(T_s - v)(T_s + v⁻¹) = 0`.
 * W. Soergel, *Kazhdan–Lusztig-Polynome und eine Kombinatorik für Kipp-Moduln*,
-  Represent. Theory 1 (1997), 37–68, §2, for the normalization `T_w + Σ v⁻¹ ℤ[v⁻¹] T_x`.
+  Represent. Theory 1 (1997), 37–68, §2, whose normalization `H_x + Σ v ℤ[v] H_y` matches the one
+  used here after exchanging `v` and `v⁻¹`.
 -/
 
 public section
@@ -156,8 +158,8 @@ theorem eq {w : W} {C C' : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])}
   refine Finsupp.mem_support_iff.mp hy (LaurentPolynomial.ext fun n ↦ ?_)
   rcases le_or_gt 0 n with hn | hn
   · simpa using hneg n hn
-  · rw [← hfix, invert_apply, hneg (-n) (by omega), AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply]
+  · rw [← hfix]
+    simpa [invert_apply] using hneg (-n) (by omega)
 
 end IsKazhdanLusztigElement
 
@@ -211,16 +213,13 @@ private structure IsStage (w : W) (k : ℕ) (C : M.HeckeAlgebra (T 1 - T (-1) : 
 /-- The construction starts from `T_w`. -/
 private theorem isStage_Tw (w : W) : cs.IsStage w 0 (Tw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs w) := by
   classical
-  have hrepr (x : W) : (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr (Tw (T 1 - T (-1)) cs w) x =
-      Finsupp.single w 1 x := by
-    rw [← coe_basisTw, Module.Basis.repr_self]
-  refine ⟨by simp [hrepr], fun x hx ↦ ?_, fun x hx n _ ↦ ?_, fun y hy ↦ ?_⟩
-  · rw [hrepr, Finsupp.single_eq_of_ne fun h ↦ hx (by subst h; exact cs.bruhatLE_refl _)]
-  · rw [hrepr, Finsupp.single_eq_of_ne hx]
-    simp
-  · rw [map_sub, Finsupp.sub_apply, basisTw_repr_bar_eq_invert fun z hyz hzy ↦ ?_, hrepr]
+  refine ⟨by simp, fun x hx ↦ ?_, fun x hx n _ ↦ ?_, fun y hy ↦ ?_⟩
+  · rw [basisTw_repr_Tw, Finsupp.single_eq_of_ne fun h ↦ hx (by subst h; exact cs.bruhatLE_refl _)]
+  · simp [Finsupp.single_eq_of_ne hx]
+  · rw [map_sub, Finsupp.sub_apply, basisTw_repr_bar_eq_invert fun z hyz hzy ↦ ?_,
+      basisTw_repr_Tw]
     · by_cases hyw : w = y <;> simp [hyw]
-    · rw [hrepr, Finsupp.single_eq_of_ne]
+    · rw [basisTw_repr_Tw, Finsupp.single_eq_of_ne]
       rintro rfl
       have := hyz.length_lt_of_ne (Ne.symm hzy)
       omega
@@ -233,7 +232,7 @@ private theorem IsStage.exists_succ {w : W} {k : ℕ}
     ∃ C', cs.IsStage w (k + 1) C' := by
   classical
   obtain ⟨hCw, hCsupp, hCcoeff, hCdef⟩ := hC
-  set b := basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs with hb
+  let b := basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs
   set D := bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one C - C with hD
   have hanti (y : W) (hy : cs.length y + (k + 1) = cs.length w) :
       invert (b.repr D y) = -b.repr D y :=
@@ -250,11 +249,11 @@ private theorem IsStage.exists_succ {w : W} {k : ℕ}
     split_ifs <;> simp
   have hrepr (x : W) : b.repr (C + b.repr.symm g) x = b.repr C x + g x := by
     simp
-  refine ⟨C + b.repr.symm g, ⟨?_, fun x hx ↦ ?_, fun x hx n hn ↦ ?_, fun y hy ↦ ?_⟩⟩ <;>
-    rw [← hb]
-  · simp [hCw, hg]
+  refine ⟨C + b.repr.symm g, ⟨?_, fun x hx ↦ ?_, fun x hx n hn ↦ ?_, fun y hy ↦ ?_⟩⟩
+  · rw [hrepr, hCw, hg]
+    simp
   · have hDx : b.repr D x = 0 := by
-      rw [hD, map_sub, Finsupp.sub_apply, hCsupp x hx, sub_zero, hb,
+      rw [hD, map_sub, Finsupp.sub_apply, hCsupp x hx, sub_zero,
         basisTw_repr_bar_eq_zero_of_not_bruhatLE hCsupp hx]
     rw [hrepr, hCsupp x hx, hg, hDx]
     simp
@@ -269,8 +268,7 @@ private theorem IsStage.exists_succ {w : W} {k : ℕ}
     · simp
   · -- The correction only has coordinates of length `ℓ(w) - k - 1`, so it cancels the top layer
     -- of the defect and changes nothing above it.
-    rw [hb, basisTw_repr_bar_add_sub_add C fun z hz ↦ by rw [hg, ite_eq_right_iff]; omega, ← hb,
-      ← hD, hg]
+    rw [basisTw_repr_bar_add_sub_add C fun z hz ↦ by rw [hg, ite_eq_right_iff]; omega, ← hD, hg]
     split_ifs with hy'
     · rw [map_neg, involutive_invert]
       nth_rw 1 [← toLaurent_trunc_sub_invert_of_invert_eq_neg (hanti y hy') (hanti0 y hy')]
@@ -393,12 +391,13 @@ theorem basisTw_repr_kazhdanLusztigBasis_self (w : W) :
   (cs.isKazhdanLusztigElement_kazhdanLusztigBasis w).repr_self
 
 /-- The coordinates of `C_w` vanish outside the Bruhat interval below `w`. -/
-theorem basisTw_repr_kazhdanLusztigBasis_of_not_bruhatLE {w x : W} (h : ¬cs.BruhatLE x w) :
+theorem basisTw_repr_kazhdanLusztigBasis_eq_zero_of_not_bruhatLE {w x : W} (h : ¬cs.BruhatLE x w) :
     (basisTw (T 1 - T (-1)) cs).repr (cs.kazhdanLusztigBasis w) x = 0 :=
   (cs.isKazhdanLusztigElement_kazhdanLusztigBasis w).repr_eq_zero_of_not_bruhatLE x h
 
 /-- The coordinates of `C_w` at `T_x` with `x ≠ w` lie in `v⁻¹ ℤ[v⁻¹]`. -/
-theorem coeff_basisTw_repr_kazhdanLusztigBasis {w x : W} (h : x ≠ w) {n : ℤ} (hn : 0 ≤ n) :
+theorem coeff_basisTw_repr_kazhdanLusztigBasis_eq_zero_of_ne {w x : W} (h : x ≠ w) {n : ℤ}
+    (hn : 0 ≤ n) :
     ((basisTw (T 1 - T (-1)) cs).repr (cs.kazhdanLusztigBasis w) x).coeff n = 0 :=
   (cs.isKazhdanLusztigElement_kazhdanLusztigBasis w).coeff_repr_eq_zero x h n hn
 
@@ -409,12 +408,10 @@ variable (cs) in
 @[simp]
 theorem kazhdanLusztigBasis_one : cs.kazhdanLusztigBasis 1 = 1 := by
   classical
-  have hrepr (x : W) : (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr 1 x = Finsupp.single 1 1 x := by
-    rw [← Tw_one (T 1 - T (-1) : ℤ[T;T⁻¹]) cs, ← coe_basisTw, Module.Basis.repr_self]
-  refine (IsKazhdanLusztigElement.eq_kazhdanLusztigBasis ⟨map_one _, by simp [hrepr],
+  refine (IsKazhdanLusztigElement.eq_kazhdanLusztigBasis ⟨map_one _, by simp,
     fun x hx ↦ ?_, fun x hx n _ ↦ ?_⟩).symm
-  · rw [hrepr, Finsupp.single_eq_of_ne fun h ↦ hx (by subst h; exact cs.bruhatLE_refl _)]
-  · simp [hrepr, Finsupp.single_eq_of_ne hx]
+  · rw [basisTw_repr_one, Finsupp.single_eq_of_ne fun h ↦ hx (by subst h; exact cs.bruhatLE_refl _)]
+  · simp [Finsupp.single_eq_of_ne hx]
 
 /-- The Kazhdan–Lusztig basis element of a simple reflection `s` is `C_s = T_s + v⁻¹`. -/
 theorem kazhdanLusztigBasis_simple (i : B) :
@@ -427,14 +424,11 @@ theorem kazhdanLusztigBasis_simple (i : B) :
       (T M (T 1 - T (-1) : ℤ[T;T⁻¹]) i +
         algebraMap ℤ[T;T⁻¹] (M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) (T (-1))) x =
         Finsupp.single (cs.simple i) 1 x + Finsupp.single 1 (T (-1)) x := by
-    rw [Algebra.algebraMap_eq_smul_one, ← Tw_one (T 1 - T (-1) : ℤ[T;T⁻¹]) cs,
-      ← Tw_simple (T 1 - T (-1) : ℤ[T;T⁻¹]) cs, ← coe_basisTw, map_add, map_smul,
-      Module.Basis.repr_self, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
-      Finsupp.add_apply]
+    simp [Algebra.algebraMap_eq_smul_one, ← Tw_simple (T 1 - T (-1) : ℤ[T;T⁻¹]) cs, -Tw_simple]
   refine (IsKazhdanLusztigElement.eq_kazhdanLusztigBasis ⟨?_, ?_, fun x hx ↦ ?_,
     fun x hx n hn ↦ ?_⟩).symm
   · rw [map_add, bar_T, bar_algebraMap]
-    simp
+    simp only [map_sub, RingHom.coe_coe, invert_T, neg_neg]
     abel
   · rw [hrepr, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne.symm, add_zero]
   · have hx1 : x ≠ 1 := fun h ↦ hx (h ▸ cs.one_bruhatLE _)
@@ -443,8 +437,8 @@ theorem kazhdanLusztigBasis_simple (i : B) :
   · rw [hrepr, Finsupp.single_eq_of_ne hx, zero_add]
     by_cases hx1 : x = 1
     · subst hx1
-      simp only [Finsupp.single_eq_same, T_apply]
-      split_ifs <;> first | rfl | omega
+      rw [Finsupp.single_eq_same, T_apply, ite_eq_right_iff]
+      exact fun h ↦ by omega
     · simp [Finsupp.single_eq_of_ne hx1]
 
 end CoxeterSystem
