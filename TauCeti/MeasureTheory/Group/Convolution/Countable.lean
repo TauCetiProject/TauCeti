@@ -79,8 +79,8 @@ theorem mconv_apply_singleton_conj {μ ν : Measure G} (hμ : ∀ g h, μ {h * g
 
 /-- If the masses of `μ` at points are constant on conjugacy classes, so are those of every
 convolution power of `μ`. -/
-@[to_additive /-- If the masses of `μ` at points are invariant under conjugation `g ↦ h + g + -h`,
-so are those of every convolution power of `μ`. -/]
+@[to_additive convolutionPower_apply_singleton_addConj /-- If the masses of `μ` at points are
+invariant under conjugation `g ↦ h + g + -h`, so are those of every convolution power of `μ`. -/]
 theorem mconvolutionPower_apply_singleton_conj {μ : Measure G}
     (hμ : ∀ g h, μ {h * g * h⁻¹} = μ {g}) (n : ℕ) (g h : G) :
     μ.mconvolutionPower n {h * g * h⁻¹} = μ.mconvolutionPower n {g} := by
