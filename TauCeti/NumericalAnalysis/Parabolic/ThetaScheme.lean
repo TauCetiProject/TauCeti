@@ -34,6 +34,10 @@ chosen sequence.
   backward Euler and Crank–Nicolson steps.
 * `TauCeti.IsThetaSchemeSolution.add`, `.sub`, `.smul`, `TauCeti.isThetaSchemeSolution_zero`:
   the scheme is linear in the pair of the forcing and the solution.
+* `TauCeti.IsThetaSchemeSolution.norm_succ_le_of_one`,
+  `TauCeti.IsThetaSchemeSolution.norm_le_add_sum_of_one`: stability of the backward Euler
+  method for a form that is nonnegative on the trial space,
+  `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`.
 * `TauCeti.IsThetaSchemeSolution.eq_of_zero_eq`: two solutions with the same forcing and the
   same initial value agree, if the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate on `S`.
 * `TauCeti.IsThetaSchemeSolution.norm_succ_le`: **stability of the θ-scheme step** for
@@ -158,6 +162,39 @@ theorem IsThetaSchemeSolution.smul (h : IsThetaSchemeSolution ι a S θ k F U) (
     fun n χ hχ => by
       simp only [Pi.smul_apply, map_smul, real_inner_smul_left, smul_apply, smul_eq_mul]
       linear_combination c * h.inner_add_eq n hχ⟩
+
+/-! ### Stability -/
+
+/-- **Stability of one backward Euler step.** If the form `a` is nonnegative on the trial space
+and `0 ≤ k`, a step of the backward Euler method increases the pivot norm by at most `k ‖F n‖`:
+`‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖`. -/
+theorem IsThetaSchemeSolution.norm_succ_le_of_one (h : IsThetaSchemeSolution ι a S 1 k F U)
+    (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
+  -- Test the step with `χ = U (n + 1)` and drop the nonnegative term `k a(U (n + 1), U (n + 1))`.
+  have h1 := h.inner_add_eq n (h.mem (n + 1))
+  rw [real_inner_self_eq_norm_sq] at h1
+  have h2 := mul_nonneg hk (hnn _ (h.mem (n + 1)))
+  have h3 := real_inner_le_norm (ι (U n)) (ι (U (n + 1)))
+  have h4 := mul_le_mul_of_nonneg_left (real_inner_le_norm (F n) (ι (U (n + 1)))) hk
+  have hsq : ‖ι (U (n + 1))‖ * ‖ι (U (n + 1))‖ ≤
+      (‖ι (U n)‖ + k * ‖F n‖) * ‖ι (U (n + 1))‖ := by
+    nlinarith
+  rcases (norm_nonneg (ι (U (n + 1)))).eq_or_lt with h0 | h0
+  · rw [← h0]
+    positivity
+  · exact le_of_mul_le_mul_right hsq h0
+
+/-- **Stability of the backward Euler method.** If the form `a` is nonnegative on the trial space
+and `0 ≤ k`, then `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`. -/
+theorem IsThetaSchemeSolution.norm_le_add_sum_of_one (h : IsThetaSchemeSolution ι a S 1 k F U)
+    (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k * ∑ j ∈ Finset.range n, ‖F j‖ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, mul_add]
+    linarith [h.norm_succ_le_of_one hnn hk n]
 
 /-! ### Unique solvability -/
 
