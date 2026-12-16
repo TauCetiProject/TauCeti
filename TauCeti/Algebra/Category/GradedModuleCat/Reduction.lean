@@ -100,14 +100,9 @@ theorem surjective_positiveReduction_iff {b : ℤ}
     Function.Surjective (positiveReduction f) ↔ Function.Surjective f.hom := by
   constructor
   · intro hf
-    refine f.isHomogeneous.surjective_of_range_sup_positive_smul_top_eq_top (𝒜 := 𝒜) b hb
-      (top_unique fun y _ ↦ ?_)
-    obtain ⟨x, hx⟩ := hf (Submodule.Quotient.mk y)
-    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-    have hxy : y - f.hom x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) := by
-      exact (Submodule.Quotient.eq _).mp (by simpa using hx.symm)
-    exact Submodule.mem_sup.mpr ⟨f.hom x, LinearMap.mem_range_self _ x,
-      y - f.hom x, hxy, by abel⟩
+    have hrange := (Submodule.range_mapQ _ _ _ _).symm.trans (LinearMap.range_eq_top.mpr hf)
+    rw [Submodule.map_mkQ_eq_top, sup_comm, LinearMap.range_restrictScalars] at hrange
+    exact f.isHomogeneous.surjective_of_range_sup_positive_smul_top_eq_top (𝒜 := 𝒜) b hb hrange
   · exact positiveReduction_surjective f
 
 /-- A split surjection from a bounded-below graded module is an isomorphism if its reduction
@@ -120,7 +115,7 @@ theorem isIso_of_injective_positiveReduction {bM : ℤ}
     bM hM σ hσ fun z hz ↦ (Submodule.Quotient.mk_eq_zero _).mp <| hf <| by
       simp [LinearMap.mem_ker.mp hz]
   exact (isIso_iff_bijective f).mpr
-    ⟨hinj, fun y ↦ ⟨σ y, by simpa using LinearMap.congr_fun hσ y⟩⟩
+    ⟨hinj, LinearMap.surjective_of_comp_eq_id σ f.hom hσ⟩
 
 /-- For a graded map between bounded-below modules with projective target, bijectivity
 modulo positive-degree scalars detects an isomorphism. -/

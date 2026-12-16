@@ -24,11 +24,14 @@ No finite-generation or Noetherian hypothesis is needed when lower bounds are su
 The final criterion supplies these lower bounds for finite modules over a nonnegatively
 graded ring.
 
-The kernel-retraction argument is the one used for the graded-category criteria
-`TauCeti.GradedModuleCat.surjective_positiveReduction_iff`,
+Surjectivity uses only that the image generates; no splitting is needed. Injectivity uses a
+retraction onto the kernel built from a section of the map, which need not be homogeneous.
+These are the generation and kernel-retraction arguments of the graded-category criteria
+`TauCeti.GradedModuleCat.surjective_positiveReduction_iff` (generation),
 `TauCeti.GradedModuleCat.isIso_of_injective_positiveReduction` and
-`TauCeti.GradedModuleCat.isIso_of_bijective_positiveReduction`, stated here for linear maps
-between internally graded modules; those criteria are now derived from the present ones.
+`TauCeti.GradedModuleCat.isIso_of_bijective_positiveReduction` (kernel retraction), stated here
+for linear maps between internally graded modules; those criteria are now derived from the
+present ones.
 
 ## References
 
@@ -83,10 +86,8 @@ theorem injective_of_rightInverse_of_ker_le_positive_smul_top
       (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M)) :
     Function.Injective f := by
   -- The section gives an A-linear retraction onto the kernel, even without a graded section.
-  let e : M →ₗ[A] ker f := (LinearMap.id - s.comp f).codRestrict (ker f) fun x => by
-    simp only [mem_ker, LinearMap.sub_apply, id_apply, comp_apply, map_sub]
-    have hx := LinearMap.congr_fun hs (f x)
-    simpa using sub_eq_zero.mpr hx.symm
+  let e : M →ₗ[A] ker f := (LinearMap.id - s.comp f).codRestrict (ker f) fun x =>
+    (ker_eq_range_of_comp_eq_id hs).ge (mem_range_self _ x)
   have he (x : ker f) : e x = x := by
     apply Subtype.ext
     simp [e, mem_ker.mp x.property]
