@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
@@ -39,6 +40,7 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 
 ## Main declarations
 
+* `MvPolynomial.isBaseChange_mapAlgHom` identifies extension of coefficients with base change.
 * `MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow`: the binomial expansion of
   `(u + a v) ^ i` on the tensor side.
 * `MvPolynomial.ext_lid_rTensor_lcoeff`: elements of `R[X_σ] ⊗[R] N` with the same coefficients
@@ -57,6 +59,13 @@ public section
 open scoped TensorProduct
 
 namespace MvPolynomial
+
+/-- Extending the coefficients of multivariate polynomials realizes base change
+along any homomorphism of commutative semirings. -/
+theorem isBaseChange_mapAlgHom (σ R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
+    IsBaseChange A (mapAlgHom (σ := σ) (Algebra.ofId R A)).toLinearMap := by
+  refine IsBaseChange.of_equiv (algebraTensorAlgEquiv R A).toLinearEquiv fun x ↦ ?_
+  exact (algebraTensorAlgEquiv_tmul R A 1 x).trans (one_smul A _)
 
 section Binomial
 

@@ -20,19 +20,9 @@ of the formal power series is zero.
 public section
 
 open Topology Filter TauCeti.Huber
+open scoped NNReal
 
 variable {k : ℕ}
-
-/-- Write weighted evaluation as the sum over all multi-indices on the finite
-set of variables, with the monomial acting on the mapped coefficient. -/
-theorem TauCeti.Huber.weightedEval_eq_tsum_prod_pow_smul {A B : Type*}
-    [CommSemiring A] [CommSemiring B] [TopologicalSpace B]
-    (φ : A →+* B) (z : Fin k → B) (f : MvPowerSeries (Fin k) A) :
-    weightedEval φ z f = ∑' a : Fin k → ℕ,
-      (∏ i, z i ^ a i) • φ (MvPowerSeries.coeff (Finsupp.equivFunOnFinite.symm a) f) := by
-  rw [weightedEval_def, ← (Finsupp.equivFunOnFinite (α := Fin k) (M := ℕ)).symm.tsum_eq]
-  refine tsum_congr fun a ↦ ?_
-  rw [weightedEvalTerm_def, Finsupp.coe_equivFunOnFinite_symm, smul_eq_mul, mul_comm]
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
@@ -53,15 +43,17 @@ theorem MvPowerSeries.eq_zero_of_weightedEval_eventuallyEq_zero
   have hterm (a : Fin k → ℕ) :
       ‖weightedEvalTerm (RingHom.id 𝕜) (fun _ ↦ x) f (e.symm a)‖ =
         ‖c a‖ * ‖x‖ ^ (∑ i, a i) := by
-    simp [weightedEvalTerm_def, c, e, norm_mul, Finset.prod_pow_eq_pow_sum]
-  have hc : Summable fun a ↦ ‖c a‖ * ‖x‖ ^ (∑ i, a i) := by
+    simp only [weightedEvalTerm_def, RingHom.id_apply, c, e, Finsupp.coe_equivFunOnFinite_symm,
+      Finset.prod_pow_eq_pow_sum, norm_mul, norm_pow]
+  have hx' : 0 < ‖x‖₊ := by simpa only [← NNReal.coe_pos, coe_nnNorm] using hx
+  have hc : Summable fun a ↦ ‖c a‖ * (‖x‖₊ : ℝ) ^ (∑ i, a i) := by
+    simp only [coe_nnNorm]
     exact (summable_congr hterm).mp (e.symm.summable_iff.mpr (hball hxB))
   have h0 : (fun z : Fin k → 𝕜 ↦ ∑' a : Fin k → ℕ, (∏ i, z i ^ a i) • c a) =ᶠ[𝓝 0] 0 := by
     filter_upwards [hz] with z h
-    rw [weightedEval_eq_tsum_prod_pow_smul] at h
-    exact h
+    simpa only [weightedEval_eq_tsum_prod_pow_smul, RingHom.id_apply, c, e] using h
   apply MvPowerSeries.ext
   intro d
   rw [map_zero]
-  simpa [c] using TauCeti.eq_zero_of_tsum_prod_pow_smul_eventuallyEq_zero
-    (r := ‖x‖₊) hx hc h0 (e d)
+  simpa only [c, Equiv.symm_apply_apply] using
+    TauCeti.eq_zero_of_tsum_prod_pow_smul_eventuallyEq_zero (r := ‖x‖₊) hx' hc h0 (e d)

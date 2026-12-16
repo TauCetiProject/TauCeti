@@ -131,9 +131,9 @@ namespace AlgebraicGeometry.Proj
 
 open _root_.ProjectiveSpectrum HomogeneousIdeal
 
-variable {R S A B : Type u} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
-  [Algebra R A] [Algebra S B] {𝒜 : ℕ → Submodule R A} {ℬ : ℕ → Submodule S B}
-  [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+variable {A B σ τ : Type u} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+  [CommRing B] [SetLike τ B] [AddSubgroupClass τ B]
+  {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
 
 /-- The point map on projective spectra pulls homogeneous primes back along the graded map. -/
 @[simp]
@@ -155,8 +155,9 @@ theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjectiv
     intro p hp
     rw [SetLike.mem_coe, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap,
       Ideal.mem_comap]
-    exact (congrArg (fun z ↦ z ∈ y.asHomogeneousIdeal.toIdeal)
-      (RingHom.mem_ker.mp hp)).mpr (Ideal.zero_mem _)
+    change f.toRingHom p ∈ (y : ProjectiveSpectrum ℬ).asHomogeneousIdeal.toIdeal
+    rw [RingHom.mem_ker.mp hp]
+    exact Ideal.zero_mem _
   · intro hx
     -- The carrier of Proj is the projective spectrum. Give the point its
     -- spectrum type to use the prime and relevance projections.
@@ -169,10 +170,10 @@ theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjectiv
     have hprime := Ideal.map_isPrime_of_surjective hs hle
     have hn : ¬ irrelevant ℬ ≤ x'.asHomogeneousIdeal.map f := by
       intro h
-      obtain ⟨i, hi, s, hs, hsx⟩ := x'.exists_le_mem_notMem 1
+      obtain ⟨i, hi, s, hsi, hsx⟩ := x'.exists_le_mem_notMem 1
       refine hsx ?_
       rw [← HomogeneousIdeal.mem_iff, ← he]
-      exact h (mem_irrelevant_of_mem ℬ (by omega : 0 < i) (Graded.map_mem f hs))
+      exact h (mem_irrelevant_of_mem ℬ (by omega : 0 < i) (Graded.map_mem f hsi))
     refine ⟨⟨x'.asHomogeneousIdeal.map f, hprime, hn⟩, ?_⟩
     exact ProjectiveSpectrum.ext (HomogeneousIdeal.ext he)
 
