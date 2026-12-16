@@ -164,10 +164,10 @@ theorem weilRestrictionAlgEquiv_comp_map {A' : Type*} [CommRing A'] [Algebra R A
         (Algebra.TensorProduct.map (AlgHom.id _ _) φ)).comp
         (weilRestrictionAlgEquiv R A m).toAlgHom := by
   ext a k
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, map_jetCoord, AlgEquiv.toAlgHom_apply,
-    AlgEquiv.toAlgHom_apply, weilRestrictionAlgEquiv_jetCoord, weilRestrictionAlgEquiv_jetCoord,
-    map_universalCoefficient, homEquiv_map, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul,
-    AlgHom.id_apply, universalCoefficient_def]
+  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, map_jetCoord,
+    weilRestrictionAlgEquiv_jetCoord, map_universalCoefficient, homEquiv_map,
+    Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
+  exact universalCoefficient_def _ _
 
 /-- The jet algebra of an algebra of finite type is of finite type (Vojta, Corollary 5.3). -/
 instance instFiniteType [Algebra.FiniteType R A] : Algebra.FiniteType R (JetAlgebra R A m) :=
