@@ -66,6 +66,20 @@ theorem mem_of_one_tmul_mem_padicLocalization_of_pow_smul_mem {x : V} {k : ℕ}
   rw [TensorProduct.tmul_smul, ← Nat.cast_smul_eq_nsmul ℤ_[q], Nat.cast_pow] at hq
   exact (smul_mem_iff_of_isUnit _ (hu.pow k)).mp hq
 
+/-- Localization is injective on the `p`-primary component of the relative quotient. -/
+theorem padicLocalizationQuotientMap_comp_primaryComponent_injective :
+    Function.Injective ((L.padicLocalizationQuotientMap M p).comp
+      (AddCommGroup.primaryComponent _ p).subtype) := by
+  refine (injective_iff_map_eq_zero _).mpr ?_
+  rintro ⟨u, hu⟩
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective u
+  obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp hu
+  intro hx
+  suffices (x : V) ∈ L by simpa using this
+  apply L.mem_of_one_tmul_mem_padicLocalization_of_pow_smul_mem p (k := k)
+  · simpa using hx
+  · simpa [← QuotientAddGroup.mk_nsmul] using hk
+
 variable [M.IsLattice ℚ]
 
 -- The sum is full even when M has smaller rank. Its localization contains Mₚ.
@@ -82,45 +96,37 @@ local instance : Finite (M ⧸ (L.submoduleOf M).toAddSubgroup) :=
   Nat.finite_of_card_ne_zero ((L.natCard_quotient_submoduleOf M).trans_ne
     AddSubgroup.relIndex_ne_zero)
 
+/-- Every local quotient class lifts to a global `p`-primary class. -/
+theorem padicLocalizationQuotientMap_comp_primaryComponent_surjective :
+    Function.Surjective ((L.padicLocalizationQuotientMap M p).comp
+      (AddCommGroup.primaryComponent _ p).subtype) := by
+  -- Approximate a local representative to a precision that kills the quotient.
+  obtain ⟨k, hk⟩ := IsFullLattice.exists_forall_pow_smul_mem p (L.padicLocalization p)
+    ((IsLattice.fg ℚ_[p] ((L ⊔ M).padicLocalization p)).of_le
+      (padicLocalization_mono le_sup_right))
+  intro u
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective u
+  obtain ⟨x, hx, t, ht, hy⟩ := exists_eq_one_tmul_add_pow_smul y.property k
+  let z : M ⧸ (L.submoduleOf M).toAddSubgroup := QuotientAddGroup.mk (⟨x, hx⟩ : M)
+  have hz : L.padicLocalizationQuotientMap M p z = QuotientAddGroup.mk y := by
+    symm
+    simp [z, QuotientAddGroup.eq_iff_sub_mem, hy, hk t ht]
+  obtain ⟨z', hz', heq⟩ := TauCeti.exists_mem_primaryComponent_apply_eq (p := p)
+    (L.padicLocalizationQuotientMap M p) (isOfFinAddOrder_of_finite z) (by
+      rw [hz]
+      refine ⟨k, ?_⟩
+      simpa [← QuotientAddGroup.mk_nsmul, ← Nat.cast_smul_eq_nsmul ℤ_[p]]
+        using hk y y.property)
+  exact ⟨⟨z', hz'⟩, heq.trans hz⟩
+
 /-- Restricting the map to the `p`-primary component gives an isomorphism onto the
 entire local quotient. Neither lattice has to contain the other. -/
 noncomputable def primaryComponentEquivPadicLocalizationQuotient :
     AddCommGroup.primaryComponent (M ⧸ (L.submoduleOf M).toAddSubgroup) p ≃+
       (M.padicLocalization p ⧸
-        ((L.padicLocalization p).submoduleOf (M.padicLocalization p)).toAddSubgroup) := by
-  refine AddEquiv.ofBijective ((L.padicLocalizationQuotientMap M p).comp
-    (AddCommGroup.primaryComponent _ p).subtype) ⟨?_, ?_⟩
-  · refine (injective_iff_map_eq_zero _).mpr ?_
-    rintro ⟨u, hu⟩
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective u
-    obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp hu
-    rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff] at hk
-    simp only [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply, padicLocalizationQuotientMap_mk,
-      QuotientAddGroup.eq_zero_iff, mem_toAddSubgroup, mem_submoduleOf]
-    intro hx
-    exact Subtype.ext ((QuotientAddGroup.eq_zero_iff _).mpr
-      (L.mem_of_one_tmul_mem_padicLocalization_of_pow_smul_mem p (k := k) hx hk))
-  · -- Approximate a local representative to a precision that kills the quotient.
-    obtain ⟨k, hk⟩ := IsFullLattice.exists_forall_pow_smul_mem p (L.padicLocalization p)
-      ((IsLattice.fg ℚ_[p] ((L ⊔ M).padicLocalization p)).of_le
-        (padicLocalization_mono le_sup_right))
-    intro u
-    obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective u
-    obtain ⟨x, hx, t, ht, hy⟩ := exists_eq_one_tmul_add_pow_smul y.property k
-    let z : M ⧸ (L.submoduleOf M).toAddSubgroup := QuotientAddGroup.mk (⟨x, hx⟩ : M)
-    have hz : L.padicLocalizationQuotientMap M p z = QuotientAddGroup.mk y := by
-      rw [padicLocalizationQuotientMap_mk, eq_comm, QuotientAddGroup.eq_iff_sub_mem,
-        mem_toAddSubgroup, mem_submoduleOf, Submodule.coe_sub, Subtype.coe_mk,
-        hy, add_sub_cancel_left]
-      exact hk t ht
-    obtain ⟨z', hz', heq⟩ := TauCeti.exists_mem_primaryComponent_apply_eq (p := p)
-      (L.padicLocalizationQuotientMap M p) (isOfFinAddOrder_of_finite z) (by
-        rw [hz]
-        refine ⟨k, ?_⟩
-        rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff, mem_toAddSubgroup,
-          mem_submoduleOf, coe_smul_of_tower, ← Nat.cast_smul_eq_nsmul ℤ_[p], Nat.cast_pow]
-        exact hk y y.property)
-    exact ⟨⟨z', hz'⟩, heq.trans hz⟩
+        ((L.padicLocalization p).submoduleOf (M.padicLocalization p)).toAddSubgroup) :=
+  AddEquiv.ofBijective _ ⟨L.padicLocalizationQuotientMap_comp_primaryComponent_injective M p,
+    L.padicLocalizationQuotientMap_comp_primaryComponent_surjective M p⟩
 
 /-- The equivalence on the primary component is induced by localization. -/
 @[simp]
