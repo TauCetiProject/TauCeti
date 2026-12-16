@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+public import Mathlib.RingTheory.Bialgebra.Hom
+
+/-!
+# Corestriction along a bialgebra map is monoidal
+
+Let `f : C →ₐc[R] D` be a morphism of bialgebras. Corestriction along `f` sends a finitely
+generated right `C`-comodule `M` to the same module with coaction `(id ⊗ f) ∘ ρ`. Because `f` is
+multiplicative and unital, the diagonal coaction on `M ⊗ N` and the trivial coaction on `R`
+corestrict to the diagonal and the trivial coaction over `D`. So the identity maps of `R` and of
+`M ⊗[R] N` are comodule isomorphisms, and they make corestriction a (strong) monoidal functor.
+
+For the inclusion of a closed subgroup `H ⊆ G` of affine group schemes, with `f : O(G) → O(H)`
+the restriction of functions, this is the statement that restriction of representations from
+`G` to `H` is monoidal.
+
+## Main declarations
+
+* `TauCeti.FGComoduleCat.corestrictUnitIso`: the unit comparison, the identity of `R`.
+* `TauCeti.FGComoduleCat.corestrictTensorIso`: the tensor comparison, the identity of
+  `M ⊗[R] N`.
+* `TauCeti.FGComoduleCat.instMonoidalCorestrict`: corestriction along a bialgebra map is a
+  monoidal functor.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory
+open scoped TensorProduct
+
+namespace TauCeti
+
+universe u v w
+
+namespace FGComoduleCat
+
+variable {R : Type u} [CommSemiring R] {C : Type v} {D : Type w}
+  [Semiring C] [Bialgebra R C] [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
+
+/-- Auxiliary: combining two coacted tensor factors commutes with applying the bialgebra map
+`f` to the coefficients. -/
+private theorem tensorCombine_comp_map_map (M N : Type*) [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] :
+    Comodule.tensorCombine (R := R) (C := D) (M := M) (N := N) ∘ₗ
+        TensorProduct.map (TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap)
+          (TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap) =
+      TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap ∘ₗ
+        Comodule.tensorCombine (R := R) (C := C) (M := M) (N := N) := by
+  ext m c n d
+  simp [BialgHom.toCoalgHom_apply]
+
+/-- The unit comparison of corestriction along a bialgebra map: the identity of `R`. -/
+noncomputable def corestrictUnitIso :
+    𝟙_ (FGComoduleCat.{u, w, u} R D) ≅
+      (corestrict f.toCoalgHom).obj (𝟙_ (FGComoduleCat.{u, v, u} R C)) :=
+  isoOfLinearEquiv (LinearEquiv.refl R R) (by
+    change TensorProduct.map (LinearMap.id (R := R) (M := R)) LinearMap.id ∘ₗ _ = _
+    rw [TensorProduct.map_id]
+    refine LinearMap.ext fun a ↦ ?_
+    change a ⊗ₜ[R] (1 : D) = TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap
+      (a ⊗ₜ[R] (1 : C))
+    simp [BialgHom.toCoalgHom_apply])
+
+/-- The tensor comparison of corestriction along a bialgebra map: the identity of `M ⊗[R] N`. -/
+noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
+    (corestrict f.toCoalgHom).obj M ⊗ (corestrict f.toCoalgHom).obj N ≅
+      (corestrict f.toCoalgHom).obj (M ⊗ N) :=
+  isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) (by
+    change TensorProduct.map (LinearMap.id (R := R) (M := M ⊗[R] N)) LinearMap.id ∘ₗ _ = _
+    rw [TensorProduct.map_id]
+    change Comodule.tensorCombine ∘ₗ
+        TensorProduct.map (Comodule.corestrictCoact (M := M) f.toCoalgHom)
+          (Comodule.corestrictCoact (M := N) f.toCoalgHom) =
+      TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap ∘ₗ
+        (Comodule.tensorCombine ∘ₗ TensorProduct.map (Comodule.coact (M := M) (C := C))
+          (Comodule.coact (M := N) (C := C)))
+    unfold Comodule.corestrictCoact
+    rw [TensorProduct.map_comp, ← LinearMap.comp_assoc, tensorCombine_comp_map_map,
+      LinearMap.comp_assoc])
+
+/-- Corestriction along a bialgebra map is a monoidal functor. The unit and tensor comparisons
+are identities on underlying modules. -/
+noncomputable instance instMonoidalCorestrict :
+    (corestrict.{u, v, w, u} (R := R) f.toCoalgHom).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := corestrictUnitIso f
+      μIso := corestrictTensorIso f
+      μIso_hom_natural_left _ _ := rfl
+      μIso_hom_natural_right _ _ := rfl
+      associativity X Y Z := hom_ext_toLinearMap <| by
+        change (TensorProduct.assoc R X Y Z).toLinearMap ∘ₗ
+            TensorProduct.map LinearMap.id LinearMap.id =
+          TensorProduct.map LinearMap.id LinearMap.id ∘ₗ (TensorProduct.assoc R X Y Z).toLinearMap
+        simp only [TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id]
+      left_unitality X := hom_ext_toLinearMap <| by
+        change (TensorProduct.lid R X).toLinearMap =
+          (TensorProduct.lid R X).toLinearMap ∘ₗ TensorProduct.map LinearMap.id LinearMap.id
+        rw [TensorProduct.map_id, LinearMap.comp_id]
+      right_unitality X := hom_ext_toLinearMap <| by
+        change (TensorProduct.rid R X).toLinearMap =
+          (TensorProduct.rid R X).toLinearMap ∘ₗ TensorProduct.map LinearMap.id LinearMap.id
+        rw [TensorProduct.map_id, LinearMap.comp_id] }
+
+end FGComoduleCat
+
+end TauCeti
