@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
+import TauCeti.Algebra.Algebra.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -220,12 +221,8 @@ theorem inv_smul_demazureLusztig_mul_self (q : Rˣ) (h : i ≠ j) :
     ((↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) h) *
         ((↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) h) =
       ((q : R) - ↑q⁻¹) • ((↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) h) +
-        (1 : Module.End R (MvPolynomial σ R)) := by
-  have hq : (↑q⁻¹ : R) * q = 1 := q.inv_mul
-  rw [smul_mul_smul_comm, ← pow_two (demazureLusztig _ h), demazureLusztig_sq]
-  match_scalars
-  · linear_combination ((↑q⁻¹ : R) * q) * hq
-  · linear_combination ((↑q⁻¹ : R) * q + 1) * hq
+        (1 : Module.End R (MvPolynomial σ R)) :=
+  inv_smul_mul_self_of_mul_self q (by rw [← pow_two, demazureLusztig_sq])
 
 /-- The Bernstein relation: commuting a multiplication operator past the Demazure–Lusztig
 operator applies the transposition to the multiplier, up to the correction
