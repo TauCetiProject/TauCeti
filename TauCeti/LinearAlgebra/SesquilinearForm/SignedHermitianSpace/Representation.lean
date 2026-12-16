@@ -22,8 +22,7 @@ of `a` in `U(V)`.
 Over a field, when `a` is regular, that is its minimal polynomial is its characteristic polynomial
 (for instance when its characteristic polynomial is separable), every endomorphism commuting with
 `a` is a polynomial in `a`. So the centralizer of `a` in `U(V)` consists of the unitary elements of
-the commutative algebra `K[a]`, and it is commutative. For a self-adjoint `a` with separable
-characteristic polynomial, these are the points of the centralizer torus of `a` in `U(V)`.
+the commutative algebra `K[a]`, and it is commutative.
 
 ## Main definitions
 
