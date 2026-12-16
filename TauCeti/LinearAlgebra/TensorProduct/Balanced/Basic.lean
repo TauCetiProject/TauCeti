@@ -22,6 +22,9 @@ consumers work without unfolding the quotient. This is the underlying module
 construction for tensoring bimodules and differential graded modules. It is not a
 derived tensor product.
 
+When both ground actions come from `A`, `BalancedTensorProduct.liftAddHom` also
+descends balanced biadditive maps to targets without a ground action.
+
 The quotient uses Mathlib's `TensorProduct` and `Submodule.liftQ`. The mathematical
 construction is the ordinary tensor product used in Keller, *Deriving DG categories*,
 Section 6.1.
@@ -197,6 +200,47 @@ theorem hom_ext {P : Type*} [AddCommMonoid P] [Module k P]
   apply (mkQ_surjective k A).injective_linearMapComp_right
   exact TensorProduct.ext' h
 
+/-- Additive maps out of the balanced tensor product agree if they agree on pure tensors. -/
+@[ext high]
+theorem addHom_ext {P : Type*} [AddMonoid P] {f g : BalancedTensorProduct k A M N →+ P}
+    (h : ∀ m n, f (tmul k A m n) = g (tmul k A m n)) : f = g :=
+  AddMonoidHom.ext fun x ↦ induction_on k A x h fun u v hu hv ↦ by rw [map_add, map_add, hu, hv]
+
+section Additive
+
+variable {P : Type*} [AddCommMonoid P] [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k A N]
+
+/-- When both ground actions come from the balancing ring, an additive map in
+each argument descends as soon as it is balanced over that ring. -/
+def liftAddHom (f : M →+ N →+ P) (hf : ∀ (a : A) m n, f (op a • m) n = f m (a • n)) :
+    BalancedTensorProduct k A M N →+ P := by
+  have hk (r : k) (m : M) (n : N) : f (r • m) n = f m (r • n) := by
+    simpa only [op_smul, op_one, smul_one_smul] using hf (r • (1 : A)) m n
+  let g := TensorProduct.liftAddHom f hk
+  refine QuotientAddGroup.lift (balancedTensorRelations k A M N).toAddSubgroup g ?_
+  intro x hx
+  rw [Submodule.mem_toAddSubgroup, balancedTensorRelations_def] at hx
+  -- Scaling a generating relation replaces the balancing scalar a by r • a.
+  suffices ∀ r : k, g (r • x) = 0 by simpa using this 1
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨a, m, n, rfl⟩ := hy
+    intro r
+    rw [smul_sub, TensorProduct.smul_tmul' r, ← TensorProduct.tmul_smul r m,
+      ← smul_assoc r (op a), ← smul_assoc r a, ← op_smul, sub_eq_add_neg, map_add]
+    have he : g ((op (r • a) • m) ⊗ₜ[k] n) = g (m ⊗ₜ[k] ((r • a) • n)) := hf (r • a) m n
+    rw [he, ← map_add, add_neg_cancel, map_zero]
+  | zero => simp
+  | add x y _ _ hx hy => simp [smul_add, hx, hy]
+  | smul s x _ hx => simpa only [smul_smul] using fun r : k ↦ hx (r * s)
+
+@[simp]
+theorem liftAddHom_tmul (f : M →+ N →+ P)
+    (hf : ∀ (a : A) m n, f (op a • m) n = f m (a • n)) (m : M) (n : N) :
+    liftAddHom f hf (tmul k A m n) = f m n := (rfl)
+
+end Additive
+
 variable {P : Type*} [AddCommGroup P] [Module k P]
 
 /-- Lift a balanced bilinear map through the tensor product. -/
@@ -277,6 +321,11 @@ variable (k M) in
 def lTensor [Module k A] [IsScalarTower k A N] [IsScalarTower k A N'] (g : N →ₗ[A] N') :
     BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k A M N' :=
   map LinearMap.id (g.restrictScalars k) (fun _ _ ↦ rfl) g.map_smul
+
+/-- Left tensoring is the balanced map with identity first factor. -/
+theorem lTensor_eq_map [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
+    (g : N →ₗ[A] N') :
+    lTensor k M g = map LinearMap.id (g.restrictScalars k) (fun _ _ ↦ rfl) g.map_smul := (rfl)
 
 @[simp]
 theorem lTensor_tmul [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']

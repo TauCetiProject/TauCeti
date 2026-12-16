@@ -31,7 +31,7 @@ noncomputable section
 
 namespace TauCeti.Species.Arrow
 
-open BalancedTensorProduct
+open BalancedTensorProduct OppositeDual
 
 attribute [local instance 100] BalancedTensorProduct.leftModule
 attribute [local instance] rightDualModule rightDualModule_comm
@@ -45,6 +45,11 @@ local notation "T" => BalancedTensorProduct ℤ M.right M.carrier X
 def sinkKernelArrow (f : T →ₗ[M.left] Y) :
     BalancedTensorProduct ℤ M.left M.rightDual.carrier (LinearMap.ker f) →ₗ[M.right] X :=
   rightDualTranspose ℤ M.left M.right M.carrier (LinearMap.ker f).subtype
+
+/-- The reflected arrow is the right-dual transpose of the kernel inclusion. -/
+theorem sinkKernelArrow_def (f : T →ₗ[M.left] Y) :
+    M.sinkKernelArrow f =
+      rightDualTranspose ℤ M.left M.right M.carrier (LinearMap.ker f).subtype := (rfl)
 
 @[simp↓]
 theorem sinkKernelArrow_tmul (f : T →ₗ[M.left] Y) (p : M.rightDual.carrier)
@@ -82,18 +87,15 @@ theorem existsUnique_sinkKernelArrow_comm (f : T →ₗ[M.left] Y)
     (a : X →ₗ[M.right] X') (h : ∀ t, f t = 0 → g (lTensor ℤ M.carrier a t) = 0) :
     ∃! b : LinearMap.ker f →ₗ[M.left] LinearMap.ker g,
       ∀ t, a (M.sinkKernelArrow f t) = M.sinkKernelArrow g (lTensor ℤ M.rightDual.carrier b t) := by
-  let b : LinearMap.ker f →ₗ[M.left] LinearMap.ker g :=
-    { toFun := fun z ↦ ⟨lTensor ℤ M.carrier a z, h z z.property⟩
-      map_add' := fun z w ↦ Subtype.ext (map_add (lTensor ℤ M.carrier a) z.val w.val)
-      map_smul' := fun e z ↦ by
-        apply Subtype.ext
-        apply rightDualHom_injective ℤ M.left M.right M.carrier X'
-        ext p
-        simp }
-  have hb (z : LinearMap.ker f) : lTensor ℤ M.carrier a z = (b z).val := rfl
-  refine ⟨b, (M.sinkKernelArrow_comm_iff f g a b).mpr hb, ?_⟩
+  let tensorMap : T →ₗ[M.left] BalancedTensorProduct ℤ M.right M.carrier X' :=
+    { __ := (lTensor ℤ M.carrier a).toAddHom
+      map_smul' := fun e t ↦ by
+        rw [lTensor_eq_map]
+        exact map_smul_left M.left LinearMap.id (a.restrictScalars ℤ)
+          (fun _ _ ↦ rfl) a.map_smul (fun _ _ ↦ rfl) e t }
+  let b : LinearMap.ker f →ₗ[M.left] LinearMap.ker g := tensorMap.restrict h
+  refine ⟨b, (M.sinkKernelArrow_comm_iff f g a b).mpr (fun _ ↦ rfl), ?_⟩
   intro c hc
-  exact LinearMap.ext fun z ↦ Subtype.ext
-    (((M.sinkKernelArrow_comm_iff f g a c).mp hc z).symm.trans (hb z))
+  exact LinearMap.ext fun z ↦ Subtype.ext ((M.sinkKernelArrow_comm_iff f g a c).mp hc z).symm
 
 end TauCeti.Species.Arrow

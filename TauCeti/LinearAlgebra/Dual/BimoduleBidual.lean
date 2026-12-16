@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 import TauCeti.Algebra.TensorProduct.Module
 
@@ -40,11 +41,9 @@ variable (S : Type*) (M : Type*) [Semiring S] [AddCommMonoid M] [Module S M]
   [Module Sᵐᵒᵖ M] [SMulCommClass S Sᵐᵒᵖ M]
 
 /-- The left action on the dual acts on arguments through the right action on the bimodule. -/
-@[instance_reducible]
-def leftModule : Module S (Module.Dual S M) := by
-  letI : Module Sᵐᵒᵖᵐᵒᵖ (Module.Dual S M) :=
-    inferInstanceAs (Module (DomMulAct Sᵐᵒᵖ) (M →ₗ[S] S))
-  exact Module.compHom _ (RingEquiv.opOp S).toRingHom
+@[expose, instance_reducible]
+def leftModule : Module S (Module.Dual S M) :=
+  OppositeDual.homModule S S M S
 
 /-- Precomposition as a scalar action, also when a commutative base allows a separate
 codomain action on the same space of linear maps. -/
@@ -52,23 +51,15 @@ abbrev leftSMul : SMul S (Module.Dual S M) := (leftModule S M).toDistribMulActio
 
 attribute [local instance] leftModule
 
-/-- Left scalar multiplication of a functional precomposes by the right action. -/
-@[simp]
-theorem smul_apply (s : S) (f : Module.Dual S M) (m : M) :
-    (s • f) m = f (op s • m) := (rfl)
-
 /-- The left action on arguments commutes with the right action on values. -/
-theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (Module.Dual S M) := ⟨fun _ _ _ ↦ rfl⟩
+theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (Module.Dual S M) :=
+  OppositeDual.homModule_comm S S M S Sᵐᵒᵖ
 
-variable (k : Type*) [CommSemiring k] [Algebra k S] [SMul k M] [IsScalarTower k S M]
-  [IsScalarTower k Sᵐᵒᵖ M]
-
-/-- The left action induces the ground-semiring action on functionals. -/
-theorem leftIsScalarTower : IsScalarTower k S (Module.Dual S M) :=
-  IsScalarTower.of_algebraMap_smul fun r f ↦ LinearMap.ext fun m ↦ by
-    rw [smul_apply, ← MulOpposite.algebraMap_apply, IsScalarTower.algebraMap_smul Sᵐᵒᵖ,
-      LinearMap.smul_apply, ← IsScalarTower.algebraMap_smul S r m, map_smul,
-      IsScalarTower.algebraMap_smul S]
+/-- The left action induces the ground scalar action on functionals. -/
+theorem leftIsScalarTower (k : Type*) [SMul k M] [DistribSMul k S] [SMulCommClass S k S]
+    [IsScalarTower k Sᵐᵒᵖ M] [LinearMap.CompatibleSMul M S k S] :
+    IsScalarTower k S (Module.Dual S M) :=
+  OppositeDual.homModule_isScalarTower S S M S k
 
 attribute [scoped instance 1100] leftModule leftSMul
 attribute [scoped instance] smulCommClass leftIsScalarTower
@@ -93,8 +84,8 @@ attribute [local instance] BimoduleRightDual.rightModule BimoduleRightDual.smulC
 theorem unopDualEvalEquiv_smul_left (s : S) (m : M) :
     unopDualEvalEquiv S M (s • m) = s • unopDualEvalEquiv S M m := by
   ext f
-  rw [BimoduleLeftDual.smul_apply, unopDualEvalEquiv_apply, unopDualEvalEquiv_apply,
-    BimoduleRightDual.op_smul_apply]
+  rw [OppositeDual.homModule_smul_apply, unopDualEvalEquiv_apply,
+    unopDualEvalEquiv_apply, BimoduleRightDual.op_smul_apply]
 
 variable (k : Type*) [CommSemiring k] [Algebra k S] [Module k M]
   [IsScalarTower k S M] [IsScalarTower k Sᵐᵒᵖ M]

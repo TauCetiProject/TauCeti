@@ -12,6 +12,8 @@ public import Mathlib.Algebra.Group.Action.Defs
 
 ## Main results
 
+* `TauCeti.smulCommClass_of_isScalarTower`: commuting actions remain compatible after
+  restriction along a scalar tower.
 * `TauCeti.smul_smul_eq_mul_mul_inv_smul_smul`: acting by `g` carries the action of `n` to the
   action of the conjugate `g * n * g⁻¹`.
 -/
@@ -19,6 +21,13 @@ public import Mathlib.Algebra.Group.Action.Defs
 public section
 
 namespace TauCeti
+
+/-- An action commuting with the action of `T` also commutes with scalars acting via `T`. -/
+theorem smulCommClass_of_isScalarTower {R S : Type*} (T : Type*) {M : Type*}
+    [SMul R M] [SMul S T] [SMul S M] [Monoid T] [MulAction T M]
+    [IsScalarTower S T M] [SMulCommClass R T M] : SMulCommClass R S M where
+  smul_comm r s m := by
+    rw [← smul_one_smul T s m, smul_comm r, smul_one_smul]
 
 /-- In any group action, acting by `g` carries the action of `n` to the action of the conjugate
 `g * n * g⁻¹`: the point `g • n • a` is `(g * n * g⁻¹) • g • a`. -/

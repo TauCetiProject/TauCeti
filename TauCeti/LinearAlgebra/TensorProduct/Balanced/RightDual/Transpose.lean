@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Action.ScalarTower
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.DualHom
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Uncurry
 import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
@@ -16,8 +15,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
 For an `(E,D)`-bimodule `M`, let `Mᴿ = Hom_{Dᵐᵒᵖ}(M,D)`. If `M` is finite projective
 on the right then `M ⊗[D] X ≃ Hom_D(Mᴿ,X)` as left `E`-modules. Thus a map
-`Z → M ⊗[D] X` transposes to a map `Mᴿ ⊗[E] Z → X`. Transposition preserves
-commuting squares in both directions. In particular, the inclusion of a kernel
+`Z → M ⊗[D] X` transposes to a map `Mᴿ ⊗[E] Z → X`. This ground-linear equivalence
+preserves commuting squares in both directions. In particular, the inclusion of a kernel
 at a sink gives an arrow in the reverse direction. The forward transpose needs
 no projectivity, and projectivity alone suffices to detect equality of tensors.
 
@@ -26,9 +25,9 @@ The underlying comparison uses the same mixed bidual and evaluation as
 and work with arbitrary modules. Taking `k = ℤ` works for unrelated rings.
 
 The two rings can differ, so the precomposition action generalizes
-`TauCeti.BimoduleRightDual.rightModule` to unrelated endpoints. Use
+`TauCeti.BimoduleRightDual.rightModule` to unrelated endpoints. Open `TauCeti.OppositeDual` and use
 `rightDualModule` and `rightDualModule_comm` locally for the reversed tensor
-product, `rightDualHomModule` for its Hom space and `leftModule` for outer
+product, `homModule` for its Hom space and `leftModule` for outer
 actions on tensors. These actions can compete with actions on the codomain,
 so they are not global instances.
 
@@ -46,59 +45,12 @@ noncomputable section
 
 namespace TauCeti.BalancedTensorProduct
 
-open MulOpposite
+open MulOpposite OppositeDual
 
-section Actions
-
-variable (E D M : Type*) [Semiring E] [Semiring D] [AddCommMonoid M]
-  [Module E M] [Module Dᵐᵒᵖ M] [SMulCommClass E Dᵐᵒᵖ M]
-
-local notation "F" => (M →ₗ[Dᵐᵒᵖ] D)
-
-/-- The right `E`-action on the `D`-valued right dual of an `(E,D)`-bimodule. -/
-@[instance_reducible]
-def rightDualModule : Module Eᵐᵒᵖ F := by
-  letI : SMulCommClass Dᵐᵒᵖ E M := SMulCommClass.symm ..
-  exact inferInstanceAs (Module (DomMulAct E) F)
-
-attribute [local instance] rightDualModule
-
-@[simp]
-theorem rightDualModule_smul_apply (e : E) (p : F) (m : M) : (op e • p) m = p (e • m) := (rfl)
-
-/-- Multiplication on values commutes with precomposition on the right dual. -/
-theorem rightDualModule_comm : SMulCommClass D Eᵐᵒᵖ F := ⟨fun _ _ _ ↦ rfl⟩
-
-attribute [local instance] rightDualModule_comm
-
-variable (X : Type*) [AddCommMonoid X] [Module D X]
-
-/-- The left `E`-action on maps out of the right dual, by precomposition. -/
-@[instance_reducible]
-def rightDualHomModule : Module E (F →ₗ[D] X) := by
-  letI : Module Eᵐᵒᵖᵐᵒᵖ (F →ₗ[D] X) :=
-    inferInstanceAs (Module (DomMulAct Eᵐᵒᵖ) (F →ₗ[D] X))
-  exact Module.compHom _ (RingEquiv.opOp E).toRingHom
-
-attribute [local instance] rightDualHomModule
-
-@[simp]
-theorem rightDualHomModule_smul_apply (e : E) (g : F →ₗ[D] X) (p : F) :
-    (e • g) p = g (op e • p) := (rfl)
-
-end Actions
-
-attribute [local instance 100] rightDualModule rightDualModule_comm rightDualHomModule
-attribute [local instance 100] leftModule leftIsScalarTower
-
-/-- The right scalar tower supplies the compatibility required by `leftModule`. -/
-local instance (priority := 90) leftModuleOfTower {k E D M X : Type*}
-    [CommRing k] [Semiring E] [Semiring D] [SMul k Dᵐᵒᵖ]
-    [AddCommGroup M] [Module k M] [Module E M] [Module Dᵐᵒᵖ M]
-    [SMulCommClass E Dᵐᵒᵖ M] [IsScalarTower k Dᵐᵒᵖ M]
-    [AddCommGroup X] [Module k X] [Module D X] : Module E (BalancedTensorProduct k D M X) := by
-  letI : SMulCommClass E k M := smulCommClass_of_isScalarTower Dᵐᵒᵖ
-  exact leftModule E
+attribute [local instance 100] rightDualModule rightDualModule_comm rightDualModule_isScalarTower
+attribute [local instance 100] homModule homModule_comm
+attribute [local instance 100] leftModule leftSMulCommClass
+attribute [local instance 110] leftModuleOfTower leftSMulCommClassOfTower
 
 variable (k E D M X : Type*) [CommRing k] [Semiring E] [Ring D] [Algebra k D]
   [AddCommGroup M] [Module k M] [Module E M] [Module Dᵐᵒᵖ M] [SMulCommClass E Dᵐᵒᵖ M]
@@ -124,7 +76,7 @@ def rightDualHom : T →ₗ[E] (F →ₗ[D] X) where
     simp only [LinearMap.toFun_eq_coe, RingHom.id_apply]
     apply LinearMap.ext
     intro p
-    rw [rightDualHomModule_smul_apply]
+    rw [homModule_smul_apply]
     induction t using induction_on with
     | ht m x => simp [contract_tmul]
     | ha a b ha hb => simp [smul_add, ha, hb]
@@ -207,57 +159,30 @@ local notation "U" => BalancedTensorProduct k E F Z
 
 /-- Transpose a map into a tensor product by contracting with a right-linear form.
 This direction requires no finiteness assumption. -/
-def rightDualTranspose (f : Z →ₗ[E] T) : U →ₗ[D] X := by
-  letI : SMulCommClass E k M := smulCommClass_of_isScalarTower Dᵐᵒᵖ
-  let B := ((contract k D M X).comp (f.restrictScalars k)).flip.restrictScalars k
-  -- Moving the left action from the dual's argument to the source uses E-linearity.
-  have hB (e : E) (p : F) (z : Z) : B (op e • p) z = B p (e • z) := by
-    exact (LinearMap.congr_fun (((rightDualHom k E D M X).comp f).map_smul e z) p).symm
-  exact
-    { __ := (lift B hB).toAddHom
-      map_smul' := fun d t ↦ lift_smul_left D B hB
-        (fun c p z ↦ (contract k D M X (f z)).map_smul c p) d t }
+def rightDualTranspose : (Z →ₗ[E] T) →ₗ[k] (U →ₗ[D] X) where
+  toFun f := uncurryEquiv k E D F Z X ((rightDualHom k E D M X).comp f)
+  map_add' f g := by rw [LinearMap.comp_add, map_add]
+  map_smul' c f := by
+    rw [RingHom.id_apply, ← map_smul]
+    exact congrArg (uncurryEquiv k E D F Z X)
+      (LinearMap.ext fun z ↦ (contract k D M X).map_smul c (f z))
 
 @[simp]
 theorem rightDualTranspose_tmul (f : Z →ₗ[E] T) (p : F) (z : Z) :
-    rightDualTranspose k E D M f (tmul k E p z) = rightDualHom k E D M X (f z) p := by
-  unfold rightDualTranspose
-  exact lift_tmul ..
+    rightDualTranspose k E D M f (tmul k E p z) = rightDualHom k E D M X (f z) p :=
+  uncurryEquiv_tmul k E D F Z X ((rightDualHom k E D M X).comp f) p z
 
 section TransposeEquiv
 
-variable [Module.Finite Dᵐᵒᵖ M] [Module.Projective Dᵐᵒᵖ M]
+variable [Module.Finite Dᵐᵒᵖ M] [Module.Projective Dᵐᵒᵖ M] (X Z)
 
-private def slice (g : U →ₗ[D] X) : Z →ₗ[E] (F →ₗ[D] X) where
-  toFun z :=
-    { toFun := fun p ↦ g (tmul k E p z)
-      map_add' := fun p q ↦ by simp [add_tmul]
-      map_smul' := fun d p ↦ by rw [← smul_tmul_left, map_smul, RingHom.id_apply] }
-  map_add' z w := LinearMap.ext fun p ↦ by simp [tmul_add]
-  map_smul' e z := LinearMap.ext fun p ↦ by simp [balance]
-
-variable (X Z)
-
-/-- Transposition along a right dual, from maps into the original tensor product
-to maps out of the reversed tensor product. -/
-def rightDualTransposeEquiv : (Z →ₗ[E] T) ≃+ (U →ₗ[D] X) where
-  toFun := rightDualTranspose k E D M
-  invFun g := (rightDualHomEquiv k E D M X).symm.toLinearMap.comp (slice k E D M g)
-  left_inv f := by
-    ext z
-    apply (rightDualHomEquiv k E D M X).injective
-    ext p
-    simp [slice]
-  right_inv g := by
-    apply LinearMap.restrictScalars_injective k
-    apply hom_ext
-    intro p z
-    simp [slice]
-  map_add' f g := by
-    apply LinearMap.restrictScalars_injective k
-    apply hom_ext
-    intro p z
-    simp
+/-- Ground-linear transposition along a right dual, from maps into the original tensor
+product to maps out of the reversed tensor product. -/
+def rightDualTransposeEquiv : (Z →ₗ[E] T) ≃ₗ[k] (U →ₗ[D] X) :=
+  LinearEquiv.ofBijective (rightDualTranspose k E D M)
+    ((uncurryEquiv k E D F Z X).bijective.comp
+      (LinearEquiv.arrowCongrAddEquiv (LinearEquiv.refl E Z)
+        (rightDualHomEquiv k E D M X)).bijective)
 
 variable {X Z}
 
@@ -276,7 +201,7 @@ theorem rightDualTransposeEquiv_tmul (f : Z →ₗ[E] T) (p : F) (z : Z) :
 theorem rightDualHom_rightDualTransposeEquiv_symm (g : U →ₗ[D] X) (z : Z) (p : F) :
     rightDualHom k E D M X ((rightDualTransposeEquiv k E D M X Z).symm g z) p =
       g (tmul k E p z) := by
-  rw [← rightDualTransposeEquiv_tmul, AddEquiv.apply_symm_apply]
+  rw [← rightDualTransposeEquiv_tmul, LinearEquiv.apply_symm_apply]
 
 end TransposeEquiv
 
@@ -304,7 +229,7 @@ variable [Module k E] [IsScalarTower k E M]
 
 local notation "U" => BalancedTensorProduct k E F Z
 
-/-- A square of maps into tensor products transposes to a commuting square.
+/-- A commuting square of maps into tensor products transposes to a commuting square.
 The vertex maps `a` and `b` stay fixed. -/
 theorem rightDualTranspose_comm {f : Z →ₗ[E] T} {g : Z' →ₗ[E] BalancedTensorProduct k D M X'}
     (a : X →ₗ[D] X') (b : Z →ₗ[E] Z') (h : ∀ z, lTensor k M a (f z) = g (b z)) (t : U) :

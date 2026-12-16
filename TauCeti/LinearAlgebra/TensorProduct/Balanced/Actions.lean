@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Action.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Grading.Basic
 
 /-!
@@ -133,6 +134,26 @@ theorem lift_smul_left (f : M →ₗ[k] N →ₗ[k] P)
 end Lift
 
 end Left
+
+section LeftTower
+
+variable {S : Type*} [Semiring S] [Module S M] [SMulCommClass S Aᵐᵒᵖ M]
+  [SMul k Aᵐᵒᵖ] [IsScalarTower k Aᵐᵒᵖ M]
+
+/-- The right scalar tower supplies the compatibility required by `leftModule`. -/
+@[expose, instance_reducible]
+def leftModuleOfTower : Module S (BalancedTensorProduct k A M N) := by
+  letI : SMulCommClass S k M := smulCommClass_of_isScalarTower Aᵐᵒᵖ
+  exact leftModule S
+
+attribute [local instance 90] leftModuleOfTower
+
+/-- The action obtained from the scalar tower commutes with ground scalars. -/
+theorem leftSMulCommClassOfTower : SMulCommClass S k (BalancedTensorProduct k A M N) := by
+  have : SMulCommClass S k M := smulCommClass_of_isScalarTower Aᵐᵒᵖ
+  exact leftSMulCommClass S
+
+end LeftTower
 
 section Right
 
