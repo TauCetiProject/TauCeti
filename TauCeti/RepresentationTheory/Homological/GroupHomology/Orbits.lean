@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
 public import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Zeroth homology of a permutation representation
@@ -33,11 +34,8 @@ variable (k G X : Type u) [CommRing k] [Group G] [MulAction G X]
 def H0EquivOfMulAction :
     groupHomology (Rep.ofMulAction k G X) 0 ≃ₗ[k] (orbitRel.Quotient G X →₀ k) :=
   let p := mapDomainLinearMap k k (Quotient.mk (orbitRel G X))
-  have hp : Function.Surjective p := by
-    intro y
-    obtain ⟨v, hv⟩ := Finsupp.mapDomain_surjective
-      (Quotient.mk_surjective (s := orbitRel G X)) y.coeff
-    exact ⟨ofCoeff v, (coeffLinearEquiv k).injective (by simpa [p] using hv)⟩
+  have hp : Function.Surjective p :=
+    MonoidAlgebra.mapDomain_surjective (R := k) (Quotient.mk_surjective (s := orbitRel G X))
   (H0Iso (Rep.ofMulAction k G X)).toLinearEquiv ≪≫ₗ
     (Submodule.quotEquivOfEq _ _ (Representation.coinvariantsKer_ofMulAction_eq_ker
       (k := k) (G := G) (X := X)) ≪≫ₗ

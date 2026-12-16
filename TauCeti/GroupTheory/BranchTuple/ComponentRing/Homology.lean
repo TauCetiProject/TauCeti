@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.GroupTheory.BranchTuple.ComponentRing.Stability
+public import TauCeti.GroupTheory.BranchTuple.Hurwitz.Orbits
 public import TauCeti.GroupTheory.BranchTuple.Hurwitz.Stabilization
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Orbits
 
@@ -39,52 +40,6 @@ namespace TauCeti
 open BraidOrbitMonoid BraidGroup MonoidAlgebra
 open _root_.groupHomology
 
-namespace HurwitzFiber
-
-variable {G : Type*} [Group G] {c : ConjClasses G} {n : ℕ}
-
-/-- The braid orbits of the marked fibre are exactly the elements of the braid-orbit monoid
-of the prescribed length. -/
-def orbitEquiv (c : ConjClasses G) (n : ℕ) :
-    MulAction.orbitRel.Quotient (BraidGroup n) (HurwitzFiber c false n) ≃
-      {x : BraidOrbitMonoid c.carrier // length x = n} :=
-  let f : HurwitzFiber c false n → {x : BraidOrbitMonoid c.carrier // length x = n} :=
-    fun s ↦ ⟨ofTuple (equivFunCarrier s), length_ofTuple _⟩
-  have hf : ∀ (b : BraidGroup n) s, f (b • s) = f s := by
-    intro b s
-    apply Subtype.ext
-    exact (ofTuple_eq_ofTuple_of_hurwitzAction
-      (fun g _ ha ↦ ConjClasses.conj_mem_carrier ha g) b (by simp)).symm
-  Equiv.ofBijective (MulAction.orbitRelQuotientLift f hf) (by
-    constructor
-    · intro x y
-      obtain ⟨s, rfl⟩ := Quotient.mk_surjective x
-      obtain ⟨t, rfl⟩ := Quotient.mk_surjective y
-      intro h
-      rw [MulAction.orbitRelQuotientLift_mk, MulAction.orbitRelQuotientLift_mk] at h
-      have he : ofTuple (equivFunCarrier s) = ofTuple (equivFunCarrier t) :=
-        congrArg Subtype.val h
-      obtain ⟨b, hb⟩ := exists_hurwitzAction_eq_of_ofTuple_eq he
-      simp only [coe_equivFunCarrier_apply] at hb
-      have hst : b • s = t := tuple_injective ((tuple_smul b s).trans hb)
-      rw [← hst, MulAction.orbitRel.Quotient.quotient_smul_eq]
-    · rintro ⟨x, hx⟩
-      obtain ⟨r, t, rfl⟩ := exists_ofTuple_eq x
-      rw [length_ofTuple] at hx
-      subst r
-      refine ⟨Quotient.mk _ (equivFunCarrier.symm t), ?_⟩
-      simp [f])
-
-/-- The class of a fibre point corresponds to the word of its entries. -/
-@[simp]
-theorem coe_orbitEquiv_mk (s : HurwitzFiber c false n) :
-    (orbitEquiv c n (Quotient.mk _ s)).val = ofTuple (equivFunCarrier s) := by
-  unfold orbitEquiv
-  dsimp only
-  erw [Equiv.ofBijective_apply, MulAction.orbitRelQuotientLift_mk]
-
-end HurwitzFiber
-
 namespace ComponentRing
 
 open HurwitzFiber
@@ -97,7 +52,7 @@ def H0Equiv :
     groupHomology (Rep.ofMulAction k (BraidGroup n) (HurwitzFiber c false n)) 0 ≃ₗ[k]
       lengthGrade k c.carrier n :=
   groupHomology.H0EquivOfMulAction k (BraidGroup n) (HurwitzFiber c false n) ≪≫ₗ
-    Finsupp.domLCongr (orbitEquiv c n) ≪≫ₗ
+    Finsupp.domLCongr (c.hurwitzFiberOrbitEquiv n) ≪≫ₗ
     (supportedEquivFinsupp {x : BraidOrbitMonoid c.carrier | length x = n}).symm ≪≫ₗ
     LinearEquiv.ofEq _ _ (lengthGrade_eq_supported k c.carrier n).symm
 
@@ -115,8 +70,9 @@ theorem coe_H0Equiv_H0π_single (s : HurwitzFiber c false n) (r : k) :
   -- The inverse of supportedEquivFinsupp extends the coefficients by zero.
   rw [coeff_single]
   exact (Finsupp.supportedEquivFinsupp_symm_single (R := k)
-    {x : BraidOrbitMonoid c.carrier | length x = n} (orbitEquiv c n (Quotient.mk _ s)) r).trans
-      (congrArg (Finsupp.single · r) (coe_orbitEquiv_mk s))
+    {x : BraidOrbitMonoid c.carrier | length x = n}
+    (c.hurwitzFiberOrbitEquiv n (Quotient.mk _ s)) r).trans
+      (congrArg (Finsupp.single · r) (ConjClasses.coe_hurwitzFiberOrbitEquiv_mk s))
 
 /-- The map on zeroth homology induced by gluing any fixed prefix is left multiplication
 by its component. In particular it depends only on the braid orbit of the prefix. -/
@@ -151,7 +107,8 @@ def H0Mul (c : ConjClasses G) (m n : ℕ) :
     apply (H0Equiv k c (m + n)).injective
     apply Subtype.ext
     have he : ofTuple (equivFunCarrier (b • t)) = ofTuple (equivFunCarrier t) := by
-      rw [← coe_orbitEquiv_mk, MulAction.orbitRel.Quotient.quotient_smul_eq, coe_orbitEquiv_mk]
+      rw [← ConjClasses.coe_hurwitzFiberOrbitEquiv_mk, MulAction.orbitRel.Quotient.quotient_smul_eq,
+        ConjClasses.coe_hurwitzFiberOrbitEquiv_mk]
     simp [f, he]
   Finsupp.linearCombination k (MulAction.orbitRelQuotientLift f hf) ∘ₗ
     (groupHomology.H0EquivOfMulAction k (BraidGroup m) (HurwitzFiber c false m)).toLinearMap
@@ -197,15 +154,16 @@ theorem map_span_H0π_single_product (c : ConjClasses G) (n : ℕ) (b : G) :
   · rintro ⟨s, hs, rfl⟩
     exact ⟨ofTuple (equivFunCarrier s), ⟨length_ofTuple _, by simp [product_ofTuple, hs]⟩, rfl⟩
   · rintro ⟨x, ⟨hx, hb⟩, rfl⟩
-    obtain ⟨r, t, rfl⟩ := exists_ofTuple_eq x
-    rw [length_ofTuple] at hx
-    subst r
-    refine ⟨equivFunCarrier.symm t, ?_, by simp⟩
-    rw [product_ofTuple] at hb
-    simpa only [← tuple_equivFunCarrier_symm_apply] using hb
+    obtain ⟨q, hq⟩ := (c.hurwitzFiberOrbitEquiv n).surjective ⟨x, hx⟩
+    obtain ⟨s, rfl⟩ := Quotient.mk_surjective q
+    have he : ofTuple (equivFunCarrier s) = x := by
+      simpa only [ConjClasses.coe_hurwitzFiberOrbitEquiv_mk] using congrArg Subtype.val hq
+    subst x
+    exact ⟨s, by simpa [product_ofTuple] using hb, rfl⟩
 
 /-- Conjugating all the entries acts on zeroth homology by the conjugation automorphism
 of the component ring. -/
+@[simp]
 theorem coe_H0Equiv_map_conjAct (g : G)
     (z : groupHomology (Rep.ofMulAction k (BraidGroup n) (HurwitzFiber c false n)) 0) :
     letI := SMulCommClass.symm (BraidGroup n) (ConjAct G) (HurwitzFiber c false n)

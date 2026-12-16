@@ -141,9 +141,9 @@ theorem prependHom_apply (t : HurwitzFiber c prefixFull m)
 @[simp]
 theorem equivFunCarrier_prepend (t : HurwitzFiber c false m) (s : HurwitzFiber c false n) :
     equivFunCarrier (prepend t s) = Fin.append (equivFunCarrier t) (equivFunCarrier s) := by
-  funext i
-  apply Subtype.ext
-  cases i using Fin.addCases <;> simp
+  apply Subtype.val_injective.comp_left
+  simpa only [Function.comp_def, coe_equivFunCarrier_apply, prepend_tuple] using
+    (Fin.comp_append Subtype.val (equivFunCarrier t) (equivFunCarrier s)).symm
 
 /-- Prepend a constant block of `m` elements of the conjugacy class. -/
 def glue (m : ℕ) (g : c.carrier) (s : HurwitzFiber c full n) : HurwitzFiber c full (m + n) :=
