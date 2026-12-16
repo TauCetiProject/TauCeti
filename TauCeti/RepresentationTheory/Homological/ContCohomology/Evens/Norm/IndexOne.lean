@@ -269,7 +269,7 @@ theorem trivialF2ResMap_evensNorm_of_index_eq_one {n : ℕ}
   rw [evensNorm_cochainClass U (oneTransversal hU), tensorNormCocycleClass_def,
     smoothTensorInducedDiagonalClass_eq, ← trivialF2Map_subgroupSubtype, trivialF2Map_def]
   have hcomp := ConcreteCategory.congr_hom
-    (ContinuousCohomology.map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+    (ContinuousCohomology.resMap_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
       ((TopRep.resFunctor (U.toSubgroup.subtype)).map
         (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' (oneTransversal hU)).hom.hom ≫
         eqToHom (res_trivialF2_hom _))
@@ -356,7 +356,7 @@ theorem res_evensNormCharTwo_of_index_eq_one {n : ℕ}
   -- the twisted multiplication. Restriction absorbs the twisted multiplication.
   rw [evensNormCharTwo_cochainClass U A hA (oneTransversal hU),
     smoothTensorInducedDiagonalClass_eq, ContinuousCohomology.res_def]
-  have hcomp := ContinuousCohomology.map_comp_coeffMap (X' := ofDiscreteModule ℤ G A)
+  have hcomp := ContinuousCohomology.resMap_comp_coeffMap (X' := ofDiscreteModule ℤ G A)
     (Y := TopRep.res (U.toSubgroup.subtype) (ofDiscreteModule ℤ G A))
     (Y' := TopRep.res (U.toSubgroup.subtype) (ofDiscreteModule ℤ G A))
     (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)

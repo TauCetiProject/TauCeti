@@ -157,7 +157,7 @@ theorem continuousFiniteQuotientTransition_naturality (f : M →+[G] N)
     continuousFiniteQuotientTransition_eq_map,
     continuousFiniteQuotientCoeffApp_eq_coeffMap,
     continuousFiniteQuotientCoeffApp_eq_coeffMap]
-  exact TauCeti.ContinuousCohomology.map_comp_coeffMap
+  exact TauCeti.ContinuousCohomology.resMap_comp_coeffMap
     (continuousFiniteQuotientMap G hVU)
     (continuousFiniteQuotientPair G M hVU)
     (continuousFiniteQuotientPair G N hVU)
@@ -304,7 +304,7 @@ theorem continuousFiniteQuotientComparisonApp_naturality (f : M →+[G] N)
   rw [continuousFiniteQuotientCoeffApp_eq_coeffMap,
     continuousFiniteQuotientComparisonApp_eq_map,
     continuousFiniteQuotientComparisonApp_eq_map]
-  exact (TauCeti.ContinuousCohomology.map_comp_coeffMap
+  exact (TauCeti.ContinuousCohomology.resMap_comp_coeffMap
     (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup)
     (ofDiscreteModulePair
       (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)

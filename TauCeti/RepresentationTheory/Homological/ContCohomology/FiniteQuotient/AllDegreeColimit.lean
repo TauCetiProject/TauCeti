@@ -116,17 +116,19 @@ private theorem legPair_hom_injective (U : OpenNormalSubgroup G) :
 
 /-- On the coinduced resolutions, the transition from the `U`-level to a deeper `V`-level followed
 by the comparison map of the `V`-level is the comparison map of the `U`-level. -/
-private theorem legPair_resolutionMap_transition {U V : OpenNormalSubgroup G} (hVU : V ≤ U) :
+private theorem legPair_resolutionResMap_transition {U V : OpenNormalSubgroup G} (hVU : V ≤ U) :
     ∀ (i : ℕ) (F : (TopRep.resolutionX (ofDiscreteModule ℤ (G ⧸ U.toSubgroup)
         (FixedPoints.addSubgroup U.toSubgroup M)) i).V),
-      (resolutionMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M V) i).hom
-          ((resolutionMap (continuousFiniteQuotientMap G hVU)
+      (TauCeti.ContinuousCohomology.resolutionResMap (Subgroup.quotientMkContinuousMonoidHom
+          V.toSubgroup) (legPair G M V) i).hom
+          ((TauCeti.ContinuousCohomology.resolutionResMap (continuousFiniteQuotientMap G hVU)
             (continuousFiniteQuotientPair G M hVU) i).hom F) =
-        (resolutionMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair G M U)
+        (TauCeti.ContinuousCohomology.resolutionResMap (Subgroup.quotientMkContinuousMonoidHom
+            U.toSubgroup) (legPair G M U)
           i).hom F
   | 0, m => by
     -- `change`: the level-zero maps are the coefficient pairs themselves, whose evaluation lemmas
-    -- are stated on the pairs rather than on `resolutionMap _ _ 0`.
+    -- are stated on the pairs rather than on `TauCeti.ContinuousCohomology.resolutionResMap _ _ 0`.
     change (legPair G M V).hom ((continuousFiniteQuotientPair G M hVU).hom m) =
       (legPair G M U).hom m
     have hfixed := (congrArg Subtype.val
@@ -136,7 +138,9 @@ private theorem legPair_resolutionMap_transition {U V : OpenNormalSubgroup G} (h
     refine Eq.trans hfixed ?_
     exact (legPair_hom_apply U m).symm
   | i + 1, F => ContinuousMap.ext fun g ↦ by
-    rw [resolutionMap_succ_apply, resolutionMap_succ_apply, resolutionMap_succ_apply]
+    rw [TauCeti.ContinuousCohomology.resolutionResMap_succ_apply,
+      TauCeti.ContinuousCohomology.resolutionResMap_succ_apply,
+      TauCeti.ContinuousCohomology.resolutionResMap_succ_apply]
     -- `G → G ⧸ V → G ⧸ U` is `G → G ⧸ U`
     have hg : continuousFiniteQuotientMap G hVU
         (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup g) =
@@ -144,7 +148,7 @@ private theorem legPair_resolutionMap_transition {U V : OpenNormalSubgroup G} (h
       simpa only [Subgroup.quotientMkContinuousMonoidHom_apply] using
         continuousFiniteQuotientMap_mk G hVU g
     rw [hg]
-    exact legPair_resolutionMap_transition hVU i _
+    exact legPair_resolutionResMap_transition hVU i _
 
 variable [CompactSpace G] [ContinuousSMul G M]
 
@@ -153,10 +157,11 @@ discrete module `M` with continuous action, every element `F` of the iterated fu
 `C(G, C(G, …, M))` comes from `C(G ⧸ V, C(G ⧸ V, …, M^V))` for every sufficiently small open
 normal subgroup `V`: it is `f ∘ F' ∘ π` for the quotient map `π : G → G ⧸ V` and the inclusion
 `f : M^V → M`. -/
-private theorem exists_openNormalSubgroup_resolutionMap_quotientMk_eq :
+private theorem exists_openNormalSubgroup_resolutionResMap_quotientMk_eq :
     ∀ (i : ℕ) (F : (TopRep.resolutionX (ofDiscreteModule ℤ G M) i).V),
       ∃ U : OpenNormalSubgroup G, ∀ V : OpenNormalSubgroup G, V ≤ U →
-        ∃ F', (resolutionMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup)
+        ∃ F', (TauCeti.ContinuousCohomology.resolutionResMap (Subgroup.quotientMkContinuousMonoidHom
+            V.toSubgroup)
           (legPair G M V) i).hom F' = F
   | 0, m => by
     -- an element of `M` is fixed by an open normal subgroup
@@ -170,7 +175,7 @@ private theorem exists_openNormalSubgroup_resolutionMap_quotientMk_eq :
     have : Finite (Set.range F') :=
       (isCompact_range F'.continuous).finite_of_discrete.to_subtype
     choose U hU using fun y : Set.range F' ↦
-      exists_openNormalSubgroup_resolutionMap_quotientMk_eq i y.val
+      exists_openNormalSubgroup_resolutionResMap_quotientMk_eq i y.val
     -- and `F'` is invariant under right translation by an open subgroup
     have hstab : IsOpen (rightTranslationStabilizer F' : Set G) :=
       isOpen_rightTranslationStabilizer ((IsLocallyConstant.iff_continuous _).2 F'.continuous)
@@ -186,7 +191,8 @@ private theorem exists_openNormalSubgroup_resolutionMap_quotientMk_eq :
     have hlift (q : G ⧸ V.toSubgroup) := hU ⟨F' q.out, q.out, rfl⟩ V fun v hv ↦ (hV v hv).2 _
     refine ⟨⟨fun q ↦ (hlift q).choose, continuous_of_discreteTopology⟩,
       ContinuousMap.ext fun g ↦ ?_⟩
-    rw [resolutionMap_succ_apply, Subgroup.quotientMkContinuousMonoidHom_apply]
+    rw [TauCeti.ContinuousCohomology.resolutionResMap_succ_apply,
+        Subgroup.quotientMkContinuousMonoidHom_apply]
     refine ((hlift (g : G ⧸ V.toSubgroup)).choose_spec).trans ?_
     -- the representative of the coset of `g` is `g * v` with `v ∈ V`, and `F' (g * v) = F' g`
     obtain ⟨v, hv⟩ := QuotientGroup.mk_out_eq_mul V.toSubgroup g
@@ -200,14 +206,16 @@ private theorem exists_openNormalSubgroup_cochainsMap_eq (n : ℕ)
     ∃ U : OpenNormalSubgroup G, ∀ V : OpenNormalSubgroup G, V ≤ U →
       ∃ F', (cochainsMap (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup)
         (legPair G M V)).f n F' = F := by
-  obtain ⟨U, hU⟩ := exists_openNormalSubgroup_resolutionMap_quotientMk_eq (n + 1) F.val
+  obtain ⟨U, hU⟩ := exists_openNormalSubgroup_resolutionResMap_quotientMk_eq (n + 1) F.val
   refine ⟨U, fun V hVU ↦ ?_⟩
   obtain ⟨F', hF'⟩ := hU V hVU
   -- the descended element is invariant, because the map it is sent along is injective and
   -- equivariant along the surjection `G → G ⧸ V`
   refine ⟨⟨F', fun q ↦ ?_⟩, Subtype.ext hF'⟩
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-  apply resolutionMap_injective (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M
+  apply TauCeti.ContinuousCohomology.resolutionResMap_injective
+      (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G
+      M
     V)
     (fun q ↦ by
         obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
@@ -217,7 +225,7 @@ private theorem exists_openNormalSubgroup_cochainsMap_eq (n : ℕ)
     _ = _ := by
       simpa only [TopRep.res, TopRep.of_ρ, ContRepresentation.restrict_apply_apply,
         Subgroup.coe_quotientMkContinuousMonoidHom, QuotientGroup.mk'_apply] using
-        TopRep.hom_comm_apply (resolutionMap
+        TopRep.hom_comm_apply (TauCeti.ContinuousCohomology.resolutionResMap
           (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M V) (n + 1)) g F'
     _ = _ := congrArg _ hF'
     _ = _ := F.property g
@@ -238,7 +246,7 @@ private theorem legPair_cochainsMap_f_transition {U V : OpenNormalSubgroup G} (h
         ((cochainsMap (continuousFiniteQuotientMap G hVU)
           (continuousFiniteQuotientPair G M hVU)).f n c) =
       (cochainsMap (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair G M U)).f n c :=
-  Subtype.ext (legPair_resolutionMap_transition hVU (n + 1) c.val)
+  Subtype.ext (legPair_resolutionResMap_transition hVU (n + 1) c.val)
 
 end CochainMaps
 
@@ -267,7 +275,8 @@ theorem exists_continuousFiniteQuotientComparisonApp_eq {n : ℕ}
   obtain ⟨c, hc⟩ := hU U le_rfl
   -- the descended cochain is a cocycle, since its image is one and the cochain map is injective
   have hd : (KU.d n (n + 1)).hom c = 0 := by
-    apply cochainsMap_f_injective (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair G
+    apply cochainsResMap_f_injective (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup) (legPair
+        G
       M U)
       (fun q ↦ by
         obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
@@ -285,7 +294,7 @@ theorem exists_continuousFiniteQuotientComparisonApp_eq {n : ℕ}
   refine ⟨U, KU.homologyπ n (KU.cyclesMkOfEq c (n + 1) (CochainComplex.next ℕ n) hd), ?_⟩
   rw [continuousFiniteQuotientComparisonApp_eq_map, map_π_apply]
   refine congrArg (K.homologyπ n).hom (K.iCycles_injective n ?_)
-  rw [iCycles_cocyclesMap_apply, KU.iCycles_cyclesMkOfEq]
+  rw [iCycles_cocyclesResMap_apply, KU.iCycles_cyclesMkOfEq]
   exact hc
 
 /-- **A class inflating to zero dies at a deeper finite level.** For a compact group `G` and a
@@ -316,8 +325,9 @@ theorem exists_continuousFiniteQuotientTransition_eq_zero {n : ℕ} (U : OpenNor
   rw [continuousFiniteQuotientTransition_eq_map, map_π_apply]
   -- there `w'` is a primitive of the transition of `z`, as both sides have the same image in `G`
   refine (KV.homologyπ_eq_zero_iff n hm).2 ⟨w', KV.iCycles_injective n ?_⟩
-  rw [KV.iCycles_toCycles_apply, iCycles_cocyclesMap_apply]
-  apply cochainsMap_f_injective (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G M
+  rw [KV.iCycles_toCycles_apply, iCycles_cocyclesResMap_apply]
+  apply cochainsResMap_f_injective (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup) (legPair G
+      M
     V)
     (fun q ↦ by
         obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
@@ -332,7 +342,7 @@ theorem exists_continuousFiniteQuotientTransition_eq_zero {n : ℕ} (U : OpenNor
     _ = _ := congrArg _ hw'
     _ = _ := (K.iCycles_toCycles_apply m w).symm
     _ = _ := congrArg _ hw
-    _ = _ := iCycles_cocyclesMap_apply _ _ n z
+    _ = _ := iCycles_cocyclesResMap_apply _ _ n z
     _ = _ := (legPair_cochainsMap_f_transition inf_le_left n _).symm
 
 /-- Two finite-level classes with the same image in `Hⁿ(G, M)` agree after transition to a common

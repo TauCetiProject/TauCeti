@@ -92,7 +92,7 @@ at `(g₀, g₁)`. -/
 theorem discreteSplittingCochain_apply (s : S.AddSection) (g₀ g₁ : G) :
     (S.discreteSplittingCochain s).val g₀ g₁ =
       PointwiseHom.toInternalHom (g₁ • s -ᵥ g₀ • s : PointwiseHom G C A) := by
-  refine (cochainsMap_f_one_apply _ _ (S.splittingCochain s) g₀ g₁).trans ?_
+  refine (cochainsResMap_f_one_apply _ _ (S.splittingCochain s) g₀ g₁).trans ?_
   -- `ContinuousMonoidHom.id G` evaluates to its argument
   exact (PointwiseHom.topRepIsoInternalHom_hom_apply _).trans
     (congrArg _ (S.splittingCochain_apply s g₀ g₁))
@@ -136,7 +136,7 @@ theorem discreteSplittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
     S.discreteSplittingClass = (ofDiscreteModule ℤ G (InternalHom G C A)).cochainClass 1
       (S.discreteSplittingCochain s) (S.d_discreteSplittingCochain s) := by
   rw [discreteSplittingClass_def, S.splittingClass_eq s, coeffMap_def]
-  exact map_cochainClass (ContinuousMonoidHom.id G) _ _ _
+  exact resMap_cochainClass (ContinuousMonoidHom.id G) _ _ _
 
 /-- **The discrete splitting class vanishes exactly when the sequence has an equivariant additive
 section.** -/

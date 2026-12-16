@@ -226,7 +226,7 @@ theorem gradedResolutionCupPairing_gradedResolutionMap
         P.gradedResolutionCupPairing_lof, TopRep.gradedResolutionMap_lof,
         TopRep.gradedResolutionMap_lof φ fX m a, TopRep.gradedResolutionMap_lof φ fY n b,
         P'.gradedResolutionCupPairing_lof]
-      exact congrArg _ (P.resolutionCupPairing_resolutionMap P' φ fX fY fZ hpair m n a b)
+      exact congrArg _ (P.resolutionCupPairing_resolutionResMap P' φ fX fY fZ hpair m n a b)
     | add b b' hb hb' => simp only [map_add, hb, hb']
   | add a a' ha ha' => simp only [map_add, LinearMap.add_apply, ha, ha']
 

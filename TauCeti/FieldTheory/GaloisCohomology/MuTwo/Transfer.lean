@@ -37,7 +37,7 @@ agreement of the two dictionaries; corestriction also uses its naturality in the
 Finally, the map `TauCeti.h2MuToUnits : H²(G_K, 𝔽₂) → H²(G_K, (Kˢ)ˣ)` induced by `μ₂ ⊆ (Kˢ)ˣ`
 commutes with restriction, `TauCeti.galoisRes` on the source and `TauCeti.galoisResUnits` on the
 target. Both composites are compatible-pair maps along `G_L → G_K`
-(`TauCeti.ContinuousCohomology.map_comp_coeffMap`), and their coefficient maps agree because both
+(`TauCeti.ContinuousCohomology.resMap_comp_coeffMap`), and their coefficient maps agree because both
 send the nontrivial element of `𝔽₂` to `-1`.
 
 ## Main results
@@ -319,7 +319,7 @@ theorem galoisRes_comp_h2MuToUnits :
   rw [galoisRes_eq_map, galoisSubgroup_comp_eq_fixingSubgroup_comp]
   simp only [h2MuToUnits_def, h2KummerToUnits_def, ← ContinuousCohomology.coeffMap_comp,
     galoisResUnits_def, trivialF2Map_def]
-  exact ContinuousCohomology.map_comp_coeffMap _ _ _ _ _
+  exact ContinuousCohomology.resMap_comp_coeffMap _ _ _ _ _
     (resFunctor_map_comp_ofDiscreteModulePair K L σ) 2
 
 /-- **Compatibility of `TauCeti.h2MuToUnits` with restriction**: for `x ∈ H²(G_K, 𝔽₂)`, the image

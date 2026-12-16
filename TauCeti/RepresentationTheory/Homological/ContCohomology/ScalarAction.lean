@@ -190,7 +190,7 @@ theorem map_smul_of_hom_smul (φ : H →ₜ* G)
     map φ f n (r • x) = r • map φ f n x := by
   -- The scalars act by coefficient maps, and `map φ f n` is natural in the coefficients.
   rw [smul_def, smul_def, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    map_comp_coeffMap φ f f (ofDiscreteModuleSMulMap G M r) (ofDiscreteModuleSMulMap H N r)
+    resMap_comp_coeffMap φ f f (ofDiscreteModuleSMulMap G M r) (ofDiscreteModuleSMulMap H N r)
       (TopRep.hom_ext (DFunLike.ext _ _ fun m ↦
         (congrArg f.hom (ofDiscreteModuleSMulMap_hom_apply (G := G) r (show M from m))).trans
           ((hf r m).trans (ofDiscreteModuleSMulMap_hom_apply (G := H) r _).symm))) n]

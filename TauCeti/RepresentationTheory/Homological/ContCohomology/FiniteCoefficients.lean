@@ -41,7 +41,7 @@ shifting.
 
 * `TauCeti.ContinuousCohomology.finite_resolutionValues`: over a compact group, an element of the
   resolution of a discrete representation takes finitely many values.
-* `TauCeti.ContinuousCohomology.exists_resolutionMap_eq_of_resolutionValues_subset`: an element
+* `TauCeti.ContinuousCohomology.exists_resolutionResMap_eq_of_resolutionValues_subset`: an element
   of the resolution of `X` whose values lie in the range of an injective morphism `Y ⟶ X` comes
   from the resolution of `Y`.
 * `TauCeti.ContinuousCohomology.exists_finite_forall_mem_range_coeffMap`: each class of
@@ -131,31 +131,31 @@ variable {Y X : TopRep.{max v w} k G} (ι : Y ⟶ X)
 /-- The maps induced on the coinduced resolutions by an inducing morphism of representations are
 inducing in every degree: each term of the resolution of `Y` carries the topology induced from the
 corresponding term of the resolution of `X`. -/
-theorem resolutionMap_isInducing (hι : IsInducing ι.hom) :
-    ∀ n : ℕ, IsInducing (resolutionMap (ContinuousMonoidHom.id G) ι n).hom
+theorem resolutionResMap_isInducing (hι : IsInducing ι.hom) :
+    ∀ n : ℕ, IsInducing (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom
   | 0 => hι
   | n + 1 =>
-    -- in degree `n + 1` the map is `F ↦ (resolutionMap _ ι n) ∘ F`, by definition
+    -- in degree `n + 1` the map is `F ↦ (resolutionResMap _ ι n) ∘ F`, by definition
     ContinuousMap.isInducing_postcomp
-      ⟨_, map_continuous (resolutionMap (ContinuousMonoidHom.id G) ι n).hom⟩
-      (resolutionMap_isInducing hι n)
+      ⟨_, map_continuous (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom⟩
+      (resolutionResMap_isInducing hι n)
 
 variable [DiscreteTopology X.V]
 
 /-- An element of the coinduced resolution of `X` all of whose values lie in the range of an
 injective morphism `ι : Y ⟶ X` comes from the coinduced resolution of `Y`. -/
-theorem exists_resolutionMap_eq_of_resolutionValues_subset (hι : Function.Injective ι.hom) :
+theorem exists_resolutionResMap_eq_of_resolutionValues_subset (hι : Function.Injective ι.hom) :
     ∀ (n : ℕ) (x : (resolutionX X n).V), resolutionValues X n x ⊆ Set.range ι.hom →
-      ∃ y : (resolutionX Y n).V, (resolutionMap (ContinuousMonoidHom.id G) ι n).hom y = x
+      ∃ y : (resolutionX Y n).V, (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom y = x
   | 0, x, hx => hx rfl
   | n + 1, F, hF => by
     -- an injective continuous map into a discrete space has discrete domain
     have : DiscreteTopology Y.V := .of_continuous_injective (map_continuous ι.hom) hι
     -- lift each value `F g` separately, then check that the lifts vary continuously
     have h : ∀ g : G, ∃ y : (resolutionX Y n).V,
-        (resolutionMap (ContinuousMonoidHom.id G) ι n).hom y =
+        (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom y =
           (F : C(G, (resolutionX X n).V)) g := fun g ↦
-      exists_resolutionMap_eq_of_resolutionValues_subset hι n _
+      exists_resolutionResMap_eq_of_resolutionValues_subset hι n _
         ((resolutionValues_apply_subset X n F g).trans hF)
     choose y hy using h
     -- an injective map between discrete spaces is inducing
@@ -163,11 +163,11 @@ theorem exists_resolutionMap_eq_of_resolutionValues_subset (hι : Function.Injec
       simp only [nhds_discrete, Filter.comap_pure, ← Set.image_singleton, hι.preimage_image,
         Filter.principal_singleton]
     have hcont : Continuous y :=
-      (resolutionMap_isInducing ι hind n).continuous_iff.2 <|
+      (resolutionResMap_isInducing ι hind n).continuous_iff.2 <|
         (map_continuous (F : C(G, (resolutionX X n).V))).congr fun g ↦ (hy g).symm
     refine ⟨⟨y, hcont⟩, ?_⟩
     ext g
-    -- in degree `n + 1` the map is `F ↦ (resolutionMap _ ι n) ∘ F`, by definition
+    -- in degree `n + 1` the map is `F ↦ (resolutionResMap _ ι n) ∘ F`, by definition
     exact hy g
 
 /-- An invariant element of the coinduced resolution of `X`, that is a homogeneous cochain, all
@@ -176,15 +176,16 @@ homogeneous cochain of `Y` under the induced cochain map. -/
 theorem exists_cochainsMap_f_eq_of_resolutionValues_subset (hι : Function.Injective ι.hom) (n : ℕ)
     (c : (homogeneousCochains X).X n)
     (hc : resolutionValues X (n + 1) c.val ⊆ Set.range ι.hom) :
-    ∃ c' : (homogeneousCochains Y).X n, (cochainsMap (ContinuousMonoidHom.id G) ι).f n c' = c := by
+    ∃ c' : (homogeneousCochains Y).X n,
+        (cochainsResMap (ContinuousMonoidHom.id G) ι).f n c' = c := by
   have : DiscreteTopology Y.V := .of_continuous_injective (map_continuous ι.hom) hι
-  obtain ⟨y, hy⟩ := exists_resolutionMap_eq_of_resolutionValues_subset ι hι (n + 1) c.val hc
+  obtain ⟨y, hy⟩ := exists_resolutionResMap_eq_of_resolutionValues_subset ι hι (n + 1) c.val hc
   -- `y` is invariant because its image `c.1` is and the map is injective and equivariant
   have hyinv : y ∈ (resolutionX Y (n + 1)).ρ.invariants := fun g ↦
-    resolutionMap_injective (ContinuousMonoidHom.id G) ι Function.surjective_id hι (n + 1) <|
-      (TopRep.hom_comm_apply (resolutionMap (X := Y) (ContinuousMonoidHom.id G) ι (n + 1))
+    resolutionResMap_injective (ContinuousMonoidHom.id G) ι Function.surjective_id hι (n + 1) <|
+      (TopRep.hom_comm_apply (resolutionResMap (X := Y) (ContinuousMonoidHom.id G) ι (n + 1))
         g y).trans (by rw [hy]; exact c.property g)
-  exact ⟨⟨y, hyinv⟩, Subtype.ext hy⟩
+  exact ⟨⟨y, hyinv⟩, Subtype.ext ((coe_cochainsResMap_f_apply _ _ n _).trans hy)⟩
 
 end Lift
 
@@ -210,10 +211,10 @@ theorem exists_finite_forall_mem_range_coeffMap (n : ℕ) (x : continuousCohomol
   -- `c'` is a cocycle, because its image `c` is and the cochain map is injective
   have hd : (L.sc n).g c' = 0 := by
     have h₁ := ConcreteCategory.congr_hom
-      ((cochainsMap (ContinuousMonoidHom.id G) ι).comm n ((ComplexShape.up ℕ).next n)) c'
+      ((cochainsResMap (ContinuousMonoidHom.id G) ι).comm n ((ComplexShape.up ℕ).next n)) c'
     have h₂ := ConcreteCategory.congr_hom (K.sc n).iCycles_g c
     simp only [ConcreteCategory.comp_apply] at h₁ h₂
-    refine cochainsMap_f_injective (ContinuousMonoidHom.id G) ι Function.surjective_id hι
+    refine cochainsResMap_f_injective (ContinuousMonoidHom.id G) ι Function.surjective_id hι
       ((ComplexShape.up ℕ).next n) ?_
     -- `(L.sc n).g` and `(K.sc n).g` are the differentials out of degree `n`, by definition of `sc`
     exact (h₁.symm.trans (by rw [hc']; exact h₂)).trans (map_zero _).symm
@@ -226,14 +227,15 @@ theorem exists_finite_forall_mem_range_coeffMap (n : ℕ) (x : continuousCohomol
     simp only [ConcreteCategory.comp_apply, Limits.KernelFork.ι_ofι] at this
     -- `L.iCycles n` is `(L.sc n).iCycles` and `kerι` is the subtype inclusion, by definition
     exact this
-  have hzc : HomologicalComplex.cyclesMap (cochainsMap (ContinuousMonoidHom.id G) ι) n z = c := by
+  have hzc : HomologicalComplex.cyclesMap (cochainsResMap (ContinuousMonoidHom.id G) ι) n z = c :=
+      by
     refine K.iCycles_injective n ?_
     have h := ConcreteCategory.congr_hom
-      (HomologicalComplex.cyclesMap_i (cochainsMap (ContinuousMonoidHom.id G) ι) n) z
+      (HomologicalComplex.cyclesMap_i (cochainsResMap (ContinuousMonoidHom.id G) ι) n) z
     simp only [ConcreteCategory.comp_apply] at h
     rw [h, hz, hc']
   refine ⟨L.homologyπ n z, ?_⟩
-  have h := ConcreteCategory.congr_hom (π_map (ContinuousMonoidHom.id G) ι n) z
+  have h := ConcreteCategory.congr_hom (π_resMap (ContinuousMonoidHom.id G) ι n) z
   simp only [ConcreteCategory.comp_apply] at h
   rw [coeffMap_def]
   exact h.trans (congrArg _ hzc)

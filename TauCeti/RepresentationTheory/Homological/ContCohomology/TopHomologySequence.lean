@@ -167,7 +167,7 @@ theorem exists_delta_witness (n : ℕ) (z : cocycles S.X₃ n) :
       (S.X₂.homogeneousCochains.d_comp_d n (n + 1) (n + 1 + 1)) x₂
     simp only [ConcreteCategory.comp_apply] at h₁ h₂
     rw [hw] at h₁
-    apply cochainsMap_f_injective (ContinuousMonoidHom.id G) S.f Function.surjective_id
+    apply cochainsResMap_f_injective (ContinuousMonoidHom.id G) S.f Function.surjective_id
       hS.injective_f (n + 1 + 1)
     exact h₁.symm.trans (h₂.trans (_root_.map_zero _).symm)
   refine ⟨x₂, S.X₁.homogeneousCochains.cyclesMkOfEq w (n + 1 + 1) (CochainComplex.next ℕ (n + 1))

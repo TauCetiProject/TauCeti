@@ -163,9 +163,9 @@ theorem cohomFpLinearEquivContinuousZModDual_cohomFpMap (f : H →ₜ* G)
     _ = cohomFpMap p f 1 (π (trivialFp p G) 1 (characterCocycle p χ)) := by
       rw [cohomFpLinearEquivContinuousZModDual_symm_apply]
     _ = π (trivialFp p H) 1
-        (_root_.ContinuousCohomology.cocyclesMap f
+        (_root_.ContinuousCohomology.cocyclesResMap f
           (eqToHom (res_trivialFp_hom p f.toMonoidHom)) 1 (characterCocycle p χ)) := by
-      rw [cohomFpMap_def, ContinuousCohomology.map_π_apply]
+      rw [cohomFpMap_def, ContinuousCohomology.resMap_π_apply]
     _ = π (trivialFp p H) 1 (characterCocycle p (f.continuousZModDualMap χ)) := by
       congr 1
       apply (TopRep.homogeneousCochains (trivialFp p H)).iCycles_injective 1
@@ -182,7 +182,7 @@ theorem cohomFpLinearEquivContinuousZModDual_cohomFpMap (f : H →ₜ* G)
         simp [f']
       apply Subtype.ext
       ext h₀ h₁
-      refine (ContinuousCohomology.iCycles_cocyclesMap_one_apply f
+      refine (ContinuousCohomology.iCycles_cocyclesResMap_one_apply f
         (eqToHom (res_trivialFp_hom p f.toMonoidHom)) (characterCocycle p χ) f' hf h₀ h₁).trans ?_
       rw [iCycles_characterCocycle, iCycles_characterCocycle,
         characterCochain_apply, characterCochain_apply, hf'_symm_apply]

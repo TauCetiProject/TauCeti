@@ -41,12 +41,12 @@ for smooth discrete `X`, so the action of `G` on `X` is required to be continuou
 
 ## Main results
 
-* `TauCeti.ContinuousCohomology.resolutionMap_subgroupSubtype_eq_zero_iff`,
-  `TauCeti.ContinuousCohomology.exists_openSubgroup_le_resolutionMap_subgroupSubtype_eq_zero`:
+* `TauCeti.ContinuousCohomology.resolutionResMap_subgroupSubtype_eq_zero_iff`,
+  `TauCeti.ContinuousCohomology.exists_openSubgroup_le_resolutionResMap_subgroupSubtype_eq_zero`:
   on the coinduced resolution, restriction to a subgroup vanishes exactly when the cochain vanishes
   on tuples from the subgroup, and vanishing on a subgroup spreads to an open subgroup.
-* `TauCeti.ContinuousCohomology.resolutionMap_subgroupSubtype_surjective`,
-  `TauCeti.ContinuousCohomology.exists_mem_invariants_resolutionMap_subgroupSubtype_eq`: on the
+* `TauCeti.ContinuousCohomology.resolutionResMap_subgroupSubtype_surjective`,
+  `TauCeti.ContinuousCohomology.exists_mem_invariants_resolutionResMap_subgroupSubtype_eq`: on the
   coinduced resolution, restriction to a closed subgroup is surjective in every degree, and in
   every positive degree also on invariant elements.
 * `TauCeti.ContinuousCohomology.exists_openSubgroup_le_res_eq_zero`: a class restricting to zero
@@ -83,16 +83,16 @@ variable {X : TopRep k G}
 /-! ### Restriction on the coinduced resolution
 
 The restriction of a homogeneous cochain to a subgroup `S` is, on the coinduced resolution,
-`ContinuousCohomology.resolutionMap` along the inclusion of `S` with the identity of the
+`ContinuousCohomology.resolutionResMap` along the inclusion of `S` with the identity of the
 coefficients: it reads the iterated map `C(G, C(G, …, X))` on tuples from `S`, so it vanishes
 exactly when the cochain does (`ResolutionVanishesOn`). -/
 
 /-- The restriction of an element of the coinduced resolution to a subgroup `S` is zero exactly
 when the element vanishes on `S`. -/
 @[simp]
-theorem resolutionMap_subgroupSubtype_eq_zero_iff (S : Subgroup G) :
+theorem resolutionResMap_subgroupSubtype_eq_zero_iff (S : Subgroup G) :
     ∀ (n : ℕ) (F : (TopRep.resolutionX X n).V),
-      (resolutionMap (ContinuousMonoidHom.subgroupSubtype S)
+      (resolutionResMap (ContinuousMonoidHom.subgroupSubtype S)
           (𝟙 (TopRep.res (S.subtype : S →* G) X)) n).hom F = 0 ↔
         ResolutionVanishesOn X S n F
   | 0, F => (resolutionVanishesOn_zero X S F).symm
@@ -100,31 +100,31 @@ theorem resolutionMap_subgroupSubtype_eq_zero_iff (S : Subgroup G) :
     rw [resolutionVanishesOn_succ, ContinuousMap.ext_iff]
     -- at a point `s : S` the restriction is, by definition, the restriction of `F s`, so both
     -- sides are the degree-`n` statement at the values of `F` on `S`
-    exact ⟨fun h g hg ↦ (resolutionMap_subgroupSubtype_eq_zero_iff S n _).1 (h ⟨g, hg⟩),
-      fun h s ↦ (resolutionMap_subgroupSubtype_eq_zero_iff S n _).2 (h s s.property)⟩
+    exact ⟨fun h g hg ↦ (resolutionResMap_subgroupSubtype_eq_zero_iff S n _).1 (h ⟨g, hg⟩),
+      fun h s ↦ (resolutionResMap_subgroupSubtype_eq_zero_iff S n _).2 (h s s.property)⟩
 
 variable [CompactSpace G] [DiscreteTopology X.V] [TotallyDisconnectedSpace G]
 
 /-- **Vanishing on a subgroup spreads to an open subgroup.** An element of the coinduced
 resolution of a discrete representation of a profinite group whose restriction to a subgroup `H`
 vanishes has vanishing restriction to some open subgroup containing `H`. -/
-theorem exists_openSubgroup_le_resolutionMap_subgroupSubtype_eq_zero {H : Subgroup G}
+theorem exists_openSubgroup_le_resolutionResMap_subgroupSubtype_eq_zero {H : Subgroup G}
     {n : ℕ} {F : (TopRep.resolutionX X n).V}
-    (hF : (resolutionMap (ContinuousMonoidHom.subgroupSubtype H)
+    (hF : (resolutionResMap (ContinuousMonoidHom.subgroupSubtype H)
       (𝟙 (TopRep.res (H.subtype : H →* G) X)) n).hom F = 0) :
-    ∃ V : OpenSubgroup G, H ≤ V ∧ (resolutionMap (ContinuousMonoidHom.subgroupSubtype
+    ∃ V : OpenSubgroup G, H ≤ V ∧ (resolutionResMap (ContinuousMonoidHom.subgroupSubtype
       (V : Subgroup G)) (𝟙 (TopRep.res ((V : Subgroup G).subtype : V →* G) X)) n).hom F = 0 := by
   -- the element, being continuous with discrete values, vanishes on the closure of `H`, which is
   -- a closed subgroup
   have hF' : ResolutionVanishesOn X (H.topologicalClosure : Set G) n F := by
     rw [Subgroup.topologicalClosure_coe]
-    exact ((resolutionMap_subgroupSubtype_eq_zero_iff H n F).1 hF).closure n
+    exact ((resolutionResMap_subgroupSubtype_eq_zero_iff H n F).1 hF).closure n
   obtain ⟨W, hWopen, hHW, hW⟩ := hF'.exists_isOpen
     (H.isClosed_topologicalClosure.isCompact) n
   obtain ⟨V, hHV, hVW⟩ := H.topologicalClosure.exists_openSubgroup_le_subset_of_isClosed
     H.isClosed_topologicalClosure hWopen hHW
   exact ⟨V, H.le_topologicalClosure.trans hHV,
-    (resolutionMap_subgroupSubtype_eq_zero_iff (V : Subgroup G) n F).2 (hW.mono hVW n)⟩
+    (resolutionResMap_subgroupSubtype_eq_zero_iff (V : Subgroup G) n F).2 (hW.mono hVW n)⟩
 
 /-! ### Extension from a closed subgroup -/
 
@@ -133,9 +133,9 @@ variable (X) in
 profinite group, every element of the coinduced resolution of the restriction of a discrete
 representation to a closed subgroup `H` is the restriction of an element of the resolution of
 `G`. -/
-theorem resolutionMap_subgroupSubtype_surjective {H : Subgroup G} (hH : IsClosed (H : Set G))
+theorem resolutionResMap_subgroupSubtype_surjective {H : Subgroup G} (hH : IsClosed (H : Set G))
     (n : ℕ) :
-    Function.Surjective (resolutionMap (ContinuousMonoidHom.subgroupSubtype H)
+    Function.Surjective (resolutionResMap (ContinuousMonoidHom.subgroupSubtype H)
       (𝟙 (TopRep.res (H.subtype : H →* G) X)) n).hom := by
   -- A continuous map from the closed subspace `H` of the profinite space `G` into a discrete space
   -- extends continuously to `G`; induct on the degree.
@@ -153,7 +153,7 @@ theorem resolutionMap_subgroupSubtype_surjective {H : Subgroup G} (hH : IsClosed
     refine ⟨W, ContinuousMap.ext fun s ↦ ?_⟩
     have hWs : W (s : G) = Function.surjInv ih (w' s) := congr($(hW) s)
     -- the left-hand side is, by definition, the restriction of `W s`
-    exact (congrArg (resolutionMap (ContinuousMonoidHom.subgroupSubtype H)
+    exact (congrArg (resolutionResMap (ContinuousMonoidHom.subgroupSubtype H)
       (𝟙 (TopRep.res (H.subtype : H →* G) X)) n).hom hWs).trans (Function.surjInv_eq ih (w' s))
 
 section Invariants
@@ -166,22 +166,22 @@ Over a profinite group and for a smooth discrete representation `X`, every `H`-i
 `w` of the coinduced resolution, in positive degree `n + 1`, of the restriction of `X` to a closed
 subgroup `H` is the restriction of a `G`-invariant element of the resolution of `X`. In degree
 zero the resolution is `X` itself, whose `H`-invariants need not be `G`-invariant. -/
-theorem exists_mem_invariants_resolutionMap_subgroupSubtype_eq (hX : IsSmoothDiscrete k X)
+theorem exists_mem_invariants_resolutionResMap_subgroupSubtype_eq (hX : IsSmoothDiscrete k X)
     {H : Subgroup G} (hH : IsClosed (H : Set G)) (n : ℕ)
     {w : (TopRep.resolutionX (TopRep.res (H.subtype : H →* G) X) (n + 1)).V}
     (hw : w ∈ (TopRep.resolutionX (TopRep.res (H.subtype : H →* G) X) (n + 1)).ρ.invariants) :
     ∃ W ∈ (TopRep.resolutionX X (n + 1)).ρ.invariants,
-      (resolutionMap (ContinuousMonoidHom.subgroupSubtype H)
+      (resolutionResMap (ContinuousMonoidHom.subgroupSubtype H)
         (𝟙 (TopRep.res (H.subtype : H →* G) X)) (n + 1)).hom W = w := by
   -- An invariant element is determined by its value `v` at `1` as `g ↦ g • v`; lift `w 1` to `G`
-  -- by `resolutionMap_subgroupSubtype_surjective` and take the orbit map of the lift, which is
+  -- by `resolutionResMap_subgroupSubtype_surjective` and take the orbit map of the lift, which is
   -- continuous because the resolution is smooth.
   have := hX.discreteTopology
   set w' : C(H, (TopRep.resolutionX (TopRep.res (H.subtype : H →* G) X) n).V) := w
   obtain ⟨u, hu⟩ : ∃ u : (TopRep.resolutionX X n).V,
-      (resolutionMap (ContinuousMonoidHom.subgroupSubtype H)
+      (resolutionResMap (ContinuousMonoidHom.subgroupSubtype H)
         (𝟙 (TopRep.res (H.subtype : H →* G) X)) n).hom u = w' 1 :=
-    resolutionMap_subgroupSubtype_surjective X hH n (w' 1)
+    resolutionResMap_subgroupSubtype_surjective X hH n (w' 1)
   -- the orbit map of `u` is continuous because the resolution is smooth
   have hcont : Continuous fun g : G ↦ (TopRep.resolutionX X n).ρ g u := by
     have : ContinuousSMul G (TopRep.resolutionX X n).V := (hX.resolutionX n).continuousSMul
@@ -195,7 +195,7 @@ theorem exists_mem_invariants_resolutionMap_subgroupSubtype_eq (hX : IsSmoothDis
       ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
   · -- the left-hand side is, by definition, the restriction of `W s = ρ s u`; restriction is
     -- equivariant, and `w` is invariant with value `w' 1` at `1`
-    have h₁ := TopRep.hom_comm_apply (resolutionMap (ContinuousMonoidHom.subgroupSubtype H)
+    have h₁ := TopRep.hom_comm_apply (resolutionResMap (ContinuousMonoidHom.subgroupSubtype H)
       (𝟙 (TopRep.res (H.subtype : H →* G) X)) n) s u
     have h₂ := congr($(hw s) s)
     simp only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel] at h₂
@@ -221,13 +221,13 @@ theorem exists_openSubgroup_le_res_eq_zero (hX : IsSmoothDiscrete k X) {H : Subg
   have := hX.discreteTopology
   set K := TopRep.homogeneousCochains X
   set KH := TopRep.homogeneousCochains (TopRep.res (H.subtype : H →* G) X)
-  set φH := cochainsMap (ContinuousMonoidHom.subgroupSubtype H)
+  set φH := cochainsResMap (ContinuousMonoidHom.subgroupSubtype H)
     (𝟙 (TopRep.res (H.subtype : H →* G) X))
   obtain ⟨z, rfl⟩ := K.homologyπ_surjective n x
   obtain ⟨m, hm⟩ : ∃ m, (ComplexShape.up ℕ).prev n = m := ⟨_, rfl⟩
   -- the restricted cocycle is a boundary `d w`
   have hz : KH.homologyπ n (HomologicalComplex.cyclesMap φH n z) = 0 := by
-    have h := ConcreteCategory.congr_hom (π_map (ContinuousMonoidHom.subgroupSubtype H)
+    have h := ConcreteCategory.congr_hom (π_resMap (ContinuousMonoidHom.subgroupSubtype H)
       (𝟙 (TopRep.res (H.subtype : H →* G) X)) n) z
     simp only [ConcreteCategory.comp_apply] at h
     rw [res_def] at hx
@@ -235,9 +235,9 @@ theorem exists_openSubgroup_le_res_eq_zero (hX : IsSmoothDiscrete k X) {H : Subg
   obtain ⟨w, hw⟩ := (KH.homologyπ_eq_zero_iff n hm).1 hz
   -- extend the primitive `w` to an invariant cochain `W` of `G`
   obtain ⟨W, hWinv, hW⟩ :=
-    exists_mem_invariants_resolutionMap_subgroupSubtype_eq hX hH m w.property
+    exists_mem_invariants_resolutionResMap_subgroupSubtype_eq hX hH m w.property
   let Wc : K.X m := ⟨W, hWinv⟩
-  have hWc : φH.f m Wc = w := Subtype.ext hW
+  have hWc : φH.f m Wc = w := Subtype.ext ((coe_cochainsResMap_f_apply _ _ m Wc).trans hW)
   -- `F = z - d W` restricts to zero on `H`
   set F : K.X n := K.iCycles n z - K.d m n Wc with hFdef
   have hF : φH.f n F = 0 := by
@@ -248,19 +248,19 @@ theorem exists_openSubgroup_le_res_eq_zero (hX : IsSmoothDiscrete k X) {H : Subg
     refine (h₁.symm.trans (congrArg (KH.iCycles n).hom hw.symm)).trans ?_
     rw [← hWc]
     exact (KH.iCycles_toCycles_apply m _).trans h₂
-  have hF' : (resolutionMap (ContinuousMonoidHom.subgroupSubtype H)
+  have hF' : (resolutionResMap (ContinuousMonoidHom.subgroupSubtype H)
       (𝟙 (TopRep.res (H.subtype : H →* G) X)) (n + 1)).hom F.val = 0 :=
-    congrArg Subtype.val hF
+    (coe_cochainsResMap_f_apply _ _ n F).symm.trans (congrArg Subtype.val hF)
   -- so it restricts to zero on some open subgroup `V ⊇ H`
-  obtain ⟨V, hHV, hV⟩ := exists_openSubgroup_le_resolutionMap_subgroupSubtype_eq_zero (X := X)
+  obtain ⟨V, hHV, hV⟩ := exists_openSubgroup_le_resolutionResMap_subgroupSubtype_eq_zero (X := X)
     (n := n + 1) (F := F.val) hF'
   set KV := TopRep.homogeneousCochains (TopRep.res ((V : Subgroup G).subtype : V →* G) X)
-  set φV := cochainsMap (ContinuousMonoidHom.subgroupSubtype (V : Subgroup G))
+  set φV := cochainsResMap (ContinuousMonoidHom.subgroupSubtype (V : Subgroup G))
     (𝟙 (TopRep.res ((V : Subgroup G).subtype : V →* G) X))
-  have hFV : φV.f n F = 0 := Subtype.ext hV
+  have hFV : φV.f n F = 0 := Subtype.ext ((coe_cochainsResMap_f_apply _ _ n F).trans hV)
   refine ⟨V, hHV, ?_⟩
   -- on `V` the restricted cocycle is the boundary of the restriction of `W`
-  have h := ConcreteCategory.congr_hom (π_map (ContinuousMonoidHom.subgroupSubtype
+  have h := ConcreteCategory.congr_hom (π_resMap (ContinuousMonoidHom.subgroupSubtype
     (V : Subgroup G)) (𝟙 (TopRep.res ((V : Subgroup G).subtype : V →* G) X)) n) z
   have h₁ := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i φV n) z
   have h₂ := ConcreteCategory.congr_hom (φV.comm m n) Wc
@@ -299,40 +299,41 @@ theorem exists_openSubgroup_le_resLE_eq (hX : IsSmoothDiscrete k X) {H : Subgrou
   have := hX.discreteTopology
   set K := TopRep.homogeneousCochains X
   set KH := TopRep.homogeneousCochains (TopRep.res (H.subtype : H →* G) X)
-  set φH := cochainsMap (ContinuousMonoidHom.subgroupSubtype H)
+  set φH := cochainsResMap (ContinuousMonoidHom.subgroupSubtype H)
     (𝟙 (TopRep.res (H.subtype : H →* G) X))
   obtain ⟨z, rfl⟩ := KH.homologyπ_surjective n y
   -- extend the cocycle `z` to an invariant cochain `C` of `G`
   obtain ⟨C, hCinv, hC⟩ :=
-    exists_mem_invariants_resolutionMap_subgroupSubtype_eq hX hH n (KH.iCycles n z).property
+    exists_mem_invariants_resolutionResMap_subgroupSubtype_eq hX hH n (KH.iCycles n z).property
   let Cc : K.X n := ⟨C, hCinv⟩
-  have hCc : φH.f n Cc = KH.iCycles n z := Subtype.ext hC
+  have hCc : φH.f n Cc = KH.iCycles n z :=
+    Subtype.ext ((coe_cochainsResMap_f_apply _ _ n Cc).trans hC)
   -- the differential of `C` restricts to zero on `H`, hence on some open subgroup `V ⊇ H`
   have h₀ := ConcreteCategory.congr_hom (φH.comm n (n + 1)) Cc
   simp only [ConcreteCategory.comp_apply] at h₀
   have hD₀ : φH.f (n + 1) (K.d n (n + 1) Cc) = 0 := by
     rw [← h₀, hCc]
     exact KH.d_iCycles_apply (n + 1) z
-  have hD : (resolutionMap (ContinuousMonoidHom.subgroupSubtype H)
+  have hD : (resolutionResMap (ContinuousMonoidHom.subgroupSubtype H)
       (𝟙 (TopRep.res (H.subtype : H →* G) X)) (n + 1 + 1)).hom (K.d n (n + 1) Cc).val = 0 :=
-    congrArg Subtype.val hD₀
-  obtain ⟨V, hHV, hV⟩ := exists_openSubgroup_le_resolutionMap_subgroupSubtype_eq_zero (X := X)
+    (coe_cochainsResMap_f_apply _ _ (n + 1) _).symm.trans (congrArg Subtype.val hD₀)
+  obtain ⟨V, hHV, hV⟩ := exists_openSubgroup_le_resolutionResMap_subgroupSubtype_eq_zero (X := X)
     (n := n + 1 + 1) (F := (K.d n (n + 1) Cc).val) hD
   set KV := TopRep.homogeneousCochains (TopRep.res ((V : Subgroup G).subtype : V →* G) X)
-  set φV := cochainsMap (ContinuousMonoidHom.subgroupSubtype (V : Subgroup G))
+  set φV := cochainsResMap (ContinuousMonoidHom.subgroupSubtype (V : Subgroup G))
     (𝟙 (TopRep.res ((V : Subgroup G).subtype : V →* G) X))
-  set φHV := cochainsMap (X := TopRep.res ((V : Subgroup G).subtype : V →* G) X)
+  set φHV := cochainsResMap (X := TopRep.res ((V : Subgroup G).subtype : V →* G) X)
     (ContinuousMonoidHom.subgroupInclusion hHV) (𝟙 (TopRep.res (H.subtype : H →* G) X))
   -- the restriction of `C` to `V` is a cocycle of `V`
   have hdV : (KV.d n (n + 1)).hom (φV.f n Cc) = 0 := by
     have h := ConcreteCategory.congr_hom (φV.comm n (n + 1)) Cc
     simp only [ConcreteCategory.comp_apply] at h
-    exact h.trans (Subtype.ext hV)
+    exact h.trans (Subtype.ext ((coe_cochainsResMap_f_apply _ _ (n + 1) _).trans hV))
   let zV : KV.cycles n := KV.cyclesMkOfEq (φV.f n Cc) (n + 1) (CochainComplex.next ℕ n) hdV
   refine ⟨V, hHV, KV.homologyπ n zV, ?_⟩
   -- its class restricts to the class of `z`, since the underlying cochains agree
   have h := ConcreteCategory.congr_hom
-    (π_map (X := TopRep.res ((V : Subgroup G).subtype : V →* G) X)
+    (π_resMap (X := TopRep.res ((V : Subgroup G).subtype : V →* G) X)
       (ContinuousMonoidHom.subgroupInclusion hHV) (𝟙 (TopRep.res (H.subtype : H →* G) X)) n) zV
   have h₁ := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i φHV n) zV
   simp only [ConcreteCategory.comp_apply] at h h₁
@@ -344,7 +345,7 @@ theorem exists_openSubgroup_le_resLE_eq (hX : IsSmoothDiscrete k X) {H : Subgrou
   -- restricting to `V` and then to `H` is restricting to `H`: `cochainsMap_comp` for the pairs
   -- `(subgroupSubtype V, 𝟙)` and `(subgroupInclusion hHV, 𝟙)`, whose composite pair is by
   -- definition `(subgroupSubtype H, 𝟙)` (`subgroupSubtype_comp_subgroupInclusion` is `rfl`)
-  have h₂ := ConcreteCategory.congr_hom (congr($(cochainsMap_comp (X := X)
+  have h₂ := ConcreteCategory.congr_hom (congr($(cochainsResMap_comp (X := X)
     (ContinuousMonoidHom.subgroupSubtype (V : Subgroup G))
     (ContinuousMonoidHom.subgroupInclusion hHV) (𝟙 _) (𝟙 _)).f n)) Cc
   simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply] at h₂

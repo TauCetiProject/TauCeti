@@ -20,14 +20,15 @@ topological `H`-representations. Postcomposing with `f` and precomposing with `�
 sends a continuous inhomogeneous cochain `c : C(Gⁿ, X)` to `f ∘ c ∘ φⁿ : C(Hⁿ, Y)`. This file
 shows that these maps commute with the inhomogeneous differentials, giving the cochain map
 `TopRep.continuousInhomogeneousCochainsMap φ f hX hY`, and that it is compatible with identities
-and composition in the same way as Mathlib's `ContinuousCohomology.cochainsMap`.
+and composition in the same way as Mathlib's `ContinuousCohomology.cochainsResMap`.
 
 Over locally compact groups, the identification `TopRep.continuousInhomogeneousCochainsIso` of the
 continuous inhomogeneous cochains with Mathlib's homogeneous cochains is natural: it carries
-`TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.cochainsMap φ f`
+`TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.cochainsResMap φ f`
 (`TopRep.continuousInhomogeneousCochainsIso_hom_naturality`). Consequently the identification
 `TopRep.continuousInhomogeneousCochainsHomologyIso` of the cohomology of the inhomogeneous complex
-with continuous cohomology carries the induced map on homology to `ContinuousCohomology.map φ f n`
+with continuous cohomology carries the induced map on homology to
+`ContinuousCohomology.resMap φ f n`
 (`TopRep.continuousInhomogeneousCochainsHomologyIso_hom_naturality`). Taking `φ` to be the
 identity gives the naturality in continuous equivariant coefficient maps alone.
 
@@ -130,7 +131,7 @@ theorem continuousInhomogeneousCochainsMap_id (hX : Continuous fun p : G × X.V 
     continuousInhomogeneousCochainsMap X X (ContinuousMonoidHom.id G) (𝟙 X) hX hX = 𝟙 _ := by
   ext n c g
   -- Both sides send `c` to `c`; the statement itself identifies `res (id) X` with `X` by
-  -- definition, as Mathlib's `ContinuousCohomology.cochainsMap_id` does, so no rewrite applies.
+  -- definition, as Mathlib's `ContinuousCohomology.cochainsResMap_id` does, so no rewrite applies.
   rfl
 
 /-- The cochain map of a composite pair is the composite of the cochain maps. -/
@@ -182,14 +183,14 @@ theorem homogeneousCochainsLinearEquiv_cochainsMap (φ : H →ₜ* G) (f : res �
   -- A group homomorphism carries the partial products of `g` to those of `φ ∘ g`.
   rw [homogeneousCochainsLinearEquiv_apply, continuousInhomogeneousCochainsMap_f_apply,
     homogeneousCochainsLinearEquiv_apply, cochainsMap_f_hom,
-    ContIntertwiningMap.mapInvariantsOfRes_apply, resolutionEval_resolutionMap,
+    ContIntertwiningMap.mapInvariantsOfRes_apply, resolutionEval_resolutionResMap,
     funext (Fin.map_partialProd φ g)]
   -- The two sides differ only by unfolding `φ ∘ g` to `fun i ↦ φ (g i)`.
   rfl
 
 /-- **Naturality of dehomogenization.** The inverse of
 `TopRep.continuousInhomogeneousCochainsIso`, dehomogenization, carries the cochain map
-`ContinuousCohomology.cochainsMap φ f` of homogeneous cochains to the cochain map
+`ContinuousCohomology.cochainsResMap φ f` of homogeneous cochains to the cochain map
 `TopRep.continuousInhomogeneousCochainsMap φ f hX hY` of continuous inhomogeneous cochains. -/
 @[reassoc]
 theorem continuousInhomogeneousCochainsIso_inv_naturality (φ : H →ₜ* G) (f : res φ X ⟶ Y)
@@ -209,7 +210,8 @@ theorem continuousInhomogeneousCochainsIso_inv_naturality (φ : H →ₜ* G) (f 
 /-- **Naturality of the comparison with homogeneous cochains.** Over locally compact groups, the
 isomorphism `TopRep.continuousInhomogeneousCochainsIso` between the continuous inhomogeneous
 cochains and Mathlib's homogeneous cochains, with topology forgotten, carries the cochain map
-`TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.cochainsMap φ f`. -/
+`TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.cochainsResMap φ f`.
+-/
 @[reassoc]
 theorem continuousInhomogeneousCochainsIso_hom_naturality (φ : H →ₜ* G) (f : res φ X ⟶ Y)
     (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
@@ -225,7 +227,7 @@ theorem continuousInhomogeneousCochainsIso_hom_naturality (φ : H →ₜ* G) (f 
 /-- **Naturality of the comparison of cohomology.** Over locally compact groups, the
 identification `TopRep.continuousInhomogeneousCochainsHomologyIso` of the cohomology of the
 continuous inhomogeneous cochains with continuous cohomology carries the map induced on homology
-by `TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.map φ f n`. -/
+by `TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.resMap φ f n`. -/
 @[reassoc]
 theorem continuousInhomogeneousCochainsHomologyIso_hom_naturality (φ : H →ₜ* G)
     (f : res φ X ⟶ Y) (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)

@@ -323,10 +323,10 @@ Bockstein, the coefficients being trivial on both sides and the coefficient maps
 @[reassoc]
 theorem integralBockstein_map {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     [CompactSpace H] (φ : H →ₜ* G) (n : ℕ) [NeZero n] (i : ℕ) :
-    integralBockstein G n i ≫ _root_.ContinuousCohomology.map φ
+    integralBockstein G n i ≫ _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) (AddMonoidHom.id (ULift.{u} ℤ)).toIntLinearMap
           fun _ _ ↦ rfl) (i + 1) =
-      _root_.ContinuousCohomology.map φ
+      _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) (AddMonoidHom.id (ULift.{u} (ZMod n))).toIntLinearMap
           fun _ _ ↦ rfl) i ≫ integralBockstein H n i :=
   (integralBocksteinShortExact G n).delta_map (integralBocksteinShortExact H n) φ
