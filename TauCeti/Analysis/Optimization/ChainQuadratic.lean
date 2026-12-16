@@ -661,13 +661,9 @@ theorem norm_chainMinimizer_sq_le_eight_mul_norm_sub_sq {k : ℕ} (hkn : 2 * k +
     field_simp
     ring
   have hsum : ∑ j ∈ range (k + 1), g (k + j) ≤ ‖y - chainMinimizer n (2 * k + 1)‖ ^ 2 := by
-    rw [norm_sq_eq_sum_chainCoord]
-    calc ∑ j ∈ range (k + 1), g (k + j) ≤ ∑ i ∈ range (k + (k + 1)), g i := by
-          rw [sum_range_add g k (k + 1)]
-          exact le_add_of_nonneg_left (sum_nonneg fun i _ ↦ sq_nonneg _)
-      _ ≤ ∑ i ∈ range n, g i :=
-          sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega))
-            fun i _ _ ↦ sq_nonneg _
+    refine le_trans ?_ (sum_range_chainCoord_sq_le _ (k + (k + 1)))
+    rw [sum_range_add g k (k + 1)]
+    exact le_add_of_nonneg_left (sum_nonneg fun i _ ↦ sq_nonneg _)
   have hsq := sum_range_natCast_add_one_sq_mul_six (R := ℝ) (k + 1)
   rw [htail, ← sum_div] at hsum
   have hnorm := norm_chainMinimizer_sq_le n (2 * k + 1)
