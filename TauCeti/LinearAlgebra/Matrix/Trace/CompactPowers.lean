@@ -9,11 +9,11 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
-import TauCeti.Analysis.Complex.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 
 /-!
 # Trace bounds from a compact set of matrix powers
@@ -56,18 +56,6 @@ theorem norm_le_one_of_mem_roots_charpoly_of_frequently_pow_mem_isCompact {z : �
   exact ((div_lt_iff₀ (norm_pos_iff.mpr hv)).mp
     (hn.trans_le (pow_le_pow_right₀ h.le hmn))).not_ge ht
 
-/-- The trace of a real matrix is the real part of the sum of its complex roots. -/
-theorem trace_eq_re_sum_roots_charpoly_map_ofReal (A : Matrix ι ι ℝ) :
-    A.trace = (Complex.ofRealHom.mapMatrix A).charpoly.roots.sum.re := by
-  have ht : (Complex.ofRealHom.mapMatrix A).trace = (A.trace : ℂ) := trace_map_ofReal A
-  rw [← Matrix.trace_eq_sum_roots_charpoly, ht, Complex.ofReal_re]
-
-/-- Over an algebraically closed field a matrix has one characteristic root
-per dimension, counted with multiplicity. -/
-theorem card_roots_charpoly_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
-    (A : Matrix ι ι K) : A.charpoly.roots.card = Fintype.card ι := by
-  rw [IsAlgClosed.card_roots_eq_natDegree, Matrix.charpoly_natDegree_eq_dim]
-
 include h
 
 /-- If arbitrarily large powers of a real matrix belong to a fixed compact set,
@@ -76,7 +64,7 @@ theorem abs_trace_le_card_of_frequently_pow_mem_isCompact :
     |M.trace| ≤ (Fintype.card ι : ℝ) := by
   rw [trace_eq_re_sum_roots_charpoly_map_ofReal,
     ← card_roots_charpoly_of_isAlgClosed (Complex.ofRealHom.mapMatrix M)]
-  exact Complex.abs_re_multiset_sum_le_card_of_norm_le_one _ fun _ hz ↦
+  exact Multiset.abs_re_sum_le_card_of_norm_le_one _ fun _ hz ↦
     norm_le_one_of_mem_roots_charpoly_of_frequently_pow_mem_isCompact h hz
 
 private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :

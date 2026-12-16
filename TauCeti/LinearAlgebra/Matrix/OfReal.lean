@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.DetDescent
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -209,6 +211,13 @@ theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ �
 theorem trace_map_ofReal [Fintype n] (X : Matrix n n ℝ) :
     trace (X.map ((↑) : ℝ → ℂ)) = ((trace X : ℝ) : ℂ) :=
   (AddMonoidHom.map_trace Complex.ofRealHom X).symm
+
+/-- The trace of a real matrix is the real part of the sum of its complex roots. -/
+theorem trace_eq_re_sum_roots_charpoly_map_ofReal [Fintype n] [DecidableEq n]
+    (A : Matrix n n ℝ) :
+    A.trace = (Complex.ofRealHom.mapMatrix A).charpoly.roots.sum.re := by
+  have ht : (Complex.ofRealHom.mapMatrix A).trace = (A.trace : ℂ) := trace_map_ofReal A
+  rw [← Matrix.trace_eq_sum_roots_charpoly, ht, Complex.ofReal_re]
 
 /-- A real square matrix is invertible exactly when it is invertible as a complex matrix: the
 case `ℝ → ℂ` of `Matrix.isUnit_map_iff`. -/

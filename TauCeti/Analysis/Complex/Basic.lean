@@ -455,17 +455,21 @@ theorem _root_.IsCompact.exists_pos_le_norm_natCast_add {K : Set ℂ} (hK : IsCo
 
 end TauCeti
 
-namespace Complex
+namespace Multiset
 
 /-- For a multiset in the closed unit disc the absolute real part of the sum
 is at most the cardinality. -/
-theorem abs_re_multiset_sum_le_card_of_norm_le_one (s : Multiset ℂ)
+theorem abs_re_sum_le_card_of_norm_le_one (s : Multiset ℂ)
     (hs : ∀ z ∈ s, ‖z‖ ≤ 1) : |s.sum.re| ≤ (s.card : ℝ) := by
   have h := Multiset.abs_sum_map_le_card_nsmul s Complex.re (B := 1)
-    (fun z hz ↦ (abs_re_le_norm z).trans (hs z hz))
+    (fun z hz ↦ (Complex.abs_re_le_norm z).trans (hs z hz))
   have hsum : s.sum.re = (s.map Complex.re).sum := map_multiset_sum Complex.reAddGroupHom s
   rw [hsum]
   simpa only [nsmul_eq_mul, mul_one] using h
+
+end Multiset
+
+namespace Complex
 
 /-- Equality in the upper bound on the real part forces each summand to be one. -/
 theorem eq_one_of_re_multiset_sum_eq_card_of_norm_le_one {s : Multiset ℂ}
@@ -473,7 +477,7 @@ theorem eq_one_of_re_multiset_sum_eq_card_of_norm_le_one {s : Multiset ℂ}
     (he : s.sum.re = (s.card : ℝ)) (z : ℂ) (hz : z ∈ s) : z = 1 := by
   have hb := hs z hz
   obtain ⟨s, rfl⟩ := Multiset.exists_cons_of_mem hz
-  have h := abs_re_multiset_sum_le_card_of_norm_le_one s
+  have h := s.abs_re_sum_le_card_of_norm_le_one
     (fun a ha ↦ hs _ (Multiset.mem_cons_of_mem ha))
   rw [Multiset.sum_cons, Complex.add_re, Multiset.card_cons, Nat.cast_add, Nat.cast_one] at he
   have hr : z.re = 1 := by linarith [(le_abs_self _).trans h, z.re_le_norm]

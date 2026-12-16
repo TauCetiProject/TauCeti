@@ -333,11 +333,17 @@ section IsAlgClosed
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Nonempty n] [Field K] [IsAlgClosed K]
   [DecidableEq K]
 
+omit [Nonempty n] [DecidableEq K] in
+/-- Over an algebraically closed field a matrix has one characteristic root
+per dimension, counted with multiplicity. -/
+theorem card_roots_charpoly_of_isAlgClosed (A : Matrix n n K) :
+    A.charpoly.roots.card = Fintype.card n := by
+  rw [IsAlgClosed.card_roots_eq_natDegree, Matrix.charpoly_natDegree_eq_dim]
+
 /-- A square matrix of positive size over an algebraically closed field has a characteristic
 root. -/
 instance nonempty_roots_charpoly (A : Matrix n n K) : Nonempty A.charpoly.roots := by
-  rw [← Fintype.card_pos_iff, Multiset.card_coe, IsAlgClosed.card_roots_eq_natDegree,
-    charpoly_natDegree_eq_dim]
+  rw [← Fintype.card_pos_iff, Multiset.card_coe, card_roots_charpoly_of_isAlgClosed]
   exact Fintype.card_pos
 
 omit [Nonempty n] [DecidableEq K] in
