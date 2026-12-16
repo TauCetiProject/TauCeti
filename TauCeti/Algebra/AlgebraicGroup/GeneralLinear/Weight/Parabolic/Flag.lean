@@ -70,11 +70,11 @@ open CategoryTheory AlgebraicGeometry Matrix Module Module.Grassmannian TensorPr
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
 section Lift
 
-variable {R : Type u} [CommRing R] {N : ℕ} {A : Type u} [CommRing A] [Algebra R A]
+variable {R : Type u} [CommRing R] {N : ℕ} {A : Type v} [CommRing A] [Algebra R A]
 
 variable (R) in
 /-- **Flags lift to `GL_N` fppf-locally.** Let `S₀ ⊆ ⋯ ⊆ S_(m-1)` be an increasing family of
@@ -85,11 +85,11 @@ theorem exists_faithfullyFlat_grassmannianOrbitPoint_eq_flag {m : ℕ}
     (S : Fin m → Finset (Fin N)) (hS : Monotone S)
     (W : ∀ l, G((S l)ᶜ.card, A ⊗[R] (Fin N → R); A))
     (hW : ∀ ⦃l l'⦄, l < l' → (W l).toSubmodule ≤ (W l').toSubmodule) :
-    ∃ (B : CommAlgCat.{u} R) (φ : A →ₐ[R] B) (g : GL (Fin N) B),
+    ∃ (B : CommAlgCat.{v} R) (φ : A →ₐ[R] B) (g : GL (Fin N) B),
       φ.toRingHom.FaithfullyFlat ∧ φ.toRingHom.FinitePresentation ∧
         ∀ l, grassmannianOrbitPoint R (S l) g = map φ (W l) := by
   -- lift the steps `l < k` by induction on `k`
-  suffices H : ∀ k ≤ m, ∃ (B : CommAlgCat.{u} R) (φ : A →ₐ[R] B) (g : GL (Fin N) B),
+  suffices H : ∀ k ≤ m, ∃ (B : CommAlgCat.{v} R) (φ : A →ₐ[R] B) (g : GL (Fin N) B),
       φ.toRingHom.FaithfullyFlat ∧ φ.toRingHom.FinitePresentation ∧
         ∀ l : Fin m, l.val < k → grassmannianOrbitPoint R (S l) g = map φ (W l) by
     obtain ⟨B, φ, g, hflat, hfp, hg⟩ := H m le_rfl
@@ -311,6 +311,16 @@ noncomputable def fppfHomogeneousQuotientStandardWeightIsoFlagScheme (J : Finset
     (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr
       (Fin.castSucc_le_castSucc_iff.mpr ((Jᶜ.orderEmbOfFin rfl).monotone h)))
     _ (standardWeight_lt_iff_exists_orderEmbOfFin J)
+
+variable {n : ℕ} in
+@[simp]
+theorem fppfHomogeneousQuotientStandardWeightIsoFlagScheme_hom (J : Finset (Fin n)) :
+    (fppfHomogeneousQuotientStandardWeightIsoFlagScheme R J).hom =
+      fppfHomogeneousQuotientToFlagScheme R _
+        (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr
+          (Fin.castSucc_le_castSucc_iff.mpr ((Jᶜ.orderEmbOfFin rfl).monotone h)))
+        _ (standardWeight_lt_iff_exists_orderEmbOfFin J) :=
+  (rfl)
 
 end Quotient
 

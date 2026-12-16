@@ -86,10 +86,10 @@ private theorem exists_linearEquiv_forall_eq_zero_iff_of_equiv {S T U : Finset (
 /-- **The linear algebra of a chart.** Let `ψ : Bᴺ → B^q` be a linear map sending the standard
 basis vectors `e_(σ i)` to the standard basis vectors `e_i`, and let `S` be a set of coordinates
 whose complement has `q` elements. Let `U ⊆ S` be a set of coordinates with `e_j ∈ ker ψ` for
-`j ∈ U`, and assume no `σ i` lies in `U`. Then some automorphism `k` of `Bᴺ` carries the kernel of
+`j ∈ U`. Then some automorphism `k` of `Bᴺ` carries the kernel of
 `ψ` onto the coordinate subspace of the vectors supported on `S`, and fixes `e_j` for `j ∈ U`. -/
 theorem exists_linearEquiv_forall_eq_zero_iff (S U : Finset (Fin N)) (hUS : U ⊆ S)
-    (hq : Sᶜ.card = q) (σ : Fin q → Fin N) (hσU : ∀ l, σ l ∉ U)
+    (hq : Sᶜ.card = q) (σ : Fin q → Fin N)
     (ψ : (Fin N → B) →ₗ[B] (Fin q → B)) (hψ : ∀ i, ψ (Pi.single (σ i) 1) = Pi.single i 1)
     (hψU : ∀ j ∈ U, ψ (Pi.single j 1) = 0) :
     ∃ k : (Fin N → B) ≃ₗ[B] (Fin N → B), (∀ v, (∀ i ∉ S, k v i = 0) ↔ ψ v = 0) ∧
@@ -98,6 +98,10 @@ theorem exists_linearEquiv_forall_eq_zero_iff (S U : Finset (Fin N)) (hUS : U �
   rcases subsingleton_or_nontrivial B with hB | hB
   · exact ⟨LinearEquiv.refl _ _, fun v ↦ iff_of_true (fun _ _ ↦ Subsingleton.elim _ _)
       (Subsingleton.elim _ _), fun _ _ ↦ rfl⟩
+  have hσU (i : Fin q) : σ i ∉ U := by
+    intro hi
+    have h := congrFun ((hψ i).symm.trans (hψU (σ i) hi)) i
+    simp at h
   -- over a nontrivial ring the `e_(σ i)` are distinct, so `T = σ(Fin q)` has `q` elements
   have hσ : Function.Injective σ := fun i j hij ↦ by
     by_contra hne
