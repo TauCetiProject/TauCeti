@@ -20,13 +20,14 @@ the nontrivial `m`-th roots of unity `μ`.
 
 * `Complex.prod_one_sub_exp_two_pi_mul_I_div_pow`: `∏_{k=1}^{m-1} (1 − e^{2πik/m}) = m`.
 * `Real.prod_sin_pi_mul_div`: `∏_{k=1}^{m-1} sin(π k / m) = m / 2^{m-1}`.
+* `Real.prod_two_sub_two_mul_cos_pi_mul_div`: `∏_{k=1}^{n-1} (2 - 2 cos(π k / n)) = n`.
 
 ## References
 
 * G. E. Andrews, R. Askey, R. Roy, *Special Functions*, proof of Theorem 1.5.2.
 
-The proofs are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
-file `DLMF/Gamma/Multiplication.lean`.
+The proofs of the first two results are adapted from the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Gamma/Multiplication.lean`.
 -/
 
 @[expose] public section
@@ -133,5 +134,40 @@ theorem prod_sin_pi_mul_div {m : ℕ} (hm : 0 < m) :
       = ∏ k ∈ range (m - 1), sin (π * (k + 1 : ℝ) / m) := hrange.symm
     _ = m / (2 : ℝ) ^ (m - 1) :=
         (eq_div_iff_mul_eq hne).2 (by rw [mul_comm]; exact hreal.symm)
+
+/-- **The product of the nonzero eigenvalues of the Laplacian of a path**:
+`∏_{k=1}^{n-1} (2 - 2 cos(π k / n)) = n`. Each factor is `(2 sin(π k / (2n)))²`, and
+`∏_{k=1}^{2n-1} 2 sin(π k / (2n)) = 2n`, whose factors for `k` and `2n - k` are equal. -/
+theorem prod_two_sub_two_mul_cos_pi_mul_div {n : ℕ} (hn : 0 < n) :
+    ∏ k ∈ Ico 1 n, (2 - 2 * cos (π * k / n)) = n := by
+  have hn' : (n : ℝ) ≠ 0 := by positivity
+  set s : ℕ → ℝ := fun k ↦ 2 * sin (π * k / (2 * n : ℕ)) with hs
+  have hfull : ∏ k ∈ Ico 1 (2 * n), s k = 2 * n := by
+    rw [hs, prod_mul_distrib, prod_sin_pi_mul_div (by omega), prod_const, Nat.card_Ico]
+    push_cast
+    field_simp
+  have hmid : s n = 2 := by
+    simp only [hs]
+    rw [show π * n / (2 * n : ℕ) = π / 2 by push_cast; field_simp, sin_pi_div_two, mul_one]
+  have hrefl : ∏ k ∈ Ico (n + 1) (2 * n), s k = ∏ k ∈ Ico 1 n, s k := by
+    refine prod_nbij' (2 * n - ·) (2 * n - ·) ?_ ?_ ?_ ?_ ?_
+    any_goals intro k hk; simp only [mem_Ico] at hk ⊢; omega
+    intro k hk
+    have hk2 : k ≤ 2 * n := (mem_Ico.1 hk).2.le
+    simp only [hs]
+    rw [Nat.cast_sub hk2, ← sin_pi_sub]
+    congr 2
+    push_cast
+    field_simp
+  have hsq : (∏ k ∈ Ico 1 n, s k) ^ 2 = n := by
+    rw [← prod_Ico_consecutive s (m := 1) (n := n) (k := 2 * n) hn (by omega),
+      prod_eq_prod_Ico_succ_bot (a := n) (by omega), hmid, hrefl] at hfull
+    linarith
+  refine Eq.trans ?_ ((prod_pow _ _ _).trans hsq)
+  refine prod_congr rfl fun k _ ↦ ?_
+  have h := cos_sq_add_sin_sq (π * k / (2 * n : ℕ))
+  simp only [hs]
+  rw [show π * k / n = 2 * (π * k / (2 * n : ℕ)) by push_cast; field_simp, cos_two_mul]
+  linarith
 
 end Real

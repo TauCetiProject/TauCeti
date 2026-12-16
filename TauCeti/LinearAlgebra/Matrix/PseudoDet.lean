@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
 /-!
 # Generalized determinants
@@ -15,7 +16,9 @@ import Mathlib.Analysis.Matrix.PosDef
 `Matrix.pseudoDet` is the signed trailing coefficient of a matrix's characteristic polynomial.
 For a Hermitian matrix over `RCLike` it is the product of the nonzero eigenvalues, so it remains
 positive for singular positive semidefinite matrices, as required for improper Gaussian densities.
-It agrees with the determinant on nonsingular matrices and is `1` for the zero matrix.
+It agrees with the determinant on nonsingular matrices and is `1` for the zero matrix. Multiplying
+a Hermitian matrix of rank `r` by `c ≠ 0` multiplies it by `c ^ r`
+(`Matrix.IsHermitian.pseudoDet_smul`).
 -/
 
 public section
@@ -95,5 +98,57 @@ theorem pseudoDet_eq_det {Q : Matrix ι ι R} (hQ : Q.det ≠ 0) : pseudoDet Q =
     simp [Q.det_eq_sign_charpoly_coeff, h]
   rw [pseudoDet_def, natTrailingDegree_eq_zero.2 (Or.inr hc), Nat.sub_zero,
     trailingCoeff_eq_coeff_zero hc, ← Q.det_eq_sign_charpoly_coeff]
+
+/-- For Hermitian `Q`, the generalized determinant is the product of the nonzero roots of the
+characteristic polynomial, with multiplicity. -/
+theorem IsHermitian.pseudoDet_eq_prod_filter_roots_charpoly {𝕜 : Type*} [RCLike 𝕜]
+    {Q : Matrix ι ι 𝕜} (hQ : Q.IsHermitian) :
+    pseudoDet Q = (Q.charpoly.roots.filter (· ≠ 0)).prod := by
+  rw [hQ.pseudoDet_eq_prod_eigenvalues, hQ.roots_charpoly_eq_eigenvalues, Multiset.filter_map,
+    Finset.prod, Finset.filter_val]
+  congr 2
+  exact Multiset.filter_congr fun i _ ↦ by simp
+
+/-- The generalized determinant of a scalar multiple of `Q`. The exponent is the codimension of the
+generalized null space of `Q`; for Hermitian `Q` it is the rank
+(`Matrix.IsHermitian.pseudoDet_smul`). -/
+theorem pseudoDet_smul [IsDomain R] (Q : Matrix ι ι R) {c : R} (hc : c ≠ 0) :
+    pseudoDet (c • Q) =
+      c ^ (Fintype.card ι - Q.charpoly.natTrailingDegree) * pseudoDet Q := by
+  have h (k : ℕ) : (Q.charpoly.scaleRoots c).coeff k = 0 ↔ Q.charpoly.coeff k = 0 := by
+    simp [coeff_scaleRoots, hc]
+  have hdeg : (Q.charpoly.scaleRoots c).natTrailingDegree = Q.charpoly.natTrailingDegree := by
+    have hne : Q.charpoly ≠ 0 := Q.charpoly_monic.ne_zero
+    have hne' : Q.charpoly.scaleRoots c ≠ 0 := scaleRoots_ne_zero hne c
+    apply le_antisymm <;> refine natTrailingDegree_le_of_ne_zero ?_
+    · rw [Ne, h]
+      exact coeff_natTrailingDegree_ne_zero.2 hne
+    · rw [Ne, ← h]
+      exact coeff_natTrailingDegree_ne_zero.2 hne'
+  rw [pseudoDet_def, pseudoDet_def, charpoly_smul_eq_scaleRoots, hdeg, trailingCoeff, hdeg,
+    coeff_scaleRoots, charpoly_natDegree_eq_dim, trailingCoeff]
+  ring
+
+/-- For Hermitian `Q`, the multiplicity of the root `0` of the characteristic polynomial and the
+rank add up to the size of `Q`. -/
+theorem IsHermitian.card_sub_natTrailingDegree_charpoly {𝕜 : Type*} [RCLike 𝕜]
+    {Q : Matrix ι ι 𝕜} (hQ : Q.IsHermitian) :
+    Fintype.card ι - Q.charpoly.natTrailingDegree = Q.rank := by
+  rw [← rootMultiplicity_eq_natTrailingDegree', ← count_roots,
+    hQ.roots_charpoly_eq_eigenvalues, hQ.rank_eq_card_non_zero_eigs, Multiset.count_map,
+    Fintype.card_subtype]
+  rw [← card_univ, ← card_filter_add_card_filter_not fun i ↦ hQ.eigenvalues i = 0]
+  have : #{i | hQ.eigenvalues i = 0} =
+      (univ.val.filter fun i ↦ (0 : 𝕜) = (RCLike.ofReal ∘ hQ.eigenvalues) i).card := by
+    rw [card_def, filter_val]
+    exact congrArg _ (Multiset.filter_congr fun i _ ↦ RCLike.ofReal_eq_zero.symm.trans eq_comm)
+  rw [← this, Nat.add_sub_cancel_left]
+
+/-- **The generalized determinant of a multiple of a Hermitian matrix** of rank `r`:
+`|c Q|* = cʳ |Q|*`. -/
+theorem IsHermitian.pseudoDet_smul {𝕜 : Type*} [RCLike 𝕜]
+    {Q : Matrix ι ι 𝕜} (hQ : Q.IsHermitian) {c : 𝕜} (hc : c ≠ 0) :
+    pseudoDet (c • Q) = c ^ Q.rank * pseudoDet Q := by
+  rw [Matrix.pseudoDet_smul Q hc, hQ.card_sub_natTrailingDegree_charpoly]
 
 end Matrix
