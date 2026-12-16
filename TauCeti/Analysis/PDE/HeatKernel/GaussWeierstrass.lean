@@ -45,6 +45,8 @@ absorbed by the Gaussian at a slightly faster rate `c' > c`. Mathlib's
 
 * `TauCeti.gaussWeierstrass`: the Gauss–Weierstrass integral `∫ K_t(x - y) dν(y)`.
 * `TauCeti.heatKernel_sub_le_mul_exp`: the Gaussian-growth bound on the kernel.
+* `TauCeti.exp_neg_mul_sq_le_mul_heatKernel`: conversely, the Gaussian weight `exp(-c ‖y‖²)` is at
+  most a multiple of `K_t(y)` when `4ct ≥ 1`.
 * `TauCeti.integrable_heatKernel_sub`: the integral converges absolutely for `0 < t`, `4ct < 1`.
 * `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_le`: positivity and the growth
   bound.
@@ -107,6 +109,14 @@ theorem heatKernel_sub_le_mul_exp {t c : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1)
     linarith
   rw [heatKernel_apply, mul_assoc ((4 * π * t) ^ _) (exp _) (exp _), ← exp_add]
   exact mul_le_mul_of_nonneg_left (exp_le_exp.2 hexp) (by positivity)
+
+/-- **A Gaussian weight below the heat kernel.** For `t > 0` and `4ct ≥ 1`, the weight
+`exp(-c ‖y‖²)` is at most `(4πt)^(n/2) K_t(y)`, since then `c ‖y‖² ≥ ‖y‖² / (4t)`. -/
+theorem exp_neg_mul_sq_le_mul_heatKernel {t c : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t) (y : E) :
+    exp (-c * ‖y‖ ^ 2) ≤ (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) * heatKernel t y := by
+  rw [heatKernel_apply, ← mul_assoc, ← rpow_add (by positivity), neg_div, add_neg_cancel,
+    rpow_zero, one_mul, exp_le_exp, le_div_iff₀ (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg ‖y‖)]
 
 variable [MeasurableSpace E]
 

@@ -15,6 +15,8 @@ import TauCeti.Analysis.Calculus.Taylor.OrderOne
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.PDE.HeatKernel.GaussianGrowth
 import TauCeti.Analysis.PDE.Parabolic.TychonoffRepresentation
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Widder's uniqueness theorem for nonnegative solutions of the heat equation
@@ -84,14 +86,6 @@ open MeasureTheory Real Set
 
 variable {u v : ℝ → ℝ → ℝ} {c s t T : ℝ}
 
-/-- The Gaussian weight `exp(-c y²)` is at most a multiple of the kernel `K_t(y)` when
-`4ct ≥ 1`. -/
-private theorem exp_neg_mul_sq_le_mul_heatKernel (ht : 0 < t) (hct : 1 ≤ 4 * c * t) (y : ℝ) :
-    exp (-c * y ^ 2) ≤ (4 * π * t) ^ ((1 : ℝ) / 2) * heatKernel t y := by
-  rw [heatKernel_real_apply, ← mul_assoc, ← rpow_add (by positivity), neg_div, add_neg_cancel,
-    rpow_zero, one_mul, exp_le_exp, le_div_iff₀ (by positivity)]
-  nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg y)]
-
 /-- **Gaussian growth of the initial values.** Let `T > 0`. If `u` is a nonnegative supersolution
 of the heat equation on `(0, T) × ℝ`, continuous on `[0, T) × ℝ`, then `y ↦ exp(-c y²) u(0, y)` is
 integrable for every `c` with `4cT > 1`. -/
@@ -116,8 +110,9 @@ theorem integrable_exp_neg_mul_sq_mul_of_nonneg
   rw [sub_zero, zero_sub, heatKernel_neg, ← mul_assoc, norm_mul, norm_mul _ (u 0 y)]
   gcongr
   rw [norm_of_nonneg (exp_pos _).le]
-  exact (exp_neg_mul_sq_le_mul_heatKernel ht ((div_lt_iff₀' hc₀).mp hct).le y).trans
-    (le_abs_self _)
+  have hK := exp_neg_mul_sq_le_mul_heatKernel ht ((div_lt_iff₀' hc₀).mp hct).le y
+  simp only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] at hK
+  exact hK.trans (le_abs_self _)
 
 section TimePrimitive
 
@@ -132,38 +127,6 @@ variable
 
 include hcont
 
-/-- The time primitive is jointly continuous. -/
-private theorem continuousOn_timePrimitive :
-    ContinuousOn (Function.uncurry fun t x ↦ ∫ r in 0..t, u r x) (Ico 0 T ×ˢ univ) := by
-  rcases le_or_gt T 0 with hT | hT
-  · simp [Ico_eq_empty hT.not_gt]
-  have h := Convex.contDiffOn_parametric_primitive (n := 0) (f := fun p : ℝ × ℝ ↦ u p.2 p.1)
-    convex_univ (convex_Ico 0 T) uniqueDiffOn_univ (left_mem_Ico.mpr hT)
-    (contDiffOn_zero.mpr (hcont.comp continuous_swap.continuousOn fun p hp ↦ ⟨hp.2, hp.1⟩))
-  exact (contDiffOn_zero.mp h).comp continuous_swap.continuousOn fun p hp ↦ ⟨hp.2, hp.1⟩
-
-/-- The time derivative of the time primitive. -/
-private theorem hasDerivAt_timePrimitive (ht : t ∈ Ioo 0 T) (x : ℝ) :
-    HasDerivAt (fun s ↦ ∫ r in 0..s, u r x) (u t x) t := by
-  obtain ⟨t', htt', ht'T⟩ := exists_between ht.2
-  have hc := (hcont.uncurry_right x (mem_univ x)).mono (Icc_subset_Ico_right ht'T)
-  have hmem : Icc 0 t' ∈ nhds t := Icc_mem_nhds ht.1 htt'
-  exact intervalIntegral.integral_hasDerivAt_right
-    ((hc.mono (Icc_subset_Icc_right htt'.le)).intervalIntegrable_of_Icc ht.1.le)
-    (hc.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc t |>.filter_mono
-      (by rw [nhdsWithin_eq_nhds.mpr hmem]))
-    (hc.continuousAt hmem)
-
-/-- The second primitive `∫₀ˣ (x - y) u(t, y) dy` in space is continuous in time. -/
-private theorem continuousOn_integral_sub_smul (x : ℝ) :
-    ContinuousOn (fun t ↦ ∫ y in 0..x, (x - y) • u t y) (Ico 0 T) := by
-  have h := Convex.contDiffOn_parametric_primitive (n := 0)
-    (f := fun p : ℝ × ℝ ↦ (x - p.2) • u p.1 p.2) (convex_Ico 0 T) convex_univ
-    (uniqueDiffOn_Ico 0 T) (mem_univ 0) (contDiffOn_zero.mpr
-      ((continuous_const.sub continuous_snd).continuousOn.smul hcont))
-  exact (contDiffOn_zero.mp h).comp (Continuous.prodMk_left x).continuousOn
-    fun _ ht ↦ ⟨ht, mem_univ x⟩
-
 include hcd hheat hreg
 
 /-- The time derivative of the second primitive `∫₀ˣ (x - y) u(t, y) dy` of a solution is the
@@ -171,17 +134,13 @@ Taylor remainder `u(t, x) - u(t, 0) - x ∂ₓu(t, 0)`. -/
 private theorem hasDerivAt_integral_sub_smul (ht : t ∈ Ioo 0 T) (x : ℝ) :
     HasDerivAt (fun r ↦ ∫ y in 0..x, (x - y) • u r y)
       (u t x - u t 0 - x * deriv (u t) 0) t := by
-  have hd {r : ℝ} (hr : r ∈ Ioo 0 T) (y : ℝ) :
-      HasDerivAt (fun q ↦ (x - y) • u q y) ((x - y) • iteratedDeriv 2 (u r) y) r :=
-    (hheat hr y).const_smul (x - y)
   have hw : Continuous fun p : ℝ × ℝ ↦ x - p.2 := by fun_prop
-  have h := intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv (𝕜 := ℝ)
-    (μ := volume) (f := fun r y ↦ (x - y) • u r y) (isOpen_Ioo.mem_nhds ht) (a := 0) (b := x)
+  have h := intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv (μ := volume)
+    (f := fun r y ↦ (x - y) • u r y) (f' := fun r y ↦ (x - y) • iteratedDeriv 2 (u r) y)
+    (isOpen_Ioo.mem_nhds ht) (a := 0) (b := x)
     (hw.continuousOn.smul (hcont.mono (prod_mono Ioo_subset_Ico_self (subset_univ _))))
-    (fun y _ r hr ↦ (hd hr y).differentiableAt.differentiableWithinAt)
-    (((ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := ℝ)).continuous.comp_continuousOn
-      (hw.continuousOn.smul (hreg.mono (prod_mono subset_rfl (subset_univ _))))).congr
-      fun p hp ↦ (hd hp.1 p.2).hasFDerivAt.fderiv)
+    (fun y _ r hr ↦ (hheat hr y).const_smul (x - y))
+    (hw.continuousOn.smul (hreg.mono (prod_mono subset_rfl (subset_univ _))))
   -- Taylor's formula evaluates the integral of `(x - y) ∂ₓ²u(t, y)`.
   have hu₂ : ContDiff ℝ 2 (u t) := contDiff_iff_contDiffAt.mpr (hcd ht)
   have hT := intervalIntegral.eq_add_sub_smul_add_integral_sub_smul (t₀ := 0) (t := x)
@@ -190,16 +149,7 @@ private theorem hasDerivAt_integral_sub_smul (ht : t ∈ Ioo 0 T) (x : ℝ) :
       simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using
         ((hu₂.differentiable_iteratedDeriv 1 (by norm_num)) y).hasDerivAt)
     (hu₂.continuous_iteratedDeriv 2 le_rfl).continuousOn
-  have hi : IntervalIntegrable (fun y ↦ (x - y) • iteratedDeriv 2 (u t) y) volume 0 x :=
-    ((continuous_const.sub continuous_id).smul
-      (hu₂.continuous_iteratedDeriv 2 le_rfl)).intervalIntegrable 0 x
-  refine h.hasDerivAt.congr_deriv ?_
-  have hL : (∫ y in 0..x, ContinuousLinearMap.toSpanSingleton ℝ
-      ((x - y) • iteratedDeriv 2 (u t) y)) =
-        ContinuousLinearMap.toSpanSingleton ℝ (∫ y in 0..x, (x - y) • iteratedDeriv 2 (u t) y) :=
-    (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := ℝ)).toContinuousLinearMap
-      |>.intervalIntegral_comp_comm hi
-  simp only [(hd ht _).hasFDerivAt.fderiv, hL, ContinuousLinearMap.toSpanSingleton_apply, one_smul]
+  refine h.congr_deriv ?_
   simp only [sub_zero, smul_eq_mul] at hT ⊢
   linear_combination -hT
 
@@ -213,7 +163,10 @@ private theorem timePrimitive_eq (hinit : ∀ y, u 0 y = 0) (ht : t ∈ Ico 0 T)
   have hi (y : ℝ) : IntervalIntegrable (fun r ↦ u r y) volume 0 t :=
     ((hcont.uncurry_right y (mem_univ y)).mono
       (Icc_subset_Ico_right ht.2)).intervalIntegrable_of_Icc ht.1
-  have hJ (y : ℝ) := (continuousOn_integral_sub_smul hcont y).mono (Icc_subset_Ico_right ht.2)
+  have hJ (y : ℝ) : ContinuousOn (fun r ↦ ∫ z in 0..y, (y - z) • u r z) (Icc 0 t) :=
+    TauCeti.continuousOn_parametric_intervalIntegral_of_continuousOn
+      (((continuous_const.sub continuous_snd).continuousOn.smul hcont).mono
+        (prod_mono (Icc_subset_Ico_right ht.2) (subset_univ _)))
   -- In `J(r, x) - x J(r, 1)` the slope `∂ₓu(r, 0)` cancels, so its time derivative is integrable.
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le
     (f := fun r ↦ (∫ y in 0..x, (x - y) • u r y) - x * ∫ y in 0..1, (1 - y) • u r y)
@@ -238,8 +191,7 @@ private theorem contDiff_and_iteratedDeriv_two_timePrimitive (hinit : ∀ y, u 0
     ContDiff ℝ 2 (fun x ↦ ∫ r in 0..t, u r x) ∧
       iteratedDeriv 2 (fun x ↦ ∫ r in 0..t, u r x) = u t := by
   have hc : Continuous (u t) := continuousOn_univ.mp (hcont.uncurry_left t ht)
-  rw [show (fun x ↦ ∫ r in 0..t, u r x) = _ from
-    funext (timePrimitive_eq hcont hcd hheat hreg hinit ht)]
+  rw [funext (timePrimitive_eq hcont hcd hheat hreg hinit ht)]
   set A := ∫ r in 0..t, u r 0
   set B := (∫ r in 0..t, u r 1) - A - ∫ y in 0..1, (1 - y) • u t y
   have hflip : (fun x ↦ ∫ y in 0..x, (x - y) • u t y) = fun x ↦ ∫ y in x..0, (y - x) • u t y := by
@@ -304,6 +256,7 @@ private theorem integral_slice_le {r : ℝ} (hr : r ∈ Ioc 0 s) (hst : s < t) (
         have hy2 : y ^ 2 ≤ 2 * x ^ 2 + 2 := by nlinarith [hy.1, hy.2, sq_nonneg (2 * x - y)]
         have hK := exp_neg_mul_sq_le_mul_heatKernel (c := b) htr
           (by simp only [b]; field_simp; linarith [hr.2]) y
+        simp only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] at hK
         rw [zero_sub, heatKernel_neg]
         calc (1 : ℝ) ≤ exp (b * (2 * x ^ 2 + 2)) * exp (-b * y ^ 2) := by
               rw [← exp_add, one_le_exp_iff]
@@ -341,7 +294,8 @@ private theorem two_mul_timePrimitive_le (hinit : ∀ y, u 0 y = 0) (hs : s ∈ 
         exact hnn hs x
   have hmid := (hconv.subset (subset_univ _)
     (convex_Icc (x - 1) (x + 1))).sub_mul_le_intervalIntegral_midpoint (by linarith)
-  rw [show (x - 1 + (x + 1)) / 2 = x by ring] at hmid
+  have hx : (x - 1 + (x + 1)) / 2 = x := by ring
+  rw [hx] at hmid
   have hswap : ∫ q in 0..s, ∫ y in (x - 1)..(x + 1), u q y =
       ∫ y in (x - 1)..(x + 1), ∫ q in 0..s, u q y := by
     refine intervalIntegral_intervalIntegral_swap (F := u) ?_
@@ -385,7 +339,8 @@ private theorem exists_timePrimitive_le (hinit : ∀ y, u 0 y = 0) (hs : 0 < s) 
         exact hnn' q ⟨hq.1.le, hq.2⟩ x
     _ ≤ s * (A * exp (b * (2 * x ^ 2 + 2)) * u t 0) / 2 := by linarith
     _ = _ := by
-        rw [show b * (2 * x ^ 2 + 2) = b * 2 + b * 2 * x ^ 2 by ring, exp_add]
+        have hb : b * (2 * x ^ 2 + 2) = b * 2 + b * 2 * x ^ 2 := by ring
+        rw [hb, exp_add]
         ring
 
 /-- **Widder's uniqueness theorem for zero initial values.** Let `u` be continuous on
@@ -404,10 +359,15 @@ theorem eq_zero_of_hasDerivAt_iteratedDeriv_two_of_nonneg (hinit : ∀ y, u 0 y 
     contDiff_and_iteratedDeriv_two_timePrimitive hcont hcd hheat hreg hinit
       (⟨hr.1.le, hr.2.trans hsT⟩ : r ∈ Ico 0 T)
   have hUt {r : ℝ} (hr : r ∈ Ioo 0 s) (y : ℝ) : HasDerivAt (fun q ↦ U q y) (u r y) r :=
-    hasDerivAt_timePrimitive hcont ⟨hr.1, hr.2.trans hsT⟩ y
+    ((hcont.uncurry_right y (mem_univ y)).mono
+      (Icc_subset_Ico_right hsT)).integral_hasDerivAt_of_mem_Ioo hr
+  have hUc : ContinuousOn (Function.uncurry U) (Ico 0 s ×ˢ univ) :=
+    (intervalIntegral.continuousOn_parametric_primitive_of_continuousOn (f := fun y r ↦ u r y)
+      (convex_Ico 0 s) (left_mem_Ico.mpr hs) (hcont.comp continuous_swap.continuousOn
+        fun p hp ↦ ⟨Ico_subset_Ico_right hsT.le hp.2, mem_univ _⟩)).comp
+      continuous_swap.continuousOn fun p hp ↦ ⟨hp.2, hp.1⟩
   -- Tychonoff's comparison principle for `U`, a solution with zero initial values.
-  have hle := nonpos_of_deriv_le_iteratedDeriv_two_of_le_mul_exp (u := U) (T := s)
-    ((continuousOn_timePrimitive hcont).mono (prod_mono (Ico_subset_Ico_right hsT.le) subset_rfl))
+  have hle := nonpos_of_deriv_le_iteratedDeriv_two_of_le_mul_exp (u := U) (T := s) hUc
     (fun r hr _ ↦ (hU hr).1.contDiffAt) (fun r hr y ↦ (hUt hr y).differentiableAt)
     (fun r hr y ↦ by rw [(hUt hr y).deriv, (hU hr).2])
     (fun r hr y ↦ hC r (Ioo_subset_Icc_self hr) y) (fun y ↦ by simp [U])
@@ -422,19 +382,6 @@ theorem eq_zero_of_hasDerivAt_iteratedDeriv_two_of_nonneg (hinit : ∀ y, u 0 y 
   exact (hUt ⟨ht₀, hts⟩ x).unique ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq hev)
 
 end Nonneg
-
-/-- The second space derivative of the heat flow of data of Gaussian growth is jointly continuous
-on time intervals where `4ct < 1`. -/
-private theorem continuousOn_iteratedDeriv_two_heatCauchyPotential {g : ℝ → ℝ} {R : ℝ}
-    (hg : Integrable fun y ↦ exp (-c * y ^ 2) * g y) (hR : ∀ r ∈ Ioo 0 R, 4 * c * r < 1) :
-    ContinuousOn (fun p : ℝ × ℝ ↦ iteratedDeriv 2 (heatCauchyPotential g p.1) p.2)
-      (Ioo 0 R ×ˢ univ) := by
-  have hsm : ContDiffOn ℝ 2 (Function.uncurry (heatCauchyPotential g)) (Ioo 0 R ×ˢ univ) :=
-    ((contDiffOn_heatCauchyPotential_of_integrable_exp_mul hg).of_le (by simp)).mono
-      fun p hp ↦ ⟨hp.1.1, hR p.1 hp.1⟩
-  simpa only [iteratedDerivWithin_univ, Function.uncurry_apply_pair] using
-    hsm.continuousOn_iteratedDerivWithin_prod_right (isOpen_Ioo.prod isOpen_univ).uniqueDiffOn
-      2 le_rfl
 
 /-- **Widder's uniqueness theorem.** Let `u` be continuous on `[0, T) × ℝ` and, on `(0, T) × ℝ`, a
 nonnegative solution of `∂ₜu = ∂ₓ²u` which is `C²` in space with `∂ₓ²u` jointly continuous. Then
@@ -485,7 +432,8 @@ theorem eq_heatCauchyPotential_of_nonneg
     (fun r hr y ↦ (hcd (hsub hr) y).sub (hP hr).contDiffAt)
     (fun r hr y ↦ ?_)
     (((hreg.mono (prod_mono hsub subset_rfl)).sub
-      (continuousOn_iteratedDeriv_two_heatCauchyPotential hg fun _ hr ↦ htime hr.2)).congr
+      ((continuousOn_iteratedDeriv_heatCauchyPotential_of_integrable_exp_mul hg 2).mono
+        fun p hp ↦ ⟨hp.1.1, htime hp.1.2⟩)).congr
         fun p hp ↦ hit hp.1 p.2)
     (fun r hr y ↦ ?_) (fun y ↦ by simp) ⟨ht.1, htR⟩ x
   · rw [hit hr y]
