@@ -13,7 +13,6 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
-import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import TauCeti.Logic.Equiv.PartialEquiv
 
 /-!
@@ -30,13 +29,15 @@ set `s`, injective there and with invertible derivative at every point of `s` is
 partial homeomorphism with source `s` and `C^n` inverse
 (`ContDiffOn.exists_openPartialHomeomorph_source_eq`). Its image `f '' s` is then open
 (`ContDiffOn.isOpen_image_of_isInvertible`), and the inverse `invFunOn f s` is `C^n` there
-(`ContDiffOn.contDiffOn_invFunOn`), with strict derivative `(fderiv 𝕂 f x)⁻¹` at `f x`
-(`ContDiffOn.hasStrictFDerivAt_invFunOn`).
+(`ContDiffOn.contDiffOn_invFunOn`). Pointwise, the inverse `invFunOn f s` of a map injective on a
+neighbourhood `s` of `x`, with invertible strict derivative `f'` at `x`, has strict derivative
+`f'⁻¹` at `f x` (`HasStrictFDerivAt.hasStrictFDerivAt_invFunOn`).
 -/
 
 public section
 
 open Set Filter Function
+open scoped Topology
 
 namespace TauCeti
 
@@ -56,6 +57,21 @@ theorem isOpenMap_domRestrict_of_hasStrictFDerivAt_of_isInvertible {f : E → F}
   exact image_mem_map (inter_mem ht (hs.mem_nhds hx))
 
 end TauCeti
+
+section StrictFDeriv
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace E]
+
+/-- **The derivative of the inverse of a map injective near a point.** If `f` has an invertible
+strict derivative `f'` at `x` and is injective on a neighbourhood `s` of `x`, then its inverse
+`invFunOn f s` has strict derivative `f'⁻¹` at `f x`. -/
+theorem HasStrictFDerivAt.hasStrictFDerivAt_invFunOn {f : E → F} {f' : E ≃L[𝕜] F} {s : Set E}
+    {x : E} (hf : HasStrictFDerivAt f (f' : E →L[𝕜] F) x) (hs : s ∈ 𝓝 x) (hinj : InjOn f s) :
+    HasStrictFDerivAt (invFunOn f s) (f'.symm : F →L[𝕜] E) (f x) :=
+  hf.to_local_left_inverse (eventually_of_mem hs fun _ hy ↦ hinj.leftInvOn_invFunOn hy)
+
+end StrictFDeriv
 
 section RCLike
 
@@ -96,23 +112,5 @@ theorem ContDiffOn.contDiffOn_invFunOn {n : WithTop ℕ∞} {f : E → F} {s : S
   obtain ⟨e, rfl, rfl, hsymm⟩ := hf.exists_openPartialHomeomorph_source_eq hn hs hinj hinv
   rw [e.image_source_eq_target]
   exact hsymm.congr fun y hy ↦ (e.toPartialEquiv.eqOn_symm_invFunOn hy).symm
-
-/-- **The derivative of the inverse of an injective map with invertible derivative.** If `f` is
-`C^n`, `n ≠ 0`, on an open set `s`, injective on `s` and with invertible derivative at every point
-of `s`, then at `f x`, `x ∈ s`, its inverse `invFunOn f s` has strict derivative
-`(fderiv 𝕂 f x)⁻¹`. -/
-theorem ContDiffOn.hasStrictFDerivAt_invFunOn {n : WithTop ℕ∞} {f : E → F} {s : Set E}
-    (hf : ContDiffOn 𝕂 n f s) (hn : n ≠ 0) (hs : IsOpen s) (hinj : InjOn f s)
-    (hinv : ∀ x ∈ s, (fderiv 𝕂 f x).IsInvertible) {x : E} (hx : x ∈ s) :
-    HasStrictFDerivAt (invFunOn f s) (fderiv 𝕂 f x).inverse (f x) := by
-  obtain ⟨e, rfl, rfl, -⟩ := hf.exists_openPartialHomeomorph_source_eq hn hs hinj hinv
-  obtain ⟨L, hL⟩ := hinv x hx
-  have hy : e x ∈ e.target := e.map_source hx
-  have hd : HasStrictFDerivAt e (L : E →L[𝕂] F) (e.symm (e x)) := by
-    rw [e.left_inv hx, hL]
-    exact (hf.contDiffAt (hs.mem_nhds hx)).hasStrictFDerivAt_fderiv hn
-  rw [← hL, ContinuousLinearMap.inverse_equiv]
-  exact (e.hasStrictFDerivAt_symm hy hd).congr_of_eventuallyEq
-    (Filter.eventually_of_mem (e.open_target.mem_nhds hy) e.toPartialEquiv.eqOn_symm_invFunOn)
 
 end RCLike
