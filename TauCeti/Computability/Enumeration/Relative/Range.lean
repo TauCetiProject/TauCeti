@@ -320,3 +320,13 @@ theorem exists_injective_computableIn_range_iff :
     fun ⟨hinf, hS⟩ => hS.exists_injective_computableIn_range hinf⟩
 
 end TauCeti.ArithmeticalHierarchy
+
+namespace Set
+
+/-- Every relative jump `Z.jump` admits an injective `Z`-computable total enumeration. -/
+theorem exists_injective_computableIn_range_jump (Z : Set ℕ) :
+    ∃ f : ℕ → ℕ, ComputableIn {Z.oracle} f ∧ Function.Injective f ∧ Set.range f = Z.jump :=
+  TauCeti.ArithmeticalHierarchy.isSigma_one_jump.exists_injective_computableIn_range
+    Z.infinite_jump
+
+end Set

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.SingleOracle.Code
+import TauCeti.Computability.RE
 import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Computability.RecursiveIn
 public import TauCeti.Computability.TuringDegree
@@ -191,11 +192,8 @@ theorem not_computablePred_mem_jump : ¬ComputablePred (· ∈ Z.jump) := fun h 
   Z.not_jump_turingReducible <| ((turingReducible_empty_iff _).2 h).trans (empty_turingReducible _)
 
 /-- The jump `Z'` of any set `Z` is infinite. -/
-theorem infinite_jump (Z : Set ℕ) : Z.jump.Infinite :=
-  (Set.infinite_range_of_injective (f := Code.zero.haltingIndex) fun _ _ h =>
-    (Code.haltingIndex_inj.1 h).2).mono <| by
-    rintro _ ⟨n, rfl⟩
-    simp [mem_jump]
+theorem infinite_jump : Z.jump.Infinite :=
+  .of_not_computablePred Z.not_computablePred_mem_jump
 
 /-- Diagonal evaluation of the oracle-program numbering is recursive in the oracle of `Z`. -/
 theorem recursiveIn_eval_diag :

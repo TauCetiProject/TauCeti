@@ -22,6 +22,7 @@ The tail from index `n` on sums to `(1 / 2) ^ n`.
 * `TauCeti.hasSum_half_pow_succ`: the weights sum to `1`.
 * `TauCeti.tsum_half_pow_add_succ`: the tail from index `n` on sums to `(1 / 2) ^ n`.
 * `TauCeti.sum_half_pow_succ_le_one`: the partial sums are at most `1`.
+* `TauCeti.sum_range_half_pow_succ`: the partial sums equal `1 - (1 / 2) ^ n`.
 -/
 
 public section
@@ -49,5 +50,16 @@ theorem tsum_half_pow_add_succ (n : ℕ) :
   have h (r : ℕ) : (1 / 2 : ℝ) ^ (r + n + 1) = (1 / 2) ^ n * (1 / 2) ^ (r + 1) := by ring
   simp only [h, hasSum_half_pow_succ.summable.tsum_mul_left, hasSum_half_pow_succ.tsum_eq,
     mul_one]
+
+/-- The partial sum `∑ k ∈ Finset.range n, (1 / 2) ^ (k + 1)` equals `1 - (1 / 2) ^ n`. -/
+theorem sum_range_half_pow_succ {K : Type*} [DivisionRing K] [NeZero (2 : K)] (n : ℕ) :
+    ∑ k ∈ Finset.range n, (1 / 2 : K) ^ (k + 1) = 1 - (1 / 2 : K) ^ n := by
+  have hhalf : (1 / 2 : K) = 1 - (1 / 2 : K) := by
+    rw [eq_sub_iff_add_eq, ← two_mul, mul_one_div_cancel two_ne_zero]
+  calc ∑ k ∈ Finset.range n, (1 / 2 : K) ^ (k + 1)
+      = (∑ k ∈ Finset.range n, (1 / 2 : K) ^ k) * (1 / 2 : K) := by
+        simp_rw [pow_succ, ← Finset.sum_mul]
+    _ = (∑ k ∈ Finset.range n, (1 / 2 : K) ^ k) * (1 - (1 / 2 : K)) := by rw [← hhalf]
+    _ = 1 - (1 / 2 : K) ^ n := geom_sum_mul_neg (1 / 2 : K) n
 
 end TauCeti
