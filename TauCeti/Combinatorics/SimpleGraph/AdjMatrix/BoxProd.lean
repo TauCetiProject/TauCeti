@@ -48,8 +48,9 @@ theorem adjMatrix_boxProd [DecidableRel (G □ H).Adj] (R : Type*) [NonAssocSemi
   by_cases hac : a = c <;> by_cases hbd : b = d <;> simp [hac, hbd]
 
 omit [DecidableEq V] [DecidableEq W] in
-/-- The pointwise product of eigenvectors of `G` and `H` is an eigenvector of `G □ H`, with
-eigenvalue the sum of the factor eigenvalues. -/
+/-- The pointwise product of solutions to `G.adjMatrix R *ᵥ u = a • u` and
+`H.adjMatrix R *ᵥ w = b • w` satisfies the eigenvalue equation of `G □ H` with eigenvalue
+`a + b` (and is an eigenvector whenever `u` and `w` are nonzero). -/
 theorem adjMatrix_boxProd_mulVec [Fintype V] [Fintype W] [DecidableRel (G □ H).Adj]
     (R : Type*) [CommSemiring R] {u : V → R} {w : W → R} {a b : R}
     (hu : G.adjMatrix R *ᵥ u = a • u) (hw : H.adjMatrix R *ᵥ w = b • w) :
