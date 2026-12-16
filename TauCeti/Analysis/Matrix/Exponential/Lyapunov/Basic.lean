@@ -45,7 +45,7 @@ has the value `0`.
 * `Matrix.PosSemidef.lyapunovIntegral`, `Matrix.PosDef.lyapunovIntegral`:
   for stable `A`, a positive semidefinite (definite) `C`
   gives a positive semidefinite (definite) `lyapunovIntegral A C`.
-* `TauCeti.Matrix.lyapunov_eq_iff`: for a real Hurwitz matrix `A` and any real `Q`,
+* `TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral`: for a real Hurwitz matrix `A` and any real `Q`,
   the unique solution of `Aᵀ P + P A = -Q` is the entrywise integral of
   `exp (t Aᵀ) * Q * exp (t A)` over `t > 0`.
 
@@ -204,7 +204,7 @@ theorem lyapunovIntegral_map_ofReal_transpose (A Q : Matrix n n ℝ) :
 
 /-- For a stable real matrix the Lyapunov equation has a unique solution, given by
 integration. The forcing matrix `Q` need not be symmetric. -/
-theorem _root_.TauCeti.Matrix.lyapunov_eq_iff {A : Matrix n n ℝ} (hA : A.IsHurwitz)
+theorem _root_.TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral {A : Matrix n n ℝ} (hA : A.IsHurwitz)
     (P Q : Matrix n n ℝ) :
     Aᵀ * P + P * A = -Q ↔
       P = Matrix.of fun i j =>

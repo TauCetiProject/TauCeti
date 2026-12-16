@@ -39,7 +39,7 @@ theorem IsObservable.isHurwitz_iff_exists_posDef_lyapunov {A : Matrix n n ℝ} {
     A.IsHurwitz ↔ ∃ P : Matrix n n ℝ, P.PosDef ∧ Aᵀ * P + P * A = -(Cᵀ * C) := by
   constructor
   · intro hA
-    refine ⟨_, ?_, (TauCeti.Matrix.lyapunov_eq_iff hA _ _).mpr rfl⟩
+    refine ⟨_, ?_, (TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral hA _ _).mpr rfl⟩
     rw [← TauCeti.Matrix.posDef_map_ofReal_iff, ← lyapunovIntegral_map_ofReal_transpose,
       map_ofReal_mul]
     have ht := isHurwitz_iff.mp ((isHurwitz_transpose A).mpr hA)
