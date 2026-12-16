@@ -52,8 +52,8 @@ change when the point is read in an extension of `k`.
   extended tangent vector is the base change of the exponential curve, in every `S`-algebra.
 * `TauCeti.Bialgebra.toConv_expPoint_tangentBaseChangeLieEquiv_mapValue`: the exponential of the
   extended tangent vector is the base change of the exponential point.
-* `TauCeti.Bialgebra.expPoint_tangentBaseChangeLieEquiv_mapValue_map`: the exponential of an
-  extended coefficient-valued tangent vector is natural in the coefficient algebra.
+* `AlgHom.expPoint_tangentBaseChangeLieEquiv_mapValue_map`: the exponential of an extended
+  coefficient-valued tangent vector is natural in the coefficient algebra.
 * `WithConv.logPoint_pointsBaseChange`: the logarithm of the base change of a locally unipotent
   point is the extension of the logarithm of the point.
 * `WithConv.algEquivSelf_logPoint_pointsBaseChange_tmul`: its value on `s ⊗ h`.
@@ -153,19 +153,19 @@ variable {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 commutative `R`-algebras and `d` an `A`-valued tangent vector of `H`, with extension to a tangent
 vector of `A ⊗[R] H` over `A`. The exponential of the extension of `φ ∘ d` to `B ⊗[R] H`, at the
 image of `x` under `φ ⊗ id`, is the image under `φ` of the exponential of the extension of `d`
-at `x`. -/
-theorem expPoint_tangentBaseChangeLieEquiv_mapValue_map (φ : A →ₐ[R] B)
+at `x`. Local nilpotence of the invariant vector field of `φ ∘ d` follows from that of `d`. -/
+theorem _root_.AlgHom.expPoint_tangentBaseChangeLieEquiv_mapValue_map (φ : A →ₐ[R] B)
     (d : Derivation R H (CounitAlgebra R H A))
     (hd : ∀ x : A ⊗[R] H, ∃ n,
-      (leftInvariantDerivation (tangentBaseChangeLieEquiv d))^[n] x = 0)
-    (hφd : ∀ x : B ⊗[R] H, ∃ n, (leftInvariantDerivation
-      (tangentBaseChangeLieEquiv (Derivation.mapValue φ d)))^[n] x = 0) (x : A ⊗[R] H) :
-    expPoint (tangentBaseChangeLieEquiv (Derivation.mapValue φ d)) hφd
+      (leftInvariantDerivation (tangentBaseChangeLieEquiv d))^[n] x = 0) (x : A ⊗[R] H) :
+    expPoint (tangentBaseChangeLieEquiv (Derivation.mapValue φ d))
+        (φ.exists_iterate_leftInvariantDerivation_mapValue_eq_zero hd)
         (Algebra.TensorProduct.map φ (AlgHom.id R H) x) =
       φ (expPoint (tangentBaseChangeLieEquiv d) hd x) := by
-  rw [expPoint_apply, expPoint_apply, ← Derivation.map_taylorExp _ hd _ hφd
+  rw [expPoint_apply, expPoint_apply, ← Derivation.map_taylorExp _ hd _
+    (φ.exists_iterate_leftInvariantDerivation_mapValue_eq_zero hd)
     (Algebra.TensorProduct.map φ (AlgHom.id R H))
-    (map_leftInvariantDerivation_tangentBaseChangeLieEquiv φ d)]
+    (φ.map_leftInvariantDerivation_tangentBaseChangeLieEquiv d)]
   -- The counits of `A ⊗[R] H` and `B ⊗[R] H` are intertwined by `φ ⊗ id` and `φ`.
   generalize (leftInvariantDerivation (tangentBaseChangeLieEquiv d)).taylorExp hd x = y
   induction y using TensorProduct.inductionOn with

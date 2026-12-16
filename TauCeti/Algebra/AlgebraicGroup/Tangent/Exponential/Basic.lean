@@ -107,17 +107,14 @@ theorem expPoint_zero (hd : ∀ h, ∃ n, (leftInvariantDerivation (0 : Derivati
   simp
 
 /-- **The exponential to first order.** For a scalar `s` with `s * s = 0`, the exponential of
-`s • d` is the point `ε + s d`: the left-invariant derivation of `s • d` has square zero, so only
-the first two terms of the Taylor exponential remain. -/
+`s • d` is the point `ε + s d`: the left-invariant derivation of `s • d` has square zero, so it
+is locally nilpotent and only the first two terms of the Taylor exponential remain. -/
 theorem expPoint_smul_apply_of_mul_self_eq_zero {s : R} (hs : s * s = 0)
-    (d : Derivation R H (CounitAlgebra R H R))
-    (hsd : ∀ h, ∃ n, (leftInvariantDerivation (s • d))^[n] h = 0) (h : H) :
-    expPoint (s • d) hsd h =
+    (d : Derivation R H (CounitAlgebra R H R)) (h : H) :
+    expPoint (s • d) (fun h ↦ ⟨2, iterate_two_leftInvariantDerivation_smul_eq_zero hs d h⟩) h =
       Coalgebra.counit (R := R) h + s * CounitAlgebra.algEquivSelf R H R (d h) := by
-  have hsq : (leftInvariantDerivation (s • d))^[2] h = 0 := by
-    rw [leftInvariantDerivation_smul, Function.iterate_succ, Function.iterate_one,
-      Function.comp_apply, smul_apply, smul_apply, Derivation.map_smul, smul_smul, hs, zero_smul]
-  rw [expPoint_apply, Derivation.taylorExp_apply_eq_sum _ hsd hsq]
+  rw [expPoint_apply, Derivation.taylorExp_apply_eq_sum _ _
+    (iterate_two_leftInvariantDerivation_smul_eq_zero hs d h)]
   -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
     Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, inv_one, one_smul,

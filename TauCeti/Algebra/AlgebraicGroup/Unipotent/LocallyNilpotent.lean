@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
-public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
+import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
@@ -39,7 +39,7 @@ be a field. An `A`-linear functional on `A ⊗[k] H` vanishing at `1` acts local
 `A ⊗[k] M` for every representation `M` of `G`: a basis of a finite-dimensional subrepresentation
 with upper-unitriangular coefficient matrix stays such a basis after extension of scalars. Hence
 every left-invariant vector field of `G_A` is locally nilpotent, and every `A`-point of `G` is
-locally unipotent.
+locally unipotent. The statement over `k` is the case `A = k`, read through `k ⊗[k] M ≃ M`.
 
 These statements hold in every characteristic, and `G` need not be reduced, connected or of
 finite type. In characteristic zero they supply the local-nilpotence hypothesis of the polynomial
@@ -48,11 +48,6 @@ of the logarithm `TauCeti.HopfAlgebra.logPoint` of a point.
 
 ## Main declarations
 
-* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_convolutionAction` and
-  `exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAction` in
-  `TauCeti.HopfAlgebra`: over any commutative ring, if the functionals vanishing at `1` act
-  locally nilpotently on the regular representation, then the left-invariant vector fields are
-  locally nilpotent and the points are locally unipotent.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_pow_convolutionAction_apply_eq_zero`: a functional
   vanishing at `1` acts locally nilpotently on every representation of a unipotent group.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_iterate_leftInvariantDerivation_eq_zero`: the
@@ -80,53 +75,6 @@ open Comodule
 
 universe u v w x
 
-section Regular
-
-variable {R : Type u} {H : Type v} [CommRing R] [CommRing H]
-
-/-- **Left-invariant vector fields are locally nilpotent when the regular representation is
-locally unipotent.** Let `H` be a commutative bialgebra over a commutative ring. If every linear
-functional on `H` vanishing at `1` acts locally nilpotently on the regular representation, then
-the left-invariant derivation of every tangent vector at the identity is locally nilpotent. -/
-theorem Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_convolutionAction
-    [_root_.Bialgebra R H]
-    (hH : ∀ f : WithConv (H →ₗ[R] R), f.ofConv 1 = 0 →
-      ∀ x : H, ∃ n : ℕ, (convolutionAction (R := R) (C := H) (M := H) f ^ n) x = 0)
-    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (h : H) :
-    ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] h = 0 := by
-  -- The left-invariant derivation is the action of the tangent vector on the regular
-  -- representation, and a tangent vector vanishes at `1`.
-  have hd : (Bialgebra.leftInvariantDerivation d).toLinearMap =
-      convolutionAction (R := R) (C := H) (M := H)
-        (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap)) :=
-    LinearMap.ext fun x ↦ by simp [Bialgebra.leftInvariantDerivation_apply]
-  have hone : (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ
-      d.toLinearMap)).ofConv 1 = 0 := by
-    rw [ofConv_toConv, LinearMap.comp_apply, Derivation.coeFn_coe, d.map_one_eq_zero, map_zero]
-  obtain ⟨n, hn⟩ := hH _ hone h
-  exact ⟨n, by rwa [← hd, pow_apply_eq_iterate] at hn⟩
-
-/-- **Points are locally unipotent when the regular representation is locally unipotent.** Let
-`H` be a commutative Hopf algebra over a commutative ring. If every linear functional on `H`
-vanishing at `1` acts locally nilpotently on the regular representation, then right translation
-by every point `g` is locally unipotent: every function is killed by a power of `ρ_g - 1`. -/
-theorem HopfAlgebra.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAction
-    [_root_.HopfAlgebra R H]
-    (hH : ∀ f : WithConv (H →ₗ[R] R), f.ofConv 1 = 0 →
-      ∀ x : H, ∃ n : ℕ, (convolutionAction (R := R) (C := H) (M := H) f ^ n) x = 0)
-    (g : WithConv (H →ₐ[R] R)) (x : H) :
-    ∃ n : ℕ, (((HopfAlgebra.rightTranslationAlgHom g).toLinearMap - 1) ^ n) x = 0 := by
-  -- Right translation is the action of the point on the regular representation, and the
-  -- identity is the action of the counit.
-  have hg : (HopfAlgebra.rightTranslationAlgHom g).toLinearMap - 1 =
-      convolutionAction (R := R) (C := H) (M := H) (toConv g.ofConv.toLinearMap - 1) := by
-    ext y
-    simp [HopfAlgebra.rightTranslationAlgHom_apply_eq_tensorComponent]
-  rw [hg]
-  exact hH _ (by simp) x
-
-end Regular
-
 namespace unipotentCommHopfAlgProperty
 
 variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H]
@@ -137,31 +85,12 @@ section Representation
 
 variable {M : Type w} [AddCommGroup M] [Module k M] [Comodule k H M]
 
-/-- **Functionals vanishing at `1` act locally nilpotently on the representations of a unipotent
-group.** Every vector of a representation of a unipotent group is killed by a power of the action
-of a linear functional `f` on the coordinate ring with `f 1 = 0`. -/
-theorem exists_pow_convolutionAction_apply_eq_zero {f : WithConv (H →ₗ[k] k)}
-    (hf : f.ofConv 1 = 0) (m : M) :
-    ∃ n : ℕ, (convolutionAction (R := k) (C := H) (M := M) f ^ n) m = 0 := by
-  -- The vector lies in a finite-dimensional subcomodule, on which the action is nilpotent.
-  obtain ⟨N, hN, hm⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) (M := M) m
-  have : FiniteDimensional k N := hN
-  obtain ⟨r, b, hb⟩ := exists_basis_coefficientMatrix_isUpperUnitriangular hH (M := N)
-  obtain ⟨n, hn⟩ := b.isNilpotent_convolutionAction_of_isUpperUnitriangular hb hf
-  -- The inclusion of the subcomodule intertwines the actions of `f ^ n`.
-  refine ⟨n, ?_⟩
-  have h := (N.subtype.map_convolutionAction (f ^ n) ⟨m, hm⟩).symm
-  rw [map_pow, map_pow, hn] at h
-  simpa using h
-
-variable (A : Type x) [CommRing A] [Algebra k A]
-
 /-- **Functionals vanishing at `1` act locally nilpotently after extension of scalars.** Let `M`
 be a representation of a unipotent group over a field `k` and `A` a commutative `k`-algebra.
 Every vector of `A ⊗[k] M` is killed by a power of the action of an `A`-linear functional `f` on
 `A ⊗[k] H` with `f 1 = 0`. -/
-theorem exists_pow_convolutionAction_baseChange_apply_eq_zero
-    {f : WithConv (A ⊗[k] H →ₗ[A] A)} (hf : f.ofConv 1 = 0) (x : A ⊗[k] M) :
+theorem exists_pow_convolutionAction_baseChange_apply_eq_zero (A : Type x) [CommRing A]
+    [Algebra k A] {f : WithConv (A ⊗[k] H →ₗ[A] A)} (hf : f.ofConv 1 = 0) (x : A ⊗[k] M) :
     letI := Comodule.baseChange (R := k) (H := H) (M := M) A
     ∃ n : ℕ, (convolutionAction (R := A) (C := A ⊗[k] H) (M := A ⊗[k] M) f ^ n) x = 0 := by
   let := Comodule.baseChange (R := k) (H := H) (M := M) A
@@ -181,10 +110,7 @@ theorem exists_pow_convolutionAction_baseChange_apply_eq_zero
     let := Comodule.baseChange (R := k) (H := H) (M := N) A
     have hbA : (coefficientMatrix (C := A ⊗[k] H) (b.baseChange A)).IsUpperUnitriangular := by
       rw [coefficientMatrix_baseChange]
-      refine (Matrix.isUpperUnitriangular_iff _).2 ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-      · rw [Matrix.map_apply, ((Matrix.isUpperUnitriangular_iff _).1 hb).1 hij, map_zero]
-      · rw [Matrix.map_apply, hb.apply_diag, TensorProduct.mk_apply,
-          Algebra.TensorProduct.one_def]
+      exact hb.map (Algebra.TensorProduct.includeRight : H →ₐ[k] A ⊗[k] H)
     obtain ⟨n, hn⟩ := (b.baseChange A).isNilpotent_convolutionAction_of_isUpperUnitriangular hbA hf
     -- The scalar extension of the inclusion of `N` intertwines the actions of `f ^ n`.
     refine ⟨n, ?_⟩
@@ -192,6 +118,21 @@ theorem exists_pow_convolutionAction_baseChange_apply_eq_zero
       (a ⊗ₜ[k] ⟨m, hm⟩)).symm
     rw [map_pow, map_pow, hn] at h
     simpa using h
+
+/-- **Functionals vanishing at `1` act locally nilpotently on the representations of a unipotent
+group.** Every vector of a representation of a unipotent group is killed by a power of the action
+of a linear functional `f` on the coordinate ring with `f 1 = 0`. -/
+theorem exists_pow_convolutionAction_apply_eq_zero {f : WithConv (H →ₗ[k] k)}
+    (hf : f.ofConv 1 = 0) (m : M) :
+    ∃ n : ℕ, (convolutionAction (R := k) (C := H) (M := M) f ^ n) m = 0 := by
+  -- This is the statement after extension of scalars for `A = k`, read through `k ⊗[k] M ≃ M`.
+  let := Comodule.baseChange (R := k) (H := H) (M := M) k
+  obtain ⟨n, hn⟩ := exists_pow_convolutionAction_baseChange_apply_eq_zero hH k
+    (f := baseChangeDual k f)
+    (by rw [Algebra.TensorProduct.one_def, baseChangeDual_tmul, hf, zero_smul]) (1 ⊗ₜ[k] m)
+  rw [convolutionAction_baseChangeDual, ← LinearMap.baseChange_pow,
+    LinearMap.baseChange_tmul] at hn
+  exact ⟨n, by simpa using congrArg (TensorProduct.lid k M) hn⟩
 
 end Representation
 
