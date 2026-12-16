@@ -10,7 +10,6 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.PowerSeries.SqrtOneAddFour
-import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
