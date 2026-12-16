@@ -193,10 +193,14 @@ private theorem exists_lift {F : I ⥤ Under c} {G : J ⥤ Under c}
         { app j := π F (i j) ≫ const.map (h j)
           naturality j j' b := by
             dsimp
-            rw [Category.id_comp, Category.assoc, ← const.map_comp,
-              ← π_comp_const_map_map_eq_iff F (Under.forget c), Under.forget_map, Under.forget_map,
-              Under.comp_right, const.map_comp, ← hh, ← reassoc_of% (hh j)]
-            exact congrArg (g ≫ ·) (π_naturality (G ⋙ Under.forget c) b).symm } }
+            rw [Category.id_comp, Category.assoc, ← const.map_comp]
+            refine (π_comp_const_map_map_eq_iff F (Under.forget c) _ _).1 ?_
+            calc π (F ⋙ Under.forget c) (i j') ≫ const.map (h j').right
+                _ = g ≫ π (G ⋙ Under.forget c) j' := (hh j').symm
+                _ = g ≫ π (G ⋙ Under.forget c) j ≫ const.map (G.map b).right :=
+                  congrArg (g ≫ ·) (π_naturality (G ⋙ Under.forget c) b).symm
+                _ = π (F ⋙ Under.forget c) (i j) ≫ const.map (h j ≫ G.map b).right := by
+                  rw [Under.comp_right, const.map_comp, reassoc_of% (hh j)] } }
   refine ⟨lift s, hom_ext fun j ↦ ?_⟩
   have := Functor.mapPro_map_limCompMapProIso_hom_app_π (Under.forget c) (lift_π s j)
   simp only [Category.assoc]
@@ -224,6 +228,8 @@ instance : (toUnder c).EssSurj where
     -- The point of `P` is a compatible family of maps from `c` to the stages of the chosen
     -- diagram, which lifts that diagram to `Under c`.
     let x := constHomEquiv c P.right.diagram (P.hom ≫ P.right.mkDiagramIso.inv)
+    -- `F ⋙ Under.forget c` is `P.right.diagram` by unfolding `Under.lift`, which is used both
+    -- for the naturality of the structure maps and for the ascription of `P.right.mkDiagramIso`.
     let F : P.right.Index ⥤ Under c :=
       Under.lift P.right.diagram
         { app i := x.val i
@@ -237,6 +243,9 @@ instance : (toUnder c).IsEquivalence where
 variable (c) in
 /-- **Pro-objects of an under category.** Pro-objects of `Under c` are equivalent to pro-objects
 of `C` under the constant pro-object on `c`, by `toUnder c`. -/
+-- Expose the functor, so that the counit can be compared with isomorphisms out of objects of the
+-- form `(toUnder c).obj _`.
+@[expose]
 def underEquivalence : Pro (Under c) ≌ Under (const.obj c) := (toUnder c).asEquivalence
 
 @[simp]
@@ -246,7 +255,25 @@ theorem underEquivalence_functor : (underEquivalence c).functor = toUnder c := (
 with the point given by the structure maps of `F` is `Pro.mk F`. -/
 def underEquivalenceInverseObjMkIso (F : I ⥤ Under c) :
     (underEquivalence c).inverse.obj (Under.mk (pointOfUnder F)) ≅ mk F :=
-  (underEquivalence c).inverse.mapIso (toUnderObjMkIso F).symm ≪≫
-    (underEquivalence c).unitIso.symm.app (mk F)
+  (toUnder c).preimageIso
+    ((underEquivalence c).counitIso.app (Under.mk (pointOfUnder F)) ≪≫ (toUnderObjMkIso F).symm)
+
+/-- Under `toUnder`, the comparison `underEquivalenceInverseObjMkIso F` is the counit of
+`underEquivalence c` followed by the inverse of `toUnderObjMkIso F`. -/
+@[simp]
+theorem toUnder_map_underEquivalenceInverseObjMkIso_hom (F : I ⥤ Under c) :
+    (toUnder c).map (underEquivalenceInverseObjMkIso F).hom =
+      ((underEquivalence c).counit.app (Under.mk (pointOfUnder F)) :
+        (toUnder c).obj ((underEquivalence c).inverse.obj _) ⟶ _) ≫ (toUnderObjMkIso F).inv :=
+  (toUnder c).map_preimage _
+
+/-- Under `toUnder`, the inverse comparison `underEquivalenceInverseObjMkIso F` is
+`toUnderObjMkIso F` followed by the inverse counit of `underEquivalence c`. -/
+@[simp]
+theorem toUnder_map_underEquivalenceInverseObjMkIso_inv (F : I ⥤ Under c) :
+    (toUnder c).map (underEquivalenceInverseObjMkIso F).inv =
+      (toUnderObjMkIso F).hom ≫ ((underEquivalence c).counitInv.app (Under.mk (pointOfUnder F)) :
+        _ ⟶ (toUnder c).obj ((underEquivalence c).inverse.obj _)) :=
+  (toUnder c).map_preimage _
 
 end TauCeti.Pro
