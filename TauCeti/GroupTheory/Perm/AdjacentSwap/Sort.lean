@@ -64,9 +64,9 @@ theorem exists_antitone_of_covBy_swap (f : ι → α) (P : Equiv.Perm ι → Pro
   classical
   have : Fintype ι := Fintype.ofFinite ι
   have : LocallyFiniteOrder ι := Fintype.toLocallyFiniteOrder
-  -- `LinearExtension ι` is a type synonym for `ι`; `e` records this identification explicitly.
-  let e : ι ≃ LinearExtension ι := Equiv.refl ι
-  have he (i : ι) : e i = toLinearExtension i := rfl
+  -- `e` is the identification of `ι` with its linear extension.
+  let e : ι ≃ LinearExtension ι := linearExtensionEquiv
+  have he (i : ι) : e i = toLinearExtension i := by rw [coe_linearExtensionEquiv]
   let key (σ : Equiv.Perm ι) : Lex (LinearExtension ι → α) := toLex fun x ↦ f (σ (e.symm x))
   obtain ⟨τ, hτ_mem, τ_max⟩ :=
     Finset.exists_max_image (Finset.univ.filter P) key
@@ -74,8 +74,8 @@ theorem exists_antitone_of_covBy_swap (f : ι → α) (P : Equiv.Perm ι → Pro
   have hτ : P τ := (Finset.mem_filter.1 hτ_mem).2
   refine ⟨τ, hτ, (antitone_iff_forall_covBy (f ∘ τ)).2 fun i j hij ↦ le_of_not_gt fun hlt ↦ ?_⟩
   have hlt_ext : e i < e j := by
-    rw [he, he]
-    exact (toLinearExtension.monotone hij.le).lt_of_ne (e.injective.ne hij.ne)
+    refine lt_of_le_of_ne ?_ (e.injective.ne hij.ne)
+    simpa only [he] using toLinearExtension.monotone hij.le
   have hlarger : key τ < key (τ * Equiv.swap i j) := by
     have hswap (x : LinearExtension ι) :
         e.symm (Equiv.swap (e i) (e j) x) = Equiv.swap i j (e.symm x) := by

@@ -392,7 +392,7 @@ theorem hallInner_prod_of_stableHsymm_prod_of_stableHsymm {ι κ : Type*} [Finty
   have hb : ∏ j, (of _ (b j) (stableHsymm R (b j)) : SymmetricFunction R) =
       ∏ k, of _ (t k) (stableHsymm R (t k)) := by
     rw [← Equiv.prod_comp e, ht]
-    rfl
+    simp only [Function.comp_apply]
   rw [hb, hallInner_comm, hallInner_prod_of_stableHsymm, map_prod]
   simp only [specialization_of, coe_stableSymmetricProj_stableHsymm]
   rw [coeff_prod_hsymm, ht, ← card_marginMatrices_comp_equiv (Equiv.refl ι) e, Equiv.coe_refl,

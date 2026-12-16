@@ -62,15 +62,14 @@ one row for each part of `μ` and one column for each part of `ν`, whose row su
 the monomial symmetric polynomial `m_ν` in the product `h_μ` of complete homogeneous symmetric
 polynomials. -/
 noncomputable def natMatrixCount (μ ν : n.Partition) : ℕ :=
-  Nat.card {A : Fin μ.parts.card → Fin ν.parts.card → ℕ //
-    (∀ i, ∑ j, A i j = (ofPartition μ).rowLen i) ∧ ∀ j, ∑ i, A i j = (ofPartition ν).rowLen j}
+  Nat.card {A : Matrix (Fin μ.parts.card) (Fin ν.parts.card) ℕ //
+    A.HasMarginals (fun i => (ofPartition μ).rowLen i) fun j => (ofPartition ν).rowLen j}
 
 /-- `N_{μν}` counts the matrices of natural numbers with row sums the parts of `μ` and column sums
 the parts of `ν`. -/
 theorem natMatrixCount_def (μ ν : n.Partition) :
-    natMatrixCount μ ν = Nat.card {A : Fin μ.parts.card → Fin ν.parts.card → ℕ //
-      (∀ i, ∑ j, A i j = (ofPartition μ).rowLen i) ∧
-        ∀ j, ∑ i, A i j = (ofPartition ν).rowLen j} :=
+    natMatrixCount μ ν = Nat.card {A : Matrix (Fin μ.parts.card) (Fin ν.parts.card) ℕ //
+      A.HasMarginals (fun i => (ofPartition μ).rowLen i) fun j => (ofPartition ν).rowLen j} :=
   (rfl)
 
 /-- **`N_{μν}` as the cardinality of a finite set**, that of the matrices with row sums the parts of
@@ -82,12 +81,7 @@ theorem natMatrixCount_eq_card (μ ν : n.Partition) :
 
 /-- **`N_{μν}` is symmetric**: transposing a matrix exchanges its row and column sums. -/
 theorem natMatrixCount_comm (μ ν : n.Partition) : natMatrixCount μ ν = natMatrixCount ν μ := by
-  rw [natMatrixCount_def, natMatrixCount_def]
-  exact Nat.card_congr
-    { toFun := fun A => ⟨fun j i => A.val i j, A.property.2, A.property.1⟩
-      invFun := fun A => ⟨fun i j => A.val j i, A.property.2, A.property.1⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
+  rw [natMatrixCount_eq_card, natMatrixCount_eq_card, card_marginMatrices_comm]
 
 /-- **`N_{μν}` is positive**: a matrix of natural numbers with row sums the parts of `μ` and
 column sums the parts of `ν` exists, since both margins sum to `n`. -/
@@ -101,9 +95,11 @@ theorem natMatrixCount_pos (μ ν : n.Partition) : 0 < natMatrixCount μ ν := b
   obtain ⟨w, -, -, hrow, hcol⟩ := Finsupp.exists_nonneg_isChain_mapDomain _ _
     _root_.zero_le _root_.zero_le ((hsum μ).trans (hsum ν).symm)
   rw [natMatrixCount_eq_card, Finset.card_pos]
-  refine ⟨fun i j => w (i, j), ?_⟩
-  refine mem_marginMatrices.2 ⟨fun i => ?_, fun j => ?_⟩
-  · rw [← Finsupp.mapDomain_fst_apply, hrow, Finsupp.coe_equivFunOnFinite_symm]
-  · rw [← Finsupp.mapDomain_snd_apply, hcol, Finsupp.coe_equivFunOnFinite_symm]
+  refine ⟨.of fun i j => w (i, j), mem_marginMatrices.2 <|
+    (Matrix.hasMarginals_def _ _ _).2 ⟨fun i => ?_, fun j => ?_⟩⟩
+  · simp only [Matrix.of_apply]
+    rw [← Finsupp.mapDomain_fst_apply, hrow, Finsupp.coe_equivFunOnFinite_symm]
+  · simp only [Matrix.of_apply]
+    rw [← Finsupp.mapDomain_snd_apply, hcol, Finsupp.coe_equivFunOnFinite_symm]
 
 end Nat.Partition

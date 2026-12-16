@@ -15,9 +15,8 @@ For a composition `α = (a_0, …, a_(k-1))` write `h_α = h_(a_0) ⋯ h_(a_(k-1
 complete homogeneous symmetric functions of its parts. For compositions `α` and `β` of `n`, the
 Hall inner product `⟨h_α, h_β⟩` in the symmetric functions over a commutative ring `R` is the image
 in `R` of the number of permutations `w` of `Fin n` such that `i + 1` is a partial sum of `α` for
-every descent `i` of `w`, and a partial sum of `β` for every descent `i` of `w⁻¹`
-(`TauCeti.SymmetricFunction.hallInner_prod_blocksFun_of_stableHsymm`). Both sides count the matrices
-of natural numbers with row sums the parts of `α` and column sums the parts of `β`.
+every descent `i` of `w`, and a partial sum of `β` for every descent `i` of `w⁻¹`. Both sides count
+the matrices of natural numbers with row sums the parts of `α` and column sums the parts of `β`.
 
 This is the coarse form of the count of permutations with prescribed descent compositions for `w`
 and `w⁻¹`. Descents are counted from `0`, so a descent `i` corresponds to the partial sum `i + 1`.
@@ -29,8 +28,9 @@ The inclusion–exclusion step is not formalized here.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.hallInner_prod_blocksFun_of_stableHsymm`: `⟨h_α, h_β⟩` is the
-  image in `R` of a number of permutations `w`, counted by the descents of `w` and of `w⁻¹`.
+* `hallInner_prod_blocksFun_of_stableHsymm_eq_natCard_perm_descentSet_subset_and_inv_subset`,
+  in the namespace `TauCeti.SymmetricFunction`: `⟨h_α, h_β⟩` is the image in `R` of a number of
+  permutations `w`, counted by the descents of `w` and of `w⁻¹`.
 
 ## References
 
@@ -52,7 +52,8 @@ variable {R : Type*} [CommRing R]
 permutations `w` of `Fin n` such that `i + 1` is a partial sum of `α` for every descent `i` of `w`,
 and a partial sum of `β` for every descent `i` of `w⁻¹`. These conditions are stated as inclusions
 between the boundaries of compositions. -/
-theorem hallInner_prod_blocksFun_of_stableHsymm {n : ℕ} (α β : Composition n) :
+theorem hallInner_prod_blocksFun_of_stableHsymm_eq_natCard_perm_descentSet_subset_and_inv_subset
+    {n : ℕ} (α β : Composition n) :
     hallInner R (∏ i, (of _ (α.blocksFun i) (stableHsymm R (α.blocksFun i)) : SymmetricFunction R))
         (∏ j, (of _ (β.blocksFun j) (stableHsymm R (β.blocksFun j)) : SymmetricFunction R)) =
       Nat.card {w : Equiv.Perm (Fin n) //

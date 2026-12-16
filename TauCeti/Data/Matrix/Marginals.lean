@@ -16,6 +16,9 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 `Matrix.transportPolytope` consists of the nonnegative matrices with those sums.
 These sums bound the entries of a nonnegative matrix and determine its cost whenever each
 entry's unit cost splits into a row price and a column price.
+
+Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`).
 -/
 
 public section
@@ -34,6 +37,19 @@ def HasMarginals [AddCommMonoid R] (P : Matrix ι κ R) (a : ι → R) (b : κ �
 
 @[simp] theorem hasMarginals_def [AddCommMonoid R] (P : Matrix ι κ R) (a : ι → R) (b : κ → R) :
     HasMarginals P a b ↔ (∀ i, (∑ j, P i j) = a i) ∧ (∀ j, (∑ i, P i j) = b j) := Iff.rfl
+
+/-- Transposing a matrix exchanges its row and column sums. -/
+theorem hasMarginals_transpose [AddCommMonoid R] {P : Matrix ι κ R} {a : ι → R} {b : κ → R} :
+    Pᵀ.HasMarginals b a ↔ P.HasMarginals a b := by
+  simp [and_comm]
+
+/-- Relabelling the rows and the columns of a matrix relabels its row and column sums. -/
+theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
+    (e : ι' ≃ ι) (f : κ' ≃ κ) {P : Matrix ι κ R} {a : ι → R} {b : κ → R} :
+    (P.submatrix e f).HasMarginals (a ∘ e) (b ∘ f) ↔ P.HasMarginals a b := by
+  simp only [hasMarginals_def, submatrix_apply, Function.comp_apply]
+  exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
+    (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
 
 /-- The transport polytope of `a` and `b` consists of the nonnegative matrices with row sums
 `a` and column sums `b`. For real probability marginals, `TauCeti.RealPlans μ ν` describes

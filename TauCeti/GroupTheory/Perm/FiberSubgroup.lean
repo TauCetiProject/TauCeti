@@ -16,6 +16,7 @@ import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # Permutations preserving the fibers of a map
@@ -41,6 +42,9 @@ with the maps `α → ι` having fibers of the same sizes as those of `f`
 the description of the tabloids as the row-colourings of `α`, and the fixed points of a
 permutation `π` on the cosets are the rearrangements `c` with `c ∘ π = c`
 (`TauCeti.card_fixedPoints_quotient_fiberSubgroup`).
+
+When `α` is a finite linear order, a permutation `w` whose inverse is increasing on every fiber of
+`g` is determined by `g ∘ w` (`Equiv.Perm.eq_of_comp_eq_comp_of_inv_strictMonoOn_fibers`).
 
 Splitting off the fiber over one value `y`, a fiber-preserving permutation is a permutation of
 that fiber together with a fiber-preserving permutation of its complement
@@ -99,6 +103,24 @@ leaves `f` unchanged. -/
 theorem comp_symm_eq_self_iff_mem_fiberSubgroup {f : α → ι} {σ : Equiv.Perm α} :
     f ∘ ⇑σ.symm = f ↔ σ ∈ fiberSubgroup f := by
   rw [← Subgroup.inv_mem_iff, ← comp_eq_self_iff_mem_fiberSubgroup, Equiv.Perm.inv_def]
+
+/-- **A permutation whose inverse is increasing on the fibers of `g` is determined by `g ∘ w`**:
+if `w⁻¹` and `w'⁻¹` are both strictly increasing on every fiber of `g`, and `g ∘ w = g ∘ w'`, then
+`w = w'`. No order on the target of `g` is involved. -/
+theorem _root_.Equiv.Perm.eq_of_comp_eq_comp_of_inv_strictMonoOn_fibers [LinearOrder α] [Finite α]
+    {g : α → ι} {w w' : Equiv.Perm α} (hw : ∀ ⦃a b⦄, a < b → g a = g b → w⁻¹ a < w⁻¹ b)
+    (hw' : ∀ ⦃a b⦄, a < b → g a = g b → w'⁻¹ a < w'⁻¹ b) (h : g ∘ w = g ∘ w') : w = w' := by
+  -- `w * w'⁻¹` preserves every fiber of `g`.
+  have hmem (a : α) : g ((w * w'⁻¹) a) = g a := by
+    simpa using congrFun h (w'⁻¹ a)
+  refine mul_inv_eq_one.1 (Equiv.ext fun a => ?_)
+  -- On the fiber of `a`, both `1` and `w * w'⁻¹` sort the values of `w⁻¹`.
+  let v : Equiv.Perm {b // g b = g a} := (w * w'⁻¹).subtypePerm fun b => by rw [hmem]
+  have hv : v = 1 := (Equiv.Perm.existsUnique_strictMono_comp
+      (w⁻¹.injective.comp Subtype.val_injective)).unique
+    (fun b c hbc => by simpa [v] using hw' hbc (b.property.trans c.property.symm))
+    (fun b c hbc => hw hbc (b.property.trans c.property.symm))
+  simpa [v] using congrArg Subtype.val (Equiv.congr_fun hv ⟨a, rfl⟩)
 
 /-- Every subgroup `G ≤ Equiv.Perm α` preserves its own orbits, so it is contained in the fiber
 subgroup of the orbit quotient map. -/

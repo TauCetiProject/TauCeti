@@ -15,7 +15,8 @@ lower bound exactly when their first components do and their second components d
 
 For the lexicographic order on `α ×ₗ β`, `TauCeti.monotone_toLex_mk_iff` says that a map
 `x ↦ (f x, u x)` is monotone exactly when `f` is monotone and `u` is weakly increasing on every
-level set of `f`.
+level set of `f`. `Monotone.toLex_mk_comp` applies this to `x ↦ (f x, g (w x))` for monotone
+`f` and `g` and a map `w` that is weakly increasing on every level set of `f`.
 -/
 
 public section
@@ -34,3 +35,12 @@ theorem TauCeti.monotone_toLex_mk_iff {ι α β : Type*} [Preorder ι] [PartialO
     Monotone (fun x ↦ toLex (f x, u x)) ↔
       Monotone f ∧ ∀ ⦃a b⦄, a ≤ b → f a = f b → u a ≤ u b := by
   simp only [Monotone, Prod.Lex.toLex_le_toLex', forall_and]
+
+/-- If `f` and `g` are monotone and `w` is weakly increasing on every level set of `f`, then
+`x ↦ (f x, g (w x))` is monotone in the lexicographic order. -/
+theorem Monotone.toLex_mk_comp {ι α β γ : Type*} [PartialOrder ι] [PartialOrder α]
+    [Preorder β] [Preorder γ] {f : ι → α} {g : β → γ} {w : ι → β} (hf : Monotone f)
+    (hg : Monotone g) (hw : ∀ ⦃a b⦄, a < b → f a = f b → w a ≤ w b) :
+    Monotone (fun x ↦ toLex (f x, g (w x))) :=
+  TauCeti.monotone_toLex_mk_iff.2 ⟨hf, fun _ _ hab heq ↦
+    hg (hab.eq_or_lt.elim (fun h ↦ (congrArg w h).le) fun hlt ↦ hw hlt heq)⟩

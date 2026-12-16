@@ -16,8 +16,9 @@ A composition `α = (a_0, …, a_(k-1))` of `n` cuts the positions `0, …, n - 
 blocks of sizes `a_0, …, a_(k-1)`. A word of length `n` is weakly increasing on every block of `α`
 exactly when each of its descents is at the end of a block, that is, when `i + 1` is one of the
 partial sums `a_0 + ⋯ + a_(j-1)` of `α` for every descent `i` of the word
-(`Composition.forall_index_eq_imp_le_iff`). In terms of compositions, the boundaries of the
-composition `Composition.ofDescentSet n D` of the descent set `D` of the word are boundaries of `α`.
+(`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le`). In terms of
+compositions, the boundaries of the composition `Composition.ofDescentSet n D` of the descent set
+`D` of the word are boundaries of `α`.
 
 Let `α` and `β` be compositions of `n`. The permutations `w` of `Fin n` such that every descent of
 `w` is at the end of a block of `α` and every descent of `w⁻¹` is at the end of a block of `β` are
@@ -64,7 +65,7 @@ theorem natCard_perm_descentSet_subset_and_inv_subset_eq_card :
         (ofDescentSet n (descentSet w)).boundaries ⊆ α.boundaries ∧
           (ofDescentSet n (descentSet ⇑w⁻¹)).boundaries ⊆ β.boundaries} =
       #(marginMatrices α.blocksFun β.blocksFun) := by
-  simp only [← forall_index_eq_imp_lt_iff]
+  simp only [ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt, Equiv.injective]
   rw [natCard_perm_and_inv_strictMonoOn_levels_eq_card α.index_mono β.index_mono]
   simp only [card_filter_index_eq]
 

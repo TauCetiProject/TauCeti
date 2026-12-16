@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # The standardization of a word
@@ -88,9 +89,7 @@ theorem standardize_comp_eq_self_iff {g : Fin n → α} (hg : Monotone g) {w : E
   have hcomp : (g ∘ w) ∘ ⇑w⁻¹ = g := by ext x; simp
   rw [standardize_def, inv_eq_iff_eq_inv, eq_comm, eq_sort_iff, hcomp, and_iff_right hg]
   -- What remains is stability, with weak inequalities.
-  refine ⟨fun h a b hab hgab ↦ (h hab.le (by simpa using hgab)).lt_of_ne (w⁻¹.injective.ne hab.ne),
-    fun h a b hab hgab ↦ ?_⟩
-  exact hab.eq_or_lt.elim (fun heq ↦ heq ▸ le_rfl) fun hlt ↦ (h hlt (by simpa using hgab)).le
+  simpa [IsStable] using w⁻¹.injective.forall_le_imp_le_iff_forall_lt_imp_lt (f := g)
 
 /-- The word `i` read in the order of the inverse of its standardization is monotone. -/
 theorem monotone_comp_standardize_inv (i : Fin n → α) : Monotone (i ∘ ⇑(standardize i)⁻¹) := by
