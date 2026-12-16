@@ -187,9 +187,10 @@ theorem existsUnique_mul_eq_mul_of_S_T [DecidableEq m] (ρ : SL(2, ℤ) →* GL 
 /-- If `J` acts injectively on column vectors and `ρ(-1) J = J σ(-1)`, in particular if
 `ρ(γ) J = J σ(γ)` for every `γ`, then `σ` sends `-1` to the scalar matrix `ε` exactly when
 `ρ(S)² J = ε J`. -/
-theorem coe_map_neg_one_eq_smul_one_iff [DecidableEq m] (σ : SL(2, ℤ) →* GL m R)
+theorem coe_map_neg_one_eq_smul_one_iff {R α : Type*} [Semiring R] [Monoid α]
+    [DistribMulAction α R] [SMulCommClass α R R] [DecidableEq m] (σ : SL(2, ℤ) →* GL m R)
     {ρ : SL(2, ℤ) →* GL n R} {J : Matrix n m R} (hJ : Function.Injective J.mulVec)
-    (h : (ρ (-1) : Matrix n n R) * J = J * (σ (-1) : Matrix m m R)) (ε : R) :
+    (h : (ρ (-1) : Matrix n n R) * J = J * (σ (-1) : Matrix m m R)) (ε : α) :
     (σ (-1) : Matrix m m R) = ε • 1 ↔ (ρ S : Matrix n n R) ^ 2 * J = ε • J := by
   have hcancel {M N : Matrix m m R} : J * M = J * N ↔ M = N :=
     ⟨Matrix.mul_left_cancel_of_mulVec_injective hJ, congrArg (J * ·)⟩
