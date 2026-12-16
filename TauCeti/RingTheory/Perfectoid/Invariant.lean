@@ -91,7 +91,7 @@ theorem exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast {p : ℕ}
   have := Fintype.ofFinite G
   have hpn : p ^ n ≠ 0 := (Nat.card_pos.trans_le hn).ne'
   obtain ⟨c, hc⟩ := hdvd
-  set w : A := orbitProd G (u : A)
+  set w : A := orbitProd G (u : A) with hw_def
   have hw : IsPseudoUniformizer w := hu.orbitProd G
   have hwpb : IsPowerBounded w := .of_isTopologicallyNilpotent hw.isTopologicallyNilpotent
   -- Applying every `g` to `p = u ^ p ^ (n + 1) * c` and multiplying gives `p ^ |G| = w ^ _ * C`.
@@ -105,9 +105,8 @@ theorem exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast {p : ℕ}
     exact Subring.prod_mem _ fun g _ ↦
       mem_powerBoundedSubring.mpr ((mem_powerBoundedSubring.mp c.property).smul g)
   have hprod : (p : A) ^ Nat.card G = w ^ p ^ (n + 1) * C := by
-    rw [Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.prod_const,
-      show w = ∏ g : G, g • (u : A) from orbitProd_def G _, ← Finset.prod_pow,
-      ← Finset.prod_mul_distrib]
+    rw [Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.prod_const, hw_def,
+      orbitProd_def, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun g _ ↦ hgc g
   -- Hence `(w ^ p) ^ p ^ n ∣ p ^ p ^ n` in `A°`, and integral closedness removes the exponent.
   set W : powerBoundedSubring A := ⟨w, mem_powerBoundedSubring.mpr hwpb⟩

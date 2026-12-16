@@ -250,8 +250,10 @@ theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {
   have h2 : (p : R) ∣ (c : R) ^ p - c := by
     simpa using natCast_dvd_sum_pow_sub_sum_pow hp (Finset.range c) fun _ ↦ (1 : R)
   refine ⟨c * t, ?_⟩
-  rw [show x - (c * t) ^ p = c * (m * x - t ^ p) - ((m * c - 1) * x + ((c : R) ^ p - c) * t ^ p) by
-    ring]
+  have hx : x - (c * t) ^ p =
+      c * (m * x - t ^ p) - ((m * c - 1) * x + ((c : R) ^ p - c) * t ^ p) := by
+    ring
+  rw [hx]
   exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
 
 end TauCeti
