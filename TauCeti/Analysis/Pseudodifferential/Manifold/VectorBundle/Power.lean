@@ -505,25 +505,27 @@ theorem sectionChartSobolevToLpSection_mem_domain_posPow
       (add_tsub_cancel_of_le (Nat.floor_le (by positivity))).symm⟩
   have hkm := mul_nonneg k.cast_nonneg hm
   have hθm := mul_nonneg θ.coe_nonneg hm
-  have hsum : ((k + θ : ℝ≥0) : ℝ) * m = k * m + θ * m := by push_cast; ring
-  have hle : (k : ℝ) * m ≤ ((k + θ : ℝ≥0) : ℝ) * m := hsum.symm ▸ le_add_of_nonneg_right hθm
-  let z := sectionChartSobolevInclusion he ψ t ρ hρ b hle x
-  have hz := sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ
-    hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P ^ k) hkm z
+  have hr := mul_nonneg (k + θ : ℝ≥0).coe_nonneg hm
+  have hsum : θ * m + k * m = ((k + θ : ℝ≥0) : ℝ) * m := by push_cast; ring
+  -- The zero operator of order `θ m` has domain `H^{θ m}`. Composing it with `P^k` gives
+  -- the domain witnesses for both `x` and `P^k x` in one step.
+  obtain ⟨hx, hPx, -⟩ := sectionChartSobolevRealization_comp_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t
+    ρ hρ b hψ hρψ hkm he ψ t ρ hρ b hψ hρψ hθm hr
+    (pow_mem_sectionClassicalPseudodifferentialOperators hP k) (Q := 0) (Submodule.zero_mem _) hsum
+    ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
+      hψ hρψ he ψ t ρ hρ b hψ hρψ _ hr x⟩
   let B := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P ^ k) hkm
-  have hB : B ⟨_, hz⟩ ∈ LinearMap.range
+  have hB : B ⟨_, hx⟩ ∈ LinearMap.range
       (LinearPMap.negPow _ hA h θ : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ V E 2 μ) := by
     rw [hA.range_negPow_sectionChartSobolevRealization_of_le_one h hpos hker hθ]
-    exact ⟨_, (sectionChartSobolevRealization_apply_sectionChartSobolevInclusion hμ he ψ t ρ hρ b
-      hψ hρψ he ψ t ρ hρ b hψ hρψ _ hkm (pow_mem_sectionClassicalPseudodifferentialOperators hP k)
-      hle hθm (by rw [hsum, add_sub_cancel_left]) (y := ⟨_, hz⟩) (x := x) rfl).symm⟩
+    exact (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b
+      hψ hρψ 0 hθm).mp hPx
   obtain ⟨g, hg⟩ := hB
   rw [LinearPMap.posPow_domain, LinearPMap.negPow_add hpos, LinearPMap.negPow_natCast hpos]
   refine ⟨g, ?_⟩
   rw [ContinuousLinearMap.coe_coe] at hg
-  rw [ContinuousLinearMap.coe_coe, mul_apply_eq_comp, hg,
-    hA.greenOperator_pow_sectionChartSobolevRealization_pow h hP hker k ⟨_, hz⟩]
-  exact sectionChartSobolevToLpSection_sectionChartSobolevInclusion ..
+  rw [ContinuousLinearMap.coe_coe, mul_apply_eq_comp, hg]
+  exact hA.greenOperator_pow_sectionChartSobolevRealization_pow h hP hker k ⟨_, hx⟩
 
 /-- For a strictly positive realization and real exponents `0 ≤ s ≤ r`, the domain of `A^s`
 contains `H^{r m}(M; E)`. -/
@@ -593,12 +595,10 @@ theorem range_negPow_sectionChartSobolevRealization
         sectionChartSobolevSpace he ψ t ρ hρ b (r * m) →ₗ[ℂ] LpSection ℂ V E 2 μ))
     (fun θ hθ ↦ hA.range_negPow_sectionChartSobolevRealization_of_le_one h hpos hker hθ)
     (fun k θ _ ↦ ?_) (fun k θ _ f ↦ ?_) s
-  · rw [LinearPMap.negPow_natCast hpos,
-      hPe.range_greenOperator_pow_sectionChartSobolevRealization hA h hP hker]
-    rintro _ ⟨x, rfl⟩
-    exact range_sectionChartSobolevToLpSection_subset he ψ t ρ hρ b hμ hψ hρψ
-      (mul_nonneg k.cast_nonneg hm)
-      (mul_le_mul_of_nonneg_right (by push_cast; linarith [θ.coe_nonneg]) hm) ⟨x, rfl⟩
+  · rw [← LinearPMap.posPow_domain]
+    exact
+      hA.range_sectionChartSobolevToLpSection_subset_domain_posPow_sectionChartSobolevRealization
+        h hpos hP hker (le_self_add : (k : ℝ≥0) ≤ k + θ)
   · have hG := hPe.greenOperator_pow_sectionChartSobolevRealization_mem_range_iff hA h hP k
       (mul_nonneg θ.coe_nonneg hm) f
     have hsum : θ * m + k * m = ((k + θ : ℝ≥0) : ℝ) * m := by push_cast; ring

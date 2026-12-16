@@ -18,16 +18,17 @@ density, `E` a smooth complex vector bundle over `M` with finite-dimensional mod
 fibres carry Hermitian inner products with continuous norms, and `P : Γ(E) → Γ(E)` a classical
 pseudodifferential operator of order `m ≥ 0` whose realization `A` in `L²(E, μ)` is self-adjoint,
 strictly positive and has compact resolvent. A typical example is `L = 1 + ∇*∇` for a metric
-connection `∇`, with `m = 2`. Let `B` be a Hilbert basis of `L²(E, μ)` consisting of the classes
-of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`, as provided for a formally self-adjoint elliptic `P`
-by `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`. Its spectral truncation at
-`Λ` is the coordinate projection
+connection `∇`, with `m = 2`. Let `B` be any Hilbert basis of `L²(E, μ)` of eigenvectors of `A`,
+with `A (B k) = λₖ B k`, as provided by
+`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`.
+The spectral truncation at `Λ` is the coordinate projection
 
 `Π_Λ = B.projection {k | λₖ ≤ Λ}`
 
-onto the eigensections with eigenvalues at most `Λ`. This file shows that it is a finite-rank
-operator whose range is spanned by smooth eigensections, that it has a smooth kernel, and that it
-approximates the identity from `H^{s m}(M; E)` to `L²(E, μ)` at the rate `Λ^{-s}`:
+onto the eigenvectors with eigenvalues at most `Λ`. The two norm estimates below hold for every
+such basis. The explicit sum over smooth sections and the smooth kernel results use a basis
+represented by smooth eigensections `uₖ` of `P`, as provided for formally self-adjoint elliptic
+operators by `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`.
 
 * **Finite rank.** Only finitely many eigenvalues `λₖ` are at most `Λ`, and
   `Π_Λ f = ∑_{λₖ ≤ Λ} ⟪uₖ, f⟫ uₖ` (`TauCeti.exists_finset_projection_setOf_le_apply_eq_sum`).
@@ -62,6 +63,8 @@ functions.
 
 ## Main results
 
+* `TauCeti.exists_mem_domain_sectionChartSobolevRealization_eq_smul` passes from smooth
+  eigensections to the eigenbasis hypothesis of both norm estimates.
 * `TauCeti.exists_finset_projection_setOf_le_apply_eq_sum`: `Π_Λ` is a finite sum of rank-one
   projections onto smooth eigensections.
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection`,
@@ -116,16 +119,17 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     P hm).domain,
     0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
       u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
-  {ν : Type*} {B : HilbertBasis ν ℂ (LpSection ℂ V E 2 μ)}
-  {u : ν → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {lam : ν → ℝ}
-  (hB : ∀ k, B k = ContMDiffSection.toLp 2 μ (u k) ∧ P (u k) = (lam k : ℂ) • u k)
+  {ν : Type*} {B : HilbertBasis ν ℂ (LpSection ℂ V E 2 μ)} {lam : ν → ℝ}
 
 namespace TauCeti
 
-include hB in
-/-- The vectors of a Hilbert basis of smooth eigensections of `P` are eigenvectors of its
-realization. -/
-private theorem exists_mem_domain_sectionChartSobolevRealization_eq_smul
+variable {u : ν → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  (hB : ∀ k, B k = ContMDiffSection.toLp 2 μ (u k) ∧ P (u k) = (lam k : ℂ) • u k)
+include hB
+
+/-- A Hilbert basis represented by smooth eigensections of `P` is an eigenbasis of its
+realization, as required by the spectral truncation estimates. -/
+theorem exists_mem_domain_sectionChartSobolevRealization_eq_smul
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (k : ν) :
     ∃ hk : B k ∈
         (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).domain,
@@ -135,7 +139,8 @@ private theorem exists_mem_domain_sectionChartSobolevRealization_eq_smul
   rw [hBk]
   exact ⟨_, sectionChartSobolevRealization_toLp_of_eq_smul hμ he ψ t ρ hρ b hψ hρψ hm hP hPu⟩
 
-include h hpos hB in
+include h hpos
+
 /-- **The spectral truncation is a finite sum of rank-one maps onto smooth eigensections.** On a
 compact manifold, let `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order
 `m ≥ 0` whose realization in `L²(E, μ)` has compact resolvent and a nonnegative quadratic form,
@@ -147,11 +152,8 @@ theorem exists_finset_projection_setOf_le_apply_eq_sum
     ∃ S : Finset ν, (∀ k, k ∈ S ↔ lam k ≤ Λ) ∧ ∀ f : LpSection ℂ V E 2 μ,
       B.projection {k | lam k ≤ Λ} f =
         ∑ k ∈ S, ⟪ContMDiffSection.toLp 2 μ (u k), f⟫_ℂ • ContMDiffSection.toLp 2 μ (u k) := by
-  have hev : ∀ k, ∃ hk : B k ∈
-      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).domain,
-      sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
-        ⟨B k, hk⟩ = (lam k : ℂ) • B k :=
-    exists_mem_domain_sectionChartSobolevRealization_eq_smul hB hP
+  have hev := exists_mem_domain_sectionChartSobolevRealization_eq_smul (hμ := hμ) (he := he)
+    (ψ := ψ) (t := t) (ρ := ρ) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (hm := hm) hB hP
   obtain ⟨S, hS, hsum⟩ := h.exists_finset_projection_setOf_le_apply_eq_sum B hev
     (fun k ↦ (hev k).elim fun hk hAk ↦
       LinearPMap.nonneg_of_apply_eq_smul hpos (u := ⟨B k, hk⟩) (B.orthonormal.ne_zero k) hAk) Λ
@@ -166,7 +168,6 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] {F : M → Type*
   [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
 
-include h hpos hB in
 /-- **Truncated operators have smooth kernels.** On a compact manifold, let `P : Γ(E) → Γ(E)` be a
 classical pseudodifferential operator of order `m ≥ 0` whose realization in `L²(E, μ)` has compact
 resolvent and a nonnegative quadratic form, let `B` be a Hilbert basis of `L²(E, μ)` consisting of
@@ -196,7 +197,6 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   rw [map_smul, hw k ((hS k).1 hk)]
 
-include h hpos hB in
 /-- **The spectral truncation has a smooth kernel.** On a compact manifold, let `P : Γ(E) → Γ(E)`
 be a classical pseudodifferential operator of order `m ≥ 0` whose realization in `L²(E, μ)` has
 compact resolvent and a nonnegative quadratic form, let `B` be a Hilbert basis of `L²(E, μ)`
@@ -220,14 +220,19 @@ end TauCeti
 
 namespace IsSelfAdjoint
 
-variable (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+variable
+  (hB : ∀ k, ∃ hk : B k ∈
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).domain,
+    sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+      ⟨B k, hk⟩ = (lam k : ℂ) • B k)
+  (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
     hm).ker = ⊥)
 include hA h hpos hker hB
 
 /-- **The tail estimate for the spectral truncation.** On a compact manifold, let
 `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `m ≥ 0` whose
 realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and strictly positive, and let
-`B` be a Hilbert basis of `L²(E, μ)` of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`. For every real
+`B` be any Hilbert basis of eigenvectors of `A`, with `A (B k) = λₖ B k`. For every real
 `s ≥ 0` there is a constant `C` such that for all `Λ > 0` and `x ∈ H^{s m}(M; E)`,
 
 `‖x - Π_Λ x‖ ≤ C Λ^{-s} ‖x‖_{H^{s m}}`,
@@ -248,15 +253,14 @@ theorem exists_norm_sub_projection_apply_le
   have hΛs : 0 ≤ Λ ^ (-(s : ℝ)) := (Real.rpow_pos_of_pos hΛ _).le
   calc _ ≤ Λ ^ (-(s : ℝ)) * ‖(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
           b hψ hρψ P hm).posPow hA h s ⟨_, hx⟩‖ :=
-        LinearPMap.norm_sub_projection_apply_le hpos hker B
-          (exists_mem_domain_sectionChartSobolevRealization_eq_smul hB hP) hΛ s ⟨_, hx⟩
+        LinearPMap.norm_sub_projection_apply_le hpos hker B hB hΛ s ⟨_, hx⟩
     _ ≤ Λ ^ (-(s : ℝ)) * (C * ‖x‖) := mul_le_mul_of_nonneg_left (hC x) hΛs
     _ = C * Λ ^ (-(s : ℝ)) * ‖x‖ := by ring
 
 /-- **Approximation of bounded operators by finite-rank operators.** On a compact manifold, let
 `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `m ≥ 0` whose
 realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and strictly positive, and let
-`B` be a Hilbert basis of `L²(E, μ)` of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`. For every real
+`B` be any Hilbert basis of eigenvectors of `A`, with `A (B k) = λₖ B k`. For every real
 `s ≥ 0` there is a constant `C` such that every bounded operator `T` on `L²(E, μ)` satisfies,
 for all `Λ > 0`,
 
