@@ -261,8 +261,7 @@ private theorem exists_extend_one {T₁ : Type v} [CommRing T₁] [Algebra R T�
   -- The new variables `X_{(u, k, j)}` go to the variables of the modification, all others to
   -- their old values.
   let y : Name T → T₂ := fun v ↦
-    if h : (⟨v.1, (v.2.1, v.2.2.1)⟩ : Σ m, MvPolynomial (Var T m) T × ℕ) = ⟨n, (u, k)⟩ ∧
-        v.2.2.2 < (xs.take k).length then
+    if h : v = ⟨n, (u, k, v.2.2.2)⟩ ∧ v.2.2.2 < (xs.take k).length then
       AlgebraModification.var _ a ⟨v.2.2.2, h.2⟩
     else ι (φ₁ (X v))
   let φ₂ : MvPolynomial (Name T) T →ₐ[R] T₂ :=
@@ -272,14 +271,7 @@ private theorem exists_extend_one {T₁ : Type v} [CommRing T₁] [Algebra R T�
   have hX : ∀ v : Name T, (∀ j : ℕ, v ≠ ⟨n, (u, k, j)⟩) → φ₂ (X v) = ι (φ₁ (X v)) :=
     fun v hv ↦ by
       simp only [φ₂, aevalTower_X, y]
-      split_ifs with h
-      · obtain ⟨m, u', k', j⟩ := v
-        obtain ⟨rfl, h'⟩ := Sigma.mk.inj_iff.1 h.1
-        have h'' := eq_of_heq h'
-        simp only [Prod.mk.injEq] at h''
-        obtain ⟨rfl, rfl⟩ := h''
-        exact (hv j rfl).elim
-      · rfl
+      exact dite_eq_right fun h ↦ hv _ h.1
   have hvar : ∀ j : Fin (xs.take k).length,
       φ₂ (X ⟨n, (u, k, j)⟩) = AlgebraModification.var _ a j := fun j ↦ by
     rw [aevalTower_X]
@@ -334,9 +326,7 @@ private theorem exists_extend {n : ℕ} :
       rw [apply_gen, hlow]
       have hvar : ∀ j : Fin (xs.take k').length,
           φ₃ (X ⟨n, (u', k', j)⟩) = ι (φ₂ (X ⟨n, (u', k', j)⟩)) := fun j ↦
-        hX₃ _ fun j' hj' ↦ h <| by
-          simp only [Sigma.mk.injEq, heq_eq_eq, Prod.mk.injEq, true_and] at hj'
-          rw [hj'.1, hj'.2.1]
+        hX₃ _ fun j' hj' ↦ h <| congrArg (fun w ↦ (w.1, w.2.1)) (sigma_mk_injective hj')
       simp only [hvar, ← AlgHom.commutes ι, ← map_mul, ← map_sum, ← map_sub]
       rw [← apply_gen, hL₂ _ hr', map_zero]
 
@@ -490,25 +480,22 @@ private theorem map_ne_top_of_solutions {B : Type*} [CommRing B] [Algebra R B] {
   let e : MvPolynomial B T := ∑ i, X (a i) * C (algebraMap R T (r i)) - 1
   obtain ⟨T', _, _, f, c, hf, hc⟩ := hB {e} fun e' he' ↦ by
     rw [Finset.mem_singleton.1 he']
-    simp only [e, eval₂_sub, eval₂_sum, eval₂_mul, eval₂_X, eval₂_C, eval₂_one, id, RingHom.coe_coe,
-      AlgHom.commutes, hrg, smul_eq_mul] at hag ⊢
-    rw [hag, sub_self]
+    simpa [e, hrg, sub_eq_zero] using hag
   refine h T' f hf ((Ideal.eq_top_iff_one _).2 ?_)
-  have he := hc e (Finset.mem_singleton_self e)
-  simp only [e, eval₂_sub, eval₂_sum, eval₂_mul, eval₂_X, eval₂_C, eval₂_one, RingHom.coe_coe,
-    AlgHom.commutes, sub_eq_zero] at he
+  have he : ∑ i, c (a i) * algebraMap R T' (r i) = 1 := by
+    simpa [e, sub_eq_zero] using hc e (Finset.mem_singleton_self e)
   rw [← he]
   exact Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ (hr i))
 
 end ModificationCriterion
 
 open ModificationCriterion in
-/-- **The limit of all algebra modifications.** Every `R`-algebra `T` maps to an `R`-algebra `B`,
-in the universe of `T`, on which `xs` is weakly regular and which is approximated by finite
-sequences of algebra modifications of `T`: a finite system of polynomial equations over `T` that
-is satisfied by elements of `B` has a solution in `T'` for some sequence of algebra modifications
-`T → T'` with respect to `xs`. So every relation in `B`, and every witness of `1 ∈ I B`, already
-occurs at a finite stage. -/
+/-- **An algebra approximated by algebra modifications.** Every `R`-algebra `T` maps to an
+`R`-algebra `B`, in the universe of `T`, on which `xs` is weakly regular and which is approximated
+by finite sequences of algebra modifications of `T`: a finite system of polynomial equations over
+`T` that is satisfied by elements of `B` has a solution in `T'` for some sequence of algebra
+modifications `T → T'` with respect to `xs`. So every relation in `B`, and every witness of
+`1 ∈ I B`, already occurs at a finite stage. -/
 theorem exists_algHom_isWeaklyRegular_and_exists_isModificationSequence {R : Type u} [CommRing R]
     (xs : List R) (T : Type v) [CommRing T] [Algebra R T] :
     ∃ (B : Type v) (_ : CommRing B) (_ : Algebra R B) (α : T →ₐ[R] B),
