@@ -19,6 +19,7 @@ import TauCeti.Probability.RandomMatrix.CircularLaw.SingularValueLaw
 import TauCeti.Probability.RandomMatrix.ColumnDistance.AlmostSure
 import TauCeti.Probability.RandomMatrix.Frobenius
 import TauCeti.Probability.RandomMatrix.LeastSingularValue.FiniteSecondMoment
+import Mathlib.Probability.Moments.CovarianceBilinDual
 
 /-!
 # The circular law for matrices with i.i.d. entries
@@ -114,11 +115,9 @@ theorem ae_log_tail_zero_singularValueMeasure_inv_sqrt_smul_sub_smul_one {μ : M
   have := (hind 0).isProbabilityMeasure
   have : IsProbabilityMeasure μ := (hX 0 0 0).isProbabilityMeasure_iff.1 ‹_›
   -- The entry law has a finite second moment and is not a point mass.
-  have hμ2 : MemLp id 2 μ := by
-    convert ((by fun_prop : AEStronglyMeasurable (fun w ↦ w - ∫ x, x ∂μ) μ)
-      |>.memLp_two_of_integral_norm_sq_ne_zero hv.ne').add (memLp_const (∫ x, x ∂μ)) using 1
-    ext w
-    simp
+  have hμ2 : MemLp id 2 μ := memLp_id_of_self_sub_integral
+    ((by fun_prop : AEStronglyMeasurable (fun w ↦ w - ∫ x, x ∂μ) μ)
+      |>.memLp_two_of_integral_norm_sq_ne_zero hv.ne')
   have hμ : ∀ c, μ ≠ Measure.dirac c := by
     rintro c rfl
     simp [integral_dirac] at hv
