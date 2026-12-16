@@ -41,15 +41,6 @@ namespace TauCeti
 variable {ι G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {u g : ℝ → EuclideanSpace ℝ ι → G} {T' : ℝ}
 
-/-- For `t ≤ 0` the reflected integral `∫₀ᵗ g(|s|)` is `−∫₀^{−t} g`. -/
-private theorem integral_abs_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace ℝ ι) :
-    ∫ s in 0..t, g |s| x = -∫ s in 0..-t, g s x := by
-  rw [intervalIntegral.integral_congr (g := fun s ↦ g (-s) x) fun s hs ↦ by
-      rw [uIcc_of_ge ht] at hs
-      simp only [abs_of_nonpos hs.2],
-    intervalIntegral.integral_comp_neg (fun s ↦ g s x), neg_zero,
-    intervalIntegral.integral_symm]
-
 variable [CompleteSpace G]
 
 /-- The time derivative of the reflected function `u(0, x) + ∫₀ᵗ g(|s|, x) ds` on `(−T', T')`. -/
@@ -82,16 +73,19 @@ theorem contDiffOn_uncurry_Icc_of_eq_add_integral (hTT : T < T')
   rcases lt_or_ge T 0 with hT | hT
   · simp [Icc_eq_empty_of_lt hT]
   have hT' : 0 < T' := hT.trans_lt hTT
-  -- The reflection `v` of `u` to negative times.
+  -- The reflection `v` of `u` to negative times; `∫₀ᵗ g(|s|) = −∫₀^{−t} g` for `t ≤ 0`.
   set v : ℝ → EuclideanSpace ℝ ι → G := fun t x ↦ u 0 x + ∫ s in 0..t, g |s| x
   have hpos {t : ℝ} (ht : t ∈ Icc 0 T') : v t = u t := funext fun x ↦ by
     rw [hu t ht x]
     exact congrArg (u 0 x + ·) (intervalIntegral.integral_congr fun s hs ↦ by
-      rw [uIcc_of_le ht.1] at hs
-      simp only [abs_of_nonneg hs.1])
+      simp only [abs_of_nonneg (uIcc_of_le ht.1 ▸ hs).1])
   have hneg {t : ℝ} (ht : t ∈ Icc (-T') 0) : v t = fun x ↦ u 0 x - (u (-t) x - u 0 x) :=
     funext fun x ↦ by
-      simp only [v, integral_abs_of_nonpos ht.2, hu (-t) ⟨neg_nonneg.2 ht.2, by linarith [ht.1]⟩]
+      simp only [v]
+      rw [intervalIntegral.integral_congr (g := fun s ↦ g (-s) x) fun s hs ↦ by
+          simp only [abs_of_nonpos (uIcc_of_ge ht.2 ▸ hs).2],
+        intervalIntegral.integral_comp_neg (fun s ↦ g s x), neg_zero,
+        intervalIntegral.integral_symm, hu (-t) ⟨neg_nonneg.2 ht.2, by linarith [ht.1]⟩]
       abel
   set O : Set (ℝ × EuclideanSpace ℝ ι) := Ioo (-T') T' ×ˢ univ
   have hmax {t : ℝ} (ht : t ∈ Ioo (-T') T') : max t 0 ∈ Icc 0 T' ∧ max (-t) 0 ∈ Icc 0 T' :=

@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Scheme
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Limit
-import Mathlib.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
+import TauCeti.Topology.Instances.Matrix.MulVec
 
 /-!
 # The limit of Friedrichs' scheme satisfies the integrated equation
@@ -44,117 +44,7 @@ open scoped Topology
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
-variable {n N : ℕ} {ι : Type*} {l : Filter ι} {T : ℝ}
-
-/-! ### Approximation uniformly in time -/
-
-/-- A function continuous on the slab, evaluated at points `y c → x` and at arguments `ζ c m`
-approximating a continuous `ζ₀` uniformly in time, is approximated uniformly in time. -/
-private theorem eventually_norm_sub_lt {Y Z : Type*} [NormedAddCommGroup Y] [ProperSpace Y]
-    [NormedAddCommGroup Z] {φ : ℝ → EuclideanSpace ℝ (Fin n) → Y → Z}
-    (hφ : ContinuousOn (fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × Y ↦ φ p.1.1 p.1.2 p.2)
-      ((Icc 0 T ×ˢ univ) ×ˢ univ))
-    {k : ι → ℝ} {y : ι → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
-    (hy : Tendsto y l (𝓝 x)) {ζ : ι → ℕ → Y} {ζ₀ : ℝ → Y} (hζ₀ : ContinuousOn ζ₀ (Icc 0 T))
-    (hζ : ∀ ε > 0, ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T → ‖ζ c m - ζ₀ (m * k c)‖ < ε)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T →
-      ‖φ (m * k c) (y c) (ζ c m) - φ (m * k c) x (ζ₀ (m * k c))‖ < ε := by
-  obtain ⟨R, hR⟩ := isCompact_Icc.exists_bound_of_continuousOn hζ₀
-  set K := (Icc 0 T ×ˢ closedBall x 1) ×ˢ closedBall (0 : Y) (R + 1)
-  have hK : IsCompact K :=
-    (isCompact_Icc.prod (isCompact_closedBall x 1)).prod (isCompact_closedBall 0 (R + 1))
-  obtain ⟨δ, hδ, hδφ⟩ := Metric.uniformContinuousOn_iff.1
-    (hK.uniformContinuousOn_of_continuous (hφ.mono fun p hp ↦ ⟨⟨hp.1.1, mem_univ _⟩,
-      mem_univ _⟩)) ε hε
-  filter_upwards [Metric.tendsto_nhds.1 hy (min δ 1) (by positivity), hζ (min δ 1) (by positivity)]
-    with c hc hζc m hm
-  have hζm := hζc m hm
-  have hR' := hR _ hm
-  rw [← dist_eq_norm]
-  refine hδφ ((m * k c, y c), ζ c m)
-    ⟨⟨hm, mem_closedBall.2 (hc.le.trans (min_le_right _ _))⟩, mem_closedBall_zero_iff.2 ?_⟩
-    ((m * k c, x), ζ₀ (m * k c)) ⟨⟨hm, mem_closedBall_self zero_le_one⟩,
-      mem_closedBall_zero_iff.2 (by linarith)⟩ ?_
-  · have := norm_le_norm_add_norm_sub' (ζ c m) (ζ₀ (m * k c))
-    linarith [min_le_right δ 1]
-  · rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_eq_norm (ζ c m)]
-    exact max_lt (max_lt hδ (hc.trans_le (min_le_left _ _))) (hζm.trans_le (min_le_left _ _))
-
-variable {h k : ι → ℝ} {M : ι → ℕ}
-
-/-- The node values of space-time interpolants converging uniformly on `[0, T] × ℝⁿ` to `f`,
-at lattice points tending to `x`, approximate `f (m k) x` uniformly in time. -/
-private theorem eventually_norm_apply_sub_lt (hh : ∀ᶠ c in l, h c ≠ 0)
-    (hk : ∀ᶠ c in l, 0 < k c) (hM : ∀ᶠ c in l, T ≤ M c * k c)
-    {v : ι → ℕ → (Fin n → ℤ) → Fin N → ℝ} {f : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
-    (hU : TendstoUniformlyOn (fun c (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
-      timeInterp (h c) (k c) (M c) (v c) p.1 p.2) (uncurry f) l (Icc 0 T ×ˢ univ))
-    {J : ι → Fin n → ℤ} {x : EuclideanSpace ℝ (Fin n)}
-    (hJ : Tendsto (fun c ↦ gridPoint (h c) (J c)) l (𝓝 x)) :
-    ∀ ε > 0, ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T → ‖v c m (J c) - f (m * k c) x‖ < ε := by
-  intro ε hε
-  rcases l.eq_or_neBot with rfl | _
-  · exact eventually_bot
-  have hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ univ) :=
-    hU.continuousOn (Frequently.of_forall fun c ↦
-      (continuous_uncurry_timeInterp (h c) (k c) (M c) (v c)).continuousOn)
-  have h1 := eventually_norm_sub_lt (φ := fun s y (_ : Fin N → ℝ) ↦ f s y) (k := k)
-    (hf.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
-    continuousOn_const (fun ε hε ↦ by simp [hε]) (half_pos hε)
-  filter_upwards [h1, Metric.tendstoUniformlyOn_iff.1 hU (ε / 2) (half_pos hε), hh, hk, hM]
-    with c h1c hUc hhc hkc hMc m hm
-  have hmM : m ≤ M c := by
-    have : (m : ℝ) * k c ≤ M c * k c := hm.2.trans hMc
-    exact_mod_cast le_of_mul_le_mul_right this hkc
-  have hnode :
-      v c m (J c) = timeInterp (h c) (k c) (M c) (v c) (m * k c) (gridPoint (h c) (J c)) := by
-    have hg : gridPoint (h c) (J c) = WithLp.toLp 2 fun i ↦ h c * (J c i : ℝ) := by
-      ext
-      simp
-    rw [hg, timeInterp_natCast_mul _ hkc hmM, interp_toLp_mul hhc]
-  have h2 := hUc (m * k c, gridPoint (h c) (J c)) ⟨hm, mem_univ _⟩
-  rw [dist_comm, dist_eq_norm] at h2
-  rw [hnode]
-  calc _ = ‖(timeInterp (h c) (k c) (M c) (v c) (m * k c) (gridPoint (h c) (J c)) -
-          f (m * k c) (gridPoint (h c) (J c))) +
-        (f (m * k c) (gridPoint (h c) (J c)) - f (m * k c) x)‖ := by abel_nf
-    _ < ε / 2 + ε / 2 := (norm_add_le _ _).trans_lt (add_lt_add h2 (h1c m hm))
-    _ = ε := add_halves ε
-
-/-! ### One step of the scheme -/
-
-/-- **One step of Friedrichs' scheme at a lattice point**, with `k = μ h`:
-`u^{m+1}(j) − u^m(j) = k [(2nμ)⁻¹ ∑ᵢ (D₊ᵢu^m(j) − D₊ᵢu^m(j − eᵢ))
-  − ∑ᵢ aᵢ ½ (D₊ᵢu^m(j) + D₊ᵢu^m(j − eᵢ)) − b u^m(j) + g^m(j)]`. -/
-private theorem friedrichsIter_succ_apply_sub (hn : n ≠ 0) {h μ : ℝ} (hh : h ≠ 0) (hμ : μ ≠ 0)
-    (a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ)
-    (b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (g : ℕ → State n N) (v₀ : State n N)
-    (m : ℕ) (j : Fin n → ℤ) :
-    friedrichsIter h (μ * h) a b g v₀ (m + 1) j - friedrichsIter h (μ * h) a b g v₀ m j =
-      (μ * h) • ((2 * n * μ)⁻¹ • ∑ i, (fwdQuotFun h (Pi.single i 1)
-          ⇑(friedrichsIter h (μ * h) a b g v₀ m) j - fwdQuotFun h (Pi.single i 1)
-          ⇑(friedrichsIter h (μ * h) a b g v₀ m) (j - Pi.single i 1)) -
-        ∑ i, a m i j *ᵥ ((1 / 2 : ℝ) • (fwdQuotFun h (Pi.single i 1)
-          ⇑(friedrichsIter h (μ * h) a b g v₀ m) j + fwdQuotFun h (Pi.single i 1)
-          ⇑(friedrichsIter h (μ * h) a b g v₀ m) (j - Pi.single i 1))) -
-        b m j *ᵥ friedrichsIter h (μ * h) a b g v₀ m j + g m j) := by
-  rw [friedrichsIter_succ, friedrichsStep_def, friedrichsOp_eq hn hh]
-  set v := friedrichsIter h (μ * h) a b g v₀ m
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  -- `D₊ᵢD₋ᵢv(j) = h⁻¹ (D₊ᵢv(j) − D₊ᵢv(j − eᵢ))` and `D₀ᵢv(j) = ½ (D₊ᵢv(j) + D₊ᵢv(j − eᵢ))`.
-  have hD (i : Fin n) : fwdQuot h (Pi.single i 1) (bwdQuot h (Pi.single i 1) v) j = h⁻¹ •
-      (fwdQuotFun h (Pi.single i 1) v j - fwdQuotFun h (Pi.single i 1) v (j - Pi.single i 1)) := by
-    rw [fwdQuot_bwdQuot_comm, bwdQuot_apply, ← coe_fwdQuot]
-  have hC (i : Fin n) : ctrQuot h (Pi.single i 1) v j = (1 / 2 : ℝ) •
-      (fwdQuotFun h (Pi.single i 1) v j + fwdQuotFun h (Pi.single i 1) v (j - Pi.single i 1)) := by
-    simp only [ctrQuot_eq_smul_add, Finsupp.smul_apply, Finsupp.add_apply, fwdQuot_apply,
-      bwdQuot_apply, fwdQuotFun_apply, sub_add_cancel]
-  simp only [Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finset.sum_apply',
-    fieldMulVec_apply, hD, hC, ← Finset.smul_sum, smul_smul]
-  have hs : μ * h * (2 * n * μ)⁻¹ = h ^ 2 / (2 * n) * h⁻¹ := by field_simp
-  rw [← hs]
-  module
+variable {n N : ℕ} {ι : Type*} {l : Filter ι} {T : ℝ} {h : ι → ℝ} {M : ι → ℕ}
 
 /-! ### The bracket and the time identity -/
 
@@ -162,25 +52,6 @@ variable {S : LinearSystem n N} {F u : ℝ → EuclideanSpace ℝ (Fin n) → Fi
   {w : Fin n → ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {μ : ℝ}
   {a : ι → ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
   {b : ι → ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} {g : ι → ℕ → State n N}
-
-/-- The lattice point `⌊x/h⌋ − eᵢ` next to `x` also tends to `x`. -/
-private theorem tendsto_gridPoint_interpIndex_sub_single (hh : ∀ᶠ c in l, h c ≠ 0)
-    (hh0 : Tendsto h l (𝓝 0)) (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
-    Tendsto (fun c ↦ gridPoint (h c) (interpIndex (h c) x - Pi.single i 1)) l (𝓝 x) := by
-  have h0 : Tendsto (fun c ↦ gridPoint (h c) (Pi.single i 1)) l (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    simpa [norm_gridPoint_single] using hh0.abs
-  simpa [gridPoint_sub] using (tendsto_gridPoint_interpIndex hh hh0 x).sub h0
-
-/-- A matrix coefficient continuous on the slab acts continuously on vectors. -/
-private theorem continuousOn_mulVec_prod
-    {P : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
-    (hP : ContinuousOn (uncurry P) (Icc 0 T ×ˢ univ)) :
-    ContinuousOn (fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ P p.1.1 p.1.2 *ᵥ p.2)
-      ((Icc 0 T ×ˢ univ) ×ˢ univ) :=
-  (continuous_fst.matrix_mulVec continuous_snd).comp_continuousOn
-    ((hP.comp continuousOn_fst fun p (hp : p ∈ (Icc 0 T ×ˢ univ) ×ˢ univ) ↦ hp.1).prodMk
-      continuousOn_snd)
 
 /-- The estimate of the bracket from the estimates of its terms. -/
 private theorem norm_bracket_sub_lt {μ ε : ℝ} (hμ : 0 < μ) {d d' w : Fin n → Fin N → ℝ}
@@ -260,7 +131,9 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
   set ε' := ε / (μ⁻¹ + n + 3)
   have hε' : 0 < ε' := by positivity
   have eA (i : Fin n) := eventually_norm_sub_lt (φ := fun s y ζ ↦ S.A i s y *ᵥ ζ)
-    (continuousOn_mulVec_prod (hA i)) hJ (hcont (hw i))
+    (ContinuousOn.matrix_mulVec
+      (A := fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ S.A i p.1.1 p.1.2)
+      ((hA i).comp continuousOn_fst fun p hp ↦ hp.1) continuousOn_snd) hJ (hcont (hw i))
     (ζ := fun c m ↦ (1 / 2 : ℝ) • (fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x)
       + fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x - Pi.single i 1)))
     (fun δ hδ ↦ (((eW i) δ hδ).and ((eW' i) δ hδ)).mono fun c hc m hm ↦ by
@@ -270,8 +143,9 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
       rw [norm_smul, norm_smul, Real.norm_of_nonneg (by norm_num)] at this
       calc _ = _ := by congr 1; module
         _ < δ := this.trans_lt (by linarith [(hc.1 m hm), (hc.2 m hm)])) hε'
-  have eB := eventually_norm_sub_lt (φ := fun s y ζ ↦ S.B s y *ᵥ ζ) (continuousOn_mulVec_prod hB)
-    hJ (hcont hu) eU hε'
+  have eB := eventually_norm_sub_lt (φ := fun s y ζ ↦ S.B s y *ᵥ ζ) (ContinuousOn.matrix_mulVec
+    (A := fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ S.B p.1.1 p.1.2)
+    (hB.comp continuousOn_fst fun p hp ↦ hp.1) continuousOn_snd) hJ (hcont hu) eU hε'
   have eF := eventually_norm_sub_lt (φ := fun s y (_ : Fin N → ℝ) ↦ F s y) (k := fun c ↦ μ * h c)
     (hF.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
     continuousOn_const (fun δ hδ ↦ by simp [hδ]) hε'
@@ -330,8 +204,7 @@ theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n �
       (hP : ContinuousOn (uncurry P) (Icc 0 T ×ˢ univ))
       (hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ univ)) :
       ContinuousOn (fun s ↦ P s x *ᵥ f s x) (Icc 0 t) :=
-    (continuous_fst.matrix_mulVec continuous_snd).comp_continuousOn
-      ((hP.comp hcx.continuousOn hline).prodMk (hf.comp hcx.continuousOn hline))
+    (hP.comp hcx.continuousOn hline).matrix_mulVec (hf.comp hcx.continuousOn hline)
   have hG : ContinuousOn (fun s ↦ F s x - ∑ i, S.A i s x *ᵥ w i s x - S.B s x *ᵥ u s x)
       (Icc 0 t) := ((hF.comp hcx.continuousOn hline).sub
         (continuousOn_finsetSum _ fun i _ ↦ hmv (hA i) (hw i))).sub (hmv hB hu)

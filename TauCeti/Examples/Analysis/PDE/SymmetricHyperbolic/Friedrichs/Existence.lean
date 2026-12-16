@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Existence
 public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Transport
 import TauCeti.Algebra.Order.Floor.Semifield
-import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Basic
 import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Scheme
 
 /-!

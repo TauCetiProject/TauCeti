@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Tim
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Topology.MetricSpace.ProperSpace
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 
 /-!
@@ -27,6 +28,9 @@ the forward difference quotients `D₊ᵢ (v a m)`. If `U_a → u` and `W_{a,i} 
 * if the meshes are eventually positive, `u(t, x + s eᵢ) − u(t, x) = ∫₀ˢ wᵢ(t, x + σ eᵢ) dσ`
   (`sub_eq_integral_of_tendstoUniformlyOn_timeInterp`), so `wᵢ` is the partial derivative `∂ᵢ u`
   (`hasDerivAt_of_tendstoUniformlyOn_timeInterp`).
+
+At lattice points tending to `x`, the node values approximate `u (m k) x` uniformly in the time
+level `m` (`eventually_norm_apply_sub_lt`, from the general `eventually_norm_sub_lt`).
 
 The second statement passes to the limit in the shift identity
 `U(t, x + q h eᵢ) − U(t, x) = h ∑_{l < q} Wᵢ(t, x + l h eᵢ)`
@@ -113,6 +117,16 @@ theorem tendsto_gridPoint_interpIndex {h : ι → ℝ} (hh : ∀ᶠ a in l, h a 
   refine this.congr fun a ↦ ?_
   ext i
   simp
+
+/-- The lattice point `⌊x/h⌋ − eᵢ` next to `x` also tends to `x` as the mesh `h ≠ 0` tends to
+`0`. -/
+theorem tendsto_gridPoint_interpIndex_sub_single (hh : ∀ᶠ c in l, h c ≠ 0)
+    (hh0 : Tendsto h l (𝓝 0)) (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    Tendsto (fun c ↦ gridPoint (h c) (interpIndex (h c) x - Pi.single i 1)) l (𝓝 x) := by
+  have h0 : Tendsto (fun c ↦ gridPoint (h c) (Pi.single i 1)) l (𝓝 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    simpa [norm_gridPoint_single] using hh0.abs
+  simpa [gridPoint_sub] using (tendsto_gridPoint_interpIndex hh hh0 x).sub h0
 
 /-! ### Limits -/
 
@@ -257,5 +271,84 @@ theorem hasDerivAt_of_tendstoUniformlyOn_timeInterp [l.NeBot] (hh : ∀ᶠ a in 
       abel
   rw [he]
   simpa using ((hc.integral_hasStrictDerivAt 0 0).hasDerivAt).const_add (u t x)
+
+/-! ### Approximation uniformly in time -/
+
+/-- **Approximation uniformly in time.** Let `φ` be continuous on `([0, T] × ℝⁿ) × Y`, with `Y`
+proper, let `y c → x`, and let `ζ c m` approximate a function `ζ₀` continuous on `[0, T]` at the
+times `m k c ∈ [0, T]`, uniformly in `m`. Then `φ (m k) (y c) (ζ c m)` approximates
+`φ (m k) x (ζ₀ (m k))` within `ε > 0` at all these times, eventually in `c`. -/
+theorem eventually_norm_sub_lt {Y Z : Type*} [NormedAddCommGroup Y] [ProperSpace Y]
+    [NormedAddCommGroup Z] {φ : ℝ → EuclideanSpace ℝ (Fin n) → Y → Z}
+    (hφ : ContinuousOn (fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × Y ↦ φ p.1.1 p.1.2 p.2)
+      ((Icc 0 T ×ˢ Set.univ) ×ˢ Set.univ))
+    {k : ι → ℝ} {y : ι → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
+    (hy : Tendsto y l (𝓝 x)) {ζ : ι → ℕ → Y} {ζ₀ : ℝ → Y} (hζ₀ : ContinuousOn ζ₀ (Icc 0 T))
+    (hζ : ∀ ε > 0, ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T → ‖ζ c m - ζ₀ (m * k c)‖ < ε)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T →
+      ‖φ (m * k c) (y c) (ζ c m) - φ (m * k c) x (ζ₀ (m * k c))‖ < ε := by
+  obtain ⟨R, hR⟩ := isCompact_Icc.exists_bound_of_continuousOn hζ₀
+  set K := (Icc 0 T ×ˢ Metric.closedBall x 1) ×ˢ Metric.closedBall (0 : Y) (R + 1)
+  have hK : IsCompact K :=
+    (isCompact_Icc.prod (isCompact_closedBall x 1)).prod (isCompact_closedBall 0 (R + 1))
+  obtain ⟨δ, hδ, hδφ⟩ := Metric.uniformContinuousOn_iff.1
+    (hK.uniformContinuousOn_of_continuous (hφ.mono fun p hp ↦ ⟨⟨hp.1.1, Set.mem_univ _⟩,
+      Set.mem_univ _⟩)) ε hε
+  filter_upwards [Metric.tendsto_nhds.1 hy (min δ 1) (by positivity), hζ (min δ 1) (by positivity)]
+    with c hc hζc m hm
+  have hζm := hζc m hm
+  have hR' := hR _ hm
+  rw [← dist_eq_norm]
+  refine hδφ ((m * k c, y c), ζ c m)
+    ⟨⟨hm, Metric.mem_closedBall.2 (hc.le.trans (min_le_right _ _))⟩, mem_closedBall_zero_iff.2 ?_⟩
+    ((m * k c, x), ζ₀ (m * k c)) ⟨⟨hm, Metric.mem_closedBall_self zero_le_one⟩,
+      mem_closedBall_zero_iff.2 (by linarith)⟩ ?_
+  · have := norm_le_norm_add_norm_sub' (ζ c m) (ζ₀ (m * k c))
+    linarith [min_le_right δ 1]
+  · rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_eq_norm (ζ c m)]
+    exact max_lt (max_lt hδ (hc.trans_le (min_le_left _ _))) (hζm.trans_le (min_le_left _ _))
+
+/-- **Node values approximate the limit uniformly in time.** Let the meshes `h` be eventually
+nonzero, the time steps `k` eventually positive with `T ≤ M k`, and let the space-time interpolants
+of `v c` converge uniformly on `[0, T] × ℝⁿ` to `f`. At lattice points `h J` tending to `x`, the
+node values `v c m (J c)` approximate `f (m k) x` within any `ε > 0` at all times
+`m k ∈ [0, T]`, eventually in `c`. -/
+theorem eventually_norm_apply_sub_lt (hh : ∀ᶠ c in l, h c ≠ 0)
+    (hk : ∀ᶠ c in l, 0 < k c) (hM : ∀ᶠ c in l, T ≤ M c * k c)
+    {v : ι → ℕ → (Fin n → ℤ) → Fin N → ℝ} {f : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+    (hU : TendstoUniformlyOn (fun c (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
+      timeInterp (h c) (k c) (M c) (v c) p.1 p.2) (uncurry f) l (Icc 0 T ×ˢ Set.univ))
+    {J : ι → Fin n → ℤ} {x : EuclideanSpace ℝ (Fin n)}
+    (hJ : Tendsto (fun c ↦ gridPoint (h c) (J c)) l (𝓝 x)) :
+    ∀ ε > 0, ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T → ‖v c m (J c) - f (m * k c) x‖ < ε := by
+  intro ε hε
+  rcases l.eq_or_neBot with rfl | _
+  · exact eventually_bot
+  have hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ Set.univ) :=
+    hU.continuousOn (Frequently.of_forall fun c ↦
+      (continuous_uncurry_timeInterp (h c) (k c) (M c) (v c)).continuousOn)
+  have h1 := eventually_norm_sub_lt (φ := fun s y (_ : Fin N → ℝ) ↦ f s y) (k := k)
+    (hf.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
+    continuousOn_const (fun ε hε ↦ by simp [hε]) (half_pos hε)
+  filter_upwards [h1, Metric.tendstoUniformlyOn_iff.1 hU (ε / 2) (half_pos hε), hh, hk, hM]
+    with c h1c hUc hhc hkc hMc m hm
+  have hmM : m ≤ M c := by
+    have : (m : ℝ) * k c ≤ M c * k c := hm.2.trans hMc
+    exact_mod_cast le_of_mul_le_mul_right this hkc
+  have hnode :
+      v c m (J c) = timeInterp (h c) (k c) (M c) (v c) (m * k c) (gridPoint (h c) (J c)) := by
+    have hg : gridPoint (h c) (J c) = WithLp.toLp 2 fun i ↦ h c * (J c i : ℝ) := by
+      ext
+      simp
+    rw [hg, timeInterp_natCast_mul _ hkc hmM, interp_toLp_mul hhc]
+  have h2 := hUc (m * k c, gridPoint (h c) (J c)) ⟨hm, Set.mem_univ _⟩
+  rw [dist_comm, dist_eq_norm] at h2
+  rw [hnode]
+  calc _ = ‖(timeInterp (h c) (k c) (M c) (v c) (m * k c) (gridPoint (h c) (J c)) -
+          f (m * k c) (gridPoint (h c) (J c))) +
+        (f (m * k c) (gridPoint (h c) (J c)) - f (m * k c) x)‖ := by abel_nf
+    _ < ε / 2 + ε / 2 := (norm_add_le _ _).trans_lt (add_lt_add h2 (h1c m hm))
+    _ = ε := add_halves ε
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

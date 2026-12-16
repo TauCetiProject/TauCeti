@@ -7,17 +7,16 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Compactness
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Limit
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.IntegralEquation
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.FDeriv.Slab
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Coefficients
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.HigherNorm
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Existence for symmetric hyperbolic systems with `A⁰ = 1`
@@ -52,55 +51,6 @@ namespace TauCeti.SymmetricHyperbolic
 
 variable {n N : ℕ}
 
-/-! ### A classical solution from the integrated equation -/
-
-/-- **A classical solution from the integrated equation.** Let `A⁰ = 1` and let
-`u(t, x) = u(0, x) + ∫₀ᵗ (F − ∑ᵢ Aⁱ wᵢ − B u)(s, x) ds` with `∂ᵢ u = wᵢ` for `t ∈ [0, T']`, where
-the coefficients, `F`, `u` and the `wᵢ` are continuous on `[0, T'] × ℝⁿ`. Then `u` is a classical
-solution of `L u = F` on `[0, T]` for every `T < T'`: it is `C¹` on the closed slab by
-`TauCeti.contDiffOn_uncurry_Icc_of_eq_add_integral`, and the equation holds because
-`∂ₜ u = F − ∑ᵢ Aⁱ wᵢ − B u` by the fundamental theorem of calculus. -/
-theorem LinearSystem.isClassicalSolution_of_eq_add_integral {S : LinearSystem n N}
-    {F u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
-    {w : Fin n → ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {T T' : ℝ}
-    (hA0 : ∀ t ∈ Ioo 0 T, ∀ x, S.A0 t x = 1) (hTT : T < T')
-    (hA : ∀ i, ContinuousOn (uncurry (S.A i)) (Icc 0 T' ×ˢ univ))
-    (hB : ContinuousOn (uncurry S.B) (Icc 0 T' ×ˢ univ))
-    (hF : ContinuousOn (uncurry F) (Icc 0 T' ×ˢ univ))
-    (hu : ContinuousOn (uncurry u) (Icc 0 T' ×ˢ univ))
-    (hw : ∀ i, ContinuousOn (uncurry (w i)) (Icc 0 T' ×ˢ univ))
-    (hint : ∀ t ∈ Icc 0 T', ∀ x, u t x = u 0 x +
-      ∫ s in 0..t, (F s x - ∑ i, S.A i s x *ᵥ w i s x - S.B s x *ᵥ u s x))
-    (hder : ∀ t ∈ Icc 0 T', ∀ x i,
-      HasDerivAt (fun r : ℝ ↦ u t (x + r • EuclideanSpace.single i 1)) (w i t x) 0) :
-    S.IsClassicalSolution F T u := by
-  set G : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ :=
-    fun s x ↦ F s x - ∑ i, S.A i s x *ᵥ w i s x - S.B s x *ᵥ u s x with hG
-  have hGc : ContinuousOn (uncurry G) (Icc 0 T' ×ˢ univ) :=
-    (hF.sub (continuousOn_finsetSum _ fun i _ ↦
-      (continuous_fst.matrix_mulVec continuous_snd).comp_continuousOn ((hA i).prodMk (hw i)))).sub
-      ((continuous_fst.matrix_mulVec continuous_snd).comp_continuousOn (hB.prodMk hu))
-  have hC1 := contDiffOn_uncurry_Icc_of_eq_add_integral hTT hint hder hGc hw
-  refine (S.isClassicalSolution_iff F T u).2 ⟨hC1, fun t ht x ↦ ?_⟩
-  have htT' : t ∈ Ioo 0 T' := ⟨ht.1, ht.2.trans hTT⟩
-  have hc : ContinuousOn (fun s ↦ G s x) (Icc 0 T') :=
-    hGc.comp (Continuous.continuousOn (by fun_prop :
-      Continuous fun s : ℝ ↦ ((s, x) : ℝ × EuclideanSpace ℝ (Fin n)))) fun s hs ↦ ⟨hs, mem_univ _⟩
-  have hdt : HasDerivAt (fun s ↦ u s x) (G t x) t :=
-    hc.hasDerivAt_of_eq_add_integral htT' fun s hs ↦ hint s (Ioo_subset_Icc_self hs) x
-  have hd : DifferentiableAt ℝ (uncurry u) (t, x) :=
-    (hC1.differentiableOn one_ne_zero (t, x) ⟨Ioo_subset_Icc_self ht, mem_univ _⟩).differentiableAt
-      (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) univ_mem)
-  have hdx : DifferentiableAt ℝ (u t) x :=
-    hd.comp (f := fun y ↦ (t, y)) x ((differentiableAt_const _).prodMk differentiableAt_id)
-  have hfd (i : Fin n) : fderiv ℝ (u t) x (EuclideanSpace.single i 1) = w i t x := by
-    have hl : HasLineDerivAt ℝ (u t) (w i t x) x (EuclideanSpace.single i 1) :=
-      hder t (Ioo_subset_Icc_self htT') x i
-    rw [← DifferentiableAt.lineDeriv_eq_fderiv hdx, hl.lineDeriv]
-  rw [LinearSystem.apply_def, hA0 t ht x, one_mulVec, hdt.deriv]
-  simp only [hfd, hG]
-  abel
-
 /-! ### Sampling smooth coefficients and data -/
 
 /-- The CFL condition for the mesh ratio `μ = 1/(n N K + 1)` when the entries of `A` are
@@ -122,57 +72,18 @@ private theorem cfl_of_abs_le {K : ℝ} {A : Matrix (Fin N) (Fin N) ℝ}
     _ ≤ 1 * (ξ ⬝ᵥ ξ) := by gcongr; rw [div_le_one hD]; linarith
     _ = ξ ⬝ᵥ ξ := one_mul _
 
-/-- The entries of the time slices of a smooth matrix coefficient are smooth. -/
-private theorem contDiff_entry {P : ℝ × EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
-    (hP : ContDiff ℝ ∞ fun p ↦ of.symm (P p)) (t : ℝ) (p q : Fin N) (k : ℕ) :
-    ContDiff ℝ k fun y ↦ P (t, y) p q :=
-  ((contDiff_pi.1 (contDiff_pi.1 hP p) q).comp (contDiff_const.prodMk contDiff_id)).of_le
-    (by exact_mod_cast le_top)
-
-/-- The derivatives of an entry of a time slice of a smooth matrix coefficient are bounded by
-the joint derivatives of the coefficient. -/
-private theorem norm_iteratedFDeriv_entry_le
-    {P : ℝ × EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
-    (hP : ContDiff ℝ ∞ fun p ↦ of.symm (P p)) (m : ℕ) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
-    (p q : Fin N) :
-    ‖iteratedFDeriv ℝ m (fun y ↦ P (t, y) p q) x‖ ≤
-      ‖iteratedFDeriv ℝ m (fun p ↦ of.symm (P p)) (t, x)‖ := by
-  set L : (Fin N → Fin N → ℝ) →L[ℝ] ℝ :=
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) q).comp
-      (ContinuousLinearMap.proj (φ := fun _ : Fin N ↦ Fin N → ℝ) p)
-  have hL : ‖L‖ ≤ 1 := L.opNorm_le_bound zero_le_one fun v ↦ by
-    simpa [L] using (norm_le_pi_norm (v p) q).trans (norm_le_pi_norm v p)
-  have hs : ContDiff ℝ ∞ fun y ↦ of.symm (P (t, y)) :=
-    hP.comp (contDiff_const.prodMk contDiff_id)
-  calc ‖iteratedFDeriv ℝ m (fun y ↦ P (t, y) p q) x‖
-      = ‖iteratedFDeriv ℝ m (L ∘ fun y ↦ of.symm (P (t, y))) x‖ := rfl
-    _ ≤ ‖L‖ * ‖iteratedFDeriv ℝ m (fun y ↦ of.symm (P (t, y))) x‖ :=
-      L.norm_iteratedFDeriv_comp_left hs.contDiffAt (by exact_mod_cast le_top)
-    _ ≤ 1 * ‖iteratedFDeriv ℝ m (fun p ↦ of.symm (P p)) (t, x)‖ := by
-      gcongr
-      exact hP.contDiffAt.norm_iteratedFDeriv_prod_right_le m (by exact_mod_cast le_top)
-    _ = _ := one_mul _
-
-/-- A point of norm greater than `√n R` lies outside the cube `‖x‖_∞ ≤ R`. -/
-private theorem exists_lt_abs_of_sqrt_mul_lt_norm {R : ℝ} {x : EuclideanSpace ℝ (Fin n)}
-    (hx : √n * R < ‖x‖) : ∃ i, R < |x i| := by
-  rcases lt_or_ge R 0 with hR | hR
-  · rcases n.eq_zero_or_pos with rfl | hn
-    · simp [Subsingleton.elim x 0] at hx
-    · exact ⟨⟨0, hn⟩, hR.trans_le (abs_nonneg _)⟩
-  by_contra! H
-  refine hx.not_ge ((PiLp.norm_le_sqrt_card_mul_norm_ofLp x).trans ?_)
-  rw [Fintype.card_fin]
-  gcongr
-  exact (pi_norm_le_iff_of_nonneg hR).2 fun i ↦ by simpa using H i
-
 /-! ### The limit of the scheme -/
 
 open LatticeGrid
 
-/-- The uniform limits of the scheme run with sampled coefficients, sources and initial values
-form a classical solution with initial value `u₀`. -/
-private theorem isClassicalSolution_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
+/-- **The limit of the scheme is a classical solution.** Let `n ≥ 1` and `A⁰ = 1`, and run
+Friedrichs' scheme with meshes `h c > 0`, `h → 0`, time steps `k = μ h`, `μ > 0`, and with
+coefficients, sources and initial values sampled at the lattice points from continuous `Aⁱ`, `B`,
+`F` and `u₀`. If the space-time interpolants with `⌈(T + 1)/k⌉₊` time steps of the iterates and of
+their forward difference quotients converge uniformly on `[0, T + 1] × ℝⁿ` to `u` and `wᵢ`, then
+`u` is a classical solution of `L u = F` on `[0, T]` with `u(0) = u₀`. This identifies every
+subsequential limit given by `exists_strictMono_tendstoUniformlyOn_friedrichsIter`. -/
+theorem isClassicalSolution_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
     (hn : n ≠ 0) {S : LinearSystem n N} (hA0 : ∀ t x, S.A0 t x = 1)
     {F u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {u₀ : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
     {w : Fin n → ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {μ T : ℝ} (hμ : 0 < μ) (hT : 0 ≤ T)
@@ -250,9 +161,11 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
     (u₀ := fun l ↦ Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint (hh l).1 hu₀R))
     hn hμ hh (fun _ _ i _ ↦ hsymm i _ _) (fun _ _ i _ ξ ↦ hcfl i _ _ ξ)
     (fun l m γ hγ i j ξ ↦ dotProduct_self_fwdQuotFunPow_comp_gridPoint_mulVec_le
-      (fun p q ↦ contDiff_entry (hAs i) _ p q _) (fun p q ↦ hAK i _ p q _ hγ) (h l) j ξ)
+      (fun p q ↦ ((hAs i).matrix_apply_prodMk _ p q).of_le (by exact_mod_cast le_top))
+      (fun p q ↦ hAK i _ p q _ hγ) (h l) j ξ)
     (fun l m γ hγ j ξ ↦ dotProduct_self_fwdQuotFunPow_comp_gridPoint_mulVec_le
-      (fun p q ↦ contDiff_entry hBs _ p q _) (fun p q ↦ hBK _ p q _ hγ) (h l) j ξ)
+      (fun p q ↦ (hBs.matrix_apply_prodMk _ p q).of_le (by exact_mod_cast le_top))
+      (fun p q ↦ hBK _ p q _ hγ) (h l) j ξ)
     (fun l ↦ higherGridNorm_ofSupportFinite_comp_gridPoint_le_of_le_one (hh l).1 (hh l).2 hR
       hu₀R (hu₀.of_le (by simp)) hu₀C)
     (fun l m ↦ higherGridNorm_ofSupportFinite_comp_gridPoint_le_of_le_one (hh l).1 (hh l).2 hR
@@ -266,8 +179,10 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
     (fun _ _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
     (fun i ↦ (hAs i).continuous) hBs.continuous hF.continuous hu₀.continuous hU
     (fun i ↦ by simpa only [coe_fwdQuot] using hW i)
-  exact ⟨u, hcl, hu0, √n * (R + 3 + (T + 1) / μ), fun t _ x hx ↦
-    (hsupp t x _ (exists_lt_abs_of_sqrt_mul_lt_norm hx).choose_spec).1⟩
+  refine ⟨u, hcl, hu0, √n * (R + 3 + (T + 1) / μ), fun t _ x hx ↦ ?_⟩
+  obtain ⟨i, hi⟩ := PiLp.exists_lt_norm_of_sqrt_card_mul_lt_norm (x := x)
+    (by rwa [Fintype.card_fin])
+  exact (hsupp t x i (by rwa [Real.norm_eq_abs] at hi)).1
 
 /-- **Existence for `A⁰ = 1`.** For a system with `n ≥ 1`, `A⁰ = 1`, symmetric `Aʲ`,
 coefficients `C_b^∞` (smooth with bounded derivatives of every order) and smooth compactly
@@ -306,10 +221,13 @@ theorem exists_isClassicalSolution_of_A0_eq_one [NeZero n] {S : LinearSystem n N
   exact exists_isClassicalSolution_of_bounds (NeZero.ne n) hA0 hsymm hAs hBs
     (μ := (n * N * C 0 + 1)⁻¹) (by positivity)
     (fun j t x ξ ↦ cfl_of_abs_le (fun p q ↦ by
-      simpa using (norm_iteratedFDeriv_entry_le (hAs j) 0 t x p q).trans ((hC 0 (t, x)).1 j)) ξ)
-    (fun j t p q k hk x ↦ (norm_iteratedFDeriv_entry_le (hAs j) k t x p q).trans
+      simpa using ((hAs j).norm_iteratedFDeriv_matrix_apply_prodMk_le 0 (by simp) t x p q).trans
+        ((hC 0 (t, x)).1 j)) ξ)
+    (fun j t p q k hk x ↦ ((hAs j).norm_iteratedFDeriv_matrix_apply_prodMk_le k
+      (by exact_mod_cast le_top) t x p q).trans
       (((hC k (t, x)).1 j).trans (hCK k hk)))
-    (fun t p q k hk x ↦ (norm_iteratedFDeriv_entry_le hBs k t x p q).trans
+    (fun t p q k hk x ↦ (hBs.norm_iteratedFDeriv_matrix_apply_prodMk_le k
+      (by exact_mod_cast le_top) t x p q).trans
       ((hC k (t, x)).2.trans (hCK k hk)))
     hu₀ hu₀C hF (fun t k hk x ↦ (hF.contDiffAt.norm_iteratedFDeriv_prod_right_le k
       (by exact_mod_cast le_top)).trans (hFC k hk (t, x))) (le_max_of_le_left hR₀.le)
