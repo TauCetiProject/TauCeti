@@ -86,32 +86,19 @@ private theorem exists_addCircle_hom_valuation_jacobiTypeQuotient_of_mem (hk : p
     (IsPrimitiveRoot.of_map_of_injective (f := algebraMap (𝓞 K) K) (hσζ ▸ hψ1)
       RingOfIntegers.coe_injective)
   -- The inverse Teichmüller character, read in `K`, generates the characters with values in `K`.
-  set ω' := ω⁻¹.ringHomComp (algebraMap (𝓞 K) K)
-  have ho : orderOf ω' = p - 1 := by
-    rw [MulChar.orderOf_ringHomComp RingOfIntegers.coe_injective, orderOf_inv,
+  set ω' := ω⁻¹.ringHomComp (algebraMap (𝓞 K) K) with hω'
+  have hcard : Nat.card (ZMod p)ˣ = p - 1 := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_units, ZMod.card]
+  have ho : orderOf ω' = Nat.card (ZMod p)ˣ := by
+    rw [hcard, MulChar.orderOf_ringHomComp RingOfIntegers.coe_injective, orderOf_inv,
       MulChar.orderOf_eq_card_sub_one_of_map_apply_eq (fun u ↦ hω u), ZMod.card]
-  have htop : Subgroup.zpowers ω' = ⊤ :=
-    ω'.zpowers_eq_top_of_orderOf_eq_card (by
-      rw [ho, Nat.card_eq_fintype_card, Fintype.card_units, ZMod.card])
-  have hg := (Subgroup.eq_top_iff' _).1 htop
-  have hcard : Nat.card (Additive (MulChar (ZMod p) K)) = p - 1 :=
-    (orderOf_eq_card_of_zpowers_eq_top htop).symm.trans ho
-  let e : ZMod (p - 1) ≃+ Additive (MulChar (ZMod p) K) :=
-    zmodAddEquivOfGenerator (g := Additive.ofMul ω') hg hcard
-  refine ⟨(ZMod.toRatAddCircle (p - 1)).comp e.symm.toAddMonoidHom,
-    (ZMod.toRatAddCircle_injective _).comp e.symm.injective, fun c χ ↦ ?_⟩
+  obtain ⟨S, hS, hSpow⟩ := MulChar.exists_addCircle_hom_pow_eq ho
+  refine ⟨S, hS, fun c χ ↦ ?_⟩
   -- Write `χ = ω' ^ a` and apply Stickelberger's theorem to `ω⁻¹ ^ a`.
-  set a := e.symm (Additive.ofMul χ)
-  have hχ : (ω⁻¹ ^ a.val).ringHomComp (algebraMap (𝓞 K) K) = χ := by
-    have he : e ((a.val : ℕ) : ZMod (p - 1)) = Additive.ofMul (ω' ^ a.val) := by
-      simpa only [e, Int.cast_natCast, natCast_zsmul, ofMul_pow] using
-        zmodAddEquivOfGenerator_apply_intCast (g := Additive.ofMul ω') hg hcard (a.val : ℤ)
-    rw [ZMod.natCast_zmod_val, AddEquiv.apply_symm_apply] at he
-    rw [← MulChar.ringHomComp_pow]
-    exact (congrArg Additive.toMul he).symm
-  rw [← hχ, ← hψζ, valuation_jacobiTypeQuotient_inv_pow_eq_zpow hω
-    (fun x ↦ AddChar.zmodChar_apply _ x) hval, jacobiTypeQuotientOrder_eq_floorDiff, hχ]
-  simp [a, ZMod.toRatAddCircle_apply]
+  obtain ⟨a, -, rfl⟩ := (ω'.existsUnique_lt_and_pow_eq ho χ).exists
+  rw [hSpow, hcard, hω', MulChar.ringHomComp_pow, ← hψζ,
+    valuation_jacobiTypeQuotient_inv_pow_eq_zpow hω (fun x ↦ AddChar.zmodChar_apply _ x) hval,
+    jacobiTypeQuotientOrder_eq_floorDiff]
 
 /-- **The orders of `J_c` at the primes of `ℚ(ζ_{p k})`.** Let `K = ℚ(ζ_{p k})` with `p - 1 ∣ k`
 and `p ∤ k`, `ψ` a nontrivial additive character of `𝔽_p` with values in `K`, and `v` a prime of

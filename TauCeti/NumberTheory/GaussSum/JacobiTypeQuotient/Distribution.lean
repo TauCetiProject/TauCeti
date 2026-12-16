@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Cyclotomic
-import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
@@ -145,9 +144,7 @@ private theorem isOfFinOrder_prod_jacobiTypeQuotient_div_of_isAlgClosed {Ω : Ty
   have hωσ : orderOf (ω.ringHomComp σ) = Nat.card (ZMod p)ˣ := by
     rw [MulChar.orderOf_ringHomComp σ.injective, hω, Nat.card_eq_fintype_card,
       Fintype.card_units, ZMod.card]
-  have hdesc (θ : MulChar (ZMod p) Ω) : ∃ θ₀ : MulChar (ZMod p) F, θ₀.ringHomComp σ = θ := by
-    obtain ⟨m, -, hm⟩ := (MulChar.existsUnique_lt_and_pow_eq _ hωσ θ).exists
-    exact ⟨ω ^ m, by rw [← MulChar.ringHomComp_pow, hm]⟩
+  have hdesc := MulChar.surjective_ringHomComp_of_orderOf_eq_card σ hωσ
   obtain ⟨χ₀, rfl⟩ := hdesc χ
   obtain ⟨η₀, rfl⟩ := hdesc η
   obtain ⟨ζ₀, hζ₀, -, rfl⟩ := exists_compAddChar_zmodChar_eq σ.injective
