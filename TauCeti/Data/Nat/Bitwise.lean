@@ -21,7 +21,15 @@ entry (`Nat.setBits?_eq_some_iff`, `Nat.testBit_of_setBits?_eq_some`).
 
 A single bit can be tested by a shift and a mask applied without notation, which costs the kernel
 fewer reduction steps than `Nat.testBit`; `Nat.land_one_shiftRight` and
-`Nat.beq_land_one_shiftRight_zero` turn that spelling back into `Nat.testBit`.
+`Nat.beq_land_one_shiftRight_zero` turn that spelling back into `Nat.testBit`. In the same way a
+mask can be accumulated over the numbers below `n` by `Nat.rec` with the operations `Nat.lor` and
+`Nat.land` themselves; `Nat.testBit_rec_lor` and `Nat.testBit_rec_land` read the bits of the
+result.
+
+A natural number is nonzero exactly when one of its bits is set (`Nat.ne_zero_iff_exists_testBit`),
+which reads a test that a mask is nonzero as the existence of a point of the set it encodes;
+`Nat.not_beq_zero_eq_true_iff_exists_testBit` is the same statement for the test `!Nat.beq n 0`
+that the kernel evaluates.
 -/
 
 public section
@@ -29,6 +37,17 @@ public section
 namespace Nat
 
 variable {α : Type*}
+
+/-- A natural number is nonzero exactly when one of its bits is set. -/
+theorem ne_zero_iff_exists_testBit {n : ℕ} : n ≠ 0 ↔ ∃ i, n.testBit i = true :=
+  ⟨exists_testBit_of_ne_zero, fun ⟨i, hi⟩ hn ↦ by simp [hn] at hi⟩
+
+/-- The test `!Nat.beq n 0` that `n` is nonzero, in the form the kernel evaluates in the fewest
+reduction steps, holds exactly when one of the bits of `n` is set. -/
+theorem not_beq_zero_eq_true_iff_exists_testBit {n : ℕ} :
+    (!Nat.beq n 0) = true ↔ ∃ i, n.testBit i = true := by
+  rw [Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq]
+  exact ne_zero_iff_exists_testBit
 
 /-- A bit of an inclusive-or accumulated over a list is set exactly when it is set in the initial
 value or in one of the terms. -/
@@ -97,5 +116,32 @@ theorem beq_land_one_shiftRight_zero (m p : ℕ) :
     Nat.beq (Nat.land 1 (Nat.shiftRight m p)) 0 = !m.testBit p := by
   rw [land_one_shiftRight]
   cases m.testBit p <;> rfl
+
+/-- A bit of an inclusive-or accumulated over the numbers below `n` by `Nat.rec` is set exactly
+when it is set in the initial value or in one of the terms. This is `Nat.testBit_foldl_or` for
+the form of the accumulation that costs the kernel the fewest reduction steps. -/
+theorem testBit_rec_lor (f : ℕ → ℕ) (a n m : ℕ) :
+    (Nat.rec (motive := fun _ ↦ ℕ) a (fun j acc ↦ Nat.lor acc (f j)) n).testBit m = true ↔
+      a.testBit m = true ∨ ∃ j < n, (f j).testBit m = true := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- unfold one step of the recursion
+    change (Nat.lor _ (f n)).testBit m = true ↔ _
+    rw [Nat.lor_eq, testBit_or, Bool.or_eq_true, ih, Nat.exists_lt_succ_right, or_assoc]
+
+/-- A bit of a conjunction accumulated over the numbers below `n` by `Nat.rec` is set exactly
+when it is set in the initial value and in every term. With the terms `Nat.shiftRight m (g j)`
+and the initial value `1`, bit `0` of the result tells whether the bits `g 0, …, g (n - 1)` of
+`m` are all set. -/
+theorem testBit_rec_land (f : ℕ → ℕ) (a n m : ℕ) :
+    (Nat.rec (motive := fun _ ↦ ℕ) a (fun j acc ↦ Nat.land acc (f j)) n).testBit m = true ↔
+      a.testBit m = true ∧ ∀ j < n, (f j).testBit m = true := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- unfold one step of the recursion
+    change (Nat.land _ (f n)).testBit m = true ↔ _
+    rw [Nat.land_eq, testBit_and, Bool.and_eq_true, ih, Nat.forall_lt_succ_right, and_assoc]
 
 end Nat

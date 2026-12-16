@@ -218,6 +218,19 @@ theorem mem_range_convIndicator_iff {f : compactlySupported R G R} :
     refine ⟨ofCoeff a, compactlySupported.ext fun x ↦ ?_⟩
     rw [convIndicator_apply, ha, compactlySupportedRightInvariantEquiv_apply_mk]
 
+/-- Convolution with the indicator of `U ≤ K` vanishes outside `K` if the group-algebra
+input is supported on `K`. -/
+@[simp]
+theorem convIndicator_mapDomain_subtype_apply_of_notMem {K : Subgroup G}
+    (hUK : (U : Subgroup G) ≤ K) (a : R[K]) {x : G} (hx : x ∉ K) :
+    (convIndicator R U hU (mapDomain ((↑) : K → G) a) : LocallyConstant G R) x = 0 := by
+  classical
+  by_contra h
+  obtain ⟨y, hy, u, hu, rfl⟩ := Set.mem_mul.1 (support_convIndicator_subset _ h)
+  obtain ⟨k, _, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support (by
+    simpa only [coeff_mapDomain, Finset.mem_coe, ← Finsupp.mem_support_iff] using hy))
+  exact hx (K.mul_mem k.property (hUK hu))
+
 end Semiring
 
 section CommSemiring

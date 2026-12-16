@@ -174,6 +174,18 @@ section Parametrix
 
 variable [CompleteSpace V] {p : Symbol n V V d} (hp : p.IsParameterElliptic R)
 
+omit [CompleteSpace V] in
+/-- **The remainder of the truncated parametrices decays.** If the weakly parameter-dependent
+symbols `σⱼₖ` decay in the parameter, so does the sum `remainderTermSum σ N K` of those with
+`j < N`, `k < K` and `j + k ≥ min N K`, which the composition terms of the truncated parametrices
+leave over (`TauCeti.WeakParameterSymbol.sum_range_sum_range_eq_id_add_smul`). -/
+theorem HasParameterDecay.remainderTermSum
+    {σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))}
+    (hσ : ∀ j k, (σ j k).HasParameterDecay) (N K : ℕ) :
+    (remainderTermSum σ N K).HasParameterDecay := by
+  rw [remainderTermSum_def]
+  exact HasParameterDecay.sum _ fun j _ ↦ HasParameterDecay.sum _ fun l _ ↦ (hσ _ _).inclusion _
+
 /-- **The terms of the left parametrix decay in the parameter.** Every term `qⱼ` of the formal left
 parametrix of `1 - r p` decays in the parameter: `r qⱼ` is weakly parameter-dependent of order
 `-j - d`. -/

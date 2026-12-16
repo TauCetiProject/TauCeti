@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
@@ -20,6 +21,7 @@ This file records elementary consequences of the quadratic-map axioms.
 
 ## Main results
 
+* `QuadraticMap.comp_id`: pulling a quadratic map back along the identity does not change it.
 * `QuadraticMap.Anisotropic.comp`: injective pullback preserves anisotropy.
 * `QuadraticMap.anisotropic_smul_iff`: scaling by a unit preserves anisotropy.
 * `QuadraticMap.nontrivial_of_ne_zero`: the source of a nonzero quadratic map is nontrivial.
@@ -32,11 +34,15 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.isRefl_polarBilin`: the polar bilinear map of any quadratic map is reflexive.
 * `QuadraticMap.map_add_of_mem_ker_polarBilin`: a quadratic map is additive along the kernel of
   its polar form.
+* `QuadraticMap.apply_sub_smul_of_apply_eq_zero`: translation along an isotropic direction
+  changes the value by the polar term alone.
 * `QuadraticMap.isSymm_polarBilin`: the polar bilinear form of a scalar-valued quadratic map is
   symmetric.
 * `QuadraticMap.polarBilin_smul`: the polar bilinear map commutes with scaling.
 * `QuadraticMap.polar_eq_two_nsmul_associated`: when `2` is invertible, the polar form is twice
   the associated bilinear map.
+* `QuadraticMap.orthogonal_associated_eq_orthogonal_polarBilin`: when `2` is invertible, the
+  associated and polar bilinear forms have the same orthogonal complements.
 * `QuadraticMap.ext_of_span_range_eq_top`: agreement on a spanning linear image determines a
   quadratic map, giving uniqueness of scalar extensions.
 * `QuadraticMap.comp_mem_span_range_comp`, `QuadraticMap.comp_mem_span_range_comp_iff`:
@@ -114,6 +120,13 @@ theorem exists_basis_apply_smul_eq_mul_sq_of_finrank_eq_one {K V : Type*} [Field
     exact b.ne_zero 0 (anisotropic_of_finrank_eq_one hV hQ _ h)
   · rw [Q.map_smul, smul_eq_mul, pow_two, mul_comm]
 
+/-- Pulling a quadratic map back along the identity does not change it. -/
+@[simp]
+theorem comp_id {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N) : Q.comp LinearMap.id = Q := by
+  ext x
+  rw [comp_apply, LinearMap.id_apply]
+
 /-- An injective pullback of an anisotropic quadratic map is anisotropic. -/
 theorem Anisotropic.comp {R M N P : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
@@ -162,6 +175,20 @@ theorem map_add_of_mem_ker_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup
     (hy : y ∈ LinearMap.ker (polarBilin Q)) : Q (x + y) = Q x + Q y :=
   (isOrtho_polarBilin.mp (LinearMap.congr_fun hy x)).symm
 
+/-- Along an isotropic direction, a quadratic map changes by the polar term alone. -/
+theorem apply_sub_smul_of_apply_eq_zero {R M N : Type*} [CommSemiring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {Q : QuadraticMap R M N} {x : M} (hx : Q x = 0) (t : M) (c : R) :
+    Q (t - c • x) = Q t - c • polar Q t x := by
+  obtain ⟨B, hB⟩ := Q.exists_companion
+  have hxx : B x x = 0 := by
+    have h := hB x x
+    rw [← two_smul R x, Q.map_smul, hx] at h
+    simpa using h.symm
+  have htx : polar Q t x = B t x := by simp [polar, hB, hx]
+  apply eq_sub_iff_add_eq.mpr
+  simpa [htx, Q.map_smul, hx, hxx] using (hB (t - c • x) (c • x)).symm
+
 /-- The polar bilinear form of a scalar-valued quadratic map is symmetric. -/
 theorem isSymm_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     (Q : QuadraticForm R M) : LinearMap.BilinForm.IsSymm Q.polarBilin :=
@@ -188,6 +215,16 @@ theorem polar_eq_two_nsmul_associated {R M N : Type*} [CommRing R] [AddCommGroup
     (x y : M) : polar Q x y = 2 • associated Q x y := by
   rw [← polarBilin_apply_apply, ← two_nsmul_associated R Q, LinearMap.smul_apply,
     LinearMap.smul_apply]
+
+/-- When `2` is invertible, the associated bilinear form `associated Q` and the polar form
+`polar Q = 2 • associated Q` have the same orthogonal complements: both mean `Q`-orthogonality. -/
+theorem orthogonal_associated_eq_orthogonal_polarBilin {R M : Type*} [CommRing R]
+    [Invertible (2 : R)] [AddCommGroup M] [Module R M] (Q : QuadraticForm R M)
+    (P : Submodule R M) :
+    LinearMap.BilinForm.orthogonal (associated Q) P =
+      LinearMap.BilinForm.orthogonal Q.polarBilin P := by
+  ext x
+  simp only [LinearMap.BilinForm.mem_orthogonal_iff, associated_isOrtho, isOrtho_polarBilin]
 
 section SpanningImage
 

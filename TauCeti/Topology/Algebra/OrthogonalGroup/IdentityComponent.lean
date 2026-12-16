@@ -33,8 +33,9 @@ Mathlib's `Matrix.orthogonalGroup n ℝ` (`TauCeti.unitarySubgroupUnitsContinuou
   unitary subgroup of `GL n ℝ`.
 * `Matrix.GeneralLinearGroup.eq_top_or_forall_mem_iff_det_eq_one`: a subgroup of `O(n)` containing
   the identity component is `SO(n)` or `O(n)`.
-* `Matrix.GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff`:
-  the centralizer of `SO(2)` in `O(2)` is `SO(2)`.
+* `Matrix.GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff`,
+  `Matrix.GeneralLinearGroup.index_centralizer_connectedComponent_one_unitarySubgroup_fin_two`:
+  the centralizer of `SO(2)` in `O(2)` is `SO(2)`, a subgroup of index two.
 -/
 
 public section
@@ -96,13 +97,11 @@ an element `g` of determinant `-1`, it contains every element `h`, as `h = g (g�
 theorem eq_top_or_forall_mem_iff_det_eq_one {S : Subgroup (unitarySubgroup (GL ι ℝ))}
     (hS : connectedComponent (1 : unitarySubgroup (GL ι ℝ)) ⊆ S) :
     S = ⊤ ∨ ∀ g, g ∈ S ↔ ((g : GL ι ℝ) : Matrix ι ι ℝ).det = 1 := by
-  have horth (g : unitarySubgroup (GL ι ℝ)) : ((g : GL ι ℝ) : Matrix ι ι ℝ) ∈ orthogonalGroup ι ℝ :=
-    mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property
   have hdet (g : unitarySubgroup (GL ι ℝ)) : ((g : GL ι ℝ) : Matrix ι ι ℝ).det = 1 → g ∈ S :=
     fun hg ↦ hS (mem_connectedComponent_one_unitarySubgroup_iff.2 hg)
   by_cases h : ∃ g ∈ S, ((g : GL ι ℝ) : Matrix ι ι ℝ).det ≠ 1
   · obtain ⟨g, hgS, hg⟩ := h
-    have hg' := (TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup (horth g)).resolve_left hg
+    have hg' := (det_eq_one_or_neg_one_of_mem_unitarySubgroup g.property).resolve_left hg
     refine Or.inl (eq_top_iff.2 fun k _ ↦ ?_)
     -- The determinants multiply: `det k = det g · det (g⁻¹ k)`, and `det (g⁻¹ k) = ±1`.
     have hmul : ((k : GL ι ℝ) : Matrix ι ι ℝ).det = ((g : GL ι ℝ) : Matrix ι ι ℝ).det *
@@ -110,7 +109,7 @@ theorem eq_top_or_forall_mem_iff_det_eq_one {S : Subgroup (unitarySubgroup (GL �
       rw [← det_mul]
       congr 1
       simp
-    rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup (horth (g⁻¹ * k)) with hk | hk
+    rcases det_eq_one_or_neg_one_of_mem_unitarySubgroup (g⁻¹ * k).property with hk | hk
     · simpa using mul_mem hgS (hdet _ hk)
     · exact hdet k (by rw [hmul, hg', hk]; norm_num)
   · exact Or.inr fun g ↦ ⟨fun hg ↦ by_contra fun hne ↦ h ⟨g, hg, hne⟩, hdet g⟩
@@ -140,5 +139,19 @@ theorem mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
       ⟨mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property, hg⟩⟩
     exact (Submonoid.commute_coe_coe.1 (Commute.units_val_iff.1
       (congrArg Subtype.val (SpecialOrthogonalGroup.mul_comm_of_le_two le_rfl x y)))).eq
+
+/-- **The centralizer of `SO(2)` in `O(2)` has index two.** -/
+theorem index_centralizer_connectedComponent_one_unitarySubgroup_fin_two :
+    (Subgroup.centralizer (connectedComponent (1 : unitarySubgroup (GL (Fin 2) ℝ)))).index = 2 := by
+  -- The centralizer is `SO(2)`, and multiplying by a reflection, of determinant `-1`, exchanges it
+  -- with the other coset.
+  let r : unitarySubgroup (GL (Fin 2) ℝ) :=
+    unitarySubgroupUnitsEquiv.symm (TauCeti.orthogonalDiagonalReflection ℝ 0)
+  have hr : ((r : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det = -1 := by
+    simp [r]
+  refine Subgroup.index_eq_two_iff.2 ⟨r, fun b ↦ ?_⟩
+  simp only [mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff, Subgroup.coe_mul,
+    Units.val_mul, det_mul, hr]
+  rcases det_eq_one_or_neg_one_of_mem_unitarySubgroup b.property with hb | hb <;> norm_num [hb]
 
 end Matrix.GeneralLinearGroup

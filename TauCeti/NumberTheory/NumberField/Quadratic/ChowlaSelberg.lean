@@ -8,11 +8,11 @@ module
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.EpsteinZeta.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.LimitFormula
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
-public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 public import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 import TauCeti.Analysis.SpecialFunctions.Elliptic.EpsteinZeta.LimitFormula
@@ -88,6 +88,7 @@ noncomputable section
 
 open Complex Filter Module NumberField NumberField.InfinitePlace Set Topology UpperHalfPlane
 open scoped nonZeroDivisors Pointwise Real
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.NumberField
 
@@ -262,7 +263,7 @@ private theorem ne_one_of_dedekindZeta_eq (hK : finrank ℚ K = 2) {D : ℕ} [Ne
   have hDK : (discr K).natAbs = D := by omega
   subst hDK
   have hχK : χ = (Multiquadratic.fundamentalDiscriminantChar (discr K)
-      (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ) := by
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp (Int.castRingHom ℂ) := by
     refine DirichletCharacter.eq_of_LFunction_eq _ fun s hs ↦
       mul_left_cancel₀ (riemannZeta_ne_zero_of_one_lt_re hs) ?_
     rw [← hχ s hs, dedekindZeta_eq_riemannZeta_mul_LFunction hK hs]
@@ -395,10 +396,10 @@ theorem chowlaSelberg_classMean_fundamentalDiscriminantChar (hK : finrank ℚ K 
     (((∑ C, (τ C).logPeriod) / classNumber K : ℝ) : ℂ) =
       ((Real.eulerMascheroniConstant + Real.log (2 * π / √(discr K).natAbs) : ℝ) : ℂ) -
         deriv (DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar
-          (discr K) (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp
+          (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
             (Int.castRingHom ℂ))) 1 /
         DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar (discr K)
-          (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 := by
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp (Int.castRingHom ℂ)) 1 := by
   obtain ⟨I, -, c, hc, hI⟩ := hτ 1
   have := (finrank_eq_two_and_isTotallyComplex_of_image_eq σ hc hI).2
   have hdK := IsTotallyComplex.discr_lt_zero hK
@@ -486,10 +487,10 @@ theorem chowlaSelberg_classMean_covolume_fundamentalDiscriminantChar (hK : finra
         Real.log ‖(Λ C).weierstrassCurve.Δ‖ / 6)) / classNumber K : ℝ) : ℂ) =
       ((Real.eulerMascheroniConstant + Real.log (2 * π / √(discr K).natAbs) : ℝ) : ℂ) -
         deriv (DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar
-          (discr K) (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp
+          (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
             (Int.castRingHom ℂ))) 1 /
         DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar (discr K)
-          (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 := by
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp (Int.castRingHom ℂ)) 1 := by
   obtain ⟨c, τ, hcτ, hτ⟩ := exists_lattice_eq_smul_periodPair_and_image_eq σ hΛ
   simp only [← UpperHalfPlane.logPeriod_eq_of_lattice_eq (hcτ _)]
   exact chowlaSelberg_classMean_fundamentalDiscriminantChar hK σ τ hτ

@@ -56,6 +56,7 @@ public section
 
 open Ideal Module NumberField
 open scoped NumberField
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.Multiquadratic
 
@@ -114,7 +115,7 @@ negative discriminant, and `p` is a prime with `χ_D(p) = 1`, that is `p` splits
 `|disc K| ≤ 4 p ^ h` with `h` the class number of `K`. -/
 theorem natAbs_discr_le_four_mul_pow_classNumber_of_fundamentalDiscriminantChar_discr_eq_one
     (hK : finrank ℚ K = 2) (hD : discr K < 0) (p : ℕ) [hp : Fact p.Prime]
-    (h : fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) p = 1) :
+    (h : fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 1) :
     (discr K).natAbs ≤ 4 * p ^ classNumber K := by
   obtain ⟨𝔭, 𝔮, h𝔭, h𝔮, hne, hp𝔭𝔮⟩ :=
     exists_span_natCast_eq_mul_of_fundamentalDiscriminantChar_discr_eq_one hK p h
@@ -147,7 +148,7 @@ theorem natAbs_discr_le_four_mul_pow_classNumber_of_absNorm_eq (hK : finrank ℚ
   have : Fact p.Prime := ⟨hp⟩
   refine
     natAbs_discr_le_four_mul_pow_classNumber_of_fundamentalDiscriminantChar_discr_eq_one hK hD p ?_
-  rcases fundamentalDiscriminantChar_isQuadratic (isFundamentalDiscr_discr hK) p with
+  rcases fundamentalDiscriminantChar_isQuadratic (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p with
     h0 | h1 | hm1
   · exact absurd ((fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p).mp h0) hpD
   · exact h1
@@ -175,9 +176,9 @@ Coprimality is needed: `χ_D` vanishes at the primes dividing `d`, where `λ` is
 theorem fundamentalDiscriminantChar_discr_eq_liouville (hK : finrank ℚ K = 2) (hD : discr K < 0)
     {n : ℕ} (hn : 4 * n ^ classNumber K < (discr K).natAbs)
     (hcop : n.Coprime (discr K).natAbs) :
-    fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) n =
+    fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) n =
       ArithmeticFunction.liouville n := by
-  set χ := fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)
+  set χ := fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)
   have hn0 : n ≠ 0 := by
     rintro rfl
     have := abs_discr_gt_two (K := K) (by omega)
@@ -189,7 +190,7 @@ theorem fundamentalDiscriminantChar_discr_eq_liouville (hK : finrank ℚ K = 2) 
     fun q hq hqn ↦ ?_).trans Int.cast_id
   have : Fact q.Prime := ⟨hq⟩
   rw [← χ.apply_eq_toArithmeticFunction_apply hq.ne_zero]
-  rcases fundamentalDiscriminantChar_isQuadratic (isFundamentalDiscr_discr hK) q with
+  rcases fundamentalDiscriminantChar_isQuadratic (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) q with
     h0 | h1 | hm1
   · -- `q` divides both `n` and `d`.
     have hqD := (fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK q).mp h0
