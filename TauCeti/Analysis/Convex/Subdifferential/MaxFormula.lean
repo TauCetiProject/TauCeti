@@ -11,7 +11,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
 import TauCeti.Analysis.Convex.Cone.Extension
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.LocalUpperBound
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 import TauCeti.Topology.Algebra.Module.AddSMul

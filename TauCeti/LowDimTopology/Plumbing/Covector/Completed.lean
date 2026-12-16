@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.LowDimTopology.Plumbing.Covector.Cube
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+public import TauCeti.RingTheory.PowerSeries.CompletedLinearCombination
 import TauCeti.Algebra.Module.GradedModule.Monomial.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Field.ZMod
@@ -41,7 +42,8 @@ of `D` in the differential of the generator `C`, is a finite sum in every compon
 `𝔽₂[[U]]`-linear and squares to zero
 (`TauCeti.PlumbingGraph.completedCovectorDifferential_comp_self`), because the coefficient of `D`
 in `∂ ∂ C` is the finite sum `∑_B ⟨∂ C, B⟩ ⟨∂ B, D⟩`, which vanishes by
-`TauCeti.PlumbingGraph.covectorDifferential_comp_self`.
+`TauCeti.PlumbingGraph.covectorDifferential_comp_self`. It is the completion
+`TauCeti.completedLinearCombination` of the column-finite differential.
 
 The coefficient change from the finite-support complex sends a chain to the function of its
 coefficients, read as power series (`TauCeti.PlumbingGraph.covectorChainToCompleted`). It is an
@@ -151,28 +153,22 @@ over the generators `[K, E]`, of copies of `𝔽₂[[U]]`. A completed chain is 
 from the generators to `𝔽₂[[U]]`, with no condition on its support. -/
 abbrev CompletedCovectorChain : Type _ := P.CovectorCube → PowerSeries (ZMod 2)
 
-/-- The completed differential. Its component at a generator `D` is the finite sum, over the
-generators `C` whose differential involves `D`, of the coefficient of `D` in the differential of `C`
-times the component of the chain at `C` (`completedCovectorDifferential_apply`). -/
+/-- The completed differential: the completion (`TauCeti.completedLinearCombination`) of the
+differential of the finite-support lattice complex. Its component at a generator `D` is the finite
+sum, over the generators `C` whose differential involves `D`, of the coefficient of `D` in the
+differential of `C` times the component of the chain at `C`
+(`completedCovectorDifferential_apply`). -/
 noncomputable def completedCovectorDifferential :
-    P.CompletedCovectorChain →ₗ[PowerSeries (ZMod 2)] P.CompletedCovectorChain where
-  toFun c D := ∑ C ∈ P.covectorCofaces D,
-    (P.covectorDifferentialOnGenerator C D : PowerSeries (ZMod 2)) * c C
-  map_add' c d := by
-    funext D
-    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
-  map_smul' r c := by
-    funext D
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun C _ => mul_left_comm _ _ _
+    P.CompletedCovectorChain →ₗ[PowerSeries (ZMod 2)] P.CompletedCovectorChain :=
+  completedLinearCombination P.covectorDifferentialOnGenerator
+    P.finite_setOf_covectorDifferentialOnGenerator_apply_ne_zero
 
-/-- The terms of the sum defining a component of the completed differential vanish outside any set
-containing the generators whose differential involves that component. -/
-private theorem support_mul_subset (c : P.CompletedCovectorChain) (D : P.CovectorCube)
-    {s : Set P.CovectorCube} (hs : ∀ C, P.covectorDifferentialOnGenerator C D ≠ 0 → C ∈ s) :
-    (Function.support fun C =>
-      (P.covectorDifferentialOnGenerator C D : PowerSeries (ZMod 2)) * c C) ⊆ s :=
-  fun C hC => hs C fun h0 => hC (by simp only [h0, Polynomial.coe_zero, zero_mul])
+/-- The completed differential is the completion of the differentials of the generators. -/
+theorem completedCovectorDifferential_eq_completedLinearCombination :
+    P.completedCovectorDifferential =
+      completedLinearCombination P.covectorDifferentialOnGenerator
+        P.finite_setOf_covectorDifferentialOnGenerator_apply_ne_zero := by
+  rw [completedCovectorDifferential]
 
 /-- **The components of the completed differential.** The component at `D` is the sum, over all
 generators `C`, of the coefficient of `D` in the differential of `C` times the component of the
@@ -181,9 +177,7 @@ chain at `C`; only finitely many terms are nonzero
 theorem completedCovectorDifferential_apply (c : P.CompletedCovectorChain) (D : P.CovectorCube) :
     P.completedCovectorDifferential c D =
       ∑ᶠ C, (P.covectorDifferentialOnGenerator C D : PowerSeries (ZMod 2)) * c C :=
-  -- By definition the component is the sum over the cofaces of `D`.
-  (finsum_eq_sum_of_support_subset _
-    (P.support_mul_subset c D fun _ => P.mem_covectorCofaces_of_apply_ne_zero)).symm
+  completedLinearCombination_apply _ c D
 
 /-- The component at `D` of the completed differential is a sum over any finite set containing the
 generators whose differential involves `D`. -/
@@ -191,9 +185,8 @@ theorem completedCovectorDifferential_apply_eq_sum (c : P.CompletedCovectorChain
     (D : P.CovectorCube) {s : Finset P.CovectorCube}
     (hs : ∀ C, P.covectorDifferentialOnGenerator C D ≠ 0 → C ∈ s) :
     P.completedCovectorDifferential c D =
-      ∑ C ∈ s, (P.covectorDifferentialOnGenerator C D : PowerSeries (ZMod 2)) * c C := by
-  rw [completedCovectorDifferential_apply]
-  exact finsum_eq_sum_of_support_subset _ (P.support_mul_subset c D hs)
+      ∑ C ∈ s, (P.covectorDifferentialOnGenerator C D : PowerSeries (ZMod 2)) * c C :=
+  completedLinearCombination_apply_eq_sum _ c D hs
 
 /-- The completed differential of the chain supported at a single generator `C` with value `φ` is
 `φ` times the differential of `C`, read as power series. -/
@@ -201,13 +194,8 @@ theorem completedCovectorDifferential_apply_eq_sum (c : P.CompletedCovectorChain
 theorem completedCovectorDifferential_single [DecidableEq P.CovectorCube] (C : P.CovectorCube)
     (φ : PowerSeries (ZMod 2)) :
     P.completedCovectorDifferential (Pi.single C φ) =
-      fun D => φ * (P.covectorDifferentialOnGenerator C D : PowerSeries (ZMod 2)) := by
-  funext D
-  rw [P.completedCovectorDifferential_apply_eq_sum _ D (s := {C} ∪ P.covectorCofaces D)
-    fun B hB => Finset.mem_union_right _ (P.mem_covectorCofaces_of_apply_ne_zero hB),
-    Finset.sum_eq_single_of_mem C (Finset.mem_union_left _ (Finset.mem_singleton_self C))
-      fun B _ hB => by rw [Pi.single_eq_of_ne hB, mul_zero],
-    Pi.single_eq_same, mul_comm]
+      fun D => φ * (P.covectorDifferentialOnGenerator C D : PowerSeries (ZMod 2)) :=
+  completedLinearCombination_single _ C φ
 
 /-- A completed chain supported at a single generator `[K, ∅]` with no directions is a cycle. -/
 theorem completedCovectorDifferential_single_mk_empty [DecidableEq P.CovectorCube]
@@ -218,37 +206,10 @@ theorem completedCovectorDifferential_single_mk_empty [DecidableEq P.CovectorCub
 
 /-- **The completed differential squares to zero.** -/
 theorem completedCovectorDifferential_comp_self :
-    P.completedCovectorDifferential ∘ₗ P.completedCovectorDifferential = 0 := by
-  classical
-  refine LinearMap.ext fun c => funext fun D => ?_
-  set s := P.covectorCofaces D
-  set T := s.biUnion P.covectorCofaces
-  have hs : ∀ C, P.covectorDifferentialOnGenerator C D ≠ 0 → C ∈ s :=
-    fun C => P.mem_covectorCofaces_of_apply_ne_zero
-  have hinner : ∀ C ∈ s, P.completedCovectorDifferential c C =
-      ∑ B ∈ T, (P.covectorDifferentialOnGenerator B C : PowerSeries (ZMod 2)) * c B :=
-    fun C hC => P.completedCovectorDifferential_apply_eq_sum c C fun B hB =>
-      Finset.mem_biUnion.mpr ⟨C, hC, P.mem_covectorCofaces_of_apply_ne_zero hB⟩
-  -- The coefficient of `D` in `∂ ∂ B` vanishes, and is the inner sum below.
-  have hcoeff : ∀ B, ∑ C ∈ s,
-      P.covectorDifferentialOnGenerator B C * P.covectorDifferentialOnGenerator C D = 0 := by
-    intro B
-    rw [← P.covectorDifferential_apply_eq_sum _ D hs]
-    simpa using congr_arg (fun x : P.CovectorChain => x D)
-      (P.covectorDifferential_covectorDifferential (Finsupp.single B 1))
-  rw [LinearMap.comp_apply, P.completedCovectorDifferential_apply_eq_sum _ D hs,
-    Finset.sum_congr rfl fun C hC => by rw [hinner C hC], LinearMap.zero_apply, Pi.zero_apply]
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_eq_zero fun B _ => ?_
-  calc ∑ C ∈ s, (P.covectorDifferentialOnGenerator C D : PowerSeries (ZMod 2)) *
-        ((P.covectorDifferentialOnGenerator B C : PowerSeries (ZMod 2)) * c B)
-      = ((∑ C ∈ s, P.covectorDifferentialOnGenerator B C *
-          P.covectorDifferentialOnGenerator C D : PlumbingCoefficient) : PowerSeries (ZMod 2)) *
-          c B := by
-        rw [Polynomial.coe_sum, Finset.sum_mul]
-        exact Finset.sum_congr rfl fun C _ => by rw [Polynomial.coe_mul]; ring
-    _ = 0 := by rw [hcoeff B, Polynomial.coe_zero, zero_mul]
+    P.completedCovectorDifferential ∘ₗ P.completedCovectorDifferential = 0 :=
+  completedLinearCombination_comp_self _ <| by
+    rw [← covectorDifferential_eq_linearCombination]
+    exact P.covectorDifferential_comp_self
 
 /-- The completed differential of the completed differential of any completed chain vanishes. -/
 @[simp]
@@ -302,13 +263,9 @@ finite-support lattice complex with the completed differential. -/
 theorem completedCovectorDifferential_covectorChainToCompleted (x : P.CovectorChain) :
     P.completedCovectorDifferential (P.covectorChainToCompleted x) =
       P.covectorChainToCompleted (P.covectorDifferential x) := by
-  funext D
-  have hs : ∀ C, P.covectorDifferentialOnGenerator C D ≠ 0 → C ∈ P.covectorCofaces D :=
-    fun C => P.mem_covectorCofaces_of_apply_ne_zero
-  rw [P.completedCovectorDifferential_apply_eq_sum _ D hs, covectorChainToCompleted_apply,
-    P.covectorDifferential_apply_eq_sum x D hs, Polynomial.coe_sum]
-  exact Finset.sum_congr rfl fun C _ => by
-    rw [covectorChainToCompleted_apply, Polynomial.coe_mul, mul_comm]
+  rw [covectorChainToCompleted_eq_coe, covectorChainToCompleted_eq_coe,
+    covectorDifferential_eq_linearCombination]
+  exact completedLinearCombination_coe _ x
 
 /-- The coefficient change is a chain map, as an identity of `𝔽₂[U]`-linear maps. -/
 theorem completedCovectorDifferential_comp_covectorChainToCompleted :

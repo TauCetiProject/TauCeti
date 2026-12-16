@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
+import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 
 /-!
 # Log-slope characterization of convergence in the J1 topology
@@ -59,10 +60,8 @@ private theorem tendsto_stoppedEDist_of_continuousAt [PseudoEMetricSpace E]
       (hu.preimage_mem_nhds (Metric.eball_mem_nhds _ hthird))
       (Iio_mem_nhds (lt_add_one u))) fun _ hr ↦ ⟨Metric.mem_eball.1 hr.1, hr.2⟩
   obtain ⟨a, b, huab, hab_nhds, habU⟩ := exists_Icc_mem_subset_of_mem_nhds hU
-  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem u hab_nhds
-  have hevent_log : ∀ᶠ i in l, (clocks i).symm u ∈ Icc a b := by
-    filter_upwards [hlog.eventually_lt_const hc] with i hi
-    exact hcU (clocks i).symm (by simpa using hi)
+  have hevent_log : ∀ᶠ i in l, (clocks i).symm u ∈ Icc a b :=
+    (OrderIso.tendsto_symm_apply_of_tendsto_logSlope hlog u).eventually_mem hab_nhds
   have hevent_state : ∀ᶠ i in l,
       (⨆ t ∈ Iic (u + 1), edist (x i (clocks i t)) (y t)) < ε / 3 :=
     (hstate (u + 1)).eventually_lt_const hthird
@@ -189,11 +188,9 @@ private theorem exists_logSlope_of_tendsto [PseudoEMetricSpace E]
   refine ⟨clocks, hlogs, fun T ↦ ?_⟩
   rw [ENNReal.tendsto_nhds_zero]
   intro ε hε
-  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem T
-    (Iio_mem_nhds (lt_add_one T))
-  have hclock : ∀ᶠ i in l, clocks i T < T + 1 := by
-    filter_upwards [hlogs.eventually_lt_const hc] with i hi
-    exact hcU (clocks i) hi
+  have hclock : ∀ᶠ i in l, clocks i T < T + 1 :=
+    (OrderIso.tendsto_apply_of_tendsto_logSlope hlogs T).eventually_mem
+      (Iio_mem_nhds (lt_add_one T))
   have hweight : 0 < ENNReal.ofReal (Real.exp (-((T : ℝ) + 1))) * min 1 ε :=
     ENNReal.mul_pos (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' (lt_min one_pos hε).ne'
   filter_upwards [hclock, hsum.eventually_lt_const hweight] with i hclocki hinti

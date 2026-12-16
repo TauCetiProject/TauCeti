@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PicardGroup
+public import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.Algebra.Subalgebra.Span
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Base change of Picard groups
@@ -25,6 +28,8 @@ of Picard groups.
 * `CommRing.Pic.mapRingHom_bijective_of_comp_eq_comp`: in a commutative square
   `g ∘ f = v ∘ u` of semirings, if base change along `u` and `v` is bijective and base change along
   `g` is injective on Picard groups, then base change along `f` is bijective on Picard groups.
+* `Subalgebra.exists_baseChange_eq_smul_of_subsingleton_pic`: invertible ideals become
+  principal after base change to a subalgebra with trivial Picard group.
 -/
 
 public section
@@ -104,3 +109,46 @@ theorem mapRingHom_quotientMk_ker_bijective_iff {R S : Type*} [CommRing R] [Comm
   exact (mapRingEquiv _).bijective.of_comp_iff' _
 
 end CommRing.Pic
+
+open scoped Pointwise
+open Submodule
+
+/-- If the base change of a subalgebra has trivial Picard group, every invertible submodule
+over the original subalgebra becomes principal after base change, with a generator invertible
+in the ambient algebra. In particular this applies to the completions of an order, which are
+semilocal even when the completed algebra splits. -/
+theorem Subalgebra.exists_baseChange_eq_smul_of_subsingleton_pic
+    {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] (Λ : Subalgebra R A)
+    (S : Type*) [CommSemiring S] [Algebra R S] [Subsingleton (CommRing.Pic (Λ.baseChange S))]
+    (I : (Submodule Λ A)ˣ) :
+    ∃ u : (S ⊗[R] A)ˣ, (I.val.restrictScalars R).baseChange S =
+      u • (Λ.baseChange S).toSubmodule := by
+  -- The completed submodule is stable under the completed subalgebra.
+  let P (J : Submodule Λ A) : Submodule (Λ.baseChange S) (S ⊗[R] A) :=
+    { ((J.restrictScalars R).baseChange S).toAddSubmonoid with
+      smul_mem' := by
+        intro a x hx
+        rw [Subalgebra.smul_def, smul_eq_mul]
+        have h := mul_mem_mul ((Subalgebra.mem_toSubmodule _).mpr a.property)
+          (hx : x ∈ (J.restrictScalars R).baseChange S)
+        rwa [Subalgebra.toSubmodule_baseChange, ← baseChange_mul,
+          ← Subalgebra.restrictScalars_one, ← Submodule.restrictScalars_mul, one_mul] at h }
+  have hP (J : Submodule Λ A) :
+      (P J).restrictScalars S = (J.restrictScalars R).baseChange S :=
+    -- `P` keeps the additive submonoid of the base change and only adds the scalar action.
+    Submodule.ext fun x ↦ Submodule.restrictScalars_mem S (P J) x
+  have hmul : P I.val * P I.inv = 1 := by
+    apply Submodule.restrictScalars_injective S
+    rw [Submodule.restrictScalars_mul, hP, hP, ← baseChange_mul, ← Submodule.restrictScalars_mul,
+      I.val_inv, Subalgebra.restrictScalars_one, Subalgebra.restrictScalars_one,
+      Subalgebra.toSubmodule_baseChange]
+  let J := Units.mkOfMulEqOne _ _ hmul
+  have hJ : J ∈ (unitsToPic (Λ.baseChange S) (S ⊗[R] A)).ker :=
+    MonoidHom.mem_ker.mpr (Subsingleton.elim _ _)
+  rw [ker_unitsToPic] at hJ
+  obtain ⟨u, hu⟩ := hJ
+  have he : span (Λ.baseChange S) {(u : S ⊗[R] A)} = P I.val := by
+    simpa [J, Units.coe_map, Units.val_mkOfMulEqOne, spanSingleton_apply] using
+      congrArg Units.val hu
+  refine ⟨u, ?_⟩
+  rw [← hP, ← he, Subalgebra.restrictScalars_span_singleton, Units.smul_def]

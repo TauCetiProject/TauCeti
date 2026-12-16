@@ -54,6 +54,8 @@ of a principal connection into the curvature of the induced connection.
 
 * `TauCeti.fundamentalLinearMap_apply_eq_fundamentalVectorField`: `fundamentalLinearMap I G V ξ`
   is the fundamental vector field `ξ_V`, read in `V`.
+* `TauCeti.fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints`: `ξ_V` kills the vectors fixed by
+  `G`.
 * `ContinuousLinearMap.apply_fundamentalLinearMap_left`: an action preserving a continuous
   bilinear map acts infinitesimally by skew maps.
 * `TauCeti.inner_fundamentalLinearMap_left`: an isometric linear action acts infinitesimally by
@@ -151,6 +153,14 @@ theorem fundamentalLinearMap_apply_eq_fundamentalVectorField (ξ : GroupLieAlgeb
   rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     fundamentalVectorField_apply]
   exact (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) v _).symm
+
+/-- The infinitesimal action kills the vectors fixed by `G`: `ξ_V u = 0` for `u ∈ V^G`. -/
+theorem fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints {u : V}
+    (hu : u ∈ MulAction.fixedPoints G V) (ξ : GroupLieAlgebra I G) :
+    fundamentalLinearMap I G V ξ u = 0 := by
+  rw [fundamentalLinearMap_apply_eq_fundamentalVectorField,
+    fundamentalVectorField_eq_zero_of_forall_smul_eq (MulAction.mem_fixedPoints.1 hu)]
+  exact map_zero (NormedSpace.fromTangentSpace (𝕜 := 𝕜) u)
 
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM}

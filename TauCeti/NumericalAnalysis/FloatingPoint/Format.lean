@@ -30,7 +30,8 @@ characterizes subnormal magnitudes by a bound on the canonical significand.
 The quantum `quantum x = β ^ (exponent x - p + 1)` is the unit in the last place of the
 canonical representation: a number is its integral significand times its quantum, and the
 quantum of a nonzero `x` with `|x| < minNormal` is the subnormal spacing. On a binade
-`[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`.
+`[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`. Negating a number
+negates its integral significand, and the least positive number has integral significand `1`.
 The IEEE 754 formats `binary32` and `binary64` are instances.
 
 ## References
@@ -469,6 +470,20 @@ theorem exponent_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.exponent 
   exact max_le_max le_rfl (Int.log_mono_right (abs_pos.2 hx) h)
 
 variable {F} in
+/-- If a nonzero magnitude is at most twice another, its exponent exceeds the other
+exponent by at most one, in any radix. -/
+theorem exponent_le_add_one_of_abs_le_two_mul {x a : ℝ} (hx : x ≠ 0) (h : |x| ≤ 2 * |a|) :
+    F.exponent x ≤ F.exponent a + 1 := by
+  have hlt : |x| < (F.radix : ℝ) ^ (1 + (Int.log F.radix |a| + 1)) := by
+    rw [zpow_one_add₀ F.radix_pos.ne']
+    exact h.trans_lt (mul_lt_mul_of_le_of_lt_of_nonneg_of_pos
+      (by exact_mod_cast F.two_le_radix) (Int.lt_zpow_succ_log_self F.one_lt_radix_nat _)
+      (abs_nonneg _) F.radix_pos)
+  have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hx)).mp hlt
+  simp only [exponent_def]
+  omega
+
+variable {F} in
 /-- The quantum grows with the magnitude, away from zero. -/
 theorem quantum_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.quantum x ≤ F.quantum y := by
   have := exponent_mono (F := F) hx h
@@ -671,6 +686,18 @@ theorem mul_eq_intCast_mul_radix_zpow {x₁ x₂ : ℝ} (h₁ : x₁ ∈ F.numbe
   conv_lhs => rw [← F.integralSignificand_mul_quantum h₁, ← F.integralSignificand_mul_quantum h₂]
   ring
 
+variable {F} in
+/-- The integral significand of the negative of a number is the negative of its integral
+significand. -/
+@[simp] theorem integralSignificand_neg_of_mem {x : ℝ} (hx : x ∈ F.numbers) :
+    F.integralSignificand (-x) = -F.integralSignificand x := by
+  have h₁ := F.integralSignificand_mul_quantum (F.neg_mem_numbers_iff.2 hx)
+  have h₂ := F.integralSignificand_mul_quantum hx
+  rw [quantum_neg] at h₁
+  have h : (F.integralSignificand (-x) : ℝ) = ((-F.integralSignificand x : ℤ) : ℝ) := by
+    rw [Int.cast_neg, ← mul_right_cancel_iff_of_pos (F.quantum_pos x), h₁, neg_mul, h₂]
+  exact_mod_cast h
+
 /-- For nonzero `x ∈ F.numbers`, `F.exponent x` is the least exponent of a valid
 representation of `x`. -/
 theorem isLeast_exponent {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) :
@@ -692,6 +719,14 @@ theorem exponent_eq_emin_of_abs_lt_minNormal {x : ℝ} (h0 : x ≠ 0)
 theorem quantum_eq_spacing_of_abs_lt_minNormal {x : ℝ} (h0 : x ≠ 0) (hx : |x| < F.minNormal) :
     F.quantum x = F.spacing := by
   rw [F.quantum_def, F.exponent_eq_emin_of_abs_lt_minNormal h0 hx, F.spacing_def]
+
+/-- The spacing, the least positive number, has integral significand `1`. -/
+@[simp] theorem integralSignificand_spacing : F.integralSignificand F.spacing = 1 := by
+  have h := F.integralSignificand_mul_quantum F.spacing_mem_numbers
+  rw [F.quantum_eq_spacing_of_abs_lt_minNormal F.spacing_pos.ne'
+    (by rw [abs_of_pos F.spacing_pos]; exact F.spacing_lt_minNormal),
+    mul_eq_right₀ F.spacing_pos.ne'] at h
+  exact_mod_cast h
 
 variable {F} in
 /-- In a binade `[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`. -/

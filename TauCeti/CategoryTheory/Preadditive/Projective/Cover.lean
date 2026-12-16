@@ -15,7 +15,10 @@ import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 # Projective covers and local endomorphism rings
 
 A nonzero epimorphism from a projective object with local endomorphism ring is
-essential. For an epimorphism onto a simple object the converse also holds.
+essential. In a preadditive category with equalizers and images, the converse holds
+for an essential epimorphism from a projective object onto a simple object. In this
+case an endomorphism of the projective cover is invertible exactly when its composite
+with the cover is nonzero.
 
 A finite biproduct of projective covers is a projective cover
 (`TauCeti.isEssentialEpi_biproduct_map`): an endomorphism of the biproduct fixing the biproduct of
@@ -46,8 +49,8 @@ theorem isEssentialEpi_of_isLocalRing_end [Projective P] [IsLocalRing (End P)] [
   · have : IsIso (𝟙 P - u) := (isUnit_iff_isIso _).1 h
     exact (hπ ((cancel_epi (𝟙 P - u)).1 (by simp [Preadditive.sub_comp, hu]))).elim
 
-/-- An epimorphic endomorphism of the source of a projective cover of a simple object is
-invertible. -/
+/-- In a preadditive category with equalizers and images, every epimorphic endomorphism of the
+source of a projective cover of a simple object is invertible. -/
 theorem IsEssentialEpi.isIso_of_epi_end [HasEqualizers C] [HasImages C]
     [Projective P] [Simple M] (hπ : IsEssentialEpi π) (u : P ⟶ P) [Epi u] : IsIso u := by
   obtain ⟨s, hs⟩ := Projective.factors (𝟙 P) u
@@ -68,7 +71,22 @@ theorem IsEssentialEpi.isIso_of_epi_end [HasEqualizers C] [HasImages C]
   have : IsSplitEpi u := .mk' ⟨s, hs⟩
   exact isIso_of_mono_of_isSplitEpi u
 
-/-- The source of a projective cover of a simple object has local endomorphism ring. -/
+/-- In a preadditive category with equalizers and images, an endomorphism of the source of a
+projective cover of a simple object is invertible exactly when its composite with the cover
+is nonzero. -/
+theorem IsEssentialEpi.isIso_iff_comp_ne_zero [HasEqualizers C] [HasImages C]
+    [Projective P] [Simple M] (hπ : IsEssentialEpi π) (f : P ⟶ P) :
+    IsIso f ↔ f ≫ π ≠ 0 := by
+  constructor
+  · intro _ h
+    have := hπ.epi
+    exact Simple.not_isZero M (IsZero.of_epi_eq_zero _ h)
+  · intro h
+    have := hπ.epi_of_epi_comp f (epi_of_ne_zero_to_simple h)
+    exact hπ.isIso_of_epi_end f
+
+/-- In a preadditive category with equalizers and images, the source of a projective cover of a
+simple object has local endomorphism ring. -/
 theorem IsEssentialEpi.isLocalRing_end_of_simple [HasEqualizers C] [HasImages C]
     [Projective P] [Simple M] (hπ : IsEssentialEpi π) : IsLocalRing (End P) := by
   have := hπ.epi
@@ -76,12 +94,11 @@ theorem IsEssentialEpi.isLocalRing_end_of_simple [HasEqualizers C] [HasImages C]
   have : Nontrivial (End P) := nontrivial_of_ne 1 0 fun h ↦
     hne (by simpa using congrArg (fun a : End P ↦ a.asHom ≫ π) h)
   refine IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun u ↦ ?_
+  simp only [isUnit_iff_isIso, hπ.isIso_iff_comp_ne_zero]
   by_cases h : u.asHom ≫ π = 0
-  · have h' : (1 - u).asHom ≫ π ≠ 0 := by simpa [Preadditive.sub_comp, h] using hne
-    have := hπ.epi_of_epi_comp _ (epi_of_ne_zero_to_simple h')
-    exact Or.inr ((isUnit_iff_isIso _).2 (hπ.isIso_of_epi_end _))
-  · have := hπ.epi_of_epi_comp _ (epi_of_ne_zero_to_simple h)
-    exact Or.inl ((isUnit_iff_isIso _).2 (hπ.isIso_of_epi_end _))
+  · right
+    simpa [Preadditive.sub_comp, h] using hne
+  · exact Or.inl h
 
 /-- **A finite biproduct of projective covers is a projective cover.** If every `h j : P j ⟶ T j`
 is an essential epimorphism from a projective object, then so is `biproduct.map h`. -/
