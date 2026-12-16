@@ -415,10 +415,9 @@ theorem artinSlopeList_self_left : artinSlopeList K K M = [] := by
 theorem one_lt_of_mem_artinSlopeList {a : ℝ} (ha : a ∈ artinSlopeList K L M) : 1 < a := by
   obtain ⟨j, -, hj⟩ := List.mem_flatMap.1 ha
   obtain ⟨-, rfl⟩ := List.mem_replicate.1 hj
-  have hpos := Subtype.coe_lt_coe.2 (herbrand_strictMono K M
-    (Subtype.mk_lt_mk.2 (by positivity) : (⟨0, by norm_num⟩ : RamificationIndexDomain) <
-      ⟨((j + 1 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain (j + 1)⟩))
-  rw [herbrand_of_coe_le_zero K M le_rfl] at hpos; linarith
+  have hpos := (coe_herbrand_pos_iff K M
+    (u := ⟨((j + 1 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain (j + 1)⟩)).2 (by positivity)
+  linarith
 
 /-- `artinSlopeList K L M` is sorted in nondecreasing order. -/
 theorem pairwise_le_artinSlopeList : (artinSlopeList K L M).Pairwise (· ≤ ·) := by
@@ -497,9 +496,7 @@ private theorem exists_gt_forall_upperRamificationGroup_eq_of_ne_succ
     ∃ w : RamificationIndexDomain, u < w ∧ ∀ v : RamificationIndexDomain, u < v → v ≤ w →
       upperRamificationGroup K M v = upperRamificationGroup K M u := by
   set x := inverseHerbrand K M u
-  have hx_pos : (0 : ℝ) < x := by
-    have hψ := inverseHerbrand_strictMono K M (Subtype.mk_lt_mk.2 hu : (⟨0, by norm_num⟩ : _) < u)
-    rw [inverseHerbrand_of_coe_le_zero K M le_rfl] at hψ; exact Subtype.coe_lt_coe.2 hψ
+  have hx_pos : (0 : ℝ) < x := (coe_inverseHerbrand_pos_iff K M).2 hu
   let j := ⌊(x : ℝ)⌋₊
   have hxj₁ : (j : ℝ) < x := lt_of_le_of_ne (Nat.floor_le hx_pos.le) fun h ↦ by
     cases hj : j with
