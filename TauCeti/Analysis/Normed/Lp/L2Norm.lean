@@ -86,7 +86,7 @@ theorem l2Norm_eq_norm_lp {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
 /-- For square-summable `f`, `‖f‖₂ = 0` exactly when `f = 0`. -/
 theorem l2Norm_eq_zero_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
     l2Norm f = 0 ↔ f = 0 := by
-  rw [l2Norm_eq_norm_lp hf, norm_eq_zero, lp.eq_zero_iff_coeFn_eq_zero]
+  rw [l2Norm_eq_norm_lp hf, norm_eq_zero, lp.eq_zero_iff_coeFn_eq_zero, lp.coe_mk]
 
 /-- For square-summable `f`, `‖f‖₂` is positive exactly when `f ≠ 0`. -/
 theorem l2Norm_pos_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
@@ -110,6 +110,6 @@ theorem l2Norm_add_le {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
     l2Norm_eq_norm_lp (memℓp_two_iff_summable_sq.1 hfh)]
   refine le_of_eq_of_le ?_ (norm_add_le _ _)
   apply congrArg norm
-  rw [lp.ext_iff, lp.coeFn_add]
+  rw [lp.ext_iff, FunLike.coe_add, lp.coe_mk, lp.coe_mk, lp.coe_mk]
 
 end TauCeti

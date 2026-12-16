@@ -55,7 +55,7 @@ theorem basisTw_repr_eq_pow_mul_of_forall_T_mul_eq_smul {a : R}
       cs.isLeftDescent_iff_not_isLeftDescent_mul.mp hi
     have hc := congrArg (fun y => (basisTw q cs).repr y (cs.simple i * w)) (hx i)
     simp only [basisTw_repr_T_mul, hn, ite_false, zero_add,
-      cs.simple_mul_simple_cancel_left, map_smul, Finsupp.smul_apply, smul_eq_mul] at hc
+      cs.simple_mul_simple_cancel_left, map_smul, smul_apply, smul_eq_mul] at hc
     rw [hc, ih _ hshort _ rfl, ← mul_assoc, ← pow_succ', cs.isLeftDescent_iff.mp hi, hlen]
 
 variable [Finite W]
@@ -68,7 +68,7 @@ theorem eq_smul_parabolicEigenSum_univ_of_forall_T_mul_eq_smul {a : R}
   classical
   apply (basisTw q cs).repr.injective
   ext w
-  rw [map_smul, Finsupp.smul_apply, basisTw_repr_parabolicEigenSum,
+  rw [map_smul, smul_apply, basisTw_repr_parabolicEigenSum,
     cs.parabolic_univ, ite_eq_left (Subgroup.mem_top w), smul_eq_mul,
     basisTw_repr_eq_pow_mul_of_forall_T_mul_eq_smul hx, mul_comm]
 

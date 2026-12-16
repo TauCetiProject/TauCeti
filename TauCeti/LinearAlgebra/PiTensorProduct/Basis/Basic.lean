@@ -48,12 +48,14 @@ theorem Basis.piTensorProduct_repr_reindex {ι ι₂ κ : Type*} [Finite ι] [Fi
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite ι₂
   -- both sides are linear in `t`, so it suffices to compare them on the product basis
-  have h : (Finsupp.lapply w ∘ₗ (Basis.piTensorProduct fun _ : ι₂ ↦ b).repr.toLinearMap) ∘ₗ
+  have h : (FunLike.evalLinearMap _ _ w ∘ₗ (Basis.piTensorProduct fun _ : ι₂ ↦ b).repr.toLinearMap)
+      ∘ₗ
       (reindex R (fun _ ↦ M) e).toLinearMap =
-      Finsupp.lapply (w ∘ e) ∘ₗ (Basis.piTensorProduct fun _ : ι ↦ b).repr.toLinearMap := by
+      FunLike.evalLinearMap _ _ (w ∘ e) ∘ₗ (Basis.piTensorProduct fun _ : ι ↦ b).repr.toLinearMap
+          := by
     refine (Basis.piTensorProduct fun _ : ι ↦ b).ext fun v ↦ ?_
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.piTensorProduct_apply,
-      reindex_tprod, Finsupp.lapply_apply, Basis.piTensorProduct_repr_tprod_apply,
+      reindex_tprod, FunLike.evalLinearMap_apply, Basis.piTensorProduct_repr_tprod_apply,
       Basis.repr_self, Finsupp.single_apply]
     exact Fintype.prod_equiv e.symm _ _ fun i ↦ by simp
   exact LinearMap.congr_fun h t

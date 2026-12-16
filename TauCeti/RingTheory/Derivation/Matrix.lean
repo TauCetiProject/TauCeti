@@ -370,10 +370,10 @@ theorem basis_repr_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι A S) (x 
     rw [Algebra.smul_def, leibniz, hD, smul_eq_mul, smul_eq_mul, mul_comm y, ← Algebra.smul_def,
       ← Algebra.smul_def]
   conv_lhs => rw [← b.sum_repr x]
-  rw [map_sum, map_sum, Finset.sum_apply']
-  simp only [hsmul, map_add, LinearEquiv.map_smul, Module.Basis.repr_self, Finsupp.add_apply,
-    Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [map_sum, map_sum, sum_apply]
+  simp only [hsmul, map_add, LinearEquiv.map_smul, Module.Basis.repr_self, add_apply,
+    smul_apply, smul_eq_mul, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
+    Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [add_comm]
 
 /-- In a basis `b`, the entrywise derivative of the matrix of multiplication by `s` is the matrix
@@ -386,7 +386,7 @@ theorem map_leftMulMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
         (Matrix.of fun p q => b.repr (D' (b q)) p) * Algebra.leftMulMatrix b s) := by
   ext p q
   have h := basis_repr_apply D D' hD b (s * b q) p
-  rw [leibniz, smul_eq_mul, smul_eq_mul, mul_comm (b q), map_add, Finsupp.add_apply,
+  rw [leibniz, smul_eq_mul, smul_eq_mul, mul_comm (b q), map_add, add_apply,
     ← Algebra.leftMulMatrix_mulVec_repr] at h
   simp only [← Algebra.leftMulMatrix_eq_repr_mul, Matrix.mulVec, dotProduct] at h
   simp only [Matrix.map_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.mul_apply,

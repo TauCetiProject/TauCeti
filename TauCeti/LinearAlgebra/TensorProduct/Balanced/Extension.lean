@@ -726,7 +726,7 @@ noncomputable def basis {ι : Type*} (b : Module.Basis ι R P) :
       ext i
       simp only [e, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
         LinearEquiv.coe_addEquiv_apply, Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_apply,
-        Finsupp.smul_apply, tmul_def,
+        smul_apply, tmul_def,
         BalancedTensorProduct.finsuppScalarRight_tmul_apply, Scalars.op_smul_of,
         AddEquiv.symm_apply_apply, smul_eq_mul, mul_assoc]
     | add x y hx hy => simp only [smul_add, _root_.map_add, hx, hy]

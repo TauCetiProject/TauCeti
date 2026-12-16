@@ -89,7 +89,6 @@ entries at the positions satisfying a predicate (`Matrix.isClosed_setOfPred_fora
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
 counterpart of Mathlib's `IsOpen.matrix`.
 
-`Matrix.ofHomeomorph` bundles `Matrix.of` as a homeomorphism `(m → n → α) ≃ₜ Matrix m n α`, and
 `Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
 matrices with a single column, whose inverse reads that column. Flattening a family of matrices
 `(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a homeomorphism for the entrywise
@@ -164,25 +163,6 @@ theorem continuousOn_matrix {X m n R : Type*} [TopologicalSpace X] [TopologicalS
 end TauCeti
 
 namespace Matrix
-
-/-- `Matrix.of` bundled as a homeomorphism between curried functions `m → n → α` and matrices
-`Matrix m n α` with the entrywise product topology. -/
-def ofHomeomorph {m n α : Type*} [TopologicalSpace α] : (m → n → α) ≃ₜ Matrix m n α where
-  toEquiv := of
-  continuous_toFun := continuous_id.matrixOf
-  continuous_invFun := continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_id.matrix_elem i j
-
-@[simp]
-theorem ofHomeomorph_toEquiv {m n α : Type*} [TopologicalSpace α] :
-    (ofHomeomorph : (m → n → α) ≃ₜ Matrix m n α).toEquiv = of := (rfl)
-
-@[simp]
-theorem ofHomeomorph_apply {m n α : Type*} [TopologicalSpace α] (f : m → n → α) :
-    ofHomeomorph f = of f := (rfl)
-
-@[simp]
-theorem ofHomeomorph_symm_apply {m n α : Type*} [TopologicalSpace α] (A : Matrix m n α) :
-    ofHomeomorph.symm A = of.symm A := (rfl)
 
 /-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
 single column of a matrix as a vector. -/

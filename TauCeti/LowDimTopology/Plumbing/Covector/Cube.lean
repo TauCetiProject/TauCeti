@@ -282,7 +282,7 @@ theorem exists_mem_directions_eq_erase_of_covectorDifferentialOnGenerator_apply_
     {C D : P.CovectorCube} (h : P.covectorDifferentialOnGenerator C D ≠ 0) :
     ∃ v ∈ C.directions, D.directions = C.directions.erase v := by
   obtain ⟨K, E⟩ := C
-  rw [covectorDifferentialOnGenerator_mk, Finsupp.finsetSum_apply] at h
+  rw [covectorDifferentialOnGenerator_mk, sum_apply] at h
   obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   refine ⟨v, hv, ?_⟩
   by_contra hD
@@ -303,7 +303,7 @@ theorem covectorDifferentialOnGenerator_mk_apply_mk_erase {K K' : P.characterist
           (Polynomial.X ^ P.characteristicUpperFaceExponent K 0 E hv) :
         P.characteristicVectors →₀ PlumbingCoefficient) K' := by
   classical
-  rw [covectorDifferentialOnGenerator_mk, Finsupp.finsetSum_apply,
+  rw [covectorDifferentialOnGenerator_mk, sum_apply,
     Finset.sum_eq_single_of_mem ⟨v, hv⟩ (Finset.mem_attach _ _)]
   · simp [Finsupp.single_apply, CovectorCube.mk.injEq]
   · -- The faces in another direction `w` have the directions `E ∖ w ≠ E ∖ v`.

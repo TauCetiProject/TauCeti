@@ -187,10 +187,10 @@ private theorem norm_enlargedWeightedBlocks_le [Fact (1 ≤ q)] (w : BesovSpace 
       (φ.littlewoodPaleyOverlap φ)
   calc ‖enlargedWeightedBlocks w‖ ≤ ‖(2 ^ (|s| * φ.littlewoodPaleyOverlap φ) : ℝ) • b‖ :=
         lp.norm_mono hq fun k ↦ by
-          rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, enlargedWeightedBlocks_apply, hb,
+          rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, enlargedWeightedBlocks_apply, hb,
             Real.norm_of_nonneg (mul_nonneg (by positivity) (Finset.sum_nonneg fun j _ ↦ by
-              rw [lp.toNorm_coe]; positivity))]
-          simp only [lp.toNorm_coe, norm_weightedBlocks_apply]
+              rw [lp.coe_toNorm]; positivity))]
+          simp only [lp.coe_toNorm, norm_weightedBlocks_apply]
           exact norm_smul_enlargedBlockLp_le w k
     _ = 2 ^ (|s| * φ.littlewoodPaleyOverlap φ) * ‖b‖ := by
         rw [lp.norm_const_smul hq, Real.norm_of_nonneg (by positivity)]
@@ -207,10 +207,10 @@ private def enlargedWeightedBlocksL [Fact (1 ≤ q)] :
     { toFun := enlargedWeightedBlocks
       map_add' v w := lp.ext <| funext fun k ↦ by
         simp only [enlargedWeightedBlocks_apply, enlargedBlockLp, coeff_add, map_add,
-          Finset.sum_add_distrib, smul_add, lp.coeFn_add, Pi.add_apply]
+          Finset.sum_add_distrib, smul_add, FunLike.coe_add, Pi.add_apply]
       map_smul' c w := lp.ext <| funext fun k ↦ by
         simp only [enlargedWeightedBlocks_apply, enlargedBlockLp, coeff_smul, map_smul,
-          ← Finset.smul_sum, smul_comm _ c, lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply] }
+          ← Finset.smul_sum, smul_comm _ c, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply] }
     (2 * φ.littlewoodPaleyOverlap φ * 2 ^ (|s| * φ.littlewoodPaleyOverlap φ))
     norm_enlargedWeightedBlocks_le
 
@@ -496,8 +496,8 @@ private theorem exists_norm_sub_truncation_le :
     ∑ i ∈ Finset.range N, lp.single q i (lp.toNorm u.weightedBlocks i)
   have hb (i : ℕ) : b i =
       if N ≤ i then 2 ^ (s * i) * ‖littlewoodPaleyBlockLp φ p i u.coeff‖ else 0 := by
-    simp only [b, lp.coeFn_sub, lp.coeFn_sum, Pi.sub_apply, Finset.sum_apply, lp.single_apply,
-      Pi.single_apply, Finset.sum_ite_eq, Finset.mem_range, lp.toNorm_coe,
+    simp only [b, FunLike.coe_sub, FunLike.coe_sum, Pi.sub_apply, Finset.sum_apply, lp.single_apply,
+      Pi.single_apply, Finset.sum_ite_eq, Finset.mem_range, lp.coe_toNorm,
       norm_weightedBlocks_apply]
     split_ifs <;> first | omega | ring
   refine norm_le_of_forall_rpow_mul_norm_le_sum_Ico (by positivity) _ b fun k ↦ ?_
@@ -674,7 +674,7 @@ private theorem exists_memBesov_and_norm_le_of_forall {e : (d → ℤ) → ℂ} 
     (fun k ↦ (Real.norm_of_nonneg (by positivity)).trans_le (hz k)) hzc
   refine ⟨memBesov_def.2 hx, (le_of_eq ?_).trans hxn⟩
   rw [← norm_weightedBlocks, ← lp.norm_toNorm]
-  exact congrArg norm (lp.ext (funext fun k ↦ by rw [lp.toNorm_coe, norm_weightedBlocks_apply]))
+  exact congrArg norm (lp.ext (funext fun k ↦ by rw [lp.coe_toNorm, norm_weightedBlocks_apply]))
 
 /-- **Pairing the tested values with `ℓ^q`.** Under the bound of `exists_norm_sum_blockOf_le` with
 constant `K`, for functions `gₖ` with `‖gₖ‖_p ≤ 1` the values `zₖ = 2^{-ks} ∫ (Δₖ e) gₖ` satisfy
@@ -701,7 +701,7 @@ private theorem norm_sum_mul_toDual_apply_le {K : ℝ}
     _ ≤ ‖Λ‖ * (K * ‖lp.toNorm c‖) := by
         gcongr
         refine hKt t _ _ fun k _ ↦ ?_
-        rw [lp.toNorm_coe, norm_smul, norm_mul, Complex.norm_real,
+        rw [lp.coe_toNorm, norm_smul, norm_mul, Complex.norm_real,
           Real.norm_of_nonneg (by positivity), ← mul_assoc, mul_left_comm,
           Real.rpow_mul_mul_rpow_neg_mul two_pos, mul_one]
         exact mul_le_of_le_one_right (norm_nonneg _) (hg1 k)

@@ -86,7 +86,7 @@ theorem exists_forall_inv_sqrt_cylindricalWeight_mul_norm_fderiv_truncationCutof
   by_cases h : ∀ q, (positiveEndCoord q z).1 < T
   · -- Below the height `T` on every end the cutoff is `1` near `z`.
     rw [(truncationCutoff_eventuallyEq_one_of_forall_lt hz h).fderiv_eq]
-    simp only [fderiv_fun_const, Pi.zero_apply, norm_zero, mul_zero]
+    simp only [fderiv_fun_const, norm_zero, mul_zero]
     positivity
   simp only [not_forall, not_lt] at h
   obtain ⟨q, hq⟩ := h

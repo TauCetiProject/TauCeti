@@ -88,14 +88,16 @@ theorem subgroupCharSum_mul_subgroupCharSum_coeff (A B : Subgroup G) [Fintype A]
       ∑ p : A × B, MonoidAlgebra.single ((p.1 : G) * p.2) (χ ((p.1 : G) * p.2)) := by
     simp [subgroupCharSum_def, Finset.sum_mul_sum, Fintype.sum_prod_type,
       MonoidAlgebra.smul_single]
-  rw [hprod, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [hprod, MonoidAlgebra.coeff_sum, sum_apply]
   simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply]
   split_ifs with hg
   · -- The pairs `(a, b)` with `ab = g` are counted by `Subgroup.card_filter_mul_eq_natCard_inf`.
     obtain ⟨a₀, ha₀, b₀, hb₀, rfl⟩ := Set.mem_mul.1 hg
     rw [← Subgroup.card_filter_mul_eq_natCard_inf ⟨a₀, ha₀⟩ ⟨b₀, hb₀⟩, ← Finset.sum_const,
       Finset.sum_filter]
-    exact Finset.sum_congr rfl fun p _ ↦ by split_ifs with hp <;> simp [hp]
+    exact Finset.sum_congr rfl fun p _ ↦ by
+      rw [@eq_comm _ (a₀ * b₀)]
+      split_ifs with hp <;> simp [hp]
   · exact Finset.sum_eq_zero fun p _ ↦ ite_eq_right_iff.2 fun hp ↦
       absurd (hp ▸ Set.mul_mem_mul p.1.property p.2.property) hg
 
@@ -108,7 +110,7 @@ theorem subgroupCharSum_mul_subgroupCharSum {A B W : Subgroup G} [Fintype A] [Fi
   classical
   ext g
   simp only [subgroupCharSum_mul_subgroupCharSum_coeff, h, SetLike.mem_coe,
-    MonoidAlgebra.coeff_smul, Finsupp.smul_apply, subgroupCharSum_coeff, smul_ite, smul_zero]
+    MonoidAlgebra.coeff_smul, smul_apply, subgroupCharSum_coeff, smul_ite, smul_zero]
 
 end Semiring
 

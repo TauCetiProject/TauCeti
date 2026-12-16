@@ -107,7 +107,7 @@ private theorem exists_index_of_dualFacet_eq (h : b.dualFacet i = c.dualFacet j)
     rw [← b.repr_self]
     conv_rhs => rw [← c.linearCombination_repr (b k), Finsupp.linearCombination_apply,
       Finsupp.sum]
-    simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+    simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply, smul_eq_mul]
   -- A nonzero summand on the diagonal singles out a match.
   obtain ⟨l, hl, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero
     (ne_of_eq_of_ne ((hsum k).trans Finsupp.single_eq_same) one_ne_zero)
