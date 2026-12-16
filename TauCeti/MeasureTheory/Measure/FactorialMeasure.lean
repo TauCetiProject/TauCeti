@@ -15,12 +15,12 @@ import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 /-!
 # Factorial powers of a measure
 
-The `n`th factorial power `μ⁽ⁿ⁾` of a counting measure `μ = ∑ᵢ δ_{xᵢ}` is the measure on
-`Fin n → X` that counts the ordered `n`-tuples of distinct points of `μ`, a point of mass `m`
-counting as `m` separate points: it is the sum of `δ_{(x_{σ 0}, …, x_{σ (n - 1)})}` over the
-injective maps `σ : Fin n ↪ ι`. Its values on products of disjoint windows are the factorial
-moments `∏ⱼ μ(Bⱼ)^{(nⱼ)}` of the counts, and its expectations along a point process are the
-factorial moment measures.
+The `n`th factorial power `μ⁽ⁿ⁾` of a finite counting measure `μ = ∑ᵢ δ_{xᵢ}`, a sum over a
+finite index type `ι`, is the measure on `Fin n → X` that counts the ordered `n`-tuples of
+distinct points of `μ`, a point of mass `m` counting as `m` separate points: it is the sum of
+`δ_{(x_{σ 0}, …, x_{σ (n - 1)})}` over the injective maps `σ : Fin n ↪ ι`. Its values on
+products of disjoint windows are the factorial moments `∏ⱼ μ(Bⱼ)^{(nⱼ)}` of the counts, and its
+expectations along a point process are the factorial moment measures.
 
 Following Last and Penrose, `MeasureTheory.Measure.factorialMeasure μ n` is defined by the
 recursion of their Lemma 4.2, which makes sense for every measure:
@@ -28,10 +28,11 @@ recursion of their Lemma 4.2, which makes sense for every measure:
 `μ⁽ⁿ⁺¹⁾ = (μ⁽ⁿ⁾ ⊗ μ) ∘ snoc⁻¹ - ∑_{j < n} μ⁽ⁿ⁾ ∘ (x ↦ snoc x x_j)⁻¹`,
 where `Fin.snoc` appends an entry and the subtraction is `Measure.sub`. The first term appends
 every point of `μ` to every tuple of `μ⁽ⁿ⁾`, and the subtracted terms are the appended points that
-repeat an entry of the tuple. For a counting measure the subtracted measure lies below the first
-term, and `MeasureTheory.Measure.factorialMeasure_sum_dirac` identifies the recursion with the sum
-over injective tuples. For a measure that is not a sum of point masses the recursion still defines
-a measure, but it carries no combinatorial meaning.
+repeat an entry of the tuple. For a finite counting measure the subtracted measure lies below the
+first term, and `MeasureTheory.Measure.factorialMeasure_sum_dirac` identifies the recursion with
+the sum over injective tuples. For other measures the recursion still defines a measure, but it
+need not carry this combinatorial meaning: for an infinite point measure such as
+`∑_{i : ℕ} δ_a = ∞ • δ_a` both terms are `∞ • δ_{(a, a)}`, so the subtraction gives `μ⁽²⁾ = 0`.
 
 ## Main definitions
 
@@ -69,9 +70,9 @@ variable {X : Type*} [MeasurableSpace X]
 /-- The `n`th **factorial power** `μ⁽ⁿ⁾` of a measure `μ`, a measure on `Fin n → X`, by the
 recursion `μ⁽⁰⁾ = δ_∅` and
 `μ⁽ⁿ⁺¹⁾ = (μ⁽ⁿ⁾ ⊗ μ) ∘ snoc⁻¹ - ∑_{j < n} μ⁽ⁿ⁾ ∘ (x ↦ snoc x x_j)⁻¹` of Last and Penrose. For a
-counting measure `∑ᵢ δ_{xᵢ}` it counts the ordered tuples of distinct indices, that is, of
-distinct points with multiplicity, a point of mass `m` counting as `m` separate points
-(`MeasureTheory.Measure.factorialMeasure_sum_dirac`). -/
+finite sum `∑ᵢ δ_{xᵢ}` over a finite index type it counts the ordered tuples of distinct
+indices, that is, of distinct points with multiplicity, a point of mass `m` counting as `m`
+separate points (`MeasureTheory.Measure.factorialMeasure_sum_dirac`). -/
 def factorialMeasure (μ : Measure X) : (n : ℕ) → Measure (Fin n → X)
   | 0 => dirac finZeroElim
   | n + 1 =>
