@@ -113,12 +113,14 @@ theorem stirlingSecond_add_eq_aeval_hsymm {R : Type*} [CommSemiring R] (n k : �
         (MvPolynomial.hsymm (Fin k) ℕ n) : ℕ) : ℤ) =
         MvPolynomial.aeval (fun i : Fin k => ((i : ℕ) : ℤ) + 1)
           (MvPolynomial.hsymm (Fin k) ℤ n) := by
-      simpa [Function.comp_def] using
-        map_aeval_hsymm (Nat.castRingHom ℤ) (fun i : Fin k => (i : ℕ) + 1) n
+      simpa [MvPolynomial.map_hsymm] using
+        MvPolynomial.map_aeval_eq_aeval_map (Nat.castRingHom ℤ) (Nat.castRingHom ℤ)
+          (RingHom.ext_nat _ _) (MvPolynomial.hsymm (Fin k) ℕ n) (fun i : Fin k => (i : ℕ) + 1)
     rw [← hc] at hZ
     exact_mod_cast hZ
   rw [hN]
-  simpa [Function.comp_def] using
-    map_aeval_hsymm (Nat.castRingHom R) (fun i : Fin k => (i : ℕ) + 1) n
+  simpa [MvPolynomial.map_hsymm] using
+    MvPolynomial.map_aeval_eq_aeval_map (Nat.castRingHom R) (Nat.castRingHom R)
+      (RingHom.ext_nat _ _) (MvPolynomial.hsymm (Fin k) ℕ n) (fun i : Fin k => (i : ℕ) + 1)
 
 end TauCeti

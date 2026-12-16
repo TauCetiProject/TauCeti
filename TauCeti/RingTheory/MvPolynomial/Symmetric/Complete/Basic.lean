@@ -29,8 +29,7 @@ Reading the unordered tuples as their multiplicity functions instead writes `h_d
 monomials of degree `d`, indexed by `Finset.piAntidiag`: `TauCeti.hsymm_eq_sum_piAntidiag`.  Summed
 over all degrees, this is the generating function `∑ₙ hₙ tⁿ = ∏ᵢ ∑ₙ xᵢⁿ tⁿ`, the product over the
 variables of the geometric series `(1 - xᵢ t)⁻¹`: `TauCeti.mk_hsymm_eq_prod_mk_pow`, and
-`TauCeti.mk_aeval_hsymm_eq_prod_mk_pow` at an arbitrary family of values.  Ring homomorphisms
-commute with evaluating `hₙ`: `TauCeti.map_aeval_hsymm`.  On the alphabet
+`TauCeti.mk_aeval_hsymm_eq_prod_mk_pow` at an arbitrary family of values.  On the alphabet
 `σ × τ`, evaluated at products `fᵢ gⱼ`, the factors with a fixed first index multiply to
 `∑ₘ fᵢᵐ hₘ(g) tᵐ`, so `hₙ(fᵢ gⱼ)` is the sum of `∏ᵢ fᵢ^{lᵢ} h_{lᵢ}(g)` over the exponent vectors
 `l` on `σ` of total degree `n`: `TauCeti.aeval_hsymm_prod_eq_sum_finsuppAntidiag`.  This is the
@@ -136,15 +135,6 @@ theorem mk_aeval_hsymm_eq_prod_mk_pow {σ R S : Type*} [Fintype σ] [DecidableEq
     (mk_hsymm_eq_prod_mk_pow (σ := σ) R)
   simpa only [PowerSeries.coeff_mk, PowerSeries.coeff_prod, map_sum, map_prod, map_pow,
     MvPolynomial.aeval_X] using h
-
-/-- A ring homomorphism commutes with evaluating `hₙ`: `f (hₙ(g)) = hₙ(f ∘ g)`. -/
-theorem map_aeval_hsymm {σ R S : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R]
-    [CommSemiring S] (f : R →+* S) (g : σ → R) (n : ℕ) :
-    f (MvPolynomial.aeval g (MvPolynomial.hsymm σ R n)) =
-      MvPolynomial.aeval (f ∘ g) (MvPolynomial.hsymm σ S n) := by
-  rw [← MvPolynomial.map_hsymm σ R n f, MvPolynomial.aeval_eq_eval, MvPolynomial.aeval_eq_eval,
-    MvPolynomial.eval_map]
-  exact MvPolynomial.eval₂_comp_left f (RingHom.id R) g _
 
 /-- **`hₙ` of the products `fᵢ gⱼ`, grouped by the first index**: substituting `fᵢ gⱼ` for the
 variable indexed by `(i, j)` in `hₙ` on the alphabet `σ × τ` gives `∑_l ∏ᵢ fᵢ^{lᵢ} h_{lᵢ}(g)`,
