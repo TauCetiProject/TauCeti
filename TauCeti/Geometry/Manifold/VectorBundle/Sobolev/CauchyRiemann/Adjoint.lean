@@ -21,8 +21,10 @@ On a compact complex curve with a conformal metric, fix a finite atlas of a comp
 bundle with a smooth real metric. Let `D` be a smooth real Cauchy–Riemann operator and `cov`
 an auxiliary smooth connection on the bundle. The operator `hD.formalAdjoint cov` extends to a
 bounded real-linear map from `W^{1,q}` forms of type `(0,1)` to `L^q` sections for `1 ≤ q < ∞`.
-When the fibre metric is Hermitian and `cov` preserves it, `hD.formalAdjoint cov` is the formal
-adjoint of `D` on smooth forms
+The type of the forms uses the complex structure of the atlas. The operator `D` can use any
+smooth almost complex structure on the base. When this is the structure of the atlas, the fibre
+metric is Hermitian and `cov` preserves it, `hD.formalAdjoint cov` is the formal adjoint of `D`
+on smooth forms
 (`TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`) and does not depend on `cov`
 (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_eq_of_isMetricCompatible`).
 In each chart of a finite bundle atlas the operator is given by the classical chart formula,
@@ -75,7 +77,7 @@ variable [RiemannianBundle V] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V]
   [∀ x, ContinuousSMul ℂ (V x)] (A : FiniteBundleAtlas ℂ M F V)
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-  (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+  {J : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) M} (hD : IsRealCauchyRiemannOperator F J D)
   (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) F V)
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
@@ -331,7 +333,8 @@ private theorem chartValueL_adjointDataL_ofContMDiffSection_ae
 
 /-- The bounded Sobolev realization of `hD.formalAdjoint cov` for an auxiliary smooth connection
 `cov`, from order-one `(0,1)`-forms to order-zero sections, for every finite exponent `q ≥ 1`.
-For a Hermitian fibre metric and a metric connection this realizes the formal adjoint of `D`. -/
+This realizes the formal adjoint of `D` when `D` uses the complex structure of the atlas,
+the fibre metric is Hermitian and the connection preserves it. -/
 def formalAdjointSobolevL (hq : q ≠ ⊤) :
     zeroOneSobolevSections A μ q 1 →L[ℝ] SobolevSection A μ q 0 :=
   (adjointDataL A hD cov hDs μ q).codRestrict

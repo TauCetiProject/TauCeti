@@ -21,8 +21,11 @@ Let `M` be a complex curve without boundary, `V → M` a complex vector bundle w
 finite-dimensional model fibre `F`, smooth as a real vector bundle, with a finite bundle atlas `A`
 (so `M` is compact and Hausdorff), a conformal metric on `TM` and a continuous real metric on `V`.
 For a `C^n` real Cauchy–Riemann operator `D` on `V`, let `D*` be the operator built from `D`
-and a smooth connection (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint`). For smooth `D`,
-a smooth Hermitian metric and a metric connection, the smooth `(0,1)`-forms `η` with `D* η = 0`
+and a smooth connection (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint`). The type of `η`
+uses the complex structure of the atlas. The operator `D` may use any smooth almost complex
+structure on the base, since this choice affects only the zeroth-order term of `D*`.
+When `D` uses the structure of the atlas and is smooth, the smooth `(0,1)`-forms `η` with `D* η = 0`
+for a smooth Hermitian metric and a metric connection
 (`TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjoint`) represent the cokernel of `D`.
 The following unique continuation results hold for all `C¹` solutions with any smooth connection
 and a continuous fibre metric, even when `n = 0`.
@@ -117,7 +120,7 @@ variable [RiemannianBundle V] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘
   [∀ x, ContinuousSMul ℂ (V x)]
   (A : FiniteBundleAtlas ℂ M F V)
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-  (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+  {j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) M} (hD : IsRealCauchyRiemannOperator F j D)
   (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) F V)
   (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
     ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)

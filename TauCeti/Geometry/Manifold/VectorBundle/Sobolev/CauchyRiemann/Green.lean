@@ -42,8 +42,6 @@ measure on `M`.
 
 * `TauCeti.IsRealCauchyRiemannOperator.integralL_sobolevL`: Green's formula for Sobolev sections,
   for any continuous covector fields satisfying it on smooth sections.
-* `TauCeti.IsRealCauchyRiemannOperator.continuousOn_innerSL_formalAdjoint_comp_symmL`: the
-  covector field `⟪D* η, ·⟫` of a `C¹` one-form `η` is continuous in local trivializations.
 * `TauCeti.IsRealCauchyRiemannOperator.zeroOneHilbertSchmidtL_sobolevL`: Green's formula
   `∫ ⟪η, D w⟫ dV = ∫ ⟪D* η, w⟫ dV` for `w ∈ W^{1,p}`.
 * `TauCeti.IsRealCauchyRiemannOperator.range_sobolevL_le_ker_zeroOneHilbertSchmidtL`: the range of
@@ -143,10 +141,7 @@ local instance instVectorBundleRealCauchyRiemannPairing : VectorBundle ℝ F V :
   VectorBundle.restrictScalars ℝ ℂ F V
 
 variable [RiemannianBundle V] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-
-section Green
-
-variable [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
+  [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   {A : FiniteBundleAtlas ℂ M F V} {μ : Measure ℂ} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
@@ -155,26 +150,7 @@ variable [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
   (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) F V)
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
   [∀ x, ContinuousSMul ℂ (V x)]
-
-/-- On an open set where `D` is `C^m` and `η` is `C¹`, the covector field `⟪D* η, ·⟫` is
-continuous in any real-linear trivialization of `V` for a continuous fibre metric. -/
-theorem IsRealCauchyRiemannOperator.continuousOn_innerSL_formalAdjoint_comp_symmL
-    {m : ℕ∞ω} [ENat.LEInfty m] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) 0 F V]
-    {u : Set M} (hu : IsOpen u) (hDu : ContMDiffCovariantDerivativeOn F m D u)
-    {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-    (hη : ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) 1
-      (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x
-        (η x)) u)
-    (e : Trivialization F (π F V)) [e.IsLinear ℝ] :
-    ContinuousOn (fun x ↦ innerSL ℝ (hD.formalAdjoint cov η x) ∘L e.symmL ℝ x)
-      (u ∩ e.baseSet) := by
-  have : IsContinuousRiemannianBundle F V :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := 0)
-  have ha := hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle (n := 0) cov hu hDu bot_le hη
-  exact e.continuousOn_innerSL_comp_symmL inter_subset_right
-    (ha.continuousOn.mono inter_subset_left)
-
-variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V]
 
 local instance instIsContinuousRiemannianBundleCauchyRiemannPairing :
@@ -240,8 +216,6 @@ theorem range_sobolevL_le_ker_zeroOneHilbertSchmidtL (hp_top : p ≠ ⊤)
   simp [hDη]
 
 end IsRealCauchyRiemannOperator
-
-end Green
 
 end Pairing
 

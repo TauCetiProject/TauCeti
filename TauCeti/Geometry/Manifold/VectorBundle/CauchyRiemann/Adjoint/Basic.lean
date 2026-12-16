@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # The formal adjoint of a real Cauchy–Riemann operator
@@ -78,6 +79,9 @@ is of `∂`-type.
 * `TauCeti.IsRealCauchyRiemannOperator.contMDiffOn_formalAdjoint_of_complex_vectorBundle`: on a
   complex vector bundle, the formula sends `C^(n+1)` one-forms to `C^n` sections on any open
   set where `D` is `C^m` with `n ≤ m`, without compatibility assumptions on the metrics.
+* `TauCeti.IsRealCauchyRiemannOperator.continuousOn_innerSL_formalAdjoint_comp_symmL`: the
+  covector field `⟪D* η, ·⟫` of a `C¹` one-form `η` is continuous in local trivializations,
+  including on manifolds with corners.
 * `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`: Green's formula
   `∫ ⟪D* η, ξ⟫ dV = ∫ ⟪η, D ξ⟫_HS dV` for compactly supported `ξ`, and
   `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint_of_compactSpace` on a closed
@@ -433,6 +437,23 @@ theorem contMDiffOn_formalAdjoint_of_complex_vectorBundle
     (E₂ := fun x ↦ TangentSpace I x →L[ℝ] V x) ha (hs.of_le ENat.LEInfty.out).contMDiffOn
   exact ((hη.of_le le_self_add).contMDiffAt (hu.mem_nhds hx)).hilbertSchmidtInner_bundle
     ((has.of_le hn).contMDiffAt (hu.mem_nhds hx))
+
+/-- On an open set where `D` is `C^m` and `η` is `C¹`, the covector field `⟪D* η, ·⟫` is
+continuous in any real-linear trivialization of `V` for a continuous fibre metric. -/
+theorem continuousOn_innerSL_formalAdjoint_comp_symmL
+    [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
+    [IsContMDiffRiemannianBundle I 0 F V]
+    (hu : IsOpen u) (hDu : ContMDiffCovariantDerivativeOn F m D u)
+    (hη : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) 1
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)) u)
+    (e : Trivialization F (π F V)) [e.IsLinear ℝ] :
+    ContinuousOn (fun x ↦ innerSL ℝ (hD.formalAdjoint cov η x) ∘L e.symmL ℝ x)
+      (u ∩ e.baseSet) := by
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
+  have ha := hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle (n := 0) cov hu hDu bot_le hη
+  exact e.continuousOn_innerSL_comp_symmL inter_subset_right
+    (ha.continuousOn.mono inter_subset_left)
 
 end Regularity
 

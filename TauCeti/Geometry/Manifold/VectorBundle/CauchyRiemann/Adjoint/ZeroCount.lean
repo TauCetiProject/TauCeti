@@ -24,8 +24,10 @@ proves that a `C¹` `(0,1)`-form `η` with `D* η = 0` and finitely many zeros h
 On a connected `M` with `c₁(L)[M] + χ(M) > 0` all such `C¹` solutions vanish
 (`TauCeti.IsRealCauchyRiemannOperator.`
 `eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_formalAdjoint_eq_zero`).
-For smooth `D`, a smooth Hermitian metric and a metric connection, the smooth kernel of `D*`
-represents the cokernel of `D`. This gives the surjectivity half of the vanishing theorem
+The type of `η` uses the complex structure of the atlas, while `D` can use any smooth almost
+complex structure on the base. When `D` uses the structure of the atlas and is smooth, the smooth
+kernel of `D*` for a smooth Hermitian metric and a metric connection represents the cokernel of
+`D`. This gives the surjectivity half of the vanishing theorem
 for line bundles (McDuff–Salamon, Theorem C.1.10 (iii)). The injectivity half is
 `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_neg`.
 
@@ -234,7 +236,7 @@ open scoped RealInnerProductSpace
 variable [RiemannianBundle L] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   {D : (Π x : M, L x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
-  (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
+  {j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) M} (hD : IsRealCauchyRiemannOperator ℂ j D)
   (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) ℂ L)
   (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
     ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
