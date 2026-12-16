@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.Coding.CharacterSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Residue
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar.Residue
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The datum named by a point mass modulo an ideal
@@ -186,10 +187,12 @@ theorem schrodingerOp_integralBoxResidueLift
     star (projectPlaces S fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (u b i : 𝔸ᶠ[E]))
   have hsemi (b : n → O ⧸ completedIdeal E N) : W.semichar (y b) = 1 := by
     rw [W.semichar_apply]
-    have hsum : ∑ i, star (y b i) * y b i = 0 := Finset.sum_eq_zero fun i _ ↦ by
-      simp only [y, Pi.star_apply, star_star, projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul,
-        star_mul]
-      rw [mul_comm (_ * _) (star (indicatorOne S)), mul_mul_mul_comm, hc, zero_mul]
+    have hsum : ∑ i, star (y b i) * y b i = 0 := by
+      simp_rw [← Pi.star_apply (y b)]
+      rw [← dotProduct]
+      dsimp only [y]
+      rw [star_star, dotProduct_comm, projectPlaces_eq_smul, Matrix.star_smul_dotProduct_smul,
+        hc, zero_mul]
     rw [hsum, mul_zero, AddChar.map_zero_eq_one]
   have hsingle (a : n → O ⧸ completedIdeal E N) :
       W.schrodingerOp s hc (W.integralBoxResidueLiftRange hc hN (Pi.single a 1)) f =
