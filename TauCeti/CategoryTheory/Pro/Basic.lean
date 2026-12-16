@@ -59,6 +59,11 @@ instance : const (C := C) |>.Faithful := inferInstanceAs Ind.yoneda.rightOp.Fait
 protected def const.fullyFaithful : (const (C := C)).FullyFaithful :=
   Ind.yoneda.fullyFaithful.rightOp
 
+/-- The constant pro-object on an initial object is initial. -/
+def isInitialConst {A : C} (hA : IsInitial A) : IsInitial (const.obj A) :=
+  -- `Ind.yoneda` preserves limits, so it sends the terminal object `op A` to a terminal object.
+  (hA.op.isTerminalObj Ind.yoneda).op
+
 /-- A constant pro-object is the opposite of the corresponding ind-representable. -/
 theorem const_obj (X : C) : const.obj X = op (Ind.yoneda.obj (op X)) := (rfl)
 
