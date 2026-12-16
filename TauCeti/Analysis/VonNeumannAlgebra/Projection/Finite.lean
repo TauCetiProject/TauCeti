@@ -90,11 +90,17 @@ theorem isStarProjection (hp : M.IsFiniteProjection p) : IsStarProjection p :=
 theorem mem (hp : M.IsFiniteProjection p) : p ∈ M :=
   hp.2.1
 
+/-- If `p` is a finite projection and `v ∈ M` satisfies `star v * v = p` and `v * star v ≤ p`,
+then `v * star v = p`. -/
+theorem mul_star_self (hp : M.IsFiniteProjection p) {v : H →L[ℂ] H} (hvM : v ∈ M)
+    (hvp : star v * v = p) (hle : v * star v ≤ p) : v * star v = p :=
+  hp.2.2 v hvM hvp hle
+
 /-- A finite projection `p` is equal to every projection `q ≤ p` equivalent to it. -/
 theorem eq_of_projectionEquivalent (hp : M.IsFiniteProjection p) (h : ProjectionEquivalent M p q)
     (hqp : q ≤ p) : q = p := by
   obtain ⟨v, hvM, -, hvp, rfl⟩ := projectionEquivalent_iff.1 h
-  exact hp.2.2 v hvM hvp hqp
+  exact hp.mul_star_self hvM hvp hqp
 
 end IsFiniteProjection
 
@@ -115,8 +121,8 @@ theorem isFiniteProjection_coe_iff (p : M.toStarSubalgebra) :
       IsStarProjection (p : H →L[ℂ] H) ∧ ¬ TauCeti.IsInfiniteProjection p := by
   refine ⟨fun h ↦ ⟨h.1, fun hinf ↦ ?_⟩, fun ⟨hp, hinf⟩ ↦ ⟨hp, p.property, fun v hvM hv hle ↦ ?_⟩⟩
   · obtain ⟨_, v, hv, hle, hne⟩ := TauCeti.isInfiniteProjection_iff.1 hinf
-    exact
-      hne (Subtype.ext (h.2.2 v v.property (congrArg Subtype.val hv) (Subtype.coe_le_coe.2 hle)))
+    exact hne (Subtype.ext (h.mul_star_self v.property (congrArg Subtype.val hv)
+      (Subtype.coe_le_coe.2 hle)))
   · by_contra hne
     exact hinf <| TauCeti.isInfiniteProjection_iff.2
       ⟨⟨Subtype.ext hp.isIdempotentElem.eq, Subtype.ext hp.isSelfAdjoint.star_eq⟩,
@@ -132,7 +138,7 @@ theorem isFiniteProjection_zero (M : VonNeumannAlgebra H) : M.IsFiniteProjection
 /-- A von Neumann algebra is finite exactly when its identity is a finite projection. -/
 theorem isFinite_iff_isFiniteProjection_one : M.IsFinite ↔ M.IsFiniteProjection 1 :=
   ⟨fun hM ↦ ⟨.one _, one_mem M, fun _ hvM hv _ ↦ hM.mul_star_self hvM hv⟩,
-    fun h ↦ (isFinite_def M).2 fun v hvM hv ↦ h.2.2 v hvM hv
+    fun h ↦ (isFinite_def M).2 fun _ hvM hv ↦ h.mul_star_self hvM hv
       (TauCeti.IsPartialIsometry.of_star_mul_self_eq_one hv).isStarProjection_mul_star_self.le_one⟩
 
 namespace IsFiniteProjection
