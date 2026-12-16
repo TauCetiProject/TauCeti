@@ -158,6 +158,21 @@ theorem integral_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X :
       _ = 2 := by rw [neg_sq, ht2, ← two_mul, mul_assoc, ← exp_add]; norm_num
   exact (mul_le_mul_iff_right₀ ht).1 (hbound.trans_eq hts.symm)
 
+/-- The one-sided tail bound with a real variance proxy `v`: if `X` is sub-Gaussian with proxy
+`max v 0`, then `X > u` has measure at most `exp (-u² / (2v))` for `u ≥ 0`. For `v ≤ 0` the right
+side is at least `1`. -/
+theorem measure_lt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {v : ℝ}
+    (h : HasSubgaussianMGF X v.toNNReal μ) {u : ℝ} (hu : 0 ≤ u) :
+    μ {ω | u < X ω} ≤ ENNReal.ofReal (exp (-u ^ 2 / (2 * v))) := by
+  have := h.isFiniteMeasure
+  refine (measure_mono (Set.ofPred_subset_ofPred_of_imp fun ω ↦ le_of_lt)).trans ?_
+  rw [← ofReal_measureReal (s := {ω | u ≤ X ω})]
+  refine ENNReal.ofReal_le_ofReal ((h.measure_ge_le hu).trans (exp_le_exp.2 ?_))
+  rcases le_total 0 v with hv | hv
+  · rw [coe_toNNReal v hv]
+  · rw [toNNReal_of_nonpos hv, NNReal.coe_zero, mul_zero, div_zero]
+    exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg u)) (by linarith)
+
 /-- An almost everywhere limit, along a countably generated filter, of random variables that are
 frequently sub-Gaussian with variance proxy `c` is sub-Gaussian with variance proxy `c`. -/
 theorem of_tendsto {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {l : Filter ι}
