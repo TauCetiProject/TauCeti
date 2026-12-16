@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.SheafEquiv
-public import Mathlib.CategoryTheory.Sites.Equivalence
+public import TauCeti.CategoryTheory.Sites.Equivalence
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 
 /-!
@@ -164,44 +164,14 @@ variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
   {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D}
   (e : C ≌ D) (H : Sheaf K GrpCat.{w})
 
-section Continuous
-
-variable [e.functor.IsContinuous J K] [e.inverse.IsContinuous K J]
-
-/-- The isomorphism of sheaves of groups on `D` between the restriction of `H` along `e.functor`
-and then `e.inverse`, and `H`. It is induced by the counit of `e`. -/
-def restrictRestrictIso :
-    (e.inverse.sheafPushforwardContinuous GrpCat.{w} K J).obj
-      ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H) ≅ H :=
-  ObjectProperty.isoMk _ (Functor.isoWhiskerRight e.op.counitIso H.obj ≪≫ H.obj.leftUnitor)
-
-@[simp]
-lemma restrictRestrictIso_hom_hom_app (Y : Dᵒᵖ) :
-    (restrictRestrictIso J e H).hom.hom.app Y = H.obj.map (e.counitInv.app Y.unop).op :=
-  (rfl)
-
-@[simp]
-lemma restrictRestrictIso_inv_hom_app (Y : Dᵒᵖ) :
-    (restrictRestrictIso J e H).inv.hom.app Y = H.obj.map (e.counit.app Y.unop).op :=
-  (rfl)
-
-end Continuous
-
 section Functor
 
 variable [e.functor.IsContinuous J K] [e.functor.IsCocontinuous J K] {J e H}
 
-/-- The functor of an equivalence of sites that is continuous and cocontinuous gives a dense
-subsite: its inverse is cocontinuous, being left adjoint to a continuous functor. -/
-private lemma isDenseSubsite_functor : e.functor.IsDenseSubsite J K :=
-  have : e.inverse.IsCocontinuous K J :=
-    (e.symm.toAdjunction.isCocontinuous_iff_coverPreserving K J).2 (.of_isContinuous e.functor J K)
-  e.isDenseSubsite_functor_of_isCocontinuous J K
-
 /-- Restriction of torsors along the functor of an equivalence of sites is faithful. -/
 instance faithful_restrictFunctor : (restrictFunctor J e.functor H).Faithful where
   map_injective {P Q} f g h := by
-    have := isDenseSubsite_functor (J := J) (K := K) (e := e)
+    have := e.isDenseSubsite_functor_of_isContinuous_of_isCocontinuous J K
     have h' := congrArg Hom.hom h
     simp only [restrictFunctor_map, restrictMap_hom] at h'
     exact hom_ext ((e.functor.sheafPushforwardContinuous (Type w) J K).map_injective h')
@@ -223,7 +193,7 @@ private lemma map_smul_of_restrict {P Q : Torsor H} (f : P.sheaf ⟶ Q.sheaf)
 /-- Restriction of torsors along the functor of an equivalence of sites is full. -/
 instance full_restrictFunctor : (restrictFunctor J e.functor H).Full where
   map_surjective {P Q} ψ := by
-    have := isDenseSubsite_functor (J := J) (K := K) (e := e)
+    have := e.isDenseSubsite_functor_of_isContinuous_of_isCocontinuous J K
     obtain ⟨f, hf⟩ := (e.functor.sheafPushforwardContinuous (Type w) J K).map_surjective ψ.hom
     refine ⟨⟨f, map_smul_of_restrict (e := e) f fun X g p ↦ ?_⟩,
       hom_ext ((restrictMap_hom J e.functor _).trans hf)⟩
@@ -244,7 +214,7 @@ of `restrictRestrictInverseIso` rely on it. -/
 @[expose]
 def restrictInverse (P' : Torsor ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)) :
     Torsor H :=
-  ofIso (restrictRestrictIso J e H) (P'.restrict K e.inverse)
+  ofIso ((e.sheafCongr J K GrpCat.{w}).counitIso.app H) (P'.restrict K e.inverse)
 
 @[simp]
 lemma restrictInverse_sheaf
@@ -257,7 +227,9 @@ on the restriction of `P'` along `e.inverse`. -/
 lemma restrictInverse_smul
     (P' : Torsor ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)) {Y : Dᵒᵖ}
     (g : H.obj.obj Y) (p : (restrictInverse P').sheaf.obj.obj Y) :
-    g • p = (restrictRestrictIso J e H).inv.hom.app Y g •
+    g • p = (show ((e.inverse.sheafPushforwardContinuous GrpCat.{w} K J).obj
+        ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)).obj.obj Y from
+          H.obj.map (e.counit.app Y.unop).op g) •
       (show (P'.restrict K e.inverse).sheaf.obj.obj Y from p) :=
   (rfl)
 
@@ -266,23 +238,13 @@ isomorphism is induced by the unit of `e`. -/
 def restrictRestrictInverseIso
     (P' : Torsor ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)) :
     P' ≅ (restrictInverse P').restrict J e.functor :=
-  isoMk (ObjectProperty.isoMk _ (NatIso.ofComponents
-    (fun U ↦ P'.sheaf.obj.mapIso (e.unitIso.app U.unop).op.symm)
-    fun f ↦ by
-      -- The restriction maps of the restricted sheaf are those of `P'` along the images of `f`
-      -- under `e.functor` and `e.inverse`; state this so that `Functor.map_comp` applies.
-      change P'.sheaf.obj.map f ≫ P'.sheaf.obj.map (e.unitInv.app _).op =
-        P'.sheaf.obj.map (e.unitInv.app _).op ≫
-          P'.sheaf.obj.map (e.inverse.map (e.functor.map f.unop)).op
-      rw [← Functor.map_comp, ← Functor.map_comp]
-      congr 1
-      exact Quiver.Hom.unop_inj (e.unitInv.naturality f.unop).symm)) fun U g p ↦ by
-      refine (P'.map_smul (e.unitInv.app U.unop).op g p).trans ?_
-      -- The action of `g` on the restriction of `restrictInverse P'` is that of its image under the
-      -- counit, which is the image of the inverse of the unit by `e.functor`.
-      exact congrArg (· • P'.sheaf.obj.map (e.unitInv.app U.unop).op p)
-        (congrArg (fun φ : e.functor.obj (e.inverse.obj (e.functor.obj U.unop)) ⟶
-          e.functor.obj U.unop ↦ H.obj.map φ.op g) (e.counit_app_functor U.unop).symm)
+  isoMk ((e.sheafCongr J K (Type w)).unitIso.app P'.sheaf) fun U g p ↦ by
+    refine (P'.map_smul (e.unitInv.app U.unop).op g p).trans ?_
+    -- The action of `g` on the restriction of `restrictInverse P'` is that of its image under the
+    -- counit, which is the image of the inverse of the unit by `e.functor`.
+    exact congrArg (· • P'.sheaf.obj.map (e.unitInv.app U.unop).op p)
+      (congrArg (fun φ : e.functor.obj (e.inverse.obj (e.functor.obj U.unop)) ⟶
+        e.functor.obj U.unop ↦ H.obj.map φ.op g) (e.counit_app_functor U.unop).symm)
 
 /-- Over `U`, the isomorphism `restrictRestrictInverseIso P'` restricts sections of `P'` along the
 inverse of the unit of `e`. -/
