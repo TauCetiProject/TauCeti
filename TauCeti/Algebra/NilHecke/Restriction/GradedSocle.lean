@@ -24,6 +24,9 @@ blocks. Only identifying the image with the simple socle requires a field.
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.2 and Proposition 3.11, for Kato's restriction theorem.
+* The dual construction for the head in `TauCeti.Algebra.NilHecke.Restriction.GradedHead`,
+  in particular `quotientJacobsonEquivTensorProduct_mem_normalized_piece_iff`, is the formal
+  model for the socle grading and its normalization.
 -/
 
 public section
@@ -92,6 +95,7 @@ theorem mem_parabolicSocleGrading_piece_iff {d : ℤ}
   (coinvariantGrading K (n + m)).mem_submodule_piece _ _
 
 /-- The socle identification preserves and reflects degree, with the polynomial shift `2nm`. -/
+@[simp]
 theorem socleEquivTensorProduct_mem_piece_iff (d : ℤ)
     (q : socle (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
       (PolynomialCoinvariant K (Fin (n + m)))) :

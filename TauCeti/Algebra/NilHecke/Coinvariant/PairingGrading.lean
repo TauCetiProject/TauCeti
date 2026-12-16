@@ -36,22 +36,12 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 theorem longestDemazure_eq_zero_of_mem_coinvariantGrading_piece {d : ℤ}
     {q : PolynomialCoinvariant R (Fin n)} (hq : q ∈ (coinvariantGrading R n).piece d)
     (hd : d ≠ 2 * (n.choose 2 : ℤ)) : PolynomialCoinvariant.longestDemazure R n q = 0 := by
-  classical
   obtain ⟨p, hp, rfl⟩ := mem_coinvariantGrading_piece_iff.mp hq
-  rw [PolynomialCoinvariant.longestDemazure_mk]
-  have hz : homogeneousComponent (n.choose 2) p = 0 := by
-    ext a
-    rw [coeff_homogeneousComponent]
-    split_ifs with ha
-    · apply hp.coeff_eq_zero
-      have hw : Finsupp.weight (fun _ : Fin n ↦ (2 : ℤ)) a = 2 * (a.degree : ℤ) := by
-        simp [Finsupp.weight_apply, Finsupp.degree_apply, Finsupp.sum, Finset.mul_sum, mul_comm]
-      rw [hw, ha]
-      exact hd.symm
-    · rfl
-  have h := congrArg constantCoeff (homogeneousComponent_demazurePerm
-    (R := R) (Fin.revPerm (n := n)) 0 p)
-  simpa [homogeneousComponent_zero, permCoxeterSystem_length_revPerm, hz, constantCoeff_eq] using h
+  have h := polynomialRepresentation_isWeightedHomogeneous
+    (dPerm_mem_gradedPiece (R := R) (Fin.revPerm (n := n))) hp
+  rw [polynomialRepresentation_dPerm, permCoxeterSystem_length_revPerm] at h
+  rw [PolynomialCoinvariant.longestDemazure_mk, constantCoeff_eq]
+  exact h.coeff_eq_zero 0 (by simp; omega)
 
 /-- The Poincaré pairing on coinvariants is supported in complementary degrees. -/
 theorem longestDemazure_mul_eq_zero_of_mem_coinvariantGrading_piece {d e : ℤ}
