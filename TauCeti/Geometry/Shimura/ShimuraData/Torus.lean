@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 public import TauCeti.Geometry.Shimura.ShimuraData.Pure
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 
 /-!
 # Pure Shimura data for tori
@@ -38,7 +39,7 @@ theorem DeligneTorus.isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp_o
       (CommHopfAlgCat.baseChangeMap T.obj.centerQuotientι ≫ h) := by
   apply DeligneTorus.IsCartanInvolutionAtI.of_augmentation_eq_bot
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_augmentation,
-    T.property.reductive.augmentation_centerQuotient_eq_bot_of_isCocomm,
+    T.obj.augmentation_centerQuotient_eq_bot_of_isCocomm,
     CommHopfAlgCat.baseChangeHopfIdeal_bot]
 
 namespace Shimura
@@ -47,7 +48,7 @@ namespace Shimura
 theorem IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp_of_torus :
     IsNontrivialOnRationalQuotients
       (CommHopfAlgCat.baseChangeMap T.obj.centerQuotientι ≫ h) :=
-  of_augmentation_eq_bot T.property.reductive.augmentation_centerQuotient_eq_bot_of_isCocomm
+  of_augmentation_eq_bot T.obj.augmentation_centerQuotient_eq_bot_of_isCocomm
 
 namespace PureDatum
 

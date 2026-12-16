@@ -61,6 +61,9 @@ the shape of the root groups of the unitary group `SU₃`.
   `TauCeti.HeisenbergGroup.scale_injective`.
 * `unitarySubgroupEquivFixedSubgroupInfSubsystemPoints`: under the same hypotheses, the resulting
   isomorphism from the unitary subgroup onto the twisted root group of the class.
+* `map_unitarySubgroupEquivFixedSubgroupInfSubsystemPoints_zAxis_subgroupOf`: this isomorphism
+  maps the central axis of the unitary subgroup, the elements `(0, 0, z)` with `z + φ(z) = 0`,
+  onto the elements of the twisted root group that lie in the root subgroup of `γ`.
 
 ## References
 
@@ -240,5 +243,28 @@ theorem coe_unitarySubgroupEquivFixedSubgroupInfSubsystemPoints (hεα : IsUnit 
         D.points A) =
       D.heisenbergHom hγ hα hβ A (HeisenbergGroup.scale 1 εα (a : HeisenbergGroup A)) :=
   (rfl)
+
+omit hN in
+/-- **The fixed points of the root subgroup of the sum of two exchanged roots.** Let
+`F (x_α(u)) = x_β(ε_α φ(u))` and `F (x_β(u)) = x_α(ε_β φ(u))`, where `γ = α + β` is a root while
+`2α + β` and `α + 2β` are not. If `ε_β φ(ε_α) = 1` and both `ε_α` and the structure constant
+`N = N_{α,β}` are invertible, the isomorphism from the unitary root group onto the twisted root
+group of the class `{α, β, γ}` maps the central axis of the unitary root group, the elements
+`(0, 0, z)` with `z + φ(z) = 0`, onto the elements of the twisted root group that lie in the root
+subgroup of `γ`: the `F`-fixed points of that root subgroup. -/
+theorem map_unitarySubgroupEquivFixedSubgroupInfSubsystemPoints_zAxis_subgroupOf
+    (hεα : IsUnit εα) (hN : IsUnit ((t.structureConstant ht α β : ℤ) : A)) :
+    (HeisenbergGroup.zAxis.subgroupOf (HeisenbergGroup.unitarySubgroup φ)).map
+        (D.unitarySubgroupEquivFixedSubgroupInfSubsystemPoints hFα hFβ hγ hα hβ hε hεα hN :
+          HeisenbergGroup.unitarySubgroup φ →*
+            ↥(fixedSubgroup F ⊓ D.subsystemPoints {α, β, γ} A)) =
+      (D.rootSubgroupPoints γ A).range.subgroupOf
+        (fixedSubgroup F ⊓ D.subsystemPoints {α, β, γ} A) := by
+  ext g
+  obtain ⟨a, rfl⟩ :=
+    (D.unitarySubgroupEquivFixedSubgroupInfSubsystemPoints hFα hFβ hγ hα hβ hε hεα hN).surjective g
+  have hinj := D.heisenbergHom_injective hγ hα hβ A hN.isRegular.left
+  simp [Subgroup.mem_subgroupOf, ← D.map_heisenbergHom_zAxis hγ hα hβ A hN,
+    Subgroup.mem_map_iff_mem hinj, HeisenbergGroup.mem_zAxis_iff, hεα.mul_right_eq_zero]
 
 end TauCeti.DynkinType.ChevalleyDatum

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
-import TauCeti.Geometry.Manifold.ContMDiff.Curve
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
 # The stabilizer of a connection embeds in the structure group
@@ -31,7 +29,8 @@ in particular along the horizontal lift of a `C²` path: `u` is invariant under 
 
 **Based gauge transformations.** Over a preconnected base, every point `y` of `P` is the right
 translate `y = z · g` of the parallel transport `z` of a fixed point `x₀` along a smooth path
-from the base point of `x₀` to that of `y` (`TauCeti.exists_contMDiff_curve`). If `u` fixes `A`
+from the base point of `x₀` to that of `y`
+(`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). If `u` fixes `A`
 then `u(z) = u(x₀)`, so `u(y) = g⁻¹ u(x₀) g`. Hence a gauge transformation fixing a connection
 and a point, `u(x₀) = 1`, is the identity
 (`TauCeti.PrincipalBundle.IsConnectionForm.eq_one_of_mem_gaugeStabilizer_of_apply_eq_one`), and
@@ -157,28 +156,16 @@ theorem mem_gaugeStabilizer_iff_forall_mfderiv_apply_eq_zero (hA : IsConnectionF
   have hus := contMDiff_of_mem_gaugeGroup u.property
   have hA' := hA.mpullback_gaugeMap u.property
   rw [mem_gaugeStabilizer_iff]
-  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
-  -- Split `v` into its horizontal part `w` and the fundamental vector field of `ξ = A(v)`.
-  set ξ : GroupLieAlgebra IG G := A.val x ![v]
-  set w := v - rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) ξ x
-  have hw : w ∈ horizontalDistribution A x :=
-    mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v)
-  have hv : v = w + rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) ξ x :=
-    (sub_add_cancel _ _).symm
-  -- On the horizontal part `Φ_u^* A` takes the value `θ(du w) = 0`.
-  have hhor : (SmoothForm.mpullback (gaugeMap (u : ManifoldTotalSpace G P → G))
-      (contMDiff_gaugeMap hus) A).val x ![w] = (0 : EG) := by
+  refine hA.smoothForm_ext (fun x w hw ↦ ?_) fun x ξ ↦ ?_
+  · -- On a horizontal vector both `Φ_u^* A`, of value `θ(du w) = 0`, and `A` vanish.
     have hgauge := hA.mpullback_gaugeMap_apply_sub_mpullback_apply hus x w
-    rwa [SmoothForm.mpullback_apply_one _ hus, leftMaurerCartanForm_apply_eq_zero_iff.2 (h x w hw),
+    rw [SmoothForm.mpullback_apply_one _ hus, leftMaurerCartanForm_apply_eq_zero_iff.2 (h x w hw),
       adjointContinuousLinearMap_apply_eq_zero_of_mem_horizontalDistribution _ hw,
       sub_zero] at hgauge
-  -- On the vertical part the two connection forms agree.
-  have hver := hA'.sub_apply_rightFundamentalVectorField_eq_zero hA x ξ
-  rw [Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply, sub_eq_zero] at hver
-  have hadd (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-      (a b : TangentSpace (IB.prod IG) x) : φ.val x ![a + b] = φ.val x ![a] + φ.val x ![b] :=
-    (φ.val x).toAlternatingMap.map_vecCons_add ![] a b
-  rw [hv, hadd, hhor, hver, hA.apply_rightFundamentalVectorField, zero_add]
+    exact hgauge.trans (mem_horizontalDistribution.mp hw).symm
+  · -- On vertical vectors the two connection forms agree.
+    have hver := hA'.sub_apply_rightFundamentalVectorField_eq_zero hA x ξ
+    rwa [Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply, sub_eq_zero] at hver
 
 /-- **A gauge function fixing a connection form is constant along horizontal curves**: if
 `c : N → P` is a differentiable map from a preconnected real manifold all of whose tangent
@@ -190,14 +177,10 @@ theorem apply_eq_of_mem_gaugeStabilizer_of_isHorizontalMap (hA : IsConnectionFor
     {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [IsManifold J 1 N] [PreconnectedSpace N]
     {c : N → ManifoldTotalSpace G P} (hc : MDifferentiable J (IB.prod IG) c)
     (hch : IsHorizontalMap J (horizontalDistribution A) c) (y y' : N) :
-    (u : ManifoldTotalSpace G P → G) (c y) = (u : ManifoldTotalSpace G P → G) (c y') := by
-  have hud : MDifferentiable (IB.prod IG) IG (u : ManifoldTotalSpace G P → G) :=
-    (contMDiff_of_mem_gaugeGroup u.property).mdifferentiable (by simp)
-  refine (hud.comp hc).apply_eq_of_mfderiv_eq_zero (fun z ↦ ?_) y y'
-  ext w
-  rw [mfderiv_comp z (hud (c z)) (hc z), ContinuousLinearMap.comp_apply,
-    zero_apply]
-  exact hA.mfderiv_apply_eq_zero_of_mem_gaugeStabilizer hu (hch.range_mfderiv_le z ⟨w, rfl⟩)
+    (u : ManifoldTotalSpace G P → G) (c y) = (u : ManifoldTotalSpace G P → G) (c y') :=
+  hch.apply_eq_of_mfderiv_apply_eq_zero hc
+    ((contMDiff_of_mem_gaugeGroup u.property).mdifferentiable (by simp))
+    (fun _ _ ↦ hA.mfderiv_apply_eq_zero_of_mem_gaugeStabilizer hu) y y'
 
 end IsConnectionForm
 
@@ -216,10 +199,10 @@ theorem apply_horizontalLift_of_mem_gaugeStabilizer (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} {p₀ : ManifoldTotalSpace G P}
     (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
     (u : ManifoldTotalSpace G P → G) (horizontalLift A γ s p₀ t) =
-      (u : ManifoldTotalSpace G P → G) p₀ := by
-  have h := hA.apply_eq_of_mem_gaugeStabilizer_of_isHorizontalMap hu
-    (hA.mdifferentiable_horizontalLift hγ hp₀) (hA.isHorizontalMap_horizontalLift hγ hp₀) t s
-  rwa [hA.horizontalLift_self hγ hp₀] at h
+      (u : ManifoldTotalSpace G P → G) p₀ :=
+  hA.apply_horizontalLift_of_mfderiv_apply_eq_zero
+    ((contMDiff_of_mem_gaugeGroup u.property).mdifferentiable (by simp))
+    (fun _ _ ↦ hA.mfderiv_apply_eq_zero_of_mem_gaugeStabilizer hu) hγ hp₀ t
 
 /-- **A based gauge transformation fixing a connection is the identity.** Over a preconnected
 base, a gauge function which fixes the connection form `A` and takes the value `1` at one point of
@@ -229,10 +212,7 @@ theorem eq_one_of_mem_gaugeStabilizer_of_apply_eq_one [PreconnectedSpace B]
     {x₀ : ManifoldTotalSpace G P} (h : (u : ManifoldTotalSpace G P → G) x₀ = 1) : u = 1 := by
   refine Subtype.ext (funext fun y ↦ ?_)
   -- Transport `x₀` along a smooth path to the fibre of `y`, and compare in that fibre.
-  obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := exists_contMDiff_curve (I := IB) (n := 2) (proj G P x₀) (proj G P y)
-  have hp₀ : proj G P x₀ = γ 0 := (hγ₀ 0 le_rfl).symm
-  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (x := horizontalLift A γ 0 x₀ 1) (y := y)
-    (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])
+  obtain ⟨γ, hγ, hp₀, g, hg⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
   rw [← hg, apply_op_smul_of_mem_gaugeGroup u.property,
     hA.apply_horizontalLift_of_mem_gaugeStabilizer hu hγ hp₀, h]
   simp

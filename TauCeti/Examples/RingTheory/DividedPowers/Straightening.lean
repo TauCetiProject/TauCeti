@@ -21,7 +21,7 @@ namespace TauCeti.Associative
 
 /-- A single divided-power coordinate satisfies the bounded straightening criterion. -/
 example {B : Type*} [Ring B] [Algebra ℚ B] (x : B) (d : ℕ) :
-    weightedWordSpan (fun p : Fin 1 × ℕ => dividedPower p.2 x) Prod.snd d =
+    weightedWordSpan ℤ (fun p : Fin 1 × ℕ => dividedPower p.2 x) Prod.snd d =
       Submodule.span ℤ {y | ∃ k ≤ d, dividedPower k x = y} := by
   have hsame (_ : Fin 1) (m n : ℕ) : dividedPower m x * dividedPower n x ∈
       Submodule.span ℤ {y | ∃ k ≤ m + n, dividedPower k x = y} := by
@@ -31,7 +31,7 @@ example {B : Type*} [Ring B] [Algebra ℚ B] (x : B) (d : ℕ) :
     exact hle (mul_mem_dividedPowerFiltration
       (dividedPower_mem_dividedPowerFiltration x (le_refl m))
       (dividedPower_mem_dividedPowerFiltration x (le_refl n)))
-  have h := weightedWordSpan_eq_orderedFactorSpan (fun _ : Fin 1 => fun n => dividedPower n x)
+  have h := weightedWordSpan_eq_orderedFactorSpan ℤ (fun _ : Fin 1 => fun n => dividedPower n x)
     (by simp) (by intro i j hij; omega)
     hsame d
   rw [h, orderedFactorSpan_def]

@@ -566,6 +566,15 @@ theorem ker_leechModTwoHom :
   refine ⟨hw, leechCocodeMap_injective ?_⟩
   simpa [hw] using h
 
+/-- **The fibres of the homomorphism from `Q_x` to `Λ / 2Λ` are the pairs `{x, x_{-1} * x}`**:
+two elements have the same image exactly when they are equal or differ by the central element
+`x_{-1}`. -/
+theorem leechModTwoHom_eq_iff {x y : DiagonalExtension θ} :
+    leechModTwoHom θ x = leechModTwoHom θ y ↔ x = y ∨ x = DiagonalExtension.ofLoop (-1) * y := by
+  rw [MonoidHom.eq_iff, ker_leechModTwoHom, DiagonalExtension.mem_center_iff_eq_one_or,
+    inv_mul_eq_one, inv_mul_eq_iff_eq_mul,
+    Subgroup.mem_center_iff.mp (DiagonalExtension.ofLoop_neg_one_mem_center (θ := θ)) y, eq_comm]
+
 /-- **The homomorphism from `Q_x` to `Λ / 2Λ` is onto**: its kernel has order two, and `Q_x` has
 twice as many elements as `Λ / 2Λ`. -/
 theorem leechModTwoHom_surjective : Function.Surjective (leechModTwoHom θ) := by
