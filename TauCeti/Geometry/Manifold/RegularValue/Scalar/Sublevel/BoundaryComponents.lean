@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
-import TauCeti.Geometry.Manifold.RegularValue.Scalar.Boundary
-import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Boundary components of compact regular sublevels
@@ -22,9 +20,7 @@ is homeomorphic to the regular level `f⁻¹(a)` by the prerequisite
 
 The level `f⁻¹(a)` itself has finitely many connected components whenever it is compact and `f` is
 `C¹` at each point of the level. This is proved directly from the regular-level atlas
-`TauCeti.regularLevelChartedSpace`, without a smooth manifold structure on `M`. When the whole
-sublevel `{f ≤ a}` is compact, the same finiteness also follows from boundary finiteness through
-the prerequisite boundary–level homeomorphism.
+`TauCeti.regularLevelChartedSpace`, without a smooth manifold structure on `M`.
 
 ## Main results
 
@@ -32,8 +28,6 @@ the prerequisite boundary–level homeomorphism.
   regular sublevel of a `C¹` function has finitely many connected components.
 * `TauCeti.finite_connectedComponents_level_scalarRegularSublevel`: a compact regular level of a
   function which is `C¹` at every point of the level has finitely many connected components.
-* `TauCeti.finite_connectedComponents_level_scalarRegularSublevel_of_isCompact`: the level of a
-  compact regular sublevel has finitely many connected components.
 
 ## References
 
@@ -82,20 +76,5 @@ theorem finite_connectedComponents_level_scalarRegularSublevel
   have : LocallyConnectedSpace {x : M // f x = a} :=
     ChartedSpace.locallyConnectedSpace (Fin (finrank ℝ E - finrank ℝ ℝ) → ℝ) _
   infer_instance
-
-/-- **Finite components of the level of a compact regular sublevel.** This is a consequence of
-`finite_connectedComponents_boundary_scalarRegularSublevel` through the prerequisite
-`TauCeti.scalarRegularSublevelBoundaryHomeomorph` from
-`TauCeti.Geometry.Manifold.RegularValue.Scalar.Boundary`. -/
-theorem finite_connectedComponents_level_scalarRegularSublevel_of_isCompact {n : ℕ}
-    [IsManifold I 1 M]
-    (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
-    (hf : ContMDiff I 𝓘(ℝ) 1 f) (hcompact : IsCompact {x | f x ≤ a}) :
-    Finite (ConnectedComponents {x : M // f x = a}) := by
-  let := scalarRegularSublevelChartedSpace hf hreg hn
-  have hB : Finite (ConnectedComponents ((𝓡∂ (n + 1)).boundary {x | f x ≤ a})) :=
-    finite_connectedComponents_boundary_scalarRegularSublevel hreg hn hf hcompact
-  let e := scalarRegularSublevelBoundaryHomeomorph hf hreg hn
-  exact e.continuous.finite_connectedComponents_of_surjective e.surjective
 
 end TauCeti
