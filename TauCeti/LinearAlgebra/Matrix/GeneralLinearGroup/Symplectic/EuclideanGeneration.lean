@@ -119,10 +119,7 @@ private theorem fixed_row (hA : A.val ∈ columnRowFixingSubgroup R s ∅)
     mat A i j = (1 : Matrix (ind m) (ind m) R) i j := by
   have hc := (mem_columnRowFixingSubgroup_iff.mp hA).1 (finAddFlip i) hi
   have h := row_finAddFlip_eq_of_column_eq (g := A) hc j
-  have he := Equiv.symm_apply_apply (finAddFlip (m := m) (n := m)) i
-  -- Equal block lengths make the inverse swap the same equivalence.
-  change finAddFlip (finAddFlip i) = i at he
-  rwa [he] at h
+  rwa [finAddFlip_finAddFlip] at h
 
 private theorem available (hA : A.val ∈ columnRowFixingSubgroup R s ∅) {p i : ind m}
     (hi : i ≠ p) (h : mat A i p ≠ 0) : finAddFlip i ∉ s := by
@@ -237,8 +234,7 @@ private theorem unit_pivot (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) :
   · exact ⟨B, hB, h⟩
   obtain ⟨a, ha⟩ := pivot_dvd_one_of_minimal hops hB hb hmin
   obtain ⟨hp, hm⟩ := free_pivot hB.2 h
-  have hpp : finAddFlip (finAddFlip p) ∉ s :=
-    fun h ↦ hp ((Equiv.symm_apply_apply (finAddFlip (m := m) (n := m)) p) ▸ h)
+  have hpp : finAddFlip (finAddFlip p) ∉ s := by rwa [finAddFlip_finAddFlip]
   -- First make the paired entry one using the inverse of the pivot.
   obtain ⟨C, hC, hc, he⟩ := add_row hops hB (finAddFlip_ne_self p) hp hpp
     ((1 - mat B (finAddFlip p) p) * a)
@@ -286,8 +282,7 @@ private theorem clear_column (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) 
   · rw [Set.insert_eq_of_mem hp]
     exact ⟨A, hA⟩
   obtain ⟨B, hB, hb, hz⟩ := clear_rows hops hA p Finset.univ
-  have hm : finAddFlip (finAddFlip p) ∉ s :=
-    fun h ↦ hp ((Equiv.symm_apply_apply (finAddFlip (m := m) (n := m)) p) ▸ h)
+  have hm : finAddFlip (finAddFlip p) ∉ s := by rwa [finAddFlip_finAddFlip]
   obtain ⟨C, hC, hc, he⟩ := add_row hops hB (finAddFlip_ne_self p) hp hm (-(mat B (finAddFlip p) p))
   refine ⟨C, hC.1, mem_columnRowFixingSubgroup_iff.mpr ⟨?_, by simp⟩⟩
   intro i hi j

@@ -53,7 +53,7 @@ private theorem upper_sum_to_mixed {R : Type*} [CommRing R] {i j : Fin m} (h : i
 
 /-- Transvections of arbitrary parameter along the standard basis vectors and the sums
 of adjacent upper basis vectors generate the symplectic group over a Euclidean domain. -/
-theorem eq_top_of_coordinate_and_adjacent_sum_transvections {R : Type*} [EuclideanDomain R]
+theorem eq_top_of_coordinate_and_adjacent_sum_transvection_mem {R : Type*} [EuclideanDomain R]
     (H : Subgroup (GLSymplecticFin m R))
     (hcoord : ∀ (i : Fin (m + m)) (c : R), symplecticTransvection (Pi.single i 1) c ∈ H)
     (hsum : ∀ i j : Fin m, i.val + 1 = j.val → ∀ c : R,
@@ -84,13 +84,13 @@ theorem eq_top_of_coordinate_and_adjacent_sum_transvections {R : Type*} [Euclide
 /-- Over the integers the coordinate and adjacent-sum transvections of parameter one
 generate the full symplectic group. Replacing `JFin` by `-JFin` replaces each listed
 transvection by its inverse and preserves the generated subgroup. -/
-theorem eq_top_of_coordinate_and_adjacent_sum_transvection_mem
+theorem eq_top_of_coordinate_and_adjacent_sum_transvection_one_mem
     (H : Subgroup (GLSymplecticFin m ℤ))
     (hcoord : ∀ i : Fin (m + m), symplecticTransvection (Pi.single i 1) 1 ∈ H)
     (hsum : ∀ i j : Fin m, i.val + 1 = j.val →
       symplecticTransvection (Pi.single (finSumFinEquiv (Sum.inl i)) 1 +
         Pi.single (finSumFinEquiv (Sum.inl j)) 1) 1 ∈ H) : H = ⊤ :=
-  eq_top_of_coordinate_and_adjacent_sum_transvections H
+  eq_top_of_coordinate_and_adjacent_sum_transvection_mem H
     (fun i ↦ symplecticTransvection_mem_of_one (hcoord i))
     (fun i j h ↦ symplecticTransvection_mem_of_one (hsum i j h))
 
