@@ -134,6 +134,10 @@ def equivTypeCIndex (m : ℕ) : RootSubgroupIndex m ≃ TypeCIndex m where
   left_inv := ofTypeCIndex_toTypeCIndex
   right_inv := toTypeCIndex_ofTypeCIndex
 
+/-- There are finitely many symplectic root subgroups, as many as type `C` root indices. -/
+instance (m : ℕ) : Finite (RootSubgroupIndex m) :=
+  .of_equiv _ (equivTypeCIndex m).symm
+
 /-- The long root `2eᵢ` has type `C` index `(i, i, false)`. -/
 @[simp]
 theorem equivTypeCIndex_positiveLong (i : Fin m) :
