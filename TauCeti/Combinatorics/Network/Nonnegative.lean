@@ -75,7 +75,7 @@ variable {V : Type u} {Q : V → V → Type v} {K : Type w}
 theorem coe_arrowSum_nonneg [AddCommMonoid K] [Preorder K] [AddLeftMono K]
     [∀ v w, Fintype (Q v w)]
     (c : Assignment Q (Nonneg K)) (S T : Finset V) :
-    (↑(arrowSum c S T) : K) = arrowSum (c.map Subtype.val) S T :=
+    (↑(arrowSum c S T) : K) = arrowSum (c.map Nonneg.val) S T :=
   map_arrowSum Nonneg.coeAddMonoidHom c S T
 
 section Nonnegative
@@ -85,7 +85,7 @@ variable [Fintype V] [∀ v w, Fintype (Q v w)]
 
 /-- Flows for nonnegative capacities, with excess and value computed in `K`. -/
 abbrev NonnegFlow (cap : Assignment Q (Nonneg K)) (s t : V) :=
-  Flow (cap.map Subtype.val) s t
+  Flow (cap.map Nonneg.val) s t
 
 namespace Flow
 
@@ -103,19 +103,19 @@ theorem coe_nonnegAssignment (f : Flow cap s t) {x y : V} (e : Q x y) :
 /-- Forgetting the nonnegativity proofs recovers the original assignment. -/
 @[simp]
 theorem nonnegAssignment_map_coe (f : Flow cap s t) :
-    f.nonnegAssignment.map Subtype.val = f.toFun :=
+    f.nonnegAssignment.map Nonneg.val = f.toFun :=
   (rfl)
 
 /-- Nonnegative arrow values determine the original assignment and conversely. -/
 @[simp]
 theorem nonnegAssignment_eq_iff {c : Assignment Q (Nonneg K)} (f : Flow cap s t) :
-    f.nonnegAssignment = c ↔ f.toFun = c.map Subtype.val := by
+    f.nonnegAssignment = c ↔ f.toFun = c.map Nonneg.val := by
   constructor
   · rintro rfl
     exact f.nonnegAssignment_map_coe.symm
   · intro hf
     funext x y e
-    apply Subtype.ext
+    apply Nonneg.ext
     simp [hf]
 
 /-- Nonnegative arrow values satisfy the capacity bound in the nonnegative subtype. -/
@@ -147,7 +147,7 @@ theorem exists_val_eq_coe_arrowSum_mem [DecidableEq V] (hst : s ≠ t)
     ∃ f : NonnegFlow cap s t, (∀ ⦃x y⦄ (e : Q x y), (f.nonnegAssignment e : K) ∈ H) ∧
       ∃ S : Finset V, s ∈ S ∧ t ∉ S ∧ f.val = (↑(arrowSum cap S Sᶜ) : K) := by
   obtain ⟨f, hf, hfH⟩ := Flow.exists_isMaximum_mem
-    (cap := cap.map Subtype.val) (fun _ _ e ↦ (cap e).property) H hcap
+    (cap := cap.map Nonneg.val) (fun _ _ e ↦ (cap e).val_nonneg) H hcap
   obtain ⟨S, hs, ht, hS⟩ := hf.exists_val_eq_arrowSum hst
   exact ⟨f, hfH, S, hs, ht, by simpa using hS⟩
 
@@ -219,7 +219,7 @@ theorem natAssignment_eq_iff {a : Assignment Q ℕ} (f : Flow cap s t) :
 /-- Natural and nonnegative-integer arrow values represent the same coefficient. -/
 theorem nonnegAssignment_apply_eq_natCast (f : Flow cap s t) {x y : V} (e : Q x y) :
     f.nonnegAssignment e = (f.natAssignment e : Nonneg ℤ) :=
-  Subtype.ext (by
+  Nonneg.ext (by
     simpa only [coe_nonnegAssignment, Nonneg.coe_natCast] using
       (f.coe_natAssignment e).symm)
 
@@ -473,7 +473,7 @@ example : ∃ f : NonnegFlow (K := ℝ) (Q := fun _ _ : Bool ↦ Fin 2)
 section RationalReal
 
 -- The named types unfold to Nonneg ℚ and Nonneg ℝ, and their derived additive and order
--- instances agree with those of Nonneg. Their coercion homomorphisms act as Subtype.val,
+-- instances agree with those of Nonneg. Their coercion homomorphisms act as Nonneg.val,
 -- so the accessors and theorems below specialize the generic interface directly.
 
 variable [Fintype V] [∀ x y, Fintype (Q x y)]

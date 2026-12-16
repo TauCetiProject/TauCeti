@@ -299,7 +299,7 @@ theorem isRegularCone_starSubdivisionCone {S : Set (Option (ToricRay τ))}
   have hce (k : ToricRay τ ⊕ Fin l) :
       b.map (LinearEquiv.transvection hcw) k = b k + (if k = Sum.inl ρ₀ then w else 0) := by
     rw [Module.Basis.map_apply, LinearEquiv.transvection.apply]
-    simp [Finsupp.single_apply]
+    simp [Finsupp.single_apply, eq_comm]
   -- The generators indexed by `S` are vectors of the new basis.
   let f : Option (ToricRay τ) → ToricRay τ ⊕ Fin l := fun k ↦ k.elim (Sum.inl ρ₀) Sum.inl
   have himage : starSubdivisionGenerator hi A hτ.toIsToricCone '' S =

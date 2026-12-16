@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
+import TauCeti.Combinatorics.SimpleGraph.Counting
 import TauCeti.Combinatorics.SimpleGraph.Degree
 public import TauCeti.Combinatorics.SimpleGraph.Sum
 
@@ -24,8 +25,8 @@ The adjacency matrix `G.adjMatrix R` and the degree matrix `G.degMatrix R` of a 
 entries built from `0`, `1` and natural-number casts, so applying a coefficient map entrywise
 gives the same matrix over the target ring; in particular an equality of characteristic
 polynomials of adjacency matrices over `ℚ` holds over every commutative ring. The entries of the
-square of the adjacency matrix count common neighbours, and the row sums of the adjacency matrix
-of a `d`-regular graph are `d`.
+square of the adjacency matrix count common neighbours, the trace of its cube is six times the
+number of triangles, and the row sums of the adjacency matrix of a `d`-regular graph are `d`.
 
 The minors of the adjacency matrix of small order are read off the graph: along a family
 `f : Fin k → V` of vertices, which need not be injective, the minor of order `2` is `-1` if the
@@ -66,6 +67,7 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `ε v = -ε w` on every edge makes `diagonal ε` anticommute with the adjacency matrix.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
+* `SimpleGraph.trace_adjMatrix_pow_three`: `tr A³ = 6t`, where `t` is the number of triangles.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
   `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
@@ -281,6 +283,20 @@ theorem adjMatrix_sq_apply [Fintype V] [DecidableEq V] [Semiring R] (v w : V) :
   congr 2
   ext u
   simp [commonNeighbors, adj_comm]
+
+open Finset in
+variable (G) in
+/-- The trace of the cube of the adjacency matrix, the number of closed walks of length `3`, is
+six times the number of triangles: each triangle is traversed from `3` starting vertices in `2`
+directions. -/
+theorem trace_adjMatrix_pow_three [Fintype V] [DecidableEq V] [Semiring R] :
+    (G.adjMatrix R ^ 3).trace = 6 * #(G.cliqueFinset 3) := by
+  rw [show (6 : R) * #(G.cliqueFinset 3) = ((6 * #(G.cliqueFinset 3) : ℕ) : R) by norm_num,
+    ← card_adj_triples, Fintype.card_subtype, card_filter, Nat.cast_sum]
+  simp only [trace, diag_apply, pow_three, Matrix.mul_apply, mul_sum, Fintype.sum_prod_type]
+  refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ sum_congr rfl fun z _ ↦ ?_
+  by_cases hxy : G.Adj x y <;> by_cases hyz : G.Adj y z <;> by_cases hzx : G.Adj z x <;>
+    simp [hxy, hyz, hzx]
 
 /-- For a graph that is regular of degree `d`, the product of the adjacency matrix with the
 all-ones matrix `J` is `d • J`. -/

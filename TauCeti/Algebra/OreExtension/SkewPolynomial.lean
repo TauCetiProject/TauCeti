@@ -130,6 +130,7 @@ private theorem coeff_toSkewPolynomial
   | add m a p _ _ ih =>
     rw [map_add, SkewPolynomial.coeff_add, coeff_add, ih, toSkewPolynomial_monomial,
       SkewPolynomial.coeff_monomial, coeff_monomial]
+    exact congrArg (· + _) (if_congr eq_comm rfl rfl)
 
 private theorem toSkewPolynomial_bijective
     (hσ : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = σ a) :
