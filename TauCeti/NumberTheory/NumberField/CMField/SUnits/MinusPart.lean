@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Flat.Domain
 import Mathlib.RingTheory.Flat.Stability
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.End.AntiInvariant
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # The valuation of S-units of a CM field on minus parts
@@ -71,21 +72,6 @@ variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algeb
 variable (R : Type*) [CommRing R] [Algebra ℚ R] [IsCMField L] {c : L ≃ₐ[K] L}
 
 omit [NumberField K] in
-/-- An automorphism `c` of `L/K` acting on the CM field `L` as its complex conjugation is an
-involution. -/
-theorem mul_self_eq_one_of_forall_eq_complexConj (hc : ∀ x, c x = IsCMField.complexConj L x) :
-    c * c = 1 :=
-  AlgEquiv.ext fun x ↦ by
-    rw [AlgEquiv.mul_apply, hc, hc, IsCMField.complexConj_apply_apply, AlgEquiv.one_apply]
-
-omit [NumberField K] in
-/-- An automorphism `c` of `L/K` acting on the CM field `L` as its complex conjugation is not the
-identity. -/
-theorem ne_one_of_forall_eq_complexConj (hc : ∀ x, c x = IsCMField.complexConj L x) : c ≠ 1 :=
-  fun h ↦ IsCMField.complexConj_ne_one L
-    (AlgEquiv.ext fun x ↦ by rw [← hc, h, AlgEquiv.one_apply, AlgEquiv.one_apply])
-
-omit [NumberField K] in
 /-- **The complex conjugation fixes the units modulo torsion**: if `c` acts on the CM field `L` as
 its complex conjugation, then an `S`-unit `u` which is a unit at every prime of `L` has a nonzero
 power fixed by `c`. Indeed `u / c(u)` is a root of unity. -/
@@ -139,7 +125,7 @@ def sUnitsValuationMinusEquiv (hc : ∀ x, c x = IsCMField.complexConj L x) :
   LinearEquiv.ofBijective _ <| TauCeti.End.bijective_restrict_ker_one_add
     (f := (sUnitsValuation S).hom.toLinearMap.baseChange R)
     (by
-      rw [← baseChange_pow, ← map_pow, sq, mul_self_eq_one_of_forall_eq_complexConj hc]
+      rw [← baseChange_pow, ← map_pow, sq, IsCMField.mul_self_eq_one_of_forall_eq_complexConj hc]
       simp)
     (by rw [← baseChange_comp, ← baseChange_comp, (sUnitsValuation S).hom.isIntertwining' c])
     (baseChange_sUnitsValuation_surjective S R) (ker_baseChange_sUnitsValuation_le S R hc)

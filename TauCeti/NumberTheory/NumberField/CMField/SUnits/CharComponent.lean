@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Algebra.NatCast
 public import TauCeti.NumberTheory.NumberField.CMField.SUnits.MinusPart
 public import TauCeti.NumberTheory.RamificationInertia.PrimesAboveOrbits
 public import TauCeti.RepresentationTheory.OfMulAction.CharEigenspace
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Character components of the S-units of a CM field
@@ -181,20 +182,6 @@ theorem isUnit_det_coeff_sUnitsValuation [NoZeroDivisors R]
 
 section Galois
 
-omit [NumberField K] [Algebra ℚ R] in
-/-- **A faithful character sends complex conjugation to `-1`.** Let `L` be a CM field and
-`c ∈ Aut(L/K)` its complex conjugation. An injective character `χ : Aut(L/K) →* Rˣ` with values in
-a ring without zero divisors sends `c` to `-1`, since `c` has order `2`. -/
-theorem apply_complexConj_eq_neg_one_of_injective [NoZeroDivisors R]
-    (hc : ∀ x, c x = IsCMField.complexConj L x) (χ : (L ≃ₐ[K] L) →* Rˣ)
-    (hχi : Function.Injective χ) : χ c = -1 := by
-  have h : (χ c : R) * χ c = 1 := by
-    rw [← Units.val_mul, ← map_mul, mul_self_eq_one_of_forall_eq_complexConj hc, map_one,
-      Units.val_one]
-  rcases mul_self_eq_one_iff.1 h with h | h
-  · exact absurd (hχi (by rw [map_one]; exact Units.ext h)) (ne_one_of_forall_eq_complexConj hc)
-  · exact Units.ext (by rw [h, Units.val_neg, Units.val_one])
-
 variable [IsGalois K L]
 
 /-- **The rank of a `χ`-component of the `S`-units is the number of completely split primes.**
@@ -208,7 +195,7 @@ theorem finrank_charEigenspace_sUnits_eq_card [IsDomain R]
     Module.finrank R (((sUnitsRep (K := K) L ↑S).ρ.baseChange R).charEigenspace χ) =
       #{v ∈ S | (v.asIdeal.primesOver (𝓞 L)).ncard = finrank K L} := by
   rw [finrank_charEigenspace_sUnits S R hc χ
-      (apply_complexConj_eq_neg_one_of_injective R hc χ hχi),
+      (IsCMField.apply_complexConj_eq_neg_one_of_injective hc χ hχi),
     Nat.card_congr (charTrivialOrbitsPrimesAboveEquiv K L (↑S) χ hχi), ← Nat.card_eq_finsetCard]
   exact Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ S)
     fun v ↦ (v.asIdeal.primesOver (𝓞 L)).ncard = finrank K L).trans
@@ -244,7 +231,8 @@ theorem isUnit_det_coeff_sUnitsValuation_of_injective [NoZeroDivisors R]
   -- Reindexed along `e`, the matrix is the one of `isUnit_det_coeff_sUnitsValuation`.
   rw [← Matrix.det_submatrix_equiv_self e]
   convert isUnit_det_coeff_sUnitsValuation S R hc χ
-    (apply_complexConj_eq_neg_one_of_injective R hc χ hχi) (b.reindex e.symm) (𝔓 ∘ e) h𝔓' using 3
+    (IsCMField.apply_complexConj_eq_neg_one_of_injective hc χ hχi) (b.reindex e.symm) (𝔓 ∘ e) h𝔓'
+    using 3
   ext ω j
   simp [Module.Basis.reindex_apply]
 
