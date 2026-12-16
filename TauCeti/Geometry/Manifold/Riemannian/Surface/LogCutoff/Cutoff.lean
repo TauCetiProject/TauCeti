@@ -5,9 +5,8 @@ Authors: Giada Franz, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Radial
 public import TauCeti.Geometry.Manifold.Riemannian.Surface.LogCutoff.Profile
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 
 /-!
 # The logarithmic cutoff at the centre of a normal ball
@@ -19,8 +18,8 @@ outside the open `δ`-ball. Since distance from the centre has a unit gradient o
 normal ball, the gradient of `χ_ε` has norm `ψ_ε' (d(p, ·))` there. On the constant inner
 and outer regions both derivatives vanish, giving the same identity everywhere. These regions
 localize the Dirichlet energy to the transition annulus, where its density is the square of the
-scalar profile derivative. The smoothness and norm identities also hold for any smooth radial
-profile constant on both regions.
+scalar profile derivative. Smoothness and the norm identity are instances of the general facts
+about radial functions in `Geodesic.Gauss.Radial`.
 
 ## Main results
 
@@ -44,61 +43,12 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
-section RadialCases
-
-variable {M : Type*} [PseudoMetricSpace M] {p : M} {ε δ R : ℝ}
-
-private theorem radialCutoff_cases {ψ : ℝ → ℝ} {a b : ℝ}
-    (hε : 0 < ε) (hδR : δ < R)
-    (hψε : EqOn ψ (fun _ ↦ a) (Iic ε)) (hψδ : EqOn ψ (fun _ ↦ b) (Ici δ)) (x : M) :
-    (∃ c, (ψ ∘ (fun y ↦ dist p y)) =ᶠ[𝓝 x] (fun _ ↦ c) ∧
-      deriv ψ (dist p x) = 0) ∨ (x ∈ Metric.ball p R ∧ x ≠ p) := by
-  rcases lt_or_ge (dist p x) ε with hx | hx
-  · have heq := hψε.eventuallyEq_of_mem (Iic_mem_nhds hx)
-    exact Or.inl ⟨a, heq.comp_tendsto (continuous_const.dist continuous_id).continuousAt,
-      heq.deriv_eq.trans (deriv_const _ _)⟩
-  rcases lt_or_ge δ (dist p x) with hx' | hx'
-  · have heq := hψδ.eventuallyEq_of_mem (Ici_mem_nhds hx')
-    exact Or.inl ⟨b, heq.comp_tendsto (continuous_const.dist continuous_id).continuousAt,
-      heq.deriv_eq.trans (deriv_const _ _)⟩
-  refine Or.inr ⟨mem_ball'.2 (hx'.trans_lt hδR), ?_⟩
-  rintro rfl
-  rw [dist_self] at hx
-  exact hε.not_ge hx
-
-end RadialCases
-
 variable {M : Type*} [MetricSpace M] {p : M} {ε δ R : ℝ}
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [I.Boundaryless] [IsRiemannianManifold I M] {U : Set (TangentSpace I p)}
-
-/-- A smooth radial profile constant below a positive inner radius and above an outer radius
-strictly inside a normal ball gives a smooth function on the whole manifold. -/
-theorem IsNormalDomain.contMDiff_comp_dist_of_eqOn
-    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
-    {ψ : ℝ → ℝ} {a b : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hε : 0 < ε) (hδR : δ < R)
-    (hψε : EqOn ψ (fun _ ↦ a) (Iic ε)) (hψδ : EqOn ψ (fun _ ↦ b) (Ici δ)) :
-    ContMDiff I 𝓘(ℝ) ∞ (ψ ∘ (fun x ↦ dist p x)) := by
-  intro x
-  rcases radialCutoff_cases (p := p) hε hδR hψε hψδ x with ⟨c, heq, -⟩ | ⟨hxR, hne⟩
-  · exact contMDiffAt_const.congr_of_eventuallyEq heq
-  · exact hψ.contMDiff.contMDiffAt.comp x (h.contMDiffAt_dist hU hxR hne)
-
-/-- For a smooth profile constant on the inner and outer regions of a normal ball, the gradient
-norm of its radial composition at any point is the absolute value of the profile derivative. -/
-theorem IsNormalDomain.norm_mgradient_comp_dist_of_eqOn
-    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
-    {ψ : ℝ → ℝ} {a b : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hε : 0 < ε) (hδR : δ < R)
-    (hψε : EqOn ψ (fun _ ↦ a) (Iic ε)) (hψδ : EqOn ψ (fun _ ↦ b) (Ici δ)) (x : M) :
-    ‖mgradient I (ψ ∘ (fun y ↦ dist p y)) x‖ = |deriv ψ (dist p x)| := by
-  rcases radialCutoff_cases (p := p) hε hδR hψε hψδ x with ⟨c, heq, hd⟩ | ⟨hxR, hne⟩
-  · simp only [heq.mgradient_eq, mgradient_const, Pi.zero_apply, norm_zero, hd, abs_zero]
-  · rw [mgradient_comp_deriv (hψ.differentiable (by simp) _)
-      ((h.contMDiffAt_dist hU hxR hne).mdifferentiableAt (by simp)),
-      norm_smul, h.norm_mgradient_dist hU hxR hne, mul_one, Real.norm_eq_abs]
 
 /-- The logarithmic cutoff `ψ_ε (d(p, ·))` centred at `p` in a normal ball of radius `R > δ`
 is smooth. -/
@@ -119,7 +69,7 @@ theorem IsNormalDomain.norm_mgradient_logCutoffProfile_dist
     ‖mgradient I (logCutoffProfile ε δ ∘ (fun y ↦ dist p y)) x‖ =
       deriv (logCutoffProfile ε δ) (dist p x) := by
   rw [h.norm_mgradient_comp_dist_of_eqOn subset_rfl
-    (contDiff_logCutoffProfile (by linarith : δ ≠ 0)) hε hδR
+    ((contDiff_logCutoffProfile (by linarith : δ ≠ 0)).differentiable (by simp)) hε hδR
     (fun _ hr ↦ logCutoffProfile_eq_zero_of_le hεδ hr)
     (fun _ hr ↦ logCutoffProfile_eq_one_of_ge hε hεδ hr),
     abs_of_nonneg (deriv_logCutoffProfile_nonneg hε hεδ _)]
