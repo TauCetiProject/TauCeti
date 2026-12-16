@@ -170,8 +170,8 @@ theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R
   exact aeval_eq_zero_of_dvd_aeval_eq_zero h hr
 
 /-- If `t * x = 0`, then `t * p(x)` only sees the constant term of `p`: `t * p(x) = p₀ • t`. -/
-theorem mul_aeval_eq_coeff_zero_smul {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {t x : A}
-    (h : t * x = 0) (p : R[X]) : t * aeval x p = p.coeff 0 • t := by
+theorem mul_aeval_eq_coeff_zero_smul {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {t x : A} (h : t * x = 0) (p : R[X]) : t * aeval x p = p.coeff 0 • t := by
   have hp : aeval x p = x * aeval x p.divX + algebraMap R A (p.coeff 0) := by
     conv_lhs => rw [← X_mul_divX_add p]
     rw [map_add, map_mul, aeval_X, aeval_C]

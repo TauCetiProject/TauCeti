@@ -54,6 +54,7 @@ theorem map_monomial_eq_zero_of_le {S F : Type*} [MulZeroClass S]
 variable {M : Type*} [AddCommMonoid M] [Module R M]
 
 /-- The linear map sending each monomial `m` to `c m` sends `monomial m r` to `r • c m`. -/
+@[simp]
 theorem constr_basisMonomials_monomial (c : (σ →₀ ℕ) → M) (m : σ →₀ ℕ) (r : R) :
     (basisMonomials σ R).constr R c (monomial m r) = r • c m := by
   rw [← smul_monomial_one m r, map_smul]

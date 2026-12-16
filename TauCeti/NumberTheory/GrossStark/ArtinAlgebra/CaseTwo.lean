@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Monomial.Quadratic
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Data.Finsupp.Order
 import TauCeti.Data.Fintype.Powerset
 import TauCeti.RingTheory.LocalRing.NilMaximalIdeal
@@ -534,11 +535,6 @@ section unit
 
 variable {w}
 
-/-- When `w` is a unit, `(w + 1) w⁻¹ = w⁻¹ + 1`. -/
-private lemma add_one_mul_inverse (hw : IsUnit w) :
-    (w + 1) * Ring.inverse w = Ring.inverse w + 1 := by
-  rw [add_mul, one_mul, Ring.mul_inverse_cancel w hw, add_comm]
-
 /-- When `w` is a unit, `π^s = (w + 1) w⁻¹ y^s`. -/
 lemma pi_pow_eq_smul_y_pow (hw : IsUnit w) :
     pi R ι s a w ^ s = ((w + 1) * Ring.inverse w) • y R ι s a w ^ s := by
@@ -547,14 +543,14 @@ lemma pi_pow_eq_smul_y_pow (hw : IsUnit w) :
 /-- When `w` is a unit, `∏_i ε_i = (-1)^(s+1) a w⁻¹ y^s`. -/
 lemma prod_eps_eq_smul_y_pow (hw : IsUnit w) :
     ∏ i, eps R ι s a w i = ((-1) ^ (s + 1) * a * Ring.inverse w) • y R ι s a w ^ s := by
-  rw [prod_eps, pi_pow_eq_smul_y_pow R ι s a hw, add_one_mul_inverse R hw, add_smul, one_smul,
-    add_sub_cancel_right, smul_smul]
+  rw [prod_eps, pi_pow_eq_smul_y_pow R ι s a hw, Ring.add_one_mul_inverse hw, add_smul,
+    one_smul, add_sub_cancel_right, smul_smul]
 
 /-- When `w` is a unit and `s ≠ 0`, `(π − y)^s = w⁻¹ y^s`. -/
 lemma sub_pow_self_eq_smul_y_pow [NeZero s] (hw : IsUnit w) :
     (pi R ι s a w - y R ι s a w) ^ s = Ring.inverse w • y R ι s a w ^ s := by
   rw [sub_pow_eq R ι s a w (NeZero.ne s), pi_pow_eq_smul_y_pow R ι s a hw,
-    add_one_mul_inverse R hw, add_smul, one_smul, add_sub_cancel_right]
+    Ring.add_one_mul_inverse hw, add_smul, one_smul, add_sub_cancel_right]
 
 end unit
 
@@ -790,7 +786,7 @@ private lemma coordOf_top_relation [Nonempty ι] [NeZero s] (hw : IsUnit w)
   · subst hm
     rw [zero_add, zero_add, zero_add, coordOf_epsExp R a w Finset.univ_nonempty, epsCoord_univ,
       coordOf_single_none, coordOf_single_some_none R a w hs, piCoord_self,
-      add_one_mul_inverse R hw, add_smul, one_smul, add_sub_cancel_right, smul_smul]
+      Ring.add_one_mul_inverse hw, add_smul, one_smul, add_sub_cancel_right, smul_smul]
   · rw [coordOf_add_single_eq_zero R a w hm (Or.inl rfl),
       coordOf_add_single_eq_zero R a w hm (Or.inr rfl), sub_zero, smul_zero]
     obtain ⟨o, ho⟩ : ∃ o, m o ≠ 0 := by simpa [Finsupp.ext_iff] using hm

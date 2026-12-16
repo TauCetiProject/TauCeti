@@ -26,6 +26,8 @@ and distributive negation, and the image of `⅟2` under ring homomorphisms:
 * `Commute.ringInverse_right`: an element commuting with `b` commutes with `Ring.inverse b`.
 * `Ring.inverse_one_sub_eq`: the resolvent identity
   `Ring.inverse (1 - x) = 1 + x * Ring.inverse (1 - x)` when `1 - x` is a unit.
+* `Ring.add_one_mul_inverse`: `(x + 1) * Ring.inverse x = Ring.inverse x + 1` when `x` is a
+  unit.
 -/
 
 public section
@@ -84,3 +86,8 @@ theorem Ring.inverse_one_sub_eq {α : Type*} [Ring α] {x : α} (hu : IsUnit (1 
   have h := Ring.mul_inverse_cancel _ hu
   rw [sub_mul, one_mul] at h
   exact sub_eq_iff_eq_add.1 h
+
+/-- If `x` is a unit, then `(x + 1) * Ring.inverse x = Ring.inverse x + 1`. -/
+theorem Ring.add_one_mul_inverse {α : Type*} [Semiring α] {x : α} (hx : IsUnit x) :
+    (x + 1) * Ring.inverse x = Ring.inverse x + 1 := by
+  rw [add_mul, one_mul, Ring.mul_inverse_cancel x hx, add_comm]
