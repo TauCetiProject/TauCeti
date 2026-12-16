@@ -42,6 +42,8 @@ measure of the dilation is `Matrix.spectralMeasure_fromBlocks_zero_conjTranspose
   of a square matrix.
 * `Matrix.fromBlocks_zero_conjTranspose_mul_fromBlocks_self_self_neg`: the block eigenvector
   equation.
+* `Matrix.fromBlocks_zero_conjTranspose_mul_fromBlocks_self_self_neg_of_unitary`: the block
+  eigenvector equation from a unitary singular value decomposition `Uᴴ A V = Σ`.
 * `Matrix.inv_sqrt_two_smul_fromBlocks_self_self_neg_mem_unitary`: the eigenvector matrix, scaled
   by `1 / √2`, is unitary.
 
@@ -136,8 +138,9 @@ variable {α l : Type*}
 
 /-- **Eigenvectors of the Hermitian dilation.** If `A V = U Σ` and `Aᴴ U = V Σ`, then
 `W = [[V, V], [U, -U]]` satisfies `[[0, Aᴴ], [A, 0]] W = W diag(Σ, -Σ)`. For a diagonal `Σ` the
-columns `(vᵢ, uᵢ)` and `(vᵢ, -uᵢ)` of `W` are eigenvectors of the dilation for `Σᵢᵢ` and
-`-Σᵢᵢ`. -/
+columns `(vᵢ, uᵢ)` and `(vᵢ, -uᵢ)` of `W` satisfy the eigenvalue equations of the dilation for
+`Σᵢᵢ` and `-Σᵢᵢ`, so they are eigenvectors whenever they are nonzero (for instance when `U` or `V`
+has orthonormal columns). -/
 theorem fromBlocks_zero_conjTranspose_mul_fromBlocks_self_self_neg [Fintype l]
     [NonUnitalNonAssocRing α] [Star α]
     {A : Matrix m n α} {U : Matrix m l α} {V : Matrix n l α} {S : Matrix l l α}
@@ -169,8 +172,8 @@ theorem inv_sqrt_two_smul_fromBlocks_self_self_neg_mem_unitary [DecidableEq n]
 `Uᴴ A V = Σ` with `U`, `V` unitary and `Σ` Hermitian, such as the real diagonal of the singular
 values of `A`, then `[[0, Aᴴ], [A, 0]] W = W diag(Σ, -Σ)` for `W = [[V, V], [U, -U]]`. -/
 theorem fromBlocks_zero_conjTranspose_mul_fromBlocks_self_self_neg_of_unitary [DecidableEq n]
-    {A U V S : Matrix n n 𝕜} (hU : U ∈ unitary (Matrix n n 𝕜))
-    (hV : V ∈ unitary (Matrix n n 𝕜)) (hS : Uᴴ * A * V = S) (hSh : S.IsHermitian) :
+    [Ring α] [StarRing α] {A U V S : Matrix n n α} (hU : U ∈ unitary (Matrix n n α))
+    (hV : V ∈ unitary (Matrix n n α)) (hS : Uᴴ * A * V = S) (hSh : S.IsHermitian) :
     fromBlocks 0 Aᴴ A 0 * fromBlocks V V U (-U) =
       fromBlocks V V U (-U) * fromBlocks S 0 0 (-S) := by
   have hU' : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
