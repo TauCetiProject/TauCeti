@@ -59,7 +59,10 @@ point for the geometry of sections used in the regularity theory of the Monge–
   every normalized position;
 * `TauCeti.exists_ofReal_neg_pow_le_mul_measure_mul_mongeAmpereMeasure` — the depth bound
   `(max 0 (-v x₀)) ^ n ≤ C μ(G) MA_v(G)`;
-* `TauCeti.exists_mul_measure_sq_le_mul_ofReal_pow` — the volume bound `λ μ(G)² ≤ C hⁿ`;
+* `TauCeti.exists_mul_measure_sq_le_mul_ofReal_pow` — the volume bound `λ μ(G)² ≤ C hⁿ`, and
+  `TauCeti.exists_mul_pow_mul_measure_sq_le_mul_ofReal_pow` — the bound `λ τ^{2n} μ(G)² ≤ C hⁿ`
+  from `MA_v ≥ λ μ` on a homothetic copy `w + τ (G - w) ⊆ G` only
+  (`Convex.image_homothety_subset`);
 * `TauCeti.exists_ofReal_pow_le_mul_measure_convexSection_mul_mongeAmpereMeasure` and
   `TauCeti.exists_mul_measure_convexSection_sq_le_mul_ofReal_pow` — the corresponding lower and
   upper volume estimates `hⁿ ≤ C μ(S) MA_u(S)` and `λ μ(S)² ≤ C hⁿ` for sections.
@@ -85,6 +88,15 @@ namespace TauCeti
 
 open MeasureTheory Measure Set Metric Module
 open scoped ENNReal NNReal Gradient
+
+/-- The homothetic copy `w + τ (G - w)`, `0 ≤ τ ≤ 1`, of a convex set `G` about a point `w ∈ G`
+lies in `G`. -/
+theorem _root_.Convex.image_homothety_subset {𝕜 E : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
+    [IsOrderedAddMonoid 𝕜] [AddCommGroup E] [Module 𝕜 E] {G : Set E} (hG : Convex 𝕜 G) {w : E}
+    (hw : w ∈ G) {τ : 𝕜} (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) : AffineMap.homothety w τ '' G ⊆ G := by
+  rintro _ ⟨y, hy, rfl⟩
+  rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  exact hG.add_smul_sub_mem hw hy ⟨hτ0, hτ1⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -437,6 +449,56 @@ theorem exists_mul_measure_sq_le_mul_ofReal_pow :
   -- Finally `μ(G) = d μ(G') ≤ d μ(ball 0 1)`.
   exact mul_sq_le_ofReal_mul_ofReal_pow (abs_nonneg _) hh hpow
     (hμG ▸ mul_le_mul' le_rfl (measure_mono hT1))
+
+omit [Nontrivial E] in
+/-- **The volume of a domain is controlled by the depth of a convex function on a homothetic
+copy.** There is a constant `C`, depending only on `E` and `μ`, with the following property. Let
+`G` be a bounded open set and `v` convex on `G`, continuous on its closure, with `v ≤ 0` on the
+frontier of `G` and `v ≥ -h` on `G`. If, for some `w ∈ G` and `0 < τ ≤ 1`, the Monge–Ampère
+measure of `v` (extended by `⊤` off `G`) is at least `λ μ` on the homothetic copy
+`w + τ (G - w)`, then `λ τ ^ (2 n) μ(G)² ≤ C hⁿ`, where `n = finrank ℝ E`. So a lower bound on a
+fixed fraction of `G` controls its volume; for `τ = 1` this is
+`TauCeti.exists_mul_measure_sq_le_mul_ofReal_pow`. -/
+theorem exists_mul_pow_mul_measure_sq_le_mul_ofReal_pow :
+    ∃ C : ℝ≥0, ∀ (G : Set E) [DecidablePred (· ∈ G)] (v : E → ℝ) (lam τ : ℝ≥0) (h : ℝ) (w : E),
+      IsOpen G → Bornology.IsBounded G → ConvexOn ℝ G v → ContinuousOn v (closure G) →
+      (∀ x ∈ frontier G, v x ≤ 0) → (∀ x ∈ G, -h ≤ v x) → w ∈ G → 0 < τ → τ ≤ 1 →
+      (lam : ℝ≥0∞) • μ.restrict (AffineMap.homothety w (τ : ℝ) '' G) ≤
+        mongeAmpereMeasure μ (fun x => if x ∈ G then (v x : EReal) else ⊤) →
+      lam * τ ^ (2 * finrank ℝ E) * μ G ^ 2 ≤ C * ENNReal.ofReal h ^ finrank ℝ E := by
+  classical
+  obtain ⟨C, hC⟩ := exists_mul_measure_sq_le_mul_ofReal_pow μ (E := E)
+  refine ⟨C, fun G _ v lam τ h w hGo hGb hv hvc hfr hlow hw hτ hτ1 hMA => ?_⟩
+  set G' := AffineMap.homothety w (τ : ℝ) '' G
+  have hG'G : G' ⊆ G := hv.1.image_homothety_subset hw τ.coe_nonneg hτ1
+  have hG'o : IsOpen G' :=
+    AffineMap.homothety_isOpenMap w (τ : ℝ) (NNReal.coe_pos.2 hτ).ne' G hGo
+  have hG'c : Convex ℝ G' := hv.1.affine_image (AffineMap.homothety w (τ : ℝ))
+  -- `v ≤ 0` on the frontier of `G'`: on `G` by the comparison principle against `0`.
+  have hfr' (x : E) (hx : x ∈ frontier G') : v x ≤ 0 := by
+    have hxcl : x ∈ closure G := closure_mono hG'G (frontier_subset_closure hx)
+    by_cases hxG : x ∈ G
+    swap
+    · exact hfr x ⟨hxcl, by rwa [hGo.interior_eq]⟩
+    rcases subsingleton_or_nontrivial E with _ | _
+    · exact absurd (hG'o.interior_eq.symm ▸ ⟨x, hxG, Subsingleton.elim _ _⟩ : x ∈ interior G') hx.2
+    exact le_of_mongeAmpereMeasure_le_of_le_frontier μ hGo hGb (convexOn_const 0 hv.1) hv
+      continuousOn_const hvc (by rw [mongeAmpereMeasure_ite_const]; exact Measure.zero_le _) hfr hxG
+  -- The lower bound on `G'` is a lower bound for the Monge–Ampère measure of `v` on `G'`.
+  have hMA' : (lam : ℝ≥0∞) • μ.restrict G' ≤
+      mongeAmpereMeasure μ (fun x => if x ∈ G' then (v x : EReal) else ⊤) := by
+    rw [mongeAmpereMeasure_ite_eq_restrict μ hG'o hG'c hG'G hv]
+    calc (lam : ℝ≥0∞) • μ.restrict G' = ((lam : ℝ≥0∞) • μ.restrict G').restrict G' := by
+          rw [Measure.restrict_smul, Measure.restrict_restrict_of_subset subset_rfl]
+      _ ≤ _ := Measure.restrict_mono_measure hMA _
+  have key := hC G' v lam h hG'o (hGb.subset hG'G) (hv.subset hG'G hG'c)
+    (hvc.mono (closure_mono hG'G)) hfr' (fun x hx => hlow x (hG'G hx)) hMA'
+  rw [addHaar_image_homothety, abs_of_nonneg (by positivity), ENNReal.ofReal_pow τ.coe_nonneg,
+    ENNReal.ofReal_coe_nnreal] at key
+  calc (lam : ℝ≥0∞) * τ ^ (2 * finrank ℝ E) * μ G ^ 2 =
+        lam * ((τ : ℝ≥0∞) ^ finrank ℝ E * μ G) ^ 2 := by ring
+    _ ≤ _ := key
+
 /-! ### Sections -/
 
 /-- **Lower volume estimate for sections.** There is a constant `C`, depending only on `E` and

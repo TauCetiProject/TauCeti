@@ -27,7 +27,9 @@ extreme point of a compact convex set is a limit of exposed points.
 * `TauCeti.mem_exposedPoints_of_isMaxOn_dist` — farthest points are exposed points;
 * `TauCeti.subset_closure_convexHull_exposedPoints` — a compact set lies in the closed convex hull
   of its exposed points;
-* `TauCeti.extremePoints_subset_closure_exposedPoints` — **Straszewicz's theorem**.
+* `TauCeti.extremePoints_subset_closure_exposedPoints` — **Straszewicz's theorem**;
+* `TauCeti.exposedPoints_nonempty_of_isBounded_inter` — a closed convex set with a bounded cap
+  `{y | -1 ≤ ⟪e₀, y - x₀⟫}` has an exposed point.
 
 ## References
 
@@ -107,5 +109,62 @@ theorem extremePoints_subset_closure_exposedPoints {K : Set E} (hK : IsCompact K
   have h := extremePoints_closure_convexHull_subset_closure (F := K.exposedPoints ℝ)
     (by rw [heq]; exact hK)
   rwa [heq] at h
+
+omit [CompleteSpace E] in
+/-- **A closed convex set with a bounded cap has an exposed point.** Let `Γ` be a closed convex set
+in a proper (for instance finite-dimensional) real inner product space, `x₀ ∈ Γ`, and let the cap
+`{y ∈ Γ | -1 ≤ ⟪e₀, y - x₀⟫}` be bounded. Then `Γ` has an exposed point: the point of the cap
+farthest from `x₀ - L e₀`, for `L` large, lies above the level `-1/2`, so every point of `Γ` can be
+pulled into the cap along the segment from it, and is then no farther. -/
+theorem exposedPoints_nonempty_of_isBounded_inter [ProperSpace E] {Γ : Set E}
+    (hΓc : Convex ℝ Γ) (hΓcl : IsClosed Γ) {x₀ e₀ : E} (hx₀ : x₀ ∈ Γ)
+    (hcap : Bornology.IsBounded (Γ ∩ {y | -1 ≤ ⟪e₀, y - x₀⟫})) :
+    (Γ.exposedPoints ℝ).Nonempty := by
+  set K := Γ ∩ {y | -1 ≤ ⟪e₀, y - x₀⟫}
+  have hKc : IsCompact K := Metric.isCompact_of_isClosed_isBounded
+    (hΓcl.inter (isClosed_le continuous_const (by fun_prop))) hcap
+  have hx₀K : x₀ ∈ K := ⟨hx₀, by simp⟩
+  obtain ⟨R₀, hR₀⟩ := hcap.subset_closedBall x₀
+  set c := x₀ - (R₀ ^ 2 + 1) • e₀ with hc_def
+  obtain ⟨ξ, hξK, hξmax⟩ := hKc.exists_isMaxOn ⟨x₀, hx₀K⟩
+    (continuous_id.dist (continuous_const (y := c))).continuousOn
+  have hmax (y : E) (hy : y ∈ K) : ‖y - c‖ ^ 2 ≤ ‖ξ - c‖ ^ 2 := by
+    have h := isMaxOn_iff.1 hξmax y hy
+    simp only [dist_eq_norm, id] at h
+    gcongr
+  -- `ξ` lies above the level `-1/2`.
+  have hξlev : -1 / 2 ≤ ⟪e₀, ξ - x₀⟫ := by
+    have h := hmax x₀ hx₀K
+    rw [show ξ - c = (ξ - x₀) + (x₀ - c) by abel, norm_add_sq_real, hc_def, sub_sub_cancel,
+      real_inner_smul_right, real_inner_comm] at h
+    have hξR : ‖ξ - x₀‖ ≤ R₀ := by simpa [dist_eq_norm] using hR₀ hξK
+    by_contra hlt
+    nlinarith [mul_lt_mul_of_pos_left (not_le.1 hlt) (by positivity : (0 : ℝ) < R₀ ^ 2 + 1),
+      pow_le_pow_left₀ (norm_nonneg _) hξR 2]
+  refine ⟨ξ, hξK.1, innerSL ℝ (ξ - c), fun x hx => ?_⟩
+  rcases eq_or_ne x ξ with rfl | hxξ
+  · exact ⟨le_rfl, fun _ => rfl⟩
+  -- Pull `x` into the cap along `[ξ, x]`: `y = ξ + s (x - ξ)` with `s |⟪e₀, x - ξ⟫| ≤ 1/2`.
+  set s := 1 / (2 * (|⟪e₀, x - ξ⟫| + 1))
+  have hs0 : 0 < s := by positivity
+  have hs : s * |⟪e₀, x - ξ⟫| ≤ 1 / 2 := by
+    rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) two_pos]
+    linarith [abs_nonneg ⟪e₀, x - ξ⟫]
+  have hs1 : s ≤ 1 := by rw [div_le_one (by positivity)]; linarith [abs_nonneg ⟪e₀, x - ξ⟫]
+  have hyK : ξ + s • (x - ξ) ∈ K := by
+    refine ⟨hΓc.add_smul_sub_mem hξK.1 hx ⟨hs0.le, hs1⟩, ?_⟩
+    change -1 ≤ ⟪e₀, ξ + s • (x - ξ) - x₀⟫
+    rw [show ξ + s • (x - ξ) - x₀ = (ξ - x₀) + s • (x - ξ) by abel, inner_add_right,
+      real_inner_smul_right]
+    linarith [mul_le_mul_of_nonneg_left (neg_abs_le ⟪e₀, x - ξ⟫) hs0.le]
+  -- Farthest point: `s² ‖x - ξ‖² + 2 s ⟪ξ - c, x - ξ⟫ ≤ 0`.
+  have h := hmax _ hyK
+  rw [show ξ + s • (x - ξ) - c = s • (x - ξ) + (ξ - c) by abel, norm_add_sq_real, norm_smul,
+    real_inner_smul_left, Real.norm_of_nonneg hs0.le, real_inner_comm] at h
+  have h3 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxξ)) 2
+  have hlt : ⟪ξ - c, x - ξ⟫ < 0 := by nlinarith [mul_pos (pow_pos hs0 2) h3]
+  rw [innerSL_apply_apply, innerSL_apply_apply]
+  rw [inner_sub_right] at hlt
+  exact ⟨by linarith, fun hle => absurd hle (by linarith)⟩
 
 end TauCeti

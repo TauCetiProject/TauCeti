@@ -31,7 +31,9 @@ The engulfing property rests on an affine invariant interior estimate
 set `G`, continuous on its closure, vanishing on its frontier and bounded below by `-k`, with
 `λ μ ≤ MA_v` on `G` and `MA_v(G) ≤ Λ μ(G)`. If `v y ≤ -h` and `z ∈ G`, then `G` contains the
 points `y + t (y - z)` for every `t ≥ 0` with `C Λ kⁿ t < λ hⁿ`: a point where `v` is deep is
-uniformly far from the boundary of `G`, measured along chords. In a position normalized by an
+uniformly far from the boundary of `G`, measured along chords. The lower bound is only needed on a
+homothetic copy `w + τ (G - w)`, `0 < τ ≤ 1`, at the cost of replacing `λ` by `λ τ ^ (2 n)`
+(`TauCeti.exists_mul_pow_mul_measure_sq_le_mul_ofReal_pow`). In a position normalized by an
 affine equivalence (`TauCeti.exists_affineEquiv_ball_subset_image_subset_ball`), the point
 `y` is within `2 t` of the boundary if `y + t (y - z)` leaves `G`
 (`TauCeti.infDist_image_compl_le_of_add_smul_sub_notMem`). The depth bound
@@ -49,7 +51,9 @@ For the engulfing property apply this to `v = u - u x - ℓ (· - x) - 2h` on `G
 
 * `TauCeti.infDist_image_compl_le_of_add_smul_sub_notMem` — distance to the boundary along a
   chord, in normalized position;
-* `TauCeti.exists_add_smul_sub_mem_of_mongeAmpereMeasure_le` — the interior estimate along chords;
+* `TauCeti.exists_add_smul_sub_mem_of_mongeAmpereMeasure_le` — the interior estimate along chords,
+  with the lower bound `λ μ ≤ MA_v` only on a homothetic copy `w + τ (G - w)` of `G`, at the cost
+  of a factor `τ ^ (2 n)`;
 * `TauCeti.exists_add_smul_sub_mem_convexSection` — the same estimate on a section of `u`, with a
   slope that need not be supporting;
 * `TauCeti.exists_convexSection_subset_convexSection` — **the engulfing property** of sections.
@@ -109,56 +113,62 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **Deep points are far from the boundary along chords.** There is a constant `C`, depending
 only on `E` and `μ`, with the following property. Let `G` be a bounded open set and `v` convex on
 `G`, continuous on its closure, vanishing on its frontier and bounded below by `-k` on `G`, such
-that the Monge–Ampère measure of `v` (extended by `⊤` off `G`) is at least `λ μ` on `G` and has
-mass `MA_v(G) ≤ Λ μ(G)`. If `y, z ∈ G` and `v y ≤ -h` with `0 ≤ h`, then `y + t (y - z) ∈ G` for
-every `t ≥ 0` with `C Λ kⁿ t < λ hⁿ`, where `n = finrank ℝ E`. -/
+that the Monge–Ampère measure of `v` (extended by `⊤` off `G`) has mass `MA_v(G) ≤ Λ μ(G)` and is
+at least `λ μ` on the homothetic copy `w + τ (G - w)` of `G` about some `w ∈ G`, `0 < τ ≤ 1`. If
+`y, z ∈ G` and `v y ≤ -h` with `0 ≤ h`, then `y + t (y - z) ∈ G` for every `t ≥ 0` with
+`C Λ kⁿ t < λ τ ^ (2 n) hⁿ`, where `n = finrank ℝ E`. With `τ = 1` the lower bound is required on
+all of `G`. -/
 theorem exists_add_smul_sub_mem_of_mongeAmpereMeasure_le :
-    ∃ C : ℝ≥0, ∀ (G : Set E) [DecidablePred (· ∈ G)] (v : E → ℝ) (lam Lam : ℝ≥0) (h k : ℝ),
-      IsOpen G → Bornology.IsBounded G → ConvexOn ℝ G v → ContinuousOn v (closure G) →
-      (∀ x ∈ frontier G, v x = 0) → (∀ x ∈ G, -k ≤ v x) →
-      (lam : ℝ≥0∞) • μ.restrict G ≤
+    ∃ C : ℝ≥0, ∀ (G : Set E) [DecidablePred (· ∈ G)] (v : E → ℝ) (lam Lam τ : ℝ≥0) (h k : ℝ)
+      (w : E), IsOpen G → Bornology.IsBounded G → ConvexOn ℝ G v → ContinuousOn v (closure G) →
+      (∀ x ∈ frontier G, v x = 0) → (∀ x ∈ G, -k ≤ v x) → w ∈ G → 0 < τ → τ ≤ 1 →
+      (lam : ℝ≥0∞) • μ.restrict (AffineMap.homothety w (τ : ℝ) '' G) ≤
         mongeAmpereMeasure μ (fun x => if x ∈ G then (v x : EReal) else ⊤) →
       mongeAmpereMeasure μ (fun x => if x ∈ G then (v x : EReal) else ⊤) G ≤ Lam * μ G →
       ∀ y ∈ G, 0 ≤ h → v y ≤ -h → ∀ z ∈ G, ∀ t : ℝ, 0 ≤ t →
-        C * Lam * k ^ finrank ℝ E * t < lam * h ^ finrank ℝ E → y + t • (y - z) ∈ G := by
+        C * Lam * k ^ finrank ℝ E * t < lam * τ ^ (2 * finrank ℝ E) * h ^ finrank ℝ E →
+        y + t • (y - z) ∈ G := by
   classical
   rcases subsingleton_or_nontrivial E with _ | _
   · -- In a subsingleton space every point is `y`.
-    exact ⟨0, fun G _ v lam Lam h k _ _ _ _ _ _ _ _ y hy _ _ z _ t _ _ =>
+    exact ⟨0, fun G _ v lam Lam τ h k w _ _ _ _ _ _ _ _ _ _ _ y hy _ _ z _ t _ _ =>
       by rwa [Subsingleton.elim (y + t • (y - z)) y]⟩
   obtain ⟨C₁, hC₁⟩ := exists_ofReal_neg_pow_le_mul_ofReal_mul_measure_mul_mongeAmpereMeasure μ
     (E := E)
-  obtain ⟨C₂, hC₂⟩ := exists_mul_measure_sq_le_mul_ofReal_pow μ (E := E)
+  obtain ⟨C₂, hC₂⟩ := exists_mul_pow_mul_measure_sq_le_mul_ofReal_pow μ (E := E)
   set n := finrank ℝ E
-  refine ⟨2 * C₁ * C₂, fun G _ v lam Lam h k hGo hGb hv hvc hfr hlow hMA hMAG y hy hh hvy z hz t
-    ht hlt => ?_⟩
-  by_contra hw
+  refine ⟨2 * C₁ * C₂, fun G _ v lam Lam τ h k w hGo hGb hv hvc hfr hlow hw hτ hτ1 hMA hMAG y hy
+    hh hvy z hz t ht hlt => ?_⟩
+  -- The volume estimate only sees `λ τ ^ (2 n)`.
+  set lam' : ℝ≥0 := lam * τ ^ (2 * n) with hlam'
+  have hvol : (lam' : ℝ≥0∞) * μ G ^ 2 ≤ C₂ * ENNReal.ofReal k ^ n := by
+    simpa only [hlam', ENNReal.coe_mul, ENNReal.coe_pow] using hC₂ G v lam τ k w hGo hGb hv hvc
+      (fun p hp => (hfr p hp).le) hlow hw hτ hτ1 hMA
+  replace hlt : ((2 * C₁ * C₂ : ℝ≥0) : ℝ) * Lam * k ^ n * t < lam' * h ^ n := by
+    simpa only [hlam', NNReal.coe_mul, NNReal.coe_pow] using hlt
+  by_contra hout
   have hk : 0 ≤ k := by linarith [hlow y hy]
-  -- If `y + t (y - z)` leaves `G`, then `y` is within `2 t` of the boundary in every normalized
-  -- position, so the depth bound applies with `d = 2 t`; the volume estimate bounds `λ μ(G)²`.
+  -- If `y + t (y - z)` leaves `G`, then `y` is within `2 t` of the boundary in normalized position.
   have hdepth := hC₁ G v (2 * t) hGo hGb hv hvc (fun p hp => (hfr p hp).ge) y hy
-    fun T hT => infDist_image_compl_le_of_add_smul_sub_notMem T hT hz ht hw
-  have hvol := hC₂ G v lam k hGo hGb hv hvc (fun p hp => (hfr p hp).le) hlow hMA
-  set M := mongeAmpereMeasure μ (fun x => if x ∈ G then (v x : EReal) else ⊤) G
+    fun T hT => infDist_image_compl_le_of_add_smul_sub_notMem T hT hz ht hout
   set X := ENNReal.ofReal h ^ n
   have hX : X ≤ ENNReal.ofReal (-v y) ^ n :=
     pow_le_pow_left₀ zero_le (ENNReal.ofReal_le_ofReal (by linarith)) n
-  -- Combine: `λ hⁿ ≤ 2 C₁ C₂ Λ kⁿ t`.
-  have hle : lam * X ≤ (2 * C₁ * C₂ : ℝ≥0) * Lam * ENNReal.ofReal k ^ n * ENNReal.ofReal t :=
-    calc lam * X ≤ lam * (C₁ * ENNReal.ofReal (2 * t) * μ G * (Lam * μ G)) := by
+  -- Combine: `λ τ ^ (2 n) hⁿ ≤ 2 C₁ C₂ Λ kⁿ t`.
+  have hle : lam' * X ≤ (2 * C₁ * C₂ : ℝ≥0) * Lam * ENNReal.ofReal k ^ n * ENNReal.ofReal t :=
+    calc lam' * X ≤ lam' * (C₁ * ENNReal.ofReal (2 * t) * μ G * (Lam * μ G)) := by
           gcongr
           exact hX.trans (hdepth.trans (by gcongr))
-      _ = 2 * C₁ * Lam * ENNReal.ofReal t * (lam * μ G ^ 2) := by
+      _ = 2 * C₁ * Lam * ENNReal.ofReal t * (lam' * μ G ^ 2) := by
           rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
           ring
       _ ≤ 2 * C₁ * Lam * ENNReal.ofReal t * (C₂ * ENNReal.ofReal k ^ n) := by gcongr
       _ = (2 * C₁ * C₂ : ℝ≥0) * Lam * ENNReal.ofReal k ^ n * ENNReal.ofReal t := by
           push_cast
           ring
-  -- This contradicts the hypothesis `C Λ kⁿ t < λ hⁿ`.
-  have hpos : 0 < (lam : ℝ) * h ^ n := (by positivity : (0 : ℝ) ≤ _).trans_lt hlt
-  have hlt' := (ENNReal.ofReal_lt_ofReal_iff hpos).2 hlt
-  have hl : ENNReal.ofReal (lam * h ^ n) = lam * X := by
+  -- This contradicts the hypothesis `C Λ kⁿ t < λ τ ^ (2 n) hⁿ`.
+  have hlt' := (ENNReal.ofReal_lt_ofReal_iff ((by positivity : (0 : ℝ) ≤ _).trans_lt hlt)).2 hlt
+  have hl : ENNReal.ofReal (lam' * h ^ n) = lam' * X := by
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_pow hh]
   have hr : ENNReal.ofReal ((2 * C₁ * C₂ : ℝ≥0) * Lam * k ^ n * t) =
       (2 * C₁ * C₂ : ℝ≥0) * Lam * ENNReal.ofReal k ^ n * ENNReal.ofReal t := by
@@ -169,39 +179,32 @@ theorem exists_add_smul_sub_mem_of_mongeAmpereMeasure_le :
   exact (not_le.2 hlt') hle
 
 /-- **Deep points of a section are far from its boundary along chords.** There is a constant `C`,
-depending only on `E` and `μ`, with the following property. Let `Ω` be an open set and `u : E → ℝ`
-satisfy `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and
-let the section `S = S(x, H)` with slope `ℓ` be bounded with closure inside `Ω`. If
+depending only on `E` and `μ`, with the following property. Let `u` be convex on an open set `Ω`,
+with `MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let the
+section `S = S(x, H)` with slope `ℓ` be bounded with closure inside `Ω`. Let `MA_u ≥ λ μ` on the
+homothetic copy `w + τ (S - w)` of `S` about some `w ∈ S`, `0 < τ ≤ 1`. If
 `u ≥ u x + ℓ (· - x) + H - k` on `S`, `y, z ∈ S` and `u y ≤ u x + ℓ (y - x) + H - h` with
-`0 ≤ h`, then `y + t (y - z) ∈ S` for every `t ≥ 0` with `C Λ kⁿ t < λ hⁿ`, where
-`n = finrank ℝ E`. Convexity on `Ω` follows from the lower bound; the slope `ℓ` need not be
-supporting at `x`. -/
+`0 ≤ h`, then `y + t (y - z) ∈ S` for every `t ≥ 0` with `C Λ kⁿ t < λ τ ^ (2 n) hⁿ`, where
+`n = finrank ℝ E`. The slope `ℓ` need not be supporting at `x`. With `τ = 1` the lower bound is
+required on all of `S`, as when `λ μ ≤ MA_u` on `Ω`. -/
 theorem exists_add_smul_sub_mem_convexSection :
     ∃ C : ℝ≥0, ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ)
-      (H h k : ℝ) (lam Lam : ℝ≥0), IsOpen Ω →
+      (H h k : ℝ) (lam Lam τ : ℝ≥0) (w : E), IsOpen Ω → ConvexOn ℝ Ω u →
       Bornology.IsBounded (convexSection Ω u x ℓ H) → closure (convexSection Ω u x ℓ H) ⊆ Ω →
-      (lam : ℝ≥0∞) • μ.restrict Ω ≤
+      w ∈ convexSection Ω u x ℓ H → 0 < τ → τ ≤ 1 →
+      (lam : ℝ≥0∞) • μ.restrict (AffineMap.homothety w (τ : ℝ) '' convexSection Ω u x ℓ H) ≤
         mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) →
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
         (Lam : ℝ≥0∞) • μ.restrict Ω →
       (∀ y ∈ convexSection Ω u x ℓ H, u x + ℓ (y - x) + H - k ≤ u y) →
       ∀ y ∈ convexSection Ω u x ℓ H, 0 ≤ h → u y ≤ u x + ℓ (y - x) + H - h →
       ∀ z ∈ convexSection Ω u x ℓ H, ∀ t : ℝ, 0 ≤ t →
-        C * Lam * k ^ finrank ℝ E * t < lam * h ^ finrank ℝ E →
+        C * Lam * k ^ finrank ℝ E * t < lam * τ ^ (2 * finrank ℝ E) * h ^ finrank ℝ E →
         y + t • (y - z) ∈ convexSection Ω u x ℓ H := by
   obtain ⟨C, hC⟩ := exists_add_smul_sub_mem_of_mongeAmpereMeasure_le μ (E := E)
-  refine ⟨C, fun Ω _ u x ℓ H h k lam Lam hΩ hSb hSΩ hMA hMA' hlow y hy hh hvy z hz t ht
-    hlt => ?_⟩
+  refine ⟨C, fun Ω _ u x ℓ H h k lam Lam τ w hΩ hu hSb hSΩ hw hτ hτ1 hMA hMA' hlow y hy hh hvy
+    z hz t ht hlt => ?_⟩
   classical
-  have hlam : 0 < lam := by
-    have hk : 0 ≤ k := by linarith [hlow y hy, hvy]
-    have hpos : (0 : ℝ) < (lam : ℝ) * h ^ finrank ℝ E := lt_of_le_of_lt (by positivity) hlt
-    exact NNReal.coe_pos.1 (pos_of_mul_pos_left hpos (by positivity))
-  have hu : ConvexOn ℝ Ω u := by
-    by_contra h
-    rw [mongeAmpereMeasure_eq_zero_of_not_convex μ (mt convexOn_iff_convex_epigraph_ite.2 h)] at hMA
-    simpa [hlam.ne', (hΩ.measure_pos μ ⟨y, convexSection_subset hy⟩).ne'] using
-      Measure.le_iff'.1 hMA Ω
   set G := convexSection Ω u x ℓ H
   have hℓ : Continuous ℓ := ℓ.continuous_of_finiteDimensional
   have huc : ContinuousOn u Ω := hu.continuousOn hΩ
@@ -220,12 +223,28 @@ theorem exists_add_smul_sub_mem_convexSection :
     rw [mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu, Measure.restrict_apply_self]
     simpa [Measure.restrict_apply hGo.measurableSet, inter_eq_left.2 hGΩ] using
       Measure.le_iff'.1 hMA' G
-  exact hC G (fun p => u p + (-ℓ) p + c) lam Lam h k hGo hSb
+  -- The lower bound on the homothetic copy, which lies in `G`, passes to `v`.
+  have hMAlo : (lam : ℝ≥0∞) • μ.restrict (AffineMap.homothety w (τ : ℝ) '' G) ≤ mongeAmpereMeasure μ
+      (fun p => if p ∈ G then ((u p + (-ℓ) p + c : ℝ) : EReal) else ⊤) := by
+    rw [mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu, ← inter_eq_right.2
+      ((convex_convexSection hu).image_homothety_subset hw τ.coe_nonneg hτ1),
+      ← Measure.restrict_restrict hGo.measurableSet, ← Measure.restrict_smul]
+    exact Measure.restrict_mono_measure hMA _
+  exact hC G (fun p => u p + (-ℓ) p + c) lam Lam τ h k w hGo hSb
     (convexOn_convexSection_add_linearMap hu (-ℓ) c)
     (continuousOn_closure_convexSection_add_linearMap huc hℓ.neg hSΩ c) hfr
-    (fun p hp => by rw [hv]; linarith [hlow p hp])
-    (smul_restrict_le_mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu (-ℓ) c hMA)
-    hMAup y hy hh (by rw [hv]; linarith) z hz t ht hlt
+    (fun p hp => by rw [hv]; linarith [hlow p hp]) hw hτ hτ1 hMAlo hMAup y hy hh
+    (by rw [hv]; linarith) z hz t ht hlt
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
+/-- A lower bound `λ μ ≤ MA_u` on `Ω` holds on the image of any subset `S ⊆ Ω` under the homothety
+of ratio `1`, the form taken by `TauCeti.exists_add_smul_sub_mem_convexSection` with `τ = 1`. -/
+private lemma smul_restrict_image_homothety_one_le {Ω S : Set E} {ν : Measure E} {a : ℝ≥0∞} (w : E)
+    (hSΩ : S ⊆ Ω) (hMA : a • μ.restrict Ω ≤ ν) :
+    a • μ.restrict (AffineMap.homothety w ((1 : ℝ≥0) : ℝ) '' S) ≤ ν := by
+  rw [NNReal.coe_one, AffineMap.homothety_one, AffineMap.coe_id, image_id, ← Measure.restrict_smul,
+    ← Measure.restrict_restrict_of_subset hSΩ, Measure.restrict_smul]
+  exact Measure.restrict_le_self.trans hMA
 
 /-- The arithmetic of the chord step in the engulfing property: with `C = 2 ^ (n + 2) * C₁ + 1`,
 the step `2 λ / (C Λ)` makes `C₁ Λ (2 h) ^ n` times the step smaller than `λ h ^ n`. -/
@@ -285,9 +304,10 @@ theorem exists_convexSection_subset_convexSection :
   have ht : 0 < t := by positivity
   have hstep : (C₁ : ℝ) * Lam * (2 * h) ^ n * t < lam * h ^ n :=
     step_mul_pow_lt n C₁.property (NNReal.coe_pos.2 hlam) (NNReal.coe_pos.2 hLam) hh
-  have hw := hC₁ Ω u x ℓ (2 * h) h (2 * h) lam Lam hΩ hSb hSΩ hMA hMA'
+  have hw := hC₁ Ω u x ℓ (2 * h) h (2 * h) lam Lam 1 y hΩ hu hSb hSΩ hyG one_pos le_rfl
+    (smul_restrict_image_homothety_one_le μ y convexSection_subset hMA) hMA'
     (fun p hp => by linarith [hℓx p (convexSection_subset hp), map_sub ℓ p x]) y hyG hh.le
-    (by linarith [(mem_convexSection_iff.1 hy).2]) z hzG t ht.le hstep
+    (by linarith [(mem_convexSection_iff.1 hy).2]) z hzG t ht.le (by simpa using hstep)
   -- The supporting plane at `y` with slope `m` lies below `u` at `w = y + t (y - z)`.
   have hθ : (1 + ((2 ^ (n + 2) * C₁ + 1 : ℝ≥0) : ℝ) * Lam / lam) * h = h + 2 * h / t := by
     simp only [t, NNReal.coe_add, NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_ofNat,
