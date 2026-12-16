@@ -48,8 +48,8 @@ bound of `g` by its value at the ends of the interval, for `c = 1 / 2`.
   `TauCeti.UnitarilyInvariantSeminorm.isMinOn_mat_heinz`,
   `TauCeti.UnitarilyInvariantSeminorm.mat_heinz_le`: the same for matrices, the powers taken in
   Mathlib's `cfc`.
-* `TauCeti.UnitarilyInvariantSeminorm.two_mul_mat_sqrt_mul_sqrt_le`: the Bhatia–Davis inequality
-  `2 N (A^(1/2) X B^(1/2)) ≤ N (A X + X B)` for positive semidefinite `A`, `B`.
+* `TauCeti.UnitarilyInvariantSeminorm.two_mul_mat_cfc_rpow_mul_cfc_rpow_le`: the Bhatia–Davis
+  inequality `2 N (A^(1/2) X B^(1/2)) ≤ N (A X + X B)` for positive semidefinite `A`, `B`.
 
 ## References
 
@@ -327,7 +327,7 @@ theorem mat_heinz_le
 
 /-- **The Bhatia–Davis inequality** for positive semidefinite matrices `A`, `B` and rectangular
 `X`, obtained from the Heinz inequality at `t = 1 / 2`. -/
-theorem two_mul_mat_sqrt_mul_sqrt_le
+theorem two_mul_mat_cfc_rpow_mul_cfc_rpow_le
     (N : UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m))
     {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef)
     (X : Matrix m n 𝕜) :
