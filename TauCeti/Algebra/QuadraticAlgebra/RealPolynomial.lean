@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
-public import TauCeti.Algebra.Ring.Semireal
-import Mathlib.Algebra.Polynomial.FieldDivision
+import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.QuadraticAlgebra.Basic
-import TauCeti.Algebra.QuadraticAlgebra.Star
 
 /-!
 # Polynomials over `R` and their roots in a quadratic algebra
@@ -23,10 +21,11 @@ For a polynomial `T` over a commutative ring (or, for the second fact, semiring)
   (`QuadraticAlgebra.isRoot_re_of_isRoot_map`).
 
 For `R[i] = QuadraticAlgebra R (-1) 0`, the real polynomial `X² - 2 Re(z) X + |z|²` is
-`(X - z)(X - star z)` (`QuadraticAlgebra.map_X_sq_sub_C_mul_X_add_C_eq_mul_star`). Over an ordered
-field, where `R[i]` is a field, it divides `T` when `z` is a root of `T` with nonzero imaginary
-part (`QuadraticAlgebra.X_sq_sub_C_mul_X_add_C_dvd_of_isRoot_map`), and then `z` and `star z` are
-two distinct roots: `{z, star z} ≤ roots` (`QuadraticAlgebra.pair_star_le_roots_map`).
+`(X - z)(X - star z)` (`QuadraticAlgebra.map_X_sq_sub_C_mul_X_add_C_eq_mul_star`). If `R` has no
+zero divisors, it divides `T` when `z` is a root of `T` with nonzero imaginary part
+(`QuadraticAlgebra.X_sq_sub_C_mul_X_add_C_dvd_of_isRoot_map`). If `R[i]` is a domain, for instance
+over a field in which `-1` is not a square, then moreover `{z, star z} ≤ roots`
+(`QuadraticAlgebra.pair_star_le_roots_map`).
 
 These facts are adapted from B. Braams, `lean-POLY`, <https://github.com/bjbraams/lean-POLY>, file
 `POLY/RealRoots/Normal.lean`.
@@ -80,43 +79,53 @@ theorem map_X_sq_sub_C_mul_X_add_C_eq_mul_star (z : QuadraticAlgebra R (-1) 0) :
   simp only [Polynomial.C_add, Polynomial.C_mul]
   ring
 
-end CommRing
-
-section Field
-
-variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-
-/-- If `z ∈ R[i] \ R` is a root of a polynomial `T` over an ordered field `R`, then
-`X² - 2 Re(z) X + |z|²` divides `T`. -/
-theorem X_sq_sub_C_mul_X_add_C_dvd_of_isRoot_map {T : R[X]} {z : QuadraticAlgebra R (-1) 0}
+/-- Let `R` be a commutative ring without zero divisors. If `z ∈ R[i]` with nonzero imaginary part
+is a root of a polynomial `T` over `R`, then `X² - 2 Re(z) X + |z|²` divides `T`. -/
+theorem X_sq_sub_C_mul_X_add_C_dvd_of_isRoot_map [NoZeroDivisors R] {T : R[X]}
+    {z : QuadraticAlgebra R (-1) 0}
     (hz : (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).IsRoot z) (him : z.im ≠ 0) :
     (X ^ 2 - C (2 * z.re) * X + C (z.re ^ 2 + z.im ^ 2) : R[X]) ∣ T := by
-  set ι := algebraMap R (QuadraticAlgebra R (-1) 0)
-  rw [← map_dvd_map' ι, map_X_sq_sub_C_mul_X_add_C_eq_mul_star]
-  set U := T.map ι /ₘ (X - C z)
-  have hU : (X - C z) * U = T.map ι := mul_divByMonic_eq_iff_isRoot.2 hz
-  -- `star z` is a root of `T` other than `z`, hence a root of the quotient `U`
-  have hroot : U.IsRoot (star z) := by
-    have h := isRoot_map_star hz
-    rw [← hU, IsRoot, eval_mul, eval_sub, eval_X, eval_C] at h
-    exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 (star_ne_self_of_im_ne_zero him))
-  rw [← hU]
-  exact mul_dvd_mul_left _ (dvd_iff_isRoot.2 hroot)
+  have : Nontrivial R := nontrivial_of_ne _ _ him
+  set D : R[X] := X ^ 2 - C (2 * z.re) * X + C (z.re ^ 2 + z.im ^ 2) with hD
+  have hDm : D.Monic := by
+    rw [hD]
+    monicity!
+  have hDdeg : D.natDegree = 2 := by
+    rw [hD]
+    compute_degree!
+  have hDz : aeval z D = 0 := by
+    rw [← eval_map_algebraMap, hD, map_X_sq_sub_C_mul_X_add_C_eq_mul_star]
+    simp
+  rw [IsRoot, eval_map_algebraMap] at hz
+  -- The remainder `u X + v` vanishes at `z`; its imaginary part there is `u * Im z`.
+  obtain ⟨u, v, huv⟩ := exists_eq_X_add_C_of_natDegree_le_one (p := T %ₘ D) (by
+    have := natDegree_modByMonic_lt T hDm (by rintro h; simp [h] at hDdeg)
+    omega)
+  have hr := aeval_modByMonic_eq_self_of_root (p := T) hDz
+  rw [hz, huv, map_add, map_mul, aeval_C, aeval_C, aeval_X] at hr
+  have hu : u = 0 := by simpa [him] using congrArg im hr
+  have hv : v = 0 := by simpa [hu] using congrArg re hr
+  rw [← modByMonic_eq_zero_iff_dvd hDm, huv, hu, hv]
+  simp
 
-/-- A root `z ∈ R[i] \ R` of a nonzero polynomial `T` over an ordered field `R` and its
-conjugate are two distinct roots: `{z, star z}` is a submultiset of the roots of `T` in `R[i]`. -/
-theorem pair_star_le_roots_map {T : R[X]} (hT : T ≠ 0) {z : QuadraticAlgebra R (-1) 0}
+/-- Suppose that `R[i]` is a domain, for instance `R` a field in which `-1` is not a square. If
+`z ∈ R[i]` with nonzero imaginary part is a root of a nonzero polynomial `T` over `R`, then
+`{z, star z}` is a submultiset of the roots of `T` in `R[i]`, counted with multiplicity. -/
+theorem pair_star_le_roots_map [IsDomain (QuadraticAlgebra R (-1) 0)] {T : R[X]} (hT : T ≠ 0)
+    {z : QuadraticAlgebra R (-1) 0}
     (hz : (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).IsRoot z) (him : z.im ≠ 0) :
     ({z, star z} : Multiset (QuadraticAlgebra R (-1) 0)) ≤
       (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots := by
-  have hT' := Polynomial.map_ne_zero (f := algebraMap R (QuadraticAlgebra R (-1) 0)) hT
-  rw [Multiset.le_iff_subset (by simpa using (star_ne_self_of_im_ne_zero him).symm)]
-  intro w hw
-  simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at hw
-  rcases hw with rfl | rfl
-  · exact (mem_roots hT').2 hz
-  · exact (mem_roots hT').2 (isRoot_map_star hz)
+  have hinj := algebraMap_injective (R := R) (a := -1) (b := 0)
+  have hT' := (Polynomial.map_ne_zero_iff hinj).2 hT
+  have : NoZeroDivisors R := hinj.noZeroDivisors _ (map_zero _) (map_mul _)
+  have hdvd := Polynomial.map_dvd (algebraMap R (QuadraticAlgebra R (-1) 0))
+    (X_sq_sub_C_mul_X_add_C_dvd_of_isRoot_map hz him)
+  rw [map_X_sq_sub_C_mul_X_add_C_eq_mul_star] at hdvd
+  have hle := roots.le_of_dvd hT' hdvd
+  rwa [roots_mul (mul_ne_zero (X_sub_C_ne_zero z) (X_sub_C_ne_zero (star z))), roots_X_sub_C,
+    roots_X_sub_C, Multiset.singleton_add] at hle
 
-end Field
+end CommRing
 
 end QuadraticAlgebra

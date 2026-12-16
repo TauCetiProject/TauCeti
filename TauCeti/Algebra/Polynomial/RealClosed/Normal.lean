@@ -63,11 +63,25 @@ open Polynomial
 
 namespace Polynomial
 
+section Sector
+
+variable {R : Type*} [Ring R] [PartialOrder R]
+
+/-- The closed sector `B = {z ∈ R[i] : Re z ≤ 0, (Im z)² ≤ 3 (Re z)²}` of half-angle `π/3` about
+the negative real axis (Basu–Pollack–Roy, Proposition 2.40, p. 48). -/
+def sector : Set (QuadraticAlgebra R (-1) 0) := {z | z.re ≤ 0 ∧ z.im ^ 2 ≤ 3 * z.re ^ 2}
+
+/-- Membership in the sector `B`. -/
+@[simp]
+theorem mem_sector {z : QuadraticAlgebra R (-1) 0} :
+    z ∈ sector ↔ z.re ≤ 0 ∧ z.im ^ 2 ≤ 3 * z.re ^ 2 :=
+  Iff.rfl
+
+end Sector
+
 section RealClosed
 
-variable {R : Type*} [Field R]
-
-variable [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
+variable {R : Type*} [Field R] [IsRealClosed R]
 
 open scoped TauCeti.RealClosure
 
@@ -114,16 +128,7 @@ theorem monic_induction_on_roots {P : R[X] → Prop} {S : Set (QuadraticAlgebra 
         compute_degree!
       omega
 
-/-- The closed sector `B = {z ∈ R[i] : Re z ≤ 0, (Im z)² ≤ 3 (Re z)²}` of half-angle `π/3` about
-the negative real axis (Basu–Pollack–Roy, Proposition 2.40, p. 48). -/
-def sector : Set (QuadraticAlgebra R (-1) 0) := {z | z.re ≤ 0 ∧ z.im ^ 2 ≤ 3 * z.re ^ 2}
-
-omit [IsStrictOrderedRing R] [IsRealClosed R] in
-/-- Membership in the sector `B`. -/
-@[simp]
-theorem mem_sector {z : QuadraticAlgebra R (-1) 0} :
-    z ∈ sector ↔ z.re ≤ 0 ∧ z.im ^ 2 ≤ 3 * z.re ^ 2 :=
-  Iff.rfl
+variable [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- A monic polynomial over a real closed field all of whose roots in `R[i]` have nonpositive
 real part has nonnegative coefficients. -/

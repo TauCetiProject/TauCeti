@@ -15,15 +15,12 @@ import Mathlib.Tactic.LinearCombination
 The quadratic involution `star` of `QuadraticAlgebra R a b`, sending `x + yω` to
 `(x + by) - yω`, fixes `R`. Mathlib bundles it as the `R`-algebra automorphism
 `QuadraticAlgebra.starAlgEquiv`. This file records that it sends `ω` to `b - ω`, that the bundled
-automorphism is its own inverse, that over an additively torsion-free ring an element with nonzero
-imaginary part is not fixed by it, and that two `R`-algebra maps from `QuadraticAlgebra R a b` into
-a commutative `R`-algebra without zero divisors agree up to conjugation.
+automorphism is its own inverse, and that two `R`-algebra maps from `QuadraticAlgebra R a b` into a
+commutative `R`-algebra without zero divisors agree up to conjugation.
 
 ## Main results
 
 * `QuadraticAlgebra.star_omega`: `star ω = b - ω`.
-* `QuadraticAlgebra.star_ne_self_of_im_ne_zero`: over an additively torsion-free ring, an element
-  with nonzero imaginary part differs from its conjugate.
 * `AlgHom.eq_or_eq_comp_starAlgEquiv`: two `R`-algebra maps from `QuadraticAlgebra R a b` into a
   commutative `R`-algebra without zero divisors agree, or agree after precomposing one of them
   with conjugation.
@@ -47,15 +44,6 @@ may coincide with `ω`. -/
 @[simp] theorem starAlgEquiv_symm :
     (starAlgEquiv : QuadraticAlgebra R a b ≃ₐ[R] _).symm = starAlgEquiv :=
   AlgEquiv.ext fun _ ↦ by simp
-
-/-- Over an additively torsion-free ring, an element of `QuadraticAlgebra R a b` with nonzero
-imaginary part differs from its conjugate. -/
-theorem star_ne_self_of_im_ne_zero [IsAddTorsionFree R] {z : QuadraticAlgebra R a b}
-    (h : z.im ≠ 0) : star z ≠ z :=
-  fun he ↦ h (by
-    have him := congrArg im he
-    rw [im_star] at him
-    exact self_eq_neg.mp him.symm)
 
 end QuadraticAlgebra
 

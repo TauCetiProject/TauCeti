@@ -200,8 +200,8 @@ theorem sum_div_sub_lt_sum_div_sub {ι K : Type*} [Field K] [LinearOrder K] [IsS
 /-- **Cauchy–Binet for `2 × 2` minors, sign form.** If all the minors
 `A₁(u) A₂(w) - A₁(w) A₂(u)` and `B₁(u) B₂(w) - B₁(w) B₂(u)` with `u, w ∈ S` and `u ≤ w`
 are nonnegative, then so is `(∑ A₁ B₁)(∑ A₂ B₂) - (∑ A₁ B₂)(∑ A₂ B₁)`. -/
-theorem sum_mul_sum_sub_sum_mul_sum_nonneg {R ι : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] [LinearOrder ι] (S : Finset ι) (A₁ A₂ B₁ B₂ : ι → R)
+theorem sum_mul_sum_sub_sum_mul_sum_nonneg {R ι : Type*} [CommRing R] [PartialOrder R]
+    [IsOrderedRing R] [LinearOrder ι] (S : Finset ι) (A₁ A₂ B₁ B₂ : ι → R)
     (hA : ∀ u ∈ S, ∀ w ∈ S, u ≤ w → 0 ≤ A₁ u * A₂ w - A₁ w * A₂ u)
     (hB : ∀ u ∈ S, ∀ w ∈ S, u ≤ w → 0 ≤ B₁ u * B₂ w - B₁ w * B₂ u) :
     0 ≤ (∑ u ∈ S, A₁ u * B₁ u) * (∑ w ∈ S, A₂ w * B₂ w) -
@@ -212,24 +212,24 @@ theorem sum_mul_sum_sub_sum_mul_sum_nonneg {R ι : Type*} [CommRing R] [LinearOr
     simp only [sum_mul_sum, ← sum_sub_distrib, F]
     refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun w _ => ?_
     ring
-  have h2 : 2 * ∑ u ∈ S, ∑ w ∈ S, F u w = ∑ u ∈ S, ∑ w ∈ S, (F u w + F w u) := by
-    rw [two_mul]
-    conv_lhs => arg 2; rw [Finset.sum_comm]
-    simp only [← Finset.sum_add_distrib]
-  have hG : 0 ≤ ∑ u ∈ S, ∑ w ∈ S, (F u w + F w u) := by
-    refine Finset.sum_nonneg fun u hu => Finset.sum_nonneg fun w hw => ?_
-    have e : F u w + F w u = (A₁ u * A₂ w - A₁ w * A₂ u) * (B₁ u * B₂ w - B₁ w * B₂ u) := by
+  -- The diagonal terms vanish; split the others into `u < w` and `w < u`.
+  have hF (u w : ι) : F u w = (if u < w then F u w else 0) + if w < u then F u w else 0 := by
+    rcases lt_trichotomy u w with h | rfl | h
+    · simp [h, h.not_gt]
+    · simp [F]
+    · simp [h, h.not_gt]
+  rw [hD, Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun w _ => hF u w]
+  simp only [Finset.sum_add_distrib]
+  rw [Finset.sum_comm (f := fun u w => if w < u then F u w else 0)]
+  simp only [← Finset.sum_add_distrib]
+  refine Finset.sum_nonneg fun u hu => Finset.sum_nonneg fun w hw => ?_
+  split_ifs with h
+  · have e : F u w + F w u = (A₁ u * A₂ w - A₁ w * A₂ u) * (B₁ u * B₂ w - B₁ w * B₂ u) := by
       simp only [F]
       ring
     rw [e]
-    rcases le_total u w with h | h
-    · exact mul_nonneg (hA u hu w hw h) (hB u hu w hw h)
-    · have e' : (A₁ u * A₂ w - A₁ w * A₂ u) * (B₁ u * B₂ w - B₁ w * B₂ u) =
-          (A₁ w * A₂ u - A₁ u * A₂ w) * (B₁ w * B₂ u - B₁ u * B₂ w) := by ring
-      rw [e']
-      exact mul_nonneg (hA w hw u hu h) (hB w hw u hu h)
-  rw [hD]
-  linarith
+    exact mul_nonneg (hA u hu w hw h.le) (hB u hu w hw h.le)
+  · simp
 
 /-- A weighted mean of nonnegative values with nonnegative weights is nonnegative,
 including when the weights sum to zero. -/
