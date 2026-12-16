@@ -52,22 +52,21 @@ theorem cyclotomic_two_mul_of_odd {n : ℕ} (hn : Odd n) (h1 : 1 < n) (R : Type*
   have hprim : IsPrimitiveRoot (-ζ) (2 * m + 1) := by
     have h2 := hζ.pow (a := 2) (b := 2 * m + 1) (by omega) rfl
     have hcop : (m + 1).Coprime (2 * m + 1) := by
-      rw [two_mul, add_right_comm, Nat.coprime_self_add_right]
-      simp
+      have h : 2 * m + 1 = m + 1 + m := by ring
+      simp [h]
     have hpow : (ζ ^ 2) ^ (m + 1) = -ζ := by
-      rw [← pow_mul, mul_add_one, pow_succ, hneg, neg_one_mul]
+      linear_combination ζ * hneg
     exact hpow ▸ h2.pow_of_coprime (m + 1) hcop
   have hdvd : cyclotomic (2 * (2 * m + 1)) ℤ ∣ (cyclotomic (2 * m + 1) ℤ).comp (-X) := by
     rw [cyclotomic_eq_minpoly hζ (by omega)]
     refine minpoly.isIntegrallyClosed_dvd (hζ.isIntegral (by omega)) ?_
-    rw [aeval_comp, aeval_neg, aeval_X, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
-    exact isRoot_cyclotomic_iff.mpr hprim
+    simpa [aeval_def, eval₂_eq_eval_map, Polynomial.map_comp] using
+      isRoot_cyclotomic_iff.mpr hprim
   have heven : Even (2 * m + 1).totient := Nat.totient_even (by omega)
   have hmonic : ((cyclotomic (2 * m + 1) ℤ).comp (-X)).Monic := by
     have := (cyclotomic.monic (2 * m + 1) ℤ).neg_one_pow_natDegree_mul_comp_neg_X
     rwa [natDegree_cyclotomic, heven.neg_one_pow, one_mul] at this
   refine (eq_of_monic_of_dvd_of_natDegree_le (cyclotomic.monic _ ℤ) hmonic hdvd ?_).symm
-  rw [natDegree_comp_neg_X, natDegree_cyclotomic, natDegree_cyclotomic,
-    Nat.totient_mul (by simp), Nat.totient_two, one_mul]
+  simp [natDegree_comp_neg_X, natDegree_cyclotomic, Nat.totient_mul]
 
 end Polynomial
