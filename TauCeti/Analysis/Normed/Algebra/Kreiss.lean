@@ -177,9 +177,9 @@ theorem kreissConstant_one [NormOneClass A] : kreissConstant (1 : A) = 1 := by
       rw [spectrum.resolvent_eq_iff_mul_left_eq_one hres, hu, ← map_mul, mul_inv_cancel₀ hz1,
         map_one]
     refine ⟨hres, ?_⟩
-    rw [heq, norm_algebraMap', norm_inv, NNReal.coe_one, ← div_eq_mul_inv,
-      div_le_one (norm_pos_iff.2 hz1)]
-    simpa using norm_sub_norm_le z 1
+    rw [heq]
+    simp only [norm_algebraMap', norm_inv, NNReal.coe_one, ← div_eq_mul_inv]
+    exact (div_le_one (norm_pos_iff.2 hz1)).2 (by simpa using norm_sub_norm_le z 1)
   · have h2 : resolvent (1 : A) (2 : ℂ) = 1 := by
       rw [resolvent, map_ofNat, show (2 : A) - 1 = 1 by norm_num, Ring.inverse_one]
     have := ofReal_mul_norm_resolvent_le_kreissConstant (1 : A) (z := 2) (by norm_num)
@@ -206,9 +206,9 @@ theorem kreissConstant_le_powerBound {A : Type*} [NormedRing A] [NormedAlgebra �
   have hle : ‖resolvent a z‖ ≤ C * ‖z‖⁻¹ * (1 - ‖z‖⁻¹)⁻¹ :=
     (spectrum.hasSum_resolvent_of_norm_pow_le hC hz).norm_le_of_bounded
       ((hasSum_geometric_of_lt_one (inv_nonneg.2 hz0.le) hr1).mul_left (C * ‖z‖⁻¹)) fun k ↦ by
-        rw [norm_smul, norm_pow, norm_inv, pow_succ, mul_comm (C : ℝ), mul_assoc, mul_comm]
-        gcongr
-        exact hC k
+        simp only [norm_smul, norm_pow, norm_inv]
+        calc ‖z‖⁻¹ ^ (k + 1) * ‖a ^ k‖ ≤ ‖z‖⁻¹ ^ (k + 1) * C := by gcongr; exact hC k
+          _ = C * ‖z‖⁻¹ * ‖z‖⁻¹ ^ k := by ring
   have hsum : (‖z‖ - 1) * (C * ‖z‖⁻¹ * (1 - ‖z‖⁻¹)⁻¹) = C := by
     have : ‖z‖ - 1 ≠ 0 := (sub_pos.2 hz).ne'
     field_simp

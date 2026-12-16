@@ -181,7 +181,8 @@ private theorem eq_zero_of_norm_pow_le_of_apply_eq {𝕜 E : Type*} [RCLike 𝕜
     induction k with
     | zero => simp
     | succ k ih =>
-      rw [pow_succ', mul_apply_eq_comp, ← map_smul, ih, map_add, map_smul, map_smul, hTv, hTw]
+      have hstep : z • (T ^ (k + 1)) v = T (z • (T ^ k) v) := by simp [pow_succ']
+      simp only [hstep, ih, map_add, map_smul, hTv, hTw]
       push_cast
       module
   have hbound (k : ℕ) : k * ‖w‖ ≤ ‖z‖ * (C + 1) * ‖v‖ := by
