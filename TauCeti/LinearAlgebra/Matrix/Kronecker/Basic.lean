@@ -35,6 +35,8 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute.
   pairings for `A` on its blocks.
 * `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
+* `Matrix.kronecker_mulVec_apply`: `A ⊗ₖ B` acts by `B` along the second coordinate and then
+  by `A` along the first.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
@@ -110,6 +112,15 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   ext ⟨i, j⟩
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
+
+/-- A Kronecker product acts on a vector on `m × p` by applying `B` along the second coordinate
+and then `A` along the first: `((A ⊗ₖ B) *ᵥ x) (i, k)` is `A *ᵥ y` at `i`, where `y j` is
+`(B *ᵥ x (j, ·)) k`. This is the entrywise form of Mathlib's `Matrix.kronecker_mulVec_vec`. -/
+theorem kronecker_mulVec_apply {R l m n p : Type*} [NonUnitalSemiring R] [Fintype m]
+    [Fintype p] (A : Matrix l m R) (B : Matrix n p R) (x : m × p → R) (i : l) (k : n) :
+    ((A ⊗ₖ B) *ᵥ x) (i, k) = (A *ᵥ fun j ↦ (B *ᵥ fun q ↦ x (j, q)) k) i := by
+  simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.mul_sum,
+    mul_assoc]
 
 /-- The sum of the entries of a Kronecker product is the product of the sums of the entries of
 the two factors. -/
