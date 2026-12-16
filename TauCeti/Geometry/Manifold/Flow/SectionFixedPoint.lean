@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Geometry.Manifold.Boundary.Basic
+import TauCeti.Geometry.Manifold.Flow.Persistence
 
 /-!
 # The closed-orbit equation on a transverse section
@@ -151,12 +152,8 @@ theorem contMDiffAt_levelFun {x : M} (hx : x ∈ (extChartAt I p).source) :
 /-- The section differential is the chart differential followed by the linear form. -/
 theorem mvfderiv_levelFun_apply {x : M} (hx : x ∈ (extChartAt I p).source)
     (u : TangentSpace I x) :
-    mvfderiv I (levelFun (I := I) p ℓ) x u = ℓ (mfderiv I 𝓘(ℝ, E) (extChartAt I p) x u) := by
-  have h := mvfderiv_comp_apply (g := ℓ) (f := extChartAt I p) x
-    ℓ.differentiable.differentiableAt.mdifferentiableAt
-    (mdifferentiableAt_extChartAt (by simpa using hx)) u
-  simp only [mvfderiv_eq_fderiv, ContinuousLinearMap.fderiv] at h
-  exact h
+    mvfderiv I (levelFun (I := I) p ℓ) x u = ℓ (mfderiv I 𝓘(ℝ, E) (extChartAt I p) x u) :=
+  ℓ.mvfderiv_comp_apply (g := extChartAt I p) (mdifferentiableAt_extChartAt (by simpa using hx)) u
 
 /-- The section is transverse to any vector on which the defining form is nonzero. -/
 private theorem mvfderiv_levelFun_self_ne_zero {v : TangentSpace I p} (hℓ : ℓ v ≠ 0) :
@@ -599,38 +596,6 @@ theorem eventually_fderiv_equation_inl_apply (hℓ : ℓ (V 0 p) ≠ 0) :
   exact fderiv_equation_inl_apply_of_eventuallyEq π rfl htgt hPx hPd hgerm
     (hSdiff.differentiableAt one_ne_zero) ξ hξ
 
-/-- **Entering the section.** The return branches at time `0`, `R₀`, which flow each `(w, z)` near
-`(0, p)` along `V w` into the section, tend to `(0, p)` at
-`(0, p)`; near `(0, p)` the flow is defined at its hitting time and lands in the section; and the
-chart coordinate of the entry point, projected to `ker ℓ`, together with the parameter, tends to
-`0`. -/
-private theorem sectionEntry_facts (hℓ : ℓ (V 0 p) ≠ 0) :
-    Tendsto (returnMap V p 0 ℓ) (𝓝 ((0 : Λ), p)) (𝓝 ((0 : Λ), p)) ∧
-      (∀ᶠ q : Λ × M in 𝓝 (0, p), (hittingTime V p 0 ℓ q, q.2) ∈ flowDomain (V q.1) ∧
-        levelFun (I := I) p ℓ (returnMap V p 0 ℓ q).2 = levelFun (I := I) p ℓ p) ∧
-      Tendsto (fun q : Λ × M ↦ (ℓ.projKerAlong (V 0 p) hℓ
-        (extChartAt I p (returnMap V p 0 ℓ q).2 - extChartAt I p p), q.1))
-        (𝓝 ((0 : Λ), p)) (𝓝 0) := by
-  obtain ⟨hVv, hT0, hg0, hgv0⟩ :=
-    sectionData (T₀ := 0) hV (mem_flowDomain_zero (hV.apply_param 0 p)) (flowOf_zero _ p) hℓ
-  have hR₀ : ContinuousAt (returnMap V p 0 ℓ) ((0 : Λ), p) :=
-    continuousAt_flowTransition hVv hT0 hg0 hgv0
-  have hR₀p := returnMap_base (T₀ := 0) (ℓ := ℓ) (hV.apply_param 0) (flowOf_zero _ p)
-  refine ⟨by simpa only [hR₀p] using hR₀.tendsto, ?_, ?_⟩
-  · filter_upwards [eventually_mem_flowDomain_and_levelFun_flowOf_hittingTime_eq hV
-      (mem_flowDomain_zero (hV.apply_param 0 p)) (flowOf_zero _ p) hℓ] with ⟨w, z⟩ ⟨hdom, hlev⟩
-    rw [returnMap_apply (hV.apply_param w)]
-    exact ⟨hdom, hlev⟩
-  · have h1 : ContinuousAt (fun q : Λ × M ↦ extChartAt I p (returnMap V p 0 ℓ q).2)
-        ((0 : Λ), p) :=
-      (continuousAt_extChartAt' (by rw [hR₀p]; exact mem_extChartAt_source p)).comp
-        (continuousAt_snd.comp hR₀)
-    have hc : ContinuousAt (fun q : Λ × M ↦ (ℓ.projKerAlong (V 0 p) hℓ
-        (extChartAt I p (returnMap V p 0 ℓ q).2 - extChartAt I p p), q.1)) ((0 : Λ), p) :=
-      ((ℓ.projKerAlong (V 0 p) hℓ).continuous.continuousAt.comp
-        (h1.sub continuousAt_const)).prodMk continuousAt_fst
-    simpa only [hR₀p, sub_self, map_zero, Prod.mk_zero_zero] using hc.tendsto
-
 include hP hp in
 /-- **Closed orbits near `p` meet the section.** For `(w, t, z)` near `(0, T₀, p)` with `z`
 returning to itself under `V w` at time `t`, the trajectory of `z` meets the section at a point
@@ -648,30 +613,35 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
         ContMDiffAt I 𝓘(ℝ) 1 (levelFun (I := I) p ℓ) (extChartAtSymmAdd I p y) ∧
         mvfderiv I (levelFun (I := I) p ℓ) (extChartAtSymmAdd I p y)
           (V q.1 (extChartAtSymmAdd I p y)) ≠ 0 := by
-  obtain ⟨hR₀t, hentry, hΘ⟩ := sectionEntry_facts hV hℓ
+  obtain ⟨σ, hentry, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto hV
+    (contMDiffAt_levelFun (mem_extChartAt_source p)) (mvfderiv_levelFun_self_ne_zero hℓ)
   set φ := extChartAt I p
   set π := ℓ.projKerAlong (V 0 p) hℓ
+  -- Read the entry point in projected chart coordinates, retaining the parameter.
+  have hΘ : Tendsto (fun q : Λ × M ↦ (π (φ (flowOf (V q.1) (σ q) q.2) - φ p), q.1))
+      (𝓝 ((0 : Λ), p)) (𝓝 0) := by
+    have hφ := (continuousAt_extChartAt (I := I) p).tendsto.comp hπ
+    simpa only [comp_apply, φ, sub_self, map_zero, Prod.mk_zero_zero] using
+      ((π.continuous.tendsto _).comp (hφ.sub_const (φ p))).prodMk_nhds
+        (continuous_fst.tendsto ((0 : Λ), p))
   have hpr : Tendsto (fun q : Λ × ℝ × M ↦ (q.1, q.2.2)) (𝓝 ((0 : Λ), T₀, p)) (𝓝 ((0 : Λ), p)) :=
-    (continuous_fst.prodMk (continuous_snd.comp continuous_snd)).tendsto' _ _ rfl
-  have hpr2 : Tendsto (fun q : Λ × ℝ × M ↦ (q.2.1, returnMap V p 0 ℓ (q.1, q.2.2)))
-      (𝓝 ((0 : Λ), T₀, p)) (𝓝 (T₀, ((0 : Λ), p))) :=
-    ((continuous_fst.comp continuous_snd).tendsto' _ _ rfl).prodMk_nhds (hR₀t.comp hpr)
-  filter_upwards [hpr.eventually (hentry.and ((hΘ.eventually hN).and
-    (hR₀t.eventually (eventually_mem_source_and_mvfderiv_levelFun_ne_zero
-      hV.continuous.continuousAt hℓ)))),
-      hpr2.eventually (eventually_eq_hittingTime_iff hV hP hp hℓ)] with
-    ⟨w, t, z⟩ ⟨⟨hdomz, hlev⟩, hNw, hfacts⟩ huniq htz hfz
-  dsimp only at hdomz hlev hNw hfacts huniq htz hfz ⊢
-  rw [returnMap_apply (T₀ := 0) (hV.apply_param w)] at hlev hNw hfacts huniq
-  -- The entry point `x` of the trajectory of `z` into the section, and its coordinate `y`.
-  set x := flowOf (V w) (hittingTime V p 0 ℓ (w, z)) z
-  obtain ⟨hxsrc, hgvx⟩ := hfacts
+    (continuous_fst.prodMk continuous_snd.snd).tendsto _
+  have hhit : Tendsto (fun q : Λ × ℝ × M ↦ (q.2.1, q.1, flowOf (V q.1) (σ (q.1, q.2.2)) q.2.2))
+      (𝓝 ((0 : Λ), T₀, p)) (𝓝 (T₀, (0 : Λ), p)) :=
+    (continuous_snd.fst.tendsto _).prodMk_nhds
+      ((continuous_fst.tendsto _).prodMk_nhds (hπ.comp hpr))
+  filter_upwards [hpr.eventually hentry, hpr.eventually (hΘ.eventually hN),
+    hhit.snd_nhds.eventually (eventually_mem_source_and_mvfderiv_levelFun_ne_zero
+      hV.continuous.continuousAt hℓ),
+    hhit.eventually (eventually_eq_hittingTime_iff hV hP hp hℓ)] with
+    ⟨w, t, z⟩ ⟨hdomz, hlev⟩ hNw ⟨hxsrc, hgvx⟩ huniq htz hfz
+  dsimp only at hdomz hlev hNw hxsrc hgvx huniq htz hfz ⊢
+  set x := flowOf (V w) (σ (w, z)) z
   have hgx := contMDiffAt_levelFun (ℓ := ℓ) hxsrc
   have hVw := hV.apply_param w
-  obtain ⟨-, hftx⟩ := flowOf_flowOf_of_flowOf_eq hVw (t := hittingTime V p 0 ℓ (w, z)) htz hfz
+  obtain ⟨-, hftx⟩ := flowOf_flowOf_of_flowOf_eq hVw (t := σ (w, z)) htz hfz
   have ht : t = hittingTime V p T₀ ℓ (w, x) := by
     refine huniq.1 ?_
-    dsimp only
     rw [hftx]
     exact hlev
   rw [levelFun_apply, levelFun_apply] at hlev
