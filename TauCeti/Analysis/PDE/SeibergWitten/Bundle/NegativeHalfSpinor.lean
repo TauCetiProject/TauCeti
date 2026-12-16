@@ -78,17 +78,21 @@ local notation "SpinC" => spinCGroup (realCliffordForm 4 0)
   (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0))
 
 variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+
+private theorem inner_almostComplexStructureAt_apply {E : X → Type*}
+    [∀ x, SeminormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
+    {Jc : Bundle.ContinuousComplexStructure F E} {x : X} {A : Type*}
+    [FunLike A (E x) (E x)] [LinearIsometryClass A ℝ (E x) (E x)] {T : A}
+    (hJc : ∀ v, Jc x v = T v) (v w : E x) :
+    ⟪Jc.almostComplexStructureAt x v, Jc.almostComplexStructureAt x w⟫ = ⟪v, w⟫ :=
+  AlmostComplexStructure.inner_apply_apply_of_norm_apply (fun u ↦ by
+    rw [Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc,
+      SemilinearIsometryClass.norm_map]) v w
+
+variable {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
-  {J : ∀ x, E x ≃ₗᵢ[ℝ] E x}
-
-private theorem inner_almostComplexStructureAt_apply {Jc : Bundle.ContinuousComplexStructure F E}
-    {x : X} (hJc : ∀ v, Jc x v = J x v) (v w : E x) :
-    ⟪Jc.almostComplexStructureAt x v, Jc.almostComplexStructureAt x w⟫ = ⟪v, w⟫ := by
-  simp only [Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc,
-    LinearIsometryEquiv.inner_map_map]
-
-variable [ContinuousFiberNorm F E]
+  {J : ∀ x, E x ≃ₗᵢ[ℝ] E x} [ContinuousFiberNorm F E]
   {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
   (hJ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
   (hJ₂ : ∀ x v, J x (J x v) = -v)

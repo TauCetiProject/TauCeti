@@ -18,7 +18,8 @@ The construction preserves the original norm and real scalar action. It is a nam
 structure rather than a global instance, since it depends on `J`.
 
 A real linear isometry squaring to negation gives an orthogonal almost complex structure
-via `TauCeti.AlmostComplexStructure.ofLinearIsometry`. No inverse needs to be supplied.
+via `TauCeti.AlmostComplexStructure.ofLinearIsometry`. No inverse needs to be supplied. Both the
+construction and its orthogonality theorem work with a seminorm.
 
 `TauCeti.AlmostComplexStructure.norm_apply` supplies norm preservation from preservation of the
 real inner product, and `TauCeti.AlmostComplexStructure.inner_apply_apply_of_norm_apply` the
@@ -76,7 +77,9 @@ theorem ofLinearIsometry_apply (v : V) : ofLinearIsometry T hT v = T v :=
 
 end OfLinearIsometry
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+section Orthogonality
+
+variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- An orthogonal almost complex structure preserves norms. -/
 @[simp]
@@ -96,6 +99,10 @@ theorem real_inner_ofLinearIsometry_ofLinearIsometry {F : Type*} [FunLike F V V]
     ⟪ofLinearIsometry T hT v, ofLinearIsometry T hT w⟫ = ⟪v, w⟫ :=
   inner_apply_apply_of_norm_apply (fun u ↦ by
     rw [ofLinearIsometry_apply, SemilinearIsometryClass.norm_map]) v w
+
+end Orthogonality
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- A map `C` commuting with an almost complex structure `J` and preserving the form `⟪J ·, ·⟫`
 is an isometry. -/
