@@ -89,16 +89,17 @@ private theorem sum_vecMulVec_edgeVec (s : G.edgeSet → ℤˣ) :
       G.degMatrix ℝ - (G.signedAdjMatrix s).map (Int.castRingHom ℝ) := by
   ext i j
   have hsq (e : G.edgeSet) : -(s e : ℝ) * -(s e : ℝ) = 1 := by
-    rw [neg_mul_neg, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one,
-      Int.cast_one]
+    rw [neg_mul_neg]
+    exact_mod_cast Int.units_coe_mul_self (s e)
   simp only [Matrix.sum_apply, vecMulVec_apply, edgeVec_mul_edgeVec _ (hsq _),
     Matrix.sub_apply, map_apply, degMatrix, diagonal_apply]
   rcases eq_or_ne i j with rfl | hij
   · rw [signedAdjMatrix_apply_self]
     simp only [and_self, ↓reduceIte, map_zero, sub_zero]
     rw [sum_boole, ← G.card_incidenceSet_eq_degree i, ← Fintype.card_subtype]
-    exact congrArg _ <|
-      Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ G.edgeSet) (i ∈ ·))
+    exact congrArg _ <| Fintype.card_congr <|
+      (Equiv.subtypeEquivRight fun _ ↦ G.edge_mem_incidenceSet_iff.symm).trans
+        (Equiv.subtypeSubtypeEquivSubtype (G.incidenceSet_subset i ·))
   · simp only [hij, ↓reduceIte, zero_sub, Sym2.mem_and_mem_iff hij]
     by_cases hadj : G.Adj i j
     · rw [signedAdjMatrix_apply_of_adj s hadj]
