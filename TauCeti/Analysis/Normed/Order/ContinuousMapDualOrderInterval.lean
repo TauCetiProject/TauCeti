@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
@@ -36,13 +37,16 @@ open Set Metric MeasureTheory NormedSpace TauCeti
 
 namespace PositiveContinuousLinearMap
 
-/-- The interval of real continuous functionals between `-μ` and `μ`, expressed by domination
-on the modulus of each test function, is relatively compact in the weak topology. -/
-theorem isCompact_closure_toWeakSpace_image_setOf_abs_le
-    {K : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K]
+universe u
+
+/-- The Riesz measure of a positive functional on continuous real functions gives a map into
+a real Hilbert space, with the multiplication inner product and its modulus bound. -/
+theorem exists_innerProductSpace_factorization
+    {K : Type u} [TopologicalSpace K] [CompactSpace K] [T2Space K]
     (μ : C(K, ℝ) →P[ℝ] ℝ) :
-    IsCompact (closure (toWeakSpace ℝ (StrongDual ℝ C(K, ℝ)) ''
-      {ν : StrongDual ℝ C(K, ℝ) | ∀ f, |ν f| ≤ μ |f|})) := by
+    ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℝ H) (_ : CompleteSpace H)
+      (T : C(K, ℝ) →L[ℝ] H), (∀ f g, inner ℝ (T f) (T g) = μ (f * g)) ∧
+        ∀ f, μ |f| ≤ ‖T 1‖ * ‖T f‖ := by
   let : MeasurableSpace K := borel K
   let : BorelSpace K := ⟨rfl⟩
   obtain ⟨m, hm, hrep⟩ := μ.toContinuousLinearMap.toLinearMap.exists_regular_integral_eq
@@ -70,10 +74,22 @@ theorem isCompact_closure_toWeakSpace_image_setOf_abs_le
   have hCS (f : C(K, ℝ)) : μ |f| ≤ c * ‖T f‖ := by
     have h := real_inner_le_norm (T 1) (T |f|)
     rwa [hinner, one_mul, habs] at h
+  exact ⟨Lp ℝ 2 m, inferInstance, inferInstance, inferInstance, T, hinner, hCS⟩
+
+/-- The interval of real continuous functionals between `-μ` and `μ`, expressed by domination
+on the modulus of each test function, is relatively compact in the weak topology. -/
+theorem isCompact_closure_toWeakSpace_image_setOf_abs_le
+    {K : Type u} [TopologicalSpace K] [CompactSpace K] [T2Space K]
+    (μ : C(K, ℝ) →P[ℝ] ℝ) :
+    IsCompact (closure (toWeakSpace ℝ (StrongDual ℝ C(K, ℝ)) ''
+      {ν : StrongDual ℝ C(K, ℝ) | ∀ f, |ν f| ≤ μ |f|})) := by
+  obtain ⟨H, _, _, _, T, _, hCS⟩ := μ.exists_innerProductSpace_factorization
+  let c := ‖T 1‖
+  have hc : 0 ≤ c := norm_nonneg _
   have hT : T.IsWeaklyCompact := by
     rw [ContinuousLinearMap.isWeaklyCompact_iff_range_subset]
     exact fun _ _ => surjective_inclusionInDoubleDual_of_innerProductSpace _
-  let S : StrongDual ℝ (Lp ℝ 2 m) →L[ℝ] StrongDual ℝ C(K, ℝ) :=
+  let S : StrongDual ℝ H →L[ℝ] StrongDual ℝ C(K, ℝ) :=
     ContinuousLinearMap.precomp ℝ T
   have hS := hT.precomp
   have hK := ContinuousLinearMap.isWeaklyCompact_def.1 (hS.smul c)
@@ -82,7 +98,10 @@ theorem isCompact_closure_toWeakSpace_image_setOf_abs_le
   rintro _ ⟨ν, hν, rfl⟩
   obtain ⟨g, hpair, hg⟩ := LinearMap.exists_comp_eq_of_norm_le ν.toLinearMap T.toLinearMap hc
     (fun f => by rw [Real.norm_eq_abs]; exact (hν f).trans (hCS f))
-  have hgν : S g = ν := ContinuousLinearMap.ext fun f => LinearMap.congr_fun hpair f
+  have hgν : S g = ν := ContinuousLinearMap.ext fun f ↦ by
+    simpa only [S, ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply,
+      LinearMap.comp_apply, ContinuousLinearMap.coe_coe] using
+      LinearMap.congr_fun hpair f
   by_cases hc0 : c = 0
   · have hg0 : g = 0 := norm_le_zero_iff.1 (hg.trans hc0.le)
     exact ⟨ν, ⟨0, mem_closedBall_self zero_le_one, by simp [hc0, ← hgν, hg0]⟩, rfl⟩
