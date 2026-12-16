@@ -16,8 +16,9 @@ whose comultiplication `Δ` is multiplicative, but where neither `Δ` nor the co
 unital or multiplicative respectively. They are replaced by the weak counit axioms
 `ε(abc) = ε(ab₁) ε(b₂c) = ε(ab₂) ε(b₁c)` and the weak unit axioms
 `Δ²(1) = (Δ(1) ⊗ 1)(1 ⊗ Δ(1)) = (1 ⊗ Δ(1))(Δ(1) ⊗ 1)`.
-Weak bialgebras and weak Hopf algebras are the algebraic models of finite tensor categories
-equipped with a fibre functor to bimodules over a separable algebra, rather than to vector spaces.
+Finite-dimensional weak Hopf algebras over a field are the algebraic models of finite multitensor
+categories equipped with a fibre functor to bimodules over a separable algebra, rather than to
+vector spaces (EGNO §7.23).
 
 ## Main definitions
 

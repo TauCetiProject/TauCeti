@@ -205,8 +205,8 @@ identity. -/
 theorem mul'_comp_comul : LinearMap.mul' R (n → R) ∘ₗ comul = LinearMap.id :=
   LinearMap.ext fun f ↦ by simp [comul_eq_sum_single, ← Pi.single_mul, Finset.univ_sum_single]
 
-/-- The comultiplication of the functions `n → R` on a finite type with two distinct elements is
-not unital. -/
+/-- The comultiplication of the functions `n → R` on a finite type with two distinct elements,
+over a nontrivial `R`, is not unital. -/
 theorem comul_one_ne_one [Nontrivial R] {i j : n} (hij : i ≠ j) :
     comul (R := R) (1 : n → R) ≠ 1 := by
   intro h
