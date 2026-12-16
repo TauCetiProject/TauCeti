@@ -82,8 +82,9 @@ theorem blockContentProjection_blockContentProjection (a n m : ℕ) (h : a + n �
     (ν : I →₀ ℕ) (x : BlockCyclotomicModule P Λ a n m h) :
     blockContentProjection P Λ a n m h β h' hab ν
         (blockContentProjection P Λ a n m h β h' hab ν x) =
-      blockContentProjection P Λ a n m h β h' hab ν x :=
-  DFunLike.congr_fun (isIdempotentElem_blockContentProjection P Λ a n m h β h' hab ν).eq x
+      blockContentProjection P Λ a n m h β h' hab ν x := by
+  simpa only [mul_apply_eq_comp] using
+    DFunLike.congr_fun (isIdempotentElem_blockContentProjection P Λ a n m h β h' hab ν).eq x
 
 /-- The selected summand is stable under the right cyclotomic block action: its
 projection commutes with every such scalar. -/
@@ -94,9 +95,8 @@ theorem commute_blockContentProjection_rightAction (a n m : ℕ) (h : a + n ≤ 
       (rightAction P Λ a n m h z) := by
   have hz : Commute (MulOpposite.op
       (CyclotomicQuiverHeckeAlgebra.mkAlgHom (contentIdempotent β))) z := by
-    apply MulOpposite.unop_injective
-    exact ((CyclotomicQuiverHeckeAlgebra.isMulCentral_mkAlgHom_contentIdempotent β).comm
-      z.unop).symm.eq
+    simpa only [MulOpposite.op_unop] using
+      ((CyclotomicQuiverHeckeAlgebra.isMulCentral_mkAlgHom_contentIdempotent β).comm z.unop).op
   exact (hz.map (rightAction P Λ a n m h)).mul_left
     (commute_disjointBlockRight_rightAction P Λ a n m h h' hab (contentIdempotent ν) z)
 
@@ -126,15 +126,19 @@ theorem toCyclotomic_blockContentProjection (n l : ℕ) (β ν : I →₀ ℕ)
           (b := n) (l := l) (by omega) (.inl (by omega)) ν x) =
       toCyclotomic P Λ (by omega) x *
         CyclotomicQuiverHeckeAlgebra.concatIdempotent P Λ n l β ν := by
-  obtain ⟨x, rfl⟩ := mk_surjective P Λ 0 n (n + l) _ x
-  rw [blockContentProjection_mk, toCyclotomic_mk, toCyclotomic_mk,
-    CyclotomicQuiverHeckeAlgebra.concatIdempotent_def,
-    CyclotomicQuiverHeckeAlgebra.initialBlockMap_mkAlgHom,
-    CyclotomicQuiverHeckeAlgebra.finalBlockMap_apply, map_mul, map_mul]
-  have hc := commute_blockMap (P := P) (a := 0) (n := n) (m := n + l)
-    (b := n) (n' := l) (by omega) (by omega) (by omega)
-    (contentIdempotent β) (contentIdempotent ν)
-  rw [← map_mul, hc.symm.eq, map_mul]
+  simp only [blockContentProjection, mul_apply_eq_comp, rightAction_apply,
+    CyclotomicQuiverHeckeAlgebra.concatIdempotent_def]
+  rw [toCyclotomic_op_smul P Λ (n := n) (m := n + l) (by omega)]
+  have hx : toCyclotomic P Λ (by omega)
+      (disjointBlockRight P Λ 0 n (n + l) (by omega) (b := n) (l := l)
+        (by omega) (.inl (by omega)) (contentIdempotent ν) x) =
+      toCyclotomic P Λ (by omega) x *
+        CyclotomicQuiverHeckeAlgebra.finalBlockMap P Λ n l (contentIdempotent ν) := by
+    obtain ⟨x, rfl⟩ := mk_surjective P Λ 0 n (n + l) _ x
+    rw [disjointBlockRight_mk, toCyclotomic_mk, toCyclotomic_mk, map_mul,
+      CyclotomicQuiverHeckeAlgebra.finalBlockMap_apply]
+  rw [hx, mul_assoc,
+    (CyclotomicQuiverHeckeAlgebra.commute_initialBlockMap_finalBlockMap P Λ n l _ _).symm.eq]
 
 /-- Exactness of the cyclotomic presentation on each right content summand. Every element
 of the target summand killed by the cyclotomic projection has a preimage in the corresponding
@@ -154,8 +158,8 @@ theorem exists_resolutionDifferential_eq_iff (n : ℕ) (β ν : I →₀ ℕ)
   · intro hπ
     have hr : x ∈ LinearMap.range (resolutionDifferential P Λ n) := by
       rw [range_resolutionDifferential]
-      exact hπ
-    obtain ⟨y, rfl⟩ := hr
+      exact LinearMap.mem_ker.mpr hπ
+    obtain ⟨y, rfl⟩ := LinearMap.mem_range.mp hr
     refine ⟨blockContentProjection P Λ 1 n (n + 1) (by omega) β
       (b := 0) (l := 1) (by omega) (.inr (by omega)) ν y, ?_, ?_⟩
     · exact blockContentProjection_blockContentProjection P Λ _ _ _ _ _ _ _ _ _
