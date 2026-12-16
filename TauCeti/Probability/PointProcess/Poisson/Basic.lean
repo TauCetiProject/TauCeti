@@ -119,6 +119,12 @@ theorem IsPoissonRandomMeasure.ae_eq_zero (h : IsPoissonRandomMeasure P N Λ)
   filter_upwards [hz'.ae_eq_of_dirac] with ω hω
   exact measure_mono_null hAB hω
 
+/-- A property that holds `Λ`-almost everywhere holds `N ω`-almost everywhere for almost every
+`ω`: the set where it fails has intensity zero, so it almost surely receives no point. -/
+theorem IsPoissonRandomMeasure.ae_ae_of_ae (h : IsPoissonRandomMeasure P N Λ) {p : X → Prop}
+    (hp : ∀ᵐ x ∂Λ, p x) : ∀ᵐ ω ∂P, ∀ᵐ x ∂N ω, p x := by
+  filter_upwards [h.ae_eq_zero (ae_iff.mp hp)] with ω hω using ae_iff.mpr hω
+
 /-- A Poisson random measure with zero intensity is almost surely the zero measure. -/
 theorem IsPoissonRandomMeasure.ae_eq_zero_measure (h : IsPoissonRandomMeasure P N (0 : Measure X)) :
     ∀ᵐ ω ∂P, N ω = 0 := by
