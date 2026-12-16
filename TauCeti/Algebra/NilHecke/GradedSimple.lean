@@ -166,14 +166,14 @@ theorem polynomialMap_smul_eq_zero_of_homogeneous
   rw [coe_decompose_weightedHomogeneousSubmodule]
   have hcomp := weightedHomogeneousComponent_isWeightedHomogeneous (w := fun _ : Fin n ↦ (2 : ℤ))
     (φ := s) j
-  rcases lt_trichotomy j 0 with hj | rfl | hj
-  · rw [hcomp.eq_zero_of_neg (fun _ ↦ by norm_num) hj, map_zero, map_zero, zero_smul]
-  · rw [hcomp.eq_C_coeff_zero (fun _ ↦ by norm_num), coeff_weightedHomogeneousComponent,
+  by_cases hj : j = 0
+  · subst hj
+    rw [hcomp.eq_C_coeff_zero (fun _ ↦ by norm_num), coeff_weightedHomogeneousComponent,
       ← constantCoeff_eq, hs₀]
     simp
   · exact GradedModuleCat.smul_eq_zero_of_mem_center hlow
       (hc _ (hs.weightedHomogeneousComponent 2 j))
-      (by simpa using hf.map_mem (polynomialMap_mem_gradedPiece hcomp)) hj.ne' y
+      (by simpa using hf.map_mem (polynomialMap_mem_gradedPiece hcomp)) hj y
 
 end Classification
 

@@ -203,13 +203,10 @@ theorem tensorProduct_piece_eq_bot_of_lt {ι : Type*} [LinearOrder ι] [Add ι]
     (hd : d < a + b) : (G.tensorProduct H).piece d = ⊥ := by
   apply le_bot_iff.mp
   refine G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_
-  by_cases hp : p < a
+  rcases lt_or_lt_of_add_lt_add (hpq.trans_lt hd) with hp | hq
   · rw [hG p hp, Submodule.mem_bot] at hx
     simp [hx]
-  · have hq : q < b := by
-      by_contra hq
-      exact (hd.trans_le (hpq ▸ add_le_add (le_of_not_gt hp) (le_of_not_gt hq))).false
-    rw [hH q hq, Submodule.mem_bot] at hy
+  · rw [hH q hq, Submodule.mem_bot] at hy
     simp [hy]
 
 /-- Shifting both factors shifts the tensor product grading by the sum of the shifts. -/
