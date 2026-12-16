@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Algebra.Algebra.Subalgebra.Span
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactOpenSubmodule
@@ -198,6 +199,39 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier {M : Typ
     (h : IsSaturating (integralAdeles (𝓞 E) E) g u) :
     QuotientGroup.lift _ χ hχ (glMultiplier g) = χ (det u) := by
   rw [h.glMultiplier_eq, QuotientGroup.lift_mk]
+
+/-- If every entry of `g ∈ GL_n(𝔸_f)` is integral at a finite place `v`, then the determinant of
+any saturating matrix `u` of `g` is a local unit at `v`. -/
+theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem
+    {g u : GL n 𝔸ᶠ[E]} (hu : IsSaturating (integralAdeles (𝓞 E) E) g u)
+    {v : IsDedekindDomain.HeightOneSpectrum (𝓞 E)}
+    (hg : ∀ i j, ((g : Matrix n n 𝔸ᶠ[E]) i j) v ∈ v.adicCompletionIntegers E) :
+    Valued.v ((det u : 𝔸ᶠ[E]) v) = 1 := by
+  let : Algebra ℤ (v.adicCompletion E) := Ring.toIntAlgebra (v.adicCompletion E)
+  let O_v := subalgebraOfSubring (v.adicCompletionIntegers E).toSubring
+  have hproj : ∀ x ∈ integralAdeles (𝓞 E) E,
+      (IsDedekindDomain.FiniteAdeleRing.proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E) x ∈ O_v :=
+    fun x hx ↦ by
+      rw [RingHom.coe_coe, IsDedekindDomain.FiniteAdeleRing.proj_apply]
+      exact (mem_integralAdeles.1 hx) v
+  have hsat := hu.map (S' := O_v)
+    (IsDedekindDomain.FiniteAdeleRing.proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E) hproj
+  have hone := isSaturating_one_of_mem (S := O_v)
+    (g := map (IsDedekindDomain.FiniteAdeleRing.proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E) g)
+    (Subalgebra.mem_matrix.2 fun i j ↦ by
+      simp only [val_map_apply, Matrix.map_apply, RingHom.coe_coe,
+        IsDedekindDomain.FiniteAdeleRing.proj_apply]
+      exact hg i j)
+  obtain ⟨k, hk⟩ := hone.exists_eq_mul_map hsat
+  rw [one_mul] at hk
+  have hdet : ((det u : 𝔸ᶠ[E]) v) = ((det k : O_v) : v.adicCompletion E) := by
+    simpa only [GeneralLinearGroup.map_det, Units.coe_map, MonoidHom.coe_ofClass,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsDedekindDomain.FiniteAdeleRing.proj_apply,
+      Subalgebra.coe_val] using
+      congrArg (fun M : GL n (v.adicCompletion E) ↦ (det M : v.adicCompletion E)) hk
+  rw [hdet]
+  exact Valuation.Integers.one_of_isUnit' (R := v.adicCompletion E) (v := Valued.v)
+    (det k).isUnit fun x ↦ x.property
 
 /-- **Bi-invariance.** `Δ(k g k') = Δ(g)` for `k`, `k' ∈ GL_n(Ô)`. -/
 theorem glMultiplier_map_mul_mul_map (k k' : GL n (integralAdeles (𝓞 E) E)) (g : GL n 𝔸ᶠ[E]) :
