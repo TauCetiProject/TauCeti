@@ -44,7 +44,9 @@ open scoped commutatorElement
 
 /-- The relator `a²` of the presentation of `Fi₂₂`, of index `0`, holds at the images. -/
 theorem relator_zero : imageA ^ 2 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  -- `imageA` has the same map as its forward and inverse functions, so it is its own inverse
+  -- by definition and no row needs checking
+  (pow_two imageA).trans (inv_mul_cancel imageA)
 
 /-- The relator `b¹³` of the presentation of `Fi₂₂`, of index `1`, holds at the images. -/
 theorem relator_one : imageB ^ 13 = 1 :=

@@ -57,10 +57,11 @@ rows of 30 entries of three digits, the entry of the point `30 * r + j` being th
 digits of row `r` in position `j` counted from the right, read as field `30 * r + j` of width `12`
 of the natural number having the rows as its digits in base `2 ^ 360`. The first image is an
 involution, so its table is also the table of its preimages; the second image has a separate table
-of preimages. The involution is built from its two inverse laws and not from
-`Function.Involutive.toPerm`: the kernel decides `Function.LeftInverse` on `Fin 3510` through the
-`Fintype` instance, whereas deciding the unfolded statement of `Function.Involutive` there exceeds
-its recursion depth. The bodies are exposed so that importing modules can compute with the two
+of preimages. The involution is built from its left inverse law, which is also its right inverse
+law, and not from `Function.Involutive.toPerm`: the kernel decides `Function.LeftInverse` on
+`Fin 3510` through the `Fintype` instance, whereas deciding the unfolded statement of
+`Function.Involutive` there exceeds its recursion depth. The kernel decides only the left inverse
+law of the second image; the right one follows by counting. The bodies are exposed so that importing modules can compute with the two
 permutations. -/
 
 /-- The table of images of `imageA`: its field `i` of width `12` is the image of
@@ -189,10 +190,11 @@ the point `i`. -/
 the `3510` points, with the images of the table `imageATable`, which are also its preimages. -/
 @[expose] def imageA : Equiv.Perm (Fin 3510) :=
   let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageATable i)
+  have hl : Function.LeftInverse f f := by decide +kernel
   { toFun := f
     invFun := f
-    left_inv := by decide +kernel
-    right_inv := by decide +kernel }
+    left_inv := hl
+    right_inv := hl }
 
 /-- The table of images of `imageB`: its field `i` of width `12` is the image of
 the point `i`. -/
@@ -444,10 +446,11 @@ the table `imageBInvTable`. -/
 @[expose] def imageB : Equiv.Perm (Fin 3510) :=
   let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageBTable i)
   let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageBInvTable i)
+  have hl : Function.LeftInverse g f := by decide +kernel
   { toFun := f
     invFun := g
-    left_inv := by decide +kernel
-    right_inv := by decide +kernel }
+    left_inv := hl
+    right_inv := hl.rightInverse_of_card_le le_rfl }
 
 /-! ### The images and the generators of the model as words in each other -/
 
