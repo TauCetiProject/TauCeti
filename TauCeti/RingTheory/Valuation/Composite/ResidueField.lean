@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+public import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 import TauCeti.RingTheory.Valuation.ValuationRing.Quotient
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The residue field of a composite valuation subring
@@ -18,10 +18,10 @@ ideal of the composite onto the maximal ideal of `U`. So the composite has the r
 `U`: composing a valuation with a valuation of its residue field keeps the residue field of the
 second one. With this identification, composing three valuations is associative.
 
-Restriction along a ring homomorphism `f : k →+* K` commutes with passing to residue fields: the
-inclusion `A.comap f → A` is a local homomorphism, so it induces a map `κ(A.comap f) → κ(A)` of
-residue fields, and the image of `V.comap f` in `κ(A.comap f)` is the pullback along this map of
-the image of `V` in `κ(A)`, for a valuation subring `V` contained in `A`.
+Restriction along a ring homomorphism `f : k →+* K` commutes with passing to residue fields: for a
+valuation subring `V` contained in `A`, the image of `V.comap f` in `κ(A.comap f)` is the pullback
+of the image of `V` in `κ(A)` along the induced map `κ(A.comap f) → κ(A)`
+(`ValuationSubring.residueFieldMapComap`).
 
 ## Main definitions and results
 
@@ -33,8 +33,6 @@ the image of `V` in `κ(A)`, for a valuation subring `V` contained in `A`.
   subring `R` of `κ(U)`, is composing `A` with the composite `U.comapResidue R`.
 * `ValuationSubring.natCard_quotient_span_residueComapResidue`: reduction preserves the size of
   the quotient by a principal ideal whose generator is a unit in `A`.
-* `ValuationSubring.residueFieldMapComap`: the map `κ(A.comap f) → κ(A)` of residue fields induced
-  by a ring homomorphism `f`.
 * `ValuationSubring.comap_mapResidue`: the image of `V.comap f` in `κ(A.comap f)` is the pullback of
   the image of `V` in `κ(A)`.
 
@@ -145,20 +143,6 @@ theorem natCard_quotient_span_natCast_mapResidue {n : ℕ} (hn : IsUnit (n : A))
 section Comap
 
 variable {k : Type*} [Field k]
-
-/-- The map `κ(A.comap f) → κ(A)` of residue fields induced by a ring homomorphism `f : k →+* K`:
-the inclusion `A.comap f → A` given by `f` is a local homomorphism
-(`ValuationSubring.isLocalHom_restrict`). -/
-noncomputable def residueFieldMapComap (f : k →+* K) :
-    ResidueField (A.comap f) →+* ResidueField A :=
-  haveI := A.isLocalHom_restrict f rfl
-  ResidueField.map (f.restrict (A.comap f) A fun _ ↦ mem_comap.mp)
-
-/-- The map `κ(A.comap f) → κ(A)` sends the residue of `a` to the residue of `f a`. -/
-@[simp]
-theorem residueFieldMapComap_residue (f : k →+* K) (a : A.comap f) :
-    A.residueFieldMapComap f (residue (A.comap f) a) = residue A ⟨f a, mem_comap.mp a.property⟩ :=
-  (rfl)
 
 /-- For a valuation subring `V ⊆ A` and a ring homomorphism `f : k →+* K`, the image of `V.comap f`
 in `κ(A.comap f)` is the pullback along `κ(A.comap f) → κ(A)` of the image of `V` in `κ(A)`. -/

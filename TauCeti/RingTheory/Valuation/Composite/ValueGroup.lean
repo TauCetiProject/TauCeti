@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 public import TauCeti.RingTheory.Valuation.Composite.Basic
 
+import TauCeti.Algebra.GroupWithZero.Range.Comp
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -109,18 +110,11 @@ theorem valueGroup_comap_valuation_eq_map_unitsMapOfLE {T : Type*} [Ring T] (f :
     (S.valuation.comap f).valueGroup =
       (R.valuation.comap f).valueGroup.map
         (unitsMapOfLE R S h : R.ValueGroupˣ →* S.ValueGroupˣ) := by
-  rw [MonoidWithZeroHom.valueGroup_def, MonoidWithZeroHom.valueGroup_def, MonoidHom.map_closure]
-  congr 1
-  ext γ
-  simp only [Set.mem_image, SetLike.mem_coe, MonoidWithZeroHom.mem_valueMonoid_iff,
-    Set.mem_preimage, Set.mem_range, Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply]
-  constructor
-  · rintro ⟨t, ht⟩
-    have ht0 : R.valuation (f t) ≠ 0 := by
-      simpa using fun h0 : f t = 0 ↦ γ.ne_zero (by simp [← ht, h0])
-    exact ⟨Units.mk0 _ ht0, ⟨t, rfl⟩, Units.ext (by simp [← ht, mapOfLE_valuation_apply])⟩
-  · rintro ⟨δ, ⟨t, ht⟩, rfl⟩
-    exact ⟨t, by simp [← ht, mapOfLE_valuation_apply]⟩
+  have hcomp : ((S.valuation.comap f : Valuation T S.ValueGroup) : T →*₀ S.ValueGroup) =
+      (R.mapOfLE S h).comp (R.valuation.comap f) :=
+    MonoidWithZeroHom.ext fun t ↦ by simp [mapOfLE_valuation_apply]
+  rw [hcomp, MonoidWithZeroHom.valueGroup_comp]
+  exact congrArg (Subgroup.map · _) (MonoidHom.ext fun γ ↦ Units.ext (by simp))
 
 variable {R S h}
 
