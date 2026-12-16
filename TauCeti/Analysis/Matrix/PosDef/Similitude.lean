@@ -53,10 +53,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] {A
 positive definite and `Yᴴ A Y = A`, then `u⁻¹ Y u` is unitary for some `u ∈ GL_n(𝕜)`. -/
 theorem exists_conj_mem_unitaryGroup (hA : A.PosDef) (hY : Yᴴ * A * Y = A) :
     ∃ u : GL n 𝕜, (↑u⁻¹ : Matrix n n 𝕜) * Y * (u : Matrix n n 𝕜) ∈ unitaryGroup n 𝕜 := by
-  let : LinearOrder n := LinearOrder.lift' _ (Fintype.equivFin n).injective
-  obtain ⟨P, -, hP⟩ := hA.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
-  -- the order brings its own decidable equality, which gives the same identity matrix
-  replace hP : Pᴴ * A * P = 1 := by convert hP
+  obtain ⟨P, hP⟩ := hA.exists_conjTranspose_mul_mul_eq_one
   -- `P` is invertible with inverse `Pᴴ A`, and `P⁻¹ Y P` is unitary
   have hP' : P * (Pᴴ * A) = 1 := mul_eq_one_comm.1 hP
   let u : GL n 𝕜 := ⟨P, Pᴴ * A, hP', hP⟩

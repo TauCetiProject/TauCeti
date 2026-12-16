@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Notation.Support
 public import Mathlib.Order.Interval.Set.Defs
+import Mathlib.Order.Interval.Set.Basic
 
 /-!
 # Functions whose support lies in a set
@@ -30,6 +31,12 @@ open Set
 variable {ι M : Type*} [One M]
 
 namespace Function
+
+/-- If the multiplicative support of `f` lies in `[a, b]`, then either `f = 1` or `a ≤ b`. -/
+@[to_additive /-- If the support of `f` lies in `[a, b]`, then either `f = 0` or `a ≤ b`. -/]
+theorem eq_one_or_le_of_mulSupport_subset_Icc [Preorder ι] {a b : ι} {f : ι → M}
+    (hs : mulSupport f ⊆ Icc a b) : f = 1 ∨ a ≤ b :=
+  or_iff_not_imp_left.mpr fun hne ↦ nonempty_Icc.mp ((mulSupport_nonempty_iff.mpr hne).mono hs)
 
 /-- The functions whose multiplicative support lies in `s` are those equal to `1` off `s`. -/
 @[to_additive /-- The functions whose support lies in `s` are those vanishing off `s`. -/]

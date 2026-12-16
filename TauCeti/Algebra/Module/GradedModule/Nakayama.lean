@@ -252,12 +252,8 @@ theorem isGeneratedInDegree_iff_piece_le_positive_smul_top_of_finite [Module.Fin
     G.IsGeneratedInDegree A d ↔
       ∀ p, p ≠ d → G.piece p ≤
         (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) := by
-  obtain ⟨b, hb⟩ := G.finite_piece_ne_bot.bddBelow
-  apply isGeneratedInDegree_iff_piece_le_positive_smul_top 𝒜 h𝒜 b _ d
-  intro p hp
-  by_contra hne
-  have := hb hne
-  omega
+  obtain ⟨b, hb⟩ := G.exists_piece_eq_bot_of_lt_of_finite
+  exact isGeneratedInDegree_iff_piece_le_positive_smul_top 𝒜 h𝒜 b hb d
 
 /-- The generating-degree criterion for a module finitely generated over `A` when `𝒜` is
 nonnegatively graded. -/
