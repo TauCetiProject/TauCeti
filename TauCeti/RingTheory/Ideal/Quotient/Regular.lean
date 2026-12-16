@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Regular elements: finite ideals and principal-quotient cardinalities
@@ -41,7 +42,9 @@ Let `R` be a commutative ring and `a ∈ nonZeroDivisors R`.
    without requiring `R` to be a Dedekind domain.
 
 3. **Regularity on a quotient.** The class of `x` is a nonzerodivisor on `R ⧸ I` exactly when
-   `x * a ∈ I` implies `a ∈ I` (`Ideal.Quotient.isLeftRegular_mk_iff`).
+   `x * a ∈ I` implies `a ∈ I` (`Ideal.Quotient.isLeftRegular_mk_iff`). For a family of ideals on
+   whose quotients `g` is regular, separatedness modulo `g` passes to separatedness modulo every
+   power of `g` (`Ideal.iInf_sup_span_singleton_pow`).
 
 ## Main results
 
@@ -56,6 +59,8 @@ Let `R` be a commutative ring and `a ∈ nonZeroDivisors R`.
   multiplicativity of `Nat.card` of quotients by products with regular principal ideals.
 * `Ideal.Quotient.isLeftRegular_mk_iff`: the class of `x` is a nonzerodivisor on `R ⧸ I` exactly
   when `x * a ∈ I` implies `a ∈ I`.
+* `Ideal.iInf_sup_span_singleton_pow`: if `g` is a nonzerodivisor on each `R ⧸ F i` and the
+  ideals `F i + (g)` intersect in `(g)`, then the ideals `F i + (g ^ n)` intersect in `(g ^ n)`.
 -/
 
 public section
@@ -209,6 +214,31 @@ theorem isLeftRegular_mk_iff {I : Ideal R} {x : R} :
   simp only [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
 
 end Quotient
+
+/-- Let `F` be a family of ideals of `R` with `g` a nonzerodivisor on each `R ⧸ F i`. If the
+ideals `F i + (g)` intersect in `(g)`, then the ideals `F i + (g ^ n)` intersect in `(g ^ n)` for
+every `n`: if `x ≡ d g ^ (n + 1)` modulo `F i` and `x = c g`, then `c ≡ d g ^ n` modulo `F i`. -/
+theorem iInf_sup_span_singleton_pow {R : Type*} [CommRing R] {ι : Sort*} {F : ι → Ideal R}
+    {g : R} (hreg : ∀ i, IsLeftRegular (Ideal.Quotient.mk (F i) g))
+    (hsep : ⨅ i, (F i ⊔ span {g}) = span {g}) (n : ℕ) :
+    ⨅ i, (F i ⊔ span {g ^ n}) = span {g ^ n} := by
+  refine le_antisymm (fun x hx => ?_) (le_iInf fun _ => le_sup_right)
+  rw [Submodule.mem_iInf] at hx
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨c, rfl⟩ := mem_span_singleton'.mp (hsep.le <| (Submodule.mem_iInf _).mpr fun i =>
+      sup_le_sup_left (span_singleton_le_span_singleton.mpr (dvd_pow_self _ n.succ_ne_zero)) _
+        (hx i))
+    obtain ⟨e, rfl⟩ := mem_span_singleton'.mp (ih _ fun i => by
+      obtain ⟨f, hf, d, hd, hfd⟩ := Submodule.mem_sup.mp (hx i)
+      obtain ⟨d, rfl⟩ := mem_span_singleton'.mp hd
+      have hcd : c - d * g ^ n ∈ F i := Quotient.isLeftRegular_mk_iff.mp (hreg i) _ (by
+        convert hf using 1
+        linear_combination (-1 : R) * hfd)
+      simpa using add_mem (mem_sup_left hcd)
+        (mem_sup_right (mul_mem_left _ d (mem_span_singleton_self (g ^ n)))))
+    exact mem_span_singleton'.mpr ⟨e, by ring⟩
 
 end Ideal
 

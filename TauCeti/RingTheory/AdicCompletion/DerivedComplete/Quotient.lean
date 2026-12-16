@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.RingTheory.Regular.IsSMulRegular
 
 /-!
@@ -24,6 +25,8 @@ import TauCeti.RingTheory.Regular.IsSMulRegular
 * `TauCeti.IsDerivedComplete.quotient_of_fg`: the quotient of a derived `I`-complete module by
   a finitely generated submodule is derived `I`-complete when the ring is, as the cokernel of a
   map from a finite free module.
+* `TauCeti.IsDerivedComplete.mem_of_forall_mem_sup_span_pow`: a finitely generated ideal `F` of
+  a derived `(g)`-complete ring is `g`-adically closed if `g` is a nonzerodivisor on `R ⧸ F`.
 * `TauCeti.IsDerivedComplete.quotSMulTop` and
   `TauCeti.IsDerivedComplete.isAdicComplete_quotSMulTop_of_isSMulRegular` give the
   derived and classical completeness results for `N / gN` in Mathlib's `QuotSMulTop` API.
@@ -83,10 +86,19 @@ theorem quotSMulTop {I : Ideal R} (hN : IsDerivedComplete I N) (g : R) :
 submodule, the cokernel of a map from a finite free module. -/
 theorem quotient_of_fg {I : Ideal R} (hR : IsDerivedComplete I R) (hM : IsDerivedComplete I M)
     {L : Submodule R M} (hL : L.FG) : IsDerivedComplete I (M ⧸ L) := by
-  obtain ⟨s, rfl⟩ := hL
-  have h := (IsDerivedComplete.pi fun _ : s ↦ hR).quotient_range hM
-    (Fintype.linearCombination R ((↑) : s → M))
-  rwa [Fintype.range_linearCombination, Subtype.range_coe_subtype, Finset.setOfPred_mem] at h
+  obtain ⟨n, f, rfl⟩ := (Submodule.fg_iff_exists_fin_linearMap R M).mp hL
+  exact (IsDerivedComplete.pi fun _ : Fin n ↦ hR).quotient_range hM f
+
+/-- A finitely generated ideal `F` of a derived `(g)`-complete ring `R` is closed for the
+`g`-adic topology if `g` is a nonzerodivisor on `R ⧸ F`: `⋂_n (F + (g ^ n)) = F`. -/
+theorem mem_of_forall_mem_sup_span_pow {g : R} (hR : IsDerivedComplete (Ideal.span {g}) R)
+    {F : Ideal R} (hF : F.FG) (hg : IsSMulRegular (R ⧸ F) g) {x : R}
+    (hx : ∀ n, x ∈ F ⊔ Ideal.span {g ^ n}) : x ∈ F := by
+  rw [← Ideal.Quotient.eq_zero_iff_mem]
+  refine ((hR.quotient_of_fg hR hF).isHausdorff_span_singleton_of_isSMulRegular hg).haus _
+    fun n ↦ ?_
+  rw [SModEq.zero, Ideal.span_singleton_pow]
+  exact Submodule.Quotient.mk_mem_smul_top_iff.mpr (by rw [smul_eq_mul, Ideal.mul_top]; exact hx n)
 
 /-- The scalar quotient `N / gN` of a derived `(f)`-complete module is classically
 `(f)`-adically complete if `f` acts injectively on the quotient. See

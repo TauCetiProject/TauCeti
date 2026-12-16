@@ -86,6 +86,7 @@ theorem exists_mul_mem_span_singleton {B : Type*} [CommSemiring B] (J : Ideal B)
 /-- An invertible ideal cancels from colon ideals: `(I J : I) = J`. Writing
 `1 = ∑ fᵢ(aᵢ)` with `aᵢ ∈ I` and `fᵢ : I → B`, an element `y` with `y I ⊆ I J` is
 `∑ fᵢ(y aᵢ) ∈ J`. -/
+@[simp]
 theorem mul_colon_eq_of_invertible {B : Type*} [CommSemiring B] (I J : Ideal B)
     [Module.Invertible B I] : (I * J).colon (I : Set B) = J := by
   refine le_antisymm (fun y hy ↦ ?_) fun y hy ↦ Submodule.mem_colon.mpr fun a ha ↦ ?_

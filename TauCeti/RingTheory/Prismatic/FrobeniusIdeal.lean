@@ -30,7 +30,8 @@ ideal `(d)` they are the principal ideals `(d · φ(d) ⋯ φ^(r - 1)(d))`. When
 modulo `p`, so that `φ^s(x) ≡ x ^ (p ^ s)`, the image of `I_r` modulo `p` lies in the
 `(1 + p + ⋯ + p ^ (r - 1))`-th power of the image of `I`, with equality for principal ideals, and
 `φ^r(I) A ⊆ I_r + (p)`. In the other direction `I_r ⊆ ((p) + I) ^ r`, and `I` lies in the radical
-of `I_r + (p)`, so that the ideals `I_r + (p ^ n)` and the powers of `(p) + I` are cofinal.
+of `I_r + (p)`, so that, for finitely generated `I`, the ideals `I_r + (p ^ n)` and the powers of
+`(p) + I` are cofinal.
 Consequently `I_(r + 1) ⊆ p I_r + I_r ^ 2`, so the map
 `I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2` induced by the inclusion `I_(r + 1) ⊆ I_r` takes values
 in `p (I_r / I_r ^ 2)`: it is not itself the transition map of the Breuil–Kisin twist, but `p` times
@@ -55,8 +56,6 @@ a generator of the Breuil–Kisin twist of the `q`-de Rham prism.
 * `TauCeti.Prismatic.BKTwist.Ir_map`: for `f ∘ φ = ψ ∘ f`, `(f(I) B)_r = f(I_r) B`.
 * `TauCeti.Prismatic.BKTwist.Ir_span_singleton`: `(d)_r = (∏_{s < r} φ^s(d))`.
 * `TauCeti.Prismatic.BKTwist.fg_Ir`: `I_r` is finitely generated if `I` is.
-* `TauCeti.Prismatic.BKTwist.map_le_sup_span_natCast`: a Frobenius lift carries `K` into
-  `K + (p)`.
 * `TauCeti.Prismatic.BKTwist.Ir_le_span_sup_pow`: `I_r ⊆ ((p) + I) ^ r` for a Frobenius lift.
 * `TauCeti.Prismatic.BKTwist.le_radical_Ir_sup_span`: `I` lies in the radical of `I_r + (p)` for
   a Frobenius lift.
@@ -238,33 +237,6 @@ section FrobeniusLift
 
 variable {A : Type*} [CommRing A] {p : ℕ} {φ : A →+* A} (I : Ideal A)
 
-/-- A Frobenius lift carries an ideal `K` into `K + (p)`, since `φ(x) ≡ x ^ p` modulo `p`. -/
-theorem map_le_sup_span_natCast (hφ : DeltaRing.IsFrobeniusLift p φ) :
-    I.map φ ≤ I ⊔ span {(p : A)} := by
-  refine map_le_iff_le_comap.mpr fun x hx => ?_
-  have h := hφ.mem_span_natCast_self x
-  rw [span_insert] at h
-  exact sup_comm I _ ▸ sup_le_sup_left ((span_singleton_le_iff_mem _).mpr hx) _ h
-
-/-- For a Frobenius lift, `φ^r(I) A ⊆ (p) + I`. -/
-theorem frobeniusIdeal_le_span_sup (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
-    frobeniusIdeal φ I r ≤ span {(p : A)} ⊔ I := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    rw [frobeniusIdeal_succ]
-    refine (map_mono ih).trans ((map_le_sup_span_natCast _ hφ).trans ?_)
-    rw [sup_comm, ← sup_assoc, sup_idem]
-
-/-- For a Frobenius lift, `I_r ⊆ ((p) + I) ^ r`. -/
-theorem Ir_le_span_sup_pow (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
-    Ir φ I r ≤ (span {(p : A)} ⊔ I) ^ r := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    rw [Ir_succ, pow_succ]
-    exact mul_mono ih (frobeniusIdeal_le_span_sup I hφ r)
-
 /-- For a Frobenius lift, `I` lies in the radical of `I_r + (p)`: modulo `p`, the element
 `x φ(x) ⋯ φ^(r - 1)(x)` of `I_r` is `x ^ (1 + p + ⋯ + p ^ (r - 1))`. -/
 theorem le_radical_Ir_sup_span (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
@@ -334,6 +306,19 @@ theorem frobeniusIdeal_le_span_sup_Ir (hφ : DeltaRing.IsFrobeniusLift p φ) (r 
   have := map_frobeniusIdeal_le_map_Ir I hφ r
   rwa [map_le_iff_le_comap, comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
     ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, sup_comm] at this
+
+/-- For a Frobenius lift, `φ^r(I) A ⊆ (p) + I`. -/
+theorem frobeniusIdeal_le_span_sup (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    frobeniusIdeal φ I r ≤ span {(p : A)} ⊔ I := by
+  rcases r.eq_zero_or_pos with rfl | hr
+  · simp
+  · exact (frobeniusIdeal_le_span_sup_Ir I hφ r).trans (sup_le_sup_left (Ir_le φ I hr) _)
+
+/-- For a Frobenius lift, `I_r ⊆ ((p) + I) ^ r`. -/
+theorem Ir_le_span_sup_pow (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    Ir φ I r ≤ (span {(p : A)} ⊔ I) ^ r := by
+  simpa [Ir_def] using
+    Finset.prod_le_pow_card (range r) _ _ fun s _ => frobeniusIdeal_le_span_sup I hφ s
 
 /-- For a Frobenius lift, `I_(r + 1) ⊆ p I_r + I_r ^ 2`. -/
 theorem Ir_succ_le_span_mul_sup_sq (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
