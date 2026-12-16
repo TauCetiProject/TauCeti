@@ -42,9 +42,7 @@ namespace TwoSidedIdeal
 @[simp]
 theorem isLeftHeredity_bot : (⊥ : TwoSidedIdeal A).IsLeftHeredity where
   idempotent := by simp
-  projective := by
-    refine Module.Projective.of_split (⊥ : TwoSidedIdeal A).subtype 0 ?_
-    exact LinearMap.ext fun x ↦ Subtype.ext (by simpa using ((mem_bot A).mp x.property).symm)
+  projective := inferInstanceAs (Module.Projective A ↥(⊥ : Submodule A A))
   radical := by simp
 
 /-- The unit ideal is left heredity precisely when the ring has zero radical. -/
@@ -52,8 +50,6 @@ theorem isLeftHeredity_bot : (⊥ : TwoSidedIdeal A).IsLeftHeredity where
 theorem isLeftHeredity_top_iff :
     (⊤ : TwoSidedIdeal A).IsLeftHeredity ↔ Ring.jacobson A = ⊥ := by
   refine ⟨fun h ↦ by simpa using h.radical, fun h ↦ ⟨by simp, ?_, by simp [h]⟩⟩
-  let E := LinearEquiv.ofBijective (⊤ : TwoSidedIdeal A).subtype
-    ⟨subtype_injective _, fun a ↦ ⟨⟨a, mem_top A⟩, rfl⟩⟩
-  exact Module.Projective.of_equiv' E.symm
+  exact Module.Projective.of_equiv' (Submodule.topEquiv (R := A) (M := A)).symm
 
 end TwoSidedIdeal

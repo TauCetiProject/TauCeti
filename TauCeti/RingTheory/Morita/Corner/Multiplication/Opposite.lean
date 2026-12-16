@@ -38,28 +38,35 @@ variable {A : Type*} [Ring A] {e : A} (he : IsIdempotentElem e)
 private def reverseFactor {B : Type*} [Ring B] (f : B) (σ : A ≃+ B)
     (h : ∀ a, σ (a * e) = f * σ a) :
     he.InductionBimodule (RingHom.id he.Corner) ≃ₗ[ℤ] ↥(f • (⊤ : Submodule ℤ B)) :=
-  have hf : IsIdempotentElem f := by
-    obtain ⟨a, ha⟩ := σ.surjective 1
-    simpa only [IsIdempotentElem, mul_assoc, he.eq, h, ha, mul_one] using (h (a * e)).symm
-  AddEquiv.toIntLinearEquiv
-    { toFun x := ⟨σ x.val, hf.mem_smul_top_iff_smul_eq_self.2
-        ((h x.val).symm.trans (congrArg σ x.val_mul_self))⟩
-      invFun y := InductionBimodule.mk (σ.symm y.val)
-      left_inv x := by simp
-      right_inv y := Subtype.ext (by
-        simp only [InductionBimodule.val_mk, h, AddEquiv.apply_symm_apply]
-        exact hf.smul_eq_self_of_mem_smul_top y.property)
-      map_add' x y := Subtype.ext (by simp) }
+  (InductionBimodule.toIdeal.restrictScalars ℤ).trans
+    (σ.toIntLinearEquiv.ofSubmodules ((Ideal.span {e}).restrictScalars ℤ)
+      (f • (⊤ : Submodule ℤ B)) (by
+        ext x
+        rw [Submodule.mem_map, Submodule.mem_smul_pointwise_iff_exists]
+        constructor
+        · rintro ⟨a, ha, rfl⟩
+          obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.mp ha
+          exact ⟨σ b, Submodule.mem_top, (h b).symm⟩
+        · rintro ⟨b, -, rfl⟩
+          obtain ⟨a, rfl⟩ := σ.surjective b
+          exact ⟨a * e, Ideal.mem_span_singleton'.mpr ⟨a, rfl⟩, h a⟩))
+
+private theorem coe_reverseFactor {B : Type*} [Ring B] (f : B) (σ : A ≃+ B)
+    (h : ∀ a, σ (a * e) = f * σ a) (x : he.InductionBimodule (RingHom.id he.Corner)) :
+    (he.reverseFactor f σ h x : B) = σ x.val :=
+  congrArg σ (InductionBimodule.coe_toIdeal x)
 
 private theorem reverseFactor_mk {B : Type*} [Ring B] (f : B) (σ : A ≃+ B)
     (h : ∀ a, σ (a * e) = f * σ a) (a : A) :
     he.reverseFactor f σ h (InductionBimodule.mk a) = smulTopRetraction f (σ a) :=
-  Subtype.ext (by simp [reverseFactor, h, smul_eq_mul])
+  Subtype.ext (by simp [coe_reverseFactor, h, smul_eq_mul])
 
 private theorem reverseFactor_symm_apply {B : Type*} [Ring B] (f : B) (σ : A ≃+ B)
     (h : ∀ a, σ (a * e) = f * σ a) (y : ↥(f • (⊤ : Submodule ℤ B))) :
     (he.reverseFactor f σ h).symm y = InductionBimodule.mk (σ.symm y.val) := by
-  simp [reverseFactor]
+  rw [← InductionBimodule.mk_val ((he.reverseFactor f σ h).symm y)]
+  congr 1
+  exact InductionBimodule.val_toIdeal_symm _
 
 variable (he' : IsIdempotentElem (op e))
 
@@ -71,12 +78,17 @@ def idealMulOpEquiv :
   let f := he.reverseFactor (op e) opAddEquiv (fun _ ↦ rfl)
   let g := he'.reverseFactor e opAddEquiv.symm (fun _ ↦ rfl)
   let τ := he.cornerOpAlgEquiv ℤ he'
+  -- The integer module structures on the factors agree after unfolding.
   have hf (c : he.Corner) (x : he.InductionBimodule (RingHom.id he.Corner)) :
       f (op c • x) = τ.symm (op c) • f x :=
-    Subtype.ext (by simp [f, τ, reverseFactor, smul_eq_mul])
+    Subtype.ext (by
+      erw [coe_reverseFactor, Corner.coe_smul, coe_reverseFactor]
+      simp [τ, smul_eq_mul])
   have hg (c : he'.Corner) (x : he'.InductionBimodule (RingHom.id he'.Corner)) :
       g (op c • x) = unop (τ c) • g x :=
-    Subtype.ext (by simp [g, τ, reverseFactor, smul_eq_mul])
+    Subtype.ext (by
+      erw [coe_reverseFactor, Corner.coe_smul, coe_reverseFactor]
+      simp [τ, smul_eq_mul])
   exact BalancedTensorProduct.reverseCongr τ.toEquiv f g hf hg
 
 @[simp]
@@ -110,6 +122,14 @@ theorem coe_idealMul_idealMulOpEquiv
     simp only [idealMulOpEquiv_tmul, coe_idealMul_tmul, coe_smulTopRetraction_apply, smul_eq_mul,
       ← op_mul, mul_assoc, hx]
   | add x y hx hy => simp only [map_add, AddMemClass.coe_add, hx, hy, MulOpposite.op_add]
+
+/-- Inverse reversal transports multiplication back from the opposite ring. -/
+@[simp]
+theorem coe_idealMul_idealMulOpEquiv_symm
+    (z : he'.Induction (RingHom.id he'.Corner) ↥(op e • (⊤ : Submodule ℤ Aᵐᵒᵖ))) :
+    (he.idealMul ((he.idealMulOpEquiv he').symm z) : A) = unop (he'.idealMul z : Aᵐᵒᵖ) := by
+  obtain ⟨x, rfl⟩ := (he.idealMulOpEquiv he').surjective z
+  simp
 
 /-- Injectivity of multiplication onto the ideal of an idempotent is left-right symmetric. -/
 theorem injective_idealMul_op_iff (he' : IsIdempotentElem (op e) := congrArg op he.eq) :
