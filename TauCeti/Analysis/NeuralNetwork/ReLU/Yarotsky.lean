@@ -85,6 +85,11 @@ theorem yarotskyApprox_sub_yarotskyApprox_succ (m : ℕ) (x : ℝ) :
   rw [yarotskyApprox_succ]
   ring
 
+/-- `4 ^ n = 2 ^ (2 * n)`. -/
+private theorem four_pow_eq_two_pow_two_mul (n : ℕ) : (4 : ℝ) ^ n = 2 ^ (2 * n) := by
+  rw [pow_mul]
+  norm_num
+
 /-- On the dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`, the error of
 `yarotskyApprox m` is `(x - k / 2 ^ m) * ((k + 1) / 2 ^ m - x)`. -/
 theorem yarotskyApprox_sub_sq_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
@@ -115,8 +120,7 @@ theorem yarotskyApprox_sub_sq_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
         rcases hj with rfl | rfl <;> push_cast at h1' <;> linarith
     have e : yarotskyApprox m x = x ^ 2 + (x - j / 2 ^ m) * ((j + 1) / 2 ^ m - x) := by
       linarith [ih hj' hxj]
-    rw [yarotskyApprox_succ, tent_iterate_of_mem_Icc hk hx, e, hpow,
-      show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]
+    rw [yarotskyApprox_succ, tent_iterate_of_mem_Icc hk hx, e, hpow, four_pow_eq_two_pow_two_mul]
     rcases hj with rfl | rfl
     · simp only [even_two_mul j, ↓reduceIte]
       push_cast
@@ -134,7 +138,7 @@ theorem yarotskyApprox_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
     (hx : x ∈ Icc ((k : ℝ) / 2 ^ m) ((k + 1) / 2 ^ m)) :
     yarotskyApprox m x = (2 * k + 1) * x / 2 ^ m - k * (k + 1) / 4 ^ m := by
   rw [eq_add_of_sub_eq (yarotskyApprox_sub_sq_of_mem_Icc hk hx),
-    show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]
+    four_pow_eq_two_pow_two_mul]
   field_simp
   ring
 
@@ -161,7 +165,7 @@ theorem yarotskyApprox_sub_sq_mem_Icc (m : ℕ) {x : ℝ} (hx : x ∈ Icc (0 : �
     field_simp
     ring
   have hq : 1 / (4 : ℝ) ^ (m + 1) = (1 / 2 ^ m) ^ 2 / 4 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]
+    rw [four_pow_eq_two_pow_two_mul]
     field_simp
     ring
   rw [hq, ← hba]
@@ -180,6 +184,7 @@ example : yarotskyApprox 1 (1 / 4) - (1 / 4) ^ 2 = 1 / 16 := by
 theorem reluNetRealizes_sub_tent_div_tent (c : ℝ) :
     ReLUNetRealizes ![2, 5, 2] fun z : Fin 2 → ℝ ↦ ![z 0 - tent (z 1) / c, tent (z 1)] := by
   rw [← Fin.cons_vecCons, reluNetRealizes_cons_iff one_ne_zero]
+  -- `V` is opaque, so that `simp` does not unfold it in `reluNetRealizes_depth_one_iff`.
   obtain ⟨V, hV⟩ : ∃ V : Matrix (Fin 2) (Fin 5) ℝ,
       V = !![1, -1, -2 / c, 4 / c, -2 / c; 0, 0, 2, -4, 2] := ⟨_, rfl⟩
   refine ⟨!![1, 0; -1, 0; 0, 1; 0, 1; 0, 1], ![0, 0, 0, -(1 / 2), -1], fun u ↦ V *ᵥ u + 0,
@@ -189,10 +194,7 @@ theorem reluNetRealizes_sub_tent_div_tent (c : ℝ) :
     exact max_zero_sub_max_neg_zero_eq_self (z 0)
   funext i
   fin_cases i
-  · simp only [Fin.isValue, tent_def, one_div, Fin.zero_eta, cons_val_zero, hV, mulVec,
-      dotProduct, of_apply, cons_val', cons_val_fin_one, Fin.sum_univ_two, cons_val_one,
-      cons_mulVec, Fin.sum_univ_five, one_mul, zero_mul, add_zero, neg_mul, cons_val, zero_add,
-      empty_mulVec, Pi.add_apply, Pi.zero_apply]
+  · simp [hV, mulVec, dotProduct, Fin.sum_univ_five, tent_def]
     linear_combination -h
   · simp [hV, Matrix.mulVec, dotProduct, Fin.sum_univ_five, tent_def, sub_eq_add_neg]
 
@@ -208,24 +210,13 @@ theorem reluNetRealizes_yarotskyApprox_tent_iterate (m : ℕ) :
     funext i
     fin_cases i <;> simp [dotProduct]
   | succ m ih =>
-    have h := (reluNetRealizes_sub_tent_div_tent (4 ^ (m + 1))).comp ih (by omega)
+    have h := (reluNetRealizes_sub_tent_div_tent (4 ^ (m + 1))).comp_block ih
     have hfun : ((fun z : Fin 2 → ℝ ↦ ![z 0 - tent (z 1) / 4 ^ (m + 1), tent (z 1)]) ∘
         fun x : Fin 1 → ℝ ↦ ![yarotskyApprox m (x 0), tent^[m] (x 0)]) =
         fun x : Fin 1 → ℝ ↦ ![yarotskyApprox (m + 1) (x 0), tent^[m + 1] (x 0)] := by
       funext x i
       fin_cases i <;> simp [yarotskyApprox_succ, Function.iterate_succ_apply']
-    rw [hfun] at h
-    refine h.congr_widths rfl fun i ↦ ?_
-    obtain ⟨j, rfl⟩ | ⟨j, rfl⟩ : (∃ j : Fin (m + 1), i = Fin.castAdd 2 j) ∨
-        ∃ j : Fin 2, i = Fin.natAdd (m + 1) j :=
-      Fin.addCases (m := m + 1) (n := 2) (fun j ↦ .inl ⟨j, rfl⟩) (fun j ↦ .inr ⟨j, rfl⟩) i
-    · rw [Fin.append_left]
-      simp only [Fin.init, Fin.ext_iff, Fin.val_cast, Fin.val_castAdd, Fin.val_castSucc,
-        Fin.val_zero, Fin.val_last]
-      have := j.isLt
-      split_ifs <;> omega
-    · rw [Fin.append_right]
-      fin_cases j <;> simp [Fin.ext_iff, Fin.tail]
+    rwa [hfun] at h
 
 /-- `yarotskyApprox m` is computed by a ReLU network of depth `m + 1` whose hidden layers have
 width `5`: hidden layer `i` holds `σ(±a)` for `a = yarotskyApprox (i - 1) x` and the three units
