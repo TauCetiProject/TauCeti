@@ -462,7 +462,7 @@ private lemma eq_zero_of_aeval_eq_X_pow_mul_aeval {R : Type*} [CommSemiring R]
   have hshift (d d' : Fin 2 →₀ ℕ) : A d + .single 0 6 ≠ A d' := fun hd ↦ by
     have h0 := DFunLike.congr_fun hd 0
     have h1 := DFunLike.congr_fun hd 1
-    simp only [Finsupp.add_apply, (hA d).1, (hA d).2, (hA d').1, (hA d').2] at h0 h1
+    simp only [add_apply, (hA d).1, (hA d).2, (hA d').1, (hA d').2] at h0 h1
     simp at h0 h1
     omega
   have hg : (![X 0 ^ 4, X 0 ^ 6 * X 1] : Fin 2 → MvPolynomial (Fin 2) R) =
@@ -474,7 +474,7 @@ private lemma eq_zero_of_aeval_eq_X_pow_mul_aeval {R : Type*} [CommSemiring R]
   constructor
   · ext d
     rw [← TauCeti.coeff_aeval_single_linearCombination hAinj, h, coeff_monomial_mul',
-      AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      AddMonoidAlgebra.coeff_zero, zero_apply]
     split_ifs with h6
     · rw [TauCeti.coeff_aeval_single_of_notMem_range, mul_zero]
       rintro ⟨d', hd'⟩
@@ -483,7 +483,7 @@ private lemma eq_zero_of_aeval_eq_X_pow_mul_aeval {R : Type*} [CommSemiring R]
   · ext d
     have h' := congrArg (·.coeff (A d + .single 0 6)) h
     simp only [coeff_monomial_mul', le_add_self, ↓reduceIte, add_tsub_cancel_right, one_mul] at h'
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+    rw [AddMonoidAlgebra.coeff_zero, zero_apply,
       ← TauCeti.coeff_aeval_single_linearCombination hAinj, ← h',
       TauCeti.coeff_aeval_single_of_notMem_range _ fun ⟨d', hd'⟩ ↦ hshift d d' hd'.symm]
 

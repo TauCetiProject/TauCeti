@@ -87,7 +87,7 @@ private theorem equivFun_comp_weightMap (hσ : ∀ j ∈ b.support, σ.indexEqui
     rw [← b.coe_supportPerm_apply hσ i, b.toWeightBasis_apply]
   rw [hπ, ← b.toWeightBasis_apply i, Module.Basis.repr_self, Module.Basis.repr_self,
     Finsupp.single_apply, Finsupp.single_apply]
-  exact if_congr (b.supportPerm hσ).eq_symm_apply.symm rfl rfl
+  exact if_congr (b.supportPerm hσ).symm_apply_eq.symm rfl rfl
 
 /-- **The simple-orbit basis of the `σ`-fixed weight submodule**, indexed by the `σ`-cycles of
 `b.support`. -/
@@ -145,9 +145,9 @@ theorem coe_fixedSubmoduleBasis_out (hσ : ∀ j ∈ b.support, σ.indexEquiv j 
     have hks : k ∈ b.support := b.orbitIndices_subset_support hσ O.out.property hk
     have hbk : P.root k = b.toWeightBasis ⟨k, hks⟩ := (b.toWeightBasis_apply ⟨k, hks⟩).symm
     rw [Module.Basis.equivFun_apply, hbk, Module.Basis.repr_self, Finsupp.single_apply]
-    exact if_congr Subtype.ext_iff rfl rfl
+    exact if_congr (Subtype.ext_iff.trans eq_comm) rfl rfl
   rw [Finset.sum_congr rfl fun k hk ↦ hterm k hk, Finset.sum_ite_eq']
-  exact if_congr (eq_comm.trans hmem.symm) rfl rfl
+  exact if_congr hmem.symm rfl rfl
 
 /-- The `fixedSubmoduleBasis` vector at the cycle of `j : b.support` is `P.orbitSum σ j`. -/
 @[simp] theorem coe_fixedSubmoduleBasis_mk (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
@@ -423,8 +423,8 @@ theorem base_toWeightBasis_repr [P.IsRootSystem]
   refine F.base.toWeightBasis.ext fun w ↦ ?_
   obtain ⟨k, hk, hkw⟩ := F.mem_support_base_iff.mp w.property
   have hsub := b.orbitIndices_subset_support hσ hk
-  have hw : w = ⟨_, F.orbitSum_mem_support_base hj⟩ ↔ j ∈ P.orbitIndices σ k := by
-    rw [Subtype.ext_iff, Subtype.ext_iff, ← hkw]
+  have hw : ⟨_, F.orbitSum_mem_support_base hj⟩ = w ↔ j ∈ P.orbitIndices σ k := by
+    rw [Subtype.ext_iff, Subtype.ext_iff, ← hkw, eq_comm]
     exact b.orbitSum_eq_orbitSum_iff_of_mem_support hσ hk hj
   simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, hw]
   simp only [LinearMap.comp_apply, Submodule.coe_subtype, Base.toWeightBasis_apply, F.coe_root,
@@ -432,7 +432,7 @@ theorem base_toWeightBasis_repr [P.IsRootSystem]
   have hcoord (i : ι) (hi : i ∈ P.orbitIndices σ k) :
       b.toWeightBasis.repr (P.root i) ⟨j, hj⟩ = if i = j then 1 else 0 := by
     rw [← b.toWeightBasis_apply ⟨i, hsub hi⟩, Module.Basis.repr_self, Finsupp.single_apply]
-    exact if_congr Subtype.ext_iff rfl rfl
+    exact if_congr (Subtype.ext_iff.trans eq_comm) rfl rfl
   rw [Finset.sum_congr rfl hcoord, Finset.sum_ite_eq']
 
 end Cone

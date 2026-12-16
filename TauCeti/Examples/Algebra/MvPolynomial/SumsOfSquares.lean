@@ -142,7 +142,7 @@ example :
     (2 : ℝ) • exponentVector (single 0 1) ∈ newtonPolytope (X 0 ^ 4 + 1 : MvPolynomial (Fin 1) ℝ) ∧
     (X 0 ^ 4 + 1 : MvPolynomial (Fin 1) ℝ).coeff (single 0 2) = 0 := by
   classical
-  refine ⟨?_, by simp [coeff_X_pow, coeff_one, (single_ne_zero.2 two_ne_zero).symm]⟩
+  refine ⟨?_, by simp [coeff_X_pow, coeff_one]⟩
   have h : (X 0 ^ 4 + 1 : MvPolynomial (Fin 1) ℝ) =
       ∑ i : Fin 2, ![X 0 ^ 2 - 1, C (√2) * X 0] i ^ 2 := by
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow, ← C_pow,

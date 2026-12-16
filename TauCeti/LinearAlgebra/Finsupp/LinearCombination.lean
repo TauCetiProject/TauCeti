@@ -373,7 +373,7 @@ theorem Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero {ι κ R M : Ty
     (hs : ∀ i, f i j ≠ 0 → i ∈ s) :
     linearCombination R f c j = ∑ i ∈ s, c i • f i j := by
   classical
-  rw [linearCombination_apply, sum, finsetSum_apply]
+  rw [linearCombination_apply, sum, sum_apply]
   simp only [smul_apply]
   rw [Finset.sum_subset (Finset.subset_union_left (s₂ := s)) fun i _ hi => by
       rw [notMem_support_iff.1 hi, zero_smul],

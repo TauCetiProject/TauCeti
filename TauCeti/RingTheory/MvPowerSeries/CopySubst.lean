@@ -333,7 +333,7 @@ private theorem coeff_prod_sum_smul_X_pow_of_fintype {S : Type*} [CommSemiring S
   have h_exp (F : σ → K → ℕ) : γ = (∑ x : σ, ∑ k : K, Finsupp.single (x, k) (F x k)) ↔
       (fun x k ↦ γ (x, k)) = F := by
     have h_apply (y : σ × K) : (∑ x : σ, ∑ k : K, Finsupp.single (x, k) (F x k)) y = F y.1 y.2 := by
-      simp [Finsupp.finsetSum_apply, Finsupp.single_apply, Prod.ext_iff, ite_and]
+      simp [sum_apply, Finsupp.single_apply, Prod.ext_iff, ite_and]
     constructor
     · rintro h
       funext x k

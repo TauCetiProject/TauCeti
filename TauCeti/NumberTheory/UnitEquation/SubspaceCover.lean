@@ -330,8 +330,8 @@ theorem IsUnitEquationCoverBound.exists_subspaceCover {N : ℕ → ℕ → ℕ}
     Pi.evalMonoidHom (fun _ ↦ Kˣ) (e j)
   have hφ (y : ι → Kˣ) (j : Fin (Fintype.card ι)) : φ y j = y (e j) := by simp [φ]
   have hrank : Module.rank ℤ (Additive (Γ.map φ)) ≤ s :=
-    Cardinal.lift_le_nat_iff.mp <| (Γ.lift_rank_additive_map_le φ).trans
-      (Cardinal.lift_le_nat_iff.mpr hΓ)
+    Cardinal.lift_le_natCast_iff.mp <| (Γ.lift_rank_additive_map_le φ).trans
+      (Cardinal.lift_le_natCast_iff.mpr hΓ)
   obtain ⟨𝒲, h𝒲N, h𝒲, hcov⟩ := isUnitEquationCoverBound_iff.mp hN _ hι s _ hrank
   let L := LinearEquiv.funCongrLeft K K e
   refine ⟨𝒲.image (Submodule.comap L.toLinearMap), card_image_le.trans h𝒲N, ?_, ?_⟩

@@ -190,7 +190,7 @@ theorem morseBoundary_single_apply_circleCosTwo (hδ : 0 < δ)
   obtain ⟨q₀, q₁, hne, hq₀, hq₁, hd⟩ := h.exists_ne_morseBoundary_single_of_finrank_eq_one hf
     (finrank_self ℝ) hp (circleCosTwoMaxCrit_add_one_ne δ r j)
     (by rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ]; exact one_ne_zero)
-  rw [hd, Finsupp.add_apply]
+  rw [hd, add_apply]
   by_cases hq : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) q = 0
   · rw [ite_eq_left_iff.2 fun h ↦ (h hq).elim]
     rcases eq_or_eq_of_manifoldMorseIndex_eq_zero hδ hne hq₀ hq₁ hq with rfl | rfl
@@ -706,7 +706,7 @@ theorem signedMorseBoundary_single_circleCosTwoMaxCrit_of_eq_ite (hδ : 0 < δ)
       Finsupp.single (circleCosTwoMinCrit δ r j) a -
         Finsupp.single (circleCosTwoMinCrit δ r (j + 1)) a := by
   ext q
-  rw [signedMorseBoundary_single_apply, Finsupp.sub_apply, Finsupp.single_apply,
+  rw [signedMorseBoundary_single_apply, sub_apply, Finsupp.single_apply,
     Finsupp.single_apply]
   obtain ⟨i, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r q
   · -- The maxima have the index of `p_j`, so their coefficients vanish.

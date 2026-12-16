@@ -136,7 +136,7 @@ private theorem signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_eq_sum (h�
         (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) :
           R) := by
   conv_lhs => rw [eq_single_add_single_circleCosTwoMaxEquiv hδ c]
-  rw [map_add, Finsupp.add_apply, signedMorseBoundaryAt_single_apply,
+  rw [map_add, add_apply, signedMorseBoundaryAt_single_apply,
     signedMorseBoundaryAt_single_apply, Fin.sum_univ_two]
   simp only [circleCosTwoMaxEquiv_apply, circleCosTwoMinEquiv_apply]
 
@@ -200,7 +200,7 @@ theorem signedMorseBoundaryAt_zero_circleCosTwo_eq_zero_iff (hδ : 0 < δ)
   -- The chain `∂ c` vanishes exactly when it vanishes at both minima.
   have hzero : hX.signedMorseBoundaryAt 𝔬 hf R 0 c = 0 ↔
       ∀ i, hX.signedMorseBoundaryAt 𝔬 hf R 0 c (circleCosTwoMinEquiv hδ r i) = 0 :=
-    ⟨fun h i ↦ by rw [h, Finsupp.zero_apply], eq_zero_of_forall_circleCosTwoMinEquiv hδ⟩
+    ⟨fun h i ↦ by rw [h, zero_apply], eq_zero_of_forall_circleCosTwoMinEquiv hδ⟩
   rw [hzero, Fin.forall_fin_two, ← circleCosTwoMaxEquiv_apply hδ 0,
     ← circleCosTwoMaxEquiv_apply hδ 1]
   simp only [signedMorseBoundaryAt_zero_apply_circleCosTwoMinEquiv_eq_sub_mul, hcancel, zero_add,
@@ -246,7 +246,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo (hδ :
       match j with
       | 0 => simp [φ, hz, mul_assoc, hε]
       | 1 =>
-        simp only [φ, LinearMap.toSpanSingleton_apply, Finsupp.smul_apply, smul_eq_mul]
+        simp only [φ, LinearMap.toSpanSingleton_apply, smul_apply, smul_eq_mul]
         rw [hz, h', mul_assoc, hε, mul_one]
   -- In degree `1` the homology is the kernel of `∂`, since there are no chains of index `2`.
   have hd21 : K.d 2 1 = 0 :=
@@ -327,8 +327,8 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo (hδ 
   -- The augmentation `ψ c = c(q₀) η₀ + c(q₁) η₁` is onto, with kernel the boundaries.
   let ψ : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 0} →₀ R) →ₗ[R] R :=
-    LinearMap.mulRight R (η 0) ∘ₗ Finsupp.lapply (circleCosTwoMinEquiv hδ r 0) +
-      LinearMap.mulRight R (η 1) ∘ₗ Finsupp.lapply (circleCosTwoMinEquiv hδ r 1)
+    LinearMap.mulRight R (η 0) ∘ₗ FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinEquiv hδ r 0) +
+      LinearMap.mulRight R (η 1) ∘ₗ FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinEquiv hδ r 1)
   have hψ : Surjective ψ := fun a ↦ ⟨Finsupp.single (circleCosTwoMinEquiv hδ r 0) (a * η 0), by
     simp [ψ, (circleCosTwoMinEquiv hδ r).injective.eq_iff, mul_assoc, hη]⟩
   have hexact : Function.Exact (hX.signedMorseBoundaryAt 𝔬 hf R 0) ψ := fun c ↦ by
@@ -475,7 +475,7 @@ private theorem signedMorseBoundaryAt_zero_comp_circleCosTwoHomotopyMap_add_id :
       (Finsupp.domLCongr (R := R) (M := R) (circleCosTwoMinSwap hδ r)).toLinearMap := by
   refine LinearMap.ext fun c ↦ Finsupp.ext fun q ↦ ?_
   obtain ⟨i, rfl⟩ := (circleCosTwoMinEquiv hδ r).surjective q
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, Finsupp.add_apply,
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, add_apply,
     LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
     Finsupp.equivMapDomain_apply,
     circleCosTwoMinSwap_symm_apply,
@@ -490,7 +490,7 @@ private theorem circleCosTwoHomotopyMap_comp_signedMorseBoundaryAt_zero_add_id :
       (Finsupp.domLCongr (R := R) (M := R) (circleCosTwoMaxSwap hδ r)).toLinearMap := by
   refine LinearMap.ext fun c ↦ Finsupp.ext fun p ↦ ?_
   obtain ⟨j, rfl⟩ := (circleCosTwoMaxEquiv hδ r).surjective p
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, Finsupp.add_apply,
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, add_apply,
     LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
     Finsupp.equivMapDomain_apply,
     circleCosTwoMaxSwap_symm_apply, circleCosTwoHomotopyMap_apply,
