@@ -7,13 +7,12 @@ module
 
 public import Mathlib.Algebra.Algebra.Unitization
 public import Mathlib.RingTheory.Henselian
-public import Mathlib.RingTheory.NonUnitalSubring.Defs
 import Mathlib.Algebra.Algebra.Subalgebra.Unitization
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Unitization
+import TauCeti.Algebra.Module.Submodule.Unitization
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.RootCriterion
+import TauCeti.RingTheory.Jacobson.NonUnital
 
 /-!
 # Henselian nonunital subrings
@@ -36,12 +35,10 @@ exactly when `I` is a henselian nonunital subring of `A`; then the quasi-inverse
 ## Main results
 
 * `RingHom.isHenselianNonunitalSubring_of_surjOn`: if a ring map `U → B` sends an ideal `I` of `U`
-  onto `J` and `(U, I)` is henselian, then `J` satisfies Gabber's criterion;
-  `RingHom.forall_exists_mul_eq_one_of_le_jacobson` is its first clause.
+  onto `J` and `(U, I)` is henselian, then `J` satisfies Gabber's criterion.
 * `RingHom.henselianRing_iff_isHenselianNonunitalSubring_of_bijOn`: if a ring map `U → B`
   restricts to a bijection from an ideal `I` of `U` onto `J`, then `(U, I)` is henselian exactly
-  when `J` satisfies Gabber's criterion; `RingHom.le_jacobson_iff_forall_exists_mul_eq_one` is its
-  first clause.
+  when `J` satisfies Gabber's criterion.
 * `NonUnitalSubring.isHenselianNonunitalSubring_iff_henselianRing_unitization`: the criterion
   holds exactly when the augmentation ideal of `ℤ ⊕ B'` is henselian.
 * `Ideal.henselianRing_iff_isHenselianNonunitalSubring`: an ideal is henselian exactly when it
@@ -59,7 +56,7 @@ restricts to a bijection from the augmentation ideal onto `B'`.
 ## References
 
 * [Stacks Project, Lemma 15.11.6](https://stacks.math.columbia.edu/tag/09XI), condition (5).
-* D. Bouthier and K. Česnavičius, *Torsors on loop groups and the Hitchin fibration*, Ann. Sci.
+* A. Bouthier and K. Česnavičius, *Torsors on loop groups and the Hitchin fibration*, Ann. Sci.
   Éc. Norm. Supér. (4) 55 (2022), §2.1.1.
 -/
 
@@ -89,6 +86,7 @@ theorem isHenselianNonunitalSubring_iff {B' : NonUnitalSubring B} :
 
 /-- The zero subring is a henselian nonunital subring: `0` is its own quasi-inverse and `1` is a
 root. -/
+@[simp]
 theorem isHenselianNonunitalSubring_bot : IsHenselianNonunitalSubring (⊥ : NonUnitalSubring B) :=
   ⟨fun x hx => ⟨0, zero_mem _, by rw [(NonUnitalSubring.mem_bot.1 hx), add_zero, mul_one]⟩,
     fun N _ a => ⟨0, zero_mem _, by
@@ -100,36 +98,6 @@ namespace RingHom
 
 variable {U B : Type*} [CommRing U] [CommRing B] (φ : U →+* B) {I : Ideal U}
   {J : NonUnitalSubring B}
-
-/-- If a ring map `φ : U → B` sends an ideal `I` contained in the Jacobson radical of `U` onto a
-nonunital subring `J`, then every element of `J` has a quasi-inverse in `J`. -/
-theorem forall_exists_mul_eq_one_of_le_jacobson (hmaps : Set.MapsTo φ I J)
-    (hsurj : Set.SurjOn φ I J) (hI : I ≤ Ring.jacobson U) :
-    ∀ x ∈ J, ∃ y ∈ J, (1 + x) * (1 + y) = 1 := by
-  intro x hx
-  obtain ⟨z, hz, rfl⟩ := hsurj hx
-  obtain ⟨u, hu⟩ := (Ring.mem_jacobson_iff.1 (hI hz) 1).exists_right_inv
-  have hu1 : u - 1 ∈ I := by
-    have : u - 1 = -u * z := by linear_combination hu
-    exact this ▸ I.mul_mem_left _ hz
-  refine ⟨φ (u - 1), hmaps hu1, ?_⟩
-  have : (1 + z) * (1 + (u - 1)) = 1 := by linear_combination hu
-  simpa using congrArg φ this
-
-/-- Let `φ : U → B` restrict to a bijection from the ideal `I` onto `J`. Then `I` lies in the
-Jacobson radical of `U` exactly when every element of `J` has a quasi-inverse in `J`. -/
-theorem le_jacobson_iff_forall_exists_mul_eq_one (hφ : Set.BijOn φ I J) :
-    I ≤ Ring.jacobson U ↔ ∀ x ∈ J, ∃ y ∈ J, (1 + x) * (1 + y) = 1 := by
-  refine ⟨φ.forall_exists_mul_eq_one_of_le_jacobson hφ.mapsTo hφ.surjOn,
-    fun h z hz => Ring.mem_jacobson_iff.2 fun w => ?_⟩
-  have hzw : z * w ∈ I := I.mul_mem_right w hz
-  obtain ⟨y, hy, hxy⟩ := h _ (hφ.mapsTo hzw)
-  obtain ⟨z', hz', rfl⟩ := hφ.surjOn hy
-  refine IsUnit.of_mul_eq_one (1 + z') (sub_eq_zero.1 (hφ.injOn ?_ I.zero_mem ?_))
-  · have : (z * w + 1) * (1 + z') - 1 = z * w + z' + z * w * z' := by ring
-    exact this ▸ I.add_mem (I.add_mem hzw hz') (I.mul_mem_right _ hzw)
-  · simp only [map_sub, map_mul, map_add, map_one, map_zero] at hxy ⊢
-    linear_combination hxy
 
 /-- The image under `φ` of the value of `T ^ N * (T - 1) + a_N T ^ N + ⋯ + a₀` at `1 + z`. -/
 private theorem map_eval_one_add {N : ℕ} (a : Fin (N + 1) → U) (z : U) :
@@ -191,8 +159,8 @@ namespace NonUnitalSubring
 
 variable {B : Type*} [CommRing B] {B' : NonUnitalSubring B}
 
-/-- The ring map `ℤ ⊕ B' → B` sends an ideal inside the augmentation ideal onto the nonunital
-subring `J` it determines, injectively. -/
+/-- Let `I` be an ideal of `ℤ ⊕ B'` inside the augmentation ideal, and let `J ⊆ B'` be the
+nonunital subring of all `b` with `(0, b) ∈ I`. Then `I` is henselian exactly when `J` is. -/
 private theorem henselianRing_iff_of_le_ker {J : NonUnitalSubring B} (hJB : J ≤ B')
     {I : Ideal (Unitization ℤ B')} (hI : ∀ z ∈ I, z.fst = 0)
     (hJ : ∀ b : B', (b : Unitization ℤ B') ∈ I ↔ (b : B) ∈ J) :
@@ -218,34 +186,21 @@ theorem isHenselianNonunitalSubring_iff_henselianRing_unitization :
   (henselianRing_iff_of_le_ker le_rfl (fun _ hz => RingHom.mem_ker.1 hz) fun b =>
     iff_of_true (RingHom.mem_ker.2 (Unitization.fst_inr ℤ b)) b.property).symm
 
-/-- For a nonunital subring `J` with `B' * J ⊆ J`, the ideal of `ℤ ⊕ B'` of all elements of the
-augmentation ideal whose image in `B` lies in `J`. -/
-private def augmentationIdealOf (J : NonUnitalSubring B) (hmul : ∀ x ∈ B', ∀ y ∈ J, x * y ∈ J) :
-    Ideal (Unitization ℤ B') where
-  carrier := {z | z.fst = 0 ∧ unitization B' z ∈ J}
-  add_mem' hz hw := ⟨by simp [hz.1, hw.1], by rw [map_add]; exact J.add_mem hz.2 hw.2⟩
-  zero_mem' := ⟨Unitization.fst_zero, by rw [map_zero]; exact J.zero_mem⟩
-  smul_mem' c z hz := ⟨by simp [hz.1], by
-    simp only [smul_eq_mul, map_mul, unitization_apply B' c, add_mul, ← zsmul_eq_mul]
-    exact J.add_mem (zsmul_mem hz.2 _) (hmul _ c.snd.property _ hz.2)⟩
-
-@[simp]
-private theorem mem_augmentationIdealOf {J : NonUnitalSubring B}
-    {hmul : ∀ x ∈ B', ∀ y ∈ J, x * y ∈ J} {z : Unitization ℤ B'} :
-    z ∈ augmentationIdealOf J hmul ↔ z.fst = 0 ∧ unitization B' z ∈ J :=
-  Iff.rfl
-
 /-- **Ideals of henselian nonunital rings are henselian.** If `B'` is a henselian nonunital
 subring and `J ⊆ B'` is a nonunital subring with `B' * J ⊆ J`, then `J` is henselian. -/
 theorem IsHenselianNonunitalSubring.of_le {J : NonUnitalSubring B}
     (hB' : IsHenselianNonunitalSubring B') (hJB : J ≤ B') (hmul : ∀ x ∈ B', ∀ y ∈ J, x * y ∈ J) :
     IsHenselianNonunitalSubring J := by
   have := isHenselianNonunitalSubring_iff_henselianRing_unitization.1 hB'
-  have hle : augmentationIdealOf J hmul ≤ RingHom.ker (Unitization.fstHom ℤ B').toRingHom :=
-    fun z hz => RingHom.mem_ker.2 (mem_augmentationIdealOf.1 hz).1
+  -- The ideal `0 ⊕ J` of `ℤ ⊕ B'`.
+  let L : Submodule ℤ B' :=
+    (J.toAddSubgroup.comap (NonUnitalSubringClass.subtype B').toAddMonoidHom).toIntSubmodule
+  have hL : ∀ a : B', ∀ x ∈ L, a * x ∈ L := fun a x hx => hmul a a.property x hx
+  have hle : L.unitizationIdeal hL ≤ RingHom.ker (Unitization.fstHom ℤ B').toRingHom :=
+    fun z hz => RingHom.mem_ker.2 (Submodule.mem_unitizationIdeal.1 hz).1
   have := Ideal.henselianRing_of_le (R := Unitization ℤ B')
     (I := RingHom.ker (Unitization.fstHom ℤ B').toRingHom) hle
-  exact (henselianRing_iff_of_le_ker hJB (fun z hz => (mem_augmentationIdealOf.1 hz).1)
-    (by simp)).1 this
+  exact (henselianRing_iff_of_le_ker hJB (fun z hz => (Submodule.mem_unitizationIdeal.1 hz).1)
+    fun b => Submodule.mem_unitizationIdeal.trans (and_iff_right (Unitization.fst_inr ℤ b))).1 this
 
 end NonUnitalSubring
