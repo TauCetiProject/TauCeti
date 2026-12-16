@@ -192,8 +192,8 @@ theorem mem_ker_piece {p : ι} {z : _root_.LinearMap.ker f} :
   G.mem_submodule_piece (_root_.LinearMap.ker f) hf.isHomogeneous_ker
 
 /-- The kernel grading inherits the graded scalar action from the source. -/
-instance gradedSMul_ker {σ : Type*} [SetLike σ S] {𝒜 : ι → σ} [SetLike.GradedSMul 𝒜 G.piece] :
-    SetLike.GradedSMul 𝒜 (G.ker hf).piece := by
+instance gradedSMul_ker {ιA σ : Type*} [VAdd ιA ι] [SetLike σ S] {𝒜 : ιA → σ}
+    [SetLike.GradedSMul 𝒜 G.piece] : SetLike.GradedSMul 𝒜 (G.ker hf).piece := by
   rw [ker]
   infer_instance
 
