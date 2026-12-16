@@ -28,6 +28,12 @@ may have zero divisors.
 The construction reuses `TauCeti.KLR.evalFiberInvariants_surjective` for arbitrary polynomial
 families and `TauCeti.finrank_permInvariants_fiberSubgroup` for Young-subgroup invariants.
 
+## Implementation notes
+
+The component twisting and orbit–stabilizer freeness argument specialize the all-sequence
+construction in `TauCeti/RepresentationTheory/KLR/Polynomial/InvariantFree.lean`, in particular
+its private `orbitTuplesEquiv` construction, to the single orbit of sequences of content `ν`.
+
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
