@@ -112,7 +112,8 @@ theorem exists_eq_comp_signedMorseBoundary_circleCosTwo (hδ : 0 < δ)
     rwa [Finsupp.smul_single_one, smul_eq_mul] at h
   have hα₀' : σ 0 * a 0 + σ 1 * a 1 = 0 := by
     rwa [hS, map_add, hlin _ (σ 0), hlin _ (σ 1)] at hα₀
-  refine ⟨(a 1 * c 1) • FunLike.evalLinearMap _ _ q₀, fun p hp ↦ ?_, Finsupp.lhom_ext fun x b ↦ ?_⟩
+  refine ⟨(a 1 * c 1) • FunLike.evalLinearMap R (_ →₀ R) q₀, fun p hp ↦ ?_,
+    Finsupp.lhom_ext fun x b ↦ ?_⟩
   · have hpq : p ≠ q₀ := by
       rintro rfl
       exact hp (manifoldMorseIndex_circleCosTwoMinCrit hδ r 0)
@@ -205,7 +206,7 @@ theorem exists_apply_signedMorseFundamentalChain_eq_one_circleCosTwo (hδ : 0 < 
         manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 1 → u (Finsupp.single p 1) = 0) ∧
       u (hX.signedMorseFundamentalChain 𝔬 oS hf R) = 1 := by
   refine ⟨(hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) •
-    FunLike.evalLinearMap _ _ (circleCosTwoMaxCrit δ r 0), fun p hp ↦ ?_, ?_⟩
+    FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ r 0), fun p hp ↦ ?_, ?_⟩
   · rw [LinearMap.smul_apply, lapply_circleCosTwoMaxCrit_single_eq_zero hδ 0 hp, smul_zero]
   · simp [fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r 0)]
 

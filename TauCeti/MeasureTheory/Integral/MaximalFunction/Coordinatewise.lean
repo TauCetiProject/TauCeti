@@ -201,6 +201,7 @@ theorem exists_aestronglyMeasurable_lp_uncenteredMaximalFunction {p : ℝ≥0∞
   have hg (x : E) (hx : uncenteredMaximalFunction μ f x < ∞) (i : ι) :
       g x i = (uncenteredMaximalFunction μ (fun y ↦ f y i) x).toReal := by
     simp only [g, hx, ↓reduceDIte]
+    rfl
   refine ⟨g, aestronglyMeasurable_of_apply_eq_toReal_uncenteredMaximalFunction hp hp_top hf
     (hMf.mono fun x hx ↦ hg x hx), ?_⟩
   filter_upwards [hMf] with x hx

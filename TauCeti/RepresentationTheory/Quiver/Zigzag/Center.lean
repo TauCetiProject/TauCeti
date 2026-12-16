@@ -424,6 +424,7 @@ theorem linearIndependent_zigzagCenterFun [Nonempty V] (hns : ∀ i : V, ∃ j, 
   have hvol : ∀ (i : V) (b : ZigzagBasisIndex G), B.repr (zigzagVolume k G i) b
       = if (Sum.inr (Sum.inr i) : ZigzagBasisIndex G) = b then (1 : k) else 0 := fun i b => by
     rw [hvol_eq, Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   refine LinearIndependent.of_comp (LinearMap.pi fun o : Option V =>
     B.coord (Option.elim o (Sum.inl i₀) fun i => Sum.inr (Sum.inr i))) ?_
   have hfun : ⇑(LinearMap.pi fun o : Option V =>

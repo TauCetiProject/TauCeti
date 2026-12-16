@@ -259,7 +259,7 @@ private theorem coeff_aeval_crossSubst {n : ℕ} (P : MvPolynomial (Fin (n + 1) 
   | monomial l c =>
     rw [aeval_monomial, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, prod_crossSubst_pow,
       MvPolynomial.algebraMap_eq, coeff_C_mul, coeff_prod_univ_X_pow]
-    simp only [coeff_monomial]
+    simp only [coeff_monomial, @eq_comm _ _ l]
     -- The exponents `l₀` of `∏ᵤ Xᵤ` and `lⱼ` of `Yⱼ ∏_{i ≠ j} Xᵢ` are pairwise distinct.
     have h₀ (j : Fin n) : (Finsupp.equivFunOnFinite.symm (1 : Fin (n + 1) → ℕ)).mapDomain
         Sum.inl ≠ (Finsupp.equivFunOnFinite.symm (1 : Fin n → ℕ)).mapDomain (crossEmb j) :=

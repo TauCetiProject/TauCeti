@@ -101,7 +101,8 @@ private theorem zero_mem_Icc_rev (a : Fin (DynkinType.A n).rank) :
 /-- The coefficient of the bottom-`0` valley in the component of an element in the corner from
 `a` to `n - 1 - a`. -/
 private noncomputable def socleCoeff (a : Fin (DynkinType.A n).rank) : Π →ₗ[k] k :=
-  FunLike.evalLinearMap _ _ ⟨0, zero_mem_Icc_rev a⟩ ∘ₗ
+  FunLike.evalLinearMap k (↥(Finset.Icc (a.val + a.rev.val + 1 - n) (min a.val a.rev.val)) →₀ k)
+      ⟨0, zero_mem_Icc_rev a⟩ ∘ₗ
     (signlessPreprojectiveACornerBasis k a a.rev).repr.toLinearMap ∘ₗ
       (LinearMap.mulLeftRight k (e a.rev, e a)).codRestrict _ fun y => by
         rw [LinearMap.mulLeftRight_apply]

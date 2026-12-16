@@ -798,8 +798,10 @@ theorem morseCupProduct_comp_morseContinuationMap_add_eq_iff
       simp [Finsupp.single_apply]
     refine (natCast_ncard_add_eq_iff p q r).1 ?_
     have := (morseCupContinuationHomotopy_formula_apply_single_iff h₀ hf₀ hf₁ hf₂ hg₀ k₁ hg₁ k₂
-      hg₂ hS hS' hT hV₀ hV₁ hV₂ (FunLike.evalLinearMap _ _ q) (FunLike.evalLinearMap _ _ r) p).1
-      congr($(h (FunLike.evalLinearMap _ _ q) (FunLike.evalLinearMap _ _ r)) (Finsupp.single p 1))
+      hg₂ hS hS' hT hV₀ hV₁ hV₂ (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+      (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r) p).1
+      congr($(h (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+        (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)) (Finsupp.single p 1))
     rwa [hsum, hsum] at this
   · rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
       morseCupContinuationHomotopy_formula_apply_single_iff h₀ hf₀ hf₁ hf₂ hg₀ k₁ hg₁ k₂ hg₂ hS hS'

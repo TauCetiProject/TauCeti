@@ -520,7 +520,7 @@ theorem signedMorseBoundary_sphereHeight_sq_add_smul_sphereHeight (hn : 2 ≤ n)
   rw [signedMorseBoundary_apply, Finsupp.single_apply, Finsupp.sum]
   split_ifs with hsq
   · -- Only the two maxima contribute to the coefficient of the saddle.
-    subst hsq
+    subst q
     have hzero (p) (hp : p ∉ ({m₁, m₂} : Finset _)) :
         c p * (hX.signedMorseBoundaryCoeff 𝔬 p s : R) = 0 := by
       rw [signedMorseBoundaryCoeff_sphereHeight_sq_add_smul_sphereHeight_eq_zero huv ht₀ ht₂ hX 𝔬
@@ -534,7 +534,7 @@ theorem signedMorseBoundary_sphereHeight_sq_add_smul_sphereHeight (hn : 2 ≤ n)
   · -- No other critical point is reached.
     refine Finset.sum_eq_zero fun p _ ↦ ?_
     rw [signedMorseBoundaryCoeff_sphereHeight_sq_add_smul_sphereHeight_eq_zero huv ht₀ ht₂ hX 𝔬 hn
-      fun _ hq ↦ hsq (Subtype.ext (hs.trans hq.symm)), Int.cast_zero, mul_zero]
+      fun _ hq ↦ hsq (Subtype.ext (hq.trans hs.symm)), Int.cast_zero, mul_zero]
 
 /-- **The integral cycles of the sphere with two maxima.** A chain is a cycle exactly when the
 signed combination `ε₁ c(m₁) + ε₂ c(m₂)` of its coefficients at the two maxima vanishes. -/

@@ -465,6 +465,7 @@ theorem unblockedDifferential_crossingChangeHomotopy_add_eq_iff (w : MvPolynomia
   have hw (x z : GridState n) :
       (if x = z then w else 0) = (w • Finsupp.single x (1 : MvPolynomial (Fin n) R)) z := by
     rw [smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    exact if_congr eq_comm rfl rfl
   simp_rw [Finset.sum_add_distrib, ← unblockedDifferential_crossingChangeHomotopy_single_apply,
     ← crossingChangeHomotopy_unblockedDifferential_single_apply,
     ← commutationMap_withTurnRow_commutationMap_single_apply, hw, ← add_apply,

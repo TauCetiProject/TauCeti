@@ -105,7 +105,7 @@ theorem weight_characterWeight (d : σ →₀ ℕ) :
     congr 1
     ext j
     classical
-    by_cases h : i = j <;> simp [Finsupp.single_apply, h]
+    by_cases h : j = i <;> simp [Finsupp.single_apply, h]
 
 /-- A monomial has the trivial character exactly when its exponents are all congruent
 modulo `n`. -/

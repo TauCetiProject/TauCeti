@@ -119,7 +119,7 @@ theorem _root_.Module.Basis.uqSl2FormalCharacter_eq_sum {ι : Type*} [Fintype ι
   rw [formalCharacter_coeff, weightSpace_def, b.finrank_eigenspace_eq_card hf μ,
     MonoidAlgebra.coeff_sum, sum_apply, Nat.card_eq_fintype_card,
     Fintype.card_subtype]
-  simp [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, eq_comm]
 
 /-- Isomorphic modules have equal characters. -/
 theorem formalCharacter_congr (e : V ≃ₗ[UqSl2 q] W) :
@@ -234,7 +234,7 @@ theorem formalCharacter_ladderModule_coeff_units_mul_zpow (hq : IsGenericQuantum
   rw [formalCharacter_ladderModule, MonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  exact if_congr (hq.units_mul_zpow_inj (K := ℂ)) rfl rfl
+  exact if_congr (eq_comm.trans (hq.units_mul_zpow_inj (K := ℂ))) rfl rfl
 
 /-- At a generic parameter, the coefficients of `ch L_n^δ` at `ε q^m` and `ε q^(m+2)` differ
 by one when `L_n^δ = L_m^ε`, and agree otherwise. -/

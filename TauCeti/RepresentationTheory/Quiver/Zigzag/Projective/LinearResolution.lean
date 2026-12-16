@@ -655,7 +655,7 @@ private theorem finrank_smul_zigzagGradedSimple_piece [Finite V] (v u : V) (p : 
       Finsupp.single_apply]
     rcases eq_or_ne p 0 with rfl | hp
     · simp [huv]
-    · simp [hp, Ne.symm hp]
+    · simp [hp]
   · simp [huv]
 
 variable [Fintype V]

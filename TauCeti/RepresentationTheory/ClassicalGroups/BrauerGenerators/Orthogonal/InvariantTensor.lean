@@ -183,7 +183,7 @@ theorem repr_boundaryTensorEquiv (f : Module.End R (⨂[R] _ : Fin k, Fin n → 
     (boundaryTensorBasis R n k).repr (boundaryTensorEquiv R n k f) (Sum.elim u v) =
       LinearMap.toMatrix (tensorPowerBasis R n k) (tensorPowerBasis R n k) f v u := by
   simp only [boundaryTensorEquiv_eq_sum, map_sum, sum_apply, repr_tmulEquiv_tmul,
-    Module.Basis.repr_self, Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+    Module.Basis.repr_self, Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true, LinearMap.toMatrix_apply]
 
 /-- The coordinates of a boundary tensor after applying a matrix in every slot. -/
@@ -243,7 +243,7 @@ theorem repr_matchingTensor (D : BrauerDiagram k) (ℓ : Fin k ⊕ Fin k → Fin
     (boundaryTensorBasis R n k).repr (D.matchingTensor R n) ℓ =
       if D.IsConstantOnArcs ℓ then 1 else 0 := by
   simp only [matchingTensor, map_sum, Module.Basis.repr_self, sum_apply,
-    Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_filter, Finset.mem_univ, true_and]
+    Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- **The matching tensor as a product over the arcs.** A labelling constant on the arcs is a free
 choice of one label per arc, so the matching tensor is the sum, over these choices, of the pure

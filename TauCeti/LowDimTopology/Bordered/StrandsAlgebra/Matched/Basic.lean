@@ -319,7 +319,7 @@ bijectively onto `s` by `M`, and `0` otherwise. -/
 theorem repr_matchedIdem_apply (M : α → β) (s : Finset β) (φ : StrandDiagram α) :
     (basis R α).repr (matchedIdem R M s) φ =
       if φ = idOn φ.source ∧ φ.source.image M = s ∧ #φ.source = #s then 1 else 0 := by
-  have key (S : Finset α) : idOn S = φ ↔ S = φ.source ∧ φ = idOn φ.source := by
+  have key (S : Finset α) : φ = idOn S ↔ S = φ.source ∧ idOn φ.source = φ := by
     constructor
     · rintro rfl
       simp

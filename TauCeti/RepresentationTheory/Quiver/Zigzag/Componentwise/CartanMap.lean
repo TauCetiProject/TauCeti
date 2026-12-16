@@ -60,7 +60,7 @@ theorem smulGradedDimension_zigzagAlgebraGradedProjective (i j : V) :
   rw [coeff_smulGradedDimension_zigzagAlgebraGradedProjective]
   have hc1 : (1 : LaurentPolynomial ℤ).coeff d = if d = 0 then 1 else 0 := by
     simp only [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, eq_comm]
+      Finsupp.single_apply]
   have hcT (n : ℤ) : (LaurentPolynomial.T n : LaurentPolynomial ℤ).coeff d =
       if d = n then 1 else 0 := by
     simpa only [eq_comm] using (LaurentPolynomial.T_apply (R := ℤ) d n)

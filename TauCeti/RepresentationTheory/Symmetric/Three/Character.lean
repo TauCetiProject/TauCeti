@@ -169,6 +169,7 @@ private theorem trace_symmetricPower_standardRepresentation_fin_three_swap (n : 
     symmetricGroupThreeDiffBasis.map_symmetricPower_apply_eq_symmetricPower_map _ _ _
       standardRepresentation_swap_symmetricGroupThreeDiffBasis, Basis.repr_self,
     Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- The diagonal coefficient of `τ` on `Symⁿ V₃` at the monomial indexed by `Sym.ofFn p` is the
 sum, over the orderings `q` of `p`, of the products of the matrix coefficients of `τ` at `q, p`. -/

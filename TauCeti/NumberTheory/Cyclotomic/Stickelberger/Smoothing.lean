@@ -86,7 +86,7 @@ theorem coeff_smoothedStickelberger (b : ℕ) (c : (ZMod m)ˣ) :
       ((b * ((c⁻¹ : (ZMod m)ˣ) : ZMod m).val / m : ℕ) : ℤ) := by
   classical
   simp [smoothedStickelberger_def, coeff_sum, coeff_single, Finsupp.single_apply,
-    inv_eq_iff_eq_inv]
+    eq_comm (a := c), inv_eq_iff_eq_inv]
 
 /-- Smoothing with `b = 0` gives zero. -/
 @[simp]

@@ -308,7 +308,7 @@ theorem exists_pos_weight_forall_mem_weightFiltrationLT [Finite ι] [Finite J]
     rw [coeff_weightedHomogeneousComponent, coeff_monomial]
     rcases eq_or_ne γ (a i) with rfl | hne
     · simp [a, (hc i).coeff_degree]
-    · simp only [show m.degree (c i) ≠ γ from hne.symm, ↓reduceIte, ite_eq_right_iff]
+    · simp only [show γ ≠ m.degree (c i) from hne, ↓reduceIte, ite_eq_right_iff]
       intro hγw
       by_contra hγ
       exact (hcw i γ (mem_support_iff.2 hγ) hne).ne hγw

@@ -441,7 +441,8 @@ theorem eq_sum_blockSymbolSingle {r : ℕ} (A : BlockSymbol r) :
     coe_injective <| b.ext fun ⟨k, l⟩ ↦ by
       simp only [coe_coe, LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply,
         Module.Basis.repr_self]
-      simp [hb, Finsupp.single_apply, Matrix.single_apply, Prod.mk.injEq, EuclideanSpace.single]
+      simp [hb, Finsupp.single_apply, Matrix.single_apply, Prod.mk.injEq, EuclideanSpace.single,
+        eq_comm]
   simpa only [Fintype.sum_prod_type, hb, hcoord, blockSymbolSingle, blockSymbolEntry] using
     eq_sum_basis_compLpL b A
 

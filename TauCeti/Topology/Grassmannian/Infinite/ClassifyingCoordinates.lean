@@ -91,6 +91,7 @@ theorem postcomp [IsTopologicalSemiring 𝕜] (hj : IsClassifyingCoordinates �
     filter_upwards [hπ.continuousAt.preimage_mem_nhds hN] with q hq
     dsimp only [comp_def, LinearMap.comp_apply, FunLike.evalLinearMap_apply]
     rw [coordinateInclusion_of_support_subset_range (hq q.snd)]
+    rfl
   locally_supported x :=
     let ⟨N, hN⟩ := hj.locally_supported x; let ⟨M, hM⟩ := exists_support_map_subset_range φ N
     ⟨M, hN.mono fun y hy v ↦ hM (j y v) (hy v)⟩

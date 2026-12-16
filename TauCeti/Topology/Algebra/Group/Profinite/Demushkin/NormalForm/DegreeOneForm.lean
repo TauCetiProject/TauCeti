@@ -171,7 +171,7 @@ private theorem altClass_repr_inr (c : ZMod p) {i j : Fin n} (hij : i < j) :
     rw [Finset.mem_range] at ha
     rw [gradedBracket_gradedMkZero_freeProPGen_eq_degreeOneBasis (Nat.lt_succ_self _) (by omega),
       Module.Basis.repr_self, Finsupp.single_apply]
-    simp [Fin.ext_iff]
+    simp [Fin.ext_iff, eq_comm]
   simp only [altClass, map_add, map_smul, map_sum, add_apply, smul_apply,
     sum_apply, h0, smul_zero, zero_add, Finset.sum_congr rfl hsum]
   split_ifs with h
@@ -303,7 +303,7 @@ private theorem exists_apply_eq_gradedMap_eq_altClass_of_basis
       rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, interleaveEquiv_dualBasis,
         Module.Basis.coord_apply, dualBasis_repr, ← hx₀, hb0, Module.Basis.coord_apply,
         Module.Basis.repr_self, Finsupp.single_apply]
-      simp only [interleave_eq_inr_zero_iff, Fin.ext_iff]
+      simp only [interleave_eq_inr_zero_iff, Fin.ext_iff, @eq_comm _ 0]
     have h := LinearMap.congr_fun hcoord χ
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.coord_apply, dualBasis_repr,
       Module.Basis.coord_apply, dualBasis_repr] at h

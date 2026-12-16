@@ -941,10 +941,12 @@ theorem morseCupProduct_morseCupProduct_add_eq_iff
   · -- Test the formula against the coordinate forms at `q`, `r` and `s`.
     refine (natCast_ncard_add_eq_iff p q r s).1 ?_
     have := (morseTreeHomotopy_formula_apply_single_iff h₀ hf₀ h₁ hf₁ h₂ hf₂ h₃ hf₃ hg hg' hSₗ hSₗ'
-      hSᵣ hSᵣ' hT (FunLike.evalLinearMap _ _ q) (FunLike.evalLinearMap _ _ r)
-          (FunLike.evalLinearMap _ _ s) p).1
-      congr($(h (FunLike.evalLinearMap _ _ q) (FunLike.evalLinearMap _ _ r) (FunLike.evalLinearMap
-          _ _ s)) (Finsupp.single p 1))
+      hSᵣ hSᵣ' hT (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) s) p).1
+      congr($(h (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) s)) (Finsupp.single p 1))
     rwa [sum_sum_sum_mul_lapply_single, sum_sum_sum_mul_lapply_single] at this
   · rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
       morseTreeHomotopy_formula_apply_single_iff h₀ hf₀ h₁ hf₁ h₂ hf₂ h₃ hf₃ hg hg' hSₗ hSₗ' hSᵣ

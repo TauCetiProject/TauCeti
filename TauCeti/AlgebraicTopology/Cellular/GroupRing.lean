@@ -271,9 +271,10 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul
   · subst hj
     simp only [Equiv.symm_apply_apply, ite_true]
     rw [mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    exact if_congr ((hcell _ _).trans (and_iff_right rfl)) rfl rfl
-  · rw [ite_eq_right hj, mul_zero, MonoidAlgebra.coeff_zero, _root_.zero_apply, ite_eq_right]
-    rw [hcell]
+    exact if_congr (eq_comm.trans ((hcell _ _).trans ((and_iff_right rfl).trans eq_comm))) rfl rfl
+  · rw [ite_eq_right (Ne.symm hj), mul_zero, MonoidAlgebra.coeff_zero, _root_.zero_apply,
+      ite_eq_right]
+    rw [eq_comm, hcell]
     rintro ⟨hii', -⟩
     exact hj (by rw [hii', Equiv.apply_symm_apply])
 

@@ -341,10 +341,10 @@ private theorem exists_period_defect_data (hn : 0 < n) {ξ : k[ℳ n]}
     rw [hb, ← mul_apply_eq_comp, hυ'mul]
   · have h := congr($(mapDomain_coeff_one_add_op_S (k := k) ξ) ⟦x⟧)
     rw [← hy] at h
-    rw [ha, ← coeff_mapDomainLinearMap (R := k), map_neg, coeff_neg, neg_apply,
+    rw [ha, ← coeff_mapDomainLinearMap (R := k), map_neg, coeff_neg, _root_.neg_apply,
       coeff_mapDomainLinearMap, mapDomain_orbitRel_mk_coeff_ofMulAction_smul, h,
-      smul_apply, two_smul, two_mul]
-  · rw [hb, mapDomain_coeff_one_add_op_U_add_op_U_sq, smul_apply,
+      _root_.smul_apply, two_smul, two_mul]
+  · rw [hb, mapDomain_coeff_one_add_op_U_add_op_U_sq, _root_.smul_apply,
       mapDomain_orbitRel_mk_coeff_ofMulAction, mapDomain_coeff_flipSum_apply hn.ne', nsmul_eq_mul,
       Nat.cast_ofNat, mul_one]
 
@@ -375,8 +375,8 @@ private theorem mapDomain_orbitRel_mk_coeff_eq_neg_one_of_period_defect
       rw [map_sub, hcυ'.apply_apply, hm, hXb, sub_self]
   have e₁ := congr($(mapDomain_coeff_one_add_op_S (k := k) m) ⟦S • x⟧)
   have e₂ := congr($(mapDomain_coeff_one_add_op_U_add_op_U_sq (k := k) m) ⟦S • x⟧)
-  rw [hma, hca, smul_apply, two_smul] at e₁
-  rw [hmb, hcb, smul_apply, nsmul_eq_mul, Nat.cast_ofNat] at e₂
+  rw [hma, hca, _root_.smul_apply, two_smul] at e₁
+  rw [hmb, hcb, _root_.smul_apply, nsmul_eq_mul, Nat.cast_ofNat] at e₂
   have hm1 : m.coeff.mapDomain qR ⟦S • x⟧ = 1 := by
     have := congrArg ((⅟3 : k) * ·) e₂
     simp only [invOf_mul_self, invOf_mul_cancel_left] at this

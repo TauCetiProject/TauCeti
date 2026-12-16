@@ -564,11 +564,13 @@ theorem basisModificationDelta_eq_gradedPow_add_sum [Fintype X] (hm : 1 ≤ m)
       Finsupp.single_apply]
     rcases b with j | jk
     · rw [basisModificationDelta_degreeOneBasis_inl]
-      simp only [Sum.inl.injEq, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq,
-        Finset.mem_univ, ite_true, degreeOneDeriv_degreeOneBasis_inl]
+      simp only [Sum.inl.injEq, ite_smul, one_smul, zero_smul,
+        degreeOneDeriv_degreeOneBasis_inl]
       congr 1
-      rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [ite_eq_right (Ne.symm hij), map_zero])
-        (fun h ↦ (h (Finset.mem_univ j)).elim), ite_eq_left rfl, map_nsmul]
+      · rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [ite_eq_right hij])
+          (fun h ↦ (h (Finset.mem_univ j)).elim), ite_eq_left rfl]
+      · rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [ite_eq_right (Ne.symm hij), map_zero])
+          (fun h ↦ (h (Finset.mem_univ j)).elim), ite_eq_left rfl, map_nsmul]
     · rw [basisModificationDelta_degreeOneBasis_inr]
       simp only [reduceCtorEq, ite_false, zero_smul, Finset.sum_const_zero, gradedPow_zero,
         zero_add, degreeOneDeriv_degreeOneBasis_inr, map_sub, Finset.sum_sub_distrib]
@@ -712,14 +714,14 @@ theorem degreeZeroBasis_repr_degreeOneDeriv (ρ : gradedPiece p (freeProP p X) 1
         -- If `b = i` then `a < b = i < k`, so the coordinate of `ξ_a` at `k` vanishes.
         have hak : b = i → a ≠ k := fun hb ha ↦ ((hab.trans_eq hb).trans hik).ne ha
         split_ifs <;> subst_vars <;>
-          simp_all [Finsupp.single_apply, hik.ne]
+          simp_all [Finsupp.single_apply, hik.ne, @eq_comm _ k]
       · rw [degreeOneForm_dualBasis_self, Module.Basis.repr_self]
         split_ifs <;> subst_vars <;> simp_all
       · rw [degreeOneForm_dualBasis_of_gt _ hki, Module.Basis.repr_self]
         -- If `a = i` then `k < i = a < b`, so the coordinate of `ξ_b` at `k` vanishes.
         have hbk : a = i → b ≠ k := fun ha hb ↦ ((hki.trans_eq ha.symm).trans hab).ne hb.symm
         split_ifs <;> subst_vars <;>
-          simp_all [Finsupp.single_apply, hki.ne']
+          simp_all [Finsupp.single_apply, hki.ne', @eq_comm _ k]
   have := LinearMap.congr_fun key ρ
   simpa only [LinearMap.comp_apply, LinearMap.flip_apply, Module.Basis.coord_apply] using this
 

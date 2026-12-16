@@ -204,8 +204,8 @@ private theorem repRing_of_pi_ladderModule (hq : IsGenericQuantumParameter q) {n
 class of `L_n^δ` to `1` if `(n, δ) = (m, ε)` and to `0` otherwise. -/
 private def multiplicityHom (hq : IsGenericQuantumParameter q) (m : ℕ) (ε : ℤˣ) :
     repRing q →+ ℤ :=
-  ((FunLike.evalAddMonoidHom _ ((ε : ℂ) * q ^ m) - FunLike.evalAddMonoidHom _ ((ε : ℂ) * q ^ (m +
-      2)) :
+  ((FunLike.evalAddMonoidHom (ℂ →₀ ℤ) ((ε : ℂ) * q ^ m) -
+      FunLike.evalAddMonoidHom (ℂ →₀ ℤ) ((ε : ℂ) * q ^ (m + 2)) :
     (ℂ →₀ ℤ) →+ ℤ).comp MonoidAlgebra.coeffAddEquiv.toAddMonoidHom).comp
       (repRingCharacter hq).toAddMonoidHom
 

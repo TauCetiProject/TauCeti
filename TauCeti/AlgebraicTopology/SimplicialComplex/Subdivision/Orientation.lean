@@ -440,7 +440,7 @@ private theorem eq_and_of_eq_one_of_forall_support_subset_zero {n : ℕ}
   have h : (of fun i j ↦ (Finsupp.single (c.vertexEmbedding i) 1 : α →₀ ℝ)
       (c.vertexEmbedding j)) = 1 := by
     ext i j
-    simp [Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff]
+    simp [Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff, eq_comm]
   -- `sd^0 K` is `K` only up to unfolding the tower, so the matrix is restated on `K`.
   change (of fun i j ↦ (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph 0
     (vertex K (c.vertexEmbedding i)) : α →₀ ℝ) (c.vertexEmbedding j)) = 1

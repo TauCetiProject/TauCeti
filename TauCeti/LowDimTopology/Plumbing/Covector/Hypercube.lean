@@ -146,9 +146,9 @@ theorem covectorChainVertexEquiv_symm_single (S : Finset V) (K : P.characteristi
       Finsupp.single ⟨K, Sᶜ⟩ a := by
   classical
   ext ⟨K', E⟩
-  have hE : Eᶜ = S ↔ Sᶜ = E := compl_eq_comm
   simp only [covectorChainVertexEquiv_symm_apply, Pi.single_apply, Finsupp.single_apply,
-    CovectorCube.mk.injEq, hE]
+    CovectorCube.mk.injEq]
+  have hE : Eᶜ = S ↔ Sᶜ = E := compl_eq_comm
   split_ifs <;> simp_all
 
 /-! ### The hypercube -/
@@ -432,7 +432,7 @@ theorem arrow_completedCovectorHypercube_insert_apply {S : Finset V} {v : V} (hv
   have hv' : v ∈ Sᶜ := Finset.mem_compl.2 hv
   -- `K - 2 v*` is the unique covector whose upper face in the direction `v` has covector `K`.
   have hshift : ∀ L : P.characteristicVectors,
-      P.addTwoMulVec L (Pi.single v 1) = K ↔ L = P.addTwoMulVec K (-Pi.single v 1) := by
+      K = P.addTwoMulVec L (Pi.single v 1) ↔ L = P.addTwoMulVec K (-Pi.single v 1) := by
     intro L
     constructor
     · rintro rfl
@@ -452,7 +452,7 @@ theorem arrow_completedCovectorHypercube_insert_apply {S : Finset V} {v : V} (hv
     by_contra h
     simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
       Set.mem_singleton_iff, not_or] at h
-    simp [h.1, h.2] at hL
+    simp [Ne.symm h.1, h.2] at hL
 
 /-- **The completed edge maps commute**: around the square face of the cube from `S` to
 `S ∪ {a, b}`, for distinct `a, b ∉ S`, the two composites of edge maps of the completed lattice

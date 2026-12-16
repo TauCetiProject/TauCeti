@@ -117,8 +117,7 @@ theorem monomial_weight_eq_prod_X {R : Type*} [CommSemiring R]
     ext k
     rw [weight_apply, SkewSemistandardYoungTableau.content_apply]
     simp [sum_apply, Finsupp.single_apply, Fin.ext_iff, sum_boole,
-      filter_attach fun c : ℕ × ℕ => k = T.val c.1 c.2]
-    exact congrArg _ (filter_congr fun _ _ => eq_comm)
+      filter_attach fun c : ℕ × ℕ => T.val c.1 c.2 = k, @eq_comm ℕ k]
   rw [hw, monomial_sum_one]
   exact prod_congr rfl fun c _ => (X_pow_eq_monomial.symm.trans (pow_one _))
 
@@ -182,8 +181,7 @@ theorem coeff_skewSchurPoly (d : Fin n →₀ ℕ) :
       (Nat.card {T : BoundedSkewSSYT n inner outer // T.weight = d} : R) := by
   classical
   simp [skewSchurPoly_eq_sum, coeff_monomial, Nat.card_eq_fintype_card,
-    Fintype.card_subtype, Finset.sum_boole]
-  exact congrArg _ (congrArg _ (filter_congr fun _ _ => eq_comm))
+    Fintype.card_subtype, Finset.sum_boole, eq_comm]
 
 /-- Skew Schur polynomials are homogeneous of degree the number of skew cells. -/
 theorem isHomogeneous_skewSchurPoly :

@@ -153,10 +153,10 @@ theorem fullyBlockedDifferentialOnGenerator_unknot_one_subdiagonal :
           ∃ l : Fin 3, y = (GridState.subdiagonal 3).swapColumns l (l + 1)) := by
     by_cases hy : ∃ l : Fin 3, y = (GridState.subdiagonal 3).swapColumns l (l + 1)
     · obtain ⟨l, rfl⟩ := hy
-      simp [Finset.sum_apply, Finsupp.single_apply, hinj.eq_iff]
+      simp [Finsupp.single_apply, hinj.eq_iff]
     · have hne : ∀ l : Fin 3, (GridState.subdiagonal 3).swapColumns l (l + 1) ≠ y :=
         fun l h => hy ⟨l, h.symm⟩
-      simp [Finset.sum_apply, hne, hy]
+      simp [hne, hy]
   rw [fullyBlockedDifferentialOnGenerator_apply,
     fullyBlockedRectangleCount_unknot_one_eq_one_iff]
   simpa using hsum.symm

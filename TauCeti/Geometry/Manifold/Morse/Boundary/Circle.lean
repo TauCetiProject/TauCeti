@@ -1110,8 +1110,8 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo (hδ 
   -- The augmentation `ψ c = c(q₀) η₀ + c(q₁) η₁` is onto, with kernel the boundaries.
   let ψ : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 0} →₀ R) →ₗ[R] R :=
-    LinearMap.mulRight R (η 0) ∘ₗ FunLike.evalLinearMap _ _ (circleCosTwoMinEquiv hδ r 0) +
-      LinearMap.mulRight R (η 1) ∘ₗ FunLike.evalLinearMap _ _ (circleCosTwoMinEquiv hδ r 1)
+    LinearMap.mulRight R (η 0) ∘ₗ FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinEquiv hδ r 0) +
+      LinearMap.mulRight R (η 1) ∘ₗ FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinEquiv hδ r 1)
   have hψ : Surjective ψ := fun a ↦ ⟨Finsupp.single (circleCosTwoMinEquiv hδ r 0) (a * η 0), by
     simp [ψ, (circleCosTwoMinEquiv hδ r).injective.eq_iff, mul_assoc, hη]⟩
   have hexact : Function.Exact (hX.signedMorseBoundaryAt 𝔬 hf R 0) ψ := fun c ↦ by

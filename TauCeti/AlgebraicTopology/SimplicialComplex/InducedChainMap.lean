@@ -158,7 +158,7 @@ theorem tupleChain_vertexEmbedding (c : RealizationCell K n) :
     tupleChain R c.vertexEmbedding = single c 1 := by
   ext d
   rw [tupleChain_apply, det_incidence_vertexEmbedding, single_apply]
-  split_ifs <;> simp
+  split_ifs <;> simp_all [eq_comm]
 
 /-- **Permuting a vertex tuple multiplies its chain by the sign of the permutation.** -/
 theorem tupleChain_comp_perm (g : Fin (n + 1) → ι) (σ : Equiv.Perm (Fin (n + 1))) :

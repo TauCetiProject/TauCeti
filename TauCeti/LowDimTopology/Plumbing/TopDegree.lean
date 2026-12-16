@@ -78,7 +78,7 @@ theorem latticeDifferentialOnGenerator_apply [DecidableEq (PlumbingCube V)]
             Polynomial.X ^ PlumbingCube.characteristicUpperFaceExponent P k C v.property else 0)
                 := by
   rw [latticeDifferentialOnGenerator_def, sum_apply]
-  exact Finset.sum_congr rfl fun v _ => by simp [add_apply, Finsupp.single_apply]
+  exact Finset.sum_congr rfl fun v _ => by simp [add_apply, Finsupp.single_apply, eq_comm]
 
 /-! ### The cubes that can reach a fixed upper face -/
 

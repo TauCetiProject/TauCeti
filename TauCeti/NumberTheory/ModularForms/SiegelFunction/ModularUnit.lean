@@ -678,7 +678,7 @@ theorem coe_siegelUnitHom_ofAdd_sum_single (h : IsSiegelUnitData N s a m) :
   classical
   set M := ∑ i ∈ s, Finsupp.single (a i) (m i)
   have hM (r : Fin 2 → ℤ) : M r = ∑ i ∈ s with a i = r, m i := by
-    simp only [M, sum_apply, Finsupp.single_apply, Finset.sum_filter]
+    simp only [M, sum_apply, Finsupp.single_apply, Finset.sum_filter, eq_comm]
   refine meromorphicFunction_ext fun τ ↦ ?_
   rw [siegelUnitHom_ofAdd_ofQuotient_mk, siegelMeromorphicFunction_ofQuotient_mk h, Finsupp.prod]
   refine congrArg _ ?_

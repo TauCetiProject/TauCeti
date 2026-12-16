@@ -273,7 +273,7 @@ private theorem exists_mul_of_newtonFace_eq_singleton_normalized
     fun i hi ↦ hRs i (Or.inr hi), hRd,
     newtonFace_eq_singleton_of_isTiltedBound_val_zero hε (by simp [hRd]) fun i hid ↦ by
       have hbi := hRb.le i; rwa [coeff_sub, sub_apply, coeff_single_apply,
-        ite_eq_right fun h ↦ hid (ofAdd.injective h).symm, sub_zero] at hbi⟩
+        ite_eq_right fun h ↦ hid (ofAdd.injective h), sub_zero] at hbi⟩
 
 omit [MulSemiringAction (Multiplicative ℤ) K] in
 private theorem exists_min_tilted_pair {γ : ℝ} {d : ℤ}

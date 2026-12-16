@@ -70,7 +70,7 @@ private theorem serreForm_eq_zero_of_degree_ne (hq : IsGenericQuantumParameter q
     by_contra! h
     exact hne (Finsupp.ext h)
   let φ := (AddChar.toMonoidHomEquiv.symm (powersHom K q)).compAddMonoidHom
-      (FunLike.evalAddMonoidHom _ j)
+      (FunLike.evalAddMonoidHom (I →₀ ℕ) j)
   let s : Module.End K H := (σ φ).toAlgHom.toLinearMap
   have hs : LinearMap.IsAdjointPair (serreForm hfac) (serreForm hfac) s s :=
     serreForm_rescale hfac φ

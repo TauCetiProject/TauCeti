@@ -158,7 +158,7 @@ private theorem one_sub_single_neg_one_mul_smoothedStickelberger_eq_sum (m : ℕ
         (b * (-(a : ZMod m)).val / m : ℕ)) := by
   ext c
   rw [coeff_one_sub_single_neg_one_mul_smoothedStickelberger]
-  simp [coeff_sum, coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv]
+  simp [coeff_sum, coeff_single, Finsupp.single_apply, ← inv_eq_iff_eq_inv]
 
 /-- **The distribution relation of the Stickelberger elements of Jacobi sums.** Let `q` be a
 prime dividing neither `b` nor `M`. The push-forward along the reduction
@@ -196,7 +196,7 @@ theorem mapDomainRingHom_unitsMap_one_sub_single_mul_smoothedStickelberger {q M 
       sum_apply, sum_filter]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     simp only [mapDomainRingHom_apply, mapDomain_single, coeff_single, Finsupp.single_apply,
-      map_inv, inv_eq_iff_eq_inv]
+      map_inv, eq_comm (a := c), ← inv_eq_iff_eq_inv]
   rw [hL, hR, sum_filter_unitsMap_div_sub_div hqM hb c⁻¹]
 
 /-- **The distribution relation of the Stickelberger elements of Jacobi sums, for `b < q`.** For a

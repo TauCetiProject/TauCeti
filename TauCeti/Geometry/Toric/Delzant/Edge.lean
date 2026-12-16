@@ -118,7 +118,7 @@ theorem eq_add_smul_edgeBasis_of_mem_facetFace (hx : IsSmoothVertex i u c x)
   by_cases hjk : j = k
   · subst hjk
     simp
-  · rw [ite_eq_right hjk, smul_zero,
+  · rw [ite_eq_right (Ne.symm hjk), smul_zero,
       (mem_facetFace.1 hy).2 k
         ⟨k.property, fun h ↦ hjk (Subtype.ext (mem_singleton_iff.1 h).symm)⟩,
       sub_self]

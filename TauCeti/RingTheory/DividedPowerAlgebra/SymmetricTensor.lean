@@ -167,8 +167,8 @@ private theorem canonWord_canonWord (w : Fin d → κ) : canonWord (canonWord w)
   canonWord_eq_canonWord_iff.mpr (ofFn_canonWord w)
 
 /-- A word is the chosen word of `w` exactly when it is a chosen word with the same letters. -/
-private theorem eq_canonWord_iff {v w : Fin d → κ} :
-    v = canonWord w ↔ canonWord v = v ∧ Sym.ofFn w = Sym.ofFn v := by
+private theorem canonWord_eq_iff {v w : Fin d → κ} :
+    canonWord w = v ↔ canonWord v = v ∧ Sym.ofFn w = Sym.ofFn v := by
   refine ⟨fun h ↦ ?_, fun ⟨hv, h⟩ ↦ ?_⟩
   · subst h
     exact ⟨canonWord_canonWord w, (ofFn_canonWord w).symm⟩
@@ -252,7 +252,7 @@ private theorem fromTensorPower_comp_toTensorPower :
     have hmaps : ∀ t ∈ Finset.univ, w t ∈ s.support := fun t _ ↦ hw.1 t
     congr 1
     · rw [← Finset.prod_fiberwise_of_maps_to' hmaps]
-      simp [Finsupp.sum_single_one_apply]
+      simp [Finsupp.single_apply, eq_comm]
     · apply Subtype.ext
       rw [DirectSum.decompose_of_mem_same _ (prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq _ b _
         ((Finsupp.sum_sum_single_one_apply fun t _ ↦ hw.1 t).trans (by simp))), basisProd]
@@ -272,7 +272,8 @@ private theorem lapply_repr_toTensorPower_fromTensorPower (w : Fin d → κ) :
   refine (Basis.piTensorProduct fun _ : Fin d ↦ b).ext fun v ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
       Basis.repr_self,
-    Finsupp.single_apply, eq_canonWord_iff]
+    Finsupp.single_apply]
+  simp only [canonWord_eq_iff (v := v) (w := w)]
   rw [Basis.piTensorProduct_apply, fromTensorPower_tprod]
   by_cases hv : canonWord v = v
   · -- the words with the same letters as `v` all have their letters among those of `v`
@@ -283,7 +284,7 @@ private theorem lapply_repr_toTensorPower_fromTensorPower (w : Fin d → κ) :
       exact Finset.mem_image.mpr ⟨u, Finset.mem_univ u, hu⟩
     rw [ite_eq_left_iff.mpr fun h ↦ (h hv).elim, toTensorPower_basisProd, map_sum,
       sum_apply]
-    simp only [Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_filter,
+    simp only [Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_filter,
       Fintype.mem_piFinset, key]
   · rw [ite_eq_right_iff.mpr fun h ↦ (hv h).elim, ite_eq_right_iff.mpr fun h ↦ (hv h.1).elim,
       map_zero, map_zero, FunLike.coe_zero, Pi.zero_apply]

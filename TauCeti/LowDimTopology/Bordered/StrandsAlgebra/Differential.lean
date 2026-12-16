@@ -381,7 +381,7 @@ theorem repr_differential_apply [Fintype (StrandDiagram α)] (x : StrandsAlgebra
   rw [Fintype.sum_ite_mem]
   refine sum_congr rfl fun q _ ↦ ?_
   rw [← basis_apply, Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp
+  simp only [eq_comm (a := χ), mul_ite, mul_one, mul_zero]
 
 /-- A sum over the resolvable crossings of `σ` as a sum over all increasing pairs of starting
 points. -/
