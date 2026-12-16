@@ -28,8 +28,12 @@ order comparisons preserve the standard quotients, compatibly with their project
 * I. Ágoston, V. Dlab and E. Lukács, *Stratified algebras*, C. R. Math. Rep. Acad. Sci.
   Canada 20 (1998), Definitions 1.1–1.2 and the following trace description.
   [Author preprint](https://agostoni.web.elte.hu/papers/stratified.pdf).
-  The source defines right standard modules and gives the analogous left-module convention;
-  the modules here are left modules.
+  The source defines right standard modules and gives the analogous left-module convention.
+  Here we use left modules.
+* V. Dlab and C. M. Ringel,
+  [The module theoretical approach to quasi-hereditary algebras](https://www.math.uni-bielefeld.de/~ringel/opus/good-d-r.pdf),
+  Lemma 1.2(b) on directed Hom. The implication here only assumes projectivity at the source
+  label and works for an arbitrary family over a ring.
 -/
 
 public section
@@ -204,6 +208,15 @@ is required only of this excluded source, not of `P i` or the rest of the family
 theorem hom_standardQuotient_eq_zero (j : I) (hji : ¬j ≤ i)
     [Module.Projective R (P j)] (f : P j ⟶ standardQuotient P i) : f = 0 :=
   Module.hom_traceQuotient_eq_zero (fun j : {j // ¬j ≤ i} ↦ P j) (P i) ⟨j, hji⟩ f
+
+/-- A nonzero map between standard quotients forces the source label to be at most the target
+label when the module at the source label is projective. -/
+theorem le_of_standardQuotient_hom_ne_zero (P : I → ModuleCat.{v} R) {i j : I}
+    [Module.Projective R (P i)]
+    {f : standardQuotient P i ⟶ standardQuotient P j} (hf : f ≠ 0) : i ≤ j := by
+  by_contra hij
+  exact hf ((Limits.comp_eq_zero_iff_of_epi (standardQuotientπ P i)).1
+    (hom_standardQuotient_eq_zero P j i hij (standardQuotientπ P i ≫ f)))
 
 /-- A surjective map whose kernel is the standard kernel presents the standard quotient. -/
 noncomputable def standardQuotientIsoOfKerEq {N : ModuleCat.{v} R} (g : P i ⟶ N) [Epi g]

@@ -147,8 +147,8 @@ theorem of_stableFrobeniusCharacteristic_partCardSubMulAction (hm : m ≠ 0) :
     DirectSum.of _ (m * n) (stableFrobeniusCharacteristic (m * n)
         (ClassFunction.ofCharacter (Representation.ofMulAction ℂ (Perm (Fin (m * n)))
           (Finpartition.partCardSubMulAction (Fin (m * n)) m)))) =
-      map (algebraMap ℤ ℂ) (plethysm ℤ symmetricFunction (DirectSum.of _ m (stableHsymm ℤ m))
-        (DirectSum.of _ n (stableHsymm ℤ n))) := by
+      map (algebraMap ℤ ℂ) (plethysm ℤ (symmetricFunction (binomial ℤ))
+        (DirectSum.of _ m (stableHsymm ℤ m)) (DirectSum.of _ n (stableHsymm ℤ n))) := by
   refine ext_specialization fun d => ?_
   rw [specialization_of, specialization_map, specialization_plethysm_stableHsymm_of_stableHsymm,
     coe_stableSymmetricProj_stableFrobeniusCharacteristic_partCardSubMulAction hm,
