@@ -11,10 +11,10 @@ import Mathlib.Geometry.Manifold.Algebra.Structures
 /-!
 # Affine rescaling of closed intervals
 
-`TauCeti.iccDiffeomorph` rescales one nondegenerate closed interval to another via
-Mathlib's `iccHomeoI` and `contMDiff_iff_comp_subtypeVal_Icc`. In particular,
-`TauCeti.iccDiffeomorphI` normalizes the height interval in a product cylinder to
-`[0,1]` without losing smoothness at the two ends.
+`TauCeti.iccDiffeomorph` is the increasing affine rescaling between two nondegenerate
+closed intervals. It sends the lower endpoint to the lower endpoint and the upper to the
+upper. For target `[0,1]`, `TauCeti.iccDiffeomorphI` upgrades Mathlib's `iccHomeoI` to a
+diffeomorphism, smooth even at the endpoints by `contMDiff_iff_comp_subtypeVal_Icc`.
 -/
 
 public section
@@ -48,15 +48,14 @@ theorem toHomeomorph_iccDiffeomorph :
 @[simp]
 theorem coe_iccDiffeomorph_apply (x : Icc a b) :
     (iccDiffeomorph a b c d k x : ℝ) = (d - c) * ((x - a) / (b - a)) + c := by
-  rw [← Diffeomorph.coe_toHomeomorph, toHomeomorph_iccDiffeomorph, Homeomorph.trans_apply,
-    iccHomeoI_symm_apply_coe, iccHomeoI_apply_coe]
+  rw [← Diffeomorph.coe_toHomeomorph]
+  simp
 
 @[simp]
 theorem coe_iccDiffeomorph_symm_apply (x : Icc c d) :
     ((iccDiffeomorph a b c d k).symm x : ℝ) = (b - a) * ((x - c) / (d - c)) + a := by
-  rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_iccDiffeomorph,
-    Homeomorph.symm_trans_apply, Homeomorph.symm_symm, iccHomeoI_symm_apply_coe,
-    iccHomeoI_apply_coe]
+  rw [← Diffeomorph.coe_toHomeomorph_symm]
+  simp
 
 @[simp]
 theorem iccDiffeomorph_bot : iccDiffeomorph a b c d k ⊥ = ⊥ := by

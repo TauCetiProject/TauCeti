@@ -490,8 +490,7 @@ end Empty
 
 section Diffeomorph
 
-variable [IsManifold (𝓡∂ (n + 1)) k M] {M' : Type*} [TopologicalSpace M']
-  [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] [IsManifold (𝓡∂ (n + 1)) k M']
+variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M']
   {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'}
 
 /-- The inverse of a diffeomorphism carrying the collar `c` to the collar `c'` carries `c'`
