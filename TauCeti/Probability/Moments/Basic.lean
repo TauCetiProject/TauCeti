@@ -503,11 +503,11 @@ section SquareMoments
 
 open Real
 
-/-- For `X` in `L⁴` under a finite measure, `X ^ 4` is integrable. -/
-theorem _root_.MeasureTheory.MemLp.integrable_pow_four [IsFiniteMeasure μ] (hX : MemLp X 4 μ) :
+/-- For `X` in `L⁴`, `X ^ 4` is integrable. -/
+theorem _root_.MeasureTheory.MemLp.integrable_pow_four (hX : MemLp X 4 μ) :
     Integrable (fun ω ↦ X ω ^ 4) μ := by
   simpa only [Real.norm_eq_abs, Even.pow_abs (n := 4) ⟨2, rfl⟩] using
-    (by exact_mod_cast hX : MemLp X (4 : ℕ) μ).integrable_norm_pow'
+    (by exact_mod_cast hX : MemLp X (4 : ℕ) μ).integrable_norm_pow four_ne_zero
 
 /-- For `X` in `L⁴` under a finite measure, the polynomial `1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` in
 `X ^ 2` is integrable. -/
