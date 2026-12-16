@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Separator
 
 /-!
@@ -41,9 +40,6 @@ separates `A` from `B`, then every vertex `c` is separated from `B` by `S ∪ A`
   vertices other than `v` and its neighbours.
 * `SimpleGraph.IsVertexSetSeparator.union_left_or_union_right`: if `S` separates `A` from `B`,
   then `S ∪ A` separates `{c}` from `B` or `S ∪ B` separates `{c}` from `A`.
-* `SimpleGraph.IsVertexSetSeparator.eq_add_two_and_mem_of_cycleGraph_four`: in the four-cycle,
-  if `S` separates `A` from `B`, then two vertices `a ∈ A` and `b ∈ B` outside `S` are opposite,
-  `b = a + 2`, and the two other vertices `a + 1` and `a + 3` lie in `S`.
 
 ## References
 
@@ -199,35 +195,21 @@ theorem IsVertexSetSeparator.union_left_or_union_right (h : G.IsVertexSetSeparat
   · exact hr v hv (.inl hvS)
   · exact hq v hv (.inl hvS)
 
-/-- In the four-cycle, if `S` separates `A` from `B`, then a vertex `a ∈ A` and a vertex `b ∈ B`
-outside `S` are opposite, `b = a + 2`, and the two other vertices `a + 1` and `a + 3` lie in
-`S`. -/
-theorem IsVertexSetSeparator.eq_add_two_and_mem_of_cycleGraph_four {S A B : Set (Fin 4)}
-    {a b : Fin 4} (h : (cycleGraph 4).IsVertexSetSeparator S A B) (ha : a ∈ A) (hb : b ∈ B)
-    (haS : a ∉ S) (hbS : b ∉ S) : b = a + 2 ∧ a + 1 ∈ S ∧ a + 3 ∈ S := by
-  have hab : a ≠ b := by
-    rintro rfl
-    exact haS (h.inter_subset ⟨ha, hb⟩)
-  -- The walk `a - b` along an edge avoids `S`.
-  have hadj : ¬(cycleGraph 4).Adj a b := fun hadj => by
-    obtain ⟨v, hv, hvS⟩ := h.exists_mem_support ha hb (.cons hadj .nil)
-    simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-      or_false] at hv
-    rcases hv with rfl | rfl
-    exacts [haS hvS, hbS hvS]
-  -- The middle vertex of a walk `a - c - b` lies in `S`.
-  have hmid : ∀ c, (cycleGraph 4).Adj a c → (cycleGraph 4).Adj c b → c ∈ S := fun c hac hcb => by
-    obtain ⟨v, hv, hvS⟩ := h.exists_mem_support ha hb (.cons hac (.cons hcb .nil))
-    simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-      or_false] at hv
-    rcases hv with rfl | rfl | rfl
-    exacts [(haS hvS).elim, hvS, (hbS hvS).elim]
-  -- Two distinct vertices that are not adjacent are opposite.
-  obtain rfl : b = a + 2 := (by decide : ∀ a b : Fin 4, a ≠ b → ¬(cycleGraph 4).Adj a b →
-    b = a + 2) a b hab hadj
-  obtain ⟨h1, h2, h3, h4⟩ := (by decide : ∀ a : Fin 4, (cycleGraph 4).Adj a (a + 1) ∧
-    (cycleGraph 4).Adj (a + 1) (a + 2) ∧ (cycleGraph 4).Adj a (a + 3) ∧
-    (cycleGraph 4).Adj (a + 3) (a + 2)) a
-  exact ⟨rfl, hmid _ h1 h2, hmid _ h3 h4⟩
+/-- If `S` separates `A` from `B`, then a vertex `a ∈ A` and a vertex `b ∈ B` outside `S` are not
+adjacent: `S` separates `a` from `b`, and `SimpleGraph.IsSeparator.not_adj` applies. -/
+theorem IsVertexSetSeparator.not_adj (h : G.IsVertexSetSeparator S A B) (ha : a ∈ A) (hb : b ∈ B)
+    (haS : a ∉ S) (hbS : b ∉ S) : ¬G.Adj a b :=
+  (isSeparator_iff_isVertexSetSeparator.2 ⟨haS, hbS,
+    h.anti (Set.singleton_subset_iff.2 ha) (Set.singleton_subset_iff.2 hb)⟩).not_adj
+
+/-- If `S` separates `A` from `B`, then a common neighbour `c` of a vertex `a ∈ A` and a vertex
+`b ∈ B` outside `S` lies in `S`: the walk `a - c - b` visits `S`. -/
+theorem IsVertexSetSeparator.mem_of_adj_of_adj (h : G.IsVertexSetSeparator S A B) (ha : a ∈ A)
+    (hb : b ∈ B) (haS : a ∉ S) (hbS : b ∉ S) (hac : G.Adj a c) (hcb : G.Adj c b) : c ∈ S := by
+  obtain ⟨v, hv, hvS⟩ := h.exists_mem_support ha hb (.cons hac (.cons hcb .nil))
+  simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
+    or_false] at hv
+  rcases hv with rfl | rfl | rfl
+  exacts [(haS hvS).elim, hvS, (hbS hvS).elim]
 
 end SimpleGraph

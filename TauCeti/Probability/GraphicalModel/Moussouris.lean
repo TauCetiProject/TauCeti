@@ -52,7 +52,8 @@ a complete set, and the values of `0010` on `C` are also those of a configuratio
 
 * R. Evans, *Graphical Models*, lecture notes, University of Oxford, Michaelmas 2018, version of
   January 17, 2019.
-* J. Moussouris, the counterexample on the four-cycle, 1974.
+* J. Moussouris, *Gibbs and Markov random systems with constraints*, J. Statist. Phys. 10
+  (1974), 11-33.
 -/
 
 public section
@@ -172,6 +173,23 @@ theorem condIndep_moussourisLaw_of_zero_mem_of_two_mem {A B S : Finset (Fin 4)}
     ((ne_of_mem_of_not_mem h2 hbS).symm) hab
   · exact condIndep_moussourisLaw_one_three hAB ha hb h0 h2
   · exact (condIndep_moussourisLaw_one_three hBA hb ha h0 h2).symm
+
+/-- In the four-cycle, if `S` separates `A` from `B`, then a vertex `a ∈ A` and a vertex `b ∈ B`
+outside `S` are opposite, `b = a + 2`, and the two other vertices `a + 1` and `a + 3` lie in
+`S`. -/
+theorem _root_.SimpleGraph.IsVertexSetSeparator.eq_add_two_and_mem_of_cycleGraph_four
+    {S A B : Set (Fin 4)} {a b : Fin 4} (h : (cycleGraph 4).IsVertexSetSeparator S A B)
+    (ha : a ∈ A) (hb : b ∈ B) (haS : a ∉ S) (hbS : b ∉ S) :
+    b = a + 2 ∧ a + 1 ∈ S ∧ a + 3 ∈ S := by
+  have hs : (cycleGraph 4).IsSeparator a b S := isSeparator_iff_isVertexSetSeparator.2
+    ⟨haS, hbS, h.anti (Set.singleton_subset_iff.2 ha) (Set.singleton_subset_iff.2 hb)⟩
+  -- Two distinct vertices that are not adjacent are opposite.
+  obtain rfl : b = a + 2 := (by decide : ∀ a b : Fin 4, a ≠ b → ¬(cycleGraph 4).Adj a b →
+    b = a + 2) a b hs.ne hs.not_adj
+  obtain ⟨h1, h2, h3, h4⟩ := (by decide : ∀ a : Fin 4, (cycleGraph 4).Adj a (a + 1) ∧
+    (cycleGraph 4).Adj (a + 1) (a + 2) ∧ (cycleGraph 4).Adj a (a + 3) ∧
+    (cycleGraph 4).Adj (a + 3) (a + 2)) a
+  exact ⟨rfl, h.mem_of_adj_of_adj ha hb haS hbS h1 h2, h.mem_of_adj_of_adj ha hb haS hbS h3 h4⟩
 
 /-- Moussouris' law is globally Markov for the four-cycle. -/
 theorem isGlobalMarkov_moussourisLaw :
