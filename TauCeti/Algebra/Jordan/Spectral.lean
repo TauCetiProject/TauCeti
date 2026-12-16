@@ -122,13 +122,14 @@ theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a
 end Multiplication
 
 /-- Over a division ring, the members of a complete system are linearly independent. -/
-theorem linearIndependent {A K : Type*} [NonAssocRing A] [DivisionRing K] [Module K A]
-    [SMulCommClass K A A] {e : ι → A} (he : IsCompleteSystem e) : LinearIndependent K e := by
-  refine Fintype.linearIndependent_iff.mpr fun a ha j ↦ ?_
-  have h := he.mul_sum_smul a j
-  rw [ha, mul_zero] at h
+theorem linearIndependent {K : Type*} [DivisionRing K] [Module K J] [SMulCommClass K J J]
+    (hp : IsCompleteSystem p) : LinearIndependent K p := by
+  refine Fintype.linearIndependent_iffₛ.mpr fun a b h j ↦ ?_
+  have h := (hp.mul_sum_smul a j).symm.trans <| (congrArg (p j * ·) h).trans (hp.mul_sum_smul b j)
+  let := Module.addCommMonoidToAddCommGroup K (M := J)
+  rw [← sub_eq_zero, ← sub_smul] at h
   by_contra hj
-  exact he.nonzero j <| by rw [← inv_smul_smul₀ hj (e j), ← h, smul_zero]
+  exact hp.nonzero j <| by rw [← inv_smul_smul₀ (sub_ne_zero.mpr hj) (p j), h, smul_zero]
 
 section Map
 
@@ -331,15 +332,16 @@ theorem smevalRingHom_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (g : R[X
 
 end Semiring
 
-variable {A K : Type*} [NonAssocRing A] [Pow A ℕ] [NatPowAssoc A] [Field K] [Module K A]
-  [SMulCommClass K A A] [IsScalarTower K A A] {e : ι → A}
+variable {K : Type*} [Field K] [Module K J] [SMulCommClass K J J] [IsScalarTower K J J]
+  {e : ι → J}
 
 /-- A polynomial vanishes at a combination of a complete system exactly when it vanishes at every
 coefficient. -/
 theorem smevalRingHom_sum_smul_eq_zero_iff (he : IsCompleteSystem e) (c : ι → K) {f : K[X]} :
     smevalRingHom K (∑ i, c i • e i) f = 0 ↔ ∀ i, f.eval (c i) = 0 := by
   rw [he.smevalRingHom_sum_smul]
-  exact ⟨fun h ↦ Fintype.linearIndependent_iff.mp he.linearIndependent _ h, fun h ↦ by simp [h]⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  exact Fintype.linearIndependent_iffₛ.mp he.linearIndependent _ 0 (by simpa using h)
 
 variable [DecidableEq K]
 
