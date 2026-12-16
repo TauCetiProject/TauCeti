@@ -709,6 +709,21 @@ theorem toDegreeAssociatedGraded_prod_coloredGenerator
       (gradedPiece_le_degreeFiltration P n _ (coloredGenerator_mem_gradedPiece P s))
       (gradedPiece_le_degreeFiltration P n _ (word_mem_gradedPiece P rfl))
 
+/-- A power of a coloured dot maps to its principal symbol, including the idempotent
+at exponent zero. -/
+@[simp]
+theorem toDegreeAssociatedGraded_y_pow_mul_e (r : Fin n) (i : Fin n → I) (m : ℕ) :
+    toDegreeAssociatedGraded n hP (y r ^ m * e i) =
+      totalSymbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
+        (m • (2 * A.symmetrizer (i r) : ℤ)) (y r ^ m * e i) := by
+  cases m with
+  | zero => simp [totalSymbol_of_mem _ (e_mem_degreeFiltration i)]
+  | succ m =>
+    simpa only [List.map_replicate, List.prod_replicate, List.sum_replicate,
+      coloredGenerator_dot, generatorDegree_dot, (commute_y_e r i).mul_pow,
+      (isIdempotentElem_e _ n i).pow_succ_eq] using
+      toDegreeAssociatedGraded_prod_coloredGenerator hP (List.replicate (m + 1) (.dot r, i))
+
 end Comparison
 
 end TauCeti.KLR.QuiverHeckeAlgebra
