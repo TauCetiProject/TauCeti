@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.RingTheory.WittVector.ArtinSchreier.Quotient
 
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Trace
 
 /-!
