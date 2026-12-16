@@ -71,11 +71,11 @@ needs, in addition, an `I`-adically complete ring of definition.
   is Wedhorn's Remark 7.30(1).
 * `TauCeti.Huber.isOpen_iff_setOf_isTopologicallyNilpotent_subset_of_isRadical`: a radical ideal
   of a Huber ring is open exactly when it contains every topologically nilpotent element.
-* `TauCeti.Huber.isClosed_setOf_isOpen_asIdeal`: the open primes of a Huber ring form a closed
-  subset of `Spec A`.
 * `TauCeti.Huber.isOpen_iff_setOf_isTopologicallyNilpotent_coe_subset_of_isRadical`: the same for a
   radical ideal of a subring of a Huber ring, with the subspace topology, and the elements of the
   subring topologically nilpotent in the ambient ring.
+* `TauCeti.Huber.isClosed_setOf_isOpen_asIdeal`: the open primes of a Huber ring form a closed
+  subset of `Spec A`.
 * `TauCeti.Huber.exists_finset_subset_isOpen_span`: every neighbourhood of zero of a Huber ring
   contains a finite set generating an open ideal.
 * `TauCeti.Huber.exists_isOpen_span_forall_sub_mem_of_denseRange`: along a continuous map with
