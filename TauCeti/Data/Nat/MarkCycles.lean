@@ -17,10 +17,15 @@ To check that every number below `n` is a periodic point of period `p` of a func
 arguments. This file walks along the cycles instead. A set of numbers is held as a bit mask.
 `Nat.markCycle` follows `f` from one number `x` for `p` steps and, if it comes back to `x`, marks
 the numbers it has passed. `Nat.markCycles` does this for every number below `n` that is not
-marked yet. A number is marked in the end exactly when it lies on the first `p` steps from a
-periodic point of period `p` below `n`, and every marked number is itself a periodic point of
-period `p`. The function `f` is evaluated at `p` arguments for each walk, so once at each number
-when `f` permutes the numbers below `n` in cycles of length `p`.
+marked yet, and skips the numbers that are marked already. Starting from the empty mask `0`, a
+number is marked in the end exactly when it lies on the first `p` steps from a periodic point of
+period `p` below `n`, and every marked number is itself a periodic point of period `p`. Starting
+from another mask `m`, a number is marked in the end exactly when it is marked in `m` or lies on
+such a walk, provided that `m` is closed under the walks: every number marked in `m` has the first
+`p` numbers of its walk marked in `m`. Without this the walk from a number marked in `m` is
+skipped although its cycle may not be marked. The function `f` is evaluated at `p` arguments for
+each walk, so once at each number when `f` permutes the numbers below `n` in cycles of length `p`
+and the initial mask is empty.
 
 Both functions are written for the kernel: with the operations of `ℕ` applied without notation,
 and with every intermediate number passed through `Nat.force`, so that the kernel reduces it to a
@@ -86,11 +91,14 @@ theorem testBit_markCycle_iff {x m z : ℕ} :
   rw [markCycle, testBit_markCycle_loop_iff]
   split_ifs with h <;> simp [Function.IsPeriodicPt, Function.IsFixedPt, h]
 
-/-- **The mask `m` with the cycles of `f` through the numbers below `n` marked.** For
+/-- **The mask `m` after the walks along `f` from the unmarked numbers below `n`.** For
 `x = n - 1, …, 0` in turn, `Nat.markCycles f p n m` replaces the mask by its `Nat.markCycle` at
-`x` unless `x` is marked already. Starting from the empty mask `0`, the numbers marked in the end
-are those on the first `p` steps from the periodic points of `f` of period `p` below `n`
-(`Nat.testBit_markCycles_iff`, `Nat.testBit_markCycles_zero_iff`). -/
+`x`, and skips `x` if it is marked already. A number marked in `m` is therefore never a starting
+point, and the result need not contain the other numbers of its cycle. If every number marked in
+`m` has the first `p` numbers of its walk marked in `m`, the numbers marked in the end are those
+of `m` and those on the first `p` steps from the periodic points of `f` of period `p` below `n`
+(`Nat.testBit_markCycles_iff`). In particular this holds for the empty mask `0`
+(`Nat.testBit_markCycles_zero_iff`). -/
 @[expose]
 def markCycles (f : ℕ → ℕ) (p : ℕ) : ℕ → ℕ → ℕ
   | 0, m => m
