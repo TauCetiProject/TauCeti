@@ -208,10 +208,11 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale
   have hp (f : MvPowerSeries σ K) (t : σ →₀ ℕ) :
       coeff t (rescale q f) = if ∀ j ∈ s, t j = 0 then coeff t f else 0 :=
     coeff_rescale_indicator_compl s f t
+  have hq (i : σ) : ‖q i‖₊ ≤ 1 := by
+    by_cases hi : i ∈ s <;> simp [q, hi]
   have hnorm (f : MvPowerSeries σ K) (hf : ∀ t, ‖coeff t f‖ ≤ 1) (t) :
-      ‖coeff t (rescale q f)‖ ≤ 1 := by
-    rw [hp]
-    split_ifs <;> simp_all
+      ‖coeff t (rescale q f)‖ ≤ 1 :=
+    (NNReal.coe_le_coe.mpr (f.nnNorm_coeff_rescale_le q hq t)).trans (hf t)
   have hz (t : σ →₀ ℕ) (ht : ∀ i ∈ β.support, t i = 0) : coeff t (rescale q H) = 0 := by
     rw [hp]
     split_ifs with h
@@ -228,10 +229,7 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale
       rw [coeff_rescale, map_zero, mul_eq_zero] at hvan
       exact hvan.resolve_left hprod
     · rfl
-  have hαs (i) (hi : i ∈ s) : α i = 0 :=
-    Finsupp.notMem_support_iff.mp ((mem_s i).1 hi).1
-  have hβs (i) (hi : i ∈ s) : β i = 0 :=
-    Finsupp.notMem_support_iff.mp ((mem_s i).1 hi).2
+  have hαs (i) (hi : i ∈ s) : α i = 0 := notMem_support_iff.mp ((mem_s i).1 hi).1
   have hd : rescale q (β.prod fun i n ↦ pderiv i H ^ n) =
       β.prod fun i n ↦ pderiv i (rescale q H) ^ n := by
     rw [map_finsuppProd]
@@ -247,8 +245,9 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale
   have he : rescale q (c • H) = c • rescale q H := by simp [smul_eq_C_mul, rescale_C]
   have h := norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one (rescale q U)
     (rescale q H) (hnorm U hU) (hnorm H hH) hc α β hα hz hl
-  rwa [← he, ← rescale_powerSeriesSubst _ q hs, ← map_mul, hp,
-    ite_eq_left (show ∀ i ∈ s, (α + β) i = 0 from fun i hi ↦ by simp [hαs i hi, hβs i hi])] at h
+  have hαβs (i) (hi : i ∈ s) : (α + β) i = 0 := by
+    simp [hαs i hi, notMem_support_iff.mp ((mem_s i).1 hi).2]
+  rwa [← he, ← rescale_powerSeriesSubst _ q hs, ← map_mul, hp, ite_eq_left hαβs] at h
 
 section Copies
 
@@ -259,8 +258,8 @@ closed unit ball in two copies of the variables, such that `H` is killed by the 
 keeps the first copy and kills the second. Suppose the coefficient of `V * ∏ᵢ (∂_(i, 1) H)^βᵢ`
 at `α` in the first copy and zero in the second has norm one. If `1 < ‖κ‖`, then the norm of the
 coefficient of `V * exp (κ H)` at the combined multidegree `(α, β)`, multiplied by the norm of
-the factorial of `β`, is `‖κ‖ ^ β.degree`. -/
-theorem norm_factorial_mul_norm_coeff_mul_subst_exp_copies {X : Type*}
+the product of the coordinate factorials of `β`, is `‖κ‖ ^ β.degree`. -/
+theorem norm_prod_factorial_mul_norm_coeff_mul_subst_exp_copies {X : Type*}
     (V H : MvPowerSeries (X × Fin 2) (Subring.unitClosedBall K))
     {κ : K} (hκ : 1 < ‖κ‖) (α β : X →₀ ℕ) :
     let f := (Subring.unitClosedBall K).subtype

@@ -189,8 +189,7 @@ theorem prod_copySubst_couplingSubst_factor {X K I : Type*} [CommRing K] [Algebr
   have hB : copySubst ![1, 0] U = copySubst ![d, 0] F * B := by
     rw [← hU, map_prod, ← mul_prod_erase _ _ (mem_univ i₀)]
     have hsource (r : K) : (fun k ↦ ![1, (0 : K)] k * r) = ![r, 0] := by
-      funext k
-      fin_cases k <;> simp
+      simpa [Pi.smul_def, mul_comm r] using Matrix.smul_vec2 r (1 : K) 0
     have hr (r : K) : (rescale fun _ : X × Fin 2 ↦ r) (copySubst ![1, 0] F) =
         copySubst ![r, 0] F :=
       (rescale_copySubst_copies ![1, 0] (fun _ ↦ r) F).trans (by rw [hsource])

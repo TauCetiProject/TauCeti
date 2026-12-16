@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Finsupp.Prod
+import TauCeti.Data.Finsupp.Single
 import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPowerSeries.Rescale
@@ -204,6 +205,7 @@ theorem killCompl_copySubst (a : K → R) (F : MvPowerSeries σ R) (k : K) :
   simp only [← coeff_killCompl, map_finsuppProd, map_pow, h_form, Pi.smul_apply']
 
 /-- Scaling each copy by its own factor multiplies its weight by that factor. -/
+@[simp]
 theorem rescale_copySubst_copies (a r : K → R) (F : MvPowerSeries σ R) :
     rescale (fun x : σ × K ↦ r x.2) (copySubst a F) = copySubst (fun k ↦ a k * r k) F := by
   rw [rescale_eq_subst, copySubst_apply, copySubst_apply,
@@ -537,9 +539,9 @@ theorem norm_coeff_mul_prod_pderiv_copySubst {K X J : Type*} [NormedField K]
   have hP : killCompl ι₀ ((β.embDomain ι₁).prod fun x n ↦ pderiv x H ^ n) =
       rescale (fun _ ↦ (u : A)) D := by
     rw [prod_embDomain]
-    dsimp only [β]
-    rw [← prod_finsetSum_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
-    simp [D, ι₁, Finsupp.smul_single, prod_single_index, hD]
+    simp only [β, Finsupp.smul_single, smul_eq_mul, mul_one]
+    rw [prod_finsetSum_single_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
+    simp [D, ι₁, hD]
   let S₀ := rescale (fun _ : X ↦ (↑u⁻¹ : A)) U
   have hS₀ : rescale (fun _ : X ↦ (u : A)) S₀ = U := by
     simpa [S₀] using rescale_inv_rescale (fun _ : X ↦ u⁻¹) U

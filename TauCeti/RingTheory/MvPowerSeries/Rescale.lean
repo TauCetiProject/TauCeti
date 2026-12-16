@@ -148,6 +148,7 @@ theorem isUnit_constantCoeff_of_prod_rescale_eq_map {S I : Type*} [CommSemiring 
   exact heq ▸ ha.pow _
 
 /-- Differentiating a rescaled series in the variable `i` contributes the factor `a i`. -/
+@[simp]
 theorem pderiv_rescale [CommSemiring R] (a : σ → R) (i : σ) (f : MvPowerSeries σ R) :
     pderiv i (rescale a f) = a i • rescale a (pderiv i f) := by
   ext t
@@ -181,8 +182,9 @@ theorem apply_eq_zero_of_mem_support_of_coeff_mul_prod_pderiv_ne_zero
     rw [map_finsuppProd]
     apply Finset.prod_eq_zero hi
     simp only [map_pow, hd, zero_pow (Finsupp.mem_support_iff.mp hi)]
-  have hz := congrArg (coeff α) (show rescale r (U * β.prod fun k n ↦ pderiv k H ^ n) = 0 by
-    rw [map_mul, hp, mul_zero])
+  have hvan : rescale r (U * β.prod fun k n ↦ pderiv k H ^ n) = 0 := by
+    rw [map_mul, hp, mul_zero]
+  have hz := congrArg (coeff α) hvan
   rw [coeff_rescale, map_zero] at hz
   exact (mul_ne_zero (Finset.prod_ne_zero_iff.mpr (fun k hk ↦ pow_ne_zero _ (hr k hk))) h) hz
 

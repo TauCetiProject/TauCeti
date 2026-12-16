@@ -5,21 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.Coupling.Degrees
 public import TauCeti.NumberTheory.Padics.Coupling.Derivative
 public import TauCeti.NumberTheory.Padics.Coupling.SelectedExponents
 public import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 public import TauCeti.Analysis.Normed.Ring.UnitBall
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.Data.Finsupp.Single
 
 /-!
 # Leading coefficients of products of coupling derivatives
 
-Let a family select one lowest exponent for each of its source places. Differentiate the
-coupling series at the corresponding partners, multiply the derivatives with arbitrary
-multiplicities, and multiply by an integral series. At the selected source multidegree,
-reduction to the residue field gives the product of the selected leading coefficients and
-the constant term of the integral series. This coefficient is a unit exactly when all factors
-that occur in this product are units.
+Each selected coupling must have the unique lowest admissible exponent among all couplings
+from the selected source set into its partner. Assume `1 < p`, `‖(p : K)‖ < 1` and positive
+admissible exponents. Differentiate the coupling series at the selected partners, multiply
+the derivatives with arbitrary multiplicities, and multiply by an integral series. At
+`couplingSourceDegree`, reduction to the residue field gives the product of the selected
+coefficients raised to their multiplicities and the constant term of the integral series.
+This coefficient is a unit exactly when all factors occurring in this product are units.
 
 The derivative calculation and its product form adapt
 `New.IsCouplingFamily.isLowestTerm_pderiv_couplingSum` and
@@ -87,10 +90,11 @@ theorem residue_coeff_mul_prod_pderiv_couplingSum (hp : 1 < p) (hpK : ‖(p : K)
     (hS : 0 ∉ S) (s : Finset Φ) {e : s → ℕ}
     (he : IsCouplingFamily S (fun k (i : s) ↦ pr k i) e)
     (b : c) (j : s → ℕ) (U : MvPowerSeries (Φ × c) (Subring.unitClosedBall K)) :
-    residue _ (coeff (∑ i : s, j i • single (i.val, b) (p ^ e i))
+    residue _ (coeff (couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j)
       (U * ∏ i : s, pderiv (pr (e i) i, b) (couplingSum p S pr l) ^ j i)) =
       residue _ (constantCoeff U) * ∏ i : s, residue _ (l (e i) 0) ^ j i := by
   classical
+  rw [couplingSourceDegree_def]
   let A := Subring.unitClosedBall K
   let f := residue A
   let r (x : Φ × c) : ResidueField A := if x.1 ∈ s then 1 else 0
@@ -110,10 +114,9 @@ theorem residue_coeff_mul_prod_pderiv_couplingSum (hp : 1 < p) (hpK : ‖(p : K)
   have hc := (hU.mul hP).coeff_eq
   rw [zero_add] at hc
   have hr : (∑ i : s, j i • m i).prod (fun x n ↦ r x ^ n) = 1 := by
-    rw [← Finsupp.prod_finsetSum_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
-    apply Finset.prod_eq_one
-    intro i _
-    simp [m, r, i.property]
+    simp only [m, Finsupp.smul_single, smul_eq_mul]
+    rw [prod_finsetSum_single_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
+    simp [r]
   simpa only [D, ← map_pow, ← map_prod, ← map_mul, coeff_rescale, hr, one_mul, coeff_map] using hc
 
 /-- The selected coefficient is a unit exactly when the integral factor has unit constant
@@ -122,7 +125,7 @@ theorem isUnit_coeff_mul_prod_pderiv_couplingSum_iff (hp : 1 < p) (hpK : ‖(p :
     (hS : 0 ∉ S) (s : Finset Φ) {e : s → ℕ}
     (he : IsCouplingFamily S (fun k (i : s) ↦ pr k i) e)
     (b : c) (j : s → ℕ) (U : MvPowerSeries (Φ × c) (Subring.unitClosedBall K)) :
-    IsUnit (coeff (∑ i : s, j i • single (i.val, b) (p ^ e i))
+    IsUnit (coeff (couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j)
       (U * ∏ i : s, pderiv (pr (e i) i, b) (couplingSum p S pr l) ^ j i)) ↔
       IsUnit (constantCoeff U) ∧ ∀ i : s, j i ≠ 0 → IsUnit (l (e i) 0) := by
   rw [← residue_ne_zero_iff_isUnit, he.residue_coeff_mul_prod_pderiv_couplingSum hp hpK hS s b j U]
@@ -131,8 +134,7 @@ theorem isUnit_coeff_mul_prod_pderiv_couplingSum_iff (hp : 1 < p) (hpK : ‖(p :
   apply and_congr_right' (forall_congr' fun i ↦ ?_)
   by_cases hi : j i = 0
   · simp [hi]
-  · -- The simp lemma `maximalIdeal_unitClosedBall` turns the residue into the norm.
-    simp [hi, isUnit_unitClosedBall_iff_norm_eq_one,
-      (Subring.mem_unitClosedBall.mp (l (e i) 0).property).ge_iff_eq]
+  · rw [pow_ne_zero_iff hi, residue_ne_zero_iff_isUnit]
+    simp only [ne_eq, hi, not_false_eq_true, true_implies]
 
 end TauCeti.IsCouplingFamily
