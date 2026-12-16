@@ -83,7 +83,7 @@ theorem locallyUnipotentLog_toLinearMap_apply_mul (a b : A) :
       rw [eval_monomial, smul_mul_assoc, nsmul_eq_mul, Nat.cast_pow, mul_comm]
   have hcoeff (x : A) (j : ℕ) (hj : j < n) :
       (p x).coeff j = (j.factorial : ℚ)⁻¹ • (L ^ j) x := by
-    simp only [p, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', Finset.mem_range, hj,
+    simp only [p, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, Finset.mem_range, hj,
       ite_true]
   have hzero : p (a * b) - p a * p b = 0 := eq_zero_of_eval_natCast_eq_zero _ fun m _ ↦ by
     rw [eval_sub, eval_mul, heval _ (Module.End.pow_map_zero_of_le hn₃ h₃),

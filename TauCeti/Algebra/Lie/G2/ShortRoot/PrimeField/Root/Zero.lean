@@ -68,7 +68,7 @@ theorem mem_adjointWeightSpace_one_iff_isDiag
       have hl := congrArg (fun χ : Multiplicative (Fin 2 →₀ ℤ) =>
         Multiplicative.toAdd χ l) heq
       simpa only [SplitTorus.toAdd_weightCharacter, toAdd_one,
-        Finsupp.zero_apply, Pi.sub_apply, sub_eq_zero] using hl
+        zero_apply, Pi.sub_apply, sub_eq_zero] using hl
     exact hij (weight_injective hw)
   · intro h i j hne
     by_cases hij : i = j

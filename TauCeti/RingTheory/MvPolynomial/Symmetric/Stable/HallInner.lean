@@ -120,7 +120,7 @@ is not a `simp` lemma: `TauCeti.stableHallInner_stableSchur_right` and
 `TauCeti.stableSchurBasis_repr_stableSchur` already prove it. -/
 theorem stableHallInner_stableSchur (μ ν : n.Partition) :
     stableHallInner R n (stableSchur R μ) (stableSchur R ν) = if μ = ν then 1 else 0 := by
-  simp [Finsupp.single_apply]
+  simp [Finsupp.single_apply, eq_comm]
 
 /-- **The Hall inner product is the dot product of Schur coordinates.** -/
 theorem stableHallInner_apply (f g : stableSymmetricSubmodule R n) :

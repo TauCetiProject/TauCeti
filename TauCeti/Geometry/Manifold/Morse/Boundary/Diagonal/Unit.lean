@@ -627,7 +627,7 @@ theorem IsMorseSmale.lid_comp_rTensor_morseAugmentation_comp_morseDiagonalMap_se
   rw [← finsum_eq_sum_of_fintype]
   simp_rw [mul_comm (morseDiagonalCoeff _ _ _ _ _ _ _)]
   rw [h₀.finsum_morseAugmentation_single_mul_morseDiagonalCoeff_self hf₀ hf₁ p r (hempty p r)]
-  split_ifs <;> simp
+  split_ifs <;> simp_all
 
 /-- **The augmentation is a right unit for the mod-two Morse diagonal** when the root and the first
 leaf follow the same Morse–Smale pseudo-gradient `X₀`: if the Y-slices from `p` to `q` and `c`,
@@ -657,7 +657,7 @@ theorem IsMorseSmale.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_se
     rw [mul_comm, ← morseYSlice_swap hX₀ hX₀ hX₂, morseDiagonalCoeff_swap]
   rw [finsum_congr hswap, h₀.finsum_morseAugmentation_single_mul_morseDiagonalCoeff_self
     (hX₁ := hX₂) hf₀ hf₂ p q fun hpq c hc ↦ by rw [morseYSlice_comm, hempty p q hpq c hc]]
-  split_ifs <;> simp
+  split_ifs with h₁ h₂ <;> grind
 
 /-- **The augmentation is a left unit for the mod-two Morse cup product** when the root and the
 second leaf follow the same Morse–Smale pseudo-gradient `X₀`: under the emptiness hypothesis of

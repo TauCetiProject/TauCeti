@@ -102,7 +102,8 @@ theorem coeff_aeval_hsymm_prod_map_X (m n : ℕ) (e : σ →₀ ℕ) :
     simp
   refine (sum_congr rfl fun t _ =>
     congrArg (fun p : MvPolynomial σ R => p.coeff e) (hterm t)).trans ?_
-  simp only [coeff_monomial, sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [coeff_monomial, @eq_comm _ e, sum_boole, Nat.card_eq_fintype_card,
+    Fintype.card_subtype]
 
 /-- The coefficient of `h_μ` at the monomial `x^ν` whose exponents are the parts of `ν`, in the
 alphabet with one letter per part of `ν`, is `N_{μν}`. -/

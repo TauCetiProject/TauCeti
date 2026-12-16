@@ -468,7 +468,7 @@ theorem product_eq_one_of_mem_support_stabilizationSum {m : ℕ} (hm : ∀ a ∈
     {x : BraidOrbitMonoid c} (hx : x ∈ (stabilizationSum k c m).coeff.support) : product x = 1 := by
   by_contra h
   apply Finsupp.mem_support_iff.1 hx
-  rw [stabilizationSum_eq_sum_single, coeff_sum, Finsupp.finsetSum_apply]
+  rw [stabilizationSum_eq_sum_single, coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun a _ ↦ ?_
   rw [coeff_single]
   refine Finsupp.single_eq_of_ne fun he ↦ h ?_

@@ -109,7 +109,7 @@ private theorem newtonFace_single_subset {v : AddValuation K (WithTop ℝ)} {σ 
   have hcoeff := coeff_ne_zero_of_mem_newtonFace hi
   by_contra hia
   have ha : a ≠ ofAdd i := fun h ↦ hia (by simpa using (congrArg toAdd h).symm)
-  exact hcoeff (by rw [coeff_single_apply, ite_eq_right ha])
+  exact hcoeff (by rw [coeff_single_apply, ite_eq_right (Ne.symm ha)])
 
 /-- Shifting all coefficient valuations by a constant `c` and exponents by `k` translates the
 Newton face by `k`. -/
@@ -374,7 +374,7 @@ theorem isTiltedBound_one (v : AddValuation K (WithTop ℝ)) (γ : ℝ) :
   by_cases h : i = 0
   · subst h; simp
   · rw [one_def, coeff_single_apply, ite_eq_right fun h0 ↦ h (by
-      simpa using (congrArg toAdd h0).symm), v.map_zero]
+      simpa using congrArg toAdd h0), v.map_zero]
     exact le_top
 
 /-- Sums preserve tilted valuation bounds. -/
@@ -394,7 +394,7 @@ theorem isTiltedBound_sub {v : AddValuation K (WithTop ℝ)} {γ r : ℝ}
     {f g : SkewMonoidAlgebra K (Multiplicative ℤ)}
     (hf : IsTiltedBound v γ r f) (hg : IsTiltedBound v γ r g) :
     IsTiltedBound v γ r (f - g) := fun i ↦ by
-  simpa only [coeff_sub, Finsupp.sub_apply] using v.map_le_sub (hf i) (hg i)
+  simpa only [coeff_sub, sub_apply] using v.map_le_sub (hf i) (hg i)
 
 /-- Tilted valuation bounds are antitone in the intercept. -/
 theorem isTiltedBound_mono {v : AddValuation K (WithTop ℝ)} {γ r₁ r₂ : ℝ}
@@ -490,8 +490,8 @@ theorem newtonFace_eq_singleton_zero_of_isTiltedBound_sub_one
   refine ⟨newtonFace_eq_singleton_of_isTiltedBound_val_zero hε (by simpa [ofAdd_zero] using hq0)
     fun i hi ↦ ?_, fun hz ↦ by rw [hz, v.map_zero] at hq0; exact WithTop.top_ne_zero hq0⟩
   have hbi := hb i
-  rw [coeff_sub, Finsupp.sub_apply, one_def, coeff_single_apply,
-    ite_eq_right (fun h ↦ hi (ofAdd.injective (by simpa using h)).symm), sub_zero] at hbi
+  rw [coeff_sub, sub_apply, one_def, coeff_single_apply,
+    ite_eq_right (fun h ↦ hi (ofAdd.injective (by simpa using h.symm)).symm), sub_zero] at hbi
   simpa using hbi
 
 section Mul

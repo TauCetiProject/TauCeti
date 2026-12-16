@@ -480,8 +480,7 @@ variable {E : Type u} [SmallCategory E] {L : GrothendieckTopology E}
 /-- The unit map of the pullback along a composite is the composite of the unit maps of the two
 pullbacks, through the composition isomorphism `SheafOfModules.pullbackComp`. -/
 lemma pullback_comp_η :
-    Functor.OplaxMonoidal.η (pullback.{u} (F := F ⋙ G)
-        (R := ringCatSheaf T) (φ ≫ (F.sheafPushforwardContinuous RingCat.{u} J K).map ψ)) =
+    Functor.OplaxMonoidal.η (pullback.{u} (pushforwardCompHom φ ψ)) =
       (pullbackComp φ ψ).inv.app (𝟙_ _) ≫
         (pullback ψ).map (Functor.OplaxMonoidal.η (pullback φ)) ≫
         Functor.OplaxMonoidal.η (pullback ψ) := by
@@ -496,8 +495,7 @@ two pullbacks, through the composition isomorphism `SheafOfModules.pullbackComp`
 `SheafOfModules.pullback_comp_η`, this says that the composition isomorphism of pullbacks is an
 isomorphism of oplax monoidal functors. -/
 lemma pullback_comp_δ (M N : SheafOfModules.{u} (ringCatSheaf S)) :
-    Functor.OplaxMonoidal.δ (pullback.{u} (F := F ⋙ G) (R := ringCatSheaf T)
-        (φ ≫ (F.sheafPushforwardContinuous RingCat.{u} J K).map ψ)) M N =
+    Functor.OplaxMonoidal.δ (pullback.{u} (pushforwardCompHom φ ψ)) M N =
       (pullbackComp φ ψ).inv.app (M ⊗ N) ≫
         (pullback ψ).map (Functor.OplaxMonoidal.δ (pullback φ) M N) ≫
         Functor.OplaxMonoidal.δ (pullback ψ) _ _ ≫
