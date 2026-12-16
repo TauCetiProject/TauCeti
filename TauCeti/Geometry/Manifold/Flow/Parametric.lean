@@ -13,7 +13,6 @@ import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Flows of families of vector fields
@@ -41,8 +40,8 @@ The main application is the **continuation of nondegenerate closed orbits**
 (`TauCeti.exists_contMDiffAt_closedOrbit_continuation`). Let `M` be a Hausdorff boundaryless
 manifold modelled on a finite-dimensional space, `N` a Hausdorff boundaryless manifold modelled on
 a Banach space, and `v` a jointly `C^n` family with `1 ≤ n ≤ ∞` (`n : ℕ∞`). Let `p` be a point on a
-closed orbit of `v a₀` with return time `T₀`. Suppose `G` is `C^n` at `(a₀, p)`, its slice at `a₀`
-is transverse to `v a₀` at `p`, and the linearized return map has no eigenvalue `1`. For nearby
+closed orbit of `v a₀` with return time `T₀`. Suppose `G` is `C^n` at `(a₀, p)`, `v a₀ p ≠ 0`,
+and the linearized return map has no eigenvalue `1`. For nearby
 parameters `a`, the field `v a` has a closed orbit through `c a` with `G (a, c a) = G (a₀, p)`
 and return time `τ a`. The maps `c` and `τ` are `C^n` at `a₀` with `c a₀ = p` and `τ a₀ = T₀`.
 This orbit is again nondegenerate, and it is the only closed orbit through the section near
@@ -77,15 +76,15 @@ orbits of bounded period in a compact window is an open condition on the vector 
 * `ContMDiff.apply_param`: the fields of a `C^n` family are `C^n`.
 * `ContMDiff.add_clm_apply_param`: a field perturbed by a linear family of fields, indexed by a
   finite-dimensional space, is a `C^n` family.
-* `TauCeti.exists_pos_eventually_period_le_of_isCompact_param`: positive return times in the maximal
-  flow domain near a compact set where one field does not vanish have a uniform positive lower
+* `TauCeti.exists_pos_eventually_period_le_of_isCompact_param`: positive return times near a compact
+  set where one field does not vanish have a uniform positive lower
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
 * `TauCeti.eventually_flowOf_ne_self_of_ne_zero`: near a point of nonzero velocity there are no
-  short positive returns, uniformly in the parameter.
+  short nonzero returns, uniformly in the parameter.
 * `TauCeti.eventually_contMDiffAt_curry_and_mvfderiv_apply_ne_zero`: transversality to a moving
   level persists on nearby parameter slices.
 * `TauCeti.flowTransition_verticalField` computes a vertical transition at a fixed parameter.
@@ -361,17 +360,16 @@ variable [T2Space M] [BoundarylessManifold I M] [CompleteSpace E] [CompleteSpace
   [BoundarylessManifold J N] [IsManifold I 1 M] [IsManifold J 1 N]
   {v : N → (x : M) → TangentSpace I x} {a₀ : N} {t : ℝ} {x : M}
 
-/-- Positive return times in the maximal flow domain near a compact set are uniformly bounded
+/-- Positive return times near a compact set are uniformly bounded
 away from zero for nearby parameters of a jointly `C¹` family, provided the reference field
 vanishes nowhere on the compact set. The fields need not be complete, and the compact set need
-not be flow invariant. Domain membership excludes the junk values of `flowOf` outside the
-maximal interval of existence. -/
+not be flow invariant. The bound also holds for the totalized flow. -/
 theorem exists_pos_eventually_period_le_of_isCompact_param
     (hv : ContMDiff (J.prod I) I.tangent 1
       (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
     {K : Set M} (hK : IsCompact K) (hmove : ∀ x ∈ K, v a₀ x ≠ 0) :
     ∃ ε > 0, ∀ᶠ a in 𝓝 a₀, ∀ᶠ x in 𝓝ˢ K, ∀ T > 0,
-      (T, x) ∈ flowDomain (v a) → flowOf (v a) T x = x → ε ≤ T := by
+      flowOf (v a) T x = x → ε ≤ T := by
   have hV := contMDiff_verticalField hv
   have hmove' : ∀ z ∈ ({a₀} : Set N) ×ˢ K, verticalField J v z ≠ 0 := by
     intro z hz hzero
@@ -381,16 +379,13 @@ theorem exists_pos_eventually_period_le_of_isCompact_param
     exact hmove z.2 hz.2 (hz.1 ▸ hsnd)
   obtain ⟨ε, hε, hbound⟩ := exists_pos_eventually_period_le_of_isCompact_of_locally
     (isCompact_singleton.prod hK)
-    (P := fun z T ↦ (T, z) ∈ flowDomain (verticalField J v) ∧
-      flowOf (verticalField J v) T z = z) fun z hz ↦ by
-    obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_flowOf hV (hmove' z hz)
-    exact ⟨ε, hε, U, hU, fun y hy T hT hret ↦ hbound y hy T hT hret.1 hret.2⟩
+    (P := fun z T ↦ flowOf (verticalField J v) T z = z)
+    fun z hz ↦ exists_pos_period_le_nhds_flowOf hV (hmove' z hz)
   rw [isCompact_singleton.nhdsSet_prod_eq hK, nhdsSet_singleton] at hbound
   refine ⟨ε, hε, ?_⟩
   filter_upwards [hbound.curry] with a ha
-  filter_upwards [ha] with x hx T hT hdom hfix
-  exact hx T hT ⟨mem_flowDomain_verticalField_iff.2 hdom,
-    by rw [flowOf_verticalField (hv.apply_param a), hfix]⟩
+  filter_upwards [ha] with x hx T hT hfix
+  exact hx T hT (by rw [flowOf_verticalField (hv.apply_param a), hfix])
 
 /-- **The flow domain of a family is open.** If the flow of `v a₀` is defined at `(t, x)`,
 then for `(a, t', x')` near `(a₀, t, x)` the flow of `v a` is defined at `(t', x')`, provided the
@@ -460,25 +455,32 @@ theorem hasFDerivAt_extChartAt_flowOf_param {Λ : Type*} [NormedAddCommGroup Λ]
   exact hΨ.hasFDerivAt
 
 /-- **No short returns near a point of nonzero velocity.** Let `v` be a jointly `C¹` family of
-vector fields with `v a₀ x ≠ 0`. For `(a, t, x')` close to `(a₀, 0, x)` with `t > 0` in the flow
-domain of `v a`, the point `x'` does not return to itself at time `t` under the flow of `v a`. -/
-theorem eventually_flowOf_ne_self_of_ne_zero [FiniteDimensional ℝ E]
+vector fields with `v a₀ x ≠ 0`. For `(a, t, x')` close to `(a₀, 0, x)` with `t ≠ 0`,
+the point `x'` does not return to itself at time `t` under the flow of `v a`. -/
+theorem eventually_flowOf_ne_self_of_ne_zero
     (hv : ContMDiff (J.prod I) I.tangent 1
       (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
     (hx : v a₀ x ≠ 0) :
-    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, ((0 : ℝ), x)), 0 < z.2.1 → z.2 ∈ flowDomain (v z.1) →
+    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, ((0 : ℝ), x)), z.2.1 ≠ 0 →
       flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  -- `v a₀` vanishes nowhere on a compact neighbourhood `K` of `x`.
-  have hsec : Continuous fun x' : M ↦ (⟨x', v a₀ x'⟩ : TangentBundle I M) :=
-    hv.continuous.comp (continuous_const.prodMk continuous_id)
-  obtain ⟨K, hKx, hKsub, hK⟩ := local_compact_nhds (hsec.isOpen_setOf_ne_zero.mem_nhds hx)
-  obtain ⟨ε, hε, hbound⟩ := exists_pos_eventually_period_le_of_isCompact_param hv hK hKsub
-  filter_upwards [(continuous_fst.tendsto _).eventually
-    (hbound.mono fun _ ha ↦ ha.self_of_nhdsSet), (continuous_snd.snd.tendsto _).eventually hKx,
-    (continuous_snd.fst.tendsto _).eventually (gt_mem_nhds hε)] with z hzK hzx hzt hpos hz hper
-  exact absurd (hzK z.2.2 hzx z.2.1 hpos hz hper) hzt.not_ge
+  have hmove : verticalField J v (a₀, x) ≠ 0 := by
+    intro h
+    apply hx
+    rw [← verticalField_snd (J := J) v (a₀, x), h]
+    rfl
+  obtain ⟨ε, hε, U, hU, hbound⟩ :=
+    exists_pos_period_le_nhds_flowOf (contMDiff_verticalField hv) hmove
+  filter_upwards [eventually_mem_flowDomain_param hv (mem_flowDomain_zero ((hv.apply_param a₀) x)),
+    ((continuous_fst.prodMk continuous_snd.snd).tendsto _).eventually hU,
+    (continuous_snd.fst.tendsto _).eventually (Ioo_mem_nhds (neg_neg_of_pos hε) hε)]
+    with ⟨a, t, y⟩ hz hy ht hn hper
+  have h (s : ℝ) (hs : 0 < s) (hfix : flowOf (v a) s y = y) : ε ≤ s :=
+    hbound (a, y) hy s hs (by rw [flowOf_verticalField (hv.apply_param a), hfix])
+  rcases hn.lt_or_gt with hneg | hpos
+  · have hret := flowOf_neg_flowOf (hv.apply_param a) hz
+    rw [hper] at hret
+    exact (neg_lt.mp ht.1).not_ge (h (-t) (neg_pos.mpr hneg) hret)
+  exact ht.2.not_ge (h t hpos hper)
 
 end Flow
 
@@ -694,7 +696,7 @@ private theorem exists_transitionData [CompleteSpace E] [IsManifold I 1 M]
 modelled on a finite-dimensional space, `N` a Hausdorff boundaryless manifold modelled on a Banach
 space, and `v` a jointly `C^n` family of vector fields on `M` indexed by `N`, with `1 ≤ n ≤ ∞`
 (`n : ℕ∞`). Suppose `p` returns to itself at time `T₀` under the flow of `v a₀`, that `G` is
-`C^n` at `(a₀, p)` with the derivative of `curry G a₀` nonzero along `v a₀ p`, and that
+`C^n` at `(a₀, p)`, that `v a₀ p ≠ 0`, and that
 the closed orbit is nondegenerate: `1` is not an eigenvalue of its
 linearized return map. Then there are a return time `τ a` and a point `c a`, both `C^n` at `a₀`
 with `τ a₀ = T₀` and `c a₀ = p`, such that for every parameter `a` near `a₀`:
@@ -711,7 +713,7 @@ theorem exists_contMDiffAt_closedOrbit_continuation [FiniteDimensional ℝ E] [I
     (hv : ContMDiff (J.prod I) I.tangent n
       (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
     (hP : (T₀, p) ∈ flowDomain (v a₀)) (hp : flowOf (v a₀) T₀ p = p)
-    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) n G (a₀, p)) (hgv : mvfderiv I (curry G a₀) p (v a₀ p) ≠ 0)
+    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) n G (a₀, p)) (hvp : v a₀ p ≠ 0)
     (hnd : ¬(returnDerivative (v a₀) (curry G a₀) T₀ p).HasEigenvalue 1) :
     ∃ (τ : N → ℝ) (c : N → M), τ a₀ = T₀ ∧ c a₀ = p ∧
       ContMDiffAt J 𝓘(ℝ) n τ a₀ ∧ ContMDiffAt J I n c a₀ ∧
@@ -722,6 +724,7 @@ theorem exists_contMDiffAt_closedOrbit_continuation [FiniteDimensional ℝ E] [I
         y.2.1 = τ y.1 ∧ y.2.2 = c y.1 := by
   have hn1 : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
   have hva (a : N) := (hv.apply_param a).of_le hn1
+  have hgv := (transverse_of_not_hasEigenvalue_returnDerivative (hva a₀) hP hp hvp hnd).2
   obtain ⟨σ, f, hσ0, hσC, hf, hfV, hlev, huniq⟩ :=
     exists_transitionData (G := G) hn hv hP (by rwa [hp]) (by rwa [hp])
   rw [hp] at hlev huniq

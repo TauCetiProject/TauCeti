@@ -153,20 +153,21 @@ private abbrev ReturnsNondegenerately (w : (x : M) → TangentSpace I x) (y : �
 
 /-- **Closed orbits near a nondegenerate closed orbit are nondegenerate.** Let `v` be a jointly
 `C¹` family of vector fields, and let `p` return to itself at time `T₀` under the flow of `v a₀`.
-Suppose that `G` is `C¹` at `(a₀, p)`, its slice at `a₀` is transverse to `v a₀` at `p`, and
+Suppose that `G` is `C¹` at `(a₀, p)`, `v a₀ p ≠ 0`, and
 `1` is not an eigenvalue of the corresponding linearized return map. For every `(a, t, x)` close
 to `(a₀, T₀, p)` with `x` returning to itself at time `t` under `v a`, the slice at `a` cuts out a
 section through `x` transverse to `v a`, with no eigenvalue `1` in its linearized return map. -/
 theorem eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq {G : N × M → ℝ} {T₀ : ℝ} {p : M}
     (hP : (T₀, p) ∈ flowDomain (v a₀)) (hp : flowOf (v a₀) T₀ p = p)
-    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 G (a₀, p)) (hgv : mvfderiv I (curry G a₀) p (v a₀ p) ≠ 0)
+    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 G (a₀, p)) (hvp : v a₀ p ≠ 0)
     (hnd : ¬(returnDerivative (v a₀) (curry G a₀) T₀ p).HasEigenvalue 1) :
     ∀ᶠ y in 𝓝 (a₀, T₀, p), flowOf (v y.1) y.2.1 y.2.2 = y.2.2 →
       ContMDiffAt I 𝓘(ℝ) 1 (curry G y.1) y.2.2 ∧
       mvfderiv I (curry G y.1) y.2.2 (v y.1 y.2.2) ≠ 0 ∧
         ¬(returnDerivative (v y.1) (curry G y.1) y.2.1 y.2.2).HasEigenvalue 1 := by
+  have hgv := (transverse_of_not_hasEigenvalue_returnDerivative (hv.apply_param a₀) hP hp hvp hnd).2
   obtain ⟨τ, c, -, -, -, -, horbit, huniq⟩ :=
-    exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hg hgv hnd
+    exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hg hvp hnd
   obtain ⟨σ, hlev, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto hv hg hgv
   -- Pull every local statement back to `𝓝 (a₀, T₀, p)`, along the map flowing `x` into the
   -- moving section.
@@ -203,14 +204,16 @@ and `x` returns to itself at time `t`, the return time is `t = T₀` and `x` lie
 of `p` under `v a`. -/
 theorem eventually_fst_eq_and_exists_flowOf_eq_snd_param {g : M → ℝ} {T₀ : ℝ} {p : M}
     (hP : (T₀, p) ∈ flowDomain (v a₀)) (hp : flowOf (v a₀) T₀ p = p)
-    (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgv : mvfderiv I g p (v a₀ p) ≠ 0)
+    (hvp : v a₀ p ≠ 0)
     (hnd : ¬(returnDerivative (v a₀) g T₀ p).HasEigenvalue 1) :
     ∀ᶠ y in 𝓝 (a₀, T₀, p), flowOf (v y.1) T₀ p = p →
       flowOf (v y.1) y.2.1 y.2.2 = y.2.2 →
         y.2.1 = T₀ ∧ ∃ s, (s, p) ∈ flowDomain (v y.1) ∧ flowOf (v y.1) s p = y.2.2 := by
+  obtain ⟨hg, hgv⟩ :=
+    transverse_of_not_hasEigenvalue_returnDerivative (hv.apply_param a₀) hP hp hvp hnd
   have hG := hg.comp (a₀, p) (contMDiffAt_snd (I := J))
   obtain ⟨τ, c, -, -, -, -, -, huniq⟩ :=
-    exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hG hgv hnd
+    exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hG hvp hnd
   obtain ⟨σ, hlev, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto hv hG hgv
   have hpair : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.2)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, p)) :=
     (continuous_fst.prodMk continuous_snd.snd).tendsto _
@@ -267,7 +270,7 @@ theorem eventually_mem_flowDomain_and_not_hasEigenvalue_returnDerivative {y : �
     obtain ⟨g, hg, hgv, hndg⟩ := hnd hper
     filter_upwards [hdom,
       eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq (G := g ∘ Prod.snd)
-        hv hD hper (hg.comp (a₀, x) contMDiffAt_snd) hgv hndg]
+        hv hD hper (hg.comp (a₀, x) contMDiffAt_snd) (fun h ↦ hgv (by rw [h, map_zero])) hndg]
       with z hz hzg
     exact ⟨hz, fun hzper ↦ ⟨g, hzg hzper⟩⟩
   · -- Not a closed orbit of `v a₀`: by continuity of the flow, nor of the nearby fields.
@@ -310,13 +313,13 @@ theorem isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDeriva
 
 variable {L : Set (TangentBundle I M)}
 
-/-- The per-point step of the statements on velocity windows. Let `y` be a pair in the flow domain
-of `v a₀` such that `v a₀ y.2` does not vanish if `y.1 = 0` and the velocity lies in the closed
+/-- The per-point step of the statements on velocity windows. Let `y` be a pair such
+that `v a₀ y.2` does not vanish if `y.1 = 0` and the velocity lies in the closed
 set `L`. If, when `y.1 > 0` and the velocity lies in `L`, the closed orbits of the nearby fields
 through the nearby pairs satisfy a property `Q`, then so do the closed orbits of positive return
 time with velocity in `L` through all the pairs near `y`, for all the fields near `v a₀`. -/
 private theorem eventually_velocity_mem_imp {Q : N → ℝ × M → Prop} {y : ℝ × M}
-    (hD : y ∈ flowDomain (v a₀)) (hL : IsClosed L)
+    (hL : IsClosed L)
     (h0 : y.1 = 0 → (⟨y.2, v a₀ y.2⟩ : TangentBundle I M) ∈ L → v a₀ y.2 ≠ 0)
     (hpos : 0 < y.1 → (⟨y.2, v a₀ y.2⟩ : TangentBundle I M) ∈ L →
       ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, y), flowOf (v z.1) z.2.1 z.2.2 = z.2.2 → Q z.1 z.2) :
@@ -336,9 +339,8 @@ private theorem eventually_velocity_mem_imp {Q : N → ℝ × M → Prop} {y : �
     filter_upwards [(continuous_snd.fst.tendsto _).eventually (gt_mem_nhds ht)] with z hzt
     exact fun hpos ↦ absurd hzt hpos.not_gt
   · -- At time `0` the velocity is nonzero, so short positive return times do not occur nearby.
-    filter_upwards [eventually_mem_flowDomain_param hv hD,
-      eventually_flowOf_ne_self_of_ne_zero hv (h0 rfl hxL)] with z hz hzne
-    exact fun hpos hper ↦ absurd hper (hzne hpos hz)
+    filter_upwards [eventually_flowOf_ne_self_of_ne_zero hv (h0 rfl hxL)] with z hzne
+    exact fun hpos hper ↦ absurd hper (hzne hpos.ne')
   · -- Positive times: the given property of nearby closed orbits.
     filter_upwards [hpos ht hxL] with z hz
     exact fun _ hper _ ↦ hz hper
@@ -369,7 +371,7 @@ theorem eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative
   hS.eventually_forall_of_forall_eventually fun y hy ↦
     eventually_velocity_mem_imp hv (Q := fun a y ↦ ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧
       mvfderiv I g y.2 (v a y.2) ≠ 0 ∧ ¬(returnDerivative (v a) g y.1 y.2).HasEigenvalue 1)
-      (hSD hy) hL (h0 y hy) fun ht hyL ↦
+      hL (h0 y hy) fun ht hyL ↦
         (eventually_mem_flowDomain_and_not_hasEigenvalue_returnDerivative hv (hSD hy)
           fun hper ↦ hnd y hy ht hper hyL).mono fun _ hz ↦ hz.2
 
@@ -387,7 +389,7 @@ theorem eventually_forall_velocity_mem_flowOf_ne
     ∀ᶠ a in 𝓝 a₀, ∀ x ∈ S, 0 < x.1 → flowOf (v a) x.1 x.2 = x.2 →
       (⟨x.2, v a x.2⟩ : TangentBundle I M) ∉ L :=
   hS.eventually_forall_of_forall_eventually fun y hy ↦
-    eventually_velocity_mem_imp hv (Q := fun _ _ ↦ False) (hSD hy) hL (h0 y hy) fun ht hyL ↦
+    eventually_velocity_mem_imp hv (Q := fun _ _ ↦ False) hL (h0 y hy) fun ht hyL ↦
       (eventually_flowOf_ne hv (hSD hy) fun hper ↦ hno y hy ht hper hyL).mono fun _ hz h ↦ hz h
 
 /-! ### Closed orbits contained in a compact set
@@ -452,7 +454,7 @@ private theorem eventually_returnsInImp {Q : N → ℝ × M → Prop} (hK : IsCo
       by_cases hper : flowOf (v a₀) t x = x
       · exact hQ x t ⟨htpos, htA⟩ hD hper hmaps hxL
       · exact (eventually_flowOf_ne hv hD hper).mono fun _ hz h ↦ absurd h hz
-    filter_upwards [eventually_velocity_mem_imp hv (y := (t, x)) (Q := Q) hD hL
+    filter_upwards [eventually_velocity_mem_imp hv (y := (t, x)) (Q := Q) hL
       (fun _ ↦ h0 x hxK) hpos] with z hz hzpos _ hper _ hzL
     exact hz hzpos hper hzL
   · -- The trajectory of `x` leaves `K` at a defined time `s ≤ t`, and so do the trajectories of
@@ -473,10 +475,10 @@ private theorem eventually_returnsInImp {Q : N → ℝ × M → Prop} (hK : IsCo
       filter_upwards [hout] with z hzK hzpos _ _ hmaps
       exact absurd (hmaps ⟨hzpos.le, le_rfl⟩) hzK
 
-/-- The statements on closed orbits contained in a compact set, for a general property `Q` of the
-closed orbits: the per-point step of `eventually_returnsInImp`, assembled over the compact set
-`[0, A] × K` by the tube lemma. -/
-private theorem eventually_forall_returnsInImp {Q : N → ℝ × M → Prop} (hK : IsCompact K)
+/-- Suppose no rest point in the compact set `K` has velocity in the closed set `L`. If `Q`
+holds for nearby returns around each return in `(0, A]` contained in `K` with velocity in `L`,
+then for all nearby parameters it holds simultaneously for all such returns. -/
+theorem eventually_forall_mapsTo_velocity_mem_imp {Q : N → ℝ × M → Prop} (hK : IsCompact K)
     (hL : IsClosed L) {A : ℝ}
     (h0 : ∀ x ∈ K, (⟨x, v a₀ x⟩ : TangentBundle I M) ∈ L → v a₀ x ≠ 0)
     (hQ : ∀ x, ∀ t ∈ Ioc 0 A, (t, x) ∈ flowDomain (v a₀) → flowOf (v a₀) t x = x →
@@ -537,7 +539,7 @@ theorem eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative
     ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (v a₀ x) ≠ 0 ∧
       ¬(returnDerivative (v a₀) g t x).HasEigenvalue 1) hA hnd
     fun _ x hzero ⟨g, _, hgv, _⟩ ↦ hgv (by rw [hzero, map_zero])
-  exact eventually_forall_returnsInImp hv (Q := fun a y ↦ ∃ g : M → ℝ,
+  exact eventually_forall_mapsTo_velocity_mem_imp hv (Q := fun a y ↦ ∃ g : M → ℝ,
     ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧ mvfderiv I g y.2 (v a y.2) ≠ 0 ∧
       ¬(returnDerivative (v a) g y.1 y.2).HasEigenvalue 1) hK hL h0
     fun x t ht hD hper hmaps hxL ↦
@@ -560,7 +562,7 @@ theorem eventually_forall_mapsTo_velocity_mem_flowOf_ne (hK : IsCompact K) (hL :
   rcases le_or_gt A 0 with hA | hA
   · exact Eventually.of_forall fun _ _ t ht ↦ absurd (ht.1.trans_le ht.2) hA.not_gt
   have h0 := ne_zero_of_forall_mapsTo hv (R := fun _ _ ↦ False) hA hno fun _ _ _ h ↦ h
-  filter_upwards [eventually_forall_returnsInImp hv (Q := fun _ _ ↦ False) hK hL h0
+  filter_upwards [eventually_forall_mapsTo_velocity_mem_imp hv (Q := fun _ _ ↦ False) hK hL h0
     fun x t ht hD hper hmaps hxL ↦ absurd hxL (hno x t ht hD hper hmaps)]
     with a ha x t ht hD hper hmaps hxL
   exact ha x t ht hD hper hmaps hxL

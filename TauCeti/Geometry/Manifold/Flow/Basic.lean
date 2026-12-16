@@ -899,12 +899,13 @@ private def flowOfPeriods
     have hneg := flowOf_neg_flowOf hv ht
     rwa [htfix] at hneg
 
-/-- Near a point where a `C¹` field does not vanish, positive return times in its maximal
-flow domain are uniformly bounded away from zero. The field need not be complete. -/
+/-- Near a point where a `C¹` field does not vanish, positive return times are uniformly
+bounded away from zero. The bound also excludes spurious short returns of the totalized
+flow, since the flow domain contains a product neighbourhood of `(0, x)`. -/
 theorem exists_pos_period_le_nhds_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {x : M} (hx : v x ≠ 0) :
     ∃ ε > 0, ∃ U ∈ 𝓝 x, ∀ y ∈ U, ∀ T > 0,
-      (T, y) ∈ flowDomain v → flowOf v T y = y → ε ≤ T := by
+      flowOf v T y = y → ε ≤ T := by
   have hex : ∃ s, flowOf v s x ≠ x := by
     by_contra! h
     have hconst : (fun s ↦ flowOf v s x) = (fun _ : ℝ ↦ x) := funext h
@@ -924,7 +925,13 @@ theorem exists_pos_period_le_nhds_flowOf
   have hnotMem : ∀ᶠ p : ℝ × M in 𝓝 (s, x), p.1 ∉ flowOfPeriods hv p.2 :=
     hne.mono fun _ hp hreturn ↦ hp hreturn.2
   obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_of_eventually_not_mem hnotMem
-  exact ⟨ε, hε, U, hU, fun y hy T hT hdom hfix ↦ hbound y hy T hT ⟨hdom, hfix⟩⟩
+  obtain ⟨W, hW, V, hV, hdom⟩ := mem_nhds_prod_iff.1
+    ((isOpen_flowDomain hv).mem_nhds (mem_flowDomain_zero (hv x)))
+  obtain ⟨a, b, ⟨ha, hb⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.1 hW
+  refine ⟨min ε b, lt_min hε hb, U ∩ V, inter_mem hU hV, fun y hy T hT hfix ↦ ?_⟩
+  rcases lt_or_ge T b with h | h
+  · exact min_le_of_left_le (hbound y hy.1 T hT ⟨hdom ⟨hsub ⟨ha.trans hT, h⟩, hy.2⟩, hfix⟩)
+  exact min_le_of_right_le h
 
 /-- **Least periods.** A point of nonzero velocity that returns to itself at a positive time `t`
 has a least positive return time `τ ≤ t`. -/
@@ -942,11 +949,11 @@ theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne
   -- The least return time is the least element of the closed set of returns in `[ε, t]`.
   set R := Icc ε t ∩ {s | flowOf v s x = x}
   have hR : IsClosed R := isClosed_Icc.inter (isClosed_eq hcont continuous_const)
-  have htR : t ∈ R := ⟨⟨hbx t ht hx hper, le_rfl⟩, hper⟩
+  have htR : t ∈ R := ⟨⟨hbx t ht hper, le_rfl⟩, hper⟩
   have hbdd : BddBelow R := ⟨ε, fun s hs ↦ hs.1.1⟩
   have hτ := hR.csInf_mem ⟨t, htR⟩ hbdd
   refine ⟨sInf R, ⟨hε.trans_le hτ.1.1, csInf_le hbdd htR⟩, hτ.2, fun s hs hsx ↦ ?_⟩
-  have hsR : s ∈ R := ⟨⟨hbx s hs.1 (hdom s) hsx, hs.2.le.trans hτ.1.2⟩, hsx⟩
+  have hsR : s ∈ R := ⟨⟨hbx s hs.1 hsx, hs.2.le.trans hτ.1.2⟩, hsx⟩
   exact (csInf_le hbdd hsR).not_gt hs.2
 
 /-- At a finite right endpoint of a maximal interval, the trajectory eventually leaves every

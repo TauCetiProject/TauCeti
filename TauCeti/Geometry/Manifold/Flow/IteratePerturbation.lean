@@ -120,7 +120,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
     (hp : flowOf V T p = p) (hmin : ∀ t ∈ Ioo 0 T, flowOf V t p ≠ p) (hpU : ∀ t, flowOf V t p ∈ U)
     {g : M → ℝ} (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgV : mvfderiv I g p (V p) ≠ 0)
     (hpow : ∀ m ≠ 0, ¬(returnDerivative w g T p ^ m).HasEigenvalue 1) (B s : ℝ) :
-    ∀ᶠ z in 𝓝 (flowOf V s p), ∀ t ∈ Ioc 0 B, (t, z) ∈ flowDomain V → flowOf V t z = z →
+    ∀ᶠ z in 𝓝 (flowOf V s p), ∀ t ∈ Ioc 0 B, flowOf V t z = z →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z (V z) ≠ 0 →
         ¬(returnDerivative V g t z).HasEigenvalue 1 := by
   have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hV hP hp hT.ne'
@@ -182,7 +182,7 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
       (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧ (∀ i s, W (flowOf v s (p i)) = 0) ∧
       ∃ C : Set ℝ, C.Countable ∧ ∀ a ∉ C, ∀ B : ℝ, ∀ i s,
         ∀ᶠ z in 𝓝 (flowOf v s (p i)), ∀ t ∈ Ioc 0 B,
-          (t, z) ∈ flowDomain (v + a • W) → flowOf (v + a • W) t z = z →
+          flowOf (v + a • W) t z = z →
           ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z ((v + a • W) z) ≠ 0 →
             ¬(returnDerivative (v + a • W) g t z).HasEigenvalue 1 := by
   classical
@@ -253,7 +253,7 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul
       ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
       (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧ (∀ t ∈ Icc 0 T₀, W (flowOf v t p) = 0) ∧
       ∃ C : Set ℝ, C.Countable ∧ ∀ a ∉ C, ∀ B : ℝ, ∀ᶠ z in 𝓝 p, ∀ t ∈ Ioc 0 B,
-        (t, z) ∈ flowDomain (v + a • W) → flowOf (v + a • W) t z = z →
+        flowOf (v + a • W) t z = z →
         ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z ((v + a • W) z) ≠ 0 →
           ¬(returnDerivative (v + a • W) g t z).HasEigenvalue 1 := by
   obtain ⟨W, hW, hWK, hWorb, C, hC, hgood⟩ :=
@@ -289,7 +289,7 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_
       (∃ K' ⊆ N, IsCompact K' ∧ ∀ x ∉ K', W x = 0) ∧
       (∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∀ s, W (flowOf v s x) = 0) ∧
       ∃ C : Set ℝ, C.Countable ∧ ∀ a ∉ C, ∀ B : ℝ, ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x →
-        ∀ᶠ z in 𝓝 x, ∀ t' ∈ Ioc 0 B, (t', z) ∈ flowDomain (v + a • W) →
+        ∀ᶠ z in 𝓝 x, ∀ t' ∈ Ioc 0 B,
           flowOf (v + a • W) t' z = z → ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z →
             mvfderiv I g z ((v + a • W) z) ≠ 0 →
               ¬(returnDerivative (v + a • W) g t' z).HasEigenvalue 1 := by

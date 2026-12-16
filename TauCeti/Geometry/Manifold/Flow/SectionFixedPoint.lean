@@ -35,18 +35,20 @@ chart, the fixed points of `P_w` on the section are the zeros of
 
 `F(y, w) = π (φ (P_w (φ⁻¹ (φ p + y))) - (φ p + y))`,  `y ∈ ker ℓ`,
 
-where `π` is the projection of `E` onto `ker ℓ` along `V 0 p`. Both its unknown `y` and its value
+where `π : E →L[ℝ] ker ℓ` is injective on `ker ℓ`. For the density argument we take
+`π = ρ`, the projection along `V 0 p`. Both the unknown `y` and the value of `F`
 lie in `ker ℓ`, so the parametric transversality theorem
 (`TauCeti.exists_mem_nhds_addHaar_setOf_exists_not_surjective_fderiv_comp_inl_eq_zero`) applies at
 regularity `C¹`.
 
 * `F` is `C¹` at the origin and vanishes there.
-* Its derivative in the parameter `w'` at the origin is `π (D w')`, where `D` is the derivative of
-  `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multiple of `V 0 p`, which `π`
-  kills. If the range of `D` and `V 0 p` span `T_p M`, the full derivative of `F` at the
-  origin is surjective. This conclusion also holds for Banach model and parameter spaces.
+* Its derivative in `w'` at the origin is `π (ρ (D w'))`, where `D` is the derivative of
+  `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multiple of `V 0 p`, which `ρ`
+  kills. If the range of `D` and `V 0 p` span `T_p M` and `π` maps `ker ℓ` onto itself, the full
+  derivative of `F` at the origin is surjective. This also holds in Banach spaces.
 * At a zero `(y, w)` of `F` near the origin, the point `x = φ⁻¹ (φ p + y)` is a fixed point of
-  `P_w`, and the derivative of `F` in `y` is `DP_w - 1` read on `ker ℓ`. For Banach spaces,
+  `P_w`, and the derivative of `F` in `y` is `π` applied to `DP_w - 1` in section coordinates.
+  For Banach spaces,
   injectivity of this derivative excludes the eigenvalue `1` of the linearized return map.
   When `E` is finite-dimensional, surjectivity in `y` gives the required injectivity.
 
@@ -255,8 +257,8 @@ theorem returnMap_def :
 
 /-- The displacement `φ (P_w (φ⁻¹ (φ p + y))) - (φ p + y)` of the transition `P_w` in the chart
 `φ` at `p`, mapped by `π` to `ker ℓ`. Under the hypotheses of `hittingTime`, the transition lands
-on the level through `flowOf (V 0) T₀ p`. When this endpoint equals `p` and `π` projects along
-`V 0 p`, nearby zeros are precisely the fixed points of the return branches on the section. -/
+on the level through `flowOf (V 0) T₀ p`. When this endpoint equals `p` and `π` is injective on
+`ker ℓ`, nearby zeros are precisely the fixed points of the return branches on the section. -/
 def equation (V : Λ → (x : M) → TangentSpace I x) (p : M) (T₀ : ℝ)
     (ℓ : E →L[ℝ] ℝ) (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) :
     LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ → LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) :=
@@ -346,111 +348,41 @@ theorem contDiffAt_equation_zero (hsrc : flowOf (V 0) T₀ p ∈ (extChartAt I p
 
 end Smooth
 
-section Parameter
-
-include hV hP hp
-
-/-- **The parameter derivative of the section equation.** At the origin, the derivative of the
-section equation in the direction of a parameter `w'` is `π (D w')`, where `D` is the derivative
-of `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multiple of `V 0 p`, which
-`π` kills. The derivative `D` is read in the model space `E`. -/
-theorem fderiv_equation_zero_inr_apply (hℓ : ℓ (V 0 p) ≠ 0) {D : Λ →L[ℝ] E}
-    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D) (w' : Λ) :
-    fderiv ℝ (equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) 0 (0, w') =
-      ℓ.projKerAlong (V 0 p) hℓ (D w') := by
-  set π := ℓ.projKerAlong (V 0 p) hℓ
-  have hsrc : flowOf (V 0) T₀ p ∈ (extChartAt I p).source := by
-    rw [hp]
-    exact mem_extChartAt_source p
-  -- The hitting time `σ` of the points `(w, p)`.
-  set σ : Λ → ℝ := fun w ↦ hittingTime V p T₀ ℓ (w, p)
-  have hσ : DifferentiableAt ℝ σ 0 := by
-    have hτ : ContMDiffAt (𝓘(ℝ, Λ).prod I) 𝓘(ℝ) 1 (hittingTime V p T₀ ℓ) (0, p) :=
-      contMDiffAt_one_flowHittingTime
-    have h := hτ.comp (0 : Λ)
-      (contMDiffAt_id.prodMk contMDiffAt_const :
-        ContMDiffAt 𝓘(ℝ, Λ) (𝓘(ℝ, Λ).prod I) 1 (fun w : Λ ↦ (w, p)) 0)
-    rw [contMDiffAt_iff_contDiffAt] at h
-    exact h.differentiableAt (by simp)
-  have hσ0 : σ 0 = T₀ := hittingTime_base
-  -- The flow from `p` read in the chart, and its partial derivatives.
-  have hΨ := hasFDerivAt_extChartAt_flowOf_param hV hP hp hD
-  rw [← hσ0] at hΨ
-  -- The derivative along the parameter, computed through `Ψ` and `σ`.
-  have hS : DifferentiableAt ℝ (equation V p T₀ ℓ π)
-      ((0 : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)), (0 : Λ)) := by
-    rw [Prod.mk_zero_zero]
-    exact (contDiffAt_equation_zero le_rfl hV hP hsrc π).differentiableAt (by simp)
-  have hslice := (π.hasFDerivAt.comp (0 : Λ)
-    ((hΨ.comp_graph hσ.hasFDerivAt).sub_const (extChartAt I p p))).congr_of_eventuallyEq
-      (f₁ := fun w ↦ equation V p T₀ ℓ π (0, w))
-      (Eventually.of_forall fun w ↦ by
-        simp [equation_apply, extChartAtSymmAdd_zero, returnMap_apply (hV.apply_param w), σ])
-  have h := congrArg (· w') ((fderiv_slice_right hS).symm.trans hslice.fderiv)
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
-    ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_id', id_eq, Prod.mk_zero_zero] at h
-  rw [h, ContinuousLinearMap.coprod_apply, map_add, add_eq_left]
-  -- `π` kills the multiple of the field added by the change of the hitting time.
-  exact (π.map_smul _ (V 0 p)).trans (by rw [ℓ.projKerAlong_apply_self _ hℓ, smul_zero])
-
-/-- **Surjectivity of the differential at the origin.** If the range of the parameter derivative
-`D` of `w ↦ Φ^{V w}_{T₀}(p)` and the field `V 0 p` span the tangent space, the derivative of the
-section equation in `(y, w)` at the origin is onto `ker ℓ`. In Banach spaces this need not give
-a continuous linear right inverse. -/
-theorem surjective_fderiv_equation (hℓ : ℓ (V 0 p) ≠ 0)
-    {D : Λ →L[ℝ] E}
-    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D)
-    (hDrange : LinearMap.range (D : Λ →ₗ[ℝ] E) ⊔ (ℝ ∙ (V 0 p : E)) = ⊤) :
-    Surjective (fderiv ℝ (equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) 0) := by
-  intro k
-  -- Write `k = D w' + c • V 0 p`.
-  have hk : (k : E) ∈ (⊤ : Submodule ℝ E) := Submodule.mem_top
-  rw [← hDrange] at hk
-  obtain ⟨a, ⟨w', rfl⟩, b, hb, hab⟩ := Submodule.mem_sup.1 hk
-  have hker : ℝ ∙ (V 0 p : E) ≤ (ℓ.projKerAlong (V 0 p) hℓ).ker :=
-    (Submodule.span_singleton_le_iff_mem _ _).2 (ℓ.projKerAlong_apply_self _ hℓ)
-  have hb0 : ℓ.projKerAlong (V 0 p) hℓ b = 0 := hker hb
-  refine ⟨(0, w'), ?_⟩
-  rw [fderiv_equation_zero_inr_apply hV hP hp hℓ hD, ← ℓ.projKerAlong_apply_idem _ hℓ k,
-    ← hab, ContinuousLinearMap.coe_coe, map_add, hb0, add_zero]
-
-end Parameter
-
 /-! ### Zeros and the derivative along the section -/
 
 /-- **Zeros of the section equation are fixed points.** If `(y, w)` is a zero of the section
 equation and the trajectory of `x = φ⁻¹ (φ p + y)` reaches the section at its hitting time `τ` at a
 point of the chart, then `x` returns to itself at time `τ`. -/
-private theorem flowOf_eq_of_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
+private theorem flowOf_eq_of_equation_eq_zero
+    {π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)}
+    (hπ : Injective fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u)
     {y : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)} {w : Λ} {x : M} (hx : I.extChartAtSymmAdd p y = x)
     (hw : CMDiff 1 (fun z ↦ (⟨z, V w z⟩ : TangentBundle I M)))
     {τ : ℝ} (hτ : hittingTime V p T₀ ℓ (w, x) = τ)
     (htgt : extChartAt I p p + (y : E) ∈ (extChartAt I p).target)
     (hlevel : levelFun (I := I) p ℓ (flowOf (V w) τ x) = levelFun (I := I) p ℓ p)
     (hretsrc : flowOf (V w) τ x ∈ (extChartAt I p).source)
-    (hS0 : equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ) (y, w) = 0) :
+    (hS0 : equation V p T₀ ℓ π (y, w) = 0) :
     flowOf (V w) τ x = x := by
   subst hx hτ
   set φ := extChartAt I p
-  set π := ℓ.projKerAlong (V 0 p) hℓ
   have hφx : φ (I.extChartAtSymmAdd p y) = φ p + y := extChartAt_extChartAtSymmAdd htgt
   set x := I.extChartAtSymmAdd p (y : E)
   set τ := hittingTime V p T₀ ℓ (w, x)
   have h0 : π (φ (flowOf (V w) τ x) - φ p - y) = 0 := by
     simpa only [equation_apply, returnMap_apply hw] using hS0
-  -- The displacement lies in `ker ℓ`, where `π` is the identity.
+  -- The displacement lies in `ker ℓ`, where `π` is injective.
   have hΔ : φ (flowOf (V w) τ x) - φ p - (y : E) ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := by
     have hlev := hlevel.trans (levelFun_extChartAtSymmAdd htgt (ℓ := ℓ) y.property).symm
     rw [levelFun_apply, levelFun_apply] at hlev
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_sub, ← hφx, map_sub, sub_eq_zero]
     exact hlev
-  have h1 := ℓ.projKerAlong_apply_idem _ hℓ ⟨_, hΔ⟩
-  rw [h0] at h1
+  have h1 : (⟨_, hΔ⟩ : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) = 0 := hπ (h0.trans (map_zero π).symm)
   have h2 : φ (flowOf (V w) τ x) = φ x := by
     rw [hφx]
     have := congrArg Subtype.val h1
     simp only [ZeroMemClass.coe_zero] at this
-    rw [sub_sub, eq_comm, sub_eq_zero] at this
+    rw [sub_sub, sub_eq_zero] at this
     exact this
   exact φ.injOn hretsrc (extChartAtSymmAdd_mem_source htgt) h2
 
@@ -571,12 +503,117 @@ end Transverse
 
 include hp
 
+/-! ### The parameter derivative -/
+
+/-- **The parameter derivative of the section equation.** At the origin, the derivative of the
+section equation in the direction of a parameter `w'` is `π (ρ (D w'))`, where `D` is the derivative
+of `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multiple of `V 0 p`, which
+`π` kills. The derivative `D` is read in the model space `E`. -/
+private theorem fderiv_equation_projKerAlong_zero_inr_apply (hℓ : ℓ (V 0 p) ≠ 0)
+    {D : Λ →L[ℝ] E}
+    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D) (w' : Λ) :
+    fderiv ℝ (equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) 0 (0, w') =
+      ℓ.projKerAlong (V 0 p) hℓ (D w') := by
+  set π := ℓ.projKerAlong (V 0 p) hℓ
+  have hsrc : flowOf (V 0) T₀ p ∈ (extChartAt I p).source := by
+    rw [hp]
+    exact mem_extChartAt_source p
+  -- The hitting time `σ` of the points `(w, p)`.
+  set σ : Λ → ℝ := fun w ↦ hittingTime V p T₀ ℓ (w, p)
+  have hσ : DifferentiableAt ℝ σ 0 := by
+    have hτ : ContMDiffAt (𝓘(ℝ, Λ).prod I) 𝓘(ℝ) 1 (hittingTime V p T₀ ℓ) (0, p) :=
+      contMDiffAt_one_flowHittingTime
+    have h := hτ.comp (0 : Λ)
+      (contMDiffAt_id.prodMk contMDiffAt_const :
+        ContMDiffAt 𝓘(ℝ, Λ) (𝓘(ℝ, Λ).prod I) 1 (fun w : Λ ↦ (w, p)) 0)
+    rw [contMDiffAt_iff_contDiffAt] at h
+    exact h.differentiableAt (by simp)
+  have hσ0 : σ 0 = T₀ := hittingTime_base
+  -- The flow from `p` read in the chart, and its partial derivatives.
+  have hΨ := hasFDerivAt_extChartAt_flowOf_param hV hP hp hD
+  rw [← hσ0] at hΨ
+  -- The derivative along the parameter, computed through `Ψ` and `σ`.
+  have hS : DifferentiableAt ℝ (equation V p T₀ ℓ π)
+      ((0 : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)), (0 : Λ)) := by
+    rw [Prod.mk_zero_zero]
+    exact (contDiffAt_equation_zero le_rfl hV hP hsrc π).differentiableAt (by simp)
+  have hslice := (π.hasFDerivAt.comp (0 : Λ)
+    ((hΨ.comp_graph hσ.hasFDerivAt).sub_const (extChartAt I p p))).congr_of_eventuallyEq
+      (f₁ := fun w ↦ equation V p T₀ ℓ π (0, w))
+      (Eventually.of_forall fun w ↦ by
+        simp [equation_apply, extChartAtSymmAdd_zero, returnMap_apply (hV.apply_param w), σ])
+  have h := congrArg (· w') ((fderiv_slice_right hS).symm.trans hslice.fderiv)
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
+    ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_id', id_eq, Prod.mk_zero_zero] at h
+  rw [h, ContinuousLinearMap.coprod_apply, map_add, add_eq_left]
+  -- `π` kills the multiple of the field added by the change of the hitting time.
+  exact (π.map_smul _ (V 0 p)).trans (by rw [ℓ.projKerAlong_apply_self _ hℓ, smul_zero])
+
+/-- The parameter derivative for any `π` is the fixed-time derivative projected along the
+velocity, followed by `π`. Indeed the displacement of a true hit belongs to `ker ℓ`. -/
+theorem fderiv_equation_zero_inr_apply (hℓ : ℓ (V 0 p) ≠ 0)
+    (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) {D : Λ →L[ℝ] E}
+    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D) (w' : Λ) :
+    fderiv ℝ (equation V p T₀ ℓ π) 0 (0, w') = π (ℓ.projKerAlong (V 0 p) hℓ (D w')) := by
+  set ρ := ℓ.projKerAlong (V 0 p) hℓ
+  let L := π.comp (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)).subtypeL
+  have heq : equation V p T₀ ℓ π =ᶠ[𝓝 0] L ∘ equation V p T₀ ℓ ρ := by
+    obtain ⟨hg, hgv⟩ := levelFun_at_return hp hℓ
+    have hlevel := eventually_levelFun_flowOf_hittingTime_eq hV hP hg hgv
+    rw [hp] at hlevel
+    filter_upwards [(tendsto_sectionInitialData (I := I) (ℓ := ℓ)).eventually hlevel]
+      with ⟨y, w⟩ hy
+    simp only [equation_apply, comp_apply, returnMap_apply (hV.apply_param w),
+      L, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+    apply congrArg π
+    refine (congrArg Subtype.val (ℓ.projKerAlong_apply_idem _ hℓ ⟨_, ?_⟩)).symm
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, map_sub,
+      show ℓ y = 0 from y.property, sub_zero, sub_eq_zero]
+    exact hy
+  have hd := (contDiffAt_equation_zero le_rfl hV hP
+    (by rw [hp]; exact mem_extChartAt_source p) ρ).differentiableAt one_ne_zero
+  rw [heq.fderiv_eq, fderiv_comp _ L.differentiableAt hd, L.fderiv,
+    ContinuousLinearMap.comp_apply, fderiv_equation_projKerAlong_zero_inr_apply hV hP hp hℓ hD]
+  rfl
+
+/-- **Surjectivity of the differential at the origin.** If the range of the parameter derivative
+`D` of `w ↦ Φ^{V w}_{T₀}(p)` and the field `V 0 p` span the tangent space and `π` maps `ker ℓ` onto
+itself, the derivative of the section equation in `(y, w)` at the origin is onto `ker ℓ`.
+In Banach spaces this need not give
+a continuous linear right inverse. -/
+theorem surjective_fderiv_equation (hℓ : ℓ (V 0 p) ≠ 0)
+    (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ))
+    (hπ : Surjective fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u)
+    {D : Λ →L[ℝ] E}
+    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D)
+    (hDrange : LinearMap.range (D : Λ →ₗ[ℝ] E) ⊔ (ℝ ∙ (V 0 p : E)) = ⊤) :
+    Surjective (fderiv ℝ (equation V p T₀ ℓ π) 0) := by
+  intro u
+  obtain ⟨k, rfl⟩ := hπ u
+  -- Write `k = D w' + c • V 0 p`.
+  have hk : (k : E) ∈ (⊤ : Submodule ℝ E) := Submodule.mem_top
+  rw [← hDrange] at hk
+  obtain ⟨a, ⟨w', rfl⟩, b, hb, hab⟩ := Submodule.mem_sup.1 hk
+  have hker : ℝ ∙ (V 0 p : E) ≤ (ℓ.projKerAlong (V 0 p) hℓ).ker :=
+    (Submodule.span_singleton_le_iff_mem _ _).2 (ℓ.projKerAlong_apply_self _ hℓ)
+  have hb0 : ℓ.projKerAlong (V 0 p) hℓ b = 0 := hker hb
+  refine ⟨(0, w'), ?_⟩
+  rw [fderiv_equation_zero_inr_apply hV hP hp hℓ π hD]
+  apply congrArg π
+  apply congrArg Subtype.val
+  rw [← ℓ.projKerAlong_apply_idem _ hℓ k,
+    ← hab, ContinuousLinearMap.coe_coe, map_add, hb0, add_zero]
+
+/-! ### Closed returns and zeros -/
+
 /-- Near the origin a zero of the equation is exactly a return of the section point to
-itself at the hitting time. The projection is along the original field at `p`. -/
-theorem eventually_equation_eq_zero_iff_flowOf_eq (hℓ : ℓ (V 0 p) ≠ 0) :
+itself at the hitting time. It suffices that `π` be injective on `ker ℓ`. -/
+theorem eventually_equation_eq_zero_iff_flowOf_eq (hℓ : ℓ (V 0 p) ≠ 0)
+    (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ))
+    (hπ : Injective fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u) :
     ∀ᶠ z : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ in 𝓝 0,
       let x := I.extChartAtSymmAdd p z.1
-      equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ) z = 0 ↔
+      equation V p T₀ ℓ π z = 0 ↔
         flowOf (V z.2) (hittingTime V p T₀ ℓ (z.2, x)) x = x := by
   have hι := tendsto_sectionInitialData (I := I) (p := p) (ℓ := ℓ) (Λ := Λ)
   obtain ⟨hg, hgv⟩ := levelFun_at_return hp hℓ
@@ -588,29 +625,29 @@ theorem eventually_equation_eq_zero_iff_flowOf_eq (hℓ : ℓ (V 0 p) ≠ 0) :
     hι.eventually hlevel, hι.eventually (hend.eventually (extChartAt_source_mem_nhds
       (I := I) p))] with ⟨y, w⟩ htgt hlevel hretsrc
   dsimp only at htgt hlevel hretsrc ⊢
-  refine ⟨flowOf_eq_of_equation_eq_zero hℓ rfl (hV.apply_param w) rfl htgt hlevel hretsrc,
+  refine ⟨flowOf_eq_of_equation_eq_zero hπ rfl (hV.apply_param w) rfl htgt hlevel hretsrc,
     fun h ↦ ?_⟩
   simp only [equation_apply, returnMap_apply (hV.apply_param w), h,
     extChartAt_extChartAtSymmAdd htgt, add_sub_cancel_left, sub_self, map_zero]
 
 /-- At nearby zeros, the derivative in a tangent direction `dφ ξ` is the projected
 difference `π (dφ (DP ξ) - dφ ξ)` for the transition map `P` of the individual field. -/
-theorem eventually_fderiv_equation_inl_apply (hℓ : ℓ (V 0 p) ≠ 0) :
+theorem eventually_fderiv_equation_inl_apply (hℓ : ℓ (V 0 p) ≠ 0)
+    (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ))
+    (hπ : Injective fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u) :
     ∀ᶠ z : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ in 𝓝 0,
       let x := I.extChartAtSymmAdd p z.1
       let t := hittingTime V p T₀ ℓ (z.2, x)
       let P := flowTransition (V z.2) (levelFun (I := I) p ℓ) t x
       let A := mfderiv I 𝓘(ℝ, E) (extChartAt I p) x
-      let π := ℓ.projKerAlong (V 0 p) hℓ
       equation V p T₀ ℓ π z = 0 → ∀ (ξ : TangentSpace I x) (hξ : ℓ (A ξ) = 0),
         fderiv ℝ (equation V p T₀ ℓ π) z (⟨_, hξ⟩, 0) =
           π (A (mfderiv I I P x ξ) - A ξ) := by
-  set π := ℓ.projKerAlong (V 0 p) hℓ
   have hι := tendsto_sectionInitialData (I := I) (p := p) (ℓ := ℓ) (Λ := Λ)
   obtain ⟨hg, hgv⟩ := levelFun_at_return hp hℓ
   filter_upwards [
     hι.eventually (eventually_mem_flowDomain_hittingTime (ℓ := ℓ) hV hP),
-    eventually_equation_eq_zero_iff_flowOf_eq hV hP hp hℓ,
+    eventually_equation_eq_zero_iff_flowOf_eq hV hP hp hℓ π hπ,
     tendsto_sectionDisplacement.eventually
       (eventually_extChartAt_add_mem_target (I := I) (p := p) BoundarylessManifold.isInteriorPoint),
     hι.eventually (eventually_eventuallyEq_snd_returnMap hV hP hg hgv),
@@ -629,16 +666,17 @@ theorem eventually_fderiv_equation_inl_apply (hℓ : ℓ (V 0 p) ≠ 0) :
 /-- **Closed orbits near `p` meet the section.** For `(w, t, z)` near `(0, T₀, p)`, the flow of
 `V w` from `z` is defined at time `t`. If it returns to `z`, the trajectory meets the section at
 `x = φ⁻¹ (φ p + y)` with `(y, w)` in a given neighbourhood `N` of the origin. Then `(y, w)` is a
-zero of the section equation, `t` is the hitting time of `x`, and the section is transverse to
-`V w` at `x`. -/
+zero of the section equation for any `π`, `t` is the hitting time of `x` and the section
+is transverse to `V w` at `x`. -/
 theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
+    (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ))
     {N : Set (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ)} (hN : N ∈ 𝓝 0) :
     ∀ᶠ q : Λ × ℝ × M in 𝓝 ((0 : Λ), T₀, p), q.2 ∈ flowDomain (V q.1) ∧
       (flowOf (V q.1) q.2.1 q.2.2 = q.2.2 →
         ∃ (y : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) (s : ℝ), (y, q.1) ∈ N ∧
           (s, q.2.2) ∈ flowDomain (V q.1) ∧ flowOf (V q.1) s q.2.2 = I.extChartAtSymmAdd p y ∧
           hittingTime V p T₀ ℓ (q.1, I.extChartAtSymmAdd p y) = q.2.1 ∧
-          equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ) (y, q.1) = 0 ∧
+          equation V p T₀ ℓ π (y, q.1) = 0 ∧
           ContMDiffAt I 𝓘(ℝ) 1 (levelFun (I := I) p ℓ) (I.extChartAtSymmAdd p y) ∧
           mvfderiv I (levelFun (I := I) p ℓ) (I.extChartAtSymmAdd p y)
             (V q.1 (I.extChartAtSymmAdd p y)) ≠ 0) := by
@@ -647,13 +685,13 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
     ((contMDiffAt_levelFun (mem_extChartAt_source p)).comp (0, p) contMDiffAt_snd)
     (mvfderiv_levelFun_self_ne_zero hℓ)
   set φ := extChartAt I p
-  set π := ℓ.projKerAlong (V 0 p) hℓ
+  set ρ := ℓ.projKerAlong (V 0 p) hℓ
   -- Read the entry point in projected chart coordinates, retaining the parameter.
-  have hΘ : Tendsto (fun q : Λ × M ↦ (π (φ (flowOf (V q.1) (σ q) q.2) - φ p), q.1))
+  have hΘ : Tendsto (fun q : Λ × M ↦ (ρ (φ (flowOf (V q.1) (σ q) q.2) - φ p), q.1))
       (𝓝 ((0 : Λ), p)) (𝓝 0) := by
     have hφ := (continuousAt_extChartAt (I := I) p).tendsto.comp hπ
     simpa only [comp_apply, φ, sub_self, map_zero, Prod.mk_zero_zero] using
-      ((π.continuous.tendsto _).comp (hφ.sub_const (φ p))).prodMk_nhds
+      ((ρ.continuous.tendsto _).comp (hφ.sub_const (φ p))).prodMk_nhds
         (continuous_fst.tendsto ((0 : Λ), p))
   have hpr : Tendsto (fun q : Λ × ℝ × M ↦ (q.1, q.2.2)) (𝓝 ((0 : Λ), T₀, p)) (𝓝 ((0 : Λ), p)) :=
     (continuous_fst.prodMk continuous_snd.snd).tendsto _
@@ -694,23 +732,24 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
 equation in `y` is injective. Then the return derivative at `x = φ⁻¹ (φ p + y)` for the
 hitting time of `V w` has no eigenvalue `1`. -/
 theorem eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd
-    (hℓ : ℓ (V 0 p) ≠ 0) :
+    (hℓ : ℓ (V 0 p) ≠ 0)
+    (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ))
+    (hπ : Injective fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u) :
     ∀ᶠ z : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ in 𝓝 0,
-      equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ) z = 0 →
-      Injective ((fderiv ℝ (equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) z).comp
+      equation V p T₀ ℓ π z = 0 →
+      Injective ((fderiv ℝ (equation V p T₀ ℓ π) z).comp
         (ContinuousLinearMap.inl ℝ (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) Λ)) →
       ¬(returnDerivative (V z.2) (levelFun (I := I) p ℓ)
         (hittingTime V p T₀ ℓ (z.2, I.extChartAtSymmAdd p z.1))
           (I.extChartAtSymmAdd p z.1)).HasEigenvalue 1 := by
   set φ := extChartAt I p
-  set π := ℓ.projKerAlong (V 0 p) hℓ
   have hι := tendsto_sectionInitialData (I := I) (p := p) (ℓ := ℓ) (Λ := Λ)
   filter_upwards [
     hι.eventually (eventually_mem_source_and_mvfderiv_levelFun_ne_zero
       hV.continuous.continuousAt hℓ),
     hι.eventually (eventually_mem_flowDomain_hittingTime (ℓ := ℓ) hV hP),
-    eventually_equation_eq_zero_iff_flowOf_eq hV hP hp hℓ,
-    eventually_fderiv_equation_inl_apply hV hP hp hℓ] with
+    eventually_equation_eq_zero_iff_flowOf_eq hV hP hp hℓ π hπ,
+    eventually_fderiv_equation_inl_apply hV hP hp hℓ π hπ] with
     ⟨y, w⟩ ⟨hxsrc, hgvx⟩ hdom hiff hder hS0 hinj
   dsimp only at hxsrc hgvx hdom hiff hder hS0 hinj ⊢
   set x := I.extChartAtSymmAdd p (y : E)
@@ -780,10 +819,15 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
     infer_instance
   -- A linear form `ℓ` with `ℓ (V 0 p) ≠ 0` cuts out a section `{ℓ ∘ φ = ℓ (φ p)}` through `p`.
   obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : StrongDual ℝ E, ℓ (V 0 p) ≠ 0 := SeparatingDual.exists_ne_zero hp0
-  set S := equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)
+  set π := ℓ.projKerAlong (V 0 p) hℓ
+  have hπ : Bijective fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u := by
+    rw [show (fun u : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) ↦ π u) = id from
+      funext (ℓ.projKerAlong_apply_idem _ hℓ)]
+    exact bijective_id
+  set S := equation V p T₀ ℓ π
   -- Parametric transversality for the section equation.
   have hsurj : Surjective (fderiv ℝ S 0) := by
-    refine surjective_fderiv_equation hV hP hp hℓ (D := D) hD ?_
+    refine surjective_fderiv_equation hV hP hp hℓ π hπ.2 (D := D) hD ?_
     have hv : (V 0 p : E) = V 0 (flowOf (V 0) T₀ p) := by rw [hp]
     rw [hv]
     exact hDrange
@@ -799,8 +843,8 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
   rw [Prod.mk_zero_zero] at hQ
   -- Every nearby closed orbit gives a zero in `Q` where surjectivity of the derivative in
   -- the section variable implies nondegeneracy.
-  refine ⟨_, eventually_exists_equation_eq_zero hV hP hp hℓ (inter_mem hQ
-    (eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd hV hP hp hℓ)),
+  refine ⟨_, eventually_exists_equation_eq_zero hV hP hp hℓ π (inter_mem hQ
+    (eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd hV hP hp hℓ π hπ.1)),
     fun _ h ↦ h.1, ?_⟩
   rw [ae_iff]
   refine measure_mono_null (fun w hw ↦ ?_) hnull
