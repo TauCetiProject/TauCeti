@@ -44,6 +44,8 @@ these natural numbers is zero.
 
 ## Main declarations
 
+* `TauCeti.fwdDiff_iter_comp_addMonoidHom`: iterated differences of `F ∘ φ` for an additive
+  homomorphism `φ`.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_succ`: a negative forward difference advances the
   alternating iterate by one step.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum`: the alternating iterate as a
@@ -72,6 +74,8 @@ these natural numbers is zero.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
+* `Polynomial.fwdDiff_iter_eval_natCast`: differences of the sequence of values of a polynomial at
+  the natural numbers.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
 -/
@@ -83,6 +87,12 @@ open scoped fwdDiff
 namespace TauCeti
 
 variable {M G : Type*} [AddCommMonoid M] [AddCommGroup G]
+
+/-- Iterated forward differences along an additive homomorphism `φ`: the `n`-th difference of
+`x ↦ F (φ x)` with step `s` at `x` is the `n`-th difference of `F` with step `φ s` at `φ x`. -/
+theorem fwdDiff_iter_comp_addMonoidHom {N : Type*} [AddCommMonoid N] (F : M → G) (φ : N →+ M)
+    (n : ℕ) (s x : N) : Δ_[s]^[n] (fun y ↦ F (φ y)) x = Δ_[φ s]^[n] F (φ x) := by
+  simp [fwdDiff_iter_eq_sum_shift]
 
 /-- Differencing once advances the alternating iterated forward difference by one step. -/
 theorem neg_one_pow_smul_fwdDiff_iter_succ (n : ℕ) (F : M → G) (s : M) :
@@ -397,6 +407,12 @@ end TauCeti
 namespace Polynomial
 
 open scoped Polynomial
+
+/-- The iterated forward differences of the sequence `p(0), p(1), …` of values of a polynomial are
+the values of the iterated forward differences of `p` as a function on the ring. -/
+theorem fwdDiff_iter_eval_natCast {R : Type*} [Ring R] (p : R[X]) (k n : ℕ) :
+    Δ_[1]^[k] (fun m : ℕ ↦ p.eval (m : R)) n = Δ_[1]^[k] p.eval (n : R) := by
+  simpa using TauCeti.fwdDiff_iter_comp_addMonoidHom p.eval (Nat.castAddMonoidHom R) k 1 n
 
 /-- **A polynomial vanishing at `0, 1, …, natDegree p` is zero**, over any commutative ring
 without additive torsion, for example any `ℚ`-algebra (`HasUniqueDiv.of_module_rat`). The
