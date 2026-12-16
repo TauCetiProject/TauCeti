@@ -179,7 +179,7 @@ theorem isZero_id (n : ℕ) : IsZero (relativeGroupHomology (MonoidHom.id G) (�
 /-- If `φ` is onto, then the relative group homology vanishes in degree `0`. -/
 theorem isZero_zero_of_surjective (hφ : Function.Surjective φ.hom) :
     IsZero (relativeGroupHomology f φ 0) :=
-  have := groupHomology.epi_map_zero_of_surjective f φ hφ
+  have := groupHomology.epi_map_0_of_surjective f φ hφ
   isZero_zero_of_epi f φ
 
 end relativeGroupHomology
