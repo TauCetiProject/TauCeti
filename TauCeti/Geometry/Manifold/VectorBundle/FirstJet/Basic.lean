@@ -670,7 +670,7 @@ theorem contDiffWithinAt_localRep {n : ℕ∞ω} [IsManifold I n M]
   have hy := mem_extChartAt_source_of_mem_baseSet I hi
   -- The fibre coordinate of `s` in the trivialization at `y` is `C^n` at `y`, hence so is its
   -- fibre coordinate in the trivialization at `i`, which is its coordinate change.
-  have hc := ContMDiffFiberBundle.contMDiffAt_coordChange (IB := I) (IF := 𝓘(𝕜, F)) (n := n)
+  have hc := Trivialization.contMDiffAt_coordChange (IB := I) (IF := 𝓘(𝕜, F)) (n := n)
     (trivializationAt F V y) (trivializationAt F V i) ⟨mem_baseSet_trivializationAt F V y, hi.1⟩
     (trivializationAt F V y ⟨y, s y⟩).2
   have h₁ : ContMDiffAt I 𝓘(𝕜, F) n (fun x ↦ (trivializationAt F V i ⟨x, s x⟩).2)

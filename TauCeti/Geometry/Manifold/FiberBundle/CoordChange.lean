@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Basic
 The coordinate change `(b, v) ↦ e.coordChange e' b v` between two trivializations of the atlas of
 a `C^n` fibre bundle (`TauCeti.ContMDiffFiberBundle`) is `C^n` on the product of the overlap of
 their base sets with the model fibre. Since this product is open, the coordinate change is `C^n` at
-each of its points (`TauCeti.ContMDiffFiberBundle.contMDiffAt_coordChange`), which is the form used
+each of its points (`Bundle.Trivialization.contMDiffAt_coordChange`), which is the form used
 to compose it with other maps.
 -/
 
@@ -22,7 +22,9 @@ public section
 open Bundle Set
 open scoped ContDiff
 
-namespace TauCeti.ContMDiffFiberBundle
+namespace Bundle.Trivialization
+
+open TauCeti
 
 variable {n : ℕ∞ω} {𝕜 B F : Type*} {E : B → Type*} [NontriviallyNormedField 𝕜]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
@@ -41,4 +43,4 @@ theorem contMDiffAt_coordChange (e e' : Trivialization F (π F E)) [MemTrivializ
   (ContMDiffFiberBundle.contMDiffOn_coordChange e e').contMDiffAt
     (((e.open_baseSet.inter e'.open_baseSet).prod isOpen_univ).mem_nhds ⟨hb, mem_univ v⟩)
 
-end TauCeti.ContMDiffFiberBundle
+end Bundle.Trivialization

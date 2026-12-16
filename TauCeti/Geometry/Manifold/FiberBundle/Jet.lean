@@ -168,7 +168,7 @@ theorem contDiffAt_fiberCoordChange {n : ℕ∞ω} [IsManifold I n M]
       (fun p : M × F ↦ (trivializationAt F V i).coordChange (trivializationAt F V j) p.1 p.2)
       ((extChartAt I j).symm (extChartAt I j y), v) := by
     rw [(extChartAt I j).left_inv hy]
-    exact ContMDiffFiberBundle.contMDiffAt_coordChange _ _ ⟨hi, ((mem_baseSet_iff F V).1 hj).1⟩ v
+    exact Trivialization.contMDiffAt_coordChange _ _ ⟨hi, ((mem_baseSet_iff F V).1 hj).1⟩ v
   -- Reading the base point through the inverse of the extended chart is `C^n`.
   have hsymm : ContMDiffAt 𝓘(𝕜, E) I n (extChartAt I j).symm (extChartAt I j y) :=
     (contMDiffOn_extChartAt_symm j).contMDiffAt
