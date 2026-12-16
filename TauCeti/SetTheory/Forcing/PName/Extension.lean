@@ -16,7 +16,8 @@ public import TauCeti.SetTheory.Forcing.PName.Forces
 Let `P` be a preorder of forcing conditions, smaller conditions being stronger, let `N` be a
 subname-closed set of poset names, and let `G` be a filter of conditions. The *extension*
 `N[G]` (`TauCeti.Forcing.PName.extension N G`) is the set of valuations at `G` of the names of
-`N`, a substructure of the universe of sets for the language of set theory. This file proves the
+`N`, a substructure of the universe of sets for the language of set theory. Since `N` is closed
+under subnames, the extension is transitive, and so satisfies Extensionality. This file proves the
 **truth lemma**: for a bounded formula `φ` of set theory whose variables are assigned names of
 `N`,
 
@@ -44,6 +45,10 @@ that meets its truth tests (`TauCeti.Forcing.PName.forces_iff_forall_realize_toE
 
 * `TauCeti.Forcing.PName.extension N G`: the extension, with the valuation map
   `TauCeti.Forcing.PName.toExtension G : N → extension N G`.
+* `TauCeti.Forcing.PName.SubnameClosed.mem_extension_of_mem`,
+  `TauCeti.Forcing.PName.SubnameClosed.mem_range_subtype_extension`,
+  `TauCeti.Forcing.PName.SubnameClosed.realize_extensionality_extension`: the extension is
+  transitive, and so satisfies Extensionality.
 * `TauCeti.Forcing.PName.memTest`, `TauCeti.Forcing.PName.eqTest`,
   `TauCeti.Forcing.PName.atomicTests N`: the atomic tests.
 * `TauCeti.Forcing.PName.val_mem_val_iff_exists_forcesMem`,
@@ -123,6 +128,28 @@ theorem toExtension_mem_toExtension_iff {σ τ : N} :
     (toExtension G σ : ZFSet.{w}) ∈ (toExtension G τ : ZFSet.{w}) ↔
       (σ : PName.{u, w} P).val G ∈ (τ : PName.{u, w} P).val G := by
   rw [coe_toExtension, coe_toExtension, ZFSet.mk_mem_iff]
+
+/-- **The extension is transitive.** For a subname-closed set `N` of names, every element of an
+element of the extension `N[G]` belongs to `N[G]`: it is the valuation of a child of a name of
+`N`. -/
+theorem SubnameClosed.mem_extension_of_mem (hN : SubnameClosed N) {x y : ZFSet.{w}}
+    (hx : x ∈ extension N G) (hy : y ∈ x) : y ∈ extension N G := by
+  obtain ⟨τ, hτ, rfl⟩ := mem_extension_iff.1 hx
+  obtain ⟨σ, hσ, rfl⟩ := hN.exists_mem_eq_mk_val_of_mem_mk_val hτ hy
+  exact mem_extension_iff.2 ⟨σ, hσ, rfl⟩
+
+/-- For a subname-closed set `N` of names, the inclusion of the extension `N[G]` into the
+universe of sets has transitive range: every member of an element of `N[G]` belongs to `N[G]`. -/
+theorem SubnameClosed.mem_range_subtype_extension (hN : SubnameClosed N) (x : extension N G)
+    {y : ZFSet.{w}} (hy : y ∈ (extension N G).subtype x) :
+    y ∈ Set.range (extension N G).subtype :=
+  ⟨⟨y, hN.mem_extension_of_mem x.prop hy⟩, rfl⟩
+
+/-- For a subname-closed set `N` of names, the extension `N[G]` satisfies Extensionality, since
+it is transitive. -/
+theorem SubnameClosed.realize_extensionality_extension (hN : SubnameClosed N) :
+    extension N G ⊨ set.extensionality :=
+  ZFSet.realize_extensionality_of_embedding _ fun x _ ↦ hN.mem_range_subtype_extension x
 
 end Extension
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Definability.Basic
 public import TauCeti.ModelTheory.SetTheory.Pair
+public import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Closure of a transitive model of ZF under definable operations
@@ -22,6 +23,7 @@ constructions whose description is definable over `M`:
 * the range of a function `F` on an element `x ∈ M` when `F` maps the elements of `x` into `M` and
   its graph is definable over `M`, by the Replacement schema;
 * unions, unordered pairs, singletons, binary unions, insertion and Kuratowski ordered pairs;
+* domains: the set of first entries of the ordered pairs belonging to an element of `M`;
 * the operation `C ↦ {⟨c, o⟩ | c ∈ C}` for a fixed `o ∈ M`, whose graph is definable over `M`.
 
 The atomic definable sets are those given by membership, by the equation `z = ⟨x, y⟩` and by the
@@ -45,6 +47,8 @@ its result.
 * `ZFSet.IsTransitive.sUnion_mem`, `ZFSet.IsTransitive.pair_mem`: closure under unions and
   Kuratowski ordered pairs, with `ZFSet.IsTransitive.insert_mem`,
   `ZFSet.IsTransitive.singleton_mem` and `ZFSet.IsTransitive.union_mem`.
+* `ZFSet.IsTransitive.exists_mem_forall_mem_iff_exists_pair_mem`: closure under domains, the
+  sets of first entries of the ordered pairs belonging to a set.
 * `ZFSet.IsTransitive.range_pair_const_mem`, `ZFSet.IsTransitive.definable_eq_range_pair_const`:
   closure under `C ↦ {⟨c, o⟩ | c ∈ C}`, whose graph is definable.
 
@@ -221,6 +225,26 @@ theorem IsTransitive.insert_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) 
 of `M`. -/
 theorem IsTransitive.pair_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : pair x y ∈ M :=
   hM.insert_singleton_mem (hM.singleton_mem hx) (hM.insert_singleton_mem hx hy)
+
+/-- **Domains in a transitive model of ZF.** For an element `x` of `M`, the first entries `σ` of
+the ordered pairs `⟨σ, q⟩` belonging to `x` form an element of `M`. -/
+theorem IsTransitive.exists_mem_forall_mem_iff_exists_pair_mem {x : ZFSet.{u}} (hx : x ∈ M) :
+    ∃ D ∈ M, ∀ σ, σ ∈ D ↔ ∃ q, pair σ q ∈ x := by
+  -- Both entries of a pair in `x` belong to `⋃₀ ⋃₀ x`; separate the first entries out of it.
+  have hU : ⋃₀ ⋃₀ x ∈ M := hM.sUnion_mem (hM.sUnion_mem hx)
+  have hleft {σ q : ZFSet.{u}} (h : pair σ q ∈ x) : σ ∈ ⋃₀ ⋃₀ x :=
+    mem_sUnion_of_mem (mem_singleton.2 rfl) (mem_sUnion_of_mem (singleton_mem_pair σ q) h)
+  have hright {σ q : ZFSet.{u}} (h : pair σ q ∈ x) : q ∈ ⋃₀ ⋃₀ x :=
+    mem_sUnion_of_mem (mem_pair.2 (Or.inr rfl)) (mem_sUnion_of_mem (pair_mem_pair σ q) h)
+  have hdef : (Set.univ : Set M).Definable Language.set
+      {w : Fin 1 ⊕ Unit → M | pair (w (Sum.inl 0) : ZFSet.{u}) (w (Sum.inr ())) ∈ x} :=
+    Set.Definable.ofPred_const (L := Language.set) (p := fun (w : Fin 1 ⊕ Unit → M) (X : M) ↦
+      pair (w (Sum.inl 0) : ZFSet.{u}) (w (Sum.inr ())) ∈ (X : ZFSet.{u}))
+      (hM.definable_pair_mem Set.univ _ _ _) (Set.mem_univ ⟨x, hx⟩)
+  refine ⟨(⋃₀ ⋃₀ x).sep fun σ ↦ ∃ q ∈ ⋃₀ ⋃₀ x, pair σ q ∈ x,
+    hM.sep_mem_of_definable (hM.definable_exists_mem hU hdef) hU, fun σ ↦ ?_⟩
+  rw [mem_sep]
+  exact ⟨fun ⟨_, q, _, h⟩ ↦ ⟨q, h⟩, fun ⟨q, h⟩ ↦ ⟨hleft h, q, hright h, h⟩⟩
 
 /-- In a transitive model of ZF, the set of pairs `⟨c, o⟩` for `c` in an element `C` of `M`, with
 `o` a fixed element of `M`, is an element of `M`. -/
