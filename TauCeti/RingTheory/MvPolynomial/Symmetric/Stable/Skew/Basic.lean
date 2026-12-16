@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.SelfDual
 
 /-!
@@ -98,8 +97,6 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
   `m_ν` for `ν` the partition `μ` with one part `k` removed, and `0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.coeff_specialization_succ`: reading the last variable of a
   specialization through `h_k^⊥`, `x(y₀, …, y_(d-1), t) = ∑_k (h_k^⊥ x)(y₀, …, y_(d-1)) tᵏ`.
-* `TauCeti.SymmetricFunction.equivFinsuppOfBasisLeft_comul`: the coefficient of `s_α` in the first
-  factor of `Δ x` is `s_α^⊥ x`.
 
 ## References
 
@@ -490,14 +487,5 @@ theorem coeff_specialization_succ {d : ℕ} (x : SymmetricFunction R) (a : Fin (
     hallInner_comm, hallInner_comm _ (skew R _ x), hallInner_skew, mul_comm]
   refine congrArg (fun p => hallInner R x (_ * p)) (Finset.prod_congr rfl fun i _ => ?_)
   rw [Finsupp.coe_equivFunOnFinite_symm]
-
-/-- **The coproduct in the Schur basis**: writing `Δ x = ∑_α s_α ⊗ y_α` with the Schur functions
-`s_α` in the first factor, the coefficient `y_α` is `s_α^⊥ x`. -/
-theorem equivFinsuppOfBasisLeft_comul (x : SymmetricFunction R) (α : Σ n : ℕ, n.Partition) :
-    equivFinsuppOfBasisLeft (schurBasis R) (Coalgebra.comul x) α = skew R (schurBasis R α) x := by
-  have hcoord : (schurBasis R).coord α = hallInner R (schurBasis R α) :=
-    LinearMap.ext fun y => by
-      rw [Module.Basis.coord_apply, hallInner_def, Module.Basis.toDual_apply_right]
-  rw [equivFinsuppOfBasisLeft_apply, hcoord, skew_apply]
 
 end TauCeti.SymmetricFunction
