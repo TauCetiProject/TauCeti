@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 public import TauCeti.Topology.Algebra.Group.Torsion
 
@@ -89,16 +90,14 @@ torsion of `ℤ_pˣ` consists of roots of unity of order dividing `φ(q)`, `q = 
 `q = 4` for `p = 2`, so such a homomorphism with values of finite order has `φ(q)`-th power `1`. -/
 theorem isOfFinOrder_monoidHom_padicIntUnits_iff {G : Type*} [MulOneClass G]
     (ψ : G →* ℤ_[p]ˣ) : IsOfFinOrder ψ ↔ ∀ g, IsOfFinOrder (ψ g) := by
-  refine ⟨fun h g ↦ ?_, fun h ↦ isOfFinOrder_iff_pow_eq_one.2
+  rw [MonoidHom.isOfFinOrder_iff_exists_pow_apply_eq_one]
+  refine ⟨fun ⟨n, hn, hψn⟩ g ↦ isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, hψn g⟩, fun h ↦
     ⟨(p ^ padicUnitsDepth p).totient, Nat.totient_pos.2 (pow_pos (Fact.out : p.Prime).pos _),
-      MonoidHom.ext fun g ↦ ?_⟩⟩
-  · obtain ⟨n, hn, hψn⟩ := isOfFinOrder_iff_pow_eq_one.1 h
-    exact isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, by rw [← MonoidHom.pow_apply, hψn,
-      MonoidHom.one_apply]⟩
-  · obtain ⟨δ, hδ⟩ : ψ g ∈ (padicUnitsSection p).range := by
-      rw [← torsion_padicIntUnits_eq_range_section, mem_torsion]
-      exact h g
-    rw [MonoidHom.pow_apply, MonoidHom.one_apply, ← hδ, padicUnitsSection_pow_totient]
+      fun g ↦ ?_⟩⟩
+  obtain ⟨δ, hδ⟩ : ψ g ∈ (padicUnitsSection p).range := by
+    rw [← torsion_padicIntUnits_eq_range_section, mem_torsion]
+    exact h g
+  rw [← hδ, padicUnitsSection_pow_totient]
 
 /-- The torsion subgroup of the p-adic units is finite, including at `p = 2`. -/
 instance finite_torsion_padicIntUnits : Finite (torsion ℤ_[p]ˣ) :=

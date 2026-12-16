@@ -414,11 +414,8 @@ theorem ZMod.eq_of_cast_eq_of_coprime {a b : ℕ} (h : a.Coprime b) {x y : ZMod 
 theorem ZMod.eq_one_of_unitsMap_eq_one_of_coprime {a b : ℕ} (h : a.Coprime b)
     {u : (ZMod (a * b))ˣ} (ha : ZMod.unitsMap (dvd_mul_right a b) u = 1)
     (hb : ZMod.unitsMap (dvd_mul_left b a) u = 1) : u = 1 := by
-  refine Units.ext (ZMod.eq_of_cast_eq_of_coprime h ?_ ?_)
-  · rw [← ZMod.unitsMap_val (dvd_mul_right a b), ha, ← ZMod.unitsMap_val (dvd_mul_right a b),
-      map_one]
-  · rw [← ZMod.unitsMap_val (dvd_mul_left b a), hb, ← ZMod.unitsMap_val (dvd_mul_left b a),
-      map_one]
+  refine Units.ext (ZMod.eq_of_cast_eq_of_coprime h ?_ ?_) <;>
+    simp [← ZMod.unitsMap_val, ha, hb]
 
 namespace ZMod
 

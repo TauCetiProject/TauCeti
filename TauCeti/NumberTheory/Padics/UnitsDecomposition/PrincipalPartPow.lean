@@ -36,9 +36,11 @@ values in `ℤ_pˣ` are described.
   coordinates `TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow`,
   `TauCeti.padicUnitsPrincipalPartPow_mem_unitsPrincipal` and
   `TauCeti.continuous_padicUnitsPrincipalPartPow`.
-* `TauCeti.padicUnitsSection_mul_padicUnitsPrincipalPartPow_one`: `x = ω(x) ⟨x⟩`.
+* `TauCeti.padicUnitsSection_mul_padicUnitsPrincipalPartPow_one`: `x = ω(x) ⟨x⟩`, and
+  `TauCeti.padicUnitsPrincipalPartPow_one_apply_of_mem`: `⟨x⟩ = x` on `1 + qℤ_p`.
 * `TauCeti.padicUnitsPrincipalPartPow_zero`, `TauCeti.padicUnitsPrincipalPartPow_add`,
-  `TauCeti.padicUnitsPrincipalPartPow_intCast`: the exponent laws.
+  `TauCeti.padicUnitsPrincipalPartPow_comp`, `TauCeti.padicUnitsPrincipalPartPow_intCast`: the
+  exponent laws.
 
 ## References
 
@@ -102,10 +104,14 @@ part `⟨x⟩ = ⟨x⟩ ^ 1`. -/
 theorem padicUnitsSection_mul_padicUnitsPrincipalPartPow_one (x : ℤ_[p]ˣ) :
     padicUnitsSection p (PadicInt.unitsToZModPow (padicUnitsDepth p) x) *
       padicUnitsPrincipalPartPow p 1 x = x :=
-  (padicIntUnitsEquivZModUnitsProd p).injective <| by
-    rw [map_mul, padicIntUnitsEquivZModUnitsProd_padicUnitsSection,
-      padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow, one_mul, Prod.mk_mul_mk,
-      mul_one, one_mul, ofAdd_toAdd, ← padicIntUnitsEquivZModUnitsProd_apply_fst]
+  (padicIntUnitsEquivZModUnitsProd p).injective <| by simp [Prod.ext_iff]
+
+/-- On principal units `x ∈ 1 + qℤ_p`, the principal part is the identity: `⟨x⟩ = x`. -/
+@[simp]
+theorem padicUnitsPrincipalPartPow_one_apply_of_mem {x : ℤ_[p]ˣ}
+    (hx : x ∈ unitsPrincipal p (padicUnitsDepth p)) : padicUnitsPrincipalPartPow p 1 x = x := by
+  simpa [unitsToZModPow_eq_one_iff.2 hx] using
+    padicUnitsSection_mul_padicUnitsPrincipalPartPow_one x
 
 /-- `⟨x⟩ ^ 0 = 1`. -/
 @[simp]
@@ -119,6 +125,13 @@ theorem padicUnitsPrincipalPartPow_add (a b : ℤ_[p]) :
   MonoidHom.ext fun x ↦ (padicIntUnitsEquivZModUnitsProd p).injective <| by
     simp only [padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow, MonoidHom.mul_apply,
       map_mul, Prod.mk_mul_mk, mul_one, add_mul, ofAdd_add]
+
+/-- `⟨⟨x⟩ ^ b⟩ ^ a = ⟨x⟩ ^ (a b)`. -/
+@[simp]
+theorem padicUnitsPrincipalPartPow_comp (a b : ℤ_[p]) :
+    (padicUnitsPrincipalPartPow p a).comp (padicUnitsPrincipalPartPow p b) =
+      padicUnitsPrincipalPartPow p (a * b) :=
+  MonoidHom.ext fun x ↦ (padicIntUnitsEquivZModUnitsProd p).injective <| by simp [mul_assoc]
 
 /-- For an integer `k`, `⟨x⟩ ^ k` is the ordinary `k`-th power of `⟨x⟩`. -/
 theorem padicUnitsPrincipalPartPow_intCast (k : ℤ) :

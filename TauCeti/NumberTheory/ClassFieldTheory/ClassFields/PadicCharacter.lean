@@ -127,8 +127,11 @@ private theorem toZModPow_sub_one_mul_eq_zero
     Nat.totient_prime_pow_succ hp e ▸ Nat.totient_dvd_of_dvd (pow_dvd_pow p e.le_succ)
   have hunit : IsUnit ((p ^ e : ℕ) : ZMod (l ^ n)) :=
     (ZMod.isUnit_iff_coprime _ _).2 (Nat.Coprime.pow e n ((Nat.coprime_primes hp Fact.out).2 hv))
-  rw [map_mul, map_natCast, ← hunit.mul_right_eq_zero, ← mul_assoc, ← Nat.cast_mul, hc,
-    Nat.cast_mul, mul_right_comm, h0, zero_mul]
+  have hc' : ((p ^ e : ℕ) : ZMod (l ^ n)) * ((p - 1 : ℕ) : ZMod (l ^ n)) =
+      ((p ^ e).totient : ZMod (l ^ n)) * c := by
+    simpa only [Nat.cast_mul] using congrArg (Nat.cast : ℕ → ZMod (l ^ n)) hc
+  rw [map_mul, map_natCast, ← hunit.mul_right_eq_zero]
+  linear_combination (c : ZMod (l ^ n)) * h0 + PadicInt.toZModPow n (φ σ).toAdd * hc'
 
 /-- **Continuous homomorphisms `G_ℚ → ℤ_l` are unramified outside `l`.** A continuous
 homomorphism from the absolute Galois group of `ℚ` to `ℤ_l` vanishes on the inertia groups at
@@ -195,13 +198,11 @@ private theorem eq_one_of_ker_localCyclotomicCharacter_le_ker
   obtain ⟨ρ, hρ, hρσ⟩ := hU hm
   have hσρ : σ ^ m * ρ⁻¹ ∈ χ.ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, hρσ, mul_inv_cancel]
-  have hσm := MonoidHom.mem_ker.1 (hker hσρ)
-  rw [map_mul, map_inv, MonoidHom.mem_ker.1 hρ, inv_one, mul_one, map_pow] at hσm
+  have hσm : μ σ ^ m = 1 := by simpa [MonoidHom.mem_ker.1 hρ] using hker hσρ
   -- `ℤ_l` is torsion-free.
-  have h := congrArg Multiplicative.toAdd hσm
-  rw [toAdd_pow, toAdd_one, nsmul_eq_mul, mul_eq_zero, Nat.cast_eq_zero] at h
   rw [MonoidHom.one_apply, ← toAdd_eq_zero]
-  exact h.resolve_left Nat.card_pos.ne'
+  have hm0 : m ≠ 0 := Nat.card_pos.ne'
+  simpa [hm0] using congrArg Multiplicative.toAdd hσm
 
 /-- **Continuous homomorphisms `G_ℚ → ℤ_l` are multiples of `log ⟨χ_0⟩ / q`.** For a continuous
 homomorphism `φ` from the absolute Galois group of `ℚ` to `ℤ_l` there is a unique `a ∈ ℤ_l` with
@@ -234,9 +235,9 @@ theorem existsUnique_toAdd_apply_eq_mul_localCyclotomicCharacter
       continuous_toAdd.comp <| continuous_snd.comp <|
         e.continuous.comp (localCyclotomicCharacter_continuous l ℚ)
   have hker : χ.ker ≤ μ.ker := fun ρ hρ ↦ by
-    rw [MonoidHom.mem_ker, ← toAdd_eq_zero, hμ_apply,
-      toAdd_eq_zero.2 (MonoidHom.mem_ker.1 (ker_localCyclotomicCharacter_le_ker hφ hρ)),
-      MonoidHom.mem_ker.1 hρ, map_one, Prod.snd_one, toAdd_one, mul_zero, sub_zero]
+    rw [MonoidHom.mem_ker, ← toAdd_eq_zero]
+    simp [hμ_apply, MonoidHom.mem_ker.1 hρ,
+      toAdd_eq_zero.2 (MonoidHom.mem_ker.1 (ker_localCyclotomicCharacter_le_ker hφ hρ))]
   have hμτ : μ τ = 1 := by
     rw [← toAdd_eq_zero, hμ_apply, hγ, mul_one, sub_self]
   have h := congrArg Multiplicative.toAdd
