@@ -32,6 +32,11 @@ import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
   (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
+* Repeating every part `f i` once for each element of a finite type `κ` multiplies the
+  multinomial coefficient of the total over `κ` by the `card κ`-th power of the original
+  coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
+  `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
+  `j`-th axis.
 -/
 
 public section
@@ -98,6 +103,33 @@ theorem card_filter_forall_card_filter_eq {ι : Type*} [Fintype ι] [DecidableEq
   simp only [← funext_iff, sum_ite_eq', mem_piAntidiag, mem_univ, implies_true, and_true]
 
 end Finset
+
+namespace Nat
+
+open Finset
+
+/-- **Repeating every part.** Repeating each part `f i` of a multinomial coefficient once for each
+`k : κ` gives the coefficient that first distributes the `card κ` copies of the total `∑ i, f i`,
+times the `card κ`-th power of the original coefficient: both count the words of length
+`card κ * ∑ i, f i` in the letters `ι × κ` in which `(i, k)` occurs `f i` times. -/
+theorem multinomial_univ_comp_fst {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι → ℕ) :
+    multinomial univ (fun c : ι × κ ↦ f c.1) =
+      multinomial univ (fun _ : κ ↦ ∑ i, f i) * multinomial univ f ^ Fintype.card κ := by
+  have hfac : ∏ c : ι × κ, (f c.1)! = (∏ i, (f i)!) ^ Fintype.card κ := by
+    rw [Fintype.prod_prod_type, ← prod_pow]
+    simp [prod_const]
+  have hsum : ∑ c : ι × κ, f c.1 = Fintype.card κ * ∑ i, f i := by
+    simp [Fintype.sum_prod_type, sum_mul, mul_comm]
+  -- The factorial of the repeated total, split into `card κ` blocks of size `∑ i, f i`.
+  have hconst : (∑ i, f i)! ^ Fintype.card κ * multinomial univ (fun _ : κ ↦ ∑ i, f i) =
+      (Fintype.card κ * ∑ i, f i)! := by
+    simpa [prod_const] using multinomial_spec univ (fun _ : κ ↦ ∑ i, f i)
+  refine Nat.eq_of_mul_eq_mul_left
+    (Finset.prod_pos (s := univ) fun (c : ι × κ) _ ↦ (f c.1).factorial_pos) ?_
+  rw [multinomial_spec, hsum, ← hconst, hfac, ← multinomial_spec univ f]
+  ring
+
+end Nat
 
 namespace TauCeti
 

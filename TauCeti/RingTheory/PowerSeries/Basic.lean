@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -41,10 +42,13 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
+* `PowerSeries.instCharZero`: power series over a semiring of characteristic zero have
+  characteristic zero.
 * `PowerSeries.coeff_mul_of_ne_zero`: for `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` is
   `f₀ * gₖ + fₖ * g₀ + Σ_{0 < i < k} fᵢ * g_{k - i}`.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
   `f₀ * gₙ₊₁ + Σ_{j ≤ n} fₙ₊₁₋ⱼ * gⱼ`.
+* `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
@@ -239,6 +243,11 @@ section Coeff
 
 variable {R : Type*} [Semiring R]
 
+/-- Power series over a semiring of characteristic zero have characteristic zero, since the
+constant embedding `C` is injective. -/
+instance [CharZero R] : CharZero R⟦X⟧ :=
+  charZero_of_injective_ringHom C_injective
+
 /-- For `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` splits into the two end terms `f₀ * gₖ` and
 `fₖ * g₀` and the terms `fᵢ * g_{k - i}` with `0 < i < k`. -/
 theorem coeff_mul_of_ne_zero (f g : R⟦X⟧) {k : ℕ} (hk : k ≠ 0) :
@@ -257,6 +266,16 @@ theorem coeff_succ_mul_eq_add_sum (f g : R⟦X⟧) (n : ℕ) :
   simp only [Prod.fst_swap, Prod.snd_swap]
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ coeff j f * coeff i g),
     Finset.sum_range_succ, Nat.sub_self, add_comm]
+
+/-- The coefficients of a product `f * mk g` with `g 0 = 0`, indexed by the exponent `j` of the
+factor `mk g`: the term `j = 0` of the convolution vanishes. -/
+theorem coeff_mul_mk_of_apply_zero {g : ℕ → R} (hg : g 0 = 0) (f : R⟦X⟧) (n : ℕ) :
+    coeff n (f * PowerSeries.mk g) = ∑ j ∈ Finset.Icc 1 n, coeff (n - j) f * g j := by
+  rw [coeff_mul, ← Finset.Nat.sum_antidiagonal_swap,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.range_eq_Ico,
+    Finset.sum_eq_sum_Ico_succ_bot n.succ_pos]
+  simp only [Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc, Prod.swap_prod_mk, coeff_mk,
+    hg, mul_zero, zero_add]
 
 /-- A power series whose coefficients vanish from `d₀` on is a polynomial of degree less than `d₀`
 (the zero polynomial if `d₀ = 0`). -/

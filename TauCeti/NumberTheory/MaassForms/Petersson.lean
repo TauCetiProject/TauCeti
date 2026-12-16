@@ -59,6 +59,8 @@ every element of `PSL(2, ℝ)` normalizing `PΓ₀(N)`, such as the image of the
   fundamental domain of area `[SL(2, ℤ) : Γ₀(N)] · π / 3`.
 * `TauCeti.MaassForms.IsAutomorphic.isSquareIntegrable_iff`: for an automorphic function,
   square-integrability over any one fundamental domain is square-integrability.
+* `TauCeti.MaassForms.IsSquareIntegrable.of_dvd`: square-integrability of an automorphic function
+  persists under raising the level.
 * `TauCeti.MaassForms.IsSquareIntegrable.memLp`,
   `TauCeti.MaassForms.IsSquareIntegrable.integrableOn_mul_conj`: a measurable square-integrable
   automorphic function is in `L²` of every fundamental domain, so the Petersson integrand of two
@@ -200,6 +202,32 @@ theorem IsSquareIntegrable.integrableOn_mul_conj {χ' : DirichletCharacter ℂ N
     IntegrableOn (fun z ↦ f z * conj (g z)) F := by
   simpa [IntegrableOn, Pi.mul_def, Pi.star_def, Complex.star_def] using
     (hf.memLp hfa hfm hF).integrable_mul (hg.memLp hga hgm hF).star
+
+/-- **Square-integrability persists under raising the level**: if `f` is automorphic of level `M`
+and square-integrable at level `M`, then it is square-integrable at every positive multiple `N` of
+`M`. A fundamental domain of `PΓ₀(N)` is tiled by the finitely many translates `g • F`, over coset
+representatives `g` of `PΓ₀(N)` in `PΓ₀(M)`, of one `F` of `PΓ₀(M)`, and `|f|²` is
+`PΓ₀(M)`-invariant. -/
+theorem IsSquareIntegrable.of_dvd [NeZero N] {M : ℕ} {χ' : DirichletCharacter ℂ M}
+    (hf : IsSquareIntegrable M f) (hfa : IsAutomorphic M χ' f) (h : M ∣ N) :
+    IsSquareIntegrable N f := by
+  obtain ⟨F, hF, hint⟩ := hf
+  let G := gamma0PSL M
+  let H := (gamma0PSL N).subgroupOf G
+  have hU := isFundamentalDomain_subgroupOf_iff.1
+    ((hF : IsFundamentalDomain G F).subgroup_iUnion_out_inv_smul H)
+  rw [inf_eq_left.mpr (gamma0PSL_le_of_dvd h)] at hU
+  refine ⟨_, hU, integrableOn_finite_iUnion.mpr fun q ↦ ?_⟩
+  -- each tile is the image of `F` under an element `g` of `PΓ₀(M)`, which preserves `|f|²`
+  let g : G := (q.out : G)⁻¹
+  have hg : (q.out : G)⁻¹ • F = ((g : PSL(2, ℝ)) • ·) '' F := by
+    ext z
+    simp [g, Set.mem_smul_set, Subgroup.smul_def]
+  rw [hg, (measurePreserving_smul (g : PSL(2, ℝ)) volume).integrableOn_image
+    (measurableEmbedding_const_smul _)]
+  have hinv : (fun z ↦ ‖f z‖ ^ 2) ∘ ((g : PSL(2, ℝ)) • ·) = fun z ↦ ‖f z‖ ^ 2 :=
+    funext fun z ↦ by simp only [Function.comp_apply, hfa.norm_apply_smul g.property]
+  rwa [hinv]
 
 /-! ### The Petersson inner product -/
 
