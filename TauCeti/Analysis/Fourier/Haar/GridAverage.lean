@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Haar.RandomGrid
-public import TauCeti.Analysis.Fourier.Haar.GenerationAverage
+public import TauCeti.Analysis.Fourier.Haar.Generation.Average
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
