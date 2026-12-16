@@ -14,9 +14,7 @@ public import TauCeti.LinearAlgebra.PerfectPairing.Adjoint
 Let a group `G` act on a type `α` with finitely many orbits. The stabiliser-weighted pairing
 `⟨f, g⟩ = ∑_x c(x)⁻¹ f(x) g(x)` on functions on the orbit space, bundled as a bilinear form
 (`TauCeti.stabilizerWeightedPairingBilin`), is a perfect pairing exactly when every stabiliser
-order `c(x)` is a unit (`TauCeti.isPerfPair_stabilizerWeightedPairingBilin_iff`). Testing against
-the indicator of an orbit `x` shows that the evaluation at `x` is the pairing against a function
-`f` with `c(x)⁻¹ f(x) = 1`.
+order `c(x)` is a unit (`TauCeti.isPerfPair_stabilizerWeightedPairingBilin_iff`).
 
 For a subgroup `U ≤ G`, the Hecke operators `[UgU]` are endomorphisms of the functions on `U \ α`
 (`TauCeti.heckeOperatorLinearMap`), and the adjoint of `[UgU]` for a perfect pairing is
@@ -103,9 +101,7 @@ theorem stabilizerWeightedPairing_single [DecidableEq (orbitRel.Quotient G α)]
     finsum_eq_single _ x fun y hy ↦ by simp [hy]]
   simp
 
-/-- **The stabiliser-weighted pairing is perfect exactly when the stabiliser orders are units.**
-If they are, every linear functional is the pairing against a unique function. Conversely, if
-the evaluation at an orbit `x` is the pairing against `f`, then `c(x)⁻¹ f(x) = 1`. -/
+/-- **The stabiliser-weighted pairing is perfect exactly when the stabiliser orders are units.** -/
 theorem isPerfPair_stabilizerWeightedPairingBilin_iff :
     (stabilizerWeightedPairingBilin G α (R := R)).IsPerfPair ↔
       ∀ x : orbitRel.Quotient G α, IsUnit (cardStabilizerOnOrbit x : R) := by
@@ -120,7 +116,8 @@ theorem isPerfPair_stabilizerWeightedPairingBilin_iff :
     rw [Ring.inverse_non_unit _ hc, zero_mul] at hx
     have := subsingleton_of_zero_eq_one hx
     exact hc (isUnit_of_subsingleton _)
-  · have hbij : Function.Bijective (stabilizerWeightedPairingBilin G α (R := R)) := by
+  · -- every linear functional is the pairing against a unique function
+    have hbij : Function.Bijective (stabilizerWeightedPairingBilin G α (R := R)) := by
       refine ⟨fun f₁ f₂ h ↦ ?_, fun ℓ ↦ ?_⟩
       · obtain ⟨f, -, hf⟩ :=
           existsUnique_stabilizerWeightedPairing_eq hunit (stabilizerWeightedPairingBilin G α f₂)
@@ -155,11 +152,19 @@ theorem heckeOperatorLinearMap_apply (U : Subgroup G) (g : G)
     heckeOperatorLinearMap R α U g f = heckeOperator U g f :=
   (rfl)
 
+/-- The Hecke operator `[U1U]` is the identity. -/
+@[simp]
+theorem heckeOperatorLinearMap_one (U : Subgroup G)
+    [(U ⊓ ConjAct.toConjAct (1 : G) • U).IsFiniteRelIndex U] :
+    heckeOperatorLinearMap R α U 1 = 1 :=
+  LinearMap.ext (heckeOperator_one U)
+
 variable {U : Subgroup G} [Finite (orbitRel.Quotient U α)]
   [(stabilizerWeightedPairingBilin U α (R := R)).IsPerfPair]
 
 /-- **The adjoint of `[UgU]` is `[Ug⁻¹U]`** for the stabiliser-weighted pairing, when it is
 perfect. -/
+@[simp]
 theorem adjointAlgEquiv_heckeOperatorLinearMap (g : G)
     [(U ⊓ ConjAct.toConjAct g • U).IsFiniteRelIndex U]
     [(U ⊓ ConjAct.toConjAct g⁻¹ • U).IsFiniteRelIndex U] :

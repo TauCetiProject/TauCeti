@@ -27,9 +27,10 @@ adjoints of the elements of `S`. When `A` is commutative, `t ↦ t⁺` is an alg
 
 Over a commutative ring, for an idempotent endomorphism `e` of `M`, the pairing restricts to a
 perfect pairing between the ranges of `e` and of `e⁺`
-(`LinearMap.isPerfPair_compl₁₂_range_adjointAlgEquiv`). Indeed the kernel of `e` is the
-annihilator of the range of `e⁺`, the kernel of `e⁺` is the annihilator of the range of `e`, and
-the range and kernel of an idempotent are complements.
+(`LinearMap.isPerfPair_compl₁₂_range_adjointAlgEquiv`). This rests on the fact that, for any
+endomorphism `t` of `M`, the kernel of `t` is the annihilator of the range of `t⁺`
+(`LinearMap.map_dualAnnihilator_range_adjointAlgEquiv_eq_ker`) and the kernel of `t⁺` is the
+annihilator of the range of `t` (`LinearMap.map_dualAnnihilator_range_eq_ker_adjointAlgEquiv`).
 
 This is the linear algebra behind the adjoint Hecke algebra of Skinner and Wiles. A Hecke
 algebra `T` acting on a module with a perfect pairing has the adjoint algebra `T⁺`, the map
@@ -112,6 +113,7 @@ noncomputable def adjointSubalgebra (A : Subalgebra R (Module.End R M)) :
     Subalgebra R (Module.End R N) :=
   A.op.map (p.adjointAlgEquiv : (Module.End R M)ᵐᵒᵖ →ₐ[R] Module.End R N)
 
+@[simp]
 theorem mem_adjointSubalgebra_iff {A : Subalgebra R (Module.End R M)} {s : Module.End R N} :
     s ∈ p.adjointSubalgebra A ↔ ∃ t ∈ A, p.adjointAlgEquiv (.op t) = s := by
   simp only [adjointSubalgebra, Subalgebra.mem_map, Subalgebra.mem_op]
@@ -163,7 +165,7 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGrou
   [Module R N] (p : M →ₗ[R] N →ₗ[R] R) [p.IsPerfPair]
 
 /-- The annihilator in `M` of the range of `t⁺` is the kernel of `t`. -/
-private theorem map_dualAnnihilator_range_adjointAlgEquiv (t : Module.End R M) :
+theorem map_dualAnnihilator_range_adjointAlgEquiv_eq_ker (t : Module.End R M) :
     (range (p.adjointAlgEquiv (.op t))).dualAnnihilator.map
       (p.toPerfPair.symm : Dual R N →ₗ[R] M) = ker t := by
   ext m
@@ -175,7 +177,7 @@ private theorem map_dualAnnihilator_range_adjointAlgEquiv (t : Module.End R M) :
   simp [h]
 
 /-- The annihilator in `N` of the range of `t` is the kernel of `t⁺`. -/
-private theorem map_dualAnnihilator_range (t : Module.End R M) :
+theorem map_dualAnnihilator_range_eq_ker_adjointAlgEquiv (t : Module.End R M) :
     (range t).dualAnnihilator.map (p.flip.toPerfPair.symm : Dual R M →ₗ[R] N) =
       ker (p.adjointAlgEquiv (.op t)) := by
   ext n
@@ -196,9 +198,9 @@ theorem isPerfPair_compl₁₂_range_adjointAlgEquiv {e : Module.End R M} (he : 
     rw [IsIdempotentElem, ← map_mul, ← MulOpposite.op_mul, he.eq]
   refine IsPerfPair.restrict p _ _ (Submodule.injective_subtype _) (Submodule.injective_subtype _)
     ⟨?_, ?_⟩ <;> rw [Submodule.range_subtype, Submodule.range_subtype]
-  · rw [map_dualAnnihilator_range_adjointAlgEquiv]
+  · rw [map_dualAnnihilator_range_adjointAlgEquiv_eq_ker]
     exact IsIdempotentElem.isCompl he
-  · rw [map_dualAnnihilator_range]
+  · rw [map_dualAnnihilator_range_eq_ker_adjointAlgEquiv]
     exact IsIdempotentElem.isCompl he'
 
 end CommRing
