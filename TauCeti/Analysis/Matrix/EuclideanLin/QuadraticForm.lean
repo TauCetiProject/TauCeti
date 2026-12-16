@@ -119,23 +119,6 @@ theorem measurable_euclideanQuadForm (A : Matrix d d ℝ) :
     Measurable (euclideanQuadForm A) :=
   (continuous_euclideanQuadForm A).measurable
 
-/-- The quadratic form of a positive semidefinite matrix is nonnegative. -/
-theorem PosSemidef.euclideanQuadForm_nonneg {A : Matrix d d ℝ} (hA : A.PosSemidef)
-    (x : EuclideanSpace ℝ d) : 0 ≤ euclideanQuadForm A x := by
-  rw [euclideanQuadForm_eq_dotProduct]
-  simpa using hA.dotProduct_mulVec_nonneg x.ofLp
-
-/-- The quadratic form of a positive definite matrix is positive away from zero. -/
-theorem PosDef.euclideanQuadForm_pos {A : Matrix d d ℝ} (hA : A.PosDef) {x : EuclideanSpace ℝ d}
-    (hx : x ≠ 0) : 0 < euclideanQuadForm A x := by
-  rw [euclideanQuadForm_eq_dotProduct]
-  simpa using hA.dotProduct_mulVec_pos (x := x.ofLp) fun h ↦ hx (WithLp.ofLp_injective 2 h)
-
-/-- The quadratic form of a positive definite matrix vanishes only at zero. -/
-theorem PosDef.euclideanQuadForm_eq_zero_iff {A : Matrix d d ℝ} (hA : A.PosDef)
-    {x : EuclideanSpace ℝ d} : euclideanQuadForm A x = 0 ↔ x = 0 :=
-  ⟨fun h ↦ by_contra fun hx ↦ (hA.euclideanQuadForm_pos hx).ne' h, by rintro rfl; simp⟩
-
 /-- The quadratic form of the inverse of a `2 × 2` real matrix:
 `⟪y, V⁻¹ y⟫ = (y₀² V₁₁ - y₀ y₁ (V₀₁ + V₁₀) + y₁² V₀₀) / det V`. Both sides are `0` when
 `det V = 0`. -/
@@ -159,5 +142,22 @@ theorem IsHermitian.inner_inv_toEuclideanLin_mul_det_fin_two {V : Matrix (Fin 2)
   have hs : V 1 0 = V 0 1 := by simpa using (hV.apply 1 0).symm
   rw [inner_inv_toEuclideanLin_fin_two, hs, div_mul_cancel₀ _ hd]
   ring
+
+/-- The quadratic form of a positive semidefinite matrix is nonnegative. -/
+theorem PosSemidef.euclideanQuadForm_nonneg {A : Matrix d d ℝ} (hA : A.PosSemidef)
+    (x : EuclideanSpace ℝ d) : 0 ≤ euclideanQuadForm A x := by
+  rw [euclideanQuadForm_eq_dotProduct]
+  simpa using hA.dotProduct_mulVec_nonneg x.ofLp
+
+/-- The quadratic form of a positive definite matrix is positive away from zero. -/
+theorem PosDef.euclideanQuadForm_pos {A : Matrix d d ℝ} (hA : A.PosDef) {x : EuclideanSpace ℝ d}
+    (hx : x ≠ 0) : 0 < euclideanQuadForm A x := by
+  rw [euclideanQuadForm_eq_dotProduct]
+  simpa using hA.dotProduct_mulVec_pos (x := x.ofLp) fun h ↦ hx (WithLp.ofLp_injective 2 h)
+
+/-- The quadratic form of a positive definite matrix vanishes only at zero. -/
+theorem PosDef.euclideanQuadForm_eq_zero_iff {A : Matrix d d ℝ} (hA : A.PosDef)
+    {x : EuclideanSpace ℝ d} : euclideanQuadForm A x = 0 ↔ x = 0 :=
+  ⟨fun h ↦ by_contra fun hx ↦ (hA.euclideanQuadForm_pos hx).ne' h, by rintro rfl; simp⟩
 
 end Matrix
