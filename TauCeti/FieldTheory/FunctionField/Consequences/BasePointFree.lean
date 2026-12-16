@@ -66,7 +66,8 @@ namespace Divisor
 
 /-- A divisor `D` is **base-point-free** when its complete linear system has no base point:
 removing any place `P`, of any degree, strictly lowers the dimension of the Riemann–Roch space,
-`ℓ(D - P) < ℓ(D)`. A divisor with `L(D) = 0` is not base-point-free. -/
+`ℓ(D - P) < ℓ(D)`. On a function field, a divisor with `L(D) = 0` is not base-point-free
+(`IsBasePointFree.dim_pos`). -/
 def IsBasePointFree (D : Divisor k F) : Prop :=
   ∀ P : Place k F, dim (D - WeilDivisor.ofPoint P) < dim D
 
@@ -91,17 +92,8 @@ theorem dim_sub_ofPoint_lt_iff (hF : IsFunctionField k F) (P : Place k F) :
       fun h ↦ by rw [dim_def, dim_def]; exact Submodule.finrank_lt_finrank_of_lt h⟩
   rw [hlt, lt_iff_le_and_exists_mem_notMem, and_iff_right hle]
   refine exists_congr fun f ↦ ⟨fun ⟨hfD, hfP⟩ ↦ ?_, fun ⟨hfD, hf, hord⟩ ↦ ⟨hfD, ?_⟩⟩
-  · have hf : f ≠ 0 := by
-      rintro rfl
-      exact hfP (Submodule.zero_mem _)
-    refine ⟨hfD, hf, le_antisymm ?_ ((mem_riemannRochSpace_iff_neg_le_ord hf).mp hfD P)⟩
-    -- Away from `P` the divisors `D` and `D - P` agree, so `f ∉ L(D - P)` is decided at `P`.
-    by_contra! hlt
-    refine hfP ((mem_riemannRochSpace_iff_neg_le_ord hf).mpr fun Q ↦ ?_)
-    rcases eq_or_ne Q P with rfl | hQP
-    · simp only [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self]
-      omega
-    · simpa [hQP] using (mem_riemannRochSpace_iff_neg_le_ord hf).mp hfD Q
+  · exact ⟨hfD, fun h ↦ hfP (h ▸ Submodule.zero_mem _),
+      ord_eq_neg_coeff_of_not_mem_sub_ofPoint hfD hfP⟩
   · rw [mem_riemannRochSpace_iff_neg_le_ord hf, not_forall]
     exact ⟨P, by simp [hord]⟩
 
@@ -138,8 +130,7 @@ theorem IsBasePointFree.of_linearlyEquivalent (hF : IsFunctionField k F)
   -- `D - P` and `E - P` are linearly equivalent too.
   have hP : (Place.orderSystem hF).LinearlyEquivalent (D - WeilDivisor.ofPoint P)
       (E - WeilDivisor.ofPoint P) := by
-    obtain ⟨z, hz⟩ := (linearlyEquivalent_iff hF).mp h
-    exact (linearlyEquivalent_iff hF).mpr ⟨z, by rw [hz]; abel⟩
+    simpa only [sub_eq_add_neg] using h.add (.refl _ (-WeilDivisor.ofPoint P))
   rw [← dim_eq_of_linearlyEquivalent hF h, ← dim_eq_of_linearlyEquivalent hF hP]
   exact hD P
 
