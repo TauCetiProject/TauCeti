@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The Sylvester operator on matrices
@@ -33,6 +34,8 @@ rank-one matrices `u vᵀ` built from right and left eigenvectors of `A` and `B`
 ## Main results
 
 * `Matrix.sylvesterMap A B`: the Sylvester map `X ↦ A * X - X * B`.
+* `Matrix.isUnit_sylvesterMap_of_isCoprime`: over a commutative ring, coprime characteristic
+  polynomials make the Sylvester map invertible.
 * `Matrix.image2_sub_subset_spectrum_sylvesterMap`: over any field, differences of eigenvalues
   belong to the Sylvester spectrum.
 * `Matrix.disjoint_spectrum_of_bijective_sylvesterMap`: over any field, bijectivity implies
@@ -85,6 +88,68 @@ theorem sylvesterMap_def (A : Matrix m m R) (B : Matrix n n R) :
 theorem sylvesterMap_apply (A : Matrix m m R) (B : Matrix n n R) (X : Matrix m n R) :
     sylvesterMap A B X = A * X - X * B :=
   (rfl)
+
+end CommRing
+
+section CommSemiring
+
+variable [CommSemiring R]
+
+omit [Fintype n] in
+open Polynomial in
+/-- Polynomial evaluation at left multiplication on rectangular matrices is left multiplication
+by the value of the polynomial. -/
+@[simp]
+theorem aeval_mulLeftLinearMap [DecidableEq m] (A : Matrix m m R) (p : R[X]) :
+    aeval (mulLeftLinearMap n R A) p = mulLeftLinearMap n R (aeval A p) := by
+  ext X i j
+  simp [aeval_eq_sum_range, pow_mulLeftLinearMap, Matrix.sum_mul, Matrix.smul_mul, Matrix.sum_apply]
+
+omit [Fintype m] in
+open Polynomial in
+/-- Polynomial evaluation at right multiplication on rectangular matrices is right multiplication
+by the value of the polynomial. -/
+@[simp]
+theorem aeval_mulRightLinearMap [DecidableEq n] (B : Matrix n n R) (p : R[X]) :
+    aeval (mulRightLinearMap m R B) p = mulRightLinearMap m R (aeval B p) := by
+  ext X i j
+  simp [aeval_eq_sum_range, pow_mulRightLinearMap, Matrix.mul_sum, Matrix.mul_smul,
+    Matrix.sum_apply]
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R]
+
+open Polynomial IsMulCommutative in
+/-- The Sylvester map on rectangular matrices is invertible when the characteristic polynomials
+of the two square matrices are coprime. -/
+theorem isUnit_sylvesterMap_of_isCoprime [DecidableEq m] [DecidableEq n]
+    (A : Matrix m m R) (B : Matrix n n R) (h : IsCoprime A.charpoly B.charpoly) :
+    IsUnit (sylvesterMap A B) := by
+  let L := mulLeftLinearMap n R A
+  let Q := mulRightLinearMap m R B
+  have hc : Commute L Q := commute_mulLeftLinearMap_mulRightLinearMap A B
+  let S := Algebra.adjoin R ({L, Q} : Set (Module.End R (Matrix m n R)))
+  let comm : IsMulCommutative S := Algebra.isMulCommutative_adjoin R (by
+    intro x hx y hy _
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
+    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
+    exacts [Commute.refl _, hc, hc.symm, Commute.refl _])
+  let ring : CommRing S := inferInstance
+  let l : S := ⟨L, Algebra.subset_adjoin (by simp)⟩
+  let q : S := ⟨Q, Algebra.subset_adjoin (by simp)⟩
+  have hl : aeval l A.charpoly = 0 := by
+    apply (Subtype.val_injective : Function.Injective S.val)
+    simp [l, L, aeval_self_charpoly]
+  have hq : aeval q B.charpoly = 0 := by
+    apply (Subtype.val_injective : Function.Injective S.val)
+    simp [q, Q, aeval_self_charpoly]
+  have hu := isUnit_aeval_of_isCoprime hl h
+  have hd : l - q ∣ aeval l B.charpoly := by
+    simpa [hq] using (Commute.all l q).sub_dvd_aeval_sub_aeval B.charpoly
+  exact (isUnit_of_dvd_unit hd hu).map S.val.toMonoidHom
 
 end CommRing
 
