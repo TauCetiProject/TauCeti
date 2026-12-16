@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
@@ -127,6 +128,8 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `Real.rpow_le_rpow_add_rpow_of_mem_Icc`: `u ^ p ≤ u ^ p₁ + u ^ p₂` for `0 < u` and
   `p ∈ Set.Icc p₁ p₂`.
 * `Real.rpow_add_one_le_rpow_mul`: `x ^ (s + 1) ≤ X ^ s * x` for `0 < X ≤ x` and `s ≤ 0`.
+* `Real.rpow_le_rpow_sub_mul_rpow_of_le`: `x ^ γ ≤ T ^ (γ - β) * x ^ β` for `0 ≤ x ≤ T`,
+  `β ≤ γ` and `0 < γ`.
 * `Real.rpow_neg_div_pow`: `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p` for `b ≥ 0` and `q ≠ 0`.
 * `Real.rpow_neg_div_lt_iff` and `Real.lt_rpow_neg_div_iff`: `b ^ (-p / q) < u ↔ 1 < u ^ q * b ^ p`
   and `u < b ^ (-p / q) ↔ u ^ q * b ^ p < 1` for `b > 0`, `u ≥ 0`, and `q ≠ 0`.
@@ -215,6 +218,15 @@ theorem rpow_add_one_le_rpow_mul {X x s : ℝ} (hX : 0 < X) (hXx : X ≤ x) (hs 
   calc x ^ (s + 1) = x ^ s * x := rpow_add_one (hX.trans_le hXx).ne' s
     _ ≤ X ^ s * x :=
       mul_le_mul_of_nonneg_right (rpow_le_rpow_of_nonpos hX hXx hs) (hX.le.trans hXx)
+
+/-- For `0 ≤ x ≤ T`, `β ≤ γ` and `0 < γ`, `x ^ γ ≤ T ^ (γ - β) * x ^ β`: on `[0, T]` a power
+`x ^ γ` is dominated by a constant multiple of the smaller power `x ^ β`. -/
+theorem rpow_le_rpow_sub_mul_rpow_of_le {x T β γ : ℝ} (hx : 0 ≤ x) (hxT : x ≤ T)
+    (hβγ : β ≤ γ) (hγ : 0 < γ) : x ^ γ ≤ T ^ (γ - β) * x ^ β := by
+  rcases hx.eq_or_lt with rfl | hx
+  · rw [zero_rpow hγ.ne']
+    exact mul_nonneg (rpow_nonneg hxT _) (rpow_nonneg le_rfl _)
+  · exact rpow_le_rpow_sub_mul_rpow hx (rpow_le_rpow hx.le hxT (sub_nonneg.2 hβγ))
 
 /-- For `b ≥ 0` and `q ≠ 0`, `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p`. -/
 theorem rpow_neg_div_pow {b : ℝ} {p q : ℕ} (hb : 0 ≤ b) (hq : q ≠ 0) :

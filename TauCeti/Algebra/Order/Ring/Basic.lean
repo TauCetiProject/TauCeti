@@ -32,6 +32,9 @@ In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1
 lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
 linear programme at `1` without losing feasibility.
 
+A piecewise lower bound for `c`, using `b ≤ c` when `b ≤ z` and `y * b ≤ c` otherwise,
+preserves the common bound `a` after taking the minimum with `x`.
+
 In a linearly ordered commutative semiring with `ExistsAddOfLE`, `MulPosStrictMono` and
 `AddLeftReflectLE` (the assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows
 from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for
@@ -61,6 +64,7 @@ characterizes the nearest point of an interval, and pointwise that of a box of f
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
 * `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
   `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
+* `TauCeti.le_min_of_le_of_mul_le`: piecewise lower bounds preserve `a ≤ min x c`.
 * `TauCeti.mul_sq_lt_sq_of_mul_add_one_le`: `n s² < ε²` from `s (n + 1) ≤ ε` for `n, s ≥ 0` and
   `ε > 0`.
 * `TauCeti.sub_min_max_mul_sub_min_max_nonpos`: `(z - c) * (u - c) ≤ 0` for `a ≤ u ≤ b`, where
@@ -72,6 +76,16 @@ characterizes the nearest point of an interval, and pointwise that of a box of f
 public section
 
 namespace TauCeti
+
+/-- Piecewise bounds through `b` and `y * z` preserve `a ≤ min x c`. -/
+theorem le_min_of_le_of_mul_le {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
+    {a b c x y z : R} (hy : 0 ≤ y) (hax : a ≤ x)
+    (hab : a ≤ b) (hayz : a ≤ y * z) (hybc : y * b ≤ c)
+    (hbc : b ≤ z → b ≤ c) : a ≤ min x c := by
+  apply le_min hax
+  rcases le_or_gt b z with hbz | hbz
+  · exact hab.trans (hbc hbz)
+  · exact hayz.trans ((mul_le_mul_of_nonneg_left hbz.le hy).trans hybc)
 
 /-- Nonzero rescaling preserves the group power with exponent `-1` for positive values and `1`
 for negative values, provided negative rescaling inverts the group element. -/

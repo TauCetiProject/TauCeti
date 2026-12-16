@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity

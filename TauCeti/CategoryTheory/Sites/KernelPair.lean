@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import Mathlib.CategoryTheory.Sites.Subcanonical
+import Mathlib.CategoryTheory.Sites.EqualizerSheafCondition
 
 /-!
 # Kernel pairs of covering morphisms become coequalizers of sheaves
@@ -28,6 +29,8 @@ quotient sheaves.
 
 * `CategoryTheory.IsKernelPair.isColimitYonedaCofork`: the Yoneda image of the cofork
   `R ⇉ X ⟶ Y` is a colimit in `J`-sheaves.
+* `CategoryTheory.Presieve.IsSheaf.existsUnique_restriction_of_covering_singleton`:
+  descent of sections along a covering singleton via its self-pullback.
 
 ## References
 
@@ -74,3 +77,22 @@ noncomputable def isColimitYonedaCofork (h : IsKernelPair q p₁ p₂)
       rw [GrothendieckTopology.yonedaEquiv_naturality, hm]
 
 end CategoryTheory.IsKernelPair
+
+namespace CategoryTheory.Presieve.IsSheaf
+universe w
+
+/-- A section of a sheaf descends uniquely along a covering singleton if its two
+restrictions to the self-pullback agree. -/
+theorem existsUnique_restriction_of_covering_singleton
+    {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {P : Cᵒᵖ ⥤ Type w}
+    (hP : Presieve.IsSheaf J P) {U V W : C} (d : U ⟶ V)
+    (hcover : Sieve.generate (Presieve.singleton d) ∈ J V)
+    {p₁ p₂ : W ⟶ U} (H : IsPullback p₁ p₂ d d)
+    (s : P.obj (op U)) (hs : P.map p₁.op s = P.map p₂.op s) :
+    ∃! t : P.obj (op V), P.map d.op t = s := by
+  have hsingleton := hP.isSheafFor (Presieve.singleton d) hcover
+  have hlimit := (Equalizer.Presieve.isSheafFor_singleton_iff H.cone H.isLimit).mp hsingleton
+  rw [Types.type_equalizer_iff_unique] at hlimit
+  exact hlimit s hs
+
+end CategoryTheory.Presieve.IsSheaf

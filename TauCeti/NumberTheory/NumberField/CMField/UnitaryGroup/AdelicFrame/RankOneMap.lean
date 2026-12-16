@@ -22,7 +22,8 @@ Its coordinates in the frame of `Hom(S, T)` are the products of the coordinates 
 conjugates of those of `v`: `(x_∞⁻¹ u)_i · conj((x_∞⁻¹ v)_j) · s_j` at the infinite places and
 `(x_f⁻¹ u)_i · conj((x_f⁻¹ v)_j)` at the finite places. So rank-one maps of lattice vectors lie in
 the lattice of `Hom(S, T)`, their length is at most the product of the lengths, and the form of
-`Hom(S, T)` on rank-one maps is `h_T(u, u′) · h_S(v′, v)`.
+`Hom(S, T)` on rank-one maps is `h_T(u, u′) · h_S(v′, v)`; in particular rank-one maps built from
+pairwise orthogonal vectors span an isotropic subspace.
 
 ## Main definitions
 
@@ -30,6 +31,7 @@ the lattice of `Hom(S, T)`, their length is at most the product of the lengths, 
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.rankOneMap_smul`: moving `S` does not change its rank-one maps.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_fst`,
   `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_snd`: the frame coordinates of a
   rank-one map.
@@ -39,6 +41,8 @@ the lattice of `Hom(S, T)`, their length is at most the product of the lengths, 
   most the product of the lengths of `u` and `v`.
 * `TauCeti.FramedHermitianSpace.gramForm_hom_rankOneMap`: the form of `Hom(S, T)` on rank-one maps
   is `h_T(u, u′) · h_S(v′, v)`.
+* `TauCeti.FramedHermitianSpace.gramForm_hom_eq_zero_of_mem_span_rankOneMap`: rank-one maps
+  `d_i ⟨c_j, ·⟩_S` span an isotropic subspace when the `d_i` or the `c_j` are pairwise orthogonal.
 
 ## Attribution
 
@@ -89,6 +93,13 @@ theorem algebraMap_comp_rankOneMap {R : Type*} [CommSemiring R] [StarRing R] [Al
   rw [rankOneMap_eq, h_star]
   funext p
   simp only [Function.comp_apply, map_mul, RingHom.map_vecMul]
+
+/-- The rank-one maps of a moved space `S · g` are those of `S`, which has the same Gram
+matrix. -/
+@[simp]
+theorem rankOneMap_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (u : n' → E) (v : n → E) :
+    (g • S).rankOneMap u v = S.rankOneMap u v := by
+  simp only [rankOneMap_eq, gram_smul]
 
 /-- The rank-one map is additive in its target vector. -/
 theorem rankOneMap_add_left (u u' : n' → E) (v : n → E) :
@@ -228,5 +239,33 @@ theorem gramForm_hom_rankOneMap (u u' : n' → E) (v v' : n → E) :
   simp only [dotProduct, Fintype.sum_prod_type, rankOneMap_apply, Pi.star_apply, star_mul',
     Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **Isotropic spans of rank-one maps.** If the `d_i ∈ E^{n′}` are pairwise orthogonal for the
+form of `T`, or the `c_j ∈ E^n` are pairwise orthogonal for the form of `S`, then the rank-one maps
+`d_i ⟨c_j, ·⟩_S` span an isotropic subspace of `Hom(S, T)`: the form of `Hom(S, T)` vanishes on any
+two vectors `γ`, `η` of the span. -/
+theorem gramForm_hom_eq_zero_of_mem_span_rankOneMap {p q : Type*} {d : p → n' → E}
+    {c : q → n → E}
+    (h : (∀ i i', T.gramForm (d i) (d i') = 0) ∨ ∀ j j', S.gramForm (c j) (c j') = 0)
+    {γ η : n' × n → E}
+    (hγ : γ ∈ Submodule.span E (Set.range fun ij : p × q ↦ S.rankOneMap (d ij.1) (c ij.2)))
+    (hη : η ∈ Submodule.span E (Set.range fun ij : p × q ↦ S.rankOneMap (d ij.1) (c ij.2))) :
+    (S.hom T).gramForm γ η = 0 := by
+  -- On two generators the form is `h_T(d_i, d_i′) h_S(c_j′, c_j) = 0`; the vectors `x` with
+  -- `h(x, ·) = 0` on the generators, and then those with `h(γ, x) = 0`, form subspaces.
+  have h_gen (ij ij' : p × q) : (S.hom T).gramForm (S.rankOneMap (d ij.1) (c ij.2))
+      (S.rankOneMap (d ij'.1) (c ij'.2)) = 0 := by
+    rw [gramForm_hom_rankOneMap]
+    rcases h with hd | hc
+    · rw [hd, zero_mul]
+    · rw [hc, mul_zero]
+  have h_left (ij' : p × q) :
+      γ ∈ LinearMap.ker ((S.hom T).gramForm.flip (S.rankOneMap (d ij'.1) (c ij'.2))) := by
+    refine Submodule.span_le.2 (Set.range_subset_iff.2 fun ij ↦ ?_) hγ
+    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.flip_apply]
+    exact h_gen ij ij'
+  refine LinearMap.mem_ker.1 (Submodule.span_le.2 (Set.range_subset_iff.2 fun ij' ↦ ?_) hη)
+  rw [SetLike.mem_coe, LinearMap.mem_ker, ← LinearMap.flip_apply]
+  exact LinearMap.mem_ker.1 (h_left ij')
 
 end TauCeti.FramedHermitianSpace

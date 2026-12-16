@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Cdf
-import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
 # Cumulative-distribution criteria for weak convergence on the real line
@@ -112,10 +111,8 @@ theorem tendsto_iff_forall_continuousAt_tendsto_cdf [l.IsCountablyGenerated] :
       ∀ x, ContinuousAt (cdf (μ : Measure ℝ)) x →
         Tendsto (fun i ↦ cdf (μs i : Measure ℝ) x) l (𝓝 (cdf (μ : Measure ℝ) x)) where
   mp h _ hx := tendsto_cdf_of_tendsto_of_continuousAt h hx
-  mpr h := by
-    refine tendsto_of_tendsto_cdf_of_dense
-      (((cdf (μ : Measure ℝ)).mono.countable_not_continuousAt).dense_compl ℝ) fun x hx ↦ ?_
-    exact h x (not_not.1 hx)
+  mpr h :=
+    tendsto_of_tendsto_cdf_of_dense (dense_setOf_continuousAt_cdf (μ : Measure ℝ)) h
 
 /-- When the limiting law has no atoms, weak convergence of probability measures on `ℝ` along a
 countably generated filter is equivalent to pointwise convergence of cumulative distribution
@@ -226,8 +223,7 @@ theorem tendstoInDistribution_iff_forall_continuousAt_tendsto_cdf [l.IsCountably
   mp h _ hx := h.tendsto_cdf_of_continuousAt hx
   mpr h :=
     TendstoInDistribution.of_tendsto_cdf_of_dense hX hZ
-      (((cdf (μ'.map Z)).mono.countable_not_continuousAt).dense_compl ℝ)
-      fun x hx ↦ h x (not_not.1 hx)
+      (dense_setOf_continuousAt_cdf (μ'.map Z)) h
 
 /-- If a family of real random variables converges in distribution to a limit whose law has no
 atoms, the cumulative distribution functions converge pointwise everywhere. -/

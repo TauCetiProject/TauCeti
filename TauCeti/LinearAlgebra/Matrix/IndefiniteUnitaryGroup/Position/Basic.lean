@@ -67,6 +67,8 @@ discrete series coefficients with a large gap.
 * `TauCeti.IsUnitaryPosition.exists_eq_mul_of_orthogonal`: a matrix whose columns are orthogonal
   to `v₁, …, v_d` factors through the columns of `i₀` and `v`.
 * `TauCeti.LowersFlag.sum_eq_of_linearIndependent`: the sum `σ` is determined by `Y`.
+* `TauCeti.LowersFlag.conj_of_mul`, `TauCeti.InducesModFlag.conj_of_mul`: both properties pull
+  back along an invertible change of coordinates `x`, from `x v` and `x i₀` to `v` and `i₀`.
 * `TauCeti.IsUnitaryPosition.trace_eq`: `tr Y = tr Y'`.
 * `TauCeti.IsStationaryPosition.trace_mul_sub_trace_mul_eq`: `tr (μ Y) - tr (μ' Y') = σ + star σ'`.
 * `TauCeti.IsStationaryPosition.pow_mulVec_col_zero`: `μ ^ a v₁ = v_{a+1}`.
@@ -133,6 +135,28 @@ theorem inducesModFlag_iff {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} 
     InducesModFlag v i₀ Y Y' ↔ ∃ C : Matrix (Fin d) m K,
       Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C :=
   Iff.rfl
+
+/-- **Flag lowering pulls back along a change of coordinates**: if `x' x = 1` and `Y` lowers the
+flag of the columns of the matrix `x v`, then `x' Y x` lowers the flag of the columns of `v`,
+with the same sum. -/
+theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
+    {v : Matrix n (Fin (d + 1)) K} {Y : Matrix n n K} {σ : K} (h : LowersFlag (x * v) Y σ) :
+    LowersFlag v (x' * Y * x) σ := by
+  obtain ⟨N, hN, hY, hσ⟩ := h
+  refine ⟨N, hN, ?_, hσ⟩
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, hY, ← Matrix.mul_submatrix_id_left, ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc, hx, Matrix.one_mul]
+
+/-- **Inducing pulls back along a change of coordinates**: if `x' x = 1` and `Y` induces `Y'` on
+the image of `x i₀` modulo the flag of `x v`, then `x' Y x` induces `Y'` on the image of `i₀`
+modulo the flag of `v`. -/
+theorem InducesModFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
+    {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} {Y : Matrix n n K} {Y' : Matrix m m K}
+    (h : InducesModFlag (x * v) (x * i₀) Y Y') : InducesModFlag v i₀ (x' * Y * x) Y' := by
+  obtain ⟨C, hC⟩ := h
+  refine ⟨C, ?_⟩
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, hC, ← Matrix.mul_submatrix_id_left]
+  simp only [Matrix.mul_add, ← Matrix.mul_assoc, hx, Matrix.one_mul]
 
 /-- **The sum of a flag-lowering matrix is unique**: if the vectors `v_j` are independent and `Y`
 lowers their flag with the sums `σ` and `σ'`, then `σ = σ'`. -/

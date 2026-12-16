@@ -113,8 +113,9 @@ and `ψ`, for `χ` equal to `1` on the support of `ψ`.
   `TauCeti.comp_mem_classicalPseudodifferentialOperators_of_local_right`: the composition of a
   classical pseudodifferential operator with a local one, on either side, is a classical
   pseudodifferential operator, and the orders add.
-* `TauCeti.classicalPrincipalSymbol_comp`: the principal symbol of a composition is the product
-  of the principal symbols.
+* `TauCeti.classicalPrincipalSymbol_comp`, `TauCeti.classicalPrincipalSymbol_pow`: the principal
+  symbol of a composition is the product of the principal symbols, and that of a power is the
+  power of the principal symbol.
 * `TauCeti.lie_mem_classicalPseudodifferentialOperators` and
   `TauCeti.lie_mulLeft_mem_classicalPseudodifferentialOperators`: commutators, for instance with
   multiplication by smooth functions, lose one order.
@@ -657,6 +658,21 @@ theorem classicalPrincipalSymbol_comp (hP : P ∈ classicalPseudodifferentialOpe
       (hφ.self_of_nhdsSet _ rfl) ξ,
     classicalPrincipalSymbol_comp_mulLeft_one_sub_comp_eq_zero hP hQ he hθφ hχ hx
       (hφ.self_of_nhdsSet _ rfl) ξ, add_zero]
+
+/-- **The principal symbol of a power** is the power of the principal symbol:
+`σ_{k m}(P ^ k)(x, ξ) = σ_m(P)(x, ξ) ^ k` at every nonzero covector `ξ`, for a classical
+pseudodifferential operator `P` of order `m`. -/
+theorem classicalPrincipalSymbol_pow (hP : P ∈ classicalPseudodifferentialOperators m) (k : ℕ)
+    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    classicalPrincipalSymbol (k * m) (P ^ k) x ξ = classicalPrincipalSymbol m P x ξ ^ k := by
+  induction k with
+  | zero =>
+    rw [pow_zero, Nat.cast_zero, zero_mul, pow_zero, Module.End.one_eq_id,
+      classicalPrincipalSymbol_id x hξ]
+  | succ k ih =>
+    rw [pow_succ', Module.End.mul_eq_comp, Nat.cast_succ, add_one_mul, add_comm,
+      classicalPrincipalSymbol_comp hP (pow_mem_classicalPseudodifferentialOperators hP k), ih,
+      pow_succ']
 
 /-- **Commutators lose one order.** If `P` and `Q` are classical pseudodifferential operators of
 orders `m'` and `m`, then `⁅P, Q⁆ = P ∘ Q - Q ∘ P` is a classical pseudodifferential operator of

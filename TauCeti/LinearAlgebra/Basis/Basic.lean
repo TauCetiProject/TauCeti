@@ -55,6 +55,8 @@ vectors indexed by `ι`.
   `b.equiv b' e` are its coordinates in `b` reindexed along `e`.
 * `Module.Basis.coord_bijective_of_subsingleton`: for a basis indexed by a subsingleton type, the
   coordinate along any basis vector is bijective.
+* `Module.Basis.coord_singleton`: the coordinate functional of the singleton basis `1` of the
+  scalars is the identity.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
@@ -215,6 +217,13 @@ bijective, since it is the only coordinate. -/
 theorem coord_bijective_of_subsingleton [Subsingleton ι] (b : Basis ι R M) (i : ι) :
     Function.Bijective (b.coord i) :=
   (b.repr.trans (Finsupp.uniqueLinearEquiv R R i)).bijective
+
+/-- The coordinate functional of the singleton basis `1` of `R`, indexed by a type with a unique
+element, is the identity. -/
+@[simp]
+theorem coord_singleton [Unique ι] (i : ι) : (Basis.singleton ι R).coord i = LinearMap.id := by
+  ext
+  simp
 
 /-- Reindexing a basis along `e` and then along `e'` is reindexing it along `e.trans e'`. -/
 @[simp]
