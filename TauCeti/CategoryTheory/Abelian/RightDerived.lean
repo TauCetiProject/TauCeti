@@ -98,6 +98,17 @@ instance linear_injectiveResolutions (R : Type*) [Semiring R] [Linear R C] :
 
 variable {C} {D : Type*} [Category* D] [Abelian D]
 
+/-- On an object with a chosen injective resolution `P`, the transformation of right derived
+functors induced by `α : F ⟶ G` is the map induced by `α` on the cohomology of `F (P)` and
+`G (P)`. -/
+@[reassoc]
+lemma InjectiveResolution.isoRightDerivedObj_inv_comp_rightDerived_app {F G : C ⥤ D}
+    [F.Additive] [G.Additive] (α : F ⟶ G) {X : C} (P : InjectiveResolution X) (n : ℕ) :
+    (P.isoRightDerivedObj F n).inv ≫ (NatTrans.rightDerived α n).app X =
+      HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex α _).app P.cocomplex) n ≫
+        (P.isoRightDerivedObj G n).inv := by
+  rw [P.rightDerived_app_eq, Iso.inv_hom_id_assoc, HomologicalComplex.homologyFunctor_map]
+
 /-- Right derived functors of an additive functor are additive. -/
 instance Functor.additive_rightDerived (F : C ⥤ D) [F.Additive] (q : ℕ) :
     (F.rightDerived q).Additive :=

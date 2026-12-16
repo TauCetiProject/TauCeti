@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.MeasureTheory.Group.LIntegral
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Averaged translations of lower Lebesgue integrals
@@ -17,6 +17,16 @@ variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translat
 `(p, k) ∈ P × K` with `K` a subgroup, moves a weight `g` from the old variable `y` to the new
 variable `x` (`MeasureTheory.lintegral_mul_lintegral_translate`). The proof combines Tonelli's
 theorem with left and right invariance of `μ`.
+
+When the right translates of a set `K` by a countable family cover `G`, the integral
+over `G` is at most the integral over `K` of the sum over the translates
+(`MeasureTheory.lintegral_le_setLIntegral_tsum_mul`, additive form
+`MeasureTheory.lintegral_le_setLIntegral_tsum_add`).
+
+This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
+`MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
+inversion- or negation-invariant measure preserves `lintegral` of almost everywhere measurable
+integrands without requiring `MeasurableInv` or `MeasurableNeg`.
 
 ## References
 
@@ -54,5 +64,43 @@ theorem lintegral_mul_lintegral_translate {G P : Type*} [Group G] [MeasurableSpa
       lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ x, (∫⁻ h, g ((b h.1)⁻¹ * (x * h.2)) ∂π) * f x ∂μ :=
       lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
+
+/-- **Integrals over a group covered by translates of a set.** If the right translates `K γᵢ` of
+a set `K` by a countable family `γ` cover `G`, then for a right invariant measure `μ`
+and a measurable `g`, `∫ g dμ ≤ ∫_K ∑ᵢ g(x γᵢ) dμ(x)`. -/
+@[to_additive /-- **Integrals over a group covered by translates of a set.** If the translates
+`K + γᵢ` of a set `K` by a countable family `γ` cover `G`, then for a right invariant
+measure `μ` and a measurable `g`, `∫ g dμ ≤ ∫_K ∑ᵢ g(x + γᵢ) dμ(x)`. -/]
+theorem lintegral_le_setLIntegral_tsum_mul {G ι : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] [Countable ι] (μ : Measure G) [μ.IsMulRightInvariant] {K : Set G}
+    {γ : ι → G} (hγ : ∀ x, ∃ i, x / γ i ∈ K) {g : G → ℝ≥0∞}
+    (hg : Measurable g) : ∫⁻ x, g x ∂μ ≤ ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ := by
+  have hcover : ⋃ i, (· / γ i) ⁻¹' K = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 (hγ x)
+  calc ∫⁻ x, g x ∂μ
+    _ ≤ ∑' i, ∫⁻ x in (· / γ i) ⁻¹' K, g x ∂μ := by
+      rw [← setLIntegral_univ, ← hcover]
+      exact lintegral_iUnion_le _ _
+    _ = ∑' i, ∫⁻ x in K, g (x * γ i) ∂μ := by
+      -- `x ↦ x γᵢ` preserves `μ` and maps `K` onto `{x | x / γᵢ ∈ K}`
+      refine tsum_congr fun i ↦ ?_
+      rw [← (measurePreserving_mul_right μ (γ i)).setLIntegral_comp_preimage_emb
+        (measurableEmbedding_mulRight (γ i))]
+      simp only [Set.preimage_preimage, mul_div_cancel_right, Set.preimage_id']
+    _ = ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ :=
+      (lintegral_tsum fun i ↦ (hg.comp (measurable_mul_const (γ i))).aemeasurable).symm
+
+/-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`,
+`∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
+`MeasurableInv G`. -/
+@[to_additive /-- For a negation-invariant measure `μ` on a `MeasurableSingletonClass`,
+`∫⁻ x, f (-x) ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
+`MeasurableNeg G`. -/]
+theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] {μ : Measure G} [μ.IsInvInvariant] {f : G → ℝ≥0∞}
+    (hf : AEMeasurable f μ) : ∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ := by
+  have h := lintegral_map' (μ := μ) (by rwa [Measure.map_inv_eq_self μ]) μ.aemeasurable_inv
+  rw [Measure.map_inv_eq_self μ] at h
+  exact h.symm
 
 end MeasureTheory

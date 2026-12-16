@@ -16,7 +16,8 @@ extra variation at the junction (`List.signVariations_append`). Consequences are
 invariance under reversal and splitting the count at any nonzero entry. Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
 sign, preserves the count, and a list whose nonzero entries all have the same sign (for instance a
-list of nonnegative or of nonpositive entries) has no sign variation.
+list of nonnegative or of nonpositive entries) has no sign variation. A list of
+length `m` has at most `m - 1` variations (`List.signVariations_le_length_sub_one`).
 
 The number of sign variations is even exactly when `firstSign` and `lastSign` agree
 (`List.even_signVariations_iff_firstSign_eq_lastSign`).
@@ -84,6 +85,14 @@ theorem firstSign_append (l₁ l₂ : List R) :
   | nil => simp
   | cons a l ih =>
     by_cases ha : a = 0 <;> simp [ha, ih]
+
+/-- A list of length `m` has at most `m - 1` sign variations. -/
+theorem signVariations_le_length_sub_one (l : List R) : l.signVariations ≤ l.length - 1 := by
+  have h := ((destutter_sublist (· ≠ ·) _).trans
+    (filter_sublist (p := (· ≠ 0)) (l := l.map SignType.sign))).length_le
+  rw [length_map] at h
+  unfold signVariations
+  omega
 
 /-- A list whose entries all vanish has no sign variations. -/
 theorem signVariations_eq_zero_of_forall_eq_zero {l : List R} (h : ∀ x ∈ l, x = 0) :
