@@ -159,10 +159,8 @@ theorem antisymmetrizeTwo_ιMulti (u v : M) :
 @[simp]
 theorem wedgeTwo_comp_antisymmetrizeTwo :
     wedgeTwo ∘ₗ antisymmetrizeTwo = (2 : ℕ) • (LinearMap.id : ⋀[R]^2 M →ₗ[R] _) := by
-  apply linearMap_ext_ιMulti_two
-  intro u v
-  simp only [LinearMap.comp_apply, antisymmetrizeTwo_ιMulti, map_sub, wedgeTwo_tmul,
-    ιMulti_two_swap u v, sub_neg_eq_add, two_smul, LinearMap.add_apply, LinearMap.id_apply]
+  rw [wedgeTwo, antisymmetrizeTwo, LinearMap.comp_assoc, LinearEquiv.comp_symm_assoc,
+    fromTensorPower_comp_toTensorPower 2, Nat.factorial_two]
 
 /-- Antisymmetrization after wedge projection subtracts the transposed tensor. -/
 @[simp]
@@ -174,10 +172,9 @@ theorem antisymmetrizeTwo_comp_wedgeTwo :
 theorem antisymmetrizeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N]
     (f : M →ₗ[R] N) :
     antisymmetrizeTwo ∘ₗ map 2 f = TensorProduct.map f f ∘ₗ antisymmetrizeTwo := by
-  apply linearMap_ext_ιMulti_two
-  intro u v
-  simp only [LinearMap.comp_apply, map_apply_ιMulti_two, antisymmetrizeTwo_ιMulti,
-    map_sub, TensorProduct.map_tmul]
+  rw [antisymmetrizeTwo, antisymmetrizeTwo, LinearMap.comp_assoc, toTensorPower_comp_map 2 f]
+  exact LinearMap.ext fun x ↦
+    TauCeti.tensorProductEquivTensorSquare_symm_map R M f (toTensorPower R M 2 x)
 
 end exteriorPower
 
