@@ -18,7 +18,7 @@ the *chart slice* through `x` in the direction of `L` is the map `v ↦ φ⁻¹(
 is the preferred extended chart at `x`. Slices are the local curves and surfaces along which
 inverse-function-theorem arguments on manifolds are run.
 
-The map `TauCeti.extChartAtSymmAdd I x` is the slice in the identity direction.
+The map `I.extChartAtSymmAdd x` is the slice in the identity direction.
 Composition with `L` gives the general slice (`TauCeti.extChartAtSymmAdd_comp`).
 
 ## Main results
@@ -63,40 +63,40 @@ variable {p x : M} {y : E}
 
 variable (I) in
 /-- Apply the inverse of the extended chart `φ` at `p` to `φ p + y`. -/
-noncomputable def extChartAtSymmAdd (p : M) (y : E) : M :=
+noncomputable def _root_.ModelWithCorners.extChartAtSymmAdd (p : M) (y : E) : M :=
   (extChartAt I p).symm (extChartAt I p p + y)
 
 /-- Evaluate the displacement map in the preferred extended chart. -/
 theorem extChartAtSymmAdd_apply :
-    extChartAtSymmAdd I p y = (extChartAt I p).symm (extChartAt I p p + y) := by
-  rw [extChartAtSymmAdd]
+    I.extChartAtSymmAdd p y = (extChartAt I p).symm (extChartAt I p p + y) := by
+  rw [ModelWithCorners.extChartAtSymmAdd]
 
 /-- Composing the displacement map with a continuous linear map gives the corresponding
 chart slice. The identity direction recovers the full displacement map. -/
-theorem extChartAtSymmAdd_comp (L : E' →L[𝕜] E) :
-    extChartAtSymmAdd I p ∘ L = fun v ↦ (extChartAt I p).symm (extChartAt I p p + L v) := by
+theorem extChartAtSymmAdd_comp {L : E' →L[𝕜] E} :
+    I.extChartAtSymmAdd p ∘ L = fun v ↦ (extChartAt I p).symm (extChartAt I p p + L v) := by
   funext v
   exact extChartAtSymmAdd_apply
 
 /-- Zero displacement gives the base point. -/
 @[simp]
-theorem extChartAtSymmAdd_zero : extChartAtSymmAdd I p 0 = p := by
+theorem extChartAtSymmAdd_zero : I.extChartAtSymmAdd p 0 = p := by
   simp [extChartAtSymmAdd_apply]
 
 /-- A displacement landing in the chart target gives a point of the source. -/
 theorem extChartAtSymmAdd_mem_source (hy : extChartAt I p p + y ∈ (extChartAt I p).target) :
-    extChartAtSymmAdd I p y ∈ (extChartAt I p).source := by
+    I.extChartAtSymmAdd p y ∈ (extChartAt I p).source := by
   rw [extChartAtSymmAdd_apply]
   exact (extChartAt I p).map_target hy
 
 /-- Reading a point in the chart recovers its prescribed coordinates on the target. -/
 theorem extChartAt_extChartAtSymmAdd (hy : extChartAt I p p + y ∈ (extChartAt I p).target) :
-    extChartAt I p (extChartAtSymmAdd I p y) = extChartAt I p p + y := by
+    extChartAt I p (I.extChartAtSymmAdd p y) = extChartAt I p p + y := by
   rw [extChartAtSymmAdd_apply, (extChartAt I p).right_inv hy]
 
 /-- A point of the chart source is recovered from its displacement from the base point. -/
 theorem extChartAtSymmAdd_extChartAt_sub (hx : x ∈ (extChartAt I p).source) :
-    extChartAtSymmAdd I p (extChartAt I p x - extChartAt I p p) = x := by
+    I.extChartAtSymmAdd p (extChartAt I p x - extChartAt I p p) = x := by
   rw [extChartAtSymmAdd_apply, add_sub_cancel, (extChartAt I p).left_inv hx]
 
 /-- Simplifier form of the right inverse law, with chart target membership expanded into
@@ -105,23 +105,23 @@ membership in the model range and in the ordinary chart target. -/
 theorem apply_chartAt_extChartAtSymmAdd
     (hy : (∃ u, I u = I (chartAt H p p) + y) ∧
       I.symm (I (chartAt H p p) + y) ∈ (chartAt H p).target) :
-    I (chartAt H p (extChartAtSymmAdd I p y)) = I (chartAt H p p) + y :=
+    I (chartAt H p (I.extChartAtSymmAdd p y)) = I (chartAt H p p) + y :=
   extChartAt_extChartAtSymmAdd (I := I) (p := p) (y := y) (by simpa using hy)
 
 /-- Simplifier form of the left inverse law, using the source of the ordinary chart. -/
 @[simp]
 theorem extChartAtSymmAdd_apply_chartAt_sub (hx : x ∈ (chartAt H p).source) :
-    extChartAtSymmAdd I p (I (chartAt H p x) - I (chartAt H p p)) = x :=
+    I.extChartAtSymmAdd p (I (chartAt H p x) - I (chartAt H p p)) = x :=
   extChartAtSymmAdd_extChartAt_sub (I := I) (p := p) (x := x) (by simpa using hx)
 
 /-- The displacement map is continuous wherever the displaced coordinates lie in the target. -/
 theorem continuousAt_extChartAtSymmAdd (hy : extChartAt I p p + y ∈ (extChartAt I p).target) :
-    ContinuousAt (extChartAtSymmAdd I p) y :=
+    ContinuousAt (I.extChartAtSymmAdd p) y :=
   (continuousAt_extChartAt_symm'' hy).comp (f := fun z ↦ extChartAt I p p + z)
     (continuousAt_const.add continuousAt_id)
 
 /-- The displacement map is continuous at zero, including at a boundary point. -/
-theorem continuousAt_extChartAtSymmAdd_zero : ContinuousAt (extChartAtSymmAdd I p) 0 :=
+theorem continuousAt_extChartAtSymmAdd_zero : ContinuousAt (I.extChartAtSymmAdd p) 0 :=
   continuousAt_extChartAtSymmAdd (by simp)
 
 /-- All sufficiently small displacements from an interior point stay in the chart target. -/
