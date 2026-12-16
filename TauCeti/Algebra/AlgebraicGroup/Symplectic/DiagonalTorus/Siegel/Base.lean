@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Base
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 import TauCeti.Algebra.Group.Submonoid.Telescoping
+import TauCeti.Order.Fin.Adjacent
 
 /-!
 # The Siegel base of the symplectic root datum
@@ -47,7 +48,7 @@ appear.
 * `TauCeti.Symplectic.posRoots_inter_leviRoots_siegelLeviSet` and
   `TauCeti.Symplectic.unipotentRoots_siegelLeviSet`: the compact and the noncompact positive
   roots.
-* `TauCeti.Symplectic.ncard_posRoots_siegelRootBase`,
+* `TauCeti.Symplectic.ncard_posRoots_diagonalRootDatum` (for every base),
   `TauCeti.Symplectic.ncard_posRoots_inter_leviRoots_siegelLeviSet` and
   `TauCeti.Symplectic.ncard_unipotentRoots_siegelLeviSet`: their numbers.
 * `TauCeti.Symplectic.twoWeylVector_siegelRootBase_apply` and
@@ -74,10 +75,6 @@ variable {m : ℕ}
 
 noncomputable section
 
-private theorem dotPairing_single_right (x : ULift.{u} (Fin m) →₀ ℤ) (a : ULift.{u} (Fin m)) :
-    SplitTorus.dotPairing x (Pi.single a 1) = x a := by
-  simp [Pi.single_apply, eq_comm]
-
 /-! ### The base -/
 
 /-- The signed permutation `eₐ ↦ -e_{m-1-a}` of the weights of the diagonal torus. It carries the
@@ -96,6 +93,12 @@ theorem siegelFlip_smul_single (a : Fin m) (n : ℤ) :
 `-eᵢ - eⱼ` for `i ≤ j`. -/
 def siegelRootBase (m : ℕ) : (diagonalRootDatum.{u} m).Base :=
   (diagonalRootBase m).map (siegelFlip.{u} m : (diagonalRootDatum.{u} m).Aut)
+
+/-- The Siegel base is the image of the Bourbaki base under `siegelFlip`. -/
+theorem siegelRootBase_def (m : ℕ) :
+    siegelRootBase.{u} m =
+      (diagonalRootBase m).map (siegelFlip.{u} m : (diagonalRootDatum.{u} m).Aut) := by
+  rw [siegelRootBase]
 
 private theorem root_indexEquiv_siegelFlip (q : RootSubgroupIndex m) :
     (diagonalRootDatum.{u} m).root
@@ -304,33 +307,30 @@ theorem unipotentRoots_siegelLeviSet :
 
 /-! ### Counting the positive roots -/
 
-/-- There are `2m²` roots. -/
-theorem natCard_rootSubgroupIndex : Nat.card (RootSubgroupIndex m) = 2 * m ^ 2 := by
-  rw [Nat.card_congr (RootSubgroupIndex.equivTypeCIndex m),
-    show Nat.card (DynkinType.TypeCIndex m) = Nat.card (Fin m × Fin m × Bool) from rfl]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]
-  ring
-
-/-- There are `m²` positive roots. -/
-theorem ncard_posRoots_siegelRootBase : (posRoots _ (siegelRootBase.{u} m)).ncard = m ^ 2 := by
-  have := two_mul_ncard_posRoots (diagonalRootDatum.{u} m) (siegelRootBase m)
-  rw [natCard_rootSubgroupIndex] at this
+/-- There are `m²` positive roots, for every base. -/
+theorem ncard_posRoots_diagonalRootDatum (b : (diagonalRootDatum.{u} m).Base) :
+    (posRoots _ b).ncard = m ^ 2 := by
+  have := two_mul_ncard_posRoots (diagonalRootDatum.{u} m) b
+  rw [RootSubgroupIndex.natCard] at this
   omega
+
+private theorem natCard_lt_pair : Nat.card {q : Fin m × Fin m // q.1 < q.2} = m.choose 2 := by
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Fintype.card_product_filter_lt,
+    Fintype.card_fin]
 
 private theorem ncard_compact_eq :
     (posRoots _ (siegelRootBase.{u} m) ∩
-        leviRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard =
-      Nat.card {q : Fin m × Fin m // q.1 < q.2} := by
-  rw [posRoots_inter_leviRoots_siegelLeviSet, Set.ncard_range_of_injective]
+        leviRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard = m.choose 2 := by
+  rw [posRoots_inter_leviRoots_siegelLeviSet, Set.ncard_range_of_injective, natCard_lt_pair]
   rintro ⟨⟨i, j⟩, h⟩ ⟨⟨i', j'⟩, h'⟩ hq
   simp only [RootSubgroupIndex.difference.injEq] at hq
   simp [hq]
 
 private theorem ncard_noncompact_eq :
-    (unipotentRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard =
-      m + Nat.card {q : Fin m × Fin m // q.1 < q.2} := by
+    (unipotentRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard = (m + 1).choose 2 := by
   rw [unipotentRoots_siegelLeviSet, Set.ncard_union_eq, Set.ncard_range_of_injective,
-    Set.ncard_range_of_injective, Nat.card_eq_fintype_card, Fintype.card_fin]
+    Set.ncard_range_of_injective, Nat.card_eq_fintype_card, Fintype.card_fin, natCard_lt_pair,
+    Nat.choose_succ_succ', Nat.choose_one_right]
   · rintro ⟨⟨i, j⟩, h⟩ ⟨⟨i', j'⟩, h'⟩ hq
     simp only [RootSubgroupIndex.negativeSum.injEq] at hq
     simp [hq]
@@ -340,36 +340,15 @@ private theorem ncard_noncompact_eq :
     rintro _ ⟨i, rfl⟩ ⟨q, hq⟩
     simp at hq
 
-private theorem ncard_compact_add_ncard_noncompact :
-    (posRoots _ (siegelRootBase.{u} m) ∩
-        leviRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard +
-      (unipotentRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard = m ^ 2 := by
-  have h : unipotentRoots _ (siegelRootBase.{u} m) (siegelLeviSet m) =
-      posRoots _ (siegelRootBase.{u} m) \ leviRoots _ (siegelRootBase.{u} m) (siegelLeviSet m) :=
-    Set.ext fun _ ↦ by rw [mem_unipotentRoots, Set.mem_sdiff, mem_posRoots]
-  rw [← ncard_posRoots_siegelRootBase.{u}, h]
-  exact Set.ncard_inter_add_ncard_sdiff_eq_ncard _ _
-
-private theorem two_mul_ncard_compact :
-    2 * (posRoots _ (siegelRootBase.{u} m) ∩
-        leviRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard = m * (m - 1) := by
-  have h := ncard_compact_add_ncard_noncompact.{u} (m := m)
-  rw [ncard_compact_eq, ncard_noncompact_eq, sq] at h
-  rw [ncard_compact_eq, Nat.mul_sub_one]
-  omega
-
 private theorem two_mul_ncard_noncompact :
     2 * (unipotentRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard = m * (m + 1) := by
-  have h := ncard_compact_add_ncard_noncompact.{u} (m := m)
-  rw [ncard_compact_eq, ncard_noncompact_eq, sq] at h
-  rw [ncard_noncompact_eq, Nat.mul_succ]
-  omega
+  rw [ncard_noncompact_eq, Nat.two_mul_choose_two, Nat.add_sub_cancel, mul_comm]
 
 /-- There are `m (m - 1) / 2` compact positive roots. -/
 theorem ncard_posRoots_inter_leviRoots_siegelLeviSet :
     (posRoots _ (siegelRootBase.{u} m) ∩
         leviRoots _ (siegelRootBase.{u} m) (siegelLeviSet m)).ncard = m * (m - 1) / 2 := by
-  rw [← two_mul_ncard_compact, Nat.mul_div_cancel_left _ two_pos]
+  rw [ncard_compact_eq, Nat.choose_two_right]
 
 /-- There are `m (m + 1) / 2` noncompact positive roots, the dimension of the Siegel space. -/
 theorem ncard_unipotentRoots_siegelLeviSet :
@@ -378,33 +357,27 @@ theorem ncard_unipotentRoots_siegelLeviSet :
 
 /-! ### The Weyl vectors -/
 
-private theorem coroot'_apply (p : RootSubgroupIndex m) (x : ULift.{u} (Fin m) →₀ ℤ) :
-    (diagonalRootDatum.{u} m).coroot' p x =
-      SplitTorus.dotPairing x ((diagonalRootDatum.{u} m).coroot p) := by
-  rw [RootPairing.coroot', LinearMap.flip_apply, diagonalRootDatum_toLinearMap]
-
 /-- **The Weyl vector**: the coordinate of `2ρ` at `eₐ` is `-2 (a + 1)`, so `ρ = (-1, …, -m)`. -/
 theorem twoWeylVector_siegelRootBase_apply (a : Fin m) :
     twoWeylVector (diagonalRootDatum.{u} m) (siegelRootBase.{u} m) (ULift.up a) =
       -2 * ((a : ℤ) + 1) := by
-  have hpair {p : RootSubgroupIndex m} (hp : p ∈ (siegelRootBase.{u} m).support) :=
-    (coroot'_apply p _).symm.trans (coroot'_twoWeylVector _ (siegelRootBase.{u} m) hp)
   obtain ⟨a, ha⟩ := a
   induction a with
   | zero =>
-    have h := hpair (mem_siegelRootBase_support.mpr (Or.inr ⟨ha, rfl⟩))
-    rw [diagonalRootDatum_coroot_negativeLong, map_neg, dotPairing_single_right] at h
+    have h := coroot'_twoWeylVector _ (siegelRootBase.{u} m)
+      (mem_siegelRootBase_support.mpr (Or.inr ⟨ha, rfl⟩))
+    rw [diagonalRootDatum_coroot'_negativeLong_apply] at h
     push_cast
     linarith
   | succ k ih =>
-    have h := hpair (difference_mem_siegelRootBase_support ⟨k, by omega⟩ ha)
-    rw [diagonalRootDatum_coroot_difference, map_sub, dotPairing_single_right,
-      dotPairing_single_right] at h
+    have h := coroot'_twoWeylVector _ (siegelRootBase.{u} m)
+      (difference_mem_siegelRootBase_support ⟨k, by omega⟩ ha)
+    rw [diagonalRootDatum_coroot'_difference_apply] at h
     have h' := ih (by omega)
     push_cast at h' ⊢
     linarith
 
-/-- The Levi subgroup fixes `2ρ_nc`, so its coordinates are all equal. -/
+/-- The Weyl group of the Siegel Levi fixes `2ρ_nc`, so its coordinates are all equal. -/
 private theorem twoParabolicWeylVector_siegelLeviSet_apply_eq (h0 : 0 < m) (b : ℕ) (hb : b < m) :
     twoParabolicWeylVector (diagonalRootDatum.{u} m) (siegelRootBase.{u} m) (siegelLeviSet m)
         (ULift.up ⟨b, hb⟩) =
@@ -453,43 +426,28 @@ theorem twoParabolicWeylVector_siegelLeviSet_apply (a : Fin m) :
 
 /-! ### Dominant weights -/
 
-private theorem antitone_fin_iff {f : Fin m → ℤ} :
-    Antitone f ↔ ∀ (i : Fin m) (h : (i : ℕ) + 1 < m), f ⟨i + 1, h⟩ ≤ f i := by
-  obtain _ | n := m
-  · exact iff_of_true (Subsingleton.antitone f) fun i ↦ i.elim0
-  rw [Fin.antitone_iff_succ_le]
-  exact ⟨fun hf i h ↦ hf ⟨i, by omega⟩, fun hf i ↦ hf i.castSucc (by simp)⟩
-
-private theorem coroot'_difference_apply (i : Fin m) (hi : (i : ℕ) + 1 < m)
-    (x : ULift.{u} (Fin m) →₀ ℤ) :
-    (diagonalRootDatum.{u} m).coroot' (.difference i ⟨i + 1, hi⟩ (by simp [Fin.ext_iff])) x =
-      x (ULift.up i) - x (ULift.up ⟨i + 1, hi⟩) := by
-  rw [coroot'_apply, diagonalRootDatum_coroot_difference, map_sub, dotPairing_single_right,
-    dotPairing_single_right]
-
 /-- **Dominant weights**: a weight `k` is dominant for the Siegel base exactly when
 `0 ≥ k₀ ≥ k₁ ≥ ⋯ ≥ k_{m-1}`. -/
 theorem mem_dominantChamber_siegelRootBase_iff {x : ULift.{u} (Fin m) →₀ ℤ} :
     x ∈ dominantChamber (diagonalRootDatum.{u} m) (siegelRootBase.{u} m) ↔
       Antitone (fun a : Fin m ↦ x (ULift.up a)) ∧ ∀ a : Fin m, x (ULift.up a) ≤ 0 := by
-  have hlong (i : Fin m) : (diagonalRootDatum.{u} m).coroot' (.negativeLong i) x = -x (.up i) := by
-    rw [coroot'_apply, diagonalRootDatum_coroot_negativeLong, map_neg, dotPairing_single_right]
   rw [mem_dominantChamber]
   simp only [mem_siegelRootBase_support]
   constructor
   · intro h
-    have hanti : Antitone fun a : Fin m ↦ x (ULift.up a) := antitone_fin_iff.mpr fun i hi ↦ by
-      have := h _ (Or.inl ⟨i, hi, rfl⟩)
-      rw [coroot'_difference_apply] at this
-      linarith
+    have hanti : Antitone fun a : Fin m ↦ x (ULift.up a) :=
+      Fin.antitone_iff_mk_add_one_le.mpr fun i hi ↦ by
+        have := h _ (Or.inl ⟨i, hi, rfl⟩)
+        rw [diagonalRootDatum_coroot'_difference_apply] at this
+        linarith
     refine ⟨hanti, fun a ↦ ?_⟩
     have h0 := h _ (Or.inr ⟨a.pos, rfl⟩)
-    rw [hlong] at h0
+    rw [diagonalRootDatum_coroot'_negativeLong_apply] at h0
     linarith [hanti (Fin.le_def.mpr (Nat.zero_le a) : (⟨0, a.pos⟩ : Fin m) ≤ a)]
   · rintro ⟨hanti, hnonpos⟩ p (⟨i, hi, rfl⟩ | ⟨h, rfl⟩)
-    · rw [coroot'_difference_apply]
-      linarith [antitone_fin_iff.mp hanti i hi]
-    · rw [hlong]
+    · rw [diagonalRootDatum_coroot'_difference_apply]
+      linarith [Fin.antitone_iff_mk_add_one_le.mp hanti i hi]
+    · rw [diagonalRootDatum_coroot'_negativeLong_apply]
       linarith [hnonpos ⟨0, h⟩]
 
 /-- **Weights dominant for the Levi subgroup** are those with `k₀ ≥ k₁ ≥ ⋯ ≥ k_{m-1}`. -/
@@ -498,13 +456,13 @@ theorem forall_mem_siegelLeviSet_coroot'_nonneg_iff {x : ULift.{u} (Fin m) →�
       Antitone (fun a : Fin m ↦ x (ULift.up a)) := by
   constructor
   · intro h
-    refine antitone_fin_iff.mpr fun i hi ↦ ?_
+    refine Fin.antitone_iff_mk_add_one_le.mpr fun i hi ↦ ?_
     have := h ⟨_, difference_mem_siegelRootBase_support i hi⟩ ⟨i, hi, rfl⟩
-    rw [coroot'_difference_apply] at this
+    rw [diagonalRootDatum_coroot'_difference_apply] at this
     linarith
   · rintro h j ⟨i, hi, hj⟩
-    rw [hj, coroot'_difference_apply]
-    linarith [antitone_fin_iff.mp h i hi]
+    rw [hj, diagonalRootDatum_coroot'_difference_apply]
+    linarith [Fin.antitone_iff_mk_add_one_le.mp h i hi]
 
 /-! ### Genus one and two -/
 

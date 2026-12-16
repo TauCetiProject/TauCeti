@@ -15,7 +15,8 @@ the diagonal torus, in this order on its basis `v₀, …, v_{2m-1}`
 (`TauCeti.Symplectic.siegelWeight`); `v_k` and `v_{2m-1-k}` have opposite weights. The Weyl group
 permutes these weights, and so acts on the indices `0, …, 2m - 1`
 (`TauCeti.Symplectic.siegelWeylPerm`): faithfully, and with image the permutations commuting with
-`k ↦ 2m - 1 - k`. The Siegel Levi subgroup `GL_m` is the stabilizer of the indices `0, …, m - 1`.
+`k ↦ 2m - 1 - k`. The Weyl group `W_M ≅ S_m` of the Siegel Levi `GL_m` is the stabilizer of the
+indices `0, …, m - 1`.
 
 Indices start at `0`: the index `k` here is `k + 1` in the numbering `1, …, 2m` of Boxer and
 Pilloni, so that, for instance, their `w⁻¹(m + 1), …, w⁻¹(2m)` are `w⁻¹(m), …, w⁻¹(2m - 1)` here.
@@ -24,12 +25,14 @@ For the Siegel base `TauCeti.Symplectic.siegelRootBase` of Boxer and Pilloni, Ko
 representatives of the cosets `W_M w` are the `w` with `w⁻¹` minimal in `w⁻¹ W_M`. They are
 exactly the `w` for which `w⁻¹(m), …, w⁻¹(2m - 1)` increase in the cyclic order
 `m ≺ m + 1 ≺ ⋯ ≺ 2m - 1 ≺ 0 ≺ 1 ≺ ⋯ ≺ m - 1` (`TauCeti.Symplectic.siegelCyclicRank`), not in the
-numeric order, and there are `2^m` of them. The Weyl group has `2^m m!` elements, and its Levi
-subgroup `m!`.
+numeric order, and there are `2^m` of them. The Weyl group has `2^m m!` elements
+(`TauCeti.Symplectic.card_weylGroup_diagonalRootDatum`), and the Weyl group of the Siegel Levi
+`m!`.
 
 ## Main definitions
 
-* `TauCeti.Symplectic.siegelWeight`: the weights of the standard representation, in order.
+* `TauCeti.Symplectic.siegelWeight`: the weights of the standard representation, in order; they
+  are the signed basis characters `TauCeti.Symplectic.signedCharacter`, relabelled.
 * `TauCeti.Symplectic.siegelWeylPerm`: the Weyl group as permutations of `0, …, 2m - 1`.
 * `TauCeti.Symplectic.siegelCyclicRank`: the position of an index in the cyclic order.
 
@@ -39,13 +42,11 @@ subgroup `m!`.
 * `TauCeti.Symplectic.siegelWeylPerm_injective` and
   `TauCeti.Symplectic.mem_range_siegelWeylPerm_iff`: the Weyl group is the group of permutations
   commuting with `k ↦ 2m - 1 - k`.
-* `TauCeti.Symplectic.mem_parabolic_siegelLeviSet_iff`: the Levi subgroup is the stabilizer of
-  `0, …, m - 1`.
+* `TauCeti.Symplectic.mem_parabolic_siegelLeviSet_iff`: the Weyl group of the Siegel Levi is the
+  stabilizer of `0, …, m - 1`.
 * `TauCeti.Symplectic.isMinimalCosetRep_inv_siegelLeviSet_iff`: the cyclic order criterion.
-* `TauCeti.Symplectic.card_weylGroup_diagonalRootDatum`,
-  `TauCeti.Symplectic.natCard_parabolic_siegelLeviSet` and
-  `TauCeti.Symplectic.natCard_isMinimalCosetRep_inv_siegelLeviSet`: the counts `2^m m!`, `m!`
-  and `2^m`.
+* `TauCeti.Symplectic.natCard_parabolic_siegelLeviSet` and
+  `TauCeti.Symplectic.natCard_isMinimalCosetRep_inv_siegelLeviSet`: the counts `m!` and `2^m`.
 * The genus one and genus two cases, such as
   `TauCeti.Symplectic.image_siegelWeylPerm_two_pair_isMinimalCosetRep`.
 
@@ -93,44 +94,40 @@ private theorem siegelCoordEquiv_lt_iff (x : Fin m × Bool) :
     (siegelCoordEquiv m x : ℕ) < m ↔ x.2 = false := by
   obtain ⟨a, _ | _⟩ := x <;> simp
 
-/-- The weights `e₀, …, e_{m-1}, -e_{m-1}, …, -e₀` of the standard representation, in order. -/
+/-- The weights `e₀, …, e_{m-1}, -e_{m-1}, …, -e₀` of the standard representation, in order: the
+signed basis character of the label of each index. -/
 def siegelWeight (m : ℕ) (k : Fin (m + m)) : ULift.{u} (Fin m) →₀ ℤ :=
-  Fin.addCases (fun a ↦ Finsupp.single (ULift.up a) 1)
-    (fun a ↦ -Finsupp.single (ULift.up a.rev) 1) k
+  signedCharacter ((siegelCoordEquiv m).symm k)
+
+private theorem siegelWeight_siegelCoordEquiv (x : Fin m × Bool) :
+    siegelWeight.{u} m (siegelCoordEquiv m x) = signedCharacter x := by
+  rw [siegelWeight, Equiv.symm_apply_apply]
 
 /-- The weight of the index `a < m` is `eₐ`. -/
 @[simp]
 theorem siegelWeight_castAdd (a : Fin m) :
-    siegelWeight.{u} m (Fin.castAdd m a) = Finsupp.single (ULift.up a) 1 :=
-  Fin.addCases_left _
+    siegelWeight.{u} m (Fin.castAdd m a) = Finsupp.single (ULift.up a) 1 := by
+  rw [← siegelCoordEquiv_false, siegelWeight_siegelCoordEquiv]
+  ext ⟨b⟩
+  simp [signedCharacter_apply, Finsupp.single_apply, eq_comm]
+
+/-- The indices `k` and `2m - 1 - k` carry opposite weights. -/
+theorem siegelWeight_rev (k : Fin (m + m)) :
+    siegelWeight.{u} m k.rev = -siegelWeight.{u} m k := by
+  obtain ⟨x, rfl⟩ := (siegelCoordEquiv m).surjective k
+  rw [rev_siegelCoordEquiv, siegelWeight_siegelCoordEquiv, siegelWeight_siegelCoordEquiv,
+    signedCharacter_not]
 
 /-- The weight of the index `m + a` is `-e_{m-1-a}`. -/
 @[simp]
 theorem siegelWeight_addNat (a : Fin m) :
     siegelWeight.{u} m (a.addNat m) = -Finsupp.single (ULift.up a.rev) 1 := by
-  rw [← Fin.natAdd_eq_addNat]
-  exact Fin.addCases_right _
-
-private theorem siegelWeight_siegelCoordEquiv (x : Fin m × Bool) :
-    siegelWeight.{u} m (siegelCoordEquiv m x) =
-      if x.2 then -Finsupp.single (ULift.up x.1) 1 else Finsupp.single (ULift.up x.1) 1 := by
-  obtain ⟨a, _ | _⟩ := x <;> simp
-
-/-- The indices `k` and `2m - 1 - k` carry opposite weights. -/
-theorem siegelWeight_rev (k : Fin (m + m)) :
-    siegelWeight.{u} m k.rev = -siegelWeight.{u} m k := by
-  obtain ⟨⟨a, b⟩, rfl⟩ := (siegelCoordEquiv m).surjective k
-  rw [rev_siegelCoordEquiv, siegelWeight_siegelCoordEquiv, siegelWeight_siegelCoordEquiv]
-  cases b <;> simp
+  have h : a.addNat m = (Fin.castAdd m a.rev).rev := by rw [Fin.rev_castAdd, Fin.rev_rev]
+  rw [h, siegelWeight_rev, siegelWeight_castAdd]
 
 /-- Distinct indices carry distinct weights. -/
-theorem siegelWeight_injective : Function.Injective (siegelWeight.{u} m) := by
-  intro k l h
-  obtain ⟨⟨a, b⟩, rfl⟩ := (siegelCoordEquiv m).surjective k
-  obtain ⟨⟨c, d⟩, rfl⟩ := (siegelCoordEquiv m).surjective l
-  rw [siegelWeight_siegelCoordEquiv, siegelWeight_siegelCoordEquiv] at h
-  cases b <;> cases d <;> simp [← Finsupp.single_neg, Finsupp.single_eq_single_iff] at h <;>
-    simp [h]
+theorem siegelWeight_injective : Function.Injective (siegelWeight.{u} m) :=
+  signedCharacter_injective.comp (siegelCoordEquiv m).symm.injective
 
 /-! ### The Weyl group as permutations -/
 
@@ -151,18 +148,10 @@ private theorem siegelWeylPerm_siegelCoordEquiv (w : (diagonalRootDatum.{u} m).w
 /-- **`siegelWeylPerm` is the action on weights.** -/
 theorem siegelWeight_siegelWeylPerm (w : (diagonalRootDatum.{u} m).weylGroup) (k : Fin (m + m)) :
     siegelWeight.{u} m (siegelWeylPerm.{u} m w k) = w • siegelWeight.{u} m k := by
-  obtain ⟨⟨a, b⟩, rfl⟩ := (siegelCoordEquiv m).surjective k
+  obtain ⟨x, rfl⟩ := (siegelCoordEquiv m).surjective k
   obtain ⟨v, rfl⟩ := (diagonalWreathProductMulEquivWeylGroup.{u} m).surjective w
-  rw [siegelWeylPerm_siegelCoordEquiv, MulEquiv.symm_apply_apply,
-    WreathProduct.imprimitiveToPerm_apply, siegelWeight_siegelCoordEquiv,
-    siegelWeight_siegelCoordEquiv, Equiv.Perm.smul_def]
-  cases b
-  · simp only [Bool.false_eq_true, ↓reduceIte, diagonalWreathProductMulEquivWeylGroup_smul_single]
-    split_ifs <;> simp [Finsupp.single_neg]
-  · have h : v.left (v.right a) true = !v.left (v.right a) false :=
-      Bool.eq_not_iff.mpr ((v.left (v.right a)).injective.ne (by decide))
-    simp only [↓reduceIte, smul_neg, diagonalWreathProductMulEquivWeylGroup_smul_single, h]
-    cases v.left (v.right a) false <;> simp [Finsupp.single_neg]
+  rw [siegelWeylPerm_siegelCoordEquiv, MulEquiv.symm_apply_apply, siegelWeight_siegelCoordEquiv,
+    siegelWeight_siegelCoordEquiv, diagonalWreathProductMulEquivWeylGroup_smul_signedCharacter]
 
 /-- The Weyl group acts faithfully on `0, …, 2m - 1`. -/
 theorem siegelWeylPerm_injective : Function.Injective (siegelWeylPerm.{u} m) :=
@@ -183,32 +172,14 @@ theorem mem_range_siegelWeylPerm_iff {σ : Equiv.Perm (Fin (m + m))} :
     σ ∈ (siegelWeylPerm.{u} m).range ↔ ∀ k, σ k.rev = (σ k).rev := by
   refine ⟨by rintro ⟨w, rfl⟩ k; exact siegelWeylPerm_rev w k, fun h ↦ ?_⟩
   set e := siegelCoordEquiv m
-  set τ : Equiv.Perm (Fin m × Bool) := e.symm.permCongr σ
-  have hτ (x : Fin m × Bool) : τ (x.1, !x.2) = ((τ x).1, !(τ x).2) := by
-    apply e.injective
-    simp only [τ, Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply]
-    rw [← rev_siegelCoordEquiv, ← rev_siegelCoordEquiv, h, Equiv.apply_symm_apply]
-  set f : Fin m → Fin m := fun a ↦ (τ (a, false)).1
-  have hf (x : Fin m × Bool) : (τ x).1 = f x.1 := by
-    obtain ⟨a, _ | _⟩ := x
-    · rfl
-    · simpa using congr_arg Prod.fst (hτ (a, false))
-  have hinj : Function.Injective f := fun a a' haa' ↦ by
-    by_cases h2 : (τ (a, false)).2 = (τ (a', false)).2
-    · exact congr_arg Prod.fst (τ.injective (Prod.ext haa' h2))
-    · have h3 : τ (a', false) = τ (a, true) := by
-        rw [show (a, true) = ((a, false).1, !(a, false).2) from rfl, hτ]
-        refine Prod.ext haa'.symm ?_
-        revert h2
-        cases (τ (a, false)).2 <;> cases (τ (a', false)).2 <;> simp
-      exact absurd (congr_arg Prod.snd (τ.injective h3)) (by simp)
-  obtain ⟨v, hv⟩ : τ ∈ (WreathProduct.imprimitiveToPerm (Equiv.Perm Bool) (Fin m) Bool).range :=
-    WreathProduct.mem_range_imprimitiveToPerm_iff.mpr
-      ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.mp hinj), hf⟩
+  obtain ⟨v, hv⟩ := (WreathProduct.mem_range_imprimitiveToPerm_bool_iff
+    (σ := e.symm.permCongr σ)).mpr fun x ↦ e.injective (by
+      simp only [Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply]
+      rw [← rev_siegelCoordEquiv, ← rev_siegelCoordEquiv, h, Equiv.apply_symm_apply])
   refine ⟨diagonalWreathProductMulEquivWeylGroup.{u} m v, Equiv.ext fun k ↦ ?_⟩
   obtain ⟨x, rfl⟩ := e.surjective k
   rw [siegelWeylPerm_siegelCoordEquiv, MulEquiv.symm_apply_apply, hv]
-  simp [τ, e, Equiv.permCongr_apply]
+  simp [e, Equiv.permCongr_apply]
 
 /-- An element of the Weyl group is determined by where it sends `m, …, 2m - 1`. -/
 theorem eq_of_forall_siegelWeylPerm_addNat_eq {v w : (diagonalRootDatum.{u} m).weylGroup}
@@ -223,14 +194,7 @@ theorem eq_of_forall_siegelWeylPerm_addNat_eq {v w : (diagonalRootDatum.{u} m).w
     rw [Fin.natAdd_eq_addNat]
     exact h a
 
-/-- **The Weyl group of `Sp_{2m}` has `2^m m!` elements.** -/
-theorem card_weylGroup_diagonalRootDatum :
-    Nat.card (diagonalRootDatum.{u} m).weylGroup = 2 ^ m * m.factorial := by
-  rw [← Nat.card_congr (diagonalWreathProductMulEquivWeylGroup.{u} m).toEquiv,
-    WreathProduct.card]
-  simp [Fintype.card_perm]
-
-/-! ### The Siegel Levi subgroup -/
+/-! ### The Weyl group of the Siegel Levi -/
 
 private theorem siegelWeylPerm_inr (τ : Equiv.Perm (Fin m)) (x : Fin m × Bool) :
     siegelWeylPerm.{u} m (diagonalWreathProductMulEquivWeylGroup.{u} m
@@ -281,7 +245,7 @@ private theorem parabolic_siegelLeviSet_eq_range :
   · rintro _ ⟨τ, rfl⟩
     exact mem_parabolic_of_inr τ
 
-/-- **The Siegel Levi subgroup is the stabilizer of `0, …, m - 1`.** -/
+/-- **The Weyl group of the Siegel Levi is the stabilizer of `0, …, m - 1`.** -/
 theorem mem_parabolic_siegelLeviSet_iff {w : (diagonalRootDatum.{u} m).weylGroup} :
     w ∈ (weylCoxeterSystem _ (siegelRootBase.{u} m)).parabolic (siegelLeviSet m) ↔
       ∀ k : Fin (m + m), (k : ℕ) < m → (siegelWeylPerm.{u} m w k : ℕ) < m := by
@@ -305,7 +269,7 @@ theorem mem_parabolic_siegelLeviSet_iff {w : (diagonalRootDatum.{u} m).weylGroup
     rw [← SemidirectProduct.inl_left_mul_inr_right v, hleft]
     simp
 
-/-- **The Siegel Levi subgroup of the Weyl group has `m!` elements.** -/
+/-- **The Weyl group of the Siegel Levi has `m!` elements.** -/
 theorem natCard_parabolic_siegelLeviSet :
     Nat.card ((weylCoxeterSystem _ (siegelRootBase.{u} m)).parabolic (siegelLeviSet m)) =
       m.factorial := by
@@ -317,62 +281,51 @@ theorem natCard_parabolic_siegelLeviSet :
 
 /-! ### Kostant's representatives -/
 
-/-- The position of an index in the cyclic order `m ≺ m + 1 ≺ ⋯ ≺ 2m - 1 ≺ 0 ≺ 1 ≺ ⋯ ≺ m - 1`. -/
-def siegelCyclicRank (m : ℕ) (k : Fin (m + m)) : ℕ := if m ≤ (k : ℕ) then k - m else k + m
+/-- The position of an index in the cyclic order `m ≺ m + 1 ≺ ⋯ ≺ 2m - 1 ≺ 0 ≺ 1 ≺ ⋯ ≺ m - 1`:
+its image under the rotation `finAddFlip` exchanging the two blocks of `m` indices. -/
+def siegelCyclicRank (m : ℕ) (k : Fin (m + m)) : ℕ := (finAddFlip k).val
+
+/-- The index `a < m` has position `a + m` in the cyclic order. -/
+@[simp]
+theorem siegelCyclicRank_castAdd (a : Fin m) : siegelCyclicRank m (Fin.castAdd m a) = a + m := by
+  rw [siegelCyclicRank, finAddFlip_apply_castAdd, Fin.val_natAdd, add_comm]
+
+/-- The index `m + a` has position `a` in the cyclic order. -/
+@[simp]
+theorem siegelCyclicRank_addNat (a : Fin m) : siegelCyclicRank m (a.addNat m) = a := by
+  rw [siegelCyclicRank, ← Fin.natAdd_eq_addNat, finAddFlip_apply_natAdd, Fin.val_castAdd]
 
 /-- Distinct indices have distinct positions in the cyclic order. -/
-theorem siegelCyclicRank_injective : Function.Injective (siegelCyclicRank m) := by
-  intro k l h
-  simp only [siegelCyclicRank] at h
-  ext
-  split_ifs at h <;> omega
+theorem siegelCyclicRank_injective : Function.Injective (siegelCyclicRank m) :=
+  Fin.val_injective.comp finAddFlip.injective
 
-private theorem siegelCyclicRank_lt (k : Fin (m + m)) : siegelCyclicRank m k < m + m := by
-  have := k.isLt
-  simp only [siegelCyclicRank]
-  split_ifs <;> omega
+/-- The positions in the cyclic order are `0, …, 2m - 1`. -/
+theorem siegelCyclicRank_lt (k : Fin (m + m)) : siegelCyclicRank m k < m + m :=
+  (finAddFlip k).isLt
 
-/-- The cyclic order reverses under `k ↦ 2m - 1 - k`. -/
-theorem siegelCyclicRank_rev (k : Fin (m + m)) :
-    siegelCyclicRank m k.rev = m + m - 1 - siegelCyclicRank m k := by
-  have := k.isLt
-  simp only [siegelCyclicRank, Fin.val_rev]
-  split_ifs <;> omega
+/-- Pairing with the cocharacter `(-1, -2, …, -m)` decreases strictly along the cyclic order. -/
+private theorem dotPairing_siegelWeight_lt_iff (k l : Fin (m + m)) :
+    SplitTorus.dotPairing (siegelWeight.{u} m l) (siegelRegularCocharacter m) <
+        SplitTorus.dotPairing (siegelWeight.{u} m k) (siegelRegularCocharacter m) ↔
+      siegelCyclicRank m k < siegelCyclicRank m l := by
+  induction k using Fin.addCases <;> induction l using Fin.addCases <;> simp <;> omega
 
-/-- Pairing a weight with the cocharacter `(-1, -2, …, -m)`. -/
-private theorem dotPairing_siegelWeight (k : Fin (m + m)) :
-    SplitTorus.dotPairing (siegelWeight.{u} m k) (siegelRegularCocharacter m) =
-      if m ≤ (k : ℕ) then (m + m : ℤ) - k else -((k : ℤ) + 1) := by
-  obtain ⟨⟨a, _ | _⟩, rfl⟩ := (siegelCoordEquiv m).surjective k
-  · simp
-  · simp [Fin.val_rev]
-
+/-- A Weyl element `v` keeps the root `eᵢ - eⱼ` positive exactly when it sends `2m - 1 - j`
+before `2m - 1 - i` in the cyclic order: `eᵢ - eⱼ` is the difference of the weights of these two
+indices. -/
 private theorem siegelRootBase_isPos_weylGroupToPerm_difference_iff
-    (v : (diagonalRootDatum.{u} m).weylGroup) (i : Fin m) (hi : (i : ℕ) + 1 < m) :
-    (siegelRootBase.{u} m).IsPos ((diagonalRootDatum.{u} m).weylGroupToPerm v
-        (.difference i ⟨i + 1, hi⟩ (by simp [Fin.ext_iff]))) ↔
-      siegelCyclicRank m (siegelWeylPerm.{u} m v (Fin.castAdd m i)) <
-        siegelCyclicRank m (siegelWeylPerm.{u} m v (Fin.castAdd m ⟨i + 1, hi⟩)) := by
-  rw [siegelRootBase_isPos_iff, ← weylGroup_apply_root, diagonalRootDatum_root_difference,
-    ← siegelWeight_castAdd, ← siegelWeight_castAdd, smul_sub, ← siegelWeight_siegelWeylPerm,
-    ← siegelWeight_siegelWeylPerm, map_sub, LinearMap.sub_apply, dotPairing_siegelWeight,
-    dotPairing_siegelWeight]
-  simp only [siegelCyclicRank]
-  split_ifs <;> omega
-
-private theorem siegelCyclicRank_siegelWeylPerm_castAdd (v : (diagonalRootDatum.{u} m).weylGroup)
-    (i : Fin m) :
-    siegelCyclicRank m (siegelWeylPerm.{u} m v (Fin.castAdd m i)) =
-      m + m - 1 - siegelCyclicRank m (siegelWeylPerm.{u} m v (i.rev.addNat m)) := by
-  have h : Fin.castAdd m i = (i.rev.addNat m).rev := Fin.ext (by simp [Fin.val_rev]; omega)
-  rw [h, siegelWeylPerm_rev, siegelCyclicRank_rev]
-
-private theorem strictMono_fin_iff {f : Fin m → ℕ} :
-    StrictMono f ↔ ∀ (i : Fin m) (h : (i : ℕ) + 1 < m), f i < f ⟨i + 1, h⟩ := by
-  obtain _ | n := m
-  · exact iff_of_true (Subsingleton.strictMono f) fun i ↦ i.elim0
-  rw [Fin.strictMono_iff_lt_succ]
-  exact ⟨fun hf i h ↦ hf ⟨i, by omega⟩, fun hf i ↦ hf i.castSucc (by simp)⟩
+    (v : (diagonalRootDatum.{u} m).weylGroup) {i j : Fin m} (hij : i ≠ j) :
+    (siegelRootBase.{u} m).IsPos
+        ((diagonalRootDatum.{u} m).weylGroupToPerm v (.difference i j hij)) ↔
+      siegelCyclicRank m (siegelWeylPerm.{u} m v (j.rev.addNat m)) <
+        siegelCyclicRank m (siegelWeylPerm.{u} m v (i.rev.addNat m)) := by
+  have h : (diagonalRootDatum.{u} m).root (.difference i j hij) =
+      siegelWeight.{u} m (j.rev.addNat m) - siegelWeight.{u} m (i.rev.addNat m) := by
+    rw [diagonalRootDatum_root_difference, siegelWeight_addNat, siegelWeight_addNat, Fin.rev_rev,
+      Fin.rev_rev, sub_neg_eq_add, neg_add_eq_sub]
+  rw [siegelRootBase_isPos_iff, ← weylGroup_apply_root, h, smul_sub,
+    ← siegelWeight_siegelWeylPerm, ← siegelWeight_siegelWeylPerm, map_sub, LinearMap.sub_apply,
+    sub_pos, dotPairing_siegelWeight_lt_iff]
 
 /-- **Kostant's representatives for the Siegel parabolic**: `w⁻¹` is minimal in `w⁻¹ W_M`
 exactly when `w⁻¹(m), w⁻¹(m + 1), …, w⁻¹(2m - 1)` increase in the cyclic order
@@ -380,42 +333,18 @@ exactly when `w⁻¹(m), w⁻¹(m + 1), …, w⁻¹(2m - 1)` increase in the cyc
 theorem isMinimalCosetRep_inv_siegelLeviSet_iff {w : (diagonalRootDatum.{u} m).weylGroup} :
     (weylCoxeterSystem _ (siegelRootBase.{u} m)).IsMinimalCosetRep (siegelLeviSet m) w⁻¹ ↔
       StrictMono fun a : Fin m ↦ siegelCyclicRank m (siegelWeylPerm.{u} m w⁻¹ (a.addNat m)) := by
-  rw [CoxeterSystem.isMinimalCosetRep_iff, strictMono_fin_iff]
-  simp only [isRightDescent_weylCoxeterSystem_iff, not_not]
+  rw [isMinimalCosetRep_iff_forall_isPos]
   constructor
-  · intro h a ha
-    have hi : m - 2 - a + 1 < m := by omega
-    have := (siegelRootBase_isPos_weylGroupToPerm_difference_iff w⁻¹ ⟨m - 2 - a, by omega⟩ hi).mp
-      (h ⟨_, difference_mem_siegelRootBase_support ⟨m - 2 - a, by omega⟩ hi⟩
-        (mem_siegelLeviSet.mpr ⟨_, hi, rfl⟩))
-    rw [siegelCyclicRank_siegelWeylPerm_castAdd, siegelCyclicRank_siegelWeylPerm_castAdd] at this
-    have e1 : (⟨m - 2 - a, by omega⟩ : Fin m).rev = ⟨a + 1, ha⟩ :=
-      Fin.ext (by simp only [Fin.val_rev]; omega)
-    have e2 : (⟨m - 2 - a + 1, hi⟩ : Fin m).rev = a := Fin.ext (by simp only [Fin.val_rev]; omega)
-    rw [e1, e2] at this
-    have := siegelCyclicRank_lt (siegelWeylPerm.{u} m w⁻¹ ((⟨a + 1, ha⟩ : Fin m).addNat m))
-    have := siegelCyclicRank_lt (siegelWeylPerm.{u} m w⁻¹ (a.addNat m))
-    omega
-  · rintro h ⟨j, hj⟩ hjJ
-    obtain ⟨i, hi, hji⟩ := mem_siegelLeviSet.mp hjJ
-    simp only at hji
-    subst hji
-    rw [siegelRootBase_isPos_weylGroupToPerm_difference_iff,
-      siegelCyclicRank_siegelWeylPerm_castAdd, siegelCyclicRank_siegelWeylPerm_castAdd]
-    have ha : m - 2 - i + 1 < m := by omega
-    have e1 : i.rev = ⟨m - 2 - i + 1, ha⟩ := Fin.ext (by simp only [Fin.val_rev]; omega)
-    have e2 : (⟨i + 1, hi⟩ : Fin m).rev = ⟨m - 2 - i, by omega⟩ :=
-      Fin.ext (by simp only [Fin.val_rev]; omega)
-    rw [e1, e2]
-    have : siegelCyclicRank m
-          (siegelWeylPerm.{u} m w⁻¹ ((⟨m - 2 - i, by omega⟩ : Fin m).addNat m)) <
-        siegelCyclicRank m (siegelWeylPerm.{u} m w⁻¹ ((⟨m - 2 - i + 1, ha⟩ : Fin m).addNat m)) :=
-      h ⟨m - 2 - i, by omega⟩ ha
-    have := siegelCyclicRank_lt
-      (siegelWeylPerm.{u} m w⁻¹ ((⟨m - 2 - i + 1, ha⟩ : Fin m).addNat m))
-    have := siegelCyclicRank_lt
-      (siegelWeylPerm.{u} m w⁻¹ ((⟨m - 2 - i, by omega⟩ : Fin m).addNat m))
-    omega
+  · intro h a b hab
+    have hlt : b.rev < a.rev := Fin.rev_lt_rev.mpr hab
+    have := h _ ((siegelRootBase_isPos_difference_iff hlt.ne).mpr hlt)
+      (mem_leviRoots_siegelLeviSet_iff.mpr ⟨_, _, hlt.ne, rfl⟩)
+    rwa [siegelRootBase_isPos_weylGroupToPerm_difference_iff, Fin.rev_rev, Fin.rev_rev] at this
+  · intro h p hp hl
+    obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ :=
+      posRoots_inter_leviRoots_siegelLeviSet.subset ⟨(mem_posRoots _ _ p).mpr hp, hl⟩
+    rw [siegelRootBase_isPos_weylGroupToPerm_difference_iff]
+    exact h (Fin.rev_lt_rev.mpr hij)
 
 /-- **There are `2^m` Kostant representatives for the Siegel parabolic.** -/
 theorem natCard_isMinimalCosetRep_inv_siegelLeviSet :
