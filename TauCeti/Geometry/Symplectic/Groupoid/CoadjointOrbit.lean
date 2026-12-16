@@ -45,6 +45,11 @@ every arrow and moves its source by `ι_O`.
   equivariant, `G_o` is the coadjoint stabilizer of the covector `ι_O(o)`
   (`TauCeti.MulAction.stabilizer_eq_of_injective`), the isotropy group of `T*G` there; at the coset
   of `g` it is the stabilizer of `Ad*_g ν`, the conjugate `g G_ν g⁻¹`.
+* The orbits of `T*G` itself are the coadjoint orbits: there is an arrow from `c` to `c'` exactly
+  when `c' = Ad*_g c` for some `g` (`TauCeti.CotangentGroupoid.nonempty_hom_objOf_iff`), since `g`
+  acts on the object `c` as `Ad*_g` (`TauCeti.CotangentGroupoid.smul_back_objOf`). The stabilizer
+  of the object `c`, the isotropy group of `T*G` at `c`, is the coadjoint stabilizer `G_c`
+  (`TauCeti.CotangentGroupoid.stabilizer_back_objOf`).
 * `G` acts transitively on `O`, so `G ⋉ O` is connected (Mathlib's instance
   `CategoryTheory.ActionCategory.instIsConnectedOfIsPretransitiveOfNonempty`): the coadjoint orbit
   is a single orbit of its action groupoid.
@@ -69,6 +74,9 @@ belong to the reduction theory that consumes this description.
   `TauCeti.CotangentGroupoid.range_mapTotal_orbitFunctor`: its objects are the covectors of the
   orbit, and its arrows the arrows with source in the orbit.
 * `TauCeti.CotangentGroupoid.isContMDiff_orbitFunctor`: it is a smooth functor.
+* `TauCeti.CotangentGroupoid.nonempty_hom_objOf_iff`,
+  `TauCeti.CotangentGroupoid.stabilizer_back_objOf`: the orbits of the cotangent groupoid are the
+  coadjoint orbits, and its isotropy groups are the coadjoint stabilizers.
 
 ## References
 
@@ -124,13 +132,17 @@ theorem orbitHom_mk_eq_smul (g : G) :
       g • orbitHom ν ((1 : G) : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
   rw [← map_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
 
+/-- Distinct covectors are distinct objects of the cotangent groupoid. -/
+theorem back_objOf_injective : Injective fun c : Module.Dual ℝ (GroupLieAlgebra I G) ↦
+    (objOf I G c).back := fun _ _ h ↦
+  (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).injective
+    (CoadjointModule.of.injective h)
+
 /-- The orbit map is injective. -/
 theorem orbitHom_injective : Function.Injective (orbitHom ν) := by
   intro x y hxy
   rw [orbitHom, momentHom_apply, momentHom_apply] at hxy
-  exact (coadjointRepresentation ℝ I G).orbitMap_injective ν
-    ((LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).injective
-      (CoadjointModule.of.injective hxy))
+  exact (coadjointRepresentation ℝ I G).orbitMap_injective ν (back_objOf_injective hxy)
 
 /-- The image of the orbit map is the orbit of `ν` in the coadjoint module. -/
 theorem range_orbitHom :
@@ -153,6 +165,33 @@ theorem contMDiff_orbitHom [I.Boundaryless] :
     ν).contMDiff_comp_iff QuotientGroup.mk_surjective le_rfl).1 ?_
   rw [show orbitHom ν ∘ QuotientGroup.mk = _ from funext (orbitHom_mk_eq_smul ν)]
   exact contMDiff_id.smul contMDiff_const
+
+/-! ### Orbits and isotropy of the cotangent groupoid -/
+
+/-- **The coadjoint module carries the coadjoint action**: `g` sends the object `c` of the
+cotangent groupoid to the object `Ad*_g c`. -/
+theorem smul_back_objOf (g : G) (c : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    g • (objOf I G c).back = (objOf I G (coadjointRepresentation ℝ I G g c)).back := by
+  rw [← orbitHom_mk_one, ← orbitHom_mk_eq_smul, orbitHom_mk]
+  exact ((ActionCategory.objEquiv G _).symm_apply_apply _).symm
+
+/-- **The orbits of the cotangent groupoid are the coadjoint orbits**: there is an arrow of
+`T*G ⇉ 𝔤*` from `c` to `c'` exactly when `c' = Ad*_g c` for some `g ∈ G`. -/
+theorem nonempty_hom_objOf_iff {c c' : Module.Dual ℝ (GroupLieAlgebra I G)} :
+    Nonempty (objOf I G c ⟶ objOf I G c') ↔ ∃ g : G, coadjointRepresentation ℝ I G g c = c' :=
+  ActionCategory.nonempty_hom_iff.trans <| exists_congr fun g ↦
+    ⟨fun h ↦ back_objOf_injective ((smul_back_objOf g c).symm.trans h),
+      fun h ↦ (smul_back_objOf g c).trans (congrArg (fun c ↦ (objOf I G c).back) h)⟩
+
+/-- **The isotropy of the cotangent groupoid is the coadjoint stabilizer**: the stabilizer of the
+object `c` in the coadjoint module, which is the isotropy group of `T*G ⇉ 𝔤*` at `c`
+(`TauCeti.ActionGroupoid.isotropyContinuousMulEquivStabilizer`), is the coadjoint stabilizer
+`G_c`. -/
+theorem stabilizer_back_objOf (c : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    stabilizer G (objOf I G c).back = (coadjointRepresentation ℝ I G).stabilizer c := by
+  ext g
+  rw [mem_stabilizer_iff, smul_back_objOf, back_objOf_injective.eq_iff,
+    Representation.mem_stabilizer]
 
 /-! ### The orbit functor -/
 
