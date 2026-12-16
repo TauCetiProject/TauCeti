@@ -149,9 +149,7 @@ end instMonoidalCategory
 
 open instMonoidalCategory
 
-/-- The lattice of `M ⊗ M'` is the image of the products of the vectors of the two lattices under
-the `A`-bilinear product `TensorProduct.AlgebraTensorModule.tmulBaseChange`. -/
-theorem lattice_tensorObj_eq_map₂ (M M' : PhiNLatticeModule.{u} σ c A B) :
+private theorem lattice_tensorObj_eq_map₂_aux (M M' : PhiNLatticeModule.{u} σ c A B) :
     (tensorObj M M').lattice =
       map₂ ((tmulBaseChange L B M M').restrictScalars₁₂ A A) M.lattice M'.lattice := by
   rw [AlgebraTensorModule.tmulBaseChange_eq]
@@ -172,7 +170,7 @@ noncomputable abbrev tensorHom {M₁ M₂ M₃ M₄ : PhiNLatticeModule.{u} σ c
       TensorProduct.map f.hom g.hom ∘ₗ (M₁.monodromy.rTensor M₃ + M₃.monodromy.lTensor M₁) =
         (M₂.monodromy.rTensor M₄ + M₄.monodromy.lTensor M₂) ∘ₗ TensorProduct.map f.hom g.hom))
     (fun w hw => by
-      rw [lattice_tensorObj_eq_map₂] at hw ⊢
+      rw [lattice_tensorObj_eq_map₂_aux] at hw ⊢
       refine mem_comap.1 ((map₂_le (r := comap
         (((TensorProduct.map f.hom g.hom).baseChange B).restrictScalars A) _)).2
           (fun x hx y hy => ?_) hw)
@@ -186,8 +184,8 @@ private theorem map_lattice_assoc (M₁ M₂ M₃ : PhiNLatticeModule.{u} σ c A
     (tensorObj (tensorObj M₁ M₂) M₃).lattice.map
         (((TensorProduct.assoc L M₁ M₂ M₃).toLinearMap.baseChange B).restrictScalars A) =
       (tensorObj M₁ (tensorObj M₂ M₃)).lattice := by
-  rw [lattice_tensorObj_eq_map₂, lattice_tensorObj_eq_map₂, lattice_tensorObj_eq_map₂,
-    lattice_tensorObj_eq_map₂, map_map₂]
+  rw [lattice_tensorObj_eq_map₂_aux, lattice_tensorObj_eq_map₂_aux,
+    lattice_tensorObj_eq_map₂_aux, lattice_tensorObj_eq_map₂_aux, map_map₂]
   exact map₂_assoc (fun x y z => by
     simpa using AlgebraTensorModule.baseChange_assoc_distribBaseChange_symm_tmul x y z) _ _ _
 
@@ -195,7 +193,7 @@ private theorem map_lattice_comm (M M' : PhiNLatticeModule.{u} σ c A B) :
     (tensorObj M M').lattice.map
         (((TensorProduct.comm L M M').toLinearMap.baseChange B).restrictScalars A) =
       (tensorObj M' M).lattice := by
-  rw [lattice_tensorObj_eq_map₂, lattice_tensorObj_eq_map₂, map_map₂,
+  rw [lattice_tensorObj_eq_map₂_aux, lattice_tensorObj_eq_map₂_aux, map_map₂,
     ← map₂_flip ((tmulBaseChange L B M' M).restrictScalars₁₂ A A)]
   congr 1
   refine LinearMap.ext fun x => LinearMap.ext fun y => ?_
@@ -216,7 +214,7 @@ open instMonoidalCategory
 private theorem map_lattice_lid (M : PhiNLatticeModule.{u} σ c A B) :
     (tensorObj (trivialLine σ c A 1) M).lattice.map
         (((TensorProduct.lid L M).toLinearMap.baseChange B).restrictScalars A) = M.lattice := by
-  rw [lattice_tensorObj_eq_map₂, lattice_trivialLine, map₂_span_singleton_eq_map,
+  rw [lattice_tensorObj_eq_map₂_aux, lattice_trivialLine, map₂_span_singleton_eq_map,
     ← Submodule.map_comp]
   convert map_id M.lattice
   refine LinearMap.ext fun x => ?_
@@ -225,7 +223,7 @@ private theorem map_lattice_lid (M : PhiNLatticeModule.{u} σ c A B) :
 private theorem map_lattice_rid (M : PhiNLatticeModule.{u} σ c A B) :
     (tensorObj M (trivialLine σ c A 1)).lattice.map
         (((TensorProduct.rid L M).toLinearMap.baseChange B).restrictScalars A) = M.lattice := by
-  rw [lattice_tensorObj_eq_map₂, lattice_trivialLine, map₂_span_singleton_eq_map_flip,
+  rw [lattice_tensorObj_eq_map₂_aux, lattice_trivialLine, map₂_span_singleton_eq_map_flip,
     ← Submodule.map_comp]
   convert map_id M.lattice
   refine LinearMap.ext fun x => ?_
@@ -334,6 +332,13 @@ theorem lattice_tensorObj (M M' : PhiNLatticeModule.{u} σ c A B) :
       (map₂ ((TensorProduct.mk B (B ⊗[L] M) (B ⊗[L] M')).restrictScalars₁₂ A A)
         M.lattice M'.lattice).map
           ((distribBaseChange L B M M').symm.toLinearMap.restrictScalars A) := (rfl)
+
+/-- The lattice of `M ⊗ M'` is the image of the products of the vectors of the two lattices under
+the `A`-bilinear product `TensorProduct.AlgebraTensorModule.tmulBaseChange`. -/
+theorem lattice_tensorObj_eq_map₂ (M M' : PhiNLatticeModule.{u} σ c A B) :
+    (M ⊗ M').lattice =
+      map₂ ((tmulBaseChange L B M M').restrictScalars₁₂ A A) M.lattice M'.lattice :=
+  lattice_tensorObj_eq_map₂_aux M M'
 
 /-- The lattice of `M ⊗ M'` is the `A`-span of the products of the vectors of the two lattices,
 where `b ⊗ m` times `b' ⊗ m'` is `b b' ⊗ (m ⊗ m')`. -/
