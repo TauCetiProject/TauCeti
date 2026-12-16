@@ -227,6 +227,15 @@ theorem markedTensorIso_hom_hom (X Y : C) :
   -- The forgetful comparison is the identity, so both sides are the same composite.
   rfl
 
+/-- Over a bialgebra, the inverse marked tensor comparison is the inverse of the identification
+of underlying spaces prescribed by the marking. -/
+theorem markedTensorIso_inv_hom (X Y : C) :
+    (E.markedTensorIso ω θ X Y).inv.hom = (E.fiberTensorEquiv ω θ X Y).symm.toLinearMap := by
+  refine LinearMap.ext fun z => (E.fiberTensorEquiv ω θ X Y).injective ?_
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, ← LinearEquiv.coe_toLinearMap,
+    ← markedTensorIso_hom_hom]
+  exact SemimoduleCat.hom_inv_apply (E.markedTensorIso ω θ X Y) z
+
 /-- The unit comparison specified by the same marking. -/
 noncomputable def markedUnitIso : (forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k)).obj
       (𝟙_ (FGComoduleCat.{u, v, u} k B)) ≅
@@ -241,6 +250,23 @@ theorem markedUnitIso_hom :
           (forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k)) ≫
         Functor.LaxMonoidal.ε ω ≫ θ.inv.app (𝟙_ C) :=
   (rfl)
+
+/-- Over a bialgebra, the marked unit comparison is the inverse of the unit identification
+prescribed by the marking. -/
+theorem markedUnitIso_hom_hom :
+    (E.markedUnitIso ω θ).hom.hom = (E.fiberUnitEquiv ω θ).symm.toLinearMap := by
+  rw [markedUnitIso_hom, FGComoduleCat.forget₂_semimoduleCat_η, Category.id_comp]
+  -- Both sides are the unit map of `ω` followed by the inverse marking.
+  rfl
+
+/-- Over a bialgebra, the inverse marked unit comparison is the unit identification prescribed by
+the marking. -/
+theorem markedUnitIso_inv_hom :
+    (E.markedUnitIso ω θ).inv.hom = (E.fiberUnitEquiv ω θ).toLinearMap := by
+  refine LinearMap.ext fun z => (E.fiberUnitEquiv ω θ).symm.injective ?_
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, ← LinearEquiv.coe_toLinearMap,
+    ← markedUnitIso_hom_hom]
+  exact SemimoduleCat.hom_inv_apply (E.markedUnitIso ω θ) z
 
 /-- Tensor colinearity for the comparisons prescribed by the marking. -/
 def MarkedTensorColinear : Prop :=
@@ -742,8 +768,9 @@ variable (ω : C ⥤ SemimoduleCat.{u} k) [ω.Braided]
 variable (θ : E ⋙ forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k) ≅ ω)
 variable (h : MarkedTensorColinear E ω θ)
 
-/-- A braided fibre marking lifts to a braided functor when the bialgebra is commutative. -/
-@[instance_reducible]
+/-- A braided fibre marking lifts to a braided functor when the bialgebra is commutative. The
+body is exposed so that its monoidal structure is definitionally `markedMonoidal`. -/
+@[instance_reducible, expose]
 noncomputable def markedBraided : letI := markedMonoidal E ω θ h
     E.Braided := by
   letI := markedMonoidal E ω θ h
