@@ -47,6 +47,8 @@ factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `
   `x ^ n = 1`; in particular a root of `T² + T + 1` is a cube root of unity.
 * `TauCeti.sq_add_add_one_eq_zero_of_pow_three_eq_one`: conversely, without zero divisors a cube
   root of unity other than `1` is a root of `T² + T + 1`.
+* `TauCeti.sq_add_add_one_eq_zero_iff_eq_or_eq_sq`: in a commutative ring without zero divisors,
+  the roots of `T² + T + 1` are a root `ω` and its square `ω²`.
 * `TauCeti.prod_geom_sum_ne_zero_iff`: a product of `x`-integers is nonzero exactly when no index
   `d` has `x ^ d = 1`.
 * `TauCeti.prod_one_sub_pow`: `∏_{i ∈ s} (1 - x ^ dᵢ) = (1 - x) ^ #s ∏_{i ∈ s} [dᵢ]_x` in any
@@ -194,6 +196,13 @@ theorem sq_add_add_one_eq_zero_of_pow_three_eq_one {R : Type*} [Ring R] [NoZeroD
   rw [← (geom_sum_eq_zero_iff_pow_eq_one hx 3).mpr h, Finset.sum_range_succ, Finset.sum_range_succ,
     Finset.sum_range_one, pow_zero, pow_one]
   abel
+
+/-- In a commutative ring without zero divisors, the roots of `T² + T + 1` are a root `ω` and its
+square, since `T² + T + 1 = (T - ω)(T - ω²)`. -/
+theorem sq_add_add_one_eq_zero_iff_eq_or_eq_sq {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} : x ^ 2 + x + 1 = 0 ↔ x = ω ∨ x = ω ^ 2 := by
+  have h : x ^ 2 + x + 1 = (x - ω) * (x - ω ^ 2) + (x + 1 - ω) * (ω ^ 2 + ω + 1) := by ring
+  rw [h, hω, mul_zero, add_zero, mul_eq_zero, sub_eq_zero, sub_eq_zero]
 
 /-- In a commutative ring without zero divisors and for `x ≠ 1`, a product of `x`-integers
 `∏_{d ∈ s} ∑_{i < d} x ^ i` is nonzero exactly when `x ^ d ≠ 1` for every `d ∈ s`. -/

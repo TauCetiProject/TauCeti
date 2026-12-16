@@ -48,6 +48,8 @@ lives on the type `Points`, on which the point topology and the analytic familie
 * `TauCeti.SchemePointTopology.one_val`, `TauCeti.SchemePointTopology.mul_val`,
   `TauCeti.SchemePointTopology.inv_val`: the unit point, the product of two points and the inverse
   of a point, as morphisms of schemes.
+* `TauCeti.SchemePointTopology.inv_eq_map_inv`: the inverse of a point is its image under the
+  inversion of `A` (`TauCeti.SchemePointTopology.map`).
 * `TauCeti.SchemePointTopology.mapMonoidHom_comp`,
   `TauCeti.SchemePointTopology.mapAlgHomMonoidHom_comp`: the two functorialities are compatible
   with composition, and `TauCeti.SchemePointTopology.mapMonoidHom_comp_mapAlgHomMonoidHom`: they
@@ -128,6 +130,31 @@ theorem one_val : (1 : Points (R := R) A.hom).val = Spec.algebraMap k R ≫ η[A
   rw [← overHomEquiv_symm_apply_left, overHomEquiv_symm_one]
   simp [Hom.one_def]
 
+/-- The unit point with values in `R'`, in the form `overHomOfAlgHom ψ` over `Spec R`, is the unit
+of the monoid of morphisms over `Spec k`. -/
+@[simp]
+theorem overHomOfAlgHom_one {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R') :
+    overHomOfAlgHom ψ (1 : Points (R := R') A.hom) = 1 :=
+  Over.OverMorphism.ext (by
+    rw [overHomOfAlgHom_left, one_val, Hom.one_def, Over.comp_left, Over.toUnit_left]
+    exact congrArg (· ≫ η[A].left) (Spec.map_algHom_comp_map_algebraMap ψ).symm)
+
+/-- The trivial morphism from a scheme over `Spec k` to a monoid scheme sends every point to the
+unit point. -/
+@[simp]
+theorem map_one_left {X : Over (Spec (.of k))} (x : Points (R := R) X.hom) :
+    map (1 : X ⟶ A).left (Over.w _) x = 1 := by
+  rw [← (overHomEquiv R X).apply_symm_apply x, ← overHomEquiv_comp, MonObj.comp_one,
+    overHomEquiv_one]
+
+/-- The product of two morphisms from a scheme over `Spec k` to a monoid scheme sends a point to
+the product of its two images. -/
+@[simp]
+theorem map_mul_left {X : Over (Spec (.of k))} (x y : X ⟶ A) (q : Points (R := R) X.hom) :
+    map (x * y).left (Over.w _) q = map x.left (Over.w _) q * map y.left (Over.w _) q := by
+  rw [← (overHomEquiv R X).apply_symm_apply q, ← overHomEquiv_comp, MonObj.comp_mul,
+    overHomEquiv_mul, overHomEquiv_comp, overHomEquiv_comp]
+
 /-- The product of two points `x` and `y` of a monoid scheme is the point `(x, y)` of the fibre
 product followed by the multiplication. -/
 theorem mul_val (x y : Points (R := R) A.hom) :
@@ -183,6 +210,12 @@ theorem mapAlgHomMonoidHom_apply {R' : Type u} [CommRing R'] [Algebra k R'] (ψ 
   (overHomEquiv_specOverMap_comp ψ _).trans
     (congrArg _ ((overHomEquiv R A).apply_symm_apply x))
 
+/-- A change of coefficient algebra sends the unit point to the unit point. -/
+@[simp]
+theorem mapAlgHom_one {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R') :
+    mapAlgHom ψ (1 : Points (R := R) A.hom) = 1 := by
+  rw [← mapAlgHomMonoidHom_apply, map_one]
+
 /-- The identity of the coefficient algebra induces the identity of the monoid of points. -/
 @[simp]
 theorem mapAlgHomMonoidHom_id :
@@ -233,6 +266,26 @@ theorem overHomEquiv_symm_inv (x : Points (R := R) A.hom) :
 theorem inv_val (x : Points (R := R) A.hom) : x⁻¹.val = x.val ≫ ι[A].left := by
   rw [← overHomEquiv_symm_apply_left, overHomEquiv_symm_inv]
   simp [Hom.inv_def]
+
+/-- The inverse of a morphism from a scheme over `Spec k` to a group scheme sends a point to the
+inverse of its image. -/
+@[simp]
+theorem map_inv_left {X : Over (Spec (.of k))} (x : X ⟶ A) (q : Points (R := R) X.hom) :
+    map x⁻¹.left (Over.w _) q = (map x.left (Over.w _) q)⁻¹ := by
+  rw [← (overHomEquiv R X).apply_symm_apply q, ← overHomEquiv_comp, GrpObj.comp_inv,
+    overHomEquiv_inv, overHomEquiv_comp]
+
+/-- The quotient of two morphisms from a scheme over `Spec k` to a group scheme sends a point to
+the quotient of its two images. -/
+@[simp]
+theorem map_div_left {X : Over (Spec (.of k))} (x y : X ⟶ A) (q : Points (R := R) X.hom) :
+    map (x / y).left (Over.w _) q = map x.left (Over.w _) q / map y.left (Over.w _) q := by
+  rw [div_eq_mul_inv, map_mul_left, map_inv_left, div_eq_mul_inv]
+
+/-- The inverse of a point of a group scheme is its image under the inversion. -/
+theorem inv_eq_map_inv (x : Points (R := R) A.hom) :
+    x⁻¹ = map ι[A].left (Over.w ι[A]) x :=
+  Subtype.ext (by rw [inv_val, map_val])
 
 /-- The points of a commutative group scheme form a commutative group. -/
 noncomputable instance [IsCommMonObj A] : CommGroup (Points (R := R) A.hom) where

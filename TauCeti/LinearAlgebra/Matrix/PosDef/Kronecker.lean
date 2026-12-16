@@ -14,7 +14,10 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 The block-diagonal product `1 ⊗ₖ A` preserves positive definiteness over any star ring with
 an additive order. Both index types may be infinite, since positive definiteness tests only
 finitely supported vectors. This covers orthogonal sums of copies of one rational Gram matrix.
-The symmetry result needs only multiplication.
+The symmetry result needs only multiplication. Conversely, over a field the determinant of a
+Kronecker product splits into powers of the determinants of its factors, so a positive definite
+Kronecker product has positive definite positive semidefinite factors; the other index type must
+be nonempty, since an empty factor makes the product the empty matrix.
 
 ## Main results
 
@@ -22,6 +25,9 @@ The symmetry result needs only multiplication.
 * `Matrix.finsupp_sum_one_kronecker`: the finitely supported quadratic expression for `1 ⊗ₖ A`
   decomposes into the expressions for `A` on its blocks.
 * `Matrix.PosDef.one_kronecker`: if `A` is positive definite, so is `1 ⊗ₖ A`.
+* `Matrix.PosDef.of_kronecker_left`, `Matrix.PosDef.of_kronecker_right`: over a field, a
+  positive semidefinite factor of a positive definite Kronecker product is positive definite when
+  the other factor's index type is nonempty.
 -/
 
 public section
@@ -61,5 +67,34 @@ theorem PosDef.one_kronecker [Ring R] [PartialOrder R] [StarRing R]
     simpa only [Finsupp.coe_curryAddEquiv] using Finsupp.curryAddEquiv.map_ne_zero_iff.2 hx
   rw [finsupp_sum_one_kronecker]
   exact Finsupp.sum_pos (fun i hi => hA.2 (Finsupp.mem_support_iff.mp hi)) hc
+
+section Field
+
+variable {K : Type*} [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K] [Finite m]
+  [Finite n] {A : Matrix m m K} {B : Matrix n n K}
+
+/-- If a Kronecker product `A ⊗ₖ B` is positive definite and the right index type is nonempty,
+then the positive semidefinite left factor `A` is positive definite. -/
+theorem PosDef.of_kronecker_left [Nonempty n] (h : (A ⊗ₖ B).PosDef) (hA : A.PosSemidef) :
+    A.PosDef := by
+  classical
+  cases nonempty_fintype m
+  cases nonempty_fintype n
+  have hdet := (isUnit_iff_isUnit_det _).mp h.isUnit
+  rw [det_kronecker, IsUnit.mul_iff] at hdet
+  rw [hA.posDef_iff_det_ne_zero]
+  exact (isUnit_pow_iff Fintype.card_ne_zero).mp hdet.1 |>.ne_zero
+
+/-- If a Kronecker product `A ⊗ₖ B` is positive definite and the left index type is nonempty,
+then the positive semidefinite right factor `B` is positive definite. -/
+theorem PosDef.of_kronecker_right [Nonempty m] (h : (A ⊗ₖ B).PosDef) (hB : B.PosSemidef) :
+    B.PosDef := by
+  -- Swapping the two coordinates of `A ⊗ₖ B` gives `B ⊗ₖ A`.
+  have hswap : (A ⊗ₖ B).submatrix Prod.swap Prod.swap = B ⊗ₖ A := by
+    ext ⟨_, _⟩ ⟨_, _⟩
+    simp [mul_comm]
+  exact (hswap ▸ h.submatrix Prod.swap_injective).of_kronecker_left hB
+
+end Field
 
 end Matrix

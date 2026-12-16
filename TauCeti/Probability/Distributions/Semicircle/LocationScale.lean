@@ -232,6 +232,14 @@ theorem semicircleReal_le_smul_volume (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :
       field_simp [ne_of_gt hs]
       nlinarith
 
+/-- A positive-variance semicircle law is bounded by a multiple of Lebesgue measure restricted to
+its support interval. -/
+theorem semicircleReal_le_smul_volume_restrict (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :
+    semicircleReal a v ≤ ENNReal.ofReal (Real.pi * Real.sqrt v)⁻¹ •
+      volume.restrict (Icc (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v)) := by
+  rw [← restrict_Icc_semicircleReal a v, ← Measure.restrict_smul]
+  exact Measure.restrict_mono_measure (semicircleReal_le_smul_volume a hv) _
+
 /-- A semicircle law carried by `[0, ∞)` with positive centre gives no mass to `(-∞, 0]`. -/
 theorem ae_pos_semicircleReal {a : ℝ} {v : ℝ≥0} (h : 2 * Real.sqrt v ≤ a) (ha : 0 < a) :
     ∀ᵐ x ∂semicircleReal a v, 0 < x := by

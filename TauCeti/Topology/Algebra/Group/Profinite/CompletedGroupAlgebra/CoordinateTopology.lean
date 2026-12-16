@@ -61,7 +61,7 @@ private theorem continuous_mvPowerSeriesAlgEquiv_symm_trans {σ K : Type*} [Grou
     apply (MvPowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto _ _ _).mpr
     intro n
     let l : MonoidAlgebra ℤ_[p] C →ₗ[ℤ_[p]] ℤ_[p] :=
-      (Finsupp.lapply c).comp (MonoidAlgebra.coeffLinearEquiv ℤ_[p]).toLinearMap
+      (FunLike.evalLinearMap _ _ c).comp (MonoidAlgebra.coeffLinearEquiv ℤ_[p]).toLinearMap
     have hl (a : MonoidAlgebra ℤ_[p] C) : l a = a.coeff c := rfl
     simpa only [s, MonoidAlgebra.coeff_coeff_mvPowerSeriesAlgEquiv_symm, ContinuousAt,
       Function.comp_def, hl] using

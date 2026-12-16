@@ -32,7 +32,7 @@ base ring without changing the `A`-action; when `1 ∈ 𝒜₀`, the `k`-action 
 * `TauCeti.GradedModuleCat.restrictScalars`: restriction of scalars along a grading-preserving
   algebra map.
 * `TauCeti.GradedModuleCat.restrictScalarsShiftIso`: restriction of scalars commutes with the
-  grading shift.
+  grading shift `M ↦ M{n}` by any integer `n`.
 * `TauCeti.GradedModuleCat.restrictScalarsObjLinearEquiv`: a restricted graded module is, as an
   ungraded module, the ungraded restriction of scalars of the original module.
 * `TauCeti.GradedModuleCat.restrictScalarsEquivalenceOfAlgEquiv`: the equivalence of graded module
@@ -120,36 +120,42 @@ instance : (restrictScalars.{v} f hf).Additive where
 instance : (restrictScalars.{v} f hf).Linear k where
   map_smul := by intros; ext; rfl
 
-/-- Restriction of scalars commutes with the positive unit grading shift on objects. -/
-theorem restrictScalars_shift_obj (M : GradedModuleCat.{v} ℬ) :
-    ((shift ℬ).functor ⋙ restrictScalars f hf).obj M =
-      (restrictScalars f hf ⋙ (shift 𝒜).functor).obj M := by
+/-- Restriction of scalars commutes with the grading shift `M ↦ M{n}` on objects. -/
+theorem restrictScalars_shift_obj (n : ℤ) (M : GradedModuleCat.{v} ℬ) :
+    (shiftFunctor n ⋙ restrictScalars f hf).obj M =
+      (restrictScalars f hf ⋙ shiftFunctor n).obj M := by
   -- Restriction changes only the scalar action and shifting changes only the grading.
   rfl
 
-/-- Restriction of scalars commutes with the grading shift: both composites keep the underlying
-module and shift its grading, so the components are identities. -/
-def restrictScalarsShiftIso :
-    (shift ℬ).functor ⋙ restrictScalars.{v} f hf ≅ restrictScalars.{v} f hf ⋙ (shift 𝒜).functor :=
+/-- Restriction of scalars commutes with the grading shift `M ↦ M{n}` by any integer `n`: both
+composites keep the underlying module and shift its grading by `n`, so the components are
+identities. -/
+def restrictScalarsShiftIso (n : ℤ) :
+    shiftFunctor n ⋙ restrictScalars.{v} f hf ≅ restrictScalars.{v} f hf ⋙ shiftFunctor n :=
   NatIso.ofComponents (fun _ ↦ isoMk (LinearEquiv.refl A _) fun _ _ ↦ Iff.rfl) fun _ ↦ rfl
 
 /-- The components of `TauCeti.GradedModuleCat.restrictScalarsShiftIso` are identities. -/
 @[simp]
-theorem restrictScalarsShiftIso_hom_app_hom (M : GradedModuleCat.{v} ℬ) :
-    ((restrictScalarsShiftIso f hf).hom.app M).hom = LinearMap.id :=
+theorem restrictScalarsShiftIso_hom_app_hom (n : ℤ) (M : GradedModuleCat.{v} ℬ) :
+    ((restrictScalarsShiftIso f hf n).hom.app M).hom = LinearMap.id :=
   (rfl)
 
 /-- The shift comparison component is transport along the equality of restricted shifted modules. -/
-theorem restrictScalarsShiftIso_hom_app (M : GradedModuleCat.{v} ℬ) :
-    (restrictScalarsShiftIso f hf).hom.app M = eqToHom (restrictScalars_shift_obj f hf M) := by
+theorem restrictScalarsShiftIso_hom_app (n : ℤ) (M : GradedModuleCat.{v} ℬ) :
+    (restrictScalarsShiftIso f hf n).hom.app M = eqToHom (restrictScalars_shift_obj f hf n M) := by
   -- The two composite functors have definitionally equal objects, so the transport is an identity.
-  exact (hom_ext (restrictScalarsShiftIso_hom_app_hom f hf M)).trans (eqToHom_refl _ _).symm
+  exact (hom_ext (restrictScalarsShiftIso_hom_app_hom f hf n M)).trans (eqToHom_refl _ _).symm
 
 /-- The inverse components of `TauCeti.GradedModuleCat.restrictScalarsShiftIso` are identities. -/
 @[simp]
-theorem restrictScalarsShiftIso_inv_app_hom (M : GradedModuleCat.{v} ℬ) :
-    ((restrictScalarsShiftIso f hf).inv.app M).hom = LinearMap.id :=
+theorem restrictScalarsShiftIso_inv_app_hom (n : ℤ) (M : GradedModuleCat.{v} ℬ) :
+    ((restrictScalarsShiftIso f hf n).inv.app M).hom = LinearMap.id :=
   (rfl)
+
+/-- Restriction of scalars keeps the underlying `k`-module, so it preserves finiteness over `k`. -/
+instance (M : GradedModuleCat.{v} ℬ) [Module.Finite k M] :
+    Module.Finite k ((restrictScalars f hf).obj M) :=
+  inferInstanceAs (Module.Finite k M)
 
 /-- Forgetting the grading of a restricted graded module gives the ungraded restriction of
 scalars of the underlying module: the identity map is an `A`-linear equivalence between them. -/

@@ -57,16 +57,16 @@ private theorem assoc_plus_le :
       ((CompletedTensor.continuous_assoc A B C D).comp
         (CompletedTensor.continuous_inl A (CompletedTensor A B C) D))
     · intro b hb
-      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         CompletedTensor.assoc_inl_inl]
       exact S.inl_mem_completedTensor_plus (A := A) (T.completedTensor A U) hb
     · intro c hc
-      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         CompletedTensor.assoc_inl_inr]
       exact S.inr_mem_completedTensor_plus (A := A) (T.completedTensor A U)
         (T.inl_mem_completedTensor_plus (A := A) U hc)
   · intro d hd
-    simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, CompletedTensor.assoc_inr]
+    simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, CompletedTensor.assoc_inr]
     exact S.inr_mem_completedTensor_plus (A := A) (T.completedTensor A U)
       (T.inr_mem_completedTensor_plus (A := A) U hd)
 
@@ -81,7 +81,7 @@ private theorem assoc_symm_plus_le :
     (f := (CompletedTensor.assoc A B C D).symm.toRingHom)
     (CompletedTensor.continuous_assoc_symm A B C D)
   · intro b hb
-    simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       CompletedTensor.assoc_symm_inl]
     exact (S.completedTensor A T).inl_mem_completedTensor_plus (A := A) U
       (S.inl_mem_completedTensor_plus (A := A) T hb)
@@ -91,12 +91,12 @@ private theorem assoc_symm_plus_le :
       ((CompletedTensor.continuous_assoc_symm A B C D).comp
         (CompletedTensor.continuous_inr A B (CompletedTensor A C D)))
     · intro c hc
-      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         CompletedTensor.assoc_symm_inr_inl]
       exact (S.completedTensor A T).inl_mem_completedTensor_plus (A := A) U
         (S.inr_mem_completedTensor_plus (A := A) T hc)
     · intro d hd
-      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         CompletedTensor.assoc_symm_inr_inr]
       exact (S.completedTensor A T).inr_mem_completedTensor_plus (A := A) U hd
 

@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Algebra.Order.Group.Defs
-public import TauCeti.Combinatorics.Network.WeightedDistance
+public import TauCeti.Combinatorics.Network.WeightedDistance.Basic
 
 import Mathlib.Algebra.Order.Group.Unbundled.Basic
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Order.Bounds.Basic
 import Mathlib.Tactic.Abel
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Potentials of arrow weights
@@ -24,10 +26,12 @@ for the weights of walks.
 
 Summing the defining inequalities along a walk gives weak duality: a potential rises from `s` to
 `t` by at most the weight of any walk from `s` to `t`. In particular a weight with a potential has
-no closed walk of negative weight. Conversely, on finitely many arrows a conservative weight has a
-potential: the least weight of a path ending at `v`, over all starting vertices, is one. For
-weights in a linearly ordered commutative group strong duality holds as well: the largest rise of
-a potential from `s` to `t` is the weight of a shortest walk from `s` to `t`.
+no closed walk of negative weight; and if the weights cancel on the right, a potential that rises
+from `s` to `t` by exactly the weight of a walk rises by exactly the weight of each of its arrows.
+Conversely, on finitely many arrows a conservative weight has a potential: the least weight of a
+path ending at `v`, over all starting vertices, is one. For weights in a linearly ordered
+commutative group strong duality holds as well: the largest rise of a potential from `s` to `t` is
+the weight of a shortest walk from `s` to `t`.
 
 Reweighting by a function `y : V → R` replaces the weight of an arrow `e` from `u` to `v` by
 `w e + y u - y v`. This changes the weight of every walk from `s` to `t` by the same amount
@@ -46,9 +50,13 @@ shortest walks with nonnegative weights.
   walk `p` from `s` to `t`.
 * `TauCeti.exists_isPotential_iff`: on finitely many arrows, a potential exists if and only if
   the weight is conservative.
+* `TauCeti.IsConservative.exists_isPotential_mem`: on finitely many arrows, a conservative weight
+  with values in an additive submonoid has a potential with values in that submonoid.
 * `TauCeti.isGreatest_isPotential_sub`: for a conservative weight in a linearly ordered
   commutative group on finitely many arrows, the weight of a shortest walk from `s` to `t` is the
   greatest rise `y t - y s` of a potential.
+* `TauCeti.IsPotential.eq_add_of_mem_arrows`: for right-cancellative weights, a potential that
+  rises by exactly the weight of a walk rises by exactly the weight of each of its arrows.
 * `TauCeti.walkWeight_reweight`, `TauCeti.isShortest_reweight_iff` and
   `TauCeti.isPotential_iff_forall_reweight_nonneg`: reweighting changes walk weights by the
   difference of the values at the ends, keeps the shortest walks, and gives nonnegative weights
@@ -91,6 +99,25 @@ theorem IsPotential.le_add_walkWeight [Preorder R] [AddRightMono R] (hy : IsPote
     rw [walkWeight_cons, ← add_assoc]
     exact (hy e).trans (add_le_add_left ih _)
 
+/-- If a potential rises from `s` to `t` by exactly the weight of a walk `p`, then it rises by
+exactly the weight of each arrow of `p`: the potential inequality is an equality along `p`. -/
+theorem IsPotential.eq_add_of_mem_arrows [PartialOrder R] [AddRightMono R] [AddRightReflectLE R]
+    (hy : IsPotential w y) {s t : V} {p : ArrowWalk Q s t} (hp : y t = y s + walkWeight w p) :
+    ∀ a ∈ p.arrows, y a.2.1 = y a.1 + w a.2.2 := by
+  induction p with
+  | nil => simp
+  | @cons u t q e ih =>
+    rw [walkWeight_cons, ← add_assoc] at hp
+    -- Both potential inequalities along the last arrow and along `q` must be equalities.
+    have hq : y u = y s + walkWeight w q := le_antisymm (hy.le_add_walkWeight q)
+      (le_of_add_le_add_right (hp.symm.le.trans (hy e)))
+    have he : y t = y u + w e := le_antisymm (hy e) (by rw [hq, ← hp])
+    intro a ha
+    rw [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at ha
+    rcases ha with ha | rfl
+    · exact ih hq a ha
+    · exact he
+
 /-- A weight with a potential is conservative: every closed walk has nonnegative weight. -/
 theorem IsPotential.isConservative [Preorder R] [AddRightMono R] [AddLeftReflectLE R]
     (hy : IsPotential w y) : IsConservative w := isConservative_def.2 fun v c ↦
@@ -120,6 +147,29 @@ theorem exists_isPotential_iff [Finite (Σ x y, Q x y)] [LinearOrder R] [AddLeft
   ⟨fun ⟨_, hy⟩ ↦ hy.isConservative, fun hw ↦
     let : AddLeftMono R := addLeftMono_of_addLeftStrictMono R
     hw.exists_isPotential⟩
+
+/-- On finitely many arrows, a conservative weight in a linearly ordered monoid whose values lie in
+an additive submonoid `H` (for instance an additive subgroup) has a potential with values in
+`H`. -/
+theorem IsConservative.exists_isPotential_mem {S : Type*} [SetLike S R] [AddSubmonoidClass S R]
+    [Finite (Σ x y, Q x y)] [LinearOrder R] [AddLeftMono R] [AddRightMono R] (H : S)
+    (hw : IsConservative w) (hH : ∀ ⦃u v : V⦄ (e : Q u v), w e ∈ H) :
+    ∃ y : V → R, IsPotential w y ∧ ∀ v, y v ∈ H := by
+  -- Apply the existence of potentials to the weight with values in the ordered monoid `H`.
+  have : AddLeftMono H := ⟨fun a _ _ h ↦ by
+    rw [← Subtype.coe_le_coe] at h ⊢
+    simpa only [AddMemClass.coe_add] using add_le_add_right h (a : R)⟩
+  have : AddRightMono H := ⟨fun a _ _ h ↦ by
+    rw [← Subtype.coe_le_coe] at h ⊢
+    simpa only [AddMemClass.coe_add] using add_le_add_left h (a : R)⟩
+  let wH : Assignment Q H := fun _ _ e ↦ ⟨w e, hH e⟩
+  have hwH : IsConservative wH := isConservative_def.2 fun v c ↦ by
+    rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero, ← AddSubmonoidClass.coe_subtype,
+      @Quiver.Path.map_addWeight V ⟨Q⟩]
+    exact isConservative_def.1 hw c
+  obtain ⟨y, hy⟩ := hwH.exists_isPotential
+  exact ⟨fun v ↦ y v, fun u v e ↦ Subtype.coe_le_coe.2 (isPotential_def.1 hy e),
+    fun v ↦ (y v).property⟩
 
 end Potential
 

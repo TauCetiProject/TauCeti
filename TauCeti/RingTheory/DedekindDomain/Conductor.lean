@@ -70,7 +70,7 @@ theorem exists_sub_mem_and_aeval_notMem_pow_two [IsDedekindDomain C] {Q : Ideal 
   obtain ⟨π, hπ, hπ2⟩ := Ideal.exists_mem_pow_notMem_pow_succ Q hQ (Ideal.IsPrime.ne_top ‹_›) 1
   rw [pow_one] at hπ
   -- Taylor expansion: `g (a + π) = g a + g' a * π + k * π ^ 2`.
-  obtain ⟨k, hk⟩ := binomExpansion (g.map (algebraMap A C)) a π
+  obtain ⟨k, hk⟩ := binom_expansion (g.map (algebraMap A C)) a π
   simp only [eval_map_algebraMap, derivative_map] at hk
   have hk2 : k * π ^ 2 ∈ Q ^ 2 := Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow hπ 2)
   refine ⟨a + π, by simpa using hπ, ?_, fun h' ↦ ?_⟩

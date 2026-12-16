@@ -22,7 +22,11 @@ Composing with the continuity of postcomposition gives the continuity of superpo
 whose outer map is only defined on an open set. For maps between normed spaces this reads: if
 `g : F → G` is `C^n` on an open set `O`, then `f ↦ g ∘ f` is continuous for the weak Whitney
 topologies on the `C^n` maps `f : M → F` with values in `O`, when the model of `M` is locally
-compact (`ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`). This is the
+compact (`ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`). For a compact
+source, the maps with values in an open set form an open set
+(`ContMDiffMap.isOpen_setOf_forall_mem`), so a superposition operator extended in any way to the
+other maps is continuous at the maps with values in the open set
+(`ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq`). This is the
 continuity of Nemytskii operators in the compact `C^n` topology. It applies for instance to
 inversion, which is analytic on the open set of units of a complete normed algebra, acting on the
 `C^n` maps with invertible values.
@@ -34,6 +38,11 @@ inversion, which is analytic on the open set of units of a complete normed algeb
   continuous.
 * `ContMDiffMap.continuous_comp_codRestrictOpens_manifoldWeakWhitney`: postcomposition with a
   `C^n` map defined on an open subset is continuous.
+* `ContMDiffMap.isOpen_setOf_forall_mem`: for a compact source, the maps with values in an open
+  subset form an open set.
+* `ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq`: for a compact source, a map
+  agreeing with postcomposition by a `C^n` map on an open subset, on the maps with values in it, is
+  continuous at each of them.
 * `ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`: the same for a map of
   normed spaces that is `C^n` on an open set, in the form of a continuous family of maps.
 
@@ -115,6 +124,26 @@ theorem continuous_comp_codRestrictOpens_manifoldWeakWhitney (O : Opens N)
       g.comp (f.val.codRestrictOpens O f.property)) :=
   (continuous_postcomp_manifoldWeakWhitney g).comp
     (continuous_codRestrictOpens_manifoldWeakWhitney I M O)
+
+/-- For a compact source, the `C^n` maps with values in an open subset `O` of the target form an
+open set for the weak Whitney topology. -/
+theorem isOpen_setOf_forall_mem [CompactSpace M] (O : Opens N) :
+    IsOpen {f : C^n⟮I, M; J, N⟯ | ∀ x, f x ∈ O} :=
+  isOpen_iff_mem_nhds.2 fun _ hf ↦ (eventually_mapsTo isCompact_univ O.isOpen
+    fun x _ ↦ hf x).mono fun _ hg x ↦ hg (mem_univ x)
+
+/-- **Superposition with a map on an open subset is continuous at the maps into it.** Let `M` be
+compact and let `g` be a `C^n` map defined on an open subset `O` of `N`. A map `s` sending each
+`C^n` map `f : M → N` with values in `O` to `g ∘ f` is continuous, for the weak Whitney topologies,
+at each such `f`, whatever its values at the other maps. -/
+theorem continuousAt_manifoldWeakWhitney_of_apply_eq [CompactSpace M] (O : Opens N)
+    (g : C^n⟮J, O; I', P⟯) {s : C^n⟮I, M; J, N⟯ → C^n⟮I, M; I', P⟯}
+    (hs : ∀ f (hf : ∀ x, f x ∈ O) x, s f x = g ⟨f x, hf x⟩) {f₀ : C^n⟮I, M; J, N⟯}
+    (hf₀ : ∀ x, f₀ x ∈ O) : ContinuousAt s f₀ :=
+  (continuousOn_iff_continuous_domRestrict.2
+    ((continuous_comp_codRestrictOpens_manifoldWeakWhitney I M O g).congr fun f ↦
+      ContMDiffMap.ext fun x ↦ (hs f.val f.property x).symm)).continuousAt
+    ((isOpen_setOf_forall_mem O).mem_nhds hf₀)
 
 /-! ### Superposition operators between normed spaces -/
 

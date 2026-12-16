@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Boundary
+import TauCeti.Analysis.Convex.Intrinsic
 
 /-!
 # Singular support of wall families
@@ -106,6 +107,28 @@ theorem singularSupport_comp_subset {κ : Type*} (W : ι → Set V) (f : κ → 
   rcases mem_singularSupport.mp hx with ⟨j, hj⟩ | ⟨j, k, hne, hj, hk⟩
   · exact mem_singularSupport.mpr (Or.inl ⟨f j, hj⟩)
   · exact mem_singularSupport.mpr (Or.inr ⟨f j, f k, hne, hj, hk⟩)
+
+variable {κ : Type*} {W : ι → Set V} {W' : κ → Set V} in
+/-- Covering each closed wall by pieces of the same affine span can only enlarge the
+singular support.
+
+Adapted from `Mei/Geometry/Convex/Polyhedron/SingularSupport.lean` at commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0, Mei contributors). -/
+theorem singularSupport_subset_of_wall_cover
+    (hclosed : ∀ j, IsClosed (W j))
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧ W' a ⊆ W j ∧
+      affineSpan ℝ (W' a) = affineSpan ℝ (W j)) :
+    singularSupport W ⊆ singularSupport W' := by
+  intro x hx
+  by_contra hregular
+  rcases mem_singularSupport.mp hx with ⟨j, hxj⟩ | ⟨j, l, hne, hxj, hxl⟩
+  · obtain ⟨a, hxa, hsub, hspan⟩ := hcover j x (intrinsicFrontier_subset (hclosed j) hxj)
+    rw [← intrinsicClosure_sdiff_intrinsicInterior] at hxj
+    exact hxj.2 (intrinsicInterior_mono_of_affineSpan_eq hsub hspan
+      (mem_intrinsicInterior_of_notMem_singularSupport hxa hregular))
+  · obtain ⟨a, hxa, -, hspan⟩ := hcover j x hxj
+    obtain ⟨b, hxb, -, hspan'⟩ := hcover l x hxl
+    exact hregular (mem_singularSupport.mpr (Or.inr ⟨a, b, by rwa [hspan, hspan'], hxa, hxb⟩))
 
 /-- Inside a region, the singular support is determined by the closed walls that meet it. -/
 theorem sdiff_singularSupport_subtype (W : ι → Set V) (U : Set V)

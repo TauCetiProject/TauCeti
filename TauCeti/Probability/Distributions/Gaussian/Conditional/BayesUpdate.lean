@@ -96,6 +96,12 @@ theorem gaussianKernel_apply (c v : ℝ) (x : EuclideanSpace ℝ ι) :
 instance (c v : ℝ) : IsMarkovKernel (gaussianKernel (ι := ι) c v) :=
   ⟨fun x ↦ by rw [gaussianKernel_apply]; infer_instance⟩
 
+/-- Every Gaussian observation law `gaussianKernel c v x` is Gaussian; for `v ≤ 0` it is a point
+mass. -/
+instance (c v : ℝ) (x : EuclideanSpace ℝ ι) : IsGaussian (gaussianKernel c v x) := by
+  rw [gaussianKernel_apply]
+  infer_instance
+
 /-- **Composition of Gaussian observation kernels.** Observing `N(c • x, v)` and then
 `N(c' • y, v')` is observing `N((c' * c) • x, c' ^ 2 * v + v')`: the first noise is rescaled by
 `c'` and the two independent noises add. Neither variance may be negative, since a negative

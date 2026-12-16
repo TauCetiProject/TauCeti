@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `TauCeti.GLPadicInt.isOpen` and `TauCeti.GLPadicInt.isCompact`.
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Matrix
+-- `TauCeti.CompactOpenSubgroup` packages `GLₙ(ℤ_p)` as a compact open subgroup below.
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 -- Non-public: the compactness of `ℤ_[p]` is used only in the compactness proof, and the
 -- ultrametric determinant bound only in `TauCeti.GLPadicInt.mem_iff_inv`.
 import Mathlib.NumberTheory.Padics.ProperSpace
@@ -26,6 +28,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: `PadicInt.toZModPow_eq_iff_dvd_sub`, used only in the proof of
 -- `PadicInt.exists_eq_one_add_pow_smul_of_mem_ker`.
 import TauCeti.NumberTheory.Padics.RingHoms
+-- Non-public: the surjectivity of `SLₙ(ℤ) → SLₙ(ℤ/p^N)`, used only in the proof of
+-- `PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow`.
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # The integral subgroup `GLₙ(ℤ_p)` of `GLₙ(ℚ_p)`
@@ -45,6 +50,9 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
 
 * `TauCeti.GLPadicInt n p`: the subgroup `GLₙ(ℤ_p)` of `GL n ℚ_[p]`.
 * `TauCeti.GLPadicInt.mulEquiv`: the isomorphism `GL n ℤ_[p] ≃* GLPadicInt n p`.
+* `TauCeti.GLPadicInt.openSubgroup p`: the subgroup `GLₙ(ℤ_p)` of `GL n ℚ_[p]`, packaged
+  as an open subgroup, and `TauCeti.GLPadicInt.compactOpenSubgroup p`: the same subgroup
+  packaged as a compact open subgroup.
 
 ## Main results
 
@@ -53,13 +61,19 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
 * `TauCeti.GLPadicInt.mem_iff_inv`: `g ∈ GLₙ(ℤ_p)` if and only if `g` and `g⁻¹` have integral
   entries.
 * `TauCeti.GLPadicInt.isOpen`, `TauCeti.GLPadicInt.isCompact`: `GLₙ(ℤ_p)` is open and compact.
+* `TauCeti.GLPadicInt.isCompact_openSubgroup`: the set underlying `openSubgroup p`
+  is compact.
 * `PadicInt.exists_eq_one_add_pow_smul_of_mem_ker`: an invertible matrix over `ℤ_p` that reduces
   to `1` modulo `p ^ m` is `1 + p ^ m C` for a matrix `C` over `ℤ_p`.
+* `PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow`: strong approximation for `SLₙ`, every
+  element of `GLₙ(ℤ_p)` of determinant one is congruent modulo `p ^ N` to an element of `SLₙ(ℤ)`.
 
 ## References
 
 * P. Colmez, *Représentations de `GL₂(ℚ_p)` et `(φ, Γ)`-modules*, Astérisque 330 (2010), §III.1.1.
 -/
+
+universe u
 
 public section
 
@@ -181,6 +195,51 @@ end GLPadicInt
 
 end TauCeti
 
+namespace TauCeti
+
+namespace GLPadicInt
+
+open Matrix
+
+/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as an open subgroup. -/
+noncomputable def openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] : OpenSubgroup (GL n ℚ_[p]) where
+  toSubgroup := TauCeti.GLPadicInt n p
+  isOpen' := TauCeti.GLPadicInt.isOpen n p
+
+/-- The subgroup underlying `openSubgroup p` is `TauCeti.GLPadicInt n p`. -/
+theorem toSubgroup_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] :
+    (openSubgroup (n := n) p).toSubgroup = TauCeti.GLPadicInt n p := (rfl)
+
+/-- `GL n ℤ_[p]` as a compact open subgroup of `GL n ℚ_[p]`. -/
+noncomputable def compactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] : TauCeti.CompactOpenSubgroup (GL n ℚ_[p]) where
+  toOpenSubgroup := openSubgroup (n := n) p
+  isCompact' := by exact TauCeti.GLPadicInt.isCompact n p
+
+/-- The open subgroup underlying `compactOpenSubgroup p` is `openSubgroup p`. -/
+@[simp]
+theorem toOpenSubgroup_compactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] :
+    (compactOpenSubgroup (n := n) p).toOpenSubgroup = openSubgroup p := (rfl)
+
+/-- The set underlying `openSubgroup p` is compact. -/
+theorem isCompact_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] :
+    IsCompact (openSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
+  (compactOpenSubgroup (n := n) p).isCompact
+
+/-- `GL n ℤ_[p]`, as the subtype of `openSubgroup p`, is a compact space. -/
+instance instCompactSpaceOpenSubgroup {n : Type u} [Fintype n]
+    [DecidableEq n] (p : ℕ) [Fact p.Prime] :
+    CompactSpace ↥(openSubgroup (n := n) p) :=
+  TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup (compactOpenSubgroup p)
+
+end GLPadicInt
+
+end TauCeti
+
 namespace PadicInt
 
 variable {p : ℕ} [Fact p.Prime]
@@ -203,5 +262,25 @@ theorem exists_eq_one_add_pow_smul_of_mem_ker {n : Type*} [Fintype n] [Decidable
   refine ⟨Matrix.of C, ?_⟩
   ext i j
   rw [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, ← hC, add_sub_cancel]
+
+/-- **Strong approximation for `SLₙ`**: every element of `GLₙ(ℤ_p)` of determinant one is
+congruent modulo `p ^ N` to an element of `SLₙ(ℤ)`. -/
+theorem exists_mapGL_inv_mul_mem_ker_toZModPow {n : Type*} [Fintype n] [DecidableEq n]
+    {V : GL n ℤ_[p]} (hV : Matrix.GeneralLinearGroup.det V = 1) (N : ℕ) :
+    ∃ σ : Matrix.SpecialLinearGroup n ℤ, (Matrix.SpecialLinearGroup.mapGL ℤ_[p] σ)⁻¹ * V ∈
+      (Matrix.GeneralLinearGroup.map (toZModPow (p := p) N)).ker := by
+  let V' : Matrix.SpecialLinearGroup n (ZMod (p ^ N)) :=
+    ⟨(toZModPow N).mapMatrix (V : Matrix n n ℤ_[p]), by
+      rw [← RingHom.map_det, ← Matrix.GeneralLinearGroup.val_det_apply, hV, Units.val_one,
+        map_one]⟩
+  obtain ⟨σ, hσ⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective V'
+  have h (i j : n) : (((σ : Matrix n n ℤ) i j : ℤ) : ZMod (p ^ N)) =
+      toZModPow N ((V : Matrix n n ℤ_[p]) i j) := by
+    simpa [V'] using congrArg (fun M : Matrix.SpecialLinearGroup n (ZMod (p ^ N)) ↦
+      (M : Matrix n n (ZMod (p ^ N))) i j) hσ
+  refine ⟨σ, ?_⟩
+  rw [MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
+  ext i j
+  simp [Matrix.GeneralLinearGroup.map_apply, Matrix.SpecialLinearGroup.mapGL_coe_matrix, h]
 
 end PadicInt

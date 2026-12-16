@@ -118,7 +118,7 @@ theorem eq_zero_of_forall_tsum_pow_smul_eq_zero (hpE : IsSMulRegular E (p : ℤ_
     ext w
     have hw := AnalyticStage.eval_natCast_val_add_mul ℤ_[p] c 0 w
     simp only [ZMod.val_zero, Nat.cast_zero, pow_zero, one_mul, zero_add, hc'] at hw
-    rw [hw, ContinuousMap.zero_apply]
+    rw [hw, zero_apply]
     exact h w
   have h0 := AnalyticStage.eval_injective ℤ_[p] hpE (hc.trans (map_zero _).symm)
   funext n

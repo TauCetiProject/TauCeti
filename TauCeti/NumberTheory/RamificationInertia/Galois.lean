@@ -409,7 +409,7 @@ theorem coe_smul_primesOver_ringOfIntegers [FiniteDimensional K L] {p : Ideal A}
     (σ : L ≃ₐ[K] L) (P : p.primesOver (𝓞 L)) :
     (σ • P).val = σ • P.val := by
   rw [Ideal.coe_smul_primesOver_eq_map_galRestrict, Ideal.pointwise_smul_def,
-    ← Ideal.map_coe, coe_galRestrict_eq_toRingHom]
+    coe_galRestrict_eq_toRingHom]
 
 /-- On the prime fiber, the `galRestrict` action agrees with the action induced by the
 canonical automorphism action on the ring of integers. Open the `PrimesOver` scope to use

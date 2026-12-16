@@ -68,7 +68,9 @@ of `TauCeti.Analysis.PDE.Wave.BesovData`. Since `\dot B^γ_{2,1}` is contained i
 `\dot B^γ_{2,2}`, the data here are more general, at the price of `r < ∞`, where the
 Littlewood–Paley square function is bounded, and, at the pairs with `q < ∞`, of convergence in
 mixed norm only. The pairs `(q, ∞)` are not covered: there the Besov space `\dot B^γ_{2,1}` is the
-right space for the data, and the bound with `\dot H^{n/2}` at `(∞, ∞)` is false.
+right space for the data, and the bound with `\dot H^{n/2}` at `(∞, ∞)` is false
+(`TauCeti.not_exists_eLpNorm_top_eLpNorm_top_waveCosPropagator_add_waveSinPropagator_le`, in the
+plane).
 
 ## The argument
 

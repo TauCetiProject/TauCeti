@@ -51,7 +51,7 @@ def selfAdjointEquiv : selfAdjoint C(X, 𝕜) ≃ₗ[ℝ] C(X, ℝ) where
   right_inv := rclikeToReal_realToRCLike 𝕜
   map_add' f g := ContinuousMap.ext fun x ↦ map_add RCLike.re (f.val x) (g.val x)
   map_smul' r f := ContinuousMap.ext fun x ↦ by
-    simp only [RingHom.id_apply, selfAdjoint.val_smul, ContinuousMap.smul_apply,
+    simp only [RingHom.id_apply, selfAdjoint.val_smul, smul_apply,
       rclikeToReal_apply, RCLike.smul_re, smul_eq_mul]
 
 variable {X 𝕜}
@@ -96,9 +96,9 @@ theorem selfAdjointEquiv_one : selfAdjointEquiv X 𝕜 1 = 1 :=
 theorem selfAdjointEquiv_mul (f g : selfAdjoint C(X, 𝕜)) :
     selfAdjointEquiv X 𝕜 (f * g) = selfAdjointEquiv X 𝕜 f * selfAdjointEquiv X 𝕜 g := by
   ext x
-  rw [selfAdjointEquiv_apply, selfAdjoint.val_mul, ContinuousMap.mul_apply,
+  rw [selfAdjointEquiv_apply, selfAdjoint.val_mul, mul_apply,
     ← ofReal_selfAdjointEquiv_apply f x, ← ofReal_selfAdjointEquiv_apply g x,
-    ← RCLike.ofReal_mul, RCLike.ofReal_re, ContinuousMap.mul_apply]
+    ← RCLike.ofReal_mul, RCLike.ofReal_re, mul_apply]
 
 /-- The inverse of `selfAdjointEquiv` preserves the multiplicative identity. -/
 @[simp]

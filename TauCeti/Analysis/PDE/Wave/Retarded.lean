@@ -274,9 +274,9 @@ theorem exists_lintegral_lintegral_enorm_inner_waveSinPropagator_sub_littlewoodP
       (fun f ↦ φ.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le hm f hr) hMF).trans
       (by gcongr; exact φ.eLpNorm_eLpNorm_dyadicMultiplier_le σ j hF hr)
   have hK : (K.toNNReal : ℝ≥0∞) = K := ENNReal.coe_toNNReal
-    (φ.memLp_fourierInv_dyadicDilate σ 0 1).eLpNorm_ne_top
+    (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 1)
   have hKP : (KP.toNNReal : ℝ≥0∞) = KP :=
-    ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top
+    ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1 one_ne_zero).eLpNorm_ne_top
   calc _ ≤ _ := hsplit
     _ ≤ ‖c‖ₑ * 2 * (C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ (2 * γ)) *
           (KP * (K * eLpNorm (fun s ↦ eLpNorm (F s) r' volume) p volume)) *
@@ -781,7 +781,7 @@ private theorem exists_enorm_integral_inner_setIntegral_Iio_waveSinPropagator_su
     (p := p) (r' := r') (p₁ := p₁) (r₁' := r₁') hq hr hqr hq2 hq₁ hr₁ hqr₁ hq₁2
   set K := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) 1 volume
   have hK : (K.toNNReal : ℝ≥0∞) = K := ENNReal.coe_toNNReal
-    (φ.memLp_fourierInv_dyadicDilate σ 0 1).eLpNorm_ne_top
+    (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 1)
   refine ⟨(Cp + Cm) * K.toNNReal, fun j m hm F G hF hG ↦ ?_⟩
   set γ := ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - (q⁻¹).toReal) +
     ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₁⁻¹).toReal - (q₁⁻¹).toReal)

@@ -28,6 +28,42 @@ which permutes the four thetas up to the theta multiplier (`nevilleTheta_s_add_t
 `jacobiSnTau_add_tau_mul_jacobiK`, `jacobiCnTau_add_tau_mul_jacobiK` and
 `jacobiDnTau_add_tau_mul_jacobiK`: `sn(u + iK′) = k⁻¹ ns(u)`, `cn(u + iK′) = −ik⁻¹ ds(u)` and
 `dn(u + iK′) = −i cs(u)` for every `u` (DLMF Table 22.4.3).
+
+The translations `u ↦ u + K`, `u ↦ u + iK′` and `u ↦ u + K + iK′` act on the four Neville theta
+functions by the letter permutations `s ↔ c, d ↔ n`, `s ↔ n, c ↔ d` and `s ↔ d, c ↔ n`, up to
+constant factors and, for the shifts involving `iK′`, the theta multiplier common to all four
+letters. In each Glaisher quotient `pq = θ_p/θ_q` the multiplier cancels, so every row of DLMF
+Table 22.4.3 holds for all `u`: at the poles both sides are the junk value `0`. For `τ.im ≤ 0`
+all the functions are `0`. This gives the row at `u + K + iK′` for `sn`, `cn`, `dn`,
+
+  `sn(u + K + iK′) = k⁻¹ dc u`, `cn(u + K + iK′) = −i k′k⁻¹ nc u`, `dn(u + K + iK′) = i k′ sc u`,
+
+and the rows at `u + K`, `u + iK′` and `u + K + iK′` for each of the other nine functions
+`cd, sd, nd, dc, nc, sc, ns, ds, cs`, one theorem per entry.
+
+## Main results
+
+* `TauCeti.jacobiSnTau_add_jacobiK`, `TauCeti.jacobiCnTau_add_jacobiK`,
+  `TauCeti.jacobiDnTau_add_jacobiK`, `TauCeti.jacobiSnTau_add_tau_mul_jacobiK`,
+  `TauCeti.jacobiCnTau_add_tau_mul_jacobiK`, `TauCeti.jacobiDnTau_add_tau_mul_jacobiK`,
+  `TauCeti.jacobiSnTau_add_jacobiK_add_tau_mul_jacobiK`,
+  `TauCeti.jacobiCnTau_add_jacobiK_add_tau_mul_jacobiK`,
+  `TauCeti.jacobiDnTau_add_jacobiK_add_tau_mul_jacobiK`: the rows `K`, `iK′` and `K + iK′` for
+  `sn`, `cn`, `dn`.
+* `TauCeti.jacobiGlaisherTau_c_d_add_jacobiK`, …, `TauCeti.jacobiGlaisherTau_c_s_add_jacobiK`,
+  `TauCeti.jacobiGlaisherTau_c_d_add_tau_mul_jacobiK`, …,
+  `TauCeti.jacobiGlaisherTau_c_s_add_jacobiK_add_tau_mul_jacobiK`: the rows `K`, `iK′` and
+  `K + iK′` for the other nine functions, named `jacobiGlaisherTau_p_q_add_…` for `pq`.
+
+The letter-permutation form of the shifts is adapted from `jacobiPQOfTau_add_K`,
+`jacobiPQOfTau_add_iKp` and `jacobiPQOfTau_add_K_add_iKp` in
+`DLMF/JacobiElliptic/QuarterPeriodShifts.lean` of B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0).
+
+## References
+
+* NIST *Digital Library of Mathematical Functions*, Table 22.4.3, <https://dlmf.nist.gov/22.4>.
+* D. F. Lawden, *Elliptic Functions and Applications*, Springer, 1989, (2.2.17)–(2.2.19), p. 28.
 -/
 
 public section
@@ -219,5 +255,403 @@ theorem jacobiDnTau_add_tau_mul_jacobiK (τ u : ℂ) :
     thetaMultiplier_ne_zero]
 
 end TauShift
+
+section Table
+
+open Complex
+
+/-! ### The table of quarter-period translations: letter permutations -/
+
+/-- The letter permutation `s ↔ c`, `d ↔ n` of the shift by `K`. -/
+private def swapK : JacobiLetter → JacobiLetter
+  | .s => .c
+  | .c => .s
+  | .d => .n
+  | .n => .d
+
+/-- The constant factor of `θ_p` under the shift by `K`. -/
+private noncomputable def factorK : JacobiLetter → ℂ → ℂ
+  | .s, τ => jacobiThetaThree 0 τ / jacobiThetaFour 0 τ
+  | .c, τ => -(jacobiThetaFour 0 τ / jacobiThetaThree 0 τ)
+  | .d, τ => jacobiThetaFour 0 τ / jacobiThetaThree 0 τ
+  | .n, τ => jacobiThetaThree 0 τ / jacobiThetaFour 0 τ
+
+/-- The letter permutation `s ↔ n`, `c ↔ d` of the shift by `iK′ = τK`. -/
+private def swapT : JacobiLetter → JacobiLetter
+  | .s => .n
+  | .c => .d
+  | .d => .c
+  | .n => .s
+
+/-- The constant factor of `θ_p` under the shift by `iK′ = τK`, apart from the multiplier. -/
+private noncomputable def factorT : JacobiLetter → ℂ → ℂ
+  | .s, τ => I * (jacobiThetaThree 0 τ / jacobiThetaTwo 0 τ)
+  | .c, τ => jacobiThetaThree 0 τ / jacobiThetaTwo 0 τ
+  | .d, τ => jacobiThetaTwo 0 τ / jacobiThetaThree 0 τ
+  | .n, τ => I * (jacobiThetaTwo 0 τ / jacobiThetaThree 0 τ)
+
+private theorem nevilleTheta_add_jacobiK_letter (p : JacobiLetter) (τ u : ℂ) :
+    nevilleTheta p τ (u + jacobiK τ) = factorK p τ * nevilleTheta (swapK p) τ u := by
+  cases p
+  · exact nevilleTheta_s_add_jacobiK τ u
+  · exact nevilleTheta_c_add_jacobiK τ u
+  · exact nevilleTheta_d_add_jacobiK τ u
+  · exact nevilleTheta_n_add_jacobiK τ u
+
+private theorem nevilleTheta_add_tau_mul_jacobiK_letter (p : JacobiLetter) (τ u : ℂ) :
+    nevilleTheta p τ (u + τ * jacobiK τ) =
+      (thetaMultiplier (u / jacobiThetaThree 0 τ ^ 2) τ)⁻¹ *
+        (factorT p τ * nevilleTheta (swapT p) τ u) := by
+  cases p
+  · rw [nevilleTheta_s_add_tau_mul_jacobiK, factorT, swapT]
+    ring
+  · rw [nevilleTheta_c_add_tau_mul_jacobiK, factorT, swapT]
+    ring
+  · rw [nevilleTheta_d_add_tau_mul_jacobiK, factorT, swapT]
+    ring
+  · rw [nevilleTheta_n_add_tau_mul_jacobiK, factorT, swapT]
+    ring
+
+/-- The shift by `K` of a Glaisher quotient, in letter-permutation form. -/
+private theorem jacobiGlaisherTau_add_jacobiK_letter (p q : JacobiLetter) (τ u : ℂ) :
+    jacobiGlaisherTau p q τ (u + jacobiK τ) =
+      factorK p τ / factorK q τ * jacobiGlaisherTau (swapK p) (swapK q) τ u := by
+  rw [jacobiGlaisherTau_def, jacobiGlaisherTau_def, nevilleTheta_add_jacobiK_letter,
+    nevilleTheta_add_jacobiK_letter, mul_div_mul_comm]
+
+/-- The shift by `iK′ = τK` of a Glaisher quotient, in letter-permutation form: the theta
+multiplier cancels. -/
+private theorem jacobiGlaisherTau_add_tau_mul_jacobiK_letter (p q : JacobiLetter) (τ u : ℂ) :
+    jacobiGlaisherTau p q τ (u + τ * jacobiK τ) =
+      factorT p τ / factorT q τ * jacobiGlaisherTau (swapT p) (swapT q) τ u := by
+  rw [jacobiGlaisherTau_def, jacobiGlaisherTau_def, nevilleTheta_add_tau_mul_jacobiK_letter,
+    nevilleTheta_add_tau_mul_jacobiK_letter,
+    mul_div_mul_left _ _ (inv_ne_zero (thetaMultiplier_ne_zero _ _)), mul_div_mul_comm]
+
+/-- The shift by `K + iK′` of a Glaisher quotient, in letter-permutation form. -/
+private theorem jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter (p q : JacobiLetter)
+    (τ u : ℂ) :
+    jacobiGlaisherTau p q τ (u + jacobiK τ + τ * jacobiK τ) =
+      factorK p τ / factorK q τ * (factorT (swapK p) τ / factorT (swapK q) τ) *
+        jacobiGlaisherTau (swapT (swapK p)) (swapT (swapK q)) τ u := by
+  rw [add_right_comm, jacobiGlaisherTau_add_jacobiK_letter,
+    jacobiGlaisherTau_add_tau_mul_jacobiK_letter, mul_assoc]
+
+/-! ### The row `K + iK′` for `sn`, `cn`, `dn` -/
+
+/-- `sn(u + K + iK′) = k⁻¹ dc u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiSnTau_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiSnTau τ (u + jacobiK τ + τ * jacobiK τ) =
+      (thetaModulus τ)⁻¹ * jacobiGlaisherTau .d .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiSnTau]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `cn(u + K + iK′) = −i k′k⁻¹ nc u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiCnTau_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiCnTau τ (u + jacobiK τ + τ * jacobiK τ) =
+      -I * thetaComplModulus τ * (thetaModulus τ)⁻¹ * jacobiGlaisherTau .n .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiCnTau]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaModulus_def, thetaComplModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `dn(u + K + iK′) = i k′ sc u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiDnTau_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiDnTau τ (u + jacobiK τ + τ * jacobiK τ) =
+      I * thetaComplModulus τ * jacobiGlaisherTau .s .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiDnTau]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaComplModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ]
+
+/-! ### The rows `K`, `iK′` and `K + iK′` for the other nine functions -/
+
+/-- `cd(u + K) = −sn u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_c_d_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .c .d τ (u + jacobiK τ) = -jacobiSnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `sd(u + K) = k′⁻¹ cn u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_s_d_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .s .d τ (u + jacobiK τ) = (thetaComplModulus τ)⁻¹ * jacobiCnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK, thetaComplModulus_def]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `nd(u + K) = k′⁻¹ dn u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_d_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .d τ (u + jacobiK τ) = (thetaComplModulus τ)⁻¹ * jacobiDnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK, thetaComplModulus_def]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `dc(u + K) = −ns u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_d_c_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .d .c τ (u + jacobiK τ) = -jacobiGlaisherTau .n .s τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `nc(u + K) = −k′⁻¹ ds u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_c_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .c τ (u + jacobiK τ) =
+      -(thetaComplModulus τ)⁻¹ * jacobiGlaisherTau .d .s τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK, thetaComplModulus_def]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `sc(u + K) = −k′⁻¹ cs u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_s_c_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .s .c τ (u + jacobiK τ) =
+      -(thetaComplModulus τ)⁻¹ * jacobiGlaisherTau .c .s τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK, thetaComplModulus_def]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `ns(u + K) = dc u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_s_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .s τ (u + jacobiK τ) = jacobiGlaisherTau .d .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `ds(u + K) = k′ nc u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_d_s_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .d .s τ (u + jacobiK τ) =
+      thetaComplModulus τ * jacobiGlaisherTau .n .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK, thetaComplModulus_def]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `cs(u + K) = −k′ sc u` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_c_s_add_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .c .s τ (u + jacobiK τ) =
+      -thetaComplModulus τ * jacobiGlaisherTau .s .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_letter]
+  simp only [factorK, swapK, thetaComplModulus_def]
+  field_simp [jacobiThetaThree_zero_ne_zero hτ, jacobiThetaFour_zero_ne_zero hτ]
+
+/-- `cd(u + iK′) = k⁻¹ dc u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_c_d_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .c .d τ (u + τ * jacobiK τ) =
+      (thetaModulus τ)⁻¹ * jacobiGlaisherTau .d .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+
+/-- `sd(u + iK′) = i k⁻¹ nc u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_s_d_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .s .d τ (u + τ * jacobiK τ) =
+      I * (thetaModulus τ)⁻¹ * jacobiGlaisherTau .n .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+
+/-- `nd(u + iK′) = i sc u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_d_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .d τ (u + τ * jacobiK τ) = I * jacobiGlaisherTau .s .c τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+
+/-- `dc(u + iK′) = k cd u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_d_c_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .d .c τ (u + τ * jacobiK τ) =
+      thetaModulus τ * jacobiGlaisherTau .c .d τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+
+/-- `nc(u + iK′) = i k sd u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_c_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .c τ (u + τ * jacobiK τ) =
+      I * thetaModulus τ * jacobiGlaisherTau .s .d τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+
+/-- `sc(u + iK′) = i nd u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_s_c_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .s .c τ (u + τ * jacobiK τ) = I * jacobiGlaisherTau .n .d τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+
+/-- `ns(u + iK′) = k sn u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_s_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .s τ (u + τ * jacobiK τ) = thetaModulus τ * jacobiSnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+
+/-- `ds(u + iK′) = −i k cn u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_d_s_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .d .s τ (u + τ * jacobiK τ) = -I * thetaModulus τ * jacobiCnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+  linear_combination jacobiCnTau τ u * I_sq
+
+/-- `cs(u + iK′) = −i dn u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_c_s_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .c .s τ (u + τ * jacobiK τ) = -I * jacobiDnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_tau_mul_jacobiK_letter]
+  simp only [factorT, swapT]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ, I_sq]
+  linear_combination jacobiDnTau τ u * I_sq
+
+/-- `cd(u + K + iK′) = −k⁻¹ ns u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_c_d_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .c .d τ (u + jacobiK τ + τ * jacobiK τ) =
+      -(thetaModulus τ)⁻¹ * jacobiGlaisherTau .n .s τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+
+/-- `sd(u + K + iK′) = −i (kk′)⁻¹ ds u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_s_d_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .s .d τ (u + jacobiK τ + τ * jacobiK τ) =
+      -I * (thetaModulus τ * thetaComplModulus τ)⁻¹ * jacobiGlaisherTau .d .s τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaModulus_def, thetaComplModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+  linear_combination jacobiGlaisherTau .d .s τ u * I_sq
+
+/-- `nd(u + K + iK′) = −i k′⁻¹ cs u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_d_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .d τ (u + jacobiK τ + τ * jacobiK τ) =
+      -I * (thetaComplModulus τ)⁻¹ * jacobiGlaisherTau .c .s τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaComplModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+  linear_combination jacobiGlaisherTau .c .s τ u * I_sq
+
+/-- `dc(u + K + iK′) = −k sn u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_d_c_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .d .c τ (u + jacobiK τ + τ * jacobiK τ) =
+      -thetaModulus τ * jacobiSnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+
+/-- `nc(u + K + iK′) = i k k′⁻¹ cn u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_c_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .c τ (u + jacobiK τ + τ * jacobiK τ) =
+      I * thetaModulus τ * (thetaComplModulus τ)⁻¹ * jacobiCnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaModulus_def, thetaComplModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+  linear_combination -jacobiCnTau τ u * I_sq
+
+/-- `sc(u + K + iK′) = i k′⁻¹ dn u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_s_c_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .s .c τ (u + jacobiK τ + τ * jacobiK τ) =
+      I * (thetaComplModulus τ)⁻¹ * jacobiDnTau τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaComplModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+  linear_combination -jacobiDnTau τ u * I_sq
+
+/-- `ns(u + K + iK′) = k cd u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_n_s_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .n .s τ (u + jacobiK τ + τ * jacobiK τ) =
+      thetaModulus τ * jacobiGlaisherTau .c .d τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+
+/-- `ds(u + K + iK′) = i k k′ sd u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_d_s_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .d .s τ (u + jacobiK τ + τ * jacobiK τ) =
+      I * thetaModulus τ * thetaComplModulus τ * jacobiGlaisherTau .s .d τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaModulus_def, thetaComplModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+
+/-- `cs(u + K + iK′) = −i k′ nd u`, with `iK′ = τK` (DLMF Table 22.4.3). -/
+theorem jacobiGlaisherTau_c_s_add_jacobiK_add_tau_mul_jacobiK (τ u : ℂ) :
+    jacobiGlaisherTau .c .s τ (u + jacobiK τ + τ * jacobiK τ) =
+      -I * thetaComplModulus τ * jacobiGlaisherTau .n .d τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  rw [jacobiGlaisherTau_add_jacobiK_add_tau_mul_jacobiK_letter]
+  simp only [factorK, factorT, swapK, swapT, thetaComplModulus_def]
+  field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
+    jacobiThetaFour_zero_ne_zero hτ, I_sq]
+
+end Table
 
 end TauCeti

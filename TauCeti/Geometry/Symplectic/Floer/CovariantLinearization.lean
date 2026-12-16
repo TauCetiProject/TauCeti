@@ -333,7 +333,7 @@ theorem mdifferentiableAt_floerOperator_family (ω : SmoothTwoForm I M)
       (fun a ↦ TotalSpace.mk' E (u a z) (ω.hamiltonianVectorField (Kt a z) (u a z))) q) :
     MDifferentiableAt 𝓘(ℝ, ℝ) I.tangent
       (fun a ↦ TotalSpace.mk' E (u a z) (ω.floerOperator (J a) (Ks a) (Kt a) (u a) z)) q := by
-  have hγ := ((mdifferentiableAt_totalSpace _ _).1 hKt).1
+  have hγ := ((mdifferentiableAt_totalSpace_iff _ _).1 hKt).1
   have hVs := (hu.contMDiffAt_prod_fst_slice.contMDiffAt_curveVelocity_snd_slice
     (f := fun a s ↦ u a (s, z.2)) (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
   have hVt := (hu.contMDiffAt_prod_snd_slice.contMDiffAt_curveVelocity_snd_slice
@@ -393,7 +393,7 @@ theorem alongCurve_floerOperator (ω : SmoothTwoForm I M)
     (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
   have hVt' := (ht.contMDiffAt_curveVelocity_snd_slice (f := fun a t ↦ u a (z.1, t))
     (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
-  have hγ := ((mdifferentiableAt_totalSpace _ _).1 hVt').1
+  have hγ := ((mdifferentiableAt_totalSpace_iff _ _).1 hVt').1
   have hbase := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (u q z)
   have hVs := differentiableAt_sectionCoord γ Vs hVs' hbase
   have hVt := differentiableAt_sectionCoord γ Vt hVt' hbase

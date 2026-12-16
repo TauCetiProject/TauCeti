@@ -100,7 +100,7 @@ theorem contactPairs_touching (v : EuclideanSpace ℝ (Fin 2)) :
     contactPairs 1 (touching v) = {s(0, 1)} := by
   ext p
   induction p using Sym2.ind with
-  | h i j =>
+  | mk i j =>
     rw [mk_mem_contactPairs, Set.mem_singleton_iff]
     fin_cases i <;> fin_cases j <;> simp [touching, dist_eq_norm, Sym2.eq_swap]
 

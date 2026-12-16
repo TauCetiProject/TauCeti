@@ -375,7 +375,8 @@ theorem seminormalDiagonal_injective
   simp only [seminormalPiEquiv_seminormalDiagonal] at hblock
   exact congrFun (diagonal_injective hblock) U
 
-private theorem seminormalDiagonal_additiveContent
+/-- The diagonal function of the additive content of a label is its Jucys–Murphy element. -/
+theorem seminormalDiagonal_additiveContent
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
     (i : Fin n) :
     seminormalDiagonal hn (fun t => additiveContent ((q : K) ^ 2) (labelContent t.2.toTableau
@@ -425,6 +426,13 @@ noncomputable def seminormalPathIdempotent
     TypeAHeckeAlgebra K q n :=
   seminormalDiagonal hn (Pi.single t 1)
 
+/-- The path idempotent is the diagonal function supported at its tableau. -/
+theorem seminormalPathIdempotent_def
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    seminormalPathIdempotent hn t = seminormalDiagonal hn (Pi.single t 1) :=
+  (rfl)
+
 /-- In each seminormal block a path idempotent is diagonal, with a single entry `1`
 in the selected path's block and zero elsewhere. -/
 @[simp high] -- Prefer the diagonal formula to the general block formula.
@@ -435,6 +443,102 @@ theorem seminormalPiEquiv_seminormalPathIdempotent
     seminormalPiEquiv hn (seminormalPathIdempotent hn t) μ =
       diagonal (fun U => if ⟨μ, U⟩ = t then 1 else 0) := by
   simp only [seminormalPathIdempotent, seminormalPiEquiv_seminormalDiagonal, Pi.single_apply]
+
+/-- In split coordinates a path idempotent is the diagonal matrix unit of its tableau in the
+block of its shape. -/
+theorem seminormalPiEquiv_seminormalPathIdempotent_eq_single
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    seminormalPiEquiv hn (seminormalPathIdempotent hn t) = Pi.single t.1 (single t.2 t.2 1) := by
+  classical
+  obtain ⟨μ, t⟩ := t
+  funext ν
+  rw [seminormalPiEquiv_seminormalPathIdempotent]
+  by_cases h : ν = μ
+  · subst h
+    ext a b
+    simp only [Pi.single_eq_same, diagonal_apply, single_apply, Sigma.mk.injEq, heq_eq_eq,
+      true_and]
+    by_cases hab : a = b <;> by_cases hat : a = t <;> grind
+  · ext a b
+    simp [h, diagonal_apply]
+
+/-- If the seminormal action of `T_i` has the vector of the tableau `t` as an eigenvector, then
+`T_i` acts on the path idempotent of `t` from the left by the same eigenvalue. -/
+theorem T_mul_seminormalPathIdempotent_of_seminormalRep
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) (i : Fin (n - 1))
+    (σ : K)
+    (h : seminormalRep q (YoungDiagram.ofPartition t.1)
+        (fun d hd hdμ ↦ hn d hd (hdμ.le.trans_eq (YoungDiagram.card_ofPartition t.1)))
+        (T q (Fin.cast (by rw [YoungDiagram.card_ofPartition]) i)) (Pi.single t.2 1) =
+      σ • Pi.single t.2 1) :
+    T q i * seminormalPathIdempotent hn t = σ • seminormalPathIdempotent hn t := by
+  classical
+  obtain ⟨μ, t⟩ := t
+  apply (seminormalPiEquiv hn).injective
+  funext ν
+  ext U V
+  rw [map_mul, map_smul, Pi.mul_apply, Pi.smul_apply, seminormalPiEquiv_seminormalPathIdempotent,
+    seminormalPiEquiv_apply hn (T q i), cast_T, Matrix.mul_diagonal, Matrix.smul_apply,
+    Matrix.diagonal_apply]
+  by_cases hV : (⟨ν, V⟩ : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) =
+      ⟨μ, t⟩
+  · obtain ⟨rfl, hV⟩ := Sigma.mk.inj_iff.mp hV
+    obtain rfl := eq_of_heq hV
+    rw [ite_eq_left rfl, mul_one, LinearMap.toMatrixAlgEquiv'_apply, h]
+    by_cases hU : U = V
+    · subst hU
+      simp
+    · simp [hU]
+  · rw [ite_eq_right hV, mul_zero]
+    by_cases hUV : U = V
+    · subst hUV
+      simp [hV]
+    · simp [hUV]
+
+/-- If the labels `i` and `i + 1` lie in one column of the tableau `t`, then `T_i` acts on the
+path idempotent of `t` from the left by `-q⁻¹`. -/
+theorem T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_colIndex
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
+    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
+      levelParabolicSet (colIndex t.2.toTableau)) :
+    T q i * seminormalPathIdempotent hn t = (-(↑q⁻¹ : K)) • seminormalPathIdempotent hn t :=
+  T_mul_seminormalPathIdempotent_of_seminormalRep hn t i _
+    (seminormalRep_T_single_of_mem_levelParabolicSet_colIndex t.2 hi)
+
+/-- If the labels `i` and `i + 1` lie in one row of the tableau `t`, then `T_i` acts on the path
+idempotent of `t` from the left by `q`. -/
+theorem T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_rowIndex
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
+    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
+      levelParabolicSet (rowIndex t.2.toTableau)) :
+    T q i * seminormalPathIdempotent hn t = (q : K) • seminormalPathIdempotent hn t :=
+  T_mul_seminormalPathIdempotent_of_seminormalRep hn t i _
+    (seminormalRep_T_single_of_mem_levelParabolicSet_rowIndex t.2 hi)
+
+/-- Two path idempotents of the same shape generate the same two-sided ideal: each is a product
+`a * e_t * b` of the other with algebra elements, the preimages of the matrix units of the split
+block exchanging the two tableaux. -/
+theorem exists_mul_seminormalPathIdempotent_mul_eq
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    {t u : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)}
+    (h : t.1 = u.1) :
+    ∃ a b : TypeAHeckeAlgebra K q n,
+      a * seminormalPathIdempotent hn t * b = seminormalPathIdempotent hn u := by
+  classical
+  obtain ⟨μ, t⟩ := t
+  obtain ⟨ν, u⟩ := u
+  obtain rfl : μ = ν := h
+  refine ⟨(seminormalPiEquiv hn).symm (Pi.single μ (Matrix.single u t 1)),
+    (seminormalPiEquiv hn).symm (Pi.single μ (Matrix.single t u 1)), ?_⟩
+  apply (seminormalPiEquiv hn).injective
+  rw [map_mul, map_mul, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply,
+    seminormalPiEquiv_seminormalPathIdempotent_eq_single,
+    seminormalPiEquiv_seminormalPathIdempotent_eq_single, ← Pi.single_mul, ← Pi.single_mul,
+    Matrix.single_mul_single_same, Matrix.single_mul_single_same, mul_one, mul_one]
 
 /-- The image of a path idempotent acts on a seminormal vector by retaining only its selected
 tableau coordinate. -/
@@ -502,6 +606,39 @@ theorem sum_seminormalPathIdempotent
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
     ∑ t, seminormalPathIdempotent hn t = 1 :=
   (completeOrthogonalIdempotents_seminormalPathIdempotent hn).complete
+
+/-- The sum of the paths of a fixed shape is the identity in that split block and zero in
+every other block. -/
+theorem seminormalPiEquiv_sum_seminormalPathIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    seminormalPiEquiv hn (∑ t, seminormalPathIdempotent hn ⟨μ, t⟩) = Pi.single μ 1 := by
+  classical
+  rw [map_sum]
+  funext ν
+  simp only [Finset.sum_apply, seminormalPiEquiv_seminormalPathIdempotent]
+  by_cases h : ν = μ
+  · subst ν
+    ext a b
+    simp [diagonal_apply, Matrix.one_apply]
+  · ext a b
+    simp [h]
+
+/-- The sum of the path idempotents of a fixed shape commutes with every algebra element. -/
+theorem commute_sum_seminormalPathIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) (x : TypeAHeckeAlgebra K q n) :
+    Commute (∑ t, seminormalPathIdempotent hn ⟨μ, t⟩) x := by
+  classical
+  rw [commute_iff_eq]
+  apply (seminormalPiEquiv hn).injective
+  simp only [map_mul, seminormalPiEquiv_sum_seminormalPathIdempotent]
+  funext ν
+  simp only [Pi.mul_apply]
+  by_cases h : ν = μ
+  · subst ν
+    simp only [Pi.single_eq_same, one_mul, mul_one]
+  · simp only [Pi.single_eq_of_ne h, zero_mul, mul_zero]
 
 /-- Left multiplication by an additive Jucys–Murphy element acts on a path idempotent by
 the additive content of the selected tableau at that label. -/
@@ -578,6 +715,16 @@ theorem seminormalCentralIdempotent_mul
     seminormalCentralIdempotent hn μ * seminormalCentralIdempotent hn ν =
       if μ = ν then seminormalCentralIdempotent hn μ else 0 :=
   (completeOrthogonalIdempotents_seminormalCentralIdempotent hn).toOrthogonalIdempotents.mul_eq μ ν
+
+/-- The central shape idempotent is the sum of the path idempotents of its shape. -/
+@[simp]
+theorem sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    ∑ t, seminormalPathIdempotent hn ⟨μ, t⟩ = seminormalCentralIdempotent hn μ :=
+  (seminormalPiEquiv hn).injective <| by
+    rw [seminormalPiEquiv_sum_seminormalPathIdempotent,
+      seminormalPiEquiv_seminormalCentralIdempotent]
 
 /-- The central shape idempotents resolve the identity. -/
 @[simp]

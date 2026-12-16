@@ -26,10 +26,12 @@ This file proves the guarantee of that procedure. The hit count has law `Bin(N, 
 the coverage of the Clopper–Pearson bound. Hence the procedure returns a false certificate with
 probability at most `α` (`measureReal_certifyFailure_le`). The same bound holds when `A` is
 selected from a second, independent sample (`measureReal_prod_certifyFailure_le`), by Fubini's
-theorem. Finally, for `σ ≥ 0` every returned radius is at most `σ Φ⁻¹ (α ^ (1 / N))`, the radius
-after `N` hits in `N` samples, since the Gaussian quantile of the bound is at most that of
-`α ^ (1 / N)` (`quantile_cpLower_le_quantile_rpow`, in
-`TauCeti/Probability/RandomizedSmoothing/ClopperPearson.lean`).
+theorem. Finally, for `σ ≥ 0` and `α ∈ [0, 1)` every returned radius is at most
+`σ Φ⁻¹ (α ^ (1 / N))`, the radius after `N` hits in `N` samples
+(`mul_quantile_cpLower_hitCount_le`). Some radius is returned for some classifier and samples
+exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2` (`exists_half_lt_cpLower_hitCount_iff`), so none is
+ever returned when `α ^ (1 / N) ≤ 1 / 2`; when some radius is returned, this bound is the greatest
+returned radius (`isGreatest_mul_quantile_cpLower_hitCount`).
 
 ## Main definitions
 
@@ -44,12 +46,17 @@ after `N` hits in `N` samples, since the Gaussian quantile of the bound is at mo
   has probability at most `α`.
 * `TauCeti.Probability.RandomizedSmoothing.measureReal_prod_certifyFailure_le`: the same, with
   the class selected from an independent sample.
+* `TauCeti.Probability.RandomizedSmoothing.isGreatest_mul_quantile_cpLower_hitCount`: for
+  `σ ≥ 0`, `α ∈ [0, 1)`, `N ≥ 1` and `α ^ (1 / N) > 1 / 2`, the greatest radius the procedure
+  returns with `N` samples is `σ Φ⁻¹ (α ^ (1 / N))`.
+* `TauCeti.Probability.RandomizedSmoothing.exists_half_lt_cpLower_hitCount_iff`: for
+  `α ∈ [0, 1)`, some radius is returned exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2`.
 
 ## References
 
 * J. Cohen, E. Rosenfeld and J. Z. Kolter, *Certified adversarial robustness via randomized
   smoothing*, ICML 2019, arXiv:1902.02918, the CERTIFY procedure and Proposition 2 in Section 3.2,
-  with the proof in the Appendix.
+  with the proof in the Appendix; the limit on the returned radius is discussed in Section 3.2.2.
 * A prior formalization of the law of the hit count and of the Monte Carlo guarantee is in
   lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
   `LeanMlir/Proofs/Certificates/Smoothing/MC.lean` and `Smoothing/CP.lean`, BSD-3 licensed).
@@ -63,43 +70,125 @@ open MeasureTheory ProbabilityTheory Set
 
 namespace TauCeti.Probability.RandomizedSmoothing
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*} [DecidableEq ι]
+section HitCount
 
-/-! ### The hit count -/
+variable {E : Type*} [Add E] [SMul ℝ E] {ι : Type*}
 
-/-- The number of noisy samples `x + σ • ω i` on which the base classifier `C` returns the
-class `A`. -/
-def hitCount (σ : ℝ) (C : E → ι) (x : E) (A : ι) {N : ℕ} (ω : Fin N → E) : ℕ :=
-  (Finset.univ.filter fun i => C (x + σ • ω i) = A).card
+/-- The number of noisy inputs in the sample `ω` on which `C` returns the class `A`. -/
+def hitCount {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) : ℕ := by
+  classical
+  exact (Finset.univ.filter fun i => C (x + σ • ω i) = A).card
 
-variable {σ : ℝ} {C : E → ι} {x : E} {A : ι} {N : ℕ} {α : ℝ}
+/-- The filtered-cardinality formula for the hit count. -/
+theorem hitCount_def [DecidableEq ι] {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
+    hitCount σ C x A ω = (Finset.univ.filter fun i => C (x + σ • ω i) = A).card := by
+  unfold hitCount
+  congr 1
+  ext i
+  simp
 
-/-- The count defining the hit count. -/
-theorem hitCount_def (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
-    hitCount σ C x A ω = (Finset.univ.filter fun i => C (x + σ • ω i) = A).card := (rfl)
-
-/-- The hit count is the sum over the samples of the indicator of a hit. -/
-theorem hitCount_eq_sum_indicator (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
-    hitCount σ C x A ω = ∑ i, {z | C (x + σ • z) = A}.indicator (1 : E → ℕ) (ω i) := by
+/-- The hit count is the sum of the indicators of the class decision region. -/
+theorem hitCount_eq_sum_indicator {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
+    hitCount σ C x A ω =
+      ∑ i, {z : E | C (x + σ • z) = A}.indicator (1 : E → ℕ) (ω i) := by
+  classical
   rw [hitCount_def, Finset.card_filter]
   simp [indicator_apply]
 
-/-- At most all `N` samples are hits. -/
-theorem hitCount_le (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
-    hitCount σ C x A ω ≤ N :=
-  (Finset.card_filter_le _ _).trans_eq (Finset.card_fin N)
+/-- A sample of size `N` contains at most `N` hits. -/
+theorem hitCount_le {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
+    hitCount σ C x A ω ≤ N := by
+  classical
+  exact (Finset.card_filter_le _ _).trans_eq (Finset.card_fin N)
 
-/-- For a constant classifier, every sample is a hit for its class. -/
+/-- An empty sample contains no hits. -/
 @[simp]
-theorem hitCount_const_self (σ : ℝ) (A : ι) (x : E) (ω : Fin N → E) :
+theorem hitCount_zero (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin 0 → E) :
+    hitCount σ C x A ω = 0 := by
+  simp [hitCount_eq_sum_indicator]
+
+/-- Every sample is a hit for the class of a constant classifier. -/
+@[simp]
+theorem hitCount_const_self {N : ℕ} (σ : ℝ) (A : ι) (x : E) (ω : Fin N → E) :
     hitCount σ (fun _ => A) x A ω = N := by
-  simp [hitCount_def]
+  simp [hitCount_eq_sum_indicator]
 
-/-- For a constant classifier, no sample is a hit for another class. -/
+/-- A constant classifier has no hits for a different class. -/
 @[simp]
-theorem hitCount_const_of_ne (σ : ℝ) {a c : ι} (h : a ≠ c) (x : E) (ω : Fin N → E) :
-    hitCount σ (fun _ => a) x c ω = 0 := by
-  simp [hitCount_def, h]
+theorem hitCount_const_of_ne {N : ℕ} (σ : ℝ) (x : E) {a A : ι} (h : a ≠ A)
+    (ω : Fin N → E) : hitCount σ (fun _ => a) x A ω = 0 := by
+  simp [hitCount_eq_sum_indicator, h]
+
+variable [MeasurableSpace E] [MeasurableAdd E] [MeasurableConstSMul ℝ E]
+  [MeasurableSpace ι] [MeasurableSingletonClass ι]
+
+variable {C : E → ι}
+
+private theorem measurableSet_hit (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) :
+    MeasurableSet {z : E | C (x + σ • z) = A} :=
+  (hC.comp (by fun_prop)) (measurableSet_singleton A)
+
+/-- The hit count of a measurable classifier is measurable. -/
+@[fun_prop]
+theorem measurable_hitCount {σ : ℝ} {C : E → ι} {x : E} {A : ι} {N : ℕ}
+    (hC : Measurable C) : Measurable (hitCount (N := N) σ C x A) := by
+  simp_rw [funext (hitCount_eq_sum_indicator σ C x A)]
+  exact Finset.measurable_sum _ fun i _ =>
+    (measurable_const.indicator (measurableSet_hit hC σ x A)).comp (measurable_pi_apply i)
+
+end HitCount
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
+  {σ : ℝ} {C : E → ι} {x : E} {A : ι} {N : ℕ} {α : ℝ}
+
+/-! ### Limits of the procedure
+
+The procedure returns the radius `σ Φ⁻¹ q(ω)` exactly when `q(ω) = cpLower α N (hitCount σ C x A ω)`
+exceeds `1 / 2`. Since the hit count is at most `N`, the bound `q(ω)` is at most `α ^ (1 / N)`,
+its value after `N` hits in `N` samples. -/
+
+/-- **A bound on the returned radius.** For `σ ≥ 0` and `α ∈ [0, 1)`, every radius
+`σ Φ⁻¹ (cpLower α N K)` computed from a hit count `K` with positive Clopper–Pearson bound is at
+most `σ Φ⁻¹ (α ^ (1 / N))`, whatever the classifier and the samples. -/
+theorem mul_quantile_cpLower_hitCount_le (hσ : 0 ≤ σ) (hα : α ∈ Ico 0 1) (ω : Fin N → E)
+    (h : 0 < cpLower α N (hitCount σ C x A ω)) :
+    σ * (gaussianReal 0 1).quantile (cpLower α N (hitCount σ C x A ω)) ≤
+      σ * (gaussianReal 0 1).quantile (α ^ ((1 : ℝ) / N)) :=
+  mul_le_mul_of_nonneg_left
+    (quantile_cpLower_le_quantile_rpow _ hα (hitCount_le σ C x A ω) h) hσ
+
+/-- **When a radius can be returned.** For `α ∈ [0, 1)`, the procedure with `N` samples returns
+a radius for some classifier and some samples, that is, the Clopper–Pearson bound of the hit
+count exceeds `1 / 2`, exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2`. In particular no radius
+is ever returned when `α ^ (1 / N) ≤ 1 / 2`. -/
+theorem exists_half_lt_cpLower_hitCount_iff (hα : α ∈ Ico 0 1) (σ : ℝ) (x : E) (A : ι) :
+    (∃ (C : E → ι) (ω : Fin N → E), 1 / 2 < cpLower α N (hitCount σ C x A ω)) ↔
+      1 ≤ N ∧ 1 / 2 < α ^ ((1 : ℝ) / N) := by
+  constructor
+  · rintro ⟨C, ω, h⟩
+    refine ⟨Nat.one_le_iff_ne_zero.2 fun hN => ?_,
+      h.trans_le (cpLower_le_rpow hα.1 (hitCount_le σ C x A ω))⟩
+    subst hN
+    -- With no samples the hit count is `0`, and so is its bound.
+    rw [Nat.le_zero.1 (hitCount_le σ C x A ω), cpLower_zero hα.2] at h
+    norm_num at h
+  · -- A constant classifier hits on every sample, so its bound is `α ^ (1 / N)`.
+    rintro ⟨hN, h⟩
+    exact ⟨fun _ => A, 0, by rwa [hitCount_const_self, cpLower_self hα.1 hα.2.le hN]⟩
+
+/-- **The largest returned radius is attained.** For `σ ≥ 0`, `α ∈ [0, 1)`, `N ≥ 1` and
+`α ^ (1 / N) > 1 / 2`, the greatest radius that the procedure with `N` samples returns, over all
+classifiers and samples, is `σ Φ⁻¹ (α ^ (1 / N))`, which a constant classifier returns. -/
+theorem isGreatest_mul_quantile_cpLower_hitCount (hσ : 0 ≤ σ) (hα : α ∈ Ico 0 1) (hN : 1 ≤ N)
+    (h : 1 / 2 < α ^ ((1 : ℝ) / N)) (x : E) (A : ι) :
+    IsGreatest {r | ∃ (C : E → ι) (ω : Fin N → E), 1 / 2 < cpLower α N (hitCount σ C x A ω) ∧
+        σ * (gaussianReal 0 1).quantile (cpLower α N (hitCount σ C x A ω)) = r}
+      (σ * (gaussianReal 0 1).quantile (α ^ ((1 : ℝ) / N))) := by
+  have hconst : ∀ ω : Fin N → E, cpLower α N (hitCount σ (fun _ => A) x A ω) = α ^ ((1 : ℝ) / N) :=
+    fun ω => by rw [hitCount_const_self, cpLower_self hα.1 hα.2.le hN]
+  refine ⟨⟨fun _ => A, 0, by rwa [hconst], by rw [hconst]⟩, ?_⟩
+  rintro _ ⟨C, ω, hω, rfl⟩
+  exact mul_quantile_cpLower_hitCount_le hσ hα ω (by linarith)
 
 /-! ### The failure event -/
 
@@ -121,27 +210,34 @@ theorem mem_certifyFailure_iff {ω : Fin N → E} :
         (σ * (gaussianReal 0 1).quantile (cpLower α N (hitCount σ C x A ω))) :=
   Iff.rfl
 
+/-- No certificate is returned from an empty sample at a level below one. -/
+@[simp]
+theorem certifyFailure_zero {α : ℝ} (hα : α < 1) (σ : ℝ) (C : E → ι) (x : E) (A : ι) :
+    certifyFailure σ C x A α 0 = ∅ := by
+  ext ω
+  simp [hα]
+
+/-- At level zero no sample passes the acceptance test. -/
+@[simp]
+theorem certifyFailure_level_zero (σ : ℝ) (C : E → ι) (x : E) (A : ι) (N : ℕ) :
+    certifyFailure σ C x A 0 N = ∅ := by
+  ext ω
+  simp [cpLower_eq_zero_of_nonpos le_rfl (hitCount_le σ C x A ω)]
+
+/-- A certificate for the class of a constant classifier is always true. -/
+@[simp]
+theorem certifyFailure_const (α σ : ℝ) (x : E) (A : ι) (N : ℕ) :
+    certifyFailure σ (fun _ => A) x A α N = ∅ := by
+  ext ω
+  simp [smoothCertified_const]
+
 variable [BorelSpace E] [MeasurableSpace ι] [MeasurableSingletonClass ι]
-
-omit [FiniteDimensional ℝ E] [DecidableEq ι] in
-private theorem measurableSet_hit (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) :
-    MeasurableSet {z : E | C (x + σ • z) = A} :=
-  (hC.comp (by fun_prop)) (measurableSet_singleton A)
-
-omit [FiniteDimensional ℝ E] in
-/-- The hit count of a measurable classifier is measurable in the samples. -/
-@[fun_prop]
-theorem measurable_hitCount (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) (N : ℕ) :
-    Measurable fun ω : Fin N → E => hitCount σ C x A ω := by
-  simp_rw [hitCount_eq_sum_indicator]
-  exact Finset.measurable_sum _ fun i _ =>
-    (measurable_const.indicator (measurableSet_hit hC σ x A)).comp (measurable_pi_apply i)
 
 /-- The failure event is measurable: it depends on the samples only through the hit count. -/
 theorem measurableSet_certifyFailure (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) (α : ℝ)
     (N : ℕ) : MeasurableSet (certifyFailure σ C x A α N) :=
   -- `certifyFailure` is by definition the preimage of a set of counts under the hit count.
-  measurable_hitCount hC σ x A N (.of_discrete (s := {k | 1 / 2 < cpLower α N k ∧
+  measurable_hitCount hC (.of_discrete (s := {k | 1 / 2 < cpLower α N k ∧
     ¬ SmoothCertified σ C x A (σ * (gaussianReal 0 1).quantile (cpLower α N k))}))
 
 /-- **The law of the hit count.** Under `N` independent standard Gaussian samples, the number of
@@ -150,6 +246,7 @@ theorem hasLaw_hitCount (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) (N : ℕ
     HasLaw (fun ω : Fin N → E => hitCount σ C x A ω)
       Bin(N, ⟨classProb σ C A x, classProb_nonneg σ C A x, classProb_le_one σ C A x⟩)
       (Measure.pi fun _ : Fin N => stdGaussian E) := by
+  classical
   -- Count the coordinates in the event of a hit, which has probability `P_A(x)` for each sample.
   have h := hasLaw_card_filter_mem_pi (fun _ : Fin N => stdGaussian E)
     (s := fun _ => {z : E | C (x + σ • z) = A}) fun _ => measurableSet_hit hC σ x A
@@ -194,7 +291,7 @@ theorem measureReal_certifyFailure_le (hC : Measurable C) (σ : ℝ) (x : E) (A 
         measureReal_mono (certifyFailure_subset hC hα₁)
     _ = Bin(N, ⟨classProb σ C A x, classProb_nonneg σ C A x, classProb_le_one σ C A x⟩).real
         {k | classProb σ C A x < cpLower α N k} := by
-        rw [← hlaw.map_eq, map_measureReal_apply (measurable_hitCount hC σ x A N) .of_discrete,
+        rw [← hlaw.map_eq, map_measureReal_apply (measurable_hitCount hC) .of_discrete,
           preimage_ofPred_eq]
     _ ≤ α := binomial_real_lt_cpLower_le hα N _
 

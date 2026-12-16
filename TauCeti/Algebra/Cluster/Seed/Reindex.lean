@@ -7,14 +7,16 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.Cluster.Seed.Word
+public import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Relabelling realized cluster seeds
 
 An equivalence of coordinate labels and an equivalence of mutation directions relabel a
 realized seed when they commute with the mutable-row embeddings. The chart keeps its values in
-the same ambient algebra. Relabelling preserves exchange elements, admitted mutations, and
-chart algebras with the corresponding choices of frozen inverses.
+the same ambient algebra. Relabelling preserves exchange elements, admitted mutations,
+reachability, and chart algebras with the corresponding choices of frozen inverses.
 
 Simultaneous relabelling of classical seeds is the operation in Fomin–Zelevinsky,
 *Cluster algebras IV: Coefficients*, Definition 4.1. The form and monomial transport use the
@@ -30,22 +32,26 @@ open LinearMap
 variable {I I' K K' : Type*} {row : K ↪ I} {row' : K' ↪ I'}
 variable (eI : I ≃ I') (eK : K ≃ K')
 
-private theorem symm_row (hr : ∀ k, eI (row k) = row' (eK k)) (k' : K') :
+/-- The inverse equivalences of a compatible relabelling also commute with the mutable-row
+embeddings. -/
+theorem symm_apply_row (hr : ∀ k, eI (row k) = row' (eK k)) (k' : K') :
     eI.symm (row' k') = row (eK.symm k') := by
   apply eI.injective
   simp [hr]
+
+/-- A label belongs to the mutable rows if and only if its relabelled image does. -/
+theorem apply_mem_range_row_iff (hr : ∀ k, eI (row k) = row' (eK k)) (i : I) :
+    eI i ∈ Set.range row' ↔ i ∈ Set.range row := by
+  have h : (row' ∘ eK : K → I') = eI ∘ row := funext fun k ↦ (hr k).symm
+  rw [← eK.surjective.range_comp row', h, Set.range_comp]
+  exact eI.injective.mem_set_image
 
 variable (hr : ∀ k, eI (row k) = row' (eK k))
 
 /-- The induced bijection between the frozen labels of two compatible mutable embeddings. -/
 def frozenEquiv :
     {i : I // i ∉ Set.range row} ≃ {i : I' // i ∉ Set.range row'} :=
-  eI.subtypeEquiv fun i ↦ not_congr <| by
-    constructor
-    · rintro ⟨k, rfl⟩
-      exact ⟨eK k, (hr k).symm⟩
-    · rintro ⟨k', hk'⟩
-      exact ⟨eK.symm k', by rw [← symm_row eI eK hr, hk', Equiv.symm_apply_apply]⟩
+  eI.subtypeEquiv fun i ↦ not_congr (apply_mem_range_row_iff eI eK hr i).symm
 
 @[simp]
 theorem frozenEquiv_apply_val (j : {i : I // i ∉ Set.range row}) :
@@ -81,6 +87,29 @@ theorem frozenEquiv_frozenEquiv {I'' K'' : Type*} {row'' : K'' ↪ I''}
     frozenEquiv fI fK hf (frozenEquiv eI eK hr j) =
       frozenEquiv (eI.trans fI) (eK.trans fK) (fun k ↦ by simp [hr, hf]) j :=
   (rfl)
+
+include hr in
+/-- Relabelling an exponent vector reads off its entry at a relabelled mutable row as the
+original entry at the original row. -/
+theorem domLCongr_apply_row (a : I →₀ ℤ) (k : K) :
+    Finsupp.domLCongr (R := ℤ) eI a (row' (eK k)) = a (row k) := by
+  rw [← hr, Finsupp.domLCongr_apply_apply]
+
+/-- Relabelling an exponent vector pulls back the frozen inverse set of `chartExponents` along
+`frozenEquiv`. -/
+theorem domLCongr_mem_chartExponents_iff (S' : Set {i : I' // i ∉ Set.range row'})
+    {a : I →₀ ℤ} :
+    Finsupp.domLCongr (R := ℤ) eI a ∈ chartExponents row' S' ↔
+      a ∈ chartExponents row (frozenEquiv eI eK hr ⁻¹' S') := by
+  rw [mem_chartExponents, mem_chartExponents]
+  constructor
+  · intro h i hi hS
+    rw [← Finsupp.domLCongr_apply_apply (R := ℤ) eI a i]
+    exact h (eI i) (frozenEquiv eI eK hr ⟨i, hi⟩).property hS
+  · intro h i' hi' hS'
+    obtain ⟨i, rfl⟩ := eI.surjective i'
+    rw [Finsupp.domLCongr_apply_apply]
+    exact h i ((apply_mem_range_row_iff eI eK hr i).not.mp hi') hS'
 
 variable {𝕂 R B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B] [Algebra R B]
   [Fintype I] [Fintype I'] [DecidableEq I] [DecidableEq I']
@@ -135,7 +164,7 @@ private theorem reindexAux_refl (s : Seed c row u B) :
 /-- Relabel the coordinate and mutation indices of a seed, preserving its ambient algebra. -/
 noncomputable def reindex : Seed c row u B ≃ Seed c row' u B where
   toFun := reindexAux eI eK hr
-  invFun := reindexAux eI.symm eK.symm (symm_row eI eK hr)
+  invFun := reindexAux eI.symm eK.symm (symm_apply_row eI eK hr)
   left_inv s := by
     rw [reindexAux_reindexAux]
     simp only [Equiv.self_trans_symm, reindexAux_refl]
@@ -241,10 +270,10 @@ theorem IsMutation.reindex (h : s.IsMutation k t) :
       ExchangeMatrix.reindex_matrix, h.formMatrix_eq]
     simpa only [Matrix.reindex_apply, Equiv.symm_apply_apply] using
       (formMutation_submatrix row s.state.exchange.matrix s.formMatrix eI.symm.bijective
-        (symm_row eI eK hr) (eK k)).symm
+        (symm_apply_row eI eK hr) (eK k)).symm
   coordinate_eq := by
     simpa only [reindex_monomial, Finsupp.domLCongr_single, exchangeElement_reindex,
-      symm_row eI eK hr, Equiv.symm_apply_apply] using h.coordinate_eq
+      symm_apply_row eI eK hr, Equiv.symm_apply_apply] using h.coordinate_eq
   coordinate_eq_of_ne i hi := by
     simp only [reindex_monomial, Finsupp.domLCongr_single]
     exact h.coordinate_eq_of_ne _ (fun he ↦ hi (by simp [← hr, ← he]))
@@ -254,7 +283,7 @@ theorem IsMutation.reindex (h : s.IsMutation k t) :
 theorem isMutation_reindex_iff :
     (reindex eI eK hr s).IsMutation (eK k) (reindex eI eK hr t) ↔ s.IsMutation k t := by
   refine ⟨fun h ↦ ?_, IsMutation.reindex eI eK hr⟩
-  have h' := h.reindex eI.symm eK.symm (symm_row eI eK hr)
+  have h' := h.reindex eI.symm eK.symm (symm_apply_row eI eK hr)
   rw [← reindex_symm eI eK hr] at h'
   simpa only [Equiv.symm_apply_apply] using h'
 
@@ -263,6 +292,22 @@ theorem reindex_mutation (s : Seed c row u B) (k : K) (h : IsUnit (s.exchangeEle
     reindex eI eK hr (s.mutation k h) =
       (reindex eI eK hr s).mutation (eK k) (by simpa using h) :=
   (IsMutation.reindex eI eK hr (s.isMutation_mutation k h)).eq_mutation
+
+/-- Simultaneous relabelling preserves reachability. -/
+theorem Reachable.reindex (h : s.Reachable t) :
+    (Seed.reindex eI eK hr s).Reachable (Seed.reindex eI eK hr t) :=
+  h.lift (Seed.reindex eI eK hr) fun _ _ hst ↦
+    let ⟨_, hk⟩ := step_iff.mp hst
+    (hk.reindex eI eK hr).step
+
+/-- Simultaneous relabelling preserves and reflects reachability between relabelled seeds. -/
+@[simp]
+theorem reachable_reindex_iff :
+    (reindex eI eK hr s).Reachable (reindex eI eK hr t) ↔ s.Reachable t := by
+  refine ⟨fun h ↦ ?_, Reachable.reindex eI eK hr⟩
+  have h' := Reachable.reindex eI.symm eK.symm (symm_apply_row eI eK hr) h
+  rw [← reindex_symm eI eK hr] at h'
+  simpa only [Equiv.symm_apply_apply] using h'
 
 end Mutation
 
@@ -276,7 +321,7 @@ theorem chartAlgebra_reindex (s : Seed c row u B)
   refine eq_of_forall_ge_iff fun A ↦ ?_
   simp only [chartAlgebra_le_iff, eI.forall_congr_left, eK.forall_congr_left,
     (frozenEquiv eI eK hr).forall_congr_left, Set.mem_preimage, reindex_monomial,
-    Finsupp.domLCongr_single, symm_row eI eK hr, Equiv.apply_symm_apply]
+    Finsupp.domLCongr_single, symm_apply_row eI eK hr, Equiv.apply_symm_apply]
   simp only [frozenEquiv_symm, frozenEquiv_apply_val]
 
 /-- Relabelling preserves the chart algebra when the frozen inverse set is transported

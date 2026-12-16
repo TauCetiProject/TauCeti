@@ -44,6 +44,9 @@ the coordinate roots span `Fin t.rank → ℤ`.
   field `K`, every element of `D.extendedElementarySubgroup K` centralizing
   `D.elementarySubgroup K` lies in the actual torus `T(K)` and centralizes
   `D.rootTorusSubgroup K`.
+* `ChevalleyDatum.centralizer_elementarySubgroup_subgroupOf`: over every field `K`, the
+  centralizer of `D.elementarySubgroup K` in `D.extendedElementarySubgroup K` is the centre of
+  `D.extendedElementarySubgroup K`.
 * `ChevalleyDatum.center_eq_subgroupOf_of_le`, `ChevalleyDatum.mem_center_iff_of_le`, and
   `ChevalleyDatum.center_eq_bot_of_le`: centre restriction, membership criterion, and
   trivial-centre criterion for any intermediate subgroup `E(K) ≤ H ≤ E_D(K)`.
@@ -88,10 +91,9 @@ theorem extendedElementarySubgroup_inf_centralizer_elementarySubgroup :
   let _ := t.isReduced_simplyConnectedRootDatum ht
   apply le_antisymm
   · rintro g ⟨hgE, hgC⟩
-    have hle : D.positivePoints K ≤ D.elementarySubgroup K :=
-      D.positivePoints_le_iff.mpr fun _ _ u => D.rootSubgroupPoints_mem_elementarySubgroup K _ u
     have hgN : g ∈ Subgroup.normalizer (D.positivePoints K : Set (D.points K)) :=
-      Subgroup.centralizer_le_normalizer _ (Subgroup.centralizer_le hle hgC)
+      Subgroup.centralizer_le_normalizer _
+        (Subgroup.centralizer_le (D.positivePoints_le_elementarySubgroup K) hgC)
     have hgB : g ∈ D.borelSubgroup K :=
       (D.extendedElementarySubgroup_inf_normalizer_positivePoints K).le ⟨hgE, hgN⟩
     let w₀ := longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)
@@ -115,6 +117,23 @@ theorem extendedElementarySubgroup_inf_centralizer_elementarySubgroup :
       exact D.torusPoints_mem_extendedElementarySubgroup K s
     · rw [← D.extendedElementarySubgroup_eq_rootTorusSubgroup K]
       exact D.elementarySubgroup_le_extendedElementarySubgroup K
+
+/-- Over every field `K`, the centralizer of `D.elementarySubgroup K` in
+`D.extendedElementarySubgroup K` is the centre of `D.extendedElementarySubgroup K`: an element
+centralizing the elementary subgroup centralizes the full root-and-torus subgroup. -/
+theorem centralizer_elementarySubgroup_subgroupOf :
+    Subgroup.centralizer ((D.elementarySubgroup K).subgroupOf (D.extendedElementarySubgroup K) :
+        Set (D.extendedElementarySubgroup K)) =
+      Subgroup.center (D.extendedElementarySubgroup K) := by
+  refine le_antisymm (fun x hx ↦ ?_) (Subgroup.center_le_centralizer _)
+  have h : (x : D.points K) ∈ D.extendedElementarySubgroup K ⊓
+      Subgroup.centralizer (D.elementarySubgroup K : Set (D.points K)) :=
+    ⟨x.property, fun e he ↦ congrArg Subtype.val
+      (hx ⟨e, D.elementarySubgroup_le_extendedElementarySubgroup K he⟩
+        (Subgroup.mem_subgroupOf.mpr he))⟩
+  rw [D.extendedElementarySubgroup_inf_centralizer_elementarySubgroup K,
+    ← D.extendedElementarySubgroup_eq_rootTorusSubgroup K] at h
+  exact Subgroup.mem_center_iff.mpr fun g ↦ Subtype.ext (h.2 g g.property)
 
 /-- Over any field, for any intermediate subgroup `D.elementarySubgroup K ≤ H ≤ E_D(K)`, the
 centralizer of `H` in itself equals its intersection with the toral centralizer of

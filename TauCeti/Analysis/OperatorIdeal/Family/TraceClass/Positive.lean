@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Modulus
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.HilbertSchmidt
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 
 /-!
 # The canonical trace of a positive operator
@@ -35,6 +36,14 @@ On a positive operator that is not trace class the positive trace is `∞`, whil
 right functional for positive operators of infinite trace, such as the identity of an
 infinite-dimensional space.
 
+The same identity computes the Hilbert–Schmidt energy of the positive square root
+`C^{1/2} = cfc Real.sqrt C` of a positive operator `C`: since `C = (C^{1/2})† C^{1/2}`
+(`ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`), the energy
+`∑ᵢ ‖C^{1/2} bᵢ‖²` is the trace norm `‖C‖₁`. So `C^{1/2}` is Hilbert–Schmidt exactly when `C`
+is trace class, and in that case `C^{1/2}` is compact. For the covariance operator of a Gaussian
+measure on a Hilbert space this makes `C^{1/2}` a Hilbert–Schmidt operator whose energy is the
+trace of the covariance.
+
 ## Main definitions
 
 * `ContinuousLinearMap.positiveTrace`: the positive trace `∑ᵢ ⟪bᵢ, T bᵢ⟫` in `ℝ≥0∞`, computed in a
@@ -60,6 +69,12 @@ infinite-dimensional space.
 * `ContinuousLinearMap.positiveTrace_modulus` and
   `ContinuousLinearMap.mem_traceClass_iff_positiveTrace_modulus_ne_top`: `Tr |T| = ‖T‖₁`, so that
   `T` is trace class exactly when `Tr |T| < ∞`.
+* `ContinuousLinearMap.IsPositive.hilbertSchmidtEnergy_cfc_sqrt`: `‖C^{1/2}‖_HS² = ‖C‖₁` for a
+  positive operator `C`.
+* `ContinuousLinearMap.IsPositive.hilbertSchmidtEnergy_cfc_sqrt_ne_top_iff`: `C^{1/2}` is
+  Hilbert–Schmidt exactly when `C` is trace class.
+* `ContinuousLinearMap.IsPositive.isCompactOperator_cfc_sqrt`: the square root of a positive
+  trace-class operator is compact.
 
 ## References
 
@@ -67,6 +82,8 @@ infinite-dimensional space.
   edition, Academic Press, 1980, Section VI.6.
 * B. Simon, *Trace Ideals and Their Applications*, second edition, Mathematical Surveys and
   Monographs 120, American Mathematical Society, 2005, Chapter 2.
+* T. J. Sullivan, *Introduction to Uncertainty Quantification*, Texts in Applied Mathematics 63,
+  Springer, 2015, the remark after Theorem 2.49, p. 27.
 -/
 
 public section
@@ -236,5 +253,35 @@ class exactly when the positive trace of its modulus `|T| = √(T† T)` is fini
 theorem mem_traceClass_iff_positiveTrace_modulus_ne_top (T : E →L[𝕜] F) :
     T ∈ ((traceClass 𝕜).operatorGauge E F).finiteSubmodule ↔ T.modulus.positiveTrace ≠ ∞ := by
   rw [positiveTrace_modulus, mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top]
+
+/-! ### The square root of a positive operator -/
+
+section Sqrt
+
+variable [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
+
+/-- **The Hilbert–Schmidt energy of the square root of a positive operator is its trace norm**:
+`‖C^{1/2}‖_HS² = ∑ᵢ ‖C^{1/2} bᵢ‖² = ‖C‖₁` in `ℝ≥0∞`, in every Hilbert basis `(bᵢ)`, with no
+finiteness hypothesis. Here `C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.hilbertSchmidtEnergy_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive)
+    (b : HilbertBasis ι 𝕜 E) : (cfc Real.sqrt C).hilbertSchmidtEnergy b = C.nuclearENorm := by
+  rw [← nuclearENorm_adjoint_comp_self, hC.adjoint_comp_cfc_sqrt]
+
+/-- **The square root of a positive operator is Hilbert–Schmidt exactly when the operator is
+trace class**: `C^{1/2}` has finite Hilbert–Schmidt energy if and only if the singular values of
+`C` are summable. -/
+theorem IsPositive.hilbertSchmidtEnergy_cfc_sqrt_ne_top_iff {C : E →L[𝕜] E} (hC : C.IsPositive)
+    (b : HilbertBasis ι 𝕜 E) :
+    (cfc Real.sqrt C).hilbertSchmidtEnergy b ≠ ∞ ↔ Summable C.singularValue := by
+  rw [hC.hilbertSchmidtEnergy_cfc_sqrt, nuclearENorm_ne_top_iff_summable]
+
+/-- **The square root of a positive trace-class operator is compact**, being Hilbert–Schmidt. -/
+theorem IsPositive.isCompactOperator_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive)
+    (htr : Summable C.singularValue) : IsCompactOperator (cfc Real.sqrt C : E →L[𝕜] E) := by
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+  exact isCompactOperator_of_hilbertSchmidtEnergy_ne_top
+    ((hC.hilbertSchmidtEnergy_cfc_sqrt_ne_top_iff b).2 htr)
+
+end Sqrt
 
 end ContinuousLinearMap

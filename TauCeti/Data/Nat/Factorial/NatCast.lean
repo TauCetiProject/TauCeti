@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.GroupWithZero.Divisibility
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
+public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
@@ -75,6 +76,12 @@ theorem cast_pow_succ_sub_descFactorial_succ_le {A : Type*} [Ring A] [PartialOrd
 end Nat
 
 namespace TauCeti
+
+/-- The inverse of a unit factorial cancels multiplication by that factorial on a module. -/
+theorem inverse_factorial_smul_factorial_nsmul {R M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {n : ℕ} (hn : IsUnit (n.factorial : R)) (x : M) :
+    Ring.inverse (n.factorial : R) • (n.factorial • x) = x := by
+  rw [← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.inverse_mul_cancel _ hn, one_smul]
 
 /-- **The integers `0, …, d` are distinct in a ring where `d !` is nonzero**: their differences are
 positive integers at most `d`, which would otherwise make `d !` vanish. In particular this holds

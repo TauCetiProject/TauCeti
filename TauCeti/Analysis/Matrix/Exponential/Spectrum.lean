@@ -37,7 +37,8 @@ such an eigenvalue forces `ν ∈ 2π i ℤ`, respectively `ν ∈ π i (2 ℤ +
 ## Main results
 
 * `Matrix.spectrum_exp`: the spectrum of `exp Y` is the image of the spectrum of `Y` under `exp`.
-* `Matrix.exp_map_ofReal`: the exponential commutes with viewing a real matrix as a complex one.
+* `Matrix.exp_map_ofReal`: the exponential commutes with viewing a real matrix as a complex one;
+  `Matrix.exp_ofReal_smul_map_algebraMap` is the form for `exp (t • Y)`.
 * `Matrix.exists_norm_le_exp_eq_of_mem_spectrum`: every eigenvalue of `exp Y`, for a complex matrix
   `Y`, is `exp ν` for an eigenvalue `ν` of `Y` with `‖ν‖ ≤ ‖Y‖`.
 * `Matrix.isUnit_exp_sub_one`: if a complex matrix `Y` is invertible and `‖Y‖ < 2π`, then `exp Y`
@@ -71,6 +72,12 @@ theorem exp_map_ofReal (Y : Matrix m m ℝ) :
   let +nondep : NormedAlgebra ℚ (Matrix m m ℝ) := .restrictScalars ℚ ℝ _
   exact (NormedSpace.map_exp (Complex.ofRealHom.mapMatrix (m := m))
     (continuous_id.matrix_map Complex.continuous_ofReal) Y).symm
+
+/-- The exponential of a real multiple of a real matrix commutes with viewing it as a complex
+matrix. -/
+theorem exp_ofReal_smul_map_algebraMap (t : ℝ) (Y : Matrix m m ℝ) :
+    exp ((t : ℂ) • Y.map (algebraMap ℝ ℂ)) = (exp (t • Y)).map (algebraMap ℝ ℂ) := by
+  rw [Complex.coe_algebraMap, ← map_smul' _ _ _ Complex.ofReal_mul, exp_map_ofReal]
 
 /-- **The eigenvalues of the exponential of a complex matrix.** Every eigenvalue `z` of `exp Y` is
 `exp ν` for an eigenvalue `ν` of `Y` with `‖ν‖ ≤ ‖Y‖`, where `‖Y‖` is the `ℓ²` operator norm. -/

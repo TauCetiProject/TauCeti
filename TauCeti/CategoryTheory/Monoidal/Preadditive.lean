@@ -159,6 +159,16 @@ theorem biproduct.hom_ext_whiskerRight_whiskerLeft {K : Type*} [Finite K] {f' : 
   biproduct.hom_ext_whiskerRight fun j ↦
     (biproduct.isLimit f').hom_ext_whiskerLeft fun k ↦ by simpa using w j k.as
 
+/-- Morphisms `U ⊗ ⨁ f ⟶ (⨁ f') ⊗ V` agree if their components
+`U ◁ biproduct.ι f j ≫ _ ≫ biproduct.π f' k ▷ V` between the whiskered summands agree: the mirror
+image of `biproduct.hom_ext_whiskerRight_whiskerLeft`. -/
+theorem biproduct.hom_ext_whiskerLeft_whiskerRight {K : Type*} [Finite K] {f' : K → C}
+    [HasBiproduct f'] {U V : C} {g h : U ⊗ (⨁ f) ⟶ (⨁ f') ⊗ V}
+    (w : ∀ j k, U ◁ biproduct.ι f j ≫ g ≫ biproduct.π f' k ▷ V =
+      U ◁ biproduct.ι f j ≫ h ≫ biproduct.π f' k ▷ V) : g = h :=
+  biproduct.hom_ext_whiskerLeft fun j ↦
+    (biproduct.isLimit f').hom_ext_whiskerRight fun k ↦ by simpa using w j k.as
+
 section Matrix
 
 variable {K L : Type*} [Fintype K] {f' : K → C} {f'' : L → C} [HasBiproduct f']
@@ -207,6 +217,52 @@ theorem biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π {Y Z :
     _ = _ := by
       simp only [whiskerLeft_sum, Preadditive.comp_sum, sum_whiskerRight, Preadditive.sum_comp,
         comp_whiskerRight, whiskerLeft_comp, Category.assoc, associator_naturality_middle_assoc]
+
+omit [Finite J] in
+/-- The components of the morphism `U ⊗ ⨁ f ⟶ (⨁ f') ⊗ V` assembled from morphisms
+`c j k : U ⊗ f j ⟶ f' k ⊗ V` are the `c j k`: the mirror image of
+`biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π`. -/
+theorem biproduct.whiskerLeft_ι_sum_sum_whiskerRight_π [Fintype J] {U V : C}
+    (c : ∀ j k, U ⊗ f j ⟶ f' k ⊗ V) (j : J) (k : K) :
+    U ◁ biproduct.ι f j ≫
+        (∑ j', ∑ k', U ◁ biproduct.π f j' ≫ c j' k' ≫ biproduct.ι f' k' ▷ V) ≫
+          biproduct.π f' k ▷ V = c j k := by
+  classical
+  simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc, ← whiskerLeft_comp_assoc,
+    ← comp_whiskerRight, biproduct.ι_π]
+  rw [Finset.sum_eq_single j, Finset.sum_eq_single k]
+  · simp
+  · intro k' _ hk'
+    simp [hk']
+  · simp
+  · intro j' _ hj'
+    simp [Ne.symm hj']
+  · simp
+
+omit [Finite J] in
+/-- The components of the composite of `Y ◁ h` and `g ▷ Z`, for `h : Z ⊗ ⨁ f'' ⟶ (⨁ f') ⊗ Z` and
+`g : Y ⊗ ⨁ f' ⟶ (⨁ f) ⊗ Y`, are the sums over `k` of the composites of the components of `h`
+into `f' k` and of `g` out of `f' k`: the mirror image of
+`biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π`. -/
+@[reassoc]
+theorem biproduct.whiskerLeft_whiskerLeft_ι_whiskerRight_whiskerRight_π {Y Z : C}
+    (h : Z ⊗ (⨁ f'') ⟶ (⨁ f') ⊗ Z) (g : Y ⊗ (⨁ f') ⟶ (⨁ f) ⊗ Y) (l : L) (j : J) :
+    (Y ⊗ Z) ◁ biproduct.ι f'' l ≫ (α_ _ _ _).hom ≫ Y ◁ h ≫ (α_ _ _ _).inv ≫ g ▷ Z ≫
+        (α_ _ _ _).hom ≫ biproduct.π f j ▷ (Y ⊗ Z) =
+      ∑ k, (α_ _ _ _).hom ≫ Y ◁ (Z ◁ biproduct.ι f'' l ≫ h ≫ biproduct.π f' k ▷ Z) ≫
+        (α_ _ _ _).inv ≫ (Y ◁ biproduct.ι f' k ≫ g ≫ biproduct.π f j ▷ Y) ▷ Z ≫
+          (α_ _ _ _).hom := by
+  calc
+    _ = (α_ _ _ _).hom ≫ Y ◁ (Z ◁ biproduct.ι f'' l ≫ h ≫
+          (∑ k, biproduct.π f' k ≫ biproduct.ι f' k) ▷ Z) ≫
+            (α_ _ _ _).inv ≫ (g ≫ biproduct.π f j ▷ Y) ▷ Z ≫ (α_ _ _ _).hom := by
+      simp only [biproduct.total, id_whiskerRight, Category.comp_id, comp_whiskerRight,
+        whiskerLeft_comp, Category.assoc, associator_naturality_right_assoc,
+        associator_naturality_left]
+    _ = _ := by
+      simp only [sum_whiskerRight, whiskerLeft_sum, Preadditive.comp_sum, Preadditive.sum_comp,
+        comp_whiskerRight, whiskerLeft_comp, Category.assoc,
+        associator_inv_naturality_middle_assoc]
 
 end Matrix
 

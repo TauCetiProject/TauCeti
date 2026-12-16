@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 
 /-!
 # Sector bounds, asymptotics, and positive-axis sign alternation for the Stirling remainder
@@ -33,6 +36,11 @@ representations in `TauCeti/Analysis/SpecialFunctions/Gamma/Stirling/Series.lean
   `TauCeti.stirlingRemainder_ofReal_re_pos`, `TauCeti.stirlingRemainder_ofReal_re_lt`,
   `TauCeti.deriv_stirlingRemainder_ofReal_re_neg`: strict sign alternation and sharp `1 / 12`
   upper bounds on `(0, ∞)`.
+
+* `TauCeti.tendsto_stirlingRemainder_cobounded_sector`: the remainder tends to zero on every
+  closed sector avoiding the negative real axis.
+* `Complex.isEquivalent_Gamma_add_cobounded_sector`: Stirling asymptotics for `Γ(z + a)` with
+  any fixed complex shift `a`, on those sectors.
 
 ## References
 
@@ -85,6 +93,15 @@ theorem isBigO_iteratedDeriv_stirlingRemainder (j : ℕ) {δ : ℝ} (hδ : 0 < �
   rw [Real.norm_of_nonneg (inv_nonneg.mpr (pow_nonneg (norm_nonneg z) _)), ← div_eq_mul_inv]
   exact hC z hz (norm_pos_iff.mp hz0)
 
+/-- The Stirling remainder tends to zero as `z → ∞` in a closed sector `|arg z| ≤ π - δ`,
+for every `δ > 0`. -/
+theorem tendsto_stirlingRemainder_cobounded_sector {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto stirlingRemainder (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) (𝓝 0) := by
+  have hbound := isBigO_iteratedDeriv_stirlingRemainder 0 hδ
+  simp only [iteratedDeriv_zero, zero_add, pow_one] at hbound
+  exact hbound.trans_tendsto
+    (tendsto_norm_cobounded_atTop.inv_tendsto_atTop.mono_left inf_le_left)
+
 /-! ### Positive real axis: strict sign alternation and sharp upper bounds -/
 
 /-- Strict sign alternation of the Stirling remainder and its derivatives on `(0, ∞)`:
@@ -131,3 +148,40 @@ theorem deriv_stirlingRemainder_ofReal_re_neg {x : ℝ} (hx : 0 < x) :
   exact h
 
 end TauCeti
+
+namespace Complex
+
+open TauCeti
+
+/-- Stirling's formula with any fixed complex shift: `Γ(z + a)` is asymptotic to
+`√(2π) exp ((z + a - 1/2) log z - z)` as `z → ∞` in `|arg z| ≤ π - δ`, for `δ > 0`,
+with the principal logarithm. -/
+theorem isEquivalent_Gamma_add_cobounded_sector (a : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    (fun z => Gamma (z + a)) ~[cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}]
+      fun z => (√(2 * π) : ℂ) * exp ((z + a - 1 / 2) * log z - z) := by
+  set l := cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}
+  have hL := Complex.tendsto_mul_log_add_sub_log a hδ
+  have hdiff := Complex.tendsto_log_add_sub_log a hδ
+  have hangle : π - δ < π - δ / 2 := by linarith
+  have hshift := tendsto_add_const_cobounded_sector a hangle
+  have hR := (tendsto_stirlingRemainder_cobounded_sector (half_pos hδ)).comp hshift
+  have hmain : Tendsto (fun z : ℂ => (z + a - 1 / 2) * (log (z + a) - log z)) l (𝓝 a) := by
+    have h := hL.add (hdiff.const_mul (a - 1 / 2))
+    simp only [mul_zero, add_zero] at h
+    convert h using 1
+    ext z
+    ring
+  have hcor := (hmain.sub_const a).add hR
+  simp only [sub_self, add_zero] at hcor
+  have he := (Complex.continuous_exp.tendsto 0).comp hcor
+  simp only [Complex.exp_zero] at he
+  refine ((IsEquivalent.refl (u := fun z : ℂ =>
+    (√(2 * π) : ℂ) * exp ((z + a - 1 / 2) * log z - z))).mul_of_tendsto_one he).congr_left ?_
+  filter_upwards [eventually_add_mem_slitPlane_cobounded_sector a hδ] with z hz
+  simp only [Pi.mul_apply, Function.comp_apply]
+  rw [Gamma_eq_sqrt_two_pi_mul_exp hz,
+    mul_assoc, ← Complex.exp_add]
+  congr 2
+  ring
+
+end Complex

@@ -64,6 +64,8 @@ example above.
   `Matrix.isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_trace_mul_eq_zero`: **in
   characteristic zero, a finite-dimensional representation is semisimple exactly when its trace
   pairing is nondegenerate on its span.**
+* `Matrix.isSemisimpleRepresentation_of_span_range_eq_top`: a matrix representation whose image
+  spans the matrix algebra is semisimple, in any characteristic.
 * `Representation.not_forall_eq_zero_of_forall_trace_mul_eq_zero_trivial`: the trace pairing of
   a nonzero trivial representation whose dimension vanishes in `k` is degenerate.
 
@@ -258,6 +260,22 @@ theorem isSemisimpleRepresentation_of_nondegenerate (r : G →* Matrix m m K)
       ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r) :=
   Representation.isSemisimpleRepresentation_of_nondegenerate _
     ((forall_eq_zero_of_forall_trace_mul_eq_zero_toLinAlgEquiv'_comp_iff r).mpr hr)
+
+/-- **A matrix representation whose image spans the matrix algebra is semisimple**, in every
+characteristic: if `Submodule.span K (Set.range r) = ⊤` for `r : G →* Matrix m m K`, the trace
+pairing on that span is the trace pairing of `Matrix m m K`, which is nondegenerate. -/
+theorem isSemisimpleRepresentation_of_span_range_eq_top (r : G →* Matrix m m K)
+    (hr : Submodule.span K (Set.range r) = ⊤) :
+    Representation.IsSemisimpleRepresentation
+      ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r) := by
+  refine isSemisimpleRepresentation_of_nondegenerate r fun M _ hM ↦ ?_
+  -- `X ↦ tr(M X)` is linear and vanishes on the `r g`, hence on their span, which is everything
+  have hspan : ∀ X ∈ Submodule.span K (Set.range r), (M * X).trace = 0 := by
+    refine fun X hX ↦ LinearMap.eqOn_span (f := traceLinearMap m K K ∘ₗ LinearMap.mulLeft K M)
+      (g := 0) ?_ hX
+    rintro _ ⟨g, rfl⟩
+    exact hM g
+  exact ext_iff_trace_mul_right.mpr fun X ↦ by simpa using hspan X (hr ▸ Submodule.mem_top)
 
 /-- **Semisimplicity is the nondegeneracy of the trace pairing in characteristic zero**, for
 matrices: over a field of characteristic zero, `r : G →* Matrix m m K` is semisimple exactly when no

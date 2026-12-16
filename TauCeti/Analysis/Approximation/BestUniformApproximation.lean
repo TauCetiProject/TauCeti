@@ -99,7 +99,7 @@ theorem exists_pos_norm_sub_smul_lt_norm [CompactSpace K] {e w : C(K, ℝ)} (he 
   have hεQ' : ε * Q ≤ δ / 2 := hεQ ▸ mul_le_mul_of_nonneg_left (by nlinarith) hε.le
   have hδM : δ ≤ ‖e‖ - M := min_le_left _ _
   have hδc : δ ≤ c := min_le_right _ _
-  rw [ContinuousMap.sub_apply, ContinuousMap.smul_apply, smul_eq_mul, Real.norm_eq_abs]
+  rw [sub_apply, smul_apply, smul_eq_mul, Real.norm_eq_abs]
   by_cases hx : e x * w x ≤ c / 2
   · -- Away from the extremal points, `|e|` stays below `M`, and the step is too short to matter.
     calc |e x - ε * w x| ≤ |e x| + ε * |w x| := by
@@ -169,7 +169,7 @@ private theorem zero_mem_convexHull_of_forall_exists_mul_nonpos [CompactSpace K]
     have hg := LinearMap.pi_apply_eq_sum_univ (g : (ι → ℝ) →ₗ[ℝ] ℝ) (φ x)
     rw [ContinuousLinearMap.coe_coe] at hg
     rw [hg]
-    simp only [w, φ, ContinuousMap.sum_apply, ContinuousMap.smul_apply, smul_eq_mul,
+    simp only [w, φ, sum_apply, smul_apply, smul_eq_mul,
       Finset.mul_sum]
     exact sum_congr rfl fun _ _ ↦ by ring
   have := hgu (φ x) (subset_convexHull ℝ S ⟨x, hx, rfl⟩)
@@ -224,7 +224,7 @@ theorem norm_sub_eq_infDist_iff_exists_sum_mul_eq_zero [CompactSpace K] [Nonempt
       rw [Submodule.coe_sum] at this
       exact this.symm
     rw [hw']
-    simp only [ContinuousMap.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, Finset.mul_sum]
+    simp only [sum_apply, smul_apply, smul_eq_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     rw [← mul_zero (b.repr ⟨w, hw⟩ j), ← hcoord j, Finset.mul_sum]

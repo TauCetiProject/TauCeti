@@ -104,85 +104,79 @@ lemma Fiber.liftNatIso_hom_app (ψ : F ⟶ G) {U V : C} (q : V ⟶ U) (M : Fiber
 lemma Fiber.liftNatIso_inv_app (ψ : F ⟶ G) {U V : C} (q : V ⟶ U) (M : Fiber J F U) :
     (Fiber.liftNatIso J ψ q).inv.app M = (ψ.naturality q.op.toLoc).inv.toNatTrans.app M.obj := (rfl)
 
+private def liftComparison (ψ : F ⟶ G) (a : LocallyDiscrete Cᵒᵖ) :
+    (essSurjExtension J F).toObj a.as ⋙ Fiber.lift J ψ a.as.unop ≅ (ψ.app a).toFunctor :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun p ↦ by
+    exact (Category.comp_id _).trans
+      ((Fiber.lift_map_toFiber_map J ψ p).trans (Category.id_comp _).symm)
+
+private lemma liftComparison_naturality (ψ : F ⟶ G) {a b : LocallyDiscrete Cᵒᵖ}
+    (f : a ⟶ b) (x : F.obj a) :
+    (liftComparison J ψ b).hom.app ((F.map f).toFunctor.obj x) ≫
+        (ψ.naturality f).hom.toNatTrans.app x =
+      (Fiber.lift J ψ b.as.unop).map (((essSurjExtension J F).toObjIso f.as).hom.app x) ≫
+        (Fiber.liftNatIso J ψ f.as.unop).hom.app (Fiber.mk x) ≫
+          (G.map f).toFunctor.map ((liftComparison J ψ a).hom.app x) := by
+  rw [essSurjExtension_toObjIso_hom_app]
+  -- The comparison components are identities, and the naturality component is that of `ψ`.
+  change 𝟙 _ ≫ (ψ.naturality f).hom.toNatTrans.app x =
+    (Fiber.lift J ψ b.as.unop).map (𝟙 (Fiber.mk ((F.map f).toFunctor.obj x))) ≫
+      (ψ.naturality f).hom.toNatTrans.app x ≫ (G.map f).toFunctor.map (𝟙 _)
+  have h₁ := (Fiber.lift J ψ b.as.unop).map_id (Fiber.mk ((F.map f).toFunctor.obj x))
+  have h₂ := (G.map f).toFunctor.map_id ((ψ.app a).toFunctor.obj x)
+  -- The identity endpoints use the lifted fibre functor and the composite `ψ.app a ≫ G.map f`.
+  erw [h₁, h₂, Category.id_comp, Category.id_comp, Category.comp_id]
+
 /-- The extension along `toPrestackification J F` of a strong transformation `ψ : F ⟶ G` into a
 prestack. It is `ψ` on objects, with the naturality isomorphisms of `ψ`, and its value on a morphism
 of the Hom-sheafification is glued from the images under `ψ` of local morphisms of `F`. -/
 -- The body is exposed so that the components are `Fiber.lift` by definition.
-@[expose] def prestackificationLift (ψ : F ⟶ G) : prestackification J F ⟶ G where
-  app a := (Fiber.lift J ψ a.as.unop).toCatHom
-  naturality f := Cat.Hom.isoMk (Fiber.liftNatIso J ψ f.as.unop)
-  naturality_naturality η :=
-    Pseudofunctor.naturality_naturality_of_locallyDiscrete (prestackification J F) G
-      (fun a ↦ (Fiber.lift J ψ a.as.unop).toCatHom)
-      (fun f ↦ Cat.Hom.isoMk (Fiber.liftNatIso J ψ f.as.unop)) η
-  -- The unit and composition isomorphisms of the Hom-sheafification are the images of those of `F`,
-  -- so the two conditions are those of `ψ`.
-  naturality_id a :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun M ↦ by
-      have h := naturality_id'_hom_app_comp_mapId'_hom_app ψ (𝟙 a) rfl (Fiber.obj (J := J) M)
-      rw [mapId'_eq_mapId G] at h
-      exact h.trans ((congrArg (Fiber.lift J ψ a.as.unop).map
-        (prestackification_mapId_hom_toNatTrans_app J F a M)).trans
-          (Fiber.lift_map_toFiber_map J ψ _)).symm
-  naturality_comp {a b c} f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun M ↦ by
-      have h := congrArg
-        (· ≫ (G.mapComp f g).hom.toNatTrans.app ((ψ.app a).toFunctor.obj (Fiber.obj M)))
-          (naturality_comp_hom_app ψ f g (Fiber.obj (J := J) M))
-      simp only [Category.assoc, Cat.Hom.inv_hom_id_toNatTrans_app] at h
-      have e := prestackification_mapComp'_hom_toNatTrans_app J F f g (f ≫ g) rfl M
-      simp only [mapComp'_eq_mapComp] at e
-      exact h.trans <| congr (congrArg _ ((congrArg (Fiber.lift J ψ c.as.unop).map e).trans
-        (Fiber.lift_map_toFiber_map J ψ _)).symm) (congrArg _ (Category.comp_id _))
+@[expose] def prestackificationLift (ψ : F ⟶ G) : prestackification J F ⟶ G :=
+  (essSurjExtension J F).lift (fun a ↦ Fiber.lift J ψ a.as.unop)
+    (fun {_ _} f ↦ Fiber.liftNatIso J ψ f.as.unop)
+    (by exact ⟨ψ, liftComparison J ψ, fun {_ _} f x ↦ liftComparison_naturality J ψ f x⟩)
 
 /-- The components of `prestackificationLift J ψ` are the functors `Fiber.lift J ψ`. -/
 @[simp]
 lemma prestackificationLift_app_toFunctor (ψ : F ⟶ G) (a : LocallyDiscrete Cᵒᵖ) :
-    ((prestackificationLift J ψ).app a).toFunctor = Fiber.lift J ψ a.as.unop := (rfl)
+    ((prestackificationLift J ψ).app a).toFunctor = Fiber.lift J ψ a.as.unop :=
+  EssSurjExtension.lift_app_toFunctor ..
 
 /-- The naturality isomorphisms of `prestackificationLift J ψ` are those of `ψ`. -/
 @[simp]
 lemma prestackificationLift_naturality_hom_toNatTrans_app (ψ : F ⟶ G) {a b : LocallyDiscrete Cᵒᵖ}
     (f : a ⟶ b) (M : Fiber J F a.as.unop) :
     ((prestackificationLift J ψ).naturality f).hom.toNatTrans.app M =
-      (ψ.naturality f).hom.toNatTrans.app M.obj := (rfl)
+      (ψ.naturality f).hom.toNatTrans.app M.obj :=
+  EssSurjExtension.lift_naturality_hom_toNatTrans_app ..
 
 /-- The inverse naturality isomorphisms of `prestackificationLift J ψ` are those of `ψ`. -/
 @[simp]
 lemma prestackificationLift_naturality_inv_toNatTrans_app (ψ : F ⟶ G) {a b : LocallyDiscrete Cᵒᵖ}
     (f : a ⟶ b) (M : Fiber J F a.as.unop) :
     ((prestackificationLift J ψ).naturality f).inv.toNatTrans.app M =
-      (ψ.naturality f).inv.toNatTrans.app M.obj := (rfl)
+      (ψ.naturality f).inv.toNatTrans.app M.obj :=
+  EssSurjExtension.lift_naturality_inv_toNatTrans_app ..
 
 /-- The extension `prestackificationLift J ψ` restricts to `ψ` along `toPrestackification J F`,
 through identities on objects. -/
 def toPrestackificationCompLiftIso (ψ : F ⟶ G) :
     toPrestackification J F ≫ prestackificationLift J ψ ≅ ψ :=
-  StrongTrans.isoMk
-    (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun y ↦
-      (Category.comp_id _).trans ((Fiber.lift_map_toFiber_map J ψ y).trans
-        (Category.id_comp _).symm)))
-    fun {a b} f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun M ↦ by
-      -- The naturality isomorphisms of `toPrestackification` are identities, so those of the
-      -- composite are the naturality isomorphisms of `ψ`.
-      have h := comp_naturality_hom_app (toPrestackification J F) (prestackificationLift J ψ) f M
-      rw [toPrestackification_naturality_hom_toNatTrans_app] at h
-      have e : _ = (ψ.naturality f).hom.toNatTrans.app M :=
-        h.trans ((congr (congrArg _ ((Fiber.lift J ψ b.as.unop).map_id _))
-          (prestackificationLift_naturality_hom_toNatTrans_app J ψ f (Fiber.mk M))).trans
-            (Category.id_comp _))
-      exact (Category.id_comp _).trans (e.symm.trans
-        ((congrArg _ ((G.map f).toFunctor.map_id _)).trans (Category.comp_id _)).symm)
+  (essSurjExtension J F).strongTransCompLiftIso ψ (fun a ↦ Fiber.lift J ψ a.as.unop)
+    (fun {_ _} f ↦ Fiber.liftNatIso J ψ f.as.unop)
+    (by exact liftComparison J ψ) (by exact fun {_ _} f x ↦ liftComparison_naturality J ψ f x)
 
 @[simp]
 lemma toPrestackificationCompLiftIso_hom_as_app_toNatTrans_app (ψ : F ⟶ G)
     (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a) :
-    ((toPrestackificationCompLiftIso J ψ).hom.as.app a).toNatTrans.app M = 𝟙 _ := (rfl)
+    ((toPrestackificationCompLiftIso J ψ).hom.as.app a).toNatTrans.app M = 𝟙 _ :=
+  EssSurjExtension.strongTransCompLiftIso_hom_app ..
 
 @[simp]
 lemma toPrestackificationCompLiftIso_inv_as_app_toNatTrans_app (ψ : F ⟶ G)
     (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a) :
-    ((toPrestackificationCompLiftIso J ψ).inv.as.app a).toNatTrans.app M = 𝟙 _ := (rfl)
+    ((toPrestackificationCompLiftIso J ψ).inv.as.app a).toNatTrans.app M = 𝟙 _ :=
+  EssSurjExtension.strongTransCompLiftIso_inv_app ..
 
 variable (F G) in
 /-- Precomposition with the comparison of `F` with its Hom-sheafification is an equivalence on
