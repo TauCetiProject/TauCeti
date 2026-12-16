@@ -27,8 +27,9 @@ nondegenerate trace pairing `(x, y) ↦ τ (x * y)` on `A` and on `B` (as for a 
 let `uᵢ, vᵢ` be finitely many elements of `B` with `z = ∑ᵢ uᵢ E_A (vᵢ z)` for every `z` (which exist
 when `A` is semisimple and `B` is finite-dimensional, by
 `Subalgebra.exists_sum_mul_traceExpectation_mul_eq`). Then the element `∑ᵢ uᵢ vᵢ`, the index of
-the expectation `E_A`, does not depend on the quasi-basis (`Subalgebra.sum_mul_eq_sum_mul`), and
-`τ` is a Markov trace with parameter `c` exactly when `c • ∑ᵢ uᵢ vᵢ = 1`. The extension is then
+the expectation `E_A`, does not depend on the quasi-basis
+(`Subalgebra.sum_mul_eq_sum_mul_of_sum_mul_traceExpectation_mul_eq`), and `τ` is a Markov trace
+with parameter `c` exactly when `c • ∑ᵢ uᵢ vᵢ = 1`. The extension is then
 `z ↦ c * ∑ᵢ τ (vᵢ * z uᵢ)`; for this direction nondegeneracy on `B` is not needed.
 
 A Markov trace propagates up the tower. Let `τ` be a Markov trace with parameter `c` whose trace

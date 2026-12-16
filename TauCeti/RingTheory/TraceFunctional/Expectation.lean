@@ -58,7 +58,8 @@ depend on the quasi-basis.
 * `Subalgebra.apply_mul_traceExpectation`: self-adjointness for a tracial functional.
 * `Subalgebra.traceExpectation_traceExpectation_of_le`: the tower property.
 * `Subalgebra.traceExpectation_map`: transport along trace-preserving algebra isomorphisms.
-* `Subalgebra.sum_traceExpectation_mul_mul_eq`, `Subalgebra.sum_mul_eq_sum_mul`: for a tracial `τ`
+* `Subalgebra.sum_traceExpectation_mul_mul_eq`,
+  `Subalgebra.sum_mul_eq_sum_mul_of_sum_mul_traceExpectation_mul_eq`: for a tracial `τ`
   nondegenerate on `C` and on `A`, a quasi-basis `uᵢ, vᵢ` of `E_C` (with `z = ∑ᵢ uᵢ E_C (vᵢ z)`)
   also satisfies `z = ∑ᵢ E_C (z uᵢ) vᵢ`, and its index `∑ᵢ uᵢ vᵢ` does not depend on the
   quasi-basis.
@@ -348,8 +349,8 @@ theorem sum_traceExpectation_mul_mul_eq (z : A) :
 
 /-- For a tracial `τ` whose trace pairing is nondegenerate on `C` and on `A`, the index
 `∑ᵢ uᵢ vᵢ` of a quasi-basis of `E_C` does not depend on the quasi-basis. -/
-theorem sum_mul_eq_sum_mul {ι' : Type*} [Fintype ι'] {u' v' : ι' → A}
-    (huv' : ∀ z, ∑ j, u' j * C.traceExpectation τ (v' j * z) = z) :
+theorem sum_mul_eq_sum_mul_of_sum_mul_traceExpectation_mul_eq {ι' : Type*} [Fintype ι']
+    {u' v' : ι' → A} (huv' : ∀ z, ∑ j, u' j * C.traceExpectation τ (v' j * z) = z) :
     ∑ i, u i * v i = ∑ j, u' j * v' j := by
   calc ∑ i, u i * v i = ∑ i, u i * ∑ j, C.traceExpectation τ (v i * u' j) * v' j := by
         simp only [sum_traceExpectation_mul_mul_eq hC hτ hA huv']
