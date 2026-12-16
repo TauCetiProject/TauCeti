@@ -42,12 +42,7 @@ theorem ker_mulVecLin_diagonal_le_iff [NoZeroDivisors R] {d : ι → R}
       ∀ i, d i = 0 → ∀ k, A k i = 0 := by
   refine ⟨fun h i hi k ↦ ?_, fun h v hv ↦ ?_⟩
   · have hmem : Pi.single i 1 ∈ LinearMap.ker (diagonal d).mulVecLin := by
-      rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_single_one]
-      ext j
-      by_cases hj : j = i
-      · subst hj
-        simp [hi]
-      · simp [diagonal_apply_ne d hj]
+      rw [LinearMap.mem_ker, mulVecLin_apply, diagonal_mulVec_single, hi, zero_mul, Pi.single_zero]
     have h' := h hmem
     rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_single_one] at h'
     exact congr_fun h' k

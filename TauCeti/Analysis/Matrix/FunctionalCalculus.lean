@@ -21,6 +21,7 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.Topology.Instances.Matrix
 
@@ -272,8 +273,7 @@ theorem cfc_mul_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m] {X : M
 @[simp]
 theorem cfc_diagonal_ofReal (f : ℝ → ℝ) (d : n → ℝ) :
     cfc f (diagonal fun i ↦ (d i : 𝕜)) = diagonal fun i ↦ (f (d i) : 𝕜) := by
-  have hD : (diagonal fun i ↦ (d i : 𝕜)).IsHermitian := by
-    simp [IsHermitian, diagonal_conjTranspose, Pi.star_def]
+  have hD := isHermitian_diagonal_ofReal (𝕜 := 𝕜) d
   ext i j
   -- The `j`-th matrix unit intertwines `diagonal d` with the scalar `d j`.
   have h : (diagonal fun i ↦ (d i : 𝕜)) * single j j 1 =
