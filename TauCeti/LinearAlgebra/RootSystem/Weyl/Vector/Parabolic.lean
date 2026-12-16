@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.GroupTheory.Coxeter.LongestElement
@@ -146,3 +147,35 @@ theorem smul_weylVector_eq_twoParabolicWeylVector_sub [Invertible (2 : R)] :
 end Weyl
 
 end TauCeti
+
+namespace RootPairing
+
+open TauCeti
+
+universe u v w x
+
+variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
+  [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  (P : RootPairing ι R M N)
+
+section LongestElement
+
+variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
+  [Invertible (2 : R)] (b : P.Base)
+
+/-- **The longest element negates the Weyl vector**: `w₀ ρ = -ρ`. This is
+`TauCeti.smul_weylVector_eq_twoParabolicWeylVector_sub` for `J = Set.univ`, whose standard
+parabolic is the whole group, so its unipotent radical has no roots and `2ρ_J^u = 0`. -/
+@[simp]
+theorem longestElement_smul_weylVector :
+    longestElement P b • weylVector P b = -weylVector P b := by
+  have h := smul_weylVector_eq_twoParabolicWeylVector_sub (J := Set.univ)
+    (w₀ := longestElement P b)
+    (by rw [CoxeterSystem.parabolic_univ]; exact Subgroup.mem_top _) fun v _ ↦ by
+      simpa only [length_weylCoxeterSystem_eq] using
+        ncard_inversions_le_ncard_inversions_longestElement P b v
+  rwa [twoParabolicWeylVector_univ, zero_sub] at h
+
+end LongestElement
+
+end RootPairing
