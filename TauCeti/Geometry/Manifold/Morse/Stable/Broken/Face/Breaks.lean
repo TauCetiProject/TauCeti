@@ -97,6 +97,18 @@ private theorem value_mem_Ioo_of_mem_range {q : criticalPoints 𝓘(ℝ, E) f}
   exact ⟨value_lt_of_mem_morseBrokenTrajectorySpace b.property,
     value_lt_of_mem_morseBrokenTrajectorySpace a.property⟩
 
+/-- The start of a trajectory or one of its breaks lies at or below the start in value. -/
+private theorem value_le_of_eq_or_mem_range {q : criticalPoints 𝓘(ℝ, E) f}
+    {w : hX.morseBrokenTrajectorySpace c x y}
+    (hq : q = x ∨ w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y)) : f q ≤ f x :=
+  hq.elim (fun h ↦ h ▸ le_rfl) fun h ↦ (value_mem_Ioo_of_mem_range hc h).2.le
+
+/-- The end of a trajectory or one of its breaks lies at or above the end in value. -/
+private theorem le_value_of_eq_or_mem_range {q : criticalPoints 𝓘(ℝ, E) f}
+    {w : hX.morseBrokenTrajectorySpace c x y}
+    (hq : q = y ∨ w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y)) : f y ≤ f q :=
+  hq.elim (fun h ↦ h ▸ le_rfl) fun h ↦ (value_mem_Ioo_of_mem_range hc h).1.le
+
 /-- A break of the second factor of a composite at `z` is a break of the composite. -/
 private theorem mem_range_morseBrokenTrajectorySpaceComp_of_snd {z q : criticalPoints 𝓘(ℝ, E) f}
     {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseBrokenTrajectorySpace c z y}
@@ -180,10 +192,8 @@ theorem exists_morseLevelPoint_mem_of_forall_mem_range (hf : IsMorse 𝓘(ℝ, E
       f q ≤ f r ∧ f r' ≤ f q' ∧
       hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w' a ∈
         hX.flow.unstableSet r ∩ hX.flow.stableSet r' := by
-  have hqx : f q ≤ f x := hq.elim (fun h ↦ h ▸ le_rfl)
-    fun h ↦ (value_mem_Ioo_of_mem_range hc h).2.le
-  have hyq' : f y ≤ f q' := hq'.elim (fun h ↦ h ▸ le_rfl)
-    fun h ↦ (value_mem_Ioo_of_mem_range hc h).1.le
+  have hqx := value_le_of_eq_or_mem_range hc hq
+  have hyq' := le_value_of_eq_or_mem_range hc hq'
   obtain ⟨r, r', hr, hr', har, hm⟩ :=
     exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc hdense hf w'
       ⟨hyq'.trans_lt ha.1, ha.2.trans_le hqx⟩
@@ -240,10 +250,8 @@ theorem eq_of_forall_morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E) f)
   obtain ⟨r, r', -, -, hrq, hr'q', hm⟩ :=
     exists_morseLevelPoint_mem_of_forall_mem_range hc hdense hf hw₁ hq hq' hgap ha
   -- Across the gap, the point on the level `a` determines the trajectory.
-  have hqx : f q ≤ f x := hq.elim (fun h ↦ h ▸ le_rfl)
-    fun h ↦ (value_mem_Ioo_of_mem_range hc h).2.le
-  have hyq' : f y ≤ f q' := hq'.elim (fun h ↦ h ▸ le_rfl)
-    fun h ↦ (value_mem_Ioo_of_mem_range hc h).1.le
+  have hqx := value_le_of_eq_or_mem_range hc hq
+  have hyq' := le_value_of_eq_or_mem_range hc hq'
   exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr₁ hwr₂
     ⟨(hyq'.trans ha.1.le), ha.2.le.trans hqx⟩ (heq a haA)
     (fun h ↦ (hr'q'.trans_lt (ha.1.trans (ha.2.trans_le hrq))).ne' (congrArg f h)) hm
