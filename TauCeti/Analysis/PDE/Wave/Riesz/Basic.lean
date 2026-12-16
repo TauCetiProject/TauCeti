@@ -136,6 +136,11 @@ theorem rieszConst_eq_zero_iff (n : ℕ) (α : ℂ) :
   refine or_congr (exists_congr fun k ↦ ?_) (exists_congr fun j ↦ ?_) <;>
     exact ⟨fun h ↦ by linear_combination 2 * h, fun h ↦ by linear_combination h / 2⟩
 
+/-- `C(n - 1, n) = 0`, since `1/Γ(0) = 0`. -/
+@[simp]
+theorem rieszConst_natCast_sub_one (n : ℕ) : rieszConst n (n - 1) = 0 :=
+  (rieszConst_eq_zero_iff n _).2 (Or.inr ⟨0, by simp⟩)
+
 /-- For real `α` the Riesz constant is the real number
 `2^{1-α} π^{(1-n)/2} / (Γ(α/2) Γ((α - n + 1)/2))`. -/
 theorem rieszConst_ofReal (n : ℕ) (x : ℝ) :
@@ -179,6 +184,23 @@ def rieszFunction (α : ℂ) (p : ℝ × E) : ℂ :=
   if ‖p.2‖ < p.1 then
     rieszConst (finrank ℝ E) α * ((p.1 ^ 2 - ‖p.2‖ ^ 2 : ℝ) : ℂ) ^ ((α - finrank ℝ E - 1) / 2)
   else 0
+
+/-- The defining formula of the Riesz function: `R(α)(t, x) = C(α, n) γ^{(α-n-1)/2}` if
+`‖x‖ < t`, and `0` otherwise. -/
+theorem rieszFunction_def (α : ℂ) (p : ℝ × E) :
+    rieszFunction α p = if ‖p.2‖ < p.1 then
+      rieszConst (finrank ℝ E) α * ((p.1 ^ 2 - ‖p.2‖ ^ 2 : ℝ) : ℂ) ^ ((α - finrank ℝ E - 1) / 2)
+    else 0 :=
+  (rfl)
+
+/-- The Riesz function as the indicator of the interior `{‖x‖ < t}` of the future cone, applied
+to `C(α, n) γ^{(α-n-1)/2}`. -/
+theorem rieszFunction_eq_indicator (α : ℂ) :
+    rieszFunction (E := E) α = {p : ℝ × E | ‖p.2‖ < p.1}.indicator fun p ↦
+      rieszConst (finrank ℝ E) α *
+        ((p.1 ^ 2 - ‖p.2‖ ^ 2 : ℝ) : ℂ) ^ ((α - finrank ℝ E - 1) / 2) := by
+  funext p
+  simp only [rieszFunction_def, indicator_apply, mem_ofPred_eq]
 
 /-- On the interior `{‖x‖ < t}` of the future cone, `R(α)(t, x) = C(α, n) γ^{(α-n-1)/2}`. -/
 @[simp]
@@ -260,9 +282,8 @@ theorem continuous_rieszFunction {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 < �
 /-- The Riesz function is measurable for every `α`. -/
 theorem measurable_rieszFunction [MeasurableSpace E] [BorelSpace E] (α : ℂ) :
     Measurable (rieszFunction (E := E) α) := by
-  unfold rieszFunction
-  refine Measurable.ite (measurableSet_lt (by fun_prop) (by fun_prop)) ?_ measurable_const
-  fun_prop
+  rw [rieszFunction_eq_indicator]
+  exact Measurable.indicator (by fun_prop) (measurableSet_lt (by fun_prop) (by fun_prop))
 
 /-! ### Local integrability -/
 
