@@ -91,11 +91,7 @@ private theorem two_mul_add_one_dvd (h : G.IsSRGWith n k 0 1) (htop : G ≠ ⊤)
     h.adjEigenMultiplicity_srgEigenvalueR_sub_adjEigenMultiplicity_srgEigenvalueS_mul_sqrt
       one_pos htop
   rw [hsqrt] at hdiff
-  -- The parameter relation `k (k - 1) = n - k - 1` gives `n = k² + 1`.
-  have hn : (n : ℝ) = k ^ 2 + 1 := by
-    have := h.param_eq_cast (R := ℝ) (by have := h.two_mul_sub_add_two_le_of_ne_top htop; omega)
-    push_cast at this
-    linear_combination -this
+  have hn : (n : ℝ) = k ^ 2 + 1 := by exact_mod_cast h.card_eq_sq_add_one htop
   refine ⟨(G.adjEigenMultiplicity (srgEigenvalueR k 0 1) : ℤ) -
     G.adjEigenMultiplicity (srgEigenvalueS k 0 1), ?_⟩
   push_cast at hdiff
@@ -108,10 +104,7 @@ that is not complete has `(n, k)` equal to `(5, 2)`, `(10, 3)`, `(50, 7)` or `(3
 theorem hoffman_singleton (h : G.IsSRGWith n k 0 1) (htop : G ≠ ⊤) :
     (n = 5 ∧ k = 2) ∨ (n = 10 ∧ k = 3) ∨ (n = 50 ∧ k = 7) ∨ (n = 3250 ∧ k = 57) := by
   have hkn := h.two_mul_sub_add_two_le_of_ne_top htop
-  have hn : n = k ^ 2 + 1 := by
-    have hparam := h.param_eq_cast (R := ℤ) (by omega)
-    push_cast at hparam
-    exact_mod_cast (by linear_combination -hparam : (n : ℤ) = k ^ 2 + 1)
+  have hn := h.card_eq_sq_add_one htop
   rcases h.conference_or_integral htop with ⟨hn5, hk2, -⟩ | ⟨r, s, hr, hs⟩
   · left
     omega

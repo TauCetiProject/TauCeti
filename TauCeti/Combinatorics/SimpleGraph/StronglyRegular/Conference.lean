@@ -174,11 +174,7 @@ private theorem isSquare_of_eq_zero (h : G.IsSRGWith n k ℓ μ) (hμ : μ = 0) 
   obtain ⟨v, -, -, -⟩ := ne_top_iff_exists_not_adj.1 htop
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · exact ⟨ℓ, by push_cast; ring⟩
-  have hbot : G ≠ ⊥ := by
-    rintro rfl
-    rw [← h.regular v, (degree_eq_zero _ _).2 IsIsolated.bot] at hk
-    exact hk.false
-  have hℓk := h.lt_of_ne_bot hbot
+  have hℓk := h.lt_of_ne_bot (h.ne_bot_of_pos v hk)
   have hparam := h.param_eq G (h.card ▸ Fintype.card_pos_iff.2 ⟨v⟩)
   rw [mul_zero, mul_eq_zero] at hparam
   obtain rfl : k = ℓ + 1 := by omega
