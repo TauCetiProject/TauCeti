@@ -95,6 +95,7 @@ theorem cyclicAction_apply (S : ZMod N → Q × Q → ℝ) (q : ZMod N → Q) :
 
 omit [TopologicalSpace Q] in
 /-- Negating every generating function `S_i` negates the cyclic discrete action. -/
+@[simp]
 theorem cyclicAction_neg (S : ZMod N → Q × Q → ℝ) :
     cyclicAction (fun i z ↦ -S i z) = -cyclicAction S := by
   funext q
