@@ -126,6 +126,9 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   `X i ↦ X i * T ^ w i` is the weighted homogeneous component of weight `n`.
 * `MvPolynomial.IsWeightedHomogeneous.comp_weight`: an additive map of the weights preserves
   weighted homogeneity.
+* `MvPolynomial.IsWeightedHomogeneous.const_mul_weight`,
+  `MvPolynomial.IsWeightedHomogeneous.mul_const_weight`: multiplying all weights and the weight by
+  a constant on the left or on the right preserves weighted homogeneity.
 * `MvPolynomial.IsHomogeneous.isWeightedHomogeneous_const`: a homogeneous polynomial of degree `k`
   has weight `k • c` when every variable has weight `c`.
 * `MvPolynomial.IsWeightedHomogeneous.eval₂_eq_zero`: a polynomial of nonzero weight vanishes at
@@ -258,6 +261,22 @@ theorem IsWeightedHomogeneous.comp_weight {M N : Type*} [AddCommMonoid M] [AddCo
     {w : σ → M} {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (r : M →+ N) :
     φ.IsWeightedHomogeneous (r ∘ w) (r m) := fun d hd ↦ by
   simp only [← hφ hd, Finsupp.weight_apply, map_finsuppSum, map_nsmul, Function.comp_apply]
+
+/-- Multiplying every weight and the weight on the left by a constant `c` preserves weighted
+homogeneity. -/
+theorem IsWeightedHomogeneous.const_mul_weight {M : Type*} [NonUnitalNonAssocSemiring M]
+    {w : σ → M} {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (c : M) :
+    φ.IsWeightedHomogeneous (fun i ↦ c * w i) (c * m) := by
+  simpa only [AddMonoidHom.coe_mulLeft, Function.comp_def] using
+    hφ.comp_weight (AddMonoidHom.mulLeft c)
+
+/-- Multiplying every weight and the weight on the right by a constant `c` preserves weighted
+homogeneity. -/
+theorem IsWeightedHomogeneous.mul_const_weight {M : Type*} [NonUnitalNonAssocSemiring M]
+    {w : σ → M} {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (c : M) :
+    φ.IsWeightedHomogeneous (fun i ↦ w i * c) (m * c) := by
+  simpa only [AddMonoidHom.coe_mulRight, Function.comp_def] using
+    hφ.comp_weight (AddMonoidHom.mulRight c)
 
 /-- A homogeneous polynomial of degree `k` is weighted homogeneous of weight `k • c` when every
 variable has the common weight `c`. -/

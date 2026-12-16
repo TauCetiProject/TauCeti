@@ -81,16 +81,11 @@ homogeneous of weight `d * p ^ n` when `X_{(i, j)}` has weight `c i * p ^ j`. -/
 theorem isWeightedHomogeneous_wittStructureRat {idx : Type*} {c : idx → ℕ} {d : ℕ}
     {Φ : MvPolynomial idx ℚ} (hΦ : Φ.IsWeightedHomogeneous c d) (n : ℕ) :
     (wittStructureRat p Φ n).IsWeightedHomogeneous (fun v ↦ c v.1 * p ^ v.2) (d * p ^ n) := by
-  have hX := (isWeightedHomogeneous_xInTermsOfW p ℚ n).comp_weight (AddMonoidHom.mulLeft d)
-  simp only [AddMonoidHom.coe_mulLeft, Function.comp_def] at hX
   rw [wittStructureRat]
-  refine hX.aeval fun k ↦ ?_
-  have hΦk := hΦ.comp_weight (AddMonoidHom.mulRight (p ^ k))
-  simp only [AddMonoidHom.coe_mulRight, Function.comp_def] at hΦk
-  refine hΦk.aeval fun i ↦ ?_
-  have hW := (isWeightedHomogeneous_wittPolynomial p ℚ k).comp_weight (AddMonoidHom.mulLeft (c i))
-  simp only [AddMonoidHom.coe_mulLeft, Function.comp_def] at hW
-  exact hW.rename _ fun _ ↦ by simp
+  refine ((isWeightedHomogeneous_xInTermsOfW p ℚ n).const_mul_weight d).aeval fun k ↦ ?_
+  refine (hΦ.mul_const_weight (p ^ k)).aeval fun i ↦ ?_
+  exact ((isWeightedHomogeneous_wittPolynomial p ℚ k).const_mul_weight (c i)).rename _
+    fun _ ↦ by simp
 
 /-- **The Witt structure polynomials are isobaric.** If `Φ` is weighted homogeneous of weight `d`
 for the weights `c`, the integral Witt structure polynomial `wittStructureInt p Φ n` is weighted
@@ -124,11 +119,10 @@ theorem isWeightedHomogeneous_wittMul (a b n : ℕ) :
 weight `p ^ (n + 1)` when the `j`-th coordinate has weight `p ^ j`. -/
 theorem isWeightedHomogeneous_frobeniusPoly (n : ℕ) :
     (frobeniusPoly p n).IsWeightedHomogeneous (p ^ ·) (p ^ (n + 1)) := by
-  have hX := (isWeightedHomogeneous_xInTermsOfW p ℚ n).comp_weight (AddMonoidHom.mulLeft p)
-  simp only [AddMonoidHom.coe_mulLeft, Function.comp_def, ← pow_succ'] at hX
   rw [← isWeightedHomogeneous_map_iff (Int.castRingHom ℚ).injective_int, map_frobeniusPoly,
-    frobeniusPolyRat]
-  refine hX.aeval fun k ↦ ?_
-  simpa only [Function.comp_apply] using isWeightedHomogeneous_wittPolynomial p ℚ (k + 1)
+    frobeniusPolyRat, pow_succ']
+  refine ((isWeightedHomogeneous_xInTermsOfW p ℚ n).const_mul_weight p).aeval fun k ↦ ?_
+  rw [Function.comp_apply, ← pow_succ']
+  exact isWeightedHomogeneous_wittPolynomial p ℚ (k + 1)
 
 end WittVector
