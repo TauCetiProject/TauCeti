@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Quantile
 import TauCeti.MeasureTheory.Measure.Bonferroni
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.Distributions.Uniform.Basic
 
 /-!
 # Copulas and the Fréchet-Hoeffding bounds
@@ -87,6 +88,12 @@ theorem IsCopula.isProbabilityMeasure [Finite ι] {C : Measure (ι → ℝ)} (hC
 theorem IsCopula.map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) (i : ι) :
     C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1) :=
   hC.2 i
+
+/-- Every margin of a copula has the identity as its distribution function on `[0, 1]`. -/
+theorem IsCopula.cdf_map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) (i : ι) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : cdf (C.map fun u ↦ u i) t = t := by
+  rw [hC.map_eval i]
+  exact Probability.cdf_volume_restrict_Icc_zero_one ht
 
 /-- `C` is a **copula of the law** `ν` (Sklar's identity): `C` is a copula and the joint
 distribution function of `ν` at `x` is the distribution function of `C` at the vector of
@@ -239,17 +246,9 @@ theorem isCopulaOf_comonotoneLaw_uniform [Finite ι] :
       congrArg _ (congrArg Iic (Subsingleton.elim _ _))⟩
   have := Fintype.ofFinite ι
   have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
-  have hid : ∀ t ∈ Icc (0 : ℝ) 1, cdf (volume.restrict (Icc (0 : ℝ) 1)) t = t := by
-    intro t ht
-    have hset : Iic t ∩ Icc (0 : ℝ) 1 = Icc 0 t := by
-      ext y
-      simp only [mem_inter_iff, mem_Iic, mem_Icc]
-      exact ⟨fun h ↦ ⟨h.2.1, h.1⟩, fun h ↦ ⟨h.2, h.1, h.2.trans ht.2⟩⟩
-    rw [cdf_eq_real, measureReal_def, Measure.restrict_apply measurableSet_Iic, hset,
-      Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal ht.1]
   refine ⟨isCopula_comonotoneLaw_uniform, fun x ↦ ?_⟩
   simp only [map_eval_comonotoneLaw, measureReal_comonotoneLaw_Iic,
-    hid _ ⟨cdf_nonneg _ _, cdf_le_one _ _⟩]
+    Probability.cdf_volume_restrict_Icc_zero_one ⟨cdf_nonneg _ _, cdf_le_one _ _⟩]
 
 /-- **The countermonotone law attains the lower bound in two coordinates.** The joint law of the
 quantiles of `U` and `1 - U`, for `U` uniform on the open unit interval, has joint distribution
