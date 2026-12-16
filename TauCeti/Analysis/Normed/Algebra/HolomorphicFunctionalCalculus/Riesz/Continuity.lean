@@ -62,35 +62,24 @@ section Clopens
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
 
-/-- If the circle `sphere μ r` misses the spectrum, the points of the spectrum inside it form a
-clopen subset of the spectrum. -/
-private theorem isClopen_preimage_ball {a : A} {μ : ℂ} {r : ℝ}
-    (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
-    IsClopen (Subtype.val ⁻¹' ball μ r : Set (spectrum ℂ a)) := by
-  have hball : (Subtype.val ⁻¹' ball μ r : Set (spectrum ℂ a)) =
-      Subtype.val ⁻¹' closedBall μ r := by
-    ext x
-    have hx : dist (x : ℂ) μ ≠ r := fun hx ↦ h.notMem_of_mem_left (mem_sphere.2 hx) x.property
-    simp [le_iff_lt_or_eq, hx]
-  refine ⟨?_, isOpen_ball.preimage continuous_subtypeVal⟩
-  rw [hball]
-  exact isClosed_closedBall.preimage continuous_subtypeVal
-
 open Classical in
 /-- The part of the spectrum of `a` inside the circle `sphere μ r`, as a clopen subset of the
 spectrum. It is the set of spectral values `x` with `dist x μ < r` whenever the circle misses the
 spectrum (`TauCeti.mem_spectrumBallClopens`), and `⊥` otherwise. -/
 def spectrumBallClopens (a : A) (μ : ℂ) (r : ℝ) : Clopens (spectrum ℂ a) :=
   if h : Disjoint (sphere μ r) (spectrum ℂ a) then
-    ⟨Subtype.val ⁻¹' ball μ r, isClopen_preimage_ball h⟩
+    ⟨Subtype.val ⁻¹' ball μ r, isClopen_preimage_val isOpen_ball
+      (h.mono_left frontier_ball_subset_sphere)⟩
   else ⊥
 
+@[simp]
 theorem mem_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) {x : spectrum ℂ a} :
     x ∈ spectrumBallClopens a μ r ↔ dist (x : ℂ) μ < r := by
   rw [spectrumBallClopens, dite_eq_left h, ← SetLike.mem_coe, Clopens.coe_mk, mem_preimage,
     mem_ball]
 
+@[simp]
 theorem spectrumBallClopens_eq_bot_of_not_disjoint {a : A} {μ : ℂ} {r : ℝ}
     (h : ¬Disjoint (sphere μ r) (spectrum ℂ a)) : spectrumBallClopens a μ r = ⊥ := by
   rw [spectrumBallClopens, dite_eq_right h]
@@ -100,20 +89,6 @@ end Clopens
 section Circles
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- A function equal to `1` inside the circle of radius `ρ₁` and `0` outside it is holomorphic off
-the closed annulus `ρ₁ ≤ |z - μ| ≤ ρ₂`. -/
-private theorem differentiableOn_ite_dist_lt {μ : ℂ} {ρ₁ ρ₂ : ℝ} (h : ρ₁ ≤ ρ₂) :
-    DifferentiableOn ℂ (fun z ↦ if dist z μ < ρ₁ then (1 : ℂ) else 0)
-      (ball μ ρ₁ ∪ (closedBall μ ρ₂)ᶜ) := by
-  rintro z (hz | hz)
-  · refine ((differentiableAt_const (1 : ℂ)).congr_of_eventuallyEq ?_).differentiableWithinAt
-    filter_upwards [isOpen_ball.mem_nhds hz] with w hw
-    simp [mem_ball.1 hw]
-  · refine ((differentiableAt_const (0 : ℂ)).congr_of_eventuallyEq ?_).differentiableWithinAt
-    filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hz] with w hw
-    have : ¬dist w μ < ρ₁ := fun h' ↦ hw (mem_closedBall.2 (by linarith))
-    simp [this]
 
 /-- The cycle `C(μ, r) + C(μ, R) - C(μ, ρ)` winds once around the points inside the circle of
 radius `r`. -/
@@ -164,18 +139,28 @@ section Algebra
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 
-/-- If the circle `sphere μ r` misses the spectrum, so does a whole annulus around it. -/
-private theorem exists_forall_le_abs_dist_sub {a : A} {μ : ℂ} {r : ℝ}
+omit [CompleteSpace A] in
+/-- In the configuration of the circle-integral formula below, the cycle
+`C(μ, r) + C(μ, R) - C(μ, ρ₃)` lies in the neighbourhood `ball μ ρ₁ ∪ (closedBall μ ρ₂)ᶜ` of the
+spectrum and misses the spectrum. -/
+private theorem isIn_circleCycle_add_sub {a : A} {μ : ℂ} {r ρ₁ ρ₂ ρ₃ R : ℝ}
+    (hr : 0 ≤ r) (h₁ : r < ρ₁) (h₂ : ρ₁ < ρ₂) (h₃ : ρ₂ < ρ₃) (h₄ : ρ₃ < R)
+    (hσ : ∀ z ∈ spectrum ℂ a, dist z μ < r ∨ ρ₃ < dist z μ ∧ dist z μ < R)
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
-    ∃ δ > 0, ∀ z ∈ spectrum ℂ a, δ ≤ |dist z μ - r| := by
-  have hD : IsClosed ((fun z ↦ dist z μ) '' spectrum ℂ a) :=
-    ((spectrum.isCompact ℂ a).image (continuous_id.dist continuous_const)).isClosed
-  have hr : r ∈ ((fun z ↦ dist z μ) '' spectrum ℂ a)ᶜ := by
-    rintro ⟨z, hz, rfl⟩
-    exact h.notMem_of_mem_left (mem_sphere.2 rfl) hz
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hD.isOpen_compl r hr
-  refine ⟨δ, hδ, fun z hz ↦ not_lt.1 fun hlt ↦ hball ?_ ⟨z, hz, rfl⟩⟩
-  rwa [mem_ball, Real.dist_eq]
+    IsIn (circleCycle μ r + circleCycle μ R - circleCycle μ ρ₃)
+      ((ball μ ρ₁ ∪ (closedBall μ ρ₂)ᶜ) \ spectrum ℂ a) := by
+  have hout : ∀ {ρ : ℝ}, ρ₂ < ρ → ∀ z, dist z μ = ρ → z ∈ ball μ ρ₁ ∪ (closedBall μ ρ₂)ᶜ :=
+    fun hρ z hz ↦ Or.inr fun h' ↦ by linarith [mem_closedBall.1 h']
+  refine (IsIn.add ((isIn_circleCycle_iff hr).2 fun z hz ↦ ?_) ((isIn_circleCycle_iff
+    (by linarith)).2 fun z hz ↦ ?_)).sub ((isIn_circleCycle_iff (by linarith)).2 fun z hz ↦ ?_)
+  rotate_left
+  · rw [mem_sphere] at hz
+    exact ⟨hout (by linarith) z hz, fun hσz ↦ (hσ z hσz).elim (fun h' ↦ by linarith)
+      fun h' ↦ by linarith [h'.2]⟩
+  · rw [mem_sphere] at hz
+    exact ⟨hout h₃ z hz, fun hσz ↦ (hσ z hσz).elim (fun h' ↦ by linarith)
+      fun h' ↦ by linarith [h'.1]⟩
+  · exact ⟨Or.inl (mem_ball.2 (by linarith [mem_sphere.1 hz])), h.notMem_of_mem_left hz⟩
 
 /-- The circle-integral formula for the Riesz idempotent of the part of the spectrum inside the
 circle of radius `r`, given radii `r < ρ₁ < ρ₂ < ρ₃ < R` such that every point of the spectrum lies
@@ -194,9 +179,7 @@ private theorem rieszIdempotent_spectrumBallClopens_of_lt {a : A} {μ : ℂ} {r 
     (fun h' ↦ Or.inl (mem_ball.2 (by linarith)))
     fun h' ↦ Or.inr fun h'' ↦ by linarith [mem_closedBall.1 h'']
   have hidem : ∀ z ∈ U, IsIdempotentElem (χ z) := fun z _ ↦ by
-    simp only [χ]
-    split_ifs
-    exacts [.one, .zero]
+    by_cases h' : dist z μ < ρ₁ <;> simp [χ, h', IsIdempotentElem]
   have hK : ∀ (x : ℂ) (hx : x ∈ spectrum ℂ a),
       χ x = 1 ↔ (⟨x, hx⟩ : spectrum ℂ a) ∈ spectrumBallClopens a μ r := fun x hx ↦ by
     rw [mem_spectrumBallClopens h]
@@ -205,19 +188,12 @@ private theorem rieszIdempotent_spectrumBallClopens_of_lt {a : A} {μ : ℂ} {r 
     · simpa only [true_iff] using (hσ x hx).resolve_right fun h'' ↦ by linarith
     · simp only [zero_ne_one, false_iff, not_lt]
       linarith
-  have hout : ∀ {ρ : ℝ}, ρ₂ < ρ → ∀ z, dist z μ = ρ → z ∈ U := fun hρ z hz ↦
-    Or.inr fun h' ↦ by linarith [mem_closedBall.1 h']
-  have hΓ : IsIn (circleCycle μ r + circleCycle μ R - circleCycle μ ρ₃) (U \ spectrum ℂ a) := by
-    refine (IsIn.add ((isIn_circleCycle_iff hr).2 fun z hz ↦ ?_) ((isIn_circleCycle_iff
-      (by linarith)).2 fun z hz ↦ ?_)).sub ((isIn_circleCycle_iff (by linarith)).2 fun z hz ↦ ?_)
-    rotate_left
-    · rw [mem_sphere] at hz
-      exact ⟨hout (by linarith) z hz, fun hσz ↦ (hσ z hσz).elim (fun h' ↦ by linarith)
-        fun h' ↦ by linarith [h'.2]⟩
-    · rw [mem_sphere] at hz
-      exact ⟨hout h₃ z hz, fun hσz ↦ (hσ z hσz).elim (fun h' ↦ by linarith)
-        fun h' ↦ by linarith [h'.1]⟩
-    · exact ⟨Or.inl (mem_ball.2 (by linarith [mem_sphere.1 hz])), h.notMem_of_mem_left hz⟩
+  have hχ : DifferentiableOn ℂ χ U :=
+    ((differentiableOn_const 1).congr fun z hz ↦ by simp [χ, mem_ball.1 hz]).union_of_isOpen
+      ((differentiableOn_const 0).congr fun z hz ↦ by
+        have : ¬dist z μ < ρ₁ := fun h' ↦ hz (mem_closedBall.2 (by linarith))
+        simp [χ, this])
+      isOpen_ball isClosed_closedBall.isOpen_compl
   have hn : IsNullHomologous (circleCycle μ r + circleCycle μ R - circleCycle μ ρ₃) U := by
     refine isNullHomologous_iff.2 fun w hw ↦ ?_
     simp only [U, mem_union, mem_ball, mem_compl_iff, mem_closedBall, not_or, not_lt,
@@ -229,17 +205,15 @@ private theorem rieszIdempotent_spectrumBallClopens_of_lt {a : A} {μ : ℂ} {r 
     rcases hσ z hz with h' | h'
     · exact windingNumber_circleCycle_add_sub_of_dist_lt h' (by linarith) (by linarith)
     · exact windingNumber_circleCycle_add_sub_of_lt_dist hr (by linarith) (by linarith) h'.1 h'.2
-  rw [rieszIdempotent_eq_integral a _ (isOpen_ball.union isClosed_closedBall.isOpen_compl) hσU
-    (differentiableOn_ite_dist_lt h₂.le) hidem hK _ hΓ hn hw,
+  rw [rieszIdempotent_eq_integral a _ (isOpen_ball.union isClosed_closedBall.isOpen_compl) hσU hχ
+    hidem hK _ (isIn_circleCycle_add_sub hr h₁ h₂ h₃ h₄ hσ h) hn hw,
     integral_circleCycle_add_sub (by linarith) (by linarith), circleIntegral.integral_congr hr]
   -- The cutoff is `1` on the circle of radius `r` and `0` on the other two circles.
   · intro z hz
-    have : dist z μ < ρ₁ := by linarith [mem_sphere.1 hz]
-    simp [this]
+    simp [χ, show dist z μ < ρ₁ by linarith [mem_sphere.1 hz]]
   all_goals
     intro z hz
-    have : ¬dist z μ < ρ₁ := by linarith [mem_sphere.1 hz]
-    simp [this]
+    simp [χ, not_lt.2 (show ρ₁ ≤ dist z μ by linarith [mem_sphere.1 hz])]
 
 /-- **The Riesz idempotent of the part of the spectrum inside a circle.** If the circle
 `sphere μ r` misses the spectrum of `a`, the Riesz idempotent of the part of the spectrum inside
@@ -250,7 +224,15 @@ theorem rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ} (hr : 0
       (2 * π * I)⁻¹ • ∮ z in C(μ, r), resolvent a z := by
   -- The spectrum avoids an annulus `r - δ < |z - μ| < r + δ`, in which we place the radii
   -- `ρ₁ < ρ₂ < ρ₃`, and lies in the disc of radius `R = r + δ + ‖a‖ + ‖μ‖`.
-  obtain ⟨δ, hδ, hgap⟩ := exists_forall_le_abs_dist_sub h
+  obtain ⟨δ, hδ, hgap⟩ : ∃ δ > 0, ∀ z ∈ spectrum ℂ a, δ ≤ |dist z μ - r| := by
+    have hD : IsClosed ((fun z ↦ dist z μ) '' spectrum ℂ a) :=
+      ((spectrum.isCompact ℂ a).image (continuous_id.dist continuous_const)).isClosed
+    have hr' : r ∈ ((fun z ↦ dist z μ) '' spectrum ℂ a)ᶜ := by
+      rintro ⟨z, hz, rfl⟩
+      exact h.notMem_of_mem_left (mem_sphere.2 rfl) hz
+    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hD.isOpen_compl r hr'
+    refine ⟨δ, hδ, fun z hz ↦ not_lt.1 fun hlt ↦ hball ?_ ⟨z, hz, rfl⟩⟩
+    rwa [mem_ball, Real.dist_eq]
   refine rieszIdempotent_spectrumBallClopens_of_lt (ρ₁ := r + δ / 4) (ρ₂ := r + δ / 2)
     (ρ₃ := r + 3 * δ / 4) (R := r + δ + ‖a‖ + ‖μ‖) hr (by linarith) (by linarith) (by linarith)
     (by linarith [norm_nonneg a, norm_nonneg μ]) (fun z hz ↦ ?_) h

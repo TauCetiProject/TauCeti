@@ -105,6 +105,7 @@ theorem trace_circleCycle (c : ℂ) (R : ℝ) : trace (circleCycle c R) = sphere
   rw [circleCycle, circleCurve, trace_of_raw, Complex.image_circleMap_uIcc]
 
 /-- A circle of nonnegative radius `R` lies in a set exactly when the sphere of radius `R` does. -/
+@[simp]
 theorem isIn_circleCycle_iff {c : ℂ} {R : ℝ} {Ω : Set ℂ} (hR : 0 ≤ R) :
     IsIn (circleCycle c R) Ω ↔ sphere c R ⊆ Ω := by
   rw [isIn_iff, trace_circleCycle, abs_of_nonneg hR]
