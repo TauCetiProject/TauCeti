@@ -96,7 +96,8 @@ theorem padicComponents_mem_range_iff [IsUltrametricDist F] (g : finiteAdelicUni
 
 /-- A point integral at all primes above `p` is integral at the primes that the embeddings
 induce. -/
-theorem integralOn_above_le_integralOn_range_padicPrime :
+theorem integralOn_above_le_integralOn_range_padicPrime {F : Type*} [NormedDivisionRing F]
+    [NormedAlgebra ℚ_[p] F] (σ : T → E →+* F) :
     integralOn E ι {w | (p : 𝓞 E) ∈ w.asIdeal} ≤
       integralOn E ι (Set.range fun τ ↦ (σ τ).padicPrime p) :=
   integralOn_antitone (Set.range_subset_iff.2 fun τ ↦ (σ τ).natCast_p_mem_padicPrime p)
@@ -122,10 +123,9 @@ theorem weylGauge_padicComponents_le_one_iff {k : finiteAdelicUnitaryGroup E (Fi
     (hk : k ∈ integralOn E (Fin n) (Set.range fun τ ↦ (σ τ).padicPrime p))
     (ξ : (∀ τ, BoundedSSYT n (μ τ)) → S) :
     weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) k ξ ≤ 1 ↔ ∀ A, ‖j (ξ A)‖ ≤ 1 := by
-  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
-  choose u hu using fun τ ↦
-    (padicComponents_mem_range_iff p σ k τ).2 (mem_integralOn_iff.1 hk _ ⟨τ, rfl⟩)
-  exact weylGauge_le_one_iff_of_integral (N := fun _ ↦ n) u hu ξ
+  rw [← one_mul k, weylGauge_padicComponents_mul p σ 1 hk, weylGauge_one_apply,
+    pi_norm_le_iff_of_nonneg zero_le_one]
+  simp only [Function.comp_apply]
 
 /-- Let the embeddings factor as `j ∘ φ τ` through the coefficient ring. Then the gauge is unchanged
 when a rational point of the standard space moves both the point and the vector, the vector through

@@ -304,9 +304,9 @@ theorem prodSchurRep_map {S : Type*} [CommRing S] [DecidableEq Φ] (μ : Φ → 
     (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
     prodSchurRep μ e (fun τ ↦ GeneralLinearGroup.map φ (g τ)) =
       GeneralLinearGroup.map φ (prodSchurRep μ e g) := by
-  ext T U
-  simp only [coe_prodSchurRep_eq_kroneckerPi, kroneckerPi_apply, schurRep_map,
-    GeneralLinearGroup.map_apply, map_prod]
+  apply Units.ext
+  simp only [coe_prodSchurRep_eq_kroneckerPi, schurRep_map, GeneralLinearGroup.val_map_apply,
+    map_kroneckerPi]
 
 /-- Evaluating `prodSchurRep` on a single-coordinate group element `Pi.mulSingle τ₀ k` gives a
 Kronecker product equal to `1` at every place `τ ≠ τ₀` and `schurRep (μ τ₀) (e τ₀) k` at `τ₀`. -/
