@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Adjoint
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
@@ -32,12 +29,13 @@ martingales with the pointwise adjoint coefficients `ℓ ↦ ℓ ∘ z` and `ℓ
   under the hypotheses above alone.
 * `TauCeti.MartingaleOnCover.eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_bound`: the
   converse, when in addition the orbits of `ℓ ↦ ℓ ∘ z` are measurable at the starting time of the
-  dual test and those of `ℓ ↦ ℓ ∘ v j` at time `j - 1` in its window. Their essential bounds follow
+  dual test and those of `ℓ ↦ ℓ ∘ v j` at time `j` in its window. Their essential bounds follow
   from those of `z` and `v j`
-  (`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_norm_apply_le`).
-* `TauCeti.enorm_integral_le_of_forall_finiteTest`: the closure step of both proofs. If pairing a
-  fixed `w ∈ Lˢ`, measurable at one level, with the terminal values of finite tests is bounded by
-  `M` times their `Lʳ` norm, `1 < r < ∞`, then so is pairing it with every integrable `u ∈ Lʳ`.
+  (`MeasureTheory.AEStronglyMeasurable.ae_norm_comp_le_of_forall_norm_apply_le`).
+
+Both proofs close with `TauCeti.enorm_integral_le_of_forall_finiteTest`: if pairing a fixed
+`w ∈ Lˢ` with the terminal values of finite tests is bounded by `M` times their `Lʳ` norm,
+`1 < r < ∞`, then so is pairing it with every `u ∈ Lʳ`.
 
 ## Implementation notes
 
@@ -45,8 +43,8 @@ The bounds of `TauCeti.eLpNorm_martingaleTransform_le_of_adjoint_bound` and
 `TauCeti.eLpNorm_martingaleTransform_adjoint_le_of_bound` need the bound for every martingale on
 the window, which finite tests do not supply: the initial coefficient is only tested on
 tail-measurable initial values. Instead, the output is normed by simple functions, the test
-function is conditioned onto the terminal level, and that conditional expectation is approximated
-in `Lʳ` by terminal values of finite tests
+function is replaced by its relative conditional expectation onto `⨆ j, ℱ j`, and that is
+approximated in `Lʳ` by terminal values of finite tests
 (`MeasureTheory.MemLp.exists_martingaleOnCover_eLpNorm_sub_lt`), whose pairing with the output is
 computed by the adjoint pairing on a common window
 (`TauCeti.integral_martingaleTransform_adjoint_pairing_of_finite`).
@@ -69,64 +67,6 @@ variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup Y] [NormedSpace ℝ Y]
   {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ]
   {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y} {a b : ℤ} {f : ℤ → Ω → E}
-
-omit [CompleteSpace E] in
-/-- **Finite tests norm the integrable functions in `Lʳ`.** Let `B` be a continuous bilinear
-pairing and `1 < r < ∞` with conjugate exponent `s`, and let `w ∈ Lˢ` be measurable at the level
-`n`. If pairing `w` against the terminal values of all `W`-valued finite tests in `Lʳ` is bounded
-by `M` times their `Lʳ` norm, then the same holds for every integrable `u ∈ Lʳ`. The conditional
-expectation of `u` onto the level `n` has the same pairing, and it is approximated in `Lʳ` by
-terminal values of finite tests (`MeasureTheory.MemLp.exists_martingaleOnCover_eLpNorm_sub_lt`). -/
-theorem enorm_integral_le_of_forall_finiteTest {W V : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [CompleteSpace W] [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (B : W →L[ℝ] V →L[ℝ] ℝ) {r s : ℝ≥0∞} [r.HolderConjugate s] (hr : 1 < r) (hr_top : r ≠ ∞)
-    {w : Ω → V} {n : ℤ} (hw : StronglyMeasurable[ℱ n] w) (hws : MemLp w s μ) {M : ℝ≥0∞}
-    (hM_top : M ≠ ∞)
-    (hM : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃G : ℤ → Ω → W⦄, MartingaleOnCover G ℱ μ →
-      (∀ j ≤ a, G j = G a) → (∀ j, b ≤ j → G j = G b) → MemLp (G b) r μ →
-      ‖∫ ω, B (G b ω) (w ω) ∂μ‖ₑ ≤ M * eLpNorm (G b) r μ)
-    {u : Ω → W} (hu : Integrable u μ) (hur : MemLp u r μ) :
-    ‖∫ ω, B (u ω) (w ω) ∂μ‖ₑ ≤ M * eLpNorm u r μ := by
-  set e := μ[u | ℱ n]
-  have hint {h : Ω → W} (hh : MemLp h r μ) : Integrable (fun ω ↦ B (h ω) (w ω)) μ :=
-    (B.comp_memLp' hh).integrable_apply hws
-  have hHolder (h : Ω → W) :
-      ‖∫ ω, B (h ω) (w ω) ∂μ‖ₑ ≤ ‖B‖ₑ * eLpNorm h r μ * eLpNorm w s μ :=
-    enorm_integral_clm_apply_le.trans (mul_le_mul' B.eLpNorm_comp_le le_rfl)
-  have he : MemLp e r μ := hur.condExp hr.le
-  -- The pairing only sees the conditional expectation of `u` onto the level of `w`.
-  have hue : ∫ ω, B (u ω) (w ω) ∂μ = ∫ ω, B (e ω) (w ω) ∂μ := by
-    have h0 := MeasureTheory.integral_bilin_sub_condExp B.flip (ℱ.le n) hw.aestronglyMeasurable hu
-    simp only [ContinuousLinearMap.flip_apply, map_sub] at h0
-    rwa [integral_sub (hint hur) (hint he), sub_eq_zero] at h0
-  have hem : AEStronglyMeasurable[⨆ j, ℱ j] e μ :=
-    (stronglyMeasurable_condExp.mono (le_iSup ℱ n)).aestronglyMeasurable
-  rw [hue]
-  suffices h : ‖∫ ω, B (e ω) (w ω) ∂μ‖ₑ ≤ M * eLpNorm e r μ from
-    h.trans (by gcongr; exact eLpNorm_condExp_le_eLpNorm u hr.le)
-  have hD : M + ‖B‖ₑ * eLpNorm w s μ ≠ ∞ :=
-    ENNReal.add_ne_top.2 ⟨hM_top, ENNReal.mul_ne_top eNorm_ne_top hws.eLpNorm_ne_top⟩
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨δ, hδ, hδD⟩ := ENNReal.exists_pos_mul_lt hD (b := ε) (by exact_mod_cast hε.ne')
-  obtain ⟨a, b, hab, G, hG, hGa, hGb, hGr, hGe⟩ :=
-    he.exists_martingaleOnCover_eLpNorm_sub_lt hr hr_top hem hδ
-  have hsplit : ∫ ω, B (e ω) (w ω) ∂μ =
-      ∫ ω, B (G b ω) (w ω) ∂μ + ∫ ω, B ((e - G b) ω) (w ω) ∂μ := by
-    rw [← integral_add (hint hGr) (hint (he.sub hGr))]
-    congr 1 with ω
-    simp
-  calc ‖∫ ω, B (e ω) (w ω) ∂μ‖ₑ
-      ≤ M * eLpNorm (G b) r μ + ‖B‖ₑ * eLpNorm (e - G b) r μ * eLpNorm w s μ := by
-        rw [hsplit]
-        exact (eNorm_add_le _ _).trans (add_le_add (hM hab hG hGa hGb hGr) (hHolder _))
-    _ ≤ M * (eLpNorm e r μ + δ) + ‖B‖ₑ * δ * eLpNorm w s μ := by
-        -- The approximation error `‖e - G b‖_r` is at most `δ` (`hGe`).
-        gcongr
-        calc eLpNorm (G b) r μ = eLpNorm (e - (e - G b)) r μ := by rw [sub_sub_cancel]
-          _ ≤ eLpNorm e r μ + eLpNorm (e - G b) r μ := eLpNorm_sub_le hr.le
-          _ ≤ _ := by gcongr
-    _ = M * eLpNorm e r μ + δ * (M + ‖B‖ₑ * eLpNorm w s μ) := by ring
-    _ ≤ M * eLpNorm e r μ + ε := by gcongr
 
 /-- **Primal bounds from adjoint bounds on finite tests.** Let `1 < p < ∞`, let `q` be the
 conjugate exponent, let the orbits of `z` be measurable for the tail σ-algebra and those of each
@@ -165,10 +105,12 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_b
   have huq : MemLp u q μ := (u.memLp_iff_integrable hq_top).2 hu
   -- Each dual finite test pairs with the transform through the adjoint transform.
   refine enorm_integral_le_of_forall_finiteTest (ContinuousLinearMap.id ℝ (StrongDual ℝ Y))
-    hq hq_top hm hT (ENNReal.mul_ne_top ENNReal.coe_ne_top hfb.eLpNorm_ne_top)
-    (fun a' b' hab' g hg hga hgb hgq ↦ ?_) hu huq
+    hq hq_top ((hm.mono (le_iSup (fun j ↦ ℱ j) b)).aestronglyMeasurable) hT
+    (ENNReal.mul_ne_top ENNReal.coe_ne_top hfb.eLpNorm_ne_top)
+    (fun a' b' hab' g hg hga hgb hgq ↦ ?_) huq
   simp only [ContinuousLinearMap.id_apply]
-  rw [integral_martingaleTransform_adjoint_pairing_of_finite hz hzC hv hvC hf hab ha hb hfb hg
+  rw [integral_martingaleTransform_adjoint_pairing_of_finite (fun x ↦ (hz x).mono (iInf_le _ _))
+    hzC (fun j _ x ↦ hv j x) (fun j _ ↦ hvC j) hf hab ha hb hfb hg
     (fun j hj ↦ .of_forall fun ω ↦ by rw [hga j hj])
     (fun j hj ↦ .of_forall fun ω ↦ by rw [hgb j hj]) hgq]
   calc _ ≤ eLpNorm (martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
@@ -179,26 +121,10 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_b
         exact hC hab' hg hga hgb hgq
     _ = _ := by ring
 
-omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
-/-- Essential bounds of a coefficient field pass to its pointwise adjoint `ℓ ↦ ℓ ∘ z` once the
-orbits of the adjoint are almost everywhere strongly measurable
-(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_norm_apply_le`). -/
-private theorem exists_ae_norm_comp_le {z : Ω → E →L[ℝ] Y}
-    (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
-    (hz' : ∀ l : StrongDual ℝ Y, AEStronglyMeasurable (fun ω ↦ l.comp (z ω)) μ) :
-    ∃ C, ∀ l : StrongDual ℝ Y, ∀ᵐ ω ∂μ, ‖l.comp (z ω)‖ ≤ C * ‖l‖ := by
-  obtain ⟨C, hC⟩ := hzC
-  refine ⟨max C 0, fun l ↦ (hz' l).ae_norm_le_of_forall_norm_apply_le (by positivity)
-    fun x ↦ ?_⟩
-  filter_upwards [hC x] with ω hω
-  calc ‖l (z ω x)‖ ≤ ‖l‖ * ‖z ω x‖ := l.le_opNorm _
-    _ ≤ ‖l‖ * (max C 0 * ‖x‖) := by gcongr; exact hω.trans (by gcongr; exact le_max_left _ _)
-    _ = max C 0 * ‖l‖ * ‖x‖ := by ring
-
 /-- **Adjoint bounds from primal bounds on finite tests.** Let `1 < p < ∞`, let `q` be the
 conjugate exponent, let the orbits of `z` be measurable for the tail σ-algebra and those of each
 `v j` at time `j - 1`, all with essential bounds, and let the orbits of the pointwise adjoints
-`ℓ ↦ ℓ ∘ z` and `ℓ ↦ ℓ ∘ v j` be measurable at time `a` and at time `j - 1` for `a < j ≤ b`,
+`ℓ ↦ ℓ ∘ z` and `ℓ ↦ ℓ ∘ v j` be measurable at time `a` and at time `j` for `a < j ≤ b`,
 respectively. If the transform satisfies `‖T f‖_p ≤ C ‖f b‖_p` on every finite test `f` on a
 window, then the adjoint transform of every dual-valued finite test `g` on the window `[a, b]`
 with `g b ∈ L^q` satisfies `‖T* g‖_q ≤ C ‖g b‖_q`. No essential bounds on the adjoint
@@ -214,7 +140,7 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_b
     (hvC : ∀ j, ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖)
     (hz' : ∀ l : StrongDual ℝ Y, StronglyMeasurable[ℱ a] fun ω ↦ l.comp (z ω))
     (hv' : ∀ j ∈ Ioc a b, ∀ l : StrongDual ℝ Y,
-      StronglyMeasurable[ℱ (j - 1)] fun ω ↦ l.comp (v j ω))
+      StronglyMeasurable[ℱ j] fun ω ↦ l.comp (v j ω))
     (hC : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
       (∀ j ≤ a, f j = f a) → (∀ j, b ≤ j → f j = f b) → MemLp (f b) p μ →
       eLpNorm (martingaleTransform z v a f b) p μ ≤ C * eLpNorm (f b) p μ)
@@ -229,26 +155,35 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_b
     (z := fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
     (v := fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω))
     (fun j _ ↦ hg.stronglyAdapted j) hab (fun l ↦ by simpa using hz' l)
-    (fun j hj l ↦ by simpa using (hv' j hj l).mono (ℱ.mono (by omega)))
+    (fun j hj l ↦ by simpa using hv' j hj l)
   have hz'm (l : StrongDual ℝ Y) : AEStronglyMeasurable (fun ω ↦ l.comp (z ω)) μ :=
     ((hz' l).mono (ℱ.le a)).aestronglyMeasurable
   have hv'm (j : ℤ) (hj : j ∈ Ioc a b) (l : StrongDual ℝ Y) :
       AEStronglyMeasurable (fun ω ↦ l.comp (v j ω)) μ :=
     ((hv' j hj l).mono (ℱ.le _)).aestronglyMeasurable
+  -- Essential bounds pass from a coefficient field to its pointwise adjoint.
+  have hadj {w : Ω → E →L[ℝ] Y} (hwC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖w ω x‖ ≤ C * ‖x‖)
+      (hw' : ∀ l : StrongDual ℝ Y, AEStronglyMeasurable (fun ω ↦ l.comp (w ω)) μ) :
+      ∃ C, ∀ l : StrongDual ℝ Y, ∀ᵐ ω ∂μ, ‖l.comp (w ω)‖ ≤ C * ‖l‖ := by
+    obtain ⟨C, hC⟩ := hwC
+    exact ⟨max C 0, fun l ↦ (hw' l).ae_norm_comp_le_of_forall_norm_apply_le (le_max_right C 0)
+      fun x ↦ (hC x).mono fun ω hω ↦ hω.trans (by gcongr; exact le_max_left C 0)⟩
   have hT := memLp_martingaleTransform (z := fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
     (v := fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) (hg.memLp_of_le hab hq hgb)
     (fun j hj ↦ hg.memLp_of_le (mem_Ioc.1 hj).2 hq hgb) (fun l ↦ by simpa using hz'm l)
-    (by simpa using exists_ae_norm_comp_le hzC hz'm) (fun j hj l ↦ by simpa using hv'm j hj l)
-    fun j hj ↦ by simpa using exists_ae_norm_comp_le (hvC j) (hv'm j hj)
+    (by simpa using hadj hzC hz'm) (fun j hj l ↦ by simpa using hv'm j hj l)
+    fun j hj ↦ by simpa using hadj (hvC j) (hv'm j hj)
   refine AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le (p := p)
     (hm.mono (ℱ.le b)).aestronglyMeasurable fun u hu ↦ ?_
   have hup : MemLp u p μ := (u.memLp_iff_integrable hp_top).2 hu
   -- Each primal finite test pairs with the adjoint transform through the transform.
-  refine enorm_integral_le_of_forall_finiteTest (ContinuousLinearMap.apply ℝ ℝ) hp hp_top hm hT
+  refine enorm_integral_le_of_forall_finiteTest (ContinuousLinearMap.apply ℝ ℝ) hp hp_top
+    ((hm.mono (le_iSup (fun j ↦ ℱ j) b)).aestronglyMeasurable) hT
     (ENNReal.mul_ne_top ENNReal.coe_ne_top hgb.eLpNorm_ne_top)
-    (fun a' b' hab' f hf hfa hfb hfp ↦ ?_) hu hup
+    (fun a' b' hab' f hf hfa hfb hfp ↦ ?_) hup
   simp only [ContinuousLinearMap.apply_apply]
-  rw [← integral_martingaleTransform_adjoint_pairing_of_finite hz hzC hv hvC hf hab'
+  rw [← integral_martingaleTransform_adjoint_pairing_of_finite (fun x ↦ (hz x).mono (iInf_le _ _))
+    hzC (fun j _ x ↦ hv j x) (fun j _ ↦ hvC j) hf hab'
     (fun j hj ↦ .of_forall fun ω ↦ by rw [hfa j hj])
     (fun j hj ↦ .of_forall fun ω ↦ by rw [hfb j hj]) hfp hg ha hb hgb]
   calc _ ≤ eLpNorm (g b) q μ * eLpNorm (martingaleTransform z v a' f b') p μ :=

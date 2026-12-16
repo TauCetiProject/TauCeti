@@ -34,7 +34,9 @@ the sign of `x s` and scaling it by `‖H s‖ ^ (p - 1)` gives a strongly measu
 The same countable norming set turns orbitwise essential bounds `‖G s x‖ ≤ C ‖x‖`, with null sets
 depending on `x`, into the essential operator-norm bound `‖G s‖ ≤ C` for an almost everywhere
 strongly measurable field
-(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_norm_apply_le`).
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_norm_apply_le`), and in particular
+bounds `‖l ∘L z s‖ ≤ C ‖l‖` for a fixed `l` once `s ↦ l ∘L z s` is almost everywhere strongly
+measurable (`MeasureTheory.AEStronglyMeasurable.ae_norm_comp_le_of_forall_norm_apply_le`).
 
 For composition of operator fields, apply the evaluation lemma as
 `(hB x).clm_apply_of_forall hA` for each fixed vector `x`.
@@ -200,6 +202,20 @@ theorem AEStronglyMeasurable.ae_norm_le_of_forall_norm_apply_le {G : S → E →
   rw [hnorm _ hsT]
   exact csSup_le (htne.image _) fun _ ⟨x, hx, hxs⟩ ↦
     hxs ▸ (hs x hx).trans (mul_le_of_le_one_right hC (ht1 x hx))
+
+/-- **Essential bounds of postcomposed operator fields.** Let `z : S → E →L[𝕜] F` satisfy
+`‖z s x‖ ≤ C ‖x‖` almost everywhere for each fixed `x`, with an exceptional set that may depend
+on `x`, and let `l : F →L[𝕜] G` be such that `s ↦ l ∘L z s` is almost everywhere strongly
+measurable. Then `‖l ∘L z s‖ ≤ C ‖l‖` almost everywhere. For `G = 𝕜` this bounds the pointwise
+adjoint field `ℓ ↦ ℓ ∘L z s` on each fixed functional `ℓ`. -/
+theorem AEStronglyMeasurable.ae_norm_comp_le_of_forall_norm_apply_le {G : Type*}
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] {z : S → E →L[𝕜] F} {l : F →L[𝕜] G}
+    (hz : AEStronglyMeasurable (fun s ↦ l.comp (z s)) μ) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ x, ∀ᵐ s ∂μ, ‖z s x‖ ≤ C * ‖x‖) : ∀ᵐ s ∂μ, ‖l.comp (z s)‖ ≤ C * ‖l‖ :=
+  hz.ae_norm_le_of_forall_norm_apply_le (by positivity) fun x ↦ (h x).mono fun s hs ↦
+    calc ‖l (z s x)‖ ≤ ‖l‖ * ‖z s x‖ := l.le_opNorm _
+      _ ≤ ‖l‖ * (C * ‖x‖) := by gcongr
+      _ = C * ‖l‖ * ‖x‖ := by ring
 
 end Norming
 

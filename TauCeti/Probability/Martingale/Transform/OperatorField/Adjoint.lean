@@ -270,19 +270,19 @@ theorem integral_martingaleTransform_adjoint_pairing_of_memLp [SigmaFinite (μ.t
 
 /-- **The adjoint pairing of finite tests on different windows.** Let `f` be constant up to time
 `a` and from time `b` on, and `g` up to time `a'` and from time `b'` on, almost everywhere, with
-`f b ∈ L^p` and `g b' ∈ L^q`, and let the orbits of `z` be measurable for the tail σ-algebra and
-those of each `v j` at time `j - 1`, all with essential bounds. Then
-`∫ ⟪g b', T_b f⟫ = ∫ ⟪T*_{b'} g, f b⟫`, where `T` starts at `a` and `T*` at `a'`: both are padded
-to the common window `[min a a', max b b']`, on which
+`f b ∈ L^p` and `g b' ∈ L^q`. Let the level `min a a'` be σ-finite, let the orbits of `z` be
+measurable at that level and those of each `v j` at time `j - 1` for `min a a' < j ≤ max b b'`,
+all with essential bounds. Then `∫ ⟪g b', T_b f⟫ = ∫ ⟪T*_{b'} g, f b⟫`, where `T` starts at `a`
+and `T*` at `a'`: both are padded to the common window `[min a a', max b b']`, on which
 `TauCeti.integral_martingaleTransform_adjoint_pairing_of_memLp` applies. -/
-theorem integral_martingaleTransform_adjoint_pairing_of_finite [SigmaFiniteFiltration μ ℱ]
-    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
+theorem integral_martingaleTransform_adjoint_pairing_of_finite {a' b' : ℤ}
+    [SigmaFinite (μ.trim (ℱ.le (min a a')))]
+    (hz : ∀ x, StronglyMeasurable[ℱ (min a a')] fun ω ↦ z ω x)
     (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
-    (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
-    (hvC : ∀ j, ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖)
+    (hv : ∀ j ∈ Ioc (min a a') (max b b'), ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    (hvC : ∀ j ∈ Ioc (min a a') (max b b'), ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖)
     (hf : MartingaleOnCover f ℱ μ) (hab : a ≤ b) (ha : ∀ j ≤ a, f j =ᵐ[μ] f a)
-    (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) (hfb : MemLp (f b) p μ)
-    {a' b' : ℤ} (hg : MartingaleOnCover g ℱ μ)
+    (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) (hfb : MemLp (f b) p μ) (hg : MartingaleOnCover g ℱ μ)
     (ha' : ∀ j ≤ a', g j =ᵐ[μ] g a') (hb' : ∀ j, b' ≤ j → g j =ᵐ[μ] g b')
     (hgb : MemLp (g b') q μ) :
     ∫ ω, g b' ω (martingaleTransform z v a f b ω) ∂μ =
@@ -308,8 +308,7 @@ theorem integral_martingaleTransform_adjoint_pairing_of_finite [SigmaFiniteFiltr
   have hfd := hb d (le_max_left b b')
   have hgd := hb' d (le_max_right b b')
   have hpair := integral_martingaleTransform_adjoint_pairing_of_memLp (p := p) (q := q) hf hg hcd
-    (hfb.ae_eq hfd.symm) (hgb.ae_eq hgd.symm) (fun x ↦ (hz x).mono (iInf_le _ c)) hzC
-    (fun j _ x ↦ hv j x) (fun j _ ↦ hvC j)
+    (hfb.ae_eq hfd.symm) (hgb.ae_eq hgd.symm) hz hzC hv hvC
   calc ∫ ω, g b' ω (martingaleTransform z v a f b ω) ∂μ
       = ∫ ω, g d ω (martingaleTransform z v c f d ω) ∂μ :=
         integral_congr_ae (by filter_upwards [hTf, hgd] with ω h₁ h₂ using by rw [h₁, h₂])

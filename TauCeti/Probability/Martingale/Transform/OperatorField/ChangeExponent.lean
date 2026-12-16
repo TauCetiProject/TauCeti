@@ -201,7 +201,7 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_strong_bound_of_adjo
         K * eLpNorm (g b) (.ofReal q') μ := fun a b hab g hg hga hgb hgq ↦
     hg.eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_bound
       (ENNReal.one_lt_ofReal.2 hq) ENNReal.ofReal_ne_top hz hzC hv hvC
-      (fun l ↦ (hz' l).mono (iInf_le _ a)) (fun j _ l ↦ hv' j l) hK hab
+      (fun l ↦ (hz' l).mono (iInf_le _ a)) (fun j _ l ↦ (hv' j l).mono (ℱ.mono (by omega))) hK hab
       (fun j hj ↦ .of_forall fun ω ↦ by rw [hga j hj])
       (fun j hj ↦ .of_forall fun ω ↦ by rw [hgb j hj]) hgq
   -- ... hence at `p'` ...
