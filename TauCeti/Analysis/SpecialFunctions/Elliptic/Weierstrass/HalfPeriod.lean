@@ -111,6 +111,11 @@ theorem add_notMem_lattice_of_sub_notMem (h2u₁ : 2 * u₁ ∈ L.lattice)
     (h₂₁ : u₂ - u₁ ∉ L.lattice) : u₂ + u₁ ∉ L.lattice := fun h ↦
   h₂₁ (by simpa [two_mul, sub_add_eq_sub_sub] using sub_mem h h2u₁)
 
+/-- The halving point `t / 2 ^ j` is a torsion point: `2 ^ (j + 1) (t / 2 ^ j) = 2 t ∈ Λ`. -/
+theorem two_pow_succ_mul_div_two_pow_mem {t : ℂ} (ht : 2 * t ∈ L.lattice) (j : ℕ) :
+    ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) ∈ L.lattice := by
+  convert ht using 1; push_cast; rw [pow_succ]; field_simp
+
 /-- At two points of order two that differ modulo `Λ`, the values `e₁ = ℘(u₁)`, `e₂ = ℘(u₂)`
 satisfy `g₂ = 4 (e₁² + e₁ e₂ + e₂²)`: this is the divided difference of `4 X³ - g₂ X - g₃` at its
 roots `e₁ ≠ e₂`. -/

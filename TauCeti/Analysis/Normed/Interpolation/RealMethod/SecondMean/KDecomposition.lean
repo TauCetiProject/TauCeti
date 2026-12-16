@@ -24,10 +24,9 @@ its `K`-method norm, and
 
 `secondMean θ p₀ p₁ x ≤ 12 ‖x‖_{θ,p}`
 
-(`TauCeti.CompatibleCouple.secondMean_le_twelve_mul_kMethodENorm`). In particular every element of
-`(X₀, X₁)_{θ,p}` has finite second mean
-(`TauCeti.CompatibleCouple.secondMean_lt_top_of_mem_kMethod_of_ne_top`). The two exponents need
-not be equal, nor ordered.
+(`TauCeti.CompatibleCouple.secondMean_le_twelve_mul_kMethodENorm_of_ne_top`). The two exponents
+need not be equal, nor ordered. With the case of an infinite exponent this gives the bound for
+all exponents, `TauCeti.CompatibleCouple.secondMean_le_twelve_mul_kMethodENorm`.
 
 ## Implementation notes
 
@@ -406,8 +405,8 @@ variable [CompleteSpace C.SumSpace]
 `1 ≤ p₀, p₁ < ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`,
 `secondMean θ p₀ p₁ x ≤ 12 ‖x‖_{θ,p}` for every element `x` of the sum space; the right side is
 infinite unless `x ∈ (X₀, X₁)_{θ,p}`. -/
-theorem secondMean_le_twelve_mul_kMethodENorm (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
-    (hp₀_top : p₀ ≠ ∞) (hp₁_top : p₁ ≠ ∞)
+theorem secondMean_le_twelve_mul_kMethodENorm_of_ne_top (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀)
+    (hp₁ : 1 ≤ p₁) (hp₀_top : p₀ ≠ ∞) (hp₁_top : p₁ ≠ ∞)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (x : C.SumSpace) :
     C.secondMean θ p₀ p₁ x ≤ 12 * C.kMethodENorm θ p x := by
   rcases eq_or_ne (C.kMethodENorm θ p x) ⊤ with hx | hx
@@ -460,14 +459,5 @@ theorem secondMean_le_twelve_mul_kMethodENorm (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 
         (h₁.trans_lt (hfin _ _ (inv_nonneg.2 ENNReal.toReal_nonneg))))
   exact (secondMean_le_rpow_mul_rpow hθ hp₀0 hp₁0 hrep).trans (rpow_mul_rpow_le_twelve_mul hθ
     ENNReal.toReal_nonneg ENNReal.toReal_nonneg hP hPinv h₀ h₁ hS)
-
-/-- For `0 < θ < 1`, finite exponents `1 ≤ p₀, p₁ < ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`, every
-element of the real interpolation space `(X₀, X₁)_{θ,p}` has finite second mean. -/
-theorem secondMean_lt_top_of_mem_kMethod_of_ne_top (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀)
-    (hp₁ : 1 ≤ p₁) (hp₀_top : p₀ ≠ ∞) (hp₁_top : p₁ ≠ ∞)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (hx : x ∈ C.kMethod θ p) : C.secondMean θ p₀ p₁ x < ⊤ :=
-  (secondMean_le_twelve_mul_kMethodENorm hθ hp₀ hp₁ hp₀_top hp₁_top hp x).trans_lt
-    (ENNReal.mul_lt_top (by norm_num) (mem_kMethod_iff.1 hx))
 
 end TauCeti.CompatibleCouple

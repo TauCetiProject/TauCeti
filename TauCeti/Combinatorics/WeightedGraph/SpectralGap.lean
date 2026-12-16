@@ -39,10 +39,10 @@ spectral relaxation of the normalized cut problem.
 
 * `TauCeti.WeightedGraph.cutWeight_eq_dotProduct_laplacian_mulVec`: the cut weight of `S` is the
   Laplacian quadratic form of the indicator of `S`.
-* `TauCeti.WeightedGraph.cutWeight_add_diagonal`: loops do not change the cut weights.
 * `TauCeti.WeightedGraph.sum_sum_mul_abs_indicator_sub`: the weighted total variation of the
   indicator of `S` is `cut(S) + cut(Sᶜ)`.
 * `TauCeti.WeightedGraph.cutWeight_le_min_graphVolume`: `cut(S) ≤ min (vol S) (vol Sᶜ)`.
+* `TauCeti.WeightedGraph.cutWeight_add_diagonal`: loops do not contribute to cut weights.
 * `TauCeti.WeightedGraph.fiedlerValue_eq_eigenvalues₀`: with positive degrees and at least two
   vertices, the spectral gap is the second smallest eigenvalue of `𝓛`.
 * `TauCeti.WeightedGraph.fiedlerValue_le_normalizedCut`: the spectral gap of a weighted graph is
@@ -137,13 +137,6 @@ theorem cutWeight_def (W : Matrix V V ℝ) (S : Finset V) :
 @[simp] theorem cutWeight_univ (W : Matrix V V ℝ) : cutWeight W univ = 0 := by
   simp [cutWeight_def]
 
-/-- Loops are never cut: adding a diagonal matrix does not change the cut weights. -/
-@[simp] theorem cutWeight_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) (S : Finset V) :
-    cutWeight (W + diagonal c) S = cutWeight W S := by
-  rw [cutWeight_def, cutWeight_def]
-  refine sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ ?_
-  rw [Matrix.add_apply, diagonal_apply_ne _ (ne_of_mem_of_not_mem hi (mem_compl.1 hj)), add_zero]
-
 /-- For symmetric weights, a set and its complement have the same cut weight. -/
 theorem cutWeight_compl {W : Matrix V V ℝ} (hW : W.IsSymm) (S : Finset V) :
     cutWeight W Sᶜ = cutWeight W S := by
@@ -195,6 +188,15 @@ theorem cutWeight_le_min_graphVolume {W : Matrix V V ℝ} (hW : IsWeightedGraph 
     cutWeight W S ≤ min (graphVolume W S) (graphVolume W Sᶜ) :=
   le_min (cutWeight_le_graphVolume hW.nonneg S)
     ((cutWeight_compl hW.symm S).symm.trans_le (cutWeight_le_graphVolume hW.nonneg Sᶜ))
+
+/-- Loops do not contribute to cut weights: adding `diagonal c` leaves every cut weight
+unchanged. -/
+@[simp] theorem cutWeight_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) (S : Finset V) :
+    cutWeight (W + diagonal c) S = cutWeight W S := by
+  rw [cutWeight_def, cutWeight_def]
+  refine sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ ?_
+  have hij : i ≠ j := fun h ↦ mem_compl.1 hj (h ▸ hi)
+  rw [Matrix.add_apply, diagonal_apply_ne _ hij, add_zero]
 
 /-- The normalized cut `cut(S) (1 / vol S + 1 / vol Sᶜ)` of a set of vertices. -/
 noncomputable def normalizedCut (W : Matrix V V ℝ) (S : Finset V) : ℝ :=
