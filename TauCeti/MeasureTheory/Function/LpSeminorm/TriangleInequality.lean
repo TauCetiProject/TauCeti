@@ -285,19 +285,56 @@ namespace MeasureTheory
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] {p : ℝ≥0∞}
   {f g : α → E}
 
-/-- If `g` is in `Lᵖ`, then `f + g` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+/-- If `g` is in `Lᵖ`, then `f + g` is in `Lᵖ` exactly when `f` is, for every exponent `p`.
+See `memLp_add_iff_memLp_left'` for the pointwise form `fun x ↦ f x + g x`. -/
 @[simp]
 theorem memLp_add_iff_memLp_left (hg : MemLp g p μ) : MemLp (f + g) p μ ↔ MemLp f p μ :=
   ⟨fun h ↦ by simpa using h.sub hg, fun hf ↦ hf.add hg⟩
 
-/-- If `g` is in `Lᵖ`, then `g + f` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+/-- If `g` is in `Lᵖ`, then `fun x ↦ f x + g x` is in `Lᵖ` exactly when `f` is.
+See `memLp_add_iff_memLp_left` for the form `f + g`. -/
+@[simp]
+theorem memLp_add_iff_memLp_left' (hg : MemLp g p μ) :
+    MemLp (fun x ↦ f x + g x) p μ ↔ MemLp f p μ :=
+  memLp_add_iff_memLp_left hg
+
+/-- If `g` is in `Lᵖ`, then `g + f` is in `Lᵖ` exactly when `f` is, for every exponent `p`.
+See `memLp_add_iff_memLp_right'` for the pointwise form `fun x ↦ g x + f x`. -/
 @[simp]
 theorem memLp_add_iff_memLp_right (hg : MemLp g p μ) : MemLp (g + f) p μ ↔ MemLp f p μ := by
   rw [add_comm, memLp_add_iff_memLp_left hg]
 
-/-- If `g` is in `Lᵖ`, then `f - g` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+/-- If `g` is in `Lᵖ`, then `fun x ↦ g x + f x` is in `Lᵖ` exactly when `f` is.
+See `memLp_add_iff_memLp_right` for the form `g + f`. -/
+@[simp]
+theorem memLp_add_iff_memLp_right' (hg : MemLp g p μ) :
+    MemLp (fun x ↦ g x + f x) p μ ↔ MemLp f p μ :=
+  memLp_add_iff_memLp_right hg
+
+/-- If `g` is in `Lᵖ`, then `f - g` is in `Lᵖ` exactly when `f` is, for every exponent `p`.
+See `memLp_sub_iff_memLp_left'` for the pointwise form `fun x ↦ f x - g x`. -/
 @[simp]
 theorem memLp_sub_iff_memLp_left (hg : MemLp g p μ) : MemLp (f - g) p μ ↔ MemLp f p μ := by
   rw [sub_eq_add_neg, memLp_add_iff_memLp_left hg.neg]
+
+/-- If `g` is in `Lᵖ`, then `fun x ↦ f x - g x` is in `Lᵖ` exactly when `f` is.
+See `memLp_sub_iff_memLp_left` for the form `f - g`. -/
+@[simp]
+theorem memLp_sub_iff_memLp_left' (hg : MemLp g p μ) :
+    MemLp (fun x ↦ f x - g x) p μ ↔ MemLp f p μ :=
+  memLp_sub_iff_memLp_left hg
+
+/-- If `g` is in `Lᵖ`, then `g - f` is in `Lᵖ` exactly when `f` is, for every exponent `p`.
+See `memLp_sub_iff_memLp_right'` for the pointwise form `fun x ↦ g x - f x`. -/
+@[simp]
+theorem memLp_sub_iff_memLp_right (hg : MemLp g p μ) : MemLp (g - f) p μ ↔ MemLp f p μ := by
+  rw [sub_eq_add_neg, memLp_add_iff_memLp_right hg, memLp_neg_iff]
+
+/-- If `g` is in `Lᵖ`, then `fun x ↦ g x - f x` is in `Lᵖ` exactly when `f` is.
+See `memLp_sub_iff_memLp_right` for the form `g - f`. -/
+@[simp]
+theorem memLp_sub_iff_memLp_right' (hg : MemLp g p μ) :
+    MemLp (fun x ↦ g x - f x) p μ ↔ MemLp f p μ :=
+  memLp_sub_iff_memLp_right hg
 
 end MeasureTheory
