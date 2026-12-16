@@ -49,9 +49,8 @@ For the cap neighbourhood `U = (D × N) ∪ (M × D')` of simply connected open 
 `D' ⊆ N` in simply connected `M` and `N`, such as discs about `∞` in `S²`, the first cohomology of
 `U` vanishes (`TauCeti.subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod`). So a
 diffeomorphism `F'` of `M × N` whose pullback `F'^* ω` is positive on both coordinate planes, is
-cohomologous to `ω` and agrees with `ω` on `U`, with `D` or `D'` nonempty, is corrected to the
-symplectomorphism `F' ∘ φ` of `ω`, which equals `F'` near the smaller caps `(C × N) ∪ (M × C')`
-for closed `C ⊆ D`, `C' ⊆ D'`
+cohomologous to `ω` and agrees with `ω` on `U` is corrected to the symplectomorphism `F' ∘ φ` of
+`ω`, which equals `F'` near the smaller caps `(C × N) ∪ (M × C')` for closed `C ⊆ D`, `C' ⊆ D'`
 (`TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`). Exactness of
 `F'^* ω - ω` is a hypothesis here: it is the equality of the de Rham classes of `F'^* ω` and `ω`.
 
@@ -61,8 +60,6 @@ for closed `C ⊆ D`, `C' ⊆ D'`
   form to `β` is nondegenerate.
 * `TauCeti.SmoothTwoForm.isSymplectic_prod_add_smul_sub`: it is a path of symplectic forms when
   `σ`, `τ` and `β` are closed.
-* `TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`: the pullback of the product form
-  along a diffeomorphism fixing it at one point of a connected product has positive square.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_eventually_fix_mpullback_eq_prod`: Moser's theorem
   along this path, relative to a closed subset of an open set without first cohomology on which
   `β` is the product form.
@@ -92,24 +89,6 @@ variable {E H M F H' N : Type*}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
   {σ : SmoothTwoForm I M} {τ : SmoothTwoForm J N} {β : SmoothTwoForm (I.prod J) (M × N)}
-
-/-- The product form at `p` pairs tangent vectors of the two factors trivially, and is positive
-on the pairs `((v, 0), (v', 0))` and `((0, w), (0, w'))` on which `σ` and `τ` are positive. -/
-private theorem prod_apply_cross_and_pos (p : M × N) {v v' : TangentSpace I p.1}
-    {w w' : TangentSpace J p.2} (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :
-    (∀ (a : TangentSpace I p.1) (d : TangentSpace J p.2),
-      (σ.prod τ).val p (![(a, 0), (0, d)] : Fin 2 → TangentSpace (I.prod J) p) = 0) ∧
-      0 < (σ.prod τ).val p (![(v, 0), (v', 0)] : Fin 2 → TangentSpace (I.prod J) p) ∧
-      0 < (σ.prod τ).val p (![(0, w), (0, w')] : Fin 2 → TangentSpace (I.prod J) p) := by
-  -- `eval₂ φ p a b = φ_p ![a, b]`, and the product form is evaluated by `eval₂_prod_mk`.
-  have e (a b : TangentSpace (I.prod J) p) : (σ.prod τ).eval₂ p a b = (σ.prod τ).val p ![a, b] :=
-    SmoothBundleForm.eval₂_apply _ p a b
-  refine ⟨fun a d ↦ (e ..).symm.trans ((eval₂_prod_mk σ τ p a 0 0 d).trans ?_), ?_, ?_⟩
-  · rw [SmoothBundleForm.eval₂_zero_right, SmoothBundleForm.eval₂_zero_left, add_zero]
-  · refine hv.trans_eq (((eval₂_prod_mk σ τ p v v' 0 0).trans ?_).symm.trans (e ..))
-    rw [SmoothBundleForm.eval₂_zero_right, add_zero]
-  · refine hw.trans_eq (((eval₂_prod_mk σ τ p 0 0 w w').trans ?_).symm.trans (e ..))
-    rw [SmoothBundleForm.eval₂_zero_left, zero_add]
 
 /-- **The mixed-wedge path on a product of surfaces is nondegenerate.** Let `σ` and `τ` be
 nondegenerate two-forms on surfaces `M` and `N`, and `β` a two-form on `M × N` which is positive on
@@ -141,8 +120,6 @@ theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank
     inferInstanceAs (FiniteDimensional ℝ (E × F))
   have h4 : finrank ℝ (TangentSpace (I.prod J) p) = 4 :=
     (finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
-  -- The product form pairs the two coordinate planes trivially and is positive on each.
-  obtain ⟨hcross, hω₁, hω₂⟩ := prod_apply_cross_and_pos p hv hw
   -- The value of the path at `p` lies on the segment between the values of `ω` and `β`.
   have hseg : (σ.prod τ + s • (β - σ.prod τ)).val p ∈ segment ℝ ((σ.prod τ).val p) (β.val p) := by
     refine ⟨1 - s, s, by linarith [hs.2], hs.1, by ring, ?_⟩
@@ -153,8 +130,11 @@ theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank
   have e (φ : SmoothTwoForm (I.prod J) (M × N)) (a b : TangentSpace (I.prod J) p) :
       φ.eval₂ p a b = φ.val p ![a, b] :=
     SmoothBundleForm.eval₂_apply φ p a b
-  exact ContinuousAlternatingMap.nondegenerate_of_mem_segment h4 (hcross v w) (hcross v w')
-    (hcross v' w) (hcross v' w') hω₁ hω₂ ((hβ₁ p v v' hv).trans_eq (e ..))
+  -- The product form pairs the two coordinate planes trivially and is positive on each.
+  exact ContinuousAlternatingMap.nondegenerate_of_mem_segment h4 (prod_apply_inl_inr σ τ p v w)
+    (prod_apply_inl_inr σ τ p v w') (prod_apply_inl_inr σ τ p v' w)
+    (prod_apply_inl_inr σ τ p v' w') (hv.trans_eq (prod_apply_inl_inl σ τ p v v').symm)
+    (hw.trans_eq (prod_apply_inr_inr σ τ p w w').symm) ((hβ₁ p v v' hv).trans_eq (e ..))
     ((hβ₂ p w w' hw).trans_eq (e ..)) (hβ p v v' w w' hv hw) hseg u fun z ↦ (e ..).symm.trans (hu z)
 
 /-- **The mixed-wedge path on a product of surfaces is symplectic.** Let `σ` and `τ` be
@@ -177,33 +157,6 @@ theorem isSymplectic_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank �
   have hω := isClosed_prod hσ.isClosed hτ.isClosed
   exact ⟨hω.add ((hβc.sub hω).smul s), isNondegenerate_prod_add_smul_sub hE hF
     hσ.isNondegenerate hτ.isNondegenerate hβ₁ hβ₂ hβ hs⟩
-
-/-- **A diffeomorphism fixing the product form at one point pulls back a form of positive square.**
-Let `σ` and `τ` be nondegenerate two-forms on connected surfaces `M` and `N`, with product form
-`ω = pr₁^*σ + pr₂^*τ`, and let `F'` be a diffeomorphism of `M × N` with `F'^* ω = ω` at one point.
-Then `(F'^* ω)²` is positive on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))` of the product
-orientation at every point: `F'` preserves the symplectic orientation of `ω` at that point, hence
-everywhere, so `(F'^* ω)²` is a positive multiple of `ω²`. -/
-theorem wedgePow_two_apply_mpullback_prod_pos [PreconnectedSpace M] [PreconnectedSpace N]
-    (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2) (hσ : σ.IsNondegenerate)
-    (hτ : τ.IsNondegenerate) (F' : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N)) {p₀ : M × N}
-    (hp₀ : (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).val p₀ = (σ.prod τ).val p₀)
-    (p : M × N) {v v' : TangentSpace I p.1} {w w' : TangentSpace J p.2}
-    (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :
-    0 < ((SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).val p).wedgePow 2
-      (![(v, 0), (v', 0), (0, w), (0, w')] : Fin 4 → TangentSpace (I.prod J) p) := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
-  have h4 : finrank ℝ (E × F) = 2 * 2 :=
-    (finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
-  -- `(F'^* ω)²` is a positive multiple of `ω²`.
-  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_mpullback_eq_smul h4 F' hp₀ p
-  -- The square of `ω` is `2 σ(v, v') τ(w, w')` on the quadruple.
-  obtain ⟨hcross, hω₁, hω₂⟩ := prod_apply_cross_and_pos p hv hw
-  rw [hsq, _root_.smul_apply, smul_eq_mul,
-    ContinuousAlternatingMap.wedgePow_two_apply_of_cross_eq_zero (hcross v w) (hcross v w')
-      (hcross v' w) (hcross v' w')]
-  positivity
 
 variable [I.Boundaryless] [J.Boundaryless] [T2Space M] [T2Space N] [CompactSpace M]
   [CompactSpace N]
@@ -240,11 +193,11 @@ theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hE : finrank ℝ E 
 
 /-- **The symplectomorphism agreeing with a diffeomorphism near the caps.** Let `σ` and `τ` be
 symplectic forms on simply connected compact boundaryless surfaces `M` and `N`, with product form
-`ω = pr₁^*σ + pr₂^*τ`, let `D ⊆ M` and `D' ⊆ N` be simply connected open sets, not both empty, and
-let `F'` be a diffeomorphism of `M × N` whose pullback `F'^* ω` is positive on both coordinate
-planes, differs from `ω` by an exact form, and equals `ω` on the caps `(D × N) ∪ (M × D')`. Then for
-closed `C ⊆ D` and `C' ⊆ D'` there is a symplectomorphism `G` of `ω` which equals `F'` near the
-smaller caps `(C × N) ∪ (M × C')`. The square of `F'^* ω` is positive on the quadruples
+`ω = pr₁^*σ + pr₂^*τ`, let `D ⊆ M` and `D' ⊆ N` be simply connected open sets, and let `F'` be
+a diffeomorphism of `M × N` whose pullback `F'^* ω` is positive on both coordinate planes, differs
+from `ω` by an exact form, and equals `ω` on the caps `(D × N) ∪ (M × D')`. Then for closed
+`C ⊆ D` and `C' ⊆ D'` there is a symplectomorphism `G` of `ω` which equals `F'` near the smaller
+caps `(C × N) ∪ (M × C')`. The square of `F'^* ω` is positive on the quadruples
 `((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation by
 `TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`, since `F'^* ω = ω` on the caps. -/
 theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
@@ -257,7 +210,7 @@ theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
     (hβ₂ : ∀ (p : M × N) (w w' : TangentSpace J p.2), 0 < τ.eval₂ p.2 w w' →
       0 < (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).eval₂ p (0, w) (0, w'))
     {D : Opens M} {D' : Opens N} (hD : IsSimplyConnected (D : Set M))
-    (hD' : IsSimplyConnected (D' : Set N)) (hDD' : (D : Set M).Nonempty ∨ (D' : Set N).Nonempty)
+    (hD' : IsSimplyConnected (D' : Set N))
     (hF'D : ∀ p : M × N, p.1 ∈ D ∨ p.2 ∈ D' →
       (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).val p = (σ.prod τ).val p)
     {C : Set M} {C' : Set N} (hC : IsClosed C) (hC' : IsClosed C') (hCD : C ⊆ D)
@@ -268,14 +221,11 @@ theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
   -- A point of the caps, where `F'^* ω = ω`, makes `F'` preserve the symplectic orientation.
-  obtain ⟨p₀, hp₀⟩ : ∃ p₀ : M × N, p₀.1 ∈ D ∨ p₀.2 ∈ D' := by
-    obtain ⟨x, hx⟩ | ⟨y, hy⟩ := hDD'
-    · exact ⟨(x, Classical.arbitrary N), .inl hx⟩
-    · exact ⟨(Classical.arbitrary M, y), .inr hy⟩
+  obtain ⟨x, hx⟩ := hD.nonempty
   have hβ (p : M × N) (v v' : TangentSpace I p.1) (w w' : TangentSpace J p.2)
       (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :=
     wedgePow_two_apply_mpullback_prod_pos hE hF hσ.isNondegenerate hτ.isNondegenerate F'
-      (hF'D p₀ hp₀) p hv hw
+      (p₀ := (x, Classical.arbitrary N)) (hF'D _ (.inl hx)) p hv hw
   obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_eventually_fix_mpullback_eq_prod hE hF hσ hτ hα hβ₁
     hβ₂ hβ (subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod hD hD')
     (fun p hp ↦ hF'D p (by simpa using hp))

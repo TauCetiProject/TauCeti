@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.Orientation.TopForm
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
 
 /-!
 # Pulling back top forms along diffeomorphisms of connected manifolds
@@ -72,18 +73,9 @@ theorem exists_pos_mpullback_eq_smul [PreconnectedSpace M] (Φ : M ≃ₘ^n⟮I,
       fun hrev ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt o o' Φ x₀
         ⟨isOrientationPreservingAt_ofTopForm_of_mpullback_eq_smul hk hk' hφ h0 hφ' h0' hc₀ hx₀,
           hrev x₀⟩
-  -- The derivative of `Φ` at `x` is an isomorphism, so `Φ^* φ'` does not vanish at `x`.
-  obtain ⟨e, he, -⟩ := (isOrientationPreservingAt_iff o o' Φ x).1 (hpres x)
-  have hne : mpullback I I' Φ φ' x ≠ 0 := by
-    have hpb : mpullback I I' Φ φ' x = (φ' (Φ x)).compContinuousLinearMap
-        (e : TangentSpace I x →L[ℝ] TangentSpace I' (Φ x)) := by
-      ext v
-      rw [mpullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, he]
-      simp only [Function.comp_def]
-    have h := (EmbeddingLike.map_ne_zero_iff
-      (f := e.symm.continuousAlternatingMapCongrLeft (ι := Fin k) (F := ℝ))).2 (h0' (Φ x))
-    rwa [ContinuousLinearEquiv.continuousAlternatingMapCongrLeft_apply,
-      ContinuousLinearEquiv.symm_symm, ← hpb] at h
+  -- `Φ` is a local diffeomorphism, so `Φ^* φ'` does not vanish at `x`.
+  have hne : mpullback I I' Φ φ' x ≠ 0 :=
+    ((Φ.isLocalDiffeomorph x).mpullback_apply_eq_zero_iff hn).not.2 (h0' (Φ x))
   -- Hence it is a nonzero multiple of the top form `φ x`.
   obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (K := ℝ) (φ x) (h0 x)).1
     (Module.finBasisOfFinrankEq ℝ E hk).finrank_continuousAlternatingMap_eq_one
