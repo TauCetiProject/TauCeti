@@ -81,6 +81,10 @@ theorem hasFDerivAt (h : IsEntropyPair f U η q) {u : E} (hu : u ∈ U) (j : ι)
     HasFDerivAt (q j) ((fderiv ℝ η u).comp (fderiv ℝ (f j) u)) u :=
   ((h u hu).2 j).2
 
+/-- An entropy pair on `U` is an entropy pair on each subset `V` of `U`. -/
+theorem mono {V : Set E} (h : IsEntropyPair f U η q) (hVU : V ⊆ U) : IsEntropyPair f V η q :=
+  fun u hu => h u (hVU hu)
+
 /-- **Friedrichs-Lax symmetry.** Let `(η, q)` be an entropy pair on a neighbourhood `U` of `u`
 for the fluxes `f`, and let `Df_j` be continuous at `u`. Then the bilinear form
 `(v, w) ↦ D²η(u)(Df_j(u) v, w)` is symmetric. -/
