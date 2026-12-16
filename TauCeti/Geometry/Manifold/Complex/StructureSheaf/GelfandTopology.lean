@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
@@ -20,24 +19,22 @@ import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 
 Let `X` be a charted space modelled on a complex model with corners `I : ModelWithCorners ℂ E H`,
 and let `𝒪_X(⊤) = (holomorphicStructureSheaf I X).obj.obj (op ⊤)` be its `ℂ`-algebra of global
-complex analytic functions, identified as a `ℂ`-algebra with `C^ω⟮I, X; ℂ⟯` via
-`globalSectionsContMDiffMapEquiv`. On the character space `𝒪_X(⊤) →ₐ[ℂ] ℂ`, the Gelfand topology is
+complex analytic functions. On the character space `𝒪_X(⊤) →ₐ[ℂ] ℂ`, the Gelfand topology is
 Tau Ceti's point topology `TauCeti.PointTopology.topology`, and the Zariski topology is
 `TauCeti.PointTopology.zariskiTopology`.
 
-The evaluation `x ↦ (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom`
-is always continuous for the Gelfand topology. Whenever a family of global complex analytic
-functions induces (or embeds) the topology of `X` — in particular whenever `X` admits a complex
-analytic topological embedding into a finite-dimensional complex normed space — point evaluation is
-inducing (respectively a topological embedding), and hence a homeomorphism as soon as every
-character is evaluation at some point.
+Point evaluation `evalTopAlgHom I X : X → (𝒪_X(⊤) →ₐ[ℂ] ℂ)` is always continuous for the Gelfand
+topology. Whenever a family of global complex analytic functions induces (or embeds) the topology
+of `X` — in particular whenever `X` admits a complex analytic topological embedding into a
+finite-dimensional complex normed space — point evaluation is inducing (respectively a topological
+embedding). When it is an embedding, it is a homeomorphism as soon as every character is evaluation
+at some point.
 
 On any finite charted space `X`, `X` is discrete, `𝒪_X(⊤)` is isomorphic to `X → ℂ`, point
 evaluation is unconditionally a homeomorphism `X ≃ₜ (𝒪_X(⊤) →ₐ[ℂ] ℂ)`, every singleton character is
 a basic Zariski open set, and both the Gelfand and Zariski topologies coincide with the discrete
-topology `⊥`. By contrast, on a nonempty compact connected boundaryless complex manifold — such as
-the Riemann sphere `OnePoint ℂ` — the character space is a singleton and point evaluation fails to
-be injective whenever `X` has at least two points.
+topology `⊥`. By contrast, on the Riemann sphere `OnePoint ℂ` the character space is a singleton and
+point evaluation is not injective.
 
 Finally, on every nonempty boundaryless Stein manifold of positive complex dimension, the Gelfand
 topology is strictly finer than the Zariski topology (`topology < zariskiTopology`): by the
@@ -48,31 +45,26 @@ line `ℂ`, in particular, the open unit disc of characters is Gelfand-open and 
 
 ## Main definitions
 
-* `TauCeti.holomorphicStructureSheaf.globalSectionsContMDiffMapEquiv`: the `ℂ`-algebra isomorphism
-  `𝒪_X(⊤) ≃ₐ[ℂ] C^ω⟮I, X; ℂ⟯`.
-* `TauCeti.holomorphicStructureSheaf.globalSectionsEquivPi`: on a discrete charted space, the
-  `ℂ`-algebra isomorphism `𝒪_X(⊤) ≃ₐ[ℂ] (X → ℂ)`.
 * `TauCeti.holomorphicStructureSheaf.globalSectionsHomeomorphOfFinite`: on a finite charted space,
   point evaluation bundled as a homeomorphism `X ≃ₜ (𝒪_X(⊤) →ₐ[ℂ] ℂ)`.
 
 ## Main results
 
-* `TauCeti.holomorphicStructureSheaf.continuous_evalAlgHom_comp_globalSectionsContMDiffMapEquiv`:
-  continuity of point evaluation into `𝒪_X(⊤) →ₐ[ℂ] ℂ` for the Gelfand topology.
-* `TauCeti.holomorphicStructureSheaf.isInducing_of_isInducing_contMDiff`,
-  `TauCeti.holomorphicStructureSheaf.isEmbedding_of_isEmbedding_contMDiff`,
-  `TauCeti.holomorphicStructureSheaf.isEmbedding_of_isEmbedding_contMDiff_normedSpace`, and
-  `TauCeti.holomorphicStructureSheaf.isHomeomorph_of_isEmbedding_contMDiff_normedSpace`:
+* `TauCeti.holomorphicStructureSheaf.continuous_evalTopAlgHom`: continuity of point evaluation into
+  `𝒪_X(⊤) →ₐ[ℂ] ℂ` for the Gelfand topology.
+* `TauCeti.holomorphicStructureSheaf.isInducing_evalTopAlgHom_of_isInducing`,
+  `TauCeti.holomorphicStructureSheaf.isEmbedding_evalTopAlgHom_of_isEmbedding`,
+  `TauCeti.holomorphicStructureSheaf.isEmbedding_evalTopAlgHom_of_isEmbedding_normedSpace`, and
+  `TauCeti.holomorphicStructureSheaf.isHomeomorph_evalTopAlgHom_of_isEmbedding_of_surjective`:
   topological reconstruction criteria for `X → (𝒪_X(⊤) →ₐ[ℂ] ℂ)`.
-* `TauCeti.holomorphicStructureSheaf.isHomeomorph_evalAlgHom_of_finite`,
+* `TauCeti.holomorphicStructureSheaf.isHomeomorph_evalTopAlgHom_of_finite`,
   `TauCeti.holomorphicStructureSheaf.exists_basicZariskiOpen_eq_singleton_of_finite`,
   `TauCeti.holomorphicStructureSheaf.zariskiTopology_eq_bot_of_finite`, and
   `TauCeti.holomorphicStructureSheaf.topology_eq_zariskiTopology_of_finite`: unconditional
   reconstruction and equality of Gelfand, Zariski, and discrete topologies on finite spaces.
-* `TauCeti.holomorphicStructureSheaf.instUniqueGlobalSectionsAlgHom`,
-  `TauCeti.holomorphicStructureSheaf.instUniqueGlobalSectionsAlgHomOnePoint`, and
-  `TauCeti.holomorphicStructureSheaf.not_injective_evalAlgHom_onePoint`: singleton character space
-  on compact connected complex manifolds and non-injectivity on `OnePoint ℂ`.
+* `TauCeti.holomorphicStructureSheaf.instUniqueGlobalSectionsAlgHomOnePoint` and
+  `TauCeti.holomorphicStructureSheaf.not_injective_evalTopAlgHom_onePoint`: singleton character
+  space and non-injectivity of point evaluation on `OnePoint ℂ`.
 * `TauCeti.holomorphicStructureSheaf.topology_lt_zariskiTopology_of_isSteinManifold`,
   `TauCeti.holomorphicStructureSheaf.topology_lt_zariskiTopology_complex`, and
   `TauCeti.holomorphicStructureSheaf.not_isOpen_zariskiTopology_setOf_norm_apply_lt_one`: strict
@@ -100,42 +92,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
   (X : Type) [TopologicalSpace X] [ChartedSpace H X]
 
-/-- Global sections of the holomorphic structure sheaf are isomorphic as a `ℂ`-algebra to the
-bundled global complex analytic functions `C^ω⟮I, X; ℂ⟯`. -/
-def globalSectionsContMDiffMapEquiv :
-    (holomorphicStructureSheaf I X).obj.obj (op ⊤) ≃ₐ[ℂ] C^ω⟮I, X; ℂ⟯ where
-  toFun f := ⟨fun x ↦ f ⟨x, trivial⟩, (contMDiff f).comp
-    ((TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) (I' := I) ⊤ _).mp contMDiff_id)⟩
-  invFun g := ofContMDiff (fun x : (⊤ : Opens X) ↦ g x.val)
-    (g.contMDiff.comp contMDiff_subtypeVal)
-  left_inv _ := ext fun x ↦ ofContMDiff_apply _ _ x
-  right_inv _ := ContMDiffMap.ext fun x ↦ ofContMDiff_apply _ _ ⟨x, trivial⟩
-  map_mul' f g := ContMDiffMap.ext fun x ↦ mul_apply f g ⟨x, trivial⟩
-  map_add' f g := ContMDiffMap.ext fun x ↦ add_apply f g ⟨x, trivial⟩
-  map_smul' c f := ContMDiffMap.ext fun x ↦ smul_apply c f ⟨x, trivial⟩
-
-@[simp]
-theorem globalSectionsContMDiffMapEquiv_apply
-    (f : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) (x : X) :
-    (DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
-      (globalSectionsContMDiffMapEquiv I X) f : C^ω⟮I, X; ℂ⟯) x = f ⟨x, trivial⟩ :=
-  (rfl)
-
-@[simp]
-theorem globalSectionsContMDiffMapEquiv_symm_apply
-    (g : C^ω⟮I, X; ℂ⟯) (x : (⊤ : Opens X)) :
-    (globalSectionsContMDiffMapEquiv I X).symm g x = g x.val :=
-  ofContMDiff_apply _ _ x
-
 /-- Point evaluation from `X` into the character space `𝒪_X(⊤) →ₐ[ℂ] ℂ` is continuous for the
 Gelfand topology `TauCeti.PointTopology.topology`. -/
 @[continuity, fun_prop]
-theorem continuous_evalAlgHom_comp_globalSectionsContMDiffMapEquiv :
-    Continuous (fun x : X ↦
-      (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom) :=
+theorem continuous_evalTopAlgHom : Continuous (evalTopAlgHom I X) :=
   PointTopology.continuous_iff.2 fun s ↦ by
-    simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ContMDiffMap.evalAlgHom_apply] using
-      map_continuous (globalSectionsContMDiffMapEquiv I X s)
+    simpa only [evalTopAlgHom_apply] using (contMDiff_top s).continuous
 
 end GlobalSections
 
@@ -145,54 +107,40 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
   {X : Type} [TopologicalSpace X] [ChartedSpace H X]
 
+/-- Evaluating the point evaluations of `X` at the global sections given by a family `g` of analytic
+functions recovers `g`. -/
+private theorem eval_comp_evalTopAlgHom {ι : Type*} (g : ι → C^ω⟮I, X; ℂ⟯) :
+    (fun (φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) i ↦
+      φ ((globalSectionsContMDiffMapEquiv I X).symm (g i))) ∘ evalTopAlgHom I X =
+      fun x i ↦ g i x := by
+  ext x i
+  rw [Function.comp_apply, evalTopAlgHom_apply, globalSectionsContMDiffMapEquiv_symm_apply]
+
 /-- If an indexed family of global complex analytic functions induces the topology of `X`, then
 point evaluation into `𝒪_X(⊤) →ₐ[ℂ] ℂ` is inducing for the Gelfand topology. -/
-theorem isInducing_of_isInducing_contMDiff {ι : Type*} {f : ι → X → ℂ}
+theorem isInducing_evalTopAlgHom_of_isInducing {ι : Type*} {f : ι → X → ℂ}
     (hf : ∀ i, ContMDiff I 𝓘(ℂ) ω (f i)) (hind : IsInducing (fun x i ↦ f i x)) :
-    IsInducing (fun x : X ↦
-      (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom) := by
-  let s (i : ι) : (holomorphicStructureSheaf I X).obj.obj (op ⊤) :=
-    (globalSectionsContMDiffMapEquiv I X).symm (⟨f i, hf i⟩ : C^ω⟮I, X; ℂ⟯)
-  refine .of_comp (continuous_evalAlgHom_comp_globalSectionsContMDiffMapEquiv I X)
-    (continuous_pi fun i ↦ PointTopology.continuous_eval (s i)) ?_
-  have hcomp : ((fun (φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) i ↦ φ (s i)) ∘
-      fun x : X ↦
-        (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom) =
-      fun x i ↦ f i x := by
-    ext x i
-    simp only [Function.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      ContMDiffMap.evalAlgHom_apply, s]
-    exact congrArg (fun g : C^ω⟮I, X; ℂ⟯ ↦ g x)
-      ((globalSectionsContMDiffMapEquiv I X).apply_symm_apply ⟨f i, hf i⟩)
-  rwa [hcomp]
+    IsInducing (evalTopAlgHom I X) :=
+  .of_comp (continuous_evalTopAlgHom I X) (continuous_pi fun _ ↦ PointTopology.continuous_eval _)
+    ((eval_comp_evalTopAlgHom fun i ↦ ⟨f i, hf i⟩).symm ▸ hind)
 
 /-- If an indexed family of global complex analytic functions embeds `X` into `ι → ℂ`, then point
 evaluation into `𝒪_X(⊤) →ₐ[ℂ] ℂ` is a topological embedding for the Gelfand topology. -/
-theorem isEmbedding_of_isEmbedding_contMDiff {ι : Type*} {f : ι → X → ℂ}
+theorem isEmbedding_evalTopAlgHom_of_isEmbedding {ι : Type*} {f : ι → X → ℂ}
     (hf : ∀ i, ContMDiff I 𝓘(ℂ) ω (f i)) (hemb : IsEmbedding (fun x i ↦ f i x)) :
-    IsEmbedding (fun x : X ↦
-      (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom) := by
-  refine ⟨isInducing_of_isInducing_contMDiff hf hemb.isInducing, fun x y hxy ↦ hemb.injective ?_⟩
-  ext i
-  have hi := congrArg
-    (fun φ ↦ φ ((globalSectionsContMDiffMapEquiv I X).symm (⟨f i, hf i⟩ : C^ω⟮I, X; ℂ⟯))) hxy
-  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ContMDiffMap.evalAlgHom_apply] at hi
-  have hx := congrArg (fun g : C^ω⟮I, X; ℂ⟯ ↦ g x)
-    ((globalSectionsContMDiffMapEquiv I X).apply_symm_apply ⟨f i, hf i⟩)
-  have hy := congrArg (fun g : C^ω⟮I, X; ℂ⟯ ↦ g y)
-    ((globalSectionsContMDiffMapEquiv I X).apply_symm_apply ⟨f i, hf i⟩)
-  exact hx.symm.trans (hi.trans hy)
+    IsEmbedding (evalTopAlgHom I X) :=
+  .of_comp (continuous_evalTopAlgHom I X) (continuous_pi fun _ ↦ PointTopology.continuous_eval _)
+    ((eval_comp_evalTopAlgHom fun i ↦ ⟨f i, hf i⟩).symm ▸ hemb)
 
 /-- If `X` admits a complex analytic topological embedding into a finite-dimensional complex normed
 space `F`, then point evaluation into `𝒪_X(⊤) →ₐ[ℂ] ℂ` is a topological embedding for the Gelfand
 topology. -/
-theorem isEmbedding_of_isEmbedding_contMDiff_normedSpace {F : Type*}
+theorem isEmbedding_evalTopAlgHom_of_isEmbedding_normedSpace {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
     {ι : X → F} (hι : ContMDiff I 𝓘(ℂ, F) ω ι) (hemb : IsEmbedding ι) :
-    IsEmbedding (fun x : X ↦
-      (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom) := by
+    IsEmbedding (evalTopAlgHom I X) := by
   let b := Module.finBasis ℂ F
-  refine isEmbedding_of_isEmbedding_contMDiff
+  refine isEmbedding_evalTopAlgHom_of_isEmbedding
     (f := fun j x ↦ b.coord j (ι x))
     (fun j ↦ (LinearMap.toContinuousLinearMap (b.coord j)).contDiff.contMDiff.comp hι) ?_
   exact b.equivFunL.toHomeomorph.isEmbedding.comp hemb
@@ -200,158 +148,88 @@ theorem isEmbedding_of_isEmbedding_contMDiff_normedSpace {F : Type*}
 /-- If `X` admits a complex analytic topological embedding into a finite-dimensional complex normed
 space `F` and point evaluation onto `𝒪_X(⊤) →ₐ[ℂ] ℂ` is surjective, then point evaluation is a
 homeomorphism onto `𝒪_X(⊤) →ₐ[ℂ] ℂ` with the Gelfand topology. -/
-theorem isHomeomorph_of_isEmbedding_contMDiff_normedSpace {F : Type*}
+theorem isHomeomorph_evalTopAlgHom_of_isEmbedding_of_surjective {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
     {ι : X → F} (hι : ContMDiff I 𝓘(ℂ, F) ω ι) (hemb : IsEmbedding ι)
-    (hsurj : Function.Surjective (fun x : X ↦
-      (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom)) :
-    IsHomeomorph (fun x : X ↦
-      (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom) :=
+    (hsurj : Function.Surjective (evalTopAlgHom I X)) :
+    IsHomeomorph (evalTopAlgHom I X) :=
   isHomeomorph_iff_isEmbedding_surjective.2
-    ⟨isEmbedding_of_isEmbedding_contMDiff_normedSpace hι hemb, hsurj⟩
+    ⟨isEmbedding_evalTopAlgHom_of_isEmbedding_normedSpace hι hemb, hsurj⟩
 
 end ReconstructionCriterion
 
-section DiscreteAndFinite
+section Finite
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
-  (X : Type) [TopologicalSpace X] [ChartedSpace H X]
-
-/-- On a discrete charted space, every function `X → ℂ` is complex analytic, identifying global
-sections of the holomorphic structure sheaf with `X → ℂ` as a `ℂ`-algebra. -/
-def globalSectionsEquivPi [DiscreteTopology X] :
-    (holomorphicStructureSheaf I X).obj.obj (op ⊤) ≃ₐ[ℂ] (X → ℂ) where
-  toFun f x := f ⟨x, trivial⟩
-  invFun g := ofContMDiff (fun x : (⊤ : Opens X) ↦ g x.val) contMDiff_of_discreteTopology
-  left_inv _ := ext fun x ↦ ofContMDiff_apply _ _ x
-  right_inv _ := funext fun x ↦ ofContMDiff_apply _ _ ⟨x, trivial⟩
-  map_mul' f g := funext fun x ↦ mul_apply f g ⟨x, trivial⟩
-  map_add' f g := funext fun x ↦ add_apply f g ⟨x, trivial⟩
-  map_smul' c f := funext fun x ↦ smul_apply c f ⟨x, trivial⟩
-
-@[simp]
-theorem globalSectionsEquivPi_apply [DiscreteTopology X]
-    (f : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) (x : X) :
-    (DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
-      (globalSectionsEquivPi I X) f : X → ℂ) x = f ⟨x, trivial⟩ :=
-  (rfl)
-
-@[simp]
-theorem globalSectionsEquivPi_symm_apply [DiscreteTopology X]
-    (g : X → ℂ) (x : (⊤ : Opens X)) :
-    (globalSectionsEquivPi I X).symm g x = g x.val :=
-  ofContMDiff_apply _ _ x
-
-/-- On any finite charted space `X`, point evaluation is a homeomorphism from `X` onto the
-character space `𝒪_X(⊤) →ₐ[ℂ] ℂ` equipped with the Gelfand topology. -/
-def globalSectionsHomeomorphOfFinite [Finite X] :
-    X ≃ₜ ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-  let : T1Space H := I.isClosedEmbedding.isEmbedding.t1Space
-  let : T1Space X := ChartedSpace.t1Space H X
-  let : DiscreteTopology X :=
-    DiscreteTopology.of_finite_of_isClosed_singleton fun _ ↦ isClosed_singleton
-  let eqv : X ≃ ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-    (Pi.evalAlgHomEquiv ℂ X).trans (globalSectionsEquivPi I X).pointComapHomeomorph.toEquiv
-  { toEquiv := eqv
-    continuous_toFun := continuous_of_discreteTopology
-    continuous_invFun := by
-      have : Finite ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-        Finite.of_equiv X eqv
-      have : DiscreteTopology ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-        DiscreteTopology.of_finite_of_isClosed_singleton fun _ ↦ isClosed_singleton
-      exact continuous_of_discreteTopology }
-
-@[simp]
-theorem globalSectionsHomeomorphOfFinite_apply [Finite X] (x : X)
-    (s : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
-    globalSectionsHomeomorphOfFinite I X x s = s ⟨x, trivial⟩ := by
-  simp only [globalSectionsHomeomorphOfFinite, Homeomorph.homeomorph_mk_coe, Equiv.trans_apply,
-    Pi.evalAlgHomEquiv_apply, Homeomorph.coe_toEquiv, AlgEquiv.coe_pointComapHomeomorph,
-    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Pi.evalAlgHom_apply]
-  rfl
+  (X : Type) [TopologicalSpace X] [ChartedSpace H X] [Finite X]
 
 /-- On any finite charted space `X`, point evaluation into `𝒪_X(⊤) →ₐ[ℂ] ℂ` is a homeomorphism for
 the Gelfand topology. -/
-theorem isHomeomorph_evalAlgHom_of_finite [Finite X] :
-    IsHomeomorph (fun x : X ↦
-      (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom) := by
-  have heq : (fun x : X ↦
-      (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom) =
-      globalSectionsHomeomorphOfFinite I X := by
+theorem isHomeomorph_evalTopAlgHom_of_finite : IsHomeomorph (evalTopAlgHom I X) := by
+  have := I.t1Space X
+  let eqv := (Pi.evalAlgHomEquiv ℂ X).trans (globalSectionsEquivPi I X).pointComapHomeomorph.toEquiv
+  have heqv : evalTopAlgHom I X = eqv := by
     ext x s
-    rw [globalSectionsHomeomorphOfFinite_apply]
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ContMDiffMap.evalAlgHom_apply]
-    rfl
-  rw [heq]
-  exact (globalSectionsHomeomorphOfFinite I X).isHomeomorph
+    simp [eqv]
+  have := Finite.of_equiv X eqv
+  rw [heqv]
+  exact eqv.toHomeomorphOfDiscrete.isHomeomorph
+
+/-- On any finite charted space `X`, point evaluation is a homeomorphism from `X` onto the
+character space `𝒪_X(⊤) →ₐ[ℂ] ℂ` equipped with the Gelfand topology. -/
+def globalSectionsHomeomorphOfFinite :
+    X ≃ₜ ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
+  (isHomeomorph_evalTopAlgHom_of_finite I X).homeomorph
+
+/-- The homeomorphism `globalSectionsHomeomorphOfFinite` is point evaluation. -/
+@[simp]
+theorem globalSectionsHomeomorphOfFinite_apply (x : X) :
+    globalSectionsHomeomorphOfFinite I X x = evalTopAlgHom I X x :=
+  (rfl)
 
 /-- On a finite charted space `X`, every character `φ : 𝒪_X(⊤) →ₐ[ℂ] ℂ` is isolated by a single
 basic Zariski open set `{φ} = basicZariskiOpen s`. -/
-theorem exists_basicZariskiOpen_eq_singleton_of_finite [Finite X]
+theorem exists_basicZariskiOpen_eq_singleton_of_finite
     (φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :
     ∃ s : (holomorphicStructureSheaf I X).obj.obj (op ⊤),
       PointTopology.basicZariskiOpen s = {φ} := by
-  have : Finite ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-    Finite.of_equiv X (globalSectionsHomeomorphOfFinite I X).toEquiv
-  have : DiscreteTopology ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-    DiscreteTopology.of_finite_of_isClosed_singleton fun _ ↦ isClosed_singleton
-  have : DiscreteTopology X := (globalSectionsHomeomorphOfFinite I X).isEmbedding.discreteTopology
-  let e := globalSectionsEquivPi I X
-  obtain ⟨f, hf⟩ := PointTopology.exists_basicZariskiOpen_pi_eq_singleton (φ.comp e.symm.toAlgHom)
-  refine ⟨e.symm f, Set.ext fun ψ ↦ ?_⟩
-  have hmem := Set.ext_iff.1 hf (ψ.comp e.symm.toAlgHom)
-  simp only [PointTopology.mem_basicZariskiOpen_iff, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    mem_singleton_iff] at hmem ⊢
-  refine hmem.trans ⟨fun h ↦ AlgHom.ext fun g ↦ ?_, fun h ↦ h ▸ rfl⟩
-  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, e.symm_apply_apply] using
-    congrArg (fun χ ↦ χ (e g)) h
+  have := I.t1Space X
+  let e := (globalSectionsEquivPi I X).symm
+  obtain ⟨f, hf⟩ := PointTopology.exists_basicZariskiOpen_pi_eq_singleton
+    (fun _ _ h _ ↦ mul_eq_zero.1 h) (φ.comp e.toAlgHom)
+  refine ⟨e f, ?_⟩
+  rw [← AlgEquiv.coe_toAlgHom, ← PointTopology.preimage_comap_basicZariskiOpen, hf]
+  have hinj := (e.pointComapHomeomorph (R := ℂ)).injective
+  rw [AlgEquiv.coe_pointComapHomeomorph] at hinj
+  exact Set.ext fun _ ↦ hinj.eq_iff
 
 /-- On a finite charted space `X`, the Zariski topology on `𝒪_X(⊤) →ₐ[ℂ] ℂ` is the discrete
 topology `⊥`. -/
 @[simp]
-theorem zariskiTopology_eq_bot_of_finite [Finite X] :
+theorem zariskiTopology_eq_bot_of_finite :
     (PointTopology.zariskiTopology :
       TopologicalSpace ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ)) = ⊥ := by
+  have := I.t1Space X
+  let e := (globalSectionsEquivPi I X).symm
   let := PointTopology.zariskiTopology
     (k := ℂ) (A := (holomorphicStructureSheaf I X).obj.obj (op ⊤)) (R := ℂ)
-  have : DiscreteTopology ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-    discreteTopology_iff_isOpen_singleton.2 fun φ ↦ by
-      obtain ⟨s, hs⟩ := exists_basicZariskiOpen_eq_singleton_of_finite I X φ
-      rw [← hs]
-      exact PointTopology.isOpen_zariskiTopology_basicZariskiOpen s
-  exact DiscreteTopology.eq_bot
+  let := PointTopology.zariskiTopology (k := ℂ) (A := X → ℂ) (R := ℂ)
+  have : DiscreteTopology ((X → ℂ) →ₐ[ℂ] ℂ) :=
+    ⟨PointTopology.zariskiTopology_pi_eq_bot fun _ _ h _ ↦ mul_eq_zero.1 h⟩
+  exact (PointTopology.isHomeomorph_zariskiTopology_comap e).isEmbedding.discreteTopology.eq_bot
 
 /-- On a finite charted space `X`, both the Gelfand topology and the Zariski topology on
 `𝒪_X(⊤) →ₐ[ℂ] ℂ` coincide with the discrete topology `⊥`. -/
-theorem topology_eq_zariskiTopology_of_finite [Finite X] :
+theorem topology_eq_zariskiTopology_of_finite :
     (PointTopology.topology :
       TopologicalSpace ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ)) =
       PointTopology.zariskiTopology := by
-  refine le_antisymm PointTopology.topology_le_zariskiTopology ?_
+  refine le_antisymm (PointTopology.topology_le_zariskiTopology isClosed_singleton) ?_
   rw [zariskiTopology_eq_bot_of_finite I X]
   exact bot_le
 
-end DiscreteAndFinite
-
-section CompactConnected
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H) [I.Boundaryless]
-  (X : Type) [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
-  [CompactSpace X] [PreconnectedSpace X] [Nonempty X]
-
-/-- On a nonempty compact connected boundaryless complex manifold, the character space
-`𝒪_X(⊤) →ₐ[ℂ] ℂ` consists of a single point. -/
-instance instUniqueGlobalSectionsAlgHom :
-    Unique ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) where
-  default := (ContMDiffMap.evalAlgHom (Classical.arbitrary X)).comp
-    (globalSectionsContMDiffMapEquiv I X).toAlgHom
-  uniq φ := AlgHom.ext fun f ↦ by
-    obtain ⟨c, rfl⟩ := (globalSectionsEquiv I X).surjective f
-    simp
-
-end CompactConnected
+end Finite
 
 section OnePoint
 
@@ -363,11 +241,10 @@ instance instUniqueGlobalSectionsAlgHomOnePoint :
 
 /-- On the Riemann sphere `OnePoint ℂ`, point evaluation into `𝒪_{ℙ¹}(⊤) →ₐ[ℂ] ℂ` is not
 injective. -/
-theorem not_injective_evalAlgHom_onePoint :
-    ¬ Function.Injective (fun x : OnePoint ℂ ↦
-      (ContMDiffMap.evalAlgHom x).comp
-        (globalSectionsContMDiffMapEquiv 𝓘(ℂ) (OnePoint ℂ)).toAlgHom) :=
-  fun hinj ↦ OnePoint.coe_ne_infty (0 : ℂ) (hinj (Subsingleton.elim _ _))
+theorem not_injective_evalTopAlgHom_onePoint :
+    ¬ Function.Injective (evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)) :=
+  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) le_top
+  not_injective_evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)
 
 end OnePoint
 
@@ -388,27 +265,21 @@ theorem not_isOpen_zariskiTopology_setOf_dist_lt_of_forall
     ¬ IsOpen[PointTopology.zariskiTopology]
       {φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ | dist (φ s) c < r} := by
   intro hZ
-  let ev (x : X) : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ :=
-    (ContMDiffMap.evalAlgHom x).comp (globalSectionsContMDiffMapEquiv I X).toAlgHom
-  have hev (x : X) (t : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
-      ev x t = t ⟨x, trivial⟩ := by
-    simp only [ev, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ContMDiffMap.evalAlgHom_apply]
-    rfl
-  have hx₀_mem : ev x₀ ∈
+  have hx₀_mem : evalTopAlgHom I X x₀ ∈
       {φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ | dist (φ s) c < r} := by
-    simpa only [mem_ofPred_eq, hev] using h₀
-  obtain ⟨g, hg₀, hgsub⟩ := PointTopology.isOpen_zariskiTopology_iff.1 hZ (ev x₀) hx₀_mem
+    simpa only [mem_ofPred_eq, evalTopAlgHom_apply] using h₀
+  obtain ⟨g, hg₀, hgsub⟩ := PointTopology.isOpen_zariskiTopology_iff.1 hZ _ hx₀_mem
   have hcont : ContinuousAt (fun y : X ↦ dist (s ⟨y, trivial⟩) c) x₁ :=
-    ((map_continuous (globalSectionsContMDiffMapEquiv I X s)).dist continuous_const).continuousAt
+    ((contMDiff_top s).continuous.dist continuous_const).continuousAt
   have hzero : ∀ᶠ y in 𝓝 x₁, g ⟨y, trivial⟩ = 0 := by
     filter_upwards [hcont.eventually (lt_mem_nhds h₁)] with y hy
     by_contra hgy
-    have hmem : ev y ∈ PointTopology.basicZariskiOpen g := by
-      simpa only [PointTopology.mem_basicZariskiOpen_iff, hev] using hgy
+    have hmem : evalTopAlgHom I X y ∈ PointTopology.basicZariskiOpen g := by
+      simpa only [PointTopology.mem_basicZariskiOpen_iff, evalTopAlgHom_apply] using hgy
     have hlt : dist (s ⟨y, trivial⟩) c < r := by
-      simpa only [mem_ofPred_eq, hev] using hgsub hmem
+      simpa only [mem_ofPred_eq, evalTopAlgHom_apply] using hgsub hmem
     exact hy.not_gt hlt
-  exact hg₀ ((hev x₀ g).trans (hident g hzero))
+  exact hg₀ ((evalTopAlgHom_apply I X x₀ g).trans (hident g hzero))
 
 variable (I X) in
 /-- On every nonempty boundaryless Stein manifold of positive complex dimension, the Gelfand
@@ -423,7 +294,8 @@ theorem topology_lt_zariskiTopology_of_isSteinManifold
   have : Nontrivial E := Module.nontrivial_of_finrank_pos hE
   let : IsManifold I ω X := IsManifold.of_ne_zero ω one_ne_zero inferInstance
   let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ ℂ E
-  refine lt_of_le_not_ge PointTopology.topology_le_zariskiTopology fun hle ↦ ?_
+  refine lt_of_le_not_ge
+    (PointTopology.topology_le_zariskiTopology isClosed_singleton) fun hle ↦ ?_
   obtain ⟨x₀⟩ := ‹Nonempty X›
   let e := extChartAt I x₀
   obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 (isOpen_extChartAt_target x₀) (e x₀)
@@ -453,7 +325,7 @@ theorem topology_lt_zariskiTopology_of_isSteinManifold
     (hle _ (PointTopology.isOpen_setOf_dist_lt s (s ⟨x₀, trivial⟩) _))
   exact TauCeti.eqOn_of_preconnected_of_eventuallyEq_of_contMDiffAt
     (f := fun y ↦ g ⟨y, trivial⟩) (g := 0)
-    (fun y _ ↦ (globalSectionsContMDiffMapEquiv I X g).contMDiff y)
+    (fun y _ ↦ contMDiff_top g y)
     (fun y _ ↦ contMDiffAt_const) isPreconnected_connectedComponent hx₁_conn hg
     mem_connectedComponent
 
@@ -487,8 +359,7 @@ theorem not_isOpen_zariskiTopology_setOf_norm_apply_lt_one :
       (s := ofContMDiff (fun z : (⊤ : Opens ℂ) ↦ z.val) contMDiff_subtypeVal)
       (c := 0) (r := 1) (x₀ := 0) (x₁ := 2)
       (by simp) (by norm_num) fun g hg ↦
-        congrFun ((globalSectionsContMDiffMapEquiv 𝓘(ℂ) ℂ g).contMDiff.eq_of_eventuallyEq
-          contMDiff_const hg) 0
+        congrFun ((contMDiff_top g).eq_of_eventuallyEq contMDiff_const hg) 0
 
 end SteinZariskiComparison
 

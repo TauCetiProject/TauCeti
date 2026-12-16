@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
-import TauCeti.Algebra.Algebra.Pi
 
 /-!
 # The Zariski topology on algebra homomorphisms and comparison with the point topology
@@ -21,38 +20,48 @@ typeclass instance so that it never collides with `TauCeti.PointTopology.topolog
 Over a nontrivial coefficient semiring `R` without zero divisors, `basicZariskiOpen 1 = univ` and
 `basicZariskiOpen (a * b) = basicZariskiOpen a ∩ basicZariskiOpen b`, so the basic Zariski open
 sets form a topological basis (`isTopologicalBasis_basicZariskiOpen`), without requiring `A` or `R`
-to be commutative. When `A` and `R` are commutative, `zariskiTopology` coincides with the topology
-induced from `PrimeSpectrum.zariskiTopology` along `φ ↦ ker φ`
-(`zariskiTopology_eq_induced_kerPrimeSpectrum`).
+to be commutative. Under the same hypotheses on `R`, if moreover `A` is commutative, then every
+`φ : A →ₐ[k] R` has a prime kernel and `zariskiTopology` coincides with the topology induced from
+`PrimeSpectrum.zariskiTopology` along `φ ↦ ker φ` (`zariskiTopology_eq_induced_kerPrimeSpectrum`);
+again `R` need not be commutative.
 
-When `R` is a `T₁` topological space, `{0}ᶜ` is open in `R`, so every basic Zariski open set is
-open in the point (or Gelfand) topology `TauCeti.PointTopology.topology`, and the point topology is
-at least as fine as the Zariski topology (`topology_le_zariskiTopology`). On characters of a finite
-product `ι → R` over a commutative semiring `R` without zero divisors, coordinate indicators (when
-`R` is nontrivial) exhibit every singleton as a basic Zariski open set, making
-`zariskiTopology = ⊥` and, when `R` is `T₁`, `topology = zariskiTopology`.
+When `R` carries a topology in which `{0}` is closed (for instance a `T₁` topology), every basic
+Zariski open set is open in the point (or Gelfand) topology `TauCeti.PointTopology.topology`, and
+the point topology is at least as fine as the Zariski topology (`topology_le_zariskiTopology`).
+
+Finally, let `ι` be finite and let `R` be a commutative semiring in which `1` is not the sum of two
+nonzero elements with product `0`. This holds when `R` has no zero divisors, and also when the only
+idempotents of `R` are `0` and `1`, as in `ℤ/4ℤ`; for rings it is equivalent to the latter. If `R`
+is nontrivial, coordinate indicators exhibit every singleton of characters of `ι → R` as a basic
+Zariski open set. Hence `zariskiTopology = ⊥` on these characters (trivially so if `R` is trivial),
+and `topology = zariskiTopology` when `R` carries a topology in which `{0}` is closed.
 
 ## Main definitions
 
 * `TauCeti.PointTopology.basicZariskiOpen`: the nonvanishing locus `{φ : A →ₐ[k] R | φ a ≠ 0}`.
 * `TauCeti.PointTopology.zariskiTopology`: the Zariski topology on `A →ₐ[k] R`.
-* `TauCeti.PointTopology.kerPrimeSpectrum`: the map `(A →ₐ[k] R) → PrimeSpectrum A` sending `φ` to
-  `RingHom.ker φ`.
+* `TauCeti.PointTopology.kerPrimeSpectrum`: for commutative `A` and nontrivial `R` without zero
+  divisors, the map `(A →ₐ[k] R) → PrimeSpectrum A` sending `φ` to `RingHom.ker φ`.
 
 ## Main results
 
 * `TauCeti.PointTopology.isTopologicalBasis_basicZariskiOpen` and
   `TauCeti.PointTopology.isOpen_zariskiTopology_iff`: the basic Zariski open sets form a
   topological basis when `R` is nontrivial and has no zero divisors.
-* `TauCeti.PointTopology.zariskiTopology_eq_induced_kerPrimeSpectrum`: for commutative `A` and `R`,
-  `zariskiTopology` is induced from `PrimeSpectrum.zariskiTopology`.
+* `TauCeti.PointTopology.zariskiTopology_eq_induced_kerPrimeSpectrum`: for commutative `A` and
+  nontrivial `R` without zero divisors, `zariskiTopology` is induced from
+  `PrimeSpectrum.zariskiTopology`.
 * `TauCeti.PointTopology.isOpen_basicZariskiOpen` and
-  `TauCeti.PointTopology.topology_le_zariskiTopology`: for `T₁` `R`, the point topology refines the
-  Zariski topology.
-* `TauCeti.PointTopology.exists_basicZariskiOpen_pi_eq_singleton`,
-  `TauCeti.PointTopology.zariskiTopology_pi_eq_bot`, and
-  `TauCeti.PointTopology.topology_pi_eq_zariskiTopology`: on characters of a finite power `ι → R`,
-  singletons are basic Zariski open sets and both topologies equal the discrete topology `⊥`.
+  `TauCeti.PointTopology.topology_le_zariskiTopology`: if `{0}` is closed in `R`, the point topology
+  refines the Zariski topology.
+* `TauCeti.PointTopology.exists_basicZariskiOpen_pi_eq_singleton`: if `ι` is finite and `R` is a
+  nontrivial commutative semiring in which `1` is not the sum of two nonzero elements with product
+  `0`, every singleton of characters of `ι → R` is a basic Zariski open set.
+* `TauCeti.PointTopology.zariskiTopology_pi_eq_bot`: if `ι` is finite and `R` is a commutative
+  semiring in which `1` is not the sum of two nonzero elements with product `0`, the Zariski
+  topology on characters of `ι → R` is the discrete topology `⊥`.
+* `TauCeti.PointTopology.topology_pi_eq_zariskiTopology`: if moreover `{0}` is closed in `R`, the
+  point topology on characters of `ι → R` equals the Zariski topology.
 
 ## References
 
@@ -114,13 +123,14 @@ theorem basicZariskiOpen_mul [NoZeroDivisors R] (a b : A) :
   ext φ
   simp
 
-/-- Over a semiring without zero divisors, raising `a` to a nonzero power does not change its basic
-Zariski open set. -/
+/-- Over a reduced semiring, raising `a` to a nonzero power does not change its basic Zariski open
+set. -/
 @[simp]
-theorem basicZariskiOpen_pow [NoZeroDivisors R] (a : A) {n : ℕ} (hn : n ≠ 0) :
+theorem basicZariskiOpen_pow [IsReduced R] (a : A) {n : ℕ} (hn : n ≠ 0) :
     basicZariskiOpen (k := k) (R := R) (a ^ n) = basicZariskiOpen a := by
   ext φ
-  simp [pow_ne_zero_iff hn]
+  rw [mem_basicZariskiOpen_iff, mem_basicZariskiOpen_iff, map_pow]
+  exact not_congr ⟨fun h ↦ IsReduced.eq_zero _ ⟨n, h⟩, fun h ↦ by rw [h, zero_pow hn]⟩
 
 /-- Pulling back `basicZariskiOpen b` along precomposition with `f : B →ₐ[k] A` yields
 `basicZariskiOpen (f b)`. -/
@@ -249,10 +259,10 @@ end Basis
 section PrimeSpectrum
 
 variable {k A R : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
-  [CommSemiring R] [Algebra k R] [Nontrivial R] [NoZeroDivisors R]
+  [Semiring R] [Algebra k R] [Nontrivial R] [NoZeroDivisors R]
 
-/-- Associate to a homomorphism `φ : A →ₐ[k] R` into a nontrivial commutative semiring without zero
-divisors its prime kernel ideal in `PrimeSpectrum A`. -/
+/-- Associate to a homomorphism `φ : A →ₐ[k] R` from a commutative algebra into a nontrivial
+semiring without zero divisors its prime kernel ideal in `PrimeSpectrum A`. -/
 def kerPrimeSpectrum (φ : A →ₐ[k] R) : PrimeSpectrum A :=
   ⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩
 
@@ -270,9 +280,9 @@ theorem preimage_kerPrimeSpectrum_basicOpen (a : A) :
   ext φ
   simp
 
-/-- Over a nontrivial commutative semiring without zero divisors, `zariskiTopology` on `A →ₐ[k] R`
-for a commutative `k`-algebra `A` is the topology induced from `PrimeSpectrum.zariskiTopology`
-along `kerPrimeSpectrum`. -/
+/-- Over a nontrivial semiring without zero divisors, `zariskiTopology` on `A →ₐ[k] R` for a
+commutative `k`-algebra `A` is the topology induced from `PrimeSpectrum.zariskiTopology` along
+`kerPrimeSpectrum`. -/
 theorem zariskiTopology_eq_induced_kerPrimeSpectrum :
     (zariskiTopology : TopologicalSpace (A →ₐ[k] R)) =
       TopologicalSpace.induced (kerPrimeSpectrum (k := k) (A := A) (R := R))
@@ -288,47 +298,70 @@ end PrimeSpectrum
 section Comparison
 
 variable {k A R : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
-  [Semiring R] [Algebra k R] [TopologicalSpace R] [T1Space R]
+  [Semiring R] [Algebra k R] [TopologicalSpace R]
 
-/-- When `R` is `T₁`, every basic Zariski open subset of `A →ₐ[k] R` is open in the point
+/-- When `{0}` is closed in `R`, every basic Zariski open subset of `A →ₐ[k] R` is open in the point
 (Gelfand) topology. -/
-theorem isOpen_basicZariskiOpen (a : A) :
+theorem isOpen_basicZariskiOpen (h₀ : IsClosed ({0} : Set R)) (a : A) :
     IsOpen (basicZariskiOpen (k := k) (R := R) a) :=
-  isOpen_compl_singleton.preimage (continuous_eval a)
+  h₀.isOpen_compl.preimage (continuous_eval a)
 
-/-- When `R` is `T₁`, the point (Gelfand) topology on `A →ₐ[k] R` is at least as fine as the
-Zariski topology: every Zariski-open set is open in `TauCeti.PointTopology.topology`. -/
-theorem topology_le_zariskiTopology :
+/-- When `{0}` is closed in `R`, the point (Gelfand) topology on `A →ₐ[k] R` is at least as fine as
+the Zariski topology: every Zariski-open set is open in `TauCeti.PointTopology.topology`. -/
+theorem topology_le_zariskiTopology (h₀ : IsClosed ({0} : Set R)) :
     (topology : TopologicalSpace (A →ₐ[k] R)) ≤ zariskiTopology :=
   TopologicalSpace.le_generateFrom_iff_subset_isOpen.2 <| by
     rintro _ ⟨a, rfl⟩
-    exact isOpen_basicZariskiOpen a
+    exact isOpen_basicZariskiOpen h₀ a
 
 end Comparison
 
 section FinitePi
 
-variable {R ι : Type*} [CommSemiring R] [NoZeroDivisors R] [Finite ι]
+variable {R ι : Type*} [CommSemiring R] [Finite ι]
 
-/-- Every character `φ : (ι → R) →ₐ[R] R` of a finite power of a nontrivial commutative semiring
-without zero divisors is isolated by a single basic Zariski open set `{φ} = basicZariskiOpen f`. -/
-theorem exists_basicZariskiOpen_pi_eq_singleton [Nontrivial R] (φ : (ι → R) →ₐ[R] R) :
+/-- If `1` is not the sum of two nonzero elements with product `0` in the nontrivial commutative
+semiring `R`, every character `φ : (ι → R) →ₐ[R] R` of a finite power of `R` is isolated by a single
+basic Zariski open set `{φ} = basicZariskiOpen f`. The hypothesis holds when `R` has no zero
+divisors, and when the only idempotents of `R` are `0` and `1`. -/
+theorem exists_basicZariskiOpen_pi_eq_singleton [Nontrivial R]
+    (hR : ∀ e f : R, e * f = 0 → e + f = 1 → e = 0 ∨ f = 0) (φ : (ι → R) →ₐ[R] R) :
     ∃ f : ι → R, basicZariskiOpen f = {φ} := by
   classical
-  obtain ⟨i, rfl⟩ := φ.eq_piEvalAlgHom
-  refine ⟨Pi.single i 1, ext fun ψ ↦ ?_⟩
-  obtain ⟨j, rfl⟩ := ψ.eq_piEvalAlgHom
-  simp only [mem_basicZariskiOpen_iff, Pi.evalAlgHom_apply, mem_singleton_iff]
-  by_cases hji : j = i
-  · subst hji
-    simp
-  · simp [Pi.single_eq_of_ne hji,
-      (Pi.evalAlgHom_injective R ι R).ne hji]
+  have := Fintype.ofFinite ι
+  -- A character not vanishing at the `i`-th coordinate indicator is evaluation at `i`.
+  have key (ψ : (ι → R) →ₐ[R] R) (i : ι) (hi : ψ (Pi.single i 1) ≠ 0) :
+      ψ = Pi.evalAlgHom R (fun _ ↦ R) i := by
+    have hadd : ψ (Pi.single i 1) + ψ (Function.update 1 i 0) = 1 := by
+      rw [← map_add, ← map_one ψ]
+      congr 1
+      ext j
+      obtain rfl | hj := eq_or_ne j i <;> simp [*]
+    have hmul : ψ (Pi.single i 1) * ψ (Function.update 1 i 0) = 0 := by
+      rw [← map_mul, ← map_zero ψ]
+      congr 1
+      ext j
+      obtain rfl | hj := eq_or_ne j i <;> simp [*]
+    have h1 : ψ (Pi.single i 1) = 1 := by
+      simpa [(hR _ _ hmul hadd).resolve_left hi] using hadd
+    ext g
+    have hg : g * Pi.single i 1 = g i • Pi.single i 1 := by
+      ext j
+      obtain rfl | hj := eq_or_ne j i <;> simp [*]
+    simpa [h1] using congrArg ψ hg
+  obtain ⟨i, hi⟩ : ∃ i, φ (Pi.single i 1) ≠ 0 := by
+    by_contra! h
+    have h1 := map_one φ
+    rw [← Finset.univ_sum_single (1 : ι → R), map_sum] at h1
+    simp [h] at h1
+  refine ⟨Pi.single i 1, Set.ext fun ψ ↦ ⟨fun hψ ↦ (key ψ i hψ).trans (key φ i hi).symm, ?_⟩⟩
+  rintro rfl
+  exact hi
 
-/-- On the characters `(ι → R) →ₐ[R] R` of a finite power of a commutative semiring without zero
-divisors, the Zariski topology is the discrete topology `⊥`. -/
-@[simp]
-theorem zariskiTopology_pi_eq_bot :
+/-- If `1` is not the sum of two nonzero elements with product `0` in the commutative semiring `R`,
+the Zariski topology on the characters `(ι → R) →ₐ[R] R` of a finite power of `R` is the discrete
+topology `⊥`. -/
+theorem zariskiTopology_pi_eq_bot (hR : ∀ e f : R, e * f = 0 → e + f = 1 → e = 0 ∨ f = 0) :
     (zariskiTopology : TopologicalSpace ((ι → R) →ₐ[R] R)) = ⊥ := by
   let := zariskiTopology (k := R) (A := ι → R) (R := R)
   cases subsingleton_or_nontrivial R
@@ -336,18 +369,19 @@ theorem zariskiTopology_pi_eq_bot :
     exact DiscreteTopology.eq_bot
   · have : DiscreteTopology ((ι → R) →ₐ[R] R) :=
       discreteTopology_iff_isOpen_singleton.2 fun φ ↦ by
-        obtain ⟨f, hf⟩ := exists_basicZariskiOpen_pi_eq_singleton φ
+        obtain ⟨f, hf⟩ := exists_basicZariskiOpen_pi_eq_singleton hR φ
         rw [← hf]
         exact isOpen_zariskiTopology_basicZariskiOpen f
     exact DiscreteTopology.eq_bot
 
-/-- On the characters `(ι → R) →ₐ[R] R` of a finite power of a `T₁` commutative semiring without
-zero divisors, both the point (Gelfand) topology and the Zariski topology coincide with the
-discrete topology `⊥`. -/
-theorem topology_pi_eq_zariskiTopology [TopologicalSpace R] [T1Space R] :
+/-- If `1` is not the sum of two nonzero elements with product `0` in the commutative semiring `R`,
+and `{0}` is closed in `R`, then on the characters `(ι → R) →ₐ[R] R` of a finite power of `R` the
+point (Gelfand) topology and the Zariski topology coincide; both are the discrete topology `⊥`. -/
+theorem topology_pi_eq_zariskiTopology [TopologicalSpace R] (h₀ : IsClosed ({0} : Set R))
+    (hR : ∀ e f : R, e * f = 0 → e + f = 1 → e = 0 ∨ f = 0) :
     (topology : TopologicalSpace ((ι → R) →ₐ[R] R)) = zariskiTopology := by
-  refine le_antisymm topology_le_zariskiTopology ?_
-  rw [zariskiTopology_pi_eq_bot]
+  refine le_antisymm (topology_le_zariskiTopology h₀) ?_
+  rw [zariskiTopology_pi_eq_bot hR]
   exact bot_le
 
 end FinitePi
