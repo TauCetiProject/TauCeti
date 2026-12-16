@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Convex.KreinMilman
 public import TauCeti.Geometry.Convex.Cone.Face.Exposed
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Face
 public import TauCeti.Geometry.Toric.Algebraic.Regular
-public import TauCeti.Geometry.Toric.Delzant.Face
+public import TauCeti.Geometry.Toric.Delzant.Face.Basic
 
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 
@@ -53,8 +53,8 @@ comparison.
   of `Δ` (`TauCeti.Toric.IsDelzant.mem_normalFan_cones_iff`), and for points of a Delzant polytope
   the normal cone at `x` lies in the one at `y` exactly when every facet through `x` passes
   through `y` (`TauCeti.Toric.IsDelzant.normalCone_le_normalCone_iff`). The face dictionary of
-  `TauCeti.Geometry.Toric.Delzant.Face` indexes the nonempty faces of `Δ` by the sets of facets
-  through their relative interior points, reversing inclusion; read through it, these two
+  `TauCeti.Geometry.Toric.Delzant.Face.Basic` indexes the nonempty faces of `Δ` by the sets of
+  facets through their relative interior points, reversing inclusion; read through it, these two
   statements match the faces of `Δ` with the cones of the normal fan. In particular distinct
   vertices have distinct normal cones (`TauCeti.Toric.IsDelzant.injOn_normalCone`).
 * **Translations.** Translating the polytope, which shifts the moment map by a constant, does not

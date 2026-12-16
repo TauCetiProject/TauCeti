@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Expand
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Rescale
 
+import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Data.Finsupp.DivMod
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.RingTheory.MvPowerSeries.Basic
@@ -724,9 +725,7 @@ noncomputable def restrictedExpandAlgebraMap (q : ℕ) (hq : q ≠ 0) (hr : ∀ 
     IsRestricted.subring (R := K) c →ₐ[K] IsRestricted.subring (R := K') r where
   toRingHom :=
     (restrictedExpand q hq hr).toRingHom.comp
-      (restrictedMap (algebraMap K K') (C := ‖(1 : K')‖) fun a ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, mul_comm]
-        exact norm_smul_le a (1 : K'))
+      (restrictedMap (algebraMap K K') (C := ‖(1 : K')‖) TauCeti.norm_algebraMap_le_norm_one_mul)
   commutes' a := Subtype.ext <| by
     rw [RingHom.toFun_eq_coe, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       coe_restrictedExpand, coe_restrictedMap, coe_algebraMap_isRestrictedSubring,
@@ -738,9 +737,8 @@ private theorem restrictedExpandAlgebraMap_eq (q : ℕ) (hq : q ≠ 0) (hr : ∀
     (f : IsRestricted.subring (R := K) c) :
     restrictedExpandAlgebraMap (K' := K') q hq hr f =
       restrictedExpand q hq hr
-        (restrictedMap (algebraMap K K') (C := ‖(1 : K')‖) (fun a ↦ by
-          rw [Algebra.algebraMap_eq_smul_one, mul_comm]
-          exact norm_smul_le a (1 : K')) f) :=
+        (restrictedMap (algebraMap K K') (C := ‖(1 : K')‖) TauCeti.norm_algebraMap_le_norm_one_mul
+          f) :=
   rfl
 
 /-- The underlying formal power series of `restrictedExpandAlgebraMap` is `expand q` composed with

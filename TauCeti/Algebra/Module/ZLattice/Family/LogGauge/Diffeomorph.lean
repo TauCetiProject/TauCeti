@@ -17,8 +17,9 @@ Let `P : D_t → (Λ →ₗ[ℤ] E)` be a `C^n` family of full lattices over the
 `r ^ m`, with family of tori `Y = (D_t × E)/Λ`, and let `X = (D_z × E)/Λ` be its pullback along
 `z ↦ z ^ m` from the disc `D_z` of radius `r`. Fix `l : Λ` and suppose that the normalized pure
 translation action `TauCeti.logTranslationMulAction` of the `m`-th roots of unity on `X` is free,
-so that the cyclic quotient `Q = X / C_m` carries its quotient atlas and is a `C^n` manifold
-(`TauCeti.isManifold_torusFamilyAffineQuotient`). When `0 < r`, freeness is a condition on the
+so that the cyclic quotient `Q = X / C_m` carries its quotient atlas
+`TauCeti.torusFamilyCyclicQuotientChartedSpace` and is a `C^n` manifold
+(`TauCeti.isManifold_torusFamilyCyclicQuotient`). When `0 < r`, freeness is a condition on the
 central torus only: it holds exactly when the class of `l` in `Λ ⧸ mΛ` has exact order `m`
 (`TauCeti.isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_mk_eq`).
 
@@ -92,17 +93,8 @@ private theorem contMDiffAt_of_eq_torusFamilyLogGaugeEquiv
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     ContMDiffAt (𝓘(ℂ).prod 𝓘(ℂ, E)) (𝓘(ℂ).prod 𝓘(ℂ, E)) n F (Quotient.mk _ x₀) := by
   let _ := periodAddAction P
   let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
@@ -111,20 +103,8 @@ private theorem contMDiffAt_of_eq_torusFamilyLogGaugeEquiv
     (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
     (fun z ↦ powPullbackPeriod_injective P z (hinj _))
   let _ := logTranslationMulAction P l
-  let _ := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
-  rw [← ((isLocalDiffeomorph_torusFamilyAffineQuotient_mk (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-    (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun _ ↦ contMDiff_snd) (contMDiff_logTranslationSection P hP hinj l) hfree) x₀
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
+  rw [← (isLocalDiffeomorph_torusFamilyCyclicQuotient_mk P hP hinj l hfree x₀
     ).contMDiffAt_comp_iff le_rfl]
   have hopen : IsOpen {x : AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E) |
       ((torusFamilyProjection (powPullbackPeriod m r P) x : rootsOfUnityBall m r) : ℂ) ≠ 0} :=
@@ -158,17 +138,8 @@ private theorem contMDiffAt_of_eq_torusFamilyLogGaugeEquiv_symm
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     ContMDiffAt (𝓘(ℂ).prod 𝓘(ℂ, E)) (𝓘(ℂ).prod 𝓘(ℂ, E)) n F (Quotient.mk _ (t₀, e₀)) := by
   let _ := periodAddAction P
   let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
@@ -177,24 +148,12 @@ private theorem contMDiffAt_of_eq_torusFamilyLogGaugeEquiv_symm
     (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
     (fun z ↦ powPullbackPeriod_injective P z (hinj _))
   let _ := logTranslationMulAction P l
-  let _ := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   rw [← (isLocalDiffeomorph_torusFamily_mk P hinj hP (t₀, e₀)).contMDiffAt_comp_iff le_rfl]
   -- Near `t₀`, use a `C^n` local `m`-th root `w t` of `t` and a `C^n` logarithm `L t`.
   obtain ⟨w, L, hw, hL, hLw⟩ :=
     rootsOfUnityBall.exists_contMDiffAt_powMap_eq_and_exp_eq (n := n) hr ht₀
-  have hπ := ((isLocalDiffeomorph_torusFamilyAffineQuotient_mk (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-    (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun _ ↦ contMDiff_snd) (contMDiff_logTranslationSection P hP hinj l) hfree).contMDiff.comp
+  have hπ := ((isLocalDiffeomorph_torusFamilyCyclicQuotient_mk P hP hinj l hfree).contMDiff.comp
     (isLocalDiffeomorph_torusFamily_mk (powPullbackPeriod m r P)
       (fun z ↦ powPullbackPeriod_injective P z (hinj _))
       (fun l ↦ contMDiff_powPullbackPeriod P (hP l))).contMDiff)
@@ -217,17 +176,8 @@ private theorem contMDiff_torusFamilyLogGaugeEquiv :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -251,17 +201,8 @@ private theorem contMDiff_torusFamilyLogGaugeEquiv :
   let _ := periodAddAction P
   let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   let _ := periodAddAction (powPullbackPeriod m r P)
-  let _ := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
   let _ := logTranslationMulAction P l
-  let _ := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   let _ : ChartedSpace (ModelProd ℂ E)
       {q : orbitRel.Quotient (rootsOfUnity m ℂ)
           (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -305,17 +246,8 @@ private theorem contMDiff_torusFamilyLogGaugeEquiv_symm :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -340,17 +272,8 @@ private theorem contMDiff_torusFamilyLogGaugeEquiv_symm :
   let _ := periodAddAction P
   let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   let _ := periodAddAction (powPullbackPeriod m r P)
-  let _ := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
   let _ := logTranslationMulAction P l
-  let _ := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   let _ : ChartedSpace (ModelProd ℂ E)
       {q : orbitRel.Quotient (rootsOfUnity m ℂ)
           (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -400,17 +323,8 @@ noncomputable def torusFamilyLogGaugeDiffeomorph :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -443,17 +357,8 @@ noncomputable def torusFamilyLogGaugeDiffeomorph :
   letI := periodAddAction P
   letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   letI := periodAddAction (powPullbackPeriod m r P)
-  letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
   letI := logTranslationMulAction P l
-  letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+  letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   letI : ChartedSpace (ModelProd ℂ E)
       {q : orbitRel.Quotient (rootsOfUnity m ℂ)
           (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -482,17 +387,8 @@ noncomputable def torusFamilyLogGaugeDiffeomorph :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -522,17 +418,8 @@ underlying map. -/
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -561,17 +448,8 @@ underlying map. -/
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -602,17 +480,8 @@ theorem torusFamilyLogGaugeDiffeomorph_mk
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -652,17 +521,8 @@ theorem coe_torusFamilyProjection_torusFamilyLogGaugeDiffeomorph
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
@@ -699,17 +559,8 @@ theorem torusFamilyLogGaugeDiffeomorph_symm_mk {t : Metric.ball (0 : ℂ) (r ^ m
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
-    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     letI := logTranslationMulAction P l
-    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI : ChartedSpace (ModelProd ℂ E)
         {q : orbitRel.Quotient (rootsOfUnity m ℂ)
             (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
