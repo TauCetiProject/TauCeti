@@ -31,11 +31,9 @@ character of its tangent bundle:
   the same stated with an actual loop `γ : Path x x`.
 * `not_joined_const_of_tangentOrientationCharacter_eq_neg_one`:
   a loop with orientation character `-1` is not freely homotopic to a constant loop, so its free
-  homotopy class is nontrivial. We also record the equivalent statements in terms of
-  `ConjClasses`, `ZerothHomotopy` and `pathComponent`.
-* `not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one` and
-  `not_mem_pathComponent_const_of_freeLoopOrientationCharacter_eq_neg_one`:
-  the same statements for an arbitrary free loop `f : C(S¹, M)`; the invariance of the free-loop
+  homotopy class is nontrivial.
+* `not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one`:
+  the same statement for an arbitrary free loop `f : C(S¹, M)`; the invariance of the free-loop
   orientation character under free homotopy is
   `TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_eq_of_joined`.
 * `exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const`:
@@ -148,23 +146,6 @@ theorem tangentOrientationCharacter_ne_one_of_eq_neg_one {x : M} {g : Fundamenta
   rw [h1, map_one] at hg
   exact (neg_units_ne_self (1 : ℤˣ)) hg.symm
 
-/-- A fundamental group element with orientation character `-1` is not conjugate to the
-identity. -/
-theorem not_isConj_one_of_tangentOrientationCharacter_eq_neg_one {x : M}
-    {g : FundamentalGroup M x} (hg : tangentOrientationCharacter I x g = -1) :
-    ¬ IsConj g 1 := by
-  intro h
-  exact tangentOrientationCharacter_ne_one_of_eq_neg_one hg (isConj_one_left.mp h)
-
-/-- The conjugacy class of a fundamental group element with orientation character `-1` is
-nontrivial. -/
-theorem conjClasses_mk_ne_one_of_tangentOrientationCharacter_eq_neg_one {x : M}
-    {g : FundamentalGroup M x} (hg : tangentOrientationCharacter I x g = -1) :
-    ConjClasses.mk g ≠ ConjClasses.mk (1 : FundamentalGroup M x) := by
-  intro h
-  exact not_isConj_one_of_tangentOrientationCharacter_eq_neg_one hg
-    (ConjClasses.mk_eq_mk_iff_isConj.mp h)
-
 /-- **An orientation-reversing free loop is not freely homotopic to a constant loop.** The free
 loop `f` is not joined in `C(S¹, M)` to any constant loop. -/
 theorem not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one {f : C(Circle, M)}
@@ -199,49 +180,6 @@ theorem not_joined_const_of_tangentOrientationCharacter_eq_neg_one {x : M} (γ :
       (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = -1
     exact hγ
   exact not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one (I := I) hf y
-
-/-- **The free homotopy class of an orientation-reversing free loop is nontrivial**: such a free
-loop is not in the path component of any constant loop. -/
-theorem not_mem_pathComponent_const_of_freeLoopOrientationCharacter_eq_neg_one {f : C(Circle, M)}
-    (hf : TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-        (fun x : M => TangentSpace I x)
-        (Fintype.card_fin (Module.finrank ℝ E)) f = -1)
-    (y : M) : f ∉ pathComponent (ContinuousMap.const Circle y) := by
-  rw [mem_pathComponent_iff]
-  exact fun h ↦ not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one hf y h.symm
-
-/-- The path component of an orientation-reversing free loop is a nonzero element of
-`π₀(C(S¹, M))`: it differs from the class of every constant loop. -/
-theorem zerothHomotopy_ne_const_of_freeLoopOrientationCharacter_eq_neg_one {f : C(Circle, M)}
-    (hf : TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-        (fun x : M => TangentSpace I x)
-        (Fintype.card_fin (Module.finrank ℝ E)) f = -1)
-    (y : M) : ZerothHomotopy.mk f ≠ ZerothHomotopy.mk (ContinuousMap.const Circle y) := by
-  intro h
-  exact not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one hf y
-    (ZerothHomotopy.mk_eq_mk_iff.mp h)
-
-/-- **The free homotopy class of an orientation-reversing loop is nontrivial**: it is not the
-path component of any constant loop in the free loop space. -/
-theorem not_mem_pathComponent_const_of_tangentOrientationCharacter_eq_neg_one {x : M}
-    (γ : Path x x)
-    (hγ : tangentOrientationCharacter I x
-      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = -1)
-    (y : M) : γ.toCircle ∉ pathComponent (ContinuousMap.const Circle y) := by
-  rw [mem_pathComponent_iff]
-  exact fun h ↦ not_joined_const_of_tangentOrientationCharacter_eq_neg_one γ hγ y h.symm
-
-/-- **The free homotopy class of an orientation-reversing loop is a nonzero element of
-`π₀(C(S¹, M))`**: it differs from the class of every constant loop. -/
-theorem zerothHomotopy_toCircle_ne_const_of_tangentOrientationCharacter_eq_neg_one {x : M}
-    (γ : Path x x)
-    (hγ : tangentOrientationCharacter I x
-      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = -1)
-    (y : M) :
-    ZerothHomotopy.mk γ.toCircle ≠ ZerothHomotopy.mk (ContinuousMap.const Circle y) := by
-  intro h
-  exact not_joined_const_of_tangentOrientationCharacter_eq_neg_one γ hγ y
-    (ZerothHomotopy.mk_eq_mk_iff.mp h)
 
 /-- **Existence of an orientation-reversing free loop.** On a connected non-orientable manifold
 there is a free loop with orientation character `-1`. -/

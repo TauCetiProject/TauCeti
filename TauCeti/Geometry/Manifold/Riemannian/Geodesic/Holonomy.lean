@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ParallelFrame
 public import TauCeti.Geometry.Manifold.Orientation.Cover.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.OrthonormalFrame
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
+public import TauCeti.Geometry.Manifold.Orientation.Cover.TangentCharacter
 
 /-!
 # Holonomy of a closed geodesic
@@ -250,42 +251,6 @@ theorem holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) (hper : γ 1 = �
     rw [real_inner_comm, ← hinner i, real_inner_comm]
   rw [hH, hR]
 
-/-- **The holonomy preserves orientation**: if `M` is orientable, the determinant of the holonomy
-isometry of a `1`-periodic all-time geodesic is positive. -/
-theorem holonomy_det_pos [TauCeti.Orientable I M] (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
-    0 < LinearMap.det
-      ((holonomy hγ hper).toLinearEquiv :
-        TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) := by
-  obtain ⟨o₀⟩ := (‹TauCeti.Orientable I M› : TauCeti.Orientable I M).nonempty_orientation
-  have hcontγ : Continuous γ := hγ.contMDiff_infty.continuous
-  have hcont : ∀ i, Continuous fun t ↦
-      (⟨γ t, frameAt hγ t i⟩ : TangentBundle I M) := frameAt_cont hγ
-  have hcard : Nat.card (Fin (Module.finrank ℝ E)) =
-      Module.finrank ℝ (TangentSpace I (γ 0)) := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_fin, TauCeti.finrank_tangentSpace]
-  have hor := _root_.Orientation.eq_or_eq_neg
-    ((frameAt hγ 0).toBasis.orientation) (o₀.orientationAt (γ 0)) hcard
-  rcases hor with h0 | h0
-  · -- `o₀` already has the orientation of the initial frame at `γ 0`.
-    have h1 := orientation_eq_of_continuous_orthonormalBasis o₀ (frameAt hγ) hcontγ hcont h0 1
-    have hcast : (hper ▸ frameAt hγ 1).toBasis.orientation =
-        (frameAt hγ 0).toBasis.orientation := by
-      rw [cast_orthonormalBasis_toBasis, ← cast_basis_orientation, h1,
-        orientationAt_cast_eq hper o₀, h0]
-    exact det_pos_of_orthonormalBasis_orientation_eq (frameAt hγ 0) (hper ▸ frameAt hγ 1) hcast
-  · -- Reversing the orientation of `M` matches the initial frame at `γ 0`.
-    let o : TauCeti.Manifold.Orientation I M (Fin (Module.finrank ℝ E)) := -o₀
-    have h0' : (frameAt hγ 0).toBasis.orientation = o.orientationAt (γ 0) := by
-      rw [show o.orientationAt (γ 0) = -o₀.orientationAt (γ 0) from
-        TauCeti.Manifold.Orientation.orientationAt_neg o₀ (γ 0)]
-      exact h0
-    have h1 := orientation_eq_of_continuous_orthonormalBasis o (frameAt hγ) hcontγ hcont h0' 1
-    have hcast : (hper ▸ frameAt hγ 1).toBasis.orientation =
-        (frameAt hγ 0).toBasis.orientation := by
-      rw [cast_orthonormalBasis_toBasis, ← cast_basis_orientation, h1,
-        orientationAt_cast_eq hper o, h0']
-    exact det_pos_of_orthonormalBasis_orientation_eq (frameAt hγ 0) (hper ▸ frameAt hγ 1) hcast
-
 omit [I.Boundaryless] [T2Space M] in
 /-- A geodesic velocity field is smooth and parallel. -/
 theorem curveVelocity_smooth_parallel (hγ : IsGeodesicCurve I γ) :
@@ -354,14 +319,6 @@ private noncomputable def initialOrientation (hγ : IsGeodesicCurve I γ) :
     _root_.Orientation ℝ (TangentSpace I (γ 0)) (Fin (Module.finrank ℝ E)) :=
   (frameAt hγ 0).toBasis.orientation
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The cardinality of `Fin (finrank ℝ E)` is the rank of a tangent space. -/
-private theorem card_fin_finrank_tangentSpace (x : M) :
-    Fintype.card (Fin (Module.finrank ℝ E)) = Module.finrank ℝ (TangentSpace I x) := by
-  rw [Fintype.card_fin, TauCeti.finrank_tangentSpace]
-
 /-- The continuous lift of `loopPath hγ hper` to the orientation cover, determined by the loop of
 frames `t ↦ (frameAt hγ t).toBasis.orientation`. -/
 private noncomputable def loopOrientationLift (hγ : IsGeodesicCurve I γ) :
@@ -427,7 +384,7 @@ private theorem fiberEquiv_loopOrientationLift_one (hγ : IsGeodesicCurve I γ) 
 private theorem orientationTransport_loopPath_eq (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
     TauCeti.VectorBundleOrientationCover.orientationTransport
         (fun x : M => TangentSpace I x) (F := E)
-        (card_fin_finrank_tangentSpace (I := I) (γ 0)) (loopPath hγ hper)
+        (Fintype.card_fin (Module.finrank ℝ E)) (loopPath hγ hper)
         (initialOrientation hγ) =
       (hper ▸ frameAt hγ 1).toBasis.orientation := by
   have h0 : (loopOrientationLift hγ 0).proj = γ 0 := by
@@ -441,13 +398,13 @@ private theorem orientationTransport_loopPath_eq (hγ : IsGeodesicCurve I γ) (h
     simp only [Function.comp_apply, loopOrientationLift_apply, loopPath_apply]
   have htransport := TauCeti.VectorBundleOrientationCover.orientationTransport_eq_of_lift
     (F := E) (E := fun x : M => TangentSpace I x) (ι := Fin (Module.finrank ℝ E))
-    (card_fin_finrank_tangentSpace (I := I) (γ 0)) (loopPath hγ hper)
+    (Fintype.card_fin (Module.finrank ℝ E)) (loopPath hγ hper)
     (loopOrientationLift hγ) hlift h0 h1
   have hleft := fiberEquiv_loopOrientationLift_zero hγ h0
   have hright := fiberEquiv_loopOrientationLift_one hγ hper h1
   have htransition : TauCeti.VectorBundleOrientationCover.orientationTransport
       (fun x : M => TangentSpace I x) (F := E)
-      (card_fin_finrank_tangentSpace (I := I) (γ 0)) (loopPath hγ hper)
+      (Fintype.card_fin (Module.finrank ℝ E)) (loopPath hγ hper)
       (initialOrientation hγ) =
       (hper ▸ (frameAt hγ 1).toBasis.orientation :
         _root_.Orientation ℝ (TangentSpace I (γ 0)) (Fin (Module.finrank ℝ E))) := by
@@ -491,10 +448,22 @@ theorem holonomy_det_pos_iff_orientationCharacter_eq_one (hγ : IsGeodesicCurve 
         (FundamentalGroup.fromPath (.mk (loopPath hγ hper))) = 1 := by
   have h := TauCeti.VectorBundleOrientationCover.orientationCharacter_fromPath_eq_one_iff
     (F := E) (E := fun x : M => TangentSpace I x) (ι := Fin (Module.finrank ℝ E))
-    (card_fin_finrank_tangentSpace (I := I) (γ 0)) (loopPath hγ hper)
+    (Fintype.card_fin (Module.finrank ℝ E)) (loopPath hγ hper)
     (initialOrientation hγ)
   rw [orientationTransport_loopPath_eq hγ hper] at h
   exact (holonomy_det_pos_iff_endpoint_orientation hγ hper).trans h.symm
+
+/-- **The holonomy preserves orientation**: if `M` is orientable, the determinant of the holonomy
+isometry of a `1`-periodic all-time geodesic is positive. -/
+theorem holonomy_det_pos [TauCeti.Orientable I M] (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
+    0 < LinearMap.det
+      ((holonomy hγ hper).toLinearEquiv :
+        TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) := by
+  apply (holonomy_det_pos_iff_orientationCharacter_eq_one hγ hper).mpr
+  simpa only [TauCeti.Manifold.OrientationCover.tangentOrientationCharacter_apply] using
+    TauCeti.Manifold.OrientationCover.tangentOrientationCharacter_eq_one_of_orientable
+      (I := I) (M := M) (‹TauCeti.Orientable I M› : TauCeti.Orientable I M) (γ 0)
+      (FundamentalGroup.fromPath (.mk (loopPath hγ hper)))
 
 /-- **The sign of the holonomy determinant is the orientation character of the tangent bundle
 along the loop `t ↦ γ t`.** -/
@@ -517,11 +486,7 @@ theorem holonomy_sign_eq_orientationCharacter (hγ : IsGeodesicCurve I γ) (hper
       intro hpos
       have hc := hchar.mp hpos
       rw [h] at hc
-      have : (-1 : ℤˣ) ≠ 1 := by
-        intro hEq
-        have hv := congrArg Units.val hEq
-        norm_num at hv
-      exact absurd hc this
+      exact absurd hc (neg_units_ne_self (1 : ℤˣ))
     rw [ite_eq_right hnot, h]
 
 /-- **The holonomy of an orientation-reversing loop has negative determinant.** -/
@@ -534,10 +499,7 @@ theorem holonomy_det_neg_of_orientationCharacter_eq_neg_one (hγ : IsGeodesicCur
         ((holonomy hγ hper).toLinearEquiv :
           TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) < 0 := by
   have h := holonomy_sign_eq_orientationCharacter hγ hper
-  have hne : (1 : ℤˣ) ≠ -1 := by
-    intro hEq
-    have hv := congrArg Units.val hEq
-    norm_num at hv
+  have hne : (1 : ℤˣ) ≠ -1 := units_ne_neg_self (1 : ℤˣ)
   have hnot : ¬ 0 < LinearMap.det
       ((holonomy hγ hper).toLinearEquiv :
         TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) := by

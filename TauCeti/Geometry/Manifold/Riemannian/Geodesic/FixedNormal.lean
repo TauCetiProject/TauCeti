@@ -31,17 +31,17 @@ nonzero parallel normal field with matching endpoint values.
 * `TauCeti.Manifold.curveVelocityLift_eq_of_periodic`:
   periodic velocity gives equality of the velocity lifts at `0` and `1`, the matching-velocity
   hypothesis of the closed second-variation theorem.
-* `TauCeti.Manifold.tangentSpace_cast_eq_of_heq`,
-  `TauCeti.Manifold.tangentSpace_cast_eq_of_val_eq`,
+* `TauCeti.Manifold.tangentSpace_cast_eq_of_heq` and
   `TauCeti.Manifold.totalSpace_mk'_eq_of_eq`: transport lemmas for tangent vectors and
   tangent-bundle points along equalities of base points. The shared cast-equality and
   scalar-transport lemmas live in `Geodesic/Holonomy.lean`.
 * `TauCeti.Manifold.holonomy_exists_parallel_field`: the parallel-transport universal property of
   the holonomy isometry.
-* `TauCeti.Manifold.exists_parallel_normal_field_even_of_orientable` and
-  `TauCeti.Manifold.exists_parallel_normal_field_odd_of_orientationReversing`: the concrete
-  closed-geodesic fixed-normal fields in the even-dimensional orientable and odd-dimensional
-  orientation-reversing cases, together with the velocity-compatibility lemmas.
+* `TauCeti.Manifold.exists_parallel_normal_field_even_of_orientable_of_curveVelocityLift` and
+  `TauCeti.Manifold.exists_parallel_normal_field_odd_of_orientationReversing_of_curveVelocityLift`:
+  the concrete closed-geodesic fixed-normal fields in the even-dimensional orientable and
+  odd-dimensional orientation-reversing cases, with endpoint velocity matching; periodic velocity
+  input is converted by `curveVelocityLift_eq_of_periodic`.
 
 The determinant helpers used in the even- and odd-dimensional statements live in
 `TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant`
@@ -241,16 +241,6 @@ theorem tangentSpace_cast_eq_of_heq {x y : M} (h : x = y) {u : TangentSpace I x}
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Transporting a tangent vector along an equality of base points does not change its
-model-space value. -/
-theorem tangentSpace_cast_eq_of_val_eq {x y : M} (h : x = y) {u : TangentSpace I x}
-    {v : TangentSpace I y} (huv : (u : E) = (v : E)) : (h ▸ u : TangentSpace I y) = v := by
-  cases h
-  exact huv
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- Equality of tangent-bundle points from an equality of base points and a transported fibre
 equality. -/
 theorem totalSpace_mk'_eq_of_eq {x y : M} (h : x = y) {v : TangentSpace I x}
@@ -322,28 +312,6 @@ theorem holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurve I γ) (hper : 
   have h := holonomy_apply_eq_parallel hγ hper (curveVelocity_smooth_parallel hγ)
   rw [h, hvel]
 
-/-- **Fixed normal parallel field from holonomy: even-dimensional orientable case.** Let `M` be an
-orientable Riemannian manifold of even dimension and `γ` a closed geodesic (`γ 1 = γ 0`) with
-periodic velocity and nonzero velocity at `0`. Then there is a smooth parallel normal field `V`
-along `γ`, nowhere vanishing, with matching endpoint values `(γ 1 = γ 0) ▸ V 1 = V 0`.
-
-This is the field `V` needed for the closed second-variation argument. -/
-theorem exists_parallel_normal_field_even_of_orientable [TauCeti.Orientable I M]
-    (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
-    (hvel : Function.Periodic (curveVelocity I γ) 1)
-    (hvelne : curveVelocity I γ 0 ≠ 0)
-    (heven : Even (Module.finrank ℝ E)) :
-    ∃ V : ∀ t, TangentSpace I (γ t),
-      V 0 ≠ 0 ∧
-      (∀ t, V t ≠ 0) ∧
-      (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
-      (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
-      (∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0) ∧
-      (hper ▸ V 1) = V 0 :=
-  exists_parallel_normal_field_of_holonomy_even hγ hper (holonomy hγ hper)
-    (holonomy_curveVelocity hγ hper hvel) hvelne heven
-    (holonomy_det_pos hγ hper) (holonomy_exists_parallel_field hγ hper)
-
 /-- **Fixed normal parallel field: even-dimensional orientable case, endpoint velocity matching.**
 The same conclusion as `exists_parallel_normal_field_even_of_orientable`, replacing the periodic
 velocity hypothesis by the endpoint matching `curveVelocityLift I γ 0 = curveVelocityLift I γ 1`
@@ -364,30 +332,6 @@ theorem exists_parallel_normal_field_even_of_orientable_of_curveVelocityLift
   exists_parallel_normal_field_of_holonomy_even hγ hper (holonomy hγ hper)
     (holonomy_curveVelocity_of_endpoint hγ hper (curveVelocity_cast_eq_of_lift_eq hper hvel))
     hvelne heven (holonomy_det_pos hγ hper) (holonomy_exists_parallel_field hγ hper)
-
-/-- **Fixed normal parallel field from holonomy: odd-dimensional orientation-reversing case.** Let
-`γ` be a closed geodesic in odd dimension whose loop has orientation character `-1`, so that its
-holonomy reverses orientation. Then there is a smooth parallel normal field `V` along `γ`, nowhere
-vanishing, with matching endpoint values `(γ 1 = γ 0) ▸ V 1 = V 0`. -/
-theorem exists_parallel_normal_field_odd_of_orientationReversing
-    (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
-    (hvel : Function.Periodic (curveVelocity I γ) 1)
-    (hvelne : curveVelocity I γ 0 ≠ 0)
-    (hodd : Odd (Module.finrank ℝ E))
-    (hchar : TauCeti.VectorBundleOrientationCover.orientationCharacter E
-        (fun x : M ↦ TangentSpace I x) (Fintype.card_fin (Module.finrank ℝ E)) (γ 0)
-        (FundamentalGroup.fromPath (.mk (loopPath hγ hper))) = -1) :
-    ∃ V : ∀ t, TangentSpace I (γ t),
-      V 0 ≠ 0 ∧
-      (∀ t, V t ≠ 0) ∧
-      (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
-      (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
-      (∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0) ∧
-      (hper ▸ V 1) = V 0 :=
-  exists_parallel_normal_field_of_holonomy_odd hγ hper (holonomy hγ hper)
-    (holonomy_curveVelocity hγ hper hvel) hvelne hodd
-    (holonomy_det_neg_of_orientationCharacter_eq_neg_one hγ hper hchar)
-    (holonomy_exists_parallel_field hγ hper)
 
 /-- **Fixed normal parallel field: odd-dimensional orientation-reversing case, endpoint velocity
 matching.** The same conclusion as `exists_parallel_normal_field_odd_of_orientationReversing`,
@@ -412,28 +356,6 @@ theorem exists_parallel_normal_field_odd_of_orientationReversing_of_curveVelocit
     (holonomy_curveVelocity_of_endpoint hγ hper (curveVelocity_cast_eq_of_lift_eq hper hvel))
     hvelne hodd
     (holonomy_det_neg_of_orientationCharacter_eq_neg_one hγ hper hchar)
-    (holonomy_exists_parallel_field hγ hper)
-
-/-- **Fixed normal parallel field: odd-dimensional case with negative holonomy determinant.** A
-variant of `exists_parallel_normal_field_odd_of_orientationReversing` taking the negative
-determinant of the holonomy directly. -/
-theorem exists_parallel_normal_field_odd_of_holonomy_det_neg
-    (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
-    (hvel : Function.Periodic (curveVelocity I γ) 1)
-    (hvelne : curveVelocity I γ 0 ≠ 0)
-    (hodd : Odd (Module.finrank ℝ E))
-    (hneg : LinearMap.det
-        ((holonomy hγ hper).toLinearEquiv :
-          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) < 0) :
-    ∃ V : ∀ t, TangentSpace I (γ t),
-      V 0 ≠ 0 ∧
-      (∀ t, V t ≠ 0) ∧
-      (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
-      (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
-      (∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0) ∧
-      (hper ▸ V 1) = V 0 :=
-  exists_parallel_normal_field_of_holonomy_odd hγ hper (holonomy hγ hper)
-    (holonomy_curveVelocity hγ hper hvel) hvelne hodd hneg
     (holonomy_exists_parallel_field hγ hper)
 
 end TauCeti.Manifold

@@ -317,48 +317,6 @@ theorem eventually_joined_exponentialVariation
   · exact joined_loopOfClosedCurve_exponentialVariation hγcont hγ1 hVend hVsmooth hsmul
       (fun u hu t ht => hs u hu t ht)
 
-open TauCeti.Manifold in
-/-- The normal part of `V` has nonnegative index form at a local length minimum of the exponential
-variation. -/
-private lemma indexForm_sub_starProjection_nonneg_of_isLocalMin_exponentialVariation
-    {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
-    (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
-    (hγ1 : γ 1 = γ 0)
-    (hvel : TauCeti.Manifold.curveVelocityLift I γ 0 =
-      TauCeti.Manifold.curveVelocityLift I γ 1)
-    (hvelne : ∀ t, TauCeti.Manifold.curveVelocity I γ t ≠ 0)
-    (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
-      (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
-    (hVend : hγ1 ▸ V 1 = V 0)
-    (hmin : IsLocalMin (fun s ↦ Manifold.pathELength I
-      (TauCeti.Manifold.exponentialVariation I γ V s) 0 1) 0) :
-    0 ≤ TauCeti.Manifold.indexForm I γ
-      (fun t ↦ V t - (ℝ ∙ TauCeti.Manifold.curveVelocity I γ t).starProjection (V t))
-      (fun t ↦ V t - (ℝ ∙ TauCeti.Manifold.curveVelocity I γ t).starProjection (V t)) 0 1 := by
-  -- The geodesic `γ` is a geodesic on the open interval `(0, 1)`.
-  have hγIoo : TauCeti.Manifold.IsGeodesicCurveOn I γ (Ioo (0 : ℝ) 1) :=
-    (TauCeti.Manifold.isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo).2
-      ⟨hγ.contMDiff.contMDiffOn, fun t _ ↦ hγ.acceleration_eq_zero t⟩
-  -- The constant speed `C = ‖γ'(0)‖` is positive.
-  let C : ℝ := ‖TauCeti.Manifold.curveVelocity I γ 0‖
-  have hC : 0 < C := norm_pos_iff.mpr (hvelne 0)
-  have hspeed : ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖TauCeti.Manifold.curveVelocity I γ t‖ = C :=
-    fun t _ ↦ (hγ.norm_curveVelocity_eq 0 t).symm
-  -- The exponential variation is a `C³` closed-loop variation of `γ` with variation field `V`.
-  have h :=
-    indexForm_sub_starProjection_nonneg_of_isLocalMin_pathELength_of_curveVelocityLift_eq
-      (a := (0 : ℝ)) (b := 1) (F := TauCeti.Manifold.exponentialVariation I γ V) (by norm_num)
-      (fun t _ ↦ TauCeti.Manifold.contMDiffAt_exponentialVariation_zero γ V (hVsmooth t))
-      (by rw [TauCeti.Manifold.exponentialVariation_zero]; exact hγIoo)
-      hC
-      (by rw [TauCeti.Manifold.exponentialVariation_zero]; exact hspeed)
-      (Eventually.of_forall (fun s ↦ exponentialVariation_apply_eq_of_endpoint hγ1 hVend s))
-      (by rw [TauCeti.Manifold.exponentialVariation_zero]; exact hvel)
-      hmin
-  rw [TauCeti.Manifold.exponentialVariation_zero] at h
-  simpa only [TauCeti.Manifold.variationField_exponentialVariation_eq] using h
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- If `V` is orthogonal to the curve velocity, its projection onto the velocity line is zero. -/
@@ -397,7 +355,7 @@ theorem false_of_isLocalMin_of_parallel_periodic_normal
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
     (hγ1 : γ 1 = γ 0)
-    (hvel : TauCeti.Manifold.curveVelocityLift I γ 0 =
+    (_hvel : TauCeti.Manifold.curveVelocityLift I γ 0 =
       TauCeti.Manifold.curveVelocityLift I γ 1)
     (hvelne : ∀ t, TauCeti.Manifold.curveVelocity I γ t ≠ 0)
     (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
@@ -405,7 +363,7 @@ theorem false_of_isLocalMin_of_parallel_periodic_normal
     (hVpar : ∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0)
     (hVnormal : ∀ t, inner ℝ (V t) (TauCeti.Manifold.curveVelocity I γ t) = 0)
     (hVne : ∀ t, V t ≠ 0)
-    (hVend : hγ1 ▸ V 1 = V 0)
+    (_hVend : hγ1 ▸ V 1 = V 0)
     (hK : ∀ x (u v : TangentSpace I x), LinearIndependent ℝ ![u, v] →
       0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor x u v v) u)
     (hmin : IsLocalMin (fun s ↦ Manifold.pathELength I
@@ -413,10 +371,18 @@ theorem false_of_isLocalMin_of_parallel_periodic_normal
     False := by
   -- Since `V` is normal, its normal part is `V` itself.
   have hproj := sub_starProjection_eq_of_inner_eq_zero (γ := γ) (V := V) hVnormal
+  have hγIoo : TauCeti.Manifold.IsGeodesicCurveOn I γ (Ioo (0 : ℝ) 1) :=
+    (TauCeti.Manifold.isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo).2
+      ⟨hγ.contMDiff.contMDiffOn, fun t _ ↦ hγ.acceleration_eq_zero t⟩
+  let C : ℝ := ‖TauCeti.Manifold.curveVelocity I γ 0‖
+  have hC : 0 < C := norm_pos_iff.mpr (hvelne 0)
+  have hspeed : ∀ t ∈ Ioo (0 : ℝ) 1,
+      ‖TauCeti.Manifold.curveVelocity I γ t‖ = C :=
+    fun t _ ↦ (hγ.norm_curveVelocity_eq 0 t).symm
   have hnonnegV : 0 ≤ TauCeti.Manifold.indexForm I γ V V 0 1 := by
     simpa only [hproj] using
-      indexForm_sub_starProjection_nonneg_of_isLocalMin_exponentialVariation hγ hγ1 hvel hvelne
-        hVsmooth hVend hmin
+      indexForm_sub_starProjection_nonneg_of_isLocalMin_pathELength_exponentialVariation
+        (a := (0 : ℝ)) (b := 1) (by norm_num) (hVsmooth.contMDiffOn) hγIoo hC hspeed hmin
   -- The parallel normal field gives a strictly negative index-form direction.
   have hneg : TauCeti.Manifold.indexForm I γ V V 0 1 < 0 :=
     indexForm_neg_of_parallel_normal (a := (0 : ℝ)) (b := 1) (by norm_num)
