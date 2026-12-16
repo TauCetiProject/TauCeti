@@ -11,8 +11,9 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Delta
 # The Tate cup product along an isomorphism of finite groups
 
 A compatible pair `(e, φ)`, a group isomorphism `e : G ≃* H` together with a linear map `φ` from a
-`G`-representation `M` to an `H`-representation `N` satisfying `φ ∘ ρ g = σ (e g) ∘ φ`, induces a
-map `TauCeti.TateCohomology.map` on Tate cohomology in every degree. This file proves that these
+`G`-representation `M` to an `H`-representation `N` satisfying `φ ∘ ρ g = σ (e g) ∘ φ`, induces
+Mathlib's map `TateCohomology.map` on Tate cohomology in every degree, through
+`Representation.IsIntertwiningMap.toRes`. This file proves that these
 maps are compatible with the Tate cup product in all integer bidegrees
 (`TauCeti.TateCohomology.map_cup`): for compatible pairs `(e, φ₁)` and `(e, φ₂)`, the pair
 `(e, φ₁ ⊗ φ₂)` carries `x ∪ y` to the cup product of the images of `x` and `y`.
@@ -63,8 +64,9 @@ variable (e : G ≃* H) (N₁ : Rep k H)
 along `e` are intertwined by the pairs `Res(e)(N) → N`. -/
 private theorem δ_comp_map_res {S : ShortComplex (Rep k H)} (hS : S.ShortExact) (r : ℤ) :
     _root_.TateCohomology.δ ((shortExact_res (e : G →* H)).2 hS) r ≫
-        map (Rep.isIntertwiningMap_res S.X₁ (e : G →* H)) (r + 1) =
-      map (Rep.isIntertwiningMap_res S.X₃ (e : G →* H)) r ≫ _root_.TateCohomology.δ hS r :=
+        TateCohomology.map e (Rep.isIntertwiningMap_res S.X₁ (e : G →* H)).toRes (r + 1) =
+      TateCohomology.map e (Rep.isIntertwiningMap_res S.X₃ (e : G →* H)).toRes r ≫
+        _root_.TateCohomology.δ hS r :=
   δ_comp_map _ hS _ (Rep.isIntertwiningMap_res S.X₂ (e : G →* H)) _ (by ext; rfl) (by ext; rfl) r
 
 /-- The connecting maps of the tensor product with `N₁` of a `k`-split short exact sequence of
@@ -74,9 +76,10 @@ private theorem δ_comp_resTensorMap {D : ShortComplex (Rep k H)} (hD : D.ShortE
     _root_.TateCohomology.δ (haveI := ((shortExact_res (e : G →* H)).2 hD).epi_g;
       shortExact_map_tensorLeft_of_leftInverse ((shortExact_res (e : G →* H)).2 hD).exact
         (Rep.res (e : G →* H) N₁) hr) n ≫
-        map (Rep.isIntertwiningMap_tensor_res N₁ D.X₁ (e : G →* H)) (n + 1) =
-      map (Rep.isIntertwiningMap_tensor_res N₁ D.X₃ (e : G →* H)) n ≫ _root_.TateCohomology.δ
-        (haveI := hD.epi_g; shortExact_map_tensorLeft_of_leftInverse hD.exact N₁ hr) n := by
+        TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ D.X₁ (e : G →* H)).toRes (n + 1) =
+      TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ D.X₃ (e : G →* H)).toRes n ≫
+        _root_.TateCohomology.δ
+          (haveI := hD.epi_g; shortExact_map_tensorLeft_of_leftInverse hD.exact N₁ hr) n := by
   have := hD.epi_g
   have := ((shortExact_res (e : G →* H)).2 hD).epi_g
   exact δ_comp_map
@@ -95,10 +98,10 @@ morphism `m ↦ m ⊗ y`, and the pairs `Res(e)(N) → N` are natural in such mo
 private theorem cupH0_map_res (N₂ : Rep k H) (p : ℤ)
     (x : tateCohomology (Rep.res (e : G →* H) N₁) p)
     (y : tateCohomology (Rep.res (e : G →* H) N₂) 0) :
-    map (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)) p
+    TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes p
         (cupH0 (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) N₂) p x y) =
-      cupH0 N₁ N₂ p (map (Rep.isIntertwiningMap_res N₁ (e : G →* H)) p x)
-        (map (Rep.isIntertwiningMap_res N₂ (e : G →* H)) 0 y) := by
+      cupH0 N₁ N₂ p (TateCohomology.map e (Rep.isIntertwiningMap_res N₁ (e : G →* H)).toRes p x)
+        (TateCohomology.map e (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes 0 y) := by
   induction y using H0_induction_on with
   | h v =>
     rw [cupH0_H0π, H0π_comp_map_apply, cupH0_H0π]
@@ -122,18 +125,19 @@ private theorem map_res_cup_δ {D : ShortComplex (Rep k H)} (hD : D.ShortExact)
     {r : D.X₂.V →ₗ[k] D.X₁.V} (hr : Function.LeftInverse r D.f.hom) {p q n : ℤ} (h : p + q = n)
     (x : tateCohomology (Rep.res (e : G →* H) N₁) p)
     (y : tateCohomology (Rep.res (e : G →* H) D.X₃) q) :
-    map (Rep.isIntertwiningMap_tensor_res N₁ D.X₁ (e : G →* H)) (n + 1)
+    TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ D.X₁ (e : G →* H)).toRes (n + 1)
         (cup (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) D.X₁) p (q + 1) (n + 1) (by omega) x
           (_root_.TateCohomology.δ ((shortExact_res (e : G →* H)).2 hD) q y)) =
       p.negOnePow • _root_.TateCohomology.δ
         (haveI := hD.epi_g; shortExact_map_tensorLeft_of_leftInverse hD.exact N₁ hr) n
-        (map (Rep.isIntertwiningMap_tensor_res N₁ D.X₃ (e : G →* H)) n
+        (TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ D.X₃ (e : G →* H)).toRes n
           (cup (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) D.X₃) p q n h x y)) := by
   -- `x ∪ δ y = (-1)^p δ (x ∪ y)` for the restricted sequence, which is still split by `r`.
   have hG := cup_δ_of_leftInverse (Rep.res (e : G →* H) N₁) ((shortExact_res (e : G →* H)).2 hD)
     (r := r) hr h x y
   refine (congrArg
-    (map (Rep.isIntertwiningMap_tensor_res N₁ D.X₁ (e : G →* H)) (n + 1)) hG).trans ?_
+    (TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ D.X₁ (e : G →* H)).toRes
+        (n + 1)) hG).trans ?_
   rw [Units.smul_def, map_zsmul, Units.smul_def]
   exact congrArg ((p.negOnePow : ℤ) • ·)
     (ConcreteCategory.congr_hom (δ_comp_resTensorMap e N₁ hD hr n) _)
@@ -144,11 +148,12 @@ private theorem cup_map_res_δ {D : ShortComplex (Rep k H)} (hD : D.ShortExact)
     {r : D.X₂.V →ₗ[k] D.X₁.V} (hr : Function.LeftInverse r D.f.hom) {p q n : ℤ} (h : p + q = n)
     (x : tateCohomology N₁ p) (y : tateCohomology (Rep.res (e : G →* H) D.X₃) q) :
     cup N₁ D.X₁ p (q + 1) (n + 1) (by omega) x
-        (map (Rep.isIntertwiningMap_res D.X₁ (e : G →* H)) (q + 1)
+        (TateCohomology.map e (Rep.isIntertwiningMap_res D.X₁ (e : G →* H)).toRes (q + 1)
           (_root_.TateCohomology.δ ((shortExact_res (e : G →* H)).2 hD) q y)) =
       p.negOnePow • _root_.TateCohomology.δ
         (haveI := hD.epi_g; shortExact_map_tensorLeft_of_leftInverse hD.exact N₁ hr) n
-        (cup N₁ D.X₃ p q n h x (map (Rep.isIntertwiningMap_res D.X₃ (e : G →* H)) q y)) := by
+        (cup N₁ D.X₃ p q n h x (TateCohomology.map e (Rep.isIntertwiningMap_res D.X₃
+            (e : G →* H)).toRes q y)) := by
   rw [← ModuleCat.comp_apply, δ_comp_map_res e hD, ModuleCat.comp_apply]
   exact cup_δ_of_leftInverse N₁ hD hr h x _
 
@@ -156,10 +161,10 @@ private theorem cup_map_res_δ {D : ShortComplex (Rep k H)} (hD : D.ShortExact)
 private theorem map_res_cup_zero_right (N₂ : Rep k H) {p r : ℤ} (h : p + 0 = r)
     (x : tateCohomology (Rep.res (e : G →* H) N₁) p)
     (y : tateCohomology (Rep.res (e : G →* H) N₂) 0) :
-    map (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)) r
+    TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes r
         (cup (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) N₂) p 0 r h x y) =
-      cup N₁ N₂ p 0 r h (map (Rep.isIntertwiningMap_res N₁ (e : G →* H)) p x)
-        (map (Rep.isIntertwiningMap_res N₂ (e : G →* H)) 0 y) := by
+      cup N₁ N₂ p 0 r h (TateCohomology.map e (Rep.isIntertwiningMap_res N₁ (e : G →* H)).toRes p x)
+        (TateCohomology.map e (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes 0 y) := by
   obtain rfl : p = r := by omega
   rw [cup_zero_right, cup_zero_right]
   exact cupH0_map_res e N₁ N₂ p x y
@@ -170,17 +175,21 @@ the restricted upward shift, so the claim in degree `q` for the upward shift giv
 private theorem map_res_cup_add_one (N₂ : Rep k H) {p q r : ℤ} (h : p + q = r)
     (x : tateCohomology (Rep.res (e : G →* H) N₁) p)
     (ih : ∀ y : tateCohomology (Rep.res (e : G →* H) (dimensionShiftUp N₂)) q,
-      map (Rep.isIntertwiningMap_tensor_res N₁ (dimensionShiftUp N₂) (e : G →* H)) r
+      TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ (dimensionShiftUp N₂)
+          (e : G →* H)).toRes r
           (cup (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) (dimensionShiftUp N₂)) p q r h
             x y) =
-        cup N₁ (dimensionShiftUp N₂) p q r h (map (Rep.isIntertwiningMap_res N₁ (e : G →* H)) p x)
-          (map (Rep.isIntertwiningMap_res (dimensionShiftUp N₂) (e : G →* H)) q y))
+        cup N₁ (dimensionShiftUp N₂) p q r h (TateCohomology.map e (Rep.isIntertwiningMap_res N₁
+            (e : G →* H)).toRes p x)
+          (TateCohomology.map e (Rep.isIntertwiningMap_res (dimensionShiftUp N₂)
+              (e : G →* H)).toRes q y))
     (y : tateCohomology (Rep.res (e : G →* H) N₂) (q + 1)) :
-    map (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)) (r + 1)
+    TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes (r + 1)
         (cup (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) N₂) p (q + 1) (r + 1) (by omega)
           x y) =
-      cup N₁ N₂ p (q + 1) (r + 1) (by omega) (map (Rep.isIntertwiningMap_res N₁ (e : G →* H)) p x)
-        (map (Rep.isIntertwiningMap_res N₂ (e : G →* H)) (q + 1) y) := by
+      cup N₁ N₂ p (q + 1) (r + 1) (by omega) (TateCohomology.map e (Rep.isIntertwiningMap_res N₁
+          (e : G →* H)).toRes p x)
+        (TateCohomology.map e (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes (q + 1) y) := by
   let D := ShortComplex.mk (coindBotUnit N₂) (dimensionShiftUpπ N₂)
     (coindBotUnit_comp_dimensionShiftUpπ N₂)
   have hD : D.ShortExact :=
@@ -189,14 +198,16 @@ private theorem map_res_cup_add_one (N₂ : Rep k H) {p q r : ℤ} (h : p + q = 
   -- is an isomorphism commuting with the connecting maps, and the connecting map of `D` is one.
   obtain ⟨y', rfl⟩ :
       ∃ y', _root_.TateCohomology.δ ((shortExact_res (e : G →* H)).2 hD) q y' = y := by
-    refine ⟨(mapIso (Rep.isIntertwiningMap_res (dimensionShiftUp N₂) (e : G →* H)) q).inv
+    refine ⟨((resIso e q).app (dimensionShiftUp N₂)).inv
       ((dimensionShiftUpIso N₂ q).inv
-        (map (Rep.isIntertwiningMap_res N₂ (e : G →* H)) (q + 1) y)), ?_⟩
-    have hinj : Function.Injective (map (Rep.isIntertwiningMap_res N₂ (e : G →* H)) (q + 1)) := by
-      rw [← mapIso_hom]
+        (TateCohomology.map e (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes (q + 1) y)), ?_⟩
+    have hinj : Function.Injective (TateCohomology.map e (Rep.isIntertwiningMap_res N₂
+        (e : G →* H)).toRes (q + 1)) := by
+      rw [← resIso_hom_app]
       exact (ModuleCat.mono_iff_injective _).1 inferInstance
     apply hinj
-    rw [← ModuleCat.comp_apply, δ_comp_map_res e hD, ModuleCat.comp_apply, ← mapIso_hom,
+    rw [← ModuleCat.comp_apply, δ_comp_map_res e hD, ModuleCat.comp_apply, ← resIso_hom_app,
+      ← Iso.app_hom,
       Iso.inv_hom_id_apply, ← dimensionShiftUpIso_hom, Iso.inv_hom_id_apply]
   rw [map_res_cup_δ e N₁ hD (leftInverse_coindBotUnit N₂) h x y', ih,
     cup_map_res_δ e N₁ hD (leftInverse_coindBotUnit N₂) h]
@@ -206,17 +217,19 @@ claim in degree `q + 1` for the downward shift gives it in degree `q`. -/
 private theorem map_res_cup_of_add_one (N₂ : Rep k H) {p q r : ℤ} (h : p + q = r)
     (x : tateCohomology (Rep.res (e : G →* H) N₁) p)
     (ih : ∀ y : tateCohomology (Rep.res (e : G →* H) (dimensionShiftDown N₂)) (q + 1),
-      map (Rep.isIntertwiningMap_tensor_res N₁ (dimensionShiftDown N₂) (e : G →* H)) (r + 1)
+      TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ (dimensionShiftDown N₂)
+          (e : G →* H)).toRes (r + 1)
           (cup (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) (dimensionShiftDown N₂)) p (q + 1)
             (r + 1) (by omega) x y) =
         cup N₁ (dimensionShiftDown N₂) p (q + 1) (r + 1) (by omega)
-          (map (Rep.isIntertwiningMap_res N₁ (e : G →* H)) p x)
-          (map (Rep.isIntertwiningMap_res (dimensionShiftDown N₂) (e : G →* H)) (q + 1) y))
+          (TateCohomology.map e (Rep.isIntertwiningMap_res N₁ (e : G →* H)).toRes p x)
+          (TateCohomology.map e (Rep.isIntertwiningMap_res (dimensionShiftDown N₂)
+              (e : G →* H)).toRes (q + 1) y))
     (y : tateCohomology (Rep.res (e : G →* H) N₂) q) :
-    map (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)) r
+    TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes r
         (cup (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) N₂) p q r h x y) =
-      cup N₁ N₂ p q r h (map (Rep.isIntertwiningMap_res N₁ (e : G →* H)) p x)
-        (map (Rep.isIntertwiningMap_res N₂ (e : G →* H)) q y) := by
+      cup N₁ N₂ p q r h (TateCohomology.map e (Rep.isIntertwiningMap_res N₁ (e : G →* H)).toRes p x)
+        (TateCohomology.map e (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes q y) := by
   let D := ShortComplex.mk (dimensionShiftDownι N₂) (indBotCounit N₂)
     (dimensionShiftDownι_comp_indBotCounit N₂)
   have hD : D.ShortExact :=
@@ -241,10 +254,10 @@ private theorem map_res_cup_of_add_one (N₂ : Rep k H) {p q r : ℤ} (h : p + q
 private theorem map_res_cup (N₂ : Rep k H) (p q r : ℤ) (h : p + q = r)
     (x : tateCohomology (Rep.res (e : G →* H) N₁) p)
     (y : tateCohomology (Rep.res (e : G →* H) N₂) q) :
-    map (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)) r
+    TateCohomology.map e (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes r
         (cup (Rep.res (e : G →* H) N₁) (Rep.res (e : G →* H) N₂) p q r h x y) =
-      cup N₁ N₂ p q r h (map (Rep.isIntertwiningMap_res N₁ (e : G →* H)) p x)
-        (map (Rep.isIntertwiningMap_res N₂ (e : G →* H)) q y) := by
+      cup N₁ N₂ p q r h (TateCohomology.map e (Rep.isIntertwiningMap_res N₁ (e : G →* H)).toRes p x)
+        (TateCohomology.map e (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes q y) := by
   rcases le_or_gt 0 q with hq | hq
   · induction q, hq using Int.leInduction generalizing N₂ r with
     | base => exact map_res_cup_zero_right e N₁ N₂ h x y
@@ -273,8 +286,9 @@ theorem map_cup {e : G ≃* H} {M₁ M₂ : Rep k G} {N₁ N₂ : Rep k H} {φ�
     {φ₂ : M₂.V →ₗ[k] N₂.V} (h₁ : M₁.ρ.IsIntertwiningMap (N₁.ρ.comp (e : G →* H)) φ₁)
     (h₂ : M₂.ρ.IsIntertwiningMap (N₂.ρ.comp (e : G →* H)) φ₂) (p q r : ℤ) (h : p + q = r)
     (x : tateCohomology M₁ p) (y : tateCohomology M₂ q) :
-    map (h₁.tensor h₂) r (cup M₁ M₂ p q r h x y) =
-      cup N₁ N₂ p q r h (map h₁ p x) (map h₂ q y) := by
+    TateCohomology.map e (h₁.tensor h₂).toRes r (cup M₁ M₂ p q r h x y) =
+      cup N₁ N₂ p q r h (TateCohomology.map e h₁.toRes p x)
+        (TateCohomology.map e h₂.toRes q y) := by
   -- Factor each pair through the restriction of its target; the factor of the tensor pair is the
   -- tensor product of the factors of the two pairs.
   let f₁ := IsIntertwiningMap.toRes h₁

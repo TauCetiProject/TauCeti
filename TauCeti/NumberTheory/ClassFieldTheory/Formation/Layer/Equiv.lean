@@ -163,14 +163,16 @@ theorem exists_cohomologyIso_hom_H2π (c : cocycles₂ (L.rep F)) :
 /-- The isomorphism `H^r(U/V, A^V) ≅ H^r(U'/V', A'^{V'})` of Tate cohomology induced by a layer
 isomorphism, in every integer degree. -/
 def tateCohomologyIso (r : ℤ) : L.TateH F r ≅ L'.TateH F' r :=
-  TateCohomology.mapIso E.isIntertwiningMap r
+  TateCohomology.mapIso E.galEquiv E.coeffEquiv
+    (fun γ ↦ LinearMap.ext (E.isIntertwiningMap.isIntertwining γ)) r
 
 /-- The isomorphism of Tate cohomology induced by a layer isomorphism is the map induced by its
 underlying layer morphism. -/
 @[simp]
 theorem tateCohomologyIso_hom (r : ℤ) :
     (E.tateCohomologyIso r).hom = E.toLayerHom.tateCohomologyMap r :=
-  (TateCohomology.mapIso_hom _ r).trans (E.toLayerHom.tateCohomologyMap_def r).symm
+  (TauCeti.TateCohomology.mapIso_hom_eq_map_toRes _ r).trans
+      (E.toLayerHom.tateCohomologyMap_def r).symm
 
 /-! ### The ground level and the norm -/
 

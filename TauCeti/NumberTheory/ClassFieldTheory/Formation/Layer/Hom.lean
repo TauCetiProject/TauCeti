@@ -148,12 +148,12 @@ theorem exists_cohomologyMap_H2π (c : cocycles₂ (L.rep F)) :
 /-- The map `H^r(U/V, A^V) ⟶ H^r(U'/V', A'^{V'})` of Tate cohomology induced by a layer morphism,
 in every integer degree: the Tate map of its compatible pair. -/
 def tateCohomologyMap (r : ℤ) : L.TateH F r ⟶ L'.TateH F' r :=
-  TateCohomology.map E.isIntertwiningMap r
+  TateCohomology.map _ E.isIntertwiningMap.toRes r
 
 /-- The map of Tate cohomology induced by a layer morphism is the Tate map of its compatible
 pair. -/
 theorem tateCohomologyMap_def (r : ℤ) :
-    E.tateCohomologyMap r = TateCohomology.map E.isIntertwiningMap r :=
+    E.tateCohomologyMap r = TateCohomology.map _ E.isIntertwiningMap.toRes r :=
   (rfl)
 
 /-- **In positive degrees the Tate and ordinary maps agree**, through the identifications
@@ -167,7 +167,7 @@ theorem tateCohomologyMap_tateHIsoH_inv (n : ℕ) [NeZero n] (u : L.H F n) :
   -- The Tate map of the pair is, in positive degrees, the change-of-group map of ordinary
   -- cohomology along `galEquiv.symm`, which is how `cohomologyMap` is defined.
   have hm : (TateCohomology.isoGroupCohomology n).hom.app (L'.rep F')
-      (TateCohomology.map E.isIntertwiningMap n
+      (TateCohomology.map _ E.isIntertwiningMap.toRes n
         (((TateCohomology.isoGroupCohomology n).app (L.rep F)).inv u)) =
       E.cohomologyMap n ((TateCohomology.isoGroupCohomology n).hom.app (L.rep F)
           (((TateCohomology.isoGroupCohomology n).app (L.rep F)).inv u)) :=
@@ -179,16 +179,17 @@ theorem tateCohomologyMap_tateHIsoH_inv (n : ℕ) [NeZero n] (u : L.H F n) :
 /-- The isomorphism `H^r(U/V, ℤ) ≅ H^r(U'/V', ℤ)` of Tate cohomology with trivial integral
 coefficients induced by the isomorphism of Galois groups of a layer morphism. -/
 def trivialTateCohomologyIso (r : ℤ) : L.TrivialTateH r ≅ L'.TrivialTateH r :=
-  TateCohomology.mapIso (e := E.galEquiv)
-    (Rep.isIntertwiningMap_trivial ℤ (E.galEquiv : L.Gal →* L'.Gal)) r
+  TateCohomology.mapIso E.galEquiv (LinearEquiv.refl ℤ ℤ)
+    (fun γ ↦ LinearMap.ext ((Rep.isIntertwiningMap_trivial ℤ
+        (E.galEquiv : L.Gal →* L'.Gal)).isIntertwining γ)) r
 
 /-- The isomorphism of Tate cohomology with trivial coefficients is the Tate map of the pair formed
 by the isomorphism of Galois groups and the identity of `ℤ`. -/
 theorem trivialTateCohomologyIso_hom (r : ℤ) :
     (E.trivialTateCohomologyIso r).hom =
-      TateCohomology.map (e := E.galEquiv)
-        (Rep.isIntertwiningMap_trivial ℤ (E.galEquiv : L.Gal →* L'.Gal)) r :=
-  TateCohomology.mapIso_hom _ r
+      TateCohomology.map E.galEquiv (Rep.isIntertwiningMap_trivial ℤ
+          (E.galEquiv : L.Gal →* L'.Gal)).toRes r :=
+  TauCeti.TateCohomology.mapIso_hom_eq_map_toRes _ r
 
 /-- **In degree `-2` the map is the induced isomorphism of abelianized Galois groups**, under the
 identifications `H^{-2}(U/V, ℤ) ≃ (U/V)^ab` of the two layers. -/

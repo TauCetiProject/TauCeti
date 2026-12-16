@@ -85,7 +85,7 @@ private theorem isIntertwiningMap_proj (i : ι) :
 
 /-- The family of the maps `H-hat^0(G, ∏ j, M j) → H-hat^0(G, M i)` induced by the projections. -/
 private def H0ToPi : tateCohomology (Rep.pi M) 0 →ₗ[R] ∀ i, tateCohomology (M i) 0 :=
-  LinearMap.pi fun i ↦ (map (isIntertwiningMap_proj M i) 0).hom
+  LinearMap.pi fun i ↦ (_root_.TateCohomology.map _ (isIntertwiningMap_proj M i).toRes 0).hom
 
 private theorem H0ToPi_H0π (y : (Rep.pi M).ρ.invariants) (i : ι) :
     H0ToPi M (H0π (Rep.pi M) y) i =
@@ -119,7 +119,7 @@ private theorem H0ToPi_bijective : Function.Bijective (H0ToPi M) := by
 /-- The family of the maps `H-hat^(-1)(G, ∏ j, M j) → H-hat^(-1)(G, M i)` induced by the
 projections. -/
 private def HNegOneToPi : tateCohomology (Rep.pi M) (-1) →ₗ[R] ∀ i, tateCohomology (M i) (-1) :=
-  LinearMap.pi fun i ↦ (map (isIntertwiningMap_proj M i) (-1)).hom
+  LinearMap.pi fun i ↦ (_root_.TateCohomology.map _ (isIntertwiningMap_proj M i).toRes (-1)).hom
 
 private theorem HNegOneToPi_HNegOneπ (y : ker (Rep.pi M).ρ.norm) (i : ι) :
     HNegOneToPi M (HNegOneπ (Rep.pi M) y) i =
@@ -185,7 +185,8 @@ private def toPi (n : ℤ) : tateCohomology (Rep.pi M) n →ₗ[R] ∀ i, tateCo
   LinearMap.pi fun i ↦ ((tateCohomologyFunctor n).map (Rep.piProj M i)).hom
 
 private theorem map_isIntertwiningMap_proj (n : ℤ) (i : ι) :
-    map (isIntertwiningMap_proj M i) n = (tateCohomologyFunctor n).map (Rep.piProj M i) := by
+    _root_.TateCohomology.map _ (isIntertwiningMap_proj M i).toRes n =
+      (tateCohomologyFunctor n).map (Rep.piProj M i) := by
   rw [map_refl]
   congr 1
   ext x

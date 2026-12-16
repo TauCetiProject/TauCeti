@@ -375,15 +375,16 @@ with Tate cohomology of the restriction to `S` of the trivial integral represent
 def trivialResIso (S : Subgroup G) (n : ℤ) :
     tateCohomology (Rep.trivial ℤ S ℤ) n ≅
       tateCohomology (Rep.res S.subtype (Rep.trivial ℤ G ℤ)) n :=
-  mapIso (e := MulEquiv.refl S) (e' := LinearEquiv.refl ℤ ℤ) (isIntertwiningMap_trivial_res S) n
+  _root_.TateCohomology.mapIso (MulEquiv.refl S) (LinearEquiv.refl ℤ ℤ)
+    (fun g ↦ LinearMap.ext ((isIntertwiningMap_trivial_res S).isIntertwining g)) n
 
 /-- The comparison `trivialResIso` is the Tate map attached to the compatible pair
 `isIntertwiningMap_trivial_res`. -/
 @[simp]
 theorem trivialResIso_hom (S : Subgroup G) (n : ℤ) :
     (trivialResIso S n).hom =
-      map (e := MulEquiv.refl S) (isIntertwiningMap_trivial_res S) n := by
-  rw [trivialResIso, mapIso_hom]
+      _root_.TateCohomology.map (MulEquiv.refl S) (isIntertwiningMap_trivial_res S).toRes n :=
+  mapIso_hom_eq_map_toRes (isIntertwiningMap_trivial_res S) n
 
 /-- The class of `1 ∈ ℤ` in degree-zero Tate cohomology of the restriction to `S` of the trivial
 integral representation of `G`. -/

@@ -220,8 +220,8 @@ This is the positive-degree counterpart of `TauCeti.TateCohomology.negSuccRes_tr
 @[reassoc]
 theorem posRes_trans {K H : Subgroup G} (hKH : K ≤ H) (n : ℕ) :
     posRes M H n ≫ posRes (Rep.res H.subtype M) (K.subgroupOf H) n ≫
-        map (e := Subgroup.subgroupOfEquivOfLe hKH) (φ := LinearMap.id)
-          (Rep.isIntertwiningMap_res_res M (Subgroup.subtype_comp_subgroupOfEquivOfLe hKH))
+        TateCohomology.map (Subgroup.subgroupOfEquivOfLe hKH) (Rep.isIntertwiningMap_res_res M
+            (Subgroup.subtype_comp_subgroupOfEquivOfLe hKH)).toRes
           ((n + 1 : ℕ)) = posRes M K n := by
   rw [← cancel_mono
     ((_root_.TateCohomology.isoGroupCohomology (G := K) (n + 1)).hom.app

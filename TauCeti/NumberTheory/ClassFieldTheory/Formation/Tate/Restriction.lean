@@ -361,13 +361,19 @@ private theorem tateRes_negSucc_succ_trans (T : LayerRestriction a b) (T' : Laye
     (galHom_range_map_ofInjective T T') (n + 1)]
   refine congrArg (_ ≫ ·) ?_
   -- It remains to compose the identifications of Galois groups and coefficients along the tower.
-  rw [TauCeti.TateCohomology.map_comp_assoc, Iso.comp_inv_eq, Iso.eq_inv_comp]
+  rw [← Category.assoc, ← TateCohomology.map_comp, Iso.comp_inv_eq, Iso.eq_inv_comp]
   -- `rw [tateRangeIso_hom]` would be far slower here than `simp only`.
-  simp only [tateRangeIso_hom, TauCeti.TateCohomology.map_comp]
-  refine TauCeti.TateCohomology.map_congr (MulEquiv.ext fun γ ↦ Subtype.ext ?_)
-    (LinearMap.ext fun x ↦ Subtype.ext ?_) _
+  simp only [tateRangeIso_hom, ← TateCohomology.map_comp]
+  refine TateCohomology.map_congr (MulEquiv.ext fun γ ↦ Subtype.ext ?_) ?_ _
   · simp [TauCeti.Subgroup.coe_congrOfMapEq_apply, MonoidHom.ofInjective_apply, galHom_trans T T']
-  · exact (T'.repIso_hom_apply_coe F _).trans
+  · -- The composite acts as the composite of the linear parts of its three factors.
+    -- The middle objects of the composite are restrictions along `↑e` and along `e.toMonoidHom`,
+    -- equal only up to unfolding, so `erw` is needed to split the composite.
+    erw [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_comp_toLinearMap,
+      Rep.resMap_hom_toLinearMap]
+    simp only [IsIntertwiningMap.toRes_hom_toLinearMap]
+    refine LinearMap.ext fun x ↦ Subtype.ext ?_
+    exact (T'.repIso_hom_apply_coe F _).trans
       ((T.repIso_hom_apply_coe F x).trans ((T.trans T').repIso_hom_apply_coe F x).symm)
 
 /-- **Tate restriction is functorial along a tower, in every integer degree**, as an identity of

@@ -210,7 +210,8 @@ theorem tateCohomologyFunctor_map_comp_toGroupHomology {M N : Rep R G} (f : M �
       -- `Int.negSucc 0` is `-1`, the degree in which `HNegOneπ` is stated.
       change (tateCohomologyFunctor (-1)).map f ≫ toGroupHomology N 0 =
         toGroupHomology M 0 ≫ groupHomology.map (MonoidHom.id G) f 0
-      have h : map hf (-1) = (tateCohomologyFunctor (-1)).map f := map_refl hf (-1)
+      have h : _root_.TateCohomology.map _ hf.toRes (-1) = (tateCohomologyFunctor (-1)).map f :=
+        map_refl hf (-1)
       rw [← cancel_epi (HNegOneπ M)]
       rw [← h, HNegOneπ_comp_map_assoc, HNegOneπ_comp_toGroupHomology,
         HNegOneπ_comp_toGroupHomology_assoc, groupHomology.H0π_comp_map]
@@ -220,7 +221,7 @@ theorem tateCohomologyFunctor_map_comp_toGroupHomology {M N : Rep R G} (f : M �
         ModuleCat.hom_ext <| LinearMap.ext <| mapKerNorm_apply_coe hf
       exact congrArg (· ≫ groupHomology.H0π N) hmap
   | succ n =>
-      have h : map hf (Int.negSucc (n + 1)) =
+      have h : _root_.TateCohomology.map _ hf.toRes (Int.negSucc (n + 1)) =
           (tateCohomologyFunctor (Int.negSucc (n + 1))).map f :=
         map_refl hf (Int.negSucc (n + 1))
       rw [toGroupHomology_eq_negSuccIso_hom, toGroupHomology_eq_negSuccIso_hom,

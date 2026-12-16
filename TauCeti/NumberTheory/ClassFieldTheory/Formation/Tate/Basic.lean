@@ -77,19 +77,17 @@ Galois group in the larger one. The coefficient identification is `repIso`. -/
 def tateRangeIso (T : LayerRestriction small big) (F : Formation G) (r : ℤ) :
     small.TateH F r ≅
       tateCohomology (Rep.res T.galHom.range.subtype (big.rep F)) r :=
-  TauCeti.TateCohomology.mapIso
-    (M := small.rep F)
-    (N := Rep.res T.galHom.range.subtype (big.rep F))
-    (e := MonoidHom.ofInjective T.galHom_injective)
-    (e' := (Representation.equivOfIso (T.repIso F)).toLinearEquiv)
-    (isIntertwiningMap_repIso_range T F) r
+  TateCohomology.mapIso (M := small.rep F) (N := Rep.res T.galHom.range.subtype (big.rep F))
+    (MonoidHom.ofInjective T.galHom_injective)
+    (Representation.equivOfIso (T.repIso F)).toLinearEquiv
+    (fun γ ↦ LinearMap.ext ((isIntertwiningMap_repIso_range T F).isIntertwining γ)) r
 
 /-- The range comparison is the Tate map attached to the compatible pair
 `isIntertwiningMap_repIso_range`. -/
 theorem tateRangeIso_hom (T : LayerRestriction small big) (F : Formation G) (r : ℤ) :
     (T.tateRangeIso F r).hom =
-      TauCeti.TateCohomology.map (T.isIntertwiningMap_repIso_range F) r := by
-  rw [tateRangeIso, TauCeti.TateCohomology.mapIso_hom]
+      TateCohomology.map _ (T.isIntertwiningMap_repIso_range F).toRes r :=
+  TauCeti.TateCohomology.mapIso_hom_eq_map_toRes (T.isIntertwiningMap_repIso_range F) r
 
 /-- In degree zero, the inverse range comparison sends the class of an invariant of the image
 subgroup to the class of the same element, read through `repIso`, in the smaller layer. -/
@@ -100,7 +98,8 @@ theorem tateRangeIso_inv_H0π (T : LayerRestriction small big) (F : Formation G)
         ⟨(T.repIso F).inv.hom x, fun g ↦ by
           rw [← Rep.hom_comm_apply]
           exact congrArg (T.repIso F).inv.hom (x.property ⟨T.galHom g, g, rfl⟩)⟩ := by
-  rw [tateRangeIso, TauCeti.TateCohomology.mapIso_inv,
+  rw [tateRangeIso,
+    TauCeti.TateCohomology.mapIso_inv_eq_map_toRes (T.isIntertwiningMap_repIso_range F),
     TauCeti.TateCohomology.H0π_comp_map_apply]
   congr 1
   ext
@@ -119,7 +118,8 @@ theorem tateRangeIso_inv_HNegOneπ (T : LayerRestriction small big) (F : Formati
     (dsimp% only ((T.tateRangeIso F (-1)).inv (TauCeti.TateCohomology.HNegOneπ _ x))) =
       TauCeti.TateCohomology.HNegOneπ (small.rep F) (TauCeti.TateCohomology.mapKerNorm
         (Representation.IsIntertwiningMap.symm (T.isIntertwiningMap_repIso_range F)) x) := by
-  rw [tateRangeIso, TauCeti.TateCohomology.mapIso_inv,
+  rw [tateRangeIso,
+    TauCeti.TateCohomology.mapIso_inv_eq_map_toRes (T.isIntertwiningMap_repIso_range F),
     TauCeti.TateCohomology.HNegOneπ_comp_map_apply]
 
 /-! ### Trivial coefficients -/
@@ -140,19 +140,19 @@ the inclusion. -/
 def trivialTateRangeIso (T : LayerRestriction small big) (r : ℤ) :
     small.TrivialTateH r ≅
       tateCohomology (Rep.res T.galHom.range.subtype (Rep.trivial ℤ big.Gal ℤ)) r :=
-  TauCeti.TateCohomology.mapIso
+  TateCohomology.mapIso
     (M := Rep.trivial ℤ small.Gal ℤ)
     (N := Rep.res T.galHom.range.subtype (Rep.trivial ℤ big.Gal ℤ))
-    (e := MonoidHom.ofInjective T.galHom_injective)
-    (e' := LinearEquiv.refl ℤ ℤ)
-    (isIntertwiningMap_trivial_range T) r
+    (MonoidHom.ofInjective T.galHom_injective)
+    (LinearEquiv.refl ℤ ℤ)
+    (fun γ ↦ LinearMap.ext ((isIntertwiningMap_trivial_range T).isIntertwining γ)) r
 
 /-- The trivial-coefficient range comparison is the Tate map attached to the compatible pair
 `isIntertwiningMap_trivial_range`. -/
 theorem trivialTateRangeIso_hom (T : LayerRestriction small big) (r : ℤ) :
     (T.trivialTateRangeIso r).hom =
-      TauCeti.TateCohomology.map T.isIntertwiningMap_trivial_range r := by
-  rw [trivialTateRangeIso, TauCeti.TateCohomology.mapIso_hom]
+      TateCohomology.map _ T.isIntertwiningMap_trivial_range.toRes r :=
+  TauCeti.TateCohomology.mapIso_hom_eq_map_toRes T.isIntertwiningMap_trivial_range r
 
 -- Stated through `dsimp% only`: the carriers of the trivial representations here are indexed
 -- unreduced, as `Rep.V` of a `Rep` structure literal, while `simp` reduces them to `ℤ` before it
@@ -331,16 +331,16 @@ variable [Fintype H]
 restriction of the coefficient module of `L`. -/
 def subgroupLayerTateIso (r : ℤ) :
     (L.subgroupLayer H).TateH F r ≅ tateCohomology (Rep.res H.subtype (L.rep F)) r :=
-  TauCeti.TateCohomology.mapIso (e := L.subgroupGalEquiv H)
-    (e' := (Representation.equivOfIso ((L.subgroupRestriction H).repIso F)).toLinearEquiv)
-    (L.isIntertwiningMap_repIso_subgroupLayer F H) r
+  TateCohomology.mapIso (L.subgroupGalEquiv H)
+    (Representation.equivOfIso ((L.subgroupRestriction H).repIso F)).toLinearEquiv
+    (fun γ ↦ LinearMap.ext ((L.isIntertwiningMap_repIso_subgroupLayer F H).isIntertwining γ)) r
 
 /-- The comparison `subgroupLayerTateIso` is the Tate map attached to the compatible pair
 `isIntertwiningMap_repIso_subgroupLayer`. -/
 @[simp]
 theorem subgroupLayerTateIso_hom (r : ℤ) :
     (L.subgroupLayerTateIso F H r).hom =
-      TauCeti.TateCohomology.map (L.isIntertwiningMap_repIso_subgroupLayer F H) r := by
-  rw [subgroupLayerTateIso, TauCeti.TateCohomology.mapIso_hom]
+      TateCohomology.map _ (L.isIntertwiningMap_repIso_subgroupLayer F H).toRes r :=
+  TauCeti.TateCohomology.mapIso_hom_eq_map_toRes (L.isIntertwiningMap_repIso_subgroupLayer F H) r
 
 end TauCeti.ClassFieldTheory.NormalLayer
