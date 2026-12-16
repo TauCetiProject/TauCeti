@@ -62,7 +62,15 @@ measure of `U(A)` and assemble them column by column.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_one_submatrix_mconv`: appending one standard basis
   vector to a tuple of standard basis vectors.
 
+## Provenance
+
+The Gram bound on the span of a tuple adapts `New.RealPlace.leFibreMeasure_definiteCols`
+from [ShortProof] to a rectangular matrix with any invertible Hermitian Gram matrix.
+
 ## References
+
+* [ShortProof]: grh-lean, `grh/src/Lib/DiscreteSeries/Bessel/FrameFibre.lean`, commit
+  `72fead1` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 * A. Weil, *Sur la formule de Siegel dans la théorie des groupes classiques*, Acta Math. 113
   (1965), 1–87 (fiber measures).
@@ -271,6 +279,30 @@ theorem isLeFiberMeasure_map_inv_two_pow_smul_cayleyMeasure (hA : A.IsHermitian)
         fun g ↦ (g.val : Matrix (Fin r) (Fin r) ℂ)) := by
   simpa only [inv_two_pow_mul_enorm_det_pow_of_mul_self_eq_one hAA] using
     isLeFiberMeasure_map_smul_cayleyMeasure hA ⟨⟨A, A, hAA, hAA⟩, rfl⟩
+
+/-- The Gram fiber bound on the span of a tuple `R` with nonsingular Gram matrix `A`.
+Give tuples in that span the image of Lebesgue measure under `X ↦ R * X`. The orbit of `R`
+under right multiplication by `U(A)`, with the scaled Cayley measure, lies below the Gram
+fiber at `R`. For an orthonormal basis of a definite complement, `A = 1`. -/
+theorem isLeFiberMeasure_gram_mul_cayleyMeasure {J : Matrix n n ℂ} (hJ : J.IsHermitian)
+    {R : Matrix n (Fin r) ℂ} (hR : Rᴴ * J * R = A) (hA : IsUnit A) :
+    IsLeFiberMeasure (volume.map fun X : Matrix (Fin r) (Fin r) ℂ ↦ R * X)
+      (hermitianLebesgue r) hJ.gram (hJ.gram R)
+      (((2 ^ r * ‖A.det‖ₑ ^ (2 * r))⁻¹ • cayleyMeasure A (skewHermitianLebesgue r)).map
+        fun g ↦ R * (g.val : Matrix (Fin r) (Fin r) ℂ)) := by
+  have hHerm : A.IsHermitian := hR ▸ isHermitian_conjTranspose_mul_mul R hJ
+  let φ := fun X : Matrix (Fin r) (Fin r) ℂ ↦ R * X
+  have hφ : Continuous φ := continuous_const.matrix_mul continuous_id
+  have hgram : hJ.gram ∘ φ = hHerm.gram := by
+    funext X
+    apply Subtype.ext
+    simp only [Function.comp_apply, φ, IsHermitian.coe_gram, conjTranspose_mul, ← hR,
+      Matrix.mul_assoc]
+  have h := isLeFiberMeasure_map_smul_cayleyMeasure hHerm hA
+  rw [← hgram, Function.comp_apply, show φ 1 = R from Matrix.mul_one R] at h
+  have hmap := h.map hφ.measurable hφ hJ.continuous_gram.measurable
+  rw [Measure.map_map hφ.measurable continuous_val.measurable] at hmap
+  exact hmap
 
 end Bases
 
