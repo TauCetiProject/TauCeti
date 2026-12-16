@@ -174,19 +174,13 @@ theorem expSum_eq_toFinsupp (w : FreeGroup ι) :
     (expSum w).toAdd = ⇑(FreeAddCommGroup.toFinsupp
       (FreeCommGroup.freeCommGroupEquivMultiplicative (α := ι)
         (Group.Abelianization.of w)).toAdd) := by
-  -- View the equivalence on `Abelianization (FreeGroup ι)`, of which `FreeCommGroup ι` is a
-  -- synonym, so that `map_mul` and `map_inv` apply to the classes of words.
-  let e : Group.Abelianization (FreeGroup ι) ≃* Multiplicative (FreeAddCommGroup ι) :=
-    FreeCommGroup.freeCommGroupEquivMultiplicative
-  change (expSum w).toAdd = ⇑(FreeAddCommGroup.toFinsupp (e (Group.Abelianization.of w)).toAdd)
-  induction w using FreeGroup.induction_on with
-  | one => simp
-  | of j =>
-    -- The class of `FreeGroup.of j` is `FreeCommGroup.of j` by definition.
-    change _ = ⇑(FreeAddCommGroup.toFinsupp
-      (FreeCommGroup.freeCommGroupEquivMultiplicative (FreeCommGroup.of j)).toAdd)
-    simp [Finsupp.coe_single]
-  | inv_of j hj => simpa using hj
-  | mul x y hx hy => simp [hx, hy]
+  rw [expSum_eq_repr, FreeGroupBasis.abelianizationBasis, Module.Basis.map_repr]
+  simp only [FreeGroupBasis.ofFreeGroup, MulEquiv.refl_symm, Group.abelianizationCongr_refl,
+    FreeAddCommGroup.basis, LinearEquiv.trans_apply, AddEquiv.coe_symm_toIntLinearEquiv,
+    AddEquiv.coe_toIntLinearEquiv, FreeAddCommGroup.equivFinsupp_apply, DFunLike.coe_fn_eq]
+  -- Mathlib defines both `FreeAddCommGroup.freeAddCommGroupEquivAdditive.symm` and
+  -- `FreeCommGroup.freeCommGroupEquivMultiplicative` as `FreeCommGroup.lift` of
+  -- `Multiplicative.ofAdd ∘ FreeAddCommGroup.of`, and the remaining equivalence is the identity.
+  rfl
 
 end FreeGroup
