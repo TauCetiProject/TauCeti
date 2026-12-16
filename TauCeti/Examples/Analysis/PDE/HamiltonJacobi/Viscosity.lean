@@ -47,6 +47,7 @@ number `p 1`. -/
 def absHamiltonian (_x : ℝ) (p : ℝ →L[ℝ] ℝ) : ℝ :=
   |p 1|
 
+@[simp]
 theorem absHamiltonian_apply (x : ℝ) (p : ℝ →L[ℝ] ℝ) : absHamiltonian x p = |p 1| :=
   (rfl)
 
@@ -57,6 +58,7 @@ def strip : Set (ℝ × ℝ) :=
 theorem isOpen_strip : IsOpen strip :=
   isOpen_Ioo.prod isOpen_univ
 
+@[simp]
 theorem mem_strip {z : ℝ × ℝ} : z ∈ strip ↔ z.1 ∈ Ioo 0 2 := by
   simp [strip]
 
@@ -74,6 +76,7 @@ theorem neg_timeFDeriv_add_absHamiltonian_of_hasFDerivAt {u : ℝ × ℝ → ℝ
 def kinkFun (z : ℝ × ℝ) : ℝ :=
   min 0 (|z.2| - (2 - z.1))
 
+@[simp]
 theorem kinkFun_apply (z : ℝ × ℝ) : kinkFun z = min 0 (|z.2| - (2 - z.1)) :=
   (rfl)
 
@@ -121,7 +124,7 @@ theorem not_isHamiltonJacobiViscositySupersolution_kinkFun :
   intro h
   have hφ : HasFDerivAt (fun z : ℝ × ℝ ↦ z.1 - 2) (ContinuousLinearMap.fst ℝ ℝ ℝ) (1, 0) :=
     hasFDerivAt_fst.sub_const 2
-  have h10 : kinkFun (1, 0) = -1 := by norm_num [kinkFun_apply]
+  have h10 : kinkFun (1, 0) = -1 := by norm_num
   have hmin : IsLocalMinOn (fun z ↦ kinkFun z - (z.1 - 2)) strip (1, 0) := by
     refine IsMinOn.isLocalMinOn fun z hz ↦ ?_
     have ht := (mem_strip.mp hz).2
