@@ -8,11 +8,11 @@ module
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.Regularized
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Connection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Continuation
 
@@ -237,8 +237,8 @@ private theorem two_pi_mul_I_mul_eval_U_mul_cexp_mul_inv_Gamma (κ μ : ℂ) (m 
   have hrefl : 2 * π * I * ((Gamma (1 / 2 - μ - κ))⁻¹ * (Gamma (1 / 2 + μ + κ))⁻¹) =
       2 * I * sin (π * (1 / 2 + μ + κ)) := by
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-    rw [← mul_inv, mul_comm (Gamma _), show 1 / 2 - μ - κ = 1 - (1 / 2 + μ + κ) by ring,
-      Gamma_mul_Gamma_one_sub, inv_div]
+    rw [mul_comm (Gamma _)⁻¹, show 1 / 2 - μ - κ = 1 - (1 / 2 + μ + κ) by ring,
+      inv_Gamma_mul_inv_Gamma_one_sub]
     field_simp
   have hsin := two_sin (π * (1 / 2 + μ + κ))
   have he₁ : cexp (-((1 / 2 + μ - κ) * π * I)) * cexp (-(π * (1 / 2 + μ + κ)) * I) =
