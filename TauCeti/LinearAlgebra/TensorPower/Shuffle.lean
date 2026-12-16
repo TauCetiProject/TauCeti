@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Data.Fin.Shuffle
 public import TauCeti.LinearAlgebra.PiTensorProduct.Basic
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 
 /-!
 # The shuffle product of tensors
