@@ -46,10 +46,7 @@ theorem egf_lah {A : Type*} [Semiring A] [Algebra ℚ A] (k : ℕ) :
       ext n
       simp
     have hmap := congrArg (map (algebraMap ℚ A)) h
-    rw [map_pow, map_mul, map_X, hmk] at hmap
-    rw [← hmap]
-    ext n
-    simp [Algebra.smul_def]
+    simpa [Algebra.smul_def, hmk, map_egf] using hmap
   ext n
   rw [PowerSeries.coeff_smul, coeff_egf, smul_eq_mul, Algebra.algebraMap_self_apply]
   cases k with
