@@ -9,6 +9,8 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 public import TauCeti.Topology.Algebra.Star.SkewAdjoint
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
@@ -47,15 +49,24 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
   quadric over units.
 * `TauCeti.HermitianPlace.lintegral_quadricMeasure`, `TauCeti.HermitianPlace.ae_quadricMeasure`:
   integration against the quadric measure, and its support.
+* `TauCeti.HermitianPlace.lintegral_splitGram_eq_lintegral_quadricMeasure`: for hermitian `T`,
+  the disintegration integral formula for `TauCeti.HermitianPlace.quadricMeasure` along
+  `TauCeti.splitGram 1 T`.
+* `TauCeti.HermitianPlace.IsDisintegration.map`: pushing a disintegration forward along a
+  left-invertible matrix that pulls the form back.
 * `TauCeti.HermitianPlace.IsDisintegration.regular`: the fibres of a disintegration are regular.
 * `TauCeti.HermitianPlace.IsDisintegration.unique`: a measure has at most one disintegration
   along a form.
 
 ## References
 
-The definitions follow `New.Floors.Place.quadricMeasure` and `New.Floors.Place.IsDisintegration`
-in the Lean project grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
-Anthropic, PBC), file `src/Lib/General/Measure/QuadricDisintegration.lean`.
+The definitions and disintegration results (`quadricMeasure`, `IsDisintegration`,
+`IsDisintegration.map`, `lintegral_splitGram_eq_lintegral_quadricMeasure`) follow
+`New.Floors.Place.quadricMeasure`, `New.Floors.Place.IsDisintegration`,
+`New.Floors.Place.IsDisintegration.map`, `New.Floors.Place.lintegral_form_eq_lintegral_flatChart`,
+and the integral identity of `New.Floors.Place.isDisintegration_quadricMeasure` in the Lean project
+grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/General/Measure/QuadricDisintegration.lean`.
 -/
 
 public section
@@ -123,18 +134,29 @@ section Measurability
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
-/-- The chart of a quadric is measurable. -/
-theorem measurable_quadricChart : Measurable (P.quadricChart T β) := by
-  have hr : Measurable fun p : A × (ι → A) × skewAdjoint A ↦ Ring.inverse (star p.1) :=
-    Ring.measurable_inverse.comp (continuous_star.comp continuous_fst).measurable
-  have hx : Continuous fun p : A × (ι → A) × skewAdjoint A ↦
-      ↑P.δ⁻¹ * (β : A) - star p.2.1 ⬝ᵥ T *ᵥ p.2.1 := by fun_prop
-  have ha : Continuous fun p : A × (ι → A) × skewAdjoint A ↦ p.1 * (p.2.2 : A) := by fun_prop
+/-- Joint measurability of `TauCeti.HermitianPlace.quadricChart` in the skew level and chart
+parameters. -/
+theorem measurable_quadricChart_uncurry :
+    Measurable fun q : skewAdjoint A × A × (ι → A) × skewAdjoint A ↦
+      P.quadricChart T q.1 q.2 := by
+  have hr : Measurable fun q : skewAdjoint A × A × (ι → A) × skewAdjoint A ↦
+      Ring.inverse (star q.2.1) :=
+    Ring.measurable_inverse.comp
+      (continuous_star.comp (continuous_fst.comp continuous_snd)).measurable
+  have hx : Continuous fun q : skewAdjoint A × A × (ι → A) × skewAdjoint A ↦
+      ↑P.δ⁻¹ * (q.1 : A) - star q.2.2.1 ⬝ᵥ T *ᵥ q.2.2.1 := by fun_prop
+  have ha : Continuous fun q : skewAdjoint A × A × (ι → A) × skewAdjoint A ↦
+      q.2.1 * (q.2.2.2 : A) := by fun_prop
   refine measurable_pi_iff.2 fun i ↦ ?_
   rcases i with _ | i | _
   · exact ((hr.mul_const _).mul hx.measurable).add ha.measurable
-  · exact ((continuous_apply i).comp (continuous_fst.comp continuous_snd)).measurable
-  · exact measurable_fst
+  · exact ((continuous_apply i).comp
+      (continuous_fst.comp (continuous_snd.comp continuous_snd))).measurable
+  · exact (continuous_fst.comp continuous_snd).measurable
+
+/-- The chart of a quadric is measurable. -/
+theorem measurable_quadricChart : Measurable (P.quadricChart T β) :=
+  (P.measurable_quadricChart_uncurry T).comp (measurable_const.prodMk measurable_id)
 
 /-- For hermitian `T`, the quadric measure is carried by the quadric `h(v, v) = δ⁻¹β`. -/
 theorem ae_quadricMeasure {T : Matrix ι ι A} (hT : T.IsHermitian) :
@@ -207,5 +229,107 @@ theorem IsDisintegration.unique [ContinuousStar A] [PolishSpace A] [BorelSpace A
     simpa [hπδ] using hm.lintegral_eq (fun p ↦ F (π p.1, p.2)) (hF.comp (hπ.prodMap measurable_id))
   exact eq_of_continuous_lintegral_of_disintegration hl.continuous_lintegral
     hl'.continuous_lintegral (key l hl) (key l' hl')
+
+/-- If `M` has a left inverse `L` and pulls the form `J` back to `T`, then the pushforwards of a
+disintegration `(l_β)` of `μ` along `T` disintegrate `μ.map M.mulVec` along `J`. -/
+theorem IsDisintegration.map [T2Space A] [SecondCountableTopology A] [BorelSpace A] [DecidableEq ι]
+    {κ : Type*} [Fintype κ] {T : Matrix ι ι A} {J : Matrix κ κ A} {M : Matrix κ ι A}
+    {L : Matrix ι κ A} {μ : Measure (ι → A)} {l : skewAdjoint A → Measure (ι → A)}
+    (hl : P.IsDisintegration T μ l) (hJ : Mᴴ * J * M = T) (hL : L * M = 1) :
+    P.IsDisintegration J (μ.map M.mulVec) fun β ↦ (l β).map M.mulVec := by
+  have hMcont : Continuous M.mulVec := continuous_const.matrix_mulVec continuous_id
+  have hLcont : Continuous L.mulVec := continuous_const.matrix_mulVec continuous_id
+  have h_emb : Topology.IsClosedEmbedding M.mulVec :=
+    Function.LeftInverse.isClosedEmbedding (f := L.mulVec) (fun x ↦ by simp [hL]) hLcont hMcont
+  have h_form (x : ι → A) : star (M *ᵥ x) ⬝ᵥ J *ᵥ M *ᵥ x = star x ⬝ᵥ T *ᵥ x := by
+    rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hJ]
+  let pull (f : C_c(κ → A, ℝ≥0)) : C_c(ι → A, ℝ≥0) :=
+    f.comp ⟨⟨M.mulVec, hMcont⟩, h_emb.tendsto_cocompact⟩
+  refine ⟨fun f β ↦ ?_, fun f ↦ ?_, fun f hf ↦ ?_⟩
+  · simpa [pull, h_emb.measurableEmbedding.lintegral_map] using hl.lintegral_lt_top (pull f) β
+  · simpa [pull, h_emb.measurableEmbedding.lintegral_map] using hl.continuous_lintegral (pull f)
+  · simp only [h_emb.measurableEmbedding.lintegral_map, h_form]
+    exact hl.lintegral_eq (fun p ↦ f (p.1, M *ᵥ p.2))
+      (hf.comp (measurable_fst.prodMk (hMcont.measurable.comp measurable_snd)))
+
+/-! ### Disintegration integral formula for quadric measures -/
+
+section QuadricDisintegration
+
+variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+
+private theorem lintegral_form_eq_lintegral_quadricChart {T : Matrix ι ι A} (hT : T.IsHermitian)
+    {f : A × (SplitIndex 1 ι → A) → ℝ≥0∞} (t : Aˣ) (w : ι → A)
+    (hG : Measurable fun s : A ↦
+      let v : SplitIndex 1 ι → A := Sum.elim (fun _ ↦ s) (Sum.elim w fun _ ↦ (t : A))
+      f (star v ⬝ᵥ splitGram 1 T *ᵥ v, v)) :
+    (∫⁻ s : A,
+      let v : SplitIndex 1 ι → A := Sum.elim (fun _ ↦ s) (Sum.elim w fun _ ↦ (t : A))
+      f (star v ⬝ᵥ splitGram 1 T *ᵥ v, v)) =
+      ∫⁻ β : skewAdjoint A, ∫⁻ a : skewAdjoint A,
+        f (↑P.δ⁻¹ * β, P.quadricChart T β (t, w, a)) ∂P.ν ∂P.ν := by
+  have h_point (β a : skewAdjoint A) :
+      Sum.elim (fun _ ↦ (↑(star t)⁻¹ : A) * (P.skewSplitEquiv
+        (β, (IsSelfAdjoint.mul_star_self (t : A)).mulSkewAdjoint a) -
+        P.τ * (star w ⬝ᵥ T *ᵥ w))) (Sum.elim w fun _ ↦ (t : A)) =
+        P.quadricChart T β (t, w, a) := by
+    ext i
+    rcases i with _ | i | _
+    · simp only [Sum.elim_inl, quadricChart_inl, skewSplitEquiv_apply,
+        IsSelfAdjoint.coe_mulSkewAdjoint, ← Units.coe_star, Ring.inverse_unit]
+      linear_combination (t : A) * (a : A) * Units.inv_mul (star t)
+    · simp
+    · simp
+  rw [P.lintegral_eq_lintegral_skewSplit hG t (P.τ * (star w ⬝ᵥ T *ᵥ w))]
+  refine lintegral_congr fun β ↦ lintegral_congr fun a ↦ ?_
+  simp only [h_point,
+    P.star_quadricChart_dotProduct_splitGram_mulVec β hT (p := (↑t, w, a)) t.isUnit]
+
+/-- For hermitian `T`, integrating `f (star x ⬝ᵥ splitGram 1 T *ᵥ x, x)` against `volume` on
+`SplitIndex 1 ι → A` equals integrating `f (P.δ⁻¹ * β, x)` against `P.quadricMeasure T β` and
+then `P.ν`. -/
+theorem lintegral_splitGram_eq_lintegral_quadricMeasure {T : Matrix ι ι A} (hT : T.IsHermitian)
+    {f : A × (SplitIndex 1 ι → A) → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x : SplitIndex 1 ι → A, f (star x ⬝ᵥ splitGram 1 T *ᵥ x, x) =
+      ∫⁻ β : skewAdjoint A, ∫⁻ x, f (↑P.δ⁻¹ * β, x) ∂P.quadricMeasure T β ∂P.ν := by
+  have := P.isAddHaarMeasure_volume
+  have h_unit : ∀ᵐ p : A × (ι → A), IsUnit p.1 := Measure.quasiMeasurePreserving_fst.ae P.ae_isUnit
+  let Φ (x : SplitIndex 1 ι → A) : ℝ≥0∞ := f (star x ⬝ᵥ splitGram 1 T *ᵥ x, x)
+  have hΦ : Measurable Φ :=
+    hf.comp (((continuous_star.dotProduct (continuous_const.matrix_mulVec continuous_id)).prodMk
+      continuous_id).measurable)
+  have hfiber_meas : Measurable fun q : (A × (ι → A)) × skewAdjoint A ↦
+      ∫⁻ a : skewAdjoint A, f (↑P.δ⁻¹ * q.2, P.quadricChart T q.2 (q.1.1, q.1.2, a)) ∂P.ν :=
+    (hf.comp ((measurable_const_mul _ |>.comp (measurable_subtypeVal.comp
+      (measurable_snd.comp measurable_fst))).prodMk
+      ((P.measurable_quadricChart_uncurry T).comp
+        ((measurable_snd.comp measurable_fst).prodMk
+          ((measurable_fst.comp (measurable_fst.comp measurable_fst)).prodMk
+            ((measurable_snd.comp (measurable_fst.comp measurable_fst)).prodMk
+              measurable_snd)))))).lintegral_prod_right'
+  calc ∫⁻ x, Φ x
+      = ∫⁻ r : A × A × (ι → A),
+          Φ (Sum.elim (fun _ ↦ r.1) (Sum.elim r.2.2 fun _ ↦ r.2.1)) :=
+        (volume_preserving_sumFinOne.lintegral_comp hΦ).symm
+    _ = ∫⁻ p : A × (ι → A), ∫⁻ s : A,
+          Φ (Sum.elim (fun _ ↦ s) (Sum.elim p.2 fun _ ↦ p.1)) :=
+        lintegral_prod_symm' _ (hΦ.comp volume_preserving_sumFinOne.measurable)
+    _ = ∫⁻ p : A × (ι → A), ∫⁻ β : skewAdjoint A, ∫⁻ a : skewAdjoint A,
+          f (↑P.δ⁻¹ * β, P.quadricChart T β (p.1, p.2, a)) ∂P.ν ∂P.ν :=
+        lintegral_congr_ae (h_unit.mono fun ⟨p1, w⟩ hp ↦ by
+          obtain ⟨t, rfl⟩ := hp
+          exact P.lintegral_form_eq_lintegral_quadricChart hT t w
+            ((hΦ.comp volume_preserving_sumFinOne.measurable).comp
+              (measurable_prodMk_right (y := ((t : A), w)))))
+    _ = ∫⁻ β : skewAdjoint A, ∫⁻ p : A × (ι → A), ∫⁻ a : skewAdjoint A,
+          f (↑P.δ⁻¹ * β, P.quadricChart T β (p.1, p.2, a)) ∂P.ν ∂volume ∂P.ν :=
+        lintegral_lintegral_swap hfiber_meas.aemeasurable
+    _ = ∫⁻ β : skewAdjoint A, ∫⁻ x, f (↑P.δ⁻¹ * β, x) ∂P.quadricMeasure T β ∂P.ν := by
+        refine lintegral_congr fun β ↦ ?_
+        rw [P.lintegral_quadricMeasure T β (f := fun x ↦ f (↑P.δ⁻¹ * β, x))
+            (hf.comp measurable_prodMk_left), Measure.volume_eq_prod]
+        exact lintegral_prod _ (hfiber_meas.comp (measurable_prodMk_right (y := β))).aemeasurable
+
+end QuadricDisintegration
 
 end TauCeti.HermitianPlace

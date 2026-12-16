@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LSeries.HigherPole.Smoothed.Integrable
-public import TauCeti.NumberTheory.LSeries.HigherPole.SmoothedModel
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 
 /-!

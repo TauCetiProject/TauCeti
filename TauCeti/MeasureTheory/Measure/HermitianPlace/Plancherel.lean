@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
+import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # Plancherel's inequality at a place
@@ -53,6 +55,17 @@ vanishing off `S`. Plancherel's inequality is the case of the identity matrix an
 * `TauCeti.HermitianPlace.lintegral_ofReal_mul_enorm_integral_sq_le`: the damped inequality.
 * `TauCeti.HermitianPlace.lintegral_enorm_integral_sq_le`: Plancherel's inequality.
 * `TauCeti.HermitianPlace.fourierSqNormLe_one`: Plancherel's inequality as a kernel bound.
+* `TauCeti.HermitianPlace.lintegral_lintegral_eNorm_integral_sq_le`: Plancherel's inequality in
+  the second of two variables.
+* `TauCeti.HermitianPlace.lintegral_lintegral_eNorm_integral_kernel_sq_le`: Plancherel's inequality
+  in `w` for the integral of `g(y, w, z)` over the fibre `z ∼ ζ(y, w)` of a kernel, after the
+  Cauchy–Schwarz inequality in `z`.
+* `TauCeti.HermitianPlace.measurable_lintegral_eNorm_integral_kernel`: measurability of the square
+  norm of these partial transforms in the frequency `w'` and a parameter, for a jointly measurable
+  integrand.
+* `TauCeti.HermitianPlace.eNorm_integral_sq_le_of_measurePreserving`: the Cauchy–Schwarz
+  inequality in the first variable of `(μ × dw) ⊗ ζ` for the kernel `ψ(ξ · v*Jy)`, when `v*Jy`
+  splits along a measure-preserving chart.
 
 ## References
 
@@ -63,11 +76,23 @@ The damping argument is that of the Lean project grh-lean (https://github.com/ls
 Apache 2.0, Copyright 2026 Anthropic, PBC), declaration `New.Floors.Place.plancherel_inequality`
 in `src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean`; the kernel bounds follow
 `New.Floors.Place.FourierSqNormLe` in `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean`.
+The partial transforms are adapted from grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, folder `grh`, file
+`src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean`:
+`TauCeti.HermitianPlace.lintegral_lintegral_eNorm_integral_sq_le`,
+`TauCeti.HermitianPlace.lintegral_lintegral_eNorm_integral_kernel_sq_le`,
+`TauCeti.HermitianPlace.measurable_lintegral_eNorm_integral_kernel` and
+`TauCeti.HermitianPlace.eNorm_integral_sq_le_of_measurePreserving` are
+`New.Floors.Place.lintegral_lintegral_fourier_le`,
+`New.Floors.Place.lintegral_lintegral_fourier_integral_kernel_le`,
+`New.Floors.Place.measurable_lintegral_fourier_integral_kernel` and
+`New.Floors.Place.enorm_integral_fourier_sq_le`, with the constant `(c_A / mod η) ^ |ι|` of a place
+and types of any universe.
 -/
 
 public section
 
-open MeasureTheory Matrix Filter Topology ComplexConjugate
+open MeasureTheory ProbabilityTheory Matrix Filter Topology ComplexConjugate
 open scoped ENNReal NNReal
 
 namespace TauCeti.HermitianPlace
@@ -330,5 +355,107 @@ theorem fourierSqNormLe_one [DecidableEq ι] (η : Aˣ) :
     P.FourierSqNormLe (1 : Matrix ι ι A) η volume volume Set.univ Set.univ
       ((P.plancherelConst / distribHaarChar A η) ^ Fintype.card ι) :=
   fun _ _ hφ _ ↦ by simpa using P.lintegral_enorm_integral_sq_le η hφ
+
+/-- **Plancherel's inequality in the second of two variables**: for a unit `η` and a measurable
+`g` on `Y × A^ι`, the partial transform `(y, v) ↦ ∫ ψ(η · v*w) g(y, w) dw` has square norm at most
+`(c_A / mod η) ^ |ι|` times that of `g`. -/
+theorem lintegral_lintegral_eNorm_integral_sq_le (η : Aˣ) {Y : Type*} [MeasurableSpace Y]
+    {μ : Measure Y} [SFinite μ] {g : Y × (ι → A) → ℂ} (hg : Measurable g) :
+    ∫⁻ v, ∫⁻ y, ‖∫ w, (P.ψ (η * (star v ⬝ᵥ w)) : ℂ) * g (y, w)‖ₑ ^ 2 ∂μ ≤
+      (P.plancherelConst / distribHaarChar A η) ^ Fintype.card ι *
+        ∫⁻ q, ‖g q‖ₑ ^ 2 ∂μ.prod volume := by
+  have hψ : Measurable fun r : ((ι → A) × Y) × (ι → A) ↦ (P.ψ (η * (star r.1.1 ⬝ᵥ r.2)) : ℂ) :=
+    (P.continuous_ψ_mul_dotProduct (η : A)).measurable.comp
+      (f := fun r : ((ι → A) × Y) × (ι → A) ↦ (r.1.1, r.2)) (by fun_prop)
+  have hg' : StronglyMeasurable fun r : ((ι → A) × Y) × (ι → A) ↦
+      (P.ψ (η * (star r.1.1 ⬝ᵥ r.2)) : ℂ) * g (r.1.2, r.2) :=
+    (hψ.mul (hg.comp (by fun_prop))).stronglyMeasurable
+  have h_meas : Measurable fun q : (ι → A) × Y ↦
+      ‖∫ w, (P.ψ (η * (star q.1 ⬝ᵥ w)) : ℂ) * g (q.2, w)‖ₑ ^ 2 :=
+    (hg'.integral_prod_right' (ν := volume)).measurable.eNorm.pow_const 2
+  have hgm : Measurable fun q ↦ ‖g q‖ₑ ^ 2 := hg.eNorm.pow_const 2
+  rw [lintegral_lintegral_swap h_meas.aemeasurable, lintegral_prod _ hgm.aemeasurable,
+    ← lintegral_const_mul _ hgm.lintegral_prod_right']
+  refine lintegral_mono fun y ↦ ?_
+  by_cases hy : Integrable fun w ↦ g (y, w)
+  · exact P.lintegral_enorm_integral_sq_le η hy
+  -- A fibre that is not integrable has transform `0`, as `|ψ| = 1`.
+  have h0 (v : ι → A) : ∫ w, (P.ψ (η * (star v ⬝ᵥ w)) : ℂ) * g (y, w) = 0 :=
+    integral_undef fun hi ↦ hy <| hi.congr'
+      (hg.comp (measurable_prodMk_left (x := y))).aestronglyMeasurable
+      (.of_forall fun w ↦ by simp)
+  simp [h0]
+
+/-! ### Partial transforms of integrals over the fibres of a kernel -/
+
+omit [ContinuousStar A] [SecondCountableTopology A] [BorelSpace A]
+  [(volume : Measure A).IsAddHaarMeasure] in
+/-- **Cauchy–Schwarz in the first of three variables** for the kernel `ψ(ξ · v*Jy)`. Let `x` carry
+`(μ × dw) ⊗ ζ` to `ρ`, let `φ(x(y, w, z))` vanish almost everywhere unless `y ∈ S`, and let
+`v*Jx(y, w, z) = b(y) + w'*w + a(y, w, z)`. The square of `|∫ ψ(ξ · v*Jy) φ(y) dρ(y)|` is at most
+`μ(S)` times the square norm in `y` of the partial transform at `w'` of the integral of
+`ψ(ξ a) φ(x)` over `z`. -/
+theorem eNorm_integral_sq_le_of_measurePreserving [SFinite (volume : Measure (ι → A))]
+    {κ : Type*} [Fintype κ] {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
+    {μ : Measure Y} [SFinite μ]
+    {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {ρ : Measure (κ → A)}
+    {x : (Y × (ι → A)) × Z → κ → A}
+    (h_chart : MeasurePreserving x ((μ.prod volume) ⊗ₘ ζ) ρ) {φ : (κ → A) → ℂ} {S : Set Y}
+    (hφS : ∀ᵐ p ∂(μ.prod volume) ⊗ₘ ζ, p.1.1 ∉ S → φ (x p) = 0) {J : Matrix κ κ A} (ξ : A)
+    (v : κ → A) (w' : ι → A) {b : Y → A} {a : (Y × (ι → A)) × Z → A}
+    (h_phase : ∀ p, star v ⬝ᵥ J *ᵥ x p = b p.1.1 + (star w' ⬝ᵥ p.1.2 + a p)) :
+    ‖∫ y, (P.ψ (ξ * (star v ⬝ᵥ J *ᵥ y)) : ℂ) * φ y ∂ρ‖ₑ ^ 2 ≤
+      μ S * ∫⁻ y, ‖∫ w, (P.ψ (ξ * (star w' ⬝ᵥ w)) : ℂ) *
+        ∫ z, (P.ψ (ξ * a ((y, w), z)) : ℂ) * φ (x ((y, w), z)) ∂ζ (y, w)‖ₑ ^ 2 ∂μ := by
+  by_cases hm : AEStronglyMeasurable (fun y ↦ (P.ψ (ξ * (star v ⬝ᵥ J *ᵥ y)) : ℂ) * φ y) ρ
+  swap
+  · simp [integral_undef fun h ↦ hm h.aestronglyMeasurable]
+  rw [← h_chart.map_eq] at hm ⊢
+  rw [integral_map h_chart.measurable.aemeasurable hm]
+  grw [Measure.eNorm_integral_prod_compProd_sq_le (S := S) (hφS.mono fun p hp hpS ↦ by
+    simp [hp hpS])]
+  simp only [h_phase, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_assoc,
+    integral_const_mul, eNorm_mul, Circle.eNorm_coe, one_mul, le_refl]
+
+omit [(volume : Measure A).IsAddHaarMeasure] in
+/-- If `(y', p) ↦ F y' p` is jointly measurable, the square norm in `y` of the partial transform at
+`w'` of the integral over `z` of `F y'` is measurable in `(y', w')`. -/
+theorem measurable_lintegral_eNorm_integral_kernel [SFinite (volume : Measure (ι → A))]
+    {Y Y' Z : Type*} [MeasurableSpace Y] [MeasurableSpace Y'] [MeasurableSpace Z]
+    {μ : Measure Y} [SFinite μ]
+    {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] (ξ : A) {F : Y' → (Y × (ι → A)) × Z → ℂ}
+    (hF : Measurable fun r : Y' × ((Y × (ι → A)) × Z) ↦ F r.1 r.2) :
+    Measurable fun q' : Y' × (ι → A) ↦ ∫⁻ y, ‖∫ w, (P.ψ (ξ * (star q'.2 ⬝ᵥ w)) : ℂ) *
+      ∫ z, F q'.1 ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2 ∂μ := by
+  have hG : Measurable fun r : Y' × (Y × (ι → A)) ↦ ∫ z, F r.1 (r.2, z) ∂ζ r.2 := by
+    simpa only [Kernel.prodMkLeft_apply, Function.comp_apply] using
+      (StronglyMeasurable.integral_kernel_prod_right' (κ := ζ.prodMkLeft Y')
+        (hF.comp (f := fun r : (Y' × (Y × (ι → A))) × Z ↦ (r.1.1, r.1.2, r.2))
+          (by fun_prop)).stronglyMeasurable).measurable
+  refine Measurable.lintegral_prod_right' (f := fun s : (Y' × (ι → A)) × Y ↦
+    ‖∫ w, (P.ψ (ξ * (star s.1.2 ⬝ᵥ w)) : ℂ) * ∫ z, F s.1.1 ((s.2, w), z) ∂ζ (s.2, w)‖ₑ ^ 2)
+    (Measurable.pow_const (Measurable.eNorm ?_) 2)
+  exact ((((P.continuous_ψ_mul_dotProduct ξ).measurable.comp
+    (f := fun r : ((Y' × (ι → A)) × Y) × (ι → A) ↦ (r.1.1.2, r.2)) (by fun_prop)).fun_mul
+    (hG.comp (f := fun r : ((Y' × (ι → A)) × Y) × (ι → A) ↦ (r.1.1.1, r.1.2, r.2))
+      (by fun_prop))).stronglyMeasurable.integral_prod_right' (ν := volume)).measurable
+
+/-- **Plancherel's inequality in `w` after Cauchy–Schwarz in `z`.** Let `g` be measurable, let
+almost every measure `ζ(y, w)` give mass at most `M` to `V`, and let `g(y, w, z)` vanish almost
+everywhere unless `z ∈ V`. The partial transform in `w` of the integral of `g` over `z` has
+square norm at most `(c_A / mod ξ)^|ι| · M` times that of `g`. -/
+theorem lintegral_lintegral_eNorm_integral_kernel_sq_le {Y Z : Type*}
+    [MeasurableSpace Y] [MeasurableSpace Z] {μ : Measure Y} [SFinite μ]
+    {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {V : Set Z} {M : ℝ≥0∞} (ξ : Aˣ)
+    {g : (Y × (ι → A)) × Z → ℂ} (hg : Measurable g)
+    (hgV : ∀ᵐ p ∂(μ.prod volume) ⊗ₘ ζ, p.2 ∉ V → g p = 0)
+    (hζ : ∀ᵐ q ∂μ.prod volume, ζ q V ≤ M) :
+    ∫⁻ w', ∫⁻ y, ‖∫ w, (P.ψ (ξ * (star w' ⬝ᵥ w)) : ℂ) *
+        ∫ z, g ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2 ∂μ ≤
+      (P.plancherelConst / distribHaarChar A ξ) ^ Fintype.card ι *
+        (M * ∫⁻ p, ‖g p‖ₑ ^ 2 ∂(μ.prod volume) ⊗ₘ ζ) := by
+  grw [P.lintegral_lintegral_eNorm_integral_sq_le ξ
+      hg.stronglyMeasurable.integral_kernel_prod_right'.measurable,
+    Measure.lintegral_eNorm_integral_kernel_sq_le (hg.eNorm.pow_const 2) hgV hζ]
 
 end TauCeti.HermitianPlace

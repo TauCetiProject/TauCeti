@@ -21,7 +21,8 @@ of values of a family indexed by `Fin (m + n)` splits into those of its first `m
 entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`. The final
 segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`), and the elements of
 `Fin (n + 1)` satisfying a predicate are counted by splitting off the last index
-(`Fin.card_filter_univ_castSucc`).
+(`Fin.card_filter_univ_castSucc`). A filtered count over `S : Finset (Fin (n + 1))` splits at the
+index `0` (`Finset.card_filter_eq_ite_add_card_filter_succ`).
 
 It also records that the cardinality of a nonempty `Fin n`, cast into a group with zero, is a unit
 as soon as `n` is invertible whenever it is nonzero (`TauCeti.isUnit_card_fin`).
@@ -74,6 +75,14 @@ theorem card_filter_univ_castSucc {n : ℕ} (p : Fin (n + 1) → Prop) [Decidabl
     filter_congr fun x _ => (congrArg p (castSuccEmb_apply x)).to_iff
   rw [hfilter]
   split_ifs <;> simp
+
+/-- Split a filtered count over `S : Finset (Fin (n + 1))` at the index `0`. -/
+theorem _root_.Finset.card_filter_eq_ite_add_card_filter_succ {n : ℕ} (S : Finset (Fin (n + 1)))
+    (P : Fin (n + 1) → Prop) [DecidablePred P] :
+    #{t ∈ S | P t} =
+      (if 0 ∈ S ∧ P 0 then 1 else 0) + #{t ∈ ({t | t.succ ∈ S} : Finset (Fin n)) | P t.succ} := by
+  conv_lhs => rw [← filter_univ_mem S]
+  rw [filter_filter, card_filter_univ_succ', filter_filter]
 
 end Fin
 
