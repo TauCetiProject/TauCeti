@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint.Functional
 public import TauCeti.Analysis.Convex.Bregman
 public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 
