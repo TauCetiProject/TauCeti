@@ -162,19 +162,28 @@ theorem measure_eq_lintegral_of_nullMeasurableSet (hL : IsLevelOccupation g μ �
     μ A = ∫⁻ a, L a A ∂ν :=
   hL.eq_bind ▸ Measure.bind_apply₀ (hL.eq_bind ▸ hA) hL.measurable.aemeasurable
 
+private lemma setLIntegral_eq_of_measurableSet (hL : IsLevelOccupation g μ ν L)
+    (hg : AEMeasurable g μ) {A : Set α} (hA : MeasurableSet A) {B : Set β} (hB : MeasurableSet B) :
+    ∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B) := by
+  calc
+    ∫⁻ a in B, L a A ∂ν
+        = ∫⁻ a in B, ∫⁻ s, A.indicator 1 s ∂L a ∂ν := by simp_rw [lintegral_indicator_one hA]
+    _ = ∫⁻ s in g ⁻¹' B, A.indicator 1 s ∂μ :=
+        (TauCeti.setLIntegral_preimage_eq_of_disintegration
+          (fun _ hF ↦ hL.lintegral_comp_eq hg hF) hB (hg.nullMeasurableSet_preimage hB)
+          (measurable_one.indicator hA)).symm
+    _ = μ (A ∩ g ⁻¹' B) := by rw [lintegral_indicator_one hA, Measure.restrict_apply hA]
+
 /-- Integrating `L a A` over a measurable set `B` of levels gives `μ (A ∩ g ⁻¹' B)`. -/
 theorem setLIntegral_eq (hL : IsLevelOccupation g μ ν L) (hg : AEMeasurable g μ)
     {A : Set α} (hA : NullMeasurableSet A μ) {B : Set β} (hB : MeasurableSet B) :
     ∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B) := by
   obtain ⟨A', hA', hAA'⟩ := hA
-  rw [lintegral_congr_ae (ae_restrict_of_ae (hL.ae_apply_congr hAA')),
-    measure_congr (hAA'.inter Filter.EventuallyEqSet.rfl),
-    ← Measure.restrict_apply hA',
-    ← lintegral_indicator_one hA',
-    TauCeti.setLIntegral_preimage_eq_of_disintegration
-      (fun _ hF ↦ hL.lintegral_comp_eq hg hF) hB (hg.nullMeasurableSet_preimage hB)
-      (measurable_one.indicator hA')]
-  simp_rw [lintegral_indicator_one hA']
+  calc
+    ∫⁻ a in B, L a A ∂ν = ∫⁻ a in B, L a A' ∂ν :=
+        lintegral_congr_ae (ae_restrict_of_ae (hL.ae_apply_congr hAA'))
+    _ = μ (A' ∩ g ⁻¹' B) := hL.setLIntegral_eq_of_measurableSet hg hA' hB
+    _ = μ (A ∩ g ⁻¹' B) := measure_congr (hAA'.symm.inter Filter.EventuallyEqSet.rfl)
 
 /-- If `μ A ≠ ⊤`, then `L a A < ⊤` for `ν`-almost every `a`. -/
 theorem ae_lt_top (hL : IsLevelOccupation g μ ν L) {A : Set α} (hμA : μ A ≠ ⊤) :
