@@ -14,9 +14,9 @@ import TauCeti.Geometry.Manifold.Flow.RestPoint
 /-!
 # Nondegenerate closed orbits are isolated
 
-Let `v` be a `C¹` vector field on a boundaryless finite-dimensional manifold `M`, and let `p` be a
-point returning to itself at time `T₀`. Choose a function `g` with `dg_p (v p) ≠ 0`, so that the
-level `{g = g p}` is a local section transverse to `v`, and let `P = flowTransition v g T₀ p` be
+Let `v` be a `C¹` vector field on a boundaryless Banach manifold `M`, and let `p` be a
+point returning to itself at time `T₀`. Choose a `C¹` function `g` with `dg_p (v p) ≠ 0`, so the
+level `{g = g p}` is transverse to `v`, and let `P = flowTransition v g T₀ p` be
 the return branch of this section. The closed orbit through `p` is *nondegenerate* (at return time
 `T₀`) when `1` is not an eigenvalue of the linearized return map
 `TauCeti.returnDerivative v g T₀ p`. By `TauCeti.hasEigenvalue_returnDerivative_iff` this does
@@ -34,7 +34,8 @@ whose unknown and target both have the dimension of the section. Nondegeneracy s
 restriction to `ker dg_p` is.
 
 The fixed-point criterion works for arbitrary level functions, even in the constant-time case.
-Nondegenerate fixed points are isolated, so `p` is the only fixed point of `P` near `p`
+The isolation and finiteness results assume finite dimension. In this setting nondegenerate
+fixed points are isolated, so `p` is the only fixed point of `P` near `p`
 (`TauCeti.eventually_eq_of_isFixedPt_flowTransition`). For a transverse section, flowing a nearby
 closed orbit into the section shows that nondegenerate closed orbits are isolated
 together with their periods (`TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd`): if `z` is
@@ -114,7 +115,7 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {v : (x : M) → TangentSpace I x} {g : M → ℝ} {T₀ : ℝ} {p : M}
@@ -131,7 +132,7 @@ include hP hp
 /-- **Nondegenerate return branches.** If `p` returns to itself at time `T₀`, the transition for
 any level function has a nondegenerate fixed point at `p` exactly when `1` is not an eigenvalue
 of its derivative. -/
-theorem isNondegenerateFixedPt_flowTransition_iff :
+theorem isNondegenerateFixedPt_flowTransition_iff [CompleteSpace E] :
     IsNondegenerateFixedPt I (flowTransition v g T₀ p) p ↔
       ¬(returnDerivative v g T₀ p).HasEigenvalue 1 := by
   have hfix : IsFixedPt (flowTransition v g T₀ p) p := by
@@ -149,6 +150,8 @@ theorem isNondegenerateFixedPt_flowTransition_iff :
     refine Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2 ?_, hw0⟩
     rw [one_smul, returnDerivative_apply]
     exact hw
+
+variable [FiniteDimensional ℝ E]
 
 /-- **The fixed point of a nondegenerate return branch is isolated.** If `1` is not an eigenvalue
 of the linearized return map, then `p` is the only fixed point of the return branch near `p`. -/
@@ -220,6 +223,8 @@ theorem eventually_fst_eq_natCast_mul_and_exists_flowOf_eq_snd {k : ℕ} (hk : k
   exact eventually_fst_eq_and_exists_flowOf_eq_snd hv hkP hkp hg hgv hnd
 
 end Local
+
+variable [FiniteDimensional ℝ E]
 
 section Compact
 
@@ -397,10 +402,11 @@ theorem eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative :
 
 end BoundedPeriod
 
+omit [FiniteDimensional ℝ E] in
 /-- **Nondegeneracy does not depend on the point of the orbit.** If the closed orbit through `y`
 is nondegenerate at return time `t` for some transverse section, then so is the closed orbit
 through every point `flowOf v r y` of its trajectory. -/
-theorem exists_not_hasEigenvalue_returnDerivative_flowOf {t r : ℝ} {y : M}
+theorem exists_not_hasEigenvalue_returnDerivative_flowOf [CompleteSpace E] {t r : ℝ} {y : M}
     (ht : (t, y) ∈ flowDomain v) (hy : flowOf v t y = y) (hr : (r, y) ∈ flowDomain v)
     (hnd : ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y ∧ mvfderiv I g y (v y) ≠ 0 ∧
       ¬(returnDerivative v g t y).HasEigenvalue 1) :

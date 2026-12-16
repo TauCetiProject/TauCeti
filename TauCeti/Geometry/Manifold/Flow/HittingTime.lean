@@ -361,18 +361,25 @@ variable {w : (x : M) → TangentSpace I x} {U : Set M}
   (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
   (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hU : IsOpen U) (hvw : EqOn w v U)
   (hT : (T, p) ∈ flowDomain v) (hTU : MapsTo (fun s ↦ flowOf v s p) (uIcc 0 T) U)
-  (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p))
-  (hgv : mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0)
-include hv hw hU hvw hT hTU hg hgv
+include hv hw hU hvw hT hTU
 
 /-- **Hitting times depend only on the field near the trajectory.** If `w` agrees with `v` on an
 open set containing the trajectory of `p` under `v` from time `0` to time `T`, then the hitting
-times of a section through `flowOf v T p` transverse to `v` agree near `p`. -/
+times agree near `p` for every level function, including the constant-time fallback. -/
 theorem flowHittingTime_eventuallyEq_of_eqOn :
     flowHittingTime w g T p =ᶠ[𝓝 p] flowHittingTime v g T p := by
   have hflow := eventually_flowOf_eq_of_eqOn hv hw hU hvw hT hTU
   obtain ⟨hTw, hpw⟩ := hflow.self_of_nhds
   have hwq : w (flowOf v T p) = v (flowOf v T p) := hvw (hTU right_mem_uIcc)
+  by_cases h : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p) ∧
+      mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0
+  case neg =>
+    have ht := (flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T)
+      (p := p)).resolve_right fun hv ↦ h hv.2.2
+    have ht' := (flowHittingTime_eq_const_or_transverse (v := w) (g := g) (T := T)
+      (p := p)).resolve_right fun hw ↦ h (by rw [hpw, hwq] at hw; exact hw.2.2)
+    exact EventuallyEq.of_eq (ht'.trans ht.symm)
+  obtain ⟨hg, hgv⟩ := h
   refine (eventuallyEq_flowHittingTime hw hTw (by rwa [hpw]) (by rwa [hpw, hwq])
     continuousAt_flowHittingTime (flowHittingTime_self ..) ?_).symm
   filter_upwards [eventually_flowHittingTime hv hT hg hgv,
@@ -381,10 +388,10 @@ theorem flowHittingTime_eventuallyEq_of_eqOn :
 
 /-- **Transitions depend only on the field near the trajectory.** If `w` agrees with `v` on an
 open set containing the trajectory of `p` under `v` from time `0` to time `T`, then the
-transitions to a section through `flowOf v T p` transverse to `v` agree near `p`. -/
+transitions agree near `p` for every level function. -/
 theorem flowTransition_eventuallyEq_of_eqOn :
     flowTransition w g T p =ᶠ[𝓝 p] flowTransition v g T p := by
-  filter_upwards [flowHittingTime_eventuallyEq_of_eqOn hv hw hU hvw hT hTU hg hgv,
+  filter_upwards [flowHittingTime_eventuallyEq_of_eqOn (g := g) hv hw hU hvw hT hTU,
     (tendsto_flowHittingTime_prodMk (I := I) (v := v) (g := g)).eventually
       (eventually_flowOf_eq_of_eqOn hv hw hU hvw hT hTU)] with z hz hzw
   rw [flowTransition_apply, flowTransition_apply, hz]

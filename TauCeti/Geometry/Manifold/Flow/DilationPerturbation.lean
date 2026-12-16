@@ -37,7 +37,7 @@ along the closed orbit (`TauCeti.exists_contDiff_returnDerivative_add_smul_eq_ex
 * the monodromy of `v + a • W` is that of `v` composed with `w ↦ w + (exp a - 1) • (w - ℓ w • u)`,
   which is multiplication by `exp a` modulo the flow line `ℝ ∙ u`. Hence the linearized return map
   of every transverse section is multiplied by `exp a`
-  (`TauCeti.returnDerivative_eq_smul_of_mfderiv_flowOf_eq`).
+  (`TauCeti.returnDerivative_eq_smul_of_mfderiv_flowOf_sub_smul_mem_span`).
 
 Since the orbit has least period `T₀`, it crosses the box only once in each period: the rest of the
 orbit stays away from the segment where `W` is supported, which is where the leastness of the
@@ -281,36 +281,24 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
   -- `[s₀, s₁] ⊆ (0, σ)`.
   obtain ⟨σ, hball, hσ, hσT⟩ :=
     ((eventually_nhdsGT_forall_Icc_smul_mem (ball_mem_nhds 0 hr) u).and (Ioo_mem_nhdsGT hT₀)).exists
-  set s₀ := σ / 3
-  set s₁ := 2 * σ / 3
-  have hs₀ : 0 < s₀ := by positivity
-  have hs₀₁ : s₀ < s₁ := by simp only [s₀, s₁]; linarith
-  have hs₁ : s₁ < σ := by simp only [s₁]; linarith
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
-    exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ hs₀₁
-  have haΨ (a : ℝ) : ContDiff ℝ 2 fun s ↦ a * Ψ s := contDiff_const.mul (hΨ.of_le (by simp))
+    exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3)
+      (by linarith)
   have hTDF (a : ℝ) (z : E) : transverseDilationField u ℓ (fun s ↦ a * Ψ s) z = u + a • Z z :=
     (congrFun (hZa a).1 z).symm
-  -- Near `0` the flow of `v` itself runs along the axis, with the identity as derivative.
-  have hvU : EqOn v (transverseDilationField u ℓ fun s ↦ 0 * Ψ s) (ball 0 r) := fun z hz ↦ by
-    rw [hTDF, zero_smul, add_zero]
-    exact (hrv z hz).1
-  have hseg {U : Set E} (hU : ∀ τ ∈ Icc 0 σ, τ • u ∈ U) {t : ℝ} (ht : t ∈ Icc 0 σ) :
-      ∀ τ ∈ uIcc 0 t, (0 + τ) • u ∈ U := fun τ hτ ↦ by
-    rw [uIcc_of_le ht.1] at hτ
-    simpa using hU τ ⟨hτ.1, hτ.2.trans ht.2⟩
   have hσσ : σ ∈ Icc 0 σ := ⟨hσ.le, le_rfl⟩
-  have hv_axis (t : ℝ) (ht : t ∈ Icc 0 σ) :
-      (t, (0 : E)) ∈ flowDomain (I := 𝓘(ℝ, E)) v ∧ flowOf (I := 𝓘(ℝ, E)) v t 0 = t • u := by
-    simpa using flowOf_smul_of_eqOn_transverseDilationField hℓ (haΨ 0) hv isOpen_ball hvU
-      (hseg hball ht)
-  have hv_deriv := hasFDerivAt_flowOf_of_eqOn_transverseDilationField hℓ (haΨ 0) hv isOpen_ball
-    hvU (hseg hball hσσ)
+  -- Zero amplitude gives the unperturbed trajectory and its identity derivative.
+  obtain ⟨-, hv_axis, hv_deriv⟩ := axis_add_smul_cutoff hℓ hΨ (by positivity) (by linarith)
+    hσ.le hΨ₀ hΨ₁ hZ hZout hTDF (χ := fun _ ↦ 1) contDiff_const (by simp) hball hv
+    (fun z hz ↦ (hrv z hz).1) 0
+  simp only [zero_smul, add_zero, Real.exp_zero, sub_self] at hv_axis hv_deriv
   -- The cut-off `χ` is `1` near the segment `[s₀, s₁] • u` carrying the dilation, and supported
   -- away from the rest of the orbit, since the orbit has least period `T₀`.
-  obtain ⟨χ, hχ, hχc, hχB, hχR, hχ1⟩ := exists_contDiff_cutoff_axis hv hmin
-    (fun t ht ↦ hball t ⟨hs₀.le.trans ht.1, ht.2.trans hs₁.le⟩)
-    (fun t ht ↦ (hv_axis t ⟨hs₀.le.trans ht.1, ht.2.trans hs₁.le⟩).2) hs₀ hs₁
+  obtain ⟨χ, hχ, hχc, hχB, hχR, hχ1⟩ := exists_contDiff_cutoff_axis hv hmin (σ := σ)
+    (s₀ := σ / 3) (s₁ := 2 * σ / 3)
+    (fun t ht ↦ hball t ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+    (fun t ht ↦ (hv_axis t ⟨by linarith [ht.1], by linarith [ht.2]⟩).2)
+    (by positivity) (by linarith)
   set W : E → E := fun z ↦ χ z • Z z
   have htsW : tsupport W ⊆ tsupport χ := tsupport_smul_subset_left χ Z
   have hWaxis (s : ℝ) : W (s • u) = 0 := by simp [W, hZaxis]
@@ -320,25 +308,16 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
     · rw [(hv_axis t ⟨ht.1, h⟩).2]
       exact hWaxis t
     · exact image_eq_zero_of_notMem_tsupport fun hW ↦ hχR t ⟨h.le, ht.2⟩ (htsW hW)
-  -- The perturbed field is the dilation field of `s ↦ a * Ψ s` near the axis segment, so its flow
-  -- also runs along the axis up to time `σ`, now with derivative the transverse dilation by
-  -- `exp a`.
-  obtain ⟨hw, hw_axis, hw_deriv⟩ := axis_add_smul_cutoff hℓ hΨ hs₀.le hs₁.le hσ.le hΨ₀ hΨ₁ hZ
-    hZout hTDF hχ hχ1 hball hv (fun z hz ↦ (hrv z hz).1) a
+  obtain ⟨hw, hw_axis, hw_deriv⟩ := axis_add_smul_cutoff hℓ hΨ (by positivity) (by linarith)
+    hσ.le hΨ₀ hΨ₁ hZ hZout hTDF hχ hχ1 hball hv (fun z hz ↦ (hrv z hz).1) a
   have hv0 : v 0 = u := (hrv 0 (mem_ball_self hr)).1
-  have hW0 : W 0 = 0 := by simpa using hWaxis 0
-  have hv_deriv' : HasFDerivAt (flowOf (I := 𝓘(ℝ, E)) v σ) (1 : E →L[ℝ] E) 0 := by
-    simpa using hv_deriv
-  -- The tangent spaces of `E` are `E`, so `(v + a • W) 0 = v 0` holds up to these identifications.
-  have hw0 : (v + a • W) 0 = v 0 := by
-    simp only [Pi.add_apply, Pi.smul_apply, hW0, smul_zero, add_zero]
-  refine returnDerivative_eq_smul_of_eqOn_compl hv hP hp hσ.le hσT.le hw hw0 (hw_axis σ hσσ).1
+  refine returnDerivative_eq_smul_of_eqOn_compl hv hP hp hσ.le hσT.le hw (hw_axis σ hσσ).1
     ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
     -- The dilation acts as `exp a` modulo the flow line `ℝ ∙ u`.
     (fun ξ ↦ Submodule.mem_span_singleton.2 ⟨(1 - Real.exp a) * ℓ ξ, by
       rw [hv0]; exact (dilation_apply_sub_smul ℓ (Real.exp a) ξ).symm⟩)
     -- The tangent spaces of `E` are definitionally `E`, so the two derivatives agree by `rfl`.
-    (fun ξ ↦ by rw [hw_deriv.hasMFDerivAt.mfderiv, hv_deriv'.hasMFDerivAt.mfderiv]; rfl)
+    (fun ξ ↦ by rw [hw_deriv.hasMFDerivAt.mfderiv, hv_deriv.hasMFDerivAt.mfderiv]; rfl)
     (isClosed_tsupport W) (fun z hz ↦ by simp [image_eq_zero_of_notMem_tsupport hz])
     fun t ht hW ↦ hχR t ht (htsW hW)
 
@@ -503,12 +482,8 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   let A : TangentSpace I p →L[ℝ] E := mfderiv I 𝓘(ℝ, E) φ p
   have hA : A.IsInvertible := φ.isInvertible_mfderiv hn hpφ
   have hAv : A (v p) = u := hφv p hpφ
-  have hWp : W p = 0 := by
-    have h := hW_orbit 0 ⟨le_rfl, hT₀.le⟩
-    rwa [flowOf_zero] at h
   -- After time `σ`, the orbit runs where `W` vanishes.
   exact returnDerivative_eq_smul_of_eqOn_compl hv1 hP hp hσ.le hσT.le hw
-    (by simp only [Pi.add_apply, Pi.smul_apply, hWp, smul_zero, add_zero] : (v + a • W) p = v p)
     (hw_axis σ hσσ).1 ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
     (inverse_dilation_sub_smul_mem_span hA hAv ℓ (Real.exp a)) (fun ξ ↦ (hw_deriv ξ).trans
       ((congrArg _ (hA.self_apply_inverse _).symm).trans (hv_deriv _).symm)) hK.isClosed

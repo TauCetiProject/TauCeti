@@ -34,8 +34,9 @@ is constant along the base trajectory (`TauCeti.eventually_flowTransition_flowOf
 If `p` returns to itself at time `T₀`, the transition `h` to a transverse section at `q` satisfies
 `h ∘ P_p = P_q ∘ h` near `p`, where `P_p` and `P_q` are the corresponding time-`T₀` transitions
 (`TauCeti.flowTransition_semiconj_eventuallyEq`). This also holds for all iterates
-(`TauCeti.flowTransition_comp_iterate_eventuallyEq`). If the level at `p` is also transverse,
-this gives a conjugacy on the sections (`TauCeti.eventually_flowTransition_eq_conj`).
+(`TauCeti.flowTransition_comp_iterate_eventuallyEq`). The reverse transition `k` gives the
+ambient factorization `P_q = h ∘ P_p ∘ k` near `q` (`TauCeti.flowTransition_eventuallyEq_comp`).
+If `P_p` and `k` use the same transverse level at `p`, this is a conjugacy on the sections.
 
 None of these statements assumes that `T₀` is the least period or that the return branch is the
 first return to the section.
@@ -61,9 +62,9 @@ the Kupka–Smale theorem.
 * `TauCeti.eventually_flowTransition_neg_flowTransition`,
   `TauCeti.eventually_flowTransition_flowTransition_neg`: the reverse transition is the inverse of
   the transition between two sections.
-* `TauCeti.flowTransition_semiconj_eventuallyEq`, `TauCeti.eventually_flowTransition_eq_conj`:
+* `TauCeti.flowTransition_semiconj_eventuallyEq`, `TauCeti.flowTransition_eventuallyEq_comp`:
   transitions intertwine return germs and give a conjugacy between transverse sections.
-* `TauCeti.flowTransition_iterate_eventuallyEq`,
+* `TauCeti.flowTransition_iterate_eventuallyEq`, `TauCeti.eventually_flowTransition_iterate_eq`,
   `TauCeti.flowTransition_comp_iterate_eventuallyEq`: iterates of return germs.
 * `TauCeti.flowTransition_eventuallyEq_comp_of_eqOn`,
   `TauCeti.mfderiv_flowTransition_eq_comp_of_eqOn`: a transition of `w` whose last leg runs
@@ -287,6 +288,19 @@ theorem flowTransition_iterate_eventuallyEq {k : ℕ} (hk : k ≠ 0) :
     exact (ih.fun_comp _).trans <|
       flowTransition_comp_eventuallyEq_of_flowOf_eq hv hkP hkp hP hp
 
+include hP hp in
+/-- On the base level the iterate formula holds even for `k = 0`, since the time-zero
+transition fixes nearby points on that level. -/
+theorem eventually_flowTransition_iterate_eq (k : ℕ) :
+    ∀ᶠ z in 𝓝 p, g z = g p →
+      (flowTransition v g T₀ p)^[k] z = flowTransition v g (k * T₀) p z := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp only [Nat.cast_zero, zero_mul, iterate_zero, id_eq]
+    filter_upwards [eventually_flowTransition_zero (v := v) (g := g) (p := p)] with z hz h
+    exact (hz h).symm
+  filter_upwards [flowTransition_iterate_eventuallyEq (g := g) hv hP hp hk] with z hz _
+  exact hz
+
 include hT hq hP hp hg' hg'v
 
 /-- **Transitions intertwine return germs.** If the flow carries `p` to `q` at time `T` and `p`
@@ -301,22 +315,23 @@ theorem flowTransition_semiconj_eventuallyEq :
   rw [add_comm]
   exact (flowTransition_comp_eventuallyEq (g := g') hv hT hq hQ hq' hg' hg'v).symm
 
-/-- **Factorization of a return germ.** If the flow carries `p` to `q` at time
-`T` and `p` returns to itself at time `T₀`, then on the section through `q` near `q`, the return
-branch `P_q` at time `T₀` is `h ∘ P_p ∘ k`, where `h` is the transition to the transverse section
-through `q`, `k` is the reverse transition and `P_p` is the time-`T₀` transition at `p`. The maps
-`k` and `P_p` can use any common level function at `p`. -/
-theorem eventually_flowTransition_eq_conj :
-    ∀ᶠ w in 𝓝 q, g' w = g' q → flowTransition v g' T₀ q w =
-      flowTransition v g' T p (flowTransition v g T₀ p (flowTransition v g (-T) q w)) := by
+/-- **Factorization of a return germ.** If the flow carries `p` to `q` at time `T` and `p` returns
+to itself at time `T₀`, the return branch `P_q` to a transverse section at `q` factors on a whole
+neighborhood of `q` as `h ∘ P_p ∘ k`. Here `h` is the transition to that section. The transition
+`P_p` at time `T₀` and the reverse transition `k` can use independent level functions at `p`. -/
+theorem flowTransition_eventuallyEq_comp {g₀ : M → ℝ} :
+    flowTransition v g' T₀ q =ᶠ[𝓝 q]
+      flowTransition v g' T p ∘ flowTransition v g T₀ p ∘ flowTransition v g₀ (-T) q := by
   have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
-  have hk := (continuousAt_flowTransition (g := g) hv
-    (hq ▸ neg_mem_flowDomain_flowOf hv hT)).tendsto
+  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
+  have hk := (continuousAt_flowTransition (g := g₀) hv hneg).tendsto
   rw [flowTransition_self, hback] at hk
-  filter_upwards [eventually_flowTransition_flowTransition_neg (g := g) hv hT hq hg' hg'v,
-    hk.eventually (flowTransition_semiconj_eventuallyEq (g := g) hv hT hq hP hp hg' hg'v)]
-    with w hw hconj hwg
-  rw [← comp_apply (f := flowTransition v g' T p), hconj, comp_apply, hw hwg]
+  obtain ⟨hsum, he⟩ := flowOf_add hv hP (t := T) (by rwa [hp])
+  have hsumq : flowOf v (T₀ + T) p = q := by rw [← he, hp, hq]
+  have hmain := flowTransition_comp_eventuallyEq (g := g₀) hv hneg hback hsum hsumq hg' hg'v
+  rw [show -T + (T₀ + T) = T₀ by ring] at hmain
+  exact ((flowTransition_comp_eventuallyEq (g := g) hv hP hp hT hq hg' hg'v).comp_tendsto
+    hk |>.trans hmain).symm
 
 /-- **Transitions intertwine iterates.** If the flow carries `p` to `q` at time
 `T` and `p` returns to itself at time `T₀`, then for every `k` the transition `h` to a transverse
@@ -366,7 +381,7 @@ theorem flowTransition_eventuallyEq_comp_of_eqOn :
       (continuousAt_flowTransition (g := g') hw hT₁).tendsto
   refine (flowTransition_comp_eventuallyEq (g := g') hw hT₁ hq hT₂w hrw (hrw ▸ hg)
     (by rwa [hwr]) |>.symm).trans ?_
-  exact (flowTransition_eventuallyEq_of_eqOn hv hw hU hvw hT₂ hTU hg hgv).comp_tendsto hh
+  exact (flowTransition_eventuallyEq_of_eqOn hv hw hU hvw hT₂ hTU).comp_tendsto hh
 
 /-- **The derivative of a transition whose last leg runs where the fields agree.** Under the
 hypotheses of `TauCeti.flowTransition_eventuallyEq_comp_of_eqOn`, the derivative at `p` of the

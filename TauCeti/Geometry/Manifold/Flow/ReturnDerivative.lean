@@ -8,14 +8,15 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Transition
 public import TauCeti.LinearAlgebra.Eigenspace.Range
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.LinearAlgebra.Charpoly.Comp
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Derivatives of return germs
 
-The transition differential and its composition and inverse laws hold on boundaryless Banach
-manifolds. For the spectral results, let `v` be a `C¹` vector field on a boundaryless
-finite-dimensional manifold, and let `p` return to itself at time `T₀`.
+Let `v` be a `C¹` vector field on a boundaryless Banach manifold, and let `p` return to itself
+at time `T₀`. Only the characteristic polynomial results assume finite dimension.
 For a function `g` that is `C¹` at `p` with `dg_p (v p) ≠ 0`, whose level through `p`
 is a local section transverse to `v`, the return branch `P_p = TauCeti.flowTransition v g T₀ p`
 flows every point near `p` back into that section. This file studies its derivative
@@ -42,18 +43,13 @@ If the flow carries `p` to `q` at time `T`, the transition `h` from the section 
 section through `q` therefore intertwines the linearized return maps,
 `Dh ∘ DP_p = DP_q ∘ Dh` (`TauCeti.returnDerivative_comp_mfderiv_flowTransition`). The derivative
 `Dh` is not invertible, as it kills `v p`, so this does not by itself conjugate `DP_p` to `DP_q`.
-The reverse transition `h'` repairs this: `Dh' ∘ Dh` and `Dh ∘ Dh'` are the derivatives of the
-time-`0` transitions onto the two sections, which `DP_p` and `DP_q` absorb. Hence
-`DP_p = Dh' ∘ (DP_q ∘ Dh)` and `DP_q = (DP_q ∘ Dh) ∘ Dh'`, so the two derivatives have the same
-characteristic polynomial (`TauCeti.charpoly_returnDerivative_eq`), by
-`LinearMap.charpoly_comp_comm`. This is the linear content of the conjugacy
-`P_q = h ∘ P_p ∘ h⁻¹` of `TauCeti.eventually_flowTransition_eq_conj`: the spectrum of the return
-derivative `DP_p`, and in particular whether `1` is an eigenvalue of `DP_p`
-(`TauCeti.hasEigenvalue_returnDerivative_iff`), depend neither on the section nor on the
-base point on the orbit. For `k ≠ 0`, the `k`-fold iterate agrees with the return germ at time
-`k * T₀`, so its derivative is the `k`-th power of the one at time `T₀`
-(`TauCeti.returnDerivative_natCast_mul`), so the same holds for every power
-(`TauCeti.charpoly_returnDerivative_pow_eq`). Likewise the normal derivative of the time-`0`
+Splitting the return at times `T₀ + T` and `-T` writes the two derivatives as composites
+in opposite orders. In finite dimension they have the same characteristic polynomial
+(`TauCeti.charpoly_returnDerivative_eq`) by `LinearMap.charpoly_comp_comm`. This is the linear
+counterpart of the ambient factorization `TauCeti.flowTransition_eventuallyEq_comp`.
+For `k ≠ 0`, the `k`-fold iterate agrees with the return germ at time `k * T₀`, so its derivative
+is the `k`-th power of the one at time `T₀` (`TauCeti.returnDerivative_natCast_mul`).
+Likewise the normal derivative of the time-`0`
 transition is the identity (`TauCeti.normalReturnDerivative_zero`), and that of the return branch
 at time `k * T₀` is the `k`-th power of the normal return derivative
 (`TauCeti.normalReturnDerivative_natCast_mul`).
@@ -62,10 +58,10 @@ On the tangent space of the source section the derivative of the reverse transit
 inverse of `Dh` (`TauCeti.mfderiv_flowTransition_neg_apply_mfderiv_flowTransition`). So `Dh`
 restricts to an isomorphism between the tangent spaces `ker dg_p` and `ker dg'_q` of the sections,
 which conjugates the normal return derivatives
-(`TauCeti.exists_linearEquiv_comp_normalReturnDerivative`). Hence the characteristic polynomial
-and the eigenvalues of the normal return derivative, in particular its eigenvalue-one test, do not
-depend on the section or the base point (`TauCeti.charpoly_normalReturnDerivative_eq`,
-`TauCeti.hasEigenvalue_normalReturnDerivative_iff_of_flowOf`). As the generalized eigenvectors of
+(`TauCeti.exists_linearEquiv_comp_normalReturnDerivative`). Hence the eigenvalues of the normal
+and full return derivatives are independent of the section and the base point, including
+in infinite dimension (`TauCeti.hasEigenvalue_normalReturnDerivative_iff_of_flowOf`,
+`TauCeti.hasEigenvalue_returnDerivative_iff`). As the generalized eigenvectors of
 `DP_p` for nonzero eigenvalues lie in `ker dg_p`, `Dh` also restricts to an isomorphism between
 the generalized eigenspaces of `DP_p` and `DP_q` for every nonzero eigenvalue and every exponent
 (`TauCeti.exists_linearEquiv_genEigenspace_returnDerivative`): the geometric and algebraic
@@ -89,7 +85,8 @@ return branch need not be the first return to the section.
 
 ## Main results
 
-* `TauCeti.mfderiv_flowTransition_apply_eq_zero`: the derivative of a transition kills the field.
+* `TauCeti.mfderiv_flowTransition_apply_eq_zero`: the derivative of a transition to a transverse
+  section kills the field.
 * `TauCeti.mvfderiv_comp_mfderiv_flowTransition`: the derivative of a transition lands in the
   tangent space of the target section; `TauCeti.range_returnDerivative_le_ker` is the same for the
   linearized return map.
@@ -102,6 +99,8 @@ return branch need not be the first return to the section.
   source section, the derivative of the reverse transition is a left inverse.
 * `TauCeti.hasEigenvalue_normalReturnDerivative_iff`: the normal return derivative and the
   linearized return map have the same nonzero eigenvalues.
+* `TauCeti.mvfderiv_eq_zero_or_transverse_of_range_returnDerivative_le_ker`: the range condition
+  forces transversality at a closed return unless the level differential is zero.
 * `TauCeti.returnDerivative_comp_mfderiv_flowTransition`: transitions intertwine the linearized
   return maps.
 * `TauCeti.charpoly_returnDerivative_eq`: the characteristic polynomial of the linearized return
@@ -150,9 +149,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {v : (x : M) → TangentSpace I x} {g g' : M → ℝ} {T T' T₀ : ℝ} {p q r : M}
 
-section LinearizedReturn
-
-variable [FiniteDimensional ℝ E]
+variable [CompleteSpace E]
 
 /-- The derivative at `p` of the return branch `flowTransition v g T₀ p` at time `T₀` of the
 section `{g = g p}`, as an endomorphism of `T_pM`: the linearized return map. When `p` returns to
@@ -206,14 +203,8 @@ theorem hasEigenvalue_normalReturnDerivative_iff
       (returnDerivative v g T₀ p).HasEigenvalue μ :=
   Module.End.hasEigenvalue_restrict_iff_of_range_le h hμ
 
-end LinearizedReturn
-
 variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
 include hv
-
-section Banach
-
-variable [CompleteSpace E]
 
 section Transition
 
@@ -370,10 +361,6 @@ theorem mfderiv_flowTransition_injOn :
 
 end Inverse
 
-end Banach
-
-variable [FiniteDimensional ℝ E]
-
 /-- If `p` returns to itself at time `T₀`, the linearized return map of a transverse section
 through `p` takes values in the tangent space `ker dg_p` of the section. -/
 theorem range_returnDerivative_le_ker (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
@@ -406,21 +393,12 @@ any level function is the `k`-th power of the one at time `T₀`. -/
 theorem returnDerivative_natCast_mul (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
     {k : ℕ} (hk : k ≠ 0) :
     returnDerivative v g (k * T₀) p = returnDerivative v g T₀ p ^ k := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk
-  clear hk
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨hkP, hkp⟩ := flowOf_natCast_mul_of_flowOf_eq hv hP hp (k + 1)
-    have hmul : ((k + 1 + 1 : ℕ) : ℝ) * T₀ = ((k + 1 : ℕ) : ℝ) * T₀ + T₀ := by
-      push_cast
-      ring
-    have hcomp := flowTransition_comp_eventuallyEq_of_flowOf_eq (g := g) hv hkP hkp hP hp
-    rw [hmul, pow_succ', ← ih]
-    refine LinearMap.ext fun w ↦ ?_
-    exact (DFunLike.congr_fun hcomp.mfderiv_eq w).symm.trans
-      (mfderiv_comp_apply_of_eq p (mdifferentiableAt_flowTransition hv hP)
-        (mdifferentiableAt_flowTransition hv hkP) (by rw [flowTransition_self, hkp]) w)
+  have hfix : flowTransition v g T₀ p p = p := by rw [flowTransition_self, hp]
+  have hd := (mdifferentiableAt_flowTransition (g := g) hv hP).hasMFDerivAt.iterate hfix k
+  have hiter := flowTransition_iterate_eventuallyEq (g := g) hv hP hp hk
+  refine LinearMap.ext fun w ↦ ?_
+  rw [returnDerivative, returnDerivative, ← ContinuousLinearMap.toLinearMap_pow]
+  exact (DFunLike.congr_fun hiter.mfderiv_eq w).symm.trans (DFunLike.congr_fun hd.mfderiv w)
 
 omit hv in
 /-- The normal derivative of the time-zero transition is the identity whenever the
@@ -452,13 +430,46 @@ theorem normalReturnDerivative_natCast_mul (hP : (T₀, p) ∈ flowDomain v)
     Module.End.pow_restrict, LinearMap.coe_restrict_apply,
     returnDerivative_natCast_mul hv hP hp hk0]
 
+/-- The field direction is an eigenvector of the linearized return map of a transverse
+section with eigenvalue zero. -/
+theorem hasEigenvalue_zero_returnDerivative (hP : (T₀, p) ∈ flowDomain v)
+    (hp : flowOf v T₀ p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgv : mvfderiv I g p (v p) ≠ 0) :
+    (returnDerivative v g T₀ p).HasEigenvalue 0 := by
+  refine Module.End.hasEigenvalue_of_hasEigenvector (x := v p)
+    ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hgv (by rw [h0, map_zero])⟩
+  rw [returnDerivative_apply, zero_smul]
+  exact mfderiv_flowTransition_apply_eq_zero hv hP (by rwa [hp]) (by rwa [hp])
+
+/-- If the return derivative lands in the kernel of the level differential, then either the
+differential vanishes or the level is transverse. Indeed, in the constant-time case the
+derivative of the flow is surjective. -/
+theorem mvfderiv_eq_zero_or_transverse_of_range_returnDerivative_le_ker
+    (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
+    (h : LinearMap.range (returnDerivative v g T₀ p) ≤
+      LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)) :
+    mvfderiv I g p = 0 ∨ ContMDiffAt I 𝓘(ℝ) 1 g p ∧ mvfderiv I g p (v p) ≠ 0 := by
+  rcases flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T₀) (p := p) with
+    ht | ⟨-, -, hg⟩
+  · have he : flowTransition v g T₀ p = flowOf v T₀ := by
+      ext z
+      rw [flowTransition_apply, ht]
+    left
+    ext u
+    obtain ⟨w, hw⟩ := (bijective_mfderiv_flowOf hv hP).2 u
+    refine LinearMap.mem_ker.mp (h ⟨w, ?_⟩)
+    rw [returnDerivative_apply, he]
+    exact hw
+  right
+  rwa [hp] at hg
+
 section Return
 
 variable (hT : (T, p) ∈ flowDomain v) (hq : flowOf v T p = q) (hP : (T₀, p) ∈ flowDomain v)
   (hp : flowOf v T₀ p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgv : mvfderiv I g p (v p) ≠ 0)
   (hg' : ContMDiffAt I 𝓘(ℝ) 1 g' q) (hg'v : mvfderiv I g' q (v q) ≠ 0)
-include hT hq hP hp hg' hg'v
+include hT hq hP hp
 
+include hg' hg'v in
 /-- **Transitions intertwine the linearized return maps.** If the flow carries `p` to `q`
 at time `T` and `p` returns to itself at time `T₀`, the derivative `dh` of the transition between
 any level at `p` and a transverse section at `q`, read as a linear map into `T_qM`, intertwines the
@@ -477,7 +488,12 @@ theorem returnDerivative_comp_mfderiv_flowTransition :
   rw [add_comm] at hp₀
   exact LinearMap.ext fun w ↦ (DFunLike.congr_fun hq₀ w).trans (DFunLike.congr_fun hp₀ w).symm
 
-include hg hgv
+include hgv hg'v
+
+section Charpoly
+
+variable [FiniteDimensional ℝ E]
+include hg hg'
 
 /-- **The characteristic polynomial of a return derivative is independent of the section and of
 the base point.** If the flow carries `p` to `q` at time `T` and `p` returns to itself at time
@@ -486,62 +502,17 @@ the same characteristic polynomial. Taking `q = p` and `T = 0`, two sections thr
 point give linearized return maps with the same characteristic polynomial. -/
 theorem charpoly_returnDerivative_eq :
     (returnDerivative v g T₀ p).charpoly = (returnDerivative v g' T₀ q).charpoly := by
-  obtain ⟨hQ, hq'⟩ := hq ▸ flowOf_flowOf_of_flowOf_eq hv hP hp
   have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
-  have hTback : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
-  -- Write `A`, `B` for the two return derivatives, `h` for the derivative of the transition from
-  -- `p` to `q` and `h'` for that of the reverse transition. Then `h' ∘ h` is the derivative of the
-  -- time-`0` transition onto the section through `p`, which `A` absorbs on the left, and likewise
-  -- `h ∘ h'` onto the section through `q`, absorbed by `B` on the right.
-  have hh'h : mfderiv I I (flowTransition v g (-T) q) q ∘L
-      mfderiv I I (flowTransition v g' T p) p = mfderiv I I (flowTransition v g 0 p) p := by
-    rw [mfderiv_flowTransition_comp (g := g') hv hT hq hTback hback hg hgv, add_neg_cancel]
-  have hA : mfderiv I I (flowTransition v g 0 p) p ∘L mfderiv I I (flowTransition v g T₀ p) p =
-      mfderiv I I (flowTransition v g T₀ p) p := by
-    rw [mfderiv_flowTransition_comp (g := g) hv hP hp (mem_flowDomain_zero (hv p)) (flowOf_zero v p)
-      hg hgv, add_zero]
-  have hhh' : mfderiv I I (flowTransition v g' T p) p ∘L
-      mfderiv I I (flowTransition v g (-T) q) q = mfderiv I I (flowTransition v g' 0 q) q := by
-    rw [mfderiv_flowTransition_comp (g := g) hv hTback hback hT hq hg' hg'v, neg_add_cancel]
-  have hB : mfderiv I I (flowTransition v g' T₀ q) q ∘L mfderiv I I (flowTransition v g' 0 q) q =
-      mfderiv I I (flowTransition v g' T₀ q) q := by
-    rw [mfderiv_flowTransition_comp (g := g') hv (mem_flowDomain_zero (hv q)) (flowOf_zero v q) hQ
-      hq' hg' hg'v, zero_add]
-  have hAeq : mfderiv I I (flowTransition v g T₀ p) p =
-      mfderiv I I (flowTransition v g (-T) q) q ∘L
-        (mfderiv I I (flowTransition v g' T₀ q) q ∘L mfderiv I I (flowTransition v g' T p) p) := by
-    conv_lhs => rw [← hA, ← hh'h]
-    refine (ContinuousLinearMap.comp_assoc _ _ _).trans ?_
-    congr 1
-    ext w
-    exact (LinearMap.congr_fun
-      (returnDerivative_comp_mfderiv_flowTransition (g := g) hv hT hq hP hp hg' hg'v) w).symm
-  have hBeq : mfderiv I I (flowTransition v g' T₀ q) q =
-      (mfderiv I I (flowTransition v g' T₀ q) q ∘L mfderiv I I (flowTransition v g' T p) p) ∘L
-        mfderiv I I (flowTransition v g (-T) q) q := by
-    conv_lhs => rw [← hB, ← hhh']
-    exact (ContinuousLinearMap.comp_assoc _ _ _).symm
-  -- Both tangent spaces are the model space `E`, so they have the same rank.
-  have hrank : Module.finrank ℝ (TangentSpace I p) = Module.finrank ℝ (TangentSpace I q) := rfl
-  rw [returnDerivative, returnDerivative, hAeq]
-  conv_rhs => rw [hBeq]
-  -- `(f ∘L g).toLinearMap` is `f.toLinearMap ∘ₗ g.toLinearMap` by definition
-  -- (`ContinuousLinearMap.toLinearMap_comp`). Rewriting with that lemma fails here, as the module
-  -- structures on `TangentSpace I q` and on `TangentSpace I (flowTransition v g' T p p)` agree
-  -- only after unfolding both to that of `E`.
-  exact LinearMap.charpoly_comp_comm _ _ hrank
-
-/-- **The eigenvalues of a return derivative are independent of the section and of the base
-point.** If the flow carries `p` to `q` at time `T` and `p` returns to itself at time `T₀`, then
-`μ` is an eigenvalue of the linearized return map of a section through `p` exactly when it is one
-at `q` for a section through `q`. For `μ = 1`, whether `1` is an eigenvalue of the full derivative
-`DP_p` on `T_p M` is independent of these choices; for the normal return derivative on the
-section, see `TauCeti.hasEigenvalue_normalReturnDerivative_iff_of_flowOf`. -/
-theorem hasEigenvalue_returnDerivative_iff (μ : ℝ) :
-    (returnDerivative v g T₀ p).HasEigenvalue μ ↔ (returnDerivative v g' T₀ q).HasEigenvalue μ := by
-  refine (Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).trans
-    (Iff.trans ?_ (Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).symm)
-  rw [charpoly_returnDerivative_eq hv hT hq hP hp hg hgv hg' hg'v]
+  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
+  obtain ⟨hsum, he⟩ := flowOf_add hv hP (t := T) (by rwa [hp])
+  have hsumq : flowOf v (T₀ + T) p = q := by rw [← he, hp, hq]
+  have hA := mfderiv_flowTransition_comp (g := g') hv hsum hsumq hneg hback hg hgv
+  have hB := mfderiv_flowTransition_comp (g := g) hv hneg hback hsum hsumq hg' hg'v
+  rw [add_neg_cancel_right] at hA
+  rw [show -T + (T₀ + T) = T₀ by ring] at hB
+  rw [returnDerivative, returnDerivative, ← hA, ← hB]
+  exact LinearMap.charpoly_comp_comm _ _
+    (show Module.finrank ℝ (TangentSpace I p) = Module.finrank ℝ (TangentSpace I q) from rfl)
 
 /-- **The same holds for every iterate.** If the flow carries `p` to `q` at time `T` and `p`
 returns to itself at time `T₀`, then for every `k` the `k`-th powers of the linearized return maps
@@ -560,6 +531,8 @@ theorem charpoly_returnDerivative_pow_eq (k : ℕ) :
     ← returnDerivative_natCast_mul hv hQ hq' hk]
   exact charpoly_returnDerivative_eq hv hT hq hkP hkp hg hgv hg' hg'v
 
+end Charpoly
+
 /-- **Transitions conjugate the normal return derivatives.** If the flow carries `p` to `q` at time
 `T` and `p` returns to itself at time `T₀`, the derivative `dh` of the transition between
 transverse sections through `p` and through `q` restricts to an isomorphism `e` from the tangent
@@ -575,6 +548,11 @@ theorem exists_linearEquiv_comp_normalReturnDerivative
       (∀ w, (e w : TangentSpace I q) = mfderiv I I (flowTransition v g' T p) p w) ∧
         normalReturnDerivative v g' T₀ q h' ∘ₗ e.toLinearMap =
           e.toLinearMap ∘ₗ normalReturnDerivative v g T₀ p h := by
+  obtain ⟨hQ, hq'⟩ := hq ▸ flowOf_flowOf_of_flowOf_eq hv hP hp
+  obtain ⟨hg, -⟩ := (mvfderiv_eq_zero_or_transverse_of_range_returnDerivative_le_ker hv hP hp
+    h).resolve_left fun h0 ↦ hgv (by simp [h0])
+  obtain ⟨hg', -⟩ := (mvfderiv_eq_zero_or_transverse_of_range_returnDerivative_le_ker hv hQ hq'
+    h').resolve_left fun h0 ↦ hg'v (by simp [h0])
   have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
   have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
   -- The derivatives of the transition and of the reverse transition take values in the tangent
@@ -603,46 +581,78 @@ theorem exists_linearEquiv_comp_normalReturnDerivative
     exact LinearMap.congr_fun
       (returnDerivative_comp_mfderiv_flowTransition (g := g) hv hT hq hP hp hg' hg'v) w
 
-/-- **The characteristic polynomial of the normal return derivative does not depend on the section
-or the base point.** If the flow carries `p` to `q` at time `T` and `p` returns to itself at time
-`T₀`, the normal return derivatives at time `T₀` of transverse sections through `p` and through `q`
-have the same characteristic polynomial. -/
-theorem charpoly_normalReturnDerivative_eq
-    {h : LinearMap.range (returnDerivative v g T₀ p) ≤
-      LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)}
-    {h' : LinearMap.range (returnDerivative v g' T₀ q) ≤
-      LinearMap.ker (mvfderiv I g' q : TangentSpace I q →ₗ[ℝ] ℝ)} :
-    (normalReturnDerivative v g T₀ p h).charpoly =
-      (normalReturnDerivative v g' T₀ q h').charpoly := by
-  obtain ⟨e, -, he⟩ :=
-    exists_linearEquiv_comp_normalReturnDerivative hv hT hq hP hp hg hgv hg' hg'v
-      (h := h) (h' := h')
-  have hconj : e.conj (normalReturnDerivative v g T₀ p h) = normalReturnDerivative v g' T₀ q h' :=
-    LinearMap.ext fun u ↦ by
-      rw [LinearEquiv.conj_apply_apply]
-      simpa using (LinearMap.congr_fun he (e.symm u)).symm
-  rw [← hconj, LinearEquiv.charpoly_conj]
-
 /-- **Iterates of the normal return derivative.** If the flow carries `p` to `q` at time `T` and
 `p` returns to itself at time `T₀`, then for every `k` the `k`-th powers of the normal return
 derivatives at time `T₀` of transverse sections through `p` and through `q` have the same
 characteristic polynomial. By `TauCeti.normalReturnDerivative_natCast_mul`, these are the normal
 derivatives of the `k`-fold iterates of the return branches. -/
-theorem charpoly_normalReturnDerivative_pow_eq (k : ℕ)
+theorem charpoly_normalReturnDerivative_pow_eq [FiniteDimensional ℝ E] (k : ℕ)
     {h : LinearMap.range (returnDerivative v g T₀ p) ≤
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)}
     {h' : LinearMap.range (returnDerivative v g' T₀ q) ≤
       LinearMap.ker (mvfderiv I g' q : TangentSpace I q →ₗ[ℝ] ℝ)} :
     (normalReturnDerivative v g T₀ p h ^ k).charpoly =
       (normalReturnDerivative v g' T₀ q h' ^ k).charpoly := by
+  obtain ⟨e, -, he⟩ :=
+    exists_linearEquiv_comp_normalReturnDerivative hv hT hq hP hp hgv hg'v (h := h) (h' := h')
+  have hconj : e.conj (normalReturnDerivative v g T₀ p h) = normalReturnDerivative v g' T₀ q h' :=
+    LinearMap.ext fun u ↦ by
+      rw [LinearEquiv.conj_apply_apply]
+      simpa using (LinearMap.congr_fun he (e.symm u)).symm
+  have hpow : e.conj (normalReturnDerivative v g T₀ p h ^ k) =
+      normalReturnDerivative v g' T₀ q h' ^ k := by
+    rw [← hconj]
+    exact map_pow e.conjRingEquiv _ _
+  rw [← hpow, LinearEquiv.charpoly_conj]
+
+/-- **The characteristic polynomial of the normal return derivative does not depend on the section
+or the base point.** If the flow carries `p` to `q` at time `T` and `p` returns to itself at time
+`T₀`, the normal return derivatives at time `T₀` of transverse sections through `p` and through `q`
+have the same characteristic polynomial. -/
+theorem charpoly_normalReturnDerivative_eq [FiniteDimensional ℝ E]
+    {h : LinearMap.range (returnDerivative v g T₀ p) ≤
+      LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)}
+    {h' : LinearMap.range (returnDerivative v g' T₀ q) ≤
+      LinearMap.ker (mvfderiv I g' q : TangentSpace I q →ₗ[ℝ] ℝ)} :
+    (normalReturnDerivative v g T₀ p h).charpoly =
+      (normalReturnDerivative v g' T₀ q h').charpoly := by
+  simpa only [pow_one] using
+    charpoly_normalReturnDerivative_pow_eq hv hT hq hP hp hgv hg'v 1 (h := h) (h' := h')
+
+/-- **The eigenvalues of the normal return derivative do not depend on the section or the base
+point.** The normal return derivative at time `T₀` of a transverse section through `p` has
+eigenvalue `μ` exactly when that of a transverse section through any point `q` of the orbit does.
+For `μ = 1` this is the eigenvalue-one test. -/
+theorem hasEigenvalue_normalReturnDerivative_iff_of_flowOf
+    {h : LinearMap.range (returnDerivative v g T₀ p) ≤
+      LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)}
+    {h' : LinearMap.range (returnDerivative v g' T₀ q) ≤
+      LinearMap.ker (mvfderiv I g' q : TangentSpace I q →ₗ[ℝ] ℝ)} (μ : ℝ) :
+    (normalReturnDerivative v g T₀ p h).HasEigenvalue μ ↔
+      (normalReturnDerivative v g' T₀ q h').HasEigenvalue μ := by
+  obtain ⟨e, -, he⟩ :=
+    exists_linearEquiv_comp_normalReturnDerivative hv hT hq hP hp hgv hg'v (h := h) (h' := h')
+  exact hasEigenvalue_iff_of_intertwine (e := e) (fun x ↦ (LinearMap.congr_fun he x).symm) μ
+
+include hg hg'
+
+/-- **The eigenvalues of a return derivative are independent of the section and of the base
+point.** If the flow carries `p` to `q` at time `T` and `p` returns to itself at time `T₀`, then
+`μ` is an eigenvalue of the linearized return map of a section through `p` exactly when it is one
+at `q` for a section through `q`. For `μ = 1`, whether `1` is an eigenvalue of the full derivative
+`DP_p` on `T_p M` is independent of these choices; for the normal return derivative on the
+section, see `TauCeti.hasEigenvalue_normalReturnDerivative_iff_of_flowOf`. -/
+theorem hasEigenvalue_returnDerivative_iff (μ : ℝ) :
+    (returnDerivative v g T₀ p).HasEigenvalue μ ↔ (returnDerivative v g' T₀ q).HasEigenvalue μ := by
   obtain ⟨hQ, hq'⟩ := hq ▸ flowOf_flowOf_of_flowOf_eq hv hP hp
-  obtain ⟨hkP, hkp⟩ := flowOf_natCast_mul_of_flowOf_eq hv hP hp k
-  obtain ⟨hkQ, hkq⟩ := flowOf_natCast_mul_of_flowOf_eq hv hQ hq' k
-  rw [← normalReturnDerivative_natCast_mul hv hP hp k
-      (hk := range_returnDerivative_le_ker hv hkP hkp hg hgv),
-    ← normalReturnDerivative_natCast_mul hv hQ hq' k
-      (hk := range_returnDerivative_le_ker hv hkQ hkq hg' hg'v)]
-  exact charpoly_normalReturnDerivative_eq hv hT hq hkP hkp hg hgv hg' hg'v
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · exact iff_of_true (hasEigenvalue_zero_returnDerivative hv hP hp hg hgv)
+      (hasEigenvalue_zero_returnDerivative hv hQ hq' hg' hg'v)
+  have h := range_returnDerivative_le_ker hv hP hp hg hgv
+  have h' := range_returnDerivative_le_ker hv hQ hq' hg' hg'v
+  rw [← hasEigenvalue_normalReturnDerivative_iff (h := h) hμ,
+    ← hasEigenvalue_normalReturnDerivative_iff (h := h') hμ,
+    hasEigenvalue_normalReturnDerivative_iff_of_flowOf hv hT hq hP hp hgv hg'v]
 
 /-- **The nonzero generalized eigenspaces of linearized return maps do not depend on the section or
 the base point.** If the flow carries `p` to `q` at time `T` and `p` returns to itself at time
@@ -657,7 +667,7 @@ theorem exists_linearEquiv_genEigenspace_returnDerivative {μ : ℝ} (hμ : μ �
   have hK := range_returnDerivative_le_ker hv hP hp hg hgv
   have hK' := range_returnDerivative_le_ker hv hQ hq' hg' hg'v
   obtain ⟨e, he, hconj⟩ :=
-    exists_linearEquiv_comp_normalReturnDerivative hv hT hq hP hp hg hgv hg' hg'v
+    exists_linearEquiv_comp_normalReturnDerivative hv hT hq hP hp hgv hg'v
       (h := hK) (h' := hK')
   -- For `μ ≠ 0` the generalized eigenspaces of a linearized return map lie in the tangent space of
   -- the section, where they are those of the normal return derivative.
@@ -673,10 +683,9 @@ theorem exists_linearEquiv_genEigenspace_returnDerivative {μ : ℝ} (hμ : μ �
   -- each other.
   have hmap : ((normalReturnDerivative v g T₀ p hK).genEigenspace μ k).map e.toLinearMap =
       (normalReturnDerivative v g' T₀ q hK').genEigenspace μ k := by
-    refine le_antisymm (Module.End.map_genEigenspace_le _ hconj μ k) ?_
-    rw [Submodule.map_equiv_eq_comap_symm, ← Submodule.map_le_iff_le_comap]
-    refine Module.End.map_genEigenspace_le _ (LinearMap.ext fun u ↦ e.injective ?_) μ k
-    simpa using (LinearMap.congr_fun hconj (e.symm u)).symm
+    rw [map_genEigenspace_eq_of_intertwine (e := e.toLinearMap) e.injective
+      (g := normalReturnDerivative v g' T₀ q hK') (fun x ↦ (LinearMap.congr_fun hconj x).symm) μ k,
+      LinearMap.range_eq_top.mpr e.surjective, top_inf_eq]
   have hGp := hG hK (genEigenspace_returnDerivative_le_ker hv hP hp hg hgv hμ k)
   have hGq := hG hK' (genEigenspace_returnDerivative_le_ker hv hQ hq' hg' hg'v hμ k)
   -- Apart from `e`, every step of the composite keeps the underlying vector, so the composite
@@ -712,20 +721,6 @@ theorem finrank_eigenspace_returnDerivative_eq {μ : ℝ} (hμ : μ ≠ 0) :
       Module.finrank ℝ ((returnDerivative v g' T₀ q).eigenspace μ) :=
   finrank_genEigenspace_returnDerivative_eq hv hT hq hP hp hg hgv hg' hg'v hμ 1
 
-/-- **The eigenvalues of the normal return derivative do not depend on the section or the base
-point.** The normal return derivative at time `T₀` of a transverse section through `p` has
-eigenvalue `μ` exactly when that of a transverse section through any point `q` of the orbit does.
-For `μ = 1` this is the eigenvalue-one test. -/
-theorem hasEigenvalue_normalReturnDerivative_iff_of_flowOf
-    {h : LinearMap.range (returnDerivative v g T₀ p) ≤
-      LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)}
-    {h' : LinearMap.range (returnDerivative v g' T₀ q) ≤
-      LinearMap.ker (mvfderiv I g' q : TangentSpace I q →ₗ[ℝ] ℝ)} (μ : ℝ) :
-    (normalReturnDerivative v g T₀ p h).HasEigenvalue μ ↔
-      (normalReturnDerivative v g' T₀ q h').HasEigenvalue μ := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    charpoly_normalReturnDerivative_eq hv hT hq hP hp hg hgv hg' hg'v]
-
 end Return
 
 section Locality
@@ -733,20 +728,18 @@ section Locality
 variable {w : (x : M) → TangentSpace I x} {U : Set M}
   (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hU : IsOpen U) (hvw : EqOn w v U)
   (hT : (T, p) ∈ flowDomain v) (hTU : MapsTo (fun s ↦ flowOf v s p) (uIcc 0 T) U)
-  (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p))
-  (hgv : mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0)
-include hw hU hvw hT hTU hg hgv
+include hw hU hvw hT hTU
 
 /-- **Linearized return maps depend only on the field near the orbit.** If `w` agrees with `v` on
 an open set containing the trajectory of `p` under `v` from time `0` to time `T`, then the
-derivatives at `p` of the transitions to a section through `flowOf v T p` agree. For a closed
+derivatives at `p` of the transitions for any level function agree. For a closed
 orbit, `flowOf v T p = p`, these are the linearized return maps, so the orbit is nondegenerate for
 `w` exactly when it is for `v`. -/
 theorem returnDerivative_eq_of_eqOn : returnDerivative w g T p = returnDerivative v g T p := by
   ext u
   -- The cast between the tangent spaces at the two equal values of the transitions is the
   -- identity.
-  have h := flowTransition_eventuallyEq_of_eqOn hv hw hU hvw hT hTU hg hgv
+  have h := flowTransition_eventuallyEq_of_eqOn (g := g) hv hw hU hvw hT hTU
   rw [returnDerivative_apply, returnDerivative_apply]
   exact DFunLike.congr_fun (h.mfderiv_eq (I := I) (I' := I)) u
 
@@ -761,7 +754,7 @@ theorem normalReturnDerivative_eq_of_eqOn
     normalReturnDerivative w g T p hrw = normalReturnDerivative v g T p hrv := by
   ext u
   simp only [coe_normalReturnDerivative_apply,
-    returnDerivative_eq_of_eqOn hv hw hU hvw hT hTU hg hgv]
+    returnDerivative_eq_of_eqOn hv hw hU hvw hT hTU]
 
 end Locality
 

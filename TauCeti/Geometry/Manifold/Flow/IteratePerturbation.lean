@@ -125,7 +125,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
         ¬(returnDerivative V g t z).HasEigenvalue 1 := by
   have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hV hP hp hT.ne'
   have hret : returnDerivative w g T p = returnDerivative V g T p :=
-    returnDerivative_eq_of_eqOn hV hw hU hVw hP (fun t _ ↦ hpU t) (by rwa [hp]) (by rwa [hp])
+    returnDerivative_eq_of_eqOn hV hw hU hVw hP (fun t _ ↦ hpU t)
   -- Every return of a point of the orbit is a return of `p`, at a multiple `k * T` of the least
   -- period, where the linearized return map is a power of the one at time `T`.
   refine eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative hV
