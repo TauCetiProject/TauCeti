@@ -14,7 +14,8 @@ import TauCeti.Algebra.Homology.Ext.Opposite
 Passing to the opposite category interchanges the two arguments of Ext. The simplification
 lemmas below turn left orthogonality in the opposite category into right orthogonality in
 the original category, and right into left. They apply in a fixed degree and in all positive
-degrees.
+degrees. The simp lemmas preserve the Ext universe. To change universes, use the
+`_op_iff` lemmas explicitly.
 -/
 
 public section
@@ -25,12 +26,15 @@ open Abelian Opposite
 
 universe w w' v u
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] [HasExt.{w'} Cᵒᵖ]
-  {P : ObjectProperty C} {Y : C}
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+  {P : ObjectProperty C}
+
+section
+
+variable [HasExt.{w'} Cᵒᵖ] {Y : C}
 
 /-- Left Ext orthogonality in the opposite category is right Ext orthogonality in the
 original category in the same degree. -/
-@[simp]
 theorem extLeftOrthogonal_op_iff {n : ℕ} :
     P.op.extLeftOrthogonal.{w'} n (op Y) ↔ P.extRightOrthogonal.{w} n Y := by
   simp only [extLeftOrthogonal_iff, extRightOrthogonal_iff]
@@ -42,7 +46,6 @@ theorem extLeftOrthogonal_op_iff {n : ℕ} :
 
 /-- Right Ext orthogonality in the opposite category is left Ext orthogonality in the
 original category in the same degree. -/
-@[simp]
 theorem extRightOrthogonal_op_iff {n : ℕ} :
     P.op.extRightOrthogonal.{w'} n (op Y) ↔ P.extLeftOrthogonal.{w} n Y := by
   simp only [extRightOrthogonal_iff, extLeftOrthogonal_iff]
@@ -54,7 +57,6 @@ theorem extRightOrthogonal_op_iff {n : ℕ} :
 
 /-- Positive left Ext orthogonality in the opposite category is positive right Ext
 orthogonality in the original category. -/
-@[simp]
 theorem positiveExtLeftOrthogonal_op_iff :
     P.op.positiveExtLeftOrthogonal.{w'} (op Y) ↔ P.positiveExtRightOrthogonal.{w} Y := by
   simp only [positiveExtLeftOrthogonal_iff, positiveExtRightOrthogonal_iff,
@@ -62,10 +64,33 @@ theorem positiveExtLeftOrthogonal_op_iff :
 
 /-- Positive right Ext orthogonality in the opposite category is positive left Ext
 orthogonality in the original category. -/
-@[simp]
 theorem positiveExtRightOrthogonal_op_iff :
     P.op.positiveExtRightOrthogonal.{w'} (op Y) ↔ P.positiveExtLeftOrthogonal.{w} Y := by
   simp only [positiveExtRightOrthogonal_iff, positiveExtLeftOrthogonal_iff,
     extRightOrthogonal_op_iff.{w, w'}]
+
+end
+
+variable [HasExt.{w} Cᵒᵖ] {Z : Cᵒᵖ}
+
+@[simp]
+theorem extLeftOrthogonal_op_apply_iff {n : ℕ} :
+    P.op.extLeftOrthogonal.{w} n Z ↔ P.extRightOrthogonal.{w} n Z.unop :=
+  extLeftOrthogonal_op_iff.{w, w} (Y := Z.unop)
+
+@[simp]
+theorem extRightOrthogonal_op_apply_iff {n : ℕ} :
+    P.op.extRightOrthogonal.{w} n Z ↔ P.extLeftOrthogonal.{w} n Z.unop :=
+  extRightOrthogonal_op_iff.{w, w} (Y := Z.unop)
+
+@[simp]
+theorem positiveExtLeftOrthogonal_op_apply_iff :
+    P.op.positiveExtLeftOrthogonal.{w} Z ↔ P.positiveExtRightOrthogonal.{w} Z.unop :=
+  positiveExtLeftOrthogonal_op_iff.{w, w} (Y := Z.unop)
+
+@[simp]
+theorem positiveExtRightOrthogonal_op_apply_iff :
+    P.op.positiveExtRightOrthogonal.{w} Z ↔ P.positiveExtLeftOrthogonal.{w} Z.unop :=
+  positiveExtRightOrthogonal_op_iff.{w, w} (Y := Z.unop)
 
 end CategoryTheory.ObjectProperty
