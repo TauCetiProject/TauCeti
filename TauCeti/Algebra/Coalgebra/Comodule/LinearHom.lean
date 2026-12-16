@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.LinearAlgebra.LinearMap.BaseChange
+-- Non-public: `LinearMap.isBaseChange_baseChangeHom` makes the scalar-extension comparison on
+-- linear Hom injective, inside a proof.
+import TauCeti.LinearAlgebra.TensorProduct.Hom
 
 /-!
 # Linear Hom comodules
@@ -141,10 +144,12 @@ theorem endOfPoint_linearHom_one_tmul_eq_iff
     have h := congrArg (fun q ↦ q ∘ₗ endOfPoint M g.ofConv) hpoint
     simpa only [LinearMap.comp_assoc, endOfPoint_inv_comp, LinearMap.comp_id] using h
   · intro hf
-    apply (LinearMap.tensorProductEquiv
-      (R := R) (A := A) (M := M) (N := N)).injective
-    simp only [LinearMap.tensorProductEquiv_apply,
-      LinearMap.tensorProduct_tmul, one_smul]
+    have he : LinearMap.tensorProduct R A M N =
+        (LinearMap.isBaseChange_baseChangeHom R A M N).equiv.toLinearMap :=
+      TensorProduct.AlgebraTensorModule.ext fun a f ↦ by simp [IsBaseChange.equiv_tmul]
+    apply (LinearMap.isBaseChange_baseChangeHom R A M N).equiv.injective
+    rw [← LinearEquiv.coe_toLinearMap, ← he]
+    simp only [LinearMap.tensorProduct_tmul, one_smul]
     rw [hpoint, ← LinearMap.comp_assoc, ← hf, LinearMap.comp_assoc,
       endOfPoint_comp_inv, LinearMap.comp_id]
 

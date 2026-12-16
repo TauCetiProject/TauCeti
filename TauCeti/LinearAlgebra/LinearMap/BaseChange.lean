@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 # Scalar extension of linear maps and Hom spaces
 
 The canonical map from `A ⊗[R] Hom_R(M,N)` to `Hom_A(A ⊗[R] M, A ⊗[R] N)` sends
-`a ⊗ f` to `a • f.baseChange A`. It is an equivalence when `M` is finite projective;
+`a ⊗ f` to `a • f.baseChange A`. It is an equivalence when `M` is finite projective
+(`LinearMap.isBaseChange_baseChangeHom` in `TauCeti.LinearAlgebra.TensorProduct.Hom`);
 no finiteness condition is needed on `N` or on the commutative value algebra `A`.
 This comparison allows a scalar-extended Hom representation to act on scalar-extended vectors.
 
@@ -67,45 +68,6 @@ theorem tensorProduct_distribBaseChange_symm_tmul
           | tmul c m =>
               simp [TensorProduct.smul_tmul', Algebra.smul_def, mul_comm, mul_left_comm,
                 mul_assoc]
-
-variable [Module.Finite R M] [Module.Projective R M]
-
-/-- Scalar extension commutes with linear Hom out of a finite projective module. -/
--- Construct the Hom comparison from Mathlib's `lTensorHomEquivHomLTensor` and
--- `LinearMap.liftBaseChangeEquiv`, as in `TauCeti.Module.Dual.baseChangeEvaluationEquiv`.
-noncomputable def tensorProductEquiv :
-    A ⊗[R] (M →ₗ[R] N) ≃ₗ[A] (A ⊗[R] M →ₗ[A] A ⊗[R] N) :=
-  LinearEquiv.ofBijective (tensorProduct R A M N) <| by
-    let e := (lTensorHomEquivHomLTensor R M A N).trans
-      ((liftBaseChangeEquiv A).restrictScalars R)
-    have he : e.toLinearMap = (tensorProduct R A M N).restrictScalars R := by
-      apply TensorProduct.ext'
-      intro a f
-      apply TensorProduct.AlgebraTensorModule.ext
-      intro b m
-      simp only [e, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-        LinearEquiv.restrictScalars_apply, lTensorHomEquivHomLTensor_apply,
-        LinearMap.restrictScalars_apply, tensorProduct_tmul, LinearMap.smul_apply,
-        LinearMap.baseChange_tmul]
-      rw [← liftBaseChange]
-      simp [TensorProduct.smul_tmul', mul_comm]
-    rw [← coe_restrictScalars R, ← he]
-    exact e.bijective
-
-/-- The Hom comparison equivalence is the canonical scalar-extension map. -/
-@[simp]
-theorem tensorProductEquiv_apply (z : A ⊗[R] (M →ₗ[R] N)) :
-    tensorProductEquiv (R := R) (A := A) (M := M) (N := N) z = tensorProduct R A M N z :=
-  (rfl)
-
-/-- The inverse Hom comparison sends a base-changed map to the corresponding tensor
-with scalar coefficient one. -/
-@[simp]
-theorem tensorProductEquiv_symm_baseChange (f : M →ₗ[R] N) :
-    (tensorProductEquiv (R := R) (A := A) (M := M) (N := N)).symm
-        (f.baseChange A) = 1 ⊗ₜ[R] f := by
-  apply (tensorProductEquiv (R := R) (A := A) (M := M) (N := N)).injective
-  simp
 
 end LinearMap
 
