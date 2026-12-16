@@ -91,7 +91,9 @@ private theorem two_mul_add_one_dvd (h : G.IsSRGWith n k 0 1) (htop : G ≠ ⊤)
     h.adjEigenMultiplicity_srgEigenvalueR_sub_adjEigenMultiplicity_srgEigenvalueS_mul_sqrt
       one_pos htop
   rw [hsqrt] at hdiff
-  have hn : (n : ℝ) = k ^ 2 + 1 := by exact_mod_cast h.card_eq_sq_add_one htop
+  have hn : (n : ℝ) = k ^ 2 + 1 := by
+    have hkn := h.two_mul_sub_add_two_le_of_ne_top htop
+    exact_mod_cast h.card_eq_sq_add_one (by omega)
   refine ⟨(G.adjEigenMultiplicity (srgEigenvalueR k 0 1) : ℤ) -
     G.adjEigenMultiplicity (srgEigenvalueS k 0 1), ?_⟩
   push_cast at hdiff
@@ -104,7 +106,7 @@ that is not complete has `(n, k)` equal to `(5, 2)`, `(10, 3)`, `(50, 7)` or `(3
 theorem hoffman_singleton (h : G.IsSRGWith n k 0 1) (htop : G ≠ ⊤) :
     (n = 5 ∧ k = 2) ∨ (n = 10 ∧ k = 3) ∨ (n = 50 ∧ k = 7) ∨ (n = 3250 ∧ k = 57) := by
   have hkn := h.two_mul_sub_add_two_le_of_ne_top htop
-  have hn := h.card_eq_sq_add_one htop
+  have hn := h.card_eq_sq_add_one (by omega)
   rcases h.conference_or_integral htop with ⟨hn5, hk2, -⟩ | ⟨r, s, hr, hs⟩
   · left
     omega

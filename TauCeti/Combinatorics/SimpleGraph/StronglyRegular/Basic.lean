@@ -52,7 +52,7 @@ parameter bounds specify separately when a nonadjacent pair, an edge, or just a 
 * `SimpleGraph.IsSRGWith.param_eq_cast`: the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ`
   with subtraction in a commutative ring.
 * `SimpleGraph.IsSRGWith.card_eq_sq_add_one`: a strongly regular graph with parameters
-  `(n, k, 0, 1)` that is not complete has `n = k² + 1`.
+  `(n, k, 0, 1)` and at least one vertex has `n = k² + 1`.
 * `SimpleGraph.IsSRGWith.cliqueFree_three`: a strongly regular graph with `ℓ = 0` has no
   triangle.
 * `SimpleGraph.IsSRGWith.commonNeighbors_subsingleton`,
@@ -230,12 +230,11 @@ theorem IsSRGWith.param_eq_cast {R : Type*} [CommRing R] (h : G.IsSRGWith n k �
     ring
   rw [hL, hR, h.param_eq G hn]
 
-/-- A strongly regular graph with parameters `(n, k, 0, 1)` that is not complete has
+/-- A strongly regular graph with parameters `(n, k, 0, 1)` and at least one vertex has
 `n = k² + 1` vertices: the parameter relation reads `k (k - 1) = n - k - 1`. -/
-theorem IsSRGWith.card_eq_sq_add_one (h : G.IsSRGWith n k 0 1) (htop : G ≠ ⊤) :
+theorem IsSRGWith.card_eq_sq_add_one (h : G.IsSRGWith n k 0 1) (hn : 0 < n) :
     n = k ^ 2 + 1 := by
-  have hkn := h.two_mul_sub_add_two_le_of_ne_top htop
-  have hparam := h.param_eq_cast (R := ℤ) (by omega)
+  have hparam := h.param_eq_cast (R := ℤ) hn
   push_cast at hparam
   exact_mod_cast (by linear_combination -hparam : (n : ℤ) = k ^ 2 + 1)
 
