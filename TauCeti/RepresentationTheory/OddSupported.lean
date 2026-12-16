@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.FunLeft
-import Mathlib.Algebra.GroupWithZero.Action.Regular
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.Data.Set.Function
 
 /-!
@@ -111,9 +111,8 @@ theorem apply_eq_zero_of_mem_oddSupported {f : X → M} (hf : f ∈ oddSupported
 by `2` is injective on `M`. -/
 theorem apply_eq_zero_of_mem_oddSupported_of_apply_map_eq {f : X → M}
     (hf : f ∈ oddSupported R M σ S) (h2 : IsSMulRegular M (2 : R)) {x : X}
-    (h : f (σ x) = f x) : f x = 0 := by
-  rw [apply_map_of_mem_oddSupported hf, neg_eq_iff_add_eq_zero, ← two_smul R] at h
-  exact IsSMulRegular.right_eq_zero_of_smul h2 h
+    (h : f (σ x) = f x) : f x = 0 :=
+  h2.eq_zero_of_eq_neg (h.symm.trans (apply_map_of_mem_oddSupported hf x))
 
 /-- The odd functions vanishing outside a set vanish outside every larger set. -/
 theorem oddSupported_mono {S' : Set X} (h : S ⊆ S') :

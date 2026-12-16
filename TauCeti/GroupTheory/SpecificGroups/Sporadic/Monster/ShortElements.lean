@@ -325,7 +325,7 @@ theorem forall_shortRep_apply_eq_iff_exists_oddSingle
     rw [← ker_leechModTwoHom, MonoidHom.mem_ker] at hc
     rw [mem_shortElements_iff, hc, toAdd_one] at hx
     have h0 : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∈ leechLattice.normClassesModTwo 0 :=
-      leechLattice.mem_normClassesModTwo.mpr ⟨0, by simp, Submodule.Quotient.mk_zero _⟩
+      leechLattice.mk_mem_normClassesModTwo (x := 0) (by simp)
     exact Set.disjoint_left.mp
       (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)) h0 hx
   -- So some element commuting with `r` conjugates `x` to `x_{-1} * x`.
