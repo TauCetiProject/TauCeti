@@ -33,6 +33,8 @@ of an s-number sequence.
 ## References
 
 * A. Pietsch, *Operator Ideals*, North-Holland, 1980, Chapter 11 (s-numbers).
+* M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>:
+  an earlier Lean formalization of s-number sequences that includes their index laws.
 -/
 
 public section
