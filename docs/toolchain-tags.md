@@ -5,7 +5,28 @@ v4.34.0 can check out `v4.34.0` here and get a tree that builds.
 
 ## The rule
 
-**`vX` is the first commit on `main` whose `lean-toolchain` is `leanprover/lean4:X`.**
+**`vX` is the first commit on `main`'s first-parent history whose `lean-toolchain` is
+`leanprover/lean4:X` and that passes the co-import check, among those that meet every
+requirement under [What a tag promises](#what-a-tag-promises).**
+
+The co-import check asks whether a downstream project can import Tau Ceti and Mathlib together.
+At the candidate commit, with caches only, it elaborates a file containing `import TauCeti` and
+`import Mathlib`:
+
+```bash
+lake exe cache get                                       # Mathlib's oleans
+LAKE_CACHE_MAX_REVS=1 bash scripts/lake-cache-get.sh .   # this commit's own Tau Ceti oleans
+printf 'import TauCeti\nimport Mathlib\n' > .lake/CoImport.lean
+lake env lean .lake/CoImport.lean
+```
+
+`lake env lean` builds nothing, so a missing olean fails the check rather than compiling Mathlib
+or Tau Ceti from source. Tau Ceti's own CI never imports all of Mathlib, so it does not catch a
+declaration that both libraries define. That is what happened at `c7c4564a`, the first
+`v4.37.0-rc2` commit: Mathlib `a7bad5ae` had added `HasDerivWithinAt.mem_posTangentConeAt`,
+which Tau Ceti also declared until `72c256cf`.
+
+Usually the first commit on X passes, and it is the tag.
 
 Mathlib puts its `vX` tag on the commit that bumps its own `lean-toolchain` to X, and
 `scripts/check-bump.sh` requires this repository's toolchain to match Mathlib's at whatever
@@ -19,7 +40,8 @@ own branches, built from source, and their caches published.
 
 The commit is on that Lean toolchain, its post-merge CI passed, and its oleans are in the
 Lake artifact cache, so a checkout builds without recompiling the library. The tool checks
-the recorded CI result and the published cache; neither needs a rebuild.
+the recorded CI result and the published cache; neither needs a rebuild. A file importing
+both Tau Ceti and Mathlib elaborates at the commit, according to the co-import check above.
 
 New tags also require their commit to lie on main's first-parent history at or behind
 the protected [security audit cursor](security-audit.md). The tool reads fresh remote
@@ -123,5 +145,22 @@ python3 scripts/toolchain_tags.py --create --all       # every ready release
 Run `--create` after a bump lands on a new toolchain and the security cursor covers
 its commit. It needs a `gh` login with repository-admin permission; the report needs
 only read access.
+
+The tool does not run the co-import check itself. It needs a Lean toolchain and several
+gigabytes of cached oleans, and the tool otherwise reads only recorded results, including in
+the Zulip report workflow. The tool proposes the first commit on X. The admin runs the
+co-import check there before `--create`. If the check fails, the admin finds the first later
+commit that passes it and every other requirement, then names it:
+
+```
+python3 scripts/toolchain_tags.py --at SHA --reason TEXT                      # the report
+python3 scripts/toolchain_tags.py --create v4.37.0-rc2 --at SHA --reason TEXT
+```
+
+The tool accepts `SHA` only if it lies on `main`'s first-parent history after the first commit
+on X, with `lean-toolchain` unchanged in between. The commit must also pass the usual CI,
+cache and security-audit checks. The tag message names the skipped first commit and gives
+`TEXT` as the reason on its `Skipped:` line. Later reports read that line and accept the tag.
+`--at` does not combine with `--all` or `--post`.
 
 If a tag does not match the rule, the tool reports it and changes nothing.
