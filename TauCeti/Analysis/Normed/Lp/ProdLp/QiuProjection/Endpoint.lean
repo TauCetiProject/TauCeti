@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection
+public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Basic
 import TauCeti.Analysis.MeanInequalities.SharpAverage
 
 /-!
