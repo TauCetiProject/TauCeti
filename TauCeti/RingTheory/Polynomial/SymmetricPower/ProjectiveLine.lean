@@ -159,11 +159,10 @@ of the dehomogenization `p`, the polynomial with coefficient vector `c` assemble
 theorem binaryFormSubstEquiv_apply (a : R) (c : Fin (n + 1) → R) (k : Fin (n + 1)) :
     binaryFormSubstEquiv a c k =
       (reflect n (taylor a ((degreeLTEquiv R (n + 1)).symm c : R[X]))).coeff k := by
-  rw [binaryFormSubstEquiv, LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply,
+  simp only [binaryFormSubstEquiv, LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply,
     LinearMap.funLeft_apply, Polynomial.translateCoeffLinearEquiv_apply, degreeLTEquiv_apply,
-    coe_taylorLinearEquiv_apply, coeff_reflect, revAt_le (Nat.lt_succ_iff.1 k.isLt)]
-  congr 2
-  simp [Fin.revPerm, Fin.val_rev]
+    coe_taylorLinearEquiv_apply, coeff_reflect, revAt_le (Nat.lt_succ_iff.1 k.isLt),
+    Fin.revPerm_apply, Fin.val_rev, Nat.add_sub_add_right]
 
 /-- The inverse of the substitution `F(X, Y) ↦ F(a X + Y, X)` is the substitution
 `G(X, Y) ↦ G(Y, X - a Y)`: in the dehomogenization `q`, the polynomial with coefficient vector
@@ -179,15 +178,17 @@ theorem binaryFormSubstEquiv_symm_apply (a : R) (d : Fin (n + 1) → R) (k : Fin
   suffices h : binaryFormSubstEquiv a (degreeLTEquiv R (n + 1) ⟨_, hq⟩) = d by
     rw [(LinearEquiv.symm_apply_eq _).2 h.symm, degreeLTEquiv_apply]
   funext j
-  rw [binaryFormSubstEquiv_apply, LinearEquiv.symm_apply_apply, taylor_taylor, add_neg_cancel,
-    taylor_zero, reflect_reflect, ← degreeLTEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [binaryFormSubstEquiv_apply, LinearEquiv.symm_apply_apply]
+  simp only [taylor_taylor, add_neg_cancel, taylor_zero, reflect_reflect, ← degreeLTEquiv_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- The coefficient vector of the binary form, read off its dehomogenization by
 `Polynomial.degreeLTEquiv`. -/
 private theorem binaryFormCoeff_eq_degreeLTEquiv (v : Fin n → Fin 2 → R)
     (hv : ∏ i, (C (v i 1) * X - C (v i 0)) ∈ degreeLT R (n + 1)) :
-    binaryFormCoeff v = degreeLTEquiv R (n + 1) ⟨_, hv⟩ :=
-  (rfl)
+    binaryFormCoeff v = degreeLTEquiv R (n + 1) ⟨_, hv⟩ := by
+  funext k
+  rw [degreeLTEquiv_apply, binaryFormCoeff_apply]
 
 /-- The linear form of `[v₁ : v₀ - a v₁]` is minus the reflection in degree one of the Taylor shift
 `X ↦ X + a` of the linear form of `[v₀ : v₁]`. -/
