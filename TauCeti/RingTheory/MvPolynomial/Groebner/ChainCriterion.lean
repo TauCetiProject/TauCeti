@@ -22,14 +22,13 @@ S-polynomial, which does not divide by leading coefficients, satisfies
 
 `b • S(g₁, g₂) = c X^s₁ S(g₁, p) + a X^s₂ S(p, g₂)`
 
-(`MonomialOrder.smul_sPolynomial_eq_monomial_mul_sPolynomial_add_monomial_mul_sPolynomial`).
+(`MonomialOrder.smul_sPolynomial_eq_monomial_mul_sPolynomial_add_monomial_mul_sPolynomial`, in
+`TauCeti.RingTheory.MvPolynomial.MonomialOrder`).
 Multiplying the two given representations by these terms keeps them strictly below
 `lcm(lm g₁, lm g₂)`, and dividing by the unit `b` gives the conclusion.
 
 ## Main results
 
-* `MonomialOrder.smul_sPolynomial_eq_monomial_mul_sPolynomial_add_monomial_mul_sPolynomial`: the
-  three-term identity of S-polynomials above.
 * `MonomialOrder.hasRepresentationBelowLcm_of_degree_le_sup`: **Buchberger's second criterion**.
 
 ## References
@@ -47,36 +46,6 @@ namespace MonomialOrder
 open MvPolynomial
 
 variable {σ R : Type*} [CommRing R] {m : MonomialOrder σ} {G : Set (MvPolynomial σ R)}
-
-/-- **The three-term identity of S-polynomials.** If the leading monomial of `p` divides
-`lcm(lm g₁, lm g₂)`, then `lc(p) • S(g₁, g₂) = lc(g₂) X^s₁ S(g₁, p) + lc(g₁) X^s₂ S(p, g₂)`, where
-`s₁ = lcm(lm g₁, lm g₂) - lcm(lm g₁, lm p)` and `s₂ = lcm(lm g₁, lm g₂) - lcm(lm p, lm g₂)`. -/
-theorem smul_sPolynomial_eq_monomial_mul_sPolynomial_add_monomial_mul_sPolynomial
-    (m : MonomialOrder σ) {g₁ g₂ p : MvPolynomial σ R}
-    (hle : m.degree p ≤ m.degree g₁ ⊔ m.degree g₂) :
-    m.leadingCoeff p • m.sPolynomial g₁ g₂ =
-      monomial (m.degree g₁ ⊔ m.degree g₂ - m.degree g₁ ⊔ m.degree p) (m.leadingCoeff g₂) *
-          m.sPolynomial g₁ p +
-        monomial (m.degree g₁ ⊔ m.degree g₂ - m.degree p ⊔ m.degree g₂) (m.leadingCoeff g₁) *
-          m.sPolynomial p g₂ := by
-  simp only [sPolynomial_def]
-  generalize m.degree g₁ = d₁ at hle ⊢
-  generalize m.degree g₂ = d₂ at hle ⊢
-  generalize m.degree p = d at hle ⊢
-  have hL₁ : d₁ ⊔ d ≤ d₁ ⊔ d₂ := sup_le le_sup_left hle
-  have hL₂ : d ⊔ d₂ ≤ d₁ ⊔ d₂ := sup_le hle le_sup_right
-  -- The exponents of the products of monomials on the right-hand side.
-  have e₁ : d₁ ⊔ d₂ - d₁ ⊔ d + (d₁ ⊔ d - d₁) = d₁ ⊔ d₂ - d₁ :=
-    tsub_add_tsub_cancel hL₁ le_sup_left
-  have e₂ : d₁ ⊔ d₂ - d₁ ⊔ d + (d₁ ⊔ d - d) = d₁ ⊔ d₂ - d :=
-    tsub_add_tsub_cancel hL₁ le_sup_right
-  have e₃ : d₁ ⊔ d₂ - d ⊔ d₂ + (d ⊔ d₂ - d) = d₁ ⊔ d₂ - d :=
-    tsub_add_tsub_cancel hL₂ le_sup_left
-  have e₄ : d₁ ⊔ d₂ - d ⊔ d₂ + (d ⊔ d₂ - d₂) = d₁ ⊔ d₂ - d₂ :=
-    tsub_add_tsub_cancel hL₂ le_sup_right
-  simp only [mul_sub, ← mul_assoc, monomial_mul_monomial, smul_sub, smul_eq_C_mul, C_mul_monomial,
-    e₁, e₂, e₃, e₄, mul_comm (m.leadingCoeff p), mul_comm (m.leadingCoeff g₂) (m.leadingCoeff g₁)]
-  ring
 
 /-- The polynomials that are `0` or have a `t`-representation by `G` for some `t < L` are closed
 under addition. -/
