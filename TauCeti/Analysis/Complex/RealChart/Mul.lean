@@ -17,7 +17,9 @@ The multiplication `w ↦ a w` of the plane by a complex number `a`, read in the
 (`TauCeti.Complex.realChart_mul_realChart_div`, `TauCeti.Complex.realChart_div_realChart_mul`),
 and its derivative at every point sends `v` to the real coordinates of `a v`
 (`TauCeti.Complex.fderiv_realChart_mul_apply`). These are the linear cases `c = 0` of the affine
-maps `w ↦ c + a w` treated in `TauCeti.Analysis.Complex.RealChart`. The derivative of the inverse
+maps `w ↦ c + a w` treated in `TauCeti.Analysis.Complex.RealChart`. After a differentiable map, the
+derivative of `w ↦ c + a w` in real coordinates is multiplication by `a`
+(`TauCeti.Complex.fderiv_realChart_add_mul_comp_apply`). The derivative of the inverse
 affine map `w ↦ (w - c) / a` has norm at most a constant multiple of `‖a‖⁻¹`
 (`TauCeti.Complex.norm_fderiv_realChart_sub_div_le`).
 -/
@@ -46,6 +48,16 @@ theorem fderiv_realChart_mul_apply (a : ℂ) (w v : ℝ × ℝ) :
     fderiv ℝ (realChart fun z ↦ a * z) w v =
       Complex.equivRealProdCLM (a * Complex.equivRealProdCLM.symm v) :=
   fderiv_realChart_apply (by simpa using (hasDerivAt_id _).const_mul a) v
+
+/-- After a map `g` differentiable at `x`, the derivative of the affine map `w ↦ c + a w` in real
+coordinates is multiplication by `a`. -/
+theorem fderiv_realChart_add_mul_comp_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : E → ℝ × ℝ} {x : E} (hg : DifferentiableAt ℝ g x) (c a : ℂ) (v : E) :
+    fderiv ℝ (fun y ↦ realChart (fun w ↦ c + a * w) (g y)) x v =
+      Complex.equivRealProdCLM (a * Complex.equivRealProdCLM.symm (fderiv ℝ g x v)) := by
+  have hA := (hasDerivAt_const_mul (x := Complex.equivRealProdCLM.symm (g x)) a).const_add c
+  rw [fderiv_fun_comp x (hasFDerivAt_realChart hA).differentiableAt hg,
+    ContinuousLinearMap.comp_apply, fderiv_realChart_apply hA]
 
 /-- In real coordinates, the affine map `w ↦ (w - c) / a` has at every point a derivative of norm
 at most `‖a‖⁻¹` times the norms of the real coordinates `ℂ ≃ ℝ × ℝ` and of their inverse. -/
