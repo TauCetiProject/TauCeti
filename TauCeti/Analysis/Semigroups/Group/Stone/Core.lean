@@ -101,7 +101,8 @@ theorem deficiencySubspace_eq_bot_of_le_stoneGenerator (hU : U.IsUnitary) {T : H
     have hTy : U.stoneGenerator hU ⟨U t x, hT.1 y.property⟩ = T y :=
       (apply_comp_inclusion hT y).symm
     convert hderiv using 1
-    rw [hTy, inner_smul_right, hvT y, inner_zero_left, add_zero, smul_eq_mul, mul_assoc]
+    rw [hTy, inner_smul_right, hvT y]
+    simp [f, y, mul_assoc]
   have hre : (Complex.I * conj z).re = z.im := by
     simp
   have hC (t : ℝ) : ‖f t‖ ≤ ‖v‖ * ‖x‖ := by

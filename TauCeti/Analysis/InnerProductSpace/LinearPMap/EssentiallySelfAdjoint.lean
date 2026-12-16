@@ -34,14 +34,6 @@ does not suffice: different extensions can differ.
 
 ## Main results
 
-* `LinearPMap.IsFormalAdjoint.isClosable`: an operator with a densely defined formal adjoint, in
-  particular a densely defined symmetric operator, is closable.
-* `LinearPMap.IsFormalAdjoint.mono`: restrictions of formally adjoint operators are formally
-  adjoint.
-* `LinearPMap.IsFormalAdjoint.closure`: closures of formally adjoint operators are formally
-  adjoint; in particular the closure of a symmetric operator is symmetric.
-* `LinearPMap.deficiencySubspace_closure`: closing an operator does not change its deficiency
-  subspaces.
 * `LinearPMap.IsFormalAdjoint.isSelfAdjoint_closure_iff`: a densely defined symmetric operator is
   essentially self-adjoint exactly when its deficiency subspaces at one point of each open
   half-plane vanish.
@@ -56,87 +48,7 @@ does not suffice: different extensions can differ.
 
 public section
 
-open scoped ComplexConjugate
-
 namespace LinearPMap
-
-section InnerProductSpace
-
-variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-
-/-- **Restricting preserves formal adjointness.** If `T` is a formal adjoint of `R`, then every
-restriction of `T` is a formal adjoint of every restriction of `R`. In particular a restriction of a
-symmetric operator is symmetric. -/
-theorem IsFormalAdjoint.mono {T T' : E →ₗ.[𝕜] F} {R R' : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint R)
-    (hT : T' ≤ T) (hR : R' ≤ R) : T'.IsFormalAdjoint R' := fun x y => by
-  rw [apply_comp_inclusion hT x, apply_comp_inclusion hR y]
-  exact h (Submodule.inclusion hT.1 x) (Submodule.inclusion hR.1 y)
-
-/-- **Closing preserves formal adjointness.** If `T` is a formal adjoint of `R`, then the closure
-of `T` is a formal adjoint of the closure of `R`. In particular the closure of a symmetric operator
-is symmetric. -/
-theorem IsFormalAdjoint.closure {T : E →ₗ.[𝕜] F} {R : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint R) :
-    T.closure.IsFormalAdjoint R.closure := by
-  -- `⟪b, c⟫ = ⟪a, d⟫` is a closed condition on pairs `((a, b), (c, d))` of graph points.
-  let Φ : (E × F) × (F × E) → 𝕜 := fun p => inner 𝕜 p.1.2 p.2.1 - inner 𝕜 p.1.1 p.2.2
-  have hΦ : Continuous Φ := by fun_prop
-  have h0 : Set.EqOn Φ 0 ((T.graph : Set (E × F)) ×ˢ (R.graph : Set (F × E))) := by
-    rintro ⟨⟨a, b⟩, ⟨c, d⟩⟩ ⟨hp, hq⟩
-    obtain ⟨x, rfl, rfl⟩ := T.mem_graph_iff.mp hp
-    obtain ⟨y, rfl, rfl⟩ := R.mem_graph_iff.mp hq
-    exact sub_eq_zero.mpr (h x y)
-  intro x y
-  have hmem : (((x : E), T.closure x), ((y : F), R.closure y)) ∈
-      _root_.closure ((T.graph : Set (E × F)) ×ˢ (R.graph : Set (F × E))) := by
-    rw [closure_prod_eq]
-    exact ⟨T.graph_closure_subset_closure_graph (T.closure.mem_graph x),
-      R.graph_closure_subset_closure_graph (R.closure.mem_graph y)⟩
-  exact sub_eq_zero.mp (h0.closure hΦ continuous_const hmem)
-
-/-- **Closing does not change the deficiency subspaces**: `N_z(closure S) = N_z(S)`. The range of
-`conj z - closure S` lies between the range of `conj z - S` and its closure, so both ranges have
-the same orthogonal complement. -/
-@[simp]
-theorem deficiencySubspace_closure (S : E →ₗ.[𝕜] E) (z : 𝕜) :
-    S.closure.deficiencySubspace z = S.deficiencySubspace z := by
-  refine le_antisymm (fun y hy => ?_) (fun y hy => ?_) <;>
-    rw [mem_deficiencySubspace_iff] at hy ⊢ <;> intro x
-  · rw [apply_comp_inclusion S.le_closure x]
-    exact hy (Submodule.inclusion S.le_closure.1 x)
-  · -- `⟪y, conj z • a - b⟫ = 0` is a closed condition on graph points `(a, b)`.
-    let Φ : E × E → 𝕜 := fun p => inner 𝕜 y (conj z • p.1 - p.2)
-    have hΦ : Continuous Φ := by fun_prop
-    have h0 : Set.EqOn Φ 0 (S.graph : Set (E × E)) := by
-      rintro ⟨a, b⟩ hp
-      obtain ⟨x, rfl, rfl⟩ := S.mem_graph_iff.mp hp
-      exact hy x
-    exact h0.closure hΦ continuous_const
-      (S.graph_closure_subset_closure_graph (S.closure.mem_graph x))
-
-/-- **An operator with a densely defined formal adjoint is closable.** If `(0, e)` lies in the
-closure of the graph of `R`, then `⟪x, e⟫ = ⟪T x, 0⟫ = 0` for every `x` in the dense domain of `T`,
-so `e = 0`. In particular a densely defined symmetric operator is closable. No completeness is
-needed. -/
-theorem IsFormalAdjoint.isClosable {T : E →ₗ.[𝕜] F} {R : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint R)
-    (hd : Dense (T.domain : Set E)) : R.IsClosable := by
-  have hg : ∀ p ∈ R.graph.topologicalClosure, p.1 = 0 → p.2 = 0 := by
-    rintro ⟨a, e⟩ hp (ha : a = 0)
-    subst ha
-    refine hd.eq_zero_of_inner_right 𝕜 fun x hx => ?_
-    -- `⟪x, d⟫ = ⟪T x, c⟫` is a closed condition on graph points `(c, d)`.
-    let Φ : F × E → 𝕜 := fun q => inner 𝕜 x q.2 - inner 𝕜 (T ⟨x, hx⟩) q.1
-    have hΦ : Continuous Φ := by fun_prop
-    have h0 : Set.EqOn Φ 0 (R.graph : Set (F × E)) := by
-      rintro ⟨c, d⟩ hq
-      obtain ⟨y, rfl, rfl⟩ := R.mem_graph_iff.mp hq
-      exact sub_eq_zero.mpr (h ⟨x, hx⟩ y).symm
-    have := h0.closure hΦ continuous_const
-      (by rwa [← Submodule.topologicalClosure_coe] : ((0 : F), e) ∈ _)
-    simpa [Φ] using this
-  exact ⟨_, (R.graph.topologicalClosure.toLinearPMap_graph_eq hg).symm⟩
-
-end InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   {S : E →ₗ.[𝕜] E}

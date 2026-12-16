@@ -119,7 +119,7 @@ theorem eq_zero_of_hasDerivWithinAt_Ici_of_bounded {E : Type*} [NormedAddCommGro
     have hlin : HasDerivAt (fun s : ℝ => -(s : ℂ) * c) (-c) t := by
       simpa using ((hasDerivAt_id t).ofReal_comp.neg).mul_const c
     convert hlin.cexp.hasDerivWithinAt.smul (hf t) using 1
-    rw [smul_smul, ← add_smul, mul_neg, mul_comm, add_neg_cancel, zero_smul]
+    module
   have hgc : Continuous g := by
     rw [hg]
     fun_prop
@@ -131,9 +131,8 @@ theorem eq_zero_of_hasDerivWithinAt_Ici_of_bounded {E : Type*} [NormedAddCommGro
     · exact (hle t 0 ht).symm
   -- Hence `‖g 0‖ = exp (-t re c) ‖f t‖ ≤ C exp (-s)` with `t = s / re c`.
   have hbound (s : ℝ) : ‖g 0‖ ≤ C * Real.exp (-s) := by
-    rw [← hconst (s / c.re), hg]
-    simp only
-    rw [norm_smul, Complex.norm_exp]
+    rw [← hconst (s / c.re)]
+    simp only [hg, norm_smul, Complex.norm_exp]
     have hre : (-((s / c.re : ℝ) : ℂ) * c).re = -s := by
       simp only [neg_mul, Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
         Complex.ofReal_im, zero_mul, sub_zero]

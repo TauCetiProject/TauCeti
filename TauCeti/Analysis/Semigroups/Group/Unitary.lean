@@ -316,8 +316,8 @@ theorem generator_apply_eq_I_smul_stoneGenerator (U : StronglyContinuousGroup H)
     (hU : U.IsUnitary) {x : H} (hx : x ∈ U.generator.domain)
     (hx' : x ∈ (U.stoneGenerator hU).domain) :
     U.generator ⟨x, hx⟩ = Complex.I • U.stoneGenerator hU ⟨x, hx'⟩ := by
-  rw [stoneGenerator_apply, smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul,
-    complexGenerator_apply]
+  rw [stoneGenerator_apply, complexGenerator_apply]
+  simp [smul_smul]
 
 /-- The real generator of a unitary C₀-group is the real restriction of its complex generator. -/
 @[simp]
