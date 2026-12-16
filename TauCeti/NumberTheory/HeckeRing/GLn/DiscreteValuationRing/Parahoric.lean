@@ -23,10 +23,12 @@ two-block parahoric in `GLₙ(R)`. A representative `g` of a parahoric coset con
 actual matrix `g ηⱼ`. This direction of the cosets is the one used for Hecke operators on
 spherical vectors.
 
-The conjugates of `GLₙ(R)` by `ηⱼ` on either side are described by the parahoric subgroup
-(`HeckeRing.GLn.minusculeDiag_inv_mul_map_mul_mem_integralGL_iff` and, through the inverse
-transpose, `HeckeRing.GLn.minusculeDiag_mul_map_mul_minusculeDiag_inv_mem_integralGL_iff`); so two
-integral matrices differing by such a conjugate share a parahoric coset
+The two conjugates of `GLₙ(R)` by `ηⱼ` meet `GLₙ(R)` in different subgroups. The intersection
+`GLₙ(R) ∩ ηⱼ GLₙ(R) ηⱼ⁻¹` is the parahoric subgroup
+(`HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff_mem_parahoricSubgroup`), and
+`GLₙ(R) ∩ ηⱼ⁻¹ GLₙ(R) ηⱼ` is its image under the inverse transpose
+(`HeckeRing.GLn.minusculeDiag_mul_map_mul_minusculeDiag_inv_mem_integralGL_iff`). By the first,
+`a, b ∈ GLₙ(R)` with `a⁻¹ b ∈ ηⱼ GLₙ(R) ηⱼ⁻¹` lie in the same parahoric coset
 (`HeckeRing.GLn.mk_eq_mk_of_map_mul_conj_mul_inv_eq_one`).
 
 The edge indexing follows `New.Columns.HeckeEdges.heckeSplit_apply_rep` and the parahoric step of
@@ -58,16 +60,6 @@ theorem map_mem_conjAct_minusculeDiag_iff_mem_parahoricSubgroup (hϖ : Irreducib
   simpa only [mem_parahoricSubgroup, twoBlockLabel_lt_iff, and_imp] using
     map_mem_conjAct_minusculeDiag_iff hϖ hπ j g
 
-/-- For `g ∈ GLₙ(R)` the conjugate `ηⱼ⁻¹ g ηⱼ` is integral exactly when `g` lies in the two-block
-parahoric subgroup. -/
-theorem minusculeDiag_inv_mul_map_mul_mem_integralGL_iff (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π) (j : ℕ) (g : GL (Fin n) R) :
-    (minusculeDiag π n j)⁻¹ * GeneralLinearGroup.map (algebraMap R K) g * minusculeDiag π n j ∈
-        integralGL R K (Fin n) ↔
-      g ∈ parahoricSubgroup (twoBlockLabel j) (maximalIdeal R) :=
-  Subgroup.mem_conjAct_smul_iff.symm.trans
-    (map_mem_conjAct_minusculeDiag_iff_mem_parahoricSubgroup hϖ hπ j g)
-
 /-- **Conjugating by `ηⱼ` the other way round.** For `g ∈ GLₙ(R)` the conjugate `ηⱼ g ηⱼ⁻¹` is
 integral exactly when the inverse transpose `(g⁻¹)ᵀ` lies in the two-block parahoric subgroup. -/
 theorem minusculeDiag_mul_map_mul_minusculeDiag_inv_mem_integralGL_iff (hϖ : Irreducible ϖ)
@@ -86,12 +78,12 @@ theorem minusculeDiag_mul_map_mul_minusculeDiag_inv_mem_integralGL_iff (hϖ : Ir
           minusculeDiag π n j) := by
     rw [map_mul, map_mul, map_inv, hmap,
       GeneralLinearGroup.inverseTranspose_inverseTranspose, inverseTranspose_minusculeDiag, inv_inv]
-  rw [h, inverseTranspose_mem_integralGL_iff,
-    minusculeDiag_inv_mul_map_mul_mem_integralGL_iff hϖ hπ]
+  rw [h, inverseTranspose_mem_integralGL_iff, ← Subgroup.mem_conjAct_smul_iff,
+    map_mem_conjAct_minusculeDiag_iff_mem_parahoricSubgroup hϖ hπ]
 
-/-- **Two integral matrices differing by a conjugate of an integral matrix** lie in the same coset
-of the two-block parahoric subgroup: if `a · (ηⱼ v ηⱼ⁻¹) · b⁻¹ = 1` with `a`, `b`, `v` in
-`GLₙ(R)`, then `a⁻¹ b = ηⱼ v ηⱼ⁻¹` is parahoric. -/
+/-- **Two integral matrices `a`, `b` with `a⁻¹ b ∈ ηⱼ GLₙ(R) ηⱼ⁻¹`** lie in the same coset of the
+two-block parahoric subgroup: if `a · (ηⱼ v ηⱼ⁻¹) · b⁻¹ = 1` with `a`, `b`, `v` in `GLₙ(R)`, then
+`a⁻¹ b = ηⱼ v ηⱼ⁻¹` is parahoric. -/
 theorem mk_eq_mk_of_map_mul_conj_mul_inv_eq_one (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (j : ℕ) {a b v : GL (Fin n) R}
     (h : GeneralLinearGroup.map (algebraMap R K) a * (minusculeDiag π n j *
@@ -101,17 +93,13 @@ theorem mk_eq_mk_of_map_mul_conj_mul_inv_eq_one (hϖ : Irreducible ϖ)
         GL (Fin n) R ⧸ parahoricSubgroup (twoBlockLabel j) (maximalIdeal R)) =
       QuotientGroup.mk b := by
   refine QuotientGroup.eq.mpr
-    ((minusculeDiag_inv_mul_map_mul_mem_integralGL_iff hϖ hπ j (a⁻¹ * b)).mp ?_)
+    ((map_mem_conjAct_minusculeDiag_iff_mem_parahoricSubgroup hϖ hπ j (a⁻¹ * b)).mp ?_)
   have hab : GeneralLinearGroup.map (algebraMap R K) (a⁻¹ * b) = minusculeDiag π n j *
       GeneralLinearGroup.map (algebraMap R K) v * (minusculeDiag π n j)⁻¹ := by
     rw [_root_.map_mul, map_inv]
     exact inv_mul_eq_iff_eq_mul.mpr (mul_inv_eq_one.mp h).symm
-  have hconj : (minusculeDiag π n j)⁻¹ * (minusculeDiag π n j *
-      GeneralLinearGroup.map (algebraMap R K) v * (minusculeDiag π n j)⁻¹) * minusculeDiag π n j =
-      GeneralLinearGroup.map (algebraMap R K) v := by
-    group
-  rw [hab, hconj]
-  exact MonoidHom.mem_range.mpr ⟨v, rfl⟩
+  rw [hab, ← ConjAct.toConjAct_smul]
+  exact Subgroup.smul_mem_pointwise_smul _ _ _ ⟨v, rfl⟩
 
 /-- The decomposition quotient of `GLₙ(R) ηⱼ GLₙ(R)` is the quotient of `GLₙ(R)` by the
 parahoric whose upper-right `j × (n - j)` block vanishes modulo the maximal ideal. -/
