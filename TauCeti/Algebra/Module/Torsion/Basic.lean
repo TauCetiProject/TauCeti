@@ -65,6 +65,8 @@ submodule.
   torsion submodules.
 * `LinearMap.torsionEquivOfInjective`: the isomorphism `torsion R M ≃ₗ[R] torsion R N` induced by
   an injective linear map whose range contains the torsion of `N`.
+* `LinearEquiv.torsionEquivOfProdRight`: the isomorphism `torsion R M ≃ₗ[R] torsion R N` induced by
+  a linear equivalence `M ≃ₗ[R] N × P` when `P` is torsion-free.
 
 ## Main results
 
@@ -475,6 +477,46 @@ theorem torsion_le_ker [Module.IsTorsionFree R N] (f : M →ₗ[R] N) :
   rw [smul_zero, ← map_smul, ← Submonoid.smul_def, hax, map_zero]
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {R M N P : Type*} [CommRing R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P]
+
+/-- A linear equivalence `M ≃ₗ[R] N × P` with a torsion-free second factor induces an
+isomorphism between the torsion submodules of `M` and `N`. -/
+def torsionEquivOfProdRight [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P) :
+    Submodule.torsion R M ≃ₗ[R] Submodule.torsion R N where
+  toFun x := ⟨(e x).1, ((LinearMap.fst R N P).comp e.toLinearMap).le_comap_torsion x.property⟩
+  invFun y :=
+    ⟨e.symm (y, 0), (e.symm.toLinearMap.comp (LinearMap.inl R N P)).le_comap_torsion y.property⟩
+  left_inv x := by
+    apply Subtype.ext
+    dsimp only
+    rw [e.symm_apply_eq]
+    exact Prod.ext rfl
+      (LinearMap.torsion_le_ker ((LinearMap.snd R N P).comp e.toLinearMap) x.property).symm
+  right_inv y := Subtype.ext <| by simp
+  map_add' _ _ := Subtype.ext <| by simp
+  map_smul' _ _ := Subtype.ext <| by simp
+
+/-- `LinearEquiv.torsionEquivOfProdRight` takes a torsion element of `M` to the first
+coordinate of `e`. -/
+@[simp]
+theorem coe_torsionEquivOfProdRight_apply [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P)
+    (x : Submodule.torsion R M) :
+    (e.torsionEquivOfProdRight x : N) = (e x).1 := by
+  simp [torsionEquivOfProdRight]
+
+/-- The inverse of `LinearEquiv.torsionEquivOfProdRight` embeds a torsion element of `N` via
+`e.symm (y, 0)`. -/
+@[simp]
+theorem coe_torsionEquivOfProdRight_symm_apply [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P)
+    (y : Submodule.torsion R N) :
+    (e.torsionEquivOfProdRight.symm y : M) = e.symm (y, 0) := by
+  simp [torsionEquivOfProdRight]
+
+end LinearEquiv
 
 namespace Module.IsTorsion
 

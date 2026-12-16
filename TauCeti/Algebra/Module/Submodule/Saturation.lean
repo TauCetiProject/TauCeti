@@ -43,6 +43,8 @@ submonoid `M : Submonoid R`, the saturation `saturation M P` consists of all `x 
 * `Submodule.saturation_induction`: induction principle for saturation by a submonoid `closure s`.
 * `Submodule.saturation_eq_comap_torsion'`: over a commutative ring and additive commutative group,
   `saturation M P = (torsion' R (X ⧸ P) M).comap P.mkQ`.
+* `Submodule.saturationQuotEquivTorsion'` and `Submodule.coe_saturationQuotEquivTorsion'_mk`:
+  over a commutative ring, `saturation M P ⧸ P ≃ₗ[R] torsion' R (X ⧸ P) M`.
 
 ## Provenance
 
@@ -198,6 +200,40 @@ theorem saturation_eq_comap_torsion' (P : Submodule R X) (M : Submonoid R) :
     saturation M P = (torsion' R (X ⧸ P) M).comap P.mkQ := by
   ext x
   simp [Submodule.Quotient.mk_eq_zero, ← Submodule.Quotient.mk_smul]
+
+/-- The quotient of the `M`-saturation of `P` by `P` is canonically isomorphic to the
+`M`-torsion submodule of `X ⧸ P`. -/
+noncomputable def saturationQuotEquivTorsion' (P : Submodule R X) (M : Submonoid R) :
+    (↥(saturation M P) ⧸ P.comap (saturation M P).subtype) ≃ₗ[R] torsion' R (X ⧸ P) M :=
+  let sat := saturation M P
+  let f : ↥sat →ₗ[R] torsion' R (X ⧸ P) M :=
+    { toFun x := ⟨P.mkQ x, by
+        have hx : (x : X) ∈ saturation M P := x.property
+        rwa [saturation_eq_comap_torsion'] at hx⟩
+      map_add' _ _ := Subtype.ext (map_add _ _ _)
+      map_smul' _ _ := Subtype.ext (map_smul _ _ _) }
+  have hker : LinearMap.ker f = P.comap sat.subtype := by
+    ext x
+    exact Subtype.ext_iff.trans (Submodule.Quotient.mk_eq_zero P)
+  have hsurj : Function.Surjective f := by
+    rintro ⟨q, hq⟩
+    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective P q
+    refine ⟨⟨x, ?_⟩, Subtype.ext rfl⟩
+    dsimp only [sat]
+    rw [saturation_eq_comap_torsion']
+    exact hq
+  (Submodule.quotEquivOfEq _ _ hker.symm).trans (f.quotKerEquivOfSurjective hsurj)
+
+/-- `saturationQuotEquivTorsion'` sends the class of `x ∈ saturation M P` to the quotient class
+of `x` in `X ⧸ P`. -/
+@[simp]
+theorem coe_saturationQuotEquivTorsion'_mk (P : Submodule R X) (M : Submonoid R)
+    (x : saturation M P) :
+    (saturationQuotEquivTorsion' P M (Submodule.Quotient.mk x) : X ⧸ P) =
+      Submodule.Quotient.mk (x : X) := by
+  dsimp only [saturationQuotEquivTorsion']
+  rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  exact congrArg Subtype.val (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ x)
 
 end CommRing
 
