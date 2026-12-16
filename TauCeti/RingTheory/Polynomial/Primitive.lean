@@ -18,7 +18,8 @@ coefficients and hence preserves primitivity. Together these facts compare primi
 polynomials after inversion of a root.
 
 A polynomial with a unit leading coefficient is primitive
-(`Polynomial.isPrimitive_of_isUnit_leadingCoeff`).
+(`Polynomial.isPrimitive_of_isUnit_leadingCoeff`). Without zero divisors, a primitive polynomial is
+a unit exactly when it is constant (`Polynomial.IsPrimitive.isUnit_iff_natDegree_eq_zero`).
 
 A polynomial with two relatively prime coefficients is primitive
 (`Polynomial.isPrimitive_of_isRelPrime_coeff`). A primitive polynomial whose leading coefficient
@@ -83,6 +84,14 @@ theorem isPrimitive_of_isUnit_leadingCoeff {R : Type*} [CommSemiring R] {p : R[X
     (h : IsUnit p.leadingCoeff) : p.IsPrimitive := fun r hr ↦
   isUnit_of_dvd_unit ((C_dvd_iff_dvd_coeff r p).1 hr p.natDegree) h
 
+/-- Over a commutative semiring without zero divisors, a primitive polynomial is a unit if and only
+if it is constant. -/
+theorem IsPrimitive.isUnit_iff_natDegree_eq_zero {R : Type*} [CommSemiring R] [NoZeroDivisors R]
+    {p : R[X]} (hp : p.IsPrimitive) : IsUnit p ↔ p.natDegree = 0 := by
+  refine ⟨natDegree_eq_zero_of_isUnit, fun h ↦ ?_⟩
+  rw [eq_C_of_natDegree_eq_zero h] at hp ⊢
+  exact (hp _ dvd_rfl).map C
+
 /-- **Relative primality by specialization.** Let `p` be primitive and let `φ : R →+* S` keep its
 leading coefficient nonzero. If the images of `p` and `q` under `φ` are coprime, then `p` and `q`
 have no common divisor other than units. -/
@@ -99,7 +108,6 @@ theorem IsPrimitive.isRelPrime_of_isCoprime_map {R S : Type*} [CommSemiring R]
   have hdeg : g.natDegree = 0 := by
     rw [← natDegree_map_of_leadingCoeff_ne_zero φ hlc]
     exact natDegree_eq_zero_of_isUnit hu
-  rw [eq_C_of_natDegree_eq_zero hdeg] at hp ⊢
-  exact (hp _ (dvd_mul_right _ _)).map C
+  exact (isPrimitive_of_dvd hp (dvd_mul_right _ _)).isUnit_iff_natDegree_eq_zero.mpr hdeg
 
 end Polynomial

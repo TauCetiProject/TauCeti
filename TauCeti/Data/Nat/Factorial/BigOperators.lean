@@ -15,8 +15,10 @@ public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Factorial.BigOperators
+import Mathlib.Data.Fintype.Fin
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Fin.StrictMono
 
 /-!
 # Factorials as products over a range
@@ -40,6 +42,9 @@ Product formulas for factorials:
   in an ordered commutative ring with a floor function; products of distances from a point of
   `[0, n]` to the integer nodes `0, …, n`, such as those in Lagrange basis polynomials of equally
   spaced points, are at most `n!`.
+* `StrictMono.factorial_mul_factorial_le_prod_abs_sub`: `i! (n - i)! ≤ ∏_{j ≠ i} |vᵢ - vⱼ|` for
+  integers `v₀ < ⋯ < vₙ`.
+* `Nat.monotoneOn_factorial_div_two_pow`: `n! / 2 ^ n` increases with `n` for `n ≥ 1`.
 -/
 
 public section
@@ -218,5 +223,28 @@ theorem prod_erase_abs_sub_natCast_le_factorial [CommRing R] [LinearOrder R]
     _ ≤ n ! := by exact_mod_cast hfac
 
 end IntegerNodes
+
+/-- For a strictly increasing sequence `v₀ < ⋯ < vₙ` of integers, the product of the distances from
+`vᵢ` to the other terms is at least `i! (n - i)!`, its value for `vⱼ = j`. -/
+theorem _root_.StrictMono.factorial_mul_factorial_le_prod_abs_sub {n : ℕ} {v : Fin (n + 1) → ℤ}
+    (hv : StrictMono v) (i : Fin (n + 1)) :
+    ((i : ℕ)! * (n - i)! : ℤ) ≤ ∏ j ∈ univ.erase i, |v i - v j| := by
+  rw [← prod_erase_abs_natCast_sub (Nat.lt_succ_iff.mp i.isLt)]
+  calc ∏ k ∈ (range (n + 1)).erase i, |((i : ℕ) : ℤ) - k|
+      = ∏ j ∈ univ.erase i, |((i : ℕ) : ℤ) - ((j : ℕ) : ℤ)| := by
+        rw [← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ, ← Fin.valEmbedding_apply,
+          ← map_erase, prod_map]
+    _ ≤ ∏ j ∈ univ.erase i, |v i - v j| :=
+        prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦
+          hv.abs_natCast_sub_natCast_le_abs_sub_int i j
+
+/-- The quotients `n! / 2 ^ n` increase with `n` for `n ≥ 1`. -/
+theorem monotoneOn_factorial_div_two_pow {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] : MonotoneOn (fun n : ℕ ↦ (n ! : K) / 2 ^ n) (Set.Ici 1) := by
+  refine monotoneOn_nat_Ici_of_le_succ fun n hn ↦ ?_
+  rw [factorial_succ, cast_mul, _root_.pow_succ', mul_div_mul_comm]
+  refine le_mul_of_one_le_left (div_nonneg n !.cast_nonneg (pow_nonneg zero_le_two n))
+    ((one_le_div₀ two_pos).mpr ?_)
+  exact_mod_cast succ_le_succ hn
 
 end Nat

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Basic
@@ -38,6 +39,8 @@ while remaining strictly increasing and below `p`.
 * `StrictMono.exists_strictMono_nat_extending_fin`: the extension, without the translation clause.
 * `StrictMono.add_sub_le_nat`: a strictly monotone sequence of naturals grows by at least the index
   gap; the increasing counterpart of `StrictAnti.add_sub_le_nat`.
+* `StrictMono.abs_natCast_sub_natCast_le_abs_sub_int`: the terms of a strictly monotone sequence of
+  integers are at least as far apart as their indices.
 * `StrictMono.le_univ_sup_nat`: a path `x₀, …, xₙ` in a finite type along which a height strictly
   increases has `n` at most the largest height.
 * `StrictMono.antitone_sub_sub`, `StrictMono.sum_sub_add_sum_sub_eq_mul`: for `p : Fin r → Fin n`
@@ -110,6 +113,26 @@ theorem StrictMono.le_univ_sup_nat {α : Type*} [Fintype α] {h : α → ℕ} {n
   have := hx.add_sub_le_nat (Fin.zero_le (Fin.last n))
   simp only [Function.comp_apply, Fin.val_last, Fin.val_zero, Nat.sub_zero] at this
   have := Finset.le_sup (f := h) (Finset.mem_univ (x (Fin.last n)))
+  omega
+
+/-- **A strictly monotone finite sequence of integers spreads by at least the index gap**: the
+distance between two terms is at least the distance between their indices. -/
+theorem StrictMono.abs_natCast_sub_natCast_le_abs_sub_int {η : Fin m → ℤ} (hη : StrictMono η)
+    (i j : Fin m) : |((i : ℕ) : ℤ) - ((j : ℕ) : ℤ)| ≤ |η i - η j| := by
+  wlog hij : i ≤ j generalizing i j
+  · rw [abs_sub_comm, abs_sub_comm (η i)]
+    exact this j i (le_of_not_ge hij)
+  have key (d : ℕ) (j : Fin m) (hd : (j : ℕ) = i + d) : η i + d ≤ η j := by
+    induction d generalizing j with
+    | zero => simp [Fin.ext hd]
+    | succ d ih =>
+      have h := ih ⟨i + d, by omega⟩ rfl
+      have := hη (Fin.mk_lt_of_lt_val (b := j) (a := i + d) (by omega))
+      push_cast
+      omega
+  have : (i : ℕ) ≤ j := Fin.le_def.mp hij
+  have := key (j - i) j (by omega)
+  rw [abs_sub_comm, abs_sub_comm (η i), abs_of_nonneg (by omega), abs_of_nonneg (by omega)]
   omega
 
 namespace StrictMono
