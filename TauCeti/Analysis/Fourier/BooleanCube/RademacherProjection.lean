@@ -161,7 +161,7 @@ theorem _root_.LinearMap.map_rademacherProjection (L : E →ₗ[ℝ] F) (f : (ι
 /-- The first-order projection transposes to the same projection on dual-valued functions
 under the uniform-average pairing. No reflexivity or completeness is required. -/
 theorem expect_apply_rademacherProjection {ι E : Type*} [Fintype ι] [DecidableEq ι]
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
     (g : (ι → ZMod 2) → StrongDual ℝ E) (f : (ι → ZMod 2) → E) :
     (𝔼 x, g x (rademacherProjection f x)) =
       𝔼 x, rademacherProjection g x (f x) := by

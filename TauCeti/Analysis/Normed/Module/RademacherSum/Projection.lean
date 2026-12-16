@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 public import TauCeti.Probability.Distributions.Rademacher.Moment
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
@@ -157,13 +158,10 @@ theorem exists_uniform_rademacherProjection_bound_iff
       eLpNorm_rademacherProjection_le_of_exponent_le (zero_lt_one.trans hp) hpq hqtop (hC n) f
   let : p.HolderConjugate p.conjExponent := .conjExponent hp.le
   let : q.HolderConjugate q.conjExponent := .conjExponent hq.le
-  have horder : p.conjExponent ≤ q.conjExponent := by
-    simp only [ENNReal.conjExponent]
-    gcongr
-    exact le_of_not_ge hpq
+  have horder : p.conjExponent ≤ q.conjExponent :=
+    ENNReal.conjExponent_le_conjExponent (le_of_not_ge hpq)
   have hp' : 0 < p.conjExponent := ENNReal.HolderConjugate.pos p.conjExponent p
-  have hq' : q.conjExponent ≠ ∞ :=
-    ((ENNReal.HolderConjugate.lt_top_iff_one_lt q.conjExponent q).2 hq).ne
+  have hq' : q.conjExponent ≠ ∞ := ENNReal.conjExponent_ne_top hq
   refine ⟨kahaneConst p.conjExponent.toReal q.conjExponent.toReal * C, fun n ↦ ?_⟩
   apply (rademacherProjection_bound_dual_iff (p := q) (q := q.conjExponent)).mp
   intro g
