@@ -43,10 +43,11 @@ interval `[a, b)` with `0 < a` and `b ≤ p ^ k`) counts the multiples of `p ^ i
 `Nat.sum_Ico_factorization_eq_sum_card_filter_pow_dvd`), and summing `c.factorization p` over
 `c ∈ [1, n]` gives `(n !).factorization p` (`Nat.sum_Icc_factorization_eq_factorization_factorial`).
 
-Conversely, a nonzero `n` is coprime to `q` once no prime factor of `n` divides `q`. Thus, for a
-set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored numbers) are all
-nonzero `n` when `S` contains every prime, only `1` when `S = ∅`, and the `n` coprime to `q` when
-`S = {p | ¬ p ∣ q}`.
+For `n ≠ 0`, the primes dividing `n` form the set of prime factors of `n`
+(`Nat.setOf_prime_and_dvd`). Conversely, a nonzero `n` is coprime to `q` once no prime factor of
+`n` divides `q`. Thus, for a set `S`, the nonzero `n` all of whose prime factors lie in `S` (the
+`S`-factored numbers) are all nonzero `n` when `S` contains every prime, only `1` when `S = ∅`,
+and the `n` coprime to `q` when `S = {p | ¬ p ∣ q}`.
 
 ## Provenance
 
@@ -183,6 +184,12 @@ theorem coprime_iff_forall_mem_primeFactors_not_dvd {n q : ℕ} (hn : n ≠ 0) :
     n.Coprime q ↔ ∀ p ∈ n.primeFactors, ¬ p ∣ q :=
   ⟨fun h _ hp ↦ h.not_dvd_of_mem_primeFactors hp,
     fun h ↦ coprime_of_dvd fun p hp hpn ↦ h p (mem_primeFactors.2 ⟨hp, hpn, hn⟩)⟩
+
+/-- For `n ≠ 0`, the primes dividing `n` are exactly the prime factors of `n`. -/
+theorem setOf_prime_and_dvd {n : ℕ} (hn : n ≠ 0) :
+    {p : ℕ | p.Prime ∧ p ∣ n} = n.primeFactors := by
+  ext p
+  simp [hn]
 
 /-- If `S` contains every prime, every prime factor of every `n` lies in `S`. -/
 theorem forall_mem_primeFactors_mem_of_setOf_prime_subset {S : Set ℕ}
