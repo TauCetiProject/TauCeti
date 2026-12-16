@@ -49,6 +49,7 @@ in which mixed separators may as well contain no vertices.
 * `TauCeti.Flow.RespectsVertexCapacity f c`: the flow `f` carries at most `c v` into every vertex
   `v` other than its terminals.
 * `TauCeti.mixedSplitCapacity cap c s t`: the capacities of the split arrows in the reduction.
+* `TauCeti.Flow.splitProj`: the projection of a flow of a split network to the original network.
 * `TauCeti.Flow.mixedSplitEquiv`: the correspondence between flows respecting the vertex capacities
   and ordinary flows of the split network.
 
@@ -134,6 +135,16 @@ theorem isMixedSeparator_empty_iff {X : Finset V} {s t : V} :
     IsMixedSeparator X (∅ : Finset (Σ v w, Q v w)) s t ↔
       s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t := by
   simp [isMixedSeparator_iff, reachableAvoiding_def]
+
+/-- For distinct terminals with no arrow from `s` to `t`, the vertices other than `s` and `t` form
+a mixed separator without arrows: every walk from `s` to `t` visits another vertex. -/
+theorem isMixedSeparator_filter_ne_and_ne [Fintype V] [DecidableEq V] {s t : V} (hst : s ≠ t)
+    (hadj : IsEmpty (Q s t)) :
+    IsMixedSeparator {v | v ≠ s ∧ v ≠ t} (∅ : Finset (Σ v w, Q v w)) s t := by
+  refine isMixedSeparator_empty_iff.2 ⟨by simp, by simp, fun h ↦ ?_⟩
+  obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
+  obtain ⟨v, hv, hvs, hvt⟩ := p.exists_mem_vertices_ne_ne hst hadj
+  exact hp v hv (by simp [hvs, hvt])
 
 /-! ### Cuts of the split network and mixed separators -/
 
@@ -344,21 +355,46 @@ private def toSplitFlow (f : Flow cap s t) (hf : f.RespectsVertexCapacity c) :
       ← excessAt_eq_arrowSum_sub]
     exact f.excessAt_sink_nonneg
 
+omit [IsOrderedAddMonoid K] in
+/-- The *projection* of an ordinary `s⁺`–`t⁻` flow of a split network, with capacities `cap` on
+the original arrows and any capacities `φ` on the split arrows, to an ordinary `s`–`t` flow of the
+original network: its values on the original arrows. For distinct terminals it has the same value
+(`TauCeti.Flow.val_splitProj`). -/
+def Flow.splitProj {φ : V → K} (g : Flow (assignment cap φ) (s, true) (t, false)) :
+    Flow cap s t where
+  toFun := originalAssignment g.toFun
+  mem_Icc := ⟨fun _ _ e ↦ by simpa using g.lower_le (original e),
+    fun _ _ e ↦ by simpa using g.le_upper (original e)⟩
+  conserve v hs ht := excessAt_originalAssignment_eq_zero
+    (g.conserve _ (by simp) (by simpa using ht)) (g.conserve _ (by simpa using hs) (by simp))
+  excessAt_sink_nonneg := by
+    rw [excessAt_originalAssignment]
+    rcases eq_or_ne t s with rfl | hts
+    · -- For `s = t`, the excesses at the two copies of `t` cancel.
+      rw [g.excessAt_source, BoundedFlow.val_def, add_neg_cancel]
+    · rw [g.conserve (t, true) (by simpa using hts) (by simp), add_zero]
+      exact g.excessAt_sink_nonneg
+
+omit [IsOrderedAddMonoid K] in
+@[simp]
+theorem Flow.splitProj_toFun {φ : V → K} (g : Flow (assignment cap φ) (s, true) (t, false)) :
+    g.splitProj.toFun = originalAssignment g.toFun :=
+  (rfl)
+
+omit [IsOrderedAddMonoid K] in
+/-- Projecting a flow of the split network to the original network preserves its value. -/
+@[simp]
+theorem Flow.val_splitProj (hst : s ≠ t) {φ : V → K}
+    (g : Flow (assignment cap φ) (s, true) (t, false)) : g.splitProj.val = g.val := by
+  rw [BoundedFlow.val_def, BoundedFlow.val_def, splitProj_toFun, excessAt_originalAssignment,
+    g.conserve (t, true) (by simpa using hst.symm) (by simp), add_zero]
+
 /-- The flow respecting the vertex capacities corresponding to an ordinary flow of the split
 network: its values on the original arrows. -/
-private def ofSplitFlow (hst : s ≠ t)
+private def ofSplitFlow
     (g : Flow (assignment cap (mixedSplitCapacity cap c s t)) (s, true) (t, false)) :
     {f : Flow cap s t // f.RespectsVertexCapacity c} where
-  val :=
-    { toFun := originalAssignment g.toFun
-      mem_Icc := ⟨fun _ _ e ↦ by simpa using g.lower_le (original e),
-        fun _ _ e ↦ by simpa using g.le_upper (original e)⟩
-      conserve := fun v hs ht ↦ excessAt_originalAssignment_eq_zero
-        (g.conserve _ (by simp) (by simpa using ht)) (g.conserve _ (by simpa using hs) (by simp))
-      excessAt_sink_nonneg := by
-        rw [excessAt_originalAssignment, g.conserve (t, true) (by simpa using hst.symm) (by simp),
-          add_zero]
-        exact g.excessAt_sink_nonneg }
+  val := g.splitProj
   property := Flow.respectsVertexCapacity_iff.2 fun v hs ht ↦ by
     refine arrowSum_originalAssignment_univ_singleton_le v ?_
       (g.conserve _ (by simp) (by simpa using ht))
@@ -373,13 +409,13 @@ def Flow.mixedSplitEquiv (hst : s ≠ t) :
     {f : Flow cap s t // f.RespectsVertexCapacity c} ≃
       Flow (assignment cap (mixedSplitCapacity cap c s t)) (s, true) (t, false) where
   toFun f := toSplitFlow f.val f.property
-  invFun := ofSplitFlow hst
+  invFun := ofSplitFlow
   left_inv f := Subtype.ext (Flow.ext (originalAssignment_assignment f.val.toFun _))
   right_inv g := by
     refine Flow.ext (assignment_ext (originalAssignment_assignment _ _) fun v ↦ ?_)
     -- The split arrow of `v` carries the value forced by conservation at a copy of `v`.
     dsimp only [toSplitFlow, ofSplitFlow]
-    rw [assignment_split]
+    rw [assignment_split, Flow.splitProj_toFun]
     by_cases hvt : v = t
     · subst hvt
       have h := g.conserve (v, true) (by simpa using hst.symm) (by simp)

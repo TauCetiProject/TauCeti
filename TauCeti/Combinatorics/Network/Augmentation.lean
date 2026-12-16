@@ -278,6 +278,16 @@ theorem arrowSum_walkAssignment_univ_singleton_eq_of_mem_vertices [Fintype V]
   · rw [ArrowWalk.vertices_eq_cons_map_target_arrows, List.mem_cons] at hvp
     exact hvp.resolve_left hv
 
+/-- A path brings nothing into its start. -/
+theorem arrowSum_walkAssignment_univ_singleton_start_eq_zero [Fintype V]
+    [∀ x y, Fintype (Q x y)] {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) (w : K) :
+    arrowSum (walkAssignment p w) univ {s} = 0 := by
+  classical
+  rw [arrowSum_walkAssignment_univ_singleton, List.count_eq_zero.2, zero_nsmul]
+  have hnodup := (ArrowWalk.isPath_def _).1 hp
+  rw [ArrowWalk.vertices_eq_cons_map_target_arrows] at hnodup ⊢
+  exact (List.nodup_cons.1 hnodup).1
+
 end AddCommMonoid
 
 section AddCommGroup

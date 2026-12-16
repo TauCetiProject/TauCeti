@@ -113,11 +113,7 @@ private theorem exists_paths_vertexSeparator_sum_eq_of_finite [Finite V] [Decida
   obtain ⟨f, hf, X, F, hXF, hval⟩ := Flow.exists_respectsVertexCapacity_val_eq (Q := Q)
     (cap := fun _ _ _ ↦ M) (c := fun v ↦ (c v : ℤ)) hst (fun _ _ _ ↦ hM) fun _ _ _ ↦ by positivity
   -- The vertices other than `s` and `t` form a separator of weight below `M`.
-  have hsep : IsMixedSeparator {v | v ≠ s ∧ v ≠ t} (∅ : Finset (Σ v w, Q v w)) s t := by
-    refine isMixedSeparator_empty_iff.2 ⟨by simp, by simp, fun h ↦ ?_⟩
-    obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
-    obtain ⟨v, hv, hvs, hvt⟩ := p.exists_mem_vertices_ne_ne hst hadj
-    exact hp v hv (by simp [hvs, hvt])
+  have hsep := isMixedSeparator_filter_ne_and_ne (Q := Q) hst hadj
   have hlt : f.val < M := by
     refine (hf.val_le hsep).trans_lt ?_
     rw [sum_empty, add_zero, Int.lt_add_one_iff]
