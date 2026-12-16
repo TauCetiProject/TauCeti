@@ -57,9 +57,9 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] {p d : ℕ} {V : Valuat
   {W : ValuationSubring L}
 
 /-- The common core of the results below. For a prolongation `W` of a p-valuation `V` of p-rank `d`
-to a finite extension `L / K`, there is `ϖ ∈ K` whose value generates the values of `K` below `1`,
-and `W` is a p-valuation of p-rank `d * (i * r)`, where `i` is the number of values of `W` in
-`[|ϖ|, 1)` and `r > 0` satisfies `[Γ_L : Γ_K] · r ≤ [L : K]` (`r` is the residue degree). -/
+to a finite extension `L / K`, there is `ϖ ∈ K` whose value is the greatest value of `K` strictly
+below `1`, and `W` is a p-valuation of p-rank `d * (i * r)`, where `i` is the number of values of
+`W` in `[|ϖ|, 1)` and `r > 0` satisfies `[Γ_L : Γ_K] · r ≤ [L : K]` (`r` is the residue degree). -/
 private theorem exists_isPValuation_mul_ncard_mul (h : IsPValuation p d V) [FiniteDimensional K L]
     (hW : W.comap (algebraMap K L) = V) :
     ∃ ϖ : K, ϖ ≠ 0 ∧ W.valuation (algebraMap K L ϖ) < 1 ∧
