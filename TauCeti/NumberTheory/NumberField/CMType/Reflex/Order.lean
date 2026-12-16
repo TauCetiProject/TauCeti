@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.SelectedFactor
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -121,16 +122,21 @@ theorem reflexOrder_le_iff {Φ : CMType E} {k : IntermediateField ℚ ℂ} {O : 
 theorem toSubmodule_reflexOrder (Φ : CMType E) (k : IntermediateField ℚ ℂ) (O : Subalgebra ℤ E) :
     Subalgebra.toSubmodule (Φ.reflexOrder k O) = span (𝓞 k) (Φ.evaluation '' O) := by
   -- The evaluations of `O` already form a subring.
+  rw [reflexOrder, ← Subalgebra.coe_toSubring, ← Subring.coe_map]
   exact Algebra.adjoin_coe_eq_span (𝓞 k) (O.toSubring.map Φ.evaluation)
 
 /-- The reflex order is the range of the integral evaluation `𝓞 k ⊗[ℤ] O → (Φ → ℂ)`. -/
 theorem reflexOrder_eq_range (Φ : CMType E) (k : IntermediateField ℚ ℂ) (O : Subalgebra ℤ E) :
     Φ.reflexOrder k O = (Φ.integralTypeEvaluation k O).range := by
   -- On underlying modules, the integral evaluation is the base change of the evaluation of `O`.
+  have h := (congrArg LinearMap.range (AlgHom.liftEquiv_toLinearMap (S := 𝓞 k)
+    (Φ.evaluation.toIntAlgHom.comp O.val))).trans (LinearMap.range_liftBaseChange (𝓞 k) _)
   refine Subalgebra.toSubmodule_injective ?_
-  rw [toSubmodule_reflexOrder, Set.image_eq_range]
-  exact (LinearMap.range_liftBaseChange (𝓞 k)
-    (Φ.evaluation.toIntAlgHom.comp O.val).toLinearMap).symm
+  rw [toSubmodule_reflexOrder, Set.image_eq_range, integralTypeEvaluation]
+  -- `h` matches the goal up to two definitional unfoldings: the submodule of the range of an
+  -- algebra map `f` is `LinearMap.range f.toLinearMap`, and the `𝓞 k`-module structure of the
+  -- `𝓞 k`-algebra `Φ → ℂ` is the pointwise one, which is the one that `span` uses here.
+  exact h.symm
 
 /-- **The reflex order is the image of `𝓞 k ⊗[ℤ] O`.** Its elements are the images of the
 elements of `𝓞 k ⊗[ℤ] O` under `r ⊗ a ↦ (r φ(a))_{φ ∈ Φ}`. -/
@@ -238,9 +244,9 @@ theorem reflexOrder_eq_bot_of_coe_eq_singleton {Φ : CMType E} {φ : E →+* ℂ
   refine ⟨r, funext fun ψ ↦ ?_⟩
   have hψ : (ψ : E →+* ℂ) = φ := Set.mem_singleton_iff.1 (hΦ ▸ ψ.property)
   -- The algebra map of `𝓞 k` to `Φ → ℂ` is the constant function, and `r` is `φ(a)`.
-  rw [evaluation_apply, hψ, IsScalarTower.algebraMap_apply (𝓞 k) k (Φ → ℂ),
-    IsScalarTower.algebraMap_apply k ℂ (Φ → ℂ), Pi.algebraMap_apply, RingOfIntegers.map_mk,
-    IntermediateField.algebraMap_apply, Algebra.algebraMap_self_apply]
+  simp only [evaluation_apply, hψ, IsScalarTower.algebraMap_apply (𝓞 k) k (Φ → ℂ),
+    IsScalarTower.algebraMap_apply k ℂ (Φ → ℂ)]
+  simp [r]
 
 /-- **The reflex order of a one-element type is the ring of integers of `k`.** If `Φ = {φ}`,
 `k` contains the reflex field and every element of `O` is integral over `ℤ`, then
