@@ -19,7 +19,9 @@ second defines scalar multiplication on `D P`. Evaluation into `D (D P)` therefo
 When the second action identifies `R` with `End_R(M)`, `formDualEvalEquiv` identifies a
 finite projective with its coefficient bidual, using `TauCeti.exists_sum_dual_smul_eq`.
 The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`.
-These constructions allow comparison with duality over the opposite ring.
+These constructions allow comparison with duality over the opposite ring. For the identity
+involution on a commutative semiring, the coefficient dual is the ordinary dual
+(`formDualTrivialEquiv`).
 
 ## References
 
@@ -86,6 +88,9 @@ instance {N : Type*} [AddCommGroup N] [Module R N] (K : ModuleWithInvolution R N
 instance {N : Type*} [AddCommGroup N] [Module R N] (K : ModuleWithInvolution R N) :
     IsSubApply (K.FormDual P) where
 
+instance {N : Type*} [AddCommGroup N] [Module R N] (K : ModuleWithInvolution R N) :
+    IsSMulApply ℤ (K.FormDual P) where
+
 @[simp]
 theorem smul_apply (r : R) (f : J.FormDual P) (x : P) :
     (r • f) x = J.secondAction r (f x) := (rfl)
@@ -111,6 +116,27 @@ theorem formDualMap_id : J.formDualMap (LinearMap.id : P →ₗ[R] P) = LinearMa
 @[simp]
 theorem formDualMap_comp (v : Q →ₗ[R] U) (u : P →ₗ[R] Q) :
     J.formDualMap (v ∘ₗ u) = J.formDualMap u ∘ₗ J.formDualMap v := by
+  ext; simp
+
+@[simp]
+theorem formDualMap_zero : J.formDualMap (0 : P →ₗ[R] Q) = 0 := by
+  ext; simp
+
+@[simp]
+theorem formDualMap_add (u v : P →ₗ[R] Q) :
+    J.formDualMap (u + v) = J.formDualMap u + J.formDualMap v := by
+  ext; simp
+
+@[simp]
+theorem formDualMap_neg {N P Q : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P]
+    [Module R P] [AddCommGroup Q] [Module R Q] (K : ModuleWithInvolution R N) (u : P →ₗ[R] Q) :
+    K.formDualMap (-u) = -K.formDualMap u := by
+  ext; simp
+
+@[simp]
+theorem formDualMap_sub {N P Q : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P]
+    [Module R P] [AddCommGroup Q] [Module R Q] (K : ModuleWithInvolution R N) (u v : P →ₗ[R] Q) :
+    K.formDualMap (u - v) = K.formDualMap u - K.formDualMap v := by
   ext; simp
 
 /-- Evaluation into the coefficient bidual, with the involution interchanging the actions. -/
@@ -306,5 +332,35 @@ theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bi
     simp [e]
   rw [he, EquivLike.comp_bijective, EquivLike.bijective_comp]
   exact e.bijective
+
+section Trivial
+
+variable {S : Type*} [CommSemiring S] (P : Type*) [AddCommMonoid P] [Module S P]
+
+/-- For the identity involution on a commutative semiring `S`, the coefficient dual of `P` is the
+ordinary dual `Module.Dual S P`. -/
+def formDualTrivialEquiv : (trivial S S).FormDual P ≃ₗ[S] Module.Dual S P where
+  toFun f := (ofLinearMap _).symm f
+  invFun f := ofLinearMap _ f
+  left_inv := (ofLinearMap _).apply_symm_apply
+  right_inv := (ofLinearMap _).symm_apply_apply
+  map_add' := map_add _
+  map_smul' r f := by
+    ext x
+    simp
+
+variable {P}
+
+@[simp]
+theorem formDualTrivialEquiv_apply (f : (trivial S S).FormDual P) (x : P) :
+    formDualTrivialEquiv P f x = f x :=
+  ofLinearMap_symm_apply f x
+
+@[simp]
+theorem formDualTrivialEquiv_symm_apply (f : Module.Dual S P) (x : P) :
+    (formDualTrivialEquiv P).symm f x = f x :=
+  ofLinearMap_apply f x
+
+end Trivial
 
 end TauCeti.ModuleWithInvolution
