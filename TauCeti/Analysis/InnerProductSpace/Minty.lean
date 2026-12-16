@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.Convex.MonotoneSet
 import Mathlib.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelRockafellar
 import TauCeti.Analysis.Convex.StrictConvexSpace
 
