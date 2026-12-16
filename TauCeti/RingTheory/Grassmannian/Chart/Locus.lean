@@ -49,9 +49,9 @@ and the cokernel at the corresponding family vanishes at `m`.
 
 * `Module.Grassmannian.chartLocus_eq_top_iff`: the chart locus is the unit ideal exactly when `N`
   lies in the chart at `y`.
-* `Module.Grassmannian.map_mem_chart_iff`: **the charts are open**; the base change of `N` along
-  `f : A → B` lies in the chart at `x` exactly when the chart locus extends to the unit ideal of
-  `B`.
+* `Module.Grassmannian.map_mem_chart_iff_rTensor`, `Module.Grassmannian.map_mem_chart_iff`:
+  **the charts are open**; the base change of `N` along `f : A → B` lies in the chart at a family
+  exactly when the chart locus extends to the unit ideal of `B`.
 * `Module.Grassmannian.iSup_chartLocus_eq_top`: the chart loci at the `k`-element subfamilies of a
   family generating `P ⧸ N` generate the unit ideal.
 * `Module.Grassmannian.iSup_chartLocus_tmul_eq_top`: **the charts cover**; for every
@@ -122,31 +122,39 @@ section BaseChange
 variable {R : Type*} [CommRing R] {M : Type*} [AddCommGroup M] [Module R M] {k : ℕ}
   {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
-/-- **The charts of the Grassmannian are open.** Let `N ∈ G(k, A ⊗[R] M; A)`, `x : Fin k → M` and
-`f : A → B` an algebra map. The base change `map f N` lies in the chart at `x` exactly when the
-chart locus of `N` at `1 ⊗ₜ x` extends to the unit ideal of `B`, that is, exactly when
-`Spec B ⟶ Spec A` factors through the basic open `D(chartLocus N (1 ⊗ₜ x))`. -/
-theorem map_mem_chart_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (x : Fin k → M) :
-    map f N ∈ chart B (fun i ↦ (1 : B) ⊗ₜ[R] x i) ↔
-      (chartLocus N (fun i ↦ (1 : A) ⊗ₜ[R] x i)).map (f : A →+* B) = ⊤ := by
+/-- **The charts of the Grassmannian are open.** Let `N ∈ G(k, A ⊗[R] M; A)`, `y : Fin k → A ⊗[R] M`
+and `f : A → B` an algebra map. The base change `map f N` lies in the chart at the image of `y`
+exactly when the chart locus of `N` at `y` extends to the unit ideal of `B`, that is, exactly when
+`Spec B ⟶ Spec A` factors through the basic open `D(chartLocus N y)`. -/
+theorem map_mem_chart_iff_rTensor (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A))
+    (y : Fin k → A ⊗[R] M) :
+    map f N ∈ chart B (fun i ↦ f.toLinearMap.rTensor M (y i)) ↔
+      (chartLocus N y).map (f : A →+* B) = ⊤ := by
   algebraize [f.toRingHom]
   set Q := (A ⊗[R] M) ⧸ N.toSubmodule
   set g := baseChangeMkQ B N.toSubmodule
   -- `map f N` is the kernel of the surjection `g : B ⊗[R] M → B ⊗[A] Q`, so the chart condition
-  -- says that the `g (1 ⊗ₜ x i) = 1 ⊗ₜ [1 ⊗ₜ x i]` span `B ⊗[A] Q`
+  -- says that the `g (f ⊗ 1) (y i) = 1 ⊗ₜ [y i]` span `B ⊗[A] Q`
   have hg : LinearMap.range g = ⊤ := LinearMap.range_eq_top.mpr (baseChangeMkQ_surjective _)
   rw [mem_chart_iff_sup_eq_top, map_toSubmodule f N, sup_comm, ← LinearMap.map_eq_top_iff hg,
     Submodule.map_span, ← Set.range_comp]
-  -- and these vectors span the extension of scalars of the span of the `[1 ⊗ₜ x i]`
-  have hspan : Submodule.span B (Set.range (g ∘ fun i ↦ (1 : B) ⊗ₜ[R] x i)) =
-      (Submodule.span A (Set.range (N.toSubmodule.mkQ ∘ fun i ↦ (1 : A) ⊗ₜ[R] x i))).baseChange
-        B := by
+  -- and these vectors span the extension of scalars of the span of the `[y i]`
+  have hspan : Submodule.span B (Set.range (g ∘ fun i ↦ f.toLinearMap.rTensor M (y i))) =
+      (Submodule.span A (Set.range (N.toSubmodule.mkQ ∘ y))).baseChange B := by
     rw [Submodule.baseChange_span, ← Set.range_comp]
     congr 2
     ext i
-    simp [g]
+    exact baseChangeMkQ_rTensor (B := B) N.toSubmodule (y i)
   rw [hspan, Submodule.baseChange_eq_top_iff_subsingleton, chartLocus_def]
   exact (TauCeti.fittingIdeal_zero_map_eq_top_iff B).symm
+
+/-- **The charts of the Grassmannian are open**, at families of pure tensors. The base change
+`map f N` lies in the chart at `x : Fin k → M` exactly when the chart locus of `N` at `1 ⊗ₜ x`
+extends to the unit ideal of `B`. -/
+theorem map_mem_chart_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (x : Fin k → M) :
+    map f N ∈ chart B (fun i ↦ (1 : B) ⊗ₜ[R] x i) ↔
+      (chartLocus N (fun i ↦ (1 : A) ⊗ₜ[R] x i)).map (f : A →+* B) = ⊤ := by
+  simpa using map_mem_chart_iff_rTensor f N fun i ↦ (1 : A) ⊗ₜ[R] x i
 
 /-- **The charts of the Grassmannian cover it.** For every `N ∈ G(k, A ⊗[R] M; A)`, the chart loci
 of `N` at the families `1 ⊗ₜ x`, `x : Fin k → M`, generate the unit ideal of `A`, so the basic opens
