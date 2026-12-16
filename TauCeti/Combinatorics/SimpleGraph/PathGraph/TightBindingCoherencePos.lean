@@ -5,11 +5,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.Star
-public import Mathlib.Algebra.Order.Star.Real
-public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Analysis.Real.Pi.Bounds
-public import Mathlib.Tactic.IntervalCases
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -25,11 +21,15 @@ two sites and nonzero hopping it is the squared energy–position uncertainty ra
 maximal-current state on the `d`-site open chain. It equals `1` at `d = 2, 3` and is
 strictly greater than `1` for every `d ≥ 4`: `d = 4, 5` in closed form, `d ≥ 6` by certified
 Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`. The same statement is
-`TightBindingChain.one_lt_uncertaintyRatio` in physlib.
+`TightBindingChain.one_lt_uncertaintyRatio` in physlib. The cosine threshold driving the
+`d ≥ 6` case is an internal device (`thresholdCoherenceConstant` is private); the exported
+API is the values at `d = 2, 3, 4, 5` and `one_lt_coherenceConstantSq`.
 
 ## Main results
 
 - `theta_def`, `theta_pos` : evaluation and positivity of the fundamental angle.
+- `cos_theta_pos` : positivity of `cos (theta d)` for `2 ≤ d`.
+- `coherenceConstantSq_eq` : unfolding equation of `coherenceConstantSq d`.
 - `coherenceConstantSq_two`, `coherenceConstantSq_three` : `C_N(2)² = C_N(3)² = 1`.
 - `coherenceConstantSq_four_eq` : `C_N(4)² = (99 - 42 √5) / 5`.
 - `coherenceConstantSq_five` : `C_N(5)² = 28 / 27`.
@@ -61,6 +61,12 @@ noncomputable def coherenceConstantSq (d : ℕ) : ℝ :=
   2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (theta d) ^ 2) *
     (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1)
 
+/-- Evaluation of `coherenceConstantSq d`. -/
+theorem coherenceConstantSq_eq (d : ℕ) : coherenceConstantSq d =
+    2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (theta d) ^ 2) *
+      (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1) := by
+  rfl
+
 
 /-! ## Values at `d = 2, 3, 4, 5` -/
 
@@ -68,7 +74,9 @@ noncomputable def coherenceConstantSq (d : ℕ) : ℝ :=
 @[simp]
 theorem coherenceConstantSq_two : coherenceConstantSq 2 = 1 := by
   simp only [coherenceConstantSq, theta, Nat.cast_ofNat]
-  rw [show (2 : ℝ)+1 = 3 by norm_num, show (2 : ℝ)-1 = 1 by norm_num]
+  have e1 : (2 : ℝ) + 1 = 3 := by norm_num
+  have e2 : (2 : ℝ) - 1 = 1 := by norm_num
+  rw [e1, e2]
   rw [cos_pi_div_three, sq_sin_pi_div_three]
   norm_num
 
@@ -76,7 +84,9 @@ theorem coherenceConstantSq_two : coherenceConstantSq 2 = 1 := by
 @[simp]
 theorem coherenceConstantSq_three : coherenceConstantSq 3 = 1 := by
   simp only [coherenceConstantSq, theta, Nat.cast_ofNat]
-  rw [show (3 : ℝ)+1 = 4 by norm_num, show (3 : ℝ)-1 = 2 by norm_num]
+  have e1 : (3 : ℝ) + 1 = 4 := by norm_num
+  have e2 : (3 : ℝ) - 1 = 2 := by norm_num
+  rw [e1, e2]
   rw [cos_pi_div_four, sin_pi_div_four]
   have h2 : (√2)^2 = (2 : ℝ) := sq_sqrt (by norm_num)
   have hs : (√2 / 2)^2 = (2 : ℝ)/4 := by rw [div_pow, h2]; norm_num
@@ -86,7 +96,9 @@ theorem coherenceConstantSq_three : coherenceConstantSq 3 = 1 := by
 @[simp]
 theorem coherenceConstantSq_four_eq : coherenceConstantSq 4 = (99 - 42 * √5) / 5 := by
   simp only [coherenceConstantSq, theta, Nat.cast_ofNat]
-  rw [show (4 : ℝ)+1 = 5 by norm_num, show (4 : ℝ)-1 = 3 by norm_num]
+  have e1 : (4 : ℝ) + 1 = 5 := by norm_num
+  have e2 : (4 : ℝ) - 1 = 3 := by norm_num
+  rw [e1, e2]
   have hc0 : cos (π / 5) = (1 + √5) / 4 := cos_pi_div_five
   have hs5 : (√5)^2 = (5 : ℝ) := sq_sqrt (by norm_num)
   have hcos2 : cos (π / 5)^2 = (3 + √5) / 8 := by
@@ -114,7 +126,9 @@ private theorem one_lt_coherenceConstantSq_four : 1 < coherenceConstantSq 4 := b
 @[simp]
 theorem coherenceConstantSq_five : coherenceConstantSq 5 = (28 : ℝ)/27 := by
   simp only [coherenceConstantSq, theta, Nat.cast_ofNat]
-  rw [show (5 : ℝ)+1 = 6 by norm_num, show (5 : ℝ)-1 = 4 by norm_num]
+  have e1 : (5 : ℝ) + 1 = 6 := by norm_num
+  have e2 : (5 : ℝ) - 1 = 4 := by norm_num
+  rw [e1, e2]
   rw [sq_cos_pi_div_six, sin_pi_div_six]
   norm_num
 
@@ -123,14 +137,14 @@ private theorem one_lt_coherenceConstantSq_five : 1 < coherenceConstantSq 5 := b
 
 /-- The threshold `(d - 1) ((d + 1)² - 4) / ((d - 1) ((d + 1)² + 2) + 3 (d + 1))` for
 `cos (π / (d + 1)) ^ 2`: below it, `1 < coherenceConstantSq d`
-(`one_lt_coherenceConstantSq_of_cos_lt_threshold`). -/
-noncomputable def thresholdCoherenceConstant (d : ℕ) : ℝ :=
+(`one_lt_coherenceConstantSq_of_cos_lt_threshold`). Internal to the `d ≥ 6` argument. -/
+private noncomputable def thresholdCoherenceConstant (d : ℕ) : ℝ :=
   ((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 - 4) /
     (((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 + 2) + 3 * ((d : ℝ) + 1))
 
-/-- For `2 ≤ d`, `cos (π / (d + 1))` is positive. -/
-private theorem cos_pi_div_add_one_pos (d : ℕ) (hd : 2 ≤ d) :
-    0 < cos (π / ((d : ℝ) + 1)) := by
+/-- For `2 ≤ d`, `cos (theta d)` is positive. -/
+theorem cos_theta_pos (d : ℕ) (hd : 2 ≤ d) : 0 < cos (theta d) := by
+  rw [theta_def]
   have hNpos : (0 : ℝ) < (d : ℝ) + 1 := by positivity
   have hd2 : (2 : ℝ) ≤ d := by exact_mod_cast hd
   refine cos_pos_of_mem_Ioo ⟨by linarith [pi_pos, div_pos pi_pos hNpos], ?_⟩
@@ -145,13 +159,15 @@ private theorem coherenceConstantSq_eq_cos_form (d : ℕ) :
   rcases Nat.lt_or_ge d 2 with hdlt | hd
   · -- At `d = 0` both sides evaluate (`cos π = -1`, `sin π = 0`); at `d = 1` both
     -- sides vanish (the factor `(d - 1)`).
-    interval_cases d
+    have hd01 : d = 0 ∨ d = 1 := by have := hdlt; omega
+    rcases hd01 with rfl | rfl
     · simp only [coherenceConstantSq, theta, Nat.cast_zero]
       norm_num [Real.cos_pi, Real.sin_pi]
     · simp only [coherenceConstantSq, theta, Nat.cast_one]
       norm_num [Real.cos_pi_div_two, Real.sin_pi_div_two]
-  · have hcos_ne : cos (π / ((d : ℝ) + 1)) ≠ 0 :=
-      (cos_pi_div_add_one_pos d hd).ne'
+  · have hcos_ne : cos (π / ((d : ℝ) + 1)) ≠ 0 := by
+      have h := (cos_theta_pos d hd).ne'
+      rwa [theta_def] at h
     set N := (d : ℝ) + 1
     set c := cos (π / N) ^ 2
     have hs : sin (π / N) ^ 2 = 1 - c := sin_sq _
@@ -176,7 +192,9 @@ private theorem one_lt_coherenceConstantSq_of_cos_lt_threshold
     (d : ℕ) (hd : 2 ≤ d)
     (hthr : cos (π / ((d : ℝ) + 1)) ^ 2 < thresholdCoherenceConstant d) :
     1 < coherenceConstantSq d := by
-  have hcos_pos : 0 < cos (π / ((d : ℝ) + 1)) := cos_pi_div_add_one_pos d hd
+  have hcos_pos : 0 < cos (π / ((d : ℝ) + 1)) := by
+    have h := cos_theta_pos d hd
+    rwa [theta_def] at h
   set N := (d : ℝ) + 1
   set c := cos (π / N) ^ 2
   have hcpos : 0 < c := by
@@ -213,30 +231,38 @@ private theorem sinLowerBound_poly_gt (n : ℕ) (hn : 7 ≤ n) :
     ((314 : ℝ)/100)^2 * (1 - ((315 : ℝ)/100)^2 / (3 * (n:ℝ)^2)) *
         ((n:ℝ)^3 - 2*(n:ℝ)^2 + 5*(n:ℝ) - 4) >
       (9*(n:ℝ) - 12) * (n:ℝ)^2 := by
-  by_cases hle : n ≤ 40
-  · interval_cases n <;> norm_num
-  · have hnR : (41 : ℝ) ≤ n := by exact_mod_cast (show 41 ≤ n by omega)
-    have hnpos : (0 : ℝ) < n := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 41) hnR
+  -- The left side grows like `(3.14)² · n³` against `9 · n³` on the right, and
+  -- `(3.14)² > 9` makes the inequality uniform once the `(3.15)² / (3n²)` error is small:
+  -- below `n = 13` this is a finite check, from `n = 13` on every factor is replaced
+  -- by an `n`-independent constant.
+  by_cases hle : n ≤ 12
+  · have h6 : n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨ n = 11 ∨ n = 12 := by
+      have := hle
+      omega
+    rcases h6 with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  · have hn13 : 13 ≤ n := by omega
+    have hnR : (13 : ℝ) ≤ n := by exact_mod_cast hn13
+    have hnpos : (0 : ℝ) < n := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 13) hnR
     have h314 : ((314 : ℝ)/100)^2 ≥ (985 : ℝ)/100 := by norm_num
-    have hfac : 1 - ((315 : ℝ)/100)^2 / (3 * (n:ℝ)^2) ≥ (99 : ℝ)/100 := by
+    have hfac : 1 - ((315 : ℝ)/100)^2 / (3 * (n:ℝ)^2) ≥ (98 : ℝ)/100 := by
       have hle' : ((315 : ℝ)/100)^2 / (3 * (n:ℝ)^2) ≤
-          ((315 : ℝ)/100)^2 / (3 * 41 ^ 2) := by
+          ((315 : ℝ)/100)^2 / (3 * 13 ^ 2) := by
         apply div_le_div_of_nonneg_left (by positivity) (by positivity)
         nlinarith [hnR]
-      have : ((315 : ℝ)/100)^2 / (3 * 41 ^ 2) ≤ (1 : ℝ)/100 := by norm_num
+      have : ((315 : ℝ)/100)^2 / (3 * 13 ^ 2) ≤ (2 : ℝ)/100 := by norm_num
       linarith
     have hden : (n:ℝ)^3 - 2*(n:ℝ)^2 + 5*(n:ℝ) - 4 ≥ (n:ℝ)^3 - 2*(n:ℝ)^2 := by
       nlinarith [hnpos]
     have hden' : (n:ℝ)^3 - 2*(n:ℝ)^2 = (n:ℝ)^2 * ((n:ℝ) - 2) := by ring
-    have hmain : ((985 : ℝ)/100) * ((99 : ℝ)/100) * ((n:ℝ) - 2) >
+    have hmain : ((985 : ℝ)/100) * ((98 : ℝ)/100) * ((n:ℝ) - 2) >
         9 * (n:ℝ) - 12 := by
       nlinarith [hnR]
     have hfacpos : (0 : ℝ) < 1 - ((315 : ℝ)/100)^2 / (3 * (n:ℝ)^2) := by
       linarith [hfac]
     have hdenpos : (0 : ℝ) < (n:ℝ)^3 - 2*(n:ℝ)^2 + 5*(n:ℝ) - 4 := by
       nlinarith [hnR]
-    nlinarith [h314, hfac, hden, hden', hmain, hfacpos, hdenpos,
-      show (0 : ℝ) ≤ (n:ℝ)^2 by positivity]
+    have hsqnn : (0 : ℝ) ≤ (n:ℝ)^2 := sq_nonneg _
+    nlinarith [h314, hfac, hden, hden', hmain, hfacpos, hdenpos, hsqnn]
 
 /-- For `N ≥ 7`, the angle `π / N` is below `1`. -/
 private theorem pi_div_lt_one_of_seven_le {N : ℝ} (hN : (7 : ℝ) ≤ N) : π / N < 1 := by
@@ -277,7 +303,6 @@ private theorem sinLowerBound_le_sub_cube (N : ℝ) (hN : (7 : ℝ) ≤ N) :
 
 private theorem cos_sq_lt_one_sub_sinLowerBound_sq (N : ℝ) (hN : (7 : ℝ) ≤ N) :
     cos (π / N) ^ 2 < 1 - (sinLowerBound N) ^ 2 := by
-  simp only [sinLowerBound]
   have hNpos : 0 < N := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 7) hN
   set θ := π / N
   have hθpos : 0 < θ := div_pos pi_pos hNpos
@@ -287,7 +312,7 @@ private theorem cos_sq_lt_one_sub_sinLowerBound_sq (N : ℝ) (hN : (7 : ℝ) ≤
     nlinarith [hθpos, this]
   have hsin : θ - θ^3/6 < sin θ := sin_gt_sub_cube hθpos
   set s0 := θ - θ^3/6
-  set s0lo := ((314 : ℝ)/100 / N) * (1 - ((315 : ℝ)/100 / N)^2 / 6)
+  set s0lo := sinLowerBound N with hs0lo
   have hcos2 : cos θ ^ 2 < 1 - s0 ^ 2 := by
     have hsq : s0^2 < sin θ ^ 2 :=
       pow_lt_pow_left₀ hsin hs0pos.le (by norm_num)
@@ -296,11 +321,12 @@ private theorem cos_sq_lt_one_sub_sinLowerBound_sq (N : ℝ) (hN : (7 : ℝ) ≤
     have hle : ((315 : ℝ)/100 / N)^2 / 6 ≤ ((315 : ℝ)/100 / 7)^2 / 6 := by
       have : (315 : ℝ)/100 / N ≤ (315 : ℝ)/100 / 7 :=
         div_le_div_of_nonneg_left (by positivity) (by norm_num) hN
-      nlinarith [this, show (0 : ℝ) ≤ 315/100/N by positivity]
+      have hnn : (0 : ℝ) ≤ 315/100/N := by positivity
+      nlinarith [this, hnn]
     have : ((315 : ℝ)/100 / 7)^2 / 6 < 1 := by norm_num
     linarith
   have hs0_ge : s0 ≥ s0lo := sinLowerBound_le_sub_cube N hN
-  have hpos_lo : 0 ≤ s0lo := by positivity
+  have hpos_lo : 0 ≤ s0lo := by simp only [hs0lo, sinLowerBound]; positivity
   have hs0sq : s0 ^ 2 ≥ s0lo ^ 2 :=
     pow_le_pow_left₀ hpos_lo hs0_ge 2
   linarith [hcos2, hs0sq]
@@ -345,13 +371,13 @@ private theorem sq_sinLowerBound_ge (N : ℝ) (hNpos : 0 < N) :
       ((315 : ℝ)/100)^2 / (3 * N ^ 2) := by
     field_simp [hNpos.ne']; ring
   rw [hleft]
-  nlinarith [hsq, show (0 : ℝ) ≤ ((314 : ℝ)/100)^2 / N^2 by positivity, h2u]
+  have hnn : (0 : ℝ) ≤ ((314 : ℝ)/100)^2 / N^2 := by positivity
+  nlinarith [hsq, hnn, h2u]
 
 /-- For `d ≥ 6`, the squared Taylor lower bound for `sin (π / (d + 1))` exceeds
 `1 - thresholdCoherenceConstant d`. -/
 private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
     (sinLowerBound ((d : ℝ) + 1)) ^ 2 > 1 - thresholdCoherenceConstant d := by
-  simp only [sinLowerBound]
   have hd2 : 2 ≤ d := by omega
   set N := (d : ℝ) + 1
   have hNnat : 7 ≤ d + 1 := by omega
@@ -359,7 +385,7 @@ private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
     have : (6 : ℝ) ≤ d := by exact_mod_cast hd
     linarith
   have hNpos : 0 < N := by positivity
-  set s0lo := (((314 : ℝ)/100 / N) * (1 - ((315 : ℝ)/100 / N)^2 / 6))
+  set s0lo := sinLowerBound N
   have hweak : s0lo ^ 2 ≥
       ((314 : ℝ)/100)^2 / N ^ 2 * (1 - ((315 : ℝ)/100)^2 / (3 * N ^ 2)) :=
     sq_sinLowerBound_ge N hNpos
@@ -404,11 +430,10 @@ private theorem one_lt_coherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
     have : (6 : ℝ) ≤ d := by exact_mod_cast hd
     linarith
   have hcos_ub := cos_sq_lt_one_sub_sinLowerBound_sq N hN
-  set s0lo := ((314 : ℝ)/100 / N) * (1 - ((315 : ℝ)/100 / N)^2 / 6)
-  have hcos_lt : cos (π / N) ^ 2 < 1 - s0lo ^ 2 := by
-    simpa [s0lo, sinLowerBound] using hcos_ub
-  have hs0_gt : s0lo ^ 2 > 1 - thresholdCoherenceConstant d := by
-    simpa [s0lo, sinLowerBound] using sq_sinLowerBound_gt_one_sub_threshold d hd
+  set s0lo := sinLowerBound N
+  have hcos_lt : cos (π / N) ^ 2 < 1 - s0lo ^ 2 := hcos_ub
+  have hs0_gt : s0lo ^ 2 > 1 - thresholdCoherenceConstant d :=
+    sq_sinLowerBound_gt_one_sub_threshold d hd
   have hcos_thr : cos (π / N) ^ 2 < thresholdCoherenceConstant d := by
     have : 1 - s0lo ^ 2 < thresholdCoherenceConstant d := by linarith [hs0_gt]
     linarith [hcos_lt]
