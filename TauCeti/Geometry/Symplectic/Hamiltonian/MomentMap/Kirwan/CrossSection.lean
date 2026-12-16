@@ -90,8 +90,8 @@ The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
   `chamberMap_mem_openChamber_iff`, `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of
   `Y` is the open set `μ₊⁻¹(C°)`.
 * `isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq`: the saturation of every
-  relatively open piece of `Y` is open in `M`. This needs only a torus, since a regular
-  covector with stabilizer `T` forces maximality.
+  relatively open piece of `Y` is open in `M`. A regular element forces maximality of the torus
+  (`TauCeti.IsRootPlaneDecomposition.isMaximalTorus_of_forall_apply_ne_zero`).
 * `isOpen_setOf_forall_apply_chamberMap_ne_zero`: the points over the open star of `p` form an open
   set.
 
@@ -391,7 +391,7 @@ omit [IsMulCommutative T] [Finite ι] in
 /-- **Saturations of open pieces of the principal cross-section are open.** The trace of
 an open set `O` on the principal cross-section has open saturation under `G`. The trace
 need not be invariant under the torus. For singular `X` the chamber is empty. Otherwise
-every torus containing `T` fixes `B X`, whose stabilizer is exactly `T`. -/
+the regular element `X` forces maximality of `T`. -/
 theorem isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
@@ -410,15 +410,7 @@ theorem isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq
   have hV (i : ι) : F i ≠ ⊥ := Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge)
   have : Finite ι := WellFoundedGT.finite_of_iSupIndep hD.iSupIndep hV
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have hmax : IsMaximalTorus T := by
-    refine isMaximalTorus_iff.mpr ⟨hT, ?_⟩
-    intro S hS hle
-    have := hS.isMulCommutative
-    obtain ⟨Z, hZ, hZX⟩ := Submodule.mem_map.mp (ht.le X.property)
-    rw [← (hD.stabilizer_coadjointRepresentation_apply_eq_iff hT ht hB hsep
-      (ne_zero_of_forall_apply_ne_zero hX) hV X).mpr hX, ← hZX]
-    exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB
-      (lieSubalgebraOfSubgroup_mono hle hZ)
+  have hmax := hD.isMaximalTorus_of_forall_apply_ne_zero hT ht.le (fun i _ ↦ hX i)
   rw [hD.univ_smul_inter_setOf_exists_mem_openChamber_apply_eq_eq hmax hB hsep hF ht hX hμ O]
   exact (hD.isOpen_setOf_chamberMap_mem_openChamber hmax hB hsep hF ht hX hμc).inter
     (((hD.isClosed_setOf_apply_eq_chamberMap hmax hB hsep hF ht hX hμc).inter
