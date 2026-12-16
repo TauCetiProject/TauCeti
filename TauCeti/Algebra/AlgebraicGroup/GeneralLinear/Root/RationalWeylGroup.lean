@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.CartanMatrix
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Staircase
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
@@ -67,43 +68,6 @@ universe u
 
 variable (n : ℕ)
 
-/-! ### The labelling of the simple roots -/
-
-/-- The simple root `e_k - e_(k+1)` as an element of the support of the diagonal base. -/
-private def diagonalSupportOf (k : Fin n) : (diagonalRootBase.{u} n).support :=
-  ⟨diagonalSimpleRootIndex n k, (mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩⟩
-
-private theorem bijective_diagonalSupportOf : Function.Bijective (diagonalSupportOf.{u} n) :=
-  ⟨fun _ _ h ↦ diagonalSimpleRootIndex_injective n (congrArg Subtype.val h), fun p ↦
-    let ⟨k, hk⟩ := (mem_diagonalRootBase_support n p).1 p.property
-    ⟨k, Subtype.ext hk⟩⟩
-
-/-- The labelling of the simple roots `e_k - e_(k+1)` of the diagonal base of `GL_(n+1)` by the
-nodes `k : Fin n` of the Dynkin diagram `A_n`. -/
-noncomputable def diagonalSupportEquiv : (diagonalRootBase.{u} n).support ≃ Fin n :=
-  (Equiv.ofBijective _ (bijective_diagonalSupportOf n)).symm
-
-/-- The simple root labelled `k` is `e_k - e_(k+1)`. -/
-@[simp]
-theorem coe_diagonalSupportEquiv_symm (k : Fin n) :
-    ((diagonalSupportEquiv.{u} n).symm k : DiagonalRootIndex.{u} (n + 1)) =
-      diagonalSimpleRootIndex n k := by
-  rw [diagonalSupportEquiv, Equiv.symm_symm, Equiv.ofBijective_apply, diagonalSupportOf]
-
-/-- **The Cartan matrix of the diagonal base of `GL_(n+1)` is that of `A_n`** in the labelling
-`diagonalSupportEquiv`. -/
-theorem cartanMatrix_diagonalRootBase (i j : (diagonalRootBase.{u} n).support) :
-    (diagonalRootBase.{u} n).cartanMatrix i j =
-      CartanMatrix.A n (diagonalSupportEquiv n i) (diagonalSupportEquiv n j) := by
-  obtain ⟨k, rfl⟩ := (diagonalSupportEquiv.{u} n).symm.surjective i
-  obtain ⟨l, rfl⟩ := (diagonalSupportEquiv.{u} n).symm.surjective j
-  have h := (diagonalRootBase.{u} n).algebraMap_cartanMatrixIn_apply ℤ
-    ((diagonalSupportEquiv n).symm k) ((diagonalSupportEquiv n).symm l)
-  rw [Algebra.algebraMap_self_apply, coe_diagonalSupportEquiv_symm, coe_diagonalSupportEquiv_symm,
-    diagonalRootDatum_pairing_diagonalSimpleRootIndex] at h
-  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  exact h
-
 /-! ### The rational root pairing -/
 
 /-- The root pairing of `GL_(n+1)` on rational weights: the diagonal root datum, with its scalars
@@ -141,26 +105,22 @@ variable {n}
 
 /-- The integral weight `x ∈ ℤ^(n+1)` of the diagonal torus of `GL_(n+1)`, as the rational weight
 `1 ⊗ x`. -/
-noncomputable def integralWeight : (Fin (n + 1) → ℤ) →+ ℚ ⊗[ℤ] (ULift.{u} (Fin (n + 1)) →₀ ℤ) :=
-  AddMonoidHom.mk' (fun x ↦ 1 ⊗ₜ Finsupp.equivFunOnFinite.symm fun a ↦ x a.down) fun x y ↦ by
-    rw [← tmul_add]
-    congr 1
-    ext a
-    simp
+noncomputable def integralWeight :
+    (Fin (n + 1) → ℤ) →ₗ[ℤ] ℚ ⊗[ℤ] (ULift.{u} (Fin (n + 1)) →₀ ℤ) :=
+  TensorProduct.mk ℤ ℚ _ 1 ∘ₗ (Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm.toLinearMap ∘ₗ
+    (LinearEquiv.funCongrLeft ℤ ℤ Equiv.ulift).toLinearMap
 
 /-- The integral weight `x` is `1 ⊗ x`. -/
 theorem integralWeight_apply (x : Fin (n + 1) → ℤ) :
     integralWeight.{u} x = 1 ⊗ₜ Finsupp.equivFunOnFinite.symm fun a ↦ x a.down := by
-  rw [integralWeight, AddMonoidHom.mk'_apply]
+  rw [integralWeight]
+  rfl
 
 /-- Distinct integral weights are distinct rational weights. -/
-theorem integralWeight_injective : Function.Injective (integralWeight.{u} (n := n)) := by
-  intro x y h
-  rw [integralWeight_apply, integralWeight_apply] at h
-  have h' := tensorProduct_mk_injective (diagonalRootDatum.{u} (n + 1)) ℚ
-    (by simpa only [TensorProduct.mk_apply] using h)
-  funext a
-  simpa using DFunLike.congr_fun h' ⟨a⟩
+theorem integralWeight_injective : Function.Injective (integralWeight.{u} (n := n)) :=
+  (tensorProduct_mk_injective (diagonalRootDatum.{u} (n + 1)) ℚ).comp
+    ((Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm.injective.comp
+      (LinearEquiv.funCongrLeft ℤ ℤ Equiv.ulift).injective)
 
 /-- The coroot of `e_a - e_b` takes the integral weight `x` to `x_a - x_b`. -/
 theorem coroot'_integralWeight (p : DiagonalRootIndex.{u} (n + 1)) (x : Fin (n + 1) → ℤ) :

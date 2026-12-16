@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RationalWeylGroup
 public import TauCeti.NumberTheory.HigherColeman.BundleWeight
 import Mathlib.GroupTheory.Perm.Fin
-import Mathlib.Logic.Equiv.Fin.Rotate
+import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Finset.Inversions
+import TauCeti.GroupTheory.Coxeter.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 
 /-!
@@ -152,10 +154,6 @@ theorem mem_parabolic_leviSupport_iff (w : (rationalRootPairing.{u} n).weylGroup
 
 /-! ### The longest element of the Weyl group of `M` -/
 
-private theorem finRotate_castSucc (k : Fin n) : finRotate (n + 1) k.castSucc = k.succ :=
-  Fin.ext <| by
-    rw [coe_finRotate_of_ne_last (Fin.castSucc_ne_last k), Fin.val_castSucc, Fin.val_succ]
-
 /-- The longest element `w₀,M` of the Weyl group of `M = GL_n × GL_1`: it reverses the first `n`
 coordinates and fixes the last one. -/
 noncomputable def leviLongestElement : (rationalRootPairing.{u} n).weylGroup :=
@@ -166,8 +164,8 @@ variable {n} in
 @[simp]
 theorem rationalWeylGroupEquiv_leviLongestElement_castSucc (k : Fin n) :
     rationalWeylGroupEquiv.{u} n (leviLongestElement n) k.castSucc = k.rev.castSucc := by
-  rw [leviLongestElement, MulEquiv.apply_symm_apply, Equiv.Perm.mul_apply, finRotate_castSucc,
-    Fin.revPerm_apply, Fin.rev_succ]
+  rw [leviLongestElement, MulEquiv.apply_symm_apply, Equiv.Perm.mul_apply,
+    Fin.finRotate_castSucc, Fin.revPerm_apply, Fin.rev_succ]
 
 /-- `w₀,M` fixes the last coordinate. -/
 @[simp]
@@ -175,25 +173,6 @@ theorem rationalWeylGroupEquiv_leviLongestElement_last :
     rationalWeylGroupEquiv.{u} n (leviLongestElement n) (Fin.last n) = Fin.last n := by
   rw [leviLongestElement, MulEquiv.apply_symm_apply, Equiv.Perm.mul_apply, finRotate_last,
     Fin.revPerm_apply, Fin.rev_zero]
-
-/-- `w₀,M` is an involution. -/
-theorem leviLongestElement_mul_self : leviLongestElement.{u} n * leviLongestElement n = 1 := by
-  apply (rationalWeylGroupEquiv.{u} n).injective
-  ext a : 1
-  induction a using Fin.lastCases with
-  | last => simp
-  | cast k => simp
-
-/-- `w₀,M` is its own inverse. -/
-theorem inv_leviLongestElement : (leviLongestElement.{u} n)⁻¹ = leviLongestElement n :=
-  inv_eq_of_mul_eq_one_right (leviLongestElement_mul_self n)
-
-/-- The permutation of `w₀,M` is its own inverse. -/
-@[simp]
-theorem rationalWeylGroupEquiv_leviLongestElement_symm :
-    (rationalWeylGroupEquiv.{u} n (leviLongestElement n)).symm =
-      rationalWeylGroupEquiv.{u} n (leviLongestElement n) := by
-  rw [← Equiv.Perm.inv_def, ← map_inv, inv_leviLongestElement]
 
 /-- `w₀,M` lies in the Weyl group of `M`. -/
 theorem leviLongestElement_mem_parabolic :
@@ -224,6 +203,23 @@ theorem length_le_length_leviLongestElement (v : (rationalRootPairing.{u} n).wey
     rationalWeylGroupEquiv_leviLongestElement_castSucc, Fin.castSucc_lt_castSucc_iff,
     Fin.rev_lt_rev]
   exact Fin.castSucc_lt_castSucc_iff.mp hab
+
+/-- `w₀,M` is an involution, as an element of maximal length of `W_M`. -/
+theorem leviLongestElement_mul_self : leviLongestElement.{u} n * leviLongestElement n = 1 :=
+  CoxeterSystem.mul_self_of_forall_length_le _ (leviLongestElement_mem_parabolic n)
+    length_le_length_leviLongestElement
+
+/-- `w₀,M` is its own inverse. -/
+theorem inv_leviLongestElement : (leviLongestElement.{u} n)⁻¹ = leviLongestElement n :=
+  CoxeterSystem.inv_eq_of_forall_length_le _ (leviLongestElement_mem_parabolic n)
+    length_le_length_leviLongestElement
+
+/-- The permutation of `w₀,M` is its own inverse. -/
+@[simp]
+theorem rationalWeylGroupEquiv_leviLongestElement_symm :
+    (rationalWeylGroupEquiv.{u} n (leviLongestElement n)).symm =
+      rationalWeylGroupEquiv.{u} n (leviLongestElement n) := by
+  rw [← Equiv.Perm.inv_def, ← map_inv, inv_leviLongestElement]
 
 /-- **`w₀,M` reverses the first `n` coordinates of an integral weight.** -/
 theorem leviLongestElement_smul_integralWeight (x : Fin (n + 1) → ℤ) :
@@ -356,39 +352,31 @@ theorem isMinimalCosetRep_inv_iff (w : (rationalRootPairing.{u} n).weylGroup) :
   · rintro ⟨r, rfl⟩
     exact isMinimalCosetRep_kostantRep_inv r
 
-/-- **`w_r` has length `r`**: the inversions of `w_r⁻¹` are the pairs `(a, n)` with
-`n - r ≤ a < n`. -/
+/-- **`w_r` has length `r`**: deleting the coordinate `n - r` leaves the increasing map
+`Fin.castSucc`, and `w_r` sends `n - r` to the end, past the `r` coordinates after it. -/
 theorem length_kostantRep (r : Fin (n + 1)) :
     (weylCoxeterSystem _ (rationalRootBase.{u} n)).length (kostantRep n r) = r := by
-  rw [← CoxeterSystem.length_inv, length_rationalWeylGroup, map_inv, Equiv.Perm.inv_def]
-  have h : ({p : Fin (n + 1) × Fin (n + 1) | p.1 < p.2 ∧
-      (rationalWeylGroupEquiv.{u} n (kostantRep n r)).symm p.2 <
-        (rationalWeylGroupEquiv.{u} n (kostantRep n r)).symm p.1} : Finset _) =
-      Finset.Ico r.rev (Fin.last n) ×ˢ {Fin.last n} := by
-    ext ⟨a, b⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product, Finset.mem_Ico,
-      Finset.mem_singleton]
-    induction b using Fin.lastCases with
-    | last =>
-      simp only [rationalWeylGroupEquiv_kostantRep_symm_last, and_true]
-      refine ⟨fun ⟨hab, hlt⟩ ↦ ?_, fun ⟨hle, hab⟩ ↦ ?_⟩
-      · obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.mpr hab.ne
-        rw [rationalWeylGroupEquiv_kostantRep_symm_castSucc,
-          Fin.lt_succAbove_iff_le_castSucc] at hlt
-        exact ⟨hlt, hab⟩
-      · obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.mpr hab.ne
-        rw [rationalWeylGroupEquiv_kostantRep_symm_castSucc, Fin.lt_succAbove_iff_le_castSucc]
-        exact ⟨hab, hle⟩
-    | cast j =>
-      simp only [Fin.castSucc_ne_last, and_false, iff_false, not_and]
-      intro hab hlt
-      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.mpr (hab.trans (Fin.castSucc_lt_last j)).ne
-      rw [rationalWeylGroupEquiv_kostantRep_symm_castSucc,
-        rationalWeylGroupEquiv_kostantRep_symm_castSucc] at hlt
-      exact lt_asymm hlt (Fin.strictMono_succAbove _ (Fin.castSucc_lt_castSucc_iff.mp hab))
+  have hσ : ⇑(rationalWeylGroupEquiv.{u} n (kostantRep n r)) ∘ r.rev.succAbove = Fin.castSucc :=
+    funext (rationalWeylGroupEquiv_kostantRep_succAbove r)
+  have hgt : ({j | r.rev < j ∧ rationalWeylGroupEquiv.{u} n (kostantRep n r) j <
+      rationalWeylGroupEquiv.{u} n (kostantRep n r) r.rev} : Finset (Fin (n + 1))) =
+        Finset.Ioi r.rev := by
+    ext j
+    rw [Finset.mem_filter, Finset.mem_Ioi, rationalWeylGroupEquiv_kostantRep_rev,
+      and_iff_right (Finset.mem_univ j), and_iff_left_iff_imp, Fin.lt_last_iff_ne_last,
+      ← rationalWeylGroupEquiv_kostantRep_rev r,
+      (rationalWeylGroupEquiv.{u} n (kostantRep n r)).injective.ne_iff]
+    exact fun h ↦ h.ne'
+  have hlt : ({i | i < r.rev ∧ rationalWeylGroupEquiv.{u} n (kostantRep n r) r.rev <
+      rationalWeylGroupEquiv.{u} n (kostantRep n r) i} : Finset (Fin (n + 1))) = ∅ := by
+    simp only [rationalWeylGroupEquiv_kostantRep_rev, Finset.filter_eq_empty_iff,
+      Finset.mem_univ, true_implies, not_and, not_lt]
+    exact fun _ _ ↦ Fin.le_last _
   have hr := r.isLt
-  rw [h, Finset.card_product, Finset.card_singleton, mul_one, Fin.card_Ico, Fin.val_last,
-    Fin.val_rev]
+  rw [length_rationalWeylGroup, ← Finset.inversions_univ,
+    Finset.card_univ_inversions_eq_comp_succAbove _ r.rev, hσ,
+    Finset.inversions_eq_empty_of_monotone Fin.strictMono_castSucc.monotone, hgt, hlt,
+    Finset.card_empty, Finset.card_empty, Fin.card_Ioi, Fin.val_rev]
   omega
 
 /-- **Serre duality reverses the Kostant representatives**: `w₀,M w_r w₀ = w_(n-r)`. -/

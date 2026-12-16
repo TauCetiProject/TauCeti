@@ -108,27 +108,18 @@ theorem one_le_coroot'_stratumBundleWeight_add_weylVector {j : b.support} (hj : 
     1 ≤ P.coroot' j (stratumBundleWeight P b w₀ w ν + weylVector P b) := by
   let := P.indexNeg
   have := P.flip_isReduced
-  have hj₀ : P.weylGroupToPerm w₀ (P.weylGroupToPerm w₀ j) = j := by
-    rw [← Equiv.Perm.mul_apply, ← map_mul,
-      (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, map_one,
-      Equiv.Perm.one_apply]
-  have hjpos : b.IsPos (j : ι) := b.isPos_of_mem_support j.property
-  -- `w₀,M` makes the simple root `αⱼ` of `M` negative, ...
-  have hneg : b.IsPos (-P.weylGroupToPerm w₀ j) := by
-    have hinv : (j : ι) ∈ inversions P b w₀ := by
-      rw [inversions_eq_posRoots_inter_leviRoots hw₀ hmax]
-      exact ⟨(mem_posRoots P b _).mpr hjpos, coe_mem_leviRoots hj⟩
-    exact (Base.IsPos.neg_iff_not b _).mpr ((mem_inversions P b w₀ _).mp hinv).2
-  -- ... and `-w₀,M αⱼ` is a root of `M`: otherwise `w₀,M ∈ W_M` would carry it to the root `-αⱼ`
-  -- of the unipotent radical, which is negative.
-  have hlevi : -P.weylGroupToPerm w₀ j ∈ leviRoots P b J := by
-    by_contra h
-    have hu := (weylGroupToPerm_mem_unipotentRoots_iff P b J hw₀).mpr
-      (mem_unipotentRoots.mpr ⟨hneg, h⟩)
-    rw [weylGroupToPerm_neg, hj₀] at hu
-    exact (Base.IsPos.neg_iff_not b _).mp (mem_unipotentRoots.mp hu).1 hjpos
-  -- The Kostant representative `w⁻¹` keeps the positive root `-w₀,M αⱼ` of `M` positive.
-  have hpos := (mem_posRoots P b _).mpr (isMinimalCosetRep_iff_forall_isPos.mp hw _ hneg hlevi)
+  -- `w₀,M` inverts the positive root `αⱼ` of `M`, so `-w₀,M αⱼ` is an inversion of
+  -- `w₀,M⁻¹ = w₀,M`: a positive root of `M`, ...
+  have hinv : (j : ι) ∈ inversions P b w₀ := by
+    rw [inversions_eq_posRoots_inter_leviRoots hw₀ hmax]
+    exact ⟨(mem_posRoots P b _).mpr (b.isPos_of_mem_support j.property), coe_mem_leviRoots hj⟩
+  have h := (neg_weylGroupToPerm_mem_inversions_inv_iff P b w₀ j).mpr hinv
+  rw [(weylCoxeterSystem P b).inv_eq_of_forall_length_le hw₀ hmax,
+    inversions_eq_posRoots_inter_leviRoots hw₀ hmax] at h
+  obtain ⟨hneg, hlevi⟩ := h
+  -- ... which the Kostant representative `w⁻¹` keeps positive.
+  have hpos := (mem_posRoots P b _).mpr
+    (isMinimalCosetRep_iff_forall_isPos.mp hw _ ((mem_posRoots P b _).mp hneg) hlevi)
   have key : P.coroot' j (stratumBundleWeight P b w₀ w ν + weylVector P b) =
       P.coroot' (P.weylGroupToPerm w⁻¹ (-P.weylGroupToPerm w₀ j)) (ν + weylVector P b) := by
     rw [stratumBundleWeight_add_weylVector, map_neg, weylGroupToPerm_neg, indexNeg_neg,
@@ -166,12 +157,10 @@ theorem plusCompatibleStrata_stratumBundleWeight (h₀ : w₀ * w₀ = 1)
     (hν : ν + weylVector P b ∈ openDominantChamber P b) :
     plusCompatibleStrata P b J w₀ (stratumBundleWeight P b w₀ w ν) = {w} := by
   have := P.flip_isReduced
-  have hκ : -((w⁻¹ * w₀) • (stratumBundleWeight P b w₀ w ν + weylVector P b)) =
-      ν + weylVector P b := by
-    rw [stratumBundleWeight_add_weylVector, smul_neg, neg_neg, smul_smul, mul_assoc,
-      ← mul_assoc w₀, h₀, one_mul, inv_mul_cancel, one_smul]
-  have hmem : w ∈ plusCompatibleStrata P b J w₀ (stratumBundleWeight P b w₀ w ν) :=
-    mem_plusCompatibleStrata.mpr ⟨hw, hκ ▸ openDominantChamber_subset_dominantChamber P b hν⟩
+  have hmem : w ∈ plusCompatibleStrata P b J w₀ (stratumBundleWeight P b w₀ w ν) := by
+    refine mem_plusCompatibleStrata_iff_stratumTorusWeight.mpr ⟨hw, ?_⟩
+    rw [stratumTorusWeight_stratumBundleWeight h₀]
+    exact openDominantChamber_subset_dominantChamber P b hν
   have hreg : IsRegularWeight P (stratumBundleWeight P b w₀ w ν + weylVector P b) := by
     rw [stratumBundleWeight_add_weylVector, isRegularWeight_neg, isRegularWeight_smul]
     exact isRegularWeight_of_mem_openDominantChamber P b hν
