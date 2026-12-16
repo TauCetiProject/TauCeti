@@ -359,15 +359,10 @@ theorem compressAlgHom_val_contentInitialBlockMap_eq_contentCastAlgEquiv (hm : m
       (contentInitialBlockMap P Λ n m β ν a).val =
       contentCastAlgEquiv P Λ (by omega) (by rw [hν, add_zero]) a := by
   subst hm hν
-  apply Subtype.ext
-  -- On `n + 0` strands the initial-block map is the identity.
-  have hb (x : CyclotomicQuiverHeckeAlgebra P n Λ) : initialBlockMap P Λ n (n + 0) le_rfl x = x :=
-    AlgHom.congr_fun (initialBlockMap_self (P := P) (Λ := Λ) n) x
-  have he : mkAlgHom (Λ := Λ) (contentIdempotent (P := P) (n := n) (β + 0)) =
-      mkAlgHom (contentIdempotent β) := by rw [add_zero]
+  -- Keep the target strand count explicit so rewriting matches the initial-block map.
   rw [val_contentInitialBlockMap_apply, contentIdempotent_zero_zeroStrand, map_one, mul_one,
-    IsIdempotentElem.val_compressAlgHom, val_contentCastAlgEquiv_apply, hb, he]
-  exact IsIdempotentElem.mul_corner_val _ a
+    ← contentCastAlgEquiv_compressAlgHom P Λ (show n = n + 0 from rfl) (add_zero β).symm,
+    IsIdempotentElem.compressAlgHom_val]
 
 end ZeroBlock
 

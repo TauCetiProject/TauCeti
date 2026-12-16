@@ -29,8 +29,9 @@ Applied to `Eᵢ`, this identifies the composite of `Eᵢ` at `β + mαᵢ` with
 and the corresponding shift. This is the inductive step identifying the `m`-fold composite
 `Eᵢ^m` of Kang–Kashiwara with graded restriction along `mαᵢ` with this shift, which
 `exists_iso_directSumObj_gradedDividedPowerRestriction` decomposes as `[m]ᵢ!` shifted copies of
-the divided power `Eᵢ^(m)`; the induction is carried out in
-`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Composite`. Its base case is
+the divided power `Eᵢ^(m)`; the induction is `gradedColorRestrictionPowIso` below.
+The decomposition is in
+`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Composite`. The base case is
 `gradedRestrictionIsoOfEqZero`: graded restriction along the zero content is the identity, up to
 the transport `contentCastFunctor`.
 
@@ -44,6 +45,10 @@ Everything holds over every commutative coefficient ring and for all parameters.
   restriction.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestrictionCompIso`: `Eᵢ` followed by the
   shifted restriction along `mαᵢ` is the shifted restriction along `(m + 1)αᵢ`.
+
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestrictionPow`: the composite `Eᵢ^m`.
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestrictionPowIso`: its comparison with
+  shifted restriction along `mαᵢ`.
 
 ## References
 
@@ -474,6 +479,101 @@ theorem gradedColorRestrictionCompIso_def :
   (rfl)
 
 end Color
+
+section Power
+
+variable (β : I →₀ ℕ) (i : I)
+
+/-- **The `m`-fold composite `Eᵢ^m`.** It takes graded `R^Λ(β + mαᵢ)`-modules to graded
+`R^Λ(β)`-modules. For `m = 0` it is the transport from `R^Λ(β + 0αᵢ)` to `R^Λ(β)`; `Eᵢ^{m+1}`
+applies `Eᵢ` at `β + mαᵢ` and then `Eᵢ^m`, joined by transports of modules between equal contents
+and strand counts. -/
+def gradedColorRestrictionPow : (m : ℕ) →
+    GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + (Finsupp.single i m).degree)
+      (β + Finsupp.single i m)) ⥤ GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree) β)
+  | 0 => contentCastFunctor P Λ (by simp) (by simp)
+  | m + 1 =>
+    contentCastFunctor P Λ
+        (Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m 1).symm).symm
+        ((add_assoc _ _ _).trans (congrArg (β + ·) (Finsupp.single_add i m 1).symm)).symm ⋙
+      gradedColorRestriction P Λ (β + Finsupp.single i m) i ⋙
+      contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl ⋙
+      gradedColorRestrictionPow m
+
+/-- `Eᵢ^0` is the transport from `R^Λ(β + 0αᵢ)` to `R^Λ(β)`. -/
+theorem gradedColorRestrictionPow_zero :
+    gradedColorRestrictionPow.{v} P Λ β i 0 = contentCastFunctor P Λ (by simp) (by simp) :=
+  (rfl)
+
+/-- `Eᵢ^{m+1}` is `Eᵢ` at `β + mαᵢ` followed by `Eᵢ^m`. -/
+theorem gradedColorRestrictionPow_succ (m : ℕ) :
+    gradedColorRestrictionPow.{v} P Λ β i (m + 1) =
+      contentCastFunctor P Λ
+          (Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m 1).symm).symm
+          ((add_assoc _ _ _).trans (congrArg (β + ·) (Finsupp.single_add i m 1).symm)).symm ⋙
+        gradedColorRestriction P Λ (β + Finsupp.single i m) i ⋙
+        contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl ⋙
+        gradedColorRestrictionPow P Λ β i m :=
+  (rfl)
+
+/-- **`Eᵢ^m` is shifted restriction along `mαᵢ`.** The `m`-fold composite of `Eᵢ` is graded
+restriction `M ↦ e(β, mαᵢ)M` followed by the shift `dᵢ(m(1 - ⟨hᵢ, Λ - β⟩) + m(m - 1))`, the sum of
+the shifts of its factors. -/
+def gradedColorRestrictionPowIso : (m : ℕ) →
+    gradedColorRestrictionPow.{v} P Λ β i m ≅
+      gradedRestriction P Λ β (Finsupp.single i m) ⋙
+        shiftFunctor ((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2))
+  | 0 => (gradedRestrictionIsoOfEqZero P Λ β (Finsupp.single_zero i)).symm ≪≫
+      (Functor.rightUnitor _).symm ≪≫ Functor.isoWhiskerLeft _
+        ((shiftFunctorZeroIso _).symm ≪≫ eqToIso (congrArg shiftFunctor (by simp)))
+  | m + 1 =>
+    Functor.isoWhiskerLeft _ (Functor.isoWhiskerLeft _ (Functor.isoWhiskerLeft _
+      (gradedColorRestrictionPowIso m))) ≪≫
+    Functor.isoWhiskerLeft _ (gradedColorRestrictionCompIso P Λ β i m) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight
+      (contentCastFunctorCompIso P Λ _ _ _ _ ≪≫ contentCastFunctorReflIso P Λ) _ ≪≫
+    Functor.leftUnitor _
+
+/-- The zero-fold comparison is the inverse zero-content restriction comparison, followed by
+its zero-shift comparison. -/
+theorem gradedColorRestrictionPowIso_zero :
+    gradedColorRestrictionPowIso.{v} P Λ β i 0 =
+      eqToIso (gradedColorRestrictionPow_zero P Λ β i) ≪≫
+      (gradedRestrictionIsoOfEqZero P Λ β (Finsupp.single_zero i)).symm ≪≫
+      (Functor.rightUnitor _).symm ≪≫ Functor.isoWhiskerLeft _
+        ((shiftFunctorZeroIso _).symm ≪≫ eqToIso (congrArg shiftFunctor (by simp))) :=
+  (rfl)
+
+/-- The successor comparison is obtained by whiskering the preceding comparison, absorbing
+one more factor with `gradedColorRestrictionCompIso`, and cancelling the content transports.
+The source is transported along `gradedColorRestrictionPow_succ`. -/
+theorem gradedColorRestrictionPowIso_succ (m : ℕ) :
+    cast (congrArg (fun F ↦ F ≅
+      gradedRestriction.{v} P Λ β (Finsupp.single i (m + 1)) ⋙
+        shiftFunctor ((A.symmetrizer i : ℤ) *
+          (((m + 1 : ℕ) : ℤ) * (1 - A.corootPairing Λ β i) + 2 * (m + 1).choose 2)))
+      (gradedColorRestrictionPow_succ P Λ β i m))
+      (gradedColorRestrictionPowIso P Λ β i (m + 1)) =
+      Functor.isoWhiskerLeft
+        (contentCastFunctor P Λ
+          (Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m 1).symm).symm
+          ((add_assoc _ _ _).trans (congrArg (β + ·) (Finsupp.single_add i m 1).symm)).symm)
+        (Functor.isoWhiskerLeft (gradedColorRestriction P Λ (β + Finsupp.single i m) i)
+          (Functor.isoWhiskerLeft
+            (contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)) rfl)
+            (gradedColorRestrictionPowIso P Λ β i m))) ≪≫
+      Functor.isoWhiskerLeft _ (gradedColorRestrictionCompIso P Λ β i m) ≪≫
+      (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight
+        (contentCastFunctorCompIso P Λ _ _ _ _ ≪≫ contentCastFunctorReflIso P Λ) _ ≪≫
+      Functor.leftUnitor _ :=
+  (rfl)
+
+instance (m : ℕ) : (gradedColorRestrictionPow.{v} P Λ β i m).Additive :=
+  Functor.additive_of_iso (gradedColorRestrictionPowIso P Λ β i m).symm
+
+end Power
 
 end CyclotomicQuiverHeckeAlgebra
 

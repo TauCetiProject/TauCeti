@@ -34,9 +34,10 @@ along `mαᵢ` decomposes into `[m]ᵢ!` shifted copies of `Eᵢ^(m)M`:
 `(e(β, mαᵢ)M)⟨dᵢm(1 - ⟨hᵢ, Λ - β⟩) + dᵢm(m-1)⟩ ≅ ⊕ₐ (Eᵢ^(m)M)⟨dᵢ(2|a| - m(m-1)/2)⟩`,
 
 the sum over the Artin exponents `a`. The shifts `dᵢ(2|a| - m(m-1)/2)` are the exponents of the
-quantum factorial `[m]ᵢ!` in `qᵢ = q^(dᵢ)`. Once the `m`-fold composite `Eᵢ^m` is identified
+quantum factorial `[m]ᵢ!` in `q` after substituting `qᵢ = q^(dᵢ)`. Once the `m`-fold composite
+`Eᵢ^m` is identified
 with graded restriction along `mαᵢ` (done in
-`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Composite`), this gives
+`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Composite`), this gives
 `Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)` on modules. The isomorphism is given by fixed elements of `R(mαᵢ)` on
 the last `m` strands, the same for every module, so it commutes with all module maps. It is
 obtained from the homogeneous splitting of `e(iᵐ)` into divided powers
