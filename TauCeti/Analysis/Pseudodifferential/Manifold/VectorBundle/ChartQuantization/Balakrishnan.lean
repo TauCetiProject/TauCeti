@@ -48,15 +48,19 @@ This is the bundle form of
 
 The chart quantization between bundles acts entry by entry: it is a sum over the charts and over
 the basis vectors `b_k` of `V` and `b'_l` of `W` of a reading, the scalar operator of the entry
-`b'_l* ∘ Tᵢ ∘ b_k` of the symbol, and a pullback. The entries of a Balakrishnan integral are the
-Balakrishnan integrals of the entries (`TauCeti.ParameterSymbol.balakrishnanIntegral_map`,
+`b'_l* ∘ Tᵢ ∘ b_k` of the symbol, and a pullback. The fixed readings, pullbacks and the operators
+`P` and `R` commute with the Bochner integral, so an integral formula for the scalar entries gives
+one between the bundles (`TauCeti.comp_sectionChartSobolevQuantization_comp_eq_smul_integral`).
+The entries of a Balakrishnan integral are the Balakrishnan integrals of the entries
+(`TauCeti.ParameterSymbol.balakrishnanIntegral_map`,
 `TauCeti.WeakParameterSymbol.balakrishnanIntegral_map`), and for each scalar entry the formula is
 `TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`, respectively
-`TauCeti.WeakParameterSymbol.quantizeSobolev_balakrishnanIntegral`. The fixed readings, pullbacks
-and the operators `P` and `R` commute with the Bochner integral.
+`TauCeti.WeakParameterSymbol.quantizeSobolev_balakrishnanIntegral`.
 
 ## Main results
 
+* `TauCeti.comp_sectionChartSobolevQuantization_comp_eq_smul_integral`: an integral formula for
+  the scalar entries of symbols passes to their chart quantizations between vector bundles.
 * `TauCeti.comp_sectionChartSobolevQuantization_balakrishnanIntegral_comp`: the chart quantization
   between vector bundles of a Balakrishnan integral is the Balakrishnan integral of the chart
   quantizations.
@@ -111,67 +115,70 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (s' : γ → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (s' i)]
   (χ₀ : γ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : ∀ i, tsupport (χ₀ i) ⊆ (s' i).baseSet)
 
+/-! ### Integrals of chart quantizations between vector bundles -/
+
+/-- **Integrals pass through the chart quantization between bundles entry by entry.** Let `Aᵢ`
+and `Tᵢ(τ)`, for `τ` in a measure space, be symbols of order `m` with values in `V →L[ℂ] W` and
+compact spatial support, `w` a real weight and `a` a real constant. Suppose that for every chart
+`i` and every scalar entry `ℓ ∘ · ∘ v` the operators `w(τ) Op(ℓ ∘ Tᵢ(τ) ∘ v)` are integrable and
+`Op(ℓ ∘ Aᵢ ∘ v) = a ∫ w(τ) Op(ℓ ∘ Tᵢ(τ) ∘ v) dτ`. Then for bounded operators
+`P : H^{r - m}(M; F) → G` and `Q : G' → H^r(M; E)` the chart quantizations between the bundles
+satisfy
+
+`P Op(A) Q = a ∫ w(τ) P Op(T(τ)) Q dτ`,
+
+a Bochner integral of operators `G' → G`. This is the bundle form of
+`TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`, for operators on functions. -/
+theorem comp_sectionChartSobolevQuantization_comp_eq_smul_integral {α : Type*}
+    [MeasurableSpace α] {η : Measure α} {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [CompleteSpace G] [NormedAddCommGroup G'] [NormedSpace ℂ G'] {m : ℝ}
+    {A : γ → Symbol n V W m} {hA : ∀ i, (A i).HasCompactSpatialSupport}
+    {T : α → γ → Symbol n V W m} {hT : ∀ τ i, (T τ i).HasCompactSpatialSupport} {a : ℝ}
+    {w : α → ℝ} (r : ℝ)
+    (hint : ∀ i (ℓ : W →L[ℂ] ℂ) (v : V), Integrable (fun τ ↦ w τ •
+      ((T τ i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hT τ i).map _) r) η)
+    (heq : ∀ i (ℓ : W →L[ℂ] ℂ) (v : V),
+      ((A i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hA i).map _) r =
+        a • ∫ τ, w τ • ((T τ i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hT τ i).map _) r ∂η)
+    (P : sectionChartSobolevSpace he' φ t' χ hχ b' (r - m) →L[ℂ] G)
+    (Q : G' →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b r) :
+    P ∘L sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀
+        A hA r ∘L Q =
+      a • ∫ τ, w τ • (P ∘L sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀
+        s ρ₀ hρ₀ s' χ₀ hχ₀ (T τ) (hT τ) r ∘L Q) ∂η := by
+  -- Both sides are sums over the charts and the entries of the pullbacks through `θᵢ`, the
+  -- operators of the scalar entries and the readings through `ψ₀ᵢ`.
+  simp only [sectionChartSobolevQuantization_def, ContinuousLinearMap.finsetSum_comp,
+    ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.comp_assoc, Finset.smul_sum]
+  -- The pullbacks, the readings, `P` and `Q` are fixed, so they commute with the integrals.
+  have hint' (i : γ) (l : μ) (k : ι) := (hint i (b'.coord l).toContinuousLinearMap (b k)
+    ).clm_comp_comp (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
+      ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m))
+    (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
+      (b.coord k).toContinuousLinearMap r ∘L Q)
+  have hcomp (i : γ) (l : μ) (k : ι) := ContinuousLinearMap.integral_comp_comp
+    (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
+      ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m))
+    (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
+      (b.coord k).toContinuousLinearMap r ∘L Q) (hint i (b'.coord l).toContinuousLinearMap (b k))
+  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp,
+    ContinuousLinearMap.comp_assoc] at hint' hcomp
+  -- Integrate summand by summand.
+  rw [integral_finsetSum univ fun i _ ↦ integrable_finsetSum univ fun l _ ↦
+      integrable_finsetSum univ fun k _ ↦ hint' i l k, Finset.smul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum univ fun l _ ↦ integrable_finsetSum univ fun k _ ↦ hint' i l k,
+    Finset.smul_sum]
+  refine sum_congr rfl fun l _ ↦ ?_
+  rw [integral_finsetSum univ fun k _ ↦ hint' i l k, Finset.smul_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [hcomp, heq]
+  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp]
+
 section Parameter
 
 variable {Λ : Opens ℂ} {m σ : ℝ} (hΛ : ∀ τ : ℝ, τ ≤ 0 → (τ : ℂ) ∈ Λ) (hσ : σ < 1)
   (hm : m - 2 * σ + 2 < 0)
-
-/-! ### One scalar entry -/
-
-section Entry
-
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
-
-variable [CompleteSpace W] {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
-  [CompleteSpace G] [NormedAddCommGroup G'] [NormedSpace ℂ G'] (B : ParameterSymbol n Λ V W m)
-  {m' : ℝ} (hm' : m - 2 * σ + 2 < m') (hm'0 : m' ≤ 0) (K : Compacts (CoordinateSpace n))
-  (hBK : ∀ x ∉ K, ∀ ξ z, B.coefficient ((x, ξ), z) = 0) (ℓ : W →L[ℂ] ℂ) (v : V) (r : ℝ)
-  (P : H^{r - m'}(CoordinateSpace n, ℂ) →L[ℂ] G) (R : G' →L[ℂ] H^{r}(CoordinateSpace n, ℂ))
-
-omit [CompleteSpace W] [CompleteSpace G] in
-include hΛ hσ hm'0 in
-/-- For one scalar entry `ℓ ∘ B ∘ v`, the operators `t ^ (-σ) P Op(ℓ ∘ B(-t) ∘ v) R` are
-integrable over `t > 0`. -/
-private theorem integrableOn_rpow_smul_comp_quantizeSobolev_map_comp :
-    IntegrableOn (fun τ : ℝ ↦ τ ^ (-σ) • (P ∘L ((Symbol.inclusion (m' := m') (by linarith)
-      (B.toSymbol (-(τ : ℂ)))).map (Symbol.entryMap ℓ v)).quantizeSobolev
-        (((B.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hBK x hx ξ _).inclusion
-          (by linarith)).map _) r ∘L R)) (Ioi 0) := by
-  refine IntegrableOn.congr_fun (((B.map (Symbol.entryMap ℓ v)
-    ).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 K
-      (fun x hx ξ z ↦ ParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero _
-        (hBK x hx ξ z)) r).clm_comp_comp P R) (fun τ _ ↦ ?_) measurableSet_Ioi
-  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, Symbol.map_inclusion,
-    ParameterSymbol.toSymbol_map]
-
-include hΛ hσ hm hm'0 in
-/-- For one scalar entry `ℓ ∘ B ∘ v`, the quantization of the entry of the Balakrishnan integral,
-between fixed operators `P` and `R`, is the Balakrishnan integral of the quantizations of the
-entries of the `B(-t)`. -/
-private theorem comp_quantizeSobolev_map_balakrishnanIntegral_comp :
-    P ∘L ((Symbol.inclusion hm'.le (B.balakrishnanIntegral hΛ hσ hm)).map
-        (Symbol.entryMap ℓ v)).quantizeSobolev (((B.hasCompactSpatialSupport_balakrishnanIntegral
-          hΛ hσ hm K.isCompact hBK).inclusion hm'.le).map _) r ∘L R =
-      (Real.sin (Real.pi * σ) / Real.pi) • ∫ τ in Ioi (0 : ℝ), τ ^ (-σ) •
-        (P ∘L ((Symbol.inclusion (m' := m') (by linarith)
-          (B.toSymbol (-(τ : ℂ)))).map (Symbol.entryMap ℓ v)).quantizeSobolev
-            (((B.hasCompactSpatialSupport_toSymbol _ K.isCompact
-              fun x hx ξ ↦ hBK x hx ξ _).inclusion (by linarith)).map _) r ∘L R) := by
-  have hBK' (x) (hx : x ∉ K) (ξ z) := ParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero
-    ((Symbol.entryMapL ℓ v).restrictScalars ℝ) (hBK x hx ξ z)
-  have hint := (B.map ((Symbol.entryMapL ℓ v).restrictScalars ℝ)
-    ).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 K hBK' r
-  -- The entry of the Balakrishnan integral is the Balakrishnan integral of the entry.
-  simp only [Symbol.map_inclusion, Symbol.entryMap_eq_restrictScalars,
-    ← ParameterSymbol.balakrishnanIntegral_map, ← ParameterSymbol.toSymbol_map]
-  rw [(B.map _).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 K hBK' r,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
-    ← ContinuousLinearMap.integral_comp_comp _ _ hint]
-  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp]
-
-end Entry
-
-/-! ### Between vector bundles -/
 
 /-- **The chart quantization between bundles of a Balakrishnan integral, between fixed
 operators.** Let `Bᵢ` be parameter-dependent symbols of order `m` with values in `V →L[ℂ] W`,
@@ -199,34 +206,22 @@ theorem comp_sectionChartSobolevQuantization_balakrishnanIntegral_comp
           χ₀ hχ₀ (fun i ↦ Symbol.inclusion (m' := m') (by linarith) ((B i).toSymbol (-(τ : ℂ))))
           (fun i ↦ ((B i).hasCompactSpatialSupport_toSymbol _ (K i).isCompact
             fun x hx ξ ↦ hBK i x hx ξ _).inclusion (by linarith)) r ∘L R) := by
-  -- Both sides are sums over the charts and the entries of the pullbacks through `θᵢ`, the
-  -- operators of the scalar entries and the readings through `ψ₀ᵢ`.
-  simp only [sectionChartSobolevQuantization_def, ContinuousLinearMap.finsetSum_comp,
-    ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.comp_assoc, Finset.smul_sum]
-  have hint (i : γ) (l : μ) (k : ι) := by
-    simpa only [ContinuousLinearMap.comp_assoc] using
-      integrableOn_rpow_smul_comp_quantizeSobolev_map_comp hΛ hσ (B i) hm' hm'0 (K i) (hBK i)
-        (b'.coord l).toContinuousLinearMap (b k) r
-        (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
-          ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m'))
-        (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
-          (b.coord k).toContinuousLinearMap r ∘L R)
-  -- Integrate summand by summand.
-  rw [integral_finsetSum univ fun i _ ↦ integrable_finsetSum univ fun l _ ↦
-      integrable_finsetSum univ fun k _ ↦ hint i l k, Finset.smul_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [integral_finsetSum univ fun l _ ↦ integrable_finsetSum univ fun k _ ↦ hint i l k,
-    Finset.smul_sum]
-  refine sum_congr rfl fun l _ ↦ ?_
-  rw [integral_finsetSum univ fun k _ ↦ hint i l k, Finset.smul_sum]
-  refine sum_congr rfl fun k _ ↦ ?_
-  simpa only [ContinuousLinearMap.comp_assoc] using
-    comp_quantizeSobolev_map_balakrishnanIntegral_comp hΛ hσ hm (B i) hm' hm'0 (K i) (hBK i)
-      (b'.coord l).toContinuousLinearMap (b k) r
-      (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
-        ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m'))
-      (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
-        (b.coord k).toContinuousLinearMap r ∘L R)
+  -- The entries `ℓ ∘ Bᵢ ∘ v` are parameter-dependent symbols vanishing outside `Kᵢ`, and the entry
+  -- of a Balakrishnan integral is the Balakrishnan integral of the entry.
+  have hBK' (i) (ℓ : W →L[ℂ] ℂ) (v : V) (x) (hx : x ∉ K i) (ξ z) :=
+    ParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero
+      ((Symbol.entryMapL ℓ v).restrictScalars ℝ) (hBK i x hx ξ z)
+  refine comp_sectionChartSobolevQuantization_comp_eq_smul_integral he ψ t ρ hρ b he' φ t' χ hχ b'
+    hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ r (fun i ℓ v ↦ ?_) (fun i ℓ v ↦ ?_) P R
+  · refine (((B i).map ((Symbol.entryMapL ℓ v).restrictScalars ℝ)
+      ).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 (K i) (hBK' i ℓ v)
+        r).congr_fun (fun τ _ ↦ ?_) measurableSet_Ioi
+    simp only [Symbol.map_inclusion, Symbol.entryMap_eq_restrictScalars,
+      ParameterSymbol.toSymbol_map]
+  · simp only [Symbol.map_inclusion, Symbol.entryMap_eq_restrictScalars,
+      ← ParameterSymbol.balakrishnanIntegral_map, ← ParameterSymbol.toSymbol_map]
+    exact ((B i).map _).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i)
+      (hBK' i ℓ v) r
 
 end Parameter
 
@@ -236,60 +231,6 @@ namespace WeakParameterSymbol
 
 variable {R : Opens ℂ} {d m σ : ℝ} (hR : ∀ τ : ℝ, τ < 0 → (τ : ℂ) ∈ R) (hσ0 : 0 < σ)
   (hσ1 : σ < 1)
-
-section Entry
-
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
-
-variable [CompleteSpace W] {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
-  [CompleteSpace G] [NormedAddCommGroup G'] [NormedSpace ℂ G']
-  {B : WeakParameterSymbol n R V W d m} (hB : B.HasParameterDecay) {m' : ℝ} (hm' : m < m')
-  (hmd : m - d ≤ m') (K : Compacts (CoordinateSpace n))
-  (hBK : ∀ x ∉ K, ∀ ξ r, B.coefficient (x, ξ) r = 0) (ℓ : W →L[ℂ] ℂ) (v : V) (r : ℝ)
-  (P : H^{r - m'}(CoordinateSpace n, ℂ) →L[ℂ] G) (Q : G' →L[ℂ] H^{r}(CoordinateSpace n, ℂ))
-
-omit [CompleteSpace W] [CompleteSpace G] in
-include hR hσ0 hσ1 hB hmd in
-/-- For one scalar entry `ℓ ∘ B ∘ v`, the operators `τ ^ (-σ - 1) P Op(ℓ ∘ B(-τ⁻¹) ∘ v) Q` are
-integrable over `τ > 0`. -/
-private theorem integrableOn_rpow_smul_comp_quantizeSobolev_map_eval_comp :
-    IntegrableOn (fun τ : ℝ ↦ τ ^ (-σ - 1) • (P ∘L ((Symbol.inclusion hm'.le
-      (B.eval (-(τ : ℂ)⁻¹))).map (Symbol.entryMap ℓ v)).quantizeSobolev
-        (((B.hasCompactSpatialSupport_eval K.isCompact hBK _).inclusion hm'.le).map _) r ∘L Q))
-      (Ioi 0) := by
-  refine IntegrableOn.congr_fun ((integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1
-    (hB.map (Symbol.entryMapL ℓ v)) hm' hmd K
-      (fun x hx ξ r ↦ coefficient_map_eq_zero_of_coefficient_eq_zero _ (hBK x hx ξ r))
-        r).clm_comp_comp P Q) (fun τ _ ↦ ?_) measurableSet_Ioi
-  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, Symbol.map_inclusion,
-    eval_map, Symbol.entryMap_eq_restrictScalars]
-
-include hR hσ0 hσ1 hB hmd in
-/-- For one scalar entry `ℓ ∘ B ∘ v`, the quantization of the entry of the Balakrishnan integral,
-between fixed operators `P` and `Q`, is the Balakrishnan integral of the quantizations of the
-entries of the `B(-τ⁻¹)`. -/
-private theorem comp_quantizeSobolev_map_balakrishnanIntegral_comp :
-    P ∘L ((Symbol.inclusion (m' := m') (by nlinarith) (balakrishnanIntegral hR hσ0 hσ1 hB)).map
-        (Symbol.entryMap ℓ v)).quantizeSobolev (((hasCompactSpatialSupport_balakrishnanIntegral
-          hR hσ0 hσ1 hB K.isCompact hBK).inclusion (by nlinarith)).map _) r ∘L Q =
-      (Real.sin (Real.pi * σ) / Real.pi) • ∫ τ in Ioi (0 : ℝ), τ ^ (-σ - 1) •
-        (P ∘L ((Symbol.inclusion hm'.le (B.eval (-(τ : ℂ)⁻¹))).map
-          (Symbol.entryMap ℓ v)).quantizeSobolev
-            (((B.hasCompactSpatialSupport_eval K.isCompact hBK _).inclusion hm'.le).map _) r ∘L
-              Q) := by
-  have hBK' (x) (hx : x ∉ K) (ξ r) :=
-    coefficient_map_eq_zero_of_coefficient_eq_zero (Symbol.entryMapL ℓ v) (hBK x hx ξ r)
-  have hint := integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 (hB.map (Symbol.entryMapL ℓ v))
-    hm' hmd K hBK' r
-  -- The entry of the Balakrishnan integral is the Balakrishnan integral of the entry.
-  simp only [Symbol.map_inclusion, Symbol.entryMap_eq_restrictScalars,
-    ← balakrishnanIntegral_map, ← eval_map]
-  rw [quantizeSobolev_balakrishnanIntegral hR hσ0 hσ1 (hB.map _) hm' hmd K hBK' r,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
-    ← ContinuousLinearMap.integral_comp_comp _ _ hint]
-  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp]
-
-end Entry
 
 /-- **The chart quantization between bundles of a Balakrishnan integral of weakly
 parameter-dependent symbols, between fixed operators.** Let `Bᵢ` be weakly parameter-dependent
@@ -321,34 +262,19 @@ theorem comp_sectionChartSobolevQuantization_balakrishnanIntegral_comp
           χ₀ hχ₀ (fun i ↦ Symbol.inclusion hm'.le ((B i).eval (-(τ : ℂ)⁻¹)))
           (fun i ↦ ((B i).hasCompactSpatialSupport_eval (K i).isCompact (hBK i) _).inclusion
             hm'.le) r ∘L Q) := by
-  -- Both sides are sums over the charts and the entries of the pullbacks through `θᵢ`, the
-  -- operators of the scalar entries and the readings through `ψ₀ᵢ`.
-  simp only [sectionChartSobolevQuantization_def, ContinuousLinearMap.finsetSum_comp,
-    ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.comp_assoc, Finset.smul_sum]
-  have hint (i : γ) (l : μ) (k : ι) := by
-    simpa only [ContinuousLinearMap.comp_assoc] using
-      integrableOn_rpow_smul_comp_quantizeSobolev_map_eval_comp hR hσ0 hσ1 (hB i) hm' hmd (K i)
-        (hBK i) (b'.coord l).toContinuousLinearMap (b k) r
-        (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
-          ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m'))
-        (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
-          (b.coord k).toContinuousLinearMap r ∘L Q)
-  -- Integrate summand by summand.
-  rw [integral_finsetSum univ fun i _ ↦ integrable_finsetSum univ fun l _ ↦
-      integrable_finsetSum univ fun k _ ↦ hint i l k, Finset.smul_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [integral_finsetSum univ fun l _ ↦ integrable_finsetSum univ fun k _ ↦ hint i l k,
-    Finset.smul_sum]
-  refine sum_congr rfl fun l _ ↦ ?_
-  rw [integral_finsetSum univ fun k _ ↦ hint i l k, Finset.smul_sum]
-  refine sum_congr rfl fun k _ ↦ ?_
-  simpa only [ContinuousLinearMap.comp_assoc] using
-    comp_quantizeSobolev_map_balakrishnanIntegral_comp hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i)
-      (b'.coord l).toContinuousLinearMap (b k) r
-      (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
-        ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m'))
-      (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
-        (b.coord k).toContinuousLinearMap r ∘L Q)
+  -- The entries `ℓ ∘ Bᵢ ∘ v` are weakly parameter-dependent symbols vanishing outside `Kᵢ`, and
+  -- the entry of a Balakrishnan integral is the Balakrishnan integral of the entry.
+  have hBK' (i) (ℓ : W →L[ℂ] ℂ) (v : V) (x) (hx : x ∉ K i) (ξ r) :=
+    coefficient_map_eq_zero_of_coefficient_eq_zero (Symbol.entryMapL ℓ v) (hBK i x hx ξ r)
+  refine comp_sectionChartSobolevQuantization_comp_eq_smul_integral he ψ t ρ hρ b he' φ t' χ hχ b'
+    hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ r (fun i ℓ v ↦ ?_) (fun i ℓ v ↦ ?_) P Q
+  · refine (integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 ((hB i).map (Symbol.entryMapL ℓ v))
+      hm' hmd (K i) (hBK' i ℓ v) r).congr_fun (fun τ _ ↦ ?_) measurableSet_Ioi
+    simp only [Symbol.map_inclusion, eval_map, Symbol.entryMap_eq_restrictScalars]
+  · simp only [Symbol.map_inclusion, Symbol.entryMap_eq_restrictScalars,
+      ← balakrishnanIntegral_map, ← eval_map]
+    exact quantizeSobolev_balakrishnanIntegral hR hσ0 hσ1 ((hB i).map _) hm' hmd (K i)
+      (hBK' i ℓ v) r
 
 end WeakParameterSymbol
 
