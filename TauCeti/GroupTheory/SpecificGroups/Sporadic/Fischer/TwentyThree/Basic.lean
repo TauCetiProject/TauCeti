@@ -41,6 +41,10 @@ model is proved in `TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTh
   `TauCeti.Sporadic.Fi23.b_apply`).
 * `TauCeti.Sporadic.Fi23.a_inv`, `TauCeti.Sporadic.Fi23.b_inv`: the inverses of the generators,
   the first generator itself and the square of the second.
+* `TauCeti.Sporadic.Fi23.aImage`, `TauCeti.Sporadic.Fi23.bImage`: the images of the generators
+  on the numbers of the points, in the form the kernel evaluates
+  (`TauCeti.Sporadic.Fi23.a_apply_val`, `TauCeti.Sporadic.Fi23.b_apply_val`,
+  `TauCeti.Sporadic.Fi23.b_inv_apply_val`).
 * `TauCeti.Sporadic.Fi23.orderOf_a`, `TauCeti.Sporadic.Fi23.orderOf_b`,
   `TauCeti.Sporadic.Fi23.orderOf_a_mul_b`: the generators have orders `2` and `3`, and their
   product has order `28` (`TauCeti.Sporadic.Fi23.a_mul_b_pow_twenty_eight`).
@@ -190,6 +194,33 @@ theorem b_inv : b⁻¹ = b ^ 2 := by
   rw [pow_two, Equiv.Perm.mul_apply]
   rfl
 
+/-! ### Images of the numbers of the points
+
+The kernel evaluates a product of the generators on the number of a point and not on a
+permutation, on which it takes, and keeps, several times as many reduction steps for each image.
+The two functions below are the generators in that form. -/
+
+/-- The number of the image under `a` of the point of number `m`, in the form the kernel
+evaluates. -/
+@[expose] def aImage (m : ℕ) : ℕ := blockField aBlock m % 31671
+
+/-- The number of the image under `b` of the point of number `m`, in the form the kernel
+evaluates. -/
+@[expose] def bImage (m : ℕ) : ℕ := blockField bBlock m % 31671
+
+/-- The number of the image of a point under `a` is read by `aImage`. -/
+theorem a_apply_val (x : Fin 31671) : (a x : ℕ) = aImage x := by
+  rw [a_apply, Fin.val_ofNat, aImage]
+
+/-- The number of the image of a point under `b` is read by `bImage`. -/
+theorem b_apply_val (x : Fin 31671) : (b x : ℕ) = bImage x := by
+  rw [b_apply, Fin.val_ofNat, bImage]
+
+/-- The number of the image of a point under the inverse of `b`, the square of `b`, is read by
+applying `bImage` twice. -/
+theorem b_inv_apply_val (x : Fin 31671) : (b⁻¹ x : ℕ) = bImage (bImage x) := by
+  rw [b_inv, pow_two, Equiv.Perm.mul_apply, b_apply_val, b_apply_val]
+
 /-! ### Generator orders -/
 
 /-- The first generator is an involution. -/
@@ -203,8 +234,7 @@ theorem orderOf_b : orderOf b = 3 :=
     (DFunLike.ne_iff.mpr ⟨0, by decide +kernel⟩)
 
 /-- The image of the number `m` of a point under `a * b`. -/
-private def mulImage (m : ℕ) : ℕ :=
-  Nat.mod (blockField aBlock (Nat.mod (blockField bBlock m) 31671)) 31671
+private def mulImage (m : ℕ) : ℕ := aImage (bImage m)
 
 /-- The image of a point under a power of `a * b` is an iterate of `mulImage`. -/
 private theorem pow_a_mul_b_apply_val (k : ℕ) (x : Fin 31671) :
@@ -213,10 +243,9 @@ private theorem pow_a_mul_b_apply_val (k : ℕ) (x : Fin 31671) :
   -- The zeroth power is the identity, and the recursor returns its base value `x.val` at zero.
   | zero => rfl
   | succ k ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, a_apply, b_apply, Fin.val_ofNat,
-      Fin.val_ofNat, ih]
+    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, a_apply_val, b_apply_val, ih]
     -- The recursor's successor rule turns the right side into `mulImage` of the iterate, and
-    -- `mulImage` unfolds to the left side, with `Nat.mod` in place of `%`.
+    -- `mulImage` unfolds to the left side.
     rfl
 
 /- The powers of `a * b` are evaluated on the numbers of the points: on a permutation the kernel
