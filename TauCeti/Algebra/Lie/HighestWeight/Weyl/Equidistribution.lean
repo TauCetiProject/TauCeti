@@ -107,7 +107,7 @@ private theorem pushforward_eq_coeff_prod {M : Type*} [AddCommGroup M] [Module K
   | add x y hx hy =>
     simp only [map_add, coeff_add, add_apply, Int.cast_add, ← hx, ← hy]
     exact Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by split_ifs <;> simp
-  | single q r => simp [mapDomain_single, coeff_single, Finsupp.single_apply]
+  | single q r => simp [mapDomain_single, coeff_single, Finsupp.single_apply, eq_comm (a := a)]
 
 /-- The Fourier coefficient at `ψ` of the product of root strings in `ℤ[A]` is the product of the
 geometric sums `∑_{j=-n}^{n} ψ(φ α)^j`. -/

@@ -253,7 +253,7 @@ theorem residuePairing_ofLoop (Φ : LinearMap.BilinForm R L)
   · have hm : m = -n := by omega
     simp [hm]
   · have hm : m ≠ -n := by omega
-    simp [h, hm]
+    simp [h, Ne.symm hm]
 
 /-- Truncating both currents preserves their residue pairing, provided each cutoff exceeds minus
 the lower order of the other current. -/

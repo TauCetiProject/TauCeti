@@ -278,7 +278,7 @@ theorem lcoeff_comp_subtype_binaryFormsMonomial {d i j m : ℕ} (hij : i + j = d
   classical
   rw [LinearMap.comp_apply, SMulMemClass.subtype_apply, MvPolynomial.lcoeff_apply,
     coe_binaryFormsMonomial, polynomialMonomial_eq_monomial hm, MvPolynomial.coeff_monomial]
-  refine if_congr ⟨fun h ↦ by simpa using DFunLike.congr_fun h 1, ?_⟩ rfl rfl
+  refine if_congr ⟨fun h ↦ by simpa using (DFunLike.congr_fun h 1).symm, ?_⟩ rfl rfl
   rintro rfl
   rw [← hij, Nat.add_sub_cancel]
 
