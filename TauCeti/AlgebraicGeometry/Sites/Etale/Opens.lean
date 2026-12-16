@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.CategoryTheory.Functor.Flat
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 
 /-!
 # Open subschemes as étale schemes
@@ -25,6 +26,8 @@ fully faithful, and as a right adjoint it preserves limits, so it is representab
 * `AlgebraicGeometry.Scheme.etaleToOpens`: the image of an étale `X`-scheme.
 * `AlgebraicGeometry.Scheme.etaleToOpensAdjunction`: `etaleToOpens X ⊣ opensToEtale X`.
 * `AlgebraicGeometry.Scheme.fullyFaithfulOpensToEtale`: `opensToEtale X` is fully faithful.
+* `AlgebraicGeometry.Scheme.Hom.opensToEtaleCompSmallEtaleBaseChangeIso`: `U ×_X Y ≅ f⁻¹ U` as
+  étale `Y`-schemes, naturally in the open `U` of `X`.
 
 ## References
 
@@ -123,5 +126,44 @@ instance faithful_opensToEtale : (opensToEtale X).Faithful :=
 
 instance representablyFlat_opensToEtale : RepresentablyFlat (opensToEtale X) :=
   flat_of_preservesFiniteLimits _
+
+namespace Hom
+
+variable {X Y : Scheme.{u}} (f : Y ⟶ X)
+
+/-- For `f : Y ⟶ X`, base change of the open subschemes of `X`, as étale `X`-schemes, along `f` is
+their preimage under `f`: `U ×_X Y ≅ f⁻¹ U` as étale `Y`-schemes, naturally in `U`. -/
+noncomputable def opensToEtaleCompSmallEtaleBaseChangeIso :
+    opensToEtale X ⋙ f.smallEtaleBaseChange ≅ Opens.map f.base ⋙ opensToEtale Y :=
+  NatIso.ofComponents
+    (fun U ↦ MorphismProperty.Over.isoMk
+      (pullbackSymmetry U.ι f ≪≫ pullbackRestrictIsoRestrict f U)
+      (by
+        -- The goal, stated with objects of `Y.Etale`, is not type-correct at instance
+        -- transparency, so `rw` and `simp` cannot rewrite it. `change` restates it with the
+        -- underlying schemes, to which the objects of `Y.Etale` unfold.
+        change (pullbackSymmetry U.ι f).hom ≫ (pullbackRestrictIsoRestrict f U).hom ≫
+          (f ⁻¹ᵁ U).ι = pullback.snd U.ι f
+        rw [pullbackRestrictIsoRestrict_hom_ι, pullbackSymmetry_hom_comp_fst]))
+    -- Morphisms to an open subscheme of `Y` over `Y` are unique.
+    fun _ ↦ (subsingleton_hom_opensToEtale_obj Y _ _).elim _ _
+
+/-- On underlying schemes, `opensToEtaleCompSmallEtaleBaseChangeIso f` at `U` is
+`U ×_X Y ≅ Y ×_X U ≅ f⁻¹ U`. -/
+@[simp]
+theorem opensToEtaleCompSmallEtaleBaseChangeIso_hom_app_left (U : X.Opens) :
+    ((f.opensToEtaleCompSmallEtaleBaseChangeIso).hom.app U).left =
+      (pullbackSymmetry U.ι f).hom ≫ (pullbackRestrictIsoRestrict f U).hom :=
+  (rfl)
+
+/-- On underlying schemes, the inverse of `opensToEtaleCompSmallEtaleBaseChangeIso f` at `U` is
+`f⁻¹ U ≅ Y ×_X U ≅ U ×_X Y`. -/
+@[simp]
+theorem opensToEtaleCompSmallEtaleBaseChangeIso_inv_app_left (U : X.Opens) :
+    ((f.opensToEtaleCompSmallEtaleBaseChangeIso).inv.app U).left =
+      (pullbackRestrictIsoRestrict f U).inv ≫ (pullbackSymmetry U.ι f).inv :=
+  (rfl)
+
+end Hom
 
 end AlgebraicGeometry.Scheme

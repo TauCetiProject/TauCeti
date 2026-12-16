@@ -112,6 +112,28 @@ theorem colorPolynomialProduct_comp [Fintype σ] (F : I → MvPolynomial (Fin 2)
   simp only [colorPolynomialProduct, Polynomial.map_prod, hr]
   exact Fintype.prod_equiv w.symm _ _ (fun r => by simp)
 
+/-- Evaluate the extra indeterminate at the first variable and shift the strand variables
+to the tail. Each colour factor uses the first variable and its corresponding tail variable. -/
+theorem colorPolynomialProduct_eval₂ {n : ℕ} (F : I → MvPolynomial (Fin 2) k) (i : Fin n → I) :
+    (colorPolynomialProduct F i).eval₂ (rename Fin.succ).toRingHom (X 0) =
+      ∏ r : Fin n, rename ![0, r.succ] (F (i r)) := by
+  rw [colorPolynomialProduct_def, ← Polynomial.coe_eval₂RingHom, map_prod]
+  apply Finset.prod_congr rfl
+  intro r _
+  have h : (Polynomial.eval₂AlgHom (rename (R := k) Fin.succ)
+        (X 0 : MvPolynomial (Fin (n + 1)) k) (fun _ => Commute.all _ _)).comp
+        (aeval ![Polynomial.X, Polynomial.C (X r)]) =
+      rename ![0, r.succ] := by
+    ext s
+    fin_cases s <;> simp
+  have hcoeff : algebraMap k (Polynomial (MvPolynomial (Fin n) k)) =
+      Polynomial.C.comp C := by
+    ext a
+    simp only [Polynomial.algebraMap_apply, MvPolynomial.algebraMap_eq, RingHom.comp_apply]
+  simpa only [AlgHom.comp_apply, Polynomial.eval₂AlgHom_apply, MvPolynomial.aeval_def,
+    hcoeff, Polynomial.coe_eval₂RingHom, AlgHom.toRingHom_eq_coe] using
+    AlgHom.congr_fun h (F (i r))
+
 /-- Every coefficient of a colour product is an invariant polynomial family. -/
 theorem coeff_colorPolynomialProduct_mem_invariantPolynomialFamilies [Fintype σ]
     (F : I → MvPolynomial (Fin 2) k) (m : ℕ) :
