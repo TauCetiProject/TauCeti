@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Dual
 
+import Mathlib.Data.Finsupp.Indicator
 import TauCeti.Analysis.Normed.Operator.Extend
 
 /-!
@@ -62,11 +63,9 @@ theorem familySidonBound_iff_forall_finset (φ : ι → C(K, ℂ)) (Λ : Set ι)
   classical
   constructor
   · intro h s a
-    let b := Finsupp.onFinset s (fun i ↦ if i ∈ s then a i else 0) (by
-      intro i hi
-      by_contra hs
-      simp [hs] at hi)
-    simpa [b, Finsupp.linearCombination_apply, Finsupp.sum_onFinset, apply_ite] using h b
+    let b := Finsupp.indicator s (fun i _ ↦ a i)
+    simpa [b, Finsupp.indicator, Finsupp.linearCombination_apply,
+      Finsupp.sum_onFinset, apply_ite] using h b
   · intro h a
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using h a.support a
 
