@@ -262,4 +262,39 @@ theorem exists_isLocalOfOrder_of_mem_span {s t : Set (VertexOperator R V)}
     (fun r _ _ _ _ ⟨N, hN⟩ ↦ ⟨N, hN.smul_left r⟩) (fun r _ _ _ _ ⟨N, hN⟩ ↦ ⟨N, hN.smul_right r⟩)
     hA hB
 
+/-- All vacuum coefficients and locality with all state fields determine a field.
+No translation assumption is needed when the entire vacuum series is compared. -/
+theorem eq_of_ncoeff_apply_vacuum_eq
+    (F : V → VertexOperator R V) (vac : V)
+    (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
+    (A B : VertexOperator R V)
+    (hA : ∀ a : V, ∃ N : ℕ, A.IsLocalOfOrder (F a) N)
+    (hB : ∀ a : V, ∃ N : ℕ, B.IsLocalOfOrder (F a) N)
+    (hv : ∀ n : ℤ, (A[[n]]) vac = (B[[n]]) vac) : A = B := by
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro a
+  obtain ⟨NA, hNA⟩ := hA a
+  obtain ⟨NB, hNB⟩ := hB a
+  have hl : (A - B).IsLocalOfOrder (F a) (max NA NB) := by
+    have hh := (hNA.mono (le_max_left NA NB)).add_left
+      ((hNB.mono (le_max_right NA NB)).smul_left (-1 : R))
+    have hneg : (-1 : R) • B = -B := by
+      apply VertexOperator.ext_ncoeff
+      intro m
+      apply LinearMap.ext
+      intro v
+      simp only [map_smul, map_neg, Pi.smul_apply, Pi.neg_apply,
+        LinearMap.neg_apply, neg_smul, one_smul]
+    rw [hneg] at hh
+    simpa only [sub_eq_add_neg] using hh
+  have hz : ∀ m : ℤ, ((A - B)[[m]]) vac = 0 := by
+    intro m
+    simp only [map_sub, Pi.sub_apply, LinearMap.sub_apply, hv m, sub_self]
+  have e := hl.ncoeff_apply_ncoeff_apply_eq_zero hz n (-1)
+  rw [hc] at e
+  simpa only [map_sub, Pi.sub_apply, LinearMap.sub_apply, sub_eq_zero] using e
+
+
 end VertexOperator
