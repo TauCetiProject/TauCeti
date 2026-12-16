@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.UniformSpace.UniformConvergence
-import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Uniform control of translates
@@ -31,8 +31,8 @@ variable {E : Type*} [UniformSpace E] [One E] {f : X → E}
 
 /-- Translates of a compactly supported continuous function converge uniformly
 as the translating element varies. -/
-@[to_additive (dont_translate := G) HasCompactSupport.tendstoUniformly_smul]
-theorem tendstoUniformly_smul (hk : HasCompactMulSupport f)
+@[to_additive (dont_translate := G) HasCompactSupport.tendstoUniformly_comp_smul]
+theorem tendstoUniformly_comp_smul (hk : HasCompactMulSupport f)
     (hf : Continuous f) (g : G) :
     TendstoUniformly (fun h : G ↦ fun x ↦ f (h • x)) (fun x ↦ f (g • x)) (𝓝 g) := by
   intro t ht
@@ -59,19 +59,6 @@ theorem tendstoUniformly_smul (hk : HasCompactMulSupport f)
 
 end HasCompactMulSupport
 
-/-- If scalars converge, their actions converge uniformly on a compact range. -/
-theorem IsCompact.tendstoUniformly_smul {M E Y ι : Type*}
-    [TopologicalSpace M] [UniformSpace E] [SMul M E] [ContinuousSMul M E]
-    {F : Y → E} {l : Filter ι} {w : ι → M} {m : M} (hk : IsCompact (range F))
-    (hw : Tendsto w l (𝓝 m)) :
-    TendstoUniformly (fun i x ↦ w i • F x) (fun x ↦ m • F x) l := by
-  intro t ht
-  obtain ⟨U, hu, H⟩ := hk.mem_uniformity_of_prod (f := fun (a : M) y ↦ a • y)
-    continuous_smul.continuousOn (mem_univ m) (symm_le_uniformity ht)
-  rw [nhdsWithin_univ] at hu
-  filter_upwards [hw hu] with i hi x
-  exact H (w i) hi (F x) (mem_range_self x)
-
 /-- A moving translate and a weighted fixed translate are eventually close in each entourage. -/
 @[to_additive (dont_translate := G M) HasCompactSupport.eventually_smul_mem_uniformity]
 theorem HasCompactMulSupport.eventually_smul_mem_uniformity {G X E M ι : Type*}
@@ -85,6 +72,9 @@ theorem HasCompactMulSupport.eventually_smul_mem_uniformity {G X E M ι : Type*}
   intro t ht
   obtain ⟨s, hs, hsymm, hst⟩ := comp_symm_of_uniformity ht
   have hlim : TendstoUniformly (fun i x ↦ w i • f x) f l := by
-    simpa using (hk.isCompact_range hf).tendstoUniformly_smul hw
-  filter_upwards [hh.eventually (hk.tendstoUniformly_smul hf g s hs), hlim s hs] with i hi hw' x
+    have h := (Continuous.tendstoUniformlyOn_of_tendsto (Φ := fun (a : M) y ↦ a • y)
+      continuous_smul (hk.isCompact_range hf) hw).comp f
+    simpa [Function.comp_def, tendstoUniformlyOn_univ] using h
+  filter_upwards [hh.eventually (hk.tendstoUniformly_comp_smul hf g s hs), hlim s hs] with
+    i hi hw' x
   exact hst (SetRel.prodMk_mem_comp (hsymm (hi x)) (hw' (g • x)))
