@@ -127,7 +127,9 @@ theorem LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp_of_projective
   -- Lift `g ∘ j`, as a map into the range of `j`, along the surjection of the source onto it.
   obtain ⟨a, ha⟩ := Module.projective_lifting_property j.rangeRestrict
     (g.restrict h ∘ₗ j.rangeRestrict) j.surjective_rangeRestrict
-  exact ⟨a, LinearMap.ext fun x ↦ (congrArg Subtype.val (LinearMap.congr_fun ha x)).symm⟩
+  refine ⟨a, LinearMap.ext fun x ↦ ?_⟩
+  simpa only [LinearMap.comp_apply, LinearMap.coe_restrict_apply, LinearMap.rangeRestrict,
+    LinearMap.codRestrict_apply] using (congrArg Subtype.val (LinearMap.congr_fun ha x)).symm
 
 /-- Over a finite semiring, an endomorphism of a finite module has finitely many invariant
 submodules. -/

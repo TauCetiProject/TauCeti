@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.NumberTheory.Modular.Representation
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.LinearAlgebra.End.Invariant
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -30,7 +31,8 @@ and `T` of a unique representation on `U`. They need not be assumed invertible, 
 relations of `SL(2, ℤ)`: both follow from the injectivity of `J`. Nothing is required of `ε`; for
 weight `k` it is `(-1) ^ k`. For the existence of `A_U` and `B_U` alone, the columns of `J` need
 only span `U`; they may be linearly dependent. The subspace `U` need not be the whole space, and
-`U = 0`, for which `J` has no columns, is allowed with every `ε`.
+`U = 0` is allowed with every `ε`: its basis is empty, so the corresponding `J` has no columns, and
+for the existence of `A_U` and `B_U` any zero matrix `J` serves as well.
 
 ## Main results
 
@@ -43,8 +45,8 @@ only span `U`; they may be linearly dependent. The subspace `U` need not be the 
 * `Representation.existsUnique_isIntertwiningMap_of_comp_eq_comp`,
   `MonoidHom.existsUnique_mul_eq_mul_of_S_T`: the representation on `U` with values `A_U` at `S` and
   `B_U` at `T`.
-* `Representation.IsIntertwiningMap.map_neg_one_eq_smul_one_iff`: `A² J = ε J` exactly when that
-  representation sends `-1` to the scalar `ε`.
+* `Representation.map_neg_one_eq_smul_one_iff`, `MonoidHom.coe_map_neg_one_eq_smul_one_iff`:
+  `A² J = ε J` exactly when that representation sends `-1` to the scalar `ε`.
 
 An injective change of coordinates `P` replaces `J` by `P J` and keeps `A_U`, `B_U` and `ε`. This
 holds for arbitrary square matrices in place of `ρ S` and `ρ T`:
@@ -114,17 +116,14 @@ theorem existsUnique_isIntertwiningMap_of_comp_eq_comp (ρ : Representation R SL
   exact ⟨σ, ⟨hσ, (LinearMap.cancel_left hj).1 (h.1.trans ha),
     (LinearMap.cancel_left hj).1 (h.2.trans hb)⟩, fun τ hτ ↦ huniq τ hτ.1⟩
 
-/-- If an injective `j` intertwines `σ` with `ρ`, then `σ` sends `-1` to the scalar `ε` exactly when
-`(ρ S)² ∘ j = ε j`. -/
-theorem IsIntertwiningMap.map_neg_one_eq_smul_one_iff {σ : Representation R SL(2, ℤ) U}
-    {ρ : Representation R SL(2, ℤ) V} {j : U →ₗ[R] V} (h : IsIntertwiningMap σ ρ j)
-    (hj : Function.Injective j) (ε : R) :
+/-- If `j` is injective and intertwines the actions of `-1` under `σ` and `ρ`, in particular if it
+intertwines `σ` with `ρ`, then `σ` sends `-1` to the scalar `ε` exactly when `(ρ S)² ∘ j = ε j`. -/
+theorem map_neg_one_eq_smul_one_iff (σ : Representation R SL(2, ℤ) U)
+    {ρ : Representation R SL(2, ℤ) V} {j : U →ₗ[R] V} (hj : Function.Injective j)
+    (h : ρ (-1) ∘ₗ j = j ∘ₗ σ (-1)) (ε : R) :
     σ (-1) = ε • 1 ↔ (ρ S ^ 2) ∘ₗ j = ε • j := by
-  have hcomp : (ρ S ^ 2) ∘ₗ j = j ∘ₗ σ (-1) := by
-    rw [← map_pow, TauCeti.ModularGroup.S_sq]
-    exact LinearMap.ext fun u ↦ (h.isIntertwining (-1) u).symm
-  have hsmul : ε • j = j ∘ₗ (ε • 1 : Module.End R U) := LinearMap.ext fun u ↦ by simp
-  rw [hcomp, hsmul, LinearMap.cancel_left hj]
+  rw [← map_pow, TauCeti.ModularGroup.S_sq, h, ← LinearMap.cancel_left hj, LinearMap.comp_smul,
+    Module.End.one_eq_id, LinearMap.comp_id]
 
 end CommSemiring
 
@@ -151,8 +150,9 @@ theorem exists_mul_eq_mul_and_sq_mul_eq_smul_iff {R : Type*} [CommRing R]
     J.mulVecLin.range_mem_invtSubmodule_iff_exists_comp_eq_comp_of_projective,
     (Matrix.toLin' (R := R) (m := m) (n := m)).surjective.exists,
     (Matrix.toLin' (R := R) (m := m) (n := m)).surjective.exists]
-  simp only [Representation.ofGL_apply, Matrix.toLin'_comp_mulVecLin_eq_iff,
-    Matrix.toLin'_pow_comp_mulVecLin_eq_smul_iff, exists_and_left, exists_and_right, ← and_assoc]
+  simp only [Representation.ofGL_apply, Matrix.toLin'_apply',
+    Matrix.mulVecLin_comp_mulVecLin_eq_iff, Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff,
+    exists_and_left, exists_and_right, ← and_assoc]
 
 /-- **The representation on a compatible subspace.** Let `J` act injectively on column vectors, with
 `ρ(S) J = J A` and `ρ(T) J = J B`. Then there is a unique homomorphism `σ` from `SL(2, ℤ)` to
@@ -167,8 +167,10 @@ theorem existsUnique_mul_eq_mul_of_S_T [DecidableEq m] (ρ : SL(2, ℤ) →* GL 
   obtain ⟨τ, ⟨hτ, hτS, hτT⟩, huniq⟩ :=
     (Representation.ofGL ρ).existsUnique_isIntertwiningMap_of_comp_eq_comp (j := J.mulVecLin)
       (by rwa [Matrix.coe_mulVecLin]) (a := Matrix.toLin' A) (b := Matrix.toLin' B)
-      (by rwa [Representation.ofGL_apply, Matrix.toLin'_comp_mulVecLin_eq_iff])
-      (by rwa [Representation.ofGL_apply, Matrix.toLin'_comp_mulVecLin_eq_iff])
+      (by rwa [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
+        Matrix.mulVecLin_comp_mulVecLin_eq_iff])
+      (by rwa [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
+        Matrix.mulVecLin_comp_mulVecLin_eq_iff])
   -- Read the representation on `m → R` through the standard basis.
   obtain ⟨σ, rfl⟩ : ∃ σ : SL(2, ℤ) →* GL m R, Representation.ofGL σ = τ :=
     ⟨_, Representation.ofGL_mapEquiv_toMatrix_asGroupHom τ⟩
@@ -182,19 +184,16 @@ theorem existsUnique_mul_eq_mul_of_S_T [DecidableEq m] (ρ : SL(2, ℤ) →* GL 
   have h := huniq (Representation.ofGL σ') ⟨(hiff σ').2 hσ', by simp [hS], by simp [hT]⟩
   simpa [Units.ext_iff] using DFunLike.congr_fun h γ
 
-/-- If `J` acts injectively on column vectors and `ρ(γ) J = J σ(γ)` for every `γ`, then `σ` sends
-`-1` to the scalar matrix `ε` exactly when `ρ(S)² J = ε J`. -/
+/-- If `J` acts injectively on column vectors and `ρ(-1) J = J σ(-1)`, in particular if
+`ρ(γ) J = J σ(γ)` for every `γ`, then `σ` sends `-1` to the scalar matrix `ε` exactly when
+`ρ(S)² J = ε J`. -/
 theorem coe_map_neg_one_eq_smul_one_iff [DecidableEq m] (σ : SL(2, ℤ) →* GL m R)
     {ρ : SL(2, ℤ) →* GL n R} {J : Matrix n m R} (hJ : Function.Injective J.mulVec)
-    (h : ∀ γ, (ρ γ : Matrix n n R) * J = J * (σ γ : Matrix m m R)) (ε : R) :
+    (h : (ρ (-1) : Matrix n n R) * J = J * (σ (-1) : Matrix m m R)) (ε : R) :
     (σ (-1) : Matrix m m R) = ε • 1 ↔ (ρ S : Matrix n n R) ^ 2 * J = ε • J := by
-  have hint : Representation.IsIntertwiningMap (Representation.ofGL σ) (Representation.ofGL ρ)
-      J.mulVecLin := by
-    simpa [eq_comm] using (Representation.isIntertwiningMap_ofGL_comp_mulVecLin_iff σ ρ
-      (MonoidHom.id _) (MonoidHom.id _) J).2 fun γ ↦ (h γ).symm
-  rw [← Matrix.toLin'_pow_comp_mulVecLin_eq_smul_iff, ← Representation.ofGL_apply,
-    ← hint.map_neg_one_eq_smul_one_iff (by rwa [Matrix.coe_mulVecLin]), Representation.ofGL_apply,
-    ← (Matrix.toLin' (R := R) (m := m) (n := m)).injective.eq_iff, map_smul,
-    Matrix.toLin'_apply' 1, Matrix.mulVecLin_one, Module.End.one_eq_id]
+  have hcancel {M N : Matrix m m R} : J * M = J * N ↔ M = N :=
+    ⟨Matrix.mul_left_cancel_of_mulVec_injective hJ, congrArg (J * ·)⟩
+  rw [← Units.val_pow_eq_pow_val, ← map_pow, TauCeti.ModularGroup.S_sq, h, ← hcancel,
+    Matrix.mul_smul, Matrix.mul_one]
 
 end MonoidHom
