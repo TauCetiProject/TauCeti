@@ -39,6 +39,8 @@ In the namespace `TauCeti.Floer`:
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
+* `movingEndCenter` gives the center of each end: `c i` for the input end `i` and `0` for the
+  output end.
 * `movingEndCoord_some_eq_fst_positiveEndCoord` reads the coordinate of an input end through the
   positive end coordinate of the end `0` of the pair of pants.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
@@ -130,6 +132,22 @@ theorem movingEndChart_none (c a : ι → ℂ) : movingEndChart c a none = posit
 @[simp]
 theorem movingEndChart_some (c a : ι → ℂ) (i : ι) :
     movingEndChart c a (some i) = realChart fun z ↦ c i + a i * zero.cylindricalEndLift z :=
+  (rfl)
+
+/-- The center of the end `e` of a sphere with moving input ends: the center `c i` of the input
+end `i`, and `0` for the output end, the center of the positive end chart `φ'_∞`. -/
+def movingEndCenter (c : ι → ℂ) : Option ι → ℂ
+  | none => 0
+  | some i => c i
+
+/-- The output end is centered at `0`. -/
+@[simp]
+theorem movingEndCenter_none (c : ι → ℂ) : movingEndCenter c none = 0 :=
+  (rfl)
+
+/-- The input end `i` is centered at `c i`. -/
+@[simp]
+theorem movingEndCenter_some (c : ι → ℂ) (i : ι) : movingEndCenter c (some i) = c i :=
   (rfl)
 
 /-- The longitudinal coordinate recovers the first coordinate of a point of the end chart. -/
