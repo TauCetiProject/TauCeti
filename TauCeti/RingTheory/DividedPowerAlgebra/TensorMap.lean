@@ -284,15 +284,9 @@ theorem mapIncl_homogeneousToTensorProduct (d : ℕ)
       toTensorProduct R M N z := by
   obtain ⟨y, hy⟩ := toTensorProduct_mem_range_mapIncl z.property
   -- The projections are left inverse to the inclusions of the pieces.
-  have hproj :
-      TensorProduct.map (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d)
-        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := N)) d)
-          (TensorProduct.mapIncl _ _ y) = y := by
-    rw [TensorProduct.mapIncl, ← LinearMap.comp_apply, ← TensorProduct.map_comp,
-      TauCeti.homogeneousProj_comp_subtype, TauCeti.homogeneousProj_comp_subtype,
-      TensorProduct.map_id, LinearMap.id_apply]
   simp only [homogeneousToTensorProduct, LinearMap.comp_apply, Submodule.subtype_apply,
-    AlgHom.toLinearMap_apply, ← hy, hproj]
+    AlgHom.toLinearMap_apply, ← hy, ← LinearMap.comp_apply (TensorProduct.map _ _),
+    TauCeti.DirectSum.map_homogeneousProj_comp_mapIncl, LinearMap.id_apply]
 
 /-- The restriction `homogeneousToTensorProduct` on a divided power of a pure tensor. -/
 @[simp]
