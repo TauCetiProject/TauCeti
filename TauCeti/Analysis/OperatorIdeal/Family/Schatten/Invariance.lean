@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
+import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
@@ -258,13 +259,7 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem {q : 
   · subst hp
     obtain rfl : q = ∞ := top_le_iff.1 (by simpa using hpq)
     rw [mem_finiteSubmodule_schattenOperatorGauge_top_iff] at hX ⊢
-    refine isCompactOperator_of_tendsto_singularValue ?_
-    have h := (NNReal.continuous_sqrt.tendsto 0).comp hX.tendsto_singularValue
-    rw [Function.comp_def, NNReal.sqrt_zero] at h
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ bot_le)
-      fun n ↦ ?_
-    rw [NNReal.le_sqrt_iff_sq_le]
-    exact hsq n
+    exact hX.of_adjoint_comp_self
   have : Fact (1 ≤ 2 * p) :=
     ⟨(Fact.out : 1 ≤ p).trans (le_mul_of_one_le_left zero_le (by norm_num))⟩
   refine finiteSubmodule_schattenOperatorGauge_le_of_le 𝕜 (2 * p) E F hpq ?_
