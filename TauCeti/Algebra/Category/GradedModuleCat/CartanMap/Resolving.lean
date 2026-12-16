@@ -142,6 +142,8 @@ theorem gradedCartanMap_bijective
         (gradedFiniteProjectiveModules 𝒜)) :
     Function.Bijective (gradedCartanMap 𝒜) := by
   have := isResolving_gradedFiniteProjectiveModules_in_finiteModules 𝒜 h
+  let := ObjectProperty.essentiallySmall_of_ambient.{uA}
+    ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι)
   let R := GradedExactStructure.IsResolving.laurentResolutionEquiv.{uA}
     (gradedFiniteModulesExactStructure 𝒜)
     ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι)
@@ -154,12 +156,11 @@ theorem gradedCartanMap_bijective
         GradedExactStructure.IsResolving.laurentResolutionEquiv_of]
       exact gradedCartanMap_of (M := X.obj.obj) X.property
   have hG : Function.Surjective G := by
-    have : ((gradedFiniteProjectiveModules 𝒜).lift
-        (((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).ι ⋙
-          (gradedFiniteModules 𝒜).ι) (fun M => M.property)).EssSurj :=
-      ⟨fun M => ⟨⟨⟨M.obj, gradedFiniteProjectiveModules_le_finiteModules _ M.property⟩,
-        M.property⟩, ⟨Iso.refl M⟩⟩⟩
-    exact LaurentK0.map_surjective.{uA, uA} (resolvingToGradedFiniteProjectiveModules 𝒜)
+    unfold G resolvingToGradedFiniteProjectiveModules
+    apply LaurentK0.map_lift_surjective.{uA, uA}
+    rw [ObjectProperty.map_inverseImage, ObjectProperty.essImage_ι,
+      ObjectProperty.isoClosure_eq_self]
+    exact le_inf le_rfl gradedFiniteProjectiveModules_le_finiteModules
   have hb : Function.Bijective (gradedCartanMap 𝒜 ∘ G) := by
     rw [← LinearMap.coe_comp, hR, LinearEquiv.coe_toLinearMap]
     exact R.bijective

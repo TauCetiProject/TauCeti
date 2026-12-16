@@ -551,11 +551,10 @@ theorem gradedFiniteProjectiveModules_in_finiteModules_shift (𝒜 : ℤ → Sub
     ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).inverseImage
         (gradedFiniteModulesExactStructure 𝒜).shift.functor =
       (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι := by
-  ext M
-  simp only [ObjectProperty.prop_inverseImage_iff]
-  refine ((gradedFiniteProjectiveModules 𝒜).prop_iff_of_iso
-    ((gradedFiniteModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)).app M)).trans ?_
-  exact (congrArg (· M.obj) (gradedFiniteProjectiveModules_shift (𝒜 := 𝒜))).to_iff
+  exact ((gradedFiniteProjectiveModules 𝒜).inverseImage_eq_of_iso
+    gradedFiniteModulesExactStructureShiftFunctorCompιIso).trans
+      (congrArg (fun P => P.inverseImage (gradedFiniteModules 𝒜).ι)
+        (gradedFiniteProjectiveModules_shift (𝒜 := 𝒜)))
 
 /-- The conflations of finite graded modules with projective underlying module are the short
 exact sequences of graded modules whose three terms are of this kind. -/
