@@ -247,12 +247,6 @@ theorem coindTensorHom_apply_tmul_apply (ψ : SemilinearCoind L H W) (χ : Semil
       (SemilinearTensor.tmul L ψ χ) g = SemilinearTensor.tmul L (ψ g) (χ g) := by
   simp [coindTensorHom, SemilinearCoind.monoid_smul_apply]
 
-omit [SMulCommClass G F L] [Module F W] [IsScalarTower F L W] in
-/-- The unit module restricted to `H` is the unit module of `H`. -/
-theorem restrictSubmonoid_tensorUnit :
-    (tensorUnit c hσ).restrictSubmonoid H = tensorUnit c fun (h : H) a ↦ hσ h a := by
-  ext <;> simp
-
 omit [Module F W] [IsScalarTower F L W] in
 /-- The **unit map** of the lax monoidal structure of coinduction, the morphism from the unit
 module to the coinduced unit module, `a ↦ (g ↦ g • a)`
@@ -261,7 +255,7 @@ the identity of the unit module of `H`. -/
 def coindUnitHom :
     (tensorUnit c hσ).homSubmodule ((tensorUnit c fun (h : H) a ↦ hσ h a).coind hσ hc) :=
   homSubmoduleRestrictEquivCoind hσ hc _ (tensorUnit c hσ)
-    ⟨LinearMap.id, restrictSubmonoid_tensorUnit (H := H) hσ ▸ id_mem_homSubmodule _⟩
+    ⟨LinearMap.id, restrictSubmonoid_tensorUnit hσ H ▸ id_mem_homSubmodule _⟩
 
 omit [Module F W] [IsScalarTower F L W] in
 @[simp]
