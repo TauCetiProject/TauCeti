@@ -185,16 +185,14 @@ omit [NumberField K] [Algebra ℚ R] in
 /-- **A faithful character sends complex conjugation to `-1`.** Let `L` be a CM field and
 `c ∈ Aut(L/K)` its complex conjugation. An injective character `χ : Aut(L/K) →* Rˣ` with values in
 a ring without zero divisors sends `c` to `-1`, since `c` has order `2`. -/
-theorem apply_eq_neg_one_of_injective [NoZeroDivisors R]
+theorem apply_complexConj_eq_neg_one_of_injective [NoZeroDivisors R]
     (hc : ∀ x, c x = IsCMField.complexConj L x) (χ : (L ≃ₐ[K] L) →* Rˣ)
     (hχi : Function.Injective χ) : χ c = -1 := by
-  have hc1 : c ≠ 1 := fun h ↦ IsCMField.complexConj_ne_one L
-    (AlgEquiv.ext fun x ↦ by rw [← hc, h, AlgEquiv.one_apply, AlgEquiv.one_apply])
-  have hcc : c * c = 1 := AlgEquiv.ext fun x ↦ by
-    rw [AlgEquiv.mul_apply, hc, hc, IsCMField.complexConj_apply_apply, AlgEquiv.one_apply]
-  have h : (χ c : R) * χ c = 1 := by rw [← Units.val_mul, ← map_mul, hcc, map_one, Units.val_one]
+  have h : (χ c : R) * χ c = 1 := by
+    rw [← Units.val_mul, ← map_mul, mul_self_eq_one_of_forall_eq_complexConj hc, map_one,
+      Units.val_one]
   rcases mul_self_eq_one_iff.1 h with h | h
-  · exact absurd (hχi (by rw [map_one]; exact Units.ext h)) hc1
+  · exact absurd (hχi (by rw [map_one]; exact Units.ext h)) (ne_one_of_forall_eq_complexConj hc)
   · exact Units.ext (by rw [h, Units.val_neg, Units.val_one])
 
 variable [IsGalois K L]
@@ -209,7 +207,8 @@ theorem finrank_charEigenspace_sUnits_eq_card [IsDomain R]
     (hχi : Function.Injective χ) :
     Module.finrank R (((sUnitsRep (K := K) L ↑S).ρ.baseChange R).charEigenspace χ) =
       #{v ∈ S | (v.asIdeal.primesOver (𝓞 L)).ncard = finrank K L} := by
-  rw [finrank_charEigenspace_sUnits S R hc χ (apply_eq_neg_one_of_injective R hc χ hχi),
+  rw [finrank_charEigenspace_sUnits S R hc χ
+      (apply_complexConj_eq_neg_one_of_injective R hc χ hχi),
     Nat.card_congr (charTrivialOrbitsPrimesAboveEquiv K L (↑S) χ hχi), ← Nat.card_eq_finsetCard]
   exact Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ S)
     fun v ↦ (v.asIdeal.primesOver (𝓞 L)).ncard = finrank K L).trans
@@ -239,13 +238,13 @@ theorem isUnit_det_coeff_sUnitsValuation_of_injective [NoZeroDivisors R]
   let := e.decidableEq
   -- The chosen prime above `e ω` lies in the orbit `ω`, since both lie over the same prime.
   have h𝔓' (ω : charTrivialOrbits (primesAbove (𝓞 K) (𝓞 L) ↑S) χ) : 𝔓 (e ω) ∈ ω.val.orbit := by
-    rw [orbitRel.Quotient.mem_orbit]
-    refine (orbitRelQuotientPrimesAboveEquiv K L ↑S).injective (Subtype.ext ?_)
-    rw [coe_orbitRelQuotientPrimesAboveEquiv_mk, h𝔓, coe_charTrivialOrbitsPrimesAboveEquiv_apply]
+    rw [← (orbitRelQuotientPrimesAboveEquiv K L ↑S).symm_apply_apply ω.val,
+      mem_orbit_orbitRelQuotientPrimesAboveEquiv_symm_iff, h𝔓,
+      coe_charTrivialOrbitsPrimesAboveEquiv_apply]
   -- Reindexed along `e`, the matrix is the one of `isUnit_det_coeff_sUnitsValuation`.
   rw [← Matrix.det_submatrix_equiv_self e]
-  convert isUnit_det_coeff_sUnitsValuation S R hc χ (apply_eq_neg_one_of_injective R hc χ hχi)
-    (b.reindex e.symm) (𝔓 ∘ e) h𝔓' using 3
+  convert isUnit_det_coeff_sUnitsValuation S R hc χ
+    (apply_complexConj_eq_neg_one_of_injective R hc χ hχi) (b.reindex e.symm) (𝔓 ∘ e) h𝔓' using 3
   ext ω j
   simp [Module.Basis.reindex_apply]
 

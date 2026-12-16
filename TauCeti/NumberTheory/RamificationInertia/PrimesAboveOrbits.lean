@@ -31,8 +31,6 @@ the `χ`-eigenvectors of the permutation module on the primes above `S`
 
 * `TauCeti.under_smul_primesAbove_ringOfIntegers`: automorphisms preserve the prime below.
 * `TauCeti.stabilizer_primesAbove_ringOfIntegers`: stabilizers are decomposition groups.
-* `TauCeti.exists_smul_eq_of_under_eq_primesAbove`: for a Galois extension, primes above `S` over
-  the same prime of `𝓞 K` are conjugate.
 * `TauCeti.orbitRelQuotientPrimesAboveEquiv`: for a Galois extension, the orbits of primes above
   `S` correspond to the primes of `S`, by taking the prime below.
 * `TauCeti.charTrivialOrbitsPrimesAboveEquiv`: for a Galois extension and a faithful character
@@ -66,43 +64,36 @@ theorem stabilizer_primesAbove_ringOfIntegers (w : primesAbove (𝓞 K) (𝓞 L)
   rw [mem_stabilizer_iff, mem_stabilizer_iff, ← asIdeal_smul_primesAbove_ringOfIntegers,
     Subtype.ext_iff, HeightOneSpectrum.ext_iff]
 
-/-- In a Galois extension, two primes above `S` lying over the same prime of `𝓞 K` differ by an
-automorphism of `L/K`. -/
-theorem exists_smul_eq_of_under_eq_primesAbove [IsGalois K L] {w w' : primesAbove (𝓞 K) (𝓞 L) S}
-    (h : w.val.under (𝓞 K) = w'.val.under (𝓞 K)) : ∃ σ : L ≃ₐ[K] L, σ • w = w' := by
-  have : w'.val.asIdeal.LiesOver (w.val.under (𝓞 K)).asIdeal := h ▸ inferInstance
-  obtain ⟨σ, hσ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup (w.val.under (𝓞 K)).asIdeal
-    w.val.asIdeal w'.val.asIdeal (L ≃ₐ[K] L)
-  exact ⟨σ, by rw [Subtype.ext_iff, HeightOneSpectrum.ext_iff,
-    asIdeal_smul_primesAbove_ringOfIntegers, hσ]⟩
-
 /-- **The orbits of primes above `S` are the primes of `S`.** For a Galois extension `L/K`,
 sending a prime of `𝓞 L` above `S` to the prime of `𝓞 K` below it identifies the orbits of
-`Aut(L/K)` on the primes above `S` with `S`: the prime below is constant on orbits, every prime of
-`S` has a prime above it, and the primes above a fixed prime form a single orbit. -/
+`Aut(L/K)` on the primes above `S` with `S`: the primes above `S` are the disjoint union of the
+primes over each `v ∈ S`, and those form a single nonempty orbit. -/
 noncomputable def orbitRelQuotientPrimesAboveEquiv [IsGalois K L] :
     orbitRel.Quotient (L ≃ₐ[K] L) (primesAbove (𝓞 K) (𝓞 L) S) ≃ S :=
-  Equiv.ofBijective
-    (Quotient.lift (fun w ↦ ⟨w.val.under (𝓞 K), (mem_primesAbove_iff _ _ S _).1 w.prop⟩)
-      fun w w' h ↦ by
-        obtain ⟨σ, rfl⟩ := mem_orbit_iff.1 (orbitRel_apply.1 h)
-        exact Subtype.ext (under_smul_primesAbove_ringOfIntegers K L S σ w'))
-    ⟨fun ω ω' h ↦ by
-      obtain ⟨w, rfl⟩ := Quotient.mk''_surjective ω
-      obtain ⟨w', rfl⟩ := Quotient.mk''_surjective ω'
-      -- `Quotient.lift` sends the orbits of `w` and `w'` to the primes below them.
-      obtain ⟨σ, hσ⟩ := exists_smul_eq_of_under_eq_primesAbove K L S (congrArg Subtype.val h)
-      exact Quotient.sound' (orbitRel_apply.2 (mem_orbit_iff.2 ⟨σ⁻¹, inv_smul_eq_iff.2 hσ.symm⟩)),
-    fun v ↦ by
-      obtain ⟨w, hw⟩ := under_surjective (𝓞 K) (𝓞 L) v.val
-      exact ⟨Quotient.mk'' ⟨w, by simp [hw]⟩, Subtype.ext hw⟩⟩
+  letI (v : S) : Unique (orbitRel.Quotient (L ≃ₐ[K] L) (v.val.asIdeal.primesOver (𝓞 L))) :=
+    ((pretransitive_iff_unique_quotient_of_nonempty _ _).1 inferInstance).some
+  (MulAction.orbitRelQuotientCongr (MulEquiv.refl _)
+      (sigmaPrimesOverEquivPrimesAbove (𝓞 K) (𝓞 L) S).symm fun σ w ↦
+        (Equiv.symm_apply_eq _).2 (by
+          rw [sigmaPrimesOverEquivPrimesAbove_smul, Equiv.apply_symm_apply]; rfl)).trans
+    (MulAction.orbitRelQuotientSigmaEquiv.trans (Equiv.sigmaUnique S _))
 
 /-- The orbit of a prime above `S` corresponds to the prime of `S` below it. -/
 @[simp]
 theorem coe_orbitRelQuotientPrimesAboveEquiv_mk [IsGalois K L] (w : primesAbove (𝓞 K) (𝓞 L) S) :
     (orbitRelQuotientPrimesAboveEquiv K L S (Quotient.mk'' w) : HeightOneSpectrum (𝓞 K)) =
-      w.val.under (𝓞 K) :=
-  (rfl)
+      w.val.under (𝓞 K) := by
+  rw [orbitRelQuotientPrimesAboveEquiv, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk,
+    Equiv.trans_apply, MulAction.orbitRelQuotientSigmaEquiv_mk]
+  exact sigmaPrimesOverEquivPrimesAbove_symm_apply_fst _ _ S w
+
+/-- A prime above `S` lies in the orbit corresponding to `v ∈ S` exactly when it lies over `v`. -/
+@[simp]
+theorem mem_orbit_orbitRelQuotientPrimesAboveEquiv_symm_iff [IsGalois K L] (v : S)
+    (w : primesAbove (𝓞 K) (𝓞 L) S) :
+    w ∈ ((orbitRelQuotientPrimesAboveEquiv K L S).symm v).orbit ↔ w.val.under (𝓞 K) = v := by
+  rw [orbitRel.Quotient.mem_orbit, Equiv.eq_symm_apply, Subtype.ext_iff,
+    coe_orbitRelQuotientPrimesAboveEquiv_mk]
 
 section Character
 
