@@ -31,6 +31,7 @@ up to `t`.
 
 ## Main results
 
+* Every temporal point measure is σ-finite (an instance).
 * `TauCeti.TemporalPointMeasure.isTimeSimple_iff_isSimple_ground`: time-simplicity is simplicity
   of the ground point measure.
 * `TauCeti.measurable_pastRestrict`, `TauCeti.pastRestrict_monotone`, `TauCeti.pastRestrict_zero`:
@@ -152,6 +153,11 @@ theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → TemporalPoi
 theorem measurable_toMeasure :
     Measurable (fun N : TemporalPointMeasure E ↦ (N : Measure (ℝ≥0 × E))) :=
   measurable_iff.1 measurable_id
+
+/-- A temporal point measure is σ-finite: it is finite on `[0, t] × E` for every `t`. -/
+instance (N : TemporalPointMeasure E) : SigmaFinite (N : Measure (ℝ≥0 × E)) :=
+  .of_map _ measurable_fst.aemeasurable
+    (inferInstanceAs (SigmaFinite (N.toMarkedPointMeasure : Measure (ℝ≥0 × E)).fst))
 
 /-! ### Time-simplicity -/
 
