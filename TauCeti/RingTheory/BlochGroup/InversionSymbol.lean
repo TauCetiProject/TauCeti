@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.BlochGroup.Basic
 import Mathlib.Algebra.CharP.Two
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Set.Card
 import TauCeti.Algebra.Ring.Card
 
@@ -34,7 +33,9 @@ then `3 • c = 0`. If `F` contains a root `ζ` of `t² - t + 1`, then `1 - ζ =
 and `2 • c = 0` when `|F| ≥ 4`.
 
 The cardinality hypothesis cannot be dropped: over `𝔽₃` the pre-Bloch group is infinite cyclic on
-`[-1]`, and `⟨-1⟩ = 2 • [-1]` is not killed by two (see the examples at the end of the file).
+`[-1]`, and `⟨-1⟩ = 2 • [-1]` is not killed by two
+(`TauCeti.two_nsmul_preBlochInvSymbol_neg_one_zmod_three_ne_zero`, in
+`TauCeti.RingTheory.BlochGroup.SmallField`).
 
 ## Main definitions
 
@@ -404,22 +405,5 @@ end Field
 example : blochC ℚ = preBlochSymbol 2 + preBlochSymbol (-1) := by
   rw [blochC_eq (x := 2) (by norm_num) (by norm_num)]
   norm_num
-
-/-- The cardinality hypothesis of `TauCeti.two_nsmul_preBlochInvSymbol` cannot be dropped: over
-`𝔽₃`, which has no admissible pair, the pre-Bloch group is free abelian on `[-1]`, and
-`2 • ⟨-1⟩ = 4 • [-1]` is nonzero. -/
-example : 2 • preBlochInvSymbol (-1 : ZMod 3) ≠ 0 := by
-  have hA : ∀ x y : ZMod 3, ¬IsFiveTermAdmissible x y := by
-    have : ∀ x y : ZMod 3, ¬(x ≠ 0 ∧ x ≠ 1 ∧ y ≠ 0 ∧ y ≠ 1 ∧ x ≠ y) := by decide
-    simpa only [isFiveTermAdmissible_iff_ne] using this
-  have hW : (-1 : ZMod 3) ∈ exceptionalUnits (ZMod 3) :=
-    mem_exceptionalUnits_iff_ne.2 (by decide : (-1 : ZMod 3) ≠ 0 ∧ (-1 : ZMod 3) ≠ 1)
-  intro h
-  have h' := congrArg (preBlochEquivFreeAddCommGroup hA) h
-  rw [preBlochInvSymbol_neg_one, smul_smul, map_nsmul,
-    preBlochEquivFreeAddCommGroup_preBlochSymbol, preBlochReducedRawSymbol_of_mem hW,
-    map_zero] at h'
-  -- Counting coefficients, `(2 * 2) • [-1] = 0` would give `4 = 0` in `ℤ`.
-  simpa using congrArg (FreeAddCommGroup.lift fun _ => (1 : ℤ)) h'
 
 end TauCeti

@@ -822,6 +822,26 @@ theorem IsHermitian.abs_card_eigenvalues₀_le_sub_card_le_rank (hA : A.IsHermit
   rw [abs_le]
   constructor <;> omega
 
+/-- Mathlib's eigenvalue family of a Hermitian matrix indexed by `Fin n` is a reindexing of its
+decreasing eigenvalues by a permutation of `Fin n`. -/
+theorem IsHermitian.exists_perm_eigenvalues_eq {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜}
+    (hA : A.IsHermitian) : ∃ σ : Equiv.Perm (Fin n),
+      hA.eigenvalues = (hA.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm) ∘ ⇑σ := by
+  let e : Fin (Fintype.card (Fin n)) ≃ Fin n := Fintype.equivOfCardEq (Fintype.card_fin _)
+  refine ⟨e.symm.trans (finCongr (Fintype.card_fin n).symm).symm, ?_⟩
+  funext i
+  simp [IsHermitian.eigenvalues, e]
+
+/-- A statistic of the eigenvalues that does not depend on their order takes the same value on
+Mathlib's eigenvalue family of a Hermitian matrix indexed by `Fin n` and on its decreasing
+eigenvalues. -/
+theorem IsHermitian.apply_eigenvalues_eq {n : ℕ} {X : Type*} {F : (Fin n → ℝ) → X}
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x)
+    {A : Matrix (Fin n) (Fin n) 𝕜} (hA : A.IsHermitian) :
+    F hA.eigenvalues = F (hA.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm) := by
+  obtain ⟨σ, hσ⟩ := hA.exists_perm_eigenvalues_eq
+  rw [hσ, hFσ]
+
 end Matrix
 
 namespace selfAdjoint
@@ -868,6 +888,14 @@ theorem orderedEigenvalues_antitone (A : selfAdjoint.submodule ℝ (Matrix (Fin 
     Subsingleton.elim (Fintype.orderIsoFinOfCardEq (Fin n) rfl)
       (Fin.castOrderIso (Fintype.card_fin n))] using
         congrFun he (Fin.cast (Fintype.card_fin n).symm i)
+
+open scoped TauCeti.SelfAdjointMatrix in
+/-- The squares of the ordered eigenvalues of a self-adjoint matrix sum to its squared Frobenius
+norm. -/
+theorem sum_orderedEigenvalues_sq (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
+    ∑ i, orderedEigenvalues A i ^ 2 = ‖A‖ ^ 2 := by
+  rw [norm_sq_eq_rclike_re_trace_sq, ← (isHermitian_coe A).sum_eigenvalues₀_pow_eq_re_trace_pow]
+  exact Fintype.sum_equiv (finCongr (Fintype.card_fin n).symm) _ _ fun _ ↦ rfl
 
 /-- Every self-adjoint matrix is a unitary conjugate of its ordered real diagonal. -/
 theorem exists_selfAdjointConj_diagonal (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :

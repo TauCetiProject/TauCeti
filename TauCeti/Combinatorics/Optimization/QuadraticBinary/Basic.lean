@@ -247,6 +247,18 @@ theorem prod_spin_bitFlip [DecidableEq ι] (S : Finset ι) (i : ι) (x : ι → 
   · simp only [hi, ↓reduceIte, one_mul]
     exact prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_of_not_mem hj hi)]
 
+/-- Flipping bit `i` changes the sum of the spins over `S` by `2 * spin x i` if `i ∈ S`, and
+leaves it unchanged otherwise. -/
+theorem sum_spin_sub_spin_bitFlip [DecidableEq ι] (S : Finset ι) (i : ι) (x : ι → Bool) :
+    ∑ j ∈ S, (spin x j - spin (bitFlip i x) j) = if i ∈ S then 2 * spin x i else 0 := by
+  have hj (j : ι) : spin x j - spin (bitFlip i x) j = if i = j then 2 * spin x i else 0 := by
+    rcases eq_or_ne j i with rfl | hji
+    · simp only [spin_bitFlip_self, ↓reduceIte]
+      ring
+    · simp only [spin_bitFlip_of_ne hji, sub_self, hji.symm, ↓reduceIte]
+  simp only [hj]
+  exact sum_ite_eq S i fun _ ↦ 2 * spin x i
+
 end BitSpin
 
 /-! ### QUBO and Ising objectives -/
@@ -369,6 +381,13 @@ theorem ising_sub_ising_not (J : Matrix ι ι ℝ) (h : ι → ℝ) (x : ι → 
   rw [ising_not]
   simp only [ising_def, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib]
   ring
+
+/-- With no external field, the Ising energy is the quadratic form `spin x ⬝ᵥ (J *ᵥ spin x)`. -/
+theorem ising_zero_eq_dotProduct_mulVec (J : Matrix ι ι ℝ) (x : ι → Bool) :
+    ising J 0 x = spin x ⬝ᵥ (J *ᵥ spin x) := by
+  rw [ising_def, dot_mulVec_eq_sum_sum, sum_comm]
+  simp only [Pi.zero_apply, zero_mul, sum_const_zero, add_zero]
+  exact sum_congr rfl fun j _ ↦ sum_congr rfl fun i _ ↦ by ring
 
 theorem qubo_add_transpose (Q : Matrix ι ι ℝ) (x : ι → Bool) :
     qubo (Q + Qᵀ) x = 2 * qubo Q x := by

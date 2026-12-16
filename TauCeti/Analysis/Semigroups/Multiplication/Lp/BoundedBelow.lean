@@ -62,7 +62,7 @@ theorem ofLpMultiplication_apply_apply_apply (hp : p ≠ ∞) (m : ι → ℝ) (
     ContractionSemigroup.toStronglyContinuousSemigroup_apply]
   have h := ContractionSemigroup.ofLpMultiplication_apply_apply_apply hp
     (shiftedMultiplier m a hm) t x i
-  simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   rw [h, shiftedMultiplier_coe]
   rw [← mul_assoc, ← Real.exp_add]
   congr 2
@@ -94,7 +94,7 @@ theorem ofLpMultiplication_generator_apply_apply (hp : p ≠ ∞) (m : ι → �
         (shiftedMultiplier m a hm)).toStronglyContinuousSemigroup.generator a := by
     rw [ofLpMultiplication, generator_expShift]
   rw [LinearPMap.congr_fun hgen x.property (hgen ▸ x.property), LinearPMap.subScalar_apply]
-  simp only [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     ContractionSemigroup.ofLpMultiplication_generator_apply_apply, shiftedMultiplier_coe]
   ring
 
@@ -130,7 +130,8 @@ theorem ofLpMultiplication_generator_resolvent_apply_apply (hp : p ≠ ∞) (m :
   let S := ContractionSemigroup.ofLpMultiplication hp
     (shiftedMultiplier m a hm)
   have hca : 0 < c + a := by linarith
-  have hρ := S.toStronglyContinuousSemigroup.mem_resolventSet_generator S.hasGrowthBound hca
+  have hρ :=
+    S.toStronglyContinuousSemigroup.mem_continuousResolventSet_generator S.hasGrowthBound hca
   rw [ofLpMultiplication, generator_expShift, LinearPMap.resolvent_subScalar hρ,
     generator_resolvent_eq _ S.hasGrowthBound hca,
     ← ContractionSemigroup.resolvent_eq_stronglyContinuousSemigroup_resolvent]

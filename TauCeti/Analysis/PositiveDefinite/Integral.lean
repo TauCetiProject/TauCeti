@@ -12,13 +12,16 @@ import TauCeti.MeasureTheory.Integral.PosSemidef
 /-!
 # Mixtures of positive definite functions
 
-An integral `z ↦ ∫ F x z dμ(x)` of positive definite functions `F x` on an additive group is
-positive definite as soon as it exists at every point: its quadratic forms are integrals of
-nonnegative quadratic forms.
+An integral `z ↦ ∫ F x z dμ(x)` of positive definite functions `F x` is positive definite as
+soon as it exists at every point: its quadratic forms are integrals of nonnegative quadratic
+forms.
 
 ## Main results
 
-* `TauCeti.isPositiveDefiniteSub_integral`: mixtures of positive definite functions.
+* `TauCeti.isPositiveDefinite_integral`: mixtures of positive definite functions on an involutive
+  additive monoid.
+* `TauCeti.isPositiveDefiniteSub_integral`: mixtures of positive definite functions on an additive
+  group.
 
 The result follows `MSSS/RandomFields/SpaceTime.lean` of B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>).
@@ -37,15 +40,25 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
+/-- **Mixtures of positive definite functions on an involutive monoid.** If every `F x` is
+positive definite on an involutive additive monoid and every `x ↦ F x z` is `μ`-integrable, then
+the mixture `z ↦ ∫ F x z dμ(x)` is positive definite. -/
+theorem isPositiveDefinite_integral {M X : Type*} [AddMonoid M] [StarAddMonoid M]
+    [MeasurableSpace X] {μ : Measure X} {F : X → M → ℂ} (hp : ∀ x, IsPositiveDefinite (F x))
+    (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
+    IsPositiveDefinite fun z ↦ ∫ x, F x z ∂μ := by
+  apply IsPositiveDefinite.of_posSemidef
+  refine Matrix.posSemidef_iff_forall_posSemidef_submatrix.mpr fun n v ↦ ?_
+  exact posSemidef_integral (ae_of_all _ fun x ↦ (hp x).posSemidef.submatrix v)
+    (fun i j ↦ hi (v i + star (v j)))
+
 /-- **Mixtures** of positive definite functions: if every `F x` is positive definite and
 `x ↦ F x z` is `μ`-integrable for every `z`, then `z ↦ ∫ F x z dμ(x)` is positive definite. -/
 theorem isPositiveDefiniteSub_integral {G X : Type*} [AddCommGroup G] [MeasurableSpace X]
     {μ : Measure X} {F : X → G → ℂ} (hp : ∀ x, IsPositiveDefiniteSub (F x))
     (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
-    IsPositiveDefiniteSub fun z ↦ ∫ x, F x z ∂μ := by
-  apply IsPositiveDefiniteSub.of_posSemidef
-  refine Matrix.posSemidef_iff_forall_posSemidef_submatrix.mpr fun n v ↦ ?_
-  exact posSemidef_integral (ae_of_all _ fun x ↦ (hp x).posSemidef.submatrix v)
-    (fun i j ↦ hi (v i - v j))
+    IsPositiveDefiniteSub fun z ↦ ∫ x, F x z ∂μ :=
+  isPositiveDefiniteSub_iff_isPositiveDefinite.mpr <|
+    isPositiveDefinite_integral (fun x ↦ (hp x).isPositiveDefinite) fun _ ↦ hi _
 
 end TauCeti

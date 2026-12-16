@@ -47,7 +47,7 @@ all other vertices. This sum is the barycenter when `σ` is nonempty, and zero w
 On the stellar subdivision at `σ` with fresh vertex `v`, this is the barycentric realization
 map to the original polyhedron. -/
 def stellarSubdivisionLinearMap (σ : Finset ι) (v : ι) : (ι →₀ ℝ) →ₗ[ℝ] (ι →₀ ℝ) :=
-  LinearMap.id + (Finsupp.lapply v).smulRight
+  LinearMap.id + (FunLike.evalLinearMap ℝ (ι →₀ ℝ) v).smulRight
     ((∑ i ∈ σ, Finsupp.single i ((σ.card : ℝ)⁻¹)) - Finsupp.single v 1)
 
 /-- The coordinate formula for the stellar realization map. -/
@@ -308,6 +308,6 @@ theorem stellarSubdivisionLinearMap_single_eq_faceBarycenter (K : AbstractSimpli
     Finset.stellarSubdivisionLinearMap τ.val v (Finsupp.single v 1) = faceBarycenter K τ := by
   classical
   ext i
-  simp [Finset.sum_apply', Finsupp.single_apply]
+  simp [sum_apply, Finsupp.single_apply]
 
 end AbstractSimplicialComplex

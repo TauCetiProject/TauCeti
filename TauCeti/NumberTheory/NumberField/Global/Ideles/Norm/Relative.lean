@@ -55,6 +55,8 @@ homomorphism to `ℝ≥0ˣ`.
   `TauCeti.GlobalNumberFields.ideleClassNormMap_ofAdicCompletion`: the same at a finite place.
 * `TauCeti.GlobalNumberFields.ideleNormMap_unitEmbedding`: the norm of a principal idele is the
   principal idele of the global norm.
+* `NumberField.IdeleGroup.toFiniteIdele_ideleNormMap`, `Units.ideleNormMap_ofFiniteIdele`: the
+  idele norm acts on finite components by the finite adele norm.
 * `TauCeti.GlobalNumberFields.ideleNormMap_ideleExtension`,
   `TauCeti.GlobalNumberFields.ideleClassNormMap_ideleClassExtension`: the norm of an idele, or of
   an idele class, extended from `K` is its `[L : K]`-th power.
@@ -194,6 +196,27 @@ theorem ideleNormMap_unitEmbedding (x : Lˣ) :
       IdeleGroup.unitEmbedding (𝓞 K) K (Algebra.normUnits K x) := by
   apply Units.ext
   simp
+
+variable {K L} in
+/-- The finite component of the norm of an idele is the finite adele norm of its finite
+component. -/
+@[simp]
+theorem _root_.NumberField.IdeleGroup.toFiniteIdele_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
+    IdeleGroup.toFiniteIdele (𝓞 K) K (ideleNormMap K L x) =
+      Units.map (finiteAdeleNorm K L) (IdeleGroup.toFiniteIdele (𝓞 L) L x) := by
+  apply Units.ext
+  simp
+
+variable {K L} in
+/-- The norm of an idele with trivial infinite components is the idele, with trivial infinite
+components, of the finite adele norm. -/
+@[simp]
+theorem _root_.Units.ideleNormMap_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    ideleNormMap K L (IdeleGroup.ofFiniteIdele (𝓞 L) L a) =
+      IdeleGroup.ofFiniteIdele (𝓞 K) K (Units.map (finiteAdeleNorm K L) a) := by
+  apply Units.ext
+  -- The infinite component of the norm is the norm of `1`.
+  refine Prod.ext ?_ ?_ <;> simp
 
 /-- The norm of an idele extended from `K` is its `[L : K]`-th power. -/
 @[simp]
@@ -338,12 +361,11 @@ theorem range_ideleClassNormMap_eq_of_algEquiv {M : Type*} [Field M] [NumberFiel
     (range_ideleClassNormMap_le_of_algHom e.toAlgHom)
 
 /-- The subgroup of ideles whose relative norm to the base field is one. -/
-noncomputable def normOneIdeles (K L : Type*) [Field K] [NumberField K] [Field L]
+noncomputable abbrev normOneIdeles (K L : Type*) [Field K] [NumberField K] [Field L]
     [NumberField L] [Algebra K L] : Subgroup (IdeleGroup (𝓞 L) L) :=
   (ideleNormMap K L).toMonoidHom.ker
 
 /-- Membership in the relative norm-one subgroup is the norm-one equation. -/
-@[simp]
 theorem mem_normOneIdeles_iff {K L : Type*} [Field K] [NumberField K] [Field L]
     [NumberField L] [Algebra K L] {x : IdeleGroup (𝓞 L) L} :
     x ∈ normOneIdeles K L ↔ ideleNormMap K L x = 1 := (Iff.rfl)
@@ -355,5 +377,31 @@ theorem isClosed_normOneIdeles : IsClosed (normOneIdeles K L : Set (IdeleGroup (
 /-- The relative norm-one ideles are locally compact, as a closed subgroup of the ideles. -/
 instance instLocallyCompactSpaceNormOneIdeles : LocallyCompactSpace (normOneIdeles K L) :=
   (isClosed_normOneIdeles K L).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+/-- The relative norm-one ideles are the kernel of the idele norm map. -/
+theorem normOneIdeles_eq_ker :
+    normOneIdeles K L = (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+  Subgroup.ext fun _ ↦ mem_normOneIdeles_iff.trans MonoidHom.mem_ker.symm
+
+/-- The relative norm-one ideles are isomorphic, as topological groups, to the kernel of the idele
+norm map (`normOneIdeles_eq_ker`): the identity on underlying ideles. -/
+def normOneIdelesEquivKer :
+    normOneIdeles K L ≃ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+  .mk' (.setCongr (congrArg SetLike.coe (normOneIdeles_eq_ker K L))) fun _ _ ↦ Subtype.ext rfl
+
+variable {K L}
+
+/-- `normOneIdelesEquivKer` does not change the underlying idele. -/
+@[simp]
+theorem coe_normOneIdelesEquivKer_apply (x : normOneIdeles K L) :
+    (normOneIdelesEquivKer K L x : IdeleGroup (𝓞 L) L) = x :=
+  (rfl)
+
+/-- The inverse of `normOneIdelesEquivKer` does not change the underlying idele. -/
+@[simp]
+theorem coe_normOneIdelesEquivKer_symm_apply
+    (x : (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker) :
+    ((normOneIdelesEquivKer K L).symm x : IdeleGroup (𝓞 L) L) = x :=
+  (rfl)
 
 end TauCeti.GlobalNumberFields

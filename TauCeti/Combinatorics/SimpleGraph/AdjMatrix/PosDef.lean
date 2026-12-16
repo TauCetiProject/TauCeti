@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdditiveFunction
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import Mathlib.LinearAlgebra.Matrix.Gershgorin
+import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -37,11 +42,18 @@ condition as over `ℚ`, where the classification of the Dynkin diagrams
   `2I - A` is positive semidefinite and singular.
 * `SimpleGraph.posDef_graphCartanMatrix_iff_posDef_rat`: `2I - A` is positive definite over a
   linearly ordered field exactly when it is positive definite over `ℚ`.
+* `SimpleGraph.posDef_of_abs_mul_degree_lt_one`: **Gershgorin's sufficient condition** for
+  `diag(κ)⁻¹ (I - φ A)` to be positive definite, for `κ > 0` equal at adjacent vertices and
+  `|φ| deg(i) < 1` at every vertex. The condition is sufficient, not necessary: on the star
+  `K_{1,3}` the matrix `I - φ A` is positive definite exactly for `|φ| < 1/√3`, while the
+  condition asks `|φ| < 1/3`.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), proof of
   Theorem 3.1.3, p. 34.
+* H. Rue and L. Held, *Gaussian Markov Random Fields: Theory and Applications*, Chapman &
+  Hall/CRC, 2005, Theorem 2.6, pp. 28–29.
 -/
 
 public section
@@ -80,5 +92,39 @@ theorem posDef_graphCartanMatrix_iff_posDef_rat [Finite V] {K : Type*} [Field K]
     (G.graphCartanMatrix K).PosDef ↔ (G.graphCartanMatrix ℚ).PosDef := by
   rw [← G.graphCartanMatrix_map (Rat.castHom K), Rat.coe_castHom]
   exact TauCeti.Matrix.posDef_map_ratCast_iff
+
+open Matrix Finset in
+/-- **Gershgorin's sufficient condition for conditional autoregressions.** Let `N` be the
+adjacency matrix of a simple graph `G`, let `κ > 0` be equal at adjacent sites, and let
+`|φ| deg(i) < 1` at every site `i`. Then `diag(κ)⁻¹ (I - φ N)` is positive definite. -/
+theorem posDef_of_abs_mul_degree_lt_one {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {φ : ℝ} {κ : V → ℝ} (hκ : ∀ i, 0 < κ i)
+    (hκG : ∀ i j, G.Adj i j → κ i = κ j) (hdeg : ∀ i, |φ| * G.degree i < 1) :
+    ((diagonal κ)⁻¹ * (1 - φ • G.adjMatrix ℝ)).PosDef := by
+  have hH : ((diagonal κ)⁻¹ * (1 - φ • G.adjMatrix ℝ)).IsHermitian := by
+    refine IsHermitian.ext fun i j ↦ ?_
+    rw [inv_diagonal_of_ne_zero fun i ↦ (hκ i).ne', diagonal_mul, diagonal_mul, star_trivial]
+    rcases eq_or_ne i j with rfl | hij
+    · rfl
+    by_cases hadj : G.Adj i j
+    · simp [one_apply_ne hij, one_apply_ne hij.symm, adjMatrix_apply, hadj, hadj.symm,
+        hκG i j hadj]
+    · simp [one_apply_ne hij, one_apply_ne hij.symm, adjMatrix_apply, hadj, G.adj_comm j i]
+  have hrow : ∀ k, ∑ j ∈ univ.erase k, ‖(1 - φ • G.adjMatrix ℝ) k j‖ = |φ| * G.degree k := by
+    intro k
+    have hentry : ∀ j ∈ univ.erase k,
+        ‖(1 - φ • G.adjMatrix ℝ) k j‖ = |φ| * G.adjMatrix ℝ k j := by
+      intro j hj
+      rw [Matrix.sub_apply, one_apply_ne (ne_of_mem_erase hj).symm, zero_sub, norm_neg,
+        Matrix.smul_apply, smul_eq_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs,
+        abs_of_nonneg (adjMatrix_apply_nonneg k j)]
+    rw [sum_congr rfl hentry, ← mul_sum, sum_erase _ (by simp)]
+    simp [adjMatrix_apply, sum_boole, ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+  refine (posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos hκ hH).2 fun r hr ↦ ?_
+  rw [← spectrum_mulVecLin, ← toLin'_apply', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hr
+  obtain ⟨k, hk⟩ := eigenvalue_mem_ball hr
+  rw [Metric.mem_closedBall, hrow, Matrix.sub_apply, one_apply_eq, Matrix.smul_apply] at hk
+  simp only [adjMatrix_apply, G.irrefl, ↓reduceIte, smul_zero, sub_zero, Real.dist_eq] at hk
+  linarith [neg_abs_le (r - 1), hdeg k]
 
 end SimpleGraph

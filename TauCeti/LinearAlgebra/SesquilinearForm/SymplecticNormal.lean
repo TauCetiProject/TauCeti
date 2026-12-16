@@ -11,6 +11,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Symplectic normal spaces of forms with values in a module
@@ -301,6 +302,26 @@ theorem symplecticNormalSubmodule_eq_map (W : Submodule K V) :
     B.symplecticNormalSubmodule X W =
       (W.comap (X.orthogonalBilin B).subtype).map (X.comap (X.orthogonalBilin B).subtype).mkQ :=
   (rfl)
+
+/-- The reduction of a Noetherian submodule is finitely generated. In particular, reduction
+preserves finite dimensionality even when the ambient space is infinite-dimensional. -/
+instance instFiniteSymplecticNormalSubmodule [IsNoetherian K W] :
+    Module.Finite K (B.symplecticNormalSubmodule X W) := by
+  have : Module.Finite K (W.comap (X.orthogonalBilin B).subtype) :=
+    Module.Finite.of_injective ((X.orthogonalBilin B).subtype.restrict (q := W) fun _ hx ↦ hx)
+      ((injective_restrict_iff _).mpr (by simp))
+  rw [symplecticNormalSubmodule_eq_map]
+  exact Module.Finite.map _ _
+
+/-- Reduction by `X` preserves a sum if the second summand lies in `Xᗮ`. -/
+theorem symplecticNormalSubmodule_sup_of_le_orthogonalBilin {B : V →ₗ[K] V →ₗ[K] Q}
+    {X Y W : Submodule K V} (hY : Y ≤ X.orthogonalBilin B) :
+    B.symplecticNormalSubmodule X (W ⊔ Y) =
+      B.symplecticNormalSubmodule X W ⊔ B.symplecticNormalSubmodule X Y := by
+  have h : Y ≤ range (X.orthogonalBilin B).subtype := by rwa [Submodule.range_subtype]
+  rw [sup_comm W Y, sup_comm (B.symplecticNormalSubmodule X W)]
+  simp only [symplecticNormalSubmodule_eq_map, Submodule.comap_sup_eq_of_le_range h,
+    Submodule.map_sup]
 
 /-- In the original space the preimage of the reduced subspace is
 `(W ∩ Xᗮ) + (X ∩ Xᗮ)`. When `X ≤ Xᗮ`, this is `(W ∩ Xᗮ) + X`. -/

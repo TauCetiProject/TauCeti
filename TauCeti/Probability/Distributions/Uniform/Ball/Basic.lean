@@ -216,8 +216,8 @@ theorem isUniform_of_hasLaw_uniformBallMeasure (hr : r ≠ 0)
 /-- For nonzero radius a random vector with the uniform law on a ball has a density. -/
 theorem hasPDF_of_hasLaw_uniformBallMeasure (hr : r ≠ 0)
     (hX : HasLaw X (uniformBallMeasure c r) P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_uniformPDF measurableSet_ball volume).aemeasurable
-    (by rwa [uniformBallMeasure_eq_withDensity hr] at hX)
+  HasLaw.hasPDF (by rwa [uniformBallMeasure_eq_withDensity hr] at hX)
+    (measurable_uniformPDF measurableSet_ball volume).aemeasurable
 
 end Density
 

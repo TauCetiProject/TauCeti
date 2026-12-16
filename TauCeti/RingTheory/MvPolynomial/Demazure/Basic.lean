@@ -198,6 +198,19 @@ theorem rename_demazure {τ : Type*} [DecidableEq τ] {e : σ → τ} (h : i ≠
   have key := congrArg (rename e) (X_sub_X_mul_demazure h f)
   simpa only [map_mul, map_sub, rename_X, rename_rename, ← he.swap_comp] using key
 
+/-- **A divided difference on one block of variables.** If `i` and `j` are renamed along an
+injection `e`, and the variables of `q` are renamed along `g` away from `e i` and `e j`, the
+divided difference in `e i` and `e j` acts on `rename e p * rename g q` through `p` alone. -/
+theorem demazure_rename_mul_rename {τ υ : Type*} [DecidableEq τ] {e : σ → τ} (h : i ≠ j)
+    (he : Function.Injective e) {g : υ → τ} (hi : ∀ k, g k ≠ e i) (hj : ∀ k, g k ≠ e j)
+    (p : MvPolynomial σ R) (q : MvPolynomial υ R) :
+    demazure R (he.ne h) (rename e p * rename g q) = rename e (demazure R h p) * rename g q := by
+  have hq : rename (Equiv.swap (e i) (e j)) (rename g q) = rename g q := by
+    rw [rename_rename]
+    exact congrArg (fun f ↦ rename f q)
+      (funext fun k ↦ Equiv.swap_apply_of_ne_of_ne (hi k) (hj k))
+  rw [mul_comm, demazure_mul_of_rename_eq _ hq, rename_demazure h he, mul_comm]
+
 /-- Applying the transposition first negates the divided difference. -/
 @[simp]
 theorem demazure_rename_swap (h : i ≠ j) (f : MvPolynomial σ R) :

@@ -21,9 +21,10 @@ bound `O(exp (c Im z))` is also a bound `O(exp (2 π k Im z / w))` with an integ
 any `w > 0` (`TauCeti.UpperHalfPlane.exists_isBigO_exp_div`): the form of the growth condition at
 a cusp of width `w`.
 
-At `i∞` the constant `1` is `O(Im z)` (`TauCeti.UpperHalfPlane.isBigO_one_im`), and so is `z`
-itself on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`). So a
-polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a function that is
+At `i∞` the constant `1` is `O(Im z)` (`TauCeti.UpperHalfPlane.isBigO_one_im`), more generally
+`(Im z)ᵐ = O((Im z)ⁿ)` for `m ≤ n` (`TauCeti.UpperHalfPlane.isBigO_im_pow_of_le`), and `z` itself
+is `O(Im z)` on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`).
+So a polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a function that is
 `O(exp (-c Im z))` at `i∞`, with `0 < c`, times one that is `O((Im z)ⁿ)` tends to `0`
 (`TauCeti.UpperHalfPlane.tendsto_mul_of_isBigO_exp`).
 
@@ -57,6 +58,14 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
 theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by
   have h1 : ∀ᶠ z : ℍ in atImInfty, 1 ≤ z.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
   exact IsBigO.of_bound 1 (h1.mono fun z hz ↦ by simpa [abs_of_pos z.im_pos] using hz)
+
+/-- At `i∞`, `(Im z)ᵐ = O((Im z)ⁿ)` for `m ≤ n`. -/
+theorem isBigO_im_pow_of_le {m n : ℕ} (hmn : m ≤ n) :
+    (fun z : ℍ ↦ z.im ^ m) =O[atImInfty] fun z ↦ z.im ^ n := by
+  have h1 : ∀ᶠ z : ℍ in atImInfty, 1 ≤ z.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
+  refine IsBigO.of_bound 1 (h1.mono fun z hz ↦ ?_)
+  simp only [norm_pow, Real.norm_of_nonneg z.im_pos.le, one_mul]
+  exact pow_le_pow_right₀ hz hmn
 
 /-- On a vertical strip `a ≤ Re z ≤ b`, `z = O(Im z)` at `i∞`. -/
 theorem isBigO_coe_im_strip (a b : ℝ) :

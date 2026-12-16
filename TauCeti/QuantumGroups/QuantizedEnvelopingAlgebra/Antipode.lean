@@ -69,6 +69,26 @@ theorem quantumDividedPower_neg_f_mul_simpleK (i : ι) (n : ℕ) :
   rw [← neg_one_smul K (f D q i * simpleK D q i), quantumDividedPower_smul,
     quantumDividedPower_mul_of_mul_eq_sq_smul_mul' _ hcomm, smul_smul]
 
+/-- Raising divided powers acquire the factor `qᵢ^(n(n-1))` and a torus factor on the left. -/
+theorem quantumDividedPower_normalizedE (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) n =
+      (q ^ D.symmetrizer i) ^ (n * (n - 1)) •
+        (simpleKInv D q i ^ n * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) := by
+  have h := quantumDividedPower_neg_simpleKInv_mul_e D q i n
+  rw [← normalizedE_def, ← neg_one_smul K, quantumDividedPower_smul, mul_smul] at h
+  exact smul_right_injective (QuantizedEnvelopingAlgebra D q)
+    (pow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) h
+
+/-- Lowering divided powers acquire the factor `qᵢ^(-n(n-1))` and a torus factor on the right. -/
+theorem quantumDividedPower_normalizedF (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n =
+      ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1)) •
+        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * simpleK D q i ^ n) := by
+  have h := quantumDividedPower_neg_f_mul_simpleK D q i n
+  rw [← normalizedF_def, ← neg_one_smul K, quantumDividedPower_smul, mul_smul] at h
+  exact smul_right_injective (QuantizedEnvelopingAlgebra D q)
+    (pow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) h
+
 private theorem antipode_commutator_self (i : ι) :
     MulOpposite.op (-(simpleKInv D q i * e D q i)) *
         MulOpposite.op (-(f D q i * simpleK D q i)) -
@@ -130,14 +150,8 @@ private theorem serreNormalizedE_term {i j : ι} (hij : i ≠ j) (hq : q ≠ 0) 
           quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (D.serreLength i j - r)) := by
   set m := D.serreLength i j; set s := m - r; set qᵢ := q ^ D.symmetrizer i
   have hqᵢ : qᵢ ≠ 0 := pow_ne_zero _ hq
-  have hnorm (n : ℕ) : quantumDividedPower qᵢ (normalizedE D q i) n =
-      qᵢ ^ ((n : ℤ) * ((n : ℤ) - 1)) •
-        (simpleKInv D q i ^ n * quantumDividedPower qᵢ (e D q i) n) := by
-    have hc : e D q i * simpleKInv D q i = qᵢ ^ 2 • (simpleKInv D q i * e D q i) := by
-      rw [e_mul_simpleKInv, D.cartan_apply_self, zpow_two, ← pow_two]
-    have hn : ((n * (n - 1) : ℕ) : ℤ) = (n : ℤ) * ((n : ℤ) - 1) := by rcases n with _ | n <;> simp
-    rw [normalizedE_def, quantumDividedPower_mul_of_mul_eq_sq_smul_mul qᵢ hc n,
-      ← zpow_natCast qᵢ, hn]
+  have hn (n : ℕ) : ((n * (n - 1) : ℕ) : ℤ) = (n : ℤ) * ((n : ℤ) - 1) := by
+    rcases n with _ | n <;> simp
   have hedp_kj : quantumDividedPower qᵢ (e D q i) r * simpleKInv D q j =
       qᵢ ^ (D.cartan i j * (r : ℤ)) • (simpleKInv D q j * quantumDividedPower qᵢ (e D q i) r) := by
     have h1 : e D q i * simpleKInv D q j = qᵢ ^ D.cartan i j • (simpleKInv D q j * e D q i) := by
@@ -152,7 +166,8 @@ private theorem serreNormalizedE_term {i j : ι} (hij : i ≠ j) (hq : q ≠ 0) 
     have h1 := mul_pow_of_mul_eq_smul_mul (e_mul_simpleKInv D q i i) s
     rw [D.cartan_apply_self, ← zpow_natCast _ s, ← zpow_mul] at h1
     rw [quantumDividedPower_mul_of_mul_eq_smul_mul qᵢ h1 r, ← zpow_natCast _ r, ← zpow_mul]
-  rw [hnorm r, hnorm s, normalizedE_def]
+  rw [quantumDividedPower_normalizedE, quantumDividedPower_normalizedE, normalizedE_def,
+    ← zpow_natCast qᵢ, hn, ← zpow_natCast qᵢ, hn]
   simp only [smul_mul_assoc, mul_smul_comm, mul_assoc]
   rw [← mul_assoc (quantumDividedPower qᵢ (e D q i) r) (simpleKInv D q j), hedp_kj]
   simp only [smul_mul_assoc, mul_smul_comm, mul_assoc]

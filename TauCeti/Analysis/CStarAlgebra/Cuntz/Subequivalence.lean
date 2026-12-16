@@ -87,7 +87,8 @@ theorem cuntzLE_iff_exists_tendsto {a b : {a : A // 0 ≤ a}} :
 
 /-- Only `0` is Cuntz subequivalent to `0`. -/
 @[simp]
-theorem cuntzLE_zero_right_iff {a : {a : A // 0 ≤ a}} : CuntzLE a 0 ↔ a = 0 := by
+theorem cuntzLE_zero_right_iff {a : {a : A // 0 ≤ a}} :
+    CuntzLE a ⟨0, le_rfl⟩ ↔ a = ⟨0, le_rfl⟩ := by
   simp [cuntzLE_def, Subtype.ext_iff]
 
 /-- The positive elements Cuntz subequivalent to a fixed `b` form a closed set. -/
@@ -155,7 +156,7 @@ theorem CuntzLE.map {F : Type*} [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B]
 
 /-- `0` is Cuntz subequivalent to every positive element. -/
 @[simp]
-theorem cuntzLE_zero_left (b : {a : A // 0 ≤ a}) : CuntzLE 0 b := by
+theorem cuntzLE_zero_left (b : {a : A // 0 ≤ a}) : CuntzLE ⟨0, le_rfl⟩ b := by
   convert cuntzLE_star_mul_mul 0 b
   simp
 
@@ -355,9 +356,10 @@ theorem cuntzLE_iff_forall_exists_cfcₙ_max_sub_zero {a b : {a : A // 0 ≤ a}}
 
 /-- In `ℂ`, a positive scalar `a` is Cuntz subequivalent to a positive scalar `b` exactly when
 `b ≠ 0` or `a = 0`. -/
-theorem cuntzLE_complex_iff {a b : {z : ℂ // 0 ≤ z}} : CuntzLE a b ↔ (b : ℂ) ≠ 0 ∨ a = 0 := by
+theorem cuntzLE_complex_iff {a b : {z : ℂ // 0 ≤ z}} :
+    CuntzLE a b ↔ (b : ℂ) ≠ 0 ∨ a = ⟨0, le_rfl⟩ := by
   rcases eq_or_ne (b : ℂ) 0 with hb | hb
-  · obtain rfl : b = 0 := Subtype.ext hb
+  · obtain rfl : b = ⟨0, le_rfl⟩ := Subtype.ext hb
     simp
   refine iff_of_true ?_ (.inl hb)
   obtain ⟨r, hr, hra⟩ := RCLike.nonneg_iff_exists_ofReal.mp a.property

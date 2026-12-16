@@ -58,7 +58,9 @@ take their familiar Hermitian form, because inversion conjugates character value
 * `TauCeti.card_irreducibleCharacters`: **`G` has as many irreducible characters as conjugacy
   classes**, so the table is square; `TauCeti.character_mem_irreducibleCharacters` is the statement
   that no irreducible character is missing from it, and `MonoidHom.coe_mem_irreducibleCharacters`
-  puts every linear character `G →* kˣ` in it.
+  puts every linear character `G →* kˣ` in it;
+  `TauCeti.exists_monoidHom_eq_of_mem_irreducibleCharacters_of_isMulCommutative` is the converse
+  for a commutative group.
 * `TauCeti.characterTable_apply`: the entries of the table are the irreducible character values.
 * `TauCeti.card_inv_mul_sum_characterTable_mul_characterTable_inv` and
   `TauCeti.card_inv_mul_sum_characterTable_mul_conj`: **first (row) orthogonality**, over `k` and in
@@ -200,6 +202,19 @@ theorem apply_one_eq_one_of_mem_irreducibleCharacters_of_isMulCommutative [IsAlg
   obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hf
   rw [Representation.char_one, Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative ρ,
     Nat.cast_one]
+
+/-- **An irreducible character of a commutative group is a linear character**, the converse of
+`MonoidHom.coe_mem_irreducibleCharacters`: by Schur's lemma each `ρ g` of an irreducible
+representation is a scalar `α g`, and the representation is a line. -/
+theorem exists_monoidHom_eq_of_mem_irreducibleCharacters_of_isMulCommutative [IsAlgClosed k]
+    [IsMulCommutative G] {f : G → k} (hf : f ∈ irreducibleCharacters k G) :
+    ∃ α : G →* kˣ, f = fun g => (α g : k) := by
+  obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hf
+  have hcomm (g h : G) : Commute g h := mul_comm' g h
+  obtain ⟨α, hα⟩ := hρ.exists_linearCharacter_of_commute ρ fun g h => (hcomm g h).map ρ
+  refine ⟨α, funext fun g => ?_⟩
+  simp [Representation.character, hα,
+    Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative ρ]
 
 variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
 

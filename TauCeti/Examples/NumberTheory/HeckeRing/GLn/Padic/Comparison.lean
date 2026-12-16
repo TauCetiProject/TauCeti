@@ -53,7 +53,7 @@ theorem degree_diagCoset_one_p :
 `p + 1`: it is the image of `T(1, p)` under the comparison, which preserves degrees. -/
 theorem degree_padic_diag_one_p :
     (HeckeCoset.mk (GLPadicInt (Fin 2) p) (GLPadicInt (Fin 2) p)
-      ⟨diagGL fun i ↦ padicPrimeUnit p ^ (![0, 1] : Fin 2 → ℕ) i,
+      ⟨Matrix.GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ (![0, 1] : Fin 2 → ℕ) i,
         diagGL_padicPrimeUnit_pow_mem_padicIntEntries 2 p ![0, 1]⟩).degree = p + 1 := by
   have h := deg_pLocalSubringPadicEquiv 2 p
     ⟨_, diagElem_primePowDiag_mem_pLocalSubring 2 p ![0, 1]⟩
@@ -68,7 +68,7 @@ example : (diagCoset (primePowDiag 2 p ![0, 1])).degree = p + 1 :=
 
 /-- **Rank two, local side**: the double coset of `diag(1, p)` has degree `p + 1`. -/
 example : (HeckeCoset.mk (GLPadicInt (Fin 2) p) (GLPadicInt (Fin 2) p)
-      ⟨diagGL fun i ↦ padicPrimeUnit p ^ (![0, 1] : Fin 2 → ℕ) i,
+      ⟨Matrix.GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ (![0, 1] : Fin 2 → ℕ) i,
         diagGL_padicPrimeUnit_pow_mem_padicIntEntries 2 p ![0, 1]⟩).degree = p + 1 :=
   degree_padic_diag_one_p p
 
@@ -78,7 +78,7 @@ example : (diagCoset (primePowDiag 2 2 ![0, 1])).degree = 3 :=
 
 /-- At `p = 2`, the double coset of `diag(1, 2)` in `GL₂(ℚ_2)` has degree `3`. -/
 example : (HeckeCoset.mk (GLPadicInt (Fin 2) 2) (GLPadicInt (Fin 2) 2)
-      ⟨diagGL fun i ↦ padicPrimeUnit 2 ^ (![0, 1] : Fin 2 → ℕ) i,
+      ⟨Matrix.GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit 2 ^ (![0, 1] : Fin 2 → ℕ) i,
         diagGL_padicPrimeUnit_pow_mem_padicIntEntries 2 2 ![0, 1]⟩).degree = 3 :=
   degree_padic_diag_one_p 2
 
@@ -116,7 +116,8 @@ example (n : ℕ) [NeZero n] :
 that of `p^e` for some `e ≥ 0`. -/
 example (D : HeckeCoset (padicIntEntries (Fin 1) p) (GLPadicInt (Fin 1) p)
     (GLPadicInt (Fin 1) p)) :
-    ∃ e : Fin 1 → ℕ, D = HeckeCoset.mk _ _ ⟨diagGL fun i ↦ padicPrimeUnit p ^ e i,
+    ∃ e : Fin 1 → ℕ, D = HeckeCoset.mk _ _ ⟨Matrix.GeneralLinearGroup.diagonal fun i ↦
+        padicPrimeUnit p ^ e i,
       diagGL_padicPrimeUnit_pow_mem_padicIntEntries 1 p e⟩ :=
   let ⟨e, _, he⟩ := exists_monotone_eq_mk_diagGL 1 p D
   ⟨e, he⟩
@@ -124,7 +125,8 @@ example (D : HeckeCoset (padicIntEntries (Fin 1) p) (GLPadicInt (Fin 1) p)
 /-- **Rank one, rational side**: every element of `GL₁(ℚ_p)` lies in the double coset of `p^a`
 for some `a ∈ ℤ`. -/
 example (g : GL (Fin 1) ℚ_[p]) : ∃ a : ℤ, g ∈ DoubleCoset.doubleCoset
-    (diagGL fun _ ↦ padicPrimeUnit p ^ a) (GLPadicInt (Fin 1) p) (GLPadicInt (Fin 1) p) := by
+    (Matrix.GeneralLinearGroup.diagonal fun _ ↦ padicPrimeUnit p ^ a) (GLPadicInt (Fin 1) p)
+        (GLPadicInt (Fin 1) p) := by
   obtain ⟨a, -, ha⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow
     (PadicInt.irreducible_p (p := p)) (π := padicPrimeUnit p)
     (by rw [coe_padicPrimeUnit, map_natCast]) g
@@ -145,8 +147,10 @@ example : (padicScalar 1 p)⁻¹ ∈ (⊤ : Submonoid (GL (Fin 1) ℚ_[p])) :=
 `det s = -1`, does not change its double coset `SL_n(ℤ) γ SL_n(ℤ)`. -/
 example (n : ℕ) (ε : Fin n → ℤˣ) (γ : posDetInt n) :
     HeckeCoset.mk (SLnZ n) (SLnZ n)
-        ⟨Matrix.GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε) * γ *
-            (Matrix.GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε))⁻¹,
+        ⟨Matrix.GeneralLinearGroup.map (Int.castRingHom ℚ)
+            (Matrix.GeneralLinearGroup.diagonal ε) * γ *
+            (Matrix.GeneralLinearGroup.map (Int.castRingHom ℚ)
+                (Matrix.GeneralLinearGroup.diagonal ε))⁻¹,
           mul_mul_inv_mem_posDetInt n (map_intCast_mem_GLnZ n _) γ.property⟩ =
       HeckeCoset.mk (SLnZ n) (SLnZ n) γ :=
   mk_mul_mul_inv_of_mem_GLnZ (map_intCast_mem_GLnZ n _) γ

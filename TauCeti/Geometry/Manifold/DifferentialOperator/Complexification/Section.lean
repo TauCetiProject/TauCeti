@@ -161,6 +161,13 @@ theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGrou
   refine LinearMap.ext fun s ↦ (ContMDiffSection.complexificationEquivProd I K r'' U).injective ?_
   apply Prod.ext <;> simp
 
+/-- Complexification preserves commutation of section endomorphisms. -/
+theorem _root_.Commute.complexifyLinearMap {D D' : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; F, V⟯}
+    (h : Commute D D') : Commute (complexifyLinearMap D) (complexifyLinearMap D') := by
+  rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← complexifyLinearMap_comp,
+    ← complexifyLinearMap_comp]
+  exact congrArg ContMDiffSection.complexifyLinearMap h.eq
+
 /-- The commutator with multiplication by a real function commutes with complexification of a
 section operator. -/
 @[simp]

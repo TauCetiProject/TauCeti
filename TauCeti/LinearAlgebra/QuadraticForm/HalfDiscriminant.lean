@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Half
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # The discriminant and half-discriminant of a quadratic form over a ring
@@ -47,11 +48,16 @@ nondegenerate although its polar form is zero.
 * `QuadraticForm.two_mul_halfDiscr`: `2 disc'(q) = disc(q)` in odd rank.
 * `QuadraticForm.halfDiscr_basis_change`, `QuadraticForm.halfDiscr_reindex`:
   `disc'(q)` is well defined up to the square of a unit.
+* `QuadraticForm.polarDiscr_comp`, `QuadraticForm.halfDiscr_comp`,
+  `QuadraticForm.normalizedDiscr_comp`: pulling `q` back along a linear map `f` multiplies the
+  discriminants by the square of the determinant of the matrix of `f`.
 * `QuadraticForm.polarDiscr_baseChange`, `QuadraticForm.halfDiscr_baseChange`,
   `QuadraticForm.IsDiscrNondegenerate.baseChange`: compatibility with base change.
 * `QuadraticForm.isDiscrNondegenerate_iff`: nondegeneracy can be read in any basis;
   `QuadraticForm.isDiscrNondegenerate_iff_of_even` and
   `QuadraticForm.isDiscrNondegenerate_iff_of_odd` read it on `disc(q)` and `disc'(q)`.
+* `QuadraticForm.IsDiscrNondegenerate.det_sq_eq_one`: an isometry of a nondegenerate form has
+  determinant squaring to one, with no assumption on `2`.
 * `QuadraticForm.halfDiscr_sq`, `QuadraticForm.halfDiscr_proj_add_proj`: `x²` has `disc' = 1` and
   `z² + xy` has `disc' = -1`.
 
@@ -120,22 +126,45 @@ theorem two_mul_halfDiscr (hι : Odd (Fintype.card ι)) (q : QuadraticForm R M)
   rw [halfDiscr_eq_halfDet b hB, two_mul_halfDet hι, polarDiscr, ← hB,
     LinearMap.BilinMap.polarBilin_toQuadraticMap, map_add, hflip]
 
+/-- Pulling `q` back along a linear map `f` multiplies `disc(q)` by the square of the determinant
+of the matrix of `f`. For `f = id` this is `QuadraticForm.polarDiscr_basis_change`. -/
+theorem polarDiscr_comp {N : Type*} [AddCommGroup N] [Module R N] (q : QuadraticForm R M)
+    (b : Basis ι R N) (b' : Basis ι R M) (f : N →ₗ[R] M) :
+    polarDiscr (q.comp f) b = (LinearMap.toMatrix b b' f).det ^ 2 * polarDiscr q b' := by
+  have h : BilinForm.toMatrix b ((polarBilin q).compl₁₂ f f) =
+      (LinearMap.toMatrix b b' f)ᵀ * BilinForm.toMatrix b' (polarBilin q) *
+        LinearMap.toMatrix b b' f :=
+    LinearMap.BilinForm.toMatrix_comp b' b (polarBilin q) f f
+  rw [polarDiscr, polarDiscr, QuadraticMap.polarBilin_comp, h, det_mul, det_mul, det_transpose]
+  ring
+
+/-- Pulling `q` back along a linear map `f` multiplies `disc'(q)` by the square of the
+determinant of the matrix of `f`. For `f = id` this is `QuadraticForm.halfDiscr_basis_change`. -/
+theorem halfDiscr_comp {N : Type*} [AddCommGroup N] [Module R N] (q : QuadraticForm R M)
+    (b : Basis ι R N) (b' : Basis ι R M) (f : N →ₗ[R] M) :
+    halfDiscr (q.comp f) b = (LinearMap.toMatrix b b' f).det ^ 2 * halfDiscr q b' := by
+  have := Module.Free.of_basis b'
+  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q
+  have hBf : LinearMap.BilinMap.toQuadraticMap (B.compl₁₂ f f) = q.comp f := by
+    rw [LinearMap.BilinMap.toQuadraticMap_comp_same, hB]
+  have h : BilinForm.toMatrix b (B.compl₁₂ f f) =
+      (LinearMap.toMatrix b b' f)ᵀ * BilinForm.toMatrix b' B * LinearMap.toMatrix b b' f :=
+    LinearMap.BilinForm.toMatrix_comp b' b B f f
+  rw [halfDiscr_eq_halfDet b hBf, halfDiscr_eq_halfDet b' hB, h, halfDet_transpose_mul_mul]
+
 /-- Changing the basis multiplies `disc(q)` by the square of the determinant of the change of
 basis. -/
 theorem polarDiscr_basis_change (q : QuadraticForm R M) (b b' : Basis ι R M) :
     polarDiscr q b' = b.det b' ^ 2 * polarDiscr q b := by
-  rw [polarDiscr, polarDiscr, Basis.det_apply]
-  exact LinearMap.BilinForm.det_toMatrix_eq_det_sq_mul_det b b' _
+  rw [Basis.det_apply, ← LinearMap.toMatrix_id_eq_basis_toMatrix, ← polarDiscr_comp,
+    QuadraticMap.comp_id]
 
 /-- Changing the basis multiplies `disc'(q)` by the square of the determinant of the change of
 basis; so `disc'(q)` is well defined up to the square of a unit. -/
 theorem halfDiscr_basis_change (q : QuadraticForm R M) (b b' : Basis ι R M) :
     halfDiscr q b' = b.det b' ^ 2 * halfDiscr q b := by
-  have := Module.Free.of_basis b
-  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (N := R) q
-  rw [halfDiscr_eq_halfDet b' hB, halfDiscr_eq_halfDet b hB,
-    ← LinearMap.BilinForm.toMatrix_mul_basis_toMatrix b, halfDet_transpose_mul_mul,
-    Basis.det_apply]
+  rw [Basis.det_apply, ← LinearMap.toMatrix_id_eq_basis_toMatrix, ← halfDiscr_comp,
+    QuadraticMap.comp_id]
 
 /-- Reindexing the basis does not change `disc(q)`. -/
 @[simp]
@@ -194,12 +223,21 @@ theorem normalizedDiscr_of_odd (hι : Odd (Fintype.card ι)) (q : QuadraticForm 
     (b : Basis ι R M) : normalizedDiscr q b = halfDiscr q b := by
   simp [normalizedDiscr, Nat.not_even_iff_odd.mpr hι]
 
+/-- Pulling `q` back along a linear map `f` multiplies `normalizedDiscr` by the square of the
+determinant of the matrix of `f`. -/
+theorem normalizedDiscr_comp {N : Type*} [AddCommGroup N] [Module R N] (q : QuadraticForm R M)
+    (b : Basis ι R N) (b' : Basis ι R M) (f : N →ₗ[R] M) :
+    normalizedDiscr (q.comp f) b =
+      (LinearMap.toMatrix b b' f).det ^ 2 * normalizedDiscr q b' := by
+  rcases Nat.even_or_odd (Fintype.card ι) with hι | hι
+  · rw [normalizedDiscr_of_even hι, normalizedDiscr_of_even hι, polarDiscr_comp q b b']
+  · rw [normalizedDiscr_of_odd hι, normalizedDiscr_of_odd hι, halfDiscr_comp q b b']
+
 /-- Changing the basis multiplies `normalizedDiscr` by the square of a unit. -/
 theorem normalizedDiscr_basis_change (q : QuadraticForm R M) (b b' : Basis ι R M) :
     normalizedDiscr q b' = b.det b' ^ 2 * normalizedDiscr q b := by
-  rcases Nat.even_or_odd (Fintype.card ι) with hι | hι
-  · rw [normalizedDiscr_of_even hι, normalizedDiscr_of_even hι, polarDiscr_basis_change q b b']
-  · rw [normalizedDiscr_of_odd hι, normalizedDiscr_of_odd hι, halfDiscr_basis_change q b b']
+  rw [Basis.det_apply, ← LinearMap.toMatrix_id_eq_basis_toMatrix, ← normalizedDiscr_comp,
+    QuadraticMap.comp_id]
 
 /-- Reindexing the basis does not change `normalizedDiscr`. -/
 @[simp]
@@ -255,6 +293,16 @@ theorem IsDiscrNondegenerate.baseChange (A : Type*) [CommRing A] [Algebra R A]
   exact ⟨n, b.baseChange A, by
     rw [normalizedDiscr_baseChange A b hB]
     exact hb.map _⟩
+
+/-- **The determinant of an isometry of a nondegenerate quadratic form squares to one**: if
+`q (f x) = q x` for every `x`, then `det f ^ 2 = 1`. Nothing is assumed of `2`; in odd rank over a
+ring of characteristic two the polar form of `q` is degenerate and the half-discriminant is what
+forces the conclusion. -/
+theorem IsDiscrNondegenerate.det_sq_eq_one {q : QuadraticForm R M} (hq : IsDiscrNondegenerate q)
+    {f : M →ₗ[R] M} (hf : q.comp f = q) : LinearMap.det f ^ 2 = 1 := by
+  obtain ⟨n, b, hb⟩ := hq
+  refine hb.mul_eq_right.mp ?_
+  rw [← LinearMap.det_toMatrix b, ← normalizedDiscr_comp, hf]
 
 /-- The form `x²` on `R` has half-discriminant `1`. -/
 theorem halfDiscr_sq :

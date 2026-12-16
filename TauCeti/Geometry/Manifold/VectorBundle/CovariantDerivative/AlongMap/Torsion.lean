@@ -61,7 +61,8 @@ theorem sectionCoord_mfderiv_eventuallyEq [IsManifold I 1 M] [IsManifold J 1 N] 
       hy.mdifferentiableAt one_ne_zero
   filter_upwards [hsrc, hdiff] with y hy hfy
   rw [sectionCoord_apply, TangentBundle.continuousLinearMapAt_trivializationAt hy,
-    mvfderiv_apply_eq_mfderiv_apply, mfderiv_comp y (mdifferentiableAt_extChartAt hy) hfy]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mfderiv_comp y (mdifferentiableAt_extChartAt hy) hfy]
   -- Both sides apply the composite derivative to `Y y`; they differ only in whether the middle
   -- space is written `TangentSpace J (f y)` or `F`, equal by definition, so `rw` cannot close
   -- the goal with `ContinuousLinearMap.comp_apply` and `rfl` unfolds it.

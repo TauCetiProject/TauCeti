@@ -20,6 +20,9 @@ Use normalized Gram–Schmidt vectors and sum their rank-one operators. Mathlib'
 that zero vectors stay zero makes this formula valid across rank changes. No choice of a
 basis of each varying range is needed. These projections encode measurable plane fields,
 for example the ranges of derivatives of rectifiable parametrizations.
+
+The projection onto a subspace chosen measurably from a countable family, applied to a
+measurable point, is measurable (`Submodule.measurable_starProjection_comp`).
 -/
 
 public section
@@ -70,3 +73,16 @@ theorem Measurable.starProjection_range {F : Type*} [NormedAddCommGroup F]
   simpa only [Function.comp_def, ContinuousLinearMap.coe_coe] using
     (by rw [Set.range_comp, ← Submodule.map_span, b.span_eq, Submodule.map_top] :
       Submodule.span 𝕜 (range ((A x).toLinearMap ∘ b)) = (A x).range)
+
+omit [SecondCountableTopology E] in
+/-- The orthogonal projection onto a subspace chosen measurably from a countable family, applied
+to a measurable point, depends measurably on the parameter. -/
+theorem Submodule.measurable_starProjection_comp {M : Type*} [Countable M] [MeasurableSpace M]
+    [MeasurableSingletonClass M] (S : M → Submodule 𝕜 E) [∀ m, (S m).HasOrthogonalProjection]
+    {mh : X → M} (hmh : Measurable mh) {g : X → E} (hg : Measurable g) :
+    Measurable fun x ↦ (S (mh x)).starProjection (g x) := by
+  have h : Measurable fun p : E × M ↦ (S p.2).starProjection p.1 :=
+    measurable_from_prod_countable_left (f := fun p : E × M ↦ (S p.2).starProjection p.1)
+      fun m ↦ (S m).starProjection.continuous.measurable
+  exact Measurable.comp (g := fun p : E × M ↦ (S p.2).starProjection p.1)
+    (f := fun x ↦ (g x, mh x)) h (hg.prodMk hmh)

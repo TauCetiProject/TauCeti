@@ -64,7 +64,9 @@ instance locallyOfFinitePresentation_toOrbit : LocallyOfFinitePresentation (toOr
     LocallyOfFiniteType.isLocallyNoetherian (orbitToBase G x)
   infer_instance
 
-private theorem flat_toOrbit_of_isAlgClosed [IsAlgClosed k] [IsReduced G.left] :
+/-- Over an algebraically closed field, reducedness of the orbit scheme suffices for
+flatness of the orbit projection, even when the acting group is nonreduced. -/
+theorem flat_toOrbit_of_isAlgClosed [IsAlgClosed k] [IsReduced (orbitScheme G x)] :
     Flat (toOrbit G x) := by
   have : JacobsonSpace (orbitScheme G x) :=
     LocallyOfFiniteType.jacobsonSpace (orbitToBase G x)

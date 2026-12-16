@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Coproduct
 
+import Mathlib.AlgebraicGeometry.Fiber
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -29,6 +30,11 @@ equivalence holds when the source has finitely many irreducible components or is
 Noetherian. The implication
 from maximal domination to density holds for every source. Dominance alone permits vertical
 components of the source whose generic points do not map to component-generic points of the target.
+
+Maximal domination is stable under flat base change. More precisely, a component-generic point of
+`X ×_Z Y` lying over a component-generic point of `Z` maps to a component-generic point of `Y`,
+because over a point of `Z` the projection to `Y` is a base change of a scheme over a field, hence
+flat. No finiteness is needed for this.
 
 Maximal domination is local on the source and on the target, so it passes to the restriction
 `f ∣_ U` over an open `U` of the target by `IsZariskiLocalAtTarget.restrict`, and it descends
@@ -152,6 +158,43 @@ theorem isMaximallyDominating_of_isUniversalHomeomorphism (f : X ⟶ Y)
     [TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism f] : IsMaximallyDominating f :=
   have hf := TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isHomeomorph f
   f.isMaximallyDominating_of_generalizingMap hf.isOpenEmbedding.generalizingMap
+
+/-- A component-generic point `ξ` of `X ×_Z Y` whose image in `Z` is a component-generic point
+maps to a component-generic point of `Y`. Nothing is assumed of `f` or `g`. -/
+theorem _root_.AlgebraicGeometry.Scheme.pullback_snd_mem_genericPoints (f : X ⟶ Z) (g : Y ⟶ Z)
+    {ξ : ↥(pullback f g)} (hξ : ξ ∈ genericPoints ↥(pullback f g))
+    (hz : g (pullback.snd f g ξ) ∈ genericPoints Z) :
+    pullback.snd f g ξ ∈ genericPoints Y := by
+  rw [TauCeti.mem_genericPoints_iff] at hξ hz ⊢
+  intro t ht
+  set z := g (pullback.snd f g ξ)
+  have htz : g t = z := hz _ (ht.map g.continuous)
+  -- The base change of `X ×_Z Y ⟶ Y` to the fibre `Y_z` is the base change of `X_z ⟶ Spec κ(z)`.
+  have hbig := (IsPullback.of_hasPullback (pullback.snd f g) (g.fiberι z)).paste_horiz
+    (IsPullback.of_hasPullback f g)
+  rw [g.fiber_fac] at hbig
+  have : Flat (pullback.snd (pullback.snd f g) (g.fiberι z)) := MorphismProperty.of_isPullback
+    (hbig.of_right' (IsPullback.of_hasPullback f (Z.fromSpecResidueField z))) inferInstance
+  -- Lift the generization `t ⤳ snd ξ`, which lies in the fibre over `z`, to a generization of `ξ`.
+  obtain ⟨t, rfl⟩ : t ∈ range (g.fiberι z) := by rwa [range_fiberι]
+  obtain ⟨ξ', hξ', hy⟩ := Scheme.Pullback.exists_preimage_pullback (f := pullback.snd f g)
+    (g := g.fiberι z) ξ (g.asFiber (pullback.snd f g ξ)) (g.fiberι_asFiber _).symm
+  have ht' : t ⤳ pullback.snd (pullback.snd f g) (g.fiberι z) ξ' := by
+    rw [hy, ← (g.fiberι z).isEmbedding.specializes_iff, fiberι_asFiber]
+    exact ht
+  obtain ⟨ξ'', hξ'', rfl⟩ := Flat.generalizingMap _ ht'
+  have := hξ _ (hξ' ▸ hξ''.map (pullback.fst (pullback.snd f g) (g.fiberι z)).continuous)
+  rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply, this]
+
+/-- **Flat base change.** The base change `X ×_Z Y ⟶ Y` of a maximally dominating morphism
+`f : X ⟶ Z` along a flat morphism `g : Y ⟶ Z` is maximally dominating. -/
+theorem IsMaximallyDominating.pullback_snd {f : X ⟶ Z} (hf : f.IsMaximallyDominating)
+    (g : Y ⟶ Z) [Flat g] : (pullback.snd f g).IsMaximallyDominating := by
+  refine (isMaximallyDominating_iff _).mpr fun ξ hξ ↦
+    Scheme.pullback_snd_mem_genericPoints f g hξ ?_
+  rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply]
+  exact (isMaximallyDominating_iff f).mp hf _
+    ((isMaximallyDominating_iff _).mp ((pullback.fst f g).isMaximallyDominating_of_flat) ξ hξ)
 
 /-- Restricting the source of a maximally dominating morphism to an open preserves the property. -/
 theorem IsMaximallyDominating.restrictSource {f : X ⟶ Y} (hf : IsMaximallyDominating f)

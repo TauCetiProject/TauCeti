@@ -89,6 +89,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `TauCeti.integrable_one_add_sq_div_rpow`, and `TauCeti.integral_one_add_sq_div_rpow` — the
   Cauchy-type kernel `(1 + x ^ 2 / ν) ^ (-s)` is integrable on the line for `0 < ν` and
   `1 / 2 < s`, with total mass `√ν * Β(1 / 2, s - 1 / 2)`;
+* `TauCeti.lintegral_ofReal_one_add_sq_rpow` and `TauCeti.lintegral_ofReal_one_add_sq_rpow_lt_top`
+  — for `1 / 2 < s` the lower integral of `(1 + x ^ 2) ^ (-s)` is the finite value of its integral;
 * `TauCeti.integrable_sq_add_sq_rpow` and `TauCeti.integral_sq_add_sq_rpow` — the Cauchy-type
   kernel `(x ^ 2 + b ^ 2) ^ (-s)` is integrable on the line for `b ≠ 0` and `1 / 2 < s`, with
   total mass `|b| ^ (1 - 2 s) * Β(1 / 2, s - 1 / 2)`;
@@ -688,6 +690,19 @@ theorem integrable_one_add_sq_rpow (hs : 1 / 2 < s) :
   funext x
   simp only [Real.norm_eq_abs, sq_abs]
   ring_nf
+
+/-- For `1 / 2 < s` the lower integral of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is the
+finite value `ENNReal.ofReal (∫ x, (1 + x ^ 2) ^ (-s))`. -/
+theorem lintegral_ofReal_one_add_sq_rpow (hs : 1 / 2 < s) :
+    ∫⁻ x : ℝ, ENNReal.ofReal ((1 + x ^ 2) ^ (-s)) = ENNReal.ofReal (∫ x : ℝ, (1 + x ^ 2) ^ (-s)) :=
+  (ofReal_integral_eq_lintegral_ofReal (integrable_one_add_sq_rpow hs)
+    (.of_forall fun _ => by positivity)).symm
+
+/-- For `1 / 2 < s` the lower integral of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is finite. -/
+theorem lintegral_ofReal_one_add_sq_rpow_lt_top (hs : 1 / 2 < s) :
+    ∫⁻ x : ℝ, ENNReal.ofReal ((1 + x ^ 2) ^ (-s)) < ⊤ := by
+  rw [lintegral_ofReal_one_add_sq_rpow hs]
+  exact ENNReal.ofReal_lt_top
 
 /-- The total mass of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is `Β(1/2, s - 1/2)`. -/
 theorem integral_one_add_sq_rpow (hs : 1 / 2 < s) :

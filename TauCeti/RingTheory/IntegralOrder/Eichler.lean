@@ -8,7 +8,8 @@ module
 public import TauCeti.RingTheory.IntegralOrder.Matrix
 -- The standard order `TauCeti.M2O0 I` of `M₂(A)`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Lattice
--- `TauCeti.diagGL` is the diagonal conjugation carrying an order onto a standard order.
+-- `Matrix.GeneralLinearGroup.diagonal` is the diagonal conjugation carrying an order onto a
+-- standard order.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- Clearing the denominators of a matrix over the fraction field.
 import TauCeti.RingTheory.Localization.IntegerMultiple
@@ -269,7 +270,8 @@ variable {A K : Type*} [CommRing A] [Field K] [Algebra A K]
 /-- Conjugation by `d = diag(1, u)` scales the off-diagonal entries of a `2 × 2` matrix:
 `d⁻¹ (a b; c e) d = (a, b u; u⁻¹ c, e)`. -/
 private theorem diagGL_inv_mul_mul_diagGL_eq (u : Kˣ) (x : Matrix (Fin 2) (Fin 2) K) :
-    (((diagGL ![1, u])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * x * diagGL ![1, u] =
+    (((GeneralLinearGroup.diagonal ![1, u])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * x *
+        GeneralLinearGroup.diagonal ![1, u] =
       !![x 0 0, x 0 1 * u; (u : K)⁻¹ * x 1 0, x 1 1] := by
   ext i j
   rw [coe_diagGL_inv_mul_mul_apply]
@@ -281,7 +283,7 @@ of the column lattices `A ⊕ A` and `A ⊕ rA`. -/
 theorem map_M2O0_span_singleton_eq_inf {r : A} (hr : algebraMap A K r ≠ 0) :
     (M2O0 (Ideal.span {r})).map (Algebra.ofId A K).mapMatrix =
       (⊥ : Subalgebra A K).matrix ⊓ (⊥ : Subalgebra A K).matrix.map
-        ((innerAut (diagGL ![1, Units.mk0 _ hr])).restrictScalars A :
+        ((innerAut (GeneralLinearGroup.diagonal ![1, Units.mk0 _ hr])).restrictScalars A :
           Matrix (Fin 2) (Fin 2) K →ₐ[A] Matrix (Fin 2) (Fin 2) K) := by
   ext x
   rw [Algebra.mem_inf, mem_map_innerAut_iff, mem_map_M2O0_iff, diagGL_inv_mul_mul_diagGL_eq,
@@ -308,8 +310,9 @@ theorem map_M2O0_span_singleton_eq_inf {r : A} (hr : algebraMap A K r ≠ 0) :
 `b ∈ Aβ` and `c ∈ Aγ` onto `O₀(r)`, where `r = βγ`. -/
 private theorem mem_map_M2O0_diagGL_conj_iff {β γ : K} (hβ : β ≠ 0) {r : A}
     (hr : algebraMap A K r = β * γ) (x : Matrix (Fin 2) (Fin 2) K) :
-    (((diagGL ![1, (Units.mk0 β hβ)⁻¹])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * x *
-        (diagGL ![1, (Units.mk0 β hβ)⁻¹] : GL (Fin 2) K) ∈
+    (((GeneralLinearGroup.diagonal ![1, (Units.mk0 β hβ)⁻¹])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2)
+        (Fin 2) K) * x *
+        (GeneralLinearGroup.diagonal ![1, (Units.mk0 β hβ)⁻¹] : GL (Fin 2) K) ∈
           (M2O0 (Ideal.span {r})).map (Algebra.ofId A K).mapMatrix ↔
       x 0 0 ∈ (⊥ : Subalgebra A K) ∧ x 1 1 ∈ (⊥ : Subalgebra A K) ∧
         x 0 1 ∈ Submodule.span A {β} ∧ x 1 0 ∈ Submodule.span A {γ} := by
@@ -415,7 +418,8 @@ theorem IsOrder.exists_eq_map_innerAut_map_M2O0_of_single_mem (hΛ : IsOrder K �
     rintro rfl
     exact mul_ne_zero hβ hγ (by simpa using hr.symm)
   -- conjugation by `diag(1, β)` carries `Λ` onto `O₀(r)`
-  refine ⟨diagGL ![1, (Units.mk0 β hβ)⁻¹], Ideal.span {r}, by simpa using hr0, ?_⟩
+  refine ⟨GeneralLinearGroup.diagonal ![1, (Units.mk0 β hβ)⁻¹], Ideal.span {r},
+      by simpa using hr0, ?_⟩
   ext x
   rw [mem_map_innerAut_iff, mem_map_M2O0_diagGL_conj_iff hβ hr, hmem]
 

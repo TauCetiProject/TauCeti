@@ -72,6 +72,15 @@ public section
 open Complex Real
 open scoped ContDiff
 
+/-- On the circle of period `2π`, the Fourier monomial of order `n` at a real angle `θ`
+is `exp (n * θ * I)`. -/
+theorem AddCircle.fourier_coe_two_pi (n : ℤ) (θ : ℝ) :
+    fourier n (θ : AddCircle (2 * π)) = Complex.exp (n * θ * I) := by
+  rw [fourier_coe_apply]
+  congr 1
+  push_cast
+  field_simp
+
 namespace TauCeti
 
 variable {T : ℝ}

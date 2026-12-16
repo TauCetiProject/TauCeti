@@ -39,7 +39,8 @@ also cover algebraic functions, where the degree is `0` by convention.
   degree is `0` by convention (`IsAlgebraic.finrank_adjoin_eq_zero`).
 * `TauCeti.Divisor.degree_principal` is the product formula, and
   `TauCeti.Divisor.degree_zeros_eq_degree_poles` restates it as equality of the degrees of the
-  zero and pole divisors.
+  zero and pole divisors. `TauCeti.Divisor.finsum_ord_mul_degree` states it as a sum over all
+  places, `Σ_P ord_P(z) deg(P) = 0`.
 * `TauCeti.Place.finrank_adjoin_eq_mul_degree_of_ord_eq_neg`: `[F : k(z)] = n * deg P` for a
   function `z` whose only pole is `P`, of order `n`.
 * `TauCeti.Place.ord_eq_zero_of_forall_ne_ord_eq_zero`: a function with neither zeros nor poles
@@ -255,6 +256,12 @@ theorem degree_principal (hF : IsFunctionField k F) (z : Fˣ) :
   · rw [principal_eq_zero_of_isAlgebraic hF hz, degree_zero]
   · rw [← zeros_sub_poles hF z, degree_sub, degree_zeros hF z hz, degree_poles hF z hz,
       sub_self]
+
+/-- **The product formula as a sum over places**: `Σ_P ord_P(z) deg(P) = 0` for a unit `z` of an
+algebraic function field, the sum over all places, of which only finitely many contribute. -/
+theorem finsum_ord_mul_degree (hF : IsFunctionField k F) (z : Fˣ) :
+    ∑ᶠ P : Place k F, P.ord (z : F) * P.degree = 0 := by
+  rw [← degree_principal_eq_finsum hF, degree_principal]
 
 /-- The zero and pole divisors of every nonzero function have the same degree. -/
 theorem degree_zeros_eq_degree_poles (hF : IsFunctionField k F) (z : Fˣ) :

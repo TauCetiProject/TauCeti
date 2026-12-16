@@ -32,8 +32,9 @@ domain its absolute norm factors as the product over all height-one primes of th
 cardinality raised to the prime multiplicity. In a Dedekind domain that is infinite and finite
 over `ℤ`, each prime factor of an ideal lies over a prime factor `p` of its absolute norm, with
 multiplicity at most the exponent of `p` in the norm. An ideal of prime absolute norm `p` is a
-maximal ideal over `p` with residue field `𝔽_p`. Over `ℤ` itself, the absolute norm of the ideal
-`(n)` is `|n|`.
+maximal ideal over `p` with residue field `𝔽_p`, and modulo it every element is congruent to an
+integer multiple of any element outside it. Over `ℤ` itself, the absolute norm of the ideal `(n)`
+is `|n|`.
 
 The cardinality of the quotient of a submodule `p` by a submodule `N` of `p` is the index of the
 image of `N` in `p`, as additive subgroups of the ambient module.
@@ -545,6 +546,18 @@ theorem inertiaDeg_int_eq_one_of_prime_absNorm [Infinite S] [Module.Finite ℤ S
   have := liesOver_span_absNorm_of_prime hv
   have := isMaximal_of_prime_absNorm hv
   exact Nat.pow_right_injective hv.two_le ((pow_inertiaDeg (absNorm v) v).trans (pow_one _).symm)
+
+/-- Modulo an ideal `v` of prime absolute norm, every element is congruent to an integer multiple
+of any given `a ∉ v`. -/
+theorem exists_sub_intCast_mul_mem_of_prime_absNorm (hv : (absNorm v).Prime) {a : S} (ha : a ∉ v)
+    (y : S) : ∃ c : ℤ, y - c * a ∈ v := by
+  have : Fact (absNorm v).Prime := ⟨hv⟩
+  have hcard : Nat.card (S ⧸ v) = absNorm v := by
+    rw [absNorm_of_ne_bot (ne_bot_of_prime_absNorm hv), Submodule.cardQuot_apply]
+  -- The quotient has prime order, so the nonzero class of `a` generates its additive group.
+  obtain ⟨c, hc⟩ := mem_zmultiples_of_prime_card hcard (g' := Quotient.mk v y)
+    (mt Quotient.eq_zero_iff_mem.mp ha)
+  exact ⟨c, Quotient.eq.mp (by simpa [zsmul_eq_mul] using hc.symm)⟩
 
 end Ideal
 

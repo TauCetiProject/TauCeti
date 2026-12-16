@@ -181,11 +181,11 @@ theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasSecti
   obtain ⟨κ, c, ρ, O, hO, hOf, hρ⟩ :=
     exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e₀ he₀ hx
   -- Cutoffs `χᵢ` equal to `1` near the supports of the `ρᵢ`, supported in the `Oᵢ`.
-  choose χ _ hχ hχO using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e₀ (c i)).target, (e₀ (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact
-    (hO i).1 (hO i).2.1 (hO i).2.2
+  choose χ _ hχ hχO using fun i ↦
+    (ρ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) ((hO i).1.mem_nhdsSet.2 (hO i).2.1)
   refine ⟨κ, c, fun i ↦ e₀ (c i), fun i ↦ he₀ (c i), fun i ↦ hE₀ (c i), fun i ↦ hF₀ (c i), ρ, χ,
-    hOf.subset fun i ↦ image_mono (union_subset (hO i).2.1 (hχO i)), fun x ↦ ?_, hχ,
+    hOf.subset fun i ↦ image_mono
+      (union_subset (hO i).2.1 (subset_of_mem_nhdsSet (hχO i))), fun x ↦ ?_, hχ,
     fun m P hP i ↦ hfull m P hP (c i)⟩
   rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he₀ (c i)), hρ x, Complex.ofReal_one]
 
