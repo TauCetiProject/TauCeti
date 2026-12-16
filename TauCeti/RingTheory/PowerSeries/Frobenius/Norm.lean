@@ -8,7 +8,8 @@ module
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import TauCeti.RingTheory.Norm.Basic
+import TauCeti.RingTheory.PowerBasis
 
 /-!
 # Coleman's norm on power series
@@ -98,38 +99,28 @@ theorem norm_frobeniusAlgebra_frobeniusSubst (a : R⟦X⟧) :
 theorem norm_frobeniusAlgebra_C (c : R) : N (C c) = C (c ^ p) := by
   rw [← frobeniusSubst_C p c, norm_frobeniusAlgebra_frobeniusSubst p hp, map_pow]
 
-/-- Coleman's norm of `-f` is `(-1) ^ p` times the norm of `f`. -/
-theorem norm_frobeniusAlgebra_neg (f : R⟦X⟧) : N (-f) = (-1) ^ p * N f := by
-  have h : N (-1) = (-1) ^ p := by simpa using norm_frobeniusAlgebra_frobeniusSubst p hp (-1)
-  rw [neg_eq_neg_one_mul, map_mul, h]
-
 /-- **The characteristic polynomial of `1 + X`.** For every scalar `a`, Coleman's norm of
 `φ a - (1 + X)` is `a ^ p - (1 + X)`. Equivalently, multiplication by `1 + X` has characteristic
 polynomial `Z ^ p - (1 + X)` over the Frobenius scalars. -/
 theorem norm_frobeniusAlgebra_frobeniusSubst_sub_one_add_X (a : R⟦X⟧) :
     N (frobeniusSubst R p a - (1 + X)) = a ^ p - (1 + X) := by
-  -- The Frobenius algebra is supplied term by term rather than as a local instance of the whole
-  -- proof: the scalar matrices over the base copy of `R⟦X⟧` use the ordinary self-algebra, which
-  -- such an instance would shadow.
-  let pb := frobeniusPowerBasis R p hp
-  have hchar := Matrix.eval_charpoly
-    (letI := frobeniusAlgebra R p; Algebra.leftMulMatrix pb.basis pb.gen) a
-  rw [(letI := frobeniusAlgebra R p; charpoly_leftMulMatrix pb), frobeniusPowerBasis_gen,
-    minpoly_frobeniusAlgebra_one_add_X p hp] at hchar
-  have hcomm := @AlgHom.commutes _ _ _ _ _ _ (frobeniusAlgebra R p) _
-    (@Algebra.leftMulMatrix _ _ _ _ (frobeniusAlgebra R p) _ _ _
-      (@PowerBasis.basis _ _ _ _ (frobeniusAlgebra R p) pb)) a
-  rw [(letI := frobeniusAlgebra R p; Algebra.norm_eq_matrix_det pb.basis),
-    ← algebraMap_frobeniusAlgebra_apply, map_sub, hcomm, Matrix.algebraMap_eq_diagonal]
-  simpa [Pi.algebraMap_def] using hchar.symm
+  have h := (letI := frobeniusAlgebra R p
+    (frobeniusPowerBasis R p hp).norm_algebraMap_sub_gen a)
+  rw [frobeniusPowerBasis_gen, minpoly_frobeniusAlgebra_one_add_X p hp,
+    algebraMap_frobeniusAlgebra_apply] at h
+  simpa using h
 
 /-- Coleman's norm of `(1 + X) - φ a` is `(-1) ^ (p - 1) * ((1 + X) - a ^ p)`. -/
 theorem norm_frobeniusAlgebra_one_add_X_sub_frobeniusSubst (a : R⟦X⟧) :
     N (1 + X - frobeniusSubst R p a) = (-1) ^ (p - 1) * (1 + X - a ^ p) := by
-  rw [← neg_sub, norm_frobeniusAlgebra_neg p hp,
-    norm_frobeniusAlgebra_frobeniusSubst_sub_one_add_X p hp]
+  have h := (letI := frobeniusAlgebra R p
+    (frobeniusPowerBasis R p hp).norm_gen_sub_algebraMap a)
+  rw [frobeniusPowerBasis_gen, frobeniusPowerBasis_dim, minpoly_frobeniusAlgebra_one_add_X p hp,
+    algebraMap_frobeniusAlgebra_apply] at h
+  rw [h]
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Fact.out : p.Prime).ne_zero
-  rw [Nat.add_sub_cancel]
+  simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
+    Nat.add_sub_cancel]
   ring
 
 /-- **Norm of one plus the variable.** `N (1 + X) = (-1) ^ (p - 1) * (1 + X)`; the sign is
@@ -148,10 +139,12 @@ only if `c ^ (p - 1) = 1`. At `p = 2` only `1` is fixed, while `-1` is fixed for
 theorem units_map_C_mem_frobeniusNormFixedUnits_iff (c : Rˣ) :
     Units.map ((C : R →+* R⟦X⟧) : R →* R⟦X⟧) c ∈ frobeniusNormFixedUnits R p ↔
       c ^ (p - 1) = 1 := by
-  rw [mem_frobeniusNormFixedUnits, Units.coe_map, MonoidHom.coe_ofClass,
-    norm_frobeniusAlgebra_C p hp, C_injective.eq_iff, ← Units.val_pow_eq_pow_val, Units.val_inj,
-    ← mul_eq_right (a := c ^ (p - 1)) (b := c), ← pow_succ,
-    Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
+  -- The norm sends `C c` to `C (c ^ p)`, so the condition is `c ^ p = c` in the group `Rˣ`.
+  have h : Units.map ((C : R →+* R⟦X⟧) : R →* R⟦X⟧) c ∈ frobeniusNormFixedUnits R p ↔
+      c ^ p = c := by
+    simp [norm_frobeniusAlgebra_C p hp, Units.ext_iff, -map_pow, C_injective.eq_iff]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Fact.out : p.Prime).ne_zero
+  rw [h, pow_succ, mul_eq_right, Nat.add_sub_cancel]
 
 end Basis
 

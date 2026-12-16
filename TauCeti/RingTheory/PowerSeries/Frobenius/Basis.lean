@@ -501,6 +501,16 @@ theorem frobeniusPowerBasis_dim :
     @PowerBasis.dim _ _ _ _ (frobeniusAlgebra R p) (frobeniusPowerBasis R p hp) = p :=
   (rfl)
 
+/-- Reindexed by `Fin p`, the basis of the Frobenius power basis is `frobeniusBasis`. -/
+@[simp]
+theorem frobeniusPowerBasis_basis :
+    @Module.Basis.reindex _ _ _ _ _ _ (frobeniusAlgebra R p).toModule
+      (@PowerBasis.basis _ _ _ _ (frobeniusAlgebra R p) (frobeniusPowerBasis R p hp))
+      (finCongr (frobeniusPowerBasis_dim p hp)) = frobeniusBasis R p hp := by
+  let : Module R⟦X⟧ R⟦X⟧ := (frobeniusAlgebra R p).toModule
+  unfold frobeniusPowerBasis
+  rw [finCongr_refl, Module.Basis.reindex_refl]
+
 end Basis
 
 /-! At `p = 2` the scalar `X` acts on `1` by `2 X + X ^ 2`, not by `X`. -/
