@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
+import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.ExteriorAlgebra.OfAlternating
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
-# Wedge products with one factor omitted
+# Wedge products of families of vectors
 
 For a family `v : Fin (n + 1) → M`, the wedge product `ιMulti R n (v ∘ p.succAbove)` omits the
 factor `v p`. Multiplying it on the left by `ι R (v p)` restores the full wedge product up to the
@@ -20,6 +23,9 @@ gives `0`, since `v i` then occurs twice (`ExteriorAlgebra.ι_mul_ιMulti_comp_s
 
 These are the identities behind the expansion of a top-degree form `d(∑_p (-1)^p f_p v̂_p)`, as
 in the coordinate expression of the exterior derivative of an `(n - 1)`-form.
+
+The wedge product of a basis `b` indexed by `Fin n` is a volume element: the coefficient `c` of
+`c • ιMulti R n b` is determined by the product (`Module.Basis.smul_ιMulti_injective`).
 -/
 
 public section
@@ -47,5 +53,13 @@ theorem ι_mul_ιMulti_comp_succAbove_of_ne {n : ℕ} (v : Fin (n + 1) → M) {i
   obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq h
   rw [ι_mul_ιMulti]
   exact ιMulti_eq_zero_of_not_inj fun hinj ↦ Fin.succ_ne_zero k (hinj (by simp)).symm
+
+/-- The wedge product of a basis is a volume element whose multiples have a unique coefficient:
+`c • ιMulti R n b = d • ιMulti R n b` only if `c = d`. -/
+theorem _root_.Module.Basis.smul_ιMulti_injective {n : ℕ} (b : Module.Basis (Fin n) R M) :
+    Function.Injective fun c : R ↦ c • ιMulti R n b := fun c d h ↦ by
+  simpa only [map_smul, liftAlternating_apply_ιMulti, Pi.single_eq_same, b.det_self,
+    smul_eq_mul, mul_one] using
+    congrArg (liftAlternating (Pi.single n b.det : ∀ i, M [⋀^Fin i]→ₗ[R] R)) h
 
 end ExteriorAlgebra
