@@ -9,8 +9,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Bochner.CharFun.PosDef
 public import TauCeti.Analysis.PositiveDefinite.Function.Kernel
--- The remaining imports are proof-only: the integrability of the complex Gaussian, and the
--- passage from complex to real positive-semidefinite kernels.
+-- The remaining imports are proof-only: the inner product on the separation quotient, the
+-- integrability of the complex Gaussian, and the passage from complex to real
+-- positive-semidefinite kernels.
+import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -140,7 +142,7 @@ end FiniteDimensional
 
 section General
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- The translation-invariant kernel attached to the Gaussian, `(a, b) ↦ exp (-c‖a - b‖²)`, is
 positive definite for every `c ≥ 0`, on any real inner-product space. This is the kernel form of
@@ -155,14 +157,16 @@ theorem posSemidef_cexp_neg_mul_sq_norm {c : ℝ} (hc : 0 ≤ c) :
     Matrix.PosSemidef fun a b : V => Complex.exp (-(c * ‖a - b‖ ^ 2 : ℝ)) := by
   refine posSemidef_iff_finite_sum.mpr ⟨fun a b => ?_, fun {ι : Type} _ v x => ?_⟩
   · rw [RCLike.star_def, ← Complex.exp_conj, map_neg, Complex.conj_ofReal, norm_sub_rev]
-  · -- Restrict to the span of the finite family, a finite-dimensional inner-product space.
-    let W := Submodule.span ℝ (Set.range v)
-    have : FiniteDimensional ℝ W := .span_of_finite ℝ (Set.finite_range v)
+  · -- Restrict to the span of the finite family in the separation quotient of `V`, a
+    -- finite-dimensional inner-product space.
+    let q : ι → SeparationQuotient V := fun i => .mk (v i)
+    let W := Submodule.span ℝ (Set.range q)
+    have : FiniteDimensional ℝ W := .span_of_finite ℝ (Set.finite_range q)
     let _mW : MeasurableSpace W := borel W
     have : BorelSpace W := ⟨rfl⟩
-    let w : ι → W := fun i => ⟨v i, Submodule.subset_span (Set.mem_range_self i)⟩
+    let w : ι → W := fun i => ⟨q i, Submodule.subset_span (Set.mem_range_self i)⟩
     have hnorm : ∀ i j, ‖w i - w j‖ = ‖v i - v j‖ := fun i j => by
-      simp [w]
+      simp [w, q, ← SeparationQuotient.mk_sub]
     have h := (posSemidef_iff_finite_sum.mp
       (posSemidef_cexp_neg_mul_sq_norm_of_finiteDimensional (V := W) hc)).2 w x
     simpa only [hnorm] using h
