@@ -41,6 +41,6 @@ theorem isLeFiberMeasure_conjTranspose_mul {ι a b n : Type*} [Fintype ι] [Fint
     (by fun_prop) (Measure.finiteAt_nhds volume _) (fun t ↦ .of_forall fun X ↦ ?_)
     (.of_forall fun X ↦ Continuous.continuousAt (by fun_prop))
   rw [Matrix.mul_add, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hD, hDR]
-  rw [one_mul, zero_mul, add_zero]
+  rw [Matrix.one_mul, Matrix.zero_mul, add_zero]
 
 end Matrix
