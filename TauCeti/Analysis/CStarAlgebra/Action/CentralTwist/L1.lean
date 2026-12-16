@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Integrated
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.L1
 import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Pointwise
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Bochner L¹ for a central multiplier cocycle
@@ -26,7 +27,9 @@ For a regular left-invariant measure, the formulas on integrable representatives
 everywhere, even when the group is not σ-compact. They allow calculations in the completion
 using the right multiplier action in the convolution and the adjoint left action in the
 involution. The integrated form of a twisted covariant pair acts by Hilbert-space vector
-integrals, with no separability assumption on the space or the coefficients.
+integrals via `TauCeti.orbitIntegralCLM`. It only requires an R₁ space and a Borel measure
+inner regular on sets of finite measure, with no separability assumption on the space or
+the coefficients.
 
 The conventions follow Packer and Raeburn, *Twisted crossed products of C*-algebras*,
 §2, with the modular character in the convention of `CStarAction.twistedInvolution`.
@@ -219,8 +222,9 @@ theorem ae_integrable_convolution_integrand {f g : G → A} (hf : Integrable f �
     (.of_forall fun _ => map_zero _)) ?_
   exact .of_forall fun r => (DoubleCentralizer.norm_unitary_snd _ _).le
 
--- Use scalar convolution of norms as an L¹ majorant. The untwisted pointwise theorem
--- already handles localization to σ-finite supports on arbitrary locally compact groups.
+-- The review of #56172 motivated reusing the untwisted estimates. Applying the untwisted
+-- pointwise theorem to the scalar convolution of norms gives an L¹ majorant and handles
+-- localization to σ-finite supports on arbitrary locally compact groups.
 private theorem exists_twistedConvolution_majorant {f g : G → A} (hf : Integrable f μ)
     (hg : Integrable g μ) :
     ∃ m : Lp ℝ 1 μ, ‖m‖ ≤ ‖hf.toL1 f‖ * ‖hg.toL1 g‖ ∧
@@ -295,20 +299,19 @@ theorem convolutionL1_toL1_ae_eq {f g : G → A} (hf : Integrable f μ) (hg : In
     simpa only [hclass, sub_self, norm_zero, zero_mul, mul_zero, add_zero] using
       (((hlim'.fst_nhds.sub (tendsto_const_nhds (x := hf.toL1 f))).norm.mul hlim'.snd_nhds.norm).add
         ((hlim'.snd_nhds.sub (tendsto_const_nhds (x := hg.toL1 g))).norm.const_mul ‖hf.toL1 f‖))
-  obtain ⟨k, hk, hmk⟩ := (tendstoInMeasure_of_tendsto_Lp hm0).exists_seq_tendsto_ae
-  obtain ⟨l, hl, hpl⟩ :=
-    (tendstoInMeasure_of_tendsto_Lp (hprod.comp hk.tendsto_atTop)).exists_seq_tendsto_ae
+  obtain ⟨k, _, hk⟩ := ((tendstoInMeasure_of_tendsto_Lp hm0).prodMk
+    (tendstoInMeasure_of_tendsto_Lp hprod)).exists_seq_tendsto_ae
   have hcc (n : ℕ) : ω.convolutionL1 μ (i (p n).1) (i (p n).2) =ᵐ[μ]
       twistedConvolution ω μ (p n).1 (p n).2 := by
     rw [convolutionL1_toLp, ← coe_convolution]
     exact CompactlySupportedContinuousMap.coeFn_toLp ℂ _
-  filter_upwards [hmk, hpl, ae_all_iff.2 hm', ae_all_iff.2 hcc, Lp.coeFn_zero ℝ 1 μ]
-    with s hs ht hb he hz
+  filter_upwards [hk, ae_all_iff.2 hm', ae_all_iff.2 hcc, Lp.coeFn_zero ℝ 1 μ]
+    with s hs hb he hz
   rw [hz, Pi.zero_apply] at hs
-  refine tendsto_nhds_unique ht ?_
+  refine tendsto_nhds_unique hs.snd_nhds ?_
   apply tendsto_iff_norm_sub_tendsto_zero.2
-  refine squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_) (hs.comp hl.tendsto_atTop)
-  exact (he (k (l n))).symm ▸ hb (k (l n))
+  refine squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_) hs.fst_nhds
+  exact (he (k n)).symm ▸ hb (k n)
 
 /-- Pointwise formula for the twisted product of two Bochner L¹ classes. -/
 theorem coeFn_convolutionL1 (f g : Lp A 1 μ) :
@@ -332,13 +335,13 @@ theorem involutionL1_toL1_ae_eq {f : G → A} (hf : Integrable f μ) :
   refine (CompactlySupportedContinuousMap.denseRange_toLp ENNReal.one_ne_top μ ℂ).induction_on
     (p := fun x => ω.involutionL1 μ x =ᵐ[μ] fun s => F s (x s⁻¹)) (hf.toL1 f) ?_ ?_
   · refine IsSeqClosed.isClosed fun {x x₀} hx hlim => ?_
-    obtain ⟨k, hk, h₁⟩ := (tendstoInMeasure_of_tendsto_Lp hlim).exists_seq_tendsto_ae
-    have ht := ((ω.involutionL1 μ).continuous.tendsto x₀).comp (hlim.comp hk.tendsto_atTop)
-    obtain ⟨l, hl, h₂⟩ := (tendstoInMeasure_of_tendsto_Lp ht).exists_seq_tendsto_ae
-    filter_upwards [hinv.ae h₁, h₂, ae_all_iff.2 hx] with s hs ht' he
+    have ht := ((ω.involutionL1 μ).continuous.tendsto x₀).comp hlim
+    obtain ⟨k, _, hk⟩ := ((tendstoInMeasure_of_tendsto_Lp hlim).prodMk
+      (tendstoInMeasure_of_tendsto_Lp ht)).exists_seq_tendsto_ae
+    filter_upwards [hinv.ae hk, hk, ae_all_iff.2 hx] with s hs ht' he
     have hc : Continuous (F s) := by unfold F; fun_prop
-    exact tendsto_nhds_unique ht' (((hc.tendsto _).comp (hs.comp hl.tendsto_atTop)).congr
-      fun n => (he (k (l n))).symm)
+    exact tendsto_nhds_unique ht'.snd_nhds (((hc.tendsto _).comp hs.fst_nhds).congr
+      fun n => (he (k n)).symm)
   · intro x
     rw [involutionL1_toLp]
     filter_upwards [CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ (ω.involution x),
@@ -384,62 +387,48 @@ theorem integrable_integrand_of_integrable {f : G → A} (hf : Integrable f μ) 
     (.of_forall fun s => ((map_continuous P.pi).clm_apply continuous_const).continuousAt)
     (.of_forall fun _ => by simp)
 
-private theorem continuous_integral_pi_unitaryMap (v : H) :
-    Continuous fun f : Lp A 1 μ => ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ := by
-  refine (LipschitzWith.of_dist_le_mul (K := ‖v‖₊) fun f g => ?_).continuous
-  rw [dist_eq_norm, dist_eq_norm, coe_nnNorm, mul_comm, L1.norm_eq_integral_norm,
-    ← integral_mul_const, ← integral_sub
-      (P.integrable_integrand_of_integrable (L1.integrable_coeFn f) v)
-      (P.integrable_integrand_of_integrable (L1.integrable_coeFn g) v)]
-  refine norm_integral_le_of_norm_le ((L1.integrable_coeFn (f - g)).norm.mul_const _) ?_
-  filter_upwards [Lp.coeFn_sub f g] with s hs
-  rw [hs, Pi.sub_apply, ← sub_apply, ← map_sub]
-  exact P.norm_pi_unitaryMap_apply_le _ _ _
-
-end Integrability
-
-variable [IsTopologicalGroup G] [LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ]
-  [μ.InnerRegularCompactLTTop] [μ.IsMulLeftInvariant]
-
 variable (μ) in
-/-- The integrated representation of the cocycle-twisted Banach ⋆-algebra on Bochner L¹. -/
+/-- The integrated operator on Bochner L¹, defined by integrating each Hilbert-space orbit. -/
 def integratedOperatorBochnerL1 : Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
-  let T : Completion (ω.ConvolutionAlgebra μ) →L[ℂ] (H →L[ℂ] H) :=
-    { toLinearMap := (P.integratedStarAlgHomL1 μ : _ →ₗ[ℂ] _)
-      cont := P.continuous_integratedStarAlgHomL1 μ }
-  T.comp (completionEquivL1 ω μ).symm.toContinuousLinearEquiv.toContinuousLinearMap
-
-/-- Agreement with the integrated ⋆-homomorphism on the abstract completion. -/
-@[simp]
-theorem integratedStarAlgHomL1_completionEquivL1_symm (f : Lp A 1 μ) :
-    P.integratedStarAlgHomL1 μ ((completionEquivL1 ω μ).symm f) =
-      P.integratedOperatorBochnerL1 μ f :=
-  (rfl)
-
-@[simp]
-theorem integratedOperatorBochnerL1_completionEquivL1 (x : Completion (ω.ConvolutionAlgebra μ)) :
-    P.integratedOperatorBochnerL1 μ (completionEquivL1 ω μ x) =
-      P.integratedStarAlgHomL1 μ x := by
-  rw [← integratedStarAlgHomL1_completionEquivL1_symm, LinearIsometryEquiv.symm_apply_apply]
-
-@[simp]
-theorem integratedOperatorBochnerL1_toLp (f : C_c(G, A)) :
-    P.integratedOperatorBochnerL1 μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f) =
-      P.integratedOperator μ f := by
-  rw [← integratedStarAlgHomL1_completionEquivL1_symm, completionEquivL1_symm_toLp,
-    integratedStarAlgHomL1_coe, ofConv_toConv]
+  LinearMap.mkContinuous
+    { toFun f := orbitIntegralCLM (fun s => P.pi (f s) ∘L (P.unitaryMap s : H →L[ℂ] H))
+        (by simpa only [ContinuousLinearMap.comp_apply] using
+          P.integrable_integrand_of_integrable (L1.integrable_coeFn f))
+      map_add' f g := by
+        ext v
+        simp only [orbitIntegralCLM_apply, ContinuousLinearMap.comp_apply, add_apply]
+        rw [← integral_add (P.integrable_integrand_of_integrable (L1.integrable_coeFn f) v)
+          (P.integrable_integrand_of_integrable (L1.integrable_coeFn g) v)]
+        refine integral_congr_ae ?_
+        filter_upwards [Lp.coeFn_add f g] with s hs
+        rw [hs, Pi.add_apply, map_add, add_apply]
+      map_smul' c f := by
+        ext v
+        simp only [orbitIntegralCLM_apply, ContinuousLinearMap.comp_apply, RingHom.id_apply,
+          smul_apply, ← integral_smul]
+        refine integral_congr_ae ?_
+        filter_upwards [Lp.coeFn_smul c f] with s hs
+        rw [hs, Pi.smul_apply, map_smul, smul_apply] }
+    1 fun f => by
+      rw [one_mul, L1.norm_eq_integral_norm]
+      exact norm_orbitIntegralCLM_le _ _ (L1.integrable_coeFn f).norm
+        (.of_forall fun _ => norm_nonneg _) fun v =>
+          .of_forall fun s => P.norm_pi_unitaryMap_apply_le _ s v
 
 /-- The action of the integrated representation is given by a vector integral. -/
 theorem integratedOperatorBochnerL1_apply (f : Lp A 1 μ) (v : H) :
     P.integratedOperatorBochnerL1 μ f v = ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ := by
-  have hd := CompactlySupportedContinuousMap.denseRange_toLp (E := A) ENNReal.one_ne_top μ ℂ
-  refine congrFun (hd.equalizer
-    ((P.integratedOperatorBochnerL1 μ).continuous.clm_apply (continuous_const (y := v)))
-    (P.continuous_integral_pi_unitaryMap v) ?_) f
-  funext g
-  simp only [Function.comp_apply, integratedOperatorBochnerL1_toLp, integratedOperator_apply]
+  simp only [integratedOperatorBochnerL1, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
+    AddHom.coe_mk, orbitIntegralCLM_apply, ContinuousLinearMap.comp_apply]
+
+@[simp]
+theorem integratedOperatorBochnerL1_toLp [IsFiniteMeasureOnCompacts μ] (f : C_c(G, A)) :
+    P.integratedOperatorBochnerL1 μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f) =
+      P.integratedOperator μ f := by
+  ext v
+  rw [integratedOperatorBochnerL1_apply, integratedOperator_apply]
   refine integral_congr_ae ?_
-  filter_upwards [CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ g] with s hs
+  filter_upwards [CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ f] with s hs
   rw [hs]
 
 /-- The vector integral can be evaluated using any integrable representative. -/
@@ -452,17 +441,45 @@ theorem integratedOperatorBochnerL1_toL1_apply {f : G → A} (hf : Integrable f 
   filter_upwards [hf.coeFn_toL1] with s hs
   rw [hs]
 
-/-- The integrated operator is contractive for the Bochner L¹ norm. -/
-theorem norm_integratedOperatorBochnerL1_apply_le (f : Lp A 1 μ) :
-    ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ := by
-  simpa only [integratedStarAlgHomL1_completionEquivL1_symm, LinearIsometryEquiv.norm_map] using
-    P.norm_integratedStarAlgHomL1_le μ ((completionEquivL1 ω μ).symm f)
-
 variable (μ) in
 /-- The integrated representation has operator norm at most one. -/
 theorem norm_integratedOperatorBochnerL1_le : ‖P.integratedOperatorBochnerL1 μ‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f => by
-    simpa only [one_mul] using P.norm_integratedOperatorBochnerL1_apply_le f
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- The integrated operator is contractive for the Bochner L¹ norm. -/
+theorem norm_integratedOperatorBochnerL1_apply_le (f : Lp A 1 μ) :
+    ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ := by
+  simpa only [one_mul] using
+    (P.integratedOperatorBochnerL1 μ).le_of_opNorm_le (P.norm_integratedOperatorBochnerL1_le μ) f
+
+/-- At the trivial cocycle the ordinary and twisted L¹ representations coincide. -/
+@[simp]
+theorem toCovariantRepresentation_integratedOperatorBochnerL1 (P : CentralCovariantPair H α 1) :
+    P.toCovariantRepresentation.integratedOperatorBochnerL1 μ =
+      P.integratedOperatorBochnerL1 μ := by
+  ext f v
+  simp [CovariantRepresentation.integratedOperatorBochnerL1_apply,
+    integratedOperatorBochnerL1_apply]
+
+end Integrability
+
+variable [IsTopologicalGroup G] [LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ]
+  [μ.InnerRegularCompactLTTop] [μ.IsMulLeftInvariant]
+
+/-- Agreement with the integrated ⋆-homomorphism on the abstract completion. -/
+@[simp]
+theorem integratedOperatorBochnerL1_completionEquivL1 (x : Completion (ω.ConvolutionAlgebra μ)) :
+    P.integratedOperatorBochnerL1 μ (completionEquivL1 ω μ x) =
+      P.integratedStarAlgHomL1 μ x := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | ih f => simp
+
+@[simp]
+theorem integratedStarAlgHomL1_completionEquivL1_symm (f : Lp A 1 μ) :
+    P.integratedStarAlgHomL1 μ ((completionEquivL1 ω μ).symm f) =
+      P.integratedOperatorBochnerL1 μ f := by
+  rw [← integratedOperatorBochnerL1_completionEquivL1, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The integrated representation sends twisted convolution to operator multiplication. -/
 @[simp]
@@ -480,15 +497,18 @@ theorem integratedOperatorBochnerL1_involutionL1 (f : Lp A 1 μ) :
   simp only [← integratedStarAlgHomL1_completionEquivL1_symm,
     completionEquivL1_symm_involutionL1, map_star]
 
-/-- At the trivial cocycle the ordinary and twisted L¹ representations coincide. -/
-@[simp]
-theorem toCovariantRepresentation_integratedOperatorBochnerL1 (P : CentralCovariantPair H α 1) :
-    P.toCovariantRepresentation.integratedOperatorBochnerL1 μ =
-      P.integratedOperatorBochnerL1 μ := by
-  ext f v
-  simp [CovariantRepresentation.integratedOperatorBochnerL1_apply,
-    integratedOperatorBochnerL1_apply]
-
 end CentralCovariantPair
+
+/-- Viewing a nondegenerate covariant representation as a pair for the trivial cocycle
+preserves its integrated operator on Bochner L¹. -/
+@[simp]
+theorem CovariantRepresentation.toCentralCovariantPair_integratedOperatorBochnerL1
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    [R1Space G] [μ.InnerRegularCompactLTTop] (P : CovariantRepresentation α H)
+    (hπ : P.coefficient.IsNondegenerate) :
+    (P.toCentralCovariantPair hπ).integratedOperatorBochnerL1 μ =
+      P.integratedOperatorBochnerL1 μ := by
+  rw [← CentralCovariantPair.toCovariantRepresentation_integratedOperatorBochnerL1,
+    P.toCovariantRepresentation_toCentralCovariantPair]
 
 end TauCeti.CStarAction
