@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Quantile
-import TauCeti.MeasureTheory.Measure.Bonferroni
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Distributions.Uniform.Basic
 
