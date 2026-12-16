@@ -62,10 +62,8 @@ noncomputable def projectiveDeterminantBaseChangeEquiv :
     exact (Submodule.map_symm_eq_iff (ExteriorAlgebra.baseChangeEquiv R M A).toLinearEquiv).mp
       (ExteriorAlgebra.baseChangeEquiv_symm_map_projectiveDeterminant A)
   LinearEquiv.ofBijective (f.codRestrict _ fun x ↦ h ▸ f.mem_range_self x)
-    (Module.Invertible.bijective_of_surjective fun y ↦
-      have hy : (y : ExteriorAlgebra A (A ⊗[R] M)) ∈ f.range := h.symm ▸ y.property
-      have ⟨x, hx⟩ := LinearMap.mem_range.mp hy
-      ⟨x, Subtype.ext hx⟩)
+    (Module.Invertible.bijective_of_surjective (by
+      rw [← LinearMap.range_eq_top, LinearMap.range_codRestrict, h, Submodule.comap_subtype_self]))
 
 @[simp]
 theorem coe_projectiveDeterminantBaseChangeEquiv_tmul (a : A) (x : projectiveDeterminant R M) :
@@ -132,3 +130,21 @@ theorem _root_.LinearMap.projectiveDeterminantMap_eq_smul_id (f : Module.End R M
   LinearMap.ext fun x ↦ by simp
 
 end TauCeti
+
+namespace exteriorPower
+
+open TauCeti
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- An endomorphism `f` of a finite projective module of constant rank `d` acts on the top exterior
+power `⋀[R]^d M` by multiplication by its determinant `LinearMap.projectiveDet f`. -/
+theorem map_eq_projectiveDet_smul_id [Module.Finite R M] [Module.Projective R M] {d : ℕ}
+    (hd : ∀ p, rankAtStalk (R := R) M p = d) (f : Module.End R M) :
+    map d f = LinearMap.projectiveDet f • LinearMap.id := by
+  refine LinearMap.ext fun x ↦ Subtype.ext ?_
+  rw [coe_map, LinearMap.smul_apply, LinearMap.id_apply, Submodule.coe_smul_of_tower]
+  exact f.map_exteriorAlgebra_eq_projectiveDet_smul_of_mem
+    (by rw [projectiveDeterminant_constantRank hd]; exact x.property)
+
+end exteriorPower
