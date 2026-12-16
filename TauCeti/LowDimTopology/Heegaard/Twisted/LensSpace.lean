@@ -267,7 +267,8 @@ theorem finrank_homology_twistedHatDifferential_addBasepoint_lensSpace :
         (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s)).homology
         (twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero r)) = p := by
   rw [((addBasepointLensSpaceTwistedHomologyEquiv r).restrictScalars (ZMod 2)).finrank_eq,
-    Module.finrank_finsupp, finrank_quotient_span_one_add_single_of_zmultiples_eq_top
+    Module.finrank_finsupp,
+    MonoidAlgebra.finrank_quotient_span_one_add_single_of_zmultiples_eq_top _
       (zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff.mpr
         periodicDomains_lensSpace), mul_one,
     ← Fintype.card_of_bijective (lensSpaceGenerator_bijective (p := p) (q := q) (r := s)),
@@ -289,7 +290,7 @@ theorem finrank_hatHomology_addBasepoint_lensSpace :
 `Tor₁^R(HF_tw, R ⧸ (1 + t))` of the derived change of coefficients `t ↦ 1`
 (`TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso`) is again a sum of copies of
 `R ⧸ (1 + t)`, one for each generator of the genus-one diagram of `L(p, q)`. Each copy is `𝔽₂`
-(`TauCeti.HeegaardRegionSystem.finrank_quotient_span_one_add_single_of_zmultiples_eq_top`), so
+(`MonoidAlgebra.finrank_quotient_span_one_add_single_of_zmultiples_eq_top`), so
 these `p` dimensions are the half of the hat homology, of rank `2 p`
 (`finrank_hatHomology_addBasepoint_lensSpace`), which the reduction of the twisted homology
 misses. For `S³` this is
