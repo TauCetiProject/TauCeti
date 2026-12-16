@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Relative
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 
 /-!
@@ -415,15 +416,6 @@ variable {E' : Type u} {H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {M' : Type v} [TopologicalSpace M']
   [ChartedSpace H' M'] [IsManifold I' 2 M'] {W' : Opens M'} {f : M → M'} {g : W → W'}
 
-omit [IsManifold I 2 M] [IsManifold I' 2 M'] in
-/-- A map `g : W → W'` of open subsets that restricts a smooth map `f : M → M'` (that is,
-`(g x : M') = f x`) is smooth. -/
-theorem contMDiff_of_val_comp (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
-    ContMDiff I I' ∞ g :=
-  (ContMDiff.subtypeVal_comp_iff W' g).mp (by
-    convert hf.comp contMDiff_subtypeVal using 1
-    exact funext hfg)
-
 /-- Restriction of forms to open subsets is natural in smooth maps of open pairs: restricting to
 `W'` and pulling back along `g : W → W'` is pulling back along `f` and restricting to `W`. -/
 @[reassoc]
@@ -441,7 +433,7 @@ components. -/
 def map (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
     relativeDeRhamComplex I' W' ⟶ relativeDeRhamComplex I W :=
   (CochainComplex.mappingCone.map _ _ _ _
-    (deRhamRestriction_naturality I W hf (contMDiff_of_val_comp I W hf hfg) hfg))⟦(-1 : ℤ)⟧'
+    (deRhamRestriction_naturality I W hf (hf.restrict_of_val_eq hfg) hfg))⟦(-1 : ℤ)⟧'
 
 /-- The induced cochain map is the shift by `-1` of the map of mapping cones induced by pullback
 along `f` and along its restriction `g`. -/
@@ -458,7 +450,7 @@ private theorem relativeCoordinates_map_f (hf : ContMDiff I I' ∞ f)
     relativeCoordinates (deRhamRestriction I W) p q hpq ((map I W hf hfg).f p x) =
       ((extendMap (deRhamComplex.map f hf) _).f p
           (relativeCoordinates (deRhamRestriction I' W') p q hpq x).1,
-        (extendMap (deRhamComplex.map g (contMDiff_of_val_comp I W hf hfg)) _).f q
+        (extendMap (deRhamComplex.map g (hf.restrict_of_val_eq hfg)) _).f q
           (relativeCoordinates (deRhamRestriction I' W') p q hpq x).2) :=
   -- `map` is typed between the mapping cocones, while `relativeCoordinates_map` is stated for the
   -- shifted cone map; the two hom types agree only after unfolding `mappingCocone`.

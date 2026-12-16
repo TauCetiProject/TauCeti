@@ -451,7 +451,7 @@ theorem integration_naturality (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W 
     integration I W n (map I W hf hW n x) =
       homologyMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW)) n
         (integration I' W' n x) := by
-  have hg := relativeDeRhamComplex.contMDiff_of_val_comp I W hf hW.val_restrict_apply
+  have hg := hf.restrict_of_val_eq (U := W) hW.val_restrict_apply
   suffices h : ModuleCat.ofHom (map I W hf hW n) ≫ ModuleCat.ofHom (integration I W n) =
       ModuleCat.ofHom (integration I' W' n) ≫
         homologyMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW)) n from
