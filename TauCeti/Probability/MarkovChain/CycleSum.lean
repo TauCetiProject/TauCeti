@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.Process.Excursion.MarkovChain
+import TauCeti.Data.List.Intervals
 import TauCeti.Probability.MarkovChain.Returns
 
 /-!
@@ -39,8 +40,7 @@ space, whose cycle sum is `ℙ_x`-integrable (at any state):
 On a counting-measure-irreducible chain with `x` recurrent, every invariant measure `μ` with
 `μ {x} ≠ ∞` is `μ {x} • λ_x`, which turns the cycle formula into
 `∫ h ∂μ = μ {x} · E_x[cycleSum x h]` for every invariant measure `μ`, finite or not (if
-`μ {x} = ∞`, then every state has infinite mass and both sides degenerate). An invariant measure
-under which some integrable function has a nonzero integral gives every state a mass in `(0, ∞)`.
+`μ {x} = ∞`, then every state has infinite mass and both sides degenerate).
 
 These identities are the basic input of the regenerative approach to limit theorems for additive
 functionals `∑_{k < n} h (X_k)`. On a countable state space, the sums of `h` over the successive
@@ -66,12 +66,8 @@ return cycles of the chain started at a recurrent state `x` are independent copi
   `ProbabilityTheory.Kernel.Invariant.integrable_cycleSum` and
   `ProbabilityTheory.Kernel.Invariant.integral_eq_measureReal_smul_integral_cycleSum`: the cycle
   formula against an invariant measure of an irreducible chain.
-* `ProbabilityTheory.Kernel.Invariant.apply_singleton_ne_zero_of_integral_ne_zero` and
-  `ProbabilityTheory.Kernel.Invariant.apply_singleton_ne_top_of_integral_ne_zero`: an invariant
-  measure of an irreducible chain with an integrable function of nonzero integral gives every
-  state a mass in `(0, ∞)`.
-* `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_mul_sum_excursion`: the strong law of large
-  numbers for the sums over successive return cycles.
+* `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`: the strong law of
+  large numbers for the Banach-valued sums over successive return cycles.
 
 ## References
 
@@ -114,6 +110,7 @@ theorem cycleSum_of_hittingAfter_eq {x : α} {w : ℕ → α} {n : ℕ}
   rw [cycleSum_def, hn, ← WithTop.coe_natCast, WithTop.untopD_coe, Nat.cast_id]
 
 /-- On a path that never returns to `x`, the cycle sum is `0`. -/
+@[simp]
 theorem cycleSum_of_hittingAfter_eq_top {x : α} {w : ℕ → α}
     (hw : Function.hittingAfter w {x} 1 = ⊤) (h : α → M) :
     cycleSum x h w = 0 := by
@@ -171,10 +168,8 @@ theorem cycleSum_eq_add_sum_excursion_zero {x : α} {w : ℕ → α} (h0 : w 0 =
   have hm1 : 1 ≤ m := by
     exact_mod_cast hm.symm ▸ Function.start_le_hittingAfter (f := w) (A := {x}) (t₀ := 1)
   have hmx : w m = x := by
-    obtain ⟨s, ⟨hs1, hsm⟩, hsx⟩ := Function.hittingAfter_le_iff.mp hm.symm.le
-    rcases hsm.lt_or_eq with hlt | rfl
-    · exact absurd hsx (Function.notMem_of_lt_hittingAfter hs1 (by rw [← hm]; exact_mod_cast hlt))
-    · exact hsx
+    have hmem := Function.hittingAfter_mem_of_ne_top hw
+    rwa [← hm, WithTop.untopA, WithTop.untopD_coe, Set.mem_singleton_iff] at hmem
   -- The return at time `m` is the first visit after the visit at time `0`.
   have hcount : visitCount w x m = 1 := by
     have hne : ∀ j, 0 < j → j < m → w j ≠ w 0 := fun j hj hjm => h0 ▸
@@ -182,12 +177,9 @@ theorem cycleSum_eq_add_sum_excursion_zero {x : α} {w : ℕ → α} (h0 : w 0 =
         (by rw [← hm]; exact_mod_cast hjm)
     simpa [h0] using visitCount_eq_succ_of_forall_ne w (by omega) hne
   have hv1 : visitTime w x 1 = m := hcount ▸ visitTime_visitCount hmx
-  rw [cycleSum_of_hittingAfter_eq hm.symm, excursion_def, visitTime_zero_of_eq h0, zero_add, hv1]
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  rw [sum_range_succ', h0, add_comm, List.Ico, List.range'_eq_map_range, Nat.add_sub_cancel,
-    List.map_map, List.map_map, sum_eq_multiset_sum, range_val, ← Multiset.coe_range,
-    Multiset.map_coe, Multiset.sum_coe]
-  simp [Function.comp_def, add_comm]
+  rw [cycleSum_of_hittingAfter_eq hm.symm, excursion_def, visitTime_zero_of_eq h0, hv1,
+    List.map_map, List.sum_map_Ico, sum_range_eq_add_Ico _ hm1, h0]
+  simp
 
 end Algebraic
 
@@ -356,38 +348,6 @@ section Irreducible
 
 variable [IsIrreducible Measure.count κ] {μ : Measure α}
 
-omit [IsMarkovKernel κ] [NormedSpace ℝ E] in
-/-- If an invariant measure of an irreducible chain gives some state infinite mass, then it gives
-every state infinite mass, and the zero function is the only integrable function. -/
-theorem Invariant.eq_zero_of_integrable_of_apply_singleton_eq_top (hμ : κ.Invariant μ)
-    (hx : μ {x} = ∞) {g : α → E} (hg : Integrable g μ) :
-    g = 0 := by
-  funext y
-  have hy := hμ.apply_singleton_eq_top_of_reaches hx
-    (isIrreducible_count_iff_forall_reaches.mp ‹_› x y)
-  have hle : ‖g y‖ₑ * μ {y} ≤ ∫⁻ z, ‖g z‖ₑ ∂μ :=
-    (lintegral_singleton (μ := μ) (fun z => ‖g z‖ₑ) y).symm.trans_le
-      (setLIntegral_le_lintegral {y} fun z => ‖g z‖ₑ)
-  by_contra hne
-  rw [hy, ENNReal.mul_top (eNorm_ne_zero.mpr hne)] at hle
-  exact hg.2.ne (top_le_iff.mp hle)
-
-omit [MeasurableSingletonClass α] [IsMarkovKernel κ] in
-/-- An invariant measure of an irreducible chain under which some function has a nonzero integral
-charges every state. -/
-theorem Invariant.apply_singleton_ne_zero_of_integral_ne_zero (hμ : κ.Invariant μ) {g : α → E}
-    (hg : ∫ y, g y ∂μ ≠ 0) (x : α) :
-    μ {x} ≠ 0 :=
-  (hμ.apply_singleton_pos_of_ne_zero (by rintro rfl; simp at hg) x).ne'
-
-omit [IsMarkovKernel κ] in
-/-- An invariant measure of an irreducible chain under which some integrable function has a
-nonzero integral is finite at every state. -/
-theorem Invariant.apply_singleton_ne_top_of_integral_ne_zero (hμ : κ.Invariant μ) {g : α → E}
-    (hgi : Integrable g μ) (hg : ∫ y, g y ∂μ ≠ 0) (x : α) :
-    μ {x} ≠ ∞ := fun hx => by
-  simp [hμ.eq_zero_of_integrable_of_apply_singleton_eq_top hx hgi] at hg
-
 /-- **The cycle formula against an invariant measure**, for functions with values in `[0, ∞]`: on
 an irreducible chain with `x` recurrent, every invariant measure `μ`, finite or not, integrates `h`
 to `μ {x}` times the expected cycle sum of `h` under the chain started at `x`. -/
@@ -452,23 +412,24 @@ end Irreducible
 
 section Excursion
 
-variable [Countable α]
+variable [Countable α] [CompleteSpace E]
 
 /-- **The strong law for excursion sums.** At a recurrent state `x` of a chain on a countable
-state space, let `h` be integrable for the cycle occupation measure. The sums
-`h x + ∑_{y ∈ excursion w x j} h y` of `h` over the successive return cycles of the chain started
-at `x` are independent copies of the cycle sum of `h`, so their averages converge almost surely to
-`∫ h ∂(κ.cycleOccupation x)`. -/
-theorem IsRecurrent.ae_tendsto_inv_mul_sum_excursion (hx : κ.IsRecurrent x) {h : α → ℝ}
+state space, let `h`, with values in a Banach space, be integrable for the cycle occupation
+measure. The sums `h x + ∑_{y ∈ excursion w x j} h y` of `h` over the successive return cycles of
+the chain started at `x` are independent copies of the cycle sum of `h`, so their averages converge
+almost surely to `∫ h ∂(κ.cycleOccupation x)`. -/
+theorem IsRecurrent.ae_tendsto_inv_smul_sum_excursion (hx : κ.IsRecurrent x) {h : α → E}
     (hh : Integrable h (κ.cycleOccupation x)) :
     ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
-      Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∑ j ∈ range N, (h x + ((excursion w x j).map h).sum))
+      Tendsto (fun N : ℕ => (N : ℝ)⁻¹ • ∑ j ∈ range N, (h x + ((excursion w x j).map h).sum))
         atTop (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
+  borelize E
   set P := markovChainLaw (Measure.dirac x) κ
   have hret : ∀ᵐ w ∂P, {n | w n = x}.Infinite :=
     (κ.ae_infinite_setOf_eq_markovChainLaw_dirac_iff x).mpr (isRecurrent_iff.mp hx)
-  set G : List α → ℝ := fun l => h x + (l.map h).sum
-  set F : ℕ → (ℕ → α) → ℝ := fun j => G ∘ excursionProcess (fun n (w : ℕ → α) => w n) x j
+  set G : List α → E := fun l => h x + (l.map h).sum
+  set F : ℕ → (ℕ → α) → E := fun j => G ∘ excursionProcess (fun n (w : ℕ → α) => w n) x j
   have hF : ∀ j w, F j w = h x + ((excursion w x j).map h).sum := fun j w => by
     simp [F, G, excursionProcess_apply]
   have hG : Measurable G := Measurable.of_discrete
@@ -493,7 +454,7 @@ theorem IsRecurrent.ae_tendsto_inv_mul_sum_excursion (hx : κ.IsRecurrent x) {h 
     rw [integral_congr_ae hF0, hx.integral_cycleSum hh]
   filter_upwards [strong_law_ae F hint (fun i j hij => hindep.indepFun hij) hident] with w hw
   rw [hmean] at hw
-  simpa only [smul_eq_mul, hF] using hw
+  simpa only [hF] using hw
 
 end Excursion
 

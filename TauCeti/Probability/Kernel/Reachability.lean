@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Irreducible
 public import TauCeti.Probability.Kernel.Composition.Power
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Order.Preorder.Finite
 import TauCeti.MeasureTheory.Measure.GiryMonad
 
@@ -20,8 +22,9 @@ relation, and Mathlib's `Kernel.IsIrreducible` with respect to the counting meas
 equivalent to every state reaching every other state, equivalently to every pair of states
 communicating. Positive, and likewise infinite, singleton mass of an invariant measure propagates
 along reachability, so under counting-measure irreducibility every nonzero invariant measure
-charges every singleton. A state with finitely many reachable states reaches a state from which
-every reachable state can return.
+charges every singleton, and one under which some integrable function has a nonzero integral gives
+every singleton a mass in `(0, ∞)`. A state with finitely many reachable states reaches a state
+from which every reachable state can return.
 -/
 
 public section
@@ -241,6 +244,34 @@ theorem Invariant.measureReal_singleton_pos
     (hμ : κ.Invariant μ) (x : S) :
     0 < μ.real {x} :=
   ENNReal.toReal_pos (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) x).ne' (measure_ne_top _ _)
+
+/-- If an invariant measure of an irreducible chain gives some state infinite mass, then it gives
+every state infinite mass, and the zero function is the only integrable function. -/
+theorem Invariant.eq_zero_of_integrable_of_apply_singleton_eq_top [MeasurableSingletonClass S]
+    [IsIrreducible Measure.count κ] {E : Type*} [NormedAddCommGroup E] {μ : Measure S}
+    (hμ : κ.Invariant μ) {x : S} (hx : μ {x} = ⊤) {g : S → E} (hg : Integrable g μ) :
+    g = 0 := by
+  funext y
+  have hy := hμ.apply_singleton_eq_top_of_reaches hx
+    (isIrreducible_count_iff_forall_reaches.mp ‹_› x y)
+  simpa [hy] using (integrableOn_singleton_iff (f := g) (x := y)).mp hg.integrableOn
+
+/-- An invariant measure of an irreducible chain under which some function has a nonzero integral
+charges every state. -/
+theorem Invariant.apply_singleton_ne_zero_of_integral_ne_zero [IsIrreducible Measure.count κ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure S} (hμ : κ.Invariant μ)
+    {g : S → E} (hg : ∫ y, g y ∂μ ≠ 0) (x : S) :
+    μ {x} ≠ 0 :=
+  (hμ.apply_singleton_pos_of_ne_zero (by rintro rfl; simp at hg) x).ne'
+
+/-- An invariant measure of an irreducible chain under which some integrable function has a
+nonzero integral is finite at every state. -/
+theorem Invariant.apply_singleton_ne_top_of_integral_ne_zero [MeasurableSingletonClass S]
+    [IsIrreducible Measure.count κ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure S} (hμ : κ.Invariant μ) {g : S → E} (hgi : Integrable g μ)
+    (hg : ∫ y, g y ∂μ ≠ 0) (x : S) :
+    μ {x} ≠ ⊤ := fun hx => by
+  simp [hμ.eq_zero_of_integrable_of_apply_singleton_eq_top hx hgi] at hg
 
 /-- Pushing forward along a measurable surjection `f` intertwining the rows
 `(κ x).map f = κ' (f x)` transports `φ`-irreducibility to `(φ.map f)`-irreducibility. -/
