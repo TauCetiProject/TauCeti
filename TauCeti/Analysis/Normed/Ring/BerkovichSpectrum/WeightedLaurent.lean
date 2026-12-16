@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import TauCeti.Analysis.Normed.Ring.WeightedLaurent
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.SpectralFormula
 
 /-!
@@ -36,9 +37,6 @@ the spectra of finitely many of its targets jointly surject onto `M(A)`.
 
 ## Main results
 
-* `TauCeti.WeightedLaurentCompletion.isBounded_C`,
-  `TauCeti.WeightedLaurentCompletion.isBounded_map`: the structure map and the functoriality
-  maps are bounded, so they induce continuous maps of Berkovich spectra.
 * `TauCeti.WeightedLaurentCompletion.spectrum_apply_T_zpow`,
   `TauCeti.WeightedLaurentCompletion.spectrum_apply_T`: every point of `M(A((T))_r)` takes the
   value `rⁿ` at `Tⁿ`.
@@ -63,38 +61,20 @@ namespace WeightedLaurentCompletion
 
 variable {A : Type*} [SeminormedCommRing A] {r : ℝ} [Fact (0 < r)]
 
-variable (A r) in
-/-- The structure map `A → A((T))_r` is bounded; it is even an isometry
-(`TauCeti.WeightedLaurentCompletion.norm_C`). -/
-theorem isBounded_C : (C A r).IsBounded :=
-  ⟨1, one_pos, fun a ↦ by simp⟩
-
-/-- The map `A((T))_r → B((T))_r` induced by a contractive ring map `A → B` is bounded; it is even
-contractive (`TauCeti.WeightedLaurentCompletion.norm_map_le`). -/
-theorem isBounded_map {B : Type*} [SeminormedCommRing B] (g : A →+* B) (hg : ∀ a, ‖g a‖ ≤ ‖a‖) :
-    (map (r := r) g hg).IsBounded :=
-  ⟨1, one_pos, fun x ↦ by simpa using norm_map_le g hg x⟩
-
 /-- **Values of Berkovich points at the powers of `T`.** Every point `y` of the Berkovich spectrum
 of `A((T))_r` satisfies `y(Tⁿ) = rⁿ` for all `n : ℤ`. -/
 @[simp]
 theorem spectrum_apply_T_zpow (y : Spectrum (WeightedLaurentCompletion A r)) (n : ℤ) :
     y ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) = r ^ n := by
   have hr : 0 < r := Fact.out
-  -- Upper bound: `y(Tᵐ)ᵏ = y(Tᵐᵏ) ≤ ‖1‖ (rᵐ)ᵏ` for all `k`, which forces `y(Tᵐ) ≤ rᵐ`.
+  -- Upper bound: `y(Tᵐ)ᵏ = y(Tᵐᵏ) ≤ ‖1‖ (rᵐ)ᵏ` for `k = 2ʲ`, which forces `y(Tᵐ) ≤ rᵐ`.
   have hle (m : ℤ) :
       y ((T A r ^ m : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) ≤
         r ^ m := by
-    by_contra! hlt
-    have hrm : 0 < r ^ m := zpow_pos hr m
-    obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt ‖(1 : A)‖ ((one_lt_div hrm).2 hlt)
-    have hpow : y ((T A r ^ m : (WeightedLaurentCompletion A r)ˣ) :
-        WeightedLaurentCompletion A r) ^ k ≤ ‖(1 : A)‖ * (r ^ m) ^ k := by
-      rw [← map_pow, ← Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul]
-      refine (y.apply_le_norm _).trans_eq ?_
-      rw [norm_T_zpow, zpow_mul, zpow_natCast]
-    rw [div_pow, lt_div_iff₀ (pow_pos hrm k)] at hk
-    exact hk.not_ge hpow
+    refine le_of_forall_pow_two_pow_le (m := ‖(1 : A)‖) (zpow_pos hr m) fun j ↦ ?_
+    rw [← map_pow, ← Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul]
+    refine (y.apply_le_norm _).trans_eq ?_
+    rw [norm_T_zpow, zpow_mul, zpow_natCast]
   -- Lower bound: `y(Tⁿ) y(T⁻ⁿ) = y(1) = 1` and `y(T⁻ⁿ) ≤ r⁻ⁿ`.
   have hprod : y ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) *
       y ((T A r ^ (-n) : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) =
