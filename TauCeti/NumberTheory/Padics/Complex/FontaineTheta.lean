@@ -28,6 +28,8 @@ Galois orbits.
   `W(PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O →+* ℂ_[p]`.
 * `TauCeti.PadicComplexInt.fontaineThetaTensor_tmul`, `fontaineThetaTensor_one_tmul`, and
   `fontaineThetaTensor_mapTensor_tmul`: evaluation and Galois naturality on pure tensors.
+* `TauCeti.PadicComplexInt.eventually_fontaineThetaTensor_mapTensor`: for each tensor, the
+  specialization intertwines Galois actions near the identity.
 * `TauCeti.PadicComplexInt.continuous_fontaineThetaTensor_mapTensor`: continuity of the Galois
   orbit `s ↦ fontaineThetaTensor O (s • z)`.
 
@@ -140,5 +142,26 @@ theorem continuous_fontaineThetaTensor_mapTensor
   | add x y hx hy =>
     simp_rw [map_add]
     exact hx.add hy
+
+open Filter Topology UniformSpace.Completion in
+/-- For each tensor, specialization by `θ` commutes with the Galois action near the identity.
+The neighbourhood may depend on the algebraic coefficients in the tensor. -/
+theorem eventually_fontaineThetaTensor_mapTensor
+    [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
+    (O : PadicAlgCl.CoeffRing p) (z : WittVector p (PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O.val) :
+    ∀ᶠ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p in 𝓝 1,
+      fontaineThetaTensor O
+        (TauCeti.WittVector.mapTensor p O.val (PreTilt.map p (galoisEquiv g).toRingHom) z) =
+          g • fontaineThetaTensor O z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul w o =>
+    have ho := stabilizer_isOpen_of_isIntegral (K := ℚ_[p]) (o : PadicAlgCl p)
+    filter_upwards [ho.mem_nhds (one_mem _)] with g hg
+    rw [fontaineThetaTensor_mapTensor_tmul, fontaineThetaTensor_tmul,
+      PadicComplex.algEquiv_smul_mul, ← PadicComplex.coe_eq, algEquiv_smul_coe,
+      ← AlgEquiv.smul_def, MulAction.mem_stabilizer_iff.mp hg]
+  | add x y hx hy =>
+    filter_upwards [hx, hy] with g hg hg'
+    rw [map_add, map_add, map_add, PadicComplex.algEquiv_smul_add, hg, hg']
 
 end TauCeti.PadicComplexInt
