@@ -89,14 +89,12 @@ weights, equals the product of `σ x` over all `p`-adic embeddings, with each ex
 at the prime induced by `σ`. Weights need only be specified above `p`. The equality holds
 also for `x = 0`. -/
 theorem algebraMap_prod_norm_adicCompletion_eq_prod_embeddings
-    (k : 𝒱 → ℤ) (x : K) :
+    [Fintype 𝒱] (k : 𝒱 → ℤ) (x : K) :
     letI : CharZero Ω := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
-    letI : Fintype 𝒱 := Fintype.ofFinite _
     algebraMap ℚ_[p] Ω (∏ v : 𝒱, Algebra.norm ℚ_[p]
       (algebraMap K (v.val.adicCompletion K) x) ^ k v) =
       ∏ σ : K →+* Ω, σ x ^ k ⟨σ.padicPrime p, inferInstance⟩ := by
   let _ : CharZero Ω := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
-  let _ : Fintype 𝒱 := Fintype.ofFinite _
   obtain ⟨e, he⟩ := exists_equiv_sigma_adicCompletion K p Ω
   simp only [map_prod, map_zpow₀, Algebra.norm_eq_prod_embeddings ℚ_[p] Ω]
   simp_rw [← Finset.prod_zpow]
