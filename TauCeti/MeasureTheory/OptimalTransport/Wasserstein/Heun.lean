@@ -73,8 +73,8 @@ private theorem norm_flow_sub_heun_le (hK : ∀ t, LipschitzWith K (w t))
         (hmax ^ 2 * gronwallBound 0 (K * (1 + hmax * K / 2)) 1 b) := by
   obtain ⟨y₂, hy₂, hM₃⟩ := hM₃
   have h := heun_error_le (hψ.isIntegralCurveOn x) hK hM₂ hy₂ hM₃ x hh hN.le le_rfl
-  rw [hN, hψ.initial, sub_self, norm_zero, sub_zero, gronwallBound_eq_mul_exp_add_mul, zero_mul,
-    zero_add] at h
+  rw [hN, gronwallBound_eq_mul_exp_add_mul] at h
+  simp only [hψ.initial, sub_self, norm_zero, sub_zero, zero_mul, zero_add] at h
   exact h.trans_eq (by ring)
 
 /-- The factor `hmax² · gronwallBound 0 K' 1 b` of the pathwise bound is nonnegative on a mesh of
@@ -153,9 +153,7 @@ theorem wassersteinEDist_flow_heun_le (hK : ∀ t, LipschitzWith K (w t))
             G * (12⁻¹ * m₃ + K / 4 * m₂) := by
           rw [gronwallBound_eq_mul_exp_add_mul]
           ring
-        rw [hid, ENNReal.ofReal_mul hG, ENNReal.ofReal_add (by positivity) (by positivity),
-          ENNReal.ofReal_mul (p := 12⁻¹) (by positivity),
-          ENNReal.ofReal_mul (p := K / 4) (by positivity), ENNReal.ofReal_coe_nnreal,
-          ENNReal.ofReal_coe_nnreal]
+        rw [hid]
+        simp (disch := positivity) [ENNReal.ofReal_mul, ENNReal.ofReal_add]
 
 end TauCeti
