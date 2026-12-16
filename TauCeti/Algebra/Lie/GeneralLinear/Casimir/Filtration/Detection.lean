@@ -30,28 +30,6 @@ variable {n H : Type*} [Fintype n] [DecidableEq n]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H} {ε : n → Bool} {x : H}
 
-/-- The ordered product of matrix-unit actions in a word. -/
-def matrixWordAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
-    (w : List (n × n)) : Module.End ℂ H :=
-  w.foldr (fun p T ↦ ρ (single p.1 p.2 1) * T) 1
-
-/-- The empty word acts as the identity. -/
-@[simp]
-theorem matrixWordAction_nil (y : H) : matrixWordAction ρ [] y = y := (rfl)
-
-/-- Prepending a letter composes its action on the left. -/
-@[simp]
-theorem matrixWordAction_cons (a : n × n) (w : List (n × n)) (y : H) :
-    matrixWordAction ρ (a :: w) y = ρ (single a.1 a.2 1) (matrixWordAction ρ w y) := by
-  simp only [matrixWordAction, List.foldr_cons, mul_apply_eq_comp]
-
-/-- Concatenation composes the actions in word order. -/
-theorem matrixWordAction_append (w u : List (n × n)) (y : H) :
-    matrixWordAction ρ (w ++ u) y = matrixWordAction ρ w (matrixWordAction ρ u y) := by
-  induction w with
-  | nil => rfl
-  | cons p w ih => rw [List.cons_append, matrixWordAction_cons, matrixWordAction_cons, ih]
-
 omit [Fintype n] [DecidableEq n] in
 private theorem signatureSign_ne_zero (ε : n → Bool) (a b : n) :
     (if ε a = ε b then (1 : ℂ) else -1) ≠ 0 := by
@@ -62,11 +40,11 @@ private theorem inner_wordAction_eq_zero_iff
     ⟪matrixWordAction ρ w u, v⟫_ℂ = 0 ↔
       ⟪u, matrixWordAction ρ (w.reverse.map Prod.swap) v⟫_ℂ = 0 := by
   induction w generalizing v with
-  | nil => rfl
+  | nil => simp only [List.reverse_nil, List.map_nil, matrixWordAction_nil]
   | cons p w ih =>
     rw [matrixWordAction_cons, hρ.inner_eq trivial, List.reverse_cons, List.map_append,
       matrixWordAction_append]
-    simp only [List.map_cons, List.map_nil]
+    simp only [List.map_cons, List.map_nil, matrixWordAction_cons, matrixWordAction_nil]
     have hn := signatureSign_ne_zero ε p.1 p.2
     exact ⟨fun h ↦ (ih _).mp ((mul_eq_zero.mp h).resolve_left hn),
       fun h ↦ mul_eq_zero.mpr (Or.inr ((ih _).mpr h))⟩
@@ -76,8 +54,7 @@ private theorem wordAction_mem_glBlockFiltration
     matrixWordAction ρ w u ∈ glBlockFiltration ρ ε x w.length := by
   induction w with
   | nil =>
-    simpa only [List.length_nil, glBlockFiltration_zero, matrixWordAction, List.foldr_nil,
-      one_apply_eq_self] using hu
+    simpa only [List.length_nil, glBlockFiltration_zero, matrixWordAction_nil] using hu
   | cons p w ih =>
     rw [matrixWordAction_cons, List.length_cons]
     exact map_single_mem_glBlockFiltration_succ ih p.1 p.2
@@ -89,7 +66,8 @@ private theorem mem_orthogonal_of_wordAction
   induction t generalizing y with
   | zero =>
     rw [glBlockFiltration_zero]
-    exact fun u hu ↦ h [] (by simp) u hu
+    intro u hu
+    simpa only [matrixWordAction_nil] using h [] (by simp) u hu
   | succ t ih =>
     let K : Submodule ℂ H := (ℂ ∙ y)ᗮ
     have hK : glBlockFiltration ρ ε x (t + 1) ≤ K := by

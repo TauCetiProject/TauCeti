@@ -255,8 +255,8 @@ theorem exists_first_layer_glBlockDetectionSection [(glBlockSpan ρ ε x).HasOrt
   exact he (p 0)
 
 /-- The contragredient matrix-unit action in one detector coordinate slot. -/
-def glDetectionSlot {S : Type*} [AddCommGroup S] [Module ℂ S]
-    {t : ℕ} (i : Fin t) (a b : n) : Module.End ℂ ((Fin t → n × n) → S) where
+def glDetectionSlot {R S : Type*} [CommRing R] [AddCommGroup S] [Module R S]
+    {t : ℕ} (i : Fin t) (a b : n) : Module.End R ((Fin t → n × n) → S) where
   toFun f w :=
     (if (w i).2 = a then f (Function.update w i ((w i).1, b)) else 0) -
       if (w i).1 = b then f (Function.update w i (a, (w i).2)) else 0
@@ -274,9 +274,9 @@ def glDetectionSlot {S : Type*} [AddCommGroup S] [Module ℂ S]
 omit [Fintype n] in
 /-- The coordinate formula for the individual slot operator. -/
 @[simp]
-theorem glDetectionSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
+theorem glDetectionSlot_apply {R S : Type*} [CommRing R] [AddCommGroup S] [Module R S] {t : ℕ}
     (i : Fin t) (a b : n) (f : (Fin t → n × n) → S) (w : Fin t → n × n) :
-    glDetectionSlot i a b f w =
+    glDetectionSlot (R := R) i a b f w =
       (if (w i).2 = a then f (Function.update w i ((w i).1, b)) else 0) -
         if (w i).1 = b then f (Function.update w i (a, (w i).2)) else 0 := by
   unfold glDetectionSlot
@@ -287,7 +287,7 @@ private theorem glBlockDetectionCoordinates_neg_contract_single {t : ℕ} (a b :
     -glBlockDetectionCoordinates ρ ε x t
       (dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z
         ⟨⁅single a b (1 : ℂ), single (w 0).1 (w 0).2 1⁆⟩) (Fin.tail w) =
-      glDetectionSlot 0 a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w := by
+      glDetectionSlot (R := ℂ) 0 a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w := by
   let contract : Matrix n n ℂ →ₗ[ℂ] glBlockSpan ρ ε x :=
     (LinearMap.proj (Fin.tail w)).comp
       ((glBlockDetectionCoordinates ρ ε x t).toLinearMap.comp
@@ -307,10 +307,10 @@ private theorem glBlockDetectionCoordinates_neg_contract_single {t : ℕ} (a b :
 
 private theorem glBlockDetectionCoordinates_contract_slot {t : ℕ} (i : Fin t) (a b : n)
     (z : glBlockDetectionSpace ρ ε x (t + 1)) (w : Fin (t + 1) → n × n) :
-    glDetectionSlot i a b (glBlockDetectionCoordinates ρ ε x t
+    glDetectionSlot (R := ℂ) i a b (glBlockDetectionCoordinates ρ ε x t
       (dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z
         ⟨single (w 0).1 (w 0).2 1⟩)) (Fin.tail w) =
-      glDetectionSlot i.succ a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w := by
+      glDetectionSlot (R := ℂ) i.succ a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w := by
   simp only [glDetectionSlot_apply, Fin.tail]
   congr 2 <;>
     rw [glBlockDetectionCoordinates_succ, Function.update_of_ne (Fin.succ_ne_zero _).symm,
@@ -321,10 +321,10 @@ plus the sum of the contragredient actions at all slots. -/
 theorem glBlockDetectionCoordinates_action_single (t : ℕ) (a b : n) (hab : ε a = ε b)
     (z : glBlockDetectionSpace ρ ε x t) (w : Fin t → n × n) :
     glBlockDetectionCoordinates ρ ε x t
-      (glBlockDetectionAction ρ ε x t (glCompactBlockSingle ε a b hab) z) w =
-      glCompactBlockSpanAction ρ ε x (glCompactBlockSingle ε a b hab)
+      (glBlockDetectionAction ρ ε x t (glCompactBlockSingle (R := ℂ) ε a b hab) z) w =
+      glCompactBlockSpanAction ρ ε x (glCompactBlockSingle (R := ℂ) ε a b hab)
         (glBlockDetectionCoordinates ρ ε x t z w) +
-      ∑ i : Fin t, glDetectionSlot i a b (glBlockDetectionCoordinates ρ ε x t z) w := by
+      ∑ i : Fin t, glDetectionSlot (R := ℂ) i a b (glBlockDetectionCoordinates ρ ε x t z) w := by
   induction t with
   | zero =>
     rw [Fin.sum_univ_zero, add_zero, glBlockDetectionCoordinates_zero,
@@ -338,19 +338,20 @@ theorem glBlockDetectionCoordinates_action_single (t : ℕ) (a b : n) (hab : ε 
 
 omit [Fintype n] in
 /-- Under a slot permutation the single-slot action moves to the corresponding slot. -/
-theorem glDetectionSlot_permute {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
+theorem glDetectionSlot_permute {R S : Type*} [CommRing R] [AddCommGroup S] [Module R S] {t : ℕ}
     (σ : Equiv.Perm (Fin t)) (i : Fin t) (a b : n)
     (f : (Fin t → n × n) → S) (w : Fin t → n × n) :
-    glDetectionSlot i a b (fun q ↦ f (q ∘ σ)) w = glDetectionSlot (σ.symm i) a b f (w ∘ σ) := by
+    glDetectionSlot (R := R) i a b (fun q ↦ f (q ∘ σ)) w =
+      glDetectionSlot (R := R) (σ.symm i) a b f (w ∘ σ) := by
   simp only [glDetectionSlot_apply, Function.update_comp_equiv, Function.comp_apply,
     Equiv.apply_symm_apply]
 
 omit [Fintype n] in
 /-- A section restricts the action on its free slot and simply evaluates the other slots. -/
-theorem glDetectionSlot_insertNth {S : Type*} [AddCommGroup S] [Module ℂ S]
+theorem glDetectionSlot_insertNth {R S : Type*} [CommRing R] [AddCommGroup S] [Module R S]
     {s : ℕ} (i : Fin (s + 1)) (a b : n)
     (f : (Fin (s + 1) → n × n) → S) (w : Fin s → n × n) (p : n × n) :
-    glDetectionSlot i a b f (i.insertNth p w) =
+    glDetectionSlot (R := R) i a b f (i.insertNth p w) =
       (if p.2 = a then f (i.insertNth (p.1, b) w) else 0) -
         if p.1 = b then f (i.insertNth (a, p.2) w) else 0 := by
   simp only [glDetectionSlot_apply, Fin.insertNth_apply_same, Fin.update_insertNth]

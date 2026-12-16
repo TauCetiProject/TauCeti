@@ -47,21 +47,27 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 private def loweringWord (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (x : M)
     (w : List (LoweringPair ε l)) : M :=
-  w.foldr (fun p y ↦ ρ (single p.val.1 p.val.2 1) y) x
+  matrixWordAction ρ (w.map Subtype.val) x
 
 @[simp]
 private theorem loweringWord_nil :
-    loweringWord (ε := ε) (l := l) ρ x [] = x := rfl
+    loweringWord (ε := ε) (l := l) ρ x [] = x := by
+  simp only [loweringWord, List.map_nil, matrixWordAction_nil]
 
 @[simp]
 private theorem loweringWord_cons (p : LoweringPair ε l) (w : List (LoweringPair ε l)) :
-    loweringWord ρ x (p :: w) = ρ (single p.val.1 p.val.2 1) (loweringWord ρ x w) := rfl
+    loweringWord ρ x (p :: w) = ρ (single p.val.1 p.val.2 1) (loweringWord ρ x w) := by
+  simp only [loweringWord, List.map_cons, matrixWordAction_cons]
 
 private theorem loweringWord_mem (w : List (LoweringPair ε l)) :
     loweringWord ρ x w ∈ glBlockSpan ρ ε x := by
   induction w with
-  | nil => exact self_mem_glBlockSpan ρ ε x
-  | cons p w ih => exact map_single_mem_glBlockSpan ρ p.property.1 ih
+  | nil =>
+    rw [loweringWord_nil]
+    exact self_mem_glBlockSpan ρ ε x
+  | cons p w ih =>
+    rw [loweringWord_cons]
+    exact map_single_mem_glBlockSpan ρ p.property.1 ih
 
 private theorem glBlockSpan_le_span_loweringWords (hx : IsKHighest ρ ε l ν x)
     (hl : ∀ a b, ε a = ε b → l a = l b → a = b) :
@@ -70,6 +76,7 @@ private theorem glBlockSpan_le_span_loweringWords (hx : IsKHighest ρ ε l ν x)
   let S := Submodule.span R (Set.range (loweringWord ρ x : List (LoweringPair ε l) → M))
   have hword (w : List (LoweringPair ε l)) : loweringWord ρ x w ∈ S :=
     Submodule.subset_span ⟨w, rfl⟩
+  have hxword : x ∈ S := by simpa only [loweringWord_nil] using hword []
   have hlower (p : LoweringPair ε l) :
       Set.MapsTo (ρ (single p.val.1 p.val.2 1)) (S : Set M) S := by
     apply Submodule.mapsTo_span
@@ -81,10 +88,10 @@ private theorem glBlockSpan_le_span_loweringWords (hx : IsKHighest ρ ε l ν x)
     | nil =>
       rw [loweringWord_nil]
       rcases lt_trichotomy (l a) (l b) with hlt | heq | hgt
-      · exact hlower ⟨(a, b), hab, hlt⟩ (hword [])
+      · exact hlower ⟨(a, b), hab, hlt⟩ hxword
       · obtain rfl := hl a b hab heq
         rw [hx.map_single_self_apply]
-        exact S.smul_mem _ (hword [])
+        exact S.smul_mem _ hxword
       · rw [hx.map_single_apply_eq_zero hab hgt]
         exact S.zero_mem
     | cons p w ih =>
@@ -98,7 +105,7 @@ private theorem glBlockSpan_le_span_loweringWords (hx : IsKHighest ρ ε l ν x)
       · split_ifs with hda
         · exact ih c b (hcd.trans (hda ▸ hab))
         · exact S.zero_mem
-  refine glBlockSpan_le (hword []) fun a b hab ↦ ?_
+  refine glBlockSpan_le hxword fun a b hab ↦ ?_
   have hle : S ≤ S.comap (ρ (single a b 1)) := Submodule.span_le.mpr (by
     rintro _ ⟨w, rfl⟩
     exact hcompact w a b hab)
@@ -113,8 +120,11 @@ theorem IsKHighest.glBlockSpan_le_of_lowering_stable (hx : IsKHighest ρ ε l ν
   refine (glBlockSpan_le_span_loweringWords hx hl).trans (Submodule.span_le.mpr ?_)
   rintro _ ⟨w, rfl⟩
   induction w with
-  | nil => exact hxS
-  | cons p w ih => exact hS _ _ p.property.1 p.property.2 ih
+  | nil =>
+    rw [loweringWord_nil]
+    change x ∈ S
+    exact hxS
+  | cons p w ih => simpa only [loweringWord_cons] using hS _ _ p.property.1 p.property.2 ih
 
 end Lowering
 
@@ -176,9 +186,11 @@ theorem IsKHighest.finite_glBlockSpan (hx : IsKHighest ρ ε l ν x)
   have hweight (w : List (LoweringPair ε l)) :
       ∀ i, ρ (single i i 1) (loweringWord ρ x w) = loweringWeight ν w i • loweringWord ρ x w := by
     induction w with
-    | nil => exact hx.map_single_self_apply
+    | nil =>
+      simpa only [loweringWord_nil, loweringWeight, List.foldr_nil] using hx.map_single_self_apply
     | cons p w ih =>
-      exact map_single_self_map_single_eq_smul ρ ih p.val.1 p.val.2
+      simpa only [loweringWord_cons, loweringWeight_cons] using
+        map_single_self_map_single_eq_smul ρ ih p.val.1 p.val.2
   let B := ∑ i, |(l i : ℝ)| * (|c.re| + 1)
   obtain ⟨N, hN⟩ := exists_nat_gt (realWeightHeight l ν + B)
   let S : Set H := loweringWord ρ x '' {w : List (LoweringPair ε l) | w.length ≤ N}

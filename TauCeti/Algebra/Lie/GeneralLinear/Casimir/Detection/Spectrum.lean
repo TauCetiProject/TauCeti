@@ -53,7 +53,9 @@ private abbrev glBlockDetectionHilbertCoordinates (ρ : Matrix n n ℂ →ₗ⁅
 
 private def spanUnit (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) (ε : n → Bool) (x : H)
     (a b : n) : Module.End ℂ (glBlockSpan ρ ε x) :=
-  if hab : ε a = ε b then glCompactBlockSpanAction ρ ε x (glCompactBlockSingle ε a b hab) else 0
+  if hab : ε a = ε b then
+    glCompactBlockSpanAction ρ ε x (glCompactBlockSingle (R := ℂ) ε a b hab)
+  else 0
 
 private def spanSlot {S : Type*} [AddCommGroup S] [Module ℂ S] (t : ℕ)
     (T : Module.End ℂ S) : Module.End ℂ (SlotArray n S t) :=
@@ -62,7 +64,7 @@ private def spanSlot {S : Type*} [AddCommGroup S] [Module ℂ S] (t : ℕ)
 
 private abbrev dualSlot {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
     (i : Fin t) (a b : n) : Module.End ℂ (SlotArray n S t) :=
-  (WithLp.linearEquiv 2 ℂ _).symm.conj (glDetectionSlot i a b)
+  (WithLp.linearEquiv 2 ℂ _).symm.conj (glDetectionSlot (R := ℂ) i a b)
 
 omit [Fintype n] [DecidableEq n] in
 private theorem spanSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
@@ -72,7 +74,7 @@ private theorem spanSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : 
 omit [Fintype n] in
 private theorem dualSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
     (i : Fin t) (a b : n) (z : SlotArray n S t) (w : Fin t → n × n) :
-    dualSlot i a b z w = glDetectionSlot i a b z.ofLp w := (rfl)
+    dualSlot i a b z w = glDetectionSlot (R := ℂ) i a b z.ofLp w := (rfl)
 
 private abbrev spanSlots (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) (a b : n) :
@@ -82,7 +84,7 @@ private abbrev spanSlots (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
 private theorem hilbertCoordinates_action (t : ℕ) (a b : n) (hab : ε a = ε b)
     (z : glBlockDetectionSpace ρ ε x t) :
     glBlockDetectionHilbertCoordinates ρ ε x t
-      (glBlockDetectionAction ρ ε x t (glCompactBlockSingle ε a b hab) z) =
+      (glBlockDetectionAction ρ ε x t (glCompactBlockSingle (R := ℂ) ε a b hab) z) =
       (spanSlots ρ ε x t a b + ∑ i : Fin t, dualSlot (S := glBlockSpan ρ ε x) i a b)
         (glBlockDetectionHilbertCoordinates ρ ε x t z) := by
   apply WithLp.ofLp_injective 2
@@ -107,7 +109,7 @@ private theorem hilbertDetection_glBlockCasimir [(glBlockSpan ρ ε x).HasOrthog
   apply relationCasimirOf_intertwines
   intro a b h z
   have hab := h.elim id Eq.symm
-  have hc := glBlockDetection_intertwines (x := x) hρ t (glCompactBlockSingle ε a b hab) z
+  have hc := glBlockDetection_intertwines (x := x) hρ t (glCompactBlockSingle (R := ℂ) ε a b hab) z
   rw [coe_glCompactBlockSingle] at hc
   simp only [D, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [hc]

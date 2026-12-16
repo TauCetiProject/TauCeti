@@ -49,48 +49,48 @@ noncomputable abbrev glBlockDetectionSpace (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ 
     (ModuleCat.of ℂ (ULift.{un} (glBlockSpan ρ ε x))) t
 
 private def matrixFactorAction (ε : n → Bool) :
-    glCompactBlock ε →ₗ⁅ℂ⁆ Module.End ℂ (matrixFactor.{un, uh} n) :=
+    glCompactBlock (R := ℂ) ε →ₗ⁅ℂ⁆ Module.End ℂ (matrixFactor.{un, uh} n) :=
   (ULift.moduleEquiv (R := ℂ) (M := Matrix n n ℂ)).symm.lieConj.toLieHom.comp
-    ((LieModule.toEnd ℂ (Matrix n n ℂ) (Matrix n n ℂ)).comp (glCompactBlock ε).incl)
+    ((LieModule.toEnd ℂ (Matrix n n ℂ) (Matrix n n ℂ)).comp (glCompactBlock (R := ℂ) ε).incl)
 
 private def spanFactorAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) (ε : n → Bool) (x : H) :
-    glCompactBlock ε →ₗ⁅ℂ⁆ Module.End ℂ (spanFactor ρ ε x) :=
+    glCompactBlock (R := ℂ) ε →ₗ⁅ℂ⁆ Module.End ℂ (spanFactor ρ ε x) :=
   (ULift.moduleEquiv (R := ℂ) (M := glBlockSpan ρ ε x)).symm.lieConj.toLieHom.comp
     (glCompactBlockSpanAction ρ ε x)
 
 private abbrev matrixFactorLieRingModule (ε : n → Bool) :
-    LieRingModule (glCompactBlock ε) (matrixFactor.{un, uh} n) :=
+    LieRingModule (glCompactBlock (R := ℂ) ε) (matrixFactor.{un, uh} n) :=
   LieRingModule.compLieHom _ (matrixFactorAction ε)
 attribute [local instance] matrixFactorLieRingModule
 
 private abbrev matrixFactorLieModule (ε : n → Bool) :
-    LieModule ℂ (glCompactBlock ε) (matrixFactor.{un, uh} n) :=
+    LieModule ℂ (glCompactBlock (R := ℂ) ε) (matrixFactor.{un, uh} n) :=
   LieModule.compLieHom _ (matrixFactorAction ε)
 attribute [local instance] matrixFactorLieModule
 
 private abbrev spanFactorLieRingModule
     (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) (ε : n → Bool) (x : H) :
-    LieRingModule (glCompactBlock ε) (spanFactor ρ ε x) :=
+    LieRingModule (glCompactBlock (R := ℂ) ε) (spanFactor ρ ε x) :=
   LieRingModule.compLieHom _ (spanFactorAction ρ ε x)
 attribute [local instance] spanFactorLieRingModule
 
 private abbrev spanFactorLieModule
     (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) (ε : n → Bool) (x : H) :
-    LieModule ℂ (glCompactBlock ε) (spanFactor ρ ε x) :=
+    LieModule ℂ (glCompactBlock (R := ℂ) ε) (spanFactor ρ ε x) :=
   LieModule.compLieHom _ (spanFactorAction ρ ε x)
 attribute [local instance] spanFactorLieModule
 
-private theorem matrixFactor_lie (A : glCompactBlock ε) (X : matrixFactor.{un, uh} n) :
+private theorem matrixFactor_lie (A : glCompactBlock (R := ℂ) ε) (X : matrixFactor.{un, uh} n) :
     ⁅A, X⁆ = ⟨⁅(A : Matrix n n ℂ), X.down⁆⟩ := rfl
 
 /-- The diagonal action on the degree-`t` detection tensor. -/
 noncomputable def glBlockDetectionAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) :
-    glCompactBlock ε →ₗ⁅ℂ⁆ Module.End ℂ (glBlockDetectionSpace ρ ε x t) :=
-  LieModule.toEnd ℂ (glCompactBlock ε) (glBlockDetectionSpace ρ ε x t)
+    glCompactBlock (R := ℂ) ε →ₗ⁅ℂ⁆ Module.End ℂ (glBlockDetectionSpace ρ ε x t) :=
+  LieModule.toEnd ℂ (glCompactBlock (R := ℂ) ε) (glBlockDetectionSpace ρ ε x t)
 
 /-- Contraction intertwines the tensor action with the commutator on evaluation. -/
-theorem glBlockDetectionAction_contract (t : ℕ) (A : glCompactBlock ε)
+theorem glBlockDetectionAction_contract (t : ℕ) (A : glCompactBlock (R := ℂ) ε)
     (z : glBlockDetectionSpace ρ ε x (t + 1)) (X : ULift.{uh} (Matrix n n ℂ)) :
     dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t)
         (glBlockDetectionAction ρ ε x (t + 1) A z) X =
@@ -122,7 +122,7 @@ noncomputable def glBlockDetection (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.E
 
 /-- In degree zero the diagonal action is the restricted action on the cyclic span. -/
 @[simp]
-theorem glBlockDetectionAction_zero_apply (A : glCompactBlock ε)
+theorem glBlockDetectionAction_zero_apply (A : glCompactBlock (R := ℂ) ε)
     (z : glBlockDetectionSpace ρ ε x 0) :
     (glBlockDetectionAction ρ ε x 0 A z).down = glCompactBlockSpanAction ρ ε x A z.down := by
   rw [glBlockDetectionAction, LieModule.toEnd_apply_apply]
@@ -151,19 +151,19 @@ theorem glBlockDetection_contract [(glBlockSpan ρ ε x).HasOrthogonalProjection
 theorem glBlockDetection_intertwines
     [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
-    (t : ℕ) (A : glCompactBlock ε) (y : H) :
+    (t : ℕ) (A : glCompactBlock (R := ℂ) ε) (y : H) :
     glBlockDetection ρ ε x t (ρ (A : Matrix n n ℂ) y) =
       glBlockDetectionAction ρ ε x t A (glBlockDetection ρ ε x t y) := by
-  let ambient := ρ.comp (glCompactBlock ε).incl
+  let ambient := ρ.comp (glCompactBlock (R := ℂ) ε).incl
   let _ := LieRingModule.compLieHom H ambient
-  have hP (B : glCompactBlock ε) (v : H) :
+  have hP (B : glCompactBlock (R := ℂ) ε) (v : H) :
       liftedSpanProjection ρ ε x ⁅B, v⁆ = ⁅B, liftedSpanProjection ρ ε x v⁆ := by
     apply ULift.ext
     -- Removing the lift identifies this with equivariance of orthogonal projection.
     change (glBlockSpan ρ ε x).orthogonalProjectionOnto (ρ (B : Matrix n n ℂ) v) =
       glCompactBlockSpanAction ρ ε x B ((glBlockSpan ρ ε x).orthogonalProjectionOnto v)
     exact orthogonalProjectionOnto_glBlockSpan_intertwines hρ B v
-  have hact (B : glCompactBlock ε) (X : matrixFactor n) (v : H) :
+  have hact (B : glCompactBlock (R := ℂ) ε) (X : matrixFactor n) (v : H) :
       liftedMatrixRep ρ ⁅B, X⁆ v = ⁅B, liftedMatrixRep ρ X v⁆ - liftedMatrixRep ρ X ⁅B, v⁆ := by
     -- The matrix action is the lifted adjoint action, and the ambient action is ρ.
     change ρ ⁅(B : Matrix n n ℂ), X.down⁆ v =

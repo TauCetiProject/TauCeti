@@ -61,6 +61,34 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {M : Type*} [AddCommGroup M] [Module R M]
 
+section MatrixWord
+
+variable {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+
+/-- The ordered product of matrix-unit actions in a word. -/
+def matrixWordAction (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M)
+    (w : List (n × n)) : Module.End R M :=
+  w.foldr (fun p T ↦ ρ (single p.1 p.2 1) * T) 1
+
+/-- The empty word acts as the identity. -/
+@[simp]
+theorem matrixWordAction_nil (y : M) : matrixWordAction ρ [] y = y := (rfl)
+
+/-- Prepending a letter composes its action on the left. -/
+@[simp]
+theorem matrixWordAction_cons (a : n × n) (w : List (n × n)) (y : M) :
+    matrixWordAction ρ (a :: w) y = ρ (single a.1 a.2 1) (matrixWordAction ρ w y) := by
+  simp only [matrixWordAction, List.foldr_cons, mul_apply_eq_comp]
+
+/-- Concatenation composes the actions in word order. -/
+theorem matrixWordAction_append (w u : List (n × n)) (y : M) :
+    matrixWordAction ρ (w ++ u) y = matrixWordAction ρ w (matrixWordAction ρ u y) := by
+  induction w with
+  | nil => rfl
+  | cons p w ih => rw [List.cons_append, matrixWordAction_cons, matrixWordAction_cons, ih]
+
+end MatrixWord
+
 /-- The set of compact matrix-unit operators `{ρ (E a b) | ε a = ε b}` generating the `K`-action
 on `M`. -/
 private def glBlockGenerators (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Bool) :
