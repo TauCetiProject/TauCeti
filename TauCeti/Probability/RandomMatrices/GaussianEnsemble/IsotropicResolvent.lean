@@ -11,6 +11,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.AlmostSure
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Conjugation
 
@@ -43,7 +44,7 @@ The mean and the fluctuations are treated separately.
 
 A real `x` off the spectrum of `H_N` is an eigenvalue of the rank-one spiked matrix
 `H_N + θ u uᴴ` exactly when `1 + θ uᴴ (H_N - x)⁻¹ u = 0`
-(`Matrix.IsHermitian.mem_spectrum_add_smul_vecMulVec_iff`). The convergence proved here, off the
+(`Matrix.mem_spectrum_add_vecMulVec_iff`). The convergence proved here, off the
 real axis, is the isotropic input for locating the outliers of spiked GOE and GUE matrices; using
 it at real `x` outside `[-2, 2]` also requires the convergence of the extreme eigenvalues of `H_N`.
 
