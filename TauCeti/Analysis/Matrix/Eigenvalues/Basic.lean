@@ -590,10 +590,11 @@ theorem PosSemidef.eigenvalues₀_fromBlocks_zero₁₁_zero₁₂_zero₂₁ {m
     if hk : k < Fintype.card ι then hA.isHermitian.eigenvalues₀ ⟨k, hk⟩ else 0 with hg
   have hanti : Antitone fun k : Fin (Fintype.card (m ⊕ ι)) ↦ g k := by
     intro a b hab
+    rw [Fin.le_def] at hab
     simp only [hg]
     split_ifs with hb ha ha
     · exact hA.isHermitian.eigenvalues₀_antitone (Fin.mk_le_mk.2 hab)
-    · exact absurd (lt_of_le_of_lt (show (a : ℕ) ≤ b from hab) hb) ha
+    · exact absurd (lt_of_le_of_lt hab hb) ha
     · exact hA.eigenvalues₀_nonneg _
     · exact le_rfl
   refine congrFun (h.eigenvalues₀_eq_of_charpoly_eq hanti ?_) k

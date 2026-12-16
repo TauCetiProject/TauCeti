@@ -40,9 +40,10 @@ As elsewhere in the Schur-complement API, the results are first stated for any `
 * `Matrix.IsHermitian.eigenvalues₀_schur_le_of_mul_eq`,
   `Matrix.PosSemidef.eigenvalues₀_schur_le`: `λᵢ(S) ≤ λⱼ(M)` for `j ≤ i`. With `U`, this needs
   only a Hermitian `M` whose block `A` is positive semidefinite.
-* `Matrix.PosSemidef.eigenvalues₀_le_eigenvalues₀_schur_of_mul_eq`,
+* `Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_schur_of_mul_eq`,
   `Matrix.PosSemidef.eigenvalues₀_le_eigenvalues₀_schur`: `λⱼ(M) ≤ λᵢ(S)` for
-  `i + rank A ≤ j`.
+  `i + rank A ≤ j`. With `U`, this needs only a Hermitian `M` whose complement `D - Bᴴ U` is
+  positive semidefinite.
 
 ## References
 
@@ -85,29 +86,30 @@ theorem IsHermitian.eigenvalues₀_schur_le_of_mul_eq (hM : (Matrix.fromBlocks A
     _ ≤ hM.eigenvalues₀ j := hM.eigenvalues₀_antitone (Fin.le_def.2 hji)
 
 /-- **Lower bound for the eigenvalues of a generalized Schur complement.** If
-`M = [[A, B], [Bᴴ, D]]` is positive semidefinite and `A * U = B`, then the sorted eigenvalues of
-`D - Bᴴ * U` are bounded below by those of `M` shifted by `rank A`: `λⱼ(M) ≤ λᵢ(D - Bᴴ U)`
-whenever `i + rank A ≤ j`. -/
-theorem PosSemidef.eigenvalues₀_le_eigenvalues₀_schur_of_mul_eq
-    (hM : (fromBlocks A B Bᴴ D).PosSemidef) (hU : A * U = B) (hS : (D - Bᴴ * U).IsHermitian)
+`M = [[A, B], [Bᴴ, D]]` is Hermitian, `A * U = B` and `D - Bᴴ * U` is positive semidefinite,
+then the sorted eigenvalues of `D - Bᴴ * U` are bounded below by those of `M` shifted by
+`rank A`: `λⱼ(M) ≤ λᵢ(D - Bᴴ U)` whenever `i + rank A ≤ j`. -/
+theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_schur_of_mul_eq
+    (hM : (Matrix.fromBlocks A B Bᴴ D).IsHermitian) (hU : A * U = B)
+    (hS : (D - Bᴴ * U).PosSemidef)
     {i : Fin (Fintype.card n)} {j : Fin (Fintype.card (m ⊕ n))} (hij : (i : ℕ) + A.rank ≤ j) :
-    hM.isHermitian.eigenvalues₀ j ≤ hS.eigenvalues₀ i := by
-  obtain ⟨hA, hSpsd⟩ := (posSemidef_fromBlocks_iff_of_mul_eq hU).1 hM
+    hM.eigenvalues₀ j ≤ hS.isHermitian.eigenvalues₀ i := by
+  have hA : A.IsHermitian := (isHermitian_fromBlocks_iff.1 hM).1
   -- Compare with `Z = [[0, 0], [0, D - Bᴴ U]]`: its leading sorted eigenvalues are those of
   -- `D - Bᴴ U`, and `M - Z = [[A, B], [Bᴴ, Bᴴ U]]` has rank `rank A` by Guttman's formula.
-  have hZ : (fromBlocks 0 0 0 (D - Bᴴ * U) : Matrix (m ⊕ n) (m ⊕ n) 𝕜).IsHermitian :=
-    isHermitian_zero.fromBlocks (by simp) hS
-  have hrank : (fromBlocks A B Bᴴ D - fromBlocks 0 0 0 (D - Bᴴ * U)).rank ≤ A.rank := by
-    have hsub : fromBlocks A B Bᴴ D - fromBlocks 0 0 0 (D - Bᴴ * U) =
-        fromBlocks A B Bᴴ (Bᴴ * U) := by
+  have hZ : (Matrix.fromBlocks 0 0 0 (D - Bᴴ * U) : Matrix (m ⊕ n) (m ⊕ n) 𝕜).IsHermitian :=
+    isHermitian_zero.fromBlocks (by simp) hS.isHermitian
+  have hrank :
+      (Matrix.fromBlocks A B Bᴴ D - Matrix.fromBlocks 0 0 0 (D - Bᴴ * U)).rank ≤ A.rank := by
+    have hsub : Matrix.fromBlocks A B Bᴴ D - Matrix.fromBlocks 0 0 0 (D - Bᴴ * U) =
+        Matrix.fromBlocks A B Bᴴ (Bᴴ * U) := by
       simp [sub_eq_add_neg, fromBlocks_neg, fromBlocks_add]
-    have hL : Uᴴ * A = Bᴴ := by rw [← hU, conjTranspose_mul, hA.isHermitian.eq]
+    have hL : Uᴴ * A = Bᴴ := by rw [← hU, conjTranspose_mul, hA.eq]
     rw [hsub, rank_fromBlocks_eq_add_rank_sub_of_mul_eq A hU hL, sub_self, rank_zero, add_zero]
   let k : Fin (Fintype.card (m ⊕ n)) := ⟨i, by rw [Fintype.card_sum]; omega⟩
-  calc hM.isHermitian.eigenvalues₀ j ≤ hZ.eigenvalues₀ k :=
-        hM.isHermitian.eigenvalues₀_le_of_rank_sub_le hZ hrank hij
-    _ = hS.eigenvalues₀ i := by
-        rw [hSpsd.eigenvalues₀_fromBlocks_zero₁₁_zero₁₂_zero₂₁ hZ k]
+  calc hM.eigenvalues₀ j ≤ hZ.eigenvalues₀ k := hM.eigenvalues₀_le_of_rank_sub_le hZ hrank hij
+    _ = hS.isHermitian.eigenvalues₀ i := by
+        rw [hS.eigenvalues₀_fromBlocks_zero₁₁_zero₁₂_zero₂₁ hZ k]
         simp [k]
 
 /-- **Upper bound for the eigenvalues of a generalized Schur complement.** If
@@ -132,8 +134,8 @@ theorem PosSemidef.eigenvalues₀_le_eigenvalues₀_schur {G : Matrix m m 𝕜}
     {j : Fin (Fintype.card (m ⊕ n))} (hij : (i : ℕ) + A.rank ≤ j) :
     hM.isHermitian.eigenvalues₀ j ≤ hS.eigenvalues₀ i := by
   have hU : A * (G * B) = B := by rw [← Matrix.mul_assoc, hM.mul_mul_eq_of_fromBlocks hG]
-  have hS' : (D - Bᴴ * (G * B)).IsHermitian := by rwa [← Matrix.mul_assoc]
-  rw [hS.eigenvalues₀_congr (by rw [Matrix.mul_assoc]) hS']
-  exact hM.eigenvalues₀_le_eigenvalues₀_schur_of_mul_eq hU hS' hij
+  have hS' := ((posSemidef_fromBlocks_iff_of_mul_eq hU).1 hM).2
+  rw [hS.eigenvalues₀_congr (by rw [Matrix.mul_assoc]) hS'.isHermitian]
+  exact hM.isHermitian.eigenvalues₀_le_eigenvalues₀_schur_of_mul_eq hU hS' hij
 
 end Matrix
