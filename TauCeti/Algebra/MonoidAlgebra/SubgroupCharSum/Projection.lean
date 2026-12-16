@@ -86,10 +86,10 @@ theorem mapRingHom_integralSubgroupAverageComplement {R : Type*} [CommRing R] (h
     simpa only [inf_of_le_left h] using H.relIndex_mul_card K
   have hmul : Nat.card K • groupAlgebraSubgroupAverage R H =
       H.relIndex K • subgroupCharSum (1 : G →* R) H := by
-    rw [← hcard, mul_smul, card_smul_groupAlgebraSubgroupAverage (isUnit_natCard_of_le h hK)]
+    rw [← hcard, mul_smul, natCard_smul_groupAlgebraSubgroupAverage (isUnit_natCard_of_le h hK)]
   simp only [integralSubgroupAverageComplement_def, map_add, map_sub, map_nsmul, map_one,
     mapRingHom_subgroupCharSum, MonoidHom.comp_one, smul_sub, hmul,
-    card_smul_groupAlgebraSubgroupAverage hK]
+    natCard_smul_groupAlgebraSubgroupAverage hK]
   abel
 
 end TauCeti

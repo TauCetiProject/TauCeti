@@ -277,7 +277,7 @@ theorem groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum
 variable {k} in
 /-- Multiplication by the subgroup order recovers the unnormalized sum when the order
 is invertible. -/
-theorem card_smul_groupAlgebraSubgroupAverage {P : Subgroup G} [Fintype P]
+theorem natCard_smul_groupAlgebraSubgroupAverage {P : Subgroup G} [Fintype P]
     (hP : IsUnit (Nat.card P : k)) :
     Nat.card P • groupAlgebraSubgroupAverage k P = subgroupCharSum (1 : G →* k) P := by
   rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
