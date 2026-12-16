@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
 
@@ -30,6 +31,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
   segments towards points of the effective domain;
 * `TauCeti.bot_lt_of_convex_epigraph` — a function with convex real epigraph that is not `⊥` at
   an interior point of its effective domain is nowhere `⊥`;
+* `Convex.apply_ne_bot_of_lowerSemicontinuousAt` — a function with convex real epigraph that is
+  finite and lower semicontinuous at one point is nowhere `⊥`;
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
 * `TauCeti.convexOn_toReal` and `TauCeti.convexOn_univ_toReal` — the real representative is
   convex on the effective domain, hence on all of `E` when `f` is finite;
@@ -131,6 +134,21 @@ theorem bot_lt_of_convex_epigraph {V : Type*} [AddCommGroup V] [Module ℝ V] [T
     rw [smul_add, smul_smul, one_div_mul_eq_div, ← sub_eq_of_eq_add hab.symm]
     module
   rwa [hpt] at h
+
+/-- If a function with convex real epigraph is finite and lower semicontinuous at some point `x`,
+it is nowhere `⊥`. -/
+theorem _root_.Convex.apply_ne_bot_of_lowerSemicontinuousAt {V : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V] [ContinuousSMul ℝ V] {f : V → EReal}
+    (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2}) {x : V} (hlsc : LowerSemicontinuousAt f x)
+    (hbot : f x ≠ ⊥) (htop : f x ≠ ⊤) (y : V) : f y ≠ ⊥ := fun hy ↦ by
+  -- If `f y = ⊥`, then `f = ⊥` on the segment from `y` to `x`, hence at `x` by semicontinuity.
+  have hc : Tendsto (fun t : ℝ ↦ x + t • (y - x)) (𝓝[>] 0) (𝓝 x) :=
+    tendsto_nhdsWithin_of_tendsto_nhds
+      ((by fun_prop : Continuous fun t : ℝ ↦ x + t • (y - x)).tendsto' 0 x (by simp))
+  obtain ⟨t, ht, ht0, ht1⟩ := ((hc.eventually (hlsc ⊥ (bot_lt_iff_ne_bot.2 hbot))).and
+    (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
+  exact ht.ne' (hf.apply_add_smul_eq_bot_of_convex_epigraph (EReal.le_coe_toReal htop)
+    (by simpa using hy) ht0 (t := 1) ht1.le)
 
 /-- The effective domain `{x | f x ≠ ⊤}` of a function with convex real epigraph is convex: it is
 closed under convex combinations. -/

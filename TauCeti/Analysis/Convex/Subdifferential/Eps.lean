@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # The `ε`-subdifferential
@@ -41,7 +41,7 @@ empty wherever `f` is infinite.
 
 public section
 
-open Filter Set Topology
+open Set
 
 namespace TauCeti
 
@@ -125,20 +125,12 @@ theorem epsSubdifferential_nonempty [TopologicalSpace E]
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) {x : E}
     (hxbot : f x ≠ ⊥) (hx : f x ≠ ⊤) {ε : ℝ} (hε : 0 < ε) :
     (epsSubdifferential (topDualPairing ℝ E).flip ε f x).Nonempty := by
-  -- If `f v = ⊥`, then `f = ⊥` on the segment from `v` to `x`, hence at `x` by semicontinuity.
-  have hbot (v : E) : f v ≠ ⊥ := fun hv ↦ by
-    have hc : Tendsto (fun t : ℝ ↦ x + t • (v - x)) (𝓝[>] 0) (𝓝 x) :=
-      tendsto_nhdsWithin_of_tendsto_nhds
-        ((by fun_prop : Continuous fun t : ℝ ↦ x + t • (v - x)).tendsto' 0 x (by simp))
-    obtain ⟨t, ht, ht0, ht1⟩ := ((hc.eventually (hlsc x ⊥ (bot_lt_iff_ne_bot.2 hxbot))).and
-      (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
-    exact ht.ne' (hf.apply_add_smul_eq_bot_of_convex_epigraph (EReal.le_coe_toReal hx)
-      (by simpa using hv) ht0 (t := 1) ht1.le)
   obtain ⟨a, ha⟩ : ∃ a : ℝ, f x = a := ⟨_, (EReal.coe_toReal hx hxbot).symm⟩
   have ht : ((a - ε : ℝ) : EReal) < f x := by
     rw [ha, EReal.coe_lt_coe_iff]
     exact sub_lt_self _ hε
-  obtain ⟨ℓ, c, hle, heq⟩ := exists_affine_le_of_lt hf hlsc hbot ht
+  obtain ⟨ℓ, c, hle, heq⟩ := exists_affine_le_of_lt hf hlsc
+    (hf.apply_ne_bot_of_lowerSemicontinuousAt (hlsc x) hxbot hx) ht
   refine ⟨ℓ, (mem_epsSubdifferential_iff _).2 ⟨hxbot, hx, fun w ↦ le_trans ?_ (hle w)⟩⟩
   rw [ha, ← EReal.coe_add, EReal.coe_le_coe_iff, LinearMap.flip_apply, topDualPairing_apply,
     map_sub]
