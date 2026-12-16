@@ -29,10 +29,6 @@ positive characteristic lifts to linear independence of Brauer characters in cha
 `src/Lib/General/LinearAlgebra/MatrixPolynomials.lean` in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC).
-
-## References
-
-This is the usual dual spanning criterion, applied to the determinant.
 -/
 
 public section
