@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Rank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
-import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.GroupTheory.Index.NSmul
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Extension
 
 /-!
@@ -23,8 +23,8 @@ a `p`-group, and `B` is an extension of it by `U`.
 If moreover `U` is topologically finitely generated, then so is `B`, and `B` is topologically
 isomorphic to `ℤ_p ^ d`, where `d` is the topological generator rank of `U`
 (`TauCeti.nonempty_continuousMulEquiv_pi_padicInt_of_isOpen`). The rank is read off from the
-Frattini quotients: `[B : Bᵖ] = [U : Uᵖ]` because the `p`-th power map of `B` is injective
-(`TauCeti.index_powMonoidHom_range_eq_of_finiteIndex`), and these indices are `p ^ d(B)` and
+Frattini quotients: `[B : Bᵖ] = [U : Uᵖ]` because the `p`-th power maps of `B` and `U` are
+injective (`Subgroup.index_range_pow_mul_card_ker`), and these indices are `p ^ d(B)` and
 `p ^ d(U)` by Burnside's basis theorem.
 
 The typical application is to the quotient of a commutative profinite group by its finite torsion
@@ -105,7 +105,7 @@ variable [TotallyDisconnectedSpace B]
 and topologically finitely generated, with `d` topological generators. Then `B` is topologically
 isomorphic to `ℤ_p ^ d`. The group `B` is pro-`p` (`TauCeti.isProP_of_isOpen`), and its
 Frattini quotient has as many elements as that of `U`, since `[B : Bᵖ] = [U : Uᵖ]`
-(`TauCeti.index_powMonoidHom_range_eq_of_finiteIndex`). -/
+(`Subgroup.index_range_pow_mul_card_ker`, with both `p`-torsion subgroups trivial). -/
 theorem nonempty_continuousMulEquiv_pi_padicInt_of_isOpen {U : Subgroup B}
     (hUo : IsOpen (U : Set B)) (hU : IsProP p U) (hfg : IsTopologicallyFinitelyGenerated U) :
     Nonempty (B ≃ₜ* Multiplicative (Fin (topologicalGeneratorRankNat U hfg) → ℤ_[p])) := by
@@ -123,6 +123,11 @@ theorem nonempty_continuousMulEquiv_pi_padicInt_of_isOpen {U : Subgroup B}
       (hUo.isOpenMap_subtypeVal _ hUΦ)
     rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
     exact ⟨u, rfl⟩
+  -- `[B : Bᵖ] = [U : Uᵖ]`, as the `p`-torsion of `B` and of `U` is trivial.
+  have hidx := Subgroup.index_range_pow_mul_card_ker U p
+  rw [(MonoidHom.ker_eq_bot_iff _).mpr fun x y ↦ (Commute.all x y).eq_of_pow_eq_pow hp.out.ne_zero,
+    (MonoidHom.ker_eq_bot_iff _).mpr fun x y ↦ (Commute.all x y).eq_of_pow_eq_pow hp.out.ne_zero,
+    Subgroup.card_bot, Subgroup.card_bot, mul_one, one_mul] at hidx
   -- Compare ranks: `p ^ d(B) = [B : Bᵖ] = [U : Uᵖ] = p ^ d(U)`.
   have hr : topologicalGeneratorRankNat B hBfg = topologicalGeneratorRankNat U hfg := by
     refine Nat.pow_right_injective hp.out.two_le ?_
@@ -130,7 +135,7 @@ theorem nonempty_continuousMulEquiv_pi_padicInt_of_isOpen {U : Subgroup B}
     rw [← hB.natCard_quotient_proPFrattini hBfg, ← hU.natCard_quotient_proPFrattini hfg,
       ← Subgroup.index_eq_card, ← Subgroup.index_eq_card,
       proPFrattini_eq_range_powMonoidHom hp.out, proPFrattini_eq_range_powMonoidHom hp.out,
-      index_powMonoidHom_range_eq_of_finiteIndex p U]
+      hidx]
   exact hr ▸ hB.nonempty_continuousMulEquiv_pi_padicInt hBfg
 
 end TauCeti
