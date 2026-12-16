@@ -11,6 +11,8 @@ import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.ContinuousMap.Ascoli.Lipschitz
 import TauCeti.Topology.OmegaLimit
