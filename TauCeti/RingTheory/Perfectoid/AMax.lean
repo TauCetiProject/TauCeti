@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
-import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
 
@@ -45,9 +43,9 @@ homomorphisms `AMax.theta : A_max →+* A` and `BMaxPlus.theta : B⁺_max →+* 
   `W(S)[ξ/p]` obtained by restricting `Localization.awayNatCastMap p WittVector.frobenius`.
 * `TauCeti.Perfectoid.AMax`, `TauCeti.Perfectoid.AMax.xiDivP`,
   `TauCeti.Perfectoid.AMax.algebraMap_xiDivP`, `TauCeti.Perfectoid.AMax.natCast_mul_xiDivP`,
-  `TauCeti.Perfectoid.AMax.instIsAdicComplete`, `TauCeti.Perfectoid.AMax.isSMulRegular_natCast`,
-  `TauCeti.Perfectoid.AMax.natCast_mem_nonZeroDivisors`: the `p`-adic completion `A_max`, its
-  completeness, and its `p`-torsion-freeness.
+  `TauCeti.Perfectoid.AMax.isSMulRegular_natCast`,
+  `TauCeti.Perfectoid.AMax.natCast_mem_nonZeroDivisors`: the `p`-adic completion `A_max` and its
+  `p`-torsion-freeness. It is `p`-adically complete by `AdicCompletion.isAdicComplete_span_natCast`.
 * `TauCeti.Perfectoid.AMax.ringHom_ext`: uniqueness of ring homomorphisms out of `A_max` into
   `p`-adically separated targets.
 * `TauCeti.Perfectoid.AMax.frobenius`, `TauCeti.Perfectoid.AMax.frobenius_algebraMap_pre`,
@@ -267,11 +265,6 @@ theorem natCast_mul_xiDivP (ε : S) :
     (p : AMax p ε) * xiDivP p ε = algebraMap (WittVector p S) (AMax p ε) (xi p ε) := by
   have h := congrArg (algebraMap (AMaxPre p ε) (AMax p ε)) (AMaxPre.natCast_mul_xiDivP p ε)
   simpa only [map_mul, map_natCast, algebraMap_xiDivP, ← IsScalarTower.algebraMap_apply] using h
-
-/-- `A_max` is `p`-adically complete. -/
-instance instIsAdicComplete (ε : S) : IsAdicComplete (Ideal.span {(p : AMax p ε)}) (AMax p ε) :=
-  (IsAdicComplete.span_natCast_iff (R := AMaxPre p ε) (S := AMax p ε) (M := AMax p ε) p).mp
-    (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
 
 /-- `A_max` is `p`-torsion-free. -/
 theorem isSMulRegular_natCast (ε : S) : IsSMulRegular (AMax p ε) (p : AMax p ε) := by

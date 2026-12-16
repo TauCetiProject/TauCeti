@@ -186,25 +186,40 @@ end Away
 
 section Naturality
 
-/-- Naturality along the map `ℤ[t] → ℤ` with `t ↦ 0`, which is not flat. -/
-theorem semiconj_evalRingHom_zero {g : AdicCompletion (span {(p : ℤ[X])}) ℤ[X] →+*
-      AdicCompletion (span {(p : ℤ)}) ℤ}
-    (hg : g.comp (algebraMap ℤ[X] _) = (algebraMap ℤ _).comp (evalRingHom 0)) :
-    Semiconj g ((isFrobeniusLift_expand p).completedEtaleFrobenius ℤ[X])
+/-- The map of `p`-adic completions induced by the map `ℤ[t] → ℤ` with `t ↦ 0`. -/
+noncomputable def completedEvalZero :
+    AdicCompletion (span {(p : ℤ[X])}) ℤ[X] →+* AdicCompletion (span {(p : ℤ)}) ℤ :=
+  AdicCompletion.liftOfComplete (J := span {(p : AdicCompletion (span {(p : ℤ)}) ℤ)})
+    ((algebraMap ℤ _).comp (evalRingHom 0)) (map_span_natCast _ p).le
+
+omit hp in
+/-- The induced map sends a polynomial `f` to `f(0)`. -/
+@[simp]
+theorem completedEvalZero_algebraMap (f : ℤ[X]) :
+    completedEvalZero p (algebraMap ℤ[X] _ f) = algebraMap ℤ _ (f.eval 0) := by
+  rw [completedEvalZero, AdicCompletion.liftOfComplete_algebraMap, RingHom.comp_apply,
+    coe_evalRingHom]
+
+/-- The map induced by `ℤ[t] → ℤ`, `t ↦ 0`, intertwines the completed étale Frobenius maps,
+although `ℤ` is not flat over `ℤ[t]`. -/
+theorem semiconj_completedEvalZero :
+    Semiconj (completedEvalZero p) ((isFrobeniusLift_expand p).completedEtaleFrobenius ℤ[X])
       (isFrobeniusLift_id_int.completedEtaleFrobenius ℤ) :=
   (isFrobeniusLift_expand p).semiconj_completedEtaleFrobenius_of_semiconj isFrobeniusLift_id_int
-    (f := evalRingHom 0) (fun q ↦ by simp [expand_eval, hp.out.ne_zero]) hg
+    (f := evalRingHom 0) (fun f ↦ by simp [expand_eval, hp.out.ne_zero])
+    (RingHom.ext (completedEvalZero_algebraMap p))
 
-/-- At `p = 2`, both paths around the naturality square send `t + 2` to `2`. The square of the
-image of `t + 2` is `4`. -/
-example {g : AdicCompletion (span {((2 : ℕ) : ℤ[X])}) ℤ[X] →+*
-      AdicCompletion (span {((2 : ℕ) : ℤ)}) ℤ}
-    (hg : g.comp (algebraMap ℤ[X] _) = (algebraMap ℤ _).comp (evalRingHom 0)) :
-    g ((isFrobeniusLift_expand 2).completedEtaleFrobenius ℤ[X] (algebraMap ℤ[X] _ (X + 2))) = 2 ∧
-      isFrobeniusLift_id_int.completedEtaleFrobenius ℤ (g (algebraMap ℤ[X] _ (X + 2))) = 2 ∧
-      g (algebraMap ℤ[X] _ (X + 2)) ^ 2 = 4 := by
-  have hX : g (algebraMap ℤ[X] _ (X + 2)) = 2 := congr($hg (X + 2)).trans (by simp)
-  rw [semiconj_evalRingHom_zero 2 hg, hX, map_ofNat]
+/-- At `p = 2`, the element `t + 2` goes to `2` along both paths of the naturality square. The
+square of its image is `4`, so the completed étale Frobenius is the squaring map only modulo `2`. -/
+example :
+    completedEvalZero 2
+        ((isFrobeniusLift_expand 2).completedEtaleFrobenius ℤ[X] (algebraMap ℤ[X] _ (X + 2))) = 2 ∧
+      isFrobeniusLift_id_int.completedEtaleFrobenius ℤ
+        (completedEvalZero 2 (algebraMap ℤ[X] _ (X + 2))) = 2 ∧
+      completedEvalZero 2 (algebraMap ℤ[X] _ (X + 2)) ^ 2 = 4 := by
+  have hX : completedEvalZero 2 (algebraMap ℤ[X] _ (X + 2)) = 2 :=
+    (completedEvalZero_algebraMap 2 _).trans (by simp)
+  rw [semiconj_completedEvalZero 2, hX, map_ofNat]
   norm_num
 
 end Naturality
