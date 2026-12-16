@@ -70,9 +70,9 @@ on the manifold intrinsic, and no smooth structure is used:
 
 These local indices are the terms of the Lefschetz fixed-point formula
 `∑ₓ i(f, x) = ∑ₖ (-1) ^ k tr (f_* | Hₖ(M; ℚ))` for a self-map of a compact manifold with isolated
-fixed points (`TauCeti.finsum_localFixedPointIndex_eq_lefschetzNumber`). Applied to the iterates
-of a surface map, that formula identifies the Lefschetz numbers of the iterates with counts of
-periodic points weighted by these indices.
+fixed points (`TauCeti.intCast_finsum_localFixedPointIndex_eq_lefschetzNumber`). Applied to the
+iterates of a surface map, that formula identifies the Lefschetz numbers of the iterates with counts
+of periodic points weighted by these indices.
 
 ## Main definitions
 

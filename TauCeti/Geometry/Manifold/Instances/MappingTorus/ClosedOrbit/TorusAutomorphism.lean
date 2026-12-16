@@ -82,7 +82,7 @@ univariate orbit zeta function `exp (∑_{n ≥ 1} det (1 - Aⁿ) tⁿ / n)`, ev
 eigenvalue `1` (`TauCeti.SmoothMappingTorus.`
 `mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_homotopic_smul`): both are the fixed-point
 index zeta function of `x ↦ A • x`, which is its Lefschetz zeta function
-(`AddCircle.fixedPointIndexZeta_generalLinearGroup_smul_eq_lefschetzZeta`). For a perturbation of
+(`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`). For a perturbation of
 the identity of a torus of positive dimension it is `1`
 (`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_one_of_homotopic_id`).
 
@@ -526,8 +526,10 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_homotopic_smul
       ofPowerSeries (1 : ℤ) (by simp)
         ((⟨fun y ↦ A • y, continuous_const_smul A⟩ :
           C(ι → AddCircle p, ι → AddCircle p)).lefschetzZeta k) := by
+  have := IsEuclideanNeighborhoodRetract.of_isManifold (M := ι → AddCircle p)
+    (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
   rw [mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta hxd hd hmin hrep k hnd hψ,
-    AddCircle.fixedPointIndexZeta_generalLinearGroup_smul_eq_lefschetzZeta]
+    ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta]
 
 omit [DecidableEq ι] in
 /-- **The orbit zeta function of a perturbation of the identity of a torus is `1`.** Let `ψ` be a

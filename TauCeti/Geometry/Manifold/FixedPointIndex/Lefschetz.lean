@@ -24,13 +24,13 @@ fixed-point formula**
 
 `∑_{f x = x} i(f, x) = L(f)`
 
-(`TauCeti.finsum_localFixedPointIndex_eq_lefschetzNumber`). When every fixed point is
+(`TauCeti.intCast_finsum_localFixedPointIndex_eq_lefschetzNumber`). When every fixed point is
 nondegenerate, the local index at `x` is the sign `sgn det (1 - df_x)`, and the formula reads
 
 `∑_{f x = x} sgn det (1 - df_x) = L(f)`
 
-(`TauCeti.finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`). Neither orientability
-nor connectedness of `M` is assumed.
+(`TauCeti.intCast_finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`). Neither
+orientability nor connectedness of `M` is assumed.
 
 For the reflection `z ↦ conj z` of the circle, the two fixed points `±1` have `df = -1` and sign
 `+1`, and `f_*` acts by `1` on `H₀` and by `-1` on `H₁`, so both sides are `2`. For the squaring
@@ -39,9 +39,9 @@ map `z ↦ z²` of the circle, the only fixed point `1` has `df = 2` and sign `-
 
 ## Main results
 
-* `TauCeti.finsum_localFixedPointIndex_eq_lefschetzNumber`: the Lefschetz fixed-point formula for
-  a self-map with finitely many fixed points.
-* `TauCeti.finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`: the Lefschetz
+* `TauCeti.intCast_finsum_localFixedPointIndex_eq_lefschetzNumber`: the Lefschetz fixed-point
+  formula for a self-map with finitely many fixed points.
+* `TauCeti.intCast_finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`: the Lefschetz
   fixed-point formula for a self-map with nondegenerate fixed points.
 
 ## References
@@ -72,7 +72,7 @@ Euclidean neighbourhood retract, such as a compact smooth manifold
 local fixed-point indices of `f` at its fixed points is its Lefschetz number:
 
 `∑_{f x = x} i(f, x) = ∑ₙ (-1) ^ n tr (f_* | Hₙ(M; k))`. -/
-theorem finsum_localFixedPointIndex_eq_lefschetzNumber {f : C(M, M)}
+theorem intCast_finsum_localFixedPointIndex_eq_lefschetzNumber {f : C(M, M)}
     (hf : {x | f x = x}.Finite) :
     ((∑ᶠ x : {x : M // f x = x}, localFixedPointIndex I f x : ℤ) : k) = f.lefschetzNumber k := by
   have : Finite {x : M // f x = x} := hf.to_subtype
@@ -90,7 +90,7 @@ The fixed points are then finitely many, and over every field `k` their count wi
 `sgn det (1 - df_x)` is the Lefschetz number of `f`:
 
 `∑_{f x = x} sgn det (1 - df_x) = ∑ₙ (-1) ^ n tr (f_* | Hₙ(M; k))`. -/
-theorem finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber {f : C(M, M)}
+theorem intCast_finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber {f : C(M, M)}
     (h : ∀ x, f x = x → IsNondegenerateFixedPt I f x) :
     ((∑ᶠ x : {x : M // f x = x},
         (SignType.sign (LinearMap.det (LinearMap.id - fixedPointDerivative I f x)) : ℤ) : ℤ) : k) =

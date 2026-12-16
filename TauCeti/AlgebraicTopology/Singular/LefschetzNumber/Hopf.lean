@@ -926,8 +926,7 @@ private theorem intCast_globalFixedPointIndex_realization_eq_lefschetzNumber {ι
   have hφ : (a.realizationMap.comp b.symm.toContinuousMap).Homotopic φ := by
     have h := (ha.homotopic (φ := φ.comp b.toContinuousMap)).comp
       (Homotopic.refl b.symm.toContinuousMap)
-    rwa [comp_assoc, show b.toContinuousMap.comp b.symm.toContinuousMap = ContinuousMap.id _ from
-      ContinuousMap.ext fun x ↦ b.apply_symm_apply x, comp_id] at h
+    rwa [comp_assoc, Homeomorph.toContinuousMap_comp_symm, comp_id] at h
   -- Its index is the alternating trace of `a_# ∘ Sd^r`, which is the Lefschetz number of `φ`.
   rw [← globalFixedPointIndex_eq_of_homotopic hφ,
     ← ha.finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber k]
