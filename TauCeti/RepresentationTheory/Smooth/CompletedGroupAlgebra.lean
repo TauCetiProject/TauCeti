@@ -215,13 +215,11 @@ theorem completedSMul_algebraMap (r : R) (v : V) :
     ρ.completedSMul (algebraMap R (completedGroupAlgebra R Γ) r) v = r • v := by
   simp [completedSMul, AlgHom.commutes, Module.algebraMap_end_apply]
 
-variable (R Γ) in
 /-- The unit of `R[[Γ]]` acts as the identity. -/
 @[simp]
 theorem one_completedSMul (v : V) : ρ.completedSMul (1 : completedGroupAlgebra R Γ) v = v := by
   simp [completedSMul]
 
-variable (R Γ) in
 /-- The zero element of `R[[Γ]]` acts as zero. -/
 @[simp]
 theorem zero_completedSMul (v : V) : ρ.completedSMul (0 : completedGroupAlgebra R Γ) v = 0 := by
@@ -275,12 +273,12 @@ structure depends on `ρ` and is not an instance; consumers introduce it with
 @[instance_reducible]
 noncomputable def completedGroupAlgebraModule : Module (completedGroupAlgebra R Γ) V where
   smul := ρ.completedSMul
-  one_smul := ρ.one_completedSMul R Γ
+  one_smul := ρ.one_completedSMul
   mul_smul := ρ.mul_completedSMul
   smul_zero := ρ.completedSMul_zero
   smul_add := ρ.completedSMul_add
   add_smul := ρ.add_completedSMul
-  zero_smul := ρ.zero_completedSMul R Γ
+  zero_smul := ρ.zero_completedSMul
 
 /-- The scalar action of `Representation.completedGroupAlgebraModule` is
 `Representation.completedSMul`. -/
@@ -296,25 +294,6 @@ theorem isScalarTower_completedGroupAlgebraModule :
     IsScalarTower R (completedGroupAlgebra R Γ) V :=
   letI := ρ.completedGroupAlgebraModule
   ⟨ρ.smul_completedSMul⟩
-
-/-- On a trivial representation, `R[[Γ]]` acts through the augmentation `R[[Γ]] → R`. -/
-theorem completedSMul_of_isTrivial [ρ.IsTrivial] (x : completedGroupAlgebra R Γ) (v : V) :
-    ρ.completedSMul x v = completedGroupAlgebra.augmentation R Γ x • v := by
-  obtain ⟨y, hy, hyx⟩ := completedGroupAlgebra.exists_mem_span_range_of_proj_eq _ _ x ⊤
-  have hv : v ∈ invariants (ρ.comp (⊤ : OpenNormalSubgroup Γ).toSubgroup.subtype) := fun g ↦
-    isTrivial_apply ρ g v
-  rw [ρ.completedSMul_eq_completedAsAlgebraHom x hv, ← completedGroupAlgebra.augmentation_proj ⊤,
-    completedAsAlgebraHom_apply, ← hyx, ← completedAsAlgebraHom_apply,
-    ← ρ.completedSMul_eq_completedAsAlgebraHom y hv, completedGroupAlgebra.augmentation_proj]
-  clear hyx
-  induction hy using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨γ, rfl⟩ := hz
-    simp [isTrivial_apply]
-  | zero => simp
-  | add a b _ _ ha hb => rw [add_completedSMul, ha, hb, map_add, add_smul]
-  | smul r a _ ha => rw [smul_completedSMul, ha, Algebra.smul_def, map_mul,
-      completedGroupAlgebra.augmentation_algebraMap, mul_smul]
 
 /-- **Uniqueness of the action.** Let `s` be an action of `R[[Γ]]` on `V` that is additive and
 `R`-linear in the algebra variable, in which every group element acts through `ρ`, and in which
@@ -353,6 +332,17 @@ theorem completedSMul_unique (s : completedGroupAlgebra R Γ → V → V)
     rw [this, zero_completedSMul]
   | add a b _ _ ha hb => rw [hadd, add_completedSMul, ha, hb]
   | smul r a _ ha => rw [hsmul, smul_completedSMul, ha]
+
+/-- On a trivial representation, `R[[Γ]]` acts through the augmentation `R[[Γ]] → R`. -/
+theorem completedSMul_of_isTrivial [ρ.IsTrivial] (x : completedGroupAlgebra R Γ) (v : V) :
+    ρ.completedSMul x v = completedGroupAlgebra.augmentation R Γ x • v :=
+  (ρ.completedSMul_unique (fun x v ↦ completedGroupAlgebra.augmentation R Γ x • v)
+    (fun _ _ _ ↦ by rw [map_add, add_smul])
+    (fun _ _ _ ↦ by rw [Algebra.smul_def, map_mul, completedGroupAlgebra.augmentation_algebraMap,
+      mul_smul])
+    (fun _ _ ↦ by rw [completedGroupAlgebra.augmentation_of, one_smul, isTrivial_apply])
+    (fun _ ↦ ⟨⊤, fun _ hx ↦ by
+      rw [← completedGroupAlgebra.augmentation_proj ⊤, hx, map_zero, zero_smul]⟩) x v).symm
 
 /-! ### Functoriality -/
 
