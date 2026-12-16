@@ -28,6 +28,8 @@ exponent `s`, so `s ↦ X ^ s` is a path through the positive definite matrices 
 * `Matrix.PosDef.cfc_rpow_cfc_rpow`: `(X ^ s) ^ r = X ^ (s * r)` for positive definite `X`.
 * `Matrix.PosDef.continuous_const_rpow`: for positive definite `X`, the map `s ↦ X ^ s` is
   continuous.
+* `Matrix.IsHermitian.continuous_cfc_rpow_add_smul_one`: for Hermitian `A` and `p ≥ 0`, the map
+  `ε ↦ (A + ε • 1) ^ p` is continuous.
 -/
 
 public section
@@ -76,5 +78,13 @@ theorem PosDef.continuous_const_rpow {X : Matrix n n 𝕜} (hX : X.PosDef) :
   simp_rw [CFC.rpow_eq_cfc_real hX.posSemidef.nonneg]
   exact continuous_iff_continuousAt.2 fun s ↦ TauCeti.tendsto_cfc_fun_of_finite_spectrum
     finite_real_spectrum fun t ht ↦ (Real.continuousAt_const_rpow (hpos t ht).ne').tendsto
+
+/-- Along `ε ↦ A + ε • 1`, the real powers of a Hermitian matrix with nonnegative exponent vary
+continuously. -/
+theorem IsHermitian.continuous_cfc_rpow_add_smul_one {A : Matrix n n 𝕜} (hA : A.IsHermitian)
+    {p : ℝ} (hp : 0 ≤ p) :
+    Continuous fun ε : ℝ ↦ cfc (fun x : ℝ ↦ x ^ p) (A + ε • (1 : Matrix n n 𝕜)) :=
+  (TauCeti.continuousOn_matrix_cfc (Real.continuous_rpow_const hp)).comp_continuous
+    (by fun_prop) fun ε ↦ hA.add (isHermitian_one.smul (IsSelfAdjoint.all ε))
 
 end Matrix

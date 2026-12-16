@@ -7,13 +7,11 @@ module
 
 public import TauCeti.Analysis.Matrix.Kronecker
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
-import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow
 import TauCeti.Analysis.Matrix.OperatorPerspective
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Rpow
 import TauCeti.Analysis.Matrix.WeightedGeometricMean
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -30,16 +28,14 @@ where `Aₜ = (1 - t) • A₀ + t • A₁` and `Bₜ = (1 - t) • B₀ + t �
 
 ## Main results
 
-* `Matrix.PosDef.wgm_one_kronecker_kronecker_one`: the commuting pair `1 ⊗ₖ B` and `A ⊗ₖ 1` of
-  positive definite matrices has weighted geometric mean `A ^ p ⊗ₖ B ^ (1 - p)`.
 * `TauCeti.kronecker_rpow_jointly_concave`: Lieb's concavity theorem in tensor form.
 
 ## Implementation notes
 
 For `q = 1 - p` and positive definite arguments, `A ^ p ⊗ₖ B ^ (1 - p)` is the operator
-perspective of `t ↦ t ^ p` at the commuting pair `C = A ⊗ₖ 1`, `D = 1 ⊗ₖ B`, which is
-`D ^ (1 - p) C ^ p` by `Matrix.PosDef.wgm_eq_rpow_mul_rpow`. Since `t ↦ t ^ p` is operator
-concave, the operator perspective of its negative is jointly convex
+perspective of `t ↦ t ^ p` at the commuting pair `C = A ⊗ₖ 1`, `D = 1 ⊗ₖ B`
+(`Matrix.PosDef.wgm_one_kronecker_kronecker_one`). Since `t ↦ t ^ p` is operator concave, the
+operator perspective of its negative is jointly convex
 (`TauCeti.IsOperatorConvexOn.opMean_sum_smul_le`), and `(1 - t) • (A₀ ⊗ₖ 1) + t • (A₁ ⊗ₖ 1)` is
 `Aₜ ⊗ₖ 1`, while `(1 - t) • (1 ⊗ₖ B₀) + t • (1 ⊗ₖ B₁)` is `1 ⊗ₖ Bₜ`.
 
@@ -64,25 +60,6 @@ public section
 
 open CFC Set Filter Topology
 open scoped Kronecker MatrixOrder ComplexOrder
-
-namespace Matrix
-
-variable {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-
-/-- **The commuting perspective at a tensor pair.** For positive definite `A` and `B`, the
-weighted geometric mean of the commuting pair `1 ⊗ₖ B` and `A ⊗ₖ 1` is
-`A ^ p ⊗ₖ B ^ (1 - p)`. -/
-theorem PosDef.wgm_one_kronecker_kronecker_one {A : Matrix ι ι 𝕜} {B : Matrix κ κ 𝕜}
-    (hA : A.PosDef) (hB : B.PosDef) (p : ℝ) :
-    TauCeti.wgm p ((1 : Matrix ι ι 𝕜) ⊗ₖ B) (A ⊗ₖ (1 : Matrix κ κ 𝕜)) =
-      cfc (fun x : ℝ ↦ x ^ p) A ⊗ₖ cfc (fun x : ℝ ↦ x ^ (1 - p)) B := by
-  have hD : ((1 : Matrix ι ι 𝕜) ⊗ₖ B).PosDef := PosDef.one.kronecker hB
-  have hC : (A ⊗ₖ (1 : Matrix κ κ 𝕜)).PosSemidef := (hA.kronecker PosDef.one).posSemidef
-  rw [hD.wgm_eq_rpow_mul_rpow hC (commute_kronecker_one_one_kronecker A B).symm p,
-    CFC.rpow_eq_cfc_real hD.posSemidef.nonneg, CFC.rpow_eq_cfc_real hC.nonneg, cfc_one_kronecker,
-    cfc_kronecker_one, ← mul_kronecker_mul, one_mul, mul_one]
-
-end Matrix
 
 namespace TauCeti
 
@@ -180,14 +157,6 @@ private theorem kronecker_rpow_jointly_concave_of_posDef {p q : ℝ} (hp : 0 ≤
           (kronecker_rpow_one_sub_jointly_concave_of_posDef hp' hA₀ hA₁ hB₀ hB₁ ht)
     _ = _ := hXr hAt hBt
 
-/-- Along `ε ↦ A + ε • 1`, the real powers of a Hermitian matrix with nonnegative exponent vary
-continuously. -/
-private theorem continuous_cfc_rpow_add_smul_one {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n ℂ} (hA : A.IsHermitian) {p : ℝ} (hp : 0 ≤ p) :
-    Continuous fun ε : ℝ ↦ cfc (fun x : ℝ ↦ x ^ p) (A + ε • (1 : Matrix n n ℂ)) :=
-  (continuousOn_matrix_cfc (Real.continuous_rpow_const hp)).comp_continuous (by fun_prop)
-    fun ε ↦ hA.add (isHermitian_one.smul (IsSelfAdjoint.all ε))
-
 /-- **Lieb's concavity theorem, tensor form.** For `p, q ≥ 0` with `p + q ≤ 1`, the map
 `(A, B) ↦ A ^ p ⊗ₖ B ^ q` is jointly concave on pairs of positive semidefinite matrices: for
 `t ∈ [0, 1]`,
@@ -213,17 +182,17 @@ theorem kronecker_rpow_jointly_concave {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
     have hc : Continuous fun ε : ℝ ↦
         (1 - t) • (cfc (fun x : ℝ ↦ x ^ p) (A₀ + ε • 1) ⊗ₖ cfc (fun x : ℝ ↦ x ^ q) (B₀ + ε • 1)) +
           t • (cfc (fun x : ℝ ↦ x ^ p) (A₁ + ε • 1) ⊗ₖ cfc (fun x : ℝ ↦ x ^ q) (B₁ + ε • 1)) :=
-      (((continuous_cfc_rpow_add_smul_one hA₀.isHermitian hp).matrix_kronecker
-        (continuous_cfc_rpow_add_smul_one hB₀.isHermitian hq)).const_smul (1 - t)).add
-        (((continuous_cfc_rpow_add_smul_one hA₁.isHermitian hp).matrix_kronecker
-          (continuous_cfc_rpow_add_smul_one hB₁.isHermitian hq)).const_smul t)
+      (((hA₀.isHermitian.continuous_cfc_rpow_add_smul_one hp).matrix_kronecker
+        (hB₀.isHermitian.continuous_cfc_rpow_add_smul_one hq)).const_smul (1 - t)).add
+        (((hA₁.isHermitian.continuous_cfc_rpow_add_smul_one hp).matrix_kronecker
+          (hB₁.isHermitian.continuous_cfc_rpow_add_smul_one hq)).const_smul t)
     have h := hc.tendsto 0
     simpa only [zero_smul, add_zero] using h.mono_left nhdsWithin_le_nhds
   have hR : Tendsto (fun ε : ℝ ↦
       cfc (fun x : ℝ ↦ x ^ p) (At + ε • 1) ⊗ₖ cfc (fun x : ℝ ↦ x ^ q) (Bt + ε • 1))
       (𝓝[>] 0) (𝓝 (cfc (fun x : ℝ ↦ x ^ p) At ⊗ₖ cfc (fun x : ℝ ↦ x ^ q) Bt)) := by
-    have h := ((continuous_cfc_rpow_add_smul_one hAt.isHermitian hp).matrix_kronecker
-      (continuous_cfc_rpow_add_smul_one hBt.isHermitian hq)).tendsto 0
+    have h := ((hAt.isHermitian.continuous_cfc_rpow_add_smul_one hp).matrix_kronecker
+      (hBt.isHermitian.continuous_cfc_rpow_add_smul_one hq)).tendsto 0
     simpa only [zero_smul, add_zero] using h.mono_left nhdsWithin_le_nhds
   refine le_of_tendsto_of_tendsto hL hR (eventually_nhdsWithin_of_forall fun ε hε ↦ ?_)
   have hAε : (1 - t) • (A₀ + ε • 1) + t • (A₁ + ε • 1) = At + ε • (1 : Matrix ι ι ℂ) := by

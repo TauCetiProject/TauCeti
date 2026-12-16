@@ -25,8 +25,6 @@ Neumann entropy (`TauCeti/Analysis/Matrix/Entropy.lean`).
 
 ## Main results
 
-* `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`; the
-  two factors commute by `Matrix.commute_kronecker_one_one_kronecker`;
 * `Matrix.cfc_kronecker_one`, `Matrix.cfc_one_kronecker`: the functional calculus commutes with
   tensoring by the identity on either side;
 * `Matrix.PosDef.cfc_log_kronecker`: `log (A ⊗ₖ B) = log A ⊗ₖ 1 + 1 ⊗ₖ log B` for positive
@@ -40,17 +38,6 @@ public section
 open scoped Kronecker ComplexOrder
 
 namespace Matrix
-
-section CommSemiring
-
-variable {R m n : Type*} [CommSemiring R] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-
-/-- A Kronecker product of square matrices factors as `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`. -/
-theorem kronecker_eq_kronecker_one_mul_one_kronecker (A : Matrix m m R) (B : Matrix n n R) :
-    A ⊗ₖ B = (A ⊗ₖ (1 : Matrix n n R)) * ((1 : Matrix m m R) ⊗ₖ B) := by
-  rw [← mul_kronecker_mul, mul_one, one_mul]
-
-end CommSemiring
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
