@@ -14,9 +14,12 @@ import TauCeti.Algebra.CharP.LocalRing
 
 The split inclusion of `TauCeti.FrobeniusCycle.exists_originFunctions_factorization_det_dvd`
 bounds the determinant of the square factor of an edge restriction by the summed dimensions of
-the deep forms over the residue field, truncated at any common bound for the depths. Since those
-dimensions add up to at most the divisor constant times the number of exponents, the bound becomes
-one that no longer mentions the deep forms.
+the deep forms over the residue field, truncated at any common bound for the depths. When the
+residue field has characteristic `p` and `2 * r ≤ k`, those dimensions add up to at most the divisor
+constant times the number of exponents, and the bound becomes one that no longer mentions the deep
+forms. This is the case where the square root `w` of `p` is not a unit. When `w` is a unit the
+residue characteristic is not `p` and the dimension bound is not available, but the determinant, a
+divisor of a power of `w`, is already a unit, so the same divisibility holds.
 
 This is `New.FrobeniusCycle.IsLargeDegree.exists_basis_det_dvd` in
 [lsernau/grh-lean, `New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean`][short-proof],
@@ -40,8 +43,9 @@ prevaluation ring `R` in which the square root `w` of `p` is regular, and let `2
 `e` has the origin `src e` and the change of basis `g e`, and every right parahoric coset is
 represented at each origin (`hcover`). Then the edge restriction of the integral functions on
 origins factors as `Q * D` with `Q` a split inclusion whose image is exactly the origin functions,
-and the determinant of the square factor `D` divides `w` to the number of origins times the whole
-part of the divisor constant times the number of exponents. -/
+and the determinant of the square factor `D` divides a power of `w`, whose exponent is the number
+of origins times the integer part of the product of the divisor constant and the number of
+exponents. -/
 theorem exists_originFunctions_factorization_det_dvd_pow_divisorConstant (hk : 2 * r ≤ k)
     (hw : IsLeftRegular T.w)
     (hcover : ∀ (x : X) (a : GL (Fin k) W), ∃ e, src e = x ∧
