@@ -138,13 +138,9 @@ theorem toEnd_mul_apply (f g : RationalMap K) (P : ℙ K (Fin 2 → K)) :
     toEnd (f * g) P = toEnd f (toEnd g P) :=
   congrFun (toEndFun_mul f g) P
 
-/-- The identity map acts as the identity of `ℙ¹(K)`. -/
-theorem toEnd_one_apply (P : ℙ K (Fin 2 → K)) : toEnd (1 : RationalMap K) P = P :=
-  congrFun toEndFun_one P
-
 /-- **The `n`-th power of a rational map acts by the `n`-th iterate of its action.** -/
 theorem toEnd_pow (f : RationalMap K) (n : ℕ) : toEnd (f ^ n) = (toEnd f)^[n] :=
-  map_pow toEnd f n
+  funext fun P ↦ by rw [map_pow, Function.End.pow_apply]
 
 /-- The constant map with value `[c]` sends every point of `ℙ¹(K)` to `[c]`. -/
 @[simp]
