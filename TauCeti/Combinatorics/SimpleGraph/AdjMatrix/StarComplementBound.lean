@@ -216,9 +216,9 @@ theorem one_le_rank_smul_one_sub_adjMatrix {V K : Type*} [Finite V] [DecidableEq
   exact hθ (by simpa using h0)
 
 /-- Isomorphic graphs have the same rank of `θ I - A`. -/
-theorem Iso.rank_smul_one_sub_adjMatrix {V W K : Type*} [Finite V] [DecidableEq V]
-    [Finite W] [DecidableEq W] [Field K] {G : SimpleGraph V} {G' : SimpleGraph W}
-    [DecidableRel G.Adj] [DecidableRel G'.Adj] (e : G ≃g G') (θ : K) :
+theorem Iso.rank_smul_one_sub_adjMatrix {V W K : Type*} [DecidableEq V] [DecidableEq W]
+    [Field K] {G : SimpleGraph V} {G' : SimpleGraph W} [DecidableRel G.Adj]
+    [DecidableRel G'.Adj] (e : G ≃g G') (θ : K) :
     (θ • (1 : Matrix V V K) - G.adjMatrix K).rank =
       (θ • (1 : Matrix W W K) - G'.adjMatrix K).rank := by
   rw [← e.reindex_adjMatrix (α := K), ← rank_reindex (e : V ≃ W) (e : V ≃ W)]
