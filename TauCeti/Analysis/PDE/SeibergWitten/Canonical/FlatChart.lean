@@ -49,7 +49,8 @@ Clifford multiplication by `2 ∂bar`, so a solution of the Dirac equation satis
 
 (`TauCeti.SeibergWitten.ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero`). This applies in
 particular when `v♭ = 2 ∂bar_c α` for the orthogonal complex structure with Kähler form `ω(x)`.
-This is Taubes's equation `√2 ∂bar_a α = -D_A β`. Taking norms,
+Both the equation and the following bound hold for any orthogonal complex structure whose
+canonical line contains `u₀(x)`. Taking norms in Taubes's equation `√2 ∂bar_a α = -D_A β` gives
 
 `‖∂bar_c α‖ ≤ |∇_b β|`,  `|∇_b β|² = ∑ₖ ‖∇_{eₖ} β‖²`,
 
@@ -191,8 +192,11 @@ theorem flatDirac_smul_add_eq :
       simp [h0]
 
 variable (J : AlmostComplexStructure V) (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
+  (hψ : cliffordProjection o ρ J.kahlerForm (u x) = u x)
+  (hD : flatDirac ρ b (fun y ↦ α y • (u y : W) + β y) x = 0)
 
-include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ in
+include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ hψ hD
+
 /-- **Taubes's equation `√2 ∂bar_a α = -D_A β`.** Under the hypotheses of
 `TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure whose
 canonical line contains `u(x)`, as happens when `J.kahlerForm = ω x`. If `α u + β` solves the
@@ -201,9 +205,7 @@ Dirac equation at `x`, then
 `c(v) u(x) = -D_b β`  at `x`
 
 for every `v` dual to the real part of `2 ∂bar_c α`, in particular if `v♭ = 2 ∂bar_c α`. -/
-theorem ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero
-    (hψ : cliffordProjection o ρ J.kahlerForm (u x) = u x)
-    (hD : flatDirac ρ b (fun y ↦ α y • (u y : W) + β y) x = 0) {v : V}
+theorem ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero {v : V}
     (hv : ∀ w, ⟪v, w⟫ = (2 * covariantDBar J c α x w).re) :
     ρ (ι Q v) (u x : W) = -flatDirac ρ b β x := by
   rw [flatDirac_smul_add_eq hQ hkl hρ hW hω hu hsd hP hu₁ hα hβ hc e hdω,
@@ -212,19 +214,15 @@ theorem ι_apply_eq_neg_flatDirac_of_flatDirac_eq_zero
       (fun w ↦ by rw [hv, covariantDBar_apply, mul_div_cancel₀ _ two_ne_zero])] at hD
   exact eq_neg_of_add_eq_zero_left hD
 
-variable (hJω : J.kahlerForm = ω x) in
-include hQ hρ hW hω hu hsd hP hu₁ hα hβ hc hdω hJ hJω in
 /-- **The projected Dirac equation bounds `∂bar_a α`.** Under the hypotheses of
-`TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure with
-Kähler form `ω(x)`. If `α u + β` solves the Dirac equation at `x`, then the `J`-antilinear part of
-the covariant derivative of `α` for the connection `c` is bounded by the covariant derivative of
-`β`:
+`TauCeti.SeibergWitten.flatDirac_smul_add_eq`, let `J` be an orthogonal complex structure whose
+canonical line contains `u(x)`. If `α u + β` solves the Dirac equation at `x`, then the
+`J`-antilinear part of the covariant derivative of `α` for the connection `c` is bounded by the
+covariant derivative of `β`:
 
 `‖∂bar_c α‖ ≤ √(∑ₖ ‖∇_{eₖ} β‖²)`  at `x`. -/
-theorem norm_covariantDBar_le_of_flatDirac_eq_zero
-    (hD : flatDirac ρ b (fun y ↦ α y • (u y : W) + β y) x = 0) :
+theorem norm_covariantDBar_le_of_flatDirac_eq_zero :
     ‖covariantDBar J c α x‖ ≤ √(∑ k, ‖covariantDeriv b β x (e k)‖ ^ 2) := by
-  have hψ : cliffordProjection o ρ J.kahlerForm (u x) = u x := hJω ▸ hP.self_of_nhds
   -- The Dirac equation, as a Clifford sum over the basis.
   have hdirac : ∑ k, ρ (ι Q (e k))
       (covariantDeriv c α x (e k) • (u x : W) + covariantDeriv b β x (e k)) = 0 := by
@@ -233,13 +231,8 @@ theorem norm_covariantDBar_le_of_flatDirac_eq_zero
     rw [← hD]
     simp only [map_add, map_smul, Finset.sum_add_distrib]
   -- `2 ‖∂bar_c α‖ ‖u x‖ = ‖∑ₖ c(eₖ) ∇_{eₖ} β‖ ≤ 2 |∇_b β|`, and `‖u x‖ = 1`.
-  have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e
-    (g₁ := (InnerProductSpace.toDual ℝ V).symm (reCLM.comp (covariantDeriv c α x)))
-    (p := (InnerProductSpace.toDual ℝ V).symm (imCLM.comp (covariantDeriv c α x)))
-    (fun w ↦ by
-      rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, reCLM_apply])
-    (fun w ↦ by
-      rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, imCLM_apply])
+  obtain ⟨g, p, hre, him⟩ := e.exists_inner_eq_re_and_inner_eq_im (covariantDeriv c α x)
+  have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e hre him
     hρ hψ (covariantDBar_apply J c α x) hdirac
   have h1 : ‖(u x : W)‖ = 1 := by simpa using hu₁.self_of_nhds
   have hle := heq.trans_le (norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ e _)
