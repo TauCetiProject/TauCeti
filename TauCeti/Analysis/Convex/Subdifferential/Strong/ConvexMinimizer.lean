@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Function.LowerBound
 import TauCeti.Analysis.Convex.Function.Minimizer
 import TauCeti.Analysis.Convex.Function.Uniform

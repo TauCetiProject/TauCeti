@@ -25,6 +25,8 @@ public section
 
 namespace TauCeti.TypeAHeckeAlgebra
 
+open YoungTableau
+
 variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
   (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
 
@@ -36,5 +38,27 @@ theorem reverse_seminormalPathIdempotent
   apply reverse_eq_self_of_mem_adjoin_additiveJucysMurphy
   rw [← seminormalDiagonal_range hn, seminormalPathIdempotent_def]
   exact AlgHom.mem_range_self _ _
+
+/-- If the labels `i` and `i + 1` lie in one column of the tableau `t`, then `T_i` acts on the
+path idempotent of `t` from the right by `-q⁻¹`. -/
+theorem seminormalPathIdempotent_mul_T_of_mem_levelParabolicSet_colIndex
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
+    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
+      levelParabolicSet (colIndex t.2.toTableau)) :
+    seminormalPathIdempotent hn t * T q i = (-(↑q⁻¹ : K)) • seminormalPathIdempotent hn t := by
+  have h := congrArg (reverse q)
+    (T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_colIndex hn t hi)
+  rwa [reverse_mul, reverse_T, map_smul, reverse_seminormalPathIdempotent] at h
+
+/-- If the labels `i` and `i + 1` lie in one row of the tableau `t`, then `T_i` acts on the path
+idempotent of `t` from the right by `q`. -/
+theorem seminormalPathIdempotent_mul_T_of_mem_levelParabolicSet_rowIndex
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
+    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
+      levelParabolicSet (rowIndex t.2.toTableau)) :
+    seminormalPathIdempotent hn t * T q i = (q : K) • seminormalPathIdempotent hn t := by
+  have h := congrArg (reverse q)
+    (T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_rowIndex hn t hi)
+  rwa [reverse_mul, reverse_T, map_smul, reverse_seminormalPathIdempotent] at h
 
 end TauCeti.TypeAHeckeAlgebra

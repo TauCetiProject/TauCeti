@@ -42,9 +42,17 @@ functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
 standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts.
 
+A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
+`opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`
+(`CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`). This is how the functor of points
+of an affine scheme, a presheaf on the opposite of the category of commutative algebras, is
+corepresented by its algebra.
+
 ## Main results
 
 * `TauCeti.CategoryTheory.isIso_iff_existsUnique_of_homEquiv`: the isomorphism criterion.
+* `CategoryTheory.yonedaEquiv_symm_eq_yoneda_map`: a morphism `f`, viewed as a point of a
+  representable presheaf, corresponds under the Yoneda lemma to `yoneda.map f`.
 * `CategoryTheory.Functor.RepresentableBy.ofIso_homEquiv_apply`: transporting a representation
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
@@ -60,6 +68,12 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
   Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types.
+* `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
+  `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
+* `CategoryTheory.Functor.CorepresentableBy.whiskerLeft`: restricting a functor corepresented by
+  `φ.obj A'` along a fully faithful functor `φ` gives a functor corepresented by `A'`.
+* `CategoryTheory.uliftCoyoneda_naturality_down`: a natural transformation `Y ⟶ Hom(R, -)` assigns
+  to the image of a point along `g` the morphism it assigns to the point, followed by `g`.
 
 ## References
 
@@ -112,6 +126,17 @@ theorem isIso_iff_existsUnique_of_homEquiv {A' A : D} (f : A' ⟶ A) {X X' : D �
       exact hts
 
 end TauCeti.CategoryTheory
+
+namespace CategoryTheory
+
+/-- A morphism `f : X ⟶ Y`, viewed as a point of the presheaf `yoneda.obj Y`, corresponds under
+the Yoneda lemma to `yoneda.map f`: Mathlib's `CategoryTheory.yonedaEquiv_yoneda_map`, read
+through the inverse equivalence. -/
+lemma yonedaEquiv_symm_eq_yoneda_map {C : Type u} [Category.{v} C] {X Y : C} (f : X ⟶ Y) :
+    (yonedaEquiv (F := yoneda.obj Y)).symm f = yoneda.map f :=
+  yonedaEquiv.symm_apply_eq.2 (yonedaEquiv_yoneda_map f).symm
+
+end CategoryTheory
 
 namespace CategoryTheory.Functor.RepresentableBy
 
@@ -263,4 +288,54 @@ theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C}
         (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
 
+/-- The functor `opOp C ⋙ yoneda.obj (op X)`, which sends `Y` to the morphisms `op Y ⟶ op X`, is
+corepresented by `X`: a morphism `f : X ⟶ Y` corresponds to `f.op`. On the opposite of the
+category of commutative algebras, this says that the functor of points of an affine scheme,
+evaluated on algebras, is corepresented by its algebra. -/
+def opOpCompYonedaObj (X : C) : (opOp C ⋙ yoneda.obj (Opposite.op X)).CorepresentableBy X where
+  homEquiv := Quiver.Hom.opEquiv
+  homEquiv_comp _ _ := rfl
+
+/-- The corepresentation of `opOp C ⋙ yoneda.obj (op X)` by `X` is `Quiver.Hom.opEquiv`: it sends
+`f : X ⟶ Y` to `f.op`, and a point `g : op Y ⟶ op X` back to `g.unop`. Stated as an equation of
+equivalences, like Mathlib's `CategoryTheory.Functor.CorepresentableBy.coyoneda_homEquiv`: on
+applied forms `simp` would first rewrite the type of the point through
+`CategoryTheory.Functor.comp_obj`. -/
+@[simp]
+lemma opOpCompYonedaObj_homEquiv (X Y : C) :
+    (opOpCompYonedaObj X).homEquiv (Y := Y) = Quiver.Hom.opEquiv :=
+  (rfl)
+
+/-- Restriction along a fully faithful functor `φ : C' ⥤ C` preserves corepresentations: if `Y` is
+corepresented by `φ.obj A'`, then `φ ⋙ Y` is corepresented by `A'`, since morphisms out of `A'` are
+the morphisms out of `φ.obj A'` between objects in the image of `φ`. -/
+def whiskerLeft {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful) {A' : C'}
+    (e : Y.CorepresentableBy (φ.obj A')) : (φ ⋙ Y).CorepresentableBy A' where
+  homEquiv := hφ.homEquiv.trans e.homEquiv
+  homEquiv_comp g f := by simp [e.homEquiv_comp]
+
+/-- The restricted corepresentation classifies a morphism by its image under `φ`. The coercion
+is taken with values in `Y.obj (φ.obj c)`, the `simp`-normal form of `(φ ⋙ Y).obj c`, so that
+the left-hand side is in `simp`-normal form. -/
+@[simp]
+lemma whiskerLeft_homEquiv {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful)
+    {A' : C'} (e : Y.CorepresentableBy (φ.obj A')) {c : C'} (f : A' ⟶ c) :
+    DFunLike.coe (F := (A' ⟶ c) ≃ Y.obj (φ.obj c)) (e.whiskerLeft hφ).homEquiv f =
+      e.homEquiv (φ.map f) :=
+  (rfl)
+
 end CategoryTheory.Functor.CorepresentableBy
+
+namespace CategoryTheory
+
+/-- A natural transformation `s : Y ⟶ Hom(R, -)` (universe-lifted) assigns to the image of a point
+`y ∈ Y(B)` along `g : B ⟶ B'` the morphism `R ⟶ B` it assigns to `y`, followed by `g`. Not a
+`simp` lemma: `simp` proves it from `NatTrans.naturality_apply` and the `simp` lemmas for
+`uliftCoyoneda`. -/
+lemma uliftCoyoneda_naturality_down {C : Type u} [Category.{v} C] {R : C}
+    {Y : C ⥤ Type (max w v)} (s : Y ⟶ uliftCoyoneda.{w}.obj (Opposite.op R)) {B B' : C}
+    (g : B ⟶ B') (y : Y.obj B) :
+    (s.app B' (Y.map g y)).down = (s.app B y).down ≫ g :=
+  congrArg ULift.down (NatTrans.naturality_apply s g y)
+
+end CategoryTheory

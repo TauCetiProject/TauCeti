@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Basic
 public import TauCeti.NumberTheory.LocalField.TamelyRamified.NormalClosure
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 import TauCeti.NumberTheory.LocalField.UnitFiltration.RamificationGroup
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
@@ -499,31 +500,22 @@ variable (p : ℕ) [CharP 𝓀[K] p]
 
 /-- **Wild inertia is pro-`p`**, for `p` the residue characteristic. -/
 theorem isProP_wildInertiaSubgroup : IsProP p (wildInertiaSubgroup K) := by
-  rw [Subgroup.isProP_iff_isPGroup_map_mk']
-  intro U
-  -- `U` contains the fixing subgroup of a finite normal subextension `E`.
-  obtain ⟨E, hEfin, hEnorm, hEU⟩ := (krullTopology_mem_nhds_one_iff_of_normal K
-    (AlgebraicClosure K) (U : Set (Field.absoluteGaloisGroup K))).1 (U.isOpen.mem_nhds U.one_mem)
-  rintro ⟨_, σ, hσ, rfl⟩
-  let _ := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) E
-  let _ := finiteIntermediateFieldTopology K (AlgebraicClosure K) E
-  have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K) E
-  have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) E
-  have : CharP 𝓀[E] p := charP_of_injective_algebraMap (algebraMap 𝓀[K] 𝓀[E]).injective _
-  -- The restriction of `σ` to `E` lies in the `p`-group `G_1` of `E/K`.
-  have hG1 := restrictNormal_mem_lowerRamificationGroup_one E hσ
-  rw [lowerRamificationGroup_def] at hG1
-  obtain ⟨n, hn⟩ := isPGroup_ramificationGroup (L := E) (E ≃ₐ[K] E) p (i := 1) one_pos ⟨_, hG1⟩
-  -- State the kernel computation on `Gal(K^{alg}/K)`, whose group structure is not reducibly that
-  -- of `Field.absoluteGaloisGroup K`.
-  have hker (τ : Gal(AlgebraicClosure K/K)) (hτ : AlgEquiv.restrictNormal τ E ^ p ^ n = 1) :
-      τ ^ p ^ n ∈ E.fixingSubgroup := by
-    rw [← E.restrictNormalHom_ker, MonoidHom.mem_ker, map_pow]
-    exact hτ
-  refine ⟨n, Subtype.ext ?_⟩
-  rw [SubgroupClass.coe_pow, ← map_pow, QuotientGroup.mk'_apply, OneMemClass.coe_one,
-    QuotientGroup.eq_one_iff]
-  exact hEU (hker σ (congrArg Subtype.val hn))
+  let S : Subgroup Gal(AlgebraicClosure K/K) :=
+    ⨅ L : FiniteGaloisIntermediateField K (AlgebraicClosure K),
+      (finiteGaloisLowerRamificationGroup K L 1).comap (AlgEquiv.restrictNormalHom L)
+  have hS (σ : Gal(AlgebraicClosure K/K)) : σ ∈ S ↔ σ ∈ wildInertiaSubgroup K := by
+    rw [mem_wildInertiaSubgroup_iff_forall_restrictNormal_mem_finiteGaloisLowerRamificationGroup]
+    exact Subgroup.mem_iInf
+  rw [← show S = wildInertiaSubgroup K from Subgroup.ext hS]
+  refine isProP_iInf_comap_restrictNormalHom _ fun L ↦ ?_
+  let _ := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) L.toIntermediateField
+  let _ := finiteIntermediateFieldTopology K (AlgebraicClosure K) L.toIntermediateField
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K)
+    L.toIntermediateField
+  have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L.toIntermediateField
+  have : CharP 𝓀[L] p := charP_of_injective_algebraMap (algebraMap 𝓀[K] 𝓀[L]).injective _
+  rw [finiteGaloisLowerRamificationGroup_def, lowerRamificationGroup_def]
+  exact isPGroup_ramificationGroup (L := L) (L ≃ₐ[K] L) p one_pos
 
 variable {K} in
 /-- An element of inertia lies in wild inertia as soon as some `p`-power of it lies in every open

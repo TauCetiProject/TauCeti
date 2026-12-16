@@ -299,11 +299,8 @@ theorem hasLaw_innovation (h : M.IsLinearGaussianModel P x y w v) (hR : ∀ k, (
   have h2 := h.isSecondOrderModel fun k ↦ (hR k).posSemidef
   have hG : HasGaussianLaw (M.innovation y k) P := by
     simpa using (h.hasGaussianLaw_obsWindow_innovation k).eval (Fin.last k)
-  have := hG.isGaussian_map
-  refine ⟨hG.aemeasurable, ?_⟩
-  rw [Probability.eq_multivariateGaussian_covMatrix (P.map (M.innovation y k)),
-    ← (HasLaw.mk hG.aemeasurable rfl).integral_eq, h2.integral_innovation k fun j _ ↦ hR j,
-    ← (h2.hasCrossCov_innovation_self k fun j _ ↦ hR j).eq_covMatrix_map (h2.memLp_innovation k)]
+  exact hG.hasLaw_multivariateGaussian (h2.integral_innovation k fun j _ ↦ hR j)
+    (h2.hasCrossCov_innovation_self k fun j _ ↦ hR j)
 
 end IsLinearGaussianModel
 
