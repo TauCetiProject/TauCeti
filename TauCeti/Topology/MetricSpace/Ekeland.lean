@@ -177,12 +177,13 @@ theorem exists_dist_le_and_le_add_mul_dist {φ : X → EReal} (hφ : LowerSemico
     ⟨(φ x₀).toReal - ε, forall_mem_range.2 fun x ↦ by linarith [hlow x]⟩ (div_pos hε hr)
     ⟨x₀, hx₀S⟩
   have hd : dist (z : X) x₀ ≤ r := by
-    have h : ε / r * dist z (⟨x₀, hx₀S⟩ : S) ≤ ε := by linarith [hlow z]
+    rw [Subtype.dist_eq] at hz
+    have h : ε / r * dist (z : X) x₀ ≤ ε := by linarith [hlow z]
     rwa [div_mul_eq_mul_div, div_le_iff₀ hr, mul_le_mul_iff_right₀ hε] at h
   refine ⟨z, hd, z.property, fun w ↦ ?_⟩
   by_cases hw : w ∈ S
   · rw [← hcoe z, ← hcoe ⟨w, hw⟩, ← EReal.coe_add, EReal.coe_le_coe_iff]
-    exact hzmin _
+    simpa only [Subtype.dist_eq] using hzmin ⟨w, hw⟩
   · exact (z.property.trans (not_le.1 hw).le).trans
       (le_add_of_nonneg_right (EReal.coe_nonneg.2 (by positivity)))
 
