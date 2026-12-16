@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope
+public import TauCeti.Topology.EMetricSpace.Truncated
 
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
@@ -44,6 +45,9 @@ values.
 * `TauCeti.Cadlag.stoppedEDist_le_of_forall_le`: a bound on `stoppedEDist` from a uniform bound
   before the stopping time, when the time-changed path does not move near it.
 * `TauCeti.Cadlag.j1EDist`: the Ethier–Kurtz J1 distance.
+* `TauCeti.Cadlag.j1EDist_truncatedPseudoMetricSpace`: computing the J1 distance from the
+  bounded pseudometric `TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace` gives the same
+  value, so results for pseudometric state spaces transfer to extended pseudometric ones.
 * `TauCeti.Cadlag.lintegral_exp_neg_mul_stoppedEDist_le`,
   `TauCeti.Cadlag.j1EDist_le_max_of_forall_stoppedEDist_le`: a bound on the integral term of
   `j1EDist`, and on `j1EDist` itself, from a bound on `stoppedEDist` at the stopping times before a
@@ -170,6 +174,33 @@ theorem j1EDist_def (x y : Cadlag E) :
     j1EDist x y = ⨅ l : ℝ≥0 ≃o ℝ≥0, max l.logSlope
       (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) * stoppedEDist x y l u.toNNReal) := by
   rfl
+
+/-- The J1 distance computed from the bounded pseudometric
+`PseudoEMetricSpace.truncatedPseudoMetricSpace E`, which induces the same topology on `E`, equals
+the J1 distance of `E`, because `j1EDist` already truncates the state distance at `1`. Thus
+results proved for pseudometric state spaces transfer to extended pseudometric ones. -/
+theorem j1EDist_truncatedPseudoMetricSpace (x y : Cadlag E) :
+    @j1EDist E (PseudoEMetricSpace.truncatedPseudoMetricSpace E).toPseudoEMetricSpace x y =
+      j1EDist x y := by
+  let tE := PseudoEMetricSpace.truncatedPseudoMetricSpace E
+  have hdist (a b : E) :
+      @edist E tE.toPseudoEMetricSpace.toEDist a b = min (edist a b) 1 := by
+    let _ : PseudoMetricSpace E := tE
+    rw [edist_dist, PseudoEMetricSpace.truncatedPseudoMetricSpace_dist,
+      ENNReal.ofReal_toReal (by simp)]
+  have hmin (d : ℝ≥0∞) : min 1 (min d 1) = min 1 d := by
+    rw [min_comm d 1, ← min_assoc, min_self]
+  have hstop (l : ℝ≥0 ≃o ℝ≥0) (u : ℝ≥0) :
+      @stoppedEDist E tE.toPseudoEMetricSpace x y l u = stoppedEDist x y l u := by
+    have heq (t : ℝ≥0) :
+        min 1 (@edist E tE.toPseudoEMetricSpace.toEDist (x (min t u)) (y (min (l t) u))) =
+          min 1 (edist (x (min t u)) (y (min (l t) u))) := by rw [hdist, hmin]
+    apply le_antisymm
+    · exact (@stoppedEDist_le_iff E tE.toPseudoEMetricSpace x y l u _).2 fun t ↦
+        (heq t).le.trans (min_one_edist_le_stoppedEDist x y l u t)
+    · exact (@stoppedEDist_le_iff E ‹PseudoEMetricSpace E› x y l u _).2 fun t ↦
+        (heq t).ge.trans (@min_one_edist_le_stoppedEDist E tE.toPseudoEMetricSpace x y l u t)
+  simp only [j1EDist_def, hstop]
 
 /-- Each time change bounds `j1EDist` from above. -/
 theorem j1EDist_le (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) :
