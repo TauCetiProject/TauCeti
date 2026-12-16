@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RingTheory.Valuation.PValuation.PadicallyClosed
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.RingTheory.Valuation.PValuation.SameRank
 
 /-!
@@ -123,14 +124,6 @@ private theorem directed_of_prolongs
 private abbrev supField (t : ι → Pair K Ω) : IntermediateField K Ω :=
   ⨆ i, (t i).1
 
-private theorem exists_mem_of_mem_supField
-    {t : ι → Pair K Ω} (ht : ∀ i j, Prolongs (t i) (t j) ∨ Prolongs (t j) (t i)) [Nonempty ι]
-    {z : Ω} (hz : z ∈ supField t) :
-    ∃ i, z ∈ (t i).1 := by
-  rwa [supField, ← SetLike.mem_coe, coe_iSup_of_directed (t := fun i ↦ (t i).1)
-    (directed_of_prolongs ht _ fun _ _ h ↦ h.1),
-    Set.mem_iUnion] at hz
-
 /-- The union of the valuation subrings of a chain of pairs, a valuation subring of the union of
 their fields. -/
 private def supValuationSubring
@@ -138,7 +131,8 @@ private def supValuationSubring
     ValuationSubring (supField t) where
   toSubring := (⨆ i, toSubring (t i)).comap ((supField t).val : supField t →+* Ω)
   mem_or_inv_mem' z := by
-    obtain ⟨i, hi⟩ := exists_mem_of_mem_supField ht z.property
+    obtain ⟨i, hi⟩ :=
+      (mem_iSup_of_directed (directed_of_prolongs ht _ fun _ _ h ↦ h.1)).mp z.property
     have hle := le_iSup (fun i ↦ toSubring (t i)) i
     refine ((t i).2.mem_or_inv_mem ⟨z, hi⟩).imp (fun h ↦ hle (coe_mem_toSubring.mpr h))
       fun h ↦ hle ?_
