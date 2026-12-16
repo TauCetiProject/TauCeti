@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
+public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw

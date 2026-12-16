@@ -54,6 +54,9 @@ matching upper bounds are in `TauCeti.Probability.Distributions.BetaGas.LargeDev
 
 ## Main results
 
+* `TauCeti.Probability.le_liminf_setLIntegral_betaGasWeight`: Gibbs' lower bound, in terms of the
+  weighted logarithmic energy of a measure with a bounded density, on sets of configurations of
+  probability tending to one under its product law.
 * `TauCeti.Probability.le_liminf_betaGasWeight_of_mem_nhds`: the local lower bound at a measure
   with a bounded density, in terms of its weighted logarithmic energy.
 * `TauCeti.Probability.le_liminf_betaGasWeight_of_mem_nhds_of_continuous`: the local lower bound
@@ -83,6 +86,30 @@ namespace TauCeti.Probability
 
 variable {V : ℝ → ℝ} {β : ℝ}
 
+/-- **Gibbs' lower bound in energy form.** Let `V` have kernel bounded below and let a probability
+measure `μ ≤ c • volume`, for a finite `c`, integrate `V`. If sets `A_N` of configurations of
+`N = n + 1` particles have probability tending to one under `μ^⊗N`, then under the unnormalized
+beta gas they have liminf rate at speed `N²` at least `-(β / 2) E_V(μ)`. -/
+theorem le_liminf_setLIntegral_betaGasWeight {μ : ProbabilityMeasure ℝ} {c : ℝ≥0∞} (hc : c ≠ ∞)
+    (hμ : (μ : Measure ℝ) ≤ c • volume) {a : ℝ}
+    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (hV : Integrable V μ)
+    {A : ∀ n : ℕ, Set (Fin (n + 1) → ℝ)} (hA : ∀ n, MeasurableSet (A n))
+    (hA1 : Tendsto (fun n : ℕ ↦ Measure.pi (fun _ : Fin (n + 1) ↦ (μ : Measure ℝ)) (A n)) atTop
+      (𝓝 1)) :
+    ((-(β / 2) : ℝ) : EReal) * logarithmicEnergy V μ ≤
+      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+        ENNReal.log (∫⁻ x in A n, ENNReal.ofReal (betaGasWeight (n + 1) β V x))) atTop := by
+  have : NullSingletonClass (μ : Measure ℝ) :=
+    NullSingletonClass.of_absolutelyContinuous (Measure.absolutelyContinuous_of_le_smul hμ)
+  have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
+    rw [ProbabilityMeasure.toMeasure_prod]
+    exact (measure_eq_zero_iff_ae_notMem.mp
+      (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
+  have hlog := integrable_log_abs_sub_of_le_smul_volume hc hμ ha hV
+  rw [logarithmicEnergy_eq_integral_sub μ ha hV hlog hne, ← EReal.coe_mul]
+  rw [ProbabilityMeasure.toMeasure_prod] at hlog ⊢
+  exact le_liminf_coe_inv_sq_mul_log_setLIntegral_betaGasWeight hc hμ hV hlog hA hA1
+
 /-- **Local lower bound at a measure with a bounded density.** Let `V` have kernel bounded below
 and let a probability measure `μ ≤ c • volume`, for a finite `c`, integrate `V`. Then every
 neighbourhood `U` of `μ` has, under the law of the empirical measure of the unnormalized beta gas
@@ -95,21 +122,12 @@ theorem le_liminf_betaGasWeight_of_mem_nhds {μ : ProbabilityMeasure ℝ} {c : �
       liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
         ((volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
           empiricalMeasureOfFintype U)) atTop := by
-  have : NullSingletonClass (μ : Measure ℝ) :=
-    NullSingletonClass.of_absolutelyContinuous (Measure.absolutelyContinuous_of_le_smul hμ)
-  have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
-    rw [ProbabilityMeasure.toMeasure_prod]
-    exact (measure_eq_zero_iff_ae_notMem.mp
-      (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
-  have hlog := integrable_log_abs_sub_of_le_smul_volume hc hμ ha hV
-  rw [logarithmicEnergy_eq_integral_sub μ ha hV hlog hne, ← EReal.coe_mul]
-  rw [ProbabilityMeasure.toMeasure_prod] at hlog ⊢
   set A : ∀ n : ℕ, Set (Fin (n + 1) → ℝ) := fun _ ↦ empiricalMeasureOfFintype ⁻¹' interior U
   have hA (n : ℕ) : MeasurableSet (A n) :=
     (isOpen_interior.preimage continuous_empiricalMeasureOfFintype).measurableSet
   have hA1 := tendsto_pi_empiricalMeasureOfFintype_preimage_nhds μ
     (isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.mpr hU))
-  refine (le_liminf_coe_inv_sq_mul_log_setLIntegral_betaGasWeight hc hμ hV hlog hA hA1).trans
+  refine (le_liminf_setLIntegral_betaGasWeight hc hμ ha hV hA hA1).trans
     (ENNReal.liminf_coe_mul_log_mono (.of_forall fun n ↦ ?_))
   rw [← withDensity_apply _ (hA n)]
   exact (Measure.le_map_apply measurable_empiricalMeasureOfFintype.aemeasurable _).trans

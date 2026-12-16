@@ -49,6 +49,8 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
 * `TauCeti.norm_smul_add_smul_sq_real_inner`: the squared norm of `a • x + b • y` as a quadratic
   polynomial in `a` and `b`.
+* `TauCeti.monotoneOn_norm_smul_sub`: along a ray `t ↦ t • a`, `t ≥ 1`, the distance to a point
+  `b` with `‖b‖ ≤ ‖a‖` increases.
 * `TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`: along a line tangent at `q` to the sphere
   `‖x - c‖ = R`, the function `‖x - c‖² - R²` is `t² ‖v‖²`.
 * `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
@@ -175,6 +177,23 @@ theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner �
   have hquad : s ^ 2 * ‖u‖ ^ 2 ≤ t ^ 2 * ‖u‖ ^ 2 :=
     mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs hst 2) (sq_nonneg _)
   exact add_le_add (add_le_add_right hlinear _) hquad
+
+/-- Along the ray `t ↦ t • a`, the distance `‖t • a - b‖` to a point `b` with `‖b‖ ≤ ‖a‖`
+increases for `t ≥ 1`. -/
+theorem monotoneOn_norm_smul_sub {a b : F} (hab : ‖b‖ ≤ ‖a‖) :
+    MonotoneOn (fun t : ℝ ↦ ‖t • a - b‖) (Set.Ici 1) := by
+  have hab' : ⟪a, b⟫ ≤ ‖a‖ ^ 2 :=
+    (real_inner_le_norm a b).trans (by nlinarith [norm_nonneg a, norm_nonneg b])
+  have hout : 0 ≤ ⟪a - b, a⟫ := by
+    rw [inner_sub_left, real_inner_self_eq_norm_sq, real_inner_comm]
+    linarith
+  have hray : ∀ t : ℝ, t • a - b = (a - b) + (t - 1) • a := fun t ↦ by
+    rw [sub_smul, one_smul]
+    abel
+  intro u hu v hv huv
+  simp only [hray]
+  exact monotoneOn_norm_add_smul_of_inner_nonneg hout (sub_nonneg.2 hu) (sub_nonneg.2 hv)
+    (by linarith)
 
 /-- Moving forward along a direction with nonnegative inner product with the starting point does
 not decrease the norm. -/

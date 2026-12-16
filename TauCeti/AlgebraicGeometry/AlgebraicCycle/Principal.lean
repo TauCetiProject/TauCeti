@@ -23,7 +23,7 @@ This file defines the principal cycle `div(r) = Σ_x ord_x(r) [x]` of a nonzero 
 * `Scheme.mem_closure_setOf_ord_ne_zero_iff`: by this local finiteness, the closure of a set of
   points at which a rational function has nonzero order is the union of their closures.
 * `AlgebraicCycle.div r`: the principal cycle of `r`, with `div(r s) = div r + div s`,
-  `div(r⁻¹) = -div r` and `div 1 = 0`.
+  `div(r⁻¹) = -div r`, `div 1 = 0` and `div(rⁿ) = n div r`.
 * `AlgebraicCycle.map_height_div_of_isIso`: the pushforward of `div r` along an isomorphism is the
   principal cycle of the transported function.
 * `AlgebraicCycle.toAlgebraicCycle_principalDivisor`: on a Noetherian integral scheme, `div r` is
@@ -111,6 +111,13 @@ lemma div_inv (r : W.functionFieldˣ) : div r⁻¹ = -div r := by
 lemma div_one : div (1 : W.functionFieldˣ) = 0 := by
   ext x
   simp
+
+/-- `div(rⁿ) = n div r`. -/
+@[simp]
+lemma div_pow (r : W.functionFieldˣ) (n : ℕ) : div (r ^ n) = n • div r := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, div_mul, ih, succ_nsmul]
 
 open CategoryTheory in
 /-- The pushforward of the principal cycle of `r` along an isomorphism `f : W ⟶ X` of locally

@@ -65,6 +65,8 @@ coordinates between these readings, which changes the generator by its sign.
   the same map on relative singular homology.
 * `TauCeti.isIso_singularHomologyMap_projectiveMomentCellPairMap`: the standard `2m`-cell carries
   the relative homology of the sublevel pair across the level `m`.
+* `TauCeti.isZero_singularHomology_sublevelPair_projectiveMomentFunction_of_ne`: in the degrees
+  other than `2m` that relative homology vanishes.
 
 ## References
 
@@ -436,6 +438,46 @@ theorem singularHomologyMap_morseCharacteristicPairMap_projectiveMomentCellChart
         (projectiveMomentCellPairMap m hε hε₁.le) R d :=
   (projectiveMomentCellPairHomotopy m hε hε₁).congr_singularHomologyMap R d
 
+/-- For `0 < ε < 1/2`, the Morse characteristic map of the chart
+`TauCeti.projectiveMomentCellChart m` at `[eₘ]`, taken in degree `k` when `2m = k` and over no chart
+otherwise, induces an isomorphism onto `Hₖ({f ≤ m + ε}, {f ≤ m - ε}; R)` for the moment function `f`
+with the standard weights: `[eₘ]` is the only critical point in the band. -/
+private theorem isIso_sigmaDesc_singularHomologyMap_projectiveMomentCellChart (m : Fin (n + 1))
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : 2 * ε < 1) {A : Type v} [Category.{w} A] [Abelian A]
+    [HasCoproducts.{0} A] (R : A) (k : ℕ) :
+    IsIso (Sigma.desc fun i : {_i : Unit // 2 * (m : ℕ) = k} ↦
+      (diskBoundaryPair.{0} k).singularHomologyMap
+        ((projectiveMomentCellChart m).toOpenPartialHomeomorph.morseCharacteristicPairMap (k := k)
+          (closedBall_sqrt_inter_subset_projectiveMomentCellChart_target m (by linarith))
+          (i.property ▸ fun _ hy ↦
+            projectiveMomentFunction_eq_of_mem_projectiveMomentCellChart_source m hy)
+          (i.property ▸ Nat.mul_le_mul_left 2 m.is_le) hε.le) R k) := by
+  have hball : closedBall 0 √(2 * ε) ⊆ (projectiveMomentCellChart m).target :=
+    closedBall_subset_projectiveMomentCellChart_target m
+      ((Real.sqrt_lt' one_pos).2 (by simpa using hε₁))
+  exact isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap (ι := Unit)
+    (contMDiff_projectiveMomentFunction _) (fun _ ↦ projectiveMomentCellChart m)
+    Subsingleton.pairwise (k := fun _ ↦ 2 * m) (fun _ ↦ Nat.mul_le_mul_left 2 m.is_le) hε
+    (fun _ ↦ hball)
+    (fun _ _ hy ↦ projectiveMomentFunction_eq_of_mem_projectiveMomentCellChart_source m hy)
+    (isClosed_Icc.preimage (continuous_projectiveMomentFunction _)).isCompact
+    (fun x hx ↦ mem_iUnion.2
+      ⟨(), criticalPoints_inter_preimage_Icc_subset_projectiveMomentCellChart_source m hε₁ hx⟩)
+    R k
+
+/-- For the moment function `f` with the standard weights on `ℂℙⁿ` and `0 < ε < 1/2`, the relative
+homology `Hₖ({f ≤ m + ε}, {f ≤ m - ε}; R)` vanishes in every degree `k ≠ 2m`: the only critical
+point in the band is `[eₘ]`, of index `2m`. -/
+theorem isZero_singularHomology_sublevelPair_projectiveMomentFunction_of_ne (m : Fin (n + 1))
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : 2 * ε < 1) {A : Type v} [Category.{w} A] [Abelian A]
+    [HasCoproducts.{0} A] (R : A) {k : ℕ} (hk : k ≠ 2 * m) :
+    IsZero ((sublevelPair (projectiveMomentFunction ℂ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))
+      (a := (m : ℕ) - ε) (b := (m : ℕ) + ε) (by linarith)).singularHomology R k) := by
+  -- No chart has index `k`, so the coproduct over the charts of index `k` is zero.
+  have : IsEmpty {_i : Unit // 2 * (m : ℕ) = k} := ⟨fun i ↦ hk i.property.symm⟩
+  exact ((IsZero.iff_id_eq_zero _).2 (Sigma.hom_ext _ _ isEmptyElim)).of_iso (@asIso _ _ _ _ _
+    (isIso_sigmaDesc_singularHomologyMap_projectiveMomentCellChart m hε hε₁ R k)).symm
+
 /-- **The standard `2m`-cell carries the relative homology across the level `m`.** For the moment
 function `f` with the standard weights on `ℂℙⁿ` and `0 < ε < 1/2`, the characteristic map
 `(D^{2m}, S^{2m-1}) → ({f ≤ m + ε}, {f ≤ m - ε})` of the standard `2m`-cell
@@ -449,18 +491,7 @@ theorem isIso_singularHomologyMap_projectiveMomentCellPairMap (m : Fin (n + 1)) 
     [HasCoproducts.{0} A] (R : A) :
     IsIso ((diskBoundaryPair.{0} (2 * m)).singularHomologyMap
       (projectiveMomentCellPairMap m hε.le (by linarith)) R (2 * m)) := by
-  have hball : closedBall 0 √(2 * ε) ⊆ (projectiveMomentCellChart m).target :=
-    closedBall_subset_projectiveMomentCellChart_target m
-      ((Real.sqrt_lt' one_pos).2 (by simpa using hε₁))
-  have h := isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap (ι := Unit)
-    (contMDiff_projectiveMomentFunction _) (fun _ ↦ projectiveMomentCellChart m)
-    Subsingleton.pairwise (k := fun _ ↦ 2 * m) (fun _ ↦ Nat.mul_le_mul_left 2 m.is_le) hε
-    (fun _ ↦ hball)
-    (fun _ _ hy ↦ projectiveMomentFunction_eq_of_mem_projectiveMomentCellChart_source m hy)
-    (isClosed_Icc.preimage (continuous_projectiveMomentFunction _)).isCompact
-    (fun x hx ↦ mem_iUnion.2
-      ⟨(), criticalPoints_inter_preimage_Icc_subset_projectiveMomentCellChart_source m hε₁ hx⟩)
-    R (2 * m)
+  have h := isIso_sigmaDesc_singularHomologyMap_projectiveMomentCellChart m hε hε₁ R (2 * m)
   -- The coproduct is over the single chart, so its inclusion is an isomorphism.
   let : Unique {_i : Unit // 2 * (m : ℕ) = 2 * m} := ⟨⟨⟨(), rfl⟩⟩, fun _ ↦ Subsingleton.elim _ _⟩
   have hι := Sigma.ι_comp_desc (fun _ : {_i : Unit // 2 * (m : ℕ) = 2 * m} ↦
