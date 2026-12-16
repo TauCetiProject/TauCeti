@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.MayerVietoris
 public import TauCeti.Geometry.Manifold.DeRham.Punctured
+public import TauCeti.Geometry.Manifold.Instances.NonzeroVectors
 import TauCeti.AlgebraicTopology.Sphere.Zero
 import TauCeti.Geometry.Manifold.DeRham.NormedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -32,7 +33,10 @@ isomorphism exists). In degree `k = 0` the connecting map is still surjective, a
 the intersection `U ⊓ V` is connected, so every class in `H⁰(U ⊓ V)` is constant and the
 connecting map vanishes on it: `H¹(Sⁿ) = 0`
 (`TauCeti.subsingleton_deRhamCohomology_sphere_one`). Induction on the degree then gives
-`H^k(Sⁿ) = 0` for `0 < k < n` (`TauCeti.subsingleton_deRhamCohomology_sphere`).
+`H^k(Sⁿ) = 0` for `0 < k < n` (`TauCeti.subsingleton_deRhamCohomology_sphere`). The punctured
+space, which deformation retracts onto the sphere, has the same vanishing; it is stated for the
+nonzero vectors `{v : E // v ≠ 0}` (`TauCeti.subsingleton_deRhamCohomology_nonZero`), the
+manifold whose quotients by dilations are the Hopf manifolds.
 
 For `n = 1` the intersection `U ⊓ V` is diffeomorphic to `ℝ \ {0}`, whose cohomology is that of
 the two-point sphere `S⁰`, so `H⁰(U ⊓ V)` is two-dimensional. Since `U` and `V` are connected, the
@@ -50,6 +54,7 @@ vanishing of de Rham cohomology above the dimension, this computes `H^k(Sⁿ)` i
 * `TauCeti.nonempty_linearEquiv_deRhamCohomology_sphere_succ`: `H^{k+1}(Sⁿ) ≃ H^{k+2}(Sⁿ⁺¹)`.
 * `TauCeti.subsingleton_deRhamCohomology_sphere_one`: `H¹(Sⁿ) = 0` for `n ≥ 2`.
 * `TauCeti.subsingleton_deRhamCohomology_sphere`: `H^k(Sⁿ) = 0` for `0 < k < n`.
+* `TauCeti.subsingleton_deRhamCohomology_nonZero`: `H^k(E ∖ {0}) = 0` for `0 < k < n`.
 * `TauCeti.finrank_deRhamCohomology_zero_sphere_of_finrank_eq_one`: `H⁰(S⁰)` is two-dimensional.
 * `TauCeti.finrank_deRhamCohomology_sphere_self`: `Hⁿ(Sⁿ)` is one-dimensional for `n ≥ 1`.
 * `TauCeti.rank_deRhamCohomology_sphere`: for `n ≥ 1`, `H^k(Sⁿ)` has rank one when `k = 0` or
@@ -184,6 +189,15 @@ theorem subsingleton_deRhamCohomology_sphere [Fact (finrank ℝ E = n + 1)] {k :
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     exact subsingleton_deRhamCohomology_sphere_succ_succ (E := E)
       (subsingleton_deRhamCohomology_sphere_euclideanSpace k.succ_pos (by omega))
+
+/-- **The de Rham cohomology of `E ∖ {0}` vanishes in degrees `0 < k < n`**, for an
+`(n + 1)`-dimensional real inner product space `E`, whose nonzero vectors deformation retract onto
+the unit sphere `Sⁿ`. -/
+theorem subsingleton_deRhamCohomology_nonZero [Fact (finrank ℝ E = n + 1)] [Nontrivial E] {k : ℕ}
+    (hk : 0 < k) (hkn : k < n) : Subsingleton (deRhamCohomology 𝓘(ℝ, E) {v : E // v ≠ 0} k) :=
+  have := subsingleton_deRhamCohomology_sphere (E := E) hk hkn
+  ((deRhamCohomology.equivOfDiffeomorph (nonZeroDiffeomorphPuncturedSpace ℝ E ∞) k).symm.trans
+    (deRhamCohomology.puncturedSpaceEquivSphere E n k)).toEquiv.subsingleton
 
 end Suspension
 
