@@ -1283,9 +1283,15 @@ end TauCeti
 namespace MeasureTheory.Integrable
 
 /-- The positive part `(x - t)⁺` is integrable for a measure on `ℝ` under which `id` is integrable
-and `Ioi t` has finite measure: it vanishes off `Ioi t` and is at most `|x| + |t|` on it. -/
+if `0 ≤ t` or `Ioi t` has finite measure: it is at most `|x|` if `0 ≤ t`, and in general it
+vanishes off `Ioi t` and is at most `|x| + |t|` on it. -/
 theorem max_sub_zero {ρ : Measure ℝ} (hρ : Integrable id ρ) {t : ℝ}
-    (ht : ρ (Ioi t) ≠ ∞) : Integrable (fun x ↦ max (x - t) 0) ρ := by
+    (ht : 0 ≤ t ∨ ρ (Ioi t) ≠ ∞) : Integrable (fun x ↦ max (x - t) 0) ρ := by
+  rcases ht with ht | ht
+  · refine hρ.abs.mono' ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable
+      (ae_of_all _ fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (le_max_right _ _)]
+    exact max_le ((sub_le_self x ht).trans (le_abs_self x)) (abs_nonneg x)
   have hb : Integrable ((Ioi t).indicator fun x ↦ |x| + |t|) ρ :=
     (hρ.abs.integrableOn.add (integrableOn_const ht)).integrable_indicator measurableSet_Ioi
   refine hb.mono' ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable

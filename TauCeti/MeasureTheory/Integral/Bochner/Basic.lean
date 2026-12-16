@@ -83,7 +83,7 @@ for set and probability integrals.
 ## Positive parts
 
 * `MeasureTheory.Integrable.integral_eq_const_add_lintegral_sub` splits an integral at an
-  almost-everywhere constant lower bound under a finite measure.
+  almost-everywhere lower bound by an integrable constant.
 * `ofReal_integral_le_lintegral_ofReal` bounds the positive part of a real-valued
   function's integral by the integral of its pointwise positive part.
 * `integrable_and_integral_le_of_lintegral_ofReal_le`: an almost everywhere nonnegative and
@@ -257,15 +257,16 @@ theorem completeSpace_of_integral_ne_zero {α E : Type*} [MeasurableSpace α]
     (h : ∫ x, f x ∂μ ≠ 0) : CompleteSpace E :=
   by_contra fun hE ↦ h (integral_of_not_completeSpace hE)
 
-/-- Under a finite measure, the integral of a real function bounded below almost everywhere
-by `c` is the integral of the constant `c` plus the lower integral of the excess. -/
+/-- The integral of a real function bounded below almost everywhere by a constant `c` is the
+integral of `c` plus the lower integral of the excess, if the constant `c` is integrable: the
+measure is finite or `c = 0`. -/
 theorem Integrable.integral_eq_const_add_lintegral_sub {α : Type*} [MeasurableSpace α]
-    {ρ : Measure α} [IsFiniteMeasure ρ] {g : α → ℝ} (hg : Integrable g ρ) {c : ℝ}
-    (hc : ∀ᵐ x ∂ρ, c ≤ g x) :
+    {ρ : Measure α} {g : α → ℝ} (hg : Integrable g ρ) {c : ℝ}
+    (hci : Integrable (fun _ : α ↦ c) ρ) (hc : ∀ᵐ x ∂ρ, c ≤ g x) :
     ∫ x, g x ∂ρ = ρ.real Set.univ * c + (∫⁻ x, ENNReal.ofReal (g x - c) ∂ρ).toReal := by
   rw [← integral_eq_lintegral_of_nonneg_ae (hc.mono fun _ hx ↦ sub_nonneg.2 hx)
-    (hg.sub (integrable_const c)).aestronglyMeasurable,
-    integral_sub hg (integrable_const _), integral_const, smul_eq_mul, add_sub_cancel]
+    (hg.sub hci).aestronglyMeasurable,
+    integral_sub hg hci, integral_const, smul_eq_mul, add_sub_cancel]
 
 /-- An almost-everywhere real upper bound for a nonnegative extended-valued function plus an
 integrable real function also bounds the sum of their integrals under a probability measure. -/

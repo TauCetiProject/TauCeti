@@ -242,7 +242,7 @@ theorem HazardRateLE.meanResidualLifeLE (h : HazardRateLE μ ν) (hμ : Integrab
   · rwa [integral_undef hfμ, mul_zero]
   by_cases hνt : ν (Ioi t) = ∞
   · rwa [show ν.real (Ioi t) = 0 by simp [Measure.real, hνt], zero_mul]
-  have hfν := hν.max_sub_zero hνt
+  have hfν := hν.max_sub_zero (Or.inr hνt)
   rw [hfμ.integral_max_sub_zero_eq_integral_measureReal_Ioi,
     hfν.integral_max_sub_zero_eq_integral_measureReal_Ioi, ← integral_const_mul,
     ← integral_const_mul]
