@@ -35,7 +35,6 @@ state is `spatialFDeriv`.
   has derivative `(∑_{j < t} (∂_w Φ)^j) ∘ ∂_l Φ` at `l₀`.
 * `TauCeti.hasFDerivAt_comp_unrolled`: under the same hypotheses, `l ↦ E (l, w_t l)` has
   derivative `neumannHypergradient Φ E t w₀ l₀` at `l₀`.
-* `TauCeti.hasFDerivAt_unrolled_of_isFixedPt`: the two statements together.
 
 ## References
 
@@ -142,19 +141,5 @@ theorem hasFDerivAt_comp_unrolled {W : Type*} [NormedAddCommGroup W] [NormedSpac
     rwa [unrolled_of_isFixedPt hfix]
   have h := hEt.hasFDerivAt_comp_graph (hasFDerivAt_unrolled hΦ hfix t)
   rwa [unrolled_of_isFixedPt hfix, ← neumannHypergradient_def] at h
-
-/-- **Unrolling from a fixed point is the truncated Neumann series** (Lorraine, Vicol and
-Duvenaud 2019, Theorem 2, for unrolled gradient steps from an optimum). If `w₀` is a fixed point
-of `Φ (l₀, ·)` and `Φ`, `E` are differentiable at `(l₀, w₀)`, then the `t`-th iterate from `w₀`
-has derivative `(∑_{j < t} (∂_w Φ)^j) ∘ ∂_l Φ` at `l₀`, and `l ↦ E (l, unrolled Φ w₀ t l)` has
-derivative `neumannHypergradient Φ E t w₀ l₀`. -/
-theorem hasFDerivAt_unrolled_of_isFixedPt {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {Φ : Λ × W → W} {E : Λ × W → ℝ} {l₀ : Λ} {w₀ : W} (hΦ : DifferentiableAt ℝ Φ (l₀, w₀))
-    (hfix : Φ (l₀, w₀) = w₀) (hE : DifferentiableAt ℝ E (l₀, w₀)) (t : ℕ) :
-    HasFDerivAt (unrolled Φ w₀ t)
-        ((∑ j ∈ Finset.range t, spatialFDeriv (𝕜 := ℝ) Φ w₀ l₀ ^ j) ∘L
-          parameterFDeriv (𝕜 := ℝ) Φ w₀ l₀) l₀ ∧
-      HasFDerivAt (fun x ↦ E (x, unrolled Φ w₀ t x)) (neumannHypergradient Φ E t w₀ l₀) l₀ :=
-  ⟨hasFDerivAt_unrolled hΦ hfix t, hasFDerivAt_comp_unrolled hΦ hfix hE t⟩
 
 end TauCeti

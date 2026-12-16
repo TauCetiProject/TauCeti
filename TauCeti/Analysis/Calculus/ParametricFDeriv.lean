@@ -36,8 +36,6 @@ over a general nontrivially normed field, it is analyticity.
   curve.
 * `hasFDerivAt_timeSlice`: the spatial Jacobian differentiates the corresponding fixed-parameter
   slice.
-* `DifferentiableAt.hasFDerivAt_parameterSlice`: the derivative in the parameter differentiates
-  the slice with a fixed spatial point.
 * `hasFDerivAt_timeSlice_of_differentiableWithinAt`: on a product with open spatial factor, the
   spatial part of the within derivative differentiates the fixed-parameter slice.
 * `fderiv_timeSlice`: the derivative of a fixed-parameter slice is its spatial Jacobian.
@@ -160,12 +158,6 @@ theorem TauCeti.parameterFDeriv_def (F : P × E → F') (x : E) (t : P) :
       (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E) :=
   (rfl)
 
-/-- The derivative in the parameter, as a function of the parameter. -/
-theorem TauCeti.parameterFDeriv_eq (F : P × E → F') (x : E) :
-    parameterFDeriv (𝕜 := 𝕜) F x = fun t =>
-      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E) :=
-  (rfl)
-
 /-- The derivative in the parameter applied to `h` is the derivative applied to `(h, 0)`. -/
 @[simp]
 theorem TauCeti.parameterFDeriv_apply (F : P × E → F') (x : E) (t h : P) :
@@ -203,12 +195,6 @@ theorem hasFDerivAt_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace �
     HasFDerivAt (fun y => F (t, y)) (spatialFDeriv (𝕜 := 𝕜) F x t) x := by
   rw [spatialFDeriv_def]
   exact hF.hasFDerivAt.comp x (hasFDerivAt_prodMk_right t x)
-
-/-- The derivative in the parameter is the derivative of the slice `fun s ↦ F (s, x)`. -/
-theorem DifferentiableAt.hasFDerivAt_parameterSlice {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace 𝕜 P] {F : P × E → F'} {t : P} {x : E} (hF : DifferentiableAt 𝕜 F (t, x)) :
-    HasFDerivAt (fun s ↦ F (s, x)) (TauCeti.parameterFDeriv (𝕜 := 𝕜) F x t) t :=
-  (hF.hasFDerivAt.comp t (hasFDerivAt_prodMk_left t x)).congr_fderiv (by ext; simp)
 
 /-- On an open spatial factor, differentiation of a fixed-parameter slice is the spatial
 part of the derivative within the product set. -/
