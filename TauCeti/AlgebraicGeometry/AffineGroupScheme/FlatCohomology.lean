@@ -43,8 +43,8 @@ identifies `H⁰_fppf(A, G)` with `G(A)`, naturally in `A` and in `G`.
 
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.pointsAddFunctor`: the abelian group `G(A)`,
   functorially in `A`, with `pointsAddMap` its functoriality in `G`;
-* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.pointsAddPresheaf_isSheaf`: the
-  universe-lifted points presheaf is an fppf sheaf;
+* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.pointsAddPresheaf`, the universe-lifted
+  points presheaf, and `pointsAddPresheaf_isSheaf`: it is an fppf sheaf;
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.coefficientSheaf`, with
   `coefficientSheafIso` describing its sections and `coefficientSheafMap` its functoriality;
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.flatCohomology`, with `flatCohomologyMap`
@@ -143,13 +143,21 @@ noncomputable def pointsAddFunctorCompForgetIso :
   NatIso.ofComponents (fun _ ↦ Additive.toMul.toIso) fun _ ↦ (rfl)
 
 variable (G) in
+/-- The presheaf of points `Spec A ↦ G(A)` on the affine fppf site of `R`, with values lifted to
+abelian groups of the universe `u + 1`. This is the presheaf that `coefficientSheaf G` sheafifies.
+
+It is an abbreviation, like `TauCeti.HopfAlgebra.pointsPresheaf`, so that it can be used
+interchangeably with the composite of functors it names. -/
+noncomputable abbrev pointsAddPresheaf :
+    (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ AddCommGrpCat.{u + 1} :=
+  unopUnop (CommAlgCat.{u} R) ⋙ pointsAddFunctor G ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u}
+
+variable (G) in
 /-- **The points of `G` form an fppf sheaf.** The presheaf `Spec A ↦ G(A)` on the affine fppf site,
 with values lifted to abelian groups of the universe `u + 1`, satisfies the sheaf condition: its
 underlying type-valued presheaf is the universe lift of the representable points presheaf. -/
 theorem pointsAddPresheaf_isSheaf :
-    Presheaf.IsSheaf (CommAlgCat.fppfTopology R)
-      (unopUnop (CommAlgCat.{u} R) ⋙ pointsAddFunctor G ⋙
-        AddCommGrpCat.uliftFunctor.{u + 1, u}) := by
+    Presheaf.IsSheaf (CommAlgCat.fppfTopology R) (pointsAddPresheaf G) := by
   refine Presheaf.isSheaf_of_isSheaf_comp _ _ (forget AddCommGrpCat.{u + 1}) ?_
   have hpoints := (Presheaf.isSheaf_of_iso_iff (Functor.isoWhiskerLeft
     (unopUnop (CommAlgCat.{u} R)) pointsAddFunctorCompForgetIso)).2
@@ -189,9 +197,12 @@ lemma pointsAddMap_app_apply
 lemma pointsAddMap_id (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
     pointsAddMap (𝟙 G) = 𝟙 (pointsAddFunctor G) := by
   ext A x
-  simp [pointsAddMap]
-  -- Precomposition with the identity bialgebra map is the identity on points.
-  rfl
+  apply Additive.toMul.injective
+  apply WithConv.ofConv_injective
+  ext h
+  -- Precomposition with the identity Hopf algebra map is the identity on points.
+  rw [pointsAddMap_app_apply]
+  simp
 
 /-- The map on points induced by a composite is the composite of the induced maps. -/
 @[simp]
@@ -200,9 +211,13 @@ lemma pointsAddMap_comp
     (g : G' ⟶ G'') :
     pointsAddMap (f ≫ g) = pointsAddMap f ≫ pointsAddMap g := by
   ext A x
-  simp [pointsAddMap, BialgHom.mapDomain_comp]
-  -- Composition in `AddCommGrpCat` of two `ofHom`s is composition of the underlying maps.
-  rfl
+  apply Additive.toMul.injective
+  apply WithConv.ofConv_injective
+  ext h
+  -- Precomposition with a composite Hopf algebra map is precomposition with each factor.
+  simp only [NatTrans.comp_app, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]
+  rw [pointsAddMap_app_apply, pointsAddMap_app_apply, pointsAddMap_app_apply]
+  simp
 
 end Points
 
@@ -221,22 +236,19 @@ The body is exposed so that its underlying presheaf can be compared with the poi
 through the unit of sheafification. -/
 @[expose]
 noncomputable def coefficientSheaf : Sheaf (CommAlgCat.fppfTopology R) AddCommGrpCat.{u + 1} :=
-  (presheafToSheaf (CommAlgCat.fppfTopology R) AddCommGrpCat.{u + 1}).obj
-    (unopUnop (CommAlgCat.{u} R) ⋙ pointsAddFunctor G ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u})
+  (presheafToSheaf (CommAlgCat.fppfTopology R) AddCommGrpCat.{u + 1}).obj (pointsAddPresheaf G)
 
 /-- **The sections of the coefficient sheaf are the points.** The presheaf underlying
 `coefficientSheaf G` is the universe-lifted points presheaf: its sections over `Spec A` are the
 universe lift of `G(A)`, naturally in `A`. The inverse is the unit of sheafification. -/
 noncomputable def coefficientSheafIso :
-    (coefficientSheaf G).obj ≅
-      unopUnop (CommAlgCat.{u} R) ⋙ pointsAddFunctor G ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u} :=
+    (coefficientSheaf G).obj ≅ pointsAddPresheaf G :=
   (isoSheafify (CommAlgCat.fppfTopology R) (pointsAddPresheaf_isSheaf G)).symm
 
 /-- The inverse of `coefficientSheafIso` is the unit of sheafification. -/
 @[simp]
 lemma coefficientSheafIso_inv :
-    (coefficientSheafIso G).inv = toSheafify (CommAlgCat.fppfTopology R)
-      (unopUnop (CommAlgCat.{u} R) ⋙ pointsAddFunctor G ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u}) :=
+    (coefficientSheafIso G).inv = toSheafify (CommAlgCat.fppfTopology R) (pointsAddPresheaf G) :=
   (rfl)
 
 variable {G}
@@ -356,9 +368,9 @@ variable (G) in
 /-- The identity homomorphism induces the identity on flat cohomology. -/
 @[simp]
 lemma flatCohomologyMap_id (n : ℕ) : flatCohomologyMap (𝟙 G) n = 𝟙 (flatCohomology G n) := by
-  simp [flatCohomologyMap, flatCohomology]
-  -- The two sides are identities of the same composite functor, bracketed differently.
-  rfl
+  ext A x
+  rw [flatCohomologyMap_app_apply, coefficientSheafMap_id]
+  exact Abelian.Ext.comp_mk₀_id x
 
 /-- The map on flat cohomology induced by a composite is the composite of the induced maps. -/
 @[simp]
@@ -385,8 +397,19 @@ lemma flatCohomologyZeroAddEquiv_apply (A : CommAlgCat.{u} R) (x : (flatCohomolo
         (extZeroUliftFreeYonedaSheafEquiv (coefficientSheaf G) (op A) x) :=
   (rfl)
 
+/-- The degree-zero class of a point `p` is the `Ext` class of the morphism out of the free
+abelian sheaf on `Spec A` corresponding to the section `p` of the coefficient sheaf, that is, the
+image of `p` under the unit of sheafification. -/
+lemma flatCohomologyZeroAddEquiv_symm_apply (A : CommAlgCat.{u} R)
+    (p : ULift.{u + 1} ((pointsAddFunctor G).obj A)) :
+    (flatCohomologyZeroAddEquiv G A).symm p =
+      Abelian.Ext.mk₀ ((uliftFreeYonedaSheafSectionsEquiv _ (op A) (coefficientSheaf G)).symm
+        ((coefficientSheafIso G).inv.app (op (op A)) p)) :=
+  (AddEquiv.symm_trans_apply _ _ p).trans (extZeroUliftFreeYonedaSheafEquiv_symm_apply _ _ _)
+
 /-- The degree-zero identification is natural in the algebra: restriction along `f : A ⟶ B`
 corresponds to the map of points induced by `f`. -/
+@[simp]
 lemma flatCohomologyZeroAddEquiv_naturality {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     (x : (flatCohomology G 0).obj A) :
     flatCohomologyZeroAddEquiv G B ((flatCohomology G 0).map f x) =
@@ -398,6 +421,7 @@ lemma flatCohomologyZeroAddEquiv_naturality {A B : CommAlgCat.{u} R} (f : A ⟶ 
 
 /-- The degree-zero identification is natural in the coefficients: the map induced by
 `f : G ⟶ G'` corresponds to `pointsAddMap f`. -/
+@[simp]
 lemma flatCohomologyZeroAddEquiv_flatCohomologyMap
     {G' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ G')
     (A : CommAlgCat.{u} R) (x : (flatCohomology G 0).obj A) :

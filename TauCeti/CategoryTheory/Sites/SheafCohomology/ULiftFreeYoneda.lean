@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
-public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Homology.Ext.Basic
+
+import TauCeti.CategoryTheory.Sites.FreeYoneda
 
 /-!
 # Free abelian sheaves on universe-lifted representables
@@ -26,7 +27,9 @@ sheaf `F` are the sections of `F` over `U`, naturally in `U` and in `F`. In degr
 identifies `Ext` from the free sheaf on `U` with the sections over `U`. It is the
 universe-lifted counterpart of `TauCeti.CategoryTheory.freeYonedaSheafSectionsEquiv` and
 `TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv`, which treat values in the morphism
-universe `v` of the site; the proof composes the same three adjunctions, with Mathlib's
+universe `v` of the site. The universal property is the specialisation, to the free-forgetful
+adjunction of abelian groups, of `CategoryTheory.Adjunction.uliftFreeYonedaSectionsAddEquiv`,
+which composes the sheafification adjunction, the coefficient adjunction, and Mathlib's
 `CategoryTheory.uliftYonedaEquiv` in place of the Yoneda equivalence.
 
 ## Main declarations
@@ -65,26 +68,13 @@ def uliftFreeYonedaSheafFunctor : C ⥤ _root_.CategoryTheory.Sheaf J AddCommGrp
     presheafToSheaf J AddCommGrpCat.{max w v}
 
 /-- Morphisms from the free abelian sheaf on the universe-lifted representable presheaf of `U`
-to an abelian sheaf `F` are additively equivalent to the sections of `F` over `U`. -/
+to an abelian sheaf `F` are additively equivalent to the sections of `F` over `U`. This is
+`CategoryTheory.Adjunction.uliftFreeYonedaSectionsAddEquiv` for the free-forgetful adjunction of
+abelian groups. -/
 def uliftFreeYonedaSheafSectionsEquiv (U : C)
     (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}) :
     ((uliftFreeYonedaSheafFunctor.{w} J).obj U ⟶ F) ≃+ F.obj.obj (op U) :=
-  AddEquiv.mk' (((sheafificationAdjunction J AddCommGrpCat.{max w v}).homEquiv _ _).trans
-    (((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv (uliftYoneda.{w}.obj U) F.obj).trans
-      uliftYonedaEquiv)) fun f g ↦ by
-    let : (presheafToSheaf J AddCommGrpCat.{max w v}).Additive :=
-      (sheafificationAdjunction J _).left_adjoint_additive
-    -- The whiskered free-forgetful adjunction followed by the Yoneda equivalence evaluates a
-    -- morphism of presheaves at the generator `ULift.up (𝟙 U)` of the free group; sheafification
-    -- is additive and components of morphisms of presheaves add pointwise.
-    change ((sheafificationAdjunction J _).homEquiv _ _ (f + g)).app (op U)
-        (FreeAddCommGroup.of (ULift.up (𝟙 U))) =
-      ((sheafificationAdjunction J _).homEquiv _ _ f).app (op U)
-          (FreeAddCommGroup.of (ULift.up (𝟙 U))) +
-        ((sheafificationAdjunction J _).homEquiv _ _ g).app (op U)
-          (FreeAddCommGroup.of (ULift.up (𝟙 U)))
-    exact congrArg (fun φ ↦ φ.app (op U) (FreeAddCommGroup.of (ULift.up (𝟙 U))))
-      ((sheafificationAdjunction J _).homAddEquiv_add _ F f g)
+  AddCommGrpCat.adj.uliftFreeYonedaSectionsAddEquiv (A := 𝟭 AddCommGrpCat) J U F
 
 /-- The equivalence `uliftFreeYonedaSheafSectionsEquiv` evaluates the composite of the
 sheafification and free-forgetful adjunctions at the canonical element `ULift.up (𝟙 U)`. -/
@@ -94,7 +84,8 @@ lemma uliftFreeYonedaSheafSectionsEquiv_apply (U : C)
     uliftFreeYonedaSheafSectionsEquiv J U F f =
       uliftYonedaEquiv (((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv _ _)
         ((sheafificationAdjunction J AddCommGrpCat.{max w v}).homEquiv _ _ f)) :=
-  (rfl)
+  (AddCommGrpCat.adj.uliftFreeYonedaSectionsAddEquiv_apply (A := 𝟭 AddCommGrpCat) J U F f).trans
+    (AddCommGrpCat.adj.uliftFreeYonedaSectionsEquiv_apply J U F f)
 
 /-- The equivalence `uliftFreeYonedaSheafSectionsEquiv` is natural in the coefficient sheaf. -/
 @[simp]
@@ -102,13 +93,9 @@ lemma uliftFreeYonedaSheafSectionsEquiv_naturality_right {U : C}
     {F G : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}}
     (f : (uliftFreeYonedaSheafFunctor.{w} J).obj U ⟶ F) (g : F ⟶ G) :
     uliftFreeYonedaSheafSectionsEquiv J U G (f ≫ g) =
-      g.hom.app (op U) (uliftFreeYonedaSheafSectionsEquiv J U F f) := by
-  rw [uliftFreeYonedaSheafSectionsEquiv_apply, uliftFreeYonedaSheafSectionsEquiv_apply]
-  dsimp only [uliftFreeYonedaSheafFunctor, Functor.comp_obj] at f ⊢
-  rw [Adjunction.homEquiv_naturality_right, Adjunction.homEquiv_naturality_right,
-    uliftYonedaEquiv_comp]
-  -- Whiskering by the forgetful functor evaluates a natural transformation componentwise.
-  rfl
+      g.hom.app (op U) (uliftFreeYonedaSheafSectionsEquiv J U F f) :=
+  AddCommGrpCat.adj.uliftFreeYonedaSectionsAddEquiv_naturality_right
+    (A := 𝟭 AddCommGrpCat) J f g
 
 /-- The equivalence `uliftFreeYonedaSheafSectionsEquiv` is natural in the object of the site:
 precomposing with the map induced by `i : U ⟶ V` is restricting sections along `i`. -/
@@ -116,11 +103,9 @@ lemma uliftFreeYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
     (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v})
     (f : (uliftFreeYonedaSheafFunctor.{w} J).obj V ⟶ F) :
     uliftFreeYonedaSheafSectionsEquiv J U F ((uliftFreeYonedaSheafFunctor.{w} J).map i ≫ f) =
-      F.obj.map i.op (uliftFreeYonedaSheafSectionsEquiv J V F f) := by
-  rw [uliftFreeYonedaSheafSectionsEquiv_apply, uliftFreeYonedaSheafSectionsEquiv_apply]
-  dsimp only [uliftFreeYonedaSheafFunctor, Functor.comp_obj, Functor.comp_map] at f ⊢
-  rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_left]
-  exact (uliftYonedaEquiv_naturality _ i.op).symm
+      F.obj.map i.op (uliftFreeYonedaSheafSectionsEquiv J V F f) :=
+  AddCommGrpCat.adj.uliftFreeYonedaSectionsAddEquiv_naturality_left
+    (A := 𝟭 AddCommGrpCat) J i F f
 
 /-- The inverse of `uliftFreeYonedaSheafSectionsEquiv` is natural in the coefficient sheaf. -/
 @[simp]
@@ -131,6 +116,20 @@ lemma uliftFreeYonedaSheafSectionsEquiv_symm_naturality_right {U : C}
       (uliftFreeYonedaSheafSectionsEquiv J U G).symm (g.hom.app (op U) s) := by
   rw [AddEquiv.eq_symm_apply, uliftFreeYonedaSheafSectionsEquiv_naturality_right,
     AddEquiv.apply_symm_apply]
+
+/-- A morphism sending a section on `U` to the restriction of a section on `V` induces the
+same map out of the free sheaf on `U` as precomposition along `i`. -/
+lemma uliftFreeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U ⟶ V)
+    {F G : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}} (g : F ⟶ G)
+    (q : F.obj.obj (op U)) (p : G.obj.obj (op V))
+    (hq : g.hom.app (op U) q = G.obj.map i.op p) :
+    (uliftFreeYonedaSheafSectionsEquiv J U F).symm q ≫ g =
+      (uliftFreeYonedaSheafFunctor.{w} J).map i ≫
+        (uliftFreeYonedaSheafSectionsEquiv J V G).symm p := by
+  apply (uliftFreeYonedaSheafSectionsEquiv J U G).injective
+  rw [uliftFreeYonedaSheafSectionsEquiv_naturality_left]
+  simpa only [uliftFreeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply]
+    using hq
 
 variable {J} [HasExt.{w'} (_root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v})]
 
