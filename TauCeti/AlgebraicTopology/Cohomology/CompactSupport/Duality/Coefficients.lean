@@ -54,6 +54,8 @@ and `p = 1`, this is `b₂⁺ = b₂⁻ = b₁(Y)` for the real cup pairing of `
 
 A map `f : M → N` of compact oriented `n`-manifolds with `N` preconnected carries `[M]_k` to
 `deg f • [N]_k` (`TauCeti.HomologicalOrientation.map_fundamentalClassOver_eq_degree_smul`), so by
+naturality of the Kronecker pairing `⟨f^*α, [M]_k⟩ = deg f • ⟨α, [N]_k⟩` for `α ∈ Hⁿ(N; k)`
+(`singularKronecker_singularCohomologyMap_fundamentalClassOver_eq_degree_smul`), and by
 naturality of the cup pairing `⟨f^*α ⌣ f^*β, [M]_k⟩ = deg f • ⟨α ⌣ β, [N]_k⟩`
 (`singularCupPairing_singularCohomologyMap_fundamentalClassOver_eq_degree_smul`).
 In particular a self-map of degree one, such as an orientation-preserving homeomorphism, is an
@@ -220,6 +222,19 @@ variable {N F : Type} [TopologicalSpace N] [T2Space N] [NormedAddCommGroup F] [N
   [FiniteDimensional ℝ F] [ChartedSpace F N] {n : ℕ} (o : HomologicalOrientation M E n)
   (o' : HomologicalOrientation N F n) (hn : finrank ℝ E = n) (k : Type) [CommRing k]
   [CompactSpace M]
+
+/-- **The degree formula for the Kronecker pairing**: for a map `f : M → N` of compact oriented
+`n`-manifolds with `N` preconnected, a commutative ring `k` and a class `α ∈ Hⁿ(N; k)`,
+`⟨f^*α, [M]_k⟩ = deg f • ⟨α, [N]_k⟩`. -/
+theorem singularKronecker_singularCohomologyMap_fundamentalClassOver_eq_degree_smul
+    (hF : finrank ℝ F = n) [CompactSpace N] [PreconnectedSpace N] (f : C(M, N))
+    (α : (TopCat.of N).singularCohomology (𝟙_ (ModuleCat k)) k (𝟙_ (ModuleCat k)) n) :
+    ((TopCat.of M).singularKronecker k n (TopCat.singularCohomologyMap (TopCat.ofHom f) n α)).hom
+        (o.fundamentalClassOver hn k) =
+      o.degree o' hn f • ((TopCat.of N).singularKronecker k n α).hom
+        (o'.fundamentalClassOver hF k) := by
+  rw [TopCat.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
+    o.map_fundamentalClassOver_eq_degree_smul o' hn hF, map_zsmul]
 
 /-- **The cup pairing under a map of degree `d`**: for a map `f : M → N` of compact oriented
 `n`-manifolds with `N` preconnected, a commutative ring `k` and classes `α ∈ Hᵖ(N; k)`,

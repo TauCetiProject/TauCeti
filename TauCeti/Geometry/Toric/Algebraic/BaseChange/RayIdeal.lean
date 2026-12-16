@@ -44,6 +44,7 @@ codimension-one point of the affine chart: the generic point of the boundary div
   `TauCeti.Toric.mem_rayChartIdeal_iff` and `TauCeti.Toric.single_mem_rayChartIdeal_iff`.
 * `TauCeti.Toric.isPrime_rayChartIdeal`: the ray ideal is prime over a domain.
 * `TauCeti.Toric.comap_faceAffineChartRingMap_rayChartIdeal`: compatibility with face maps.
+* `TauCeti.Toric.rayChartIdeal_map_algebraMap`: compatibility with coefficient ring change.
 * `TauCeti.Toric.exists_rayChartIdeal_le_of_single_mem`: a prime containing a monomial contains
   the ideal of some ray; this holds for singular cones too.
 * `TauCeti.Toric.rayChartIdeal_eq_span_singleton`: on the cone of the ray itself, the ray ideal is
@@ -66,6 +67,7 @@ regular cones.
 public section
 
 open AlgebraicGeometry AddMonoidAlgebra
+open scoped AlgebraMonoidAlgebra
 
 namespace TauCeti.Toric
 
@@ -174,6 +176,15 @@ theorem comap_faceAffineChartRingMap_rayChartIdeal (hτσ : τ.IsFaceOf σ) (ρ 
     refine Finsupp.mapDomain_of_notMem_range _ _ fun ⟨n, hn⟩ ↦ hmσ ?_
     rw [← hn]
     exact n.property
+
+/-- Changing coefficients along `R → S` extends the ray ideal over `R` to the ray ideal over
+`S`. -/
+theorem rayChartIdeal_map_algebraMap (S : Type*) [CommSemiring S] [Algebra R S]
+    (ρ : ToricRay σ) :
+    (rayChartIdeal hi hσ R ρ).map
+        (algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ)) =
+      rayChartIdeal hi hσ S ρ := by
+  rw [rayChartIdeal, rayChartIdeal, AddMonoidAlgebra.algebraMap_def, AddSubmonoid.faceIdeal_map]
 
 /-- A prime of the chart ring of a toric cone that contains a monomial contains the ideal of some
 ray of the cone. The cone need not be regular. -/

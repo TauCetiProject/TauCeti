@@ -11,7 +11,7 @@ public import TauCeti.Data.ENNReal.Mul
 public import TauCeti.Probability.StochasticOrder.HazardRate
 
 /-!
-# The likelihood ratio order in terms of densities
+# The likelihood ratio order in terms of densities and point masses
 
 The likelihood ratio order `TauCeti.LikelihoodRatioLE μ ν` between measures on the real line is
 defined without a reference measure, by `μ.real t * ν.real s ≤ μ.real s * ν.real t` for measurable
@@ -29,6 +29,9 @@ reference measure, without an s-finiteness assumption.
 
 * `TauCeti.likelihoodRatioLE_withDensity_iff`: the density criterion.
 * `TauCeti.likelihoodRatioLE_withDensity_of_forall`: its pointwise sufficient condition.
+* `TauCeti.likelihoodRatioLE_map_natCast_of_forall`: finite measures on `ℕ` whose point masses
+  satisfy `μ {n} ν {k} ≤ μ {k} ν {n}` for `k ≤ n` are in the likelihood ratio order on `ℝ`.
+* `TauCeti.likelihoodRatioLE_dirac_dirac`: `δ_a ≤lr δ_b` for `a ≤ b`.
 
 ## References
 
@@ -168,5 +171,46 @@ theorem likelihoodRatioLE_withDensity_of_forall (hf : AEMeasurable f ρ)
     _ = (∫⁻ x in s, f x ∂ρ) * ∫⁻ y in t, g y ∂ρ := lintegral_mul_const'' _ hf.restrict
 
 end Density
+
+/-! ### Laws on `ℕ` -/
+
+/-- **The likelihood ratio order for laws on `ℕ`.** Finite measures `μ` and `ν` on `ℕ` whose point
+masses satisfy `μ {n} ν {k} ≤ μ {k} ν {n}` for `k ≤ n` (the ratio `ν {n} / μ {n}` is
+nondecreasing) give laws on `ℝ`, through the cast, in the likelihood ratio order. -/
+theorem likelihoodRatioLE_map_natCast_of_forall {μ ν : Measure ℕ} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (h : ∀ k n : ℕ, k ≤ n → μ {n} * ν {k} ≤ μ {k} * ν {n}) :
+    LikelihoodRatioLE (μ.map (Nat.cast : ℕ → ℝ)) (ν.map (Nat.cast : ℕ → ℝ)) := by
+  refine likelihoodRatioLE_iff_measure_mul_le.2 fun s t hs ht hst ↦ ?_
+  have hm : Measurable (Nat.cast : ℕ → ℝ) := measurable_from_nat
+  simp only [Measure.map_apply hm hs, Measure.map_apply hm ht,
+    ← Measure.tsum_indicator_apply_singleton _ _ (hm hs),
+    ← Measure.tsum_indicator_apply_singleton _ _ (hm ht), ← ENNReal.tsum_mul_right]
+  simp_rw [← ENNReal.tsum_mul_left]
+  refine (tsum_le_tsum fun n ↦ tsum_le_tsum fun k ↦ ?_).trans_eq tsum_comm
+  -- Only pairs `k ∈ s`, `n ∈ t` contribute, and for those `k ≤ n`.
+  by_cases hk : k ∈ (Nat.cast : ℕ → ℝ) ⁻¹' s
+  · by_cases hn : n ∈ (Nat.cast : ℕ → ℝ) ⁻¹' t
+    · simp only [indicator_of_mem hk, indicator_of_mem hn]
+      exact h k n (by exact_mod_cast hst _ hk _ hn)
+    · simp [indicator_of_notMem hn]
+  · simp [indicator_of_notMem hk]
+
+/-! ### Dirac laws -/
+
+/-- Dirac laws are in the likelihood ratio order in the order of their atoms: `δ_a ≤lr δ_b` for
+`a ≤ b`. -/
+theorem likelihoodRatioLE_dirac_dirac {a b : ℝ} (hab : a ≤ b) :
+    LikelihoodRatioLE (Measure.dirac a) (Measure.dirac b) := by
+  refine likelihoodRatioLE_iff_measure_mul_le.2 fun s t hs ht hst ↦ ?_
+  rw [Measure.dirac_apply' _ ht, Measure.dirac_apply' _ hs, Measure.dirac_apply' _ hs,
+    Measure.dirac_apply' _ ht]
+  by_cases hat : a ∈ t
+  · by_cases hbs : b ∈ s
+    · -- `b ∈ s` lies below `a ∈ t`, so `a = b` lies in both sets.
+      have hba : b = a := le_antisymm (hst b hbs a hat) hab
+      subst hba
+      simp [indicator_of_mem hat, indicator_of_mem hbs]
+    · simp [indicator_of_notMem hbs]
+  · simp [indicator_of_notMem hat]
 
 end TauCeti

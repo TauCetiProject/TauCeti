@@ -448,6 +448,16 @@ theorem mpullback_snd_apply (φ : SmoothForm I' M' F k) (p : M × M')
   -- `ContinuousLinearMap.snd` is the projection of the product.
   rfl
 
+/-- The coordinate one-form `ds` of `ℝ × M'`, pulled back from the real line along the first
+projection, reads the `ℝ`-component of a tangent vector. -/
+theorem mpullback_fst_realLineCoordForm_apply (p : ℝ × M')
+    (v : TangentSpace (𝓘(ℝ).prod I') p) :
+    (mpullback Prod.fst contMDiff_fst realLineCoordForm :
+      SmoothForm (𝓘(ℝ).prod I') (ℝ × M') ℝ 1).val p ![v] =
+      NormedSpace.fromTangentSpace p.1 (Manifold.tangentSpaceProdEquiv p v).1 := by
+  rw [mpullback_fst_apply, realLineCoordForm_apply]
+  simp [NormedSpace.fromTangentSpace_apply]
+
 /-- The pullback of a two-form along the first projection of a product, evaluated on two tangent
 vectors, reads their first components. -/
 theorem eval₂_mpullback_fst (φ : SmoothForm I M F 2) (p : M × M')
@@ -558,8 +568,8 @@ theorem mpullback_prodMap_mpullback_snd {f : M → M''} {g : M' → M'''}
 
 /-- Restricting a smooth form on `M` to an open subset does not change its value at any point. -/
 theorem coe_mpullback_subtype_val_apply {U : TopologicalSpace.Opens M} (σ : SmoothForm I M F k)
-    (x : U) : (mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ).val x = σ.val x :=
-  TauCeti.mpullback_subtype_val_apply σ.val x
+    (x : U) : (mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ).val x = σ.val x := by
+  rw [coe_mpullback, TauCeti.mpullback_subtype_val_apply]
 
 /-- **Restricted smooth pullback laws.** Let `f : U → V` be the restriction of a smooth map
 `A : M → M'` to open subsets, that is `Subtype.val ∘ f = A ∘ Subtype.val`. If `A` pulls the smooth

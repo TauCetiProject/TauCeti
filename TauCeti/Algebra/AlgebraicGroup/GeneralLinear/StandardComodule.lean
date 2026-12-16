@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ChangeBasis
 import TauCeti.Algebra.Coalgebra.Comodule.Character
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
 # The standard representation of the general linear group
@@ -39,6 +40,8 @@ invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
   acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`.
 * `TauCeti.GeneralLinear.charpoly_endOfPoint_standardComodule`: the characteristic polynomial of a
   point on the standard comodule is that of its matrix.
+* `TauCeti.GeneralLinear.exists_basePointsRepresentation_eq`: over a field, the rational points
+  of `GLₙ` carry every nonzero vector of the standard comodule to every other.
 * `TauCeti.GeneralLinear.mulVec_mem`: a subcomodule of the standard comodule is stable under
   every invertible matrix.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_mul_map_toMatrix`: change of basis conjugates the
@@ -194,6 +197,18 @@ theorem mulVec_mem (N : Subcomodule R (coordinateHopfAlgebra R n) (Fin n → R))
     (generalLinearToPoint (R := R) n g) hw
   simpa only [basePointsRepresentation_eq_mulVec, pointToGeneralLinear_generalLinearToPoint]
     using h
+
+variable {n} in
+/-- **`GLₙ` acts transitively on nonzero vectors.** For nonzero vectors `w` and `v` of `kⁿ`
+over a field `k`, some rational point of `GLₙ` carries `w` to `v`. -/
+theorem exists_basePointsRepresentation_eq {k : Type u} [Field k] {w v : Fin n → k}
+    (hw : w ≠ 0) (hv : v ≠ 0) :
+    ∃ g : WithConv (coordinateHopfAlgebra k n →ₐ[k] k),
+      Comodule.basePointsRepresentation (Fin n → k) g w = v := by
+  obtain ⟨g, hg⟩ := TauCeti.exists_smul_eq_of_ne_zero hw hv
+  refine ⟨generalLinearToPoint (R := k) n g, ?_⟩
+  rw [basePointsRepresentation_eq_mulVec, pointToGeneralLinear_generalLinearToPoint]
+  simpa [Units.smul_def, Matrix.smul_eq_mulVec] using hg
 
 /-! ## Standard comodules induced by coordinate morphisms -/
 

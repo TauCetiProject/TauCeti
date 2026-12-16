@@ -1088,6 +1088,11 @@ theorem ofArrow_mul_ofPath {a b c : Q} (e : b ⟶ c) (p : _root_.Quiver.Path a b
     (ofArrow e : pathAlgebra k Q) * ofPath ⟨a, b, p⟩ = ofPath ⟨a, c, p.cons e⟩ := by
   rw [ofArrow_eq_ofPath, ofPath_mul_ofPath_of_comp, _root_.Quiver.Path.comp_toPath_eq_cons]
 
+/-- Two composable arrows multiply to their length-two path, traversing the right factor first. -/
+theorem ofArrow_mul_ofArrow {a b c : Q} (e : a ⟶ b) (f : b ⟶ c) :
+    (ofArrow f : pathAlgebra k Q) * ofArrow e = ofPath ⟨a, c, e.toPath.cons f⟩ :=
+  ofArrow_mul_ofPath f e.toPath
+
 /-- Transporting an arrow along equalities of its source and target does not change the basis
 element it names, the endpoints of a path being recorded in the path itself. -/
 theorem ofArrow_homOfEq {a b a' b' : Q} (f : a ⟶ b) (ha : a = a') (hb : b = b') :

@@ -1,0 +1,94 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.AlgebraicWeight.Representation
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
+
+/-!
+# The weight representation of a column weight
+
+A weight `(κ, e)` of `U(n)` at the infinite places of a CM field `E` lists, at each infinite
+place `τ`, the number `κ_τ(h)` of columns of height `h` and the power `e_τ` of the determinant.
+Its highest weight at `τ` is `μ_{τ,p} = e_τ + ∑_{p<h<n} κ_τ(h)`. For a CM type `Φ`, the
+representation of weight `(κ, e)` is `z ↦ ρ_{κ,e}(conj z)`: at each infinite place `τ`, the
+component of `z` read through the embedding `Φ_τ`, conjugated entrywise, acts on the rational
+Weyl module of highest weight `μ_τ`.
+
+## Main definitions
+
+* `TauCeti.columnEmbeddingWeight n κ e`: the highest weights `μ_{τ,p}` of `(κ, e)`.
+* `TauCeti.CMType.columnWeightRep Φ n κ e`: the representation `z ↦ ρ_{κ,e}(conj z)` of `U(n)^Φ`.
+
+## Main results
+
+* `TauCeti.columnEmbeddingWeight_apply_coe`: the entries of `columnEmbeddingWeight` are those of
+  `columnHighestWeight`.
+* `TauCeti.CMType.columnWeightRep_apply`: `z` acts through `coefficientRep`, by the entrywise
+  conjugates of its components on the Weyl modules.
+
+## Provenance
+
+`TauCeti.CMType.columnWeightRep` follows `New.Space.weightRep` in
+`grh/src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean` of lsernau/grh-lean at revision
+`72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). Here it is stated for the standard
+definite space, whose infinite unitary group is `U(n)^Φ`, and through the coefficient
+representation of an embedding weight.
+-/
+
+public noncomputable section
+
+open Matrix NumberField
+
+namespace TauCeti
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
+/-- The highest weights `μ_{τ,p} = e_τ + ∑_{p<h<n} κ_τ(h)` of the weight `(κ, e)`, with `κ_τ(h)`
+columns of height `h` and the `e_τ`-th power of the determinant at each infinite place `τ`. -/
+def columnEmbeddingWeight (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) :
+    EmbeddingWeight (InfinitePlace E) n :=
+  EmbeddingWeight.ofAntitone (fun τ p ↦ columnHighestWeight n (κ τ) (e τ) p) fun τ ↦
+    (columnHighestWeight_antitone n (κ τ) (e τ)).comp_monotone Fin.val_strictMono.monotone
+
+omit [NumberField E] [IsCMField E] in
+/-- The entries of `columnEmbeddingWeight` are those of `columnHighestWeight`. -/
+@[simp]
+theorem columnEmbeddingWeight_apply_coe (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) (τ : InfinitePlace E) (p : Fin n) :
+    (columnEmbeddingWeight n κ e τ).val p = columnHighestWeight n (κ τ) (e τ) p := by
+  rw [columnEmbeddingWeight, EmbeddingWeight.ofAntitone_apply_coe]
+
+namespace CMType
+
+/-- The representation `ρ(z) = ρ_{κ,e}(conj z)` of `U(n)^Φ` of weight `(κ, e)`: at each
+infinite place `τ`, the component of `z` read through the embedding `Φ_τ` of the CM type,
+conjugated entrywise, acts on the rational Weyl module of highest weight
+`columnEmbeddingWeight n κ e τ`. -/
+def columnWeightRep (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) :
+    Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
+      (columnEmbeddingWeight n κ e).CoefficientSpace :=
+  (columnEmbeddingWeight n κ e).coefficientRep.comp <| MonoidHom.pi fun τ ↦
+    (GeneralLinearGroup.map (starRingEnd ℂ)).comp ((unitaryGroupOf _).subtype.comp
+      (Φ.unitaryAt τ (1 : Fin n → ℤˣ)))
+
+/-- `z` acts in `columnWeightRep` through `coefficientRep` on the Weyl modules: at each `τ`, the
+entrywise conjugate of the component of `z` read through `Φ_τ` acts on the Weyl module of highest
+weight `columnEmbeddingWeight n κ e τ`. -/
+@[simp]
+theorem columnWeightRep_apply (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) :
+    Φ.columnWeightRep n κ e z = (columnEmbeddingWeight n κ e).coefficientRep
+      (fun τ ↦ GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)) := by
+  rw [columnWeightRep, MonoidHom.comp_apply]
+  exact congrArg _ (funext fun τ ↦ by
+    simp only [MonoidHom.pi_apply, MonoidHom.comp_apply, Subgroup.coe_subtype])
+
+end CMType
+
+end TauCeti

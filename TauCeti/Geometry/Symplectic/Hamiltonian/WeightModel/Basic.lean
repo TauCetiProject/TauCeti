@@ -104,6 +104,8 @@ torus.
   additive group `ι → ℝ`; in particular `weightRotation θ ^ n` is the rotation by `n • θ`
   (`TauCeti.weightRotation_nsmul`). For weights `α`, `ξ ↦ weightRotation (α · ξ)` is an action of
   `𝔱` (`TauCeti.weightRotation_map_add_apply`, `TauCeti.weightRotation_map_zero_apply`).
+* `TauCeti.weightRotation_arg_mul`: rotations by the arguments of unit complex numbers compose by
+  multiplication.
 * `TauCeti.weightRotation_product_apply`: rotations commute with the complex structure
   `J(q, p) = (-p, q)`.
 * `TauCeti.weightRotation_stdDarbouxBasis_zero`, `TauCeti.weightRotation_stdDarbouxBasis_one`: the
@@ -200,10 +202,28 @@ is, the halved squared moduli `|z_i|² / 2` of its coordinates `z_i = q_i + i p_
 def halfSqRadii (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ι → ℝ :=
   fun i ↦ (x.1 i ^ 2 + x.2 i ^ 2) / 2
 
-@[simp]
+-- Let hypotheses about a radius simplify it before expanding it into real coordinates.
+@[simp low]
 theorem halfSqRadii_apply (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
     halfSqRadii x i = (x.1 i ^ 2 + x.2 i ^ 2) / 2 :=
   (rfl)
+
+/-- The squared norm of a complex coordinate is twice its half squared radius. -/
+@[grind =]
+theorem norm_complexEuclideanEquivRealProd_symm_apply_sq
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
+    ‖(complexEuclideanEquivRealProd ι).symm x i‖ ^ 2 = 2 * halfSqRadii x i := by
+  rw [complexEuclideanEquivRealProd_symm_apply, Complex.sq_norm, Complex.normSq_add_mul_I,
+    halfSqRadii_apply, mul_div_cancel₀ _ two_ne_zero]
+
+/-- A complex coordinate vanishes exactly when its half squared radius vanishes. -/
+@[simp↓]
+theorem complexEuclideanEquivRealProd_symm_apply_eq_zero_iff
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
+    (complexEuclideanEquivRealProd ι).symm x i = 0 ↔ halfSqRadii x i = 0 := by
+  rw [← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero,
+    norm_complexEuclideanEquivRealProd_symm_apply_sq, mul_eq_zero]
+  simp
 
 /-- The half squared radii lie in the closed orthant. -/
 theorem halfSqRadii_nonneg (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : 0 ≤ halfSqRadii x :=
@@ -1049,6 +1069,28 @@ theorem weightRotation_arg_apply_eq_self_iff (u : ι → Circle)
   refine forall_congr' fun j ↦ imp_congr_right fun _ ↦ ?_
   conv_rhs => rw [← Circle.exp_arg (u j), Circle.exp_eq_one]
   exact exists_congr fun k ↦ eq_comm
+
+/-- The rotation by the arguments of unit complex numbers `u_j` multiplies the coordinate
+`z_j = q_j + i p_j` by `u_j`: in real coordinates it sends `(q, p)` to
+`(Re u_j q_j - Im u_j p_j, Im u_j q_j + Re u_j p_j)_j`. -/
+theorem weightRotation_arg_apply (u : ι → Circle) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation (fun j ↦ Complex.arg (u j : ℂ)) x =
+      (WithLp.toLp 2 fun j ↦ (u j : ℂ).re * x.1 j - (u j : ℂ).im * x.2 j,
+        WithLp.toLp 2 fun j ↦ (u j : ℂ).im * x.1 j + (u j : ℂ).re * x.2 j) := by
+  ext j <;> simp [Complex.cos_arg (u j).coe_ne_zero, Complex.sin_arg]
+
+/-- **Rotations by unit complex numbers compose by multiplication**: multiplying the coordinates by
+`u_j v_j` is multiplying them by `v_j`, then by `u_j`. -/
+theorem weightRotation_arg_mul (u v : ι → Circle) :
+    weightRotation (fun j ↦ Complex.arg ((u j * v j : Circle) : ℂ)) =
+      (weightRotation fun j ↦ Complex.arg (u j : ℂ)).comp
+        (weightRotation fun j ↦ Complex.arg (v j : ℂ)) := by
+  have h := weightRotation_arg_apply (u * v)
+  simp only [Pi.mul_apply] at h
+  ext x j <;>
+  · simp only [ContinuousLinearMap.comp_apply, h, weightRotation_arg_apply]
+    simp only [Circle.coe_mul, Complex.mul_re, Complex.mul_im]
+    ring
 
 /-- **Orbits of the rotation torus.** Some rotation of `ℂ^ι` carries `z` to `w` exactly when
 `|z_j| = |w_j|` for every `j`. -/

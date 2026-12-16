@@ -30,9 +30,10 @@ identity** `e_U e_W e_V = e_U e_V`, whenever `|W|` is invertible in `k`. This co
 `W = (W ∩ U)(W ∩ V)`.
 
 The identities for the sums themselves hold over every (commutative) semiring, with no
-denominators. The normalized forms are stated twice: for `Ring.inverse |H| • ∑_{h ∈ H} χ(h) h`
-over a commutative semiring, which is the normalized sum in a coefficient ring such as `ℤ[1/p]`
-when the subgroups are `p`-groups, and for `TauCeti.groupAlgebraSubgroupAverage` over a field.
+denominators. The normalized forms are stated for `Ring.inverse |H| • ∑_{h ∈ H} χ(h) h` over a
+commutative semiring, which is the normalized sum in a coefficient ring such as `ℤ[1/p]` when the
+subgroups are `p`-groups, and restated for the subgroup average
+`TauCeti.groupAlgebraSubgroupAverage`, the case of the trivial character.
 
 These identities among the averaging idempotents of unipotent radicals enter the comparison of
 Harish-Chandra induction through two parabolic subgroups `P = LU` and `Q = LV` with a common Levi
@@ -200,7 +201,7 @@ end CommSemiring
 
 section SubgroupAverage
 
-variable {G : Type*} [Group G] (k : Type*) [Field k]
+variable {G : Type*} [Group G] (k : Type*) [CommSemiring k]
 
 /-- **Factorization of subgroup averages.** If the product set `AB` of two finite subgroups is a
 subgroup `W`, then the average of `W` is the product of the averages of `A` and `B`. -/
@@ -208,21 +209,20 @@ theorem groupAlgebraSubgroupAverage_mul_groupAlgebraSubgroupAverage {A B W : Sub
     [Fintype A] [Fintype B] [Fintype W] (h : (A : Set G) * (B : Set G) = W) :
     groupAlgebraSubgroupAverage k A * groupAlgebraSubgroupAverage k B =
       groupAlgebraSubgroupAverage k W := by
-  simpa only [groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum,
-    Ring.inverse_eq_inv'] using ringInverse_natCard_smul_subgroupCharSum_mul (1 : G →* k) h
+  simpa only [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum] using
+    ringInverse_natCard_smul_subgroupCharSum_mul (1 : G →* k) h
 
 variable {k} in
-/-- **Betweenness for subgroup averages.** If a finite subgroup `W` whose order is nonzero in `k`
+/-- **Betweenness for subgroup averages.** If a finite subgroup `W` whose order is a unit of `k`
 is contained in the product set `UV`, then the average of `W` is absorbed between the averages of
 `U` and `V`. This applies when `W = (W ∩ U)(W ∩ V)`. -/
 theorem groupAlgebraSubgroupAverage_mul_mul {U V W : Subgroup G} [Fintype U] [Fintype V]
-    [Fintype W] (hW : (Nat.card W : k) ≠ 0) (h : (W : Set G) ⊆ (U : Set G) * (V : Set G)) :
+    [Fintype W] (hW : IsUnit (Nat.card W : k)) (h : (W : Set G) ⊆ (U : Set G) * (V : Set G)) :
     groupAlgebraSubgroupAverage k U * groupAlgebraSubgroupAverage k W *
         groupAlgebraSubgroupAverage k V =
       groupAlgebraSubgroupAverage k U * groupAlgebraSubgroupAverage k V := by
-  simpa only [groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum,
-    Ring.inverse_eq_inv'] using
-    ringInverse_natCard_smul_subgroupCharSum_mul_mul (1 : G →* k) hW.isUnit h
+  simpa only [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum] using
+    ringInverse_natCard_smul_subgroupCharSum_mul_mul (1 : G →* k) hW h
 
 end SubgroupAverage
 

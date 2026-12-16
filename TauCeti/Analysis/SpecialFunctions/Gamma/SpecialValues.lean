@@ -145,8 +145,7 @@ namespace Real
 
 /-- The derivative of real digamma at `1`: `ψ′(1) = ζ(2) = π² / 6` (DLMF 5.4.12). -/
 theorem deriv_digamma_one : deriv digamma 1 = π ^ 2 / 6 := by
-  have h := TauCeti.iteratedDeriv_digamma_ofReal 1 (x := 1) fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
+  have h := TauCeti.iteratedDeriv_digamma_ofReal 1 (ne_neg_natCast_of_pos one_pos)
   rw [iteratedDeriv_one, iteratedDeriv_one, Complex.ofReal_one, Complex.deriv_digamma_one] at h
   exact_mod_cast h.symm
 

@@ -584,6 +584,11 @@ def unitsCongruenceSubgroup (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
     u ∈ unitsCongruenceSubgroup 𝔪 ↔
       IsCongrOne 𝔪 (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) := Iff.rfl
 
+/-- **The units congruent to one decrease as the modulus grows.** -/
+theorem unitsCongruenceSubgroup_antitone {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) :
+    unitsCongruenceSubgroup 𝔫 ≤ unitsCongruenceSubgroup 𝔪 :=
+  Subgroup.comap_mono (congruenceSubgroup_antitone h)
+
 /-- The roots of unity congruent to one modulo `𝔪`. -/
 def unitsCongruenceTorsion (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
   unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K
