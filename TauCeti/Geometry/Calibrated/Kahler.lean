@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Power
 public import TauCeti.Geometry.Calibrated.FundamentalTheorem
+public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
@@ -349,13 +350,14 @@ holomorphic immersion of a complex manifold of complex dimension `r`, with its c
 orientation, is calibrated by `ω ^ r / r!`. -/
 theorem isCalibratedImmersion_volumeForm_fundamentalForm
     (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) {f : N → M}
-    (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f) (hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) ∞ f)
+    (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f)
     (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f x)) :
     IsCalibratedImmersion g (SmoothTwoForm.volumeForm (g.fundamentalForm hg) (finrank ℂ F)).val
-      f hf hinj (complexManifoldOrientation F N) := by
+      f hhol.contMDiff_real hinj (complexManifoldOrientation F N) := by
   let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
   have hJ := g.inner_ofComplexManifold_apply hg
-  have h := isCalibratedImmersion_volumeForm_kahlerTwoForm hJ (finrank_real_of_complex F) hf hinj
+  have h := isCalibratedImmersion_volumeForm_kahlerTwoForm hJ (finrank_real_of_complex F)
+    hhol.contMDiff_real hinj
     (isPseudoholomorphic_ofComplexManifold_iff.2 hhol)
   rwa [g.ofIsContMDiffRiemannianBundle_eq, orientation_ofComplexManifold,
     ← g.fundamentalForm_eq_kahlerTwoForm hg hJ] at h
@@ -373,7 +375,7 @@ Riemannian total volume of `N` for the pulled-back metric
 (`TauCeti.immersionVolume_eq_zero_of_not_compactSpace`), so the result is meaningful only for
 compact `N`. -/
 theorem immersionVolume_le_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → M}
-    (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f) (hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) ∞ f)
+    (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f)
     (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f x))
     {f' : N' → M} (hf' : ContMDiff I'' 𝓘(ℝ, E) ∞ f')
     (hinj' : ∀ x, Function.Injective (mfderiv I'' 𝓘(ℝ, E) f' x))
@@ -382,11 +384,11 @@ theorem immersionVolume_le_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → 
       mextDeriv η = 0 →
         integralTopForm (complexManifoldOrientation F N) (mpullback 𝓘(ℝ, F) 𝓘(ℝ, E) f η) =
           integralTopForm o' (mpullback I'' 𝓘(ℝ, E) f' η)) :
-    immersionVolume g f hf hinj (complexManifoldOrientation F N) ≤
+    immersionVolume g f hhol.contMDiff_real hinj (complexManifoldOrientation F N) ≤
       immersionVolume g f' hf' hinj' o' :=
   immersionVolume_le_of_isCalibratedImmersion _ _
-    (hg.isCalibration_volumeForm_fundamentalForm _) f hf hinj _
-    (isCalibratedImmersion_volumeForm_fundamentalForm hg.inner_I_smul hhol hf hinj)
+    (hg.isCalibration_volumeForm_fundamentalForm _) f hhol.contMDiff_real hinj _
+    (isCalibratedImmersion_volumeForm_fundamentalForm hg.inner_I_smul hhol hinj)
     f' hf' hinj' o' hhom
 
 /-- **Equality in the volume bound for holomorphic immersions.** Under the hypotheses of
@@ -397,7 +399,7 @@ volume of `N` for the pulled-back metric (`TauCeti.immersionVolume_eq_riemannian
 noncompact `N` the volume of `f` is `0` (`TauCeti.immersionVolume_eq_zero_of_not_compactSpace`), so
 the result is meaningful only for compact `N`. -/
 theorem immersionVolume_eq_iff_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → M}
-    (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f) (hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) ∞ f)
+    (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f)
     (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f x))
     {f' : N' → M} (hf' : ContMDiff I'' 𝓘(ℝ, E) ∞ f')
     (hinj' : ∀ x, Function.Injective (mfderiv I'' 𝓘(ℝ, E) f' x))
@@ -406,14 +408,14 @@ theorem immersionVolume_eq_iff_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N 
       mextDeriv η = 0 →
         integralTopForm (complexManifoldOrientation F N) (mpullback 𝓘(ℝ, F) 𝓘(ℝ, E) f η) =
           integralTopForm o' (mpullback I'' 𝓘(ℝ, E) f' η)) :
-    immersionVolume g f hf hinj (complexManifoldOrientation F N) =
+    immersionVolume g f hhol.contMDiff_real hinj (complexManifoldOrientation F N) =
         immersionVolume g f' hf' hinj' o' ↔
       IsCalibratedImmersion g
         (SmoothTwoForm.volumeForm (g.fundamentalForm hg.inner_I_smul) (finrank ℂ F)).val
         f' hf' hinj' o' :=
   immersionVolume_eq_iff_isCalibratedImmersion _ _
-    (hg.isCalibration_volumeForm_fundamentalForm _) f hf hinj _
-    (isCalibratedImmersion_volumeForm_fundamentalForm hg.inner_I_smul hhol hf hinj)
+    (hg.isCalibration_volumeForm_fundamentalForm _) f hhol.contMDiff_real hinj _
+    (isCalibratedImmersion_volumeForm_fundamentalForm hg.inner_I_smul hhol hinj)
     f' hf' hinj' o' hhom
 
 end TauCeti
