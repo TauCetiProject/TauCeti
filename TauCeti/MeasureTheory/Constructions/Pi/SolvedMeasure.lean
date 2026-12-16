@@ -36,9 +36,9 @@ measure `dx` of `A` enters their definition, so it is stated for any measure spa
 * `TauCeti.IsSolvedIn.exists_inner_chart`: given inner coordinates `inner : ι → κ` off the block,
   the coordinates outside the block split into the inner ones and the rest, and `ρ` is the product
   measure `volume` in both times the kernel in the block.
-* `TauCeti.IsSolvedIn.setLIntegral_le`: the integral over the box of `R` of a function of the
-  inner coordinates is at most `vol(R) ^ (|κ| - |ι| - |B|) · M` times its integral over the box of
-  `R` in `A^ι`.
+* `TauCeti.IsSolvedIn.setLIntegral_le`: for a nonnegative measurable function `G` on `A^ι`, with
+  values in `ℝ≥0∞`, the integral of `x ↦ G(x ∘ inner)` over the box of `R` is at most
+  `vol(R) ^ (|κ| - |ι| - |B|) · M` times the integral of `G` over the box of `R` in `A^ι`.
 
 ## Provenance
 
@@ -171,9 +171,10 @@ theorem IsSolvedIn.exists_inner_chart [SigmaFinite (volume : Measure A)] {ι : T
   exact h_chart.comp h_base
 
 /-- Let `ρ` be solved in the block `blk` with bound `M` on the box of a measurable `R`, and let
-`inner : ι → κ` be such that `inner` and `blk` together are injective. For a measurable function
-`G` of the inner coordinates, the integral of `x ↦ G(x ∘ inner)` over the box of `R` is at most
-`vol(R) ^ (|κ| - |ι| - |B|) · M` times the integral of `G` over the box of `R` in `A^ι`. -/
+`inner : ι → κ` be such that `inner` and `blk` together are injective. For a nonnegative
+measurable function `G : (ι → A) → ℝ≥0∞` of the inner coordinates, the integral of
+`x ↦ G(x ∘ inner)` over the box of `R` is at most `vol(R) ^ (|κ| - |ι| - |B|) · M` times the
+integral of `G` over the box of `R` in `A^ι`. -/
 theorem IsSolvedIn.setLIntegral_le [Fintype κ] [Fintype B] [SigmaFinite (volume : Measure A)]
     {ι : Type*} [Fintype ι] {inner : ι → κ} (h : IsSolvedIn blk ρ R M) (hR : MeasurableSet R)
     (h_inj : Function.Injective (Sum.elim inner blk)) {G : (ι → A) → ℝ≥0∞} (hG : Measurable G) :
@@ -203,10 +204,8 @@ theorem IsSolvedIn.setLIntegral_le [Fintype κ] [Fintype B] [SigmaFinite (volume
           ((MeasurableSet.univ_pi fun _ ↦ hR).prod (.univ_pi fun _ ↦ hR)) (.univ_pi fun _ ↦ hR)
           (.of_forall fun q _ ↦ h_mass q) (by fun_prop)
     _ = _ := by
-        rw [← Measure.prod_restrict, lintegral_prod (fun q : (η → A) × (ι → A) ↦ G q.2)
-          (by fun_prop)]
-        simp only [lintegral_const, Measure.restrict_apply_univ, volume_pi_pi, Finset.prod_const,
-          Finset.card_univ, h_card]
+        rw [setLIntegral_prod (fun q : (η → A) × (ι → A) ↦ G q.2) (by fun_prop)]
+        simp only [setLIntegral_const, volume_pi_pi, Finset.prod_const, Finset.card_univ, h_card]
         ring
 
 end TauCeti
