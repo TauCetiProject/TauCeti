@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Constructions.Polish.Analytic
+public import TauCeti.SetTheory.Cardinal.Continuum
 public import TauCeti.SetTheory.Descriptive.CantorScheme
 public import TauCeti.Topology.MetricSpace.Perfect
 
@@ -136,6 +137,5 @@ the range, so otherwise it has countably many classes. -/
 theorem Setoid.mk_quotient_ker_eq_continuum_iff [TopologicalSpace Y] [PolishSpace Y] [T2Space X]
     {f : Y → X} (hf : Continuous f) :
     #(Quotient (Setoid.ker f)) = 𝔠 ↔ ¬(range f).Countable := by
-  rw [← (MeasureTheory.analyticSet_range_of_polishSpace hf).mk_eq_continuum_iff,
-    ← lift_inj.{v, u}, mk_congr_lift (Setoid.quotientKerEquivRange f), lift_continuum,
-    ← lift_continuum.{v, u}, lift_inj]
+  rw [← lift_eq_continuum.{v, u}, mk_congr_lift (Setoid.quotientKerEquivRange f),
+    lift_eq_continuum, (MeasureTheory.analyticSet_range_of_polishSpace hf).mk_eq_continuum_iff]
