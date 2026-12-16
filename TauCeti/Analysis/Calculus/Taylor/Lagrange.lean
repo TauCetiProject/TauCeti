@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Taylor
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
 # The Lagrange remainder within a convex set and the second difference quotient
@@ -25,6 +26,8 @@ derivative on `(x - h, x + h)`. The constant `1 / 12` is attained by `f x = x ^ 
 
 * `TauCeti.exists_sub_taylorWithinEval_eq_iteratedDerivWithin_mul`: Taylor's theorem with the
   Lagrange form of the remainder, with derivatives within a convex set.
+* `TauCeti.exists_sub_taylorWithinEval_eq_iteratedDeriv_mul`: the ordinary derivative form
+  without continuity of the highest derivative.
 * `TauCeti.abs_secondDifference_sub_iteratedDerivWithin_le`: the second difference quotient of a
   function that is `C⁴` on a convex set differs from the second derivative within that set by at
   most `h² M / 12`.
@@ -69,6 +72,24 @@ theorem exists_sub_taylorWithinEval_eq_iteratedDerivWithin_mul {f : ℝ → ℝ}
   rw [← key le_rfl (uIoo_subset_uIcc_self hx'), ← h, taylor_within_apply, taylor_within_apply]
   refine congrArg (f x - ·) (Finset.sum_congr rfl fun k hk ↦ ?_)
   rw [key (Finset.mem_range.1 hk).le left_mem_uIcc]
+
+/-- **Taylor's theorem with Lagrange remainder** for ordinary derivatives. It suffices that
+`f` is `C^n` at each point of the segment and that its `n`-th derivative is differentiable
+in the interior. The derivative of order `n + 1` need not be continuous. -/
+theorem exists_sub_taylorWithinEval_eq_iteratedDeriv_mul {f : ℝ → ℝ} {x₀ x : ℝ} {n : ℕ}
+    (hne : x₀ ≠ x) (hf : ∀ t ∈ uIcc x₀ x, ContDiffAt ℝ n f t)
+    (hd : DifferentiableOn ℝ (iteratedDeriv n f) (uIoo x₀ x)) :
+    ∃ y ∈ uIoo x₀ x, f x - taylorWithinEval f n univ x₀ x =
+      iteratedDeriv (n + 1) f y * (x - x₀) ^ (n + 1) / (n + 1)! := by
+  have he : EqOn (iteratedDerivWithin n f (uIcc x₀ x)) (iteratedDeriv n f) (uIcc x₀ x) :=
+    fun t ht ↦ iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_uIcc hne) (hf t ht) ht
+  obtain ⟨y, hy, h⟩ := taylor_mean_remainder_lagrange hne
+    (fun t ht ↦ (hf t ht).contDiffWithinAt) (hd.congr (he.mono uIoo_subset_uIcc_self))
+  rw [taylorWithinEval_uIcc_eq_univ hne (hf _ left_mem_uIcc), iteratedDerivWithin_succ,
+    derivWithin_congr he (he (uIoo_subset_uIcc_self hy)),
+    derivWithin_of_mem_nhds (s := uIcc x₀ x) (Icc_mem_nhds_iff.2 hy),
+    ← iteratedDeriv_succ] at h
+  exact ⟨y, hy, h⟩
 
 /-- The expansion of order three about `x` at `x + d`, with the Lagrange remainder and all
 derivatives within a convex set. -/
