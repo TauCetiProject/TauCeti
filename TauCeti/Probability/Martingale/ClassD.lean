@@ -217,7 +217,7 @@ theorem isClassD_of_ae_eq_condExp (hprog : IsStronglyProgressive ℱ M)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) {ξ : Ω → E}
     (hξ : Integrable ξ μ) (hMξ : ∀ t, M t =ᵐ[μ] μ[ξ | ℱ t]) : IsClassD M ℱ μ := by
   have hM : Martingale M ℱ μ := by
-    refine ⟨hprog.stronglyAdapted, fun s t hst ↦ ?_⟩
+    refine ⟨hprog.stronglyAdapted, fun {s t} hst ↦ ?_⟩
     exact (condExp_congr_ae (hMξ t)).trans
       ((condExp_condExp_of_le (ℱ.mono hst) (ℱ.le t)).trans (hMξ s).symm)
   refine ((memLp_one_iff_integrable.2 hξ).uniformIntegrable_condExp le_rfl ENNReal.one_ne_top

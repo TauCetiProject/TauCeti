@@ -393,7 +393,7 @@ theorem mlieBracket_mulRightInvariantVectorField [CompleteSpace E] (v w : GroupL
     ((ContMDiffAt.neg_section (contMDiffAt_mulRightInvariantVectorField w)).mdifferentiableAt
       (lt_of_lt_of_le (by simp) le_minSmoothness).ne')
     (hrel v) (hrel w)
-  rw [← mulInvariantVector_mlieBracket, ← GroupLieAlgebra.bracket_def,
+  rw [← mulInvariantVectorField_mlieBracket, ← GroupLieAlgebra.bracket_def,
     mfderiv_inv_mulInvariantVectorField, VectorField.mlieBracket_neg_left,
     VectorField.mlieBracket_neg_right, neg_neg, inv_inv] at h
   exact h.symm

@@ -101,7 +101,7 @@ theorem exists_isHomogeneous_eval_eq {R : Type*} [CommSemiring R]
       (Finset.mem_finsuppAntidiag'.mp hd).1, ↓reduceIte, smul_eq_mul]
     ring
   · have hdD : d ∈ D := Finset.mem_finsuppAntidiag_univ_iff_degree.mpr hd
-    simp only [coeff_sum, coeff_monomial, Finset.sum_ite_eq', hdD, ↓reduceIte]
+    simp only [coeff_sum, coeff_monomial, Finset.sum_ite_eq, hdD, ↓reduceIte]
 
 /-- If `p` is not in the span of the powers `(∑ i, x i • X i) ^ n` with `x ∈ S`, some linear
 functional vanishes on these powers but not at `p`. -/

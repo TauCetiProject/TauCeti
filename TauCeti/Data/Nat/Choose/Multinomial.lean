@@ -56,7 +56,7 @@ theorem factorization_multinomial_le_mul_log {ι : Type*} (s : Finset ι) (a : �
     · simp
     have hcard : 1 ≤ s.card := hs.card_pos
     rw [Nat.multinomial_cons hi, Nat.factorization_mul
-      (Nat.choose_pos (Nat.le_add_right _ _)).ne' (Nat.multinomial_pos s a).ne', Finsupp.add_apply,
+      (Nat.choose_pos (Nat.le_add_right _ _)).ne' (Nat.multinomial_pos s a).ne', add_apply,
       sum_cons, card_cons, Nat.add_sub_cancel]
     calc
       _ ≤ Nat.log p (a i + ∑ j ∈ s, a j) + (s.card - 1) * Nat.log p (a i + ∑ j ∈ s, a j) :=
