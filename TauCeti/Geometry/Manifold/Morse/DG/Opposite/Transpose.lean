@@ -33,13 +33,15 @@ side of the twisted complex of `f`. Let `𝓕` be a DG local system, a DG right 
 * **The complexes.** Hence the twisted complex `𝓕 ⊗ ⟨Crit(-f), -ind⟩` of that cocycle is isomorphic
   to the twisted complex of `mᵀ` with coefficients in the restriction `rev^* 𝓕` of `𝓕` along the
   reversal of loops, a DG right module over `Aᵒᵖ`, that is a DG left module over `A`
-  (`TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystemTwistedComplexIso`). The isomorphism is
-  the identity on coefficients, read on the critical points of `f`
-  (`twistedCochainComplexXEquiv_negTwistingChainSystemTwistedComplexIso_hom_f`, in the namespace
-  `TauCeti.IsAdaptedPseudoGradient`).
+  (`TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystemTwistedCochainComplexIso`). The
+  isomorphism and its inverse are the identity on coefficients, read on the critical points of `f`
+  and of `-f` respectively
+  (`twistedCochainComplexXEquiv_negTwistingChainSystemTwistedCochainComplexIso_hom_f` and
+  `twistedCochainComplexXEquiv_negTwistingChainSystemTwistedCochainComplexIso_inv_f`, in the
+  namespace `TauCeti.IsAdaptedPseudoGradient`).
 * **Naturality.** The isomorphism is natural in the DG local system: a morphism `φ : 𝓕 ⟶ 𝓖`,
   applied coefficientwise, corresponds to its restriction along the reversal of loops
-  (`TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystemTwistedComplexIso_hom_naturality`).
+  (`TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystemTwistedCochainComplexIso_hom_naturality`).
 
 The twisted complex of the transpose with coefficients in a left module is the complex of cochains
 on `m` with values in that module
@@ -54,14 +56,14 @@ Chapter 9). The grading here is `-ind`; the DG Morse complex of `-f` is graded b
 
 ## Main definitions
 
-* `TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystemTwistedComplexIso`: the twisted complex of
-  `negTwistingChainSystem S` with coefficients in `𝓕` is the transposed twisted complex of `S` with
-  coefficients in `rev^* 𝓕`.
+* `TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystemTwistedCochainComplexIso`: the twisted
+  complex of `negTwistingChainSystem S` with coefficients in `𝓕` is the transposed twisted complex
+  of `S` with coefficients in `rev^* 𝓕`.
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystemTwistedComplexIso_hom_naturality`: the
-  isomorphism is natural in `𝓕`.
+* `TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystemTwistedCochainComplexIso_hom_naturality`:
+  the isomorphism is natural in `𝓕`.
 
 ## References
 
@@ -97,7 +99,7 @@ variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(
 critical points of `-f` graded by `-ind`, is isomorphic to the twisted complex of the transposed
 Barraud–Cornea cocycle of `S` with coefficients in the restriction of `𝓕` along the reversal of
 loops `C_*(Ω_{y₀} Y)ᵒᵖ → C_*(Ω_{y₀} Y)`. -/
-noncomputable def negTwistingChainSystemTwistedComplexIso (𝓕 : DGLocalSystem Y y₀ R) :
+noncomputable def negTwistingChainSystemTwistedCochainComplexIso (𝓕 : DGLocalSystem Y y₀ R) :
     ((hX.neg hf).barraudCorneaCocycle hf.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
           (Set.equivOfEq criticalPoints_neg x) y :
@@ -119,10 +121,12 @@ noncomputable def negTwistingChainSystemTwistedComplexIso (𝓕 : DGLocalSystem 
       𝓕.isDGRightModule ≪≫
     (TwistingCocycle.twistedCochainComplexRestrictScalarsIso _ _ _).symm
 
-/-- The isomorphism `negTwistingChainSystemTwistedComplexIso` is the identity on coefficients: a
-family `g` on the critical points of `-f` is sent to the family on the critical points of `f` with
-the same coefficients, read in the restriction of `𝓕` along the reversal of loops. -/
-theorem twistedCochainComplexXEquiv_negTwistingChainSystemTwistedComplexIso_hom_f
+/-- The isomorphism `negTwistingChainSystemTwistedCochainComplexIso` is the identity on
+coefficients: a family `g` on the critical points of `-f` is sent to the family on the critical
+points of `f` with the same coefficients, read in the restriction of `𝓕` along the reversal of
+loops. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_negTwistingChainSystemTwistedCochainComplexIso_hom_f
     (𝓕 : DGLocalSystem Y y₀ R) (n : ℤ)
     (g : (((hX.neg hf).barraudCorneaCocycle hf.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
@@ -134,18 +138,17 @@ theorem twistedCochainComplexXEquiv_negTwistingChainSystemTwistedComplexIso_hom_
         𝓕.isDGRightModule).X n) :
     restrictScalarsPiEquiv (loopChainOpReversal Y y₀ R)
         (twistedCochainComplexXEquiv _ _ _ n
-          (((hX.negTwistingChainSystemTwistedComplexIso hf hdense hθ hc S 𝓕).hom.f n).hom g)) =
+          (((hX.negTwistingChainSystemTwistedCochainComplexIso hf hdense hθ hc S 𝓕).hom.f n).hom
+            g)) =
       (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule n g :
           criticalPoints 𝓘(ℝ, E) (-f) → 𝓕) ∘
         (Set.equivOfEq criticalPoints_neg).symm := by
   classical
-  simp only [negTwistingChainSystemTwistedComplexIso, Iso.trans_hom, Iso.symm_hom,
-    HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  simp only [negTwistingChainSystemTwistedCochainComplexIso, Iso.trans_hom, Iso.symm_hom,
+    HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    TwistingCocycle.twistedCochainComplexRestrictScalarsIso_inv_f_apply]
   rw [← TwistingCocycle.twistedCochainComplexXEquiv_restrictScalarsXEquiv
-      (hM := 𝓕.isDGRightModule),
-    ← TwistingCocycle.twistedCochainComplexRestrictScalarsIso_hom_f_apply,
-    ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
-    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply,
+      (hM := 𝓕.isDGRightModule), LinearEquiv.apply_symm_apply,
     TwistingCocycle.twistedCochainComplexIsoOfEquiv_hom,
     ContinuationCocycle.continuationHom_f_apply]
   funext y
@@ -156,15 +159,47 @@ theorem twistedCochainComplexXEquiv_negTwistingChainSystemTwistedComplexIso_hom_
     rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_of_eq_false _ _ (eq_false hy),
       MulOpposite.op_zero, zero_smul]
 
+/-- The inverse of `negTwistingChainSystemTwistedCochainComplexIso` is the identity on
+coefficients: a family `g` on the critical points of `f`, with values in the restriction of `𝓕`
+along the reversal of loops, is sent to the family on the critical points of `-f` with the same
+coefficients. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_negTwistingChainSystemTwistedCochainComplexIso_inv_f
+    (𝓕 : DGLocalSystem Y y₀ R) (n : ℤ)
+    (g : ((TwistingCocycle.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)
+        (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplex
+        (IsDGRightModule.restrictScalarsDifferential (dM := 𝓕.differential)
+          (loopChainOpReversal Y y₀ R))
+        (𝓕.isDGRightModule.restrictScalars (loopChainOpReversal Y y₀ R))).X n) :
+    (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule n
+        (((hX.negTwistingChainSystemTwistedCochainComplexIso hf hdense hθ hc S 𝓕).inv.f n).hom g) :
+        criticalPoints 𝓘(ℝ, E) (-f) → 𝓕) =
+      restrictScalarsPiEquiv (loopChainOpReversal Y y₀ R) (twistedCochainComplexXEquiv _ _ _ n g) ∘
+        Set.equivOfEq criticalPoints_neg := by
+  classical
+  simp only [negTwistingChainSystemTwistedCochainComplexIso, Iso.trans_inv, Iso.symm_inv,
+    HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    TwistingCocycle.twistedCochainComplexRestrictScalarsIso_hom_f_apply,
+    TwistingCocycle.twistedCochainComplexIsoOfEquiv_inv,
+    ContinuationCocycle.continuationHom_f_apply,
+    TwistingCocycle.twistedCochainComplexXEquiv_restrictScalarsXEquiv]
+  funext x
+  rw [continuationMap_apply, Fintype.sum_eq_single (Set.equivOfEq criticalPoints_neg x)]
+  · simp
+  · intro y hy
+    have hx : x ≠ (Set.equivOfEq criticalPoints_neg).symm y := by rintro rfl; simp at hy
+    rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_of_eq_false _ _ (eq_false hx),
+      MulOpposite.op_zero, zero_smul]
+
 /-- **Naturality in the coefficients.** For a morphism `φ : 𝓕 ⟶ 𝓖` of DG local systems, applied
-coefficientwise to the twisted complexes, the isomorphism `negTwistingChainSystemTwistedComplexIso`
-commutes with `φ` on the side of `-f` and with its restriction along the reversal of loops on the
-transposed side. -/
-theorem negTwistingChainSystemTwistedComplexIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R}
+coefficientwise to the twisted complexes, the isomorphism
+`negTwistingChainSystemTwistedCochainComplexIso` commutes with `φ` on the side of `-f` and with
+its restriction along the reversal of loops on the transposed side. -/
+theorem negTwistingChainSystemTwistedCochainComplexIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R}
     (φ : 𝓕 ⟶ 𝓖) :
     TwistingCocycle.twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule _ φ ≫
-        (hX.negTwistingChainSystemTwistedComplexIso hf hdense hθ hc S 𝓖).hom =
-      (hX.negTwistingChainSystemTwistedComplexIso hf hdense hθ hc S 𝓕).hom ≫
+        (hX.negTwistingChainSystemTwistedCochainComplexIso hf hdense hθ hc S 𝓖).hom =
+      (hX.negTwistingChainSystemTwistedCochainComplexIso hf hdense hθ hc S 𝓕).hom ≫
         TwistingCocycle.twistedCochainComplexMap
           (𝓕.isDGRightModule.restrictScalars (loopChainOpReversal Y y₀ R))
           (𝓖.isDGRightModule.restrictScalars (loopChainOpReversal Y y₀ R)) _
@@ -174,13 +209,13 @@ theorem negTwistingChainSystemTwistedComplexIso_hom_naturality {𝓕 𝓖 : DGLo
     (restrictScalarsPiEquiv (M := 𝓖) (P := criticalPoints 𝓘(ℝ, E) f)
       (loopChainOpReversal Y y₀ R)).injective <| by
     simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [twistedCochainComplexXEquiv_negTwistingChainSystemTwistedComplexIso_hom_f,
+    rw [twistedCochainComplexXEquiv_negTwistingChainSystemTwistedCochainComplexIso_hom_f,
       TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply,
       TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply]
     funext x
     have h := congrFun
-      (hX.twistedCochainComplexXEquiv_negTwistingChainSystemTwistedComplexIso_hom_f hf hdense hθ hc
-        S 𝓕 n g) x
+      (hX.twistedCochainComplexXEquiv_negTwistingChainSystemTwistedCochainComplexIso_hom_f hf hdense
+        hθ hc S 𝓕 n g) x
     simp only [restrictScalarsPiEquiv_apply, Function.comp_apply] at h ⊢
     rw [DGRightModuleHom.val_restrictScalars, h]
 
