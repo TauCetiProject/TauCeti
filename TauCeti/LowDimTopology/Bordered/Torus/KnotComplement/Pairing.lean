@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.Algebra.Homology.SquareZero
+public import TauCeti.Algebra.Homology.SquareZero.Matrix
 public import TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Bounded
 public import TauCeti.LowDimTopology.Bordered.Torus.TypeA
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Data.Fin.Basic
 import TauCeti.LowDimTopology.Bordered.TypeA.Homology
-import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -42,11 +40,12 @@ three chords the module reads. The differential then squares to zero once
 **The filling with `M_∞`.** The generators of `M_∞ ⊠ N` are the basis `ξ` of the knot complex
 (`TauCeti.SimplifiedKnotComplex.mem_typeABoxTensor_torusRho₃Rho₂TypeA_typeD_iff`). The only
 contributing paths enter a horizontal chain `λ₀, …, λ_{ℓ-1}` along `ρ₃` and leave it along `ρ₂`, so
-in the horizontally simplified basis `η` the differential is `∂ η s = η t` for every horizontal
-arrow `η s → η t` of positive length
-(`TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl`): the box
-tensor product is the horizontal complex. When the horizontal arrows have positive lengths and
-injective sources and targets, its homology has dimension `|G| - 2 |H|`
+in the horizontally simplified basis `η` the differential sends `η s` to the sum of the targets
+of all positive-length horizontal arrows starting at `η s`. In particular, `∂ η s = η t` when
+`η s → η t` is the only such arrow
+(`TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl`).
+Thus the box tensor product is the horizontal complex. When all horizontal arrows have positive
+lengths and injective sources and targets, its homology has dimension `|G| - 2 |H|`
 (`TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card`), and
 it is `1`, the rank of `HF̂(S³)`, when the arrows pair off every basis element other than `η₀`,
 whatever the framing
@@ -67,13 +66,12 @@ rank of `HF̂` of the lens space `L(|n|, 1)`
 solid-torus chains of `TauCeti.LowDimTopology.Bordered.Torus.Pairing`.
 
 **The homology of the filling with `M₀`.** The box tensor product `M₀ ⊠ N` is free on the generators
-of the chains, `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ|` of them, and its differential is the matrix
-`TauCeti.SimplifiedKnotComplex.surgeryMatrix` read from the ends of the horizontal chains and of
-the unstable chain to the starts of the vertical chains and of the unstable chain: the entry from a
-horizontal arrow `η s → η t` to a vertical arrow `ξ s' → ξ t'` is the coefficient of `ξ s'` in
+of the chains, `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ|` of them. For positive arrow lengths and `n ≠ 2τ` its
+differential is the matrix `TauCeti.SimplifiedKnotComplex.surgeryMatrix` read from the ends of
+the horizontal and unstable chains to the starts of the vertical and unstable chains. The entry
+from `η s → η t` to `ξ s' → ξ t'` is the coefficient of `ξ s'` in
 `η t`, and the unstable chain contributes the coefficients of `ξ₀` in the `η t` when `n < 2τ`, and
-those of the `ξ s'` in `η₀` when `2τ < n`. So, away from the framing `2τ` and when all arrows have
-positive lengths, the homology of `M₀ ⊠ N` has dimension
+those of the `ξ s'` in `η₀` when `2τ < n`. The homology of `M₀ ⊠ N` therefore has dimension
 `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ| - 2 rank (surgeryMatrix)`
 (`TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank`), over
 a field of characteristic two. The staircase complexes of L-space knots, such as the right-handed
@@ -95,9 +93,15 @@ homology of `M₀ ⊠ N'` has dimension `∑ ℓ(v) + ∑ ℓ(h) + 2 - 2 rank (s
 (`finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank`, in the same namespace). For
 the unknot this is `2`, the rank of `HF̂(S¹ × S²)`.
 
-All three unknot calculations work over a commutative ring of characteristic two. At framing
-zero the original type `D` structure of the unknot has no generator at `ι₁`. Its raw pairing with
-`M₀` has rank zero. The two extra generators of the bounded model give the correct
+All three unknot calculations work over a commutative ring of characteristic two. The vanishing
+differentials are recorded in the following lemmas in `TauCeti.SimplifiedKnotComplex`.
+
+* `typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_unknot` for the meridional filling,
+* `typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_unknot` for the raw pairing with `M₀`,
+* `typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_unknot` for bounded zero surgery.
+
+At framing zero the original type `D` structure of the unknot has no generator at `ι₁`. Its raw
+pairing with `M₀` has rank zero. The two extra generators of the bounded model give the correct
 zero surgery rank of two.
 
 These are computations with the algebraic modules and structures. The data of a
@@ -107,9 +111,9 @@ which are not part of this file.
 
 ## Main definitions
 
-* `TauCeti.SimplifiedKnotComplex.surgeryMatrix`: the matrix of the differential of `M₀ ⊠ N`, from
-  the chain ends to the chain starts, and at the framing `2τ` that of `M₀ ⊠ N'` for the bounded
-  model.
+* `TauCeti.SimplifiedKnotComplex.surgeryMatrix` records the coefficients from the chain ends to
+  the chain starts for positive arrow lengths. It describes the differential of `M₀ ⊠ N` away
+  from the framing `2τ` and of the bounded model `M₀ ⊠ N'` at `2τ`.
 
 ## Main results
 
@@ -117,17 +121,20 @@ which are not part of this file.
   differential of `M_∞ ⊠ N` is the horizontal differential.
 * `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card`,
   `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_eq_one`: the homology of
-  `M_∞ ⊠ N` has dimension `|G| - 2 |H|`, and `1` when the horizontal arrows pair off the basis.
+  `M_∞ ⊠ N` has dimension `|G| - 2 |H|` for positive horizontal lengths and injective sources and
+  targets, and `1` when these arrows pair off the basis except for `η₀`.
 * `TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_apply`: away from
   the framing `2τ`, the differential of `M₀ ⊠ N` counts the paths `ρ₂ ρ₁`.
 * `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_typeD_unknot`: the
   raw pairing for the unknot has rank `|n|` at all framings. For `n ≠ 0` this is the surgery rank.
 * `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank`: the
-  homology of `M₀ ⊠ N` has dimension `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ| - 2 rank (surgeryMatrix)`.
+  homology of `M₀ ⊠ N` has dimension `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ| - 2 rank (surgeryMatrix)`
+  for positive arrow lengths and `n ≠ 2τ`.
 * `TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_apply`: at
   the framing `2τ`, the differential of `M₀ ⊠ N'` with the bounded model.
 * `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank`:
-  the homology of `M₀ ⊠ N'` has dimension `∑ ℓ(v) + ∑ ℓ(h) + 2 - 2 rank (surgeryMatrix (2τ))`.
+  for positive arrow lengths the homology of `M₀ ⊠ N'` has dimension
+  `∑ ℓ(v) + ∑ ℓ(h) + 2 - 2 rank (surgeryMatrix (2τ))`.
 * `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_unknot`: zero
   surgery on the unknot gives rank `2`.
 
@@ -177,7 +184,8 @@ tensor differential of `M₀ ⊠ N` counts the paths `ρ₂ ρ₁` from the chai
 through the knot complex, with these coefficients. At the framing `2τ` the unstable chain is
 replaced by the generators `ν₀` (its end) and `ν₁` (its start) of the bounded model
 `TauCeti.SimplifiedKnotComplex.boundedTypeD`, whose arrow `ν₀ → ι₁ ⊗ ν₁` gives the summand `1`. So,
-when all arrows have positive lengths, the rank of this matrix is the rank of that differential
+over a field of characteristic two and for positive arrow lengths, the rank of this matrix equals
+the rank of that differential
 (`TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank`,
 `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank`).
 -/
@@ -460,8 +468,9 @@ private theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD (φ : C.Gen n 
 
 /-- **The box tensor differential of `M_∞ ⊠ N` is the horizontal differential.** At the generator
 `ξ b` of the knot complex it is `∑ (φ P⁻¹)(η s) P (η t) b` over the horizontal arrows `η s → η t`
-of positive length, where `P` is the change of basis from `η` to `ξ`: in the basis `η`, it sends
-`η s` to `η t`. -/
+of positive length, where `P` is the change of basis from `η` to `ξ`. Thus `∂ η s` is the sum of the
+targets of all positive-length arrows with source `η s`, equal to `η t` if the only such arrow is
+`η s → η t`. -/
 theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl (φ : C.Gen n → R) (b : G) :
     (C.typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R) φ (.inl b) =
       ∑ h, if 0 < C.horizLength h then
@@ -542,17 +551,24 @@ private theorem coe_typeABoxTensorTorusRho₃Rho₂TypeAEquiv_symm_apply (ψ : G
   rfl
 
 variable (R) in
+/-- The meridional box differential for the unknot vanishes in every framing because there
+are no horizontal arrows. -/
+@[simp]
+theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_unknot :
+    ((unknot R).typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R) = 0 := by
+  refine LinearMap.ext fun φ ↦ funext fun x ↦ ?_
+  rcases x with b | y <;> simp [typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl]
+
+variable (R) in
 /-- The filling of the unknot complement with `M_∞` has homology of rank `1` in every framing,
 including the positive framings, whose type `D` structures are not bounded. -/
 theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_unknot :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self_eq_zero (unknot R) n)) =
       1 := by
-  have hz : ((unknot R).typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R) = 0 := by
-    refine LinearMap.ext fun φ ↦ funext fun x ↦ ?_
-    rcases x with b | y <;> simp [typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl]
   rw [finrank_homology_threePointTypeA_of_typeABoxDifferential_eq_zero _ _
-    (torusRho₃Rho₂TypeA_eq_threePointTypeA R) hz]
+    (torusRho₃Rho₂TypeA_eq_threePointTypeA R)
+    (typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_unknot R n)]
   refine (Fintype.card_congr ((Equiv.subtypeEquivRight fun x ↦ ?_).trans Equiv.sumIsLeft)).trans
     ?_
   · rcases x with a | x <;> simp [Subtype.ext_iff, genusOne_pair_zero, genusOne_pair_two]
@@ -563,15 +579,6 @@ end MeridionalFilling
 section Surgery
 
 /-! ### The paths `ρ₂ ρ₁` away from the framing `2τ` -/
-
-/-- Both models of the horizontal chains contribute only at the last generator. -/
-private theorem sum_mul_ite_add_one_eq {S : Type*} [NonUnitalNonAssocSemiring S]
-    {m : ℕ} (hm : 0 < m) (ψ : Fin m → S) (x : S) :
-    ∑ k : Fin m, ψ k * (if (k : ℕ) + 1 = m then x else 0) =
-      ψ ⟨m - 1, Nat.sub_lt hm one_pos⟩ * x := by
-  have h := sum_ite_val_add (fun k ↦ ψ k * x) m 1
-  rw [dite_eq_left ⟨Nat.sub_lt hm one_pos, hm⟩] at h
-  simpa only [mul_ite, mul_zero, eq_comm (a := m)] using h
 
 /-- The coefficients along `ρ₂` lead from the ends of the horizontal chains `η s → η t` to `η t`,
 and, when `2τ < n`, from the end of the unstable chain to `η₀`, written in the basis `ξ`. -/
@@ -594,11 +601,12 @@ private theorem vecMul_coeff_map_rho2 (hh : ∀ h, 0 < C.horizLength h) (hn : n 
       typeD_coeff_unstableChain_inl, chainEnd]
     congr 1
     · refine Finset.sum_congr rfl fun h _ ↦ ?_
-      simpa using sum_mul_ite_add_one_eq (hh h) (fun k ↦ ψ (.inr (.inl ⟨h, k⟩)))
-        ((C.basisChange : Matrix G G R) (C.horizTarget h) b)
+      simp [mul_ite, ← eq_tsub_iff_add_eq_of_le (Nat.succ_le_of_lt (hh h)),
+        sum_ite_val_eq, Nat.sub_lt (hh h) one_pos]
     · by_cases hlt : 2 * C.tau < n
-      · simpa [hlt] using sum_mul_ite_add_one_eq (natAbs_sub_pos C n hn)
-          (fun j ↦ ψ (.inr (.inr j))) ((C.basisChange : Matrix G G R) C.horizUnpaired b)
+      · have hm := natAbs_sub_pos C n hn
+        simp [hlt, mul_ite, ← eq_tsub_iff_add_eq_of_le (Nat.succ_le_of_lt hm),
+          sum_ite_val_eq, Nat.sub_lt hm one_pos]
       · simp [hlt]
   all_goals simp [apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord,
     Fintype.sum_sum_type, Fintype.sum_sigma]
@@ -827,10 +835,10 @@ private theorem vecMul_boundedTypeD_coeff_map_rho2 (hh : ∀ h, 0 < C.horizLengt
   rw [Matrix.vecMul, dotProduct, Fintype.sum_sum_type, Fintype.sum_sum_type]
   rcases y with ((b | ⟨v', k'⟩ | ⟨h', k'⟩ | j') | i')
   · -- Only the last generator of each horizontal chain has a coefficient along `ρ₂`.
-    simpa [boundedLift, boundedChainEnd, Fintype.sum_sum_type, Fintype.sum_sigma,
-      apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord, mul_ite] using
-      Finset.sum_congr rfl fun h (_ : h ∈ Finset.univ) ↦ sum_mul_ite_add_one_eq (hh h)
-        (fun k ↦ ψ (.inl (.inr (.inl ⟨h, k⟩)))) ((C.basisChange : Matrix G G R) (C.horizTarget h) b)
+    simp [boundedLift, boundedChainEnd, Fintype.sum_sum_type, Fintype.sum_sigma,
+      apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord, mul_ite,
+      ← fun h k ↦ eq_tsub_iff_add_eq_of_le (a := k) (Nat.succ_le_of_lt (hh h)),
+      sum_ite_val_eq, fun h ↦ Nat.sub_lt (hh h) one_pos]
   all_goals simp [boundedLift, Fintype.sum_sum_type, Fintype.sum_sigma,
     apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord]
 
@@ -1000,6 +1008,32 @@ private theorem coe_typeABoxTensorTorusRho₂Rho₁TypeABoundedEquiv_symm_apply
   rfl
 
 variable (R) in
+/-- In the bounded model for zero surgery on the unknot the two contributions from `ν₀`
+to `ν₁` cancel in characteristic two, so the box tensor differential vanishes. -/
+@[simp]
+theorem typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_unknot :
+    (unknot R).boundedTypeD.typeABoxTensorDifferential (isStrictlyUnital_torusRho₂Rho₁TypeA R)
+      (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _) = 0 := by
+  have hD : (unknot R).surgeryMatrix 0 = 0 := by
+    ext (r | r) (c | c)
+    · exact r.elim
+    · exact r.elim
+    · exact c.elim
+    · simp [CharTwo.add_self_eq_zero]
+  refine LinearMap.ext fun φ ↦ ?_
+  let e := typeABoxTensorTorusRho₂Rho₁TypeABoundedEquiv (unknot R)
+  obtain ⟨ψ, rfl⟩ := e.symm.surjective φ
+  refine Subtype.ext ?_
+  simp only [e, TypeDStructure.coe_typeABoxTensorDifferential_apply,
+    coe_typeABoxTensorTorusRho₂Rho₁TypeABoundedEquiv_symm_apply, LinearMap.zero_apply,
+    Submodule.coe_zero]
+  rw [typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_boundedLift _
+    (fun v ↦ v.elim) (fun h ↦ h.elim)]
+  rw [unknot_tau, mul_zero, hD]
+  simp only [Matrix.vecMul_zero, Function.extend_zero, boundedLift, Pi.zero_comp,
+    Sum.elim_zero_zero]
+
+variable (R) in
 /-- **Zero surgery on the unknot.** At the framing `0 = 2τ`, the filling of the unknot complement
 with `M₀`, through the bounded model, has homology of rank `2`, the rank of `HF̂(S¹ × S²)`: the
 matrix of the filling is the `1 × 1` matrix `P η₀ ξ₀ + 1 = 1 + 1 = 0`. -/
@@ -1007,32 +1041,9 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_unknot :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_comp_self_eq_zero
         (unknot R))) = 2 := by
-  have hD : (unknot R).surgeryMatrix 0 = 0 := by
-    ext (r | r) (c | c)
-    · exact r.elim
-    · exact r.elim
-    · exact c.elim
-    · simp [CharTwo.add_self_eq_zero]
-  have hzero : (unknot R).boundedTypeD.typeABoxTensorDifferential
-      (isStrictlyUnital_torusRho₂Rho₁TypeA R)
-      (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _) = 0 := by
-    refine LinearMap.ext fun φ ↦ ?_
-    let e := typeABoxTensorTorusRho₂Rho₁TypeABoundedEquiv (unknot R)
-    obtain ⟨ψ, rfl⟩ := e.symm.surjective φ
-    refine Subtype.ext ?_
-    simp only [e, TypeDStructure.coe_typeABoxTensorDifferential_apply,
-      coe_typeABoxTensorTorusRho₂Rho₁TypeABoundedEquiv_symm_apply, LinearMap.zero_apply,
-      Submodule.coe_zero]
-    rw [typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_boundedLift _
-      (fun v ↦ v.elim) (fun h ↦ h.elim)]
-    have hext : Function.extend (boundedChainStart (unknot R) fun v ↦ v.elim)
-        (0 : Empty ⊕ Unit → R) 0 = 0 :=
-      map_zero (Function.ExtendByZero.linearMap R R _)
-    rw [show 2 * (unknot R).tau = 0 by simp, hD, Matrix.vecMul_zero, hext]
-    funext y
-    rcases y with (b | y) | k <;> rfl
   have : Nontrivial R := CharP.nontrivial_of_char_ne_one (by decide : (2 : ℕ) ≠ 1)
-  rw [(LinearMap.homologyEquivOfEqZero _ _ hzero).finrank_eq,
+  rw [(LinearMap.homologyEquivOfEqZero _ _
+    (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_unknot R)).finrank_eq,
     (typeABoxTensorTorusRho₂Rho₁TypeABoundedEquiv (unknot R)).finrank_eq,
     Module.finrank_fintype_fun_eq_card]
   simp [BoundedChainGen, ChainGen]
@@ -1105,27 +1116,7 @@ theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_eq_one (hlen : ∀ h, 0 < 
   simp only [Fintype.card_sum, Fintype.card_unit] at h
   omega
 
-/-! ### Rank of the two surgery differentials -/
-
-/-- Both surgery differentials restrict a row to chain ends, multiply by the surgery matrix
-and extend by zero at chain starts. The two injections make these outer maps surjective and
-injective respectively, so the rank of the matrix gives the whole correction to homology. -/
-private theorem finrank_homology_of_chainMatrix {R X I J W : Type*} [Field R]
-    [Fintype X] [Fintype I] [AddCommGroup W] [Module R W]
-    (d : W →ₗ[R] W) (hd : d ∘ₗ d = 0) (e : W ≃ₗ[R] (X → R))
-    (D : Matrix I J R) {last : I → X} {first : J → X}
-    (hl : Function.Injective last) (hf : Function.Injective first)
-    (h : ∀ ψ, e (d (e.symm ψ)) = Function.extend first ((ψ ∘ last) ᵥ* D) 0) :
-    Module.finrank R (LinearMap.homology d hd) + 2 * D.rank = Fintype.card X := by
-  have : Finite J := Finite.of_injective _ hf
-  let T := Function.ExtendByZero.linearMap R R first
-  have hconj : (e : W →ₗ[R] X → R) ∘ₗ d ∘ₗ (e.symm : (X → R) →ₗ[R] W) =
-      T ∘ₗ D.vecMulLinear ∘ₗ LinearMap.funLeft R R last :=
-    LinearMap.ext h
-  rw [← Matrix.rank_transpose, ← Matrix.finrank_range_mulVecLin, Matrix.mulVecLin_transpose,
-    LinearMap.finrank_homology_add_two_mul_finrank_range_of_conj d _ e D.vecMulLinear
-      (Function.extend_injective hf _) (LinearMap.funLeft_surjective_of_injective R R _ hl) hconj,
-    Module.finrank_fintype_fun_eq_card]
+/-! ### The homology of the filling with `M₀` away from the framing `2τ` -/
 
 /-- **The homology of the filling with `M₀`.** Away from the framing `2τ`, and when the vertical and
 horizontal arrows have positive lengths, the homology of `M₀ ⊠ N` has dimension
@@ -1138,7 +1129,7 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (hn : n �
       (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n hn)) +
         2 * (C.surgeryMatrix n).rank =
       ∑ v, C.vertLength v + ∑ h, C.horizLength h + (n - 2 * C.tau).natAbs := by
-  have h := finrank_homology_of_chainMatrix _
+  have h := LinearMap.finrank_homology_add_two_mul_rank_of_extend_vecMul _
     (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n hn)
     (typeABoxTensorTorusRho₂Rho₁TypeAEquiv C n) (C.surgeryMatrix n)
     (chainEnd_injective C n hh hn) (chainStart_injective C n hv hn) fun ψ ↦ by
@@ -1161,7 +1152,7 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank
       (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_comp_self_eq_zero C)) +
         2 * (C.surgeryMatrix (2 * C.tau)).rank =
       ∑ v, C.vertLength v + ∑ h, C.horizLength h + 2 := by
-  have h := finrank_homology_of_chainMatrix _
+  have h := LinearMap.finrank_homology_add_two_mul_rank_of_extend_vecMul _
     (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_comp_self_eq_zero C)
     (typeABoxTensorTorusRho₂Rho₁TypeABoundedEquiv C) (C.surgeryMatrix (2 * C.tau))
     (boundedChainEnd_injective C hh) (boundedChainStart_injective C hv) fun ψ ↦ by
