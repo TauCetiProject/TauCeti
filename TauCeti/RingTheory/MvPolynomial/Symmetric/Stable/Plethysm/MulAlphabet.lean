@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.SelfDual
 
 /-!
@@ -17,10 +17,12 @@ Let `A` be a commutative ring. A specialization `φ : Λ_A →ₐ[A] A` is read 
 letters in `A`: the evaluation at `a₀, …, a_(d-1)` is the alphabet `a₀ + ⋯ + a_(d-1)`, and the
 convolution of two specializations is the sum of their alphabets. This file constructs, for every
 `φ`, the endomorphism `f ↦ f[X·φ]` of the `A`-algebra `Λ_A` that multiplies the alphabet `X` of the
-symmetric functions by `φ`. It is prescribed on the free generators by applying `φ` to one factor of
-the Cauchy element `∑_(μ ⊢ n) m_μ ⊗ h_μ = ∑_(μ ⊢ n) h_μ ⊗ m_μ`:
+symmetric functions by `φ`. The internal coproduct `δ` (`TauCeti.SymmetricFunction.internalComul`)
+evaluates `f` at the products of the letters of two alphabets, and `f[X·φ]` is obtained from `δ(f)`
+by applying `φ` to one tensor factor. Since `δ(hₙ)` is the Cauchy element
+`∑_(μ ⊢ n) m_μ ⊗ h_μ = ∑_(μ ⊢ n) h_μ ⊗ m_μ` and `δ(pₙ) = pₙ ⊗ pₙ`,
 
-`hₙ[X·φ] = ∑_(μ ⊢ n) φ(m_μ) h_μ = ∑_(μ ⊢ n) φ(h_μ) m_μ`.
+`hₙ[X·φ] = ∑_(μ ⊢ n) φ(m_μ) h_μ = ∑_(μ ⊢ n) φ(h_μ) m_μ` and `pₙ[X·φ] = φ(pₙ) pₙ`.
 
 Multiplication of alphabets distributes over their sum, `f[X·(φ + ψ)] = ∑ f₁[X·φ] f₂[X·ψ]` for
 `Δ f = ∑ f₁ ⊗ f₂`: the map `φ ↦ (f ↦ f[X·φ])` is a homomorphism from the convolution group of
@@ -42,12 +44,15 @@ multiplication is adjoint to comultiplication.
 
 ## Main results
 
+* `TauCeti.SymmetricFunction.mulAlphabet_apply`: the substitution through the internal coproduct.
 * `TauCeti.SymmetricFunction.mulAlphabet_of_stableHsymm`,
   `TauCeti.SymmetricFunction.mulAlphabet_of_stableHsymm_eq_sum_stableMsymm`,
-  `TauCeti.SymmetricFunction.mulAlphabet_of_stableEsymm`: the values on the `hₙ` and the `eₙ`.
+  `TauCeti.SymmetricFunction.mulAlphabet_of_stableEsymm`,
+  `TauCeti.SymmetricFunction.mulAlphabet_of_stablePsum`: the values on the `hₙ`, the `eₙ` and the
+  `pₙ`.
 * `TauCeti.SymmetricFunction.mulAlphabet_eval_single_of`: `f[t X] = tⁿ f` for `f` of degree `n`.
-* `TauCeti.SymmetricFunction.mulAlphabet_eval`: `f ↦ f[(a₀ + ⋯ + a_(d-1)) X]` is the convolution
-  product of the scalings `f ↦ f[aᵢ X]`.
+* `TauCeti.SymmetricFunction.mulAlphabet_eval_eq_prod`: `f ↦ f[(a₀ + ⋯ + a_(d-1)) X]` is the
+  convolution product of the scalings `f ↦ f[aᵢ X]`.
 * `TauCeti.SymmetricFunction.map_mulAlphabet`: the substitution commutes with the change of
   coefficients.
 * `TauCeti.SymmetricFunction.plethysm_mulAlphabet_eval_of_isLine`: the comparison with plethysm.
@@ -159,18 +164,18 @@ private theorem hallRepr_eq_sum_stableMsymm (φ : SymmetricFunction A →ₐ[A] 
     ((φ.toLinearMap ∘ₗ DirectSum.lof A ℕ (fun i => stableSymmetricSubmodule A i) n).rTensor _ t))
     (h'.symm.trans h)
 
-/-- The algebra homomorphism `f ↦ f[X·φ]`, prescribed on the generators `hₙ`. -/
+/-- The algebra homomorphism `f ↦ f[X·φ]`: apply `φ` to one tensor factor of the internal coproduct,
+which evaluates `f` at the products of the letters of two alphabets. -/
 private noncomputable def mulAlphabetAux (φ : SymmetricFunction A →ₐ[A] A) :
     SymmetricFunction A →ₐ[A] SymmetricFunction A :=
-  liftHsymm A fun r => DirectSum.of _ (r + 1) (hallRepr φ (r + 1))
+  ((Algebra.TensorProduct.lid A _).toAlgHom.comp
+    (Algebra.TensorProduct.map φ (AlgHom.id A _))).comp (internalComul A)
 
 private theorem mulAlphabetAux_of_stableHsymm (φ : SymmetricFunction A →ₐ[A] A) (n : ℕ) :
     mulAlphabetAux φ (DirectSum.of _ n (stableHsymm A n)) = DirectSum.of _ n (hallRepr φ n) := by
-  cases n with
-  | succ r => exact liftHsymm_apply_of_stableHsymm _ r
-  | zero =>
-    rw [hallRepr, Fintype.sum_unique, Subsingleton.elim default (Nat.Partition.indiscrete 0)]
-    simp
+  rw [mulAlphabetAux, AlgHom.comp_apply, internalComul_of_stableHsymm,
+    stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm, hallRepr_eq_sum_stableMsymm]
+  simp [← DirectSum.lof_eq_of A]
 
 /-- **Multiplication of the alphabet by a specialization**: `mulAlphabet φ` is the endomorphism
 `f ↦ f[X·φ]` of the `A`-algebra `Λ_A` with `hₙ[X·φ] = ∑_(μ ⊢ n) φ(m_μ) h_μ`
@@ -182,6 +187,13 @@ noncomputable def mulAlphabet : WithConv (SymmetricFunction A →ₐ[A] A) →*
     WithConv.ext <| algHom_ext_of_stableHsymm fun r => by
       rw [convMul_apply_of_stableHsymm]
       simp only [mulAlphabetAux_of_stableHsymm, of_hallRepr_convMul]
+
+/-- **Multiplication of the alphabet through the internal coproduct**: `f[X·φ]` is obtained from
+`δ(f)` by applying `φ` to the first tensor factor. -/
+theorem mulAlphabet_apply (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (x : SymmetricFunction A) :
+    mulAlphabet φ x = Algebra.TensorProduct.lid A _
+      (Algebra.TensorProduct.map φ.ofConv (AlgHom.id A _) (internalComul A x)) :=
+  (rfl)
 
 /-- **The value on `hₙ`**: `hₙ[X·φ] = ∑_(μ ⊢ n) φ(m_μ) h_μ`. -/
 theorem mulAlphabet_of_stableHsymm (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
@@ -205,13 +217,17 @@ theorem mulAlphabet_of_stableEsymm (φ : WithConv (SymmetricFunction A →ₐ[A]
     mulAlphabet φ (DirectSum.of _ n (stableEsymm A n)) =
       ∑ μ : n.Partition, φ (DirectSum.of _ n (stableEsymmPart A μ)) •
         DirectSum.of _ n (stableMsymm A μ) := by
-  -- `(-1)ⁿ eₙ` is the antipode of `hₙ`
-  have h := convInv_apply_of_stableEsymm (mulAlphabet φ)⁻¹ n
-  rw [inv_inv, ← map_inv, mulAlphabet_of_stableHsymm_eq_sum_stableMsymm, smul_sum] at h
-  rw [h]
-  refine sum_congr rfl fun μ _ => ?_
-  rw [WithConv.algHom_inv_apply, antipode_of, omega_of_stableHsymmPart, map_smul, smul_smul,
-    smul_eq_mul, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+  rw [mulAlphabet_apply, internalComul_of_stableEsymm,
+    stableDualCauchy_eq_sum_stableEsymmPart_tmul_stableMsymm]
+  simp [← DirectSum.lof_eq_of A]
+
+/-- **The value on `pₙ`**: `pₙ[X·φ] = φ(pₙ) pₙ` for `n ≠ 0`. -/
+@[simp]
+theorem mulAlphabet_of_stablePsum (φ : WithConv (SymmetricFunction A →ₐ[A] A)) {n : ℕ}
+    (hn : n ≠ 0) :
+    mulAlphabet φ (DirectSum.of _ n (stablePsum A hn)) =
+      φ (DirectSum.of _ n (stablePsum A hn)) • DirectSum.of _ n (stablePsum A hn) := by
+  simp [mulAlphabet_apply]
 
 /-- **Scaling the alphabet by one letter**: `f[t X] = tⁿ f` for `f` of degree `n`. -/
 @[simp]
@@ -242,17 +258,15 @@ theorem mulAlphabet_eval_one : mulAlphabet (toConv (eval A ![1])) = toConv (AlgH
 
 /-- **Multiplication of the alphabet by finitely many letters**: `f ↦ f[(a₀ + ⋯ + a_(d-1)) X]` is
 the convolution product of the scalings `f ↦ f[aᵢ X]`. -/
-theorem mulAlphabet_eval {d : ℕ} (a : Fin d → A) :
+theorem mulAlphabet_eval_eq_prod {d : ℕ} (a : Fin d → A) :
     mulAlphabet (toConv (eval A a)) = ∏ i, mulAlphabet (toConv (eval A ![a i])) := by
   rw [toConv_eval_eq_prod, map_prod]
 
 /-- `pₙ[(a₀ + ⋯ + a_(d-1)) X] = (a₀ⁿ + ⋯ + a_(d-1)ⁿ) pₙ` for `n ≠ 0`. -/
-@[simp]
 theorem mulAlphabet_eval_of_stablePsum {d : ℕ} (a : Fin d → A) {n : ℕ} (hn : n ≠ 0) :
     mulAlphabet (toConv (eval A a)) (DirectSum.of _ n (stablePsum A hn)) =
       (∑ i, a i ^ n) • DirectSum.of _ n (stablePsum A hn) := by
-  rw [mulAlphabet_eval, convProd_apply_of_stablePsum, sum_smul]
-  simp only [mulAlphabet_eval_single_of]
+  simp [MvPolynomial.psum]
 
 /-- **The substitution commutes with the change of coefficients**: for a ring homomorphism
 `g : A → B` and specializations `φ` of `Λ_A` and `ψ` of `Λ_B` with `g(φ(hₙ)) = ψ(hₙ)` for `n ≥ 1`,
@@ -285,7 +299,7 @@ theorem plethysm_mulAlphabet_eval_of_isLine {Λ : PreLambdaStructure A} (hΛ : �
       simp [plethysm_mul_of_isLine hΛ (ha i)]
   have h : AlgHom.mapValue (plethysm A Λ g) (mulAlphabet (toConv (eval A a))) =
       toConv (plethysm A Λ ((∑ i, a i) * g)) := by
-    rw [mulAlphabet_eval, map_prod, sum_mul, toConv_plethysm_sum]
+    rw [mulAlphabet_eval_eq_prod, map_prod, sum_mul, toConv_plethysm_sum]
     exact prod_congr rfl fun i _ => hline i
   rw [AlgHom.mapValue_apply] at h
   exact DFunLike.congr_fun (WithConv.toConv_injective h) x

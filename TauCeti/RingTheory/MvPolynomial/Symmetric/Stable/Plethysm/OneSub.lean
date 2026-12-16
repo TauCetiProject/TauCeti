@@ -98,8 +98,10 @@ theorem mulOneSub_of_stableHsymm (t : A) (n : ℕ) :
         DirectSum.of _ p.2 (stableEsymm A p.2) : SymmetricFunction A) := by
   rw [← ofConv_toConv (mulOneSub t), toConv_mulOneSub, convMul_apply_of_stableHsymm]
   refine sum_congr rfl fun p _ => ?_
-  rw [convInv_apply_of_stableHsymm, mulAlphabet_eval_single_of, smul_smul, ← mul_pow,
-    neg_one_mul, mul_smul_comm, ofConv_toConv, AlgHom.id_apply]
+  rw [convInv_apply_of_stableHsymm, mulAlphabet_eval_single_of, ofConv_toConv,
+    AlgHom.id_apply, neg_pow t, mul_smul_comm,
+    mul_smul_comm]
+  module
 
 /-- **The value on `eₙ`**: `eₙ[X(1 - t)] = ∑_(i + j = n) (-t)ʲ eᵢ hⱼ`. -/
 theorem mulOneSub_of_stableEsymm (t : A) (n : ℕ) :
@@ -108,17 +110,19 @@ theorem mulOneSub_of_stableEsymm (t : A) (n : ℕ) :
         DirectSum.of _ p.2 (stableHsymm A p.2) : SymmetricFunction A) := by
   rw [← ofConv_toConv (mulOneSub t), toConv_mulOneSub, convMul_apply_of_stableEsymm]
   refine sum_congr rfl fun p _ => ?_
-  rw [convInv_apply_of_stableEsymm, mulAlphabet_eval_single_of, smul_smul, ← mul_pow,
-    neg_one_mul, mul_smul_comm, ofConv_toConv, AlgHom.id_apply]
+  rw [convInv_apply_of_stableEsymm, mulAlphabet_eval_single_of, ofConv_toConv,
+    AlgHom.id_apply, neg_pow t, mul_smul_comm,
+    mul_smul_comm]
+  module
 
 /-- **The value on `pₙ`**: `pₙ[X(1 - t)] = (1 - tⁿ) pₙ` for `n ≠ 0`. -/
 @[simp]
 theorem mulOneSub_of_stablePsum (t : A) {n : ℕ} (hn : n ≠ 0) :
     mulOneSub t (DirectSum.of _ n (stablePsum A hn)) =
       (1 - t ^ n) • DirectSum.of _ n (stablePsum A hn) := by
-  rw [← ofConv_toConv (mulOneSub t), toConv_mulOneSub, convMul_apply_of_stablePsum,
-    convInv_apply_of_stablePsum, mulAlphabet_eval_single_of, ofConv_toConv, AlgHom.id_apply]
-  module
+  simp only [mulOneSub, mulAlphabet_of_stablePsum, convMul_apply_of_stablePsum,
+    convInv_apply_of_stablePsum]
+  simp [MvPolynomial.psum, sub_eq_add_neg]
 
 /-- At `t = 0` the substitution `f ↦ f[X(1 - t)]` is the identity. -/
 @[simp]
@@ -197,9 +201,10 @@ private theorem mulAlphabet_eq_id_mul
   conv_lhs => rw [toConv_eq_eval_one_mul hφ, map_mul, mulAlphabet_eval_one]
   congr 1
   refine WithConv.ext <| algHom_ext_of_stableHsymm fun r => ?_
-  rw [AlgHom.comp_apply, mulAlphabet_eval_single_of, map_smul]
-  simp only [AlgHom.comp_apply, mulAlphabet_eval_single_of, map_smul, mulAlphabet_of_stableHsymm,
-    smul_sum, smul_assoc]
+  -- scale `hₙ` by `qⁿ` before expanding it on the right
+  rw [AlgHom.comp_apply, mulAlphabet_eval_single_of, map_smul, mulAlphabet_of_stableHsymm,
+    mulAlphabet_of_stableHsymm, smul_sum]
+  simp only [AlgHom.comp_apply, mulAlphabet_eval_single_of, map_smul, smul_assoc]
 
 /-- If every `1 - qʳ` with `r ≥ 1` is a unit, an endomorphism `θ` of `Λ_A` that is the convolution
 product of `χ` and `f ↦ θ(f[q X])` is determined by `χ`. -/
@@ -288,6 +293,15 @@ theorem divOneSub_of_stableHsymm (n : ℕ) :
   rw [← stableSymmetricMap_stableMsymm (algebraMap R R⟦X⟧), ← map_of, ofConv_toConv,
     extendScalars_map]
 
+/-- **The value on `pₙ`**: `pₙ[X/(1 - q)] = ps_q(pₙ) pₙ` for `n ≠ 0`. Here `ps_q(pₙ)` is the inverse
+of `1 - qⁿ`, by `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stablePsum_mul`. -/
+@[simp]
+theorem divOneSub_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
+    divOneSub R (DirectSum.of _ n (stablePsum R⟦X⟧ hn)) =
+      stablePrincipalSpecialization R (DirectSum.of _ n (stablePsum R hn)) •
+        DirectSum.of _ n (stablePsum R⟦X⟧ hn) := by
+  rw [divOneSub, mulAlphabet_of_stablePsum, ofConv_toConv, extendScalars_of_stablePsum]
+
 /-- The principal specialization is the alphabet `1/(1 - q)`. -/
 private theorem extendScalars_stablePrincipalSpecialization_mul_prod (r : ℕ) :
     extendScalars R⟦X⟧ (stablePrincipalSpecialization R) (DirectSum.of _ r (stableHsymm R⟦X⟧ r)) *
@@ -324,18 +338,6 @@ theorem mulOneSubEquiv_apply (x : SymmetricFunction R⟦X⟧) :
 theorem mulOneSubEquiv_symm_apply (x : SymmetricFunction R⟦X⟧) :
     (mulOneSubEquiv R).symm x = divOneSub R x :=
   (rfl)
-
-/-- **The value on `pₙ`**: `pₙ[X/(1 - q)] = ps_q(pₙ) pₙ` for `n ≠ 0`. Here `ps_q(pₙ)` is the inverse
-of `1 - qⁿ`, by `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stablePsum_mul`. -/
-@[simp]
-theorem divOneSub_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
-    divOneSub R (DirectSum.of _ n (stablePsum R⟦X⟧ hn)) =
-      stablePrincipalSpecialization R (DirectSum.of _ n (stablePsum R hn)) •
-        DirectSum.of _ n (stablePsum R⟦X⟧ hn) := by
-  have h := divOneSub_mulOneSub_X (DirectSum.of _ n (stablePsum R⟦X⟧ hn))
-  rw [mulOneSub_of_stablePsum, map_smul] at h
-  conv_rhs => rw [← h]
-  rw [smul_smul, stablePrincipalSpecialization_of_stablePsum_mul, one_smul]
 
 /-- The values of `hₙ` at `(1, q, …, q^(k - 1))` and at `(1, q, q², …)` agree modulo `qᵏ`. -/
 private theorem X_pow_dvd_eval_X_pow_sub (k n : ℕ) : (PowerSeries.X : R⟦X⟧) ^ k ∣

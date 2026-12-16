@@ -71,11 +71,11 @@ for every `n`.
 * `TauCeti.SymmetricFunction.toConv_eval_elim0`: the evaluation at the empty family is the identity
   of the convolution group.
 * `TauCeti.SymmetricFunction.toConv_eval_mul_toConv_eval`: `eval_a ∗ eval_b = eval_(a, b)`.
+* `TauCeti.SymmetricFunction.toConv_specialization_add`: the specialization to `d + e` variables is
+  the convolution product of the specializations to the first `d` and to the last `e` variables.
 * `TauCeti.SymmetricFunction.convMul_apply_of_stableHsymm`,
   `TauCeti.SymmetricFunction.convMul_apply_of_stableEsymm`,
   `TauCeti.SymmetricFunction.convMul_apply_of_stablePsum`: convolution on the generators.
-* `TauCeti.SymmetricFunction.convProd_apply_of_stablePsum`: a finite convolution product adds the
-  values on the power sums.
 * `TauCeti.SymmetricFunction.toConv_eval_eq_prod`: an evaluation is the convolution product of the
   evaluations at the single elements.
 * `TauCeti.SymmetricFunction.convInv_apply_of_stableEsymm`,
@@ -225,6 +225,14 @@ theorem extendScalars_map [Algebra R S] [IsScalarTower R S A] (φ : SymmetricFun
       fun n => by simp
   exact DFunLike.congr_fun h x
 
+/-- The `S`-linear extension of `φ` takes the value `φ(pₙ)` at `pₙ`. -/
+@[simp]
+theorem extendScalars_of_stablePsum [Algebra R S] [IsScalarTower R S A]
+    (φ : SymmetricFunction R →ₐ[R] A) {n : ℕ} (hn : n ≠ 0) :
+    extendScalars S φ (DirectSum.of _ n (stablePsum S hn)) =
+      φ (DirectSum.of _ n (stablePsum R hn)) := by
+  rw [← extendScalars_map (S := S) φ, map_of, stableSymmetricMap_stablePsum]
+
 end ExtendScalars
 
 /-! ### Evaluation at a finite family -/
@@ -312,17 +320,6 @@ theorem convMul_apply_of_stablePsum (φ ψ : WithConv (SymmetricFunction R →�
       φ (DirectSum.of _ n (stablePsum R hn)) + ψ (DirectSum.of _ n (stablePsum R hn)) := by
   simp [AlgHom.convMul_apply, comul_of_stablePsum]
 
-/-- **A convolution product adds the values on the power sums**: `(∗ᵢ φᵢ)(pₙ) = ∑ᵢ φᵢ(pₙ)` for
-`n ≠ 0`. -/
-theorem convProd_apply_of_stablePsum {ι : Type*} (s : Finset ι)
-    (φ : ι → WithConv (SymmetricFunction R →ₐ[R] A)) {n : ℕ} (hn : n ≠ 0) :
-    (∏ i ∈ s, φ i) (DirectSum.of _ n (stablePsum R hn)) =
-      ∑ i ∈ s, φ i (DirectSum.of _ n (stablePsum R hn)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rw [prod_empty, AlgHom.convOne_apply, counit_of_ne_zero R hn, map_zero, sum_empty]
-  | insert i s hi ih => rw [prod_insert hi, convMul_apply_of_stablePsum, ih, sum_insert hi]
-
 /-- **The evaluation at the empty family is the identity of the convolution group**: it is the
 counit. -/
 @[simp]
@@ -356,6 +353,23 @@ theorem toConv_eval_eq_prod {d : ℕ} (a : Fin d → A) :
     have happend : Fin.append (fun i => a i.castSucc) ![a (Fin.last d)] = a :=
       (Fin.append_right_eq_snoc _ _).trans (Fin.snoc_init_self a)
     rw [Fin.prod_univ_castSucc, ← ih, toConv_eval_mul_toConv_eval, happend]
+
+variable (R) in
+/-- **The specializations split along the alphabet**: the specialization to `d + e` variables is the
+convolution product of the specializations to the first `d` and to the last `e` variables. -/
+theorem toConv_specialization_add (d e : ℕ) :
+    toConv (specialization R (d + e)) =
+      toConv ((rename (Fin.castAdd e)).comp (specialization R d)) *
+        toConv ((rename (Fin.natAdd d)).comp (specialization R e)) := by
+  have h {k l : ℕ} (g : Fin k → Fin l) :
+      (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial (Fin l) R) := by
+    refine AlgHom.ext fun x => ?_
+    rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
+  rw [h, h, toConv_eval_mul_toConv_eval]
+  congr 1
+  refine AlgHom.ext fun x => ?_
+  rw [eval_apply, show Fin.append (X ∘ Fin.castAdd e) (X ∘ Fin.natAdd d) = X from
+    Fin.append_castAdd_natAdd, aeval_X_left_apply]
 
 end Convolution
 

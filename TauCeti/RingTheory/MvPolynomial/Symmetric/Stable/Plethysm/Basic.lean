@@ -62,7 +62,8 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
 * `TauCeti.SymmetricFunction.toConv_plethysm_sum`: plethysm turns finite sums into convolution
   products.
 * `TauCeti.SymmetricFunction.plethysm_sum_of_isLine`: plethysm with a sum of line elements is the
-  evaluation at those elements.
+  evaluation at those elements; `TauCeti.SymmetricFunction.plethysm_sum_of_stableHsymm_of_isLine`
+  computes `hₙ[∑ᵢ lᵢ]` for a family of line elements indexed by any finite type.
 * `TauCeti.SymmetricFunction.plethysm_mul_of_isLine`: `f[t g] = tⁿ f[g]` for `f` of degree `n`
   and a line element `t` of a special λ-ring, in particular
   `TauCeti.SymmetricFunction.plethysm_mul_of_stablePsum_of_isLine`, `pₙ[t g] = tⁿ pₙ[g]`.
@@ -220,6 +221,17 @@ theorem plethysm_sum_of_isLine {d : ℕ} (l : Fin d → B) (hl : ∀ i, Λ.IsLin
     rw [toConv_eval_eq_prod, toConv_plethysm_sum]
     exact prod_congr rfl fun i _ => by rw [plethysm_of_isLine (hl i)]
 
+/-- **Plethysm of `hₙ` with a sum of line elements**: for a family `l` of line elements indexed
+by a finite type `ι`, `hₙ[∑ᵢ lᵢ]` is the complete homogeneous symmetric polynomial `hₙ` in the
+variables `ι`, evaluated at `l`. -/
+theorem plethysm_sum_of_stableHsymm_of_isLine {ι : Type*} [Fintype ι] [DecidableEq ι] (l : ι → B)
+    (hl : ∀ i, Λ.IsLine (l i)) (n : ℕ) :
+    plethysm R Λ (∑ i, l i) (DirectSum.of _ n (stableHsymm R n)) = aeval l (hsymm ι R n) := by
+  let e := Fintype.equivFin ι
+  rw [← e.symm.sum_comp, plethysm_sum_of_isLine _ fun i => hl _, eval_apply, specialization_of,
+    coe_stableSymmetricProj_stableHsymm, ← rename_hsymm (R := R) (n := n) (e := e.symm),
+    aeval_rename, Function.comp_def]
+
 /-! ### Adams operations and scaling -/
 
 /-- `pₙ[c g] = c pₙ[g]` for an integer `c`. -/
@@ -233,8 +245,8 @@ and a line element `t` of a special λ-ring. Each `λʳ(t g) = tʳ λʳ(g)` carr
 `f` is a polynomial of weighted degree `n` in the `eᵣ`. -/
 theorem plethysm_mul_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t) (g : B) {n : ℕ}
     (f : stableSymmetricSubmodule R n) :
-    plethysm R Λ (t * g) (DirectSum.of _ n f) = t ^ n * plethysm R Λ g (DirectSum.of _ n f) := by
-  exact algHom_of_eq_pow_mul_of_stableEsymm (fun r => by
+    plethysm R Λ (t * g) (DirectSum.of _ n f) = t ^ n * plethysm R Λ g (DirectSum.of _ n f) :=
+  algHom_of_eq_pow_mul_of_stableEsymm (fun r => by
     rw [plethysm_of_stableEsymm, plethysm_of_stableEsymm, mul_comm t,
       hΛ.lambda_mul_of_isLine ht, mul_comm]) f
 

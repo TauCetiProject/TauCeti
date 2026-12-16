@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MellinTransform.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Algebra.Notation.Support
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -17,6 +18,11 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 For a function supported on a multiplicative interval of logarithmic length `a`, the
 pointwise squared norm of its transform on the critical line is at most `a` times the
 total energy. The same argument at `0` and `1` bounds the pole terms in Weil's formula.
+
+A function vanishing outside `[b, c]`, `0 < b`, has an entire Mellin transform
+(`TauCeti.differentiable_mellin_of_support_subset_Icc`), and if it is integrable for `dt / t` its
+Mellin transform converges at every exponent
+(`TauCeti.mellinConvergent_of_support_subset_Icc_of_integrable_multHaar`).
 -/
 
 public section
@@ -26,6 +32,22 @@ open MeasureTheory Set
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E} {b c : ℝ}
+
+/-- A function vanishing outside `[b, c]`, `0 < b`, and integrable for `dt / t` is Mellin
+convergent at every exponent. -/
+theorem mellinConvergent_of_support_subset_Icc_of_integrable_multHaar (hb : 0 < b)
+    (hs : Function.support f ⊆ Icc b c) (hi : Integrable f multHaar) (s : ℂ) :
+    MellinConvergent f s :=
+  (integrable_multHaar_cpow_smul_iff.1 (by simpa using hi) :
+    MellinConvergent f 0).of_support_inter_Ioi_subset_Icc hb (inter_subset_left.trans hs) s
+
+/-- The Mellin transform of a function vanishing outside `[b, c]`, `0 < b`, is entire. -/
+theorem differentiable_mellin_of_support_subset_Icc (hb : 0 < b)
+    (hs : Function.support f ⊆ Icc b c) : Differentiable ℂ (mellin f) := by
+  have hts : tsupport f ⊆ Icc b c := closure_minimal hs isClosed_Icc
+  refine IsCompact.differentiable_mellin_of_tsupport_inter_Ioi ?_
+  rw [inter_eq_left.2 (hts.trans fun t ht ↦ hb.trans_le ht.1)]
+  exact isCompact_Icc.of_isClosed_subset (isClosed_tsupport f) hts
 
 /-- Cauchy–Schwarz bound for the Mellin transform of a function supported in `[b,c]`
 on the positive half-line. The constant is the squared norm of the Mellin kernel there. -/
