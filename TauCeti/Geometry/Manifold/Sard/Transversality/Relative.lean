@@ -230,8 +230,9 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily [Me
   simpa [hq, hre] using hqz
 
 /-- **Retracted relative perturbations are generically transverse**, as a density statement: under
-the hypotheses of `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily`, the `s ∈ U` for
-which `q ↦ r (e (h q) + β q • s)` is transverse to `g` are dense in `U`. -/
+the hypotheses of `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily`, without a
+measurable structure on `V`, the `s ∈ U` for which `q ↦ r (e (h q) + β q • s)` is transverse to `g`
+are dense in `U`. -/
 theorem _root_.ContMDiff.dense_setOf_forall_transverse_retractFamily (hh : ContMDiff IQ IP n h)
     (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
     (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
@@ -315,7 +316,8 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_hal
 
 /-- **Retracted relative perturbations of a map on a manifold with boundary are generically
 transverse**, as a density statement: under the hypotheses of
-`ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`, the `s ∈ U` for which the
+`ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`, without a measurable
+structure on `V`, the `s ∈ U` for which the
 restrictions of `x ↦ r (e (h x) + β x • s)` to the interior and to the boundary of `M` are both
 transverse to `g` are dense in `U`. -/
 theorem _root_.ContMDiff.dense_setOf_forall_transverse_retractFamily_halfSpace
@@ -402,7 +404,8 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_qua
 
 /-- **Retracted relative perturbations of a map on a manifold with corners are generically
 transverse**, as a density statement: under the hypotheses of
-`ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`, the `s ∈ U` for which the
+`ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`, without a measurable
+structure on `V`, the `s ∈ U` for which the
 restriction of `x ↦ r (e (h x) + β x • s)` to every depth stratum of `M` is transverse to `g` are
 dense in `U`. -/
 theorem _root_.ContMDiff.dense_setOf_forall_transverse_retractFamily_quadrant
