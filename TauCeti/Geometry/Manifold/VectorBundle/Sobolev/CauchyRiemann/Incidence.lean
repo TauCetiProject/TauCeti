@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Orien
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 public import TauCeti.LinearAlgebra.Determinant.Complex.Augmentation
 public import TauCeti.LinearAlgebra.Determinant.Complex.Orientation
+import TauCeti.Analysis.Fredholm.DeterminantLine.Augmentation
 import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.Topology.VectorBundle.FiniteDimensional
@@ -83,7 +84,9 @@ theory of operators extended by finitely many constraints
   other, and keeps the continuous representatives, hence the evaluation at the points; and the
   complex sign is invariant under such identifications
   (`Module.Ray.complexAugmentationSign_map_detLineCongrKerCoker`). So the incidence sign is an
-  invariant of the smooth operator `D` and the points.
+  invariant of the smooth operator `D` and the points. It only sees `D` on `C¹` sections:
+  operators agreeing there have the same incidence sign
+  (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_congr`).
   When `D` commutes with multiplication by `i`, the incidence orientation map, built from the
   evaluation of sections, which commutes with `i`, respects complex orientations
   (`TauCeti.IsRealCauchyRiemannOperator.`
@@ -95,6 +98,18 @@ theory of operators extended by finitely many constraints
   `incidenceSign_of_isComplexLinearOperator_of_le_index`). Once the normal operator of a line in
   the complex projective plane is identified with such an operator on its normal bundle, of degree
   `1`, this is the sign `1` with which the line through two points is to be counted.
+* **Families.** Along a path of operators whose realizations depend continuously on the parameter
+  and whose incidence operators at the points stay bijective, the incidence sign is constant
+  (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_forall_bijective`): orientation
+  transport carries the canonical orientation of one end to that of the other, and keeps the sign
+  relative to the evaluation at the points
+  (`TauCeti.complexAugmentationSign_detLineOrientationTransport`).
+  In particular, by
+  `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator_of_forall_bijective`
+  it is `1` along such a path starting at a complex-linear operator.
+  Once the normal operators of a curve along a path of almost complex structures are realized as
+  such a continuous family on a fixed bundle, the sign of the curve through the points can only
+  change where its incidence operator degenerates.
 
 ## Main definitions
 
@@ -118,8 +133,12 @@ theory of operators extended by finitely many constraints
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_exponent`,
   `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_atlas`: the incidence sign depends
   neither on the exponent nor on the bundle atlas.
+* `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_congr`: operators agreeing on `C¹` sections
+  have the same incidence sign.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator`: a
   complex-linear operator has incidence sign `1` wherever its incidence operator is bijective.
+* `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_forall_bijective`: the incidence sign
+  is constant along continuous families whose incidence operators stay bijective.
 
 ## References
 
@@ -648,6 +667,26 @@ theorem incidenceSign_eq_of_atlas (A' : FiniteBundleAtlas ℂ M F V) (hp : 1 < p
   ext i
   simp [SobolevSection.toSection_changeAtlas hc]
 
+/-- **The incidence sign only sees `C^1` sections.** If two smooth real Cauchy–Riemann operators
+`D'` and `D` on `V` agree on every `C^1` section, their incidence signs at any points agree,
+`1 < p < ∞`. Their realizations are equal, and the identification of their determinant lines
+carries one canonical orientation to the other
+(`TauCeti.IsRealCauchyRiemannOperator.map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq`)
+while keeping the evaluation at the points. -/
+theorem incidenceSign_congr
+    {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+    (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ)
+    (hDD' : ∀ s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯, D' s = D s) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    (x : ι → M) :
+    hD'.incidenceSign A hD's hp hp_top hc x = hD.incidenceSign A hDs hp hp_top hc x := by
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  rw [incidenceSign_def, incidenceSign_def,
+    ← hD.map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq A hDs hD' hD's hDD' hp hp_top,
+    LinearMap.detLineCongrOfEq_eq_detLineCongr]
+  exact Module.Ray.complexAugmentationSign_map_detLineCongr _ _ _ (fun _ ↦ rfl) _
+
 /-- **A complex-linear operator has incidence sign `1`.** If `D` commutes with multiplication by
 `i` and the incidence operator at the points is bijective, the incidence sign is `1`: the
 canonical orientation of `D_p` is its complex orientation
@@ -667,6 +706,49 @@ theorem incidenceSign_of_isComplexLinearOperator (hDc : IsComplexLinearOperator 
     (isComplexPositive_sobolevLDetLineEquivPi_of_isComplexLinearOperator A hD hDs hDc hc x h hz)
   rw [hD.canonicalDetLineOrientation_of_isComplexLinearOperator A hDs hDc hp hp_top,
     IsComplexLinearMap.complexDetLineOrientation_eq _ hz hz0]
+
+section Family
+
+variable {L : ℝ → (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  (hL : ∀ t, IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) (L t))
+  (hLs : ∀ t, ContMDiffCovariantDerivativeOn F ∞ (L t) univ) {a b : ℝ}
+
+/-- **The incidence sign is constant along nondegenerate families.** Let `L t` be smooth real
+Cauchy–Riemann operators on `V` whose realizations `W^{1,p} → Lᵖ`, `1 < p < ∞`, depend
+continuously on `t` between `a` and `b`, and whose incidence operators at the points `x` are
+bijective for every such `t`. Then `L a` and `L b` have the same incidence sign at `x`. -/
+theorem incidenceSign_eq_of_forall_bijective
+    (hcont : ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) volume p) (uIcc a b))
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    (x : ι → M) (hb : ∀ t ∈ uIcc a b, Bijective (sobolevLIncidence A (hL t) (hLs t) hc x)) :
+    (hL a).incidenceSign A (hLs a) hp hp_top hc x =
+      (hL b).incidenceSign A (hLs b) hp hp_top hc x := by
+  -- Transport the canonical orientation along the path, then compare the complex signs at the
+  -- two ends relative to the evaluation at `x`.
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  have : ∀ y, T2Space (V y) := fun y ↦ FiberBundle.t2Space F V y
+  rw [incidenceSign_def, incidenceSign_def,
+    ← detLineOrientationTransport_canonicalDetLineOrientation A hL hLs hcont hp hp_top]
+  exact (complexAugmentationSign_detLineOrientationTransport hcont _
+    (fun t ht ↦ (prod_evalL_bijective_iff A (hL t) (hLs t) hc x).2 (hb t ht)) _).symm
+
+/-- **The incidence sign along a nondegenerate family from a complex-linear operator is `1`.**
+Under the hypotheses of `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_forall_bijective`,
+if `L a` commutes with multiplication by `i`, the incidence sign of `L b` is `1`. The case `a = b`
+is `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator`. -/
+theorem incidenceSign_of_isComplexLinearOperator_of_forall_bijective
+    (hLc : IsComplexLinearOperator F (L a))
+    (hcont : ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) volume p) (uIcc a b))
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    (x : ι → M) (hb : ∀ t ∈ uIcc a b, Bijective (sobolevLIncidence A (hL t) (hLs t) hc x)) :
+    (hL b).incidenceSign A (hLs b) hp hp_top hc x = 1 := by
+  rw [← incidenceSign_eq_of_forall_bijective A hL hLs hcont hp hp_top hc x hb]
+  exact (hL a).incidenceSign_of_isComplexLinearOperator A (hLs a) hLc hp hp_top hc
+    (hb a left_mem_uIcc)
+
+end Family
 
 end Sign
 

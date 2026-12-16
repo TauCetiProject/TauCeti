@@ -187,7 +187,7 @@ algebraic, for instance finite, extensions of `K` are closed points of the gener
 theorem exists_isMaximal_under_eq_ker (M : Submonoid O) [IsLocalization M K]
     (hK : IsUnit (algebraMap O K ϖ)) [Field L] [Algebra O L] [Algebra K L] [IsScalarTower O K L]
     [Algebra.IsAlgebraic K L] (f : A →ₐ[O] L) :
-    ∃ 𝔪 : Ideal C, 𝔪.IsMaximal ∧ 𝔪.under A = RingHom.ker f := by
+    ∃ 𝔪 : Ideal C, 𝔪.IsMaximal ∧ 𝔪.under A = RingHom.ker (f : A →+* L) := by
   have hu : IsUnit (f (algebraMap O A ϖ)) := by
     rw [AlgHom.commutes, IsScalarTower.algebraMap_apply O K L]
     exact hK.map _
@@ -199,7 +199,7 @@ theorem exists_isMaximal_under_eq_ker (M : Submonoid O) [IsLocalization M K]
     simpa [← IsScalarTower.algebraMap_apply] using congr($hg (algebraMap O A o))
   let gK : C →ₐ[K] L := { g with commutes' := fun k ↦ congr($hgK k) }
   -- Its range is a domain algebraic over the field `K`, hence a field, so its kernel is maximal.
-  refine ⟨RingHom.ker gK, Ideal.Quotient.maximal_of_isField _
+  refine ⟨RingHom.ker (gK : C →+* L), Ideal.Quotient.maximal_of_isField _
     (MulEquiv.isField (Subalgebra.isField_of_algebraic gK.range)
       gK.quotientKerEquivRange.toMulEquiv), ?_⟩
   ext a

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Homothety
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -28,6 +29,8 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
 * `TauCeti.Wkp.IsChangeOfVariables.mono_const` and
   `TauCeti.Wkp.IsChangeOfVariables.norm_fderiv_fderiv_le`: weakening the constants of a change of
   variables, and the bound `L` on its second derivative.
+* `TauCeti.Wkp.IsChangeOfVariables.norm_iteratedFDeriv_comp_le`: the pointwise bound
+  `N! max(1, L)ᴺ B` on the derivatives of order at most `N` of a composite `g ∘ Φ`.
 * `TauCeti.Wkp.IsChangeOfVariables.inf_of_image_eq` and
   `TauCeti.Wkp.IsChangeOfVariables.exists_inf_of_image_eq`: a pair of mutually inverse changes of
   variables mapping `H ∩ U` onto `Ω ∩ V` restricts to the two sides, and to `V ∩ W` for any open
@@ -96,6 +99,26 @@ theorem norm_fderiv_fderiv_le (h : IsChangeOfVariables (k + 2) U V Φ L c) :
     ∀ x ∈ (U : Set E), ‖fderiv ℝ (fderiv ℝ Φ) x‖ ≤ L := fun x hx => by
   rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
   exact h.norm_iteratedFDeriv_le 2 one_le_two (by omega) x hx
+
+/-- The derivatives of order at most `N` of a composite `g ∘ Φ` with a change of variables `Φ` of
+order `N` are bounded by `N! max(1, L)ᴺ B` at a point `x` of its domain, when those of `g` of
+order at most `N` at `Φ x` are bounded by `B`. -/
+theorem norm_iteratedFDeriv_comp_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {N : ℕ}
+    (h : IsChangeOfVariables N U V Φ L c) {g : E → F} {x : E} (hx : x ∈ (U : Set E))
+    (hg : ContDiffAt ℝ N g (Φ x)) {B : ℝ} (hB : ∀ i ≤ N, ‖iteratedFDeriv ℝ i g (Φ x)‖ ≤ B)
+    {j : ℕ} (hj : j ≤ N) :
+    ‖iteratedFDeriv ℝ j (fun y => g (Φ y)) x‖ ≤ N.factorial * max 1 L ^ N * B := by
+  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 (Nat.zero_le N))
+  calc ‖iteratedFDeriv ℝ j (g ∘ Φ) x‖ ≤ j.factorial * B * max 1 L ^ j :=
+        TauCeti.norm_iteratedFDeriv_comp_le_of_contDiffAt (hg.of_le (by exact_mod_cast hj))
+          ((h.contDiffOn.contDiffAt (U.isOpen.mem_nhds hx)).of_le (by exact_mod_cast hj))
+          (fun i hi => hB i (hi.trans hj)) fun i hi₁ hi => (h.norm_iteratedFDeriv_le i hi₁
+            (hi.trans hj) x hx).trans ((le_max_right 1 L).trans
+              (le_self_pow₀ (le_max_left 1 L) (by omega)))
+    _ ≤ N.factorial * max 1 L ^ N * B := by
+      rw [mul_right_comm]
+      gcongr
+      exact le_max_left 1 L
 
 /-- A homothety `x ↦ ε x + a` with `ε > 0` mapping `U` into `V` is a change of variables of every
 order, with constants `ε` and `ε ^ finrank ℝ E`. -/

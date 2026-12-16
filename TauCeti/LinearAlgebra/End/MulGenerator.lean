@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Invariant
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.End.Centralizer
@@ -22,7 +22,9 @@ import TauCeti.RingTheory.Jacobson.FiniteType
 Let `z` generate the field `F` as a `k`-algebra, and let `V` be an `F`-vector space. Multiplication
 by `z` is a `k`-linear endomorphism of `V`. A `k`-subspace of `V` invariant under it is invariant
 under all of `F`, so its invariant subspaces are the `F`-subspaces of `V`. When `V` is
-finite-dimensional, its characteristic polynomial is a power of the minimal polynomial of `z`.
+finite-dimensional, its characteristic polynomial is a power of the minimal polynomial of `z`;
+in particular multiplication by any `x` on a finite field extension `F / k` has characteristic
+polynomial `minpoly k x ^ [F : k(x)]`.
 Likewise a `k`-linear map commuting with multiplication by `z` is `F`-linear, so the `F`-linear
 automorphisms of `V` are the `k`-linear automorphisms commuting with multiplication by `z`:
 `GL_F(V)` is the centraliser of `z` in `GL_k(V)`.
@@ -33,6 +35,8 @@ automorphisms of `V` are the `k`-linear automorphisms commuting with multiplicat
   `F`-subspaces.
 * `TauCeti.charpoly_lsmul_eq_minpoly_pow`: multiplication by `z` has characteristic polynomial
   `minpoly k z ^ dim_F V`.
+* `TauCeti.charpoly_lmul_eq_minpoly_pow`: multiplication by `x` on a finite field extension
+  `F / k` has characteristic polynomial `minpoly k x ^ [F : k(x)]`.
 * `TauCeti.linearEquivEquivCommuteGenerator`: the `F`-linear automorphisms of `V` are the
   `k`-linear automorphisms commuting with multiplication by `z`.
 -/
@@ -145,5 +149,15 @@ theorem charpoly_lsmul_eq_minpoly_pow [Module.Finite k V] (hz : Algebra.adjoin k
     rw [Module.finrank_mul_finrank k F V, ← h_deg, mul_comm, ← natDegree_pow, ← hj,
       LinearMap.charpoly_natDegree]
   rw [hj, Nat.eq_of_mul_eq_mul_left finrank_pos h_dim]
+
+open IntermediateField in
+/-- Multiplication by `x` on a finite field extension `F / k` has characteristic polynomial
+`minpoly k x ^ [F : k(x)]`: it is multiplication by the generator of `k(x)` on the `k(x)`-vector
+space `F`. -/
+theorem charpoly_lmul_eq_minpoly_pow [FiniteDimensional k F] (x : F) :
+    (Algebra.lmul k F x).charpoly = minpoly k x ^ finrank k⟮x⟯ F := by
+  have h := charpoly_lsmul_eq_minpoly_pow (V := F) (z := AdjoinSimple.gen k x)
+    (by simpa using (adjoin.powerBasis (.of_finite k x)).adjoin_gen_eq_top)
+  rwa [minpoly_gen] at h
 
 end TauCeti

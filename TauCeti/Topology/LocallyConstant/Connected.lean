@@ -20,8 +20,14 @@ equivalences whenever `Y` carries the corresponding algebraic structure.
 * `LocallyConstant.constEquiv`: `Y ≃ LocallyConstant X Y` on a connected space `X`.
 * `LocallyConstant.constMulEquiv` and `LocallyConstant.constAddEquiv`: the multiplicative and
   additive equivalences.
+* `LocallyConstant.constLinearEquiv`: `Y ≃ₗ[R] LocallyConstant X Y` for an `R`-module `Y`.
 * `LocallyConstant.constRingEquiv`: `Y ≃+* LocallyConstant X Y` for a type `Y` with addition
   and multiplication.
+
+## Main results
+
+* `LocallyConstant.comap_bijective_of_connectedSpace`: pulling back along a continuous map between
+  connected spaces is a bijection on locally constant functions.
 -/
 
 public section
@@ -64,6 +70,22 @@ theorem constMulEquiv_symm_apply [Mul Y] (f : LocallyConstant X Y) (x : X) :
     (constMulEquiv X Y).symm f = f x :=
   constEquiv_symm_apply X Y f x
 
+/-- On a connected space, constant functions identify an `R`-module `Y` linearly with
+`LocallyConstant X Y`. -/
+noncomputable def constLinearEquiv (R : Type*) [Semiring R] [AddCommMonoid Y] [Module R Y] :
+    Y ≃ₗ[R] LocallyConstant X Y where
+  toAddEquiv := constAddEquiv X Y
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem constLinearEquiv_apply (R : Type*) [Semiring R] [AddCommMonoid Y] [Module R Y] (y : Y) :
+    constLinearEquiv X Y R y = const X y :=
+  (rfl)
+
+theorem constLinearEquiv_symm_apply (R : Type*) [Semiring R] [AddCommMonoid Y] [Module R Y]
+    (f : LocallyConstant X Y) (x : X) : (constLinearEquiv X Y R).symm f = f x :=
+  constEquiv_symm_apply X Y f x
+
 /-- On a connected space, constant functions give a ring equivalence `Y ≃+* LocallyConstant X Y`. -/
 noncomputable def constRingEquiv [Add Y] [Mul Y] : Y ≃+* LocallyConstant X Y where
   toEquiv := constEquiv X Y
@@ -83,5 +105,15 @@ theorem constRingEquiv_symm_apply [Add Y] [Mul Y] (f : LocallyConstant X Y) (x :
 theorem constRingEquiv_toRingHom [NonAssocSemiring Y] :
     (constRingEquiv X Y : Y →+* LocallyConstant X Y) = constRingHom :=
   RingHom.ext fun _ ↦ (rfl)
+
+variable {X Y} in
+/-- Pulling back along a continuous map between connected spaces is a bijection on locally
+constant functions: on both sides they are the constant functions. -/
+theorem comap_bijective_of_connectedSpace {Z : Type*} [TopologicalSpace Z] [ConnectedSpace Z]
+    (f : C(Z, X)) : Function.Bijective (comap f : LocallyConstant X Y → LocallyConstant Z Y) := by
+  -- Pulling back a constant function gives the constant function with the same value.
+  have h : comap f ∘ constEquiv X Y = constEquiv Z Y := rfl
+  exact (Function.Bijective.of_comp_iff _ (constEquiv X Y).bijective).1
+    (h ▸ (constEquiv Z Y).bijective)
 
 end LocallyConstant

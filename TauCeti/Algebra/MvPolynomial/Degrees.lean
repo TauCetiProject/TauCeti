@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Algebra.MvPolynomial.CommRing
+import Mathlib.RingTheory.MvPolynomial.MonomialOrder
+import Mathlib.SetTheory.Cardinal.Order
 
 /-!
 # Degree bounds for multivariate polynomials
@@ -31,6 +34,9 @@ finitely generated algebra.
 
 * `TauCeti.totalDegree_X_le`: `(X i).totalDegree ≤ 1`, over any commutative semiring.
 * `MvPolynomial.degreeOf_map_le`: `degreeOf i (P.map f) ≤ degreeOf i P`.
+* `MvPolynomial.degreeOf_sum_C_mul_X_le` and `MvPolynomial.degreeOf_sum_C_mul_X_eq_zero`: a linear
+  form `∑ k ∈ s, c k X (f k)` has degree at most `1` in every variable, and degree `0` in every
+  variable outside the `f k`.
 * `MvPolynomial.exists_totalDegree_le_one_aeval_eq_of_mem_span`: every
   `t ∈ Submodule.span R (Set.range x)` is `aeval x P` for some `P` with `P.totalDegree ≤ 1`.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
@@ -38,6 +44,9 @@ finitely generated algebra.
 * `MvPolynomial.totalDegree_aeval_le`: the same bound for `aeval f p`.
 * `MvPolynomial.totalDegree_det_le`: a determinant of polynomials of total degree at most `d` has
   total degree at most `d` times the size of the matrix.
+* `MvPolynomial.totalDegree_prod_X_sub_C_le` and `MvPolynomial.coeff_sum_single_prod_X_sub_C`: the
+  product `∏ i ∈ s, (X_{f i} - aᵢ)` has total degree at most `#s`, and its coefficient of
+  `∏ i ∈ s, X_{f i}` is `1`.
 -/
 
 public section
@@ -119,5 +128,44 @@ theorem totalDegree_det_le {R σ ι : Type*} [CommRing R] [Fintype ι] [Decidabl
   refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
   calc ∑ i, (M (τ i) i).totalDegree ≤ ∑ _i : ι, d := Finset.sum_le_sum fun i _ ↦ h _ _
     _ = Fintype.card ι * d := by simp
+
+/-- A linear form `∑ k ∈ s, c k X (f k)` has degree at most one in every variable. -/
+theorem degreeOf_sum_C_mul_X_le {σ R κ : Type*} [CommSemiring R] (s : Finset κ) (c : κ → R)
+    (f : κ → σ) (i : σ) : degreeOf i (∑ k ∈ s, C (c k) * X (f k)) ≤ 1 := by
+  classical
+  refine (degreeOf_sum_le i s _).trans (Finset.sup_le fun k _ ↦ ?_)
+  exact (degreeOf_C_mul_le _ i _).trans
+    ((degreeOf_le_totalDegree _ i).trans (TauCeti.totalDegree_X_le _))
+
+/-- A linear form `∑ k ∈ s, c k X (f k)` has degree zero in a variable outside the `f k`. -/
+theorem degreeOf_sum_C_mul_X_eq_zero {σ R κ : Type*} [CommSemiring R] (s : Finset κ)
+    (c : κ → R) {f : κ → σ} {i : σ} (h : ∀ k, f k ≠ i) :
+    degreeOf i (∑ k ∈ s, C (c k) * X (f k)) = 0 := by
+  classical
+  refine Nat.le_zero.1 ((degreeOf_sum_le i s _).trans (Finset.sup_le fun k _ ↦ ?_))
+  exact (degreeOf_C_mul_le _ i _).trans (degreeOf_X_of_ne (h k).symm).le
+
+/-- A product of `#s` polynomials `X (f i) - C (a i)` has total degree at most `#s`. -/
+theorem totalDegree_prod_X_sub_C_le {σ κ R : Type*} [CommRing R] (s : Finset κ) (a : κ → R)
+    (f : κ → σ) : (∏ i ∈ s, (X (f i) - C (a i))).totalDegree ≤ s.card := by
+  refine (totalDegree_finsetProd _ _).trans ?_
+  rw [Finset.card_eq_sum_ones]
+  exact Finset.sum_le_sum fun i _ ↦
+    (totalDegree_sub_C_le _ _).trans (TauCeti.totalDegree_X_le (f i))
+
+/-- The coefficient of the monomial `∏ i ∈ s, X (f i)` in `∏ i ∈ s, (X (f i) - C (a i))` is `1`. -/
+theorem coeff_sum_single_prod_X_sub_C {σ κ R : Type*} [CommRing R] (s : Finset κ) (a : κ → R)
+    (f : κ → σ) :
+    (∏ i ∈ s, (X (f i) - C (a i))).coeff (∑ i ∈ s, Finsupp.single (f i) 1) = 1 := by
+  classical
+  nontriviality R
+  -- Any monomial order gives the result; take the lexicographic order of a well-order of `σ`.
+  let : LinearOrder σ := linearOrderOfSTO (Function.swap WellOrderingRel)
+  have : WellFoundedGT σ := (WellOrderingRel.isWellOrder (α := σ)).wf.mono fun _ _ h ↦ h
+  let m : MonomialOrder σ := MonomialOrder.lex
+  have h := m.coeff_prod_sum_degree (fun i ↦ X (f i) - C (a i)) s
+  rwa [Finset.sum_congr rfl fun i _ ↦ m.degree_X_sub_C (f i) (a i),
+    Finset.prod_congr rfl fun i _ ↦ (m.monic_X_sub_C (f i) (a i)).leadingCoeff_eq_one,
+    Finset.prod_const_one] at h
 
 end MvPolynomial

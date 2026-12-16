@@ -51,7 +51,10 @@ The splitting carries `Γ ⊗ Γ` to `1 ⊕ -1`
 (`TensorProduct.evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg`), and `D` is odd
 for `Γ ⊗ Γ` (`HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum`), so the split operator is
 self-adjoint and odd for `1 ⊕ -1`. Such an operator is the Hermitian dilation of its even-to-odd
-block (`LinearPMap.eq_hermitianDilation_evenToOddBlock`). The action on pure tensors is that of `D`
+block (`LinearPMap.eq_hermitianDilation_evenToOddBlock`). The kernel of a Hermitian dilation splits
+into the kernels of `K` and of `K†` (`LinearPMap.kerHermitianDilationEvenEquiv`,
+`LinearPMap.kerHermitianDilationOddEquiv`), which the splitting identifies with the even and the odd
+part of `ker D`. The action on pure tensors is that of `D`
 (`HilbertBasis.coe_tmul_mem_graph_gradedTensorSum_of_isFormalAdjoint`), read through the splitting.
 
 ## Main declarations
@@ -64,6 +67,10 @@ block (`LinearPMap.eq_hermitianDilation_evenToOddBlock`). The action on pure ten
   `[[0, K†], [K, 0]]`.
 * `HilbertBasis.mem_graph_externalProductBlock`: `K` on pure tensors is
   `[[T ⊗ 1, -(1 ⊗ S†)], [1 ⊗ S, T† ⊗ 1]]`.
+* `HilbertBasis.finrank_ker_externalProductBlock`,
+  `HilbertBasis.finrank_ker_adjoint_externalProductBlock`: `ker K` and `ker K†` have the dimensions
+  of the even and the odd part of `ker D`, so that `dim ker K - dim ker K†` is the graded dimension
+  of `ker D`.
 
 ## References
 
@@ -291,5 +298,70 @@ theorem mem_graph_externalProductBlock [CompleteSpace V₀] [CompleteSpace W₀]
     (mem_graph_externalProductBlock_inl hT hb hS hc x y)
     (mem_graph_externalProductBlock_inr hT hb hS hc x' y') using 1
   refine Prod.ext ?_ ?_ <;> simp [WithLp.ext_iff, sub_eq_add_neg]
+
+/-- The splitting `e` of `(V₀ ⊕ V₁) ⊗̂ (W₀ ⊕ W₁)` carries the vectors of the kernel of an operator
+`A` in the `r`-eigenspace of the total grading `Γ ⊗ Γ` onto the vectors of the kernel of `e A e⁻¹`
+in the `r`-eigenspace of `1 ⊕ -1`. -/
+private theorem map_ker_inf_eigenspace_evenOddIsometryCompletion
+    (A : Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) →ₗ.[𝕜]
+      Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) (r : 𝕜) :
+    (A.ker ⊓ Module.End.eigenspace (mapLCompletion
+        ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
+        ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
+          Module.End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) r).map
+        ((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).toLinearEquiv :
+          _ →ₗ[𝕜] WithLp 2 (WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)) ×
+            WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁)))) =
+      (A.conj (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).toLinearEquiv).ker ⊓
+        Module.End.eigenspace ((ContinuousLinearMap.id 𝕜
+          (WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)))).withLpProdMap 2
+            (-ContinuousLinearMap.id 𝕜
+              (WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁)))) :
+          Module.End 𝕜 (WithLp 2 (WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)) ×
+            WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁))))) r := by
+  rw [Submodule.map_inf _ (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).injective, ← ker_conj]
+  congr 1
+  ext y
+  rw [Submodule.mem_map_equiv, Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff,
+    ← (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).injective.eq_iff]
+  simp [evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg]
+
+/-- **The kernel of the external product block** is the even part of the kernel of the graded
+tensor sum `D`: `ker K` has the dimension of the vectors of `ker D` fixed by the total grading
+`Γ ⊗ Γ`, whenever the gradings only pair basis vectors with opposite eigenvalues. -/
+theorem finrank_ker_externalProductBlock [CompleteSpace V₀] [CompleteSpace V₁]
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 V₁) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 W₁) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j) :
+    Module.finrank 𝕜 (b.externalProductBlock c lam mu).ker =
+      Module.finrank 𝕜 ↥((b.gradedTensorSum c lam mu
+        ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))).ker ⊓
+        Module.End.eigenspace (mapLCompletion
+          ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
+          ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
+            Module.End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) 1) := by
+  rw [(b.externalProductBlock c lam mu).kerHermitianDilationEvenEquiv.finrank_eq,
+    ← conj_gradedTensorSum_eq_hermitianDilation hΓb hΓ'c,
+    ← map_ker_inf_eigenspace_evenOddIsometryCompletion, LinearEquiv.finrank_map_eq]
+
+/-- **The kernel of the adjoint of the external product block** is the odd part of the kernel of
+the graded tensor sum `D`: `ker K†` has the dimension of the vectors of `ker D` negated by the total
+grading `Γ ⊗ Γ`, whenever the gradings only pair basis vectors with opposite eigenvalues. -/
+theorem finrank_ker_adjoint_externalProductBlock [CompleteSpace V₀] [CompleteSpace V₁]
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 V₁) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 W₁) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j) :
+    Module.finrank 𝕜 (b.externalProductBlock c lam mu)†.ker =
+      Module.finrank 𝕜 ↥((b.gradedTensorSum c lam mu
+        ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))).ker ⊓
+        Module.End.eigenspace (mapLCompletion
+          ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
+          ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
+            Module.End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) (-1)) := by
+  rw [(b.externalProductBlock c lam mu).kerHermitianDilationOddEquiv.finrank_eq,
+    ← conj_gradedTensorSum_eq_hermitianDilation hΓb hΓ'c,
+    ← map_ker_inf_eigenspace_evenOddIsometryCompletion, LinearEquiv.finrank_map_eq]
 
 end HilbertBasis

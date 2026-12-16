@@ -48,7 +48,7 @@ theorem tsum_nat_exp_neg_mul_add_one {a : ℝ} (ha : 0 < a) :
         ∑' n : ℕ, q ^ (n + 1) := by
       apply tsum_congr
       intro n
-      -- The summand is the geometric power given by `Real.exp_nat_mul`.
+      -- The summand is the geometric power given by `Real.exp_natCast_mul`.
       dsimp only [q]
       rw [← Real.exp_natCast_mul]
       congr 1

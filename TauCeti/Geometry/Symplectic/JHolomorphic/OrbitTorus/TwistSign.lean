@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Regularization
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Data.ZMod.IntUnitsPower
 import TauCeti.Analysis.Complex.Inner
 
@@ -123,6 +124,9 @@ from a complex-linear loop, where that sign is `+`, it would have to vanish.
   twisted signs with the prescribed signs propagates along such a segment.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear`: for a complex-linear loop the
   twisted signs are the prescribed signs.
+* `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected`: in a family of loops affine in
+  a parameter, the identification propagates through every preconnected set of parameters inside
+  an open set of nondegenerate loops.
 
 ## References
 
@@ -181,9 +185,10 @@ theorem forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff
   · rw [← equivRealProdCLM.apply_symm_apply p,
       orbitTorusOperator_comp_equivRealProdCLM_symm_apply hνμ, h, mul_zero]
 
-/-- Twists of a map on the plane along a translation `a`, read in the real coordinates: the
+/-- Twists of a map on the plane along a translation `a`, read in the real coordinates: `v` is
+twisted by `ε` along `a` exactly when `v ∘ equivRealProdCLM.symm` is twisted by `ε` along the
 translation by `(Re a, Im a)`. -/
-private theorem comp_equivRealProdCLM_symm_twist_iff {a : ℂ} {ε : ℝ} :
+theorem comp_equivRealProdCLM_symm_twist_iff {a : ℂ} {ε : ℝ} :
     (∀ p, (v ∘ equivRealProdCLM.symm) (p + (a.re, a.im)) =
         ε • (v ∘ equivRealProdCLM.symm) p) ↔ ∀ z, v (z + a) = ε • v z := by
   have h (p : ℝ × ℝ) : equivRealProdCLM.symm (p + (a.re, a.im)) =
@@ -610,5 +615,67 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear (hμ₀ : ∀ x, 
   exact key _ _ h₀ h₁ h₂
 
 end Sobolev
+
+/-! ### Preconnected families of loops -/
+
+section Family
+
+variable {ℓ d : ℝ} {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
+  (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The identification of the twisted signs with the return map propagates through
+preconnected families of nondegenerate loops.** Let `x ↦ S x` be a family of loops as in
+`TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`, written `2 (ν x + μ x conj)`,
+indexed by a real normed space `E` and affine in the parameter. Let `U ⊆ E` be an open set of
+parameters at which the return map `P_x ^ n` of the cover prescribes a nonzero sign for the
+character `χ`, and let `s ⊆ U` be preconnected. If the twisted determinant sign of `χ` is the
+prescribed sign at one point of `s`, then it is at every point of `s`. Unlike
+`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero`, this needs no single segment
+of nondegenerate loops between the two points. -/
+theorem torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected {S : E → ℝ → ℂ →L[ℝ] ℂ}
+    {ν μ : E → ℂ ⧸ Λ → ℂ} (hν : ∀ x, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (ν x))
+    (hμ : ∀ x, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (μ x)) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
+    (hd : 0 < d) (hS : ∀ x t v w, ⟪S x t v, w⟫ = ⟪v, S x t w⟫) (hS1 : ∀ x, ContDiff ℝ 1 (S x))
+    (hper : ∀ x, Function.Periodic (S x) d)
+    (hνμ : ∀ x (z : ℂ) w, S x z.im w = 2 * (ν x z * w + μ x z * conj w))
+    (hSaff : ∀ x y (τ t : ℝ), S (x + τ • (y - x)) t = S x t + τ • (S y t - S x t))
+    {k n : ℕ} (hk : 0 < k) (hn : 0 < n) (a : ℤ) (e : ℤ × ℤ ≃+ Λ)
+    (he₁ : (e (1, 0) : ℂ) = k * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) (χ : Λ →+ ZMod 2)
+    {U s : Set E} (hU : IsOpen U) (hs : IsPreconnected s) (hsU : s ⊆ U)
+    (hne : ∀ x ∈ U, orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S x t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom) ≠ 0)
+    {x₀ x : E} (hx₀ : x₀ ∈ s) (hx : x ∈ s)
+    (h₀ : torusTwistSign A (hν x₀) (hμ x₀) hp hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S x₀ t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom)) :
+    torusTwistSign A (hν x) (hμ x) hp hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S x t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom) := by
+  -- `Id y`: at the loop `S y`, the twisted sign is the sign prescribed by the return map.
+  let Id (y : E) : Prop := torusTwistSign A (hν y) (hμ y) hp hp_top χ =
+    orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S y t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom)
+  -- Along a segment inside `U` the identification passes from one end to the other. Segments
+  -- to nearby points stay in a ball inside `U`, so the identification holds on an open and closed
+  -- part of `s` (`IsPreconnected.induction₂'`).
+  have hseg (y y' : E) (hyy' : ∀ τ ∈ Set.Icc (0 : ℝ) 1, y + τ • (y' - y) ∈ U) : Id y → Id y' :=
+    torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero A (hν y) (hμ y) (hν y') (hμ y') hp
+      hp_top hℓ hd (hS y) (hS1 y) (hper y) (hνμ y) (hS y') (hS1 y') (hper y') (hνμ y') hk hn a e
+      he₁ he₂ χ fun τ hτ ↦ by simpa only [← hSaff] using hne _ (hyy' τ hτ)
+  refine hs.induction₂' (fun y y' ↦ Id y → Id y') (fun y hy ↦ ?_)
+    (fun _ _ _ _ _ _ h h' ↦ h' ∘ h) hx₀ hx h₀
+  -- The segments from `y` to the points of a ball around `y` inside `U` stay in that ball.
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hU y (hsU hy)
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds y hr)] with y' hy'
+  have hconv := convex_ball y r
+  exact ⟨hseg y y' fun τ hτ ↦ hball (hconv.add_smul_sub_mem (Metric.mem_ball_self hr) hy' hτ),
+    hseg y' y fun τ hτ ↦ hball (hconv.add_smul_sub_mem hy' (Metric.mem_ball_self hr) hτ)⟩
+
+end Family
 
 end TauCeti

@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
+public import Mathlib.RingTheory.Idempotents
+public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
@@ -56,9 +58,13 @@ weight vectors is a weight vector whose weight is the product of their weights.
 ## Main results
 
 * `TauCeti.Comodule.weightDecomposition_sum`: the weight components of a vector sum to it.
+* `TauCeti.Comodule.eq_of_forall_rTensor_weightProj_eq`: an element of `V ⊗ N` is determined by
+  its images under the weight projections of `V`.
 * `TauCeti.Comodule.weightProj_weightProj_self` and
   `TauCeti.Comodule.weightProj_weightProj_of_ne`: the weight projections are orthogonal
   idempotents.
+* `TauCeti.Comodule.orthogonalIdempotents_toConv_monoidCoeff`: the coefficient functionals of
+  `R[G]` are orthogonal idempotents for convolution.
 * `TauCeti.Comodule.weightProj_mem_weightSpace`: each weight component lies in its weight
   submodule.
 * `TauCeti.Comodule.isInternal_weightSpace`: **a comodule over a monoid algebra is the internal
@@ -295,6 +301,25 @@ theorem weightDecomposition_sum (v : V) :
     (coact (R := R) (C := MonoidAlgebra R G) v))
   simpa [totalSum_apply, weightDecomposition] using h
 
+/-- **A tensor is determined by its weight components.** Two elements of `V ⊗ N` with the same
+image under `p ⊗ id`, for every weight projection `p` of `V`, are equal. -/
+theorem eq_of_forall_rTensor_weightProj_eq {N : Type*} [AddCommMonoid N] [Module R N]
+    {y y' : V ⊗[R] N}
+    (h : ∀ g, (weightProj R G V g).rTensor N y = (weightProj R G V g).rTensor N y') : y = y' := by
+  classical
+  -- The weight decomposition has a linear left inverse, the sum of the components.
+  have hsum : totalSum R G V ∘ₗ weightDecomposition R G V = LinearMap.id :=
+    LinearMap.ext fun v ↦ (totalSum_apply _).trans (weightDecomposition_sum v)
+  have hinj : Function.Injective ((weightDecomposition R G V).rTensor N) :=
+    Function.LeftInverse.injective (g := (totalSum R G V).rTensor N) fun z ↦ by
+      rw [← LinearMap.rTensor_comp_apply, hsum, LinearMap.rTensor_id, LinearMap.id_apply]
+  -- The components of the decomposition of a tensor are its images under the projections.
+  have hcomp (g : G) : Finsupp.lapply g ∘ₗ weightDecomposition R G V = weightProj R G V g :=
+    LinearMap.ext fun v ↦ weightDecomposition_apply v g
+  refine hinj ((TensorProduct.finsuppLeft R R V N G).injective (Finsupp.ext fun g ↦ ?_))
+  rw [TensorProduct.finsuppLeft_apply, TensorProduct.finsuppLeft_apply,
+    ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, hcomp, h]
+
 end Counit
 
 /-! ### Coassociativity: the weight projections are orthogonal idempotents -/
@@ -318,6 +343,18 @@ private theorem coeff_comp_tensorComponent_comp_comul_of_ne {h g : G} (hne : h �
         Coalgebra.comul (R := R) (A := MonoidAlgebra R G) = 0 := by
   classical
   exact LinearMap.ext fun a ↦ by simp [hne]
+
+variable (R G) in
+/-- **The coefficient functionals of `R[G]` are orthogonal idempotents for convolution**, because
+each `single g 1` is group-like. -/
+theorem orthogonalIdempotents_toConv_monoidCoeff :
+    OrthogonalIdempotents fun g : G ↦ WithConv.toConv (monoidCoeff R G g) := by
+  classical
+  refine OrthogonalIdempotents.iff_mul_eq.mpr fun g h ↦ WithConv.ofConv_injective ?_
+  rw [LinearMap.convMul_eq_comp_tensorComponent]
+  rcases eq_or_ne g h with rfl | hgh
+  · simp [coeff_comp_tensorComponent_comp_comul_self]
+  · simp [hgh, coeff_comp_tensorComponent_comp_comul_of_ne hgh]
 
 variable [Comodule R (MonoidAlgebra R G) V]
 

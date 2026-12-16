@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Subgroup.Map
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The commutator map on the central quotient
@@ -111,6 +111,20 @@ theorem closure_range_commutatorMap :
       (fun p : (G ⧸ Subgroup.center G) × (G ⧸ Subgroup.center G) =>
         (commutatorMap G p.1 p.2 : G))) = commutator G := by
   rw [range_commutatorMap, commutator_eq_closure]
+
+/-- Two monoid homomorphisms out of the derived subgroup are equal when they agree on each value
+of the commutator map. -/
+theorem monoidHom_ext_commutatorMap {M : Type*} [Monoid M] {f g : commutator G →* M}
+    (h : ∀ x y, f (commutatorMap G x y) = g (commutatorMap G x y)) : f = g := by
+  refine MonoidHom.eq_of_eqOn_dense
+    (s := Set.range fun p : (G ⧸ Subgroup.center G) × (G ⧸ Subgroup.center G) =>
+      commutatorMap G p.1 p.2) ?_ ?_
+  · apply Subgroup.map_injective (commutator G).subtype_injective
+    rw [MonoidHom.map_closure, ← Set.range_comp, ← MonoidHom.range_eq_map,
+      Subgroup.range_subtype]
+    exact closure_range_commutatorMap G
+  · rintro _ ⟨⟨x, y⟩, rfl⟩
+    exact h x y
 
 /-- In an abelian group the commutator map is constant with value one. -/
 @[simp]

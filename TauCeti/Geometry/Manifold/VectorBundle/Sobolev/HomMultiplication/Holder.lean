@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Embedding
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Transfer
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 
 /-!
 # Hölder products of `Lᵖ` sections of vector bundles
@@ -29,14 +33,21 @@ pointwise products of such sections in `Lʳ`, for Hölder exponents:
   in `L^{p l}`, with `1/p₀ + ∑ₗ 1/p l = 1/r`, the section `x ↦ φ x (fun l ↦ s l x)` lies in `Lʳ`
   (`TauCeti.SobolevSection.exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv`).
 
-Combined with the Sobolev embedding `W^{1,p}(V₁) → L^{p⋆}(V₁)`, `1/p⋆ = 1/p - 1/n`, the last
-statement places polynomial nonlinearities of `W^{1,p}` sections in a Lebesgue space
+Combined with the Sobolev embedding `W^{k,p}(V₁) → L^{p⋆}(V₁)`, `1/p⋆ = 1/p - k/n`, the last
+statement places polynomial nonlinearities of `W^{k,p}` sections in a Lebesgue space
 (`TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`):
-for `φ` in `L^{p₀}` and `s` in `W^{1,p}`, the section `x ↦ φ x (fun _ ↦ s x)` lies in `Lʳ` when
+for `φ` in `L^{p₀}` and `s` in `W^{k,p}`, the section `x ↦ φ x (fun _ ↦ s x)` lies in `Lʳ` when
 `1/p₀ + |ι|/p⋆ = 1/r`. For instance on a compact manifold of dimension `4`, an essentially bounded
 fibrewise bilinear map `Q` and `f ∈ W^{1,3}` give `f ∈ L^{12}` and `Q(f, f) ∈ L⁶`, since
 `1/12 = 1/3 - 1/4` and `1/6 = 1/12 + 1/12`. This is the first step in bootstrapping the
-regularity of solutions of quadratic elliptic equations `D f = Q(f, f)`.
+regularity of solutions of quadratic elliptic equations `D f = Q(f, f)`. When `V₁` and `V₂` are
+smooth and the coefficient is a continuous section `Q`, the condition on the charts of `A` can be
+dropped and the product read in any finite bundle atlas of `V₂`
+(`exists_represents_contMDiffSection_apply_const_of_card_mul_inv_eq_inv`, in the namespace
+`TauCeti.SobolevSection`): the product is built in an atlas of `V₁` satisfying the condition
+(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`), and Sobolev sections of smooth
+bundles transfer between atlases
+(`TauCeti.SobolevSection.transfersTo_of_contMDiffVectorBundle`).
 
 The proofs work chart by chart. In a chart, the coordinates of the reading of `x ↦ φ x (s x)` are
 finite combinations of products of coordinates of the readings of the factors
@@ -59,7 +70,10 @@ follows from the closed graph theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
 * `TauCeti.SobolevSection.exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv`:
   multilinear Hölder products lie in `Lʳ`.
 * `TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`:
-  polynomial nonlinearities of `W^{1,p}` sections lie in a Lebesgue space.
+  polynomial nonlinearities of `W^{k,p}` sections lie in a Lebesgue space.
+* `exists_represents_contMDiffSection_apply_const_of_card_mul_inv_eq_inv`, in the
+  namespace `TauCeti.SobolevSection`: the same for continuous coefficients, in any atlases of smooth
+  bundles `V₁` and `V₂`.
 
 ## References
 
@@ -201,28 +215,64 @@ theorem exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv {p : ι �
     (fun al ↦ by rw [Wkp.value_zero]; exact (hprod al).coeFn_toLp) m
   exact (Lp.memLp _).ae_eq hw
 
-/-- **Polynomial nonlinearities of `W^{1,p}` sections.** On a compact manifold without boundary of
-dimension `n`, given by a finite bundle atlas of a Hausdorff manifold, let `1/p⋆ = 1/p - 1/n` with
+/-- **Polynomial nonlinearities of `W^{k,p}` sections.** On a compact manifold without boundary of
+dimension `n`, given by a finite bundle atlas of a Hausdorff manifold, let `1/p⋆ = 1/p - k/n` with
 `p⋆ < ∞`, and let `1/p₀ + |ι|/p⋆ = 1/r`. If `φ` represents an `L^{p₀}` section of the bundle
-`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and `s` represents a `W^{1,p}` section
-of `V₁`, then `x ↦ φ x (fun _ ↦ s x)` represents an `Lʳ` section of `V₂`. For `n = 4`, `p = 3`,
-`p₀ = ∞` and `|ι| = 2` this says that a bounded fibrewise bilinear map takes `W^{1,3}` sections to
-`L⁶` sections. -/
+`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and `s` represents a `W^{k,p}` section
+of `V₁`, then `x ↦ φ x (fun _ ↦ s x)` represents an `Lʳ` section of `V₂`. For `n = 4`, `k = 1`,
+`p = 3`, `p₀ = ∞` and `|ι| = 2` this says that a bounded fibrewise bilinear map takes `W^{1,3}`
+sections to `L⁶` sections. -/
 theorem exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv [T2Space M]
     [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)] {p q : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hq : q ≠ ⊤) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
+    {k : ℕ} [Fact (1 ≤ p)] (hq : q ≠ ⊤) (hexp : q⁻¹ + k * (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     (hr : p₀⁻¹ + Fintype.card ι * q⁻¹ = r⁻¹)
     {α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ p₀ 0}
-    {ξ : SobolevSection A μ p 1}
+    {ξ : SobolevSection A μ p k}
     {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)} {s : ∀ x, V₁ x}
     (hφ : α.Represents φ) (hs : ξ.Represents s) :
     ∃ w : SobolevSection (A.ofBaseSet h) μ r 0, w.Represents fun x ↦ φ x fun _ ↦ s x := by
   let _ : Fact (1 ≤ q) := ⟨one_le_of_inv_add_eq_inv hexp⟩
   -- The Sobolev embedding places `s` in `L^{p⋆}`.
+  have hemb := exists_sobolevEmbeddingL_of_inv_add_eq A μ 0 k hq hexp
+  -- The embedding is stated on `W^{0 + k,p}`; `0 + k` is not syntactically `k`.
+  rw [zero_add] at hemb
+  obtain ⟨T, hT⟩ := hemb
   refine exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv A h (p := fun _ ↦ q)
     (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hr]) hφ
-    (ξ := fun _ ↦ sobolevEmbeddingL A μ 0 hq hexp ξ) fun _ i ↦ ?_
-  exact (chartValueL_sobolevEmbeddingL_ae hq hexp ξ i).trans (hs i)
+    (ξ := fun _ ↦ T ξ) fun _ i ↦ ?_
+  exact (hT ξ i).trans (hs i)
+
+/-- **Polynomial nonlinearities of `W^{k,p}` sections, in any atlases.** On a compact manifold
+without boundary of dimension `n`, given by a finite bundle atlas `A` of a smooth vector bundle
+`V₁` over a Hausdorff manifold, let `V₂` be a smooth vector bundle, let `1/p⋆ = 1/p - k/n` with
+`p⋆ < ∞`, and let `|ι|/p⋆ = 1/r`. For a continuous section `Q` of the bundle
+`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and a section `s` representing a
+`W^{k,p}` section of `V₁` for `A`, the section `x ↦ Q x (fun _ ↦ s x)` represents an `Lʳ` section
+of `V₂` for every finite bundle atlas `B` of `V₂`. Unlike
+`TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`,
+no condition relates the charts of `A` to the trivializations of `V₂`. -/
+theorem exists_represents_contMDiffSection_apply_const_of_card_mul_inv_eq_inv
+    [T2Space M] [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
+    [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] (B : FiniteBundleAtlas E M F₂ V₂) {p q : ℝ≥0∞}
+    {k : ℕ} [Fact (1 ≤ p)] (hq : q ≠ ⊤) (hexp : q⁻¹ + k * (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
+    (hr : Fintype.card ι * q⁻¹ = r⁻¹)
+    (Q : Cₛ^0⟮𝓘(ℝ, E); ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂,
+      fun x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)⟯)
+    {ξ : SobolevSection A μ p k} {s : ∀ x, V₁ x} (hs : ξ.Represents s) :
+    ∃ w : SobolevSection B μ r 0, w.Represents fun x ↦ Q x fun _ ↦ s x := by
+  have := A.compactSpace
+  -- The product is built in an atlas of `V₁` whose chart domains have closures inside the base
+  -- sets of the preferred trivializations of `V₂`, and then read in the charts of `B`.
+  obtain ⟨A', hA'⟩ := exists_closure_dom_subset_baseSet (E := E) (M := M) (F := F₁) (V := V₁)
+    (F' := F₂) (V' := V₂)
+  obtain ⟨ξ', hξ'⟩ := transfersTo_iff.1
+    (transfersTo_of_contMDiffVectorBundle (A := A) (B := A')) ξ s hs
+  -- A continuous coefficient is an `L^∞` section.
+  obtain ⟨w, hw⟩ := exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv A' hA'
+    (p₀ := ⊤) (r := r) hq hexp (by rwa [ENNReal.inv_top, zero_add])
+    (chartValueL_ofContMDiffSection_ae (A'.continuousMultilinearMap ℝ ι hA') μ ⊤ 0 Q) hξ'
+  exact transfersTo_iff.1 (transfersTo_of_contMDiffVectorBundle (A := A'.ofBaseSet hA') (B := B))
+    w _ hw
 
 end Multilinear
 

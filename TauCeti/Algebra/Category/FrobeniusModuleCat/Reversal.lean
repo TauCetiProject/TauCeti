@@ -450,7 +450,7 @@ theorem systemMatrix_reverse (M : FrobeniusModuleCat (σ : R →+* R)) (b : Basi
   have h2 := congrArg ((M.systemMatrix b : Matrix ι ι R) *ᵥ ·)
     (repr_frobenius M b (M.frobeniusEquiv.symm (b j)))
   simp only [frobenius_frobeniusEquiv_symm, mulVec_mulVec, Units.mul_inv, one_mulVec,
-    Basis.repr_self, Finsupp.single_eq_pi_single, mulVec_single_one] at h2
+    Basis.repr_self, Finsupp.coe_single, mulVec_single_one] at h2
   have h3 : (M.systemMatrix b : Matrix ι ι R) i j = σ (y i) := congrFun h2 i
   rw [h1, h3]
   exact (σ.symm_apply_apply (y i)).symm

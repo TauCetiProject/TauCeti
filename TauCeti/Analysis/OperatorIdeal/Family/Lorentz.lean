@@ -58,7 +58,8 @@ non-summable weights (see `TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.
   ideals increase with `p`.
 * `TauCeti.OperatorIdealFamily.lorentz_one`: `L^(1,1)` is the trace-class family.
 * `TauCeti.OperatorIdealFamily.gauge_lorentz_le_of_rank_le`: `‖T‖_(p,1) ≤ p r^(1/p) ‖T‖` for
-  `rank T ≤ r`.
+  `rank T ≤ r`, and `TauCeti.OperatorIdealFamily.gauge_lorentz_lt_top_of_hasFiniteRange`: every
+  finite-rank operator lies in `L^(p,1)`.
 * `TauCeti.OperatorIdealFamily.gauge_lorentz_le_nuclearENorm_rpow_mul_enorm_rpow`:
   `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`.
 * `TauCeti.OperatorIdealFamily.isCompactOperator_of_mem_finiteSubmodule_lorentz`: members of
@@ -174,6 +175,15 @@ theorem gauge_lorentz_le_of_rank_le (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F
         rw [← Finset.sum_mul]
         gcongr
         exact SymmetricGauge.sum_range_lorentzWeight_le hp r
+
+/-- **Finite-rank operators lie in `L^(p,1)`.** A bounded map of finite rank has finite Lorentz
+gauge. -/
+theorem gauge_lorentz_lt_top_of_hasFiniteRange (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F}
+    (hT : (T : E →ₗ[𝕜] F).HasFiniteRange) : (lorentz 𝕜 p hp).gauge T < ∞ := by
+  have : FiniteDimensional 𝕜 (LinearMap.range (T : E →ₗ[𝕜] F)) := Module.Finite.iff_fg.2 hT
+  exact (gauge_lorentz_le_of_rank_le p hp
+    (Module.finrank_eq_rank (R := 𝕜) (M := LinearMap.range (T : E →ₗ[𝕜] F))).ge).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top)
 
 /-- **Trace-class interpolation estimate.** Every bounded map satisfies
 `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`, with `‖T‖₁` the nuclear (trace-class) gauge. At

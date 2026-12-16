@@ -102,14 +102,7 @@ theorem normResidueSymbolAtFinitePlace_spec {L : Type} [Field L] [Algebra K L]
   let σ' := j.restrictNormalHom (AlgEquiv.restrictScalarsHom K τ)
   have hab : Group.Abelianization.of σ = Group.Abelianization.of σ' := by
     rw [hσ, localArtinAt_apply, ← hτ, decompositionRestrict_mk_eq_restrictNormalHom j]
-  -- The action on the radical already factors through the abelianization via its Kummer character.
-  have hβ₀ := ne_zero_of_pow_eq_algebraMap hβ
-  let χ : Gal(L/K) →* Lˣ :=
-    MonoidHom.mk' (fun g ↦ Units.mk0 (g β / β) (div_ne_zero (by simpa using hβ₀) hβ₀))
-      (fun g h ↦ Units.ext (g.mul_apply_div_self_of_pow_eq h hβ))
-  have hχ : χ σ = χ σ' := congrArg (Group.Abelianization.lift χ) hab
-  have hact : σ β = σ' β := by
-    exact (div_left_inj₀ hβ₀).mp (congrArg Units.val hχ)
+  have hact : σ β = σ' β := AlgEquiv.apply_eq_of_abelianization_of_eq hβ hab
   have hjβ : j β ^ n = algebraMap F (AlgebraicClosure F)
       (Units.map (algebraMap K F).toMonoidHom b : F) := by
     rw [← map_pow, hβ, AlgHom.commutes, Units.coe_map, RingHom.toMonoidHom_eq_coe,

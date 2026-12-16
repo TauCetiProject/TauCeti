@@ -60,6 +60,8 @@ span `A` independently is never needed for these compatibilities.
   complex.
 * `TauCeti.sum_ite_mem_iSup_of_homogeneousMatrices`: multilinear maps along paths of homogeneous
   matrices carry graded row vectors to graded entries.
+* `TauCeti.mem_iSup_boxGradedPartAlong_iff`: the sum of the graded parts over a set of degrees,
+  read off entrywise.
 * `TauCeti.continuationMap_mem_boxGradedPart`: homogeneous morphisms act on box tensor products
   by the corresponding shift of the balanced product.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxGradedPart`: the box tensor differential is
@@ -147,6 +149,35 @@ variable {Mg}
 theorem mem_boxGradedPartAlong_iff {π : S → U → V} {gr : X → U} {v : V} {φ : X → M} :
     φ ∈ boxGradedPartAlong Mg π gr v ↔ ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s :=
   Iff.rfl
+
+/-- **Sums of graded parts of row vectors.** For finitely many generators, a row vector lies in
+the sum of the parts of degree `v` along `π` over the degrees `v` satisfying a predicate `p` exactly
+when each entry `φ x` is a sum of elements of the `Mg s` with `p (π s (gr x))`. -/
+theorem mem_iSup_boxGradedPartAlong_iff [Finite X] {π : S → U → V} {gr : X → U} {p : V → Prop}
+    {φ : X → M} :
+    φ ∈ ⨆ v : {v // p v}, boxGradedPartAlong Mg π gr v.val ↔
+      ∀ x, φ x ∈ ⨆ s : {s : S // p (π s (gr x))}, Mg s := by
+  classical
+  have := Fintype.ofFinite X
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · -- Evaluating at `x` carries each graded part into the supremum of the entries.
+    refine Submodule.iSup_induction _ (motive := fun ψ : X → M ↦ ψ x ∈ _) h ?_ (zero_mem _)
+      fun _ _ ↦ add_mem
+    rintro ⟨v, hv⟩ ψ hψ
+    have hle : ⨆ s : {s : S // π s (gr x) = v}, Mg s ≤ ⨆ s : {s : S // p (π s (gr x))}, Mg s :=
+      iSup_le fun s ↦ le_iSup_of_le ⟨s.val, by rw [s.property]; exact hv⟩ le_rfl
+    exact hle (mem_boxGradedPartAlong_iff.mp hψ x)
+  · -- Split `φ` into its entries; an entry of degree `s` at `x` has degree `π s (gr x)`.
+    have hφ : φ ∈ Submodule.pi Set.univ fun x ↦ ⨆ s : {s : S // p (π s (gr x))}, Mg s :=
+      fun x _ ↦ h x
+    rw [← Submodule.iSup_map_single] at hφ
+    refine le_iff_mem_imp_mem.mp (iSup_le fun x ↦ ?_) hφ
+    rw [Submodule.map_iSup]
+    refine iSup_le fun s ↦ Submodule.map_le_iff_le_comap.mpr fun m hm ↦ ?_
+    refine Submodule.mem_iSup_of_mem ⟨_, s.property⟩ fun x' ↦ ?_
+    exact Submodule.le_comap_single_pi (I := Set.univ)
+      (fun x' ↦ ⨆ s' : {s' : S // π s' (gr x') = π s.val (gr x)}, Mg s')
+      (Submodule.mem_iSup_of_mem ⟨s.val, rfl⟩ hm) x' trivial
 
 /-- **Multilinear maps along paths of homogeneous matrices.** Let `F₁, …, Fₙ` be matrices
 homogeneous of degree `l`, and let a multilinear map `Φ` send inputs `aⱼ` of degrees `gⱼ` and

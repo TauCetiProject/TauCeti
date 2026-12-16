@@ -50,6 +50,8 @@ average of its powers under the Poisson law of mean `r t`, see
 * `Matrix.IsQMatrix.eq_zero`: on at most one state, the only Q-matrix is the zero matrix.
 * `Matrix.uniformized_mem_rowStochastic_iff`: for `r > 0`, the uniformized matrix `1 + r⁻¹ • Q` is
   row-stochastic if and only if `Q` is a Q-matrix with `-Q i i ≤ r` for every `i`.
+* `Matrix.vecMul_uniformized_eq_self_iff`: for `r ≠ 0`, the row vectors fixed by the uniformized
+  matrix are those with `v ᵥ* Q = 0`.
 
 ## References
 
@@ -286,6 +288,11 @@ theorem uniformized_zero_right (Q : Matrix n n R) : Q.uniformized 0 = 1 := by
 theorem smul_uniformized_sub_one (hr : r ≠ 0) : r • (Q.uniformized r - 1) = Q := by
   rw [uniformized_def, add_sub_cancel_left, smul_smul, mul_inv_cancel₀ hr, one_smul]
 
+/-- At the rate `1`, the matrix `A - 1` uniformizes to `A`. -/
+@[simp]
+theorem uniformized_sub_one_one (A : Matrix n n R) : (A - 1).uniformized 1 = A := by
+  rw [uniformized_def, inv_one, one_smul, add_sub_cancel]
+
 end DivisionRing
 
 /-- **The uniformized matrix is stochastic.** For a rate `r > 0`, the matrix `1 + r⁻¹ • Q` is
@@ -311,6 +318,13 @@ theorem uniformized_mem_rowStochastic_iff [Fintype n] [Field R] [LinearOrder R]
   rcases eq_or_ne i j with rfl | hij
   · exact (hdiag i).mpr (hd i)
   · exact (hoff hij).mpr (hM hij)
+
+/-- **Stationary vectors of the uniformized matrix.** For a nonzero rate `r`, a row vector `v` is
+fixed by the uniformized matrix `1 + r⁻¹ • Q` if and only if `v ᵥ* Q = 0`. -/
+theorem vecMul_uniformized_eq_self_iff [Fintype n] [Field R] {Q : Matrix n n R} {r : R}
+    (hr : r ≠ 0) {v : n → R} : v ᵥ* Q.uniformized r = v ↔ v ᵥ* Q = 0 := by
+  rw [uniformized_def, vecMul_add, vecMul_one, add_eq_left]
+  simp [vecMul_smul, hr]
 
 end Uniformized
 

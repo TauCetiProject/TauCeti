@@ -18,7 +18,8 @@ The image of `T = [1, 1; 0, 1]` in `GL(2, ℝ)` and its powers are the upper-tri
 shift matrices; a subgroup `𝒢` of finite relative index in `𝒮ℒ` contains some positive
 power of `T`, and `Subgroup.integerCuspWidth 𝒢` is the least such exponent. The cosets of the
 first `Subgroup.integerCuspWidth 𝒢` powers of `T` are pairwise distinct in `𝒮ℒ ⧸ 𝒢 ⊓ 𝒮ℒ`, and
-the integer cusp width is a positive integer multiple of the strict width at `∞`.
+the integer cusp width is a positive integer multiple of the strict width at `∞`, equal to it for
+subgroups of `SL(2, ℤ)`.
 If the group is irregular at `∞`, the negative shift by the projective width lies in it;
 its slash action gives the weight-parity sign under translation.
 
@@ -34,6 +35,9 @@ its slash action gives the weight-parity sign under translation.
   width is a positive integer multiple of the strict width at `∞`.
 * `TauCeti.Subgroup.strictWidthInfty_pos_of_finiteRelIndex`: the strict width at `∞` is
   positive.
+* `Subgroup.strictPeriods_coe_eq_zmultiples`,
+  `Subgroup.strictWidthInfty_coe_eq_integerCuspWidth`: for a subgroup of `SL(2, ℤ)` the
+  strict periods are the multiples of the integer cusp width, which is the strict width at `∞`.
 * `TauCeti.ModularForm.slash_T_zpow_apply`: slashing by a power of `T` is an integer shift.
 * `Subgroup.neg_upperRightHom_widthInfty_mem_of_not_isRegularAtInfty`: the negative shift
   belonging to the group when it is irregular at `∞`.
@@ -245,6 +249,31 @@ lemma Subgroup.strictWidthInfty_pos_of_finiteRelIndex [𝒢.IsFiniteRelIndex �
     [DiscreteTopology 𝒢.strictPeriods] : 0 < 𝒢.strictWidthInfty := by
   obtain ⟨m, -, hm⟩ := Subgroup.exists_pos_nat_integerCuspWidth_eq_mul_strictWidthInfty (𝒢 := 𝒢)
   exact pos_of_mul_pos_right (hm ▸ Nat.cast_pos.mpr Subgroup.integerCuspWidth_pos) m.cast_nonneg
+
+/-- For a subgroup `Γ` of `SL(2, ℤ)`, read in `GL(2, ℝ)`, the strict periods at `∞` are the
+integer multiples of the integer cusp width: a strict period is the upper-right entry of an
+integral matrix, hence an integer. -/
+lemma _root_.Subgroup.strictPeriods_coe_eq_zmultiples (Γ : Subgroup SL(2, ℤ)) :
+    (Γ : Subgroup (GL (Fin 2) ℝ)).strictPeriods =
+      AddSubgroup.zmultiples (Subgroup.integerCuspWidth (Γ : Subgroup (GL (Fin 2) ℝ)) : ℝ) := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    (AddSubgroup.zmultiples_le.mpr Subgroup.integerCuspWidth_mem_strictPeriods)
+  obtain ⟨γ, -, hγ⟩ := mem_map.mp (mem_strictPeriods_iff.mp hx)
+  obtain rfl : x = ((γ 0 1 : ℤ) : ℝ) := by simpa using congr($hγ.symm 0 1)
+  have habs : (((γ 0 1).natAbs : ℕ) : ℝ) ∈ (Γ : Subgroup (GL (Fin 2) ℝ)).strictPeriods := by
+    rw [Nat.cast_natAbs, Int.cast_abs]
+    exact abs_mem_iff.mpr hx
+  obtain ⟨k, hk⟩ := Subgroup.natCast_mem_strictPeriods_iff.mp habs
+  obtain ⟨j, hj⟩ := Int.natCast_dvd.mpr ⟨k, hk⟩
+  exact ⟨j, by simp [hj, mul_comm]⟩
+
+/-- For a subgroup `Γ` of `SL(2, ℤ)`, read in `GL(2, ℝ)`, Mathlib's strict width at `∞` is the
+integer cusp width, the least positive `m` with `T ^ m ∈ Γ` (or `0` if there is none). -/
+lemma _root_.Subgroup.strictWidthInfty_coe_eq_integerCuspWidth (Γ : Subgroup SL(2, ℤ)) :
+    (Γ : Subgroup (GL (Fin 2) ℝ)).strictWidthInfty =
+      Subgroup.integerCuspWidth (Γ : Subgroup (GL (Fin 2) ℝ)) :=
+  strictWidthInfty_eq_of_strictPeriods_eq_zmultiples (Subgroup.strictPeriods_coe_eq_zmultiples Γ)
+    (Nat.cast_nonneg _)
 
 end IntegerCuspWidth
 

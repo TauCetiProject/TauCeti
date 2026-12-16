@@ -116,9 +116,11 @@ variable {m}
 `weightReesAeval b d` is the image of the Rees kernel of the monic normalization under the inverse
 leading-coefficient rescaling `Y i ↦ (m.leadingCoeff (b i))⁻¹ * Y i`. -/
 theorem ker_weightReesAeval_eq_map {b : ι → MvPolynomial σ k} (hb : ∀ i, b i ≠ 0) (d : ι → ℕ) :
-    RingHom.ker (weightReesAeval b d) =
-      (RingHom.ker (weightReesAeval (fun i ↦ m.monicNormalize (b i)) d)).map
-        (Polynomial.mapAlgHom (rescale fun i ↦ (m.leadingCoeff (b i))⁻¹)) := by
+    RingHom.ker (weightReesAeval b d : (MvPolynomial ι k)[X] →+* (MvPolynomial σ k)[X]) =
+      (RingHom.ker (weightReesAeval (fun i ↦ m.monicNormalize (b i)) d :
+          (MvPolynomial ι k)[X] →+* (MvPolynomial σ k)[X])).map
+        (Polynomial.mapAlgHom (rescale fun i ↦ (m.leadingCoeff (b i))⁻¹) :
+          (MvPolynomial ι k)[X] →+* (MvPolynomial ι k)[X]) := by
   have hsmul : b = fun i ↦ m.leadingCoeff (b i) • m.monicNormalize (b i) :=
     funext fun i ↦ (m.leadingCoeff_smul_monicNormalize (b i)).symm
   conv_lhs => rw [hsmul]
@@ -151,7 +153,8 @@ private theorem nonmonic_certificates :
     (∀ i, b i ∈ weightFiltration k w (Finsupp.weight w (m.degree (b i)))) ∧
     (∀ i, weightedHomogeneousComponent w (Finsupp.weight w (m.degree (b i))) (b i) =
       m.leadingTerm (b i)) ∧
-    RingHom.ker (aeval (R := k) fun i ↦ m.leadingTerm (b i)) =
+    RingHom.ker (aeval (R := k) fun i ↦ m.leadingTerm (b i) :
+        MvPolynomial ι k →+* MvPolynomial σ k) =
       Ideal.span (Set.range fun j ↦ rescale (fun i ↦ (m.leadingCoeff (b i))⁻¹)
         (monomial (u j) (1 : k) - monomial (v j) 1)) ∧
     (∀ j, (rescale (fun i ↦ (m.leadingCoeff (b i))⁻¹)
@@ -173,7 +176,7 @@ private theorem nonmonic_certificates :
     fun j ↦ rescale_mem_weightFiltrationLT (hQ j),
     fun j ↦ by simp only [m.aeval_rescale_leadingCoeff_inv, hQc]⟩
   rw [m.ker_aeval_leadingTerm_eq_map hb, hJ, Ideal.map_span, ← Set.range_comp]
-  simp only [Function.comp_def]
+  simp only [Function.comp_def, RingHom.coe_coe]
 
 /-- **Nonmonic Rees presentation via `D_ℓ⁻¹` transport.** If toric binomials `Y^(u j) - Y^(v j)` and
 monic subduction certificates `Q j` satisfy the monic toric weight hypotheses for
@@ -181,7 +184,8 @@ monic subduction certificates `Q j` satisfy the monic toric weight hypotheses fo
 of the `D_ℓ⁻¹`-rescaled relations `rescale ℓ⁻¹ (Y^(u j) - Y^(v j) - Q j)`, retaining
 `∏ i, (ℓ i)⁻¹ ^ x i` on every monomial `Y^x`. -/
 theorem ker_weightReesAeval_eq_span_rescale :
-    RingHom.ker (weightReesAeval b fun i ↦ Finsupp.weight w (m.degree (b i))) =
+    RingHom.ker (weightReesAeval b (fun i ↦ Finsupp.weight w (m.degree (b i))) :
+        (MvPolynomial ι k)[X] →+* (MvPolynomial σ k)[X]) =
       Ideal.span (Set.range fun j ↦
         weightHomogenization k (fun i ↦ Finsupp.weight w (m.degree (b i)))
           (Finsupp.weight (fun i ↦ Finsupp.weight w (m.degree (b i))) (u j))
@@ -193,15 +197,17 @@ theorem ker_weightReesAeval_eq_span_rescale :
   rw [Ideal.map_span, ← Set.range_comp]
   congr 2
   funext j
-  rw [Function.comp_apply, Polynomial.coe_mapAlgHom, MvPolynomial.map_rescale_weightHomogenization]
+  rw [Function.comp_apply, RingHom.coe_coe, Polynomial.coe_mapAlgHom,
+    MvPolynomial.map_rescale_weightHomogenization]
 
 /-- **Weight-initial presentation ideal for nonmonic generators.** Under monic toric weight
 certificates, the `d`-weight-initial ideal of `RingHom.ker (aeval b)` is the presentation kernel of
 the actual leading terms `m.leadingTerm ∘ b`. -/
 theorem weightInitialIdeal_ker_aeval_of_toricIdeal_eq_span :
-    (RingHom.ker (aeval (R := k) b)).weightInitialIdeal
+    (RingHom.ker (aeval (R := k) b : MvPolynomial ι k →+* MvPolynomial σ k)).weightInitialIdeal
         (fun i ↦ Finsupp.weight w (m.degree (b i))) =
-      RingHom.ker (aeval (R := k) fun i ↦ m.leadingTerm (b i)) := by
+      RingHom.ker (aeval (R := k) fun i ↦ m.leadingTerm (b i) :
+        MvPolynomial ι k →+* MvPolynomial σ k) := by
   obtain ⟨hc', hg', hJ', hr', hQ', hQc'⟩ := nonmonic_certificates hc ha hJ hQ hQc
   exact weightInitialIdeal_ker_aeval hc' hg' hJ' hr' hQ' hQc'
 
@@ -353,10 +359,12 @@ theorem IsSAGBIBasis.exists_pos_weight_ker_weightReesAeval [Finite ι]
         weightedHomogeneousComponent w (Finsupp.weight w (m.degree (b i)))
           (m.monicNormalize (b i)) = monomial (m.degree (b i)) 1) ∧
       A.weightInitialAlgebra w = m.initialAlgebra A ∧
-      (RingHom.ker (aeval (R := k) b)).weightInitialIdeal
+      (RingHom.ker (aeval (R := k) b : MvPolynomial ι k →+* MvPolynomial σ k)).weightInitialIdeal
           (fun i ↦ Finsupp.weight w (m.degree (b i))) =
-        RingHom.ker (aeval (R := k) fun i ↦ m.leadingTerm (b i)) ∧
-      RingHom.ker (weightReesAeval b fun i ↦ Finsupp.weight w (m.degree (b i))) =
+        RingHom.ker (aeval (R := k) fun i ↦ m.leadingTerm (b i) :
+          MvPolynomial ι k →+* MvPolynomial σ k) ∧
+      RingHom.ker (weightReesAeval b (fun i ↦ Finsupp.weight w (m.degree (b i))) :
+        (MvPolynomial ι k)[X] →+* (MvPolynomial σ k)[X]) =
         Ideal.span (Set.range fun j : B ↦
           weightHomogenization k (fun i ↦ Finsupp.weight w (m.degree (b i)))
             (Finsupp.weight (fun i ↦ Finsupp.weight w (m.degree (b i))) j.val.1)

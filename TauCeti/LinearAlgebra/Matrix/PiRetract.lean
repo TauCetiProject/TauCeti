@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Algebra.Matrix.Pi
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # Intertwiners and retracts for homomorphisms of products of matrix algebras
@@ -25,6 +27,8 @@ most that of `f (E^i_{b, b})`, there exist intertwining matrices `P : Matrix N n
 
 * `Matrix.exists_piMatrix_retract`: rank criterion for `f'` to be a retract of `f` (allowing empty
   blocks `d i` and non-unital `f`).
+* `Matrix.isUnit_of_mul_eq_one_of_mul_eq_mul`: if `Q * P = 1` and `B * Q = Q * U` with `U`
+  invertible, then `B` is invertible (its inverse is `Q * U⁻¹ * P`).
 * `Matrix.exists_piMatrix_retract_of_trace_eq_one`: characteristic-zero specialization when every
   `f (E^i_{b, b})` is nonzero and every `f' (E^i_{b, b})` has trace `1`.
 
@@ -120,5 +124,18 @@ theorem exists_piMatrix_retract_of_trace_eq_one [CharZero K] (f : F) (f' : F')
   omega
 
 end Retract
+
+/-- If `Q * P = 1` and `B * Q = Q * U` with `U` invertible, then `B` is invertible: its inverse is
+`Q * U⁻¹ * P`. -/
+theorem isUnit_of_mul_eq_one_of_mul_eq_mul {m N K : Type*} [Fintype m] [DecidableEq m]
+    [Fintype N] [DecidableEq N] [CommSemiring K] {P : Matrix N m K} {Q : Matrix m N K}
+    (hQP : Q * P = 1) (U : GL N K) {B : Matrix m m K} (h : B * Q = Q * (U : Matrix N N K)) :
+    IsUnit B := by
+  have h1 : B * (Q * ((U⁻¹ : GL N K) : Matrix N N K) * P) = 1 :=
+    calc B * (Q * ((U⁻¹ : GL N K) : Matrix N N K) * P)
+        = Q * ((U : Matrix N N K) * ((U⁻¹ : GL N K) : Matrix N N K)) * P := by
+          simp only [← Matrix.mul_assoc, h]
+      _ = 1 := by rw [Units.mul_inv, Matrix.mul_one, hQP]
+  exact ⟨⟨_, _, h1, mul_eq_one_comm.1 h1⟩, rfl⟩
 
 end Matrix

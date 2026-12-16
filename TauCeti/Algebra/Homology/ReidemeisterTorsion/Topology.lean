@@ -18,13 +18,17 @@ invertible in the limit, the same splitting is eventually invertible. Consequent
 complexes are eventually acyclic and their torsions converge to the limiting torsion.
 The bases and the underlying vector spaces may vary: only their coordinate matrices enter
 the convergence hypotheses. The convergence of a single square minor and of its determinant
-(`HomologicalComplex.tendsto_squareMinor`, `HomologicalComplex.tendsto_det_squareMinor`) holds for
-complexes of any shape, and is shared with the two-periodic case in
-`TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Topology`.
+(`HomologicalComplex.tendsto_squareMinor`, `HomologicalComplex.tendsto_det_squareMinor`), and the
+convergence of the differential matrices after the bases are reordered
+(`HomologicalComplex.tendsto_toMatrix_reindex`), hold for complexes of any shape, and are shared
+with the two-periodic case in `TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Topology`.
 
 This is a local statement on a nonvanishing minor chart, not continuity of zero-extended
-torsion across a loss of acyclicity. It applies to nonarchimedean fields as well as to real
-and complex fields; neither completeness nor a norm is needed.
+torsion across a loss of acyclicity. Since every acyclic complex has such a chart after its bases
+are reordered, which changes every torsion by the same sign, torsion converges at every acyclic
+limit (`HomologicalComplex.tendsto_reidemeisterTorsion_of_acyclic`). It applies to
+nonarchimedean fields as well as to real and complex fields; neither completeness nor a norm is
+needed.
 
 ## References
 
@@ -71,6 +75,18 @@ theorem tendsto_det_squareMinor [IsTopologicalRing F]
     (h : p j = q i) : Tendsto (fun a ↦ (squareMinor (c a) hn i j h).det) l
       (𝓝 (squareMinor c₀ hn i j h).det) :=
   (continuous_id.matrix_det.tendsto _).comp (tendsto_squareMinor hd h)
+
+/-- Entrywise convergence of the differential `Cⱼ → Cᵢ` persists when the bases in every degree
+are reordered by the same permutations `σ i`. -/
+theorem tendsto_toMatrix_reindex (σ : ∀ i, Equiv.Perm (Fin (n i)))
+    (hd : ∀ r k, Tendsto (fun a ↦ LinearMap.toMatrix (c a j) (c a i) ((C a).d j i).hom r k)
+      l (𝓝 (LinearMap.toMatrix (c₀ j) (c₀ i) (C₀.d j i).hom r k)))
+    (r : Fin (n i)) (k : Fin (n j)) :
+    Tendsto (fun a ↦ LinearMap.toMatrix ((c a j).reindex (σ j)) ((c a i).reindex (σ i))
+      ((C a).d j i).hom r k) l
+      (𝓝 (LinearMap.toMatrix ((c₀ j).reindex (σ j)) ((c₀ i).reindex (σ i))
+        (C₀.d j i).hom r k)) := by
+  simpa [LinearMap.toMatrix_apply] using hd ((σ i).symm r) ((σ j).symm k)
 
 end General
 
@@ -150,6 +166,25 @@ theorem tendsto_reidemeisterTorsion_of_det_torsionMinor_ne_zero
   apply ht.congr'
   filter_upwards [eventually_det_torsionMinor_ne_zero hfin hd hA] with a ha
   rw [reidemeisterTorsion_eq_finprod_det_torsionMinor ha hfin, hprod (C a) (c a)]
+
+/-- **Torsion converges at an acyclic limit.** If the differential matrices of bounded based
+complexes converge to those of an acyclic complex `C₀`, then their torsions converge to the
+torsion of `C₀`. No square-minor chart is given: one exists after reordering the bases of `C₀`
+(`HomologicalComplex.acyclic_iff_exists_det_torsionMinor_ne_zero`), and reordering all bases in
+the same way multiplies every torsion by the same sign. -/
+theorem tendsto_reidemeisterTorsion_of_acyclic
+    (hfin : {i | n i ≠ 0}.Finite)
+    (hd : ∀ j r k, Tendsto
+      (fun a ↦ LinearMap.toMatrix (c a (j + 1)) (c a j) ((C a).d (j + 1) j).hom r k)
+      l (𝓝 (LinearMap.toMatrix (c₀ (j + 1)) (c₀ j) (C₀.d (j + 1) j).hom r k)))
+    (hC₀ : C₀.Acyclic) :
+    Tendsto (fun a ↦ (C a).reidemeisterTorsion (c a)) l
+      (𝓝 (C₀.reidemeisterTorsion c₀)) := by
+  obtain ⟨q, p, hn, hpq, σ, hA⟩ := (acyclic_iff_exists_det_torsionMinor_ne_zero c₀).1 hC₀
+  have hd' (j : ℤ) := tendsto_toMatrix_reindex σ (hd j)
+  rw [reidemeisterTorsion_eq_reindex_mul C₀ c₀ σ]
+  exact ((tendsto_reidemeisterTorsion_of_det_torsionMinor_ne_zero hfin hd' hA).mul_const _).congr
+    fun a ↦ (reidemeisterTorsion_eq_reindex_mul (C a) (c a) σ).symm
 
 /-- For a family with continuous differential coefficients, based torsion is continuous at
 any point where a fixed square-minor chart is nonvanishing. -/

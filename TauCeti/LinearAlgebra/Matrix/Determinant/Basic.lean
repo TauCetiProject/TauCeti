@@ -46,6 +46,9 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `v k`.
 * `Matrix.det_eq_add_of_row_eq_add`: additivity of the determinant in one row, for matrices that
   agree in every other row.
+* `Matrix.det_mul_offDiag_row_eq_det_mul_offDiag_col`: multiplying the off-diagonal entries of
+  row `r` by `x` gives the same determinant as multiplying the off-diagonal entries of column `r`
+  by `x`.
 * `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
   the formula also valid for singular `G` using totalized inversion and division.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
@@ -55,6 +58,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
+* `Matrix.det_eq_det_of_sum_row_eq_one`: a square matrix whose rows sum to `1` has the determinant
+  of the differences of its rows with the first row on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
   sum, over the choices of one summand in each row, of the determinants of the resulting matrices.
 * `Matrix.det_submatrix_ne_zero_of_map`: a minor whose image under a ring homomorphism is nonzero
@@ -162,6 +167,31 @@ theorem det_eq_det_of_col_zero_eq_one (N : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
     (fun _ _ => by simp), det_succ_column_zero, Fin.sum_univ_succ]
   simp [hN, submatrix]
 
+/-- **Subtracting the first row from the others.** If every row of a square matrix `N` sums to
+`1`, then `det N` is the determinant of the matrix of differences `N (i + 1) (j + 1) - N 0 (j + 1)`
+of its rows with the first row, on the remaining columns.
+
+After subtracting the first row from the others, the rows `1, …, n` sum to `0`. Replacing the first
+column by the sum of all columns then leaves `1` as the only nonzero entry of that column, in the
+first row, and the minor of that entry is the matrix of differences. -/
+theorem det_eq_det_of_sum_row_eq_one (N : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+    (hN : ∀ i, ∑ j, N i j = 1) :
+    N.det = (of fun i j : Fin n => N i.succ j.succ - N 0 j.succ).det := by
+  set B : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
+    of fun i j => Fin.cases (N 0 j) (fun l => N l.succ j - N 0 j) i
+  have hNB : N.det = B.det := by
+    refine det_eq_of_forall_row_eq_smul_add_const (Fin.cases 0 fun _ => 1) 0 rfl fun i j => ?_
+    induction i using Fin.cases <;> simp [B]
+  have hcol : (fun i => ∑ j, (1 : R) • B i j) = Pi.single 0 1 := by
+    funext i
+    induction i using Fin.cases with
+    | zero => simp [B, hN]
+    | succ l => simp [B, Finset.sum_sub_distrib, hN]
+  have hT := det_updateCol_sum B 0 fun _ => 1
+  rw [hcol, one_smul] at hT
+  rw [hNB, ← hT, det_succ_column_zero, Fin.sum_univ_succ]
+  simp [submatrix, B]
+
 end Matrix
 
 namespace Matrix
@@ -199,6 +229,37 @@ theorem det_eq_add_of_row_eq_add {m R : Type*} [Fintype m] [DecidableEq m] [Comm
     ext j k
     by_cases hj : j = i <;> simp [updateRow_apply, hj, hX]
   conv_lhs => rw [← updateRow_eq_self A i, h_row, det_updateRow_add, h_update B hB, h_update C hC]
+
+/-- **Moving a scalar from a row to a column.** Multiplying the off-diagonal entries of row `r` by
+`x` gives the same determinant as multiplying the off-diagonal entries of column `r` by `x`. -/
+theorem det_mul_offDiag_row_eq_det_mul_offDiag_col {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] (M : Matrix n n R) (r : n) (x : R) :
+    det (of fun i j ↦ if i = r ∧ j ≠ r then x * M i j else M i j) =
+      det (of fun i j ↦ if j = r ∧ i ≠ r then x * M i j else M i j) := by
+  -- For a unit `x` the two matrices are conjugate by a diagonal matrix. In general the
+  -- conjugation is carried out over `R[X]`, where `X` is regular, and evaluated at `x`.
+  let K : Matrix n n (Polynomial R) := of fun i j ↦
+    if i = r ∧ j ≠ r then Polynomial.X * Polynomial.C (M i j) else Polynomial.C (M i j)
+  let H : Matrix n n (Polynomial R) := of fun i j ↦
+    if j = r ∧ i ≠ r then Polynomial.X * Polynomial.C (M i j) else Polynomial.C (M i j)
+  let D : Matrix n n (Polynomial R) := diagonal fun i ↦ if i = r then Polynomial.X else 1
+  have hKD : K * D = D * H := by
+    ext i j
+    rw [mul_diagonal, diagonal_mul]
+    by_cases hi : i = r <;> by_cases hj : j = r <;> simp [K, H, hi, hj, Polynomial.X_mul]
+  have hdet : K.det = H.det := by
+    have h := congrArg det hKD
+    simp only [det_mul, D, det_diagonal, Finset.prod_ite_eq', Finset.mem_univ, ite_true] at h
+    exact Polynomial.monic_X.isRegular.left ((mul_comm _ _).trans h)
+  have hK : (Polynomial.evalRingHom x).mapMatrix K =
+      of fun i j ↦ if i = r ∧ j ≠ r then x * M i j else M i j := by
+    ext i j
+    by_cases h : i = r ∧ j ≠ r <;> simp [K, h, mul_comm x]
+  have hH : (Polynomial.evalRingHom x).mapMatrix H =
+      of fun i j ↦ if j = r ∧ i ≠ r then x * M i j else M i j := by
+    ext i j
+    by_cases h : j = r ∧ i ≠ r <;> simp [H, h, mul_comm x]
+  rw [← hK, ← hH, ← RingHom.map_det, ← RingHom.map_det, hdet]
 
 /-- **A nonzero minor lifts along a ring homomorphism.** If the minor of `A.map f` on rows `r` and
 columns `c` is nonzero, so is the minor of `A` on the same rows and columns. No injectivity of `f`

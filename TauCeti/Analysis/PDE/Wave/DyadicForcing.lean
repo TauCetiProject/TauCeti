@@ -153,9 +153,10 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
             eLpNorm (fun s ↦ eLpNorm (G s) r₁' volume) p₁ volume) := by
   obtain ⟨L, K, hLK⟩ :=
     exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock (G := ℂ) φ
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   refine ⟨C * K * ∑ d ∈ Finset.Ioo (-(L : ℤ)) L, (((2 : ℝ) ^ d) ^ σ).toNNReal,
     fun j G hG hblock ↦ ?_⟩
   -- Only the blocks `Pₖ` with `|k - j| < L` see `G`, and each costs at most the factor `K`.
@@ -337,9 +338,10 @@ theorem integrable_waveSinPropagator_apply_of_eq_homogeneousLittlewoodPaleyBlock
     Integrable fun s ↦ waveSinPropagator ℂ s (G s) := by
   obtain ⟨L, hL⟩ :=
     exists_eq_sum_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock (G := ℂ) φ
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun k ↦ (φ.memLp_ofReal_littlewoodPaley k ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun k ↦
+    (φ.memLp_ofReal_littlewoodPaley k ∞ ENNReal.top_ne_zero).toLp _
   have hm (k : ℤ) : m k =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley k ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley k ∞ ENNReal.top_ne_zero).coeFn_toLp
   -- `D⁻¹ sin (sD) = -D⁻¹ sin ((0 - s)D)` on each block.
   have hk (k : ℤ) : Integrable fun s ↦
       waveSinPropagator ℂ s (Lp.fourierMultiplierCLM ℂ (m k) (G s)) :=

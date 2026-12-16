@@ -68,6 +68,15 @@ theorem range_mfderiv_comp_subtype_val {U : Opens N} {f : N → M} (x : U) :
   simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
   exact exists_congr fun v ↦ by rw [mfderiv_comp_subtype_val_apply]
 
+/-- Restricting a map to an open source preserves injectivity of its differential at each point. -/
+@[simp↓]
+theorem injective_mfderiv_comp_subtype_val_iff {U : Opens N} {f : N → M} {x : U} :
+    Function.Injective (mfderiv J I (f ∘ (Subtype.val : U → N)) x) ↔
+      Function.Injective (mfderiv J I f (x : N)) := by
+  simp only [Function.Injective, mfderiv_comp_subtype_val_apply]
+  -- The tangent spaces at the subtype point and its ambient point are definitionally equal.
+  exact Iff.rfl
+
 /-- Inclusion of an open target transports the tangent image by the canonical tangent-space
 equivalence. No differentiability is assumed: where the map is not differentiable, neither is
 its composition with the inclusion. -/

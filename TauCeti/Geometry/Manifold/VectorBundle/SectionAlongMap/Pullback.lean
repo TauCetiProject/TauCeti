@@ -53,7 +53,7 @@ theorem mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback
     (hσ : MDifferentiableAt J (J.prod 𝓘(𝕜, F₀))
       (fun y ↦ TotalSpace.mk' F₀ (E := (f : N → M) *ᵖ B) y (σ y)) x) :
     MDifferentiableAt J 𝓘(𝕜, F₀) (sectionCoord 𝕜 (F := F₀) (V := B) f σ (f x)) x := by
-  rw [mdifferentiableAt_section] at hσ
+  rw [mdifferentiableAt_section_iff] at hσ
   refine hσ.congr_of_eventuallyEq ?_
   filter_upwards [f.continuous.continuousAt.preimage_mem_nhds
     ((trivializationAt F₀ B (f x)).open_baseSet.mem_nhds
@@ -124,7 +124,7 @@ theorem mdifferentiableAt_pullback_of_mdifferentiableAt (g : K) {σ : ∀ y, ((g
       (fun y ↦ TotalSpace.mk' F₀ (E := B) (g y) (σ y)) x) :
     MDifferentiableAt J (J.prod 𝓘(𝕜, F₀))
       (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (σ y)) x := by
-  rw [mdifferentiableAt_totalSpace] at hσ ⊢
+  rw [mdifferentiableAt_totalSpace_iff] at hσ ⊢
   simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
     Trivialization.pullback_apply]
   exact ⟨mdifferentiableAt_id, hσ.2⟩

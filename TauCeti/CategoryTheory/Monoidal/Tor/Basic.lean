@@ -8,9 +8,9 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import Mathlib.CategoryTheory.Abelian.Exact
-import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 import TauCeti.CategoryTheory.Abelian.LeftDerived.Additive
 import TauCeti.CategoryTheory.Monoidal.Preadditive
 import TauCeti.CategoryTheory.ObjectProperty.KilledBy
@@ -218,10 +218,6 @@ instance preservesColimitsOfShape_Tor_flip_obj {J : Type*} [Category* J] [HasCol
   have : PreservesColimitsOfShape J (tensorResolutionFunctor P) :=
     HomologicalComplex.preservesColimitsOfShape_of_eval _ fun k ↦
       inferInstanceAs (PreservesColimitsOfShape J (tensorRight (P.complex.X k)))
-  have : PreservesColimitsOfShape J
-      (HomologicalComplex.homologyFunctor C (ComplexShape.down ℕ) n) :=
-    inferInstanceAs (PreservesColimitsOfShape J
-      (HomologicalComplex.shortComplexFunctor C _ n ⋙ ShortComplex.homologyFunctor C))
   let e : (Tor C n).flip.obj Y ≅
       tensorResolutionFunctor P ⋙ HomologicalComplex.homologyFunctor C _ n :=
     NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦

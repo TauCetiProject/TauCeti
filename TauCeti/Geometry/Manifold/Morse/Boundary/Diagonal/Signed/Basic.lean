@@ -76,7 +76,8 @@ and `S₂` conjugates it by the involutions `Finsupp.signReversal`
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_zmod_two`).
 
 That the integral Morse diagonal is a chain map for the Koszul-signed tensor differential, which
-needs the oriented ends of the one-dimensional spaces of Y-flow lines, is not proved here.
+needs the oriented ends of the one-dimensional spaces of Y-flow lines, is proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.ChainMap`.
 
 ## Main definitions
 

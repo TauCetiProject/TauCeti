@@ -234,6 +234,16 @@ theorem isOpenEmbedding_coe :
     Topology.IsOpenEmbedding (coe : UpperHalfSpace E → WithLp 2 (E × ℝ)) :=
   (upperHalfSpaceOpens E).isOpen.isOpenEmbedding_subtypeVal
 
+/-- The inclusion of the upper half-space into its ambient space is continuous. -/
+@[fun_prop]
+theorem continuous_coe : Continuous (coe : UpperHalfSpace E → WithLp 2 (E × ℝ)) :=
+  isOpenEmbedding_coe.continuous
+
+/-- The height function on the upper half-space is continuous. -/
+@[fun_prop]
+theorem continuous_height : Continuous (height : UpperHalfSpace E → ℝ) :=
+  (WithLp.continuous_snd 2 E ℝ).comp continuous_coe
+
 /-- The points of `E × ℝ` coming from the upper half-space are those of positive last
 coordinate. -/
 @[simp]

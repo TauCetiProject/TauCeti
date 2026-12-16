@@ -134,9 +134,9 @@ theorem componentPerm_apply_ne_self (c : Fin n) : G.componentPerm c ≠ c := by
 
 /-- Every column belongs to the support of the component permutation. -/
 @[simp]
-theorem support_componentPerm : G.componentPerm.support = Finset.univ := by
+theorem support_componentPerm : G.componentPerm.supportFinset = Finset.univ := by
   ext c
-  simpa only [Equiv.Perm.mem_support, Finset.mem_univ, iff_true] using
+  simpa only [Equiv.Perm.mem_supportFinset_iff, Finset.mem_univ, iff_true] using
     G.componentPerm_apply_ne_self c
 
 /-- The cycle factors of the component permutation. Each factor is one component of the
@@ -149,7 +149,7 @@ permutation throughout its support. -/
 @[simp]
 theorem mem_componentCycles_iff (c : Equiv.Perm (Fin n)) :
     c ∈ G.componentCycles ↔
-      c.IsCycle ∧ ∀ a ∈ c.support, c a = G.componentPerm a := by
+      c.IsCycle ∧ ∀ a ∈ c.supportFinset, c a = G.componentPerm a := by
   rw [componentCycles, Equiv.Perm.mem_cycleFactorsFinset_iff]
 
 /-- The multiset of component sizes of the link represented by a grid diagram. -/
@@ -355,6 +355,12 @@ theorem exists_mem_sameCycle_of_surjOn {S : Finset (Fin n)}
   obtain ⟨i, hi, hit⟩ := hS (Set.mem_univ (G.componentOfColumn t))
   exact ⟨i, hi, (G.componentOfColumn_eq_iff.mp hit).symm⟩
 
+/-- The set of all columns meets every link component. -/
+theorem surjOn_componentOfColumn_univ :
+    Set.SurjOn G.componentOfColumn (Finset.univ : Finset (Fin n)) Set.univ := by
+  rw [Finset.coe_univ, Set.surjOn_univ]
+  exact G.componentOfColumn_surjective
+
 /-! ### Knot grids -/
 
 /-- A grid diagram represents a knot when its component permutation has exactly one cycle. -/
@@ -422,6 +428,14 @@ theorem IsKnot.sameCycle_componentPerm {G : GridDiagram n} (hG : G.IsKnot) (c₀
   (G.isKnot_iff_componentPerm_isCycle.mp hG).sameCycle (G.componentPerm_apply_ne_self c₀)
     (G.componentPerm_apply_ne_self c)
 
+/-- On a knot grid, a single column contains exactly one column of each link component. -/
+theorem IsKnot.bijOn_componentOfColumn_singleton {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n) :
+    Set.BijOn G.componentOfColumn ({i} : Finset (Fin n)) Set.univ := by
+  rw [Finset.coe_singleton]
+  refine ⟨Set.mapsTo_univ _ _, Set.injOn_singleton _ _, fun q _ => ?_⟩
+  obtain ⟨c, rfl⟩ := G.componentOfColumn_surjective q
+  exact ⟨i, rfl, G.componentOfColumn_eq_iff.mpr (hG.sameCycle_componentPerm i c)⟩
+
 /-- The **traversal index** of a column `c` from a base column `c₀` of a knot grid: the least
 number of steps of the component permutation leading from `c₀` to `c`. -/
 def IsKnot.traversalIndex {G : GridDiagram n} (hG : G.IsKnot) (c₀ c : Fin n) : ℕ :=
@@ -470,7 +484,7 @@ the transposition of the two columns. -/
 theorem isKnot_of_two (G : GridDiagram 2) : G.IsKnot := by
   rw [isKnot_iff_componentPerm_isCycle]
   apply Equiv.Perm.IsSwap.isCycle
-  rw [← Equiv.Perm.card_support_eq_two, support_componentPerm,
+  rw [← Equiv.Perm.card_supportFinset_eq_two, support_componentPerm,
     Finset.card_univ, Fintype.card_fin]
 
 /-! ### Traversing a knot -/
@@ -628,9 +642,9 @@ theorem mem_componentCycles_swapMarkings (c : Equiv.Perm (Fin n)) :
     rw [Equiv.Perm.mem_cycleFactorsFinset_iff]
     refine ⟨hc.1.inv, ?_⟩
     intro a ha
-    rw [Equiv.Perm.support_inv] at ha
-    have hga : g⁻¹ a ∈ c.support := by
-      rw [← Equiv.Perm.mem_cycleFactorsFinset_support hmem (g⁻¹ a)]
+    rw [Equiv.Perm.supportFinset_inv] at ha
+    have hga : g⁻¹ a ∈ c.supportFinset := by
+      rw [← Equiv.Perm.mem_cycleFactorsFinset_supportFinset hmem (g⁻¹ a)]
       simpa using ha
     apply c.injective
     simpa using (hc.2 (g⁻¹ a) hga).symm
