@@ -65,7 +65,7 @@ noncomputable def conjugationKernel (H : Subgroup Aˣ) (V W : Submodule R A)
 variable {hW : ∀ g ∈ H, ∀ y ∈ W, g.val * y * ↑(g⁻¹) ∈ W}
 
 /-- Membership in the kernel is the conjugation condition on each vector. -/
-theorem mem_conjugationKernel_iff :
+@[simp] theorem mem_conjugationKernel_iff :
     g ∈ conjugationKernel H V W hW ↔ g ∈ H ∧ ∀ y ∈ V, g.val * y * ↑(g⁻¹) - y ∈ W := (Iff.rfl)
 
 /-- The kernel of the conjugation action is contained in the acting subgroup. -/

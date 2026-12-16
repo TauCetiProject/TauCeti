@@ -53,13 +53,13 @@ theorem linearLieSubalgebraLieRadical_def (H : Subgroup Aˣ) :
         H.linearLieSubalgebra.toSubmodule.subtype := (rfl)
 
 /-- Membership in the radical is membership of a representative in the abstract ideal. -/
-theorem mem_linearLieSubalgebraRadical_iff :
+@[simp] theorem mem_linearLieSubalgebraRadical_iff :
     x ∈ linearLieSubalgebraRadical H ↔ ∃ z ∈ radical ℝ H.linearLieSubalgebra, z.val = x := by
   rw [linearLieSubalgebraRadical_def]
   exact Submodule.mem_map
 
 /-- The bracket with the radical is represented by the corresponding Lie ideal. -/
-theorem mem_linearLieSubalgebraLieRadical_iff : x ∈ linearLieSubalgebraLieRadical H ↔
+@[simp] theorem mem_linearLieSubalgebraLieRadical_iff : x ∈ linearLieSubalgebraLieRadical H ↔
     ∃ z ∈ ⁅(⊤ : LieIdeal ℝ H.linearLieSubalgebra), radical ℝ H.linearLieSubalgebra⁆,
       z.val = x := by
   rw [linearLieSubalgebraLieRadical_def]

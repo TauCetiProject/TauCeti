@@ -46,7 +46,7 @@ theorem centralizerModRadical_def (H N : Subgroup Aˣ) :
   (rfl)
 
 /-- Test membership in the centralizer modulo the radical by conjugation on the Lie algebra. -/
-theorem mem_centralizerModRadical_iff :
+@[simp] theorem mem_centralizerModRadical_iff :
     g ∈ centralizerModRadical H N ↔ g ∈ H ∧
       ∀ y ∈ N.linearLieSubalgebra, g.val * y * ↑(g⁻¹) - y ∈ linearLieSubalgebraRadical H := by
   rw [centralizerModRadical_def]
