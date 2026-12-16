@@ -32,11 +32,9 @@ is `n(c, b) m(a, g₀)`.
   core vector `x⁻¹ ι x₀ w` to `x⁻¹(ι x₀ w + k (c* ε w))`.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_smul_smul_lVec`: for `Z + Z* = c* ε c`,
   `n(c, j Z)` moves `x⁻¹ l a` to `x⁻¹(l a - ι x₀ (c a) - k (Z a))`.
-* `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff_mulVec`: for a splitting of matrices over a
-  ring, the unipotent elements are the elements of the unitary group fixing every vector `k v`
-  and moving every core vector `ι w` by a vector `k b`.
-* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_iff`: the same characterization of the
-  adelic unipotent elements on the adelic vectors.
+* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_iff`: the adelic unipotent elements are
+  the elements fixing every vector `x⁻¹ k v` and moving every core vector `x⁻¹ ι x₀ w` by a vector
+  of `k`.
 * `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi`: an element mapping `k` to
   `k a` with core block `g₀` is `n(c, b) m(a, g₀)`.
 
@@ -58,32 +56,6 @@ open scoped NumberField.AdeleRing
 namespace TauCeti
 
 namespace IsotropicSplitting
-
-section Matrix
-
-variable {R : Type*} [CommRing R] [StarRing R] [Invertible (2 : R)] {n n₀ p : Type*} [Fintype n]
-  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
-  {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (S : IsotropicSplitting A A₀ p) {j : Rˣ}
-  (hj : star (j : R) = -j)
-
-/-- **The unipotent elements, on vectors**: an element `g` of the unitary group of `A` is a
-unipotent element `n(c, b)` exactly when it fixes every vector `k v` and moves every core vector
-`ι w` by a vector `k b`. -/
-theorem exists_eq_unipotent_iff_mulVec (g : unitaryGroupOf A) :
-    (∃ (c : Matrix n₀ p R) (b : Matrix p p R), g = S.unipotent hj c b) ↔
-      (∀ v, ((g : GL n R) : Matrix n n R) *ᵥ (S.k *ᵥ v) = S.k *ᵥ v) ∧
-        ∀ w, ∃ b, ((g : GL n R) : Matrix n n R) *ᵥ (S.ι *ᵥ w) = S.ι *ᵥ w + S.k *ᵥ b := by
-  refine ⟨?_, fun ⟨hk, hι⟩ ↦ (S.exists_eq_unipotent_iff hj g).2 ⟨?_, ?_⟩⟩
-  · rintro ⟨c, b, rfl⟩
-    refine ⟨fun v ↦ by rw [mulVec_mulVec, unipotent_mul_k], fun w ↦ ⟨(cᴴ * A₀) *ᵥ w, ?_⟩⟩
-    rw [mulVec_mulVec, unipotent_mul_ι, add_mulVec, mulVec_mulVec]
-  · exact ext_of_mulVec_single fun i ↦ by rw [← mulVec_mulVec, hk]
-  · refine ext_of_mulVec_single fun i ↦ ?_
-    obtain ⟨b, hb⟩ := hι (Pi.single i 1)
-    rw [← mulVec_mulVec, ← mulVec_mulVec, hb, mulVec_add, mulVec_mulVec, mulVec_mulVec,
-      ιCoord_mul_ι, ιCoord_mul_k, one_mulVec, zero_mulVec, add_zero]
-
-end Matrix
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
@@ -236,17 +208,10 @@ theorem exists_eq_adelicUnipotent_mul_adelicLevi {g : adelicUnitaryGroup E s}
       (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]),
       g = D.adelicUnipotent hj c b * D.adelicLevi (a, g₀) := by
   -- `g m(a, g₀)⁻¹` fixes `k` and moves the core by vectors of `k`, so it is unipotent.
-  set m := D.adelicLevi (a, g₀)
-  have hmk (v) : m⁻¹ • D.kVec v = D.kVec (Prod.adelicMulVec
-      (((a.1⁻¹ : GL p (InfiniteAdeleRing E)) : Matrix p p (InfiniteAdeleRing E)),
-        ((a.2⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E])) v) := by
-    rw [inv_smul_eq_iff, adelicLevi_smul_kVec]
-    simp [Prod.adelicMulVec_apply, mulVec_mulVec]
-  have hmcore (w) : m⁻¹ • D.coreVec w = D.coreVec (g₀⁻¹ • w) := by
-    rw [inv_smul_eq_iff, adelicLevi_smul_coreVec, smul_inv_smul]
-  obtain ⟨c, b, hu⟩ := (D.exists_eq_adelicUnipotent_iff hj (g * m⁻¹)).2
-    ⟨fun v ↦ by simp [mul_smul, hmk, hk, Prod.adelicMulVec_apply, mulVec_mulVec],
-      fun w ↦ (hcore (g₀⁻¹ • w)).imp fun b hb ↦ by rw [mul_smul, hmcore, hb, smul_inv_smul]⟩
+  obtain ⟨c, b, hu⟩ := (D.exists_eq_adelicUnipotent_iff hj (g * (D.adelicLevi (a, g₀))⁻¹)).2
+    ⟨fun v ↦ by simp [mul_smul, ← map_inv, hk, Prod.adelicMulVec_apply, mulVec_mulVec],
+      fun w ↦ (hcore (g₀⁻¹ • w)).imp fun b hb ↦ by
+        rw [mul_smul, ← map_inv, adelicLevi_smul_coreVec, Prod.snd_inv, hb, smul_inv_smul]⟩
   exact ⟨c, b, mul_inv_eq_iff_eq_mul.mp hu⟩
 
 end IsotropicSplitting

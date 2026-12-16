@@ -284,10 +284,9 @@ theorem zeroTerm_dataWeilRep_of_smul_kVec {g : adelicUnitaryGroup E s}
       (W.adelicChar (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1) *
         IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2)) : ℂ)⁻¹ •
         W.dataWeilRep s₀ h₄ h₇ g₀ (D.zeroTerm W μ θ θ₀ f) := by
-  -- A unit `j` of `E` with `star j = -j` names the unipotent elements.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
-    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  -- The unit `j` of the Weil data, with `star j = -j`, names the unipotent elements.
+  have hj : star ((Units.mk0 W.j W.j_ne_zero : Eˣ) : E) = -(Units.mk0 W.j W.j_ne_zero : Eˣ) :=
+    W.star_j
   obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj hk hcore
   rw [D.zeroTerm_dataWeilRep_adelicUnipotent_mul_adelicLevi W μ hθ h₄ h₇ hθ₀ hj]
 
