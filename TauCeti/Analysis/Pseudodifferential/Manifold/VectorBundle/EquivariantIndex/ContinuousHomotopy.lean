@@ -334,7 +334,7 @@ section Average
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
   [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
@@ -586,9 +586,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy
   obtain ⟨η, hη, Q, hQ, hQG, hpos⟩ := exists_forall_re_inner_sectionClassicalPrincipalSymbol_pos
     (Measure.haarMeasure ⊤) hα hαG hκF hκE hσ Φ Ψ hκFΨ hσΦ hH hHh hHb hHG
   -- Maps positive relative to `H p₀` are joined by straight lines of bijections.
-  have (x : M) : FiniteDimensional ℂ (F x) := LinearEquiv.finiteDimensional
-    ((trivializationAt W F x).continuousLinearEquivAt ℂ x
-      (FiberBundle.mem_baseSet_trivializationAt W F x)).symm.toLinearEquiv
+  have (x : M) : FiniteDimensional ℂ (F x) := VectorBundle.finiteDimensional ℂ W F x
   have hseg (p₀ : Icc (0 : ℝ) 1)
       {S₀ S₁ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
       (h₀ : ∀ x ξ, ξ ≠ 0 → ∀ v : E x, v ≠ 0 → 0 < RCLike.re ⟪H p₀ x ξ v, S₀ x ξ v⟫_ℂ)

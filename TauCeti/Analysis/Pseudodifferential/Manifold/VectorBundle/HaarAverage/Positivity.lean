@@ -57,9 +57,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
   {m : ℝ}
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
   [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
@@ -128,15 +128,9 @@ theorem re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral
       (⟨(κF g x).toLinearMap, hκFn g x⟩ : F ((α g).symm x) →ₗᵢ[ℂ] F x).inner_map_map a b
     conv_rhs => rw [← hS g x ξ w]
     rw [hi]
-    refine hpos _ _ (fun h0 ↦ ?_) _ fun h0 ↦ hw (hSi x ξ hξ ?_)
-    · -- The differential of `α g` is onto, so the moved covector vanishes only if `ξ` does.
-      obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero hξ
-      obtain ⟨u', rfl⟩ :=
-        ((α g).mfderivToContinuousLinearEquiv (by simp) ((α g).symm x)).surjective u
-      rw [← ContinuousLinearEquiv.coe_coe, Diffeomorph.mfderivToContinuousLinearEquiv_coe] at hu
-      exact hu ((ContinuousLinearMap.comp_apply _ _ u').symm.trans
-        (by simpa using DFunLike.congr_fun h0 u'))
-    · rw [← hS g x ξ w, h0, map_zero, map_zero, map_zero]
+    refine hpos _ _ (fun h0 ↦ hξ (((α g).comp_mfderiv_eq_zero_iff (by simp) _).1 h0)) _
+      fun h0 ↦ hw (hSi x ξ hξ ?_)
+    rw [← hS g x ξ w, h0, map_zero, map_zero, map_zero]
   rw [heq, ← integral_re hint, integral_pos_iff_support_of_nonneg (fun g ↦ (hg g).le) hint.re,
     show Function.support _ = univ from eq_univ_of_forall fun g ↦ (hg g).ne', measure_univ]
   exact one_pos
