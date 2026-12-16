@@ -213,6 +213,15 @@ variable {k : Type u} {H : Type v} {L : Type w} {K : Type x}
 variable [Field k] [Semiring H] [_root_.HopfAlgebra k H] [Field L] [Algebra k L] [Field K]
   [Algebra k K]
 
+/-- The eigenvalues of the point `ι ∘ g` are the roots in `K` of the image under `ι` of the
+characteristic polynomial of `g`. -/
+theorem hasEigenvalue_endOfPoint_mapValue_iff (M : FGComoduleCat.{u, v, u} k H) (ι : L →ₐ[k] K)
+    (g : WithConv (H →ₐ[k] L)) (z : K) :
+    Module.End.HasEigenvalue (Comodule.endOfPoint M (AlgHom.mapValue ι g).ofConv) z ↔
+      ((Comodule.endOfPoint M g.ofConv).charpoly.map (ι : L →+* K)).IsRoot z := by
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, AlgHom.mapValue_apply, ofConv_toConv,
+    Comodule.charpoly_endOfPoint_comp]
+
 /-- **Eigenvalues under an extension of the value field.** An embedding `ι : L →ₐ[k] K` carries
 the eigenvalue subgroup of a point `g` on a finite-dimensional comodule into the eigenvalue
 subgroup of the point `ι ∘ g`. -/
@@ -226,8 +235,8 @@ theorem map_eigenvalueSubgroup_ofLinearEquiv_pointsAction_le (M : FGComoduleCat.
     MonoidHom.map_closure]
   refine Subgroup.closure_mono ?_
   rintro _ ⟨z, hz, rfl⟩
-  rw [Set.mem_ofPred_eq, Module.End.hasEigenvalue_iff_isRoot_charpoly] at hz ⊢
-  rw [AlgHom.mapValue_apply, ofConv_toConv, Comodule.charpoly_endOfPoint_comp]
+  rw [Set.mem_ofPred_eq, Module.End.hasEigenvalue_iff_isRoot_charpoly] at hz
+  rw [Set.mem_ofPred_eq, hasEigenvalue_endOfPoint_mapValue_iff]
   exact hz.map (f := (ι : L →+* K))
 
 /-- **Eigenvalues over an algebraically closed value field.** If `L` is algebraically closed,
@@ -243,8 +252,7 @@ theorem eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue [IsAlgClosed L]
   refine le_antisymm ?_ (map_eigenvalueSubgroup_ofLinearEquiv_pointsAction_le M ι g)
   rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction, Subgroup.closure_le]
   intro z hz
-  rw [Set.mem_ofPred_eq, Module.End.hasEigenvalue_iff_isRoot_charpoly, AlgHom.mapValue_apply,
-    ofConv_toConv, Comodule.charpoly_endOfPoint_comp] at hz
+  rw [Set.mem_ofPred_eq, hasEigenvalue_endOfPoint_mapValue_iff] at hz
   -- The root `z` of the image of the split characteristic polynomial is the image of a root.
   obtain ⟨y, hy⟩ :=
     (IsAlgClosed.splits (Comodule.endOfPoint M g.ofConv).charpoly).mem_range_of_isRoot

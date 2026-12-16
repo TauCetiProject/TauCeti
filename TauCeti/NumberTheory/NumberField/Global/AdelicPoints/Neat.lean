@@ -40,7 +40,9 @@ The main results are:
 * Neatness on `T` depends only on the components at the places of `T`
   (`TauCeti.AdelicPoints.IsAdelicallyNeat.congr`) and survives enlarging `T`
   (`TauCeti.AdelicPoints.IsAdelicallyNeat.mono`). So a prime-to-`p` neat point stays neat whatever
-  its component at `p`.
+  its component at `p`. The same holds for subgroups, such as levels, all of whose elements are
+  adelically neat (`TauCeti.AdelicPoints.IsAdelicallyNeatSubgroup`,
+  `TauCeti.AdelicPoints.IsAdelicallyNeatSubgroup.congr`).
 * Neatness is invariant under inversion and conjugation by finite adelic points
   (`TauCeti.AdelicPoints.isAdelicallyNeat_inv_iff`,
   `TauCeti.AdelicPoints.isAdelicallyNeat_conj_iff`).
@@ -52,9 +54,11 @@ The main results are:
   (`TauCeti.AdelicPoints.isAdelicallyNeat_finiteDiagonal_iff`): every local eigenvalue of `γ` is
   the image of an eigenvalue in `L`. On a faithful representation this is neatness of `γ` as a
   point of `G` over `L` (`TauCeti.AdelicPoints.isAdelicallyNeat_finiteDiagonal_iff_isNeatPoint`).
-* Diagonal points of `GLₙ` on the standard representation: when `2 ≠ 0` in `L`, the scalar
-  `-1 ∈ GL₁(K)` is not adelically neat, its eigenvalue `-1` being seen at every place
-  (`TauCeti.AdelicPoints.not_isAdelicallyNeat_finiteDiagonal_diagGL_neg_one`); over an ordered
+* Diagonal points of `GLₙ` on the standard representation: when `2 ≠ 0` in `L`, a diagonal
+  matrix with an entry `-1`, such as the scalar `-I₂ ∈ GL₂(K)`, is not adelically neat, its
+  eigenvalue `-1` being seen at every place
+  (`TauCeti.AdelicPoints.not_isAdelicallyNeat_finiteDiagonal_diagGL_of_eq_neg_one`,
+  `TauCeti.AdelicPoints.not_isAdelicallyNeat_finiteDiagonal_neg_one`); over an ordered
   field such as `ℚ`, an invertible diagonal matrix with positive entries is adelically neat
   (`TauCeti.AdelicPoints.isAdelicallyNeat_finiteDiagonal_diagGL_of_pos`).
 
@@ -90,6 +94,20 @@ noncomputable def closureLocalProjection (v : HeightOneSpectrum R) :
   (AlgHom.mapValue (IsScalarTower.toAlgHom K (v.adicCompletion K)
     (AlgebraicClosure (v.adicCompletion K)))).comp (finiteLocalProjection R K H v)
 
+/-- The component in `G(Ω_v)` is the component in `G(K_v)` followed by the inclusion `K_v → Ω_v`. -/
+theorem closureLocalProjection_def (v : HeightOneSpectrum R) :
+    closureLocalProjection R K H v =
+      (AlgHom.mapValue (IsScalarTower.toAlgHom K (v.adicCompletion K)
+        (AlgebraicClosure (v.adicCompletion K)))).comp (finiteLocalProjection R K H v) :=
+  (rfl)
+
+/-- The component of `g` in `G(Ω_v)` is its component in `G(K_v)` with values in `Ω_v`. -/
+theorem closureLocalProjection_apply (v : HeightOneSpectrum R) (g : FiniteAdelicPoints R K H) :
+    closureLocalProjection R K H v g =
+      AlgHom.mapValue (IsScalarTower.toAlgHom K (v.adicCompletion K)
+        (AlgebraicClosure (v.adicCompletion K))) (finiteLocalProjection R K H v g) :=
+  (rfl)
+
 /-- The component at `v` of the diagonal image of a rational point is that point with values in
 `Ω_v`. -/
 @[simp]
@@ -97,7 +115,7 @@ theorem closureLocalProjection_finiteDiagonal (v : HeightOneSpectrum R)
     (γ : WithConv (H →ₐ[K] K)) :
     closureLocalProjection R K H v (finiteDiagonal R K H γ) =
       AlgHom.mapValue (Algebra.ofId K (AlgebraicClosure (v.adicCompletion K))) γ := by
-  rw [closureLocalProjection, MonoidHom.comp_apply, finiteLocalProjection_finiteDiagonal,
+  rw [closureLocalProjection_apply, finiteLocalProjection_finiteDiagonal,
     AlgHom.mapValue_mapValue_ofId]
 
 end Bialgebra
@@ -125,6 +143,7 @@ def IsAdelicallyNeat (M : FGComoduleCat.{u, v, u} K H)
 variable {M : FGComoduleCat.{u, v, u} K H}
   {ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K)}
   {T T' : Set (HeightOneSpectrum R)} {g g' : FiniteAdelicPoints R K H}
+  {U U' : Subgroup (FiniteAdelicPoints R K H)}
 
 /-- Unfolding adelic neatness. -/
 theorem isAdelicallyNeat_def :
@@ -154,7 +173,7 @@ theorem IsAdelicallyNeat.congr (hg : IsAdelicallyNeat M ι T g)
     (hgg' : ∀ v ∈ T, finiteLocalProjection R K H v g = finiteLocalProjection R K H v g') :
     IsAdelicallyNeat M ι T g' := fun ζ hfin hζ ↦
   hg ζ hfin fun v hv ↦ by
-    simpa only [closureLocalProjection, MonoidHom.comp_apply, hgg' v hv] using hζ v hv
+    simpa only [closureLocalProjection_apply, hgg' v hv] using hζ v hv
 
 /-- **Enlarging the set of places preserves adelic neatness.** In particular a point that is
 adelically neat on the places prime to `p` is adelically neat on all places, whatever its
@@ -195,6 +214,43 @@ theorem isAdelicallyNeat_conj_iff (x : FiniteAdelicPoints R K H) :
   simp only [isAdelicallyNeat_def, map_mul, map_inv,
     GeneralLinearGroup.ofLinearEquiv_mul, GeneralLinearGroup.ofLinearEquiv_inv,
     GeneralLinearGroup.eigenvalueSubgroup_conj]
+
+/-- A subgroup `U` of `G(𝔸_{K,f})`, such as a compact open level, is adelically neat on the set of
+places `T` when every element of `U` is. -/
+def IsAdelicallyNeatSubgroup (M : FGComoduleCat.{u, v, u} K H)
+    (ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K))
+    (T : Set (HeightOneSpectrum R)) (U : Subgroup (FiniteAdelicPoints R K H)) : Prop :=
+  ∀ g ∈ U, IsAdelicallyNeat M ι T g
+
+/-- Unfolding adelic neatness of a subgroup. -/
+theorem isAdelicallyNeatSubgroup_def :
+    IsAdelicallyNeatSubgroup M ι T U ↔ ∀ g ∈ U, IsAdelicallyNeat M ι T g :=
+  Iff.rfl
+
+/-- Enlarging the set of places preserves adelic neatness of a subgroup. -/
+theorem IsAdelicallyNeatSubgroup.mono (hU : IsAdelicallyNeatSubgroup M ι T U) (hTT' : T ⊆ T') :
+    IsAdelicallyNeatSubgroup M ι T' U := fun g hg ↦
+  (hU g hg).mono hTT'
+
+/-- **Changing a level away from `T` preserves adelic neatness.** If every element of `U'` agrees
+at the places of `T` with some element of a subgroup `U` that is adelically neat on `T`, then `U'`
+is adelically neat on `T`. In particular, an adelically neat prime-to-`p` level stays adelically
+neat on the places prime to `p`, and so on all places, after inserting any `p`-component. -/
+theorem IsAdelicallyNeatSubgroup.congr (hU : IsAdelicallyNeatSubgroup M ι T U)
+    (hUU' : ∀ g' ∈ U', ∃ g ∈ U,
+      ∀ v ∈ T, finiteLocalProjection R K H v g = finiteLocalProjection R K H v g') :
+    IsAdelicallyNeatSubgroup M ι T U' := fun g' hg' ↦ by
+  obtain ⟨g, hg, hgg'⟩ := hUU' g' hg'
+  exact (hU g hg).congr hgg'
+
+/-- **Conjugation preserves adelic neatness of a subgroup.** -/
+@[simp]
+theorem isAdelicallyNeatSubgroup_map_conj_iff (x : FiniteAdelicPoints R K H) :
+    IsAdelicallyNeatSubgroup M ι T
+        (U.map (MulAut.conj x : FiniteAdelicPoints R K H →* FiniteAdelicPoints R K H)) ↔
+      IsAdelicallyNeatSubgroup M ι T U := by
+  simp only [isAdelicallyNeatSubgroup_def, Subgroup.mem_map, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, MonoidHom.coe_ofClass, MulAut.conj_apply, isAdelicallyNeat_conj_iff]
 
 /-- **Adelically neat rational points.** For `L` algebraically closed and a nonempty set of
 places `T`, the diagonal image of a rational point `γ ∈ G(K)` is adelically neat on `T` exactly
@@ -265,24 +321,40 @@ open GeneralLinear
 variable {ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K)}
   {T : Set (HeightOneSpectrum R)}
 
-/-- **`-1` is not adelically neat.** When `2 ≠ 0` in `L`, the rational point `-1 ∈ GL₁(K)` is not
-adelically neat on the standard representation, on any set of places: `-1` has finite order in
-`Lˣ`, and at every place its image `-1` is an eigenvalue. -/
-theorem not_isAdelicallyNeat_finiteDiagonal_diagGL_neg_one [NeZero (2 : L)] :
-    letI := standardComodule K 1
-    ¬IsAdelicallyNeat (FGComoduleCat.of (R := K) (C := coordinateHopfAlgebra K 1) (Fin 1 → K)) ι T
+/-- **A diagonal entry `-1` prevents adelic neatness.** When `2 ≠ 0` in `L`, an invertible diagonal
+matrix over `K` with a diagonal entry `-1` is not adelically neat on the standard representation of
+`GLₙ`, on any set of places: `-1` has finite order in `Lˣ`, and at every place its image `-1` is
+an eigenvalue. -/
+theorem not_isAdelicallyNeat_finiteDiagonal_diagGL_of_eq_neg_one [NeZero (2 : L)] {n : ℕ}
+    {d : Fin n → Kˣ} {i : Fin n} (hi : d i = -1) :
+    letI := standardComodule K n
+    ¬IsAdelicallyNeat (FGComoduleCat.of (R := K) (C := coordinateHopfAlgebra K n) (Fin n → K)) ι T
       (finiteDiagonal R K _
-        (generalLinearToPoint (R := K) 1 (Matrix.GeneralLinearGroup.diagonal ![-1]))) := by
-  let _ := standardComodule K 1
+        (generalLinearToPoint (R := K) n (Matrix.GeneralLinearGroup.diagonal d))) := by
+  let _ := standardComodule K n
   intro h
   have h1 : (-1 : Lˣ) = 1 := h (-1) (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, two_pos, by simp⟩)
     fun v _ ↦ by
       rw [closureLocalProjection_finiteDiagonal,
         eigenvalueSubgroup_pointsAction_standardComodule_diagGL]
-      exact Subgroup.subset_closure ⟨0, Units.ext (by simp)⟩
+      exact Subgroup.subset_closure ⟨i, Units.ext (by simp [hi])⟩
   have h1' : ((-1 : Lˣ) : L) = 1 := congr(($h1 : Lˣ))
   rw [Units.val_neg, Units.val_one] at h1'
   exact two_ne_zero (α := L) (by linear_combination -h1')
+
+/-- **The scalar `-1` is not adelically neat.** When `2 ≠ 0` in `L` and `n ≠ 0`, the rational
+scalar `-1 ∈ GLₙ(K)`, such as `-I₂ ∈ GL₂(K)`, is not adelically neat on the standard
+representation, on any set of places. -/
+theorem not_isAdelicallyNeat_finiteDiagonal_neg_one [NeZero (2 : L)] {n : ℕ} [NeZero n] :
+    letI := standardComodule K n
+    ¬IsAdelicallyNeat (FGComoduleCat.of (R := K) (C := coordinateHopfAlgebra K n) (Fin n → K)) ι T
+      (finiteDiagonal R K _ (generalLinearToPoint (R := K) n (-1))) := by
+  have h : (-1 : GL (Fin n) K) = Matrix.GeneralLinearGroup.diagonal fun _ ↦ -1 :=
+    Units.ext (by
+      rw [Matrix.GeneralLinearGroup.coe_diagonal_apply, Units.val_neg, Units.val_one,
+        Units.val_neg, Units.val_one, ← Matrix.diagonal_one, ← Matrix.diagonal_neg])
+  rw [h]
+  exact not_isAdelicallyNeat_finiteDiagonal_diagGL_of_eq_neg_one (i := 0) rfl
 
 /-- **Positive diagonal matrices are adelically neat.** Over an ordered field `K`, such as `ℚ`,
 an invertible diagonal matrix with positive entries is adelically neat on the standard
