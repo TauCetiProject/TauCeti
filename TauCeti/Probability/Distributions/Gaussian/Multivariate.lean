@@ -45,6 +45,8 @@ Kolmogorov extension.
   `μ ∗ N(0, t • 1)` the second moment is `∫ ‖x‖² dμ + t d`.
 * `TauCeti.Probability.integrable_sub_mul_apply_of_memLp`: under a Gaussian law, a shifted
   coordinate `x i - θ i`, for any `θ`, times a coordinate of an `L²` vector field is integrable.
+* `TauCeti.Probability.ae_eval_ne_multivariateGaussian`: a coordinate of a multivariate Gaussian
+  vector with nonzero variance almost surely avoids any given value.
 * `TauCeti.Probability.eq_multivariateGaussian_covMatrix` writes every Gaussian measure on a
   Euclidean space as the multivariate Gaussian with its mean and covariance matrix.
 * `TauCeti.Probability.integral_of_hasLaw_multivariateGaussian` gives the Bochner mean of a
@@ -237,6 +239,16 @@ theorem integral_eval_multivariateGaussian [Fintype ι] [DecidableEq ι] (m : Eu
     (S : Matrix ι ι ℝ) (i : ι) : ∫ x, x i ∂multivariateGaussian m S = m i := by
   simpa using (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm
     (IsGaussian.integrable_id (μ := multivariateGaussian m S))
+
+/-- A coordinate of a multivariate Gaussian vector with nonzero variance almost surely avoids
+any given value. -/
+theorem ae_eval_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {i : ι} (hi : S i i ≠ 0)
+    (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, x i ≠ c := by
+  have := nullSingletonClass_gaussianReal (μ := m i) (v := (S i i).toNNReal)
+    (by simpa using hS.diag_nonneg.lt_of_ne' hi)
+  exact (measurePreserving_eval_multivariateGaussian hS).quasiMeasurePreserving.ae
+    (Measure.ae_ne _ c)
 
 /-- Each coordinate of a finite Gaussian family has the prescribed mean, without any
 hypothesis on the covariance parameter. -/
