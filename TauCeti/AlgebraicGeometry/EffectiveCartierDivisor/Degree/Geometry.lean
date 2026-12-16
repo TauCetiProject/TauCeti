@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
-import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Smoothness and properness of the scheme of effective divisors of a curve
