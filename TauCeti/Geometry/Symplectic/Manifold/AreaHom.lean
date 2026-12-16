@@ -5,28 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.MinimalGenus
+public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 
 /-!
-# The area homomorphism of a closed two-form
+# The area homomorphism on complex curve classes
 
 For a closed two-form `σ` on a manifold `X` the **area homomorphism**
-`TauCeti.areaHom σ : H₂(X; ℤ) → ℝ` takes a class to the integral of `σ` over it, for the
-fundamental classes of complex curves with their complex orientation: on the class `u_*[C]` of a
-smooth map from a compact connected Riemann surface it is `∫_C u^* σ`. In Tau Ceti's conventions
-this is minus the period `TauCeti.closedFormHomologyPeriod σ` of the de Rham class of `σ`, because
-that period is minus the integral on the complex fundamental class
+`TauCeti.areaHom σ : H₂(X; ℤ) → ℝ` (defined in
+`TauCeti.Geometry.Manifold.SmoothSingular.Area`) takes a class to the integral of `σ` over it,
+for the fundamental classes of complex curves with their complex orientation: on the class
+`u_*[C]` of a smooth map from a compact connected Riemann surface it is `∫_C u^* σ`. In Tau
+Ceti's conventions this is minus the period `TauCeti.closedFormHomologyPeriod σ` of the de Rham
+class of `σ`, because that period is minus the integral on the complex fundamental class
 (`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
 Its image need not be discrete.
 
 If `σ` tames a smooth almost complex structure `J`, a nonconstant `J`-holomorphic map from a
 compact connected Riemann surface has positive area (`TauCeti.areaHom_mapFundamentalClass_pos`),
 by the pointwise positivity of `σ(v, J v)`.
-
-## Main definitions
-
-* `TauCeti.areaHom σ`: the area homomorphism of a closed two-form on `H₂(X; ℤ)`.
 
 ## Main results
 
@@ -52,20 +49,6 @@ namespace TauCeti
 variable {E H X : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X]
   [IsManifold I ∞ X] [T2Space X] [SigmaCompactSpace X]
-
-/-- The **area homomorphism** of a closed two-form `σ` on `H₂(X; ℤ)`, read with integer
-coefficients: minus the period `⟨[σ], A⟩` of `σ`. The sign makes it the integral of `σ` over the
-fundamental classes of complex curves, `areaHom σ (u_*[C]) = ∫_C u^* σ`, since Tau Ceti's period of
-a closed form on the complex fundamental class is minus that integral
-(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
--/
-def areaHom (σ : closedForms I X 2) : secondHomology X →+ ℝ :=
-  -((closedFormHomologyPeriod σ).comp (uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom)
-
-/-- The area of a class is minus the period of `σ` on the class read with coefficients `ℤ`. -/
-theorem areaHom_apply (σ : closedForms I X 2) (A : secondHomology X) :
-    areaHom σ A = -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) :=
-  (rfl)
 
 /-- **The area of a curve class is the integral of the form.** For a smooth map `u` from a compact
 connected Riemann surface `C`, the area of the class `u_*[C]` of the complex orientation is
