@@ -21,8 +21,8 @@ group takes the leading block `x.toBlocks₁₁`.
 
 The eigenvalue multiset `ev(x)` of Nelson–Venkatesh is the root multiset of
 `Matrix.ggpSpectralPolynomial x`: the characteristic polynomial, divided by `X` in odd size to
-remove the eigenvalue `0` that every skew-symmetric matrix of odd size has
-(`Matrix.X_mul_ggpSpectralPolynomial`). Away from `0` it has the roots of the characteristic
+remove the eigenvalue `0` that every skew-symmetric matrix of odd size has over a domain in which
+`2 ≠ 0` (`Matrix.X_mul_ggpSpectralPolynomial`). Away from `0` it has the roots of the characteristic
 polynomial; `0` is a root exactly when it is at least a double root of the characteristic
 polynomial, which over an algebraically closed field means that the kernel contains a nonzero
 isotropic vector
@@ -51,8 +51,8 @@ stabilizer [NV21, Theorem 14.2]; that equivalence is not proved here.
 * `Matrix.ggpSpectralPolynomial_monic`, `Matrix.natDegree_ggpSpectralPolynomial`,
   `Matrix.ggpSpectralPolynomial_units_conj`: the spectral polynomial of a matrix of size `m` is
   monic of degree `2⌊m/2⌋` and invariant under conjugation.
-* `Matrix.X_mul_ggpSpectralPolynomial`: in odd size a skew-symmetric matrix has characteristic
-  polynomial `X` times its spectral polynomial.
+* `Matrix.X_mul_ggpSpectralPolynomial`: over a domain in which `2 ≠ 0`, a skew-symmetric matrix
+  of odd size has characteristic polynomial `X` times its spectral polynomial.
 * `Matrix.isRoot_ggpSpectralPolynomial_iff_of_ne_zero`,
   `Matrix.isRoot_ggpSpectralPolynomial_zero_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero`:
   the roots of the spectral polynomial.
@@ -86,7 +86,8 @@ variable [CommRing R] {x : Matrix n n R}
 /-- The spectral polynomial of a square matrix of size `m`, whose roots are the eigenvalue multiset
 `ev(x)` of Nelson–Venkatesh for an element `x` of an orthogonal Lie algebra: the characteristic
 polynomial when `m` is even, and the characteristic polynomial divided by `X` when `m` is odd,
-removing the eigenvalue `0` that every skew-symmetric matrix of odd size has. -/
+removing the eigenvalue `0` that every skew-symmetric matrix of odd size has over a domain in which
+`2 ≠ 0` (`Matrix.X_mul_ggpSpectralPolynomial`). -/
 noncomputable def ggpSpectralPolynomial (x : Matrix n n R) : R[X] :=
   if Even (Fintype.card n) then x.charpoly else x.charpoly /ₘ X
 
@@ -133,8 +134,8 @@ theorem ggpSpectralPolynomial_units_conj (M : (Matrix n n R)ˣ) (x : Matrix n n 
 
 variable [IsDomain R] [NeZero (2 : R)]
 
-/-- A skew-symmetric matrix of odd size has characteristic polynomial `X` times its spectral
-polynomial. -/
+/-- Over a domain in which `2 ≠ 0`, a skew-symmetric matrix of odd size has characteristic
+polynomial `X` times its spectral polynomial. -/
 theorem X_mul_ggpSpectralPolynomial (hx : xᵀ = -x) (h : Odd (Fintype.card n)) :
     X * x.ggpSpectralPolynomial = x.charpoly := by
   have hk := (even_rootMultiplicity_zero_charpoly_iff_of_transpose_eq_neg hx).not.2

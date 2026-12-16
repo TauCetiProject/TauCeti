@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.SesquilinearForm.IsotropicKernel
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
@@ -102,8 +103,7 @@ theorem X_sq_dvd_charpoly_of_mulVec_eq_zero_of_dotProduct_self_eq_zero (hx : x�
   rw [← charpoly_mulVecLin]
   exact (isSkewAdjoint_mulVecLin_of_transpose_eq_neg hx)
     |>.X_sq_dvd_charpoly_of_apply_eq_zero_of_apply_self_eq_zero
-      (fun u hu ↦ _root_.funext fun i ↦ by simpa using hu (Pi.single i 1)) hv₀ (by simpa using hv)
-      (by simpa using hvv)
+      separatingLeft_dotProductBilin hv₀ (by simpa using hv) (by simpa using hvv)
 
 /-- **Double zero eigenvalues of skew-symmetric matrices.** Over an algebraically closed field,
 `X²` divides the characteristic polynomial of a skew-symmetric matrix `x` exactly when the kernel
@@ -112,7 +112,7 @@ theorem X_sq_dvd_charpoly_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero 
     (hx : xᵀ = -x) : X ^ 2 ∣ x.charpoly ↔ ∃ v, v ≠ 0 ∧ x *ᵥ v = 0 ∧ v ⬝ᵥ v = 0 := by
   rw [← charpoly_mulVecLin, (isSkewAdjoint_mulVecLin_of_transpose_eq_neg hx)
     |>.X_sq_dvd_charpoly_iff_exists_apply_eq_zero_and_apply_self_eq_zero
-      fun u hu ↦ _root_.funext fun i ↦ by simpa using hu (Pi.single i 1)]
+      separatingLeft_dotProductBilin]
   simp
 
 end Field

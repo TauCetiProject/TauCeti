@@ -18,9 +18,10 @@ import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 # Isotropic kernel vectors of skew-adjoint endomorphisms
 
 Let `f` be an endomorphism of a finite-dimensional vector space `V` that is skew-adjoint for a
-bilinear form `B`, `B (f x) y = -B x (f y)`. The eigenvalue `0` of `f` is at least a double root of
-its characteristic polynomial as soon as the kernel of `f` contains a nonzero vector isotropic for
-`B`, and over an algebraically closed field the converse holds.
+left-separating (for instance nondegenerate) bilinear form `B`, `B (f x) y = -B x (f y)`. The
+eigenvalue `0` of `f` is at least a double root of its characteristic polynomial as soon as the
+kernel of `f` contains a nonzero vector isotropic for `B`, and over an algebraically closed field
+the converse holds.
 
 For the first statement, `-f` and `f` form an adjoint pair, so a nonzero vector in the generalized
 `0`-eigenspace pairs nontrivially with itself when `0` is a simple eigenvalue
@@ -32,10 +33,10 @@ hence at most a line over an algebraically closed field.
 ## Main results
 
 * `LinearMap.IsSkewAdjoint.X_sq_dvd_charpoly_of_apply_eq_zero_of_apply_self_eq_zero`: a nonzero
-  isotropic kernel vector forces `X² ∣ χ_f`.
+  isotropic kernel vector forces `X² ∣ χ_f`, for a left-separating `B`.
 * `LinearMap.IsSkewAdjoint.X_sq_dvd_charpoly_iff_exists_apply_eq_zero_and_apply_self_eq_zero`:
-  over an algebraically closed field, `X² ∣ χ_f` exactly when the kernel of `f` contains a nonzero
-  isotropic vector.
+  over an algebraically closed field and for a left-separating `B`, `X² ∣ χ_f` exactly when the
+  kernel of `f` contains a nonzero isotropic vector.
 -/
 
 public section

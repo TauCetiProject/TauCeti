@@ -812,7 +812,8 @@ end ToBlocksTranspose
 public theorem transpose_toBlocks₁₁_of_transpose_eq_neg {ι κ R : Type*} [Neg R]
     {x : Matrix (ι ⊕ κ) (ι ⊕ κ) R} (hx : xᵀ = -x) : x.toBlocks₁₁ᵀ = -x.toBlocks₁₁ := by
   rw [← toBlocks₁₁_transpose, hx]
-  rfl
+  ext i j
+  simp [toBlocks₁₁]
 
 section FromBlocksOne
 
