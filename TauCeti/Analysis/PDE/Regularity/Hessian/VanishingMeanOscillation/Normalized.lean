@@ -42,8 +42,10 @@ In the `TauCeti.PDE` namespace:
 * `exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul` and
   `exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO_of_le_mul`: the whole-space
   estimate `‖D²u‖_{Lᵖ} ≤ C (‖f‖_{Lᵖ} / λ + r₀⁻² ‖u‖_{Lᵖ})`;
-* the whole-space estimate with lower-order terms,
+* the whole-space estimate with lower-order terms and its form for a field of vanishing mean
+  oscillation:
   `exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul`
+  `exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_memVMO_of_le_mul`
 * Krylov's estimate with a zero-order shift, without and with lower-order terms, and its form for a
   field of vanishing mean oscillation:
   `exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`
@@ -141,6 +143,34 @@ private theorem mul_add_sqrt_mul_add_mul_le_of_le {lam μ U V D C F : ℝ} (hlam
         field_simp
     _ ≤ lam * (C * (lam⁻¹ * F)) := h'
     _ = C * F := by field_simp
+
+/-- A shift threshold `K λ s ≤ μ` becomes `K s ≤ λ⁻¹ μ` once the equation is divided by `λ > 0`. -/
+private theorem mul_le_inv_mul_of_mul_mul_le {K lam s μ : ℝ} (hlam : 0 < lam)
+    (h : K * lam * s ≤ μ) : K * s ≤ lam⁻¹ * μ :=
+  (le_inv_mul_iff₀ hlam).2 (by linarith)
+
+section LowerOrder
+
+variable {X E : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup E]
+  [NormedSpace ℝ E]
+
+/-- A drift bound `r ‖b‖ ≤ B λ` becomes `r ‖λ⁻¹ • b‖ ≤ B` once `b` is divided by `λ > 0`. -/
+private theorem ae_mul_norm_inv_smul_le {b : X → E} {lam r B : ℝ} (hlam : 0 < lam)
+    (h : ∀ᵐ x ∂μ, r * ‖b x‖ ≤ B * lam) : ∀ᵐ x ∂μ, r * ‖(lam⁻¹ • b) x‖ ≤ B := by
+  have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
+  filter_upwards [h] with x hx
+  rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hlam', mul_left_comm]
+  exact (mul_le_mul_of_nonneg_left hx hlam').trans_eq (by field_simp)
+
+/-- A potential bound `r |c| ≤ G λ` becomes `r |λ⁻¹ c| ≤ G` once `c` is divided by `λ > 0`. -/
+private theorem ae_mul_abs_inv_mul_le {c : X → ℝ} {lam r G : ℝ} (hlam : 0 < lam)
+    (h : ∀ᵐ x ∂μ, r * |c x| ≤ G * lam) : ∀ᵐ x ∂μ, r * |lam⁻¹ * c x| ≤ G := by
+  have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
+  filter_upwards [h] with x hx
+  rw [abs_mul, abs_of_nonneg hlam', mul_left_comm]
+  exact (mul_le_mul_of_nonneg_left hx hlam').trans_eq (by field_simp)
+
+end LowerOrder
 
 section Interior
 
@@ -347,17 +377,56 @@ theorem exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_vmoModulus_le
   have h := hC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := fun x => lam⁻¹ * c x)
     (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹) (hell.inv_smul_of_le_mul hratio) hr₀
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (hb.const_smul _)
-    (hbB.mono fun x hx => by
-      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hlam', mul_left_comm]
-      exact (mul_le_mul_of_nonneg_left hx hlam').trans_eq (by field_simp))
-    (hc.const_mul _)
-    (hcG.mono fun x hx => by
-      rw [abs_mul, abs_of_nonneg hlam', mul_left_comm]
-      exact (mul_le_mul_of_nonneg_left hx hlam').trans_eq (by field_simp))
+    (ae_mul_norm_inv_smul_le hlam hbB) (hc.const_mul _) (ae_mul_abs_inv_mul_le hlam hcG)
     u (lam⁻¹ • f) ((ae_mul_eq_coeFn_smul lam⁻¹ heq).mono fun x hx => by
       rw [← hx, sum_inv_smul_mul_eq, Pi.smul_apply, real_inner_smul_left]
       ring)
   rwa [norm_smul, Real.norm_of_nonneg hlam', inv_mul_eq_div] at h
+
+/-- **The Calderón–Zygmund estimate in `W^{2,p}(ℝ^{n+1})` with lower-order terms, for coefficients
+of vanishing mean oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞`,
+`ratio ∈ ℝ` and `B, G ≥ 0`. There is a constant `C`, depending only on `n`, `p`, `ratio`, `B` and
+`G`, with the following property. Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix
+on `ℝ^{n+1}`, uniformly elliptic with the constants `λ, Λ`, whose operators `a(x)` have vanishing
+mean oscillation. Then there is a radius `r₀ > 0` such that for every `0 < r ≤ r₀` and all
+measurable `b`, `c` with `r ‖b‖ ≤ B λ` and `r² |c| ≤ G λ` almost everywhere, every
+`u ∈ W^{2,p}(ℝ^{n+1})` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(ℝ^{n+1})` almost everywhere
+satisfies
+
+`‖D²u‖_{Lᵖ} ≤ C (‖f‖_{Lᵖ} / λ + r⁻² ‖u‖_{Lᵖ})`.
+
+The radius `r₀` depends on `a`. Allowing every `r ≤ r₀` lets bounded `b` and `c` meet the bounds
+`r ‖b‖ ≤ B λ` and `r² |c| ≤ G λ` by shrinking `r`, as in
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_memVMO`.
+Any radius with `η_a(16 r) ≤ λ δ` works in
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul`. -/
+theorem exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_memVMO_of_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (ratio : ℝ) (B G : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ {lam Lam : ℝ}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+      MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ {r : ℝ}
+        {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}, 0 < r → r ≤ r₀ →
+        AEStronglyMeasurable b volume → (∀ᵐ x, r * ‖b x‖ ≤ B * lam) →
+        AEStronglyMeasurable c volume → (∀ᵐ x, r ^ 2 * |c x| ≤ G * lam) →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+        (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
+        (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ +
+          ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) →
+        ‖Wkp.iteratedGradient 1 u‖ ≤ C * (‖f‖ / lam + (r ^ 2)⁻¹ * ‖Wkp.value 2 u‖) := by
+  obtain ⟨δ, hδ, H⟩ :=
+    exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul (n := n) hp
+      hp_top ratio
+  obtain ⟨C, hC⟩ := H B G
+  refine ⟨C, fun {lam Lam a} hvmo hell hratio => ?_⟩
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le
+    (ENNReal.ofReal_pos.2 (mul_pos hell.pos hδ)) (by norm_num : (0 : ℝ) < 16)
+  exact ⟨r₀, hr₀, fun {r b c} hr hrr₀ => hC hvmo.memBMO.locallyIntegrable hell hratio hr
+    ((monotone_vmoModulus _ _ (by linarith)).trans hη)⟩
 
 /-- **Krylov's whole-space `W^{2,p}` estimate with a zero-order shift, explicit in the VMO
 modulus and normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There are
@@ -400,9 +469,7 @@ theorem
   have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
   have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.inv_smul_of_le_mul hratio) hr₀ (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη)
-    (lam⁻¹ * μ) (by
-      calc K * (r₀ ^ 2)⁻¹ = lam⁻¹ * (K * lam * (r₀ ^ 2)⁻¹) := by field_simp
-        _ ≤ lam⁻¹ * μ := by gcongr)
+    (lam⁻¹ * μ) (mul_le_inv_mul_of_mul_mul_le hlam hμ)
     u (lam⁻¹ • f) ((ae_mul_eq_coeFn_smul lam⁻¹ heq).mono fun x hx => by
       rw [← hx, sum_inv_smul_mul_eq]
       ring)
@@ -459,16 +526,8 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_add_inner_add_mul_s
   have h := hKC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := fun x => lam⁻¹ * c x)
     (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹) (hell.inv_smul_of_le_mul hratio) hr₀
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (hb.const_smul _)
-    (hbB.mono fun x hx => by
-      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hlam', mul_left_comm]
-      exact (mul_le_mul_of_nonneg_left hx hlam').trans_eq (by field_simp))
-    (hc.const_mul _)
-    (hcG.mono fun x hx => by
-      rw [abs_mul, abs_of_nonneg hlam', mul_left_comm]
-      exact (mul_le_mul_of_nonneg_left hx hlam').trans_eq (by field_simp))
-    (lam⁻¹ * μ) (by
-      calc K * (r₀ ^ 2)⁻¹ = lam⁻¹ * (K * lam * (r₀ ^ 2)⁻¹) := by field_simp
-        _ ≤ lam⁻¹ * μ := by gcongr)
+    (ae_mul_norm_inv_smul_le hlam hbB) (hc.const_mul _) (ae_mul_abs_inv_mul_le hlam hcG)
+    (lam⁻¹ * μ) (mul_le_inv_mul_of_mul_mul_le hlam hμ)
     u (lam⁻¹ • f) ((ae_mul_eq_coeFn_smul lam⁻¹ heq).mono fun x hx => by
       rw [← hx, sum_inv_smul_mul_eq, Pi.smul_apply, real_inner_smul_left]
       ring)
