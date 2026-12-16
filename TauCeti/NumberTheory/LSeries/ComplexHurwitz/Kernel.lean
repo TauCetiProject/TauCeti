@@ -112,6 +112,19 @@ theorem hasDerivAt_hurwitzKernel_left (c t : ℂ) :
   simp only [hurwitzKernel_def, Pi.neg_apply]
   ring
 
+/-- On the disc `‖t‖ < 2π` the Hurwitz kernel satisfies `F_c(t) (e ^ t - 1) = t e ^ {(1 - c) t}`:
+it is the generating function `t e ^ {(1 - c) t} / (e ^ t - 1)` of the `B_k(1 - c)`. -/
+theorem hurwitzKernel_mul_exp_sub_one (c : ℂ) {t : ℂ} (ht : ‖t‖ < 2 * Real.pi) :
+    hurwitzKernel c t * (exp t - 1) = t * exp ((1 - c) * t) := by
+  have hd := Complex.dslope_exp_zero_ne_zero (w := -t) (by simpa using ht)
+  have hsd := sub_smul_dslope exp 0 (-t)
+  simp only [sub_zero, smul_eq_mul, exp_zero] at hsd
+  rw [hurwitzKernel_def, div_mul_eq_mul_div, div_eq_iff hd]
+  have he : exp t * exp (-t) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  have hc : exp ((1 - c) * t) = exp t * exp (-(c * t)) := by rw [← exp_add]; ring_nf
+  rw [hc]
+  linear_combination (exp t * exp (-(c * t))) * hsd + exp (-(c * t)) * he
+
 /-- The Taylor coefficients of the Hurwitz kernel at `t = 0` are the values of the Bernoulli
 polynomials at `1 - c`: `∂ₜⁿ F_c(0) = B_n(1 - c)`. -/
 private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (c : ℂ) (n : ℕ) :
@@ -121,18 +134,8 @@ private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (c : ℂ) (n :
   -- Near `0`, `F_c(t) (e ^ t - 1) = t e ^ {(1 - c) t}`.
   have hfun : hurwitzKernel c * (fun t ↦ exp (1 * t) - 1) =ᶠ[𝓝 0]
       (fun t ↦ t) * fun t ↦ exp ((1 - c) * t) := by
-    have hball : Metric.ball (0 : ℂ) (2 * Real.pi) ∈ 𝓝 0 :=
-      Metric.ball_mem_nhds 0 (by positivity)
-    filter_upwards [hball] with t ht
-    have hd := Complex.dslope_exp_zero_ne_zero (w := -t) (by simpa using ht)
-    have hsd := sub_smul_dslope exp 0 (-t)
-    simp only [sub_zero, smul_eq_mul, exp_zero] at hsd
-    simp only [Pi.mul_apply, hurwitzKernel_def, one_mul]
-    rw [div_mul_eq_mul_div, div_eq_iff hd]
-    have he : exp t * exp (-t) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-    have hc : exp ((1 - c) * t) = exp t * exp (-(c * t)) := by rw [← exp_add]; ring_nf
-    rw [hc]
-    linear_combination (exp t * exp (-(c * t))) * hsd + exp (-(c * t)) * he
+    filter_upwards [Metric.ball_mem_nhds (0 : ℂ) Real.two_pi_pos] with t ht
+    simpa using hurwitzKernel_mul_exp_sub_one c (mem_ball_zero_iff.1 ht)
   -- Hence its Taylor series times `exp - 1` is `X * rescale (1 - c) exp`, as for the Bernoulli
   -- generating function.
   have hseries : taylorSeries (hurwitzKernel c) 0 * (PowerSeries.exp ℂ - 1) =
@@ -140,10 +143,10 @@ private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (c : ℂ) (n :
     have h := taylorSeries_congr hfun
     rw [taylorSeries_mul hF (by fun_prop), taylorSeries_mul (by fun_prop) (by fun_prop),
       taylorSeries_id, taylorSeries_cexp_const_mul_zero] at h
-    have hsub : taylorSeries (fun t : ℂ ↦ exp (1 * t) - 1) 0 = PowerSeries.exp ℂ - 1 := by
-      rw [← Pi.sub_def (fun t : ℂ ↦ exp (1 * t)) fun _ ↦ 1,
-        taylorSeries_sub (by fun_prop) analyticAt_const, taylorSeries_cexp_const_mul_zero,
-        taylorSeries_const, map_one, PowerSeries.rescale_one, RingHom.id_apply]
+    have hsub : taylorSeries (fun t : ℂ ↦ exp (1 * t) - 1) 0 = PowerSeries.exp ℂ - 1 :=
+      (taylorSeries_sub (f := fun t ↦ exp (1 * t)) (g := fun _ ↦ 1) (by fun_prop)
+        analyticAt_const).trans <| by
+          rw [taylorSeries_cexp_const_mul_zero]; simp [taylorSeries_const]
     rwa [hsub] at h
   have hne : PowerSeries.exp ℂ - 1 ≠ 0 := fun h ↦ by
     simpa using congrArg (PowerSeries.coeff 1) h
@@ -151,8 +154,9 @@ private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (c : ℂ) (n :
   have hcoeff := congrArg (PowerSeries.coeff n) hB
   rw [hF.coeff_taylorSeries_eq_iteratedDeriv_div, PowerSeries.coeff_mk, map_smul,
     div_eq_iff (by exact_mod_cast n.factorial_ne_zero)] at hcoeff
-  rw [hcoeff, Algebra.smul_def, mul_comm, ← mul_assoc]
-  simp [n.factorial_ne_zero]
+  rw [hcoeff, Rat.smul_def]
+  push_cast
+  field_simp
 
 /-- The Taylor coefficients of the Hurwitz kernel at `t = 0`: `∂ₜⁿ F_c(0) = (-1) ^ n B_n(c)`,
 where `B_n` is the Bernoulli polynomial with `B₁(c) = c - 1 / 2`. -/
@@ -264,12 +268,14 @@ theorem hasDerivAt_hurwitzKernelRemainder_left (N : ℕ) (c t : ℂ) :
     funext fun c ↦ hurwitzKernelRemainder_def (N + 1) c t
   rw [hfun]
   refine hsum.congr_deriv ?_
+  -- Since `B_{k + 1}' = (k + 1) B_k`, the derivative of the term of degree `k + 1` is `-t` times
+  -- the term of degree `k`, and the constant term `B_0 = 1` has derivative `0`.
+  have hshift (k : ℕ) : (-1) ^ (k + 1) * aeval c (derivative (bernoulli (k + 1))) / (k + 1)! *
+      t ^ (k + 1) = -t * ((-1) ^ k * aeval c (bernoulli k) / k ! * t ^ k) := by
+    simp [derivative_bernoulli_add_one, Nat.factorial_succ]
+    field_simp
+    ring
   rw [hurwitzKernelRemainder_def, Finset.sum_range_succ', mul_sub, Finset.mul_sum]
-  simp only [derivative_bernoulli_add_one, Nat.factorial_succ, Polynomial.bernoulli_zero,
-    derivative_one, map_zero, mul_zero, zero_div, zero_mul, add_zero, map_mul, map_add,
-    map_natCast, map_one, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  field_simp
+  simp [hshift]
 
 end TauCeti
