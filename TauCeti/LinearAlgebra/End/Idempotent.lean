@@ -70,6 +70,10 @@ of a kernel is not.
 * `Module.End.maxGenEigenspace_zero_eq_ker_of_isIdempotentElem`: the generalized `0`-eigenspace
   of an idempotent endomorphism is its kernel, so the dimension of the kernel is the multiplicity
   of `0` as a root of the characteristic polynomial (`LinearMap.finrank_maxGenEigenspace_eq`).
+* `TauCeti.eq_zero_or_eq_one_of_finrank_eq_one_of_isIdempotentElem`: a ring that is
+  one-dimensional over a division ring acting on it by a scalar tower has no idempotents other
+  than `0` and `1`, since every element is a scalar multiple of the identity and a scalar
+  idempotent in a division ring is `0` or `1`.
 
 ## References
 
@@ -282,3 +286,32 @@ theorem maxGenEigenspace_zero_eq_ker_of_isIdempotentElem {R M : Type*} [CommRing
   f.maxGenEigenspace_zero_eq_ker_of_ker_sq_eq (by rw [sq, hf.eq])
 
 end Module.End
+
+/-! ### Idempotents in a one-dimensional ring -/
+
+namespace TauCeti
+
+section FinrankOne
+
+variable {K E : Type*} [DivisionRing K] [Ring E] [Module K E] [IsScalarTower K E E]
+
+/-- **A one-dimensional ring has no nontrivial idempotents.** Let `E` be a
+ring, also a module over a division ring `K` whose action on `E` is a scalar
+tower over the multiplication of `E`, and suppose `E` has dimension one over
+`K`. Then every idempotent element of `E` is `0` or `1`. -/
+theorem eq_zero_or_eq_one_of_finrank_eq_one_of_isIdempotentElem
+    (h : Module.finrank K E = 1) (e : E) (he : IsIdempotentElem e) :
+    e = 0 ∨ e = 1 := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (n := 0) h
+  have h1 : (1 : E) ≠ 0 := one_ne_zero
+  obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ h1).mp h e
+  have hcc : IsIdempotentElem c := by
+    refine smul_left_injective K h1 ?_
+    exact (map_mul (MonoidHom.smulOneHom : K →* E) c c).trans he.eq
+  rcases IsIdempotentElem.iff_eq_zero_or_one.mp hcc with rfl | rfl
+  · exact Or.inl (by simp)
+  · exact Or.inr (by simp)
+
+end FinrankOne
+
+end TauCeti
