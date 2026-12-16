@@ -180,6 +180,7 @@ theorem mem_summableSubalgebra_top (a : A) : a ∈ M.summableSubalgebra ∞ :=
   (mem_finiteSubmodule_schattenOperatorGauge_top_iff _).2 (M.isCompactOperator_commutator a)
 
 /-- Every Fredholm module is `∞`-summable. -/
+@[simp]
 theorem isSummable_top : M.IsSummable ∞ :=
   M.mem_summableSubalgebra_top
 
@@ -244,6 +245,7 @@ theorem mem_summableSubalgebra_prod (M' : FredholmModule A H') {a : A} :
     withLpProdMap_mem_finiteSubmodule_schattenOperatorGauge_iff]
 
 /-- A direct sum of Fredholm modules is `p`-summable exactly when both summands are. -/
+@[simp]
 theorem isSummable_prod_iff (M' : FredholmModule A H') :
     (M.prod M').IsSummable p ↔ M.IsSummable p ∧ M'.IsSummable p := by
   simp only [isSummable_iff_forall_mem_summableSubalgebra, mem_summableSubalgebra_prod,
@@ -251,9 +253,10 @@ theorem isSummable_prod_iff (M' : FredholmModule A H') :
 
 end Prod
 
-/-- On a finite-dimensional Hilbert space every operator has finite rank, so every Fredholm
-module is `p`-summable for every `p`. -/
+/-- On a finite-dimensional Hilbert space every Fredholm module is `p`-summable for every
+`p`. -/
 theorem isSummable_of_finiteDimensional [FiniteDimensional ℂ H] : M.IsSummable p := fun _ ↦
+  -- Every operator on a finite-dimensional space has finite rank.
   mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p (k := Module.finrank ℂ H)
     ((LinearMap.rank_le_domain _).trans_eq (Module.finrank_eq_rank ℂ H).symm)
 
@@ -310,11 +313,12 @@ theorem IsSummable.double_of_mul_self_sub_one_mul (h : M.IsSummable p) (hF₁ : 
   have hS : IsSelfAdjoint S := (CFC.sqrt_nonneg _).isSelfAdjoint
   have hSS : S * S = 1 - M.operator * M.operator :=
     CFC.sqrt_mul_sqrt_self _ (M.isSelfAdjoint_operator.one_sub_mul_self_nonneg hF₁)
-  -- The Gram operator of `S π(a)` is `-π(a*) (F² - 1) π(a)`.
+  have hD' : M.operator * M.operator - 1 = -(S * S) := by rw [hSS]; abel
+  -- The Gram operator of `S π(a)` is `π(a*) S² π(a) = -π(a*) (F² - 1) π(a)`.
   have hgram : (S ∘L M.rep a)† ∘L (S ∘L M.rep a) =
       M.rep (star a) ∘L (-((M.operator * M.operator - 1) * M.rep a)) ∘L (1 : H →L[ℂ] H) := by
-    rw [← mul_def, ← star_eq_adjoint, ← mul_def, ← mul_def, ← mul_def, star_mul, hS.star_eq,
-      ← map_star, ← sub_sub_cancel 1 (M.operator * M.operator), ← hSS]
+    rw [hD']
+    simp only [← mul_def, ← star_eq_adjoint, star_mul, hS.star_eq, map_star]
     noncomm_ring
   have hX := comp_comp_mem_finiteSubmodule_schattenOperatorGauge p (M.rep (star a))
     (Submodule.neg_mem _ (hD a)) (1 : H →L[ℂ] H)
@@ -324,10 +328,10 @@ theorem IsSummable.double_of_mul_self_sub_one_mul (h : M.IsSummable p) (hF₁ : 
 end Double
 
 /-- **Normalization of a module with `F² = 1`.** If `F² = 1`, the normalized module on `H ⊕ H` is
-`p`-summable exactly when `M` is: the sine replacement does nothing and the off-diagonal blocks
-of the doubling vanish. -/
+`p`-summable exactly when `M` is. -/
 theorem isSummable_normalize_iff (hF : M.operator * M.operator = 1) :
     M.normalize.IsSummable p ↔ M.IsSummable p := by
+  -- The sine replacement does nothing and the off-diagonal blocks of the doubling vanish.
   rw [normalize_def, isSummable_double_iff]
   simp only [M.sineReplacement_eq_self hF, hF, sub_self, CFC.sqrt_zero, zero_mul,
     Submodule.zero_mem, implies_true, and_true]

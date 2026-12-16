@@ -269,11 +269,12 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
 /-- **Approximation numbers of the Gram operator.** Between Hilbert spaces,
-`aₙ(T)² ≤ aₙ(T† T)`. On the orthogonal complement `Vᗮ` of a subspace of rank at most `n`, the
-C⋆-identity gives `‖T|_{Vᗮ}‖² = ‖(T|_{Vᗮ})† T|_{Vᗮ}‖ ≤ ‖T† T|_{Vᗮ}‖`, and the orthogonal-tail
-formula computes `aₙ(T† T)` as the infimum of the right-hand side. -/
+`aₙ(T)² ≤ aₙ(T† T)`. -/
 theorem sq_singularValue_le_singularValue_adjoint_comp_self (T : E →L[𝕜] F) (n : ℕ) :
     T.singularValue n ^ 2 ≤ (T† ∘L T).singularValue n := by
+  -- On `Vᗮ`, with `V` of rank at most `n`, the C⋆-identity gives
+  -- `‖T|_{Vᗮ}‖² = ‖(T|_{Vᗮ})† T|_{Vᗮ}‖ ≤ ‖T† T|_{Vᗮ}‖`, and the orthogonal-tail formula computes
+  -- `aₙ(T† T)` as the infimum of the right-hand side.
   have : Nonempty {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ n} := ⟨⟨⊥, by simp⟩⟩
   rw [(T† ∘L T).singularValue_eq_iInf_nnnorm_comp_orthogonal n]
   refine le_ciInf fun V ↦ ?_
@@ -285,8 +286,9 @@ theorem sq_singularValue_le_singularValue_adjoint_comp_self (T : E →L[𝕜] F)
         gcongr
         exact T.singularValue_le_nnnorm_comp_orthogonal V.property
     _ = ‖J† ∘L ((T† ∘L T) ∘L J)‖₊ := by
-        rw [sq, ← NNReal.coe_inj, NNReal.coe_mul, coe_nnNorm, coe_nnNorm,
-          ← norm_adjoint_comp_self, adjoint_comp]
+        rw [← NNReal.coe_inj]
+        push_cast [sq]
+        rw [← norm_adjoint_comp_self, adjoint_comp]
         simp only [comp_assoc]
     _ ≤ ‖J†‖₊ * ‖(T† ∘L T) ∘L J‖₊ := opNNNorm_comp_le _ _
     _ ≤ ‖(T† ∘L T) ∘L J‖₊ := mul_le_of_le_one_left zero_le hJ

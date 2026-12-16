@@ -247,11 +247,12 @@ theorem adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff (X : E →L[𝕜] 
     schattenGauge_adjoint]
 
 /-- **Square-root estimate.** If the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q`
-for every `q ≥ 2p`: the approximation numbers satisfy `aₙ(X)² ≤ aₙ(X† X)`. -/
+for every `q ≥ 2p`. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem {q : ℝ≥0∞}
     [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) {X : E →L[𝕜] F}
     (hX : X† ∘L X ∈ (schattenOperatorGauge p E E).finiteSubmodule) :
     X ∈ (schattenOperatorGauge q E F).finiteSubmodule := by
+  -- The approximation numbers satisfy `aₙ(X)² ≤ aₙ(X† X)`.
   have hsq := sq_singularValue_le_singularValue_adjoint_comp_self X
   by_cases hp : p = ∞
   · subst hp
