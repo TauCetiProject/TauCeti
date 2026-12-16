@@ -144,17 +144,17 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     GeneralLinearGroup.exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem
       (K := E) (ι := p)
   let leviM : GL p 𝔸[E] → adelicUnitaryGroup E s := fun m ↦
-    D.adelicLevi (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E] m, 1)
+    D.adelicLevi (TauCeti.prodEquivGL p (InfiniteAdeleRing E) 𝔸ᶠ[E] m, 1)
   refine ⟨N ×ˢ ((adelicUnitaryGroup.maxCompact E s : Set (adelicUnitaryGroup E s)) * leviM '' M)⁻¹,
     hN.prod ((adelicUnitaryGroup.isCompact_maxCompact s).mul
       (hM.image (D.continuous_adelicLevi.comp
-        (GeneralLinearGroup.continuous_prodEquiv.prodMk continuous_const)))).inv, fun g γ ↦ ?_⟩
+        (TauCeti.continuous_prodEquivGL.prodMk continuous_const)))).inv, fun g γ ↦ ?_⟩
   -- Iwasawa decomposition of `γ⁻¹ g`, `GL_p` reduction of `a`, and additive shift of `y⁻¹ z (y⁻¹)ᴴ`
   obtain ⟨κ, hκ, a, -, -, c, z, g₀, h_iwa⟩ :=
     exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi h₄ h₇ D hj (0 : p → ℕ)
       ((V.rationalEmbedding γ)⁻¹ * g)
   obtain rfl : c = 0 := Subsingleton.elim c 0; obtain rfl : g₀ = 1 := Subsingleton.elim g₀ 1
-  let aA : GL p 𝔸[E] := (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm a
+  let aA : GL p 𝔸[E] := (TauCeti.prodEquivGL p (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm a
   obtain ⟨x, y, hm, -⟩ := hM_red aA
   let yInf : GL p (InfiniteAdeleRing E) := GeneralLinearGroup.map (algebraMap E _) y⁻¹
   let yFin : GL p 𝔸ᶠ[E] := GeneralLinearGroup.map (algebraMap E _) y⁻¹
@@ -170,20 +170,23 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     set m : GL p 𝔸[E] := aA⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸[E]) y *
       (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)⁻¹
     have hprod : d * ((yInf, yFin) * a) =
-        (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E] m)⁻¹ := by
-      have hy : GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
+        (TauCeti.prodEquivGL p (InfiniteAdeleRing E) 𝔸ᶠ[E] m)⁻¹ := by
+      have hd : d = TauCeti.prodEquivGL p (InfiniteAdeleRing E) 𝔸ᶠ[E]
+          (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i) :=
+        Prod.ext (TauCeti.prodEquivGL_apply_fst _).symm (TauCeti.prodEquivGL_apply_snd _).symm
+      have hy : TauCeti.prodEquivGL p (InfiniteAdeleRing E) 𝔸ᶠ[E]
           (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) =
           (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) y,
             GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y) := by
-        rw [GeneralLinearGroup.prodEquiv_apply]
-        refine Prod.ext ?_ ?_
-        · exact (GeneralLinearGroup.map_comp_apply _ _ y).symm.trans <|
-            congrArg (GeneralLinearGroup.map · y)
-              (RingHom.ext fun _ ↦ AdeleRing.algebraMap_fst_def (𝓞 E) E _)
-        · exact (GeneralLinearGroup.map_comp_apply _ _ y).symm.trans <|
-            congrArg (GeneralLinearGroup.map · y)
-              (RingHom.ext fun _ ↦ AdeleRing.algebraMap_snd_def (𝓞 E) E _)
-      simp only [d, m, aA, map_mul, map_inv, MulEquiv.apply_symm_apply, hy, _root_.mul_inv_rev,
+        have ha : algebraMap E 𝔸[E] =
+            RingHom.prod (algebraMap E (InfiniteAdeleRing E)) (algebraMap E 𝔸ᶠ[E]) := rfl
+        refine Prod.ext ((TauCeti.prodEquivGL_apply_fst _).trans <|
+          (GeneralLinearGroup.map_comp_apply _ _ y).symm.trans ?_)
+          ((TauCeti.prodEquivGL_apply_snd _).trans <|
+            (GeneralLinearGroup.map_comp_apply _ _ y).symm.trans ?_)
+        · rw [← GeneralLinearGroup.map_comp, ha, RingHom.fst_comp_prod]
+        · rw [← GeneralLinearGroup.map_comp, ha, RingHom.snd_comp_prod]
+      simp only [hd, m, aA, map_mul, map_inv, MulEquiv.apply_symm_apply, hy, _root_.mul_inv_rev,
         inv_inv, Prod.inv_mk, yInf, yFin, mul_assoc]
     have hlevi : D.adelicLevi (d, 1) * D.adelicLevi ((yInf, yFin) * a, 1) = (leviM m)⁻¹ := by
       rw [← map_mul, Prod.mk_mul_mk, one_mul, hprod]
