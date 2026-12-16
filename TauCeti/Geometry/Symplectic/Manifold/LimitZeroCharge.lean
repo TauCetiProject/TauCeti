@@ -41,7 +41,9 @@ zero charges of `σ ∘ D_ρ`. It does not depend on `ρ`
 anything. The same localization gives the laws, for discs with compact `σ⁻¹(Z)`:
 
 * **vacuum**: the limit zero charge of a disc missing `Z` is zero
-  (`TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_zero`);
+  (`TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_zero`); so is that of a disc with compact
+  `σ⁻¹(Z)` missing a set `Z'` off which the family eventually vanishes nowhere on compact sets
+  (`TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_zero_of_forall_notMem`);
 * **homotopy**: it is constant along a homotopy with compact total preimage of `Z`
   (`TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_of_homotopy`);
 * **degree**: it multiplies by the degree of a proper reparametrization `θ : 𝔻 → 𝔻`
@@ -94,6 +96,9 @@ section zero-charge limits are preserved by it (`TauCeti.IsSectionZeroChargeLimi
   `TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_sum_of_isOpenEmbedding`: the vacuum, homotopy,
   degree and additivity laws of the limit zero charge;
   `TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_sum` is additivity over round subdiscs.
+* `TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_zero_of_forall_notMem`,
+  `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero_of_forall_notMem`: vacuum off
+  a second set `Z'`, for discs with compact preimage of `Z` missing `Z'`.
 * `TauCeti.IsSectionZeroChargeLimit.exists_isZeroChargeLimit`: along a map from a contractible
   space, a section zero-charge limit is a zero-charge limit of functions.
 * `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero`,
@@ -287,6 +292,22 @@ theorem limitZeroCharge_eq_zero [l.NeBot] {σ : C(𝔻, Y)} (hσ : ∀ z, σ z �
   filter_upwards [eventually_forall_mem_of_apply_discRetraction_eq_zero h.eventually_ne_zero hρ hρ₁
     isOpen_empty (fun _ hz ↦ hz.elim) fun z hz ↦ absurd hz (hσ z)] with k hk
   exact ContinuousMap.zeroCharge_eq_zero_of_forall_ne_zero fun z hz ↦ hk z hz
+
+/-- **Vacuum off a second set.** If the functions `α k` eventually vanish nowhere on every compact
+set missing `Z'`, the limit zero charge of a disc `σ` missing `Z'`, with compact preimage `σ⁻¹(Z)`,
+vanishes. For `Z' = Z` this is `TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_zero`, where the
+compactness of `σ⁻¹(Z) = ∅` is automatic. -/
+theorem limitZeroCharge_eq_zero_of_forall_notMem [l.NeBot] {Z' : Set Y}
+    (hne : ∀ ⦃K : Set Y⦄, IsCompact K → Disjoint K Z' → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0)
+    {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) (hσ' : ∀ z, σ z ∉ Z') :
+    limitZeroCharge l α Z σ = 0 := by
+  obtain ⟨ρ₀, ρ, hρ₀, hρ₀ρ, hρ₁, hσρ₀⟩ := exists_forall_norm_lt_of_isCompact hσ
+  have hρ : 0 ≤ ρ := hρ₀.trans hρ₀ρ.le
+  obtain ⟨k, hk, hk'⟩ := ((h.eventually_zeroCharge_eq_limitZeroCharge hρ hρ₁ hρ₀ρ hσρ₀).and
+    (eventually_forall_mem_of_apply_discRetraction_eq_zero hne hρ hρ₁ isOpen_empty
+      (fun _ hz ↦ hz.elim) fun z hz ↦ absurd hz (hσ' z))).exists
+  rw [← hk]
+  exact ContinuousMap.zeroCharge_eq_zero_of_forall_ne_zero fun z hz ↦ hk' z hz
 
 /-- **Homotopy invariance.** The limit zero charge is constant along a homotopy of discs whose total
 preimage of `Z` in `[0, 1] × 𝔻` is compact. -/
@@ -632,6 +653,26 @@ theorem limitSectionZeroCharge_eq_zero [l.NeBot] {σ : C(𝔻, Y)} (hσ : ∀ z,
   obtain ⟨c, hc, hid, -⟩ := h.exists_isZeroChargeLimit_disc σ
   rw [hid]
   exact hc.limitZeroCharge_eq_zero hσ
+
+/-- **Vacuum off a second set.** If the maps `s k` eventually vanish nowhere on every compact set
+missing `Z'`, the limit zero charge of a disc `σ` missing `Z'`, with compact preimage `σ⁻¹(Z)`,
+vanishes. -/
+theorem limitSectionZeroCharge_eq_zero_of_forall_notMem [l.NeBot] {Z' : Set Y}
+    (hne : ∀ ⦃K : Set Y⦄, IsCompact K → Disjoint K Z' → ∀ᶠ k in l, ∀ y ∈ K, (s k y).snd ≠ 0)
+    {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) (hσ' : ∀ z, σ z ∉ Z') :
+    limitSectionZeroCharge l s Z σ = 0 := by
+  -- Read `s k` along `σ` through its coordinate `c k` in a frame, a function on `𝔻` vanishing
+  -- exactly where `s k ∘ σ` does.
+  choose c hc hc₀ using fun k ↦ (s k).exists_sectionZeroCharge_comp_eq_zeroCharge σ
+  have hid := limitSectionZeroCharge_comp_eq_limitZeroCharge (l := l) (Z := Z) hc
+    (ContinuousMap.id 𝔻)
+  rw [ContinuousMap.comp_id] at hid
+  rw [hid]
+  refine (h.isZeroChargeLimit hc fun k b ↦ (hc₀ k b).1).limitZeroCharge_eq_zero_of_forall_notMem
+    (Z' := σ ⁻¹' Z') (fun K hK hKZ' ↦ ?_) hσ hσ'
+  have hσK : Disjoint (σ '' K) Z' := Set.disjoint_image_left.2 hKZ'
+  filter_upwards [hne (hK.image σ.continuous) hσK] with k hk b hb hcb
+  exact hk _ ⟨b, hb, rfl⟩ ((hc₀ k b).1 hcb)
 
 /-- **Homotopy invariance.** The limit zero charge is constant along a homotopy of discs whose total
 preimage of `Z` in `[0, 1] × 𝔻` is compact. -/
