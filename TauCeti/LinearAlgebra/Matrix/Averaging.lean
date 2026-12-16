@@ -11,10 +11,11 @@ public import TauCeti.LinearAlgebra.Projectivization.Projector
 # The averaging matrix
 
 On a type with `n` elements, the averaging matrix `J / n`, with `J` the all-ones matrix, is the
-rank-one projector `TauCeti.rankOneProjector 1` onto the constant vectors. Over a field of
-characteristic zero it is idempotent of trace and rank `1`, and its complement `1 - J / n` has rank
-`n - 1`. Together with `J = n (J / n)`, this splits the all-ones matrix, and the adjacency matrices
-of complete graphs and their Kronecker products, into complete orthogonal idempotents.
+rank-one projector `TauCeti.rankOneProjector 1`. When `n` is invertible in the field, it projects
+onto the constant vectors; otherwise it is `0`. Over a field of characteristic zero it is
+idempotent of trace and rank `1`, and its complement `1 - J / n` has rank `n - 1`. Together with
+`J = n (J / n)`, this splits the all-ones matrix, and the adjacency matrices of complete graphs and
+their Kronecker products, into complete orthogonal idempotents.
 
 ## Main definitions
 
@@ -37,8 +38,9 @@ namespace TauCeti.Matrix
 
 variable (K ι : Type*) [Field K] [Fintype ι]
 
-/-- The averaging matrix `J / n` on a type with `n` elements, with `J` the all-ones matrix: the
-projector onto the constant vectors. -/
+/-- The averaging matrix `J / n` on a type with `n` elements, with `J` the all-ones matrix. When
+`n` is invertible in `K` (for instance in characteristic zero), it is the projector onto the
+constant vectors; otherwise it is `0`. -/
 noncomputable def averaging : Matrix ι ι K :=
   rankOneProjector 1
 
