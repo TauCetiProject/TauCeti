@@ -8,9 +8,9 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ColoringSign
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
