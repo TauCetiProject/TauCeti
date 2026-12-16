@@ -54,13 +54,7 @@ def IsRegular (Y : StateCoefficients R V M) : Prop :=
 theorem support_bddBelow (Y : StateCoefficients R V M) (h : IsRegular Y) (a : V) (b : M) :
     BddBelow (Function.support fun j : ℤ => (Y a j) b) := by
   obtain ⟨N, hN⟩ := h a b
-  refine ⟨-N, ?_⟩
-  intro j hj
-  rw [Function.mem_support] at hj
-  by_contra hjN
-  have hz := hN (-j - 1) (by omega)
-  rw [show -(-j - 1) - 1 = j by omega] at hz
-  exact hj hz
+  exact Function.bddBelow_support_of_eventually_mode_eq_zero (fun j : ℤ => (Y a j) b) hN
 
 /-- Eventual mode truncation is exactly bounded-below support on each action vector. -/
 theorem isRegular_iff_bddBelow_support (Y : StateCoefficients R V M) :
@@ -90,7 +84,7 @@ def toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y) :
     simp only [VertexOperator.of_coeff, HVertexOperator.coeff_of_coeff, map_add]
   map_smul' c a := by
     apply HVertexOperator.coeff_inj
-    simp only [VertexOperator.of_coeff, HVertexOperator.coeff_of_coeff, map_smul]
+    simp only [VertexOperator.of_coeff, HVertexOperator.coeff_of_coeff, map_smul, RingHom.id_apply]
 
 /-- Every integer mode is preserved on every state, as an actual endomorphism of M. -/
 @[simp]
@@ -104,18 +98,19 @@ theorem ncoeff_toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y)
 theorem coeff_toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y)
     (a : V) (j : ℤ) : HVertexOperator.coeff (toNativeFields Y h a) j = Y a j := by
   rw [VertexOperator.coeff_eq_ncoeff, ncoeff_toNativeFields]
-  congr 1
-  omega
+  simp only [neg_sub, sub_neg_eq_add, add_sub_cancel_left]
 
 /-- Recover the whole exponent-indexed state-field family from native fields. -/
-def _root_.LinearMap.toVertexExponentCoefficients (F : V →ₗ[R] VertexOperator R M) : StateCoefficients R V M :=
+def _root_.LinearMap.toVertexExponentCoefficients
+    (F : V →ₗ[R] VertexOperator R M) : StateCoefficients R V M :=
   HVertexOperator.coeff.comp F
 
 /-- Evaluate the full exponent coefficient family recovered from a native field map. -/
 @[simp]
 theorem _root_.LinearMap.toVertexExponentCoefficients_apply
     (F : V →ₗ[R] VertexOperator R M) (a : V) (j : ℤ) :
-    F.toVertexExponentCoefficients a j = HVertexOperator.coeff (F a) j := rfl
+    F.toVertexExponentCoefficients a j = HVertexOperator.coeff (F a) j := by
+  simp only [LinearMap.toVertexExponentCoefficients, LinearMap.comp_apply]
 
 /-- Native Laurent fields supply the same pointwise source regularity condition. -/
 theorem _root_.LinearMap.toVertexExponentCoefficients_isRegular (F : V →ₗ[R] VertexOperator R M) :
@@ -129,7 +124,8 @@ theorem _root_.LinearMap.toVertexExponentCoefficients_isRegular (F : V →ₗ[R]
 
 /-- Source coefficients survive a forward-then-reverse conversion unchanged. -/
 @[simp]
-theorem _root_.LinearMap.toVertexExponentCoefficients_toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y) :
+theorem _root_.LinearMap.toVertexExponentCoefficients_toNativeFields
+    (Y : StateCoefficients R V M) (h : IsRegular Y) :
     LinearMap.toVertexExponentCoefficients (toNativeFields Y h) = Y := by
   apply LinearMap.ext
   intro a
@@ -138,8 +134,10 @@ theorem _root_.LinearMap.toVertexExponentCoefficients_toNativeFields (Y : StateC
 
 /-- Native fields survive a reverse-then-forward conversion unchanged. -/
 @[simp]
-theorem _root_.LinearMap.toNativeFields_toVertexExponentCoefficients (F : V →ₗ[R] VertexOperator R M) :
-    toNativeFields (LinearMap.toVertexExponentCoefficients F) (LinearMap.toVertexExponentCoefficients_isRegular F) = F := by
+theorem _root_.LinearMap.toNativeFields_toVertexExponentCoefficients
+    (F : V →ₗ[R] VertexOperator R M) :
+    toNativeFields (LinearMap.toVertexExponentCoefficients F)
+      (LinearMap.toVertexExponentCoefficients_isRegular F) = F := by
   apply LinearMap.ext
   intro a
   apply HVertexOperator.coeff_inj
@@ -158,7 +156,8 @@ and all-state native Laurent fields; no grading or global pole bound is added. -
 def regularCoefficientsEquivNativeFields :
     {Y : StateCoefficients R V M // IsRegular Y} ≃ (V →ₗ[R] VertexOperator R M) where
   toFun Y := toNativeFields Y.val Y.property
-  invFun F := ⟨LinearMap.toVertexExponentCoefficients F, LinearMap.toVertexExponentCoefficients_isRegular F⟩
+  invFun F := ⟨LinearMap.toVertexExponentCoefficients F,
+    LinearMap.toVertexExponentCoefficients_isRegular F⟩
   left_inv Y := Subtype.ext (LinearMap.toVertexExponentCoefficients_toNativeFields Y.val Y.property)
   right_inv F := LinearMap.toNativeFields_toVertexExponentCoefficients F
 
@@ -166,14 +165,16 @@ def regularCoefficientsEquivNativeFields :
 @[simp]
 theorem regularCoefficientsEquivNativeFields_apply
     (Y : {Y : StateCoefficients R V M // IsRegular Y}) :
-    regularCoefficientsEquivNativeFields Y = toNativeFields Y.val Y.property := rfl
+    regularCoefficientsEquivNativeFields Y = toNativeFields Y.val Y.property := by
+  simp only [regularCoefficientsEquivNativeFields]
 
 /-- The inverse equivalence projection recovers every exponent coefficient. -/
 @[simp]
 theorem regularCoefficientsEquivNativeFields_symm_apply_val
     (F : V →ₗ[R] VertexOperator R M) :
     (regularCoefficientsEquivNativeFields.symm F).val =
-      F.toVertexExponentCoefficients := rfl
+      F.toVertexExponentCoefficients := by
+  simp only [regularCoefficientsEquivNativeFields]
 
 end FieldDictionary
 

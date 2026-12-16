@@ -30,23 +30,20 @@ namespace TauCeti.VertexCoefficientComparison
 
 variable {M : Type*}
 
-private theorem negIndex_involutive (j : ℤ) : -(-j - 1) - 1 = j := by omega
-
-private theorem negIndex_add_one (j : ℤ) : -(j + 1) - 1 = -j - 1 - 1 := by omega
-
 /-- Convert exponent indices to native normalized mode indices. -/
 def reindex (c : FormalDistribution M) : FormalDistribution M :=
   fun m n => c (-m - 1) (-n - 1)
 
 /-- Evaluate the full index dictionary at a pair of mode indices. -/
 theorem reindex_apply (c : FormalDistribution M) (m n : ℤ) :
-    reindex c m n = c (-m - 1) (-n - 1) := rfl
+    reindex c m n = c (-m - 1) (-n - 1) := by
+  simp only [reindex]
 
 /-- The full index dictionary is its own inverse. -/
 @[simp]
 theorem reindex_reindex (c : FormalDistribution M) : reindex (reindex c) = c := by
   funext m n
-  simp only [reindex_apply, negIndex_involutive]
+  simp only [reindex_apply, neg_sub, sub_neg_eq_add, add_sub_cancel_left]
 
 /-- No coefficients are lost under the index dictionary. -/
 theorem reindex_injective : Function.Injective (reindex (M := M)) := by
@@ -59,7 +56,9 @@ section Zero
 variable [Zero M]
 
 @[simp]
-theorem reindex_zero : reindex (0 : FormalDistribution M) = 0 := rfl
+theorem reindex_zero : reindex (0 : FormalDistribution M) = 0 := by
+  simp only [reindex]
+  rfl
 
 /-- Vanishing is preserved and reflected by the full index dictionary. -/
 @[simp]
@@ -84,7 +83,8 @@ def exponentMulSub (c : FormalDistribution M) : FormalDistribution M :=
 
 /-- Evaluate exponent multiplication by the variable difference. -/
 theorem exponentMulSub_apply (c : FormalDistribution M) (m n : ℤ) :
-    exponentMulSub c m n = c (m - 1) n - c m (n - 1) := rfl
+    exponentMulSub c m n = c (m - 1) n - c m (n - 1) := by
+  simp only [exponentMulSub]
 
 end Sub
 
@@ -97,7 +97,7 @@ theorem reindex_exponentMulSub (c : FormalDistribution M) :
     reindex (exponentMulSub c) = FormalDistribution.mulSub (reindex c) := by
   funext m n
   simp only [reindex_apply, exponentMulSub_apply, FormalDistribution.mulSub_apply,
-    negIndex_add_one]
+    neg_add, sub_eq_add_neg]
 
 /-- The same conjugacy holds for every standard function iterate. -/
 theorem reindex_exponentMulSub_iterate (N : ℕ) (c : FormalDistribution M) :
@@ -159,7 +159,8 @@ def stateCommutator (Y : StateCoefficients R V M) (a b : V) :
 
 /-- Evaluate the state-field commutator without unfolding its definition. -/
 theorem stateCommutator_apply (Y : StateCoefficients R V M) (a b : V) (m n : ℤ) :
-    stateCommutator Y a b m n = Y a m * Y b n - Y b n * Y a m := rfl
+    stateCommutator Y a b m n = Y a m * Y b n - Y b n * Y a m := by
+  simp only [stateCommutator]
 
 end StateCommutator
 
@@ -175,7 +176,7 @@ theorem exponentCommutator_toNativeFields (Y : StateCoefficients R V M)
       stateCommutator Y a b := by
   funext m n
   simp only [VertexOperator.exponentCommutator_apply, stateCommutator_apply,
-    ncoeff_toNativeFields, negIndex_involutive]
+    ncoeff_toNativeFields, neg_sub, sub_neg_eq_add, add_sub_cancel_left]
 
 /-- Source locality is equivalent to native locality at the same arbitrary order. -/
 @[simp]
