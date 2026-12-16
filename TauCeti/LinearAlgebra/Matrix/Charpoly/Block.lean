@@ -18,7 +18,8 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 
 The characteristic polynomial of the block-diagonal matrix `Matrix.blockDiagonal' A`, whose blocks
 `A i` may have different sizes, is the product of the characteristic polynomials of the blocks
-(`Matrix.charpoly_blockDiagonal'`). This extends Mathlib's `Matrix.charpoly_fromBlocks_zero₁₂`
+(`Matrix.charpoly_blockDiagonal'`), and likewise for `Matrix.blockDiagonal A` with blocks of one
+size (`Matrix.charpoly_blockDiagonal`). This extends Mathlib's `Matrix.charpoly_fromBlocks_zero₁₂`
 from two blocks to finitely many. The characteristic polynomial of a block matrix
 `[[A, B], [B, A]]` with square blocks is that of `A + B` times that of `A - B`
 (`Matrix.charpoly_fromBlocks_eq_charpoly_add_mul_charpoly_sub`).
@@ -67,6 +68,18 @@ theorem charpoly_blockDiagonal' (A : ∀ i, Matrix (m i) (m i) R) :
     · simp [charmatrix_apply, blockDiagonal'_apply_eq, diagonal_apply]
     · simp [blockDiagonal'_apply_ne _ _ _ h, h]
   simp only [charpoly, h, det_blockDiagonal']
+
+/-- The characteristic polynomial of a block-diagonal matrix is the product of the characteristic
+polynomials of its blocks. -/
+@[simp]
+theorem charpoly_blockDiagonal {p : Type*} [Fintype p] [DecidableEq p] (A : o → Matrix p p R) :
+    (blockDiagonal A).charpoly = ∏ i, (A i).charpoly := by
+  have h : charmatrix (blockDiagonal A) = blockDiagonal fun i ↦ charmatrix (A i) := by
+    ext ⟨k, i⟩ ⟨l, j⟩
+    rcases eq_or_ne i j with rfl | h
+    · simp [charmatrix_apply, blockDiagonal_apply_eq, diagonal_apply]
+    · simp [blockDiagonal_apply_ne _ _ _ h, h]
+  simp only [charpoly, h, det_blockDiagonal]
 
 section FromBlocks
 
