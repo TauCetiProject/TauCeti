@@ -10,6 +10,7 @@ import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import TauCeti.RingTheory.LocalProperties.Fiber.Splitting
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
 # Exactness and splitting of a complex detected on the residue field
@@ -88,11 +89,7 @@ theorem exists_comp_liftQ_eq_id_of_exact_lTensor_residueField (h : range f ≤ k
   refine ((range f).liftQ g h).exists_leftInverse_iff_forall_injective_lTensor_residueField.mpr
     fun I hI ↦ ?_
   obtain rfl := eq_maximalIdeal hI
-  -- `ResidueField R` is by definition `R ⧸ maximalIdeal R`, which maps isomorphically onto the
-  -- residue field of the maximal ideal.
-  let e : ResidueField R ≃ₗ[R] (maximalIdeal R).ResidueField := .ofBijective
-    (IsScalarTower.toAlgHom R (R ⧸ maximalIdeal R) _).toLinearMap
-    (maximalIdeal R).bijective_algebraMap_quotient_residueField
+  let e := (TauCeti.IsLocalRing.maximalIdealResidueFieldAlgEquiv R).symm.toLinearEquiv
   have hc : ((range f).liftQ g h).lTensor _ ∘ₗ (e.rTensor (N ⧸ range f)).toLinearMap =
       (e.rTensor P).toLinearMap ∘ₗ ((range f).liftQ g h).lTensor _ := by
     rw [LinearEquiv.coe_rTensor, LinearEquiv.coe_rTensor, lTensor_comp_rTensor,
