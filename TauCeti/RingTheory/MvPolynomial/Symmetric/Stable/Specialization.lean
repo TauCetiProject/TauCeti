@@ -60,7 +60,7 @@ for every `n`.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.algHom_of_eq_pow_mul_of_stableEsymm`: a specialization with
+* `TauCeti.SymmetricFunction.apply_eq_pow_mul_apply_of_stableEsymm`: a specialization with
   `φ(eₙ) = cⁿ ψ(eₙ)` for every `n ≥ 1` satisfies `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`.
 * `TauCeti.SymmetricFunction.extendScalars_map`: the `S`-linear extension of a specialization
   restricts to it along the change of coefficients.
@@ -177,7 +177,7 @@ end Rat
 /-- **A specialization scaling the `eₙ` scales every homogeneous symmetric function**: if
 `φ(eₙ) = cⁿ ψ(eₙ)` for every `n ≥ 1`, then `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`, since `f`
 is a polynomial of weighted degree `n` in the `eᵣ`. -/
-theorem algHom_of_eq_pow_mul_of_stableEsymm {φ ψ : SymmetricFunction R →ₐ[R] A} {c : A}
+theorem apply_eq_pow_mul_apply_of_stableEsymm {φ ψ : SymmetricFunction R →ₐ[R] A} {c : A}
     (h : ∀ r, φ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) =
       c ^ (r + 1) * ψ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))))
     {n : ℕ} (f : stableSymmetricSubmodule R n) :
@@ -215,29 +215,40 @@ theorem extendScalars_of_stableHsymm (φ : SymmetricFunction R →ₐ[R] A) (n :
   | zero => simp
   | succ r => exact liftHsymm_apply_of_stableHsymm _ r
 
+/-- If the ring homomorphisms `f : T → R` and `g : T → S` agree in `A`, then the `S`-linear
+extension of `φ` agrees with `φ` on the symmetric functions with coefficients from `T`. -/
+theorem extendScalars_map_of_algebraMap_eq {T : Type*} [CommRing T] {f : T →+* R} {g : T →+* S}
+    (h : ∀ r, algebraMap S A (g r) = algebraMap R A (f r)) (φ : SymmetricFunction R →ₐ[R] A)
+    (x : SymmetricFunction T) : extendScalars S φ (map g x) = φ (map f x) :=
+  DFunLike.congr_fun (f := (extendScalars S φ).toRingHom.comp (map g))
+    (g := φ.toRingHom.comp (map f))
+    (ringHom_ext_of_stableHsymm (fun r => by simp [h]) fun n => by simp) x
+
 /-- **The `S`-linear extension of `φ` extends `φ`**: on a symmetric function with coefficients
 from `R` it takes the value of `φ`. -/
 @[simp]
 theorem extendScalars_map [Algebra R S] [IsScalarTower R S A] (φ : SymmetricFunction R →ₐ[R] A)
     (x : SymmetricFunction R) : extendScalars S φ (map (algebraMap R S) x) = φ x := by
-  have h : (extendScalars S φ).toRingHom.comp (map (algebraMap R S)) = φ.toRingHom :=
-    ringHom_ext_of_stableHsymm (fun r => by simp [← IsScalarTower.algebraMap_apply])
-      fun n => by simp
-  exact DFunLike.congr_fun h x
+  simpa using extendScalars_map_of_algebraMap_eq (f := RingHom.id R)
+    (fun r => (IsScalarTower.algebraMap_apply R S A r).symm) φ x
 
-/-- The `S`-linear extension of `φ` takes the value `φ(pₙ)` at `pₙ`, since `pₙ` is a polynomial in
-the `hᵣ` with integer coefficients. -/
+/-- The `S`-linear extension of `φ` takes the value `φ(eₙ)` at `eₙ`. -/
+@[simp]
+theorem extendScalars_of_stableEsymm (φ : SymmetricFunction R →ₐ[R] A) (n : ℕ) :
+    extendScalars S φ (DirectSum.of _ n (stableEsymm S n)) =
+      φ (DirectSum.of _ n (stableEsymm R n)) := by
+  simpa using extendScalars_map_of_algebraMap_eq (f := Int.castRingHom R) (g := Int.castRingHom S)
+    (RingHom.congr_fun (RingHom.ext_int ((algebraMap S A).comp _) ((algebraMap R A).comp _)))
+    φ (DirectSum.of _ n (stableEsymm ℤ n))
+
+/-- The `S`-linear extension of `φ` takes the value `φ(pₙ)` at `pₙ`. -/
 @[simp]
 theorem extendScalars_of_stablePsum (φ : SymmetricFunction R →ₐ[R] A) {n : ℕ} (hn : n ≠ 0) :
     extendScalars S φ (DirectSum.of _ n (stablePsum S hn)) =
       φ (DirectSum.of _ n (stablePsum R hn)) := by
-  -- both sides restrict to the same ring homomorphism on the symmetric functions over `ℤ`
-  have h : (extendScalars S φ).toRingHom.comp (map (Int.castRingHom S)) =
-      φ.toRingHom.comp (map (Int.castRingHom R)) :=
-    ringHom_ext_of_stableHsymm (fun r => by
-      rw [← RingHom.comp_apply _ (algebraMap ℤ _), ← RingHom.comp_apply _ (algebraMap ℤ _),
-        RingHom.ext_int (RingHom.comp _ (algebraMap ℤ _)) (RingHom.comp _ _)]) fun n => by simp
-  simpa using DFunLike.congr_fun h (DirectSum.of _ n (stablePsum ℤ hn))
+  simpa using extendScalars_map_of_algebraMap_eq (f := Int.castRingHom R) (g := Int.castRingHom S)
+    (RingHom.congr_fun (RingHom.ext_int ((algebraMap S A).comp _) ((algebraMap R A).comp _)))
+    φ (DirectSum.of _ n (stablePsum ℤ hn))
 
 end ExtendScalars
 

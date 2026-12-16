@@ -29,9 +29,9 @@ Multiplication of alphabets distributes over their sum, `f[X·(φ + ψ)] = ∑ f
 specializations to the convolution group of endomorphisms, so it also turns the negative of an
 alphabet into the convolution inverse. For one letter `t`, `f[t X] = tⁿ f` in degree `n`.
 
-No λ-structure on `A` is used. When `A` has the structure of a special λ-ring in which the letters
-`a₀, …, a_(d-1)` are line elements, `f[X·(a₀ + ⋯ + a_(d-1))]` is the plethystic substitution: its
-plethysm with any `g ∈ A` is `f[(a₀ + ⋯ + a_(d-1)) g]`.
+No λ-structure on `A` is used. When `B` is an `A`-algebra with the structure of a special λ-ring in
+which the images of the letters `a₀, …, a_(d-1)` are line elements, `f[X·(a₀ + ⋯ + a_(d-1))]` is the
+plethystic substitution: its plethysm with any `g ∈ B` is `f[(a₀ + ⋯ + a_(d-1)) g]`.
 
 The distributivity is proved with the Hall inner product. The element `∑_(μ ⊢ n) φ(m_μ) h_μ`
 represents `φ` on the symmetric functions of degree `n`, since the `h_μ` and the `m_μ` are dual, and
@@ -195,12 +195,20 @@ theorem mulAlphabet_apply (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (x :
       (Algebra.TensorProduct.map φ.ofConv (AlgHom.id A _) (internalComul A x)) :=
   (rfl)
 
+/-- `hₙ[X·φ]` is the element representing `φ` in degree `n`. -/
+private theorem mulAlphabet_of_stableHsymm_eq_hallRepr
+    (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
+    mulAlphabet φ (DirectSum.of _ n (stableHsymm A n)) =
+      DirectSum.of _ n (hallRepr φ.ofConv n) := by
+  rw [← mulAlphabetAux_of_stableHsymm, mulAlphabet_apply, mulAlphabetAux]
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+
 /-- **The value on `hₙ`**: `hₙ[X·φ] = ∑_(μ ⊢ n) φ(m_μ) h_μ`. -/
 theorem mulAlphabet_of_stableHsymm (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
     mulAlphabet φ (DirectSum.of _ n (stableHsymm A n)) =
       ∑ μ : n.Partition, φ (DirectSum.of _ n (stableMsymm A μ)) •
         DirectSum.of _ n (stableHsymmPart A μ) := by
-  refine (mulAlphabetAux_of_stableHsymm φ.ofConv n).trans ?_
+  rw [mulAlphabet_of_stableHsymm_eq_hallRepr]
   simp only [hallRepr, ← DirectSum.lof_eq_of A, map_sum, map_smul]
 
 /-- **The value on `hₙ` in the monomial basis**: `hₙ[X·φ] = ∑_(μ ⊢ n) φ(h_μ) m_μ`. -/
@@ -209,8 +217,8 @@ theorem mulAlphabet_of_stableHsymm_eq_sum_stableMsymm
     mulAlphabet φ (DirectSum.of _ n (stableHsymm A n)) =
       ∑ μ : n.Partition, φ (DirectSum.of _ n (stableHsymmPart A μ)) •
         DirectSum.of _ n (stableMsymm A μ) := by
-  refine (mulAlphabetAux_of_stableHsymm φ.ofConv n).trans ?_
-  simp only [hallRepr_eq_sum_stableMsymm, ← DirectSum.lof_eq_of A, map_sum, map_smul]
+  rw [mulAlphabet_of_stableHsymm_eq_hallRepr, hallRepr_eq_sum_stableMsymm]
+  simp only [← DirectSum.lof_eq_of A, map_sum, map_smul]
 
 /-- **The value on `eₙ`**: `eₙ[X·φ] = ∑_(μ ⊢ n) φ(e_μ) m_μ`. -/
 theorem mulAlphabet_of_stableEsymm (φ : WithConv (SymmetricFunction A →ₐ[A] A)) (n : ℕ) :
@@ -244,7 +252,7 @@ theorem mulAlphabet_eval_single_of (t : A) {n : ℕ} (f : stableSymmetricSubmodu
       smul_sum]
     exact sum_congr rfl fun μ _ => by rw [ofConv_toConv, hμ]
   -- `ω` exchanges the `hₙ` and the `eₙ` and preserves the degree
-  have h := algHom_of_eq_pow_mul_of_stableEsymm
+  have h := apply_eq_pow_mul_apply_of_stableEsymm
     (φ := (mulAlphabet (toConv (eval A ![t]))).ofConv.comp (omega A).toAlgHom)
     (ψ := (omega A).toAlgHom) (c := algebraMap A _ t)
     (fun r => by simp [hh, Algebra.smul_def]) (stableOmega A n f)
@@ -287,18 +295,20 @@ theorem map_mulAlphabet {B : Type*} [CommRing B] (g : A →+* B)
 
 /-! ### Comparison with plethysm -/
 
-/-- **Multiplication of the alphabet by line elements is plethystic**: if `A` is a special λ-ring
-and `a₀, …, a_(d-1)` are line elements, the plethysm of `f[(a₀ + ⋯ + a_(d-1)) X]` with `g ∈ A` is
-`f[(a₀ + ⋯ + a_(d-1)) g]`. -/
-theorem plethysm_mulAlphabet_eval_of_isLine {Λ : PreLambdaStructure A} (hΛ : Λ.IsSpecial) {d : ℕ}
-    {a : Fin d → A} (ha : ∀ i, Λ.IsLine (a i)) (g : A) (x : SymmetricFunction A) :
-    plethysm A Λ g (mulAlphabet (toConv (eval A a)) x) = plethysm A Λ ((∑ i, a i) * g) x := by
+/-- **Multiplication of the alphabet by line elements is plethystic**: if the `A`-algebra `B` is a
+special λ-ring in which the images of `a₀, …, a_(d-1) ∈ A` are line elements, the plethysm of
+`f[(a₀ + ⋯ + a_(d-1)) X]` with `g ∈ B` is `f[(a₀ + ⋯ + a_(d-1)) g]`. -/
+theorem plethysm_mulAlphabet_eval_of_isLine {B : Type*} [CommRing B] [Algebra A B]
+    {Λ : PreLambdaStructure B} (hΛ : Λ.IsSpecial) {d : ℕ} {a : Fin d → A}
+    (ha : ∀ i, Λ.IsLine (algebraMap A B (a i))) (g : B) (x : SymmetricFunction A) :
+    plethysm A Λ g (mulAlphabet (toConv (eval A a)) x) =
+      plethysm A Λ ((∑ i, algebraMap A B (a i)) * g) x := by
   have hline (i : Fin d) : AlgHom.mapValue (plethysm A Λ g)
-      (mulAlphabet (toConv (eval A ![a i]))) = toConv (plethysm A Λ (a i * g)) :=
+      (mulAlphabet (toConv (eval A ![a i]))) = toConv (plethysm A Λ (algebraMap A B (a i) * g)) :=
     WithConv.ext <| algHom_ext_of_stableHsymm fun r => by
-      simp [plethysm_mul_of_isLine hΛ (ha i)]
+      simp [plethysm_mul_of_isLine hΛ (ha i), Algebra.smul_def]
   have h : AlgHom.mapValue (plethysm A Λ g) (mulAlphabet (toConv (eval A a))) =
-      toConv (plethysm A Λ ((∑ i, a i) * g)) := by
+      toConv (plethysm A Λ ((∑ i, algebraMap A B (a i)) * g)) := by
     rw [mulAlphabet_eval_eq_prod, map_prod, sum_mul, toConv_plethysm_sum]
     exact prod_congr rfl fun i _ => hline i
   rw [AlgHom.mapValue_apply] at h

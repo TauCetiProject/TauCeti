@@ -20,15 +20,16 @@ standard generators it is
 `hₙ[X(1 - t)] = ∑_(i + j = n) (-t)ʲ hᵢ eⱼ`, `eₙ[X(1 - t)] = ∑_(i + j = n) (-t)ʲ eᵢ hⱼ`,
 `pₙ[X(1 - t)] = (1 - tⁿ) pₙ`.
 
-At `t = 0` it is the identity and at `t = 1` it is the counit. When `A` is a special λ-ring in which
-`t` is a line element, the plethysm of `f[X(1 - t)]` with `g ∈ A` is `f[(1 - t) g]`.
+At `t = 0` it is the identity and at `t = 1` it is the counit. When `B` is an `A`-algebra and a
+special λ-ring in which the image of `t` is a line element, the plethysm of `f[X(1 - t)]` with
+`g ∈ B` is `f[(1 - t) g]`.
 
 Over the power series ring `R⟦q⟧` the alphabet `1 - q` has the inverse
 `1/(1 - q) = 1 + q + q² + ⋯`: the corresponding specialization is the principal specialization
 `ps_q(f) = f(1, q, q², …)`, extended linearly to `Λ_(R⟦q⟧)`. The endomorphism `f ↦ f[X/(1 - q)]` has
-`hₙ[X/(1 - q)] = ∑_(μ ⊢ n) ps_q(m_μ) h_μ` and `pₙ[X/(1 - q)] = ps_q(pₙ) pₙ`, where
-`ps_q(pₙ) (1 - qⁿ) = 1`. It is the coefficientwise limit of the substitutions
-`f ↦ f[X(1 + q + ⋯ + q^(k - 1))]`, and it is inverse to `f ↦ f[X(1 - q)]`.
+`hₙ[X/(1 - q)] = ∑_(μ ⊢ n) ps_q(m_μ) h_μ`, `eₙ[X/(1 - q)] = ∑_(μ ⊢ n) ps_q(e_μ) m_μ` and
+`pₙ[X/(1 - q)] = ps_q(pₙ) pₙ`, where `ps_q(pₙ) (1 - qⁿ) = 1`. It is the coefficientwise limit of the
+substitutions `f ↦ f[X(1 + q + ⋯ + q^(k - 1))]`, and it is inverse to `f ↦ f[X(1 - q)]`.
 
 The inversion is proved over every commutative ring `A` with an element `q` and a specialization `φ`
 of `Λ_A` such that `φ(hᵣ) (1 - q)(1 - q²) ⋯ (1 - qʳ) = 1` for all `r`; this also covers fields in
@@ -49,11 +50,14 @@ this equation determines `Y` on the `hₙ` by recursion because the `1 - qⁿ` a
 * `TauCeti.SymmetricFunction.mulOneSub_of_stableHsymm`,
   `TauCeti.SymmetricFunction.mulOneSub_of_stableEsymm`,
   `TauCeti.SymmetricFunction.mulOneSub_of_stablePsum`: the values of `f ↦ f[X(1 - t)]`.
+* `TauCeti.SymmetricFunction.map_mulOneSub`: the substitution `f ↦ f[X(1 - t)]` commutes with the
+  change of coefficients.
 * `TauCeti.SymmetricFunction.plethysm_mulOneSub_of_isLine`: the comparison with plethysm.
 * `TauCeti.SymmetricFunction.mulOneSub_comp_mulAlphabet`,
   `TauCeti.SymmetricFunction.mulAlphabet_comp_mulOneSub`: the substitution `f ↦ f[X(1 - q)]` is
   invertible as soon as the alphabet `1/(1 - q)` exists.
 * `TauCeti.SymmetricFunction.divOneSub_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.divOneSub_of_stableEsymm`,
   `TauCeti.SymmetricFunction.divOneSub_of_stablePsum`: the values of `f ↦ f[X/(1 - q)]`.
 * `TauCeti.SymmetricFunction.coeff_specialization_mulAlphabet_eval_X_pow`: the coefficientwise
   convergence of `f[X(1 + q + ⋯ + q^(k - 1))]` to `f[X/(1 - q)]`.
@@ -99,8 +103,7 @@ theorem mulOneSub_of_stableHsymm (t : A) (n : ℕ) :
   rw [← ofConv_toConv (mulOneSub t), toConv_mulOneSub, convMul_apply_of_stableHsymm]
   refine sum_congr rfl fun p _ => ?_
   rw [convInv_apply_of_stableHsymm, mulAlphabet_eval_single_of, ofConv_toConv,
-    AlgHom.id_apply, neg_pow t, mul_smul_comm,
-    mul_smul_comm]
+    AlgHom.id_apply, neg_pow t, mul_smul_comm, mul_smul_comm]
   module
 
 /-- **The value on `eₙ`**: `eₙ[X(1 - t)] = ∑_(i + j = n) (-t)ʲ eᵢ hⱼ`. -/
@@ -111,8 +114,7 @@ theorem mulOneSub_of_stableEsymm (t : A) (n : ℕ) :
   rw [← ofConv_toConv (mulOneSub t), toConv_mulOneSub, convMul_apply_of_stableEsymm]
   refine sum_congr rfl fun p _ => ?_
   rw [convInv_apply_of_stableEsymm, mulAlphabet_eval_single_of, ofConv_toConv,
-    AlgHom.id_apply, neg_pow t, mul_smul_comm,
-    mul_smul_comm]
+    AlgHom.id_apply, neg_pow t, mul_smul_comm, mul_smul_comm]
   module
 
 /-- **The value on `pₙ`**: `pₙ[X(1 - t)] = (1 - tⁿ) pₙ` for `n ≠ 0`. -/
@@ -139,16 +141,28 @@ theorem mulOneSub_one_apply (x : SymmetricFunction A) :
     mulOneSub 1 x = algebraMap A _ (Coalgebra.counit x) := by
   rw [mulOneSub, mul_inv_cancel, map_one, AlgHom.convOne_apply]
 
-/-- **The substitution `X(1 - t)` is plethystic**: if `A` is a special λ-ring and `t` is a line
-element, the plethysm of `f[X(1 - t)]` with `g ∈ A` is `f[(1 - t) g]`. -/
-theorem plethysm_mulOneSub_of_isLine {Λ : PreLambdaStructure A} (hΛ : Λ.IsSpecial) {t : A}
-    (ht : Λ.IsLine t) (g : A) (x : SymmetricFunction A) :
-    plethysm A Λ g (mulOneSub t x) = plethysm A Λ ((1 - t) * g) x := by
+/-- **The substitution `X(1 - t)` commutes with the change of coefficients**: changing the
+coefficients of `f[X(1 - t)]` along a ring homomorphism `g : A → B` gives the image of `f` with the
+alphabet multiplied by `1 - g(t)`. -/
+theorem map_mulOneSub {B : Type*} [CommRing B] (g : A →+* B) (t : A) (x : SymmetricFunction A) :
+    map g (mulOneSub t x) = mulOneSub (g t) (map g x) :=
+  DFunLike.congr_fun (f := (map g).comp (mulOneSub t).toRingHom)
+    (g := (mulOneSub (g t)).toRingHom.comp (map g))
+    (ringHom_ext_of_stableHsymm (fun r => by simp) fun r => by
+      simp [mulOneSub_of_stableHsymm]) x
+
+/-- **The substitution `X(1 - t)` is plethystic**: if the `A`-algebra `B` is a special λ-ring in
+which the image of `t ∈ A` is a line element, the plethysm of `f[X(1 - t)]` with `g ∈ B` is
+`f[(1 - t) g]`. -/
+theorem plethysm_mulOneSub_of_isLine {B : Type*} [CommRing B] [Algebra A B]
+    {Λ : PreLambdaStructure B} (hΛ : Λ.IsSpecial) {t : A} (ht : Λ.IsLine (algebraMap A B t))
+    (g : B) (x : SymmetricFunction A) :
+    plethysm A Λ g (mulOneSub t x) = plethysm A Λ ((1 - algebraMap A B t) * g) x := by
   have ht' : AlgHom.mapValue (plethysm A Λ g) (mulAlphabet (toConv (eval A ![t]))) =
-      toConv (plethysm A Λ (t * g)) := WithConv.ext <| AlgHom.ext fun y => by
+      toConv (plethysm A Λ (algebraMap A B t * g)) := WithConv.ext <| AlgHom.ext fun y => by
     simpa using plethysm_mulAlphabet_eval_of_isLine hΛ (a := ![t]) (by simpa) g y
   have h : AlgHom.mapValue (plethysm A Λ g) (toConv (mulOneSub t)) =
-      toConv (plethysm A Λ ((1 - t) * g)) := by
+      toConv (plethysm A Λ ((1 - algebraMap A B t) * g)) := by
     rw [toConv_mulOneSub, map_mul, map_inv, ht', sub_mul, one_mul, sub_eq_add_neg,
       toConv_plethysm_add, toConv_plethysm_neg]
     simp
@@ -293,6 +307,16 @@ theorem divOneSub_of_stableHsymm (n : ℕ) :
   rw [← stableSymmetricMap_stableMsymm (algebraMap R R⟦X⟧), ← map_of, ofConv_toConv,
     extendScalars_map]
 
+/-- **The value on `eₙ`**: `eₙ[X/(1 - q)] = ∑_(μ ⊢ n) ps_q(e_μ) m_μ`. -/
+theorem divOneSub_of_stableEsymm (n : ℕ) :
+    divOneSub R (DirectSum.of _ n (stableEsymm R⟦X⟧ n)) =
+      ∑ μ : n.Partition, stablePrincipalSpecialization R (DirectSum.of _ n (stableEsymmPart R μ)) •
+        DirectSum.of _ n (stableMsymm R⟦X⟧ μ) := by
+  rw [divOneSub, mulAlphabet_of_stableEsymm]
+  refine sum_congr rfl fun μ _ => ?_
+  rw [← stableSymmetricMap_stableEsymmPart R (algebraMap R R⟦X⟧), ← map_of, ofConv_toConv,
+    extendScalars_map]
+
 /-- **The value on `pₙ`**: `pₙ[X/(1 - q)] = ps_q(pₙ) pₙ` for `n ≠ 0`. Here `ps_q(pₙ)` is the inverse
 of `1 - qⁿ`, by `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stablePsum_mul`. -/
 @[simp]
@@ -311,16 +335,18 @@ private theorem extendScalars_stablePrincipalSpecialization_mul_prod (r : ℕ) :
 /-- **Substituting `X/(1 - q)` and then `X(1 - q)` is the identity.** -/
 @[simp]
 theorem mulOneSub_X_divOneSub (x : SymmetricFunction R⟦X⟧) :
-    mulOneSub PowerSeries.X (divOneSub R x) = x :=
-  DFunLike.congr_fun
-    (mulOneSub_comp_mulAlphabet extendScalars_stablePrincipalSpecialization_mul_prod) x
+    mulOneSub PowerSeries.X (divOneSub R x) = x := by
+  rw [divOneSub, ← AlgHom.comp_apply,
+    mulOneSub_comp_mulAlphabet extendScalars_stablePrincipalSpecialization_mul_prod,
+    AlgHom.id_apply]
 
 /-- **Substituting `X(1 - q)` and then `X/(1 - q)` is the identity.** -/
 @[simp]
 theorem divOneSub_mulOneSub_X (x : SymmetricFunction R⟦X⟧) :
-    divOneSub R (mulOneSub PowerSeries.X x) = x :=
-  DFunLike.congr_fun
-    (mulAlphabet_comp_mulOneSub extendScalars_stablePrincipalSpecialization_mul_prod) x
+    divOneSub R (mulOneSub PowerSeries.X x) = x := by
+  rw [divOneSub, ← AlgHom.comp_apply,
+    mulAlphabet_comp_mulOneSub extendScalars_stablePrincipalSpecialization_mul_prod,
+    AlgHom.id_apply]
 
 variable (R) in
 /-- **The automorphism `f ↦ f[X(1 - q)]` of the `R⟦q⟧`-algebra `Λ_(R⟦q⟧)`**, with inverse
