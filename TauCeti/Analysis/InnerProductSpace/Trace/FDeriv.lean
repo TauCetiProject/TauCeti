@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
@@ -27,6 +28,10 @@ divergence `LinearMap.trace ℝ E (fderiv ℝ (fun y => σ(y)† a) x)` of the v
 (`DifferentiableAt.inner_traceL_fderiv`). For a field of self-adjoint operators, such as a
 stress, this is `(Div σ) · a = div (σ a)` (`DifferentiableAt.inner_traceL_fderiv_of_isSelfAdjoint`),
 which lets a divergence theorem for vector fields be applied to `σ a`.
+
+The divergence is covariant under a rigid motion `T x = O x + c` with `O` a linear isometric
+equivalence: the operator field `y ↦ O σ(O⁻¹ (y - c)) O⁻¹` has divergence `O (Div σ)(x)` at `T x`,
+with no regularity assumption on `σ` (`LinearIsometryEquiv.traceL_fderiv_rigidMotion`).
 -/
 
 public section
@@ -58,3 +63,26 @@ theorem DifferentiableAt.inner_traceL_fderiv_of_isSelfAdjoint (hσ : Differentia
   have hadj : (fun y => σ y a) =ᶠ[𝓝 x] fun y => adjoint (σ y) a :=
     hsa.mono fun y hy => by simp only [← star_eq_adjoint, hy.star_eq]
   rw [hadj.fderiv_eq, hσ.inner_traceL_fderiv]
+
+/-- **Covariance of the divergence of an operator field.** For a linear isometric equivalence `O`
+between finite-dimensional spaces, the transported field `y ↦ O σ(O⁻¹ (y - c)) O⁻¹` has divergence
+`O (TauCeti.traceL (fderiv ℝ σ x))` at `O x + c`. No regularity of `σ` is needed. -/
+theorem LinearIsometryEquiv.traceL_fderiv_rigidMotion {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (O : E ≃ₗᵢ[ℝ] F) (σ : E → E →L[ℝ] E) (c : F)
+    (x : E) :
+    traceL (fderiv ℝ (fun y => O.conjStarAlgEquiv (σ (O.symm (y - c)))) (O x + c)) =
+      O (traceL (fderiv ℝ σ x)) := by
+  let e := O.toContinuousLinearEquiv
+  have hσ : (fun y => O.conjStarAlgEquiv (σ (O.symm (y - c)))) =
+      fun y => e.arrowCongr e (σ (e.symm (y - c))) := by
+    funext y
+    ext ν
+    simp [e]
+  have h := e.fderiv_comp_comp_symm_sub (e.arrowCongr e) σ c x
+  simp only [e, LinearIsometryEquiv.coe_toContinuousLinearEquiv] at h
+  -- Compute both traces as sums over an orthonormal basis `b` and its image under `O⁻¹`.
+  let b := stdOrthonormalBasis ℝ F
+  rw [hσ, h, ContinuousLinearMap.traceL_apply_eq_sum _ b,
+    ContinuousLinearMap.traceL_apply_eq_sum _ (b.map O.symm), map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp
