@@ -22,7 +22,8 @@ surface gives a bilinear form on `H¹(π, V)`, which for the adjoint representat
 representation into a compact Lie group is Goldman's symplectic form on the tangent space of the
 moduli space of flat connections. This file constructs it and proves Poincaré duality in degree
 one: when `k` is a field, `V` is finite-dimensional and `B` is nondegenerate, the pairing is
-nondegenerate, and when moreover `B` is symmetric and `2 ≠ 0` in `k` it is alternating.
+nondegenerate; and over any commutative ring in which doubling is injective, it is alternating
+when `B` is symmetric.
 
 ## The formula
 
@@ -58,7 +59,7 @@ nondegeneracy, the annihilator of the cocycles in `V^{2g}` has dimension
 cocycle pairing to zero with every cocycle is a coboundary
 (`Representation.forall_orientableCocyclesPairing_eq_zero_iff`). The pairing therefore descends
 to a bilinear form `Representation.orientableH1Pairing` on `H¹(π, V)`, nondegenerate, and, for
-`B` symmetric, alternating in characteristic different from two.
+`B` symmetric, alternating when doubling is injective on `k`.
 
 ## Main definitions
 
@@ -74,10 +75,10 @@ to a bilinear form `Representation.orientableH1Pairing` on `H¹(π, V)`, nondege
   cocycles is the space of coboundaries.
 * `Representation.nondegenerate_orientableH1Pairing`: **Poincaré duality in degree one**, the
   pairing on `H¹` is nondegenerate.
-* `Representation.isAlt_orientableH1Pairing`: for `B` symmetric and in characteristic different
-  from two, the pairing on `H¹` is alternating; together with
-  `Representation.nondegenerate_orientableH1Pairing` (finite-dimensional `V`, nondegenerate `B`)
-  it makes `H¹` a symplectic vector space.
+* `Representation.isAlt_orientableH1Pairing`: for `B` symmetric and doubling injective on `k`,
+  the pairing on `H¹` is alternating; together with
+  `Representation.nondegenerate_orientableH1Pairing` (over a field, finite-dimensional `V`,
+  nondegenerate `B`) it makes `H¹` a symplectic vector space.
 
 ## References
 
@@ -420,8 +421,8 @@ variable (ρ B) in
 invariant form `B`, Goldman's cup product pairing on `Z¹(S⁺(g, 0), V)` kills the coboundaries on
 both sides, so it descends to a bilinear form on `H¹(S⁺(g, 0), V)`. When `B` is nondegenerate
 and `V` finite-dimensional it is nondegenerate
-(`Representation.nondegenerate_orientableH1Pairing`), and when `B` is symmetric and `2 ≠ 0` in a
-field `k` it is alternating (`Representation.isAlt_orientableH1Pairing`). -/
+(`Representation.nondegenerate_orientableH1Pairing`), and when `B` is symmetric and doubling is
+injective on `k` it is alternating (`Representation.isAlt_orientableH1Pairing`). -/
 noncomputable def orientableH1Pairing (hB : TauCeti.Representation.IsInvariantForm ρ B) :
     LinearMap.BilinForm k (H1 (Rep.of ρ)) :=
   LinearMap.BilinForm.congr (LinearMap.quotKerEquivOfSurjective _ (H1π_surjective (Rep.of ρ)))
@@ -449,6 +450,19 @@ theorem orientableH1Pairing_swap (hB : TauCeti.Representation.IsInvariantForm ρ
   induction x using H1_induction_on with | h f =>
   induction y using H1_induction_on with | h f' =>
   rw [orientableH1Pairing_H1π, orientableH1Pairing_H1π, orientableCocyclesPairing_swap hB]
+
+/-- **The cup product pairing on `H¹` is alternating** for a symmetric invariant form, when
+doubling is injective on `k`. Together with `Representation.nondegenerate_orientableH1Pairing`
+(over a field, finite-dimensional `V`, nondegenerate `B`) it makes `H¹(S⁺(g, 0), V)` a symplectic
+vector space. -/
+theorem isAlt_orientableH1Pairing (h2 : IsSMulRegular k (2 : ℕ))
+    (hB : TauCeti.Representation.IsInvariantForm ρ B) (hBs : B.IsSymm) :
+    (orientableH1Pairing ρ B hB).IsAlt := by
+  have hflip : orientableH1Pairing ρ B.flip hB.flip = orientableH1Pairing ρ B hB := by
+    congr 1
+    exact LinearMap.BilinForm.isSymm_iff_flip.1 hBs
+  refine .of_neg_eq_flip h2 fun x y ↦ ?_
+  rw [orientableH1Pairing_swap hB, hflip, neg_neg]
 
 end CommRing
 
@@ -566,19 +580,6 @@ theorem forall_orientableCocyclesPairing_eq_zero_iff [FiniteDimensional k V]
   rw [LinearMap.comp_apply] at hY
   exact ⟨Y, (coe_d₀₁ToCocycles₁ Y).symm.trans
     (congrArg Subtype.val (cocyclesEvalOf_injective ρ hY))⟩
-
-/-- **The cup product pairing on `H¹` is alternating** for a symmetric invariant form, in
-characteristic different from two. Together with
-`Representation.nondegenerate_orientableH1Pairing` (finite-dimensional `V`, nondegenerate `B`) it
-makes `H¹(S⁺(g, 0), V)` a symplectic vector space. -/
-theorem isAlt_orientableH1Pairing [NeZero (2 : k)]
-    (hB : TauCeti.Representation.IsInvariantForm ρ B) (hBs : B.IsSymm) :
-    (orientableH1Pairing ρ B hB).IsAlt := by
-  have hflip : orientableH1Pairing ρ B.flip hB.flip = orientableH1Pairing ρ B hB := by
-    congr 1
-    exact LinearMap.BilinForm.isSymm_iff_flip.1 hBs
-  refine .of_neg_eq_flip (fun a b h ↦ by simpa [two_ne_zero] using h) fun x y ↦ ?_
-  rw [orientableH1Pairing_swap hB, hflip, neg_neg]
 
 /-- A class pairing to zero, on the left, with every class is zero. -/
 private theorem separatingLeft_orientableH1Pairing [FiniteDimensional k V]

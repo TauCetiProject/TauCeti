@@ -64,7 +64,8 @@ variable {r g : ℕ} {ζ : ℂ}
 
 /-- **The invariant metric is invariant for the adjoint representation of the surface group.**
 The form `⟪X, Y⟫ = Re tr(X Yᴴ)` on `𝔰𝔲(r)` is preserved by the action of `S⁺(g, 0)` through the
-adjoint action of `x`, every generator acting by conjugation by an entry of `x`. -/
+adjoint action of `x`, the generators acting by conjugation by the inverses of the entries of
+`x`: `a_j` by `Y ↦ A_j⁻¹ Y A_j` and `b_j` by `Y ↦ B_j⁻¹ Y B_j`. -/
 theorem isInvariantForm_reTraceForm_adjointRepresentation (x : relationSet r ζ g) :
     Representation.IsInvariantForm (adjointRepresentation x)
       (specialUnitaryLieAlgebra (Fin r)).reTraceForm := by
@@ -118,7 +119,8 @@ deformation cohomology a symplectic vector space. -/
 theorem isAlt_surfaceGoldmanForm (x : relationSet r ζ g) : (surfaceGoldmanForm x).IsAlt :=
   fun w ↦ by
     rw [surfaceGoldmanForm, LinearMap.BilinForm.congr_apply]
-    exact Representation.isAlt_orientableH1Pairing _ (LieSubalgebra.isSymm_reTraceForm _) _
+    exact Representation.isAlt_orientableH1Pairing (.of_ne_zero two_ne_zero) _
+      (LieSubalgebra.isSymm_reTraceForm _) _
 
 end SpecialUnitaryDeformation
 
