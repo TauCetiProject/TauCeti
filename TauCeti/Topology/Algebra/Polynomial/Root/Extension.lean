@@ -59,7 +59,7 @@ whenever the coefficients up to a local degree bound `d` converge along `𝓝[U]
 is required. -/
 theorem eval_eq_zero_of_mem_clusterSetOn_of_tendsto_coeff
     {X R : Type*} [TopologicalSpace X] [Semiring R] [TopologicalSpace R]
-    [IsTopologicalSemiring R] [T2Space R] {U : Set X}
+    [IsTopologicalSemiring R] [T1Space R] {U : Set X}
     {p : X → Polynomial R} {f : X → R} {x : X} {t : R} {d : ℕ}
     (hcoeff : ∀ i ≤ d, Tendsto (fun y ↦ (p y).coeff i) (𝓝[U] x) (𝓝 ((p x).coeff i)))
     (hdeg : ∀ᶠ y in 𝓝[U] x, (p y).natDegree ≤ d) (hdeg₀ : (p x).natDegree ≤ d)

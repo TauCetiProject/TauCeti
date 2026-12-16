@@ -26,12 +26,13 @@ namespace TauCeti
 
 variable {ι : Type*} {l : Filter ι} {d : ℕ}
 
-variable {F : Type*} [Field F] [Infinite F] [TopologicalSpace F] [IsTopologicalRing F]
+variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F]
   {p : ι → F[X]} {q : F[X]}
 
 /-- A common degree bound turns pointwise convergence into convergence
 of every coefficient over any infinite field with continuous ring operations. -/
-theorem tendsto_coeff_of_tendsto_eval (hp : ∀ᶠ i in l, (p i).natDegree ≤ d)
+theorem tendsto_coeff_of_tendsto_eval [Infinite F]
+    (hp : ∀ᶠ i in l, (p i).natDegree ≤ d)
     (hc : ∀ s, Tendsto (fun i ↦ (p i).eval s) l (𝓝 (q.eval s))) (k : ℕ) :
     Tendsto (fun i ↦ (p i).coeff k) l (𝓝 (q.coeff k)) := by
   let x := Infinite.natEmbedding F
@@ -48,11 +49,17 @@ theorem tendsto_coeff_of_tendsto_eval (hp : ∀ᶠ i in l, (p i).natDegree ≤ d
 
 /-- If the inverses of nonzero roots tend to zero, the limit has degree strictly below
 the common bound. This also applies to fields without a real-valued norm. -/
-theorem degree_lt_of_tendsto_of_escaping_root [T2Space F] [l.NeBot] {t : ι → F}
+theorem degree_lt_of_tendsto_of_escaping_root [T1Space F] [l.NeBot] {t : ι → F}
     (hp : ∀ᶠ i in l, (p i).natDegree ≤ d)
     (hc : ∀ s, Tendsto (fun i ↦ (p i).eval s) l (𝓝 (q.eval s)))
     (ht : Tendsto (fun i ↦ (t i)⁻¹) l (𝓝 0)) (ht₀ : ∀ᶠ i in l, t i ≠ 0)
     (hz : ∀ᶠ i in l, (p i).eval (t i) = 0) : q.degree < (d : WithBot ℕ) := by
+  have : Infinite F := by
+    refine ⟨fun hfin ↦ ?_⟩
+    have h0 : IsOpen ({0} : Set F) := isClosed_compl_iff.mp (Set.toFinite _).isClosed
+    obtain ⟨i, hi, hti⟩ :=
+      ((ht.eventually (h0.eventually_mem (Set.mem_singleton 0))).and ht₀).exists
+    exact inv_ne_zero hti hi
   by_contra! h
   have hq := ne_zero_of_coe_le_degree h
   have hle := le_natDegree_of_coe_le_degree h
