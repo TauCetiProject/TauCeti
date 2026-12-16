@@ -26,8 +26,8 @@ import TauCeti.Statistics.Asymptotic.UStatistics.Projection
 For a measurable symmetric kernel `h` of order `m + 1`, square integrable under `Pᵐ⁺¹`, with
 mean `θ = ∫ h d(Pᵐ⁺¹)` and first projection `g(a) = ∫ h(a, y) dPᵐ(y)`, the U-statistic `Uₙ` of a
 sample of size `n` from `P` satisfies `√n (Uₙ - θ) → N(0, (m + 1)² Var g)` in distribution
-(`TauCeti.tendstoInDistribution_uStatistic`). In the degenerate case `Var g = 0` the limit is the
-point mass at `0`.
+(`MeasureTheory.Measure.tendstoInDistribution_uStatistic`). In the degenerate case `Var g = 0` the
+limit is the point mass at `0`.
 
 ## Proof
 
@@ -36,16 +36,16 @@ All samples are realised on the single space `ℕ → X` with the product law
 central limit theorem (Mathlib's `ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_sub`)
 applies to the i.i.d. variables `(m + 1) g(xₖ)`, and the difference from `√n (Uₙ - θ)` is
 `√n` times the remainder of the Hájek projection, which tends to `0` in `L²`
-(`TauCeti.tendsto_integral_sq_sqrt_mul_uStatistic_sub_sub_mul_sum_integral_finCons`), hence in
-probability.
+(`MeasureTheory.Measure.tendsto_integral_sq_sqrt_mul_uStatistic_sub_sub_mul_sum_integral_finCons`),
+hence in probability.
 Slutsky's lemma (`MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub`) gives the limit
 on `ℕ → X`, and the laws on the sample spaces `Fin n → X` are the same.
 
 ## Main results
 
-* `TauCeti.tendstoInDistribution_uStatistic`: `√n (Uₙ - θ) → N(0, (m + 1)² Var g)`.
-* `TauCeti.tendstoInDistribution_sum_integral_finCons_infinitePi`: the central limit theorem
-  for the first projection on `ℕ → X`.
+* `MeasureTheory.Measure.tendstoInDistribution_uStatistic`: `√n (Uₙ - θ) → N(0, (m + 1)² Var g)`.
+* `MeasureTheory.Measure.tendstoInDistribution_sum_integral_finCons_infinitePi`: the central limit
+  theorem for the first projection on `ℕ → X`.
 
 ## References
 
@@ -62,17 +62,18 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Finset Filter Topology
+open TauCeti MeasureTheory ProbabilityTheory Finset Filter Topology
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X]
 
 /-- The central limit theorem for the first projection of a kernel, on the sample space
 `ℕ → X` with the product law: for `g(a) = ∫ h(a, y) dPᵐ(y)` and `θ = ∫ h d(Pᵐ⁺¹)`, the
 normalized sums `n^(-1/2) ∑_{i < n} (m + 1) (g(xᵢ) - θ)` tend to `N(0, (m + 1)² Var g)`. -/
-theorem tendstoInDistribution_sum_integral_finCons_infinitePi (P : Measure X)
-    [IsProbabilityMeasure P] (m : ℕ) (h : (Fin (m + 1) → X) → ℝ) (hmeas : Measurable h)
+theorem tendstoInDistribution_sum_integral_finCons_infinitePi
+    (P : Measure X) [IsProbabilityMeasure P] (m : ℕ) (h : (Fin (m + 1) → X) → ℝ)
+    (hmeas : Measurable h)
     (hL2 : MemLp h 2 (Measure.pi fun _ : Fin (m + 1) ↦ P))
     {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Z : Ω' → ℝ}
     (hZ : HasLaw Z (gaussianReal 0 ((m + 1) ^ 2 *
@@ -114,8 +115,9 @@ symmetric kernel `h` of order `m + 1`, square integrable under `Pᵐ⁺¹`, with
 projection `g(a) = ∫ h(a, y) dPᵐ(y)`, the U-statistic of a sample of size `n` from `P` satisfies
 `√n (Uₙ - θ) → N(0, (m + 1)² Var g)` in distribution. For `Var g = 0` the limit is the point mass
 at `0`. -/
-theorem tendstoInDistribution_uStatistic (P : Measure X) [IsProbabilityMeasure P] (m : ℕ)
-    (h : (Fin (m + 1) → X) → ℝ) (hmeas : Measurable h)
+theorem tendstoInDistribution_uStatistic (P : Measure X)
+    [IsProbabilityMeasure P] (m : ℕ) (h : (Fin (m + 1) → X) → ℝ)
+    (hmeas : Measurable h)
     (hsymm : ∀ (σ : Equiv.Perm (Fin (m + 1))) y, h (y ∘ σ) = h y)
     (hL2 : MemLp h 2 (Measure.pi fun _ : Fin (m + 1) ↦ P))
     {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Z : Ω' → ℝ}
@@ -166,4 +168,4 @@ theorem tendstoInDistribution_uStatistic (P : Measure X) [IsProbabilityMeasure P
       (fun n ↦ (hFm n).aemeasurable) hclt.aemeasurable_limit (.of_forall fun n ↦ ?_) rfl
   rw [← (hres n).map_eq, Measure.map_map (hFm n) (hres n).measurable, Function.comp_def]
 
-end TauCeti
+end MeasureTheory.Measure

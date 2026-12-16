@@ -363,16 +363,14 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons_succ {n : ℕ}
   simpa only [hμ] using Measure.measurePreserving_finCons (μ 0) fun i : Fin n ↦ μ i.succ
 
 /-- **Prepending a coordinate, for volume.** `Fin.cons` carries the volume of `β × (Fin n → β)`
-to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons` with
+to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons_succ` with
 `volume` in every factor. -/
 theorem _root_.MeasureTheory.volume_preserving_finCons (β : Type*) [MeasureSpace β]
     [SigmaFinite (volume : Measure β)] (n : ℕ) :
     MeasurePreserving (fun p : β × (Fin n → β) ↦ (Fin.cons p.1 p.2 : Fin (n + 1) → β))
       volume volume := by
-  simp only [Measure.volume_eq_prod, volume_pi]
-  convert Measure.measurePreserving_finCons (α := fun _ ↦ β) volume fun _ ↦ volume using 2
-  funext i
-  cases i using Fin.cases <;> rfl
+  simpa only [Measure.volume_eq_prod, volume_pi] using
+    Measure.measurePreserving_finCons_succ fun _ : Fin (n + 1) ↦ (volume : Measure β)
 
 /-- **Prepending first coordinates to a pair of points.** Applying `Fin.cons` in each factor,
 `((a, a'), (y, y')) ↦ (Fin.cons a y, Fin.cons a' y')` carries

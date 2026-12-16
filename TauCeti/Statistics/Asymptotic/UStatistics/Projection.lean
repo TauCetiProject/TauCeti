@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.Statistics.Asymptotic.Projections.Hajek
 public import TauCeti.Statistics.Samples.UStatistic
 import Mathlib.Probability.HasLaw
 import TauCeti.Data.Fintype.Card.Embedding
@@ -34,17 +35,23 @@ kernel are `TauCeti.memLp_integral_finCons`, `TauCeti.integral_integral_finCons`
 
 ## Main results
 
-* `TauCeti.integral_comp_mul_comp_eq_zero_of_degenerate`: orthogonality of the terms of a
-  degenerate kernel whose index sets share at most one index;
-  `TauCeti.integral_comp_mul_comp_le_of_degenerate` bounds every product term, and
-  `TauCeti.integral_sq_sum_comp_le_of_degenerate` the second moment of their sum.
-* `TauCeti.memLp_and_degenerate_uStatistic_kernel`: `r` is square integrable and degenerate.
-* `TauCeti.uStatistic_sub_sub_mul_sum_eq_uStatistic`: the remainder is the U-statistic of `r`.
-* `TauCeti.memLp_uStatistic_sub_sub_mul_sum`: the remainder is square integrable.
-* `TauCeti.exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le`: its second moment is
-  at most `C/n²` for `n ≥ 2 (m + 1)`.
-* `TauCeti.tendsto_integral_sq_sqrt_mul_uStatistic_sub_sub_mul_sum_integral_finCons`:
+* `MeasureTheory.Measure.integral_comp_mul_comp_eq_zero_of_degenerate`: orthogonality of the terms
+  of a degenerate kernel whose index sets share at most one index;
+  `MeasureTheory.Measure.integral_comp_mul_comp_le_of_degenerate` bounds every product term, and
+  `MeasureTheory.Measure.integral_sq_sum_comp_le_of_degenerate` the second moment of their sum.
+* `MeasureTheory.Measure.memLp_and_degenerate_uStatistic_kernel`: `r` is square integrable and
+  degenerate.
+* `MeasureTheory.Measure.hajekProjection_uStatistic_sub_integral_ae_eq`: for `n ≥ m + 1`,
+  `((m + 1)/n) ∑ᵢ g(xᵢ)` is the Hájek projection `TauCeti.hajekProjection` of `Uₙ - θ`, almost
+  everywhere; here `h` need only be integrable.
+* `MeasureTheory.Measure.exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le`: the
+  second moment of the remainder is at most `C/n²` for `n ≥ 2 (m + 1)`.
+* `MeasureTheory.Measure.tendsto_integral_sq_sqrt_mul_uStatistic_sub_sub_mul_sum_integral_finCons`:
   `√n (Uₙ - θ - ((m + 1)/n) ∑ᵢ g(xᵢ)) → 0` in `L²`.
+
+That the remainder is the U-statistic of `r`, and square integrable for every `n`, is
+`TauCeti.uStatistic_sub_sub_mul_sum_eq_uStatistic` and
+`MeasureTheory.Measure.memLp_uStatistic_sub_sub_mul_sum`.
 
 ## References
 
@@ -61,10 +68,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Finset Function Filter Topology
+open TauCeti MeasureTheory ProbabilityTheory Finset Function Filter Topology
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {E : Type*} [MeasurableSpace E]
 
@@ -73,8 +80,9 @@ variable {E : Type*} [MeasurableSpace E]
 /-- Terms `r(x ∘ f)` and `r(x ∘ f')` of a degenerate kernel `r` (all of whose one-coordinate
 partial integrals vanish almost everywhere) are orthogonal under `Pⁿ` when the injections `f` and
 `f'` share at most one index. -/
-theorem integral_comp_mul_comp_eq_zero_of_degenerate (P : Measure E) [IsProbabilityMeasure P]
-    {m n : ℕ} (r : (Fin (m + 1) → E) → ℝ) (hr : MemLp r 2 (Measure.pi fun _ ↦ P))
+theorem integral_comp_mul_comp_eq_zero_of_degenerate
+    (P : Measure E) [IsProbabilityMeasure P] {m n : ℕ} (r : (Fin (m + 1) → E) → ℝ)
+    (hr : MemLp r 2 (Measure.pi fun _ ↦ P))
     (hdeg : ∀ j₀ : Fin (m + 1), ∀ᵐ a ∂P,
       ∫ z, r (j₀.insertNth a z) ∂(Measure.pi fun _ : Fin m ↦ P) = 0)
     {f f' : Fin (m + 1) → Fin n} (hf : Injective f) (hf' : Injective f')
@@ -125,8 +133,8 @@ theorem integral_comp_mul_comp_eq_zero_of_degenerate (P : Measure E) [IsProbabil
 /-- The kernel `r(z) = h(z) - θ - ∑ⱼ g(zⱼ)` of a symmetric square-integrable kernel `h`, with
 `θ = ∫ h` and `g(a) = ∫ h(a, y) dPᵐ(y) - θ`, is square integrable and degenerate: integrating out
 all coordinates but any one gives `0` almost everywhere. -/
-theorem memLp_and_degenerate_uStatistic_kernel (P : Measure E) [IsProbabilityMeasure P] {m : ℕ}
-    (h : (Fin (m + 1) → E) → ℝ)
+theorem memLp_and_degenerate_uStatistic_kernel (P : Measure E)
+    [IsProbabilityMeasure P] {m : ℕ} (h : (Fin (m + 1) → E) → ℝ)
     (hsym : ∀ (σ : Equiv.Perm (Fin (m + 1))) x, h (x ∘ σ) = h x)
     (h2 : MemLp h 2 (Measure.pi fun _ : Fin (m + 1) ↦ P)) (θ : ℝ)
     (hθ : θ = ∫ x, h x ∂(Measure.pi fun _ : Fin (m + 1) ↦ P)) (g : E → ℝ)
@@ -163,38 +171,103 @@ theorem memLp_and_degenerate_uStatistic_kernel (P : Measure E) [IsProbabilityMea
   rw [integral_sub (f := fun z ↦ h (Fin.cons a z) - θ - g a)
       ((ha.sub (integrable_const θ)).sub (integrable_const _))
       (integrable_finsetSum _ fun j' _ ↦ hgi j'), integral_finsetSum _ fun j' _ ↦ hgi j',
-    sum_eq_zero fun j' _ ↦ hgz j', integral_sub (f := fun z ↦ h (Fin.cons a z) - θ)
+    Finset.sum_eq_zero fun j' _ ↦ hgz j', integral_sub (f := fun z ↦ h (Fin.cons a z) - θ)
       (ha.sub (integrable_const θ)) (integrable_const _),
     integral_sub ha (integrable_const θ), hg a]
   simp
 
-/-! ### The second moment of the remainder -/
+/-! ### The Hájek projection -/
 
-omit [MeasurableSpace E] in
-/-- For every constant `θ` and function `g`, subtracting `θ` and `(k/n) ∑ᵢ g(xᵢ)` from the
-U-statistic of `h` gives the U-statistic of the kernel `h(z) - θ - ∑ⱼ g(zⱼ)`. -/
-theorem uStatistic_sub_sub_mul_sum_eq_uStatistic {k n : ℕ} (hkn : k ≤ n)
-    (h : (Fin k → E) → ℝ) (θ : ℝ) (g : E → ℝ) (x : Fin n → E) :
-    uStatistic k n h x - θ - (k / n : ℝ) * ∑ i, g (x i) =
-      uStatistic k n (fun z ↦ h z - θ - ∑ j, g (z j)) x := by
-  have hD : ((n.descFactorial k : ℕ) : ℝ) ≠ 0 := by
-    exact_mod_cast (Nat.descFactorial_eq_zero_iff_lt.not.2 (not_lt.2 hkn))
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · obtain rfl : k = 0 := by omega
-    simp [uStatistic_def, Finset.filter_true_of_mem, Function.injective_of_subsingleton]
-  have hn : (n : ℝ) ≠ 0 := by positivity
-  have hS := Fin.natCast_mul_sum_filter_injective_sum_apply (R := ℝ) k n (fun i ↦ g (x i))
-  rw [uStatistic_def, uStatistic_def, sum_sub_distrib, sum_sub_distrib, sum_const,
-    ← Fintype.card_subtype, Fintype.card_subtype_injective, Fintype.card_fin, Fintype.card_fin,
-    nsmul_eq_mul]
-  simp only [comp_apply]
-  field_simp
-  linear_combination hS
+/-- For a symmetric kernel `h` of order `m + 1`, an embedding `f` and a point `a` at which the
+partial integral `∫ h(a, y) dPᵐ(y)` exists, integrate `h(x ∘ f)` over the sample with the `i`-th
+observation fixed to `a`. This gives `∫ h`, corrected by `∫ h(a, y) dPᵐ(y) - ∫ h` when `i` is in
+the range of `f`. -/
+private theorem integrable_and_integral_comp_update_embedding (P : Measure E)
+    [IsProbabilityMeasure P] {m n : ℕ} {h : (Fin (m + 1) → E) → ℝ}
+    (hsym : ∀ (σ : Equiv.Perm (Fin (m + 1))) x, h (x ∘ σ) = h x)
+    (hh : Integrable h (Measure.pi fun _ : Fin (m + 1) ↦ P)) (f : Fin (m + 1) ↪ Fin n) (i : Fin n)
+    {a : E} (ha : Integrable (fun y ↦ h (Fin.cons a y)) (Measure.pi fun _ : Fin m ↦ P)) :
+    Integrable (fun y : Fin n → E ↦ h (update y i a ∘ f)) (Measure.pi fun _ ↦ P) ∧
+      ∫ y, h (update y i a ∘ f) ∂(Measure.pi fun _ : Fin n ↦ P) =
+        ∫ z, h z ∂(Measure.pi fun _ ↦ P) + ∑ j, if f j = i then
+          (∫ y, h (Fin.cons a y) ∂(Measure.pi fun _ : Fin m ↦ P)) -
+            ∫ z, h z ∂(Measure.pi fun _ ↦ P) else 0 := by
+  by_cases hi : ∃ j₀, f j₀ = i
+  · obtain ⟨j₀, rfl⟩ := hi
+    have hpt (y : Fin n → E) : h (update y (f j₀) a ∘ f) =
+        h (Fin.cons a fun j ↦ y (f (j₀.succAbove j))) := by
+      rw [update_comp_eq_of_injective y f.injective, ← Fin.insertNth_comp_cycleRange_symm j₀ a,
+        hsym]
+      congr 1
+      ext j
+      refine Fin.succAboveCases j₀ ?_ (fun j' ↦ ?_) j
+      · simp
+      · simp [Fin.succAbove_ne]
+    have hmp := measurePreserving_pi_comp_embedding (fun _ : Fin n ↦ P)
+      ((Fin.succAboveEmb j₀).trans f)
+    simp only [hpt, f.injective.eq_iff, sum_ite_eq', mem_univ, ite_true, add_sub_cancel]
+    exact ⟨hmp.integrable_comp_of_integrable ha, hmp.hasLaw.integral_comp ha.aestronglyMeasurable⟩
+  · have hi' (j) : f j ≠ i := fun hj ↦ hi ⟨j, hj⟩
+    have hpt (y : Fin n → E) : update y i a ∘ f = fun j ↦ y (f j) :=
+      funext fun j ↦ by simp [hi' j]
+    have hmp := measurePreserving_pi_comp_embedding (fun _ : Fin n ↦ P) f
+    simp only [hpt, hi', ite_false, sum_const_zero, add_zero]
+    exact ⟨hmp.integrable_comp_of_integrable hh, hmp.hasLaw.integral_comp hh.aestronglyMeasurable⟩
+
+/-- **The Hájek projection of a U-statistic.** For a symmetric integrable kernel `h` of order
+`m + 1`, with mean `θ`, and a sample of size `n ≥ m + 1` from `P`, the Hájek projection of
+`Uₙ - θ` is `((m + 1)/n) ∑ᵢ (∫ h(xᵢ, y) dPᵐ(y) - θ)`, almost everywhere. -/
+theorem hajekProjection_uStatistic_sub_integral_ae_eq (P : Measure E)
+    [IsProbabilityMeasure P] {m n : ℕ} (hmn : m + 1 ≤ n) {h : (Fin (m + 1) → E) → ℝ}
+    (hsym : ∀ (σ : Equiv.Perm (Fin (m + 1))) x, h (x ∘ σ) = h x)
+    (hh : Integrable h (Measure.pi fun _ : Fin (m + 1) ↦ P)) :
+    hajekProjection (fun _ : Fin n ↦ P)
+        (fun x ↦ uStatistic (m + 1) n h x - ∫ z, h z ∂(Measure.pi fun _ ↦ P))
+      =ᵐ[Measure.pi fun _ ↦ P] fun x ↦ ((m + 1 : ℕ) / n : ℝ) *
+        ∑ i, ((∫ y, h (Fin.cons (x i) y) ∂(Measure.pi fun _ ↦ P)) -
+          ∫ z, h z ∂(Measure.pi fun _ ↦ P)) := by
+  set θ := ∫ z, h z ∂(Measure.pi fun _ : Fin (m + 1) ↦ P)
+  have hD : ((n.descFactorial (m + 1) : ℕ) : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Nat.descFactorial_eq_zero_iff_lt.not.2 (not_lt.2 hmn))
+  have hmean : ∫ y, (uStatistic (m + 1) n h y - θ) ∂(Measure.pi fun _ : Fin n ↦ P) = 0 := by
+    rw [integral_sub (integrable_uStatistic P hh) (integrable_const θ),
+      integral_uStatistic P hmn hh]
+    simp [θ]
+  filter_upwards [ae_all_iff.2 fun i : Fin n ↦ (measurePreserving_eval (fun _ : Fin n ↦ P)
+    i).quasiMeasurePreserving.ae (ae_integrable_finCons (fun _ ↦ P) hh)] with x hx
+  rw [hajekProjection_eq_integral_add_sum, hmean, zero_add, mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hterm (f : Fin (m + 1) ↪ Fin n) :=
+    integrable_and_integral_comp_update_embedding P hsym hh f i (hx i)
+  set c := (∫ y, h (Fin.cons (x i) y) ∂(Measure.pi fun _ : Fin m ↦ P)) - θ
+  -- Every index is the `j`-th value of equally many embeddings: this is the U-statistic of the
+  -- kernel `z ↦ ∑ j, if z j = i then c else 0` on the sample of the indices themselves.
+  have hcount : ((n.descFactorial (m + 1) : ℕ) : ℝ)⁻¹ *
+      ∑ f : Fin (m + 1) ↪ Fin n, ∑ j, (if f j = i then c else 0) = ((m + 1 : ℕ) / n : ℝ) * c := by
+    have h0 := uStatistic_sub_sub_mul_sum_eq_uStatistic hmn (fun _ ↦ 0) 0
+      (fun l : Fin n ↦ if l = i then c else 0) id
+    rw [uStatistic_const hmn, uStatistic_eq_sum_embedding] at h0
+    simpa only [sub_zero, zero_sub, sum_neg_distrib, mul_neg, neg_inj, comp_apply, id_eq,
+      Fintype.sum_ite_eq'] using h0.symm
+  have hU : ∫ y, uStatistic (m + 1) n h (update y i (x i)) ∂(Measure.pi fun _ : Fin n ↦ P) =
+      θ + ((m + 1 : ℕ) / n : ℝ) * c := by
+    simp only [uStatistic_eq_sum_embedding]
+    rw [integral_const_mul, integral_finsetSum _ fun f _ ↦ (hterm f).1]
+    simp only [(hterm _).2, sum_add_distrib, sum_const, card_univ, Fintype.card_embedding_eq,
+      Fintype.card_fin, nsmul_eq_mul]
+    rw [mul_add, inv_mul_cancel_left₀ hD, hcount]
+  rw [integral_sub _ (integrable_const θ), hU]
+  · simp
+  · simp only [uStatistic_eq_sum_embedding]
+    exact (integrable_finsetSum _ fun f _ ↦ (hterm f).1).const_mul _
+
+/-! ### The second moment of the remainder -/
 
 /-- A product of two terms of a degenerate kernel `r` over injections `f`, `f'` has integral at
 most `∫ r²`, and `0` unless `f'` takes two distinct values in the range of `f`. -/
-theorem integral_comp_mul_comp_le_of_degenerate (P : Measure E) [IsProbabilityMeasure P]
-    {m n : ℕ} (r : (Fin (m + 1) → E) → ℝ) (hr : MemLp r 2 (Measure.pi fun _ ↦ P))
+theorem integral_comp_mul_comp_le_of_degenerate
+    (P : Measure E) [IsProbabilityMeasure P] {m n : ℕ} (r : (Fin (m + 1) → E) → ℝ)
+    (hr : MemLp r 2 (Measure.pi fun _ ↦ P))
     (hdeg : ∀ j₀ : Fin (m + 1), ∀ᵐ a ∂P,
       ∫ z, r (j₀.insertNth a z) ∂(Measure.pi fun _ : Fin m ↦ P) = 0)
     {f f' : Fin (m + 1) → Fin n} (hf : Injective f) (hf' : Injective f') :
@@ -226,8 +299,9 @@ theorem integral_comp_mul_comp_le_of_degenerate (P : Measure E) [IsProbabilityMe
 
 /-- The second moment of a sum of degenerate kernel terms over the injections: only the pairs of
 injections sharing at least two indices contribute, each at most `∫ r²`. -/
-theorem integral_sq_sum_comp_le_of_degenerate (P : Measure E) [IsProbabilityMeasure P] {m n : ℕ}
-    (r : (Fin (m + 1) → E) → ℝ) (hr : MemLp r 2 (Measure.pi fun _ ↦ P))
+theorem integral_sq_sum_comp_le_of_degenerate (P : Measure E)
+    [IsProbabilityMeasure P] {m n : ℕ} (r : (Fin (m + 1) → E) → ℝ)
+    (hr : MemLp r 2 (Measure.pi fun _ ↦ P))
     (hdeg : ∀ j₀ : Fin (m + 1), ∀ᵐ a ∂P,
       ∫ z, r (j₀.insertNth a z) ∂(Measure.pi fun _ : Fin m ↦ P) = 0) :
     ∫ x, (∑ f : Fin (m + 1) → Fin n with Injective f, r (x ∘ f)) ^ 2
@@ -265,7 +339,7 @@ theorem integral_sq_sum_comp_le_of_degenerate (P : Measure E) [IsProbabilityMeas
           exact_mod_cast this
   calc ∑ f ∈ I, ∫ x, ∑ f' ∈ I, r (x ∘ f) * r (x ∘ f') ∂(Measure.pi fun _ ↦ P)
       = ∑ f ∈ I, ∑ f' ∈ I, ∫ x, r (x ∘ f) * r (x ∘ f') ∂(Measure.pi fun _ ↦ P) :=
-        sum_congr rfl fun f hf ↦ integral_finsetSum _ fun f' hf' ↦ hprod f hf f' hf'
+        Finset.sum_congr rfl fun f hf ↦ integral_finsetSum _ fun f' hf' ↦ hprod f hf f' hf'
     _ ≤ ∑ f ∈ I, ∑ f' ∈ I, (if bad f f' then V else 0) :=
         sum_le_sum fun f hf ↦ sum_le_sum fun f' hf' ↦ hterm f hf f' hf'
     _ ≤ ∑ _f ∈ I, ((m + 1) ^ 3 * m * n ^ (m + 1 - 2) : ℕ) * V := sum_le_sum hcount
@@ -275,27 +349,12 @@ theorem integral_sq_sum_comp_le_of_degenerate (P : Measure E) [IsProbabilityMeas
         push_cast
         ring
 
-/-- For a square-integrable kernel `h` of order `m + 1`, a square-integrable `g` and a constant `θ`,
-`Uₙ - θ - ((m + 1)/n) ∑ᵢ g(xᵢ)` is square integrable for every sample size `n`. -/
-theorem memLp_uStatistic_sub_sub_mul_sum (P : Measure E) [IsProbabilityMeasure P] {m : ℕ}
-    {h : (Fin (m + 1) → E) → ℝ} (h2 : MemLp h 2 (Measure.pi fun _ : Fin (m + 1) ↦ P)) (θ : ℝ)
-    {g : E → ℝ} (hg2 : MemLp g 2 P) (n : ℕ) :
-    MemLp (fun x : Fin n → E ↦ uStatistic (m + 1) n h x - θ -
-      ((m + 1 : ℕ) / n : ℝ) * ∑ i, g (x i)) 2 (Measure.pi fun _ ↦ P) := by
-  refine ((?_ : MemLp (fun x ↦ uStatistic (m + 1) n h x) 2 _).sub (memLp_const θ)).sub
-    ((memLp_finsetSum _ fun i _ ↦
-      hg2.comp_measurePreserving (measurePreserving_eval _ i)).const_mul _)
-  simp only [uStatistic_def]
-  exact (memLp_finsetSum _ fun f hf ↦ h2.comp_measurePreserving
-    (measurePreserving_pi_comp_embedding (fun _ : Fin n ↦ P)
-      ⟨f, (mem_filter.1 hf).2⟩)).const_mul _
-
 /-- **Second moment of the Hájek remainder.** For a symmetric square-integrable kernel `h` of
 order `m + 1` under `P`, with mean `θ` and first projection `g(a) = ∫ h(a, y) dPᵐ(y) - θ`, the
 remainder `Uₙ - θ - ((m + 1)/n) ∑ᵢ g(xᵢ)` has second moment at most `C / n²` under `Pⁿ` for
 `n ≥ 2 (m + 1)`. -/
-theorem exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le (P : Measure E)
-    [IsProbabilityMeasure P] {m : ℕ} (h : (Fin (m + 1) → E) → ℝ)
+theorem exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le
+    (P : Measure E) [IsProbabilityMeasure P] {m : ℕ} (h : (Fin (m + 1) → E) → ℝ)
     (hsym : ∀ (σ : Equiv.Perm (Fin (m + 1))) x, h (x ∘ σ) = h x)
     (h2 : MemLp h 2 (Measure.pi fun _ : Fin (m + 1) ↦ P)) :
     ∃ C, ∀ n, 2 * (m + 1) ≤ n →
@@ -332,7 +391,8 @@ theorem exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le (P : M
     rw [hpow, mul_assoc]
     exact_mod_cast Nat.mul_le_mul_left m (Nat.pow_le_two_pow_mul_descFactorial hn)
   simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at hnat
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hn' : 0 < n := by omega
+  have : (0 : ℝ) < n := Nat.cast_pos.2 hn'
   calc D⁻¹ ^ 2 * ∫ x, (∑ f : Fin (m + 1) → Fin n with Injective f, r (x ∘ f)) ^ 2
           ∂(Measure.pi fun _ ↦ P)
       ≤ D⁻¹ ^ 2 * (D * ((m + 1) ^ 3 * m * n ^ (m + 1 - 2)) * V) :=
@@ -349,8 +409,8 @@ theorem exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le (P : M
 /-- **The remainder of the Hájek projection tends to `0` in `L²`**: for a symmetric
 square-integrable kernel `h` of order `m + 1`, with mean `θ` and first projection
 `g(a) = ∫ h(a, y) dPᵐ(y) - θ`, `√n (Uₙ - θ - ((m + 1)/n) ∑ᵢ g(xᵢ)) → 0` in `L²(Pⁿ)`. -/
-theorem tendsto_integral_sq_sqrt_mul_uStatistic_sub_sub_mul_sum_integral_finCons (P : Measure E)
-    [IsProbabilityMeasure P] {m : ℕ} (h : (Fin (m + 1) → E) → ℝ)
+theorem tendsto_integral_sq_sqrt_mul_uStatistic_sub_sub_mul_sum_integral_finCons
+    (P : Measure E) [IsProbabilityMeasure P] {m : ℕ} (h : (Fin (m + 1) → E) → ℝ)
     (hsym : ∀ (σ : Equiv.Perm (Fin (m + 1))) x, h (x ∘ σ) = h x)
     (h2 : MemLp h 2 (Measure.pi fun _ : Fin (m + 1) ↦ P)) :
     Tendsto (fun n : ℕ ↦ ∫ x, (Real.sqrt n * (uStatistic (m + 1) n h x -
@@ -358,14 +418,16 @@ theorem tendsto_integral_sq_sqrt_mul_uStatistic_sub_sub_mul_sum_integral_finCons
           ∑ i, ((∫ y, h (Fin.cons (x i) y) ∂(Measure.pi fun _ ↦ P)) -
             ∫ y, h y ∂(Measure.pi fun _ ↦ P)))) ^ 2 ∂(Measure.pi fun _ : Fin n ↦ P))
       atTop (𝓝 0) := by
-  obtain ⟨C, hC⟩ := exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le P h hsym h2
+  obtain ⟨C, hC⟩ :=
+    exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le P h hsym h2
   refine squeeze_zero' (.of_forall fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _)
     ((eventually_ge_atTop (2 * (m + 1))).mono fun n hn ↦ ?_)
     (tendsto_const_div_atTop_nhds_zero_nat C)
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hn' : 0 < n := by omega
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn'
   simp_rw [mul_pow, Real.sq_sqrt hn0.le]
   rw [integral_const_mul]
   calc (n : ℝ) * _ ≤ n * (C / (n : ℝ) ^ 2) := mul_le_mul_of_nonneg_left (hC n hn) hn0.le
     _ = C / n := by field_simp
 
-end TauCeti
+end MeasureTheory.Measure

@@ -517,9 +517,10 @@ theorem card_filter_apply_mem_and_apply_mem_eq {k n : ℕ} (R : Finset (Fin n)) 
   rw [heq, Fintype.card_piFinset]
   simp only [t, apply_ite Finset.card, card_univ, Fintype.card_fin]
   rw [prod_ite, prod_const, prod_const]
-  have h2 : #{j : Fin k | j = a ∨ j = b} = 2 := by
-    rw [show ({j : Fin k | j = a ∨ j = b} : Finset _) = {a, b} by ext; simp]
-    exact card_pair hab
+  have hpair : ({j : Fin k | j = a ∨ j = b} : Finset _) = {a, b} := by
+    ext
+    simp
+  have h2 : #{j : Fin k | j = a ∨ j = b} = 2 := by rw [hpair, card_pair hab]
   have h3 : #{j : Fin k | ¬(j = a ∨ j = b)} = k - 2 := by
     rw [filter_not, card_sdiff_of_subset (filter_subset _ _), h2, card_univ, Fintype.card_fin]
   rw [h2, h3]
@@ -546,9 +547,11 @@ theorem card_filter_exists_ne_apply_mem_range_le {k n : ℕ} (f : Fin k → Fin 
     (mem_filter.1 hp).2).trans_le
       (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hR 2))).trans ?_
   rw [sum_const, nsmul_eq_mul, Nat.cast_id]
+  have hoff : ({p : Fin k × Fin k | p.1 ≠ p.2} : Finset _) = (univ : Finset (Fin k)).offDiag := by
+    ext
+    simp
   have : #{p : Fin k × Fin k | p.1 ≠ p.2} = k * (k - 1) := by
-    rw [show ({p : Fin k × Fin k | p.1 ≠ p.2} : Finset _) = (univ : Finset (Fin k)).offDiag by
-      ext; simp, offDiag_card, card_univ, Fintype.card_fin, Nat.mul_sub_one]
+    rw [hoff, offDiag_card, card_univ, Fintype.card_fin, Nat.mul_sub_one]
   rw [this]
   exact le_of_eq (by ring)
 

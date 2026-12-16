@@ -521,10 +521,10 @@ theorem ae_slice_pi_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
 
 /-- If `G` does not depend on the coordinates where `p` holds, and the integral of `F` over these
 coordinates vanishes for almost every value of the others, then `∫ F G = 0` under a finite
-product of probability measures. -/
+product of σ-finite measures. -/
 theorem integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero {ι : Type*}
     [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
-    [∀ i, IsProbabilityMeasure (μ i)] (p : ι → Prop) [DecidablePred p] {𝕜 : Type*} [RCLike 𝕜]
+    [∀ i, SigmaFinite (μ i)] (p : ι → Prop) [DecidablePred p] {𝕜 : Type*} [RCLike 𝕜]
     (F G : (∀ i, α i) → 𝕜)
     (hFG : Integrable (fun x ↦ F x * G x) (Measure.pi μ))
     (hGp : ∀ x y : ∀ i, α i, (∀ l, ¬ p l → x l = y l) → G x = G y)
@@ -538,8 +538,10 @@ theorem integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero {ι :
     integral_prod_symm (fun z ↦ F (e.symm z) * G (e.symm z))
       (hes.integrable_comp_of_integrable hFG)]
   refine integral_eq_zero_of_ae ?_
-  obtain ⟨a⟩ := nonempty_of_isProbabilityMeasure (Measure.pi fun l : {l // p l} ↦ μ l)
   filter_upwards [hFp] with w hw
+  -- If the block of coordinates where `p` holds has no values, the inner integral is zero.
+  rcases isEmpty_or_nonempty (∀ l : {l // p l}, α l) with _ | ⟨⟨a⟩⟩
+  · simp [integral_of_isEmpty]
   have hGc (u : ∀ l : {l // p l}, α l) : G (e.symm (u, w)) = G (e.symm (a, w)) :=
     hGp _ _ fun l hl ↦ by simp [e, MeasurableEquiv.piEquivPiSubtypeProd, hl]
   simp_rw [hGc]
