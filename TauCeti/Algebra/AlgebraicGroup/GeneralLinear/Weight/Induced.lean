@@ -21,22 +21,23 @@ gives the character `χ_d : b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` of `B⁻`, and the modu
 ```
 
 on which `GLₙ` acts by right translation (`GroupLike.leftWeightSubcomodule`; it is the comodule
-induced from `χ_d` by `TauCeti.Comodule.inducedGroupLikeHom`). For a weakly decreasing `d` it is
-the module whose highest weight is `d`, with highest weight vector a product of leading principal
-minors (`TauCeti.GeneralLinear.leadingMinorFunction`).
+induced from `χ_d` by `TauCeti.Comodule.inducedGroupLikeHom`). Over a nonzero ring and for a weakly
+decreasing `d`, it is the module whose highest weight is `d`, with highest weight vector a product
+of leading principal minors (`TauCeti.GeneralLinear.leadingMinorFunction`).
 
 Composition with the transposition `τ(g) = gᵀ` is a linear equivalence from `∇(d)` onto the
 functions `f` with `f(g b) = χ_d(b) f(g)` for `b` in the subgroup `B⁺` of upper triangular
-matrices (`TauCeti.GeneralLinear.leftWeightTransposeEquiv`), which are the dual Weyl polynomials
-of column degrees `d`, up to a power of the determinant
-(`TauCeti.GeneralLinear.UpperTriangular.dualWeylModuleEquiv`). It is not a morphism of comodules:
-it carries right translation by `a` to left translation by the inverse transpose of `a`. This
-file transports the module structure of those functions to `∇(d)`, over every commutative ring:
+matrices (`TauCeti.GeneralLinear.leftWeightTransposeEquiv`). For an integer `m` with `dᵢ + m ≥ 0`
+for all `i`, those are the functions `p · det⁻ᵐ` for `p` a dual Weyl polynomial of column degrees
+`d + m` (`TauCeti.GeneralLinear.UpperTriangular.dualWeylModuleEquiv`). The equivalence is not in
+general a morphism of comodules for the translation actions on the two sides: it carries right
+translation by `a` to left translation by the inverse transpose of `a`. This file transports the
+module structure of those functions to `∇(d)`, over every commutative ring `R`:
 
-* `∇(d)` is zero unless `d` is weakly decreasing, and over a nonzero ring it is nonzero exactly
+* `∇(d)` is zero unless `d` is weakly decreasing, and when `R` is nonzero it is nonzero exactly
   when `d` is weakly decreasing;
-* `∇(d)` is a free module of finite rank, and for a dominant weight `λ` the rank of `∇(λ)` is the
-  Weyl dimension of `λ`.
+* `∇(d)` is a finitely generated free module, and when `R` is nonzero the rank of `∇(λ)` for a
+  dominant weight `λ` is the Weyl dimension of `λ`.
 
 In particular over a field `∇(d)` is finite-dimensional, and it is nonzero exactly for the
 dominant weights.
@@ -53,9 +54,10 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   unless `d` is weakly decreasing.
 * `leftWeightSubcomodule_weightParabolicWeightGroupLike_ne_bot_iff`: the dominance criterion.
 * `free_leftWeightSubcomodule_weightParabolicWeightGroupLike` and
-  `finite_leftWeightSubcomodule_weightParabolicWeightGroupLike`: `∇(d)` is free of finite rank.
-* `finrank_leftWeightSubcomodule_weightParabolicWeightGroupLike`: the rank of `∇(λ)` is the Weyl
-  dimension of the dominant weight `λ`.
+  `finite_leftWeightSubcomodule_weightParabolicWeightGroupLike`: `∇(d)` is free and finitely
+  generated.
+* `finrank_leftWeightSubcomodule_weightParabolicWeightGroupLike`: over a nonzero ring, the rank
+  of `∇(λ)` is the Weyl dimension of the dominant weight `λ`.
 
 ## References
 
@@ -96,24 +98,18 @@ subgroup.** Let `B⁻` be the Borel subgroup of lower triangular matrices of `GL
 parabolic of a strictly increasing ranking `w`, and let `χ_d : b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` for an integer
 vector `d`. Composition with the transposition `τ` is a linear equivalence from the module induced
 from the character `χ_d` of `B⁻`, the functions `F` on `GLₙ` with `F(b g) = χ_d(b) F(g)` for `b`
-in `B⁻`, onto the functions `f` with `f(g b) = χ_d(b) f(g)` for upper triangular `b`. It is not a
-morphism of comodules: it carries right translation by `a` to left translation by the inverse
-transpose of `a`. -/
+in `B⁻`, onto the functions `f` with `f(g b) = χ_d(b) f(g)` for upper triangular `b`. It is not in
+general a morphism of comodules for the translation actions on the two sides: it carries right
+translation by `a` to left translation by the inverse transpose of `a`. -/
 noncomputable def leftWeightTransposeEquiv (hw : StrictMono w) (d : Fin n → ℤ) :
     (weightParabolicWeightGroupLike R hw.injective d).leftWeightSubcomodule
         (weightParabolicCoordinateMap R w).hom.toCoalgHom ≃ₗ[R]
       (UpperTriangular.weightGroupLike R n d).rightWeightSubcomodule
-        (UpperTriangular.coordinateMap R n).hom where
-  toFun F := ⟨transposeCoordinateAlgEquiv R n F,
-    (transposeCoordinateAlgEquiv_mem_rightWeightSubcomodule_weightGroupLike_iff hw).mpr F.property⟩
-  invFun f := ⟨transposeCoordinateAlgEquiv R n f,
-    (transposeCoordinateAlgEquiv_mem_rightWeightSubcomodule_weightGroupLike_iff hw).mp <| by
-      rw [transposeCoordinateAlgEquiv_apply_apply]
-      exact f.property⟩
-  map_add' F G := Subtype.ext (map_add _ _ _)
-  map_smul' r F := Subtype.ext (map_smul _ _ _)
-  left_inv F := Subtype.ext (transposeCoordinateAlgEquiv_apply_apply _)
-  right_inv f := Subtype.ext (transposeCoordinateAlgEquiv_apply_apply _)
+        (UpperTriangular.coordinateMap R n).hom :=
+  { (transposeCoordinateAlgEquiv R n).toEquiv.subtypeEquiv fun _ ↦
+      (transposeCoordinateAlgEquiv_mem_rightWeightSubcomodule_weightGroupLike_iff hw).symm with
+    map_add' := fun _ _ ↦ Subtype.ext (map_add (transposeCoordinateAlgEquiv R n) _ _)
+    map_smul' := fun _ _ ↦ Subtype.ext (map_smul (transposeCoordinateAlgEquiv R n) _ _) }
 
 /-- The transposition equivalence sends a function `F` to `F ∘ τ`. -/
 @[simp]
@@ -131,7 +127,7 @@ theorem coe_leftWeightTransposeEquiv_symm_apply (hw : StrictMono w) (d : Fin n �
       (UpperTriangular.coordinateMap R n).hom) :
     ((leftWeightTransposeEquiv R hw d).symm f : coordinateHopfAlgebra R n) =
       transposeCoordinateAlgEquiv R n (f : coordinateHopfAlgebra R n) :=
-  (rfl)
+  congr($(transposeCoordinateAlgEquiv_symm R n) f)
 
 /-- **Induction from a non-dominant character vanishes.** Let `B⁻` be the Borel subgroup of lower
 triangular matrices of `GLₙ`, the weight parabolic of a strictly increasing ranking `w`. If the
@@ -180,9 +176,10 @@ theorem finite_leftWeightSubcomodule_weightParabolicWeightGroupLike (hw : Strict
       (weightParabolicCoordinateMap R w).hom.toCoalgHom) :=
   Module.Finite.equiv (leftWeightTransposeEquiv R hw d).symm
 
-/-- **The Weyl dimension formula for the induced modules.** Let `B⁻` be the Borel subgroup of
-lower triangular matrices of `GLₙ`, the weight parabolic of a strictly increasing ranking `w`. For
-a dominant weight `λ` of `GLₙ`, the rank of the module induced from the character
+/-- **The Weyl dimension formula for the induced modules.** Let `R` be a nonzero commutative ring,
+so that it satisfies the strong rank condition, and let `B⁻` be the Borel subgroup of lower
+triangular matrices of `GLₙ`, the weight parabolic of a strictly increasing ranking `w`. For a
+dominant weight `λ` of `GLₙ`, the rank of the module induced from the character
 `b ↦ ∏ᵢ bᵢᵢ ^ λᵢ` of `B⁻` is the Weyl dimension of `λ`. -/
 theorem finrank_leftWeightSubcomodule_weightParabolicWeightGroupLike [StrongRankCondition R]
     (hw : StrictMono w) (l : DominantWeight n) :

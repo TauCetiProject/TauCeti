@@ -34,8 +34,9 @@ the functions `f` with `f(g b) = χ_d(b) f(g)` for `b` in `B_w`
 (`TauCeti.GeneralLinear.transposeCoordinateAlgEquiv_mem_rightWeightSubcomodule_iff`). The first
 are the module induced from `χ_d` on `B_{w'}`, on which `GLₙ` acts by right translation, and the
 second form a module under left translation. The bijection `F ↦ F ∘ τ` between them is linear; it
-is not a morphism of comodules, since it carries right translation by `a` to left translation by
-`θ(a)`: `F((a⁻¹ g)ᵀ) = F(gᵀ θ(a))`. This file proves the criterion for membership only.
+is not in general a morphism of comodules for these two actions, since it carries right
+translation by `a` to left translation by `θ(a)`: `F((a⁻¹ g)ᵀ) = F(gᵀ θ(a))`. This file proves the
+criterion for membership only.
 
 ## Main declarations
 
@@ -45,6 +46,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   transpose carries a weight parabolic onto the opposite one.
 * `weightParabolicInverseTransposeIso`: the induced isomorphism of the coordinate Hopf algebras of
   opposite weight parabolics.
+* `weightParabolicInverseTransposeIso_symm`: its inverse is the isomorphism for the swapped
+  rankings.
 * `mapGroupLike_weightParabolicInverseTransposeIso_hom_weightParabolicWeightGroupLike`: it
   carries the character `χ_d` to `χ_{-d}`.
 * `inverseTransposeCoordinateIso_hom_mem_rightWeightSubcomodule_iff`: `f ∘ θ` has right weight
@@ -103,6 +106,15 @@ noncomputable def weightParabolicInverseTransposeIso (h : ∀ i j, w' i < w' j �
     (weightParabolicDefiningHopfIdeal R w)
     (comapOfSurjective_inverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal R h)
 
+/-- Unfolding `TauCeti.GeneralLinear.weightParabolicInverseTransposeIso`: it is the isomorphism of
+quotients `TauCeti.CommHopfAlgCat.quotientIsoOfComapEq` induced by inverse transpose. -/
+theorem weightParabolicInverseTransposeIso_def (h : ∀ i j, w' i < w' j ↔ w j < w i) :
+    weightParabolicInverseTransposeIso h =
+      CommHopfAlgCat.quotientIsoOfComapEq (inverseTransposeCoordinateIso R n)
+        (weightParabolicDefiningHopfIdeal R w)
+        (comapOfSurjective_inverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal R h) :=
+  (rfl)
+
 /-- The isomorphism between opposite weight parabolics is the restriction of inverse transpose:
 it commutes with the coordinate morphisms of the two subgroups. -/
 @[reassoc (attr := simp)]
@@ -111,18 +123,41 @@ theorem weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_hom
     weightParabolicCoordinateMap R w' ≫ (weightParabolicInverseTransposeIso h).hom =
       (inverseTransposeCoordinateIso R n).hom ≫ weightParabolicCoordinateMap R w := by
   rw [weightParabolicCoordinateMap_def, weightParabolicCoordinateMap_def,
-    weightParabolicInverseTransposeIso, CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom]
+    weightParabolicInverseTransposeIso_def,
+    CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom]
 
 /-- The inverse of the isomorphism between opposite weight parabolics is the restriction of
 inverse transpose, which is an involution. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_inv
     (h : ∀ i j, w' i < w' j ↔ w j < w i) :
     weightParabolicCoordinateMap R w ≫ (weightParabolicInverseTransposeIso h).inv =
       (inverseTransposeCoordinateIso R n).hom ≫ weightParabolicCoordinateMap R w' := by
   rw [weightParabolicCoordinateMap_def, weightParabolicCoordinateMap_def,
-    weightParabolicInverseTransposeIso, CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_inv,
-    ← Iso.symm_hom, inverseTransposeCoordinateIso_symm]
+    weightParabolicInverseTransposeIso_def,
+    CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_inv, ← Iso.symm_hom,
+    inverseTransposeCoordinateIso_symm]
+
+/-- **The isomorphisms between opposite weight parabolics are mutually inverse.** Inverse
+transpose is an involution, so the inverse of the isomorphism from the weight parabolic of `w'` to
+that of `w` is the isomorphism from the weight parabolic of `w` to that of `w'`. -/
+@[simp]
+theorem weightParabolicInverseTransposeIso_symm (h : ∀ i j, w' i < w' j ↔ w j < w i) :
+    (weightParabolicInverseTransposeIso h).symm =
+      weightParabolicInverseTransposeIso (R := R) fun i j ↦ (h j i).symm :=
+  Iso.ext <| by
+    have := ConcreteCategory.epi_of_surjective _ (weightParabolicCoordinateMap_surjective R w)
+    rw [Iso.symm_hom, ← cancel_epi (weightParabolicCoordinateMap R w),
+      weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_inv,
+      weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_hom]
+
+/-- The inverse of the isomorphism between opposite weight parabolics is the isomorphism for the
+swapped rankings. -/
+@[simp]
+theorem weightParabolicInverseTransposeIso_inv (h : ∀ i j, w' i < w' j ↔ w j < w i) :
+    (weightParabolicInverseTransposeIso h).inv =
+      (weightParabolicInverseTransposeIso (R := R) fun i j ↦ (h j i).symm).hom :=
+  congrArg Iso.hom (weightParabolicInverseTransposeIso_symm h)
 
 /-- The isomorphism between opposite weight parabolics sends the restriction of a function `a`
 on `GLₙ` to the restriction of `a ∘ θ`, for `θ` inverse transpose. -/
@@ -139,8 +174,9 @@ function `a` on `GLₙ` to the restriction of `a ∘ θ`, for `θ` inverse trans
 theorem weightParabolicInverseTransposeIso_inv_weightParabolicCoordinateMap
     (h : ∀ i j, w' i < w' j ↔ w j < w i) (a : coordinateHopfAlgebra R n) :
     (weightParabolicInverseTransposeIso h).inv.hom ((weightParabolicCoordinateMap R w).hom a) =
-      (weightParabolicCoordinateMap R w').hom ((inverseTransposeCoordinateIso R n).hom.hom a) :=
-  congr($(weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_inv h).hom a)
+      (weightParabolicCoordinateMap R w').hom ((inverseTransposeCoordinateIso R n).hom.hom a) := by
+  rw [weightParabolicInverseTransposeIso_inv,
+    weightParabolicInverseTransposeIso_hom_weightParabolicCoordinateMap]
 
 /-! ### The diagonal characters -/
 
@@ -197,17 +233,19 @@ theorem inverseTransposeCoordinateIso_hom_mem_rightWeightSubcomodule_iff
   -- Inverse transpose is an involution which carries each of the two subgroups into the other.
   have h' (i j : Fin n) : w i < w j ↔ w' j < w' i := (h j i).symm
   refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
-  · have hf' := GroupLike.map_mem_rightWeightSubcomodule_mapGroupLike
-      (inverseTransposeCoordinateIso R n).hom.hom (weightParabolicInverseTransposeIso h').hom.hom
-      (congrArg CommHopfAlgCat.Hom.hom
-        (weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_hom h')).symm hf
+  · have hf' :=
+      (inverseTransposeCoordinateIso R n).hom.hom.map_mem_rightWeightSubcomodule_mapGroupLike
+        (weightParabolicInverseTransposeIso h').hom.hom
+        (congrArg CommHopfAlgCat.Hom.hom
+          (weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_hom h')).symm hf
     rwa [inverseTransposeCoordinateIso_hom_hom_apply_apply,
       mapGroupLike_weightParabolicInverseTransposeIso_hom_weightParabolicWeightGroupLike h' hw'
         hw, neg_neg] at hf'
-  · have hf' := GroupLike.map_mem_rightWeightSubcomodule_mapGroupLike
-      (inverseTransposeCoordinateIso R n).hom.hom (weightParabolicInverseTransposeIso h).hom.hom
-      (congrArg CommHopfAlgCat.Hom.hom
-        (weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_hom h)).symm hf
+  · have hf' :=
+      (inverseTransposeCoordinateIso R n).hom.hom.map_mem_rightWeightSubcomodule_mapGroupLike
+        (weightParabolicInverseTransposeIso h).hom.hom
+        (congrArg CommHopfAlgCat.Hom.hom
+          (weightParabolicCoordinateMap_comp_weightParabolicInverseTransposeIso_hom h)).symm hf
     rwa [mapGroupLike_weightParabolicInverseTransposeIso_hom_weightParabolicWeightGroupLike h hw
       hw'] at hf'
 
