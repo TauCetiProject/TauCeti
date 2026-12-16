@@ -21,9 +21,12 @@ This separation is used to compare logarithmic jet costs with the cost at the ba
 The initial row and recursion follow `New.Data.liftDiagram_zero` and
 `New.Data.liftDiagram_succ` in [ShortProof].
 The prescribed blocks and row allowance are those of `New.Data.liftDiagram` and
-`New.Data.diagramWeight_le_rowMainLength_add_rowSlack` in
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`, in
-`New/UpperBound/Objects/Weights.lean` and `New/UpperBound/Size/Estimates.lean`.
+`New.Data.diagramWeight_le_rowMainLength_add_rowSlack` in the two files below.
+
+## References
+
+* [ShortProof]: [grh-lean](https://github.com/lsernau/grh-lean), commit `72fead1`,
+  `grh/src/New/UpperBound/Objects/Weights.lean` and `grh/src/New/UpperBound/Size/Estimates.lean`.
 -/
 
 public section

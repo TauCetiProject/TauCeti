@@ -26,8 +26,12 @@ The diagram comparisons follow `New.Data.liftDiagram_eq_sum_columnCount`,
 `New.Data.liftDiagram` and `New.Data.weightX_succ` in [ShortProof].
 The column multiplicities, weights and exponent follow `New.Data.columnCount`,
 `New.Data.keptColumns`, `New.Data.weightX_eq`, `New.Data.weightY_eq` and
-`New.Data.branchExponent_eq` in
-`grh/src/New/UpperBound/Objects/Weights.lean` of lsernau/grh-lean (`72fead1`).
+`New.Data.branchExponent_eq` in the same file.
+
+## References
+
+* [ShortProof]: [grh-lean](https://github.com/lsernau/grh-lean), commit `72fead1`,
+  `grh/src/New/UpperBound/Objects/Weights.lean`.
 -/
 
 public section
