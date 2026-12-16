@@ -130,6 +130,31 @@ private theorem exists_norm_chartReading_le_of_toL2_eq
         exact le_mul_of_le_mul_of_nonneg_right (hC₀ u) (le_abs_self C₀) (norm_nonneg _)
     _ = ‖S‖ * |C₀| * ‖chartReading he φ 0 u‖ := by ring
 
+/-- An operator `T` on smooth functions with `T = P T G`, for `P` classical of order `m > 0` and `G`
+classical of order `-m`, which agrees with a classical pseudodifferential operator `Q` modulo
+remainders gaining every Sobolev order from `L²(M, μ)`, is classical, and `T - Q` has order
+`-∞`. -/
+private theorem mem_classicalPseudodifferentialOperators_and_sub_mem_of_comp_comp_eq {d : ℝ}
+    {G Q T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (hG : G ∈ classicalPseudodifferentialOperators (-m)) (hm : 0 < m) (hPTG : P ∘ₗ T ∘ₗ G = T)
+    (hQ : Q ∈ classicalPseudodifferentialOperators d)
+    (hrem : ∀ s : ℝ≥0, ∃ S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ s, ∀ u,
+      ContMDiffMap.toL2 μ (T u) =
+        ContMDiffMap.toL2 μ (Q u) -
+          chartSobolevToLp μ he φ hμ hφ s.coe_nonneg (S (ContMDiffMap.toL2 μ u))) :
+    T ∈ classicalPseudodifferentialOperators d ∧ T - Q ∈ smoothingPseudodifferentialOperators := by
+  -- The remainder `T - Q` maps `H⁰(M)` into every `H^s(M)`.
+  have hTQ := sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq hφ hQ hP hG hm hPTG
+    (s₀ := 0) (exists_norm_chartReading_le_of_toL2_eq (hμ := hμ) (hφ := hφ) fun s ↦ ?_)
+  · exact ⟨mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators
+      hQ hTQ, hTQ⟩
+  obtain ⟨S, hS⟩ := hrem s
+  refine ⟨-S, fun u ↦ ?_⟩
+  rw [LinearMap.sub_apply, map_sub, hS, neg_apply, map_neg]
+  abel
+
 /-! ### Powers acting on smooth functions -/
 
 section Powers
@@ -206,6 +231,20 @@ private theorem exists_inverse [NeZero n] (hPe : IsClassicalElliptic m P) :
     LinearMap.ext fun w ↦ hinj <| by rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
   exact ⟨G, hPe.mem_classicalPseudodifferentialOperators_of_comp_eq_id hGP, hG, hA1⟩
 
+/-- If `G` inverts `P` under `A^{-1}` on smooth functions, then every operator `T` on smooth
+functions with `T (G u) = A^{-1} (T u)` satisfies `T = P T G`. -/
+private theorem comp_comp_eq_of_toL2_comp_eq
+    {G T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hA1 : ∀ w, (𝒜).negPow hA h 1 (ContMDiffMap.toL2 μ (P w)) = ContMDiffMap.toL2 μ w)
+    (hTG : ∀ u, ContMDiffMap.toL2 μ (T (G u)) = (𝒜).negPow hA h 1 (ContMDiffMap.toL2 μ (T u))) :
+    P ∘ₗ T ∘ₗ G = T := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  -- Both `T (G u)` and `P (T (G u))` have the image `A^{-1} (T u)` under `A^{-1}`.
+  exact LinearMap.ext fun u ↦ ContMDiffMap.toL2_injective μ <|
+    LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker 1 <| by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, hA1, hTG]
+
 /-- **`A^{-σ}` commutes with the inverse of `P` on smooth functions.** If `G` is `A^{-1}` on
 smooth functions, inverting `P` there, and `T` is `A^{-σ}` on smooth functions, then
 `T = P T G`. -/
@@ -216,18 +255,12 @@ private theorem comp_comp_eq_of_negPow_eq_toL2 {σ : ℝ≥0}
     (hA1 : ∀ w, (𝒜).negPow hA h 1 (ContMDiffMap.toL2 μ (P w)) = ContMDiffMap.toL2 μ w)
     (hT : ∀ u, (𝒜).negPow hA h σ (ContMDiffMap.toL2 μ u) = ContMDiffMap.toL2 μ (T u)) :
     P ∘ₗ T ∘ₗ G = T := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hcomm (f) :=
     congrArg (· f) (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).eq
   simp only [mul_apply_eq_comp] at hcomm
   -- `T (G u) = A^{-σ} (A^{-1} u) = A^{-1} (A^{-σ} u) = A^{-1} (T u)`.
-  have hTG (u) : ContMDiffMap.toL2 μ (T (G u)) =
-      (𝒜).negPow hA h 1 (ContMDiffMap.toL2 μ (T u)) := by
-    rw [← hT (G u), ← hG u, ← hT u, hcomm]
-  -- Both `T (G u)` and `P (T (G u))` have the image `A^{-1} (T u)` under `A^{-1}`.
-  exact LinearMap.ext fun u ↦ ContMDiffMap.toL2_injective μ <|
-    LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker 1 <| by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hA1, hTG]
+  refine comp_comp_eq_of_toL2_comp_eq hm hA h hpos hker hA1 fun u ↦ ?_
+  rw [← hT (G u), ← hG u, ← hT u, hcomm]
 
 /-- **`A^σ` commutes with the inverse of `P` on smooth functions.** If `G` is `A^{-1}` on smooth
 functions, inverting `P` there, and `T` is `A^σ` on smooth functions, then `T = P T G`. -/
@@ -240,7 +273,6 @@ private theorem comp_comp_eq_of_posPow_eq_toL2 {σ : ℝ≥0}
         ((𝒜).posPow hA h σ).domain,
       (𝒜).posPow hA h σ ⟨_, hu⟩ = ContMDiffMap.toL2 μ (T u)) :
     P ∘ₗ T ∘ₗ G = T := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   -- `A^{-σ}` inverts `A^σ`: `u = A^{-σ} (T u)`.
   have hσ (u) : ContMDiffMap.toL2 μ u = (𝒜).negPow hA h σ (ContMDiffMap.toL2 μ (T u)) :=
     (LinearPMap.posPow_apply_eq_iff hpos hker σ _ _).1 (hT u).2
@@ -248,14 +280,9 @@ private theorem comp_comp_eq_of_posPow_eq_toL2 {σ : ℝ≥0}
     congrArg (· f) (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).eq
   simp only [mul_apply_eq_comp] at hcomm
   -- `T (G u) = A^{-1} (T u)`: both are sent to `A^{-1} u` by the injective `A^{-σ}`.
-  have hTG (u) : ContMDiffMap.toL2 μ (T (G u)) =
-      (𝒜).negPow hA h 1 (ContMDiffMap.toL2 μ (T u)) :=
-    LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker σ <| by
-      rw [← hσ, ← hG, hσ u, hcomm]
-  -- Both `T (G u)` and `P (T (G u))` have the image `A^{-1} (T u)` under `A^{-1}`.
-  exact LinearMap.ext fun u ↦ ContMDiffMap.toL2_injective μ <|
-    LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker 1 <| by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hA1, hTG]
+  refine comp_comp_eq_of_toL2_comp_eq hm hA h hpos hker hA1 fun u ↦
+    LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker σ ?_
+  rw [← hσ, ← hG, hσ u, hcomm]
 
 /-- **Negative powers agreeing with classical operators modulo remainders are classical.** On a
 compact manifold of positive dimension, let `P` be an elliptic classical pseudodifferential
@@ -282,17 +309,13 @@ theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub [NeZero
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   obtain ⟨G, hGmem, hG, hA1⟩ := exists_inverse hm hA h hpos hker hPe
   obtain ⟨T, hT⟩ := exists_linearMap_negPow_eq_toL2 hm hA h hpos hker hPe σ
-  -- `T = P T G`, and the remainder `T - Q` maps `H⁰(M)` into every `H^s(M)`.
-  have hTQ := sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq hφ hQ hP hGmem hm
-    (comp_comp_eq_of_negPow_eq_toL2 hm hA h hpos hker hG hA1 hT) (s₀ := 0)
-    (exists_norm_chartReading_le_of_toL2_eq (hμ := hμ) (hφ := hφ) fun s ↦ ?_)
-  · exact ⟨T,
-      mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators hQ
-        hTQ, hTQ, hT⟩
+  -- `T = P T G`, and `T` agrees with `Q` modulo the remainders of `A^{-σ}`.
+  have hTQ := mem_classicalPseudodifferentialOperators_and_sub_mem_of_comp_comp_eq (hμ := hμ)
+    (hφ := hφ) hP hGmem hm (comp_comp_eq_of_negPow_eq_toL2 hm hA h hpos hker hG hA1 hT) hQ
+    fun s ↦ ?_
+  · exact ⟨T, hTQ.1, hTQ.2, hT⟩
   obtain ⟨S, hS⟩ := hrem s
-  refine ⟨-S, fun u ↦ ?_⟩
-  rw [LinearMap.sub_apply, map_sub, ← hT, hS, neg_apply, map_neg]
-  abel
+  exact ⟨S, fun u ↦ by rw [← hT, hS]⟩
 
 /-- **Positive powers agreeing with classical operators modulo remainders are classical.** On a
 compact manifold of positive dimension, let `P` be an elliptic classical pseudodifferential
@@ -324,18 +347,13 @@ theorem exists_mem_classicalPseudodifferentialOperators_posPow_of_eq_sub [NeZero
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   obtain ⟨G, hGmem, hG, hA1⟩ := exists_inverse hm hA h hpos hker hPe
   obtain ⟨T, hT⟩ := exists_linearMap_posPow_eq_toL2 hm hA h hpos hker hPe σ
-  -- `T = P T G`, and the remainder `T - Q` maps `H⁰(M)` into every `H^s(M)`.
-  have hTQ := sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq hφ hQ hP hGmem hm
-    (comp_comp_eq_of_posPow_eq_toL2 hm hA h hpos hker hG hA1 hT) (s₀ := 0)
-    (exists_norm_chartReading_le_of_toL2_eq (hμ := hμ) (hφ := hφ) fun s ↦ ?_)
-  · exact ⟨T,
-      mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators hQ
-        hTQ, hTQ, hT⟩
+  -- `T = P T G`, and `T` agrees with `Q` modulo the remainders of `A^σ`.
+  have hTQ := mem_classicalPseudodifferentialOperators_and_sub_mem_of_comp_comp_eq (hμ := hμ)
+    (hφ := hφ) hP hGmem hm (comp_comp_eq_of_posPow_eq_toL2 hm hA h hpos hker hG hA1 hT) hQ
+    fun s ↦ ?_
+  · exact ⟨T, hTQ.1, hTQ.2, hT⟩
   obtain ⟨S, hS⟩ := hrem s
-  refine ⟨-S, fun u ↦ ?_⟩
-  obtain ⟨hu, hTu⟩ := hT u
-  rw [LinearMap.sub_apply, map_sub, ← hTu, hS u hu, neg_apply, map_neg]
-  abel
+  exact ⟨S, fun u ↦ by obtain ⟨hu, hTu⟩ := hT u; rw [← hTu, hS u hu]⟩
 
 end IsClassicalElliptic
 

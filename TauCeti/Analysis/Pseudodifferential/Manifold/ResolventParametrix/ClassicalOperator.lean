@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.P
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Remainder
 public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Pseudodifferential.Manifold.Inverse
+import TauCeti.Analysis.Pseudodifferential.Manifold.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Classical
 import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Remainder
 import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
@@ -326,6 +326,17 @@ variable {hμ he hφ}
   (hker : (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
     (zero_le_two : (0 : ℝ) ≤ 2)).ker = ⊥)
 
+/-- A bounded operator `S : L²(M, μ) → H^{2 (s / 2)}(M)`, followed by the inclusion, is a bounded
+operator `L²(M, μ) → H^s(M)` with the same values in `L²(M, μ)`. This puts Seeley's remainders,
+which gain the orders `2 s`, in the form gaining every order `s`. -/
+private theorem exists_chartSobolevToLp_eq_of_div_two (s : ℝ≥0)
+    (S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (((s / 2 : ℝ≥0) : ℝ) * 2)) :
+    ∃ S' : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ s, ∀ f,
+      chartSobolevToLp μ he φ hμ hφ s.coe_nonneg (S' f) =
+        chartSobolevToLp μ he φ hμ hφ (by positivity) (S f) :=
+  ⟨chartSobolevInclusion he φ (le_of_eq (by push_cast; ring)) ∘L S, fun f ↦ by
+    rw [ContinuousLinearMap.comp_apply, chartSobolevToLp_chartSobolevInclusion]⟩
+
 include hpos hker in
 /-- Seeley's chart quantization `Q = ∑ᵢ θᵢ Op(dᵢ) φᵢ` of `A^σ`, whose remainder `A^σ - Q` maps
 `H^{2 σ}(M)` into every `H^{2 s}(M)`, differs from every operator `T` that is `A^σ` on smooth
@@ -369,15 +380,15 @@ private theorem sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperato
     hPe.exists_mem_classicalPseudodifferentialOperators_posPow_of_eq_sub two_pos hA h hpos hker hQ
       fun s ↦ by
         obtain ⟨S, hS⟩ := H (s / 2)
-        refine ⟨chartSobolevInclusion he φ (le_of_eq (by push_cast; ring)) ∘L S, fun u hu ↦ ?_⟩
+        obtain ⟨S', hS'⟩ := exists_chartSobolevToLp_eq_of_div_two s S
+        refine ⟨S', fun u hu ↦ ?_⟩
         obtain ⟨hx, hEq⟩ := hS (toChartSobolevSpace he φ (2 * σ) u)
         have e1 : A.posPow hA h σ ⟨_, hx⟩ = A.posPow hA h σ ⟨_, hu⟩ := by
           congr 2
           rw [chartSobolevToLp_toChartSobolevSpace, ContMDiffMap.toL2_apply]
         rw [e1, chartSobolevQuantization_toChartSobolevSpace_eq he hφ,
           chartSobolevToLp_toChartSobolevSpace, chartSobolevToLp_toChartSobolevSpace] at hEq
-        rw [hEq, ContinuousLinearMap.comp_apply, chartSobolevToLp_chartSobolevInclusion,
-          ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply]
+        rw [hEq, hS', ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply]
   -- `T` is the operator `T'` describing `A^σ` on smooth functions.
   obtain rfl : T = T' := LinearMap.ext fun u ↦ ContMDiffMap.toL2_injective μ <| by
     obtain ⟨hu, hTu⟩ := hT u
@@ -416,14 +427,14 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
     hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub two_pos hA h hpos hker hQ
       fun s ↦ by
         obtain ⟨S, hS⟩ := H (s / 2)
-        refine ⟨chartSobolevInclusion he φ (le_of_eq (by push_cast; ring)) ∘L S, fun u ↦ ?_⟩
+        obtain ⟨S', hS'⟩ := exists_chartSobolevToLp_eq_of_div_two s S
+        refine ⟨S', fun u ↦ ?_⟩
         have hEq := congrArg (fun F : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ ↦ F (ContMDiffMap.toL2 μ u)) hS
         simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
           ContMDiffMap.toL2_apply, chartSobolevSpaceZeroEquivLp_symm_toLp,
           chartSobolevQuantization_toChartSobolevSpace_eq he hφ,
           chartSobolevToLp_toChartSobolevSpace, ← hQdef] at hEq
-        rw [ContinuousLinearMap.comp_apply, chartSobolevToLp_chartSobolevInclusion,
-          ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq]
+        rw [hS', ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq]
   exact ⟨T, hTmem, hT⟩
 
 include hpos hker in
