@@ -585,19 +585,14 @@ theorem singularCohomologyMap_inclusion_comp_fiberCohomologyTransport {S : Set B
       _root_.TopCat.of (p ⁻¹' S) :=
     _root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2, by rw [Set.mem_preimage, ← x.property]; exact hγ _⟩,
       by fun_prop⟩
-  have h₀ : _root_.TopCat.ofHom (ContinuousMap.inclusion (Set.preimage_mono (f := p)
-      (Set.singleton_subset_iff.2 (γ.source ▸ hγ 0)))) =
-        p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 0)
-          (TopCat.pathEquiv.symm γ).hom₀ ≫ Φ := by
+  have h (t : TopCat.I) {b : B} (hb : b ∈ S) (ht : (TopCat.pathEquiv.symm γ).hom t = b) :
+      _root_.TopCat.ofHom (ContinuousMap.inclusion (Set.preimage_mono (f := p)
+        (Set.singleton_subset_iff.2 hb))) = p.pullbackFiberι _ ht ≫ Φ := by
     ext e
     exact congrArg Prod.snd (p.coe_pullbackFiberι_apply _ _ e).symm
-  have h₁ : _root_.TopCat.ofHom (ContinuousMap.inclusion (Set.preimage_mono (f := p)
-      (Set.singleton_subset_iff.2 (γ.target ▸ hγ 1)))) =
-        p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 1)
-          (TopCat.pathEquiv.symm γ).hom₁ ≫ Φ := by
-    ext e
-    exact congrArg Prod.snd (p.coe_pullbackFiberι_apply _ _ e).symm
-  rw [h₀, h₁, _root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp,
+  rw [h 0 (γ.source ▸ hγ 0) (TopCat.pathEquiv.symm γ).hom₀,
+    h 1 (γ.target ▸ hγ 1) (TopCat.pathEquiv.symm γ).hom₁,
+    _root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp,
     Category.assoc, ← (eq_fiberCohomologyTransport_iff hp R k M n γ _).1 rfl]
 
 end Path

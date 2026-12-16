@@ -186,9 +186,15 @@ theorem kernel_ι_comp_preimageSkeletonZeroCohomologyToFiber_comp_fiberCohomolog
       source' := Subtype.ext γ.source
       target' := Subtype.ext γ.target }
   obtain ⟨γ', hγ'⟩ := exists_path_homotopic_skeletonLT (by norm_num) rfl hAC γC
+  -- Forgetting that `γC` lies in `C` gives back `γ`.
+  have hγC : γC.map continuous_subtypeVal = γ := Path.ext rfl
   have hγγ' : ((γ'.map (continuous_inclusion hAC)).map continuous_subtypeVal).Homotopic γ :=
-    hγ'.map ⟨Subtype.val, continuous_subtypeVal⟩
+    hγC ▸ hγ'.map ⟨Subtype.val, continuous_subtypeVal⟩
   rw [← fiberCohomologyTransport_congr hp _ k M q hγγ']
+  -- Pushing `γ'` into `B` does not move its points, which lie in the `1`-skeleton: the point
+  -- `((γ'.map _).map _) t` of `B` is `γ' t` by definition of `Path.map` and `Set.inclusion`. (The
+  -- skeleton indices `↑(1 + 1)` and `↑(0 + 1 + 1)` agree only up to the casts to `ℕ∞`, so this is
+  -- stated by definitional unfolding rather than by rewriting.)
   exact kernel_ι_comp_fiberCohomologyTransport_of_mem R k M hp q hb₀ hb₁ _
     fun t ↦ (γ'.toFun t).property
 
