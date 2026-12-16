@@ -241,31 +241,27 @@ private theorem not_mem_range_scalar_of_trace_sq {M : Matrix (Fin 2) (Fin 2) K} 
 
 /-- An invertible `2 × 2` matrix with determinant `≠ 1` and `trace² = (1 + det)²` is conjugate to a
 diagonal matrix with distinct entries. -/
-private theorem exists_conj_eq_diagGL [IsAlgClosed K] {X : GL (Fin 2) K}
+private theorem exists_conj_eq_diagGL {X : GL (Fin 2) K}
     (hdet : (X : Matrix (Fin 2) (Fin 2) K).det ≠ 1)
     (htr : (X : Matrix (Fin 2) (Fin 2) K).trace ^ 2 =
       (1 + (X : Matrix (Fin 2) (Fin 2) K).det) ^ 2) :
     ∃ (P : GL (Fin 2) K) (u v : Kˣ), u ≠ v ∧ P * X * P⁻¹ = TauCeti.diagGL ![u, v] := by
-  rcases TauCeti.exists_isConj_diagGL_or_jordanGL_one (not_mem_range_scalar_of_trace_sq hdet htr)
-    with ⟨u, v, huv, h⟩ | ⟨a, h⟩
-  · obtain ⟨P, hP⟩ := isConj_iff.1 h
-    exact ⟨P, u, v, huv, hP⟩
-  · obtain ⟨P, hP⟩ := isConj_iff.1 h
-    have hconj : ((P * X * P⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) =
-        (P : Matrix (Fin 2) (Fin 2) K) * X * (↑P⁻¹ : Matrix (Fin 2) (Fin 2) K) := by
-      simp only [Units.val_mul]
-    have htr' := Matrix.trace_units_conj P (X : Matrix (Fin 2) (Fin 2) K)
-    have hdet' := Matrix.det_units_conj P (X : Matrix (Fin 2) (Fin 2) K)
-    rw [← hconj, hP, TauCeti.coe_jordanGL] at htr' hdet'
-    refine absurd (det_eq_one_of_trace_sq (a := (a : K)) ?_ ?_ htr) hdet
-    · rw [← htr']
-      simp [trace_fin_two, two_mul]
-    · rw [← hdet']
-      simp [det_fin_two, sq]
+  -- `trace X = ε (1 + det X)` for a sign `ε`, so `X` has the distinct eigenvalues `ε`, `ε det X`.
+  obtain ⟨ε, hε, htrε⟩ : ∃ ε : Kˣ, (ε : K) * ε = 1 ∧
+      (X : Matrix (Fin 2) (Fin 2) K).trace = ε * (1 + (X : Matrix (Fin 2) (Fin 2) K).det) := by
+    rcases sq_eq_sq_iff_eq_or_eq_neg.1 htr with h | h
+    · exact ⟨1, by simp, by simp [h]⟩
+    · exact ⟨-1, by simp, by simp [h]⟩
+  have hab : ε ≠ ε * GeneralLinearGroup.det X := fun h ↦
+    hdet (by rw [← GeneralLinearGroup.val_det_apply, mul_eq_left.1 h.symm, Units.val_one])
+  obtain ⟨P, hP⟩ := isConj_iff.1 (TauCeti.isConj_diagGL_of_trace_of_det hab
+    (by rw [htrε, Units.val_mul, GeneralLinearGroup.val_det_apply]; ring)
+    (by rw [Units.val_mul, GeneralLinearGroup.val_det_apply, ← mul_assoc, hε, one_mul]))
+  exact ⟨P, _, _, hab, hP⟩
 
 /-- Under the trace condition, a change of basis `P` makes `ρ x` diagonal with distinct entries as
 soon as `det ρ(x) ≠ 1`. -/
-private theorem exists_conj_comp_eq_diagGL [IsAlgClosed K]
+private theorem exists_conj_comp_eq_diagGL
     (htrace : ∀ g, GeneralLinearGroup.det (ρ g) ≠ 1 →
       (ρ g : Matrix (Fin 2) (Fin 2) K).trace ^ 2 = (1 + (GeneralLinearGroup.det (ρ g) : K)) ^ 2)
     {x : G} (hx : GeneralLinearGroup.det (ρ x) ≠ 1) :
@@ -338,19 +334,18 @@ private theorem trace_sq_entries
 
 /-! ### The generic case: a determinant that is not a cube root of unity -/
 
-/-- The conjugate of `ρ` by `P` has the same traces and determinants as `ρ`. -/
-private theorem conj_trace_det (P : GL (Fin 2) K) (g : G) :
-    (((MulAut.conj P : GL (Fin 2) K →* GL (Fin 2) K).comp ρ) g :
-        Matrix (Fin 2) (Fin 2) K).trace = (ρ g : Matrix (Fin 2) (Fin 2) K).trace ∧
-      (((MulAut.conj P : GL (Fin 2) K →* GL (Fin 2) K).comp ρ) g :
-        Matrix (Fin 2) (Fin 2) K).det = (ρ g : Matrix (Fin 2) (Fin 2) K).det := by
-  exact ⟨trace_units_conj P _, det_units_conj P _⟩
+/-- The conjugate of `ρ` by `P`, as a matrix. -/
+private theorem val_conj_comp_apply (P : GL (Fin 2) K) (g : G) :
+    (((MulAut.conj P : GL (Fin 2) K →* GL (Fin 2) K).comp ρ) g : Matrix (Fin 2) (Fin 2) K) =
+      (P : Matrix (Fin 2) (Fin 2) K) * (ρ g : Matrix (Fin 2) (Fin 2) K) *
+        (↑P⁻¹ : Matrix (Fin 2) (Fin 2) K) := by
+  simp [MulAut.conj_apply]
 
 /-- The determinant of `ρ x` is the product of the entries of a diagonal conjugate. -/
 private theorem val_det_eq_of_conj_eq_diagGL {P : GL (Fin 2) K} {x : G} {u v : Kˣ}
     (hP : ((MulAut.conj P : GL (Fin 2) K →* GL (Fin 2) K).comp ρ) x = TauCeti.diagGL ![u, v]) :
     (GeneralLinearGroup.det (ρ x) : K) = u * v := by
-  rw [GeneralLinearGroup.val_det_apply, ← (conj_trace_det P x).2, hP]
+  rw [GeneralLinearGroup.val_det_apply, ← det_units_conj P, ← val_conj_comp_apply, hP]
   simp
 
 /-- The trace condition for the conjugate of `ρ` by `P`, as an identity of matrix entries. -/
@@ -364,8 +359,8 @@ private theorem conj_trace_sq
         Matrix (Fin 2) (Fin 2) K).trace ^ 2 =
       (1 + (((MulAut.conj P : GL (Fin 2) K →* GL (Fin 2) K).comp ρ) g :
         Matrix (Fin 2) (Fin 2) K).det) ^ 2 := by
-  rw [(conj_trace_det P g).2] at hg ⊢
-  rw [(conj_trace_det P g).1]
+  rw [val_conj_comp_apply, det_units_conj] at hg ⊢
+  rw [trace_units_conj]
   exact trace_sq_of_det_ne_one htrace hg
 
 /-- Membership in the determinant kernel, as an identity of determinants. -/
@@ -395,7 +390,9 @@ theorem hasInvariantLine_ker_det_of_pow_three_ne_one [IsAlgClosed K]
   refine hasInvariantLine_of_forall_apply_one_one_eq fun h ↦ ?_
   obtain ⟨hX, h₁, h₂, h₃⟩ := trace_sq_entries (conj_trace_sq htrace P) hP
     (fun h ↦ hδ (by rw [h, one_pow]))
-    (h := h.val) (by rw [(conj_trace_det P h.val).2]; exact det_eq_one_of_mem_ker h.property)
+    (h := h.val) (by
+      rw [val_conj_comp_apply, det_units_conj]
+      exact det_eq_one_of_mem_ker h.property)
   exact (eq_of_trace_sq u.ne_zero v.ne_zero (Units.val_injective.ne huv) hδ hX h₁ h₂ h₃).symm
 
 /-! ### The cube-root case -/
@@ -442,7 +439,7 @@ private theorem mk_sq_eq_one_of_mem_ker_det [IsAlgClosed K] (h2 : (2 : K) ≠ 0)
     rw [← val_det_eq_of_conj_eq_diagGL hP, ← Units.val_pow_eq_pow_val, hx₃, Units.val_one]
   have hdet (h : G) (hh : h ∈ (GeneralLinearGroup.det.comp ρ).ker) :
       (σ h : Matrix (Fin 2) (Fin 2) K).det = 1 := by
-    rw [(conj_trace_det P h).2]
+    rw [val_conj_comp_apply, det_units_conj]
     exact det_eq_one_of_mem_ker hh
   -- Every element of the kernel has one of the two shapes in the diagonalizing basis.
   have hshape (h : G) (hh : h ∈ (GeneralLinearGroup.det.comp ρ).ker) :

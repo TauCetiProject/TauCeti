@@ -67,10 +67,7 @@ theorem exists_mulVec_eq_smul_of_mk_eq_mk {R : Type*} [CommRing R] {A B : GL n R
     ∃ d : R, (B : Matrix n n R) *ᵥ w = d • w := by
   obtain ⟨u, rfl⟩ := mk_eq_mk_iff.1 h
   refine ⟨u * c, ?_⟩
-  have hu : Matrix.scalar n (u : R) *ᵥ w = (u : R) • w := by
-    ext i
-    simp [Matrix.scalar_apply, mulVec_diagonal]
-  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, ← mulVec_mulVec, hu, mulVec_smul, hw,
-    smul_smul]
+  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, ← mulVec_mulVec, Matrix.scalar_apply,
+    diagonal_const_mulVec, mulVec_smul, hw, smul_smul]
 
 end Matrix.ProjGenLinGroup
