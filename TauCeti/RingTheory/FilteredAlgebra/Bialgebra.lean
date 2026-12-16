@@ -186,8 +186,7 @@ theorem commutator (hx : F.IsCompletedPrimitive R hΔ x) (hy : F.IsCompletedPrim
   simp only [completedTensor_one_left, completedTensor_one_right] at *
   have hxy := (F.commute_includeLeftCompletion_includeRightCompletion R F y x).symm.eq
   have hyx := (F.commute_includeLeftCompletion_includeRightCompletion R F x y).eq
-  rw [map_sub, map_mul, map_mul, hx, hy, map_sub, map_sub, map_mul, map_mul, map_mul, map_mul]
-  simp only [add_mul, mul_add, hxy, hyx]
+  simp only [map_sub, map_mul, hx, hy, add_mul, mul_add, hxy, hyx]
   abel
 
 end IsCompletedPrimitive

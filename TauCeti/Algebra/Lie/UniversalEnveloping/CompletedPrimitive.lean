@@ -81,18 +81,10 @@ end Primitive
 
 section GroupLike
 
-omit [GradedLieAlgebra ℒ] in
-/-- A grading in strictly positive degrees has no Lie elements in degrees with nonpositive cast,
-the side condition of `ι_mem_degreeFiltration_one` and `augmentation_le_degreeFiltration_one`. -/
-private theorem eq_bot_of_natCast_nonpos (hpos : ℒ 0 = ⊥) :
-    ∀ n, Nat.castAddMonoidHom ℤ n ≤ 0 → ℒ n = ⊥ := fun n hn => by
-  obtain rfl : n = 0 := by simpa using hn
-  exact hpos
-
 /-- For a grading in strictly positive degrees, Lie elements have filtration order one. -/
 private theorem ι_mem_degreeFiltration_one_of_zero_eq_bot (hpos : ℒ 0 = ⊥) (y : L) :
     ι y ∈ (𝓕).ideal 1 :=
-  ι_mem_degreeFiltration_one ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos) y
+  mem_degreeFiltration_one_of_counit_eq_zero ℒ hpos (counit_ι R L y)
 
 /-- For a grading in strictly positive degrees, classes of Lie elements are nilpotent in every
 finite-order quotient. -/
@@ -115,10 +107,7 @@ theorem isCompletedGroupLike_iff_forall_exists_exp_ι (hpos : ℒ 0 = ⊥) {u : 
   let _ : Algebra ℚ R := ((Bialgebra.counitAlgHom R U : U →+* R).comp (algebraMap ℚ U)).toAlgebra
   constructor
   · intro hu k
-    have hker : ∀ a : U, Coalgebra.counit (R := R) a = 0 → a ∈ (𝓕).ideal 1 := fun a ha =>
-      augmentation_le_degreeFiltration_one ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos)
-        ((HopfIdeal.mem_augmentation R U).mpr ha)
-    have hsub := hu.sub_one_mem hker
+    have hsub := hu.sub_one_mem fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ hpos
     obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι ℒ).mp
       ((AlgFiltration.isCompletedPrimitive_completedLog_iff R _ _ _ ⟨u, hsub⟩).mpr hu) k
     refine ⟨y, ?_⟩
