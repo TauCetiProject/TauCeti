@@ -544,20 +544,20 @@ theorem abs_nonaxialCount_sub_le (ha : 0 < q.a) {d : ℕ} (hd : 0 < d) (hdiscr :
   have hrows : |(q.nonaxialCount t : ℝ) - ∑ k ∈ Finset.range N, f (k + 1)| ≤ N :=
     abs_nonaxialCount_sub_sum_le ha hd hdiscr t
   have hNY : (N : ℝ) ≤ Y := Nat.floor_le (Real.sqrt_nonneg _)
-  have hYN : Y - N ≤ 1 := by linarith [Nat.lt_floor_add_one Y]
   -- the sum and the integral: `|∑_{n ≤ N} f n - ∫₀^Y f| ≤ f 0`
   have hf_anti : AntitoneOn f (Ici 0) := fun x hx y _ hxy ↦ by
     simp only [hf_def]
     gcongr
   have hf_int (x y : ℝ) : IntervalIntegrable f volume x y :=
     (by fun_prop : Continuous f).intervalIntegrable x y
-  have hsum := (hf_anti.mono (Icc_subset_Ici_self.trans (Ici_subset_Ici.2 le_rfl) :
+  have hsum := (hf_anti.mono (Icc_subset_Ici_self :
     Icc (0 : ℝ) (0 + N) ⊆ Ici 0)).abs_sum_range_sub_integral_le
   have htail : ∫ y in (N : ℝ)..Y, f y ≤ f N := by
     have h := intervalIntegral.integral_mono_on hNY (hf_int N Y) intervalIntegrable_const
       fun y hy ↦ hf_anti (Nat.cast_nonneg N) ((Nat.cast_nonneg N).trans hy.1) hy.1
     rw [intervalIntegral.integral_const, smul_eq_mul] at h
-    nlinarith [show 0 ≤ f N by positivity]
+    -- the tail has length `Y - N < 1`
+    nlinarith [show 0 ≤ f N by positivity, Nat.lt_floor_add_one Y]
   have htail0 : 0 ≤ ∫ y in (N : ℝ)..Y, f y :=
     intervalIntegral.integral_nonneg hNY fun y _ ↦ by positivity
   have hsplit := intervalIntegral.integral_add_adjacent_intervals (hf_int 0 N) (hf_int N Y)
