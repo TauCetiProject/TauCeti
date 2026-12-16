@@ -83,6 +83,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   constant `c` with `∑ᵢ |(A a)ᵢ|² ≤ c² ∑ⱼ |aⱼ|²` for all `a`.
   `Matrix.mulVec_dotProduct_mulVec_self_le` is the dot-product form of the first for real
   matrices.
+* `Matrix.l2_opNorm_blockDiagonal`: a block-diagonal matrix with rectangular blocks has operator
+  norm the largest operator norm of its blocks.
 * `Matrix.IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le`: a uniform absolute bound on the
   Hermitian quadratic form bounds the operator norm.
 * `Matrix.l2_opNNNorm_le_iff_lipschitzWith_mulVec_add` and
@@ -461,6 +463,41 @@ theorem l2_opNorm_sq_le_sum_sum_norm_sq {m : Type*} [Fintype m] (A : Matrix m n 
       gcongr
       simpa only [mulVec, dotProduct, norm_mul] using norm_sum_le Finset.univ fun j ↦ A i j * a j
     _ ≤ (∑ j, ‖A i j‖ ^ 2) * ∑ j, ‖a j‖ ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+
+/-- A block-diagonal matrix with rectangular blocks `M k` has `ℓ²` operator norm the largest
+`ℓ²` operator norm of its blocks, that is the sup norm of the family `M` (`0` when there are no
+blocks). This is the `ℓ²` counterpart of Mathlib's `Matrix.linfty_opNorm_blockDiagonal`. -/
+@[simp]
+theorem l2_opNorm_blockDiagonal {m o : Type*} [Fintype m] [Fintype o] [DecidableEq o]
+    (M : o → Matrix m n 𝕜) : ‖blockDiagonal M‖ = ‖M‖ := by
+  refine le_antisymm ?_ ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ ?_)
+  · -- The blocks act on disjoint sets of coordinates, so the square sums split block by block.
+    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg M) two_ne_zero).1 <|
+      (l2_opNorm_sq_le_iff (sq_nonneg _)).2 fun a ↦ ?_
+    have hblock (i : m) (k : o) :
+        (blockDiagonal M *ᵥ a) (i, k) = (M k *ᵥ fun j ↦ a (j, k)) i := by
+      simp [mulVec, dotProduct, blockDiagonal_apply, Fintype.sum_prod_type_right, ite_mul]
+    rw [Fintype.sum_prod_type_right, Fintype.sum_prod_type_right, Finset.mul_sum]
+    refine Finset.sum_le_sum fun k _ ↦ ?_
+    simp only [hblock]
+    calc ∑ i, ‖(M k *ᵥ fun j ↦ a (j, k)) i‖ ^ 2 ≤ ‖M k‖ ^ 2 * ∑ j, ‖a (j, k)‖ ^ 2 :=
+          sum_norm_sq_mulVec_le _ _
+      _ ≤ ‖M‖ ^ 2 * ∑ j, ‖a (j, k)‖ ^ 2 := by
+          gcongr
+          exact norm_le_pi_norm M k
+  · -- Each block is the submatrix of the block-diagonal matrix on its own rows and columns.
+    have hk : (blockDiagonal M).submatrix (fun i ↦ (i, k)) (fun j ↦ (j, k)) = M k := by
+      ext i j
+      simp
+    rw [← hk]
+    exact l2_opNorm_submatrix_le _ (Prod.mk_left_injective k) (Prod.mk_left_injective k)
+
+/-- The `ℓ²` operator norm of a block-diagonal matrix is the sup norm of its family of blocks,
+as nonnegative reals. -/
+@[simp]
+theorem l2_opNNNorm_blockDiagonal {m o : Type*} [Fintype m] [Fintype o] [DecidableEq o]
+    (M : o → Matrix m n 𝕜) : ‖blockDiagonal M‖₊ = ‖M‖₊ :=
+  Subtype.ext <| l2_opNorm_blockDiagonal M
 
 /-! The next lemmas are the `ℓ²` operator norm counterparts of Mathlib's
 `Matrix.frobenius_norm_replicateRow`, `Matrix.frobenius_norm_replicateCol`,
