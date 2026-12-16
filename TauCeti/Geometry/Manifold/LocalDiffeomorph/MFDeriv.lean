@@ -123,6 +123,13 @@ theorem IsLocalDiffeomorphAt.finrank_eq {f : M → N} {x : M}
   simpa only [TauCeti.finrank_tangentSpace] using
     (hf.mfderivToContinuousLinearEquiv hn).toLinearEquiv.finrank_eq
 
+/-- A local diffeomorphism of nonzero regularity forces linear coordinates on the two
+model spaces to have the same number of components. -/
+theorem IsLocalDiffeomorphAt.eq_of_linearEquiv_fin {f : M → N} {x : M} {a b : ℕ}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
+    (e : E ≃ₗ[𝕜] Fin a → 𝕜) (e' : F ≃ₗ[𝕜] Fin b → 𝕜) : a = b := by
+  simpa only [e.finrank_eq, e'.finrank_eq, Module.finrank_fin_fun] using hf.finrank_eq hn
+
 /-- The inverse of the differential of a local diffeomorphism undoes the differential:
 `(df_x)⁻¹ (df_x v) = v`. -/
 @[simp]

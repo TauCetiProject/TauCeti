@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Renewal.Excess.Memoryless
+public import TauCeti.Probability.Renewal.Exponential.Equilibrium
 public import TauCeti.Probability.Renewal.Exponential.Measure
 
 /-!
@@ -20,6 +22,9 @@ Worked values for the exponential law `nnrealExpMeasure r` of rate `r` on `ℝ�
 * The renewal measure is `δ₀ + r • nnvolume`; at rate `2` it gives `[0, 1]` the mass `3`.
 * The process has no arrival in `[0, t]` with probability `e^{-r t}`, which is also the
   probability that the first increment exceeds `t`.
+* The excess satisfies `P(E_t ≤ x) = 1 - e^{-r x}` at every time `t`. This is already the
+  limit `(1 / μ) ∫₀ˣ P(T₁ > s) ds` of the excess-life limit theorem: the exponential law is its
+  own equilibrium excess law, so the process starts in equilibrium.
 
 ## References
 
@@ -107,5 +112,37 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → �
   rw [(hlaw 0).measureReal_eq (p := fun x ↦ (t : ℝ) < x) measurableSet_Ioi, Ioi_def,
     measureReal_Ioi_expMeasure hr]
   simp
+
+/-! ### The excess life -/
+
+/-- For independent exponential increments of rate `r`, the excess at every time `t` satisfies
+`P(E_t ≤ x) = 1 - e^{-r x}`. -/
+example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {r : ℝ≥0}
+    (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) (t x : ℝ≥0) :
+    P.real {ω | renewalExcess T t ω ≤ x} = 1 - Real.exp (-(r * x)) := by
+  have := hindep.isProbabilityMeasure
+  have hr : 0 < (r : ℝ) := pos_of_hasLaw_expMeasure (hlaw 0)
+  have := isProbabilityMeasure_expMeasure hr
+  simp_rw [← NNReal.coe_le_coe]
+  rw [(hasLaw_renewalExcess_expMeasure hT hindep hlaw t).measureReal_le_eq_cdf,
+    cdf_expMeasure_eq hr, ite_eq_left x.coe_nonneg]
+
+/-- For independent exponential increments, `P(E_t ≤ x)` equals at every time `t` the limit
+`(1 / μ) ∫₀ˣ P(T₁ > s) ds` of the excess-life limit theorem
+`TauCeti.Probability.tendsto_measureReal_renewalExcess_le_integral_tail`. -/
+example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {r : ℝ≥0}
+    (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) (t x : ℝ≥0) :
+    P.real {ω | renewalExcess T t ω ≤ x} =
+      ((∫⁻ ω, (T 0 ω : ℝ≥0∞) ∂P)⁻¹).toReal *
+        ∫ s in Ioc 0 (x : ℝ), P.real {ω | s < (T 0 ω : ℝ)} := by
+  have := hindep.isProbabilityMeasure
+  have hE : HasLaw (fun ω ↦ (renewalExcess T t ω : ℝ)) (P.map (T 0)).equilibriumExcessLaw P := by
+    rw [(hasLaw_nnrealExpMeasure_iff.2 (hlaw 0)).map_eq, equilibriumExcessLaw_nnrealExpMeasure]
+    exact hasLaw_renewalExcess_expMeasure hT hindep hlaw t
+  simp_rw [← NNReal.coe_le_coe]
+  rw [hE.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Iic_def,
+    Measure.equilibriumExcessLaw_map_real_Iic P (hT 0).aemeasurable]
 
 end TauCeti.Examples.ExponentialRenewal

@@ -46,6 +46,8 @@ decidable subset of a finite function type.
   such a walk is determined by its first `k + 1` vertices.
 * `SimpleGraph.card_isWalkFrom_eq_adjMatrix_pow_apply`: the walks from `v₀` to `v` with `n` steps
   are counted by the entry of the `n`-th power of the adjacency matrix.
+* `SimpleGraph.card_closedWalk_eq_trace_adjMatrix_pow`: the closed walks of length `n + 1` are
+  counted by the trace of the `(n + 1)`-st power of the adjacency matrix.
 -/
 
 public section
@@ -240,5 +242,39 @@ theorem card_isWalkFrom_eq_adjMatrix_pow_apply [Fintype V] [DecidableEq V] [Deci
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     by_cases hq : G.IsWalkFrom v₀ q <;> simp [hq, adjMatrix_apply]
+
+variable (G) in
+/-- **Counting closed walks by the trace.** The number of closed walks `s 0, s 1, …, s n, s 0` of
+length `n + 1` in `G` is the trace of the `(n + 1)`-st power of the adjacency matrix. -/
+theorem card_closedWalk_eq_trace_adjMatrix_pow [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+    (n : ℕ) :
+    Fintype.card {s : Fin (n + 1) → V //
+        (∀ i : Fin n, G.Adj (s i.castSucc) (s i.succ)) ∧ G.Adj (s (Fin.last n)) (s 0)} =
+      (G.adjMatrix ℕ ^ (n + 1)).trace := by
+  rw [Fintype.card_subtype]
+  -- sort the closed walks by their first vertex `v` and their last vertex `u` before closing up
+  rw [Finset.card_eq_sum_card_fiberwise (f := fun s ↦ (s 0, s (Fin.last n)))
+    (t := (Finset.univ : Finset (V × V))) fun _ _ ↦ Finset.mem_coe.2 (Finset.mem_univ _),
+    Fintype.sum_prod_type, Matrix.trace]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  rw [Matrix.diag_apply, pow_succ, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  rw [← card_isWalkFrom_eq_adjMatrix_pow_apply, Fintype.card_subtype, adjMatrix_apply,
+    Finset.filter_filter]
+  -- the fibre over `(v, u)` is the set of walks from `v` to `u` if `u` is adjacent to `v`
+  by_cases huv : G.Adj u v
+  · rw [ite_eq_left huv, mul_one]
+    congr 1
+    refine Finset.filter_congr fun s _ ↦ ?_
+    rw [isWalkFrom_iff, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨hs, -⟩, h0, hl⟩
+      exact ⟨⟨h0, hs⟩, hl⟩
+    · rintro ⟨⟨h0, hs⟩, hl⟩
+      exact ⟨⟨hs, by rwa [h0, hl]⟩, h0, hl⟩
+  · rw [ite_eq_right huv, mul_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rintro s - ⟨⟨-, hs⟩, h⟩
+    obtain ⟨h0, hl⟩ := Prod.mk.inj h
+    exact huv (by rwa [h0, hl] at hs)
 
 end SimpleGraph

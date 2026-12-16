@@ -55,18 +55,22 @@ disconnected group needs in addition a component condition: by
 equivariance holds exactly when the cocycle vanishes and the defect vanishes at one element of each
 connected component.
 
-The criteria for equivariance do not need `M` to be connected, provided the cocycle vanishes at
-every point, although `θ(g, x)` is then only locally constant in `x`. For an element `g` acting by
-a symplectomorphism, the defect `θ(g, ·)` always has vanishing differential
-(`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_momentDefect_apply_eq_zero`). Differentiating the
-cocycle identity `θ(g k, x) = θ(g, k • x) + Ad*_g θ(k, x)` in `k` at `k = 1` then shows that
+The criteria for equivariance need neither `G` nor `M` to be connected. For an element `g` acting
+by a symplectomorphism, the defect `θ(g, ·)` always has vanishing differential
+(`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_momentDefect_apply_eq_zero`), so it is constant on each
+connected component of `M`
+(`TauCeti.SmoothTwoForm.IsMomentMap.momentDefect_eq_of_connectedComponent_eq`). Differentiating the
+cocycle identity `θ(g k, x) = θ(g, k • x) + Ad*_g θ(k, x)` in `k` at `k = 1` shows that
 `θ(·, x)` is constant on each connected component of `G` as soon as the cocycle vanishes at `x`
 (`SmoothTwoForm.IsMomentMap.momentDefect_eq_of_momentCocycle_eq_zero_of_mem_connectedComponent`).
-So for a preconnected group acting by symplectomorphisms of any manifold, a moment map is
-coadjoint-equivariant exactly when its cocycle vanishes at every point
-(`TauCeti.SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero`), and
-a disconnected group needs in addition equivariance of one element of each connected component
-(`IsMomentMap.isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero_and_apply_smul`).
+So it suffices to test one point of each connected component of `M` and one element of each
+connected component of `G`: a momentum map is coadjoint-equivariant exactly when its cocycle
+vanishes on a set `X` meeting every connected component of `M` and `μ (s • x) = Ad*_s (μ x)` for
+every `x ∈ X` and every `s` in a set meeting every connected component of `G`
+(`IsMomentMap.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero_and_apply_smul`). For a
+preconnected group the second condition holds trivially, and a momentum map is coadjoint-equivariant
+exactly when its cocycle vanishes at one point of each connected component of `M`
+(`TauCeti.SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero`).
 
 Shifting `μ` by a constant `ν ∈ 𝔤*` changes the defect by the coboundary `ν - Ad*_g ν`
 (`TauCeti.momentDefect_add_const`). Consequently, on a preconnected manifold the group-level moment
@@ -135,16 +139,24 @@ nondegenerate form every component of the moment map Poisson-commutes with the i
   cocycle vanishes at one point is coadjoint-equivariant.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_momentDefect_apply_eq_zero`: for an element acting
   symplectically, the defect of a moment map has vanishing differential in the point.
+* `TauCeti.SmoothTwoForm.IsMomentMap.momentDefect_eq_of_connectedComponent_eq`: on any manifold,
+  the defect of a momentum map at an element acting symplectically is constant on each connected
+  component of `M`.
 * `SmoothTwoForm.IsMomentMap.momentDefect_eq_of_momentCocycle_eq_zero_of_mem_connectedComponent`:
   on any manifold, if the cocycle vanishes at `x` then `θ(·, x)` is constant on each connected
   component of `G`.
-* `TauCeti.SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero`: for
-  a preconnected group acting by symplectomorphisms of any manifold, a moment map is
-  coadjoint-equivariant exactly when its cocycle vanishes at every point.
+* `TauCeti.SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero`:
+  for a preconnected group acting by symplectomorphisms of any manifold, a momentum map is
+  coadjoint-equivariant exactly when its cocycle vanishes at one point of each connected component
+  of the manifold; `IsMomentMap.isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero` is the
+  case of every point.
 * For a possibly disconnected group, equivariance is the vanishing of the cocycle together with
-  equivariance at one element of each connected component:
+  equivariance at one element of each connected component, both tested at one point of each
+  connected component of the manifold:
+  `IsMomentMap.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero_and_apply_smul`. Its
+  special cases are a single point of a preconnected manifold,
 `TauCeti.SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_iff_momentCocycle_eq_zero_and_apply_smul`,
-  and on any manifold
+  and every point,
 `SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero_and_apply_smul`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff_discreteTopology_stabilizer`: at a
   point where the form is nondegenerate, `dμ_x` is surjective exactly when the stabilizer of `x` is
@@ -371,6 +383,21 @@ theorem mfderiv_momentDefect_apply_eq_zero
   exact (h.comp (Lie.tangentAd (I := I) g⁻¹ : GroupLieAlgebra I G →ₗ⁅ℝ⁆ GroupLieAlgebra I G))
     |>.mfderiv_sub_eq_zero (isMomentMap_comp_smul h hg) ξ x
 
+/-- **The defect of a momentum map is constant on the connected components of the manifold.** If
+`μ` is a momentum map of the action by fundamental vector fields and `g` acts by a
+symplectomorphism of a manifold `M`, connected or not, then `θ(g, x) = θ(g, y)` whenever `x` and
+`y` lie in the same connected component of `M`. -/
+theorem momentDefect_eq_of_connectedComponent_eq
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {g : G}
+    (hg : SmoothForm.mpullback (fun x : M ↦ g • x) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
+      σ = σ)
+    {x y : M} (hxy : connectedComponent x = connectedComponent y) :
+    momentDefect μ g x = momentDefect μ g y :=
+  LinearMap.ext fun ξ ↦ ((contMDiff_momentDefect_apply_left h hg ξ).mdifferentiable (by simp)
+    |>.isLocallyConstant_of_mfderiv_eq_zero (h.mfderiv_momentDefect_apply_eq_zero hg ξ))
+    |>.apply_eq_of_isPreconnected isPreconnected_connectedComponent mem_connectedComponent
+      (connectedComponent_eq_iff_mem.1 hxy.symm)
+
 /-- **The defect of a moment map is independent of the point.** If `μ` is a moment map of the
 action by fundamental vector fields and `g` acts by a symplectomorphism of a preconnected manifold,
 then `μ (g • x) - Ad*_g (μ x)` does not depend on `x`. -/
@@ -379,8 +406,8 @@ theorem momentDefect_eq [PreconnectedSpace M]
     (hg : SmoothForm.mpullback (fun x : M ↦ g • x) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
       σ = σ)
     (x y : M) : momentDefect μ g x = momentDefect μ g y :=
-  LinearMap.ext fun ξ ↦ ((contMDiff_momentDefect_apply_left h hg ξ).mdifferentiable (by simp))
-    |>.apply_eq_of_mfderiv_eq_zero (h.mfderiv_momentDefect_apply_eq_zero hg ξ) x y
+  h.momentDefect_eq_of_connectedComponent_eq hg <| by
+    rw [PreconnectedSpace.connectedComponent_eq_univ, PreconnectedSpace.connectedComponent_eq_univ]
 
 /-- **Equivariance for the affine coadjoint action.** If `g` acts by a symplectomorphism of a
 preconnected manifold, a moment map satisfies `μ (g • x) = Ad*_g (μ x) + θ(g)`, where the defect
@@ -756,6 +783,32 @@ namespace IsMomentMap
 
 variable [FiniteDimensional ℝ E] [CompleteSpace E'] [LieGroup I ∞ G]
 
+/-- **Equivariance over a disconnected group and a disconnected manifold.** Let `G` act by
+symplectomorphisms of a manifold `M`, let `S ⊆ G` meet every connected component of `G`, and let
+`X ⊆ M` meet every connected component of `M`. A momentum map of the action by fundamental vector
+fields is coadjoint-equivariant exactly when its cocycle vanishes at every point of `X` and
+`μ (s • x) = Ad*_s (μ x)` for every `s ∈ S` and every `x ∈ X`. Neither `G` nor `M` need be
+connected. -/
+theorem isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero_and_apply_smul
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) {S : Set G}
+    (hS : ∀ g : G, ∃ s ∈ S, s ∈ connectedComponent g) {X : Set M}
+    (hX : ∀ x : M, ∃ y ∈ X, y ∈ connectedComponent x) :
+    σ.IsEquivariantMomentMap μ ↔
+      (∀ x ∈ X, σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0) ∧
+        ∀ s ∈ S, ∀ x ∈ X, μ (s • x) = Lie.coadjointRepresentation ℝ I G s (μ x) := by
+  refine ⟨fun h' ↦ ⟨fun x _ ↦ h'.momentCocycle_eq_zero x, fun s _ x _ ↦ h'.apply_smul s x⟩,
+    fun ⟨hc, hS'⟩ ↦ isEquivariantMomentMap_iff_momentDefect_eq_zero.2 ⟨h, fun g x ↦ ?_⟩⟩
+  obtain ⟨s, hs, hsg⟩ := hS g
+  obtain ⟨y, hy, hyx⟩ := hX x
+  -- The defect `θ(g, x)` equals `θ(g, y)` for `y ∈ X` in the component of `x`, and `θ(s, y)` for
+  -- `s ∈ S` in the component of `g`.
+  rw [h.momentDefect_eq_of_connectedComponent_eq (hσ g) (connectedComponent_eq hyx),
+    ← h.momentDefect_eq_of_momentCocycle_eq_zero_of_mem_connectedComponent hσ (hc y hy) hsg,
+    momentDefect_eq_zero_iff]
+  exact hS' s hs y hy
+
 /-- **Equivariance over a disconnected group.** Let `G` act by symplectomorphisms of a
 preconnected manifold, and let `S ⊆ G` meet every connected component of `G`. A moment map of the
 action by fundamental vector fields is coadjoint-equivariant exactly when its cocycle vanishes at a
@@ -772,20 +825,16 @@ theorem isEquivariantMomentMap_iff_momentCocycle_eq_zero_and_apply_smul [Preconn
     σ.IsEquivariantMomentMap μ ↔
       σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x₀ = 0 ∧
         ∀ s ∈ S, μ (s • x₀) = Lie.coadjointRepresentation ℝ I G s (μ x₀) := by
-  refine ⟨fun h' ↦ ⟨h'.momentCocycle_eq_zero x₀, fun s _ ↦ h'.apply_smul s x₀⟩,
-    fun ⟨hc, hS'⟩ ↦ (h.isEquivariantMomentMap_iff hσ x₀).2 fun g ↦ ?_⟩
-  obtain ⟨s, hs, hsg⟩ := hS g
-  rw [← momentDefect_eq_zero_iff, ← h.momentDefect_eq_of_mem_connectedComponent hσ hc hsg,
-    momentDefect_eq_zero_iff]
-  exact hS' s hs
+  simpa only [Set.mem_singleton_iff, forall_eq] using
+    h.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero_and_apply_smul hσ hS
+      (X := {x₀}) fun x ↦ ⟨x₀, rfl, by simp [PreconnectedSpace.connectedComponent_eq_univ]⟩
 
 /-- **Equivariance over a disconnected group, on any manifold.** Let `G` act by symplectomorphisms
 of a manifold `M`, connected or not, and let `S ⊆ G` meet every connected component of `G`. A
-moment map of the action by fundamental vector fields is coadjoint-equivariant exactly when its
+momentum map of the action by fundamental vector fields is coadjoint-equivariant exactly when its
 cocycle vanishes at every point and `μ (s • x) = Ad*_s (μ x)` for every `s ∈ S` and every `x`.
-On a preconnected manifold one point suffices for both conditions
-(`SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_iff_momentCocycle_eq_zero_and_apply_smul`).
--/
+One point of each connected component of `M` suffices for both conditions
+(`IsMomentMap.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero_and_apply_smul`). -/
 theorem isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero_and_apply_smul
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -794,27 +843,40 @@ theorem isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero_and_apply_smul
     σ.IsEquivariantMomentMap μ ↔
       (∀ x, σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0) ∧
         ∀ s ∈ S, ∀ x, μ (s • x) = Lie.coadjointRepresentation ℝ I G s (μ x) := by
-  refine ⟨fun h' ↦ ⟨h'.momentCocycle_eq_zero, fun s _ ↦ h'.apply_smul s⟩,
-    fun ⟨hc, hS'⟩ ↦ isEquivariantMomentMap_iff_momentDefect_eq_zero.2 ⟨h, fun g x ↦ ?_⟩⟩
-  obtain ⟨s, hs, hsg⟩ := hS g
-  rw [← h.momentDefect_eq_of_momentCocycle_eq_zero_of_mem_connectedComponent hσ (hc x) hsg,
-    momentDefect_eq_zero_iff]
-  exact hS' s hs x
+  simpa only [Set.mem_univ, forall_const] using
+    h.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero_and_apply_smul hσ hS
+      (X := Set.univ) fun x ↦ ⟨x, Set.mem_univ x, mem_connectedComponent⟩
+
+/-- **Infinitesimal equivariance integrates over a connected group, on a disconnected manifold.**
+Let a preconnected Lie group act by symplectomorphisms of a manifold `M`, connected or not, and
+let `X ⊆ M` meet every connected component of `M`. A momentum map of the action by fundamental
+vector fields is coadjoint-equivariant exactly when its cocycle vanishes at every point of `X`. -/
+theorem isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero [PreconnectedSpace G]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) {X : Set M}
+    (hX : ∀ x : M, ∃ y ∈ X, y ∈ connectedComponent x) :
+    σ.IsEquivariantMomentMap μ ↔
+      ∀ x ∈ X, σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0 := by
+  rw [h.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero_and_apply_smul hσ (S := {1})
+    (fun g ↦ ⟨1, rfl, by simp [PreconnectedSpace.connectedComponent_eq_univ]⟩) hX]
+  simp
 
 /-- **Infinitesimal equivariance integrates over a connected group, on any manifold.** Let a
-preconnected Lie group act by symplectomorphisms of a manifold `M`, connected or not. A moment map
+preconnected Lie group act by symplectomorphisms of a manifold `M`, connected or not. A momentum map
 of the action by fundamental vector fields is coadjoint-equivariant exactly when its cocycle
-vanishes at every point. On a preconnected manifold vanishing at one point suffices
-(`TauCeti.SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_of_momentCocycle_eq_zero`). -/
+vanishes at every point. One point of each connected component of `M` suffices
+(`TauCeti.SmoothTwoForm.IsMomentMap.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero`).
+-/
 theorem isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero [PreconnectedSpace G]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
     σ.IsEquivariantMomentMap μ ↔
       ∀ x, σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0 := by
-  rw [h.isEquivariantMomentMap_iff_forall_momentCocycle_eq_zero_and_apply_smul hσ (S := {1})
-    fun g ↦ ⟨1, rfl, by simp [PreconnectedSpace.connectedComponent_eq_univ]⟩]
-  simp
+  simpa only [Set.mem_univ, forall_const] using
+    h.isEquivariantMomentMap_iff_forall_mem_momentCocycle_eq_zero hσ (X := Set.univ)
+      fun x ↦ ⟨x, Set.mem_univ x, mem_connectedComponent⟩
 
 end IsMomentMap
 
