@@ -16,16 +16,19 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Eval
 /-!
 # Coordinates of scalar multiplication through the division polynomials
 
-`DivisionPolynomial/ZSMul/Universal.lean` proves that on the universal curve the triple
-`(φₙ : ωₙ : ψₙ)` of division polynomials is the Jacobian triple of `n • (X, Y)`, that
-Mathlib's Jacobian doubling and addition formulas carry these triples to one another, and that
-negating the index is Jacobian negation rescaled by `-1`, all as equalities of triples over
-`Universal.Ring`. This file specializes those three identities to a point of a concrete curve.
+`DivisionPolynomial/ZSMul/Universal.lean` proves two kinds of statement on the universal curve.
+Over `Universal.Field`, `Universal.Jacobian.zsmul_point_eq_smulField` identifies the point class
+of `n • (X, Y)` with the class of the triple `(φₙ : ωₙ : ψₙ)` of division polynomials. Over
+`Universal.Ring`, `dblXYZ_smulRing` and `addXYZ_smulRing` are equalities of triples: Mathlib's
+Jacobian doubling formula carries the triple at `n` to the triple at `2n`, and its addition
+formula carries the triples at `m` and `n` to the triple at `n + m` scaled by `ψₙ₋ₘ`. This file
+specializes those two ring identities to a point of a concrete curve.
 
 A point `(x, y)` on a curve `W` over any commutative ring induces
 `Universal.ringEval`, and `ringEval_comp_smulRing` says it carries the universal triple to
-`smulEval W x y n`, the division polynomials of `W` evaluated at `(x, y)`. The three identities
-above therefore hold for `W` at `(x, y)`, and feeding them to an even-odd induction proves
+`smulEval W x y n`, the division polynomials of `W` evaluated at `(x, y)`. The doubling and
+addition identities therefore hold for `W` at `(x, y)`, the negation rule `smulEval_neg` holds by
+direct computation, and feeding them to an even-odd induction proves
 **`zsmul_point_eq_smulEval`**: over a field, `n • (x, y)` has Jacobian coordinates
 `(φₙ(x,y) : ωₙ(x,y) : ψₙ(x,y))`, for every `n` and with no hypothesis on the characteristic. That
 is the statement the Nagell–Lutz layer consumes.
@@ -64,32 +67,18 @@ is the statement the Nagell–Lutz layer consumes.
 Ported from J. Xu and D. K. Angdinata's `projects/NagellLutz/LutzNagell/ZSMul.lean` in AINTLIB
 (`github.com/CBirkbeck/AINTLIB`, Apache-2.0, `main @
 1c1c74664e40071c2c2165bc55ca2616a67ccd6b`), whose earlier part is ported in
-`DivisionPolynomial/ZSMul/Universal.lean`. This file completes the port of the source file,
-adding `smulEval` (`:560`), `ringEval_comp_smulRing` (`:566`), `dblXYZ_smulEval` (`:577`),
-`addXYZ_smulEval` (`:581`) and `zsmul_eq_smulEval` (`:599`), the last ported under the name
-`zsmul_point_eq_smulEval` because its conclusion is about the `.point` projection. The three
-`₁`-suffixed
-adjacent-index lemmas (`:539`, `:546`, `:589`) are in the source's range but are **not** ported,
-for the reason given below.
-`ringEval_comp_smulRing` is placed in the `Universal` namespace rather than at
-`WeierstrassCurve` level as upstream, matching where `EllipticCurve/Universal.lean` keeps the rest
-of the `ringEval` API. The source's `curveRing_map_ringEval` is this repository's `map_ringEval`.
-The source's `ringEval_ψ` (`:572`) is **not ported**: it is the third coordinate of
-`ringEval_comp_smulRing`, used once, so it lives as a typed local `have` in `addXYZ_smulEval`
-rather than as public API.
+`DivisionPolynomial/ZSMul/Universal.lean`. This file ports `smulEval` (`:560`),
+`ringEval_comp_smulRing` (`:566`), `dblXYZ_smulEval` (`:577`), `addXYZ_smulEval` (`:581`) and
+`zsmul_eq_smulEval` (`:599`), the last under the name `zsmul_point_eq_smulEval` because its
+conclusion is about the `.point` projection. `ringEval_comp_smulRing` is placed in the
+`Universal` namespace rather than at `WeierstrassCurve` level as upstream, beside the rest of the
+`ringEval` API in `EllipticCurve/Universal.lean`. The source's `curveRing_map_ringEval` is this
+repository's `map_ringEval`.
 
-**None of the source's three `₁`-suffixed adjacent-index lemmas is ported** (`:539`, `:546`,
-`:589`). Each is its `addXYZ_smul{Field,Ring,Eval}` parent followed by `add_sub_cancel_left`,
-`ψ_one`, `map_one`/`evalEval_one` and `one_smul` — the scaling factor at adjacent indices is
-`ψ` of a gap of `1`. Only the `Eval` form ever had a consumer, and only one, so those four
-rewrites are appended to that call site's own `rw` chain instead; the intermediate
-specialisations earn nothing.
-
-`ringEval_comp_smulRing` is also proved differently. The source threads a nine-lemma `conv_rhs`
-chain that ends by unfolding `polyEval`; that definition's body is unexposed here. The proof
-instead runs coordinatewise through `ringEval_mk` and `evalEval_φ`/`evalEval_ω`/`evalEval_ψ`,
-which `DivisionPolynomial/Universal.lean` already carries — the source's own `:99`–`:106`, ported
-in an earlier slice and, before this proof, cited nowhere outside their own file.
+Not ported: the source's `ringEval_ψ` (`:572`), the third coordinate of `ringEval_comp_smulRing`,
+which is a local `have` in its one use in `addXYZ_smulEval`; and the three `₁`-suffixed
+adjacent-index lemmas (`:539`, `:546`, `:589`), each its `addXYZ_smul{Field,Ring,Eval}` parent
+at `n = m + 1`, where the scaling factor is `ψ₁ = 1`.
 -/
 
 public section
