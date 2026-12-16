@@ -69,6 +69,10 @@ steps form a path of length `n`.
 * `SimpleGraph.exists_isPath_length_eq_of_infinite_supp`: if the connected component of `x` is
   infinite and the ball of radius `n` around `x` is finite, then some path of length `n` starts
   at `x`.
+* `SimpleGraph.disjoint_ball_of_add_le_edist_add_one`: open balls whose radii sum to at most one
+  more than the extended distance between their centres are disjoint.
+* `SimpleGraph.not_adj_of_add_le_edist_of_mem_ball`: no edge joins open balls whose radii sum
+  to at most the extended distance between their centres.
 
 The leaf-distance lemmas are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
@@ -186,6 +190,42 @@ theorem exists_isPath_length_eq_of_infinite_supp {x : V} {n : ℕ}
   rw [mem_ball, not_lt, edist_comm, ← hr.coe_dist_eq_edist] at hvb
   have hn : n ≤ G.dist x v := by exact_mod_cast hvb
   exact ⟨⟨_, p.take n⟩, hp.take n, by simp only [Walk.take_length]; omega⟩
+
+/-- Open balls whose radii sum to at most one more than the extended distance between their
+centres are disjoint: a common vertex would put the centres at extended distance at most
+`r + s - 2`. Infinite radii and centres in different components are allowed. -/
+theorem disjoint_ball_of_add_le_edist_add_one {a b : V} {r s : ℕ∞}
+    (h : r + s ≤ G.edist a b + 1) : Disjoint (G.ball a r) (G.ball b s) := by
+  refine Set.disjoint_left.mpr fun x hx hy ↦ ?_
+  rw [mem_ball] at hx hy
+  obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hx)
+  obtain ⟨e, he⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hy)
+  have htri : G.edist a b ≤ d + e := by
+    rw [hd, he]
+    exact (G.edist_triangle (v := x)).trans_eq (by rw [edist_comm])
+  obtain ⟨f, hf⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_le_ne_top (by simp) htri)
+  have hle : ((d + 1 + (e + 1) : ℕ) : ℕ∞) ≤ f + 1 := by
+    push_cast
+    exact (add_le_add (Order.add_one_le_of_lt (hd ▸ hx)) (Order.add_one_le_of_lt (he ▸ hy))).trans
+      (hf ▸ h)
+  rw [← hf] at htri
+  norm_cast at hle htri
+  omega
+
+/-- No edge joins open balls whose radii sum to at most the extended distance between their
+centres. Enlarging the second ball by one swallows the neighbours of its vertices, so this
+follows from `SimpleGraph.disjoint_ball_of_add_le_edist_add_one`. -/
+theorem not_adj_of_add_le_edist_of_mem_ball {a b x y : V} {r s : ℕ∞}
+    (h : r + s ≤ G.edist a b) (hx : x ∈ G.ball a r) (hy : y ∈ G.ball b s) : ¬G.Adj x y := by
+  intro hxy
+  have hy' : x ∈ G.ball b (s + 1) := by
+    rw [mem_ball] at hy ⊢
+    calc G.edist x b ≤ G.edist x y + G.edist y b := G.edist_triangle
+      _ = G.edist y b + 1 := by rw [edist_eq_one_iff_adj.mpr hxy, add_comm]
+      _ < s + 1 := ENat.add_lt_add_iff_right ENat.one_ne_top |>.mpr hy
+  have hdisj := disjoint_ball_of_add_le_edist_add_one (G := G) (r := r) (s := s + 1)
+    (by rw [← add_assoc]; gcongr)
+  exact Set.disjoint_left.mp hdisj hx hy'
 
 section Count
 
