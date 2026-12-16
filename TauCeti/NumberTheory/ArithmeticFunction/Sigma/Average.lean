@@ -101,9 +101,6 @@ theorem divisorError_def (x : ℝ) :
 `ArithmeticFunction.sum_Ioc_mul_add_mul_eq_sum_sum_add_sum_sum` for `τ = ζ * ζ`. -/
 theorem sum_Ioc_sigma_zero_add_sqrt_sq (N : ℕ) :
     ∑ n ∈ Ioc 0 N, σ 0 n + N.sqrt ^ 2 = 2 * ∑ a ∈ Ioc 0 N.sqrt, N / a := by
-  have hζ (k : ℕ) : ∑ a ∈ Ioc 0 k, ζ a = k := by
-    rw [sum_congr rfl fun a ha ↦ ArithmeticFunction.zeta_apply_ne (mem_Ioc.1 ha).1.ne']
-    simp
   have hl : ∑ a ∈ Ioc 0 N.sqrt, ζ a * (N / a) = ∑ a ∈ Ioc 0 N.sqrt, N / a :=
     sum_congr rfl fun a ha ↦ by rw [ArithmeticFunction.zeta_apply_ne (mem_Ioc.1 ha).1.ne', one_mul]
   have hr : ∑ b ∈ Ioc 0 N.sqrt, N / b * ζ b = ∑ b ∈ Ioc 0 N.sqrt, N / b :=
@@ -113,7 +110,7 @@ theorem sum_Ioc_sigma_zero_add_sqrt_sq (N : ℕ) :
   have h := ArithmeticFunction.sum_Ioc_mul_add_mul_eq_sum_sum_add_sum_sum ζ ζ (Nat.sqrt_le N)
     (Nat.lt_succ_sqrt N)
   rw [hσ] at h
-  simp only [hζ, hl, hr] at h
+  simp only [ArithmeticFunction.sum_Ioc_zeta, hl, hr] at h
   rw [sq, h, two_mul]
 
 /-! ### The average order -/
