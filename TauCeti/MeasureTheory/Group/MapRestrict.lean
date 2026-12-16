@@ -65,7 +65,7 @@ variable {Z G : Type*}
 
 namespace MonoidHom
 
-variable [MulOneClass Z] [MulOneClass G]
+variable [MulOne Z] [MulOne G]
 
 /-- Every `h : G` has a preimage `g` under `π` whose left and right translations preserve the set
 `O`: `g * x ∈ O ↔ x ∈ O` and `x * g ∈ O ↔ x ∈ O`. -/
