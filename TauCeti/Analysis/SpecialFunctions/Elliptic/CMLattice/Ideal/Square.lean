@@ -28,23 +28,31 @@ open scoped nonZeroDivisors Real
 
 namespace PeriodPair
 
+local notation "Kcm(" d ")" => QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0
+
+/-- The complex embedding used for the CM lattice of discriminant `-d`. -/
+noncomputable abbrev cmEmbedding (d : ℕ) : Kcm(d) →+* ℂ :=
+  (complexEmbedding (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)))).toRingHom
+
+/-- Evaluation of the CM embedding agrees with the standard quadratic embedding. -/
+theorem cmEmbedding_apply (d : ℕ) (x : Kcm(d)) :
+    cmEmbedding d x =
+      complexEmbedding (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d))) x :=
+  (rfl)
+
 /-- A lattice stable under the CM generator for prime d has a normalized square ideal
 representative. Its area determines the norm of the scaling factor. -/
-theorem exists_cm_square_of_cmOmega_mul_mem {d : ℕ} (hp : Nat.Prime d) {L : PeriodPair}
+theorem exists_cm_square_of_cmOmega_mul_mem {d : ℕ} [NeZero d] (hp : Nat.Prime d) {L : PeriodPair}
     (hmul : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice) :
-    let hD0 : (-d : ℤ) ≤ 0 := Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)
-    let φ : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0 →+* ℂ :=
-      (complexEmbedding (Int.cast_nonpos.mpr hD0)).toRingHom
-    haveI : NeZero d := ⟨hp.ne_zero⟩
-    let K := QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0
-    (∀ a : 𝓞 K, φ (a : K) ∈ L.lattice.leftOrder) ∧
-    ∃ (Ω : ℂˣ) (𝔠 : (Ideal (𝓞 K))⁰),
+    (∀ a : 𝓞 Kcm(d), cmEmbedding d (a : Kcm(d)) ∈ L.lattice.leftOrder) ∧
+    ∃ (Ω : ℂˣ) (𝔠 : (Ideal (𝓞 Kcm(d)))⁰),
       (∀ z : ℂ, z ∈ L.lattice ↔ ∃ a ∈ 𝔠.val ^ 2,
-        (Ω : ℂ) * φ ((a : K) / 𝔠.val.absNorm) = z) ∧
+        (Ω : ℂ) * cmEmbedding d ((a : Kcm(d)) / 𝔠.val.absNorm) = z) ∧
       (Ω : ℂ) * 𝔠.val.absNorm ∈ L.lattice ∧
       ZLattice.covolume L.lattice = ‖(Ω : ℂ)‖ ^ 2 * √(d : ℝ) / 2 := by
-  intro hD0 φ K
-  let : NeZero d := ⟨hp.ne_zero⟩
+  let K := Kcm(d)
+  have hD0 : (-d : ℤ) ≤ 0 := Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)
+  let φ := cmEmbedding d
   have hd := mod_four_eq_three_of_cmOmega_mul_mem hmul
   let hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1 := Or.inr (by omega)
   have hprimeDiscr_neg : TauCeti.Multiquadratic.IsPrimeDiscriminant (-d : ℤ) := by

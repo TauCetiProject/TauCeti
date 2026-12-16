@@ -155,9 +155,13 @@ theorem exists_normalized_square_of_isPrimeDiscriminant
         φ.toAddMonoidHom.toIntLinearMap := by
       apply SetLike.coe_injective
       rw [Submodule.coe_pointwise_smul, Submodule.map_coe, ← Set.image_smul, Set.image_image]
-      -- A is the fractional ideal J² and the linear map evaluates to φ.
+      simp only [A, Units.val_pow_eq_pow_val, FractionalIdeal.coe_mk0,
+        Submodule.coe_restrictScalars, AddMonoidHom.coe_toIntLinearMap,
+        RingHom.toAddMonoidHom_eq_coe, smul_eq_mul]
       exact hL.trans hw
     rw [hlat, mixedEmbedding.covolume_smul_map_fractionalIdeal hK]
-    simp [A, Ω, FractionalIdeal.mk0, FractionalIdeal.coeIdeal_absNorm, mul_pow, mul_assoc]
+    simp only [A, Ω, Units.val_pow_eq_pow_val, FractionalIdeal.coe_mk0, map_pow,
+      FractionalIdeal.coeIdeal_absNorm, Rat.cast_pow, Rat.cast_natCast, Units.val_mul,
+      Units.val_mk0, norm_mul, Complex.norm_natCast, mul_pow]
 
 end TauCeti.Multiquadratic

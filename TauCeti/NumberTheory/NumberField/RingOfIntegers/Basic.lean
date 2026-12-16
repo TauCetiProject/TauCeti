@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Localization.Submodule
@@ -41,6 +42,17 @@ public section
 namespace NumberField.RingOfIntegers
 
 variable {K : Type*} [Field K] {ι : Type*}
+
+/-- If a set contains the images of all algebraic integers, it contains a nonzero
+natural multiple of the image of each field element. -/
+theorem exists_nat_mul_mem_of_forall_mem [NumberField K] {A : Type*} [Semiring A]
+    (φ : K →+* A) {S : Set A} (hφ : ∀ a : 𝓞 K, φ (a : K) ∈ S)
+    (x : K) : ∃ m : ℕ, m ≠ 0 ∧ (m : A) * φ x ∈ S := by
+  have hx := (IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic x)
+  obtain ⟨m, a, hm, ha⟩ := hx.exists_nsmul_eq (𝓞 K)
+  refine ⟨m, hm, ?_⟩
+  rw [← map_natCast φ, ← map_mul, ← nsmul_eq_mul, ha]
+  exact hφ a
 
 /-- A tuple of algebraic integers is zero exactly when its image in `K` is zero. -/
 @[simp]
