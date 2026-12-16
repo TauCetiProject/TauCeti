@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.RelevantPair
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.RelevantPair.Basic
 
 /-!
 # Regression examples: relevant pairs of hermitian spaces
