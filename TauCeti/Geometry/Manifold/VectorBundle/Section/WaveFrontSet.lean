@@ -271,7 +271,7 @@ theorem comp_mfderiv_ne_zero_of_surjective
     (hf : ∀ x, Function.Surjective (mfderiv J I f x)) :
     ∀ p ∈ waveFrontSet I T, ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0 := by
   rintro ⟨y, η⟩ hp x rfl
-  exact CotangentBundle.comp_mfderiv_ne_zero_of_surjective (hf x) (mem_waveFrontSet_iff.mp hp).1
+  exact (hf x).comp_mfderiv_ne_zero (mem_waveFrontSet_iff.mp hp).1
 
 /-- On a manifold without boundary, the zero functional has empty wave front set. -/
 @[simp]

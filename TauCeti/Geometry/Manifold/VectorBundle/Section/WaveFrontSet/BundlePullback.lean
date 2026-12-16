@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
@@ -516,8 +517,8 @@ identity of `Y` gives `T` itself, read in the pullback bundle `id*V` through the
 theorem bundlePullback_id :
     T.bundlePullback ContMDiffMap.id
       (BundleTest.comp_mfderiv_ne_zero_of_surjective (fun _ ↦ by
-        rw [ContMDiffMap.coe_id, mfderiv_id]
-        exact Function.surjective_id)) =
+        rw [ContMDiffMap.coe_id]
+        exact TauCeti.surjective_mfderiv_id)) =
       mapCLM (V := V) (W := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
         Pullback.contMDiff_idEquiv T := by
   refine ((eq_bundlePullback_iff ContMDiffMap.id _).2 fun ε hε ↦ ?_).symm

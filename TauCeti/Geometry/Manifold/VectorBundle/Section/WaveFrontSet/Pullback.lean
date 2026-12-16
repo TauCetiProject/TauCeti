@@ -270,25 +270,28 @@ theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
           (scalarDensityChart J β).symm (scalarDensityChart J β (f x)))) =
       (toDual ℝ E).symm ((η ∘L mfderiv I J f x) ∘L
         mfderiv 𝓘(ℝ, E) I (scalarDensityChart I α).symm (scalarDensityChart I α x)) := by
-  set c := scalarDensityChart I α
-  set d := scalarDensityChart J β
-  have hc := mdifferentiable_scalarDensityChart (I := I) α
-  have hd := mdifferentiable_scalarDensityChart (I := J) β
-  have hds := hd.symm.mdifferentiableAt (d.map_source hfx)
   by_cases hf : MDifferentiableAt I J f x
-  · exact OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfx
-      (hc.symm.mdifferentiableAt (c.map_source hx)) hf (hd.mdifferentiableAt hfx) hds η
-  -- Differentiability in coordinates would give differentiability of `f` by the inverse charts.
-  have hΦ : ¬ DifferentiableAt ℝ (d ∘ f ∘ c.symm) (c x) := by
+  · have hc := mdifferentiable_scalarDensityChart (I := I) α
+    have hd := mdifferentiable_scalarDensityChart (I := J) β
+    exact OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfx
+      (hc.symm.mdifferentiableAt ((scalarDensityChart I α).map_source hx)) hf
+      (hd.mdifferentiableAt hfx)
+      (hd.symm.mdifferentiableAt ((scalarDensityChart J β).map_source hfx)) η
+  -- The restricted charts have the same coordinate functions as the extended charts.
+  have hΦ : ¬ DifferentiableAt ℝ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
+      (scalarDensityChart I α x) := by
     intro h
+    have htarget := (scalarDensityChart I α).map_source hx
+    rw [coe_baseSetChart] at htarget
+    rw [baseSetChart_source] at hx hfx
     apply hf
-    have h₁ := h.mdifferentiableAt.comp x (hc.mdifferentiableAt hx)
-    have h₂ : MDifferentiableAt 𝓘(ℝ, E') J d.symm ((d ∘ f ∘ c.symm) (c x)) := by
-      simpa only [Function.comp_apply, c.left_inv hx] using hds
-    apply (h₂.comp x h₁).congr_of_eventuallyEq
-    filter_upwards [c.open_source.mem_nhds hx,
-      f.contMDiff.continuous.continuousAt (d.open_source.mem_nhds hfx)] with y hy hfy
-    simp only [Function.comp_apply, c.left_inv hy, d.left_inv hfy]
+    refine (mdifferentiableAt_iff_of_mem_source hx.1 hfx.1).2
+      ⟨f.contMDiff.continuous.continuousAt, ?_⟩
+    simp only [coe_baseSetChart] at h
+    refine (h.congr_of_eventuallyEq ?_).differentiableWithinAt
+    filter_upwards [(scalarDensityChart I α).open_target.mem_nhds htarget] with y hy
+    simp only [Function.comp_apply, symm_eq_extChartAt_symm (G := ℝ) (W := Trivial X ℝ) _
+      (baseSetChart_source_subset _ α) (eqOn_baseSetChart_extChartAt _ α) hy]
   rw [mfderiv_zero_of_not_mdifferentiableAt hf, fderiv_zero_of_not_differentiableAt hΦ]
   simp only [map_zero, zero_apply, comp_zero]
   exact ((congrArg _ (zero_comp _)).trans (map_zero _)).symm
