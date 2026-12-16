@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Analysis.Convex.SupportFunction
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Projection
@@ -15,7 +16,7 @@ import TauCeti.Probability.Moments.SubGaussian.Gaussian.Multivariate
 /-!
 # Gaussian widths
 
-The *Gaussian width* of a set `K` in a finite-dimensional real inner product space `E` is
+The *Gaussian width* of a bounded set `K` in a finite-dimensional real inner product space `E` is
 `w(K) = E sup_{u ∈ K} ⟪g, u⟫` for a standard Gaussian vector `g` of `E`
 (`Set.gaussianWidth`). The supremum is over the subtype `K`. It is used for
 nonempty sets in the unit sphere or ball, where it is bounded; for empty `K` the width is `0`.
@@ -59,22 +60,27 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace Set
 
-/-- The *Gaussian width* `w(K) = E sup_{u ∈ K} ⟪g, u⟫` of a set `K`, for `g` a standard Gaussian
-vector of `E`. The supremum is over the subtype `K`; for empty `K` it is `0`. -/
+/-- The *Gaussian width* `w(K) = E sup_{u ∈ K} ⟪g, u⟫` of a bounded set `K`, for `g` a standard
+Gaussian vector of `E`. The empty set has width zero. For unbounded `K`, the real support function
+returns zero in directions with infinite supremum, and the integral returns zero for a
+nonintegrable integrand. The resulting value does not represent the Gaussian width. -/
 def gaussianWidth (K : Set E) : ℝ :=
-  ∫ g, ⨆ u : K, ⟪g, (u : E)⟫ ∂stdGaussian E
+  ∫ g, K.realSupportFunction g ∂stdGaussian E
 
 omit [BorelSpace E] in
 /-- Unfolding `gaussianWidth`. -/
 theorem gaussianWidth_def (K : Set E) :
-    K.gaussianWidth = ∫ g, ⨆ u : K, ⟪g, (u : E)⟫ ∂stdGaussian E :=
-  (rfl)
+    K.gaussianWidth = ∫ g, ⨆ u : K, ⟪g, (u : E)⟫ ∂stdGaussian E := by
+  unfold gaussianWidth
+  refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
+  rw [realSupportFunction_eq_sSup, sSup_image']
+  simp_rw [real_inner_comm g]
 
 omit [BorelSpace E] in
 /-- The Gaussian width of the empty set is `0`. -/
 @[simp]
 theorem gaussianWidth_empty : gaussianWidth (∅ : Set E) = 0 := by
-  simp [gaussianWidth_def]
+  simp [gaussianWidth]
 
 end Set
 
@@ -95,15 +101,13 @@ theorem Finset.gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u 
     (K : Set E).gaussianWidth ≤ √(2 * Real.log K.card) := by
   rcases K.eq_empty_or_nonempty with rfl | hK
   · simp
-  have hsup (g : E) : ⨆ u : (K : Set E), ⟪g, (u : E)⟫ = K.sup' hK fun u ↦ ⟪g, u⟫ := by
-    rw [Finset.sup'_eq_csSup_image, Set.image_eq_range, ← sSup_range]
-  rw [Set.gaussianWidth_def]
-  simp only [hsup]
+  have hsup (g : E) : (K : Set E).realSupportFunction g = K.sup' hK fun u ↦ ⟪u, g⟫ := by
+    rw [Set.realSupportFunction_eq_sSup, Finset.sup'_eq_csSup_image]
+  simp only [Set.gaussianWidth, hsup]
   have hg := (HasLaw.id (μ := stdGaussian E)).isSubgaussianVector_stdGaussian
   have h := integral_sup'_le_of_hasSubgaussianMGF (μ := stdGaussian E) (c := 1) hK
-    (Y := fun u g ↦ ⟪g, u⟫) fun u hu ↦ by
-      refine ((hg.hasSubgaussianMGF_inner u).congr
-        (ae_of_all _ fun g ↦ real_inner_comm g u)).mono ?_
+    (Y := fun u g ↦ ⟪u, g⟫) fun u hu ↦ by
+      refine (hg.hasSubgaussianMGF_inner u).mono ?_
       rw [one_mul]
       refine pow_le_one₀ (by positivity) ?_
       rw [← NNReal.coe_le_coe, coe_nnNorm]

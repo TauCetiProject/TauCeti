@@ -14,9 +14,9 @@ Real powers of a positive-degree chi variable have finite expectation exactly ab
 degrees of freedom. In particular, all natural moments exist. This file computes these moments,
 the mean and variance, establishes the two-sided mean bounds
 `s * k / √(k + 1) ≤ ∫ x, x ∂chiMeasure k s ≤ s * √k`, the strict bounds
-`s * √(k - 1) < ∫ x, x ∂chiMeasure k s < s * √k` at positive degrees and positive scale (the
-upper one because the chi variance is positive, the chi law having a density), and proves finiteness
-of every exponential moment, without asserting a closed form for the moment-generating function.
+`s * √(k - 1) < ∫ x, x ∂chiMeasure k s < s * √k` at positive degrees and positive scale,
+and proves finiteness of every exponential moment, without asserting a closed form for the
+moment-generating function.
 Degree zero is handled by its Dirac law.
 
 The real-power formulas follow from Gamma moments through the defining square-root pushforward.
@@ -130,8 +130,7 @@ theorem variance_id_chiMeasure (hk : 0 ≤ k) (hs : 0 < s) :
   rw [div_pow, mul_pow, mul_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   ring
 
-/-- At positive degrees and positive scale, the chi variance is strictly positive: the chi law
-has a density, so it is not a point mass at its mean. -/
+/-- At positive degrees and positive scale, the chi variance is strictly positive. -/
 theorem variance_id_chiMeasure_pos (hk : 0 < k) (hs : 0 < s) :
     0 < variance id (chiMeasure k s) := by
   let _ := isProbabilityMeasure_chiMeasure hk.le hs
@@ -160,8 +159,7 @@ theorem integral_id_chiMeasure_nonneg (k s : ℝ) :
     · exact (integral_id_chiMeasure_pos hk hs).le
   · simp [chiMeasure_of_scale_nonpos (le_of_not_gt hs)]
 
-/-- At positive degrees and positive scale, the chi mean is strictly below `s * √k`, by positivity
-of the chi variance. -/
+/-- At positive degrees and positive scale, the chi mean is strictly below `s * √k`. -/
 theorem integral_id_chiMeasure_lt (hk : 0 < k) (hs : 0 < s) :
     ∫ x, x ∂chiMeasure k s < s * √k := by
   let _ := isProbabilityMeasure_chiMeasure hk.le hs
@@ -234,9 +232,7 @@ theorem mul_div_sqrt_add_one_le_integral_id_chiMeasure (hk : 0 ≤ k) (hs : 0 �
   rw [div_le_iff₀ (by positivity)]
   linarith
 
-/-- At positive degrees and positive scale, the chi mean is strictly above `s * √(k - 1)`. For
-`k ≥ 1` this is the bound `s * k / √(k + 1) ≤ ∫ x, x ∂chiMeasure k s` together with
-`(k - 1) (k + 1) < k ^ 2`. -/
+/-- At positive degrees and positive scale, the chi mean is strictly above `s * √(k - 1)`. -/
 theorem mul_sqrt_sub_one_lt_integral_id_chiMeasure (hk : 0 < k) (hs : 0 < s) :
     s * √(k - 1) < ∫ x, x ∂chiMeasure k s := by
   rcases lt_or_ge k 1 with hk1 | hk1
