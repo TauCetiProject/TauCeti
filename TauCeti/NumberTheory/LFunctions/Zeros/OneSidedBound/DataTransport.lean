@@ -77,15 +77,6 @@ theorem six_mul_log_log_x₁_le_log_log_b :
   have h := Real.le_log_of_pow_le hlog D.log_x₁_pow_le
   simpa only [Nat.cast_ofNat] using h
 
-/-- The four scale separations of an admissible datum, in logarithmic form. -/
-theorem log_form_scale_inequalities :
-    100 * log (log (D.b : ℝ)) ≤ log (x : ℝ) ∧
-      (10 ^ 6 : ℝ) * log (x : ℝ) ≤ log (D.x₁ : ℝ) ∧
-      (10 ^ 6 : ℝ) * log (D.x₁ : ℝ) ≤ log (D.b : ℝ) ∧
-      6 * log (log (D.x₁ : ℝ)) ≤ log (log (D.b : ℝ)) :=
-  ⟨D.hundred_mul_log_log_b_le_log, D.million_mul_log_le_log_x₁,
-    D.million_mul_log_x₁_le_log_b, D.six_mul_log_log_x₁_le_log_log_b⟩
-
 /-- The sparse places of the host: the sparse labels read on the infinite places
 through `Parameters.hostPlaceEquiv`. -/
 def bPlacesPlaces : Finset (NumberField.InfinitePlace (P.hostField (22 * D.e))) :=
@@ -124,8 +115,7 @@ theorem isSparse_image_bPlacesPlaces :
       simpa using D.mem_bPlacesPlaces.mp hw
     · intro hτ
       refine ⟨(P.hostPlaceEquiv (22 * D.e)).symm τ, ?_, Equiv.apply_symm_apply _ _⟩
-      change (P.hostPlaceEquiv (22 * D.e)).symm τ ∈ D.bPlacesPlaces
-      rw [D.mem_bPlacesPlaces, Equiv.apply_symm_apply]
+      rw [Finset.mem_coe, D.mem_bPlacesPlaces, Equiv.apply_symm_apply]
       simpa using hτ
   rw [h]
   exact D.isSparse
@@ -169,11 +159,6 @@ theorem auxiliaryPrime_mem (i : Fin 2) :
   fin_cases i
   · simpa using D.p₀_mem
   · simpa using D.p₁_mem
-
-/-- The product of the two auxiliary primes is the auxiliary level `p₀ * p₁`. -/
-theorem auxiliaryPrime_zero_mul_one :
-    D.auxiliaryPrime 0 * D.auxiliaryPrime 1 = D.p₀ * D.p₁ := by
-  simp
 
 /-- The mean of the logarithmic cutoff weights over the infinite places of the host
 equals the mean over the cyclotomic labels. -/
