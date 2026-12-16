@@ -17,7 +17,6 @@ import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.MvPolynomial.AffineMap
-import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Warning's second theorem
@@ -82,17 +81,39 @@ private theorem affineParam_apply {m : ℕ} (a : σ → K) (v : Fin m → σ →
     affineParam a v y = a + ∑ j, y j • v j := by
   simp [affineParam, Fintype.linearCombination_apply, add_comm]
 
-/-- Pulling a polynomial back along the parametrization of `a + span(v)` does not raise its total
-degree. -/
-private theorem totalDegree_compMvPolynomial_affineParam_le {m : ℕ} (a : σ → K)
-    (v : Fin m → σ → K) (f : MvPolynomial σ K) :
-    ((affineParam a v).compMvPolynomial f).totalDegree ≤ f.totalDegree := by
-  rw [aeval_unique ((affineParam a v).compMvPolynomial)]
-  refine (totalDegree_aeval_le (D := 1) f fun t _ ↦ ?_).trans_eq (mul_one _)
-  rw [Function.comp_apply, AffineMap.compMvPolynomial_X]
-  exact AffineMap.totalDegree_toMvPolynomial_le _
+/-- The points `a + u + ∑ⱼ yⱼ vⱼ` of `a + u + span(v)` differ from `a` by `u` modulo `span(v)`. -/
+private theorem mkQ_add_add_sum_sub {m : ℕ} (a u : σ → K) (v : Fin m → σ → K) (y : Fin m → K) :
+    (Submodule.span K (Set.range v)).mkQ (a + u + ∑ j, y j • v j - a) =
+      (Submodule.span K (Set.range v)).mkQ u := by
+  have hsub : a + u + ∑ j, y j • v j - a - u = ∑ j, y j • v j := by abel
+  rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, hsub]
+  exact (Submodule.mem_span_range_iff_exists_fun K).mpr ⟨y, rfl⟩
 
-variable [Fintype K] [DecidableEq K]
+/-- The span of `m` vectors in `Kⁿ` has codimension at least `n - m`. -/
+private theorem card_sub_le_finrank_quotient [Fintype σ] {m : ℕ} (v : Fin m → σ → K) :
+    Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ Submodule.span K (Set.range v)) := by
+  have h := Submodule.finrank_quotient_add_finrank (Submodule.span K (Set.range v))
+  have hr : Module.finrank K (Submodule.span K (Set.range v)) ≤ m :=
+    (finrank_range_le_card v).trans_eq (Fintype.card_fin m)
+  rw [Module.finrank_fintype_fun_eq_card] at h
+  omega
+
+variable [Fintype K]
+
+variable (K) in
+/-- A finite field has at least two elements, so the truncated subtraction in `q - 2` is exact. -/
+private theorem card_sub_one_eq_add_one : Fintype.card K - 1 = Fintype.card K - 2 + 1 := by
+  have := Fintype.one_lt_card (α := K)
+  omega
+
+variable [DecidableEq K]
+
+/-- The values of `x ^ (q - 1)` on `𝔽_q`. -/
+private theorem pow_card_sub_one_eq_ite (x : K) :
+    x ^ (Fintype.card K - 1) = if x = 0 then 0 else 1 := by
+  split_ifs with hx
+  · rw [hx, card_sub_one_eq_add_one, zero_pow (Nat.succ_ne_zero _)]
+  · exact FiniteField.pow_card_sub_one_eq_one x hx
 
 /-- The number of `y ∈ K^m` at which all `fᵢ`, `i ∈ s`, vanish at `a + ∑ⱼ yⱼ vⱼ`. -/
 private noncomputable def affineZeroCount (s : Finset ι) (f : ι → MvPolynomial σ K) {m : ℕ}
@@ -112,11 +133,9 @@ private theorem cast_affineZeroCount (s : Finset ι) (f : ι → MvPolynomial σ
     (a : σ → K) (v : Fin m → σ → K) :
     (affineZeroCount s f a v : K) = ∑ y : Fin m → K,
       ∏ i ∈ s, (1 - eval (affineParam a v y) (f i) ^ (Fintype.card K - 1)) := by
-  have hq : Fintype.card K - 1 ≠ 0 := by have := Fintype.one_lt_card (α := K); omega
   have h1 (x : K) : 1 - x ^ (Fintype.card K - 1) = if x = 0 then 1 else 0 := by
-    split_ifs with hx
-    · rw [hx, zero_pow hq, sub_zero]
-    · rw [FiniteField.pow_card_sub_one_eq_one x hx, sub_self]
+    rw [pow_card_sub_one_eq_ite]
+    split_ifs <;> simp
   rw [affineZeroCount, natCast_card_filter]
   refine sum_congr rfl fun y _ ↦ ?_
   simp_rw [h1]
@@ -144,7 +163,7 @@ omit [DecidableEq K] in
 private theorem totalDegree_sliceIndicator_le (m : ℕ) :
     (sliceIndicator K m).totalDegree ≤ Fintype.card K - 2 := by
   set k := Fintype.card K - 2
-  have hk : Fintype.card K - 1 = k + 1 := by have := Fintype.one_lt_card (α := K); omega
+  have hk : Fintype.card K - 1 = k + 1 := card_sub_one_eq_add_one K
   have h := add_pow (X 0 : MvPolynomial (Fin (m + 1)) K) (-1) (k + 1)
   rw [sum_range_succ, Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one,
     mul_one, ← sub_eq_add_neg] at h
@@ -163,12 +182,9 @@ private theorem totalDegree_sliceIndicator_le (m : ℕ) :
 private theorem eval_sliceIndicator {m : ℕ} (c : K) (y : Fin m → K) :
     eval (Fin.cons c y : Fin (m + 1) → K) (sliceIndicator K m) =
       (if c = 1 then 1 else 0) - (if c = 0 then 1 else 0) := by
-  have h1 (x : K) : x ^ (Fintype.card K - 1) = 1 - if x = 0 then 1 else 0 := by
-    split_ifs with hx
-    · rw [hx, zero_pow (by have := Fintype.one_lt_card (α := K); omega), sub_self]
-    · rw [FiniteField.pow_card_sub_one_eq_one x hx, sub_zero]
-  simp only [sliceIndicator, map_sub, map_pow, eval_X, map_one, Fin.cons_zero, h1, sub_eq_zero]
-  ring
+  simp only [sliceIndicator, map_sub, map_pow, eval_X, map_one, Fin.cons_zero,
+    pow_card_sub_one_eq_ite, sub_eq_zero]
+  split_ifs <;> simp
 
 /-- **Parallel slices**: if `∑ deg fᵢ ≤ m`, the zero counts of the `fᵢ` on the parallel affine
 subspaces `a + span(v)` and `a + u + span(v)` agree in `K`. -/
@@ -176,7 +192,6 @@ private theorem cast_affineZeroCount_add {s : Finset ι} {f : ι → MvPolynomia
     (h : ∑ i ∈ s, (f i).totalDegree ≤ m) (a u : σ → K) (v : Fin m → σ → K) :
     (affineZeroCount s f (a + u) v : K) = affineZeroCount s f a v := by
   set q := Fintype.card K
-  have hq : 1 < q := Fintype.one_lt_card
   set w : Fin (m + 1) → σ → K := Fin.cons u v
   set P := ∏ i ∈ s, (1 - (affineParam a w).compMvPolynomial (f i) ^ (q - 1))
   set H := sliceIndicator K m
@@ -184,14 +199,14 @@ private theorem cast_affineZeroCount_add {s : Finset ι} {f : ι → MvPolynomia
     refine (totalDegree_finsetProd _ _).trans ?_
     calc _ ≤ ∑ i ∈ s, (q - 1) * (f i).totalDegree := sum_le_sum fun i _ ↦
           (totalDegree_sub _ _).trans (max_le (by simp) ((totalDegree_pow _ _).trans
-            (Nat.mul_le_mul_left _ (totalDegree_compMvPolynomial_affineParam_le a w _))))
+            (Nat.mul_le_mul_left _ (AffineMap.totalDegree_compMvPolynomial_le _ _))))
       _ = (q - 1) * ∑ i ∈ s, (f i).totalDegree := (mul_sum ..).symm
       _ ≤ _ := Nat.mul_le_mul_left _ h
   have hdeg : (P * H).totalDegree < (q - 1) * Fintype.card (Fin (m + 1)) := by
     refine (totalDegree_mul _ _).trans_lt ?_
     have hH : H.totalDegree ≤ q - 2 := totalDegree_sliceIndicator_le m
     rw [Fintype.card_fin, mul_add, mul_one]
-    have : q - 2 < q - 1 := by omega
+    have : q - 1 = q - 2 + 1 := card_sub_one_eq_add_one K
     omega
   have hsum := sum_eval_eq_zero (P * H) hdeg
   have key (c : K) : ∑ y : Fin m → K, eval (Fin.cons c y : Fin (m + 1) → K) P =
@@ -217,22 +232,13 @@ private theorem pow_le_card_of_forall_affineZeroCount_ne_zero [Fintype σ]
     Fintype.card K ^ (Fintype.card σ - m) ≤
       Nat.card {x : σ → K // ∀ i ∈ s, eval x (f i) = 0} := by
   set W := Submodule.span K (Set.range v)
-  have hW : Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ W) := by
-    have h := Submodule.finrank_quotient_add_finrank W
-    have hr : Module.finrank K W ≤ m := (finrank_range_le_card v).trans_eq (Fintype.card_fin m)
-    rw [Module.finrank_fintype_fun_eq_card] at h
-    omega
   let F : {x : σ → K // ∀ i ∈ s, eval x (f i) = 0} → (σ → K) ⧸ W := fun z ↦ W.mkQ (z.val - a)
   have hF : Function.Surjective F := by
     intro x
     obtain ⟨u, rfl⟩ := W.mkQ_surjective x
     obtain ⟨y, hy⟩ := exists_eval_eq_zero_of_affineZeroCount_ne_zero (h u)
-    have hsub : a + u + ∑ j, y j • v j - a - u = ∑ j, y j • v j := by abel
-    refine ⟨⟨a + u + ∑ j, y j • v j, hy⟩, ?_⟩
-    simp only [F, Submodule.mkQ_apply]
-    rw [Submodule.Quotient.eq, hsub]
-    exact W.sum_mem fun j _ ↦ W.smul_mem _ (Submodule.subset_span ⟨j, rfl⟩)
-  refine (Nat.pow_le_pow_right Fintype.card_pos hW).trans ?_
+    exact ⟨⟨a + u + ∑ j, y j • v j, hy⟩, mkQ_add_add_sum_sub a u v y⟩
+  refine (Nat.pow_le_pow_right Fintype.card_pos (card_sub_le_finrank_quotient v)).trans ?_
   rw [← Nat.card_eq_fintype_card (α := K), ← Module.natCard_eq_pow_finrank]
   exact Nat.card_le_card_of_surjective F hF
 
@@ -258,9 +264,8 @@ private theorem pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero [Fintype
     exact Nat.card_pos
   obtain ⟨k, hk, hW⟩ : ∃ k, Fintype.card σ - (m + 1) ≤ k ∧
       Module.finrank K ((σ → K) ⧸ W) = k + 1 := by
-    have h := Submodule.finrank_quotient_add_finrank W
-    have hr : Module.finrank K W ≤ m := (finrank_range_le_card v).trans_eq (Fintype.card_fin m)
-    rw [Module.finrank_fintype_fun_eq_card] at h
+    have hW : Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ W) :=
+      card_sub_le_finrank_quotient v
     exact ⟨Module.finrank K ((σ → K) ⧸ W) - 1, by omega, by omega⟩
   let F : {z : Z // W.mkQ (z.val - a) ≠ 0} → Projectivization K ((σ → K) ⧸ W) :=
     fun z ↦ Projectivization.mk K _ z.property
@@ -279,10 +284,8 @@ private theorem pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero [Fintype
       exact h0 h1
     obtain ⟨y, hy⟩ := exists_eval_eq_zero_of_affineZeroCount_ne_zero
       fun h' ↦ hc0 (by rw [h', Nat.cast_zero])
-    have hsub : a + c • u + ∑ j, y j • v j - a - c • u = ∑ j, y j • v j := by abel
-    have hz : W.mkQ (a + c • u + ∑ j, y j • v j - a) = c • W.mkQ u := by
-      rw [← map_smul, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, hsub]
-      exact W.sum_mem fun j _ ↦ W.smul_mem _ (Submodule.subset_span ⟨j, rfl⟩)
+    have hz : W.mkQ (a + c • u + ∑ j, y j • v j - a) = c • W.mkQ u :=
+      (mkQ_add_add_sum_sub a (c • u) v y).trans (map_smul ..)
     refine ⟨⟨⟨a + c • u + ∑ j, y j • v j, hy⟩, ?_⟩, ?_⟩
     · rw [hz]
       exact smul_ne_zero (ne_of_mem_erase hc) hx
@@ -309,7 +312,7 @@ private theorem natCard_inter_eq_affineZeroCount {s : Finset ι} {f : ι → MvP
     rw [affineParam_apply, add_comm, ← vadd_eq_add]
     refine AffineSubspace.vadd_mem_of_mem_direction ?_ ha
     rw [← hW]
-    exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+    exact (Submodule.mem_span_range_iff_exists_fun K).mpr ⟨y, rfl⟩
   refine (Nat.card_congr (Equiv.ofBijective
     (fun y ↦ ⟨affineParam a v y.val, hmem y.val, y.property⟩)
     ⟨fun y y' hyy' ↦ Subtype.ext ?_, fun x ↦ ?_⟩)).symm
@@ -374,16 +377,10 @@ theorem card_inter_modEq_of_parallel {s : Finset ι} {f : ι → MvPolynomial σ
     rw [h, h₂]
   set m := Module.finrank K W₁.direction
   let b := Module.finBasisOfFinrankEq K W₁.direction (rfl : m = m)
-  set v : Fin m → σ → K := fun j ↦ b j
-  have hv : LinearIndependent K v := b.linearIndependent.map' _ (Submodule.ker_subtype _)
-  have hspan : Submodule.span K (Set.range v) = W₁.direction := by
-    refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx ↦ ?_
-    · rintro _ ⟨j, rfl⟩
-      exact (b j).property
-    · have h2 : ∑ j, b.equivFun ⟨x, hx⟩ j • v j = x := by
-        simpa only [Submodule.coe_sum, Submodule.coe_smul] using
-          congrArg Subtype.val (b.sum_equivFun ⟨x, hx⟩)
-      exact (Submodule.mem_span_range_iff_exists_fun K).mpr ⟨_, h2⟩
+  have hv : LinearIndependent K (W₁.direction.subtype ∘ b) :=
+    b.linearIndependent.map' _ (Submodule.ker_subtype _)
+  have hspan : Submodule.span K (Set.range (W₁.direction.subtype ∘ b)) = W₁.direction := by
+    rw [Set.range_comp, Submodule.span_image, b.span_eq, Submodule.map_subtype_top]
   have hdir : W₂.direction = W₁.direction := hW.direction_eq.symm
   obtain ⟨u, hu₂⟩ := hW
   have hu : u + a ∈ W₂ := by
