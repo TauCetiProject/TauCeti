@@ -264,6 +264,17 @@ theorem measurePreserving_circleExp_restrict_Ioo (a : ℝ) :
   rw [restrict_Ioo_eq_restrict_Ioc]
   exact measurePreserving_circleExp_restrict_Ioc a
 
+/-- The two polar angles on `(-π, π)`, with the second phase inverted, carry Lebesgue measure to
+the product of the arclength measures. -/
+theorem measurePreserving_circleExp_prod_inv_restrict_Ioo :
+    MeasurePreserving (fun θ : ℝ × ℝ ↦ (Circle.exp θ.1, (Circle.exp θ.2)⁻¹))
+      (volume.restrict (Ioo (-π) π ×ˢ Ioo (-π) π)) (circleArcLength.prod circleArcLength) := by
+  have hπ : -π + 2 * π = π := by ring
+  have h₁ : MeasurePreserving Circle.exp (volume.restrict (Ioo (-π) π)) circleArcLength := by
+    simpa only [hπ] using measurePreserving_circleExp_restrict_Ioo (-π)
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
+  exact h₁.prod ((Measure.measurePreserving_inv circleArcLength).comp h₁)
+
 /-- The half-angle parametrization `γ ↦ exp (i γ / 2)` sends Lebesgue measure on
 `[2a, 2a + 4π)` to twice arclength. The factor `2` is that of the substitution `γ = 2 θ`,
 `dγ = 2 dθ`; on this interval the parametrization winds once around the circle. -/

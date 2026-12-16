@@ -72,18 +72,19 @@ theorem eulerHaar_def : eulerHaar =
         (fun p ↦ euler p.1 p.2.1 p.2.2) := (rfl)
 
 /-- `eulerDomain` is the product of the intervals of the three Euler coordinates. -/
-private theorem eulerDomain_eq_prod :
+theorem eulerDomain_eq_prod :
     eulerDomain = Ico 0 (2 * π) ×ˢ Ioi 0 ×ˢ Ico (-(2 * π)) (2 * π) := by
   ext ⟨α, t, γ⟩
   simp only [mem_eulerDomain, mem_prod, mem_Ioi]
 
 /-- `eulerDomain` is measurable. -/
-private theorem measurableSet_eulerDomain : MeasurableSet eulerDomain := by
+@[measurability]
+theorem measurableSet_eulerDomain : MeasurableSet eulerDomain := by
   rw [eulerDomain_eq_prod]
   exact measurableSet_Ico.prod (measurableSet_Ioi.prod measurableSet_Ico)
 
 /-- The Euler map on `eulerDomain` is a measurable embedding, by injectivity. -/
-private theorem measurableEmbedding_euler :
+theorem measurableEmbedding_euler :
     MeasurableEmbedding (eulerDomain.domRestrict fun p ↦ euler p.1 p.2.1 p.2.2) :=
   continuous_euler.continuousOn.measurableEmbedding measurableSet_eulerDomain bijOn_euler.injOn
 
@@ -218,17 +219,6 @@ private theorem measurable_phaseIntegral {f : SU11 → ℝ≥0∞} (hf : Measura
     Measurable (phaseIntegral f) :=
   (hf.comp continuous_normalizedPolar.measurable).lintegral_prod_right'
 
-/-- The two polar angles on `(-π, π)`, with the second phase inverted, carry Lebesgue measure to
-the product of the arclength measures. -/
-private theorem lintegral_polar_angles (F : Circle × Circle → ℝ≥0∞) (hF : Measurable F) :
-    (∫⁻ θ in Ioo (-π) π ×ˢ Ioo (-π) π, F (Circle.exp θ.1, (Circle.exp θ.2)⁻¹)) =
-      ∫⁻ w, F w ∂circleArcLength.prod circleArcLength := by
-  have hπ : -π + 2 * π = π := by ring
-  have h₁ : MeasurePreserving Circle.exp (volume.restrict (Ioo (-π) π)) circleArcLength := by
-    simpa only [hπ] using measurePreserving_circleExp_restrict_Ioo (-π)
-  rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
-  exact (h₁.prod ((Measure.measurePreserving_inv circleArcLength).comp h₁)).lintegral_comp hF
-
 /-- The column with entries in polar coordinates `p.1` and `p.2`. -/
 private def polarColumn (p : (ℝ × ℝ) × (ℝ × ℝ)) : Fin 2 → ℂ :=
   ![Complex.polarCoord.symm p.1, Complex.polarCoord.symm p.2]
@@ -290,8 +280,9 @@ private theorem lintegral_polarIntegrand_angles {f : SU11 → ℝ≥0∞} (hf : 
   · rw [indicator_of_notMem fun (h : x ∈ Ioo _ _) ↦ hx.not_gt (hy.trans h.1)]
     simp [polarIntegrand, ENNReal.ofReal_of_nonpos hx]
   by_cases h : x ∈ Ioo y (Real.sqrt (1 + y ^ 2))
-  · rw [indicator_of_mem h, phaseIntegral, ← lintegral_polar_angles
-      (fun w ↦ f (normalizedPolar (y / Real.sqrt (x ^ 2 - y ^ 2)) w.1 w.2)) (hf.comp
+  · rw [indicator_of_mem h, phaseIntegral,
+      ← measurePreserving_circleExp_prod_inv_restrict_Ioo.lintegral_comp
+      (f := fun w ↦ f (normalizedPolar (y / Real.sqrt (x ^ 2 - y ^ 2)) w.1 w.2)) (hf.comp
       (continuous_normalizedPolar.comp (by fun_prop : Continuous fun w : Circle × Circle ↦
         (y / Real.sqrt (x ^ 2 - y ^ 2), w))).measurable), ← lintegral_const_mul' _ _
       (by finiteness)]
@@ -475,6 +466,14 @@ instance isHaarMeasure_eulerHaar : eulerHaar.IsHaarMeasure := by
   rw [eulerHaar_eq_smul_ambientShellMeasure]
   exact Measure.IsHaarMeasure.smul _ (ENNReal.inv_ne_zero.mpr ENNReal.ofReal_ne_top)
     (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr (by positivity)).ne')
+
+/-- Inversion preserves the Haar measure in Euler angles. -/
+instance isInvInvariant_eulerHaar : eulerHaar.IsInvInvariant where
+  inv_eq_self := by
+    rw [eulerHaar_eq_smul_ambientShellMeasure, Measure.inv_def,
+      Measure.map_smul,
+      Measure.map_inv_eq_self]
+    exact measurable_inv.aemeasurable
 
 /-- **`SU(1,1)` is unimodular**: `eulerHaar` is right invariant. -/
 instance isMulRightInvariant_eulerHaar : eulerHaar.IsMulRightInvariant := by
