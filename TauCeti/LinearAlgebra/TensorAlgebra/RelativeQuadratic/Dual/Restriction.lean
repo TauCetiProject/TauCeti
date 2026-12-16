@@ -12,14 +12,16 @@ public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Relations
 /-!
 # Restricting ordered tensors of right duals to quadratic relations
 
-For a relation bimodule `R`, the balanced square of the right dual acts on `rightRelations R`
-by the reversed tensor pairing. Its kernel is the quadratic orthogonal. Over a right
-self-injective base every relation functional extends to the ambient square, so finite
-projectivity of the letters on the right makes this restriction surjective. In particular
-this applies over a semisimple base.
+For a relation bimodule `R`, restricting the reversed pairing `BimoduleRightDual.tensorMap`
+to `rightRelations R` gives a linear map from the balanced square of the right dual of the
+letters to the right dual of the relations. Its kernel is `RelativeQuadraticAlgebra.orthogonal R`
+viewed as a submodule over the ground ring.
 
-This is the linear algebra behind the degree-two comparison with Yoneda products. It uses
-`BimoduleRightDual.tensorMap` and the orthogonal of `RelativeQuadraticAlgebra.Dual.Basic`.
+Over a right self-injective base every relation functional extends to the ambient square.
+If the letters are finite projective on the right, the restriction map is then surjective.
+In particular, finite generation on the right suffices over a semisimple base.
+
+This is the linear algebra behind the degree-two comparison with Yoneda products.
 Adapted from an unpublished formalization by The Tau Ceti contributors, following
 Beilinson, Ginzburg and Soergel, *Koszul duality patterns in representation theory*,
 Definition 2.8.1, in the right-module convention.
