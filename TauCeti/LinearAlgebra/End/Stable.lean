@@ -467,14 +467,24 @@ private theorem IsStable.disjoint_ker_lcomp_subtype_ker_lcomp (hT : T.IsStable) 
   rw [LinearMap.zero_apply, map_add, (mem_ker_lcomp_subtype S D).1 hg k hk, zero_add,
     ← comp_apply, hg', LinearMap.zero_apply]
 
+/-- For stable `T`, the linear maps vanishing on the stable range of `T` and those vanishing on
+its stable kernel together span all linear maps, and the former are killed by some power
+`lcomp S D T ^ c` with `c ≠ 0`. -/
+private theorem IsStable.exists_codisjoint_ker_lcomp_subtype (hT : T.IsStable) :
+    Codisjoint (ker (lcomp S D (⨅ n, range (T ^ n)).subtype))
+        (ker (lcomp S D (⨆ n, ker (T ^ n)).subtype)) ∧
+      ∃ c ≠ 0, ker (lcomp S D (⨅ n, range (T ^ n)).subtype) ≤ ker (lcomp S D T ^ c) := by
+  obtain ⟨c, hc, -, hI⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
+  refine ⟨(isCompl_ker_lcomp_subtype S D hT.isCompl_iSup_ker_pow_iInf_range_pow).codisjoint,
+    c, hc, ?_⟩
+  rw [lcomp_pow]
+  exact ker_lcomp_subtype_le_ker_lcomp S D hI.le
+
 /-- **Stability of precomposition.** If `T` is stable, so is precomposition by `T` on the linear
 maps `M →ₗ[R] D`, for every module `D`, with scalars in any semiring `S` acting on `D`. -/
 theorem IsStable.lcomp (hT : T.IsStable) : IsStable (LinearMap.lcomp S D T) := by
-  obtain ⟨c, hc, -, hI⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
-  exact isStable_of_codisjoint hc
-    (isCompl_ker_lcomp_subtype S D hT.isCompl_iSup_ker_pow_iInf_range_pow).codisjoint
-    (lcomp_pow S D T c ▸ ker_lcomp_subtype_le_ker_lcomp S D hI.le)
-    (hT.map_lcomp_ker_lcomp_subtype S D)
+  obtain ⟨hKI, c, hc, hK⟩ := hT.exists_codisjoint_ker_lcomp_subtype S D
+  exact isStable_of_codisjoint hc hKI hK (hT.map_lcomp_ker_lcomp_subtype S D)
     (hT.disjoint_ker_lcomp_subtype_ker_lcomp S D)
 
 /-- The stable kernel of precomposition by a stable `T` consists of the maps vanishing on the
@@ -482,11 +492,8 @@ stable range of `T`. -/
 theorem IsStable.iSup_ker_pow_lcomp (hT : T.IsStable) :
     ⨆ n, ker (LinearMap.lcomp S D T ^ n) =
       ker (LinearMap.lcomp S D (⨅ n, range (T ^ n)).subtype) := by
-  obtain ⟨c, -, -, hI⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
-  exact iSup_ker_pow_eq_of_codisjoint
-    (isCompl_ker_lcomp_subtype S D hT.isCompl_iSup_ker_pow_iInf_range_pow).codisjoint
-    (lcomp_pow S D T c ▸ ker_lcomp_subtype_le_ker_lcomp S D hI.le)
-    (hT.map_lcomp_ker_lcomp_subtype S D)
+  obtain ⟨hKI, c, -, hK⟩ := hT.exists_codisjoint_ker_lcomp_subtype S D
+  exact iSup_ker_pow_eq_of_codisjoint hKI hK (hT.map_lcomp_ker_lcomp_subtype S D)
     (hT.disjoint_ker_lcomp_subtype_ker_lcomp S D)
 
 /-- The stable range of precomposition by a stable `T` consists of the maps vanishing on the
@@ -494,11 +501,8 @@ stable kernel of `T`. -/
 theorem IsStable.iInf_range_pow_lcomp (hT : T.IsStable) :
     ⨅ n, range (LinearMap.lcomp S D T ^ n) =
       ker (LinearMap.lcomp S D (⨆ n, ker (T ^ n)).subtype) := by
-  obtain ⟨c, -, -, hI⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
-  exact iInf_range_pow_eq_of_codisjoint
-    (isCompl_ker_lcomp_subtype S D hT.isCompl_iSup_ker_pow_iInf_range_pow).codisjoint
-    (lcomp_pow S D T c ▸ ker_lcomp_subtype_le_ker_lcomp S D hI.le)
-    (hT.map_lcomp_ker_lcomp_subtype S D)
+  obtain ⟨hKI, c, -, hK⟩ := hT.exists_codisjoint_ker_lcomp_subtype S D
+  exact iInf_range_pow_eq_of_codisjoint hKI hK (hT.map_lcomp_ker_lcomp_subtype S D)
 
 end Lcomp
 
