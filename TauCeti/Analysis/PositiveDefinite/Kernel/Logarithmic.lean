@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
@@ -20,6 +19,7 @@ import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Group.Convolution.NullSingletonClass
 import TauCeti.MeasureTheory.Integral.Prod.Swap
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
 # The logarithmic kernel is conditionally strictly positive definite
@@ -88,15 +88,16 @@ namespace MeasureTheory
 variable {μ ν : Measure ℝ}
 
 /-- The pushforward of the standard Gaussian measure on `ℝ` under `t ↦ √(2s) t` is
-`gaussianReal 0 (2 s)`: both characteristic functions are `t ↦ exp (-s t²)`. -/
+`gaussianReal 0 (2 s)`, by `TauCeti.Probability.stdGaussian_real` and
+`gaussianReal_map_const_mul`. -/
 private theorem map_sqrt_smul_stdGaussian (s : ℝ≥0) :
     (stdGaussian ℝ).map (fun t : ℝ ↦ √(2 * (s : ℝ)) • t) = gaussianReal 0 (2 * s) := by
-  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
-  rw [charFun_map_smul, TauCeti.charFun_stdGaussian_sqrt_smul s.coe_nonneg, charFun_gaussianReal,
-    Real.norm_eq_abs, sq_abs]
+  simp_rw [TauCeti.Probability.stdGaussian_real, smul_eq_mul, gaussianReal_map_const_mul,
+    mul_zero, mul_one]
   congr 1
+  ext
   push_cast
-  ring
+  exact Real.sq_sqrt (by positivity)
 
 /-- The Gaussian kernel `exp (-s (x - y)²)` integrated against `μ ⊗ ν` is the Gaussian average
 of `φ_μ · conj φ_ν`, since the kernel is the characteristic function of `gaussianReal 0 (2 s)` at

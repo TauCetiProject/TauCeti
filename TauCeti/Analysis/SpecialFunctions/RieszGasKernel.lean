@@ -174,14 +174,22 @@ open MeasureTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {s : ℝ}
 
-/-- For `s < 0` and finite measures with moments of order `-s`, the double integral of
-`‖x - y‖ ^ (-s) / s` is the product integral of `‖x - y‖ ^ (-s)` divided by `s`. -/
-private theorem integral_integral_norm_sub_rpow_div (hs0 : s < 0) {μ ν : Measure E}
+/-- For `s < 0` and finite measures with moments of order `-s`, the energy combination of the
+iterated integrals of `‖x - y‖ ^ (-s) / s` is the combination of the product integrals of
+`‖x - y‖ ^ (-s)`, divided by `s`. -/
+private theorem integral_gasKernel_sub_eq_div (hs0 : s < 0) {μ ν : Measure E}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : Integrable (fun x ↦ ‖x‖ ^ (-s)) μ)
     (hν : Integrable (fun x ↦ ‖x‖ ^ (-s)) ν) :
-    ∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂μ = (∫ z, ‖z.1 - z.2‖ ^ (-s) ∂μ.prod ν) / s := by
-  rw [integral_prod _ (integrable_norm_sub_rpow_prod (by linarith) hμ hν)]
+    (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂μ ∂μ) + (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂ν) -
+        2 * ∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂μ =
+      ((∫ z, ‖z.1 - z.2‖ ^ (-s) ∂μ.prod μ) + (∫ z, ‖z.1 - z.2‖ ^ (-s) ∂ν.prod ν) -
+        2 * ∫ z, ‖z.1 - z.2‖ ^ (-s) ∂μ.prod ν) / s := by
+  have hα : 0 ≤ -s := by linarith
   simp only [integral_div]
+  rw [← integral_prod _ (integrable_norm_sub_rpow_prod hα hμ hμ),
+    ← integral_prod _ (integrable_norm_sub_rpow_prod hα hν hν),
+    ← integral_prod _ (integrable_norm_sub_rpow_prod hα hμ hν)]
+  ring
 
 /-- **Conditional positive definiteness of the gas kernel for `-2 < s < 0`.** For finite
 measures `μ` and `ν` of equal mass with moments of order `-s`, the double integral of the kernel
@@ -193,8 +201,7 @@ theorem integral_gasKernel_sub_nonneg (hs : -2 < s) (hs0 : s < 0) {μ ν : Measu
       2 * ∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂μ := by
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ Set.univ⟩
   have h := integral_norm_sub_rpow_add_le hmass (neg_pos.2 hs0) (by linarith) hμ hν
-  rw [integral_integral_norm_sub_rpow_div hs0 hμ hμ, integral_integral_norm_sub_rpow_div hs0 hν hν,
-    integral_integral_norm_sub_rpow_div hs0 hμ hν, ← mul_div_assoc, ← add_div, ← sub_div]
+  rw [integral_gasKernel_sub_eq_div hs0 hμ hν]
   exact div_nonneg_of_nonpos (by linarith) hs0.le
 
 /-- **Conditional strict positive definiteness of the gas kernel for `-2 < s < 0`.** For finite
@@ -206,9 +213,7 @@ theorem integral_gasKernel_sub_eq_zero_iff (hs : -2 < s) (hs0 : s < 0) {μ ν : 
     (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂μ ∂μ) + (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂ν) -
       2 * ∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂μ = 0 ↔ μ = ν := by
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ Set.univ⟩
-  rw [integral_integral_norm_sub_rpow_div hs0 hμ hμ, integral_integral_norm_sub_rpow_div hs0 hν hν,
-    integral_integral_norm_sub_rpow_div hs0 hμ hν, ← mul_div_assoc, ← add_div, ← sub_div,
-    div_eq_zero_iff, or_iff_left hs0.ne, sub_eq_zero]
+  rw [integral_gasKernel_sub_eq_div hs0 hμ hν, div_eq_zero_iff, or_iff_left hs0.ne, sub_eq_zero]
   exact integral_norm_sub_rpow_add_eq_iff hmass (neg_pos.2 hs0) (by linarith) hμ hν
 
 end PositiveDefinite
