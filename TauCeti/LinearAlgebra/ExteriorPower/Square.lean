@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import Mathlib.Data.Fin.Tuple.Reflection
-import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.TensorSquare
 
 /-!
@@ -153,19 +152,15 @@ noncomputable def toTensorProductTwo : ⋀[R]^2 M →ₗ[R] M ⊗[R] M :=
 @[simp]
 theorem toTensorProductTwo_ιMulti (u v : M) :
     toTensorProductTwo (ιMulti R 2 ![u, v]) = u ⊗ₜ[R] v - v ⊗ₜ[R] u := by
-  classical
-  rw [toTensorProductTwo, LinearMap.comp_apply, toTensorPower_apply_ιMulti,
-    Equiv.Perm.univ_fin_two, Finset.sum_insert (by decide), Finset.sum_singleton,
-    Equiv.Perm.sign_swap (by decide : (0 : Fin 2) ≠ 1)]
-  simp [sub_eq_add_neg]
+  simp [toTensorProductTwo]
 
 /-- The antisymmetrization commutes with linear maps of the coefficient module. -/
 theorem toTensorProductTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
     toTensorProductTwo ∘ₗ map 2 f = TensorProduct.map f f ∘ₗ toTensorProductTwo :=
-  linearMap_ext_ιMulti_two fun u v ↦ by
-    rw [LinearMap.comp_apply, map_apply_ιMulti_two, toTensorProductTwo_ιMulti,
-      LinearMap.comp_apply, toTensorProductTwo_ιMulti, map_sub, TensorProduct.map_tmul,
-      TensorProduct.map_tmul]
+  LinearMap.ext fun x ↦ by
+    simp only [toTensorProductTwo, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      ← LinearMap.comp_apply (toTensorPower R N 2), toTensorPower_comp_map,
+      TauCeti.tensorProductEquivTensorSquare_symm_map]
 
 end exteriorPower
 

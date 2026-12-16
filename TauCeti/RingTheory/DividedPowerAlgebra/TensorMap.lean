@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DividedPowerAlgebra.Exp
+public import TauCeti.RingTheory.DividedPowerAlgebra.BaseChange
 public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
 public import TauCeti.RingTheory.DividedPowerAlgebra.Representability
 public import TauCeti.RingTheory.PolynomialLaw.Bilinear
@@ -61,9 +61,9 @@ representability (`DividedPowerAlgebra.homogeneousLawEquiv`) it is represented b
 divided powers are coefficients of the law, and naturality follows from the naturality of
 representability, since a representing linear map is unique.
 
-The algebra map `toTensorProduct` is obtained from the universal property
-`DividedPowerAlgebra.lift'`: the coefficients of the divided-power exponential of
-`(dp R 1 ⊗ id) z` in `Γ_R(M) ⊗[R] N` satisfy the divided-power relations in `z`.
+The algebra map `toTensorProduct` is `Γ` of `(dp R 1 ⊗ id) : M ⊗[R] N → S ⊗[R] N`, with
+`S = Γ_R(M)`, landing in `Γ_S(S ⊗[R] N)`, followed by the inverse of the base change isomorphism
+`DividedPowerAlgebra.baseChangeEquiv`, which identifies `Γ_S(S ⊗[R] N)` with `S ⊗[R] Γ_R(N)`.
 
 ## References
 
@@ -194,28 +194,23 @@ theorem homogeneousTensorMap_comp_map (d : ℕ) (f : M →ₗ[R] M') (g : N →�
 
 section ToTensorProduct
 
-open PowerSeries
-
 variable (R M N) in
 /-- The `R`-algebra map `Γ_R(M ⊗[R] N) → Γ_R(M) ⊗[R] Γ_R(N)` sending `dp R n (m ⊗ x)` to
-`(dp R 1 m) ^ n ⊗ dp R n x = n! • (dp R n m ⊗ dp R n x)` (`toTensorProduct_dp_tmul`). -/
+`(dp R 1 m) ^ n ⊗ dp R n x = n! • (dp R n m ⊗ dp R n x)` (`toTensorProduct_dp_tmul`). It is
+`Γ` of `(dp R 1 ⊗ id) : M ⊗[R] N → Γ_R(M) ⊗[R] N`, read over `S = Γ_R(M)`, followed by the inverse
+of the base change isomorphism `S ⊗[R] Γ_R(N) ≃ Γ_S(S ⊗[R] N)`. -/
 def toTensorProduct :
     DividedPowerAlgebra R (M ⊗[R] N) →ₐ[R] DividedPowerAlgebra R M ⊗[R] DividedPowerAlgebra R N :=
-  lift' (f := fun nz ↦ coeff nz.1 (exp ((embed R M).rTensor N nz.2)))
-    (fun z ↦ by rw [coeff_zero_eq_constantCoeff_apply, constantCoeff_exp])
-    (fun n r z ↦ by
-      dsimp only
-      rw [LinearMap.map_smul,
-        ← algebraMap_smul (DividedPowerAlgebra R M) r ((embed R M).rTensor N z), exp_smul,
-        coeff_rescale (R := DividedPowerAlgebra R M ⊗[R] DividedPowerAlgebra R N)]
-      simp [Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply])
-    (fun m n z ↦ coeff_exp_mul_coeff_exp _ m n)
-    (fun n z z' ↦ by rw [map_add, exp_add, coeff_mul])
+  (AlgHom.restrictScalars R (S := DividedPowerAlgebra R M)
+    (baseChangeEquiv R N (DividedPowerAlgebra R M)).symm.toAlgHom).comp
+    (DividedPowerAlgebra.map (DividedPowerAlgebra R M) ((embed R M).rTensor N))
 
 /-- The algebra map `toTensorProduct` on a divided power of a pure tensor. -/
 theorem toTensorProduct_dp_tmul_eq_pow (n : ℕ) (m : M) (x : N) :
     toTensorProduct R M N (dp R n (m ⊗ₜ x)) = ((dp R 1 m) ^ n) ⊗ₜ[R] dp R n x := by
-  simp only [toTensorProduct, lift'_apply_dp, LinearMap.rTensor_tmul, embed_def, coeff_exp_tmul]
+  simp only [toTensorProduct, AlgHom.coe_comp, AlgHom.coe_restrictScalars', AlgEquiv.coe_toAlgHom,
+    Function.comp_apply, map_apply_dp, LinearMap.rTensor_tmul, embed_def,
+    baseChangeEquiv_symm_dp_tmul]
 
 /-- The algebra map `toTensorProduct` sends `dp R n (m ⊗ x)` to `n! • (dp R n m ⊗ dp R n x)`. -/
 @[simp]
@@ -270,28 +265,13 @@ theorem toTensorProduct_mem_range_mapIncl {d : ℕ} {z : DividedPowerAlgebra R (
   | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
   | smul r x _ hx => simpa only [map_smul] using Submodule.smul_mem _ r hx
 
-variable (R M) in
-/-- The projection of `Γ_R(M)` onto its degree-`d` piece. -/
-private def homogeneousProj (d : ℕ) :
-    DividedPowerAlgebra R M →ₗ[R] homogeneousSubmodule (R := R) (M := M) d :=
-  DirectSum.component R ℕ _ d ∘ₗ
-    (DirectSum.decomposeLinearEquiv (homogeneousSubmodule (R := R) (M := M))).toLinearMap
-
-private theorem homogeneousProj_apply (d : ℕ) (x : DividedPowerAlgebra R M) :
-    homogeneousProj R M d x = DirectSum.decompose (homogeneousSubmodule (R := R) (M := M)) x d :=
-  rfl
-
-private theorem homogeneousProj_subtype (d : ℕ) :
-    homogeneousProj R M d ∘ₗ (homogeneousSubmodule (R := R) (M := M) d).subtype =
-      LinearMap.id := by
-  ext x
-  simp [homogeneousProj_apply]
-
 private theorem homogeneousProj_map (d : ℕ) (f : M →ₗ[R] M') (x : DividedPowerAlgebra R M) :
-    homogeneousProj R M' d (DividedPowerAlgebra.map R f x) =
-      mapHomogeneousSubmodule f d (homogeneousProj R M d x) := by
+    TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M')) d
+        (DividedPowerAlgebra.map R f x) =
+      mapHomogeneousSubmodule f d
+        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d x) := by
   ext
-  simp [homogeneousProj_apply, coe_decompose_map]
+  simp [coe_decompose_map]
 
 variable (R M N) in
 /-- The restriction `Γ^d_R(M ⊗[R] N) → Γ^d_R(M) ⊗[R] Γ^d_R(N)` of `toTensorProduct`
@@ -299,7 +279,8 @@ variable (R M N) in
 def homogeneousToTensorProduct (d : ℕ) :
     homogeneousSubmodule (R := R) (M := M ⊗[R] N) d →ₗ[R]
       homogeneousSubmodule (R := R) (M := M) d ⊗[R] homogeneousSubmodule (R := R) (M := N) d :=
-  TensorProduct.map (homogeneousProj R M d) (homogeneousProj R N d) ∘ₗ
+  TensorProduct.map (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d)
+      (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := N)) d) ∘ₗ
     (toTensorProduct R M N).toLinearMap ∘ₗ
       (homogeneousSubmodule (R := R) (M := M ⊗[R] N) d).subtype
 
@@ -311,10 +292,13 @@ theorem mapIncl_homogeneousToTensorProduct (d : ℕ)
       toTensorProduct R M N z := by
   obtain ⟨y, hy⟩ := toTensorProduct_mem_range_mapIncl z.property
   -- The projections are left inverse to the inclusions of the pieces.
-  have hproj : TensorProduct.map (homogeneousProj R M d) (homogeneousProj R N d)
-      (TensorProduct.mapIncl _ _ y) = y := by
+  have hproj :
+      TensorProduct.map (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d)
+        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := N)) d)
+          (TensorProduct.mapIncl _ _ y) = y := by
     rw [TensorProduct.mapIncl, ← LinearMap.comp_apply, ← TensorProduct.map_comp,
-      homogeneousProj_subtype, homogeneousProj_subtype, TensorProduct.map_id, LinearMap.id_apply]
+      TauCeti.homogeneousProj_comp_subtype, TauCeti.homogeneousProj_comp_subtype,
+      TensorProduct.map_id, LinearMap.id_apply]
   simp only [homogeneousToTensorProduct, LinearMap.comp_apply, Submodule.subtype_apply,
     AlgHom.toLinearMap_apply, ← hy, hproj]
 
@@ -326,7 +310,7 @@ theorem homogeneousToTensorProduct_dp_tmul (d : ℕ) (m : M) (x : N) :
         ⟨dp R d x, dp_mem_homogeneousSubmodule d x⟩) := by
   simp only [homogeneousToTensorProduct, LinearMap.comp_apply, Submodule.subtype_apply,
     AlgHom.toLinearMap_apply, toTensorProduct_dp_tmul, map_nsmul, TensorProduct.map_tmul,
-    homogeneousProj_apply, decompose_dp, DirectSum.of_eq_same]
+    TauCeti.homogeneousProj_apply, decompose_dp, DirectSum.of_eq_same]
 
 /-- The restriction `homogeneousToTensorProduct` is natural in both modules. -/
 theorem homogeneousToTensorProduct_comp_mapHomogeneousSubmodule (d : ℕ) (f : M →ₗ[R] M')
