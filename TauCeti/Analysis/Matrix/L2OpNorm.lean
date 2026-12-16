@@ -486,9 +486,8 @@ theorem l2_opNorm_blockDiagonal {m o : Type*} [Fintype m] [Fintype o] [Decidable
           gcongr
           exact norm_le_pi_norm M k
   · -- Each block is the submatrix of the block-diagonal matrix on its own rows and columns.
-    have hk : (blockDiagonal M).submatrix (fun i ↦ (i, k)) (fun j ↦ (j, k)) = M k := by
-      ext i j
-      simp
+    have hk : (blockDiagonal M).submatrix (fun i ↦ (i, k)) (fun j ↦ (j, k)) = M k :=
+      congrFun (blockDiag_blockDiagonal M) k
     rw [← hk]
     exact l2_opNorm_submatrix_le _ (Prod.mk_left_injective k) (Prod.mk_left_injective k)
 
