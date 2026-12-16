@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Analysis.InnerProductSpace.Cube
 -- `TauCeti.MeasureTheory.Integral.Average` and `TauCeti.MeasureTheory.Measure.Haar.Average` are
@@ -30,10 +31,23 @@ averages over a cube and over a concentric ball therefore bound each other, up t
 `√d ^ d`. In positive dimension the cube lies in the open ball of radius `√d r`, which is the ball
 used for the average bounding the average over the cube.
 
+The closed cube `{z | ∀ i, |⟪b i, z - c⟫| ≤ r}` of half-side `r ≥ 0` has volume `(2 r) ^ d`, since
+`b` identifies volume on `E` with Lebesgue measure on coordinates; in dimension zero it is the
+whole space, of volume one, even for `r = 0`. The closed cube of half-side `r / √d` lies in the
+concentric closed ball of radius `r`, so that ball has volume at least `(2 r / √d) ^ d`. This
+elementary lower bound for the volume of a ball, with no Gamma function, is the one used in
+counting lattice points by volume (Couveignes, *Enumerating number fields*, Ann. of Math. 192
+(2020), §3).
+
 ## Main declarations
 
 * `OrthonormalBasis.addHaar_cube`: the scaling of the measure of a cube.
 * `OrthonormalBasis.addHaar_cube_le_mul_addHaar_ball`: `μ (b.cube c r) ≤ √d ^ d μ (ball c r)`.
+* `OrthonormalBasis.volume_setOf_forall_abs_inner_sub_le`: the volume `(2 r) ^ d` of a closed cube.
+* `TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall`: the lower bound
+  `(2 r / √d) ^ d ≤ vol (closedBall x r)`.
+* `EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball`: its form for the real volume
+  of an open ball in `ℝⁿ`, `n > 0`.
 * `TauCeti.setLAverage_cube_le_mul_setLAverage_ball`,
   `TauCeti.setLAverage_ball_le_mul_setLAverage_cube`: an average over a cube and an average over a
   concentric ball bound each other, up to the factor `√d ^ d`.
@@ -42,6 +56,7 @@ used for the average bounding the average over the cube.
 public section
 
 open MeasureTheory Metric Module Set
+open scoped RealInnerProductSpace
 open scoped ENNReal
 
 namespace OrthonormalBasis
@@ -90,7 +105,56 @@ theorem addHaar_cube_le_mul_addHaar_ball (c : E) (r : ℝ) :
 
 end Haar
 
+/-- The closed cube of half-side `r ≥ 0` centred at `c` with edges parallel to `b`, the points `z`
+with `|⟪b i, z - c⟫| ≤ r` for every `i`, has volume `(2 r) ^ d`, where `d` is the dimension. In
+dimension zero it is the whole space, of volume one, also for `r = 0`. -/
+theorem volume_setOf_forall_abs_inner_sub_le [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (c : E) (hr : 0 ≤ r) :
+    volume {z | ∀ i, |⟪b i, z - c⟫| ≤ r} = ENNReal.ofReal ((2 * r) ^ finrank ℝ E) := by
+  have hpre : {z | ∀ i, |⟪b i, z - c⟫| ≤ r} =
+      (fun z => WithLp.ofLp (b.repr (z - c))) ⁻¹' closedBall 0 r := by
+    ext z
+    simp only [mem_ofPred_eq, mem_preimage, mem_closedBall, dist_zero_right,
+      pi_norm_le_iff_of_nonneg hr, Real.norm_eq_abs, OrthonormalBasis.repr_apply_apply]
+  have hmp : MeasurePreserving (fun z => WithLp.ofLp (b.repr (z - c))) volume volume :=
+    ((PiLp.volume_preserving_ofLp ι).comp b.measurePreserving_repr).comp
+      (measurePreserving_sub_right volume c)
+  rw [hpre, hmp.measure_preimage measurableSet_closedBall.nullMeasurableSet,
+    Real.volume_pi_closedBall _ hr, finrank_eq_card_basis b.toBasis]
+
 end OrthonormalBasis
+
+namespace TauCeti
+
+/-- A closed ball of radius `r ≥ 0` in a real inner product space of dimension `d` has volume at
+least `(2 r / √d) ^ d`: it contains every closed cube of half-side `r / √d` with the same centre.
+In dimension zero both sides are one. For the unit ball the bound is
+`(2 / √d) ^ d = 2 ^ d d ^ (-d/2)`, which is `2` in dimension one and `1` in dimension four. -/
+theorem ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (x : E) {r : ℝ} (hr : 0 ≤ r) :
+    ENNReal.ofReal ((2 * r / √(finrank ℝ E)) ^ finrank ℝ E) ≤ volume (closedBall x r) := by
+  let b := stdOrthonormalBasis ℝ E
+  have hs : 0 ≤ r / √(finrank ℝ E) := by positivity
+  rw [mul_div_assoc, ← b.volume_setOf_forall_abs_inner_sub_le x hs]
+  refine measure_mono ((b.setOf_forall_abs_inner_sub_le_subset_closedBall x _).trans
+    (closedBall_subset_closedBall ?_))
+  rcases eq_or_ne (√(finrank ℝ E)) 0 with h | h
+  · simp [h, hr]
+  · rw [mul_div_cancel₀ _ h]
+
+end TauCeti
+
+/-- In a nonempty finite-dimensional `EuclideanSpace ℝ ι`, the Euclidean ball of radius `r ≥ 0`
+has real volume at least `(2 * r / √(#ι)) ^ #ι`: this is
+`TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall`, since in positive dimension
+the open and closed balls have the same volume. -/
+theorem EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball {ι : Type*} [Fintype ι]
+    [Nonempty ι] (x : EuclideanSpace ℝ ι) {r : ℝ} (hr : 0 ≤ r) :
+    (2 * r / √(Fintype.card ι : ℝ)) ^ Fintype.card ι ≤ volume.real (ball x r) := by
+  have h := TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall x hr
+  rw [Measure.addHaar_closedBall_eq_addHaar_ball, finrank_euclideanSpace] at h
+  exact (ENNReal.ofReal_le_iff_le_toReal measure_ball_lt_top.ne).1 h
 
 namespace TauCeti
 

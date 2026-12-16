@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
@@ -122,6 +123,11 @@ at exponent `ε / p` and raising both sides to the `p`-th power bounds the power
 on `x ≥ 1`: `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for every `p ≥ 0`. The condition `1 ≤ x` is needed
 both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to `1 ≤ x ^ ε`.
 
+In a monotone real sequence `a : Fin n → ℝ` of terms at least `1` whose product is at most `V`,
+the `i`-th term is at most the real root `V ^ (1 / (n - i))`, where `n - i ≥ 1` is the length of
+the tail that term starts. This is the root form of `Fin.le_of_prod_le_pow_of_monotone`, in which
+a bound on a product of ordered successive minima bounds each minimum.
+
 ## Main results
 
 * `Real.abs_rpow_sub_one_le`: `|x ^ y - 1| ≤ 2 |log x · y|` for `0 < x` and `|log x · y| ≤ 1`.
@@ -193,6 +199,8 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
   of `(M₀ + ε) ^ (1 - θ) * (M₁ + ε) ^ θ * C` for `θ ∈ [0, 1]`.
 * `TauCeti.rpow_neg_one_add_div_le`: `(1 + u / q) ^ (-q) ≤ (1 + u / p) ^ (-p)` for `0 ≤ u` and
   `0 < p ≤ q`.
+* `Fin.le_rpow_inv_of_prod_le_of_monotone`: `aᵢ ≤ V ^ (1 / (n - i))` for a monotone sequence
+  `a : Fin n → ℝ` of terms at least `1` with `∏ⱼ aⱼ ≤ V`.
 -/
 
 public section
@@ -894,3 +902,16 @@ theorem Prod.norm_fst_rpow_mul_norm_snd_rpow_le {E F : Type*} [SeminormedAddGrou
     ‖p.1‖ ^ (1 - x) * ‖p.2‖ ^ x ≤ ‖p‖ := by
   rw [Prod.norm_def]
   exact TauCeti.rpow_mul_rpow_le_max (norm_nonneg p.1) (norm_nonneg p.2) hx
+
+/-- **Ordered-product root bound.** In a monotone sequence `a : Fin n → ℝ` of terms at least `1`
+whose product is at most `V`, the `i`-th term is at most `V ^ (1 / (n - i))`, the real root of
+order the length `n - i ≥ 1` of the tail it starts. For `(1, 2, 4)` and `V = 8` the last term is
+bounded by `8 ^ 1`, and for `(2, 2)` and `V = 4` the first by `√4 = 2`. -/
+theorem Fin.le_rpow_inv_of_prod_le_of_monotone {n : ℕ} {a : Fin n → ℝ} (ha1 : ∀ j, 1 ≤ a j)
+    (ha : Monotone a) {V : ℝ} (hV : ∏ j, a j ≤ V) (i : Fin n) :
+    a i ≤ V ^ ((n - i : ℕ) : ℝ)⁻¹ := by
+  have h := (pow_sub_le_prod_of_monotone ha1 ha i).trans hV
+  have ha0 : 0 ≤ a i := zero_le_one.trans (ha1 i)
+  rw [Real.le_rpow_inv_iff_of_pos ha0 ((pow_nonneg ha0 _).trans h)
+    (Nat.cast_pos.2 (Nat.sub_pos_of_lt i.isLt)), Real.rpow_natCast]
+  exact h
