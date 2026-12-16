@@ -89,12 +89,6 @@ instance isLocallyEssSurj_map [Presheaf.IsLocallySurjective J F.homX] :
   have := F.isLocallyEssSurj_toPseudofunctorMap.{max (w + 1) u v} J
   isLocallyEssSurj_stackificationMap.{w} J F.toPseudofunctorMap
 
-/-- The canonical strong transformation from the prestack of `G` to `[X/R]` is a relative gerbe. -/
-instance isRelativeGerbe_unit : (unit J G).IsRelativeGerbe J :=
-  have : (unit J G).IsLocallyEssSurj J := isLocallyEssSurj_toStackification.{w, w, w} J _
-  StrongTrans.isRelativeGerbe_of_fullyFaithful _
-    fun U ↦ Stackification.Obj.fullyFaithfulToObjFunctor.{w} J _ U
-
 /-- If `[X/R] ⟶ [X'/R']` is a relative gerbe, then the strong transformation between the prestacks
 is a relative gerbe. -/
 theorem isRelativeGerbe_toPseudofunctorMap [(map J F).IsRelativeGerbe J] :

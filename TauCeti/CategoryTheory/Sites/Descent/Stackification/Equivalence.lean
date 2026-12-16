@@ -39,6 +39,8 @@ such a `φ` exhibits `G` as the stackification of `F`: the extension
 * A strong transformation from a stack to a prestack with fully faithful components which is
   locally essentially surjective has components that are equivalences
   (`Pseudofunctor.StrongTrans.isEquivalence_of_isLocallyEssSurj`).
+* The unit `TauCeti.Stack.toStackification J F` is a relative gerbe
+  (`TauCeti.Stack.isRelativeGerbe_toStackification`).
 
 ## References
 
@@ -106,6 +108,13 @@ instance isLocallyEssSurj_stackificationMap (φ : F ⟶ G) [φ.IsLocallyEssSurj 
     exact ⟨(toObjFunctor.{w} J F W).obj x, ⟨(toObjFunctorCompMapFunctorIso.{w} J φ W).app x ≪≫
       (toObjFunctor.{w} J G W).mapIso a ≪≫ (toStackificationNatIso.{w} J G h).app (M hg) ≪≫
         (pullFunctor J G h).mapIso b.symm ≪≫ ((pullFunctorComp J G g h (h ≫ g) rfl).app A).symm⟩⟩
+
+/-- The canonical strong transformation from a prestack to its stackification is a relative gerbe:
+it is locally essentially surjective and its components are fully faithful. -/
+instance isRelativeGerbe_toStackification
+    (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max w v', max (w + 1) u v v' u'}) [F.IsPrestack J] :
+    (toStackification.{w, v', u'} J F).IsRelativeGerbe J :=
+  isRelativeGerbe_of_fullyFaithful _ fun U ↦ fullyFaithfulToObjFunctor.{w} J F U
 
 /-- **Locally equivalent prestacks have equivalent stackifications.** If the components of a
 strong transformation `φ : F ⟶ G` of prestacks are fully faithful and `φ` is locally essentially
