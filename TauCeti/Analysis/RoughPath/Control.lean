@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+public import TauCeti.Topology.EMetricSpace.RVariation.Basic
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Topology.EMetricSpace.RVariation.Continuity
 
 /-!
 # Controls
@@ -36,11 +38,17 @@ The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mat
 * `TauCeti.ControlOn.rpowMulRpow ω₁ ω₂ a b`: the product `ω₁ ^ a * ω₂ ^ b`, `a, b ≥ 0`,
   `a + b ≥ 1`, of two controls.
 * the sum `ω₁ + ω₂` of two controls.
+* `TauCeti.ControlOn.rEVariationOn`: the control
+  `(s, t) ↦ (rEVariationOn r X (Icc s t) ^ r.toReal).toNNReal` associated to a continuous path of
+  finite `r`-variation on `[a, b]`, `0 < r < ∞`.
 
 ## Main results
 
 * `TauCeti.ControlOn.toFun_le_toFun_right`, `TauCeti.ControlOn.toFun_le_toFun_left`: a control
   is monotone under enlarging the interval.
+* `TauCeti.ControlOn.coe_rEVariationOn_toFun` and `TauCeti.exists_controlOn_rEVariationOn`: the
+  `p`-th power of the `p`-variation of a continuous path of finite `p`-variation on `[a, b]`,
+  `0 < p`, is a control (Friz–Victoir, Proposition 5.8, p. 80).
 
 The controls of this file follow Friz–Victoir, Exercise 1.9, p. 22: powers with exponent `≥ 1`,
 sums, products `ω₁ ^ a * ω₂ ^ b` with `a + b ≥ 1`, and the length `(s, t) ↦ t - s`. The product
@@ -171,6 +179,71 @@ def length (s : Set ℝ) : ControlOn ℝ s where
 theorem length_toFun (s : Set ℝ) (a b : ℝ) : (length s).toFun a b = Real.toNNReal (b - a) :=
   (rfl)
 
+section RVariation
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+  [PseudoEMetricSpace E]
+
+/-- The control `(s, t) ↦ (rEVariationOn r X (Icc s t) ^ r.toReal).toNNReal` associated to a
+continuous path `X` of finite `r`-variation on `[a, b]` with `0 < r < ∞` (Friz–Victoir,
+Proposition 5.8, p. 80). -/
+def rEVariationOn {a b : α} {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) {X : α → E}
+    (hX : ContinuousOn X (Icc a b)) (hfin : TauCeti.rEVariationOn r X (Icc a b) ≠ ⊤) :
+    ControlOn α (Icc a b) where
+  toFun s t := (TauCeti.rEVariationOn r X (Icc s t) ^ r.toReal).toNNReal
+  superadd x hx y hy z hz hxy hyz := by
+    have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+    have hfin' {u v : α} (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) :
+        TauCeti.rEVariationOn r X (Icc u v) ^ r.toReal ≠ ⊤ :=
+      ENNReal.rpow_ne_top_of_nonneg hrpos.le
+        (ne_top_of_le_ne_top hfin (rEVariationOn.mono r X (Icc_subset_Icc hu.1 hv.2)))
+    rw [← ENNReal.toNNReal_add (hfin' hx hy) (hfin' hy hz)]
+    exact ENNReal.toNNReal_mono (hfin' hx hz) (rEVariationOn.rpow_Icc_add_Icc_le hr hr' X hxy hyz)
+  zero_diag x := by
+    simp [ENNReal.zero_rpow_of_pos (ENNReal.toReal_pos hr hr')]
+  continuous := by
+    have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+    refine ENNReal.continuousOn_toNNReal.comp
+      (continuousOn_rEVariationOn_rpow_Icc hr hr' hX hfin) ?_
+    rintro ⟨s, t⟩ ⟨⟨hs, ht⟩, _⟩
+    exact ENNReal.rpow_ne_top_of_nonneg hrpos.le
+      (ne_top_of_le_ne_top hfin (rEVariationOn.mono r X (Icc_subset_Icc hs.1 ht.2)))
+
+@[simp]
+theorem rEVariationOn_toFun {a b : α} {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) {X : α → E}
+    (hX : ContinuousOn X (Icc a b)) (hfin : TauCeti.rEVariationOn r X (Icc a b) ≠ ⊤) (s t : α) :
+    (ControlOn.rEVariationOn hr hr' hX hfin).toFun s t =
+      (TauCeti.rEVariationOn r X (Icc s t) ^ r.toReal).toNNReal :=
+  (rfl)
+
+/-- On `[a, b]`, the `ℝ≥0∞`-cast value of `ControlOn.rEVariationOn` equals
+`rEVariationOn r X (Icc s t) ^ r.toReal`. -/
+theorem coe_rEVariationOn_toFun {a b : α} {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) {X : α → E}
+    (hX : ContinuousOn X (Icc a b)) (hfin : TauCeti.rEVariationOn r X (Icc a b) ≠ ⊤)
+    {s t : α} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    (((ControlOn.rEVariationOn hr hr' hX hfin).toFun s t : ℝ≥0) : ℝ≥0∞) =
+      TauCeti.rEVariationOn r X (Icc s t) ^ r.toReal := by
+  have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+  rw [rEVariationOn_toFun, ENNReal.coe_toNNReal]
+  exact ENNReal.rpow_ne_top_of_nonneg hrpos.le
+    (ne_top_of_le_ne_top hfin (rEVariationOn.mono r X (Icc_subset_Icc hs.1 ht.2)))
+
+end RVariation
+
 end ControlOn
+
+/-- **Variation is a control** (Friz–Victoir, Proposition 5.8, p. 80): for `0 < p` and a
+continuous path `X` of finite `p`-variation on `[a, b]`, there is a control `ω` on `[a, b]`
+whose values on `[a, b]` coincide with `rEVariationOn (ENNReal.ofReal p) X (Icc s t) ^ p`. -/
+theorem exists_controlOn_rEVariationOn {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [DenselyOrdered α] [PseudoEMetricSpace E] {a b : α} {p : ℝ} (hp : 0 < p)
+    {X : α → E} (hX : ContinuousOn X (Icc a b))
+    (hfin : rEVariationOn (ENNReal.ofReal p) X (Icc a b) ≠ ⊤) :
+    ∃ ω : ControlOn α (Icc a b), ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+      ((ω.toFun s t : ℝ≥0) : ℝ≥0∞) = rEVariationOn (ENNReal.ofReal p) X (Icc s t) ^ p := by
+  have hr : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
+  refine ⟨ControlOn.rEVariationOn hr ENNReal.ofReal_ne_top hX hfin, fun s hs t ht ↦ ?_⟩
+  simpa [ENNReal.toReal_ofReal hp.le] using
+    ControlOn.coe_rEVariationOn_toFun hr ENNReal.ofReal_ne_top hX hfin hs ht
 
 end TauCeti
