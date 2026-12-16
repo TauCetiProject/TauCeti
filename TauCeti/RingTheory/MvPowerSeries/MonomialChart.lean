@@ -82,7 +82,7 @@ private theorem prod_pow_update_X_mul_X [DecidableEq σ] (i j : σ) (d : σ →�
     · subst haj
       simp only [Function.update_self, mul_pow, X_pow_eq, monomial_mul_monomial, mul_one]
       congr 1
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same, hfa, add_zero, Finsupp.single_zero]
+      simp only [add_apply, Finsupp.single_eq_same, hfa, add_zero, Finsupp.single_zero]
       abel_nf
     · simp only [Function.update_of_ne haj, X_pow_eq, monomial_mul_monomial, mul_one]
       congr 1
