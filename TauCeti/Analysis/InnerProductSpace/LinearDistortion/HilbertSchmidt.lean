@@ -29,7 +29,11 @@ Martio–Rickman–Väisälä (2.23). It compares with the outer distortion `q_O
 arithmetic and geometric means on the `σᵢ²`, `J(A) = σ₁ ⋯ σₙ ≤ (‖A‖_HS / √n)ⁿ`. For example
 `q_S(diag(2, 1)) = 5/4` while `q_O(diag(2, 1)) = 2`.
 
-The estimates only need finite-dimensionality of the source and equality of the finranks.
+The underlying bound on volume expansion works more generally over `ℝ` and `ℂ`, with no
+restriction on the target dimension. It follows from Hadamard's inequality applied to an
+orthonormal basis, followed by the root mean square bound on the product of the lengths.
+
+The distortion estimates only need a finite-dimensional source and equality of the finranks.
 In positive dimension the common finrank forces the target to be finite-dimensional. When
 `n = 0`, both distortions agree by definition, even if the target is infinite-dimensional.
 The singular-value formula itself uses finite-dimensionality of both spaces.
@@ -42,6 +46,8 @@ The singular-value formula itself uses finite-dimensionality of both spaces.
   `J(A) ≤ 0`, and in positive dimension `q_S(A) = 0` exactly for `A = 0`.
 * `Orientation.hilbertSchmidtDistortion_eq_ofReal_singularValues`: the singular-value formula
   `q_S(A) = (σ₁² + ⋯ + σₙ²)^{n/2} / (n^{n/2} σ₁ ⋯ σₙ)` when `J(A) > 0`.
+* `LinearMap.normDet_le_frobenius_div_sqrt_pow`: the Frobenius bound for the volume expansion
+  of a real or complex linear map into an arbitrary inner product space.
 * `Orientation.orientedJacobian_le_frobenius_div_sqrt_pow`: `J(A) ≤ (‖A‖_HS / √n)ⁿ`.
 * `Orientation.one_le_hilbertSchmidtDistortion`: `q_S(A) ≥ 1` when `J(A) > 0`.
 * `Orientation.hilbertSchmidtDistortion_le_outerDistortion`,
@@ -72,6 +78,25 @@ noncomputable section
 
 open Module TauCeti.UnitarilyInvariantSeminorm
 open scoped ENNReal
+
+/-! ### Volume expansion and the Frobenius norm -/
+
+/-- For a linear map with finite-dimensional source of dimension `d`, the volume expansion
+is at most `(‖A‖_HS / √d)ᵈ`. Apply Hadamard's inequality to an orthonormal basis and bound
+the geometric mean of the lengths of its images by their root mean square. -/
+theorem LinearMap.normDet_le_frobenius_div_sqrt_pow {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] (A : E →ₗ[𝕜] F) :
+    A.normDet ≤ (TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A /
+      √(finrank 𝕜 E : ℝ)) ^ finrank 𝕜 E := by
+  let b := stdOrthonormalBasis 𝕜 E
+  refine (A.normDet_le_prod_norm b).trans ?_
+  rw [frobenius_apply b]
+  simpa only [Finset.card_univ, Fintype.card_fin] using
+    Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow Finset.univ (fun i ↦ ‖A (b i)‖)
+      (fun i _ ↦ norm_nonneg _)
+
+/-! ### The distortion and its defining cases -/
 
 namespace Orientation
 
@@ -131,19 +156,12 @@ theorem hilbertSchmidtDistortion_eq_top_iff {A : V →ₗ[ℝ] W} :
 
 /-! ### Singular values and the lower bound -/
 
-/-- The oriented Jacobian is at most `(‖A‖_HS / √n)ⁿ`: the inequality of arithmetic and geometric
-means for the squares of the singular values. -/
+/-- The oriented Jacobian is at most `(‖A‖_HS / √n)ⁿ` by the Frobenius bound on volume
+expansion. -/
 theorem orientedJacobian_le_frobenius_div_sqrt_pow (A : V →ₗ[ℝ] W) :
     oV.orientedJacobian oW A ≤ (frobenius ℝ V W A / √(n : ℝ)) ^ n := by
-  refine (le_abs_self _).trans ?_
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  have : FiniteDimensional ℝ W := finite_of_finrank_pos (by rwa [(Fact.out : finrank ℝ W = n)])
-  have h := Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow (Finset.range n) A.singularValues
-    fun i _ ↦ A.singularValues_nonneg i
-  rw [Finset.card_range] at h
-  rwa [oV.abs_orientedJacobian oW A, A.normDet_eq_prod_singularValues,
-    A.frobenius_apply_eq_sqrt_sum_range_sq_singularValues, (Fact.out : finrank ℝ V = n)]
+  refine (oV.orientedJacobian_le_normDet oW A).trans ?_
+  simpa only [(Fact.out : finrank ℝ V = n)] using A.normDet_le_frobenius_div_sqrt_pow
 
 /-- The singular-value formula: when `J(A) > 0`,
 `q_S(A) = (σ₁² + ⋯ + σₙ²)^{n/2} / (n^{n/2} σ₁ ⋯ σₙ)`. -/
@@ -233,16 +251,15 @@ theorem outerDistortion_lt_mul_hilbertSchmidtDistortion (hn : 2 ≤ n) {A : V �
     (h : 0 < oV.orientedJacobian oW A) :
     oV.outerDistortion oW A <
       ENNReal.ofReal (√(n : ℝ) ^ n) * oV.hilbertSchmidtDistortion oW A := by
-  have : FiniteDimensional ℝ W := finite_of_finrank_pos (by
-    rw [(Fact.out : finrank ℝ W = n)]
-    omega)
-  have hℓ := oV.minimalStretch_pos_of_orientedJacobian_ne_zero oW (by omega) h.ne'
-  rw [A.minimalStretch_def, (Fact.out : finrank ℝ V = n)] at hℓ
+  have hn' : 0 < n := lt_of_lt_of_le zero_lt_two hn
+  have : FiniteDimensional ℝ W := finite_of_finrank_pos (by rwa [(Fact.out : finrank ℝ W = n)])
+  have hℓ := oV.minimalStretch_pos_of_orientedJacobian_ne_zero oW hn' h.ne'
+  have hi : 1 < finrank ℝ V := by rwa [(Fact.out : finrank ℝ V = n)]
   have hlt := A.norm_toContinuousLinearMap_lt_frobenius
-    (hℓ.trans_le (A.singularValues_antitone (by omega)))
+    (hℓ.trans_le (A.minimalStretch_le_singularValues hi))
   rw [oV.mul_hilbertSchmidtDistortion_of_pos oW h, oV.outerDistortion_of_pos oW h,
     ENNReal.ofReal_lt_ofReal_iff (div_pos (pow_pos ((norm_nonneg _).trans_lt hlt) n) h)]
-  exact div_lt_div_of_pos_right (pow_lt_pow_left₀ hlt (norm_nonneg _) (by omega)) h
+  exact div_lt_div_of_pos_right (pow_lt_pow_left₀ hlt (norm_nonneg _) hn'.ne') h
 
 /-! ### The equality case -/
 
@@ -355,14 +372,15 @@ theorem hilbertSchmidtDistortion_smul_linearIsometry {c : ℝ} (U : V →ₗᵢ[
     oV.hilbertSchmidtDistortion oW (c • U.toLinearMap) = 1 := by
   rw [oV.hilbertSchmidtDistortion_eq_one_iff_outerDistortion_eq_one,
     oV.outerDistortion_of_pos oW h, ENNReal.ofReal_eq_one, div_eq_one_iff_eq h.ne']
-  rw [← abs_of_pos h, oV.orientedJacobian_smul, abs_mul, oV.abs_orientedJacobian_linearIsometry,
-    mul_one, ← pow_abs]
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  have : Nontrivial V := Module.nontrivial_of_finrank_pos
-    ((Fact.out : finrank ℝ V = n).symm ▸ hn)
-  rw [map_smul, norm_smul, Real.norm_eq_abs]
-  change (|c| * ‖U.toContinuousLinearMap‖) ^ n = _
-  rw [U.norm_toContinuousLinearMap, mul_one]
+  rw [← abs_of_pos h]
+  have hU : LinearMap.toContinuousLinearMap (c • U.toLinearMap) = c • U.toContinuousLinearMap :=
+    ContinuousLinearMap.ext fun x ↦ by simp
+  have heq := oV.abs_orientedJacobian_toLinearMap_eq_norm_pow_iff oW
+    (LinearMap.toContinuousLinearMap (c • U.toLinearMap))
+  rw [LinearMap.coe_toContinuousLinearMap] at heq
+  rw [eq_comm, heq, hU]
+  by_cases hc : c = 0
+  · exact .inl (by rw [hc, zero_smul])
+  · exact .inr (U.isConformalMap.smul hc)
 
 end Orientation
