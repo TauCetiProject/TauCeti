@@ -185,17 +185,14 @@ multiplies the volume relative to a trivialisation of the top exterior power by 
 theorem sesqVolume_comp [Module.Free R M] (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M)
     (d : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R) :
     (B.comp f).sesqVolume d = σ (LinearMap.det f) * B.sesqVolume d := by
-  rw [sesqVolume_def, sesqExteriorPower_comp_apply, f.map_exteriorPower_finrank_eq_det_smul,
-    LinearMap.smul_apply, LinearMap.id_apply, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul,
-    sesqVolume_def]
+  simp [sesqVolume_def, f.map_exteriorPower_finrank_eq_det_smul]
 
 /-- Scaling a form by `c` scales its volume relative to a trivialisation of the degree-`n`
 exterior power by `c ^ n`. -/
 @[simp]
 theorem sesqVolume_smul (c : R) (B : M →ₛₗ[σ] M →ₗ[R] R) (d : ⋀[R]^n M ≃ₗ[R] R) :
     (c • B).sesqVolume d = c ^ n * B.sesqVolume d := by
-  rw [sesqVolume_def, sesqExteriorPower_smul, LinearMap.smul_apply, LinearMap.smul_apply,
-    smul_eq_mul, sesqVolume_def]
+  simp [sesqVolume_def]
 
 /-- **The determinant of a similitude times the volume.** If an endomorphism `g` of a finite free
 module scales `B` by `ν`, that is `B (g x) (g y) = ν * B x y`, then

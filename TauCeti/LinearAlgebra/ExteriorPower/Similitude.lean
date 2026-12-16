@@ -73,8 +73,8 @@ def similitudeExteriorPowerHom (n : ℕ) :
           exteriorPower.map n ((g : (M ≃ₗ[R] M) × Sˣ).1 : M →ₗ[R] M) z :=
         LinearMap.congr_fun (LinearEquiv.exteriorPower_toLinearMap _ n) z
       rw [hmap, hmap, sesqExteriorPower_map_map_of_apply_eq_mul
-        (B.similitudeGroup_map_app_eq_algebraMap_mul g) n x y, Units.smul_def, Algebra.smul_def,
-        Units.val_pow_eq_pow_val, map_pow]⟩
+        (B.similitudeGroup_map_app_eq_algebraMap_mul g) n x y]
+      simp [Units.smul_def, Algebra.smul_def]⟩
   map_one' := Subtype.ext <| Prod.ext (by simp [LinearEquiv.one_eq_refl]) (one_pow n)
   map_mul' g h := Subtype.ext <| Prod.ext (by simp [LinearEquiv.mul_eq_trans]) (mul_pow _ _ n)
 

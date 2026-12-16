@@ -196,8 +196,8 @@ theorem sesqExteriorPower_smul (c : R) (B : M →ₛₗ[σ] M →ₗ[R] R) (n : 
   have h : (Matrix.of fun i j ↦ (c • B) (v i) (w j)) = c • Matrix.of fun i j ↦ B (v i) (w j) := by
     ext i j
     simp
-  rw [h, Matrix.det_smul, Fintype.card_fin, LinearMap.smul_apply, LinearMap.smul_apply,
-    sesqExteriorPower_ιMulti_ιMulti, smul_eq_mul]
+  rw [h, Matrix.det_smul]
+  simp
 
 /-- **Exterior powers of a similitude**: if an `R`-linear map `f` scales the forms by `ν`, in the
 sense that `B' (f u) (f w) = ν * B u w`, then `exteriorPower.map n f` scales the exterior Gram
