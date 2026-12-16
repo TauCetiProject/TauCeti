@@ -41,8 +41,10 @@ attribute [local instance] Abelian.hasFiniteBiproducts
 
 open CategoryTheory.Center
 
+-- Give this rule priority over frobeniusPerronDim_biproduct since inductionObj is an abbrev.
 /-- The underlying object of centre induction has Frobenius–Perron dimension equal to that of
 the original object times the Frobenius–Perron dimension of the category. -/
+@[simp high]
 theorem frobeniusPerronDim_inductionObj (X : C) :
     frobeniusPerronDim k (inductionObj X) =
       frobeniusPerronGlobalDim k C * frobeniusPerronDim k X := by
@@ -55,10 +57,11 @@ variable [IsFiniteSemisimpleCategory (Center C)] [EssentiallySmall.{wZ} (Center 
 
 /-- In a finite semisimple Drinfeld centre, induction multiplies Frobenius–Perron dimension by
 the Frobenius–Perron dimension of the base category. -/
-theorem frobeniusPerronDim_induction_obj [Finite (SimpleClasses (Center C))] (X : C) :
-    frobeniusPerronDim k ((induction k C).obj X) =
+@[simp]
+theorem frobeniusPerronDim_inductionCenterObj [Finite (SimpleClasses (Center C))] (X : C) :
+    frobeniusPerronDim k (inductionCenterObj k X) =
       frobeniusPerronGlobalDim k C * frobeniusPerronDim k X := by
-  rw [← (forget C).frobeniusPerronDim_obj (k := k), forget_obj, induction_obj,
+  rw [← (forget C).frobeniusPerronDim_obj (k := k), forget_obj,
     inductionCenterObj_fst]
   exact frobeniusPerronDim_inductionObj k X
 
@@ -78,8 +81,8 @@ theorem frobeniusPerronGlobalDim_center [Fintype (SimpleClasses (Center C))] :
         (frobeniusPerronDim_eq_sum k ((forget C).obj T.repr))
   have hinduction (S : SimpleClasses C) :
       ∑ T, multiplicity T S * centerDim T = frobeniusPerronGlobalDim k C * baseDim S := by
-    rw [← frobeniusPerronDim_induction_obj k S.repr, frobeniusPerronDim_eq_sum]
-    simp only [multiplicity, centerDim, induction_obj,
+    rw [← frobeniusPerronDim_inductionCenterObj k S.repr, frobeniusPerronDim_eq_sum]
+    simp only [multiplicity, centerDim,
       simpleMultiplicities_inductionCenterObj_apply, SimpleClasses.classOf_repr]
   calc
     frobeniusPerronGlobalDim k (Center C) =
