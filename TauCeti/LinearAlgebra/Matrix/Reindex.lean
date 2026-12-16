@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.End
 public import Mathlib.LinearAlgebra.Matrix.Notation
 
 import Mathlib.Data.Fintype.Fin
+import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -18,13 +19,16 @@ import Mathlib.Tactic.FinCases
 A simultaneous permutation of rows and columns fixing a matrix continues to fix it
 under every power. This applies in particular to automorphisms of an integral Gram matrix.
 A matrix with constant diagonal that is related to a `2 × 2` matrix by a relabelling of its index
-type is determined by the two off-diagonal entries at the two relabelled nodes.
+type is determined by the two off-diagonal entries at the two relabelled nodes. A matrix indexed
+by `Fin 1 ⊕ Fin 1`, relabelled along `finSumFinEquiv`, is the `2 × 2` matrix of its four entries.
 
 ## Main results
 
 * `Matrix.reindex_pow_eq_self`: powers of a relabelling fixing a matrix fix it.
 * `Matrix.forall_eq_of_apply_offDiag`, `Matrix.forall_eq_of_apply_offDiag_two`: entrywise
   agreement with a `2 × 2` matrix through a relabelling, from the two off-diagonal entries.
+* `Matrix.reindex_finSumFinEquiv_fin_one`: a `Fin 1 ⊕ Fin 1` matrix relabelled along
+  `finSumFinEquiv` is `!![a, b; c, d]`.
 -/
 
 public section
@@ -67,5 +71,17 @@ theorem forall_eq_of_apply_offDiag_two {B R : Type*} {A : Matrix B B R} {d a b :
     A i j = !![d, a; b, d] (e i) (e j) :=
   forall_eq_of_apply_offDiag hA e (fun i ↦ by fin_cases i <;> rfl) (by simpa using h01)
     (by simpa using h10) i j
+
+/-- **A `Fin 1 ⊕ Fin 1` matrix as a `2 × 2` matrix**: relabelling `M = [[a, b], [c, d]]`, indexed
+by `Fin 1 ⊕ Fin 1`, along `finSumFinEquiv` gives the `2 × 2` matrix `!![a, b; c, d]`. -/
+theorem reindex_finSumFinEquiv_fin_one {R : Type*} (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) R) :
+    M.reindex finSumFinEquiv finSumFinEquiv =
+      !![M (.inl 0) (.inl 0), M (.inl 0) (.inr 0); M (.inr 0) (.inl 0), M (.inr 0) (.inr 0)] := by
+  have h₀ : finSumFinEquiv.symm (0 : Fin 2) = (.inl 0 : Fin 1 ⊕ Fin 1) :=
+    finSumFinEquiv_symm_apply_castAdd 0
+  have h₁ : finSumFinEquiv.symm (1 : Fin 2) = (.inr 0 : Fin 1 ⊕ Fin 1) :=
+    finSumFinEquiv_symm_last
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [h₀, h₁]
 
 end Matrix
