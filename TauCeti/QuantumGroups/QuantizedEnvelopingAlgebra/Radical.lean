@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 
 /-!
 # The radical presentation of the quantum enveloping algebra

@@ -55,7 +55,7 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
 variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
 
 /-- The resolvent of a `LinearPMap` is analytic at every point of its resolvent set. -/
-theorem analyticAt_resolvent (h : lambda ∈ A.resolventSet) :
+theorem analyticAt_resolvent (h : lambda ∈ A.continuousResolventSet) :
     AnalyticAt 𝕜 (A.resolvent) lambda := by
   let R : X →L[𝕜] X := A.resolvent lambda
   let localResolvent : 𝕜 → X →L[𝕜] X := fun mu =>
@@ -74,7 +74,7 @@ theorem analyticAt_resolvent (h : lambda ∈ A.resolventSet) :
 
 /-- The resolvent of a `LinearPMap` is analytic in operator norm on its resolvent set. -/
 theorem _root_.LinearPMap.analyticOnNhd_resolvent (A : X →ₗ.[𝕜] X) :
-    AnalyticOnNhd 𝕜 (A.resolvent) (A.resolventSet) :=
+    AnalyticOnNhd 𝕜 (A.resolvent) (A.continuousResolventSet) :=
   fun _ h => analyticAt_resolvent h
 
 end TauCeti.LinearPMap

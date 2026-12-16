@@ -32,6 +32,8 @@ sections, and this coproduct must exist in the universe of `F`.
 
 * `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor`: the inclusion of a dense subfunctor induces
   bijections `Extⁿ(ℤ[Y], F) ≃ Extⁿ(ℤ[U], F)` for all `n`.
+* `CategoryTheory.isExtEquivFor_of_isDenseFor_annihilatorSubfunctor`: a map whose kernel and
+  cokernel have only locally zero sections (with annihilators dense for `F`) is an equivalence.
 * `CategoryTheory.Subfunctor.IsDenseFor.preimage`, `CategoryTheory.Subfunctor.IsDenseFor.mono`,
   `CategoryTheory.Subfunctor.IsDenseFor.inf`: density is preserved by preimages, by enlarging the
   subfunctor and by finite intersections.
@@ -63,6 +65,10 @@ induction on `n`.
   to Mathlib's Ext groups and corepresentable functors. The source deduces
   `New.Variety.IsCohomDense.isCohomEquiv` from Čech descent; here it is proved by the dévissage
   described above instead.
+* `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `grh/src/Lib/Cohomology/Etale/RelativeChains.lean`: `New.Variety.isCohomEquiv_of_locallyZero`
+  is adapted as `CategoryTheory.isExtEquivFor_of_isDenseFor_annihilatorSubfunctor`.
 * https://github.com/TauCetiProject/TauCeti/pull/55517 (Zariski excision for relative functor
   cohomology and `IsFiniteLerayHirsch`): the annihilator-subfunctor dévissage of
   `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor` is adapted from its proof of Zariski
@@ -319,6 +325,18 @@ lemma subsingleton_ext_of_forall_isDenseFor_annihilatorSubfunctor
     Subsingleton (Ext.{t} N F k) :=
   (localToGlobal_and_subsingleton_ext (k + 1)).2 N
     (fun d s ↦ (isDenseFor_iff_forall_denseBelow _).1 (h d s) _) k k.lt_succ_self
+
+/-- If every section of the kernel and of the cokernel of `α : M ⟶ N` is locally zero for `F`,
+that is, its annihilator is dense for `F`, then `α` is an equivalence for `F`. -/
+theorem isExtEquivFor_of_isDenseFor_annihilatorSubfunctor {M N : C ⥤ AddCommGrpCat.{max u v w}}
+    (α : M ⟶ N) (hker : ∀ d (s : (kernel α).obj d),
+      ((kernel α).annihilatorSubfunctor.{max u w} s).IsDenseFor.{t} F)
+    (hcoker : ∀ d (s : (cokernel α).obj d),
+      ((cokernel α).annihilatorSubfunctor.{max u w} s).IsDenseFor.{t} F) :
+    IsExtEquivFor.{t} F α :=
+  isExtEquivFor_of_subsingleton_ext_kernel_cokernel α
+    (subsingleton_ext_of_forall_isDenseFor_annihilatorSubfunctor hker)
+    (subsingleton_ext_of_forall_isDenseFor_annihilatorSubfunctor hcoker)
 
 end LocalToGlobal
 

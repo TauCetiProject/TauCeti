@@ -101,10 +101,6 @@ variable (B ψ) in
 private def pairingCharNeg (y : Multiplicative Y) : Multiplicative X →* k :=
   (ψ.compAddMonoidHom ((B.flip y.toAdd).toAddMonoidHom.comp (negAddMonoidHom))).toMonoidHom
 
-private theorem pairingChar_apply (x : Multiplicative X) (y : Multiplicative Y) :
-    pairingChar B ψ x y = ψ (B x.toAdd y.toAdd) :=
-  (rfl)
-
 private theorem pairingCharNeg_apply (y : Multiplicative Y) (x : Multiplicative X) :
     pairingCharNeg B ψ y x = ψ (B (-x.toAdd) y.toAdd) :=
   (rfl)

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ConcreteCategory.Representable
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
@@ -31,6 +32,9 @@ how classifying elements behave under transport of `R` along an isomorphism of p
 the comparison isomorphism between two representing objects, and under postcomposition with a
 morphism between representing objects.
 
+The universe-lifted Yoneda presheaf is represented by its defining object. Its classifying
+equivalence sends a morphism to its universe lift.
+
 ## Corepresentations of functors to types
 
 For a functor `Y : C ⥤ Type w` corepresented by `A`, natural transformations from `Y` to any
@@ -38,9 +42,17 @@ functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
 standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts.
 
+A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
+`opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`
+(`CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`). This is how the functor of points
+of an affine scheme, a presheaf on the opposite of the category of commutative algebras, is
+corepresented by its algebra.
+
 ## Main results
 
 * `TauCeti.CategoryTheory.isIso_iff_existsUnique_of_homEquiv`: the isomorphism criterion.
+* `CategoryTheory.yonedaEquiv_symm_eq_yoneda_map`: a morphism `f`, viewed as a point of a
+  representable presheaf, corresponds under the Yoneda lemma to `yoneda.map f`.
 * `CategoryTheory.Functor.RepresentableBy.ofIso_homEquiv_apply`: transporting a representation
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
@@ -50,8 +62,14 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_homEquiv_symm_comp_naturality`: postcomposition
   with a morphism between representing objects, read through the two representations, commutes
   with the maps of the presheaves.
+* `CategoryTheory.Functor.RepresentableBy.homOfNatTrans`: the morphism of representing objects
+  classified by a natural transformation, with its action on points and its functoriality.
+* `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
+  Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types.
+* `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
+  `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
 
 ## References
 
@@ -105,6 +123,17 @@ theorem isIso_iff_existsUnique_of_homEquiv {A' A : D} (f : A' ⟶ A) {X X' : D �
 
 end TauCeti.CategoryTheory
 
+namespace CategoryTheory
+
+/-- A morphism `f : X ⟶ Y`, viewed as a point of the presheaf `yoneda.obj Y`, corresponds under
+the Yoneda lemma to `yoneda.map f`: Mathlib's `CategoryTheory.yonedaEquiv_yoneda_map`, read
+through the inverse equivalence. -/
+lemma yonedaEquiv_symm_eq_yoneda_map {C : Type u} [Category.{v} C] {X Y : C} (f : X ⟶ Y) :
+    (yonedaEquiv (F := yoneda.obj Y)).symm f = yoneda.map f :=
+  yonedaEquiv.symm_apply_eq.2 (yonedaEquiv_yoneda_map f).symm
+
+end CategoryTheory
+
 namespace CategoryTheory.Functor.RepresentableBy
 
 /-- A presheaf with exactly one element at each object is represented by a terminal object. -/
@@ -118,6 +147,17 @@ noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Ty
 open Opposite
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {Y : C} (R : F.RepresentableBy Y)
+
+/-- An object represents its Yoneda presheaf after lifting the universe of its values. -/
+def uliftYoneda (X : C) : (yoneda.obj X ⋙ uliftFunctor.{w}).RepresentableBy X :=
+  representableByUliftFunctorEquiv.symm (RepresentableBy.yoneda X)
+
+/-- The class of a morphism in the lifted Yoneda representation is its universe lift. -/
+-- Simplify the value before the presheaf's object type is rewritten by `Functor.comp_obj`.
+@[simp↓]
+theorem uliftYoneda_homEquiv_apply {X T : C} (f : T ⟶ X) :
+    (uliftYoneda X).homEquiv f = ULift.up.{w} f :=
+  (rfl)
 
 /-- Transporting a representation along a presheaf isomorphism applies that isomorphism to
 its classifying element. -/
@@ -154,6 +194,43 @@ theorem homEquiv_homEquiv_symm_comp_naturality {G : Cᵒᵖ ⥤ Type w'} {Y' : C
     R'.homEquiv (R.homEquiv.symm (F.map f.op x) ≫ s) =
       G.map f.op (R'.homEquiv (R.homEquiv.symm x ≫ s)) := by
   rw [← comp_homEquiv_symm, Category.assoc, homEquiv_comp]
+
+section HomOfNatTrans
+
+variable {G H : Cᵒᵖ ⥤ Type w} {Z W : C} (R' : G.RepresentableBy Z)
+
+/-- A transformation of represented presheaves induces a morphism of representing objects.
+It is classified by the image of the universal element of the source. -/
+def homOfNatTrans (α : F ⟶ G) : Y ⟶ Z :=
+  R'.homEquiv.symm (α.app (op Y) (R.homEquiv (𝟙 Y)))
+
+/-- The class of the induced morphism is the image of the universal element. -/
+@[simp]
+theorem homEquiv_homOfNatTrans (α : F ⟶ G) :
+    R'.homEquiv (R.homOfNatTrans R' α) = α.app (op Y) (R.homEquiv (𝟙 Y)) :=
+  R'.homEquiv.apply_symm_apply _
+
+/-- Postcomposing a point with the induced morphism applies the transformation to its class. -/
+@[simp]
+theorem homEquiv_comp_homOfNatTrans (α : F ⟶ G) {X : C} (f : X ⟶ Y) :
+    R'.homEquiv (f ≫ R.homOfNatTrans R' α) = α.app (op X) (R.homEquiv f) := by
+  rw [R'.homEquiv_comp, homEquiv_homOfNatTrans, R.homEquiv_eq f]
+  exact (α.naturality_apply f.op (R.homEquiv (𝟙 Y))).symm
+
+/-- The identity transformation induces the identity on a representing object. -/
+@[simp]
+theorem homOfNatTrans_id : R.homOfNatTrans R (𝟙 F) = 𝟙 Y := by
+  apply R.homEquiv.injective
+  simp only [homEquiv_homOfNatTrans, NatTrans.id_app, types_id_apply]
+
+/-- A composite of transformations induces the composite of the representing morphisms. -/
+theorem homOfNatTrans_comp (R'' : H.RepresentableBy W) (α : F ⟶ G) (β : G ⟶ H) :
+    R.homOfNatTrans R'' (α ≫ β) = R.homOfNatTrans R' α ≫ R'.homOfNatTrans R'' β := by
+  apply R''.homEquiv.injective
+  rw [homEquiv_homOfNatTrans, homEquiv_comp_homOfNatTrans, homEquiv_homOfNatTrans]
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
+
+end HomOfNatTrans
 
 end CategoryTheory.Functor.RepresentableBy
 
@@ -206,5 +283,23 @@ theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C}
       (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
         (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- The functor `opOp C ⋙ yoneda.obj (op X)`, which sends `Y` to the morphisms `op Y ⟶ op X`, is
+corepresented by `X`: a morphism `f : X ⟶ Y` corresponds to `f.op`. On the opposite of the
+category of commutative algebras, this says that the functor of points of an affine scheme,
+evaluated on algebras, is corepresented by its algebra. -/
+def opOpCompYonedaObj (X : C) : (opOp C ⋙ yoneda.obj (Opposite.op X)).CorepresentableBy X where
+  homEquiv := Quiver.Hom.opEquiv
+  homEquiv_comp _ _ := rfl
+
+/-- The corepresentation of `opOp C ⋙ yoneda.obj (op X)` by `X` is `Quiver.Hom.opEquiv`: it sends
+`f : X ⟶ Y` to `f.op`, and a point `g : op Y ⟶ op X` back to `g.unop`. Stated as an equation of
+equivalences, like Mathlib's `CategoryTheory.Functor.CorepresentableBy.coyoneda_homEquiv`: on
+applied forms `simp` would first rewrite the type of the point through
+`CategoryTheory.Functor.comp_obj`. -/
+@[simp]
+lemma opOpCompYonedaObj_homEquiv (X Y : C) :
+    (opOpCompYonedaObj X).homEquiv (Y := Y) = Quiver.Hom.opEquiv :=
+  (rfl)
 
 end CategoryTheory.Functor.CorepresentableBy

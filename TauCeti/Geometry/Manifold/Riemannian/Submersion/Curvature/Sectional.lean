@@ -142,6 +142,7 @@ theorem inner_curvatureTensor_horizontal_vertical_self_of_eventually_oneillT_eq_
   let _ : NormedSpace ℝ (E →L[ℝ] E) := inferInstance
   let _ : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] E) := inferInstance
   let _ : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] E) := inferInstance
+  let _ : ∀ y : M, ContinuousAdd (TangentSpace I y →L[ℝ] TangentSpace I y) := fun _ ↦ inferInstance
   have hTx : h.oneillT x = 0 := hT.self_of_nhds
   have hDTx : ((leviCivitaConnection I M).hom
       ((leviCivitaConnection I M).hom (leviCivitaConnection I M))) h.oneillT x = 0 := by

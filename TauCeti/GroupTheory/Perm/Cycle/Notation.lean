@@ -29,6 +29,10 @@ permutation has a notation.
 
 ## Main results
 
+* `List.Nodup.isChain_iff_forall_formPerm_inv`: a list without repetitions is a chain exactly
+  when the cyclic predecessor of each nonfirst entry is related to that entry.
+* `Equiv.Perm.IsCycleOn.formPerm_toList`: a permutation cyclic on the whole type is recovered
+  by forming a permutation from its cycle list.
 * `Equiv.Perm.IsCycleNotation.cycleType_eq`: the cycle type is the multiset of listed lengths.
 * `Equiv.Perm.IsCycleNotation.parts_partition_eq`: the full cycle partition is the listed
   lengths padded by fixed points.
@@ -43,6 +47,46 @@ construction half of Mathlib's `Equiv.Perm.exists_with_cycleType_iff`
 -/
 
 public section
+
+namespace List
+
+variable {α : Type*} [DecidableEq α] {r : α → α → Prop} {a : α} {l : List α}
+
+/-- In a list without repetitions, consecutive entries are related exactly when the
+predecessor of each nonfirst entry in the associated cyclic permutation is related to that entry
+by `r`. -/
+theorem Nodup.isChain_iff_forall_formPerm_inv (hl : (a :: l).Nodup) :
+    (a :: l).IsChain r ↔ ∀ x ∈ a :: l, x ≠ a → r ((a :: l).formPerm⁻¹ x) x := by
+  rw [isChain_iff_getElem]
+  constructor
+  · intro h x hx hxa
+    obtain ⟨i, hi, rfl⟩ := getElem_of_mem hx
+    cases i with
+    | zero => simp at hxa
+    | succ i =>
+      have hp := formPerm_apply_lt_getElem (a :: l) hl i hi
+      simpa only [← hp, Equiv.Perm.inv_def, Equiv.symm_apply_apply] using h i hi
+  · intro h i hi
+    have hne : (a :: l)[i + 1] ≠ a := by
+      intro heq
+      have := hl.getElem_inj_iff.mp (heq.trans (getElem_cons_zero a l (by simp)).symm)
+      omega
+    have hp := formPerm_apply_lt_getElem (a :: l) hl i hi
+    simpa only [← hp, Equiv.Perm.inv_def, Equiv.symm_apply_apply] using
+      h (a :: l)[i + 1] (getElem_mem _) hne
+
+end List
+
+namespace Equiv.Perm
+
+/-- For a permutation cyclic on the whole type, forming a permutation from its cycle list
+recovers the original permutation. This also holds on a singleton, where the list is empty. -/
+theorem IsCycleOn.formPerm_toList {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α}
+    (hσ : σ.IsCycleOn _root_.Set.univ) (k : α) : (σ.toList k).formPerm = σ := by
+  rw [Perm.formPerm_toList]
+  exact Equiv.ext fun x => (hσ.2 (_root_.Set.mem_univ k) (_root_.Set.mem_univ x)).cycleOf_apply
+
+end Equiv.Perm
 
 namespace Equiv.Perm
 
@@ -139,9 +183,9 @@ theorem exists_isCycleNotation : ∃ p : List (List α), σ.IsCycleNotation p :=
   induction σ using cycle_induction_on with
   | base_one => exact ⟨[], isCycleNotation_nil_iff.mpr rfl⟩
   | base_cycles σ hσ =>
-    obtain ⟨x, hx⟩ := hσ.nonempty_support
+    obtain ⟨x, hx⟩ := hσ.nonempty_supportFinset
     refine ⟨[σ.toList x], by simpa using nodup_toList σ x, by simpa using hx, ?_⟩
-    rw [map_singleton, prod_singleton, formPerm_toList, hσ.cycleOf_eq (mem_support.mp hx)]
+    rw [map_singleton, prod_singleton, formPerm_toList, hσ.cycleOf_eq (mem_supportFinset_iff.mp hx)]
   | induction_disjoint σ τ hd _ hσ hτ =>
     obtain ⟨p, hp⟩ := hσ
     obtain ⟨q, hq⟩ := hτ
@@ -158,9 +202,9 @@ variable [Fintype α] {σ : Perm α} {p : List (List α)}
 namespace IsCycleNotation
 
 /-- The support of a permutation is the set of listed points. -/
-theorem support_eq (h : σ.IsCycleNotation p) : σ.support = p.flatten.toFinset := by
+theorem support_eq (h : σ.IsCycleNotation p) : σ.supportFinset = p.flatten.toFinset := by
   ext x
-  rw [mem_support, h.apply_ne_self_iff, mem_toFinset]
+  rw [mem_supportFinset_iff, h.apply_ne_self_iff, mem_toFinset]
 
 /-- **The cycle type is read off a disjoint cycle notation:** it is the multiset of lengths of the
 listed cycles. -/
@@ -169,11 +213,11 @@ theorem cycleType_eq (h : σ.IsCycleNotation p) : σ.cycleType = (p.map length :
     (by simpa using fun l hl ↦ h.isCycle_formPerm hl) h.pairwise_disjoint, map_map]
   congr 1
   refine map_congr_left fun l hl ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, support_formPerm_of_nodup l (h.nodup hl)
+  rw [Function.comp_apply, Function.comp_apply, supportFinset_formPerm_of_nodup l (h.nodup hl)
     fun y hy ↦ by simpa [hy] using h.two_le_length l hl, toFinset_card_of_nodup (h.nodup hl)]
 
 /-- The number of points moved by a permutation is the total length of the listed cycles. -/
-theorem card_support (h : σ.IsCycleNotation p) : σ.support.card = (p.map length).sum := by
+theorem card_support (h : σ.IsCycleNotation p) : σ.supportFinset.card = (p.map length).sum := by
   rw [← sum_cycleType, h.cycleType_eq, Multiset.sum_coe]
 
 /-- **The full cycle partition from a disjoint cycle notation:** the lengths of the listed cycles,

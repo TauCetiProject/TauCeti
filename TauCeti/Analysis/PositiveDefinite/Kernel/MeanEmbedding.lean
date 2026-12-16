@@ -107,11 +107,11 @@ theorem IsUniversalKernel.ext_of_forall_integral_eq [CompactSpace X] [Measurable
       simpa only [hx] using h x
     | zero => simp
     | add f g _ _ hf hg =>
-      simp only [ContinuousMap.coe_add, Pi.add_apply] at hf hg ⊢
+      simp only [FunLike.coe_add, Pi.add_apply] at hf hg ⊢
       rw [integral_add (f.integrable μ) (g.integrable μ),
         integral_add (f.integrable ν) (g.integrable ν), hf, hg]
     | smul c f _ hf =>
-      simp only [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, integral_const_mul] at hf ⊢
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, integral_const_mul] at hf ⊢
       rw [hf]
   have htop := Continuous.ext_on ((isUniversalKernel_def k).1 hk)
     continuous_integral_continuousMap continuous_integral_continuousMap hspan

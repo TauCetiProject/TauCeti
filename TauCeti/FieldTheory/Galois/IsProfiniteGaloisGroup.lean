@@ -30,7 +30,11 @@ the underlying sets is continuous when the target group is compact and acts fait
 (`TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer`). In particular, the canonical action
 homomorphism `Γ →* Gal(Ω/K)` is a topological group isomorphism
 (`IsProfiniteGaloisGroup.continuousMulEquivAlgEquiv`), transferring the infinite Galois
-correspondence (`IsProfiniteGaloisGroup.intermediateFieldEquivClosedSubgroup`).
+correspondence (`IsProfiniteGaloisGroup.intermediateFieldEquivClosedSubgroup`). It is
+compatible with the actions of `Γ` and `Gal(Ω/K)` on `Ω` and on the units `Ωˣ`
+(`IsProfiniteGaloisGroup.continuousMulEquivAlgEquiv_symm_smul`,
+`IsProfiniteGaloisGroup.continuousMulEquivAlgEquiv_smul_units`), where `Γ` acts on `Ωˣ` through
+`Units.mulDistribMulActionRight`, a local instance in that lemma.
 
 The restriction map along a field embedding is the unique continuous compatible homomorphism
 (`IsProfiniteGaloisGroup.restrictHom`). For two profinite Galois groups acting on the same `Ω`,
@@ -51,6 +55,8 @@ subgroup of the larger base field `L`, with index `[L : K]`, and it is an open e
   `TauCeti.IsProfiniteGaloisGroup.toAlgAut_surjective`,
   `TauCeti.IsProfiniteGaloisGroup.continuousMulEquivAlgEquiv`:
   the canonical map `Γ → Gal(Ω/K)` is a topological group isomorphism.
+* `TauCeti.IsProfiniteGaloisGroup.continuousMulEquivAlgEquiv_smul_units`: `Γ` and `Gal(Ω/K)`
+  act alike on `Ωˣ` along the isomorphism `Γ ≃ₜ* Gal(Ω/K)`.
 * `TauCeti.IsProfiniteGaloisGroup.exists_apply_smul_eq_of_comp_algebraMap_eq`,
   `TauCeti.IsProfiniteGaloisGroup.existsUnique_continuousMonoidHom_apply_smul_eq`,
   `TauCeti.IsProfiniteGaloisGroup.restrictHom`,
@@ -185,6 +191,23 @@ theorem continuousMulEquivAlgEquiv_symm_smul (σ : Gal(Ω/K)) (x : Ω) :
   have h := congrArg (fun f : Gal(Ω/K) ↦ f x)
     ((continuousMulEquivAlgEquiv Γ K Ω).apply_symm_apply σ)
   simpa only [continuousMulEquivAlgEquiv_apply, toAlgAut_apply, toAlgEquiv_apply] using h
+
+section Units
+
+/- `Γ` acts on `Ωˣ` through Mathlib's `Units.mulDistribMulActionRight`, which is not a global
+instance; it is a local instance here, of low priority so that `Gal(Ω/K)` keeps Mathlib's action
+on `Ωˣ`. -/
+attribute [local instance low] Units.mulDistribMulActionRight
+
+/-- An element `g : Γ` acts on the units `Ωˣ` as its image in `Gal(Ω/K)` does. -/
+theorem continuousMulEquivAlgEquiv_smul_units (g : Γ) (u : Ωˣ) :
+    continuousMulEquivAlgEquiv Γ K Ω g • u = g • u := by
+  refine Units.ext ?_
+  simp only [AlgEquiv.smul_units_def, Units.coe_map, Units.coe_smul, MonoidHom.coe_ofClass,
+    continuousMulEquivAlgEquiv_apply, MulSemiringAction.toAlgAut_apply,
+    MulSemiringAction.toAlgEquiv_apply]
+
+end Units
 
 variable {K}
 

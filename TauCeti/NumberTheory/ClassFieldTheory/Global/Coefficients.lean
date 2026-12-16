@@ -192,7 +192,7 @@ private theorem adeleGaloisAction_adeleExtensionOfLE {M : Ω} (h : E ≤ M)
       (continuous_adeleExtensionOfLE _ _))
     ((continuous_adeleExtensionOfLE _ _).comp (GlobalNumberFields.continuous_adeleEquiv _ _ _))
     (fun x ↦ ?_) fun b h₁ h₂ ↦ ?_) a
-  · simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  · simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       adeleExtensionOfLE_algebraMap, GlobalNumberFields.adeleGaloisAction_algebraMap,
       GlobalNumberFields.adeleEquiv_algebraMap]
     congr 1
