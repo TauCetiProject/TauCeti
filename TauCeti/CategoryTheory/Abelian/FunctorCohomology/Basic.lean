@@ -53,9 +53,11 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv`). For a map `u : Y' ⟶ Y` between
   functors corepresented by `A'` and `A`, these bijections turn pull-back along `ℤ[u]` into `F`
   applied to the morphism `A ⟶ A'` classifying `u`
-  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_comp`). Hence `u` is
-  an equivalence for `F` exactly when `F` maps this morphism to a bijection
-  (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_comp`); for the
+  endomorphism of `Y` induced by `g : A ⟶ A`, this is `F(g)`
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp`).
+  Hence `u` is an equivalence for `F` exactly when `F` maps the morphism classifying `u` to a
+  bijection (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -317,6 +319,15 @@ lemma Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_comp {Y Y' : 
       F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.extZeroAddEquiv F x) := by
   rw [extZeroAddEquiv_apply, extZeroAddEquiv_apply, TauCeti.ext_addEquiv₀_mk₀_comp,
     e.freeHomAddEquiv_whiskerRight_comp e']
+
+/-- Under the additive Yoneda lemma in degree `0`, pull-back along `ℤ[e.precompEndo g]` applies
+`F(g)`: the morphism `A ⟶ A` classifying `e.precompEndo g` is `g`. -/
+lemma Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp
+    {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A) (g : A ⟶ A) (F : C ⥤ AddCommGrpCat.{w})
+    (x : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0) :
+    e.extZeroAddEquiv F ((Ext.mk₀ (Functor.whiskerRight (e.precompEndo g) AddCommGrpCat.free)).comp
+      x (zero_add 0)) = F.map g (e.extZeroAddEquiv F x) := by
+  rw [e.extZeroAddEquiv_mk₀_whiskerRight_comp e, e.homEquiv_symm_precompEndo_app_homEquiv_id]
 
 end ExtZero
 

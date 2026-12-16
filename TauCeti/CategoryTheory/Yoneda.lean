@@ -42,8 +42,10 @@ functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
 standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts. In particular an
 endomorphism `g` of `A` induces the endomorphism of `Y` that precomposes with `g`
-(`CategoryTheory.Functor.CorepresentableBy.precompEndo`); this sends `𝟙 A` to `𝟙 Y` and reverses
-composition (`CategoryTheory.Functor.CorepresentableBy.precompEndo_id` and
+(`CategoryTheory.Functor.CorepresentableBy.precompEndo`); its classifying morphism is `g`
+(`CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_precompEndo_app_homEquiv_id`), and it
+sends `𝟙 A` to `𝟙 Y` and reverses composition
+(`CategoryTheory.Functor.CorepresentableBy.precompEndo_id` and
 `CategoryTheory.Functor.CorepresentableBy.precompEndo_comp`).
 
 A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
@@ -282,6 +284,18 @@ given by `g`. The element of `Y(c)` given by a morphism `k : A ⟶ c` goes to th
 `g ≫ k` (`CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`). -/
 def precompEndo (g : A ⟶ A) : Y ⟶ Y :=
   (e.natTransEquiv Y).symm (e.homEquiv g)
+
+/-- The Yoneda bijection `e.natTransEquiv Y` sends `e.precompEndo g` to the element of `Y(A)` given
+by `g`. -/
+lemma natTransEquiv_precompEndo (g : A ⟶ A) :
+    e.natTransEquiv Y (e.precompEndo g) = e.homEquiv g :=
+  (e.natTransEquiv Y).apply_symm_apply _
+
+/-- The morphism `A ⟶ A` classifying `e.precompEndo g`, given by the image of the universal element
+`e.homEquiv (𝟙 A)`, is `g`. -/
+lemma homEquiv_symm_precompEndo_app_homEquiv_id (g : A ⟶ A) :
+    e.homEquiv.symm ((e.precompEndo g).app A (e.homEquiv (𝟙 A))) = g :=
+  (congrArg e.homEquiv.symm (e.natTransEquiv_precompEndo g)).trans (e.homEquiv.symm_apply_apply g)
 
 /-- `e.precompEndo g` precomposes with `g` the morphism that an element represents. -/
 @[simp]
