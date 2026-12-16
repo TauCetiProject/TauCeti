@@ -34,6 +34,7 @@ automorphism in `TLDiagCat` is. Compatibility with the unit comparison then foll
 * `TauCeti.TLCat.rightAdjointMate_diagBasis`: the right dual of a basis morphism is the basis
   morphism of the half-turn of its matching.
 * `TauCeti.TLCat.rightAdjointMate_rightAdjointMate`: the double dual of every morphism is itself.
+* `TauCeti.TLCat.rightAdjointMate_cup`: the right dual of the cup is the cap.
 * `TauCeti.TLCat.doubleRightDualFunctor_μ_eq_id`: the tensor comparisons of the double right dual
   functor of `TLCat R δ` are identities.
 * `TauCeti.TLCat.instPivotalCategory`: the identities form a pivotal structure on `TLCat R δ`,
@@ -59,6 +60,7 @@ variable {R : Type u} [CommRing R] {δ : R}
 /-- **The right dual of a basis morphism is the basis morphism of its half-turn**: the right
 adjoint mate of the basis morphism of a matching `x` is the basis morphism of `x` mirrored left to
 right and turned upside down. -/
+@[simp]
 theorem rightAdjointMate_diagBasis {X Y : TLCat R δ} (x : PlanarMatching (X.as + Y.as)) :
     (diagBasis X Y x)ᘁ = diagBasis Y X (TLDiagram.verticalReflect X.as Y.as
       (TLDiagram.reflect X.as Y.as ⟨x, 0⟩)).matching := by
@@ -81,6 +83,12 @@ theorem rightAdjointMate_rightAdjointMate {X Y : TLCat R δ} (f : X ⟶ Y) : f�
   | basis x =>
     rw [diagBasis_eq_linearize_map, ← linearize_map_rightAdjointMate,
       ← linearize_map_rightAdjointMate, TLDiagCat.rightAdjointMate_rightAdjointMate]
+
+/-- **The right dual of the cup is the cap.** -/
+@[simp]
+theorem rightAdjointMate_cup : (cup : (of 0 : TLCat R δ) ⟶ of 2)ᘁ = cap := by
+  rw [← linearize_map_cup, ← linearize_map_rightAdjointMate, TLDiagCat.rightAdjointMate_cup,
+    linearize_map_cap]
 
 /-- Linearization sends the comparison `(X ⊗ Y)ᘁ ≅ Yᘁ ⊗ Xᘁ` of `TLDiagCat` to that of
 `TLCat R δ`. -/
@@ -156,10 +164,5 @@ theorem pivotalIsoApp_inv (X : TLCat R δ) : (pivotalIsoApp X).inv = 𝟙 X := b
   rfl
 
 end TLCat
-
-/-- The right dual of the cup is the cap. -/
-example : (TLCat.cup : (TLCat.of 0 : TLCat ℤ 2) ⟶ .of 2)ᘁ = TLCat.cap := by
-  rw [← TLCat.linearize_map_cup, ← TLCat.linearize_map_rightAdjointMate,
-    TLDiagCat.rightAdjointMate_cup, TLCat.linearize_map_cap]
 
 end TauCeti
