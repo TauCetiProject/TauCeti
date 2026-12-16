@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Uniform control of translates
@@ -35,24 +36,19 @@ theorem tendstoUniformly_smul (hk : HasCompactMulSupport f)
     (hf : Continuous f) (g : G) :
     TendstoUniformly (fun h : G ↦ fun x ↦ f (h • x)) (fun x ↦ f (g • x)) (𝓝 g) := by
   intro t ht
-  obtain ⟨s, ⟨hs, ho, hsymm⟩, hst : s ⊆ t⟩ :=
-    uniformity_hasBasis_open_symmetric.mem_iff.mp ht
-  have hop : IsOpen {p : G × X | (f p.2, f (p.1 • p.2)) ∈ s} :=
-    ho.preimage ((hf.comp continuous_snd).prodMk (hf.comp (continuous_fst.smul continuous_snd)))
-  have hsub : {(1 : G)} ×ˢ mulTSupport f ⊆ {p : G × X | (f p.2, f (p.1 • p.2)) ∈ s} := by
-    rintro ⟨h, x⟩ ⟨rfl : h = 1, _⟩
-    simp only [mem_ofPred_eq, one_smul]
-    exact refl_mem_uniformity hs
-  obtain ⟨U, V, hu, _, h1, hv, huv⟩ :=
-    generalized_tube_lemma isCompact_singleton hk.isCompact hop hsub
+  obtain ⟨s, hs, hsymm, hst⟩ := symm_of_uniformity ht
+  obtain ⟨U, hu, hv⟩ := hk.isCompact.mem_uniformity_of_prod
+    (f := fun (a : G) x ↦ f (a • x)) (hf.comp continuous_smul).continuousOn
+    (mem_univ (1 : G)) hs
+  rw [nhdsWithin_univ] at hu
   have H {a : G} {x : X} (ha : a ∈ U) (hx : x ∈ mulTSupport f) :
-      (f x, f (a • x)) ∈ s := huv (a := (a, x)) ⟨ha, hv hx⟩
-  have hu' : U ∈ 𝓝 (1 : G) := hu.mem_nhds (h1 rfl)
+      (f x, f (a • x)) ∈ s := by
+    simpa only [one_smul] using SetRel.symm s (hv a ha x hx)
   have hL : Tendsto (fun h ↦ h * g⁻¹) (𝓝 g) (𝓝 1) := by
     simpa using (tendsto_id (x := 𝓝 g)).mul_const g⁻¹
   have hR : Tendsto (fun h ↦ g * h⁻¹) (𝓝 g) (𝓝 1) := by
     simpa using (tendsto_id (x := 𝓝 g)).inv.const_mul g
-  filter_upwards [hL hu', hR hu'] with h hL' hR' x
+  filter_upwards [hL hu, hR hu] with h hL' hR' x
   apply hst
   by_cases hx : g • x ∈ mulTSupport f
   · simpa [mul_smul] using H hL' hx
@@ -70,17 +66,11 @@ theorem IsCompact.tendstoUniformly_smul {M E Y ι : Type*}
     (hw : Tendsto w l (𝓝 m)) :
     TendstoUniformly (fun i x ↦ w i • F x) (fun x ↦ m • F x) l := by
   intro t ht
-  obtain ⟨s, ⟨hs, ho, _⟩, hst : s ⊆ t⟩ :=
-    uniformity_hasBasis_open_symmetric.mem_iff.mp ht
-  have hop : IsOpen {p : M × E | (m • p.2, p.1 • p.2) ∈ s} :=
-    ho.preimage ((continuous_const.smul continuous_snd).prodMk (continuous_fst.smul continuous_snd))
-  have hsub : {m} ×ˢ range F ⊆ {p : M × E | (m • p.2, p.1 • p.2) ∈ s} := by
-    rintro ⟨a, y⟩ ⟨rfl : a = m, _⟩
-    exact refl_mem_uniformity hs
-  obtain ⟨U, V, hu, _, h1, hv, huv⟩ :=
-    generalized_tube_lemma isCompact_singleton hk hop hsub
-  filter_upwards [hw (hu.mem_nhds (h1 rfl))] with i hi x
-  exact hst (huv (a := (w i, F x)) ⟨hi, hv (mem_range_self x)⟩)
+  obtain ⟨U, hu, H⟩ := hk.mem_uniformity_of_prod (f := fun (a : M) y ↦ a • y)
+    continuous_smul.continuousOn (mem_univ m) (symm_le_uniformity ht)
+  rw [nhdsWithin_univ] at hu
+  filter_upwards [hw hu] with i hi x
+  exact H (w i) hi (F x) (mem_range_self x)
 
 /-- A moving translate and a weighted fixed translate are eventually close in each entourage. -/
 @[to_additive (dont_translate := G M) HasCompactSupport.eventually_smul_mem_uniformity]
