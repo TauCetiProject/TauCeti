@@ -7,14 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-import TauCeti.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 
 /-!
 # Evaluation determinants and linear independence of functions
 
-Over a field, a finite family of functions on an arbitrary set is linearly independent
-exactly when some square evaluation matrix is invertible. The forward implication uses
-`LinearIndependent.exists_det_submatrix_ne_zero` on the matrix with the functions as rows.
+A finite family of functions on an arbitrary set is linearly independent exactly when some
+square evaluation matrix is invertible. The domain need not be finite.
 
 Consequently linear independence of functions passes between fields through a common ring of
 values: if `v i : X → R` and `f : R →+* k`, `f' : R →+* L` are ring homomorphisms to fields with
@@ -29,6 +29,10 @@ positive characteristic lifts to linear independence of Brauer characters in cha
 `src/Lib/General/LinearAlgebra/MatrixPolynomials.lean` in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC).
+
+## References
+
+This is the usual dual spanning criterion, applied to the determinant.
 -/
 
 public section
@@ -43,15 +47,17 @@ matrix `of (flip v ∘ x)`, with entries `v j (x i)`, is zero. -/
 theorem TauCeti.det_eval_eq_zero_iff_not_linearIndependent {X : Type*} {v : n → X → k} :
     (∀ x : n → X, det (of (flip v ∘ x)) = 0) ↔ ¬LinearIndependent k v := by
   refine ⟨fun h_det h_indep ↦ ?_, fun h_dep x ↦ ?_⟩
-  · have hrow : LinearIndependent k (of v).row := by rwa [row_of]
-    obtain ⟨e, he⟩ := hrow.exists_det_submatrix_ne_zero
-    have heval : (of v).submatrix id e = (of (flip v ∘ e))ᵀ := by ext; simp [flip]
-    rw [heval, det_transpose] at he
-    exact he (h_det e)
-  · have hcol : (of (flip v ∘ x)).col = LinearMap.funLeft k k x ∘ v := by ext; simp [flip]
-    apply det_eq_zero_of_not_linearIndependent_cols
-    rw [hcol]
-    exact fun h ↦ h_dep (.of_comp (LinearMap.funLeft k k x) h)
+  · -- If `v` is independent, the vectors `(v i x)_i` span `n → k`, so the determinant, which is
+    -- multilinear in the rows and vanishes on all families of them, would be zero.
+    have h_span : Submodule.span k (Set.range (flip v)) = ⊤ :=
+      span_flip_eq_top_iff_linearIndependent.2 h_indep
+    have h_zero : (detRowAlternating (n := n) (R := k)).toMultilinearMap = 0 :=
+      MultilinearMap.ext_of_span_eq_top (fun _ ↦ h_span) h_det
+    have h_one : det (1 : Matrix n n k) = 0 := DFunLike.congr_fun h_zero (1 : Matrix n n k)
+    simp at h_one
+  · -- A relation among the `v i` is a relation among the columns.
+    exact det_eq_zero_of_not_linearIndependent_cols fun h_cols ↦
+      h_dep (.of_comp (LinearMap.funLeft k k x) h_cols)
 
 /-- **Linear independence descends along ring homomorphisms with nested kernels.** Let
 `v i : X → R` be functions to a commutative ring and `f : R →+* k`, `f' : R →+* L` ring

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Data.Fintype.Perm
+import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
 # Determinants of rectangular products
@@ -105,10 +106,11 @@ zero, over any commutative ring. -/
 theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
     (M : Matrix ι m R) (N : Matrix m ι R)
     (h : Fintype.card m < Fintype.card ι) : (M * N).det = 0 := by
-  by_contra hdet
-  obtain ⟨f, -, hf⟩ := exists_det_submatrix_ne_zero_of_det_mul_ne_zero hdet
-  exact h.not_ge (Fintype.card_le_of_injective _
-    (injective_row_indices_of_det_submatrix_ne_zero hf))
+  rw [det_mul_eq_sum_prod_mul_det_submatrix]
+  apply Finset.sum_eq_zero
+  intro f _
+  obtain ⟨a, b, hab, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt f h
+  rw [det_submatrix_eq_zero_of_apply_eq N id hab hf, mul_zero]
 
 /-- **The determinant of a weighted Hermitian square, summed over all maps.** For `A : ι × κ`
 and weights `d : κ → R` over a commutative star ring, `(card ι)! * det (A * diagonal d * Aᴴ)` is
