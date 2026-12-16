@@ -26,12 +26,12 @@ with `lp.evalCLM` without unfolding its construction as a bounded linear map, an
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
 extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`); for
 `1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
-have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); in particular the
-sequence `i ↦ ‖f i‖` of coordinate norms of `f ∈ ℓᵖ` (`lp.normSeq`) has `ℓᵖ` norm `‖f‖`
-(`lp.norm_normSeq`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm is the sum of the
-`p`-th powers of the extended norms of the coordinates (`lp.enorm_rpow_eq_tsum`). Coordinates pass
-to limits: if `fₙ → f` in `ℓᵖ` and each `e (fₙ i)` is `A xₙ` for continuous `e`, `A` and
-`xₙ → x`, then `e (f i) = A x`
+have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); the sequence
+`lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.coe_toNorm`) and
+`ℓᵖ` norm `‖f‖` (`lp.norm_toNorm`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm
+is the sum of the `p`-th powers of the extended norms of the coordinates
+(`lp.enorm_rpow_eq_tsum`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each `e (fₙ i)`
+is `A xₙ` for continuous `e`, `A` and `xₙ → x`, then `e (f i) = A x`
 (`lp.map_apply_eq_of_tendsto`). For Hölder conjugate exponents `p` and `q`, including `1` and `∞`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖` (`lp.sum_norm_mul_norm_le`). For `0 < p ≤ q`
 the `ℓ^q` norm of a sequence is at most its `ℓᵖ` norm (`lp.norm_le_norm_of_exponent_le`), the norm
@@ -236,17 +236,9 @@ theorem norm_eq_of_forall_norm_eq {F : ι → Type*} [∀ i, NormedAddCommGroup 
     simp only [norm_eq_card_dsupport, hs]
   · exact (norm_mono hp fun i ↦ (h i).le).antisymm (norm_mono hp fun i ↦ (h i).ge)
 
-/-- The sequence `i ↦ ‖f i‖` of the norms of the coordinates of `f ∈ ℓᵖ`, as an element of the
-scalar `ℓᵖ`. It has the same norm as `f` (`lp.norm_normSeq`). -/
-def normSeq (f : lp E p) : lp (fun _ : ι ↦ ℝ) p :=
-  ⟨fun i ↦ ‖f i‖, (lp.memℓp f).norm⟩
-
-@[simp]
-theorem normSeq_apply (f : lp E p) (i : ι) : normSeq f i = ‖f i‖ := (rfl)
-
-@[simp]
-theorem norm_normSeq (f : lp E p) : ‖normSeq f‖ = ‖f‖ :=
-  norm_eq_of_forall_norm_eq fun i ↦ by simp
+-- Mathlib does not mark `lp.norm_toNorm` as a simp lemma; the sequence of coordinate norms has
+-- the same norm as `f`, so `simp` uses it here.
+attribute [simp] norm_toNorm
 
 /-- **Coordinates of a limit in `ℓᵖ`.** If `fₙ → f` in `ℓᵖ`, `xₙ → x`, and `e (fₙ i) = A xₙ` for
 continuous maps `e` and `A` into a Hausdorff space, then `e (f i) = A x`. -/
@@ -279,13 +271,13 @@ theorem sum_norm_mul_norm_le {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)
   -- Pair the sequences of norms by multiplication, a bilinear map of norm at most `1`.
   have hB : ∀ _ : ι, ‖ContinuousLinearMap.mul ℝ ℝ‖ ≤ (1 : ℝ≥0) := fun _ ↦ by simp
   set P := holderL (p := p) (q := q) 1 (fun _ : ι ↦ ContinuousLinearMap.mul ℝ ℝ) hB
-  have h1 := sum_rpow_le_norm_rpow (p := 1) (by simp) (P (normSeq f) (normSeq g)) s
+  have h1 := sum_rpow_le_norm_rpow (p := 1) (by simp) (P (toNorm f) (toNorm g)) s
   simp only [ENNReal.toReal_one, Real.rpow_one] at h1
-  calc ∑ i ∈ s, ‖f i‖ * ‖g i‖ ≤ ∑ i ∈ s, ‖P (normSeq f) (normSeq g) i‖ :=
+  calc ∑ i ∈ s, ‖f i‖ * ‖g i‖ ≤ ∑ i ∈ s, ‖P (toNorm f) (toNorm g) i‖ :=
         Finset.sum_le_sum fun i _ ↦ by simp [P]
-    _ ≤ ‖P‖ * ‖normSeq f‖ * ‖normSeq g‖ := h1.trans (P.le_opNorm₂ _ _)
+    _ ≤ ‖P‖ * ‖toNorm f‖ * ‖toNorm g‖ := h1.trans (P.le_opNorm₂ _ _)
     _ ≤ 1 * ‖f‖ * ‖g‖ := by
-        rw [norm_normSeq, norm_normSeq]
+        rw [norm_toNorm, norm_toNorm]
         gcongr
         exact norm_holderL_le 1 _ hB
     _ = ‖f‖ * ‖g‖ := by rw [one_mul]
