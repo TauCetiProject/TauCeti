@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
 public import TauCeti.Probability.Martingale.Difference.Basic
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Haar projections on Bochner spaces
@@ -74,9 +75,9 @@ theorem haarProjection_ae_eq_jumpDiff_condExp (n : ℕ)
   | succ n =>
     rw [haarProjection_of_pos (Nat.succ_pos n), sub_apply]
     simp only [jumpDiff_succ]
-    exact (Lp.coeFn_sub _ _).trans
-      ((TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f).sub
-        (TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f))
+    exact Lp.coeFn_sub_ae_eq_of_ae_eq
+      (TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f)
+      (TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f)
 
 /-- The Haar projection is represented by the Haar function times its vector coefficient. -/
 theorem haarProjection_ae_eq (n : ℕ) (f : Lp E p (volume : Measure I)) :

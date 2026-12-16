@@ -17,9 +17,9 @@ import TauCeti.Analysis.Normed.Module.ProjectionFamily.LpSeries
 Assume finite upper and lower randomized martingale bounds at an exponent 1 ≤ p < ∞.
 For a Bochner Lᵖ function on the unit interval, the independently signed Haar expansion,
 including its mean component, converges unconditionally in the Bochner
-Lᵖ space of Lᵖ-valued random variables. Its norm is bounded above by the upper randomized
-martingale constant times the input norm, and bounds the input norm below with the
-lower randomized martingale constant. The two constants are retained separately.
+Lᵖ space of Lᵖ-valued random variables. For input `f` and randomized sum `F`, the bounds are
+`‖F‖ ≤ B * ‖f‖` and `‖f‖ ≤ A * ‖F‖`, where `B` is the upper randomized martingale
+constant and `A` is the lower one. The two constants are retained separately.
 
 Randomization uses the countable product of uniform real signs, also for complex
 fibres regarded as real spaces. No separability assumption on the Banach space is needed.

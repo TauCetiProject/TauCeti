@@ -35,7 +35,7 @@ theorem memLp_rademacherCoordinate (p : ℝ≥0∞) (n : ι) :
   refine MemLp.of_bound
     (hm.comp_measurable (measurable_pi_apply n)).aestronglyMeasurable 1 ?_
   exact .of_forall fun ε ↦ by
-    rcases Int.units_eq_one_or (ε n) with h | h <;> simp [h]
+    simp only [Real.norm_eq_abs, abs_unit_intCast, le_refl]
 
 /-- The `n`-th real coordinate sign, as a scalar Bochner class on the
 product of uniform sign spaces. -/
@@ -56,7 +56,7 @@ theorem norm_rademacherCoordinateLp_ae (p : ℝ≥0∞) (n : ι) :
       ‖rademacherCoordinateLp p n ε‖ = 1 := by
   filter_upwards [rademacherCoordinateLp_ae_eq p n] with ε hε
   rw [hε]
-  rcases Int.units_eq_one_or (ε n) with h | h <;> simp [h]
+  simp only [Real.norm_eq_abs, abs_unit_intCast]
 
 /-- The norm of a finite randomized vector sum on the sign product is
 its Rademacher moment for 0 < p < ∞. The same probability space works for every
