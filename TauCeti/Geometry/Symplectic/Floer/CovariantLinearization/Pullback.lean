@@ -163,10 +163,8 @@ private theorem eventually_floerOperator_perturbationPullback (ω : SmoothTwoFor
     (continuous_id.prodMk continuous_const).continuousAt.eventually
       ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hu)
   filter_upwards [hun, hγc.eventually hKs, hγc.eventually hKt] with r hur hKsr hKtr
-  have hs : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × (ℝ × ℝ)) 2 (fun w' : ℝ × ℝ ↦ (r, w')) (ψ w) :=
-    contMDiffAt_iff_contDiffAt.2 (contDiffAt_const.prodMk contDiffAt_id)
-  exact ω.floerOperator_perturbationPullback hψ hψJ ((hur.comp (ψ w) hs).mdifferentiableAt
-    (by simp)) hKsr hKtr
+  exact ω.floerOperator_perturbationPullback hψ hψJ (hur.mdifferentiableAt_slice_right (by simp))
+    hKsr hKtr
 
 /-- **Holomorphic changes of coordinates multiply the linearized Floer operator by `a - b J`.**
 Let `dψ_w` be complex linear, with `(a, b) = dψ_w (1, 0)`, and `ψ` of class `C²` at `w`. Let
