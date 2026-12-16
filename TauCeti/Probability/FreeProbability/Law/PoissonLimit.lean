@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.FreePoisson
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Law.Convergence
 public import TauCeti.Probability.FreeProbability.PoissonLimit
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Weak convergence in the free Poisson limit theorem
@@ -94,26 +95,6 @@ end TauCeti.IsFreelyIndependentElements
 
 namespace TauCeti.Probability
 
-/-- **The free Poisson limit theorem for free convolution powers.** Let `μ N` be compactly
-supported probability measures with, for all large `N`, the Bernoulli moments
-`∫ x ^ k dμ_N = r / N * c ^ k` for `k ≥ 1`, as for `(1 - r / N) δ₀ + (r / N) δ_c` once `N ≥ r`.
-Then the free convolution powers `μ_N^{⊞N}` converge weakly to the free Poisson law `π_{r,c}`. -/
-theorem tendsto_freeConvPow_freePoissonReal {μ : ℕ → Measure ℝ} [∀ N, IsProbabilityMeasure (μ N)]
-    (hμ : ∀ N, IsCompact (μ N).support) {r : ℝ≥0} {c : ℝ}
-    (hmom : ∀ᶠ N in atTop, ∀ k, k ≠ 0 → ∫ x, x ^ k ∂μ N = r / N * c ^ k) :
-    Tendsto (β := ProbabilityMeasure ℝ)
-      (fun N => ⟨(μ N).freeConvPow N, Measure.isProbabilityMeasure_freeConvPow (hμ N) N⟩) atTop
-      (𝓝 (freePoissonReal r c).toProbabilityMeasure) := by
-  -- Realize `μ_N^{⊞N}` as the law of a sum of `N` free copies of `μ N`.
-  choose A _ _ _ φ b hφ hb hfree hlaw _ using fun N =>
-    exists_isFreelyIndependentElements_law_eq (fun _ : Fin N => μ N) fun _ => hμ N
-  refine (IsFreelyIndependentElements.tendsto_law_sum_freePoissonReal
-    (Eventually.of_forall hfree) hφ hb ?_).congr fun N => Subtype.ext ?_
-  · filter_upwards [hmom] with N hN j k hk
-    rw [← PositiveLinearMap.ofReal_integral_pow_law _ (hb N j), hlaw N j, hN k hk]
-    simp
-  · simpa using (hfree N).law_sum (hφ N) (T := univ) (fun j _ => hb N j) fun j _ => hlaw N j
-
 /-- **Moment convergence in the free Poisson limit theorem for free convolution powers.** Let
 `μ N` be compactly supported probability measures with, for all large `N`, the Bernoulli moments
 `∫ x ^ k dμ_N = r / N * c ^ k` for `k ≥ 1`. Then every moment of the free convolution power
@@ -143,5 +124,23 @@ theorem tendsto_integral_pow_freeConvPow_freePoissonReal {μ : ℕ → Measure �
     rw [PositiveLinearMap.coe_toLinearMap,
       ← PositiveLinearMap.ofReal_integral_pow_law _ (hb N j), hlaw N j, hN k hk]
     simp
+
+/-- **The free Poisson limit theorem for free convolution powers.** Let `μ N` be compactly
+supported probability measures with, for all large `N`, the Bernoulli moments
+`∫ x ^ k dμ_N = r / N * c ^ k` for `k ≥ 1`, as for `(1 - r / N) δ₀ + (r / N) δ_c` once `N ≥ r`.
+Then the free convolution powers `μ_N^{⊞N}` converge weakly to the free Poisson law `π_{r,c}`. -/
+theorem tendsto_freeConvPow_freePoissonReal {μ : ℕ → Measure ℝ} [∀ N, IsProbabilityMeasure (μ N)]
+    (hμ : ∀ N, IsCompact (μ N).support) {r : ℝ≥0} {c : ℝ}
+    (hmom : ∀ᶠ N in atTop, ∀ k, k ≠ 0 → ∫ x, x ^ k ∂μ N = r / N * c ^ k) :
+    Tendsto (β := ProbabilityMeasure ℝ)
+      (fun N => ⟨(μ N).freeConvPow N, Measure.isProbabilityMeasure_freeConvPow (hμ N) N⟩) atTop
+      (𝓝 (freePoissonReal r c).toProbabilityMeasure) := by
+  refine ProbabilityMeasure.tendsto_of_tendsto_integral_pow
+    (isCompact_support_freePoissonReal r c) Measure.measure_compl_support
+    (fun n => .of_forall fun N =>
+      have := Measure.isProbabilityMeasure_freeConvPow (hμ N) N
+      integrable_of_continuousOn_of_measure_compl_eq_zero
+        (Measure.isCompact_support_freeConvPow _ _) Measure.measure_compl_support (by fun_prop))
+    fun n => tendsto_integral_pow_freeConvPow_freePoissonReal hμ hmom n
 
 end TauCeti.Probability

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
-public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 import TauCeti.Algebra.GroupWithZero.Units.PowSubOne
 import TauCeti.Probability.Distributions.QuarterCircle
 
