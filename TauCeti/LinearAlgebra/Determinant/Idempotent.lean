@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Basic
 public import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Ring.Idempotent.Basic
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Determinants of operators built from an idempotent
@@ -24,8 +23,9 @@ identity on its kernel, so its determinant is the determinant of `T` restricted 
 (`LinearMap.isUnit_det_mul_add_one_sub`), and scales by `c ^ dim (range e)` when `T` is scaled by
 `c` (`LinearMap.det_mul_smul_add_one_sub`). When `dim M + 1 = 2 dim (range e)`, its square
 therefore scales by `c ^ (dim M + 1)` (`LinearMap.det_mul_smul_add_one_sub_sq`), one power more
-than `det T`, so at most one nonzero multiple `c • T` of an operator with nonzero determinant
-satisfies `det (c • T) = det (e * (c • T) + 1 - e) ^ 2` (`LinearMap.eq_one_of_det_smul_eq_sq`).
+than `det T`, so the only nonzero multiple `c • T` of an operator with `det (e * T + 1 - e) ≠ 0`
+that can satisfy `det (c • T) = det (e * (c • T) + 1 - e) ^ 2` is the one with
+`c = det T / det (e * T + 1 - e) ^ 2` (`LinearMap.eq_det_div_of_det_smul_eq_sq`).
 This is the parity-determinant normalization of the finite Weil representation, with `e` the
 projector onto the even functions; see Neuhauser, *An explicit construction of the metaplectic
 representation over a finite field*, Theorem 4.3.
@@ -100,16 +100,17 @@ theorem det_mul_smul_add_one_sub_sq (he : IsIdempotentElem e)
   rw [det_mul_smul_add_one_sub he, mul_pow, ← pow_mul, mul_comm _ 2, ← hdim, pow_succ]
 
 omit [FiniteDimensional K M] in
-/-- **Uniqueness of the parity-determinant normalization.** Let `e` be an idempotent whose rank `r`
-satisfies `dim M + 1 = 2 r`, and suppose `det T = det (e * T + 1 - e) ^ 2` with `det T ≠ 0`. If
-the nonzero multiple `c • T` satisfies the same identity, then `c = 1`: the two sides scale by
-`c ^ dim M` and `c ^ (2 r) = c ^ (dim M + 1)`. -/
-theorem eq_one_of_det_smul_eq_sq (he : IsIdempotentElem e)
+/-- **The parity-determinant normalization scalar.** Let `e` be an idempotent whose rank `r`
+satisfies `dim M + 1 = 2 r`, and suppose `det (e * T + 1 - e) ≠ 0`. If the nonzero multiple
+`c • T` satisfies `det (c • T) = det (e * (c • T) + 1 - e) ^ 2`, then
+`c = det T / det (e * T + 1 - e) ^ 2`: the two sides scale by `c ^ dim M` and
+`c ^ (2 r) = c ^ (dim M + 1)`. -/
+theorem eq_det_div_of_det_smul_eq_sq (he : IsIdempotentElem e)
     (hdim : Module.finrank K M + 1 = 2 * Module.finrank K (range e)) {T : Module.End K M}
-    (hT0 : T.det ≠ 0) (hT : T.det = (e * T + 1 - e).det ^ 2) {c : K} (hc : c ≠ 0)
-    (hcT : (c • T).det = (e * (c • T) + 1 - e).det ^ 2) : c = 1 := by
-  rw [det_smul, det_mul_smul_add_one_sub_sq he hdim, ← hT] at hcT
-  have hN : c ^ Module.finrank K M * T.det ≠ 0 := mul_ne_zero (pow_ne_zero _ hc) hT0
-  exact (mul_left_cancel₀ hN (by linear_combination hcT)).symm
+    (hD : (e * T + 1 - e).det ≠ 0) {c : K} (hc : c ≠ 0)
+    (hcT : (c • T).det = (e * (c • T) + 1 - e).det ^ 2) :
+    c = T.det / (e * T + 1 - e).det ^ 2 := by
+  rw [det_smul, det_mul_smul_add_one_sub_sq he hdim, mul_assoc] at hcT
+  exact eq_div_of_mul_eq (pow_ne_zero 2 hD) (mul_left_cancel₀ (pow_ne_zero _ hc) hcT).symm
 
 end LinearMap

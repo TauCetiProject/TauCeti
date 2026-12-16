@@ -33,8 +33,8 @@ satisfying the parity-determinant identity `det W(g) = (det W(g)|S⁺) ^ 2`, whe
 of even functions. There is exactly one (`LinearMap.existsUnique_isNormalizedWeil`), including
 for `Sp₂(𝔽₃)`. Twice the dimension of `S⁺` exceeds `|X|` by one, so rescaling a projective
 lift `μ` by `det μ(g) / (det μ(g)|S⁺) ^ 2` makes it multiplicative, and no other scalar multiple
-satisfies the identity: the normalized `W(g)` is this rescaling of any lift `μ(g)`
-(`LinearMap.IsNormalizedWeil.apply_eq_smul`).
+satisfies the identity (`LinearMap.eq_det_div_of_det_smul_eq_sq`): the normalized `W(g)` is this
+rescaling of any lift `μ(g)` (`LinearMap.IsNormalizedWeil.apply_eq_smul`).
 
 The determinant on `S⁺` is written `det (e * W(g) + 1 - e)` for the even projector
 `e = TauCeti.evenPart`; this equals `det (W(g)|S⁺)` because Egorov covariance makes `W(g)` commute
@@ -141,11 +141,11 @@ theorem IsNormalizedWeil.apply_eq_smul (hψ : ψ ≠ 1)
     (isUnit_det_mul_add_one_sub isIdempotentElem_evenPart
       ((Module.End.isUnit_iff _).2 μ.bijective)
       (commute_evenPart_of_schroedinger_intertwines B ψ hψ g μ hμ).symm).ne_zero
-  -- The identity for `c • μ` reads `c ^ N * det μ = c ^ N * c * (det μ|S⁺) ^ 2`.
+  -- The parity-determinant identity for `c • μ` fixes `c`.
   have hdet := hW.det_eq_sq g
-  rw [hWc, det_smul, det_mul_smul_add_one_sub_sq isIdempotentElem_evenPart
-    (finrank_add_one_eq_two_mul_finrank_range_evenPart k), mul_assoc] at hdet
-  rw [hc', eq_div_of_mul_eq (pow_ne_zero 2 hs) (mul_left_cancel₀ (pow_ne_zero _ hc0) hdet).symm]
+  rw [hWc] at hdet
+  rw [hc', eq_det_div_of_det_smul_eq_sq isIdempotentElem_evenPart
+    (finrank_add_one_eq_two_mul_finrank_range_evenPart k) hs hc0 hdet]
 
 /-- **Uniqueness of the normalized Weil representation.** For a nontrivial `ψ`, two normalized
 Weil representations are equal. Egorov covariance alone determines each `W(g)` only up to a

@@ -21,10 +21,11 @@ factor set `α`, and let `e` be an idempotent commuting with every `ρ g` whose 
 `dim E` and `2 r` differ by one. So `g ↦ κ(g) ρ g` is a homomorphism, and it satisfies
 `det W(g) = D(W g) ^ 2` (`TauCeti.IsProjectiveRep.exists_monoidHom_det_eq_sq`).
 
-This identity determines the scalar correction: no other nonzero multiple of `W g` satisfies it
-(`LinearMap.eq_one_of_det_smul_eq_sq`). The construction is the normalization of the finite Weil
-representation by the determinant on the even functions, where `dim E = q ^ n` and
-`r = (q ^ n + 1) / 2`. It needs no perfectness of `G`, which fails for `Sp₂(𝔽₃)`.
+This identity determines the scalar correction: a nonzero multiple `c • T` satisfies it only for
+`c = det T / D(T) ^ 2` (`LinearMap.eq_det_div_of_det_smul_eq_sq`). The construction is the
+normalization of the finite Weil representation by the determinant on the even functions, where
+`dim E = q ^ n` and `r = (q ^ n + 1) / 2`. It needs no perfectness of `G`, which fails for
+`Sp₂(𝔽₃)`.
 
 ## References
 
