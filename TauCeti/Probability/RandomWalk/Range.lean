@@ -176,9 +176,10 @@ theorem rangeCard_add_le (ω : ℕ → G) (m n : ℕ) :
     obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hx
     rcases le_or_gt k m with hkm | hkm
     · exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (by grind))
-    · refine Finset.mem_union_right _ (Finset.mem_image.2 ⟨S' (k - m),
-        Finset.mem_image_of_mem _ (by grind), ?_⟩)
-      simp only [S, S', ← sum_range_add_eq_add_sum_shift_iterate, Nat.add_sub_cancel' hkm.le]
+    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hkm.le
+      exact Finset.mem_union_right _ (Finset.mem_image.2 ⟨S' i,
+        Finset.mem_image_of_mem _ (by grind),
+        (sum_range_add_eq_add_sum_shift_iterate ω m i).symm⟩)
   exact (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
     (Nat.add_le_add_left Finset.card_image_le _))
 
@@ -209,10 +210,8 @@ theorem rangeCard_le_add_birkhoffSum_noReturnWithin (k n : ℕ) (ω : ℕ → G)
     intro j hj
     obtain ⟨hj, hlast⟩ := Finset.mem_filter.1 hj
     rcases le_or_gt j (n - (k + 1)) with hjk | hjk
-    · refine Finset.mem_union_left _ (Finset.mem_filter.2 ⟨by grind, fun i hi hik ↦ ?_⟩)
-      intro h0
-      refine hlast (j + i) (by grind) ?_
-      simp only [S, sum_range_add_eq_add_sum_shift_iterate, h0, add_zero]
+    · refine Finset.mem_union_left _ (Finset.mem_filter.2 ⟨by grind, fun i hi hik h0 ↦ ?_⟩)
+      exact hlast (j + i) (by grind) (sum_range_add_eq_left_of_sum_shift_iterate_eq_zero h0)
     · exact Finset.mem_union_right _ (by grind)
   have hcard := ((Finset.card_le_card himage).trans Finset.card_image_le).trans
     ((Finset.card_le_card hL).trans (Finset.card_union_le _ _))
@@ -240,11 +239,8 @@ theorem birkhoffSum_noReturn_le (n : ℕ) (ω : ℕ → G) :
   have hinj : Set.InjOn S ((Finset.Icc 1 n).filter p) := by
     -- Equal sites at two such times would be a return of the walk shifted by the earlier one.
     have key {j j' : ℕ} (hj : p j) (hjj' : j < j') : S j ≠ S j' := by
-      intro h
-      refine hj (j' - j) (by omega) ?_
-      rw [← Nat.add_sub_cancel' hjj'.le] at h
-      simp only [S, sum_range_add_eq_add_sum_shift_iterate] at h
-      exact add_eq_left.1 h.symm
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hjj'.le
+      exact fun h ↦ hj k (by omega) (sum_range_add_eq_left_iff.1 h.symm)
     intro j hj j' hj' h
     simp only [Finset.coe_filter, Set.mem_ofPred_eq] at hj hj'
     rcases lt_trichotomy j j' with hlt | heq | hgt
@@ -360,10 +356,9 @@ theorem measurable_rangeCard (n : ℕ) : Measurable fun ω : ℕ → G ↦ range
           (Finset.Icc 1 n).image (fun j ↦ ∑ i ∈ Finset.range j, ω i) ↔ ω ∈ A := by
         simp only [Finset.mem_image, A, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
         refine exists_congr fun j ↦ and_congr_right fun hj ↦ ?_
-        have hsum := sum_range_add_eq_add_sum_shift_iterate ω j (n + 1 - j)
+        have hsum := sum_range_add_eq_left_iff (ω := ω) (j := j) (k := n + 1 - j)
         rw [Nat.add_sub_cancel' ((Finset.mem_Icc.1 hj).2.trans (Nat.le_succ n))] at hsum
-        rw [hsum]
-        exact eq_comm.trans add_eq_left
+        exact eq_comm.trans hsum
       simp only [rangeCard_succ, hmem]
     have hfun : (fun ω : ℕ → G ↦ rangeCard ω (n + 1)) =
         (fun ω ↦ if ω ∈ A then rangeCard ω n else rangeCard ω n + 1) := funext hrec
@@ -466,7 +461,9 @@ theorem tendsto_rangeCard_div_iid (ν : Measure G) [IsProbabilityMeasure ν] :
     herg.toPreErgodic.condExp_invariants_ae_eq_integral
       ((noReturn G).indicator (1 : (ℕ → G) → ℝ))]
     with ω hlim heq
-  rwa [← measureReal_def, ← integral_indicator_one measurableSet_noReturn, ← heq]
+  simp only [← Pi.one_def] at hlim
+  rw [← measureReal_def, ← integral_indicator_one measurableSet_noReturn, ← heq]
+  exact hlim
 
 /-- **Recurrence criterion.** For i.i.d. increments, the walk returns to its starting point almost
 surely exactly when `R_n / n → 0` almost surely. -/
