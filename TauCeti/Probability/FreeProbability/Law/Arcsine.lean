@@ -8,13 +8,12 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Arcsine.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
-public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.PowerSeries.SqrtOneAddFour
 import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.PowOf
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -24,9 +23,9 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 
 Let `β = (δ₋₁ + δ₁) / 2` be the symmetric Bernoulli law, the Rademacher law
 `TauCeti.Probability.rademacherMeasure`. Its classical self-convolution is
-`¼ δ₋₂ + ½ δ₀ + ¼ δ₂`, while its free self-convolution `β ⊞ β` is the absolutely continuous
-arcsine law on `[-2, 2]`: the image of the arcsine law on `[0, 1]` under `t ↦ 4 t - 2`, of
-density `π⁻¹ (4 - x²)^(-1/2)` on `(-2, 2)`
+`¼ δ₋₂ + ½ δ₀ + ¼ δ₂` (`TauCeti.Probability.rademacherMeasure_conv_rademacherMeasure`), while its
+free self-convolution `β ⊞ β` is the absolutely continuous arcsine law on `[-2, 2]`: the image of
+the arcsine law on `[0, 1]` under `t ↦ 4 t - 2`, of density `π⁻¹ (4 - x²)^(-1/2)` on `(-2, 2)`
 (`TauCeti.Probability.arcsineMeasure_map_four_mul_sub_two_eq_withDensity`).
 
 The proof is algebraic, through the moment–cumulant functional equation `C(z M(z)) = M(z)`
@@ -56,8 +55,6 @@ cumulants coincide. Reading off coefficients gives `κ_{2n+2}(β) = (-1)ⁿ Cₙ
   the arcsine law on `[-2, 2]`.
 * `MeasureTheory.Measure.rademacherMeasure_freeConv_rademacherMeasure`: `β ⊞ β` is the arcsine
   law on `[-2, 2]`.
-* `MeasureTheory.Measure.rademacherMeasure_conv_rademacherMeasure`: the classical convolution
-  `β ∗ β` is `¼ δ₋₂ + ½ δ₀ + ¼ δ₂`.
 
 ## References
 
@@ -70,7 +67,6 @@ public section
 noncomputable section
 
 open MeasureTheory PowerSeries Real Set TauCeti TauCeti.Probability
-open scoped NNReal
 
 namespace MeasureTheory.Measure
 
@@ -102,7 +98,7 @@ private theorem freeCumulantSeries_rademacherMeasure_sq :
   linear_combination this
 
 /-- The moment series `M` of the arcsine law on `[-2, 2]` satisfies `M² (1 - 4 z²) = 1`, since
-`(1 - 4 z²) M' = 4 z M` by the moment recursion. -/
+`M' = 4 z (z M' + M)`, that is `(1 - 4 z²) M' = 4 z M`, by the moment recursion. -/
 private theorem momentSeries_map_arcsineMeasure_sq_mul :
     momentSeries (fun p : Polynomial ℝ ↦
         ∫ x, p.eval x ∂arcsineMeasure.map (fun t ↦ 4 * t - 2))
@@ -110,40 +106,28 @@ private theorem momentSeries_map_arcsineMeasure_sq_mul :
   set α : Measure ℝ := arcsineMeasure.map (fun t ↦ 4 * t - 2)
   set M := momentSeries (fun p : Polynomial ℝ ↦ ∫ x, p.eval x ∂α) Polynomial.X
   have hc (n : ℕ) : coeff n M = ∫ x, x ^ n ∂α := by simp [M, coeff_momentSeries]
-  -- The moment recursion is the differential equation `(1 - 4 z²) M' = 4 z M`.
-  have hode : d⁄dX M * (1 - 4 * PowerSeries.X ^ 2) = 4 * PowerSeries.X * M := by
-    -- Write the scalar `4` as `C 4` and put the powers of `X` on the right, the forms read by
-    -- `coeff_C_mul`, `coeff_mul_X_pow'` and `coeff_succ_mul_X`.
-    rw [show d⁄dX M * (1 - 4 * PowerSeries.X ^ 2) =
-        d⁄dX M - PowerSeries.C (4 : ℝ) * (d⁄dX M * PowerSeries.X ^ 2) by rw [map_ofNat]; ring,
-      show (4 : ℝ⟦X⟧) * PowerSeries.X * M = PowerSeries.C (4 : ℝ) * (M * PowerSeries.X) by
-        rw [map_ofNat]; ring]
-    ext (_ | _ | n)
+  -- The moment recursion `(n + 2) a_{n+2} = 4 (n + 1) a_n` is the differential equation
+  -- `M' = 4 z (z M' + M)`, read off in each degree through the Euler operator `z M'`.
+  have hode : d⁄dX M =
+      PowerSeries.C (4 : ℝ) * (PowerSeries.X * (PowerSeries.X * d⁄dX M + M)) := by
+    ext (_ | n)
     · have h1 : coeff 1 M = 0 := by
         rw [hc]
         simpa using integral_pow_map_arcsineMeasure_four_mul_sub_two 1
-      have h0 : constantCoeff (d⁄dX M) = 0 := by
-        rw [← coeff_zero_eq_constantCoeff_apply, coeff_derivative, h1, zero_mul]
-      simp [h0]
-    · have h := mul_integral_pow_add_two_map_arcsineMeasure_four_mul_sub_two 0
-      simp only [map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_succ_mul_X, coeff_derivative, hc]
-      -- Keep the recursion `h` itself rather than its evaluated moments.
-      norm_num [-integral_pow_map_arcsineMeasure_four_mul_sub_two] at h ⊢
-      linarith
-    · have h :=
-        mul_integral_pow_add_two_map_arcsineMeasure_four_mul_sub_two (n + 1)
-      simp only [map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_succ_mul_X, coeff_derivative, hc,
-        le_add_iff_nonneg_left, zero_le, ite_true]
+      rw [coeff_derivative, coeff_C_mul, coeff_zero_X_mul, h1]
+      ring
+    · have h := mul_integral_pow_add_two_map_arcsineMeasure_four_mul_sub_two n
+      rw [coeff_derivative, coeff_C_mul, coeff_succ_X_mul, map_add, coeff_X_mul_derivative, hc,
+        hc]
       push_cast at h ⊢
       linear_combination h
   have hc0 : constantCoeff M = 1 := by
     simp [M, constantCoeff_momentSeries]
-  have h4 : d⁄dX (4 : ℝ⟦X⟧) = 0 := by
-    rw [← map_ofNat (algebraMap ℝ ℝ⟦X⟧) 4, Derivation.map_algebraMap]
   refine derivative.ext ?_ (by simp [hc0])
-  rw [Derivation.map_one_eq_zero, Derivation.leibniz, Derivation.leibniz_pow, map_sub,
-    Derivation.map_one_eq_zero, Derivation.leibniz, Derivation.leibniz_pow, derivative_X, h4]
-  simp only [smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+  rw [← map_ofNat PowerSeries.C 4, derivative_one, Derivation.leibniz, Derivation.leibniz_pow,
+    map_sub, derivative_one, derivative_C_mul_X_sq]
+  simp only [smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, map_mul,
+    map_ofNat] at hode ⊢
   linear_combination (2 * M) * hode
 
 /-- The free cumulant series `C` of the symmetric Bernoulli law satisfies
@@ -153,7 +137,7 @@ theorem freeCumulantSeries_rademacherMeasure :
       freeCumulantSeries (fun p : Polynomial ℝ ↦ ∫ x, p.eval x ∂rademacherMeasure)
         Polynomial.X - 1 =
       expand 2 two_ne_zero (sqrtOneAddFour.map (Int.castRingHom ℝ)) := by
-  refine eq_expand_map_sqrtOneAddFour (by simp) ?_
+  refine eq_expand_map_sqrtOneAddFour 2 two_ne_zero (by simp) ?_
   linear_combination 4 * freeCumulantSeries_rademacherMeasure_sq
 
 /-- The free cumulant series of the arcsine law on `[-2, 2]` is
@@ -168,7 +152,7 @@ theorem freeCumulantSeries_map_arcsineMeasure :
   set Mα := momentSeries (fun p : Polynomial ℝ ↦ ∫ x, p.eval x ∂α) Polynomial.X
   set T : ℝ⟦X⟧ := expand 2 two_ne_zero (sqrtOneAddFour.map (Int.castRingHom ℝ))
   have hs : HasSubst (PowerSeries.X * Mα) := .of_constantCoeff_zero' (by simp)
-  have hT : T ^ 2 = 1 + 4 * PowerSeries.X ^ 2 := expand_map_sqrtOneAddFour_sq
+  have hT : T ^ 2 = 1 + 4 * PowerSeries.X ^ 2 := expand_map_sqrtOneAddFour_sq 2 two_ne_zero
   have hS : (T.subst (PowerSeries.X * Mα) : ℝ⟦X⟧) ^ 2 = 1 + 4 * (PowerSeries.X * Mα) ^ 2 := by
     have h := congrArg (substAlgHom hs) hT
     rwa [map_pow, map_add, map_one, map_mul, map_pow, map_ofNat, coe_substAlgHom,
@@ -250,21 +234,5 @@ theorem rademacherMeasure_freeConv_rademacherMeasure :
   refine ext_of_forall_freeCumulant_eq (isCompact_support_freeConv _ _) hα fun n hn ↦ ?_
   rw [freeCumulant_freeConv hβ hβ hn,
     freeCumulant_rademacherMeasure_add_freeCumulant_rademacherMeasure hn]
-
-/-- The classical convolution of two symmetric Bernoulli laws `β = (δ₋₁ + δ₁) / 2` is the atomic
-law `β ∗ β = ¼ δ₋₂ + ½ δ₀ + ¼ δ₂`, unlike their free convolution
-(`MeasureTheory.Measure.rademacherMeasure_freeConv_rademacherMeasure`). -/
-theorem rademacherMeasure_conv_rademacherMeasure :
-    rademacherMeasure ∗ rademacherMeasure =
-      (1 / 4 : ℝ≥0) • dirac (-2 : ℝ) + (1 / 2 : ℝ≥0) • dirac 0 + (1 / 4 : ℝ≥0) • dirac 2 := by
-  -- Split the middle atom so that both sides are sums of quarter-weighted Dirac masses.
-  have h0 : (1 / 2 : ℝ≥0) • dirac (0 : ℝ) = (1 / 4 : ℝ≥0) • dirac 0 + (1 / 4 : ℝ≥0) • dirac 0 := by
-    rw [← add_smul]
-    norm_num
-  rw [h0, rademacherMeasure_eq]
-  simp only [ENNReal.smul_def, conv_add, add_conv, conv_smul_left, conv_smul_right,
-    dirac_conv_dirac, smul_add, smul_smul, ← ENNReal.coe_mul]
-  norm_num
-  abel
 
 end MeasureTheory.Measure
