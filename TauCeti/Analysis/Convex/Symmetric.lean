@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Convex.Function
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Partial derivatives of symmetric concave functions
@@ -54,20 +55,12 @@ theorem ConcaveOn.fderiv_apply_single_le_of_lt (hf : ConcaveOn ℝ Γ f)
   by_cases hd : DifferentiableAt ℝ f μ
   swap
   · simp [fderiv_zero_of_not_differentiableAt hd]
-  have hne : i ≠ j := fun h ↦ (h ▸ hij).false
   -- The tangent of `f` at `μ` lies above `f` at the transposed point, where `f` takes the same
   -- value.
   have ht := hf.neg.add_le_of_hasFDerivWithinAt hμ (hΓσ (Equiv.swap i j) μ hμ)
     hd.hasFDerivAt.neg.hasFDerivWithinAt
-  rw [Pi.neg_apply, Pi.neg_apply, hfσ _ μ hμ] at ht
-  have hsub : μ ∘ Equiv.swap i j - μ = (μ j - μ i) • (Pi.single i 1 - Pi.single j 1) := by
-    ext k
-    rcases eq_or_ne k i with rfl | hki
-    · simp [hne]
-    rcases eq_or_ne k j with rfl | hkj
-    · simp [hki]
-    · simp [hki, hkj, Equiv.swap_apply_of_ne_of_ne]
-  rw [hsub, neg_apply, map_smul, map_sub, smul_eq_mul] at ht
+  rw [Pi.neg_apply, Pi.neg_apply, hfσ _ μ hμ, ← neg_sub μ, sub_comp_swap] at ht
+  simp only [neg_apply, map_neg, map_smul, map_sub, smul_eq_mul] at ht
   nlinarith
 
 /-- **The partial derivatives of a symmetric concave function at an antitone point are

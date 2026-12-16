@@ -355,6 +355,12 @@ theorem exists_mem_sameCycle_of_surjOn {S : Finset (Fin n)}
   obtain ⟨i, hi, hit⟩ := hS (Set.mem_univ (G.componentOfColumn t))
   exact ⟨i, hi, (G.componentOfColumn_eq_iff.mp hit).symm⟩
 
+/-- The set of all columns meets every link component. -/
+theorem surjOn_componentOfColumn_univ :
+    Set.SurjOn G.componentOfColumn (Finset.univ : Finset (Fin n)) Set.univ := by
+  rw [Finset.coe_univ, Set.surjOn_univ]
+  exact G.componentOfColumn_surjective
+
 /-! ### Knot grids -/
 
 /-- A grid diagram represents a knot when its component permutation has exactly one cycle. -/
@@ -421,6 +427,14 @@ theorem IsKnot.sameCycle_componentPerm {G : GridDiagram n} (hG : G.IsKnot) (c₀
     G.componentPerm.SameCycle c₀ c :=
   (G.isKnot_iff_componentPerm_isCycle.mp hG).sameCycle (G.componentPerm_apply_ne_self c₀)
     (G.componentPerm_apply_ne_self c)
+
+/-- On a knot grid, a single column contains exactly one column of each link component. -/
+theorem IsKnot.bijOn_componentOfColumn_singleton {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n) :
+    Set.BijOn G.componentOfColumn ({i} : Finset (Fin n)) Set.univ := by
+  rw [Finset.coe_singleton]
+  refine ⟨Set.mapsTo_univ _ _, Set.injOn_singleton _ _, fun q _ => ?_⟩
+  obtain ⟨c, rfl⟩ := G.componentOfColumn_surjective q
+  exact ⟨i, rfl, G.componentOfColumn_eq_iff.mpr (hG.sameCycle_componentPerm i c)⟩
 
 /-- The **traversal index** of a column `c` from a base column `c₀` of a knot grid: the least
 number of steps of the component permutation leading from `c₀` to `c`. -/
