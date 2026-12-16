@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.Weighted
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
-import TauCeti.Analysis.BoundedVariation.OneDimensional.Structure
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
 import TauCeti.Probability.Distributions.Gaussian.IntervalShift
 import TauCeti.Probability.Distributions.Gaussian.Smooth
@@ -34,12 +33,10 @@ half-lines.
 ## Proof
 
 If `P_γ(s) < ∞`, then `s` has locally finite perimeter, so `s` agrees almost everywhere with an
-open set `W` whose components, open intervals, have pairwise disjoint closures and whose frontier
-is the essential boundary of `s`
-(`TauCeti.Real.exists_isOpen_ae_eq_inter_of_locallyFinite_perimeter`).
-Hence `P_γ(s) = Σ_{t ∈ ∂W} φ(t)` (`TauCeti.Real.gaussianPerimeter_eq_tsum_essentialBoundary`) is
-at least the sum, over the components `C` of `W`, of `Σ_{t ∈ ∂C} φ(t)`. A half-line `(-∞, b)` or
-`(b, ∞)` has `Σ_{t ∈ ∂C} φ(t) = φ(b) = I(γ(C))`, and a bounded interval `(a, b)` has
+open set `W` whose components, open intervals, have pairwise disjoint closures, and
+`P_γ(s) = Σ_{t ∈ ∂W} φ(t)` (`TauCeti.Real.exists_isOpen_ae_eq_of_gaussianPerimeter_ne_top`).
+This is at least the sum, over the components `C` of `W`, of `Σ_{t ∈ ∂C} φ(t)`. A half-line
+`(-∞, b)` or `(b, ∞)` has `Σ_{t ∈ ∂C} φ(t) = φ(b) = I(γ(C))`, and a bounded interval `(a, b)` has
 `φ(a) + φ(b) > I(γ(C))` by the interval-shifting inequality
 (`TauCeti.Probability.gaussianIsoperimetricProfile_cdf_sub_cdf_lt`). Countable subadditivity of `I`
 (`TauCeti.Probability.ofReal_gaussianIsoperimetricProfile_tsum_le`) then gives
@@ -169,41 +166,6 @@ private theorem exists_eq_Iio_or_eq_Ioi_of_tsum_frontier_eq (ho : IsOpen W)
   · exact ⟨_, Or.inl (hc.eq_Iio_csSup_of_isOpen ho hb ha)⟩
   · exact absurd (by rw [hc.eq_univ_of_unbounded hb ha, measure_univ]) h1
 
-/-- A set of finite Gaussian perimeter on the line agrees almost everywhere with an open set `W`
-whose components have pairwise disjoint closures and whose Gaussian perimeter is
-`Σ_{t ∈ ∂W} φ(t)`. -/
-private theorem exists_isOpen_of_gaussianPerimeter_ne_top (hs : NullMeasurableSet s)
-    (h : gaussianPerimeter s ≠ ⊤) :
-    ∃ W : Set ℝ, IsOpen W ∧
-      (Pairwise fun c d : ConnectedComponents W =>
-        Disjoint (closure c.carrierIn) (closure d.carrierIn)) ∧
-      gaussianPerimeter s = ∑' t : frontier W, ENNReal.ofReal (gaussianPDFReal 0 1 t) ∧
-      s =ᵐ[volume] W := by
-  rw [gaussianPerimeter_eq_tsum_essentialBoundary hs] at h ⊢
-  -- Finite Gaussian perimeter: on a ball, `φ` is bounded below, so `∂ᵉs` meets it finitely.
-  have hfin : ∀ K, IsCompact K → K ⊆ (⊤ : Opens ℝ) →
-      ∃ U : Opens ℝ, K ⊆ (U : Set ℝ) ∧ perimeter volume U s ≠ ⊤ := by
-    intro K hK _
-    obtain ⟨R, hR⟩ := hK.isBounded.subset_ball 0
-    refine ⟨⟨Metric.ball 0 R, Metric.isOpen_ball⟩, hR, ?_⟩
-    rw [perimeter_eq_encard_essentialBoundary_inter hs]
-    obtain ⟨m, hm, hmφ⟩ := (isCompact_closedBall (0 : ℝ) R).exists_forall_le'
-      (contDiff_gaussianPDFReal 0 1 (n := 0)).continuous.continuousOn
-      fun x _ => gaussianPDFReal_pos 0 1 x one_ne_zero
-    refine ENat.toENNReal_ne_top.2 <| Set.encard_ne_top_iff.2
-      (((ENNReal.finite_const_le_of_tsum_ne_top h (ENNReal.ofReal_pos.2 hm).ne').image
-        Subtype.val).subset ?_)
-    rintro t ⟨ht, htU⟩
-    exact ⟨⟨t, ht⟩, ENNReal.ofReal_le_ofReal (hmφ t (Metric.ball_subset_closedBall htU)), rfl⟩
-  obtain ⟨W, ho, hd, hfr, -, hae⟩ :=
-    exists_isOpen_ae_eq_inter_of_locallyFinite_perimeter hs hfin
-  simp only [Opens.coe_top, inter_univ] at hfr hae
-  refine ⟨W, ho, fun c d hcd => ?_, by rw [hfr], hae⟩
-  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
-  obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe d
-  rw [carrierIn_mk, carrierIn_mk]
-  exact hd x y fun h => hcd (carrierIn_injective (by rw [carrierIn_mk, carrierIn_mk, h]))
-
 /-- **The Gaussian isoperimetric inequality on the line.** Every Lebesgue-measurable `s ⊆ ℝ` has
 Gaussian perimeter at least `I(γ(s))`, where `γ` is the standard Gaussian measure and `I` the
 Gaussian isoperimetric function. -/
@@ -213,7 +175,7 @@ theorem ofReal_gaussianIsoperimetricProfile_le_gaussianPerimeter (hs : NullMeasu
   rcases eq_or_ne (gaussianPerimeter s) ⊤ with h | h
   · rw [h]
     exact le_top
-  obtain ⟨W, ho, hd, hP, hae⟩ := exists_isOpen_of_gaussianPerimeter_ne_top hs h
+  obtain ⟨W, ho, hd, hP, hae⟩ := exists_isOpen_ae_eq_of_gaussianPerimeter_ne_top hs h
   rw [hP, measureReal_congr ((gaussianReal_absolutelyContinuous 0 one_ne_zero).ae_le hae)]
   exact ofReal_gaussianIsoperimetricProfile_le_tsum_frontier ho hd
 
@@ -233,7 +195,7 @@ theorem gaussianPerimeter_eq_ofReal_gaussianIsoperimetricProfile_iff (hs : NullM
     by_cases h1 : gaussianReal 0 1 s = 1
     · exact Or.inr (Or.inl h1)
     obtain ⟨W, ho, hd, hP, hae⟩ :=
-      exists_isOpen_of_gaussianPerimeter_ne_top hs (heq ▸ ENNReal.ofReal_ne_top)
+      exists_isOpen_ae_eq_of_gaussianPerimeter_ne_top hs (heq ▸ ENNReal.ofReal_ne_top)
     have hγ : gaussianReal 0 1 s = gaussianReal 0 1 W := measure_congr (hac.ae_le hae)
     obtain ⟨c, hc | hc⟩ := exists_eq_Iio_or_eq_Ioi_of_tsum_frontier_eq ho hd (hγ ▸ h0) (hγ ▸ h1)
       (by rw [← hP, heq, measureReal_def, measureReal_def, hγ])
