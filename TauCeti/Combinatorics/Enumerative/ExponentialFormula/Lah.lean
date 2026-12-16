@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 public import TauCeti.Combinatorics.Enumerative.Lah
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
@@ -42,13 +43,10 @@ theorem egf_lah {A : Type*} [Semiring A] [Algebra ℚ A] (k : ℕ) :
   -- The identity over `ℚ` maps to `A` along `algebraMap ℚ A`.
   suffices h : (k.factorial : ℚ) • egf (fun n => (Nat.lah n k : ℚ)) =
       (PowerSeries.X * PowerSeries.mk 1) ^ k by
-    have hmk : map (algebraMap ℚ A) (mk 1) = mk 1 := by
-      ext n
-      simp
     have hmap := congrArg (map (algebraMap ℚ A)) h
-    simpa [Algebra.smul_def, hmk] using hmap
+    simpa [Algebra.smul_def] using hmap
   ext n
-  rw [PowerSeries.coeff_smul, coeff_egf, smul_eq_mul, Algebra.algebraMap_self_apply]
+  rw [PowerSeries.coeff_smul, smul_eq_mul]
   cases k with
   | zero =>
     cases n with
@@ -58,13 +56,11 @@ theorem egf_lah {A : Type*} [Semiring A] [Algebra ℚ A] (k : ℕ) :
     cases n with
     | zero => simp
     | succ m =>
-      have key : ((k + 1).factorial : ℚ) * (1 / (m + 1)! * (Nat.lah (m + 1) (k + 1) : ℚ)) =
-          (m.choose k : ℚ) := by
-        have h : (Nat.lah (m + 1) (k + 1) : ℚ) * ((k + 1)! : ℚ) =
-            (m.choose k : ℚ) * ((m + 1)! : ℚ) := mod_cast Nat.lah_succ_succ_mul_factorial m k
-        have hm : (((m + 1)! : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-        field_simp
-        linear_combination h
-      rw [key, coeff_succ_X_mul_mk_one_pow_succ]
+      -- Multiply by `(m + 1)!`, which `factorial_mul_coeff_egf` absorbs on the left.
+      have hm : (((m + 1)! : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+      refine mul_left_cancel₀ hm ?_
+      rw [mul_left_comm, factorial_mul_coeff_egf, coeff_succ_X_mul_mk_one_pow_succ, mul_comm,
+        mul_comm ((m + 1)! : ℚ)]
+      exact mod_cast Nat.lah_succ_succ_mul_factorial m k
 
 end TauCeti

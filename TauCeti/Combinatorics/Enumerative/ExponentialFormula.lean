@@ -43,7 +43,7 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
 
 * `TauCeti.egf`: the exponential generating function of a sequence. It is linear
   (`TauCeti.egf_add`, `TauCeti.egf_smul`), commutes with ring homomorphisms of `ℚ`-algebras
-  (`TauCeti.map_egf`), sends the constant sequence `1` to
+  (`RingHom.map_egf`), sends the constant sequence `1` to
   `PowerSeries.exp` (`TauCeti.egf_one`), and sends the binomial convolution `TauCeti.hurwitzMul`
   of two sequences to the product of their exponential generating functions
   (`TauCeti.egf_mul_egf`); in particular `egf b = egf a * exp` exactly when
@@ -122,7 +122,7 @@ theorem egf_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass S R R] (s 
 /-- A ring homomorphism between `ℚ`-algebras maps the exponential generating function of a
 sequence to that of the image sequence. -/
 @[simp]
-theorem map_egf {S : Type*} [Semiring S] [Algebra ℚ S] (f : R →+* S) (a : ℕ → R) :
+theorem _root_.RingHom.map_egf {S : Type*} [Semiring S] [Algebra ℚ S] (f : R →+* S) (a : ℕ → R) :
     map f (egf a) = egf fun n => f (a n) := by
   ext n
   rw [coeff_map, coeff_egf, coeff_egf, map_mul, RingHom.map_rat_algebraMap]
