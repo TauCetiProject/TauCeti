@@ -237,20 +237,50 @@ theorem classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one
   push_cast
   ring
 
-include hpos hker in
-/-- **The principal symbols of the positive powers.** Let `P` and `A` be as in
-`TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`.
+include hpos in
+/-- If every smooth function lies in the reduced domain of a power with positive exponent,
+the domain is dense, forcing the kernel to vanish. -/
+private theorem ker_eq_bot_of_forall_toL2_mem_domain_posPow {σ : ℝ≥0} (hσ : 0 < σ)
+    (hd : ∀ u, ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ u ∈
+      ((𝒜).posPow hA h σ).domain) : (𝒜).ker = ⊥ := by
+  have hσd : DenseRange ((𝒜).negPow hA h σ) := by
+    refine Dense.mono (Set.range_subset_iff.2 fun u ↦ ?_)
+      (ContMDiffMap.denseRange_toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)
+    rw [LinearPMap.posPow_domain] at hd
+    exact hd u
+  have hnd (n : ℕ) : DenseRange ((𝒜).negPow hA h (n * σ)) := by
+    induction n with
+    | zero =>
+      rw [Nat.cast_zero, zero_mul, LinearPMap.negPow_zero hpos]
+      exact Function.surjective_id.denseRange
+    | succ n ih =>
+      rw [Nat.cast_succ, add_one_mul, LinearPMap.negPow_add hpos]
+      exact ih.comp hσd (ContinuousLinearMap.continuous _)
+  -- A sufficiently high iterate has dense range contained in the range of `G`.
+  obtain ⟨n, hn⟩ := exists_nat_ge (1 / σ)
+  rw [← Submodule.orthogonal_eq_top_iff, Submodule.eq_top_iff']
+  intro f
+  refine (hnd n).induction_on f (𝒜).ker.isClosed_orthogonal fun g ↦ ?_
+  have hmem := LinearPMap.posPow_domain_antitone (hA := hA) (h := h) hpos
+    ((div_le_iff₀ hσ).1 hn) (LinearPMap.negPow_mem_posPow_domain _ g)
+  dsimp only at hmem
+  rw [LinearPMap.posPow_domain, LinearPMap.negPow_one hpos, LinearPMap.range_greenOperator] at hmem
+  exact hmem.2
+
+include hpos in
+/-- **The principal symbols of the positive powers.** Let the realization `A` of `P` be
+nonnegative and self-adjoint with compact resolvent.
 Fix a covector `ξ ∈ T*ₓM` at which the principal symbol of order `m` of `P` is a real `r > 0`.
-Suppose that for every `0 < τ < 1` some classical pseudodifferential operator of order `-m τ`
-which is `A^{-τ}` on smooth functions has principal symbol `r ^ (-τ)` at `ξ`. Then for every real
-`σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there has principal symbol `r ^ σ` of
-order `m σ` at `ξ`. -/
+Suppose that for every `0 < τ < 1` some operator acting as `A^{-τ}` on smooth functions has
+principal symbol `r ^ (-τ)` of order `-m τ` at `ξ`. As the symbol is nonzero, the operator is
+automatically classical of that order. For every real `σ ≥ 0`, if `A^σ` acts on all smooth
+functions as `T`, then `T` has principal symbol `r ^ σ` of order `m σ` at `ξ`. For `σ > 0` this
+domain assumption already implies injectivity. -/
 theorem classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one
     {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     {r : ℝ} (hr : 0 < r) (hPr : classicalPrincipalSymbol m P x ξ = r)
     (H : ∀ τ : ℝ≥0, 0 < τ → τ < 1 → ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
         C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      T ∈ classicalPseudodifferentialOperators (-(m * τ)) ∧
       (∀ u, (𝒜).negPow hA h τ (ContMDiffMap.toL2 μ u) = ContMDiffMap.toL2 μ (T u)) ∧
       classicalPrincipalSymbol (-(m * τ)) T x ξ = (r ^ (-(τ : ℝ)) : ℝ))
     {σ : ℝ≥0} {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
@@ -268,12 +298,28 @@ theorem classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one
     exact hne (classicalPrincipalSymbol_zero_covector x)
   have hP : P ∈ classicalPseudodifferentialOperators m :=
     of_not_not fun h ↦ hne (classicalPrincipalSymbol_of_notMem h x ξ)
+  have H' (τ : ℝ≥0) (hτ : 0 < τ) (hτ1 : τ < 1) :
+      ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        T ∈ classicalPseudodifferentialOperators (-(m * τ)) ∧
+        (∀ u, (𝒜).negPow hA h τ (ContMDiffMap.toL2 μ u) = ContMDiffMap.toL2 μ (T u)) ∧
+        classicalPrincipalSymbol (-(m * τ)) T x ξ = (r ^ (-(τ : ℝ)) : ℝ) := by
+    obtain ⟨S, hS, hSξ⟩ := H τ hτ hτ1
+    refine ⟨S, of_not_not fun h ↦ ?_, hS, hSξ⟩
+    exact (Real.rpow_pos_of_pos hr (-(τ : ℝ))).ne' <| Complex.ofReal_eq_zero.mp <|
+      hSξ.symm.trans (classicalPrincipalSymbol_of_notMem h x ξ)
   have hinj := ContMDiffMap.toL2_injective (I := 𝓘(ℝ, CoordinateSpace n)) μ
+  rcases eq_zero_or_pos σ with rfl | hσ
+  · obtain rfl : T = LinearMap.id := LinearMap.ext fun u ↦ hinj <| by
+      rw [LinearPMap.posPow_zero hpos] at hT
+      exact (hT u).2.symm
+    simp [classicalPrincipalSymbol_id x hξ]
+  have hker := ker_eq_bot_of_forall_toL2_mem_domain_posPow hA h hpos hσ (fun u ↦ (hT u).1)
   -- `T = P^k ∘ T'` for `k = ⌈σ⌉` and `T'` describing `A^{-(k - σ)}`.
   have hσk : σ ≤ ⌈σ⌉₊ := Nat.le_ceil σ
   obtain ⟨T', hT', hT'u⟩ :=
     exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one hA h hpos
-      (fun τ hτ hτ1 ↦ (H τ hτ hτ1).imp fun _ hT ↦ ⟨hT.1, hT.2.1⟩) (⌈σ⌉₊ - σ)
+      (fun τ hτ hτ1 ↦ (H' τ hτ hτ1).imp fun _ hT ↦ ⟨hT.1, hT.2.1⟩) (⌈σ⌉₊ - σ)
   obtain rfl : T = (P ^ ⌈σ⌉₊) ∘ₗ T' := LinearMap.ext fun u ↦ hinj <| by
     obtain ⟨hu, hTu⟩ := hT u
     rw [← hTu, LinearPMap.posPow_apply_eq_iff hpos hker, LinearMap.comp_apply,
@@ -284,7 +330,7 @@ theorem classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one
     ring
   rw [hord, classicalPrincipalSymbol_comp (pow_mem_classicalPseudodifferentialOperators hP _) hT',
     classicalPrincipalSymbol_pow hP _ x hξ, hPr,
-    classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one hA h hpos hξ hr.le H hT'u,
+    classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one hA h hpos hξ hr.le H' hT'u,
     ← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Real.rpow_natCast,
     ← Real.rpow_add hr, NNReal.coe_sub hσk]
   congr 2
