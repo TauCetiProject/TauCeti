@@ -29,15 +29,15 @@ perturbation is `ε H(ε t) dt` far out on the end for both signs `ε`
 structures are a family `J_∞(t)`, the readings `uₖ ∘ ℓ` are Floer half-cylinders of these end
 data, with energy at most that of `uₖ` (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive`). The multi-level breaking
-of Floer half-cylinders along their end,
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`,
-therefore applies to the readings, with constants that depend only on the end data. Along a
-subsequence there are finitely many heights `σ i n`, escaping along the end and drifting apart,
-at which the energy concentrates, while every window far from the base and from all the heights
-carries less than a fixed energy `δ`. The translates of the readings at the heights converge, off
-finitely many bubbling points, to levels `v i` running between orbits `γ 0, …, γ m = x₁`, and the
-chain starts at the end orbit of any limit of the solutions on the plane, so `γ 0 = x₀` (in the
-same namespace, `exists_pos_forall_exists_strictMono_levels_comp_realChart_positive`).
+of Floer half-cylinders along their end (in the same namespace,
+`exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi`) therefore applies to the
+readings, with constants that depend only on the end data. Along a subsequence there are finitely
+many heights `σ i n`, escaping along the end and drifting apart, at which the energy concentrates,
+while every window far from the base and from all the heights carries less than a fixed energy `δ`.
+The translates of the readings at the heights converge, off finitely many bubbling points, to
+levels `v i` running between orbits `γ 0, …, γ m = x₁`, and the chain starts at the end orbit of
+any limit of the solutions on the plane, so `γ 0 = x₀` (in the same namespace,
+`exists_pos_forall_exists_strictMono_levels_comp_realChart_positive`).
 
 So, up to the bubbles, a sequence of PSS planes with a fixed asymptotic orbit breaks into the limit
 plane followed by the chain of levels: a plane and Floer cylinders, the broken configurations at
@@ -195,8 +195,9 @@ theorem exists_pos_forall_exists_strictMono_levels_comp_realChart_positive
   have hJper : Periodic Jend 1 := fun t ↦ funext fun x ↦ by
     rw [← hJ T₀ (t + 1) x le_rfl, ← hJ T₀ t x le_rfl, realChart_cylindricalEndLift_add_one]
   -- The multi-level breaking of Floer half-cylinders of the end data.
-  obtain ⟨δ, hδ, L, hL, κ, hκ, hlev⟩ := hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
-    hHs' (p.periodic_endSign_mul hH) hJend hJper he he_inj hde hJt hnd
+  obtain ⟨δ, hδ, L, hL, κ, hκ, hlev⟩ :=
+    hω.exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi hHs'
+      (p.periodic_endSign_mul hH) hJend hJper he he_inj hde hJt hnd
   refine ⟨δ, hδ, L, hL, κ, hκ, fun u E hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   rw [perturbation_eq_positive p H] at hfl hE
   -- The readings `uₖ ∘ ℓ` solve the Floer equation of the end data on the half-cylinder
@@ -204,13 +205,14 @@ theorem exists_pos_forall_exists_strictMono_levels_comp_realChart_positive
   have hend (k : ℕ) := isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive hω
     (p.periodic_endSign_mul hH) (hHs'.of_le (by norm_num)) hJ hJt
     ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k)
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hv, hstart⟩ :=
+  obtain ⟨φ, hφ, hchain⟩ :=
     hlev (a := max T₀ 2) (b := max T₀ 2 + 1)
       (u := fun k z ↦ u k (realChart positive.cylindricalEndLift z)) (lt_add_one _)
       (fun k ↦ ((hu k).comp
         (contDiff_realChart positive.contDiff_cylindricalEndLift).contMDiff).contMDiffOn)
       (fun k s t ↦ by simp only [realChart_cylindricalEndLift_add_one])
       (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) (fun k ↦ (hend k).2.2) hx₁ hux₁
+  obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hv, hstart⟩ := hchain strictMono_id
   -- The chain starts at the end orbit of a limit on the plane, read in the end lift.
   exact ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hv,
     fun χ hχ w hw x hx hwx ↦ hstart hχ (g := w ∘ realChart positive.cylindricalEndLift) hw hx hwx⟩

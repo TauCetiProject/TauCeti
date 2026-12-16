@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The chain of levels breaking off along an end of the pair of pants
@@ -20,7 +19,7 @@ that end to the same orbit `x₁`. Read in the positive end chart `φ'_q`
 half-cylinders of the end Hamiltonian `H'_q` (`TauCeti.Floer.positiveEndHamiltonian`). When the
 `uₖ` lose energy along the end, a chain of Floer cylinders breaks off there. This file proves that,
 along a subsequence, the ends converge to such a chain, with sphere bubbles allowed
-(`exists_pos_forall_exists_strictMono_levels_positiveEndChart`, in the namespace
+(`exists_pos_forall_exists_strictMono_forall_levels_comp_positiveEndChart`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`):
 
 * there are finitely many heights `σ i n`, all beyond the height where the ends are Floer
@@ -35,23 +34,22 @@ along a subsequence, the ends converge to such a chain, with sphere bubbles allo
   the end converge to an orbit `x`, then `γ 0 = x`.
 
 With no heights, `γ 0 = x₁`, so a limit on `S` whose loops along the end converge to an orbit
-converges to the same orbit `x₁` as the solutions.
+converges to the same orbit `x₁` as the solutions. The chain is found along a subsequence `φ` and
+persists along `φ ∘ ψ` for every further subsequence `ψ`, at the heights `σ i (ψ n)`, so that the
+chains along several ends can be extracted one after the other.
 
 The same holds along ends which move with the solutions, read through affine maps
 `Aₖ(w) = cₖ + aₖ w` as the input ends of the associativity family and the recentred output end of
 the input-exchange family are
 (`exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_positiveEndChart`): the
 readings `uₖ ∘ Aₖ ∘ φ'_q` are then Floer half-cylinders of the same end data. In that case the
-chain starts at the end orbit of any limit `g` of the readings themselves far out along the end,
-and the chain found along a subsequence `φ` persists along `φ ∘ ψ` for every further subsequence
-`ψ`, at the heights `σ i (ψ n)`, so that chains along several ends can be extracted one after the
-other.
+chain starts at the end orbit of any limit `g` of the readings themselves far out along the end.
 
 Both are the multi-level breaking limit of Floer half-cylinders
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`)
-applied to the readings of the ends, which solve the Floer equation of the end data beyond a fixed
-height with energy at most that of the solutions (in the same namespace,
-`contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart` and
+(`exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`) applied to the readings of the ends, which solve the
+Floer equation of the end data beyond a fixed height with energy at most that of the solutions
+(in the same namespace, `contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart` and
 `contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`).
 The constants `δ`, `ℓ` and `κ` depend only on the end data, not on the solutions, their
 perturbations or the height `T₀`. The sphere bubbles at the bubbling points of the levels and the
@@ -94,8 +92,9 @@ positive end chart `φ'_q` nondegenerate, and let `J_q(t)` be structures on the 
 Let `uₖ` be smooth solutions on `S` of the Floer equation of perturbations `Kₖ` for structures
 `Jₖ`, which beyond the height `T₀` of the end `q` are `H_q(t) dt` and `J_q(t)` in `φ'_q`, with
 energy over `S` at most `E₀ ≥ 0`, and let every `e(uₖ(φ'_q(s, 0)))` converge to `e(x₁(0))` as
-`s → ∞`, for a one-periodic orbit `x₁` of `H'_q`. Write `T₁ = max T₀ 2 + 1`. Then along a
-subsequence `φ` there are heights `σ i n`, `i < m`, such that:
+`s → ∞`, for a one-periodic orbit `x₁` of `H'_q`. Write `T₁ = max T₀ 2 + 1`. Then there is a
+subsequence `φ` such that along `φ ∘ ψ`, for every further subsequence `ψ` (written `φ` below),
+there are heights `σ i n`, `i < m`, such that:
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and escape along the end, `σ i n → ∞`,
   all of them above `T₁`;
@@ -120,7 +119,8 @@ and there are one-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `H'_q`, fini
 
 With no heights, `γ 0 = x₁`. A level may be stationary, the energy concentrating at its height
 having gone into bubbles at the points of `Z i`. -/
-theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.IsNondegenerate)
+theorem exists_pos_forall_exists_strictMono_forall_levels_comp_positiveEndChart
+    (hω : ω.IsNondegenerate)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
     (hJq : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
     (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) (hJqp : Periodic Jq 1)
@@ -147,16 +147,18 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
       ∀ ⦃x₁ : ℝ → M⦄,
       x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
       (∀ k, Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x₁ 0)))) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ →
+        ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
         (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
         (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
         (∀ i n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-            (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ n) ∘ positiveEndChart q) z)) ∧
+            (fun w ↦ positiveEndHamiltonian H q w.2)
+            (u (φ (ψ n)) ∘ positiveEndChart q) z)) ∧
         (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
           ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-              (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ n) ∘ positiveEndChart q) z) <
+              (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ (ψ n)) ∘ positiveEndChart q) z) <
             ENNReal.ofReal δ) ∧
         ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M),
           γ (Fin.last m) = x₁ ∧
@@ -166,8 +168,8 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
             ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
-              (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ v i)
-              atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+              (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart q (z + (σ i n, 0))))
+              (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
               IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
@@ -181,14 +183,14 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
             TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
             ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
           ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃v : ℝ × ℝ → M⦄,
-            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (χ n)) (positiveEndChart q (s, 0)))) atTop
-              (𝓝 (e (v (positiveEndChart q (s, 0)))))) →
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (ψ (χ n))) (positiveEndChart q (s, 0))))
+              atTop (𝓝 (e (v (positiveEndChart q (s, 0)))))) →
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
             Tendsto (fun s ↦ e (v (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) →
             γ 0 = x := by
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlevels⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
+    hω.exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
@@ -196,12 +198,14 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
   -- `s > 0`, with energy at most `E₀` there.
   have hk (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart hω (hKH k) hH
     (hHs.of_le (by norm_num)) hJqt (hJe k) (hu k) (hfl k) hE0 (hE k)
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ :=
+  obtain ⟨φ, hφ, hchain⟩ :=
     hlevels (u := fun k ↦ u k ∘ positiveEndChart q) (by positivity) (fun k ↦ (hk k).1)
       (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
       (fun k ↦ (hk k).2.2.2.2) hx₁ hux₁
+  refine ⟨φ, hφ, fun ψ hψ ↦ ?_⟩
+  obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ := hchain hψ
   -- The limit `v` on `S`, read in the end chart, is a limit on the half-cylinder.
-  exact ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev,
+  exact ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev,
     fun χ hχ v' hv' x hx hv'x ↦ hbase hχ (g := v' ∘ positiveEndChart q) hv' hx hv'x⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
@@ -225,8 +229,8 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {q : Puncture}
 
 /-- **Floer solutions converge to a chain of levels along an end read through affine maps.**
-Under the hypotheses of `exists_pos_forall_exists_strictMono_levels_positiveEndChart` on the end
-data, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the following property. Let
+Under the hypotheses of `exists_pos_forall_exists_strictMono_forall_levels_comp_positiveEndChart`
+on the end data, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the following property. Let
 `Aₖ(w) = cₖ + aₖ w`, `aₖ ≠ 0`, be affine maps of `ℂ`, and `Kₖ` data such that
 `w ↦ Kₖ(Aₖ w) ∘ (aₖ ·)` is `H_q(t) dt` beyond the height `T` of the end `q`. Let `Uₖ` be open sets,
 `Uₖ` containing the image under `Aₖ` of the part `s > T` of the positive end chart `φ'_q`, and let
@@ -234,15 +238,15 @@ data, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the following property. Le
 beyond `T` are the end structures `J_q(t)` in the chart `Aₖ ∘ φ'_q`, with energy over `Uₖ` at most
 `E₀ ≥ 0`. Let every `e(uₖ(Aₖ(φ'_q(s, 0))))` converge to `e(x₁(0))` as `s → ∞`, for a one-periodic
 orbit `x₁` of `H'_q`. Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every further
-subsequence `ψ`, there are heights `σ i n`, `i < m`, all above `T + 1`, escaping along the end and
-drifting apart, such that every window `(σ i n, σ i n + ℓ)` of the readings
-`u_(φ (ψ n)) ∘ A_(φ (ψ n)) ∘ φ'_q` carries energy at least `δ` for the datum `H'_q(t) dt` and,
-for some `D`, every window `(s, s + ℓ)` with `s ≥ T + 1 + D` and `s` more than `D` from every
-height carries energy less than `δ`. There are moreover one-periodic orbits
+subsequence `ψ` (written `φ` below), there are heights `σ i n`, `i < m`, all above `T + 1`,
+escaping along the end and drifting apart, such that every window `(σ i n, σ i n + ℓ)` of the
+readings `u_(φ n) ∘ A_(φ n) ∘ φ'_q` carries energy at least `δ` for the datum `H'_q(t) dt` and, for
+some `D`, every window `(s, s + ℓ)` with `s ≥ T + 1 + D` and `s` more than `D` from every height
+carries energy less than `δ`. There are moreover one-periodic orbits
 `γ 0, γ 1, …, γ m = x₁` of `H'_q`, finite sets `Z i` of the strip with `#(Z i) * κ ≤ E₀`, and levels
 `v i`, `C¹` Floer cylinders of `H'_q(t) dt` and `J_q(t)` off the translates of `Z i` of energy at
 most `E₀`, running from `γ i` to `γ (i + 1)`, to which the translated readings
-`z ↦ u_(φ (ψ n))(A_(φ (ψ n))(φ'_q(z + (σ i n, 0))))` converge off the translates of `Z i`, locally
+`z ↦ u_(φ n)(A_(φ n)(φ'_q(z + (σ i n, 0))))` converge off the translates of `Z i`, locally
 uniformly after applying `e`. The chain starts at the end orbit of the limit of the readings: along
 every further subsequence `χ`, if the readings converge at `t = 0`, far out along the end, to a map
 `g` whose loops at `t = 0` converge to a one-periodic orbit `x` of `H'_q` as `s → ∞`, measured
@@ -281,7 +285,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_posi
       x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
       (∀ k, Tendsto (fun s ↦ e (u k (realChart (fun w ↦ c k + a k * w)
         (positiveEndChart q (s, 0))))) atTop (𝓝 (e (x₁ 0)))) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ →
+        ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
         (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
         (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, T + 1 < σ i n) ∧
         (∀ i n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
@@ -304,8 +309,9 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_posi
             ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
-              (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (fun w ↦ c (φ (ψ n)) + a (φ (ψ n)) * w)
-                (positiveEndChart q (z + (σ i n, 0))))) (e ∘ v i)
+              (fun n ↦ e ∘ fun z ↦ u (φ (ψ n))
+                (realChart (fun w ↦ c (φ (ψ n)) + a (φ (ψ n)) * w)
+                  (positiveEndChart q (z + (σ i n, 0))))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
               IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
@@ -322,12 +328,13 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_posi
           ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃g : ℝ × ℝ → M⦄,
             (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (ψ (χ n)))
               (realChart (fun w ↦ c (φ (ψ (χ n))) + a (φ (ψ (χ n))) * w)
-                (positiveEndChart q (s, 0))))) atTop (𝓝 (e (g (s, 0))))) →
+                (positiveEndChart q (s, 0)))))
+              atTop (𝓝 (e (g (s, 0))))) →
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ 0 = x := by
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlevels⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
+    hω.exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T c a K U u J E₀ ha hKH hJe hU hUq hu hfl hE0 hE x₁ hx₁ hux₁ ↦
@@ -338,17 +345,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_posi
     hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart (ha k) (hKH k)
       hH (hHs.of_le (by norm_num)) (hU k) (hUq k) (n := (⊤ : ℕ∞)) (by simp) (hu k) (hJe k) hJqt
       (hfl k) hE0 (hE k) (lt_add_one T)
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ :=
-    hlevels (u := fun k ↦ (u k ∘ realChart fun w ↦ c k + a k * w) ∘ positiveEndChart q)
-      (lt_add_one T) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1)
-      (fun k ↦ (hk k).2.2.2.1) (fun k ↦ (hk k).2.2.2.2) hx₁ hux₁
-  -- The chain persists along every further subsequence `ψ`, at the heights `σ i (ψ n)`.
-  refine ⟨φ, hφ, fun ψ hψ ↦ ⟨m, fun i n ↦ σ i (ψ n),
-    fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop, fun i ↦ (htop i).comp hψ.tendsto_atTop,
-    fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), hlight.imp fun D hD n s ↦ hD (ψ n) s,
-    γ, Z, v, hγm, hγ, fun i ↦ ?_, fun χ hχ g hg x hx hgx ↦ hbase (hψ.comp hχ) hg hx hgx⟩⟩
-  obtain ⟨hZ, hcard, hv, hper, hconv, hfloer, hint, hle, hbot, hbot', htop, htop'⟩ := hlev i
-  exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto hψ.tendsto_atTop, hfloer, hint, hle, hbot, hbot',
-    htop, htop'⟩
+  exact hlevels (u := fun k ↦ (u k ∘ realChart fun w ↦ c k + a k * w) ∘ positiveEndChart q)
+    (lt_add_one T) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1)
+    (fun k ↦ (hk k).2.2.2.1) (fun k ↦ (hk k).2.2.2.2) hx₁ hux₁
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

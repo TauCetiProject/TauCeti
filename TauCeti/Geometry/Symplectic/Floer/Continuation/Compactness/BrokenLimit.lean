@@ -54,8 +54,9 @@ converge to a broken continuation cylinder, up to the sphere bubbles:
   (`exists_pos_forall_exists_strictMono_levels_and_levels_neg_continuationHomotopy`).
 
 The ends are instances of the breaking of Floer half-cylinders into chains of levels,
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`,
-applied through `floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one` and
+`exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi` (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`), applied through
+`floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one` and
 `floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero`. The limit and
 its end orbits are those of `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Regularity`,
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit` and
@@ -170,15 +171,16 @@ theorem exists_pos_forall_exists_strictMono_levels_continuationHomotopy (hω : �
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ 0 = x := by
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, h⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi hH₁ hH₁per
+    hω.exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi hH₁ hH₁per
       (contDiffOn_almostComplexInChartAt_of_snd hJ₁s) hJ₁per he he_inj hde (fun t x ↦ hJt _ x) hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- On `s ≥ 1` the cylinders are Floer half-cylinders of `H₁` and `J(1, t)`.
   have hend (k : ℕ) :=
     floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one hω hJt hJ₁ (hfl k)
       (hint k) (hE k)
-  exact h zero_lt_one (fun k ↦ (hu k).contMDiffOn) hper (fun k ↦ (hend k).1)
-    (fun k ↦ (hend k).2.1) (fun k ↦ (hend k).2.2) hx₁ hux₁
+  obtain ⟨φ, hφ, hchain⟩ := h zero_lt_one (fun k ↦ (hu k).contMDiffOn) hper
+    (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) (fun k ↦ (hend k).2.2) hx₁ hux₁
+  exact ⟨φ, hφ, hchain strictMono_id⟩
 
 /-- **Breaking continuation cylinders in a closed manifold converge to a chain of levels along
 their negative end.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`,
@@ -262,7 +264,7 @@ theorem exists_pos_forall_exists_strictMono_levels_neg_continuationHomotopy
   obtain ⟨hH₀', hH₀per', hJ₀s'⟩ :=
     contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH₀ hH₀per hJ₀s
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, h⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi hH₀' hH₀per' hJ₀s'
+    hω.exists_pos_forall_exists_strictMono_forall_levels_of_floer_Ioi hH₀' hH₀per' hJ₀s'
       hJ₀per.comp_neg he he_inj hde (fun t x ↦ hJt _ x) hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₀ hx₀ hux₀ ↦ ?_⟩
   -- The reflected cylinders are Floer half-cylinders of `-H₀(-t)` and `J(0, -t)` on `s ≥ 0`.
@@ -276,10 +278,11 @@ theorem exists_pos_forall_exists_strictMono_levels_neg_continuationHomotopy
   have hux₀' (k : ℕ) :
       Tendsto (fun s ↦ e (u k (-(s, 0)))) atTop (𝓝 (e ((fun t ↦ x₀ (-t)) 0))) := by
     simpa only [Prod.neg_mk, neg_zero, comp_def] using (hux₀ k).comp tendsto_neg_atTop_atBot
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, ⟨D, hlight⟩, hlev⟩ :=
+  obtain ⟨φ, hφ, hchain⟩ :=
     h (u := fun k w ↦ u k (-w)) neg_one_lt_zero
       (fun k ↦ ((hu k).comp contDiff_neg.contMDiff).contMDiffOn) (fun k ↦ (hend k).2.2.2)
       (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) (fun k ↦ (hend k).2.2.1) hx₀' hux₀'
+  obtain ⟨m, σ, hσ, htop, hb, hheavy, ⟨D, hlight⟩, hlev⟩ := hchain strictMono_id
   exact ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy,
     ⟨D, fun n s hs ↦ hlight n s (by rwa [zero_add])⟩, hlev⟩
 

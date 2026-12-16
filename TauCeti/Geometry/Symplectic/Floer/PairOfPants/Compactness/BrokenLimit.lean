@@ -33,9 +33,9 @@ and the reversed Hamiltonian `-H_∞(-t)` on the output end.
   (`exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`). For any cylindrical data, one subsequence carries a
   chain of levels along every end, with the properties of the chain along a single end
-  (`exists_pos_forall_exists_strictMono_levels_positiveEndChart`), and so does every further
-  subsequence of it. Every end is cut out of its own subsequence, and the properties of a chain
-  pass to further subsequences, so one extraction serves the three ends
+  (`exists_pos_forall_exists_strictMono_forall_levels_comp_positiveEndChart`), and so does every
+  further subsequence of it. Every end is cut out of its own subsequence, and the properties of a
+  chain pass to further subsequences, so one extraction serves the three ends
   (`TauCeti.extraction_forall_mem_finset`).
 * **The broken limit**
   (`exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_of_cylindrical`, in the
@@ -96,9 +96,9 @@ is, `H'_q(t) dt` in `φ'_q`) and `J_q(t)` in `φ'_q`, with energy over `S` at mo
 let every `e(uₖ(φ'_q(s, 0)))` converge to `e(x_q(0))` as `s → ∞`, for one-periodic orbits `x_q` of
 `H'_q`. Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every further subsequence `ψ`
 and at every end `q`, the conclusion of
-`exists_pos_forall_exists_strictMono_levels_positiveEndChart` holds with the constants of `q`:
-there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping along the end and drifting
-apart, at which the energy of the ends concentrates, and levels `v i`, Floer cylinders of
+`exists_pos_forall_exists_strictMono_forall_levels_comp_positiveEndChart` holds with the constants
+of `q`: there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping along the end and
+drifting apart, at which the energy of the ends concentrates, and levels `v i`, Floer cylinders of
 `H'_q(t) dt` and `J_q(t)` off finitely many bubbling points, to which the ends translated by the
 heights converge. The levels run between orbits `γ 0, …, γ m = x_q` of `H'_q`, and the chain starts
 at the end orbit of every limit of the solutions along the end: along every further subsequence
@@ -178,8 +178,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
             Tendsto (fun s ↦ e (g (positiveEndChart q (s, 0)))) atTop (𝓝 (e (y 0))) →
             γ 0 = y := by
   choose δ hδ ℓ hℓ κ hκ hlev using fun q ↦
-    hω.exists_pos_forall_exists_strictMono_levels_positiveEndChart (q := q) (Jq := Jq q) (hH q)
-      (hHs q) (hJq q) (hJqt q) (hJqp q) he he_inj hde (hnd q)
+    hω.exists_pos_forall_exists_strictMono_forall_levels_comp_positiveEndChart (q := q)
+      (Jq := Jq q) (hH q) (hHs q) (hJq q) (hJqt q) (hJqp q) he he_inj hde (hnd q)
   refine ⟨δ, ℓ, κ, fun q ↦ ⟨hδ q, hℓ q, hκ q⟩,
     fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x hx hux ↦ ?_⟩
   -- One extraction serves the three ends, since each end has its own further extraction and the
@@ -190,20 +190,13 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
     (TauCeti.extraction_forall_mem_finset (s := Finset.univ) (fun q _ ↦ h q)
       fun q _ ↦ hP q).imp fun _ h ↦ ⟨h.1, fun q ↦ h.2 q (Finset.mem_univ q)⟩
   refine hfin (fun q ψ _ ↦ ?_) fun q ψ ψ' hψ' h χ hχ ↦ h (hψ'.comp hχ)
-  -- Along the end `q`, the subsequence `u ∘ ψ` has a chain of levels along a further subsequence.
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlevi, hbase⟩ :=
+  -- Along the end `q`, the subsequence `u ∘ ψ` has a chain of levels along a further subsequence
+  -- `φ`, whose properties hold along every further subsequence of `φ`.
+  obtain ⟨φ, hφ, hchain⟩ :=
     hlev q (K := fun k ↦ K (ψ k)) (J := fun k ↦ J (ψ k)) (u := fun k ↦ u (ψ k))
       (fun k ↦ hKH (ψ k) q) (fun k ↦ hJe (ψ k) q) (fun k ↦ hu (ψ k)) (fun k ↦ hfl (ψ k)) hE0
       (fun k ↦ hE (ψ k)) (hx q) fun k ↦ hux (ψ k) q
-  -- Its properties hold along every further subsequence `χ`, at the heights `σ i (χ n)`.
-  refine ⟨φ, hφ, fun χ hχ ↦ ⟨m, fun i n ↦ σ i (χ n),
-    fun i j hij ↦ (hσ i j hij).comp hχ.tendsto_atTop, fun i ↦ (htop i).comp hχ.tendsto_atTop,
-    fun i n ↦ hb i (χ n), fun i n ↦ hheavy i (χ n),
-    hlight.imp fun D hD n s ↦ hD (χ n) s, γ, Z, v, hγm, hγ, fun i ↦ ?_,
-    fun χ' hχ' g hg y hy hgy ↦ hbase (hχ.comp hχ') hg hy hgy⟩⟩
-  obtain ⟨hZ, hcard, hv, hper, hconv, hfloer, hint, hlE, hbot, hbot', htop, htop'⟩ := hlevi i
-  exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto hχ.tendsto_atTop, hfloer, hint, hlE, hbot, hbot',
-    htop, htop'⟩
+  exact ⟨φ, hφ, fun χ hχ ↦ hchain hχ⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -326,10 +319,10 @@ subsequence `φ`:
   every disc about a point of `Z` eventually carrying energy at least `δ`;
 * along every end `q` there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping along the
   end and drifting apart, at which the energy of `u_(φ n) ∘ φ'_q` concentrates, with the window
-  conditions of `exists_pos_forall_exists_strictMono_levels_positiveEndChart` for the constants
-  `δ_q` and `ℓ_q`, and levels `w i`, Floer cylinders of `H'_q(t) dt` and `J_q(t)` of energy at most
-  `E` off finite sets `Z i` with `#(Z i) * κ_q ≤ E`, to which the ends translated by the heights
-  converge;
+  conditions of `exists_pos_forall_exists_strictMono_forall_levels_comp_positiveEndChart` for the
+  constants `δ_q` and `ℓ_q`, and levels `w i`, Floer cylinders of `H'_q(t) dt` and `J_q(t)` of
+  energy at most `E` off finite sets `Z i` with `#(Z i) * κ_q ≤ E`, to which the ends translated by
+  the heights converge;
 * the levels run between orbits `γ 0, …, γ m = x_q` of `H'_q`, and the chain starts at the end
   orbit of the limit: the loops `t ↦ v(φ'_q(s, t))` converge to `γ 0` as `s → ∞`, pointwise in `M`
   and uniformly after applying `e`. -/
