@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 public import TauCeti.RingTheory.SimpleModule.Socle
 
 /-!
@@ -80,6 +81,13 @@ theorem le_jacobson_of_ne_top_of_total (U : Submodule R M) (hU : U ≠ ⊤) :
 end Submodule
 
 namespace TauCeti
+
+/-- A nonzero uniserial module is indecomposable. -/
+theorem isIndecomposableModule_of_total (R M : Type*) [Semiring R] [AddCommMonoid M]
+    [Module R M] [Nontrivial M] [Std.Total (α := Submodule R M) (· ≤ ·)] :
+    IsIndecomposableModule R M := by
+  refine isIndecomposableModule_of_forall_isCompl fun U V h ↦ ?_
+  exact (total_of (· ≤ ·) U V).imp h.disjoint.eq_bot_of_le h.disjoint.eq_bot_of_ge
 
 variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
   [Std.Total (α := Submodule R M) (· ≤ ·)]

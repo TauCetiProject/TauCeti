@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.FiveLemma
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
@@ -43,7 +44,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   dimension-shifting induction on `Ext` (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives`
   and `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
 * Mathlib's long exact `Ext` sequences of a short exact sequence `S`, repackaged as
-  `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
+  `CategoryTheory.ShortComplex.ShortExact.extContravariantLongExactSeq` (a `TauCeti.LongExactSeq`)
+  and as `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
   `TauCeti.exact_precomp` for `CategoryTheory.Abelian.Ext.postcomp` and
   `CategoryTheory.Abelian.Ext.precomp`, and `TauCeti.exact_postcompOfLinear` and
   `TauCeti.exact_precompOfLinear` for their `R`-linear forms; `TauCeti.exact_precomp₁` and
@@ -537,6 +539,38 @@ lemma ext_eq_zero_of_exists_f_comp_eq [Projective S.X₂] {Y : C}
     change (Ext.mk₀ S.f).comp (Ext.mk₀ ψ) (add_zero 0) = x₁
     rw [Ext.mk₀_comp_mk₀, hψ, Ext.mk₀_addEquiv₀_apply]
   exact Subsingleton.elim _ _
+
+/-- The contravariant long exact sequence in `Ext(-, F)` induced by a short exact sequence `hS` in
+an abelian category with `HasExt`. -/
+@[expose] noncomputable def extContravariantLongExactSeq (F : C) : TauCeti.LongExactSeq where
+  A n := Ext.{w} S.X₃ F n
+  B n := Ext.{w} S.X₂ F n
+  C n := Ext.{w} S.X₁ F n
+  f n := (Ext.mk₀ S.g).precomp F (zero_add n)
+  g n := (Ext.mk₀ S.f).precomp F (zero_add n)
+  δ n := hS.extClass.precomp F (add_comm 1 n)
+  exact_f_g n := TauCeti.exact_precomp hS F n
+  exact_g_delta n := TauCeti.exact_precomp₁ hS F n (n + 1) (add_comm 1 n)
+  exact_delta_f n := TauCeti.exact_precomp₃ hS F n (n + 1) (add_comm 1 n)
+  injective_f := have := hS.epi_g; Ext.precomp_mk₀_injective_of_epi F S.g
+
+/-- The `f` map of `extContravariantLongExactSeq` is precomposition with `Ext.mk₀ S.g`. -/
+@[simp]
+lemma extContravariantLongExactSeq_f (F : C) (n : ℕ) (x : Ext.{w} S.X₃ F n) :
+    (hS.extContravariantLongExactSeq F).f n x = (Ext.mk₀ S.g).comp x (zero_add n) :=
+  rfl
+
+/-- The `g` map of `extContravariantLongExactSeq` is precomposition with `Ext.mk₀ S.f`. -/
+@[simp]
+lemma extContravariantLongExactSeq_g (F : C) (n : ℕ) (x : Ext.{w} S.X₂ F n) :
+    (hS.extContravariantLongExactSeq F).g n x = (Ext.mk₀ S.f).comp x (zero_add n) :=
+  rfl
+
+/-- The connecting map `δ` of `extContravariantLongExactSeq` is precomposition by `hS.extClass`. -/
+@[simp]
+lemma extContravariantLongExactSeq_δ (F : C) (n : ℕ) (x : Ext.{w} S.X₁ F n) :
+    (hS.extContravariantLongExactSeq F).δ n x = hS.extClass.comp x (add_comm 1 n) :=
+  rfl
 
 end CategoryTheory.ShortComplex.ShortExact
 

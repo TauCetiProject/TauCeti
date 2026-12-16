@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Linear.Free
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
+public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
 
 /-!
 # The radical of the linearization of a preorder
@@ -14,7 +15,10 @@ public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 Let `α` be a preorder. Over any commutative ring `R`, a morphism `X ⟶ Y` of `Free R α` is
 radical when it vanishes or `Y ≤ X` fails (`TauCeti.mem_jacobsonRadical_free_of_imp`): there is
 then no nonzero morphism `Y ⟶ X` to compose it with. In particular the embedded arrow `X ⟶ Y` of a
-strict inequality `X < Y` is radical (`TauCeti.embedding_map_mem_jacobsonRadical_free`).
+strict inequality `X < Y` is radical (`TauCeti.embedding_map_mem_jacobsonRadical_free`). As the
+radical of a von Neumann regular category vanishes, `Free R α` is not von Neumann regular as soon
+as `α` has elements `X < Y` and `R` is nontrivial
+(`TauCeti.not_isVonNeumannRegularCategory_free`).
 
 Over a field `k` the converse holds, so the radical of `Free k α` consists exactly of the
 morphisms `X ⟶ Y` that vanish or for which `Y ≤ X` fails
@@ -54,6 +58,14 @@ theorem embedding_map_mem_jacobsonRadical_free {X Y : α} (h : X < Y) :
     (Free.embedding R α).map (homOfLE h.le) ∈
       jacobsonRadical ((Free.embedding R α).obj X) ((Free.embedding R α).obj Y) :=
   mem_jacobsonRadical_free_of_imp R fun hYX ↦ absurd hYX h.not_ge
+
+/-- The linearization of a preorder with elements `a < b` over a nontrivial ring is not von
+Neumann regular: the embedded arrow `a ⟶ b` is a nonzero radical morphism. -/
+theorem not_isVonNeumannRegularCategory_free [Nontrivial R] {a b : α} (hab : a < b) :
+    ¬ IsVonNeumannRegularCategory (Free R α) := fun _ ↦
+  Free.embedding_map_ne_zero R _ <| by
+    have h := embedding_map_mem_jacobsonRadical_free R hab
+    rwa [IsVonNeumannRegularCategory.jacobsonRadical_eq_bot, AddSubgroup.mem_bot] at h
 
 end CommRing
 

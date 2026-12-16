@@ -53,6 +53,16 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {s : ℝ}
 
+/-- The unimodular factor `u(x) = e^{2isx} conj a(s, x) / a(s, x)` of the boundary concatenation
+law has norm one at every real `x`, since `a(s, x) ≠ 0` there. -/
+theorem norm_exp_mul_conj_diracScatteringA_div_eq_one (hI : IntegrableOn q (Icc 0 s))
+    (hs : 0 ≤ s) (x : ℝ) :
+    ‖exp (2 * I * (s * x)) * conj (diracScatteringA q s x) / diracScatteringA q s x‖ = 1 := by
+  simp only [mul_div_assoc, norm_mul, ← Circle.ofConjDivSelf_coe _
+    (diracScatteringA_ne_zero_of_im_nonneg hI hs (z := x) (by simp)), Circle.norm_coe,
+    Complex.norm_exp]
+  simp
+
 variable (hq : MemLp q 2 (volume.restrict (Ici 0))) (hs : 0 ≤ s)
 include hq hs
 
@@ -176,15 +186,11 @@ theorem ae_norm_diracScatteringABoundary_sq_mul_one_sub_eq :
   filter_upwards [ae_diracScatteringABoundary_eq_mul_one_add hq hs,
     ae_diracNonlinearFourierBoundary_eq_add_div hq hs, ae_one_add_mul_conj_ne_zero hq hs]
     with x hfac hρ hD
-  have hA₀ := diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs
-    (z := x) (by simp)
+  have hu := norm_exp_mul_conj_diracScatteringA_div_eq_one
+    (hq.integrableOn_Icc_of_Ici one_le_two) hs x
   set u := exp (2 * I * (s * x)) * conj (diracScatteringA q s x) / diracScatteringA q s x
   set ρ₂ := diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x
   set ρ₁ := diracScatteringRho q s x
-  have hu : ‖u‖ = 1 := by
-    simp only [u, mul_div_assoc, norm_mul, ← Circle.ofConjDivSelf_coe _ hA₀, Circle.norm_coe,
-      Complex.norm_exp]
-    simp
   have h1 : (1 : ℂ) - conj (-ρ₁) * (u * ρ₂) = 1 + u * ρ₂ * conj ρ₁ := by
     rw [map_neg]
     ring

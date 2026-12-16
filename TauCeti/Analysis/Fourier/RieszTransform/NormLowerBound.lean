@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Regularized
+public import TauCeti.Analysis.Fourier.Multiplier.Prod
 public import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.LowerSemicontinuity
 import Mathlib.LinearAlgebra.Transvection.Basic
@@ -21,6 +22,8 @@ require a Hilbert structure, reflexivity, or a UMD assumption on the fibre.
 
 High-frequency dilations also pass a regularized Riesz bound to the homogeneous symbol.
 Thus a regularized Riesz bound controls the directional Hilbert multiplier as well.
+The directional Hilbert norm equals the line Hilbert norm, giving the line Hilbert norm
+as a lower bound for both homogeneous and regularized unit-direction Riesz norms.
 
 ## References
 
@@ -142,5 +145,25 @@ theorem fourierMultiplierNorm_directionalHilbert_le_riesz (hp : p ≠ 0) {v : V}
   apply le_fourierMultiplierNorm_iff.mpr
   intro C hC
   exact (hC.directionalHilbert_of_riesz hp hv).norm_le
+
+/-- The line Hilbert multiplier norm is no larger than any unit-direction Riesz multiplier
+norm on a Euclidean space, for arbitrary complex Banach fibres. -/
+theorem fourierMultiplierNorm_hilbert_le_riesz (hp : p ≠ 0) {v : V} (hv : ‖v‖ = 1) :
+    fourierMultiplierNorm p
+        (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ≤
+      fourierMultiplierNorm p (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) := by
+  rw [← fourierMultiplierNorm_comp_inner hp hv]
+  exact fourierMultiplierNorm_directionalHilbert_le_riesz hp hv
+
+/-- Nonnegative regularization of a unit-direction Riesz symbol cannot lower its multiplier
+norm below the line Hilbert norm. -/
+theorem fourierMultiplierNorm_hilbert_le_regularizedRiesz (hp : p ≠ 0) (a : ℝ≥0)
+    {v : V} (hv : ‖v‖ = 1) :
+    fourierMultiplierNorm p
+        (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ≤
+      fourierMultiplierNorm p
+        (fun ξ : V ↦ NNReal.regularizedRieszSymbol a v ξ • ContinuousLinearMap.id ℂ X) :=
+  (fourierMultiplierNorm_hilbert_le_riesz hp hv).trans
+    (fourierMultiplierNorm_riesz_le_regularizedRiesz hp a v)
 
 end TauCeti

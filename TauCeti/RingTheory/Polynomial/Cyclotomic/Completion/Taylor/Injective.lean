@@ -9,9 +9,11 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+import TauCeti.FieldTheory.Minpoly.PowDvd
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Cofinal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
@@ -49,6 +51,17 @@ the expansion of `ℤ[q]^{1, 6}` at `1` forgets the component at the order `6`. 
 which is not separated at `2`, the linear factors `q - i` and `q + i` of `Φ₄` are comaximal, and
 the expansion at `i` forgets the component at `-i`.
 
+The separation is not needed when `Φ_n` is irreducible over a field `F` containing `R`
+(`TauCeti.CycloCompletion.taylorAt_injective_of_irreducible`). Every index of `R[q]^{n}` is a power
+`Φ_n ^ k`, and an element whose first `k` Taylor coefficients at `ζ` vanish has a representative
+modulo `Φ_n ^ k` divisible by `(q - ζ) ^ k`. The irreducible `Φ_n` is separable over `F`
+(`Polynomial.separable_cyclotomic_of_irreducible`), so `Φ_n ^ k` divides that representative
+(`Polynomial.Monic.pow_dvd_iff_X_sub_C_pow_dvd_map`). This is Galois descent: as `Φ_n` is
+irreducible over the fraction field of `R`, vanishing to order `k` at one root of `Φ_n` is vanishing
+to order `k` at all its roots, and so divisibility by `Φ_n ^ k`. For instance `ℤ[1/3][q]^{3}` is a
+domain whose Taylor map at a root of `Φ₃` is injective, although `ℤ[1/3]` is not `3`-adically
+separated.
+
 ## Main results
 
 * `TauCeti.CycloCompletion.taylorAt_injective`: **Habiro's rigidity theorem.**
@@ -58,6 +71,11 @@ the expansion at `i` forgets the component at `-i`.
   `TauCeti.CycloCompletion.isDomain_int_of_isCycloAdjConnected`: a connected cyclotomic completion
   containing a positive order at which `R` is separated as above is a domain; over `ℤ`, any
   connected one containing a positive order.
+* `TauCeti.CycloCompletion.isDomain_int_pos`: the Habiro ring `ℤ[q]^{ℕ_{>0}}` is a domain, as an
+  instance.
+* `TauCeti.CycloCompletion.taylorAt_injective_of_irreducible`,
+  `TauCeti.CycloCompletion.isDomain_of_isCycloAdjConnected_of_irreducible`: rigidity, and the
+  domain property, without separation when `Φ_n` is irreducible over a field containing `R`.
 
 ## References
 
@@ -220,6 +238,63 @@ theorem isDomain_of_isCycloAdjConnected [IsDomain R] {S : Set ℕ} (hS : IsCyclo
 theorem isDomain_int_of_isCycloAdjConnected {S : Set ℕ} (hS : IsCycloAdjConnected ℤ S) {n : ℕ}
     (hn : n ∈ S) (hpos : 0 < n) : IsDomain (CycloCompletion ℤ S) :=
   isDomain_of_isCycloAdjConnected hS hn hpos fun _ hp _ _ ↦ hp.isHausdorff_int_span_singleton
+
+/-- The Habiro ring `ℤ[q]^{ℕ_{>0}}`, the integral completion at all positive orders, is a domain
+(Habiro, Corollary 5.1). -/
+instance isDomain_int_pos : IsDomain (CycloCompletion ℤ {n | 0 < n}) :=
+  isDomain_int_of_isCycloAdjConnected isCycloAdjConnected_int_pos (n := 1) Nat.one_pos Nat.one_pos
+
+/-! ### Rigidity when `Φ_n` is irreducible -/
+
+/-- **Taylor rigidity at an irreducible `Φ_n`.** Let `S` be a set of orders connected over `R`, and
+let `n ∈ S` be an order such that `Φ_n` is irreducible over a field `F` containing `R`. Then the
+Taylor expansion of `R[q]^S` at any root `ζ` of `Φ_n` in any `R`-algebra `B` containing `R` is
+injective. Unlike `TauCeti.CycloCompletion.taylorAt_injective`, no separation of `R` is needed. -/
+theorem taylorAt_injective_of_irreducible {S : Set ℕ} (hS : IsCycloAdjConnected R S) {n : ℕ}
+    (hn : n ∈ S) {F : Type*} [Field F] [Algebra R F] [FaithfulSMul R F]
+    (hirr : Irreducible (cyclotomic n F)) {B : Type*} [CommRing B] [Algebra R B]
+    [FaithfulSMul R B] {ζ : B} (hζ : aeval ζ (cyclotomic n R) = 0) :
+    Function.Injective (taylorAt hn ζ hζ) := by
+  have hirr' : Irreducible ((cyclotomic n R).map (algebraMap R F)) := by rwa [map_cyclotomic]
+  have hsep : ((cyclotomic n R).map (algebraMap R F)).Separable := by
+    rw [map_cyclotomic]
+    exact separable_cyclotomic_of_irreducible hirr
+  -- On `R[q]^{n}`: every index is a power `Φ_n ^ k`, and an element whose first `k` Taylor
+  -- coefficients vanish has a representative modulo `Φ_n ^ k` divisible by `(X - ζ) ^ k`.
+  have hsingle : Function.Injective (taylorAt (Set.mem_singleton n) ζ hζ) := by
+    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    ext f
+    obtain ⟨k, hk⟩ : ∃ k, cyclotomic n R ^ k = f :=
+      Submonoid.mem_closure_singleton.1 (by simpa [cycloIndex_def] using f.property)
+    obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj f x)
+    rw [map_zero, ← hg, AdjoinRoot.mk_eq_zero, ← hk,
+      (cyclotomic.monic n R).pow_dvd_iff_X_sub_C_pow_dvd_map hirr' hsep hζ,
+      X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero]
+    intro i hi
+    rw [hasseDeriv_map, eval_map_algebraMap, ← coeff_taylorAt_of_proj_eq_mk (Set.mem_singleton n)
+      ζ hζ (hk ▸ pow_dvd_pow _ hi) hg.symm, hx, map_zero]
+  -- Restriction to `{n}` is injective and does not change the Taylor expansion.
+  intro x y hxy
+  refine restrict_injective_of_isCycloAdjConnected hS (Set.singleton_nonempty n)
+    (Set.singleton_subset_iff.2 hn) (hsingle ?_)
+  rwa [taylorAt_restrict, taylorAt_restrict]
+
+/-- **A connected cyclotomic completion at an irreducible `Φ_n` is a domain.** If the set of orders
+`S` is connected over `R` and contains an order `n` such that `Φ_n` is irreducible over a field `F`
+containing `R`, then `R[q]^S` is a domain. By
+`TauCeti.CycloCompletion.taylorAt_injective_of_irreducible` at the root of `Φ_n` in the field
+`F[q]/(Φ_n)`, it embeds in the power series over that field. -/
+theorem isDomain_of_isCycloAdjConnected_of_irreducible {S : Set ℕ}
+    (hS : IsCycloAdjConnected R S) {n : ℕ} (hn : n ∈ S) {F : Type*} [Field F] [Algebra R F]
+    [FaithfulSMul R F] (hirr : Irreducible (cyclotomic n F)) : IsDomain (CycloCompletion R S) := by
+  have : Fact (Irreducible (cyclotomic n F)) := ⟨hirr⟩
+  have : FaithfulSMul R (AdjoinRoot (cyclotomic n F)) :=
+    (faithfulSMul_iff_algebraMap_injective _ _).2 <| by
+      rw [IsScalarTower.algebraMap_eq R F]
+      exact (algebraMap F _).injective.comp (FaithfulSMul.algebraMap_injective R F)
+  have hζ : aeval (AdjoinRoot.root (cyclotomic n F)) (cyclotomic n R) = 0 := by
+    rw [← aeval_map_algebraMap F, map_cyclotomic, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+  exact (taylorAt_injective_of_irreducible hS hn hirr hζ).isDomain _
 
 end CycloCompletion
 
