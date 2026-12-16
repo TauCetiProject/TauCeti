@@ -39,7 +39,9 @@ geometric degrees.
 
 ## Main definitions and results
 
-* `TauCeti.Instanton.ReducibleMaps.Hom`: a chain map with the corrections `Δ`, `Δ'` and `K`.
+* `TauCeti.Instanton.ReducibleMaps.Hom`: a chain map with the corrections `Δ`, `Δ'` and `K`,
+  with its identity `TauCeti.Instanton.ReducibleMaps.Hom.id` and composition
+  `TauCeti.Instanton.ReducibleMaps.Hom.comp`.
 * `TauCeti.Instanton.ReducibleMaps.Hom.exists_homologyδ_homologyMap`,
   `TauCeti.Instanton.ReducibleMaps.Hom.exists_homologyMap_homologyδ'`: the triangular change of
   the maps `δⱼ` and of the classes `δ'ⱼ`.
@@ -53,6 +55,8 @@ geometric degrees.
 * `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomologyEquiv`: the isomorphism `Î ≃ Î'` in a
   degree where `f_*` is bijective, with
   `TauCeti.Instanton.ReducibleMaps.Hom.reducedPointMap_comp_mapReducedHomologyEquiv`.
+* `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomology_id`,
+  `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomology_comp`: functoriality of `Î`.
 
 ## References
 
@@ -70,7 +74,7 @@ namespace TauCeti.Instanton
 
 namespace ReducibleMaps
 
-variable {R : Type*} [Ring R] {C C' : ChainComplex (ModuleCat R) (ZMod 8)}
+variable {R : Type*} [Ring R] {C C' C'' : ChainComplex (ModuleCat R) (ZMod 8)}
 
 /-- A **morphism of reducible maps** from `D` on `C` to `D'` on `C'`: a chain map `f : C → C'`
 with corrections `Δ : C₀ → R`, `Δ' ∈ C'₅` and a homotopy `K : Cᵢ → C'ᵢ₋₃` such that
@@ -106,7 +110,7 @@ structure Hom (D : ReducibleMaps C) (D' : ReducibleMaps C') where
 
 namespace Hom
 
-variable {D : ReducibleMaps C} {D' : ReducibleMaps C'} (φ : Hom D D')
+variable {D : ReducibleMaps C} {D' : ReducibleMaps C'} {D'' : ReducibleMaps C''} (φ : Hom D D')
 
 /-- `δ f = δ + Δ d` on an element. -/
 lemma δ_f_apply (i : ZMod 8) (x : C.X i) :
@@ -126,6 +130,57 @@ lemma ν_f_apply {i m n j : ZMod 8} (hm : m + 1 = i) (hn : j + 1 = n) (x : C.X i
   rw [two_nsmul, two_nsmul] at h
   rw [mul_smul, mul_smul, two_smul, two_smul]
   exact (sub_eq_iff_eq_add.1 h).trans (by abel)
+
+variable (D) in
+/-- The identity morphism of reducible maps, with no corrections. -/
+@[expose, simps]
+protected def id : Hom D D where
+  f := 𝟙 C
+  Δ _ := 0
+  Δ' _ := 0
+  K _ _ := 0
+  Δ_eq_zero _ _ := rfl
+  Δ'_eq_zero _ _ := rfl
+  K_eq_zero _ _ _ := rfl
+  δ_comp_f _ := by simp
+  f_δ' _ := by simp
+  comm _ _ := by simp
+
+/-- The composite `ψ φ` of morphisms of reducible maps, with corrections `Δ_φ + Δ_ψ f_φ` and
+`f_ψ Δ'_φ + Δ'_ψ` and homotopy `K_ψ f_φ + f_ψ K_φ + 2 Δ'_ψ Δ_φ`. -/
+@[expose, simps]
+def comp (ψ : Hom D' D'') (φ : Hom D D') : Hom D D'' where
+  f := φ.f ≫ ψ.f
+  Δ i := φ.Δ i + ψ.Δ i ∘ₗ (φ.f.f i).hom
+  Δ' i := (ψ.f.f i).hom (φ.Δ' i) + ψ.Δ' i
+  K i j := ψ.K i j ∘ₗ (φ.f.f i).hom + (ψ.f.f j).hom ∘ₗ φ.K i j +
+    2 • (φ.Δ i).smulRight (ψ.Δ' j)
+  Δ_eq_zero i hi := by rw [φ.Δ_eq_zero i hi, ψ.Δ_eq_zero i hi, LinearMap.zero_comp, add_zero]
+  Δ'_eq_zero i hi := by rw [φ.Δ'_eq_zero i hi, ψ.Δ'_eq_zero i hi, map_zero, add_zero]
+  K_eq_zero i j hij := by
+    rw [φ.K_eq_zero i j hij, ψ.K_eq_zero i j hij]
+    by_cases hi : i = 0
+    · subst hi
+      rw [ψ.Δ'_eq_zero j fun hj ↦ hij (by subst hj; decide)]
+      simp
+    · rw [φ.Δ_eq_zero i hi]
+      simp
+  δ_comp_f i := LinearMap.ext fun x ↦ by
+    simp [ψ.δ_f_apply, φ.δ_f_apply, add_assoc, HomologicalComplex.Hom.comm_apply]
+  f_δ' i := by
+    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, φ.f_δ',
+      ψ.f_δ', map_add, HomologicalComplex.Hom.comm_apply]
+    abel
+  comm i j := LinearMap.ext fun x ↦ by
+    have hψ := ψ.ν_f_apply (m := i - 1) (n := j + 1) (sub_add_cancel i 1) rfl (φ.f.f i x)
+    have hφ := φ.ν_f_apply (m := i - 1) (n := j + 1) (sub_add_cancel i 1) rfl x
+    -- Expand both relations; `δ f_φ = δ + Δ_φ d` and `f_ψ δ'(1) = δ'(1) + d Δ'_ψ` turn the
+    -- cross terms into those of the composite.
+    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.sub_apply,
+      LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smulRight_apply, hψ, hφ, map_add,
+      map_smul, ψ.f_δ', φ.δ_f_apply, HomologicalComplex.Hom.comm_apply, smul_add, add_smul,
+      mul_smul, two_smul]
+    abel
 
 /-- On chains, `δ νᵏ f` differs from `δ νᵏ` by a combination of the lower iterates `δ νˡ`,
 `l < k`, and a map vanishing on cycles. -/
@@ -377,6 +432,36 @@ theorem reducedPointMap_comp_mapReducedHomologyEquiv {i : ZMod 8}
     D'.reducedPointMap i ∘ₗ (φ.mapReducedHomologyEquiv h).toLinearMap =
       (φ.mapReducedHomologyEquiv h').toLinearMap ∘ₗ D.reducedPointMap i :=
   φ.reducedPointMap_comp_mapReducedHomology i
+
+/-! ### Functoriality -/
+
+/-- The identity induces the identity of `Î`. -/
+@[simp]
+theorem mapReducedHomology_id (i : ZMod 8) :
+    (Hom.id D).mapReducedHomology i = LinearMap.id :=
+  Submodule.linearMap_qext _ (LinearMap.ext fun _ ↦ by simp)
+
+/-- The map of reduced homology induced by a composite is the composite of the induced maps. -/
+@[simp]
+theorem mapReducedHomology_comp (ψ : Hom D' D'') (i : ZMod 8) :
+    (ψ.comp φ).mapReducedHomology i = ψ.mapReducedHomology i ∘ₗ φ.mapReducedHomology i :=
+  Submodule.linearMap_qext _ (LinearMap.ext fun _ ↦ by simp [homologyMap_comp])
+
+/-- The identity induces the identity isomorphism of `Î`. -/
+@[simp]
+theorem mapReducedHomologyEquiv_id {i : ZMod 8}
+    (h : Function.Bijective (homologyMap (Hom.id D).f i)) :
+    (Hom.id D).mapReducedHomologyEquiv h = LinearEquiv.refl R _ :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+/-- The isomorphism of reduced homology induced by a composite is the composite of the induced
+isomorphisms. -/
+theorem mapReducedHomologyEquiv_comp (ψ : Hom D' D'') {i : ZMod 8}
+    (h : Function.Bijective (homologyMap (ψ.comp φ).f i))
+    (hφ : Function.Bijective (homologyMap φ.f i)) (hψ : Function.Bijective (homologyMap ψ.f i)) :
+    (ψ.comp φ).mapReducedHomologyEquiv h =
+      (φ.mapReducedHomologyEquiv hφ).trans (ψ.mapReducedHomologyEquiv hψ) :=
+  LinearEquiv.ext fun _ ↦ by simp
 
 end Hom
 
