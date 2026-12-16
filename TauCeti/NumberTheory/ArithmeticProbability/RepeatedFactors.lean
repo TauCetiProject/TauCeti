@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.NumberTheory.ArithmeticProbability.Divisibility
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Algebra.GCDMonoid.FinsetLemmas
+import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.PSeries
 import TauCeti.Data.Nat.Factorization.FilterPowDvd
 import TauCeti.NumberTheory.ArithmeticFunction.RepeatedFactors
@@ -417,15 +418,12 @@ theorem empiricalMeasure_add_one_real_le_cardFactors_sub_cardDistinctFactors_le_
     (u : ℝ) :
     (empiricalMeasure (· + 1) m : Measure ℕ).real {n | u ≤ (Ω n : ℝ) - ω n} ≤
       exp (2 - log (3 / 2) * u) := by
-  have ht : 0 < log (3 / 2 : ℝ) := log_pos (by norm_num)
-  have hset : {n : ℕ | u ≤ (Ω n : ℝ) - ω n} =
-      {n | exp (log (3 / 2) * u) ≤ exp (log (3 / 2) * ((Ω n : ℝ) - ω n))} := by
-    ext n
-    simp only [Set.mem_ofPred_eq, exp_le_exp, mul_le_mul_iff_right₀ ht]
-  rw [hset, exp_sub, le_div_iff₀' (exp_pos _)]
-  exact (mul_meas_ge_le_integral_of_nonneg (.of_forall fun _ => (exp_pos _).le)
-    (integrable_empiricalMeasure _) _).trans
+  refine (ProbabilityTheory.measure_ge_le_exp_mul_mgf (X := fun n => (Ω n : ℝ) - ω n) u
+    (log_pos (by norm_num : (1 : ℝ) < 3 / 2)).le (integrable_empiricalMeasure _)).trans ?_
+  rw [sub_eq_neg_add, exp_add, neg_mul_eq_neg_mul]
+  exact mul_le_mul_of_nonneg_left
     (integral_empiricalMeasure_add_one_exp_mul_cardFactors_sub_cardDistinctFactors_le m)
+    (exp_pos _).le
 
 /-- **Scaled moments of the excess.** Under the uniform probability measure on `{1, ..., N}`, for
 `s ≥ 0` the `k`-th absolute moment of `(Ω n - ω n) / s` is at most
