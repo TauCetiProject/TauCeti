@@ -24,16 +24,19 @@ morphisms `V' → V → V''` is a *short exact sequence* when the underlying seq
 and both sequences of lattices `0 → Lᵢ' → Lᵢ → Lᵢ'' → 0` are short exact. This is the exact
 structure on bilattices: a sequence is short exact exactly when it is short exact on `K`-spaces
 and both arrows are strict (`TauCeti.Bilattice.shortExact_iff`). Short exactness of the
-`K`-spaces alone is not enough: for an element `r ≠ 0` of the Jacobson radical of `R`, such as a
-uniformizer of a discrete valuation ring, multiplication by `r` on a nonzero bilattice is a
-bijection that is not strict (`TauCeti.Bilattice.not_isStrict_smulHom`), hence not an isomorphism.
+`K`-spaces alone is not enough: for an element `r` of the Jacobson radical of `R` whose image in
+`K` is nonzero, such as a uniformizer of a discrete valuation ring, multiplication by `r` on a
+nonzero bilattice is a bijection that is not strict (`TauCeti.Bilattice.not_isStrict_smulHom`),
+hence not an isomorphism.
 A morphism is an isomorphism exactly when it is bijective and strict
 (`TauCeti.Bilattice.isIso_iff_bijective_isStrict`).
 
 Over a valuation ring with fraction field `K`, every `K`-subspace `W` of a bilattice carries the
 induced bilattice `(W, L₁ ∩ W, L₂ ∩ W)`, the quotient `V / W` carries the image bilattice, and
 `W → V → V / W` is a short exact sequence of bilattices
-(`TauCeti.Bilattice.shortExact_subtype_mkQ`).
+(`TauCeti.Bilattice.shortExact_subtype_mkQ`). Morphisms killing `W` descend to the quotient
+(`TauCeti.Bilattice.liftQ`) and morphisms landing in `W` factor through the subspace
+(`TauCeti.Bilattice.codRestrict`).
 
 Over a discrete valuation ring the *type* of a bilattice is the multiset of elementary divisors of
 `L₂` relative to `L₁` (`Submodule.latticeElementaryDivisors`); isomorphic bilattices have the same
@@ -338,10 +341,11 @@ theorem bijective_smulHom (X : Bilattice.{w} R K) {r : R} (hr : algebraMap R K r
   rw [this]
   exact LinearEquiv.bijective _
 
-/-- **Multiplication by a nonunit is not strict.** Multiplication by a nonzero element `r` of the
-Jacobson radical of `R` (for a local ring, of its maximal ideal) on a nonzero bilattice is a
-bijection, but it is not strict: strictness would give `r L₁ = L₁`, which Nakayama's lemma rules
-out. -/
+/-- **Multiplication by an element of the Jacobson radical is not strict.** Multiplication by an
+element `r` of the Jacobson radical of `R` (for a local ring, of its maximal ideal) whose image in
+`K` is nonzero, on a nonzero bilattice, is a bijection, but it is not strict: strictness would
+give `r L₁ = L₁`, which Nakayama's lemma rules out. The hypothesis on the image of `r` is needed:
+for `algebraMap R K r = 0` the map is zero, and the zero map is strict. -/
 theorem not_isStrict_smulHom (X : Bilattice.{w} R K) [Nontrivial X] {r : R}
     (hr : r ∈ Ring.jacobson R) (hr₀ : algebraMap R K r ≠ 0) : ¬ (X.smulHom r).IsStrict := by
   intro h
@@ -357,11 +361,17 @@ theorem not_isStrict_smulHom (X : Bilattice.{w} R K) [Nontrivial X] {r : R}
   rw [hbot, bot_coe, span_zero_singleton] at this
   exact bot_ne_top this
 
-/-- Multiplication by a nonzero element of the Jacobson radical of `R` on a nonzero bilattice is
-a bijective morphism which is not an isomorphism. -/
+/-- Multiplication by an element of the Jacobson radical of `R` on a nonzero bilattice is not an
+isomorphism. When its image in `K` is nonzero it is bijective but not strict
+(`TauCeti.Bilattice.not_isStrict_smulHom`); otherwise it is the zero map. -/
 theorem not_isIso_smulHom (X : Bilattice.{w} R K) [Nontrivial X] {r : R}
-    (hr : r ∈ Ring.jacobson R) (hr₀ : algebraMap R K r ≠ 0) : ¬ IsIso (X.smulHom r) :=
-  fun h ↦ X.not_isStrict_smulHom hr hr₀ (isIso_iff_bijective_isStrict.1 h).2
+    (hr : r ∈ Ring.jacobson R) : ¬ IsIso (X.smulHom r) := by
+  intro h
+  obtain ⟨hb, hs⟩ := isIso_iff_bijective_isStrict.1 h
+  by_cases hr₀ : algebraMap R K r = 0
+  · obtain ⟨x, hx⟩ := exists_ne (0 : X)
+    exact hx (hb.1 (by simp [← algebraMap_smul K r, hr₀]))
+  · exact X.not_isStrict_smulHom hr hr₀ hs
 
 /-- The bilattice `(V, L₂, L₁)` obtained by exchanging the two lattices. -/
 abbrev swap (X : Bilattice.{w} R K) : Bilattice.{w} R K :=
@@ -420,6 +430,35 @@ theorem mkQ_hom (X : Bilattice.{w} R K) (W : Submodule K X) : (X.mkQ W).hom = W.
 theorem isStrict_mkQ (X : Bilattice.{w} R K) (W : Submodule K X) : (X.mkQ W).IsStrict :=
   (isStrict_iff_of_surjective W.mkQ_surjective).2 ⟨rfl, rfl⟩
 
+/-- A morphism of bilattices killing `W` descends to the bilattice induced on the quotient by `W`.
+-/
+def liftQ (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K} (f : X ⟶ Y)
+    (h : W ≤ LinearMap.ker f.hom) : X.quotient W ⟶ Y :=
+  ofHom (W.liftQ f.hom h)
+    (fun _ ⟨x, hx, hy⟩ ↦ hy ▸ f.apply_mem_lattice₁ x hx)
+    (fun _ ⟨x, hx, hy⟩ ↦ hy ▸ f.apply_mem_lattice₂ x hx)
+
+@[simp]
+theorem liftQ_hom (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K} (f : X ⟶ Y)
+    (h : W ≤ LinearMap.ker f.hom) : (X.liftQ W f h).hom = W.liftQ f.hom h := (rfl)
+
+@[simp, reassoc]
+theorem mkQ_liftQ (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K} (f : X ⟶ Y)
+    (h : W ≤ LinearMap.ker f.hom) : X.mkQ W ≫ X.liftQ W f h = f :=
+  hom_ext (W.liftQ_mkQ f.hom h)
+
+/-- Morphisms out of the bilattice induced on a quotient agree once they agree after the
+projection. -/
+theorem quotient_hom_ext (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K}
+    {g₁ g₂ : X.quotient W ⟶ Y} (h : X.mkQ W ≫ g₁ = X.mkQ W ≫ g₂) : g₁ = g₂ :=
+  hom_ext (W.linearMap_qext (congrArg Hom.hom h))
+
+/-- The descent of a morphism to the quotient is the unique morphism factoring it. -/
+theorem liftQ_unique (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K}
+    (f : X ⟶ Y) (h : W ≤ LinearMap.ker f.hom) (g : X.quotient W ⟶ Y) (hg : X.mkQ W ≫ g = f) :
+    g = X.liftQ W f h :=
+  X.quotient_hom_ext W (by rw [hg, mkQ_liftQ])
+
 end Quotient
 
 section Subspace
@@ -451,6 +490,34 @@ theorem subtype_hom (X : Bilattice.{w} R K) (W : Submodule K X) :
 /-- The inclusion of the bilattice induced on a subspace is strict. -/
 theorem isStrict_subtype (X : Bilattice.{w} R K) (W : Submodule K X) : (X.subtype W).IsStrict :=
   (isStrict_iff_of_injective W.injective_subtype).2 ⟨rfl, rfl⟩
+
+/-- A morphism of bilattices landing in `W` factors through the bilattice induced on `W`. -/
+def codRestrict (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K} (f : Y ⟶ X)
+    (h : ∀ y, f.hom y ∈ W) : Y ⟶ X.subspace W :=
+  ofHom (f.hom.codRestrict W h) (fun y hy ↦ f.apply_mem_lattice₁ y hy)
+    (fun y hy ↦ f.apply_mem_lattice₂ y hy)
+
+@[simp]
+theorem codRestrict_hom (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K}
+    (f : Y ⟶ X) (h : ∀ y, f.hom y ∈ W) : (X.codRestrict W f h).hom = f.hom.codRestrict W h :=
+  (rfl)
+
+@[simp, reassoc]
+theorem codRestrict_subtype (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K}
+    (f : Y ⟶ X) (h : ∀ y, f.hom y ∈ W) : X.codRestrict W f h ≫ X.subtype W = f :=
+  (rfl)
+
+/-- Morphisms into the bilattice induced on a subspace agree once they agree after the inclusion.
+-/
+theorem subspace_hom_ext (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K}
+    {g₁ g₂ : Y ⟶ X.subspace W} (h : g₁ ≫ X.subtype W = g₂ ≫ X.subtype W) : g₁ = g₂ :=
+  hom_ext (LinearMap.ext fun y ↦ Subtype.ext (LinearMap.congr_fun (congrArg Hom.hom h) y))
+
+/-- The factorisation of a morphism through a subspace is the unique morphism factoring it. -/
+theorem codRestrict_unique (X : Bilattice.{w} R K) (W : Submodule K X) {Y : Bilattice.{w} R K}
+    (f : Y ⟶ X) (h : ∀ y, f.hom y ∈ W) (g : Y ⟶ X.subspace W) (hg : g ≫ X.subtype W = f) :
+    g = X.codRestrict W f h :=
+  X.subspace_hom_ext W (by rw [hg, codRestrict_subtype])
 
 /-- **Subspaces give short exact sequences.** For a subspace `W` of a bilattice `V`, the
 sequence `W → V → V / W` of induced bilattices is short exact. -/
