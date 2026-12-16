@@ -14,7 +14,9 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Globular
 Pasting a globular cell onto any of the four path boundaries of a square acts on the evaluated
 square by whiskering its evaluated component. Horizontal globular cells evaluate in the original
 hom-category; vertical globular cells evaluate as reversed conjugate pairs of specified
-adjunctions.
+adjunctions. When a boundary comparison evaluates to an identity, the
+`cellEquiv_change*_heq_*` lemmas show that the evaluated square is unchanged up to the boundary
+equality.
 
 For arbitrary (not necessarily invertible) horizontal globular 2-cells and conjugate pairs of
 adjunctions, taking mates commutes with these boundary actions in both directions of the mates
@@ -185,6 +187,65 @@ theorem cellEquiv_changeRight (e : (leftAdjointDoubleCategory B).VerticalIso r r
     cellEquiv p q l r' ((leftAdjointDoubleCategory B).changeRight e α) =
       p.eval ◁ verticalCellEquiv r r' e.hom.cell ≫ cellEquiv p q l r α := by
   rw [changeRight_eq_appendRight, cellEquiv_appendRight]
+
+/-- A change of top boundary whose inverse comparison evaluates to an identity leaves the
+evaluated square unchanged up to the boundary equality. -/
+theorem cellEquiv_changeTop_heq_of_inv_heq (e : (leftAdjointDoubleCategory B).HorizontalIso p p')
+    (hp : p'.eval = p.eval) (he : (horizontalEvaluation B a b).map e.inv ≍ 𝟙 p.eval)
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p' q l r ((leftAdjointDoubleCategory B).changeTop e α) ≍
+      cellEquiv p q l r α := by
+  -- `hp` is used to turn `he` into an `eqToHom`: a heterogeneous equality of `2`-cells alone does
+  -- not determine their source `1`-morphisms.
+  rw [cellEquiv_changeTop]
+  have hp' : (horizontalEvaluation B a b).obj ⟨p'⟩ = (horizontalEvaluation B a b).obj ⟨p⟩ := by
+    rw [horizontalEvaluation_obj, horizontalEvaluation_obj, hp]
+  have he' : (horizontalEvaluation B a b).map e.inv = eqToHom hp' :=
+    eq_of_heq (he.trans (eqToHom_heq_id_cod _ _ hp').symm)
+  rw [he', eqToHom_whiskerRight]
+  exact eqToHom_comp_heq _ _
+
+/-- A change of bottom boundary whose forward comparison evaluates to an identity leaves the
+evaluated square unchanged up to the boundary equality. -/
+theorem cellEquiv_changeBottom_heq_of_hom_heq
+    (e : (leftAdjointDoubleCategory B).HorizontalIso q q')
+    (hq : q'.eval = q.eval) (he : (horizontalEvaluation B c d).map e.hom ≍ 𝟙 q.eval)
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q' l r ((leftAdjointDoubleCategory B).changeBottom e α) ≍
+      cellEquiv p q l r α := by
+  -- As for `cellEquiv_changeTop_heq_of_inv_heq`, `hq` turns `he` into an `eqToHom`.
+  rw [cellEquiv_changeBottom]
+  have hq' : (horizontalEvaluation B c d).obj ⟨q'⟩ = q.eval := by rw [horizontalEvaluation_obj, hq]
+  have he' : (horizontalEvaluation B c d).map e.hom = eqToHom hq'.symm :=
+    eq_of_heq (he.trans (eqToHom_heq_id_dom _ _ hq'.symm).symm)
+  rw [he', whiskerLeft_eqToHom]
+  exact comp_eqToHom_heq _ _
+
+/-- A change of left boundary whose inverse comparison evaluates to an equality transport leaves
+the evaluated square unchanged up to that transport. -/
+theorem cellEquiv_changeLeft_heq_of_inv_eq
+    (e : (leftAdjointDoubleCategory B).transpose.HorizontalIso l l')
+    (hl : l.evalAdjunction = l'.evalAdjunction)
+    (he : (verticalEvaluation B a c).map e.inv = eqToHom (congrArg Opposite.op hl.symm))
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q l' r ((leftAdjointDoubleCategory B).changeLeft e α) ≍
+      cellEquiv p q l r α := by
+  rw [cellEquiv_changeLeft,
+    verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B e.inv hl he, eqToHom_whiskerRight]
+  exact comp_eqToHom_heq _ _
+
+/-- A change of right boundary whose forward comparison evaluates to an equality transport
+leaves the evaluated square unchanged up to that transport. -/
+theorem cellEquiv_changeRight_heq_of_hom_eq
+    (e : (leftAdjointDoubleCategory B).transpose.HorizontalIso r r')
+    (hr : r'.evalAdjunction = r.evalAdjunction)
+    (he : (verticalEvaluation B b d).map e.hom = eqToHom (congrArg Opposite.op hr.symm))
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q l r' ((leftAdjointDoubleCategory B).changeRight e α) ≍
+      cellEquiv p q l r α := by
+  rw [cellEquiv_changeRight,
+    verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B e.hom hr he, whiskerLeft_eqToHom]
+  exact eqToHom_comp_heq _ _
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 

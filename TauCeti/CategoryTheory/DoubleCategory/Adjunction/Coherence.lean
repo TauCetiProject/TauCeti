@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Right
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 public import TauCeti.CategoryTheory.Bicategory.Path.Bracketing
+import TauCeti.CategoryTheory.Iso.HEq
 
 /-!
 # Bracketing and associator coherence for mates
@@ -73,17 +74,9 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (horizontalEvaluation B a d).mapIso
         ((horizontalRepresentation B).rightReductionIso f g h) =
-      α_ f g h := by
-  apply Iso.ext
-  have he :
-      ((horizontalEvaluation B a d).mapIso
-          ((horizontalRepresentation B).rightReductionIso f g h)).hom =
-        (α_ f g h).hom ≫
-          eqToHom (by
-            rw [horizontalEvaluation_obj, Path.eval_toPath, horizontalRepresentation_mul,
-              horizontalRepresentation_mul]) :=
-    congrArg Iso.hom ((horizontalPathEvaluation B).map_rightReductionIso f g h)
-  exact eq_of_heq ((heq_of_eq he).trans (comp_eqToHom_heq (α_ f g h).hom _))
+      α_ f g h :=
+  eq_of_heq ((heq_of_eq ((horizontalPathEvaluation B).map_rightReductionIso f g h)).trans
+    (Iso.trans_eqToIso_heq _ _))
 
 /-- The horizontal associator square of `leftAdjointDoubleCategory B` evaluates to the
 ambient associator flanked by the horizontal globular unitors. -/
@@ -373,18 +366,12 @@ theorem mates_map_horizontalRightReductionIso {a b c d : B}
     ((matesDoubleIso B).hom.horizontalGlobularFunctor a d).mapIso
         ((leftAdjointDoubleCategory.horizontalRepresentation B).rightReductionIso f g h) =
       (rightAdjointDoubleCategory.horizontalRepresentation B).rightReductionIso f g h := by
+  refine ((mates_preservesHorizontalRepresentation B).map_rightReductionIso f g h).trans ?_
+  -- Mates fixes generating arrows (`matesFunctor_hGenerator` is `rfl`), so both endpoint
+  -- transports are reflexive up to unfolding; they are removed as heterogeneous equalities.
   apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  have hm : (((matesDoubleIso B).hom.horizontalGlobularFunctor a d).mapIso
-      ((leftAdjointDoubleCategory.horizontalRepresentation B).rightReductionIso f g h)).hom.cell =
-      (matesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.horizontalRepresentation B).rightReductionIso f g h).hom.cell :=
-    (congrArg HorizontalGlobular.Hom.cell (Functor.mapIso_hom _ _)).trans
-      (StrictDoubleFunctor.horizontalGlobularFunctor_map_cell _ _)
-  have hred := eq_of_heq ((representedMatesDoubleIso B).hom.horizontal.map_rightReduction_heq f g h)
-  rw [← HorizontalRepresentation.rightReductionIso_hom,
-    ← HorizontalRepresentation.rightReductionIso_hom] at hred
-  exact hm.trans hred
+  simp only [Iso.trans_hom, eqToIso.hom]
+  exact eq_of_heq ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
 
 /-- Taking mates sends the length-three horizontal associator cell of `L(B)` to that
 of `R(B)`. -/
@@ -892,20 +879,13 @@ theorem mates_map_verticalRightReductionIso {a b c d : B}
     ((matesDoubleIso B).hom.verticalGlobularFunctor a d).mapIso
         ((leftAdjointDoubleCategory.verticalRepresentation B).rightReductionIso F₁ F₂ F₃) =
       (rightAdjointDoubleCategory.verticalRepresentation B).rightReductionIso F₁ F₂ F₃ := by
+  refine ((mates_preservesVerticalRepresentation B).map_rightReductionIso F₁ F₂ F₃).trans ?_
+  -- The vertical globular functor is by definition the horizontal one of the transpose, and
+  -- mates fixes generating adjunctions, so both endpoint transports are reflexive up to
+  -- unfolding; they are removed as heterogeneous equalities.
   apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  have hm : (((matesDoubleIso B).hom.verticalGlobularFunctor a d).mapIso
-      ((leftAdjointDoubleCategory.verticalRepresentation B).rightReductionIso F₁ F₂ F₃)).hom.cell =
-      (matesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.verticalRepresentation B).rightReductionIso
-          F₁ F₂ F₃).hom.cell :=
-    (congrArg HorizontalGlobular.Hom.cell (Functor.mapIso_hom _ _)).trans
-      (StrictDoubleFunctor.verticalGlobularFunctor_map_cell _ _)
-  have hred := eq_of_heq
-    ((representedMatesDoubleIso B).hom.vertical.map_rightReduction_heq F₁ F₂ F₃)
-  rw [← HorizontalRepresentation.rightReductionIso_hom,
-    ← HorizontalRepresentation.rightReductionIso_hom] at hred
-  exact hm.trans hred
+  simp only [Iso.trans_hom, eqToIso.hom]
+  exact eq_of_heq ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
 
 /-- Taking mates sends the length-three vertical associator cell of `L(B)` to that
 of `R(B)`. -/
@@ -938,26 +918,12 @@ theorem verticalAssociator_hom_eq {a b c d : B}
       (@CategoryTheory.Bicategory.associator
         (rightAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
         ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom)
-  have hm : (verticalEvaluation B a d).map
-      (((rightAdjointDoubleCategory B).transpose.singletonFunctor a d).map
-        (@CategoryTheory.Bicategory.associator
-          (rightAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
-          ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom) =
-      (leftAdjointDoubleCategory.verticalEvaluation B a d).map
-        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a d).map
-          (@CategoryTheory.Bicategory.associator
-            (leftAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
-            ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom) := by
-    refine (congrArg (verticalEvaluation B a d).map
-      (HorizontalGlobular.hom_ext (mates_map_verticalAssociator_hom F₁ F₂ F₃).symm)).trans ?_
-    exact verticalEvaluation_mates_map _
   have hτ : ((verticalEvaluation B a d).map
       (((rightAdjointDoubleCategory B).transpose.singletonFunctor a d).map
         (@CategoryTheory.Bicategory.associator
           (rightAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
           ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom)).unop.τr = (α_ F₃.r F₂.r F₁.r).inv := by
-    have h1 := (congrArg Quiver.Hom.unop
-      (hm.trans (leftAdjointDoubleCategory.verticalEvaluation_map_associator_hom F₁ F₂ F₃))).trans
+    have h1 := (congrArg Quiver.Hom.unop (verticalEvaluation_map_associator_hom F₁ F₂ F₃)).trans
       (Co.unop_associator_hom _ _ _)
     exact (congrArg Adj.Hom₂.τr h1).trans (Adj.associator_inv_τr F₁ F₂ F₃)
   exact hc.trans (congrArg (fun σ ↦ (ρ_ _).hom ≫ σ ≫ (λ_ _).inv) hτ)

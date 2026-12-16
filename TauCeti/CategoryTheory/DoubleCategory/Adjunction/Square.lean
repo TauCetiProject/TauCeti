@@ -37,86 +37,9 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
-/-- Whiskered identity comparisons disappear around a horizontal-pasting cell. -/
--- The comparisons `φ₁`, `φ₂` are left general so that `exact` can match the boundaries up to
--- unfolding, which `simp` cannot.
-private theorem whiskerRight_comp_comp_whiskerLeft_eq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
-    {X : a ⟶ b} {Z : c ⟶ d} {φ₁ : X ⟶ X} {φ₂ : Z ⟶ Z} (γ : X ≫ g ⟶ f ≫ Z)
-    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Z) : φ₁ ▷ g ≫ γ ≫ f ◁ φ₂ = γ := by
-  subst h₁ h₂
-  simp
-
-/-- Whiskered identity comparisons disappear around a vertical-pasting cell. -/
--- The comparisons `φ₁`, `φ₂` are left general so that `exact` can match the boundaries up to
--- unfolding, which `simp` cannot.
-private theorem whiskerLeft_comp_comp_whiskerRight_eq {a b c d : B} {f : a ⟶ b} {g : c ⟶ d}
-    {X : b ⟶ d} {Y : a ⟶ c} {φ₁ : X ⟶ X} {φ₂ : Y ⟶ Y} (γ : f ≫ X ⟶ Y ≫ g)
-    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Y) : f ◁ φ₁ ≫ γ ≫ φ₂ ▷ g = γ := by
-  subst h₁ h₂
-  simp
-
-private theorem cellEquiv_changeTop_heq_of_inv_heq {a b c d : B} {p p' : Path a b}
-    {q : Path c d} {l : @Path B (adjunctionQuiver B) a c}
-    {r : @Path B (adjunctionQuiver B) b d}
-    (e : (leftAdjointDoubleCategory B).HorizontalIso p p')
-    (hp : p'.eval = p.eval)
-    (he : (horizontalEvaluation B a b).map e.inv ≍ 𝟙 p.eval)
-    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    cellEquiv p' q l r ((leftAdjointDoubleCategory B).changeTop e α) ≍
-      cellEquiv p q l r α := by
-  rw [cellEquiv_changeTop]
-  have hp' : (horizontalEvaluation B a b).obj ⟨p'⟩ = (horizontalEvaluation B a b).obj ⟨p⟩ := by
-    rw [horizontalEvaluation_obj, horizontalEvaluation_obj, hp]
-  have he' : (horizontalEvaluation B a b).map e.inv = eqToHom hp' :=
-    eq_of_heq (he.trans (eqToHom_heq_id_cod _ _ hp').symm)
-  rw [he', eqToHom_whiskerRight]
-  exact eqToHom_comp_heq _ _
-
-private theorem cellEquiv_changeBottom_heq_of_hom_heq {a b c d : B} {p : Path a b}
-    {q q' : Path c d} {l : @Path B (adjunctionQuiver B) a c}
-    {r : @Path B (adjunctionQuiver B) b d}
-    (e : (leftAdjointDoubleCategory B).HorizontalIso q q')
-    (hq : q'.eval = q.eval)
-    (he : (horizontalEvaluation B c d).map e.hom ≍ 𝟙 q.eval)
-    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    cellEquiv p q' l r ((leftAdjointDoubleCategory B).changeBottom e α) ≍
-      cellEquiv p q l r α := by
-  rw [cellEquiv_changeBottom]
-  have hq' : (horizontalEvaluation B c d).obj ⟨q'⟩ = q.eval := by rw [horizontalEvaluation_obj, hq]
-  have he' : (horizontalEvaluation B c d).map e.hom = eqToHom hq'.symm :=
-    eq_of_heq (he.trans (eqToHom_heq_id_dom _ _ hq'.symm).symm)
-  rw [he', whiskerLeft_eqToHom]
-  exact comp_eqToHom_heq _ _
-
-private theorem cellEquiv_changeLeft_heq_of_inv_eq {a b c d : B} {p : Path a b}
-    {q : Path c d} {l l' : @Path B (adjunctionQuiver B) a c}
-    {r : @Path B (adjunctionQuiver B) b d}
-    (e : (leftAdjointDoubleCategory B).transpose.HorizontalIso l l')
-    (hl : l.evalAdjunction = l'.evalAdjunction)
-    (he : (verticalEvaluation B a c).map e.inv = eqToHom (congrArg Opposite.op hl.symm))
-    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    cellEquiv p q l' r ((leftAdjointDoubleCategory B).changeLeft e α) ≍
-      cellEquiv p q l r α := by
-  rw [cellEquiv_changeLeft,
-    verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B e.inv hl he, eqToHom_whiskerRight]
-  exact comp_eqToHom_heq _ _
-
-private theorem cellEquiv_changeRight_heq_of_hom_eq {a b c d : B} {p : Path a b}
-    {q : Path c d} {l : @Path B (adjunctionQuiver B) a c}
-    {r r' : @Path B (adjunctionQuiver B) b d}
-    (e : (leftAdjointDoubleCategory B).transpose.HorizontalIso r r')
-    (hr : r'.evalAdjunction = r.evalAdjunction)
-    (he : (verticalEvaluation B b d).map e.hom = eqToHom (congrArg Opposite.op hr.symm))
-    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    cellEquiv p q l r' ((leftAdjointDoubleCategory B).changeRight e α) ≍
-      cellEquiv p q l r α := by
-  rw [cellEquiv_changeRight,
-    verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B e.hom hr he, whiskerLeft_eqToHom]
-  exact eqToHom_comp_heq _ _
-
 -- Fix coercion codomains explicitly: inferred path-evaluation types are not simp normal forms.
--- The `rfl` boundary arguments passed to the `cellEquiv_change*_heq` helpers below are
--- `Path.eval_nil`, `Path.eval_toPath` and `Path.evalAdjunction_toPath` (all `rfl` lemmas).
+-- Each `rfl` boundary argument passed to a `cellEquiv_change*_heq_*` lemma below is explained at
+-- its call site by the definitional lemmas that reduce both sides to the same arrow.
 
 /-- The represented horizontal identity evaluates to the usual left-adjoint identity square. -/
 @[simp]
@@ -129,6 +52,9 @@ theorem cellEquiv_representation_hId {a b : B} (l : Adj.Hom a b) :
       ((representation B).hId l) = (λ_ l.l).hom ≫ (ρ_ l.l).inv := by
   rw [ImplicitDoubleCategory.Representation.hId_def]
   apply eq_of_heq
+  -- Both `rfl`s compare the represented unit `((representation B).horizontal.unit x).toPath`
+  -- with the empty path: both sides evaluate to `𝟙 x` by `Path.eval_toPath`,
+  -- `horizontalRepresentation_unit` and `Path.eval_nil`.
   refine (cellEquiv_changeBottom_heq_of_hom_heq ((representation B).horizontal.unitIso b) rfl
     (heq_of_eq (horizontalRepresentation_unitIso_hom b)) _).trans ?_
   refine (cellEquiv_changeTop_heq_of_inv_heq ((representation B).horizontal.unitIso a) rfl
@@ -147,6 +73,10 @@ theorem cellEquiv_representation_vId {a b : B} (p : a ⟶ b) :
       ((representation B).vId p) = (ρ_ p).hom ≫ (λ_ p).inv := by
   rw [ImplicitDoubleCategory.Representation.vId_def]
   apply eq_of_heq
+  -- Both boundary `rfl`s compare the represented unit `((representation B).vertical.unit x).toPath`
+  -- with the empty path: both evaluate to `Adj.Hom.mk (Adjunction.id x)` by
+  -- `Path.evalAdjunction_toPath`, `verticalRepresentation_unit` and `Path.evalAdjunction_nil`;
+  -- the `eqToHom_refl _ rfl` factors are the resulting identity comparisons.
   refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.unitIso b) rfl
     ((verticalRepresentation_unitIso_hom (B := B) b).trans (eqToHom_refl _ rfl).symm) _).trans ?_
   refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.unitIso a) rfl
@@ -170,14 +100,21 @@ theorem cellEquiv_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
           (cellEquiv q.toPath t.toPath _ _ β) := by
   rw [ImplicitDoubleCategory.Representation.hComp_def]
   apply eq_of_heq
+  -- Both `rfl`s compare `((representation B).horizontal.mul f g).toPath` with
+  -- `f.toPath.comp g.toPath`: the first evaluates to `f ≫ g` by `Path.eval_toPath` and
+  -- `horizontalRepresentation_mul`; the second is `(f.toPath.cons g).eval`, which is `f ≫ g` by
+  -- `Path.eval_cons_cons` and `Path.eval_cons_nil`.
   refine (cellEquiv_changeBottom_heq_of_hom_heq ((representation B).horizontal.mulIso r t) rfl
     (heq_of_eq (horizontalRepresentation_mulIso_hom r t)) _).trans ?_
   refine (cellEquiv_changeTop_heq_of_inv_heq ((representation B).horizontal.mulIso p q) rfl
     (heq_of_eq (horizontalRepresentation_mulIso_inv p q)) _).trans ?_
   have hc := cellEquiv_hComp α β
+  -- `Path.evalComp_toPath_toPath` is a propositional rewrite: it replaces the comparison
+  -- isomorphisms `Path.evalComp` in `hc` by `Iso.refl`, whose whiskered components the final
+  -- lemma removes. Separately, the boundaries of `hc`, such as `(p.toPath.comp q.toPath).eval`,
+  -- reduce to `p ≫ q` definitionally by `Path.eval_cons_cons` and `Path.eval_toPath`, so
+  -- `exact` matches them with the boundaries of the goal.
   rw [Path.evalComp_toPath_toPath, Path.evalComp_toPath_toPath] at hc
-  -- The boundaries of `hc` are `p ≫ q` and `r ≫ t` up to `Path.evalComp_toPath_toPath` (`rfl`),
-  -- which `exact` unfolds.
   exact (heq_of_eq hc).trans (heq_of_eq
     (whiskerRight_comp_comp_whiskerLeft_eq _ (Iso.refl_hom _) (Iso.refl_inv _)))
 
@@ -200,6 +137,11 @@ theorem cellEquiv_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
           (cellEquiv q.toPath r.toPath _ _ β) := by
   rw [ImplicitDoubleCategory.Representation.vComp_def]
   apply eq_of_heq
+  -- Both boundary `rfl`s compare `((representation B).vertical.mul f g).toPath` with
+  -- `f.toPath.comp g.toPath`: both evaluate to `Adj.Hom.mk (f.adj.comp g.adj)` by
+  -- `Path.evalAdjunction_toPath`, `verticalRepresentation_mul` and
+  -- `Path.evalAdjunction_toPath_comp_toPath`; the `eqToHom_refl _ rfl` factors are the resulting
+  -- identity comparisons.
   refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.mulIso m t) rfl
     ((verticalRepresentation_mulIso_hom (B := B) m t).trans (eqToHom_refl _ rfl).symm) _).trans ?_
   refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.mulIso l n) rfl
