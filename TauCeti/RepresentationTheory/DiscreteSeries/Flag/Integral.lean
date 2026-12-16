@@ -36,7 +36,7 @@ All Cayley measures are built from the same `μ`, so no normalisation is fixed.
 * `TauCeti.DiscreteSeries.IsFlagDensity.integral_mul_left_eq_setIntegral`: for a density with
   values in a real normed space, continuous on `GL n ℂ`,
   `∫_{U(ε)} F(x g) dg = ∫_{k ∈ U(n), x⁻¹ k ∈ U(ε) B} F(k) dk`.
-* `TauCeti.DiscreteSeries.IsFlagDensity.integral_unitaryGroup_one_mul_left`:
+* `TauCeti.DiscreteSeries.IsFlagDensity.integral_unitaryGroup_one_mul_left_eq_self`:
   `∫_{U(n)} F(x k) dk = ∫_{U(n)} F(k) dk`.
 
 ## Implementation notes
@@ -417,8 +417,8 @@ theorem IsFlagDensity.integral_mul_left_eq_setIntegral {E : Type*} [NormedAddCom
 /-- **Invariance of integrals of densities on flags over `U(n)`.** For a density `F` on the flags
 of `o` with values in a real normed space, continuous on `GL n ℂ`, and an invertible `x`,
 `∫_{U(n)} F(x k) dk = ∫_{U(n)} F(k) dk` for a Cayley measure of `U(n)`. -/
-theorem IsFlagDensity.integral_unitaryGroup_one_mul_left {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {F : Matrix n n ℂ → E} (hF : IsFlagDensity o F)
+theorem IsFlagDensity.integral_unitaryGroup_one_mul_left_eq_self {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : Matrix n n ℂ → E} (hF : IsFlagDensity o F)
     (hFc : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     ∫ k : Fock.unitaryGroup (1 : n → ℤˣ), F ((x * k : GL n ℂ) : Matrix n n ℂ)
         ∂unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) μ =
