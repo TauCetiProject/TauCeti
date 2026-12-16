@@ -151,6 +151,7 @@ theorem symmJacobi_apply_succ_castSucc (a : Fin (n + 1) → R) (b : Fin n → R)
   rfl
 
 /-- Entries strictly below the subdiagonal vanish. -/
+@[simp]
 theorem symmJacobi_apply_of_add_one_lt_left (a : Fin (n + 1) → R) (b : Fin n → R)
     {i j : Fin (n + 1)} (h : j.val + 1 < i.val) : symmJacobi a b i j = 0 := by
   have h1 : i ≠ j := fun hij => by subst hij; omega
@@ -159,6 +160,7 @@ theorem symmJacobi_apply_of_add_one_lt_left (a : Fin (n + 1) → R) (b : Fin n �
   rw [symmJacobi, of_apply, ite_eq_right h1, dite_eq_right h2, dite_eq_right h3]
 
 /-- Entries strictly above the superdiagonal vanish. -/
+@[simp]
 theorem symmJacobi_apply_of_add_one_lt_right (a : Fin (n + 1) → R) (b : Fin n → R)
     {i j : Fin (n + 1)} (h : i.val + 1 < j.val) : symmJacobi a b i j = 0 := by
   have h1 : i ≠ j := fun hij => by subst hij; omega
@@ -235,6 +237,7 @@ section Trace
 variable {R : Type*} {n : ℕ}
 
 /-- The trace of a Jacobi matrix is the sum of its diagonal entries. -/
+@[simp]
 theorem trace_symmJacobi [AddCommMonoid R] (a : Fin (n + 1) → R) (b : Fin n → R) :
     (symmJacobi a b).trace = ∑ i, a i := by
   simp [Matrix.trace, Matrix.diag]
