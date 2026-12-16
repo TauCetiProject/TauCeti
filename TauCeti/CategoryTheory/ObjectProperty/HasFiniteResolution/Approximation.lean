@@ -15,10 +15,10 @@ import TauCeti.CategoryTheory.Exact.Resolution.HasFiniteResolution
 # Approximation sequences in an abelian category
 
 Suppose each object of an extension-closed property `P` embeds in an object of `W` with
-cokernel in `P`. A length-`n` resolution by `P` gives a short exact sequence starting at the
-given object, with middle term of `W`-resolution length `n` and last term in `P`. For
-positive `n`, a second sequence ends at the given object, with middle term in `P` and
-first term of `W`-resolution length `n - 1`.
+cokernel in `P`. A length-`n` resolution of `M` by `P` gives a short exact sequence starting
+at `M` whose middle term admits a length-`n` resolution by `W` and whose last term lies in `P`.
+For positive `n`, a second short exact sequence ends at `M`. Its middle term lies in `P` and
+its first term admits a length-`n - 1` resolution by `W`.
 
 These are the abelian forms of the constructions in
 `TauCeti.CategoryTheory.Exact.Resolution.Approximation`. The dual results apply the same

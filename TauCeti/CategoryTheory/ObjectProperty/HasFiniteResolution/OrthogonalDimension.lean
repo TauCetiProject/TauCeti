@@ -14,10 +14,12 @@ import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Basic
 /-!
 # Finite resolutions by Ext orthogonals and homological dimension
 
-A uniform bound on the projective dimensions of objects satisfying `W` gives bounded
-coresolutions in its positive right Ext orthogonal, provided each object embeds in a member
-of that orthogonal. Conversely, a bound on coresolution length by a class gives the same
-projective dimension bound on its positive left Ext orthogonal. We also prove the dual
+Suppose each object of `W` has projective dimension at most `n` and every object embeds in
+an object of the positive right Ext orthogonal of `W`. Then every object admits a length-`n`
+coresolution by objects of that orthogonal.
+
+If every object admits a length-`n` coresolution by `W`, then every object in the positive
+left Ext orthogonal of `W` has projective dimension at most `n`. We also prove the dual
 statements for injective dimension and resolutions.
 -/
 

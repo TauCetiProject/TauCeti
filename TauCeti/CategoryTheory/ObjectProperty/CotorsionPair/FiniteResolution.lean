@@ -80,9 +80,10 @@ theorem isCompleteHereditaryCotorsionPair_of_hasFiniteCoresolution
 
 variable [W.IsStableUnderRetracts]
 
-/-- If `W` is a retract-closed relative generator of its cogenerating right orthogonal,
-a projective dimension bound on `W` bounds the lengths of `W`-coresolutions in the double
-orthogonal. -/
+/-- Suppose `W` is a retract-closed relative generator of its positive right Ext orthogonal,
+every object embeds in an object of that orthogonal, and each object of `W` has projective
+dimension at most `n`. Then the double orthogonal consists exactly of the objects admitting
+a length-`n` coresolution by `W`. -/
 theorem hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal
     (hmono : ∀ M : C, ∃ (Y : C) (i : M ⟶ Y), W.positiveExtRightOrthogonal.{w} Y ∧ Mono i)
     (hd : ∀ X, W X → HasProjectiveDimensionLE X n) :
@@ -118,9 +119,10 @@ theorem isCompleteHereditaryCotorsionPair_of_hasFiniteResolution
 
 variable [W.IsStableUnderRetracts]
 
-/-- If `W` is a retract-closed relative cogenerator of its generating left orthogonal,
-an injective dimension bound on `W` bounds the lengths of `W`-resolutions in the double
-orthogonal. -/
+/-- Suppose `W` is a retract-closed relative cogenerator of its positive left Ext orthogonal,
+every object is a quotient of an object of that orthogonal, and each object of `W` has
+injective dimension at most `n`. Then the double orthogonal consists exactly of the objects
+admitting a length-`n` resolution by `W`. -/
 theorem hasFiniteResolutionOfLength_eq_positiveExtRightOrthogonal
     (hepi : ∀ M : C, ∃ (Y : C) (p : Y ⟶ M), W.positiveExtLeftOrthogonal.{w} Y ∧ Epi p)
     (hd : ∀ X, W X → HasInjectiveDimensionLE X n) :
