@@ -270,16 +270,17 @@ variable [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M] [SigmaCompa
   [BorelSpace M] [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 
 omit [∀ x, Module ℝ (F' x)] [VectorBundle ℝ W' F'] [VectorBundle ℂ W' F'] in
-/-- A continuous coefficient representing the transpose against `v` vanishes off the support
-of `v` when `P` does not enlarge supports. -/
+/-- A coefficient representing the transpose against `v` vanishes off the support of `v`
+if it is continuous there and `P` does not enlarge supports. -/
 private theorem transposeCoeff_eq_zero_of_integral_pairing_eq
     (hP : ∀ u, (P u).tsupport ⊆ u.tsupport)
-    (s : Cₛ^∞⟮I; V, E⟯) (v : Cₛ^∞⟮I; W', F'⟯) {φ : M → ℂ} (hφ : Continuous φ)
+    (s : Cₛ^∞⟮I; V, E⟯) {n : ℕ∞ω} (v : Cₛ^n⟮I; W', F'⟯)
+    {φ : M → ℂ} (hφ : ContinuousOn φ v.tsupportᶜ)
     (h : ∀ g : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport g →
       ∫ x, βF x (P (g • s) x) (v x) ∂μ = ∫ x, g x * φ x ∂μ)
     {x : M} (hx : x ∉ v.tsupport) : φ x = 0 := by
   refine apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (I := I) (μ := μ)
-    hφ.continuousOn v.isClosed_tsupport.isOpen_compl (fun g hg hgv ↦ ?_) hx
+    hφ v.isClosed_tsupport.isOpen_compl (fun g hg hgv ↦ ?_) hx
   rw [← h g hg]
   refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
   by_cases hy : y ∈ v.tsupport
@@ -307,7 +308,7 @@ theorem _root_.LinearMap.IsPairingTranspose.tsupport_apply_subset
   obtain ⟨s, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := V) ∞ x y
   simp only [ContMDiffSection.evalLinearMap_apply, LinearMap.flip_apply, map_zero]
   refine transposeCoeff_eq_zero_of_integral_pairing_eq (μ := μ) (βF := βF) hP s v
-    (hβE s (Q v)) (fun g hg ↦ ?_) hx
+    (hβE s (Q v)).continuousOn (fun g hg ↦ ?_) hx
   rw [hPQ.integral_pairing_eq (.inl
     (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hg s))]
   simp [ContMDiffSection.smul_apply_of_normedAlgebra]
@@ -573,7 +574,7 @@ private theorem transposeCoeff_apply_eq_zero_of_notMem_tsupport {t : Cₛ^∞⟮
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   refine transposeCoeff_eq_zero_of_integral_pairing_eq (μ := μ) (βF := βF)
     (tsupport_complexDifferentialOperators_section_apply_subset hP) s t
-    (map_continuous _) (fun g hg ↦ ?_) hx
+    (map_continuous _).continuousOn (fun g hg ↦ ?_) hx
   simpa only [pairingCoeff_apply] using
     integral_pairingCoeff_eq (βF := βF) (hβF := hβF) hμ hP t s hg
 

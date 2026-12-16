@@ -17,7 +17,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 Let `β x : E x × E' x → ℂ` be a fibrewise complex-bilinear pairing of complex vector bundles `E`
 and `E'` over a real manifold `M`. The arguments here require only continuity of the scalar
-functions `x ↦ β x (u x) (w x)` in question.
+functions `x ↦ β x (u x) (w x)` in question. The two sections in the integrability result may
+have different regularities. The fundamental lemma uses smooth test sections `u` to distinguish
+sections `w` of any regularity.
 
 * If `u` or `w` has compact closed support, then `x ↦ β x (u x) (w x)` is integrable for every
   measure finite on compact sets (`TauCeti.integrable_pairing_of_isCompact_tsupport`).
@@ -51,21 +53,21 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
 closed support and the measure is finite on compact sets. -/
 theorem integrable_pairing_of_isCompact_tsupport [MeasurableSpace M] [OpensMeasurableSpace M]
     {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ}
-    {u : Cₛ^∞⟮I; V, E⟯} {w : Cₛ^∞⟮I; V', E'⟯}
+    {m n : ℕ∞ω} {u : Cₛ^m⟮I; V, E⟯} {w : Cₛ^n⟮I; V', E'⟯}
     (hβ : Continuous fun x ↦ β x (u x) (w x)) (h : IsCompact u.tsupport ∨ IsCompact w.tsupport) :
     Integrable (fun x ↦ β x (u x) (w x)) μ :=
   hβ.integrable_of_hasCompactSupport (hasCompactSupport_pairing h)
 
 variable [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
   [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsLocallyFiniteMeasure μ]
-  [μ.IsOpenPosMeasure]
+  [μ.IsOpenPosMeasure] {n : ℕ∞ω}
   [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E I]
 
 /-- **The fundamental lemma for pairings.** For a pairing nondegenerate in the second argument,
 two sections with continuous pairings against smooth sections agree if their integrals against
 all compactly supported smooth sections agree. -/
 theorem eq_of_forall_integral_pairing_eq (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ)
-    {w₁ w₂ : Cₛ^∞⟮I; V', E'⟯}
+    {w₁ w₂ : Cₛ^n⟮I; V', E'⟯}
     (h₁ : ∀ s : Cₛ^∞⟮I; V, E⟯, Continuous fun x ↦ β x (s x) (w₁ x))
     (h₂ : ∀ s : Cₛ^∞⟮I; V, E⟯, Continuous fun x ↦ β x (s x) (w₂ x))
     (hβ' : ∀ x, Function.Injective (β x).flip)
@@ -85,7 +87,7 @@ theorem eq_of_forall_integral_pairing_eq (β : ∀ x, E x →ₗ[ℂ] E' x →�
 sections are continuous vanishes if all its pairings with compactly supported smooth sections
 have integral zero. -/
 theorem eq_zero_of_forall_integral_pairing_eq_zero [∀ x, Module ℝ (E' x)] [VectorBundle ℝ V' E']
-    (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) {w : Cₛ^∞⟮I; V', E'⟯}
+    (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) {w : Cₛ^n⟮I; V', E'⟯}
     (hβ : ∀ s : Cₛ^∞⟮I; V, E⟯, Continuous fun x ↦ β x (s x) (w x))
     (hβ' : ∀ x, Function.Injective (β x).flip)
     (h : ∀ u : Cₛ^∞⟮I; V, E⟯, IsCompact u.tsupport → ∫ x, β x (u x) (w x) ∂μ = 0) :
