@@ -124,12 +124,6 @@ theorem toLinearMap_baseChange_diagonalRootDatum_two_tmul_one (a b : F) :
       a + b := by
   simp [LinearMap.baseChangePairing_tmul_tmul, SplitTorus.dotPairing_apply]
 
-omit [CharZero F] in
-/-- A pure tensor `c ⊗ v` is the multiple `c • (1 ⊗ v)`. -/
-private theorem tmul_eq_smul_one_tmul (c : F) (v : ULift.{u} (Fin 2) →₀ ℤ) :
-    c ⊗ₜ[ℤ] v = c • ((1 : F) ⊗ₜ[ℤ] v) := by
-  rw [smul_tmul', smul_eq_mul, mul_one]
-
 /-- **The dot action of the simple reflection of `GL₂`**: `s ⬝ (a, b) = (b - 1, a + 1)`. -/
 theorem dotAction_baseChange_diagonalRootBase_one [IsDomain F] [Invertible (2 : F)] (a b : F) :
     dotAction ((diagonalRootDatum.{u} 2).baseChange F) ((diagonalRootBase 1).baseChange F)
@@ -137,8 +131,10 @@ theorem dotAction_baseChange_diagonalRootBase_one [IsDomain F] [Invertible (2 : 
         (a ⊗ₜ Finsupp.single (ULift.up 0) 1 + b ⊗ₜ Finsupp.single (ULift.up 1) 1) =
       (b - 1) ⊗ₜ Finsupp.single (ULift.up 0) 1 + (a + 1) ⊗ₜ Finsupp.single (ULift.up 1) 1 := by
   rw [dotAction_ofIdx _ _ (by simp), coroot'_baseChange_diagonalSimpleRootIndex_one_zero,
-    root_baseChange_diagonalSimpleRootIndex_one_zero, tmul_eq_smul_one_tmul F a,
-    tmul_eq_smul_one_tmul F b, tmul_eq_smul_one_tmul F (b - 1), tmul_eq_smul_one_tmul F (a + 1)]
+    root_baseChange_diagonalSimpleRootIndex_one_zero,
+    TensorProduct.tmul_eq_smul_one_tmul (R := ℤ) a, TensorProduct.tmul_eq_smul_one_tmul (R := ℤ) b,
+    TensorProduct.tmul_eq_smul_one_tmul (R := ℤ) (b - 1),
+    TensorProduct.tmul_eq_smul_one_tmul (R := ℤ) (a + 1)]
   module
 
 /-- **The simple coroot takes `s ⬝ (a, b)` to `-(a - b) - 2`**, the image of `a - b` under the dot
