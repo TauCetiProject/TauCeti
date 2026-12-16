@@ -164,13 +164,9 @@ theorem lintegral_sq_le_div_of_enorm_le {E' : Type*} [ENorm E']
   rcases eq_or_ne M ∞ with rfl | hM
   · have hg0 : ∀ y, ‖g y‖ₑ = 0 := fun y ↦ by
       by_contra hg
-      have hw : w y = ∞ := top_le_iff.mp (hsupp y hg)
       have hW : ‖W t y‖ₑ ≠ 0 := fun h0 ↦ hg (nonpos_iff_eq_zero.mp (h0 ▸ hle y))
-      have htop : ∞ ≤ a := by
-        calc ∞ = w y * ‖W t y‖ₑ := by rw [hw, ENNReal.top_mul hW]
-          _ ≤ A y := h.mul_enorm_le t y
-          _ ≤ a := h.le_bound y
-      exact h.bound_ne_top (top_le_iff.mp htop)
+      have hfin := ne_top_of_le_ne_top h.bound_ne_top ((h.mul_enorm_le t y).trans (h.le_bound y))
+      exact (ENNReal.lt_top_of_mul_ne_top_left hfin hW).not_ge (hsupp y hg)
     simp [hg0]
   · exact (ENNReal.le_div_iff_mul_le (.inl (pow_ne_zero 2 hM0)) (.inl (ENNReal.pow_ne_top hM))).mpr
       (by rw [mul_comm]; exact h.mul_lintegral_sq_le_of_enorm_le t hle hsupp)
