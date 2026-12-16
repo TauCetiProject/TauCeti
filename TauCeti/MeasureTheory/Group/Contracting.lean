@@ -5,19 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.ModularCharacter
-import TauCeti.Algebra.Group.Basic
 
 /-!
 # The Haar factor of an expanding automorphism
 
-If backward iterates tend to the identity, the automorphism has Haar factor
-at least one. Otherwise its forward images of a compact neighborhood have
-summable volumes. This contradicts the first Borel–Cantelli lemma.
-The group is unimodular because its modular character is continuous
-and invariant under automorphisms.
+The Haar factor controls the volumes of iterated images. If inverse iterates
+contract every element to the identity, the forward factor is at least one.
+The modular character is trivial on each contracted element. When the whole
+group contracts, every left Haar measure is also right invariant.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994),
+  [doi:10.1007/BF01231565](https://doi.org/10.1007/BF01231565), Lemmas 9.4–9.5
+  and Proposition 9.6. The volume comparison for expanding leaves motivates
+  the Haar factor bound and the use of right invariance here.
 -/
 
 public section
@@ -27,17 +33,7 @@ open scoped ENNReal NNReal Topology
 
 variable {V : Type*} [Group V] [TopologicalSpace V] [IsTopologicalGroup V]
   [LocallyCompactSpace V] [MeasurableSpace V] [BorelSpace V]
-  (m : Measure V) [m.IsHaarMeasure] [m.Regular] {D : V ≃ₜ* V}
-
-/-- The preimages under the inverse have the opposite scaling. -/
-theorem MeasureTheory.Measure.measure_preimage_iterate_symm (D : V ≃ₜ* V) (A : Set V) (n : ℕ) :
-    m (D.symm^[n] ⁻¹' A) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m A := by
-  rw [Set.preimage_iterate_eq]
-  refine TauCeti.apply_iterate_eq_pow_mul (h := fun s ↦ m s) ?_ n A
-  intro s
-  have h := mulEquivHaarChar_smul_preimage m (X := D.symm ⁻¹' s) D
-  rw [← preimage_comp, D.symm_comp_self, preimage_id, ENNReal.smul_def, smul_eq_mul] at h
-  exact h.symm
+  (m : Measure V) [m.IsHaarMeasure] {D : V ≃ₜ* V}
 
 namespace TauCeti
 
@@ -81,7 +77,6 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-omit [m.Regular] in
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_contracting
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : m.IsMulRightInvariant := by

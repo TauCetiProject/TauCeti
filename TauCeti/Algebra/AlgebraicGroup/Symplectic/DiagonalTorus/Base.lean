@@ -167,7 +167,7 @@ private lemma partialSum_coe_root_diagonalSimpleRootIndex (i : Fin m) :
   funext j
   by_cases h : (i : ℕ) + 1 < m
   · rw [diagonalSimpleRootIndex_of_lt i h, diagonalRootDatum_root_difference]
-    simp only [Finsupp.coe_sub, Finsupp.coe_single, map_sub, Pi.sub_apply]
+    simp only [FunLike.coe_sub, Finsupp.coe_single, map_sub, Pi.sub_apply]
     rw [partialSum_cocharacter, partialSum_cocharacter]
     simp only [simpleCoefficient, h, ↓reduceIte, Pi.single_apply, Fin.le_def, Fin.ext_iff]
     split_ifs <;> omega

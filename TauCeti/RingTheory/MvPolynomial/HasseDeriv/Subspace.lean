@@ -88,7 +88,7 @@ theorem sum_div_add_lt_of_block_sum_eq {ι κ τ S : Type*} [Fintype ι] [Fintyp
       (∑ h, (∑ l, (i (h, l) : S)) / d h) + ∑ h, (∑ l, (e (h, l) : S)) / d h := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun h _ ↦ ?_
-    simp [Finsupp.add_apply, Finset.sum_add_distrib, add_div]
+    simp [add_apply, Finset.sum_add_distrib, add_div]
   have he_bound (h : ι) : (∑ l, (e (h, l) : S)) / d h ≤ (Fintype.card τ : S) / B := by
     have hdh : (0 : S) < d h := Nat.cast_pos.2 (hd h)
     have hcast : (∑ l, (e (h, l) : S)) = ∑ a, (k (h, a) : S) := by exact_mod_cast he h
