@@ -126,14 +126,10 @@ theorem quotientJacobsonEquivTensorProduct_mem_normalized_piece_iff (d : ℤ) (q
         (((normalizedCoinvariantModule K n).grading.tensorProduct
           (normalizedCoinvariantModule K m).grading).shift (n * m : ℤ)).piece d ↔
       q ∈ ((parabolicHeadGrading K n m).shift ((n + m).choose 2 : ℤ)).piece d := by
-  have hnorm (r : ℕ) : (normalizedCoinvariantModule K r).grading =
-      (coinvariantGrading K r).shift (r.choose 2 : ℤ) := by
-    simp [normalizedCoinvariantModule]
   have hc' : ((n + m).choose 2 : ℤ) = n.choose 2 + m.choose 2 + (n : ℤ) * m := by
     exact_mod_cast Nat.add_choose_two n m
-  rw [hnorm, hnorm, InternalGrading.shift_piece,
-    InternalGrading.shift_tensorProduct_shift_piece, InternalGrading.shift_piece,
-    InternalGrading.shift_piece]
+  rw [normalizedCoinvariantModule_grading, normalizedCoinvariantModule_grading]
+  simp only [InternalGrading.shift_tensorProduct_shift_piece, InternalGrading.shift_piece]
   have hdeg : d + (n * m : ℤ) + (n.choose 2 + m.choose 2) =
       d + ((n + m).choose 2 : ℤ) := by
     rw [hc']

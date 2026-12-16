@@ -203,9 +203,8 @@ theorem shift_tensorProduct_shift_piece {ι : Type*} [DecidableEq ι] [AddCommGr
   funext e
   refine le_antisymm ((G.shift c).tensorProduct_piece_le (H.shift d) fun p x hx y hy ↦ ?_) ?_
   · rw [shift_piece] at hx hy ⊢
-    convert G.tmul_mem_tensorProduct H hx hy using 1
-    congr 1
-    abel
+    have hdeg : p + c + (e - p + d) = e + (c + d) := by abel
+    simpa only [hdeg] using G.tmul_mem_tensorProduct H hx hy
   · rw [shift_piece]
     refine G.tensorProduct_piece_le H fun p x hx y hy ↦ ?_
     have hx' : x ∈ (G.shift c).piece (p - c) := by
