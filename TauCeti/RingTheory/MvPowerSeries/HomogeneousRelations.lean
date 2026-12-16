@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.HomogeneousRelations
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPolynomial.Relations
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Homogeneous relations of formal power series
@@ -58,16 +59,12 @@ private theorem mem_iff_relationCoeffs (p : MvPolynomial σ R) :
 private theorem relationCoeffs_map (p : MvPolynomial σ R) (i : ℕ × (τ →₀ ℕ)) :
     relationCoeffs (fun j ↦ MvPowerSeries.map (algebraMap R S) (B j))
       (map (algebraMap R S) p) i = algebraMap R S (relationCoeffs B p i) := by
-  have hc : homogeneousComponent i.1 (map (algebraMap R S) p) =
-      map (algebraMap R S) (homogeneousComponent i.1 p) := by
-    ext d
-    simp only [coeff_homogeneousComponent, coeff_map]
-    split <;> simp
   have ha : (algebraMap S (MvPowerSeries τ S)).comp (algebraMap R S) =
       (MvPowerSeries.map (algebraMap R S)).comp (algebraMap R (MvPowerSeries τ R)) := by
     ext r
     simp [MvPowerSeries.algebraMap_apply]
-  simp only [relationCoeffs_apply, hc, ← map_aeval_eq_aeval_map _ _ ha, MvPowerSeries.coeff_map]
+  simp only [relationCoeffs_apply, ← map_homogeneousComponent,
+    ← map_aeval_eq_aeval_map _ _ ha, MvPowerSeries.coeff_map]
 
 /-- Homogeneous relations of formal power series commute with projective
 scalar extension, in particular with every extension of fields. -/

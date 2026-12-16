@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
+
+/-!
+# Projective zero loci and homogeneous quotients
+
+The projective zero locus of a relevant homogeneous prime is irreducible,
+and the corresponding reduced closed subscheme is integral.
+
+For a homogeneous ideal `I`, the quotient map induces a closed immersion
+`I.projι`. When the quotient ring is reduced, `HomogeneousIdeal.ker_projι`
+identifies its kernel with the vanishing ideal of the projective zero locus.
+The description of the image uses `AlgebraicGeometry.Proj.range_map_of_surjective`.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory ProjectiveSpectrum HomogeneousIdeal
+
+universe u
+
+/-- The projective zero locus of a relevant homogeneous prime is irreducible. -/
+theorem ProjectiveSpectrum.isIrreducible_zeroLocus_of_isPrime {A σ : Type*}
+    [CommRing A] [SetLike σ A] [AddSubmonoidClass σ A] {𝒜 : ℕ → σ} [GradedRing 𝒜]
+    (I : HomogeneousIdeal 𝒜) [I.toIdeal.IsPrime] (hI : ¬ irrelevant 𝒜 ≤ I) :
+    IsIrreducible (zeroLocus 𝒜 I.toIdeal) := by
+  let x : ProjectiveSpectrum 𝒜 := ⟨I, inferInstance, hI⟩
+  have hc := (isIrreducible_singleton (x := x)).closure
+  rw [← zeroLocus_vanishingIdeal_eq_closure, vanishingIdeal_singleton] at hc
+  exact hc
+
+namespace AlgebraicGeometry
+
+variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+  (𝒜 : ℕ → σ) [GradedRing 𝒜]
+
+/-- The projective zero locus of the equations in an ideal, bundled as a closed set. -/
+noncomputable def projectiveZeroLocus (I : Ideal A) :
+    TopologicalSpace.Closeds (Proj 𝒜) :=
+  ⟨zeroLocus 𝒜 I, isClosed_zeroLocus _ _⟩
+
+@[simp]
+theorem coe_projectiveZeroLocus (I : Ideal A) :
+    (projectiveZeroLocus 𝒜 I : Set (Proj 𝒜)) = zeroLocus 𝒜 I := (rfl)
+
+/-- The ideal sheaf defining the reduced structure on the projective zero locus. -/
+noncomputable def projectiveVanishingIdeal (I : Ideal A) : (Proj 𝒜).IdealSheafData :=
+  Scheme.IdealSheafData.vanishingIdeal (projectiveZeroLocus 𝒜 I)
+
+/-- The projective vanishing ideal is the vanishing ideal sheaf of the closed zero locus. -/
+theorem projectiveVanishingIdeal_def (I : Ideal A) :
+    projectiveVanishingIdeal 𝒜 I =
+      Scheme.IdealSheafData.vanishingIdeal (projectiveZeroLocus 𝒜 I) := (rfl)
+
+/-- The support of the projective vanishing ideal is exactly the zero locus. -/
+@[simp]
+theorem support_projectiveVanishingIdeal (I : Ideal A) :
+    (projectiveVanishingIdeal 𝒜 I).support = projectiveZeroLocus 𝒜 I := by
+  rw [projectiveVanishingIdeal_def, Scheme.IdealSheafData.support_vanishingIdeal]
+
+/-- The projective zero locus of a relevant homogeneous prime is integral
+with its reduced structure. -/
+theorem isIntegral_subscheme_projectiveVanishingIdeal
+    (I : HomogeneousIdeal 𝒜) [I.toIdeal.IsPrime] (hI : ¬ irrelevant 𝒜 ≤ I) :
+    IsIntegral (projectiveVanishingIdeal 𝒜 I.toIdeal).subscheme := by
+  rw [projectiveVanishingIdeal_def]
+  apply Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal
+  rw [coe_projectiveZeroLocus]
+  exact ProjectiveSpectrum.isIrreducible_zeroLocus_of_isPrime I hI
+
+end AlgebraicGeometry
+
+namespace HomogeneousIdeal
+
+variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+  {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] (I : HomogeneousIdeal 𝒜)
+
+/-- The closed immersion of the projective spectrum of the homogeneous quotient. -/
+noncomputable def projι : Proj I.quotientGrading ⟶ Proj 𝒜 :=
+  Proj.map I.quotientGradingMk
+    (irrelevant_le_map_of_surjective _ I.quotientGradingMk_surjective)
+
+instance : IsClosedImmersion I.projι :=
+  Proj.isClosedImmersion_map I.quotientGradingMk _ I.quotientGradingMk_surjective
+
+/-- For a reduced homogeneous quotient, the kernel of the quotient embedding
+is the vanishing ideal sheaf of its projective zero locus. -/
+theorem ker_projι [_root_.IsReduced (A ⧸ I.toIdeal)] :
+    I.projι.ker = projectiveVanishingIdeal 𝒜 I.toIdeal := by
+  rw [Scheme.Hom.ker_eq_vanishingIdeal_closure_range, projectiveVanishingIdeal_def]
+  refine congrArg _ (TopologicalSpace.Closeds.ext ?_)
+  rw [TopologicalSpace.Closeds.coe_closure, coe_projectiveZeroLocus,
+    I.projι.isClosedEmbedding.isClosed_range.closure_eq, projι,
+    Proj.range_map_of_surjective I.quotientGradingMk I.quotientGradingMk_surjective,
+    toRingHom_quotientGradingMk, Ideal.mk_ker]
+
+end HomogeneousIdeal

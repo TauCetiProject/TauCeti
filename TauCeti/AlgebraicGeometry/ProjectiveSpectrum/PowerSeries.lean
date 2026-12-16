@@ -62,10 +62,10 @@ theorem isIrreducible_range_projectivePoint_weightedEval :
     funext i
     have hi : G i = 0 := congrFun h i
     have he : weightedEval (RingHom.id 𝕜) 0 (G i) = 0 := by rw [hi, weightedEval_zero]
-    simpa [weightedEval_def, G, MvPowerSeries.coeff_map] using he
+    simpa only [G, weightedEval_map, RingHom.id_comp, Pi.zero_apply] using he
   rw [← isIrreducible_iff_closure, closure_range_projectivePoint_weightedEval hU B hs hn,
     map_homogeneousRelations_mvPowerSeries]
-  exact isIrreducible_zeroLocus_of_isPrime σ 𝕜 (homogeneousRelations 𝕜 G)
+  exact ProjectiveSpectrum.isIrreducible_zeroLocus_of_isPrime (homogeneousRelations 𝕜 G)
     (irrelevant_not_le_homogeneousRelations hG)
 
 end MvPolynomial

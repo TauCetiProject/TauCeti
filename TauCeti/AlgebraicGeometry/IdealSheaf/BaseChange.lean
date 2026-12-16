@@ -22,6 +22,9 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 /-!
 # Base change of ideal sheaves
 
+Over a perfect field, the reduced closed subscheme on a closed set commutes with
+field extension (`AlgebraicGeometry.Scheme.IdealSheafData.comap_vanishingIdeal_of_perfectField`).
+
 This file identifies the closed subscheme of an ideal sheaf pulled back along a fibre-product
 projection with the corresponding base change. It also records the resulting preservation of
 flatness and fibre rank for the closed subscheme, and the affine-local form of that flatness: over
@@ -456,7 +459,7 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L] [PerfectField K]
   {g : Y ⟶ Spec (.of L)} {π : Y ⟶ X}
 
 /-- Over a perfect ground field the reduced structure on a closed set commutes
-with extension of scalars, since the base change is already reduced. -/
+with extension of scalars. -/
 theorem comap_vanishingIdeal_of_perfectField
     (H : IsPullback π g f (Spec.map (CommRingCat.ofHom (algebraMap K L))))
     (Z : TopologicalSpace.Closeds X) :
