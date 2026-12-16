@@ -151,23 +151,15 @@ theorem CubeBound.exists_martingale_decomposition (hC : CubeBound 𝕜 E p C)
       HasSum (fun j ↦ g (j + 1) - g j) (u - g 0) := by
   have hσ (j : ℕ) : SigmaIntegrable (F j) u μ :=
     (Lp.memLp u).sigmaIntegrable (F.le j) Fact.out
-  have hex (j : ℕ) : ∃ v : Ω → E,
-      StronglyMeasurable[F j] v ∧ IsRelativeCondExp (F.le j) μ u v := by
-    obtain ⟨v, hv⟩ := (hσ j).exists_isRelativeCondExp (F.le j)
-    exact ⟨_, hv.aestronglyMeasurable.stronglyMeasurable_mk,
-      hv.congr_right hv.aestronglyMeasurable.ae_eq_mk⟩
-  choose v hvm hv using hex
+  obtain ⟨v, hvm, hv, hconv⟩ :=
+    (Lp.memLp u).exists_stronglyMeasurable_isRelativeCondExp_tendsto_eLpNorm Fact.out hp hum
   have hL (j : ℕ) : MemLp (v j) p μ := (hv j).memLp Fact.out (Lp.memLp u)
   have hmart : MartingaleOnCover v F μ :=
     ⟨hvm, fun i j _ ↦ (hL j).sigmaIntegrable (F.le i) Fact.out,
       fun i j hij ↦ (hv j).isRelativeCondExp_of_le (hv i) (F.mono hij) (hσ i)⟩
-  have : SigmaFinite (μ.trim (iSup_le F.le)) := sigmaFiniteTrim_mono _ (le_iSup F 0)
-  have hself : IsRelativeCondExp (iSup_le F.le) μ u u :=
-    ((Lp.memLp u).sigmaIntegrable (iSup_le F.le) Fact.out).isRelativeCondExp_self hum
   have hlim : Tendsto (fun j ↦ (hL j).toLp (v j)) atTop (𝓝 u) := by
-    rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-    exact ((Lp.memLp u).tendsto_eLpNorm_of_isRelativeCondExp Fact.out hp hv hself).congr
-      fun j ↦ (eLpNorm_congr_ae ((hL j).coeFn_toLp.sub .rfl)).symm
+    simpa only [Lp.toLp_coeFn] using
+      (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' v hL _ (Lp.memLp u)).2 hconv
   exact ⟨_, fun j ↦ (hv j).congr_right (hL j).coeFn_toLp.symm,
     hC.hasSum_martingale_differences hmart (fun j ↦ (hL j).coeFn_toLp) hp hlim⟩
 
