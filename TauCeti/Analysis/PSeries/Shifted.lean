@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.PSeries
+import Mathlib.Topology.Algebra.Field
+import Mathlib.Topology.Instances.ZMultiples
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 
@@ -42,6 +46,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
   `1 < k`; `Real.summable_div_natCast_add_one_pow_three` is the cubic case `∑ c / (n + 1) ^ 3`.
 * `Real.summable_one_div_mul_nat_add_pow_iff` — for `a ≠ 0`, `∑ n : ℕ, 1 / (a n + b) ^ k`
   converges exactly when `1 < k`.
+* `Real.summable_norm_comp_add_int_mul` — a function that is `O(|x| ^ (-b))` at infinity, `b > 1`,
+  is absolutely summable along every arithmetic progression `a + n c` with `c ≠ 0`.
 * `NNReal.summable_one_div_nat_add_one_rpow_iff` — `∑ n : ℕ, (1 / (n + 1)) ^ r` converges in `ℝ≥0`
   exactly when `1 < r`.
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
@@ -80,6 +86,39 @@ theorem summable_one_div_mul_nat_add_pow_iff {a : ℝ} (ha : a ≠ 0) (b : ℝ) 
     rw [show a * n + b = a * (n + b / a) by field_simp, mul_pow, one_div, one_div, mul_inv]
   simp_rw [h]
   rw [summable_mul_left_iff (inv_ne_zero (pow_ne_zero k ha)), summable_one_div_nat_add_pow_iff]
+
+open Asymptotics in
+/-- A function on `ℝ` that is `O(|x| ^ (-b))` at infinity, with `1 < b`, is absolutely summable
+along every arithmetic progression `a + n c` with nonzero step `c`. -/
+theorem summable_norm_comp_add_int_mul {E : Type*} [SeminormedAddCommGroup E] {g : ℝ → E}
+    {b : ℝ} (hb : 1 < b) (hg : g =O[cocompact ℝ] (|·| ^ (-b))) (a : ℝ) {c : ℝ} (hc : c ≠ 0) :
+    Summable fun n : ℤ ↦ ‖g (a + n * c)‖ := by
+  have hlin : Tendsto (fun x : ℝ ↦ a + x * c) (cocompact ℝ) (cocompact ℝ) :=
+    (Homeomorph.addLeft a).isClosedEmbedding.tendsto_cocompact.comp
+      (tendsto_cocompact_mul_right₀ hc)
+  have hcpos : 0 < |c| := abs_pos.2 hc
+  -- Once `|x| ≥ 2 |a| / |c| + 1`, the point `a + x c` has modulus at least `|c| |x| / 2`.
+  have hcomp : (fun x : ℝ ↦ |a + x * c| ^ (-b)) =O[cocompact ℝ] (|·| ^ (-b)) := by
+    refine IsBigO.of_bound ((|c| / 2) ^ (-b)) ?_
+    have hfar : ∀ᶠ x : ℝ in cocompact ℝ, 2 * |a| / |c| + 1 ≤ |x| :=
+      (tendsto_norm_cocompact_atTop.eventually_ge_atTop (2 * |a| / |c| + 1)).mono
+        fun x hx ↦ by rwa [Real.norm_eq_abs] at hx
+    filter_upwards [hfar] with x hx
+    have hx0 : 0 < |x| := lt_of_lt_of_le (by positivity) hx
+    have hlow : |c| / 2 * |x| ≤ |a + x * c| := by
+      have h1 : |x * c| - |a| ≤ |a + x * c| := by
+        simpa [add_comm] using abs_sub_abs_le_abs_add (x * c) a
+      have h2 : 2 * |a| ≤ |c| * |x| := by
+        have := mul_le_mul_of_nonneg_left hx hcpos.le
+        rw [mul_add, mul_div_cancel₀ _ hcpos.ne'] at this
+        linarith
+      rw [abs_mul] at h1
+      nlinarith
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
+      ← Real.mul_rpow (by positivity) hx0.le]
+    exact Real.rpow_le_rpow_of_nonpos (by positivity) hlow (by linarith)
+  exact summable_of_isBigO (summable_abs_int_rpow hb)
+    (((hg.comp_tendsto hlin).trans hcomp).comp_tendsto Int.tendsto_coe_cofinite).norm_left
 
 /-- The shifted cubic series `∑ₙ c / (n + 1)³` converges. -/
 theorem summable_div_natCast_add_one_pow_three (c : ℝ) :
