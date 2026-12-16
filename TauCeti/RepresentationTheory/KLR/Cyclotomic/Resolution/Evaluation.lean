@@ -51,26 +51,19 @@ variable {P n}
 /-- Constants in the resolution polynomial are placed on the last `n` strands. -/
 @[simp]
 theorem resolutionPolynomialEval_C (z : QuiverHeckeAlgebra P n) :
-    resolutionPolynomialEval P n (Polynomial.C z) = blockMap P 1 n (n + 1) (by omega) z :=
-  Polynomial.eval₂_C _ _
+    resolutionPolynomialEval P n (Polynomial.C z) = blockMap P 1 n (n + 1) (by omega) z := by
+  simp only [resolutionPolynomialEval, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_C,
+    AlgHom.coe_toRingHom]
 
 /-- The extra polynomial variable acts by the first dot. -/
 @[simp]
 theorem resolutionPolynomialEval_X :
-    resolutionPolynomialEval P n Polynomial.X = y 0 :=
-  Polynomial.eval₂_X _ _
+    resolutionPolynomialEval P n Polynomial.X = y 0 := by
+  rw [resolutionPolynomialEval, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_X]
 
-private theorem blockMap_e_mul_e_tail (i : Fin (n + 1) → I) :
-    blockMap P 1 n (n + 1) (by omega) (e (fun r => i r.succ)) * e i = e i := by
-  rw [blockMap_e, Finset.sum_mul]
-  simp only [e_mul_e, Finset.sum_ite_eq', Finset.mem_filter, Finset.mem_univ, true_and]
-  have ht : (fun r : Fin n => i ⟨1 + ↑r, by omega⟩) = (fun r => i r.succ) := by
-    funext r
-    congr 1
-    exact Fin.ext (Nat.add_comm _ _)
-  simp [ht]
-
-private theorem eval_map_dot (p : Polynomial (MvPolynomial (Fin n) k)) :
+/-- Evaluation at the first dot commutes with mapping dot-polynomial coefficients into the
+tail block: shift their variables to the tail, then evaluate all dot variables. -/
+theorem resolutionPolynomialEval_map_aevalOfCommute (p : Polynomial (MvPolynomial (Fin n) k)) :
     resolutionPolynomialEval P n
         (p.map (aevalOfCommute y commute_y).toRingHom) =
       orderedProdEval y (p.eval₂ (rename Fin.succ).toRingHom (X 0)) := by
@@ -87,7 +80,9 @@ private theorem eval_map_dot (p : Polynomial (MvPolynomial (Fin n) k)) :
       congr 1
       exact Fin.ext (Nat.add_comm _ _)
     · simp
-  exact (AlgHom.congr_fun h p).trans (aevalOfCommute_y _)
+  simpa only [AlgHom.comp_apply, Polynomial.coe_mapAlgHom, AlgHom.coe_toRingHom,
+    AlgHom.toRingHom_eq_coe, Polynomial.eval₂AlgHom_apply] using
+    (AlgHom.congr_fun h p).trans (aevalOfCommute_y _)
 
 omit [Fintype I] in
 private theorem eval_parameter_product (c : I) (i : Fin n → I) :
@@ -106,10 +101,18 @@ private theorem eval_parameter_product (c : I) (i : Fin n → I) :
         rename ![0, r.succ] := by
       ext s
       fin_cases s <;> simp
-    exact AlgHom.congr_fun h (P.Q c (i r))
+    have hcoeff : algebraMap k (Polynomial (MvPolynomial (Fin n) k)) =
+        Polynomial.C.comp C := by
+      ext a
+      simp only [Polynomial.algebraMap_apply, MvPolynomial.algebraMap_eq, RingHom.comp_apply]
+    simpa only [AlgHom.comp_apply, Polynomial.eval₂AlgHom_apply, MvPolynomial.aeval_def,
+      hcoeff, Polynomial.coe_eval₂RingHom, AlgHom.toRingHom_eq_coe] using
+      AlgHom.congr_fun h (P.Q c (i r))
 
 /-- On a sequence idempotent, evaluation of the central parameter polynomial is the product
-of the unequal-colour parameter factors between the first strand and the remaining strands. -/
+of the parameter factors comparing each tail colour with the supplied `c`, independently of
+`i 0`. Unequal-colour factors are evaluated at the first dot and the corresponding tail dot. -/
+@[simp]
 theorem resolutionPolynomialEval_resolutionParameterPolynomial_mul_e
     (c : I) (i : Fin (n + 1) → I) :
     resolutionPolynomialEval P n (resolutionParameterPolynomial P n c) * e i =
@@ -120,12 +123,16 @@ theorem resolutionPolynomialEval_resolutionParameterPolynomial_mul_e
     (resolutionParameterPolynomial_mul_C_e (P := P) c (fun r => i r.succ))
   simp only [map_mul, resolutionPolynomialEval_C] at h
   have h' := congrArg (· * e i) h
-  rw [mul_assoc, blockMap_e_mul_e_tail, mul_assoc, blockMap_e_mul_e_tail] at h'
-  rw [eval_map_dot, eval_parameter_product] at h'
+  have ht : (fun r : Fin n => i ⟨1 + ↑r, by omega⟩) = (fun r => i r.succ) := by
+    funext r
+    exact congrArg i (Fin.ext (Nat.add_comm _ _))
+  simp only [mul_assoc, blockMap_e_mul_e, ht, ite_true] at h'
+  rw [resolutionPolynomialEval_map_aevalOfCommute, eval_parameter_product] at h'
   exact h'
 
 /-- Evaluation of the parameter polynomial is a polynomial family: on a larger sequence,
-its factors use precisely the last `n` colours and dots. -/
+each tail colour is compared with the supplied `c`, independently of the first colour.
+Unequal-colour factors use both the first dot and the corresponding tail dot. -/
 theorem resolutionPolynomialEval_resolutionParameterPolynomial (c : I) :
     resolutionPolynomialEval P n (resolutionParameterPolynomial P n c) =
       polynomialFamilyMap P (n + 1) (fun i =>
@@ -148,12 +155,8 @@ theorem mul_resolutionPolynomialEval_mem_blockCyclotomicRelations (Λ : I → �
     rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, resolutionPolynomialEval_C,
       map_pow, resolutionPolynomialEval_X, ← mul_assoc]
     have hz := mul_blockMap_mem_blockCyclotomicRelations P Λ 1 n (n + 1) (by omega) hx z
-    generalize x * blockMap P 1 n (n + 1) (by omega) z = w at *
-    induction d with
-    | zero => simpa using hz
-    | succ d hd =>
-      rw [pow_succ, ← mul_assoc]
-      exact mul_y_mem_blockCyclotomicRelations P Λ 1 n (n + 1) (by omega) hd 0
+    simpa only [orderedProdEval_X_pow] using
+      mul_orderedProdEval_y_mem_blockCyclotomicRelations P Λ 1 n (n + 1) (by omega) hz (X 0 ^ d)
 
 omit [Fintype I] in
 /-- The resolution composite polynomial splits into its first-strand cyclotomic factor and
@@ -231,6 +234,7 @@ theorem resolutionPolynomialRight_add (p q : Polynomial (QuiverHeckeAlgebra P n)
   simp [mul_add]
 
 /-- Products act in reverse order, as required for right multiplication. -/
+@[simp]
 theorem resolutionPolynomialRight_mul (p q : Polynomial (QuiverHeckeAlgebra P n)) :
     resolutionPolynomialRight P Λ n (p * q) =
       resolutionPolynomialRight P Λ n q * resolutionPolynomialRight P Λ n p := by
