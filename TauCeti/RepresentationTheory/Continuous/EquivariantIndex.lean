@@ -155,6 +155,25 @@ theorem equivariantIndex_congr {S S' : π →ⁱL ρ} (h : S = S')
   subst h
   rfl
 
+/-- **The equivariant index from models of the kernel and the cokernel.** If the kernel and the
+cokernel of an equivariant Fredholm operator `T` are equivariantly identified with
+finite-dimensional representations `σ` and `σ'`, the equivariant index of `T` is `[σ] - [σ']`. -/
+theorem equivariantIndex_eq_sub_of_linearEquiv {W W' : Type*} [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W] [NormedAddCommGroup W'] [NormedSpace 𝕜 W']
+    [FiniteDimensional 𝕜 W'] (σ : ContRepresentation 𝕜 G W) (σ' : ContRepresentation 𝕜 G W')
+    (hσ : Continuous σ) (hσ' : Continuous σ') (e : T.toContinuousLinearMap.ker ≃ₗ[𝕜] W)
+    (he : ∀ g v, e (T.kerRepresentation g v) = σ g (e v))
+    (e' : (F ⧸ T.toContinuousLinearMap.range) ≃ₗ[𝕜] W')
+    (he' : ∀ g v, e' (T.cokerRepresentation g v) = σ' g (e' v)) :
+    T.equivariantIndex hT hπ hρ =
+      SplitK0.of (ContFDRep.ofContRepresentation σ hσ) -
+        SplitK0.of (ContFDRep.ofContRepresentation σ' hσ') := by
+  have := hT.finite_ker
+  have := hT.isClosed_range
+  have := hT.finite_coker
+  rw [equivariantIndex_def, SplitK0.of_congr (ContFDRep.ofContRepresentationIso e he _ hσ),
+    SplitK0.of_congr (ContFDRep.ofContRepresentationIso e' he' _ hσ')]
+
 /-- **The character of the equivariant index** is the character of the kernel representation minus
 the character of the cokernel representation: at `g`, the trace of `g` on `ker T` minus its trace
 on `coker T`. -/
