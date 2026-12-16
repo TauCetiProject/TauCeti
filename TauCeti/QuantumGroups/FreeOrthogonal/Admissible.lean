@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Analysis.Matrix.Frobenius.Transpose
 import TauCeti.Algebra.Order.Ring.Abs
+import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 
 /-!
 # The Hilbert–Schmidt bound for matrices with `F * F.map star = c • 1`
@@ -124,19 +125,12 @@ theorem sum_norm_sq_eq_card_mul_abs_iff (F : Matrix n n 𝕜) (hF : F * F.map st
       ∃ r : 𝕜, ∃ U ∈ Matrix.unitaryGroup n 𝕜, F = r • U := by
   refine ⟨fun heq ↦ ?_, fun ⟨r, U, hU, hrU⟩ ↦ hrU ▸ sum_norm_sq_smul_eq_card_mul_abs hU (hrU ▸ hF)⟩
   have hFF := F.mul_conjTranspose_eq_of_sum_norm_sq_eq hF heq
-  rcases eq_or_ne c 0 with rfl | hc
-  · refine ⟨0, 1, one_mem _, ?_⟩
-    simpa using Matrix.self_mul_conjTranspose_eq_zero.1 (by simpa using hFF)
-  -- Otherwise `F / √|c|` is unitary.
-  have hs : (0 : ℝ) < Real.sqrt |c| := Real.sqrt_pos.2 (abs_pos.2 hc)
-  refine ⟨(Real.sqrt |c| : 𝕜), ((Real.sqrt |c| : 𝕜)⁻¹) • F, ?_, ?_⟩
-  · have hscalar : ((Real.sqrt |c| : 𝕜)⁻¹ * star (Real.sqrt |c| : 𝕜)⁻¹) *
-        ((|c| : ℝ) : 𝕜) = 1 := by
-      rw [star_inv₀, RCLike.star_def, RCLike.conj_ofReal, ← mul_inv,
-        ← RCLike.ofReal_mul, Real.mul_self_sqrt (abs_nonneg c)]
-      exact inv_mul_cancel₀ (by exact_mod_cast abs_ne_zero.2 hc)
-    rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-      smul_mul_smul_comm, hFF, smul_smul, hscalar, one_smul]
-  · rw [smul_smul, mul_inv_cancel₀ (by exact_mod_cast hs.ne'), one_smul]
+  have hgram : (((Real.sqrt |c| : 𝕜) • (1 : Matrix n n 𝕜))ᴴ *
+      ((Real.sqrt |c| : 𝕜) • 1)) = (Fᴴ)ᴴ * Fᴴ := by
+    simp [conjTranspose_smul, smul_smul, Real.mul_self_sqrt (abs_nonneg c), hFF]
+  obtain ⟨U, hU⟩ := TauCeti.conjTranspose_mul_self_eq_iff_exists_unitary_mul.1 hgram
+  refine ⟨(Real.sqrt |c| : 𝕜), star (U : Matrix n n 𝕜), Unitary.star_mem U.property, ?_⟩
+  simpa [conjTranspose_mul, conjTranspose_smul, RCLike.star_def, RCLike.conj_ofReal,
+    Matrix.star_eq_conjTranspose] using congrArg conjTranspose hU
 
 end Matrix

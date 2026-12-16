@@ -136,7 +136,7 @@ private theorem rTensor_innerSL_cupVector_assocIsometry_symm (F : Matrix n n �
   simp only [TensorProduct.tmul_sum, map_sum, TensorProduct.assoc_symm_tmul,
     LinearMap.rTensor_tmul, TensorProduct.lid_tmul, one_smul]
   ext m
-  -- Both sides are `∑ⱼₖ F_mj conj (F_kj) x_k`.
+  -- Both sides are `∑ⱼₖ F_mj conj (F_jk) x_k`.
   simp [inner_cupVector_tmul, mulVec, dotProduct, Finset.mul_sum, Pi.single_apply, mul_left_comm,
     PiLp.single_apply, mul_comm]
 
