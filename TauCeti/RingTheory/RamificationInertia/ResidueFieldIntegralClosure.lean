@@ -315,10 +315,11 @@ private theorem ramificationIdx_maximalIdealOfLocalization :
     congr 1
     ext r
     exact localizationRingEquiv_algebraMap P Rₚ Q hker hL r
-  rw [← hmap, Ideal.length_quotient_map_of_surjective _
-    (ψ := (localizationRingEquiv P Rₚ Q hker hL).toRingHom)
-    (localizationRingEquiv P Rₚ Q hker hL).surjective, RingEquiv.toRingHom_eq_coe,
-    RingHom.ker_coe_equiv, sup_bot_eq]
+  rw [← hmap, RingEquiv.toRingHom_eq_coe, Ideal.length_quotient_map_of_surjective _
+    (ψ := localizationRingEquiv P Rₚ Q hker hL) (localizationRingEquiv P Rₚ Q hker hL).surjective,
+    (RingHom.injective_iff_ker_eq_bot
+      (RingHomClass.toRingHom (localizationRingEquiv P Rₚ Q hker hL))).mp
+      (localizationRingEquiv P Rₚ Q hker hL).injective, sup_bot_eq]
 
 /-- The residue field extension of `B` at `𝔐` over `Rₚ` is that of `S` at `Q` over `R`, so one is
 separable iff the other is. -/

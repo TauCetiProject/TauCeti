@@ -36,6 +36,8 @@ the adic spectra of the Tate algebras `K⟨X₁, …, Xₙ⟩`.
 
 ## Main definitions
 
+* `RingHom.powerBoundedRestrict` restricts an isometric embedding of ultrametric fields
+  to their power-bounded subrings and reflects divisibility.
 * `TauCeti.Huber.powerBoundedSubringEquivInteger`: the canonical ring isomorphism `K° ≃+* 𝒪[K]`
   for an ultrametric normed field `K`.
 * `TauCeti.Huber.integerToPowerBounded`: the homomorphism `𝒪[K] →+* A°` for a nonarchimedean
@@ -481,3 +483,64 @@ theorem exists_subring_ball_subset_forall_norm_le (K : Type*) [NontriviallyNorme
   exact ⟨Q.ringOfDefinition, r, N, hr, fun t ht ↦ P.mem_adjoin_of_mem T hT ht, hball, hN⟩
 
 end TauCeti.Huber
+
+namespace RingHom
+
+open TauCeti.Huber
+
+variable {L M N : Type*} [NormedField L] [NormedField M] [NormedField N]
+  [IsUltrametricDist L] [IsUltrametricDist M] [IsUltrametricDist N]
+
+/-- The restriction of an isometric field embedding to the rings of integers. -/
+noncomputable def powerBoundedRestrict (f : L →+* M) (hf : Isometry f) :
+    powerBoundedSubring L →+* powerBoundedSubring M :=
+  f.restrict _ _ fun x hx ↦ by
+    simpa only [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one,
+      hf.norm_map_of_map_zero (map_zero f)] using hx
+
+@[simp]
+theorem coe_powerBoundedRestrict (f : L →+* M) (hf : Isometry f) (x : powerBoundedSubring L) :
+    (f.powerBoundedRestrict hf x : M) = f x := (rfl)
+
+@[simp]
+theorem powerBoundedRestrict_id :
+    (RingHom.id L).powerBoundedRestrict isometry_id = RingHom.id (powerBoundedSubring L) :=
+  (rfl)
+
+/-- Restriction to integer rings respects composition of isometric embeddings. -/
+theorem powerBoundedRestrict_comp (g : M →+* N) (f : L →+* M) (hg : Isometry g)
+    (hf : Isometry f) :
+    (g.comp f).powerBoundedRestrict (hg.comp hf) =
+      (g.powerBoundedRestrict hg).comp (f.powerBoundedRestrict hf) := (rfl)
+
+/-- The embedding of integer rings preserves distances. -/
+theorem isometry_powerBoundedRestrict (f : L →+* M) (hf : Isometry f) :
+    Isometry (f.powerBoundedRestrict hf) :=
+  Isometry.of_dist_eq fun x y ↦ hf.dist_eq x y
+
+/-- An isometric extension of ultrametric fields reflects divisibility of integers. -/
+@[simp]
+theorem powerBoundedRestrict_dvd_iff (f : L →+* M) (hf : Isometry f)
+    {a b : powerBoundedSubring L} :
+    f.powerBoundedRestrict hf a ∣ f.powerBoundedRestrict hf b ↔ a ∣ b := by
+  simp only [powerBoundedSubring.dvd_iff_norm_le, coe_powerBoundedRestrict,
+    hf.norm_map_of_map_zero (map_zero f)]
+
+/-- The integer ring of a dense subfield is dense in the ambient integer ring. -/
+theorem denseRange_powerBoundedRestrict (f : L →+* M) (hf : Isometry f) (hd : DenseRange f) :
+    DenseRange (f.powerBoundedRestrict hf) := by
+  refine Metric.denseRange_iff.mpr fun x ε hε ↦ ?_
+  obtain ⟨y, hy⟩ := hd.exists_dist_lt (x : M) (lt_min hε one_pos)
+  have hx : (x : M) ∈ Metric.closedBall 0 1 := by
+    rw [← coe_powerBoundedSubring_eq_closedBall]
+    exact x.property
+  have hfy : f y ∈ Metric.closedBall 0 1 := by
+    rw [IsUltrametricDist.closedBall_eq_of_mem hx, Metric.mem_closedBall, dist_comm]
+    exact (lt_min_iff.mp hy).2.le
+  have hy' : y ∈ powerBoundedSubring L := by
+    rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one,
+      ← hf.norm_map_of_map_zero (map_zero f) y]
+    exact mem_closedBall_zero_iff.mp hfy
+  exact ⟨⟨y, hy'⟩, (lt_min_iff.mp hy).1⟩
+
+end RingHom

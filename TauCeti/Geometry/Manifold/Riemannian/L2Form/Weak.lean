@@ -300,6 +300,26 @@ theorem ker_weakCodifferential :
       (toL2Form I M (k + 1) ∘ₗ compactlySupportedForms.mextDerivₗ I M k))ᗮ :=
   ker_adjoint_toL2Operator _
 
+/-- The weakly coclosed forms make up a closed subspace of `L²Ωᵏ⁺¹(M)`, the orthogonal complement
+of the exterior derivatives of compactly supported smooth forms, so it has an orthogonal
+projection. -/
+instance hasOrthogonalProjection_ker_weakCodifferential :
+    (weakCodifferential I M k).ker.HasOrthogonalProjection :=
+  have h : IsClosed ((weakCodifferential I M k).ker : Set (L2Form I M (k + 1))) := by
+    rw [ker_weakCodifferential]
+    exact Submodule.isClosed_orthogonal _
+  have := h.completeSpace_coe
+  inferInstance
+
+/-- The class of the exterior derivative of a compactly supported smooth form is orthogonal to the
+weakly coclosed forms. -/
+theorem toL2Form_mextDerivₗ_mem_orthogonal_ker_weakCodifferential
+    (α : compactlySupportedForms I M k) :
+    toL2Form I M (k + 1) (compactlySupportedForms.mextDerivₗ I M k α) ∈
+      (weakCodifferential I M k).kerᗮ := by
+  rw [ker_weakCodifferential]
+  exact Submodule.le_orthogonal_orthogonal _ ⟨α, rfl⟩
+
 end Codifferential
 
 /-! ### The weak exterior derivative -/
@@ -348,6 +368,25 @@ theorem ker_weakExtDeriv (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l
     (weakExtDeriv o hkl).ker =
       (LinearMap.range (toL2Form I M k ∘ₗ codifferential o hkl))ᗮ :=
   ker_adjoint_toL2Operator _
+
+/-- The weakly closed forms make up a closed subspace of `L²Ωᵏ(M)`, the orthogonal complement of
+the codifferentials of compactly supported smooth forms, so it has an orthogonal projection. -/
+instance hasOrthogonalProjection_ker_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) : (weakExtDeriv o hkl).ker.HasOrthogonalProjection :=
+  have h : IsClosed ((weakExtDeriv o hkl).ker : Set (L2Form I M k)) := by
+    rw [ker_weakExtDeriv]
+    exact Submodule.isClosed_orthogonal _
+  have := h.completeSpace_coe
+  inferInstance
+
+/-- The class of the codifferential of a compactly supported smooth form is orthogonal to the
+weakly closed forms. -/
+theorem toL2Form_codifferential_mem_orthogonal_ker_weakExtDeriv
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m)
+    (β : compactlySupportedForms I M (k + 1)) :
+    toL2Form I M k (codifferential o hkl β) ∈ (weakExtDeriv o hkl).kerᗮ := by
+  rw [ker_weakExtDeriv]
+  exact Submodule.le_orthogonal_orthogonal _ ⟨β, rfl⟩
 
 variable [BoundarylessManifold I M]
 

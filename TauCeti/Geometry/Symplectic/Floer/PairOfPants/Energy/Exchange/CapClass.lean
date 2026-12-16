@@ -93,13 +93,14 @@ variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {u : ℝ × ℝ → M} {c : ℝ}
 
 omit [I.Boundaryless] [T2Space M] in
-/-- **Finite energy along the input-exchange family from converging end loops at cap classes.**
+/-- **Finite energy along the input-exchange family from converging end loops.**
 A Floer solution `u` of the member `c` of the input-exchange family, for almost complex
 structures tamed by `ω`, with integrable symplectic area density and whose loops converge along
 the input ends and the recentred output end, jointly in the height and the angle, has integrable
-energy density: the Hamiltonian terms along the circles of the ends converge, by those of
-`u ∘ Φ_c` along the unrecentred ends. -/
-private theorem integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto
+energy density. None of the further hypotheses on the ends of the energy identity at cap classes
+is needed, so the bounds on the energy with cylindrical ends derive finite energy from this rather
+than assuming it. -/
+theorem integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hc₀ : 0 ≤ c)
     (hc₁ : c ≤ 1) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
@@ -254,15 +255,8 @@ theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_su
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu₁ hw
   -- The area density of `u ∘ Φ_c` is integrable, by the change of variables along `Φ_c`.
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
-      (exchangeMap c '' thricePuncturedSphereReal) := by
-    simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA'
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu₁ hw)
+  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu₁ hs subset_rfl).1
+    (by simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA)
   simp only [eval₂_mfderiv_stdComplexLine ω] at hAv
   have hRv := integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hv.continuousOn
   have key := hω.integral_floerEnergyDensity_eq_action_add_action_sub_action

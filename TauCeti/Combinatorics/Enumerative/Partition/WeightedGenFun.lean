@@ -53,6 +53,13 @@ theorem coeff_distinctPartGenFun {R : Type*} [Semiring R] (a : R) (n : ℕ) :
     coeff n (distinctPartGenFun a) = ∑ p ∈ distincts n, a ^ p.parts.card :=
   coeff_mk _ _
 
+/-- Changing the coefficient semiring maps the weight of every part. -/
+@[simp]
+theorem map_partCountGenFun {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) (a : R) :
+    map f (partCountGenFun a) = partCountGenFun (f a) := by
+  ext n
+  simp
+
 /-- The empty partition contributes one to the unrestricted series. -/
 @[simp]
 theorem constantCoeff_partCountGenFun {R : Type*} [Semiring R] (a : R) :
@@ -85,6 +92,12 @@ theorem partCountGenFun_mul_formalQPochhammerTail {R : Type*} [CommRing R] (a : 
   have h₂ : jet R D (formalQPochhammerTail a) = jet R D (qPochhammer (C a * X) X D) :=
     jet_eq_jet_iff.mpr fun _ hn ↦ coeff_formalQPochhammerTail_of_le a hn.le
   rw [map_mul, h₁, h₂, ← map_mul, boundedPartGenFun_mul_qPochhammer]
+
+/-- The partition series and the Euler product are inverse: `Π E = 1`. -/
+theorem partCountGenFun_one_mul_pentagonalSeries (R : Type*) [CommRing R] :
+    partCountGenFun (1 : R) * pentagonalSeries R = 1 := by
+  rw [← formalQPochhammerTail_one]
+  exact partCountGenFun_mul_formalQPochhammerTail 1
 
 /-- The unrestricted weighted partition series is the formal inverse with constant coefficient
 one of the positive q-Pochhammer product. -/

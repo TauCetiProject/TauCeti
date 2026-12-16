@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Multiplicities
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
@@ -85,6 +86,7 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 open TauCeti.AlgebraicGeometry (CodimensionOnePoint IsNormalScheme)
+open TauCeti.AlgebraicGeometry.EffectiveCartierDivisor
 
 variable {X : Scheme.{u}}
 
@@ -96,25 +98,25 @@ For a nonzero ideal sheaf on a Noetherian integral scheme with factorial local r
 largest effective Cartier divisor contained in the closed subscheme of `I`
 (`le_divisorialPart`, `divisorialPart_le_iff`). -/
 noncomputable def divisorialPart (I : X.IdealSheafData) : X.IdealSheafData :=
-  ∏ᶠ η : CodimensionOnePoint X, vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩ ^
+  idealSheafOfMultiplicities fun η : CodimensionOnePoint X ↦
     (Module.length (X.presheaf.stalk η) (X.presheaf.stalk η ⧸ I.stalkIdeal η)).toNat
 
 /-- The divisorial part of the zero ideal sheaf is the unit ideal sheaf. -/
 @[simp]
 theorem divisorialPart_bot : (⊥ : X.IdealSheafData).divisorialPart = ⊤ := by
   unfold divisorialPart
-  refine (finprod_eq_one_of_forall_eq_one fun η ↦ ?_).trans one_eq_top
+  refine idealSheafOfMultiplicities_eq_top _ fun η ↦ ?_
   have hdim : 0 < ringKrullDim (X.presheaf.stalk (η : X)) := by
     rw [ringKrullDim_stalk_eq_coheight, η.property]
     exact zero_lt_one
   rw [stalkIdeal_bot, (Submodule.quotEquivOfEqBot _ rfl).length_eq,
-    TauCeti.length_self_eq_top_of_ringKrullDim_pos hdim, ENat.toNat_top, pow_zero]
+    TauCeti.length_self_eq_top_of_ringKrullDim_pos hdim, ENat.toNat_top]
 
 /-- The divisorial part of the unit ideal sheaf is the unit ideal sheaf. -/
 @[simp]
 theorem divisorialPart_top : (⊤ : X.IdealSheafData).divisorialPart = ⊤ := by
   unfold divisorialPart
-  refine (finprod_eq_one_of_forall_eq_one fun η ↦ ?_).trans one_eq_top
+  refine idealSheafOfMultiplicities_eq_top _ fun η ↦ ?_
   simp [Module.length_eq_zero]
 
 /-- The divisorial part is the finite product of its factors over any finite set of
@@ -123,10 +125,10 @@ theorem divisorialPart_eq_prod (I : X.IdealSheafData) {s : Finset (CodimensionOn
     (hs : ∀ η : CodimensionOnePoint X, (η : X) ∈ I.support → η ∈ s) :
     I.divisorialPart = ∏ η ∈ s, vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩ ^
       (Module.length (X.presheaf.stalk η) (X.presheaf.stalk η ⧸ I.stalkIdeal η)).toNat := by
-  refine finprod_eq_prod_of_mulSupport_subset _ fun η hη ↦ hs η ?_
+  refine idealSheafOfMultiplicities_eq_prod _ fun η hη ↦ hs η ?_
   -- Away from the support of `I` the stalk is the unit ideal, so the exponent vanishes.
   by_contra hηI
-  rw [Function.mem_mulSupport, I.stalkIdeal_eq_top_of_notMem_support hηI] at hη
+  rw [Function.mem_support, I.stalkIdeal_eq_top_of_notMem_support hηI] at hη
   simp [Module.length_eq_zero] at hη
 
 /-- In the local ring `𝒪_{X,x}`, products of powers of the stalks of prime divisors grow as the
@@ -147,9 +149,8 @@ theorem isEffectiveCartier_divisorialPart [IsLocallyNoetherian X]
     [∀ x : X, IsDomain (X.presheaf.stalk x)]
     [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] (I : X.IdealSheafData) :
     I.divisorialPart.IsEffectiveCartier := by
-  refine finprod_induction _ (by simp) (fun _ _ ↦ TauCeti.isEffectiveCartier_mul)
-    fun η ↦ TauCeti.isEffectiveCartier_pow ?_ _
-  exact isEffectiveCartier_vanishingIdeal_closure_singleton η.property
+  exact isEffectiveCartier_idealSheafOfMultiplicities _ fun η _ ↦
+    isEffectiveCartier_vanishingIdeal_closure_singleton η.property
 
 variable [IsIntegral X]
 
@@ -172,20 +173,15 @@ theorem stalkIdeal_divisorialPart_of_coheight_eq_one [IsNormalScheme X]
     {I : X.IdealSheafData} (hI : I ≠ ⊥) {x : X} (hx : coheight x = 1) :
     I.divisorialPart.stalkIdeal x = I.stalkIdeal x := by
   classical
-  let ξ : CodimensionOnePoint X := ⟨x, hx⟩
   have := IsNormalScheme.isDiscreteValuationRing_stalk x hx
-  have hfin := finite_setOf_codimensionOnePoint_mem_support hI
-  set s := insert ξ hfin.toFinset
-  rw [I.divisorialPart_eq_prod (s := s) fun η hη ↦
-      Finset.mem_insert_of_mem (hfin.mem_toFinset.mpr hη),
-    stalkIdeal_prod, Finset.prod_eq_single_of_mem ξ (Finset.mem_insert_self _ _), stalkIdeal_pow,
-    stalkIdeal_vanishingIdeal_closure_singleton_self]
-  · exact (Ideal.eq_maximalIdeal_pow_length_quotient _ (mt stalkIdeal_eq_bot_iff.mp hI)).symm
-  -- The prime divisors of the other codimension-one points do not pass through `x`.
-  intro η _ hne
-  rw [stalkIdeal_pow, stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes
-    fun h ↦ hne (CodimensionOnePoint.eq_of_specializes (x := ξ) h), Ideal.top_pow,
-    Ideal.one_eq_top]
+  let n : CodimensionOnePoint X → ℕ := fun η ↦
+    (Module.length (X.presheaf.stalk η) (X.presheaf.stalk η ⧸ I.stalkIdeal η)).toNat
+  have hn : (Function.support n).Finite :=
+    (finite_setOf_codimensionOnePoint_mem_support hI).subset fun η hη ↦ by
+      by_contra hout
+      exact hη (by simp [n, I.stalkIdeal_eq_top_of_notMem_support hout, Module.length_eq_zero])
+  exact (stalkIdeal_idealSheafOfMultiplicities_apply n hn ⟨x, hx⟩).trans
+    (Ideal.eq_maximalIdeal_pow_length_quotient _ (mt stalkIdeal_eq_bot_iff.mp hI)).symm
 
 /-- The order of a germ at a codimension-one generization is the length of the quotient by its
 image. -/

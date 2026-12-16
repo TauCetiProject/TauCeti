@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.RegularValue.Open
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
@@ -58,6 +59,9 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   on boundaryless manifolds `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero`,
   on a normed space `TauCeti.mem_criticalPoints_iff_fderiv_eq_zero`, and on the real line
   `TauCeti.mem_criticalPoints_iff_deriv_eq_zero`.
+* `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source` and
+  `TauCeti.criticalPoints_inter_extChartAt_source_inter_preimage`: on a boundaryless `C¹`
+  manifold, critical points anywhere in the source of a chart are read in that chart.
 * `TauCeti.mfderiv_ne_zero_of_apply_eq`: on levels none of which is a critical value, no point is
   critical.
 * `TauCeti.criticalPoints_const`: every point is a critical point of a constant function.
@@ -497,6 +501,33 @@ theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero :
       fderiv_zero_of_not_differentiableAt
         (mt mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm.2 hf)]
     simp only
+
+/-- On a boundaryless `C¹` manifold, a point `y` of the source of the extended chart at `x` is a
+critical point of `f` exactly when the coordinate expression of `f` in that chart has zero Fréchet
+derivative at the chart image of `y`. No regularity of `f` is needed. This is the `criticalPoints`
+form of `TauCeti.mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero`. -/
+theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source
+    [IsManifold I 1 M] {y : M} (hy : y ∈ (extChartAt I x).source) :
+    y ∈ criticalPoints I f ↔ fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x y) = 0 :=
+  mem_criticalPoints.trans (mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero hy)
+
+/-- **Critical points over a part of a chart target.** On a boundaryless `C¹` manifold, if `U'`
+lies in the target of the extended chart `φ` at `x`, then the critical points of `f` in `φ⁻¹ U'`
+are the points `φ⁻¹ z` for the critical points `z ∈ U'` of the coordinate expression `f ∘ φ⁻¹`. -/
+theorem criticalPoints_inter_extChartAt_source_inter_preimage [IsManifold I 1 M] {U' : Set E}
+    (hU' : U' ⊆ (extChartAt I x).target) :
+    criticalPoints I f ∩ ((extChartAt I x).source ∩ extChartAt I x ⁻¹' U') =
+      (extChartAt I x).symm '' {z ∈ U' | fderiv ℝ (f ∘ (extChartAt I x).symm) z = 0} := by
+  set φ := extChartAt I x
+  ext y
+  refine ⟨fun ⟨hc, hys, hyU⟩ ↦ ⟨φ y, ⟨hyU,
+    (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source hys).1 hc⟩,
+    φ.left_inv hys⟩, ?_⟩
+  rintro ⟨z, ⟨hzU, hz0⟩, rfl⟩
+  have hzs : φ.symm z ∈ φ.source := φ.map_target (hU' hzU)
+  rw [← φ.right_inv (hU' hzU)] at hz0
+  exact ⟨(mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source hzs).2 hz0,
+    hzs, by rwa [mem_preimage, φ.right_inv (hU' hzU)]⟩
 
 /-- A function is Morse on `s` exactly when it is smooth on `s` and each of its critical points in
 `s` is nondegenerate. -/

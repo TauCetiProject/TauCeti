@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Extension
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.RootCompatibility
 
 /-!
@@ -34,6 +35,14 @@ across the actual torus by `TauCeti.DynkinType.ChevalleyDatum.extendedElementary
 needed: for the adjoint form of `A₁` over `ℚ`, the point `[diag(2, 1)]` of `T_D(ℚ)` does not lie
 in `E'_D(ℚ)`.
 
+The kernel of the extension consists of the torus points `T_D(s)` with `s` trivial on `Λ(E)`,
+the points of `Hom(Λ(D)/Λ(E), Kˣ)`. Indeed, if `e T_D(s)` is in the kernel, with `e = ψ_D(x)`,
+then `ψ_E(x)` is a torus point of `E`, so `x` is a torus element of `St` and `e` is a torus point
+of `D`. So the kernel is central and finite, and it is the centre when `Λ(E)` is the root lattice,
+as for the comparison from the simply connected datum to the adjoint (Geck) datum. When the
+lattices are equal the extension is an isomorphism `E_D(K) ≃* E_E(K)`. For `SL₂ → PGL₂` the
+kernel is `{±1}` over `ℚ` and trivial over `𝔽₂`.
+
 ## Main definitions
 
 All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
@@ -41,6 +50,7 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `elementaryComparison`: the homomorphism `E'_D(K) → E.points K` with `x_γ(u) ↦ x_γ(u)`.
 * `extendedElementaryComparison`: its extension to `E_D(K) = E'_D(K) T_D(K)` by restriction of
   characters on the actual torus.
+* `extendedElementaryComparisonEquiv`: the isomorphism `E_D(K) ≃* E_E(K)` when `Λ(E) = Λ(D)`.
 
 ## Main results
 
@@ -54,6 +64,23 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `extendedElementaryComparison_rootSubgroupPoints` and
   `extendedElementaryComparison_torusPoints`: the extension matches root subgroups and restricts
   characters on the whole actual torus.
+* `eq_extendedElementaryComparison`, `extendedElementaryComparison_self` and
+  `extendedElementaryComparison_extendedElementaryComparison`: the extension is determined by its
+  values on the simple root subgroups and the actual torus, is the inclusion for `E = D`, and
+  comparisons compose along `Λ(F) ≤ Λ(E) ≤ Λ(D)`.
+* `mem_ker_extendedElementaryComparison_iff` and `map_subtype_ker_extendedElementaryComparison`:
+  the kernel of the extension is the torus image of `Hom(Λ(D)/Λ(E), Kˣ)`.
+* `ker_extendedElementaryComparison_le_center` and `finite_ker_extendedElementaryComparison`: the
+  kernel is central and finite.
+* `ker_extendedElementaryComparison_eq_center` and `ker_elementaryComparison_eq_center`: the kernel
+  is the centre when `Λ(E)` is the root lattice.
+* `extendedElementaryComparison_injective` and
+  `range_extendedElementaryComparison_of_surjective_torusRestriction`: the extension is injective
+  when `Λ(E) = Λ(D)`, and onto `E_E(K)` when restriction of characters is onto.
+* `coe_extendedElementaryComparisonEquiv_symm_apply`, `extendedElementaryComparisonEquiv_symm`,
+  `extendedElementaryComparisonEquiv_refl` and `extendedElementaryComparisonEquiv_trans`: the
+  inverse of the equal-lattice isomorphism is the reverse comparison, and these isomorphisms are
+  the identity for `E = D` and compose along equalities of character lattices.
 
 ## References
 
@@ -257,5 +284,273 @@ actual torus of `E`. -/
 theorem range_extendedElementaryComparison_le :
     (extendedElementaryComparison K E h).range ≤ E.extendedElementarySubgroup K :=
   range_extendedElementaryLift_le h _ _ _
+
+/-- **Uniqueness of the extended comparison**: a homomorphism from `E_D(K)` that matches both
+signs of every simple root subgroup of `D` with the same root subgroup of `E`, and restricts
+characters on the actual torus of `D`, is the extended comparison. -/
+theorem eq_extendedElementaryComparison (G : D.extendedElementarySubgroup K →* E.points K)
+    (hpos : ∀ i u,
+      G ⟨D.rootSubgroupPoints (t.simpleIndex ht i) K u,
+        D.elementarySubgroup_le_extendedElementarySubgroup K
+          (D.rootSubgroupPoints_mem_elementarySubgroup K _ u)⟩ =
+        E.rootSubgroupPoints (t.simpleIndex ht i) K u)
+    (hneg : ∀ i u,
+      G ⟨D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht i) (t.simpleIndex ht i)) K u,
+        D.elementarySubgroup_le_extendedElementarySubgroup K
+          (D.rootSubgroupPoints_mem_elementarySubgroup K _ u)⟩ =
+        E.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht i) (t.simpleIndex ht i)) K u)
+    (hT : ∀ s : Fin t.rank → Kˣ,
+      G ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ =
+        E.torusPoints K (D.torusRestriction E h s)) :
+    G = extendedElementaryComparison K E h :=
+  eq_extendedElementaryLift h _ _ _ G hpos hneg hT
+
+variable (D) in
+/-- Comparing a datum with itself is the inclusion of `E_D(K)` into the points of `D`. -/
+@[simp]
+theorem extendedElementaryComparison_self (g : D.extendedElementarySubgroup K) :
+    extendedElementaryComparison K D le_rfl g = g :=
+  (DFunLike.congr_fun (eq_extendedElementaryComparison D le_rfl
+    (D.extendedElementarySubgroup K).subtype (fun _ _ => rfl) (fun _ _ => rfl)
+    fun s => by simp) g).symm
+
+/-- **Comparisons compose** along inclusions of character lattices `Λ(F) ≤ Λ(E) ≤ Λ(D)`, on every
+point of `E_D(K)`. -/
+@[simp]
+theorem extendedElementaryComparison_extendedElementaryComparison (F : ChevalleyDatum t ht)
+    (k : F.weightLattice ≤ E.weightLattice) (g : D.extendedElementarySubgroup K) :
+    extendedElementaryComparison K F k
+        ⟨extendedElementaryComparison K E h g,
+          range_extendedElementaryComparison_le E h ⟨g, rfl⟩⟩ =
+      extendedElementaryComparison K F (k.trans h) g := by
+  let f := (extendedElementaryComparison K E h).codRestrict (E.extendedElementarySubgroup K)
+    fun g => range_extendedElementaryComparison_le E h ⟨g, rfl⟩
+  exact DFunLike.congr_fun (eq_extendedElementaryComparison F (k.trans h)
+    ((extendedElementaryComparison K F k).comp f) (fun i u => by simp [f])
+    (fun i u => by simp [f]) fun s => by simp [f]) g
+
+/-! ## The kernel of the extended comparison -/
+
+/-- Every element of the kernel of the extended comparison is a point of the actual torus. -/
+private theorem exists_torusPoints_eq_of_mem_ker_extendedElementaryComparison
+    {g : D.extendedElementarySubgroup K} (hg : g ∈ (extendedElementaryComparison K E h).ker) :
+    ∃ s, (g : D.points K) = D.torusPoints K s := by
+  obtain ⟨g, hgE⟩ := g
+  obtain ⟨e, he, s, rfl⟩ := (D.mem_extendedElementarySubgroup_iff K g).mp hgE
+  -- `φ(e) res(s) = 1`, so `φ(e)` is a torus point of `E`.
+  have hφ : elementaryComparison K E h ⟨e, he⟩ =
+      E.torusPoints K (D.torusRestriction E h s)⁻¹ := by
+    rw [map_inv]
+    exact eq_inv_of_mul_eq_one_left
+      ((extendedElementaryComparison_mul_torusPoints E h ⟨e, he⟩ s).symm.trans
+        (MonoidHom.mem_ker.mp hg))
+  -- Write `e = ψ_D(x)`. Then `ψ_E(x) = φ(e)` is a torus point, so `x` is a torus element `T(r)`
+  -- of `St`, and `e = T_D(res_D r)`.
+  obtain ⟨x, hx⟩ := D.steinbergLiftElementary_surjective ⟨e, he⟩
+  have hxe : D.steinbergLift K x = e := congrArg Subtype.val hx
+  have hψ : E.steinbergLift K x = E.torusPoints K (D.torusRestriction E h s)⁻¹ := by
+    rw [← elementaryComparison_steinbergLift E h x, ← hφ]
+    exact congrArg _ (Subtype.ext hxe)
+  obtain ⟨r, rfl⟩ := E.steinbergLift_mem_range_torusPoints_iff.mp ⟨_, hψ.symm⟩
+  rw [steinbergLift_steinbergTorus] at hxe
+  exact ⟨D.fullWeightTorusRestriction K r * s, by rw [map_mul, hxe]⟩
+
+/-- A point of the actual torus of `D` lies in the kernel of the extended comparison exactly when
+its parameter restricts trivially to `Λ(E)`. -/
+theorem torusPoints_mem_ker_extendedElementaryComparison_iff (s : Fin t.rank → Kˣ) :
+    ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ ∈
+        (extendedElementaryComparison K E h).ker ↔ s ∈ (D.torusRestriction E h).ker := by
+  rw [MonoidHom.mem_ker, extendedElementaryComparison_torusPoints, MonoidHom.mem_ker,
+    ← (E.torusPoints_injective K).eq_iff, map_one]
+
+/-- **The kernel of the extended comparison** consists of the torus points `T_D(s)` whose
+parameter `s` restricts trivially to `Λ(E)`, that is, of the points of `Hom(Λ(D)/Λ(E), Kˣ)`. -/
+theorem mem_ker_extendedElementaryComparison_iff (g : D.extendedElementarySubgroup K) :
+    g ∈ (extendedElementaryComparison K E h).ker ↔
+      ∃ s ∈ (D.torusRestriction E h).ker, (g : D.points K) = D.torusPoints K s := by
+  refine ⟨fun hg => ?_, fun ⟨s, hs, hg⟩ => ?_⟩
+  · obtain ⟨s, hs⟩ := exists_torusPoints_eq_of_mem_ker_extendedElementaryComparison E h hg
+    obtain rfl : g = ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ :=
+      Subtype.ext hs
+    exact ⟨s, (torusPoints_mem_ker_extendedElementaryComparison_iff E h s).mp hg, rfl⟩
+  · obtain rfl : g = ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ :=
+      Subtype.ext hg
+    exact (torusPoints_mem_ker_extendedElementaryComparison_iff E h s).mpr hs
+
+/-- **The kernel of the extended comparison is the torus image of `Hom(Λ(D)/Λ(E), Kˣ)`**: in the
+points of `D`, it is the image under the actual torus of the kernel of restriction of characters
+`T_D(K) → T_E(K)`. -/
+theorem map_subtype_ker_extendedElementaryComparison :
+    (extendedElementaryComparison K E h).ker.map (D.extendedElementarySubgroup K).subtype =
+      (D.torusRestriction E h).ker.map (D.torusPoints K) := by
+  ext x
+  refine ⟨fun ⟨g, hg, hgx⟩ => ?_, fun ⟨s, hs, hsx⟩ => ?_⟩
+  · obtain ⟨s, hs, hgs⟩ := (mem_ker_extendedElementaryComparison_iff E h g).mp hg
+    exact ⟨s, hs, hgs.symm.trans hgx⟩
+  · exact ⟨_, (torusPoints_mem_ker_extendedElementaryComparison_iff E h s).mpr hs, hsx⟩
+
+/-- **The kernel of the extended comparison is central** in `E_D(K)`. -/
+theorem ker_extendedElementaryComparison_le_center :
+    (extendedElementaryComparison K E h).ker ≤
+      Subgroup.center (D.extendedElementarySubgroup K) := fun g hg => by
+  obtain ⟨s, hs, hgs⟩ := (mem_ker_extendedElementaryComparison_iff E h g).mp hg
+  exact (D.mem_center_extendedElementarySubgroup_iff K g).mpr
+    ⟨s, hgs, D.torusCharacter_coordinateRoot_eq_one_of_mem_ker_torusRestriction E h hs⟩
+
+/-- **The kernel of the extended comparison is finite.** -/
+theorem finite_ker_extendedElementaryComparison :
+    Finite (extendedElementaryComparison K E h).ker := by
+  have := D.finite_ker_torusRestriction E (A := K) h
+  have hmap : Finite ((D.torusRestriction E h).ker.map (D.torusPoints K)) :=
+    Finite.of_surjective _ ((D.torusPoints K).subgroupMap_surjective _)
+  rw [← map_subtype_ker_extendedElementaryComparison] at hmap
+  exact Finite.of_equiv _
+    (Subgroup.equivMapOfInjective _ _ (Subgroup.subtype_injective _)).symm.toEquiv
+
+/-- **The extended comparison is injective when the character lattices are equal.** -/
+theorem extendedElementaryComparison_injective (heq : E.weightLattice = D.weightLattice) :
+    Function.Injective (extendedElementaryComparison K E heq.le) := by
+  refine (injective_iff_map_eq_one _).mpr fun g hg => ?_
+  obtain ⟨s, hs, hgs⟩ := (mem_ker_extendedElementaryComparison_iff E heq.le g).mp hg
+  -- For equal lattices, restriction of characters is the isomorphism `torusEquivOfWeightLatticeEq`.
+  have hs1 : s = 1 := (MulEquiv.map_eq_one_iff (D.torusEquivOfWeightLatticeEq E heq.symm)).mp
+    ((D.torusEquivOfWeightLatticeEq_apply E heq.symm s).trans (MonoidHom.mem_ker.mp hs))
+  exact Subtype.ext (by rw [hgs, hs1, map_one, Subgroup.coe_one])
+
+/-- **The extended comparison is onto `E_E(K)` when restriction of characters is onto**
+`T_D(K) → T_E(K)`, for instance when `Λ(E) = Λ(D)` or when `Kˣ` is divisible
+(`TauCeti.DynkinType.ChevalleyDatum.torusRestriction_surjective`). -/
+theorem range_extendedElementaryComparison_of_surjective_torusRestriction
+    (hs : Function.Surjective (D.torusRestriction E (A := K) h)) :
+    (extendedElementaryComparison K E h).range = E.extendedElementarySubgroup K := by
+  refine le_antisymm (range_extendedElementaryComparison_le E h) ?_
+  rw [extendedElementarySubgroup_le_iff]
+  refine ⟨fun γ u => ⟨_, extendedElementaryComparison_rootSubgroupPoints E h γ u⟩, fun s => ?_⟩
+  obtain ⟨r, rfl⟩ := hs s
+  exact ⟨_, extendedElementaryComparison_torusPoints E h r⟩
+
+variable (K) in
+/-- **Chevalley's comparison is an isomorphism for equal character lattices**: Chevalley data of
+the same type with `Λ(E) = Λ(D)` have isomorphic groups `E_D(K) ≃* E_E(K)` over every field `K`,
+by the isomorphism matching every root subgroup and restricting characters on the actual torus. -/
+noncomputable def extendedElementaryComparisonEquiv (heq : E.weightLattice = D.weightLattice) :
+    D.extendedElementarySubgroup K ≃* E.extendedElementarySubgroup K :=
+  (MonoidHom.ofInjective (extendedElementaryComparison_injective E heq)).trans
+    (MulEquiv.subgroupCongr
+      (range_extendedElementaryComparison_of_surjective_torusRestriction E heq.le
+        fun s => ⟨E.torusRestriction D heq.ge s, by simp⟩))
+
+/-- The equal-lattice isomorphism is the extended comparison. -/
+@[simp]
+theorem coe_extendedElementaryComparisonEquiv_apply (heq : E.weightLattice = D.weightLattice)
+    (g : D.extendedElementarySubgroup K) :
+    (extendedElementaryComparisonEquiv K E heq g : E.points K) =
+      extendedElementaryComparison K E heq.le g :=
+  (rfl)
+
+/-- The equal-lattice isomorphism sends `g` to its extended comparison, as an element of
+`E_E(K)`. -/
+theorem extendedElementaryComparisonEquiv_apply (heq : E.weightLattice = D.weightLattice)
+    (g : D.extendedElementarySubgroup K) :
+    extendedElementaryComparisonEquiv K E heq g =
+      ⟨extendedElementaryComparison K E heq.le g,
+        range_extendedElementaryComparison_le E heq.le ⟨g, rfl⟩⟩ :=
+  Subtype.ext (coe_extendedElementaryComparisonEquiv_apply E heq g)
+
+/-- The inverse of the equal-lattice isomorphism is the reverse comparison. -/
+@[simp]
+theorem coe_extendedElementaryComparisonEquiv_symm_apply
+    (heq : E.weightLattice = D.weightLattice) (g : E.extendedElementarySubgroup K) :
+    ((extendedElementaryComparisonEquiv K E heq).symm g : D.points K) =
+      extendedElementaryComparison K D heq.ge g := by
+  -- Write `g` as the image of some `g'`; the claim is then the round trip `D → E → D` on `g'`.
+  obtain ⟨g', rfl⟩ := (extendedElementaryComparisonEquiv K E heq).surjective g
+  rw [MulEquiv.symm_apply_apply, extendedElementaryComparisonEquiv_apply,
+    extendedElementaryComparison_extendedElementaryComparison, extendedElementaryComparison_self]
+
+/-- The equal-lattice isomorphism matches every root subgroup, retaining its parameter. -/
+@[simp]
+theorem extendedElementaryComparisonEquiv_rootSubgroupPoints
+    (heq : E.weightLattice = D.weightLattice) (γ : Fin t.numRoots) (u : Multiplicative K) :
+    extendedElementaryComparisonEquiv K E heq
+        ⟨D.rootSubgroupPoints γ K u, D.elementarySubgroup_le_extendedElementarySubgroup K
+          (D.rootSubgroupPoints_mem_elementarySubgroup K γ u)⟩ =
+      ⟨E.rootSubgroupPoints γ K u, E.elementarySubgroup_le_extendedElementarySubgroup K
+        (E.rootSubgroupPoints_mem_elementarySubgroup K γ u)⟩ :=
+  Subtype.ext ((coe_extendedElementaryComparisonEquiv_apply E heq _).trans
+    (extendedElementaryComparison_rootSubgroupPoints E heq.le γ u))
+
+/-- On the actual torus, the equal-lattice isomorphism restricts characters, expressed in the
+chosen bases of the two lattices. -/
+@[simp]
+theorem extendedElementaryComparisonEquiv_torusPoints
+    (heq : E.weightLattice = D.weightLattice) (s : Fin t.rank → Kˣ) :
+    extendedElementaryComparisonEquiv K E heq
+        ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ =
+      ⟨E.torusPoints K (D.torusRestriction E heq.le s),
+        E.torusPoints_mem_extendedElementarySubgroup K _⟩ :=
+  Subtype.ext ((coe_extendedElementaryComparisonEquiv_apply E heq _).trans
+    (extendedElementaryComparison_torusPoints E heq.le s))
+
+/-- Reversing the lattice equality gives the inverse isomorphism. -/
+theorem extendedElementaryComparisonEquiv_symm (heq : E.weightLattice = D.weightLattice) :
+    (extendedElementaryComparisonEquiv K E heq).symm =
+      extendedElementaryComparisonEquiv K D heq.symm :=
+  MulEquiv.ext fun g => Subtype.ext
+    ((coe_extendedElementaryComparisonEquiv_symm_apply E heq g).trans
+      (coe_extendedElementaryComparisonEquiv_apply D heq.symm g).symm)
+
+variable (D) in
+/-- The equal-lattice isomorphism of a datum with itself is the identity. -/
+@[simp]
+theorem extendedElementaryComparisonEquiv_refl :
+    extendedElementaryComparisonEquiv (D := D) K D rfl = MulEquiv.refl _ :=
+  MulEquiv.ext fun g => Subtype.ext ((coe_extendedElementaryComparisonEquiv_apply D rfl g).trans
+    (extendedElementaryComparison_self D g))
+
+/-- Equal-lattice isomorphisms compose along equalities `Λ(F) = Λ(E) = Λ(D)`. -/
+@[simp]
+theorem extendedElementaryComparisonEquiv_trans (heq : E.weightLattice = D.weightLattice)
+    (F : ChevalleyDatum t ht) (heq' : F.weightLattice = E.weightLattice) :
+    (extendedElementaryComparisonEquiv K E heq).trans (extendedElementaryComparisonEquiv K F heq') =
+      extendedElementaryComparisonEquiv K F (heq'.trans heq) :=
+  MulEquiv.ext fun g => Subtype.ext <| by
+    rw [MulEquiv.trans_apply, extendedElementaryComparisonEquiv_apply E heq g,
+      coe_extendedElementaryComparisonEquiv_apply, coe_extendedElementaryComparisonEquiv_apply]
+    exact extendedElementaryComparison_extendedElementaryComparison E heq.le F heq'.le g
+
+/-- **The kernel of the comparison on the elementary subgroups** consists of the torus points of
+`E'_D(K)` whose parameter restricts trivially to `Λ(E)`. -/
+theorem mem_ker_elementaryComparison_iff (g : D.elementarySubgroup K) :
+    g ∈ (elementaryComparison K E h).ker ↔
+      ∃ s ∈ (D.torusRestriction E h).ker, (g : D.points K) = D.torusPoints K s := by
+  rw [MonoidHom.mem_ker, ← extendedElementaryComparison_inclusion, ← MonoidHom.mem_ker,
+    mem_ker_extendedElementaryComparison_iff, Subgroup.coe_inclusion]
+
+/-- **When `Λ(E)` is the root lattice, the kernel of the extended comparison is the centre** of
+`E_D(K)`, the group `Hom(Λ(D)/Q, Kˣ)`. This applies to the adjoint datum
+(`TauCeti.DynkinType.geckChevalleyDatum_weightLattice`), so that for `D` simply connected the
+comparison from `E_D(K)` to the points of the adjoint datum has kernel the centre `Hom(P/Q, Kˣ)`. -/
+theorem ker_extendedElementaryComparison_eq_center
+    (hE : E.weightLattice ≤ (t.simplyConnectedRootDatum ht).rootSpan ℤ) :
+    (extendedElementaryComparison K E h).ker =
+      Subgroup.center (D.extendedElementarySubgroup K) := by
+  refine le_antisymm (ker_extendedElementaryComparison_le_center E h) fun g hg => ?_
+  obtain ⟨s, hgs, hs⟩ := (D.mem_center_extendedElementarySubgroup_iff K g).mp hg
+  exact (mem_ker_extendedElementaryComparison_iff E h g).mpr
+    ⟨s, (D.mem_ker_torusRestriction_iff_of_weightLattice_le_rootSpan E h hE s).mpr hs, hgs⟩
+
+/-- **When `Λ(E)` is the root lattice, the kernel of the comparison on `E'_D(K)` is its centre.**
+For the simply connected datum, whose elementary subgroup contains the torus, and the adjoint datum
+this is `Hom(P/Q, Kˣ)`. -/
+theorem ker_elementaryComparison_eq_center
+    (hE : E.weightLattice ≤ (t.simplyConnectedRootDatum ht).rootSpan ℤ) :
+    (elementaryComparison K E h).ker = Subgroup.center (D.elementarySubgroup K) := by
+  refine le_antisymm (ker_elementaryComparison_le_center E h) fun g hg => ?_
+  obtain ⟨s, hgs, hs⟩ := (D.mem_center_elementarySubgroup_iff K g).mp hg
+  exact (mem_ker_elementaryComparison_iff E h g).mpr
+    ⟨s, (D.mem_ker_torusRestriction_iff_of_weightLattice_le_rootSpan E h hE s).mpr hs, hgs⟩
 
 end TauCeti.DynkinType.ChevalleyDatum

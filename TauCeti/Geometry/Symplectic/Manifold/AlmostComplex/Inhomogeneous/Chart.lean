@@ -115,9 +115,7 @@ theorem chartTerm_apply (ν : InhomogeneousTerm j J) (φ : OpenPartialHomeomorph
 theorem chartTerm_zero (φ : OpenPartialHomeomorph P ℂ) (ψ : OpenPartialHomeomorph M G) :
     (0 : InhomogeneousTerm j J).chartTerm φ ψ = fun _ _ ↦ 0 := by
   funext z v
-  -- Keep `mvfderiv`, valued in `G`, rather than `mfderiv`, valued in a tangent space of `G`,
-  -- so that the module laws simp applies are those of `G`; likewise below.
-  simp [chartTerm_apply, -mvfderiv_apply_eq_mfderiv_apply]
+  simp [chartTerm_apply]
 
 /-- Reading in charts is additive in the inhomogeneous term. -/
 @[simp]
@@ -125,7 +123,7 @@ theorem chartTerm_add (ν μ : InhomogeneousTerm j J) (φ : OpenPartialHomeomorp
     (ψ : OpenPartialHomeomorph M G) :
     (ν + μ).chartTerm φ ψ = ν.chartTerm φ ψ + μ.chartTerm φ ψ := by
   funext z v
-  simp [chartTerm_apply, -mvfderiv_apply_eq_mfderiv_apply]
+  simp [chartTerm_apply]
 
 /-- Reading in charts commutes with real scalar multiplication of the inhomogeneous term. -/
 @[simp]
@@ -133,7 +131,7 @@ theorem chartTerm_smul (c : ℝ) (ν : InhomogeneousTerm j J) (φ : OpenPartialH
     (ψ : OpenPartialHomeomorph M G) :
     (c • ν).chartTerm φ ψ = c • ν.chartTerm φ ψ := by
   funext z v
-  simp [chartTerm_apply, -mvfderiv_apply_eq_mfderiv_apply, smul_smul, mul_comm]
+  simp [chartTerm_apply, smul_smul, mul_comm]
 
 /-- Reading in charts commutes with negation of the inhomogeneous term. -/
 @[simp]
@@ -213,7 +211,8 @@ theorem chartTerm_apply_eq_zero_iff (ν : InhomogeneousTerm j J) (φ : OpenParti
   have hinv := ψ.mfderiv_symm_apply_mfderiv_apply hy hψ hψs
   rw [chartTerm_apply, ψ.left_inv hy]
   generalize ν.val.tangentHom (φ.symm z, y) (mfderiv 𝓘(ℝ, ℂ) IP φ.symm z (1 : ℂ)) = w
-  rw [smul_eq_zero, or_iff_right two_ne_zero, mvfderiv_apply_eq_mfderiv_apply]
+  rw [smul_eq_zero, or_iff_right two_ne_zero, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    ContinuousLinearEquiv.map_eq_zero_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]; exact map_zero _⟩
   rw [← hinv w, h]
   exact map_zero _
@@ -284,7 +283,7 @@ theorem chartTermExtend_zero (φ : OpenPartialHomeomorph Q HQ) (ψ : OpenPartial
   -- Name the domain point, so that simp does not unfold the extended chart in the tangent spaces.
   generalize mfderivWithin 𝓘(ℝ, ℂ) IQ (φ.extend IQ).symm (Set.range IQ) z (1 : ℂ) = w
   generalize (φ.extend IQ).symm z = x at w ⊢
-  simp [-mvfderiv_apply_eq_mfderiv_apply]
+  simp
 
 /-- Reading in extended charts is additive in the inhomogeneous term. -/
 @[simp]
@@ -296,7 +295,7 @@ theorem chartTermExtend_add (ν μ : InhomogeneousTerm jQ JQ) (φ : OpenPartialH
   -- Name the domain point, so that simp does not unfold the extended chart in the tangent spaces.
   generalize mfderivWithin 𝓘(ℝ, ℂ) IQ (φ.extend IQ).symm (Set.range IQ) z (1 : ℂ) = w
   generalize (φ.extend IQ).symm z = x at w ⊢
-  simp [-mvfderiv_apply_eq_mfderiv_apply]
+  simp
 
 /-- Reading in extended charts commutes with real scalar multiplication of the inhomogeneous
 term. -/
@@ -309,7 +308,7 @@ theorem chartTermExtend_smul (c : ℝ) (ν : InhomogeneousTerm jQ JQ)
   -- Name the domain point, so that simp does not unfold the extended chart in the tangent spaces.
   generalize mfderivWithin 𝓘(ℝ, ℂ) IQ (φ.extend IQ).symm (Set.range IQ) z (1 : ℂ) = w
   generalize (φ.extend IQ).symm z = x at w ⊢
-  simp [-mvfderiv_apply_eq_mfderiv_apply, smul_smul, mul_comm]
+  simp [smul_smul, mul_comm]
 
 /-- Reading in extended charts commutes with negation of the inhomogeneous term. -/
 @[simp]
@@ -376,7 +375,8 @@ theorem chartTermExtend_apply_eq_zero_iff (ν : InhomogeneousTerm jQ JQ)
   rw [chartTermExtend_apply, ψ.left_inv hy]
   generalize ν.val.tangentHom ((φ.extend IQ).symm z, y)
     (mfderivWithin 𝓘(ℝ, ℂ) IQ (φ.extend IQ).symm (Set.range IQ) z (1 : ℂ)) = w
-  rw [smul_eq_zero, or_iff_right two_ne_zero, mvfderiv_apply_eq_mfderiv_apply]
+  rw [smul_eq_zero, or_iff_right two_ne_zero, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    ContinuousLinearEquiv.map_eq_zero_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]; exact map_zero _⟩
   rw [← hinv w, h]
   exact map_zero _
@@ -431,8 +431,8 @@ theorem chartTermExtend_chartAt (ν : InhomogeneousTerm jQ JQ) (x : Q) (y : M) {
   rw [DomainDependentHomSection.tangentHom_apply]
   -- `mvfderiv` is `mfderiv` followed by the identification of `TangentSpace 𝓘(ℝ, E) _` with `E`,
   -- and the composite evaluates by `comp_apply`; the identification is the identity, so both
-  -- sides agree by definition. Rewriting with `mvfderiv_apply_eq_mfderiv_apply` or `comp_apply`
-  -- fails here, since `1 : ℂ` is read as a tangent vector only up to that identification.
+  -- sides agree by definition. Rewriting with `comp_apply` fails here, since `1 : ℂ` is read as a
+  -- tangent vector only up to that identification.
   rfl
 
 /-- In the preferred extended charts of a domain modelled on `ℂ` with corners, an inhomogeneous
@@ -591,8 +591,10 @@ theorem InhomogeneousTerm.chartTerm_eq_re_smul_sub_im_smul {φ φ' : OpenPartial
   rw [ψ.right_inv hv] at hint
   rw [InhomogeneousTerm.chartTerm_apply, InhomogeneousTerm.chartTerm_apply,
     ContMDiffAlmostComplexStructureFamily.chartField_apply,
-    tangentHom_mfderiv_symm_apply_one hφ hφ' hz, map_smul, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    tangentHom_mfderiv_symm_apply_one hφ hφ' hz, map_smul,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    NormedSpace.fromTangentSpace_apply]
   generalize (ν.val.tangentHom (φ.symm (φ'.symm.trans φ z), ψ.symm v))
     (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (φ'.symm.trans φ z) (1 : ℂ)) = w
   have hJ : (J.freeze (φ.symm (φ'.symm.trans φ z))).chartPushforward ψ v

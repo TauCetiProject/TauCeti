@@ -186,15 +186,15 @@ noncomputable def translateHomotopy :
           (ContinuousMap.ofClass (translateHomotopy n)).comp F
       map_add' _ _ := by
         ext
-        simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.uncurry_apply,
+        simp only [sub_apply, ContinuousMap.comp_apply, ContinuousMap.uncurry_apply,
           ContinuousMap.prod_eval, Function.uncurry_apply_pair, ContinuousMap.coe_ofClass,
-          ContinuousMap.add_apply, map_add]
+          add_apply, map_add]
         abel
       map_smul' _ _ := by
         ext
-        simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.uncurry_apply,
+        simp only [sub_apply, ContinuousMap.comp_apply, ContinuousMap.uncurry_apply,
           ContinuousMap.prod_eval, Function.uncurry_apply_pair, ContinuousMap.coe_ofClass,
-          ContinuousMap.smul_apply, map_smul, RingHom.id_apply, smul_sub]
+          smul_apply, map_smul, RingHom.id_apply, smul_sub]
       cont :=
         ((ContinuousMap.continuous_postcomp _).comp
             ((ContinuousMap.continuous_precomp _).comp ContinuousMap.continuous_uncurry)).sub
@@ -221,11 +221,11 @@ private theorem translateHomotopy_identity_succ_apply (n : ℕ)
       translateHomotopy X a (n + 1 + 1) ((d X (n + 1 + 1)).hom F)) x =
       ((resolutionTranslate X a (n + 1 + 1)).hom F - F) x := by
   have hcancel := eq_sub_of_add_eq' (ih (F x))
-  rw [ContinuousMap.add_apply, hom_d_succ_apply_apply, translateHomotopy_succ_apply,
-    translateHomotopy_succ_apply, hom_d_succ_apply_apply, map_sub, ContinuousMap.sub_apply,
+  rw [add_apply, hom_d_succ_apply_apply, translateHomotopy_succ_apply,
+    translateHomotopy_succ_apply, hom_d_succ_apply_apply, map_sub, sub_apply,
     hom_d_succ_apply_apply]
   simp only [map_sub]
-  rw [resolutionTranslate_d_apply, ContinuousMap.sub_apply, resolutionTranslate_succ_apply,
+  rw [resolutionTranslate_d_apply, sub_apply, resolutionTranslate_succ_apply,
     hcancel]
   abel
 
@@ -239,8 +239,8 @@ theorem d_translateHomotopy_add_translateHomotopy_d (n : ℕ) (F : (resolutionX 
   induction n with
   | zero =>
     refine ContinuousMap.ext fun x => ?_
-    rw [ContinuousMap.add_apply, translateHomotopy_succ_apply, hom_d_succ_apply_apply,
-      ContinuousMap.sub_apply, ContinuousMap.sub_apply, resolutionTranslate_succ_apply,
+    rw [add_apply, translateHomotopy_succ_apply, hom_d_succ_apply_apply,
+      sub_apply, sub_apply, resolutionTranslate_succ_apply,
       translateHomotopy_zero]
     simp [d_zero, ContIntertwiningMap.id_apply]
   | succ n ih =>

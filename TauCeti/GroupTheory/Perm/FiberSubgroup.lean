@@ -62,7 +62,9 @@ Mathlib already studies these permutations, but through the domain action of `Eq
 where the object of interest is a subgroup of `Equiv.Perm α` itself, as it is for the row and
 column groups of a Young tableau; `fiberSubgroup` is that subgroup.  The two presentations are
 identified by `fiberSubgroupMulEquivStabilizer`, and the isomorphism above is Mathlib's
-`DomMulAct.stabilizerMulEquiv` transported along it.
+`DomMulAct.stabilizerMulEquiv` transported along it. Through it, the orbit-stabilizer theorem says
+that the number of rearrangements `f ∘ σ` of `f` times the order of `fiberSubgroup f` is
+`(Nat.card α)!` (`TauCeti.natCard_orbit_mul_natCard_fiberSubgroup`).
 -/
 
 public section
@@ -248,15 +250,15 @@ theorem eq_one_or_isSwap_of_mem_fiberSubgroup [Finite α] [DecidableEq α] {f : 
   rcases eq_or_ne σ 1 with rfl | hne
   · exact Or.inl rfl
   right
-  have hgt : 1 < σ.support.card := Equiv.Perm.one_lt_card_support_of_ne_one hne
+  have hgt : 1 < σ.supportFinset.card := Equiv.Perm.one_lt_card_supportFinset_of_ne_one hne
   obtain ⟨a, ha⟩ := Finset.card_pos.mp (Nat.zero_lt_of_lt hgt)
-  have ha_ne : σ a ≠ a := Equiv.Perm.mem_support.mp ha
-  have hsub : σ.support ⊆ {a, σ a} := fun c hc => by
-    have hc_ne : σ c ≠ c := Equiv.Perm.mem_support.mp hc
+  have ha_ne : σ a ≠ a := Equiv.Perm.mem_supportFinset_iff.mp ha
+  have hsub : σ.supportFinset ⊆ {a, σ a} := fun c hc => by
+    have hc_ne : σ c ≠ c := Equiv.Perm.mem_supportFinset_iff.mp hc
     rcases huniq a (σ a) c (σ c) ha_ne.symm hc_ne.symm (hσ a).symm (hσ c).symm with rfl | rfl <;>
       simp
-  have hle : σ.support.card ≤ 2 := (Finset.card_le_card hsub).trans Finset.card_le_two
-  exact Equiv.Perm.card_support_eq_two.mp (by omega)
+  have hle : σ.supportFinset.card ≤ 2 := (Finset.card_le_card hsub).trans Finset.card_le_two
+  exact Equiv.Perm.card_supportFinset_eq_two.mp (by omega)
 
 /-- The permutations preserving the fibers of `f` are the stabilizer of `f` for the domain action
 of `Equiv.Perm α` on `α → ι`, read as a subgroup of `Equiv.Perm α` itself: the `ᵈᵐᵃ` and `ᵐᵒᵖ`
@@ -293,6 +295,40 @@ theorem fiberSubgroupMulEquivStabilizer_symm_apply_coe (f : α → ι)
       DomMulAct.mk.symm (g.unop : (Equiv.Perm α)ᵈᵐᵃ) := by
   conv_rhs => rw [← (fiberSubgroupMulEquivStabilizer f).apply_symm_apply g]
   rw [fiberSubgroupMulEquivStabilizer_apply_unop_coe, Equiv.symm_apply_apply]
+
+/-- The orbit of `f` under the domain action of `Equiv.Perm α` on `α → ι` consists of the
+precompositions `f ∘ σ`. -/
+theorem mem_orbit_domMulAct_iff {f g : α → ι} :
+    g ∈ MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f ↔ ∃ σ : Equiv.Perm α, f ∘ ⇑σ = g := by
+  simp only [MulAction.mem_orbit_iff, DomMulAct.mk.surjective.exists, funext_iff,
+    DomMulAct.smul_apply, Equiv.symm_apply_apply, Equiv.Perm.smul_def, Function.comp_apply]
+
+/-- **Orbit-stabilizer for rearrangements**: the number of rearrangements `f ∘ σ` of `f` times the
+order of the fiber subgroup of `f` is `(Nat.card α)!`. -/
+theorem natCard_orbit_mul_natCard_fiberSubgroup [Finite α] (f : α → ι) :
+    Nat.card (MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f) * Nat.card (fiberSubgroup f) =
+      (Nat.card α).factorial := by
+  rw [Nat.card_coe_set_eq, ← MulAction.index_stabilizer,
+    Nat.card_congr ((fiberSubgroupMulEquivStabilizer f).toEquiv.trans MulOpposite.opEquiv.symm),
+    mul_comm, Subgroup.card_mul_index, Nat.card_congr DomMulAct.mk.symm, Nat.card_perm]
+
+/-- Every function `f : α → ι` is a rearrangement `g ∘ σ` of the chosen representative `g` of its
+orbit under the domain action of `Equiv.Perm α`. -/
+theorem exists_orbitRel_out_comp_eq (f : α → ι) :
+    ∃ σ : Equiv.Perm α,
+      (⟦f⟧ : MulAction.orbitRel.Quotient (Equiv.Perm α)ᵈᵐᵃ (α → ι)).out ∘ ⇑σ = f := by
+  obtain ⟨σ, hσ⟩ := mem_orbit_domMulAct_iff.mp
+    (MulAction.orbitRel_apply.mp (Quotient.mk_out (s := MulAction.orbitRel _ _) f))
+  exact ⟨σ⁻¹, by rw [← hσ]; ext a; simp⟩
+
+/-- **Orbit-stabilizer for rearrangements**, read on an orbit: the size of an orbit of the domain
+action of `Equiv.Perm α` on `α → ι` times the order of the fiber subgroup of the representative of
+that orbit is `(Nat.card α)!`. -/
+theorem natCard_orbit_mul_natCard_fiberSubgroup_out [Finite α]
+    (O : MulAction.orbitRel.Quotient (Equiv.Perm α)ᵈᵐᵃ (α → ι)) :
+    Nat.card O.orbit * Nat.card (fiberSubgroup O.out) = (Nat.card α).factorial := by
+  rw [MulAction.orbitRel.Quotient.orbit_eq_orbit_out O Quotient.out_eq',
+    natCard_orbit_mul_natCard_fiberSubgroup]
 
 /-- Restricting a fiber-preserving permutation of `α` to each fiber of `f` is an isomorphism onto
 the product of the permutation groups of the fibers.

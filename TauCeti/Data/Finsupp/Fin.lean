@@ -171,4 +171,15 @@ theorem exists_embDomain_finValEmbedding_eq [Zero M] (s : ℕ →₀ M) :
   let ⟨n, hn⟩ := Finset.exists_nat_subset_range s.support
   ⟨n, exists_embDomain_finValEmbedding_eq_of_support_subset_range hn⟩
 
+/-- A natural-valued finitely supported function on `Fin 2` with both values less than `2` is
+zero, one of the two unit vectors, or their sum. -/
+theorem mem_zero_single_single_add_single_of_fin_two_lt_two {c : Fin 2 →₀ ℕ}
+    (h0 : c 0 < 2) (h1 : c 1 < 2) :
+    c ∈ ({0, Finsupp.single 1 1, Finsupp.single 0 1, Finsupp.single 0 1 + Finsupp.single 1 1} :
+      Set (Fin 2 →₀ ℕ)) := by
+  have h0' : c 0 = 0 ∨ c 0 = 1 := by omega
+  have h1' : c 1 = 0 ∨ c 1 = 1 := by omega
+  rcases h0' with h0 | h0 <;> rcases h1' with h1 | h1 <;>
+    simp_all [Set.mem_insert_iff, Set.mem_singleton_iff, Finsupp.ext_iff, Fin.forall_fin_two]
+
 end Finsupp

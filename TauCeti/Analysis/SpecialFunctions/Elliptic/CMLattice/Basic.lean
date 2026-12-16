@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import TauCeti.Algebra.Squarefree
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 
 /-!
 # Normalised pointed lattices and CM lattices
@@ -36,6 +36,9 @@ All three conditions depend only on the lattice of the period pair
 
 ## Main results
 
+* `TauCeti.one_lt_norm_cmOmega`: `|ω| > 1` for `d ≥ 7`.
+* `PeriodPair.IsCMPoint.exists_isIsogeny`: for `b = ω` or `b = conj(ω)`, multiplication by `b`
+  is an isogeny of degree `|b|²` from a lattice with a CM point to itself.
 * `PeriodPair.exists_isCMPoint`: every lattice stable under `ω` has a CM point.
 * `PeriodPair.IsCMPoint.sub_mem_lattice`: for `d ≡ 7 mod 8`, a CM point is unique modulo the
   lattice; CM points exist only for `d ≡ 3 mod 4`
@@ -96,6 +99,11 @@ theorem cmOmega_def : cmOmega d = (1 + (√(d : ℝ) : ℂ) * I) / 2 := (rfl)
 @[simp] theorem im_cmOmega : (cmOmega d).im = √(d : ℝ) / 2 := by
   simp [cmOmega]
 
+/-- For `d ≠ 0`, `ω` is not real: `(cmOmega d).im ≠ 0`. -/
+theorem im_cmOmega_ne_zero (hd : d ≠ 0) : (cmOmega d).im ≠ 0 := by
+  rw [im_cmOmega]
+  exact (half_pos (Real.sqrt_pos.mpr (by exact_mod_cast Nat.pos_of_ne_zero hd))).ne'
+
 /-- `ω + conj(ω) = 1`. -/
 theorem cmOmega_add_conj : cmOmega d + (starRingEnd ℂ) (cmOmega d) = 1 := by
   apply Complex.ext <;> norm_num
@@ -113,6 +121,16 @@ theorem cmOmega_mul_conj : cmOmega d * (starRingEnd ℂ) (cmOmega d) = ((d : ℂ
 theorem cmOmega_sq : cmOmega d ^ 2 = cmOmega d - ((d : ℂ) + 1) / 4 := by
   rw [← cmOmega_mul_conj]
   linear_combination cmOmega d * (cmOmega_add_conj (d := d))
+
+/-- For `d ≥ 7`, `|ω| > 1`, as `|ω|² = (d + 1) / 4`. -/
+theorem one_lt_norm_cmOmega (hd : 7 ≤ d) : 1 < ‖cmOmega d‖ := by
+  have h : ‖cmOmega d‖ ^ 2 = ((d : ℝ) + 1) / 4 := by
+    apply Complex.ofReal_injective
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', cmOmega_mul_conj]
+    push_cast
+    ring
+  have : (7 : ℝ) ≤ d := by exact_mod_cast hd
+  nlinarith [norm_nonneg (cmOmega d)]
 
 /-- `ω = (-d + √-d) / 2 + (d + 1) / 2`: up to an integer when `d` is odd, `ω` is the generator
 `TauCeti.QuadraticOrder.complexGenerator (-d)` of the embedded quadratic order. -/
@@ -207,6 +225,11 @@ theorem IsCMPoint.of_lattice_eq {L' : PeriodPair} (h : L.IsCMPoint d t)
   cmOmega_mul_notMem := hL ▸ h.cmOmega_mul_notMem
   conj_cmOmega_mul_notMem := hL ▸ h.conj_cmOmega_mul_notMem
 
+/-- For a CM point of `L`, `cmOmega d` lies in the multiplier order `L.lattice.leftOrder`. -/
+theorem IsCMPoint.cmOmega_mem_leftOrder (h : L.IsCMPoint d t) :
+    cmOmega d ∈ L.lattice.leftOrder :=
+  Submodule.mem_leftOrder_iff.mpr fun _ hl ↦ h.cmOmega_mul_mem hl
+
 /-- Being a CM lattice depends only on the lattice of the period pair. -/
 theorem IsCMLattice.of_lattice_eq {L' : PeriodPair} (h : L.IsCMLattice d t a₁)
     (hL : L.lattice = L'.lattice) : L'.IsCMLattice d t a₁ :=
@@ -268,6 +291,19 @@ theorem mul_mem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega
   rcases hb with rfl | rfl
   exacts [h.cmOmega_mul_mem hl, h.conj_cmOmega_mul_mem hl]
 
+/-- If `t` is a CM point of `L` and `b` is `ω` or `conj(ω)`, multiplication by `b` is an isogeny
+from `L` to itself of degree `|b|²`. -/
+theorem exists_isIsogeny {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    ∃ M : ℕ, ZLattice.IsIsogeny L.lattice L.lattice b M ∧ (M : ℝ) = Complex.normSq b := by
+  obtain ⟨M, hM⟩ := ZLattice.exists_isIsogeny L.lattice (a := b) fun x hx ↦ by
+    obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+    exact h.mul_mem hb hl
+  refine ⟨M, hM, ?_⟩
+  have := hM.norm_sq_mul_covolume
+  rw [Complex.sq_norm] at this
+  exact (mul_right_cancel₀ (ZLattice.covolume_pos _ _).ne' this).symm
+
 /-- `b t ∉ Λ` for `b = ω` and `b = conj(ω)`. -/
 theorem mul_notMem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
     b * t ∉ L.lattice := by
@@ -287,6 +323,23 @@ theorem one_sub_eq_cmOmega_or_eq_conj {b : ℂ}
   rcases hb with rfl | rfl
   · exact .inr (by linear_combination -h)
   · exact .inl (by linear_combination -h)
+
+/-- A ring endomorphism of `ℂ` maps `ω` and `conj(ω)`, the roots of `X² - X + (d + 1) / 4`, to
+`ω` or `conj(ω)`. -/
+theorem map_eq_cmOmega_or_eq_conj (σ : ℂ →+* ℂ) {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    σ b = cmOmega d ∨ σ b = (starRingEnd ℂ) (cmOmega d) := by
+  have h₁ := cmOmega_add_conj (d := d)
+  have h₂ := cmOmega_mul_conj (d := d)
+  have hb' : (b - cmOmega d) * (b - (starRingEnd ℂ) (cmOmega d)) = 0 := by
+    rcases hb with rfl | rfl <;> ring
+  have hq := congrArg σ (show b ^ 2 - b + ((d : ℂ) + 1) / 4 = 0 by
+    linear_combination hb' + b * h₁ - h₂)
+  simp only [map_add, map_sub, map_pow, map_div₀, map_natCast, map_one, map_ofNat,
+    map_zero] at hq
+  rcases mul_eq_zero.1 (show (σ b - cmOmega d) * (σ b - (starRingEnd ℂ) (cmOmega d)) = 0 by
+    linear_combination hq - σ b * h₁ + h₂) with h | h
+  exacts [.inl (sub_eq_zero.1 h), .inr (sub_eq_zero.1 h)]
 
 /-- If `ω conj(ω) = (d + 1) / 4` is even, it kills every half-period of a lattice. -/
 private theorem cmOmega_mul_conj_mul_mem_of_even {n : ℕ}
@@ -607,5 +660,12 @@ theorem leftOrder_lattice_eq_complexOrder_iff (hd : Squarefree d)
   have h4 := TauCeti.Int.not_four_dvd_of_squarefree (Int.squarefree_natCast.mpr hd)
   exact ⟨fun h _ hl ↦ cmOmega_mul_mem_of_leftOrder_eq (by omega) h hl,
     fun hL ↦ leftOrder_eq_complexOrder_of_cmOmega_mul_mem hd hL hn⟩
+
+/-- A ring endomorphism of `ℂ` fixing `cmOmega d` fixes every multiplier of a period lattice closed
+under `cmOmega d`. -/
+theorem map_eq_self_of_cmOmega_mem (hω : cmOmega d ∈ L.lattice.leftOrder) {σ : ℂ →+* ℂ}
+    (hσ : σ (cmOmega d) = cmOmega d) {a : ℂ} (ha : a ∈ L.lattice.leftOrder) : σ a = a := by
+  have hd4 := L.mod_four_eq_three_of_cmOmega_mul_mem (Submodule.mem_leftOrder_iff.mp hω)
+  exact L.map_eq_self_of_mem_leftOrder_lattice hω (im_cmOmega_ne_zero (by omega)) hσ ha
 
 end PeriodPair

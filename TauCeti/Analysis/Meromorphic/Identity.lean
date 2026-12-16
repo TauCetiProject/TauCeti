@@ -19,6 +19,12 @@ it does not.
 
 The propagation uses Mathlib's
 `MeromorphicOn.meromorphicOrderAt_eq_top_of_isPreconnected`, applied to the difference.
+
+Finiteness of the order propagates in the same way, by
+`MeromorphicOn.meromorphicOrderAt_ne_top_of_isPreconnected`: a function meromorphic on a
+preconnected set that does not vanish on a punctured neighbourhood of one of its points vanishes
+only on a discrete subset of it, and a meromorphic function on a preconnected field such as `ℝ` or
+`ℂ` that does not vanish near one point vanishes only on a discrete set.
 -/
 
 public section
@@ -50,6 +56,23 @@ theorem MeromorphicNFOn.eqOn_of_isPreconnected
   intro y hy
   exact ((hf hy).eventuallyEq_nhdsNE_iff_eventuallyEq_nhds (hg hy) |>.mp
     (hf.meromorphicOn.eventuallyEq_of_isPreconnected hg.meromorphicOn hU hx hy hfg)).eq_of_nhds
+
+/-- A function meromorphic on a preconnected set `U` that does not vanish on a punctured
+neighbourhood of a point `x ∈ U` vanishes only on a discrete subset of `U`: its order is finite at
+`x`, hence everywhere on `U`. -/
+theorem MeromorphicOn.eventually_codiscreteWithin_ne_zero_of_isPreconnected
+    (hf : MeromorphicOn f U) (hU : IsPreconnected U) (hx : x ∈ U)
+    (h : ∀ᶠ z in 𝓝[≠] x, f z ≠ 0) : ∀ᶠ z in codiscreteWithin U, f z ≠ 0 :=
+  hf.eventually_codiscreteWithin_apply_ne_zero fun _ hy ↦
+    hf.meromorphicOrderAt_ne_top_of_isPreconnected hU hx hy
+      ((meromorphicOrderAt_ne_top_iff_eventually_ne_zero (hf x hx)).2 h)
+
+/-- A meromorphic function on a preconnected field, such as `ℝ` or `ℂ`, that does not vanish on a
+punctured neighbourhood of one point vanishes only on a discrete set. -/
+theorem Meromorphic.eventually_codiscrete_ne_zero [PreconnectedSpace 𝕜] (hf : Meromorphic f)
+    (h : ∀ᶠ z in 𝓝[≠] x, f z ≠ 0) : ∀ᶠ z in codiscrete 𝕜, f z ≠ 0 :=
+  (meromorphicOn_univ.2 hf).eventually_codiscreteWithin_ne_zero_of_isPreconnected
+    isPreconnected_univ (mem_univ x) h
 
 end
 

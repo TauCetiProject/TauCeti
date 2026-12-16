@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Probability.LargeDeviations.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.Data.EReal.Inv
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
 # The rate function of a large deviation principle
@@ -30,6 +30,9 @@ its zeros, so that complement has measure eventually at most `exp (-c / ε i)` f
 measure tending to `0` if the inverse speed tends to `0`: the measures concentrate on the zero
 set. This is how a large deviation principle with a rate function having a unique zero yields a law
 of large numbers, for example convergence of empirical spectral measures to an equilibrium measure.
+If moreover `exp (-c / ε n)` is summable for every `c > 0`, the Borel–Cantelli lemma upgrades this
+to almost sure convergence, for random elements with these laws on one probability space and any
+joint law.
 
 In a pseudo-emetric space, the infimum of a good rate function over the closed `δ`-thickening of a
 closed set `F` increases to its infimum over `F` as `δ` decreases to `0`. This lets an upper bound
@@ -55,6 +58,9 @@ on a thickening of `F`, as produced by exponentially equivalent families, pass t
   some `c > 0`.
 * `TauCeti.Probability.HasLDP.tendsto_measure_compl`: if moreover the inverse speed tends to `0`,
   the measures of the complement of such a neighbourhood tend to `0`.
+* `TauCeti.Probability.HasLDP.ae_tendsto_of_hasLaw`: if the good rate function has a unique zero
+  and `exp (-c / ε n)` is summable for every `c > 0`, random elements with the laws `μ n`
+  converge almost surely to that zero.
 * `TauCeti.Probability.IsGoodRateFunction.biSup_biInf_cthickening`: the infima of a good rate
   function over the closed thickenings of a closed set increase to its infimum over the set.
 * `TauCeti.Probability.IsGoodRateFunction.exists_neg_coe_biInf_cthickening_lt`: every strict upper
@@ -157,38 +163,19 @@ function over a closed set `F`, the measure of `F` is eventually at most `exp (-
 threshold `c` may be negative. No goodness of the rate function is needed. -/
 theorem HasLDP.eventually_measure_le_of_lt_biInf (h : HasLDP l ε μ I) {F : Set X}
     (hF : IsClosed F) {c : ℝ} (hc : (c : EReal) < ((⨅ x ∈ F, I x : ℝ≥0∞) : EReal)) :
-    ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-c / ε i)) := by
-  have hlt : limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l <
-      ((-c : ℝ) : EReal) := by
-    refine (h.upper_bound _ hF).trans_lt ?_
-    rwa [EReal.coe_neg, EReal.neg_lt_neg_iff]
-  filter_upwards [eventually_lt_of_limsup_lt hlt, h.eventually_pos] with i hi hεi
-  have hεi' : (0 : EReal) < ((ε i : ℝ) : EReal) := by exact_mod_cast hεi
-  -- Divide the exponent by the inverse speed.
-  have hlog : ENNReal.log (μ i F) ≤ ENNReal.log (ENNReal.ofReal (Real.exp (-c / ε i))) := by
-    rw [← EReal.exp_coe, EReal.log_exp, EReal.coe_div,
-      EReal.le_div_iff_mul_le hεi' (EReal.coe_ne_top _), mul_comm]
-    exact hi.le
-  exact ENNReal.log_le_log_iff.1 hlog
+    ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-c / ε i)) :=
+  ENNReal.eventually_le_ofReal_exp_div_of_limsup_lt
+    ((h.upper_bound _ hF).trans_lt (by rwa [EReal.coe_neg, EReal.neg_lt_neg_iff]))
+    h.eventually_pos
 
 /-- At an inverse speed tending to `0`, the measures of a closed set over which the rate function
 has a positive infimum tend to `0`. No goodness of the rate function is needed. -/
 theorem HasLDP.tendsto_measure_of_biInf_pos (h : HasLDP l ε μ I) (hε : Tendsto ε l (𝓝 0))
     {F : Set X} (hF : IsClosed F) (hpos : 0 < ⨅ x ∈ F, I x) :
-    Tendsto (fun i => μ i F) l (𝓝 0) := by
-  obtain ⟨c, hc0, hc⟩ := EReal.exists_between_coe_real (EReal.coe_ennreal_pos.2 hpos)
-  have hε' : Tendsto (fun i => (ε i : ℝ)) l (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨NNReal.tendsto_coe.2 hε,
-      h.eventually_pos.mono fun i hi => Set.mem_Ioi.2 (NNReal.coe_pos.2 hi)⟩
-  -- The bounds `exp (-c / ε i)` tend to `0`.
-  have hexp : Tendsto (fun i => ENNReal.ofReal (Real.exp (-c / ε i))) l (𝓝 0) := by
-    have hdiv : Tendsto (fun i => -c / (ε i : ℝ)) l atBot := by
-      simpa only [div_eq_mul_inv, Function.comp_def] using
-        (tendsto_inv_nhdsGT_zero.comp hε').const_mul_atTop_of_neg
-          (neg_neg_of_pos (EReal.coe_pos.1 hc0))
-    simpa using ENNReal.tendsto_ofReal (Real.tendsto_exp_atBot.comp hdiv)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp
-    (.of_forall fun _ => bot_le) (h.eventually_measure_le_of_lt_biInf hF hc)
+    Tendsto (fun i => μ i F) l (𝓝 0) :=
+  ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero hε <| (h.upper_bound F hF).trans_lt <| by
+    rw [EReal.neg_lt_comm, neg_zero]
+    exact EReal.coe_ennreal_pos.2 hpos
 
 /-- **Exponential concentration on the zeros of the rate function.** For a large deviation
 principle with a good rate function, the measure of the complement of an open set containing
@@ -209,6 +196,32 @@ theorem HasLDP.tendsto_measure_compl (h : HasLDP l ε μ I) (hI : IsGoodRateFunc
     Tendsto (fun i => μ i Uᶜ) l (𝓝 0) :=
   h.tendsto_measure_of_biInf_pos hε hU.isClosed_compl
     (hI.biInf_pos hU.isClosed_compl fun x hx h0 => (Set.mem_compl_iff U x).1 hx (hzero x h0))
+
+/-- **Almost sure convergence from a large deviation principle.** Let the laws `μ n` of random
+elements `Y n` satisfy a large deviation principle with a good rate function whose only zero is
+`x₀`, at an inverse speed `ε` for which `exp (-c / ε n)` is summable for every `c > 0`. If `x₀` has
+a countable neighbourhood basis, then `Y n → x₀` almost surely, whatever the joint law of the
+`Y n`: each basic neighbourhood is eventually left with probability at most `exp (-c / ε n)`, so the
+Borel–Cantelli lemma applies to each of them. -/
+theorem HasLDP.ae_tendsto_of_hasLaw {ε : ℕ → ℝ≥0} {μ : ℕ → Measure X}
+    (h : HasLDP atTop ε μ I) (hI : IsGoodRateFunction I) {x₀ : X} [(𝓝 x₀).IsCountablyGenerated]
+    (hzero : ∀ x, I x = 0 → x = x₀)
+    (hε : ∀ c : ℝ, 0 < c → Summable fun n => Real.exp (-c / ε n)) {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {Y : ℕ → Ω → X}
+    (hY : ∀ n, ProbabilityTheory.HasLaw (Y n) (μ n) P) :
+    ∀ᵐ ω ∂P, Tendsto (fun n => Y n ω) atTop (𝓝 x₀) := by
+  obtain ⟨u, hu⟩ := (𝓝 x₀).exists_antitone_basis
+  -- Each basic neighbourhood is eventually never left, by the Borel–Cantelli lemma.
+  have hk (k : ℕ) : ∀ᵐ ω ∂P, ∀ᶠ n in atTop, Y n ω ∉ (interior (u k))ᶜ := by
+    obtain ⟨c, hc, hle⟩ := h.exists_eventually_measure_compl_le hI isOpen_interior
+      fun x hx => by rw [hzero x hx]; exact mem_interior_iff_mem_nhds.2 (hu.mem k)
+    refine TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
+      (s := fun n => Y n ⁻¹' (interior (u k))ᶜ) (hε c hc).tsum_ofReal_lt_top
+      (hle.mono fun n hn => le_trans ?_ hn)
+    rw [← (hY n).map_eq]
+    exact Measure.le_map_apply (hY n).aemeasurable _
+  filter_upwards [ae_all_iff.2 hk] with ω hω
+  exact hu.tendsto_right_iff.2 fun k _ => (hω k).mono fun n hn => interior_subset (not_not.1 hn)
 
 end LDP
 

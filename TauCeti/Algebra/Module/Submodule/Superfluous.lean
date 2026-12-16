@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Order.Superfluous
 public import TauCeti.RingTheory.Jacobson.Module
 
@@ -38,6 +39,8 @@ characterized by containment in the radical when the submodule lattice is coatom
   with it is onto is itself onto. This is the minimality that makes a projective cover a
   projective cover. Both directions need differences, so they are stated for modules over a
   semiring that are additive groups.
+* `TauCeti.le_ker_of_ne_top_of_isSuperfluous_ker` places every proper submodule of the source
+  of a map to a simple module in its kernel when the kernel is superfluous.
 * `TauCeti.IsSuperfluous.le_jacobson` places every superfluous submodule in the radical
   `Module.jacobson R M` by applying `TauCeti.IsSuperfluous.le_coatom` from
   `TauCeti.Order.Superfluous`.
@@ -170,6 +173,16 @@ end AddCommGroup
 section Ring
 
 variable {R : Type u} {M : Type v} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- Every proper submodule of the source of a map to a simple module lies in the kernel
+if the kernel is superfluous. -/
+theorem le_ker_of_ne_top_of_isSuperfluous_ker {S : Type*} [AddCommGroup S] [Module R S]
+    [IsSimpleModule R S] {p : M →ₗ[R] S} (hker : IsSuperfluous (LinearMap.ker p))
+    {U : Submodule R M} (hU : U ≠ ⊤) : U ≤ LinearMap.ker p := by
+  rcases IsSimpleOrder.eq_bot_or_eq_top (U.map p) with h | h
+  · exact LinearMap.le_ker_iff_map.2 h
+  · refine absurd (hker.eq_top_of_sup_eq_top ?_) hU
+    rw [sup_comm, ← Submodule.comap_map_eq, h, Submodule.comap_top]
 
 /-- A superfluous submodule is contained in the radical. -/
 theorem IsSuperfluous.le_jacobson {N : Submodule R M} (hN : IsSuperfluous N) :

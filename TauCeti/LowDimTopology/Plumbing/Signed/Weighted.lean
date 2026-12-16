@@ -53,6 +53,8 @@ isomorphic complexes (`TauCeti.PlumbingCube.signedWeightedBoundary_comp_dimensio
   squares to zero.
 * `TauCeti.PlumbingCube.signedWeightedBoundary_comp_dimensionSign`: the boundary anticommutes with
   `dimensionSign`.
+* `TauCeti.PlumbingCube.finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero`: for finitely
+  many directions a cube is a face of finitely many cubes.
 * `TauCeti.PlumbingCube.signedWeightedBoundary_mapRange`: naturality in the coefficient ring.
 
 ## References
@@ -108,6 +110,23 @@ theorem signedWeightedBoundaryOnGenerator_def (w : PlumbingCube V → ℤ) (C : 
               (X ^ (w C - w (C.upperFace v v.property)).toNat)) :=
   (rfl)
 
+/-- The oriented weighted boundary of a cube as a sum over its directions, with the lower face
+`(x, S \ v)` and the upper face `(x + E_v, S \ v)` in each direction `v` written out. -/
+theorem signedWeightedBoundaryOnGenerator_eq_sum (w : PlumbingCube V → ℤ) (C : PlumbingCube V) :
+    signedWeightedBoundaryOnGenerator R w C =
+      ∑ v ∈ C.directions, (-1 : R[X]) ^ C.directionIndex v •
+        (Finsupp.single ⟨C.base, C.directions.erase v⟩
+            (X ^ (w C - w ⟨C.base, C.directions.erase v⟩).toNat) -
+          Finsupp.single ⟨C.base + Pi.single v 1, C.directions.erase v⟩
+            (X ^ (w C - w ⟨C.base + Pi.single v 1, C.directions.erase v⟩).toNat)) := by
+  rw [signedWeightedBoundaryOnGenerator_def]
+  refine Eq.trans ?_ (Finset.sum_attach C.directions _)
+  refine Finset.sum_congr rfl fun ⟨v, hv⟩ _ => ?_
+  have hl : C.lowerFace v hv = ⟨C.base, C.directions.erase v⟩ := by ext1 <;> simp
+  have hu : C.upperFace v hv = ⟨C.base + Pi.single v 1, C.directions.erase v⟩ := by
+    ext1 <;> simp
+  rw [hl, hu]
+
 /-- The `R[U]`-linear oriented weighted boundary on the plumbing chains with coefficients in
 `R[U]`. -/
 noncomputable def signedWeightedBoundary (w : PlumbingCube V → ℤ) :
@@ -121,6 +140,12 @@ theorem signedWeightedBoundary_single (w : PlumbingCube V → ℤ) (C : Plumbing
     signedWeightedBoundary R w (Finsupp.single C a) =
       a • signedWeightedBoundaryOnGenerator R w C := by
   rw [signedWeightedBoundary, Finsupp.linearCombination_single]
+
+/-- The oriented weighted boundary is the linear combination of the boundaries of the cubes. -/
+theorem signedWeightedBoundary_eq_linearCombination (w : PlumbingCube V → ℤ) :
+    signedWeightedBoundary R w =
+      Finsupp.linearCombination R[X] (signedWeightedBoundaryOnGenerator R w) := by
+  rw [signedWeightedBoundary]
 
 /-! ### Cancellation around codimension-two faces -/
 
@@ -376,6 +401,53 @@ theorem signedWeightedBoundary_comp_dimensionSign (w : PlumbingCube V → ℤ) :
   simp only [Finsupp.smul_apply, Finsupp.sub_apply, Finsupp.neg_apply, Finsupp.single_apply,
     smul_eq_mul]
   split_ifs <;> ring
+
+/-! ### Cofaces of a cube -/
+
+section Cofaces
+
+variable [Finite V]
+
+/-- The cubes of which `D = (y, T)` can be a codimension-one face: `(y, T ∪ {v})` and
+`(y - E_v, T ∪ {v})` for `v ∉ T`. -/
+private noncomputable def cofaces (D : PlumbingCube V) : Finset (PlumbingCube V) := by
+  classical
+  have := Fintype.ofFinite V
+  exact (Finset.univ.filter (· ∉ D.directions)).biUnion fun v =>
+    {⟨D.base, insert v D.directions⟩, ⟨D.base - Pi.single v 1, insert v D.directions⟩}
+
+variable {R} in
+/-- A cube whose weighted boundary involves `D` is a coface of `D`. -/
+private theorem mem_cofaces_of_apply_ne_zero {w : PlumbingCube V → ℤ} {C D : PlumbingCube V}
+    (h : signedWeightedBoundaryOnGenerator R w C D ≠ 0) : C ∈ cofaces D := by
+  classical
+  have := Fintype.ofFinite V
+  rw [signedWeightedBoundaryOnGenerator_def, Finsupp.finsetSum_apply] at h
+  obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  simp only [cofaces, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
+    Finset.mem_insert, Finset.mem_singleton]
+  by_cases h₁ : C.lowerFace v hv = D
+  · subst h₁
+    refine ⟨v, by simp, Or.inl ?_⟩
+    ext1
+    · simp
+    · simp [Finset.insert_erase hv]
+  by_cases h₂ : C.upperFace v hv = D
+  · subst h₂
+    refine ⟨v, by simp, Or.inr ?_⟩
+    ext1
+    · simp
+    · simp [Finset.insert_erase hv]
+  simp [h₁, h₂] at hne
+
+/-- **Every cube is a face of only finitely many cubes.** The cubes `C` whose oriented weighted
+boundary involves a given cube `D` form a finite set. This is what lets the boundary extend to
+the completed chains, which have arbitrary support. -/
+theorem finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero (w : PlumbingCube V → ℤ)
+    (D : PlumbingCube V) : {C | signedWeightedBoundaryOnGenerator R w C D ≠ 0}.Finite :=
+  (cofaces D).finite_toSet.subset fun _ hC => mem_cofaces_of_apply_ne_zero hC
+
+end Cofaces
 
 /-! ### Change of coefficients -/
 

@@ -74,11 +74,15 @@ diagrams in the `d × e` rectangle.
 * `TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`, `TauCeti.sum_tmul_eq_stableCauchy_iff`:
   **the dual-basis criterion**, `∑_λ u_λ ⊗ v_λ = Cₙ` exactly when `u` and `v` are bases with
   `⟨u_λ, v_μ⟩ = δ_(λμ)`.
+* `TauCeti.map_lof_stableCauchy`: `Cₙ`, placed in `Λ_R ⊗ Λ_R`, is `∑_λ s_λ ⊗ s_λ`.
 * `TauCeti.splitSpecialization_map_lof_stableCauchy`: in two finite alphabets `Cₙ` becomes
   `hₙ(x_i y_j)`.
+* `TauCeti.map_lof_stableCauchy_zero`: in `Λ_R ⊗ Λ_R`, `C₀ = 1 ⊗ 1`.
 * `TauCeti.stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm`: `Cₙ = ∑_λ h_λ ⊗ m_λ`.
 * `TauCeti.lTensor_stableOmega_stableCauchy`, `TauCeti.rTensor_stableOmega_stableCauchy`:
   `C′ₙ = (id ⊗ ω)(Cₙ) = (ω ⊗ id)(Cₙ)`.
+* `TauCeti.map_omega_map_lof_stableCauchy`: `C′ₙ = (id ⊗ ω)(Cₙ)` for `Cₙ` and `C′ₙ` placed in
+  `Λ_R ⊗ Λ_R`.
 * `TauCeti.stableDualCauchy_eq_sum_stableEsymmPart_tmul_stableMsymm`,
   `TauCeti.stableDualCauchy_eq_sum_stableHsymmPart_tmul_stableForgotten`:
   `C′ₙ = ∑_λ e_λ ⊗ m_λ = ∑_λ h_λ ⊗ f_λ`.
@@ -192,6 +196,15 @@ theorem sum_tmul_eq_stableCauchy_iff (u v : n.Partition → stableSymmetricSubmo
   exact ⟨⟨hu.coe_basis ▸ hu.basis.linearIndependent, hu.coe_basis ▸ hu.basis.span_eq⟩,
     ⟨hv.coe_basis ▸ hv.basis.linearIndependent, hv.coe_basis ▸ hv.basis.span_eq⟩, h⟩
 
+/-- The Cauchy element `Cₙ`, placed in `Λ_R ⊗ Λ_R`, is `∑_(λ ⊢ n) s_λ ⊗ s_λ`. -/
+theorem map_lof_stableCauchy :
+    TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n) =
+      ∑ μ : n.Partition,
+        DirectSum.of (fun i => stableSymmetricSubmodule R i) n (stableSchur R μ) ⊗ₜ[R]
+          DirectSum.of (fun i => stableSymmetricSubmodule R i) n (stableSchur R μ) := by
+  simp [stableCauchy_def, DirectSum.lof_eq_of]
+
 /-- **The Cauchy element in two alphabets**: placing `Cₙ` in `Λ_R ⊗ Λ_R` and specializing the two
 tensor factors to the alphabets `x = (x_i)_(i < d)` and `y = (y_j)_(j < e)` gives the complete
 homogeneous symmetric polynomial `hₙ` of the products `x_i y_j`. This is the Cauchy identity
@@ -204,8 +217,18 @@ theorem splitSpecialization_map_lof_stableCauchy (d e : ℕ) :
         MvPolynomial (Fin d ⊕ Fin e) R)) (hsymm (Fin d × Fin e) R n) := by
   rw [← sum_aeval_schurPoly_mul_aeval_schurPoly (R := R)
     (fun i : Fin d => (X (Sum.inl i) : MvPolynomial (Fin d ⊕ Fin e) R)) (fun j => X (Sum.inr j))]
-  simp [stableCauchy_def, DirectSum.lof_eq_of, SymmetricFunction.specialization_of, rename_eq_aeval,
+  simp [map_lof_stableCauchy, SymmetricFunction.specialization_of, rename_eq_aeval,
     Function.comp_def]
+
+/-- **The Cauchy element of degree zero is `1 ⊗ 1`**: placed in `Λ_R ⊗ Λ_R`, `C₀` is the unit, since
+the only partition of `0` has Schur function `h₀ = 1`. -/
+theorem map_lof_stableCauchy_zero :
+    TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0)
+      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0) (stableCauchy R 0) = 1 := by
+  -- the only partition of `0` is the one-row partition, whose Schur function is `h₀ = 1`
+  have h : (default : Nat.Partition 0) = .indiscrete 0 := Subsingleton.elim _ _
+  simp [stableCauchy_def, h, stableSchur_indiscrete, stableHsymm_zero, DirectSum.lof_eq_of,
+    SymmetricFunction.of_stableSymmetricOne, Algebra.TensorProduct.one_def]
 
 /-- **The dual Cauchy element is the image of the Cauchy element under `id ⊗ ω`**:
 `C′ₙ = (id ⊗ ω)(Cₙ)`, since `ω(s_λ) = s_(λᵗ)`. -/
@@ -225,6 +248,26 @@ theorem rTensor_stableOmega_stableCauchy :
   exact Fintype.sum_bijective _root_.Nat.Partition.conjugate
     (Function.Involutive.bijective _root_.Nat.Partition.conjugate_conjugate) _ _ fun μ => by
       rw [_root_.Nat.Partition.conjugate_conjugate]
+
+/-- **The dual Cauchy element is the image of the Cauchy element under `id ⊗ ω`, in `Λ_R ⊗ Λ_R`**:
+placing `Cₙ` and `C′ₙ` in `Λ_R ⊗ Λ_R`, the algebra map `id ⊗ ω` sends the first to the second. -/
+@[simp]
+theorem map_omega_map_lof_stableCauchy :
+    Algebra.TensorProduct.map (AlgHom.id R (SymmetricFunction R))
+        (SymmetricFunction.omega R).toAlgHom
+        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) =
+      TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableDualCauchy R n) := by
+  -- `C′ₙ = (id ⊗ ωₙ)(Cₙ)` in degree `n`, and `lof ∘ ωₙ = ω ∘ lof` moves `ω` past the inclusion.
+  rw [← lTensor_stableOmega_stableCauchy, ← LinearMap.comp_apply, LinearMap.map_comp_lTensor,
+    ← SymmetricFunction.omega_comp_lof, ← LinearMap.lTensor_comp_map, LinearMap.comp_apply]
+  -- The algebra map `id ⊗ ω` and `LinearMap.lTensor _ ω` agree on pure tensors, hence everywhere.
+  induction TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)
+      using TensorProduct.inductionOn with
+  | tmul a b => simp
+  | add x y hx hy => simp [hx, hy]
 
 /-- **The `h ⊗ m` form of the Cauchy element**: `Cₙ = ∑_{λ ⊢ n} h_λ ⊗ m_λ`, since the complete
 homogeneous products `h_λ` and the monomial symmetric functions `m_λ` are dual for the Hall inner

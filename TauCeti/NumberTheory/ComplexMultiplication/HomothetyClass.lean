@@ -172,13 +172,8 @@ theorem exists_homothetyClass_eq (hK : Module.finrank ℚ K = 2) (hσ : ¬ Compl
   obtain ⟨L, rfl⟩ := PeriodPairHomothetyClass.mk_surjective x
   rw [PeriodPairHomothetyClass.leftOrder_mk] at hx
   obtain ⟨I, c, hI⟩ := NumberFieldOrder.exists_lattice_smul_eq_image hσ hx
-  have hI0 : I ≠ 0 := by
-    rintro rfl
-    have h := (c • L).ω₁_mem_lattice
-    rw [← SetLike.mem_coe, hI] at h
-    obtain ⟨y, hy, hy'⟩ := h
-    exact (c • L).ω₁_ne_zero (by rw [← hy', (FractionalIdeal.mem_zero_iff _).mp hy, map_zero])
-  refine ⟨mk O ⟨I, mem_nonZeroDivisors_of_ne_zero hI0⟩, ?_⟩
+  refine ⟨mk O ⟨I, mem_nonZeroDivisors_of_ne_zero (NumberFieldOrder.ne_zero_of_coe_lattice_eq hI)⟩,
+    ?_⟩
   rw [homothetyClass_mk hK hσ _ hI, PeriodPairHomothetyClass.mk_smul]
 
 /-- **The ideal class monoid of an order is the set of homothety classes of lattices stable under

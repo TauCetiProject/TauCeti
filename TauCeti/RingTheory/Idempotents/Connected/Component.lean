@@ -35,6 +35,10 @@ Tau Ceti already supplies the locally connected instance.
   membership equivalence.
 * `PrimeSpectrum.connectedComponentIdeal_comap_le_ker`: a ring homomorphism into a ring with
   preconnected spectrum kills the component ideal of the pullback of any point.
+* `PrimeSpectrum.connectedComponentIdeal_comap_le_comap`: component ideals are functorial for
+  ring homomorphisms.
+* `PrimeSpectrum.eq_connectedComponentIdempotent_iff_span_eq`: an idempotent is the component
+  idempotent of a point exactly when its complement generates the component ideal.
 * `PrimeSpectrum.primeSpectrumQuotientHomeomorphConnectedComponent`: the spectrum of the quotient
   by that ideal is the selected connected component.
 
@@ -162,16 +166,16 @@ theorem map_connectedComponentIdeal [LocallyConnectedSpace (PrimeSpectrum S)]
     (e : R ≃+* S) (x : PrimeSpectrum R) :
     Ideal.map e (connectedComponentIdeal x) =
       connectedComponentIdeal (comap (e.symm : S →+* R) x) := by
-  simp only [connectedComponentIdeal, Ideal.map_span, Set.image_singleton, map_sub, map_one,
-    map_connectedComponentIdempotent]
+  simp only [connectedComponentIdeal, Ideal.map_span, Set.image_singleton, RingHom.coe_coe, map_sub,
+    map_one, map_connectedComponentIdempotent]
 
 /-- A ring automorphism whose induced map on the prime spectrum fixes `x` also fixes the ideal
 cutting out the connected component of `x`. -/
 theorem map_connectedComponentIdeal_eq_self (e : R ≃+* R) (x : PrimeSpectrum R)
     (hx : comap (e : R →+* R) x = x) :
     Ideal.map e (connectedComponentIdeal x) = connectedComponentIdeal x := by
-  simp only [connectedComponentIdeal, Ideal.map_span, Set.image_singleton, map_sub, map_one,
-    map_connectedComponentIdempotent_eq_self e x hx]
+  simp only [connectedComponentIdeal, Ideal.map_span, Set.image_singleton, RingHom.coe_coe, map_sub,
+    map_one, map_connectedComponentIdempotent_eq_self e x hx]
 
 /-- Applying a ring equivalence transports membership to the component ideal at the inverse
 image of the point. -/
@@ -268,5 +272,31 @@ theorem primeSpectrumQuotientHomeomorphConnectedComponent_apply_coe
       comap (Ideal.Quotient.mk (connectedComponentIdeal x)) y := by
   simp only [primeSpectrumQuotientHomeomorphConnectedComponent, Homeomorph.trans_apply,
     Homeomorph.setCongr_apply, quotientHomeomorphZeroLocus_apply_coe]
+
+/-- **Component ideals are functorial.** A ring homomorphism `φ : R → S` maps the ideal cutting
+out the connected component of the pullback of a point `y` of `Spec S` into the ideal cutting out
+the connected component of `y`. Geometrically, the map `Spec S → Spec R` sends the connected
+component of `y` into the connected component of its image. -/
+theorem connectedComponentIdeal_comap_le_comap [LocallyConnectedSpace (PrimeSpectrum S)]
+    (φ : R →+* S) (y : PrimeSpectrum S) :
+    connectedComponentIdeal (comap φ y) ≤ (connectedComponentIdeal y).comap φ := by
+  -- The point of the component quotient of `S` lying over `y`.
+  let y' : PrimeSpectrum (S ⧸ connectedComponentIdeal y) :=
+    (primeSpectrumQuotientHomeomorphConnectedComponent y).symm ⟨y, mem_connectedComponent⟩
+  have hy' : comap (Ideal.Quotient.mk (connectedComponentIdeal y)) y' = y := by
+    rw [← primeSpectrumQuotientHomeomorphConnectedComponent_apply_coe,
+      Homeomorph.apply_symm_apply]
+  have h := connectedComponentIdeal_comap_le_ker
+    ((Ideal.Quotient.mk (connectedComponentIdeal y)).comp φ) y'
+  rwa [comap_comp_apply, hy', ← RingHom.comap_ker, Ideal.mk_ker] at h
+
+/-- An idempotent is the component idempotent of `x` exactly when its complementary idempotent
+generates the ideal cutting out the connected component of `x`. -/
+theorem eq_connectedComponentIdempotent_iff_span_eq {e : R} (he : IsIdempotentElem e)
+    (x : PrimeSpectrum R) :
+    e = connectedComponentIdempotent x ↔ Ideal.span {1 - e} = connectedComponentIdeal x := by
+  refine ⟨fun h ↦ by rw [h, connectedComponentIdeal_eq_span], fun h ↦ ?_⟩
+  rw [eq_connectedComponentIdempotent_iff he, ← zeroLocus_connectedComponentIdeal, ← h,
+    zeroLocus_span, zeroLocus_eq_basicOpen_of_isIdempotentElem _ he.one_sub, sub_sub_cancel]
 
 end PrimeSpectrum

@@ -157,6 +157,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   function of two variables is continuous in both variables.
 * `TauCeti.tsupport_fderiv_slice_right_subset`: the derivatives of the second-variable slices
   are supported in the topological support of the function.
+* `TauCeti.tsupport_deriv_slice_fst_subset`: a common closed support for nearby slices
+  also supports the derivative in the scalar first variable.
 * `TauCeti.fderiv_apply_mk_one_zero`: the derivative of a function in a scalar first variable,
   applied to `(1, 0)`, is the derivative of its first-variable slice.
 * `HasFDerivAt.comp_graph`, `TauCeti.fderiv_comp_graph_apply`: the chain rule along a graph
@@ -442,6 +444,20 @@ theorem _root_.HasFDerivAt.comp_graph {u : E → F} {u' : E →L[𝕜] F} {f : E
     {f' : E × F →L[𝕜] G} (hf : HasFDerivAt f f' (a, u a)) (hu : HasFDerivAt u u' a) :
     HasFDerivAt (fun x ↦ f (x, u x)) (f'.comp ((ContinuousLinearMap.id 𝕜 E).prod u')) a :=
   hf.comp a ((hasFDerivAt_id a).prodMk hu)
+
+/-- Chain rule for composing two fiber maps over a change of base `k`. The first
+fiber map reads the base at `k a`, while the second reads it at `a`. -/
+theorem _root_.HasFDerivAt.fiberComp {E' H : Type*}
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {k : E → E'} {g : E' × F → G} {l : E × G → H}
+    {k' : E →L[𝕜] E'} {g' : E' × F →L[𝕜] G} {l' : E × G →L[𝕜] H}
+    (hk : HasFDerivAt k k' a) (hg : HasFDerivAt g g' (k a, b))
+    (hl : HasFDerivAt l l' (a, g (k a, b))) :
+    HasFDerivAt (fun p : E × F ↦ l (p.1, g (k p.1, p.2)))
+      (l'.comp ((ContinuousLinearMap.fst 𝕜 E F).prod
+        (g'.comp (k'.prodMap (ContinuousLinearMap.id 𝕜 F))))) (a, b) :=
+  hl.comp (a, b) (hasFDerivAt_fst.prodMk
+    (hg.comp (a, b) (hk.prodMap (a, b) (hasFDerivAt_id b))))
 
 /-- **The chain rule for a superposition.** If `A` has derivative `A'` at `(a, u a)`, as a
 function on `E × F`, and `u` has derivative `u'` at `a`, then `y ↦ A y (u y)` has derivative
@@ -761,6 +777,18 @@ theorem tsupport_fderiv_slice_right_subset {E : Type*} [TopologicalSpace E] (f :
     (notMem_tsupport_iff_eventuallyEq.1 hpf).comp_tendsto
       (continuous_const.prodMk continuous_id).continuousAt
   simp [h.fderiv_eq]
+
+open scoped Topology in
+/-- A spatial support bound shared by nearby slices also bounds the support of the
+derivative in the scalar parameter. -/
+theorem tsupport_deriv_slice_fst_subset {P : Type*} [TopologicalSpace P]
+    {f : 𝕜 → P → G} {t : 𝕜} {K : Set P} (hK : IsClosed K)
+    (hzero : ∀ᶠ s in 𝓝 t, ∀ x ∉ K, f s x = 0) :
+    tsupport (fun x ↦ deriv (fun s ↦ f s x) t) ⊆ K := by
+  refine closure_minimal (fun x hx ↦ by_contra fun hxK ↦ hx ?_) hK
+  have h : (fun s ↦ f s x) =ᶠ[𝓝 t] fun _ ↦ 0 :=
+    hzero.mono fun s hs ↦ hs x hxK
+  simpa only [deriv_const] using h.deriv_eq
 
 /-- The derivative in the second variable of a first partial derivative `fderiv 𝕜 u · v` is the
 second derivative of `u` in the direction `(0, 1)`. -/
