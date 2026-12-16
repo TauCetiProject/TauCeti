@@ -25,6 +25,9 @@ function. It does not formalize the integral identity in general.
 * `TauCeti.Probability.hermiteBetaSelbergConst`: the explicit Mehta–Selberg formula.
 * `TauCeti.Probability.hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst`: the β = 2
   identification with the existing partition function, for every particle count.
+* `TauCeti.Probability.hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_one` and
+  `TauCeti.Probability.hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_two`: the β = 1
+  checks for one and two particles, at the Hermite scaling `c = β * n / 2`.
 
 ## References
 
@@ -42,10 +45,11 @@ namespace Probability
 /-! ### Normalization constant -/
 
 /-- The classical Mehta–Selberg normalizing constant for the weight
-weight `∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)`:
+`∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)`:
 `c ^ (-(n / 2 + β * n * (n - 1) / 4)) * (2 * π) ^ (n / 2) *
   ∏ j ∈ Finset.Icc 1 n, (Real.Gamma (1 + j * β / 2) / Real.Gamma (1 + β / 2))`.
-This file proves the corresponding integral identity for `β = 2`. -/
+At `β = 2` and `c = n` (the Hermite ensemble scaling `c = β * n / 2`), this agrees with
+`hermiteBetaPartition 2 n`; see `hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst`. -/
 def hermiteBetaSelbergConst (β c : ℝ) (n : ℕ) : ℝ :=
   c ^ (-((n : ℝ) / 2 + β * n * ((n : ℝ) - 1) / 4)) * (2 * Real.pi) ^ ((n : ℝ) / 2) *
     ∏ j ∈ Finset.Icc 1 n, (Real.Gamma (1 + (j : ℝ) * β / 2) / Real.Gamma (1 + β / 2))
@@ -128,6 +132,49 @@ theorem hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst (n : ℕ) :
     unfold hermiteBetaSelbergConst
     rw [hexp, hprod, hpi, hpow]
     field_simp [hsqrt]
+
+/-- The β = 1 Mehta–Selberg value agrees with the one-particle GOE partition function,
+at the Hermite scaling `c = β * n / 2`. -/
+theorem hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_one :
+    hermiteBetaPartition 1 1 = hermiteBetaSelbergConst 1 (1 / 2) 1 := by
+  rw [hermiteBetaPartition_one, hermiteBetaSelbergConst_one (by norm_num : -2 < (1 : ℝ))]
+  congr 1
+  ring
+
+/-- The β = 1 Mehta–Selberg value agrees with the two-particle GOE partition function,
+at the Hermite scaling `c = β * n / 2`. -/
+theorem hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_two :
+    hermiteBetaPartition 1 2 = hermiteBetaSelbergConst 1 1 2 := by
+  have hpartition : hermiteBetaPartition 1 2 = 4 * Real.sqrt Real.pi := by
+    rw [← betaGasPartitionFunction_quadratic_eq_hermite,
+      betaGasPartitionFunction_two_quadratic_eq (by norm_num : 0 < (1 : ℝ))]
+    norm_num [Real.Gamma_nat_eq_factorial]
+  have hgamma : Real.Gamma (1 + (1 : ℝ) / 2) = Real.sqrt Real.pi / 2 := by
+    rw [show 1 + (1 : ℝ) / 2 = (1 / 2 : ℝ) + 1 by ring,
+      Real.Gamma_add_one (by norm_num : (1 / 2 : ℝ) ≠ 0), Real.Gamma_one_half_eq]
+    ring
+  have hgamma3 : Real.Gamma (3 / 2 : ℝ) = Real.sqrt Real.pi / 2 := by
+    convert hgamma using 1
+    norm_num
+  have hsqrt : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
+  have hprod :
+      ∏ j ∈ (Finset.Icc 1 2 : Finset ℕ),
+        (Real.Gamma (1 + (j : ℝ) * 1 / 2) / Real.Gamma (1 + (1 : ℝ) / 2)) =
+          2 / Real.sqrt Real.pi := by
+    rw [show (Finset.Icc 1 2 : Finset ℕ) = {1, 2} by
+      ext j
+      simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]
+      omega]
+    norm_num [Finset.prod_insert, Real.Gamma_nat_eq_factorial, hgamma3]
+    field_simp [hsqrt]
+    ring
+  have hconstant : hermiteBetaSelbergConst 1 1 2 = 4 * Real.sqrt Real.pi := by
+    rw [hermiteBetaSelbergConst_def]
+    rw [hprod]
+    norm_num
+    field_simp [hsqrt]
+    nlinarith [Real.sq_sqrt (le_of_lt Real.pi_pos)]
+  exact hpartition.trans hconstant.symm
 
 
 end Probability
