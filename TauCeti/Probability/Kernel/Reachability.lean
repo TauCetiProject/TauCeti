@@ -18,10 +18,10 @@ For a kernel `κ` on a measurable space, a state `y` is *reachable* from `x` if 
 mutually reachable. Reachability is reflexive and transitive, communication is an equivalence
 relation, and Mathlib's `Kernel.IsIrreducible` with respect to the counting measure is
 equivalent to every state reaching every other state, equivalently to every pair of states
-communicating. Positive singleton mass of an invariant measure propagates along reachability, so
-under counting-measure irreducibility every nonzero invariant measure charges every singleton. A
-state with finitely many reachable states reaches a state from which every reachable state can
-return.
+communicating. Positive, and likewise infinite, singleton mass of an invariant measure propagates
+along reachability, so under counting-measure irreducibility every nonzero invariant measure
+charges every singleton. A state with finitely many reachable states reaches a state from which
+every reachable state can return.
 -/
 
 public section
@@ -192,6 +192,15 @@ theorem Invariant.apply_singleton_pos_of_reaches {μ : Measure S} (hμ : κ.Inva
   have hle := Measure.singleton_mul_apply_le_bind_apply μ (κ ^ n).aemeasurable x (s := {y})
   rw [(hμ.pow n).def] at hle
   exact (ENNReal.mul_pos hx.ne' hn.ne').trans_le hle
+
+/-- Infinite singleton mass of an invariant measure propagates along reachable transitions. -/
+theorem Invariant.apply_singleton_eq_top_of_reaches {μ : Measure S} (hμ : κ.Invariant μ)
+    {x y : S} (hx : μ {x} = ⊤) (hxy : κ.Reaches x y) :
+    μ {y} = ⊤ := by
+  obtain ⟨n, hn⟩ := (reaches_def x y).mp hxy
+  have hle := Measure.singleton_mul_apply_le_bind_apply μ (κ ^ n).aemeasurable x (s := {y})
+  rw [(hμ.pow n).def, hx, ENNReal.top_mul hn.ne'] at hle
+  exact top_le_iff.mp hle
 
 /-- Under counting-measure irreducibility, every nonzero invariant measure charges every
 singleton. -/
