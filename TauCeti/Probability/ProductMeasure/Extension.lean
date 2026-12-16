@@ -9,8 +9,8 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.ProductMeasure
 import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.Probability.Independence.ZeroOne
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -24,9 +24,8 @@ while the new coordinate has law `ν` and is independent of everything that came
 (Tao, *Topics in random matrix theory*, §1.1.2). Mathlib's `ProbabilityTheory.indepFun_prod₀` and
 Tau Ceti's `ProbabilityTheory.HasLaw.prod_extension` handle one new coordinate.
 
-This file extends the construction to an arbitrary family of new coordinates at once, records how
-successive extensions can be reordered, and checks that independence from the old space does not
-make the new coordinate independent of itself.
+This file extends the construction to an arbitrary family of new coordinates at once, and checks
+that independence from the old space does not make the new coordinate independent of itself.
 
 ## Main results
 
@@ -34,14 +33,11 @@ make the new coordinate independent of itself.
   `P.prod (Measure.infinitePi ν)`, the old random object `X ∘ Prod.fst` (indexed by `none`) and
   the new coordinates `z.2 i` (indexed by `some i`) are mutually independent. The index type is
   arbitrary, so countably many new coordinates are added in one step.
-* `MeasureTheory.measurePreserving_prod_prod_comm_right`: extending by `ν` and then by `ρ` is
-  the same as extending by `ρ` and then by `ν`, up to exchanging the two new coordinates.
-  Reassociating two successive extensions into one extension by `ν.prod ρ` is Mathlib's
-  `MeasureTheory.measurePreserving_prodAssoc`.
-* `ProbabilityTheory.not_indepFun_snd_snd_prod`: the new coordinate is independent of the old
-  space but not of itself, unless its law gives every set mass `0` or `1`. For
-  `ν = (δ₀ + δ₁) / 2` on `ℝ` the event `{snd = 0} ∩ {snd = 0}` has probability `1/2`, not `1/4`
-  (`ProbabilityTheory.not_indepFun_snd_snd_prod_half_smul_dirac_add_dirac`).
+* `ProbabilityTheory.not_indepFun_snd_snd_prod_half_smul_dirac_add_dirac`: the new coordinate
+  is independent of the old space but need not be independent of itself. For
+  `ν = (δ₀ + δ₁) / 2` on `ℝ` the event `{snd = 0} ∩ {snd = 0}` has probability `1/2`, not `1/4`.
+  In general, a random variable is not independent of itself whenever its law gives some set a
+  finite mass other than `0` and `1` (`ProbabilityTheory.not_indepFun_self_of_hasLaw`).
 
 ## References
 
@@ -56,7 +52,7 @@ open scoped ENNReal
 
 namespace ProbabilityTheory
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E] {P : Measure Ω}
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- **Extension by a family of new coordinates.** On `Ω × ∀ i, β (some i)` with the measure
 `P.prod (Measure.infinitePi ν)`, the old random object `X ∘ Prod.fst`, indexed by `none`, and the
@@ -97,20 +93,6 @@ theorem iIndepFun_option_rec_prod_infinitePi [IsProbabilityMeasure P] {ι : Type
     · exact (measurePreserving_eval_infinitePi ν i).hasLaw.comp measurePreserving_snd.hasLaw
   exact (iIndepFun_iff_hasLaw_Pi_infinitePi hlaw hjoint.aemeasurable).2 hjoint
 
-/-- **The new coordinate is not independent of itself.** Under `P.prod ν` with `ν` finite, the
-new coordinate `Prod.snd` is not independent of itself as soon as some set `s` has `ν`-mass
-different from `0` and `1`; independence would force `ν t = ν t * ν t` for the measurable hull `t`
-of `s`, which has the same mass. -/
-theorem not_indepFun_snd_snd_prod [IsProbabilityMeasure P] {ν : Measure E}
-    [IsFiniteMeasure ν] {s : Set E} (h0 : ν s ≠ 0) (h1 : ν s ≠ 1) :
-    ¬ IndepFun (Prod.snd : Ω × E → E) Prod.snd (P.prod ν) := by
-  intro h
-  have ht := measurableSet_toMeasurable ν s
-  have hmul := h.measure_inter_preimage_eq_mul _ _ ht ht
-  rw [Set.inter_self, measurePreserving_snd.measure_preimage ht.nullMeasurableSet,
-    measure_toMeasurable] at hmul
-  exact h1 ((ENNReal.mul_right_inj h0 (measure_ne_top ν s)).1 (by rw [mul_one]; exact hmul.symm))
-
 /-- For the fair Bernoulli law `ν = (δ₀ + δ₁) / 2` on `ℝ`, the new coordinate of `P.prod ν` is not
 independent of itself: the event `{snd = 0} ∩ {snd = 0}` has probability `1/2`, while
 independence would give `1/4`. -/
@@ -119,22 +101,6 @@ theorem not_indepFun_snd_snd_prod_half_smul_dirac_add_dirac [IsProbabilityMeasur
       (P.prod ((2⁻¹ : ℝ≥0∞) • (Measure.dirac 0 + Measure.dirac 1))) := by
   have : IsProbabilityMeasure ((2⁻¹ : ℝ≥0∞) • (Measure.dirac (0 : ℝ) + Measure.dirac 1)) :=
     ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
-  refine not_indepFun_snd_snd_prod (s := {0}) ?_ ?_ <;> simp
+  refine not_indepFun_self_of_hasLaw measurePreserving_snd.hasLaw (s := {0}) ?_ ?_ ?_ <;> simp
 
 end ProbabilityTheory
-
-namespace MeasureTheory
-
-/-- **Reordering two successive extensions.** Extending `μ` first by `ν` and then by `ρ` gives the
-same measure space as extending first by `ρ` and then by `ν`, up to exchanging the two new
-coordinates. -/
-theorem measurePreserving_prod_prod_comm_right {α β γ : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] [MeasurableSpace γ] (μ : Measure α) (ν : Measure β) (ρ : Measure γ)
-    [SFinite μ] [SFinite ν] [SFinite ρ] :
-    MeasurePreserving (fun z : (α × β) × γ => ((z.1.1, z.2), z.1.2)) ((μ.prod ν).prod ρ)
-      ((μ.prod ρ).prod ν) :=
-  ((measurePreserving_prodAssoc μ ρ ν).symm _).comp
-    (((MeasurePreserving.id μ).prod (Measure.measurePreserving_swap (μ := ν) (ν := ρ))).comp
-      (measurePreserving_prodAssoc μ ν ρ))
-
-end MeasureTheory

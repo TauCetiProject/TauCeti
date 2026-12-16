@@ -31,6 +31,8 @@ mass all their measurable cells and preimages have real mass zero
 `ProbabilityTheory.IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top`).
 A function into a nonempty countably separated measurable space that is independent of itself is
 almost everywhere constant, under any measure (`ProbabilityTheory.IndepFun.exists_ae_eq_const`).
+For an arbitrary codomain, a random variable whose law gives some set a finite mass other than `0`
+and `1` is not independent of itself (`ProbabilityTheory.not_indepFun_self_of_hasLaw`).
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
@@ -301,6 +303,20 @@ theorem IndepFun.exists_ae_eq_const {Ω : Type*} {mΩ : MeasurableSpace Ω} [Non
   rcases mul_eq_zero.1 h0 with h0 | h0
   · exact .inr (measure_eq_zero_iff_ae_notMem.1 h0)
   · exact .inl ((measure_eq_zero_iff_ae_notMem.1 h0).mono fun _ hx ↦ not_not.1 hx)
+
+/-- A random variable whose law gives some set `s` a finite mass other than `0` and `1` is not
+independent of itself. The set `s` need not be measurable, and neither the codomain nor the
+measure is restricted. -/
+theorem not_indepFun_self_of_hasLaw {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {ν : Measure β} {Y : Ω → β} (hY : HasLaw Y ν μ) {s : Set β} (h0 : ν s ≠ 0) (h1 : ν s ≠ 1)
+    (htop : ν s ≠ ∞) : ¬ IndepFun Y Y μ := by
+  intro h
+  -- Independence gives `ν t = ν t * ν t` for the measurable hull `t` of `s`, which has mass `ν s`.
+  have ht := measurableSet_toMeasurable ν s
+  have hmul := h.measure_inter_preimage_eq_mul _ _ ht ht
+  rw [inter_self, ← Measure.map_apply₀ hY.aemeasurable ht.nullMeasurableSet, hY.map_eq,
+    measure_toMeasurable] at hmul
+  exact h1 ((ENNReal.mul_right_inj h0 htop).1 (by rw [mul_one]; exact hmul.symm))
 
 end ProbabilityTheory
 
