@@ -145,13 +145,13 @@ conditionally. For a positive definite lattice the hypothesis on `Δ` holds beca
 theorem tendsto_prod_inv_half_localDensity_gramMatrix (hV : finrank ℚ V = 2)
     [L.IsNondegenerate] (hΔ : ¬ IsSquare (L.binaryDiscriminant hV)) (b : Basis (Fin 2) ℤ L)
     (S : Finset ℕ) (hS : ∀ p : ℕ, p.Prime → p ∣ (2 * L.determinant).natAbs → p ∈ S) :
-    Tendsto (fun N : ℕ ↦ ∏ p ∈ (range N).subtype Nat.Prime,
+    Tendsto (fun N : ℕ ↦ ((range N).subtype Nat.Prime).prod fun p : Nat.Primes ↦
         ((((L.gramMatrix b).map (Int.castRingHom ℤ_[p])).localDensity : ℝ) / 2)⁻¹) atTop
-      (𝓝 ((∏ p ∈ S.subtype Nat.Prime,
+      (𝓝 (((S.subtype Nat.Prime).prod fun p : Nat.Primes ↦
           ((((L.gramMatrix b).map (Int.castRingHom ℤ_[p])).localDensity : ℝ) / 2)⁻¹ *
             (1 - L.binaryChar ℝ hV (p : ℕ) / (p : ℕ))) *
         (DirichletCharacter.LFunction (L.binaryChar ℂ hV) 1).re)) := by
-  set α : {p : ℕ // p.Prime} → ℝ := fun p ↦
+  set α : Nat.Primes → ℝ := fun p ↦
     ((L.gramMatrix b).map (Int.castRingHom ℤ_[p])).localDensity
   -- beyond the largest element of `S`, the product splits into the factors at the primes of `S`
   -- and the Euler product of `χ_L` with those factors deleted
@@ -174,11 +174,16 @@ theorem tendsto_prod_inv_half_localDensity_gramMatrix (hV : finrank ℚ V = 2)
     rw [← hmap, prod_map]
     refine prod_congr rfl fun p hp ↦ ?_
     rw [Function.Embedding.subtype_apply, div_eq_mul_inv]
+    -- `p` is an element of the subtype `{p : ℕ // p.Prime}`, not of `Nat.Primes`
+    have : Fact (p : ℕ).Prime := ⟨p.property⟩
     exact (L.inv_half_localDensity_gramMatrix_eq_inv_one_sub_binaryChar hV b p
       fun h ↦ (mem_filter.mp hp).2 (hS p p.property h)).symm
   convert ((L.tendsto_prod_primesBelow_filter_notMem_inv_one_sub_binaryChar_real hV hΔ
     S).const_mul (∏ p ∈ S.subtype Nat.Prime, (α p / 2)⁻¹)).congr' hsplit using 2
-  rw [prod_mul_distrib]
-  ring
+  -- the statement indexes its products by `Nat.Primes` and the proof by `{p : ℕ // p.Prime}`,
+  -- which is the definition of `Nat.Primes`; the two sides agree once `α` is unfolded
+  · rfl
+  rw [mul_comm (DirichletCharacter.LFunction _ 1).re, ← mul_assoc, ← prod_mul_distrib]
+  rfl
 
 end TauCeti.IntegralLattice

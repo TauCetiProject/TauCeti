@@ -39,8 +39,7 @@ neither base; this ensures that their ratio modulo the prime is a unit.
 
 * `Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le`: a prime dividing a nonzero multiset
   product is at most any common upper bound on the factors it divides.
-* `Nat.Primes.instFactPrime`, `Nat.instFactPrimeValSubtypePrime`: for `p : Nat.Primes` or
-  `p : {p : ℕ // p.Prime}`, the instance `Fact (p : ℕ).Prime`.
+* `Nat.Primes.instFactPrime`: for `p : Nat.Primes`, the instance `Fact (p : ℕ).Prime`.
 * `Nat.Prime.not_dvd_six_of_five_le`: a prime `p ≥ 5` does not divide `6`.
 * `Nat.Prime.not_dvd_two_pow`: an odd prime does not divide a power of `2`.
 * `Nat.Prime.prime_and_dvd_iff_eq`: the only prime divisible by a prime `p` is `p` itself.
@@ -72,13 +71,6 @@ theorem Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le {n p : ℕ} {A : Mult
 the prime-indexed API, for instance the `p`-adic integers `ℤ_[p]`, can be used for `p : Nat.Primes`.
 -/
 instance Nat.Primes.instFactPrime (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.property⟩
-
-/-- A prime, as an element of the subtype `{p : ℕ // p.Prime}`, is prime. This is the subtype that
-`Finset.subtype Nat.Prime` produces, for instance the primes below a bound
-`(Finset.range N).subtype Nat.Prime`; the instance `Nat.Primes.instFactPrime` does not apply to it,
-since `Nat.Primes` is not reducible to it during instance search. -/
-instance Nat.instFactPrimeValSubtypePrime (p : {p : ℕ // p.Prime}) : Fact (p : ℕ).Prime :=
-  ⟨p.property⟩
 
 /-- **A prime at least `5` does not divide `6`**: the primes dividing `6` are `2` and `3`. -/
 theorem Nat.Prime.not_dvd_six_of_five_le {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) : ¬ p ∣ 6 :=
