@@ -387,6 +387,7 @@ theorem isBoundedHalfLineSolution_iff (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) �
     obtain ⟨C, hC⟩ :=
       exists_norm_polyDerivOp_le_of_mem_polyDerivOpKer hp0 (mem_polyDerivOpKer.mpr ⟨hv, hsol⟩) hM
         (plusFactor p)
+    rw [minusFactor_def] at hy
     rw [eq_zero_of_mem_polyDerivOpKer_prod (fun z hz ↦ (Multiset.mem_filter.mp hz).2) _ hy C hC,
       Pi.zero_apply]
   · rintro ⟨hv, hplus⟩
@@ -394,8 +395,9 @@ theorem isBoundedHalfLineSolution_iff (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) �
     · rw [hfac v, polyDerivOp_mul hv,
         show polyDerivOp (plusFactor p) v = 0 from _root_.funext hplus]
       simp
-    · refine exists_bound_of_mem_polyDerivOpKer_prod (s := p.roots.filter fun z ↦ 0 < z.im)
-        (fun z hz ↦ (Multiset.mem_filter.mp hz).2) v (mem_polyDerivOpKer.mpr ⟨hv, hplus⟩)
+    · rw [plusFactor_def] at hplus
+      exact exists_bound_of_mem_polyDerivOpKer_prod (fun z hz ↦ (Multiset.mem_filter.mp hz).2) v
+        (mem_polyDerivOpKer.mpr ⟨hv, hplus⟩)
 
 /-- **Dimension of the bounded solutions.** If `p` has no real root, the smooth solutions of
 `p(D_t) v = 0` that are bounded on `[0, ∞)` form a space of dimension `deg M⁺`, the number of
