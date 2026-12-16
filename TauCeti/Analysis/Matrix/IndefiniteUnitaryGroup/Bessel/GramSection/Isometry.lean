@@ -28,6 +28,8 @@ Extended by the identity off the open cell, it is a measurable section of the fr
 * `TauCeti.besselGramSectionMatrix k Z`, the explicit matrix, and `TauCeti.besselGramSection k Z`,
   the section in the unitary group of `J`.
 * `TauCeti.conjTranspose_besselGramSectionMatrix_mul_mul`: on the open cell it is an isometry.
+* `TauCeti.besselGramSectionMatrix_mul_besselGramFrame_conjTranspose`: it sends
+  `TauCeti.besselGramFrame k Zᴴ` to `E`.
 * `TauCeti.besselGramSectionMatrix_mul_frame`: it sends `E` to `TauCeti.besselGramFrame k Z`.
 * `TauCeti.frameGram_besselGramSectionMatrix`, `TauCeti.frameGram_besselGramSection`: the frame
   Gram matrix of the section at `Z` is `Z`.

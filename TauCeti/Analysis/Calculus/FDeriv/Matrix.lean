@@ -27,7 +27,7 @@ import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 
 /-!
-# Derivatives of matrix-vector products
+# Derivatives of matrix-vector and matrix products
 
 For a matrix field `A`, a vector field `v`, and specified coordinate directions `e i`,
 the sum of the directional derivatives of the components of `A *ᵥ v` is the trace contraction
@@ -68,6 +68,9 @@ at `x` (`HasFDerivAt.of_eventuallyEq_mulVec_add`). Conversely, if the derivative
 maps `A` and `A'` on an open preconnected set differ at each point by an integer matrix, and the
 derivative of `A` is injective, then `A' = M A + b` for a constant integer matrix `M`
 (`TauCeti.exists_eq_mulVec_add_of_forall_exists_fderiv_eq`).
+
+The product of two differentiable rectangular matrix families is differentiable
+(`DifferentiableAt.matrix_mul`).
 -/
 
 public section
@@ -440,6 +443,7 @@ theorem DifferentiableAt.matrix_mul {𝕜 R E : Type*} [NontriviallyNormedField 
     {a b c : Type*} [Fintype b] {f : E → Matrix a b R} {g : E → Matrix b c R} {x : E}
     (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 g x) :
     DifferentiableAt 𝕜 (fun y ↦ f y * g y) x := by
+  -- `Matrix m n R` is definitionally `m → n → R` with the product topology.
   have hcomp (i : a) (j : c) : DifferentiableAt 𝕜 (fun y ↦ (f y * g y) i j) x := by
     simp only [Matrix.mul_apply]
     refine DifferentiableAt.fun_sum fun k _ ↦ DifferentiableAt.fun_mul ?_ ?_

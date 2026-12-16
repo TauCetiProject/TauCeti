@@ -61,11 +61,6 @@ namespace TauCeti
 
 variable {r : ℕ} {κ : Type*} [DecidableEq κ]
 
-private theorem l2_opNorm_submatrix_one_le [Fintype κ] {f : Fin (r + 1) → BesselIndex r κ}
-    (hf : Function.Injective f) :
-    ‖(1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix (Equiv.refl _) f‖ ≤ 1 :=
-  (l2_opNorm_submatrix_le _ (Equiv.refl _).injective hf).trans l2_opNorm_one_le
-
 /-- **The normalized Bessel frame is bounded**:
 `‖besselNormalizedFrame k a t‖ ≤ 1 + ‖t‖ + ‖a‖₂²` in the `ℓ²` operator norm, for all `a`, `t`. -/
 theorem norm_besselNormalizedFrame_le [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ) :
@@ -83,9 +78,11 @@ theorem norm_besselNormalizedFrame_le [Fintype κ] (k : κ) (a : Fin (r + 1) →
   have hstar : ‖WithLp.toLp 2 (star a)‖ = ‖WithLp.toLp 2 a‖ := by
     simp [EuclideanSpace.norm_eq]
   rw [besselNormalizedFrame_eq]
-  grw [norm_sub_le, norm_add_le, l2_opNorm_single, l2_opNorm_mul, l2_opNorm_submatrix_one_le hg, h₁,
+  grw [norm_sub_le, norm_add_le, l2_opNorm_single, l2_opNorm_mul,
+    l2_opNorm_submatrix_one_le (Equiv.refl _).injective hg, h₁,
     l2_opNorm_mul, l2_opNorm_mul, l2_opNorm_mul, h₃,
-    l2_opNorm_submatrix_one_le besselFrame_injective, h₂, l2_opNorm_vecMulVec, hstar]
+    l2_opNorm_submatrix_one_le (Equiv.refl _).injective besselFrame_injective, h₂,
+    l2_opNorm_vecMulVec, hstar]
   linarith
 
 /-- **The Bessel Gram frame is bounded**: `‖besselGramFrame k Z‖ ≤ (2 + ‖Z⁻¹‖²) ‖Z‖` in the
@@ -128,14 +125,39 @@ omit [DecidableEq κ] in
 private theorem dualFrame_injective (k : κ) : Function.Injective (dualFrame (r := r) k) := by
   intro a b h; induction a using lastCases <;> induction b using lastCases <;> simp_all [dualFrame]
 
+private theorem conjTranspose_submatrix_one_mul_self [Fintype κ]
+    {f : Fin (r + 1) → BesselIndex r κ} (hf : Function.Injective f) :
+    ((1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix (Equiv.refl _) f)ᴴ *
+      (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix (Equiv.refl _) f = 1 := by
+  ext i j; simp [Matrix.mul_apply, Matrix.one_apply, hf.eq_iff]
+
+private theorem conjTranspose_frame_mul_dualFrameCols [Fintype κ] (k : κ) :
+    Eᴴ * dualFrameCols (r := r) k = 0 := by
+  ext i j
+  have hne : besselFrame (ϱ := r) (κ := κ) i ≠ dualFrame k j := by
+    induction i using lastCases <;> induction j using lastCases <;> simp [dualFrame]
+  simp [dualFrameCols, Matrix.mul_apply, Matrix.one_apply, hne]
+
+private theorem conjTranspose_dualFrameCols_mul_frame [Fintype κ] (k : κ) :
+    (dualFrameCols (r := r) k)ᴴ * E = 0 := by
+  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero] using
+    congrArg conjTranspose (conjTranspose_frame_mul_dualFrameCols (r := r) k)
+
+private theorem diagLast_mul_inv {s : ℂ} (hs : s ≠ 0) :
+    diagLast (r := r) s * diagLast s⁻¹ = 1 := by
+  rw [diagLast, diagLast, diagonal_mul_diagonal, ← diagonal_one]
+  congr 1
+  funext i
+  induction i using lastCases <;> simp [hs]
+
 private theorem sectionSqrt_conjTranspose {Z : FrameMat r} (hZ : Z ∈ besselOpenCell ℂ r) :
     sectionSqrt Z Zᴴ = (openCellNu Z : ℂ) := by
   have hle : 0 ≤ 1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2 :=
     sub_nonneg.2 (pow_le_one₀ (norm_nonneg _) (mem_besselOpenCell_iff.1 hZ).2.le)
   have h1 : 1 - Z⁻¹ (last r) (last r) * Zᴴ⁻¹ (last r) (last r) =
       ((1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2 : ℝ) : ℂ) := by
-    rw [← conjTranspose_nonsing_inv, conjTranspose_apply, Complex.star_def, Complex.mul_conj']
-    push_cast; rfl
+    rw [← conjTranspose_nonsing_inv, conjTranspose_apply, Complex.star_def, Complex.mul_conj',
+      Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_pow]
   rw [sectionSqrt, h1, openCellNu_def, Real.sqrt_eq_rpow, Complex.ofReal_cpow hle]; norm_num
 private theorem sectionFrame_conjTranspose (k : κ) {Z : FrameMat r}
     (hZ : Z ∈ besselOpenCell ℂ r) : sectionFrame k Z Zᴴ = besselGramFrame k Z := by
@@ -155,23 +177,13 @@ private theorem sectionMatrix_mul_cols [Fintype κ] (k : κ) {Z : FrameMat r}
   have hZu : IsUnit Zᴴ.det := (isUnit_iff_isUnit_det _).1 (mem_besselOpenCell_iff.1 hZh).1
   have hs_ne : sectionSqrt Z Zᴴ ≠ 0 := by
     rw [sectionSqrt_conjTranspose hZ]; exact Complex.ofReal_ne_zero.2 (openCellNu_pos hZ).ne'
-  have hFF : Eᴴ * E = 1 := by
-    ext i j; simp [Matrix.mul_apply, Matrix.one_apply, besselFrame_injective.eq_iff]
-  have hDD : (dualFrameCols (r := r) k)ᴴ * dualFrameCols (r := r) k = 1 := by
-    ext i j; simp [dualFrameCols, Matrix.mul_apply, Matrix.one_apply,
-      (dualFrame_injective k).eq_iff]
-  have hFD : Eᴴ * dualFrameCols (r := r) k = 0 := by
-    ext i j
-    have hne : besselFrame (ϱ := r) (κ := κ) i ≠ dualFrame k j := by
-      induction i using lastCases <;> induction j using lastCases <;> simp [dualFrame]
-    simp [dualFrameCols, Matrix.mul_apply, Matrix.one_apply, hne]
-  have hDF : (dualFrameCols (r := r) k)ᴴ * E = 0 := by
-    simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero] using
-      congrArg conjTranspose hFD
-  have hcomm : diagLast (r := r) (sectionSqrt Z Zᴴ) * diagLast (sectionSqrt Z Zᴴ)⁻¹ = 1 := by
-    ext i j; induction i using lastCases <;> induction j using lastCases <;>
-      simp [diagLast, diagonal_apply, hs_ne, Matrix.one_apply, Fin.castSucc_ne_last,
-        (Fin.castSucc_ne_last _).symm]
+  have hFF : Eᴴ * E = 1 := conjTranspose_submatrix_one_mul_self besselFrame_injective
+  have hDD : (dualFrameCols (r := r) k)ᴴ * dualFrameCols (r := r) k = 1 :=
+    conjTranspose_submatrix_one_mul_self (dualFrame_injective k)
+  have hFD : Eᴴ * dualFrameCols (r := r) k = 0 := conjTranspose_frame_mul_dualFrameCols k
+  have hDF : (dualFrameCols (r := r) k)ᴴ * E = 0 := conjTranspose_dualFrameCols_mul_frame k
+  have hcomm : diagLast (r := r) (sectionSqrt Z Zᴴ) * diagLast (sectionSqrt Z Zᴴ)⁻¹ = 1 :=
+    diagLast_mul_inv hs_ne
   have hdual_M : sectionMatrix k Z Zᴴ * dualFrameCols k =
       (E * Zᴴ⁻¹ - besselGramFrame k Z * sectionCoeff Zᴴ Z) * diagLast (sectionSqrt Z Zᴴ)⁻¹ := by
     simp only [sectionMatrix, Matrix.add_mul, Matrix.mul_assoc, Matrix.one_mul, hFD, hDD,
@@ -211,7 +223,11 @@ private theorem sectionMatrix_conjTranspose_eq [Fintype κ] (k : κ) {Z : FrameM
           rcases a with a | ((a | ⟨⟩) | a) <;> simp [Matrix.one_apply, eq_comm]
         simp only [Matrix.mul_apply, hJ, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
           Finset.mem_univ, ↓reduceIte]
-        cases b with | inl b => simp [besselGramFrame_apply_x, hjk] | inr b => exact hF b
+        cases b with
+        | inl b => simp [besselGramFrame_apply_x, hjk]
+        | inr b =>
+          rw [conjTranspose_apply, fromCols_apply_inr, ← conjTranspose_apply]
+          exact hF b
       rw [besselGramSectionMatrix_def, frameTransport_def, Matrix.mul_assoc ((_ - _) * _)]
       simp only [sectionMatrix, Matrix.add_apply, Matrix.mul_apply, hF, hF', hXJ, mul_zero,
         Finset.sum_const_zero, add_zero]
@@ -295,11 +311,16 @@ private theorem norm_sectionCoeff_le {Z W : FrameMat r} {P : ℝ}
     _ = 2 + 15 / 2 * P ^ 2 := by simp only [norm_zero, Complex.norm_ofNat]; ring
     _ ≤ 2 + 8 * P ^ 2 := by linarith [sq_nonneg P]
 private theorem norm_sectionMatrix_le_pow [Fintype κ] (k : κ) {Z W : FrameMat r} {P : ℝ}
-    (hP : 8 ≤ P) (hZ : Z.IsBoundedInCell P) (hW : W ∈ besselOpenCell ℂ r) (hW_inv : ‖W⁻¹‖ ≤ P) :
+    (hP : 8 ≤ P) (hZ : Z.IsBoundedInCell P) (hWh : Wᴴ.IsBoundedInCell P) :
     ‖sectionMatrix k Z W‖ ≤ P ^ 12 := by
   obtain ⟨hZ_mem, hZ_norm, hZ_inv, hZ_nu⟩ := isBoundedInCell_iff.1 hZ
-  have hF : ‖E‖ ≤ 1 := l2_opNorm_submatrix_one_le besselFrame_injective
-  have hF' : ‖dualFrameCols (r := r) k‖ ≤ 1 := l2_opNorm_submatrix_one_le (dualFrame_injective k)
+  obtain ⟨hWh_mem, -, hWh_inv, -⟩ := isBoundedInCell_iff.1 hWh
+  have hW : W ∈ besselOpenCell ℂ r := conjTranspose_mem_besselOpenCell_iff.1 hWh_mem
+  have hW_inv : ‖W⁻¹‖ ≤ P := by
+    simpa only [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using hWh_inv
+  have hF : ‖E‖ ≤ 1 := l2_opNorm_submatrix_one_le (Equiv.refl _).injective besselFrame_injective
+  have hF' : ‖dualFrameCols (r := r) k‖ ≤ 1 :=
+    l2_opNorm_submatrix_one_le (Equiv.refl _).injective (dualFrame_injective k)
   have hsqrt_norm (z : ℂ) : ‖z ^ (2⁻¹ : ℂ)‖ = √‖z‖ := by
     simp [Complex.norm_cpow_of_imp, Real.sqrt_eq_rpow]
   have hs : ‖sectionSqrt Z W‖ ≤ 2 := by
@@ -338,10 +359,8 @@ when `Z` is bounded in the open cell by `P ≥ 8`. -/
 theorem norm_besselGramSectionMatrix_le [Fintype κ] (k : κ)
     {Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ} {P : ℝ} (hZ : Z.IsBoundedInCell P) (hP : 8 ≤ P) :
     ‖besselGramSectionMatrix k Z‖ ≤ P ^ 12 := by
-  obtain ⟨hZ_mem, -, hZ_inv, -⟩ := isBoundedInCell_iff.1 hZ
-  rw [← sectionMatrix_conjTranspose_eq k hZ_mem]
-  refine norm_sectionMatrix_le_pow k hP hZ (conjTranspose_mem_besselOpenCell_iff.2 hZ_mem) ?_
-  simpa only [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using hZ_inv
+  rw [← sectionMatrix_conjTranspose_eq k (isBoundedInCell_iff.1 hZ).1]
+  exact norm_sectionMatrix_le_pow k hP hZ (by simpa only [conjTranspose_conjTranspose] using hZ)
 
 /-- **Derivative bound for the Gram section matrix**: if `ρ > 0`, `P ≥ 8`, and every matrix within
 `ρ` of `Z` is bounded in the open cell by `P`, then
@@ -350,18 +369,19 @@ theorem norm_fderiv_besselGramSectionMatrix_le [Fintype κ] (k : κ)
     {Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ} {P ρ : ℝ} (hρ : 0 < ρ) (hP : 8 ≤ P)
     (hball : ∀ Y ∈ Metric.ball Z ρ, Y.IsBoundedInCell P) :
     ‖fderiv ℝ (besselGramSectionMatrix k) Z‖ ≤ 2 * P ^ 12 / ρ := by
+  have hdist_pair (X W : FrameMat r) :
+      dist (X, W) (Z, Zᴴ) = max (dist X Z) (dist Wᴴ Z) := by
+    rw [Prod.dist_eq, dist_eq_norm W Zᴴ, dist_eq_norm Wᴴ Z, ← l2_opNorm_conjTranspose (W - Zᴴ),
+      conjTranspose_sub, conjTranspose_conjTranspose]
   have hpair : ∀ p ∈ Metric.ball (Z, Zᴴ) ρ,
       DifferentiableAt ℂ (Function.uncurry (sectionMatrix k)) p ∧
         ‖Function.uncurry (sectionMatrix k) p‖ ≤ P ^ 12 := by
     rintro ⟨X, W⟩ hp
-    obtain ⟨hX, hW⟩ : X ∈ Metric.ball Z ρ ∧ Wᴴ ∈ Metric.ball Z ρ := by
-      simpa [dist_eq_norm, ← l2_opNorm_conjTranspose (W - Zᴴ)] using hp
-    obtain ⟨hWh_mem, -, hWh_inv, -⟩ := isBoundedInCell_iff.1 (hball Wᴴ hW)
-    have hW_mem := conjTranspose_mem_besselOpenCell_iff.1 hWh_mem
-    have hW_inv : ‖W⁻¹‖ ≤ P := by
-      simpa only [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using hWh_inv
+    rw [Metric.mem_ball, hdist_pair, max_lt_iff, ← Metric.mem_ball, ← Metric.mem_ball] at hp
+    obtain ⟨hX, hW⟩ := hp
+    have hW_mem := conjTranspose_mem_besselOpenCell_iff.1 (isBoundedInCell_iff.1 (hball Wᴴ hW)).1
     exact ⟨differentiableAt_sectionMatrix_uncurry k (isBoundedInCell_iff.1 (hball X hX)).1 hW_mem,
-      norm_sectionMatrix_le_pow k hP (hball X hX) hW_mem hW_inv⟩
+      norm_sectionMatrix_le_pow k hP (hball X hX) (hball Wᴴ hW)⟩
   have hmaps : Set.MapsTo (Function.uncurry (sectionMatrix k)) (Metric.ball (Z, Zᴴ) ρ)
       (Metric.closedBall (sectionMatrix k Z Zᴴ) (2 * P ^ 12)) := fun p hp ↦ by
     rw [Metric.mem_closedBall, dist_eq_norm]
@@ -373,10 +393,14 @@ theorem norm_fderiv_besselGramSectionMatrix_le [Fintype κ] (k : κ)
   rw [← sectionMatrix_conjTranspose_eq k (isBoundedInCell_iff.1 (hball Y hY)).1,
     ← sectionMatrix_conjTranspose_eq k
       (isBoundedInCell_iff.1 (hball Z (Metric.mem_ball_self hρ))).1]
+  have hY_dist : dist (Y, Yᴴ) (Z, Zᴴ) = dist Y Z := by
+    rw [hdist_pair, conjTranspose_conjTranspose, max_self]
   have hY_pair : (Y, Yᴴ) ∈ Metric.ball (Z, Zᴴ) ρ := by
-    simpa [dist_eq_norm, ← conjTranspose_sub, l2_opNorm_conjTranspose] using hY
-  simpa [dist_eq_norm, ← conjTranspose_sub, l2_opNorm_conjTranspose] using
-    Complex.dist_le_div_mul_dist_of_mapsTo_ball
-      (fun p hp ↦ (hpair p hp).1.differentiableWithinAt) hmaps hY_pair
+    rwa [Metric.mem_ball, hY_dist]
+  have hlip := Complex.dist_le_div_mul_dist_of_mapsTo_ball
+    (fun p hp ↦ (hpair p hp).1.differentiableWithinAt) hmaps hY_pair
+  rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, hY_dist,
+    dist_eq_norm, dist_eq_norm] at hlip
+  exact hlip
 
 end TauCeti
