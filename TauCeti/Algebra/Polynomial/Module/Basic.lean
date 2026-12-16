@@ -29,6 +29,8 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   `PolynomialModule.map` bundled with its compatibility with the action of `R[X]`. It sends the
   identity to the identity and composites to composites (`PolynomialModule.mapLinear_id`,
   `PolynomialModule.mapLinear_comp`).
+* For a family of submodules `P` of `M`, every coefficient of a monomial `m tⁿ` with `m ∈ P n`
+  lies in the corresponding member of the family (`PolynomialModule.coeff_single_mem`).
 -/
 
 public section
@@ -63,6 +65,15 @@ theorem coeff_smul_add_of_forall_lt {f : R[X]} {x : PolynomialModule R M} {l d :
   · rw [hx j (by lia), smul_zero]
   · exact absurd (by simp only [Prod.mk.injEq, true_and]; lia) hne
   · simpa using congr($(hf i hi).coeff j)
+
+/-- For a family of submodules `P`, every coefficient of the monomial `m tⁿ` with `m ∈ P n` lies in
+the corresponding member of the family. -/
+theorem coeff_single_mem {P : ℕ → Submodule R M} {n : ℕ} {m : M} (hm : m ∈ P n) (i : ℕ) :
+    (single R n m).coeff i ∈ P i := by
+  rw [coeff_single, Finsupp.single_apply]
+  split_ifs with h
+  · exact h ▸ hm
+  · exact zero_mem _
 
 end Coeff
 
