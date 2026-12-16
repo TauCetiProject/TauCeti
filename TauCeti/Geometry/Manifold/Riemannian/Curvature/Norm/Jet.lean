@@ -231,10 +231,8 @@ theorem tendsto_riemannCurvatureNorm_of_tendsto_chartMetric {A : Type*} {l : Fil
         g₀.toNondegenerateMetric.chartMetric a z' (b i) (b j)) z (b k))
         (extChartAt I a y) (b m)))) :
     Tendsto (fun t ↦ (g t).riemannCurvatureNorm (x t)) l (𝓝 (g₀.riemannCurvatureNorm y)) := by
-  have hdet : (LinearMap.toMatrix₂ b b
-      (g₀.toNondegenerateMetric.chartMetric a (extChartAt I a y)).toBilinForm).det ≠ 0 :=
-    (LinearMap.nondegenerate_iff_det_ne_zero b).1
-      (g₀.toNondegenerateMetric.nondegenerate_chartMetric ((extChartAt I a).mapsTo hy))
+  have hdet := g₀.toNondegenerateMetric.det_toMatrix₂_chartMetric_ne_zero b
+    ((extChartAt I a).mapsTo hy)
   have h := (h₀.riemannCurvatureNormSqOfJet hdet h₁ h₂).sqrt
   rw [← g₀.riemannCurvatureNorm_sq_eq_riemannCurvatureNormSqOfJet b hy hint,
     Real.sqrt_sq (g₀.riemannCurvatureNorm_nonneg y)] at h

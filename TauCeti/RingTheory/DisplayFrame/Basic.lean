@@ -202,7 +202,7 @@ theorem ext {f g : Hom F F'} (h : ∀ s, f s = g s) : f = g :=
 theorem map_mem (f : Hom F F') {a : S} (ha : a ∈ I) : f a ∈ I' :=
   f.map_mem' a ha
 
-theorem le_comap (f : Hom F F') : I ≤ I'.comap (f : S →+* S') :=
+theorem le_comap (f : Hom F F') : I ≤ I'.comap f.toRingHom :=
   fun _ ↦ f.map_mem
 
 @[simp]
@@ -265,7 +265,7 @@ theorem comp_assoc {S''' : Type*} [CommRing S'''] {I''' : Ideal S'''} {F''' : Di
 
 /-- The ring homomorphism `S ⧸ I →+* S' ⧸ I'` induced by a strict homomorphism. -/
 noncomputable def residueMap (f : Hom F F') : S ⧸ I →+* S' ⧸ I' :=
-  Ideal.quotientMap I' (f : S →+* S') f.le_comap
+  Ideal.quotientMap I' f.toRingHom f.le_comap
 
 @[simp]
 theorem residueMap_mk (f : Hom F F') (s : S) :
