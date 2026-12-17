@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup
 
 An internal simplicial group is a Kan complex. A monoid morphism from such a
 group to an internal simplicial monoid is a Kan fibration if it is surjective in
-positive degrees. The target then inherits a group structure.
+positive degrees.
 -/
 
 public section

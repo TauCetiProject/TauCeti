@@ -135,11 +135,13 @@ def modEquivalence : ContAction TopCat.{u} T ≌ Mod TopCat (TopCat.of T) where
     rfl)) (by
       intro X Y f
       apply Mod.hom_ext
+      -- The counit acts on the carrier of toMod after ofMod, definitionally X.X.
       erw [Mod.comp_hom', Mod.comp_hom', Mod.mkIso_hom_hom, Mod.mkIso_hom_hom]
       exact (Category.comp_id f.hom).trans (Category.id_comp _).symm)
   functor_unitIso_comp X := by
     apply Mod.hom_ext
     rw [Mod.comp_hom']
+    -- The round trip through ofMod identifies the two underlying spaces by definition.
     erw [@NatIso.ofComponents_hom_app, @NatIso.ofComponents_hom_app, Mod.mkIso_hom_hom]
     rfl
 
@@ -151,27 +153,20 @@ variable {T} {U : Type u} [Monoid U] [TopologicalSpace U] [ContinuousMul U] (f :
 /-- Restricting the acting monoid commutes with the internal action presentation. -/
 def resToModIso :
     res TopCat f ⋙ toMod T ≅ toMod U ⋙ Mod.comap (TopCat.ofHom f.toContinuousMap) :=
-  let e (X : ContAction TopCat.{u} U) :
-      (res TopCat f ⋙ toMod T).obj X ≅
-        (toMod U ⋙ Mod.comap (TopCat.ofHom f.toContinuousMap)).obj X :=
-    Mod.isoOfSmulEq ((toMod T).obj ((res TopCat f).obj X)).mod
-      ((Mod.comap (TopCat.ofHom f.toContinuousMap)).obj ((toMod U).obj X)).mod (by
-        ext z
-        rfl)
-  have he (X : ContAction TopCat.{u} U) : (e X).hom.hom = 𝟙 X.obj.V :=
-    Mod.isoOfSmulEq_hom_hom _ _ _
-  Mod.natIsoOfComponents e (by
-    intro X Y g
-    rw [he, he]
-    exact (Category.comp_id g.hom.hom).trans (Category.id_comp _).symm)
+  Mod.natIsoOfForget (Iso.refl _) (by
+    intro X
+    -- The comparison acts as the identity on the underlying space.
+    simp only [Iso.refl_hom, NatTrans.id_app]
+    ext z
+    rfl)
 
 /-- The comparison on underlying spaces is the identity. -/
 @[simp]
 lemma resToModIso_hom_app_hom (X : ContAction TopCat.{u} U) :
     ((resToModIso f).hom.app X).hom = 𝟙 X.obj.V := by
   unfold resToModIso
-  -- The composite functors have definitionally equal underlying objects.
-  erw [Mod.natIsoOfComponents_hom_app_hom]
-  exact Mod.isoOfSmulEq_hom_hom _ _ _
+  -- The underlying composites agree definitionally.
+  erw [Mod.natIsoOfForget_hom_app_hom]
+  rfl
 
 end ContAction

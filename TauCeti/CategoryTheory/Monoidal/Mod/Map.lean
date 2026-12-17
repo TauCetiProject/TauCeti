@@ -54,30 +54,25 @@ variable {M} {N : C} [MonObj N] (f : M ⟶ N) [IsMonHom f]
 /-- Restricting scalars and transporting modules commute. -/
 def comapMapModIso :
     Mod.comap f ⋙ F.mapMod M ≅ F.mapMod N ⋙ Mod.comap (F.map f) :=
-  let e (X : Mod C N) :
-      (Mod.comap f ⋙ F.mapMod M).obj X ≅ (F.mapMod N ⋙ Mod.comap (F.map f)).obj X :=
-    Mod.isoOfSmulEq ((F.mapMod M).obj ((Mod.comap f).obj X)).mod
-      ((Mod.comap (F.map f)).obj ((F.mapMod N).obj X)).mod (by
-        -- Restriction and transport preserve the carrier definitionally. The two
-        -- occurrences have different bundled projections, so rw cannot match them.
-        erw [mapMod_obj_smul, Mod.comap_obj_smul (F.map f), mapMod_obj_smul]
-        simp only [Mod.comap_obj_smul, selfLeftAction_actionHomLeft]
-        erw [F.map_comp]
-        exact (LaxMonoidal.μ_natural_left_assoc F f X.X (F.map X.mod.smul)).symm)
-  have he (X : Mod C N) : (e X).hom.hom = 𝟙 (F.obj X.X) :=
-    Mod.isoOfSmulEq_hom_hom _ _ _
-  Mod.natIsoOfComponents e (by
-    intro X Y g
-    rw [he, he]
-    exact (Category.comp_id (F.map g.hom)).trans (Category.id_comp _).symm)
+  Mod.natIsoOfForget (Iso.refl _) (by
+    intro X
+    -- The forgotten composites have the same carrier by construction.
+    erw [Iso.refl_hom, NatTrans.id_app, Category.comp_id,
+      MonoidalLeftAction.actionHomRight_id, Category.id_comp]
+    -- Restriction and transport preserve the carrier definitionally. The two
+    -- occurrences have different bundled projections, so rw cannot match them.
+    erw [mapMod_obj_smul, Mod.comap_obj_smul (F.map f), mapMod_obj_smul]
+    simp only [Mod.comap_obj_smul, selfLeftAction_actionHomLeft]
+    erw [F.map_comp]
+    exact (LaxMonoidal.μ_natural_left_assoc F f X.X (F.map X.mod.smul)).symm)
 
 /-- The comparison has identity components on the underlying objects. -/
 @[simp]
 lemma comapMapModIso_hom_app_hom (X : Mod C N) :
     ((F.comapMapModIso f).hom.app X).hom = 𝟙 (F.obj X.X) := by
   unfold comapMapModIso
-  -- The composite functors have definitionally equal underlying objects.
-  erw [Mod.natIsoOfComponents_hom_app_hom]
-  exact Mod.isoOfSmulEq_hom_hom _ _ _
+  -- The underlying composites agree definitionally.
+  erw [Mod.natIsoOfForget_hom_app_hom]
+  rfl
 
 end CategoryTheory.Functor

@@ -170,7 +170,8 @@ instance mapMod_preservesLimitsOfShape {J : Type u₃} [Category.{v₃} J]
     infer_instance
   exact preservesLimitsOfShape_of_reflects_of_preserves (F.mapMod M) (Mod.forget (F.obj M))
 
-/-- The diagram universes are independent of the two monoidal categories. -/
+/-- Module transport along a lax monoidal functor preserves limits of size
+`(v₃, u₃)` whenever the underlying functor does. -/
 instance mapMod_preservesLimitsOfSize [PreservesLimitsOfSize.{v₃, u₃} F] :
     PreservesLimitsOfSize.{v₃, u₃} (F.mapMod M) where
   preservesLimitsOfShape := mapMod_preservesLimitsOfShape F M

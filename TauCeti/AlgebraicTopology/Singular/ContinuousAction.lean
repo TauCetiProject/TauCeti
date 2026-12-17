@@ -62,6 +62,7 @@ private lemma simplexMap_mapMod_smul_apply (X : Mod TopCat (TopCat.of T))
     simplexMap (((TopCat.toSSet.mapMod (TopCat.of T)).obj X).mod.smul.app n (g, x)) t =
       X.mod.smul (simplexMap g t, simplexMap x t) := by
   rw [mapMod_obj_smul]
+  -- Composition of simplicial maps evaluates componentwise by definition.
   change simplexMap ((TopCat.toSSet.map X.mod.smul).app n
     ((LaxMonoidal.μ TopCat.toSSet (TopCat.of T) X.X).app n (g, x))) t = _
   rw [simplexMap_app,
@@ -91,10 +92,11 @@ def resToSSetModIso :
 @[simp]
 lemma resToSSetModIso_hom_app_hom (X : ContAction TopCat.{u} U) :
     ((resToSSetModIso f).hom.app X).hom = 𝟙 (TopCat.toSSet.obj X.obj.V) := by
-  unfold resToSSetModIso
-  erw [Iso.trans_hom, isoWhiskerRight_hom,
-    isoWhiskerLeft_hom, NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, Mod.comp_hom',
-    mapMod_map_hom, resToModIso_hom_app_hom, comapMapModIso_hom_app_hom]
+  -- Unfolding the whiskered composite identifies its components on underlying spaces.
+  change TopCat.toSSet.map ((resToModIso f).hom.app X).hom ≫
+    ((TopCat.toSSet.comapMapModIso (TopCat.ofHom f.toContinuousMap)).hom.app
+      ((toMod U).obj X)).hom = _
+  rw [resToModIso_hom_app_hom, comapMapModIso_hom_app_hom]
   exact (Category.comp_id (TopCat.toSSet.map (𝟙 X.obj.V))).trans (TopCat.toSSet.map_id _)
 
 end ContAction
