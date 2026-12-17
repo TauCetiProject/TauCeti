@@ -53,18 +53,48 @@ lemma fiberHomologyToPreimageSkeletonZero_naturality (q : ℕ) (y : skeletonObj 
     apply Subtype.ext
     dsimp only [g]
     rw [TopCat.Hom.preimagePairMap_fst]
-    erw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, TopCat.Hom.coe_preimageMap_apply,
-      coe_fiberToPreimageSkeletonZero_apply, coe_fiberToPreimageSkeletonZero_apply,
-      TopCat.Hom.coe_preimageMap_apply]
+    exact (TopCat.Hom.coe_preimageMap_apply f hf _ _).trans
+      ((congrArg f (coe_fiberToPreimageSkeletonZero_apply y.property x)).trans
+        ((coe_fiberToPreimageSkeletonZero_apply y.property _).trans
+          (TopCat.Hom.coe_preimageMap_apply f hf _ x)).symm)
   let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)
   have hmap := congrArg H.map h
   rw [Functor.map_comp, Functor.map_comp] at hmap
-  erw [fiberHomologyToPreimageSkeletonZero_def, fiberHomologyToPreimageSkeletonZero_def,
-    Category.assoc]
-  -- The pair projection uses simplicial homology maps for the ambient spaces.
+  rw [fiberHomologyToPreimageSkeletonZero_def, fiberHomologyToPreimageSkeletonZero_def]
+  -- The ambient homology in the pair projection agrees with H.obj only after unfolding
+  -- TopPair.toSSetPair, so use unification to reassociate.
+  refine (Category.assoc _ _ _).trans ?_
   refine (congrArg (_ ≫ ·) (TopPair.singularHomologyπ_naturality g
     (ModuleCat.of R R) q).symm).trans ?_
   exact (reassoc_of% hmap) _
+
+-- Pulling the system back to the skeleton gives the same coefficient at y as at its
+-- image in C. Compose by unification across this identification and the relative chain group.
+@[reassoc]
+private lemma fiberHomologyToTwistedZeroChains_projection (q : ℕ) (y : skeletonObj C 1) :
+    fiberHomologyToTwistedZeroChains C R hp q y ≫
+      cokernel.π (twistedCellularDifferential C (serreFiberLocalSystemOn C R hp q) 0) ≫
+      (twistedCellularChainComplexHomologyZeroIso C (serreFiberLocalSystemOn C R hp q)).inv ≫
+      (twistedCellularSingularHomologyIso C (serreFiberLocalSystemOn C R hp q) 0).hom =
+    (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (.mk (y : B))).inv ≫
+      LocalCoefficientSystem.ιTwistedHomology₀ (serreFiberLocalSystemOn C R hp q)
+        (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y) ≫
+      (complexBasePair C).twistedHomologyπ (serreFiberLocalSystemOn C R hp q) 0 := by
+  rw [fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_def]
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+    (ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom C _ y)))
+
+-- At a vertex the pullback along the skeleton inclusion evaluates at the underlying point
+-- of B. Under the fibre identifications the coefficient map is induced by the restriction of f.
+@[reassoc]
+private lemma inv_comp_serreFiberLocalSystemOnMap_app (q : ℕ) (y : skeletonObj C 1) :
+    (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (.mk (y : B))).inv ≫
+        (serreFiberLocalSystemOnMap C R hp hp' hf q).app
+          (.mk (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y)) =
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).map (f.preimageMap hf {y.val}) ≫
+        (serreFiberLocalSystemObjIso hp' (ModuleCat.of R R) q (.mk (y : B))).inv := by
+  exact (Iso.inv_comp_eq ..).mpr (serreFiberLocalSystemOnMap_app C R hp hp' hf q _)
 
 -- On each vertex summand both maps give the class of the image in the target fibre.
 private lemma zeroColumnProjection_naturality (q : ℕ) :
@@ -85,15 +115,16 @@ private lemma zeroColumnProjection_naturality (q : ℕ) :
   dsimp only [Cofan.mk_ι_app]
   rw [fiberHomologyToPreimageSkeletonZero_naturality_assoc C R hf q (zeroCellCenter C k)]
   simp only [fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom_assoc,
-    fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_def]
-  -- The restricted systems agree with the fibres only after unfolding pullback.
-  repeat' erw [Category.assoc]
-  erw [ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom,
-    ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom_assoc,
-    Category.assoc, TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap,
-    LocalCoefficientSystem.ιTwistedHomology₀_coefficientMap_assoc, serreFiberLocalSystemOnMap_app,
-    Category.assoc, Category.assoc, Iso.inv_hom_id_assoc]
-  rfl
+    fiberHomologyToTwistedZeroChains_projection, fiberHomologyToTwistedZeroChains_projection_assoc]
+  -- The source of the vertex class is the pullback fibre, so reassociate by unification.
+  symm
+  refine (congrArg (_ ≫ ·) (Category.assoc ..)).trans ?_
+  rw [TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap]
+  refine (congrArg (_ ≫ ·)
+    (LocalCoefficientSystem.ιTwistedHomology₀_coefficientMap_assoc ..)).trans ?_
+  exact (Category.assoc ..).symm.trans
+    ((inv_comp_serreFiberLocalSystemOnMap_app_assoc C R hp hp' hf q (zeroCellCenter C k) _).trans
+      (Category.assoc ..))
 
 /-- In every fibre degree the zero column of the Serre second page is natural for maps over
 the base, with coefficients changing by the maps on fibre homology. -/
