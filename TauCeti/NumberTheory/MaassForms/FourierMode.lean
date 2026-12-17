@@ -233,7 +233,7 @@ private theorem fderiv_ofReal_add_width_add_mul_I {G : ℂ → ℂ}
 /-- Integrating the second `x`-derivative against `e(-νx/w)` over a period of the twisted slice
 (`TauCeti.integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt`). -/
 private theorem integral_cexp_mul_fderiv_fderiv_one {G : ℂ → ℂ}
-    (hG : ContDiffOn ℝ 2 G upperHalfPlaneSet) {w : ℝ} (hw : w ≠ 0) (hy : 0 < y)
+    (hG : ContDiffOn ℝ 2 G upperHalfPlaneSet) {w : ℝ} (hy : 0 < y)
     (hper : ∀ x : ℝ, G (((x + w : ℝ) : ℂ) + y * I) = cexp (2 * π * I * ν) * G (x + y * I)) :
     ∫ x in (0 : ℝ)..w, cexp (-(2 * π * I * ν * x / w)) *
         fderiv ℝ (fun q ↦ fderiv ℝ G q 1) (x + y * I) 1 =
@@ -242,13 +242,14 @@ private theorem integral_cexp_mul_fderiv_fderiv_one {G : ℂ → ℂ}
   have hper0 := hper 0
   have hper'0 := fderiv_ofReal_add_width_add_mul_I hG hy hper 0
   simp only [zero_add] at hper0 hper'0
-  exact integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt hw
-    (fun x ↦ hasDerivAt_comp_ofReal_add (differentiableAt_of_contDiffOn two_ne_zero hG x hy))
-    (fun x ↦ hasDerivAt_comp_ofReal_add
+  exact integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt
+    (fun x _ ↦ hasDerivAt_comp_ofReal_add (differentiableAt_of_contDiffOn two_ne_zero hG x hy))
+    (fun x _ ↦ hasDerivAt_comp_ofReal_add
       (differentiableAt_of_contDiffOn one_ne_zero
         (hG.fderiv_apply_of_isOpen isOpen_upperHalfPlaneSet (m := 1) (by norm_num) 1) x hy))
-    (continuous_comp_ofReal_add
-      (hG.continuousOn_fderiv_fderiv_apply isOpen_upperHalfPlaneSet 1) hy) hper0 hper'0
+    ((continuous_comp_ofReal_add
+      (hG.continuousOn_fderiv_fderiv_apply isOpen_upperHalfPlaneSet 1) hy).intervalIntegrable _ _)
+    hper0 hper'0
 
 /-- **The Fourier expansion of a twisted-periodic `C²` function along a horizontal line**
 (`TauCeti.hasSum_integral_cexp_mul_mul_cexp_of_contDiff`). -/
@@ -266,7 +267,7 @@ private theorem hasSum_lineMode {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2 G upper
 /-- **The mode equation along horizontal lines**, for `G` with `-y² Δ G = λ G` on the line of
 height `y`. -/
 private theorem deriv_deriv_lineMode {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2 G upperHalfPlaneSet)
-    {w : ℝ} (hw : w ≠ 0) (hy : 0 < y)
+    {w : ℝ} (hy : 0 < y)
     (hper : ∀ x : ℝ, G (((x + w : ℝ) : ℂ) + y * I) = cexp (2 * π * I * ν) * G (x + y * I))
     {lam : ℂ} (hΔ : ∀ x : ℝ, -((y : ℂ) ^ 2) * Δ G (x + y * I) = lam * G (x + y * I)) :
     deriv (deriv (lineMode G w ν)) y = ((2 * π * ν / w) ^ 2 - lam / y ^ 2) * lineMode G w ν y := by
@@ -304,7 +305,7 @@ private theorem deriv_deriv_lineMode {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2 G 
       (hG.continuousOn_fderiv_fderiv_apply isOpen_upperHalfPlaneSet 1) hy)).intervalIntegrable _ _
   rw [intervalIntegral.integral_congr (μ := volume) fun x _ ↦ hpt x,
     intervalIntegral.integral_sub (hint₁.const_mul _) hint₂, intervalIntegral.integral_const_mul,
-    integral_cexp_mul_fderiv_fderiv_one hG hw hy hper, lineMode]
+    integral_cexp_mul_fderiv_fderiv_one hG hy hper, lineMode]
   ring
 
 /-! ### The expansion and the mode equation at a cusp -/
@@ -381,12 +382,6 @@ theorem deriv_deriv_fourierModeAt (hf : ∀ z : ℍ, ContDiffAt ℝ 2 (f ∘ ofC
     {lam : ℂ} (hΔ : ∀ z, hyperbolicLaplacian f z = lam * f z) (hy : 0 < y) :
     deriv (deriv (fourierModeAt N σ f ν)) y =
       ((2 * π * ν / cuspWidthGamma0 N σ) ^ 2 - lam / y ^ 2) * fourierModeAt N σ f ν y := by
-  rcases eq_zero_or_neZero N with rfl | _
-  · have h0 : fourierModeAt 0 σ f ν = 0 := by
-      ext t
-      simp [fourierModeAt_def, cuspWidthGamma0_zero]
-    simp [h0]
-  have hw : (cuspWidthGamma0 N σ : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (cuspWidthGamma0_pos N σ).ne'
   -- `Δ` commutes with `σ`, so the coordinate function is again an eigenfunction
   have hΔG (x : ℝ) : -((y : ℂ) ^ 2) * Δ (cuspCoord σ f) (x + y * I) =
       lam * cuspCoord σ f (x + y * I) := by
@@ -397,7 +392,7 @@ theorem deriv_deriv_fourierModeAt (hf : ∀ z : ℍ, ContDiffAt ℝ 2 (f ∘ ofC
     -- `h` is stated for the action of `σ` through `GL(2, ℝ)`; `sl_moeb` rewrites the action of
     -- `σ ∈ SL(2, ℤ)` in the goal into that form
     simpa only [ModularGroup.sl_moeb] using h
-  have h := deriv_deriv_lineMode (contDiffOn_cuspCoord hf σ) hw hy (cuspCoord_add_width hζ hy) hΔG
+  have h := deriv_deriv_lineMode (contDiffOn_cuspCoord hf σ) hy (cuspCoord_add_width hζ hy) hΔG
   simpa only [fourierModeAt_eq_lineMode, ofReal_natCast] using h
 
 /-! ### Maass forms -/

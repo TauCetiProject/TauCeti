@@ -271,16 +271,18 @@ open Complex
 open scoped Real
 
 /-- **Integration by parts against a twisted exponential over a period.** Let `φ : ℝ → ℂ` have
-derivative `φ'` and continuous second derivative `φ''`, and let `φ` and `φ'` take values at `T`
-that are `e(ν) = exp(2πiν)` times their values at `0`. Then pairing `φ''` with `e(-νx/T)` over
-`[0, T]` gives `-(2πν/T)²` times the pairing of `φ`: the boundary terms of the two integrations
-by parts cancel. -/
+derivative `φ'` and second derivative `φ''` on `[[0, T]]`, with `φ''` interval integrable, and let
+`φ` and `φ'` take values at `T` that are `e(ν) = exp(2πiν)` times their values at `0`. Then pairing
+`φ''` with `e(-νx/T)` over `[0, T]` gives `-(2πν/T)²` times the pairing of `φ`: the boundary terms
+of the two integrations by parts cancel. -/
 theorem integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt {φ φ' φ'' : ℝ → ℂ} {T ν : ℝ}
-    (hT : T ≠ 0) (hφ : ∀ x, HasDerivAt φ (φ' x) x) (hφ' : ∀ x, HasDerivAt φ' (φ'' x) x)
-    (hφ'' : Continuous φ'') (hper : φ T = cexp (2 * π * I * ν) * φ 0)
+    (hφ : ∀ x ∈ uIcc 0 T, HasDerivAt φ (φ' x) x) (hφ' : ∀ x ∈ uIcc 0 T, HasDerivAt φ' (φ'' x) x)
+    (hφ'' : IntervalIntegrable φ'' volume 0 T) (hper : φ T = cexp (2 * π * I * ν) * φ 0)
     (hper' : φ' T = cexp (2 * π * I * ν) * φ' 0) :
     ∫ x in (0 : ℝ)..T, cexp (-(2 * π * I * ν * x / T)) * φ'' x =
       -(2 * π * ν / T) ^ 2 * ∫ x in (0 : ℝ)..T, cexp (-(2 * π * I * ν * x / T)) * φ x := by
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp
   set E : ℝ → ℂ := fun x ↦ cexp (-(2 * π * I * ν * x / T)) with hE
   set c : ℂ := 2 * π * I * ν / T with hc
   have hdE (x : ℝ) : HasDerivAt E (-c * E x) x := by
@@ -299,19 +301,19 @@ theorem integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt {φ φ' φ'' : �
     ring
   -- `ψ = E φ' + c E φ` has derivative `E φ'' - c² E φ`, and takes the same value at `0` and `T`
   set ψ : ℝ → ℂ := fun x ↦ E x * φ' x + c * (E x * φ x)
-  have hψ (x : ℝ) : HasDerivAt ψ (E x * φ'' x - c ^ 2 * (E x * φ x)) x :=
-    (((hdE x).mul (hφ' x)).add (((hdE x).mul (hφ x)).const_mul c)).congr_deriv (by ring)
+  have hψ (x : ℝ) (hx : x ∈ uIcc 0 T) : HasDerivAt ψ (E x * φ'' x - c ^ 2 * (E x * φ x)) x :=
+    (((hdE x).mul (hφ' x hx)).add (((hdE x).mul (hφ x hx)).const_mul c)).congr_deriv (by ring)
   have hψT : ψ T = ψ 0 := by
     have hE0 : E 0 = 1 := by simp [hE]
     simp only [ψ, hper, hper', hE0]
     linear_combination (φ' 0 + c * φ 0) * hET
   have hcE : Continuous E := by fun_prop
-  have hcφ : Continuous φ := continuous_iff_continuousAt.2 fun x ↦ (hφ x).continuousAt
+  have hcφ : ContinuousOn φ (uIcc 0 T) := fun x hx ↦ (hφ x hx).continuousAt.continuousWithinAt
   have hint₁ : IntervalIntegrable (fun x ↦ E x * φ'' x) volume 0 T :=
-    (hcE.mul hφ'').intervalIntegrable _ _
+    hφ''.continuousOn_mul hcE.continuousOn
   have hint₂ : IntervalIntegrable (fun x ↦ E x * φ x) volume 0 T :=
-    (hcE.mul hcφ).intervalIntegrable _ _
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hψ x)
+    (hcE.continuousOn.mul hcφ).intervalIntegrable
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hψ
     (hint₁.sub (hint₂.const_mul _))
   rw [hψT, sub_self, intervalIntegral.integral_sub hint₁ (hint₂.const_mul _),
     intervalIntegral.integral_const_mul, sub_eq_zero] at hftc
