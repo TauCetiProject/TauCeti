@@ -66,7 +66,6 @@ theorem IsSmoothForm.exists_planarVerticalPrimitive [CompleteSpace F] {n : ℕ�
   have hp := hf.planarVerticalPrimitive
   rw [← hU] at hp
   exact (isSmoothForm_ofFunction_iff.2 hp.contMDiff_comp_subtypeVal).wedgeWith _
-    ((SmoothForm.complexDx_eq_const ▸ SmoothForm.isSmoothForm_const _ n).mpullback
-      contMDiff_subtypeVal)
+    ((SmoothForm.complexDx.isSmoothForm.of_le (by simp)).mpullback contMDiff_subtypeVal)
 
 end TauCeti
