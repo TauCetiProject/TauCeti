@@ -105,6 +105,7 @@ variable (α : A.LinearAction G)
 
 /-- The pulled-back action is the action on `A`, followed by the identification of the fibres over
 `g • f y` and `f (g • y)`. -/
+@[simp]
 theorem pullback_act (g : G) (y : Y) (v : (A.pullback f).Fiber y) :
     (α.pullback hf).act g y v =
       fiberCast (R := 𝕜) (E := A.Fiber) (hf g y).symm (α.act g (f y) v) := (rfl)
@@ -116,6 +117,7 @@ theorem pullbackLift_mk_pullback_act (g : G) (y : Y) (v : (A.pullback f).Fiber y
 
 /-- On every fibre, the pulled-back action is the action on `A`, followed by the identification of
 the fibres over `g • f y` and `f (g • y)`. -/
+@[simp]
 theorem actCLM_pullback (g : G) (y : Y) :
     (α.pullback hf).actCLM g y =
       (fiberCast (R := 𝕜) (E := A.Fiber) (hf g y).symm :
@@ -152,8 +154,27 @@ theorem toFiniteRankAtlas_pullback :
     (A.pullback f hf).toFiniteRankAtlas = A.toFiniteRankAtlas.pullback f := (rfl)
 
 /-- The action on the pullback of a `G`-vector bundle is the pulled-back action. -/
-@[simp]
+-- Not `@[simp]`: after this rewrite the implicit atlas is still
+-- `(A.pullback f hf).toFiniteRankAtlas`, so neither `FiniteRankAtlas.LinearAction.pullback_act` nor
+-- `FiniteRankAtlas.LinearAction.actCLM_pullback` matches at reducible transparency, and simp would
+-- block `act_pullback` and `actCLM_pullback`.
 theorem pullback_action : (A.pullback f hf).action = A.action.pullback hf := (rfl)
+
+/-- On every fibre, the action on the pullback of a `G`-vector bundle is the action on `A`,
+followed by the identification of the fibres over `g • f y` and `f (g • y)`. -/
+@[simp]
+theorem actCLM_pullback (g : G) (y : Y) :
+    (A.pullback f hf).action.actCLM g y =
+      (fiberCast (R := 𝕜) (E := A.Fiber) (hf g y).symm :
+        A.Fiber (g • f y) →L[𝕜] A.Fiber (f (g • y))).comp (A.action.actCLM g (f y)) :=
+  FiniteRankAtlas.LinearAction.actCLM_pullback hf A.action g y
+
+/-- The action on the pullback of a `G`-vector bundle applies the action on `A`, followed by the
+identification of the fibres over `g • f y` and `f (g • y)`. -/
+@[simp]
+theorem act_pullback (g : G) (y : Y) (v : (A.pullback f hf).Fiber y) :
+    (A.pullback f hf).action.act g y v =
+      fiberCast (R := 𝕜) (E := A.Fiber) (hf g y).symm (A.action.act g (f y) v) := (rfl)
 
 variable (f) in
 /-- The pullback of an equivariant bundle map along an equivariant map. -/
@@ -310,12 +331,11 @@ noncomputable def pullbackFunctorCompIso :
     pullbackFunctor 𝕜 G k hk ⋙ pullbackFunctor 𝕜 G f hf ≅
       pullbackFunctor 𝕜 G (k.comp f) (fun g y ↦ (congrArg k (hf g y)).trans (hk g (f y))) :=
   NatIso.ofComponents (pullbackCompIso hf hk) fun φ ↦ hom_ext <| by
-    -- Both pulled-back maps act on the fibre over `y` as `φ` on the fibre over `k (f y)`.
+    -- The underlying pulled-back maps agree, as pullback along a composite is the composite of
+    -- the pullback functors (`FiniteRankAtlas.pullbackFunctor_comp`).
     have h : (pullbackMap f hf (pullbackMap k hk φ)).hom =
         (pullbackMap (k.comp f) (fun g y ↦ (congrArg k (hf g y)).trans (hk g (f y))) φ).hom :=
-      FiniteRankAtlas.hom_ext fun y ↦ (FiniteRankAtlas.fiberMap_pullbackMap _ _ _).trans
-        ((FiniteRankAtlas.fiberMap_pullbackMap _ _ _).trans
-          (FiniteRankAtlas.fiberMap_pullbackMap (k.comp f) φ.hom y).symm)
+      eq_of_heq (Functor.hcongr_hom (FiniteRankAtlas.pullbackFunctor_comp f k) φ.hom)
     rw [comp_hom, comp_hom, pullbackCompIso_hom_hom, pullbackCompIso_hom_hom]
     exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm)
 
@@ -333,28 +353,6 @@ end Functoriality
 
 section Monoidal
 
-open FiniteRankAtlas in
-/-- On the trivial line bundle, the identification of the fibres over two equal points is the
-identity of `𝕜¹`. -/
-private theorem fiberCast_tensorUnit {a b : X} (h : a = b)
-    (w : (𝟙_ (FiniteRankAtlas 𝕜 X)).Fiber a) :
-    fiberCast (R := 𝕜) (E := (𝟙_ (FiniteRankAtlas 𝕜 X)).Fiber) h w = w := by
-  subst h
-  rw [fiberCast_rfl]
-  rfl
-
-open FiniteRankAtlas in
-/-- On a tensor product, the identification of the fibres over two equal points, after a Kronecker
-product, is the Kronecker product of the identifications of the fibres of the two factors. -/
-private theorem fiberCast_comp_kronecker {A D : FiniteRankAtlas 𝕜 X} {c a b : X} (h : a = b)
-    (u : A.Fiber c →L[𝕜] A.Fiber a) (w : D.Fiber c →L[𝕜] D.Fiber a) :
-    (fiberCast (R := 𝕜) (E := (A ⊗ D).Fiber) h : (A ⊗ D).Fiber a →L[𝕜] (A ⊗ D).Fiber b).comp
-        (u.kronecker w) =
-      ((fiberCast (R := 𝕜) (E := A.Fiber) h : A.Fiber a →L[𝕜] A.Fiber b).comp u).kronecker
-        ((fiberCast (R := 𝕜) (E := D.Fiber) h : D.Fiber a →L[𝕜] D.Fiber b).comp w) := by
-  subst h
-  simp only [fiberCast_rfl, ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.id_comp]
-
 variable [ContinuousSMul G X]
 
 /-- The Kronecker product of two pulled-back actions is the pulled-back diagonal action. -/
@@ -362,8 +360,9 @@ private theorem kronecker_actCLM_pullback (A D : EquivariantFiniteRankAtlas 𝕜
     (y : Y) :
     ((A.action.pullback hf).actCLM g y).kronecker ((D.action.pullback hf).actCLM g y) =
       ((A ⊗ D).action.pullback hf).actCLM g y := by
-  rw [actCLM_pullback, actCLM_pullback, actCLM_pullback, actCLM_tensorObj]
-  exact (fiberCast_comp_kronecker _ _ _).symm
+  rw [FiniteRankAtlas.LinearAction.actCLM_pullback, FiniteRankAtlas.LinearAction.actCLM_pullback,
+    FiniteRankAtlas.LinearAction.actCLM_pullback, actCLM_tensorObj]
+  exact (FiniteRankAtlas.fiberCast_comp_kronecker _ _ _).symm
 
 variable (A D) in
 /-- The pullback of a tensor product of `G`-vector bundles is the tensor product of the pullbacks,
@@ -397,7 +396,7 @@ noncomputable def pullbackTensorUnitIso :
     -- Both actions are trivial: the identification of the fibres of the trivial line bundle is the
     -- identity.
     exact (Representation.trivial_apply 𝕜 g v).trans <|
-      (fiberCast_tensorUnit (hf g y).symm v).symm.trans <|
+      (FiniteRankAtlas.fiberCast_tensorUnit (hf g y).symm v).symm.trans <|
         congrArg (fiberCast (R := 𝕜) (E := (𝟙_ (FiniteRankAtlas 𝕜 X)).Fiber) (hf g y).symm)
           (Representation.trivial_apply 𝕜 g v).symm
 
