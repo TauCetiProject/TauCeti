@@ -156,7 +156,7 @@ private theorem toMatrix_eq_of_vec {T : Module.End ℂ (LadderModule q m 1)} {c 
     (h : ∀ j : ℤ, T (vec q m 1 j) = c j • vec q m 1 (j + s)) (i j : Fin (m + 1)) :
     LinearMap.toMatrix (basis q m 1) (basis q m 1) T i j =
       if (i : ℤ) = j + s then c j else 0 := by
-  rw [LinearMap.toMatrix_apply, ← vec_coe, h, map_smul, Finsupp.smul_apply, basis_repr_vec,
+  rw [LinearMap.toMatrix_apply, ← vec_coe, h, map_smul, smul_apply, basis_repr_vec,
     smul_eq_mul, mul_ite, mul_one, mul_zero]
 
 variable [Fact (q ≠ 0)]

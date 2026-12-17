@@ -18,13 +18,16 @@ Consider a linear tensor product problem whose univariate operator has the eigen
 `λ₀ ≥ λ₁ ≥ ⋯ ≥ 0` of `S* S`, indexed from `0` (the function `lam`, so `λᵢ = lam i`). The
 eigenvalues of the `d`-variate problem are the products `λ_{j 0} ⋯ λ_{j (d-1)}` over multi-indices
 `j : Fin d → ℕ`. This file studies the number of these products above `ε²`,
-`tensorComplexity lam d ε`, as a function of an arbitrary real sequence `lam` alone. For the
+`tensorComplexity lam d ε` (defined in
+`TauCeti.NumericalAnalysis.InformationComplexity.Tractability`), as a function of an arbitrary
+real sequence `lam` alone. For the
 eigenvalues of `S* S`, this count is the absolute-error information complexity on the unit ball
 with arbitrary continuous linear functionals (Novak–Wozniakowski, §5.2); that identification with
 an operator is not formalized here.
 
 Two regimes appear. If `λ₀, λ₁ ≥ 1`, the `2^d` multi-indices with entries in `{0, 1}` all count,
-and the problem suffers from the curse of dimensionality. If `λ₀ < 1`, a multi-index can count
+and the problem suffers from the curse of dimensionality (`TauCeti.two_pow_le_tensorComplexity`).
+If `λ₀ < 1`, a multi-index can count
 only when `λ₀^d > ε²`, so only dimensions `d = O(ε⁻²)` contribute; then polynomial and strong
 polynomial tractability coincide, and both hold exactly when the eigenvalues decay polynomially,
 `λᵢ ≤ C (i + 1)^{-r}` for some `r > 0`.
@@ -35,19 +38,11 @@ The main estimate is a Chebyshev-type count: for `τ ≥ 0`, each counted multi-
 `λᵢ ≤ C (i + 1)^{-r}` and `λ₀ < 1`, a large enough `τ` makes `∑ᵢ λᵢ^τ ≤ 1`, and the count is at
 most `ε^{-2τ}` in every dimension.
 
-## Main definitions
-
-* `TauCeti.tensorComplexity lam d ε`: the number of multi-indices `j : Fin d → ℕ` with
-  `ε² < ∏ₖ lam (j k)`.
-
 ## Main results
 
 * `TauCeti.tensorComplexity_mul_le_tsum_rpow_pow`: the count times `ε^{2τ}` is at most
   `(∑ᵢ λᵢ^τ)^d`, so for `ε ≠ 0` the count is at most `ε^{-2τ} (∑ᵢ λᵢ^τ)^d`.
 * `TauCeti.tensorComplexity_eq_zero_of_pow_le`: no multi-index counts once `λ₀^d ≤ ε²`.
-* `TauCeti.two_pow_le_tensorComplexity`, `TauCeti.not_isWeaklyTractable_tensorComplexity`: if
-  `λ₀, λ₁ ≥ 1`, the count is at least `2^d` for every `ε` with `ε² < 1`, and the problem is not
-  weakly tractable.
 * `TauCeti.isPolynomiallyTractable_tensorComplexity_iff`: for nonnegative `λ` with `λᵢ ≤ λ₀` and
   `λ₀ < 1`, polynomial tractability is equivalent to strong polynomial tractability.
 * `TauCeti.isStronglyPolynomiallyTractable_tensorComplexity_iff`: for antitone nonnegative `λ` with
@@ -70,29 +65,7 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The number of multi-indices `j : Fin d → ℕ` with `ε² < lam (j 0) ⋯ lam (j (d - 1))`, or `⊤`
-when there are infinitely many. When `lam` lists the eigenvalues of `S* S` for a univariate
-operator `S`, this is the absolute-error information complexity of the `d`-fold tensor product
-problem (Novak–Wozniakowski, §5.2); that identification is not formalized here. -/
-def tensorComplexity (lam : ℕ → ℝ) (d : ℕ) (ε : ℝ) : ℕ∞ :=
-  {j : Fin d → ℕ | ε ^ 2 < ∏ k, lam (j k)}.encard
-
 variable {lam : ℕ → ℝ} {d : ℕ} {ε : ℝ}
-
-/-- The defining count of `tensorComplexity`. -/
-theorem tensorComplexity_def (lam : ℕ → ℝ) (d : ℕ) (ε : ℝ) :
-    tensorComplexity lam d ε = {j : Fin d → ℕ | ε ^ 2 < ∏ k, lam (j k)}.encard :=
-  (rfl)
-
-/-- In one dimension the count is the number of eigenvalues above `ε²`. -/
-theorem tensorComplexity_one (lam : ℕ → ℝ) (ε : ℝ) :
-    tensorComplexity lam 1 ε = {j : ℕ | ε ^ 2 < lam j}.encard := by
-  rw [tensorComplexity_def, ← encard_preimage_of_injective_subset_range
-    (Equiv.funUnique (Fin 1) ℕ).injective (by simp)]
-  congr 1
-  ext j
-  simp only [preimage_ofPred_eq, mem_ofPred_eq, Equiv.funUnique_apply, Fin.prod_univ_one,
-    Fin.default_eq_zero]
 
 /-- **Chebyshev bound for the tensor complexity.** For nonnegative eigenvalues and `τ ≥ 0`, the
 number of multi-indices `j` with `∏ₖ lam (j k) > ε²`, times `(ε²)^τ`, is at most
@@ -108,7 +81,8 @@ theorem tensorComplexity_mul_le_tsum_rpow_pow (hlam : ∀ j, 0 ≤ lam j) {τ : 
     rw [ENNReal.prod_rpow_of_nonneg hτ, ← ENNReal.ofReal_prod_of_nonneg fun k _ ↦ hlam _]
     exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal j.property.le) hτ
   calc (tensorComplexity lam d ε : ℝ≥0∞) * ENNReal.ofReal (ε ^ 2) ^ τ
-      = ∑' _ : A, ENNReal.ofReal (ε ^ 2) ^ τ := (ENNReal.tsum_set_const A _).symm
+      = ∑' _ : A, ENNReal.ofReal (ε ^ 2) ^ τ := by
+        rw [tensorComplexity_def, ENNReal.tsum_set_const]
     _ ≤ ∑' j : A, ∏ k, ENNReal.ofReal (lam (j.val k)) ^ τ := tsum_le_tsum hA
     _ ≤ ∑' j : Fin d → ℕ, ∏ k, ENNReal.ofReal (lam (j k)) ^ τ :=
         tsum_comp_le_tsum_of_injective Subtype.val_injective
@@ -127,34 +101,6 @@ theorem tensorComplexity_eq_zero_of_pow_le (hlam : ∀ j, 0 ≤ lam j) (hle : �
     simpa using Finset.prod_le_prod₀ (s := Finset.univ) (fun k _ ↦ hlam (j k)) fun k _ ↦ hle (j k)
   exact (h.trans_lt (hj.trans_le this)).false
 
-/-- **Curse of dimensionality, count.** If `lam 0` and `lam 1` are at least `1`, the `2^d`
-multi-indices with entries in `{0, 1}` all count at every tolerance with `ε² < 1`. -/
-theorem two_pow_le_tensorComplexity (h₀ : 1 ≤ lam 0) (h₁ : 1 ≤ lam 1) (d : ℕ)
-    (hε : ε ^ 2 < 1) : (2 ^ d : ℕ∞) ≤ tensorComplexity lam d ε := by
-  classical
-  let B : Finset (Fin d → ℕ) := Fintype.piFinset fun _ ↦ Finset.range 2
-  have hB : (B : Set (Fin d → ℕ)) ⊆ {j | ε ^ 2 < ∏ k, lam (j k)} := by
-    intro j hj
-    have hj' : ∀ k, j k < 2 := by simpa [B] using hj
-    have hle : ∀ k, 1 ≤ lam (j k) := fun k ↦ by
-      obtain h | h : j k = 0 ∨ j k = 1 := by have := hj' k; omega
-      · simpa [h] using h₀
-      · simpa [h] using h₁
-    have := Finset.prod_le_prod₀ (s := Finset.univ) (fun _ _ ↦ zero_le_one) fun k _ ↦ hle k
-    rw [Finset.prod_const_one] at this
-    exact hε.trans_le this
-  calc (2 ^ d : ℕ∞) = (B : Set (Fin d → ℕ)).encard := by
-        rw [encard_coe_eq_coe_finsetCard, Fintype.card_piFinset]
-        simp
-    _ ≤ tensorComplexity lam d ε := encard_le_encard hB
-
-/-- **Curse of dimensionality.** If `lam 0` and `lam 1` are at least `1`, the tensor product
-problem is not weakly tractable. -/
-theorem not_isWeaklyTractable_tensorComplexity (h₀ : 1 ≤ lam 0) (h₁ : 1 ≤ lam 1) :
-    ¬ IsWeaklyTractable (tensorComplexity lam) :=
-  not_isWeaklyTractable_of_two_pow_le (ε := 1 / 2) ⟨by norm_num, by norm_num⟩
-    fun d _ ↦ two_pow_le_tensorComplexity h₀ h₁ d (by norm_num)
-
 /-- If `lam 0 < 1` is the largest eigenvalue, a polynomial bound `C d^q ε^{-p}` on the count
 becomes the dimension-free bound `C (1 - lam 0)^{-q} ε^{-(p + 2q)}`, because only dimensions
 `d ≤ (1 - lam 0)⁻¹ ε⁻²` contribute. -/
@@ -162,9 +108,9 @@ private theorem isStronglyPolynomiallyTractable_tensorComplexity_of_isPolynomial
     (hlam : ∀ j, 0 ≤ lam j) (hle : ∀ j, lam j ≤ lam 0) (h₀ : lam 0 < 1)
     (h : IsPolynomiallyTractable (tensorComplexity lam)) :
     IsStronglyPolynomiallyTractable (tensorComplexity lam) := by
-  obtain ⟨C, p, q, hC, hp, hq, hN⟩ := (isPolynomiallyTractable_def _).1 h
+  obtain ⟨C, p, q, hC, hp, hq, hN⟩ := isPolynomiallyTractable_iff.1 h
   have hb : 0 < 1 - lam 0 := sub_pos.2 h₀
-  refine (isStronglyPolynomiallyTractable_def _).2
+  refine isStronglyPolynomiallyTractable_iff.2
     ⟨C * (1 - lam 0)⁻¹ ^ q, p + 2 * q, mul_nonneg hC (Real.rpow_nonneg (inv_nonneg.2 hb.le) q),
       by positivity, fun d hd ε hε ↦ ?_⟩
   by_cases hd0 : lam 0 ^ d ≤ ε ^ 2
@@ -198,7 +144,7 @@ private theorem isStronglyPolynomiallyTractable_tensorComplexity_of_tsum_le_one
     (hlam : ∀ j, 0 ≤ lam j) {τ : ℝ} (hτ : 0 ≤ τ)
     (hS : ∑' j, ENNReal.ofReal (lam j) ^ τ ≤ 1) :
     IsStronglyPolynomiallyTractable (tensorComplexity lam) := by
-  refine (isStronglyPolynomiallyTractable_def _).2
+  refine isStronglyPolynomiallyTractable_iff.2
     ⟨1, 2 * τ, zero_le_one, by positivity, fun d _ ε hε ↦ ?_⟩
   have hε2 : 0 < ε ^ 2 := by have := hε.1; positivity
   have hc : ENNReal.ofReal (ε ^ 2) ^ τ ≠ 0 := by
@@ -214,7 +160,7 @@ private theorem isStronglyPolynomiallyTractable_tensorComplexity_of_tsum_le_one
 `j + 1`, since then `lam 0, …, lam j > ε²`. -/
 theorem natCast_add_one_le_tensorComplexity_one (hanti : Antitone lam) {j : ℕ}
     (hj : ε ^ 2 < lam j) : ((j + 1 : ℕ) : ℕ∞) ≤ tensorComplexity lam 1 ε := by
-  rw [tensorComplexity_one, ← Nat.card_Iic, ← encard_coe_eq_coe_finsetCard, Finset.coe_Iic]
+  rw [tensorComplexity_dim_one, ← Nat.card_Iic, ← encard_coe_eq_coe_finsetCard, Finset.coe_Iic]
   exact encard_le_encard fun i hi ↦ hj.trans_le (hanti hi)
 
 /-- Strong polynomial tractability forces polynomial decay of antitone eigenvalues: from
@@ -224,7 +170,7 @@ handles the indices with `lam j > 1 / 2`. -/
 private theorem exists_rpow_decay_of_isStronglyPolynomiallyTractable (hanti : Antitone lam)
     (h : IsStronglyPolynomiallyTractable (tensorComplexity lam)) :
     ∃ r > (0 : ℝ), ∃ C : ℝ, ∀ j : ℕ, lam j ≤ C * ((j : ℝ) + 1) ^ (-r) := by
-  obtain ⟨C, p, hC, hp, hN⟩ := (isStronglyPolynomiallyTractable_def _).1 h
+  obtain ⟨C, p, hC, hp, hN⟩ := isStronglyPolynomiallyTractable_iff.1 h
   set P := p + 1
   have hP : 0 < P := by positivity
   have hC1 : 0 < C + 1 := by linarith

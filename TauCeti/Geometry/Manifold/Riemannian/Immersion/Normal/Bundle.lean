@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
@@ -202,6 +203,35 @@ theorem finrank_orthogonalNormalSpace_eq_one [FiniteDimensional ℝ V] {f : M �
     finrank ℝ (orthogonalNormalSpace I J f x) = 1 := by
   have := finrank_orthogonalNormalSpace_add_finrank hinj
   omega
+
+/-- In codimension one, the images under a differential preserving inner products of an
+orthonormal basis `(eᵢ)` of `T_x M`, together with a unit normal vector `ν`, form an orthonormal
+basis of `T_{f x} N`, indexed by `Option ι` with `ν` at `none`. -/
+theorem exists_orthonormalBasis_coe_eq_option_elim
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {f : M → N} {x : M}
+    (hg : ∀ v w : TangentSpace I x,
+      inner ℝ (mfderiv I J f x v) (mfderiv I J f x w) = inner ℝ v w)
+    (hr : finrank ℝ V = finrank ℝ E + 1) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) {ν : TangentSpace J (f x)}
+    (hν : ν ∈ orthogonalNormalSpace I J f x) (hν1 : ‖ν‖ = 1) :
+    ∃ c : OrthonormalBasis (Option ι) ℝ (TangentSpace J (f x)),
+      ⇑c = fun o ↦ o.elim ν fun i ↦ mfderiv I J f x (b i) := by
+  classical
+  have hνd (i) : inner ℝ (mfderiv I J f x (b i)) ν = 0 :=
+    mem_orthogonalNormalSpace_iff.1 hν (b i)
+  have he : Orthonormal ℝ fun o : Option ι ↦ o.elim ν fun i ↦ mfderiv I J f x (b i) := by
+    rw [orthonormal_iff_ite]
+    rintro (_ | i) (_ | j)
+    · simp [hν1]
+    · simpa [real_inner_comm] using hνd j
+    · simp [hνd]
+    · simp [hg, orthonormal_iff_ite.1 b.orthonormal]
+  have hcard : finrank ℝ (TangentSpace J (f x)) = Fintype.card (Option ι) := by
+    rw [Fintype.card_option, ← finrank_eq_card_basis b.toBasis, finrank_tangentSpace,
+      finrank_tangentSpace, hr]
+  have : FiniteDimensional ℝ (TangentSpace J (f x)) :=
+    Module.finite_of_finrank_pos (by rw [hcard]; exact Fintype.card_pos)
+  exact Orthonormal.exists_orthonormalBasis_coe_eq hcard he
 
 section OrthogonalProjection
 
