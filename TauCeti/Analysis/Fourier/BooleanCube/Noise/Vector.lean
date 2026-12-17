@@ -79,15 +79,12 @@ theorem _root_.LinearMap.map_cubeNoise {F : Type*} [AddCommMonoid F] [Module ℝ
 theorem cubeNoise_eq_sum_walshCoeff (ρ : ℝ) (f : (ι → ZMod 2) → E)
     (x : ι → ZMod 2) :
     cubeNoise ρ f x = ∑ S, walsh S x • (ρ ^ #S • walshCoeff f S) := by
-  simp_rw [cubeNoise_apply, noiseKernel_eq_sum_walsh, div_eq_mul_inv, mul_smul, sum_smul]
-  simp only [walsh_add, walshCoeff_eq_inv_card_smul_sum, smul_sum, smul_smul]
+  rw [cubeNoise_apply]
+  conv_lhs => arg 2; ext y; rw [← sum_walsh_smul_walshCoeff f y]
+  simp_rw [smul_sum, smul_smul]
   rw [sum_comm]
-  refine sum_congr rfl fun S _ ↦ sum_congr rfl fun y _ ↦ ?_
-  congr 1
-  have hcard : (Fintype.card (ι → ZMod 2) : ℝ) = 2 ^ Fintype.card ι := by
-    simp [ZMod.card]
-  rw [hcard]
-  ring
+  simp_rw [← sum_smul, ← noise_def, noise_walsh, Pi.smul_apply, smul_eq_mul,
+    mul_comm (ρ ^ _)]
 
 /-- Vector noise has the same Walsh multipliers as scalar noise. -/
 @[simp] theorem walshCoeff_cubeNoise (ρ : ℝ) (f : (ι → ZMod 2) → E) (S : Finset ι) :
@@ -161,16 +158,10 @@ theorem norm_cubeNoise_le_norm {ρ : ℝ} (hρ : |ρ| ≤ 1) (f : (ι → ZMod 2
 theorem cubeNorm_norm_cubeNoise_le {ρ p : ℝ} (hρ : |ρ| ≤ 1) (hp : 1 ≤ p)
     (f : (ι → ZMod 2) → E) :
     cubeNorm p (fun x ↦ ‖cubeNoise ρ f x‖) ≤ cubeNorm p (fun x ↦ ‖f x‖) := by
-  refine le_trans ?_ (cubeNorm_noise_le_of_abs_le_one hρ hp (fun x ↦ ‖f x‖))
-  rw [cubeNorm_def, cubeNorm_def]
-  apply rpow_le_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _)
-    _ (inv_nonneg.2 (by linarith))
-  apply expect_le_expect
-  intro x _
-  apply rpow_le_rpow (abs_nonneg _) _ (by linarith)
-  rw [abs_of_nonneg (norm_nonneg _), abs_of_nonneg
-    ((norm_nonneg _).trans (norm_cubeNoise_le hρ f x))]
-  exact norm_cubeNoise_le hρ f x
+  refine (cubeNorm_mono (zero_le_one.trans hp) fun x ↦ ?_).trans
+    (cubeNorm_noise_le_of_abs_le_one hρ hp (fun x ↦ ‖f x‖))
+  exact (abs_of_nonneg (norm_nonneg _)).le.trans
+    ((norm_cubeNoise_le hρ f x).trans (le_abs_self _))
 
 end Norm
 
