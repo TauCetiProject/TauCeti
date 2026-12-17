@@ -37,7 +37,8 @@ stable ∞-categories in *Higher Algebra*, Proposition 1.1.3.4; the conditions o
 (fibres, cofibres, and the agreement of fibre and cofibre sequences) are its special cases with a
 zero corner. In a stable quasicategory every cospan is the cospan of a square that is both a
 pullback and a pushout square (`SSet.IsStable.exists_isPullbackSquare`), and dually every span
-(`SSet.IsStable.exists_isPushoutSquare`). The motivating example, not treated here, is the dg
+(`SSet.IsStable.exists_isPushoutSquare`). A stable quasicategory has a chosen zero vertex
+(`SSet.IsStable.zeroVertex`). The motivating example, not treated here, is the dg
 nerve of cochain complexes, whose suspension and cofibres are the shift and the mapping cone
 (Lurie, *Higher Algebra*, §1.3.2). Its homotopy category is the homotopy category of complexes; the
 derived ∞-category is obtained from it by restricting to fibrant (for instance K-injective)
@@ -396,6 +397,16 @@ theorem exists_isPushoutSquare (q : (Λ[2, 0] : SSet.{u}) ⟶ X) :
   obtain ⟨c, hc⟩ := exists_isColimit q
   obtain ⟨σ, hσ, h⟩ := exists_isPushoutSquare_of_isColimit hc
   exact ⟨σ, hσ, (isPullbackSquare_iff_isPushoutSquare σ).2 h, h⟩
+
+variable (X) in
+/-- A chosen zero vertex of a stable quasicategory. -/
+noncomputable def zeroVertex : X _⦋0⦌ :=
+  ((hasZeroVertex_iff (X := X)).1 hasZeroVertex).choose
+
+variable (X) in
+/-- The chosen zero vertex of a stable quasicategory is a zero vertex. -/
+lemma isZeroVertex_zeroVertex : X.IsZeroVertex (zeroVertex X) :=
+  ((hasZeroVertex_iff (X := X)).1 hasZeroVertex).choose_spec
 
 /-- A stable quasicategory is nonempty: it has a zero vertex. -/
 lemma nonempty : X.Nonempty :=

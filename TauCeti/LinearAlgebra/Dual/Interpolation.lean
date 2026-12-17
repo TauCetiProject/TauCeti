@@ -40,7 +40,7 @@ theorem exists_interpolation_at (V : Submodule 𝕜 (G → 𝕜)) [Module.Finite
     apply hf
     rw [← ev_apply, he, LinearMap.zero_apply]
   have hi : LinearIndepOn 𝕜 ev {y} := (linearIndepOn_singleton_iff 𝕜).mpr hne
-  obtain ⟨t, a, hyt, ha⟩ := V.exists_basis_eval hi
+  obtain ⟨t, a, hyt, ha⟩ := V.exists_basis_dual_proj_comp_subtype hi
   have : Finite t := a.linearIndependent.finite
   let _ := Fintype.ofFinite t
   let d := Fintype.card t
@@ -48,7 +48,7 @@ theorem exists_interpolation_at (V : Submodule 𝕜 (G → 𝕜)) [Module.Finite
   let e := a.reindex u
   let x : Fin d → G := fun i ↦ (u.symm i).val
   have hx (i : Fin d) : ev (x i) = e i := by
-    rw [show e = a.reindex u from rfl, Basis.reindex_apply]
+    simp only [e, Basis.reindex_apply]
     exact ha _
   have hye : y ∈ range x := by
     refine ⟨u ⟨y, hyt (mem_singleton y)⟩, ?_⟩

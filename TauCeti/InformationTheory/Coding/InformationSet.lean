@@ -197,7 +197,7 @@ canonical; finite-length codes are a special case. -/
 theorem exists_isInformationSet (C : LinearCode F ι) [FiniteDimensional F C] :
     ∃ s : Set ι, s.Finite ∧ IsInformationSet C s := by
   classical
-  obtain ⟨s, b, -, hb⟩ := C.exists_basis_eval (linearIndepOn_empty F _)
+  obtain ⟨s, b, -, hb⟩ := C.exists_basis_dual_proj_comp_subtype (linearIndepOn_empty F _)
   have : Finite s := Module.Finite.finite_basis b
   let e : C ≃ₗ[F] (s → F) := (Module.evalEquiv F C).trans b.dualBasis.equivFun
   have he : ∀ x : C, e x = fun i : s ↦ (x : ι → F) i := by

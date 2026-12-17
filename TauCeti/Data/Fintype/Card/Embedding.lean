@@ -18,6 +18,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Logic.Equiv.Embedding
 import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Tactic.Ring
 
 /-! # Counting embeddings
 
@@ -78,6 +79,18 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
 * `TauCeti.descFactorial_two_mul_card_filter_injective_mem_range_and_mem_range`: for
   injective maps `ι → κ`, that number times `(card κ).descFactorial 2` is
   `(card κ).descFactorial (card ι) * (card ι).descFactorial 2`.
+* `TauCeti.card_filter_injective` counts injections by filtering all functions.
+* For maps between finite types of sizes `k` and `n`, `TauCeti.card_filter_injective_apply_eq`
+  gives equal counts of injections for each value at a fixed coordinate. Hence
+  `TauCeti.natCast_mul_sum_filter_injective_sum_apply` gives
+  `n ∑_f ∑_j φ (f j) = k (n)ₖ ∑_i φ i`.
+* `Finset.card_filter_apply_mem_and_apply_mem_eq` counts maps sending two given distinct
+  coordinates into a set `R`.
+* `TauCeti.card_filter_exists_ne_apply_mem_range_le` bounds the number of maps with two
+  distinct coordinates taking values in the range of a fixed map.
+
+The last four results are adapted from B. Braams, `lean-CKSD`
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Asymptotics/UStatistics/Projection.lean`.
 -/
 
 public section
@@ -392,6 +405,12 @@ end Finset
 
 namespace TauCeti
 
+/-- The number of injective functions in the finset of all functions. -/
+theorem card_filter_injective {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    [DecidablePred fun f : α → β ↦ Injective f] :
+    #{f : α → β | Injective f} = (Fintype.card β).descFactorial (Fintype.card α) := by
+  rw [← Fintype.card_subtype, Fintype.card_subtype_injective]
+
 section TwoInRange
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] {a b : κ}
@@ -431,9 +450,8 @@ theorem descFactorial_two_mul_card_filter_injective_mem_range_and_mem_range
   -- each injective `k` contributes `|ι| (|ι| - 1)` pairs, and each of the `|κ| (|κ| - 1)` pairs
   -- is hit by the same number of injective maps.
   let I : Finset (ι → κ) := {k | Injective k}
-  have hI : #I = (Fintype.card κ).descFactorial (Fintype.card ι) := by
-    rw [← Fintype.card_subtype]
-    exact Fintype.card_subtype_injective
+  have hI : #I = (Fintype.card κ).descFactorial (Fintype.card ι) :=
+    card_filter_injective
   have hd (x : ℕ) : x.descFactorial 2 = x * x - x := by
     rw [Nat.descFactorial_succ, Nat.descFactorial_one, mul_comm, Nat.mul_sub_one]
   -- Count the pairs `(p, k)` with `p` off the diagonal and both coordinates in the range of `k`.
@@ -463,5 +481,118 @@ theorem descFactorial_two_mul_card_filter_injective_mem_range_and_mem_range
   rw [← hleft, hdouble, sum_congr rfl hright, sum_const, nsmul_eq_mul, Nat.cast_id, hI]
 
 end TwoInRange
+
+variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+
+section Injections
+
+variable [DecidablePred fun f : α → β ↦ Injective f]
+
+/-- Every value `i` is the `j`-th value of equally many injections `α → β`. -/
+theorem card_filter_injective_apply_eq [DecidableEq β] (j : α) (i i' : β) :
+    #{f : α → β | Injective f ∧ f j = i} =
+      #{f : α → β | Injective f ∧ f j = i'} := by
+  refine card_bij (fun f _ ↦ Equiv.swap i i' ∘ f) (fun f hf ↦ ?_)
+    (fun f _ f' _ hff' ↦ ?_) (fun f hf ↦ ?_)
+  · simp only [mem_filter, mem_univ, true_and] at hf ⊢
+    exact ⟨(Equiv.injective _).comp hf.1, by simp [hf.2]⟩
+  · funext x
+    exact (Equiv.injective _) (congrFun hff' x)
+  · simp only [mem_filter, mem_univ, true_and] at hf ⊢
+    refine ⟨Equiv.swap i i' ∘ f, ⟨(Equiv.injective _).comp hf.1, by simp [hf.2]⟩, ?_⟩
+    funext x
+    simp
+
+/-- Summing a function of one value over all coordinates of all injections `f : α → β`
+with `k = |α|` and `n = |β|` gives `n ∑_f ∑_j φ (f j) = k (n)ₖ ∑_i φ i`, since every value
+is taken at every coordinate by `(n)ₖ / n` injections. -/
+theorem natCast_mul_sum_filter_injective_sum_apply {R : Type*} [CommSemiring R]
+    (φ : β → R) :
+    (Fintype.card β : R) * ∑ f with Injective f, ∑ j : α, φ (f j) =
+      (Fintype.card α : R) * (Fintype.card β).descFactorial (Fintype.card α) * ∑ i, φ i := by
+  classical
+  set c : α → β → ℕ := fun j i ↦ #{f : α → β | Injective f ∧ f j = i}
+  have hsum (j : α) : ∑ f with Injective f, φ (f j) = ∑ i, (c j i : R) * φ i := by
+    rw [← sum_fiberwise_of_maps_to (g := fun f ↦ f j) (t := univ) fun _ _ ↦ mem_univ _]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [sum_congr rfl fun f hf ↦ by rw [(mem_filter.1 hf).2], sum_const, nsmul_eq_mul,
+      filter_filter]
+  have hc (j : α) (i : β) :
+      (Fintype.card β : R) * c j i = (Fintype.card β).descFactorial (Fintype.card α) := by
+    have htot : ∑ i', c j i' = (Fintype.card β).descFactorial (Fintype.card α) := by
+      rw [← card_filter_injective (α := α) (β := β)]
+      simp only [c, ← filter_filter]
+      exact (card_eq_sum_card_fiberwise fun _ _ ↦ mem_univ _).symm
+    have : ∑ i', c j i' = Fintype.card β * c j i := by
+      rw [sum_congr rfl fun i' _ ↦ card_filter_injective_apply_eq j i' i, sum_const,
+        card_univ, nsmul_eq_mul, Nat.cast_id]
+    have := congrArg (Nat.cast : ℕ → R) (this.symm.trans htot)
+    push_cast at this
+    exact this
+  rw [sum_comm, mul_sum]
+  simp_rw [hsum, mul_sum, ← mul_assoc, hc]
+  simp [sum_const, mul_sum, mul_assoc]
+
+end Injections
+
+variable [DecidableEq β]
+
+/-- Exactly `(#R)² n^(k - 2)` maps `α → β` (where `k = |α|`, `n = |β|`) send two given
+distinct coordinates into a set `R`. -/
+theorem _root_.Finset.card_filter_apply_mem_and_apply_mem_eq (R : Finset β) {a b : α}
+    (hab : a ≠ b) :
+    #{f : α → β | f a ∈ R ∧ f b ∈ R} = #R ^ 2 * Fintype.card β ^ (Fintype.card α - 2) := by
+  classical
+  set t : α → Finset β := fun j ↦ if j = a ∨ j = b then R else univ
+  have heq : ({f : α → β | f a ∈ R ∧ f b ∈ R} : Finset _) = Fintype.piFinset t := by
+    ext f
+    simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, t]
+    constructor
+    · rintro ⟨ha, hb⟩ j
+      split_ifs with h
+      · rcases h with rfl | rfl <;> assumption
+      · exact mem_univ _
+    · intro h
+      exact ⟨by simpa using h a, by simpa using h b⟩
+  rw [heq, Fintype.card_piFinset]
+  simp only [t, apply_ite Finset.card, card_univ]
+  rw [prod_ite, prod_const, prod_const]
+  have hpair : ({j : α | j = a ∨ j = b} : Finset _) = {a, b} := by
+    ext
+    simp
+  have h2 : #{j : α | j = a ∨ j = b} = 2 := by rw [hpair, card_pair hab]
+  have h3 : #{j : α | ¬(j = a ∨ j = b)} = Fintype.card α - 2 := by
+    rw [filter_not, card_sdiff_of_subset (filter_subset _ _), h2, card_univ]
+  rw [h2, h3]
+
+/-- For a fixed map `f : α → β` with `k = |α|` and `n = |β|`, at most `k³ (k - 1) n^(k - 2)` maps
+`f'` have two distinct coordinates with values in the range of `f`. -/
+theorem card_filter_exists_ne_apply_mem_range_le (f : α → β) :
+    #{f' : α → β | ∃ a b, a ≠ b ∧ f' a ∈ Set.range f ∧ f' b ∈ Set.range f} ≤
+      Fintype.card α ^ 3 * (Fintype.card α - 1) * Fintype.card β ^ (Fintype.card α - 2) := by
+  classical
+  set R := univ.image f
+  have hR : #R ≤ Fintype.card α := card_image_le.trans (by simp)
+  have hsub : ({f' : α → β | ∃ a b, a ≠ b ∧ f' a ∈ Set.range f ∧
+      f' b ∈ Set.range f} : Finset _) ⊆
+      ({p : α × α | p.1 ≠ p.2} : Finset _).biUnion
+        fun p ↦ ({f' : α → β | f' p.1 ∈ R ∧ f' p.2 ∈ R} : Finset _) := by
+    intro f' hf'
+    simp only [mem_filter, mem_univ, true_and] at hf'
+    obtain ⟨a, b, hab, ⟨j, hj⟩, ⟨j', hj'⟩⟩ := hf'
+    simp only [mem_biUnion, mem_filter, mem_univ, true_and, Prod.exists]
+    exact ⟨a, b, hab, mem_image.2 ⟨j, mem_univ _, hj⟩, mem_image.2 ⟨j', mem_univ _, hj'⟩⟩
+  refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
+  refine (sum_le_sum fun p hp ↦ (card_filter_apply_mem_and_apply_mem_eq R
+    (mem_filter.1 hp).2).trans_le
+      (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hR 2))).trans ?_
+  rw [sum_const, nsmul_eq_mul, Nat.cast_id]
+  have hoff : ({p : α × α | p.1 ≠ p.2} : Finset _) = (univ : Finset α).offDiag := by
+    ext
+    simp
+  have : #{p : α × α | p.1 ≠ p.2} = Fintype.card α * (Fintype.card α - 1) := by
+    rw [hoff, offDiag_card, card_univ, Nat.mul_sub_one]
+  rw [this]
+  exact le_of_eq (by ring)
 
 end TauCeti

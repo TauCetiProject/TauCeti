@@ -26,8 +26,8 @@ variable {G 𝕜 : Type*} [Field 𝕜]
 
 /-- Extend independent evaluations on a subspace of functions to a basis of its dual
 consisting of evaluations. -/
-theorem exists_basis_eval (V : Submodule 𝕜 (G → 𝕜)) [Module.Finite 𝕜 V] {s : Set G}
-    (hi : LinearIndepOn 𝕜 (fun z ↦ (LinearMap.proj z).comp V.subtype) s) :
+theorem exists_basis_dual_proj_comp_subtype (V : Submodule 𝕜 (G → 𝕜)) [Module.Finite 𝕜 V]
+    {s : Set G} (hi : LinearIndepOn 𝕜 (fun z ↦ (LinearMap.proj z).comp V.subtype) s) :
     ∃ (t : Set G) (b : Basis t 𝕜 (Dual 𝕜 V)), s ⊆ t ∧
       ∀ i : t, (LinearMap.proj i.val).comp V.subtype = b i := by
   apply hi.exists_basis_of_span_range_eq_top
