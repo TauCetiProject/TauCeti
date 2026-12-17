@@ -50,6 +50,10 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
   the characters `u ↦ β_s(x⁻¹γ, u)²`.
 * `TauCeti.FramedHermitianSpace.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of
   the adelic Heisenberg datum.
+* `TauCeti.FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard`: rational matrices
+  carry rational vectors of standard spaces to rational vectors.
+* `TauCeti.FramedHermitianSpace.rationalVectors_injective`: distinct vectors of `E^ι` have
+  distinct rational vectors.
 * `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`,
   `TauCeti.FramedHermitianSpace.denseRange_fst_rationalVectors`: the finite parts of the rational
   vectors are dense in `𝔸_fⁿ`, and their infinite parts are dense in `E_∞ⁿ`.
@@ -110,11 +114,33 @@ theorem rationalVectors_apply (γ : ι → E) :
   simp [rationalVectors_eq_frameCoords_symm, Function.comp_def, AdeleRing.algebraMap_fst_def,
     AdeleRing.algebraMap_snd_def]
 
+/-- The rational vectors of the standard space are the diagonal images
+`(γ, γ) ∈ E_∞^ι × 𝔸_f^ι` of the vectors `γ ∈ E^ι`. -/
+theorem rationalVectors_standard (γ : ι → E) :
+    (FramedHermitianSpace.standard E ι).rationalVectors γ =
+      (algebraMap E (InfiniteAdeleRing E) ∘ γ, algebraMap E 𝔸ᶠ[E] ∘ γ) := by
+  simp [rationalVectors_apply, frame_standard]
+
+/-- A rational matrix `M : E^ι → E^κ` carries the rational vectors of the standard space on `ι`
+to those of the standard space on `κ`, by `γ ↦ M γ`. -/
+theorem adelicMulVec_map_rationalVectors_standard {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (M : Matrix κ ι E) (γ : ι → E) :
+    Prod.adelicMulVec (M.map (algebraMap E (InfiniteAdeleRing E)), M.map (algebraMap E 𝔸ᶠ[E]))
+        ((standard E ι).rationalVectors γ) = (standard E κ).rationalVectors (M *ᵥ γ) := by
+  rw [rationalVectors_standard, rationalVectors_standard, Prod.adelicMulVec_apply]
+  ext i <;> simp [RingHom.map_mulVec]
+
 /-- In frame coordinates, the rational vector of `γ` is the diagonal image of `γ`. -/
 @[simp]
 theorem frameCoords_rationalVectors (γ : ι → E) :
     V.frameCoords (V.rationalVectors γ) = algebraMap E 𝔸[E] ∘ γ := by
   rw [rationalVectors_eq_frameCoords_symm, ContinuousAddEquiv.apply_symm_apply]
+
+/-- Distinct vectors of `E^ι` have distinct rational vectors. -/
+theorem rationalVectors_injective : Function.Injective V.rationalVectors := fun a b h ↦ by
+  have h_coords := congrArg V.frameCoords h
+  rw [frameCoords_rationalVectors, frameCoords_rationalVectors] at h_coords
+  exact (algebraMap E 𝔸[E]).injective.comp_left h_coords
 
 /-- An adelic vector is a rational vector exactly when its frame coordinates are rational. -/
 theorem mem_range_rationalVectors_iff (u : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :

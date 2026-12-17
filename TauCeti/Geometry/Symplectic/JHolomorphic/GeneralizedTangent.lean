@@ -61,6 +61,9 @@ a subbundle of the pullback `u *ᵖ TangentSpace I` of the tangent bundle.
 * `TauCeti.leadingRange_eq_range_of_fderiv_eq`,
   `TauCeti.mem_generalizedTangentSpace_iff_of_fderiv_eq`: at any point it is the range of the
   leading value of a factorization of the derivative in charts.
+* `TauCeti.mem_generalizedTangentSpace_iff_trivializationAt`: near a point with such a
+  factorization, the generalized tangent spaces, read in the trivialization of the tangent bundle,
+  are the ranges of its factor.
 * `TauCeti.exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow`: such a factorization exists
   for a nonconstant smooth pseudoholomorphic curve on a connected Riemann surface.
 * `TauCeti.toEndomorphism_apply_mem_generalizedTangentSpace`,
@@ -181,9 +184,8 @@ expression `g` of a `C¹` curve `u` in the preferred charts at `x₀` and `u x�
 with `F` continuous and injective there. Then at every point `x` of the chart with chart image in
 the ball, a tangent vector lies in the generalized tangent space exactly when its coordinates in
 the trivialization of the tangent bundle at `u x₀` lie in the range of `F` at the chart image of
-`x`. At `x₀` this is the definition; at the other points, which are regular, the coordinates of
-`du_x` are those of `dg` after the invertible chart derivative. -/
-private theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+`x`. -/
+theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hr : 0 < r)
     (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
       u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
@@ -198,6 +200,8 @@ private theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff
     w ∈ generalizedTangentSpace I u x ↔
       (trivializationAt E (TangentSpace I) (u x₀)).continuousLinearMapAt ℝ (u x) w ∈
         (F (extChartAt 𝓘(ℝ, ℂ) x₀ x)).range := by
+  -- At `x₀` this is the definition; at the other points, which are regular, the coordinates of
+  -- `du_x` are those of `dg` after the invertible chart derivative.
   rcases eq_or_ne x x₀ with rfl | hxx
   · rw [mem_generalizedTangentSpace_iff_of_fderiv_eq hr hF hinj hfac,
       Manifold.continuousLinearMapAt_trivializationAt_self]

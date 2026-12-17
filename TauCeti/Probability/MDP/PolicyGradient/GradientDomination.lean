@@ -38,7 +38,7 @@ weighted by `d^{π'}_ρ`, and the comparison `d^π_ν ≥ (1 - γ) ν` for `ν =
 * `TauCeti.MDP.objective_sub_objective_le_fderiv`: **gradient domination**, for a greedy `πbar`:
   if `d^{π'}_ρ ≤ C μ` and `ρ ≥ 0`, then
   `V^{π'}(ρ) - V^π(ρ) ≤ C / (1 - γ) * ∂_{πbar - π} V^π(μ)`.
-* `TauCeti.MDP.exists_isPolicy_objective_sub_objective_le_fderiv`: the same bound towards some
+* `TauCeti.MDP.exists_isChannel_objective_sub_objective_le_fderiv`: the same bound towards some
   policy `πbar`, which can be taken deterministic and greedy.
 
 ## References
@@ -62,7 +62,7 @@ variable {S A : Type*} [Fintype S] [DecidableEq S] [Fintype A] {M : MDP S A} {γ
 /-- The directional derivative of the averaged value at a policy: at a policy `π` and for
 `γ < 1`, the derivative of `θ ↦ V^θ(μ)` at `π` in the direction `πbar - π`, for a table `πbar` whose
 rows sum to one, is `(1 - γ)⁻¹ ∑ s, d^π_μ s ∑ a, πbar s a * A^π s a`. -/
-theorem fderiv_objective_sub (hγ : γ < 1) (hπ : IsPolicy π) (hπbar : ∀ s, ∑ a, πbar s a = 1)
+theorem fderiv_objective_sub (hγ : γ < 1) (hπ : IsChannel π) (hπbar : ∀ s, ∑ a, πbar s a = 1)
     (μ : S → ℝ) :
     fderiv ℝ (M.objective γ μ) π (πbar - π) =
       (1 - (γ : ℝ))⁻¹ * ∑ s, M.visitation γ μ π s * ∑ a, πbar s a * M.advantage γ π s a := by
@@ -83,10 +83,10 @@ advantage of a policy `π` (at every state, its mean of `A^π s` dominates the a
 action). Then the directional derivative of `θ ↦ V^θ(μ)` at `π` towards `πbar` is at least the
 one towards every policy `σ`. It is the largest one towards a policy when `πbar` is itself a
 policy; in general `πbar` may have negative entries, and the bound may be strict. -/
-theorem fderiv_objective_sub_le (hγ : γ < 1) (hπ : IsPolicy π) {μ : S → ℝ} (hμ : 0 ≤ μ)
+theorem fderiv_objective_sub_le (hγ : γ < 1) (hπ : IsChannel π) {μ : S → ℝ} (hμ : 0 ≤ μ)
     (hπbar : ∀ s, ∑ a, πbar s a = 1)
     (hgreedy : ∀ s a, M.advantage γ π s a ≤ ∑ b, πbar s b * M.advantage γ π s b)
-    {σ : S → A → ℝ} (hσ : IsPolicy σ) :
+    {σ : S → A → ℝ} (hσ : IsChannel σ) :
     fderiv ℝ (M.objective γ μ) π (σ - π) ≤ fderiv ℝ (M.objective γ μ) π (πbar - π) := by
   have hγ' : 0 ≤ (1 - (γ : ℝ))⁻¹ := inv_nonneg.2 (sub_nonneg.2 (by exact_mod_cast hγ.le))
   rw [fderiv_objective_sub hγ hπ hσ.sum_eq_one, fderiv_objective_sub hγ hπ hπbar]
@@ -103,7 +103,7 @@ For `μ ≥ 0` the directional derivative towards `πbar` is at least the one to
 least admissible `C`, when `μ` has full support, is the distribution mismatch coefficient
 `max_s d^{π'}_ρ s / μ s`. -/
 theorem objective_sub_objective_le_fderiv (hγ : γ < 1) {μ ρ : S → ℝ} (hρ : 0 ≤ ρ)
-    (hπ : IsPolicy π) (hπ' : IsPolicy π') (hπbar : ∀ s, ∑ a, πbar s a = 1)
+    (hπ : IsChannel π) (hπ' : IsChannel π') (hπbar : ∀ s, ∑ a, πbar s a = 1)
     (hgreedy : ∀ s a, M.advantage γ π s a ≤ ∑ b, πbar s b * M.advantage γ π s b) {C : ℝ}
     (hC : ∀ s, M.visitation γ ρ π' s ≤ C * μ s) :
     M.objective γ ρ π' - M.objective γ ρ π ≤
@@ -142,10 +142,10 @@ The policy `πbar` plays at every state an action of largest advantage `A^π`; f
 directional derivative is the largest one towards a policy (`TauCeti.MDP.fderiv_objective_sub_le`),
 so for `C ≥ 0` the gap is at most `C / (1 - γ)` times the largest directional derivative of
 `θ ↦ V^θ(μ)` at `π` towards a policy. -/
-theorem exists_isPolicy_objective_sub_objective_le_fderiv (hγ : γ < 1) {μ ρ : S → ℝ}
-    (hρ : 0 ≤ ρ) (hπ : IsPolicy π) (hπ' : IsPolicy π') {C : ℝ}
+theorem exists_isChannel_objective_sub_objective_le_fderiv (hγ : γ < 1) {μ ρ : S → ℝ}
+    (hρ : 0 ≤ ρ) (hπ : IsChannel π) (hπ' : IsChannel π') {C : ℝ}
     (hC : ∀ s, M.visitation γ ρ π' s ≤ C * μ s) :
-    ∃ πbar : S → A → ℝ, IsPolicy πbar ∧
+    ∃ πbar : S → A → ℝ, IsChannel πbar ∧
       M.objective γ ρ π' - M.objective γ ρ π ≤
         C / (1 - (γ : ℝ)) * fderiv ℝ (M.objective γ μ) π (πbar - π) := by
   classical
@@ -158,10 +158,8 @@ theorem exists_isPolicy_objective_sub_objective_le_fderiv (hγ : γ < 1) {μ ρ 
       simpa using hπ.sum_eq_one s
     exact Finite.exists_max (M.advantage γ π s)
   choose d hd using hmax
-  have hdet : IsPolicy fun s ↦ (Pi.single (d s) 1 : A → ℝ) :=
-    ⟨fun s a ↦ by by_cases h : a = d s <;> simp [h], fun s ↦ by simp⟩
-  refine ⟨_, hdet, objective_sub_objective_le_fderiv hγ hρ hπ hπ' hdet.sum_eq_one
-    (fun s a ↦ ?_) hC⟩
+  refine ⟨_, isChannel_single d, objective_sub_objective_le_fderiv hγ hρ hπ hπ'
+    (isChannel_single d).sum_eq_one (fun s a ↦ ?_) hC⟩
   simpa [Pi.single_apply] using hd s a
 
 end TauCeti.MDP

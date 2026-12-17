@@ -106,8 +106,8 @@ theorem transcendental_casimir [Fact (q ≠ 0)] : Transcendental ℂ (casimir q)
   -- The coefficient of `F ^ d * E ^ d` in `p(Ω)`, with `d = deg p`, is the leading coefficient.
   have h := congrArg (fun x => (pbwBasis q).repr x (p.natDegree, 0, p.natDegree)) hp
   rw [aeval_eq_sum_range, Finset.sum_range_succ] at h
-  simp only [map_add, map_sum, map_smul, Finsupp.coe_add, Pi.add_apply, Finsupp.finsetSum_apply,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, map_zero, Finsupp.coe_zero, Pi.zero_apply,
+  simp only [map_add, map_sum, map_smul, FunLike.coe_add, Pi.add_apply, sum_apply,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_zero, FunLike.coe_zero, Pi.zero_apply,
     (pbwBasis_repr_casimir_pow _).2, mul_one] at h
   have hlow : ∀ j ∈ Finset.range p.natDegree,
       p.coeff j * (pbwBasis q).repr (casimir q ^ j) (p.natDegree, 0, p.natDegree) = 0 := by

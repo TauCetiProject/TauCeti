@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.EMetricSpace.Weak
-import TauCeti.Topology.MetricSpace.Gluing.Approximate
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -31,9 +30,8 @@ coupling of the two measures, and of the Gromov–Prokhorov distance
 `TauCeti.gromovProkhorovEDist`, which minimises a Lévy–Prokhorov distance over metric couplings.
 These distances use the following facts proved here.
 
-* A relation whose distance discrepancies are at most `2 * r`, with `0 < r`, can be glued so that
-  every related pair has cross distance exactly `r`. In any metric coupling, the discrepancy
-  between two within-space distances is bounded by the sum of the two cross distances.
+* In any metric coupling, the discrepancy between two within-space distances is bounded by the
+  sum of the two cross distances.
 
 * Every pair of isometric embeddings into a common space induces a metric coupling
   (`TauCeti.IsMetricCoupling.of_isometry`); in particular the distance of `X` is a metric coupling
@@ -63,16 +61,15 @@ coupling or identically `∞`.
 
 ## Main statements
 
-* `TauCeti.exists_isMetricCoupling_of_abs_dist_sub_dist_le`: gluing along a relation with
-  distance discrepancies at most `2 * r` and prescribed cross distance `r > 0`.
 * `TauCeti.IsMetricCoupling.edist_edist_le_add`: the two cross distances bound the change
   in within-space distance.
 
 * `TauCeti.isMetricCoupling_iff_exists_pseudoEMetricSpace`: the characterization by extended
   pseudometrics on the disjoint union.
 * `TauCeti.IsMetricCoupling.swap`, `TauCeti.IsMetricCoupling.of_isometry`,
-  `TauCeti.isMetricCoupling_edist`, `TauCeti.isMetricCoupling_top` and
-  `TauCeti.isMetricCoupling_edist_add_edist`: the basic constructions.
+  `TauCeti.isMetricCoupling_edist`, `TauCeti.isMetricCoupling_const`,
+  `TauCeti.isMetricCoupling_top` and `TauCeti.isMetricCoupling_edist_add_edist`: the basic
+  constructions.
 * `TauCeti.IsMetricCoupling.comp`: gluing two metric couplings along a common space.
 * `TauCeti.IsMetricCoupling.edist_sum_ne_top`, `TauCeti.IsMetricCoupling.isometry_inl`,
   `TauCeti.IsMetricCoupling.isometry_inr` and `TauCeti.IsMetricCoupling.compactSpace`: finiteness,
@@ -239,13 +236,22 @@ theorem IsMetricCoupling.of_isometry {T : X → Z} {S : Y → Z} (hT : Isometry 
 theorem isMetricCoupling_edist : IsMetricCoupling fun x x' : X ↦ edist x x' :=
   IsMetricCoupling.of_isometry isometry_id isometry_id
 
+/-- A constant cross distance `c` is a metric coupling as soon as both diameters are at most
+`2 * c`: every point of `X` is placed at distance `c` from every point of `Y`. -/
+theorem isMetricCoupling_const {c : ℝ≥0∞} (hX : Metric.ediam (Set.univ : Set X) ≤ 2 * c)
+    (hY : Metric.ediam (Set.univ : Set Y) ≤ 2 * c) :
+    IsMetricCoupling fun (_ : X) (_ : Y) ↦ c where
+  le_edist_add_left _ _ _ := le_add_self
+  le_add_edist_right _ _ _ := le_self_add
+  edist_left_le x x' _ := (Metric.edist_le_ediam_of_mem (Set.mem_univ x) (Set.mem_univ x')).trans
+    (hX.trans_eq (two_mul c))
+  edist_right_le _ y y' := (Metric.edist_le_ediam_of_mem (Set.mem_univ y) (Set.mem_univ y')).trans
+    (hY.trans_eq (two_mul c))
+
 /-- The constant cross distance `∞` is a metric coupling: it places `X` and `Y` infinitely far
 apart. -/
-theorem isMetricCoupling_top : IsMetricCoupling fun (_ : X) (_ : Y) ↦ (∞ : ℝ≥0∞) where
-  le_edist_add_left _ _ _ := by simp
-  le_add_edist_right _ _ _ := by simp
-  edist_left_le _ _ _ := le_top
-  edist_right_le _ _ _ := le_top
+theorem isMetricCoupling_top : IsMetricCoupling fun (_ : X) (_ : Y) ↦ (∞ : ℝ≥0∞) :=
+  isMetricCoupling_const (by simp) (by simp)
 
 /-- **Gluing at a point.** Identifying `x₀ ∈ X` with `y₀ ∈ Y` gives the metric coupling whose cross
 distance is the length `edist x₀ x + edist y₀ y` of the path through the glued point. -/
@@ -403,22 +409,5 @@ theorem hausdorffEDist_comp_le (hf : IsMetricCoupling f) (hg : IsMetricCoupling 
   exact ENNReal.max_iSup_iInf_comp_le
 
 end IsMetricCoupling
-
-/-- If the distance discrepancies on a relation are at most `2 * r` with `0 < r`, some metric
-coupling places every related pair at cross distance exactly `r`.
-The relation may be empty. -/
-theorem exists_isMetricCoupling_of_abs_dist_sub_dist_le {A B : Type*}
-    [MetricSpace A] [MetricSpace B] (C : Set (A × B)) {r : ℝ} (hr : 0 < r)
-    (h : ∀ u v : C, |dist u.val.1 v.val.1 - dist u.val.2 v.val.2| ≤ 2 * r) :
-    ∃ f : A → B → ℝ≥0∞, IsMetricCoupling f ∧ ∀ u : C, f u.val.1 u.val.2 = ENNReal.ofReal r := by
-  cases isEmpty_or_nonempty C with
-  | inl he => exact ⟨_, isMetricCoupling_top, fun u ↦ isEmptyElim u⟩
-  | inr hn =>
-    obtain ⟨m, hm⟩ := exists_metricSpace_sum_dist_eq_of_abs_dist_sub_dist_le
-      (fun u : C ↦ u.val.1) (fun u : C ↦ u.val.2) hr h
-    let _ := m
-    obtain ⟨hl, hr', he⟩ := hm
-    exact ⟨_, IsMetricCoupling.of_isometry hl hr', fun u ↦ by
-      simp only [edist_dist, he u]⟩
 
 end TauCeti

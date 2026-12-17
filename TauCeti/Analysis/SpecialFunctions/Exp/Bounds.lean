@@ -58,6 +58,10 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.pow_mul_factorial_rpow_mul_pow_le_exp`: `A^N (N!)^s r^N ≤ exp (-N)` for `0 ≤ s`,
+  `A, r ≥ 0` and `N^s e A r ≤ 1`, the optimal-truncation estimate for Gevrey series.
+* `TauCeti.exp_neg_mul_le_factorial_rpow_mul`:
+  `exp (-A exp (-x / s)) ≤ (N!)^s ((s / A)^s)^N exp (N x)` for `0 < s`, `0 < A`.
 * `TauCeti.abs_mul_exp_add_mul_le`: for `0 < δ` and `|t - t₀| ≤ δ`,
   `|b exp (a + t b)| ≤ δ⁻¹ (exp (a + (t₀ + 2δ) b) + exp (a + (t₀ - 2δ) b))`.
 * `TauCeti.exists_rpow_mul_exp_neg_mul_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ 0`, for `0 ≤ σ`,
@@ -72,6 +76,10 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
+* `TauCeti.abs_exp_neg_le_one`: `|exp (-t)| ≤ 1` for `0 ≤ t`, and
+  `TauCeti.abs_sqrt_one_sub_exp_le_one`: `|√(1 - exp t)| ≤ 1` for every real `t`. With `-(2 t)` in
+  place of `t`, these bound the coefficients `exp (-t)`, `√(1 - exp (-(2 t)))` of the
+  Ornstein–Uhlenbeck semigroup.
 * `TauCeti.two_mul_exp_neg_three_pi_div_four_lt_one_div_four`: the numerical bound
   `2 exp (-3π/4) < 1/4`.
 * `TauCeti.fourteen_le_two_mul_exp_two_pi`: the numerical bound `14 ≤ 2 exp (2π)`.
@@ -332,6 +340,54 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
 
+/-- **The optimal-truncation estimate**: for `s ≥ 0`, `A, r ≥ 0` and `N` with
+`N^s · e A r ≤ 1`, `A^N (N!)^s r^N ≤ e^(−N)`, because `(N!)^s ≤ (N^s)^N` and `A N^s r ≤ 1/e`. -/
+theorem pow_mul_factorial_rpow_mul_pow_le_exp {s A r : ℝ} (hs : 0 ≤ s) (hA : 0 ≤ A) (hr : 0 ≤ r)
+    {N : ℕ} (hN : (N : ℝ) ^ s * (Real.exp 1 * A * r) ≤ 1) :
+    A ^ N * (N ! : ℝ) ^ s * r ^ N ≤ Real.exp (-N) := by
+  -- `(N!)^s ≤ (N^s)^N`, from `N! ≤ N^N`
+  have hfac : ((N ! : ℕ) : ℝ) ^ s ≤ ((N : ℝ) ^ s) ^ N := by
+    rw [Real.rpow_pow_comm (Nat.cast_nonneg N)]
+    exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast Nat.factorial_le_pow N) hs
+  have hle : A * (N : ℝ) ^ s * r ≤ Real.exp (-1) := by
+    have he := Real.exp_pos 1
+    calc A * (N : ℝ) ^ s * r = (N : ℝ) ^ s * (Real.exp 1 * A * r) / Real.exp 1 := by
+          field_simp
+      _ ≤ 1 / Real.exp 1 := div_le_div_of_nonneg_right hN he.le
+      _ = Real.exp (-1) := by rw [Real.exp_neg, one_div]
+  calc A ^ N * ((N ! : ℕ) : ℝ) ^ s * r ^ N ≤ A ^ N * ((N : ℝ) ^ s) ^ N * r ^ N := by gcongr
+    _ = (A * (N : ℝ) ^ s * r) ^ N := by ring
+    _ ≤ Real.exp (-1) ^ N := pow_le_pow_left₀ (by positivity) hle N
+    _ = Real.exp (-N) := by rw [← Real.exp_natCast_mul]; ring_nf
+
+/-- **The flatness estimate**: for `s > 0`, `A > 0` and every `N`,
+`exp(−A exp(−x/s)) ≤ (N!)^s ((s/A)^s)^N exp(N x)`, from `y^N/N! ≤ e^y` at
+`y = (A/s) exp(−x/s)`. -/
+theorem exp_neg_mul_le_factorial_rpow_mul {s A : ℝ} (hs : 0 < s) (hA : 0 < A) (N : ℕ) (x : ℝ) :
+    Real.exp (-A * Real.exp (-(1 / s) * x)) ≤
+      (N ! : ℝ) ^ s * ((s / A) ^ s) ^ N * Real.exp (N * x) := by
+  set y := A / s * Real.exp (-(1 / s) * x) with hy
+  have hy0 : 0 < y := by positivity
+  -- `exp(−A u) = exp(−y)^s` and `exp(−y) ≤ N!/y^N`
+  have h1 : Real.exp (-A * Real.exp (-(1 / s) * x)) = Real.exp (-y) ^ s := by
+    rw [← Real.exp_mul, hy]; congr 1; field_simp
+  have h2 : Real.exp (-y) ≤ (N ! : ℝ) / y ^ N := exp_neg_le_factorial_div_pow hy0 N
+  -- `y^s = (A/s)^s exp(−x)`
+  have h3 : y ^ s = (A / s) ^ s * Real.exp (-x) := by
+    rw [hy, Real.mul_rpow (by positivity) (Real.exp_pos _).le, ← Real.exp_mul]
+    congr 2; field_simp
+  rw [h1]
+  calc Real.exp (-y) ^ s ≤ ((N ! : ℝ) / y ^ N) ^ s :=
+        Real.rpow_le_rpow (Real.exp_pos _).le h2 hs.le
+    _ = (N ! : ℝ) ^ s / (y ^ s) ^ N := by
+        rw [Real.div_rpow (by positivity) (by positivity), Real.rpow_pow_comm hy0.le]
+    _ = (N ! : ℝ) ^ s * ((s / A) ^ s) ^ N * Real.exp (N * x) := by
+        have hu : (A / s) ^ s * Real.exp (-x) = ((s / A) ^ s * Real.exp x)⁻¹ := by
+          rw [mul_inv, Real.exp_neg, ← Real.inv_rpow (by positivity), inv_div]
+        -- dividing by the `N`th power of an inverse is multiplying by the `N`th power
+        rw [h3, hu, inv_pow, div_inv_eq_mul, Real.exp_natCast_mul]
+        ring
+
 /-- For `0 < δ` and `|t - t₀| ≤ δ`, `|b * exp (a + t * b)|` is at most `δ⁻¹` times the sum of
 `exp (a + (t₀ + 2 * δ) * b)` and `exp (a + (t₀ - 2 * δ) * b)`. This bound, uniform in `t` near
 `t₀`, dominates the `t`-derivative of `exp (a + t * b)` when differentiating under an integral. -/
@@ -479,6 +535,15 @@ theorem two_mul_exp_two_pi_mul_add_one_le (s : ℝ) (hs : -1 ≤ s) :
   rw [mul_add, mul_one, exp_add]
   nlinarith [exp_pos (2 * π * s), exp_pos (2 * π), exp_pos (-(2 * π)),
     mul_le_mul_of_nonneg_left h₂ (exp_pos (2 * π)).le]
+
+/-- The exponential `exp (-t)` has absolute value at most `1` for `0 ≤ t`. -/
+theorem abs_exp_neg_le_one {t : ℝ} (ht : 0 ≤ t) : |exp (-t)| ≤ 1 := by
+  simpa only [abs_exp, exp_le_one_iff, neg_nonpos] using ht
+
+/-- The square root `√(1 - exp t)` has absolute value at most `1`. -/
+theorem abs_sqrt_one_sub_exp_le_one (t : ℝ) : |√(1 - exp t)| ≤ 1 := by
+  rw [abs_of_nonneg (sqrt_nonneg _)]
+  exact sqrt_le_one.2 (sub_le_self _ (exp_pos t).le)
 
 /-- On `(-∞, M]`, the real exponential is `exp M`-Lipschitz: for `a ≤ M` and `b ≤ M`,
 `|exp a - exp b| ≤ exp M * |a - b|`. -/

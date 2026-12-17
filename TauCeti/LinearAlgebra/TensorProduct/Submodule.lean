@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Ideal.Colon
 
 /-!
 # Scalar extension of images, products and powers of submodules
@@ -22,7 +23,10 @@ Its range is the bilinear image, using Mathlib's `TensorProduct.mapOfCompatibleS
 Extension of scalars commutes with taking images of submodules under linear maps, and preserves
 products and powers of submodules of an algebra (`Submodule.baseChange_mul`,
 `Submodule.baseChange_pow`). The latter applies, in particular, to the homogeneous pieces of
-tensor and exterior algebras, defined as powers of their generators.
+tensor and exterior algebras, defined as powers of their generators. It also commutes with
+multiplication of a submodule by an ideal, extended to the algebra (`Submodule.baseChange_smul`).
+When `A ⊗[R] p → A ⊗[R] M` is injective, `A ⊗[R] p` is isomorphic to the base change
+`p.baseChange A` (`Submodule.baseChangeEquivOfInjective`).
 
 For submodules `p` and `q`, every element of `(p ⊔ q) ⊗[R] M` is the sum of images of elements of
 `p ⊗[R] M` and `q ⊗[R] M` under the maps induced by the inclusions
@@ -38,7 +42,9 @@ The product of tensor products of submodules is the tensor product of their prod
 (`Submodule.map_mem_baseChange`), and for an algebra map
 `f : A →ₐ[R] B` the `B`-span of the image of `span A s` under `f ⊗ id` equals the `B`-span of the
 image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `X` spans `M` over
-`R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`).
+`R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`), and
+consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 ⊗ v` is surjective
+(`LinearMap.surjective_of_one_tmul_mem_range`).
 -/
 
 public section
@@ -239,6 +245,58 @@ theorem baseChange_pow (p : Submodule R B) (n : ℕ) :
   exact congrArg (span A) (Set.image_pow
     (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) (p : Set B) n)
 
+section Smul
+
+variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid M]
+  [Module R M]
+
+/-- Extension of scalars commutes with multiplication by an ideal: the base change of `I • p` is
+`I A • p A`, where `I A` is the extension of `I` to `A`. -/
+theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
+    (I • p).baseChange A = I.map (algebraMap R A) • p.baseChange A := by
+  -- A scalar `a` of `R` acts on `1 ⊗ x` as its image in `A`.
+  have h (a : R) (x : M) : (1 : A) ⊗ₜ[R] (a • x) = algebraMap R A a • ((1 : A) ⊗ₜ[R] x) := by
+    rw [TensorProduct.tmul_smul, algebraMap_smul]
+  refine le_antisymm ?_ (smul_le.2 fun r hr y hy ↦ mem_colon.1 (?_ : r ∈ _) y hy)
+  · refine baseChange_le_iff_le_comap.2 (smul_le.2 fun a ha x hx ↦ ?_)
+    rw [mem_comap, restrictScalars_mem, TensorProduct.mk_apply, h]
+    exact smul_mem_smul (Ideal.mem_map_of_mem _ ha) (tmul_mem_baseChange_of_mem 1 hx)
+  -- Each `a ∈ I` multiplies `p A` into `(I • p) A`.
+  refine (Ideal.map_le_iff_le_comap.2 fun a ha ↦ ?_) hr
+  rw [Ideal.mem_comap, mem_colon]
+  intro y hy
+  have hle : p.baseChange A ≤ ((I • p).baseChange A).comap (algebraMap R A a • LinearMap.id) := by
+    refine baseChange_le_iff_le_comap.2 fun n hn ↦ ?_
+    rw [mem_comap, restrictScalars_mem, mem_comap, TensorProduct.mk_apply, LinearMap.smul_apply,
+      LinearMap.id_apply, ← h]
+    exact tmul_mem_baseChange_of_mem 1 (smul_mem_smul ha hn)
+  exact hle hy
+
+end Smul
+
+section EquivOfInjective
+
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M]
+  [Module R M]
+
+/-- If `A ⊗[R] p → A ⊗[R] M` is injective, then `Submodule.toBaseChange` identifies `A ⊗[R] p`
+with its image, the `A`-span `p.baseChange A` of `p` in `A ⊗[R] M`. This is the non-flat
+counterpart of Mathlib's `Submodule.toBaseChange.toLinearEquiv`. -/
+noncomputable def baseChangeEquivOfInjective (p : Submodule R M)
+    (hp : Function.Injective (p.subtype.lTensor A)) : A ⊗[R] p ≃ₗ[A] p.baseChange A :=
+  .ofBijective (p.toBaseChange A)
+    ⟨(p.subtype.baseChange A).injective_rangeRestrict_iff.2
+      (by rwa [LinearMap.baseChange_eq_lTensor]), p.toBaseChange_surjective A⟩
+
+/-- `Submodule.baseChangeEquivOfInjective` is Mathlib's `Submodule.toBaseChange`. -/
+@[simp]
+theorem baseChangeEquivOfInjective_apply (p : Submodule R M)
+    (hp : Function.Injective (p.subtype.lTensor A)) (y : A ⊗[R] p) :
+    p.baseChangeEquivOfInjective hp y = p.toBaseChange A y :=
+  LinearEquiv.ofBijective_apply _ y
+
+end EquivOfInjective
+
 end Submodule
 
 namespace TauCeti
@@ -252,3 +310,19 @@ theorem span_one_tmul_eq_top {R A M ι : Type*} [CommSemiring R] [Semiring A] [A
   rwa [Submodule.baseChange_span, Submodule.baseChange_top, ← Set.range_comp] at h
 
 end TauCeti
+
+namespace LinearMap
+
+/-- A `B`-linear map into `B ⊗[F] V` whose range contains every pure tensor `1 ⊗ v` is
+surjective. -/
+theorem surjective_of_one_tmul_mem_range {F B V M : Type*} [CommSemiring F]
+    [Semiring B] [Algebra F B] [AddCommMonoid V] [Module F V] [AddCommMonoid M] [Module B M]
+    (f : M →ₗ[B] B ⊗[F] V) (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range f) :
+    Function.Surjective f := by
+  have htop : Submodule.span B (Set.range fun v : V ↦ (1 : B) ⊗ₜ[F] v) = ⊤ :=
+    TauCeti.span_one_tmul_eq_top (R := F) (A := B) (X := (_root_.id : V → V))
+      (by rw [Set.range_id, Submodule.span_univ])
+  rw [← LinearMap.range_eq_top, ← top_le_iff, ← htop]
+  exact Submodule.span_le.mpr (Set.range_subset_iff.mpr h)
+
+end LinearMap

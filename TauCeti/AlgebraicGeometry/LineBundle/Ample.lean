@@ -408,13 +408,8 @@ trivial there, since `s` vanishes nowhere on `X_s`; so the trivial class is ampl
 theorem IsAmple.isQuasiAffine_nonvanishingLocus {a : LineBundleClass X} (ha : a.IsAmple)
     {n : ℕ} (hn : 0 < n) {L : InvertibleSheaf X} (hL : LineBundleClass.mk L = a ^ n)
     (s : Γ(L.obj, ⊤)) : (L.obj.nonvanishingLocus s).toScheme.IsQuasiAffine := by
-  let ι := (L.obj.nonvanishingLocus s).ι
-  have h : LineBundleClass.pullback ι a ^ n = 1 := by
-    rw [← pullback_pow, ← hL, pullback_mk]
-    exact mk_eq_one_of_top_le_nonvanishingLocus (ι.pullbackSections L.obj ⊤ s)
-      ((ι.nonvanishingLocus_pullbackSections s).trans (Scheme.Opens.ι_preimage_self _)).ge
-  rw [← isAmple_one_iff, ← h]
-  exact (ha.pullback ι).pow hn
+  rw [← isAmple_one_iff, ← pullback_nonvanishingLocus_ι_pow_eq_one hL s]
+  exact (ha.pullback _).pow hn
 
 /-- A point of a quasi-affine nonvanishing locus `X_s` of a global section `s` of a line bundle `L`
 lies in an affine nonvanishing locus `X_u` of a global section `u` of a positive tensor power of
@@ -541,19 +536,8 @@ private theorem exists_isAffineOpen_nonvanishingLocus_of_mem_basicOpen [CompactS
       inf_eq_right.mpr hsD]
   -- As `X` is quasi-compact and quasi-separated, a power of `g` times `s` extends to a global
   -- section `t`; then `g • t` vanishes nowhere exactly on `X_s`.
-  have hloc := L.obj.isLocalizedModule_basicOpenRestrict_of_qcqs (U := ⊤)
-    (by simpa using isCompact_univ) (by simpa using isQuasiSeparated_univ) g
-  obtain ⟨⟨t, ⟨_, k, rfl⟩⟩, ht⟩ := hloc.surj s
-  have hts : D ⊓ L.obj.nonvanishingLocus t = L.obj.nonvanishingLocus s := by
-    have := congrArg L.obj.nonvanishingLocus ht
-    simp only [Submonoid.smul_def, Scheme.Modules.basicOpen_smul_def,
-      Scheme.Modules.nonvanishingLocus_smul, X.basicOpen_res,
-      Scheme.Modules.basicOpenRestrict_apply,
-      Scheme.Modules.nonvanishingLocus_map] at this
-    rw [← this, inf_eq_right.mpr (le_inf hsD ?_)]
-    rcases k.eq_zero_or_pos with rfl | hk
-    · simp
-    · rw [X.basicOpen_pow g hk]; exact hsD
+  obtain ⟨t, hts⟩ := L.obj.exists_basicOpen_inf_nonvanishingLocus_eq (U := ⊤)
+    (by simpa using isCompact_univ) (by simpa using isQuasiSeparated_univ) g s
   refine ⟨n, hn, L, hLa, g • t, ?_, ?_⟩
   · rw [Scheme.Modules.nonvanishingLocus_smul, hts, ← himage]
     exact ⟨⟨x, hi⟩, hxs', rfl⟩

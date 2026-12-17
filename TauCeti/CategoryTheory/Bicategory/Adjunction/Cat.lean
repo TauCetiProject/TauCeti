@@ -10,7 +10,10 @@ public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 import TauCeti.CategoryTheory.Category.Cat
 
 /-!
-# Adjunctions along strictly unitary and strict 2-functors into `Cat`
+# Adjunctions and adjoint equivalences in `Cat`
+
+`Bicategory.Equivalence.toEquivalence` converts an adjoint equivalence in `Cat` to an ordinary
+equivalence of categories with the given unit and counit.
 
 A pseudofunctor `P` into `Cat` sends any specified adjunction in `B` to an ordinary adjunction
 via `CategoryTheory.Adjunction.ofCat (P.mapAdjunction adj)`, and
@@ -28,6 +31,22 @@ public section
 universe w₁ v₁ u₁ v₂ u₂
 
 namespace CategoryTheory
+
+namespace Bicategory.Equivalence
+
+/-- An adjoint equivalence in `Cat` yields an equivalence of categories with the same functor,
+inverse, unit, and counit. -/
+-- Exposed so that the dependent unit and counit projections can be stated without casts.
+@[expose, simps]
+def toEquivalence {C D : Cat.{v₂, u₂}} (e : Bicategory.Equivalence C D) :
+    (C : Type u₂) ≌ D where
+  functor := e.hom.toFunctor
+  inverse := e.inv.toFunctor
+  unitIso := Cat.Hom.toNatIso e.unit
+  counitIso := Cat.Hom.toNatIso e.counit
+  functor_unitIso_comp := (CategoryTheory.Adjunction.ofCat e.adj).left_triangle_components
+
+end Bicategory.Equivalence
 
 open Bicategory
 

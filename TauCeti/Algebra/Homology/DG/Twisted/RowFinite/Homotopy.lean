@@ -32,7 +32,10 @@ Tensoring with a DG right module transports the homotopy to finite-support coeff
 vectors. Since the signed row map is graded linear of odd degree, the coefficient factor
 carries its Koszul sign: `α ⊗ g ↦ (-1)^|α| α ⊗ H g`. The tensor differential then turns the
 free-module identity into `D ∘ H + H ∘ D = Ψ¹ - Ψ⁰` on coefficient vectors
-(`RowFiniteParametrizedCocycle.coefficientHomotopy_differential`). For finite bases this
+(`RowFiniteParametrizedCocycle.coefficientHomotopy_differential`). When the homotopy rows at the
+generators of a set `s` are carried by a set `t`, the coefficient homotopy sends the vectors
+carried by `s` to vectors carried by `t`
+(`TauCeti.RowFiniteParametrizedCocycle.coefficientHomotopy_mem_supported`). For finite bases this
 coefficient homotopy is the existing `homotopyMap`.
 
 ## References
@@ -363,7 +366,7 @@ theorem coefficientHomotopy_mem_totalGrading {n : ℤ} {f : P →₀ M}
   classical
   rw [mem_rowFiniteTotalGrading_iff] at hf ⊢
   intro y
-  rw [← Finsupp.sum_single f, Finsupp.sum, map_sum, Finset.sum_apply']
+  rw [← Finsupp.sum_single f, Finsupp.sum, map_sum, _root_.sum_apply]
   simp only [coefficientHomotopy_single_apply]
   refine Submodule.sum_mem _ fun x _ ↦ ?_
   have hε : (InternalGrading.ofDecomposition ℳ).koszulTwist 1 (f x) ∈ ℳ (n + indP x) := by
@@ -371,6 +374,20 @@ theorem coefficientHomotopy_mem_totalGrading {n : ℤ} {f : P →₀ M}
     exact Submodule.smul_of_tower_mem _ _ (hf x)
   have := op_smul_mem_of_mem_graded (η.mem_graded x y) hε
   convert this using 2; ring
+
+/-- A row-finite parametrized cocycle whose homotopy rows at the generators of `s` are carried by
+`t` has a coefficient homotopy sending coefficient vectors carried by `s` to coefficient vectors
+carried by `t`. -/
+theorem coefficientHomotopy_mem_supported {s : Set P} {t : Set Q}
+    (hη : ∀ x ∈ s, η.h x ∈ Finsupp.supported A A t) {f : P →₀ M}
+    (hf : f ∈ Finsupp.supported M R s) :
+    η.coefficientHomotopy ℳ f ∈ Finsupp.supported M R t := by
+  rw [← Finsupp.sum_single f, map_finsuppSum]
+  refine Submodule.sum_mem _ fun x hx ↦ ?_
+  dsimp only
+  rw [coefficientHomotopy_single]
+  exact Submodule.sum_mem _ fun y hy ↦ Finsupp.single_mem_supported R _
+    ((Finsupp.mem_supported A _).1 (hη x ((Finsupp.mem_supported R f).1 hf hx)) hy)
 
 /-- **The chain homotopy with DG right coefficients.** The coefficient homotopy of a
 row-finite parametrized cocycle satisfies `D ∘ H + H ∘ D = Ψ¹ - Ψ⁰` on finite-support
@@ -438,7 +455,7 @@ def toRowFinite (η : ParametrizedCocycle ν₀ ν₁) :
     apply (RowFiniteParametrizedCocycle.parametrized_iff _ η.mem_graded x).mpr
     ext y
     simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      Finsupp.add_apply, Finsupp.sub_apply, Finsupp.sum_apply, Finsupp.smul_apply, smul_eq_mul]
+      _root_.add_apply, _root_.sub_apply, Finsupp.sum_apply, _root_.smul_apply, smul_eq_mul]
     rw [Finsupp.sum_fintype _ _ (by intro z; simp),
       Finsupp.sum_fintype _ _ (by intro z; simp)]
     simpa only [ContinuationCocycle.toRowFinite_ν, TwistingCocycle.toRowFinite_m,
