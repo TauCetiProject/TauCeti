@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import TauCeti.Algebra.Group.Basic
+import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Products of two involutions
@@ -28,6 +29,11 @@ open Subgroup
 
 namespace TauCeti
 
+/-- An element of order two in a monoid squares to one. -/
+theorem mul_self_eq_one_of_orderOf_eq_two {M : Type*} [Monoid M] {t : M}
+    (ht : orderOf t = 2) : t * t = 1 := by
+  simpa only [sq] using (orderOf_eq_prime_iff.mp ht).1
+
 variable {G : Type*} [Group G] {a b : G} {k : ℕ}
 
 /-- A reflection with even exponent is conjugate to the first generator by a rotation. -/
@@ -46,12 +52,13 @@ theorem exists_mem_zpowers_conj_eq_mul_pow_of_odd (ha : a * a = 1) (hb : b * b =
   obtain ⟨j, rfl⟩ := hk
   obtain ⟨c, hc, hca⟩ :=
     exists_mem_zpowers_conj_eq_mul_pow_of_even ha hb (even_two_mul j)
-  have hcr := mem_centralizer_singleton_iff.mp (zpowers_le_centralizer_singleton _ hc)
+  have hcr := mem_centralizer_singleton_iff_mul_mul_inv_eq.mp
+    (zpowers_le_centralizer_singleton _ hc)
   refine ⟨c, hc, ?_⟩
   calc
     c * b * c⁻¹ = c * (a * (a * b)) * c⁻¹ := by rw [← mul_assoc a, ha, one_mul]
     _ = a * (a * b) ^ (2 * j + 1) := by
-      rw [← conj_mul, hca, mul_inv_eq_iff_eq_mul.mpr hcr.eq, pow_succ, mul_assoc]
+      rw [← conj_mul, hca, hcr, pow_succ, mul_assoc]
 
 /-- Two involutions whose product has odd order are conjugate by a power of their product.
 In particular, the conjugator belongs to every subgroup containing the product. -/

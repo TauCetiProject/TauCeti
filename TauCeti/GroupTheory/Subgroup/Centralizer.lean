@@ -285,6 +285,11 @@ theorem exists_subset_forall_disjoint_inf_centralizer {N : Subgroup G} [Finite N
 
 variable {γ : G}
 
+/-- An element centralizes `γ` exactly when conjugation by it fixes `γ`. -/
+theorem mem_centralizer_singleton_iff_mul_mul_inv_eq {g : G} :
+    g ∈ centralizer {γ} ↔ g * γ * g⁻¹ = γ := by
+  rw [mem_centralizer_singleton_iff, commute_iff_eq, mul_inv_eq_iff_eq_mul]
+
 /-- Conjugating a subgroup centralizing `γ` gives a subgroup centralizing the conjugate of `γ`. -/
 theorem map_conj_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ}) (y : G) :
     H.map (MulAut.conj y).toMonoidHom ≤ centralizer {y * γ * y⁻¹} := by

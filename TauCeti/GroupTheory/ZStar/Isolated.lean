@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.OrderOfElement.Involutions
 public import TauCeti.GroupTheory.ZStar.Basic
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.GroupTheory.Sylow.Basic
 
 /-!
@@ -88,8 +89,8 @@ theorem IsIsolatedInvolution.of_isConj (h : IsIsolatedInvolution t) (hx : IsConj
 namespace IsIsolatedInvolution
 
 /-- The square of an isolated involution is one. -/
-theorem mul_self_eq_one (h : IsIsolatedInvolution t) : t * t = 1 := by
-  rw [← sq, ← h.orderOf_eq, pow_orderOf_eq_one]
+theorem mul_self_eq_one (h : IsIsolatedInvolution t) : t * t = 1 :=
+  mul_self_eq_one_of_orderOf_eq_two h.orderOf_eq
 
 /-- For an isolated involution and a second involution with product of order `2 * k ≠ 0`,
 the half-order is odd and the involutions are in different conjugacy classes. -/
@@ -173,7 +174,7 @@ theorem isConj_mul_left_iff (h : IsIsolatedInvolution t) {a b : G}
     have ht := mem_centralizer_singleton_iff.mpr hb.symm
     have hx := mem_centralizer_singleton_iff.mpr (ha.symm.map (MulAut.conj g))
     obtain ⟨c, hc, he⟩ := h.exists_mem_conj_eq (isConj_iff.mpr ⟨g, rfl⟩) (mul_mem ht hx)
-    have hfix := mul_inv_eq_iff_eq_mul.mpr (mem_centralizer_singleton_iff.mp hc).eq
+    have hfix := mem_centralizer_singleton_iff_mul_mul_inv_eq.mp hc
     refine isConj_iff.mpr ⟨c * g, ?_⟩
     calc
       _ = c * (g * (t * a) * g⁻¹) * c⁻¹ := by group
@@ -208,17 +209,14 @@ theorem map_centralizer (h : IsIsolatedInvolution t) {f : G →* H} (hf : Functi
     map_centralizer_le_centralizer_image {t} f) ?_
   intro y hy
   obtain ⟨g, rfl⟩ := hf y
-  have hfix := mul_inv_eq_iff_eq_mul.mpr (mem_centralizer_singleton_iff.mp hy).eq
+  have hfix := mem_centralizer_singleton_iff_mul_mul_inv_eq.mp hy
   have hker : t * (g * t * g⁻¹) ∈ f.ker := by
     simp only [MonoidHom.mem_ker, map_mul, map_inv, hfix]
     rw [← map_mul, h.mul_self_eq_one, map_one]
   obtain ⟨c, hc, he⟩ := h.exists_mem_conj_eq (isConj_iff.mpr ⟨g, rfl⟩) hker
-  refine ⟨c * g, mem_centralizer_singleton_iff.mpr ?_, by
+  refine ⟨c * g, mem_centralizer_singleton_iff_mul_mul_inv_eq.mpr ?_, by
     rw [map_mul, MonoidHom.mem_ker.mp hc, one_mul]⟩
-  apply mul_inv_eq_iff_eq_mul.mp
-  calc
-    _ = c * (g * t * g⁻¹) * c⁻¹ := by group
-    _ = t := he
+  simpa only [mul_inv_rev, mul_assoc] using he
 
 end IsIsolatedInvolution
 
@@ -229,8 +227,8 @@ theorem isIsolatedInvolution_quotient_iff [Finite G] {N : Subgroup G} [N.Normal]
     IsIsolatedInvolution (t : G ⧸ N) ↔ IsIsolatedInvolution t := by
   refine ⟨fun h ↦ ⟨ht, ?_⟩, fun h ↦ h.map (QuotientGroup.mk'_surjective N) ?_⟩
   · intro x hx hc
-    have hs : t * t = 1 := by rw [← sq, ← ht, pow_orderOf_eq_one]
-    have hx' : x * x = 1 := by rw [← sq, ← ht, hx.orderOf_eq, pow_orderOf_eq_one]
+    have hs := mul_self_eq_one_of_orderOf_eq_two ht
+    have hx' := mul_self_eq_one_of_orderOf_eq_two (hx.orderOf_eq.symm.trans ht)
     have he := h.eq_of_commute ((QuotientGroup.mk' N).map_isConj hx)
       (hc.map (QuotientGroup.mk' N))
     have hmem : t * x ∈ N := by
@@ -270,8 +268,8 @@ theorem le_centralizer (h : IsIsolatedInvolution t) (hP : IsPGroup 2 P)
     have htg := (mem_normalizer_iff.mp ht g).mp hg
     rw [inv_eq_self_of_orderOf_eq_two h.orderOf_eq] at htg
     simpa only [mul_assoc] using P.mul_mem htg (P.inv_mem hg)
-  exact mem_centralizer_singleton_iff.mpr (mul_inv_eq_iff_eq_mul.mp
-    (h.eq_of_mul_mem (isConj_iff.mpr ⟨g, rfl⟩) hP hm))
+  exact mem_centralizer_singleton_iff_mul_mul_inv_eq.mpr
+    (h.eq_of_mul_mem (isConj_iff.mpr ⟨g, rfl⟩) hP hm)
 
 /-- An isolated involution is central in each `2`-subgroup containing it. -/
 theorem mem_center (h : IsIsolatedInvolution t) (hP : IsPGroup 2 P) (ht : t ∈ P) :
@@ -308,8 +306,8 @@ theorem _root_.Sylow.isIsolatedInvolution_iff [Finite (Sylow 2 (centralizer {t})
   -- without moving t.
   have hS : (S : Subgroup G) ≤ centralizer {t} := by
     intro g hg
-    exact mem_centralizer_singleton_iff.mpr (mul_inv_eq_iff_eq_mul.mp
-      (hclosed (isConj_iff.mpr ⟨g, rfl⟩) (mul_mem (mul_mem hg htS) (inv_mem hg))))
+    exact mem_centralizer_singleton_iff_mul_mul_inv_eq.mpr
+      (hclosed (isConj_iff.mpr ⟨g, rfl⟩) (mul_mem (mul_mem hg htS) (inv_mem hg)))
   let z : centralizer {t} := ⟨x, mem_centralizer_singleton_iff.mpr hc⟩
   have hz : orderOf z ∣ 2 ^ 1 := by
     rw [← Subgroup.orderOf_coe, pow_one, ← ht, hx.orderOf_eq]
@@ -317,12 +315,11 @@ theorem _root_.Sylow.isIsolatedInvolution_iff [Finite (Sylow 2 (centralizer {t})
   have hyS : (y.val : G) ∈ S := by
     have hy' : y.val ∈ (S.subtype hS : Subgroup (centralizer {t})) := y.property
     rwa [Sylow.coe_subtype, mem_subgroupOf] at hy'
-  have he := hclosed (hx.trans ((centralizer {t}).subtype.map_isConj hy.symm)) hyS
+  have he : (y.val : G) = t :=
+    hclosed (hx.trans ((centralizer {t}).subtype.map_isConj hy.symm)) hyS
   obtain ⟨c, hc'⟩ := isConj_iff.mp hy
-  have he' := congrArg (centralizer {t}).subtype hc'
-  rw [map_mul, map_mul, map_inv, he] at he'
-  exact he'.symm.trans (mul_inv_eq_iff_eq_mul.mpr
-    (mem_centralizer_singleton_iff.mp c.property).eq)
+  have hfix := mem_centralizer_singleton_iff_mul_mul_inv_eq.mp c.property
+  simpa only [coe_mul, coe_inv, he, hfix, z] using (congrArg Subtype.val hc').symm
 
 /-- **Lifting from a normal subgroup.** For an isolated involution in a normal subgroup,
 membership in `Z*` can be tested in that subgroup. This allows reduction to the group
@@ -336,7 +333,7 @@ theorem IsIsolatedInvolution.mem_zStar_subgroup_iff [Finite G] (h : IsIsolatedIn
   obtain ⟨c, hc⟩ := isConj_iff.mp <|
     (h.isConj_subgroup_iff ht (hN.conj_mem t ht g)).mpr (isConj_iff.mpr ⟨g, rfl⟩)
   have hm := mem_map_of_mem N.subtype (mem_zStar_iff.mp hz c)
-  rw [map_subtype_piCore, hc, map_mul, map_inv, subtype_apply, subtype_apply] at hm
-  exact (mem_inf.mp hm).1
+  rw [map_subtype_piCore, hc] at hm
+  simpa using (mem_inf.mp hm).1
 
 end TauCeti
