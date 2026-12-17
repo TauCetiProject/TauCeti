@@ -29,9 +29,9 @@ independent columns `v₁, …, v_{d+1}`, whose products for `J` all vanish exce
 of `J'` into the orthogonal complement of the `v_j`; the ranks satisfy `#n = #m + 2 d + 1`.
 
 A matrix `Y` **lowers the flag** of the `v_j` with sum `σ` (`TauCeti.LowersFlag v Y σ`) if it maps
-the span of `v₁, …, v_j` into the span of `v₁, …, v_{j-1}` for `j ≤ d + 1`, and `σ` is the sum of
-the coefficients of `v_j` in `Y v_{j+1}`. It **induces** `Y'` on the image of `i₀`
-(`TauCeti.InducesModFlag v i₀ Y Y'`) if `Y i₀ = i₀ Y'` modulo the span of `v₁, …, v_d`.
+the right span of `v₁, …, v_j` into the right span of `v₁, …, v_{j-1}` for `j ≤ d + 1`, and `σ` is
+the sum of the right coefficients of `v_j` in `Y v_{j+1}`. It **induces** `Y'` on the image of `i₀`
+(`TauCeti.InducesModFlag v i₀ Y Y'`) if `Y i₀ = i₀ Y'` modulo the right span of `v₁, …, v_d`.
 
 The position is **stationary** for weights `μ` on `n` and `μ'` on `m` and maps `ι : X → n`,
 `ι' : X → m` of a common index set (`TauCeti.IsStationaryPosition`) if `μ v_j = v_{j+1}` for
@@ -114,9 +114,9 @@ section Semiring
 variable {R : Type*} [Semiring R] {n m : Type*} [Fintype n] [Fintype m] {d : ℕ}
 
 /-- The matrix `Y` **lowers the flag** of the columns `v₁, …, v_{d+1}` of `v` with sum `σ`: there
-is a strictly upper triangular `N` with `Y v_{b+1} = ∑_{a < b} N_{ab} v_{a+1}`, so that `Y` maps
-the span of `v₁, …, v_j` into the span of `v₁, …, v_{j-1}`, and `σ` is the sum of the coefficients
-`N_{a,a+1}` of `v_{a+1}` in `Y v_{a+2}`. -/
+is a strictly upper triangular `N` with `Y v_{b+1} = ∑_{a < b} v_{a+1} N_{ab}`, so that `Y` maps
+the right span of `v₁, …, v_j` into the right span of `v₁, …, v_{j-1}`, and `σ` is the sum of the
+right coefficients `N_{a,a+1}` of `v_{a+1}` in `Y v_{a+2}`. -/
 def LowersFlag (v : Matrix n (Fin (d + 1)) R) (Y : Matrix n n R) (σ : R) : Prop :=
   ∃ N : Matrix (Fin d) (Fin (d + 1)) R, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
     Y * v = v.submatrix id Fin.castSucc * N ∧ ∑ a : Fin d, N a a.succ = σ
@@ -127,8 +127,8 @@ theorem lowersFlag_iff {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} {σ : R
       Y * v = v.submatrix id Fin.castSucc * N ∧ ∑ a : Fin d, N a a.succ = σ :=
   Iff.rfl
 
-/-- The matrix `Y` **induces** `Y'` on the image of `i₀`: `Y i₀ = i₀ Y'` modulo the span of the
-first `d` columns `v₁, …, v_d` of `v`. -/
+/-- The matrix `Y` **induces** `Y'` on the image of `i₀`: `Y i₀ = i₀ Y'` modulo the right span of
+the first `d` columns `v₁, …, v_d` of `v`. -/
 def InducesModFlag (v : Matrix n (Fin (d + 1)) R) (i₀ : Matrix n m R) (Y : Matrix n n R)
     (Y' : Matrix m m R) : Prop :=
   ∃ C : Matrix (Fin d) m R, Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C

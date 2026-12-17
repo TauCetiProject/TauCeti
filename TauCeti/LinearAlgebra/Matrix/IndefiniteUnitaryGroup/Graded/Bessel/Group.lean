@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Data.Fin.Rev
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -632,33 +633,48 @@ theorem _root_.Matrix.UnitaryGroup.splitGramGrading_unitaryGroupEquiv_splitInclu
   apply Subtype.ext; apply Units.ext
   rw [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv, Equiv.symm_symm,
     coe_splitInclusion, coe_gradedInclusion]
-  have hstr (a : Fin (2 * ϱ + 1)) (x : X) :
-      gradedSplitEquiv X ϱ (.inr a) ≠ .inr (.inl (.inl x)) := fun hax ↦ by
-    have h' := congrArg (gradedSplitEquiv X ϱ).symm hax
-    rw [Equiv.symm_apply_apply, gradedSplitEquiv_symm_inr_inl_inl] at h'
-    exact Sum.inr_ne_inl h'
-  have h1 (p q : SplitIndex ϱ (X ⊕ Unit))
-      (hpq : (∀ x, p ≠ .inr (.inl (.inl x))) ∨ (∀ y, q ≠ .inr (.inl (.inl y)))) :
-      fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
-          (fromBlocks (fromBlocks (h : Matrix X X R) 0 0 (1 : Matrix Unit Unit R)) 0 0 1) p q =
-        (1 : Matrix (SplitIndex ϱ (X ⊕ Unit)) (SplitIndex ϱ (X ⊕ Unit)) R) p q := by
-    have hone : fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
-        (fromBlocks (fromBlocks (1 : Matrix X X R) 0 0 (1 : Matrix Unit Unit R)) 0 0 1) =
-        (1 : Matrix (SplitIndex ϱ (X ⊕ Unit)) (SplitIndex ϱ (X ⊕ Unit)) R) := by
-      simp only [Matrix.fromBlocks_one]
-    rw [← hone]
-    rcases p with a | (x | ⟨⟩) | a <;> rcases q with b | (y | ⟨⟩) | b <;>
-      simp [Matrix.one_apply] at hpq ⊢
-  have hsub1 (i j : X ⊕ Fin (2 * ϱ + 1)) :
-      (1 : Matrix (SplitIndex ϱ (X ⊕ Unit)) (SplitIndex ϱ (X ⊕ Unit)) R)
-        (gradedSplitEquiv X ϱ i) (gradedSplitEquiv X ϱ j) =
-        (1 : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) i j :=
-    congrFun₂ (Matrix.submatrix_one_equiv (α := R) (gradedSplitEquiv X ϱ)) i j
-  ext (x | a) (y | b)
-  · simp [gradedSplitEquiv_inl]
-  · rw [Matrix.submatrix_apply, h1 _ _ (Or.inr (hstr b)), hsub1]; simp
-  · rw [Matrix.submatrix_apply, h1 _ _ (Or.inl (hstr a)), hsub1]; simp
-  · rw [Matrix.submatrix_apply, h1 _ _ (Or.inl (hstr a)), hsub1]; simp [Matrix.one_apply]
+  let H : Matrix X X R := h
+  let e₁ : SplitIndex ϱ (X ⊕ Unit) ≃ X ⊕ ((Unit ⊕ Fin ϱ) ⊕ Fin ϱ) :=
+    (Equiv.sumComm (Fin ϱ) ((X ⊕ Unit) ⊕ Fin ϱ)).trans
+      (((Equiv.sumAssoc X Unit (Fin ϱ)).sumCongr (Equiv.refl (Fin ϱ))).trans
+        (Equiv.sumAssoc X (Unit ⊕ Fin ϱ) (Fin ϱ)))
+  have hM : (fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
+      (fromBlocks (fromBlocks H 0 0 (1 : Matrix Unit Unit R)) 0 0 1)).submatrix e₁.symm e₁.symm =
+      fromBlocks H 0 0 1 := by
+    rw [show (e₁.symm : _ → _) = (Sum.swap ∘ Sum.map (Equiv.sumAssoc X Unit (Fin ϱ)).symm id) ∘
+        (Equiv.sumAssoc X (Unit ⊕ Fin ϱ) (Fin ϱ)).symm from rfl,
+      ← Matrix.submatrix_submatrix, ← Matrix.submatrix_submatrix,
+      Matrix.fromBlocks_submatrix_sum_swap_sum_swap, Matrix.fromBlocks_submatrix_sumMap,
+      Matrix.submatrix_id_id]
+    have hinner := Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm H 0 0
+      (1 : Matrix Unit Unit R) 0 0 0 0 (1 : Matrix (Fin ϱ) (Fin ϱ) R)
+    simp only [Matrix.fromRows_zero, Matrix.fromCols_zero, Matrix.fromBlocks_one] at hinner
+    simpa only [hinner, Matrix.submatrix_zero, Pi.zero_apply, Matrix.fromRows_zero,
+      Matrix.fromCols_zero, Matrix.fromBlocks_one] using
+      Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm H 0 0
+        (1 : Matrix (Unit ⊕ Fin ϱ) (Unit ⊕ Fin ϱ) R) 0 0 0 0 (1 : Matrix (Fin ϱ) (Fin ϱ) R)
+  let e₂ : X ⊕ Fin (2 * ϱ + 1) ≃ X ⊕ ((Unit ⊕ Fin ϱ) ⊕ Fin ϱ) := (gradedSplitEquiv X ϱ).trans e₁
+  have he₂_inl (x : X) : e₂ (.inl x) = .inl x := by simp [e₂, e₁, gradedSplitEquiv_inl]
+  have he₂_symm_inl (x : X) : e₂.symm (.inl x) = .inl x :=
+    e₂.injective (by rw [Equiv.apply_symm_apply, he₂_inl])
+  let f : Fin (2 * ϱ + 1) ≃ (Unit ⊕ Fin ϱ) ⊕ Fin ϱ :=
+    { toFun a := (e₂ (.inr a)).getRight <| by cases h' : e₂ (.inr a) with
+        | inl x => exact absurd (e₂.injective (h'.trans (he₂_inl x).symm)) Sum.inr_ne_inl
+        | inr _ => rfl
+      invFun b := (e₂.symm (.inr b)).getRight <| by cases h' : e₂.symm (.inr b) with
+        | inl x => exact absurd (e₂.symm.injective (h'.trans (he₂_symm_inl x).symm)) Sum.inr_ne_inl
+        | inr _ => rfl
+      left_inv a := Sum.inr.inj (by rw [Sum.inr_getRight, Sum.inr_getRight, Equiv.symm_apply_apply])
+      right_inv b :=
+        Sum.inr.inj (by rw [Sum.inr_getRight, Sum.inr_getRight, Equiv.apply_symm_apply]) }
+  have he₂_eq : e₁ ∘ gradedSplitEquiv X ϱ = Sum.map id f :=
+    funext fun i ↦ i.casesOn he₂_inl fun _ ↦ (Sum.inr_getRight _ _).symm
+  rw [show fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
+      (fromBlocks (fromBlocks H 0 0 (1 : Matrix Unit Unit R)) 0 0 1) =
+      (fromBlocks H 0 0 1).submatrix e₁ e₁ by
+    rw [← hM, Matrix.submatrix_submatrix, Equiv.symm_comp_self, Matrix.submatrix_id_id],
+    Matrix.submatrix_submatrix, he₂_eq, Matrix.fromBlocks_submatrix_sumMap]
+  simp [H, Matrix.submatrix_one_equiv]
 
 /-- The embedding of `U(X)` as the `X`-block is injective. -/
 theorem gradedInclusion_injective : Function.Injective (gradedInclusion X s N) := fun a b h ↦
@@ -1064,9 +1080,8 @@ theorem exists_gradedUnipotent_fixing_frame_dual_eq {ϱ : ℕ} {N : R} (hN : IsL
   refine ⟨q, fun a ha ↦ ?_, fun b ↦ ?_⟩
   · have hq_col (k : X ⊕ Fin (2 * ϱ + 1)) :
         Q k (.inr a) = (1 : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) k (.inr a) := by
-      have hfr : e (.inr a) = besselFrame ⟨a, by omega⟩ := by
-        simpa [gradedBesselFrameIndex_apply] using
-          gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨a, by omega⟩
+      have hfr : e (.inr a) = besselFrame ⟨a, by omega⟩ :=
+        gradedSplitEquiv_inr_eq_besselFrame ha
       rw [hq_entry, hfr, Matrix.besselEichler_apply_besselFrame, ← hfr]
       simp only [Matrix.one_apply, e.injective.eq_iff]
     rw [hinv_eq]; ext k

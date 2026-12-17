@@ -309,9 +309,8 @@ theorem mem_positionGroup_besselFrameMatrix_iff (hN : IsLeftRegular N)
       intro i b hb0 hib
       have hb_le : b.val ≤ ϱ := by rw [gradedGrade_inr] at hb0; omega
       let b' : Fin (ϱ + 1) := ⟨b.val, by omega⟩
-      have hb'_eq : gradedSplitEquiv κ ϱ (.inr b) = besselFrame b' := by
-        simpa [b', gradedBesselFrameIndex_apply] using
-          gradedSplitEquiv_gradedBesselFrameIndex (X := κ) (ϱ := ϱ) ⟨b.val, by omega⟩
+      have hb'_eq : gradedSplitEquiv κ ϱ (.inr b) = besselFrame b' :=
+        gradedSplitEquiv_inr_eq_besselFrame hb_le
       have hle : b'.val ≤ splitLevel (gradedSplitEquiv κ ϱ i) := by
         have hli := two_mul_splitLevel_gradedSplitEquiv ϱ i
         have hlb := two_mul_splitLevel_gradedSplitEquiv (X := κ) ϱ (.inr b)

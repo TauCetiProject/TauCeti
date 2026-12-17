@@ -7,17 +7,19 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
-import Mathlib.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The flag-lowering subgroup of a unitary position
 
-Given a matrix `v : Matrix n (Fin (d + 1)) K`, `TauCeti.LowersFlag v Y σ` expresses that `Y` maps
-the flag of columns of `v` strictly downwards with superdiagonal sum `σ`. This file proves closure
-of `TauCeti.LowersFlag` under `0`, negation, addition, multiplication (with sum `0`), higher
-powers (`k ≥ 2`, sum `0`), partial geometric sums, multiplicative shifts `g * h - 1`, and
-inversion `g⁻¹ - 1` (`g : GL n K`). It defines the **flag-lowering subgroup**
-`TauCeti.flagLoweringSubgroup v : Subgroup (GL n K)` and its restriction, the **position group**
+Given a matrix `v : Matrix n (Fin (d + 1)) R`, `TauCeti.LowersFlag v Y σ` expresses that `Y` maps
+the flag of columns of `v` strictly downwards with superdiagonal sum `σ`. Over a semiring `R`, this
+file proves closure of `TauCeti.LowersFlag` under `0`, addition, multiplication (with sum `0`),
+higher powers (`k ≥ 2`, sum `0`), and nilpotence `Y ^ (d + 1) * v = 0`. Over a ring `R`, it adds
+negation, partial geometric sums, multiplicative shifts `g * h - 1`, and inversion `g⁻¹ - 1`
+(`g : GL n R`), and defines the **flag-lowering subgroup**
+`TauCeti.flagLoweringSubgroup v : Subgroup (GL n R)`. Over a ring with involution `[StarRing R]`,
+it defines its restriction, the **position group**
 `TauCeti.positionGroup J v : Subgroup (Matrix.unitaryGroupOf J)`.
 
 For a position `(v, i₀)` of `U(J')` in `U(J)`, `TauCeti.positionGroup J v` is the group of the
@@ -39,13 +41,14 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
 * `TauCeti.LowersFlag.geom_sum_sub_one`: partial geometric sums `∑ k ∈ range (m + 2), Y ^ k - 1`
   lower the flag with sum `σ`.
 * `TauCeti.LowersFlag.mul_sub_one`, `TauCeti.LowersFlag.inv_sub_one`: closure under `g * h - 1`
-  and `g⁻¹ - 1` (`g : GL n K`).
+  and `g⁻¹ - 1` (`g : GL n R`, over a ring `R`).
 * `TauCeti.flagLoweringSubgroup`, `TauCeti.mem_flagLoweringSubgroup_iff`,
-  `TauCeti.inv_mul_mul_mem_flagLoweringSubgroup_iff`: the subgroup of `GL n K` of matrices `g`
-  with `g - 1` flag-lowering, and its covariance under conjugation.
+  `TauCeti.inv_mul_mul_mem_flagLoweringSubgroup_iff`: over a ring `R`, the subgroup of `GL n R` of
+  matrices `g` with `g - 1` flag-lowering, and its covariance under conjugation.
 * `TauCeti.positionGroup`, `TauCeti.mem_positionGroup_iff`,
-  `TauCeti.frameEquiv_mem_positionGroup_iff`: its restriction to `Matrix.unitaryGroupOf J`, the
-  position group, and its covariance under `Matrix.unitaryGroupOf.frameEquiv`.
+  `TauCeti.frameEquiv_mem_positionGroup_iff`: over a ring with involution (`[Ring R] [StarRing R]`),
+  its restriction to `Matrix.unitaryGroupOf J`, the position group, and its covariance under
+  `Matrix.unitaryGroupOf.frameEquiv`.
 * `TauCeti.positionSum`, `TauCeti.lowersFlag_positionSum`, `TauCeti.positionSum_eq`: the
   superdiagonal flag-lowering sum on `positionGroup J v`, additive when the columns of `v` are
   linearly independent (`positionSum_one`, `positionSum_mul`, `positionSum_inv`).
@@ -96,19 +99,13 @@ open Finset Matrix
 
 namespace TauCeti
 
-section Ring
+section Semiring
 
-variable {R : Type*} [Ring R] {n : Type*} [Fintype n] {d : ℕ} {v : Matrix n (Fin (d + 1)) R}
+variable {R : Type*} [Semiring R] {n : Type*} [Fintype n] {d : ℕ} {v : Matrix n (Fin (d + 1)) R}
 
 /-- The zero matrix lowers any flag with sum `0`. -/
 theorem LowersFlag.zero : LowersFlag v 0 0 :=
   lowersFlag_iff.mpr ⟨0, fun _ _ _ ↦ rfl, by simp, by simp⟩
-
-/-- Negating a flag-lowering matrix negates its sum. -/
-theorem LowersFlag.neg {Y : Matrix n n R} {σ : R} (h : LowersFlag v Y σ) :
-    LowersFlag v (-Y) (-σ) := by
-  obtain ⟨N, hN, hYv, rfl⟩ := lowersFlag_iff.mp h
-  exact lowersFlag_iff.mpr ⟨-N, fun a b hab ↦ by simp [hN a b hab], by simp [hYv], by simp⟩
 
 /-- The sum of two flag-lowering matrices lowers the flag with the sum of their sums. -/
 theorem LowersFlag.add {Y₁ Y₂ : Matrix n n R} {σ₁ σ₂ : R} (h₁ : LowersFlag v Y₁ σ₁)
@@ -117,13 +114,6 @@ theorem LowersFlag.add {Y₁ Y₂ : Matrix n n R} {σ₁ σ₂ : R} (h₁ : Lowe
   obtain ⟨N₂, hN₂, hY₂, rfl⟩ := lowersFlag_iff.mp h₂
   exact lowersFlag_iff.mpr ⟨N₁ + N₂, fun a b hab ↦ by simp [hN₁ a b hab, hN₂ a b hab],
     by rw [Matrix.add_mul, hY₁, hY₂, Matrix.mul_add], by simp [Finset.sum_add_distrib]⟩
-
-/-- If `Y * v = v₁…v_d * N`, then `Y` maps `v₁, …, v_d` by the first `d` columns of `N`. -/
-private theorem mul_submatrix_castSucc_of_mul_eq {Y : Matrix n n R}
-    {N : Matrix (Fin d) (Fin (d + 1)) R} (h : Y * v = v.submatrix id Fin.castSucc * N) :
-    Y * v.submatrix id Fin.castSucc =
-      v.submatrix id Fin.castSucc * N.submatrix id Fin.castSucc := by
-  ext i j; simpa [Matrix.mul_apply] using congrFun (congrFun h i) j.castSucc
 
 /-- The product of two flag-lowering matrices lowers the flag with sum `0`. -/
 theorem LowersFlag.mul {Y₁ Y₂ : Matrix n n R} {σ₁ σ₂ : R} (h₁ : LowersFlag v Y₁ σ₁)
@@ -134,22 +124,15 @@ theorem LowersFlag.mul {Y₁ Y₂ : Matrix n n R} {σ₁ σ₂ : R} (h₁ : Lowe
       (N₁.submatrix id Fin.castSucc * N₂) a b = 0 := by
     rw [Matrix.mul_apply]; exact Finset.sum_eq_zero fun k _ ↦
       if h : k.val ≤ a.val then by simp [hN₁ a k.castSucc h] else by simp [hN₂ k b (by omega)]
+  have hY₁' : Y₁ * v.submatrix id Fin.castSucc =
+      v.submatrix id Fin.castSucc * N₁.submatrix id Fin.castSucc := by
+    rw [Matrix.mul_submatrix_id_left, hY₁, ← Matrix.mul_submatrix_id_left]
   exact lowersFlag_iff.mpr ⟨N₁.submatrix id Fin.castSucc * N₂,
     fun a b hab ↦ hM a b (by omega),
-    by rw [Matrix.mul_assoc, hY₂, ← Matrix.mul_assoc, mul_submatrix_castSucc_of_mul_eq hY₁,
-      Matrix.mul_assoc],
+    by rw [Matrix.mul_assoc, hY₂, ← Matrix.mul_assoc, hY₁', Matrix.mul_assoc],
     Finset.sum_eq_zero fun a _ ↦ hM a a.succ le_rfl⟩
 
 variable [DecidableEq n]
-
-/-- If `g - 1` and `h - 1` lower the flag with sums `σ₁` and `σ₂`, then `g * h - 1` lowers the
-flag with sum `σ₁ + σ₂`. -/
-theorem LowersFlag.mul_sub_one {g h : Matrix n n R} {σ₁ σ₂ : R}
-    (hg : LowersFlag v (g - 1) σ₁) (hh : LowersFlag v (h - 1) σ₂) :
-    LowersFlag v (g * h - 1) (σ₁ + σ₂) := by
-  have hmul : g * h - 1 = (g - 1) * (h - 1) + ((g - 1) + (h - 1)) := by noncomm_ring
-  rw [hmul]
-  simpa using (hg.mul hh).add (hg.add hh)
 
 /-- Any power `Y ^ k` (`k ≥ 2`) of a flag-lowering matrix lowers the flag with sum `0`. -/
 theorem LowersFlag.pow {Y : Matrix n n R} {σ : R} (h : LowersFlag v Y σ) {k : ℕ}
@@ -171,6 +154,29 @@ theorem LowersFlag.pow_mul_eq_zero {Y : Matrix n n R} {σ : R} (h : LowersFlag v
     exact Finset.sum_eq_zero fun a _ ↦ if haj : j.val ≤ a.val then by simp [hN a j haj] else by
       have h0 := ih i a.castSucc (by simp only [Fin.val_castSucc]; omega)
       simp only [Matrix.mul_apply] at h0 ⊢; simp [h0]
+
+end Semiring
+
+section Ring
+
+variable {R : Type*} [Ring R] {n : Type*} [Fintype n] {d : ℕ} {v : Matrix n (Fin (d + 1)) R}
+
+/-- Negating a flag-lowering matrix negates its sum. -/
+theorem LowersFlag.neg {Y : Matrix n n R} {σ : R} (h : LowersFlag v Y σ) :
+    LowersFlag v (-Y) (-σ) := by
+  obtain ⟨N, hN, hYv, rfl⟩ := lowersFlag_iff.mp h
+  exact lowersFlag_iff.mpr ⟨-N, fun a b hab ↦ by simp [hN a b hab], by simp [hYv], by simp⟩
+
+variable [DecidableEq n]
+
+/-- If `g - 1` and `h - 1` lower the flag with sums `σ₁` and `σ₂`, then `g * h - 1` lowers the
+flag with sum `σ₁ + σ₂`. -/
+theorem LowersFlag.mul_sub_one {g h : Matrix n n R} {σ₁ σ₂ : R}
+    (hg : LowersFlag v (g - 1) σ₁) (hh : LowersFlag v (h - 1) σ₂) :
+    LowersFlag v (g * h - 1) (σ₁ + σ₂) := by
+  have hmul : g * h - 1 = (g - 1) * (h - 1) + ((g - 1) + (h - 1)) := by noncomm_ring
+  rw [hmul]
+  simpa using (hg.mul hh).add (hg.add hh)
 
 /-- If `Y` lowers the flag with sum `σ`, then the shifted partial geometric sum
 `∑ k ∈ range (m + 2), Y ^ k - 1` also lowers the flag with sum `σ`. -/
@@ -416,8 +422,8 @@ private theorem formAdjoint_conj_mul (hP : IsUnitaryPosition J J' d v i₀) (hJ 
     simpa [Matrix.sub_mul, Matrix.mul_sub, sub_add_eq_add_sub] using hC
   have hg₁v : ((g₁.val : GL n K) : Matrix n n K) * v.submatrix id Fin.castSucc =
       v.submatrix id Fin.castSucc * (1 + N.submatrix id Fin.castSucc) := by
-    rw [Matrix.mul_add, ← mul_submatrix_castSucc_of_mul_eq hN, Matrix.sub_mul, Matrix.one_mul,
-      Matrix.mul_one, add_sub_cancel]
+    rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_submatrix_id_left (v.submatrix id Fin.castSucc),
+      ← hN, ← Matrix.mul_submatrix_id_left, Matrix.sub_mul, Matrix.one_mul, add_sub_cancel]
   have hzero : formAdjoint J' J i₀ * ((g₁.val : GL n K) : Matrix n n K) *
       v.submatrix id Fin.castSucc = 0 := by
     rw [Matrix.mul_assoc, hg₁v, ← Matrix.mul_assoc, hP.formAdjoint_mul_submatrix_eq_zero,
