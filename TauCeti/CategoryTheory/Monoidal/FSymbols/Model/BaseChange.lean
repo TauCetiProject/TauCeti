@@ -79,15 +79,7 @@ theorem mapFunctorSimpleIso_hom_apply (f : R →+* S) (a b : ι)
     (mapFunctorSimpleIso P f a).hom b i j = 1 := by
   have hb : b = a := eq_of_simple_basis j
   subst b
-  let _ : Unique (((mapFunctor P f).obj (simple P a)).basis a) := by
-    rw [mapFunctor_obj_basis]
-    infer_instance
-  unfold mapFunctorSimpleIso
-  rw [isoOfEquiv_hom_apply, PEquiv.toMatrix_apply]
-  apply ite_eq_left
-  rw [Equiv.toPEquiv_apply]
-  congr
-  exact Subsingleton.elim _ _
+  exact isoOfEquiv_hom_apply_of_subsingleton _ _ _ _
 
 /-- Every legal matrix entry of the distinguished-simple comparison inverse is one.
 The source basis vector forces its grade to be the simple object's grade. -/
@@ -98,15 +90,7 @@ theorem mapFunctorSimpleIso_inv_apply (f : R →+* S) (a b : ι)
     (mapFunctorSimpleIso P f a).inv b i j = 1 := by
   have hb : b = a := eq_of_simple_basis i
   subst b
-  let _ : Unique (((mapFunctor P f).obj (simple P a)).basis a) := by
-    rw [mapFunctor_obj_basis]
-    infer_instance
-  unfold mapFunctorSimpleIso
-  rw [isoOfEquiv_inv_apply, PEquiv.toMatrix_apply]
-  apply ite_eq_left
-  rw [Equiv.toPEquiv_apply]
-  congr
-  exact Subsingleton.elim _ _
+  exact isoOfEquiv_inv_apply_of_subsingleton _ _ _ _
 
 /-- Every object of the target model is in the essential image: its basis can also be read over
 the source ring. -/
