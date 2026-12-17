@@ -119,6 +119,8 @@ Unqualified names above are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 * `exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range`, in the namespace
   `TauCeti.SmoothTwoForm.HamiltonianTorusData`: on a symplectic toric manifold, this holds over
   every open star-convex subset of the interior of the moment polytope.
+* `TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`: translating the argument of a gradient `k = ∇F`
+  gives the gradient of the translate of `F`.
 * `exists_hasFDerivAt_eq_smul_of_weightChart`, in the namespace
   `TauCeti.SmoothTwoForm.IsMomentMap`: read in a weight chart, automorphisms over an open set of
   moment values are moment twists by gradients near every point of the chart.
@@ -879,6 +881,21 @@ end Toric
 
 end SmoothTwoForm.HamiltonianTorusData
 
+omit [FiniteDimensional ℝ E] in
+/-- **Translating a gradient.** If `k = ∇F` is smooth on `V`, then `c ↦ k (c - d)` is smooth and
+is the gradient of the smooth function `c ↦ F (c - d)` on every set `W` mapped into `V` by
+`c ↦ c - d`. -/
+theorem contDiffOn_and_hasFDerivAt_comp_sub {V W : Set (StrongDual ℝ E)} {d : StrongDual ℝ E}
+    (hWV : MapsTo (fun c ↦ c - d) W V) {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ}
+    (hk : ContDiffOn ℝ ∞ k V) (hF : ContDiffOn ℝ ∞ F V)
+    (hkF : ∀ c ∈ V, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
+    ContDiffOn ℝ ∞ (fun c ↦ k (c - d)) W ∧ ContDiffOn ℝ ∞ (fun c ↦ F (c - d)) W ∧
+      ∀ c ∈ W, HasFDerivAt (fun c ↦ F (c - d))
+        (NormedSpace.inclusionInDoubleDual ℝ E (k (c - d))) c :=
+  ⟨hk.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
+    hF.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
+    fun _ hc ↦ (hasFDerivAt_comp_sub d).2 (hkF _ (hWV hc))⟩
+
 /-! ### Local classification at the fixed points of symplectic toric manifolds -/
 
 namespace SmoothTwoForm.IsMomentMap
@@ -1059,11 +1076,10 @@ theorem exists_hasFDerivAt_eventually_eq_momentTwist_of_mem_fixedPoints
         simpa only [Set.mem_preimage, Set.mem_ofPred_eq, PartialDiffeomorph.symm_toPartialEquiv,
           chart.left_inv hy] using (hUN hyU).2) (z₀ := 0) (by simpa using hU0)
   -- Translate from `μ_α = μ - c₀` back to `μ`.
+  obtain ⟨hk', hF', hkF'⟩ :=
+    contDiffOn_and_hasFDerivAt_comp_sub (mapsTo_preimage (fun c ↦ c - c₀) V) hk hF hkF
   refine ⟨(fun c ↦ c - c₀) ⁻¹' V, hV.preimage (continuous_id.sub continuous_const),
-    by simpa using h0V, fun c ↦ k (c - c₀), fun c ↦ F (c - c₀),
-    hk.comp (contDiff_id.sub contDiff_const).contDiffOn fun _ hc ↦ hc,
-    hF.comp (contDiff_id.sub contDiff_const).contDiffOn fun _ hc ↦ hc,
-    fun c hc ↦ (hkF _ hc).comp c ((hasFDerivAt_id c).sub_const c₀) |>.congr_fderiv (by simp), ?_⟩
+    by simpa using h0V, fun c ↦ k (c - c₀), fun c ↦ F (c - c₀), hk', hF', hkF', ?_⟩
   have hcont : ContinuousAt (fun x ↦ weightMomentMap α (chart x)) p :=
     (continuous_weightMomentMap α).continuousAt.comp
       (chart.contMDiffOn.contMDiffAt (chart.open_source.mem_nhds hpc)).continuousAt

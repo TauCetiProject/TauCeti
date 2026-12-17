@@ -11,7 +11,6 @@ import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
@@ -43,14 +42,14 @@ at `p` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`) the torus a
 rotating the coordinates by characters whose weights form a basis of `𝔤*`, the form is the
 standard one and `μ = v + μ_α`. The automorphisms of this model are moment twists by gradients near
 every point of `ℂⁿ`, including those with some vanishing coordinates
-(`TauCeti.exists_hasFDerivAt_eq_smul_of_weightChart`). Since the fibres of `μ` are orbits and `M`
-is compact, the preimage of a small neighbourhood of `v` lies in the chart. So the statement holds
-at every value close enough to the value of a fixed point.
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_hasFDerivAt_eq_smul_of_weightChart`). Since the
+fibres of `μ` are orbits and `M` is compact, the preimage of a small neighbourhood of `v` lies in
+the chart. So the statement holds at every value close enough to the value of a fixed point.
 
 **Moving a value towards a vertex.** For an arbitrary value `a = μ(x)`, choose a fixed point `p`
 such that `a + δ • (a - v)` still lies in `Δ` for some `δ > 0`; such a fixed point exists as `a`
 is a convex combination of the finitely many fixed-point values
-(`Set.Finite.exists_mem_exists_pos_add_smul_sub_mem_convexHull`). Near each of its points the
+(`TauCeti.exists_mem_exists_pos_add_smul_sub_mem_convexHull`). Near each of its points the
 polytope is a translated cone, the local cone of Hilgert, Neeb and Plank
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.convexHull_range_eventuallyEq_vadd_localCone`), and
 along the segment from `v` to `a` these cones agree, by convexity
@@ -105,14 +104,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 omit [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] in
-/-- If `a + d = b` in `𝔤*`, then `a = b - d` read as continuous functionals. -/
-private theorem toContinuousLinearMap_eq_sub_of_add_eq {a b d : Module.Dual ℝ (GroupLieAlgebra I G)}
-    (h : a + d = b) :
-    (LinearMap.toContinuousLinearMap a : StrongDual ℝ E) =
-      LinearMap.toContinuousLinearMap b - LinearMap.toContinuousLinearMap d := by
-  have h₁ := map_add (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) a d
-  rw [h] at h₁
-  exact eq_sub_of_add_eq h₁.symm
+/-- If `a + d = b` in `𝔤*`, then the same holds read as continuous functionals. -/
+private theorem toContinuousLinearMap_add_eq_of_add_eq
+    {a b d : Module.Dual ℝ (GroupLieAlgebra I G)} (h : a + d = b) :
+    (LinearMap.toContinuousLinearMap a : StrongDual ℝ E) +
+      (LinearMap.toContinuousLinearMap d : StrongDual ℝ E) =
+        (LinearMap.toContinuousLinearMap b : StrongDual ℝ E) :=
+  (map_add (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) a d).symm.trans
+    (congrArg _ h)
 
 variable (σ μ) in
 /-- `Φ` is an automorphism over the set `U` of moment values: at every point whose moment value
@@ -124,6 +123,15 @@ private def IsAutomorphismOver (U : Set (StrongDual ℝ E)) (Φ : M → M) : Pro
       (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') Φ y v) (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') Φ y w) =
         SmoothBundleForm.eval₂ σ y v w) ∧
     (∀ g : G, Φ (g • y) = g • Φ y) ∧ μ (Φ y) = μ y
+
+omit [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E']
+  [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
+/-- An automorphism over `U` maps the points over `U` to points over `U`. -/
+private theorem IsAutomorphismOver.mapsTo {U : Set (StrongDual ℝ E)} {Φ : M → M}
+    (hΦ : IsAutomorphismOver σ μ U Φ) :
+    MapsTo Φ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' U)
+      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' U) :=
+  fun y hy ↦ by simpa only [mem_preimage, (hΦ y hy).2.2.2] using hy
 
 variable (I G μ) in
 /-- `Φ` is a moment twist by a gradient over the open set `V`: `Φ y = exp (k (μ y)) • y` whenever
@@ -145,12 +153,10 @@ private theorem isGradientTwistOver_of_sub {V W : Set (StrongDual ℝ E)} {d : S
       Φ y = mulInvariantExp (I := I) (G := G)
         (k ((LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) - d) :
           GroupLieAlgebra I G) • y) :
-    IsGradientTwistOver I G μ W Φ :=
-  ⟨fun c ↦ k (c - d), fun c ↦ F (c - d),
-    hk.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
-    hF.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
-    fun c hc ↦ ((hkF _ (hWV hc)).comp c ((hasFDerivAt_id c).sub_const d)).congr_fderiv (by simp),
-    fun y hy ↦ by rw [momentTwist_apply]; exact hΦ y hy⟩
+    IsGradientTwistOver I G μ W Φ := by
+  obtain ⟨hk', hF', hkF'⟩ := contDiffOn_and_hasFDerivAt_comp_sub hWV hk hF hkF
+  exact ⟨fun c ↦ k (c - d), fun c ↦ F (c - d), hk', hF', hkF', fun y hy ↦ by
+    rw [momentTwist_apply]; exact hΦ y hy⟩
 
 /-! ### Transport along local isomorphisms -/
 
@@ -172,7 +178,7 @@ private theorem isAutomorphismOver_conj (Ψ : PartialDiffeomorph 𝓘(ℝ, E') �
   set μ' : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
   set D : StrongDual ℝ E := LinearMap.toContinuousLinearMap d
   have hμΨ (z : M) (hz : z ∈ Ψ.source) : μ' (Ψ z) = μ' z - D :=
-    toContinuousLinearMap_eq_sub_of_add_eq (hΨμ z hz)
+    eq_sub_of_add_eq (toContinuousLinearMap_add_eq_of_add_eq (hΨμ z hz))
   have hsymm_src (y : M) (hy : y ∈ Ψ.target) : Ψ.symm y ∈ Ψ.source := Ψ.map_target hy
   have hsymm_inv (y : M) (hy : y ∈ Ψ.target) : Ψ (Ψ.symm y) = y := Ψ.right_inv hy
   have hμsymm (y : M) (hy : y ∈ Ψ.target) : μ' (Ψ.symm y) = μ' y + D := by
@@ -183,8 +189,7 @@ private theorem isAutomorphismOver_conj (Ψ : PartialDiffeomorph 𝓘(ℝ, E') �
     rw [← hgΨ]
     exact Ψ.left_inv hgs
   -- `Φ` sends the points over `U₁` into the source of `Ψ`, and `Ψ⁻¹` the points over `U₂` there.
-  have hΦs (z : M) (hz : μ' z ∈ U₁) : Φ z ∈ Ψ.source :=
-    hU₁s (show μ' (Φ z) ∈ U₁ by simpa only [μ', (hΦ z hz).2.2.2] using hz)
+  have hΦs (z : M) (hz : μ' z ∈ U₁) : Φ z ∈ Ψ.source := hU₁s (hΦ.mapsTo hz)
   have hU₂U₁' (y : M) (hy : μ' y ∈ U₂) : μ' (Ψ.symm y) ∈ U₁ := by
     rw [hμsymm y (hU₂t hy)]
     exact hU₂U₁ _ hy
@@ -203,12 +208,12 @@ private theorem isAutomorphismOver_conj (Ψ : PartialDiffeomorph 𝓘(ℝ, E') �
   refine ⟨((Ψ.contMDiffOn.contMDiffAt (Ψ.open_source.mem_nhds (hΦs _ hz))).comp _ h₁).comp y
     (Ψ.symm.contMDiffOn.contMDiffAt (Ψ.open_target.mem_nhds hyt)), fun v w ↦ hcomp.apply hy v w,
     fun g ↦ ?_, ?_⟩
-  · change Ψ (Φ (Ψ.symm (g • y))) = g • Ψ (Φ (Ψ.symm y))
+  · beta_reduce
     rw [hsymm_smul g y hyt, h₃, (hΨg g _ (hΦs _ hz)).2]
-  · apply LinearMap.toContinuousLinearMap.injective
-    change μ' (Ψ (Φ (Ψ.symm y))) = μ' y
-    rw [hμΨ _ (hΦs _ hz), show μ' (Φ (Ψ.symm y)) = μ' (Ψ.symm y) by simp only [μ', h₄],
-      hμsymm y hyt, add_sub_cancel_right]
+  · have hμ : μ' (Ψ (Φ (Ψ.symm y))) = μ' y := by
+      rw [hμΨ _ (hΦs _ hz), show μ' (Φ (Ψ.symm y)) = μ' (Ψ.symm y) by simp only [μ', h₄],
+        hμsymm y hyt, add_sub_cancel_right]
+    exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective hμ
 
 omit [FiniteDimensional ℝ E'] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
 /-- **Transporting the classification along a local isomorphism.** With `Ψ`, `d`, `U₁` and `U₂`
@@ -232,7 +237,7 @@ private theorem exists_isGradientTwistOver_of_partialDiffeomorph
   set μ' : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
   set D : StrongDual ℝ E := LinearMap.toContinuousLinearMap d
   have hμΨ (z : M) (hz : z ∈ Ψ.source) : μ' (Ψ z) = μ' z - D :=
-    toContinuousLinearMap_eq_sub_of_add_eq (hΨμ z hz)
+    eq_sub_of_add_eq (toContinuousLinearMap_add_eq_of_add_eq (hΨμ z hz))
   obtain ⟨V₂, hV₂, hcV₂, hV₂U₂, k, F, hk, hF, hkF, hEq⟩ :=
     hcls _ (isAutomorphismOver_conj Ψ hΨg hΨσ hΨμ hU₁s hU₂t hU₂U₁ hΦ)
   have hVU (c' : StrongDual ℝ E) (hc' : c' - D ∈ V₂) : c' ∈ U₁ := by
@@ -241,11 +246,11 @@ private theorem exists_isGradientTwistOver_of_partialDiffeomorph
     fun c' hc' ↦ hVU c' hc', isGradientTwistOver_of_sub subset_rfl hk hF hkF fun y hy ↦ ?_⟩
   -- Read at `Ψ y`, the twist of the conjugate gives the twist of `Φ` at `y`.
   have hys := hU₁s (hVU _ hy)
-  have hΦys : Φ y ∈ Ψ.source :=
-    hU₁s (show μ' (Φ y) ∈ U₁ by simpa only [μ', (hΦ y (hVU _ hy)).2.2.2] using hVU _ hy)
+  have hΦys : Φ y ∈ Ψ.source := hU₁s (hΦ.mapsTo (hVU _ hy))
   have hΨy : μ' (Ψ y) ∈ V₂ := by rw [hμΨ y hys]; exact hy
   have key := hEq hΨy
   rw [momentTwist_apply] at key
+  -- Beta-reduce the conjugate and fold `μ'`, so that `hμΨ` can rewrite the moment value.
   change Ψ (Φ (Ψ.symm (Ψ y))) = mulInvariantExp (I := I) (G := G) (k (μ' (Ψ y))) • Ψ y at key
   have hl : Ψ.symm (Ψ y) = y := Ψ.left_inv hys
   rw [hl, hμΨ y hys, ← (hΨg _ y hys).2] at key
@@ -275,15 +280,13 @@ private theorem exists_mem_fixedPoints_forall_vadd_eventuallyEq (h : σ.Hamilton
   set μ' : M → StrongDual ℝ E := fun y ↦ L (μ y)
   have hΔ : convexHull ℝ (range μ') = range μ' :=
     (h.toIsMomentMap.convex_range_toContinuousLinearMap hσ h.mpullback_smul).convexHull_eq
-  -- `μ x` is a convex combination of the finitely many fixed-point values.
-  have hfin : (μ' '' MulAction.fixedPoints G M).Finite := by
-    simpa only [image_image] using h.toIsMomentMap.finite_image_fixedPoints.image L
+  -- `μ x` is a convex combination of the fixed-point values.
   have hxP : μ' x ∈ convexHull ℝ (μ' '' MulAction.fixedPoints G M) := by
     have h₁ := mem_image_of_mem L (h.toIsMomentMap.range_subset_convexHull_image_fixedPoints
       hσ.isNondegenerate (mem_range_self x))
     rwa [LinearMap.image_convexHull, image_image] at h₁
   obtain ⟨_, ⟨p, hp, rfl⟩, ε, hε, hεP⟩ :=
-    hfin.exists_mem_exists_pos_add_smul_sub_mem_convexHull hxP
+    TauCeti.exists_mem_exists_pos_add_smul_sub_mem_convexHull hxP
   refine ⟨p, hp, fun t ht ht₁ ↦ ?_⟩
   have hpΔ : μ' p ∈ convexHull ℝ (range μ') := subset_convexHull ℝ _ (mem_range_self p)
   -- The point `μ p + t • (μ x - μ p)` of the segment is a value `μ y`.
@@ -295,6 +298,7 @@ private theorem exists_mem_fixedPoints_forall_vadd_eventuallyEq (h : σ.Hamilton
       r • ν ∈ localCone 𝓘(ℝ, E') μ z :=
     smul_mem_localCone hν hr
   have hs := h.convexHull_range_eventuallyEq_vadd_localCone hσ hdim y
+  -- `μ' y` is `L (μ y)` by definition; fold it to rewrite the base point by `hy`.
   rw [show (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) = μ' y from rfl, hy] at hs
   exact Convex.vadd_eventuallyEq_of_vadd_eventuallyEq (convex_convexHull ℝ _) hpΔ hε
     (convexHull_mono (image_subset_range _ _) hεP) ht ht₁ (hcone x) (hcone y)
@@ -380,10 +384,8 @@ private theorem exists_mem_fixedPoints_forall_exists_partialDiffeomorph
       (mem_range_self p) (mem_range_self x) ⟨ht.1.le, ht.2⟩
   -- Shifting `μ` by `d = μ x - μ x'` makes the polytopes agree near `μ x`.
   set d := μ x - μ x'
-  have hxd : μ' x' + (LinearMap.toContinuousLinearMap d : StrongDual ℝ E) = μ' x := by
-    have h₁ := map_add (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) (μ x') d
-    rw [show μ x' + d = μ x by simp [d]] at h₁
-    exact h₁.symm
+  have hxd : μ' x' + (LinearMap.toContinuousLinearMap d : StrongDual ℝ E) = μ' x :=
+    toContinuousLinearMap_add_eq_of_add_eq (show μ x' + d = μ x by simp [d])
   have hD : (LinearMap.toContinuousLinearMap d : StrongDual ℝ E) = (1 - t) • (μ' x - μ' p) := by
     rw [eq_sub_of_add_eq' hxd, hx']
     module
@@ -395,7 +397,7 @@ private theorem exists_mem_fixedPoints_forall_exists_partialDiffeomorph
       rw [← image_vadd, ← range_comp]
       congr 1
       funext y
-      exact (map_add (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) (μ y) d).trans
+      exact (toContinuousLinearMap_add_eq_of_add_eq (a := μ y) (d := d) rfl).symm.trans
         (add_comm _ _)
     rw [hr, convexHull_vadd, hD]
     exact (hgerm t ht.1 ht.2).symm
@@ -443,10 +445,8 @@ theorem exists_mem_hasFDerivAt_eqOn_momentTwist (h : σ.HamiltonianTorusData μ)
     exists_isOpen_forall_isGradientTwistOver_of_mem_fixedPoints h hσ hdim hp
   obtain ⟨x', hx'W, Ψ, hxΨ, hΨx, hΨg, hΨσ, hΨμ⟩ := hP W hW hpW
   set d := μ x - μ x'
-  have hxd : μ' x' + (LinearMap.toContinuousLinearMap d : StrongDual ℝ E) = μ' x := by
-    have h₁ := map_add (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) (μ x') d
-    rw [show μ x' + d = μ x by simp [d]] at h₁
-    exact h₁.symm
+  have hxd : μ' x' + (LinearMap.toContinuousLinearMap d : StrongDual ℝ E) = μ' x :=
+    toContinuousLinearMap_add_eq_of_add_eq (show μ x' + d = μ x by simp [d])
   -- Full preimages inside the source and the target of `Ψ`.
   obtain ⟨U₁, hU₁, hxU₁, hU₁s⟩ := h.exists_isOpen_preimage_subset_of_smul_mem hσ hdim
     Ψ.open_source (fun g z hz ↦ (hΨg g z hz).1) hxΨ
@@ -460,8 +460,7 @@ theorem exists_mem_hasFDerivAt_eqOn_momentTwist (h : σ.HamiltonianTorusData μ)
   have hU₂' : IsOpen U₂' := (hU₂.inter hW).inter ((hU.inter hU₁).preimage (by fun_prop))
   have hx'U₂' : μ' x' ∈ U₂' := by
     refine ⟨⟨hx'U₂, hx'W⟩, ?_⟩
-    change μ' x' + _ ∈ U ∩ U₁
-    rw [hxd]
+    rw [mem_preimage, hxd]
     exact ⟨hx, hxU₁⟩
   -- Automorphisms over `U₂'` are gradient twists near `μ x'`, so `Φ` is one near `μ x`.
   obtain ⟨V, hV, hxV, hVU, k, F, hk, hF, hkF, hEq⟩ :=

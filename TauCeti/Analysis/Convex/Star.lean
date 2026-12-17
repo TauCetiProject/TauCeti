@@ -39,7 +39,9 @@ Steps from the centre `c` of a star-convex set `S` only depend on `S` near `c`: 
 small `t > 0` (`StarConvex.eventually_add_smul_mem_of_eventuallyEq`), and likewise for two-sided
 steps `c ± t • w` (`StarConvex.exists_add_sub_smul_mem_of_eventuallyEq`). In particular, two sets
 `C` and `C'` closed under multiplication by nonnegative scalars whose translates `c +ᵥ C` and
-`c +ᵥ C'` agree near `c` are equal (`TauCeti.eq_of_vadd_eventuallyEq`).
+`c +ᵥ C'` agree near `c` are equal (`TauCeti.eq_of_vadd_eventuallyEq`). If a set `Δ` agrees with
+`c +ᵥ C` near `c`, then a small step `c + r • ν` lies in `Δ` exactly when `r • ν ∈ C`
+(`Filter.EventuallyEq.eventually_add_smul_mem_iff_smul_mem`).
 
 A convex set `Δ` which is a translated cone near each of two points looks the same near both when
 they lie on a segment that `Δ` extends beyond. Let `Δ` contain `v` and `a + δ • (a - v)` for some
@@ -257,9 +259,10 @@ theorem eq_of_vadd_eventuallyEq {C C' : Set V} (hC : ∀ ν ∈ C, ∀ t : ℝ, 
 
 end TauCeti
 
-/-- Near the vertex of a translated cone `c +ᵥ C`, the step `c + r • ν` lies in a set agreeing with
-`c +ᵥ C` near `c` exactly when `r • ν ∈ C`, for all small `r`. -/
-private theorem eventually_add_smul_mem_iff_of_vadd_eventuallyEq {Δ C : Set V}
+/-- **Small steps in a set agreeing with a translate near the base point.** If `Δ` agrees with the
+translate `c +ᵥ C` near `c`, then for all small `r` the step `c + r • ν` lies in `Δ` exactly when
+`r • ν ∈ C`. -/
+theorem Filter.EventuallyEq.eventually_add_smul_mem_iff_smul_mem {Δ C : Set V}
     (h : Δ =ᶠ[𝓝 c] c +ᵥ C) (ν : V) : ∀ᶠ r in 𝓝 (0 : ℝ), c + r • ν ∈ Δ ↔ r • ν ∈ C := by
   have hlim : Tendsto (fun r : ℝ ↦ c + r • ν) (𝓝 0) (𝓝 c) :=
     (continuous_const.add (continuous_id.smul continuous_const)).tendsto' (0 : ℝ) c (by simp)
@@ -286,8 +289,8 @@ theorem Convex.eq_of_vadd_eventuallyEq_of_add_smul_sub_mem {Δ C C' : Set V} (h�
   -- `C ⊆ C'`: from `a + r • ν ∈ Δ`, convexity with `v` gives `s + (t * r) • ν ∈ Δ`.
   have hCC' : C ⊆ C' := fun ν hν ↦ by
     obtain ⟨r, hra, hrs, hr⟩ := ((eventually_nhdsWithin_of_eventually_nhds
-      (eventually_add_smul_mem_iff_of_vadd_eventuallyEq ha ν)).and
-      (((hscale t).eventually (eventually_add_smul_mem_iff_of_vadd_eventuallyEq hs ν)).and
+      (EventuallyEq.eventually_add_smul_mem_iff_smul_mem ha ν)).and
+      (((hscale t).eventually (EventuallyEq.eventually_add_smul_mem_iff_smul_mem hs ν)).and
         self_mem_nhdsWithin)).exists
     have hmem : (1 - t) • v + t • (a + r • ν) ∈ Δ :=
       hΔ hv (hra.2 (hC ν hν r (le_of_lt hr))) (by linarith) ht.le (by ring)
@@ -308,8 +311,8 @@ theorem Convex.eq_of_vadd_eventuallyEq_of_add_smul_sub_mem {Δ C C' : Set V} (h�
       field_simp
       ring
     obtain ⟨r, hrs, hra, hr⟩ := ((eventually_nhdsWithin_of_eventually_nhds
-      (eventually_add_smul_mem_iff_of_vadd_eventuallyEq hs ν)).and
-      (((hscale (1 - l)).eventually (eventually_add_smul_mem_iff_of_vadd_eventuallyEq ha ν)).and
+      (EventuallyEq.eventually_add_smul_mem_iff_smul_mem hs ν)).and
+      (((hscale (1 - l)).eventually (EventuallyEq.eventually_add_smul_mem_iff_smul_mem ha ν)).and
         self_mem_nhdsWithin)).exists
     have hmem : (1 - l) • (s + r • ν) + l • (a + δ • d) ∈ Δ :=
       hΔ (hrs.2 (hC' ν hν r (le_of_lt hr))) hw hl₁.le hl (by ring)
@@ -339,9 +342,9 @@ theorem Convex.vadd_eventuallyEq_of_vadd_eventuallyEq {Δ C C' : Set V} (hΔ : C
   have hlim : Tendsto (fun y : V ↦ y - (1 - t) • d) (𝓝 a) (𝓝 s) := by
     have hc : Continuous fun y : V ↦ y + -((1 - t) • d) := continuous_id.add continuous_const
     simpa only [sub_eq_add_neg] using hc.tendsto' a s (by simp only [s, d]; module)
+  rw [eventuallyEqSet_iff]
   filter_upwards [ha.mem_iff, hlim.eventually hs.mem_iff] with y hya hys
   have hsy : y - (1 - t) • d - s = y - a := by simp only [s, d]; module
-  change y ∈ (1 - t) • d +ᵥ Δ ↔ y ∈ Δ
   rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub, hys, hya,
     Set.mem_vadd_set_iff_neg_vadd_mem, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, vadd_eq_add,
     neg_add_eq_sub, neg_add_eq_sub, hsy, hCeq]
