@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Feature
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
-import TauCeti.Analysis.InnerProductSpace.Adjoint.Eigenvalue
+import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import TauCeti.Topology.Algebra.InfiniteSum.UniformTail
@@ -110,16 +110,9 @@ private theorem exists_hilbertBasis_eigen (Φ : C(D, H)) :
     ∃ (ι : Set H) (b : HilbertBasis ι 𝕜 H), ∀ i,
       (Φ.featureToLp 𝕜 μ).adjoint (Φ.featureToLp 𝕜 μ (b i)) =
         ((‖Φ.featureToLp 𝕜 μ (b i)‖ ^ 2 : ℝ) : 𝕜) • b i := by
-  let J := Φ.featureToLp 𝕜 μ
-  obtain ⟨ι, b, ν, hb, hν⟩ :=
-    (J.adjoint.comp J).exists_hilbertBasis_forall_hasEigenvector
-      ((Φ.isCompactOperator_featureToLp 𝕜 μ).clm_comp J.adjoint)
-      J.isPositive_adjoint_comp_self.isSymmetric
-  refine ⟨ι, b, fun i ↦ ?_⟩
-  have hEig : J.adjoint (J (b i)) = ν i • b i := by
-    simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, hb] using
-      (hν i).apply_eq_smul
-  rwa [J.eq_norm_sq_of_adjoint_apply_apply_eq_smul (b.orthonormal.1 i) hEig] at hEig
+  obtain ⟨ι, b, -, hT⟩ :=
+    (Φ.isCompactOperator_featureToLp 𝕜 μ).exists_hilbertBasis_pairwise_inner_eq_zero
+  exact ⟨ι, b, b.adjoint_apply_apply hT⟩
 
 /-- The eigen-data of Mercer's theorem in the feature space: the positive eigenvalues
 `a n = ‖J (u n)‖ ^ 2` of the covariance `J† J` in decreasing order, padded with zeros, with sum
