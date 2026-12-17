@@ -22,7 +22,8 @@ Likewise an element commuting with `u` commutes with `1 - u ^ n`; in particular 
 Each member of a pairwise commuting finite family commutes with the family's sum, so it preserves
 the eigenvalue equations of that sum.
 
-The product of two elements which anticommute with `b` commutes with `b`. If `F * F = 1`, the
+If `a * b + b * a = 0`, then `(a + b) * (a + b) = a * a + b * b`. The product of two elements
+which anticommute with `b` commutes with `b`. If `F * F = 1`, the
 commutator `F * X - X * F` anticommutes with `F`; an element `γ` anticommuting with `F` turns the
 anticommutator `F * X + X * F` into minus the commutator of `F` with `γ * X`; and if `η`
 anticommutes with `F`, the anticommutator of `X * η` with `F` is `(F * X - X * F) * η`. These are
@@ -62,6 +63,8 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
   homotopy projector.
 * `TauCeti.commute_mul_of_mul_eq_neg_mul`: a product of two elements anticommuting with `b`
   commutes with `b`.
+* `TauCeti.add_mul_add_of_mul_add_mul_eq_zero`: if `a * b + b * a = 0`, then
+  `(a + b) * (a + b) = a * a + b * b`.
 * `TauCeti.mul_mul_sub_mul_eq_neg_of_mul_self_eq_one`: if `F * F = 1`, the commutator
   `F * X - X * F` anticommutes with `F`.
 * `TauCeti.mul_mul_add_mul_eq_neg_of_mul_eq_neg_mul`: if `γ` anticommutes with `F`, then
@@ -158,6 +161,14 @@ theorem commute_of_sq_zero_of_homotopy {A : Type*} [Ring A] {d h e : A}
     simpa only [mul_assoc, zero_mul] using congrArg (· * h) hd
   rw [commute_iff_eq, he]
   noncomm_ring [hd, hddh]
+
+/-- If `a * b + b * a = 0`, the cross terms of the square of a sum cancel:
+`(a + b) * (a + b) = a * a + b * b`. -/
+theorem add_mul_add_of_mul_add_mul_eq_zero {A : Type*} [NonUnitalNonAssocSemiring A] {a b : A}
+    (h : a * b + b * a = 0) : (a + b) * (a + b) = a * a + b * b :=
+  calc (a + b) * (a + b) = a * a + (a * b + b * a) + b * b := by
+        simp only [add_mul, mul_add]; abel
+    _ = a * a + b * b := by rw [h, add_zero]
 
 /-- If `a` and `w` both anticommute with `b`, then their product `a * w` commutes with `b`. -/
 theorem commute_mul_of_mul_eq_neg_mul {A : Type*} [Semigroup A] [HasDistribNeg A] {a w b : A}
