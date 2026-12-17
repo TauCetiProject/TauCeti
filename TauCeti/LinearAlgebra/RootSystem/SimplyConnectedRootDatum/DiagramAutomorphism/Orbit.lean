@@ -54,6 +54,8 @@ two roots exchanged by `ρ` is fixed by `ρ`
 * `TauCeti.DynkinType.height_diagramRootPerm`,
   `TauCeti.DynkinType.weightDegree_root_eq_of_sameCycle`: the root permutation preserves heights,
   so the weight degree is constant on its orbits.
+* `TauCeti.DynkinType.exists_addMonoidHom_forall_sameCycle_root_pos`: some additive functional
+  on the weights is positive on every root of a given orbit.
 * `TauCeti.DynkinType.root_sub_root_notMem_range_root_of_sameCycle`,
   `TauCeti.DynkinType.root_add_root_ne_zero_of_sameCycle`: the difference of two roots of one
   orbit is not a root and their sum is not zero.
@@ -144,6 +146,22 @@ theorem weightDegree_root_eq_of_sameCycle (hσ : σ ∈ t.diagramSymmetry) {α �
       t.weightDegree ht ((t.simplyConnectedRootDatum ht).root β) :=
   h.apply_eq_of_apply_eq (f := fun γ => t.weightDegree ht ((t.simplyConnectedRootDatum ht).root γ))
     (weightDegree_root_diagramRootPerm ht hσ)
+
+/-- **An orbit of roots lies on one side of a functional.** The roots of one orbit of the root
+permutation of a diagram symmetry are all positive or all negative, so some additive functional on
+the weights is positive on every root of the orbit: the weight degree or its negative. -/
+theorem exists_addMonoidHom_forall_sameCycle_root_pos (hσ : σ ∈ t.diagramSymmetry)
+    (α : Fin t.numRoots) :
+    ∃ degree : (Fin t.rank → ℤ) →+ ℚ, ∀ γ, (diagramRootPerm ht hσ).SameCycle α γ →
+      0 < degree ((t.simplyConnectedRootDatum ht).root γ) := by
+  rcases mem_posRoots_or_mem_negRoots (t.rationalRootSystem ht) (t.rationalBase ht) α
+    with hα | hα
+  · refine ⟨t.weightDegree ht, fun γ hγ => ?_⟩
+    rw [← weightDegree_root_eq_of_sameCycle ht hσ hγ]
+    exact t.weightDegree_root_pos ht hα
+  · refine ⟨-t.weightDegree ht, fun γ hγ => ?_⟩
+    rw [AddMonoidHom.neg_apply, neg_pos, ← weightDegree_root_eq_of_sameCycle ht hσ hγ]
+    exact t.weightDegree_root_neg ht hα
 
 /-! ## Sums and differences of two roots of one orbit -/
 
