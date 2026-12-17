@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.HahnSeries.Twist
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Rescaling formal Laurent series
@@ -200,10 +201,7 @@ theorem orderTop_nsmul_le_orderTop_rescale_expand_mapRingHom (φ : A →+* S)
     (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
     (d : ℕ) • f.orderTop ≤ (rescale b (expand S d (mapRingHom φ f))).orderTop := by
   rw [orderTop_rescale, orderTop_expand]
-  apply nsmul_le_nsmul_right
-  apply le_orderTop_iff_forall.mpr
-  intro n hn
-  simp [coeff_eq_zero_of_lt_orderTop hn]
+  exact nsmul_le_nsmul_right (orderTop_le_orderTop_mapRingHom f φ) _
 
 /-- If the coefficient map reflects zero, refinement by `d` followed by unit rescaling
 multiplies the order by `d`, including for the zero series. -/
