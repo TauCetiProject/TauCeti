@@ -33,6 +33,9 @@ invariance under isomorphisms of intervals (`OrderIso.mu_eq_mu_of_Icc`) then giv
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Example 3.9.6.
+* The library `PaperLib` of `google-deepmind/formal-papers` proves
+  `IncidenceAlgebra.mu_distribLattice_apply` (`PaperLib/Order/MobiusInversion/CrapoComplement.lean`)
+  with the condition that `[s, t]` is relatively complemented instead; this file does not use it.
 -/
 
 public section
