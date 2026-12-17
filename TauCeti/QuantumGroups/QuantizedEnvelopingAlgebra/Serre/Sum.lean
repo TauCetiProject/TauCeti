@@ -131,7 +131,7 @@ theorem lift_serreSum_ι {A : Type*} [Semiring A] [Algebra K A]
   simp [map_serreSum]
 
 /-- A subalgebra containing `xᵢ` and `xⱼ` contains the Serre combination `serreSum D q x i j`. -/
-theorem serreSum_mem {A : Type*} [Semiring A] [Algebra K A] (S : Subalgebra K A)
+theorem _root_.Subalgebra.serreSum_mem {A : Type*} [Semiring A] [Algebra K A] (S : Subalgebra K A)
     (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι} (hi : x i ∈ S) (hj : x j ∈ S) :
     serreSum D q x i j ∈ S := by
   rw [serreSum_def]

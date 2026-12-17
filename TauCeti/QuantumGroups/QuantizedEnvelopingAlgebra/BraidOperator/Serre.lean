@@ -263,7 +263,7 @@ theorem serreSum_braidImage_e_eq_zero_of_quantumFactorial_ne_zero
   refine serreSum_braidImage_e_eq_zero_of_mem hfac hji hjl ?_
   rcases eq_or_ne l i with rfl | hli
   · exact serreSum_braidImage_e_mem_stringAlgebra_self hfac hji
-  refine serreSum_mem _ D q ?_ ?_
+  refine Subalgebra.serreSum_mem _ D q ?_ ?_
   · rw [braidImage_e_of_ne D q hji.symm]; exact adStringE_mem_stringAlgebra hji _
   · rw [braidImage_e_of_ne D q hli.symm]; exact adStringE_mem_stringAlgebra hli _
 
