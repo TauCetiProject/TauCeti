@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Term.Rewriting
-import TauCeti.Algebra.BigOperators.Group.Finset.Defs
+import TauCeti.Data.Multiset.Fintype
 
 /-!
 # Path orders on first-order terms
@@ -140,14 +140,9 @@ theorem hasSubtermProperty_lpoLT : HasSubtermProperty (LpoLT (α := α) prec) :=
 theorem isMonotoneTermRel_rpoLT : IsMonotoneTermRel (RpoLT (α := α) prec) := by
   rw [isMonotoneTermRel_iff]
   intro _ _ ts i s h
-  -- Write the multiset as a sum of singletons so that only the summand at i changes.
   refine .of_multiset (X := {ts i}) (Y := {s}) (Z := (univ.erase i).val.map ts)
-    (by simp) ?_ ?_ (by simpa using h)
-  · rw [← sum_multiset_map_singleton, Multiset.add_comm]
-    simp only [Function.apply_update (fun _ u => ({u} : Multiset (L.Term α))),
-      sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase, sum_multiset_map_singleton]
-  · simpa only [sum_multiset_map_singleton] using
-      (sum_erase_add univ (fun j => ({ts j} : Multiset (L.Term α))) (mem_univ i)).symm
+    (by simp) (Finset.val_map_update_of_mem (mem_univ i) ts s) ?_ (by simpa using h)
+  simpa only [Function.update_eq_self] using Finset.val_map_update_of_mem (mem_univ i) ts (ts i)
 
 /-- Decreasing one argument decreases the term in the lexicographic path order. -/
 theorem isMonotoneTermRel_lpoLT : IsMonotoneTermRel (LpoLT (α := α) prec) := by

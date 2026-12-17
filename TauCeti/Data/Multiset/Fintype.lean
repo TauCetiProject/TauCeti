@@ -20,9 +20,25 @@ below the multiplicity of its value.
 The file also records that reindexing a family along a bijection preserves the multiset of its
 values (`Multiset.map_univ_val_eq_of_equiv`), and that every multiset of cardinality `n` is the
 multiset of values of a family indexed by `Fin n` (`Multiset.exists_fin_univ_val_map_eq`).
+Updating an entry indexed by a member of a finset leaves the multiset of values at the other
+indices in that finset unchanged (`Finset.val_map_update_of_mem`).
 -/
 
 public section
+
+namespace Finset
+
+/-- If `i ∈ s`, the multiset of values on `s` after updating `f` at `i` consists of the values
+on `s.erase i` together with one copy of the new value. -/
+theorem val_map_update_of_mem {ι α : Type*} [DecidableEq ι] {s : Finset ι} {i : ι}
+    (hi : i ∈ s) (f : ι → α) (a : α) :
+    s.val.map (Function.update f i a) = (s.erase i).val.map f + {a} := by
+  rw [Multiset.add_comm, Multiset.singleton_add]
+  refine (Multiset.map_eq_cons _ _ _ _).mp ⟨i, mem_val.mpr hi, Function.update_self .., ?_⟩
+  exact Multiset.map_congr (erase_val _ _).symm fun j hj ↦
+    Function.update_of_ne (mem_erase.mp (mem_val.mp hj)).1 _ _
+
+end Finset
 
 namespace Multiset
 

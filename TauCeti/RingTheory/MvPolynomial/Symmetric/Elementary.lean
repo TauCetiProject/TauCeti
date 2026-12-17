@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 public import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.Data.Multiset.Fintype
 import TauCeti.Order.Hom.Basic
 import TauCeti.Order.Hom.PowersetCard
 
@@ -744,12 +745,9 @@ entry of a family `f` to zero and evaluating `e_k` gives `e_k` of the entries `f
 theorem aeval_update_zero_esymm {S : Type*} [CommSemiring S] [Algebra R S] (f : σ → S) (i : σ)
     (k : ℕ) :
     aeval (update f i 0) (esymm σ R k) = ((univ.erase i).val.map f).esymm k := by
-  have h : univ.val.map (update f i 0) = 0 ::ₘ (univ.erase i).val.map f := by
-    rw [← Multiset.cons_erase (mem_univ i), Multiset.map_cons, update_self, erase_val]
-    refine congrArg _ (Multiset.map_congr rfl fun j hj ↦ update_of_ne ?_ _ _)
-    exact ((Multiset.Nodup.mem_erase_iff univ.nodup).mp hj).1
-  rw [aeval_esymm_eq_multiset_esymm, h]
-  cases k <;> simp
+  rw [aeval_esymm_eq_multiset_esymm, val_map_update_of_mem (mem_univ i), Multiset.add_comm,
+    Multiset.singleton_add]
+  cases k <;> simp only [Multiset.esymm_zero, Multiset.esymm_cons_zero]
 
 /-- **The recurrence of the elementary symmetric functions along one entry**:
 `σ_{k+1}(f) = f_i σ_{k;i}(f) + σ_{k+1;i}(f)`, where `σ_{k;i}(f)` is the value of `e_k` with the
