@@ -28,7 +28,7 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
-* `bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
+* `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
@@ -120,7 +120,7 @@ theorem bernoulliMeasure_singleton_right_ne_zero {α : Type*} [MeasurableSpace �
 
 /-- The fair Boolean Bernoulli law gives each outcome the mass `1 / 2`. -/
 @[simp]
-theorem bernoulliMeasure_half_singleton (b : Bool) :
+theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
     bernoulliMeasure true false unitInterval.half {b} = 2⁻¹ := by
   cases b <;> simp
 
