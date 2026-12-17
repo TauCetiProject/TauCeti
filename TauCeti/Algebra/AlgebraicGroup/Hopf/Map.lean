@@ -254,7 +254,7 @@ of the powers of the `B`-valued point obtained from `γ`. -/
 lemma _root_.BialgHom.coe_zpowers_mapValue_mapDomain (φ : H₁ →ₐc[R] H₂) (χ : A →ₐ[R] B)
     (γ : WithConv (H₂ →ₐ[R] A)) :
     (Subgroup.zpowers (AlgHom.mapValue (H := H₁) χ (mapDomain φ γ)) :
-        Set (WithConv (H₁ →ₐ[R] B))) =
+        Set (WithConv (H₁ →ₐ[R] B) → Set (WithConv (H₁ →ₐ[R] B)))) =
       mapDomain φ '' (Subgroup.zpowers (AlgHom.mapValue (H := H₂) χ γ) :
         Set (WithConv (H₂ →ₐ[R] B))) := by
   rw [← MonoidHom.comp_apply, ← BialgHom.mapValue_mapDomain, MonoidHom.comp_apply,

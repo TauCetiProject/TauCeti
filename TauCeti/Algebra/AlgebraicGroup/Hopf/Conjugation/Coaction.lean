@@ -78,7 +78,6 @@ noncomputable def conjugationCoactAlgHom : H →ₐ[R] H ⊗[R] H :=
   BialgHom.twoSidedTranslationCoactAlgHom (BialgHom.id R H) (BialgHom.id R H)
 
 /-- Translation along two identity maps is right conjugation. -/
-@[simp]
 theorem _root_.BialgHom.twoSidedTranslationCoactAlgHom_id :
     BialgHom.twoSidedTranslationCoactAlgHom (BialgHom.id R H) (BialgHom.id R H) =
       conjugationCoactAlgHom R H :=

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Bas
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.FixedPointIdeal
+
 import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
@@ -157,8 +158,9 @@ theorem centralizerHopfIdeal_toIdeal_eq_fixedPointIdeal :
 
 /-! ## Smoothness -/
 
-/-- **The centralizer of a diagonalizable subgroup of a formally smooth affine group is formally
-smooth.** No finite-type, field, connectedness or reductivity hypothesis is needed. -/
+/-- **The centralizer of a diagonalizable subgroup is formally smooth whenever the ambient affine
+group is formally smooth.** No finite-type, field, connectedness or reductivity hypothesis is
+needed. -/
 instance formallySmooth_quotient_centralizerHopfIdeal [Algebra.FormallySmooth R H] :
     Algebra.FormallySmooth R (H ⧸ (centralizerHopfIdeal π).toIdeal) := by
   let := conjugationComoduleAlgebra π
