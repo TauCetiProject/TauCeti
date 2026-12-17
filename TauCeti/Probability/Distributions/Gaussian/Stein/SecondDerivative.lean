@@ -41,8 +41,6 @@ bounds the increments of `f_h′ = w f_h + h - ∫ h dγ` by `(b - a)` times tho
   monotone, then `|f_h′(y) - f_h′(x)| ≤ (b - a) |y - x|`.
 * `TauCeti.Probability.lipschitzWith_deriv_steinSolution`: for `K`-Lipschitz `h`, `f_h′` is
   `2K`-Lipschitz.
-* `TauCeti.Probability.abs_iteratedDeriv_two_steinSolution_le`: for differentiable `h` with
-  `a ≤ h′ ≤ b`, `|f_h''| ≤ b - a`.
 
 ## References
 
@@ -153,23 +151,5 @@ theorem lipschitzWith_deriv_steinSolution {K : ℝ≥0} {h : ℝ → ℝ} (hh : 
   refine LipschitzWith.of_dist_le_mul fun y x => ?_
   rw [Real.dist_eq, Real.dist_eq, NNReal.coe_mul, NNReal.coe_ofNat]
   linarith [abs_deriv_steinSolution_sub_le ha hh.monotone_mul_sub x y]
-
-/-- **The second Stein derivative of a smooth test function.** If `h` is differentiable with
-`a ≤ h′ ≤ b`, then `|f_h''| ≤ b - a`. See Daly, Theorem 1.1 with `k = 0`. -/
-theorem abs_iteratedDeriv_two_steinSolution_le {h : ℝ → ℝ} {a b : ℝ} (hd : Differentiable ℝ h)
-    (hab : ∀ x, deriv h x ∈ Icc a b) (w : ℝ) :
-    |iteratedDeriv 2 (steinSolution h) w| ≤ b - a := by
-  have ha : Monotone fun x => h x - a * x :=
-    monotone_of_hasDerivAt_nonneg (f' := fun x => deriv h x - a) (fun x => ((hd x).hasDerivAt.sub
-      ((hasDerivAt_id' x).const_mul a)).congr_deriv (by ring)) fun x => sub_nonneg.2 (hab x).1
-  have hb : Monotone fun x => b * x - h x :=
-    monotone_of_hasDerivAt_nonneg (f' := fun x => b - deriv h x) (fun x =>
-      (((hasDerivAt_id' x).const_mul b).sub (hd x).hasDerivAt).congr_deriv (by ring))
-      fun x => sub_nonneg.2 (hab x).2
-  rw [iteratedDeriv_succ, iteratedDeriv_one, ← Real.norm_eq_abs]
-  refine norm_deriv_le_of_lip' (by linarith [(hab 0).1, (hab 0).2]) (Filter.Eventually.of_forall
-    fun x => ?_)
-  rw [Real.norm_eq_abs, Real.norm_eq_abs]
-  exact abs_deriv_steinSolution_sub_le ha hb w x
 
 end TauCeti.Probability
