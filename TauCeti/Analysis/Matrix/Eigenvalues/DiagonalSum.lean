@@ -46,19 +46,6 @@ namespace Matrix
 
 variable {𝕜 n ι : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- A vector supported on `s` is sent by `B` into the span of the columns of `B` indexed
-by `s`. -/
-private theorem toEuclideanLin_toLp_mem_span_image (B : Matrix n n 𝕜) {s : Finset n} {x : n → 𝕜}
-    (hx : ∀ v ∉ s, x v = 0) :
-    B.toEuclideanLin (WithLp.toLp 2 x) ∈ Submodule.span 𝕜
-      (s.image fun v ↦ B.toEuclideanLin (EuclideanSpace.basisFun n 𝕜 v) : Set _) := by
-  rw [← (EuclideanSpace.basisFun n 𝕜).sum_repr (WithLp.toLp 2 x), map_sum]
-  refine Submodule.sum_mem _ fun v _ ↦ ?_
-  rw [map_smul]
-  by_cases hv : v ∈ s
-  · exact Submodule.smul_mem _ _ (Submodule.subset_span (mem_coe.mpr (mem_image_of_mem _ hv)))
-  · simp [hx v hv]
-
 /-- **A refinement of Schur's inequality for partial traces.** Let `A` be positive semidefinite
 and let `(f c)` be vectors supported on `s`, pairwise orthogonal for the form of `A`. Then the sum
 of the diagonal entries of `A` on `s`, plus the sum of `‖(A f_c) v‖² / (f_c* A f_c)` over all

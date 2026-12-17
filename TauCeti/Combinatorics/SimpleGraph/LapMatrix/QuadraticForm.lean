@@ -37,9 +37,10 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
 * `SimpleGraph.dotProduct_mulVec_lapMatrix`: the bilinear form of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
-* `SimpleGraph.lapMatrix_mulVec_indicator_of_mem`,
-  `SimpleGraph.lapMatrix_mulVec_indicator_of_notMem`: the Laplacian of the indicator vector of `S`
-  counts the neighbours of a vertex on the other side of the cut between `S` and its complement.
+* `SimpleGraph.lapMatrix_mulVec_indicator_apply_of_mem`,
+  `SimpleGraph.lapMatrix_mulVec_indicator_apply_of_notMem`: the Laplacian of the indicator vector
+  of `S` counts the neighbours of a vertex on the other side of the cut between `S` and its
+  complement.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_indicator`: the quadratic form of `L` at the
   indicator vector of `S` is the number of edges from `S` to its complement.
 
@@ -118,8 +119,8 @@ theorem mul_dotProduct_mulVec_lapMatrix_mul {R : Type*} [CommRing R] (a ψ : V �
 
 /-- At a vertex `v` of `S`, the Laplacian of the indicator vector of `S` is the number of
 neighbours of `v` outside `S`. -/
-theorem lapMatrix_mulVec_indicator_of_mem {R : Type*} [NonAssocRing R] {S : Finset V} {v : V}
-    (hv : v ∈ S) :
+theorem lapMatrix_mulVec_indicator_apply_of_mem {R : Type*} [NonAssocRing R] {S : Finset V}
+    {v : V} (hv : v ∈ S) :
     (G.lapMatrix R *ᵥ (S : Set V).indicator 1) v = (#{w ∈ Sᶜ | G.Adj v w} : R) := by
   rw [lapMatrix_mulVec_apply']
   calc ∑ w ∈ G.neighborFinset v, ((S : Set V).indicator 1 v - (S : Set V).indicator 1 w : R)
@@ -133,8 +134,8 @@ theorem lapMatrix_mulVec_indicator_of_mem {R : Type*} [NonAssocRing R] {S : Fins
 
 /-- At a vertex `v` outside `S`, the Laplacian of the indicator vector of `S` is minus the number
 of neighbours of `v` in `S`. -/
-theorem lapMatrix_mulVec_indicator_of_notMem {R : Type*} [NonAssocRing R] {S : Finset V} {v : V}
-    (hv : v ∉ S) :
+theorem lapMatrix_mulVec_indicator_apply_of_notMem {R : Type*} [NonAssocRing R] {S : Finset V}
+    {v : V} (hv : v ∉ S) :
     (G.lapMatrix R *ᵥ (S : Set V).indicator 1) v = -(#{w ∈ S | G.Adj v w} : R) := by
   rw [lapMatrix_mulVec_apply, Set.indicator_of_notMem (mod_cast hv), mul_zero, zero_sub]
   simp [Set.indicator_apply, neighborFinset_eq_filter, filter_inter]
@@ -146,6 +147,6 @@ theorem dotProduct_mulVec_lapMatrix_indicator {R : Type*} [NonAssocRing R] (S : 
     (S : Set V).indicator 1 ⬝ᵥ (G.lapMatrix R *ᵥ (S : Set V).indicator 1) =
       (#(G.interedges S Sᶜ) : R) := by
   rw [indicator_one_dotProduct, card_interedges_eq_sum, Nat.cast_sum]
-  exact sum_congr rfl fun _ hv ↦ G.lapMatrix_mulVec_indicator_of_mem hv
+  exact sum_congr rfl fun _ hv ↦ G.lapMatrix_mulVec_indicator_apply_of_mem hv
 
 end SimpleGraph

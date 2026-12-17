@@ -100,7 +100,7 @@ private theorem indicator_componentVerts_dotProduct_mulVec_eq_zero
   have hvd : v ∉ componentVerts d := fun h ↦
     hcd (ConnectedComponent.eq_of_mem_image_val_supp (mem_componentVerts.mp hv)
       (mem_componentVerts.mp h))
-  rw [G.lapMatrix_mulVec_indicator_of_notMem hvd,
+  rw [G.lapMatrix_mulVec_indicator_apply_of_notMem hvd,
     card_filter_adj_componentVerts_eq_zero (componentVerts_subset c hv) hvd, Nat.cast_zero,
     neg_zero]
 
@@ -111,9 +111,8 @@ private theorem indicator_componentVerts_dotProduct_mulVec_self
     (componentVerts c : Set V).indicator 1 ⬝ᵥ
         (G.lapMatrix ℝ *ᵥ (componentVerts c : Set V).indicator 1) =
       ∑ v ∈ Zᶜ, (#{w ∈ componentVerts c | G.Adj v w} : ℝ) := by
-  have := G.symm
-  rw [dotProduct_mulVec_lapMatrix_indicator, interedges, Rel.card_interedges_comm,
-    ← interedges, card_interedges_eq_sum, Nat.cast_sum]
+  rw [dotProduct_mulVec_lapMatrix_indicator, card_interedges_comm, card_interedges_eq_sum,
+    Nat.cast_sum]
   refine (sum_subset (compl_subset_compl.mpr (componentVerts_subset c)) fun v hv hvZ ↦ ?_).symm
   rw [card_filter_adj_componentVerts_eq_zero (by simpa using hvZ) (mem_compl.mp hv),
     Nat.cast_zero]
@@ -157,8 +156,8 @@ theorem card_add_sum_degree_le (Z : Finset V) :
   have hv : v ∈ componentVerts c :=
     mem_componentVerts.mpr (ConnectedComponent.mem_image_val_supp_iff.mpr ⟨hvZ, hvc⟩)
   refine (one_le_sum_compl_sq_div hv hw hvw).trans_eq (sum_congr rfl fun u hu ↦ ?_)
-  rw [G.lapMatrix_mulVec_indicator_of_notMem fun h ↦ mem_compl.mp hu (componentVerts_subset c h),
-    norm_neg, Real.norm_natCast]
+  rw [G.lapMatrix_mulVec_indicator_apply_of_notMem
+      fun h ↦ mem_compl.mp hu (componentVerts_subset c h), norm_neg, Real.norm_natCast]
 
 variable {G}
 
