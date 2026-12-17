@@ -36,8 +36,8 @@ and these results say that invariants commute with flat base change
 
 For a `K`-algebra endomorphism `φ` of `R` whose fixed elements come from `K` and a flat
 `K`-algebra `S`, the elements of `S ⊗[K] R` fixed by `id ⊗ φ` are the tensors `s ⊗ 1`
-(`TauCeti.Algebra.TensorProduct.map_id_apply_eq_self_iff`). Consequently, its fixed idempotents
-are `0` or `1` when those of `S` are.
+(`TauCeti.Algebra.TensorProduct.map_id_apply_eq_self_iff`). Consequently, when `K → R` is
+injective or `K` is a field, its fixed idempotents are `0` or `1` when those of `S` are.
 
 ## Main results
 
