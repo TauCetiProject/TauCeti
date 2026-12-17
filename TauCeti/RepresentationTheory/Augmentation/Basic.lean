@@ -744,10 +744,12 @@ For a monoid action this gives the number of fixed points of `g` minus one. -/
 theorem character_augmentationSubrepresentation (g : G) :
     (augmentationSubrepresentation k G X).toRepresentation.character g =
       (Representation.ofMulAction k G X).character g - 1 := by
-  simp only [Representation.character, LinearMap.trace_eq_neg_charpoly_nextCoeff,
-    ← charpoly_augmentationSubrepresentation_mul_X_sub_one]
-  rw [← Polynomial.C_1, (LinearMap.charpoly_monic _).nextCoeff_mul (Polynomial.monic_X_sub_C _),
-    Polynomial.nextCoeff_X_sub_C, neg_add, neg_neg, add_sub_cancel_right]
+  have h := LinearMap.nextCoeff_charpoly_mul_prod_X_sub_C
+    ((augmentationSubrepresentation k G X).toRepresentation g) ({1} : Finset k) id
+  simp [charpoly_augmentationSubrepresentation_mul_X_sub_one] at h
+  simp only [Representation.character,
+    LinearMap.trace_eq_neg_charpoly_nextCoeff (Representation.ofMulAction k G X g), h]
+  ring
 
 end Character
 
