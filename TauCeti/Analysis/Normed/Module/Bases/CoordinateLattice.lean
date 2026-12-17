@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Analysis.Normed.Module.Bases.Auerbach
 public import TauCeti.Analysis.Normed.Ring.CoordinateIntegral
 import TauCeti.Analysis.Matrix.DeterminantBound
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # Coordinate lattices and Auerbach bases
@@ -110,39 +111,51 @@ theorem norm_det_le_one_of_preserves_eval_unitBall {ι E 𝕜 K : Type*}
   exact hn.not_ge (by simpa using hbound)
 
 /-- An endomorphism preserving the local coordinate lattice on a subspace has determinant norm at
-most one. No basis of the subspace needs to be supplied. -/
+most one. For a finite-dimensional subspace, only finitely many ambient coordinates are needed. -/
 theorem norm_det_le_one_of_preserves_coordinateIntegralLattice {ι : Type u} {𝕜 : Type*}
     {E : Type v} {K : Type w} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [FiniteDimensional 𝕜 E] [NormedField K] [IsUltrametricDist K]
+    [NormedField K] [IsUltrametricDist K]
     (place : 𝕜 →+* K) (b : Module.Basis ι 𝕜 E) (Z : Submodule 𝕜 E) (T : Module.End 𝕜 Z)
     (hT : ∀ x : Z, (x : E) ∈ coordinateIntegralLattice place b →
       ((T x : Z) : E) ∈ coordinateIntegralLattice place b) :
     ‖place (LinearMap.det T)‖ ≤ 1 := by
-  let : _root_.Finite ι := Module.Finite.finite_basis b
-  let : TopologicalSpace ι := ⊥
-  let : DiscreteTopology ι := ⟨rfl⟩
-  let : CompactSpace ι := inferInstance
-  let ℓ : ι → Module.Dual 𝕜 Z := fun i ↦ (b.coord i).comp Z.subtype
+  classical
+  by_cases hfinite : ¬ Module.Finite 𝕜 Z
+  · simp [LinearMap.det_eq_one_of_not_module_finite hfinite T]
+  let : Module.Finite 𝕜 Z := not_not.mp hfinite
+  obtain ⟨s, hs⟩ := (b.repr.toLinearMap.comp Z.subtype).exists_finset_support_subset
+  have hzero (x : Z) (i : ι) (hi : i ∉ s) : b.repr (x : E) i = 0 :=
+    Finsupp.notMem_support_iff.mp fun h ↦ hi (hs x h)
+  let : TopologicalSpace ↥s := ⊥
+  let : DiscreteTopology ↥s := ⟨rfl⟩
+  let : CompactSpace ↥s := inferInstance
+  let ℓ : s → Module.Dual 𝕜 Z := fun i ↦ (b.coord (i : ι)).comp Z.subtype
   have hsep : ∀ x : Z, (∀ i, ℓ i x = 0) → x = 0 := by
     intro x hx
     apply Subtype.ext
     apply b.repr.injective
     ext i
-    simpa [ℓ, Module.Basis.coord_apply] using hx i
+    rw [Submodule.coe_zero, map_zero]
+    change b.repr (x : E) i = 0
+    by_cases hi : i ∈ s
+    · simpa [ℓ, Module.Basis.coord_apply] using hx ⟨i, hi⟩
+    · exact hzero x i hi
   refine place.norm_det_le_one_of_preserves_eval_unitBall ℓ
     (fun _ ↦ continuous_of_discreteTopology) hsep T ?_
   intro x hx i
   have hx' : (x : E) ∈ coordinateIntegralLattice place b :=
-    mem_coordinateIntegralLattice.mpr (isCoordinateIntegralAt_def.mpr fun i ↦ by
-      simpa [ℓ, Module.Basis.coord_apply] using hx i)
+    mem_coordinateIntegralLattice.mpr (isCoordinateIntegralAt_def.mpr fun j ↦ by
+      by_cases hj : j ∈ s
+      · simpa [ℓ, Module.Basis.coord_apply] using hx ⟨j, hj⟩
+      · simp [hzero x j hj])
   simpa [ℓ, Module.Basis.coord_apply] using
-    (isCoordinateIntegralAt_def.mp (mem_coordinateIntegralLattice.mp (hT x hx'))) i
+    (isCoordinateIntegralAt_def.mp (mem_coordinateIntegralLattice.mp (hT x hx'))) (i : ι)
 
 /-- If an auxiliary operator `Λ` with determinant norm at least `c > 0` clears `T` into the
 local coordinate lattice on `Z`, then `‖place (det T)‖ ≤ c⁻¹`. -/
 theorem norm_det_le_inv_of_comp_preserves_coordinateIntegralLattice {ι : Type u} {𝕜 : Type*}
     {E : Type v} {K : Type w} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [FiniteDimensional 𝕜 E] [NormedField K] [IsUltrametricDist K]
+    [NormedField K] [IsUltrametricDist K]
     (place : 𝕜 →+* K) (b : Module.Basis ι 𝕜 E) (Z : Submodule 𝕜 E) (T Λ : Module.End 𝕜 Z)
     {c : ℝ} (hc : 0 < c)
     (hdet : c ≤ ‖place (LinearMap.det Λ)‖)
