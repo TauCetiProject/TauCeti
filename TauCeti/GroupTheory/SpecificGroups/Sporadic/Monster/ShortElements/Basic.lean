@@ -318,8 +318,7 @@ theorem shortRep_apply (α : shortAut θ) (f : shortModule R θ) (x : DiagonalEx
 theorem oddSingle_mem_shortModule [DecidableEq (DiagonalExtension θ)] {x : DiagonalExtension θ}
     (hx : x ∈ shortElements θ) (c : R) :
     oddSingle (DiagonalExtension.ofLoop (-1) * ·) x c ∈ shortModule R θ :=
-  oddSingle_mem_oddSupported
-    (fun y ↦ by simp [← mul_assoc, DiagonalExtension.ofLoop_neg_one_mul_self]) hx
+  oddSingle_mem_oddSupported DiagonalExtension.ofLoop_neg_one_mul_ofLoop_neg_one_mul hx
     (ofLoop_neg_one_mul_mem_shortElements_iff.mpr hx) c
 
 open Classical in
@@ -355,8 +354,7 @@ theorem shortVector_ofLoop_neg_one_mul (r : shortElements θ) :
   classical
   refine Subtype.ext ?_
   rw [Submodule.coe_neg, coe_shortVector, coe_shortVector]
-  exact oddSingle_map
-    (fun y ↦ by simp [← mul_assoc, DiagonalExtension.ofLoop_neg_one_mul_self]) _ 1
+  exact oddSingle_map DiagonalExtension.ofLoop_neg_one_mul_ofLoop_neg_one_mul _ 1
 
 /-- Conway's vectors of distinct short elements are distinct, over a ring in which `2 ≠ 0`. -/
 theorem shortVector_injective [NeZero (2 : R)] : Function.Injective (shortVector R θ) := by
@@ -371,11 +369,9 @@ theorem shortVector_injective [NeZero (2 : R)] : Function.Injective (shortVector
   by_cases h2 : (r : DiagonalExtension θ) =
       DiagonalExtension.ofLoop (-1) * (s : DiagonalExtension θ)
   · rw [h2, Pi.single_eq_same] at h1
-    rw [← one_add_one_eq_two]
-    nth_rw 1 [← h1]
-    exact neg_add_cancel 1
+    exact one_add_one_eq_two.symm.trans (neg_eq_iff_add_eq_zero.mp h1)
   · rw [Pi.single_eq_of_ne h2, neg_zero] at h1
-    rw [← one_add_one_eq_two, ← h1, add_zero]
+    exact eq_of_zero_eq_one h1 2 0
 
 /-- Conway's vectors `X_r` and `X_s` are equal exactly when `r = s`, over a ring in which
 `2 ≠ 0`. -/

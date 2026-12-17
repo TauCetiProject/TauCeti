@@ -251,11 +251,8 @@ private theorem indicator_coeff_mul_ofLoop_neg_one_mul
       Set.indicator_of_mem ht, MonoidAlgebra.coeff_mul_apply_left,
       MonoidAlgebra.coeff_mul_apply_left, Finsupp.sum, Finsupp.sum, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have hc : r⁻¹ * (DiagonalExtension.ofLoop (-1) * t) =
-        DiagonalExtension.ofLoop (-1) * (r⁻¹ * t) := by
-      rw [← mul_assoc, Subgroup.mem_center_iff.mp DiagonalExtension.ofLoop_neg_one_mem_center,
-        mul_assoc]
-    simp only [hc, coeff_coeffFunEquiv_symm, apply_map_of_mem_oddSupported hg, mul_neg]
+    simp only [DiagonalExtension.mul_ofLoop_neg_one_mul, coeff_coeffFunEquiv_symm,
+      apply_map_of_mem_oddSupported hg, mul_neg]
   · rw [Set.indicator_of_notMem (ofLoop_neg_one_mul_mem_shortElements_iff.not.mpr ht),
       Set.indicator_of_notMem ht, neg_zero]
 
@@ -304,13 +301,9 @@ private theorem coeffFunEquiv_symm_oddSingle_mul [DecidableEq (DiagonalExtension
         MonoidAlgebra.single x 1 - MonoidAlgebra.single (DiagonalExtension.ofLoop (-1) * x) 1 := by
     ext u
     simp [oddSingle_apply, Pi.single_apply, Finsupp.single_apply, eq_comm]
-  have h1 : r * (DiagonalExtension.ofLoop (-1) * s) = DiagonalExtension.ofLoop (-1) * (r * s) := by
-    rw [← mul_assoc, Subgroup.mem_center_iff.mp DiagonalExtension.ofLoop_neg_one_mem_center,
-      mul_assoc]
-  have h2 (x : DiagonalExtension θ) :
-      DiagonalExtension.ofLoop (-1) * (DiagonalExtension.ofLoop (-1) * x) = x := by
-    rw [← mul_assoc, DiagonalExtension.ofLoop_neg_one_mul_self, one_mul]
-  simp only [key, sub_mul, mul_sub, MonoidAlgebra.single_mul_single, mul_one, mul_assoc, h1, h2]
+  simp only [key, sub_mul, mul_sub, MonoidAlgebra.single_mul_single, mul_one, mul_assoc,
+    DiagonalExtension.mul_ofLoop_neg_one_mul,
+    DiagonalExtension.ofLoop_neg_one_mul_ofLoop_neg_one_mul]
   module
 
 private theorem mulOperator_mem (a b : GriessEven θ) :
@@ -493,10 +486,7 @@ private theorem sum_mul_snd_griessEvenMul [Fintype (DiagonalExtension θ)]
           (h t * (a.2 : DiagonalExtension θ → ℚ) t) +
         1 / 2 * ∑ t, h t * (shortElements θ).indicator (fun t ↦ ((coeffFunEquiv θ).symm a.2 *
           (coeffFunEquiv θ).symm b.2).coeff t) t := by
-  rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun t _ ↦ ?_
-  rw [snd_griessEvenMul_apply_coeff]
-  ring
+  simpa only [mul_comm (h _)] using sum_snd_griessEvenMul_mul a b h
 
 /-- **The form of the even part of the Griess algebra is invariant**: `(a * b, c) = (a, b * c)`,
 so that the multiplication by a vector is a self-adjoint operator. -/
