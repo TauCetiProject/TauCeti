@@ -169,14 +169,13 @@ theorem _root_.Topology.IsClosedEmbedding.isOpenQuotientMap_pontryaginDualMap
   let S := N.toSubgroup.pontryaginAnnihilator
   have hcompact : CompactSpace S :=
     isCompact_iff_compactSpace.mp (Subgroup.isCompact_pontryaginAnnihilator_of_isOpen N.isOpen)
-  let T := (N.toSubgroup.comap f.toMonoidHom).pontryaginAnnihilator
-  have hT : IsOpen (T : Set (PontryaginDual A)) :=
-    Subgroup.isOpen_pontryaginAnnihilator (hf.isCompact_preimage hN)
-  have himage : map f '' (S : Set (PontryaginDual B)) = (T : Set (PontryaginDual A)) :=
-    image_pontryaginAnnihilator N
-  obtain ⟨hsurj, hmaps⟩ := Set.image_eq_iff_surjOn_mapsTo.mp himage
-  let r : S →* T := ((map f).toMonoidHom.comp S.subtype).codRestrict T fun ψ ↦ hmaps ψ.property
-  have hr : Surjective r := hmaps.restrict_surjective_iff.mpr hsurj
+  let T := S.map (map f).toMonoidHom
+  have hT : IsOpen (T : Set (PontryaginDual A)) := by
+    simp only [T, ContinuousMonoidHom.coe_toMonoidHom, Subgroup.coe_map, MonoidHom.coe_ofClass]
+    rw [image_pontryaginAnnihilator N]
+    exact Subgroup.isOpen_pontryaginAnnihilator (hf.isCompact_preimage hN)
+  let r : S →* T := (map f).toMonoidHom.subgroupMap S
+  have hr : Surjective r := (map f).toMonoidHom.subgroupMap_surjective S
   have hc : Continuous r := ((map f).continuous.comp continuous_subtypeVal).subtype_mk _
   have ho := (MonoidHom.isOpenQuotientMap_of_isQuotientMap
     (hc.isClosedMap.isQuotientMap hc hr)).isOpenMap

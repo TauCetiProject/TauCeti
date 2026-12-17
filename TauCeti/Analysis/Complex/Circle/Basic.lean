@@ -573,7 +573,7 @@ theorem continuous_toUnits : Continuous toUnits := by
 /-- The circle has no small subgroups, since it embeds continuously into the complex units. -/
 theorem hasNoSmallSubgroups : TauCeti.HasNoSmallSubgroups Circle :=
   (TauCeti.hasNoSmallSubgroups_units ℂ).of_injective toUnits continuous_toUnits.continuousAt
-    fun _ _ h ↦ Circle.ext (by simpa using congrArg Units.val h)
+    unitSphereToUnits_injective
 
 /-! ### Elements of order two in powers of the circle -/
 

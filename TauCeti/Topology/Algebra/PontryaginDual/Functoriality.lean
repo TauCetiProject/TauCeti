@@ -72,11 +72,7 @@ variable {G H : Type*} [Monoid G] [Monoid H] [TopologicalSpace G] [TopologicalSp
 
 /-- Evaluation sends an element to the character on the dual that evaluates at that element. -/
 def eval [WeaklyLocallyCompactSpace G] : G →ₜ* PontryaginDual (PontryaginDual G) where
-  toFun x := {
-    toFun := fun χ ↦ χ x
-    map_one' := one_apply x
-    map_mul' := fun χ ψ ↦ mul_apply χ ψ x
-    continuous_toFun := continuous_eval_const (F := G →ₜ* Circle) x }
+  toFun x := ⟨FunLike.evalMonoidHom (G →ₜ* Circle) x, continuous_eval_const (F := G →ₜ* Circle) x⟩
   map_one' := PontryaginDual.ext fun χ ↦ _root_.map_one χ
   map_mul' x y := PontryaginDual.ext fun χ ↦ _root_.map_mul χ x y
   continuous_toFun := ContinuousMonoidHom.continuous_of_continuous_uncurry _
