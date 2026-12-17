@@ -30,7 +30,7 @@ generation. Deterministic blocks may span several generations. Arbitrary Bochner
 are bounded by their full norm, including nonzero means.
 
 The cellwise estimates `rademacherELpNorm_haarBlockGenerator_smul_le` and
-`eLpNorm_sum_haarBlockGenerator_smul_le` are the special cases of singleton parent blocks
+`eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le` are the special cases of singleton parent blocks
 `τ n = n + 1`.
 
 Depth zero includes the even Haar generator; depth one includes Petermichl's odd generator.
