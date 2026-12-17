@@ -17,7 +17,9 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 
 ## Main results
 
-* `TauCeti.RatFunc.eval_X_map_C`: evaluation at `X` of a polynomial with constant coefficients.
+* `TauCeti.RatFunc.algebraMap_comp_eq_aeval`: polynomial composition in `K(X)` is evaluation.
+* `TauCeti.RatFunc.natDegree_eq_zero_of_algebraMap_eq_C`: a polynomial whose image in `K(X)`
+  is constant has natural degree zero.
 * `TauCeti.RatFunc.eq_zero_and_eq_zero_of_C_eq_mul_C`: a nonconstant rational function and
   `1` are linearly independent over the constant field.
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
@@ -50,11 +52,22 @@ theorem eq_zero_and_eq_zero_of_C_eq_mul_C {F : Type*} [Field F] {g : RatFunc F}
 
 variable {K : Type*} [CommRing K] [IsDomain K]
 
-/-- The value at `X` of a polynomial with constant coefficients. -/
-@[simp]
-theorem eval_X_map_C (q : Polynomial K) :
-    (q.map C).eval X = algebraMap (Polynomial K) (RatFunc K) q := by
-  rw [← aeval_X_left_eq_algebraMap, Polynomial.aeval_def, Polynomial.eval_map, algebraMap_eq_C]
+section
+
+open Polynomial hiding C X
+
+/-- The image of `g ∘ f` in `K(X)` is the value of `g` at the image of `f`. -/
+theorem algebraMap_comp_eq_aeval (g f : K[X]) :
+    algebraMap K[X] (RatFunc K) (g.comp f) = aeval (algebraMap K[X] (RatFunc K) f) g := by
+  rw [aeval_algebraMap_apply, comp_eq_aeval]
+
+/-- A polynomial that is constant as a rational function has degree `0`. -/
+theorem natDegree_eq_zero_of_algebraMap_eq_C {p : K[X]} {c : K}
+    (h : algebraMap K[X] (RatFunc K) p = C c) : p.natDegree = 0 := by
+  rw [← algebraMap_C, (algebraMap_injective K).eq_iff] at h
+  rw [h, natDegree_C]
+
+end
 
 /-- `X - a` is a nonzero element of `K(X)`. -/
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
