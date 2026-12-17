@@ -31,6 +31,10 @@ its value at `exp t`. The same series, together with the factorial-moment series
 which Poisson mixtures consume it. The moment formulas are then obtained by differentiating the
 moment-generating function. The results in `ProbabilityTheory.HasLaw` transfer the native
 probability-generating function and the cast law's moment and transform theory to random variables.
+
+Mathlib's `ProbabilityTheory.IndepFun.hasLaw_add_poissonMeasure`, that sums of independent Poisson
+variables are Poisson, is extended to the increments of sums of independent natural-valued
+processes in `ProbabilityTheory.IndepFun.hasLaw_add_sub_add_poissonMeasure`.
 -/
 
 public section
@@ -388,3 +392,24 @@ theorem integral_sub_sq_map_cast_poissonMeasure {Ω : Type*} [MeasurableSpace Ω
     TauCeti.Probability.integral_of_hasLaw_map_cast_poissonMeasure hX] at h
 
 end ProbabilityTheory.HasLaw
+
+namespace ProbabilityTheory
+
+/-- If `M` and `N` are natural-valued processes with independent paths, almost surely ordered at
+the times `s` and `t`, whose increments from `s` to `t` are Poisson of parameters `a` and `b`, then
+the increment of `M + N` from `s` to `t` is Poisson of parameter `a + b`. -/
+theorem IndepFun.hasLaw_add_sub_add_poissonMeasure {T Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {M N : T → Ω → ℕ} {a b : ℝ≥0} {s t : T}
+    (hMN : IndepFun (fun ω t ↦ M t ω) (fun ω t ↦ N t ω) P)
+    (hMmono : ∀ᵐ ω ∂P, M s ω ≤ M t ω) (hNmono : ∀ᵐ ω ∂P, N s ω ≤ N t ω)
+    (hM : HasLaw (fun ω ↦ M t ω - M s ω) Po(a) P)
+    (hN : HasLaw (fun ω ↦ N t ω - N s ω) Po(b) P) :
+    HasLaw (fun ω ↦ (M t ω + N t ω) - (M s ω + N s ω)) Po(a + b) P := by
+  have hsub : Measurable fun f : T → ℕ ↦ f t - f s :=
+    (measurable_pi_apply t).sub (measurable_pi_apply s)
+  refine ((hMN.comp hsub hsub).hasLaw_add_poissonMeasure hM hN).congr ?_
+  filter_upwards [hMmono, hNmono] with ω h₁ h₂
+  simp only [Pi.add_apply, Function.comp_apply]
+  omega
+
+end ProbabilityTheory

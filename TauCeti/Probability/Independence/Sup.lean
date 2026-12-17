@@ -79,8 +79,8 @@ theorem Indep.sup_sup [IsZeroOrProbabilityMeasure μ] {m₁ m₂ n₁ n₂ : Mea
     (indep_of_indep_of_le h.symm le_sup_right (sup_comm n₁ m₁).le) hn₁ hn₂ hm₁
   have hm₂n : Indep (n₂ ⊔ (m₁ ⊔ n₁)) m₂ μ := h₂.symm.sup_left
     (indep_of_indep_of_le_right h (sup_comm n₂ m₂).le) hn₂ (sup_le hm₁ hn₁) hm₂
-  have hle : m₁ ⊔ (n₁ ⊔ n₂) ≤ n₂ ⊔ (m₁ ⊔ n₁) := by
-    rw [← sup_assoc, sup_comm]
+  have hle : m₁ ⊔ (n₁ ⊔ n₂) ≤ n₂ ⊔ (m₁ ⊔ n₁) :=
+    sup_le (le_sup_of_le_right le_sup_left) (sup_le (le_sup_of_le_right le_sup_right) le_sup_left)
   exact hm₁n.symm.sup_left (indep_of_indep_of_le_right hm₂n.symm hle) hm₁ hm₂ (sup_le hn₁ hn₂)
 
 /-- If `(m i)` and `(n i)` are independent families of σ-algebras and their joins `⨆ i, m i` and

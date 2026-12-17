@@ -13,7 +13,6 @@ import TauCeti.Probability.PointProcess.Poisson.CountingPath
 import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.Poisson.Existence
 import TauCeti.Probability.Process.Poisson.Regularization
-import TauCeti.Probability.Process.Poisson.Superposition
 import TauCeti.Probability.RandomMeasure.Independence
 
 /-!
