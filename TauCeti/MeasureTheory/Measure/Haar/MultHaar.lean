@@ -331,6 +331,11 @@ theorem map_multHaar_mul_left {c : ℝ} (hc : 0 < c) : multHaar.map (c * ·) = m
   rw [← map_volume_exp, map_map (measurable_const_mul c) Real.measurable_exp, hcomp,
     ← map_map Real.measurable_exp (measurable_const_add _), map_add_left_eq_self]
 
+/-- Positive dilations preserve the multiplicative Haar measure `dt / t`. -/
+theorem measurePreserving_mul_left_multHaar {c : ℝ} (hc : 0 < c) :
+    MeasurePreserving (c * ·) multHaar multHaar :=
+  ⟨measurable_const_mul c, map_multHaar_mul_left hc⟩
+
 /-- The `L^q(dt / t)` seminorm is invariant under the dilations `t ↦ c * t`, `c > 0`. -/
 theorem eLpNorm_comp_mul_left_multHaar {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
     (f : ℝ → ε) {c : ℝ} (hc : 0 < c) (q : ℝ≥0∞) :

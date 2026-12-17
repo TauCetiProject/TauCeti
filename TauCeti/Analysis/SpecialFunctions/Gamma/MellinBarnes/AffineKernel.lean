@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The Gamma kernel of the affine group and its composition law
@@ -36,6 +39,9 @@ function, `Γ(W) (t/(t + 1))^W = (1/2π) ∫ Γ(W - c' - is) Γ(c' + is) t^{c' +
 
 * `TauCeti.affineGammaKernel`: the Gamma kernel `Γ(w - z) a^{-w} (-λb/a)^{z-w} / (2πi)`, with its
   form at `a = 1` (`TauCeti.affineGammaKernel_one`).
+* `TauCeti.verticalIntegrable_affineGammaKernel` and
+  `TauCeti.integral_affineGammaKernel_mul_cpow` give absolute convergence and the power
+  integral by Cahen–Mellin inversion (`Asymptotics.integral_Gamma_mul_cpow_neg`).
 * `TauCeti.affineGammaKernel_composition`: the composition law of the Gamma kernels.
 
 ## References
@@ -76,6 +82,62 @@ theorem affineGammaKernel_def (lam : ℂ) (a b : ℝ) (w z : ℂ) :
 theorem affineGammaKernel_one (lam : ℂ) (b : ℝ) (w z : ℂ) :
     affineGammaKernel lam 1 b w z = Gamma (w - z) * (-lam * b) ^ (z - w) / (2 * π * I) := by
   rw [affineGammaKernel_def, ofReal_one, one_cpow, mul_one, div_one]
+
+variable {lam w : ℂ} {a b c : ℝ}
+
+/-- After cancellation of the dilation, the kernel applied to `(ax)^z` is a multiple of
+the Cahen–Mellin integrand at `w - z`, with height `Im w - s`. -/
+private theorem affineGammaKernel_mul_cpow (lam w : ℂ) (b c s : ℝ) (ha : 0 < a)
+    {x : ℝ} (hx : 0 < x) :
+    affineGammaKernel lam a b w (c + s * I) * ((a * x : ℝ) : ℂ) ^ ((c : ℂ) + s * I) =
+      (x : ℂ) ^ w / (2 * π * I) *
+        (Gamma ((w.re - c : ℝ) + (w.im - s : ℝ) * I) *
+          ((x : ℂ) * (-lam * b)) ^ (-((w.re - c : ℝ) + (w.im - s : ℝ) * I))) := by
+  have hline : w - ((c : ℂ) + s * I) = (w.re - c : ℝ) + (w.im - s : ℝ) * I := by
+    apply Complex.ext <;> simp
+  have hane := ofReal_ne_zero.mpr ha.ne'
+  have hcancel (z : ℂ) : (a : ℂ) ^ (-w) * (a : ℂ) ^ z = (a : ℂ) ^ (z - w) := by
+    rw [← cpow_add _ _ hane, add_comm, sub_eq_add_neg]
+  have hx' := ofReal_ne_zero.mpr hx.ne'
+  have hxw : (x : ℂ) ^ w ≠ 0 := cpow_ne_zero_iff.mpr (.inl hx')
+  rw [← hline, affineGammaKernel_def, ofReal_mul, ofReal_mul_cpow ha.le,
+    div_ofReal_cpow ha.le, ofReal_mul_cpow hx.le, neg_sub, cpow_sub _ _ hx', ← hcancel]
+  field_simp [cpow_ne_zero_iff.mpr (.inl hane)]
+
+/-- For `a > 0` and `Re(-λb) > 0`, the kernel converges absolutely on every line
+`Re z = c` avoiding the poles of `Γ(w - z)`, in particular whenever `c < Re w`. -/
+theorem verticalIntegrable_affineGammaKernel (ha : 0 < a) (hlam : 0 < (-lam * b).re)
+    (hc : ∀ n : ℕ, w.re - c ≠ -n) :
+    VerticalIntegrable (affineGammaKernel lam a b w) c := by
+  have hrate : 0 < (((a⁻¹ : ℝ) : ℂ) * (-lam * b)).re := by
+    rw [re_ofReal_mul]
+    exact mul_pos (inv_pos.mpr ha) hlam
+  have h := Asymptotics.integrable_Gamma_mul_cpow_neg hc hrate
+  have he (s : ℝ) := affineGammaKernel_mul_cpow lam w b c s ha (inv_pos.mpr ha)
+  simp only [mul_inv_cancel₀ ha.ne', ofReal_one, one_cpow, mul_one] at he
+  simp only [VerticalIntegrable, he]
+  exact (h.comp_sub_left w.im).const_mul _
+
+/-- For `a, x > 0`, `Re(-λb) > 0` and `c < Re w`, the kernel applied to `(ax)^z` is
+absolutely integrable on `Re z = c`. Multiplying the integral over the height by `i`
+recovers `x^w exp(λ b x)`. -/
+theorem integral_affineGammaKernel_mul_cpow (ha : 0 < a) (hlam : 0 < (-lam * b).re)
+    (hc : c < w.re) {x : ℝ} (hx : 0 < x) :
+    Integrable (fun s : ℝ ↦ affineGammaKernel lam a b w (c + s * I) *
+      ((a * x : ℝ) : ℂ) ^ ((c : ℂ) + s * I)) ∧
+    I * (∫ s : ℝ, affineGammaKernel lam a b w (c + s * I) *
+      ((a * x : ℝ) : ℂ) ^ ((c : ℂ) + s * I)) = (x : ℂ) ^ w * exp (lam * b * x) := by
+  have hrate : 0 < ((x : ℂ) * (-lam * b)).re := by
+    rw [re_ofReal_mul]
+    exact mul_pos hx hlam
+  obtain ⟨hi, he⟩ := Asymptotics.integral_Gamma_mul_cpow_neg (sub_pos.mpr hc) hrate
+  simp only [affineGammaKernel_mul_cpow lam w b c _ ha hx]
+  refine ⟨(hi.comp_sub_left w.im).const_mul _, ?_⟩
+  rw [← integral_sub_left_eq_self _ volume w.im] at he
+  rw [integral_const_mul, he]
+  have harg : -((x : ℂ) * (-lam * b)) = lam * b * x := by ring
+  rw [harg]
+  field_simp
 
 /-- The product of the two Gamma kernels in `TauCeti.affineGammaKernel_composition` at the point
 `w + μ` of the contour, after the factorization `(-λb)^s = b^s (-λ)^s` of the principal powers. -/
