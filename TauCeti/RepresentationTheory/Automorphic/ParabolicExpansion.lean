@@ -52,9 +52,10 @@ variable {E F P : Type*} {ι : P → Type*} [NormedAddCommGroup E] [InnerProduct
 
 include hadj hwall
 
-/-- Members agreeing on adjacent walls agree on the full subspace perpendicular to
-the coroots normal to a common face. It suffices that the second chamber contain
-the indicated face of the first. -/
+/-- Suppose the open chamber of `q` is disjoint from all other open chambers and
+its closed chamber contains the face of `p` indexed by `s`. For a family agreeing on
+adjacent walls, `d p` and `d q` then agree on the full subspace perpendicular to
+the coroots indexed by `s`. -/
 theorem eqOn_of_dualFace_subset {p q : P} {s : Set (ι p)}
     (hq : ∀ r (z : Dual ℝ W), (∀ i, 0 < z (b r i)) → (∀ i, 0 < z (b q i)) → r = q)
     (h : ∀ z ∈ (b p).dualFace s, ∀ i, 0 ≤ z (b q i)) :
