@@ -114,10 +114,13 @@ theorem mem_descendingFacets_neg_iff
     fun ⟨hj, hle⟩ ↦ ⟨hj, (hle hj).lt_of_ne (hx ⟨j, hj⟩).symm⟩⟩
 
 /-- The descending facets of `v` for `-x` and for `x` are disjoint. -/
-theorem disjoint_descendingFacets_neg
-    (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0) :
-    Disjoint (hΔ.descendingFacets hi (-x) v) (hΔ.descendingFacets hi x v) :=
-  Finset.disjoint_left.2 fun _ hj ↦ ((hΔ.mem_descendingFacets_neg_iff hi hx).1 hj).2
+theorem disjoint_descendingFacets_neg :
+    Disjoint (hΔ.descendingFacets hi (-x) v) (hΔ.descendingFacets hi x v) := by
+  refine Finset.disjoint_left.2 fun _ hj hj' ↦ ?_
+  obtain ⟨_, hpos⟩ := mem_descendingFacets.1 hj
+  obtain ⟨_, hneg⟩ := mem_descendingFacets.1 hj'
+  rw [map_neg, neg_neg_iff_pos] at hpos
+  exact lt_asymm hpos hneg
 
 /-- Together, the descending facets of `v` for `-x` and for `x` are the facets through `v`. -/
 theorem coe_descendingFacets_neg_union_descendingFacets_eq_activeSet [DecidableEq ι]
@@ -139,7 +142,7 @@ theorem card_descendingFacets_neg_add_card_descendingFacets_eq_finrank
     (hΔ.descendingFacets hi (-x) v).card + (hΔ.descendingFacets hi x v).card =
       Module.finrank ℤ N := by
   classical
-  rw [← Finset.card_union_of_disjoint (hΔ.disjoint_descendingFacets_neg hi hx),
+  rw [← Finset.card_union_of_disjoint (hΔ.disjoint_descendingFacets_neg hi),
     ← (hΔ.isSmoothVertex v v.property).ncard_activeSet,
     ← hΔ.coe_descendingFacets_neg_union_descendingFacets_eq_activeSet hi hx, Set.ncard_coe_finset]
 
@@ -153,7 +156,7 @@ theorem mk_descendingMonomial_mul_descendingMonomial_neg_eq_pointClass
   classical
   rw [← hΔ.mk_activeMonomial_eq_pointClass hi v,
     activeMonomial_eq_prod (hΔ.coe_descendingFacets_neg_union_descendingFacets_eq_activeSet hi hx),
-    Finset.prod_union (hΔ.disjoint_descendingFacets_neg hi hx), descendingMonomial_def,
+    Finset.prod_union (hΔ.disjoint_descendingFacets_neg hi), descendingMonomial_def,
     descendingMonomial_def, mul_comm]
 
 /-- **Opposite descending facets of distinct vertices form a nonface.** For a direction `x` on
