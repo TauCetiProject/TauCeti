@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Order.Partition.Finpartition
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Surjections and labelled finite partitions
@@ -23,6 +24,8 @@ partitions in the exponential formula of enumerative combinatorics.
 
 ## Main declarations
 
+* `Finset.sum_surjective_prod_fiber`: for a weight `w` on finsets of `α` with `w ∅ = 0`, the sum
+  of `∏ i, w (f⁻¹ {i})` over the surjections `f : α → ι` equals the sum over all maps.
 * `Finpartition.labelMap`: the map `α → ι` sending each point to the label of its block, for a
   labelling of the blocks of a partition of `α` by `ι`.
 * `Finpartition.labelledEquivSurjective`: partitions of `α` with a labelling of their blocks by
@@ -39,6 +42,23 @@ partitions in the exponential formula of enumerative combinatorics.
 -/
 
 public section
+
+namespace Finset
+
+/-- Let `w` be a weight on the finsets of `α` vanishing on `∅`. The sum over the surjections
+`f : α → ι` of the product of the weights of the fibres of `f` is the same sum over all maps
+`α → ι`: a map that is not surjective has an empty fibre. -/
+theorem sum_surjective_prod_fiber {α ι M : Type*} [Fintype α] [DecidableEq α] [Fintype ι]
+    [DecidableEq ι] [CommSemiring M] (w : Finset α → M) (hw : w ∅ = 0) :
+    ∑ f : {f : α → ι // Function.Surjective f}, ∏ i, w {a | f.val a = i} =
+      ∑ f : α → ι, ∏ i, w {a | f a = i} := by
+  refine sum_subtype_eq_sum_of_mem univ (fun _ _ => mem_univ _)
+    (f := fun f : α → ι => ∏ i, w {a | f a = i}) fun f _ hf => ?_
+  obtain ⟨i, hi⟩ := not_forall.1 hf
+  refine prod_eq_zero (mem_univ i) ?_
+  rw [filter_eq_empty_iff.2 fun a _ ha => hi ⟨a, ha⟩, hw]
+
+end Finset
 
 namespace Finpartition
 
@@ -183,14 +203,9 @@ theorem factorial_mul_sum_prod_parts_eq_sum_prod_fiber [Fintype ι] [DecidableEq
     rw [← Fintype.card_coe, Fintype.card_congr e],
     ← Fintype.sum_sigma' fun (P : Finpartition (univ : Finset α)) (_ : P.parts ≃ ι) =>
       ∏ B ∈ P.parts, w B]
-  -- Maps that are not surjective have an empty fibre, so they contribute zero.
-  rw [← sum_filter_of_ne (p := Function.Surjective) fun f _ hf => by
-    by_contra hsurj
-    obtain ⟨i, hi⟩ := not_forall.1 hsurj
-    exact hf <| prod_eq_zero (mem_univ i) <| by
-      rw [filter_eq_empty_iff.2 fun a _ hai => hi ⟨a, hai⟩, hw]]
-  -- Labelled partitions correspond to surjections, the blocks becoming the fibres.
-  rw [sum_subtype (p := Function.Surjective) _ (by simp) fun f : α → ι => ∏ i, w {a | f a = i}]
+  -- Only surjections contribute on the right, and labelled partitions correspond to them, the
+  -- blocks becoming the fibres.
+  rw [← sum_surjective_prod_fiber w hw]
   refine Fintype.sum_equiv labelledEquivSurjective _ _ fun x => ?_
   simp only [labelledEquivSurjective_apply_coe, filter_labelMap_eq]
   rw [← prod_coe_sort, ← x.2.symm.prod_comp]

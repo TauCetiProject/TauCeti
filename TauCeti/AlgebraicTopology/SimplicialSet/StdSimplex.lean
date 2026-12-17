@@ -39,6 +39,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last` recognizes the constant map at the last
   vertex from the image of the first vertex alone.
 * `SSet.stdSimplex.map_const`: simplicial operators fix the constant simplices of `Δ[n]`.
+* `SSet.stdSimplex.map_const_zero`: the constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex
+  `x` of `Δ[n]`.
 * `SSet.stdSimplex.asOrderHom_monotone_functor_eq_const`: a simplex of `Δ[n]` all of whose
   vertices are `b` is, as a functor of finite linear orders, the constant functor at `b`.
 * `SSet.stdSimplex.δ_objMk_orderEmbOfFin`: the faces of the increasing enumeration of a set of
@@ -77,6 +79,7 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.horn_one_ι_eq_const`: each horn `Λ[1, i]` of `Δ[1]` is the vertex `i`.
 * `SSet.Edge.yonedaEquiv_symm_edge_app_zero`, `SSet.Edge.yonedaEquiv_symm_edge_app_one`: the map
   `Δ[1] ⟶ X` given by an edge sends the vertices `0` and `1` to its source and target.
+* `SSet.eq_const_yonedaEquiv`: a map from `Δ[0]` is the constant map at its vertex.
 * `SSet.fstStdSimplexZeroIso`: the projection `K ⊗ Δ[0] ⟶ K` is an isomorphism.
 
 * `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
@@ -93,9 +96,42 @@ universe u
 
 namespace SSet
 
+/-- A map from `Δ[0]` is the constant map at its vertex. -/
+lemma eq_const_yonedaEquiv {X : SSet.{u}} (f : Δ[0] ⟶ X) : f = const (yonedaEquiv f) :=
+  yonedaEquiv.injective (yonedaEquiv_const _).symm
+
 /-- The boundary `∂Δ[0]` of the standard `0`-simplex is empty. -/
 lemma not_nonempty_boundary_zero : ¬ (∂Δ[0] : SSet.{u}).Nonempty :=
   (notNonempty_iff_hasDimensionLT_zero _).2 inferInstance
+
+/-- A map of standard simplices lands in the boundary iff it is not surjective. -/
+lemma boundary.range_map_le_iff {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) :
+    Subcomplex.range (stdSimplex.{u}.map u) ≤ ∂Δ[k] ↔ ¬ Function.Surjective u := by
+  rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, mem_boundary_iff_notMem_range]
+  simp only [Function.Surjective, not_forall, Set.mem_range, yonedaEquiv_map]
+  -- The vertices of the simplex `objEquiv.symm u` are the values of `u`, and the coercion of `u` to
+  -- a function is `u.toOrderHom`: both hold by definition, and no lemma states the second.
+  exact Iff.rfl
+
+/-- An operator factors through the boundary iff it is not surjective. -/
+lemma boundary.exists_comp_ι_eq_iff {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) :
+    (∃ w, w ≫ ∂Δ[k].ι = stdSimplex.{u}.map u) ↔ ¬ Function.Surjective u := by
+  rw [← boundary.range_map_le_iff]
+  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (Subfunctor.range_comp_le _ _).trans (by simp),
+    fun h ↦ ⟨Subcomplex.lift _ h, Subcomplex.lift_ι _ _⟩⟩
+
+/-- The last boundary vertex maps to the last vertex of the simplex. -/
+@[reassoc]
+lemma boundary.lastVertex_ι (n : ℕ) :
+    (stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n)) ≫ boundary.ι 0) ≫
+      ∂Δ[n + 1].ι =
+    stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ (Fin.last _)) := by
+  rw [Category.assoc, boundary.ι_ι]
+  refine (stdSimplex.map_comp _ _).symm.trans (congrArg stdSimplex.map ?_)
+  have hv : (SimplexCategory.δ (0 : Fin (n + 2))).toOrderHom (Fin.last n) =
+      Fin.last (n + 1) := by simp [SimplexCategory.δ, Fin.succAbove_of_le_castSucc]
+  simpa only [SimplexCategory.const_comp] using
+    congrArg (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌) hv
 
 end SSet
 
@@ -285,6 +321,13 @@ lemma yonedaEquiv_δ_apply {d : ℕ} (i : Fin (d + 2)) (j : Fin (d + 1)) :
     yonedaEquiv.{u} (stdSimplex.δ i) j = i.succAbove j :=
   -- The coface `stdSimplex.δ i` is `stdSimplex.map (SimplexCategory.δ i)`, by definition.
   yonedaEquiv_map_apply.{u} (SimplexCategory.δ i) j
+
+/-- The constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex `x` of `Δ[n]`. -/
+lemma map_const_zero (n : ℕ) (x : Fin (n + 1)) :
+    stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ x) = SSet.const (obj₀Equiv.symm x) := by
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+  rw [yonedaEquiv_map_apply, yonedaEquiv_const]
+  simp
 
 /-- The faces of a face: `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`. -/
 @[reassoc]
