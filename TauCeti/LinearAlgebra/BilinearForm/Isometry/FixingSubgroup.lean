@@ -27,7 +27,7 @@ theorem apply_mem_orthogonal_of_mem_fixingSubgroup
     (hg : g ∈ fixingSubgroup B.isometryGroup (W : Set M)) (hx : x ∈ B.orthogonal W) :
     (g : M ≃ₗ[R] M) x ∈ B.orthogonal W := by
   refine mem_orthogonal_iff.mpr fun y hy ↦ ?_
-  have hgy := B.apply_eq_of_mem_fixingSubgroup hg hy
+  have hgy := B.isometryGroup_apply_eq_of_mem_fixingSubgroup hg hy
   rw [← hgy, LinearMap.isometryGroup_map_app]
   exact mem_orthogonal_iff.mp hx y hy
 

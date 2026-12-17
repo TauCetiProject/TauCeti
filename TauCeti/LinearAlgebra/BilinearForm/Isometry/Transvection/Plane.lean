@@ -70,7 +70,7 @@ private theorem eq_shear_of_fixes_orthogonal (hsep : ω.SeparatingRight) (hef : 
   refine ⟨a / ω e f, Subtype.ext (LinearEquiv.ext fun x ↦ ?_)⟩
   obtain ⟨p, hp, q, hq, rfl⟩ := mem_sup.mp (hc.sup_eq_top ▸ mem_top (x := x))
   obtain ⟨c, d, rfl⟩ := mem_span_pair.mp hp
-  have hgq := ω.apply_eq_of_mem_fixingSubgroup hg hq
+  have hgq := ω.isometryGroup_apply_eq_of_mem_fixingSubgroup hg hq
   have heq' := (mem_orthogonal_span_pair_iff.mp hq).1
   simp only [map_add, map_smul, hge, ← hb, hgq, symplecticTransvection_apply,
     hω.self_eq_zero, heq', mul_zero, zero_smul, add_zero, one_smul, div_mul_cancel₀ _ hef]

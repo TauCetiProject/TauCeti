@@ -66,7 +66,7 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 * `LinearMap.isometryGroup_neg`, `LinearMap.similitudeGroup_neg`: the forms `B` and `-B` have the
   same isometries and the same similitudes.
 * `LinearMap.isometryGroup_smul_def`: an isometry acts by its underlying linear equivalence.
-* `LinearMap.apply_eq_of_mem_fixingSubgroup`: a pointwise stabilizer fixes each vector in the set.
+* `LinearMap.isometryGroup_apply_eq_of_mem_fixingSubgroup`: the stabilizer fixes each point.
 * `LinearMap.isometryGroup_smul`: the forms `B` and `c • B` have the same isometries for a unit `c`.
 * `LinearMap.isometryGroup_flip`: the forms `B` and `B.flip` have the same isometries.
 * `LinearMap.smulOfUnit_mem_isometryGroup`: multiplication by a unit `c` with `σ c * c = 1` is an
@@ -126,7 +126,7 @@ theorem isometryGroup_smul_def (e : B.isometryGroup) (x : M) :
   rw [MulAction.subgroup_smul_def, LinearEquiv.smul_def]
 
 /-- An isometry in the pointwise stabilizer of a set fixes each vector in that set. -/
-theorem apply_eq_of_mem_fixingSubgroup {s : Set M} {g : B.isometryGroup} {x : M}
+theorem isometryGroup_apply_eq_of_mem_fixingSubgroup {s : Set M} {g : B.isometryGroup} {x : M}
     (hg : g ∈ fixingSubgroup B.isometryGroup s) (hx : x ∈ s) :
     (g : M ≃ₗ[R] M) x = x := by
   simpa only [isometryGroup_smul_def] using (mem_fixingSubgroup_iff _).mp hg x hx
