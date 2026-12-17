@@ -22,6 +22,8 @@ import Mathlib.Tactic.Positivity
 If bounded disjoint positive sequences in a Banach lattice are weakly null,
 then decreasing weak-star null sequences of positive functionals are norm null. This implies
 norm convergence to zero for any decreasing net of positive functionals with infimum zero.
+The sequence-to-net argument applies to incomplete domain lattices. The disjoint sequence
+argument uses completeness for the sum of a norm-summable sequence in the domain.
 
 ## References
 
