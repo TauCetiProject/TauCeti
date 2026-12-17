@@ -53,7 +53,7 @@ theorem martingale_of_tendsto_eLpNorm_one [SigmaFiniteFiltration μ ℱ]
   have hint : ∀ t, Integrable (Y t) μ := fun t =>
     memLp_one_iff_integrable.mp (Lp.memLp_of_cauchy_tendsto le_rfl
       (fun n => memLp_one_iff_integrable.mpr ((hX n).integrable t)) (Y t) (hlim t))
-  refine ⟨hY, fun s t hst => ?_⟩
+  refine ⟨hY, fun {s t} hst => ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hint t)
     (fun A _ _ => (hint s).integrableOn) (fun A hA _ => ?_)
     (hY s).aestronglyMeasurable).symm

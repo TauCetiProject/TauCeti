@@ -300,11 +300,8 @@ theorem exists_eq_mul_of_perturbationPullback {ψ : ℝ × ℝ → ℝ × ℝ} {
   set b := (fderiv ℝ ψ ζ stdComplexLineReal).2
   -- The derivative of `ψ` is multiplication by `a + i b`, so it sends `(0, 1)` to `(-b, a)`.
   have hI : fderiv ℝ ψ ζ stdComplexLineImag = (-b, a) := hψJ.apply_stdComplexLineImag_eq
-  have hd : a ^ 2 + b ^ 2 ≠ 0 := by
-    refine fun h₀ ↦ hψ₀ (ContinuousLinearMap.coe_injective ?_)
-    refine hψJ.eq_zero_iff_apply_stdComplexLineReal.2 (Prod.ext ?_ ?_) <;>
-      simp only [ContinuousLinearMap.coe_coe, Prod.fst_zero, Prod.snd_zero] <;>
-      nlinarith [sq_nonneg a, sq_nonneg b]
+  have hd : a ^ 2 + b ^ 2 ≠ 0 :=
+    hψJ.sq_add_sq_ne_zero (ContinuousLinearMap.coe_injective.ne hψ₀)
   refine ⟨-b / (a ^ 2 + b ^ 2), a / (a ^ 2 + b ^ 2), funext fun y ↦ ?_, funext fun y ↦ ?_⟩
   all_goals
     have h₁ := congrFun hKs y

@@ -55,38 +55,6 @@ open scoped RealInnerProductSpace Topology
 
 namespace TauCeti.Probability
 
-/-- The mean resultant length `A_d(κ) = I_{d/2}(κ) / I_{d/2-1}(κ)` of the von Mises–Fisher law of
-concentration `κ` on the sphere of a `d`-dimensional space. -/
-def vmfMeanResultantLength (d : ℕ) (κ : ℝ) : ℝ :=
-  besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ
-
-/-- The mean resultant length is the ratio of the modified Bessel functions of orders `d / 2` and
-`d / 2 - 1`. -/
-theorem vmfMeanResultantLength_def (d : ℕ) (κ : ℝ) :
-    vmfMeanResultantLength d κ = besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ := (rfl)
-
-/-- At zero concentration the mean resultant length vanishes, as for the uniform law. -/
-@[simp]
-theorem vmfMeanResultantLength_zero (d : ℕ) : vmfMeanResultantLength d 0 = 0 := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · simp [vmfMeanResultantLength_def, besselI_zero]
-  · simp [vmfMeanResultantLength_def, besselI_zero, hd]
-
-/-- In positive dimension the mean resultant length is positive at every concentration `κ > 0`,
-as a ratio of two positive modified Bessel functions. -/
-theorem vmfMeanResultantLength_pos {d : ℕ} (hd : 0 < d) {κ : ℝ} (hκ : 0 < κ) :
-    0 < vmfMeanResultantLength d κ := by
-  have : (0 : ℝ) < d := Nat.cast_pos.2 hd
-  exact div_pos (besselI_pos (by linarith) hκ) (besselI_pos (by linarith) hκ)
-
-/-- In positive dimension the mean resultant length is nonnegative at every concentration
-`κ ≥ 0`. -/
-theorem vmfMeanResultantLength_nonneg {d : ℕ} (hd : 0 < d) {κ : ℝ} (hκ : 0 ≤ κ) :
-    0 ≤ vmfMeanResultantLength d κ := by
-  rcases hκ.eq_or_lt with rfl | hκ
-  · simp
-  · exact (vmfMeanResultantLength_pos hd hκ).le
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -151,25 +119,58 @@ theorem integral_coe_vonMisesFisherNaturalMeasure (hd : 2 ≤ Module.finrank ℝ
     integral_inner_vonMisesFisherNaturalMeasure hd hη, real_inner_smul_right]
   ring
 
-/-- In dimension `d ≥ 2`, the von Mises–Fisher law with mean direction `m` and concentration
-`κ ≥ 0` has mean `A_d(κ) • m`, where `A_d = vmfMeanResultantLength d`. -/
+/-- At zero concentration the mean vanishes in every dimension. -/
+theorem integral_coe_vonMisesFisherMeasure_zero (m : sphere (0 : E) 1) :
+    ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m 0 = 0 := by
+  simp [integral_coe_uniformSphereMeasure]
+
+/-- The mean resultant length `A_d(κ) = I_{d/2}(κ) / I_{d/2 - 1}(κ)` of the von Mises--Fisher
+law on the sphere of a `d`-dimensional space. -/
+def vmfMeanResultantLength (d : ℕ) (κ : ℝ) : ℝ :=
+  besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ
+
+/-- The defining formula of the mean resultant length. -/
+theorem vmfMeanResultantLength_def (d : ℕ) (κ : ℝ) :
+    vmfMeanResultantLength d κ = besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ :=
+  (rfl)
+
+/-- The mean resultant length is zero at zero concentration, in every dimension. -/
+@[simp]
+theorem vmfMeanResultantLength_zero (d : ℕ) : vmfMeanResultantLength d 0 = 0 := by
+  rcases d.eq_zero_or_pos with rfl | hd
+  · simp [vmfMeanResultantLength_def, besselI_zero]
+  · have hd2 : (d : ℝ) / 2 ≠ 0 := by positivity
+    simp [vmfMeanResultantLength_def, besselI_zero, hd2]
+
+/-- In positive dimension the mean resultant length is positive at every concentration `κ > 0`,
+as a ratio of two positive modified Bessel functions. -/
+theorem vmfMeanResultantLength_pos {d : ℕ} (hd : 0 < d) {κ : ℝ} (hκ : 0 < κ) :
+    0 < vmfMeanResultantLength d κ := by
+  have : (0 : ℝ) < d := Nat.cast_pos.2 hd
+  exact div_pos (besselI_pos (by linarith) hκ) (besselI_pos (by linarith) hκ)
+
+/-- In positive dimension the mean resultant length is nonnegative at every concentration
+`κ ≥ 0`. -/
+theorem vmfMeanResultantLength_nonneg {d : ℕ} (hd : 0 < d) {κ : ℝ} (hκ : 0 ≤ κ) :
+    0 ≤ vmfMeanResultantLength d κ := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp
+  · exact (vmfMeanResultantLength_pos hd hκ).le
+
+/-- For `κ ≥ 0` in dimension `d ≥ 2`, the mean of the von Mises--Fisher law of direction `m` and
+concentration `κ` is `A_d(κ) • m`. -/
 theorem integral_coe_vonMisesFisherMeasure (hd : 2 ≤ Module.finrank ℝ E)
     (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
     ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m κ =
       vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E) := by
   rcases hκ.eq_or_lt with rfl | hκ
-  · simp [integral_coe_uniformSphereMeasure]
-  rw [vmfMeanResultantLength_def, vonMisesFisherMeasure_of_nonneg m hκ.le,
-    integral_coe_vonMisesFisherNaturalMeasure hd (smul_ne_zero hκ.ne'
-      (ne_zero_of_mem_sphere one_ne_zero m))]
-  simp only [norm_smul, norm_eq_abs, abs_of_pos hκ, mem_sphere_zero_iff_norm.mp m.property,
-    mul_one, smul_smul]
-  rw [div_mul_cancel₀ _ hκ.ne']
-
-/-- At zero concentration the mean vanishes in every dimension. -/
-theorem integral_coe_vonMisesFisherMeasure_zero (m : sphere (0 : E) 1) :
-    ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m 0 = 0 := by
-  simp [integral_coe_uniformSphereMeasure]
+  · rw [integral_coe_vonMisesFisherMeasure_zero, vmfMeanResultantLength_zero, zero_smul]
+  · rw [vmfMeanResultantLength_def, vonMisesFisherMeasure_of_nonneg m hκ.le,
+      integral_coe_vonMisesFisherNaturalMeasure hd (smul_ne_zero hκ.ne'
+        (ne_zero_of_mem_sphere one_ne_zero m))]
+    simp only [norm_smul, norm_eq_abs, abs_of_pos hκ, mem_sphere_zero_iff_norm.mp m.property,
+      mul_one, smul_smul]
+    rw [div_mul_cancel₀ _ hκ.ne']
 
 /-- Products of linear observables are integrable for every natural parameter by continuity
 on the compact sphere. -/

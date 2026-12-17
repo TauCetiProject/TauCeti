@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Continuation cylinders in an exact symplectic manifold
@@ -104,7 +105,7 @@ private theorem tendsto_neg_pathIntegral_sub_integral_of_eventually_eq {l : Filt
   have hloop (s : ℝ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t) :=
     hu.comp (contDiff_const.prodMk contDiff_id).contMDiff
   exact (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp))
-    (Floer.continuous_uncurry_of_eq hG.continuous hc)
+    (continuous_uncurry_of_eq hG.continuous hc)
     (.of_forall hloop) hlim).congr' (hGH.mono fun s hs ↦ by simp only [hs])
 
 /-- **The energy identity of a continuation cylinder for an exact form.** Let `ω = dα` be a

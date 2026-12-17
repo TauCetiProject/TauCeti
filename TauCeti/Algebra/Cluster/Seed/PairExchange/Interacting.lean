@@ -58,7 +58,7 @@ private theorem mem_subring_of_mem_grade_nonneg
     (hz : (s.chart.monomial (single (row l) 1) : B) ∈ L)
     (hzinv : (((s.chart.monomial (single (row l) 1))⁻¹ : Bˣ) : B) ∈ L)
     {m : ℤ} (hm : 0 ≤ m) {b : B}
-    (hb : b ∈ s.chart.grade (Finsupp.applyAddHom (row k)) m) :
+    (hb : b ∈ s.chart.grade (FunLike.evalAddMonoidHom (I →₀ ℤ) (row k)) m) :
     b ∈ L := by
   let A : Subalgebra R B :=
     { L.toSubsemiring with
@@ -110,20 +110,23 @@ private theorem one_exchange_inf_le [DecidableEq K] (h : s.IsMutation k t) (hkl 
   intro b hb
   obtain ⟨hbs, hbt⟩ := Algebra.mem_inf.mp hb
   rw [chartAlgebra_univ_eq_range] at hbs hbt
-  obtain ⟨A, f, hf, hA, hsum⟩ := s.chart.exists_sum_grade (Finsupp.applyAddHom (row k)) hbs
+  obtain ⟨A, f, hf, hA, hsum⟩ :=
+    s.chart.exists_sum_grade (FunLike.evalAddMonoidHom (I →₀ ℤ) (row k)) hbs
   have hdeg : (t.chart.monomial (single (row k) 1) : B) ∈
-      s.chart.grade (Finsupp.applyAddHom (row k))
-        (-(Finsupp.applyAddHom (row k)) (single (row k) 1)) := by
+      s.chart.grade (FunLike.evalAddMonoidHom (I →₀ ℤ) (row k))
+        (-(FunLike.evalAddMonoidHom (I →₀ ℤ) (row k)) (single (row k) 1)) := by
     rw [h.coordinate_eq]
-    exact s.exchangeElement_mem_grade k (Finsupp.applyAddHom (row k)) _ fun l _ ↦ by simp
+    exact s.exchangeElement_mem_grade k (FunLike.evalAddMonoidHom (I →₀ ℤ) (row k)) _
+      fun l _ ↦ by simp
   have htf := h.mem_adjacent_grade_of_sum (AddMonoidHom.id ℤ)
-    (d := Finsupp.applyAddHom (row k)) (d' := -Finsupp.applyAddHom (row k))
+    (d := FunLike.evalAddMonoidHom (I →₀ ℤ) (row k))
+    (d' := -FunLike.evalAddMonoidHom (I →₀ ℤ) (row k))
     (fun a ↦ by simp) (fun a ha ↦ by simp [ha]) rfl hdeg hf hA (hsum.symm ▸ hbt)
   rw [← hsum]
   refine L.sum_mem fun m _ ↦ ?_
   by_cases hm : 0 ≤ m
   · exact mem_subring_of_mem_grade_nonneg s hCL hxL hzL hzinvL hm (hf m)
-  · have htm : f m ∈ t.chart.grade (Finsupp.applyAddHom (row k)) (-m) := by
+  · have htm : f m ∈ t.chart.grade (FunLike.evalAddMonoidHom (I →₀ ℤ) (row k)) (-m) := by
       simpa only [BasedChart.grade_def, AddMonoidHom.neg_apply, neg_eq_iff_eq_neg] using htf m
     exact mem_subring_of_mem_grade_nonneg t (h.pairCoefficientAlgebra_eq l ▸ hCL)
       (h.coordinate_eq.symm ▸ hyL)
