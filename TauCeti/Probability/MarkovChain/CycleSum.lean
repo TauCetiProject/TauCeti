@@ -107,7 +107,8 @@ before `n`. -/
 theorem cycleSum_of_hittingAfter_eq {x : α} {w : ℕ → α} {n : ℕ}
     (hn : Function.hittingAfter w {x} 1 = n) (h : α → M) :
     cycleSum x h w = ∑ k ∈ range n, h (w k) := by
-  rw [cycleSum_def, hn, ← WithTop.coe_natCast, WithTop.untopD_coe, Nat.cast_id]
+  rw [cycleSum_def, hn]
+  rfl
 
 /-- On a path that never returns to `x`, the cycle sum is `0`. -/
 @[simp]
@@ -169,7 +170,8 @@ theorem cycleSum_eq_add_sum_excursion_zero {x : α} {w : ℕ → α} (h0 : w 0 =
     exact_mod_cast hm.symm ▸ Function.start_le_hittingAfter (f := w) (A := {x}) (t₀ := 1)
   have hmx : w m = x := by
     have hmem := Function.hittingAfter_mem_of_ne_top hw
-    rwa [← hm, WithTop.untopA, WithTop.untopD_coe, Set.mem_singleton_iff] at hmem
+    rw [← hm] at hmem
+    exact hmem
   -- The return at time `m` is the first visit after the visit at time `0`.
   have hcount : visitCount w x m = 1 := by
     have hne : ∀ j, 0 < j → j < m → w j ≠ w 0 := fun j hj hjm => h0 ▸
@@ -364,13 +366,23 @@ theorem Invariant.lintegral_eq_mul_lintegral_cycleSum (hμ : κ.Invariant μ) (h
   rcases eq_or_ne h 0 with rfl | hne
   · simp
   obtain ⟨y, hy⟩ := Function.ne_iff.mp hne
+  have key (ν : Measure α) : h y * ν {y} ≤ ∫⁻ z, h z ∂ν :=
+    (lintegral_singleton h y).symm.trans_le (setLIntegral_le_lintegral {y} h)
   have hpos : 0 < ∫⁻ z, h z ∂κ.cycleOccupation x :=
     (ENNReal.mul_pos hy (hx.cycleOccupation_singleton_pos_of_reaches (hreach y)).ne').trans_le
-      ((lintegral_singleton h y).symm.trans_le (setLIntegral_le_lintegral {y} h))
-  have hle : h y * μ {y} ≤ ∫⁻ z, h z ∂μ :=
-    (lintegral_singleton h y).symm.trans_le (setLIntegral_le_lintegral {y} h)
+      (key _)
+  have hle := key μ
   rw [hμ.apply_singleton_eq_top_of_reaches hμx (hreach y), ENNReal.mul_top hy] at hle
   rw [hμx, ENNReal.top_mul hpos.ne', top_le_iff.mp hle]
+
+omit [NormedSpace ℝ E] in
+/-- On an irreducible chain with `x` recurrent, a function integrable for an invariant measure `μ`
+with `0 < μ {x} < ∞` is integrable for the cycle occupation measure of `x`, which is `μ / μ {x}`. -/
+theorem Invariant.integrable_cycleOccupation (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
+    (hμx₀ : μ {x} ≠ 0) (hμx : μ {x} ≠ ∞) {h : α → E} (hh : Integrable h μ) :
+    Integrable h (κ.cycleOccupation x) := by
+  refine (integrable_smul_measure (c := μ {x}) hμx₀ hμx).mp ?_
+  rwa [← hμ.eq_smul_cycleOccupation hx hμx]
 
 omit [NormedSpace ℝ E] in
 /-- On an irreducible chain with `x` recurrent, the cycle sum of a function integrable for an
@@ -380,14 +392,7 @@ theorem Invariant.integrable_cycleSum (hμ : κ.Invariant μ) (hx : κ.IsRecurre
     Integrable (cycleSum x h) (markovChainLaw (Measure.dirac x) κ) := by
   rcases eq_or_ne (μ {x}) ∞ with hμx | hμx
   · simp [hμ.eq_zero_of_integrable_of_apply_singleton_eq_top hμx hh]
-  refine Kernel.integrable_cycleSum ?_
-  have hcyc : κ.cycleOccupation x = (μ {x})⁻¹ • μ := by
-    have hμeq := hμ.eq_smul_cycleOccupation hx hμx
-    calc κ.cycleOccupation x = ((μ {x})⁻¹ * μ {x}) • κ.cycleOccupation x := by
-          rw [ENNReal.inv_mul_cancel hμx₀ hμx, one_smul]
-      _ = (μ {x})⁻¹ • μ := by rw [← smul_smul, ← hμeq]
-  rw [hcyc]
-  exact hh.smul_measure (ENNReal.inv_ne_top.mpr hμx₀)
+  exact Kernel.integrable_cycleSum (hμ.integrable_cycleOccupation hx hμx₀ hμx hh)
 
 /-- **The cycle formula against an invariant measure**: on an irreducible chain with `x`
 recurrent, every invariant measure `μ` integrates a `μ`-integrable function `h` to `μ {x}` times
@@ -401,10 +406,8 @@ theorem Invariant.integral_eq_measureReal_smul_integral_cycleSum (hμ : κ.Invar
   rcases eq_or_ne (μ {x}) 0 with hμx₀ | hμx₀
   · rw [hμx₀, zero_smul] at hμeq
     simp [hμeq]
-  have hcyc : Integrable h (κ.cycleOccupation x) := by
-    refine (integrable_smul_measure (c := μ {x}) hμx₀ hμx).mp ?_
-    rwa [← hμeq]
-  rw [hx.integral_cycleSum hcyc, measureReal_def, ← integral_smul_measure, ← hμeq]
+  rw [hx.integral_cycleSum (hμ.integrable_cycleOccupation hx hμx₀ hμx hh), measureReal_def,
+    ← integral_smul_measure, ← hμeq]
 
 end Irreducible
 
