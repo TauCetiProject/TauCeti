@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Real.Sqrt
+import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
 # Finite Rademacher type constants
@@ -31,6 +33,8 @@ The homogeneous constant `finiteTypeTwoConstant E n` is the supremum of second-m
 ratios over all families, without requiring scalar structure. It agrees with
 `rademacherTypeConstant E n` on real seminormed spaces, and supports homogeneous type-two
 bounds, submultiplicativity and normalized decay on arbitrary seminormed additive groups.
+Padding to block powers converts a strict square-root gap into an arbitrary-length
+unit-ball growth bound with exponent below one, the input for nontrivial Rademacher type.
 The two constructions can differ without real scalars, since rescaling a family into the
 unit ball need not be possible.
 
@@ -199,28 +203,6 @@ theorem hasType_two_iff_forall_typeConstant_le {C : ℝ≥0} :
     HasType E 2 C ↔ ∀ n, rademacherTypeConstant E n ≤ C := by
   simp only [hasType_iff, rademacherTypeConstant_le_iff C.coe_nonneg]
 
-/-- Finite Rademacher type constants are submultiplicative in the length. -/
-theorem rademacherTypeConstant_mul_le (m n : ℕ) :
-    rademacherTypeConstant E (m * n) ≤
-      rademacherTypeConstant E m * rademacherTypeConstant E n := by
-  apply (rademacherTypeConstant_le_iff
-    (mul_nonneg (rademacherTypeConstant_nonneg m) (rademacherTypeConstant_nonneg n))).mpr
-  intro x
-  let e : Fin m × Fin n ≃ Fin (m * n) := finProdFinEquiv
-  have h := rademacherSecondMoment_prod_le (rademacherTypeConstant_nonneg m)
-    (rademacherTypeConstant_nonneg n)
-    rademacherSecondMoment_le_typeConstant_mul rademacherSecondMoment_le_typeConstant_mul
-    (x ∘ e)
-  rwa [rademacherSecondMoment_comp_equiv, PiLp.norm_toLp_comp_equiv] at h
-
-/-- A finite type estimate propagates to all powers of its length with the
-corresponding power of the constant. This includes the zeroth power and zero spaces. -/
-theorem rademacherTypeConstant_pow_le (m k : ℕ) :
-    rademacherTypeConstant E (m ^ k) ≤ rademacherTypeConstant E m ^ k := by
-  simpa using Finset.le_prod_of_submultiplicative_of_nonneg (rademacherTypeConstant E)
-    rademacherTypeConstant_nonneg (by simpa using rademacherTypeConstant_le_sqrt (E := E) 1)
-    rademacherTypeConstant_mul_le (Finset.range k) (fun _ ↦ m)
-
 /-- On a space with nonzero seminorm, every positive-length type constant is at least one. -/
 theorem one_le_rademacherTypeConstant [NontrivialTopology E] {n : ℕ} (hn : 0 < n) :
     1 ≤ rademacherTypeConstant E n := by
@@ -248,12 +230,12 @@ variable (E) in
 /-- The least type-two bound for families of length `n`. The zero denominator contributes
 zero, so the constant is also defined for zero-seminorm groups and for `n = 0`. -/
 def finiteTypeTwoConstant (n : ℕ) : ℝ :=
-  sSup (Set.range fun y : Fin n → E ↦ rademacherSecondMoment y / ‖WithLp.toLp 2 y‖)
+  ⨆ y : Fin n → E, rademacherSecondMoment y / ‖WithLp.toLp 2 y‖
 
 /-- The supremum formula defining the finite type-two constant. -/
 theorem finiteTypeTwoConstant_def (n : ℕ) :
     finiteTypeTwoConstant E n =
-      sSup (Set.range fun y : Fin n → E ↦ rademacherSecondMoment y / ‖WithLp.toLp 2 y‖) :=
+      ⨆ y : Fin n → E, rademacherSecondMoment y / ‖WithLp.toLp 2 y‖ :=
   (rfl)
 
 private theorem ratio_le_sqrt (y : ι → E) :
@@ -268,15 +250,11 @@ private theorem ratios_bddAbove (n : ℕ) :
 
 /-- Finite type-two constants are nonnegative. -/
 theorem finiteTypeTwoConstant_nonneg (n : ℕ) : 0 ≤ finiteTypeTwoConstant E n := by
-  have h := le_csSup (ratios_bddAbove (E := E) n)
-    (Set.mem_range_self (0 : Fin n → E))
-  simpa [finiteTypeTwoConstant] using h
+  exact Real.iSup_nonneg fun y ↦ div_nonneg (rademacherSecondMoment_nonneg y) (norm_nonneg _)
 
 /-- Every finite type-two constant is at most the square root of its length. -/
 theorem finiteTypeTwoConstant_le_sqrt (n : ℕ) : finiteTypeTwoConstant E n ≤ √(n : ℝ) := by
-  refine csSup_le (Set.range_nonempty _) ?_
-  rintro _ ⟨y, rfl⟩
-  simpa using ratio_le_sqrt y
+  exact ciSup_le fun y ↦ by simpa using ratio_le_sqrt y
 
 /-- The optimal finite constant bounds every family of the prescribed length. -/
 theorem rademacherSecondMoment_le_finiteTypeTwoConstant_mul (y : Fin n → E) :
@@ -285,7 +263,7 @@ theorem rademacherSecondMoment_le_finiteTypeTwoConstant_mul (y : Fin n → E) :
   · have h := rademacherSecondMoment_le_sqrt_card_mul y
     simpa [hy] using h
   · exact (div_le_iff₀ (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hy))).1
-      (le_csSup (ratios_bddAbove (E := E) n) (Set.mem_range_self y))
+      (le_ciSup (ratios_bddAbove (E := E) n) y)
 
 /-- A nonnegative number bounds the optimal finite constant exactly when it bounds all
 Rademacher sums of that length relative to their quadratic coefficient norm. -/
@@ -294,9 +272,7 @@ theorem finiteTypeTwoConstant_le_iff {n : ℕ} {C : ℝ} (hC : 0 ≤ C) :
       rademacherSecondMoment y ≤ C * ‖WithLp.toLp 2 y‖ := by
   refine ⟨fun h y ↦ (rademacherSecondMoment_le_finiteTypeTwoConstant_mul y).trans
     (mul_le_mul_of_nonneg_right h (norm_nonneg _)), fun h ↦ ?_⟩
-  refine csSup_le (Set.range_nonempty _) ?_
-  rintro _ ⟨y, rfl⟩
-  exact div_le_of_le_mul₀ (norm_nonneg _) hC (h y)
+  exact ciSup_le fun y ↦ div_le_of_le_mul₀ (norm_nonneg _) hC (h y)
 
 /-- There are no nonzero sums at length zero. -/
 @[simp]
@@ -391,6 +367,80 @@ theorem tendsto_finiteTypeTwoConstant_pow_div_sqrt {m : ℕ}
   rw [Nat.cast_pow, Real.sqrt_pow (Nat.cast_nonneg m), div_pow]
   exact div_le_div_of_nonneg_right (finiteTypeTwoConstant_pow_le m k) (pow_nonneg hpos.le k)
 
+/-- Padding to powers of a block length extends a power bound at that length to all lengths. -/
+theorem finiteTypeTwoConstant_le_mul_rpow {m : ℕ} (hm : 1 < m) {α : ℝ} (hα : 0 ≤ α)
+    (h : finiteTypeTwoConstant E m ≤ (m : ℝ) ^ α) (n : ℕ) :
+    finiteTypeTwoConstant E n ≤ (m : ℝ) ^ α * (n : ℝ) ^ α := by
+  by_cases hn : n = 0
+  · simp only [hn, finiteTypeTwoConstant_zero, Nat.cast_zero]
+    positivity
+  obtain ⟨k, hk, hkn⟩ := exists_nat_pow_near (Nat.one_le_iff_ne_zero.mpr hn) hm
+  have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+  calc
+    _ ≤ finiteTypeTwoConstant E (m ^ (k + 1)) := finiteTypeTwoConstant_monotone hkn.le
+    _ ≤ finiteTypeTwoConstant E m ^ (k + 1) := finiteTypeTwoConstant_pow_le m (k + 1)
+    _ ≤ ((m : ℝ) ^ α) ^ (k + 1) := pow_le_pow_left₀ (finiteTypeTwoConstant_nonneg m) h _
+    _ = (m : ℝ) ^ α * ((m ^ k : ℕ) : ℝ) ^ α := by
+      rw [pow_succ, Nat.cast_pow, ← Real.rpow_mul_natCast hm0,
+        mul_comm α (k : ℝ), Real.rpow_natCast_mul hm0]
+      ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow (by positivity) (by exact_mod_cast hk) hα) (by positivity)
+
+/-- A strict square-root gap at one block length gives a uniform power-growth estimate
+with exponent below one for Rademacher sums of unit-ball vectors. -/
+theorem exists_power_growth_of_finiteTypeTwoConstant_lt_sqrt {m : ℕ} (hm : 1 < m)
+    (hgap : finiteTypeTwoConstant E m < √(m : ℝ)) :
+    ∃ C γ : ℝ, 0 ≤ C ∧ 0 ≤ γ ∧ γ < 1 ∧ ∀ (n : ℕ) (x : Fin n → E),
+      (∀ i, ‖x i‖ ≤ 1) → rademacherSecondMoment x ≤ C * (n : ℝ) ^ γ := by
+  have hm1 : (1 : ℝ) < m := by exact_mod_cast hm
+  have hm0 : (0 : ℝ) < m := zero_lt_one.trans hm1
+  let b := max 1 (finiteTypeTwoConstant E m)
+  let α := Real.logb m b
+  have hb : 1 ≤ b := le_max_left _ _
+  have hb0 : 0 < b := zero_lt_one.trans_le hb
+  have hα : 0 ≤ α := Real.logb_nonneg hm1 hb
+  have hαlt : α < 1 / 2 := (Real.logb_lt_iff_lt_rpow hm1 hb0).2 (by
+    rw [← Real.sqrt_eq_rpow]
+    exact max_lt (by simpa using Real.sqrt_lt_sqrt (by norm_num : (0 : ℝ) ≤ 1) hm1) hgap)
+  have hpow : (m : ℝ) ^ α = b := Real.rpow_logb hm0 hm1.ne' hb0
+  refine ⟨b, α + 1 / 2, hb0.le, by positivity, by linarith, ?_⟩
+  intro n x hx
+  have hn : ‖WithLp.toLp 2 x‖ ≤ √(n : ℝ) := by
+    simpa only [Fintype.card_fin, WithLp.ofLp_toLp, mul_one] using
+      (PiLp.norm_le_sqrt_card_mul_norm_ofLp (WithLp.toLp 2 x)).trans
+        (mul_le_mul_of_nonneg_left ((pi_norm_le_iff_of_nonneg zero_le_one).2 hx)
+          (Real.sqrt_nonneg _))
+  calc
+    _ ≤ finiteTypeTwoConstant E n * ‖WithLp.toLp 2 x‖ :=
+      rademacherSecondMoment_le_finiteTypeTwoConstant_mul x
+    _ ≤ (m : ℝ) ^ α * (n : ℝ) ^ α * √(n : ℝ) :=
+      mul_le_mul (finiteTypeTwoConstant_le_mul_rpow hm hα (by rw [hpow]; exact le_max_right _ _) n)
+        hn (norm_nonneg _) (by positivity)
+    _ = b * (n : ℝ) ^ (α + 1 / 2) := by
+      rw [hpow, Real.sqrt_eq_rpow, Real.rpow_add' (by positivity) (by positivity)]
+      ring
+
 end Homogeneous
+
+section RealSpace
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Finite Rademacher type constants are submultiplicative in the length. -/
+theorem rademacherTypeConstant_mul_le (m n : ℕ) :
+    rademacherTypeConstant E (m * n) ≤
+      rademacherTypeConstant E m * rademacherTypeConstant E n := by
+  simpa only [finiteTypeTwoConstant_eq_rademacherTypeConstant] using
+    finiteTypeTwoConstant_mul_le (E := E) m n
+
+/-- A finite type estimate propagates to all powers of its length with the
+corresponding power of the constant. This includes the zeroth power and zero spaces. -/
+theorem rademacherTypeConstant_pow_le (m k : ℕ) :
+    rademacherTypeConstant E (m ^ k) ≤ rademacherTypeConstant E m ^ k := by
+  simpa only [finiteTypeTwoConstant_eq_rademacherTypeConstant] using
+    finiteTypeTwoConstant_pow_le (E := E) m k
+
+end RealSpace
 
 end TauCeti
