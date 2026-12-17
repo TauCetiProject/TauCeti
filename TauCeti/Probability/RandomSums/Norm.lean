@@ -79,7 +79,7 @@ theorem lawNorm_mono_exponent [IsProbabilityMeasure ν] (hst : s ≤ t) (x : ι 
   eLpNorm_le_eLpNorm_of_exponent_le hst
 
 /-- A finite scalar moment makes every finite synthesis map belong to Lˢ. -/
-theorem memLp_synthesis [IsProbabilityMeasure ν] (hν : MemLp id s ν) (x : ι → E) :
+theorem memLp_sum_smul_pi [IsProbabilityMeasure ν] (hν : MemLp id s ν) (x : ι → E) :
     MemLp (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s (Measure.pi fun _ : ι ↦ ν) := by
   refine memLp_finsetSum Finset.univ (f := fun i (z : ι → 𝕜) ↦ z i • x i) ?_
   intro i _
@@ -92,7 +92,7 @@ theorem memLp_synthesis [IsProbabilityMeasure ν] (hν : MemLp id s ν) (x : ι 
 including at `s = ∞` for bounded laws. -/
 theorem lawNorm_ne_top [IsProbabilityMeasure ν] (hν : MemLp id s ν) (x : ι → E) :
     lawNorm ν s x ≠ ∞ :=
-  (memLp_synthesis hν x).eLpNorm_ne_top
+  (memLp_sum_smul_pi hν x).eLpNorm_ne_top
 
 variable [BorelSpace 𝕜] [SecondCountableTopology 𝕜]
 

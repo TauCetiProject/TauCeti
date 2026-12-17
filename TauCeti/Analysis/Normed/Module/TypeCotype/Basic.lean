@@ -89,30 +89,32 @@ theorem cotypeAt_zero : cotypeAt E ν q s 0 = 0 := by
 
 /-- The fixed-length type constant bounds exactly the homogeneous finite-tuple tests.
 This includes infinite multipliers. -/
-theorem typeAt_le_iff [Fact (1 ≤ p)] : typeAt E ν p s n ≤ C ↔
+theorem typeAt_le_iff : typeAt E ν p s n ≤ C ↔
     ∀ x : Fin n → E, lawNorm ν s x ≤ C * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
   rw [typeAt_def, iSup_le_iff]
   apply forall_congr'
   intro x
   by_cases hx : ENNReal.ofReal ‖WithLp.toLp p x‖ = 0
-  · have hx' : WithLp.toLp p x = 0 :=
-      norm_le_zero_iff.mp (ENNReal.ofReal_eq_zero.mp hx)
-    have hx0 : x = 0 := by simpa using congrArg WithLp.ofLp hx'
+  · have hx0 : x = 0 := by
+      ext i
+      by_contra hi
+      exact (not_lt_of_ge (ENNReal.ofReal_eq_zero.mp hx))
+        (PiLp.norm_pos_of_norm_apply_pos (x := WithLp.toLp p x) (norm_pos_iff.mpr hi))
     simp [hx0]
   · exact ENNReal.div_le_iff_le_mul (Or.inl hx) (Or.inl ENNReal.ofReal_ne_top)
 
 /-- The uniform type constant is bounded exactly when every finite tuple passes the test. -/
-theorem tau_le_iff [Fact (1 ≤ p)] : tau E ν p s ≤ C ↔
+theorem tau_le_iff : tau E ν p s ≤ C ↔
     ∀ (n : ℕ) (x : Fin n → E), lawNorm ν s x ≤ C * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
   simp only [tau_def, iSup_le_iff, typeAt_le_iff]
 
 /-- The optimal fixed-length type constant is an admissible multiplier. -/
-theorem lawNorm_le_typeAt_mul [Fact (1 ≤ p)] (x : Fin n → E) :
+theorem lawNorm_le_typeAt_mul (x : Fin n → E) :
     lawNorm ν s x ≤ typeAt E ν p s n * ENNReal.ofReal ‖WithLp.toLp p x‖ :=
   typeAt_le_iff.mp le_rfl x
 
 /-- The optimal uniform type constant is an admissible multiplier. -/
-theorem lawNorm_le_tau_mul [Fact (1 ≤ p)] (x : Fin n → E) :
+theorem lawNorm_le_tau_mul (x : Fin n → E) :
     lawNorm ν s x ≤ tau E ν p s * ENNReal.ofReal ‖WithLp.toLp p x‖ :=
   tau_le_iff.mp le_rfl n x
 
