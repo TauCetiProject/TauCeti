@@ -72,26 +72,16 @@ theorem jacobiFunction_mul_exp (α β lam : ℂ) (t : ℝ) :
       (1 + (Real.tanh t : ℂ)) ^ (α + β + 1 - I * lam) *
         (Gamma (α + 1) * regularizedGaussHGFun ((α + β + 1 - I * lam) / 2)
           ((α - β + 1 - I * lam) / 2) (α + 1) ((Real.tanh t : ℂ) ^ 2)) := by
-  have hcosh : 1 - -(Real.sinh t : ℂ) ^ 2 = ((Real.cosh t ^ 2 : ℝ) : ℂ) := by
-    rw [Real.cosh_sq']
-    push_cast
-    ring
-  have htanh : -(Real.sinh t : ℂ) ^ 2 / (-(Real.sinh t : ℂ) ^ 2 - 1) = (Real.tanh t : ℂ) ^ 2 := by
-    rw [← neg_sub 1, hcosh, neg_div_neg_eq, Real.tanh_eq_sinh_div_cosh]
-    push_cast
-    rw [div_pow]
+  -- By evenness in `λ`, Pfaff's form at `-λ` has the parameters `(ρ - iλ)/2` and
+  -- `(α - β + 1 - iλ)/2`, and the prefactor `(cosh t)^{-(ρ - iλ)}`.
   have ha : (α + β + 1 + I * -lam) / 2 = (α + β + 1 - I * lam) / 2 := by ring
   have hb : α + 1 - (α + β + 1 - I * -lam) / 2 = (α - β + 1 - I * lam) / 2 := by ring
-  -- `(cosh² t)^{-w/2} = (cosh t)^{-w}`, with both powers written through the real logarithm
-  have hpow : ((Real.cosh t ^ 2 : ℝ) : ℂ) ^ (-((α + β + 1 - I * lam) / 2)) =
+  have he : exp (-(2 * Real.log (Real.cosh t)) * ((α + β + 1 - I * lam) / 2)) =
       exp (-((α + β + 1 - I * lam) * Real.log (Real.cosh t))) := by
-    have hc : 0 < Real.cosh t ^ 2 := pow_pos (Real.cosh_pos t) 2
-    rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 hc.ne'), ← ofReal_log hc.le, Real.log_pow]
     congr 1
-    push_cast
     ring
-  rw [← jacobiFunction_neg_spectral, jacobiFunction_def, htanh, hcosh, ha, hb, hpow,
-    one_add_ofReal_tanh_cpow]
+  rw [← jacobiFunction_neg_spectral, jacobiFunction_eq_exp_mul_regularizedGaussHGFun_tanh_sq, ha,
+    hb, he, one_add_ofReal_tanh_cpow]
   ring
 
 /-- **Growth of the Jacobi function at infinity**: for complex `α`, `β` and `Im λ < 0`,
@@ -114,17 +104,18 @@ theorem tendsto_jacobiFunction_mul_exp (α β lam : ℂ) (hlam : lam.im < 0) :
     · simpa only [ofReal_one, one_pow] using Real.tendsto_tanh_atTop.ofReal.pow 2
     · rw [mem_ball_zero_iff, ← ofReal_pow, norm_real, Real.norm_of_nonneg (sq_nonneg _)]
       exact Real.tanh_sq_lt_one t
+  -- the parameters of the Gauss function and of `c(λ)`
+  have hsum : (α + β + 1 - I * lam) / 2 + (α - β + 1 - I * lam) / 2 = α + 1 - I * lam := by ring
+  have h₁ : α + 1 - (α + β + 1 - I * lam) / 2 - (α - β + 1 - I * lam) / 2 = I * lam := by ring
+  have h₂ : α + 1 - (α + β + 1 - I * lam) / 2 = (I * lam + α - β + 1) / 2 := by ring
+  have h₃ : α + 1 - (α - β + 1 - I * lam) / 2 = (I * lam + (α + β + 1)) / 2 := by ring
   have hre : ((α + β + 1 - I * lam) / 2 + (α - β + 1 - I * lam) / 2).re < (α + 1).re := by
-    rw [show (α + β + 1 - I * lam) / 2 + (α - β + 1 - I * lam) / 2 = α + 1 - I * lam by ring,
-      sub_re, I_mul_re]
+    rw [hsum, sub_re, I_mul_re]
     linarith
   have hGauss := (tendsto_regularizedGaussHGFun_nhdsWithin_ball_one hre).comp htanh
   rw [Function.comp_def] at hGauss
   convert hpow.mul (hGauss.const_mul (Gamma (α + 1))) using 2
-  rw [cFunction_def,
-    show α + 1 - (α + β + 1 - I * lam) / 2 - (α - β + 1 - I * lam) / 2 = I * lam by ring,
-    show α + 1 - (α + β + 1 - I * lam) / 2 = (I * lam + α - β + 1) / 2 by ring,
-    show α + 1 - (α - β + 1 - I * lam) / 2 = (I * lam + (α + β + 1)) / 2 by ring]
+  rw [cFunction_def, h₁, h₂, h₃]
   ring
 
 end Complex
