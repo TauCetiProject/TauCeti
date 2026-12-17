@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BigCell.LeadingMinor
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Simple
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
-import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 
 /-!
