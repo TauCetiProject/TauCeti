@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Perfect
+public import TauCeti.Geometry.Symplectic.Coadjoint.Height.RootPlane
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Geometry.Lie.Adjoint.Compact
 import TauCeti.Topology.Algebra.Module.Baire
@@ -23,6 +23,9 @@ every root, `f_X` is a Morse function, and its critical points are the points of
 `Crit(f_X) = μ⁻¹(B t)`
 
 (`TauCeti.IsRootPlaneDecomposition.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation`).
+Here the set of regular elements excludes all the listed root hyperplanes. The Morse and
+critical-set results alone only require avoiding roots of nonzero planes.
+
 This finite set `C` does not depend on the regular element `X`, but the critical values do: at the
 point `x ∈ C` with `μ x = B q`, `q ∈ t`, the value is `f_X(x) = B(q, X)`. So the critical points
 over `q ≠ q'` share their value exactly when `B(q - q', X) = 0`, which can happen for regular `X`.
@@ -107,8 +110,9 @@ private theorem exists_finite_setOf_injOn_eq [Finite ι] [CompactSpace G]
     not_forall.1 fun h ↦ hα i (LinearMap.ext h)
   have hK : ((coadjointRepresentation ℝ I G).orbitMap ν ⁻¹'
       (B '' (t : Set (GroupLieAlgebra I G)))).Finite := by
-    rw [← hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep hX₀]
-    exact (hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep hX₀).finite_criticalPoints
+    rw [← hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep (fun i _ ↦ hX₀ i)]
+    exact (hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep
+      (fun i _ ↦ hX₀ i)).finite_criticalPoints
   set K := (coadjointRepresentation ℝ I G).orbitMap ν ⁻¹' (B '' (t : Set (GroupLieAlgebra I G)))
   have : Finite K := hK.to_subtype
   -- Each point of `K` lies over a point `q y` of `t`.
@@ -143,10 +147,11 @@ private theorem exists_finite_setOf_injOn_eq [Finite ι] [CompactSpace G]
   · ext X
     simp only [mem_ofPred_eq, forall_mem_union, forall_mem_range, forall_mem_image]
     refine ⟨fun ⟨hX, hX'⟩ ↦ ⟨fun i ↦ by simpa using hX i, (hinjOn X).1 ?_⟩, fun ⟨hX, hX'⟩ ↦ ?_⟩
-    · rwa [hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep hX] at hX'
+    · rwa [hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep
+        (fun i _ ↦ hX i)] at hX'
     · have hX : ∀ i, α i X ≠ 0 := fun i ↦ by simpa using hX i
       refine ⟨hX, ?_⟩
-      rw [hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep hX]
+      rw [hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep (fun i _ ↦ hX i)]
       exact (hinjOn X).2 hX'
 
 /-- **Regular heights with distinct critical values form an open set.** In a root-plane
@@ -208,7 +213,7 @@ theorem exists_mem_isMorse_and_injOn_orbitMap_coadjointRepresentation_apply [Fin
           fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) := by
   obtain ⟨X, hXU, hX, hinj⟩ := Dense.inter_open_nonempty
     (hD.dense_setOf_injOn_orbitMap_coadjointRepresentation_apply (ν := ν) hB hsep hα) U hU hne
-  exact ⟨X, hXU, hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep hX, hinj⟩
+  exact ⟨X, hXU, hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep (fun i _ ↦ hX i), hinj⟩
 
 end TauCeti.IsRootPlaneDecomposition
 

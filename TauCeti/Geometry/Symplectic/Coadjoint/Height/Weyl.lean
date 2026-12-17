@@ -54,7 +54,7 @@ exactly when `x` is a torus point. So
 `TauCeti.Lie.weylQuotientEquivCriticalPoints`). In particular the critical set is finite and has
 `[W : W_μ]` points (`TauCeti.Lie.card_criticalPoints_orbitMap_coadjointRepresentation`), and for a
 point `μ` whose stabilizer in `W` is trivial it has `|W|` points. An element `X` of a root-plane
-decomposition of `𝔤` over `𝔱` at which no root vanishes is regular in this sense
+decomposition of `𝔤` over `𝔱` at which no root of a nonzero plane vanishes is regular in this sense
 (`TauCeti.IsRootPlaneDecomposition.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero`), so the same
 holds for it
 (`TauCeti.IsRootPlaneDecomposition.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit`,
@@ -490,45 +490,45 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {ι : Type*} {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Dual ℝ t}
   {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → End ℝ (F i)}
 
-/-- **The critical points of a regular height in a root-plane decomposition.** Let `T` be a
-maximal torus of a compact Lie group, `B` an invariant form with trivial left radical, and
-`𝔤 = t + Σ F_i` a root-plane decomposition over the image `t` of the Lie algebra of `T`. For
-`μ ∈ 𝔱` and `X ∈ t` at which no root vanishes, the critical points of the height `f_X` on the
-coadjoint orbit of `B (e μ)` are exactly the Weyl group points `[n_w]`. -/
+/-- **The critical points of a regular height in a root-plane decomposition.** Suppose the
+Lie algebra of the torus `T` contains `t`, and no root of a nonzero plane vanishes at `X ∈ t`.
+Then `T` is maximal and the critical points of the height `f_X` on the coadjoint orbit of
+`B (e μ)` are exactly the Weyl group points `[n_w]`. -/
 theorem criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit [CompactSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+    (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) {X : t} (hX : ∀ i, α i X ≠ 0) :
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    {X : t} (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0) :
     criticalPoints
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
           (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
             BoundarylessManifold.isInteriorPoint μ))))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y X) =
       Set.range (normalizerQuotientToCoadjointOrbit B hB μ) := by
+  have hmax := hD.isMaximalTorus_of_forall_apply_ne_zero hT ht hX
   have hDX := LieEquiv.apply_symm_apply (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I)
     (G := G) BoundarylessManifold.isInteriorPoint) X
-  rw [← TauCeti.Lie.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hT hB hsep μ
-    fun Y hY ↦ hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero
-      ht.le (fun i _ ↦ hX i) hDX hY, hDX]
+  rw [← TauCeti.Lie.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hmax hB hsep μ
+    fun _ ↦ hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX hDX, hDX]
 
 /-- **The Weyl indexing of the critical points of a regular height in a root-plane
-decomposition.** Let `T` be a maximal torus of a compact Lie group, `B` an invariant form with
-trivial left radical, and `𝔤 = t + Σ F_i` a root-plane decomposition over the image `t` of the
-Lie algebra of `T`. For `μ ∈ 𝔱` and `X ∈ t` at which no root vanishes, `w ↦ [n_w]` induces a
+decomposition.** Suppose the Lie algebra of the torus `T` contains `t`, and no root of a nonzero
+plane vanishes at `X ∈ t`. For `μ ∈ 𝔱`, the map `w ↦ [n_w]` induces a
 bijection from `W / W_μ` onto the critical points of the height `f_X` on the coadjoint orbit of
 `B (e μ)`. This is `TauCeti.Lie.weylQuotientEquivCriticalPoints` for `e⁻¹ X`. -/
 def weylQuotientEquivCriticalPoints [CompactSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+    (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) {X : t} (hX : ∀ i, α i X ≠ 0) :
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    {X : t} (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0) :
     T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ ≃
       criticalPoints
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
@@ -537,24 +537,25 @@ def weylQuotientEquivCriticalPoints [CompactSpace G]
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap
           (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
             BoundarylessManifold.isInteriorPoint μ)) y X) :=
+  have hmax := hD.isMaximalTorus_of_forall_apply_ne_zero hT ht hX
   have hDX := LieEquiv.apply_symm_apply (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I)
     (G := G) BoundarylessManifold.isInteriorPoint) X
-  (TauCeti.Lie.weylQuotientEquivCriticalPoints B hT hB hsep μ
-    fun Y hY ↦ hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero
-      ht.le (fun i _ ↦ hX i) hDX hY).trans
+  (TauCeti.Lie.weylQuotientEquivCriticalPoints B hmax hB hsep μ
+    fun _ ↦ hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX hDX).trans
       (Set.equivOfEq (by rw [hDX]))
 
 /-- The Weyl indexing in a root-plane decomposition sends the class of `w` modulo `W_μ` to the
 Weyl group point `[n_w]`. -/
 @[simp]
 theorem coe_weylQuotientEquivCriticalPoints_mk [CompactSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+    (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) {X : t} (hX : ∀ i, α i X ≠ 0)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    {X : t} (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0)
     (w : T.normalizerQuotient) :
     (hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX (w : T.normalizerQuotient ⧸ _) :
         G ⧸ (coadjointRepresentation ℝ I G).stabilizer
@@ -564,17 +565,18 @@ theorem coe_weylQuotientEquivCriticalPoints_mk [CompactSpace G]
   (rfl)
 
 /-- **The critical set of a regular height in a root-plane decomposition has `[W : W_μ]`
-points.** For `X ∈ t` at which no root vanishes, the height `f_X` on the coadjoint orbit of
-`B (e μ)` has exactly as many critical points as the index of the stabilizer `W_μ` of `μ` in the
-Weyl group. -/
+points.** If no root of a nonzero plane vanishes at `X ∈ t`, the number of critical points of
+the height `f_X` on the coadjoint orbit of `B (e μ)` is the index of the stabilizer `W_μ` of `μ`
+in the Weyl group. -/
 theorem card_criticalPoints_orbitMap_coadjointRepresentation [CompactSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+    (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) {X : t} (hX : ∀ i, α i X ≠ 0) :
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    {X : t} (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0) :
     Nat.card (criticalPoints
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
           (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
@@ -584,25 +586,6 @@ theorem card_criticalPoints_orbitMap_coadjointRepresentation [CompactSpace G]
             BoundarylessManifold.isInteriorPoint μ)) y X)) =
       ((T.weylAdjointRepresentation (I := I)).stabilizer μ).index :=
   (Nat.card_congr (hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX)).symm
-
-/-- **The critical set of a regular height in a root-plane decomposition is finite.** -/
-theorem finite_criticalPoints_orbitMap_coadjointRepresentation [CompactSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
-    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (hsep : B.SeparatingLeft)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) {X : t} (hX : ∀ i, α i X ≠ 0) :
-    (criticalPoints
-        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
-          (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-            BoundarylessManifold.isInteriorPoint μ))))
-        (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap
-          (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-            BoundarylessManifold.isInteriorPoint μ)) y X)).Finite := by
-  have := hT.finite_normalizerQuotient (I := I)
-  exact Set.finite_coe_iff.mp (.of_equiv _ (hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX))
 
 /-- **The Morse index at a Weyl group point.** In a root-plane decomposition `𝔤 = t + Σ F_i` with
 planes of dimension two over the image `t` of the Lie algebra of `T`, for an invariant form `B`,

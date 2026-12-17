@@ -51,10 +51,10 @@ inertia,
   (`TauCeti.IsRootPlaneDecomposition.sigNeg_toQuadraticMap_heightHessian_eq_two_mul_card`);
 * the positive index is `Σ dim E_i` over the planes with `α_i(p) α_i(X) < 0`
   (`TauCeti.IsRootPlaneDecomposition.sigPos_toQuadraticMap_heightHessian`);
-* for nonzero planes, the critical point is nondegenerate, that is the kernel of `h_(p,X)` is the
-  centralizer of `p`, exactly when `α_i(X) ≠ 0` for every root with `α_i(p) ≠ 0`
+* the critical point is nondegenerate, meaning the kernel of `h_(p,X)` is the centralizer of `p`,
+  exactly when `α_i(X) ≠ 0` for every nonzero plane with `α_i(p) ≠ 0`
   (`TauCeti.IsRootPlaneDecomposition.ker_heightHessian_eq_ker_ad_iff`). This holds at every
-  `p ∈ t` when `X` is regular, `α_i(X) ≠ 0` for all `i`.
+  `p ∈ t` when `α_i(X) ≠ 0` for every nonzero plane.
 
 The index formula `index_p(f_X) = 2 #{α ∈ Φ⁺ | α(p) ≠ 0, α(X) α(p) > 0}` is the one behind Bott's
 computation of the homology of flag manifolds. The decomposition, its positivity and the dimension
@@ -399,23 +399,52 @@ theorem toQuadraticMap_heightHessian_add_sum (hD : IsRootPlaneDecomposition B t 
       -∑ i ∈ s, α i p * α i X * B (a i) (a i) := by
   rw [LinearMap.BilinMap.toQuadraticMap_apply, hD.heightHessian_add_sum_add_sum p X hH hH s a a]
 
-/-- The Hessian `h_(p,X)` pairs a vector `H + Σ a_i` with a vector `b` of the plane `E_j` to
-`-α_j(p) α_j(X) B(a_j, b)`. -/
-private theorem heightHessian_add_sum_apply [Fintype ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (p X : t) {H : L} (hH : H ∈ t) (a : ∀ i, E i) (j : ι) (b : E j) :
-    B.heightHessian p X (H + ∑ i, (a i : L)) b = -(α j p * α j X * B (a j) b) := by
+/-- **Nondegenerate critical points of a height.** The kernel of the Hessian `h_(p,X)` is
+the centralizer of `p` exactly when `α_i(X) ≠ 0` on every nonzero plane with `α_i(p) ≠ 0`.
+Only finitely many planes are needed to express each vector. -/
+theorem ker_heightHessian_eq_ker_ad_iff [NoZeroDivisors R]
+    (hD : IsRootPlaneDecomposition B t α E J) (p X : t) :
+    LinearMap.ker (B.heightHessian p X) = LinearMap.ker (LieAlgebra.ad R L p) ↔
+      ∀ i, E i ≠ ⊥ → α i p ≠ 0 → α i X ≠ 0 := by
   classical
-  rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hD.lie_eq_zero hH p.property, zero_add]
-  simp [sum_lie, hD.apply_lie_lie_of_mem p X (a _).property b.property]
-
-/-- The Hessian `h_(p,X)` pairs a vector `a` of the plane `E_i` with a vector `H + Σ b_j` to
-`-α_i(p) α_i(X) B(a, b_i)`. -/
-private theorem heightHessian_apply_add_sum [Fintype ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (p X : t) {H : L} (hH : H ∈ t) (i : ι) (a : E i) (b : ∀ j, E j) :
-    B.heightHessian p X a (H + ∑ j, (b j : L)) = -(α i p * α i X * B a (b i)) := by
-  classical
-  rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hD.lie_eq_zero hH X.property, zero_add]
-  simp [sum_lie, hD.apply_lie_lie_of_mem p X a.property (b _).property]
+  constructor
+  · intro h i hi hp hX
+    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hi
+    -- If the root vanishes at X, the entire plane lies in the Hessian kernel.
+    have hker : v ∈ LinearMap.ker (B.heightHessian p X) := by
+      rw [LinearMap.mem_ker]
+      ext y
+      have hy : y ∈ t ⊔ ⨆ j, E j := hD.sup_eq_top.ge Submodule.mem_top
+      obtain ⟨H, hH, w, hw, rfl⟩ := Submodule.mem_sup.mp hy
+      rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hD.lie_eq_zero hH X.property,
+        zero_add, LinearMap.zero_apply, neg_eq_zero]
+      refine Submodule.iSup_induction E (motive := fun z ↦ B ⁅v, (p : L)⁆ ⁅z, (X : L)⁆ = 0)
+        hw (fun j z hz ↦ ?_) (by simp) fun _ _ h₁ h₂ ↦ by simp [add_lie, h₁, h₂]
+      simp [hD.apply_lie_lie_of_mem p X hv hz, hX]
+    rw [h, LinearMap.mem_ker, LieAlgebra.ad_apply, ← lie_skew, neg_eq_zero] at hker
+    have hval := (hD.isRootPlane i).apply_lie_lie_self p ⟨v, hv⟩ ⟨v, hv⟩
+    rw [hker, map_zero] at hval
+    exact mul_ne_zero (pow_ne_zero _ hp) (hD.pos i hv hv0).ne' hval.symm
+  · intro hX
+    refine le_antisymm (fun x hx ↦ ?_) LinearMap.BilinForm.ker_ad_le_ker_heightHessian
+    have hx' : x ∈ t ⊔ ⨆ i, E i := hD.sup_eq_top.ge Submodule.mem_top
+    obtain ⟨H, hH, v, hv, rfl⟩ := Submodule.mem_sup.mp hx'
+    obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp hv
+    obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E v).mp hs
+    rw [LinearMap.mem_ker, LieAlgebra.ad_apply, lie_add, lie_sum, hD.lie_eq_zero p.property hH,
+      zero_add]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    rw [(hD.isRootPlane i).lie_apply]
+    by_cases hp : α i p = 0
+    · rw [hp, zero_smul]
+    by_cases ha : a i = 0
+    · simp [ha]
+    -- Pair with the i-th component to isolate its diagonal term.
+    have hne : (a i : L) ≠ 0 := fun h ↦ ha (Subtype.ext h)
+    have hE : E i ≠ ⊥ := fun h ↦ hne ((Submodule.mem_bot R).mp (h.le (a i).property))
+    have hval := LinearMap.congr_fun (LinearMap.mem_ker.mp hx) (a i : L)
+    simp [hD.lie_eq_zero hH p.property, hD.apply_lie_lie_of_mem p X (a _).property (a i).property,
+      hi, hp, hX i hE hp, (hD.pos i (a i).property hne).ne'] at hval
 
 /-- **The covectors of `t` vanish on the planes of nonzero roots.** In a root-plane decomposition,
 for an invariant form `B` and a set `s` of indices whose roots are nonzero, the covector `B p` of
@@ -624,52 +653,6 @@ theorem sigPos_toQuadraticMap_heightHessian_eq_two_mul_card [FiniteDimensional K
     sigPos (B.heightHessian p X).toQuadraticMap = 2 * #{i | α i p * α i X < 0} := by
   rw [hD.sigPos_toQuadraticMap_heightHessian, Finset.sum_congr rfl fun i _ ↦ hE i,
     Finset.sum_const, smul_eq_mul, mul_comm]
-
-/-! ### Nondegeneracy -/
-
-omit [Fintype ι] in
-/-- **Nondegenerate critical points of a height.** In a root-plane decomposition, if
-`α_i(X) ≠ 0` for every root with `α_i(p) ≠ 0`, the kernel of the Hessian `h_(p,X)` is exactly the
-centralizer of `p`, so the Hessian is nondegenerate on the tangent model of the orbit. -/
-theorem ker_heightHessian_eq_ker_ad [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (p X : t) (hX : ∀ i, α i p ≠ 0 → α i X ≠ 0) :
-    LinearMap.ker (B.heightHessian p X) = LinearMap.ker (LieAlgebra.ad K L p) := by
-  have := Fintype.ofFinite ι
-  refine le_antisymm (fun x hx ↦ ?_) LinearMap.BilinForm.ker_ad_le_ker_heightHessian
-  obtain ⟨H, hH, a, rfl⟩ := hD.exists_eq_add_sum x
-  rw [LinearMap.mem_ker] at hx
-  -- Each component `a_i` with `α_i(p) ≠ 0` vanishes.
-  have ha (i : ι) (hi : α i p ≠ 0) : (a i : L) = 0 := by
-    by_contra h
-    have hval := hD.heightHessian_add_sum_apply p X hH a i (a i)
-    rw [hx, LinearMap.zero_apply, eq_comm, neg_eq_zero] at hval
-    exact (mul_ne_zero (mul_ne_zero hi (hX i hi)) (hD.pos i (a i).property h).ne') hval
-  rw [LinearMap.mem_ker, LieAlgebra.ad_apply, lie_add, lie_sum, ← lie_skew,
-    hD.lie_eq_zero hH p.property, neg_zero, zero_add]
-  exact Finset.sum_eq_zero fun i _ ↦ ((hD.isRootPlane i).lie_eq_zero_iff p (a i)).mpr
-    (or_iff_not_imp_left.mpr fun hi ↦ Subtype.ext (ha i hi))
-
-omit [Fintype ι] in
-/-- **Nondegenerate critical points of a height, characterized.** In a root-plane decomposition
-with nonzero planes, the kernel of the Hessian `h_(p,X)` is the centralizer of `p` exactly when
-`α_i(X) ≠ 0` for every root with `α_i(p) ≠ 0`. -/
-theorem ker_heightHessian_eq_ker_ad_iff [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (hE : ∀ i, E i ≠ ⊥) (p X : t) :
-    LinearMap.ker (B.heightHessian p X) = LinearMap.ker (LieAlgebra.ad K L p) ↔
-      ∀ i, α i p ≠ 0 → α i X ≠ 0 := by
-  have := Fintype.ofFinite ι
-  refine ⟨fun h i hp hX ↦ ?_, hD.ker_heightHessian_eq_ker_ad p X⟩
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (hE i)
-  -- A nonzero vector of a plane with `α_i(X) = 0` lies in the kernel of the Hessian.
-  have hker : v ∈ LinearMap.ker (B.heightHessian p X) := by
-    rw [LinearMap.mem_ker]
-    ext y
-    obtain ⟨H, hH, b, rfl⟩ := hD.exists_eq_add_sum y
-    rw [hD.heightHessian_apply_add_sum p X hH i ⟨v, hv⟩ b, hX, mul_zero, zero_mul, neg_zero,
-      LinearMap.zero_apply]
-  rw [h, LinearMap.mem_ker, LieAlgebra.ad_apply,
-    (hD.isRootPlane i).lie_eq_zero_iff p ⟨v, hv⟩] at hker
-  exact hker.elim hp fun h0 ↦ hv0 (congrArg Subtype.val h0)
 
 omit [Fintype ι] in
 /-- **The Kirillov form of a torus point is nondegenerate on the planes of its nonvanishing
