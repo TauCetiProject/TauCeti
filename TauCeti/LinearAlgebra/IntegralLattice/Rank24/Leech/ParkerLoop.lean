@@ -52,6 +52,8 @@ homomorphism of Conway, Theorem 2, which uses `(2 on d, 0 elsewhere)` for every 
 * `TauCeti.BinaryGolay.leechModTwoHom`: the homomorphism from `Q_x` to `Λ / 2Λ`.
 * `TauCeti.BinaryGolay.centerQuotientEquivLeechModTwo`: the induced isomorphism from `Q_x`
   modulo its centre onto `Λ / 2Λ`.
+* `TauCeti.BinaryGolay.leechModTwoAutHom`: the automorphism of `Λ / 2Λ` induced by an
+  automorphism of `Q_x`.
 * `TauCeti.BinaryGolay.leechModTwoExtension`: the group `Q_x` as an extension of `Λ / 2Λ` by a
   group of order two.
 
@@ -63,6 +65,8 @@ homomorphism of Conway, Theorem 2, which uses `(2 on d, 0 elsewhere)` for every 
   associator form of the Golay code.
 * `TauCeti.BinaryGolay.ker_leechModTwoHom` and `TauCeti.BinaryGolay.leechModTwoHom_surjective`:
   the homomorphism is onto, and its kernel is the centre `{1, x_{-1}}`.
+* `TauCeti.BinaryGolay.ker_leechModTwoAutHom`: the automorphisms of `Q_x` acting trivially on
+  `Λ / 2Λ` are the inner automorphisms.
 * `TauCeti.BinaryGolay.mul_self_eq_ofLoop_ofSign_reduceModTwo`: the square of `x` is
   `x_{-1} ^ q(v)` for the quadratic form `q` of `Λ / 2Λ` and the image `v` of `x`.
 * `TauCeti.BinaryGolay.mul_eq_ofLoop_ofSign_polar_mul_swap`: the commutator of `x` and `y` is
@@ -601,6 +605,29 @@ theorem centerQuotientEquivLeechModTwo_mk (x : DiagonalExtension θ) :
     centerQuotientEquivLeechModTwo θ (x : DiagonalExtension θ ⧸ Subgroup.center _) =
       leechModTwoHom θ x :=
   (rfl)
+
+/-- **The automorphism of the Leech lattice modulo two induced by an automorphism of `Q_x`**: an
+automorphism of Conway's group `Q_x` preserves the centre, the kernel of
+`TauCeti.BinaryGolay.leechModTwoHom`, so it induces an automorphism of the quotient `Λ / 2Λ`. -/
+noncomputable def leechModTwoAutHom : MulAut (DiagonalExtension θ) →*
+    MulAut (Multiplicative (QuotSMulTop (2 : ℤ) leechLattice)) :=
+  (MulAut.congr (centerQuotientEquivLeechModTwo θ)).toMonoidHom.comp
+    (MulAut.mapQuotient (Subgroup.center (DiagonalExtension θ)))
+
+/-- The automorphism of `Λ / 2Λ` induced by an automorphism `α` of `Q_x` sends the image of `x`
+to the image of `α x`. -/
+@[simp]
+theorem leechModTwoAutHom_apply_leechModTwoHom (α : MulAut (DiagonalExtension θ))
+    (x : DiagonalExtension θ) :
+    leechModTwoAutHom θ α (leechModTwoHom θ x) = leechModTwoHom θ (α x) := by
+  simp [leechModTwoAutHom, ← centerQuotientEquivLeechModTwo_mk]
+
+/-- **The automorphisms of `Q_x` acting trivially on the Leech lattice modulo two are the inner
+automorphisms**, because `Q_x` is a finite extraspecial group. -/
+theorem ker_leechModTwoAutHom :
+    (leechModTwoAutHom θ).ker = (MulAut.conj : DiagonalExtension θ →* _).range := by
+  rw [leechModTwoAutHom, MonoidHom.ker_comp_of_injective _ _ (MulAut.congr _).injective,
+    (isExtraspecial_diagonalExtension_codeLoop θ).ker_mapQuotient_center]
 
 /-! ### Squares and commutators -/
 

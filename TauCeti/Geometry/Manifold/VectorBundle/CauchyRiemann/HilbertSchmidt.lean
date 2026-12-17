@@ -25,7 +25,7 @@ their Hilbert–Schmidt pairing is
 `½`, giving `⟪η v, A v + I • A (j v)⟫_ℝ` for an arbitrary real-linear `A`.
 
 The target fibres may have arbitrary dimension and need no completeness. The self-adjoint
-pairing includes source dimension zero. All four statements are pointwise identities for
+pairing includes source dimension zero. All these statements are pointwise identities for
 orthogonal almost complex structures, specialized here to tangent fibres.
 
 ## Main results
@@ -34,7 +34,8 @@ orthogonal almost complex structures, specialized here to tangent fibres.
 * `IsZeroOneForm.hilbertSchmidtInner_zeroOnePart_right`:
   a zero-one form pairs identically against a map and its zero-one part.
 * `IsZeroOneForm.hilbertSchmidtInner_eq_two_mul_inner_apply`:
-  the intrinsic factor-two formula in real dimension two.
+  the intrinsic factor-two formula in real dimension two, and
+  `IsZeroOneForm.hilbertSchmidtInner_eq_two_mul_inner_apply_div`, its form at a nonzero vector.
 * `IsZeroOneForm.hilbertSchmidtInner_zeroOnePart_eq_inner_apply`:
   cancellation of the Hilbert–Schmidt factor two with the native half-normalized projection.
 
@@ -157,6 +158,23 @@ theorem IsZeroOneForm.hilbertSchmidtInner_eq_two_mul_inner_apply
     ((isZeroOneForm_iff_orthogonalSmulI hV θ).mp hθ)
     (by simpa only [almostComplexStructureAt_apply] using hJ)
     (by simpa only [orthogonalSmulI_apply] using hV) hDim v hv
+
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
+/-- On a real two-dimensional tangent fibre, the Hilbert–Schmidt pairing of native zero-one
+forms is read off any nonzero vector `v`: it is `2 ⟪η v, θ v⟫ / ⟪v, v⟫`, for compatible
+metrics. -/
+theorem IsZeroOneForm.hilbertSchmidtInner_eq_two_mul_inner_apply_div
+    {η θ : TangentSpace I x →L[ℝ] V x} (hη : j.IsZeroOneForm η) (hθ : j.IsZeroOneForm θ)
+    (hJ : ∀ u v, ⟪j x u, j x v⟫_ℝ = ⟪u, v⟫_ℝ)
+    (hV : ∀ u v : V x, ⟪Complex.I • u, Complex.I • v⟫_ℝ = ⟪u, v⟫_ℝ)
+    (hDim : Module.finrank ℝ (TangentSpace I x) = 2)
+    {v : TangentSpace I x} (hv : v ≠ 0) :
+    hilbertSchmidtInner η θ = 2 * ⟪η v, θ v⟫_ℝ / ⟪v, v⟫_ℝ := by
+  have hn : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  rw [hη.hilbertSchmidtInner_eq_two_mul_inner_apply hθ hJ hV hDim (‖v‖⁻¹ • v)
+    (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hn]), map_smul, map_smul,
+    real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq]
+  field_simp
 
 /-- In real source dimension two, the Hilbert–Schmidt factor two cancels the native projection's
 factor one half, giving `⟪η v, A v + I • A (j v)⟫_ℝ`. -/

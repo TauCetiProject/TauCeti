@@ -128,6 +128,7 @@ include hpos hker
 
 namespace IsSectionClassicalElliptic
 
+omit hpos hker in
 /-- `A^{-σ}` acts on smooth sections: there is an operator `T` on smooth sections with
 `A^{-σ} u = T u`. -/
 private theorem exists_linearMap_negPow_eq_toLp
@@ -143,8 +144,7 @@ private theorem exists_linearMap_negPow_eq_toLp
     (A.negPow hA h σ).toLinearMap ∘ₗ ContMDiffSection.toLp 2 μ
   have hL (u) : L u ∈ LinearMap.range
       (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] _) :=
-    let ⟨v, hv⟩ := exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm hA h hpos hker hP
-      hPe σ u
+    let ⟨v, hv⟩ := exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm hA h hP hPe σ u
     ⟨v, hv⟩
   exact ⟨L.codRestrictOfInjective _ (ContMDiffSection.toLp_injective 2 μ) hL,
     fun u ↦ (L.codRestrictOfInjective_comp_apply _ (ContMDiffSection.toLp_injective 2 μ) hL u).symm⟩
@@ -163,12 +163,12 @@ private theorem exists_inverse [NeZero n]
           hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) =
         ContMDiffSection.toLp 2 μ w := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  obtain ⟨G, hG⟩ := exists_linearMap_negPow_eq_toLp hm hA h hpos hker hP hPe 1
+  obtain ⟨G, hG⟩ := exists_linearMap_negPow_eq_toLp hm hA h hP hPe 1
   -- `A^{-1} (P w) = w` on smooth sections.
   have hA1 (w) : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) = ContMDiffSection.toLp 2 μ w := by
     simpa only [pow_one, Nat.cast_one] using
-      hPe.negPow_natCast_toLp_pow_apply hP hm.le hA h hpos hker 1 w
+      negPow_natCast_contMDiffSectionToLp_pow_apply hP hm.le hA h hpos hker 1 w
   have hGP : G ∘ₗ P = LinearMap.id := LinearMap.ext fun w ↦
     ContMDiffSection.toLp_injective 2 μ <| by
       rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
@@ -203,7 +203,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_sub 
   have hinj := ContMDiffSection.toLp_injective (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (E := E)
     2 μ
   obtain ⟨G, hGmem, hG, hA1⟩ := exists_inverse hm hA h hpos hker hP hPe
-  obtain ⟨T, hT⟩ := exists_linearMap_negPow_eq_toLp hm hA h hpos hker hP hPe σ
+  obtain ⟨T, hT⟩ := exists_linearMap_negPow_eq_toLp hm hA h hP hPe σ
   -- `T = P T G`: both `T (G u)` and `P (T (G u))` have the image `A^{-1} (T u)` under `A^{-1}`.
   have hcomm (f) :=
     congrArg (· f) (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).eq

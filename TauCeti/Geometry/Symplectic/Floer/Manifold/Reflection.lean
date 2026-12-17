@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
@@ -34,7 +36,9 @@ reverses the direction of its loops. Let `u : ℝ × ℝ → M` be a map into a 
   the energy of `u` over `S` (`TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_comp_neg`).
 
 For a cylindrical perturbation `K = H_t dt`, the reflected datum is `H∨_t dt` with the reflected
-Hamiltonian `H∨_t = -H_{-t}`, and structures `J_t` independent of `s` reflect to `J∨_t = J_{-t}`.
+Hamiltonian `H∨_t = -H_{-t}`, and structures `J_t` independent of `s` reflect to `J∨_t = J_{-t}`;
+these reflected end data are as regular and as periodic as the end data
+(`TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`).
 If `u(s, ·)` converges to the loops `x₋` and `x₊` as `s → -∞` and `s → ∞`, then `v(s, ·)` converges
 to the reversed loop `t ↦ x₊(-t)` as `s → -∞` and to `t ↦ x₋(-t)` as `s → ∞`: the positive end of
 `u`, its input in the convention in which the action increases along Floer cylinders, is the
@@ -68,6 +72,8 @@ The reflected data are stated through the pointwise hypotheses `K∨_s w x = -K_
 * `TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_comp_neg`,
   `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the reflection
   preserves the energy.
+* `TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`: the
+  reflected Hamiltonian and end structures keep the regularity and the period of the end data.
 * `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff`,
   `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico`: the same for the
   Bochner integral over the strip `ℝ × [0, 1)`, in which the energy bounds of compactness are
@@ -257,3 +263,30 @@ theorem setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico (ω : SmoothTwoFor
   exact (hg.setIntegral_preimage_emb hemb _ _).trans (setIntegral_congr_set hae)
 
 end TauCeti.SmoothTwoForm
+
+namespace TauCeti.Floer
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I (⊤ : ℕ∞) M]
+
+/-- **The reflected end data are as regular as the end data.** Let `K` be a `Cᵐ` Hamiltonian of
+period one in time, and let the end structures `J(a, t)` of a family over the strip be `Cⁿ` in the
+charts of `M`. Then the reflected Hamiltonian `-K(-t)` is `Cᵐ` and of period one in time, and the
+reflected structures `J(a, -t)` are `Cⁿ` in the charts. These are the data at a negative end of a
+cylinder read through the reflection `(s, t) ↦ (-s, -t)`, in which it is a positive end. -/
+theorem contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg {m n : WithTop ℕ∞}
+    {K : ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) m (uncurry K))
+    (hKper : Periodic K 1) {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {a : ℝ} (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (a, z.2))
+      (univ ×ˢ (extChartAt I α).target)) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) m (uncurry fun t x ↦ -K (-t) x) ∧
+      Periodic (fun t x ↦ -K (-t) x) 1 ∧
+      ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α fun t ↦ J (a, -t))
+        (univ ×ˢ (extChartAt I α).target) :=
+  ⟨(hK.comp (contDiff_neg.contMDiff.prodMap contMDiff_id)).neg, hKper.comp_neg.comp Neg.neg,
+    fun α ↦ contDiffOn_almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J (a, z.2))
+      (f := fun t ↦ ((0 : ℝ), -t)) (hJ α) (contDiff_const.prodMk contDiff_neg)
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩⟩
+
+end TauCeti.Floer

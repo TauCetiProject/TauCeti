@@ -33,11 +33,17 @@ pairs `(a, b)` with `a < b` suffice (`TauCeti.sum_symmetric_pairs`); there are
 * `Matrix.card_le_choose_of_isUnit_hadamard_self`: the absolute bound. If a square matrix `A`
   has rank at most `d` and its entrywise square is invertible, then `A` has at most
   `(d + 1).choose 2` rows.
+* `Matrix.two_mul_card_le_rank_mul_rank_add_three`: the absolute bound for two-distance
+  matrices. A square matrix with constant diagonal `d`, off-diagonal entries in `{a, b}` with
+  `d ∉ {a, b}`, and all column sums of squares equal to the same nonzero `e` has a number of
+  rows `N` with `2 N ≤ rk M (rk M + 3)`.
 
 ## References
 
 * A. E. Brouwer, A. M. Cohen, A. Neumaier, *Distance-Regular Graphs*, Ergebnisse der Mathematik
   und ihrer Grenzgebiete (3) 18, Springer, 1989, Theorem 2.3.3, p. 51.
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012, §9.1.8
+  and Theorem 10.6.7.
 -/
 
 public section
@@ -97,6 +103,47 @@ theorem card_le_choose_of_isUnit_hadamard_self [Fintype m] [DecidableEq m] {A : 
   rw [Nat.choose_two_right, Nat.add_sub_cancel, Nat.le_div_iff_mul_le two_pos, mul_comm,
     mul_comm (d + 1)]
   exact h2.trans (Nat.mul_le_mul hd (Nat.add_le_add_right hd 1))
+
+/-- **The absolute bound for two-distance matrices.** Let `M` be a square matrix over a field
+with constant diagonal `d`, off-diagonal entries in `{a, b}` where `d ∉ {a, b}`, and whose
+columns all have the same nonzero sum of squares `e`. Then `2 N ≤ rk M (rk M + 3)`, where `N` is
+the number of rows. -/
+theorem two_mul_card_le_rank_mul_rank_add_three [Fintype m] {M : Matrix m m K}
+    {a b d e : K} (hdiag : ∀ i, M i i = d) (hoff : ∀ i j, i ≠ j → M i j = a ∨ M i j = b)
+    (hda : d ≠ a) (hdb : d ≠ b) (hcol : ∀ j, ∑ i, M i j ^ 2 = e) (he : e ≠ 0) :
+    2 * Fintype.card m ≤ M.rank * (M.rank + 3) := by
+  classical
+  -- The entrywise polynomial `(M - a)(M - b) = M ⊙ M - (a + b) M + a b J` is `(d - a)(d - b) I`.
+  -- As every column of `M ⊙ M` sums to `e`, the constant matrix `a b J` is `(a b / e) J (M ⊙ M)`,
+  -- so `(d - a)(d - b) I = (1 + (a b / e) J)(M ⊙ M) - (a + b) M` has rank at most
+  -- `rk (M ⊙ M) + rk M ≤ rk M (rk M + 1) / 2 + rk M`.
+  let J : Matrix m m K := of fun _ _ ↦ 1
+  have hJ : J * (M ⊙ M) = of fun _ _ ↦ e := by
+    ext i j
+    rw [Matrix.mul_apply, of_apply, ← hcol j]
+    simp [J, sq]
+  have key : ((d - a) * (d - b)) • (1 : Matrix m m K) =
+      (1 + (a * b / e) • J) * (M ⊙ M) + (-(a + b)) • M := by
+    rw [Matrix.add_mul, Matrix.one_mul, smul_mul_assoc, hJ]
+    ext i j
+    simp only [Matrix.add_apply, Matrix.smul_apply, of_apply, hadamard_apply, Matrix.one_apply,
+      smul_eq_mul]
+    rw [div_mul_cancel₀ _ he]
+    rcases eq_or_ne i j with rfl | hij
+    · rw [ite_eq_left rfl, hdiag]
+      ring
+    · rw [ite_eq_right hij]
+      rcases hoff i j hij with h | h <;> rw [h] <;> ring
+  have hcard : Fintype.card m ≤ (M ⊙ M).rank + M.rank := by
+    have hu : (d - a) * (d - b) ∈ nonZeroDivisors K :=
+      mem_nonZeroDivisors_of_ne_zero (mul_ne_zero (sub_ne_zero.2 hda) (sub_ne_zero.2 hdb))
+    rw [← rank_one (R := K) (n := m), ← rank_smul_of_mem_nonZeroDivisors (1 : Matrix m m K) hu, key]
+    refine (rank_add_le _ _).trans (Nat.add_le_add (rank_mul_le_right _ _) ?_)
+    calc ((-(a + b)) • M).rank = (((-(a + b)) • (1 : Matrix m m K)) * M).rank := by
+          rw [smul_mul_assoc, Matrix.one_mul]
+      _ ≤ M.rank := rank_mul_le_right _ _
+  have h2 := two_mul_rank_hadamard_self_le M
+  nlinarith
 
 end Field
 
