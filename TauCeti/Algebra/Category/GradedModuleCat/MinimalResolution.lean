@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
 public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
-public import TauCeti.Algebra.Module.GradedModule.Nakayama
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.CategoryTheory.EpiMono
