@@ -68,6 +68,8 @@ weights `d` by `d ∘ e`.
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
+* `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
+  `(x⁻¹ F)ᴴ B = Fᴴ A x`.
 * `Matrix.transposeStarRingEquiv`: transpose as a star ring equivalence to the opposite.
 * `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
   star orthogonality over commutative coefficients.
@@ -322,6 +324,15 @@ theorem conjTranspose_inv_mul_mul_mul_inv_mul {q r : Type*} {B : Matrix n n R} {
     ((x : Matrix n n R)⁻¹ * F)ᴴ * B * ((x : Matrix n n R)⁻¹ * G) = Fᴴ * A * G := by
   rw [← conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx]
   simp only [mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
+
+/-- Pulling a family of vectors back by an invertible frame `x` with `star x * A * x = B` turns its
+pairing with the pulled-back form `B` into its pairing with the original form `A`, followed by `x`:
+`(x⁻¹ F)ᴴ B = Fᴴ A x`. -/
+theorem conjTranspose_inv_mul_mul {q : Type*} {B : Matrix n n R} {x : GL n R}
+    (hx : star (x : Matrix n n R) * A * x = B) (F : Matrix n q R) :
+    ((x : Matrix n n R)⁻¹ * F)ᴴ * B = Fᴴ * A * (x : Matrix n n R) := by
+  rw [← conjTranspose_inv_mul_mul_mul_inv_mul hx F (x : Matrix n n R),
+    nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
 
 end CommRing
 

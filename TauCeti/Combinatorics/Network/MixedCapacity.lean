@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.ShortestAugmentation
-public import TauCeti.Combinatorics.Network.VertexSplitting
+public import TauCeti.Combinatorics.Network.VertexSplitting.Basic
 
 /-!
 # Flows with vertex and arrow capacities
