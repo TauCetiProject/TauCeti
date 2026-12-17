@@ -10,10 +10,7 @@ public import TauCeti.Dynamics.PeriodicPts.PeriodDoubling.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 
-import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Dynamics.PeriodicPts.PeriodDoubling.Bifurcation
-import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
@@ -87,10 +84,6 @@ operators of the orbit tori is a separate comparison.
   through the eigenvalue `-1`.
 * `TauCeti.torusWeight_coverTwistSign_ker_orbitTorusTwistSign`: the weight of the double cover of
   an orbit torus defined by the character nontrivial on the orbit only.
-* `TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`: `det (1 + Q) > 0` for `Q` close
-  to `P²`, when `P` has eigenvalue `-1`.
-* `TauCeti.eventually_det_one_add_fderiv_comp_fderiv_pos`: the same for the derivatives of the
-  second iterates of a family of plane maps near a fixed point with eigenvalue `-1`.
 * `TauCeti.configurationCount_insert_eq_insert_insert_of_sign_det`: invariance of the count when
   the return maps have the signs of a period doubling.
 * `TauCeti.configurationCount_insert_eq_insert_insert_of_isPeriodDoubling`: invariance of the
@@ -166,44 +159,6 @@ theorem torusWeight_coverTwistSign_ker_orbitTorusTwistSign [IsStrictOrderedRing 
 
 end Signs
 
-/-- **The return map of an orbit of period two near a period doubling** has `det (1 + Q) > 0`:
-if `P` has eigenvalue `-1`, so that `det (1 + P) = 1 + trace P + det P = 0`, then
-`det (1 + P²) = (det P - 1)² + (trace P)² = 2 + 2 (det P)² > 0` (which is `4` when `P` has
-determinant one), and `det (1 + Q) > 0` for every `Q` close to `P²`. -/
-theorem eventually_det_one_add_pos_of_det_one_add_eq_zero
-    {P : Matrix (Fin 2) (Fin 2) ℝ} (hP : (1 + P).det = 0) :
-    ∀ᶠ Q in 𝓝 (P ^ 2), 0 < (1 + Q).det := by
-  have hpos : 0 < (1 + P ^ 2).det := by
-    rw [Matrix.det_one_add_fin_two] at hP
-    have h := Matrix.det_sq_sub_smul_one_fin_two P (-1)
-    rw [neg_smul, one_smul, sub_neg_eq_add, add_comm] at h
-    rw [h, show P.trace = -1 - P.det by linarith]
-    nlinarith [sq_nonneg P.det]
-  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually (lt_mem_nhds hpos)
-
-/-- **The return maps of the orbits of period two near a period doubling of a family** have
-`det (1 + Q) > 0`. Let `φ s` be a family of maps of the plane, jointly `C¹` near `(t, x₀)`, such
-that `φ t` fixes `x₀` and `D(φ t)_{x₀}` has eigenvalue `-1`. Then
-`det (1 + D(φ s)_{φ s x} ∘ D(φ s)_x) > 0` for `(s, x)` near `(t, x₀)`: the map
-`D(φ s)_{φ s x} ∘ D(φ s)_x` is close to `D(φ t)_{x₀}²`
-(`TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`). -/
-theorem eventually_det_one_add_fderiv_comp_fderiv_pos {φ : ℝ → (Fin 2 → ℝ) → Fin 2 → ℝ}
-    {t : ℝ} {x₀ : Fin 2 → ℝ} (hφ : ContDiffAt ℝ 1 (Function.uncurry φ) (t, x₀))
-    (hx₀ : φ t x₀ = x₀) (hP : (1 + fderiv ℝ (φ t) x₀).det = 0) :
-    ∀ᶠ y in 𝓝 (t, x₀), 0 < (1 + fderiv ℝ (φ y.1) (φ y.1 y.2) ∘L fderiv ℝ (φ y.1) y.2).det := by
-  have hD : ContinuousAt (fun y : ℝ × (Fin 2 → ℝ) ↦ fderiv ℝ (φ y.1) y.2) (t, x₀) :=
-    (hφ.fderiv_slice (m := 0) (by norm_num)).continuousAt
-  have hc : ContinuousAt (fun y : ℝ × (Fin 2 → ℝ) ↦
-      (1 + fderiv ℝ (φ y.1) (φ y.1 y.2) ∘L fderiv ℝ (φ y.1) y.2).det) (t, x₀) :=
-    ContinuousLinearMap.continuous_det.continuousAt.comp (continuousAt_const.add
-      ((hD.comp_of_eq (continuousAt_fst.prodMk hφ.continuousAt) (by simp [hx₀])).clm_comp hD))
-  rw [ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at hP
-  have hpos : 0 < (1 + fderiv ℝ (φ t) (φ t x₀) ∘L fderiv ℝ (φ t) x₀).det := by
-    rw [hx₀, ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix',
-      ContinuousLinearMap.toLinearMap_comp, LinearMap.toMatrix'_comp, ← sq]
-    exact (eventually_det_one_add_pos_of_det_one_add_eq_zero hP).self_of_nhds
-  exact hc.eventually (lt_mem_nhds hpos)
-
 variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G} {w : ι → ℕ → ℤ}
   {s : Set ι} {A : G} {ω : G →+ ℝ}
 
@@ -244,6 +199,45 @@ theorem configurationCount_insert_eq_insert_insert_of_sign_det {R : Type*} [Comm
   · rw [hwc', orbitTorusTwistSign_eq_update_neg h₁ h₂]
   · rw [hwd]
     exact (torusWeight_coverTwistSign_ker_orbitTorusTwistSign hQ hQ').symm
+
+/-- `TauCeti.configurationCount_insert_eq_insert_insert_of_sign_det` for return maps of the plane
+given as continuous linear maps `P₀`, `P₁` and `Q = D₂ ∘L D₁`, with weights read through their
+matrices. -/
+private theorem configurationCount_insert_eq_insert_insert_of_sign_det_clm
+    {P₀ P₁ D₁ D₂ : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
+    (hsub : (1 - P₀).det ≠ 0) (hadd : (1 + P₀).det ≠ 0)
+    (h₁ : SignType.sign (1 - P₁).det = SignType.sign (1 - P₀).det)
+    (h₂ : SignType.sign (1 + P₁).det = -SignType.sign (1 + P₀).det)
+    (hQ : SignType.sign (1 - D₂ ∘L D₁).det = SignType.sign (1 - P₀ ∘L P₀).det)
+    (hQ' : 0 ≤ (1 + D₂ ∘L D₁).det)
+    {c c' d : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hd : d ∉ s)
+    (hr : r c' d ∧ r d c') (hcls' : cls c' = cls c) (hclsd : cls d = 2 • cls c)
+    (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
+    (hcompd : ∀ e ∈ s, r d e ∧ r e d ↔ r c e ∧ r e c)
+    (hwc : w c = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (P₀ : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (P₀ : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hwc' : w c' = torusWeight
+      (decide (orbitTorusTwistSign (LinearMap.toMatrix' (P₁ : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp)
+        (orbitTorusTwistSign (LinearMap.toMatrix' (P₁ : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hwd : w d = torusWeight
+      (decide (orbitTorusTwistSign
+        (LinearMap.toMatrix' ((D₂ ∘L D₁ : (Fin 2 → ℝ) →L[ℝ] _) : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+      (twistLabel (by simp) (orbitTorusTwistSign
+        (LinearMap.toMatrix' ((D₂ ∘L D₁ : (Fin 2 → ℝ) →L[ℝ] _) : (Fin 2 → ℝ) →ₗ[ℝ] _)))))
+    (hpos : ∀ e ∈ insert c (insert c' (insert d s)), 0 < ω (cls e))
+    (hfin : {e ∈ insert c (insert c' (insert d s)) | ω (cls e) ≤ ω A}.Finite) :
+    configurationCount r cls w (insert c s) A =
+      configurationCount r cls w (insert c' (insert d s)) A := by
+  -- Read the determinants and the weights through the matrices of the maps.
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix', ContinuousLinearMap.toLinearMap_comp,
+    LinearMap.toMatrix'_comp] at h₁ h₂ hQ hQ' hsub hadd hwd
+  rw [← sq] at hQ
+  exact configurationCount_insert_eq_insert_insert_of_sign_det hsub hadd h₁ h₂ hQ hQ' hc hc' hd hr
+    hcls' hclsd hcomp' hcompd hwc hwc' hwd hpos hfin
 
 /-- **Period doubling of an orbit torus leaves the count unchanged.** Let `φ_τ` be a homotopy of
 maps of the plane undergoing a period doubling on `U` (`ContinuousMap.Homotopy.IsPeriodDoubling`),
@@ -305,13 +299,8 @@ theorem configurationCount_insert_eq_insert_insert_of_isPeriodDoubling
   have hadd := ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hP₀'
   have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ hsub
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
-  -- Read the determinants and the weights through the matrices of the maps.
-  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
-    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix', ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hsub hadd hwd
-  rw [← sq] at h₃
-  exact configurationCount_insert_eq_insert_insert_of_sign_det hsub hadd h₁ h₂ h₃ hD' hc hc' hd hr
-    hcls' hclsd hcomp' hcompd hwc hwc' hwd hpos hfin
+  exact configurationCount_insert_eq_insert_insert_of_sign_det_clm hsub hadd h₁ h₂ h₃ hD' hc hc' hd
+    hr hcls' hclsd hcomp' hcompd hwc hwc' hwd hpos hfin
 
 
 /-- **A flip of the return maps leaves the count unchanged.** Let `φ s` be a family of maps of the
@@ -333,8 +322,9 @@ finitely many of area at most `ω A`, then replacing `c` by `c'` and `d` does no
 in class `A`.
 
 Unlike `TauCeti.configurationCount_insert_eq_insert_insert_of_isPeriodDoubling`, the hypotheses
-concern only the derivatives of the family at the flip point: no condition on the fourth iterates
-and no sign or nondegeneracy of the return maps is assumed. -/
+concern only the smooth family, its branch of fixed points and its derivatives at the flip point:
+no condition on the fourth iterates and no sign or nondegeneracy of the return maps at `s₀` and
+`s₁` is assumed. -/
 theorem exists_mem_nhds_eventually_configurationCount_insert_eq_insert_insert_of_flip
     {φ : ℝ → (Fin 2 → ℝ) → Fin 2 → ℝ} {p : ℝ → Fin 2 → ℝ} {t : ℝ}
     (hφ : ContDiffAt ℝ 3 (Function.uncurry φ) (t, p t)) (hp : ContDiffAt ℝ 3 p t)
@@ -404,12 +394,7 @@ theorem exists_mem_nhds_eventually_configurationCount_insert_eq_insert_insert_of
   have hQ := hQδ (show dist (s₁, q) (t, p t) < δ by
     rw [Prod.dist_eq]
     exact max_lt hst (hball hqU))
-  -- Read the determinants and the weights through the matrices of the maps.
-  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
-    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix', ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hQ hsub hadd hwd
-  rw [← sq] at h₃
-  exact configurationCount_insert_eq_insert_insert_of_sign_det hsub hadd h₁ h₂ h₃ hQ.le hc hc' hd
-    hr hcls' hclsd hcomp' hcompd hwc hwc' hwd hpos hfin
+  exact configurationCount_insert_eq_insert_insert_of_sign_det_clm hsub hadd h₁ h₂ h₃ hQ.le hc hc'
+    hd hr hcls' hclsd hcomp' hcompd hwc hwc' hwd hpos hfin
 
 end TauCeti

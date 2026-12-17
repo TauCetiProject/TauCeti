@@ -12,6 +12,8 @@ import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Fredholm.DeterminantLine.Endomorphism
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
@@ -73,6 +75,12 @@ of `φ s ∘ φ s` at `p s + u`. The equivariant pitchfork theorem for oriented 
 coherent orientation by the normalized generators of the determinant lines of endomorphisms
 (`TauCeti.isDetLineCoherentOn_detLineEndGenerator`), gives the signs of these determinants.
 
+**Plane maps.** For a family of maps of the plane, the return map `Q = D(φ s)_{φ s q} ∘ D(φ s)_q`
+of the born orbit also has `det (1 + Q) > 0` close to the flip
+(`TauCeti.eventually_det_one_add_fderiv_comp_fderiv_pos`): `Q` is close to `P²` for the derivative
+`P = D(φ t)_{p t}` with eigenvalue `-1`, and `det (1 + P²) = 2 + 2 (det P)² > 0`
+(`TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`).
+
 ## Main results
 
 * `TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`: the points of period at
@@ -82,6 +90,10 @@ coherent orientation by the normalized generators of the determinant lines of en
 * `TauCeti.exists_mem_nhds_eventually_sign_det_periodDoubling`: the resulting signs of
   `det (1 ∓ D(φ s))` at the fixed point and of `det (1 - D(φ s ∘ φ s))` at the born orbit, on the
   two sides of the flip.
+* `TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`: `det (1 + Q) > 0` for a plane map
+  `Q` close to `P²`, when `P` has eigenvalue `-1`.
+* `TauCeti.eventually_det_one_add_fderiv_comp_fderiv_pos`: the same for the derivatives of the
+  second iterates of a family of plane maps near a fixed point with eigenvalue `-1`.
 
 ## References
 
@@ -536,25 +548,19 @@ private theorem exists_sign_det_fderiv_periodDoublingFamily [FiniteDimensional �
       (fun q : ℝ × (E × E) ↦ fderiv ℝ (periodDoublingFamily φ p q.1) q.2) univ)
   rw [hκF] at h
   obtain ⟨ε, hε, UF, hUF, h⟩ := h
-  -- At a bijective endomorphism the normalized generator reads with the sign of the determinant.
-  have hgen (T : E × E →ₗ[ℝ] E × E) (hT : Bijective T) :
-      SignType.sign (T.detLineEquivOfBijective hT T.detLineEndGenerator) =
-        SignType.sign (LinearMap.det T) := by
-    rw [LinearMap.detLineEndGenerator_eq_det_smul T hT, map_smul, LinearEquiv.apply_symm_apply,
-      smul_eq_mul, mul_one]
   -- The sign of `4 κ (s - t)` is that of `κ (s - t)`.
   have h4 (s : ℝ) : SignType.sign (4 * κ * (s - t)) = SignType.sign (κ * (s - t)) := by
     rw [mul_assoc, sign_mul, sign_pos four_pos, one_mul]
   refine ⟨ε, hε, UF, hUF, h.mono fun s hs ↦ ⟨fun hst ↦ ?_, fun hneg z hz hFz hz0 ↦ ?_⟩⟩
   · obtain ⟨hb, hsgn⟩ := hs.1 hst
-    rwa [hgen, h4] at hsgn
+    rwa [LinearMap.detLineEquivOfBijective_detLineEndGenerator, h4] at hsgn
   · have hneg' : 4 * κ * (s - t) < 0 := by
       rw [mul_assoc]
       exact mul_neg_of_pos_of_neg four_pos hneg
     obtain ⟨x₀, -, hset, ⟨hb₁, h₁⟩, hb₂, h₂⟩ := hs.2.2 hneg'
     have hzmem : z ∈ ({0, x₀, (ContinuousLinearEquiv.prodComm ℝ E E) x₀} : Set (E × E)) :=
       hset ▸ ⟨hz, hFz⟩
-    rw [hgen] at h₁ h₂
+    rw [LinearMap.detLineEquivOfBijective_detLineEndGenerator] at h₁ h₂
     rcases hzmem with rfl | rfl | rfl
     · exact absurd rfl hz0
     · exact h₁
@@ -734,10 +740,7 @@ theorem exists_sign_det_one_sub_fderiv_comp_periodDoubling [FiniteDimensional �
   set σ := SignType.sign
     (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E).det
   have hσ : σ * σ = 1 := by
-    have h0 : σ ≠ 0 := sign_ne_zero.2
-      (LinearEquiv.isUnit_det' (LinearEquiv.prodComm ℝ E E)).ne_zero
-    revert h0
-    cases σ <;> decide
+    rw [← sign_mul, ContinuousLinearMap.det_prodComm_mul_self, sign_one]
   have hσx {x y : SignType} (h : σ * x = y) : x = σ * y := by
     rw [← h, ← mul_assoc, hσ, one_mul]
   obtain ⟨V, hV, hdV⟩ := exists_mem_nhds_eventually_forall_differentiableAt hφ hp.continuousAt
@@ -856,5 +859,49 @@ theorem exists_mem_nhds_eventually_sign_det_periodDoubling [FiniteDimensional �
   · exact (by decide : ∀ σ x y e : SignType, σ ≠ 0 → σ * x = e → σ * y = e * -1 → y = -x) _ _ _ _
       hσ h₀' h₁'
   · rw [hQ, ContinuousLinearMap.det_one_sub_comp_self, sign_mul, hsub₀, h₀']
+
+/-! ### The return maps of the born orbit of a family of plane maps -/
+
+section Plane
+
+/-- **The return map of an orbit of period two near a period doubling** has `det (1 + Q) > 0`:
+if `P` has eigenvalue `-1`, so that `det (1 + P) = 1 + trace P + det P = 0`, then
+`det (1 + P²) = (det P - 1)² + (trace P)² = 2 + 2 (det P)² > 0` (which is `4` when `P` has
+determinant one), and `det (1 + Q) > 0` for every `Q` close to `P²`. -/
+theorem eventually_det_one_add_pos_of_det_one_add_eq_zero
+    {P : Matrix (Fin 2) (Fin 2) ℝ} (hP : (1 + P).det = 0) :
+    ∀ᶠ Q in 𝓝 (P ^ 2), 0 < (1 + Q).det := by
+  have hpos : 0 < (1 + P ^ 2).det := by
+    rw [Matrix.det_one_add_fin_two] at hP
+    have h := Matrix.det_sq_sub_smul_one_fin_two P (-1)
+    rw [neg_smul, one_smul, sub_neg_eq_add, add_comm] at h
+    rw [h, show P.trace = -1 - P.det by linarith]
+    nlinarith [sq_nonneg P.det]
+  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually (lt_mem_nhds hpos)
+
+/-- **The return maps of the orbits of period two near a period doubling of a family** have
+`det (1 + Q) > 0`. Let `φ s` be a family of maps of the plane, jointly `C¹` near `(t, x₀)`, such
+that `φ t` fixes `x₀` and `D(φ t)_{x₀}` has eigenvalue `-1`. Then
+`det (1 + D(φ s)_{φ s x} ∘ D(φ s)_x) > 0` for `(s, x)` near `(t, x₀)`: the map
+`D(φ s)_{φ s x} ∘ D(φ s)_x` is close to `D(φ t)_{x₀}²`
+(`TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`). -/
+theorem eventually_det_one_add_fderiv_comp_fderiv_pos {φ : ℝ → (Fin 2 → ℝ) → Fin 2 → ℝ}
+    {t : ℝ} {x₀ : Fin 2 → ℝ} (hφ : ContDiffAt ℝ 1 (Function.uncurry φ) (t, x₀))
+    (hx₀ : φ t x₀ = x₀) (hP : (1 + fderiv ℝ (φ t) x₀).det = 0) :
+    ∀ᶠ y in 𝓝 (t, x₀), 0 < (1 + fderiv ℝ (φ y.1) (φ y.1 y.2) ∘L fderiv ℝ (φ y.1) y.2).det := by
+  have hD : ContinuousAt (fun y : ℝ × (Fin 2 → ℝ) ↦ fderiv ℝ (φ y.1) y.2) (t, x₀) :=
+    (hφ.fderiv_slice (m := 0) (by norm_num)).continuousAt
+  have hc : ContinuousAt (fun y : ℝ × (Fin 2 → ℝ) ↦
+      (1 + fderiv ℝ (φ y.1) (φ y.1 y.2) ∘L fderiv ℝ (φ y.1) y.2).det) (t, x₀) :=
+    ContinuousLinearMap.continuous_det.continuousAt.comp (continuousAt_const.add
+      ((hD.comp_of_eq (continuousAt_fst.prodMk hφ.continuousAt) (by simp [hx₀])).clm_comp hD))
+  rw [ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at hP
+  have hpos : 0 < (1 + fderiv ℝ (φ t) (φ t x₀) ∘L fderiv ℝ (φ t) x₀).det := by
+    rw [hx₀, ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix',
+      ContinuousLinearMap.toLinearMap_comp, LinearMap.toMatrix'_comp, ← sq]
+    exact (eventually_det_one_add_pos_of_det_one_add_eq_zero hP).self_of_nhds
+  exact hc.eventually (lt_mem_nhds hpos)
+
+end Plane
 
 end TauCeti

@@ -89,21 +89,18 @@ theorem det_prodMap_sub_prodComm [Module.Free R M] [Module.Finite R M] (A B : M 
     (A.prodMap B - (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M)).det =
       (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M).det * (1 - B ∘ₗ A).det := by
   set c : Module.End R (M × M) := (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M)
-  set L : Module.End R (M × M) := id + inr R M M ∘ₗ B ∘ₗ fst R M M
+  set L : Module.End R (M × M) :=
+    ((LinearEquiv.refl R M).skewProd (LinearEquiv.refl R M) B : M × M →ₗ[R] M × M)
   have hL : L.det = 1 := by
-    rw [det_eq_det_snd_comp_comp_inr fun z ↦ by simp [L]]
-    convert det_id (A := R) (M := M)
-    ext
-    simp [L]
-  have hcc : c.det * c.det = 1 := by
-    rw [← det_comp, show c ∘ₗ c = id from LinearMap.ext fun _ ↦ rfl, det_id]
+    rw [← LinearEquiv.coe_det, LinearEquiv.det_skewProd, LinearEquiv.det_refl]
+    simp
   -- The shear and the exchange make the map block triangular.
   have hblock : L ∘ₗ (A.prodMap B - c) ∘ₗ c =
       Module.End.blockTriangular (-1 : Module.End R M) (B ∘ₗ A - 1) A := by
     refine LinearMap.ext fun z ↦ Prod.ext ?_ ?_
-    · simp [L, c]
+    · simp [L, c, LinearEquiv.skewProd_apply]
       abel
-    · simp [L, c]
+    · simp [L, c, LinearEquiv.skewProd_apply]
   have hneg : (B ∘ₗ A - 1).det = (-1 : Module.End R M).det * (1 - B ∘ₗ A).det := by
     rw [← det_comp]
     congr 1
@@ -116,7 +113,8 @@ theorem det_prodMap_sub_prodComm [Module.Free R M] [Module.Finite R M] (A B : M 
       show (-1 : Module.End R M) ∘ₗ (-1) = 1 from LinearMap.ext fun _ ↦ by simp,
       Module.End.one_eq_id, det_id, one_mul]
   rw [← hdet]
-  calc (A.prodMap B - c).det = (A.prodMap B - c).det * (c.det * c.det) := by rw [hcc, mul_one]
+  calc (A.prodMap B - c).det = (A.prodMap B - c).det * (c.det * c.det) := by
+        rw [det_prodComm_mul_self, mul_one]
     _ = c.det * ((A.prodMap B - c).det * c.det) := mul_left_comm _ _ _
 
 end LinearMap

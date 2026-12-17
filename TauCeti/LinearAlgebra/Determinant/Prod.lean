@@ -53,6 +53,8 @@ two-form on the plane under pullback.
   linear equivalence or as a linear map, including when `V × W` has no finite basis.
 * `LinearMap.det_eq_one_of_add_smul_eq_of_involutive`: an endomorphism of `V × V` conjugate by a
   shear to a block triangular map with an involution on both diagonal blocks has determinant one.
+* `LinearMap.det_prodComm_mul_self`: the determinant of the exchange of the factors of `M × M`
+  squares to one.
 * `Module.End.det_blockTriangular`: the determinant of a block upper triangular endomorphism
   `a.blockTriangular b x` is `det a * det b`.
 -/
@@ -329,6 +331,15 @@ theorem det_eq_one_of_add_smul_eq_of_involutive {R V : Type*} [CommRing R] [AddC
       LinearEquiv.det_refl, Units.val_one]
   · exact det_eq_one_of_not_module_finite
       (fun _ ↦ hV (.of_surjective _ (fst_surjective (M₂ := V)))) L
+
+/-- The exchange of the two factors of `M × M` is an involution, so its determinant squares to
+one, including when `M × M` has no finite basis. -/
+theorem det_prodComm_mul_self {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] :
+    LinearMap.det (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M) *
+      LinearMap.det (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M) = 1 := by
+  rw [← LinearMap.det_comp, show (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M) ∘ₗ
+      (LinearEquiv.prodComm R M M : M × M →ₗ[R] M × M) = LinearMap.id from
+    LinearMap.ext fun _ ↦ by simp, LinearMap.det_id]
 
 end LinearMap
 
