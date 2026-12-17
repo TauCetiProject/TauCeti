@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.SumPrimeReciprocals
 import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Wintner.Basic
-import TauCeti.NumberTheory.EulerProduct.Squarefree
+import TauCeti.NumberTheory.EulerProduct.Summable
 import TauCeti.NumberTheory.PrimeFactors.Bounds
 
 /-!

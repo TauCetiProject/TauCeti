@@ -11,6 +11,7 @@ import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
@@ -45,10 +46,12 @@ gives two inequalities:
 
 * the localized estimate on `B_t`, applied to the equation `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = g` with
   `g = f - ⟪b, ∇u⟫ - c u`, bounds `‖D²u‖_{B_s}` by `‖g‖_{B_t}`, `(t - s)⁻¹ ‖∇u‖_{B_t}` and
-  `(t - s)⁻² ‖u‖_{B_R}`. Since `‖g‖_{B_t} ≤ ‖f‖_{B_R} + β ‖∇u‖_{B_t} + γ ‖u‖_{B_R}` and
-  `t - s ≤ R`, the lower-order terms are absorbed into the last two terms: their coefficient
-  grows by a constant multiple of `(β R + γ R²) / λ`, and the constant from the cutoff bounds
-  grows by `1` (`TauCeti.le_add_mul_of_le_add_of_le_add_mul_add_mul`);
+  `(t - s)⁻² ‖u‖_{B_R}`. Moving the lower-order terms to the right side
+  (`ae_sum_mul_inner_eq_sub_and_memLp_and_lpNorm_le_of_sum_mul_inner_add_inner_add_mul_eq`)
+  gives `‖g‖_{B_t} ≤ ‖f‖_{B_R} + β ‖∇u‖_{B_t} + γ ‖u‖_{B_R}`, and since `t - s ≤ R`, the
+  lower-order terms are absorbed into the last two terms: their coefficient grows by a constant
+  multiple of `(β R + γ R²) / λ`, and the constant from the cutoff bounds grows by `1`
+  (`TauCeti.le_add_mul_of_le_add_of_le_add_mul_add_mul`);
 * the interpolation inequality between concentric balls
   (`TauCeti.Wkp.exists_lpNorm_gradient_ball_le`) bounds `‖∇u‖_{B_s}` by `ε ‖D²u‖_{B_t}` plus
   lower-order terms, for every `ε > 0`.
@@ -195,6 +198,74 @@ theorem memLp_of_ae_sum_mul_inner_eq {Omega : Opens (EuclideanSpace ℝ (Fin n))
   filter_upwards [heq] with x hx
   rw [Matrix.contraction_apply, hx]
 
+/-- **Moving the lower-order terms to the right side.** Let `B_R ⊆ Ω`, let `a` be measurable with
+`|aᵢⱼ| ≤ Λ`, and let `b`, `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ`, almost everywhere on
+`B_R`. If `u ∈ W^{2,p}(Ω)` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B_R`,
+then it solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = g` there with `g = f - (⟪b, ∇u⟫ + c u)`, this `g` lies in
+`Lᵖ(B_R)`, and `‖g‖_{Lᵖ(B_t)} ≤ ‖f‖_{Lᵖ(B_R)} + β ‖∇u‖_{Lᵖ(B_t)} + γ ‖u‖_{Lᵖ(B_R)}` for `t ≤ R`. -/
+theorem ae_sum_mul_inner_eq_sub_and_memLp_and_lpNorm_le_of_sum_mul_inner_add_inner_add_mul_eq
+    {Omega : Opens (EuclideanSpace ℝ (Fin n))} {x₀ : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hR : ball x₀ R ⊆ Omega) (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p 2)
+    {a : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ}
+    {b : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {c : EuclideanSpace ℝ (Fin n) → ℝ}
+    {Λ β γ : ℝ} (ha : AEStronglyMeasurable a (volume.restrict (ball x₀ R)))
+    (haΛ : ∀ᵐ x, x ∈ ball x₀ R → ∀ i j, |a x i j| ≤ Λ)
+    (hb : AEStronglyMeasurable b (volume.restrict (ball x₀ R)))
+    (hbβ : ∀ᵐ x, x ∈ ball x₀ R → ‖b x‖ ≤ β)
+    (hc : AEStronglyMeasurable c (volume.restrict (ball x₀ R)))
+    (hcγ : ∀ᵐ x, x ∈ ball x₀ R → |c x| ≤ γ) {f : EuclideanSpace ℝ (Fin n) → ℝ}
+    (heq : ∀ᵐ x ∂(volume.restrict (ball x₀ R)),
+      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+        EuclideanSpace.single j 1⟫_ℝ +
+        ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ +
+        c x * Wkp.value 2 u x = f x) :
+    (∀ᵐ x ∂(volume.restrict (ball x₀ R)),
+      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+        EuclideanSpace.single j 1⟫_ℝ =
+        f x - (⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ +
+          c x * Wkp.value 2 u x)) ∧
+    MemLp (fun x => f x - (⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ +
+      c x * Wkp.value 2 u x)) p (volume.restrict (ball x₀ R)) ∧
+    ∀ {t : ℝ}, t ≤ R →
+      lpNorm (fun x => f x - (⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ +
+          c x * Wkp.value 2 u x)) p (volume.restrict (ball x₀ t)) ≤
+        lpNorm f p (volume.restrict (ball x₀ R)) +
+          β * lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
+            (volume.restrict (ball x₀ t)) +
+          γ * lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R)) := by
+  set G := Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)
+  set V := Wkp.value 2 u
+  have hRΩ : volume.restrict (ball x₀ R) ≤ volume.restrict (Omega : Set _) :=
+    Measure.restrict_mono hR le_rfl
+  have hsub : ∀ {P : EuclideanSpace ℝ (Fin n) → Prop}, (∀ᵐ x, x ∈ ball x₀ R → P x) →
+      ∀ᵐ x ∂(volume.restrict (ball x₀ R)), P x := fun hP =>
+    (ae_restrict_iff' measurableSet_ball).2 hP
+  have heq' : ∀ᵐ x ∂(volume.restrict (ball x₀ R)),
+      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+        EuclideanSpace.single j 1⟫_ℝ = f x - (⟪b x, G x⟫_ℝ + c x * V x) := by
+    filter_upwards [heq] with x hx
+    linarith
+  have hgm := memLp_of_ae_sum_mul_inner_eq measurableSet_ball hR u ha haΛ heq'
+  obtain ⟨hLm, -⟩ := memLp_inner_add_mul_and_lpNorm_le Fact.out hb (hsub hbβ) hc (hsub hcγ)
+    ((Lp.memLp G).mono_measure hRΩ) ((Lp.memLp V).mono_measure hRΩ)
+  have hfm : MemLp f p (volume.restrict (ball x₀ R)) :=
+    (hgm.add hLm).ae_eq (ae_of_all _ fun x => sub_add_cancel _ _)
+  refine ⟨heq', hgm, fun {t} htR => ?_⟩
+  rcases le_or_gt R 0 with hR0 | hR0
+  · simp [ball_eq_empty.2 hR0, ball_eq_empty.2 (htR.trans hR0)]
+  have hγ : 0 ≤ γ := nonneg_of_ae_restrict_abs_le (measure_ball_pos volume x₀ hR0).ne' (hsub hcγ)
+  have hres : volume.restrict (ball x₀ t) ≤ volume.restrict (ball x₀ R) :=
+    Measure.restrict_mono (ball_subset_ball htR) le_rfl
+  obtain ⟨-, hLt⟩ := memLp_inner_add_mul_and_lpNorm_le Fact.out (hb.mono_measure hres)
+    (ae_mono hres (hsub hbβ)) (hc.mono_measure hres) (ae_mono hres (hsub hcγ))
+    ((Lp.memLp G).mono_measure (hres.trans hRΩ)) ((Lp.memLp V).mono_measure (hres.trans hRΩ))
+  have h1 := lpNorm_sub_le (g := fun x => ⟪b x, G x⟫_ℝ + c x * V x)
+    (hfm.mono_measure hres) (Fact.out : 1 ≤ p)
+  have h2 := lpNorm_mono_measure hfm hres
+  have h3 := mul_le_mul_of_nonneg_left
+    (lpNorm_mono_measure ((Lp.memLp V).mono_measure hRΩ) hres) hγ
+  exact h1.trans (by linarith)
+
 /-- **The interior Calderón–Zygmund estimate on balls for coefficients of small oscillation.**
 Let `1 < p < ∞`. There are constants `C` and `δ > 0`, depending only on `n` and `p`,
 with the following property. Let `A` be a matrix with `λ ‖ξ‖² ≤ ξᵀ A ξ` and `0 < λ`, let `Ω` be
@@ -271,75 +342,27 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_ad
   · rw [ball_eq_empty.2 hr, Measure.restrict_empty, lpNorm_measure_zero, mul_zero, hCfin]
     positivity
   have hR0 : 0 < R := hr.trans hrR
-  -- The bounds on the coefficients hold at some point of `B_R`, so `Λ`, `β` and `γ` are
+  -- The bounds on the coefficients hold almost everywhere on `B_R`, so `Λ`, `β` and `γ` are
   -- nonnegative.
-  have hne : (ae (volume.restrict (ball x₀ R))).NeBot := ae_neBot.2 <| by
-    rw [Ne, Measure.restrict_eq_zero]
-    exact (measure_ball_pos volume x₀ hR0).ne'
-  have hΛ : 0 ≤ Λ := by
-    obtain ⟨x, hx⟩ := ((ae_restrict_iff' measurableSet_ball).2 haΛ).exists
-    exact (abs_nonneg _).trans (hx ⟨0, hn⟩ ⟨0, hn⟩)
-  have hβ : 0 ≤ β := by
-    obtain ⟨x, hx⟩ := ((ae_restrict_iff' measurableSet_ball).2 hbβ).exists
-    exact (norm_nonneg _).trans hx
-  have hγ : 0 ≤ γ := by
-    obtain ⟨x, hx⟩ := ((ae_restrict_iff' measurableSet_ball).2 hcγ).exists
-    exact (abs_nonneg _).trans hx
+  have hpos := (measure_ball_pos volume x₀ hR0).ne'
+  have hsub : ∀ {P : EuclideanSpace ℝ (Fin n) → Prop}, (∀ᵐ x, x ∈ ball x₀ R → P x) →
+      ∀ᵐ x ∂(volume.restrict (ball x₀ R)), P x := fun hP =>
+    (ae_restrict_iff' measurableSet_ball).2 hP
+  have hΛ : 0 ≤ Λ := nonneg_of_ae_restrict_abs_le hpos
+    (hsub (haΛ.mono fun x hx hxB => hx hxB ⟨0, hn⟩ ⟨0, hn⟩))
+  have hβ : 0 ≤ β := nonneg_of_ae_restrict_norm_le hpos (hsub hbβ)
+  have hγ : 0 ≤ γ := nonneg_of_ae_restrict_abs_le hpos (hsub hcγ)
   -- Moving the lower-order terms `L = ⟪b, ∇u⟫ + c u` to the right gives an equation
-  -- `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = g` with `g = f - L`.
+  -- `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = g` with `g = f - L`; on `B_t`, `g` is bounded by `f`, `β ∇u` and `γ u`.
   set G := Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)
   set V := Wkp.value 2 u
-  have hlow : ∀ {σ : ℝ}, σ ≤ R →
-      MemLp (fun x => ⟪b x, G x⟫_ℝ + c x * V x) p (volume.restrict (ball x₀ σ)) ∧
-        lpNorm (fun x => ⟪b x, G x⟫_ℝ + c x * V x) p (volume.restrict (ball x₀ σ)) ≤
-          β * lpNorm G p (volume.restrict (ball x₀ σ)) +
-            γ * lpNorm V p (volume.restrict (ball x₀ σ)) := fun {σ} hσ => by
-    have hres : volume.restrict (ball x₀ σ) ≤ volume.restrict (ball x₀ R) :=
-      Measure.restrict_mono (ball_subset_ball hσ) le_rfl
-    have hsub : ∀ {P : EuclideanSpace ℝ (Fin n) → Prop}, (∀ᵐ x, x ∈ ball x₀ R → P x) →
-        ∀ᵐ x ∂(volume.restrict (ball x₀ σ)), P x := fun hP =>
-      ae_restrict_of_ae_restrict_of_subset (ball_subset_ball hσ)
-        ((ae_restrict_iff' measurableSet_ball).2 hP)
-    have hΩ : volume.restrict (ball x₀ σ) ≤ volume.restrict (Omega : Set _) :=
-      Measure.restrict_mono ((ball_subset_ball hσ).trans hR) le_rfl
-    exact memLp_inner_add_mul_and_lpNorm_le Fact.out (hb.mono_measure hres) (hsub hbβ)
-      (hc.mono_measure hres) (hsub hcγ) ((Lp.memLp G).mono_measure hΩ)
-      ((Lp.memLp V).mono_measure hΩ)
-  set g : EuclideanSpace ℝ (Fin n) → ℝ := fun x => f x - (⟪b x, G x⟫_ℝ + c x * V x) with hg
-  have heq' : ∀ᵐ x ∂(volume.restrict (ball x₀ R)),
-      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
-        EuclideanSpace.single j 1⟫_ℝ = g x := by
-    filter_upwards [heq] with x hx
-    rw [hg]
-    linarith
-  have hgm : MemLp g p (volume.restrict (ball x₀ R)) :=
-    memLp_of_ae_sum_mul_inner_eq measurableSet_ball hR u ha haΛ heq'
-  have hfm : MemLp f p (volume.restrict (ball x₀ R)) := by
-    have hfg : f = fun x => g x + (⟪b x, G x⟫_ℝ + c x * V x) := funext fun x => by
-      rw [hg]
-      ring
-    rw [hfg]
-    exact hgm.add (hlow le_rfl).1
+  obtain ⟨heq', hgm, hgt⟩ :=
+    ae_sum_mul_inner_eq_sub_and_memLp_and_lpNorm_le_of_sum_mul_inner_add_inner_add_mul_eq hR u
+      ha haΛ hb hbβ hc hcγ heq
   -- The norms of `D²u`, `∇u` and `u` on the ball `B_σ`, nondecreasing in `σ ≤ R`.
   set k : ℝ → ℝ := fun σ => lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ σ))
   set h : ℝ → ℝ := fun σ => lpNorm G p (volume.restrict (ball x₀ σ))
   set y : ℝ → ℝ := fun σ => lpNorm V p (volume.restrict (ball x₀ σ))
-  have hmono : ∀ {E' : Type} [NormedAddCommGroup E']
-      (w : Lp E' p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n))))) {σ : ℝ}, σ ≤ R →
-      lpNorm w p (volume.restrict (ball x₀ σ)) ≤ lpNorm w p (volume.restrict (ball x₀ R)) :=
-    fun w σ hσ => lpNorm_mono_measure ((Lp.memLp w).mono_measure
-      (Measure.restrict_mono hR le_rfl)) (Measure.restrict_mono (ball_subset_ball hσ) le_rfl)
-  -- On `B_t`, the right side `g` is bounded by `f`, `β ∇u` and `γ u`.
-  have hgt : ∀ {t : ℝ}, t ≤ R →
-      lpNorm g p (volume.restrict (ball x₀ t)) ≤ F + β * h t + γ * z := fun {t} htR => by
-    have hres : volume.restrict (ball x₀ t) ≤ volume.restrict (ball x₀ R) :=
-      Measure.restrict_mono (ball_subset_ball htR) le_rfl
-    have h1 := lpNorm_sub_le (g := fun x => ⟪b x, G x⟫_ℝ + c x * V x)
-      (hfm.mono_measure hres) (Fact.out : 1 ≤ p)
-    have h2 : lpNorm f p (volume.restrict (ball x₀ t)) ≤ F := lpNorm_mono_measure hfm hres
-    have h3 := mul_le_mul_of_nonneg_left (hmono V htR) hγ
-    have h4 := (hlow htR).2
-    exact h1.trans (by linarith)
   -- The two steps between concentric balls, in this notation.
   set K := C / lam * n ^ 2 * Λ + 1 with hK
   set Q := C / lam * (β * R + γ * R ^ 2) with hQ
@@ -358,8 +381,10 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_ad
   have hΦ := sq_mul_le_of_forall_le (k := k) (h := h) (y := y) hR0
     (by positivity : 0 ≤ C / lam * F) (by linarith : 1 ≤ K + Q) (by linarith : 0 ≤ cA + 1) hcB
     (by positivity : (0 : ℝ) ≤ n ^ 2) (fun _ => lpNorm_nonneg) (fun _ => lpNorm_nonneg)
-    (fun σ hσ => hmono (Wkp.iteratedGradient 1 u) hσ.2.le) (fun σ hσ => hmono G hσ.2.le)
-    (fun σ hσ => hmono V hσ.2.le) hA' hB' hr hrR
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le)) hA' hB' hr
+    hrR
   -- The constants: `K + Q ≤ D (1 + (Λ + β R + γ R²) / λ)`.
   have hKle : (K + Q) ^ 2 ≤ D ^ 2 * (1 + (Λ + β * R + γ * R ^ 2) / lam) ^ 2 := by
     rw [← mul_pow]
