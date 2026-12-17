@@ -530,10 +530,9 @@ private theorem smoothedDensity_half_zero_le_mul_exp_mul [IsFiniteMeasure μ₀]
   rw [finrank_euclideanSpace] at h'
   have hratio : s ^ 2 / 2 / (2 * a) ≤ 4 := (div_le_iff₀ (by positivity)).2 (by linarith)
   refine h.trans ?_
-  rw [mul_right_comm _ _ (exp _), mul_assoc (_ * _)]
-  refine mul_le_mul_of_nonneg_left (h'.trans ?_) (by positivity)
-  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) hratio (by positivity))
-    (heatKernel_pos (by positivity) _).le
+  have hpos := heatKernel_pos (by positivity : 0 < s ^ 2 / 2) (y - c • x)
+  grw [h', hratio]
+  exact le_of_eq (by ac_rfl)
 
 /-- For a finite measure, the absolute log-density grows at most quadratically in space,
 uniformly when the noise variance stays within a factor two of a fixed positive variance.
