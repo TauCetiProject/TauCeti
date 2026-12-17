@@ -51,7 +51,6 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `-((√(1 + r))⁻¹ / (2 (1 + r)))` where `1 + r ≠ 0`.
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
-* `Real.rpow_neg_one_half_eq_inv_sqrt`: `x ^ (-1/2) = (√x)⁻¹` for every real `x`.
 * `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
 
@@ -260,15 +259,6 @@ theorem hasDerivAt_sqrt_div (a : ℝ) {x : ℝ} (hx : x ≠ 0) :
 theorem sqrt_mul_rpow (c : ℝ) {b : ℝ} (hb : 0 ≤ b) (y : ℝ) :
     √(c * b ^ y) = √c * b ^ (y / 2) := by
   rw [sqrt_mul' c (rpow_nonneg hb y), sqrt_eq_rpow (b ^ y), ← rpow_mul hb, mul_one_div]
-
-/-- `x ^ (-1/2) = (√x)⁻¹` for every real `x`. For `x ≤ 0` both sides are `0` by the conventions for
-the real power and the square root. -/
-theorem rpow_neg_one_half_eq_inv_sqrt (x : ℝ) : x ^ (-(1 / 2 : ℝ)) = (√x)⁻¹ := by
-  rcases le_or_gt 0 x with hx | hx
-  · rw [rpow_neg hx, sqrt_eq_rpow]
-  · have hcos : cos (-(1 / 2 : ℝ) * π) = 0 := by
-      rw [show -(1 / 2 : ℝ) * π = -(π / 2) by ring, cos_neg, cos_pi_div_two]
-    rw [rpow_def_of_neg hx, hcos, mul_zero, sqrt_eq_zero_of_nonpos hx.le, inv_zero]
 
 /-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
 theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :

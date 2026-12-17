@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -85,7 +86,7 @@ theorem euclideanAbelTransform_eq_integral_sqrt (f : ℝ → F) (x : ℝ) :
   have hzero : ∀ r ∈ Ioi x \ Ioi |x|, (r * (r ^ 2 - x ^ 2) ^ (-(1 / 2 : ℝ))) • f r = 0 := by
     rintro r ⟨hxr, hr⟩
     have hr' : |r| ≤ |x| := abs_le.2 ⟨by linarith [mem_Ioi.1 hxr, neg_abs_le x], not_lt.1 hr⟩
-    rw [Real.rpow_neg_one_half_eq_inv_sqrt, Real.sqrt_eq_zero_of_nonpos
+    rw [← neg_div, ← Real.inv_sqrt_eq_rpow, Real.sqrt_eq_zero_of_nonpos
       (sub_nonpos.2 (sq_le_sq.2 hr')), inv_zero, mul_zero, zero_smul]
   have hpos {s : ℝ} (hs : s ∈ Ioi (0 : ℝ)) : 0 < s ^ 2 + x ^ 2 :=
     add_pos_of_pos_of_nonneg (pow_pos hs 2) (sq_nonneg x)
@@ -104,7 +105,7 @@ theorem euclideanAbelTransform_eq_integral_sqrt (f : ℝ → F) (x : ℝ) :
   have hr : 0 < √(s ^ 2 + x ^ 2) := Real.sqrt_pos.2 (hpos hs)
   have hweight : |s / √(s ^ 2 + x ^ 2)| * (√(s ^ 2 + x ^ 2) *
       (√(s ^ 2 + x ^ 2) ^ 2 - x ^ 2) ^ (-(1 / 2 : ℝ))) = 1 := by
-    rw [Real.sq_sqrt (hpos hs).le, add_sub_cancel_right, Real.rpow_neg_one_half_eq_inv_sqrt,
+    rw [Real.sq_sqrt (hpos hs).le, add_sub_cancel_right, ← neg_div, ← Real.inv_sqrt_eq_rpow,
       Real.sqrt_sq hs0.le, abs_of_pos (div_pos hs0 hr)]
     field_simp
   simp only [smul_smul, hweight, one_smul]
