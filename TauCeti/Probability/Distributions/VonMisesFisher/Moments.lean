@@ -147,6 +147,7 @@ as a ratio of two positive modified Bessel functions. -/
 theorem vmfMeanResultantLength_pos {d : ℕ} (hd : 0 < d) {κ : ℝ} (hκ : 0 < κ) :
     0 < vmfMeanResultantLength d κ := by
   have : (0 : ℝ) < d := Nat.cast_pos.2 hd
+  rw [vmfMeanResultantLength_def]
   exact div_pos (besselI_pos (by linarith) hκ) (besselI_pos (by linarith) hκ)
 
 /-- In positive dimension the mean resultant length is nonnegative at every concentration

@@ -163,16 +163,9 @@ private theorem exists_log_add_mul_le_cgf_inner_uniformSphereMeasure (m : sphere
     ENNReal.toReal_pos (hpos.trans_le (measure_mono fun x (hx : 1 - δ < X x) ↦ hx.le)).ne'
       (measure_ne_top _ _)
   refine ⟨_, hp, fun t ht ↦ ?_⟩
-  have hch : σ.real {x | 1 - δ ≤ X x} * exp (t * (1 - δ)) ≤ mgf X σ t :=
-    calc _ ≤ exp (-t * (1 - δ)) * mgf X σ t * exp (t * (1 - δ)) :=
-          mul_le_mul_of_nonneg_right (measure_ge_le_exp_mul_mgf (1 - δ) ht
-            (integrable_of_mem_integrableExpSet (by
-              simp [X, σ, integrableExpSet_inner_uniformSphereMeasure]))) (exp_pos _).le
-      _ = mgf X σ t := by
-          rw [mul_right_comm, ← exp_add, neg_mul, neg_add_cancel, exp_zero, one_mul]
-  calc _ = log (σ.real {x | 1 - δ ≤ X x} * exp (t * (1 - δ))) := by
-          rw [log_mul hp.ne' (exp_pos _).ne', log_exp]
-    _ ≤ cgf X σ t := log_le_log (by positivity) hch
+  have := (log_le_iff_le_exp hp).2 (measure_ge_le_exp_cgf (X := X) (μ := σ) (1 - δ) ht
+    (integrable_of_mem_integrableExpSet (by simp [X, σ])))
+  linarith
 
 /-- The derivative of the cumulant generating function of `⟪m, ·⟫` under the uniform sphere law
 tends to `1` at infinity. -/
