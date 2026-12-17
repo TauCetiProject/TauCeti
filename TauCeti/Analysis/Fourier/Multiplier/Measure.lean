@@ -169,7 +169,7 @@ private theorem norm_integral_schwartz_le (μ : ComplexMeasure V) {C : ℝ≥0}
     simpa only [smul_eq_mul] using μ.integrable_fourier_smul hgi
   let u := 𝓕⁻ (fun ξ ↦ μ.fourier ξ * 𝓕 (g : V → ℂ) ξ)
   have hu : Continuous u := hi.continuous_fourierInv
-  have hb := eLpNorm_fourierInv_scalar_adjoint_fourier_le
+  have hb := eLpNorm_fourierInv_comp_neg_mul_fourier_le
     (q := ∞) ENNReal.one_ne_top h.comp_neg g
   simp only [neg_neg] at hb
   have hs : eLpNorm (g : V → ℂ) ∞ volume ≤ ENNReal.ofReal ‖f.toZeroAtInfty‖ := by
@@ -229,7 +229,7 @@ theorem variation_le_of_fourierMultiplierBound_one (μ : ComplexMeasure V) {C : 
 
 /-- The Fourier–Stieltjes symbol of a finite complex measure has multiplier bound its
 mass of total variation, for every complex Banach fibre and every `1 ≤ p ≤ ∞`. -/
-theorem fourierMultiplierBound (μ : ComplexMeasure V) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+theorem fourierMultiplierBound_fourier (μ : ComplexMeasure V) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     TauCeti.FourierMultiplierBound p (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ X)
       (μ.variation Set.univ).toNNReal := by
   have hm : TauCeti.IsFourierSymbol volume (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ ℂ) := by
@@ -246,12 +246,12 @@ theorem fourierMultiplierBound (μ : ComplexMeasure V) {p : ℝ≥0∞} (hp : 1 
 
 /-- The L¹ Fourier multiplier norm of a finite complex measure's Fourier–Stieltjes
 transform is exactly its total variation, on every nonzero complex Banach fibre. -/
-theorem fourierMultiplierNorm_one [Nontrivial X] (μ : ComplexMeasure V) :
+theorem fourierMultiplierNorm_fourier_one [Nontrivial X] (μ : ComplexMeasure V) :
     TauCeti.fourierMultiplierNorm 1 (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ X) =
       μ.variation Set.univ := by
   apply le_antisymm
   · simpa only [ENNReal.coe_toNNReal (measure_ne_top μ.variation Set.univ)] using
-      (μ.fourierMultiplierBound (X := X) le_rfl).norm_le
+      (μ.fourierMultiplierBound_fourier (X := X) le_rfl).norm_le
   · rw [TauCeti.fourierMultiplierNorm_one_scalar]
     exact TauCeti.le_fourierMultiplierNorm_iff.mpr fun C h ↦
       μ.variation_le_of_fourierMultiplierBound_one h

@@ -150,7 +150,7 @@ theorem eLpNorm_fourierInv_precomp_le {p q : ℝ≥0∞}
 
 /-- A scalar multiplier bound passes to the reflected symbol on Schwartz inputs at the
 conjugate exponent, including `p = 1` and `q = ∞`. The pairing is bilinear. -/
-theorem eLpNorm_fourierInv_scalar_adjoint_fourier_le {p q : ℝ≥0∞}
+theorem eLpNorm_fourierInv_comp_neg_mul_fourier_le {p q : ℝ≥0∞}
     [Fact (1 ≤ p)] [q.HolderConjugate p] (hp : p ≠ ∞) {m : V → ℂ} {C : ℝ≥0}
     (h : FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) C)
     (f : 𝓢(V, ℂ)) :
