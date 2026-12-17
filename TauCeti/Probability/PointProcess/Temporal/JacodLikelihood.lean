@@ -24,8 +24,9 @@ is
 in `ℝ≥0∞` (`TauCeti.jacodLikelihood`). Here and below `ds Q(dz)` stands for the product measure
 `nnvolume.prod Q`, `Λ_T = ∫⁻_{(0,T] × E} λ ds Q(dz)` is the integrated intensity, with
 `exp (-∞) = 0`, and `V_T` is the mass of `(0, T] × E` under `ds Q(dz)`, taken as a real number (so
-as `0` if it is infinite). If `Q` is s-finite, this mass is `T Q(E)`. The definition allows every
-measure `Q`, but Mathlib's product measure is `0` by convention when `Q` is not s-finite, and then
+as `0` if it is infinite). If `Q` is s-finite, this mass is `T Q(E)`
+(`TauCeti.nnvolume_prod_Ioc_univ`). The definition allows every measure `Q`, but Mathlib's product
+measure is `0` by convention when `Q` is not s-finite, and then
 `Λ_T = V_T = 0`. Where `Λ_T = ∞` the likelihood is `0`. Suppose now that `Λ_T < ∞`.
 
 * If the events of the path in `(0, T] × E` form a finite multiset
@@ -81,12 +82,17 @@ namespace TauCeti
 
 variable {E : Type*} [MeasurableSpace E]
 
+/-- The reference measure of the observation window for an s-finite mark measure. -/
+theorem nnvolume_prod_Ioc_univ {Q : Measure E} [SFinite Q] (T : ℝ≥0) :
+    (nnvolume.prod Q) (Set.Ioc 0 T ×ˢ Set.univ) = T * Q univ := by
+  rw [Measure.prod_prod, nnvolume_Ioc, tsub_zero]
+
 /-- **Jacod's likelihood** on `(0, T]` against the unit-rate marked Poisson law with mark
 distribution `Q`, in `ℝ≥0∞`: `exp (∫ log λ dω) · exp (-∫⁻ λ ds Q(dz)) · exp (V)`, the integrals over
 `(0, T] × E`, where `ds Q(dz)` is the product measure `nnvolume.prod Q` and `V` is the mass of
 `(0, T] × E` under it as a real number (`0` if the mass is infinite). For s-finite `Q` that mass is
-`T Q(E)`. For `Q` not s-finite Mathlib's product measure is `0` by convention, and the last two
-factors are `1`.
+`T Q(E)` (`TauCeti.nnvolume_prod_Ioc_univ`). For `Q` not s-finite Mathlib's product measure is `0`
+by convention, and the last two factors are `1`.
 
 The likelihood is `0` on paths where `∫⁻ λ ds Q(dz) = ∞`. Where that integral is finite, the events
 in `(0, T] × E` form a finite multiset, and `λ` is positive at each of them,
@@ -198,22 +204,18 @@ theorem jacodLikelihood_const [IsFiniteMeasure Q] {c : ℝ≥0} (hc : 0 < c) {n 
     (hn : (ω : Measure (ℝ≥0 × E)) (Set.Ioc 0 T ×ˢ Set.univ) = n) :
     jacodLikelihood Q (fun _ ↦ c) T ω =
       (c : ℝ≥0∞) ^ n * ENNReal.ofReal (Real.exp (-(((c : ℝ) - 1) * T * Q.real univ))) := by
-  have hV : (nnvolume.prod Q) (Set.Ioc 0 T ×ˢ Set.univ) = T * Q univ := by
-    rw [Measure.prod_prod, nnvolume_Ioc, tsub_zero]
-  have hI : ∫⁻ q in Set.Ioc 0 T ×ˢ Set.univ, ((fun _ ↦ c) (q.1, ω, q.2) : ℝ≥0∞)
-      ∂(nnvolume.prod Q) = c * (T * Q univ) := by
-    rw [setLIntegral_const, hV]
-  have hfin : c * (T * Q univ) ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
+  have hfin : ∫⁻ _ in Set.Ioc 0 T ×ˢ Set.univ, (c : ℝ≥0∞) ∂(nnvolume.prod Q) ≠ ∞ := by
+    rw [setLIntegral_const, nnvolume_prod_Ioc_univ]
+    exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
       (measure_ne_top Q univ))
-  rw [jacodLikelihood_eq_ofReal_exp (hI ▸ hfin), hI, hV, setIntegral_const, measureReal_def, hn]
+  rw [jacodLikelihood_eq_ofReal_exp (lam := fun _ ↦ c) (ω := ω) hfin]
+  simp only [setLIntegral_const, nnvolume_prod_Ioc_univ, setIntegral_const, measureReal_def, hn]
   have hpow : (c : ℝ≥0∞) ^ n = ENNReal.ofReal (Real.exp (n * Real.log c)) := by
     rw [Real.exp_natCast_mul, Real.exp_log (NNReal.coe_pos.2 hc),
       ENNReal.ofReal_pow c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   rw [hpow, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
   congr 2
-  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_natCast, smul_eq_mul,
-    measureReal_def]
+  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_natCast, smul_eq_mul]
   ring
 
 end TauCeti
