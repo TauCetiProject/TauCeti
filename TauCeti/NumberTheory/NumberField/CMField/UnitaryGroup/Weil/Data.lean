@@ -90,8 +90,6 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
-* `TauCeti.WeilData.infinityType_adelicChar`: `χ_𝔸` has algebraic infinity type with exponent `0`
-  on `Φ` and `−1` on the conjugate embeddings.
 * `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
   `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and

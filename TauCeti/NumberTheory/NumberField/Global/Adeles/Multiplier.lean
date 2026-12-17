@@ -9,10 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
-import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Algebra.Algebra.Subalgebra.Span
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactOpenSubmodule
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -80,10 +77,7 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
 Saturating matrices and the multiplier follow `New.IsSaturating` and `New.glMultiplier` in the
 file `src/Lib/Weil/Construction/FiniteMultiplier.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the
-multiplier is computed through elementary divisors place by place. The local unit comparison
-`Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem` adapts
-`New.IsSaturating.v_det_saturatingElem` and its application in
-`New.Parameters.norm_finMultiplier_eq_one`. Here saturating matrices come
+multiplier is computed through elementary divisors place by place. Here saturating matrices come
 instead from a basis of the lattice `Ôⁿ + gᵀÔⁿ`, and the multiplier takes values in `𝔸_f^× / Ô^×`,
 which covers every character trivial on `Ô^×`.
 -/
@@ -204,45 +198,6 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier {M : Typ
     (h : IsSaturating (integralAdeles (𝓞 E) E) g u) :
     QuotientGroup.lift _ χ hχ (glMultiplier g) = χ (det u) := by
   rw [h.glMultiplier_eq, QuotientGroup.lift_mk]
-
-/-- If every entry of `g ∈ GL_n(𝔸_f)` is integral at a finite place `v`, then the determinant of
-any saturating matrix `u` of `g` is a local unit at `v`. -/
-theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem
-    {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
-    {g u : GL n (FiniteAdeleRing R K)} (hu : IsSaturating (integralAdeles R K) g u)
-    {v : IsDedekindDomain.HeightOneSpectrum R}
-    (hg : ∀ i j, ((g : Matrix n n (FiniteAdeleRing R K)) i j) v ∈ v.adicCompletionIntegers K) :
-    Valued.v ((det u : FiniteAdeleRing R K) v) = 1 := by
-  let f : FiniteAdeleRing R K →+* v.adicCompletion K :=
-    IsDedekindDomain.FiniteAdeleRing.proj K v
-  have hf (x : FiniteAdeleRing R K) : f x = x v :=
-    IsDedekindDomain.FiniteAdeleRing.proj_apply v x
-  have hu_mem : ∀ i j, ((map f u : GL n (v.adicCompletion K)) :
-      Matrix n n (v.adicCompletion K)) i j ∈ (v.adicCompletionIntegers K).toSubring := fun i j ↦ by
-    rw [val_map_apply, Matrix.map_apply, hf]
-    exact (mem_integralAdeles.1 (Subalgebra.mem_matrix.1 hu.val_mem i j)) v
-  obtain ⟨l, hl, m, hm, hlm⟩ := hu.exists_inv_eq
-  have hu_inv_mem : ∀ i j, (((map f u)⁻¹ : GL n (v.adicCompletion K)) :
-      Matrix n n (v.adicCompletion K)) i j ∈ (v.adicCompletionIntegers K).toSubring := fun i j ↦ by
-    rw [← map_inv, val_map_apply, Matrix.map_apply, hlm, Matrix.add_apply, Matrix.mul_apply,
-      map_add, map_sum]
-    refine add_mem ?_ (sum_mem fun k _ ↦ ?_)
-    · rw [hf]
-      exact (mem_integralAdeles.1 (Subalgebra.mem_matrix.1 hl i j)) v
-    · rw [map_mul, hf, hf]
-      exact mul_mem ((mem_integralAdeles.1 (Subalgebra.mem_matrix.1 hm i k)) v) (hg k j)
-  obtain ⟨k, hk⟩ := (mem_range_map_subtype_iff (v.adicCompletionIntegers K).toSubring).2
-    ⟨hu_mem, hu_inv_mem⟩
-  have hdet : (det u : FiniteAdeleRing R K) v =
-      ((map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) k :
-        GL n (v.adicCompletion K)) : Matrix n n (v.adicCompletion K)).det := by
-    have hsub : (v.adicCompletionIntegers K).toSubring.subtype =
-        algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) :=
-      RingHom.ext fun _ ↦ rfl
-    rw [← hf, ← val_det_map, ← hk, hsub, val_det_apply]
-  rw [hdet]
-  exact ((Valued.v : Valuation (v.adicCompletion K) _).isEquiv_valuation_valuationSubring
-    ).eq_one_iff_eq_one.2 ((v.adicCompletionIntegers K).valuation_det_map_eq_one k)
 
 /-- **Bi-invariance.** `Δ(k g k') = Δ(g)` for `k`, `k' ∈ GL_n(Ô)`. -/
 theorem glMultiplier_map_mul_mul_map (k k' : GL n (integralAdeles (𝓞 E) E)) (g : GL n 𝔸ᶠ[E]) :
