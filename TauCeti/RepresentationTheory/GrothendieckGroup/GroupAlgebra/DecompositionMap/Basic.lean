@@ -52,9 +52,6 @@ representation to the class of the reduction of any of its `G`-stable full `O`-l
 * `FDRep.reductionK0_eq_of_equiv`: at a general `k` whose structure map from `O` is
   surjective with kernel the maximal ideal, the reduction class of a representation is the
   class of the reduction of any lattice whose scalar extension to `K` recovers it.
-* `FDRep.reductionK0_X₂_eq_add_of_conflation`: the reduction class at such a `k` is
-  additive on conflations of finite-dimensional representations, with no characteristic
-  hypothesis on `K`.
 * `TauCeti.decompositionMap_of`: the decomposition map sends the class of a representation
   to the reduction class of any of its stable full lattices, for an unbundled representation
   with an independent `O`-module structure on its carrier.
@@ -431,24 +428,6 @@ variable {G : Type u} [Monoid G] [Finite G]
 
 /-! ### The decomposition map -/
 
-/-- Reduction of stable lattices is additive on conflations of finite-dimensional
-representations over `K`, at a general residue ring `k` whose structure map from `O` is
-surjective with kernel the maximal ideal of `O`: the reduction class of the middle term
-is the sum of the reduction classes of the outer terms. The proof pulls a stable lattice
-in the middle term back and pushes it forward along the sequence
-(`FDRep.reductionK0_X₂_eq_add_of_shortExact`), so no characteristic hypothesis on `K`
-is needed. -/
-theorem _root_.FDRep.reductionK0_X₂_eq_add_of_conflation
-    (hπ_surj : Function.Surjective (algebraMap O k))
-    (hπ_ker : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
-    {S : ShortComplex (FDRep K G)}
-    (hS : (ExactStructure.abelian (FDRep K G)).Conflation S) :
-    FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₂ =
-      FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₁ +
-        FDRep.reductionK0 k (O := O) (K := K) (G := G) S.X₃ :=
-  FDRep.reductionK0_X₂_eq_add_of_shortExact hπ_surj hπ_ker
-    ((ExactStructure.abelian_conflation _).mp hS)
-
 /-- **The decomposition map** `G₀(K[G]) →+ G₀(k[G])`: the class of a finite-dimensional
 representation of `G` over `K` is sent to the class in `G₀(k[G])` of the reduction of any
 `G`-stable full `O`-lattice in it. -/
@@ -456,9 +435,8 @@ noncomputable def decompositionMap :
     ExactK0 (finiteModulesExactStructure K[G]) →+
       ExactK0 (finiteModulesExactStructure (IsLocalRing.ResidueField O)[G]) :=
   liftFDRepK0 (FDRep.reductionK0 (IsLocalRing.ResidueField O))
-    (fun {S} hS ↦ FDRep.reductionK0_X₂_eq_add_of_conflation
-      IsLocalRing.residue_surjective IsLocalRing.ker_residue
-      ((ExactStructure.abelian_conflation S).mpr hS))
+    (fun {S} hS ↦ FDRep.reductionK0_X₂_eq_add_of_shortExact (S := S)
+      IsLocalRing.residue_surjective IsLocalRing.ker_residue hS)
 
 /-- **The decomposition map on the class of a representation, in simp normal form.** The
 decomposition map sends the class of a finite-dimensional representation `V` to the
