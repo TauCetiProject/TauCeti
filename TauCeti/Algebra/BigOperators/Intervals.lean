@@ -133,6 +133,8 @@ monoid.
   `0 < n ≤ H` and nonnegative `w`.
 * `Finset.sum_Ioc_ite_le_eq_sub`:
   `∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a` for `a ≤ c ≤ b`.
+* `Finset.prod_Icc_succ_bot`: the product over `Icc a (b + 1)` in `ℕ` is `f a` times the shifted
+  product `∏_{a ≤ k ≤ b} f (k + 1)`; the bottom counterpart of Mathlib's `Finset.prod_Icc_succ_top`.
 * `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
   `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
   `Finset.sum_Ico_sub`.
@@ -705,6 +707,15 @@ theorem prod_Ioc_consecutive' {ι M : Type*} [LinearOrder ι] [LocallyFiniteOrde
     (f : ι → M) {a b c : ι} (hab : a ≤ b) (hbc : b ≤ c) :
     (∏ i ∈ Ioc a b, f i) * ∏ i ∈ Ioc b c, f i = ∏ i ∈ Ioc a c, f i := by
   rw [← Ioc_union_Ioc_eq_Ioc hab hbc, prod_union (Ioc_disjoint_Ioc_of_le le_rfl)]
+
+/-- Splitting off the bottom factor of a product over `Icc a (b + 1)` in `ℕ` and shifting the
+rest: `∏_{a ≤ k ≤ b + 1} f k = f a * ∏_{a ≤ k ≤ b} f (k + 1)`. -/
+@[to_additive /-- Splitting off the bottom term of a sum over `Icc a (b + 1)` in `ℕ` and shifting
+the rest: `∑_{a ≤ k ≤ b + 1} f k = f a + ∑_{a ≤ k ≤ b} f (k + 1)`. -/]
+theorem prod_Icc_succ_bot {M : Type*} [CommMonoid M] {a b : ℕ} (hab : a ≤ b + 1) (f : ℕ → M) :
+    ∏ k ∈ Icc a (b + 1), f k = f a * ∏ k ∈ Icc a b, f (k + 1) := by
+  rw [← Ico_add_one_right_eq_Icc, prod_eq_prod_Ico_succ_bot (by omega),
+    ← Ico_add_one_right_eq_Icc, prod_Ico_add']
 
 /-- **Telescoping over an integer interval.** For `a ≤ b`, the backward differences
 `x j - x (j - 1)` over `a < j ≤ b` add up to `x b - x a`. -/
