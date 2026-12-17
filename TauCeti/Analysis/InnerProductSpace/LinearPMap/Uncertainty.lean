@@ -23,7 +23,7 @@ on a complex inner-product space. The exclusion uses
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint`.
 
 It also defines expectation, centered image and standard deviation for partial linear operators
-on unit vectors (`‖ψ‖ = 1`),
+(read as statistics for unit vectors `‖ψ‖ = 1`),
 and proves the Robertson–Schrödinger inequality with covariance term on `D(AB) ∩ D(BA)`,
 for all real shifts.
 
@@ -39,9 +39,10 @@ for all real shifts.
   no nonzero vector in `D(PQ) ∩ D(QP)` with `[P, Q] ψ = I • ψ` for formally self-adjoint
   `P, Q` is an eigenvector of `P` or `Q`.
 - `LinearPMap.expectation`, `LinearPMap.centeredApply`, `LinearPMap.stddev` : expectation,
-  centered image and standard deviation of a partial linear operator on unit vectors, with
+  centered image and standard deviation of a partial linear operator (read as statistics for
+  unit vectors), with
   evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`,
-  `stddev_eq_zero_iff`, and `stddev_sq_eq`.
+  `stddev_eq_zero_iff`, and `stddev_sq_eq` (for `‖ψ‖ = 1`).
 - `LinearPMap.IsFormalAdjoint.inner_self_apply_eq_ofReal_expectation` : for formally self-adjoint
   `A`, the diagonal inner product `⟪ψ, A ψ⟫_ℂ` is the real expectation.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_le` :
@@ -162,71 +163,64 @@ namespace LinearPMap
 
 /-! ### Expectation, standard deviation, and uncertainty inequalities -/
 
-/-- The real expectation value `Re ⟪ψ, A ψ⟫_ℂ` of a partial linear operator `A` in a unit
-vector `ψ ∈ A.domain` with `‖ψ‖ = 1`. -/
+/-- The real expectation value `Re ⟪ψ, A ψ⟫_ℂ` of a partial linear operator `A` in a vector
+`ψ ∈ A.domain`. Its reading as a mean assumes a unit vector `‖ψ‖ = 1`. -/
 public noncomputable def expectation (A : E →ₗ.[ℂ] E) (ψ : E)
-    (hψA : ψ ∈ A.domain) (_hψ : ‖ψ‖ = 1) : ℝ :=
+    (hψA : ψ ∈ A.domain) : ℝ :=
   (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).re
 
-/-- The centered image `(A - ⟨A⟩_ψ • id) ψ` of a unit vector `ψ ∈ A.domain`. -/
+/-- The centered image `(A - ⟨A⟩_ψ • id) ψ` of a vector `ψ ∈ A.domain`. -/
 public noncomputable def centeredApply (A : E →ₗ.[ℂ] E) (ψ : E)
-    (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) : E :=
-  A ⟨ψ, hψA⟩ - (expectation A ψ hψA hψ : ℂ) • ψ
+    (hψA : ψ ∈ A.domain) : E :=
+  A ⟨ψ, hψA⟩ - (expectation A ψ hψA : ℂ) • ψ
 
-/-- The standard deviation `Δ_ψ A = ‖(A - ⟨A⟩_ψ) ψ‖` in a unit vector `ψ ∈ A.domain`. -/
+/-- The standard deviation `Δ_ψ A = ‖(A - ⟨A⟩_ψ) ψ‖` in a vector `ψ ∈ A.domain`. Its reading as
+a standard deviation assumes a unit vector `‖ψ‖ = 1`. -/
 public noncomputable def stddev (A : E →ₗ.[ℂ] E) (ψ : E)
-    (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) : ℝ :=
-  ‖centeredApply A ψ hψA hψ‖
+    (hψA : ψ ∈ A.domain) : ℝ :=
+  ‖centeredApply A ψ hψA‖
 
 /-- Evaluation of `expectation`. -/
-public theorem expectation_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
-    (hψ : ‖ψ‖ = 1) :
-    expectation A ψ hψA hψ = (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).re := by
+public theorem expectation_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
+    expectation A ψ hψA = (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).re := by
   rfl
 
 /-- Evaluation of `centeredApply`. -/
-public theorem centeredApply_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
-    (hψ : ‖ψ‖ = 1) :
-    centeredApply A ψ hψA hψ = A ⟨ψ, hψA⟩ - (expectation A ψ hψA hψ : ℂ) • ψ := by
+public theorem centeredApply_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
+    centeredApply A ψ hψA = A ⟨ψ, hψA⟩ - (expectation A ψ hψA : ℂ) • ψ := by
   rfl
 
 /-- Evaluation of `stddev`. -/
-public theorem stddev_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
-    (hψ : ‖ψ‖ = 1) :
-    stddev A ψ hψA hψ = ‖centeredApply A ψ hψA hψ‖ := by
+public theorem stddev_def (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
+    stddev A ψ hψA = ‖centeredApply A ψ hψA‖ := by
   rfl
 
 /-- The standard deviation is nonnegative. -/
-public theorem stddev_nonneg (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
-    (hψ : ‖ψ‖ = 1) :
-    0 ≤ stddev A ψ hψA hψ :=
+public theorem stddev_nonneg (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
+    0 ≤ stddev A ψ hψA :=
   norm_nonneg _
 
 /-- The standard deviation vanishes exactly when `ψ` is an eigenvector for the expectation. -/
-public theorem stddev_eq_zero_iff (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
-    (hψ : ‖ψ‖ = 1) :
-    stddev A ψ hψA hψ = 0 ↔ A ⟨ψ, hψA⟩ = (expectation A ψ hψA hψ : ℂ) • ψ := by
+public theorem stddev_eq_zero_iff (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) :
+    stddev A ψ hψA = 0 ↔ A ⟨ψ, hψA⟩ = (expectation A ψ hψA : ℂ) • ψ := by
   rw [stddev_def, norm_eq_zero, centeredApply_def, sub_eq_zero]
 
-/-- The squared standard deviation is `‖A ψ‖² - ⟨A⟩_ψ²`. -/
-public theorem stddev_sq_eq (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
-    (hψ : ‖ψ‖ = 1) :
-    stddev A ψ hψA hψ ^ 2 = ‖A ⟨ψ, hψA⟩‖ ^ 2 - expectation A ψ hψA hψ ^ 2 := by
-  have hre : RCLike.re (⟪A ⟨ψ, hψA⟩, ψ⟫_ℂ) = expectation A ψ hψA hψ := by
+/-- For a unit vector `ψ`, the squared standard deviation is `‖A ψ‖² - ⟨A⟩_ψ²`. -/
+public theorem stddev_sq_eq (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) :
+    stddev A ψ hψA ^ 2 = ‖A ⟨ψ, hψA⟩‖ ^ 2 - expectation A ψ hψA ^ 2 := by
+  have hre : (⟪A ⟨ψ, hψA⟩, ψ⟫_ℂ).re = expectation A ψ hψA := by
     rw [expectation_def]
-    exact inner_re_symm _ _
-  have hmul (r : ℝ) (z : ℂ) : RCLike.re ((r : ℂ) * z) = r * RCLike.re z :=
-    Complex.re_ofReal_mul r z
-  rw [stddev_def, centeredApply_def, norm_sub_sq (𝕜 := ℂ), inner_smul_right, norm_smul, hψ,
-    hmul, hre, Complex.norm_real, Real.norm_eq_abs, mul_one, sq_abs]
+    exact inner_re_symm (𝕜 := ℂ) _ _
+  rw [stddev_def, centeredApply_def, norm_sub_sq (𝕜 := ℂ), inner_smul_right (𝕜 := ℂ)]
+  simp [norm_smul, hψ, hre]
   ring
 
 namespace IsFormalAdjoint
 
 /-- For a formally self-adjoint `A`, the diagonal inner product is the real expectation. -/
 public theorem inner_self_apply_eq_ofReal_expectation {A : E →ₗ.[ℂ] E}
-    (hA : A.IsFormalAdjoint A) (ψ : E) (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) :
-    (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ) = ((expectation A ψ hψA hψ : ℝ) : ℂ) := by
+    (hA : A.IsFormalAdjoint A) (ψ : E) (hψA : ψ ∈ A.domain) :
+    (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ) = ((expectation A ψ hψA : ℝ) : ℂ) := by
   have him : (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).im = 0 := hA.im_inner_self_apply ⟨ψ, hψA⟩
   rw [expectation_def]
   apply Complex.ext
@@ -257,13 +251,13 @@ instance of `robertson_schrodinger_le` for `‖ψ‖ = 1`, stated with `centered
 `stddev`. -/
 public theorem robertson_schrodinger_expectation_le {A B : E →ₗ.[ℂ] E}
     (hA : A.IsFormalAdjoint A) (hB : B.IsFormalAdjoint B) {ψ : E}
-    (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain) (hψ : ‖ψ‖ = 1)
+    (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
     (hAB : B ⟨ψ, hψB⟩ ∈ A.domain) (hBA : A ⟨ψ, hψA⟩ ∈ B.domain) :
     ((1 / 2 : ℝ) * ‖⟪ψ, A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩⟫_ℂ‖) ^ 2 +
-        (⟪centeredApply A ψ hψA hψ, centeredApply B ψ hψB hψ⟫_ℂ).re ^ 2 ≤
-      (stddev A ψ hψA hψ * stddev B ψ hψB hψ) ^ 2 := by
+        (⟪centeredApply A ψ hψA, centeredApply B ψ hψB⟫_ℂ).re ^ 2 ≤
+      (stddev A ψ hψA * stddev B ψ hψB) ^ 2 := by
   have h := robertson_schrodinger_le hA hB
-    (expectation A ψ hψA hψ) (expectation B ψ hψB hψ) hψA hψB hAB hBA
+    (expectation A ψ hψA) (expectation B ψ hψB) hψA hψB hAB hBA
   simpa only [centeredApply_def, stddev_def] using h
 
 end IsFormalAdjoint
