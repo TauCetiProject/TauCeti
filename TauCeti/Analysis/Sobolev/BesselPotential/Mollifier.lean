@@ -303,15 +303,6 @@ theorem norm_mollifierCLM_sub_inclusion_le (θ : 𝓢(E, ℂ)) {ε j c D : ℝ} 
 
 /-! ### The little-o bounds -/
 
-/-- Scaling `v ∈ Hʳ` by `a` scales its Fourier-side symbol relative to `u ∈ Hˢ` by `a`. -/
-private theorem coeFn_fourier_toLp_smul {a : ℂ} {m : E → ℂ} {u : H^{s}(E, F)} {v : H^{r}(E, F)}
-    (h : ⇑(𝓕 v.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
-      fun ξ ↦ m ξ • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ) :
-    ⇑(𝓕 (a • v).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
-      fun ξ ↦ (a * m ξ) • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
-  filter_upwards [Lp.coeFn_smul a (𝓕 v.toLp : Lp F 2 (volume : Measure E)), h] with ξ h₁ h₂
-  rw [toLp_smul, fourier_smul, h₁, Pi.smul_apply, h₂, smul_smul]
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The rescaled smoothing symbol `ε ^ j θ(ε ξ) ⟨ξ⟩ ^ j` is bounded by `C` for `0 < ε ≤ 1`. -/
 private theorem norm_rpow_mul_mollifierSymbol_le (θ : 𝓢(E, ℂ)) {ε j C : ℝ} (hε₀ : 0 < ε)
@@ -348,8 +339,8 @@ private theorem norm_rpow_smul_mollifierCLM_apply_le (θ : 𝓢(E, ℂ)) {ε j C
     (u : H^{s}(E, F)) :
     ‖((ε ^ j : ℝ) : ℂ) • mollifierCLM θ ε (s + j) s u‖ ≤ C * ‖u‖ := by
   refine norm_le_of_fourier_toLp ?_
-  filter_upwards [coeFn_fourier_toLp_smul (coeFn_fourier_toLp_mollifierCLM θ hε₀.ne' u)]
-    with ξ hξ
+  filter_upwards [coeFn_fourier_toLp_smul_of_ae_eq
+    (coeFn_fourier_toLp_mollifierCLM θ hε₀.ne' u)] with ξ hξ
   rw [hξ, norm_smul, add_sub_cancel_left]
   gcongr
   exact norm_rpow_mul_mollifierSymbol_le θ hε₀ hε₁ hj hC ξ
@@ -362,8 +353,8 @@ private theorem norm_rpow_neg_smul_mollifierCLM_sub_inclusion_le (θ : 𝓢(E, �
     ‖((ε ^ (-j) : ℝ) : ℂ) • (mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u)‖ ≤
       D / c ^ j * ‖u‖ := by
   refine norm_le_of_fourier_toLp ?_
-  filter_upwards [coeFn_fourier_toLp_smul (coeFn_fourier_toLp_mollifierCLM_sub_inclusion θ
-    hε.ne' hj u)] with ξ hξ
+  filter_upwards [coeFn_fourier_toLp_smul_of_ae_eq
+    (coeFn_fourier_toLp_mollifierCLM_sub_inclusion θ hε.ne' hj u)] with ξ hξ
   rw [hξ, norm_smul]
   gcongr
   exact norm_rpow_neg_mul_sub_one_mul_le θ hε hj hc hθ hD ξ
@@ -392,7 +383,7 @@ theorem tendsto_rpow_mul_norm_mollifierCLM (θ : 𝓢(E, ℂ)) {j : ℝ} (hj : 0
       fun_prop
     simpa using (h₁.mul (h₂.tendsto 0)).mono_left nhdsWithin_le_nhds
   · filter_upwards [hpos] with ε hε
-    have h := coeFn_fourier_toLp_smul (a := ((ε ^ j : ℝ) : ℂ))
+    have h := coeFn_fourier_toLp_smul_of_ae_eq (a := ((ε ^ j : ℝ) : ℂ))
       (coeFn_fourier_toLp_mollifierCLM (r := s + j) θ hε.ne' u)
     rwa [add_sub_cancel_left] at h
   · filter_upwards [hpos] with ε hε
@@ -425,7 +416,8 @@ theorem tendsto_rpow_neg_mul_norm_mollifierCLM_sub (θ : 𝓢(E, ℂ)) (hθ : �
         _ < c := (lt_div_iff₀ (by positivity)).1 hε.2
     rw [hθc _ hεξ, sub_self, zero_mul, mul_zero]
   · filter_upwards [hpos] with ε hε
-    exact coeFn_fourier_toLp_smul (coeFn_fourier_toLp_mollifierCLM_sub_inclusion θ hε.ne' hj u)
+    exact coeFn_fourier_toLp_smul_of_ae_eq
+      (coeFn_fourier_toLp_mollifierCLM_sub_inclusion θ hε.ne' hj u)
   · filter_upwards [hpos] with ε hε
     exact RCLike.norm_ofReal_smul_of_nonneg (Real.rpow_nonneg hε.le _) _
 

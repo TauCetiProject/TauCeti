@@ -127,7 +127,8 @@ common compact support, are statements about this map.
   weighted Fourier transforms differ by the weight `⟨ξ⟩ ^ (t - s)` are the same distribution;
   `BesselPotentialSpace.ext_of_fourier_toLp_ae_eq` and
   `BesselPotentialSpace.norm_le_of_fourier_toLp` compare elements of `H^s` on the Fourier side,
-  and `BesselPotentialSpace.tendsto_norm_of_coeFn_fourier_toLp` is dominated convergence there.
+  `BesselPotentialSpace.coeFn_fourier_toLp_smul_of_ae_eq` computes scalar multiples there, and
+  `BesselPotentialSpace.tendsto_norm_of_coeFn_fourier_toLp` is dominated convergence there.
 * `BesselPotentialSpace.norm_le_of_toDistr_eq_fourierMultiplierCLM`: for `p = 2`, the norm bound
   `‖v‖ ≤ C ‖u‖` when `v ∈ H^r` is the image of `u ∈ H^s` under a Fourier multiplier with symbol
   bounded by `C ⟨ξ⟩ ^ (s - r)`.
@@ -661,6 +662,17 @@ theorem coeFn_fourier_toLp_inclusion (h : r ≤ s) (u : H^{s}(E, F)) :
     ⇑(𝓕 (inclusion h u).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
       fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((r - s) / 2) : ℝ) : ℂ) • 𝓕 u.toLp ξ :=
   fourier_toLp_ae_eq_of_toDistr_eq (toDistr_inclusion h u).symm
+
+/-- **Scalar multiples on the Fourier side.** If the weighted Fourier transform of `v ∈ Hʳ` is
+`m ξ` times that of `u ∈ Hˢ`, then that of `a • v` is `a * m ξ` times that of `u`. -/
+theorem coeFn_fourier_toLp_smul_of_ae_eq {a : ℂ} {m : E → ℂ} {u : H^{s}(E, F)}
+    {v : H^{r}(E, F)}
+    (h : ⇑(𝓕 v.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ m ξ • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ) :
+    ⇑(𝓕 (a • v).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ (a * m ξ) • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
+  filter_upwards [Lp.coeFn_smul a (𝓕 v.toLp : Lp F 2 (volume : Measure E)), h] with ξ h₁ h₂
+  rw [toLp_smul, fourier_smul, h₁, Pi.smul_apply, h₂, smul_smul]
 
 /-- Two elements of `Hˢ` whose weighted Fourier transforms agree almost everywhere are equal. -/
 theorem ext_of_fourier_toLp_ae_eq {u v : H^{s}(E, F)}
