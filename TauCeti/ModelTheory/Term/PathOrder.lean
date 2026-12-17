@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Term.Rewriting
-import TauCeti.Data.Multiset.Fintype
+import TauCeti.Data.Finset.Update
 
 /-!
 # Path orders on first-order terms
