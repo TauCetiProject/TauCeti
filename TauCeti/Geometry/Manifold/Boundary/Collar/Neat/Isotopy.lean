@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Neat.Embedding
 public import TauCeti.Geometry.Manifold.Immersion.Stabilization
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # Neat embeddings are isotopic after stabilization
@@ -74,6 +73,12 @@ theorem neatIsotopy_def (Φ₀ Φ₁ : M → V × ℝ) (t : ℝ) (x : M) :
     c.neatIsotopy Φ₀ Φ₁ t x =
       (stabilizationTrack (fun x ↦ (Φ₀ x).1) (fun x ↦ (Φ₁ x).1) (π / 2 * smoothTransition t) x,
         c.globalDepth x) :=
+  (rfl)
+
+/-- The last coordinate of every member of the isotopy is the global depth. -/
+@[simp]
+theorem neatIsotopy_snd (Φ₀ Φ₁ : M → V × ℝ) (t : ℝ) (x : M) :
+    (c.neatIsotopy Φ₀ Φ₁ t x).2 = c.globalDepth x :=
   (rfl)
 
 /-- Up to time `0`, the isotopy is the stabilized tangential coordinate of `Φ₀` paired with the
