@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
 public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.Topology.Algebra.Polynomial
-public import Mathlib.Topology.Algebra.Group.Matrix
+public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Algebra.Group.AddChar
 import Mathlib.Topology.Instances.Rat
 import Mathlib.Tactic.FieldSimp
@@ -88,10 +88,10 @@ theorem eval_newtonPolyPow_flow {u : ℝ → A}
     obtain ⟨k, hk⟩ := hn s
     let g := f.comp (AddMonoidHom.mulLeft (u a))
     refine ⟨newtonPolyPow k (u s) g, fun n ↦ ?_⟩
-    rw [eval_newtonPolyPow_nat hk, Function.comp_apply, hm, hp]
+    rw [eval_newtonPolyPow_natCast hk, Function.comp_apply, hm, hp]
     simp only [g, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft]
   · intro n
-    rw [eval_newtonPolyPow_nat hd, ← hp, mul_one, Function.comp_apply]
+    rw [eval_newtonPolyPow_natCast hd, ← hp, mul_one, Function.comp_apply]
 
 end TauCeti
 

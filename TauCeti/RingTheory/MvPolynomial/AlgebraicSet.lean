@@ -56,17 +56,11 @@ theorem vanishingIdeal_antitone (c : G → ι → R) : Antitone (vanishingIdeal 
   exact iInf_le_iInf_of_subset h
 
 /-- Over a field this is the vanishing ideal of the coordinate image. -/
-theorem vanishingIdeal_eq {K : Type*} [Field K] (c : G → ι → K) (S : Set G) :
+theorem vanishingIdeal_eq_vanishingIdeal_image {K : Type*} [Field K] (c : G → ι → K) (S : Set G) :
     vanishingIdeal c S = MvPolynomial.vanishingIdeal K (c '' S) := by
   ext p
   simp only [mem_vanishingIdeal_iff, MvPolynomial.mem_vanishingIdeal_iff, Set.forall_mem_image,
     MvPolynomial.aeval_eq_eval]
-
-/-- Evaluate a polynomial after substitution into an algebra with a given evaluation map. -/
-theorem eval_aeval_of_forall_eq {A : Type*} [CommSemiring A] [Algebra R A]
-    (φ : A →ₐ[R] R) {q : ι → A} {y : ι → R} (h : ∀ i, φ (q i) = y i)
-    (p : MvPolynomial ι R) : φ (aeval q p) = eval y p := by
-  rw [MvPolynomial.comp_aeval_apply, funext h, aeval_eq_eval]
 
 namespace IsAlgebraicSet
 
@@ -118,9 +112,8 @@ theorem preimage (h : IsAlgebraicSet c S) {H κ : Type*} {d : H → κ → R} {f
   choose q hq using hf
   have hei (y : H) (p : MvPolynomial ι R) :
       eval (d y) (aeval q p) = eval (c (f y)) p := by
-    simpa only [aeval_eq_eval] using
-      eval_aeval_of_forall_eq (aeval (d y)) (q := q) (y := c (f y))
-        (fun i ↦ by rw [aeval_eq_eval, hq]) p
+    rw [← aeval_eq_eval, MvPolynomial.comp_aeval_apply]
+    simp only [aeval_eq_eval, hq]
   intro x hx
   apply h
   intro p hp
@@ -140,9 +133,8 @@ theorem mem_of_polynomial_path {K G ι : Type*} [CommRing K] [IsDomain K]
   apply isAlgebraicSet_iff.mp hS
   intro p h
   have he (s : K) : (MvPolynomial.aeval q p).eval s = MvPolynomial.eval (c (f s)) p := by
-    simpa only [Polynomial.coe_aeval_eq_eval] using
-      eval_aeval_of_forall_eq (Polynomial.aeval s) (q := q) (y := c (f s))
-        (fun i ↦ by rw [Polynomial.coe_aeval_eq_eval, hq]) p
+    rw [← Polynomial.coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply]
+    simp only [Polynomial.coe_aeval_eq_eval, hq, aeval_eq_eval]
   have hz : MvPolynomial.aeval q p = 0 := by
     apply Polynomial.eq_of_infinite_eval_eq
     refine hs.mono ?_

@@ -47,7 +47,7 @@ theorem natDegree_newtonPolyPow_le (d : ℕ) (a : A) (f : A →+ K) :
 /-- If `(a - 1) ^ d = 0`, the polynomial of order `d` gives the coordinate
 of `a ^ n` at each natural number `n`. -/
 @[simp]
-theorem eval_newtonPolyPow_nat [CharZero K] {a : A} (ha : (a - 1) ^ d = 0)
+theorem eval_newtonPolyPow_natCast [CharZero K] {a : A} (ha : (a - 1) ^ d = 0)
     (f : A →+ K) (n : ℕ) : (newtonPolyPow d a f).eval (n : K) = f (a ^ n) := by
   have hu : IsNilpotent (a - 1) := ⟨d, ha⟩
   rw [newtonPolyPow_def, eval_finsetSum, ← binomialPow_natCast (R := ℤ) hu,

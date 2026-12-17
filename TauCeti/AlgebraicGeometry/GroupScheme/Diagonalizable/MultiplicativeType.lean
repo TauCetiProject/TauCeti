@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.GroupScheme.FppfLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.CategoryTheory.Monoidal.Mon
+import TauCeti.CategoryTheory.Sites.Hypercover.Zero
 
 /-!
 # Groups of multiplicative type and tori over a base
@@ -40,6 +41,14 @@ hold for any predicate invariant under isomorphism and stable under base change,
 in that generality in `TauCeti.AlgebraicGeometry.GroupScheme.FppfLocal`. Being diagonalizable is
 not fppf-local: over `S = Spec (k × k)`, the group which is `𝔾_m` over one point and `μ₂` over
 the other is diagonalizable over each point but not over `S`.
+
+A group of multiplicative type is commutative (SGA 3, Exp. IX, 2.1 a)): it is so after base change
+to the members of a splitting fppf cover, and morphisms over `S` are determined by their base
+changes to the members of an fppf cover, since the fppf topology is subcanonical
+(`CategoryTheory.Precoverage.ZeroHypercover.over_hom_ext`). Commutativity says that the
+multiplication agrees with its composite with the braiding, and base change, being braided
+monoidal, carries the two morphisms to those of the base change
+(`CategoryTheory.Functor.isCommMonObj_obj_iff_map_braiding_comp_mul_eq`).
 
 The structure morphism of a group of multiplicative type is affine, flat and locally of finite
 presentation, and that of a torus is smooth. Each property holds for `D_T(M)` over every base `T`,
@@ -72,13 +81,15 @@ smoothness criterion `TauCeti.GroupScheme.smooth_diagonalizable_iff` for `D_{U�
 * `TauCeti.GroupScheme.smooth_iff_forall_isInvertibleOn_of_cover`: a group split by an fppf cover
   as `G_{Uᵢ} ≅ D_{Uᵢ}(Mᵢ)` is smooth exactly when the order of the torsion of each `Mᵢ` is
   invertible on `Uᵢ`.
-* `TauCeti.GroupScheme.IsDiagonalizable.isCommMonObj`: a diagonalizable group is commutative.
+* `TauCeti.GroupScheme.IsDiagonalizable.isCommMonObj` and
+  `TauCeti.GroupScheme.IsMultiplicativeType.isCommMonObj`: diagonalizable groups and, more
+  generally, groups of multiplicative type are commutative.
 
 ## References
 
 * M. Demazure, A. Grothendieck et al., *Schémas en groupes* (SGA 3), Exp. IX, 1.1 (the
-  definitions), 1.5 (base change and fpqc-locality) and 2.1 (affineness, flatness, finite
-  presentation and smoothness).
+  definitions), 1.5 (base change and fpqc-locality) and 2.1 (commutativity, affineness, flatness,
+  finite presentation and smoothness).
 -/
 
 public section
@@ -309,6 +320,15 @@ theorem isTorus_iff_of_cover (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S) 
     IsTorus G ↔ ∀ i, IsTorus ((Over.pullback (𝒰.f i)).mapGrp.obj G) :=
   ⟨fun hG _ ↦ hG.baseChange _,
     exists_cover_of_cover (P := IsSplitTorus) (fun e hG ↦ hG.of_iso e) 𝒰⟩
+
+/-- **A group of multiplicative type is commutative** (SGA 3, Exp. IX, 2.1 a)): it becomes
+diagonalizable, hence commutative, after base change to the members of an fppf cover, and
+morphisms over `S` are determined by their base changes to the members of an fppf cover. -/
+theorem IsMultiplicativeType.isCommMonObj (hG : IsMultiplicativeType G) : IsCommMonObj G.X := by
+  obtain ⟨𝒰, h⟩ := hG
+  exact ⟨𝒰.over_hom_ext fun i ↦
+    ((Over.pullback (𝒰.f i)).isCommMonObj_obj_iff_map_braiding_comp_mul_eq G.X).1
+      (h i).isCommMonObj⟩
 
 /-- A property of morphisms, local on the target and satisfying fppf descent, holds for the
 structure morphism of `G` if `G` becomes, after base change to the members of an fppf cover, a
