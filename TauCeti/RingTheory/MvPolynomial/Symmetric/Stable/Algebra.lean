@@ -39,8 +39,6 @@ polynomial ring. These specializations detect equality, and recover each homogen
 
 * `TauCeti.SymmetricFunction.ext_specialization`: a symmetric function is determined by its
   specializations to all finite alphabets.
-* `TauCeti.SymmetricFunction.exists_of_eq_iff_forall_isHomogeneous_specialization`: a symmetric
-  function is of degree `n` exactly when all its specializations are homogeneous of degree `n`.
 * `TauCeti.SymmetricFunction.exists_forall_specialization_eq_iff`: the families of polynomials
   that are the specializations of a symmetric function are the compatible families of symmetric
   polynomials of bounded total degree.
@@ -312,18 +310,6 @@ theorem ext_specialization {x y : SymmetricFunction R}
   refine DirectSum.ext fun n => stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
   have := congrArg (homogeneousComponent n) (h d)
   rwa [homogeneousComponent_specialization, homogeneousComponent_specialization] at this
-
-/-- **Homogeneity is detected in finite alphabets**: a symmetric function is of degree `n` exactly
-when all its specializations to finite alphabets are homogeneous of degree `n`. -/
-theorem exists_of_eq_iff_forall_isHomogeneous_specialization {x : SymmetricFunction R} :
-    (∃ f : stableSymmetricSubmodule R n, DirectSum.of _ n f = x) ↔
-      ∀ d, (specialization R d x).IsHomogeneous n := by
-  refine ⟨?_, fun h => ⟨x n, ext_specialization fun d => ?_⟩⟩
-  · rintro ⟨f, rfl⟩ d
-    rw [specialization_of]
-    exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).2
-  · rw [specialization_of, ← homogeneousComponent_specialization,
-      homogeneousComponent_eq_self (h d)]
 
 /-- **The families of polynomials that come from symmetric functions**: a family of polynomials
 `p d`, one in each alphabet `Fin d`, is the family of specializations of a symmetric function

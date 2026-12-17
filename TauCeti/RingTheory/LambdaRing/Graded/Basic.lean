@@ -106,9 +106,8 @@ theorem isLambdaIdeal_degreeIdeal {ι : Type*} [AddMonoid ι] [DecidableEq ι]
   · intro i y hy k hk
     refine GradedAlgebra.le_degreeIdeal 𝒜 δ hneg ?_ _ (hΛ k hk i y hy)
     have hi : (0 : ℤ) ≤ δ i := (Int.natCast_nonneg d).trans i.property
-    rw [map_nsmul, nsmul_eq_mul]
-    exact i.property.trans
-      (le_mul_of_one_le_left hi (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk))
+    rw [map_nsmul]
+    exact i.property.trans (le_self_nsmul hi hk)
   · intro k hk
     rw [Λ.lambda_apply_zero_of_ne_zero hk]
     exact zero_mem _
@@ -135,19 +134,13 @@ def IsDegreeLocal : Prop :=
     decompose 𝒜 (Λ.lambda n x) d = decompose 𝒜 (Λ.lambda n y) d
 
 /-- The λ-operations of `Λ` are local in the degree exactly when the component of degree `d` of
-`λⁿ x` only depends on the components of `x` of degree at most `d`. -/
+`λⁿ x` only depends on the components of `x` of degree at most `d`. The body of
+`TauCeti.PreLambdaStructure.IsDegreeLocal` is not exposed to other modules, which unfold it with
+this lemma. -/
 theorem isDegreeLocal_iff :
     Λ.IsDegreeLocal 𝒜 ↔ ∀ n d (x y : A), (∀ m ≤ d, decompose 𝒜 x m = decompose 𝒜 y m) →
       decompose 𝒜 (Λ.lambda n x) d = decompose 𝒜 (Λ.lambda n y) d :=
   Iff.rfl
-
-variable {𝒜} in
-/-- If the λ-operations of `Λ` are local in the degree, then `λⁿ x` and `λⁿ y` have the same
-component of degree `d` whenever `x` and `y` have the same components of degree at most `d`. -/
-theorem IsDegreeLocal.decompose_lambda_eq (hΛ : Λ.IsDegreeLocal 𝒜) (n : ℕ) {d : ℕ} {x y : A}
-    (h : ∀ m ≤ d, decompose 𝒜 x m = decompose 𝒜 y m) :
-    decompose 𝒜 (Λ.lambda n x) d = decompose 𝒜 (Λ.lambda n y) d :=
-  hΛ n d x y h
 
 end Decomposition
 
@@ -166,7 +159,7 @@ theorem isDegreeLocal_iff_isLambdaIdeal_degreeIdeal :
     simp only [GradedAlgebra.mem_degreeIdeal_iff, TauCeti.DirectSum.mem_degreeTail_iff,
       Nat.coe_castAddMonoidHom, Nat.cast_lt] at hx ⊢
     intro m hm
-    rw [h.decompose_lambda_eq n (y := 0) fun k hk => Subtype.ext <| by
+    rw [(isDegreeLocal_iff 𝒜).1 h n m x 0 fun k hk => Subtype.ext <| by
       simp [hx k (hk.trans_lt hm)], lambda_apply_zero_of_ne_zero _ hn]
     simp
   · -- `x - y` lies in the ideal of the elements without components of degree at most `d`.

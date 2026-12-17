@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.LambdaRing.MvPolynomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Adams.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Homogeneous
 
 /-!
 # The λ-operations on the symmetric functions over a pre-λ ring
@@ -200,7 +201,7 @@ theorem symmetricFunction_lambda_mem_summand {m : ℕ} {f : SymmetricFunction A}
     (hf : f ∈ DirectSum.summand A (fun k => stableSymmetricSubmodule A k) m) (n : ℕ) :
     (symmetricFunction Λ).lambda n f ∈
       DirectSum.summand A (fun k => stableSymmetricSubmodule A k) (n * m) := by
-  rw [DirectSum.mem_summand, exists_of_eq_iff_forall_isHomogeneous_specialization] at hf ⊢
+  rw [mem_summand_iff_forall_isHomogeneous_specialization] at hf ⊢
   intro d
   rw [specialization_symmetricFunction_lambda]
   exact (hf d).mvPolynomial_lambda n

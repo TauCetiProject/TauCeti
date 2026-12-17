@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.GradedBialgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Homogeneous
 
 /-!
 # The specializations of the symmetric functions as maps to quasisymmetric polynomials
@@ -49,6 +50,6 @@ theorem toQuasisymmetricPolynomial_eval_one (d : ℕ) :
   refine ((eval R (1 : Fin 1 → R)).eq_toQuasisymmetricPolynomial (isHomogeneous_comul R)
     (algebraMap_summand_zero_surjective R) (specialization R) (fun d n x hx => ?_)
     (fun d => toConv_specialization_add R d 1) (fun x => (eval_apply _ x).symm) d).symm
-  exact exists_of_eq_iff_forall_isHomogeneous_specialization.mp (mem_summand.mp hx) d
+  exact mem_summand_iff_forall_isHomogeneous_specialization.mp hx d
 
 end TauCeti.SymmetricFunction
