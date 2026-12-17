@@ -7,15 +7,17 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.Algebra.Polynomial.OfFn
+import Mathlib.Algebra.Polynomial.PartialFractions
+import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Polynomial.BigOperators
 
 /-!
 # Meromorphic level-one functions with prescribed interior poles
 
-This file implements the finite interior-pole reconstruction described in
-`TauCetiRoadmap/ModularFormsPartII/README.md`, accepted in TauCetiRoadmap PR #2434.
-The accepted-files packet has SHA-256
-`07af49ecab9ff5439b071c6110b8e71961f2cce15d0c77798e01f11d82065e32`.
-
+This module develops algebraic packets for finite prescribed interior poles,
+polynomial numerator reconstruction, and partial-fraction uniqueness.
 The first layer below separates the polynomial part at the cusp from intrinsic principal
 coefficients in the local coordinates `X - a`.  Later sections apply this algebraic packet to
 the actual modular invariant `j` and its native Laurent expansion.
@@ -45,30 +47,6 @@ namespace InteriorPoleData
 
 variable (A : InteriorPoleData)
 
-/-- Translate the polynomial variable by `a`; locally this sends `X - a` to `X`. -/
-def shiftPolynomial (a : ℂ) (P : ℂ[X]) : ℂ[X] := P.comp (X + C a)
-
-@[simp]
-theorem shiftPolynomial_add (a : ℂ) (P Q : ℂ[X]) :
-    shiftPolynomial a (P + Q) = shiftPolynomial a P + shiftPolynomial a Q := by
-  simp [shiftPolynomial]
-
-@[simp]
-theorem shiftPolynomial_mul (a : ℂ) (P Q : ℂ[X]) :
-    shiftPolynomial a (P * Q) = shiftPolynomial a P * shiftPolynomial a Q := by
-  simp [shiftPolynomial]
-
-@[simp]
-theorem shiftPolynomial_pow (a : ℂ) (P : ℂ[X]) (n : ℕ) :
-    shiftPolynomial a (P ^ n) = shiftPolynomial a P ^ n := by
-  simp [shiftPolynomial]
-
-@[simp]
-theorem shiftPolynomial_X_sub_C (a b : ℂ) :
-    shiftPolynomial a (X - C b) = X + C (a - b) := by
-  simp [shiftPolynomial]
-  ring
-
 /-- The degree of the pole divisor encoded by `A`. -/
 @[expose] def totalMultiplicity : ℕ := ∑ a ∈ A.support, A.multiplicity a
 
@@ -93,36 +71,18 @@ below `m` inside the ideal `(X^m)`.  This is the local algebra kernel used for u
 theorem eq_zero_of_X_pow_dvd_mul_of_natDegree_lt {B U : ℂ[X]} {m : ℕ}
     (hU : U.eval 0 ≠ 0) (hBdeg : B.natDegree < m) (hdiv : X ^ m ∣ B * U) :
     B = 0 := by
-  have hcoeff : U.coeff 0 ≠ 0 := by
-    simpa only [coeff_zero_eq_eval_zero] using hU
-  have hcoprimeX : IsCoprime X U := by
-    refine ⟨-(C (U.coeff 0)⁻¹ * U.divX), C (U.coeff 0)⁻¹, ?_⟩
-    have hdecomp : X * U.divX + C (U.coeff 0) = U := X_mul_divX_add U
-    calc
-      -(C (U.coeff 0)⁻¹ * U.divX) * X +
-          C (U.coeff 0)⁻¹ * U =
-          -(C (U.coeff 0)⁻¹ * U.divX) * X +
-            C (U.coeff 0)⁻¹ * (X * U.divX + C (U.coeff 0)) := by rw [hdecomp]
-      _ =
-          C (U.coeff 0)⁻¹ * C (U.coeff 0) := by ring
-      _ = 1 := by rw [← C_mul]; simp [hcoeff]
-  have hcoprimePow : IsCoprime (X ^ m) U := hcoprimeX.pow_left
-  have hpowDiv : X ^ m ∣ B := hcoprimePow.dvd_of_dvd_mul_right hdiv
-  by_contra hB
-  rcases hpowDiv with ⟨T, hBT⟩
-  have hTne : T ≠ 0 := by
-    intro hzero
-    apply hB
-    simpa [hzero] using hBT
-  have hdegree := congrArg Polynomial.natDegree hBT
-  rw [natDegree_X_pow_mul m hTne] at hdegree
-  omega
+  have hnotdvd : ¬ (X : ℂ[X]) ∣ U := by
+    intro hdivU
+    apply hU
+    simpa only [coeff_zero_eq_eval_zero] using Polynomial.X_dvd_iff.mp hdivU
+  have hpowDiv : (X : ℂ[X]) ^ m ∣ B :=
+    Polynomial.prime_X.pow_dvd_of_dvd_mul_right m hnotdvd hdiv
+  exact Polynomial.eq_zero_of_dvd_of_natDegree_lt hpowDiv
+    (by simpa only [Polynomial.natDegree_X_pow] using hBdeg)
 
 /-- An index for one coefficient in the intrinsic principal part at an allowed value.  The
 index `h : Fin (multiplicity a)` represents the coefficient of `(X - a)⁻⁽ʰ⁺¹⁾`. -/
 abbrev PrincipalIndex := (a : ↑A.support) × Fin (A.multiplicity a)
-
-instance : Fintype A.PrincipalIndex := inferInstance
 
 /-- There are exactly `totalMultiplicity` intrinsic principal coefficients. -/
 theorem card_principalIndex : Fintype.card A.PrincipalIndex = A.totalMultiplicity := by
@@ -139,18 +99,16 @@ theorem denominator_empty (h : A.support = ∅) : A.denominator = 1 := by
   simp [denominator, h]
 
 theorem denominator_monic : A.denominator.Monic := by
-  unfold denominator
-  exact monic_prod_of_monic A.support _ fun a _ ↦ (monic_X_sub_C a).pow _
+  simpa only [denominator, id_eq] using
+    Polynomial.monic_prod_X_sub_C_pow A.support id A.multiplicity
 
 theorem denominator_ne_zero : A.denominator ≠ 0 := A.denominator_monic.ne_zero
 
 /-- The clearing denominator has degree equal to the total allowed multiplicity. -/
 @[simp]
 theorem denominator_natDegree : A.denominator.natDegree = A.totalMultiplicity := by
-  rw [denominator, natDegree_prod_of_monic
-    (s := A.support) (f := fun a ↦ (X - C a) ^ A.multiplicity a)
-    (fun a _ ↦ (monic_X_sub_C a).pow _)]
-  simp [totalMultiplicity]
+  simpa only [denominator, totalMultiplicity, id_eq] using
+    Polynomial.natDegree_prod_X_sub_C_pow A.support id A.multiplicity
 
 @[simp]
 theorem denominator_eval (z : ℂ) :
@@ -213,8 +171,8 @@ denominator.  It is defined without polynomial division, so its evaluation is co
 
 /-- In the translated coordinate at `a`, the clearing denominator is `X^m` times a polynomial
 unit at zero. -/
-theorem shiftPolynomial_denominator (a : ↑A.support) :
-    shiftPolynomial a.val A.denominator =
+theorem taylor_denominator (a : ↑A.support) :
+    Polynomial.taylor a.val A.denominator =
       X ^ A.multiplicity a.val * A.localUnitPolynomial a := by
   have hsplit : A.denominator =
       (∏ b ∈ A.support.erase a.val, (X - C b) ^ A.multiplicity b) *
@@ -222,27 +180,27 @@ theorem shiftPolynomial_denominator (a : ↑A.support) :
     simpa [denominator] using
       (Finset.prod_erase_mul (s := A.support)
         (f := fun b ↦ (X - C b) ^ A.multiplicity b) a.property).symm
-  rw [hsplit, shiftPolynomial_mul, shiftPolynomial_pow,
-    shiftPolynomial_X_sub_C]
-  simp [localUnitPolynomial, shiftPolynomial, Polynomial.prod_comp, mul_comm]
+  rw [hsplit, Polynomial.taylor_mul, Polynomial.taylor_pow,
+    Polynomial.taylor_X_sub_C]
+  simp [localUnitPolynomial, Polynomial.taylor_apply, Polynomial.prod_comp, mul_comm]
   congr 1
   ring_nf
 
 /-- A principal cofactor based at `a` has translated X-adic order exactly
 `m - (h + 1)`, with the same local unit factor. -/
-theorem shiftPolynomial_principalNumerator (a : ↑A.support)
+theorem taylor_principalNumerator (a : ↑A.support)
     (h : Fin (A.multiplicity a.val)) :
-    shiftPolynomial a.val (A.principalNumerator ⟨a, h⟩) =
+    Polynomial.taylor a.val (A.principalNumerator ⟨a, h⟩) =
       X ^ (A.multiplicity a.val - (h.val + 1)) * A.localUnitPolynomial a := by
-  simp [principalNumerator, localUnitPolynomial, shiftPolynomial, Polynomial.prod_comp]
+  simp [principalNumerator, localUnitPolynomial, Polynomial.taylor_apply, Polynomial.prod_comp]
   congr 1
   ring_nf
 
 /-- A cofactor based at a different allowed value remains divisible by the full local power
 `X^m` after translating `a` to zero. -/
-theorem exists_shiftPolynomial_principalNumerator_eq_X_pow_mul_of_ne
+theorem exists_taylor_principalNumerator_eq_X_pow_mul_of_ne
     (a : ↑A.support) (i : A.PrincipalIndex) (hia : i.fst.val ≠ a.val) :
-    ∃ R : ℂ[X], shiftPolynomial a.val (A.principalNumerator i) =
+    ∃ R : ℂ[X], Polynomial.taylor a.val (A.principalNumerator i) =
       X ^ A.multiplicity a.val * R := by
   have ha : a.val ∈ A.support.erase i.fst.val := Finset.mem_erase.mpr ⟨hia.symm, a.property⟩
   have hsplit :
@@ -253,11 +211,11 @@ theorem exists_shiftPolynomial_principalNumerator_eq_X_pow_mul_of_ne
     exact (Finset.prod_erase_mul (s := A.support.erase i.fst.val)
       (f := fun b ↦ (X - C b) ^ A.multiplicity b) ha).symm
   rw [principalNumerator, hsplit]
-  refine ⟨shiftPolynomial a.val
+  refine ⟨Polynomial.taylor a.val
       ((X - C i.fst.val) ^ (A.multiplicity i.fst.val - (i.snd.val + 1)) *
         ∏ b ∈ (A.support.erase i.fst.val).erase a.val,
           (X - C b) ^ A.multiplicity b), ?_⟩
-  simp [shiftPolynomial]
+  simp [Polynomial.taylor_apply]
   ring
 
 /-- The cofactor is an exact factor of the clearing denominator. -/
@@ -332,12 +290,6 @@ namespace InteriorPolePacket
 
 variable {A : InteriorPoleData}
 
-theorem sum_principalIndex_eq_sum {M : Type*} [AddCommMonoid M]
-    (f : A.PrincipalIndex → M) :
-    (∑ i : A.PrincipalIndex, f i) =
-      ∑ a : ↑A.support, ∑ h : Fin (A.multiplicity a), f ⟨a, h⟩ := by
-  rw [Fintype.sum_sigma]
-
 /-- The polynomial (cusp) part of a reconstruction packet. -/
 @[simp, expose] def polynomialPart (u : InteriorPolePacket A) : ℂ[X] := u.fst
 
@@ -351,31 +303,25 @@ def principalPartAt (u : InteriorPolePacket A) (a : ↑A.support) (x : ℂ) : �
 /-- The reversed local numerator polynomial whose quotient by `X^m` is the intrinsic
 principal part at `a`. -/
 def localPrincipalPolynomial (u : InteriorPolePacket A) (a : ↑A.support) : ℂ[X] :=
-  ∑ h : Fin (A.multiplicity a),
-    C (u.principalCoeff ⟨a, h⟩) * X ^ (A.multiplicity a - (h.val + 1))
+  ofFn (A.multiplicity a) (fun i ↦ u.principalCoeff ⟨a, i.rev⟩)
+
+/-- The intrinsic local numerator has the displayed reversed coefficient expansion. -/
+theorem localPrincipalPolynomial_eq_sum (u : InteriorPolePacket A) (a : ↑A.support) :
+    u.localPrincipalPolynomial a =
+      ∑ h : Fin (A.multiplicity a),
+        C (u.principalCoeff ⟨a, h⟩) * X ^ (A.multiplicity a - (h.val + 1)) := by
+  classical
+  rw [localPrincipalPolynomial, ofFn_eq_sum_monomial]
+  simpa only [Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev, C_mul_X_pow_eq_monomial] using
+    (Equiv.sum_comp
+      (Fin.revPerm : Fin (A.multiplicity a) ≃ Fin (A.multiplicity a))
+      (fun i : Fin (A.multiplicity a) ↦ monomial (i : ℕ) (u.principalCoeff ⟨a, i.rev⟩))).symm
 
 /-- The local principal polynomial has degree strictly below the allowed multiplicity. -/
 theorem localPrincipalPolynomial_natDegree_lt (u : InteriorPolePacket A)
     (a : ↑A.support) :
     (u.localPrincipalPolynomial a).natDegree < A.multiplicity a := by
-  classical
-  have hm : 0 < A.multiplicity a := A.multiplicity_pos a a.property
-  unfold localPrincipalPolynomial
-  induction (Finset.univ : Finset (Fin (A.multiplicity a))) using Finset.induction_on with
-  | empty => simpa using hm
-  | @insert h s hhs ih =>
-      rw [Finset.sum_insert hhs]
-      apply lt_of_le_of_lt (natDegree_add_le _ _)
-      rw [max_lt_iff]
-      constructor
-      · calc
-          (C (u.principalCoeff ⟨a, h⟩) *
-              X ^ (A.multiplicity a - (h.val + 1))).natDegree ≤
-              (C (u.principalCoeff ⟨a, h⟩)).natDegree +
-                (X ^ (A.multiplicity a - (h.val + 1))).natDegree := natDegree_mul_le
-          _ ≤ 0 + (A.multiplicity a - (h.val + 1)) := by simp
-          _ < A.multiplicity a := by omega
-      · exact ih
+  exact ofFn_natDegree_lt (A.multiplicity_pos a a.property) _
 
 /-- The reversed local numerator polynomial is zero exactly when every intrinsic principal
 coefficient at that fibre is zero. -/
@@ -383,26 +329,16 @@ theorem localPrincipalPolynomial_eq_zero_iff (u : InteriorPolePacket A)
     (a : ↑A.support) :
     u.localPrincipalPolynomial a = 0 ↔
       ∀ h : Fin (A.multiplicity a), u.principalCoeff ⟨a, h⟩ = 0 := by
+  change ofFn (A.multiplicity a) (fun i ↦ u.principalCoeff ⟨a, i.rev⟩) = 0 ↔ _
   constructor
   · intro hzero h
-    have hcoeff :
-        (u.localPrincipalPolynomial a).coeff
-            (A.multiplicity a - (h.val + 1)) = u.principalCoeff ⟨a, h⟩ := by
-      classical
-      rw [localPrincipalPolynomial, finsetSum_coeff]
-      rw [Fintype.sum_eq_single h]
-      · simp
-      · intro k hkh
-        have hexp : A.multiplicity a - (k.val + 1) ≠
-            A.multiplicity a - (h.val + 1) := by omega
-        rw [coeff_C_mul_X_pow]
-        simp [Ne.symm hexp]
-    rw [hzero] at hcoeff
-    simpa using hcoeff.symm
+    have hfun : (fun i : Fin (A.multiplicity a) ↦ u.principalCoeff ⟨a, i.rev⟩) = 0 :=
+      injective_ofFn _ (hzero.trans (ofFn_zero _).symm)
+    simpa only [Fin.rev_rev, Pi.zero_apply] using congrFun hfun h.rev
   · intro hcoeff
-    unfold localPrincipalPolynomial
-    simp_rw [hcoeff]
-    simp
+    have hfun : (fun i : Fin (A.multiplicity a) ↦ u.principalCoeff ⟨a, i.rev⟩) = 0 :=
+      funext fun i ↦ hcoeff i.rev
+    rw [hfun, ofFn_zero]
 
 /-- Away from the local origin, the intrinsic principal part is the local numerator
 polynomial divided by the full allowed power `x^m`. -/
@@ -410,7 +346,7 @@ theorem principalPartAt_eq_localPrincipalPolynomial_div
     (u : InteriorPolePacket A) (a : ↑A.support) {x : ℂ} (hx : x ≠ 0) :
     u.principalPartAt a x =
       (u.localPrincipalPolynomial a).eval x / x ^ A.multiplicity a := by
-  rw [principalPartAt, localPrincipalPolynomial, eval_finsetSum]
+  rw [principalPartAt, localPrincipalPolynomial_eq_sum, eval_finsetSum]
   rw [Finset.sum_div]
   apply Fintype.sum_congr
   intro h
@@ -459,7 +395,7 @@ theorem localPrincipalPolynomial_eq_X_pow_mul_unit
     u.localPrincipalPolynomial a =
       X ^ (A.multiplicity a - (H.val + 1)) * u.localPrincipalUnitPolynomial a H := by
   classical
-  rw [localPrincipalPolynomial, localPrincipalUnitPolynomial, Finset.mul_sum]
+  rw [localPrincipalPolynomial_eq_sum, localPrincipalUnitPolynomial, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro h _
   by_cases hle : h ≤ H
@@ -536,7 +472,7 @@ remaining regular rational expression. -/
 theorem eval_add_eq_principalPart_add_localRegularPart
     (u : InteriorPolePacket A) (a : ↑A.support) (x : ℂ) :
     u.eval (x + a.val) = u.principalPartAt a x + u.localRegularPart a x := by
-  rw [eval, sum_principalIndex_eq_sum]
+  rw [eval, Fintype.sum_sigma]
   have hsplit :
       (∑ b : ↑A.support, ∑ h : Fin (A.multiplicity b),
           u.principalCoeff ⟨b, h⟩ / (x + a.val - b.val) ^ (h.val + 1)) =
@@ -735,52 +671,48 @@ theorem ofPolynomial_eval (Q : ℂ[X]) (z : ℂ) :
 
 /-- After translating one allowed value to zero, the sum of all cofactors based there is the
 local principal polynomial times the common local unit. -/
-theorem shiftPolynomial_sum_principalNumerator_at (u : InteriorPolePacket A)
+theorem taylor_sum_principalNumerator_at (u : InteriorPolePacket A)
     (a : ↑A.support) :
-    InteriorPoleData.shiftPolynomial a.val
+    Polynomial.taylor a.val
         (∑ h : Fin (A.multiplicity a),
           C (u.principalCoeff ⟨a, h⟩) * A.principalNumerator ⟨a, h⟩) =
       u.localPrincipalPolynomial a * A.localUnitPolynomial a := by
   have hshift :
-      InteriorPoleData.shiftPolynomial a.val
+      Polynomial.taylor a.val
           (∑ h : Fin (A.multiplicity a),
             C (u.principalCoeff ⟨a, h⟩) * A.principalNumerator ⟨a, h⟩) =
         ∑ h : Fin (A.multiplicity a),
-          InteriorPoleData.shiftPolynomial a.val
+          Polynomial.taylor a.val
             (C (u.principalCoeff ⟨a, h⟩) * A.principalNumerator ⟨a, h⟩) := by
-    induction (Finset.univ : Finset (Fin (A.multiplicity a))) using Finset.induction_on with
-    | empty => simp [InteriorPoleData.shiftPolynomial]
-    | @insert h s hhs ih =>
-        rw [Finset.sum_insert hhs, Finset.sum_insert hhs,
-          InteriorPoleData.shiftPolynomial_add, ih]
-  rw [hshift, localPrincipalPolynomial, Finset.sum_mul]
+    exact map_sum (Polynomial.taylor a.val) _ _
+  rw [hshift, localPrincipalPolynomial_eq_sum, Finset.sum_mul]
   apply Fintype.sum_congr
   intro h
-  rw [InteriorPoleData.shiftPolynomial_mul,
-    A.shiftPolynomial_principalNumerator a h]
-  have hC : InteriorPoleData.shiftPolynomial a.val
+  rw [Polynomial.taylor_mul,
+    A.taylor_principalNumerator a h]
+  have hC : Polynomial.taylor a.val
       (C (u.principalCoeff ⟨a, h⟩)) = C (u.principalCoeff ⟨a, h⟩) := by
-    simp [InteriorPoleData.shiftPolynomial]
+    simp [Polynomial.taylor_apply]
   rw [hC]
   ring
 
 /-- Every translated principal cofactor based at another allowed fibre is divisible by the
 full selected coordinate power. -/
-private theorem X_pow_dvd_shiftPolynomial_sum_principalNumerator_erase
+private theorem X_pow_dvd_taylor_sum_principalNumerator_erase
     (u : InteriorPolePacket A) (a : ↑A.support) :
     X ^ A.multiplicity a ∣
-      InteriorPoleData.shiftPolynomial a.val
+      Polynomial.taylor a.val
         (∑ b ∈ (Finset.univ : Finset ↑A.support).erase a,
           ∑ h : Fin (A.multiplicity b),
             C (u.principalCoeff ⟨b, h⟩) * A.principalNumerator ⟨b, h⟩) := by
-  rw [show InteriorPoleData.shiftPolynomial a.val
+  rw [show Polynomial.taylor a.val
       (∑ b ∈ (Finset.univ : Finset ↑A.support).erase a,
         ∑ h : Fin (A.multiplicity b),
           C (u.principalCoeff ⟨b, h⟩) * A.principalNumerator ⟨b, h⟩) =
       ∑ b ∈ (Finset.univ : Finset ↑A.support).erase a,
-        ∑ h : Fin (A.multiplicity b), InteriorPoleData.shiftPolynomial a.val
+        ∑ h : Fin (A.multiplicity b), Polynomial.taylor a.val
           (C (u.principalCoeff ⟨b, h⟩) * A.principalNumerator ⟨b, h⟩) by
-    simp [InteriorPoleData.shiftPolynomial]]
+    simp only [map_sum]]
   apply Finset.dvd_sum
   intro b hb
   apply Finset.dvd_sum
@@ -789,19 +721,19 @@ private theorem X_pow_dvd_shiftPolynomial_sum_principalNumerator_erase
     intro hval
     exact (Finset.mem_erase.mp hb).left (Subtype.ext hval)
   obtain ⟨R, hR⟩ :=
-    A.exists_shiftPolynomial_principalNumerator_eq_X_pow_mul_of_ne a ⟨b, h⟩ hba
+    A.exists_taylor_principalNumerator_eq_X_pow_mul_of_ne a ⟨b, h⟩ hba
   refine ⟨C (u.principalCoeff ⟨b, h⟩) * R, ?_⟩
   change (C (u.principalCoeff ⟨b, h⟩) * A.principalNumerator ⟨b, h⟩).comp
       (X + C a.val) = _
-  rw [mul_comp, C_comp, ← InteriorPoleData.shiftPolynomial, hR]
+  rw [mul_comp, C_comp, ← Polynomial.taylor_apply, hR]
   ring
 
 /-- Modulo `X^m` in the translated coordinate at `a`, the complete cleared numerator is exactly
 the local principal polynomial times the local unit. -/
-theorem X_pow_dvd_shiftPolynomial_numerator_sub_local (u : InteriorPolePacket A)
+theorem X_pow_dvd_taylor_numerator_sub_local (u : InteriorPolePacket A)
     (a : ↑A.support) :
     X ^ A.multiplicity a ∣
-      InteriorPoleData.shiftPolynomial a.val u.numerator -
+      Polynomial.taylor a.val u.numerator -
         u.localPrincipalPolynomial a * A.localUnitPolynomial a := by
   let g : A.PrincipalIndex → ℂ[X] := fun i ↦
     C (u.principalCoeff i) * A.principalNumerator i
@@ -809,26 +741,26 @@ theorem X_pow_dvd_shiftPolynomial_numerator_sub_local (u : InteriorPolePacket A)
       (∑ b ∈ (Finset.univ : Finset ↑A.support).erase a,
         ∑ h : Fin (A.multiplicity b), g ⟨b, h⟩) +
         ∑ h : Fin (A.multiplicity a), g ⟨a, h⟩ := by
-    rw [sum_principalIndex_eq_sum]
+    rw [Fintype.sum_sigma]
     exact (Finset.sum_erase_add (s := (Finset.univ : Finset ↑A.support))
       (f := fun b ↦ ∑ h : Fin (A.multiplicity b), g ⟨b, h⟩)
       (Finset.mem_univ a)).symm
   have hpoly : X ^ A.multiplicity a ∣
-      InteriorPoleData.shiftPolynomial a.val (u.polynomialPart * A.denominator) := by
-    refine ⟨InteriorPoleData.shiftPolynomial a.val u.polynomialPart *
+      Polynomial.taylor a.val (u.polynomialPart * A.denominator) := by
+    refine ⟨Polynomial.taylor a.val u.polynomialPart *
         A.localUnitPolynomial a, ?_⟩
-    rw [InteriorPoleData.shiftPolynomial_mul, A.shiftPolynomial_denominator]
+    rw [Polynomial.taylor_mul, A.taylor_denominator]
     ring
   have hother : X ^ A.multiplicity a ∣
-      InteriorPoleData.shiftPolynomial a.val
+      Polynomial.taylor a.val
         (∑ b ∈ (Finset.univ : Finset ↑A.support).erase a,
           ∑ h : Fin (A.multiplicity b), g ⟨b, h⟩) := by
-    exact u.X_pow_dvd_shiftPolynomial_sum_principalNumerator_erase a
+    exact u.X_pow_dvd_taylor_sum_principalNumerator_erase a
   rw [numerator, show (∑ i : A.PrincipalIndex,
       C (u.principalCoeff i) * A.principalNumerator i) = ∑ i, g i from rfl,
-    hsplit, InteriorPoleData.shiftPolynomial_add,
-    InteriorPoleData.shiftPolynomial_add,
-    u.shiftPolynomial_sum_principalNumerator_at]
+    hsplit, map_add,
+    map_add,
+    u.taylor_sum_principalNumerator_at]
   ring_nf
   exact dvd_add hpoly hother
 
@@ -839,8 +771,8 @@ theorem principalCoeff_eq_zero_of_numerator_eq_zero (u : InteriorPolePacket A)
     ∀ h : Fin (A.multiplicity a), u.principalCoeff ⟨a, h⟩ = 0 := by
   have hdivNeg : X ^ A.multiplicity a ∣
       -(u.localPrincipalPolynomial a * A.localUnitPolynomial a) := by
-    simpa [hnum, InteriorPoleData.shiftPolynomial] using
-      u.X_pow_dvd_shiftPolynomial_numerator_sub_local a
+    simpa [hnum, Polynomial.taylor_apply] using
+      u.X_pow_dvd_taylor_numerator_sub_local a
   have hdiv : X ^ A.multiplicity a ∣
       u.localPrincipalPolynomial a * A.localUnitPolynomial a := by
     rcases hdivNeg with ⟨R, hR⟩
@@ -852,23 +784,82 @@ theorem principalCoeff_eq_zero_of_numerator_eq_zero (u : InteriorPolePacket A)
       (u.localPrincipalPolynomial_natDegree_lt a) hdiv
   exact (u.localPrincipalPolynomial_eq_zero_iff a).mp hlocal
 
+/-- Coefficients for the public partial-fraction uniqueness theorem, indexed in reverse. -/
+private def partialFractionCoefficients (u : InteriorPolePacket A)
+    (a : ℂ) (j : Fin (A.multiplicity a)) : ℂ[X] := by
+  classical
+  exact if ha : a ∈ A.support then C (u.principalCoeff ⟨⟨a, ha⟩, j.rev⟩) else 0
+
+private theorem numerator_eq_partialFraction_sum (u : InteriorPolePacket A) :
+    u.numerator = u.polynomialPart * (∏ a ∈ A.support, (X - C a) ^ A.multiplicity a) +
+      ∑ a ∈ A.support, ∑ j : Fin (A.multiplicity a),
+        partialFractionCoefficients u a j * (X - C a) ^ j.val *
+          ∏ b ∈ A.support.erase a, (X - C b) ^ A.multiplicity b := by
+  classical
+  rw [numerator, InteriorPoleData.denominator, Fintype.sum_sigma]
+  congr 1
+  calc
+    (∑ a : ↑A.support, ∑ h : Fin (A.multiplicity a),
+        C (u.principalCoeff ⟨a, h⟩) * A.principalNumerator ⟨a, h⟩) =
+        ∑ a : ↑A.support, ∑ j : Fin (A.multiplicity a),
+          partialFractionCoefficients u a j * (X - C a.val) ^ j.val *
+            ∏ b ∈ A.support.erase a.val, (X - C b) ^ A.multiplicity b := by
+      apply Fintype.sum_congr
+      intro a
+      rw [← (Equiv.sum_comp
+        (Fin.revPerm : Fin (A.multiplicity a) ≃ Fin (A.multiplicity a))
+        (fun h ↦ C (u.principalCoeff ⟨a, h⟩) * A.principalNumerator ⟨a, h⟩))]
+      apply Fintype.sum_congr
+      intro j
+      simp only [Fin.revPerm_apply, InteriorPoleData.principalNumerator,
+        partialFractionCoefficients, dif_pos a.property]
+      have hindex : A.multiplicity a - (j.rev.val + 1) = j.val := by
+        rw [Fin.val_rev]
+        omega
+      rw [hindex]
+      ring
+    _ = _ := by
+      simpa using (Finset.sum_attach A.support (fun a ↦
+        ∑ j : Fin (A.multiplicity a),
+          partialFractionCoefficients u a j * (X - C a) ^ j.val *
+            ∏ b ∈ A.support.erase a, (X - C b) ^ A.multiplicity b))
+
 /-- The cleared numerator map has trivial kernel: the polynomial part and every intrinsic
 principal coefficient are recovered uniquely. -/
 theorem eq_zero_of_numerator_eq_zero (u : InteriorPolePacket A)
     (hnum : u.numerator = 0) : u = 0 := by
-  have hprincipal : u.principalCoeff = 0 := by
-    funext i
-    exact u.principalCoeff_eq_zero_of_numerator_eq_zero hnum i.fst i.snd
-  have hpolyMul : u.polynomialPart * A.denominator = 0 := by
-    change u.snd = 0 at hprincipal
-    simpa [numerator, hprincipal] using hnum
-  have hpoly : u.polynomialPart = 0 := by
-    rcases mul_eq_zero.mp hpolyMul with h | h
-    · exact h
-    · exact False.elim (A.denominator_ne_zero h)
+  classical
+  have hg : ∀ a ∈ A.support, (X - C a : ℂ[X]).Monic :=
+    fun a _ ↦ monic_X_sub_C a
+  have hgg : Set.Pairwise A.support fun a b ↦
+      IsCoprime (X - C a : ℂ[X]) (X - C b) := by
+    intro a _ b _ hab
+    exact isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hab).isUnit
+  have hr : ∀ a ∈ A.support, ∀ j : Fin (A.multiplicity a),
+      (partialFractionCoefficients u a j).degree < (X - C a).degree := by
+    intro a ha j
+    rw [partialFractionCoefficients, dif_pos ha, degree_X_sub_C]
+    exact degree_C_lt
+  have hf : u.polynomialPart * (∏ a ∈ A.support, (X - C a) ^ A.multiplicity a) +
+      ∑ a ∈ A.support, ∑ j : Fin (A.multiplicity a),
+        partialFractionCoefficients u a j * (X - C a) ^ j.val *
+          ∏ b ∈ A.support.erase a, (X - C b) ^ A.multiplicity b =
+      (0 : ℂ[X]) * (∏ a ∈ A.support, (X - C a) ^ A.multiplicity a) +
+        ∑ a ∈ A.support, ∑ j : Fin (A.multiplicity a),
+          (0 : ℂ[X]) * (X - C a) ^ j.val *
+            ∏ b ∈ A.support.erase a, (X - C b) ^ A.multiplicity b := by
+    simpa only [zero_mul, Finset.sum_const_zero, add_zero] using
+      (numerator_eq_partialFraction_sum u).symm.trans hnum
+  obtain ⟨hpoly, hprincipal⟩ := quo_mul_prod_pow_add_sum_rem_mul_prod_pow_unique
+    hg hgg hr (by intro a _ j; simp) hf
   apply Prod.ext
   · exact hpoly
-  · exact hprincipal
+  · funext i
+    change u.principalCoeff i = 0
+    have hzero : C (u.principalCoeff i) = 0 := by
+      simpa only [partialFractionCoefficients, dif_pos i.fst.property, Fin.rev_rev,
+        Pi.zero_apply] using congrFun (hprincipal i.fst.val i.fst.property) i.snd.rev
+    simpa using congrArg (fun p : ℂ[X] ↦ p.coeff 0) hzero
 
 /-- Clearing a packet whose polynomial part has degree at most `N` produces a numerator of
 degree at most `N + M`. -/
@@ -886,21 +877,14 @@ theorem numerator_natDegree_le {N : ℕ} (u : InteriorPolePacket A)
   have hprincipal : (∑ i : A.PrincipalIndex,
       C (u.principalCoeff i) * A.principalNumerator i).natDegree ≤
         N + A.totalMultiplicity := by
-    classical
-    induction (Finset.univ : Finset A.PrincipalIndex) using Finset.induction_on with
-    | empty => simp
-    | @insert i s his ih =>
-        rw [Finset.sum_insert his]
-        apply le_trans (natDegree_add_le _ _)
-        apply max_le
-        · calc
-            (C (u.principalCoeff i) * A.principalNumerator i).natDegree ≤
-                (C (u.principalCoeff i)).natDegree +
-                  (A.principalNumerator i).natDegree := natDegree_mul_le
-            _ ≤ 0 + A.totalMultiplicity := by
-              exact Nat.add_le_add (by simp) (A.principalNumerator_natDegree_le i)
-            _ ≤ N + A.totalMultiplicity := Nat.add_le_add_right (Nat.zero_le N) _
-        · exact ih
+    apply Polynomial.natDegree_sum_le_of_forall_le
+    intro i _
+    calc
+      (C (u.principalCoeff i) * A.principalNumerator i).natDegree ≤
+          (A.principalNumerator i).natDegree :=
+        Polynomial.natDegree_C_mul_le (u.principalCoeff i) (A.principalNumerator i)
+      _ ≤ A.totalMultiplicity := A.principalNumerator_natDegree_le i
+      _ ≤ N + A.totalMultiplicity := Nat.le_add_left _ _
   unfold numerator
   exact le_trans (natDegree_add_le _ _) (max_le hpoly hprincipal)
 
@@ -999,26 +983,7 @@ theorem meromorphicAt_evalJ (u : InteriorPolePacket A) (z : ℍ) :
         (j (ofComplex w) - i.fst.val) ^ (i.snd.val + 1)) (z : ℂ) :=
     analyticAt_const.meromorphicAt.div
       ((hj.sub analyticAt_const).pow (i.snd.val + 1)).meromorphicAt
-  have hsum_aux (s : Finset A.PrincipalIndex) : MeromorphicAt
-      (fun w ↦ s.sum fun i ↦ u.principalCoeff i /
-        (j (ofComplex w) - i.fst.val) ^ (i.snd.val + 1)) (z : ℂ) := by
-    classical
-    induction s using Finset.induction_on with
-    | empty =>
-        simpa only [Finset.sum_empty] using
-          (analyticAt_const : AnalyticAt ℂ (fun _ : ℂ ↦ (0 : ℂ)) (z : ℂ)).meromorphicAt
-    | @insert i s hi ih =>
-        rw [show (fun w ↦ ∑ k ∈ insert i s, u.principalCoeff k /
-            (j (ofComplex w) - k.fst.val) ^ (k.snd.val + 1)) =
-            (fun w ↦ u.principalCoeff i /
-              (j (ofComplex w) - i.fst.val) ^ (i.snd.val + 1)) +
-            fun w ↦ ∑ k ∈ s, u.principalCoeff k /
-              (j (ofComplex w) - k.fst.val) ^ (k.snd.val + 1) by
-          funext w
-          rw [Finset.sum_insert hi]
-          simp only [Pi.add_apply]]
-        exact (hterm i).add ih
-  have hsum := hsum_aux (Finset.univ : Finset A.PrincipalIndex)
+  have hsum := MeromorphicAt.fun_sum (s := Finset.univ) (fun i _ ↦ hterm i)
   change MeromorphicAt (fun w ↦
     u.polynomialPart.eval (j (ofComplex w)) +
       ∑ i : A.PrincipalIndex, u.principalCoeff i /
@@ -1042,26 +1007,7 @@ theorem analyticAt_evalJ_of_j_not_mem (u : InteriorPolePacket A) (z : ℍ)
     rw [_root_.UpperHalfPlane.ofComplex_apply]
     exact pow_ne_zero (i.snd.val + 1) (sub_ne_zero.mpr fun h ↦
       hz (by rw [h]; exact i.fst.property))
-  have hsum_aux (s : Finset A.PrincipalIndex) : AnalyticAt ℂ
-      (fun w ↦ s.sum fun i ↦ u.principalCoeff i /
-        (j (ofComplex w) - i.fst.val) ^ (i.snd.val + 1)) (z : ℂ) := by
-    classical
-    induction s using Finset.induction_on with
-    | empty =>
-        simpa only [Finset.sum_empty] using
-          (analyticAt_const : AnalyticAt ℂ (fun _ : ℂ ↦ (0 : ℂ)) (z : ℂ))
-    | @insert i s hi ih =>
-        rw [show (fun w ↦ ∑ k ∈ insert i s, u.principalCoeff k /
-            (j (ofComplex w) - k.fst.val) ^ (k.snd.val + 1)) =
-            (fun w ↦ u.principalCoeff i /
-              (j (ofComplex w) - i.fst.val) ^ (i.snd.val + 1)) +
-            fun w ↦ ∑ k ∈ s, u.principalCoeff k /
-              (j (ofComplex w) - k.fst.val) ^ (k.snd.val + 1) by
-          funext w
-          rw [Finset.sum_insert hi]
-          simp only [Pi.add_apply]]
-        exact (hterm i).add ih
-  have hsum := hsum_aux (Finset.univ : Finset A.PrincipalIndex)
+  have hsum := Finset.analyticAt_fun_sum Finset.univ (fun i _ ↦ hterm i)
   change AnalyticAt ℂ (fun w ↦
     u.polynomialPart.eval (j (ofComplex w)) +
       ∑ i : A.PrincipalIndex, u.principalCoeff i /
@@ -1166,9 +1112,8 @@ theorem cuspExponent_last : cuspExponent N ⟨N, Nat.lt_succ_self N⟩ = 0 := by
   simp [cuspExponent]
 
 /-- Assemble independently supplied interior and cusp data. -/
-@[expose] def mk (b : A.PrincipalIndex → ℂ) (c : Fin (N + 1) → ℂ) : CompletePacket A N
-  | .inl i => b i
-  | .inr i => c i
+@[expose] def mk (b : A.PrincipalIndex → ℂ) (c : Fin (N + 1) → ℂ) : CompletePacket A N :=
+  Sum.elim b c
 
 /-- Form the complete packet from intrinsic interior data and the actual Laurent coefficients
 at the exponents `-N, …, 0`. -/
@@ -1199,13 +1144,8 @@ theorem ext {u v : CompletePacket A N} (hb : interior u = interior v) (hc : cusp
 /-- The combined packet is linearly equivalent to the independent product of its interior and
 cusp coordinates. -/
 @[expose] def splitLinearEquiv : CompletePacket A N ≃ₗ[ℂ]
-    (A.PrincipalIndex → ℂ) × (Fin (N + 1) → ℂ) where
-  toFun u := ⟨u.interior, u.cusp⟩
-  invFun p := mk p.fst p.snd
-  left_inv u := ext rfl rfl
-  right_inv p := by cases p; rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    (A.PrincipalIndex → ℂ) × (Fin (N + 1) → ℂ) :=
+  LinearEquiv.sumArrowLequivProdArrow A.PrincipalIndex (Fin (N + 1)) ℂ ℂ
 
 end CompletePacket
 
