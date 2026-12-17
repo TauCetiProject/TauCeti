@@ -10,7 +10,7 @@ import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
-# Average Value at Risk and the Rockafellar–Uryasev formula
+# Average Value at Risk: the Rockafellar–Uryasev formula and the dual representation
 
 The **Average Value at Risk** of a law `μ` on `ℝ` at level `t` is the average of Value at Risk
 over the levels below `t`,
@@ -31,6 +31,14 @@ minimizers through the Galois characterizations of the two quantiles. At the min
 levels in `(0, t)`. The upper and lower quantiles agree at almost every level
 (`MeasureTheory.Measure.upperQuantile_ae_eq_quantile`), which also gives `AVaR_1(μ) = -∫ x dμ`.
 
+For an integrable position `X` on a probability space `(Ω, P)` and `0 < t ≤ 1`, Average Value at
+Risk of the law of `X` is also the greatest expected loss `E_Q[-X]` over the probability measures
+`Q` with `t • Q ≤ P`, the **dual representation**. Every such `Q` has
+`E_Q[-X] ≤ z + t⁻¹ E_P[(-X - z)⁺]` for all `z`, which bounds `E_Q[-X]` by the Rockafellar–Uryasev
+minimum. For `t < 1` the bound is attained by the measure with density
+`t⁻¹ (1_{X < q} + κ 1_{X = q})`, where `q` is the upper `t`-quantile of the law and `κ ∈ [0, 1]`
+makes the total mass one; at `t = 1` the only such `Q` is `P`.
+
 ## Main definitions
 
 * `TauCeti.Finance.averageValueAtRisk μ t`: the Average Value at Risk at level `t`.
@@ -43,6 +51,10 @@ levels in `(0, t)`. The upper and lower quantiles agree at almost every level
 * `TauCeti.Finance.isLeast_averageValueAtRisk`: the Rockafellar–Uryasev formula and the interval
   of minimizers.
 * `TauCeti.Finance.valueAtRisk_le_averageValueAtRisk`: `VaR_t(μ) ≤ AVaR_t(μ)`.
+* `TauCeti.Finance.integral_neg_le_averageValueAtRisk`: `E_Q[-X] ≤ AVaR_t(P.map X)` whenever
+  `t • Q ≤ P`.
+* `TauCeti.Finance.isGreatest_integral_averageValueAtRisk`: the dual representation, with the
+  maximum attained.
 
 ## References
 
@@ -51,7 +63,11 @@ levels in `(0, t)`. The upper and lower quantiles agree at almost every level
 * R. T. Rockafellar, S. Uryasev, *Conditional value-at-risk for general loss distributions*,
   J. Banking Finance 26 (2002), 1443–1471, Theorem 10.
 * H. Föllmer, A. Schied, *Convex and coherent risk measures*, in Encyclopedia of Quantitative
-  Finance, Wiley, 2010, equation (2.1), p. 3.
+  Finance, Wiley, 2010, equation (2.1), p. 3, and equation (5.5), p. 6, the dual representation
+  for bounded positions.
+* R. Coelho, *formal-mathfin* (Lean 4), release v1.11.0, November 2026, states the dual of
+  expected shortfall over bounded densities in the loss convention; it is a prior formalization,
+  and nothing here is taken from it.
 -/
 
 public section
@@ -245,5 +261,186 @@ theorem valueAtRisk_le_averageValueAtRisk (μ : Measure ℝ) [IsZeroOrProbabilit
     fun s hs ↦ antitoneOn_valueAtRisk μ ⟨hs.1, hs.2.trans h1⟩ ⟨h0, h1⟩ hs.2.le
   rw [setIntegral_const, Real.volume_real_Ioo_of_le h0.le, sub_zero, smul_eq_mul] at hmono
   rwa [averageValueAtRisk_def, le_inv_mul_iff₀ h0]
+
+/-! ### The dual representation -/
+
+section Dual
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- The weak duality bound: if `t • Q ≤ P` for a probability measure `Q` and a level `t > 0`,
+then `E_Q[-X] ≤ z + t⁻¹ E_P[(-X - z)⁺]` for every `z`. -/
+private theorem integral_neg_le_add_integral_max [IsFiniteMeasure P] (hX : Integrable X P)
+    (h0 : 0 < t) {Q : Measure Ω} [IsProbabilityMeasure Q] (hQ : ENNReal.ofReal t • Q ≤ P) (z : ℝ) :
+    ∫ ω, -X ω ∂Q ≤ z + t⁻¹ * ∫ ω, max (-X ω - z) 0 ∂P := by
+  have hc0 : ENNReal.ofReal t ≠ 0 := by simpa using h0
+  have hXQ : Integrable X Q :=
+    (integrable_smul_measure hc0 ENNReal.ofReal_ne_top).1 (hX.mono_measure hQ)
+  -- `E_Q[(-X - z)⁺] ≤ t⁻¹ E_P[(-X - z)⁺]`, since `t • Q ≤ P`.
+  have hmono := integral_mono_measure hQ (ae_of_all _ fun ω ↦ le_max_right (-X ω - z) 0)
+    (hX.neg.sub (integrable_const z)).pos_part
+  rw [integral_smul_measure, ENNReal.toReal_ofReal h0.le, smul_eq_mul, ← le_inv_mul_iff₀ h0]
+    at hmono
+  have hsub : ∫ ω, -X ω ∂Q = z + ∫ ω, (-X ω - z) ∂Q := by
+    have h := integral_sub hXQ.neg (integrable_const z)
+    simp only [Pi.neg_apply] at h
+    rw [h]
+    simp
+  rw [hsub]
+  gcongr
+  exact (integral_mono (hXQ.neg.sub (integrable_const z))
+    (hXQ.neg.sub (integrable_const z)).pos_part fun ω ↦ le_max_left _ _).trans hmono
+
+/-- **Weak duality for Average Value at Risk.** For a probability measure `P`, an integrable
+position `X`, a level `t > 0` and a probability measure `Q` with `t • Q ≤ P`, the expected loss
+under `Q` is at most Average Value at Risk: `E_Q[-X] ≤ AVaR_t(P.map X)`. Such a `Q` exists only
+for `t ≤ 1`. -/
+theorem integral_neg_le_averageValueAtRisk [IsProbabilityMeasure P] (hX : Integrable X P)
+    (h0 : 0 < t) {Q : Measure Ω} [IsProbabilityMeasure Q] (hQ : ENNReal.ofReal t • Q ≤ P) :
+    ∫ ω, -X ω ∂Q ≤ averageValueAtRisk (P.map X) t := by
+  have := (Measure.isProbabilityMeasure_map_iff hX.aemeasurable).2 ‹_›
+  rcases lt_or_ge t 1 with h1 | h1
+  · obtain ⟨z, hz⟩ := (isLeast_averageValueAtRisk _
+      ((integrable_map_measure (by fun_prop) hX.aemeasurable).2 hX.neg.pos_part) h0 h1).1.1
+    dsimp only at hz
+    rw [← hz, integral_map hX.aemeasurable (by fun_prop)]
+    exact integral_neg_le_add_integral_max hX h0 hQ z
+  · -- The mass of `t • Q` gives `t ≤ 1`, so `t = 1` and `Q ≤ P` forces `Q = P`.
+    obtain rfl : t = 1 := le_antisymm (by simpa using hQ univ) h1
+    rw [ENNReal.ofReal_one, one_smul] at hQ
+    rw [Measure.eq_of_le_of_isProbabilityMeasure hQ, averageValueAtRisk_one,
+      integral_map hX.aemeasurable (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x) _),
+      integral_neg]
+
+/-- If `a ≤ t ≤ a + b` with `0 ≤ b`, then `a + κ b = t` for some `κ ∈ [0, 1]`. -/
+private theorem exists_mem_Icc_add_mul_eq {a b : ℝ} (hb : 0 ≤ b) (ha : a ≤ t) (hab : t ≤ a + b) :
+    ∃ κ ∈ Icc (0 : ℝ) 1, a + κ * b = t := by
+  rcases hb.eq_or_lt with rfl | hb
+  · exact ⟨0, ⟨le_rfl, zero_le_one⟩, by linarith⟩
+  · refine ⟨(t - a) / b, ⟨div_nonneg (by linarith) hb.le, div_le_one_of_le₀ (by linarith) hb.le⟩,
+      ?_⟩
+    field_simp
+    ring
+
+/-- **The maximizing measure.** Let `Y` be measurable and integrable, `t > 0`, and `q` a point
+with `P(Y < q) ≤ t ≤ P(Y ≤ q)`. The probability measure `Q` with density
+`t⁻¹ (1_{Y < q} + κ 1_{Y = q})` with respect to `P`, for a suitable `κ ∈ [0, 1]`, satisfies
+`t • Q ≤ P` and `E_Q[q - Y] = t⁻¹ E_P[(q - Y)⁺]`. -/
+private theorem exists_smul_le_integral_sub_eq [IsFiniteMeasure P] {Y : Ω → ℝ} (hY : Measurable Y)
+    (hYi : Integrable Y P) (h0 : 0 < t) {q : ℝ} (ha : P.real (Y ⁻¹' Iio q) ≤ t)
+    (hab : t ≤ P.real (Y ⁻¹' Iio q) + P.real (Y ⁻¹' {q})) :
+    ∃ Q : ProbabilityMeasure Ω, ENNReal.ofReal t • (Q : Measure Ω) ≤ P ∧
+      ∫ ω, (q - Y ω) ∂(Q : Measure Ω) = t⁻¹ * ∫ ω, max (q - Y ω) 0 ∂P := by
+  set A := Y ⁻¹' Iio q
+  set B := Y ⁻¹' {q}
+  have hA : MeasurableSet A := hY measurableSet_Iio
+  have hB : MeasurableSet B := hY (measurableSet_singleton q)
+  have hAB : Disjoint A B := (disjoint_singleton_right.2 (lt_irrefl q)).preimage Y
+  obtain ⟨κ, ⟨hκ0, hκ1⟩, hκ⟩ := exists_mem_Icc_add_mul_eq measureReal_nonneg ha hab
+  -- The measure `ν = t • Q = P|_A + κ P|_B`.
+  set ν := P.restrict A + ENNReal.ofReal κ • P.restrict B
+  have hν : ν ≤ P := fun s ↦ calc
+    ν s = P.restrict A s + ENNReal.ofReal κ * P.restrict B s := by
+      rw [add_apply, smul_apply, smul_eq_mul]
+    _ ≤ P.restrict A s + P.restrict B s := by
+      gcongr
+      exact mul_le_of_le_one_left zero_le (ENNReal.ofReal_le_one.2 hκ1)
+    _ = P.restrict (A ∪ B) s := by rw [Measure.restrict_union hAB hB, add_apply]
+    _ ≤ P s := Measure.restrict_le_self s
+  have hνuniv : ν univ = ENNReal.ofReal t := by
+    simp only [ν, add_apply, smul_apply, Measure.restrict_apply_univ, smul_eq_mul]
+    rw [← hκ, ENNReal.ofReal_add measureReal_nonneg (mul_nonneg hκ0 measureReal_nonneg),
+      ENNReal.ofReal_mul hκ0, ofReal_measureReal, ofReal_measureReal]
+  have hc0 : ENNReal.ofReal t ≠ 0 := by simpa using h0
+  have hQ : IsProbabilityMeasure ((ENNReal.ofReal t)⁻¹ • ν) :=
+    ⟨by rw [smul_apply, hνuniv, smul_eq_mul, ENNReal.inv_mul_cancel hc0 ENNReal.ofReal_ne_top]⟩
+  refine ⟨⟨_, hQ⟩, ?_, ?_⟩
+  · rwa [ProbabilityMeasure.coe_mk, smul_smul, ENNReal.mul_inv_cancel hc0 ENNReal.ofReal_ne_top,
+      one_smul]
+  -- The atom `B` does not contribute, since `q - Y = 0` there.
+  have hf : Integrable (fun ω ↦ q - Y ω) P := (integrable_const q).sub hYi
+  have hB0 : ∫ ω in B, (q - Y ω) ∂P = 0 :=
+    setIntegral_eq_zero_of_forall_eq_zero fun ω hω ↦ by simp [show Y ω = q from hω]
+  have hA' : ∫ ω in A, (q - Y ω) ∂P = ∫ ω, max (q - Y ω) 0 ∂P := by
+    rw [← integral_indicator hA]
+    refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+    dsimp only
+    by_cases h : Y ω < q
+    · rw [indicator_of_mem (show ω ∈ A from h), max_eq_left (sub_nonneg.2 h.le)]
+    · rw [indicator_of_notMem (show ω ∉ A from h), max_eq_right (sub_nonpos.2 (not_lt.1 h))]
+  rw [ProbabilityMeasure.coe_mk, integral_smul_measure, integral_add_measure hf.restrict
+    (hf.restrict.smul_measure ENNReal.ofReal_ne_top), integral_smul_measure, hB0, hA',
+    ENNReal.toReal_inv, ENNReal.toReal_ofReal h0.le]
+  simp
+
+/-- **The maximizer of the dual problem.** For `0 < t < 1`, let `q` be the upper `t`-quantile of
+the law of `X`. The probability measure `Q` with density `t⁻¹ (1_{X < q} + κ 1_{X = q})` with
+respect to `P`, where `κ ∈ [0, 1]` is chosen so that `Q` has mass one, satisfies `t • Q ≤ P` and
+`E_Q[-X] = AVaR_t(P.map X)`. -/
+private theorem exists_integral_neg_eq_averageValueAtRisk [IsProbabilityMeasure P]
+    (hX : Integrable X P) (h0 : 0 < t) (h1 : t < 1) :
+    ∃ Q : ProbabilityMeasure Ω, ENNReal.ofReal t • (Q : Measure Ω) ≤ P ∧
+      ∫ ω, -X ω ∂(Q : Measure Ω) = averageValueAtRisk (P.map X) t := by
+  -- Replace `X` by a measurable version `Y`; it has the same law.
+  set Y := hX.aemeasurable.mk X
+  have hY : Measurable Y := hX.aemeasurable.measurable_mk
+  have hXY : X =ᵐ[P] Y := hX.aemeasurable.ae_eq_mk
+  have hYi : Integrable Y P := hX.congr hXY
+  rw [Measure.map_congr hXY]
+  have := (Measure.isProbabilityMeasure_map_iff hY.aemeasurable).2 ‹_›
+  -- The upper quantile `q` has `P(Y < q) ≤ t ≤ P(Y ≤ q)`.
+  set q := (P.map Y).upperQuantile t
+  have ha : P.real (Y ⁻¹' Iio q) ≤ t := by
+    rw [← map_measureReal_apply hY measurableSet_Iio]
+    exact (Measure.le_upperQuantile_iff _ h0 h1).1 le_rfl
+  have hab : t ≤ P.real (Y ⁻¹' Iio q) + P.real (Y ⁻¹' {q}) := by
+    rw [← map_measureReal_apply hY measurableSet_Iio,
+      ← map_measureReal_apply hY (measurableSet_singleton q),
+      ← measureReal_union (disjoint_singleton_right.2 (lt_irrefl q)) (measurableSet_singleton q),
+      Iio_union_right, ← cdf_eq_real, ← Measure.quantile_le_iff _ h0 h1]
+    exact Measure.quantile_le_upperQuantile _ h0 h1
+  obtain ⟨Q, hQ, hQint⟩ := exists_smul_le_integral_sub_eq hY hYi h0 ha hab
+  refine ⟨Q, hQ, ?_⟩
+  have hc0 : ENNReal.ofReal t ≠ 0 := by simpa using h0
+  have hQP : (Q : Measure Ω) ≪ P :=
+    (Measure.absolutelyContinuous_smul hc0).trans (Measure.absolutelyContinuous_of_le hQ)
+  have hYQ : Integrable Y Q :=
+    (integrable_smul_measure hc0 ENNReal.ofReal_ne_top).1 (hYi.mono_measure hQ)
+  -- At `z = VaR_t = -q` the Rockafellar–Uryasev function takes the value `AVaR_t`.
+  have hV := valueAtRisk_mem_Icc (P.map Y) h0 h1
+  rw [← (isLeast_averageValueAtRisk _ ((integrable_map_measure (by fun_prop)
+    hY.aemeasurable).2 hYi.neg.pos_part) h0 h1).2, mem_ofPred_eq,
+    integral_map hY.aemeasurable (by fun_prop), valueAtRisk_def] at hV
+  simp only [neg_sub_neg] at hV
+  have hXQ : ∫ ω, -X ω ∂(Q : Measure Ω) = ∫ ω, -Y ω ∂(Q : Measure Ω) := by
+    refine integral_congr_ae ?_
+    filter_upwards [hQP.ae_eq hXY] with ω hω
+    rw [hω]
+  rw [hXQ, ← hV, ← hQint, integral_sub (integrable_const q) hYQ, integral_neg]
+  simp only [integral_const, probReal_univ, one_smul]
+  ring
+
+/-- **The dual representation of Average Value at Risk.** For a probability measure `P`, an
+integrable position `X` and a level `0 < t ≤ 1`, `AVaR_t(P.map X)` is the greatest expected loss
+`E_Q[-X]` over the probability measures `Q` with `t • Q ≤ P`. At `t = 1` the only such `Q` is `P`
+itself. -/
+theorem isGreatest_integral_averageValueAtRisk [IsProbabilityMeasure P] (hX : Integrable X P)
+    (h0 : 0 < t) (h1 : t ≤ 1) :
+    IsGreatest ((fun Q : ProbabilityMeasure Ω ↦ ∫ ω, -X ω ∂(Q : Measure Ω)) ''
+      {Q | ENNReal.ofReal t • (Q : Measure Ω) ≤ P}) (averageValueAtRisk (P.map X) t) := by
+  refine ⟨?_, ?_⟩
+  · rcases h1.lt_or_eq with h1 | rfl
+    · exact exists_integral_neg_eq_averageValueAtRisk hX h0 h1
+    · have hP : ENNReal.ofReal 1 • ((⟨P, ‹_›⟩ : ProbabilityMeasure Ω) : Measure Ω) ≤ P := by simp
+      refine ⟨⟨P, ‹_›⟩, hP, ?_⟩
+      dsimp only
+      have := (Measure.isProbabilityMeasure_map_iff hX.aemeasurable).2 ‹_›
+      rw [averageValueAtRisk_one, ProbabilityMeasure.coe_mk,
+        integral_map hX.aemeasurable (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x) _),
+        integral_neg]
+  · rintro _ ⟨Q, hQ, rfl⟩
+    exact integral_neg_le_averageValueAtRisk hX h0 hQ
+
+end Dual
 
 end TauCeti.Finance
