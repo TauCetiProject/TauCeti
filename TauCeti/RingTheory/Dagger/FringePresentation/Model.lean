@@ -83,8 +83,11 @@ theorem continuous_washnitzer_ofStage (ρ : Set.Ioc (1 : ℝ) R) :
 theorem washnitzer_fringeTopology_le :
     (washnitzer K n R hR).fringeTopology ≤
       inferInstanceAs (TopologicalSpace (washnitzerAlgebra (Fin n) K)) := by
-  exact fringeTopology_le (washnitzer K n R hR) (fun _ : Unit ↦ normSeminorm K _)
-    (fun _ ↦ IsUltrametricDist.isNonarchimedean_norm) _ (norm_withSeminorms K _)
+  let P := washnitzer K n R hR
+  let : ∀ ρ, TopologicalSpace (P.stage ρ) := P.stageTopology
+  have : ∀ ρ, IsTopologicalAddGroup (P.stage ρ) := P.stageIsTopologicalAddGroup
+  exact (FinalUltrametricTopology.le_iff (fun ρ ↦ (P.ofStage ρ).toLinearMap) _
+    (norm_withSeminorms K _) (fun _ ↦ IsUltrametricDist.isNonarchimedean_norm)).2
     (continuous_washnitzer_ofStage (K := K) n R hR)
 
 /-- The relation-free fringe topology is Hausdorff, in every dimension. -/
