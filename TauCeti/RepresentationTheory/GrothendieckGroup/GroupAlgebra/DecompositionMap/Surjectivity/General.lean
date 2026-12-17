@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.GreenR
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.InducedClasses
 public import TauCeti.RepresentationTheory.GroupAlgebra.SimpleLift
 public import TauCeti.RepresentationTheory.Induction.Brauer.FieldOfDefinition
-public import TauCeti.RepresentationTheory.RepresentationRing.Injective
 
 /-!
 # Surjectivity of the decomposition map for a general finite group
@@ -64,48 +63,6 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   {G : Type u} [Group G] [Finite G]
 
 /-! ### The Brauer unit identity at the level of `G₀(K[G])` -/
-
-/-- The unit of the representation ring of `G` is induced from the elementary subgroups:
-this is Brauer's induction theorem
-`ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot`
-transported along the character homomorphism, which is injective in characteristic zero
-(`TauCeti.repRingCharacter_injective`), using that the character of an induced virtual
-representation is the induced class function (`TauCeti.repRingCharacter_repRingInd`) and that
-every virtual character is the character of a virtual representation
-(`TauCeti.range_repRingCharacter`). -/
-private theorem one_mem_iSup_repRingInd_range_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K}
-    (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
-    (1 : repRing K G) ∈
-      ⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range := by
-  have hBrauer := ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot
-    (K := K) (G := G) hζ hG
-  rw [ClassFunction.indVirtualCharacters_eq_closure_indFDRepCharacter] at hBrauer
-  -- The motive: a class function is the character of a class induced from an elementary
-  -- subgroup. It holds for the generators and is additive, so it holds on the closure.
-  have key : ∃ x : repRing K G,
-      x ∈ ⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range ∧
-        repRingCharacter K G x = 1 := by
-    refine AddSubgroup.closure_induction
-      (p := fun f _ ↦ ∃ x : repRing K G,
-        x ∈ ⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range ∧
-          repRingCharacter K G x = f) ?_ ?_ ?_ ?_ hBrauer
-    · intro f hf
-      obtain ⟨E, hE, V, rfl⟩ := hf
-      refine ⟨repRingInd K E (SplitK0.of V),
-        le_iSup₂ (f := fun (E : Subgroup G) (_ : IsElementary E) ↦ (repRingInd K E).range)
-          E hE ⟨SplitK0.of V, rfl⟩, ?_⟩
-      rw [repRingCharacter_repRingInd, repRingCharacter_of]
-    · exact ⟨0, AddSubgroup.zero_mem _, map_zero _⟩
-    · intro f g _ _ hf hg
-      obtain ⟨x, hx, hχx⟩ := hf
-      obtain ⟨y, hy, hχy⟩ := hg
-      exact ⟨x + y, AddSubgroup.add_mem _ hx hy, by rw [map_add, hχx, hχy]⟩
-    · intro f _ hf
-      obtain ⟨x, hx, hχx⟩ := hf
-      exact ⟨-x, AddSubgroup.neg_mem _ hx, by rw [map_neg, hχx]⟩
-  obtain ⟨x, hx, hχx⟩ := key
-  have hx1 : x = 1 := repRingCharacter_injective (k := K) (G := G) (by rw [hχx, map_one])
-  exact hx1 ▸ hx
 
 /-- **Brauer's induction theorem at the level of `G₀(K[G])`.** Let `K` be a field of
 characteristic zero containing a primitive `n`-th root of unity, where the exponent of the
