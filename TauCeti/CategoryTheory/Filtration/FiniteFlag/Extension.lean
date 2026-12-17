@@ -244,7 +244,9 @@ private def BlockStepFans (t : ℕ) {D : C} {m : ℕ} (H : FiniteFlag E P D m) (
     ∃ j : Fin m, j.val = ((List.ofFn k).take a.val).sum + b.val ∧
     ∃ (Z : C) (l : Z ⟶ F.filtration.obj a.succ) (r : Z ⟶ (G a).filtration.obj b.succ),
       IsPullback l r (F.π a) ((G a).filtration.ι.app b.succ) ∧
-      H.stepFan j d = ⟨_, BinaryFan.mk (l ≫ F.filtration.ι.app a.succ) (r ≫ (G a).π b)⟩
+      ∀ {Y : C} (f : X ⟶ Y),
+        H.stepFan j (d ≫ f) =
+          ⟨_, BinaryFan.mk (l ≫ F.filtration.ι.app a.succ ≫ f) (r ≫ (G a).π b)⟩
 
 private theorem BlockStepFans.append (i : Fin n)
     {H : FiniteFlag E P (F.filtration.obj i.castSucc) ((List.ofFn k).take i.val).sum}
@@ -254,11 +256,11 @@ private theorem BlockStepFans.append (i : Fin n)
   intro a b ha
   rcases Nat.lt_succ_iff_lt_or_eq.mp ha with h | h
   · obtain ⟨j, hj, Z, l, r, sq, e⟩ := hp a b h
-    refine ⟨j.castAdd (k i), hj, Z, l, r, sq, ?_⟩
-    simpa only [stepFan_append_left, Filtration.flagStep_ι_app] using e
+    refine ⟨j.castAdd (k i), hj, Z, l, r, sq, fun f ↦ ?_⟩
+    simpa only [stepFan_append_left, Filtration.flagStep_ι_app_assoc] using e f
   · obtain rfl := Fin.ext h
     obtain ⟨Z, l, r, sq, e⟩ := H.exists_stepFan_append_right (F.conflation a) (G a) b
-    exact ⟨b.natAdd _, rfl, Z, l, r, sq, e _⟩
+    exact ⟨b.natAdd _, rfl, Z, l, r, sq, fun f ↦ e (F.filtration.ι.app a.succ ≫ f)⟩
 
 private theorem exists_refinement :
     ∃ H : FiniteFlag E P X (∑ i, k i),
@@ -288,7 +290,7 @@ private theorem exists_refinement :
   refine ⟨H.ofIso (asIso (F.filtration.ι.app (Fin.last n))), ?_, ?_, ?_⟩
   · simpa [List.take_of_length_le] using hf
   · simpa [List.take_of_length_le] using hs
-  · simpa only [BlockStepFans, stepFan_ofIso, asIso_hom, Category.comp_id, Fin.val_last]
+  · simpa only [BlockStepFans, stepFan_ofIso, asIso_hom, Category.id_comp, Fin.val_last]
       using hp
 
 /-- Replace each quotient by its chosen flag. The new length is the sum of the block
@@ -324,17 +326,19 @@ lemma stages_refinement :
 
 /-- In block `i`, the projection at position `j` is the pullback projection followed
 by the prescribed quotient map in the block. The stage inclusion factors through
-the upper endpoint of the block. -/
+the upper endpoint of the block. The same pullback square works for every postcomposition. -/
 lemma exists_stepFan_refinement (i : Fin n) (j : Fin (k i)) :
     ∃ (Z : C) (l : Z ⟶ F.filtration.obj i.succ) (r : Z ⟶ (G i).filtration.obj j.succ),
       IsPullback l r (F.π i) ((G i).filtration.ι.app j.succ) ∧
-      (F.refinement G).stepFan (finSigmaFinEquiv ⟨i, j⟩) (𝟙 X) =
-        ⟨_, BinaryFan.mk (l ≫ F.filtration.ι.app i.succ) (r ≫ (G i).π j)⟩ := by
+      ∀ {Y : C} (f : X ⟶ Y),
+        (F.refinement G).stepFan (finSigmaFinEquiv ⟨i, j⟩) f =
+          ⟨_, BinaryFan.mk (l ≫ F.filtration.ι.app i.succ ≫ f) (r ≫ (G i).π j)⟩ := by
   obtain ⟨a, ha, h⟩ := (F.exists_refinement G).choose_spec.2.2 i j i.isLt
   have he : a = finSigmaFinEquiv (n := k) ⟨i, j⟩ := by
     apply Fin.ext
     exact ha.trans (List.val_finSigmaFinEquiv_eq_sum_take_ofFn i j).symm
-  exact he ▸ h
+  subst a
+  simpa only [refinement, Category.id_comp] using h
 
 end Refinement
 

@@ -11,14 +11,16 @@ import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.FinRange
 
 /-!
-# Letter counts, duplicates, and permutations in `List.ofFn`
+# Letter counts, block indexing, duplicates, and permutations in `List.ofFn`
 
 The number of occurrences of a letter `s` among the first `j` letters of the word
 `f 0, …, f (k - 1)` is the number of positions `a < j` with `f a = s`
 (`List.count_take_ofFn`). This is the occurrence-count form of `List.sum_take_ofFn`.
 
-In a list of consecutive blocks of possibly different lengths, `List.getElem?_flatten_ofFn`
-reads the entry in a given block at its index under `finSigmaFinEquiv`.
+The lemma `List.take_succ_ofFn` extends a prefix by the next entry. For consecutive blocks
+of possibly different lengths, `List.val_finSigmaFinEquiv_eq_sum_take_ofFn` computes the index
+of an entry as the sum of the preceding block lengths plus its offset in the current block.
+Then `List.getElem?_flatten_ofFn` reads that entry in the flattened list.
 
 The concatenation `List.ofFn f ++ List.ofFn g` of the lists of two tuples has no duplicates if and
 only if the map `Sum.elim f g` out of the sum of their index types is injective

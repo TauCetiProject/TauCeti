@@ -25,6 +25,12 @@ object from its steps:
 * `CategoryTheory.FilteredObject.IsComplete F`: `X` is the limit of the quotients `X / F_i`,
   through the cone `CategoryTheory.FilteredObject.quotientCone F` of the projections.
 
+For a filtration indexed by `Fin (n + 1)`, `CategoryTheory.Filtration.flagStep` is the inclusion
+between consecutive stages, used to define finite flags. The lemmas `flagStep_mk` and `flagStep_map`
+specialize `FilteredObject.stepMap_mk` and `FilteredObject.stepMap_map` to compute this inclusion
+from a `MonoOver` diagram and show that postcomposition with a monomorphism leaves it unchanged.
+By `flagStep_ι_app`, composing it with the upper stage inclusion gives the lower stage inclusion.
+
 For a decreasing filtration indexed by `ℤᵒᵖ` the quotients `X / F^p` form an inverse system as
 `p → ∞`, and completeness is the usual completeness of the filtration topology. Completeness
 implies separatedness (`CategoryTheory.FilteredObject.IsComplete.isSeparated`), and a filtration
