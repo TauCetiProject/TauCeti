@@ -127,10 +127,9 @@ private theorem exists_scharlauTransfer_add_of_oneFoldPfisterClass_mul_eq_zero
   have hQA : Q.Anisotropic := (RegularFormClass.anisotropic_mk p).mp hA
   have haA : ((a : K) • Q).Anisotropic := (anisotropic_smul_iff a.isUnit Q).mpr hQA
   have hw : wittClass (formClass Q hQ) = wittClass (formClass _ haA.nondegenerate) := by
-    rw [oneFoldPfisterClass_eq, wittClass_rankOne_neg, ← sub_eq_add_neg, sub_mul, one_mul,
-      sub_eq_zero] at hz
+    rw [oneFoldPfisterClass_eq, wittClass_rankOne_neg] at hz
     rw [formClass_smul a Q hQ, map_mul, hform]
-    exact hz
+    linear_combination hz
   have hclass := eq_of_anisotropic_of_anisotropic_of_wittClass_eq
     ((QuadraticForm.anisotropic_formClass _ hQ).mpr hQA)
     ((QuadraticForm.anisotropic_formClass _ _).mpr haA) hw

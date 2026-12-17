@@ -78,11 +78,11 @@ theorem WittRing.ker_baseChange_quadraticExtension {a : Kˣ} {s : L}
   refine ⟨_, d, hsplit, by simp [RegularFormClass.rank_mk], ?_⟩
   have hbinary : wittClass (Quotient.mk _ ⟨2, ![-a * b, b]⟩) =
       wittClass (Quotient.mk _ ⟨1, fun _ ↦ b⟩) * oneFoldPfisterClass a := by
-    rw [RegularFormClass.mk_succ_eq_mk_rankOne_add, map_add, oneFoldPfisterClass_eq,
-      mul_add, mul_one, ← map_mul, RegularFormClass.mk_rankOne_mul_mk_rankOne]
+    rw [RegularFormClass.mk_succ_eq_mk_rankOne_add, map_add, oneFoldPfisterClass_eq]
     have htail (i : Fin 1) : ![-a * b, b] i.succ = b := by fin_cases i; rfl
     simp only [Matrix.cons_val_zero, htail]
-    rw [mul_comm (-a) b, add_comm]
+    rw [← RegularFormClass.mk_rankOne_mul_mk_rankOne (-a) b, map_mul]
+    ring
   exact ⟨_, hbinary.symm⟩
 
 end TauCeti
