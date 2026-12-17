@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.DetLine
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # The determinant line along the pair of pants pre-glued at a recentred output end
@@ -57,7 +56,10 @@ the band-chart statement
 `TauCeti.ConformalBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul` for
 the recentred output end, applied to the coefficient fields of `D_u`, of `D_v` read in the end
 chart and of `D_{w_R}`, which satisfy its hypotheses by
-`exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued`.
+`exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued`, for the zero
+stabilizers on `Unit`, and transported to the isomorphisms of regular pieces by
+`TauCeti.SymplecticForm.exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv`,
+as at a fixed end.
 
 ## Main results
 
@@ -191,19 +193,12 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_preglueAffineEnd_app
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   -- The bound on the transfer along the recentred output end.
   obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal
     cylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
-  have hQu' := hQu
-  have hQv' := hQv
-  rw [floerConformalSobolevOperator_def] at hQu'
-  rw [floerSobolevOperator_def] at hQv'
   -- The right inverses of the pieces stabilized by the zero maps on `Unit`.
-  have hQ₁ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu'
-  have hQ₂ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
-    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg inf _ ζ) hQv')
+  obtain ⟨⟨_, hQ₁⟩, _, hQ₂⟩ := exists_comp_eq_id_coprod_zero_of_comp_eq_id ω inf
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJe hv hvB hQu hQv
   -- The independence of the right inverse at the end of the band chart of the recentred output
   -- end, for the coefficient fields of `D_u`, of the cylinder piece and of `D_{w_R}`.
   obtain ⟨δ, hδ, R₀, hR₀⟩ := ((positiveEndBandChart inf).translate
@@ -221,18 +216,12 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_preglueAffineEnd_app
     (fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ) hQ₁ hQ₂ B C₁
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
   intro Q Q' hQ hQ' hQn hQ'n h h'
-  obtain ⟨hb, hb', a, ha, hat⟩ := hR₀ R hR _ hM' hMB hcore hend _ _
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-      ((positiveEndBandChart inf).translate (c, 0)) R hQ)
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-      ((positiveEndBandChart inf).translate (c, 0)) R hQ')
-    (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
-  have hA₁ := (rightInverse_of_comp hQ₁).surjective
-  have hA₂ := (rightInverse_of_comp hQ₂).surjective
-  refine ⟨a, ha, fun t ↦ ?_⟩
-  rw [preglueEndDetLineEquiv_apply (hb := hb') (hA₁ := hA₁) (hA₂ := hA₂),
-    preglueEndDetLineEquiv_apply (hb := hb) (hA₁ := hA₁) (hA₂ := hA₂),
-    floerCylinderEndGluingDetLineEquiv_apply, floerCylinderEndGluingDetLineEquiv_apply]
-  exact (congrArg _ (hat hA₁ hA₂ _)).trans (LinearEquiv.map_smul _ _ _)
+  exact exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv ω inf _ _ _ hJe hv
+    hvB _ _ R hQ hQ' (hR₀ R hR _ hM' hMB hcore hend _ _
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
+        ((positiveEndBandChart inf).translate (c, 0)) R hQ)
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
+        ((positiveEndBandChart inf).translate (c, 0)) R hQ')
+      (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])) h h'
 
 end TauCeti.SymplecticForm
