@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.ODE.ScalarLinear.TerminalValue
 
 /-!
@@ -110,12 +111,6 @@ section OpenInterval
 
 variable {J : Set ℝ}
 
-/-- The second derivative on an open set loses two orders of differentiability. -/
-private theorem contDiffOn_iteratedDeriv_two {u : ℝ → ℝ} {m : ℕ∞} (hJ : IsOpen J)
-    (hu : ContDiffOn ℝ (m + 1 + 1) u J) : ContDiffOn ℝ m (iteratedDeriv 2 u) J := by
-  rw [iteratedDeriv_succ, iteratedDeriv_one]
-  exact (hu.deriv_of_isOpen hJ le_rfl).deriv_of_isOpen hJ le_rfl
-
 /-- **Smoothness of the outer coefficients.** Let `J` be an open interval containing `1` on which
 `a` does not vanish. If `a`, `b`, `f` are of class `C^(m + k)` on `J`, then the `k`-th outer
 coefficient is of class `C^(m + 1)` on `J`. The order `m` may be infinite. -/
@@ -134,8 +129,11 @@ theorem contDiffOn_outerCoeff (hJ : IsOpen J) (hJc : J.OrdConnected) (h1 : (1 : 
       push_cast
       ring
     have hle : (m : WithTop ℕ∞) ≤ m + (k + 1 : ℕ) := le_self_add
-    have hu := contDiffOn_iteratedDeriv_two (m := m) hJ (by
-      exact_mod_cast ih (hm ▸ ha) (hm ▸ hb) (hm ▸ hf))
+    have hu : ContDiffOn ℝ m (iteratedDeriv 2 (outerCoeff a b f β k)) J :=
+      ContDiffOn.iteratedDeriv_of_isOpen (by
+        -- the order `m + 2` as `(m + 1) + 1`, the smoothness order of `outerCoeff` at `m + 1`
+        rw [Nat.cast_ofNat, ← one_add_one_eq_two, ← add_assoc]
+        exact_mod_cast ih (hm ▸ ha) (hm ▸ hb) (hm ▸ hf)) hJ
     rw [outerCoeff_succ_eq]
     exact contDiffOn_exp_integral_smul_sub_integral hJ hJc
       ((hb.of_le hle).fun_div (ha.of_le hle) ha0) (hu.neg.fun_div (ha.of_le hle) ha0) h1 0
@@ -171,9 +169,12 @@ theorem mul_deriv_outerCoeff_succ_add (hJ : IsOpen J) (hJc : J.OrdConnected) (h1
     (hb : ContDiffOn ℝ (k + 1) b J) (hf : ContDiffOn ℝ (k + 1) f J) {x : ℝ} (hx : x ∈ J) :
     a x * deriv (outerCoeff a b f β (k + 1)) x + b x * outerCoeff a b f β (k + 1) x =
       -iteratedDeriv 2 (outerCoeff a b f β k) x := by
-  have hu := contDiffOn_iteratedDeriv_two (m := 0) hJ (by
-    rw [add_comm] at ha hb hf
-    exact_mod_cast contDiffOn_outerCoeff (β := β) (m := 1) hJ hJc h1 ha0 ha hb hf)
+  have hu : ContDiffOn ℝ 0 (iteratedDeriv 2 (outerCoeff a b f β k)) J :=
+    ContDiffOn.iteratedDeriv_of_isOpen (by
+      rw [add_comm] at ha hb hf
+      -- the order `0 + 2` as `2`, the smoothness order of `outerCoeff` at `1 + 1`
+      rw [Nat.cast_ofNat, zero_add]
+      exact_mod_cast contDiffOn_outerCoeff (β := β) (m := 1) hJ hJc h1 ha0 ha hb hf) hJ
   exact mul_deriv_add_of_eq hJc h1 ha0 ha.continuousOn hb.continuousOn hu.continuousOn.fun_neg
     (outerCoeff_succ_eq a b f β k) (hJ.mem_nhds hx)
 
