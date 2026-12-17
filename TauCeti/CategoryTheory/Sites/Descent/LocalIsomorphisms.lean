@@ -192,6 +192,7 @@ instance isIso_sheafifyLift_isomMap [η.IsLocallyFull J] [η.IsLocallyFaithful J
     refine (J.over U).W.of_precomp _ _ ((J.over U).W_toSheafify (F.isomSubfunctor M N).toFunctor) ?_
     exact (toSheafify_sheafifyLift (J.over U) (η.isomMap M N) _).symm ▸
       (J.over U).W_of_isLocallyBijective_type (η.isomMap M N)
+  -- `(sheafToPresheaf _ _).map φ` is `φ.hom`, which is the `sheafifyLift` above by definition.
   exact inferInstanceAs (IsIso ((sheafToPresheaf (J.over U) _).map φ))
 
 /-- A locally fully faithful strong transformation `η` into a prestack exhibits `Isom(η M, η N)` as
