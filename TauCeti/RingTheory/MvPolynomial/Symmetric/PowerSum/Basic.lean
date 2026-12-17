@@ -205,8 +205,8 @@ theorem coeff_psumPart_partition (π : Perm α) (d : σ →₀ ℕ) :
     rw [← prod_map_X_eq_monomial, Multiset.map_map]
     rfl
   have hcontent : ∀ f : α → σ,
-      Multiset.toFinsupp (univ.val.map f) = d ↔ ∀ i, #{a | f a = i} = d i := fun f => by
-    rw [Finsupp.ext_iff]
+      d = Multiset.toFinsupp (univ.val.map f) ↔ ∀ i, #{a | f a = i} = d i := fun f => by
+    rw [eq_comm, Finsupp.ext_iff]
     refine forall_congr' fun i => ?_
     rw [Multiset.toFinsupp_apply, Multiset.count_map, Finset.card_def, Finset.filter_val]
     simp only [eq_comm]

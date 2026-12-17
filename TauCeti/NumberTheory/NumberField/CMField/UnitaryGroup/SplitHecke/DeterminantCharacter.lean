@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.GaussianBinomial
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -19,6 +20,10 @@ minuscule double coset acts by the same scalar. Thus the eigenvalue is the degre
 coset times the value of the character on the appropriate power of the uniformizer.
 In particular the polynomial for a fixed vector has the geometric progression of roots
 `1, q, …, q^(n-1)` for residue cardinality `q`.
+
+In rank one every invertible matrix is the scalar of its determinant, so a vector on which
+`U(1)(𝔸_f)` acts by a character and which is spherical at `w` has a Hecke polynomial at `w`
+(`Representation.exists_hasSplitHeckePolynomialAt_of_character`).
 
 This computes the polynomial in `New.SiegelWeil.hasHeckePolynomial_of_apply_eq_smul_det`
 and `New.SiegelWeil.hasHeckePolynomial_qPochhammer` of [lsernau/grh-lean][hecke-transfer].
@@ -120,5 +125,32 @@ theorem hasSplitHeckePolynomialAt_of_fixed
     (fun _ ↦ by simp) (fun g ↦ by simpa using hv g) hϖ hπ
 
 end Polynomial
+
+section RankOne
+
+variable {B M : Type*} [CommRing B] [IsDomain B] [AddCommGroup M] [Module B M]
+  [Module.IsTorsionFree B M] {τ : Representation B (finiteAdelicUnitaryGroup E (Fin 1)) M}
+  {χ : finiteAdelicUnitaryGroup E (Fin 1) →* Bˣ} {m : M}
+
+/-- **Rank-one criterion.** A vector on which `U(1)(𝔸_f)` acts by a character `χ` and
+which is fixed by `K_w` at a split place `w` has a Hecke polynomial at `w`. -/
+theorem exists_hasSplitHeckePolynomialAt_of_character
+    (hχ : ∀ g, τ g m = (χ g : B) • m) (hK : ∀ x ∈ sphericalSubgroup E (Fin 1) w hw, τ x m = m) :
+    ∃ P, τ.HasSplitHeckePolynomialAt w hw m P := by
+  obtain rfl | hm := eq_or_ne m 0
+  · exact ⟨_, τ.hasSplitHeckePolynomialAt_of_fixed fun g ↦ by simp⟩
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)
+  let ψ : (w.adicCompletion E)ˣ →* B := (Units.coeHom B).comp
+    ((χ.comp (ofSplitPlace E (Fin 1) w hw)).comp (GeneralLinearGroup.scalar (Fin 1)))
+  refine ⟨_, τ.hasSplitHeckePolynomialAt_of_det_character ψ (fun a ↦ ?_) (fun g ↦ ?_) hϖ hπ⟩
+  · have h := hK _ <| (ofSplitPlace_mem_sphericalSubgroup_iff hw).2
+      ⟨GeneralLinearGroup.scalar (Fin 1) a, GeneralLinearGroup.map_scalar _ a⟩
+    rw [hχ] at h
+    exact smul_left_injective B hm (h.trans (one_smul B m).symm)
+  · rw [hχ]
+    simp only [ψ, MonoidHom.comp_apply, Units.coeHom_apply, ← GeneralLinearGroup.eq_scalar_det]
+
+end RankOne
 
 end Representation
