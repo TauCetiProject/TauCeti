@@ -42,6 +42,11 @@ open Finset
 
 namespace TauCeti
 
+/-- Splitting `(y / k) ^ r` into `y ^ r * k ^ (-r)`, for `y ≥ 0`. -/
+private theorem div_natCast_rpow_eq {r y : ℝ} (hy : 0 ≤ y) (k : ℕ) :
+    (y / k) ^ r = y ^ r * (k : ℝ) ^ (-r) := by
+  rw [Real.div_rpow hy (Nat.cast_nonneg k), Real.rpow_neg (Nat.cast_nonneg k), div_eq_mul_inv]
+
 /-- **The tail of a `p`-series weighted by the cut-off.** For `r > 1` and `y ≥ 0`, the sum of
 `(y / k) ^ r` over the natural numbers `k ≥ y` (below any bound `n`) is at most
 `r / (r - 1) * y`. -/
@@ -54,8 +59,7 @@ theorem sum_range_filter_le_div_rpow_le {r y : ℝ} (hr : 1 < r) (hy : 0 ≤ y) 
   have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 hy).ne'
   have hm0 : (0 : ℝ) < m := one_pos.trans_le hm1
   have hym : y ≤ m := Nat.le_ceil y
-  have hterm (k : ℕ) : (y / k) ^ r = y ^ r * (k : ℝ) ^ (-r) := by
-    rw [Real.div_rpow hy.le (Nat.cast_nonneg k), Real.rpow_neg (Nat.cast_nonneg k), div_eq_mul_inv]
+  have hterm (k : ℕ) : (y / k) ^ r = y ^ r * (k : ℝ) ^ (-r) := div_natCast_rpow_eq hy.le k
   have hsum : Summable fun i : ℕ ↦ (y / ((m + i : ℕ) : ℝ)) ^ r := by
     simp_rw [hterm, add_comm m]
     exact ((summable_nat_add_iff m).2 (Real.summable_nat_rpow.2 (by linarith))).mul_left _
@@ -103,16 +107,16 @@ theorem sum_range_filter_lt_div_rpow_le {r y : ℝ} (hr0 : 0 < r) (hr1 : r < 1) 
       ≤ ∑ k ∈ range (m + 1), (y / k) ^ r :=
         sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ by positivity
     _ = y ^ r * ∑ i ∈ range m, ((i + 1 : ℕ) : ℝ) ^ (-r) := by
-      rw [sum_range_succ', Nat.cast_zero, div_zero, Real.zero_rpow hr0.ne', add_zero, mul_sum]
-      refine sum_congr rfl fun i _ ↦ ?_
-      rw [Real.div_rpow hy (Nat.cast_nonneg _), Real.rpow_neg (Nat.cast_nonneg _),
-        div_eq_mul_inv]
+      rw [sum_range_succ']
+      simp only [Nat.cast_zero, div_zero, Real.zero_rpow hr0.ne', add_zero, mul_sum,
+        div_natCast_rpow_eq hy]
     _ ≤ y ^ r * ((m : ℝ) ^ (1 - r) / (1 - r)) := by
       gcongr
       simpa only [Nat.cast_add, Nat.cast_one, show -r + 1 = 1 - r by ring] using
         sum_range_add_one_rpow_le (neg_lt_neg hr1) (neg_nonpos.mpr hr0.le) m
     _ ≤ y ^ r * (y ^ (1 - r) / (1 - r)) := by gcongr
     _ = y / (1 - r) := by
-      rw [← mul_div_assoc, ← Real.rpow_add' hy (by norm_num), add_sub_cancel, Real.rpow_one]
+      rw [← mul_div_assoc, ← Real.rpow_add' hy (by norm_num)]
+      simp
 
 end TauCeti

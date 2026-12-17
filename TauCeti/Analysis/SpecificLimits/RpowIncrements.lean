@@ -63,7 +63,7 @@ theorem tendsto_abs_sub_rpow_div_of_tendsto_div_rpow {s : ℕ → ℝ} {p : ℝ}
   have hpow := hu.rpow_const (Or.inr hp.le)
   rw [Real.zero_rpow hp.ne'] at hpow
   refine hpow.congr fun n ↦ ?_
-  rw [Real.div_rpow (abs_nonneg _) (by positivity), ← Real.rpow_mul (Nat.cast_nonneg _),
-    one_div_mul_cancel hp.ne', Real.rpow_one]
+  rw [Real.div_rpow (abs_nonneg _) (by positivity), ← Real.rpow_mul (Nat.cast_nonneg _)]
+  simp [inv_mul_cancel₀ hp.ne']
 
 end TauCeti

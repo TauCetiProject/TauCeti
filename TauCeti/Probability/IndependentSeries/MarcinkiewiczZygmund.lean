@@ -108,8 +108,7 @@ theorem integral_eq_zero_of_ae_tendsto_partialSum_div_rpow (X : ℕ → Ω → �
     have hpos : (0 : ℝ) < (n : ℝ) ^ (1 / p) := Real.rpow_pos_of_pos (by linarith) _
     have hle : (n : ℝ) ^ (1 / p) ≤ n := by
       simpa using Real.rpow_le_rpow_of_exponent_le hn1 ((div_le_one (by linarith)).2 hp)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_div, abs_div, partialSum_apply, Nat.abs_cast,
-      abs_of_pos hpos]
+    simp only [Real.norm_eq_abs, abs_div, partialSum_apply, Nat.abs_cast, abs_of_pos hpos]
     gcongr
   obtain ⟨ω, h₁, h₂⟩ :=
     ((strong_law_ae_real X hint (fun _ _ hij ↦ hind.indepFun hij) hid).and hzero).exists
@@ -246,10 +245,11 @@ private theorem summable_abs_integral_truncate_div_natCast_rpow [IsFiniteMeasure
         (X 0 ω - truncate ((k : ℝ) ^ (1 / p)) (X 0 ω)) / (k : ℝ) ^ (1 / p) := by
     ext ω
     ring
-  rw [hsplit, integral_sub (hX0i.div_const _) hdisc, integral_div, hmean hp1.le, zero_div,
-    zero_sub, abs_neg]
-  refine abs_integral_le_integral_abs.trans_eq (integral_congr_ae (ae_of_all _ fun ω ↦ ?_))
-  simp only [abs_div, abs_of_nonneg (hc0 k)]
+  rw [hsplit, integral_sub (hX0i.div_const _) hdisc]
+  simp only [integral_div, hmean hp1.le, zero_div, zero_sub, abs_neg, abs_div,
+    abs_of_nonneg (hc0 k)]
+  gcongr
+  exact abs_integral_le_integral_abs
 
 /-- If `E |X 0| ^ p < ∞` for identically distributed `X k`, then almost surely the truncation of
 `X k` at the level `k ^ (1 / p)` changes only finitely many terms, since eventually
