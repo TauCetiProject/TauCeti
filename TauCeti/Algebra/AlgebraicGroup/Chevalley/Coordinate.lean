@@ -17,6 +17,10 @@ Its universal matrix evaluates to the matrix of a point under the existing
 matrix entries can be imposed directly on the coordinate algebra, without replacing the
 scheme by its field-valued points.
 
+The point with values in the coordinate algebra whose matrix is the universal matrix is the
+universal point `coordinatePoint`: every point over a commutative ring is its image under a ring
+homomorphism out of the coordinate algebra (`exists_map_coordinatePoint_eq`).
+
 The construction uses the quotient presentation of the Kostant toral closure and the
 matrix-point equivalence in
 `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Presentation`.
@@ -111,6 +115,54 @@ theorem map_coordinateMatrix {A : Type*} [CommRing A] [Algebra ℤ A]
     GeneralLinear.pointToGeneralLinear_apply, GeneralLinear.genericMatrix_apply]
   exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ (CommAlgCat.of ℤ A)
     (toConv f) _).symm
+
+/-- **The universal point** of the group scheme of a Chevalley datum: the point with values in
+the coordinate algebra whose matrix is the universal matrix. Every point over a commutative ring
+is its image under a ring homomorphism out of the coordinate algebra
+(`exists_map_coordinatePoint_eq`). -/
+def coordinatePoint : D.points D.coordinateHopfAlgebra :=
+  (D.pointsPresentation D.coordinateHopfAlgebra).mulEquiv
+    (A := CommAlgCat.of ℤ D.coordinateHopfAlgebra) (toConv (AlgHom.id ℤ D.coordinateHopfAlgebra))
+
+/-- The matrix of the universal point is the universal matrix. -/
+@[simp]
+theorem coe_coordinatePoint :
+    ((D.coordinatePoint : Matrix.GeneralLinearGroup (Fin D.dim) D.coordinateHopfAlgebra) :
+      Matrix (Fin D.dim) (Fin D.dim) D.coordinateHopfAlgebra) = D.coordinateMatrix := by
+  rw [coordinatePoint, ← D.map_coordinateMatrix]
+  ext i j
+  rw [Matrix.map_apply, AlgHom.id_apply]
+
+/-- The matrix of a specialization of the universal point is the image of the universal
+matrix. -/
+theorem coe_map_coordinatePoint {A : Type*} [CommRing A] (φ : D.coordinateHopfAlgebra →+* A) :
+    (((D.pointsPresentation D.coordinateHopfAlgebra).map (D.pointsPresentation A) φ
+        D.coordinatePoint : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+      Matrix (Fin D.dim) (Fin D.dim) A) = D.coordinateMatrix.map φ := by
+  ext i j
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map_apply, coe_coordinatePoint,
+    Matrix.map_apply]
+
+/-- **Every point is the specialization of the universal point along its classifying map**: the
+algebra homomorphism out of the coordinate algebra that represents a point `g` carries the
+universal point to `g`. -/
+theorem map_ofConv_mulEquiv_symm_coordinatePoint {A : Type*} [CommRing A] [Algebra ℤ A]
+    (g : D.points A) :
+    (D.pointsPresentation D.coordinateHopfAlgebra).map (D.pointsPresentation A)
+      ((((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv :
+        D.coordinateHopfAlgebra →+* A) D.coordinatePoint = g := by
+  refine Subtype.ext (Units.ext ?_)
+  rw [coe_map_coordinatePoint]
+  exact (D.map_coordinateMatrix _).trans (by rw [toConv_ofConv, MulEquiv.apply_symm_apply])
+
+/-- **Every point is a specialization of the universal point**: each point of a Chevalley datum
+over a commutative ring `A` is the image of the universal point under a ring homomorphism from
+the coordinate algebra to `A`. -/
+theorem exists_map_coordinatePoint_eq {A : Type*} [CommRing A] (g : D.points A) :
+    ∃ φ : D.coordinateHopfAlgebra →+* A,
+      (D.pointsPresentation D.coordinateHopfAlgebra).map (D.pointsPresentation A) φ
+        D.coordinatePoint = g :=
+  ⟨_, D.map_ofConv_mulEquiv_symm_coordinatePoint g⟩
 
 end
 
