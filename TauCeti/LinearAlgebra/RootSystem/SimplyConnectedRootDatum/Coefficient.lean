@@ -202,14 +202,6 @@ theorem iUnion_orbit_single_inter_Ici_eq_image_isPos :
   ext k
   exact t.zero_le_simpleRootCoefficients_iff ht
 
-/-- The numbered simple-root coefficients of G₂ are the explicit twelve-root table. -/
-theorem simpleRootCoefficients_G2 (ht : G2.Valid) (k : Fin 12) :
-    G2.simpleRootCoefficients ht k = g2Coeff k := by
-  apply (G2.simpleRootCoefficients_eq_iff ht).2
-  simp only [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_root]
-  simp +instances only [g2Coeff_apply, g2Root_apply, cartanMatrix_G2, rank, numRoots]
-  decide +revert
-
 /-! ### Relabelled numberings
 
 Any other numbering of the nodes by a type `κ` is given by a relabelling `σ : κ ≃ Fin t.rank`

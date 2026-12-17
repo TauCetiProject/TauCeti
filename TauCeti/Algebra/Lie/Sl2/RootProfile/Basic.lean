@@ -52,6 +52,7 @@ theorem adjointRootProfile_apply (a : Fin t.rank → ℤ) (m : ℤ) :
   simp [adjointRootProfile, Finsupp.single_apply, eq_comm]
 
 /-- The total graded multiplicity is the rank plus the number of roots. -/
+@[simp]
 theorem degree_adjointRootProfile (a : Fin t.rank → ℤ) :
     (t.adjointRootProfile ht a).degree = t.rank + t.numRoots := by
   classical
@@ -67,7 +68,7 @@ theorem adjointRootProfile_zero :
 
 /-- Negating the labels reverses the grading. -/
 @[simp]
-theorem adjointRootProfile_neg_labels (a : Fin t.rank → ℤ) (m : ℤ) :
+theorem adjointRootProfile_neg_apply (a : Fin t.rank → ℤ) (m : ℤ) :
     t.adjointRootProfile ht (-a) m = t.adjointRootProfile ht a (-m) := by
   classical
   simp only [adjointRootProfile_apply, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib,
@@ -76,19 +77,16 @@ theorem adjointRootProfile_neg_labels (a : Fin t.rank → ℤ) (m : ℤ) :
 
 /-- Opposite degrees have equal graded adjoint root multiplicities. -/
 @[simp]
-theorem adjointRootProfile_neg (a : Fin t.rank → ℤ) (m : ℤ) :
+theorem adjointRootProfile_apply_neg (a : Fin t.rank → ℤ) (m : ℤ) :
     t.adjointRootProfile ht a (-m) = t.adjointRootProfile ht a m := by
   classical
   let P := t.simplyConnectedRootDatum ht
-  let σ : Equiv.Perm (Fin t.numRoots) :=
-    { toFun := fun k ↦ P.reflectionPerm k k
-      invFun := fun k ↦ P.reflectionPerm k k
-      left_inv := P.indexNeg.neg_neg
-      right_inv := P.indexNeg.neg_neg }
+  let := P.indexNeg
+  let σ := Equiv.neg (Fin t.numRoots)
   have hv (k : Fin t.numRoots) :
       (∑ i, t.simpleRootCoefficients ht (σ k) i * a i) =
         -(∑ i, t.simpleRootCoefficients ht k i * a i) :=
-    by simp [σ, P, Finset.sum_neg_distrib]
+    by simp [σ, RootPairing.indexNeg_neg, P, Finset.sum_neg_distrib]
   simp only [adjointRootProfile, add_apply, sum_apply, Finsupp.single_apply]
   congr 1
   · simp
