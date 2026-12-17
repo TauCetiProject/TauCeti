@@ -62,6 +62,22 @@ universe u
 
 noncomputable section
 
+/-- Sheafification of presheaves of abelian groups on a scheme, as a named instance of high
+priority. Its only argument is the scheme, so the abbreviation `Scheme.Modules.Cohomology` keeps
+it as it is instead of abstracting it into an auxiliary proof, and every declaration about the
+cohomology of a scheme elaborates the same term. -/
+instance (priority := high) Scheme.hasSheafify_addCommGrpCat (X : Scheme.{u}) :
+    HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{u} :=
+  inferInstance
+
+/-- Sheaves of abelian groups on a scheme have small `Ext` groups, as a named instance of high
+priority, for the reason given at `Scheme.hasSheafify_addCommGrpCat`: the kernel compares two
+cohomology groups of a scheme syntactically, instead of unfolding the abbreviation
+`CategoryTheory.Sheaf.H` to reconcile two proofs of this fact. -/
+instance (priority := high) Scheme.hasExt_sheaf_addCommGrpCat (X : Scheme.{u}) :
+    HasExt.{u} (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}) :=
+  inferInstance
+
 namespace Scheme.Modules
 
 variable {X : Scheme.{u}}
