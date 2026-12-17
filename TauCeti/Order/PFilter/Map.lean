@@ -35,9 +35,14 @@ antisymmetrization is also such a map.
   filter of `Q` may contain an element of the range without having one below each of its members.
 * **Restriction.** A filter `G` of `P` contained in a set `s` of conditions is also a filter of the
   subtype `s`, its restriction `G.restrict s h`; its upward closure in `P` is `G` again
-  (`Order.PFilter.map_restrict`). In forcing, `s` is the quotient `f ⁻¹' H` of `P` by a filter `H`
-  of `Q`. If `H` meets suitable tests and a filter of the quotient meets the dense traces of a
-  family of tests of `P`, then its upward closure in `P` meets every test of that family
+  (`Order.PFilter.map_restrict`), and it is the largest filter of `s` whose upward closure lies in
+  `G` (`Order.PFilter.map_le_iff_le_restrict`). If `G` meets every dense subset of `P`, its
+  restriction meets every dense subset of `s`
+  (`Order.PFilter.isGeneric_restrict_setOf_isCoinitial`).
+  In forcing, `s` is the quotient `f ⁻¹' H` of `P` by a filter `H` of `Q`. If `H` meets suitable
+  tests, the traces on the quotient of a family of tests of `P` are dense
+  (`Order.PFilter.isCoinitial_preimage_val`), and the upward closure in `P` of a filter of the
+  quotient meeting these traces meets every test of the family
   (`Order.PFilter.isGeneric_map_subtype`, the quotient lemma).
 * **Genericity.** A filter of `Q` that meets, for every `q`, the set of conditions lying in the
   range of `f` and below `q`, or incompatible with `q`, has the local range condition
@@ -61,10 +66,13 @@ antisymmetrization is also such a map.
 * `Order.PFilter.map_comap`, `Order.PFilter.comap_map`, `Order.PFilter.exists_map_eq_iff`: forward
   and reverse transport are inverse to each other on the filters with the local range condition.
 * `Order.PFilter.restrict`: a filter as a filter of a set of conditions containing it,
-  characterised by `Order.PFilter.mem_restrict`.
+  characterised by `Order.PFilter.mem_restrict` and `Order.PFilter.map_le_iff_le_restrict`.
 * `Order.PFilter.isGeneric_map_iff`, `Order.PFilter.isGeneric_comap_iff`,
   `Order.PFilter.isGeneric_restrict_iff`: transport of genericity for arbitrary families of tests.
-* `Order.PFilter.isGeneric_map_subtype`: the quotient lemma for families of tests.
+* `Order.PFilter.isGeneric_restrict_setOf_isCoinitial`: restriction preserves meeting every dense
+  set.
+* `Order.PFilter.isCoinitial_preimage_val`, `Order.PFilter.isGeneric_map_subtype`: density of the
+  traces of tests on a quotient, and the quotient lemma for families of tests.
 * `Order.PFilter.IsGeneric.exists_apply_mem_and_le`,
   `Order.PFilter.IsGeneric.exists_apply_mem_and_le_of_isCoinitial`: genericity implies the local
   range condition.
@@ -300,16 +308,23 @@ def restrict (G : PFilter P) (s : Set P) (h : (G : Set P) ⊆ s) : PFilter s :=
     fun p hp ↦ ⟨⟨p, h hp⟩, hp, le_rfl⟩
 
 @[simp]
-theorem mem_restrict {p : s} : p ∈ G.restrict s h ↔ (p : P) ∈ G :=
-  (Iff.rfl)
+theorem mem_restrict {p : s} : p ∈ G.restrict s h ↔ (p : P) ∈ G := by
+  rw [restrict, mem_comap, OrderEmbedding.subtype_apply]
 
-theorem coe_restrict : (G.restrict s h : Set s) = Subtype.val ⁻¹' (G : Set P) :=
-  (rfl)
+theorem coe_restrict : (G.restrict s h : Set s) = Subtype.val ⁻¹' (G : Set P) := by
+  rw [restrict, coe_comap, OrderEmbedding.coe_subtype]
 
 /-- The upward closure in `P` of the restriction of `G` is `G`. -/
 @[simp]
 theorem map_restrict : (G.restrict s h).map (OrderEmbedding.subtype (· ∈ s)) = G := by
   rw [restrict, map_comap]
+
+/-- The universal property of the restriction: a filter `K` of `s` lies below the restriction of
+`G` exactly when its upward closure in `P` lies below `G`. -/
+theorem map_le_iff_le_restrict {K : PFilter s} :
+    K.map (OrderEmbedding.subtype (· ∈ s)) ≤ G ↔ K ≤ G.restrict s h := by
+  rw [map_le_iff, le_iff_mem_imp_mem]
+  simp only [OrderEmbedding.subtype_apply, mem_restrict]
 
 /-- The restriction of `G` to `s` meets every test of a family `ℰ` of subsets of `s` exactly when
 `G` meets the image in `P` of every test. -/
@@ -317,37 +332,59 @@ theorem isGeneric_restrict_iff :
     (G.restrict s h).IsGeneric ℰ ↔ G.IsGeneric (image Subtype.val '' ℰ) := by
   rw [restrict, isGeneric_comap_iff, OrderEmbedding.coe_subtype]
 
+/-- If `G` meets every dense subset of `P`, its restriction to a set `s` of conditions containing it
+meets every dense subset of `s`. -/
+theorem isGeneric_restrict_setOf_isCoinitial (hG : G.IsGeneric {D | IsCoinitial D}) :
+    (G.restrict s h).IsGeneric {E | IsCoinitial E} := by
+  refine isGeneric_restrict_iff.2 <| isGeneric_iff.2 ?_
+  rintro _ ⟨E, hE, rfl⟩
+  -- the image of `E`, together with the conditions outside `s`, is dense in `P`
+  obtain ⟨p, hp, ⟨x, hxE, rfl⟩ | hps⟩ := hG.exists_mem (D := Subtype.val '' E ∪ sᶜ) fun p ↦ by
+    by_cases hp : p ∈ s
+    · obtain ⟨x, hxE, hxp⟩ := hE ⟨p, hp⟩
+      exact ⟨x, .inl (mem_image_of_mem _ hxE), hxp⟩
+    · exact ⟨p, .inr hp, le_rfl⟩
+  · exact ⟨x, hp, mem_image_of_mem _ hxE⟩
+  · exact (hps (h hp)).elim
+
 end Restrict
 
 /-! ### Lifting filters from a quotient -/
 
+/-- The trace of a set `D` of conditions of `P` on the quotient `f ⁻¹' H` is dense when, for each
+condition `x` of the quotient, `H` has a member lying below the image of a strengthening of `x` in
+`D`, or incompatible with `f x`. -/
+theorem isCoinitial_preimage_val {f : P → Q} {H : PFilter Q} {D : Set P}
+    (hH : ∀ x : f ⁻¹' (H : Set Q),
+      ∃ r ∈ H, (∃ p' ∈ D, p' ≤ x ∧ r ≤ f p') ∨ ¬∃ s, s ≤ r ∧ s ≤ f x) :
+    IsCoinitial (Subtype.val ⁻¹' D : Set (f ⁻¹' (H : Set Q))) := fun x ↦ by
+  obtain ⟨r, hr, ⟨p', hp'D, hp'x, hrp'⟩ | hc⟩ := hH x
+  · exact ⟨⟨p', H.mem_of_le hrp' hr⟩, hp'D, hp'x⟩
+  · obtain ⟨s, -, hsr, hsx⟩ := H.directed r hr (f x) x.property
+    exact (hc ⟨s, hsr, hsx⟩).elim
+
 /-- **The quotient lemma, for families of tests.** Let `H` be a filter of `Q` and `f : P → Q`. Let
 `𝒟` be a family of subsets of `P`, and suppose that `H` meets, for each `D ∈ 𝒟` and each condition
-`p`, the set of conditions lying below the image of a strengthening of `p` in `D` or incompatible
-with `f p` (dense when `D` is dense and `f` is a projection of forcing preorders, by
-`TauCeti.Forcing.IsProjection.isCoinitial_setOf_exists_mem_and_le_or_not_compatible`). If the
-trace on the quotient `f ⁻¹' H` of each `D ∈ 𝒟` belongs to a family `ℰ`, and a filter `K` of the
-quotient meets every dense member of `ℰ`, then the upward closure of `K` in `P` meets every test of
-`𝒟`.
+`x` of the quotient `f ⁻¹' H`, the set of conditions lying below the image of a strengthening of `x`
+in `D` or incompatible with `f x` (dense when `D` is dense and `f` is a projection of forcing
+preorders, by
+`TauCeti.Forcing.IsProjection.isCoinitial_setOf_exists_mem_and_le_or_not_compatible`). Then the
+trace of each `D ∈ 𝒟` on the quotient is dense (`Order.PFilter.isCoinitial_preimage_val`). If it
+belongs to a family `ℰ`, and a filter `K` of the quotient meets every dense member of `ℰ`, then the
+upward closure of `K` in `P` meets every test of `𝒟`.
 
 In the forcing application, `𝒟` is the family of dense subsets of `P` in a ground model `M`, `H` is
 generic over `M`, and `ℰ` is the family of subsets of the quotient in the extension `M[H]`, so that
 `K` is generic over `M[H]`. -/
 theorem isGeneric_map_subtype {f : P → Q} {H : PFilter Q} {𝒟 : Set (Set P)}
     {ℰ : Set (Set (f ⁻¹' (H : Set Q)))} {K : PFilter (f ⁻¹' (H : Set Q))}
-    (hH : H.IsGeneric
-      (⋃ D ∈ 𝒟, range fun p ↦ {r | (∃ p' ∈ D, p' ≤ p ∧ r ≤ f p') ∨ ¬∃ s, s ≤ r ∧ s ≤ f p}))
+    (hH : H.IsGeneric (⋃ D ∈ 𝒟, range fun x : f ⁻¹' (H : Set Q) ↦
+      {r | (∃ p' ∈ D, p' ≤ x ∧ r ≤ f p') ∨ ¬∃ s, s ≤ r ∧ s ≤ f x}))
     (hℰ : ∀ D ∈ 𝒟, Subtype.val ⁻¹' D ∈ ℰ) (hK : K.IsGeneric {E ∈ ℰ | IsCoinitial E}) :
     (K.map (OrderEmbedding.subtype (· ∈ f ⁻¹' (H : Set Q)))).IsGeneric 𝒟 := by
   refine isGeneric_iff.2 fun D hD ↦ ?_
-  -- the trace of `D` on the quotient is dense, by the test of `D` below each condition
-  have hdense : IsCoinitial (Subtype.val ⁻¹' D : Set (f ⁻¹' (H : Set Q))) := fun x ↦ by
-    obtain ⟨r, hr, ⟨p', hp'D, hp'x, hrp'⟩ | hc⟩ :=
-      hH.exists_mem (mem_biUnion hD (mem_range_self x.val))
-    · exact ⟨⟨p', H.mem_of_le hrp' hr⟩, hp'D, hp'x⟩
-    · obtain ⟨s, -, hsr, hsx⟩ := H.directed r hr (f x) x.property
-      exact (hc ⟨s, hsr, hsx⟩).elim
-  obtain ⟨x, hxK, hxD⟩ := hK.exists_mem ⟨hℰ D hD, hdense⟩
+  obtain ⟨x, hxK, hxD⟩ := hK.exists_mem ⟨hℰ D hD, isCoinitial_preimage_val fun x ↦
+    hH.exists_mem (mem_biUnion hD (mem_range_self x))⟩
   exact ⟨x, apply_mem_map _ hxK, hxD⟩
 
 /-! ### Genericity and the local range condition -/
