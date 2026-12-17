@@ -784,23 +784,25 @@ theorem finrank_span_y_pow_eq_finrank_span_y_pow_succ_add_one {K : Type*} [Field
   have hsup : P = L ⊔ Q := by
     apply le_antisymm
     · intro x hx
-      obtain ⟨w, rfl⟩ := Ideal.mem_span_singleton'.mp hx
+      obtain ⟨w, rfl⟩ := Ideal.mem_span_singleton'.mp ((Submodule.restrictScalars_mem _ _ _).mp hx)
       have h := y_pow_mul_sub_smul_mem_span K ι s t b d hn w
       refine Submodule.mem_sup.mpr ⟨_, Submodule.smul_mem _ (augmentation K ι s t b d w)
-        (Submodule.mem_span_singleton_self _), _, h, ?_⟩
+        (Submodule.mem_span_singleton_self _), _, (Submodule.restrictScalars_mem _ _ _).mpr h, ?_⟩
       rw [mul_comm w]
       abel
     · refine sup_le ?_ ?_
-      · rw [Submodule.span_le, Set.singleton_subset_iff]
+      · rw [Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe,
+          Submodule.restrictScalars_mem]
         exact Ideal.mem_span_singleton_self _
-      · intro x hx
-        exact Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow _ n.le_succ) hx
+      · exact Submodule.restrictScalars_mono K
+          (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow _ n.le_succ))
   -- `K y^n ∩ y^(n+1) W₃ = 0`.
   have hinf : L ⊓ Q = ⊥ := by
     rw [eq_bot_iff]
     rintro x ⟨hxL, hxQ⟩
     obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hxL
-    have hQ : r • y K ι s t b d ^ n ∈ Ideal.span {y K ι s t b d ^ (n + 1)} := hxQ
+    have hQ : r • y K ι s t b d ^ n ∈ Ideal.span {y K ι s t b d ^ (n + 1)} :=
+      (Submodule.restrictScalars_mem _ _ _).mp hxQ
     rcases hnt.lt_or_eq with hlt | heq
     · rw [(smul_y_pow_mem_span_iff K b d hts hn hlt r).mp hQ, zero_smul]
       exact zero_mem _
