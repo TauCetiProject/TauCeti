@@ -169,9 +169,15 @@ theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjectiv
       intro h
       obtain ⟨i, hi, s, hsi, hsx⟩ := x'.exists_le_mem_notMem 1
       refine hsx ?_
-      rw [← HomogeneousIdeal.mem_iff, ← he]
-      exact h (mem_irrelevant_of_mem ℬ (by omega : 0 < i) (Graded.map_mem f hsi))
+      have hm := h (mem_irrelevant_of_mem ℬ (by omega : 0 < i) (Graded.map_mem f hsi))
+      rw [← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_map] at hm
+      rw [← HomogeneousIdeal.mem_iff, ← he, Ideal.mem_comap]
+      exact hm
     refine ⟨⟨x'.asHomogeneousIdeal.map f, hprime, hn⟩, ?_⟩
-    exact ProjectiveSpectrum.ext (HomogeneousIdeal.ext he)
+    apply ProjectiveSpectrum.ext
+    rw [asHomogeneousIdeal_map f]
+    apply HomogeneousIdeal.ext
+    rw [HomogeneousIdeal.toIdeal_comap, HomogeneousIdeal.toIdeal_map]
+    exact he
 
 end AlgebraicGeometry.Proj
