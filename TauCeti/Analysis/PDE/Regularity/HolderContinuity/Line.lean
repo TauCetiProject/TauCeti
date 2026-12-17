@@ -54,13 +54,14 @@ constant of `u` and the bound are both `1`, so the factor `√(3/2)` cannot be l
 
 De Giorgi's estimate for `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` in dimension `n` asks for `f ∈ Lʳ`, `r > n/2`,
 and `F ∈ L^q`, `q > n`, with the Hölder exponent limited by the Morrey gains `2 - n/r` and
-`1 - n/q`. On the line this allows every `f ∈ L¹` and every `F ∈ Lˢ`, `s > 1`, endpoint cases
-which `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence`, stated in
-every dimension for `r > 1` and `q > 2`, does not reach. The theorem
+`1 - n/q`. On the line this allows every `f ∈ L¹` and every `F ∈ Lˢ`, `s > 1`.
+`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence`, stated in
+every dimension for `r > 1` and `q > 2`, does not reach the cases `f ∈ L¹` and `F ∈ Lˢ` with
+`1 < s ≤ 2`. The theorem
 `TauCeti.PDE.holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE`
-covers them: if `u ∈ H¹(Ω)` solves `-(a u')' = f + F'` on `Ω ⊇ B(x₀, R)`, tested against the test
-functions of `Ω`, with `a` inverse-coercive with constants `λ, Λ` on the ball, `f ∈ L¹` and
-`F ∈ Lˢ`, `1 ≤ s ≤ ∞`, there, then the precise representative of `u` is `β`-Hölder on
+covers every `1 ≤ s ≤ ∞`: if `u ∈ H¹(Ω)` solves `-(a u')' = f + F'` on `Ω ⊇ B(x₀, R)`, tested
+against the test functions of `Ω`, with `a` inverse-coercive with constants `λ, Λ` on the ball,
+`f ∈ L¹` and `F ∈ Lˢ`, `1 ≤ s ≤ ∞`, there, then the precise representative of `u` is `β`-Hölder on
 `B(x₀, R/2)`, `β = 1 - 1/s`, with constant
 
 `(3 Λ / λ + 2) R^{-β} (‖u‖_{L²(B(x₀, R))} / √R + (R ‖f‖_{L¹} + R^β ‖F‖_{Lˢ}) / λ)`,
@@ -70,7 +71,8 @@ the norms of `f` and `F` being taken on `B(x₀, R)`. The exponent is the Morrey
 affine function. The gain `2 - 1/r ≥ 1` of `f` imposes no restriction.
 
 The proof works on a subinterval `(y, z)` of the ball containing `B(x₀, R/2)`, whose endpoints are
-chosen where `u²` is at most twice its mean square over the ball, so that
+chosen where `u²` is at most its mean square over an end interval of length `R/2`, hence at most
+`2 ‖u‖²_{L²(B(x₀, R))} / R`, so that
 `|u(z) - u(y)| ≤ 3 ‖u‖_{L²(B(x₀, R))} / √R`. On `(y, z)` the first integral
 `a u' + F = k - ∫ f` bounds the increments of `u` by its endpoint values and the data
 (`TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq`), and `z - y ≥ R`.
@@ -271,18 +273,18 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq_sub_of_divergence
 
 /-- For `c₀ ≤ y < z ≤ c₁`, the continuous representatives of the transfers of `u` to the real
 intervals `(c₀, c₁)` and `(y, z)` agree on `[y, z]`. -/
-theorem intervalRepresentativeL_eq_intervalRepresentativeL_projIcc
-    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} (u : W1p volume Omega 2) {c₀ c₁ y z : ℝ}
+theorem intervalRepresentativeL_eq_intervalRepresentativeL_projIcc {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} (u : W1p volume Omega p) {c₀ c₁ y z : ℝ}
     (hc : c₀ < c₁) (hyz : y < z) (hB : intervalDomain c₀ c₁ ≤ Omega)
     (hJ : intervalDomain y z ≤ Omega) (hy : c₀ ≤ y) (hz : z ≤ c₁) (t : Icc y z) :
-    W1p.intervalRepresentativeL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u)) t =
-      W1p.intervalRepresentativeL hc (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u))
+    W1p.intervalRepresentativeL hyz (intervalDomainEquivL y z p (W1p.restrictL hJ u)) t =
+      W1p.intervalRepresentativeL hc (intervalDomainEquivL c₀ c₁ p (W1p.restrictL hB u))
         (projIcc c₀ c₁ hc.le t) := by
   -- Both are the precise representative of `u` on `(y, z)`, and continuous on `[y, z]`.
   have heq : EqOn
-      (fun t => W1p.intervalRepresentativeL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u))
+      (fun t => W1p.intervalRepresentativeL hyz (intervalDomainEquivL y z p (W1p.restrictL hJ u))
         (projIcc y z hyz.le t))
-      (fun t => W1p.intervalRepresentativeL hc (intervalDomainEquivL c₀ c₁ 2 (W1p.restrictL hB u))
+      (fun t => W1p.intervalRepresentativeL hc (intervalDomainEquivL c₀ c₁ p (W1p.restrictL hB u))
         (projIcc c₀ c₁ hc.le t)) (Ioo y z) := fun t ht => by
     have h₁ := eqOn_preciseRepresentative_value_intervalDomain hyz hJ u
       (show lineEquiv t ∈ intervalDomain y z by simpa using ht)
