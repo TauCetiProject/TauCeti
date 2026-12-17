@@ -23,9 +23,9 @@ the line is complex linear, and a nonzero incidence sign of a line is `1`
 (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one_of_ne_zero`): a line is
 never counted negatively, for any smooth metric on `CPⁿ⁺¹`.
 
-For `n = 1` this is the sign with which the count of lines of `CP²` through two points counts the
-line through them. That sign is nonzero exactly when the normal operator of the line augmented by
-the evaluation at the two points is bijective
+For `n = 1` this is the sign with which the count of lines of `CP²` through two distinct points
+counts the line through them. That sign is nonzero exactly when the normal operator of the line
+augmented by the evaluation at the two distinct points is bijective
 (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_zero_iff`). On a line bundle of degree `1`
 whose operator has index at least `4`, as the Riemann–Roch theorem gives for the normal bundle of a
 line of `CP²`, this bijectivity is

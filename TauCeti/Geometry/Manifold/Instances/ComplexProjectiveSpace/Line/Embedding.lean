@@ -82,7 +82,11 @@ theorem isSmoothEmbedding_line (hA : Injective A) {r : ℕ∞ω} (hr : 1 ≤ r) 
     (Projectivization.isSmoothEmbedding_map (𝕜' := ℂ) A hA hr)
     (diffeomorphProjectivization (n + 1) r).symm
   rw [coe_diffeomorphProjectivization_symm] at h
-  rw [show ⇑(line A hA) = _ ∘ _ ∘ _ from funext (line_apply hA)]
+  -- The line is the composite of these, pointwise by `line_apply`.
+  have hline : ⇑(line A hA) = (homeomorphProjectivization (n + 1)).symm ∘
+      Projectivization.map A hA ∘ OnePoint.equivProjectivization ℂ :=
+    funext (line_apply hA)
+  rw [hline]
   exact h.comp he hr
 
 /-- **A line of `CPⁿ⁺¹` is a smooth embedding of real manifolds.** The line of an injective linear
