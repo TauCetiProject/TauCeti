@@ -160,6 +160,83 @@ theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
   rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
   field_simp
 
+/-! ### The function `t ↦ J_ν(at)` of a real variable -/
+
+/-- For real `t ≥ 0` and every complex `a`, `J_ν(at) = a^ν t^ν E_ν(a² t²)` with the entire
+function `E_ν = besselJEntire ν`. -/
+theorem besselJ_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : 0 ≤ t) :
+    besselJ ν (a * t) = a ^ ν * (t : ℂ) ^ ν * besselJEntire ν (a ^ 2 * (t : ℂ) ^ 2) := by
+  rw [besselJ_eq_cpow_mul_besselJEntire, mul_ofReal_cpow a ht, mul_pow]
+
+/-- The recurrence `(2ν/z) J_ν(az) = a (J_{ν−1}(az) + J_{ν+1}(az))` for `z ≠ 0` and every `a`. -/
+theorem two_mul_div_mul_besselJ_mul (ν a : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    2 * (ν / z) * besselJ ν (a * z) =
+      a * (besselJ (ν - 1) (a * z) + besselJ (ν + 1) (a * z)) := by
+  rw [show 2 * (ν / z) * besselJ ν (a * z) = 2 * ν * besselJ ν (a * z) / z by ring,
+    two_mul_self_mul_besselJ]
+  field_simp
+
+section Scaled
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
+
+/-- The formula `(ν/z) J_ν(az) − a J_{ν+1}(az)` for the derivative of `w ↦ J_ν(aw)` at `z ≠ 0`
+implies the formula `a J_{ν−1}(az) − (ν/z) J_ν(az)`. -/
+theorem hasDerivAt_besselJ_mul_of_succ {ν a : ℂ} {z : 𝕜} (hz : z ≠ 0)
+    (h : HasDerivAt (fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
+      (ν / algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z) -
+        a * besselJ (ν + 1) (a * algebraMap 𝕜 ℂ z)) z) :
+    HasDerivAt (fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
+      (a * besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
+        ν / algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z)) z := by
+  refine h.congr_deriv ?_
+  linear_combination two_mul_div_mul_besselJ_mul ν a ((map_ne_zero (algebraMap 𝕜 ℂ)).2 hz)
+
+end Scaled
+
+open Filter Set in
+/-- For every complex `a`, the function `t ↦ J_ν(at)` of a real variable has derivative
+`(ν/t) J_ν(at) − a J_{ν+1}(at)` at every `t ≠ 0`. There is no condition on `at` relative to the cut
+of `J_ν`: along the real half-lines `t > 0` and `t < 0` the principal power `(at)^ν` is a constant
+multiple of `|t|^ν`. -/
+theorem hasDerivAt_besselJ_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
+    HasDerivAt (fun s : ℝ => besselJ ν (a * s))
+      (ν / t * besselJ ν (a * t) - a * besselJ (ν + 1) (a * t)) t := by
+  have key (a : ℂ) {t : ℝ} (ht : 0 < t) : HasDerivAt (fun s : ℝ => besselJ ν (a * s))
+      (ν / t * besselJ ν (a * t) - a * besselJ (ν + 1) (a * t)) t := by
+    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
+    have hp := (hasDerivAt_id' (t : ℂ)).cpow_const (c := ν) (Or.inl ht)
+    have hE := (hasDerivAt_besselJEntire ν (a ^ 2 * (t : ℂ) ^ 2)).comp (t : ℂ)
+      ((hasDerivAt_pow 2 (t : ℂ)).const_mul (a ^ 2))
+    have h := ((hp.const_mul (a ^ ν)).mul hE).comp_ofReal
+    refine (h.congr_of_eventuallyEq ?_).congr_deriv ?_
+    · filter_upwards [Ioi_mem_nhds ht] with s hs
+      exact besselJ_mul_ofReal ν a (le_of_lt hs)
+    · have ha : a * a ^ (ν + 1) = a ^ 2 * a ^ ν := by
+        rcases eq_or_ne a 0 with rfl | ha
+        · simp
+        · rw [cpow_add _ _ ha, cpow_one]
+          ring
+      rw [besselJ_mul_ofReal ν a ht.le, besselJ_mul_ofReal (ν + 1) a ht.le, cpow_sub _ _ ht0,
+        cpow_add (x := (t : ℂ)) _ _ ht0, cpow_one]
+      simp only [Function.comp_apply, Nat.cast_ofNat, Nat.reduceSub, pow_one]
+      generalize besselJEntire (ν + 1) (a ^ 2 * (t : ℂ) ^ 2) = E
+      field_simp
+      linear_combination (t : ℂ) ^ ν * (t : ℂ) ^ 2 * E * ha
+  rcases ht.lt_or_gt with ht | ht
+  · have h := (key (-a) (neg_pos.2 ht)).scomp t (hasDerivAt_neg t)
+    refine (h.congr_of_eventuallyEq (.of_forall fun s => ?_)).congr_deriv ?_
+    · simp
+    · simp [sub_eq_add_neg, div_neg]
+  · exact key a ht
+
+/-- For every complex `a`, the function `t ↦ J_ν(at)` of a real variable has derivative
+`a J_{ν−1}(at) − (ν/t) J_ν(at)` at every `t ≠ 0`. -/
+theorem hasDerivAt_besselJ_mul_ofReal' (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
+    HasDerivAt (fun s : ℝ => besselJ ν (a * s))
+      (a * besselJ (ν - 1) (a * t) - ν / t * besselJ ν (a * t)) t :=
+  hasDerivAt_besselJ_mul_of_succ (𝕜 := ℝ) ht (hasDerivAt_besselJ_mul_ofReal ν a ht)
+
 /-! ### Circle-integral representations -/
 
 /-- **Full-period Hansen–Bessel integral.** For every complex argument `z` and integer order `n`,

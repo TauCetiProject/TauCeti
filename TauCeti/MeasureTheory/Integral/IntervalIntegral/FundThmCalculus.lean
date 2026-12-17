@@ -59,6 +59,17 @@ namespace TauCeti
 
 namespace intervalIntegral
 
+open Filter in
+/-- If a primitive tends to zero at the left endpoint, its value at the right endpoint
+equals the integral of its derivative on the interval. -/
+theorem integral_eq_of_hasDerivAt_of_tendsto_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {G g : ℝ → E} {a b : ℝ} (hab : a < b)
+    (hd : ∀ t ∈ Ioc a b, HasDerivAt G (g t) t) (hi : IntervalIntegrable g volume a b)
+    (h0 : Tendsto G (𝓝[>] a) (𝓝 0)) : ∫ t in a..b, g t = G b := by
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto hab
+    (fun t ht => hd t ⟨ht.1, ht.2.le⟩) hi h0
+    ((hd b ⟨hab, le_rfl⟩).continuousAt.tendsto.mono_left nhdsWithin_le_nhds), sub_zero]
+
 /-- **FTC-2 for a nonnegative derivative.** If `F` is continuous on `[a, b]` and has derivative
 `f x ≥ 0` at every `x ∈ (a, b)`, then `∫ x in a..b, f x = F b - F a`; the integrability of `f`
 is a consequence rather than a hypothesis. -/

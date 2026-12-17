@@ -140,6 +140,13 @@ namespace TauCeti
 
 namespace intervalIntegral
 
+/-- Reflection of an integral from `0` to `x`. -/
+theorem integral_zero_eq_integral_zero_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℝ → E) (x : ℝ) :
+    ∫ t in (0 : ℝ)..x, g t = ∫ t in (0 : ℝ)..-x, -g (-t) := by
+  rw [intervalIntegral.integral_neg, intervalIntegral.integral_comp_neg, neg_neg, neg_zero,
+    ← intervalIntegral.integral_symm]
+
 /-- For ordered endpoints and a measure giving points zero mass, the closed interval integral
 agrees with the oriented interval integral. -/
 theorem integral_Icc_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
