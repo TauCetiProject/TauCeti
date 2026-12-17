@@ -44,6 +44,15 @@ theorem toSubmodule_baseChange (P : G(k, M; R)) :
     LinearMap.ker_baseChange_of_surjective A _ P.toSubmodule.mkQ_surjective,
     Submodule.ker_mkQ]
 
+variable (B) [Algebra A B] [IsScalarTower R A B] in
+/-- Over a tower `R → A → B`, extending scalars from `A` to `B` agrees with the
+Grassmannian map along `A → B` after identifying `B ⊗[A] (A ⊗[R] M)` with `B ⊗[R] M`. -/
+theorem baseChangeEquiv_baseChange (U : G(k, A ⊗[R] M; A)) :
+    baseChangeEquiv A (U.baseChange B) = map (IsScalarTower.toAlgHom R A B) U := by
+  ext : 1
+  simp [map_toAlgHom_toSubmodule, ker_baseChangeMkQ_eq_map,
+    LinearMap.ker_baseChange_of_surjective B _ U.toSubmodule.mkQ_surjective]
+
 /-- Extending a point from the ground ring is natural in the coefficient algebra. -/
 @[simp]
 theorem map_baseChange (f : A →ₐ[R] B) (P : G(k, M; R)) :
