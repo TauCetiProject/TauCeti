@@ -22,7 +22,7 @@ of closed intervals with disjoint interiors are disjoint
 (`Set.disjoint_uIoc_of_disjoint_Ioo`). In a linearly ordered additive group, two points at the
 same least distance from a point have no point of the set strictly between them
 (`TauCeti.forall_notMem_uIoo_of_abs_sub_eq`). The symmetric difference of two closed lower rays
-`Iic a` and `Iic b` is the unordered half-open interval `Ι a b` (`Set.Iic_symmDiff_Iic`).
+`Iic a` and `Iic b` is the unordered half-open interval `Ι a b` (`TauCeti.Iic_symmDiff_Iic`).
 -/
 
 public section
@@ -68,15 +68,6 @@ theorem disjoint_uIoc_of_disjoint_Ioo [DenselyOrdered α] {c d c' d' s t s' t' :
   exact (min_le_min (max_le hs.2 ht.2) (max_le hs'.2 ht'.2)).trans
     ((Ioo_disjoint_Ioo.1 h).trans (max_le_max (le_min hs.1 ht.1) (le_min hs'.1 ht'.1)))
 
-/-- The symmetric difference of two closed lower rays is the unordered half-open interval between
-their endpoints. -/
-@[simp] theorem Iic_symmDiff_Iic (a b : α) : Iic a ∆ Iic b = Ι a b := by
-  rcases le_total a b with h | h
-  · rw [symmDiff_of_le (Iic_subset_Iic.2 h), sdiff_eq, compl_Iic, inter_comm, Ioi_inter_Iic,
-      uIoc_of_le h]
-  · rw [symmDiff_of_ge (Iic_subset_Iic.2 h), sdiff_eq, compl_Iic, inter_comm, Ioi_inter_Iic,
-      uIoc_of_ge h]
-
 end Set
 
 namespace TauCeti
@@ -98,5 +89,13 @@ theorem forall_notMem_uIoo_of_abs_sub_eq {α : Type*} [AddCommGroup α] [LinearO
       exact (sub_lt_sub_left hzlr.1 x).trans_le (le_abs_self _)
   rw [Set.uIoo_eq_union] at hzab
   exact hzab.elim (closer rfl heq) (closer heq rfl)
+
+/-- The symmetric difference of two closed lower rays is the unordered half-open interval between
+their endpoints. -/
+@[simp] theorem Iic_symmDiff_Iic {α : Type*} [LinearOrder α] (a b : α) :
+    Set.Iic a ∆ Set.Iic b = Ι a b := by
+  ext x
+  simp only [Set.mem_symmDiff, Set.mem_Iic, Set.mem_uIoc]
+  grind
 
 end TauCeti
