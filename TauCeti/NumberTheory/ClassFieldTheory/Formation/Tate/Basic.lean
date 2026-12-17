@@ -325,7 +325,7 @@ theorem isIntertwiningMap_repIso_subgroupLayer :
     rw [galHom_subgroupRestriction]
     exact MonoidHom.comp_assoc _ _ _
   rw [hσ]
-  exact ⟨fun g x ↦ Rep.hom_comm_apply ((L.subgroupRestriction H).repIso F).hom g x⟩
+  exact Rep.isIntertwiningMap_hom_res ((L.subgroupRestriction H).repIso F).hom
 
 variable [Fintype H]
 

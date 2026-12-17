@@ -100,11 +100,6 @@ namespace TauCeti.TateCohomology
 variable {R G H K : Type u} [CommRing R] [Group G] [Group H] [Group K]
   {M : Rep R G} {N : Rep R H} {P : Rep R K}
 
-/-- The linear part of a morphism `M ⟶ Res(e)(N)` is a compatible pair along `e`. -/
-private theorem isIntertwiningMap_hom {f : G →* H} (φ : M ⟶ Rep.res f N) :
-    M.ρ.IsIntertwiningMap (N.ρ.comp f) φ.hom.toLinearMap :=
-  ⟨fun g v ↦ Rep.hom_comm_apply φ g v⟩
-
 section Complex
 
 variable [Fintype G] [Fintype H] {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N)
@@ -137,7 +132,7 @@ the linear part of `φ`. -/
 theorem cochainsMap_f_zero_comp_cochainsIso₀_hom :
     (_root_.TateCohomology.cochainsMap e φ).f 0 ≫ (groupCohomology.cochainsIso₀ N).hom =
       (groupCohomology.cochainsIso₀ M).hom ≫ ModuleCat.ofHom φ.hom.toLinearMap := by
-  rw [cochainsMap_f_zero φ (IsIntertwiningMap.ofRes (isIntertwiningMap_hom φ))
+  rw [cochainsMap_f_zero φ (IsIntertwiningMap.ofRes (Rep.isIntertwiningMap_hom_res φ))
     (IsIntertwiningMap.ofRes_hom_toLinearMap _)]
   -- `exact` sees through `(tateComplex M).X 0 = (inhomogeneousCochains M).X 0` (`X_zero`).
   exact (groupCohomology.cochainsMap_f_0_comp_cochainsIso₀ _ _).trans <| by
@@ -258,7 +253,7 @@ def mapNormQuotient {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) :
     refine ⟨φ.hom y, ?_⟩
     rw [Submodule.subtype_apply, mapInvariants_apply_coe]
     exact (LinearMap.congr_fun (Representation.IsIntertwiningMap.comp_norm
-      (isIntertwiningMap_hom φ)) y).symm)
+      (Rep.isIntertwiningMap_hom_res φ)) y).symm)
 
 /-- The map on norm quotients sends the class of an invariant to the class of its image. -/
 @[simp]
@@ -333,7 +328,7 @@ def mapKerNorm {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) :
   (φ.hom.toLinearMap.comp (LinearMap.ker M.ρ.norm).subtype).codRestrict (LinearMap.ker N.ρ.norm)
     fun x ↦ by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply, ← LinearMap.comp_apply,
-        ← Representation.IsIntertwiningMap.comp_norm (isIntertwiningMap_hom φ),
+        ← Representation.IsIntertwiningMap.comp_norm (Rep.isIntertwiningMap_hom_res φ),
         LinearMap.comp_apply, LinearMap.mem_ker.1 x.property, map_zero]
 
 @[simp]
