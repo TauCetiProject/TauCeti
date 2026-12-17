@@ -101,6 +101,9 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   `(y, t)`.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
   of a function on a product are the restrictions of its derivative.
+* `TauCeti.hasFDerivAt_fderiv_slice_right`: the second-variable slice derivatives of a `C²`
+  function have as derivative its second derivative with the second argument restricted to the
+  second factor.
 * `DifferentiableAt.isInvertible_fderiv_comp_inr_iff`: for a differentiable scalar-target map,
   invertibility of the right partial Fréchet derivative is equivalent to nonvanishing of the
   slice derivative.
@@ -261,6 +264,22 @@ restricted to the second factor. -/
 theorem fderiv_slice_right {f : E × F → G} (hf : DifferentiableAt 𝕜 f (a, b)) :
     fderiv 𝕜 (fun y ↦ f (a, y)) b = (fderiv 𝕜 f (a, b)).comp (ContinuousLinearMap.inr 𝕜 E F) :=
   (hf.hasFDerivAt.comp b (hasFDerivAt_prodMk_right a b)).fderiv
+
+/-- The second-variable slice derivatives `w ↦ D(y ↦ f (w.1, y)) w.2` of a map `C²` at `z` are
+differentiable at `z`, with derivative the second derivative of `f` at `z` with its second argument
+restricted to the second factor. -/
+theorem hasFDerivAt_fderiv_slice_right {f : E × F → G} {z : E × F} (hf : ContDiffAt 𝕜 2 f z) :
+    HasFDerivAt (fun w : E × F ↦ fderiv 𝕜 (fun y ↦ f (w.1, y)) w.2)
+      (((ContinuousLinearMap.compL 𝕜 F (E × F) G).flip (ContinuousLinearMap.inr 𝕜 E F)).comp
+        (fderiv 𝕜 (fderiv 𝕜 f) z)) z := by
+  set L := (ContinuousLinearMap.compL 𝕜 F (E × F) G).flip (ContinuousLinearMap.inr 𝕜 E F)
+  -- Near `z`, the slice derivative is `L` applied to the derivative of `f`.
+  have heq : (fun w ↦ L (fderiv 𝕜 f w)) =ᶠ[nhds z]
+      fun w : E × F ↦ fderiv 𝕜 (fun y ↦ f (w.1, y)) w.2 := by
+    filter_upwards [hf.eventually (by simp)] with w hw
+    exact (fderiv_slice_right (hw.differentiableAt (by norm_num))).symm
+  exact (L.hasFDerivAt.comp z ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt
+    one_ne_zero).hasFDerivAt).congr_of_eventuallyEq heq.symm
 
 /-- For a differentiable scalar-target map `f : E × 𝕜 → 𝕜`, the right Fréchet partial derivative
 `fderiv 𝕜 f u ∘L .inr 𝕜 E 𝕜` is invertible if and only if the slice derivative
