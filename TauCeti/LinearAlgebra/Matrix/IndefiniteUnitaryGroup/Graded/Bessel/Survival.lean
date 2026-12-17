@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Star.Pi
+import TauCeti.Data.Sum.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.SiegelTransvection
 
 /-!
@@ -117,11 +118,11 @@ private theorem mul_siegelTransvection_sub_one_apply_eq_zero
   have hU : (gradedGram X (s + 1) N).siegelTransvection (starRingEnd R) 1 v (-x) (-ς) - 1 =
       vecMulVec (-x + (-ς) • v) (star v ᵥ* gradedGram X (s + 1) N) +
         vecMulVec v (star x ᵥ* gradedGram X (s + 1) N) := by
-    rw [siegelTransvection_def, one_smul, add_sub_assoc, add_sub_cancel_left,
-      starRingEnd_comp_eq_star, starRingEnd_comp_eq_star, star_neg, neg_vecMul, vecMulVec_neg,
-      sub_neg_eq_add]
-  rw [hU, Matrix.mul_add, Matrix.add_apply, mul_vecMulVec, mul_vecMulVec, vecMulVec_apply,
-    vecMulVec_apply]
+    rw [siegelTransvection_def]
+    simp [starRingEnd_comp_eq_star, vecMulVec_neg, neg_vecMul]
+    abel
+  rw [hU]
+  simp only [Matrix.mul_add, Matrix.add_apply, mul_vecMulVec, vecMulVec_apply]
   have h1 : (w *ᵥ (-x + (-ς) • v)) p * (star v ᵥ* gradedGram X (s + 1) N) l = 0 := by
     by_cases hl : (star v ᵥ* gradedGram X (s + 1) N) l = 0
     · rw [hl, mul_zero]
@@ -138,7 +139,7 @@ private theorem mul_siegelTransvection_sub_one_apply_eq_zero
     · rw [hl, mul_zero]
     · rw [vecMul_gradedGram_apply_sumMap_rev] at hl
       have hxl : x (Sum.map id Fin.rev l) ≠ 0 := fun h ↦ hl (by simp [h])
-      have hlk : l = k := sumMap_id_rev_involutive.injective
+      have hlk : l = k := (Function.Involutive.sumMap (fun _ ↦ rfl) Fin.rev_involutive).injective
         (by_contra fun h ↦ hxl (Pi.single_eq_of_ne h _))
       subst hlk; rw [hwv p (by omega), zero_mul]
   rw [h1, h2, add_zero]
@@ -157,8 +158,8 @@ private theorem mul_star_single_dotProduct_conjTranspose_mul_mul_mulVec
       gradedGram X (s + 1) N *
         (formAdjoint (gradedGram X (s + 1) N) (gradedGram X' s N) y * y) := by
     rw [← Matrix.mul_assoc, ← mul_formAdjoint hJu]
-  rw [hmul, ← mulVec_mulVec, ← Pi.single_star, star_star, single_dotProduct,
-    gradedGram_mulVec_apply_sumMap_rev, sumMap_id_rev_involutive k]
+  rw [hmul]
+  simp [← mulVec_mulVec, gradedGram_mulVec_apply_sumMap_rev, Fin.rev_involutive.comp_self]
   ring
 
 /-- **Action of `w† * w` on vectors supported in high grades.** If `w` survives the unipotent twists
@@ -184,11 +185,8 @@ theorem SurvivesUnipotentTwists.formAdjoint_mul_self_mulVec_apply_eq
   by_cases hJu : IsUnit J.det
   · have hJ : J.IsHermitian := isHermitian_gradedGram hNs
     have hJ' : J'.IsHermitian := isHermitian_gradedGram hNs
-    have hJ_unit : IsUnit (J (Sum.map id Fin.rev k) k) := by
-      have h1 : (J⁻¹ * J) k k = 1 := by rw [Matrix.nonsing_inv_mul J hJu, Matrix.one_apply_eq]
-      have h2 : (J⁻¹ * J) k k = J⁻¹ k (Sum.map id Fin.rev k) * J (Sum.map id Fin.rev k) k :=
-        mul_gradedGram_apply_sumMap_rev N J⁻¹ k k
-      exact isUnit_of_mul_isUnit_right ((h2.symm.trans h1) ▸ isUnit_one)
+    have hJ_unit : IsUnit (J (Sum.map id Fin.rev k) k) :=
+      isUnit_gradedGram_apply_sumMap_rev hJu k
     -- By primitivity of `ψ`, it suffices to show `ψ (t * Δ) = 1` for every `t : R`.
     have hmul_eq : j * J (Sum.map id Fin.rev k) k *
         (((formAdjoint J J' (stringMap X X' s N c) * stringMap X X' s N c) *ᵥ v) k -

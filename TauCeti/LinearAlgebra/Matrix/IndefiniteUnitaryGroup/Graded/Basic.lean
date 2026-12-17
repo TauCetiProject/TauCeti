@@ -252,14 +252,6 @@ theorem gradedGrade_inr_rev (a : Fin s) :
   simp only [gradedGrade_inr, Fin.val_rev]
   omega
 
-/-- Reversing the string while fixing `X` is an involution on `X ⊕ Fin s`. -/
-theorem sumMap_id_rev_involutive :
-    Function.Involutive (Sum.map (id : X → X) (Fin.rev (n := s))) := by
-  intro k
-  cases k with
-  | inl x => rfl
-  | inr a => simp [Fin.rev_rev]
-
 /-- Reversing the string while fixing `X` negates the grade on `X ⊕ Fin s`. -/
 theorem gradedGrade_sumMap_rev (k : X ⊕ Fin s) :
     gradedGrade X s (Sum.map id Fin.rev k) = -gradedGrade X s k := by
@@ -549,6 +541,19 @@ theorem isUnit_det_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
 theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
     IsUnit (gradedGram X s N) :=
   (isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram hN)
+
+/-- If the graded Gram matrix has unit determinant, then every opposite-grade entry
+`gradedGram X s N (Sum.map id Fin.rev k) k` is a unit. -/
+theorem isUnit_gradedGram_apply_sumMap_rev [CommRing R] {N : R}
+    (h : IsUnit (gradedGram X s N).det) (k : X ⊕ Fin s) :
+    IsUnit (gradedGram X s N (Sum.map id Fin.rev k) k) := by
+  have h1 : ((gradedGram X s N)⁻¹ * gradedGram X s N) k k = 1 := by
+    rw [Matrix.nonsing_inv_mul _ h, Matrix.one_apply_eq]
+  have h2 : ((gradedGram X s N)⁻¹ * gradedGram X s N) k k =
+      (gradedGram X s N)⁻¹ k (Sum.map id Fin.rev k) *
+        gradedGram X s N (Sum.map id Fin.rev k) k :=
+    mul_gradedGram_apply_sumMap_rev N (gradedGram X s N)⁻¹ k k
+  exact isUnit_of_mul_isUnit_right ((h2.symm.trans h1) ▸ isUnit_one)
 
 /-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/
 theorem inv_gradedGram_apply_eq_zero_of_add_ne_zero [CommRing R] {N : R} {i k : X ⊕ Fin s}

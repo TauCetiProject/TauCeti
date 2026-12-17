@@ -316,8 +316,8 @@ theorem trace_mul_siegelTransvection (A : Matrix n n R) (w : n → R) (c : R) :
       A.trace + (σ ∘ u) ⬝ᵥ (Q * A) *ᵥ (w + c • u) - ε * ((σ ∘ w) ⬝ᵥ (Q * A) *ᵥ u) := by
   have h_tr_vec (a b : n → R) :
       (A * vecMulVec a ((σ ∘ b) ᵥ* Q)).trace = (σ ∘ b) ⬝ᵥ (Q * A) *ᵥ a := by
-    rw [mul_vecMulVec, trace_vecMulVec, dotProduct_comm, dotProduct_mulVec,
-      Matrix.vecMul_vecMul, ← dotProduct_mulVec]
+    rw [mul_vecMulVec, trace_vecMulVec, dotProduct_comm]
+    simp [dotProduct_mulVec, Matrix.vecMul_vecMul]
   simp only [siegelTransvection_def, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_one,
     Matrix.mul_smul, trace_sub, trace_add, trace_smul, smul_eq_mul, h_tr_vec]
 
