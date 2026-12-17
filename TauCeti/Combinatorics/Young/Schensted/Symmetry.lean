@@ -432,7 +432,7 @@ private theorem robinsonSchenstedKnuth_ofFn_snd {n : ℕ} (σ : Equiv.Perm (Fin 
   -- of both, which is `Equiv.Perm.findIdx?_robinsonSchensted_ofFn_eq_some`.
   have hQt := isTableauRows_robinsonSchenstedKnuth_snd hsorted
   have hPt := isTableauRows_robinsonSchensted_fst (ofFn ⇑σ⁻¹)
-  refine eq_of_forall_mem_getD_iff hQt.nil_notMem hPt.nil_notMem hQt.sortedLE hPt.sortedLE
+  refine eq_of_forall_mem_getD hQt.nil_notMem hPt.nil_notMem hQt.sortedLE hPt.sortedLE
     hQ.1 hP.1 fun i k => ?_
   have hk : (k : ℕ) < (ofFn fun k => (k, σ k)).length := by simp
   have hrow := findIdx?_robinsonSchenstedKnuth_snd hk

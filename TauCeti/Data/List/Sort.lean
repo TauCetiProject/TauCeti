@@ -35,7 +35,7 @@ entry is the greatest (`List.SortedLE.isGreatest_getElem_of_not_succ_lt`).
 A list of nonempty weakly increasing rows, for instance the rows of a semistandard tableau, is
 determined by the entries of each row, counted with multiplicity (`List.eq_of_forall_getD_perm`).
 If no row has repeated entries, then the set of entries of each row suffices
-(`List.eq_of_forall_mem_getD_iff`).
+(`List.eq_of_forall_mem_getD`).
 
 ## Insertion sort for a relation that is not transitive
 
@@ -152,7 +152,7 @@ theorem eq_of_forall_getD_perm (hnil₁ : [] ∉ T₁) (hnil₂ : [] ∉ T₂)
 /-- Two lists of nonempty weakly increasing rows, none of which has repeated entries, are equal if
 they have the same set of entries in each row. An entry may occur in several rows, and rows beyond
 the last one are read as empty. -/
-theorem eq_of_forall_mem_getD_iff (hnil₁ : [] ∉ T₁) (hnil₂ : [] ∉ T₂)
+theorem eq_of_forall_mem_getD (hnil₁ : [] ∉ T₁) (hnil₂ : [] ∉ T₂)
     (hsort₁ : ∀ row ∈ T₁, row.SortedLE) (hsort₂ : ∀ row ∈ T₂, row.SortedLE)
     (hnodup₁ : ∀ row ∈ T₁, row.Nodup) (hnodup₂ : ∀ row ∈ T₂, row.Nodup)
     (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ := by
