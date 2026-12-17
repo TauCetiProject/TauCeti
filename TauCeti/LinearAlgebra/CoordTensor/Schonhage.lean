@@ -15,10 +15,11 @@ import TauCeti.Logic.Equiv.Fin.Rotate
 /-!
 # Schönhage's example
 
-Schönhage's example combines a `k × n` outer product with an independent scalar product
-of length `m`. For `k = n = 4` and `m = 9` over a field, 25 exact bilinear products are
-necessary, yet 17 approximate products suffice. This saving is an input to the
-application of Schönhage's asymptotic sum inequality to matrix multiplication.
+We combine a `k × n` outer product with an independent scalar product of length `m`.
+Schönhage chooses `m = (k - 1) * (n - 1)`, with subtraction in `ℕ`. For `k = n = 4`
+this gives `m = 9`. Over a field, 25 exact bilinear products are then necessary, yet
+17 approximate products suffice. This saving is an input to the application of
+Schönhage's asymptotic sum inequality to matrix multiplication.
 
 ## Main results
 
@@ -44,6 +45,8 @@ universe u
 
 variable {F : Type u} {k n m r : ℕ}
 
+namespace Schonhage
+
 -- Drop the singleton indices and read the output pair in input order.
 private def leftIndex (k m : ℕ) : (Fin k ⊕ Fin m) ≃ Fin (k * 1 + 1 * m) :=
   (Equiv.sumCongr ((Equiv.prodUnique _ _).symm.trans finProdFinEquiv)
@@ -63,58 +66,20 @@ private def entry (F : Type*) [Zero F] [One F] :
   | inr u, inr v, inr _ => if u = v then 1 else 0
   | _, _, _ => 0
 
-private theorem coeff_mmRect_add_mmRect [AddZeroClass F] [One F] (k n m : ℕ) :
-    ∀ x, (mmRect F k 1 n + mmRect F 1 m 1).coeff x =
-      entry F ((leftIndex k m).symm (x 0)) ((rightIndex n m).symm (x 1))
-        ((outputIndex k n).symm (x 2)) := by
-  simp only [Fin.forall_fin_succ_pi, Fin.forall_fin_zero_pi]
-  refine (leftIndex k m).surjective.forall.mpr fun i =>
-    (rightIndex n m).surjective.forall.mpr fun j =>
-    (outputIndex k n).surjective.forall.mpr fun p => ?_
-  -- On dependent tuples the three projections of Fin.cons reduce definitionally.
-  refine Eq.trans (coeff_add _ _ _) (Eq.trans (b := entry F i j p) ?_ ?_)
-  · cases i <;> cases j <;> cases p <;>
-      simp only [leftIndex, rightIndex, outputIndex, Equiv.trans_apply, Equiv.sumCongr_apply,
-        map_inl, map_inr, Equiv.prodUnique_symm_apply, Equiv.uniqueProd_symm_apply,
-        Fin.default_eq_zero, Equiv.prodComm_apply, Equiv.refl_apply,
-        finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
-    case inl.inl.inl i j p =>
-      have hi := (finProdFinEquiv (i, (0 : Fin 1))).isLt
-      have hj := (finProdFinEquiv ((0 : Fin 1), j)).isLt
-      have hp := (finProdFinEquiv p.swap).isLt
-      rw [dite_eq_left (by intro a; fin_cases a <;> assumption),
-        dite_eq_right (fun h => hi.not_ge (h 0)), add_zero]
-      -- The dependent casts into the first block reduce to the original pair indices.
-      refine (mmRectArray_apply F k 1 n (finProdFinEquiv (i, 0)) (finProdFinEquiv (0, j))
-        (finProdFinEquiv p.swap)).trans ?_
-      rcases p with ⟨u, v⟩
-      simp [entry, and_comm, eq_comm]
-    case inr.inr.inr u v w =>
-      have hu := Nat.le_add_right (k * 1) (finProdFinEquiv ((0 : Fin 1), u)).val
-      have hv := Nat.le_add_right (1 * n) (finProdFinEquiv (v, (0 : Fin 1))).val
-      have hw := Nat.le_add_right (n * k) w.val
-      rw [dite_eq_right (fun h => hu.not_gt (h 0)),
-        dite_eq_left (by intro a; fin_cases a <;> assumption), zero_add]
-      refine Eq.trans (b := mmRectArray F 1 m 1 (finProdFinEquiv (0, u))
-        (finProdFinEquiv (v, 0)) w) ?_ (by
-          rw [mmRectArray_apply, entry]
-          simp [Fin.fin_one_eq_zero])
-      -- The second block reads the array after subtracting each offset.
-      refine congr (congrArg₂ (mmRectArray F 1 m 1) ?_ ?_) ?_ <;>
-        exact Fin.ext (Nat.add_sub_cancel_left _ _)
-    all_goals
-      rename_i i j p
-      rw [dite_eq_right, dite_eq_right, zero_add]
-      · rfl
-      · intro h
-        first | exact (h 0).not_gt (finProdFinEquiv (i, (0 : Fin 1))).isLt
-              | exact (h 1).not_gt (finProdFinEquiv ((0 : Fin 1), j)).isLt
-              | exact (h 2).not_gt (finProdFinEquiv p.swap).isLt
-      · intro h
-        first | exact (h 0).not_ge (Nat.le_add_right _ _)
-              | exact (h 1).not_ge (Nat.le_add_right _ _)
-              | exact (h 2).not_ge (Nat.le_add_right _ _)
-  · congr 1 <;> exact (Equiv.symm_apply_apply _ _).symm
+private theorem mmRect_add_mmRect_eq_ofArray3 [AddZeroClass F] [One F] (k n m : ℕ) :
+    mmRect F k 1 n + mmRect F 1 m 1 =
+      ofArray3 F (k * 1 + 1 * m) (1 * n + m * 1) (n * k + 1 * 1) fun i j p =>
+        entry F ((leftIndex k m).symm i) ((rightIndex n m).symm j) ((outputIndex k n).symm p) := by
+  rw [mmRect_eq_ofArray3, mmRect_eq_ofArray3, ofArray3_add_ofArray3]
+  congr 1
+  funext x y z
+  obtain ⟨i, rfl⟩ := (leftIndex k m).surjective x
+  obtain ⟨j, rfl⟩ := (rightIndex n m).surjective y
+  obtain ⟨p, rfl⟩ := (outputIndex k n).surjective z
+  simp only [Equiv.symm_apply_apply]
+  simp only [leftIndex, rightIndex, outputIndex, Equiv.trans_apply, Equiv.symm_apply_apply]
+  cases i <;> cases j <;> cases p <;>
+    simp [entry, mmRectArray_apply, Fin.fin_one_eq_zero, Prod.swap, Prod.ext_iff, and_comm, eq_comm]
 
 -- The three coordinates of each unit entry, shared by both rank bounds.
 private def leftCoord (p : Fin k × Fin n ⊕ Fin m) := p.map Prod.fst id
@@ -123,7 +88,7 @@ private def rightCoord (p : Fin k × Fin n ⊕ Fin m) := p.map Prod.snd id
 
 private def outputCoord (p : Fin k × Fin n ⊕ Fin m) := p.map id (fun _ => (0 : Fin 1))
 
-private theorem tensorRank_add_le [CommSemiring F] (k n m : ℕ) :
+private theorem tensorRank_mmRect_add_mmRect_le [CommSemiring F] (k n m : ℕ) :
     (mmRect F k 1 n + mmRect F 1 m 1).tensorRank ≤ k * n + m := by
   let A : (Fin k ⊕ Fin m) → (Fin k × Fin n ⊕ Fin m) → F :=
     fun x t => if x = leftCoord t then 1 else 0
@@ -131,29 +96,23 @@ private theorem tensorRank_add_le [CommSemiring F] (k n m : ℕ) :
     fun y t => if y = rightCoord t then 1 else 0
   let D : (Fin k × Fin n ⊕ Fin 1) → (Fin k × Fin n ⊕ Fin m) → F :=
     fun z t => if z = outputCoord t then 1 else 0
-  have h (x y z) : entry F x y z = ∑ t, A x t * B y t * D z t := by
+  have h (x y z) : ∑ t, A x t * B y t * D z t = entry F x y z := by
+    have hpair (i : Fin k) (j : Fin n) (p : Fin k × Fin n) :
+        (if i = p.1 then (1 : F) else 0) * (if j = p.2 then 1 else 0) =
+          if (i, j) = p then 1 else 0 := by
+      simp only [ite_zero_mul_ite_zero, mul_one, Prod.ext_iff]
     cases x <;> cases y <;> cases z <;>
-      simp only [Fintype.sum_sum_type, A, B, D, leftCoord, rightCoord, outputCoord, entry,
-        map_inl, map_inr, inl.injEq, inr.injEq, id_eq, Fin.fin_one_eq_zero, reduceCtorEq,
-        ↓reduceIte, mul_ite, mul_one, mul_zero, ite_self, Finset.sum_ite_eq, Finset.mem_univ,
-        Finset.sum_const_zero, add_zero, zero_add]
-    simp [Prod.ext_iff, ← ite_and, and_comm]
-  have hc : Fintype.card (Fin k × Fin n ⊕ Fin m) = k * n + m := by simp
-  rw [← hc]
-  -- The three dependent projections of Fin.cons reduce to the displayed matrices.
-  refine tensorRank_le_card
-    (Fin.cons (Matrix.of fun i => A ((leftIndex k m).symm i))
-      (Fin.cons (Matrix.of fun j => B ((rightIndex n m).symm j))
-        (Fin.cons (Matrix.of fun p => D ((outputIndex k n).symm p)) finZeroElim)))
-    (funext fun x => ?_)
-  rw [coeff_mmRect_add_mmRect, h]
-  simp only [Fin.prod_univ_three]
-  rfl
+      simp [A, B, D, leftCoord, rightCoord, outputCoord, entry, Fintype.sum_sum_type,
+        Fin.fin_one_eq_zero, hpair, mul_ite]
+  rw [tensorRank_le_iff, mmRect_add_mmRect_eq_ofArray3]
+  simpa only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] using
+    (hasDecomposition_ofArray3_equiv_iff (Fin k × Fin n ⊕ Fin m)
+      (leftIndex k m) (rightIndex n m) (outputIndex k n) (entry F)).mpr ⟨A, B, D, h⟩
 
 -- If 1 has an additive inverse, pass to a residue field. Otherwise expand the
 -- product of all unit entries and choose a summand with no additive inverse.
 -- Reusing a term would make that summand a multiple of a summand of zero.
-private theorem le_or_exists_field_of_decomposition [CommSemiring F] [Nontrivial F]
+private theorem le_or_exists_field_of_sum_eq_entry [CommSemiring F] [Nontrivial F]
     (A : (Fin k ⊕ Fin m) → Fin r → F) (B : (Fin n ⊕ Fin m) → Fin r → F)
     (D : (Fin k × Fin n ⊕ Fin 1) → Fin r → F)
     (h : ∀ x y z, ∑ t, A x t * B y t * D z t = entry F x y z) :
@@ -200,12 +159,12 @@ private theorem le_or_exists_field_of_decomposition [CommSemiring F] [Nontrivial
   rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, hc, hj, hl]
   exact hu.mul_right c
 
-private theorem le_of_decomposition [CommSemiring F] [Nontrivial F]
+private theorem le_of_sum_eq_entry [CommSemiring F] [Nontrivial F]
     (A₀ : (Fin k ⊕ Fin m) → Fin r → F) (B₀ : (Fin n ⊕ Fin m) → Fin r → F)
     (D₀ : (Fin k × Fin n ⊕ Fin 1) → Fin r → F)
     (h₀ : ∀ x y z, ∑ t, A₀ x t * B₀ y t * D₀ z t = entry F x y z) :
     k * n + m ≤ r := by
-  obtain hr | ⟨K, _, ⟨φ⟩⟩ := le_or_exists_field_of_decomposition A₀ B₀ D₀ h₀
+  obtain hr | ⟨K, _, ⟨φ⟩⟩ := le_or_exists_field_of_sum_eq_entry A₀ B₀ D₀ h₀
   · exact hr
   let A x t := φ (A₀ x t)
   let B y t := φ (B₀ y t)
@@ -226,8 +185,9 @@ private theorem le_of_decomposition [CommSemiring F] [Nontrivial F]
   let L := Matrix.of fun i => A (inl i)
   -- Subtract combinations of the scalar-product rows to kill the columns indexed by e.
   let G := L.submatrix id e * (U.submatrix id e)⁻¹
-  have hG : G * U.submatrix id e = L.submatrix id e :=
-    Matrix.nonsing_inv_mul_cancel_right _ _ (isUnit_iff_ne_zero.mpr he)
+  have hG : G * U.submatrix id e = L.submatrix id e := by
+    dsimp only [G]
+    rw [Matrix.nonsing_inv_mul_cancel_right _ _ (isUnit_iff_ne_zero.mpr he)]
   rw [mul_submatrix_id_left] at hG
   let W := Matrix.of fun t (p : Fin k × Fin n) => (L - G * U) p.1 t * B (inl p.2) t
   let P := Matrix.of fun p => D (inl p)
@@ -254,27 +214,24 @@ private theorem le_of_decomposition [CommSemiring F] [Nontrivial F]
   apply (Nat.le_sub_iff_add_le hm).mp
   simpa [hp, Finset.card_compl] using (rank_mul_le_right P W).trans hw
 
+end Schonhage
+
+open Schonhage
+
 /-- The direct sum of a `k × n` outer product and a scalar product of length `m` has
 tensor rank `k * n + m` over every nontrivial commutative semiring. -/
 @[simp]
 public theorem tensorRank_mmRect_add_mmRect (F : Type*) [CommSemiring F] [Nontrivial F]
     (k n m : ℕ) :
     (mmRect F k 1 n + mmRect F 1 m 1).tensorRank = k * n + m := by
-  refine le_antisymm (tensorRank_add_le k n m) ?_
-  obtain ⟨A, hA⟩ := hasDecomposition_iff.mp
-    (tensorRank_le_iff.mp (le_refl (mmRect F k 1 n + mmRect F 1 m 1).tensorRank))
-  refine le_of_decomposition (fun i => A 0 (leftIndex k m i))
-    (fun j => A 1 (rightIndex n m j)) (fun p => A 2 (outputIndex k n p)) ?_
-  intro i j p
-  let x : ∀ a, Fin ((mmRect F k 1 n + mmRect F 1 m 1).dim a) :=
-    Fin.cons (leftIndex k m i) (Fin.cons (rightIndex n m j)
-      (Fin.cons (outputIndex k n p) finZeroElim))
-  have hx := (congrFun hA x).symm.trans (coeff_mmRect_add_mmRect k n m x)
-  -- Unfold the dependent tuple x at 0, 1 and 2 before cancelling the equivalences.
-  have h₀ : x 0 = leftIndex k m i := rfl
-  have h₁ : x 1 = rightIndex n m j := rfl
-  have h₂ : x 2 = outputIndex k n p := rfl
-  simpa only [Fin.prod_univ_three, h₀, h₁, h₂, Equiv.symm_apply_apply] using hx
+  refine le_antisymm (tensorRank_mmRect_add_mmRect_le k n m) ?_
+  have h := hasDecomposition_ofArray3_equiv_iff (Fin (mmRect F k 1 n + mmRect F 1 m 1).tensorRank)
+    (leftIndex k m) (rightIndex n m) (outputIndex k n) (entry F)
+  rw [Fintype.card_fin, ← mmRect_add_mmRect_eq_ofArray3] at h
+  obtain ⟨A, B, D, hA⟩ := h.mp (tensorRank_le_iff.mp le_rfl)
+  exact le_of_sum_eq_entry A B D hA
+
+namespace Schonhage
 
 section Approximation
 
@@ -283,28 +240,30 @@ variable [Ring F]
 -- Use row and column zero for the corrections. Each scalar-product variable occurs
 -- once with coefficient X in the interior and once with coefficient -X on the boundary.
 private noncomputable def leftFactor :
-    (Fin (k + 1) ⊕ Fin (k * n)) → Fin (k + 1) × Fin (n + 1) → F[X]
-  | inl i, p => if i = p.1 then 1 else 0
-  | inr u, p => (if (u.divNat.succ, u.modNat.succ) = p then X else 0) -
+    (Fin (k + 1) ⊕ Fin (k * n)) → Option (Fin (k + 1) × Fin (n + 1)) → F[X]
+  | x, none => if x.isLeft then 1 else 0
+  | inl i, some p => if i = p.1 then 1 else 0
+  | inr u, some p => (if (u.divNat.succ, u.modNat.succ) = p then X else 0) -
       (if (0, u.modNat.succ) = p then X else 0)
 
 private noncomputable def rightFactor :
-    (Fin (n + 1) ⊕ Fin (k * n)) → Fin (k + 1) × Fin (n + 1) → F[X]
-  | inl j, p => if j = p.2 then 1 else 0
-  | inr v, p => (if (v.divNat.succ, v.modNat.succ) = p then X else 0) -
+    (Fin (n + 1) ⊕ Fin (k * n)) → Option (Fin (k + 1) × Fin (n + 1)) → F[X]
+  | x, none => if x.isLeft then 1 else 0
+  | inl j, some p => if j = p.2 then 1 else 0
+  | inr v, some p => (if (v.divNat.succ, v.modNat.succ) = p then X else 0) -
       (if (v.divNat.succ, 0) = p then X else 0)
 
 -- At the scalar output the boundary terms cancel all first-order contributions.
 private theorem sum_leftFactor_mul_rightFactor (x : Fin (k + 1) ⊕ Fin (k * n))
     (y : Fin (n + 1) ⊕ Fin (k * n)) :
-    (∑ p : Fin (k + 1) × Fin (n + 1), leftFactor x p * rightFactor y p : F[X]) =
+    (∑ p : Fin (k + 1) × Fin (n + 1), leftFactor x (some p) * rightFactor y (some p) : F[X]) =
       (if x.isLeft ∧ y.isLeft then 1 else 0) + C (entry F x y (inr 0)) * X ^ 2 := by
   cases x <;> cases y
   · simp [leftFactor, rightFactor, entry, Fintype.sum_prod_type, mul_ite]
   · simp [leftFactor, rightFactor, entry, mul_sub, mul_ite, Finset.sum_sub_distrib]
   · simp only [leftFactor, sub_mul, ite_mul, zero_mul, Finset.sum_sub_distrib]
     simp [rightFactor, entry]
-  · rename_i u v
+  case inr.inr u v =>
     have he : u.divNat = v.divNat ∧ u.modNat = v.modNat ↔ u = v := by
       simpa only [finProdFinEquiv_symm_apply, Prod.mk.injEq] using
         (finProdFinEquiv.symm.injective.eq_iff (a := u) (b := v))
@@ -318,17 +277,19 @@ private noncomputable def outputFactor :
   | inr _, none => -1
   | inr _, some _ => 1
 
+private noncomputable def approximation (x : Fin (k + 1) ⊕ Fin (k * n))
+    (y : Fin (n + 1) ⊕ Fin (k * n)) (z : Fin (k + 1) × Fin (n + 1) ⊕ Fin 1) : F[X] :=
+  ∑ t, leftFactor x t * rightFactor y t * outputFactor z t
+
 private theorem coeff_approximation (x : Fin (k + 1) ⊕ Fin (k * n))
     (y : Fin (n + 1) ⊕ Fin (k * n)) (z : Fin (k + 1) × Fin (n + 1) ⊕ Fin 1)
     (d : ℕ) (hd : d ≤ 2) :
-    (∑ t : Option (Fin (k + 1) × Fin (n + 1)),
-      t.elim (if x.isLeft then 1 else 0) (leftFactor x) *
-      t.elim (if y.isLeft then 1 else 0) (rightFactor y) *
-      outputFactor z t : F[X]).coeff d = if d = 2 then entry F x y z else 0 := by
+    (approximation x y z : F[X]).coeff d = if d = 2 then entry F x y z else 0 := by
+  rw [approximation]
   cases z with
   | inl p =>
     simp only [outputFactor, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
-      ite_true, Option.elim_some, Polynomial.coeff_mul_X_pow']
+      ite_true, Polynomial.coeff_mul_X_pow']
     rcases hd.eq_or_lt with rfl | h
     · have hx : constantCoeff (X : F[X]) = 0 := by simp
       cases x <;> cases y <;>
@@ -337,35 +298,46 @@ private theorem coeff_approximation (x : Fin (k + 1) ⊕ Fin (k * n))
     · simp [h.not_ge, h.ne]
   | inr w =>
     rw [Fin.fin_one_eq_zero w]
-    simp only [Fintype.sum_option, outputFactor, Option.elim_none, Option.elim_some,
-      mul_one, mul_neg_one, ite_zero_mul_ite_zero, sum_leftFactor_mul_rightFactor,
-      neg_add_cancel_left, Polynomial.coeff_C_mul_X_pow]
+    simp only [Fintype.sum_option, outputFactor, mul_one, mul_neg_one,
+      sum_leftFactor_mul_rightFactor]
+    simp only [leftFactor, rightFactor, ite_zero_mul_ite_zero, mul_one, neg_add_cancel_left,
+      Polynomial.coeff_C_mul_X_pow]
 
 end Approximation
+
+-- Read polynomial factors in the same block coordinates as the exact decomposition.
+private theorem hasBorderDecomposition_mmRect_add_mmRect_of_coeff [CommSemiring F]
+    {κ : Type*} [Fintype κ] {h : ℕ}
+    (A : (Fin k ⊕ Fin m) → κ → F[X]) (B : (Fin n ⊕ Fin m) → κ → F[X])
+    (D : (Fin k × Fin n ⊕ Fin 1) → κ → F[X])
+    (hc : ∀ x y z d, d ≤ h →
+      (∑ t, A x t * B y t * D z t).coeff d = if d = h then entry F x y z else 0) :
+    (mmRect F k 1 n + mmRect F 1 m 1).HasBorderDecomposition h (Fintype.card κ) := by
+  have hT := (hasDecomposition_ofArray3_equiv_iff κ (leftIndex k m) (rightIndex n m)
+    (outputIndex k n) fun x y z => ∑ t, A x t * B y t * D z t).mpr ⟨A, B, D, fun _ _ _ => rfl⟩
+  rw [mmRect_add_mmRect_eq_ofArray3, hasBorderDecomposition_iff]
+  -- Evaluate the coordinates before identifying both formats with the same dimension vector.
+  simp only [hasDecomposition_iff, funext_iff, coeff_ofArray3] at hT ⊢
+  simp only [dim_ofArray3] at hT ⊢
+  obtain ⟨M, hM⟩ := hT
+  refine ⟨M, fun x => ?_⟩
+  simp only [← hM x, hc _ _ _ h le_rfl, ↓reduceIte, true_and]
+  intro j hj
+  rw [hc _ _ _ j hj.le, ite_eq_right hj.ne]
 
 private theorem hasBorderDecomposition_mmRect_add_mmRect_succ [CommRing F] (k n : ℕ) :
     (mmRect F (k + 1) 1 (n + 1) + mmRect F 1 (k * n) 1).HasBorderDecomposition 2
       ((k + 1) * (n + 1) + 1) := by
-  let A := fun (i : Fin (k + 1) ⊕ Fin (k * n)) (t : Option (Fin (k + 1) × Fin (n + 1))) =>
-    (t.elim (if i.isLeft then 1 else 0) (leftFactor i) : F[X])
-  let B := fun (j : Fin (n + 1) ⊕ Fin (k * n)) (t : Option (Fin (k + 1) × Fin (n + 1))) =>
-    (t.elim (if j.isLeft then 1 else 0) (rightFactor j) : F[X])
-  have hc : Fintype.card (Option (Fin (k + 1) × Fin (n + 1))) = (k + 1) * (n + 1) + 1 := by simp
-  rw [← hc]
-  -- As for exact rank, Fin.cons projects definitionally to the three factor matrices.
-  refine hasBorderDecomposition_card
-    (Fin.cons (Matrix.of fun i => A ((leftIndex (k + 1) (k * n)).symm i))
-      (Fin.cons (Matrix.of fun j => B ((rightIndex (n + 1) (k * n)).symm j))
-        (Fin.cons (Matrix.of fun p => outputFactor ((outputIndex (k + 1) (n + 1)).symm p))
-          finZeroElim))) fun x => ?_
-  simp only [Fin.prod_univ_three, coeff_mmRect_add_mmRect]
-  have h := coeff_approximation (F := F) ((leftIndex (k + 1) (k * n)).symm (x 0))
-    ((rightIndex (n + 1) (k * n)).symm (x 1)) ((outputIndex (k + 1) (n + 1)).symm (x 2))
-  exact ⟨(h 2 le_rfl).trans (ite_eq_left rfl), fun j hj =>
-    (h j hj.le).trans (ite_eq_right hj.ne)⟩
+  have hc := coeff_approximation (F := F) (k := k) (n := n)
+  simp only [approximation] at hc
+  simpa only [Fintype.card_option, Fintype.card_prod, Fintype.card_fin] using
+    hasBorderDecomposition_mmRect_add_mmRect_of_coeff
+      (leftFactor (F := F) (k := k) (n := n)) rightFactor outputFactor hc
 
-/-- Schönhage's simultaneous outer and scalar products have a degree-two approximation
-with one extra term beyond the outer-product entries. -/
+end Schonhage
+
+/-- Over any commutative ring, the direct sum of a `k × n` outer product and a scalar product
+of length `(k - 1) * (n - 1)` has a degree-two approximate decomposition with `k * n + 1` terms. -/
 public theorem hasBorderDecomposition_mmRect_add_mmRect (F : Type*) [CommRing F] (k n : ℕ) :
     (mmRect F k 1 n + mmRect F 1 ((k - 1) * (n - 1)) 1).HasBorderDecomposition 2
       (k * n + 1) := by
@@ -376,7 +348,7 @@ public theorem hasBorderDecomposition_mmRect_add_mmRect (F : Type*) [CommRing F]
   all_goals
     apply HasBorderDecomposition.mono_degree _ (Nat.zero_le 2)
     rw [hasBorderDecomposition_zero_iff, ← tensorRank_le_iff]
-    exact (tensorRank_add_le _ _ _).trans (by simp)
+    exact (tensorRank_mmRect_add_mmRect_le _ _ _).trans (by simp)
 
 /-- Schönhage's bound on the border rank of an outer product computed simultaneously
 with a scalar product of length `(k - 1) * (n - 1)`. -/
