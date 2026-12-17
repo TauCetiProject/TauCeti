@@ -332,8 +332,9 @@ private theorem mulAmbient_apply (a b : GriessEvenAmbient θ) :
     mulAmbient θ a b = (mulOperator θ a b, mulFunction θ a b) := by
   simp [mulAmbient]
 
-private theorem griessEvenSubtype_injective : Function.Injective (griessEvenSubtype θ) :=
-  fun _ _ h ↦ Prod.ext (Subtype.ext (congr_arg Prod.fst h)) (Subtype.ext (congr_arg Prod.snd h))
+private theorem griessEvenSubtype_injective : Function.Injective (griessEvenSubtype θ) := by
+  rw [griessEvenSubtype, LinearMap.coe_prodMap]
+  exact (Submodule.injective_subtype _).prodMap (Submodule.injective_subtype _)
 
 private theorem mulAmbient_mem_range (a b : GriessEven θ) :
     (mulAmbient θ).compl₁₂ (griessEvenSubtype θ) (griessEvenSubtype θ) a b ∈
