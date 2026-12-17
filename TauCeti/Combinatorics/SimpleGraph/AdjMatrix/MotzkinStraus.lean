@@ -109,9 +109,11 @@ private theorem dotProduct_mulVec_adjMatrix_add_smul_single_sub_single {i j : V}
 
 omit [DecidableEq V] in
 /-- The Motzkin–Straus inequality for a vector whose support is a clique. -/
-private theorem dotProduct_mulVec_adjMatrix_le_of_isClique_support [Nonempty V] {v : V → ℝ}
+private theorem dotProduct_mulVec_adjMatrix_le_of_isClique_support {v : V → ℝ}
     (hc : G.IsClique (Function.support v)) :
     v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 := by
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp
   have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.cliqueNum_ne_zero_of_finite.pos
   have hcs : G.IsClique (({x | v x ≠ 0} : Finset V) : Set V) := fun a ha b hb hab ↦
     hc (by simpa using ha) (by simpa using hb) hab
@@ -182,7 +184,7 @@ private theorem exists_card_support_lt_of_not_isClique_support {v : V → ℝ} (
 omit [DecidableEq V] in
 /-- **The Motzkin–Straus inequality.** With `ω` the clique number, each entrywise nonnegative
 `v` has `vᵀ A v ≤ (1 - 1/ω) (∑ v)²`. -/
-theorem dotProduct_mulVec_adjMatrix_le_of_nonneg [Nonempty V] (v : V → ℝ) (hv : 0 ≤ v) :
+theorem dotProduct_mulVec_adjMatrix_le_of_nonneg (v : V → ℝ) (hv : 0 ≤ v) :
     v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 := by
   induction hn : #{x | v x ≠ 0} using Nat.strong_induction_on generalizing v with
   | _ n ih =>
@@ -231,13 +233,6 @@ theorem dotProduct_mulVec_adjMatrix_le_cliqueNum [Nonempty V] :
       v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) = 1 - 1 / (G.cliqueNum : ℝ) :=
   ⟨G.dotProduct_mulVec_adjMatrix_le_of_nonneg, G.exists_dotProduct_mulVec_adjMatrix_eq_cliqueNum⟩
 
-/-- A unit vector at which the adjacency form takes the value `θ₁`. -/
-private theorem exists_dotProduct_self_eq_one_and_eq_largestEigenvalue [Nonempty V] :
-    ∃ x : V → ℝ, x ⬝ᵥ x = 1 ∧ x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) = G.largestEigenvalue := by
-  obtain ⟨x, hx1, hx⟩ :=
-    G.exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul ⟨0, Fintype.card_pos⟩
-  exact ⟨x, hx1, by rw [hx, dotProduct_smul, hx1, smul_eq_mul, mul_one, largestEigenvalue_def]⟩
-
 /-- **Wilf's bound.** With `ω` the clique number and `n` the number of vertices,
 `θ₁ ≤ (1 - 1/ω) n`. -/
 theorem largestEigenvalue_le_one_sub_mul_card [Nonempty V] :
@@ -245,7 +240,7 @@ theorem largestEigenvalue_le_one_sub_mul_card [Nonempty V] :
   have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.cliqueNum_ne_zero_of_finite.pos
   have hc : 0 ≤ 1 - 1 / (G.cliqueNum : ℝ) := sub_nonneg.2 <| (div_le_one hω).2 <|
     Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 G.cliqueNum_ne_zero_of_finite)
-  obtain ⟨x, hx1, hθ⟩ := G.exists_dotProduct_self_eq_one_and_eq_largestEigenvalue
+  obtain ⟨x, hx1, hθ⟩ := G.exists_dotProduct_self_eq_one_and_dotProduct_mulVec_eq_largestEigenvalue
   let y : V → ℝ := fun i ↦ |x i|
   have hy0 : 0 ≤ y := fun i ↦ abs_nonneg (x i)
   have hxy : x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) ≤ y ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) :=
@@ -266,7 +261,7 @@ theorem largestEigenvalue_le_one_sub_mul_card [Nonempty V] :
 `θ₁² ≤ 2 (1 - 1/ω) m`. -/
 theorem largestEigenvalue_sq_le_one_sub_mul_card_edgeFinset [Nonempty V] :
     G.largestEigenvalue ^ 2 ≤ 2 * (1 - 1 / (G.cliqueNum : ℝ)) * #G.edgeFinset := by
-  obtain ⟨x, hx1, hθ⟩ := G.exists_dotProduct_self_eq_one_and_eq_largestEigenvalue
+  obtain ⟨x, hx1, hθ⟩ := G.exists_dotProduct_self_eq_one_and_dotProduct_mulVec_eq_largestEigenvalue
   let f : Sym2 V → ℝ := Sym2.lift ⟨fun a b ↦ x a * x b, fun _ _ ↦ mul_comm _ _⟩
   -- `θ₁ = 2 ∑_{ab ∈ E} x_a x_b`, and the form at `x²` is `2 ∑_{ab ∈ E} (x_a x_b)²`.
   have hθf : G.largestEigenvalue = 2 * ∑ e ∈ G.edgeFinset, f e :=
