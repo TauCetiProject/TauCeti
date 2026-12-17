@@ -265,7 +265,6 @@ theorem exists_norm_iteratedFDeriv_displacementIsotopyHomeomorph_symm_uncurry_le
   obtain ⟨K, hK⟩ := exists_norm_iteratedFDeriv_homeomorph_symm_le (𝕜 := ℝ) (E := ℝ × E) n
     (max 1 (((1 - c)⁻¹ : ℝ≥0) : ℝ) * (1 + R * M)) (1 + 2 ^ n * (R * M))
   refine ⟨K, fun {h} hu {ρ} hρ hh hρn hR hM k hk hkn p ↦ ?_⟩
-  have hn : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast hk.trans hkn
   have hhd : Differentiable ℝ h := hh.differentiable (by exact_mod_cast (by omega : n ≠ 0))
   have hρd : Differentiable ℝ ρ := hρn.differentiable (by exact_mod_cast (by omega : n ≠ 0))
   set H := displacementIsotopyTotalHomeomorph hu hc hρ hρn.continuous
@@ -287,7 +286,7 @@ theorem exists_norm_iteratedFDeriv_displacementIsotopyHomeomorph_symm_uncurry_le
     funext fun q ↦ by simp [H]
   rw [hg]
   refine ((ContinuousLinearMap.snd ℝ ℝ E).norm_iteratedFDeriv_comp_left
-    (contDiff_displacementIsotopyTotalHomeomorph_symm hu hc hρ hh hρn hn).contDiffAt
+    (contDiff_displacementIsotopyTotalHomeomorph_symm hu hc hρ hh hρn).contDiffAt
     (by exact_mod_cast hkn)).trans ?_
   exact (mul_le_of_le_one_left (norm_nonneg _) (ContinuousLinearMap.norm_snd_le ℝ ℝ E)).trans hHs
 
@@ -314,13 +313,7 @@ theorem exists_norm_iteratedFDeriv_displacementIsotopyGenerator_uncurry_le (n : 
   have hρn' : ContDiff ℝ n ρ := hρn.of_le (by exact_mod_cast Nat.le_succ n)
   have hε0 : 0 ≤ ε := (norm_nonneg _).trans (hε 0 (Nat.zero_le n) 0)
   set g : ℝ × E → E := fun p ↦ (displacementIsotopyHomeomorph hu hc p.1 (hρ p.1)).symm p.2
-  have hg : ContDiff ℝ n g := by
-    rcases n with _ | n
-    · exact contDiff_zero.2 ((continuous_snd.comp
-        (displacementIsotopyTotalHomeomorph hu hc hρ hρn.continuous).symm.continuous).congr
-          fun q ↦ by simp [g])
-    · exact contDiff_displacementIsotopyHomeomorph_symm_uncurry hu hc hρ hh hρn'
-        (by exact_mod_cast Nat.le_add_left 1 n)
+  have hg : ContDiff ℝ n g := contDiff_displacementIsotopyHomeomorph_symm_uncurry hu hc hρ hh hρn'
   -- The chain rule bounds `(h - id) ∘ g`, and Leibniz' rule its product with `ρ' ∘ fst`.
   have hug (l : ℕ) (hl : l ≤ n) :
       ‖iteratedFDeriv ℝ l (fun p ↦ h (g p) - g p) p‖ ≤ n ! * ε * max 1 K ^ n :=

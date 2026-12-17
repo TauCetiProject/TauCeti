@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.DisplacementIsotopy.Suspension
 public import TauCeti.Dynamics.Flow.TimeDependent.FlowBox
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.DisplacementIsotopy.Bounds
 
 /-!
@@ -37,7 +36,7 @@ So a prescribed endpoint map `h` close to the identity, inserted before the flow
 slab of regular levels, is realized by a modification of `v` supported in that slab. The steered
 field is as regular as its ingredients: `TauCeti.contDiff_timeDependentFlowBoxPushforward` with
 `TauCeti.contDiff_displacementIsotopyGenerator` makes it `C^n` for a `C^(n+1)` field `v`, a `C^n`
-map `h` and a `C^(n+1)` cutoff `ρ`, `1 ≤ n`.
+map `h` and a `C^(n+1)` cutoff `ρ`.
 
 The modification is also small. At a time `τ` it is `v' τ - v τ = G ∘ φ(τ, τ₀)` with
 `G z = Dφ(τ₀, τ)(z) (Z_τ z)`, and the generator `Z_τ` is bounded by `|ρ'(τ)| ε` and
@@ -62,10 +61,7 @@ This combines the joint bound `‖D^j Z‖ ≤ K ε` for `j ≤ n` on `ℝ × E`
 `C^n` continuity of the pushforward at the zero field: for any jointly `C^n` field `w` whose
 slices are supported in `B`, the derivatives of `(τ, y) ↦ (Ψ_* w) τ y - v τ y` up to order `n`
 are at most a constant times those of `(τ, z) ↦ w τ z`
-(`TauCeti.exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le`). That difference is
-`G ∘ Ψ⁻¹` with `G (τ, x) = Dφ(τ₀, τ)(x) (w τ x)`. The derivatives of `(τ, x) ↦ Dφ(τ₀, τ)(x)` on
-`T × B`, and those of `Ψ⁻¹` on `Ψ (T × B)`, are bounded by continuity and compactness, and
-Leibniz' rule for `G` and the chain rule for `G ∘ Ψ⁻¹` give the estimate.
+(`TauCeti.exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le`).
 
 ## Main results
 
@@ -79,9 +75,6 @@ Leibniz' rule for `G` and the chain rule for `G ∘ Ψ⁻¹` give the estimate.
   the steered field is a
   `C¹`-small change of `v` when the displacement `h - id` is small, with Lipschitz constant small,
   and supported in a fixed compact set.
-* `TauCeti.exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le`: the joint `C^n`
-  size of `Ψ_* w - v` is at most a constant times that of a field `w` with slices supported in a
-  fixed compact set.
 * `exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le`:
   the steered field is a `C^n`-small change of `v`, jointly in the time and the point, linearly
   in the `C^n` size of the displacement.
@@ -97,7 +90,7 @@ Leibniz' rule for `G` and the chain rule for `G ∘ Ψ⁻¹` give the estimate.
 public section
 
 open Set Function TauCeti
-open scoped NNReal Nat Topology
+open scoped NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {K : ℝ≥0}
   {v : ℝ → E → E} {hv : LipschitzWith K (timeDependentSuspension v)} {τ₀ : ℝ}
@@ -215,97 +208,6 @@ theorem exists_forall_norm_timeDependentFlowBoxPushforward_displacementIsotopyGe
         linarith
       _ = _ := by ring
 
-/-- For a jointly `C^(n+1)` field `v`, the map `(τ, z) ↦ Dφ(τ₀, τ)(z)` is jointly `C^n`. -/
-private theorem contDiff_fderiv_timeDependentFlow_uncurry {n : ℕ}
-    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) :
-    ContDiff ℝ n fun p : ℝ × E ↦ fderiv ℝ (timeDependentFlow v hv τ₀ p.1) p.2 :=
-  ContDiff.fderiv (f := fun (p : ℝ × E) (z : E) ↦ timeDependentFlow v hv τ₀ p.1 z)
-    ((contDiff_succ_timeDependentFlow hv n hvs).comp
-      (by fun_prop : ContDiff ℝ (n + 1) fun q : (ℝ × E) × E ↦ ((τ₀, q.1.1), q.2)))
-    contDiff_snd le_rfl
-
-/-- For a jointly `C^(n+1)` field, the derivatives of order at most `n`, jointly in the time and
-the point, of `(τ, z) ↦ Dφ(τ₀, τ)(z)` at the points of `T × B` and those of the inverse flow box
-`Ψ⁻¹ (τ, y) = (τ, φ(τ, τ₀) y)` at the points of `Ψ (T × B)` are bounded, for compact sets `T` and
-`B`. -/
-private theorem exists_forall_norm_iteratedFDeriv_fderiv_timeDependentFlow_le {n : ℕ}
-    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) {T : Set ℝ} (hT : IsCompact T)
-    {B : Set E} (hB : IsCompact B) :
-    ∃ A D, (∀ τ ∈ T, ∀ z ∈ B, ∀ i ≤ n, ‖iteratedFDeriv ℝ i
-        (fun p : ℝ × E ↦ fderiv ℝ (timeDependentFlow v hv τ₀ p.1) p.2) (τ, z)‖ ≤ A) ∧
-      ∀ τ ∈ T, ∀ z ∈ B, ∀ i ≤ n, ‖iteratedFDeriv ℝ i (timeDependentFlowBox hv τ₀).symm
-        (timeDependentFlowBox hv τ₀ (τ, z))‖ ≤ D := by
-  obtain ⟨A, -, hA⟩ := (contDiff_fderiv_timeDependentFlow_uncurry (hv := hv) (τ₀ := τ₀) hvs
-    ).contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ (hT.prod hB)
-      (subset_univ _)
-  obtain ⟨D, -, hD⟩ := ((contDiff_timeDependentFlowBox_symm hv τ₀ n hvs).of_le
-    (by exact_mod_cast Nat.le_succ n)).contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
-      isOpen_univ ((hT.prod hB).image (timeDependentFlowBox hv τ₀).continuous) (subset_univ _)
-  exact ⟨A, D, fun τ hτ z hz i hi ↦ hA i hi (τ, z) ⟨hτ, hz⟩,
-    fun τ hτ z hz i hi ↦ hD i hi _ ⟨(τ, z), ⟨hτ, hz⟩, rfl⟩⟩
-
-/-- **The flow-box pushforward is `C^n`-continuous at the zero field, jointly in the time and the
-point.** Let `v` be jointly `C^(n+1)`, let `T` be a compact set of times and `B` a compact subset
-of `E`. There is a constant `C` such that, for every jointly `C^n` field `w` whose slices are
-supported in `B` and whose derivatives of orders `0` to `n` in `(τ, z)` are bounded by `ε` at the
-times of `T`, the derivatives of orders `0` to `n` in `(τ, y)` of the difference
-`(Ψ_* w) τ y - v τ y` are bounded by `C ε` at the times of `T`. -/
-theorem exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le {n : ℕ}
-    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) {T : Set ℝ} (hT : IsCompact T)
-    {B : Set E} (hB : IsCompact B) :
-    ∃ C, 0 ≤ C ∧ ∀ {w : ℝ → E → E} {ε : ℝ}, ContDiff ℝ n (fun p : ℝ × E ↦ w p.1 p.2) →
-      (∀ τ, support (w τ) ⊆ B) →
-      (∀ τ ∈ T, ∀ z, ∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun p : ℝ × E ↦ w p.1 p.2) (τ, z)‖ ≤ ε) →
-      ∀ τ ∈ T, ∀ y, ∀ j ≤ n, ‖iteratedFDeriv ℝ j (fun p : ℝ × E ↦
-        timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 - v p.1 p.2) (τ, y)‖ ≤ C * ε := by
-  obtain ⟨A, D, hA, hD⟩ :=
-    exists_forall_norm_iteratedFDeriv_fderiv_timeDependentFlow_le (hv := hv) (τ₀ := τ₀) hvs hT hB
-  refine ⟨n ! * (2 ^ n * |A|) * max 1 D ^ n, by positivity, ?_⟩
-  intro w ε hw hsupp hε τ hτ y j hj
-  have hε0 : 0 ≤ ε := (norm_nonneg _).trans (hε τ hτ y 0 (Nat.zero_le n))
-  set z := timeDependentFlow v hv τ τ₀ y
-  -- The difference is `G ∘ Ψ⁻¹` with `G (τ, x) = Dφ(τ₀, τ)(x) (w τ x)`, both `C^n`.
-  have hDφ := contDiff_fderiv_timeDependentFlow_uncurry (hv := hv) (τ₀ := τ₀) hvs
-  set G : ℝ × E → E := fun p ↦ fderiv ℝ (timeDependentFlow v hv τ₀ p.1) p.2 (w p.1 p.2)
-  have hG : ContDiff ℝ n G := hDφ.clm_apply hw
-  have hΦc : ContDiff ℝ n (timeDependentFlowBox hv τ₀).symm :=
-    (contDiff_timeDependentFlowBox_symm hv τ₀ n hvs).of_le (by exact_mod_cast Nat.le_succ n)
-  have hfun : (fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 - v p.1 p.2) =
-      G ∘ (timeDependentFlowBox hv τ₀).symm := by
-    funext p
-    simp [timeDependentFlowBoxPushforward_apply, G]
-  by_cases hz : z ∈ B
-  · -- Leibniz' rule bounds the derivatives of `G` at `Φ (τ, y) = (τ, z)`.
-    have hΨy : (timeDependentFlowBox hv τ₀).symm (τ, y) = (τ, z) := by simp [z]
-    have hGz : ∀ k ≤ n,
-        ‖iteratedFDeriv ℝ k G ((timeDependentFlowBox hv τ₀).symm (τ, y))‖ ≤ 2 ^ n * (|A| * ε) := by
-      intro k hk
-      rw [hΨy]
-      refine ((ContinuousLinearMap.id ℝ (E →L[ℝ] E)).norm_iteratedFDeriv_le_two_pow_mul_of_bilinear
-        ContinuousLinearMap.norm_id_le hDφ hw
-        (fun i hi ↦ (hA τ hτ z hz i hi).trans (le_abs_self _)) (fun i hi ↦ hε τ hτ z i hi)
-        hk).trans ?_
-      gcongr
-      norm_num
-    -- The chain rule through `Ψ⁻¹`, whose derivatives are bounded at `(τ, y) = Ψ (τ, z)`.
-    have hy : timeDependentFlowBox hv τ₀ (τ, z) = (τ, y) := by simp [z]
-    rw [hfun]
-    refine (norm_iteratedFDeriv_comp_le_factorial_mul_pow hG hΦc hj (τ, y) (le_max_left 1 D)
-      hGz fun k _ hk ↦ hy ▸ (hD τ hτ z hz k hk).trans (le_max_right _ _)).trans_eq (by ring)
-  · -- Off `φ(τ₀, τ) B` the difference vanishes near `(τ, y)`, since `w` vanishes off `B`.
-    have hopen : IsOpen ((fun p : ℝ × E ↦ timeDependentFlow v hv p.1 τ₀ p.2) ⁻¹' Bᶜ) :=
-      hB.isClosed.isOpen_compl.preimage ((continuous_snd.comp hΦc.continuous).congr fun p ↦ by
-        simp)
-    have hev : (fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 - v p.1 p.2)
-        =ᶠ[𝓝 (τ, y)] fun _ ↦ 0 := by
-      filter_upwards [hopen.mem_nhds hz] with p hp
-      have hw0 : w p.1 (timeDependentFlow v hv p.1 τ₀ p.2) = 0 :=
-        notMem_support.1 fun hs ↦ hp (hsupp p.1 hs)
-      simp [timeDependentFlowBoxPushforward_apply, hw0]
-    rw [(hev.iteratedFDeriv ℝ j).eq_of_nhds]
-    simp only [iteratedFDeriv_fun_zero, norm_zero]
-    positivity
-
 /-- **The steered field is a `C^n`-small change of the field, jointly in the time and the point.**
 Let `v` be jointly `C^(n+1)`, let `T` be a compact set of times, `B` a compact subset of `E`,
 `ρ` a `C^(n+1)` function with `|ρ| ≤ 1` whose derivatives of orders `0` to `n + 1` are bounded by
@@ -333,18 +235,8 @@ theorem
   intro h hu ε hh hsupp hεM hε τ hτ y j hj
   have hε0 : 0 ≤ ε := (norm_nonneg _).trans (hε 0 (Nat.zero_le n) 0)
   -- The generator `(τ, y) ↦ Z_τ y` is jointly `C^n`, with slices supported in `B`.
-  have hZ : ContDiff ℝ n fun p : ℝ × E ↦ displacementIsotopyGenerator hu hc hρ p.1 p.2 := by
-    rcases n with _ | n
-    · set H := displacementIsotopyTotalHomeomorph hu hc hρ hρc.continuous
-      have hZ : (fun p : ℝ × E ↦ displacementIsotopyGenerator hu hc hρ p.1 p.2) =
-          fun p ↦ deriv ρ p.1 • (h (H.symm p).2 - (H.symm p).2) :=
-        funext fun p ↦ by simp [H, displacementIsotopyGenerator_apply]
-      have hg : Continuous fun p ↦ (H.symm p).2 := continuous_snd.comp H.symm.continuous
-      rw [hZ]
-      exact contDiff_zero.2 (((hρc.continuous_deriv le_rfl).comp continuous_fst).smul
-        ((hh.continuous.comp hg).sub hg))
-    · exact contDiff_displacementIsotopyGenerator hu hc hρ hh hρc
-        (by exact_mod_cast Nat.le_add_left 1 n)
+  have hZ : ContDiff ℝ n fun p : ℝ × E ↦ displacementIsotopyGenerator hu hc hρ p.1 p.2 :=
+    contDiff_displacementIsotopyGenerator hu hc hρ hh hρc
   refine (hC (ε := |K| * ε) hZ
     (fun τ ↦ (support_displacementIsotopyGenerator_subset hu hc hρ τ).trans hsupp)
     (fun τ' _ z i hi ↦ (hK hu hρ hh hρc hR hεM hε (τ', z) i hi).trans ?_) τ hτ y j hj).trans_eq
