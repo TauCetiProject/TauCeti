@@ -229,7 +229,7 @@ theorem coe_simpleWeylPoint_apply (i : Fin r) (A : Type v) [CommRing A] (a b : F
   by_cases hb : b = i.castSucc
   · subst hb
     by_cases ha : a = i.succ <;> simp [ha]
-  · simp [hb, Finsupp.single_apply, eq_comm]
+  · simp [hb, Finsupp.single_apply]
 
 /-- **The Chevalley relation `n_i² = h_i(-1)`**: the square of the Weyl representative at `i` is
 the torus point with value `-1` at `i` and `1` elsewhere. -/

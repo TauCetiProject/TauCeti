@@ -7,35 +7,33 @@ module
 
 public import Mathlib.Geometry.Euclidean.Altitude
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
-import Mathlib.Geometry.Euclidean.SignedDist
-import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 
 /-!
-# Heights of a simplex
+# Heights and facet normals of a simplex
 
 The height from a vertex of a simplex is the distance from that vertex to the affine span of the
 opposite face, so it is at most the distance from the vertex to any point of that span
 (`Affine.Simplex.height_le_dist_of_mem_affineSpan`), and in particular at most the length of every
 edge at the vertex (`Affine.Simplex.height_le_dist`).
 
-The facet normal `Affine.Simplex.facetNormal` at a vertex is the unit vector from the vertex to the
-foot of its altitude; it is orthogonal to the opposite facet and points out of the simplex there.
-For a simplex spanning the space, the barycentric coordinate at the vertex is the distance to the
-opposite facet's span measured along this normal, divided by the height
-(`Affine.Simplex.coord_affineBasis_eq_inner_facetNormal`), and the normals of two distinct facets
-of a simplex of dimension at least two are linearly independent
-(`Affine.Simplex.linearIndependent_facetNormal_pair`). The facet normals of a segment `[v₀, v₁]` are
-`±(v₁ - v₀) / dist v₀ v₁` (`Affine.Simplex.facetNormal_zero`, `Affine.Simplex.facetNormal_one`).
-Near a point on exactly one closed facet of a full-dimensional simplex, the open simplex agrees
-with the open half-space on the inward side of that facet
-(`Affine.Simplex.eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt`).
+The unit vector along the altitude from the vertex `vᵢ` to its foot is the outward unit normal
+`Affine.Simplex.facetNormal` of the facet opposite `vᵢ`. It is orthogonal to that facet
+(`Affine.Simplex.inner_vsub_facetNormal_eq_zero`), and `vᵢ` lies at signed distance `-hᵢ` from the
+facet in its direction (`Affine.Simplex.inner_points_vsub_facetNormal`). For a simplex spanning the
+space, the `i`-th barycentric coordinate is the signed distance to the opposite facet in units of
+the height, `λᵢ(x) = ⟪aᵢ - x, nᵢ⟫ / hᵢ` with `aᵢ` the foot of the altitude
+(`Affine.Simplex.coord_affineBasis_eq_inner`). So near a point of the facet where the other
+barycentric coordinates are positive, the open simplex is the half-space on which `⟪·, nᵢ⟫` is
+smaller (`Affine.Simplex.eventually_mem_interior_closedInterior_iff`), and `nᵢ` is the normal of
+its boundary in the divergence theorem.
 -/
 
 public section
 
-open Metric Set
-open scoped RealInnerProductSpace
+open Metric Set Filter
+open scoped Topology
 
 namespace Affine.Simplex
 
@@ -58,133 +56,120 @@ theorem height_le_dist {i j : Fin (n + 1)} (hij : i ≠ j) :
     rw [range_faceOpposite_points, s.mem_affineSpan_image_iff]
     exact hij.symm
 
-/-- The outward unit normal of the facet opposite the vertex `vᵢ`: the unit vector from `vᵢ` to
-the foot of its altitude. -/
+/-- The height from a vertex is the length of the altitude vector from the vertex to its foot. -/
+theorem norm_altitudeFoot_vsub_points (i : Fin (n + 1)) :
+    ‖s.altitudeFoot i -ᵥ s.points i‖ = s.height i := by
+  rw [height, dist_comm, dist_eq_norm_vsub V]
+
+open scoped RealInnerProductSpace
+
+/-- The outward unit normal of the facet of a simplex opposite the vertex `vᵢ`: the unit vector
+along the altitude from `vᵢ`, pointing from `vᵢ` towards its foot on the facet. -/
 noncomputable def facetNormal (i : Fin (n + 1)) : V :=
   (s.height i)⁻¹ • (s.altitudeFoot i -ᵥ s.points i)
 
-/-- The facet normal at `vᵢ`, unfolded. -/
 theorem facetNormal_def (i : Fin (n + 1)) :
     s.facetNormal i = (s.height i)⁻¹ • (s.altitudeFoot i -ᵥ s.points i) :=
   (rfl)
 
-/-- Relabelling the vertices relabels the facet normals. -/
-@[simp]
-theorem facetNormal_reindex {m : ℕ} [NeZero m] (e : Fin (n + 1) ≃ Fin (m + 1)) :
-    (s.reindex e).facetNormal = s.facetNormal ∘ e.symm := by
-  funext i
-  simp [facetNormal_def]
-
-/-- An affine isometry carries facet normals to facet normals by its linear part. -/
-@[simp]
-theorem facetNormal_map {V₂ P₂ : Type*} [NormedAddCommGroup V₂] [InnerProductSpace ℝ V₂]
-    [MetricSpace P₂] [NormedAddTorsor V₂ P₂] (f : P →ᵃⁱ[ℝ] P₂) (i : Fin (n + 1)) :
-    (s.map f.toAffineMap f.injective).facetNormal i = f.linearIsometry (s.facetNormal i) := by
-  simp [facetNormal_def, f.map_vsub]
-
-/-- Displacements within the affine span of the opposite facet are orthogonal to its normal. -/
-theorem inner_vsub_facetNormal_eq_zero {i : Fin (n + 1)} {x y : P}
-    (hx : x ∈ affineSpan ℝ (range (s.faceOpposite i).points))
-    (hy : y ∈ affineSpan ℝ (range (s.faceOpposite i).points)) :
-    ⟪x -ᵥ y, s.facetNormal i⟫ = 0 := by
-  rw [facetNormal_def, real_inner_smul_right]
-  exact mul_eq_zero_of_right _ (Submodule.inner_right_of_mem_orthogonal
-    (AffineSubspace.vsub_mem_direction hx hy)
-    (EuclideanGeometry.orthogonalProjection_vsub_mem_direction_orthogonal _ _))
-
 /-- The facet normal is a unit vector. -/
 @[simp]
 theorem norm_facetNormal (i : Fin (n + 1)) : ‖s.facetNormal i‖ = 1 := by
-  rw [facetNormal_def, norm_smul, norm_inv, Real.norm_of_nonneg (s.height_pos i).le,
-    ← dist_eq_norm_vsub', ← height, inv_mul_cancel₀ (s.height_pos i).ne']
+  rw [facetNormal, norm_smul, norm_inv, Real.norm_of_nonneg (s.height_pos i).le,
+    norm_altitudeFoot_vsub_points, inv_mul_cancel₀ (s.height_pos i).ne']
 
-/-- The facet normal of a segment `[v₀, v₁]` at `v₀` is the unit vector from `v₀` to `v₁`: the
-outward normal at the endpoint `v₁`. -/
-theorem facetNormal_zero (s : Simplex ℝ P 1) :
-    s.facetNormal 0 = (dist (s.points 0) (s.points 1))⁻¹ • (s.points 1 -ᵥ s.points 0) := by
-  simp [facetNormal_def]
+/-- The facet normal is orthogonal to the facet: it is orthogonal to the difference of any two
+points of the affine span of the opposite face. -/
+theorem inner_vsub_facetNormal_eq_zero {i : Fin (n + 1)} {p q : P}
+    (hp : p ∈ affineSpan ℝ (s.points '' {i}ᶜ)) (hq : q ∈ affineSpan ℝ (s.points '' {i}ᶜ)) :
+    ⟪p -ᵥ q, s.facetNormal i⟫ = 0 := by
+  rw [facetNormal, inner_smul_right, ← neg_vsub_eq_vsub_rev (s.points i), inner_neg_right,
+    mul_eq_zero, neg_eq_zero]
+  refine Or.inr (Submodule.inner_right_of_mem_orthogonal (K := vectorSpan ℝ (s.points '' {i}ᶜ))
+    (vsub_mem_vectorSpan_of_mem_affineSpan_of_mem_affineSpan hp hq) ?_)
+  rw [← direction_affineSpan, ← range_faceOpposite_points]
+  exact EuclideanGeometry.vsub_orthogonalProjection_mem_direction_orthogonal _ _
 
-/-- The facet normal of a segment `[v₀, v₁]` at `v₁` is the unit vector from `v₁` to `v₀`: the
-outward normal at the endpoint `v₀`. -/
-theorem facetNormal_one (s : Simplex ℝ P 1) :
-    s.facetNormal 1 = (dist (s.points 0) (s.points 1))⁻¹ • (s.points 0 -ᵥ s.points 1) := by
-  simp [facetNormal_def]
+/-- The facet normal points away from the opposite vertex: the vertex `vᵢ` lies at signed distance
+`-hᵢ` from the facet opposite it, measured along the facet normal. -/
+theorem inner_points_vsub_facetNormal {i : Fin (n + 1)} {p : P}
+    (hp : p ∈ affineSpan ℝ (s.points '' {i}ᶜ)) :
+    ⟪s.points i -ᵥ p, s.facetNormal i⟫ = -s.height i := by
+  have h0 := s.inner_vsub_facetNormal_eq_zero (s.altitudeFoot_mem_affineSpan_image_compl i) hp
+  rw [← vsub_add_vsub_cancel (s.points i) (s.altitudeFoot i) p, inner_add_left, h0, add_zero,
+    facetNormal, inner_smul_right, ← neg_vsub_eq_vsub_rev, inner_neg_left,
+    real_inner_self_eq_norm_sq, norm_altitudeFoot_vsub_points]
+  have := (s.height_pos i).ne'
+  field_simp
 
-/-- The barycentric coordinate at the vertex `vᵢ` of a simplex spanning the space is the signed
-distance to the affine span of the opposite facet, measured along the facet normal, divided by
-the height. -/
-theorem coord_affineBasis_eq_inner_facetNormal (hs : affineSpan ℝ (range s.points) = ⊤)
-    (i : Fin (n + 1)) (x : P) :
+/-- **Barycentric coordinates as signed distances.** For a simplex spanning the space, the `i`-th
+barycentric coordinate of `x` is its signed distance from the facet opposite `vᵢ`, measured
+against the facet normal, in units of the height `hᵢ`. -/
+theorem coord_affineBasis_eq_inner (hs : affineSpan ℝ (range s.points) = ⊤) (i : Fin (n + 1))
+    (x : P) :
     (s.affineBasis hs).coord i x = ⟪s.altitudeFoot i -ᵥ x, s.facetNormal i⟫ / s.height i := by
-  set b := s.affineBasis hs
-  have h := s.signedInfDist_affineCombination i (b.sum_coord_apply_eq_one x)
-  rw [← s.coe_affineBasis hs, b.affineCombination_coord_eq_self, signedInfDist,
-    AffineSubspace.signedInfDist_eq_signedDist_of_mem (s.altitudeFoot_mem_affineSpan_image_compl i),
-    signedDist_apply_apply, coe_affineBasis] at h
-  have hp : (EuclideanGeometry.orthogonalProjection (affineSpan ℝ (s.points '' {i}ᶜ))
-      (s.points i) : P) = s.altitudeFoot i := by
-    simp [altitudeFoot, orthogonalProjectionSpan]
-  have hn : ‖s.points i -ᵥ s.altitudeFoot i‖ = s.height i := (dist_eq_norm_vsub V _ _).symm
-  rw [← altitudeFoot, hn, hp, NormedSpace.normalize, hn, real_inner_comm] at h
-  rw [eq_div_iff (s.height_pos i).ne', facetNormal_def, ← neg_vsub_eq_vsub_rev x,
-    ← neg_vsub_eq_vsub_rev (s.points i), smul_neg, inner_neg_neg, h]
+  -- Both sides are affine in `x` and agree at the vertices.
+  let g : P →ᵃ[ℝ] ℝ := (s.height i)⁻¹ • (innerₛₗ ℝ (s.facetNormal i)).toAffineMap.comp
+    (AffineMap.const ℝ P (s.altitudeFoot i) -ᵥ AffineMap.id ℝ P)
+  have hg (x : P) : g x = ⟪s.altitudeFoot i -ᵥ x, s.facetNormal i⟫ / s.height i := by
+    simp [g, real_inner_comm, div_eq_inv_mul]
+  rw [← hg]
+  congr 1
+  refine AffineMap.ext_on hs ?_
+  rintro - ⟨j, rfl⟩
+  conv_lhs => rw [← s.coe_affineBasis hs]
+  rw [hg]
+  rcases eq_or_ne j i with rfl | hji
+  · rw [AffineBasis.coord_apply_eq, ← neg_vsub_eq_vsub_rev, inner_neg_left,
+      s.inner_points_vsub_facetNormal (s.altitudeFoot_mem_affineSpan_image_compl j), neg_neg,
+      div_self (s.height_pos j).ne']
+  · rw [AffineBasis.coord_apply_ne _ hji.symm, ← neg_vsub_eq_vsub_rev, inner_neg_left,
+      s.inner_vsub_facetNormal_eq_zero (s.mem_affineSpan_image_iff.2 hji)
+        (s.altitudeFoot_mem_affineSpan_image_compl i), neg_zero, zero_div]
 
-/-- The inner product of a displacement with the facet normal at `vᵢ` is the height times the
-decrease of the barycentric coordinate at `vᵢ`. -/
-theorem inner_vsub_facetNormal (hs : affineSpan ℝ (range s.points) = ⊤) (i : Fin (n + 1))
-    (x y : P) :
-    ⟪x -ᵥ y, s.facetNormal i⟫ =
-      s.height i * ((s.affineBasis hs).coord i y - (s.affineBasis hs).coord i x) := by
-  rw [s.coord_affineBasis_eq_inner_facetNormal hs, s.coord_affineBasis_eq_inner_facetNormal hs,
-    ← sub_div, ← inner_sub_left, vsub_sub_vsub_cancel_left,
-    mul_div_cancel₀ _ (s.height_pos i).ne']
+section HalfSpace
 
-/-- In a simplex of dimension at least two, the normals of two distinct facets are linearly
-independent. -/
-theorem linearIndependent_facetNormal_pair [Nat.AtLeastTwo n] {i j : Fin (n + 1)} (hij : i ≠ j) :
-    LinearIndependent ℝ ![s.facetNormal i, s.facetNormal j] := by
-  have hc : |⟪s.facetNormal i, s.facetNormal j⟫| < 1 := by
-    convert s.abs_inner_vsub_altitudeFoot_div_lt_one hij using 2
-    rw [facetNormal_def, facetNormal_def, real_inner_smul_left, real_inner_smul_right,
-      ← neg_vsub_eq_vsub_rev (s.points i), ← neg_vsub_eq_vsub_rev (s.points j), inner_neg_neg]
-    ring
-  rw [← Matrix.det_gram_ne_zero_iff_linearIndependent (𝕜 := ℝ), Matrix.real_det_gram_fin_two,
-    real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, norm_facetNormal, norm_facetNormal,
-    one_pow, one_mul]
-  exact (sub_pos.mpr ((sq_lt_one_iff_abs_lt_one _).2 hc)).ne'
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  (K : Simplex ℝ E n) (hK : affineSpan ℝ (range K.points) = ⊤)
 
-open Filter Topology
+include hK
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- For a simplex spanning the space, near a point `x` of the closed facet opposite `vᵢ` that lies
-on no other closed facet, the open simplex is the open half-space `{z | ⟪z - x, νᵢ⟫ < 0}`, where
-`νᵢ` is the facet normal. -/
-theorem eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt {n : ℕ}
-    (K : Simplex ℝ F (n + 1)) (hs : affineSpan ℝ (range K.points) = ⊤) {i : Fin (n + 2)}
-    {x : F} (hx : x ∈ (K.faceOpposite i).closedInterior)
-    (hxj : ∀ j ≠ i, x ∉ (K.faceOpposite j).closedInterior) :
+/-- **The cell near a facet is a half-space.** Near a point `x` of the closed facet opposite `vᵢ`
+whose other barycentric coordinates are positive, the open cell is the open half-space
+`{z | ⟪z - x, nᵢ⟫ < 0}` bounded by the facet. -/
+theorem eventually_mem_interior_closedInterior_iff {i : Fin (n + 1)} {x : E}
+    (hx : x ∈ (K.faceOpposite i).closedInterior)
+    (hxj : ∀ j, j ≠ i → 0 < (K.affineBasis hK).coord j x) :
     ∀ᶠ z in 𝓝 x, z ∈ interior K.closedInterior ↔ ⟪z - x, K.facetNormal i⟫ < 0 := by
-  set b := K.affineBasis hs
-  have : FiniteDimensional ℝ F := b.finiteDimensional
-  have hΩ : interior K.closedInterior = {z | ∀ k, 0 < b.coord k z} := by
-    rw [← convexHull_eq_closedInterior, ← K.coe_affineBasis hs]
-    exact b.interior_convexHull
-  obtain ⟨hnonneg, hxi⟩ := (K.mem_closedInterior_faceOpposite_iff hs i).1 hx
-  -- The coordinates at the other vertices are positive at `x`, hence near `x`.
-  have hpos : ∀ j ≠ i, 0 < b.coord j x := fun j hj ↦ (hnonneg j).lt_of_ne' fun h0 ↦
-    hxj j hj ((K.mem_closedInterior_faceOpposite_iff hs j).2 ⟨hnonneg, h0⟩)
-  have hev : ∀ᶠ z in 𝓝 x, ∀ j ≠ i, 0 < b.coord j z := eventually_all.2 fun j ↦ by
-    by_cases hj : j = i
-    · exact .of_forall fun _ h ↦ absurd hj h
-    · exact ((b.coord j).continuous_of_finiteDimensional.continuousAt.eventually
-        (lt_mem_nhds (hpos j hj))).mono fun _ h _ ↦ h
+  set b := K.affineBasis hK
+  have : FiniteDimensional ℝ E := b.finiteDimensional
+  have hxi : b.coord i x = 0 := K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx
+  -- The other barycentric coordinates stay positive near `x`.
+  have hev : ∀ᶠ z in 𝓝 x, ∀ j, j ≠ i → 0 < b.coord j z := by
+    refine eventually_all.2 fun j => ?_
+    rcases eq_or_ne j i with rfl | hj
+    · exact Eventually.of_forall fun _ h => absurd rfl h
+    · filter_upwards [(continuous_barycentric_coord b j).continuousAt.eventually
+        (lt_mem_nhds (hxj j hj))] with z hz _ using hz
   filter_upwards [hev] with z hz
-  rw [hΩ, mem_ofPred_eq, ← vsub_eq_sub, K.inner_vsub_facetNormal hs, hxi, zero_sub, mul_neg,
-    neg_lt_zero, mul_pos_iff_of_pos_left (K.height_pos i)]
-  refine ⟨fun h ↦ h i, fun h k ↦ ?_⟩
-  rcases eq_or_ne k i with rfl | hk
-  · exact h
-  · exact hz k hk
+  -- The `i`-th coordinate is the signed distance to the facet in units of the height.
+  have hci : b.coord i z = -⟪z - x, K.facetNormal i⟫ / K.height i := by
+    rw [K.coord_affineBasis_eq_inner hK] at hxi ⊢
+    rw [div_eq_zero_iff, or_iff_left (K.height_pos i).ne'] at hxi
+    rw [vsub_eq_sub] at hxi ⊢
+    rw [show K.altitudeFoot i - z = (K.altitudeFoot i - x) - (z - x) by abel, inner_sub_left, hxi,
+      zero_sub]
+  rw [← K.convexHull_eq_closedInterior, ← K.coe_affineBasis hK, b.interior_convexHull,
+    mem_ofPred_eq]
+  refine ⟨fun h => ?_, fun h j => ?_⟩
+  · have := h i
+    rw [hci, div_pos_iff_of_pos_right (K.height_pos i), neg_pos] at this
+    exact this
+  · rcases eq_or_ne j i with rfl | hj
+    · rw [hci, div_pos_iff_of_pos_right (K.height_pos j), neg_pos]
+      exact h
+    · exact hz j hj
+
+end HalfSpace
 
 end Affine.Simplex

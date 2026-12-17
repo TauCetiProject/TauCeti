@@ -73,10 +73,10 @@ variable (A) in
 homomorphism. -/
 def evalNonUnitalStarAlgHom (i : ι) : lp A ∞ →⋆ₙₐ[ℂ] A i where
   toFun a := a i
-  map_smul' c a := by simp [lp.coeFn_smul]
+  map_smul' c a := by simp
   map_zero' := by simp
   map_add' a b := by simp
-  map_mul' a b := by simp [infty_coeFn_mul]
+  map_mul' a b := by simp
   map_star' a := lp.star_apply a i
 
 /-- The coordinate projection evaluates a bounded family at an index. -/
