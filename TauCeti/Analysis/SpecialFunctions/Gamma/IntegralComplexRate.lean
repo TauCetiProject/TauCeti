@@ -52,6 +52,9 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
 * `Complex.continuous_indicator_Ioi_cpow_mul_exp_neg_mul`: continuity on `ℝ` of the one-sided
   Gamma kernel `t ↦ 1_{(0, ∞)}(t) t^{s-1} e^{-at}` for `1 < Re s`.
 * `Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos`: the Gamma integral with complex rate.
+* `Complex.integrableOn_cpow_mul_pow_mul_exp_neg_mul_Ioi`,
+  `Complex.integral_cpow_mul_pow_mul_exp_neg_mul_Ioi`: the moments
+  `∫₀^∞ t^{s-1} t^k e^{-zt} dt = Γ(s + k) z^{-(s + k)}` for `Re (s + k) > 0` and `Re z > 0`.
 * `Complex.differentiableOn_integral_cpow_mul_exp_neg_mul_Ioi`: holomorphy in the rate on the
   right half-plane.
 * `Complex.analyticOnNhd_integral_cpow_mul_exp_neg_mul_Ioi_prod`: joint analyticity in `(s, z)` on
@@ -289,6 +292,29 @@ theorem integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos {s z : ℂ} (hs : 0 < s.re) 
     exact hreal r hr
   exact hanI.eqOn_of_preconnected_of_frequently_eq hanR (convex_halfSpace_re_gt 0).isPreconnected
     (by simp [hU]) hfreq hz
+
+/-- On `(0, ∞)`, `t^{s-1} t^k e^{-zt} = t^{s+k-1} e^{-zt}`. -/
+private theorem eqOn_cpow_mul_pow_mul_exp_neg_mul (s z : ℂ) (k : ℕ) :
+    EqOn (fun t : ℝ => (t : ℂ) ^ (s + k - 1) * exp (-(z * t)))
+      (fun t : ℝ => (t : ℂ) ^ (s - 1) * (t : ℂ) ^ k * exp (-(z * t))) (Ioi 0) := by
+  intro t (ht : 0 < t)
+  simp only [add_sub_right_comm, cpow_add _ _ (ofReal_ne_zero.2 ht.ne'), cpow_natCast]
+
+/-- For `Re (s + k) > 0` and `Re z > 0`, `t ↦ t^{s-1} t^k e^{-zt}` is integrable on `(0, ∞)`. -/
+theorem integrableOn_cpow_mul_pow_mul_exp_neg_mul_Ioi {s z : ℂ} {k : ℕ} (hs : 0 < (s + k).re)
+    (hz : 0 < z.re) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) * (t : ℂ) ^ k * exp (-(z * t))) (Ioi 0) :=
+  (integrableOn_cpow_mul_exp_neg_mul_Ioi hs hz).congr_fun
+    (eqOn_cpow_mul_pow_mul_exp_neg_mul s z k) measurableSet_Ioi
+
+/-- The moments of the Gamma integral with a complex rate: for `Re (s + k) > 0` and `Re z > 0`,
+`∫₀^∞ t^{s-1} t^k e^{-zt} dt = Γ(s + k) z^{-(s + k)}`. -/
+theorem integral_cpow_mul_pow_mul_exp_neg_mul_Ioi {s z : ℂ} {k : ℕ} (hs : 0 < (s + k).re)
+    (hz : 0 < z.re) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * (t : ℂ) ^ k * exp (-(z * t)) =
+      Gamma (s + k) * z ^ (-(s + k)) := by
+  rw [← setIntegral_congr_fun measurableSet_Ioi (eqOn_cpow_mul_pow_mul_exp_neg_mul s z k),
+    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hz]
 
 /-- The complex-rate Gamma integral `(s, z) ↦ ∫₀^∞ t^{s-1} e^{-zt} dt` is jointly analytic on
 `{p : ℂ × ℂ | 0 < p.1.re ∧ 0 < p.2.re}`. -/

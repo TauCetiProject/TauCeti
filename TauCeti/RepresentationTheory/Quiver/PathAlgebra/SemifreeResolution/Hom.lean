@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Bimodule.EnvelopeAction
-public import TauCeti.Algebra.Homology.DG.Bimodule.Hom.Complex
+public import TauCeti.Algebra.Homology.DG.Bimodule.Hom.Cone
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.SemifreeResolution.DGBimodule
 
 /-!
@@ -18,9 +18,9 @@ small resolution of `kQ` (`TauCeti.PathAlgebra.standardDGBimoduleResolution`) is
 boundary from the arrow term `⨁_{b : i ⟶ j} kQ eⱼ ⊗_k eᵢ kQ` to the vertex term
 `kQ ⊗_{kQ₀} kQ`. Both terms are free on explicit generators: `∑ᵥ eᵥ ⊗ eᵥ` in degree zero, and the
 universal derivative `∂b` of each arrow `b` in degree `wt b`. This file computes the bimodule
-cochains out of the two terms, which are the pieces of the Hom complex out of the small
-resolution, and hence of the small complex computing the Hochschild cohomology of a semifree DG
-path algebra such as the two-dimensional Ginzburg algebra `Π₂(Q)`.
+cochains out of the two terms and assembles them into the Hom complex out of the small
+resolution: the small complex used to compute the Hochschild cohomology of a semifree DG path
+algebra such as the two-dimensional Ginzburg algebra `Π₂(Q)`.
 
 * **The vertex term.** Evaluation at `∑ᵥ eᵥ ⊗ eᵥ` identifies the degree-`p` cochains with the
   vertex corner `⨁ᵥ eᵥ Nₚ eᵥ` (`TauCeti.PathAlgebra.vertexTensorCochainsEquiv`). Since the
@@ -33,13 +33,20 @@ path algebra such as the two-dimensional Ginzburg algebra `Π₂(Q)`.
   the twisted Leibniz rule `f(∂(x y)) = (-1)^(p |x|) x f(∂y) + f(∂x) y`.
 * **The boundary.** Composed with the boundary, a cochain out of the vertex term with value `m`
   at `∑ᵥ eᵥ ⊗ eᵥ` sends `∂y` to the graded commutator `(-1)^(p |y|) y m - m y`.
+* **The resolution.** Since the resolution is a cone, a degree-`p` cochain `F` out of it is the
+  pair of a degree-`p` cochain out of the vertex term and a degree-`(p - 1)` cochain out of the
+  arrow term (`TauCeti.DGBimoduleCat.coneCochainsEquiv`). So `F` is determined by its value
+  `m ∈ ⨁ᵥ eᵥ Nₚ eᵥ` at `∑ᵥ eᵥ ⊗ eᵥ` and its values `m_b ∈ eⱼ N eᵢ`, of degree `wt b + p - 1`, at
+  the suspended `∂b` (`TauCeti.PathAlgebra.standardDGBimoduleResolutionCochainsEquiv`). Its
+  differential has vertex coordinate `d m`, and at an arrow `b` of weight `r` the coordinate
+  `d m_b + (-1)^p F(∂(d b)) - (-1)^p ((-1)^(p r) b m - m b)`.
 
 The sign `(-1)^(p |x|)` is that of the Koszul sign rule for bimodule cochains: the cochains
 intertwine the action of the enveloping algebra with its Koszul-twisted action
-`TauCeti.DGBimoduleCat.envelopeTwistAction`. Both identifications are the graded, Koszul-signed
-form of the evaluation `Hom(Ae, M) ≃ eM` of `IsIdempotentElem.spanSingletonHomEquivSMulTop`.
-The Hom complex out of the cone itself, and the resulting computation of Hochschild cohomology,
-are not treated here.
+`TauCeti.DGBimoduleCat.envelopeTwistAction`. The vertex and arrow identifications are the graded,
+Koszul-signed form of the evaluation `Hom(Ae, M) ≃ eM` of
+`IsIdempotentElem.spanSingletonHomEquivSMulTop`. Identifying the cohomology of the complex out of
+the resolution with Hochschild cohomology is not treated here.
 
 ## Main definitions
 
@@ -47,6 +54,8 @@ are not treated here.
   the vertex corner.
 * `TauCeti.PathAlgebra.arrowTensorCochainsEquiv`: cochains out of the arrow term as families
   of elements of the arrow corners.
+* `TauCeti.PathAlgebra.standardDGBimoduleResolutionCochainsEquiv`: cochains out of the small
+  resolution as pairs of a vertex corner element and a family of arrow corner elements.
 
 ## Main results
 
@@ -57,6 +66,9 @@ are not treated here.
   rule.
 * `TauCeti.PathAlgebra.vertexTensor_cochain_apply_arrowTensorDifferential_arrowTensorDerivation`:
   restriction along the boundary is the graded commutator.
+* `TauCeti.PathAlgebra.coe_standardDGBimoduleResolutionCochainsEquiv_differential_fst` and
+  `TauCeti.PathAlgebra.coe_standardDGBimoduleResolutionCochainsEquiv_differential_snd`: the
+  differential of cochains out of the small resolution.
 
 ## References
 
@@ -511,5 +523,145 @@ theorem vertexTensor_cochain_apply_arrowTensorDifferential_arrowTensorDerivation
     envelopeTwistAction_tmul_one, envelopeTwistAction_one_tmul]
 
 end Boundary
+
+section Resolution
+
+variable [Fintype Q] [DecidableEq Q] [∀ i j : Q, DecidableEq (i ⟶ j)]
+  (hdε : ∀ i, d (vertexIdempotent k i) = 0) (N : DGBimoduleCat hd hd)
+
+/-- **Cochains out of the small resolution.** A degree-`p` cochain out of the small resolution
+`TauCeti.PathAlgebra.standardDGBimoduleResolution`, the cone of the boundary from the arrow term to
+the vertex term, is determined by its value `m ∈ ⨁ᵥ eᵥ Nₚ eᵥ` at the generator `∑ᵥ eᵥ ⊗ eᵥ` of the
+vertex term and its values `m_b ∈ eⱼ N eᵢ`, of degree `wt b + p - 1`, at the suspended universal
+derivatives `∂b` of the arrows `b : i ⟶ j`. The differential in these coordinates is computed by
+`TauCeti.PathAlgebra.coe_standardDGBimoduleResolutionCochainsEquiv_differential_fst` and
+`TauCeti.PathAlgebra.coe_standardDGBimoduleResolutionCochainsEquiv_differential_snd`. -/
+noncomputable def standardDGBimoduleResolutionCochainsEquiv (p : ℤ) :
+    dgBimoduleCochains (B := 𝒫) (𝒜 := gradeBy k wt)
+      (ℳ := (standardDGBimoduleResolution hd hdε).grading) (𝒩 := N.grading) p ≃ₗ[k]
+      N.envelopeCorner (vertexTensorIdempotent k Q) p ×
+        ∀ b : Σ i j : Q, i ⟶ j,
+          N.envelopeCorner (arrowTensorIdempotent k Q b) (wt b.2.2 + (p - 1)) :=
+  -- This typechecks because `standardDGBimoduleResolution` is `@[implicit_reducible]` and unfolds
+  -- definitionally to `DGBimoduleCat.cone (arrowTensorDGBimoduleBoundary hd hdε)` (see
+  -- `standardDGBimoduleResolution_eq_cone`). The coordinate and differential lemmas below rely on
+  -- the same unfolding when they rewrite with the `DGBimoduleCat.coneCochainsEquiv` lemmas.
+  (DGBimoduleCat.coneCochainsEquiv (arrowTensorDGBimoduleBoundary hd hdε) N p).trans
+    ((vertexTensorCochainsEquiv hdε N p).prodCongr (arrowTensorCochainsEquiv hdε N (p - 1)))
+
+/-- The vertex coordinate of a cochain out of the small resolution is its value at the generator
+`∑ᵥ eᵥ ⊗ eᵥ` of the vertex term. -/
+@[simp]
+theorem coe_standardDGBimoduleResolutionCochainsEquiv_fst {p : ℤ}
+    (F : dgBimoduleCochains (B := 𝒫) (𝒜 := gradeBy k wt)
+      (ℳ := (standardDGBimoduleResolution hd hdε).grading) (𝒩 := N.grading) p) :
+    ((standardDGBimoduleResolutionCochainsEquiv hdε N p F).1 : N) =
+      F.val.val ((0 : (arrowTensorDGBimodule hd hdε).shift 1),
+        spanSingletonGenerator (vertexTensorIdempotent k Q)) := by
+  -- The cone lemma matches `standardDGBimoduleResolution` only up to its unfolding to the cone,
+  -- which `rw` performs and `simp only` does not.
+  rw [standardDGBimoduleResolutionCochainsEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.prodCongr_apply, coe_vertexTensorCochainsEquiv_apply,
+    DGBimoduleCat.coneCochainsEquiv_apply_fst_apply]
+
+/-- The coordinate of a cochain out of the small resolution at an arrow `b` is its value at the
+suspended universal derivative `∂b`. -/
+@[simp]
+theorem coe_standardDGBimoduleResolutionCochainsEquiv_snd {p : ℤ}
+    (F : dgBimoduleCochains (B := 𝒫) (𝒜 := gradeBy k wt)
+      (ℳ := (standardDGBimoduleResolution hd hdε).grading) (𝒩 := N.grading) p)
+    (b : Σ i j : Q, i ⟶ j) :
+    ((standardDGBimoduleResolutionCochainsEquiv hdε N p F).2 b : N) =
+      F.val.val (((arrowTensorDGBimodule hd hdε).shiftEquiv 1).symm
+        (arrowTensorDerivation k Q (ofArrow b.2.2)), 0) := by
+  -- The cone lemma matches `standardDGBimoduleResolution` only up to its unfolding to the cone,
+  -- which `rw` performs and `simp only` does not.
+  rw [standardDGBimoduleResolutionCochainsEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.prodCongr_apply, coe_arrowTensorCochainsEquiv_apply,
+    DGBimoduleCat.coneCochainsEquiv_apply_snd_apply]
+
+/-- The inverse of `TauCeti.PathAlgebra.standardDGBimoduleResolutionCochainsEquiv` takes the value
+`x.1` at the generator `∑ᵥ eᵥ ⊗ eᵥ` of the vertex term. -/
+@[simp]
+theorem standardDGBimoduleResolutionCochainsEquiv_symm_apply_vertex {p : ℤ}
+    (x : N.envelopeCorner (vertexTensorIdempotent k Q) p ×
+      ∀ b : Σ i j : Q, i ⟶ j,
+        N.envelopeCorner (arrowTensorIdempotent k Q b) (wt b.2.2 + (p - 1))) :
+    ((standardDGBimoduleResolutionCochainsEquiv hdε N p).symm x).val.val
+        ((0 : (arrowTensorDGBimodule hd hdε).shift 1),
+          spanSingletonGenerator (vertexTensorIdempotent k Q)) = x.1 :=
+  (coe_standardDGBimoduleResolutionCochainsEquiv_fst hdε N _).symm.trans
+    (by rw [LinearEquiv.apply_symm_apply])
+
+/-- The inverse of `TauCeti.PathAlgebra.standardDGBimoduleResolutionCochainsEquiv` takes the value
+`x.2 b` at the suspended universal derivative `∂b` of each arrow `b`. -/
+theorem standardDGBimoduleResolutionCochainsEquiv_symm_apply_arrow {p : ℤ}
+    (x : N.envelopeCorner (vertexTensorIdempotent k Q) p ×
+      ∀ b : Σ i j : Q, i ⟶ j,
+        N.envelopeCorner (arrowTensorIdempotent k Q b) (wt b.2.2 + (p - 1)))
+    (b : Σ i j : Q, i ⟶ j) :
+    ((standardDGBimoduleResolutionCochainsEquiv hdε N p).symm x).val.val
+        (((arrowTensorDGBimodule hd hdε).shiftEquiv 1).symm
+          (arrowTensorDerivation k Q (ofArrow b.2.2)), 0) = x.2 b :=
+  (coe_standardDGBimoduleResolutionCochainsEquiv_snd hdε N _ b).symm.trans
+    (by rw [LinearEquiv.apply_symm_apply])
+
+/-- **The differential on the vertex coordinate** of cochains out of the small resolution is the
+differential of `N`. -/
+theorem coe_standardDGBimoduleResolutionCochainsEquiv_differential_fst {p : ℤ}
+    (F : dgBimoduleCochains (B := 𝒫) (𝒜 := gradeBy k wt)
+      (ℳ := (standardDGBimoduleResolution hd hdε).grading) (𝒩 := N.grading) p) :
+    ((standardDGBimoduleResolutionCochainsEquiv hdε N (p + 1)
+        (dgBimoduleCochains.differential
+          (hM := (standardDGBimoduleResolution hd hdε).isDGBimodule) (hN := N.isDGBimodule)
+          p F)).1 : N) =
+      N.differential (standardDGBimoduleResolutionCochainsEquiv hdε N p F).1 := by
+  simp only [standardDGBimoduleResolutionCochainsEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.prodCongr_apply]
+  -- The `DGBimoduleCat.coneCochainsEquiv` lemmas match `standardDGBimoduleResolution` only up to
+  -- its unfolding to the cone, which `rw` performs and `simp only` does not.
+  rw [DGBimoduleCat.coneCochainsEquiv_differential_fst, coe_vertexTensorCochainsEquiv_differential]
+
+/-- **The differential on the arrow coordinates** of cochains out of the small resolution. If a
+degree-`p` cochain `F` has vertex coordinate `m` and arrow coordinates `m_b`, then the coordinate of
+its differential at an arrow `b` of weight `r` is
+
+```text
+d m_b + (-1)^p F(∂(d b)) - (-1)^p ((-1)^(p r) b m - m b),
+```
+
+where `∂(d b)` is suspended into the arrow summand of the resolution: the differential of `N`, the
+twist of the differential of the arrow term, and the graded commutator with `b` coming from the
+boundary of the resolution. -/
+theorem coe_standardDGBimoduleResolutionCochainsEquiv_differential_snd {p : ℤ}
+    (F : dgBimoduleCochains (B := 𝒫) (𝒜 := gradeBy k wt)
+      (ℳ := (standardDGBimoduleResolution hd hdε).grading) (𝒩 := N.grading) p)
+    (b : Σ i j : Q, i ⟶ j) :
+    ((standardDGBimoduleResolutionCochainsEquiv hdε N (p + 1)
+        (dgBimoduleCochains.differential
+          (hM := (standardDGBimoduleResolution hd hdε).isDGBimodule) (hN := N.isDGBimodule)
+          p F)).2 b : N) =
+      N.differential ((standardDGBimoduleResolutionCochainsEquiv hdε N p F).2 b) +
+        p.negOnePow • F.val.val (((arrowTensorDGBimodule hd hdε).shiftEquiv 1).symm
+          (arrowTensorDerivation k Q (d (ofArrow b.2.2))), 0) -
+        p.negOnePow • (InternalGrading.koszulTwistAlgEquiv (gradeBy k wt) p (ofArrow b.2.2) •
+            ((standardDGBimoduleResolutionCochainsEquiv hdε N p F).1 : N) -
+          op (ofArrow b.2.2 : 𝒫) •
+            ((standardDGBimoduleResolutionCochainsEquiv hdε N p F).1 : N)) := by
+  simp only [standardDGBimoduleResolutionCochainsEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.prodCongr_apply]
+  -- The `DGBimoduleCat.coneCochainsEquiv` lemmas match `standardDGBimoduleResolution` only up to
+  -- its unfolding to the cone, which `rw` performs and `simp only` does not.
+  rw [coe_arrowTensorCochainsEquiv_apply, DGBimoduleCat.coneCochainsEquiv_differential_snd_apply,
+    arrowTensorDGBimodule_differential_apply,
+    arrowTensorBimoduleDifferential_arrowTensorDerivation hd hdε,
+    arrowTensorDGBimoduleBoundary_apply,
+    vertexTensor_cochain_apply_arrowTensorDifferential_arrowTensorDerivation hdε,
+    coe_arrowTensorCochainsEquiv_apply, coe_vertexTensorCochainsEquiv_apply,
+    DGBimoduleCat.coneCochainsEquiv_apply_snd_apply,
+    DGBimoduleCat.coneCochainsEquiv_apply_snd_apply,
+    DGBimoduleCat.coneCochainsEquiv_apply_fst_apply]
+
+end Resolution
 
 end TauCeti.PathAlgebra

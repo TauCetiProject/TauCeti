@@ -100,7 +100,7 @@ permutations `w ∈ fiberSubgroup ε` with `κ ∘ w = γ`. -/
 theorem coeff_signedAlternant (ε : ι → S) (κ γ : ι → A) :
     (signedAlternant R ε κ).coeff γ =
       ∑ w ∈ univ.filter fun w ↦ w ∈ fiberSubgroup ε ∧ κ ∘ w = γ, ((Perm.sign w : ℤ) : R) := by
-  rw [signedAlternant, coeff_sum, Finsupp.finsetSum_apply, sum_filter, sum_filter]
+  rw [signedAlternant, coeff_sum, sum_apply, sum_filter, sum_filter]
   refine sum_congr rfl fun w _ ↦ ?_
   split_ifs <;> simp_all [coeff_single]
 

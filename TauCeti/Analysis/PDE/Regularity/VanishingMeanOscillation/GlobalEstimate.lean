@@ -408,7 +408,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat_of_le_mul {p : 
       hratio ham hosc
   rw [← eLpNorm_inv_smul_of_pos ha.pos]
   refine h ha' ham' hfin (fun v => ?_) hR₀ hflat hosc' (hGp.const_smul lam⁻¹)
-  simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu v)
+  simpa [integral_neg] using energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) (F := -G) lam⁻¹
+    ((hu v).trans (by simp [integral_neg]))
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains by the datum alone, normalized by
 the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`,
@@ -458,7 +459,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat_of_le_mul {
       hratio ham hosc
   rw [mul_div_assoc, ← eLpNorm_inv_smul_of_pos ha.pos]
   refine h ha' ham' hfin (fun v => ?_) hR₀ hflat hosc' (hGp.const_smul lam⁻¹)
-  simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu v)
+  simpa [integral_neg] using energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) (F := -G) lam⁻¹
+    ((hu v).trans (by simp [integral_neg]))
 
 end PDE
 
