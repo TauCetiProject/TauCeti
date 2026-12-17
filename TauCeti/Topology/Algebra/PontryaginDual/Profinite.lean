@@ -217,10 +217,10 @@ theorem _root_.IsMulTorsion.totallyDisconnectedSpace_pontryaginDual
 
 /-- Every character of the compact dual of a discrete torsion group is evaluation. -/
 theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
-    {D : Type*} [Group D] [TopologicalSpace D] [DiscreteTopology D] (hD : IsMulTorsion D) :
+    {D : Type*} [Monoid D] [TopologicalSpace D] [DiscreteTopology D] (hD : IsMulTorsion D) :
     Surjective (eval (G := D)) := by
-  have : TotallyDisconnectedSpace (PontryaginDual D) :=
-    hD.totallyDisconnectedSpace_pontryaginDual
+  have := hD.totallyDisconnectedSpace_pontryaginDual
+  let := hD.group
   let S := (eval (G := D)).toMonoidHom.range
   let q := S.quotientMkContinuousMonoidHom
   have : DiscreteTopology (_ ⧸ S) := QuotientGroup.discreteTopology (isOpen_discrete _)
@@ -244,11 +244,12 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
 
 section Discrete
 
-variable {D : Type*} [CommGroup D] [TopologicalSpace D] [DiscreteTopology D]
+variable {D : Type*} [CommMonoid D] [TopologicalSpace D] [DiscreteTopology D]
 
 /-- Evaluation is an isomorphism of topological groups for a discrete abelian torsion group. -/
 noncomputable def _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete (hD : IsMulTorsion D) :
     D ≃ₜ* PontryaginDual (PontryaginDual D) :=
+  let : CommGroup D := { hD.group, ‹CommMonoid D› with }
   { MulEquiv.ofBijective eval
       ⟨eval_injective_of_discrete, hD.pontryaginDualEval_surjective_of_discrete⟩ with
     continuous_toFun := continuous_of_discreteTopology
