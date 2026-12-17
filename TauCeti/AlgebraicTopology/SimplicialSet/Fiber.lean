@@ -202,6 +202,13 @@ lemma fiber.map_ι {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X') 
     (y : Y _⦋0⦌) : fiber.map g hg y ≫ (fiber q' y).ι = (fiber q y).ι ≫ g :=
   (rfl)
 
+/-- The induced map of fibers acts on a simplex of the fiber by the map of total spaces. -/
+@[simp]
+lemma fiber.coe_map_app {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X')
+    (hg : g ≫ q' = q) (y : Y _⦋0⦌) {n : SimplexCategoryᵒᵖ} (x : (fiber q y : SSet).obj n) :
+    dsimp% ((fiber.map g hg y).app n x).val = g.app n x.val :=
+  (rfl)
+
 /-- The map of fibers induced by the identity is the identity. -/
 @[simp]
 lemma fiber.map_id (q : X ⟶ Y) (y : Y _⦋0⦌) : fiber.map (𝟙 X) (Category.id_comp q) y = 𝟙 _ := by
