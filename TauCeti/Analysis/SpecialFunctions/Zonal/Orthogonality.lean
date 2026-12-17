@@ -87,18 +87,12 @@ private theorem mul_sq_mul_jacobiNormSq {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
     have hd := congrArg (Nat.cast (R := ℝ)) hdim
     have hd₀ : (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin n) ℝ l) : ℝ) ≠ 0 :=
       Nat.cast_ne_zero.2 (MvPolynomial.finrank_harmonicSubmodule_pos (by simpa) l).ne'
-    have hΓ₁ : Gamma ((n : ℝ) - 1) = (n - 2)! := by
-      rw [← Real.Gamma_nat_eq_factorial, Nat.cast_sub hn]
-      congr 1
-      push_cast
-      ring
-    have hΓ₂ : Gamma ((l : ℝ) + (n - 2)) = (l + n - 3)! := by
-      rw [← Real.Gamma_nat_eq_factorial, Nat.cast_sub (by omega)]
-      congr 1
-      push_cast
-      ring
-    rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega), ← hΓ₁, ← hΓ₂] at hd
-    push_cast at hd
+    rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, ← Real.Gamma_nat_eq_factorial (n - 2),
+      ← Real.Gamma_nat_eq_factorial (l + n - 3)] at hd
+    push_cast [Nat.cast_sub (by omega : 3 ≤ l + n), Nat.cast_sub hn,
+      Nat.cast_sub (by omega : 2 ≤ 2 * l + n)] at hd
+    rw [show (n : ℝ) - 2 + 1 = n - 1 by ring,
+      show (l : ℝ) + n - 3 + 1 = l + (n - 2) by ring] at hd
     have hsum : 2 * (l : ℝ) + ((n : ℝ) - 3) / 2 + ((n : ℝ) - 3) / 2 + 1 = 2 * l + n - 2 := by ring
     have hG₂ : Gamma ((l : ℝ) + (n - 2)) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'
     have hG₃ : Gamma (((n : ℝ) - 1) / 2 + l) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'
@@ -135,7 +129,8 @@ theorem integral_zonalPolynomial_mul_zonalPolynomial {n : ℕ} (hn : 2 ≤ n) (l
     refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
     simp only [zonalPolynomial_eq_C_mul_jacobi hn, ← hαdef, eval_mul, eval_C, smul_eq_mul, v,
       ← mul_rpow (sub_nonneg.2 ht.2.le) (neg_le_iff_add_nonneg'.1 ht.1.le)]
-    ring_nf
+    rw [show (1 - t) * (1 + t) = 1 - t ^ 2 by ring]
+    ring
   rw [hint, integral_jacobi_mul_jacobi_jacobiMeasure hα hα]
   split_ifs with h
   · subst h
