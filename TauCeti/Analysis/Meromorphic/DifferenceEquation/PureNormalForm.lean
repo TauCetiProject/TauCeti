@@ -462,12 +462,10 @@ private theorem isIso_extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p 
     (ModuleCat.restrictScalarsAlgebraMapIso (R := K) (S := S) S).inv
   have hψ : ψ.hom.f = e.symm g' := by
     refine ModuleCat.ExtendScalars.hom_ext fun v ↦ ?_
-    have he : (e.symm g') ((1 : S) ⊗ₜ[K, f] v) = g' v :=
-      (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply (e.symm g') v).symm.trans
-        (ConcreteCategory.congr_hom (e.apply_symm_apply g') v)
     -- Restate the generator using the Frobenius carrier and its ring-map tensor notation.
     change ψ.hom.f ((1 : S) ⊗ₜ[K, f] v) = (e.symm g') ((1 : S) ⊗ₜ[K, f] v)
-    rw [he, extendScalarsPureNormalFormOne_adj_apply_one_tmul]
+    rw [ModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul,
+      extendScalarsPureNormalFormOne_adj_apply_one_tmul]
     simp only [g', ModuleCat.comp_apply]
     exact (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := K) (S := S) S (g v)).symm
   have : IsIso ((FrobeniusModuleCat.forget _).map ψ) := by

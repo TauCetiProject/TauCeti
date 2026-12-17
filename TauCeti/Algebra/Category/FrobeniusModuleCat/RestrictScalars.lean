@@ -234,12 +234,10 @@ private theorem extendRestrictScalarsAdj_invFun_frobenius
         (((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier).symm ψ.hom.f m) := by
   let e := (ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier
   let g : M.carrier ⟶ (ModuleCat.restrictScalars f).obj N.carrier := ψ.hom.f
-  have he (x : M.carrier) : e.symm g ((1 : S) ⊗ₜ[R, f] x) = g x := by
-    exact (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply (e.symm g) x).symm.trans
-      (ConcreteCategory.congr_hom (e.apply_symm_apply g) x)
   refine map_extendScalars_frobenius f h (e.symm g) (fun k ↦ ?_) m
   -- The ordinary restriction in `g` has the same underlying module as Frobenius restriction.
-  erw [he, he]
+  erw [ModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul,
+    ModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul]
   exact (map_frobenius ψ k).trans (frobenius_restrictScalars_obj_apply f h N (ψ.hom.f k))
 
 include h in
@@ -254,8 +252,11 @@ def extendRestrictScalarsAdj : extendScalars f h ⊣ restrictScalars f h :=
             (((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier).symm ψ.hom.f)
             (extendRestrictScalarsAdj_invFun_frobenius f h M N ψ)
           left_inv := fun _ ↦ hom_ext <| by
+            -- `homMkOfFrobenius` is stated on the `FrobeniusModuleCat` carriers, which agree with
+            -- the scalar-change `ModuleCat` carriers of the adjunction only after unfolding.
             erw [homMkOfFrobenius_hom_f, homMkOfFrobenius_hom_f, Equiv.symm_apply_apply]
           right_inv := fun _ ↦ hom_ext <| by
+            -- As in `left_inv`: the carriers agree with the `ModuleCat` ones after unfolding.
             erw [homMkOfFrobenius_hom_f, homMkOfFrobenius_hom_f, Equiv.apply_symm_apply] }
       homEquiv_naturality_left_symm := fun g ψ ↦ hom_ext <| by
         dsimp only [Equiv.symm_mk, Equiv.coe_fn_mk]
@@ -265,6 +266,7 @@ def extendRestrictScalarsAdj : extendScalars f h ⊣ restrictScalars f h :=
         exact (ModuleCat.extendRestrictScalarsAdj f).homEquiv_naturality_left_symm g.hom.f ψ.hom.f
       homEquiv_naturality_right := fun φ g ↦ hom_ext <| by
         dsimp only [Equiv.coe_fn_mk]
+        -- The scalar-change carriers agree with the ordinary module carriers after unfolding.
         erw [homMkOfFrobenius_hom_f, comp_hom_f, comp_hom_f, homMkOfFrobenius_hom_f,
           restrictScalars_map_hom_f]
         exact (ModuleCat.extendRestrictScalarsAdj f).homEquiv_naturality_right φ.hom.f g.hom.f }
