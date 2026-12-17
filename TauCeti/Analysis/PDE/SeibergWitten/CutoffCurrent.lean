@@ -27,6 +27,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.GroupWithZero.DivId
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The cutoff current of an abelian Higgs pair
@@ -103,7 +104,10 @@ covariant derivative: with `s = |α|²` and `χ'` the derivative of `χ`,
 
 `Θ(v, w) = (1 - χ(s)) i F_a(v, w) + 2 χ'(s) Im (conj (∇_v α) ∇_w α)`
 
-(`cutoffCurrent_apply_pair`), at every point, including the zeros of `α`. For `χ = id`, which
+(`cutoffCurrent_apply_pair`), at every point, including the zeros of `α`. So `Θ(v, w)` is a
+continuous function of the one-jet `(α, dα, b, db)`, and pairs converging locally uniformly with
+these derivatives have cutoff currents converging locally uniformly on `(v, w)`
+(`tendstoLocallyUniformly_cutoffCurrent_apply`). For `χ = id`, which
 does not vanish near `0`, the one-form `s τ = Im (conj α ∇_a α)` is still smooth across the zeros
 of `α` (`cutoffPhaseForm_id_apply_eq_im`, `contDiff_cutoffPhaseForm_id`), with
 
@@ -607,6 +611,56 @@ theorem cutoffCurrent_apply_pair (hα : ContDiffAt ℝ 2 α x) (hb : Differentia
     field_simp
     rw [normSq_apply]
     ring
+
+/-- **Convergence of cutoff currents.** If `C²` sections `α i` and differentiable connection forms
+`b i` converge locally uniformly to `α₀` and `b₀`, together with the derivatives `dα i` and the
+exterior derivatives `db i`, then their cutoff currents on a fixed pair of vectors converge
+locally uniformly, for a `C¹` cutoff vanishing near `0`. -/
+theorem tendstoLocallyUniformly_cutoffCurrent_apply {ι : Type*} {l : Filter ι}
+    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → E → ℂ} {b₀ : E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    {α₀ : E → ℂ} (hα : ∀ i, ContDiff ℝ 2 (α i))
+    (hb : ∀ i, Differentiable ℝ (b i)) (hα₀ : ContDiff ℝ 2 α₀) (hb₀ : ContDiff ℝ 1 b₀)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hαl : TendstoLocallyUniformly α α₀ l)
+    (hdαl : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (α i)) (fderiv ℝ α₀) l)
+    (hbl : TendstoLocallyUniformly b b₀ l)
+    (hdbl : TendstoLocallyUniformly (fun i ↦ extDeriv (b i)) (extDeriv b₀) l) (v w : E) :
+    TendstoLocallyUniformly (fun i y ↦ cutoffCurrent χ (b i) (α i) y ![v, w])
+      (fun y ↦ cutoffCurrent χ b₀ α₀ y ![v, w]) l := by
+  -- The cutoff current on `(v, w)` as a function of the one-jet `(α, dα, b, db)`.
+  set Φ : ℂ × (E →L[ℝ] ℂ) × (E [⋀^Fin 1]→L[ℝ] ℝ) × (E [⋀^Fin 2]→L[ℝ] ℝ) → ℝ := fun p ↦
+    -(1 - χ (normSq p.1)) * p.2.2.2 ![v, w] + 2 * deriv χ (normSq p.1) *
+      (conj (p.2.1 v + p.2.2.1 (fun _ ↦ v) • I • p.1) *
+        (p.2.1 w + p.2.2.1 (fun _ ↦ w) • I • p.1)).im
+  have hform {c : E → E [⋀^Fin 1]→L[ℝ] ℝ} {β : E → ℂ} (hβ : ContDiff ℝ 2 β)
+      (hc : Differentiable ℝ c) (y : E) :
+      cutoffCurrent χ c β y ![v, w] = Φ (β y, fderiv ℝ β y, c y, extDeriv c y) := by
+    rw [cutoffCurrent_apply_pair hβ.contDiffAt (hc y) ((hχ.differentiable one_ne_zero) _) hχ₀,
+      covariantDeriv_apply, covariantDeriv_apply]
+  have hΦc : Continuous Φ := by
+    have hχc : Continuous χ := hχ.continuous
+    fun_prop
+  have hcb₀ : Continuous (extDeriv b₀) := (contDiff_extDeriv hb₀ (r := 0) (by simp)).continuous
+  have hcont : Continuous fun y ↦ Φ (α₀ y, fderiv ℝ α₀ y, b₀ y, extDeriv b₀ y) :=
+    hΦc.comp (hα₀.continuous.prodMk ((hα₀.continuous_fderiv (by simp)).prodMk
+      (hb₀.continuous.prodMk hcb₀)))
+  have hlim : (fun y ↦ cutoffCurrent χ b₀ α₀ y ![v, w]) =
+      fun y ↦ Φ (α₀ y, fderiv ℝ α₀ y, b₀ y, extDeriv b₀ y) :=
+    funext (hform hα₀ (hb₀.differentiable one_ne_zero))
+  rw [hlim]
+  refine tendstoLocallyUniformlyOn_univ.1
+    ((isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
+      hcont.continuousOn).2 fun x _ ↦ ?_)
+  -- The one-jets converge jointly in the index and the point.
+  refine ((hΦc.tendsto _).comp
+    (((hαl.comp_tendsto tendsto_fst).tendsto_comp hα₀.continuous.continuousAt
+        tendsto_snd).prodMk_nhds
+    (((hdαl.comp_tendsto tendsto_fst).tendsto_comp
+        (hα₀.continuous_fderiv (by simp)).continuousAt tendsto_snd).prodMk_nhds
+      (((hbl.comp_tendsto tendsto_fst).tendsto_comp hb₀.continuous.continuousAt
+          tendsto_snd).prodMk_nhds
+        ((hdbl.comp_tendsto tendsto_fst).tendsto_comp hcb₀.continuousAt tendsto_snd))))).congr
+    fun p ↦ ?_
+  exact (hform (hα p.1) (hb p.1) p.2).symm
 
 /-! ### The phase form weighted by `|α|²` -/
 
