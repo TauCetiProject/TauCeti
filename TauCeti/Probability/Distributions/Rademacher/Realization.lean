@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Int
-public import Mathlib.Probability.HasLaw
 
 /-!
 # Realizations of Rademacher moments
