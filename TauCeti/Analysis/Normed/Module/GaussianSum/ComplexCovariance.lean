@@ -21,7 +21,9 @@ The comparison uses the real Gaussian covariance theorem and the normalized real
 representation in
 `TauCeti.Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal`.
 Each real functional extends to a complex functional; its circular variance is half the sum
-of the squared moduli of the complex evaluations. Testing real parts also suffices.
+of the squared moduli of the complex evaluations. The real-part hypothesis of
+`TauCeti.sum_norm_sq_le_of_forall_sum_re_sq_le` in `GaussianSum.WeakTwo` also supplies the
+covariance hypothesis.
 
 ## References
 
@@ -58,6 +60,14 @@ private theorem circularRealFamily_covariance (x : ι → E) (f : StrongDual ℝ
     map_smul, smul_eq_mul, mul_pow, hnorm, Finset.sum_add_distrib,
     Finset.mul_sum, mul_add, sq_abs]
 
+private theorem circularRealFamily_weakTwo_le (x : ι → E) (y : κ → E)
+    (h : ∀ f : StrongDual ℂ E, ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2)
+    (f : StrongDual ℝ E) :
+    ∑ i, |f (circularRealFamily x i)| ^ 2 ≤
+      ∑ j, |f (circularRealFamily y j)| ^ 2 := by
+  rw [circularRealFamily_covariance, circularRealFamily_covariance]
+  exact mul_le_mul_of_nonneg_left (h f.extendRCLike) (sq_nonneg _)
+
 private theorem identDistrib_complexGaussianSum_real [MeasurableSpace E] [BorelSpace E]
     (x : ι → E) :
     IdentDistrib (fun z : ι → ℂ ↦ ∑ i, z i • x i)
@@ -92,17 +102,11 @@ theorem complexGaussianSum_measure_ge_of_weakTwo_le (x : ι → E) (y : κ → E
         ((fun z : κ → ℂ ↦ ∑ j, z j • y j) ⁻¹' C) ≤
       (Measure.pi fun _ : ι ↦ Probability.properComplexGaussianScalar)
         ((fun z : ι → ℂ ↦ ∑ i, z i • x i) ⁻¹' C) := by
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
-  have hr (f : StrongDual ℝ E) :
-      ∑ i, |f (circularRealFamily x i)| ^ 2 ≤
-        ∑ j, |f (circularRealFamily y j)| ^ 2 := by
-    rw [circularRealFamily_covariance, circularRealFamily_covariance]
-    exact mul_le_mul_of_nonneg_left (h f.extendRCLike) (sq_nonneg _)
+  borelize E
   rw [(identDistrib_complexGaussianSum_real y).measure_mem_eq hC,
     (identDistrib_complexGaussianSum_real x).measure_mem_eq hC]
   exact gaussianSum_measure_ge_of_weakTwo_le
-    (circularRealFamily x) (circularRealFamily y) hr
+    (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h)
     (hC.preimage (gaussianSumCLM _).continuous.measurable) hCc hneg
 
 /-- Covariance domination orders every strict norm tail of finite standard circular
@@ -113,20 +117,15 @@ theorem complexGaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → E) (y : 
         {z | t < ‖∑ i, z i • x i‖} ≤
       (Measure.pi fun _ : κ ↦ Probability.properComplexGaussianScalar)
         {z | t < ‖∑ j, z j • y j‖} := by
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
-  have hc := complexGaussianSum_measure_ge_of_weakTwo_le x y h
-    (C := Metric.closedBall 0 t) Metric.isClosed_closedBall.measurableSet
-    (convex_closedBall (0 : E) t)
-    (fun z hz ↦ by simpa only [Metric.mem_closedBall, dist_zero_right, norm_neg] using hz)
-  have hx : MeasurableSet ((fun z : ι → ℂ ↦ ∑ i, z i • x i) ⁻¹' Metric.closedBall 0 t) :=
-    (Metric.isClosed_closedBall.preimage (by fun_prop)).measurableSet
-  have hy : MeasurableSet ((fun z : κ → ℂ ↦ ∑ j, z j • y j) ⁻¹' Metric.closedBall 0 t) :=
-    (Metric.isClosed_closedBall.preimage (by fun_prop)).measurableSet
-  have hcomp := tsub_le_tsub_left hc (1 : ℝ≥0∞)
-  rw [← prob_compl_eq_one_sub hx, ← prob_compl_eq_one_sub hy] at hcomp
-  simpa only [Set.preimage, Set.compl_ofPred, Metric.mem_closedBall,
-    dist_zero_right, not_le] using hcomp
+  borelize E
+  have hx := (identDistrib_complexGaussianSum_real x).measure_mem_eq
+    (s := {v | t < ‖v‖}) (isOpen_lt continuous_const continuous_norm).measurableSet
+  have hy := (identDistrib_complexGaussianSum_real y).measure_mem_eq
+    (s := {v | t < ‖v‖}) (isOpen_lt continuous_const continuous_norm).measurableSet
+  simp only [Set.preimage_ofPred_eq] at hx hy
+  rw [hx, hy]
+  exact gaussianSum_measure_lt_norm_le_of_weakTwo_le
+    (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h) t
 
 /-- Complex scalar covariance domination decreases every finite moment of a circular
 Gaussian sum, including moments below one. At exponent zero both sides vanish. -/
@@ -137,13 +136,10 @@ theorem eLpNorm_complexGaussianSum_le_of_weakTwo_le (x : ι → E) (y : κ → E
         (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) ≤
       eLpNorm (fun z : κ → ℂ ↦ ∑ j, z j • y j) p
         (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) := by
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
+  borelize E
   rw [(identDistrib_complexGaussianSum_real x).eLpNorm_eq p,
     (identDistrib_complexGaussianSum_real y).eLpNorm_eq p]
-  apply eLpNorm_gaussianSum_le_of_weakTwo_le _ _ _ hptop
-  intro f
-  rw [circularRealFamily_covariance, circularRealFamily_covariance]
-  exact mul_le_mul_of_nonneg_left (h f.extendRCLike) (sq_nonneg _)
+  exact eLpNorm_gaussianSum_le_of_weakTwo_le
+    (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h) hptop
 
 end TauCeti
