@@ -54,36 +54,21 @@ theorem FourierMultiplierBound.randomized_inv_fourier_shiftCorrelation_haarStep_
       (9 * C : ℝ≥0) * eLpNorm (fun z : ℝ × (ι → Circle) ↦
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
-  let φ : ℝ → ℂ := fun t ↦
-    (𝓕 (fun y ↦ ((shiftCorrelation (E := ℝ) haarStep y : ℝ) : ℂ)) t)⁻¹
-  have hd {t : ℝ} (ht : t ∈ Icc (1 / 2 : ℝ) 1) : DifferentiableAt ℝ φ t :=
-    differentiableAt_inv_fourier_shiftCorrelation_haarStep ht
-  have hK (t : ℝ) (ht : t ∈ Icc (1 / 2 : ℝ) 1) : ‖deriv φ t‖ ≤ 2 * Real.pi :=
-    norm_deriv_inv_fourier_shiftCorrelation_haarStep_le ht
-  have hi : IntegrableOn (deriv φ) (Icc (1 / 2 : ℝ) 1) :=
-    Integrable.of_bound (aestronglyMeasurable_deriv φ _) (2 * Real.pi)
-      (ae_restrict_of_forall_mem measurableSet_Icc hK)
-  have hD : (∫ t in Icc (1 / 2 : ℝ) 1, ‖deriv φ t‖) ≤ Real.pi := by
-    calc
-      _ ≤ ∫ _t in Icc (1 / 2 : ℝ) 1, 2 * Real.pi :=
-        integral_mono_ae hi.norm integrableOn_const
-          (ae_restrict_of_forall_mem measurableSet_Icc hK)
-      _ = Real.pi := by norm_num [setIntegral_const, Real.volume_real_Icc]; ring
-  let D : ℝ≥0 := ⟨∫ t in Icc (1 / 2 : ℝ) 1, ‖deriv φ t‖,
-    integral_nonneg fun _ ↦ norm_nonneg _⟩
-  have hcost : ‖φ 1‖₊ + D ≤ 9 := by
-    have hD' : (D : ℝ) ≤ Real.pi := hD
-    have hM : ‖φ 1‖ ≤ Real.pi ^ 2 / 4 :=
-      norm_inv_fourier_shiftCorrelation_haarStep_le (by norm_num)
-    have hnum : ‖φ 1‖ + (D : ℝ) ≤ 9 := by
-      nlinarith only [hD', hM, Real.pi_pos, Real.pi_lt_d2]
-    exact_mod_cast hnum
-  have hcoeff : (((‖φ 1‖₊ + D) * C : ℝ≥0) : ℝ≥0∞) ≤ (9 * C : ℝ≥0) := by
-    exact_mod_cast mul_le_mul' hcost (le_refl C)
-  exact (h.randomized_affine_cutoff_le (ν := ν) hp (by norm_num)
-    (fun t ht ↦ (hd ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hd (mem_Icc_of_Ioo ht)) hi c d hc g hg hgp).trans
-      (mul_le_mul' hcoeff le_rfl)
+  let M : ℝ≥0 := ⟨Real.pi ^ 2 / 4, by positivity⟩
+  let K : ℝ≥0 := ⟨2 * Real.pi, by positivity⟩
+  have hd {ξ : ℝ} (hξ : ξ ∈ Icc (1 / 2 : ℝ) 1) :=
+    differentiableAt_inv_fourier_shiftCorrelation_haarStep hξ
+  have hb := h.randomized_affine_cutoff_le_of_deriv_le (ν := ν)
+    hp (by norm_num : (1 / 2 : ℝ) ≤ 1)
+    (fun ξ hξ ↦ (hd hξ).continuousAt.continuousWithinAt)
+    (fun ξ hξ ↦ hd (mem_Icc_of_Ioo hξ))
+    (M := M) (K := K) (norm_inv_fourier_shiftCorrelation_haarStep_le (by norm_num))
+    (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ) c d hc g hg hgp
+  refine hb.trans (mul_le_mul' ?_ le_rfl)
+  have hnum : Real.pi ^ 2 / 4 + (1 - 1 / 2) * (2 * Real.pi) ≤ 9 := by
+    nlinarith [Real.pi_pos, Real.pi_lt_d2]
+  dsimp only [M, K]
+  exact_mod_cast mul_le_mul_of_nonneg_right hnum C.val_nonneg
 
 /-- Sharp affine reference-band projections are bounded by the randomized inputs with
 their even Haar factors applied. Only these cutoff inputs need belong to `Lᵖ`; the
