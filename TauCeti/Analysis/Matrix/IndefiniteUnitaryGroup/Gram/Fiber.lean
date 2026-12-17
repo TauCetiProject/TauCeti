@@ -16,11 +16,11 @@ import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Metrizable.Basic
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
+import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Fiber
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -539,8 +539,8 @@ theorem isLeFiberMeasure_prod_gram_mul_cayleyMeasure [Fintype m] [DecidableEq m]
       ((((2 : ℝ≥0∞) ^ b)⁻¹ • cayleyMeasure (1 : Matrix (Fin b) (Fin b) ℂ)
         (skewHermitianLebesgue b)).map fun u ↦ R * (u.val : Matrix (Fin b) (Fin b) ℂ)) := by
   have hD : (J * E)ᴴ * (J * E) = 1 := by
-    rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ]
-    rw [Matrix.one_mul, hE]
+    simpa only [conjTranspose_mul, hJ.eq, conjTranspose_conjTranspose] using
+      conjTranspose_mul_mul_mul_conjTranspose_eq_one hJJ hE
   have hDR : (J * E)ᴴ * R = 0 := by
     rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, hJR, hER]
   have hlin := isLeFiberMeasure_conjTranspose_mul hD hR hDR (by simpa using hc)
@@ -549,7 +549,8 @@ theorem isLeFiberMeasure_prod_gram_mul_cayleyMeasure [Fintype m] [DecidableEq m]
   simp only [Matrix.mul_zero, zero_add, conjTranspose_mul, hJ.eq] at hlin
   have hgram := isLeFiberMeasure_gram_mul_cayleyMeasure (A := 1) (R := R) hJ
     (by rw [Matrix.mul_assoc, hJR, hR]) isUnit_one
-  rw [Matrix.mul_assoc Eᴴ, hJR, hER]
+  simp only [conjTranspose_mul, hJ.eq] at hDR
+  rw [hDR]
   simpa only [det_one, eNorm_one, one_pow, mul_one] using
     hlin.trans hgram hJ.continuous_gram
 
@@ -610,9 +611,10 @@ theorem mconv_le_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) �
   have hs := smul_le_smul_left ((2 : ℝ≥0∞) ^ b) h
   rw [smul_smul, ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_smul,
     smul_smul] at hs
-  have hpow : (2 : ℝ≥0∞) ^ r = 2 ^ b * 2 ^ a := by rw [← hc, add_comm, pow_add]
-  rw [hpow, ENNReal.mul_inv (by simp) (by simp),
-    ENNReal.mul_inv_cancel_left (by positivity) (by finiteness)] at hs
+  have hpow := ENNReal.pow_sub_mul_inv_pow (a := 2) (by simp) (by simp) (j := a) (K := r) (by omega)
+  have hsub : r - a = b := by omega
+  rw [← ENNReal.inv_pow, ← ENNReal.inv_pow, hsub] at hpow
+  rw [hpow] at hs
   exact hs
 
 end unitaryGroupOf
