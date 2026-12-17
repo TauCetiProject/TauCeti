@@ -33,11 +33,7 @@ namespace TauCeti
 
 /-- The endpoint and integrated derivative bounds for the reciprocal Haar cutoff cost at
 most nine on the reference band of length one half. -/
-theorem haarStep_localization_constant_le :
-    NNReal.mk (Real.pi ^ 2 / 4) (by positivity) +
-      NNReal.mk (1 - 1 / 2) (by norm_num) * NNReal.mk (2 * Real.pi) (by positivity) ≤ 9 := by
-  rw [← NNReal.coe_le_coe]
-  norm_num
+theorem pi_sq_div_four_add_pi_le_nine : Real.pi ^ 2 / 4 + Real.pi ≤ 9 := by
   nlinarith [Real.pi_pos, Real.pi_lt_d2]
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
@@ -65,7 +61,10 @@ theorem FourierMultiplierBound.localized_inv_fourier_shiftCorrelation_haarStep
     (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ)
   apply hb.mono
   apply mul_le_mul_of_nonneg_right (α := ℝ≥0) _ (by positivity)
-  exact haarStep_localization_constant_le
+  have hnum : Real.pi ^ 2 / 4 + (1 - 1 / 2) * (2 * Real.pi) ≤ 9 := by
+    nlinarith only [pi_sq_div_four_add_pi_le_nine]
+  dsimp only [M, K]
+  exact_mod_cast hnum
 
 /-- On the full inverse Fourier core, the sharp reference-band projection is bounded by the
 input with the even Haar cutoff applied. In particular its `Lᵖ` membership follows from that

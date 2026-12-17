@@ -66,7 +66,9 @@ theorem FourierMultiplierBound.randomized_localized_inv_fourier_shiftCorrelation
     (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ) u r hr g hg hgp
   refine hb.trans ?_
   gcongr
-  simpa only [M, K, Real.toNNReal_of_nonneg (by norm_num : 0 ≤ (1 : ℝ) - 1 / 2)] using
-    haarStep_localization_constant_le
+  rw [← NNReal.coe_le_coe]
+  push_cast [M, K]
+  norm_num
+  nlinarith only [pi_sq_div_four_add_pi_le_nine]
 
 end TauCeti
