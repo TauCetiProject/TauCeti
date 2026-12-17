@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.Conjugation
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Real
 
 /-!
 # The kernel, cokernel and determinant line of the real realization of a real elliptic operator
@@ -115,25 +115,6 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimension
   (hb' : ∀ k, Complexification.conj G (b' k) = b' k)
   {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
   {m : ℝ}
-
-/-- **The real realization agrees with `D` on smooth sections.** -/
-@[simp]
-theorem sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace
-    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯) :
-    (sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
-        (complexifyLinearMap_conjEquiv D)
-        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ
-          (le_refl (s - m))))
-      (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
-      toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m) (D u) := by
-  apply Subtype.ext
-  rw [coe_sectionChartRealSobolevExtension_apply, coe_toSectionChartRealSobolevSpace_apply,
-    coe_toSectionChartRealSobolevSpace_apply,
-    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ (le_refl (s - m)),
-    complexifyLinearMap_oneTmulLinearMap]
 
 variable [CompactSpace M]
 

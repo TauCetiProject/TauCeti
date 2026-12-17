@@ -46,15 +46,16 @@ real Sobolev spaces of the two bundles.
   operators from it to the realization of `δ₀`
   (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`).
 * **On smooth sections.** The kernel and cokernel of the realization of `δ₀` are those of `δ₀`
-  acting on smooth sections, by elliptic regularity, so the determinant line carrying the
-  canonical orientation is the determinant line `det (ker δ₀) ⊗ (det (Γ(Λ⁰ ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹)))^*`
-  of `δ₀` on smooth sections (`TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv`, from
+  acting on smooth sections, by elliptic regularity, so the determinant line of the realization
+  `TauCeti.SeibergWitten.deformationHomotopyRealSobolev` at `t = 0` is identified with the
+  determinant line `det (ker δ₀) ⊗ (det (Γ(Λ⁰ ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹)))^*` of `δ₀` on smooth sections
+  (`TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv`, from
   `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv`), which involves no
   Sobolev space and does not depend on `s`. Through a complement of the range of `δ₀` on smooth
   sections, such as the closed functions and closed self-dual forms representing `H⁰ ⊕ H⁺`, that
-  line is
-  `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*` (`LinearMap.detLineEquivOfIsCompl`), the harmonic model in
-  which the canonical orientation is compared with a homology orientation.
+  line is in turn `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*` (`LinearMap.detLineEquivOfIsCompl`), the
+  harmonic model on which the canonical orientation is intended to be compared with a homology
+  orientation.
 
 The path `δ_t` is read here on the section spaces of the model `ℝⁿ`
 (`TauCeti.SeibergWitten.deformationHomotopyCoordSection`), the spaces on which the Sobolev
@@ -318,8 +319,7 @@ on smooth sections with those of its real Sobolev realization `H^s → H^(s - 1)
 determinant line `det (ker δ₀) ⊗ (det (Γ(Λ⁰ T*M ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹ T*M)))^*` of `δ₀` with that of the
 realization: it is `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv`
 followed by the identity of determinant lines (`LinearMap.detLineCongrOfEq`) along
-`TauCeti.SeibergWitten.deformationHomotopyRealSobolev_def`, and its body is exposed so that it
-unfolds to this composite.
+`TauCeti.SeibergWitten.deformationHomotopyRealSobolev_def`.
 Here `δ₀` on smooth sections is `δ_t` at `t = 0`, which is
 `TauCeti.SeibergWitten.asdDeformationSection`
 (`TauCeti.SeibergWitten.deformationHomotopySection_zero`). -/
