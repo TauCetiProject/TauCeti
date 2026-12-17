@@ -649,6 +649,17 @@ theorem pushOffTriple_alphaGamma :
     (H.pushOffTriple p hp).alphaGamma = H.toHeegaardIntersectionSystem :=
   (rfl)
 
+/-- The generators of the diagram `(α, β)` of the push-off triple are those of `H`. -/
+def pushOffAlphaBetaGeneratorEquiv : (H.pushOffTriple p hp).alphaBeta.Generator ≃ H.Generator :=
+  Equiv.refl _
+
+/-- A generator of the diagram `(α, β)` of the push-off triple has the points it has as a
+generator of `H`. -/
+theorem point_pushOffAlphaBetaGeneratorEquiv (x : (H.pushOffTriple p hp).alphaBeta.Generator)
+    (i : Fin n) : H.point (pushOffAlphaBetaGeneratorEquiv x) i =
+      (H.pushOffTriple p hp).alphaBeta.point x i :=
+  (rfl)
+
 @[simp]
 theorem pushOffTriple_alphaBeta_alpha (q : Point) :
     (H.pushOffTriple p hp).alphaBeta.alpha q = H.alpha q :=
