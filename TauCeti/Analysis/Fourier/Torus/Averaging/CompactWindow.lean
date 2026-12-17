@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.Torus.Averaging.Continuous
 public import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
-import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -19,8 +17,8 @@ A bound uniform in the dilation follows by covering a bounded window's support w
 lattice cells. A shared lower-integral criterion gives integrability and an integral-norm
 bound for measurable windows. A uniform integral-norm bound then extends continuous periodic
 averaging to arbitrary integrable torus inputs by approximation.
-The compact-window `MemLp` result allows every nonzero real dilation. Norm limits for
-polynomially decaying windows are developed in `Averaging.DecayWindow`.
+Integrability and norm limits for polynomially decaying windows are developed in
+`Averaging.DecayWindow`.
 
 ## References
 
@@ -148,17 +146,6 @@ theorem integrable_window_mul_and_integral_norm_le_of_lintegral_bound
     integral_norm_eq_lintegral_eNorm hg.aestronglyMeasurable]
   simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal] using ht
 
-omit [Fintype d] in
-private theorem exists_window_bounds [Finite d] {k : EuclideanSpace ℝ d → ℝ}
-    (hk : Continuous k) (hc : HasCompactSupport k) :
-    ∃ B M : ℝ≥0, (∀ x, ‖k x‖ ≤ B) ∧
-      ∀ x, (∃ i, (M : ℝ) < |x i|) → k x = 0 := by
-  let := Fintype.ofFinite d
-  obtain ⟨B, hB, hb⟩ := (hc.isCompact_range hk).isBounded.exists_pos_norm_le
-  obtain ⟨M, hM, hm⟩ := hc.exists_pos_eq_zero_of_lt_abs_apply
-  refine ⟨⟨B, hB.le⟩, ⟨M, hM.le⟩, fun x ↦ hb _ ⟨x, rfl⟩, ?_⟩
-  exact hm
-
 /-- A uniform integral bound for multiplying periodic functions by a real window extends
 continuous periodic averaging to all integrable periodic inputs. -/
 theorem tendsto_integral_window_mul_comp_proj_smul_of_bound
@@ -204,34 +191,5 @@ theorem tendsto_integral_window_mul_comp_proj_smul_of_bound
   have hsmall : (K : ℝ) * δ + δ * J < ε / 3 := by
     nlinarith only [hδε, hδ]
   exact ht.trans_lt (by linarith only [he, hm, hmid', hsmall, hε])
-
-/-- For a finite positive exponent, a compact continuous window makes the lift of any Bochner
-`Lᵖ` torus function belong to Euclidean `Lᵖ`, after any nonzero real dilation. -/
-theorem memLp_window_smul_comp_proj_of_hasCompactSupport
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {w : EuclideanSpace ℝ d → 𝕜} (hw : Continuous w) (hc : HasCompactSupport w)
-    {f : UnitAddTorus d → X} (hf : MemLp f p volume) {R : ℝ} (hR : R ≠ 0) :
-    MemLp (fun x ↦ w x • f (proj (R • x))) p volume := by
-  have hq := (quasiMeasurePreserving_proj (d := d)).comp
-    (Measure.quasiMeasurePreserving_smul volume hR)
-  have hm : AEStronglyMeasurable (fun x ↦ w x • f (proj (R • x))) volume :=
-    hw.aestronglyMeasurable.smul (hf.aestronglyMeasurable.comp_quasiMeasurePreserving hq)
-  let k : EuclideanSpace ℝ d → ℝ := fun x ↦ ‖w (R⁻¹ • x)‖ ^ p.toReal
-  have hk : Continuous k := by fun_prop
-  have hkc : HasCompactSupport k :=
-    (hc.comp_smul (inv_ne_zero hR)).norm.rpow_const (ENNReal.toReal_pos hp0 hp).ne'
-  obtain ⟨B, M, hb, hs⟩ := exists_window_bounds hk hkc
-  have hK (H : UnitAddTorus d → ℝ≥0∞) (S : ℝ) (hS : 1 ≤ S) :
-      (∫⁻ x, ‖k x‖ₑ * H (proj (S • x))) ≤
-        (B * (2 * (M + 2)) ^ Fintype.card d : ℝ≥0) * ∫⁻ t, H t := by
-    simpa [ENNReal.ofReal_add (NNReal.coe_nonneg M) (by norm_num : (0 : ℝ) ≤ 2)] using
-      lintegral_window_mul_comp_proj_smul_le B M hb hs H hS
-  have hi := (integrable_window_mul_and_integral_norm_le_of_lintegral_bound
-    hk.aestronglyMeasurable hK (hf.integrable_norm_rpow hp0 hp) (R := 1) le_rfl).1.comp_smul hR
-  apply (integrable_norm_rpow_iff hm hp0 hp).mp
-  exact hi.congr (.of_forall fun x ↦ by
-    simp only [k, one_smul, inv_smul_smul₀ hR, norm_smul,
-      Real.mul_rpow (norm_nonneg _) (norm_nonneg _)])
 
 end TauCeti.UnitAddTorus

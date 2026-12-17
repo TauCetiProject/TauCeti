@@ -178,24 +178,43 @@ private theorem exists_integral_norm_window_pow_mul_le_of_decay
       simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using hdecay x)
 
 /-- A measurable window whose `p`-th power decays faster than dimension makes every
-Bochner `Lᵖ` torus input integrable to the `p`-th power after dilation at least one. -/
+Bochner `Lᵖ` torus input integrable to the `p`-th power after any nonzero real dilation. -/
 theorem memLp_window_smul_comp_proj_of_decay
     {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : AEStronglyMeasurable w volume)
     {s : ℝ} (hs : (Fintype.card d : ℝ) < s) (C : ℝ≥0)
     (hdecay : ∀ x, ‖w x‖ ^ p.toReal ≤ C * (1 + ‖x‖) ^ (-s))
-    {f : UnitAddTorus d → X} (hf : MemLp f p volume) {R : ℝ} (hR : 1 ≤ R) :
+    {f : UnitAddTorus d → X} (hf : MemLp f p volume) {R : ℝ} (hR : R ≠ 0) :
     MemLp (fun x ↦ w x • f (proj (R • x))) p volume := by
-  obtain ⟨K, hK⟩ := exists_integral_norm_window_pow_mul_le_of_decay hw hs C hdecay
-  have hi := (hK (hf.integrable_norm_rpow hp0 hp) hR).1
+  let a : ℝ := min 1 |R⁻¹|
+  have ha : 0 < a := lt_min (by norm_num) (abs_pos.mpr (inv_ne_zero hR))
+  let D : ℝ≥0 := NNReal.mk (C * a ^ (-s)) (by positivity)
+  have hdecay' (x : EuclideanSpace ℝ d) :
+      ‖w (R⁻¹ • x)‖ ^ p.toReal ≤ D * (1 + ‖x‖) ^ (-s) := by
+    have hx : a * (1 + ‖x‖) ≤ 1 + ‖R⁻¹ • x‖ := by
+      rw [norm_smul, Real.norm_eq_abs]
+      nlinarith [min_le_left (1 : ℝ) |R⁻¹|, min_le_right (1 : ℝ) |R⁻¹|, norm_nonneg x]
+    calc
+      _ ≤ C * (1 + ‖R⁻¹ • x‖) ^ (-s) := hdecay _
+      _ ≤ C * (a * (1 + ‖x‖)) ^ (-s) := mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_nonpos (by positivity) hx
+          (by linarith [Nat.cast_nonneg (α := ℝ) (Fintype.card d)])) C.val_nonneg
+      _ = D * (1 + ‖x‖) ^ (-s) := by
+        rw [Real.mul_rpow ha.le (by positivity)]
+        simp only [D, NNReal.coe_mk, mul_assoc]
+  have hw' := hw.comp_quasiMeasurePreserving
+    (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hR))
+  obtain ⟨K, hK⟩ := exists_integral_norm_window_pow_mul_le_of_decay hw' hs D hdecay'
+  have hi := (hK (hf.integrable_norm_rpow hp0 hp) (R := 1) le_rfl).1.comp_smul hR
   have hq := (quasiMeasurePreserving_proj (d := d)).comp
-    (Measure.quasiMeasurePreserving_smul volume (zero_lt_one.trans_le hR).ne')
+    (Measure.quasiMeasurePreserving_smul volume hR)
   have hm : AEStronglyMeasurable (fun x ↦ w x • f (proj (R • x))) volume :=
     hw.smul (hf.aestronglyMeasurable.comp_quasiMeasurePreserving hq)
   apply (integrable_norm_rpow_iff hm hp0 hp).mp
   exact hi.congr (.of_forall fun x ↦ by
-    simp only [norm_smul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)])
+    simp only [Function.comp_apply, one_smul, inv_smul_smul₀ hR, norm_smul,
+      Real.mul_rpow (norm_nonneg _) (norm_nonneg _)])
 
 /-- Periodic averaging for arbitrary Bochner `Lᵖ` inputs and measurable windows with
 polynomially decaying `p`-th power. Every finite positive exponent is allowed. -/
@@ -214,7 +233,8 @@ theorem tendsto_lpNorm_window_smul_comp_proj_of_decay
   apply tendsto_lpNorm_smul_comp_of_tendsto_integral hp0 hp hw
     hf.aestronglyMeasurable _ hlim
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
-  exact (memLp_window_smul_comp_proj_of_decay hp0 hp hw hs C hdecay hf hR).aestronglyMeasurable
+  exact (memLp_window_smul_comp_proj_of_decay hp0 hp hw hs C hdecay hf
+    (zero_lt_one.trans_le hR).ne').aestronglyMeasurable
 
 /-- The normalized expanding-window averaging limit for arbitrary Bochner `Lᵖ` torus
 inputs. The decay hypothesis is on the `p`-th power of the measurable window, and its exponent
