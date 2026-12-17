@@ -106,6 +106,14 @@ lemma ι_comp_freeLevelIso_inv (n m : ℕ) (K : PointedSSet.{0})
   rw [← freeι_comp_map_comp_freeLevelIso_hom, Category.assoc, Category.assoc, Iso.hom_inv_id,
     Category.comp_id]
 
+open CategoryTheory.Limits in
+/-- The bijection translates of a level generator exhibit the level as a coproduct. -/
+noncomputable def isColimitFreeLevel (n : ℕ) (K : PointedSSet.{0}) (p : FiniteBijection) :
+    IsColimit (Cofan.mk (((free n).obj K).functor.obj p)
+      (fun σ : FiniteBijection.mk n ⟶ p ↦ freeι n K ≫ ((free n).obj K).functor.map σ)) := by
+  exact IsColimit.ofIsoColimit (coproductIsCoproduct _)
+    (Cofan.ext (freeLevelIso n p.len K).symm fun σ ↦ ι_comp_freeLevelIso_inv _ _ _ σ)
+
 /-- A morphism out of `(G_n K)_m` is determined on the summands `freeι n K ≫ (G_n K).map σ`. -/
 @[ext]
 lemma free_level_hom_ext {n m : ℕ} {K Y : PointedSSet.{0}}
@@ -316,6 +324,14 @@ lemma freeι_eq (n : ℕ) (K : PointedSSet.{0}) :
     SymmetricSequence.freeEvaluationAdjunction_unit_app, freeModAdjunction_unit_app]
   -- The forgetful functor to ordinary functors acts on a map of Day functors by its components.
   rfl
+
+/-- The free spectrum map acts on the unit of its underlying free module. -/
+@[reassoc]
+lemma freeModι_comp_free_map_hom (n : ℕ) {K L : PointedSSet.{0}} (f : K ⟶ L) :
+    freeModι SymmetricSequence.sphere ((SymmetricSequence.free n).obj K) ≫ ((free n).map f).hom =
+      (SymmetricSequence.free n).map f ≫
+        freeModι SymmetricSequence.sphere ((SymmetricSequence.free n).obj L) :=
+  (freeModι_naturality SymmetricSequence.sphere ((SymmetricSequence.free n).map f)).symm
 
 /-- Extension of a level-`n` map to a spectrum map from `F_n K`. -/
 noncomputable def freeDesc {n : ℕ} {K : PointedSSet.{0}} (E : SymmetricSpectrum)

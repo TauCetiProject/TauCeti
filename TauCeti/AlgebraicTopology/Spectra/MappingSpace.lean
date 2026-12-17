@@ -185,15 +185,15 @@ lemma tensorFreeZeroι_comp_whiskerLeft_freeZeroUnitIso_hom (X : SymmetricSequen
 lemma freeι_comp_freeTensorFreeNatIso_zero_inv_app (n : ℕ) (K L : PointedSSet.{0}) :
     freeι n (K ⊗ L) ≫ ((freeTensorFreeNatIso n 0 K).inv.app L).natTrans.app (FiniteBijection.mk n) =
       freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n := by
-  -- The source of the unitor is the block sum with zero. Its reduction to mk n
-  -- needs default transparency when rewriting inside the functor map.
-  erw [tensorFreeZeroι_def, FiniteBijection.rightUnitor_hom_mk,
-    CategoryTheory.Functor.map_id, Category.comp_id]
-  rw [freeTensorFreeNatIso_inv_app]
-  have h := freeι_comp_freeTensorFreeIso_inv n 0 K L
-  -- The pairing has target indexed by mk n ⊗ mk 0, definitionally mk (n + 0).
-  erw [freeTensorι_def, MonoidalCategory.tensorHom_def, Category.assoc] at h
-  exact h
+  rw [freeTensorFreeNatIso_inv_app, tensorFreeZeroι_def]
+  refine (freeι_comp_freeTensorFreeIso_inv n 0 K L).trans ?_
+  -- By mk_tensor_mk the degree on the left is mk (n + 0), hence mk n.
+  let F := ((free n).obj K ⊗ (free 0).obj L).functor
+  have hρ : F.map (ρ_ (FiniteBijection.mk n)).hom = 𝟙 (F.obj (FiniteBijection.mk n)) :=
+    (congrArg F.map (FiniteBijection.rightUnitor_hom_mk n)).trans (F.map_id _)
+  rw [freeTensorι_def, MonoidalCategory.tensorHom_def, hρ]
+  refine (Category.assoc _ _ _).trans ?_
+  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (Category.comp_id _).symm)
 
 end SymmetricSequence
 
