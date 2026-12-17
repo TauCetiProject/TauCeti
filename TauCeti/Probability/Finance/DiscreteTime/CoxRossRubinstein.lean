@@ -52,6 +52,17 @@ for `1 ≤ t ≤ T`, and `0` otherwise. -/
 def crrCoin (T t : ℕ) (ω : Fin T → Bool) : ℝ :=
   if h : 0 < t ∧ t ≤ T then (if ω ⟨t - 1, by omega⟩ then 1 else 0) else 0
 
+/-- Unfolding the coin. -/
+theorem crrCoin_def (T t : ℕ) (ω : Fin T → Bool) :
+    crrCoin T t ω = if h : 0 < t ∧ t ≤ T then (if ω ⟨t - 1, by omega⟩ then 1 else 0) else 0 :=
+  (rfl)
+
+/-- The coin of time `k + 1` is the move `k`. -/
+theorem crrCoin_succ (k : Fin T) (ω : Fin T → Bool) :
+    crrCoin T (k + 1) ω = if ω k then 1 else 0 := by
+  have hk : 0 < (k : ℕ) + 1 ∧ (k : ℕ) + 1 ≤ T := ⟨Nat.succ_pos _, k.isLt⟩
+  simp [crrCoin_def, hk]
+
 /-- No coin is revealed at time zero. -/
 @[simp] theorem crrCoin_zero (T : ℕ) : crrCoin T 0 = 0 := by
   ext ω
@@ -63,11 +74,20 @@ def crrFiltration (T : ℕ) :
     Filtration ℕ (inferInstance : MeasurableSpace (Fin T → Bool)) :=
   Filtration.natural (crrCoin T) fun _ ↦ .of_discrete
 
+/-- The filtration of the tree is the natural filtration of the coins. -/
+theorem crrFiltration_def (T : ℕ) :
+    crrFiltration T = Filtration.natural (crrCoin T) fun _ ↦ .of_discrete := (rfl)
+
 /-- The discounted price `S₀ ∏_{k < t} (1 + R k)` of the single asset, with discounted return
 `R k = b` on an up move and `a` on a down move. -/
 def crrPrice (T : ℕ) (S₀ a b : ℝ) (t : ℕ) (ω : Fin T → Bool) : Fin 1 → ℝ :=
   fun _ ↦ S₀ * ∏ k ∈ univ.filter (fun k : Fin T ↦ (k : ℕ) < t),
     (if ω k then 1 + b else 1 + a)
+
+/-- Unfolding the price. -/
+theorem crrPrice_def (T : ℕ) (S₀ a b : ℝ) (t : ℕ) (ω : Fin T → Bool) (i : Fin 1) :
+    crrPrice T S₀ a b t ω i = S₀ * ∏ k ∈ univ.filter (fun k : Fin T ↦ (k : ℕ) < t),
+      (if ω k then 1 + b else 1 + a) := (rfl)
 
 /-- The price starts at `S₀`. -/
 @[simp] theorem crrPrice_zero (S₀ a b : ℝ) (ω : Fin T → Bool) (i : Fin 1) :
@@ -97,6 +117,11 @@ theorem crrPrice_succ (S₀ a b : ℝ) {t : ℕ} (ht : t < T) (ω : Fin T → Bo
 /-- The product measure on the paths with up-probability `q`. -/
 def crrMeasure (T : ℕ) (q : ℝ) : Measure (Fin T → Bool) :=
   ∑ ω, ENNReal.ofReal (∏ k, if ω k then q else 1 - q) • Measure.dirac ω
+
+/-- Unfolding the product measure. -/
+theorem crrMeasure_def (T : ℕ) (q : ℝ) :
+    crrMeasure T q = ∑ ω, ENNReal.ofReal (∏ k, if ω k then q else 1 - q) • Measure.dirac ω :=
+  (rfl)
 
 /-- The mass of a path: `q` for each up move and `1 - q` for each down move. -/
 theorem crrMeasure_singleton (q : ℝ) (ω : Fin T → Bool) :
