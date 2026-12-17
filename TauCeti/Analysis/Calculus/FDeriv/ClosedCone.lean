@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 /-!
 # Derivatives of maps whose increments lie in a closed cone
 
-Let `C` be a closed subset of a real normed space, stable under multiplication by positive
-scalars. If the increments `ψ y - ψ z` of a map `ψ` lie in `C` for `y` near `z`, then every value
-`ψ' v` of the derivative `ψ'` of `ψ` at `z` lies in `C`: it is the limit of the difference
-quotients `t⁻¹ • (ψ (z + t • v) - ψ z)` as `t → 0⁺`.
+Let `C` be a closed subset of a real topological vector space, stable under multiplication by
+positive scalars. If the increments `ψ y - ψ z` of a map `ψ` lie in `C` for `y` near `z`, then
+every value `ψ' v` of the derivative `ψ'` of `ψ` at `z` lies in `C`: it is the limit of the
+difference quotients `t⁻¹ • (ψ (z + t • v) - ψ z)` as `t → 0⁺`.
 
 Within a set `s`, the derivative takes positive tangent directions of `s` into `C` when the
 increments lie in `C` near `z` within `s`.
@@ -35,8 +35,10 @@ public section
 open Filter Set
 open scoped Topology
 
-variable {G F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
+variable {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
+  [ContinuousAdd G] [ContinuousSMul ℝ G]
+  {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+  [ContinuousAdd F] [ContinuousSMul ℝ F]
 
 /-- If a map has derivative `ψ'` within `s` at `z` and its increments lie in a closed set `C`
 stable under positive scaling near `z` within `s`, then `ψ'` maps positive tangent directions
