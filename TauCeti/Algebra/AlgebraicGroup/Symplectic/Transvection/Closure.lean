@@ -54,7 +54,8 @@ theorem vanishingIdeal_zpowers_symplecticTransvection {m : ℕ} (v : Fin (m + m)
 
 /-- A point of the scheme-theoretic closure over any algebra, even a nonreduced one,
 is a transvection with a unique parameter when the direction is nonzero. -/
-theorem mem_closure_zpowers_symplecticTransvection_iff {m : ℕ} {v : Fin (m + m) → k}
+theorem mem_quotientPointsSubgroup_vanishingIdeal_zpowers_symplecticTransvection_iff
+    {m : ℕ} {v : Fin (m + m) → k}
     (hv : v ≠ 0) {r : k} (hr : r ≠ 0) {A : Type*} [CommRing A] [Algebra k A]
     (p : WithConv (coordinateHopfAlgebra k m →ₐ[k] A)) :
     p ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k m)
