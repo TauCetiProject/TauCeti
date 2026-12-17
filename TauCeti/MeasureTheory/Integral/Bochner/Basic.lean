@@ -284,6 +284,39 @@ theorem norm_integral_kernel_smul_le {α 𝕜 E : Type*} [MeasurableSpace α]
 
 end TauCeti
 
+/-- The integral of `e • f`, for an integrable scalar function `e` and an almost-everywhere bounded
+vector function `f`, has norm at most `(∫ ‖e‖) * C`. -/
+theorem MeasureTheory.norm_integral_smul_le {α 𝕜 E : Type*}
+    [SeminormedAddGroup 𝕜] [NormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [NormedSpace ℝ E] [MeasurableSpace α] {μ : Measure α} {e : α → 𝕜} {f : α → E} {C : ℝ}
+    (he : Integrable e μ) (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) :
+    ‖∫ x, e x • f x ∂μ‖ ≤ (∫ x, ‖e x‖ ∂μ) * C := by
+  have he_norm : Integrable (fun x => ‖e x‖) μ := by
+    simpa only [toReal_eNorm] using
+      integrable_toReal_of_lintegral_ne_top he.aestronglyMeasurable.eNorm he.2.ne
+  rw [← integral_mul_const]
+  exact norm_integral_le_of_norm_le (he_norm.mul_const _)
+    (hf.mono fun x hx => (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hx (norm_nonneg _)))
+
+/-- If `f` is almost everywhere equal to a constant `c` times a normalized kernel `e / d` whose
+squared `L²` integral equals `‖d‖`, then `∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (‖c‖ ^ 2 / ‖d‖)`. -/
+theorem MeasureTheory.lintegral_eNorm_sq_of_ae_eq_div_mul {α 𝕜 : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedDivisionRing 𝕜] {f e : α → 𝕜} {d c : 𝕜} (hd : d ≠ 0)
+    (hfe : f =ᵐ[μ] fun x => e x / d * c) (hint : Integrable (fun x => ‖e x‖ ^ 2) μ)
+    (hn : ∫ x, ‖e x‖ ^ 2 ∂μ = ‖d‖) :
+    ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (‖c‖ ^ 2 / ‖d‖) := by
+  have hpoint : (fun x => ‖f x‖ ^ 2) =ᵐ[μ] fun x => ‖e x‖ ^ 2 * (‖c‖ ^ 2 / ‖d‖ ^ 2) :=
+    hfe.mono fun x hx => by simp only [hx, norm_mul, norm_div]; ring
+  have hi : Integrable (fun x => ‖f x‖ ^ 2) μ := (hint.mul_const _).congr hpoint.symm
+  calc ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ
+      = ENNReal.ofReal (∫ x, ‖f x‖ ^ 2 ∂μ) := by
+          rw [ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun _ => sq_nonneg _)]
+          simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+    _ = ENNReal.ofReal (‖c‖ ^ 2 / ‖d‖) := by
+          rw [integral_congr_ae hpoint, integral_mul_const, hn]
+          congr 1
+          field_simp [norm_ne_zero_iff.mpr hd]
+
 namespace MeasureTheory
 
 /-- A Bochner integral with a nonzero value forces the target space to be complete, since the
