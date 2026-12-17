@@ -204,8 +204,9 @@ theorem eq_of_sum_mul_eq_of_two_mul_sum_Iio_lt {n : ℕ} {k : Fin n → ℤ}
   have := hgap j
   linarith
 
-/-- A signed sum of nonnegative weights lies within the sum of earlier weights of
-the last weight whose digit has absolute value one. -/
+/-- For nonnegative weights and digits of absolute value at most one, if `j` is the last
+index with a nonzero digit and `|ε j| = 1`, the absolute value of the signed sum lies
+within `∑ i ∈ Finset.Iio j, k i` of `k j`. -/
 theorem abs_sum_mul_bounds_of_forall_gt_eq_zero {R : Type*} [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] {n : ℕ} {k : Fin n → R}
     (hk : ∀ i, 0 ≤ k i) {ε : Fin n → R} (hε : ∀ i, |ε i| ≤ 1)
