@@ -450,10 +450,10 @@ private theorem sum_sum_act_act_const (β : A) (N : ℕ) (m : M) :
   rw [hDP, ← h]
   abel
 
-/-- If the constant tuples contribute only below `K`, summing the unsigned relations through
-length `2 K` gives the square of the twist plus the curvature insertions below length `2 K` and
-the insertions of `d β` at length `2 K`. Their sum vanishes in any characteristic. No cutoff
-on tuples containing a derivative or a product is required. -/
+/-- Suppose `m_{n+1}(·, β, …, β)` vanishes for `n ≥ K`. Then the square of the twist, the
+curvature insertions at lengths below `2 K` and the insertions of `d β` at length `2 K` sum to
+zero in any characteristic. No cutoff on tuples containing a derivative or a product is
+required. -/
 theorem twistedDifferential_twistedDifferential_add_sum_eq_zero {β : A} {K : ℕ}
     (hc : ∀ n, K ≤ n → (Mm.act n fun _ => β) = 0) (m : M) :
     Mm.twistedDifferential β (Mm.twistedDifferential β m) +
@@ -467,9 +467,9 @@ theorem twistedDifferential_twistedDifferential_add_sum_eq_zero {β : A} {K : �
   rw [sum_range_triangle_two_mul_add_one K f hfi hfj] at h
   simpa only [Mm.twistedDifferential_eq_sum hc, LinearMap.sum_apply, map_sum, f] using h
 
-/-- The twist by a square-zero cycle squares to zero. No arity bound is assumed. For finite
-support both kinds of insertions in the summed relations vanish separately. For infinite
-support `twistedDifferential` is zero by the convention for `finsum`. -/
+/-- If `d β = 0` and `β * β = 0`, then `∂^β ∘ ∂^β = 0` in any characteristic, with no arity
+bound. If infinitely many of the maps `m_{n+1}(·, β, …, β)` are nonzero, `twistedDifferential`
+is zero by the convention for `finsum`. -/
 theorem twistedDifferential_twistedDifferential_of_d_eq_zero_of_mul_self_eq_zero {β : A}
     (hd : d β = 0) (hβ : β * β = 0) (m : M) :
     Mm.twistedDifferential β (Mm.twistedDifferential β m) = 0 := by
