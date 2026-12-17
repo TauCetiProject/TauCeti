@@ -567,6 +567,11 @@ theorem IsStableUnderChartPerturbation.eventually {P : (M → M) → Prop}
       (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) → P (g ∘ Φ) :=
   hP g hg hPg κ L hL hLκ
 
+/-- A constant property, such as `True`, is stable under perturbations in charts. -/
+theorem isStableUnderChartPerturbation_const (p : Prop) :
+    IsStableUnderChartPerturbation I V fun _ : M → M ↦ p :=
+  fun _ _ hp _ _ _ _ ↦ Eventually.of_forall fun _ _ _ _ _ _ _ _ ↦ hp
+
 /-- Stability under perturbations in charts is preserved by conjunction. -/
 theorem IsStableUnderChartPerturbation.and {P Q : (M → M) → Prop}
     (hP : IsStableUnderChartPerturbation I V P) (hQ : IsStableUnderChartPerturbation I V Q) :
