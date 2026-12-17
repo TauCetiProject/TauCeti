@@ -246,8 +246,8 @@ end Boundaryless
 section Restriction
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {G : Type*} [TopologicalSpace G] {K : ModelWithCorners ℝ F G} [K.Boundaryless]
-  {P : Type*} [TopologicalSpace P] [ChartedSpace G P] [LindelofSpace P]
+  {G : Type*} [TopologicalSpace G] {K : ModelWithCorners ℝ F G}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace G P] [BoundarylessManifold K P] [LindelofSpace P]
   {n : ℕ∞ω} [IsManifold K n P] [IsManifold J n N] {ι : P → M}
 
 omit [FiniteDimensional ℝ E] [LindelofSpace M] in
