@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Algebra.Module.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Reflection
 
 /-!
 # Real and circular Gaussian sums
@@ -123,36 +123,19 @@ theorem eLpNorm_realGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0∞}
   classical
   let γ : Measure (ι → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
   let S : (ι → ℝ) → E := fun g ↦ ∑ i, g i • x i
-  let T : (ι → ℝ) × (ι → ℝ) → E := fun z ↦ S z.1 + Complex.I • S z.2
   have hS : StronglyMeasurable S := by fun_prop
-  have hT : AEStronglyMeasurable T (γ.prod γ) :=
-    ((hS.comp_measurable measurable_fst).add
-      ((hS.comp_measurable measurable_snd).const_smul Complex.I)).aestronglyMeasurable
   have hscalar : MeasurePreserving (fun t : ℝ ↦ -t) (gaussianReal 0 1)
       (gaussianReal 0 1) :=
     ⟨measurable_neg, by simpa only [neg_zero] using (gaussianReal_map_neg (μ := 0) (v := 1))⟩
   have hneg : MeasurePreserving (fun g : ι → ℝ ↦ -g) γ γ :=
     measurePreserving_pi _ _ (fun _ ↦ hscalar)
-  have hreflect := eLpNorm_comp_measurePreserving hT
-    ((MeasurePreserving.id γ).prod hneg) (p := p)
-  have hsum : (S ∘ Prod.fst : (ι → ℝ) × (ι → ℝ) → E) =
-      (2⁻¹ : ℝ) • (T + T ∘ Prod.map id (fun g : ι → ℝ ↦ -g)) := by
-    ext z
-    simpa [T, S, Finset.sum_neg_distrib, smul_add, sub_eq_add_neg] using
-      (inv_two_smul_add_add_inv_two_smul_sub (R := ℝ)
-        (S z.1) (Complex.I • S z.2)).symm
-  have hle : eLpNorm S p γ ≤ eLpNorm T p (γ.prod γ) := by
+  have hle : eLpNorm S p γ ≤
+      eLpNorm (fun z : (ι → ℝ) × (ι → ℝ) ↦ S z.1 + Complex.I • S z.2) p (γ.prod γ) := by
     rw [← eLpNorm_comp_measurePreserving hS.aestronglyMeasurable
-      (measurePreserving_fst (ν := γ)), hsum, eLpNorm_const_smul]
-    calc
-      _ ≤ ‖(2⁻¹ : ℝ)‖ₑ * (eLpNorm T p (γ.prod γ) +
-          eLpNorm (T ∘ Prod.map id (fun g : ι → ℝ ↦ -g)) p (γ.prod γ)) := by
-        gcongr
-        exact eLpNorm_add_le hp
-      _ = _ := by
-        rw [hreflect, ← two_mul, ← mul_assoc, ← ofReal_norm, Real.norm_eq_abs,
-          ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by positivity)]
-        norm_num
+      (measurePreserving_fst (ν := γ))]
+    exact eLpNorm_le_eLpNorm_add_of_measurePreserving hp
+      ((MeasurePreserving.id γ).prod hneg) (.of_forall fun _ ↦ rfl)
+      (.of_forall fun z ↦ by simp [S, Finset.sum_neg_distrib])
   rw [complexGaussian_eLpNorm_eq, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
     mul_inv_cancel₀ (by positivity : Real.sqrt 2 ≠ 0), ENNReal.ofReal_one, one_mul]
   exact hle
