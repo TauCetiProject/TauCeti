@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.RepresentationTheory.Species.BranchReflection
 public import TauCeti.RepresentationTheory.Species.LabeledGraph
+import Mathlib.Logic.Equiv.Prod
 
 /-!
 # Branches of a two-vertex labeled graph
@@ -88,21 +89,27 @@ private theorem signed_mem_of_simple (x : Bool → ℤ) (l : List Bool)
     cases i <;> cases j <;> simp [h.simple_mem.1, h.simple_mem.2]
   | cons j l ih =>
     rw [Quiver.isSinkAdmissible_cons, isSink_rankTwo_iff, ← toQuiver_reflectAt] at hl
-    have hg : rankTwo i h = rankTwo j h := by
-      rcases hl.1 with rfl | rfl
-      · rfl
+    obtain ⟨hg, transport⟩ : rankTwo i h = rankTwo j h ∧
+        ∀ y : Bool → ℤ, (y (!j), y j) ∈ DimensionSequence.branchSystem w →
+          (y (!i), y i) ∈ DimensionSequence.branchSystem w := by
+      by_cases hij : i = j
+      · subst i
+        exact ⟨rfl, fun _ => id⟩
+      have hw := hl.1.resolve_left (Ne.symm hij)
+      subst w
+      refine ⟨?_, ?_⟩
       · ext a b : 3
         simp
+      · intro y hy
+        rw [Bool.eq_not_iff.mpr hij, Bool.not_not]
+        exact (swap_mem_branchSystem_base (y (!j), y j)).mpr hy
     have ht := hl.2
     rw [hg, reflectAt_rankTwo] at ht
     rw [hg, reflectionList_cons, reflectAt_rankTwo] at he
     have hs := ih (!j) (h.rotate 1) ((rankTwo j h).reflection j x) ht he
     rw [Bool.not_not, reflection_rankTwo] at hs
     have hv := h.signed_mem_of_sinkReflection hs
-    rcases hl.1 with rfl | rfl
-    · exact hv
-    · cases i <;> cases j <;>
-        simpa [branchSystem_base, and_comm, or_comm] using hv
+    exact hv.imp (transport x) (transport (-x))
 
 private theorem exists_reflectionList_of_prefix (x : Bool → ℤ) (s : List ℕ)
     (hs : s <+: w) (hx : sinkReflections s (x (!i), x i) = (0, 1)) :
@@ -151,14 +158,17 @@ theorem mem_branchSystem_rankTwo_iff (x : Bool → ℤ) :
 theorem bijOn_branchSystem_rankTwo :
     Set.BijOn (fun x : Bool → ℤ => (x (!i), x i)) (rankTwo i h).branchSystem
       (DimensionSequence.branchSystem w : Set (ℤ × ℤ)) := by
-  refine ⟨fun x hx => (mem_branchSystem_rankTwo_iff i h x).mp hx, ?_, ?_⟩
-  · intro x _ y _ he
-    funext j
-    cases i <;> cases j <;> first | exact congrArg Prod.fst he | exact congrArg Prod.snd he
-  · rintro ⟨a, b⟩ hv
-    let x := fun j => if j = i then b else a
-    have he : (x (!i), x i) = (a, b) := by simp [x]
-    exact ⟨x, (mem_branchSystem_rankTwo_iff i h x).mpr (he.symm ▸ hv), he⟩
+  obtain ⟨e, he⟩ : ∃ e : (Bool → ℤ) ≃ ℤ × ℤ, ∀ x, e x = (x (!i), x i) := by
+    cases i
+    · exact ⟨(Equiv.boolArrowEquivProd ℤ).trans (Equiv.prodComm _ _), fun _ => rfl⟩
+    · exact ⟨Equiv.boolArrowEquivProd ℤ, fun _ => rfl⟩
+  rw [← funext he]
+  have hs : (rankTwo i h).branchSystem =
+      e ⁻¹' (DimensionSequence.branchSystem w : Set (ℤ × ℤ)) := by
+    ext x
+    rw [Set.mem_preimage, Finset.mem_coe, he, mem_branchSystem_rankTwo_iff]
+  rw [hs]
+  exact e.bijective.bijOn_preimage
 
 /-- The graph branch system is finite even though the witnessing lists are unbounded. -/
 theorem finite_branchSystem_rankTwo : (rankTwo i h).branchSystem.Finite :=

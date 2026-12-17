@@ -36,9 +36,6 @@ public section
 
 namespace TauCeti.DimensionSequence
 
-/-- The two branches of the base sequence are the two simple vectors. -/
-theorem branchSystem_base : branchSystem [0, 0] = {(0, 1), (1, 0)} := by decide
-
 /-- The integral action of reflection at the sink, in source–sink order after reversal.
 On the sink simple this gives `(-1, 0)`, whereas the reflection functor kills that simple. -/
 @[expose] def sinkReflection (a : ℕ) (v : ℤ × ℤ) : ℤ × ℤ :=
@@ -69,6 +66,11 @@ On the sink simple this gives `(-1, 0)`, whereas the reflection functor kills th
 theorem sinkReflections_append (s t : List ℕ) (v : ℤ × ℤ) :
     sinkReflections (s ++ t) v = sinkReflections t (sinkReflections s v) := by
   simp [sinkReflections, List.foldl_append]
+
+/-- Reflection commutes with negation on the integer lattice. -/
+@[simp] theorem sinkReflection_neg (a : ℕ) (v : ℤ × ℤ) :
+    sinkReflection a (-v) = -sinkReflection a v := by
+  ext <;> simp [sub_eq_add_neg, add_comm]
 
 /-- A sink reflection determines its input uniquely, even on the full integer lattice. -/
 theorem sinkReflection_injective (a : ℕ) : Function.Injective (sinkReflection a) := by
@@ -199,7 +201,8 @@ theorem IsDimensionSequence.image_sinkReflection {a : ℕ} {s : List ℕ}
     simp
 
 /-- A reflected vector in the rotated branch system comes from a branch or its negative. -/
-theorem pullback_branch {a : ℕ} {s : List ℕ} (h : IsDimensionSequence (a :: s))
+theorem IsDimensionSequence.mem_or_neg_mem_of_sinkReflection_mem
+    {a : ℕ} {s : List ℕ} (h : IsDimensionSequence (a :: s))
     {v : ℤ × ℤ} (hv : sinkReflection a v ∈ branchSystem (s ++ [a])) :
     v ∈ branchSystem (a :: s) ∨ -v ∈ branchSystem (a :: s) := by
   by_cases he : sinkReflection a v = (1, 0)
@@ -223,10 +226,8 @@ theorem IsDimensionSequence.signed_mem_of_sinkReflection {w : List ℕ}
     simp at this
   simp only [List.rotate_cons_succ, List.rotate_zero, List.headD_cons] at hv
   rcases hv with hv | hv
-  · exact pullback_branch h hv
-  · have he : sinkReflection a (-v) = -sinkReflection a v := by
-      ext <;> simp [sub_eq_add_neg, add_comm]
-    rw [← he] at hv
-    simpa only [neg_neg] using (pullback_branch h hv).symm
+  · exact h.mem_or_neg_mem_of_sinkReflection_mem hv
+  · rw [← sinkReflection_neg] at hv
+    simpa only [neg_neg] using (h.mem_or_neg_mem_of_sinkReflection_mem hv).symm
 
 end TauCeti.DimensionSequence
