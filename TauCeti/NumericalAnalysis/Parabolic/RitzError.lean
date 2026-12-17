@@ -39,11 +39,6 @@ approximated at order `2`. No bound on `Ω` is needed, because only seminorms ap
   `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖` (`TauCeti.abs_dirichletForm_le`).
 * `TauCeti.IsRitzProjection.norm_gradient_sub_le`: Céa's lemma for the Dirichlet form,
   `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖` for every `χ ∈ S`.
-* `TauCeti.IsRitzProjection.norm_value_sub_sq_le`: the duality step for the energy form of
-  `-div(A ∇·)` with `A` bounded by `Λ`, `‖R w - w‖² ≤ Λ ‖∇(R w - w)‖ ‖∇(z - χ)‖` for a solution
-  `z` of the adjoint problem `-div(Aᵀ ∇z) = R w - w`;
-  `TauCeti.IsRitzProjection.norm_value_sub_sq_le_of_dirichletForm`: the case of the Dirichlet
-  form, with `-Δz = R w - w` and `Λ = 1`.
 * `TauCeti.exists_ritz_error_le`: the Ritz projection error estimate.
 
 ## References
@@ -58,7 +53,7 @@ The duality step for the Ritz projection is adapted from the one for Galerkin so
 public section
 
 open MeasureTheory TopologicalSpace Set TauCeti.PDE
-open scoped InnerProductSpace Matrix
+open scoped InnerProductSpace
 
 namespace TauCeti
 
@@ -169,56 +164,6 @@ theorem IsRitzProjection.norm_gradient_sub_le {S : Submodule ℝ (W1p0 volume Ω
         neg_apply, hr.apply_sub_eq_zero hy, neg_zero])
   rw [← neg_sub (w : W1p volume Ω 2), map_neg, norm_neg]
   simpa only [div_one, one_mul, Submodule.coe_sub] using h
-
-section Duality
-
-variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
-  {Omega : Opens (EuclideanSpace ℝ ι)} {A : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-
-/-- **Duality for the Ritz projection.** Let `|ηᵀ A(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on the open set `Omega`, and
-let `R w` be the Ritz projection of `w ∈ H¹₀(Omega)` onto `S` for the energy form of
-`-div(A ∇·)`. If `z ∈ H¹₀(Omega)` solves the adjoint problem `-div(Aᵀ ∇z) = R w - w` weakly, then
-`‖R w - w‖² ≤ Λ ‖∇(R w - w)‖ ‖∇(z - χ)‖` for every `χ ∈ S`. Adapted from
-`TauCeti.IsGalerkinSolution.norm_value_sub_sq_le`, with Ritz orthogonality in place of Galerkin
-orthogonality. -/
-theorem IsRitzProjection.norm_value_sub_sq_le {Lam : ℝ} (hLam : 0 ≤ Lam)
-    {hcoeff : MemLp (fun x ↦ energyIntegrand (A x)
-      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
-      (mu.restrict Omega)}
-    (hbound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
-      |eta ⬝ᵥ (A x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
-    {S : Submodule ℝ (W1p0 mu Omega 2)} {w r : W1p0 mu Omega 2}
-    (hr : IsRitzProjection (energyFormH1L0 hcoeff) S w r) {z : W1p0 mu Omega 2}
-    (hz : IsWeakSolutionDirichlet (fun x ↦ (A x)ᵀ) 0 0
-      (W1p.value ((r : W1p mu Omega 2) - (w : W1p mu Omega 2))) z)
-    {χ : W1p0 mu Omega 2} (hχ : χ ∈ S) :
-    ‖W1p.value ((r : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ ^ 2 ≤
-      Lam * (‖W1p.gradient ((r : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ *
-        ‖W1p.gradient ((z : W1p mu Omega 2) - (χ : W1p mu Omega 2))‖) := by
-  simp only [← Submodule.coe_sub] at hz ⊢
-  exact hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam hcoeff hbound
-    ((energyFormH1L0_apply hcoeff _ _).symm.trans (hr.apply_sub_eq_zero hχ))
-
-end Duality
-
-/-- **Duality for the Ritz projection of the Dirichlet form.** If `z ∈ H¹₀(Ω)` solves
-`-Δz = R w - w` weakly, then `‖R w - w‖² ≤ ‖∇(R w - w)‖ ‖∇(z - χ)‖` for every `χ` in the trial
-space. -/
-theorem IsRitzProjection.norm_value_sub_sq_le_of_dirichletForm
-    {S : Submodule ℝ (W1p0 volume Ω 2)} {w r : W1p0 volume Ω 2}
-    (hr : IsRitzProjection (dirichletForm Ω) S w r) {z : W1p0 volume Ω 2}
-    (hz : IsWeakSolutionDirichlet (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0
-      (W1p.value ((r : W1p volume Ω 2) - (w : W1p volume Ω 2))) z)
-    {χ : W1p0 volume Ω 2} (hχ : χ ∈ S) :
-    ‖W1p.value ((r : W1p volume Ω 2) - (w : W1p volume Ω 2))‖ ^ 2 ≤
-      ‖W1p.gradient ((r : W1p volume Ω 2) - (w : W1p volume Ω 2))‖ *
-        ‖W1p.gradient ((z : W1p volume Ω 2) - (χ : W1p volume Ω 2))‖ := by
-  rw [dirichletForm_def] at hr
-  rw [← one_mul (_ * _)]
-  exact hr.norm_value_sub_sq_le zero_le_one
-    (fun x hx ↦
-      (uniformlyEllipticOn_const_one_one (Ω : Set (EuclideanSpace ℝ (Fin d)))).upper_bound hx)
-    (by simpa only [Matrix.transpose_one] using hz) hχ
 
 /-- **Ritz projection error.** Under `H²` regularity of the Dirichlet problem and approximation
 order `r ≥ 2`, there is `C'` such that for `0 < h < 1` and `1 ≤ s ≤ r` the Ritz projection `R w`
