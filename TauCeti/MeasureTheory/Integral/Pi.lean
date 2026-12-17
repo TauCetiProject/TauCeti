@@ -546,7 +546,7 @@ theorem integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero {ι :
   rcases isEmpty_or_nonempty (∀ l : {l // p l}, α l) with _ | ⟨⟨a⟩⟩
   · simp [integral_of_isEmpty]
   have hGc (u : ∀ l : {l // p l}, α l) : G (e.symm (u, w)) = G (e.symm (a, w)) :=
-    hGp _ _ fun l hl ↦ by simp [e, MeasurableEquiv.piEquivPiSubtypeProd, hl]
+    hGp _ _ fun l hl ↦ by simp [e, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hl]
   simp_rw [hGc]
   simp only [integral_mul_const, hw, zero_mul, Pi.zero_apply]
 

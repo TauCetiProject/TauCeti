@@ -117,15 +117,15 @@ theorem integral_comp_mul_comp_eq_zero_of_degenerate
       (e.symm (u, w)) ∘ f = j₀.insertNth (w ⟨f j₀, hnp⟩) (fun j' ↦ u (τ j')) := by
     funext j
     refine Fin.succAboveCases j₀ ?_ (fun j' ↦ ?_) j
-    · simp [e, MeasurableEquiv.piEquivPiSubtypeProd, hnp]
+    · simp [e, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hnp]
     · have hpj : p (f (j₀.succAbove j')) := ⟨j', rfl⟩
-      simp [e, MeasurableEquiv.piEquivPiSubtypeProd, hpj, hτ]
+      simp [e, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hpj, hτ]
   simp_rw [hcomp]
   rw [← hτp.integral_comp' (fun u ↦ r (j₀.insertNth (w ⟨f j₀, hnp⟩) (fun j' ↦ u (τ j'))))]
   convert hw using 3 with z
-  congr 1
+  congr 2
   funext j'
-  simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_apply]
+  exact MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ ↦ E) τ z j'
 
 /-- The kernel `r(z) = h(z) - θ - ∑ⱼ g(zⱼ)` of a symmetric square-integrable kernel `h`, with
 `θ = ∫ h` and `g(a) = ∫ h(a, y) dPᵐ(y) - θ`, is square integrable and degenerate: integrating out
