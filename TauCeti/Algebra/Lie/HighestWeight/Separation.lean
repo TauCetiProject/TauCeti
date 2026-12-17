@@ -86,8 +86,6 @@ nonzero.
   action the Casimir element acts by zero.
 * `TauCeti.IsDominantIntegral.exists_nonneg_rat_invForm_of_mem_posRootCone`: a dominant integral
   weight pairs to a nonnegative rational with every member of the positive root cone.
-* `TauCeti.isIntegralWeight_of_mem_posRootCone`: a member of the positive root cone is an integral
-  weight.
 * `casimirScalar_ne_casimirScalar_of_add_weylVector_of_sub_mem_posRootCone_of_ne` (in the
   `TauCeti.IsDominantIntegral` namespace): **if `nu + ρ` is dominant integral, then the Casimir
   scalar separates `nu` from every weight `lam ≠ nu` above it in the root cone order, that is with
@@ -218,16 +216,6 @@ theorem IsDominantIntegral.exists_nonneg_rat_invForm_of_mem_posRootCone {chi u :
   rw [map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [map_nsmul, nsmul_eq_mul, IsKilling.rootSystem_root_apply, hg i]
-
-/-- **A member of the positive root cone is an integral weight**, being a natural combination of
-roots. -/
-theorem isIntegralWeight_of_mem_posRootCone {u : Module.Dual K H}
-    (hu : u ∈ posRootCone (IsKilling.rootSystem H) base) : IsIntegralWeight u :=
-  isIntegralWeight_of_forall_exists_int_apply_coroot fun α ↦ by
-    by_cases hα : α.IsZero
-    · exact ⟨0, by simp [coroot_eq_zero_iff.mpr hα]⟩
-    · simpa using exists_intCast_eq_coroot'_of_mem_posRootCone (IsKilling.rootSystem H) base hu
-        ⟨α, by simpa using hα⟩
 
 /-- **The sum of the positive roots pairs with a simple root in that root's squared length**:
 `⟨2ρ, αᵢ⟩ = ⟨αᵢ, αᵢ⟩`, because `2ρ` takes the value `2` on every simple coroot. -/

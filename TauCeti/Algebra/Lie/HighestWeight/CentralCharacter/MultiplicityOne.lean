@@ -93,8 +93,7 @@ private theorem exists_dotAction_sub_sum_root_add_weylVector
   have hcone : ∀ y ∈ T, lam + weylVector P b - y ∈ posRootCone P b := by
     rintro _ ⟨w, A, hA, rfl⟩
     rw [add_sub_add_right_eq_sub, sub_sub_eq_add_sub, add_sub_right_comm]
-    exact add_mem (hchi w) <| sum_mem fun i hi ↦
-      root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp (hA hi))
+    exact add_mem (hchi w) (sum_root_mem_posRootCone_of_subset P b hA)
   have hrefl : ∀ y ∈ T, ∀ i ∈ b.support, P.reflection i y ∈ T := by
     rintro _ ⟨w, A, hA, rfl⟩ i -
     obtain ⟨B, hB, hAB, -⟩ :=

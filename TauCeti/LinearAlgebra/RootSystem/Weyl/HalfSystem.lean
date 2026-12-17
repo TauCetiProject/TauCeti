@@ -150,16 +150,14 @@ theorem dotAction_eq_sub_sum_root_iff {w : P.weylGroup} {S : Finset ι}
       x = w • y ∧ S = inversionsFinset P b w⁻¹ := by
   refine ⟨fun h ↦ ?_, fun ⟨hx, hS⟩ ↦ by rw [hx, hS, dotAction_eq_smul_sub_sum]⟩
   obtain ⟨A, hA, hSA, hA₀⟩ := P.exists_dotAction_sub_sum_root b w⁻¹ hS
-  have hA' (i : ι) (hi : i ∈ A) : i ∈ posRoots P b := (mem_posRootsFinset P b i).mp (hA hi)
   -- Applying `w⁻¹` gives `(y - w⁻¹ x) + ∑_{α ∈ A} α = 0`, so both summands vanish.
   have hy : dotAction P b w⁻¹ (x - ∑ i ∈ S, P.root i) = y := by
     rw [← h, ← dotAction_mul, inv_mul_cancel, dotAction_one]
   have hzero : y - w⁻¹ • x + ∑ i ∈ A, P.root i = 0 := by
     rw [sub_add, ← hSA, hy, sub_self]
   have hx := eq_zero_of_add_eq_zero_of_mem_posRootCone P b hxy
-    (sum_mem fun i hi ↦ root_mem_posRootCone_of_mem_posRoots P b (hA' i hi)) hzero
-  refine ⟨by rw [sub_eq_zero.mp hx, smul_inv_smul], hA₀.mp ?_⟩
-  refine Finset.not_nonempty_iff_eq_empty.mp fun hne ↦ ?_
-  exact sum_root_ne_zero_of_mem_posRoots P b hne (f := id) hA' (by simpa [hx] using hzero)
+    (sum_root_mem_posRootCone_of_subset P b hA) hzero
+  exact ⟨by rw [sub_eq_zero.mp hx, smul_inv_smul],
+    hA₀.mp ((sum_root_eq_zero_iff_of_subset P b hA).mp (by simpa [hx] using hzero))⟩
 
 end RootPairing

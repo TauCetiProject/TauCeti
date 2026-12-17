@@ -95,16 +95,12 @@ private lemma eq_inversionsFinset_of_dotAction_mem [P.IsRootSystem] (w : P.weylG
     (h : dotAction P b w (-∑ i ∈ S, P.root i) ∈ openDotDominantChamber P b) :
     S = inversionsFinset P b w := by
   obtain ⟨A, hA, hSA, hA₀⟩ := exists_dotAction_sub_sum_root P b w hS
-  have hA' (i : ι) (hi : i ∈ A) : i ∈ posRoots P b := (mem_posRootsFinset P b i).mp (hA hi)
   rw [← zero_sub, hSA, smul_zero, zero_sub] at h
-  have hcone : ∑ i ∈ A, P.root i ∈ posRootCone P b :=
-    sum_mem fun i hi ↦ root_mem_posRootCone_of_mem_posRoots P b (hA' i hi)
   -- Minus a member of the positive root cone in the open dot chamber is `0`.
   have hzero : ∑ i ∈ A, P.root i = 0 := by
     simpa using eq_zero_of_neg_mem_posRootCone_of_mem_openDotDominantChamber P b
-      (by simpa using hcone) h
-  exact hA₀.mp <| Finset.not_nonempty_iff_eq_empty.mp fun hne ↦
-    sum_root_ne_zero_of_mem_posRoots P b hne (f := id) hA' hzero
+      (by simpa using sum_root_mem_posRootCone_of_subset P b hA) h
+  exact hA₀.mp ((sum_root_eq_zero_iff_of_subset P b hA).mp hzero)
 
 variable [P.IsRootSystem] [Fintype P.weylGroup]
 
