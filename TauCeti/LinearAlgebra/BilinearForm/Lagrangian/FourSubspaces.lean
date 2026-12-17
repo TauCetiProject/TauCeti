@@ -78,32 +78,34 @@ theorem eq_bot_of_le_orthogonal_of_four_ranges {W : Submodule K V} [FiniteDimens
   rw [hbot, finrank_bot] at he
   exact Submodule.finrank_eq_zero.mp (by omega)
 
+private theorem symplectic_basis_pairings [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) K V}
+    (hb : BilinForm.toMatrix b B = Matrix.J ι K) (i j : ι) :
+    B (b (.inl i)) (b (.inl j)) = 0 ∧ B (b (.inr i)) (b (.inr j)) = 0 ∧
+    B (b (.inl i)) (b (.inr j)) = -(1 : Matrix ι ι K) i j ∧
+    B (b (.inr i)) (b (.inl j)) = (1 : Matrix ι ι K) i j := by
+  simp only [← toMatrix_apply b, hb]
+  simp [Matrix.J]
+
 private theorem graph_eq_orthogonal [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) K V}
-    (hb : BilinForm.toMatrix b B = Matrix.J ι K) {e f : (ι → K) →ₗ[K] V}
-    (he : ∀ i, e (Pi.basisFun K ι i) = b (.inl i))
-    (hf : ∀ i, f (Pi.basisFun K ι i) = b (.inr i))
+    (hb : BilinForm.toMatrix b B = Matrix.J ι K)
     {D : (ι → K) →ₗ[K] (ι → K)} {a : ι → K}
     (hD : ∀ i, D (Pi.basisFun K ι i) = a i • Pi.basisFun K ι i) :
-    range (e + f.comp D) = B.orthogonal (range (e + f.comp D)) := by
+    range (b.sumInlCoord + b.sumInrCoord.comp D) =
+      B.orthogonal (range (b.sumInlCoord + b.sumInrCoord.comp D)) := by
   have := b.finiteDimensional_of_finite
-  obtain ⟨e', f', hef, he', hf'⟩ := b.exists_coordinate_maps
-  have heq : e' = e := (Pi.basisFun K ι).ext fun i ↦ (he' i).trans (he i).symm
-  have hfq : f' = f := (Pi.basisFun K ι).ext fun i ↦ (hf' i).trans (hf i).symm
-  subst e' f'
   apply range_eq_orthogonal_of_basis (nondegenerate_of_toMatrix_eq_J hb) (Pi.basisFun K ι)
   · intro x y h
     apply sub_eq_zero.mp
-    apply (hef (x - y) (D y - D x) _).1
-    rw [map_sub, map_sub, sub_eq_sub_iff_add_eq_add, add_comm (f (D y))]
-    exact h
+    apply ((b.sumInlCoord_eq_sumInrCoord_iff (x - y) (D y - D x)).mp ?_).1
+    rw [map_sub, map_sub, sub_eq_sub_iff_add_eq_add, add_comm (b.sumInrCoord (D y))]
+    simpa only [LinearMap.add_apply, LinearMap.comp_apply] using h
   · rw [finrank_pi, finrank_eq_card_basis b, Fintype.card_sum, two_mul]
   · intro i j
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, hD, map_smul, he, hf, map_add,
-      LinearMap.smul_apply, smul_eq_mul, ← toMatrix_apply b, hb]
-    by_cases hij : i = j
-    · subst j
-      simp [Matrix.J]
-    · simp [Matrix.J, hij]
+    obtain ⟨hll, hrr, hlr, hrl⟩ := symplectic_basis_pairings hb i j
+    simp only [LinearMap.add_apply, LinearMap.comp_apply, hD, map_smul, map_add,
+      Basis.sumInlCoord_basisFun, Basis.sumInrCoord_basisFun,
+      LinearMap.smul_apply, smul_eq_mul, hll, hrr, hlr, hrl]
+    by_cases hij : i = j <;> simp [hij]
 
 /-- **Four Lagrangians in arbitrary characteristic.** A symplectic space admits a
 Lagrangian `L` and a family of Lagrangians `G` indexed by the diagonal entries of an
@@ -121,7 +123,9 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
           finrank K W ≤ 2 * finrank K ↥(W ⊓ G 1) →
           finrank K W ≤ 2 * finrank K ↥(W ⊓ G a) → W = ⊥ := by
   obtain ⟨d, b, hb⟩ := hB.exists_basis_toMatrix_eq_J hnd
-  obtain ⟨e, f, hef, he, hf⟩ := b.exists_coordinate_maps
+  let e := b.sumInlCoord
+  let f := b.sumInrCoord
+  have hef (x y) : e x = f y → x = 0 ∧ y = 0 := (b.sumInlCoord_eq_sumInrCoord_iff x y).mp
   let p := Pi.basisFun K (Fin d)
   let D := fun a : Fin d → K ↦ p.constr K (fun i ↦ a i • p i)
   have hD (a : Fin d → K) (i : Fin d) : D a (p i) = a i • p i := p.constr_basis _ _ i
@@ -134,10 +138,9 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
       exact sub_eq_zero.mp (hef 0 (x - y) (by rw [map_zero, map_sub, h, sub_self])).2
     · rwa [finrank_pi, Fintype.card_fin]
     · intro i j
-      dsimp only [p]
-      rw [hf, hf, ← toMatrix_apply b, hb]
-      simp [Matrix.J]
-  · exact fun a ↦ graph_eq_orthogonal hb he hf (hD a)
+      simpa only [p, f, Basis.sumInrCoord_basisFun] using
+        (symplectic_basis_pairings hb i j).2.1
+  · exact fun a ↦ graph_eq_orthogonal hb (hD a)
   · intro a ha W hW h₁ h₂ h₃ h₄
     have h0 : D 0 = 0 := p.ext fun i ↦ by simp [hD]
     have h1 : D 1 = LinearMap.id := p.ext fun i ↦ by simp [hD]
@@ -147,9 +150,9 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
     rw [hG1] at h₃
     refine eq_bot_of_le_orthogonal_of_four_ranges hW p hef ?_ (hD a) ha h₂ h₁ h₃ h₄
     intro i
-    dsimp only [p]
-    rw [he, hf, ← toMatrix_apply b, hb]
-    simp [Matrix.J]
+    simp only [p, e, f, Basis.sumInlCoord_basisFun, Basis.sumInrCoord_basisFun,
+      (symplectic_basis_pairings hb i i).2.2.1]
+    simp
 
 end BilinForm
 

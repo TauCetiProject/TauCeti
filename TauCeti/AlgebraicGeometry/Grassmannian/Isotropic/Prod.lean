@@ -66,7 +66,8 @@ noncomputable def isotropicProductπ (i : Fin r) :
 theorem isotropicProductπ_toSpec (i : Fin r) :
     isotropicProductπ ω d r i ≫ toSpec R M d = (isotropicProduct ω d r).hom := by
   rw [isotropicProductπ, Category.assoc]
-  exact Over.w (Pi.π (isotropicFactors ω d r) i)
+  simpa only [isotropicProduct, isotropicFactorπ, isotropicFactors, Over.mk_hom] using
+    Over.w (Pi.π (isotropicFactors ω d r) i)
 
 section Lift
 
@@ -84,8 +85,8 @@ noncomputable def isotropicProductLift : X ⟶ (isotropicProduct ω d r).left :=
 @[reassoc (attr := simp)]
 theorem isotropicProductLift_hom :
     isotropicProductLift ω d r p f hf ≫ (isotropicProduct ω d r).hom = p := by
-  unfold isotropicProductLift
-  exact Over.w _
+  let g : ∀ i, Over.mk p ⟶ isotropicFactors ω d r i := fun i ↦ Over.homMk (f i) (hf i)
+  simpa only [isotropicProductLift, isotropicProduct, g, Over.mk_hom] using Over.w (Pi.lift g)
 
 /-- Projecting the lift to the ambient Grassmannian recovers the corresponding component. -/
 @[reassoc (attr := simp)]
@@ -93,8 +94,10 @@ theorem isotropicProductLift_π (i : Fin r) :
     isotropicProductLift ω d r p f hf ≫ isotropicProductπ ω d r i =
       f i ≫ (schemeIsotropicLocus d ω).subschemeι := by
   let g : ∀ i, Over.mk p ⟶ isotropicFactors ω d r i := fun i ↦ Over.homMk (f i) (hf i)
-  have he : isotropicProductLift ω d r p f hf ≫ isotropicFactorπ ω d r i = f i :=
-    congrArg Over.Hom.left (Pi.lift_comp_π g i)
+  have he : isotropicProductLift ω d r p f hf ≫ isotropicFactorπ ω d r i = f i := by
+    change (Pi.lift g).left ≫ (Pi.π (isotropicFactors ω d r) i).left = f i
+    rw [← Over.comp_left, Pi.lift_comp_π]
+    dsimp only [g, isotropicFactors, Over.homMk_left]
   rw [isotropicProductπ, ← Category.assoc, he]
 
 /-- Morphisms to the product over the same base map are determined by their projections
@@ -110,10 +113,12 @@ theorem isotropicProduct_hom_ext {x y : X ⟶ (isotropicProduct ω d r).left}
     intro i
     apply Over.OverMorphism.ext
     apply (cancel_mono (schemeIsotropicLocus d ω).subschemeι).mp
-    have hp := hπ i
-    rw [isotropicProductπ, ← Category.assoc, ← Category.assoc] at hp
-    exact hp
-  exact congrArg Over.Hom.left hab
+    -- Composition in Over is componentwise. The maps a and b have underlying maps
+    -- x and y, and the factor projection is the underlying categorical projection.
+    change (x ≫ isotropicFactorπ ω d r i) ≫ (schemeIsotropicLocus d ω).subschemeι =
+      (y ≫ isotropicFactorπ ω d r i) ≫ (schemeIsotropicLocus d ω).subschemeι
+    simpa only [Category.assoc, isotropicProductπ] using hπ i
+  simpa only [a, b, Over.homMk_left] using congrArg Over.Hom.left hab
 
 end Lift
 

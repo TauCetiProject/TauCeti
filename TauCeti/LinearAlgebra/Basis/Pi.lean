@@ -30,8 +30,8 @@ an algebra split by central idempotents, is shown to be free of a uniform rank.
 
 ## Main results
 
-* `Module.Basis.exists_coordinate_maps`: each coordinate map carries the standard basis of
-  its block to the corresponding part of the sum-indexed basis.
+* `Module.Basis.sumInlCoord` and `Module.Basis.sumInrCoord` embed the two coordinate
+  blocks of a sum-indexed basis. Their images intersect only at zero.
 * `Module.Basis.piEquivFun`: the coordinates of `J`-indexed tuples in a finite basis.
 * `Module.Basis.piEquivFun_apply`: each coordinate of a tuple is a basis coordinate of an entry.
 * `Module.Basis.repr_piEquivFun_symm_apply`: the tuple with prescribed coordinates has those
@@ -46,24 +46,60 @@ namespace Module.Basis
 
 variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Finite ι]
 
-/-- A basis indexed by a sum of two finite types gives two coordinate maps with
-independent images. Each sends the corresponding standard basis to its part of the basis. -/
-theorem exists_coordinate_maps {κ : Type*} [Finite κ] (b : Basis (ι ⊕ κ) R M) :
-    ∃ (e : (ι → R) →ₗ[R] M) (f : (κ → R) →ₗ[R] M),
-      (∀ x y, e x = f y → x = 0 ∧ y = 0) ∧
-      (∀ i, e (Pi.basisFun R ι i) = b (.inl i)) ∧ (∀ j, f (Pi.basisFun R κ j) = b (.inr j)) := by
+section Sum
+
+variable {κ : Type*} [Finite κ] (b : Basis (ι ⊕ κ) R M)
+
+/-- Insert a vector of coordinates into the left block of a sum-indexed basis. -/
+noncomputable def sumInlCoord : (ι → R) →ₗ[R] M :=
+  ((LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm).toLinearMap.comp
+    (LinearMap.inl R _ _)
+
+/-- Insert a vector of coordinates into the right block of a sum-indexed basis. -/
+noncomputable def sumInrCoord : (κ → R) →ₗ[R] M :=
+  ((LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm).toLinearMap.comp
+    (LinearMap.inr R _ _)
+
+/-- The left coordinate map sends a standard basis vector to its left block vector. -/
+@[simp] theorem sumInlCoord_basisFun (i : ι) :
+    b.sumInlCoord (Pi.basisFun R ι i) = b (.inl i) := by
   classical
-  let E := (LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm
-  refine ⟨E.toLinearMap.comp (LinearMap.inl R _ _), E.toLinearMap.comp (LinearMap.inr R _ _),
-    ?_, ?_, ?_⟩
-  · intro x y h
-    have hh : (x, (0 : κ → R)) = (0, y) := E.injective h
+  apply b.equivFun.injective
+  ext j
+  cases j <;> simp [sumInlCoord, Pi.basisFun_apply, Pi.single_apply, eq_comm]
+
+/-- The right coordinate map sends a standard basis vector to its right block vector. -/
+@[simp] theorem sumInrCoord_basisFun (j : κ) :
+    b.sumInrCoord (Pi.basisFun R κ j) = b (.inr j) := by
+  classical
+  apply b.equivFun.injective
+  ext i
+  cases i <;> simp [sumInrCoord, Pi.basisFun_apply, Pi.single_apply, eq_comm]
+
+/-- Inserting a single unit entry into the left block gives its basis vector. -/
+@[simp] theorem sumInlCoord_single_one [DecidableEq ι] (i : ι) :
+    b.sumInlCoord (Pi.single i 1) = b (.inl i) := by
+  simpa only [Pi.basisFun_apply] using b.sumInlCoord_basisFun i
+
+/-- Inserting a single unit entry into the right block gives its basis vector. -/
+@[simp] theorem sumInrCoord_single_one [DecidableEq κ] (j : κ) :
+    b.sumInrCoord (Pi.single j 1) = b (.inr j) := by
+  simpa only [Pi.basisFun_apply] using b.sumInrCoord_basisFun j
+
+/-- The two coordinate blocks have equal images only on the pair of zero vectors. -/
+@[simp] theorem sumInlCoord_eq_sumInrCoord_iff (x : ι → R) (y : κ → R) :
+    b.sumInlCoord x = b.sumInrCoord y ↔ x = 0 ∧ y = 0 := by
+  constructor
+  · intro h
+    let E := (LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm
+    have hh : (x, (0 : κ → R)) = (0, y) := E.injective (by
+      simpa only [sumInlCoord, sumInrCoord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearMap.inl_apply, LinearMap.inr_apply, E] using h)
     exact ⟨congrArg Prod.fst hh, (congrArg Prod.snd hh).symm⟩
-  all_goals
-    intro i
-    apply b.equivFun.injective
-    ext j
-    cases j <;> simp [E, Pi.basisFun_apply, Pi.single_apply, eq_comm]
+  · rintro ⟨rfl, rfl⟩
+    rw [map_zero, map_zero]
+
+end Sum
 
 variable (J : Type*) in
 /-- Coordinates in a finite basis `b` identify `J`-indexed tuples of vectors with functions on
