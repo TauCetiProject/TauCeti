@@ -262,16 +262,25 @@ private lemma pathCosVec_one_nonpos {n : ℕ} {x : Fin n} (hx : n ≤ 2 * (x : �
     (le_of_not_gt fun h => absurd ((pathCosVec_one_angle_lt_pi_div_two_iff x).1 h) (by omega))
     ((pathCosVec_one_angle_lt_pi x).le.trans (by linarith [pi_pos]))
 
+/-- A segment of the path cut out by a betweenness-closed predicate induces a connected
+subgraph. -/
+private lemma connected_induce_pathGraph_setOf {n : ℕ} {p : Fin n → Prop}
+    (hp : ∀ x y z : Fin n, x ≤ z → z ≤ y → p x → p y → p z)
+    (hne : ∃ x : Fin n, p x) :
+    ((pathGraph n).induce {x : Fin n | p x}).Connected :=
+  connected_induce_pathGraph_of_ordConnected
+    ⟨fun x hx y hy z hz => hp x y z hz.1 hz.2 hx hy⟩ hne
+
 private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 0 < n) :
     IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) {x : Fin n | 2 * (x : ℕ) + 1 ≤ n} := by
   rw [isWeakNodalDomain_iff]
-  refine ⟨connected_induce_pathGraph_of_ordConnected ?_ ?_, ?_, ?_⟩
-  · refine ⟨fun x hx y hy z hz => ?_⟩
-    simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    have : (x : ℕ) ≤ z := hz.1
-    have : (z : ℕ) ≤ y := hz.2
+  refine ⟨connected_induce_pathGraph_setOf ?_ ?_, ?_, ?_⟩
+  · intro x y z hxz hzy hx hy
+    dsimp only at hx hy ⊢
+    have h1 : (x : ℕ) ≤ z := hxz
+    have h2 : (z : ℕ) ≤ y := hzy
     omega
-  · exact ⟨⟨0, hn⟩, by simp only [Set.mem_ofPred_eq]; omega⟩
+  · exact ⟨⟨0, hn⟩, by dsimp only; omega⟩
   · intro x hx y hy
     exact mul_nonneg (pathCosVec_one_nonneg hx) (pathCosVec_one_nonneg hy)
   · intro E _hEconn hEsign hDE y hy
@@ -294,13 +303,13 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 0 < n) :
 private lemma isWeakNodalDomain_pathCosVec_one_nonpos {n : ℕ} (hn : 0 < n) :
     IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) {x : Fin n | n ≤ 2 * (x : ℕ) + 1} := by
   rw [isWeakNodalDomain_iff]
-  refine ⟨connected_induce_pathGraph_of_ordConnected ?_ ?_, ?_, ?_⟩
-  · refine ⟨fun x hx y hy z hz => ?_⟩
-    simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    have : (x : ℕ) ≤ z := hz.1
-    have : (z : ℕ) ≤ y := hz.2
+  refine ⟨connected_induce_pathGraph_setOf ?_ ?_, ?_, ?_⟩
+  · intro x y z hxz hzy hx hy
+    dsimp only at hx hy ⊢
+    have h1 : (x : ℕ) ≤ z := hxz
+    have h2 : (z : ℕ) ≤ y := hzy
     omega
-  · exact ⟨⟨n - 1, by omega⟩, by simp only [Set.mem_ofPred_eq]; omega⟩
+  · exact ⟨⟨n - 1, by omega⟩, by dsimp only; omega⟩
   · intro x hx y hy
     exact mul_nonneg_of_nonpos_of_nonpos (pathCosVec_one_nonpos hx)
       (pathCosVec_one_nonpos hy)
