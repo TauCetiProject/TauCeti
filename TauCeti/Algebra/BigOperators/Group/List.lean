@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
+import TauCeti.Algebra.Group.Action.SemiconjBy
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.TakeDrop
 
@@ -59,6 +61,10 @@ If the two routes through each cell of a rectangular grid give the same product,
 then the two routes along its boundary also give the same product, with labels
 multiplied in reverse traversal order.
 
+The all-pairs product `List.pairProd c xs` multiplies `c x y` over all ordered pairs of positions
+in `xs` with `x` preceding `y`, and is permutation-invariant when `c` is symmetric into a
+commutative monoid.
+
 The row and column inductions adapt `Mei/GroupTheory/Grid.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -102,6 +108,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   boundary products of a rectangular grid.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
+* `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
+  positions in a list, and its invariance under permutations when `c` is symmetric.
 -/
 
 public section
@@ -469,6 +477,90 @@ theorem sum_comp_prod_ofFn {G A : Type*} [Group G] [Fintype G] [AddCommMonoid A]
   simp [e, Fintype.sum_prod_type_right]
 
 end OfFn
+
+section PairProd
+
+variable {α M : Type*} [Mul M] [One M]
+
+/-- The product of `c x y` over all pairs of positions in a list with `x` preceding `y`,
+ordered first by the position of `x` and then by that of `y`. -/
+def pairProd (c : α → α → M) : List α → M
+  | [] => 1
+  | x :: xs => (xs.map (c x)).prod * pairProd c xs
+
+@[simp] theorem pairProd_nil (c : α → α → M) : ([] : List α).pairProd c = 1 := (rfl)
+
+@[simp] theorem pairProd_cons (c : α → α → M) (x : α) (xs : List α) :
+    (x :: xs).pairProd c = (xs.map (c x)).prod * xs.pairProd c := (rfl)
+
+/-- The pair product of concatenated lists is the product of the two internal pair products
+and the product over all pairs with the first entry in the left list and the second in the
+right list. -/
+theorem pairProd_append {N : Type*} [CommMonoid N] (c : α → α → N) (u v : List α) :
+    (u ++ v).pairProd c = u.pairProd c * v.pairProd c *
+      ∏ i : Fin u.length, ∏ j : Fin v.length, c u[i] v[j] := by
+  induction u with
+  | nil => simp
+  | cons x u ih =>
+    simp only [List.cons_append, pairProd_cons, List.map_append, List.prod_append, ih,
+      List.length_cons, Fin.prod_univ_succ, Fin.getElem_fin, Fin.val_zero, Fin.val_succ,
+      List.getElem_cons_zero, List.getElem_cons_succ]
+    rw [Fin.prod_univ_fun_getElem v (c x)]
+    ac_rfl
+
+/-- Permuting a list preserves its pair product in a commutative monoid when the weight is
+symmetric on pairs of entries in the list. -/
+theorem Perm.pairProd_eq {N : Type*} [CommMonoid N] {c : α → α → N} {xs ys : List α}
+    (h : xs.Perm ys) (hc : xs.Pairwise fun x y => c x y = c y x) :
+    xs.pairProd c = ys.pairProd c := by
+  induction h with
+  | nil => rfl
+  | cons x h ih =>
+    rw [pairProd_cons, pairProd_cons, ih (pairwise_cons.mp hc).2, (h.map (c x)).prod_eq]
+  | swap x y xs =>
+    have hxy := (pairwise_cons.mp hc).1 x mem_cons_self
+    simp only [pairProd_cons, List.map_cons, List.prod_cons, hxy]
+    ac_rfl
+  | trans h _ ih ih' => exact (ih hc).trans (ih' (hc.perm h fun hxy => hxy.symm))
+
+/-- Expresses the pair product as a product over all increasing pairs of indices. -/
+theorem pairProd_eq_prod_prod_Ioi {N : Type*} [CommMonoid N] (c : α → α → N) (w : List α) :
+    w.pairProd c = ∏ i : Fin w.length, ∏ j ∈ Finset.Ioi i, c w[i] w[j] := by
+  induction w with
+  | nil => simp
+  | cons x w ih =>
+    rw [pairProd_cons, ih]
+    simp only [length_cons]
+    rw [Fin.prod_univ_succ, Fin.prod_Ioi_zero]
+    simp only [Fin.prod_Ioi_succ]
+    exact congrArg (· * _) (Fin.prod_univ_fun_getElem w (c x)).symm
+
+/-- Reordering a product of the factors `κ i * a i` moves the `κ` factors before the `a` factors.
+If crossing `a i` past `κ j` for each pair of positions with `i` before `j` contributes
+the scalar `c i j`, the total scalar is the pair product. -/
+theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
+    [MulAction R A] [IsScalarTower R A A] [SMulCommClass R A A]
+    {a κ : α → A} {c : α → α → R}
+    (w : List α) (haκ : w.Pairwise fun i j => a i * κ j = c i j • (κ j * a i)) :
+    (w.map fun i => κ i * a i).prod = w.pairProd c • ((w.map κ).prod * (w.map a).prod) := by
+  have move (i : α) (v : List α) (hv : ∀ j ∈ v, a i * κ j = c i j • (κ j * a i)) :
+      a i * (v.map κ).prod = (v.map (c i)).prod • ((v.map κ).prod * a i) := by
+    induction v with
+    | nil => simp
+    | cons j v ih =>
+      simpa only [List.map_cons, List.prod_cons] using
+        TauCeti.mul_mul_eq_smul_of_mul_eq_smul_right (hv j mem_cons_self)
+          (ih fun k hk => hv k (mem_cons_of_mem j hk))
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    obtain ⟨hi, hw⟩ := pairwise_cons.mp haκ
+    simp only [List.map_cons, List.prod_cons, ih hw, pairProd_cons]
+    rw [← mul_smul_comm (w.pairProd c), ← mul_assoc, mul_assoc (κ i), move i w hi,
+      mul_smul_comm _ (κ i), smul_mul_smul_comm]
+    simp only [mul_assoc]
+
+end PairProd
 
 end List
 

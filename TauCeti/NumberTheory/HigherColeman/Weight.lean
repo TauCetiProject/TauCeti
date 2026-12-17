@@ -36,7 +36,9 @@ The main results are:
 
 * `ν_w` and `κ_w` are mutually inverse (`TauCeti.stratumTorusWeight_stratumBundleWeight`,
   `TauCeti.stratumBundleWeight_stratumTorusWeight`), and `w ∈ C_κ⁺` exactly when
-  `ν_w(κ) + ρ` is dominant (`TauCeti.mem_plusCompatibleStrata_iff_stratumTorusWeight`).
+  `ν_w(κ) + ρ` is dominant (`TauCeti.mem_plusCompatibleStrata_iff_stratumTorusWeight`). For two
+  strata, `ν_w(κ) - ν_{w'}(κ) = x - w'⁻¹ w x` with `x = -w⁻¹ w₀,M (κ + ρ)`
+  (`TauCeti.stratumTorusWeight_sub_stratumTorusWeight`).
 * `κ^∨ + ρ = -w₀,M (κ + ρ)` (`TauCeti.serreDualWeight_add_weylVector`), because `w₀,M` negates
   the positive roots of `M` and permutes the others, so `w₀,M ρ = 2ρ_nc - ρ`
   (`TauCeti.smul_weylVector_eq_twoParabolicWeylVector_sub`). Hence **Serre duality is an
@@ -101,6 +103,15 @@ lemma stratumBundleWeight_def (ν : M) :
 theorem stratumTorusWeight_add_weylVector (κ : M) :
     stratumTorusWeight P b w₀ w κ + weylVector P b = -((w⁻¹ * w₀) • (κ + weylVector P b)) := by
   rw [stratumTorusWeight_def, sub_add_cancel]
+
+/-- **The difference of the torus weights of two strata** is `x - w'⁻¹ w x` for
+`x = -w⁻¹ w₀,M (κ + ρ)`, the `ρ`-shift of `ν_w(κ)`. -/
+theorem stratumTorusWeight_sub_stratumTorusWeight (w' : P.weylGroup) (κ : M) :
+    stratumTorusWeight P b w₀ w κ - stratumTorusWeight P b w₀ w' κ =
+      -((w⁻¹ * w₀) • (κ + weylVector P b)) -
+        (w'⁻¹ * w) • -((w⁻¹ * w₀) • (κ + weylVector P b)) := by
+  rw [← add_sub_add_right_eq_sub _ _ (weylVector P b), stratumTorusWeight_add_weylVector,
+    stratumTorusWeight_add_weylVector, smul_neg, smul_smul, mul_assoc, mul_inv_cancel_left]
 
 /-- The `ρ`-shift of `κ_w(ν)` is `-w₀,M w (ν + ρ)`. -/
 @[simp]
