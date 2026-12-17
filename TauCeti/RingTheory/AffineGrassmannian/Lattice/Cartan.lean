@@ -249,6 +249,16 @@ theorem map_smul_diagonal_mem_Icc_iff (hξ' : ¬IsUnit ξ) (hξ : IsUnit (algebr
 
 end Diagonal
 
+/-- The lattice of a cocharacter is projective, as the underlying submodule of the finite
+projective lattice `TauCeti.ProjectiveLattice.diagonal`. -/
+instance _root_.TauCeti.instProjectiveDiagonalLattice {B K : Type*} [CommRing B] [CommRing K]
+    [Algebra B K] [FaithfulSMul B K] {n : Type*} [Finite n] {ξ : B} (k : n → ℤ)
+    (hξ : IsUnit (algebraMap B K ξ)) : Module.Projective B (diagonalLattice k hξ) := by
+  classical
+  have := Fintype.ofFinite n
+  rw [← toSubmodule_diagonal]
+  exact (diagonal k hξ).projective
+
 section DiscreteValuationRing
 
 variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]

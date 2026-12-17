@@ -66,7 +66,7 @@ theorem coeff_esymm_map_X_sum_single {s t : Finset σ} (ht : t ⊆ s) :
     Finset.val_injective (by simpa [toMultiset_sum_single] using congrArg toMultiset h)
   rw [esymm_map_X_eq_sum_monomial, coeff_sum]
   simp_rw [coeff_monomial, hinj.eq_iff]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   simp [ht]
 
 end MvPolynomial

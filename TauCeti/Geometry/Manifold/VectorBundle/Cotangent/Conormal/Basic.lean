@@ -69,17 +69,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-! ### The conormal fibre -/
 
 /-- The **conormal space** of `i : Q → M` at `q`: the covectors at `i q` which annihilate the
-tangent image `di_q (T_q Q)`, that is, the polar `StrongDual.polarSubmodule` of that image. -/
+tangent image `di_q (T_q Q)`, that is, the annihilator `Submodule.orthogonalBilin` of that image
+for the pairing `(topDualPairing 𝕜 _).flip`. -/
 def conormalSpace (J : ModelWithCorners 𝕜 F H') (I : ModelWithCorners 𝕜 E H) (i : Q → M)
     (q : Q) : Submodule 𝕜 (TangentSpace I (i q) →L[𝕜] 𝕜) :=
-  StrongDual.polarSubmodule 𝕜
-    (LinearMap.range (mfderiv J I i q : TangentSpace J q →ₗ[𝕜] TangentSpace I (i q)))
+  (LinearMap.range (mfderiv J I i q : TangentSpace J q →ₗ[𝕜] TangentSpace I (i q))).orthogonalBilin
+    (topDualPairing 𝕜 (TangentSpace I (i q))).flip
 
 /-- A covector at `i q` is conormal at `q` when it vanishes on the image of `di_q`. -/
 @[simp]
 theorem mem_conormalSpace_iff {i : Q → M} {q : Q} {p : TangentSpace I (i q) →L[𝕜] 𝕜} :
     p ∈ conormalSpace J I i q ↔ p ∘L mfderiv J I i q = 0 := by
-  rw [conormalSpace, StrongDual.mem_polarSubmodule, ContinuousLinearMap.ext_iff]
+  rw [conormalSpace, Submodule.mem_orthogonalBilin, ContinuousLinearMap.ext_iff]
   simp
 
 /-- **The dimension of the conormal space.** If `M` is finite-dimensional and the differential

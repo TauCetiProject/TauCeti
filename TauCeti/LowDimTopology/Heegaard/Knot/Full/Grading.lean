@@ -175,7 +175,7 @@ theorem smul_mem_fullGradedPiece_of_isHomogeneous {p : MvPolynomial Basepoint R}
   classical
   rw [mem_fullGradedPiece_iff] at hc ⊢
   intro x m hm
-  rw [Finsupp.smul_apply, smul_eq_mul, coeff_mul] at hm
+  rw [smul_apply, smul_eq_mul, coeff_mul] at hm
   -- A nonzero coefficient of `p * c x` at `m` comes from `m = a + b` with `a` a monomial of `p`,
   -- of degree `d`, and `b` a monomial of `c x`.
   obtain ⟨⟨a, b⟩, hab, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm

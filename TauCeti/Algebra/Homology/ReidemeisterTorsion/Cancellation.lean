@@ -401,7 +401,7 @@ private theorem exists_adapted {i i' : ZMod 2}
   have hdet' : (c i').det (Fin.cons x fun l ↦ (φ.f i').hom (e i' l)) = 1 := by
     have : (fun l ↦ (φ.f i').hom (e i' l)) = fun l ↦ c i' l.succ + (s l * a) • x := by
       ext l; rw [mul_smul, smul_inv_smul₀ ha, hs]; abel
-    rw [this, Basis.det_cons_add_smul, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    rw [this, Basis.det_cons_add_smul, map_smul, smul_apply, smul_eq_mul,
       inv_mul_cancel₀ ha]
   let β := Basis.mk ((c i).is_basis_iff_det.2 (hdet ▸ isUnit_one)).1
     ((c i).is_basis_iff_det.2 (hdet ▸ isUnit_one)).2.ge

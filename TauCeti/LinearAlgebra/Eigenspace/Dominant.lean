@@ -39,6 +39,9 @@ subdominant subspace is `0`. The two subspaces are in general not orthogonal: fo
   both subspaces are invariant under every endomorphism commuting with `T`, in particular under
   `T` itself.
 * `Module.End.disjoint_dominantSubspace_subdominantSubspace`: the two subspaces meet only in `0`.
+* `Module.End.dominantSubspace_eq_span_image`, `Module.End.subdominantSubspace_eq_span_image`:
+  splitting a spanning family of generalized eigenvectors by eigenvalue modulus at `α` gives
+  spanning families for the two subspaces.
 * `Module.End.dominantSubspace_sup_subdominantSubspace`: together they span the sum of all
   generalized eigenspaces of `T`.
 * `Module.End.isCompl_dominantSubspace_subdominantSubspace`: over an algebraically closed field in
@@ -127,6 +130,41 @@ theorem disjoint_dominantSubspace_subdominantSubspace (T : End K V) (α : ℝ) :
     Disjoint (T.dominantSubspace α) (T.subdominantSubspace α) :=
   T.independent_maxGenEigenspace.disjoint_biSup_biSup (s := {μ | α ≤ ‖μ‖}) (t := {μ | ‖μ‖ < α})
     (disjoint_left.2 fun _ h₁ h₂ ↦ lt_irrefl α (lt_of_le_of_lt h₁ h₂))
+
+private theorem dominantSubspace_and_subdominantSubspace_eq_span_image {ι : Type*}
+    (T : End K V) {b : ι → V}
+    (hspan : Submodule.span K (range b) = ⊤) {d : ι → K}
+    (heig : ∀ i, b i ∈ T.maxGenEigenspace (d i)) (α : ℝ) :
+    T.dominantSubspace α = Submodule.span K (b '' {i | α ≤ ‖d i‖}) ∧
+      T.subdominantSubspace α = Submodule.span K (b '' {i | ‖d i‖ < α}) := by
+  have hdom : Submodule.span K (b '' {i | α ≤ ‖d i‖}) ≤ T.dominantSubspace α :=
+    Submodule.span_le.mpr (image_subset_iff.mpr fun i hi ↦
+      T.maxGenEigenspace_le_dominantSubspace hi (heig i))
+  have hsub : Submodule.span K (b '' {i | ‖d i‖ < α}) ≤ T.subdominantSubspace α :=
+    Submodule.span_le.mpr (image_subset_iff.mpr fun i hi ↦
+      T.maxGenEigenspace_le_subdominantSubspace hi (heig i))
+  have hsplit : Codisjoint {i | α ≤ ‖d i‖} {i | ‖d i‖ < α} :=
+    codisjoint_iff_le_sup.mpr fun i _ ↦ le_or_gt α ‖d i‖
+  have hcover := Submodule.codisjoint_span_image_of_codisjoint hspan hsplit
+  have hd := T.disjoint_dominantSubspace_subdominantSubspace α
+  exact ⟨((le_iff_eq_of_codisjoint_of_disjoint hcover (hd.symm.mono_left hsub)).mp hdom).symm,
+    ((le_iff_eq_of_codisjoint_of_disjoint hcover.symm (hd.mono_left hdom)).mp hsub).symm⟩
+
+/-- Given a spanning family of generalized eigenvectors, the dominant subspace is spanned by those
+whose eigenvalues have modulus at least the threshold. -/
+theorem dominantSubspace_eq_span_image {ι : Type*} (T : End K V) {b : ι → V}
+    (hspan : Submodule.span K (range b) = ⊤) {d : ι → K}
+    (heig : ∀ i, b i ∈ T.maxGenEigenspace (d i)) (α : ℝ) :
+    T.dominantSubspace α = Submodule.span K (b '' {i | α ≤ ‖d i‖}) :=
+  (T.dominantSubspace_and_subdominantSubspace_eq_span_image hspan heig α).1
+
+/-- Given a spanning family of generalized eigenvectors, the subdominant subspace is spanned by
+those whose eigenvalues have modulus strictly below the threshold. -/
+theorem subdominantSubspace_eq_span_image {ι : Type*} (T : End K V) {b : ι → V}
+    (hspan : Submodule.span K (range b) = ⊤) {d : ι → K}
+    (heig : ∀ i, b i ∈ T.maxGenEigenspace (d i)) (α : ℝ) :
+    T.subdominantSubspace α = Submodule.span K (b '' {i | ‖d i‖ < α}) :=
+  (T.dominantSubspace_and_subdominantSubspace_eq_span_image hspan heig α).2
 
 /-- Together, the dominant and subdominant subspaces span the sum of all generalized eigenspaces
 of `T`. -/
