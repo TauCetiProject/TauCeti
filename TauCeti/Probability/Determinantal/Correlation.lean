@@ -91,16 +91,17 @@ private theorem lintegral_comp_determinantalEnsemble_eq (hφ : ∀ i, AEMeasurab
   -- The labelled configuration as the chosen particles and the remaining ones.
   let T := (MeasurableEquiv.sumPiEquivProdPi fun _ : Fin k ⊕ Fin (Fintype.card ι - k) ↦ E
     ).symm.trans (MeasurableEquiv.arrowCongr' e (.refl E))
+  have hT_coe : ⇑T = fun p ↦ Sum.elim p.1 p.2 ∘ e.symm :=
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' e
   have hT : MeasurePreserving T ((Measure.pi fun _ : Fin k ↦ μ).prod
-      (Measure.pi fun _ : Fin (Fintype.card ι - k) ↦ μ)) (Measure.pi fun _ : ι ↦ μ) :=
-    measurePreserving_sumElim_comp_symm e fun _ ↦ μ
+      (Measure.pi fun _ : Fin (Fintype.card ι - k) ↦ μ)) (Measure.pi fun _ : ι ↦ μ) := by
+    rw [hT_coe]
+    exact measurePreserving_sumElim_comp_symm e fun _ ↦ μ
   have hTe (y : Fin k → E) (w : Fin (Fintype.card ι - k) → E) :
       T (y, w) = Fin.append y w ∘ (e.symm.trans finSumFinEquiv) := by
     ext i
     obtain ⟨s, rfl⟩ := e.surjective i
-    -- `T (y, w)` is `Sum.elim y w ∘ e.symm` by definition.
-    refine (congrArg (Sum.elim y w) (e.symm_apply_apply s)).trans ?_
-    cases s <;> simp
+    cases s <;> simp [hT_coe]
   have hdens_ae : AEMeasurable (fun x ↦ ENNReal.ofReal (determinantalDensity φ x))
       (Measure.pi fun _ : ι ↦ μ) :=
     ENNReal.measurable_ofReal.comp_aemeasurable (aemeasurable_determinantalDensity hφ)

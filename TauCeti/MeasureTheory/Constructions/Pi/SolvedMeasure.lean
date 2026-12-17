@@ -156,7 +156,7 @@ theorem IsSolvedIn.exists_inner_chart [SigmaFinite (volume : Measure A)] {ι : T
   have h_join : MeasurePreserving join (volume.prod volume) volume :=
     measurePreserving_sumElim_comp_symm f fun _ ↦ volume
   refine ⟨↥(range j)ᶜ, inferInstance, (f.sumCongr (.refl B)).trans e₀,
-    ζ.comap join h_join.measurable, funext fun i ↦ by simp [f, hj], rfl,
+    ζ.comap join h_join.measurable, funext fun i ↦ by simp [f, hj], funext fun b ↦ by simp,
     inferInstance, ?_, fun q ↦ h_mass (join q)⟩
   have h_base : MeasurePreserving (Prod.map join id)
       ((volume.prod volume) ⊗ₘ ζ.comap join h_join.measurable) (volume ⊗ₘ ζ) :=
