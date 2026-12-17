@@ -26,11 +26,9 @@ example (κ : Cardinal.{0}) : letI := orderStructure (Fin 3); Language.order.IsS
   isSaturated_of_finite
 
 example : letI := orderStructure ℚ; ¬ Language.order.IsSaturated (aleph.{0} 1) ℚ :=
-  not_isSaturated_aleph_one_of_countable (Set.countable_range ((↑) : ℕ → ℚ)) fun y =>
-    let ⟨n, hn⟩ := exists_nat_ge y
-    ⟨n, ⟨n, rfl⟩, hn⟩
+  not_isSaturated_aleph_one_of_isCofinal_of_countable (S := Set.range ((↑) : ℕ → ℚ))
+    (fun y => let ⟨n, hn⟩ := exists_nat_ge y; ⟨n, ⟨n, rfl⟩, hn⟩) (Set.countable_range _)
 
 example : letI := orderStructure ℝ; ¬ Language.order.IsSaturated (aleph.{0} 1) ℝ :=
-  not_isSaturated_aleph_one_of_countable (Set.countable_range ((↑) : ℕ → ℝ)) fun y =>
-    let ⟨n, hn⟩ := exists_nat_ge y
-    ⟨n, ⟨n, rfl⟩, hn⟩
+  not_isSaturated_aleph_one_of_isCofinal_of_countable (S := Set.range ((↑) : ℕ → ℝ))
+    (fun y => let ⟨n, hn⟩ := exists_nat_ge y; ⟨n, ⟨n, rfl⟩, hn⟩) (Set.countable_range _)
