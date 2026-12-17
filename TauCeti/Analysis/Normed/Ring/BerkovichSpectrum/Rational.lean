@@ -274,7 +274,7 @@ theorem exists_pos_le_apply_of_span_eq_top (h : Ideal.span (insert g s) = ⊤) :
 /-- At a nonarchimedean point, perturbing each numerator and the denominator by less
 than `ε` preserves the conjunction of the ratio conditions and the lower bound `ε` on
 the value of the denominator. -/
-theorem mem_rationalSubset_image_and_le_iff_of_dist_lt {R : Type*} [SeminormedRing R]
+private theorem mem_rationalSubset_image_and_le_iff_of_dist_lt {R : Type*} [SeminormedRing R]
     {x : Spectrum R} (hx : IsNonarchimedean x) {s : Set R} {g : R} {p : R → R} {ε : ℝ}
     (hp : ∀ a ∈ insert g s, dist a (p a) < ε) :
     (x ∈ rationalSubset (p '' s) (p g) ∧ ε ≤ x (p g)) ↔
