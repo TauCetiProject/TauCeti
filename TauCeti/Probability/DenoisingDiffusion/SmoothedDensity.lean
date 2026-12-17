@@ -14,6 +14,7 @@ public import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
+import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -483,6 +484,83 @@ theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι
       exact mul_le_mul_of_nonneg_left (h2 (s ^ 2 / 2) hs1 hs2 (x - c • z)) (by positivity)
     simpa [M₀, mul_comm] using norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall hpt)
   exact ⟨hp, hg, hΔ⟩
+
+/-- Near any nonzero noise level, a fixed multiple of the density with twice the noise
+dominates the absolute Laplacian. The multiple is independent of the signal level and law. -/
+theorem exists_abs_laplacian_smoothedDensity_le {s₀ : ℝ} (hs₀ : s₀ ≠ 0) :
+    ∃ B, 0 ≤ B ∧ ∀ (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ₀] {c s : ℝ},
+      s₀ ^ 2 / 2 < s ^ 2 → s ^ 2 ≤ 2 * s₀ ^ 2 → ∀ y,
+        |Δ (smoothedDensity μ₀ c s) y| ≤ B * smoothedDensity μ₀ c (2 * s₀) y := by
+  obtain ⟨B, hB, h⟩ := exists_abs_laplacian_heatKernel_le (E := EuclideanSpace ℝ ι)
+    (by positivity : 0 < s₀ ^ 2 / 2)
+  refine ⟨B, hB, fun μ₀ _ {c s} h₁ h₂ y ↦ ?_⟩
+  have hs := sq_pos_iff.mp (lt_of_le_of_lt (by positivity) h₁)
+  have he : (2 * s₀) ^ 2 / 2 = 4 * (s₀ ^ 2 / 2) := by ring
+  rw [laplacian_smoothedDensity hs, smoothedDensity_eq_integral_heatKernel (by positivity),
+    he, ← integral_const_mul, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le
+    ((integrable_heatKernel_comp (by positivity) (by fun_prop)).const_mul _)
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_eq_abs]
+  exact h _ (by linarith) (by linarith) _
+
+/-- Compare the density at the origin at half the reference noise level with the
+density at an arbitrary point at nearby noise levels. -/
+private theorem smoothedDensity_half_zero_le_mul_exp_mul [IsFiniteMeasure μ₀] {s₀ : ℝ}
+    (h₁ : s₀ ^ 2 / 2 < s ^ 2) (h₂ : s ^ 2 ≤ 2 * s₀ ^ 2)
+    (y : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ c (s₀ / 2) 0 ≤
+      (2 ^ ((Fintype.card ι : ℝ) / 2) * 4 ^ ((Fintype.card ι : ℝ) / 2)) *
+        exp (‖y‖ ^ 2 / (s₀ ^ 2 / 2)) * smoothedDensity μ₀ c s y := by
+  have hs := sq_pos_iff.mp (lt_of_le_of_lt (by positivity) h₁)
+  have hs₀ : s₀ ≠ 0 := by rintro rfl; linarith
+  let a := (s₀ / 2) ^ 2 / 2
+  have ha : 0 < a := by unfold a; positivity
+  have he : s₀ ^ 2 / 2 = 4 * a := by unfold a; ring
+  rw [smoothedDensity_eq_integral_heatKernel (by positivity),
+    smoothedDensity_eq_integral_heatKernel hs,
+    ← integral_const_mul, he]
+  refine integral_mono (integrable_heatKernel_comp (by positivity) (by fun_prop))
+    ((integrable_heatKernel_comp (by positivity) (by fun_prop)).const_mul _) fun x ↦ ?_
+  -- Translate at time `a`, then compare the resulting kernel at `2a` to the one at `s²/2`.
+  have h := heatKernel_add_le ha (y - c • x) (-y)
+  rw [norm_neg, finrank_euclideanSpace, sub_add_eq_add_sub, add_neg_cancel] at h
+  have h' := heatKernel_le_mul_heatKernel (s := 2 * a) (s' := s ^ 2 / 2)
+    (by positivity) (by linarith) (y - c • x)
+  rw [finrank_euclideanSpace] at h'
+  have hratio : s ^ 2 / 2 / (2 * a) ≤ 4 := (div_le_iff₀ (by positivity)).2 (by linarith)
+  refine h.trans ?_
+  rw [mul_right_comm _ _ (exp _), mul_assoc (_ * _)]
+  refine mul_le_mul_of_nonneg_left (h'.trans ?_) (by positivity)
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) hratio (by positivity))
+    (heatKernel_pos (by positivity) _).le
+
+/-- For a finite measure, the absolute log-density grows at most quadratically in space,
+uniformly when the noise variance stays within a factor two of a fixed positive variance.
+No moment assumption on the measure is required. -/
+theorem exists_abs_log_smoothedDensity_le (μ₀ : Measure (EuclideanSpace ℝ ι))
+    [IsFiniteMeasure μ₀] (c : ℝ) {s₀ : ℝ} (hs₀ : s₀ ≠ 0) :
+    ∃ A : ℝ, ∀ {s : ℝ}, s₀ ^ 2 / 2 < s ^ 2 → s ^ 2 ≤ 2 * s₀ ^ 2 → ∀ y,
+      |log (smoothedDensity μ₀ c s y)| ≤ A + ‖y‖ ^ 2 / (s₀ ^ 2 / 2) := by
+  by_cases hμ : μ₀ = 0
+  · subst μ₀
+    exact ⟨0, fun _ _ _ ↦ by simp [div_nonneg, sq_nonneg]⟩
+  have : NeZero μ₀ := ⟨hμ⟩
+  obtain ⟨C, _, _, _, _, _, hC⟩ := exists_bound_smoothedDensity_Ioc μ₀ hs₀
+  let K : ℝ := 2 ^ ((Fintype.card ι : ℝ) / 2) * 4 ^ ((Fintype.card ι : ℝ) / 2)
+  have hK : 0 < K := by unfold K; positivity
+  refine ⟨max C (log K - log (smoothedDensity μ₀ c (s₀ / 2) 0)), fun {s} h₁ h₂ y ↦ ?_⟩
+  have hs := sq_pos_iff.mp (lt_of_le_of_lt (by positivity) h₁)
+  have hp := smoothedDensity_pos (μ₀ := μ₀) (c := c) hs y
+  have hl := Real.log_le_log (smoothedDensity_pos (by positivity) _)
+    (smoothedDensity_half_zero_le_mul_exp_mul (μ₀ := μ₀) (c := c) h₁ h₂ y)
+  rw [log_mul (mul_pos hK (exp_pos _)).ne' hp.ne', log_mul hK.ne' (exp_pos _).ne',
+    log_exp] at hl
+  refine abs_le.mpr ⟨?_, ?_⟩
+  · linarith [le_max_right C (log K - log (smoothedDensity μ₀ c (s₀ / 2) 0))]
+  · have hu := (le_abs_self _).trans (hC (s := s) (c := c) (by linarith) (by linarith) y).1
+    exact (log_le_self hp.le).trans (hu.trans (le_add_of_le_of_nonneg
+      (le_max_left _ _) (by positivity)))
 
 end Smoothness
 
