@@ -19,9 +19,14 @@ Two one-period markets show its shape. In the trinomial market with returns `(1,
 the call `(1, 0, 0)` has the superhedging prices `[1/2, ∞)`; with returns `1` and `2` on two
 states the market has an arbitrage and every real number is a superhedging price.
 
+For an American claim with a discounted payoff process `Z`, the superhedging prices are the
+initial capitals from which some adapted holdings keep the wealth above the payoff at every date
+up to `T`, almost surely. The last date alone gives the European superhedging prices of `Z T`.
+
 ## Main definitions
 
 * `TauCeti.Finance.superhedgingPrices`: the superhedging prices of a claim.
+* `TauCeti.Finance.americanSuperhedgingPrices`: the superhedging prices of an American claim.
 
 ## Main results
 
@@ -92,6 +97,33 @@ theorem superhedgingPrices_eq_of_absolutelyContinuous (hPQ : P ≪ Q) (hQP : Q �
     superhedgingPrices P ℱ X T f = superhedgingPrices Q ℱ X T f :=
   (superhedgingPrices_subset_of_absolutelyContinuous hQP).antisymm
     (superhedgingPrices_subset_of_absolutelyContinuous hPQ)
+
+/-! ### American claims -/
+
+/-- The superhedging prices of an American claim with discounted payoff process `Z`: the initial
+capitals from which some adapted holdings keep the wealth above the payoff at every date up to
+`T`, almost surely. -/
+def americanSuperhedgingPrices (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → Fin d → ℝ)
+    (T : ℕ) (Z : ℕ → Ω → ℝ) : Set ℝ :=
+  {a | ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
+    ∀ t ≤ T, Z t ≤ᵐ[P] fun ω ↦ a + gains X H t ω}
+
+theorem mem_americanSuperhedgingPrices {Z : ℕ → Ω → ℝ} :
+    a ∈ americanSuperhedgingPrices P ℱ X T Z ↔
+      ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
+        ∀ t ≤ T, Z t ≤ᵐ[P] fun ω ↦ a + gains X H t ω := Iff.rfl
+
+/-- More capital still superhedges an American claim. -/
+theorem mem_americanSuperhedgingPrices_of_le {Z : ℕ → Ω → ℝ}
+    (ha : a ∈ americanSuperhedgingPrices P ℱ X T Z) (hab : a ≤ b) :
+    b ∈ americanSuperhedgingPrices P ℱ X T Z := by
+  obtain ⟨H, hH, hZ⟩ := ha
+  exact ⟨H, hH, fun t ht ↦ (hZ t ht).trans (.of_forall fun ω ↦ by simpa using hab)⟩
+
+/-- Superhedging an American claim superhedges its payoff at the horizon. -/
+theorem americanSuperhedgingPrices_subset {Z : ℕ → Ω → ℝ} :
+    americanSuperhedgingPrices P ℱ X T Z ⊆ superhedgingPrices P ℱ X T (Z T) :=
+  fun _ ⟨H, hH, hZ⟩ ↦ ⟨H, hH, hZ T le_rfl⟩
 
 /-! ### One-period examples -/
 
