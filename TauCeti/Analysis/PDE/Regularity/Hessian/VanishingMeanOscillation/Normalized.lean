@@ -105,10 +105,13 @@ private theorem mul_add_sqrt_mul_add_mul_le_of_le {lam μ U V D C F : ℝ} (hlam
     _ ≤ lam * (C * (lam⁻¹ * F)) := h'
     _ = C * F := by field_simp
 
-/-- A shift threshold `K λ s ≤ μ` becomes `K s ≤ λ⁻¹ μ` once the equation is divided by `λ > 0`. -/
-private theorem mul_le_inv_mul_of_mul_mul_le {K lam s μ : ℝ} (hlam : 0 < lam)
-    (h : K * lam * s ≤ μ) : K * s ≤ lam⁻¹ * μ :=
-  (le_inv_mul_iff₀ hlam).2 (by linarith)
+/-- On the whole space, the representative of `λ⁻¹ • f` for an `Lᵖ` class `f` is almost
+everywhere `λ⁻¹` times that of `f`. -/
+private theorem ae_coeFn_inv_smul {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
+    {μ : Measure X} {q : ℝ≥0∞} (lam : ℝ) (f : Lp ℝ q (μ.restrict (⊤ : Opens X))) :
+    ∀ᵐ x ∂μ, (lam⁻¹ • f) x = lam⁻¹ * f x :=
+  ((Lp.coeFn_smul lam⁻¹ f).filter_mono Measure.ae_le_ae_restrict_coe_opens_top).mono
+    fun x hx => by rw [hx, Pi.smul_apply, smul_eq_mul]
 
 section LowerOrder
 
@@ -248,8 +251,7 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le_of_
   have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.inv_smul_of_le_mul hratio) hr₀ (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) u
     (lam⁻¹ • f) (by
-      filter_upwards [heq, (Lp.coeFn_smul lam⁻¹ f).filter_mono
-        Measure.ae_le_ae_restrict_coe_opens_top] with x hx (h : (lam⁻¹ • f) x = lam⁻¹ * f x)
+      filter_upwards [heq, ae_coeFn_inv_smul lam f] with x hx h
       rw [h, ← hx, sum_inv_smul_mul_eq])
   rwa [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h
 
@@ -336,8 +338,7 @@ theorem exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_vmoModulus_le
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (hb.const_smul _)
     (ae_mul_norm_inv_smul_le hlam hbB) (hc.const_mul _) (ae_mul_abs_inv_mul_le hlam hcG)
     u (lam⁻¹ • f) (by
-      filter_upwards [heq, (Lp.coeFn_smul lam⁻¹ f).filter_mono
-        Measure.ae_le_ae_restrict_coe_opens_top] with x hx (h : (lam⁻¹ • f) x = lam⁻¹ * f x)
+      filter_upwards [heq, ae_coeFn_inv_smul lam f] with x hx h
       rw [h, ← hx, sum_inv_smul_mul_eq, Pi.smul_apply, real_inner_smul_left]
       ring)
   rwa [norm_smul, Real.norm_of_nonneg hlam', inv_mul_eq_div] at h
@@ -428,10 +429,9 @@ theorem
   have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
   have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.inv_smul_of_le_mul hratio) hr₀ (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη)
-    (lam⁻¹ * μ) (mul_le_inv_mul_of_mul_mul_le hlam hμ)
+    (lam⁻¹ * μ) ((le_inv_mul_iff₀ hlam).2 (by linarith))
     u (lam⁻¹ • f) (by
-      filter_upwards [heq, (Lp.coeFn_smul lam⁻¹ f).filter_mono
-        Measure.ae_le_ae_restrict_coe_opens_top] with x hx (h : (lam⁻¹ • f) x = lam⁻¹ * f x)
+      filter_upwards [heq, ae_coeFn_inv_smul lam f] with x hx h
       rw [h, ← hx, sum_inv_smul_mul_eq]
       ring)
   rw [norm_smul, Real.norm_of_nonneg hlam'] at h
@@ -488,10 +488,9 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_add_inner_add_mul_s
     (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹) (hell.inv_smul_of_le_mul hratio) hr₀
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (hb.const_smul _)
     (ae_mul_norm_inv_smul_le hlam hbB) (hc.const_mul _) (ae_mul_abs_inv_mul_le hlam hcG)
-    (lam⁻¹ * μ) (mul_le_inv_mul_of_mul_mul_le hlam hμ)
+    (lam⁻¹ * μ) ((le_inv_mul_iff₀ hlam).2 (by linarith))
     u (lam⁻¹ • f) (by
-      filter_upwards [heq, (Lp.coeFn_smul lam⁻¹ f).filter_mono
-        Measure.ae_le_ae_restrict_coe_opens_top] with x hx (h : (lam⁻¹ • f) x = lam⁻¹ * f x)
+      filter_upwards [heq, ae_coeFn_inv_smul lam f] with x hx h
       rw [h, ← hx, sum_inv_smul_mul_eq, Pi.smul_apply, real_inner_smul_left]
       ring)
   rw [norm_smul, Real.norm_of_nonneg hlam'] at h
