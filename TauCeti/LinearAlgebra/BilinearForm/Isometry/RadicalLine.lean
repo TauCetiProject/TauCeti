@@ -292,10 +292,10 @@ private theorem shear_span
     rw [map_zsmul, ofAdd_zsmul, map_zpow]
     exact H.zpow_mem hy n
 
-/-- An integral subgroup fixing the radical vector is the entire stabilizer
-if it acts onto the quotient isometry group and contains the paired twists
-for a family spanning the quotient. Only surjectivity of the induced pairing
-map is needed. -/
+/-- Suppose an integral linear functional takes the value one on the radical vector
+`u` and the induced pairing maps the quotient by `ℤ ∙ u` onto its dual. A subgroup
+of the stabilizer of `u` is the entire stabilizer if it surjects onto the quotient
+isometry group and contains the paired twists for a family spanning the quotient. -/
 theorem eq_top_of_map_radicalLineReduction_of_transvections
     {l : Dual ℤ V} (hl : l u = 1)
     (hpairing : Function.Surjective
