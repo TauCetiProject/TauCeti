@@ -27,10 +27,8 @@ are:
   if `M` is connected, non-orientability is equivalent to the existence of a fundamental group
   element with orientation character `-1`. This is the loop-existence input to the
   odd-dimensional orientation argument.
-* `not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one`:
-  the same statement for an arbitrary free loop `f : C(S¹, M)`; the invariance of the free-loop
-  orientation character under free homotopy is
-  `TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_eq_of_joined`.
+The invariance of the free-loop orientation character under free homotopy is
+`TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_eq_of_joined`.
 
 The orientation character is `TauCeti.VectorBundleOrientationCover.orientationCharacter` for the
 tangent bundle `TangentSpace I` of the manifold. The relation with the sign of the holonomy
@@ -101,25 +99,5 @@ theorem not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
   exact (Int.units_ne_iff_eq_neg.mpr hg) h1
 
 /-! ### Nontriviality of the free homotopy class -/
-
-/-- **An orientation-reversing free loop is not freely homotopic to a constant loop.** The free
-loop `f` is not joined in `C(S¹, M)` to any constant loop. -/
-theorem not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one {f : C(Circle, M)}
-    (hf : TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-        (fun x : M => TangentSpace I x)
-        (Fintype.card_fin (Module.finrank ℝ E)) f = -1)
-    (y : M) : ¬ Joined f (ContinuousMap.const Circle y) := by
-  intro h
-  have hfree :
-      TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-          (fun x : M => TangentSpace I x)
-          (Fintype.card_fin (Module.finrank ℝ E)) f =
-        TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-          (fun x : M => TangentSpace I x)
-          (Fintype.card_fin (Module.finrank ℝ E)) (ContinuousMap.const Circle y) :=
-    TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_eq_of_joined
-      (Fintype.card_fin (Module.finrank ℝ E)) h
-  rw [hf, TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_const] at hfree
-  exact (neg_units_ne_self (1 : ℤˣ)) hfree
 
 end TauCeti.Manifold.OrientationCover

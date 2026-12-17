@@ -25,7 +25,7 @@ with the same values. It is the identity for `rfl` and is compatible with invers
 ## Main results
 
 * `TauCeti.mk_fiberCast`: `TauCeti.fiberCast` does not move points of the total space.
-* `TauCeti.fiberCast_apply_eq`: `TauCeti.fiberCast` acts on a vector by transport along the
+* `TauCeti.fiberCast_apply`: `TauCeti.fiberCast` acts on a vector by transport along the
   equality.
 -/
 
@@ -53,7 +53,7 @@ theorem mk_fiberCast {F : Type*} {a b : X} (h : a = b) (w : E a) :
   rfl
 
 /-- `TauCeti.fiberCast` acts on a vector by transport along the equality of base points. -/
-theorem fiberCast_apply_eq {a b : X} (h : a = b) (v : E a) : fiberCast (R := R) h v = h ▸ v := by
+theorem fiberCast_apply {a b : X} (h : a = b) (v : E a) : fiberCast (R := R) h v = h ▸ v := by
   subst h
   rfl
 

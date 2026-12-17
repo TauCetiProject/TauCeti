@@ -46,8 +46,8 @@ inside the geodesic's parameter domain. Restarting at `τ` locally identifies th
   `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_inner_eq` and
   `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_orthonormalBasis`: the corresponding
   results on the whole real line for an all-time geodesic.
-* `TauCeti.Manifold.IsGeodesicCurve.inner_eq_of_parallel`: the inner product of two smooth
-  parallel fields along an all-time geodesic is constant.
+* `TauCeti.Manifold.IsGeodesicCurve.inner_eq_of_parallel`: the inner product of two parallel fields
+  with differentiable lifts along an all-time geodesic is constant.
 * `TauCeti.Manifold.IsGeodesicCurve.curveVelocity_smooth_parallel`: the velocity field of a
   geodesic is smooth and parallel.
 
@@ -346,12 +346,12 @@ theorem IsGeodesicCurve.exists_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve 
   exact (hP (n t) t (Ioo_subset_Icc_self (hcover t))).2
 
 omit [I.Boundaryless] [T2Space M] in
-/-- The inner product of two smooth parallel fields along `γ` is constant in the parameter. -/
+/-- The inner product of two parallel fields with differentiable lifts along `γ` is constant. -/
 theorem IsGeodesicCurve.inner_eq_of_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve I γ)
     {P Q : ∀ t, TangentSpace I (γ t)}
-    (hPsmooth : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+    (hPsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
       (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
-    (hQsmooth : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+    (hQsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
       (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
     (hPpar : ∀ t, alongCurve (leviCivitaConnection I M) γ P t = 0)
     (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
@@ -362,12 +362,12 @@ theorem IsGeodesicCurve.inner_eq_of_parallel {γ : ℝ → M} (hγ : IsGeodesicC
   have hPcoord : ∀ s, DifferentiableAt ℝ
       (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ s)) s :=
     fun s ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ P
-      ((hPsmooth s).mdifferentiableAt (by simp))
+      (hPsmooth s)
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ s))
   have hQcoord : ∀ s, DifferentiableAt ℝ
       (TauCeti.Manifold.sectionCoord ℝ (F := E) γ Q (γ s)) s :=
     fun s ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ Q
-      ((hQsmooth s).mdifferentiableAt (by simp))
+      (hQsmooth s)
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ s))
   exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
     (s := univ) isPreconnected_univ hγd
@@ -409,11 +409,13 @@ theorem IsGeodesicCurve.exists_parallel_inner_eq {γ : ℝ → M} (hγ : IsGeode
   choose P hPa hP using fun i ↦ hγ.exists_parallel a (e i)
   refine ⟨P, hPa, hP, fun t i j ↦ ?_⟩
   rw [hγ.inner_eq_of_parallel (P := fun u ↦ P i u) (Q := fun u ↦ P j u)
-    (fun u ↦ (hP i u).1) (fun u ↦ (hP j u).1) (fun u ↦ (hP i u).2)
-    (fun u ↦ (hP j u).2) t,
+    (fun u ↦ (hP i u).1.mdifferentiableAt (by simp))
+    (fun u ↦ (hP j u).1.mdifferentiableAt (by simp))
+    (fun u ↦ (hP i u).2) (fun u ↦ (hP j u).2) t,
     ← hγ.inner_eq_of_parallel (P := fun u ↦ P i u) (Q := fun u ↦ P j u)
-    (fun u ↦ (hP i u).1) (fun u ↦ (hP j u).1) (fun u ↦ (hP i u).2)
-    (fun u ↦ (hP j u).2) a, hPa, hPa]
+    (fun u ↦ (hP i u).1.mdifferentiableAt (by simp))
+    (fun u ↦ (hP j u).1.mdifferentiableAt (by simp))
+    (fun u ↦ (hP i u).2) (fun u ↦ (hP j u).2) a, hPa, hPa]
 
 /-- An orthonormal basis at one point of an all-time geodesic extends to smooth parallel fields
 forming an orthonormal basis at every parameter on the whole line. -/

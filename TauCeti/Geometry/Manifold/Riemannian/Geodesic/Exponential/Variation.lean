@@ -69,7 +69,8 @@ only the interval values of the section; any endpoint where the section vanishes
   in the exponential domain for all small parameters, uniformly on an interval (and on a unit
   interval in the factor).
 * `TauCeti.Manifold.contMDiffOn_exponentialVariation_of_mem_expDomain`: a fixed slice of the
-  exponential variation is `C³` on `[0, 1]` when its scaled values stay in the exponential domain.
+  exponential variation is `C^n` on `S` when its scaled values stay in the exponential domain on
+  `S`.
 * `TauCeti.Manifold.isGeodesicCurveOnFrom_exponentialVariation`: its transverse curves are the
   geodesics leaving the curve with the velocities given by the field.
 * `TauCeti.Manifold.acceleration_exponentialVariation_zero`: its transverse curves have zero
@@ -499,34 +500,31 @@ theorem exponentialVariation_apply_eq_of_endpoint {γ : ℝ → M} {V : ∀ t, T
   simpa only [exponentialVariation_apply] using hexp.symm
 
 /-- Uniform domain control near `s = 0` for rescaling by a factor `u ∈ [0, 1]`. -/
-theorem eventually_forall_unitInterval_smul_mem_expDomain
-    {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
-    (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
-      (fun t ↦ TotalSpace.mk' E (γ t) (V t))) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
+theorem eventually_forall_unitInterval_smul_mem_expDomain {γ : ℝ → M}
+    {V : ∀ t, TangentSpace I (γ t)} {a b : ℝ}
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b)) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc a b,
       (u * s) • V t ∈ expDomain I M (γ t) := by
-  have hsmall : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ Icc (0 : ℝ) 1,
-      s • V t ∈ expDomain I M (γ t) :=
-    eventually_forall_smul_mem_expDomain (γ := γ) (V := V) (a := (0 : ℝ)) (b := 1)
-      (hVsmooth.continuous.continuousOn.mono (by intro t _; exact mem_univ t))
+  have hsmall := eventually_forall_smul_mem_expDomain (γ := γ) (V := V) (a := a) (b := b) hV
   filter_upwards [hsmall] with s hs u hu t ht
   rw [← smul_smul]
   exact (starConvex_expDomain (I := I) (γ t)).smul_mem (hs t ht) hu.1 hu.2
 
-/-- **Smoothness of a fixed slice of the exponential variation.**  If `s • V t` lies in the
-exponential domain at every `t ∈ [0, 1]`, then `t ↦ exp_{γ t}(s • V t)` is `C³` on `[0, 1]`. -/
-theorem contMDiffOn_exponentialVariation_of_mem_expDomain
-    {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
-    (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
-      (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
-    {s : ℝ} (hs : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ expDomain I M (γ t)) :
-    ContMDiffOn 𝓘(ℝ) I 3 (fun t ↦ exponentialVariation I γ V s t) (Icc (0 : ℝ) 1) := by
+/-- **Smoothness of a fixed slice of the exponential variation.** If `s • V t` lies in the
+exponential domain for `t ∈ S`, and the lift of `V` is `C^n` at every `t ∈ S`, then
+`t ↦ exp_{γ t}(s • V t)` is `C^n` on `S`. -/
+theorem contMDiffOn_exponentialVariation_of_mem_expDomain {γ : ℝ → M}
+    {V : ∀ t, TangentSpace I (γ t)} {n : ℕ∞} {S : Set ℝ}
+    (hV : ∀ t ∈ S, ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n
+      (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t)
+    {s : ℝ} (hs : ∀ t ∈ S, s • V t ∈ expDomain I M (γ t)) :
+    ContMDiffOn 𝓘(ℝ) I n (fun t ↦ exponentialVariation I γ V s t) S := by
   intro t ht
-  have hAt : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 3
+  have hAt : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2) (s, t) :=
     contMDiffAt_exponentialVariation (γ := γ) (V := V) (s := s) (t := t)
-      (hVsmooth t) (hs t ht)
-  have hφ : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) 3 (fun r : ℝ ↦ (s, r)) t :=
+      (hV t ht) (hs t ht)
+  have hφ : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) n (fun r : ℝ ↦ (s, r)) t :=
     (contDiffAt_const.prodMk contDiffAt_id).contMDiffAt
   exact (hAt.comp t hφ).contMDiffWithinAt
 
