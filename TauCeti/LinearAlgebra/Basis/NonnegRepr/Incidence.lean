@@ -69,17 +69,6 @@ end NormalBasis
 
 variable [Semiring R] [Module R M]
 
-/-- In one chamber a face determines its vanishing indices. -/
-@[simp] theorem dualFace_inj [Nontrivial R] [Preorder R] [ZeroLEOneClass R] (b : Basis ι R M)
-    {s t : Set ι} : b.dualFace s = b.dualFace t ↔ s = t := by
-  have aux {u v : Set ι} (h : b.dualFace u = b.dualFace v) : u ⊆ v := by
-    intro k hk
-    by_contra hn
-    have hφ := b.coord_mem_dualFace hn
-    rw [← h, mem_dualFace_iff] at hφ
-    simpa [coord_apply] using hφ.1 k hk
-  exact ⟨fun h ↦ Set.Subset.antisymm (aux h) (aux h.symm), congrArg _⟩
-
 section Matching
 
 variable [PartialOrder R] [IsOrderedRing R] [PosMulStrictMono R] [Nontrivial R]
@@ -135,16 +124,12 @@ theorem dualFaceFiber_fst_injective [Nontrivial R] [Preorder R] [ZeroLEOneClass 
 
 private abbrev FaceFlag [LE R] := Σ u : DualFaceFiber b D, ↥(u.val.2ᶜ)
 
-private def toFlag [LE R] (w : FaceFlag b D) : Σ p, J p := ⟨w.1.val.1, w.2.val⟩
+private def toFlag [LE R] : FaceFlag b D → Σ p, J p :=
+  Sigma.map (fun u ↦ u.val.1) (fun _ ↦ Subtype.val)
 
 private theorem toFlag_injective [Nontrivial R] [Preorder R] [ZeroLEOneClass R] :
-    Function.Injective (toFlag b D) := by
-  rintro ⟨u, i⟩ ⟨v, j⟩ h
-  have huv : u = v := dualFaceFiber_fst_injective b D (congrArg (fun z : Σ p, J p ↦ z.1) h)
-  subst v
-  have hij : i = j := Subtype.ext (eq_of_heq (Sigma.mk.inj h).2)
-  subst j
-  rfl
+    Function.Injective (toFlag b D) :=
+  (dualFaceFiber_fst_injective b D).sigma_map (fun _ ↦ Subtype.val_injective)
 
 variable [PartialOrder R] [IsOrderedRing R] [PosMulStrictMono R] [Nontrivial R]
 

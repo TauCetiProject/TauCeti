@@ -37,8 +37,6 @@ public section
 open Finset MeasureTheory Module Submodule TauCeti.ArthurFamily
 open scoped ContDiff
 
-attribute [local instance] Module.Finite.span_range
-
 variable {E F P : Type*} [NormedAddCommGroup E]
 
 section Dual
@@ -94,7 +92,8 @@ end Dual
 /-- **Partial regularization in Arthur's splitting formula.** In the inner product
 coordinates of the chamber expansion, sum over the presentations of `D` and divide
 each member by the denominator for its vanishing coordinates. This determines one
-smooth function on the full parameter space, including at zero. Regularity of the
+smooth function on the full parameter space, including at zero. Only the common
+normal space of the presentations of `D` needs a Haar measure. Regularity of the
 parameter is required only for the factors occurring in this particular sum. -/
 theorem TauCeti.ArthurFamily.IsCorootFamily.existsUnique_contDiff_sum_dualFace
     [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] {V : Submodule ℝ E}
@@ -103,15 +102,17 @@ theorem TauCeti.ArthurFamily.IsCorootFamily.existsUnique_contDiff_sum_dualFace
     [NormedAddCommGroup F] [NormedSpace ℂ F] {c : P → StrongDual ℝ E → F}
     (h : IsCorootFamily b τ c) (D : Set (Dual ℝ V)) [Fintype (Basis.DualFaceFiber b D)]
     (μ : ∀ U : Submodule ℝ E, Measure U)
-    [hμ : ∀ (U : Submodule ℝ E) [FiniteDimensional ℝ U], (μ U).IsAddHaarMeasure] :
+    [hμ : ∀ u : Basis.DualFaceFiber b D, (μ (span ℝ (Set.range
+      ((fun i ↦ (b u.val.1 i : E)) ∘ (Subtype.val : ↥(u.val.2ᶜ) → ι u.val.1))))).IsAddHaarMeasure] :
     let ℓ := fun p i ↦ innerSL ℝ (b p i : E)
-    let a := fun p (t : Finset (ι p)) ↦
-      ((b p).linearIndependent_coe_basis.comp (Subtype.val : ↥(tᶜ) → ι p)
+    let a := fun u : Basis.DualFaceFiber b D ↦
+      letI := hμ u
+      ((b u.val.1).linearIndependent_coe_basis.comp (Subtype.val : ↥(u.val.2ᶜ) → ι u.val.1)
         Subtype.val_injective).arthurNormalization (μ _)
     ∃! g : E → F, ContDiff ℝ ∞ g ∧ ∀ x,
       (∀ u : Basis.DualFaceFiber b D, ∀ i ∈ u.val.2ᶜ, ℓ u.val.1 i x ≠ 0) →
       g x = ∑ u : Basis.DualFaceFiber b D,
-        (theta (ℓ u.val.1) u.val.2ᶜ (a u.val.1 u.val.2) x)⁻¹ • c u.val.1 (innerSL ℝ x) := by
+        (theta (ℓ u.val.1) u.val.2ᶜ (a u) x)⁻¹ • c u.val.1 (innerSL ℝ x) := by
   intro ℓ a
   apply existsUnique_of_exists_of_unique
   · cases isEmpty_or_nonempty (Basis.DualFaceFiber b D) with
@@ -119,8 +120,9 @@ theorem TauCeti.ArthurFamily.IsCorootFamily.existsUnique_contDiff_sum_dualFace
     | inr hn =>
       obtain ⟨v⟩ := hn
       let W := (span ℝ D).dualCoannihilator.map V.subtype
-      have : FiniteDimensional ℝ W :=
-        ((b v.val.1).dualFaceNormalBasis v.property).finiteDimensional_of_finite
+      have : (μ W).IsAddHaarMeasure :=
+        (congrArg (fun U ↦ (μ U).IsAddHaarMeasure)
+          ((b v.val.1).span_range_eq_map_dualCoannihilator_of_dualFace_eq v.property)).mp (hμ v)
       have hd := h.restrict_dualFace D
       refine ⟨fun x ↦ hd.regularizedSum (μ W) (innerSL ℝ x),
         (hd.contDiff_regularizedSum (μ W)).comp (innerSL ℝ : E →L[ℝ] StrongDual ℝ E).contDiff,
@@ -128,7 +130,7 @@ theorem TauCeti.ArthurFamily.IsCorootFamily.existsUnique_contDiff_sum_dualFace
       dsimp only
       rw [hd.regularizedSum_eq]
       · refine sum_congr rfl fun u _ ↦ ?_
-        rw [(b u.val.1).arthurTheta_dualFaceNormalBasis u.property μ]
+        rw [(b u.val.1).arthurTheta_dualFaceNormalBasis u.property μ (hμ := hμ u)]
         simp only [theta_def, ContinuousLinearMap.apply_apply, innerSL_apply_apply,
           real_inner_comm x, ℓ, a]
       · intro u i
