@@ -92,7 +92,7 @@ noncomputable def mackeyTerm (s : G) (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ U M) ⟶
       continuousCohomology n (ofDiscreteModule ℤ V M) :=
   letI : CompactSpace V := isCompact_iff_compactSpace.mp hV.isCompact
-  _root_.ContinuousCohomology.map (U.continuousMackeyToH V s)
+  _root_.ContinuousCohomology.resMap (U.continuousMackeyToH V s)
       (ofDiscreteModulePair
         (U.continuousMackeyToH V s : (mackeySubgroup s U V).subgroupOf V →* U)
         (DistribSMul.toAddMonoidHom M s).toIntLinearMap
@@ -106,7 +106,7 @@ and the action of `s`, followed by corestriction from the Mackey subgroup up to 
 theorem mackeyTerm_def (s : G) (n : ℕ) :
     letI : CompactSpace V := isCompact_iff_compactSpace.mp hV.isCompact
     mackeyTerm U V M hU hV s n =
-      _root_.ContinuousCohomology.map (U.continuousMackeyToH V s)
+      _root_.ContinuousCohomology.resMap (U.continuousMackeyToH V s)
           (ofDiscreteModulePair
             (U.continuousMackeyToH V s : (mackeySubgroup s U V).subgroupOf V →* U)
             (DistribSMul.toAddMonoidHom M s).toIntLinearMap
@@ -156,16 +156,16 @@ private theorem shapiroMap_comp_mackeyTerm (s : G) (n : ℕ) :
         Subgroup.smul_def, hκ, smul_smul]
       group)
   have hf (m : M) : f.hom m = s • m := ofDiscreteModulePair_hom_apply _ _ _ m
-  have hpair : _root_.ContinuousCohomology.map (U.continuousMackeyToH V s)
+  have hpair : _root_.ContinuousCohomology.resMap (U.continuousMackeyToH V s)
       (ofDiscreteModulePair
         (U.continuousMackeyToH V s : (mackeySubgroup s U V).subgroupOf V →* U)
         (DistribSMul.toAddMonoidHom M s).toIntLinearMap
         (smul_continuousMackeyToH_smul G M U V s)) n =
-      _root_.ContinuousCohomology.map κ f n ≫
+      _root_.ContinuousCohomology.resMap κ f n ≫
         subgroupOfMap V (mackeySubgroup s U V) hWV M n := by
     rw [subgroupOfMap_def]
     refine (map_congr (ContinuousMonoidHom.ext fun w => ?_) ?_ n).trans
-      (_root_.ContinuousCohomology.map_comp (X := ofDiscreteModule ℤ U M) κ
+      (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ U M) κ
         (Subgroup.subgroupOfContinuousMulEquivOfLe hWV).toContinuousMonoidHom f _ n)
     · simp [κ]
     · refine ofDiscreteModulePair_heq_of_hom_apply (MonoidHom.ext fun w => ?_) _ _ _

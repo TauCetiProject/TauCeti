@@ -189,10 +189,10 @@ groups, with the identity on the trivial cyclic coefficients. -/
 @[reassoc]
 theorem cyclicBockstein_map {H : Type u} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] [CompactSpace H] (φ : H →ₜ* G) (i : ℕ) :
-    cyclicBockstein G n i ≫ _root_.ContinuousCohomology.map φ
+    cyclicBockstein G n i ≫ _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) (AddMonoidHom.id (ULift.{u} (ZMod n))).toIntLinearMap
           (fun _ _ ↦ rfl)) (i + 1) =
-      _root_.ContinuousCohomology.map φ
+      _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) (AddMonoidHom.id (ULift.{u} (ZMod n))).toIntLinearMap
           (fun _ _ ↦ rfl)) i ≫ cyclicBockstein H n i := by
   rw [cyclicBockstein_def, cyclicBockstein_def]

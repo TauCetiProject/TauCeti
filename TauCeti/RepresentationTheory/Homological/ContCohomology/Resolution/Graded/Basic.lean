@@ -313,7 +313,7 @@ variable {X} {H K : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H
 private noncomputable def resolutionModuleMap (f : TopRep.res (φ : H →* G) X ⟶ Y) :
     resolutionModuleComplex X ⟶ resolutionModuleComplex Y :=
   CochainComplex.ofHom (fun n ↦
-    let g := _root_.ContinuousCohomology.resolutionMap φ f (n + 1)
+    let g := TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1)
     ModuleCat.ofHom g.hom.toContinuousLinearMap.toLinearMap) fun n ↦ by
     apply ModuleCat.hom_ext
     apply LinearMap.ext
@@ -321,22 +321,22 @@ private noncomputable def resolutionModuleMap (f : TopRep.res (φ : H →* G) X 
     -- Forgetting to modules preserves the carrier and scalar action definitionally. This
     -- conversion only evaluates the `ofHom` components and composition on that same carrier;
     -- the differential itself is rewritten through its characteristic equation below.
-    change (_root_.ContinuousCohomology.resolutionMap φ f (n + 1 + 1)).hom
+    change (TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1 + 1)).hom
         (((resolutionModuleComplex X).d n (n + 1)).hom x) =
       ((resolutionModuleComplex Y).d n (n + 1)).hom
-        ((_root_.ContinuousCohomology.resolutionMap φ f (n + 1)).hom x)
+        ((TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1)).hom x)
     erw [resolutionModuleComplex_d_apply, resolutionModuleComplex_d_apply]
     exact (TauCeti.ContinuousCohomology.resolutionMap_d_apply φ f (n + 1) x).symm
 
 private theorem resolutionModuleMap_f_apply (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ)
     (x : (resolutionModuleComplex X).X n) :
     ((resolutionModuleMap φ f).f n).hom x =
-      (_root_.ContinuousCohomology.resolutionMap φ f (n + 1)).hom x := rfl
+      (TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1)).hom x := rfl
 
 /-- The map of the total shifted resolutions induced by a compatible pair: a continuous
-homomorphism `φ : H →ₜ* G` and a morphism `f : res φ X ⟶ Y`. It is Mathlib's
-`ContinuousCohomology.resolutionMap φ f`, `F ↦ f ∘ F ∘ φ`, in every degree. At `φ = id` it is
-the map induced by a coefficient morphism. -/
+homomorphism `φ : H →ₜ* G` and a morphism `f : res φ X ⟶ Y`. It is
+`TauCeti.ContinuousCohomology.resolutionResMap φ f`, `F ↦ f ∘ F ∘ φ`, in every degree. At
+`φ = id` it is the map induced by a coefficient morphism. -/
 noncomputable def gradedResolutionMap (f : TopRep.res (φ : H →* G) X ⟶ Y) :
     X.gradedResolutionModule →ₗ[R] Y.gradedResolutionModule :=
   CochainComplex.directSumMap (resolutionModuleMap φ f)
@@ -347,7 +347,7 @@ theorem gradedResolutionMap_lof (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : �
     gradedResolutionMap φ f
       (DirectSum.lof R ℕ (fun n ↦ (resolutionX X (n + 1)).V) n x) =
       DirectSum.lof R ℕ (fun n ↦ (resolutionX Y (n + 1)).V) n
-        ((_root_.ContinuousCohomology.resolutionMap φ f (n + 1)).hom x) := by
+        ((TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1)).hom x) := by
   have h := CochainComplex.directSumMap_lof (resolutionModuleMap φ f) n x
   erw [resolutionModuleComplex_lof, resolutionModuleComplex_lof,
     resolutionModuleMap_f_apply] at h
