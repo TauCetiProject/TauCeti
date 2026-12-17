@@ -324,7 +324,8 @@ theorem exists_local_monic_lift {r : ℕ} (R : SerreOperator (r + 1)) (hmonic : 
         SerreOperator.jet (r + 1) k y z₀ = v₀ ∧
         Set.EqOn (fun z ↦ R.apply k y z) q
           (((↑) : ℍ → ℂ) ⁻¹' Metric.eball (z₀ : ℂ) ρ) := by
-  exact exists_local_monic_lift_on R k q hU (fun z _ ↦ congrFun ((isMonic_iff R).mp hmonic) z) hR hq hz₀ v₀
+  exact exists_local_monic_lift_on R k q hU
+    (fun z _ ↦ congrFun ((isMonic_iff R).mp hmonic) z) hR hq hz₀ v₀
 
 /-- The Serre jet of a holomorphic solution of a locally monic homogeneous equation satisfies
 the associated first-order companion system. -/
