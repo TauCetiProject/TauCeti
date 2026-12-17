@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Rescaling.Compactness
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Data.Set.Finite
+import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
@@ -118,26 +118,6 @@ private theorem exists_contDiff_eventuallyEq_rescale {N N' : ℕ∞} {h δ : ℕ
     fun z hz ↦ by simp only [(hbb n _ (hz' z hz)).eq_of_nhds],
     fun j z hz ↦ (hαα n j _ (hz' z hz)).eq_of_nhds⟩
 
-omit [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)] in
-/-- Upper bounds on a ball for all large indices extend to all indices, for finitely many families
-of continuous functions: the finitely many remaining functions are bounded on the bounded ball. -/
-private theorem exists_forall_le_of_eventually [ProperSpace V] {ι : Type*} {s : Set ι}
-    (hs : s.Finite) {g : ℕ → ι → V → ℝ} (hg : ∀ n, ∀ i ∈ s, Continuous (g n i)) {R : ℝ}
-    (hA : ∃ A, ∀ᶠ n in atTop, ∀ i ∈ s, ∀ z ∈ ball (0 : V) R, g n i z ≤ A) :
-    ∃ A, ∀ n, ∀ i ∈ s, ∀ z ∈ ball (0 : V) R, g n i z ≤ A := by
-  obtain ⟨A, hA⟩ := hA
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hA
-  obtain ⟨A', hA'⟩ := ((finite_Iio N).prod hs).exists_forall_of_forall_exists
-    (p := fun q A ↦ ∀ z ∈ ball (0 : V) R, g q.1 q.2 z ≤ A)
-    (fun _ _ _ _ hab h z hz ↦ (h z hz).trans hab) fun q hq ↦
-      let ⟨C, hC⟩ := (isCompact_closedBall (0 : V) R).exists_bound_of_continuousOn
-        (hg q.1 q.2 hq.2).continuousOn
-      ⟨C, fun z hz ↦ (Real.le_norm_self _).trans (hC z (ball_subset_closedBall hz))⟩
-  refine ⟨max A A', fun n i hi z hz ↦ ?_⟩
-  rcases lt_or_ge n N with hn | hn
-  · exact (hA' (n, i) ⟨hn, hi⟩ z hz).trans (le_max_right _ _)
-  · exact (hN n hn i hi z hz).trans (le_max_left _ _)
-
 /-- The curvature bounds of finitely many orders `m ∈ s` pass, on every ball about the origin, from
 blown-up connections `B n` holding for all large `n` to connections `B' n` that eventually agree
 with them on that ball and whose curvature derivatives are continuous, for all `n`. -/
@@ -149,7 +129,8 @@ private theorem exists_forall_norm_iteratedFDeriv_extDeriv_le {s : Set ℕ} (hs 
       ‖iteratedFDeriv ℝ m (extDeriv (B n)) z‖ ≤ A) (R : ℝ) :
     ∃ A, ∀ n, ∀ m ∈ s, ∀ z ∈ ball (0 : V) R, ‖iteratedFDeriv ℝ m (extDeriv (B' n)) z‖ ≤ A := by
   obtain ⟨A, hA⟩ := hA R
-  refine exists_forall_le_of_eventually hs hB' ⟨A, ?_⟩
+  refine (isCompact_closedBall (0 : V) R).exists_forall_le_of_eventually ball_subset_closedBall hs
+    (fun n m hm ↦ (hB' n m hm).continuousOn) ⟨A, ?_⟩
   filter_upwards [hA, hBB R] with n hn hn' m hm z hz
   rw [((eventuallyEq_of_mem (isOpen_ball.mem_nhds hz) hn').extDeriv.iteratedFDeriv ℝ m).eq_of_nhds]
   exact hn m hm z hz
@@ -175,9 +156,10 @@ private theorem exists_forall_norm_iteratedCovariantDeriv_le [Finite κ] {s : Se
     rw [((eventuallyEq_of_mem hz' hn'.1).iteratedCovariantDeriv
       (eventuallyEq_of_mem hz' (hn'.2 q.1)) q.2).eq_of_nhds]
     exact hn q.1 q.2 hq.2 z hz
-  obtain ⟨C', hC'⟩ := exists_forall_le_of_eventually (finite_univ.prod hs)
+  obtain ⟨C', hC'⟩ := (isCompact_closedBall (0 : V) R).exists_forall_le_of_eventually
+    ball_subset_closedBall (finite_univ.prod hs)
     (g := fun n q z ↦ ‖iteratedCovariantDeriv (B' n) (A' n q.1) q.2 z‖)
-    (fun n q hq ↦ hA' n q.1 q.2 hq.2) ⟨C, hev⟩
+    (fun n q hq ↦ (hA' n q.1 q.2 hq.2).continuousOn) ⟨C, hev⟩
   exact ⟨C', fun n j m hm ↦ hC' n (j, m) ⟨mem_univ j, hm⟩⟩
 
 /-- The large-parameter equations at a point only see the germs of the fields there: fields that
