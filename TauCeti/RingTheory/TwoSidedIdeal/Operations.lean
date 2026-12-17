@@ -115,6 +115,13 @@ theorem ringConGen_eq_span_ringCon (s : Set A) :
 
 end NonUnitalNonAssocRing
 
+/-- A two-sided ideal contains the two-sided span of a singleton exactly when it contains
+the generator. -/
+theorem asIdeal_span_singleton_le_iff {A : Type*} [Ring A] {e : A} {I : Ideal A}
+    [I.IsTwoSided] : (span {e}).asIdeal ≤ I ↔ e ∈ I := by
+  rw [← Ideal.asIdeal_toTwoSided I, asIdeal_le_asIdeal, span_le]
+  simp
+
 /-- Mapping a two-sided ideal along a surjective ring homomorphism agrees with mapping its
 underlying left ideal. -/
 theorem asIdeal_map_of_surjective {A B F : Type*} [Ring A] [Ring B]

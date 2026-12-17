@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.SimpleModule.Basic
-public import Mathlib.RingTheory.TwoSidedIdeal.Operations
+public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Generating a two-sided ideal by an idempotent
@@ -31,9 +31,7 @@ theorem IsIdempotentElem.asIdeal_span_mul_self {e : A} (he : IsIdempotentElem e)
   refine le_antisymm Ideal.mul_le_right ?_
   have h : e ∈ (TwoSidedIdeal.span {e}).asIdeal :=
     TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span (Set.mem_singleton e))
-  rw [← Ideal.asIdeal_toTwoSided ((TwoSidedIdeal.span {e}).asIdeal * _),
-    TwoSidedIdeal.asIdeal_le_asIdeal, TwoSidedIdeal.span_le, Set.singleton_subset_iff,
-    SetLike.mem_coe, Ideal.mem_toTwoSided]
+  rw [TwoSidedIdeal.asIdeal_span_singleton_le_iff]
   simpa only [he.eq] using Ideal.mul_mem_mul h h
 
 namespace TwoSidedIdeal

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.TwoSidedIdeal.Operations
+public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Quotients of idempotent corners
@@ -126,8 +126,7 @@ theorem cornerIdeal_eq_bot_iff :
       rw [Ideal.mem_bot, mul_assoc, ← mul_assoc e, ← he.val_compress, hebe,
         Corner.val_zero, mul_zero]
     have hJ : (TwoSidedIdeal.span {e}).asIdeal ≤ Ideal.span {e} * ⊤ := by
-      rw [← Ideal.asIdeal_toTwoSided (Ideal.span {e} * ⊤), TwoSidedIdeal.asIdeal_le_asIdeal,
-        TwoSidedIdeal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_toTwoSided]
+      rw [TwoSidedIdeal.asIdeal_span_singleton_le_iff]
       simpa only [mul_one] using Ideal.mul_mem_mul (J := ⊤) (s := 1)
         (Ideal.mem_span_singleton_self e) Submodule.mem_top
     refine (Ideal.mul_mono (Ideal.mul_mono_left hJ) hJ).trans ?_

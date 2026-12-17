@@ -99,6 +99,8 @@ theorem idealMulOpEquiv_tmul (a : A) (x : ↥(e • (⊤ : Submodule ℤ A))) :
   -- The integer module structures on the quotient agree only after unfolding.
   erw [BalancedTensorProduct.reverseCongr_tmul]
   erw [reverseFactor_mk, reverseFactor_symm_apply]
+  -- Both opAddEquiv and its double inverse act by op, so the first factor is
+  -- definitionally InductionBimodule.mk (op x.val), as in Induction.tmul_def.
   rfl
 
 @[simp]
@@ -109,6 +111,8 @@ theorem idealMulOpEquiv_symm_tmul (a : Aᵐᵒᵖ) (x : ↥(op e • (⊤ : Subm
   -- The integer module structures on the quotient agree only after unfolding.
   erw [BalancedTensorProduct.reverseCongr_symm_tmul]
   erw [reverseFactor_mk, reverseFactor_symm_apply]
+  -- Here opAddEquiv.symm acts by unop on both factors, giving the same
+  -- InductionBimodule.mk (unop x.val) as in Induction.tmul_def.
   rfl
 
 /-- Opposition intertwines the two multiplication maps. -/
