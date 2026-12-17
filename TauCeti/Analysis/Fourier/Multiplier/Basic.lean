@@ -287,6 +287,32 @@ theorem _root_.ContinuousLinearMap.fourierMultiplierBound_const
   rw [heq]
   exact ⟨A.comp_memLp' hap, by simpa only [eNorm_eq_nnNorm] using A.eLpNorm_comp_le⟩
 
+/-- The identity symbol has Fourier multiplier bound one, including on the zero fibre. -/
+theorem fourierMultiplierBound_id :
+    FourierMultiplierBound p (fun _ : V ↦ ContinuousLinearMap.id ℂ X) 1 := by
+  have hnorm : ‖ContinuousLinearMap.id ℂ X‖₊ ≤ 1 := by
+    exact_mod_cast (ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := X))
+  exact ((ContinuousLinearMap.id ℂ X).fourierMultiplierBound_const).mono hnorm
+
+/-- Finite products of scalar Fourier multiplier symbols have the product bound.
+No restriction on the exponent is needed. -/
+theorem fourierMultiplierBound_finsetProd {ι : Type*} {s : Finset ι} {m : ι → V → ℂ} {C : ι → ℝ≥0}
+    (h : ∀ i ∈ s, FourierMultiplierBound p
+      (fun ξ ↦ m i ξ • ContinuousLinearMap.id ℂ X) (C i)) :
+    FourierMultiplierBound p
+      (fun ξ ↦ (∏ i ∈ s, m i ξ) • ContinuousLinearMap.id ℂ X) (∏ i ∈ s, C i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simpa only [Finset.prod_empty, one_smul] using
+      (fourierMultiplierBound_id (V := V) (X := X) (p := p))
+  | @insert i s hi ih =>
+    have hs := ih (fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+    have hb := (h i (Finset.mem_insert_self i s)).comp hs
+    simpa only [Finset.prod_insert hi, ContinuousLinearMap.smul_comp,
+      ContinuousLinearMap.comp_smul, ContinuousLinearMap.id_comp, smul_smul,
+      mul_comm] using hb
+
 /-- Every nonnegative constant bounds the zero multiplier. -/
 @[simp]
 theorem fourierMultiplierBound_zero : FourierMultiplierBound p (0 : V → X →L[ℂ] Y) C := by

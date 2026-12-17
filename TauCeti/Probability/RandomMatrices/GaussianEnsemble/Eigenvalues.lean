@@ -63,6 +63,8 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.hasLaw_iSup_eigenvalues_gaussianEnsemble`: the largest eigenvalue of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
   `β = 1, 2` it has the law of the largest particle of the Gaussian beta gas.
+* `TauCeti.Probability.measurable_eigenvalues₀_gaussianEnsemble`: every ordered eigenvalue of
+  `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array.
 * `TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble` and
   `TauCeti.Probability.lipschitzWith_iSup_eigenvalues_gaussianEnsemble`: for every `β`, the
   ordered eigenvalues and the largest eigenvalue of `TauCeti.Probability.gaussianEnsemble β n`
@@ -347,6 +349,14 @@ theorem measurable_iSup_eigenvalues_gaussianEnsemble {β : ℕ} :
     Measurable fun g : Fin n × Fin n → ℝ ↦
       ⨆ i, (isHermitian_gaussianEnsemble β n g).eigenvalues i :=
   .iSup fun i ↦ (measurable_pi_apply i).comp <| measurable_eigenvalues.comp
+    (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
+
+/-- The ordered eigenvalue `eigenvalues₀ k` of `TauCeti.Probability.gaussianEnsemble β n g` is a
+measurable function of the array `g`. -/
+@[fun_prop]
+theorem measurable_eigenvalues₀_gaussianEnsemble {β : ℕ} (k : Fin (Fintype.card (Fin n))) :
+    Measurable fun g : Fin n × Fin n → ℝ ↦ (isHermitian_gaussianEnsemble β n g).eigenvalues₀ k :=
+  (measurable_pi_apply k).comp <| measurable_eigenvalues₀.comp
     (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
 
 section Lipschitz

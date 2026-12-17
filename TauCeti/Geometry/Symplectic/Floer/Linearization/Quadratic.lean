@@ -61,7 +61,7 @@ theorem floerLinearizationCoeff_mul_norm_sq {Ks Kt : ℝ × ℝ → F → ℝ} {
   rw [floerLinearizationCoeff_apply, hKs, hKt,
     hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
     hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub,
+  simp only [fderiv_fun_const, zero_apply, zero_sub,
     fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id, smul_apply,
     ContinuousLinearMap.id_apply, LinearMap.coe_toContinuousLinearMap',
     AlmostComplexStructure.ofComplexModule_apply, smul_smul, ← Complex.coe_smul]
@@ -89,7 +89,7 @@ theorem cauchyRiemann_of_floerLinearizationAdjoint_eq_zero (ω : SymplecticForm 
   rw [floerLinearizationAdjoint_eq_neg hη (differentiableAt_const _), fderiv_fun_const,
     neg_eq_zero] at hD
   have h := congrArg (fun T : F →L[ℝ] ℝ ↦ T u) hD
-  simp only [Pi.zero_apply, zero_apply, zero_sub,
+  simp only [zero_apply, zero_sub,
     add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     neg_apply, hC, map_neg, neg_neg,
     map_add, map_smul, LinearMap.coe_toContinuousLinearMap',

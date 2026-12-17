@@ -70,7 +70,7 @@ theorem isBlockIdempotent_of_coeff {ι : Type*} (cls : G → ι)
     rw [Subalgebra.coe_mul, coeff_mul_eq_sum, hb]
     exact hidem g
   · rintro rfl
-    rw [ZeroMemClass.coe_zero, coeff_zero, Finsupp.coe_zero] at hb
+    rw [ZeroMemClass.coe_zero, coeff_zero, FunLike.coe_zero] at hb
     exact hne hb.symm
   · obtain ⟨ψ, hψ⟩ := exists_center_coeff_eq_comp cls hcls f
     have hf' (g : G) := hcoeff hf.eq g

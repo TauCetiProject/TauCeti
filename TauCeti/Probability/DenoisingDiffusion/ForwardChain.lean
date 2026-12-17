@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.MarkovChain.ChainPath
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 
+import TauCeti.Probability.Kernel.Randomization
+
 /-!
 # The forward noising chain of a denoising diffusion model
 
@@ -28,6 +30,7 @@ marginals of the path law and for the joint law of the initial and the time-`t` 
 * `TauCeti.Probability.alphaBar`: the cumulative signal level `∏_{s=1}^t (1 - β s)`.
 * `TauCeti.Probability.forwardPath`: the law of the forward chain on paths up to time `T`.
 * `TauCeti.Probability.forwardMarginal`: the law `noiseKernel (alphaBar β t) ∘ₘ μ₀`.
+* `TauCeti.Probability.noiseOf`: the noise recovered from the initial and noisy states.
 
 ## Main results
 
@@ -38,6 +41,8 @@ marginals of the path law and for the joint law of the initial and the time-`t` 
 * `TauCeti.Probability.forwardPath_map_eval_zero`: for every `β`, the path law starts from `μ₀`.
 * `TauCeti.Probability.forwardMarginal_succ`: the marginals satisfy the forward recursion.
 * `TauCeti.Probability.forwardMarginal_stdGaussian`: the standard Gaussian law is stationary.
+* `TauCeti.Probability.hasLaw_prodMk_fst_noiseOf`: below unit cumulative signal level, the
+  recovered noise is standard Gaussian and independent of the initial state for any initial law.
 
 ## References
 
@@ -126,6 +131,8 @@ end AlphaBar
 
 /-! ### Paths and the forward chain -/
 
+section Paths
+
 variable {ι : Type*} [Fintype ι]
 
 /-- The law of the forward chain on paths up to time `T`, started from the law `μ₀`: the initial
@@ -160,6 +167,11 @@ noncomputable def forwardMarginal (μ₀ : Measure (EuclideanSpace ℝ ι)) (β 
 theorem forwardMarginal_def (μ₀ : Measure (EuclideanSpace ℝ ι)) (β : ℕ → ℝ) (t : ℕ) :
     forwardMarginal μ₀ β t = noiseKernel (alphaBar β t) ∘ₘ μ₀ :=
   (rfl)
+
+instance (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ₀] (β : ℕ → ℝ) (t : ℕ) :
+    IsFiniteMeasure (forwardMarginal μ₀ β t) := by
+  rw [forwardMarginal_def]
+  infer_instance
 
 instance (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ₀] (β : ℕ → ℝ) (t : ℕ) :
     IsProbabilityMeasure (forwardMarginal μ₀ β t) := by
@@ -253,5 +265,63 @@ theorem forwardPath_map_eval_zero_eval (μ₀ : Measure (EuclideanSpace ℝ ι))
   rw [Kernel.map_apply _ (by fun_prop), Kernel.comap_apply, Kernel.prod_apply, Kernel.id_apply,
     Measure.dirac_prod, ← ht', Measure.map_map (by fun_prop) (by fun_prop)]
   exact Measure.map_congr (hae.mono fun x hx ↦ by simp only [Function.comp_apply, hx])
+
+end Paths
+
+/-! ### Recovering the noise -/
+
+variable {ι : Type*} {β : ℕ → ℝ} {t : ℕ}
+
+/-- The noise recovered from the initial and noisy states at step `t`.
+When the cumulative signal level is one this is zero by the convention for division by zero. -/
+noncomputable def noiseOf (β : ℕ → ℝ) (t : ℕ) (p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    EuclideanSpace ℝ ι :=
+  (√(1 - alphaBar β t))⁻¹ • (p.2 - √(alphaBar β t) • p.1)
+
+/-- The recovered noise is the residual divided by the noise scale. -/
+theorem noiseOf_apply (β : ℕ → ℝ) (t : ℕ) (p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    noiseOf β t p = (√(1 - alphaBar β t))⁻¹ • (p.2 - √(alphaBar β t) • p.1) :=
+  (rfl)
+
+/-- Recovering the noise after noising with `ε` returns `ε`. -/
+@[simp]
+theorem noiseOf_add_smul (ha : alphaBar β t < 1) (x₀ ε : EuclideanSpace ℝ ι) :
+    noiseOf β t (x₀, √(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε) = ε := by
+  rw [noiseOf_apply, add_sub_cancel_left, inv_smul_smul₀ (Real.sqrt_pos.2 (sub_pos.2 ha)).ne']
+
+/-- Noising the initial state with the recovered noise gives back the observed state. -/
+@[simp]
+theorem add_smul_noiseOf (ha : alphaBar β t < 1)
+    (p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    √(alphaBar β t) • p.1 + √(1 - alphaBar β t) • noiseOf β t p = p.2 := by
+  rw [noiseOf_apply, smul_inv_smul₀ (Real.sqrt_pos.2 (sub_pos.2 ha)).ne', add_sub_cancel]
+
+/-- The recovered noise depends continuously on the two states. -/
+@[fun_prop]
+theorem continuous_noiseOf [Finite ι] (β : ℕ → ℝ) (t : ℕ) :
+    Continuous (noiseOf (ι := ι) β t) := by
+  have := Fintype.ofFinite ι
+  simp only [funext (noiseOf_apply (ι := ι) β t)]
+  fun_prop
+
+variable [Fintype ι] {μ₀ : Measure (EuclideanSpace ℝ ι)}
+
+/-- Under the joint forward law, the initial state and the recovered noise have product law
+with a standard Gaussian second factor. -/
+theorem hasLaw_prodMk_fst_noiseOf [SFinite μ₀] (ha : alphaBar β t < 1) :
+    HasLaw (fun p ↦ (p.1, noiseOf β t p)) (μ₀.prod (stdGaussian (EuclideanSpace ℝ ι)))
+      (μ₀ ⊗ₘ noiseKernel (alphaBar β t)) := by
+  refine ⟨by fun_prop, ?_⟩
+  rw [← Kernel.map_prod_eq_compProd_of_map _ (stdGaussian (EuclideanSpace ℝ ι))
+    (fun x₀ ε ↦ √(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε)
+    (by fun_prop) (fun x₀ ↦ (noiseKernel_apply_eq_map _ x₀).symm),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [Function.comp_def, noiseOf_add_smul ha, Prod.mk.eta, Measure.map_id']
+
+/-- The recovered noise has the standard Gaussian law, even for heavy-tailed data. -/
+theorem hasLaw_noiseOf [IsProbabilityMeasure μ₀] (ha : alphaBar β t < 1) :
+    HasLaw (noiseOf β t) (stdGaussian (EuclideanSpace ℝ ι))
+      (μ₀ ⊗ₘ noiseKernel (alphaBar β t)) :=
+  measurePreserving_snd.hasLaw.fun_comp (hasLaw_prodMk_fst_noiseOf ha)
 
 end TauCeti.Probability

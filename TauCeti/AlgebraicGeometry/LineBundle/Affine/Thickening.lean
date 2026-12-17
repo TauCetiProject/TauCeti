@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
-import TauCeti.RingTheory.PicardGroup.Nilpotent
+import TauCeti.RingTheory.PicardGroup.AdicComplete
 
 /-!
 # Lifting line bundles on affine thickenings
