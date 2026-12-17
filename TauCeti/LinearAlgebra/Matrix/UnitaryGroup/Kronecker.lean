@@ -29,8 +29,6 @@ pairs; diagonal scalar isometries `(λ • 1, λ • 1)` (with `star λ * λ = 1
 
 ## Main results
 
-* `Matrix.mul_mul_conjTranspose_kronecker_mul_mul_conjTranspose`: a Kronecker product of
-  conjugates is the conjugate by the Kronecker product.
 * `Matrix.star_kronecker_mul_kronecker_mul_kronecker`: `(a ⊗ b)* (B ⊗ C) (a ⊗ b)` is
   `(a* B a) ⊗ (b* C b)`.
 * `Matrix.kroneckerHom_mem_unitaryGroupOf`: the Kronecker product of elements of
@@ -52,13 +50,6 @@ public section
 open scoped Kronecker
 
 namespace Matrix
-
-/-- A Kronecker product of conjugates is the conjugate by the Kronecker product. -/
-theorem mul_mul_conjTranspose_kronecker_mul_mul_conjTranspose {R m n p q : Type*}
-    [CommSemiring R] [StarMul R] [Fintype m] [Fintype n] (U₁ : Matrix p m R) (A : Matrix m m R)
-    (U₂ : Matrix q n R) (B : Matrix n n R) :
-    (U₁ * A * U₁ᴴ) ⊗ₖ (U₂ * B * U₂ᴴ) = (U₁ ⊗ₖ U₂) * (A ⊗ₖ B) * (U₁ ⊗ₖ U₂)ᴴ := by
-  simp only [conjTranspose_kronecker, mul_kronecker_mul]
 
 variable {R m n : Type*} [CommSemiring R] [StarRing R]
   [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]

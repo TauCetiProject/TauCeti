@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.Entropy
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -97,25 +96,17 @@ theorem IsHermitian.vonNeumannEntropy_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
     (h₁ : ρ₁.IsHermitian) (h₂ : ρ₂.IsHermitian) :
     (ρ₁ ⊗ₖ ρ₂).vonNeumannEntropy =
       RCLike.re ρ₂.trace * ρ₁.vonNeumannEntropy + RCLike.re ρ₁.trace * ρ₂.vonNeumannEntropy := by
-  set U₁ : Matrix ι ι 𝕜 := h₁.eigenvectorUnitary.val
-  have hU₁ : U₁ ∈ unitary (Matrix ι ι 𝕜) := h₁.eigenvectorUnitary.property
-  have e₁ : ρ₁ = U₁ * diagonal (fun i ↦ (h₁.eigenvalues i : 𝕜)) * U₁ᴴ := by
-    conv_lhs => rw [h₁.spectral_theorem]
-    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
-  set U₂ : Matrix κ κ 𝕜 := h₂.eigenvectorUnitary.val
-  have hU₂ : U₂ ∈ unitary (Matrix κ κ 𝕜) := h₂.eigenvectorUnitary.property
-  have e₂ : ρ₂ = U₂ * diagonal (fun i ↦ (h₂.eigenvalues i : 𝕜)) * U₂ᴴ := by
-    conv_lhs => rw [h₂.spectral_theorem]
-    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
-  have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 :=
-    (kronecker_mem_unitary hU₁ hU₂).1
-  have hρ : ρ₁ ⊗ₖ ρ₂ = (U₁ ⊗ₖ U₂) *
-      diagonal (fun p : ι × κ ↦ ((h₁.eigenvalues p.1 * h₂.eigenvalues p.2 : ℝ) : 𝕜)) *
-        (U₁ ⊗ₖ U₂)ᴴ := by
-    conv_lhs => rw [e₁, e₂]
-    simp only [mul_mul_conjTranspose_kronecker_mul_mul_conjTranspose, diagonal_kronecker_diagonal,
-      RCLike.ofReal_mul]
-  rw [hρ, vonNeumannEntropy_mul_mul_conjTranspose hV, vonNeumannEntropy_def, cfc_diagonal_ofReal,
+  let U₁ := h₁.eigenvectorUnitary.val
+  let U₂ := h₂.eigenvectorUnitary.val
+  have hV : (star (U₁ ⊗ₖ U₂))ᴴ * star (U₁ ⊗ₖ U₂) = 1 := by
+    rw [← star_eq_conjTranspose, star_star]
+    exact (kronecker_mem_unitary h₁.eigenvectorUnitary.property h₂.eigenvectorUnitary.property).2
+  rw [← vonNeumannEntropy_mul_mul_conjTranspose hV, ← star_eq_conjTranspose, star_star,
+    star_kronecker_mul_kronecker_mul_kronecker,
+    h₁.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary,
+    h₂.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary, diagonal_kronecker_diagonal]
+  simp only [Function.comp_def, ← RCLike.ofReal_mul]
+  rw [vonNeumannEntropy_def, cfc_diagonal_ofReal,
     trace_diagonal, map_sum, Fintype.sum_prod_type, h₁.vonNeumannEntropy_eq_sum_negMulLog,
     h₂.vonNeumannEntropy_eq_sum_negMulLog, h₁.trace_eq_sum_eigenvalues,
     h₂.trace_eq_sum_eigenvalues]
@@ -201,29 +192,25 @@ theorem relativeEntropy_kronecker {ρ₁ σ₁ : Matrix ι ι 𝕜} {ρ₂ σ₂
       (RCLike.re ρ₂.trace : EReal) * relativeEntropy ρ₁ σ₁ +
         (RCLike.re ρ₁.trace : EReal) * relativeEntropy ρ₂ σ₂ := by
   -- Conjugate by the eigenvector unitaries of `σ₁` and `σ₂`, which makes them diagonal.
-  set U₁ : Matrix ι ι 𝕜 := hσ₁.eigenvectorUnitary.val
-  have hU₁m : U₁ ∈ unitary (Matrix ι ι 𝕜) := hσ₁.eigenvectorUnitary.property
-  have e₁ : σ₁ = U₁ * diagonal (fun i ↦ (hσ₁.eigenvalues i : 𝕜)) * U₁ᴴ := by
-    conv_lhs => rw [hσ₁.spectral_theorem]
-    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
-  set U₂ : Matrix κ κ 𝕜 := hσ₂.eigenvectorUnitary.val
-  have hU₂m : U₂ ∈ unitary (Matrix κ κ 𝕜) := hσ₂.eigenvectorUnitary.property
-  have e₂ : σ₂ = U₂ * diagonal (fun i ↦ (hσ₂.eigenvalues i : 𝕜)) * U₂ᴴ := by
-    conv_lhs => rw [hσ₂.spectral_theorem]
-    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
-  have hU₁ : U₁ᴴ * U₁ = 1 := hU₁m.1
-  have hU₂ : U₂ᴴ * U₂ = 1 := hU₂m.1
-  have hρ₁e : ρ₁ = U₁ * (U₁ᴴ * ρ₁ * U₁) * U₁ᴴ :=
-    (mul_mul_mul_mul_of_mul_eq_one hU₁m.2 ρ₁).symm
-  have hρ₂e : ρ₂ = U₂ * (U₂ᴴ * ρ₂ * U₂) * U₂ᴴ :=
-    (mul_mul_mul_mul_of_mul_eq_one hU₂m.2 ρ₂).symm
-  have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 :=
-    (kronecker_mem_unitary hU₁m hU₂m).1
-  rw [hρ₁e, hρ₂e, e₁, e₂, mul_mul_conjTranspose_kronecker_mul_mul_conjTranspose,
-    mul_mul_conjTranspose_kronecker_mul_mul_conjTranspose, relativeEntropy_mul_mul_conjTranspose hV,
-    relativeEntropy_mul_mul_conjTranspose hU₁,
-    relativeEntropy_mul_mul_conjTranspose hU₂,
-    trace_mul_mul_of_mul_eq_one hU₁, trace_mul_mul_of_mul_eq_one hU₂]
+  let U₁ := hσ₁.eigenvectorUnitary.val
+  let U₂ := hσ₂.eigenvectorUnitary.val
+  have hV : (star (U₁ ⊗ₖ U₂))ᴴ * star (U₁ ⊗ₖ U₂) = 1 := by
+    rw [← star_eq_conjTranspose, star_star]
+    exact (kronecker_mem_unitary hσ₁.eigenvectorUnitary.property hσ₂.eigenvectorUnitary.property).2
+  have hU₁ : (U₁ᴴ)ᴴ * U₁ᴴ = 1 := by
+    rw [conjTranspose_conjTranspose]
+    exact hσ₁.eigenvectorUnitary.property.2
+  have hU₂ : (U₂ᴴ)ᴴ * U₂ᴴ = 1 := by
+    rw [conjTranspose_conjTranspose]
+    exact hσ₂.eigenvectorUnitary.property.2
+  rw [← relativeEntropy_mul_mul_conjTranspose hV,
+    ← relativeEntropy_mul_mul_conjTranspose hU₁ ρ₁ σ₁,
+    ← relativeEntropy_mul_mul_conjTranspose hU₂ ρ₂ σ₂,
+    ← trace_mul_mul_of_mul_eq_one hU₁ ρ₁, ← trace_mul_mul_of_mul_eq_one hU₂ ρ₂]
+  simp only [U₁, U₂, ← star_eq_conjTranspose, star_star,
+    star_kronecker_mul_kronecker_mul_kronecker,
+    hσ₁.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary,
+    hσ₂.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary]
   exact relativeEntropy_kronecker_diagonal (hρ₁.conjTranspose_mul_mul_same U₁)
     (hρ₂.conjTranspose_mul_mul_same U₂) _ _
 
