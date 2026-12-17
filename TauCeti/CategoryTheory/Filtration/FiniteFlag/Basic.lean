@@ -210,12 +210,13 @@ lemma factors_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) :
 @[simp]
 lemma stages_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) : (F.ofLE h).stages = F.stages := (rfl)
 
-/-- Transport a flag along an isomorphism of ambient objects. The filtration stages,
-and hence the chosen cokernels, are unchanged. -/
+/-- Transport a flag along an isomorphism of ambient objects. The stage objects, step maps
+and chosen quotients `piece` and `π` are unchanged. The stage inclusions are postcomposed with
+`e.hom`. -/
 def ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) : FiniteFlag E P Y n := by
   let G : Filtration Y (Fin (n + 1)) := ⟨F.filtration.toMonoOver ⋙ MonoOver.map e.hom⟩
   have h (i : Fin n) : G.flagStep i = F.filtration.flagStep i :=
-    FilteredObject.stepMap_map F.filtration e.hom (homOfLE (Fin.castSucc_le_succ i))
+    F.filtration.flagStep_map e.hom i
   have := F.top
   exact ⟨G, F.bottom, inferInstanceAs (IsIso (F.filtration.ι.app (Fin.last n) ≫ e.hom)),
     F.piece, F.π, fun i ↦ (congrArg (fun f ↦ f ≫ F.π i) (h i)).trans (F.zero i),

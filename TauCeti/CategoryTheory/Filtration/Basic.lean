@@ -335,12 +335,28 @@ namespace CategoryTheory.Filtration
 variable {C : Type*} [Category* C] {X : C} {n : ℕ} (F : Filtration X (Fin (n + 1)))
 
 /-- The step map between consecutive stages of a finite filtration. -/
-noncomputable abbrev flagStep (i : Fin n) : F.obj i.castSucc ⟶ F.obj i.succ :=
+noncomputable def flagStep (i : Fin n) : F.obj i.castSucc ⟶ F.obj i.succ :=
   (FilteredObject.mk X F).stepMap (homOfLE (Fin.castSucc_le_succ i))
+
+/-- Express a consecutive inclusion as the corresponding map of the filtered object. -/
+lemma flagStep_def (i : Fin n) : F.flagStep i =
+    (FilteredObject.mk X F).stepMap (homOfLE (Fin.castSucc_le_succ i)) := (rfl)
+
+/-- Compute a consecutive inclusion from a diagram of monomorphisms. -/
+@[simp]
+lemma flagStep_mk (A : Fin (n + 1) ⥤ MonoOver X) (i : Fin n) :
+    (⟨A⟩ : Filtration X (Fin (n + 1))).flagStep i =
+      (A.map (homOfLE (Fin.castSucc_le_succ i))).hom.left := by
+  rw [flagStep_def, FilteredObject.stepMap_mk]
+
+/-- Postcomposing the stage inclusions with a monomorphism preserves consecutive maps. -/
+lemma flagStep_map {Y : C} (g : X ⟶ Y) [Mono g] (i : Fin n) :
+    (⟨F.toMonoOver ⋙ MonoOver.map g⟩ : Filtration Y (Fin (n + 1))).flagStep i = F.flagStep i := by
+  rw [flagStep_def, flagStep_def, FilteredObject.stepMap_map]
 
 @[reassoc (attr := simp)]
 lemma flagStep_ι_app (i : Fin n) : F.flagStep i ≫ F.ι.app i.succ = F.ι.app i.castSucc := by
-  simpa only [← FilteredObject.filtration_ι_app] using
+  simpa only [flagStep_def, ← FilteredObject.filtration_ι_app] using
     (FilteredObject.mk X F).stepMap_stepι (homOfLE (Fin.castSucc_le_succ i))
 
 end CategoryTheory.Filtration

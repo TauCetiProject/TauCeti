@@ -47,7 +47,7 @@ private theorem exists_of_steps
         Σ B : C, BinaryFan Y B) = R d i := by
     obtain ⟨u, p, w, hu⟩ := step i
     have hmap : F.flagStep i = u.hom.left := by
-      rw [Filtration.flagStep, FilteredObject.stepMap_mk]
+      rw [Filtration.flagStep_mk]
       exact congrArg (fun f : A.obj i.castSucc ⟶ A.obj i.succ ↦ f.hom.left) (Subsingleton.elim _ _)
     rw [hmap]
     exact ⟨p, w, hu⟩
@@ -111,8 +111,7 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
       rw [Fin.succ_castSucc, hB, hB, Fin.snoc_castSucc]
       let f := homOfLE (Fin.castSucc_le_succ i)
       have hf : F.filtration.flagStep i = (A.map f).hom.left :=
-        (FilteredObject.stepMap_map F.filtration S.f f).symm.trans
-          (FilteredObject.stepMap_mk A f)
+        (F.filtration.flagStep_map S.f i).symm.trans (Filtration.flagStep_mk A i)
       have hw := F.zero i
       rw [hf] at hw
       refine ⟨A.map f, F.π i, hw, E.conflation_mk_of_eq (F.conflation i) hf rfl, F.factor i,
@@ -191,7 +190,7 @@ noncomputable def single (E : ExactStructure C) (hX : P X) : FiniteFlag E P X 1 
   let p : ∀ i : Fin 1, F.obj i.succ ⟶ X :=
     Fin.cases (𝟙 X) (fun i ↦ Fin.elim0 i)
   have hu : F.flagStep 0 = (0 : (0 : C) ⟶ X) :=
-    FilteredObject.stepMap_mk F.toMonoOver (homOfLE (Fin.castSucc_le_succ (0 : Fin 1)))
+    Filtration.flagStep_mk F.toMonoOver 0
   have w (i : Fin 1) : F.flagStep i ≫ p i = 0 := by
     obtain rfl := Subsingleton.elim i 0
     rw [hu]
