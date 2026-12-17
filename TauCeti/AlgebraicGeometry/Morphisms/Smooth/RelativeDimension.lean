@@ -202,13 +202,20 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
 
+/-- The fibre of a morphism smooth of relative dimension `n` is smooth of
+relative dimension `n` over its residue field. -/
+theorem smoothOfRelativeDimension_fiberToSpecResidueField {X S : Scheme.{u}}
+    {n : ℕ} (f : X ⟶ S) (s : S) [SmoothOfRelativeDimension n f] :
+    SmoothOfRelativeDimension n (f.fiberToSpecResidueField s) :=
+  MorphismProperty.of_isPullback
+    (IsPullback.of_hasPullback f (S.fromSpecResidueField s)) inferInstance
+
 /-- A nonempty fibre of a morphism smooth of relative dimension `n` has dimension `n`. -/
 theorem topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension {X S : Scheme.{u}}
     {n : ℕ} (f : X ⟶ S) (s : S) [SmoothOfRelativeDimension n f]
     [Nonempty (f.fiber s)] : topologicalKrullDim (f.fiber s) = n := by
   have : SmoothOfRelativeDimension n (f.fiberToSpecResidueField s) :=
-    MorphismProperty.of_isPullback
-      (IsPullback.of_hasPullback f (S.fromSpecResidueField s)) inferInstance
+    f.smoothOfRelativeDimension_fiberToSpecResidueField s
   apply topologicalKrullDim_eq_of_smoothOfRelativeDimension (k := S.residueField s)
     (f := f.fiberToSpecResidueField s)
 

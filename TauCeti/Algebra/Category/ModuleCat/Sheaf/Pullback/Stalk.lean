@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Stalk
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # Stalks of the pullback of a sheaf of modules
@@ -290,6 +291,31 @@ def toPullbackStalkSemilinear :
 theorem toPullbackStalkSemilinear_apply (m : ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))) :
     toPullbackStalkSemilinear φ G y m = toPullbackStalk φ G y m :=
   (rfl)
+
+/-- The canonical semilinear map on module stalks is bijective where the ring stalk map is
+an isomorphism. -/
+theorem _root_.SheafOfModules.toPullbackStalkSemilinear_bijective
+    (G : _root_.SheafOfModules.{u} (ringCatSheaf 𝒪X))
+    (φ : ringCatSheaf 𝒪X ⟶
+      ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf 𝒪Y))
+    [(_root_.SheafOfModules.pushforward.{u} φ).IsRightAdjoint] (y : Y)
+    [IsIso (ringStalkMap φ y)] :
+    Function.Bijective (toPullbackStalkSemilinear φ G y) := by
+  let R := ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))
+  let S := ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
+  let M := ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))
+  let : Algebra R S := stalkAlgebra φ y
+  have he : Function.Bijective (algebraMap R S) :=
+    ConcreteCategory.bijective_of_isIso (ringStalkMap φ y)
+  have hker : RingHom.ker (algebraMap R S) ≤ Module.annihilator R M := by
+    rw [(RingHom.injective_iff_ker_eq_bot _).mp he.injective]
+    exact bot_le
+  have h := TensorProduct.mk_one_bijective_of_ker_le_annihilator he.surjective hker
+  let e := pullbackStalkEquiv φ G y
+  have ht (m : M) : toPullbackStalkSemilinear φ G y m = e (1 ⊗ₜ[R] m) :=
+    (toPullbackStalkSemilinear_apply φ G y m).trans (toPullbackStalk_apply φ G y m)
+  rw [funext ht]
+  exact e.bijective.comp h
 
 /-- The stalk equivalence is natural in the `𝒪_X`-module, on pure tensors: for `g : G ⟶ G'`, it
 sends `a ⊗ g_{f(y)}(s)` to the image under the stalk map of `f^* g` of the image of `a ⊗ s`. -/
