@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Analysis.Calculus.Monotone
+import TauCeti.Analysis.Calculus.ContDiff.Puncture
 import TauCeti.Analysis.Calculus.PowerGrowth
+import TauCeti.Analysis.Convex.SupportFunction
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -38,6 +39,8 @@ outside the source domain.
   supporting plane makes its slope the gradient;
 * `TauCeti.exists_holderOnWith_gradient_of_tangent_growth` — uniform tangent growth and bounded
   supporting slopes give a differentiable function with Hölder gradient;
+* `TauCeti.sub_sub_inner_le_two_mul_norm_of_support` — a tangent error is bounded by the distance
+  times twice the common bound on the supporting slopes;
 * `TauCeti.exists_holderOnWith_gradient_of_soft_comparison` — a uniform comparison of tangent
   errors gives the same conclusion, with exponent `κ⁻¹`.
 
@@ -50,85 +53,43 @@ Nonlinear Analysis 57 (2004), 815–829, Theorem 7. The proof is adapted from th
 
 public section
 
-open Set Metric Filter
+open Set Metric Filter Asymptotics
 open scoped Gradient NNReal RealInnerProductSpace Topology
 
 namespace TauCeti
 
-/-- **Power growth from supporting lines.** Let `0 ≤ a`, and let `f ≥ 0` on `[0, 1]` have at each
-`s ∈ (0, 1]` a supporting line on `[0, 1]` whose slope `σ` satisfies `a f(s) ≤ s σ`. Then
-`f t ≤ t ^ a f(1)` for every `t ∈ (0, 1]`. The supporting slope is the derivative wherever `f` is
-differentiable, which is almost everywhere since `f` is monotone. -/
-private lemma le_rpow_mul_of_forall_supporting {f : ℝ → ℝ} {a : ℝ} (ha : 0 ≤ a)
-    (hf : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ f t)
-    (hsupp : ∀ s ∈ Ioc (0 : ℝ) 1, ∃ σ, (∀ t ∈ Icc (0 : ℝ) 1, f s + (t - s) * σ ≤ f t) ∧
-      a * f s ≤ s * σ)
-    {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) : f t ≤ t ^ a * f 1 := by
-  have hIcc : Icc t 1 ⊆ Ioc 0 1 := fun s hs => ⟨ht.1.trans_le hs.1, hs.2⟩
-  -- `f` is monotone on `[t, 1]`, since the supporting slopes there are nonnegative.
-  have hmono : MonotoneOn f (Icc t 1) := by
-    intro s hs s' hs' hss'
-    obtain ⟨σ, hσ, haσ⟩ := hsupp s (hIcc hs)
-    have hfs := mul_nonneg ha (hf s (Ioc_subset_Icc_self (hIcc hs)))
-    have hσ0 : 0 ≤ σ := by nlinarith [(hIcc hs).1]
-    nlinarith [hσ s' (Ioc_subset_Icc_self (hIcc hs')), mul_nonneg (sub_nonneg.2 hss') hσ0]
-  -- At a point of differentiability the derivative is the supporting slope.
-  have hae : ∀ᵐ s, s ∈ Ioo t 1 →
-      a * f s ≤ s * (1 + 0 * s) * deriv f s + 0 * s ^ (⌊a⌋₊ + 1) := by
-    filter_upwards [(hmono.mono Ioo_subset_Icc_self).ae_differentiableWithinAt_of_mem]
-      with s hd hs
-    obtain ⟨σ, hσ, haσ⟩ := hsupp s (hIcc (Ioo_subset_Icc_self hs))
-    have hd' := (hd hs).differentiableAt (Ioo_mem_nhds hs.1 hs.2)
-    have hmin : IsLocalMin (fun τ => f τ - τ * σ) s := by
-      filter_upwards [Icc_mem_nhds (ht.1.trans hs.1) hs.2] with τ hτ
-      linarith [hσ τ hτ]
-    have hderiv := hmin.hasDerivAt_eq_zero (hd'.hasDerivAt.sub (hasDerivAt_mul_const σ))
-    simp only [zero_mul, add_zero, mul_one]
-    rwa [show deriv f s = σ by linarith]
-  have key := rpow_mul_add_le_rpow_mul_add_of_mul_le_mul_deriv_add (n := ⌊a⌋₊ + 1) ht.1 ht.2
-    le_rfl (by exact_mod_cast Nat.lt_floor_add_one a) le_rfl hmono
-    (hf t (Ioc_subset_Icc_self ht)) hae
-  simpa using key
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- A one-sided tangent growth bound at `x` with slope `p` on `closedBall x r` bounds the distance
-from `p` to any slope `q` supporting `u` on that ball at a point `y ≠ x` with `‖y - x‖ ≤ r / 2`,
-provided the plane of slope `p` at `x` lies below `u` at `y`, with the same power exponent. -/
+/-- Tangent growth of order `1 + α` above a plane of slope `p` at `x` on `closedBall x r` bounds
+`‖q - p‖` by a constant times `‖y - x‖ ^ α` for each slope `q` supporting `u` on that ball at a
+point `y ≠ x` with `‖y - x‖ ≤ r / 2`, provided the plane at `x` lies below `u` at `y`. -/
 theorem norm_sub_le_of_tangent_growth {u : E → ℝ} {x y p q : E} {C α : ℝ≥0} {r : ℝ}
     (hxy : y ≠ x) (hp : u x + ⟪y - x, p⟫ ≤ u y)
     (hq : ∀ z ∈ closedBall x r, u y + ⟪z - y, q⟫ ≤ u z)
     (hgrowth : ∀ z ∈ closedBall x r, u z ≤ u x + ⟪z - x, p⟫ + C * ‖z - x‖ ^ (1 + (α : ℝ)))
     (hy : ‖y - x‖ ≤ r / 2) :
     ‖q - p‖ ≤ 2 ^ (1 + (α : ℝ)) * C * ‖y - x‖ ^ (α : ℝ) := by
-  set v : E := q - p with hv_def
-  rcases eq_or_ne v 0 with hv | hv
-  · rw [hv, norm_zero]
-    positivity
-  have hvpos : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have hspos : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
   set s : ℝ := ‖y - x‖
-  -- Test the slopes against the vector `w` of length `s` in the direction of `v`.
-  set w : E := (s / ‖v‖) • v with hw_def
-  have hvw : ⟪w, v⟫ = s * ‖v‖ := by
-    rw [hw_def, real_inner_smul_left, real_inner_self_eq_norm_sq]
-    field_simp
-  have hyw : ‖y + w - x‖ ≤ 2 * s := by
-    rw [add_sub_right_comm, two_mul]
-    refine (norm_add_le _ _).trans_eq ?_
-    rw [hw_def, norm_smul, Real.norm_of_nonneg (div_pos hspos hvpos).le,
-      div_mul_cancel₀ _ hvpos.ne']
-  have hmem : y + w ∈ closedBall x r := mem_closedBall_iff_norm.2 (hyw.trans (by linarith))
+  have hspos : 0 < s := norm_pos_iff.2 (sub_ne_zero.2 hxy)
+  have hsupport : realSupportFunction (closedBall 0 s) (q - p) ≤ C * (2 * s) ^ (1 + (α : ℝ)) := by
+    apply (realSupportFunction_le_iff (nonempty_closedBall.2 hspos.le)
+      (isBounded_closedBall.image_inner (q - p)).bddAbove).2
+    intro w hw
+    have hw' : ‖w‖ ≤ s := by simpa only [mem_closedBall_iff_norm, sub_zero] using hw
+    have hyw : ‖y + w - x‖ ≤ 2 * s := by
+      rw [add_sub_right_comm]
+      exact (norm_add_le _ _).trans (by linarith)
+    have hmem : y + w ∈ closedBall x r := mem_closedBall_iff_norm.2 (hyw.trans (by linarith))
+    calc ⟪w, q - p⟫ ≤ u (y + w) - u x - ⟪y + w - x, p⟫ := by
+          have h := hq (y + w) hmem
+          rw [add_sub_cancel_left] at h
+          rw [inner_sub_right, add_sub_right_comm y w x, inner_add_left]
+          linarith only [h, hp]
+      _ ≤ C * ‖y + w - x‖ ^ (1 + (α : ℝ)) := by linarith only [hgrowth (y + w) hmem]
+      _ ≤ C * (2 * s) ^ (1 + (α : ℝ)) := by gcongr
+  rw [realSupportFunction_closedBall _ _ hspos.le, inner_zero_left, zero_add] at hsupport
   refine le_of_mul_le_mul_left ?_ hspos
-  calc s * ‖v‖ = ⟪w, v⟫ := hvw.symm
-    _ ≤ u (y + w) - u x - ⟪y + w - x, p⟫ := by
-      -- `u` lies above the plane of slope `q` at `y`, and that plane above the one at `x`.
-      have h := hq (y + w) hmem
-      rw [add_sub_cancel_left] at h
-      rw [hv_def, inner_sub_right, add_sub_right_comm y w x, inner_add_left]
-      linarith only [h, hp]
-    _ ≤ C * ‖y + w - x‖ ^ (1 + (α : ℝ)) := by linarith only [hgrowth (y + w) hmem]
-    _ ≤ C * (2 * s) ^ (1 + (α : ℝ)) := by gcongr
+  calc s * ‖q - p‖ ≤ C * (2 * s) ^ (1 + (α : ℝ)) := hsupport
     _ = s * (2 ^ (1 + (α : ℝ)) * C * s ^ (α : ℝ)) := by
       rw [Real.mul_rpow zero_le_two hspos.le, Real.rpow_add hspos, Real.rpow_one]
       ring
@@ -139,87 +100,95 @@ theorem hasGradientAt_of_tangent_growth [CompleteSpace E] {u : E → ℝ} {x p :
     (hα : 0 < α) {r : ℝ} (hr : 0 < r) (hp : ∀ z ∈ closedBall x r, u x + ⟪z - x, p⟫ ≤ u z)
     (hgrowth : ∀ z ∈ closedBall x r, u z ≤ u x + ⟪z - x, p⟫ + C * ‖z - x‖ ^ (1 + (α : ℝ))) :
     HasGradientAt u p x := by
-  rw [hasGradientAt_iff_isLittleO]
-  refine Asymptotics.isLittleO_iff.2 fun c hc => ?_
-  have hα' : (0 : ℝ) < α := hα
-  have hlim : Tendsto (fun z => (C : ℝ) * ‖z - x‖ ^ (α : ℝ)) (𝓝 x) (𝓝 0) := by
-    have hcont : Continuous fun z => (C : ℝ) * ‖z - x‖ ^ (α : ℝ) :=
-      continuous_const.mul ((continuous_id.sub continuous_const).norm.rpow_const
-        fun _ => Or.inr hα'.le)
-    simpa [Real.zero_rpow hα'.ne'] using hcont.tendsto x
-  filter_upwards [hlim.eventually (gt_mem_nhds hc), closedBall_mem_nhds x hr] with z hz hzr
-  have h1 := hp z hzr
-  have h2 := hgrowth z hzr
-  rw [Real.rpow_one_add' (norm_nonneg _) (by positivity)] at h2
-  rw [real_inner_comm, Real.norm_eq_abs, abs_le]
-  constructor
-  · nlinarith [norm_nonneg (z - x)]
-  · nlinarith [norm_nonneg (z - x)]
+  let R : E → ℝ := fun z => u z - u x - ⟪z - x, p⟫
+  have hR0 : R x = 0 := by simp [R]
+  have hR : R =O[𝓝[≠] x] fun z => ‖z - x‖ ^ (1 + (α : ℝ)) := by
+    refine IsBigO.of_bound (C : ℝ) ?_
+    filter_upwards [nhdsWithin_le_nhds (closedBall_mem_nhds x hr)] with z hz
+    have hnonneg : 0 ≤ R z := by
+      dsimp [R]
+      linarith only [hp z hz]
+    rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+    dsimp [R]
+    linarith only [hgrowth z hz]
+  have hzero := hasFDerivAt_zero_of_isBigO_rpow (𝕜 := ℝ) hR0 hR
+    (lt_add_of_pos_right _ (NNReal.coe_pos.2 hα))
+  exact hasGradientAt_iff_isLittleO.2 (by simpa [R, real_inner_comm p] using hzero.isLittleO)
 
-/-- **Hölder gradients from tangent growth.** Let `0 < α` and `0 < r`, and let `K` be a set whose
-closed `r`-balls lie in `Ω`. Suppose that `u` has a slope supporting it relative to `Ω` at each
-point of `K`, that these slopes are bounded by `L`, and that above each such plane `u` grows at most
-like `C ‖· - x‖ ^ (1 + α)` on the closed `r`-ball. Then `u` is differentiable at every point of `K`
-and its gradient is `α`-Hölder on `K`. -/
+/-- **Hölder gradients from tangent growth.** Suppose `0 < α` and `0 < r`. At each `x ∈ K`, suppose
+there is a slope of norm at most `L` supporting `u` on the closed `r`-ball about `x`, such that `u`
+grows above that plane by at most `C ‖· - x‖ ^ (1 + α)` on the ball. Then `u` is differentiable at
+every point of `K` and its gradient is `α`-Hölder on `K`. -/
 theorem exists_holderOnWith_gradient_of_tangent_growth [CompleteSpace E] {u : E → ℝ}
-    {Ω K : Set E} {C α : ℝ≥0} (hα : 0 < α) {r L : ℝ} (hr : 0 < r)
-    (hΩ : ∀ x ∈ K, closedBall x r ⊆ Ω)
-    (hsub : ∀ x ∈ K, ∃ p, ∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y)
-    (hL : ∀ x ∈ K, ∀ p, (∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y) → ‖p‖ ≤ L)
-    (hgrowth : ∀ x ∈ K, ∀ p, (∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y) → ∀ z ∈ closedBall x r,
-      u z ≤ u x + ⟪z - x, p⟫ + C * ‖z - x‖ ^ (1 + (α : ℝ))) :
+    {K : Set E} {C α : ℝ≥0} (hα : 0 < α) {r L : ℝ} (hr : 0 < r)
+    (hloc : ∀ x ∈ K, ∃ p, (∀ y ∈ closedBall x r, u x + ⟪y - x, p⟫ ≤ u y) ∧ ‖p‖ ≤ L ∧
+      ∀ z ∈ closedBall x r, u z ≤ u x + ⟪z - x, p⟫ + C * ‖z - x‖ ^ (1 + (α : ℝ))) :
     (∀ x ∈ K, DifferentiableAt ℝ u x) ∧ ∃ C' : ℝ≥0, HolderOnWith C' α (gradient u) K := by
-  have hgrad (x : E) (hx : x ∈ K) (p : E) (hp : ∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y) :
-      HasGradientAt u p x :=
-    hasGradientAt_of_tangent_growth hα hr (fun z hz => hp z (hΩ x hx hz)) (hgrowth x hx p hp)
-  -- The gradient at a point of `K` is its supporting slope.
-  have hsupp (x : E) (hx : x ∈ K) : ∀ y ∈ Ω, u x + ⟪y - x, ∇ u x⟫ ≤ u y := by
-    obtain ⟨p, hp⟩ := hsub x hx
-    rwa [(hgrad x hx p hp).gradient]
-  refine ⟨fun x hx => (hgrad x hx _ (hsupp x hx)).differentiableAt, _,
+  choose p hp hL hgrowth using hloc
+  have hgrad (x : E) (hx : x ∈ K) : HasGradientAt u (p x hx) x :=
+    hasGradientAt_of_tangent_growth hα hr (hp x hx) (hgrowth x hx)
+  refine ⟨fun x hx ↦ (hgrad x hx).differentiableAt, _,
     HolderOnWith.of_dist_lt_of_dist_le (K := (2 ^ (1 + (α : ℝ)) * (C : ℝ)).toNNReal)
-      (D := (2 * L).toNNReal) (δ := (r / 2).toNNReal) (Real.toNNReal_pos.2 (half_pos hr))
-      (fun x hx y hy hxy => ?_) fun x hx y hy => ?_⟩
-  · rw [Real.coe_toNNReal _ (half_pos hr).le, dist_eq_norm, norm_sub_rev] at hxy
+      (D := (2 * L).toNNReal) (δ := (r / 4).toNNReal) (Real.toNNReal_pos.2 (by positivity))
+      (fun x hx y hy hxy ↦ ?_) fun x hx y hy ↦ ?_⟩
+  · rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, norm_sub_rev] at hxy
     rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, dist_eq_norm, norm_sub_rev x,
-      norm_sub_rev (∇ u x)]
+      (hgrad x hx).gradient, (hgrad y hy).gradient, norm_sub_rev (p x hx)]
     rcases eq_or_ne y x with rfl | hyx
     · simp only [sub_self, norm_zero]
       positivity
-    exact norm_sub_le_of_tangent_growth hyx (hsupp x hx y (hΩ x hx
-      (mem_closedBall_iff_norm.2 (by linarith)))) (fun z hz => hsupp y hy z (hΩ x hx hz))
-      (hgrowth x hx _ (hsupp x hx)) hxy.le
-  · refine (dist_le_norm_add_norm _ _).trans ((Real.le_coe_toNNReal _).trans' ?_)
-    linarith [hL x hx _ (hsupp x hx), hL y hy _ (hsupp y hy)]
+    -- The smaller test ball lies inside the supporting balls at both points.
+    have hxball : closedBall x (r / 2) ⊆ closedBall x r :=
+      closedBall_subset_closedBall (by linarith)
+    have hyball : closedBall x (r / 2) ⊆ closedBall y r := by
+      intro z hz
+      rw [mem_closedBall] at hz ⊢
+      have hxy' : dist x y < r / 4 := by simpa [dist_eq_norm, norm_sub_rev] using hxy
+      exact (dist_triangle z x y).trans (by linarith)
+    exact norm_sub_le_of_tangent_growth hyx (hp x hx y (mem_closedBall_iff_norm.2 (by linarith)))
+      (fun z hz ↦ hp y hy z (hyball hz)) (fun z hz ↦ hgrowth x hx z (hxball hz)) (by linarith)
+  · rw [(hgrad x hx).gradient, (hgrad y hy).gradient]
+    refine (dist_le_norm_add_norm _ _).trans ((Real.le_coe_toNNReal _).trans' ?_)
+    linarith [hL x hx, hL y hy]
+
+/-- The tangent error at `x` for a slope `p` is at most `2 L ‖y - x‖` if both `p` and `q` have
+norm at most `L` and the plane with slope `q` at `y` lies below `u` at `x`. -/
+theorem sub_sub_inner_le_two_mul_norm_of_support {u : E → ℝ} {x y p q : E} {L : ℝ}
+    (hpL : ‖p‖ ≤ L) (hqL : ‖q‖ ≤ L) (hq : u y + ⟪x - y, q⟫ ≤ u x) :
+    u y - u x - ⟪y - x, p⟫ ≤ 2 * L * ‖y - x‖ := by
+  rw [← neg_sub y x, inner_neg_left] at hq
+  calc u y - u x - ⟪y - x, p⟫ ≤ ‖y - x‖ * ‖q‖ + ‖y - x‖ * ‖p‖ := by
+        linarith [real_inner_le_norm (y - x) q, neg_le_of_abs_le (abs_real_inner_le_norm (y - x) p)]
+    _ ≤ ‖y - x‖ * L + ‖y - x‖ * L := by gcongr
+    _ = _ := by ring
 
 /-- **Tangent growth along a ray from a soft comparison.** Let `p` support `u` at `x` relative to
-`Ω`, which contains the segment from `x` to `x + w`, let every point of that segment other than `x`
-carry a supporting slope, and let the tangent error at `x` be at most `κ` times the reverse tangent
-error, for every supporting slope at each such point. Then the tangent error at `x` grows at most
-like `t ^ (1 + κ⁻¹)` along the segment. -/
+`Ω`, which contains the segment from `x` to `x + w`. If each other point of the segment has a
+supporting slope relative to `Ω` for which the tangent error at `x` is at most `κ` times the
+reverse error, then the tangent error at `x` grows at most like `t ^ (1 + κ⁻¹)`. -/
 private lemma sub_inner_le_rpow_mul_of_soft {u : E → ℝ} {Ω : Set E} {x p w : E} {κ : ℝ}
     (hκ : 0 < κ) (hΩ : ∀ t ∈ Icc (0 : ℝ) 1, x + t • w ∈ Ω)
     (hp : ∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y)
-    (hsub : ∀ s ∈ Ioc (0 : ℝ) 1, ∃ q, ∀ y ∈ Ω, u (x + s • w) + ⟪y - (x + s • w), q⟫ ≤ u y)
-    (hsoft : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ q, (∀ y ∈ Ω, u (x + s • w) + ⟪y - (x + s • w), q⟫ ≤ u y) →
+    (hsoft : ∀ s ∈ Ioc (0 : ℝ) 1, ∃ q,
+      (∀ y ∈ Ω, u (x + s • w) + ⟪y - (x + s • w), q⟫ ≤ u y) ∧
       u (x + s • w) - u x - ⟪x + s • w - x, p⟫ ≤
         κ * (u x - u (x + s • w) - ⟪x - (x + s • w), q⟫))
     {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) :
     u (x + t • w) - u x - t * ⟪w, p⟫ ≤ t ^ (1 + κ⁻¹) * (u (x + w) - u x - ⟪w, p⟫) := by
-  have h := le_rpow_mul_of_forall_supporting (f := fun τ => u (x + τ • w) - u x - τ * ⟪w, p⟫)
-    (a := 1 + κ⁻¹) (by positivity) (fun τ hτ => ?_) (fun s hs => ?_) ht
+  have h := le_rpow_mul_of_forall_supporting (f := fun τ ↦ u (x + τ • w) - u x - τ * ⟪w, p⟫)
+    (a := 1 + κ⁻¹) (by positivity) (fun τ hτ ↦ ?_) (fun s hs ↦ ?_) ht
   · simpa only [one_smul, one_mul] using h
   · have := hp _ (hΩ τ hτ)
     rw [add_sub_cancel_left, real_inner_smul_left] at this
     linarith
-  · obtain ⟨q, hq⟩ := hsub s hs
-    refine ⟨⟪w, q⟫ - ⟪w, p⟫, fun τ hτ => ?_, ?_⟩
-    · have := hq _ (hΩ τ hτ)
-      rw [show x + τ • w - (x + s • w) = (τ - s) • w by module, real_inner_smul_left] at this
+  · obtain ⟨q, hq, hcmp⟩ := hsoft s hs
+    refine ⟨⟪w, q⟫ - ⟪w, p⟫, fun τ hτ ↦ ?_, ?_⟩
+    · have hsupport := hq _ (hΩ τ hτ)
+      have hdiff : x + τ • w - (x + s • w) = (τ - s) • w := by module
+      rw [hdiff, real_inner_smul_left] at hsupport
       linarith
-    · have := hsoft s hs q hq
-      rw [add_sub_cancel_left, show x - (x + s • w) = (-s) • w by module, real_inner_smul_left,
-        real_inner_smul_left] at this
+    · have hback : x - (x + s • w) = (-s) • w := by module
+      rw [add_sub_cancel_left, hback, real_inner_smul_left, real_inner_smul_left] at hcmp
       refine le_of_mul_le_mul_left ?_ hκ
       rw [← mul_assoc, mul_add, mul_one, mul_inv_cancel₀ hκ.ne']
       nlinarith
@@ -228,20 +197,18 @@ private lemma sub_inner_le_rpow_mul_of_soft {u : E → ℝ} {Ω : Set E} {x p w 
 `TauCeti.exists_holderOnWith_gradient_of_soft_comparison` at a point `x` with supporting slope `p`,
 `u` grows at most like `2 L r / r ^ (1 + κ⁻¹) ‖· - x‖ ^ (1 + κ⁻¹)` above the plane of slope `p` on
 the closed `r`-ball about `x`. -/
-private lemma le_add_inner_add_mul_rpow_of_soft {u : E → ℝ} {Ω : Set E} {x p : E} {r L κ : ℝ}
-    (hr : 0 < r) (hκ : 0 < κ) (hΩ : closedBall x r ⊆ Ω) (hp : ∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y)
-    (hsub : ∀ z ∈ closedBall x r, ∃ q, ∀ y ∈ Ω, u z + ⟪y - z, q⟫ ≤ u y)
-    (hL : ∀ z ∈ closedBall x r, ∀ q, (∀ y ∈ Ω, u z + ⟪y - z, q⟫ ≤ u y) → ‖q‖ ≤ L)
-    (hsoft : ∀ z ∈ closedBall x r, ∀ q, (∀ y ∈ Ω, u z + ⟪y - z, q⟫ ≤ u y) →
-      u z - u x - ⟪z - x, p⟫ ≤ κ * (u x - u z - ⟪x - z, q⟫))
+private lemma le_add_inner_add_mul_rpow_of_soft {u : E → ℝ} {x p : E} {r L κ : ℝ}
+    (hr : 0 < r) (hκ : 0 < κ) (hp : ∀ y ∈ closedBall x r, u x + ⟪y - x, p⟫ ≤ u y)
+    (hpL : ‖p‖ ≤ L)
+    (hsoft : ∀ z ∈ closedBall x r, ∃ q, (∀ y ∈ closedBall x r, u z + ⟪y - z, q⟫ ≤ u y) ∧
+      ‖q‖ ≤ L ∧ u z - u x - ⟪z - x, p⟫ ≤ κ * (u x - u z - ⟪x - z, q⟫))
     {z : E} (hz : z ∈ closedBall x r) :
     u z ≤ u x + ⟪z - x, p⟫ + 2 * L * r / r ^ (1 + κ⁻¹) * ‖z - x‖ ^ (1 + κ⁻¹) := by
-  have hpL := hL x (mem_closedBall_self hr.le) p hp
   rcases eq_or_ne z x with rfl | hzx
   · simp only [sub_self, inner_zero_left, norm_zero, add_zero]
     rw [Real.zero_rpow (by positivity), mul_zero, add_zero]
   have hd : 0 < ‖z - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hzx)
-  -- The segment from `x` through `z` to the point `x + w` at distance `r`.
+  -- The segment from `x` through `z` ends at `x + w`, at distance `r`.
   set w : E := (r / ‖z - x‖) • (z - x) with hw_def
   have hw : ‖w‖ = r := by
     rw [hw_def, norm_smul, Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ hd.ne']
@@ -251,22 +218,17 @@ private lemma le_add_inner_add_mul_rpow_of_soft {u : E → ℝ} {Ω : Set E} {x 
   have ht : ‖z - x‖ / r ∈ Ioc (0 : ℝ) 1 :=
     ⟨by positivity, (div_le_one hr).2 (mem_closedBall_iff_norm.1 hz)⟩
   have hzw : x + (‖z - x‖ / r) • w = z := by
-    rw [hw_def, smul_smul, show ‖z - x‖ / r * (r / ‖z - x‖) = 1 by field_simp, one_smul,
-      add_sub_cancel]
-  have hray := sub_inner_le_rpow_mul_of_soft hκ (fun t ht => hΩ (hseg t ht)) hp
-    (fun s hs => hsub _ (hseg s (Ioc_subset_Icc_self hs)))
-    (fun s hs => hsoft _ (hseg s (Ioc_subset_Icc_self hs))) ht
+    have hscale : ‖z - x‖ / r * (r / ‖z - x‖) = 1 := by field_simp
+    rw [hw_def, smul_smul, hscale, one_smul, add_sub_cancel]
+  have hray := sub_inner_le_rpow_mul_of_soft hκ hseg hp (fun s hs ↦ by
+    obtain ⟨q, hq, -, hcmp⟩ := hsoft _ (hseg s (Ioc_subset_Icc_self hs))
+    exact ⟨q, hq, hcmp⟩) ht
   rw [hzw, ← real_inner_smul_left, ← add_sub_cancel_left x ((‖z - x‖ / r) • w), hzw] at hray
-  -- At the end of the segment the tangent error is at most `2 L r`.
   have hend : u (x + w) - u x - ⟪w, p⟫ ≤ 2 * L * r := by
     have hxw : x + w ∈ closedBall x r := by simpa using hseg 1 ⟨zero_le_one, le_rfl⟩
-    obtain ⟨q, hq⟩ := hsub _ hxw
-    have h1 := hq x (hΩ (mem_closedBall_self hr.le))
-    rw [show x - (x + w) = -w by abel, inner_neg_left] at h1
-    have h2 := real_inner_le_norm w q
-    have h3 := neg_le_of_abs_le (abs_real_inner_le_norm w p)
-    rw [hw] at h2 h3
-    nlinarith [hL _ hxw q hq]
+    obtain ⟨q, hq, hqL, -⟩ := hsoft _ hxw
+    simpa only [add_sub_cancel_left, hw] using
+      sub_sub_inner_le_two_mul_norm_of_support hpL hqL (hq x (mem_closedBall_self hr.le))
   have hpow : 0 ≤ (‖z - x‖ / r) ^ (1 + κ⁻¹) := by positivity
   calc u z ≤ u x + ⟪z - x, p⟫ + (‖z - x‖ / r) ^ (1 + κ⁻¹) * (2 * L * r) := by
         nlinarith [mul_le_mul_of_nonneg_left hend hpow]
@@ -274,29 +236,23 @@ private lemma le_add_inner_add_mul_rpow_of_soft {u : E → ℝ} {Ω : Set E} {x 
       rw [Real.div_rpow hd.le hr.le]
       ring
 
-/-- **Hölder gradients from a soft comparison.** Let `0 < r` and `0 < κ`, and let `K` be a set
-whose closed `r`-balls lie in `Ω`. Suppose that every point of these balls carries a slope
-supporting `u` relative to `Ω`, that all such slopes are bounded by `L`, and that for `x ∈ K`, `z`
-in the closed `r`-ball about `x` and supporting slopes `p` at `x` and `q` at `z`, the tangent
-error at `x` is at most `κ` times the reverse one:
-`u z - u x - ⟪z - x, p⟫ ≤ κ (u x - u z - ⟪x - z, q⟫)`. Then `u` is differentiable at every point
+/-- **Hölder gradients from a soft comparison.** Suppose `0 < r` and `0 < κ`. At each `x ∈ K`,
+suppose there is a slope `p` of norm at most `L` supporting `u` on the closed `r`-ball about `x`.
+If each `z` in that ball has a slope `q` of norm at most `L` supporting `u` on the same ball and
+`u z - u x - ⟪z - x, p⟫ ≤ κ (u x - u z - ⟪x - z, q⟫)`, then `u` is differentiable at every point
 of `K` and its gradient is `κ⁻¹`-Hölder on `K`. -/
 theorem exists_holderOnWith_gradient_of_soft_comparison [CompleteSpace E] {u : E → ℝ}
-    {Ω K : Set E} {r L : ℝ} (hr : 0 < r) (hΩ : ∀ x ∈ K, closedBall x r ⊆ Ω)
-    (hsub : ∀ x ∈ K, ∀ z ∈ closedBall x r, ∃ q, ∀ y ∈ Ω, u z + ⟪y - z, q⟫ ≤ u y)
-    (hL : ∀ x ∈ K, ∀ z ∈ closedBall x r, ∀ q, (∀ y ∈ Ω, u z + ⟪y - z, q⟫ ≤ u y) → ‖q‖ ≤ L)
-    {κ : ℝ≥0} (hκ : 0 < κ)
-    (hsoft : ∀ x ∈ K, ∀ p, (∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y) → ∀ z ∈ closedBall x r, ∀ q,
-      (∀ y ∈ Ω, u z + ⟪y - z, q⟫ ≤ u y) → u z - u x - ⟪z - x, p⟫ ≤ κ * (u x - u z - ⟪x - z, q⟫)) :
+    {K : Set E} {r L : ℝ} (hr : 0 < r) {κ : ℝ≥0} (hκ : 0 < κ)
+    (hsoft : ∀ x ∈ K, ∃ p, (∀ y ∈ closedBall x r, u x + ⟪y - x, p⟫ ≤ u y) ∧ ‖p‖ ≤ L ∧
+      ∀ z ∈ closedBall x r, ∃ q, (∀ y ∈ closedBall x r, u z + ⟪y - z, q⟫ ≤ u y) ∧ ‖q‖ ≤ L ∧
+        u z - u x - ⟪z - x, p⟫ ≤ (κ : ℝ) * (u x - u z - ⟪x - z, q⟫)) :
     (∀ x ∈ K, DifferentiableAt ℝ u x) ∧ ∃ C : ℝ≥0, HolderOnWith C κ⁻¹ (gradient u) K := by
-  have hκ' : (0 : ℝ) < κ := hκ
   set A : ℝ := 2 * L * r / r ^ (1 + (κ : ℝ)⁻¹)
-  refine exists_holderOnWith_gradient_of_tangent_growth (C := A.toNNReal) (inv_pos.2 hκ) hr hΩ
-    (fun x hx => hsub x hx x (mem_closedBall_self hr.le))
-    (fun x hx p hp => hL x hx x (mem_closedBall_self hr.le) p hp)
-    fun x hx p hp z hz => ?_
-  have h := le_add_inner_add_mul_rpow_of_soft hr hκ' (hΩ x hx) hp (hsub x hx) (hL x hx)
-    (hsoft x hx p hp) hz
+  refine exists_holderOnWith_gradient_of_tangent_growth (C := A.toNNReal) (inv_pos.2 hκ) (L := L) hr
+    fun x hx ↦ ?_
+  obtain ⟨p, hp, hpL, hcmp⟩ := hsoft x hx
+  refine ⟨p, hp, hpL, fun z hz ↦ ?_⟩
+  have h := le_add_inner_add_mul_rpow_of_soft hr (NNReal.coe_pos.2 hκ) hp hpL hcmp hz
   rw [NNReal.coe_inv]
   refine h.trans ?_
   gcongr
