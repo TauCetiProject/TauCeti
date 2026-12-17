@@ -514,3 +514,44 @@ end PositiveMap
 end IsOrderUnitNorm
 
 end TauCeti
+
+namespace TauCeti
+
+open Metric Set
+open scoped Pointwise
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E]
+  [PosSMulMono ℝ E] {e : E}
+
+/-- A closed unit ball that is a symmetric order interval determines every closed ball
+about zero by scaling. -/
+theorem norm_le_iff_of_closedBall_eq_Icc
+    (he : closedBall (0 : E) 1 = Icc (-e) e) {x : E} {r : ℝ} (hr : 0 ≤ r) :
+    ‖x‖ ≤ r ↔ -(r • e) ≤ x ∧ x ≤ r • e := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp [norm_le_zero_iff, le_antisymm_iff, and_comm]
+  rw [← mem_closedBall_zero_iff, ← smul_unitClosedBall_of_nonneg hr.le, he]
+  exact mem_smul_Icc_neg_iff hr
+
+/-- If the closed unit ball is the symmetric interval of a nonzero vector, the norm is the
+order-unit norm of that vector. -/
+theorem IsOrderUnitNorm.of_closedBall_eq_Icc
+    [IsOrderedAddMonoid E] [HasSolidNorm E]
+    (he : closedBall (0 : E) 1 = Icc (-e) e) (he₀ : e ≠ 0) : IsOrderUnitNorm e := by
+  have hnorm {x : E} {r : ℝ} (hr : 0 ≤ r) :
+      ‖x‖ ≤ r ↔ -(r • e) ≤ x ∧ x ≤ r • e := norm_le_iff_of_closedBall_eq_Icc he hr
+  have hnegnonpos : 0 ≤ e := ((hnorm (x := 0) zero_le_one).1 (by simp)).2.trans_eq (one_smul ℝ e)
+  have heLe : ‖e‖ ≤ 1 := (hnorm zero_le_one).2 (by
+    rw [one_smul]
+    exact ⟨(neg_nonpos.2 hnegnonpos).trans hnegnonpos, le_rfl⟩)
+  have hscaled : e ≤ ‖e‖ • e := ((hnorm (norm_nonneg e)).1 le_rfl).2
+  have hm : ‖e‖ ≤ ‖‖e‖ • e‖ := norm_le_norm_of_abs_le_abs (by
+    rwa [abs_of_nonneg hnegnonpos, abs_of_nonneg (smul_nonneg (norm_nonneg e) hnegnonpos)])
+  rw [norm_smul, Real.norm_of_nonneg (norm_nonneg e)] at hm
+  have heOne : ‖e‖ = 1 := le_antisymm heLe (by
+    by_contra! h
+    nlinarith [mul_pos (sub_pos.mpr h) (norm_pos_iff.mpr he₀)])
+  exact ⟨heOne, hnorm⟩
+
+
+end TauCeti
