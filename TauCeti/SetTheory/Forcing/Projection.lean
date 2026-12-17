@@ -147,9 +147,7 @@ theorem IsProjection.isCoinitial_setOf_exists_mem_and_le_or_not_compatible (hf :
     {D : Set P} (hD : IsCoinitial D) (p : P) :
     IsCoinitial {r | (∃ p' ∈ D, p' ≤ p ∧ r ≤ f p') ∨ ¬∃ s, s ≤ r ∧ s ≤ f p} := fun r ↦ by
   -- below `r` lies a strengthening of `f p` or a condition incompatible with `f p`
-  have h : IsCoinitial {s | s ≤ f p ∨ ¬∃ t, t ≤ s ∧ t ≤ f p} := by
-    simpa only [and_self, or_self] using isCoinitial_setOf_le_and_le_or_not_compatible (f p) (f p)
-  obtain ⟨s, hsp | hs, hsr⟩ := h r
+  obtain ⟨s, hsp | hs, hsr⟩ := isCoinitial_setOf_le_or_not_compatible (f p) r
   · -- refine a strengthening of `f p` to the image of a member of `D`
     obtain ⟨p'', hp'', hp''s⟩ := hf.exists_le_apply_le hsp
     obtain ⟨p', hp'D, hp'p''⟩ := hD p''
@@ -164,9 +162,8 @@ of a filter `H` of `Q` has its image generating `H` once that image lies in `H`
 theorem IsProjection.isCoinitial_setOf_apply_le_or_not_compatible (hf : IsProjection f) (q : Q) :
     IsCoinitial {p | f p ≤ q ∨ ¬∃ s, s ≤ f p ∧ s ≤ q} := fun p ↦ by
   -- pull back the dense set of strengthenings of `q` and conditions incompatible with `q`
-  have h : IsCoinitial {r | r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q} := by
-    simpa only [and_self, or_self] using isCoinitial_setOf_le_and_le_or_not_compatible q q
-  obtain ⟨p', hp', hp'p⟩ := hf.isCoinitial_preimage_lowerClosure h p
+  obtain ⟨p', hp', hp'p⟩ :=
+    hf.isCoinitial_preimage_lowerClosure (isCoinitial_setOf_le_or_not_compatible q) p
   obtain ⟨r, hrq | hr, hp'r⟩ := mem_lowerClosure.1 (mem_preimage.1 hp')
   · exact ⟨p', .inl (hp'r.trans hrq), hp'p⟩
   · exact ⟨p', .inr fun ⟨s, hsp', hsq⟩ ↦ hr ⟨s, hsp'.trans hp'r, hsq⟩, hp'p⟩

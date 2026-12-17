@@ -458,9 +458,8 @@ theorem isGeneric_preimageFilter_iff {hF : ∀ p q, ∃ r, mk r ∈ F ∧
 
 /-- A filter meeting every dense set of conditions meets every single test. -/
 theorem exists_mem_le_or_not_compatible_of_isGeneric (hG : G.IsGeneric {D | IsCoinitial D})
-    (q : P) : ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q := by
-  obtain ⟨r, hr, h⟩ := hG.exists_mem (isCoinitial_setOf_le_and_le_or_not_compatible q q)
-  exact ⟨r, hr, by simpa only [mem_ofPred_eq, and_self, or_self] using h⟩
+    (q : P) : ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q :=
+  hG.exists_mem (isCoinitial_setOf_le_or_not_compatible q)
 
 /-- A filter of the separative quotient meeting every dense set contains, for all conditions `p`
 and `q`, the class of a member of their pair test. -/
