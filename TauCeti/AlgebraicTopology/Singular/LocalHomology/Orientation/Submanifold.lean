@@ -63,21 +63,6 @@ variable {E : Type w} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fi
   [ChartedSpace H M] [T2Space M] {U : Type w} [TopologicalSpace U] [T2Space U] [ChartedSpace E U]
   {j : C(M, U)}
 
-/-- On the interior, the pullback along `j` of the local homology system of `U` is the pullback
-along `j ∘ val`, as functors out of the fundamental groupoid of the interior. -/
-private theorem interiorFundamentalGroupoidEquivalence_functor_comp_pullback
-    (hj : IsLocalHomeomorph (j ∘ (Subtype.val : I.interior M → M))) (d : ℕ) :
-    (I.interiorFundamentalGroupoidEquivalence M).functor ⋙
-        (LocalCoefficientSystem.pullback (X := TopCat.of M) (Y := TopCat.of U) j).obj
-          (localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) U E d) =
-      FundamentalGroupoid.map ⟨j ∘ Subtype.val, hj.continuous⟩ ⋙
-        localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) U E d := by
-  rw [interiorFundamentalGroupoidEquivalence_functor, LocalCoefficientSystem.pullback,
-    Functor.whiskeringLeft_obj_obj, ← Functor.assoc, ← FundamentalGroupoid.map_comp]
-  -- The composite `j.comp (ContinuousMap.subtypeVal _)` has underlying function `j ∘ val`.
-  exact congrArg (FundamentalGroupoid.map · ⋙ _)
-    (ContinuousMap.coe_injective (ContinuousMap.coe_comp _ _))
-
 /-- On the interior, the pullback along `j` of the local homology system of `U` is the local
 homology system of the interior, through the local homology isomorphisms of `j ∘ val`. -/
 private def interiorPullbackIso (hj : IsLocalHomeomorph (j ∘ (Subtype.val : I.interior M → M)))
@@ -87,7 +72,12 @@ private def interiorPullbackIso (hj : IsLocalHomeomorph (j ∘ (Subtype.val : I.
           (localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) U E d) ≅
       localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ))
         (I.interior M) E d :=
-  eqToIso (interiorFundamentalGroupoidEquivalence_functor_comp_pullback hj d) ≪≫
+  -- The functor of the interior equivalence is `FundamentalGroupoid.map` of the inclusion, so the
+  -- source is the pullback along `j` and then along the inclusion.
+  eqToIso (by
+    rw [interiorFundamentalGroupoidEquivalence_functor]
+    exact (LocalCoefficientSystem.pullback_obj_comp (X := TopCat.of (I.interior M))
+      (Y := TopCat.of M) (Z := TopCat.of U) (ContinuousMap.subtypeVal _) j _).symm) ≪≫
     (localHomologySystemIsoOfIsLocalHomeomorph _ E hj d).symm
 
 variable (j) in
