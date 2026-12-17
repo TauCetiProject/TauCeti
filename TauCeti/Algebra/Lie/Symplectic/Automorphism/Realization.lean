@@ -251,7 +251,9 @@ theorem IsAlt.exists_linearEquiv_lieConj_of_skewAdjoint (hB : B.IsAlt) (hC : C.I
       simpa only [f.symm_apply_apply] using hA (f X)
   · exact exists_similitude_of_nondegenerate_target hB hC hCnd f
 
-/-- If every scalar is a square, a symplectic Lie equivalence is conjugation by an isometry. -/
+/-- Let the field have characteristic different from two and suppose every scalar is a square.
+For two alternating forms, at least one of which is nondegenerate, every Lie equivalence
+between their skew-adjoint Lie algebras is conjugation by an isometry. -/
 theorem exists_isometryEquiv_lieConj_of_skewAdjoint (hsq : ∀ a : K, IsSquare a)
     (hB : B.IsAlt) (hC : C.IsAlt) (hnd : B.Nondegenerate ∨ C.Nondegenerate)
     (f : skewAdjointLieSubalgebra B ≃ₗ⁅K⁆ skewAdjointLieSubalgebra C) :
