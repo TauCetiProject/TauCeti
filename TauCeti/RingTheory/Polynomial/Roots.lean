@@ -10,6 +10,7 @@ public import TauCeti.Data.Multiset.Rel
 public import TauCeti.RingTheory.Polynomial.Vieta
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -72,6 +73,8 @@ constant coefficient of `X ^ m - s`.
 * `Polynomial.rootSetCompXAddCEquiv`: the bijection `x ↦ x + t` from the roots of `f(X + t)` to
   the roots of `f`.
 * `Polynomial.separable_comp_X_add_C_iff`: `f(X + t)` is separable exactly when `f` is.
+* `Polynomial.finite_setOf_not_isCoprime_comp_X_add_C`: over a field of characteristic zero,
+  nonzero `f(X)` and `g(X + h)` fail to be coprime for only finitely many `h ∈ ℕ`.
 * `Polynomial.isRoot_iff_of_rootMultiplicity`: if every root of a nonzero polynomial is among
   the `θ i`, then its roots are the `θ i` in which it has positive multiplicity.
 * `Polynomial.le_card_roots_iff_exists_prod_X_sub_C_dvd`: a nonzero polynomial over a domain has
@@ -261,6 +264,22 @@ theorem separable_comp_X_add_C_iff {t : F} :
     (f.comp (X + C t)).Separable ↔ f.Separable := by
   refine ⟨fun h => ?_, fun h => h.comp_X_add_C t⟩
   simpa [comp_assoc, add_assoc] using h.comp_X_add_C (-t)
+
+/-- In characteristic zero, two nonzero polynomials `f` and `g` have a common factor
+`gcd (f(X), g(X + h)) ≠ 1` for only finitely many `h ∈ ℕ`. -/
+theorem finite_setOf_not_isCoprime_comp_X_add_C {K : Type*} [Field K] [CharZero K]
+    {f g : K[X]} (hf : f ≠ 0) (hg : g ≠ 0) :
+    {h : ℕ | ¬IsCoprime f (g.comp (X + C (h : K)))}.Finite := by
+  -- a common root `α` of `f` and `g(X + h)` in an algebraic closure makes `h` the difference
+  -- of the roots `α + h` of `g` and `α` of `f`
+  let A := AlgebraicClosure K
+  refine ((Set.Finite.image2 (· - ·) (g.rootSet_finite A) (f.rootSet_finite A)).preimage
+    (Nat.cast_injective (R := A)).injOn).subset fun h hh ↦ ?_
+  obtain ⟨α, hα⟩ := not_forall.1 (mt (isCoprime_iff_aeval_ne_zero_of_isAlgClosed K A f
+    (g.comp (X + C (h : K)))).2 hh)
+  simp only [not_or, not_not, aeval_comp, map_add, aeval_X, map_natCast] at hα
+  exact Set.mem_image2.2 ⟨α + h, (mem_rootSet_of_ne hg).2 hα.2, α, (mem_rootSet_of_ne hf).2 hα.1,
+    add_sub_cancel_left α _⟩
 
 /-- If every root of a nonzero polynomial `p` is some `θ i`, and the multiplicity of each `θ i`
 as a root of `p` is `m i`, then the roots of `p` are the `θ i` with `0 < m i`. -/
