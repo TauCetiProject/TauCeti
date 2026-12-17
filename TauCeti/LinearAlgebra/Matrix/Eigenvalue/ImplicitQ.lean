@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.HessenbergQRStep
-import TauCeti.Analysis.Matrix.QR
+import TauCeti.Analysis.Matrix.Triangular
 
 /-!
 # The implicit Q theorem
