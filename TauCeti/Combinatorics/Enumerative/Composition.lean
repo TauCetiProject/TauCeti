@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Combinatorics.Enumerative.Composition
+public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Combinatorics.Enumerative.Descent
@@ -42,11 +43,13 @@ whose interior boundaries are the `i + 1` with `i ∈ D`
 `Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt` for injective words, such as
 permutations.
 The composition `(1, …, 1)` has every point as a boundary, and the composition `(n)` only `0` and
-`n`. Through their boundaries, the compositions between two compositions `α` and `γ` in the
-refinement order are the sets between `α.boundaries` and `γ.boundaries`, so the alternating sum
-`∑ (-1)^(ℓ(β) - ℓ(α))` over them is `1` if `α = γ` and `0` otherwise
-(`Composition.sum_neg_one_pow_length_sub_length`), and so is `∑ (-1)^(ℓ(γ) - ℓ(β))`
-(`Composition.sum_neg_one_pow_length_sub_length_right`).
+`n`. A composition `β` of `n` is coarser than `α`, and `α` refines `β`, when the boundaries of `β`
+are among those of `α`. Through their boundaries, the compositions between two compositions `α` and
+`γ` in this refinement order are the sets between `α.boundaries` and `γ.boundaries`
+(`Composition.sum_boundaries_mem_Icc`), so the alternating sums `∑ (-1)^(ℓ(β) - ℓ(α))` and
+`∑ (-1)^(ℓ(γ) - ℓ(β))` over them are `1` if `α = γ` and `0` otherwise
+(`Composition.sum_neg_one_pow_length_sub_length` and
+`Composition.sum_neg_one_pow_length_sub_length_right`).
 
 A word `f : Fin n → τ` over a linear order is cut before each strict ascent by the composition
 `TauCeti.ascentComposition f`. For a weakly increasing word its blocks are the maximal constant
@@ -63,6 +66,22 @@ A composition also splits after any number `i` of its blocks, into the compositi
 `Composition.take c i` of the first `i` blocks and the composition `Composition.drop c i` of
 the remaining ones. These are the two halves in the deconcatenation coproduct of the
 quasisymmetric functions.
+
+## Concatenation and near-concatenation
+
+The boundaries of a concatenation `α.append β` of compositions of `m` and of `n` are those of `α`
+and those of `β` shifted by `m` (`Composition.boundaries_append`). The near-concatenation
+`α.nearAppend β` merges the last block of `α` with the first block of `β`
+(`Composition.nearAppend_append_single_blocks`); for nonempty `α` and `β` its boundaries are those
+of `α.append β` other than `m` (`Composition.boundaries_nearAppend`). Hence the compositions
+coarser than `α.append β` are the `γ.append δ` and the `γ.nearAppend δ`, for `γ` coarser than `α`
+and `δ` coarser than `β` (`Composition.sum_boundaries_subset_append`), and those coarser than
+`α.nearAppend β` are the `γ.nearAppend δ` (`Composition.sum_boundaries_subset_nearAppend`). These
+are the combinatorics of the product of ribbon functions. Both decompositions cut a composition of
+`m + n` at `m` into `Composition.restrictLeft` and `Composition.restrictRight`, which recover `γ`
+and `δ` from `γ.append δ` and from `γ.nearAppend δ`.
+
+## Reversal and block sizes
 
 Reversing a composition reverses its blocks: the `i`-th block of `Composition.reverse c` is the
 `i`-th block of `c` counted from the end (`Composition.reverse_blocksFun`).
@@ -337,6 +356,26 @@ theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt (α : Composit
   rw [α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le,
     hu.forall_le_imp_le_iff_forall_lt_imp_lt]
 
+/-- The compositions `β` whose boundaries lie between those of `γ` and those of `α` correspond,
+through their boundaries, to the sets of points between `γ.boundaries` and `α.boundaries`: every
+set of points of `Fin (n + 1)` containing `0` and `n` is the set of boundaries of exactly one
+composition. -/
+theorem sum_boundaries_mem_Icc {M : Type*} [AddCommMonoid M] (γ α : Composition n)
+    (f : Finset (Fin (n + 1)) → M) :
+    ∑ β : Composition n with γ.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ α.boundaries,
+        f β.boundaries =
+      ∑ s ∈ Finset.Icc γ.boundaries α.boundaries, f s := by
+  refine Finset.sum_nbij boundaries (fun β hβ => ?_)
+    (fun β _ β' _ h => boundaries_injective h)
+    (fun s hs => ?_) fun _ _ => rfl
+  · simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Icc] using hβ
+  · obtain ⟨h₁, h₂⟩ := Finset.mem_Icc.1 hs
+    refine ⟨CompositionAsSet.toComposition
+      ⟨s, h₁ γ.zero_mem_boundaries, h₁ γ.last_mem_boundaries⟩, ?_, ?_⟩ <;>
+      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
+        CompositionAsSet.toComposition_boundaries]
+    exact ⟨h₁, h₂⟩
+
 /-- **The Möbius function of the refinement order on compositions**: the signed sum
 `∑ (-1)^(ℓ(β) - ℓ(α))` over the compositions `β` whose boundaries lie between those of `α` and
 those of `γ` is `1` if `α = γ` and `0` otherwise. Through the boundaries, these `β` are the sets
@@ -345,21 +384,31 @@ theorem sum_neg_one_pow_length_sub_length {R : Type*} [Ring R] (α γ : Composit
     ∑ β : Composition n with α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries,
         (-1 : R) ^ (β.length - α.length) =
       if α = γ then 1 else 0 := by
-  classical
   rw [← if_congr boundaries_injective.eq_iff rfl rfl,
-    ← Finset.sum_Icc_neg_one_pow_card_sub_card_left]
-  refine Finset.sum_nbij boundaries (fun β hβ => ?_) (fun β _ β' _ h => boundaries_injective h)
-    (fun u hu => ?_) (fun β _ => ?_)
-  · simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Icc] using hβ
-  · obtain ⟨h₁, h₂⟩ := Finset.mem_Icc.mp hu
-    refine ⟨CompositionAsSet.toComposition
-      ⟨u, h₁ α.zero_mem_boundaries, h₁ α.last_mem_boundaries⟩, ?_, ?_⟩ <;>
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
-        CompositionAsSet.toComposition_boundaries]
-    exact ⟨h₁, h₂⟩
-  · rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length]
-    congr 1
-    omega
+    ← Finset.sum_Icc_neg_one_pow_card_sub_card_left,
+    ← sum_boundaries_mem_Icc α γ fun s => (-1 : R) ^ (s.card - α.boundaries.card)]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length, Nat.add_sub_add_right]
+
+/-- A coarser composition has at most as many parts. -/
+theorem length_le_length_of_boundaries_subset {α β : Composition n}
+    (h : β.boundaries ⊆ α.boundaries) : β.length ≤ α.length := by
+  have := Finset.card_le_card h
+  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length] at this
+  omega
+
+/-- Interchanging a double sum over a composition `β` coarser than `α` and a composition `γ`
+coarser than `β`: it is a sum over the `γ` coarser than `α` and the `β` between them. -/
+theorem sum_sum_boundaries_subset_comm {M : Type*} [AddCommMonoid M] (α : Composition n)
+    (f : Composition n → Composition n → M) :
+    ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
+        ∑ γ : Composition n with γ.boundaries ⊆ β.boundaries, f β γ =
+      ∑ γ : Composition n with γ.boundaries ⊆ α.boundaries,
+        ∑ β : Composition n with γ.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ α.boundaries,
+          f β γ := by
+  refine Finset.sum_comm' fun β γ => ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact ⟨fun ⟨hβ, hγ⟩ => ⟨⟨hγ, hβ⟩, hγ.trans hβ⟩, fun ⟨⟨hγ, hβ⟩, _⟩ => ⟨hβ, hγ⟩⟩
 
 /-- **The Möbius function of the refinement order on compositions, measured from the top**: the
 signed sum `∑ (-1)^(ℓ(γ) - ℓ(β))` over the compositions `β` whose boundaries lie between those of
@@ -370,22 +419,11 @@ theorem sum_neg_one_pow_length_sub_length_right {R : Type*} [Ring R] (α γ : Co
     ∑ β : Composition n with α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries,
         (-1 : R) ^ (γ.length - β.length) =
       if α = γ then 1 else 0 := by
-  have hlen {β β' : Composition n} (h : β.boundaries ⊆ β'.boundaries) : β.length ≤ β'.length := by
-    have := Finset.card_le_card h
-    rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length] at this
-    omega
-  have hterm (β : Composition n) (hβ : α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries) :
-      (-1 : R) ^ (γ.length - β.length) =
-        (-1) ^ (γ.length - α.length) * (-1) ^ (β.length - α.length) := by
-    have h₁ := hlen hβ.1
-    have h₂ := hlen hβ.2
-    rw [show γ.length - α.length = (γ.length - β.length) + (β.length - α.length) by omega,
-      pow_add, mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, mul_one]
-  rw [Finset.sum_congr rfl fun β hβ => hterm β (Finset.mem_filter.mp hβ).2, ← Finset.mul_sum,
-    sum_neg_one_pow_length_sub_length]
-  split_ifs with h
-  · rw [h, Nat.sub_self, pow_zero, mul_one]
-  · rw [mul_zero]
+  rw [← if_congr boundaries_injective.eq_iff rfl rfl,
+    ← Finset.sum_Icc_neg_one_pow_card_sub_card_right,
+    ← sum_boundaries_mem_Icc α γ fun s => (-1 : R) ^ (γ.boundaries.card - s.card)]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  rw [card_boundaries_eq_succ_length, card_boundaries_eq_succ_length, Nat.add_sub_add_right]
 
 /-- The block-coordinate equivalence embeds the indicated position of the indicated block. -/
 @[simp]
@@ -481,6 +519,412 @@ theorem drop_blocksFun (c : Composition n) (i : ℕ) (j : Fin (c.drop i).length)
     (c.drop i).blocksFun j =
       c.blocksFun ⟨i + j, Nat.lt_sub_iff_add_lt'.mp (c.length_drop i ▸ j.isLt)⟩ := by
   simp [blocksFun]
+
+/-! ### Boundaries of concatenations -/
+
+section Append
+
+variable {m : ℕ}
+
+/-- A concatenation has the blocks of both compositions. -/
+@[simp]
+theorem length_append (α : Composition m) (β : Composition n) :
+    (α.append β).length = α.length + β.length := by
+  simp only [← blocks_length, append_blocks, List.length_append]
+
+/-- The total size of the first `i` blocks of a concatenation: the first `i` blocks of `α` and
+the first `i - ℓ(α)` blocks of `β`. -/
+theorem sizeUpTo_append (α : Composition m) (β : Composition n) (i : ℕ) :
+    (α.append β).sizeUpTo i = α.sizeUpTo i + β.sizeUpTo (i - α.length) := by
+  simp only [sizeUpTo, append_blocks, List.take_append, List.sum_append, blocks_length]
+
+/-- **The boundaries of a concatenation**: the boundaries of `α`, followed by those of `β`
+shifted by `m`. -/
+theorem boundaries_append (α : Composition m) (β : Composition n) :
+    (α.append β).boundaries =
+      α.boundaries.map (Fin.castLEEmb (by omega)) ∪ β.boundaries.map (Fin.natAddEmb m) := by
+  ext j
+  simp only [boundaries, Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_union,
+    RelEmbedding.coe_toEmbedding, boundary, OrderEmbedding.coe_ofStrictMono,
+    Fin.castLEEmb_apply, Fin.natAddEmb_apply, Fin.ext_iff, Fin.val_castLE, Fin.val_natAdd,
+    sizeUpTo_append]
+  have hlen : (α.append β).length = α.length + β.length := length_append α β
+  constructor
+  · rintro ⟨k, hk⟩
+    rcases le_or_gt (k : ℕ) α.length with h | h
+    · refine Or.inl ⟨⟨α.sizeUpTo k, Nat.lt_succ_of_le (α.sizeUpTo_le _)⟩,
+        ⟨⟨k, by omega⟩, rfl⟩, ?_⟩
+      rw [← hk, Nat.sub_eq_zero_of_le h, sizeUpTo_zero, add_zero]
+    · refine Or.inr ⟨⟨β.sizeUpTo (k - α.length), Nat.lt_succ_of_le (β.sizeUpTo_le _)⟩,
+        ⟨⟨k - α.length, by omega⟩, rfl⟩, ?_⟩
+      rw [← hk, sizeUpTo_ofLength_le _ _ h.le]
+  · rintro (⟨_, ⟨k, hk'⟩, hk⟩ | ⟨_, ⟨k, hk'⟩, hk⟩)
+    · refine ⟨⟨k, by omega⟩, ?_⟩
+      rw [← hk, ← hk', Nat.sub_eq_zero_of_le (Nat.lt_succ_iff.mp k.isLt), sizeUpTo_zero,
+        add_zero]
+    · refine ⟨⟨α.length + k, by omega⟩, ?_⟩
+      rw [← hk, ← hk', sizeUpTo_ofLength_le _ _ (Nat.le_add_right _ _),
+        Nat.add_sub_cancel_left]
+
+/-- A point of `Fin (m + n + 1)` is a boundary of `α.append β` exactly when it is a boundary of
+`α`, or `m` plus a boundary of `β`. -/
+theorem mem_boundaries_append_iff (α : Composition m) (β : Composition n) {j : Fin (m + n + 1)} :
+    j ∈ (α.append β).boundaries ↔
+      (∃ i ∈ α.boundaries, (i : ℕ) = j) ∨ ∃ i ∈ β.boundaries, m + (i : ℕ) = j := by
+  simp [boundaries_append, Fin.ext_iff]
+
+/-- The point `m` is a boundary of `α.append β`: it is where the blocks of `β` start. -/
+theorem mk_mem_boundaries_append (α : Composition m) (β : Composition n) :
+    (⟨m, by omega⟩ : Fin (m + n + 1)) ∈ (α.append β).boundaries :=
+  (mem_boundaries_append_iff α β).2 (Or.inl ⟨Fin.last m, α.last_mem_boundaries, rfl⟩)
+
+/-- **Near-concatenation** `α ⊙ β` of a composition `α` of `m` with a composition `β` of `n`: the
+composition of `m + n` whose blocks are those of `α` followed by those of `β`, except that the
+last block of `α` and the first block of `β` are merged into one block. Its boundaries are those
+of `α.append β` other than `m` (`Composition.boundaries_nearAppend`). There are two blocks to merge
+only when both compositions are nonempty; otherwise `α ⊙ β` is the concatenation
+(`Composition.nearAppend_of_left_zero` and `Composition.nearAppend_of_right_zero`). -/
+def nearAppend (α : Composition m) (β : Composition n) : Composition (m + n) :=
+  CompositionAsSet.toComposition
+    { boundaries := insert 0 (insert (Fin.last (m + n))
+        ((α.append β).boundaries.erase ⟨m, by omega⟩))
+      zero_mem := Finset.mem_insert_self _ _
+      getLast_mem := Finset.mem_insert_of_mem (Finset.mem_insert_self _ _) }
+
+/-- **The boundaries of a near-concatenation** of two nonempty compositions: those of the
+concatenation, except `m`. -/
+theorem boundaries_nearAppend (α : Composition m) (β : Composition n) (hm : m ≠ 0)
+    (hn : n ≠ 0) :
+    (α.nearAppend β).boundaries = (α.append β).boundaries.erase ⟨m, by omega⟩ := by
+  have h0 : (0 : Fin (m + n + 1)) ∈ (α.append β).boundaries.erase ⟨m, by omega⟩ :=
+    Finset.mem_erase.2 ⟨by simp [Fin.ext_iff, Ne.symm hm], (α.append β).zero_mem_boundaries⟩
+  have hlast : Fin.last (m + n) ∈ (α.append β).boundaries.erase ⟨m, by omega⟩ :=
+    Finset.mem_erase.2 ⟨by simp [Fin.ext_iff, hn], (α.append β).last_mem_boundaries⟩
+  rw [nearAppend, CompositionAsSet.toComposition_boundaries]
+  dsimp only
+  rw [Finset.insert_eq_of_mem hlast, Finset.insert_eq_of_mem h0]
+
+/-- Near-concatenation with the empty composition on the left is concatenation. -/
+@[simp]
+theorem nearAppend_of_left_zero (α : Composition 0) (β : Composition n) :
+    α.nearAppend β = α.append β := by
+  refine boundaries_injective ?_
+  have h0 := (α.append β).zero_mem_boundaries
+  have hlast := (α.append β).last_mem_boundaries
+  rw [nearAppend, CompositionAsSet.toComposition_boundaries]
+  ext j
+  grind [Fin.ext_iff, Fin.val_zero]
+
+/-- Near-concatenation with the empty composition on the right is concatenation. -/
+@[simp]
+theorem nearAppend_of_right_zero (α : Composition m) (β : Composition 0) :
+    α.nearAppend β = α.append β := by
+  refine boundaries_injective ?_
+  have h0 := (α.append β).zero_mem_boundaries
+  have hlast := (α.append β).last_mem_boundaries
+  rw [nearAppend, CompositionAsSet.toComposition_boundaries]
+  ext j
+  grind [Fin.ext_iff]
+
+/-- Near-concatenation of two nonempty compositions merges two blocks into one. -/
+theorem length_nearAppend (α : Composition m) (β : Composition n) (hm : m ≠ 0) (hn : n ≠ 0) :
+    (α.nearAppend β).length = α.length + β.length - 1 := by
+  have h := (α.nearAppend β).card_boundaries_eq_succ_length
+  rw [boundaries_nearAppend α β hm hn, Finset.card_erase_of_mem (mk_mem_boundaries_append α β),
+    card_boundaries_eq_succ_length, length_append] at h
+  omega
+
+/-- Near-concatenation merges two single blocks into one: `(a) ⊙ (b) = (a + b)`. -/
+@[simp]
+theorem single_nearAppend_single {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
+    (single a ha).nearAppend (single b hb) = single (a + b) (by omega) := by
+  rw [eq_single_iff_length, length_nearAppend _ _ ha.ne' hb.ne', single_length, single_length]
+
+/-- A point of `Fin (m + n + 1)` is a boundary of the near-concatenation of two nonempty
+compositions exactly when it is a boundary of their concatenation other than `m`. -/
+theorem mem_boundaries_nearAppend_iff (α : Composition m) (β : Composition n) (hm : m ≠ 0)
+    (hn : n ≠ 0) {j : Fin (m + n + 1)} :
+    j ∈ (α.nearAppend β).boundaries ↔ j ∈ (α.append β).boundaries ∧ (j : ℕ) ≠ m := by
+  rw [boundaries_nearAppend α β hm hn, Finset.mem_erase, Ne, Fin.ext_iff, and_comm]
+
+/-- The values of the boundaries of `α.append β`: those of `α`, and `m` plus those of `β`. -/
+private theorem image_val_boundaries_append (α : Composition m) (β : Composition n) :
+    (α.append β).boundaries.image Fin.val =
+      α.boundaries.image Fin.val ∪ (β.boundaries.image Fin.val).image (m + ·) := by
+  rw [boundaries_append, Finset.image_union, Finset.map_eq_image, Finset.map_eq_image,
+    Finset.image_image, Finset.image_image, Finset.image_image]
+  rfl
+
+/-- The values of the boundaries of a near-concatenation of nonempty compositions: those of the
+concatenation, other than `m`. -/
+private theorem image_val_boundaries_nearAppend (α : Composition m) (β : Composition n)
+    (hm : m ≠ 0) (hn : n ≠ 0) :
+    (α.nearAppend β).boundaries.image Fin.val =
+      ((α.append β).boundaries.image Fin.val).erase m := by
+  rw [boundaries_nearAppend α β hm hn, Finset.image_erase Fin.val_injective]
+
+/-- Two compositions of the same size whose boundaries have the same values have the same
+blocks. -/
+private theorem blocks_eq_of_image_val_boundaries_eq {N N' : ℕ} (d : Composition N)
+    (d' : Composition N') (hN : N = N')
+    (h : d.boundaries.image Fin.val = d'.boundaries.image Fin.val) : d.blocks = d'.blocks := by
+  subst hN
+  exact congrArg blocks (boundaries_injective (Finset.image_injective Fin.val_injective h))
+
+/-- **The blocks of a near-concatenation**: `(α · (a)) ⊙ ((b) · β)` has the blocks of `α`, then
+the block `a + b`, then the blocks of `β`. Every nonempty composition is of the form `α · (a)`,
+and of the form `(b) · β`, so this describes `γ ⊙ δ` for all nonempty `γ` and `δ`: the last block
+of `γ` and the first block of `δ` are merged. -/
+theorem nearAppend_append_single_blocks (α : Composition m) (β : Composition n) {a b : ℕ}
+    (ha : 0 < a) (hb : 0 < b) :
+    ((α.append (single a ha)).nearAppend ((single b hb).append β)).blocks =
+      α.blocks ++ (a + b) :: β.blocks := by
+  have hc : ((α.append (single (a + b) (by omega))).append β).blocks =
+      α.blocks ++ (a + b) :: β.blocks := by
+    simp
+  rw [← hc]
+  refine blocks_eq_of_image_val_boundaries_eq _ _ (by omega) ?_
+  have hα : ∀ x ∈ α.boundaries.image Fin.val, x ≤ m := fun x hx => by
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
+    exact Nat.lt_succ_iff.1 i.isLt
+  rw [image_val_boundaries_nearAppend _ _ (by omega) (by omega)]
+  simp only [image_val_boundaries_append, boundaries_single, Finset.image_insert,
+    Finset.image_singleton, Fin.val_zero, Fin.val_last]
+  ext x
+  simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_image (f := (_ + ·)),
+    Finset.mem_insert, Finset.mem_singleton]
+  grind
+
+/-! ### Coarsenings of concatenations
+
+A composition `ε` is coarser than `α` when the boundaries of `ε` are among those of `α`. The
+coarsenings of `α.append β` are the concatenations and the near-concatenations of a coarsening
+of `α` with a coarsening of `β`, according to whether `m` is a boundary; the coarsenings of
+`α.nearAppend β` are the near-concatenations. A coarsening `ε` of a composition of `m + n` is cut
+back into its two pieces by `Composition.restrictLeft` and `Composition.restrictRight`. -/
+
+/-- The composition of `m` whose boundaries are `m` and the boundaries of `ε` that are at most
+`m`. -/
+def restrictLeft (ε : Composition (m + n)) : Composition m :=
+  CompositionAsSet.toComposition
+    { boundaries := insert (Fin.last m)
+        (Finset.univ.filter fun i : Fin (m + 1) => (⟨i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries)
+      zero_mem := Finset.mem_insert_of_mem
+        (Finset.mem_filter.2 ⟨Finset.mem_univ _, ε.zero_mem_boundaries⟩)
+      getLast_mem := Finset.mem_insert_self _ _ }
+
+/-- The composition of `n` whose boundaries are `0` and the boundaries of `ε` that are at least
+`m`, shifted down by `m`. -/
+def restrictRight (ε : Composition (m + n)) : Composition n :=
+  CompositionAsSet.toComposition
+    { boundaries := insert 0
+        (Finset.univ.filter fun i : Fin (n + 1) =>
+          (⟨m + i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries)
+      zero_mem := Finset.mem_insert_self _ _
+      getLast_mem := Finset.mem_insert_of_mem
+        (Finset.mem_filter.2 ⟨Finset.mem_univ _, ε.last_mem_boundaries⟩) }
+
+/-- The boundaries of `restrictLeft ε` are `m` and the boundaries of `ε` that are at most `m`. -/
+theorem mem_boundaries_restrictLeft_iff {ε : Composition (m + n)} {i : Fin (m + 1)} :
+    i ∈ (restrictLeft ε).boundaries ↔
+      (i : ℕ) = m ∨ (⟨i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries := by
+  simp [restrictLeft, Fin.ext_iff]
+
+/-- The boundaries of `restrictRight ε` are `0` and the boundaries of `ε` that are at least `m`,
+shifted down by `m`. -/
+theorem mem_boundaries_restrictRight_iff {ε : Composition (m + n)} {i : Fin (n + 1)} :
+    i ∈ (restrictRight ε).boundaries ↔
+      (i : ℕ) = 0 ∨ (⟨m + i, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries := by
+  simp only [restrictRight, CompositionAsSet.toComposition_boundaries, Finset.mem_insert,
+    Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, Fin.val_zero]
+
+/-- Cutting a concatenation `γ.append δ` at `m` recovers `γ` on the left. -/
+@[simp]
+theorem restrictLeft_append (γ : Composition m) (δ : Composition n) :
+    restrictLeft (γ.append δ) = γ := by
+  refine boundaries_injective <| Finset.ext fun i => ?_
+  rw [mem_boundaries_restrictLeft_iff, mem_boundaries_append_iff]
+  have hlast : i = Fin.last m ↔ (i : ℕ) = m := Fin.ext_iff
+  constructor
+  · rintro (h | ⟨a, ha, hai⟩ | ⟨a, -, hai⟩)
+    · exact hlast.2 h ▸ γ.last_mem_boundaries
+    · exact Fin.ext hai ▸ ha
+    · exact hlast.2 (by have := i.isLt; simp only at hai; omega) ▸ γ.last_mem_boundaries
+  · exact fun hi => Or.inr (Or.inl ⟨i, hi, rfl⟩)
+
+/-- Cutting a concatenation `γ.append δ` at `m` recovers `δ` on the right. -/
+@[simp]
+theorem restrictRight_append (γ : Composition m) (δ : Composition n) :
+    restrictRight (γ.append δ) = δ := by
+  refine boundaries_injective <| Finset.ext fun i => ?_
+  rw [mem_boundaries_restrictRight_iff, mem_boundaries_append_iff]
+  have hzero : i = 0 ↔ (i : ℕ) = 0 := Fin.ext_iff
+  constructor
+  · rintro (h | ⟨a, -, hai⟩ | ⟨a, ha, hai⟩)
+    · exact hzero.2 h ▸ δ.zero_mem_boundaries
+    · exact hzero.2 (by have := a.isLt; simp only at hai; omega) ▸ δ.zero_mem_boundaries
+    · have hai' : a = i := Fin.ext (by simp only at hai; omega)
+      exact hai' ▸ ha
+  · exact fun hi => Or.inr (Or.inr ⟨i, hi, rfl⟩)
+
+/-- The boundaries of the two pieces of `ε`, put back together, are those of `ε` and `m`. -/
+theorem mem_boundaries_restrictLeft_append_restrictRight_iff (ε : Composition (m + n))
+    {j : Fin (m + n + 1)} :
+    j ∈ ((restrictLeft ε).append (restrictRight ε)).boundaries ↔
+      j ∈ ε.boundaries ∨ (j : ℕ) = m := by
+  rw [mem_boundaries_append_iff]
+  simp only [mem_boundaries_restrictLeft_iff, mem_boundaries_restrictRight_iff]
+  constructor
+  · rintro (⟨a, ha | ha, haj⟩ | ⟨a, ha | ha, haj⟩)
+    · exact Or.inr (by omega)
+    · have hj : j = ⟨a, by omega⟩ := Fin.ext haj.symm
+      exact Or.inl (hj ▸ ha)
+    · exact Or.inr (by omega)
+    · have hj : j = ⟨m + a, by omega⟩ := Fin.ext haj.symm
+      exact Or.inl (hj ▸ ha)
+  · rintro (hj | hj)
+    · rcases le_or_gt (j : ℕ) m with h | h
+      · exact Or.inl ⟨⟨j, by omega⟩, Or.inr (by convert hj), rfl⟩
+      · exact Or.inr ⟨⟨j - m, by omega⟩, Or.inr (by convert hj; simp only; omega), by
+          simp only; omega⟩
+    · exact Or.inl ⟨Fin.last m, Or.inl rfl, hj.symm⟩
+
+/-- A composition of `m + n` with the boundary `m` is the concatenation of its two pieces. -/
+theorem restrictLeft_append_restrictRight (ε : Composition (m + n))
+    (h : (⟨m, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries) :
+    (restrictLeft ε).append (restrictRight ε) = ε := by
+  refine boundaries_injective <| Finset.ext fun j => ?_
+  rw [mem_boundaries_restrictLeft_append_restrictRight_iff, or_iff_left_iff_imp]
+  exact fun hj => (Fin.ext hj : j = ⟨m, by omega⟩) ▸ h
+
+/-- A composition of `m + n` without the boundary `m`, for nonempty pieces, is the
+near-concatenation of its two pieces. -/
+theorem restrictLeft_nearAppend_restrictRight (ε : Composition (m + n)) (hm : m ≠ 0)
+    (hn : n ≠ 0) (h : (⟨m, by omega⟩ : Fin (m + n + 1)) ∉ ε.boundaries) :
+    (restrictLeft ε).nearAppend (restrictRight ε) = ε := by
+  refine boundaries_injective <| Finset.ext fun j => ?_
+  rw [mem_boundaries_nearAppend_iff _ _ hm hn,
+    mem_boundaries_restrictLeft_append_restrictRight_iff]
+  refine ⟨fun ⟨hj, hjm⟩ => hj.resolve_right hjm, fun hj => ⟨Or.inl hj, fun hjm => h ?_⟩⟩
+  exact (Fin.ext hjm : j = ⟨m, by omega⟩) ▸ hj
+
+/-- Cutting a near-concatenation `γ.nearAppend δ` at `m` recovers `γ` on the left. -/
+@[simp]
+theorem restrictLeft_nearAppend (γ : Composition m) (δ : Composition n) :
+    restrictLeft (γ.nearAppend δ) = γ := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · rw [nearAppend_of_left_zero, restrictLeft_append]
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [nearAppend_of_right_zero, restrictLeft_append]
+  refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictLeft_append γ δ)
+  rw [mem_boundaries_restrictLeft_iff, mem_boundaries_restrictLeft_iff,
+    mem_boundaries_nearAppend_iff _ _ hm hn]
+  simp only
+  tauto
+
+/-- Cutting a near-concatenation `γ.nearAppend δ` at `m` recovers `δ` on the right. -/
+@[simp]
+theorem restrictRight_nearAppend (γ : Composition m) (δ : Composition n) :
+    restrictRight (γ.nearAppend δ) = δ := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · rw [nearAppend_of_left_zero, restrictRight_append]
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [nearAppend_of_right_zero, restrictRight_append]
+  refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictRight_append γ δ)
+  rw [mem_boundaries_restrictRight_iff, mem_boundaries_restrictRight_iff,
+    mem_boundaries_nearAppend_iff _ _ hm hn]
+  simp only
+  grind
+
+/-- The left piece of a coarsening of `α.append β` is coarser than `α`. -/
+theorem boundaries_restrictLeft_subset {α : Composition m} {β : Composition n}
+    {ε : Composition (m + n)} (h : ε.boundaries ⊆ (α.append β).boundaries) :
+    (restrictLeft ε).boundaries ⊆ α.boundaries := by
+  intro i hi
+  rw [← restrictLeft_append α β, mem_boundaries_restrictLeft_iff]
+  exact (mem_boundaries_restrictLeft_iff.1 hi).imp_right fun hj => h hj
+
+/-- The right piece of a coarsening of `α.append β` is coarser than `β`. -/
+theorem boundaries_restrictRight_subset {α : Composition m} {β : Composition n}
+    {ε : Composition (m + n)} (h : ε.boundaries ⊆ (α.append β).boundaries) :
+    (restrictRight ε).boundaries ⊆ β.boundaries := by
+  intro i hi
+  rw [← restrictRight_append α β, mem_boundaries_restrictRight_iff]
+  exact (mem_boundaries_restrictRight_iff.1 hi).imp_right fun hj => h hj
+
+/-- Concatenation is monotone for coarsening: if `γ` is coarser than `α` and `δ` than `β`, then
+`γ.append δ` is coarser than `α.append β`. -/
+theorem boundaries_append_subset_boundaries_append {α γ : Composition m} {β δ : Composition n}
+    (hγ : γ.boundaries ⊆ α.boundaries) (hδ : δ.boundaries ⊆ β.boundaries) :
+    (γ.append δ).boundaries ⊆ (α.append β).boundaries := by
+  rw [boundaries_append, boundaries_append]
+  exact Finset.union_subset_union (Finset.map_subset_map.2 hγ) (Finset.map_subset_map.2 hδ)
+
+/-- Near-concatenation of nonempty compositions is monotone for coarsening. -/
+theorem boundaries_nearAppend_subset_boundaries_nearAppend {α γ : Composition m}
+    {β δ : Composition n} (hm : m ≠ 0) (hn : n ≠ 0) (hγ : γ.boundaries ⊆ α.boundaries)
+    (hδ : δ.boundaries ⊆ β.boundaries) :
+    (γ.nearAppend δ).boundaries ⊆ (α.nearAppend β).boundaries := by
+  rw [boundaries_nearAppend _ _ hm hn, boundaries_nearAppend _ _ hm hn]
+  exact Finset.erase_subset_erase _ (boundaries_append_subset_boundaries_append hγ hδ)
+
+/-- **The coarsenings of a near-concatenation** of two nonempty compositions are the
+near-concatenations of a coarsening of each: a sum over the compositions `ε` coarser than
+`α.nearAppend β` is a double sum over the `γ` coarser than `α` and the `δ` coarser than `β`. -/
+theorem sum_boundaries_subset_nearAppend {M : Type*} [AddCommMonoid M] (α : Composition m)
+    (β : Composition n) (hm : m ≠ 0) (hn : n ≠ 0) (f : Composition (m + n) → M) :
+    ∑ ε : Composition (m + n) with ε.boundaries ⊆ (α.nearAppend β).boundaries, f ε =
+      ∑ γ : Composition m with γ.boundaries ⊆ α.boundaries,
+        ∑ δ : Composition n with δ.boundaries ⊆ β.boundaries,
+          f (γ.nearAppend δ) := by
+  rw [← Finset.sum_product']
+  refine Finset.sum_nbij' (fun ε => (restrictLeft ε, restrictRight ε))
+    (fun p => p.1.nearAppend p.2) (fun ε hε => ?_) (fun p hp => ?_) (fun ε hε => ?_)
+    (fun p _ => ?_) (fun ε hε => ?_)
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
+      boundaries_nearAppend α β hm hn, Finset.subset_erase] at hε ⊢
+    exact ⟨boundaries_restrictLeft_subset hε.1, boundaries_restrictRight_subset hε.1⟩
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hp ⊢
+    exact boundaries_nearAppend_subset_boundaries_nearAppend hm hn hp.1 hp.2
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, boundaries_nearAppend α β hm hn,
+      Finset.subset_erase] at hε
+    exact restrictLeft_nearAppend_restrictRight ε hm hn hε.2
+  · rw [restrictLeft_nearAppend, restrictRight_nearAppend]
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, boundaries_nearAppend α β hm hn,
+      Finset.subset_erase] at hε
+    rw [restrictLeft_nearAppend_restrictRight ε hm hn hε.2]
+
+/-- **The coarsenings of a concatenation** of two nonempty compositions: a composition coarser
+than `α.append β` is either `γ.append δ` or `γ.nearAppend δ`, for `γ` coarser than `α` and `δ`
+coarser than `β`, according to whether it has the boundary `m`. -/
+theorem sum_boundaries_subset_append {M : Type*} [AddCommMonoid M] (α : Composition m)
+    (β : Composition n) (hm : m ≠ 0) (hn : n ≠ 0) (f : Composition (m + n) → M) :
+    ∑ ε : Composition (m + n) with ε.boundaries ⊆ (α.append β).boundaries, f ε =
+      ∑ γ : Composition m with γ.boundaries ⊆ α.boundaries,
+        ∑ δ : Composition n with δ.boundaries ⊆ β.boundaries,
+          (f (γ.append δ) + f (γ.nearAppend δ)) := by
+  simp_rw [Finset.sum_add_distrib, ← sum_boundaries_subset_nearAppend α β hm hn f]
+  rw [← Finset.sum_filter_add_sum_filter_not _
+    (fun ε => (⟨m, by omega⟩ : Fin (m + n + 1)) ∈ ε.boundaries), Finset.filter_filter,
+    Finset.filter_filter]
+  congr 1
+  · rw [← Finset.sum_product']
+    refine Finset.sum_nbij' (fun ε => (restrictLeft ε, restrictRight ε))
+      (fun p => p.1.append p.2) (fun ε hε => ?_) (fun p hp => ?_) (fun ε hε => ?_)
+      (fun p _ => ?_) (fun ε hε => ?_)
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hε ⊢
+      exact ⟨boundaries_restrictLeft_subset hε.1, boundaries_restrictRight_subset hε.1⟩
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hp ⊢
+      exact ⟨boundaries_append_subset_boundaries_append hp.1 hp.2, mk_mem_boundaries_append _ _⟩
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hε
+      exact restrictLeft_append_restrictRight ε hε.2
+    · rw [restrictLeft_append, restrictRight_append]
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hε
+      rw [restrictLeft_append_restrictRight ε hε.2]
+  · refine Finset.sum_congr (Finset.filter_congr fun ε _ => ?_) fun _ _ => rfl
+    rw [boundaries_nearAppend α β hm hn, Finset.subset_erase]
+
+end Append
 
 @[simp]
 theorem length_reverse (c : Composition n) : c.reverse.length = c.length := by
