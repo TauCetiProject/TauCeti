@@ -30,6 +30,12 @@ transition `TauCeti.flowTransition v g T p`, which sends `z` to
 `flowOf v (flowHittingTime v g T p z) z`, maps a neighbourhood of `p` to the level of `g` through
 `q` and is `C^n` at `p` (`TauCeti.contMDiffAt_flowTransition`).
 
+Outside the `C¹` transverse hitting hypotheses the chosen time is constant
+(`TauCeti.flowHittingTime_eq_const_or_transverse`). The time is always `C¹` at the base
+point. At higher orders only the regularity of the field and level function is needed. The
+constant time need not take nearby points into the level. For the transition itself, regularity
+also requires the flow to be defined at the base time and point.
+
 These are the local hitting times and transition maps between transverse sections of a periodic
 orbit: restricting `z` to a section through `p` gives the transition map between the sections,
 and taking `q = p` and `T` a period gives a local return branch near `T`. This branch need not be
@@ -51,11 +57,17 @@ their flows agree near `(T, p)`.
 
 ## Main results
 
-* `TauCeti.contMDiffAt_flowHittingTime`: the hitting time is `C^n`.
+* `TauCeti.contMDiffAt_flowHittingTime` gives `C^n` regularity of the chosen time.
+  `TauCeti.contMDiffAt_one_flowHittingTime` gives `C¹` regularity unconditionally.
+* `TauCeti.eventually_mem_flowDomain_flowHittingTime` gives nearby flow-domain membership
+  even without a transverse hit.
 * `TauCeti.eventually_flowHittingTime`: the flow at the hitting time lands in the level.
 * `TauCeti.eventually_eq_flowHittingTime_iff`: local uniqueness of the hitting time.
 * `TauCeti.eventuallyEq_flowHittingTime`: uniqueness of the germ of continuous hitting times.
-* `TauCeti.contMDiffAt_flowTransition`: the transition map to the level is `C^n`.
+* `TauCeti.flowTransition_eq_flowOf_or_transverse` reduces the transition to the fixed-time
+  flow when the transverse hitting hypotheses fail.
+* `TauCeti.contMDiffAt_flowTransition` gives `C^n` regularity of the transition.
+  `TauCeti.contMDiffAt_one_flowTransition` allows arbitrary level functions.
 * `TauCeti.flowHittingTime_eventuallyEq_of_eqOn`, `TauCeti.flowTransition_eventuallyEq_of_eqOn`:
   hitting times and transitions depend only on the field near the trajectory segment.
 
@@ -155,6 +167,17 @@ def flowHittingTime (v : (x : M) → TangentSpace I x) (g : M → ℝ) (T : ℝ)
       (isInvertible_fderiv_chartLevel h) (extChartAt I p z)
   else fun _ ↦ T
 
+/-- Either the chosen time is constant or the field and level function satisfy the hypotheses
+for a transverse hit at the endpoint. -/
+theorem flowHittingTime_eq_const_or_transverse :
+    flowHittingTime v g T p = (fun _ ↦ T) ∨
+      CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) ∧ (T, p) ∈ flowDomain v ∧
+        ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p) ∧
+          mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0 := by
+  by_cases h : HittingData v g T p
+  · exact .inr h
+  · exact .inl (by simp only [flowHittingTime, h, dite_false])
+
 private theorem flowHittingTime_of_hittingData (h : HittingData v g T p) :
     flowHittingTime v g T p = fun z ↦
       (contDiffAt_chartLevel le_rfl h.1 h.2.1 h.2.2.1).implicitFunction one_ne_zero
@@ -170,8 +193,9 @@ theorem flowHittingTime_self (v : (x : M) → TangentSpace I x) (g : M → ℝ) 
     exact ContDiffAt.implicitFunction_apply_self (u := (extChartAt I p p, T)) _ _ _
   · simp [flowHittingTime, h]
 
-/-- **The transition to a transverse section.** Flowing each point `z` for its hitting time
-`flowHittingTime v g T p z` carries `z` near `p` into the level of `g` through `flowOf v T p`. -/
+/-- **The transition at the chosen time.** For a transverse hit, the transition carries
+nearby points into the level of `g` through `flowOf v T p`. Outside the hitting hypotheses
+it is the fixed-time map `flowOf v T`. -/
 def flowTransition (v : (x : M) → TangentSpace I x) (g : M → ℝ) (T : ℝ) (p : M) (z : M) : M :=
   flowOf v (flowHittingTime v g T p z) z
 
@@ -188,6 +212,16 @@ theorem flowTransition_apply (v : (x : M) → TangentSpace I x) (g : M → ℝ) 
 theorem flowTransition_self (v : (x : M) → TangentSpace I x) (g : M → ℝ) (T : ℝ) (p : M) :
     flowTransition v g T p p = flowOf v T p := by
   rw [flowTransition_apply, flowHittingTime_self]
+
+/-- A transition agrees with the fixed-time flow unless the endpoint is a transverse hit. -/
+theorem flowTransition_eq_flowOf_or_transverse :
+    flowTransition v g T p = flowOf v T ∨
+      CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) ∧ (T, p) ∈ flowDomain v ∧
+        ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p) ∧
+          mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0 := by
+  refine (flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T)
+    (p := p)).imp_left fun ht ↦ ?_
+  rw [flowTransition_def, ht]
 
 section Hypotheses
 
@@ -234,15 +268,16 @@ section Smooth
 variable {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
   (hv : CMDiff n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hT : (T, p) ∈ flowDomain v)
   (hg : ContMDiffAt I 𝓘(ℝ) n g (flowOf v T p))
-  (hgv : mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0)
-include hn hv hT hg hgv
+include hn hv hg
 
-/-- **The hitting time is `C^n`.** For a `C^n` vector field and a `C^n` function `g`, the hitting
-time of the level of `g` through `flowOf v T p` is `C^n` at `p`. -/
+/-- **The chosen time is `C^n`.** For a `C^n` field and a level function `C^n` at the base
+endpoint, the chosen time is `C^n` at `p`. Outside the transverse hitting hypotheses it is
+constant, including when `(T, p)` is outside the flow domain. -/
 theorem contMDiffAt_flowHittingTime : ContMDiffAt I 𝓘(ℝ) n (flowHittingTime v g T p) p := by
-  have hn' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
-  have hv₁ := hv.of_le hn'
-  have hg₁ := hg.of_le hn'
+  rcases flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T) (p := p) with
+    h | ⟨hv₁, hT, hg₁, hgv⟩
+  · rw [h]
+    exact contMDiffAt_const
   have hchart := contDiffAt_chartLevel hn hv hT hg
   have hn0 : ((n : ℕ∞) : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
   have hinv := isInvertible_fderiv_chartLevel ⟨hv₁, hT, hg₁, hgv⟩
@@ -258,60 +293,77 @@ theorem contMDiffAt_flowHittingTime : ContMDiffAt I 𝓘(ℝ) n (flowHittingTime
     extChartAt_source_mem_nhds (I := I) p] with z hzlevel hsrc
   rwa [mem_preimage, mem_ofPred_eq, chartLevel_self, chartLevel_extChartAt hsrc] at hzlevel
 
-/-- **The transition to a transverse section is `C^n`.** Flowing each point near `p` for its
-hitting time is a `C^n` map at `p`, with value `flowOf v T p` at `p`. -/
+include hT in
+/-- **The transition is `C^n`.** Flowing each point near `p` for its chosen time is a `C^n` map
+at `p`, with value `flowOf v T p` there. This includes the constant-time case. -/
 theorem contMDiffAt_flowTransition : ContMDiffAt I I n (flowTransition v g T p) p := by
   rw [flowTransition_def]
-  exact contMDiffAt_flowOf_comp hn hv (contMDiffAt_flowHittingTime hn hv hT hg hgv)
+  exact contMDiffAt_flowOf_comp hn hv (contMDiffAt_flowHittingTime hn hv hg)
     contMDiffAt_id (by simpa using hT)
 
 end Smooth
 
 section Continuous
 
-variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hT : (T, p) ∈ flowDomain v)
-  (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p))
-  (hgv : mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0)
-include hv hT hg hgv
+/-- The chosen time is always `C¹` at `p`: either it is constant or its defining data have
+the necessary regularity. -/
+theorem contMDiffAt_one_flowHittingTime : ContMDiffAt I 𝓘(ℝ) 1 (flowHittingTime v g T p) p := by
+  rcases flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T) (p := p) with
+    h | ⟨hv, _, hg, _⟩
+  · rw [h]
+    exact contMDiffAt_const
+  · exact contMDiffAt_flowHittingTime le_rfl hv hg
 
-omit hv hT hg hgv in
-/-- The hitting time of a transverse section is continuous at `p`. Outside the hypotheses of the
-implicit function theorem the hitting time is the constant `T`, so none are needed. -/
-theorem continuousAt_flowHittingTime : ContinuousAt (flowHittingTime v g T p) p := by
-  by_cases h : HittingData v g T p
-  · exact (contMDiffAt_flowHittingTime le_rfl h.1 h.2.1 h.2.2.1 h.2.2.2).continuousAt
-  · simpa only [flowHittingTime, h, dite_false] using continuousAt_const
+/-- The chosen time is continuous at `p`, including when the transverse hit is undefined. -/
+theorem continuousAt_flowHittingTime : ContinuousAt (flowHittingTime v g T p) p :=
+  contMDiffAt_one_flowHittingTime.continuousAt
 
-omit hv hT hg hgv in
+/-- The chosen time is differentiable at `p`, including the constant branch. -/
+theorem mdifferentiableAt_flowHittingTime :
+    MDifferentiableAt I 𝓘(ℝ) (flowHittingTime v g T p) p :=
+  contMDiffAt_one_flowHittingTime.mdifferentiableAt one_ne_zero
+
 /-- Pairing the hitting time with the base point tends to `(T, p)` at `p`. -/
 theorem tendsto_flowHittingTime_prodMk :
     Tendsto (fun z ↦ (flowHittingTime v g T p z, z)) (𝓝 p) (𝓝 (T, p)) := by
   simpa only [flowHittingTime_self, id_eq] using
     ((continuousAt_flowHittingTime (I := I) (v := v) (g := g)).prodMk continuousAt_id).tendsto
 
-/-- **The flow at the hitting time lands in the section.** For every `z` near `p`, the flow is
-defined at the hitting time of `z` and carries `z` into the level of `g` through
-`flowOf v T p`. -/
-theorem eventually_flowHittingTime :
+variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hT : (T, p) ∈ flowDomain v)
+include hv hT
+
+/-- For a `C¹` field, the flow is defined at the chosen time for every nearby initial point
+provided it is defined at `(T, p)`. -/
+theorem eventually_mem_flowDomain_flowHittingTime :
+    ∀ᶠ z in 𝓝 p, (flowHittingTime v g T p z, z) ∈ flowDomain v :=
+  (tendsto_flowHittingTime_prodMk (g := g)).eventually ((isOpen_flowDomain hv).mem_nhds hT)
+
+/-- The transition of a `C¹` field is `C¹` at `p` whenever the base flow is defined, regardless
+of the level function. -/
+theorem contMDiffAt_one_flowTransition : ContMDiffAt I I 1 (flowTransition v g T p) p := by
+  rw [flowTransition_def]
+  exact contMDiffAt_flowOf_comp le_rfl hv contMDiffAt_one_flowHittingTime
+    contMDiffAt_id (by simpa using hT)
+
+/-- The transition of a `C¹` field is continuous at `p`. -/
+theorem continuousAt_flowTransition : ContinuousAt (flowTransition v g T p) p :=
+  (contMDiffAt_one_flowTransition hv hT).continuousAt
+
+/-- The transition of a `C¹` field is differentiable at `p`. -/
+theorem mdifferentiableAt_flowTransition : MDifferentiableAt I I (flowTransition v g T p) p :=
+  (contMDiffAt_one_flowTransition hv hT).mdifferentiableAt one_ne_zero
+
+/-- **The flow at the hitting time lands in the section.** If the level at the base endpoint
+is transverse to the field, the flow at the chosen time of every nearby point is defined and
+lands in that level. -/
+theorem eventually_flowHittingTime (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p))
+    (hgv : mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0) :
     ∀ᶠ z in 𝓝 p, (flowHittingTime v g T p z, z) ∈ flowDomain v ∧
       g (flowOf v (flowHittingTime v g T p z) z) = g (flowOf v T p) := by
-  have hτ := tendsto_flowHittingTime_prodMk (I := I) (v := v) (g := g) (T := T) (p := p)
-  filter_upwards [hτ.eventually ((isOpen_flowDomain hv).mem_nhds hT),
+  have hτ := tendsto_flowHittingTime_prodMk (v := v) (g := g) (T := T) (p := p)
+  filter_upwards [eventually_mem_flowDomain_flowHittingTime (g := g) hv hT,
     hτ.eventually (eventually_eq_flowHittingTime_iff hv hT hg hgv)] with z hz hz'
   exact ⟨hz, hz'.2 rfl⟩
-
-/-- The transition to a transverse section is continuous at `p`. -/
-theorem continuousAt_flowTransition : ContinuousAt (flowTransition v g T p) p :=
-  (contMDiffAt_flowTransition le_rfl hv hT hg hgv).continuousAt
-
-/-- The hitting time of a transverse section is differentiable at `p`. -/
-theorem mdifferentiableAt_flowHittingTime :
-    MDifferentiableAt I 𝓘(ℝ) (flowHittingTime v g T p) p :=
-  (contMDiffAt_flowHittingTime le_rfl hv hT hg hgv).mdifferentiableAt one_ne_zero
-
-/-- The transition to a transverse section is differentiable at `p`. -/
-theorem mdifferentiableAt_flowTransition : MDifferentiableAt I I (flowTransition v g T p) p :=
-  (contMDiffAt_flowTransition le_rfl hv hT hg hgv).mdifferentiableAt one_ne_zero
 
 end Continuous
 
@@ -321,18 +373,25 @@ variable {w : (x : M) → TangentSpace I x} {U : Set M}
   (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
   (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hU : IsOpen U) (hvw : EqOn w v U)
   (hT : (T, p) ∈ flowDomain v) (hTU : MapsTo (fun s ↦ flowOf v s p) (uIcc 0 T) U)
-  (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p))
-  (hgv : mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0)
-include hv hw hU hvw hT hTU hg hgv
+include hv hw hU hvw hT hTU
 
 /-- **Hitting times depend only on the field near the trajectory.** If `w` agrees with `v` on an
 open set containing the trajectory of `p` under `v` from time `0` to time `T`, then the hitting
-times of a section through `flowOf v T p` transverse to `v` agree near `p`. -/
+times agree near `p` for every level function, including the constant-time fallback. -/
 theorem flowHittingTime_eventuallyEq_of_eqOn :
     flowHittingTime w g T p =ᶠ[𝓝 p] flowHittingTime v g T p := by
   have hflow := eventually_flowOf_eq_of_eqOn hv hw hU hvw hT hTU
   obtain ⟨hTw, hpw⟩ := hflow.self_of_nhds
   have hwq : w (flowOf v T p) = v (flowOf v T p) := hvw (hTU right_mem_uIcc)
+  by_cases h : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p) ∧
+      mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0
+  case neg =>
+    have ht := (flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T)
+      (p := p)).resolve_right fun hv ↦ h hv.2.2
+    have ht' := (flowHittingTime_eq_const_or_transverse (v := w) (g := g) (T := T)
+      (p := p)).resolve_right fun hw ↦ h (by rw [hpw, hwq] at hw; exact hw.2.2)
+    exact EventuallyEq.of_eq (ht'.trans ht.symm)
+  obtain ⟨hg, hgv⟩ := h
   refine (eventuallyEq_flowHittingTime hw hTw (by rwa [hpw]) (by rwa [hpw, hwq])
     continuousAt_flowHittingTime (flowHittingTime_self ..) ?_).symm
   filter_upwards [eventually_flowHittingTime hv hT hg hgv,
@@ -341,10 +400,10 @@ theorem flowHittingTime_eventuallyEq_of_eqOn :
 
 /-- **Transitions depend only on the field near the trajectory.** If `w` agrees with `v` on an
 open set containing the trajectory of `p` under `v` from time `0` to time `T`, then the
-transitions to a section through `flowOf v T p` transverse to `v` agree near `p`. -/
+transitions agree near `p` for every level function. -/
 theorem flowTransition_eventuallyEq_of_eqOn :
     flowTransition w g T p =ᶠ[𝓝 p] flowTransition v g T p := by
-  filter_upwards [flowHittingTime_eventuallyEq_of_eqOn hv hw hU hvw hT hTU hg hgv,
+  filter_upwards [flowHittingTime_eventuallyEq_of_eqOn (g := g) hv hw hU hvw hT hTU,
     (tendsto_flowHittingTime_prodMk (I := I) (v := v) (g := g)).eventually
       (eventually_flowOf_eq_of_eqOn hv hw hU hvw hT hTU)] with z hz hzw
   rw [flowTransition_apply, flowTransition_apply, hz]

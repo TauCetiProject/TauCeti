@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+public import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 import TauCeti.RingTheory.Valuation.ValuationRing.Quotient
 
 /-!
@@ -17,6 +18,11 @@ ideal of the composite onto the maximal ideal of `U`. So the composite has the r
 `U`: composing a valuation with a valuation of its residue field keeps the residue field of the
 second one. With this identification, composing three valuations is associative.
 
+Restriction along a ring homomorphism `f : k →+* K` commutes with passing to residue fields: for a
+valuation subring `V` contained in `A`, the image of `V.comap f` in `κ(A.comap f)` is the pullback
+of the image of `V` in `κ(A)` along the induced map `κ(A.comap f) → κ(A)`
+(`ValuationSubring.residueFieldMapComap`).
+
 ## Main definitions and results
 
 * `ValuationSubring.residueComapResidue`: the residue map of `A`, restricted to the composite, as a
@@ -27,6 +33,8 @@ second one. With this identification, composing three valuations is associative.
   subring `R` of `κ(U)`, is composing `A` with the composite `U.comapResidue R`.
 * `ValuationSubring.natCard_quotient_span_residueComapResidue`: reduction preserves the size of
   the quotient by a principal ideal whose generator is a unit in `A`.
+* `ValuationSubring.comap_mapResidue`: the image of `V.comap f` in `κ(A.comap f)` is the pullback of
+  the image of `V` in `κ(A)`.
 
 ## References
 
@@ -129,5 +137,24 @@ theorem natCard_quotient_span_natCast_mapResidue {n : ℕ} (hn : IsUnit (n : A))
   rw [mapResidue_comapResidue, ← map_natCast (residueComapResidue U)]
   apply natCard_quotient_span_residueComapResidue
   simpa only [map_natCast] using hn
+
+/-! ### Restriction along a ring homomorphism -/
+
+section Comap
+
+variable {k : Type*} [Field k]
+
+/-- For a valuation subring `V ⊆ A` and a ring homomorphism `f : k →+* K`, the image of `V.comap f`
+in `κ(A.comap f)` is the pullback along `κ(A.comap f) → κ(A)` of the image of `V` in `κ(A)`. -/
+theorem comap_mapResidue (f : k →+* K) :
+    (A.mapResidue h).comap (A.residueFieldMapComap f) =
+      (A.comap f).mapResidue (B := V.comap f) fun _ hx ↦ mem_comap.mpr (h (mem_comap.mp hx)) := by
+  ext y
+  obtain ⟨a, rfl⟩ := residue_surjective y
+  rw [mem_comap, residueFieldMapComap_residue, residue_mem_mapResidue_iff,
+    residue_mem_mapResidue_iff]
+  exact mem_comap.symm
+
+end Comap
 
 end ValuationSubring
