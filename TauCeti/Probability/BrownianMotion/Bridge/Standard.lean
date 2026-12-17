@@ -36,10 +36,8 @@ and its image under `x ↦ x ∘ F` is the limit law of the empirical process of
 distribution function `F`.
 
 A random path `b : Ω → C(unitInterval, ℝ)` on any probability space is a Brownian bridge when its
-coordinates form a centred Gaussian process with this covariance (`TauCeti.IsBrownianBridge`);
-Brownian motion on `[0, 1]` is described in the same way, with covariance `min s t`
-(`TauCeti.IsBrownianOnUnit`). The coordinate process of `standardBrownianBridgeMeasure` is a
-Brownian bridge.
+coordinates form a centred Gaussian process with this covariance (`TauCeti.IsBrownianBridge`).
+The coordinate process of `standardBrownianBridgeMeasure` is a Brownian bridge.
 
 ## Main definitions
 
@@ -47,8 +45,7 @@ Brownian bridge.
   on `ℝ≥0` to paths on `unitInterval`.
 * `TauCeti.standardBrownianBridgeMeasure`: the law of the standard Brownian bridge on
   `C(unitInterval, ℝ)`.
-* `TauCeti.IsBrownianBridge`, `TauCeti.IsBrownianOnUnit`: the Brownian bridge and Brownian motion
-  on `[0, 1]`, as hypotheses on a random continuous path.
+* `TauCeti.IsBrownianBridge` describes a Brownian bridge as a hypothesis on a random path.
 
 ## Main results
 
@@ -68,10 +65,8 @@ Brownian bridge.
   measures on `C(unitInterval, ℝ)`.
 * `TauCeti.map_standardBrownianBridgeMeasure_eq_brownianBridgeMeasure`: viewed on the product
   σ-algebra of all paths on `[0, 1]`, the law is `brownianBridgeMeasure 1`.
-* `TauCeti.exists_isBrownianBridge`, `TauCeti.exists_isBrownianOnUnit`: a Brownian bridge, and
-  Brownian motion on `[0, 1]`, exist.
-* `TauCeti.IsBrownianBridge.aemeasurable`, `TauCeti.IsBrownianOnUnit.aemeasurable`: a Brownian
-  bridge, and Brownian motion on `[0, 1]`, is an almost everywhere measurable random path.
+* `TauCeti.exists_isBrownianBridge` proves that a Brownian bridge exists.
+* `TauCeti.IsBrownianBridge.aemeasurable` gives almost everywhere measurability of the random path.
 
 ## References
 
@@ -259,7 +254,7 @@ theorem map_standardBrownianBridgeMeasure_eq_brownianBridgeMeasure :
     hcomp]
   exact (isPreBrownianReal_eval_wienerMeasure.hasLaw_brownianBridgeMeasure hm).map_eq
 
-/-! ### Brownian bridges and Brownian motion as random paths -/
+/-! ### Brownian bridges as random paths -/
 
 /-- A random path `b : Ω → C(I, ℝ)` is a **Brownian bridge** on `[0, 1]` under `P` when its
 coordinates form a centred Gaussian process with covariance `min s t - s t`. A Gaussian process
@@ -271,16 +266,6 @@ abbrev IsBrownianBridge {Ω : Type*} [MeasurableSpace Ω] (b : Ω → C(I, ℝ))
     (∀ t : I, ∫ ω, b ω t ∂P = 0) ∧
     ∀ s t : I, cov[fun ω ↦ b ω s, fun ω ↦ b ω t; P] = min (s : ℝ) t - s * t
 
-/-- A random path `B : Ω → C(I, ℝ)` is a **Brownian motion** on `[0, 1]` under `P` when its
-coordinates form a centred Gaussian process with covariance `min s t`. Mathlib's
-`IsGaussianProcess.isPreBrownianReal_of_covariance` is the same characterization for processes
-indexed by `ℝ≥0`. -/
-abbrev IsBrownianOnUnit {Ω : Type*} [MeasurableSpace Ω] (B : Ω → C(I, ℝ)) (P : Measure Ω) :
-    Prop :=
-  IsGaussianProcess (fun (t : I) ω ↦ B ω t) P ∧
-    (∀ t : I, ∫ ω, B ω t ∂P = 0) ∧
-    ∀ s t : I, cov[fun ω ↦ B ω s, fun ω ↦ B ω t; P] = min (s : ℝ) t
-
 /-- **A Brownian bridge exists**: the coordinate process of the standard Brownian bridge law
 `TauCeti.standardBrownianBridgeMeasure`, the image of Wiener measure under
 `ω ↦ (t ↦ ω t - t ω 1)`. -/
@@ -288,31 +273,6 @@ theorem exists_isBrownianBridge :
     ∃ P : Measure C(I, ℝ), IsBrownianBridge (fun ω : C(I, ℝ) ↦ ω) P :=
   ⟨standardBrownianBridgeMeasure, isGaussianProcess_eval_standardBrownianBridgeMeasure,
     integral_eval_standardBrownianBridgeMeasure, covariance_eval_standardBrownianBridgeMeasure⟩
-
-/-- **Brownian motion on `[0, 1]` exists**: the coordinate process of the image of Wiener measure
-under the restriction `ω ↦ (t ↦ ω t)` of paths on `ℝ≥0` to `[0, 1]`. -/
-theorem exists_isBrownianOnUnit :
-    ∃ P : Measure C(I, ℝ), IsBrownianOnUnit (fun ω : C(I, ℝ) ↦ ω) P := by
-  set R : C(ℝ≥0, ℝ) → C(I, ℝ) := fun ω ↦ ω.comp ⟨toNNReal, toNNReal_continuous⟩ with hR_def
-  have hR_apply (ω : C(ℝ≥0, ℝ)) (t : I) : R ω t = ω (toNNReal t) := by
-    simp only [hR_def, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
-  have hR : Measurable R := ContinuousMap.measurable_iff_eval.2 fun t ↦ by
-    simp only [hR_apply]
-    exact ContinuousMap.measurable_eval _
-  have hG : IsGaussianProcess (fun t ω ↦ R ω t) wienerMeasure := by
-    simp only [hR_apply]
-    exact isPreBrownianReal_eval_wienerMeasure.isGaussianProcess.comp_right toNNReal
-  refine ⟨wienerMeasure.map R, ⟨fun J ↦ ?_⟩, fun t ↦ ?_, fun s t ↦ ?_⟩
-  · have hJ := (hG.hasGaussianLaw J).isGaussian_map
-    refine ⟨(ContinuousMap.measurable_finsetRestrict J).aemeasurable, ?_⟩
-    rwa [Measure.map_map (ContinuousMap.measurable_finsetRestrict J) hR]
-  · rw [integral_map hR.aemeasurable (ContinuousMap.measurable_eval t).aestronglyMeasurable]
-    simp only [hR_apply]
-    exact integral_eval_wienerMeasure _
-  · rw [covariance_map_fun (ContinuousMap.measurable_eval s).aestronglyMeasurable
-      (ContinuousMap.measurable_eval t).aestronglyMeasurable hR.aemeasurable]
-    simp only [hR_apply]
-    rw [covariance_eval_wienerMeasure, coe_toNNReal, coe_toNNReal]
 
 section RandomPaths
 
@@ -326,15 +286,6 @@ theorem IsBrownianBridge.isProbabilityMeasure (hb : IsBrownianBridge b P) :
 /-- A Brownian bridge is an almost everywhere measurable random path: its evaluations are, and
 the Borel σ-algebra of `C(I, ℝ)` is generated by the evaluations at countably many times. -/
 theorem IsBrownianBridge.aemeasurable (hb : IsBrownianBridge b P) : AEMeasurable b P :=
-  ContinuousMap.aemeasurable_iff_eval.2 hb.1.aemeasurable
-
-/-- The measure `P` carrying Brownian motion on `[0, 1]` is a probability measure. -/
-theorem IsBrownianOnUnit.isProbabilityMeasure (hb : IsBrownianOnUnit b P) :
-    IsProbabilityMeasure P :=
-  hb.1.isProbabilityMeasure
-
-/-- Brownian motion on `[0, 1]` is an almost everywhere measurable random path. -/
-theorem IsBrownianOnUnit.aemeasurable (hb : IsBrownianOnUnit b P) : AEMeasurable b P :=
   ContinuousMap.aemeasurable_iff_eval.2 hb.1.aemeasurable
 
 end RandomPaths
