@@ -77,8 +77,8 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.smoothedDensity_dirac` and `TauCeti.Probability.noisyScore_dirac`: for a
   point mass `μ₀ = δ_{x₀}`, `p = φ_{s²}(· - c • x₀)` and the score is `-(y - c • x₀) / s²`.
 * `TauCeti.Probability.smoothedDensity_multivariateGaussian` and
-  `TauCeti.Probability.noisyScore_multivariateGaussian`: for `μ₀ = N(m, S)` and `c = 1`, `p` is the
-  density of `N(m, S + s² • 1)` and the score is `-(S + s² • 1)⁻¹ (y - m)`.
+  `TauCeti.Probability.noisyScore_multivariateGaussian`: for `μ₀ = N(m, S)`, `p` is the density of
+  `N(c • m, c² S + s² • 1)` and the score is `-(c² S + s² • 1)⁻¹ (y - c • m)`.
 
 ## References
 
@@ -543,18 +543,24 @@ theorem noisyScore_dirac (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : Eucl
 /-! ### A Gaussian law -/
 
 /-- **Smoothing a Gaussian law.** For a positive semidefinite `S` and `s ≠ 0`, the density of
-`X + s • Z` with `X ∼ N(m, S)` is the density of `N(m, S + s² • 1)`. -/
+`c • X + s • Z` with `X ∼ N(m, S)` is the density of `N(c • m, c² S + s² • 1)`. -/
 theorem smoothedDensity_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
     (hS : S.PosSemidef) (hs : s ≠ 0) :
-    smoothedDensity (multivariateGaussian m S) 1 s =
-      multivariateGaussianPDFReal m (S + s ^ 2 • 1) := by
-  have hS' : (S + s ^ 2 • 1).PosDef := hS.posDef_add_smul_one (by positivity)
+    smoothedDensity (multivariateGaussian m S) c s =
+      multivariateGaussianPDFReal (c • m) (c ^ 2 • S + s ^ 2 • 1) := by
+  -- Scaling the data by `c` reduces to the signal level `1`, for the law `N(c • m, c² S)`.
+  have hmap :
+      (multivariateGaussian m S).map (c • ·) = multivariateGaussian (c • m) (c ^ 2 • S) := by
+    simpa only [zero_add] using map_add_smul_multivariateGaussian m hS 0 c
+  have hcS : (c ^ 2 • S).PosSemidef := hS.smul (sq_nonneg c)
+  have hS' : (c ^ 2 • S + s ^ 2 • 1).PosDef := hcS.posDef_add_smul_one (by positivity)
+  rw [← one_mul c, ← smoothedDensity_map_smul, hmap, one_mul]
   have hlaw : (volume.withDensity fun y ↦
-      ENNReal.ofReal (smoothedDensity (multivariateGaussian m S) 1 s y)) =
+      ENNReal.ofReal (smoothedDensity (multivariateGaussian (c • m) (c ^ 2 • S)) 1 s y)) =
         volume.withDensity fun y ↦
-          ENNReal.ofReal (multivariateGaussianPDFReal m (S + s ^ 2 • 1) y) := by
+          ENNReal.ofReal (multivariateGaussianPDFReal (c • m) (c ^ 2 • S + s ^ 2 • 1) y) := by
     rw [← conv_multivariateGaussian_eq_withDensity_smoothedDensity hs,
-      multivariateGaussian_conv_multivariateGaussian _ _ hS
+      multivariateGaussian_conv_multivariateGaussian _ _ hcS
         (Matrix.PosSemidef.one.smul (sq_nonneg s)), add_zero,
       multivariateGaussian_eq_withDensity hS', multivariateGaussianPDF_def]
   -- Both densities are continuous, so their almost everywhere equality is equality.
@@ -565,13 +571,14 @@ theorem smoothedDensity_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Ma
   exact (ENNReal.ofReal_eq_ofReal_iff (smoothedDensity_nonneg _ _ _ _)
     (multivariateGaussianPDFReal_nonneg _ _ _)).1 hy
 
-/-- For `X ∼ N(m, S)` the score of `X + s • Z` is that of `N(m, S + s² • 1)`:
-`-(S + s² • 1)⁻¹ (y - m)`. -/
+/-- For `X ∼ N(m, S)` the score of `c • X + s • Z` is that of `N(c • m, c² S + s² • 1)`:
+`-(c² S + s² • 1)⁻¹ (y - c • m)`. -/
 theorem noisyScore_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
     (hS : S.PosSemidef) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
-    noisyScore (multivariateGaussian m S) 1 s y = -(S + s ^ 2 • 1)⁻¹.toEuclideanLin (y - m) := by
+    noisyScore (multivariateGaussian m S) c s y =
+      -(c ^ 2 • S + s ^ 2 • 1)⁻¹.toEuclideanLin (y - c • m) := by
   rw [noisyScore_apply, smoothedDensity_multivariateGaussian m hS hs]
   exact (hasGradientAt_log_multivariateGaussianPDFReal
-    (hS.posDef_add_smul_one (by positivity)) m y).gradient
+    ((hS.smul (sq_nonneg c)).posDef_add_smul_one (by positivity)) (c • m) y).gradient
 
 end TauCeti.Probability

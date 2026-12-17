@@ -13,6 +13,9 @@ import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.MeasureTheory.Function.RankOne
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The denoiser and the pointwise Tweedie formulas
@@ -39,6 +42,12 @@ Since `Σ(y)` is a positive operator, the derivative of the score is bounded bel
 a quadratic form, which is the second-order condition for `y ↦ log p(y) + ‖y‖² / (2 s²)` to be
 convex.
 
+Besides point masses, two data laws have closed forms. For a Gaussian law `N(m, S)` the
+denoiser `m + c S (c² S + s² • 1)⁻¹ (y - c • m)` is affine in the observation and the posterior
+covariance `s² S (c² S + s² • 1)⁻¹` does not depend on it. For the symmetric two-point law
+`(δ_{x₀} + δ_{-x₀}) / 2` the denoiser is `tanh (c ⟪x₀, y⟫ / s²) • x₀` and the posterior covariance
+is `cosh (c ⟪x₀, y⟫ / s²)⁻² • (x₀ ⊗ x₀)`.
+
 ## Main definitions
 
 * `TauCeti.Probability.gaussianPosteriorMeasure μ₀ c s y`: the data measure reweighted by
@@ -60,12 +69,22 @@ convex.
   `TauCeti.Probability.inner_fderiv_noisyScore_le_of_ae_norm_le`: bounds on the score norm and
   the quadratic form of its derivative when the data lie in a ball.
 * `TauCeti.Probability.lipschitzWith_noisyScore_of_ae_norm_le`: the global score Lipschitz bound.
+* `TauCeti.Probability.denoiser_multivariateGaussian` and
+  `TauCeti.Probability.posteriorCov_multivariateGaussian`: the posterior mean and covariance of a
+  Gaussian data law.
+* `TauCeti.Probability.denoiser_smul_dirac_add_dirac_neg`,
+  `TauCeti.Probability.posteriorCov_smul_dirac_add_dirac_neg` and
+  `TauCeti.Probability.noisyScore_smul_dirac_add_dirac_neg`: the posterior mean, the posterior
+  covariance and the score of a symmetric two-point law.
 
 ## References
 
 * B. Efron, *Tweedie's formula and selection bias*, J. Amer. Statist. Assoc. **106** (2011),
   1602–1614, equation (1.3), for the first-order formula; the same paper expresses the posterior
   variance through the second derivative of `log p` in dimension one.
+* C. M. Bishop, *Pattern Recognition and Machine Learning*, Springer, 2006, §2.3.3,
+  equations (2.113)–(2.117), for the posterior law of a Gaussian prior under a linear Gaussian
+  observation.
 * S. Chen, S. Chewi, J. Li, Y. Li, A. Salim and A. Zhang,
   *Sampling is as easy as learning the score: theory for diffusion models with minimal data
   assumptions*, ICLR (2023), Appendix B, proof of Lemma 20.
@@ -725,5 +744,182 @@ theorem hasFDerivAt_denoiser [IsFiniteMeasure μ₀] (c s : ℝ) (y : EuclideanS
   -- What is left is the scalar identity `c⁻¹ * (c ^ 2 / s ^ 2) = c / s ^ 2`.
   congr 1
   field_simp
+
+/-! ### A Gaussian data law -/
+
+/-- The integral of `(x - m) ⊗ (x - m)` against `N(m, S)` is the operator of `S`. -/
+private theorem integral_rankOne_sub_multivariateGaussian (m : EuclideanSpace ℝ ι)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
+    ∫ x, rankOne ℝ (x - m) (x - m) ∂multivariateGaussian m S =
+      Matrix.toEuclideanCLM (𝕜 := ℝ) S := by
+  have hL2 : MemLp id 2 (multivariateGaussian m S) := IsGaussian.memLp_id _ 2 (by simp)
+  have hint : Integrable (fun x ↦ rankOne ℝ (x - m) (x - m)) (multivariateGaussian m S) :=
+    (aestronglyMeasurable_id.sub aestronglyMeasurable_const).integrable_rankOne_self_iff.2
+      ((hL2.sub (memLp_const m)).integrable_norm_pow two_ne_zero)
+  ext1 w
+  refine ext_inner_right ℝ fun v ↦ ?_
+  have hcov := covarianceBilin_apply hL2 w v
+  rw [covarianceBilin_multivariateGaussian hS, integral_id_multivariateGaussian'] at hcov
+  have hintw : Integrable (fun x ↦ rankOne ℝ (x - m) (x - m) w) (multivariateGaussian m S) :=
+    (ContinuousLinearMap.apply ℝ _ w).integrable_comp hint
+  rw [ContinuousLinearMap.integral_apply hint, real_inner_comm, ← integral_inner hintw]
+  simp only [rankOne_apply, inner_smul_right, Matrix.toEuclideanCLM_apply]
+  simp_rw [real_inner_comm w]
+  rw [← hcov, ← hS.1.eq, Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
+    LinearMap.adjoint_inner_left, hS.1.eq]
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+/-- **The denoiser of a Gaussian data law.** For `X ∼ N(m, S)` with `S` positive semidefinite and
+`s ≠ 0`, the posterior mean of `X` given `c • X + s • Z = y` is
+`m + c S (c² S + s² • 1)⁻¹ (y - c • m)`, affine in the observation. -/
+theorem denoiser_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    denoiser (multivariateGaussian m S) c s y =
+      m + c • (S * (c ^ 2 • S + s ^ 2 • 1)⁻¹).toEuclideanLin (y - c • m) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [denoiser_zero_signal _ hs, probReal_univ, inv_one, one_smul,
+      integral_id_multivariateGaussian, zero_smul, add_zero]
+  have hA : (c ^ 2 • S + s ^ 2 • 1).PosDef :=
+    (hS.smul (sq_nonneg c)).posDef_add_smul_one (by positivity)
+  -- `u = (c² S + s² • 1)⁻¹ (y - c • m)` solves `c² S u + s² u = y - c • m`.
+  obtain ⟨u, hu_def⟩ : ∃ u, (c ^ 2 • S + s ^ 2 • 1)⁻¹.toEuclideanLin (y - c • m) = u := ⟨_, rfl⟩
+  have hu : c ^ 2 • S.toEuclideanLin u + s ^ 2 • u = y - c • m := by
+    have h := congrArg (fun M ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) M (y - c • m))
+      (Matrix.mul_nonsing_inv _ hA.det_pos.ne'.isUnit)
+    simpa only [map_mul, map_add, map_smul, map_one, mul_apply_eq_comp, add_apply, smul_apply,
+      one_apply_eq_self, Matrix.toEuclideanCLM_apply, hu_def] using h
+  have hT := noisyScore_eq_denoiser (μ₀ := multivariateGaussian m S) (c := c) hs y
+  rw [noisyScore_multivariateGaussian m hS hs, hu_def, eq_inv_smul_iff₀ (pow_ne_zero 2 hs)] at hT
+  refine smul_right_injective _ hc ?_
+  simp only [← Matrix.toEuclideanCLM_apply, map_mul, mul_apply_eq_comp] at hu ⊢
+  rw [Matrix.toEuclideanCLM_apply (c ^ 2 • S + s ^ 2 • 1)⁻¹, hu_def]
+  linear_combination (norm := module) -hT - hu
+
+/-- **The posterior covariance of a Gaussian data law.** For `X ∼ N(m, S)` with `S` positive
+semidefinite and `s ≠ 0`, the posterior covariance of `X` given `c • X + s • Z = y` is
+`s² S (c² S + s² • 1)⁻¹`, whatever the observation. At `c = 0` it is the covariance `S` of the
+data. -/
+theorem posteriorCov_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    posteriorCov (multivariateGaussian m S) c s y =
+      s ^ 2 • Matrix.toEuclideanCLM (𝕜 := ℝ) (S * (c ^ 2 • S + s ^ 2 • 1)⁻¹) := by
+  have hs2 : s ^ 2 ≠ 0 := pow_ne_zero 2 hs
+  have hA : (c ^ 2 • S + s ^ 2 • 1).PosDef :=
+    (hS.smul (sq_nonneg c)).posDef_add_smul_one (by positivity)
+  have hAinv : c ^ 2 • (S * (c ^ 2 • S + s ^ 2 • 1)⁻¹) + s ^ 2 • (c ^ 2 • S + s ^ 2 • 1)⁻¹ = 1 := by
+    have h := Matrix.mul_nonsing_inv _ hA.det_pos.ne'.isUnit
+    rwa [Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul] at h
+  rcases eq_or_ne c 0 with rfl | hc
+  · -- At signal level `0` the posterior is the prior, whose covariance is `S`.
+    have hp : smoothedDensity (multivariateGaussian m S) 0 s y =
+        multivariateGaussianPDFReal 0 (s ^ 2 • 1) y := by
+      simp [smoothedDensity_apply]
+    have hφ : multivariateGaussianPDFReal 0 (s ^ 2 • 1) y ≠ 0 := (multivariateGaussianPDFReal_pos
+      (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _).ne'
+    rw [posteriorCov_def, hp, denoiser_multivariateGaussian m hS hs, zero_smul, add_zero]
+    simp only [zero_smul, sub_zero]
+    rw [integral_smul, inv_smul_smul₀ hφ, integral_rankOne_sub_multivariateGaussian m hS,
+      ← map_smul, ← Matrix.mul_smul]
+    have hinv : ((0 : ℝ) ^ 2 • S + s ^ 2 • 1)⁻¹ = (s ^ 2)⁻¹ • 1 :=
+      Matrix.inv_eq_left_inv (by simp [smul_smul, hs2])
+    rw [hinv, smul_smul, mul_inv_cancel₀ hs2, one_smul, Matrix.mul_one]
+  set B := Matrix.toEuclideanCLM (𝕜 := ℝ) (c ^ 2 • S + s ^ 2 • 1)⁻¹ with hB_def
+  have hAB : c ^ 2 • (Matrix.toEuclideanCLM (𝕜 := ℝ) S * B) + s ^ 2 • B = 1 := by
+    simpa only [map_add, map_smul, map_mul, map_one] using
+      congrArg (Matrix.toEuclideanCLM (𝕜 := ℝ)) hAinv
+  rw [map_mul, ← hB_def]
+  -- For `c ≠ 0`, compare the two derivatives of the score: the second-order Tweedie formula and
+  -- the derivative `-B` of the affine score of `N(c • m, c² S + s² • 1)`.
+  have hscore : HasFDerivAt (noisyScore (multivariateGaussian m S) c s) (-B) y := by
+    have hfun : noisyScore (multivariateGaussian m S) c s = fun y ↦ -B (y - c • m) := by
+      funext y
+      rw [noisyScore_multivariateGaussian m hS hs, hB_def, Matrix.toEuclideanCLM_apply]
+    rw [hfun]
+    exact ((B.hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const (c • m))).neg).congr_fderiv
+      (by ext1; simp)
+  have hU := (hasFDerivAt_noisyScore (μ₀ := multivariateGaussian m S) (c := c) hs y).unique
+    hscore
+  rw [inv_smul_eq_iff₀ hs2, sub_eq_iff_eq_add] at hU
+  have hid : s ^ 2 • -B + ContinuousLinearMap.id ℝ _ =
+      c ^ 2 • (Matrix.toEuclideanCLM (𝕜 := ℝ) S * B) := by
+    rw [← one_def, ← hAB, smul_neg]
+    abel
+  have hcs : c ^ 2 / s ^ 2 ≠ 0 := div_ne_zero (pow_ne_zero 2 hc) hs2
+  rw [← inv_smul_smul₀ hcs (posteriorCov _ c s y), hU, hid, smul_smul]
+  congr 1
+  field_simp
+
+/-! ### A symmetric two-point law -/
+
+/-- **The denoiser of a symmetric two-point law.** For `μ₀ = a • (δ_{x₀} + δ_{-x₀})` with
+`0 < a < ∞` (the two-point law is `a = 1/2`) and `s ≠ 0`, the posterior mean of `X` given
+`c • X + s • Z = y` is `tanh (c ⟪x₀, y⟫ / s²) • x₀`. -/
+theorem denoiser_smul_dirac_add_dirac_neg {a : ℝ≥0∞} (ha₀ : a ≠ 0) (ha : a ≠ ∞)
+    (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    denoiser (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) c s y =
+      Real.tanh (c * ⟪x₀, y⟫ / s ^ 2) • x₀ := by
+  have hE := multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add
+    (by positivity : 0 < s ^ 2) y (c • x₀)
+  have hF : 0 < multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀) :=
+    multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _
+  have ha' : a.toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨ha₀, ha⟩
+  rw [denoiser_def, smoothedDensity_apply]
+  simp only [integral_smul_measure, integrable_dirac, eNorm_lt_top, integral_add_measure,
+    integral_dirac]
+  rw [smul_neg, sub_neg_eq_add, hE, smul_neg, ← sub_eq_add_neg,
+    ← sub_smul, smul_smul, smul_smul, smul_eq_mul, real_inner_smul_right, real_inner_comm,
+    Real.tanh_eq, Real.exp_neg]
+  congr 1
+  have he : Real.exp (2 * (c * ⟪x₀, y⟫) / s ^ 2) = Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 := by
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+  rw [he]
+  have he₀ := Real.exp_pos (c * ⟪x₀, y⟫ / s ^ 2)
+  generalize Real.exp (c * ⟪x₀, y⟫ / s ^ 2) = e at he₀ ⊢
+  field_simp
+
+/-- **The posterior covariance of a symmetric two-point law.** For `μ₀ = a • (δ_{x₀} + δ_{-x₀})`
+with `0 < a < ∞` and `s ≠ 0`, the posterior covariance at `y` is
+`cosh (c ⟪x₀, y⟫ / s²)⁻² • (x₀ ⊗ x₀)`. -/
+theorem posteriorCov_smul_dirac_add_dirac_neg {a : ℝ≥0∞} (ha₀ : a ≠ 0) (ha : a ≠ ∞)
+    (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    posteriorCov (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) c s y =
+      (Real.cosh (c * ⟪x₀, y⟫ / s ^ 2) ^ 2)⁻¹ • rankOne ℝ x₀ x₀ := by
+  have hE := multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add
+    (by positivity : 0 < s ^ 2) y (c • x₀)
+  have hF : 0 < multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀) :=
+    multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _
+  have ha' : a.toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨ha₀, ha⟩
+  have hR (k : ℝ) : rankOne ℝ (k • x₀) (k • x₀) = k ^ 2 • rankOne ℝ x₀ x₀ := by
+    ext1 w; simp [smul_smul, sq]
+  obtain ⟨t, ht⟩ : ∃ t, Real.tanh (c * ⟪x₀, y⟫ / s ^ 2) = t := ⟨_, rfl⟩
+  have h₁ : x₀ - t • x₀ = (1 - t) • x₀ := by module
+  have h₂ : -x₀ - t • x₀ = (-1 - t) • x₀ := by module
+  rw [posteriorCov_def, denoiser_smul_dirac_add_dirac_neg ha₀ ha x₀ hs, smoothedDensity_apply]
+  simp only [integral_smul_measure, integrable_dirac, eNorm_lt_top, integral_add_measure,
+    integral_dirac]
+  rw [smul_neg, sub_neg_eq_add, hE, ht, h₁, h₂, hR, hR]
+  simp only [smul_smul, ← add_smul]
+  congr 1
+  rw [← ht, real_inner_smul_right, real_inner_comm, Real.tanh_eq, Real.cosh_eq, Real.exp_neg]
+  have he : Real.exp (2 * (c * ⟪x₀, y⟫) / s ^ 2) = Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 := by
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+  rw [he, smul_eq_mul]
+  have he₀ := Real.exp_pos (c * ⟪x₀, y⟫ / s ^ 2)
+  generalize Real.exp (c * ⟪x₀, y⟫ / s ^ 2) = e at he₀ ⊢
+  field_simp
+  ring
+
+/-- **The score of a symmetric two-point law.** For `μ₀ = a • (δ_{x₀} + δ_{-x₀})` with
+`0 < a < ∞` and `s ≠ 0`, the score of `c • X + s • Z` is
+`(c tanh (c ⟪x₀, y⟫ / s²) • x₀ - y) / s²`. -/
+theorem noisyScore_smul_dirac_add_dirac_neg {a : ℝ≥0∞} (ha₀ : a ≠ 0) (ha : a ≠ ∞)
+    (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    noisyScore (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) c s y =
+      (s ^ 2)⁻¹ • ((c * Real.tanh (c * ⟪x₀, y⟫ / s ^ 2)) • x₀ - y) := by
+  have : IsFiniteMeasure (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) :=
+    ⟨by simp [ha.lt_top]⟩
+  have : NeZero (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) :=
+    ⟨fun h ↦ by simpa [ha₀] using congrArg (fun μ ↦ μ Set.univ) h⟩
+  rw [noisyScore_eq_denoiser hs, denoiser_smul_dirac_add_dirac_neg ha₀ ha x₀ hs, smul_smul]
 
 end TauCeti.Probability
