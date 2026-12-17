@@ -62,12 +62,11 @@ theorem chartComass_apply (z : E) (α : A) :
   rfl
 
 /-- The chart comass of a Euclidean test is the native comass of its pullback. -/
-theorem chartComass_apply_test (φ : 𝓓(currentChartTarget I x, A))
-    {z : E} (hz : z ∈ currentChartTarget I x) :
+theorem chartComass_apply_test (φ : 𝓓(extChartTargetOpens I x, A))
+    {z : E} (hz : z ∈ extChartTargetOpens I x) :
     chartComass (I := I) x z (φ z) =
       ‖TestForm.formEquiv (TestForm.chartExtendCLM x φ) ((extChartAt I x).symm z)‖ := by
-  have hz' : z ∈ (extChartAt I x).target := by
-    simpa only [← SetLike.mem_coe, coe_currentChartTarget] using hz
+  have hz' := mem_extChartTargetOpens.1 hz
   rw [chartComass_apply,
     TestForm.formEquiv_chartExtendCLM_apply_of_mem x φ ((extChartAt I x).map_target hz'),
     (extChartAt I x).right_inv hz']
@@ -75,7 +74,7 @@ theorem chartComass_apply_test (φ : 𝓓(currentChartTarget I x, A))
 /-- The dual local mass computed with the pulled-back metric agrees with native local mass
 on the corresponding set in the chart source. -/
 theorem localMassWithComass_toChart (T : Current I M k) {U : Set E}
-    (hU : U ⊆ currentChartTarget I x) :
+    (hU : U ⊆ extChartTargetOpens I x) :
     Distribution.localMassWithComass (chartComass (I := I) x) (toChart x T) U =
       T.localMass ((extChartAt I x).symm '' U) := by
   apply le_antisymm
@@ -86,9 +85,7 @@ theorem localMassWithComass_toChart (T : Current I M k) {U : Set E}
       exact image_mono hφ
     · intro y
       by_cases hy : y ∈ (extChartAt I x).source
-      · have hz : extChartAt I x y ∈ currentChartTarget I x := by
-          simpa only [← SetLike.mem_coe, coe_currentChartTarget] using
-            (extChartAt I x).map_source hy
+      · have hz := mem_extChartTargetOpens.2 ((extChartAt I x).map_source hy)
         rw [← (extChartAt I x).left_inv hy, ← chartComass_apply_test x φ hz]
         by_cases hu : extChartAt I x y ∈ U
         · exact hn _ hu
@@ -100,17 +97,15 @@ theorem localMassWithComass_toChart (T : Current I M k) {U : Set E}
   · refine localMass_le_iff.2 fun s hs hn ↦ ?_
     have hsrc : (extChartAt I x).symm '' U ⊆ (extChartAt I x).source :=
       image_subset_iff.2 fun _ hz ↦ (extChartAt I x).map_target
-        (by simpa only [← SetLike.mem_coe, coe_currentChartTarget] using hU hz)
+        (mem_extChartTargetOpens.1 (hU hz))
     obtain ⟨φ, rfl⟩ := TestForm.exists_chartExtendCLM_eq x (hs.trans hsrc)
     rw [TestForm.tsupport_chartExtendCLM] at hs
     rw [← toChart_apply x T]
     apply Distribution.enorm_le_localMassWithComass
     · intro z hz
       obtain ⟨w, hw, he⟩ := hs ⟨z, hz, rfl⟩
-      have hw' : w ∈ (extChartAt I x).target := by
-        simpa only [← SetLike.mem_coe, coe_currentChartTarget] using hU hw
-      have hz' : z ∈ (extChartAt I x).target := by
-        simpa only [← SetLike.mem_coe, coe_currentChartTarget] using φ.tsupport_subset hz
+      have hw' := mem_extChartTargetOpens.1 (hU hw)
+      have hz' := mem_extChartTargetOpens.1 (φ.tsupport_subset hz)
       exact ((extChartAt I x).symm.injOn hw' hz' he) ▸ hw
     · intro z hz
       rw [chartComass_apply_test x φ (hU hz)]
@@ -119,25 +114,25 @@ theorem localMassWithComass_toChart (T : Current I M k) {U : Set E}
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace M] [BorelSpace M]
 
 /-- The native mass measure read on the target of the preferred chart. -/
-def chartMassMeasure (T : Current I M k) : Measure (currentChartTarget I x) :=
-  T.massMeasure.comap (fun z : currentChartTarget I x ↦ (extChartAt I x).symm z)
+def chartMassMeasure (T : Current I M k) : Measure (extChartTargetOpens I x) :=
+  T.massMeasure.comap (fun z : extChartTargetOpens I x ↦ (extChartAt I x).symm z)
 
 instance (T : Current I M k) : (chartMassMeasure x T).Regular :=
-  Measure.Regular.comap' T.massMeasure (isOpenEmbedding_currentChartSymm x)
+  Measure.Regular.comap' T.massMeasure (isOpenEmbedding_extChartAt_symm x)
 
 /-- The mass measure in coordinates evaluates a set by measuring its inverse-chart image. -/
-theorem chartMassMeasure_apply (T : Current I M k) (U : Set (currentChartTarget I x)) :
+theorem chartMassMeasure_apply (T : Current I M k) (U : Set (extChartTargetOpens I x)) :
     chartMassMeasure x T U = T.massMeasure ((extChartAt I x).symm '' (Subtype.val '' U)) := by
-  rw [chartMassMeasure, (isOpenEmbedding_currentChartSymm x).measurableEmbedding.comap_apply,
+  rw [chartMassMeasure, (isOpenEmbedding_extChartAt_symm x).measurableEmbedding.comap_apply,
     image_image]
 
 /-- On open sets the native mass measure in coordinates agrees with the dual local mass
 of the coordinate current for the pulled-back metric. -/
 theorem chartMassMeasure_apply_of_isOpen (T : Current I M k) (hT : T.HasLocallyFiniteMass)
-    {U : Set (currentChartTarget I x)} (hU : IsOpen U) :
+    {U : Set (extChartTargetOpens I x)} (hU : IsOpen U) :
     chartMassMeasure x T U = Distribution.localMassWithComass (chartComass (I := I) x)
       (toChart x T) (Subtype.val '' U) := by
-  have he := isOpenEmbedding_currentChartSymm (I := I) x
+  have he := isOpenEmbedding_extChartAt_symm (I := I) x
   have hopen : IsOpen ((extChartAt I x).symm '' (Subtype.val '' U)) := by
     rw [image_image]
     exact he.isOpenMap _ hU
@@ -148,15 +143,15 @@ theorem chartMassMeasure_apply_of_isOpen (T : Current I M k) (hT : T.HasLocallyF
 /-- The dual masses of the coordinate current for the pulled-back metric determine its
 Riemannian mass measure in coordinates. -/
 theorem eq_chartMassMeasure_of_isOpen (T : Current I M k) (hT : T.HasLocallyFiniteMass)
-    (ν : Measure (currentChartTarget I x))
-    (hν : ∀ U : Set (currentChartTarget I x), IsOpen U →
+    (ν : Measure (extChartTargetOpens I x))
+    (hν : ∀ U : Set (extChartTargetOpens I x), IsOpen U →
       ν U = Distribution.localMassWithComass (chartComass (I := I) x)
         (toChart x T) (Subtype.val '' U)) :
     ν = chartMassMeasure x T := by
-  have heq (U : Set (currentChartTarget I x)) (hU : IsOpen U) : ν U = chartMassMeasure x T U :=
+  have heq (U : Set (extChartTargetOpens I x)) (hU : IsOpen U) : ν U = chartMassMeasure x T U :=
     (hν U hU).trans (chartMassMeasure_apply_of_isOpen x T hT hU).symm
-  have : LocallyCompactSpace (currentChartTarget I x) :=
-    (currentChartTarget I x).isOpen.locallyCompactSpace
+  have : LocallyCompactSpace (extChartTargetOpens I x) :=
+    (extChartTargetOpens I x).isOpen.locallyCompactSpace
   have : IsLocallyFiniteMeasure ν :=
     ⟨fun z ↦ by
       obtain ⟨U, hz, hU, hfin⟩ := (chartMassMeasure x T).exists_isOpen_measure_lt_top z
