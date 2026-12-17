@@ -21,9 +21,10 @@ depth coordinate fixed gives the family
 
 of maps `M → (V × V) × ℝ`, where `Φᵢ₁ x = (Φᵢ x).1`, `ρ` is the global depth of `c` and `σ` is
 the smooth transition function. Every member is a neat embedding along `c`; the family starts at
-the stabilization `x ↦ (((Φ₀ x).1, 0), ρ x)` of `Φ₀` for `t ≤ 0` and ends at that of `Φ₁` for
-`1 ≤ t`, so that it is collared in time; it is constant at every point where the tangential
-coordinates of `Φ₀` and `Φ₁` agree; and for `k ≤ ∞` it is jointly `C^k` in `(t, x)`.
+`x ↦ (((Φ₀ x).1, 0), ρ x)` for `t ≤ 0`, which is the stabilization of `Φ₀` since `Φ₀` is neat,
+and ends at the stabilization of `Φ₁` for `1 ≤ t`, so that it is collared in time; it is constant
+at every point where the tangential coordinates of `Φ₀` and `Φ₁` agree; and for `k ≤ ∞` it is
+jointly `C^k` in `(t, x)`.
 
 ## Main definitions
 
@@ -33,7 +34,8 @@ coordinates of `Φ₀` and `Φ₁` agree; and for `k ≤ ∞` it is jointly `C^k
 
 * `TauCeti.SmoothCollar.IsNeatEmbedding.neatIsotopy`: every member is a neat embedding.
 * `TauCeti.SmoothCollar.neatIsotopy_of_nonpos`, `TauCeti.SmoothCollar.neatIsotopy_of_one_le`:
-  the endpoints, the stabilizations of `Φ₀` and `Φ₁`.
+  the endpoints, the stabilized tangential coordinates of `Φ₀` and `Φ₁` paired with the global
+  depth, which are the stabilizations of `Φ₀` and `Φ₁` when these are neat.
 * `TauCeti.SmoothCollar.neatIsotopy_of_fst_eq`: the isotopy is constant where the tangential
   coordinates of `Φ₀` and `Φ₁` agree.
 * `TauCeti.SmoothCollar.IsNeatEmbedding.contMDiff_neatIsotopy`: joint smoothness in time and the
@@ -74,35 +76,30 @@ theorem neatIsotopy_def (Φ₀ Φ₁ : M → V × ℝ) (t : ℝ) (x : M) :
         c.globalDepth x) :=
   (rfl)
 
-/-- Up to time `0`, the isotopy is the stabilization of `Φ₀`. -/
+/-- Up to time `0`, the isotopy is the stabilized tangential coordinate of `Φ₀` paired with the
+global depth: the stabilization of `Φ₀` when `Φ₀` is a neat embedding along `c`. -/
+@[simp]
 theorem neatIsotopy_of_nonpos (Φ₀ Φ₁ : M → V × ℝ) {t : ℝ} (ht : t ≤ 0) (x : M) :
     c.neatIsotopy Φ₀ Φ₁ t x = (((Φ₀ x).1, 0), c.globalDepth x) := by
   rw [neatIsotopy_def, smoothTransition.zero_of_nonpos ht, mul_zero, stabilizationTrack_zero]
 
-/-- From time `1` on, the isotopy is the stabilization of `Φ₁`. -/
+/-- From time `1` on, the isotopy is the stabilized tangential coordinate of `Φ₁` paired with the
+global depth: the stabilization of `Φ₁` when `Φ₁` is a neat embedding along `c`. -/
+@[simp]
 theorem neatIsotopy_of_one_le (Φ₀ Φ₁ : M → V × ℝ) {t : ℝ} (ht : 1 ≤ t) (x : M) :
     c.neatIsotopy Φ₀ Φ₁ t x = (((Φ₁ x).1, 0), c.globalDepth x) := by
   rw [neatIsotopy_def, smoothTransition.one_of_one_le ht, mul_one, stabilizationTrack_pi_div_two]
 
 /-- At a point where the tangential coordinates of `Φ₀` and `Φ₁` agree, the isotopy is constant. -/
+@[simp]
 theorem neatIsotopy_of_fst_eq {Φ₀ Φ₁ : M → V × ℝ} {x : M} (h : (Φ₀ x).1 = (Φ₁ x).1) (t : ℝ) :
     c.neatIsotopy Φ₀ Φ₁ t x = (((Φ₀ x).1, 0), c.globalDepth x) := by
   rw [neatIsotopy_def, stabilizationTrack_of_eq h]
 
 variable {c} {Φ₀ Φ₁ : M → V × ℝ}
 
-/-- A neat embedding is its tangential coordinate paired with the global depth. -/
-private theorem IsNeatEmbedding.fst_prodMk_globalDepth {Φ : M → V × ℝ} (hΦ : c.IsNeatEmbedding Φ) :
-    (fun x ↦ ((Φ x).1, c.globalDepth x)) = Φ :=
-  funext fun x ↦ Prod.ext rfl (hΦ.snd_apply x).symm
-
-/-- The global depth is `C^k` along a neat embedding, as its last coordinate. -/
-theorem IsNeatEmbedding.contMDiff_globalDepth {Φ : M → V × ℝ} (hΦ : c.IsNeatEmbedding Φ) :
-    ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth :=
-  funext hΦ.snd_apply ▸ contDiff_snd.contMDiff.comp hΦ.contMDiff
-
-/-- **Neat embeddings are isotopic after stabilization.** Every member of the stabilized isotopy
-between two neat embeddings of a compact manifold is a neat embedding. -/
+/-- **Members of the stabilized isotopy are neat embeddings.** Every member of the stabilized
+isotopy between two neat embeddings of a compact manifold is a neat embedding. -/
 theorem IsNeatEmbedding.neatIsotopy [CompactSpace M] (h₀ : c.IsNeatEmbedding Φ₀)
     (h₁ : c.IsNeatEmbedding Φ₁) (t : ℝ) : c.IsNeatEmbedding (c.neatIsotopy Φ₀ Φ₁ t) := by
   set θ := π / 2 * smoothTransition t

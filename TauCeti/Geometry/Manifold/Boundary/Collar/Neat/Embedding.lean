@@ -46,6 +46,9 @@ supplies `ψ`, so every such manifold has a neat embedding into `ℝ^N × ℝ`
 
 ## Main results
 
+* `TauCeti.SmoothCollar.IsNeatEmbedding.fst_prodMk_globalDepth`,
+  `TauCeti.SmoothCollar.IsNeatEmbedding.contMDiff_globalDepth`: a neat embedding is its tangential
+  coordinate paired with the global depth, which is therefore `C^k`.
 * `TauCeti.SmoothCollar.IsNeatEmbedding.map_fst_continuousLinearEquiv`: neatness is preserved by
   a linear isomorphism of the first factor.
 * `TauCeti.SmoothCollar.isNeatEmbedding_neatMap`: built from embeddings with injective
@@ -102,6 +105,16 @@ theorem snd_eq_zero_iff (hΦ : c.IsNeatEmbedding Φ) {x : M} : (Φ x).2 = 0 ↔ 
 theorem snd_nonneg (hΦ : c.IsNeatEmbedding Φ) (x : M) : 0 ≤ (Φ x).2 := by
   rw [hΦ.snd_apply]
   exact c.globalDepth_nonneg x
+
+/-- A neat embedding is its tangential coordinate paired with the global depth. -/
+theorem fst_prodMk_globalDepth (hΦ : c.IsNeatEmbedding Φ) :
+    (fun x ↦ ((Φ x).1, c.globalDepth x)) = Φ :=
+  funext fun x ↦ Prod.ext rfl (hΦ.snd_apply x).symm
+
+/-- The global depth is `C^k` when there is a neat embedding, as its last coordinate. -/
+theorem contMDiff_globalDepth (hΦ : c.IsNeatEmbedding Φ) :
+    ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth :=
+  funext hΦ.snd_apply ▸ contDiff_snd.contMDiff.comp hΦ.contMDiff
 
 /-- **Changing the tangential coordinates.** Following a neat embedding by a linear isomorphism of
 the first factor gives a neat embedding. -/
