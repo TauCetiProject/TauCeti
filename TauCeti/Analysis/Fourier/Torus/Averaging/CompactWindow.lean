@@ -19,8 +19,8 @@ Compactly supported continuous windows average arbitrary integrable torus inputs
 Haar mean multiplied by the integral of the window. A bound uniform in the dilation follows by
 covering the window support with unit lattice cells. This bound permits approximation in the
 torus integral norm, without a bounded or continuous representative of the periodic input.
-Applying the scalar result to powers of norms gives the corresponding Bochner `Lᵖ` limit used
-in Fourier multiplier transference.
+The compact-window `MemLp` result allows every nonzero real dilation. Norm limits for
+polynomially decaying windows are developed in `Averaging.DecayWindow`.
 
 ## References
 
@@ -246,41 +246,5 @@ theorem memLp_window_smul_comp_proj_of_hasCompactSupport
   exact hi.congr (.of_forall fun x ↦ by
     simp only [k, one_smul, inv_smul_smul₀ hR, norm_smul,
       Real.mul_rpow (norm_nonneg _) (norm_nonneg _)])
-
-/-- A compactly supported continuous window times a rapidly oscillating Bochner `Lᵖ` input
-has asymptotic norm equal to the product of the window norm and the torus norm. The exponent
-may be any finite positive value, and the fibre need not be complete. -/
-theorem tendsto_lpNorm_window_smul_comp_proj_of_hasCompactSupport
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {w : EuclideanSpace ℝ d → 𝕜} (hw : Continuous w) (hc : HasCompactSupport w)
-    {f : UnitAddTorus d → X} (hf : MemLp f p volume) :
-    Tendsto (fun R : ℝ ↦ lpNorm (fun x ↦ w x • f (proj (R • x))) p volume) atTop
-      (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
-  have hpc : p.toReal ≠ 0 := (ENNReal.toReal_pos hp0 hp).ne'
-  have hkc : HasCompactSupport (fun x ↦ ‖w x‖ ^ p.toReal) := hc.norm.rpow_const hpc
-  have hlim := tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
-    (by fun_prop : Continuous (fun x ↦ ‖w x‖ ^ p.toReal)) hkc
-    (hf.integrable_norm_rpow hp0 hp)
-  apply tendsto_lpNorm_smul_comp_of_tendsto_integral hp0 hp hw.aestronglyMeasurable
-    hf.aestronglyMeasurable _ hlim
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
-  exact (memLp_window_smul_comp_proj_of_hasCompactSupport hp0 hp hw hc hf
-    (zero_lt_one.trans_le hR).ne').aestronglyMeasurable
-
-/-- The normalized periodic averaging limit for arbitrary Bochner `Lᵖ` torus inputs and
-compactly supported continuous windows. The dilation parameter tends to zero through positive
-reals, so the spatial window expands. -/
-theorem tendsto_rpow_mul_lpNorm_window_smul_of_hasCompactSupport
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {w : EuclideanSpace ℝ d → 𝕜} (hw : Continuous w) (hc : HasCompactSupport w)
-    {f : UnitAddTorus d → X} (hf : MemLp f p volume) :
-    Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
-      (fun x ↦ w (ε • x) • f (proj x)) p volume) (𝓝[>] 0)
-      (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
-  have hav := tendsto_lpNorm_window_smul_comp_proj_of_hasCompactSupport hp0 hp hw hc hf
-  simp only [proj_eq_coe] at hav ⊢
-  exact tendsto_rpow_mul_lpNorm_window_smul_of_tendsto hav
 
 end TauCeti.UnitAddTorus

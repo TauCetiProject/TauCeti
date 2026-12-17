@@ -39,75 +39,77 @@ open _root_.UnitAddTorus
 
 variable {d : Type*} [Fintype d]
 
-private theorem decay_shell_constant (C s : ℝ) (n D : ℕ) :
-    C * ((2 : ℝ) ^ n) ^ (-s) * (8 * (2 : ℝ) ^ n) ^ D =
-      (2 ^ ((D : ℝ) - s)) ^ n * (C * 8 ^ D) := by
-  rw [mul_pow, mul_assoc, mul_left_comm (((2 : ℝ) ^ n) ^ (-s))]
-  rw [← Real.rpow_natCast ((2 : ℝ) ^ n), ← Real.rpow_add (by positivity),
-    ← Real.rpow_natCast_mul (by norm_num), ← Real.rpow_mul_natCast (by norm_num)]
-  have hexp : (n : ℝ) * (-s + D) = (D - s) * n := by ring
-  rw [hexp]
-  ring
+private def decayShell (n : ℕ) : Set (EuclideanSpace ℝ d) :=
+  {x | (2 : ℝ) ^ n ≤ 1 + ‖x‖ ∧ 1 + ‖x‖ < (2 : ℝ) ^ (n + 1)}
+
+private theorem decay_shell_constant (C : ℝ≥0) (s : ℝ) (n D : ℕ) (M : ℝ≥0)
+    (hM : 2 * ((M : ℝ) + 2) ≤ 8 * (2 : ℝ) ^ n) :
+    (NNReal.mk (C * ((2 : ℝ) ^ n) ^ (-s)) (by positivity) : ℝ≥0∞) *
+        ENNReal.ofReal (2 * ((M : ℝ) + 2)) ^ D ≤
+      (ENNReal.ofReal (2 ^ ((D : ℝ) - s))) ^ n * (C * 8 ^ D : ℝ≥0) := by
+  have heq : (C : ℝ) * ((2 : ℝ) ^ n) ^ (-s) * (8 * (2 : ℝ) ^ n) ^ D =
+      (2 ^ ((D : ℝ) - s)) ^ n * ((C : ℝ) * 8 ^ D) := by
+    rw [mul_pow, mul_assoc, mul_left_comm (((2 : ℝ) ^ n) ^ (-s))]
+    rw [← Real.rpow_natCast ((2 : ℝ) ^ n), ← Real.rpow_add (by positivity),
+      ← Real.rpow_natCast_mul (by norm_num), ← Real.rpow_mul_natCast (by norm_num)]
+    have hexp : (n : ℝ) * (-s + D) = (D - s) * n := by ring
+    rw [hexp]
+    ring
+  have hc : (C : ℝ) * ((2 : ℝ) ^ n) ^ (-s) * (2 * ((M : ℝ) + 2)) ^ D ≤
+      (2 ^ ((D : ℝ) - s)) ^ n * ((C : ℝ) * 8 ^ D) := by
+    rw [← heq]
+    gcongr
+  convert ENNReal.ofReal_le_ofReal hc using 1 <;> push_cast
+  · conv_rhs => rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity)]
+    congr 1
+    exact ENNReal.ofReal_coe_nnreal.symm
+  · conv_rhs => rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity)]
+    simp
 
 private theorem lintegral_decay_shell_le
     {E : Type*} [NormedAddCommGroup E] {k : EuclideanSpace ℝ d → E}
     {s : ℝ} (hs : 0 ≤ s) (C : ℝ≥0)
     (hk : ∀ x, ‖k x‖ ≤ C * (1 + ‖x‖) ^ (-s))
     (H : UnitAddTorus d → ℝ≥0∞) {R : ℝ} (hR : 1 ≤ R) (n : ℕ) :
-    (∫⁻ x in {x | (2 : ℝ) ^ n ≤ 1 + ‖x‖ ∧ 1 + ‖x‖ < (2 : ℝ) ^ (n + 1)},
+    (∫⁻ x in decayShell n,
       ‖k x‖ₑ * H (proj (R • x))) ≤
         (ENNReal.ofReal (2 ^ ((Fintype.card d : ℝ) - s))) ^ n *
           ((C * 8 ^ Fintype.card d : ℝ≥0) * ∫⁻ t, H t) := by
-  let S : ℕ → Set (EuclideanSpace ℝ d) := fun n ↦
-    {x | (2 : ℝ) ^ n ≤ 1 + ‖x‖ ∧ 1 + ‖x‖ < (2 : ℝ) ^ (n + 1)}
-  let q : ℝ := 2 ^ ((Fintype.card d : ℝ) - s)
-  let A : ℝ≥0 := C * 8 ^ Fintype.card d
   let B : ℝ≥0 := NNReal.mk (C * ((2 : ℝ) ^ n) ^ (-s)) (by positivity)
   let M : ℝ≥0 := 2 ^ (n + 1)
-  have hb (x : EuclideanSpace ℝ d) : ‖(S n).indicator k x‖ ≤ B := by
-    by_cases hx : x ∈ S n
+  have hb (x : EuclideanSpace ℝ d) : ‖(decayShell n).indicator k x‖ ≤ B := by
+    by_cases hx : x ∈ decayShell n
     · rw [indicator_of_mem hx]
       exact (hk x).trans (mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow_of_nonpos (by positivity) hx.1 (by linarith)) C.val_nonneg)
     · simp [indicator_of_notMem hx]
+  have hMval : (M : ℝ) = (2 : ℝ) ^ (n + 1) := NNReal.coe_pow (2 : ℝ≥0) (n + 1)
   have hm (x : EuclideanSpace ℝ d) (hx : ∃ i, (M : ℝ) < |x i|) :
-      (S n).indicator k x = 0 := by
+      (decayShell n).indicator k x = 0 := by
     apply indicator_of_notMem
     intro hn
     obtain ⟨i, hi⟩ := hx
     have := PiLp.norm_apply_le x i
     simp only [Real.norm_eq_abs] at this
     have hn' := hn.2
-    dsimp [M] at hi
+    rw [hMval] at hi
     linarith
   have hbnd := lintegral_window_mul_comp_proj_smul_le B M hb hm H hR
-  have hS : MeasurableSet (S n) := by
-    dsimp only [S]
+  have hS : MeasurableSet (decayShell (d := d) n) := by
+    dsimp only [decayShell]
     measurability
-  have heq : (fun x ↦ ‖(S n).indicator k x‖ₑ * H (proj (R • x))) =
-      (S n).indicator (fun x ↦ ‖k x‖ₑ * H (proj (R • x))) := by
+  have heq : (fun x ↦ ‖(decayShell n).indicator k x‖ₑ * H (proj (R • x))) =
+      (decayShell n).indicator (fun x ↦ ‖k x‖ₑ * H (proj (R • x))) := by
     ext x
-    by_cases hx : x ∈ S n <;> simp [hx]
+    by_cases hx : x ∈ decayShell n <;> simp [hx]
   rw [heq, lintegral_indicator hS] at hbnd
   refine hbnd.trans ?_
   have hM : 2 * ((M : ℝ) + 2) ≤ 8 * (2 : ℝ) ^ n := by
     have hpow : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ (by norm_num)
-    have hMval : (M : ℝ) = (2 : ℝ) ^ (n + 1) := NNReal.coe_pow (2 : ℝ≥0) (n + 1)
     rw [hMval, pow_succ]
     nlinarith
-  have hc : (B : ℝ) * (2 * ((M : ℝ) + 2)) ^ Fintype.card d ≤
-      q ^ n * (A : ℝ) := by
-    calc
-      _ ≤ (B : ℝ) * (8 * (2 : ℝ) ^ n) ^ Fintype.card d := by gcongr
-      _ = _ := by
-        simpa [B, A, q] using
-          decay_shell_constant (C : ℝ) s n (Fintype.card d)
-  have hc' := ENNReal.ofReal_le_ofReal hc
-  simp only [ENNReal.ofReal_mul (NNReal.coe_nonneg B),
-    ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_pow (by positivity : 0 ≤ q),
-    ENNReal.ofReal_pow (by positivity : 0 ≤ 2 * ((M : ℝ) + 2)),
-    ENNReal.ofReal_mul (by positivity : 0 ≤ q ^ n)] at hc'
-  simpa only [q, A, mul_assoc, mul_comm (∫⁻ t, H t)] using mul_le_mul_right hc' (∫⁻ t, H t)
+  simpa only [mul_assoc] using
+    mul_le_mul_left (decay_shell_constant C s n (Fintype.card d) M hM) (∫⁻ t, H t)
 
 /-- Polynomial decay faster than dimension gives a uniform integral bound against every
 nonnegative periodic input. The constant is independent of the dilation and the input;
@@ -118,20 +120,18 @@ theorem exists_lintegral_window_mul_comp_proj_smul_le_of_decay
     (hk : ∀ x, ‖k x‖ ≤ C * (1 + ‖x‖) ^ (-s)) :
     ∃ K : ℝ≥0, ∀ (H : UnitAddTorus d → ℝ≥0∞) (R : ℝ), 1 ≤ R →
       (∫⁻ x, ‖k x‖ₑ * H (proj (R • x))) ≤ K * ∫⁻ t, H t := by
-  let S : ℕ → Set (EuclideanSpace ℝ d) := fun n ↦
-    {x | (2 : ℝ) ^ n ≤ 1 + ‖x‖ ∧ 1 + ‖x‖ < (2 : ℝ) ^ (n + 1)}
   let q : ℝ := 2 ^ ((Fintype.card d : ℝ) - s)
   have hq0 : 0 ≤ q := by dsimp [q]; positivity
   have hq1 : q < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
   let A : ℝ≥0 := C * 8 ^ Fintype.card d
   let K : ℝ≥0 := Real.toNNReal ((1 - q)⁻¹) * A
   refine ⟨K, fun H R hR ↦ ?_⟩
-  have hcover : Function.support (fun x ↦ ‖k x‖ₑ * H (proj (R • x))) ⊆ ⋃ n, S n := by
+  have hcover : Function.support (fun x ↦ ‖k x‖ₑ * H (proj (R • x))) ⊆ ⋃ n, decayShell n := by
     intro x _
     obtain ⟨n, hn⟩ := exists_nat_pow_near (le_add_of_nonneg_right (norm_nonneg x) : 1 ≤ 1 + ‖x‖)
       (by norm_num : (1 : ℝ) < 2)
     exact mem_iUnion.mpr ⟨n, hn⟩
-  have hbound (n : ℕ) : (∫⁻ x in S n, ‖k x‖ₑ * H (proj (R • x))) ≤
+  have hbound (n : ℕ) : (∫⁻ x in decayShell n, ‖k x‖ₑ * H (proj (R • x))) ≤
       (ENNReal.ofReal q) ^ n * ((A : ℝ≥0∞) * ∫⁻ t, H t) :=
     lintegral_decay_shell_le ((Nat.cast_nonneg (Fintype.card d)).trans hs.le) C hk H hR n
   have hsum := lintegral_le_of_shells hcover hbound
@@ -177,6 +177,18 @@ theorem tendsto_integral_window_mul_comp_proj_smul_of_decay
   obtain ⟨K, hK⟩ := exists_integral_norm_window_mul_comp_proj_smul_le_of_decay hk hs C hdecay
   exact tendsto_integral_window_mul_comp_proj_smul_of_bound hK hg
 
+private theorem exists_integral_norm_window_pow_mul_le_of_decay
+    {𝕜 : Type*} [NormedField 𝕜] {p : ℝ≥0∞}
+    {w : EuclideanSpace ℝ d → 𝕜} (hw : AEStronglyMeasurable w volume)
+    {s : ℝ} (hs : (Fintype.card d : ℝ) < s) (C : ℝ≥0)
+    (hdecay : ∀ x, ‖w x‖ ^ p.toReal ≤ C * (1 + ‖x‖) ^ (-s)) :
+    ∃ K : ℝ≥0, ∀ {g : UnitAddTorus d → ℝ}, Integrable g →
+      ∀ {R : ℝ}, 1 ≤ R → Integrable (fun x ↦ ‖w x‖ ^ p.toReal * g (proj (R • x))) ∧
+        (∫ x, ‖‖w x‖ ^ p.toReal * g (proj (R • x))‖) ≤ K * ∫ z, ‖g z‖ := by
+  exact exists_integral_norm_window_mul_comp_proj_smul_le_of_decay
+    (hw.norm.aemeasurable.pow_const _).aestronglyMeasurable hs C (fun x ↦ by
+      simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using hdecay x)
+
 /-- A measurable window whose `p`-th power decays faster than dimension makes every
 Bochner `Lᵖ` torus input integrable to the `p`-th power after dilation at least one. -/
 theorem memLp_window_smul_comp_proj_of_decay
@@ -187,11 +199,7 @@ theorem memLp_window_smul_comp_proj_of_decay
     (hdecay : ∀ x, ‖w x‖ ^ p.toReal ≤ C * (1 + ‖x‖) ^ (-s))
     {f : UnitAddTorus d → X} (hf : MemLp f p volume) {R : ℝ} (hR : 1 ≤ R) :
     MemLp (fun x ↦ w x • f (proj (R • x))) p volume := by
-  have hk : AEStronglyMeasurable (fun x ↦ ‖w x‖ ^ p.toReal) volume :=
-    (hw.norm.aemeasurable.pow_const _).aestronglyMeasurable
-  obtain ⟨K, hK⟩ := exists_integral_norm_window_mul_comp_proj_smul_le_of_decay
-    hk hs C (fun x ↦ by
-      simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using hdecay x)
+  obtain ⟨K, hK⟩ := exists_integral_norm_window_pow_mul_le_of_decay hw hs C hdecay
   have hi := (hK (hf.integrable_norm_rpow hp0 hp) hR).1
   have hq := (quasiMeasurePreserving_proj (d := d)).comp
     (Measure.quasiMeasurePreserving_smul volume (zero_lt_one.trans_le hR).ne')
@@ -212,11 +220,8 @@ theorem tendsto_lpNorm_window_smul_comp_proj_of_decay
     {f : UnitAddTorus d → X} (hf : MemLp f p volume) :
     Tendsto (fun R : ℝ ↦ lpNorm (fun x ↦ w x • f (proj (R • x))) p volume) atTop
       (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
-  have hk : AEStronglyMeasurable (fun x ↦ ‖w x‖ ^ p.toReal) volume :=
-    (hw.norm.aemeasurable.pow_const _).aestronglyMeasurable
-  have hlim := tendsto_integral_window_mul_comp_proj_smul_of_decay
-    hk hs C (fun x ↦ by
-      simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using hdecay x)
+  obtain ⟨K, hK⟩ := exists_integral_norm_window_pow_mul_le_of_decay hw hs C hdecay
+  have hlim := tendsto_integral_window_mul_comp_proj_smul_of_bound hK
     (hf.integrable_norm_rpow hp0 hp)
   apply tendsto_lpNorm_smul_comp_of_tendsto_integral hp0 hp hw
     hf.aestronglyMeasurable _ hlim
