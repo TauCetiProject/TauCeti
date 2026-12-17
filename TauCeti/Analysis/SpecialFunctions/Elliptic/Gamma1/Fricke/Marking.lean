@@ -11,7 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Isogeny
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
 
 /-!
-# The Weil marking of the quotient by the point of `1/N`
+# The multiplicative marking of the quotient by the point of `1/N`
 
 For `z ∈ ℍ` and `N ≥ 1`, consider the lattice inclusion `ℤ z + ℤ ≤ ℤ z + ℤ / N`.
 The isogeny induced by the identity has degree `N` and preserves the invariant differential.
@@ -110,16 +110,15 @@ theorem quotientMarking_apply (ξ : Additive (rootsOfUnity N ℂ)) :
           (z.degree_quotientIsogeny N).symm)).toAdditive ξ) := by
   rw [quotientMarking, AddEquiv.trans_apply]
 
-/-- The inverse marking pairs the kernel generator with the dual kernel point and
-transports the resulting root of unity from the degree to the level. -/
+/-- The inverse marking pairs the kernel generator with the dual kernel point.
+Comparing in `ℂˣ` removes the transport from the degree to the level. -/
 @[simp]
-theorem quotientMarking_symm_apply
+theorem coe_quotientMarking_symm_apply
     (Q : (Hom.ofIsogeny (z.quotientIsogeny N).dual).pointMapHom.ker) :
-    (z.quotientMarking N).symm Q =
-      (MulEquiv.subgroupCongr (congrArg (fun n ↦ rootsOfUnity n ℂ)
-        (z.degree_quotientIsogeny N).symm)).toAdditive.symm
-        ((z.quotientIsogeny N).kerWeilPairing (NeZero.ne _) (z.quotientKerGenerator N).val Q) := by
-  rw [quotientMarking, AddEquiv.symm_trans_apply, kerGeneratorEquiv_apply_symm_apply]
+    ((z.quotientMarking N).symm Q).toMul.val =
+      ((z.quotientIsogeny N).kerWeilPairing (NeZero.ne _)
+        (z.quotientKerGenerator N).val Q).toMul.val := by
+  simp [quotientMarking, kerGeneratorEquiv_apply_symm_apply]
 
 /-- The defining pairing equation for the quotient marking. The first argument is the
 point of `1/N`, in coordinates with respect to the ordered periods `(z, 1)`. -/
@@ -136,12 +135,12 @@ theorem coe_quotientMarking_weilPairing
   have hST : S.val = T.val := rfl
   have hT := ((z.quotientIsogeny N).coe_torsionToDualKer S).symm
   rw [hST] at hT
-  rw [← pointMapHom_ofIsogeny_quotientIsogeny, Hom.pointMapHom_apply, hT]
+  rw [← pointMap_ofIsogeny_quotientIsogeny, hT]
   apply congrArg Subtype.val
-  rw [← AddEquiv.eq_symm_apply, quotientMarking_symm_apply]
+  rw [← AddEquiv.eq_symm_apply]
   apply Additive.toMul.injective
   apply Subtype.ext
-  simp only [MulEquiv.toAdditive_apply_symm_apply, toMul_ofMul, MulEquiv.subgroupCongr_symm_apply]
+  rw [coe_quotientMarking_symm_apply]
   -- The coordinate map uses AddSubgroup.torsionBy, with the same points as
   -- Submodule.torsionBy ℤ in the lift formula.
   refine ((z.quotientIsogeny N).coe_kerWeilPairing_of_lift (NeZero.ne _)
@@ -151,7 +150,7 @@ theorem coe_quotientMarking_weilPairing
   rw [Int.cast_zero, Int.cast_one] at hR
   simp [hR]
 
-/-- The Weil marking takes the standard primitive root to the class of `-z/N`. -/
+/-- The multiplicative marking takes the standard primitive root to the class of `-z/N`. -/
 @[simp]
 theorem coe_quotientMarking_exp :
     (z.quotientMarking N
@@ -163,49 +162,34 @@ theorem coe_quotientMarking_exp :
       ((z.periodPair.torsionEquivCoordinates N).symm ![(-1 : ℤ), (0 : ℤ)]) =
         .ofMul (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity := by
     apply Additive.toMul.injective
-    apply Subtype.ext
-    apply Units.ext
+    apply rootsOfUnity.coe_injective
     simpa using z.weilPairing_periodPair N 0 1 (-1) 0
   rw [← he, coe_quotientMarking_weilPairing, PeriodPair.torsionEquivCoordinates_symm_intCast]
   simp [neg_div]
 
 /-- The quotient by the point of `1/N` with a point of exact order `N` obtained
 by evaluating the dual kernel marking at `exp(2πi/N)`. -/
-def quotientWeilMarked : PointedWeierstrassCurve.exactOrder ℂ N :=
+def quotientMarkingExactOrder : PointedWeierstrassCurve.exactOrder ℂ N :=
   ⟨⟨(z.quotientPeriodPair N).weierstrassCurve, (z.quotientMarking N
     (.ofMul (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity)).val⟩, by
     rw [coe_quotientMarking_exp, ← quotientPointedWeierstrassCurve_def]
     exact z.quotientPointedWeierstrassCurve_mem_exactOrder N⟩
 
-/-- The underlying model is marked by the image of the standard primitive root. -/
-theorem val_quotientWeilMarked :
-    (z.quotientWeilMarked N).val = ⟨(z.quotientPeriodPair N).weierstrassCurve,
-      (z.quotientMarking N
-        (.ofMul (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity)).val⟩ := (rfl)
-
-/-- The Weil-marked quotient agrees with the analytic quotient marked by `-z/N`. -/
-theorem quotientWeilMarked_eq :
-    z.quotientWeilMarked N =
-      ⟨z.quotientPointedWeierstrassCurve N,
-        z.quotientPointedWeierstrassCurve_mem_exactOrder N⟩ := by
-  apply Subtype.ext
-  rw [val_quotientWeilMarked, coe_quotientMarking_exp, ← quotientPointedWeierstrassCurve_def]
-
 /-- Forgetting the order proof gives the analytic quotient marked by `-z/N`. -/
 @[simp]
-theorem coe_quotientWeilMarked :
-    (z.quotientWeilMarked N : PointedWeierstrassCurve ℂ) = z.quotientPointedWeierstrassCurve N :=
-  congrArg Subtype.val (z.quotientWeilMarked_eq N)
+theorem val_quotientMarkingExactOrder :
+    (z.quotientMarkingExactOrder N).val = z.quotientPointedWeierstrassCurve N := by
+  simp only [quotientMarkingExactOrder, coe_quotientMarking_exp,
+    ← quotientPointedWeierstrassCurve_def]
 
-/-- The change of variables `u ↦ -u/z` carries the quotient with its Weil marking to
-the standard marked curve at `-1/(Nz)`. The source is marked by the value of its Weil
-marking at `exp(2πi/N)`. The target is marked by the point of `1/N`. -/
+/-- The change of variables `u ↦ -u/z` sends the value of the multiplicative marking at
+`exp(2πi/N)` to the point of `1/N` on the standard curve at `-1/(Nz)`. -/
 @[simp]
-theorem frickeVariableChange_smul_quotientWeilMarked :
-    z.frickeVariableChange • z.quotientWeilMarked N =
+theorem frickeVariableChange_smul_quotientMarkingExactOrder :
+    z.frickeVariableChange • z.quotientMarkingExactOrder N =
       ⟨(frickeGL ℝ N • z).pointedWeierstrassCurve N,
         (frickeGL ℝ N • z).pointedWeierstrassCurve_mem_exactOrder⟩ := by
   apply Subtype.ext
-  simp [frickeVariableChange_def, smul_quotientPointedWeierstrassCurve]
+  simp
 
 end UpperHalfPlane
