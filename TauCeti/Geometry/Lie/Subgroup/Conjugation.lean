@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
-public import TauCeti.Algebra.Lie.Subalgebra.Normalizer
+public import Mathlib.Algebra.Lie.Normalizer
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import Mathlib.Algebra.Ring.Action.ConjAct

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Radical.Basic
 import TauCeti.Algebra.Lie.Solvable.Complement
+import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 
 /-!
 # A normal subgroup transverse to a given normal subgroup
