@@ -65,6 +65,13 @@ theorem distanceGraph_adj {i : ℕ} {x y : V} :
     (G.distanceGraph i).Adj x y ↔ x ≠ y ∧ G.dist x y = i := by
   rw [distanceGraph, fromRel_adj, dist_comm (u := y), or_self]
 
+/-- Two vertices at distance `i` are joined by a walk in the distance-`i` graph. -/
+theorem reachable_distanceGraph_of_dist_eq {i : ℕ} {x y : V} (h : G.dist x y = i) :
+    (G.distanceGraph i).Reachable x y := by
+  rcases eq_or_ne x y with rfl | hxy
+  · exact Reachable.refl _
+  · exact (distanceGraph_adj.2 ⟨hxy, h⟩).reachable
+
 /-- The distance-`1` graph of `G` is `G`. -/
 @[simp]
 theorem distanceGraph_one : G.distanceGraph 1 = G := by
@@ -126,9 +133,7 @@ theorem IsAntipodal.reachable_distanceGraph_diam_iff (h : G.IsAntipodal) {x y : 
       · exact Or.inr (h v u w (by rwa [dist_comm]) hvw huw)
   · rintro (rfl | hxy)
     · rfl
-    · by_cases hne : x = y
-      · rw [hne]
-      · exact (distanceGraph_adj.2 ⟨hne, hxy⟩).reachable
+    · exact reachable_distanceGraph_of_dist_eq hxy
 
 /-- An antipodal graph of diameter at least `2` has a disconnected distance-`diam` graph. -/
 theorem IsAntipodal.not_connected_distanceGraph_diam (h : G.IsAntipodal) (hd : 2 ≤ G.diam) :

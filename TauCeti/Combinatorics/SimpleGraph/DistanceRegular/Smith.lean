@@ -81,8 +81,7 @@ private theorem eq_of_reachable_of_adj_of_adj {i : ℕ}
   by_cases hadj : G.Adj u v
   · exact h1 u v hadj huv
   have hlt := (hu.reachable.trans hv.symm.reachable).one_lt_dist_of_ne_of_not_adj hne hadj
-  have hle := G.dist_le (Walk.cons hu (Walk.cons hv.symm Walk.nil))
-  simp only [Walk.length_cons, Walk.length_nil] at hle
+  have hle := hu.dist_le_two hv.symm
   exact h2 u v (by omega) huv
 
 namespace IsDistanceRegular
@@ -92,7 +91,7 @@ include hG
 
 /-- One direction of `SimpleGraph.IsDistanceRegular.reachable_distanceGraph_congr`, by induction
 on the walk. -/
-private theorem reachable_distanceGraph_of_dist_eq {i : ℕ} {x y x' y' : V}
+private theorem reachable_distanceGraph_of_dist_eq_dist {i : ℕ} {x y x' y' : V}
     (hr : (G.distanceGraph i).Reachable x y) (h : G.dist x y = G.dist x' y') :
     (G.distanceGraph i).Reachable x' y' := by
   obtain ⟨p⟩ := hr
@@ -113,8 +112,8 @@ private theorem reachable_distanceGraph_of_dist_eq {i : ℕ} {x y x' y' : V}
 depends only on the distance of `x` and `y`. -/
 theorem reachable_distanceGraph_congr (i : ℕ) {x y x' y' : V} (h : G.dist x y = G.dist x' y') :
     (G.distanceGraph i).Reachable x y ↔ (G.distanceGraph i).Reachable x' y' :=
-  ⟨fun hr ↦ hG.reachable_distanceGraph_of_dist_eq hr h,
-    fun hr ↦ hG.reachable_distanceGraph_of_dist_eq hr h.symm⟩
+  ⟨fun hr ↦ hG.reachable_distanceGraph_of_dist_eq_dist hr h,
+    fun hr ↦ hG.reachable_distanceGraph_of_dist_eq_dist hr h.symm⟩
 
 /-- If the distance-`i` graph joins no two vertices at distance `1` or `2` but joins all pairs at
 some distance `0 < h < diam`, then `a_h = 0`, `b_(h-1) ≤ 1` and `c_(h+1) ≤ 1`, so the degree
@@ -158,9 +157,8 @@ private theorem reachable_of_dist_eq_two_mul {i : ℕ}
   | succ m ih =>
     obtain ⟨u, hxu, huy⟩ := exists_adj_dist_eq (show G.dist x y = (2 * m + 1) + 1 by omega)
     obtain ⟨u', huu', hu'y⟩ := exists_adj_dist_eq huy
-    have hle := G.dist_le (Walk.cons hxu (Walk.cons huu' Walk.nil))
+    have hle := hxu.dist_le_two huu'
     have htri := hG.connected.dist_triangle (u := x) (v := u') (w := y)
-    simp only [Walk.length_cons, Walk.length_nil] at hle
     exact (hP2 x u' (by omega)).trans (ih hu'y)
 
 /-- If the distance-`i` graph joins all pairs at distance `2` but no adjacent vertices, it joins
@@ -181,22 +179,19 @@ private theorem intersectionA_one_eq_zero {i : ℕ}
     G.intersectionA 1 = 0 := by
   have := hG.connected.nonempty
   have tri (a b c : V) := hG.connected.dist_triangle (u := a) (v := b) (w := c)
-  have two (a b c : V) (hab : G.Adj a b) (hbc : G.Adj b c) : G.dist a c ≤ 2 := by
-    have := tri a b c
-    rwa [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hbc] at this
   obtain ⟨x, t, hxt⟩ := exists_dist_eq_of_le_diam hd
-  obtain ⟨p, hxp, hpt⟩ := exists_adj_dist_eq (show G.dist x t = 2 + 1 from hxt)
+  obtain ⟨p, hxp, hpt⟩ := exists_adj_dist_eq (show G.dist x t = 2 + 1 by omega)
   obtain ⟨m, hpm, hmt⟩ := exists_adj_dist_eq hpt
   have hmt' := dist_eq_one_iff_adj.1 hmt
-  have hxm : G.dist x m = 2 := le_antisymm (two x p m hxp hpm) (by have := tri x m t; omega)
+  have hxm : G.dist x m = 2 := le_antisymm (hxp.dist_le_two hpm) (by have := tri x m t; omega)
   have hm (v : V) (hmv : G.Adj m v) : (G.distanceGraph i).Reachable v t := by
     rcases hmv.diff_dist_adj (u := x) with h | h | h
     · exact absurd ((hP2 x m hxm).symm.trans (hP2 x v (h.trans hxm))) (h1 m v hmv)
     · have := tri x p v
       rw [dist_eq_one_iff_adj.2 hxp, dist_comm (u := p)] at this
-      exact (hP2 v p (le_antisymm (two v m p hmv.symm hpm.symm) (by omega))).trans (hP2 p t hpt)
+      exact (hP2 v p (le_antisymm (hmv.symm.dist_le_two hpm.symm) (by omega))).trans (hP2 p t hpt)
     · have := tri x v t
-      exact hP2 v t (le_antisymm (two v m t hmv.symm hmt') (by omega))
+      exact hP2 v t (le_antisymm (hmv.symm.dist_le_two hmt') (by omega))
   have ha := hG.card_adj_dist_eq_intersectionA m t
   rw [hmt] at ha
   rw [← ha, card_eq_zero, filter_eq_empty_iff]
@@ -225,8 +220,7 @@ private theorem dist_ne_dist_of_adj {i : ℕ}
     rintro rfl
     omega
   have hlt := (hG.connected.preconnected u z).one_lt_dist_of_ne_of_not_adj hne huz
-  have hle := hG.connected.dist_triangle (u := u) (v := y) (w := z)
-  rw [dist_eq_one_iff_adj.2 huy, dist_eq_one_iff_adj.2 hyz] at hle
+  have hle := huy.dist_le_two hyz
   exact hG.not_reachable_of_dist_eq_two_mul_add_one h1 hP2 m (heq ▸ hm)
     (hux.trans (hP2 u z (by omega)))
 
@@ -252,10 +246,6 @@ private theorem colorable_two_or_isAntipodal {i : ℕ} (hk : 3 ≤ G.intersectio
   have hP {x y : V} (hr : (G.distanceGraph i).Reachable x y) (x' y' : V)
       (h : G.dist x' y' = G.dist x y) : (G.distanceGraph i).Reachable x' y' :=
     (hG.reachable_distanceGraph_congr i h.symm).1 hr
-  have hPi (x y : V) (h : G.dist x y = i) : (G.distanceGraph i).Reachable x y := by
-    by_cases hxy : x = y
-    · rw [hxy]
-    · exact (distanceGraph_adj.2 ⟨hxy, h⟩).reachable
   -- no edge of `G` is joined, otherwise the distance-`i` graph would be connected
   have h1 (x y : V) (hxy : G.Adj x y) : ¬(G.distanceGraph i).Reachable x y := fun hr ↦
     hi ⟨fun u v ↦ Relation.reflTransGen_le_of_equivalence_of_le
@@ -270,9 +260,10 @@ private theorem colorable_two_or_isAntipodal {i : ℕ} (hk : 3 ≤ G.intersectio
       rintro rfl
       rw [dist_self] at h₀
       omega
-    have hi' : i = G.diam := h₀ ▸ hR x₀ y₀ hne (hPi x₀ y₀ h₀)
+    have hi' : i = G.diam := h₀ ▸ hR x₀ y₀ hne (reachable_distanceGraph_of_dist_eq h₀)
     refine isAntipodal_def.2 fun x y z hxy hxz hyz ↦ ?_
-    exact hR y z hyz ((hPi x y (hxy.trans hi'.symm)).symm.trans (hPi x z (hxz.trans hi'.symm)))
+    exact hR y z hyz ((reachable_distanceGraph_of_dist_eq (hxy.trans hi'.symm)).symm.trans
+      (reachable_distanceGraph_of_dist_eq (hxz.trans hi'.symm)))
   by_cases h2 : ∀ x y, G.dist x y = 2 → ¬(G.distanceGraph i).Reachable x y
   · refine Or.inr (hanti fun x y hxy hr ↦ ?_)
     have hpos := (hG.connected.preconnected x y).pos_dist_of_ne hxy
