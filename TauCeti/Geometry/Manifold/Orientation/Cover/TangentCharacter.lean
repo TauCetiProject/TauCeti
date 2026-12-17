@@ -18,17 +18,17 @@ Let `M` be a `C¹` manifold modelled on a finite-dimensional real normed space `
 `I : ModelWithCorners ℝ E H`. The orientation character of `M` at `x : M` is the orientation
 character of its tangent bundle:
 `w₁ : π₁(M, x) →* ℤˣ`, sending a loop to the sign of the permutation of the two orientations of
-`TₓM` obtained by parallel transporting them around the loop. All declarations below are in the
-`TauCeti.Manifold.OrientationCover` namespace; the main results are:
+`TₓM` obtained by continuing them around the loop (lifting it to the orientation double cover).
+All declarations below are in the `TauCeti.Manifold.OrientationCover` namespace; the main results
+are:
 
 * `orientable_iff_tangentOrientationCharacter_eq_one`:
   a connected manifold is orientable (`TauCeti.Orientable I M`) exactly when its tangent
   orientation character is trivial.
-* `exists_tangentOrientationCharacter_eq_neg_one_of_not_orientable`:
-  if `M` is connected and not orientable, there is a fundamental group element with orientation
-  character `-1`. This is the loop-existence input to the odd-dimensional orientation argument.
-* `exists_path_tangentOrientationCharacter_eq_neg_one`:
-  the same stated with an actual loop `γ : Path x x`.
+* `not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one`:
+  if `M` is connected, non-orientability is equivalent to the existence of a fundamental group
+  element with orientation character `-1`. This is the loop-existence input to the
+  odd-dimensional orientation argument.
 * `not_joined_const_of_tangentOrientationCharacter_eq_neg_one`:
   a loop with orientation character `-1` is not freely homotopic to a constant loop, so its free
   homotopy class is nontrivial.
@@ -70,15 +70,6 @@ abbrev tangentOrientationCharacter (I : ModelWithCorners ℝ E H) [IsManifold I 
     (fun x : M => TangentSpace I x)
     (Fintype.card_fin (Module.finrank ℝ E)) x
 
-@[simp]
-theorem tangentOrientationCharacter_apply (I : ModelWithCorners ℝ E H) [IsManifold I 1 M]
-    (x : M) (g : FundamentalGroup M x) :
-    tangentOrientationCharacter I x g =
-      TauCeti.VectorBundleOrientationCover.orientationCharacter E
-    (fun x : M => TangentSpace I x)
-        (Fintype.card_fin (Module.finrank ℝ E)) x g :=
-  rfl
-
 /-- **Orientability is triviality of the orientation character.** A connected manifold is
 orientable exactly when its tangent orientation character is trivial. -/
 theorem orientable_iff_tangentOrientationCharacter_eq_one [ConnectedSpace M] (x : M) :
@@ -96,45 +87,36 @@ theorem tangentOrientationCharacter_eq_one_of_orientable (h : TauCeti.Orientable
   obtain ⟨o⟩ := (TauCeti.orientable_iff_nonempty_vectorBundleOrientation (I := I) (M := M)).mp h
   exact o.orientationCharacter_eq_one (hι := Fintype.card_fin (Module.finrank ℝ E)) (b := x) g
 
-/-- **Existence of an orientation-reversing loop.** If a connected manifold is not orientable,
-some loop in the fundamental group has orientation character `-1`. -/
-theorem exists_tangentOrientationCharacter_eq_neg_one_of_not_orientable
-    [ConnectedSpace M] (h : ¬ TauCeti.Orientable I M) (x : M) :
-    ∃ g : FundamentalGroup M x, tangentOrientationCharacter I x g = -1 := by
-  have hne : tangentOrientationCharacter I x ≠ 1 := by
-    intro h1
-    exact h ((orientable_iff_tangentOrientationCharacter_eq_one x).mpr h1)
-  by_contra hnone
-  apply hne
-  refine MonoidHom.ext fun g => ?_
-  rcases Int.units_eq_one_or (tangentOrientationCharacter I x g) with h1 | h1
-  · simpa using h1
-  · exact (hnone ⟨g, h1⟩).elim
-
-/-- **Existence of an orientation-reversing loop, `Path` form.** If a connected manifold is not
-orientable, there is a loop `γ : Path x x` whose based homotopy class has orientation character
-`-1`. -/
-theorem exists_path_tangentOrientationCharacter_eq_neg_one
-    [ConnectedSpace M] (h : ¬ TauCeti.Orientable I M) (x : M) :
-    ∃ γ : Path x x,
-      tangentOrientationCharacter I x
-        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = -1 := by
-  obtain ⟨g, hg⟩ := exists_tangentOrientationCharacter_eq_neg_one_of_not_orientable h x
-  refine ⟨Quotient.out g.toPath, ?_⟩
-  rwa [FundamentalGroup.fromPath_mk_out g]
-
 /-- **A manifold is non-orientable exactly when an orientation-reversing loop exists.** -/
 theorem not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
     [ConnectedSpace M] (x : M) :
     ¬ TauCeti.Orientable I M ↔
       ∃ g : FundamentalGroup M x, tangentOrientationCharacter I x g = -1 := by
-  refine ⟨fun h ↦ exists_tangentOrientationCharacter_eq_neg_one_of_not_orientable h x, ?_⟩
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hne : tangentOrientationCharacter I x ≠ 1 := by
+      intro h1
+      exact h ((orientable_iff_tangentOrientationCharacter_eq_one x).mpr h1)
+    by_contra hnone
+    apply hne
+    refine MonoidHom.ext fun g => ?_
+    rcases Int.units_eq_one_or (tangentOrientationCharacter I x g) with h1 | h1
+    · simpa using h1
+    · exact (hnone ⟨g, h1⟩).elim
   rintro ⟨g, hg⟩ hO
   have h1 := tangentOrientationCharacter_eq_one_of_orientable hO x g
   rw [h1] at hg
   exact (neg_units_ne_self (1 : ℤˣ)) hg.symm
 
 /-! ### Nontriviality of the free homotopy class -/
+
+/-- The free-loop orientation character of `γ.toCircle` is the tangent orientation character of
+the based homotopy class of `γ`. -/
+lemma freeLoopOrientationCharacter_toCircle_eq_tangentOrientationCharacter {x : M} (γ : Path x x) :
+    TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
+        (fun x : M => TangentSpace I x) (Fintype.card_fin (Module.finrank ℝ E)) γ.toCircle =
+      tangentOrientationCharacter I x
+        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) := by
+  rw [TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_toCircle]
 
 /-- **An orientation-reversing free loop is not freely homotopic to a constant loop.** The free
 loop `f` is not joined in `C(S¹, M)` to any constant loop. -/
@@ -165,25 +147,8 @@ theorem not_joined_const_of_tangentOrientationCharacter_eq_neg_one {x : M} (γ :
   have hf : TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
       (fun x : M => TangentSpace I x) (Fintype.card_fin (Module.finrank ℝ E))
       γ.toCircle = -1 := by
-    rw [TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_toCircle]
-    change tangentOrientationCharacter I x
-      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = -1
+    rw [freeLoopOrientationCharacter_toCircle_eq_tangentOrientationCharacter]
     exact hγ
   exact not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one (I := I) hf y
-
-/-- **Existence of an orientation-reversing free loop.** On a connected non-orientable manifold
-there is a free loop with orientation character `-1`. -/
-theorem exists_freeLoop_orientationCharacter_eq_neg_one [ConnectedSpace M]
-    (h : ¬ TauCeti.Orientable I M) (x : M) :
-    ∃ f : C(Circle, M),
-      TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-        (fun x : M => TangentSpace I x)
-        (Fintype.card_fin (Module.finrank ℝ E)) f = -1 := by
-  obtain ⟨γ, hγ⟩ := exists_path_tangentOrientationCharacter_eq_neg_one h x
-  refine ⟨γ.toCircle, ?_⟩
-  rw [TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_toCircle]
-  change tangentOrientationCharacter I x
-    (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = -1
-  exact hγ
 
 end TauCeti.Manifold.OrientationCover

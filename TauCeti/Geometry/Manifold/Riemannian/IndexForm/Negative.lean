@@ -11,9 +11,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Basic
 /-!
 # A negative index-form direction from a parallel normal field
 
-If a smooth field `V` along a curve is parallel, nonzero, orthogonal to the curve velocity at every
-parameter, and the curvature is positive on the span of `V` and the velocity, then the index form
-of `V` is strictly negative.
+If a smooth field `V` along a curve is parallel, nonzero and orthogonal to the curve velocity on
+an interval `[a, b]`, and the curvature is positive for every independent pair of tangent vectors
+at the points of `γ` on `[a, b]`, then the index form of `V` is strictly negative.
 
 ## References
 
@@ -42,35 +42,35 @@ curvature. -/
 theorem indexForm_neg_of_parallel_normal {a b : ℝ} (hab : a < b)
     (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 1
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
-    (hVpar : ∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0)
-    (hVnormal : ∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0)
-    (hVne : ∀ t, V t ≠ 0)
-    (hvelne : ∀ t, curveVelocity I γ t ≠ 0)
-    (hK : ∀ x (u v : TangentSpace I x), LinearIndependent ℝ ![u, v] →
-      0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor x u v v) u) :
+    (hVpar : ∀ t ∈ Icc a b, alongCurve (leviCivitaConnection I M) γ V t = 0)
+    (hVnormal : ∀ t ∈ Icc a b, inner ℝ (V t) (curveVelocity I γ t) = 0)
+    (hVne : ∀ t ∈ Icc a b, V t ≠ 0)
+    (hvelne : ∀ t ∈ Icc a b, curveVelocity I γ t ≠ 0)
+    (hK : ∀ t ∈ Icc a b, ∀ u v : TangentSpace I (γ t), LinearIndependent ℝ ![u, v] →
+      0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor (γ t) u v v) u) :
     TauCeti.Manifold.indexForm I γ V V a b < 0 := by
   have hcont : Continuous (TauCeti.Manifold.indexFormIntegrand I γ V V) :=
     TauCeti.Manifold.continuous_indexFormIntegrand hVsmooth hVsmooth
-  have hlt : ∀ t, TauCeti.Manifold.indexFormIntegrand I γ V V t < 0 := by
-    intro t
-    rw [TauCeti.Manifold.indexFormIntegrand_def, hVpar t]
+  have hlt : ∀ t ∈ Icc a b, TauCeti.Manifold.indexFormIntegrand I γ V V t < 0 := by
+    intro t ht
+    rw [TauCeti.Manifold.indexFormIntegrand_def, hVpar t ht]
     simp only [inner_zero_left, zero_sub]
     have hli : LinearIndependent ℝ ![V t, curveVelocity I γ t] := by
       apply linearIndependent_of_ne_zero_of_inner_eq_zero
       · intro i
         fin_cases i
-        · exact hVne t
-        · exact hvelne t
+        · exact hVne t ht
+        · exact hvelne t ht
       · intro i j hij
-        fin_cases i <;> fin_cases j <;> simp_all [hVnormal t, real_inner_comm]
-    have hpos := hK (γ t) (V t) (curveVelocity I γ t) hli
+        fin_cases i <;> fin_cases j <;> simp_all [hVnormal t ht, real_inner_comm]
+    have hpos := hK t ht (V t) (curveVelocity I γ t) hli
     exact neg_lt_zero.mpr hpos
   have hle : ∀ t ∈ Ioc a b,
       TauCeti.Manifold.indexFormIntegrand I γ V V t ≤ (0 : ℝ) :=
-    fun t _ ↦ (hlt t).le
+    fun t ht ↦ (hlt t (Ioc_subset_Icc_self ht)).le
   have hex : ∃ c ∈ Icc a b,
       TauCeti.Manifold.indexFormIntegrand I γ V V c < (0 : ℝ) :=
-    ⟨a, ⟨le_rfl, hab.le⟩, hlt a⟩
+    ⟨a, ⟨le_rfl, hab.le⟩, hlt a ⟨le_rfl, hab.le⟩⟩
   have hltint : (∫ t in a..b, TauCeti.Manifold.indexFormIntegrand I γ V V t) <
       ∫ _ in a..b, (0 : ℝ) :=
     intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hab

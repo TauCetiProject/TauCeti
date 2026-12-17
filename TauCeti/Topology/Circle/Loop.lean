@@ -55,6 +55,7 @@ public section
 noncomputable section
 
 open unitInterval
+open Set
 open scoped Topology.Homotopy
 
 namespace TauCeti
@@ -233,6 +234,30 @@ theorem toBasedLoop_toCircle (f : C(Circle, X)) : f.toBasedLoop.toCircle = f := 
 end ContinuousMap
 
 namespace TauCeti
+
+variable {M : Type*} [TopologicalSpace M]
+
+/-- The free loop `C(Circle, M)` represented by a closed curve `γ` on `[0, 1]`.  The circle point
+`unitToCircle t` is sent to `γ t`. -/
+def loopOfClosedCurve (γ : ℝ → M) (hcont : ContinuousOn γ (Icc (0 : ℝ) 1))
+    (hclosed : γ 0 = γ 1) : C(Circle, M) :=
+  (Path.ofLine hcont rfl hclosed.symm).toCircle
+
+/-- The loop `loopOfClosedCurve γ hcont hclosed` sends `unitToCircle t` to `γ t`. -/
+@[simp] theorem loopOfClosedCurve_unitToCircle (γ : ℝ → M)
+    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 0 = γ 1) (t : unitInterval) :
+    loopOfClosedCurve γ hcont hclosed (unitToCircle t) = γ (t : ℝ) := by
+  simp only [loopOfClosedCurve, Path.toCircle_unitToCircle]
+  rfl
+
+/-- A free loop whose values on `unitToCircle` agree with `γ` is the loop of `γ`. -/
+theorem eq_loopOfClosedCurve_of_eqOn_unitToCircle {γ : ℝ → M}
+    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 0 = γ 1)
+    {ℓ : C(Circle, M)} (h : ∀ t : unitInterval, ℓ (unitToCircle t) = γ (t : ℝ)) :
+    ℓ = loopOfClosedCurve γ hcont hclosed := by
+  apply ContinuousMap.ext_unitToCircle
+  intro t
+  rw [h t, loopOfClosedCurve_unitToCircle]
 
 /-- The `(p, q)` curve `t ↦ (exp (2πipt), exp (2πiqt))` on the torus `S¹ × S¹`, a loop at
 `(1, 1)` winding `p` times around the first circle and `q` times around the second. -/

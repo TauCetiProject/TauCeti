@@ -112,6 +112,25 @@ theorem curveVelocityLift_snd (γ : 𝕜 → M) (t : 𝕜) :
     (curveVelocityLift I γ t).snd = curveVelocity I γ t := by
   rw [curveVelocityLift_apply]
 
+/-- A periodic velocity lift at the endpoints, for a geodesic loop with periodic velocity. -/
+theorem curveVelocityLift_eq_of_periodic (hγ1 : γ 1 = γ 0)
+    (hvel : Function.Periodic (curveVelocity I γ) 1) :
+    curveVelocityLift I γ 0 = curveVelocityLift I γ 1 := by
+  rw [curveVelocityLift_apply, curveVelocityLift_apply]
+  have hc : curveVelocity I γ 1 = curveVelocity I γ 0 := hvel.eq
+  apply TotalSpace.ext hγ1.symm
+  exact (heq_of_eq hc).symm
+
+/-- Endpoint velocity matching from equality of the velocity lifts at `0` and `1`. -/
+theorem curveVelocity_cast_eq_of_curveVelocityLift_eq (hper : γ 1 = γ 0)
+    (hvel : curveVelocityLift I γ 0 = curveVelocityLift I γ 1) :
+    hper ▸ curveVelocity I γ 1 = curveVelocity I γ 0 := by
+  have h : (TotalSpace.mk' E (γ 0) (curveVelocity I γ 0) : TangentBundle I M) =
+      TotalSpace.mk' E (γ 1) (curveVelocity I γ 1) := by
+    rw [← curveVelocityLift_apply (I := I) γ 0, ← curveVelocityLift_apply (I := I) γ 1]
+    exact hvel
+  exact eq_of_heq (rec_heq_of_heq hper (TotalSpace.ext_iff.mp h).2.symm)
+
 /-- Two curves which agree within `s` near `t`, and at `t`, have the same velocity lift within
 `s` at `t`. No differentiability is assumed; the velocities are compared as points of the tangent
 bundle, since the two curves pass through `t` at propositionally equal points. -/
