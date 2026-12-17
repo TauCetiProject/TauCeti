@@ -32,8 +32,7 @@ namespace AdditiveGroup
 private theorem eq_zero_of_zpowers {q : WithConv (coordinateHopfAlgebra k →ₐ[k] k)}
     (hq : (gaPointsMulEquiv q).toAdd ≠ 0) {x : coordinateHopfAlgebra k}
     (hx : ∀ n : ℤ, (q ^ n).ofConv x = 0) : x = 0 := by
-  let e := SymmetricAlgebra.equivPolynomial (R := k)
-  apply e.injective
+  apply (SymmetricAlgebra.equivPolynomial (R := k)).injective
   rw [map_zero]
   let t (n : ℤ) := (n : k) * (gaPointsMulEquiv q).toAdd
   have hi : (Set.range t).Infinite := Set.infinite_range_intCast_mul hq
@@ -43,10 +42,8 @@ private theorem eq_zero_of_zpowers {q : WithConv (coordinateHopfAlgebra k →ₐ
   have ht : t n = (q ^ n).ofConv (SymmetricAlgebra.ι k k 1) := by
     rw [← toAdd_gaPointsMulEquiv, map_zpow, toAdd_zpow, zsmul_eq_mul]
   -- The infinite evaluation criterion leaves membership in its equalizer set.
-  rw [Set.mem_ofPred_eq]
-  rw [ht, Polynomial.eval_zero, ← Polynomial.coe_aeval_eq_eval, Polynomial.aeval_algHom_apply,
-    ← SymmetricAlgebra.equivPolynomial_symm_apply]
-  exact (congrArg (q ^ n).ofConv (e.symm_apply_apply x)).trans (hx n)
+  rw [Set.mem_ofPred_eq, ht, Polynomial.eval_zero, SymmetricAlgebra.eval_equivPolynomial]
+  exact hx n
 
 /-- For a homomorphism from the additive group to any affine group over a field
 of characteristic zero, the powers of the image of a nonzero parameter are

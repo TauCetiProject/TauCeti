@@ -88,13 +88,10 @@ and the linear coefficient is its value at the transvection generator. -/
 theorem symplecticTransvectionComap_ι (v : M) (ℓ : Module.Dual R (Module.End R M)) :
     hω.symplecticTransvectionComap v (SymmetricAlgebra.ι R _ ℓ) =
       Polynomial.C (ℓ ((ω v).smulRight v)) * Polynomial.X + Polynomial.C (ℓ 1) := by
-  have he (r : R) : SymmetricAlgebra.equivPolynomial (SymmetricAlgebra.ι R R r) =
-      Polynomial.C r * Polynomial.X := by
-    nth_rw 1 [← mul_one r, ← smul_eq_mul]
-    rw [map_smul, map_smul, SymmetricAlgebra.equivPolynomial_ι_one, Polynomial.smul_eq_C_mul]
   simp only [symplecticTransvectionComap, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
     SymmetricAlgebra.translation_ι, map_add, SymmetricAlgebra.map_apply_ι, AlgHom.commutes,
-    he, Module.Dual.eval_apply, symplecticTransvectionAffineMap_linear_apply,
+    SymmetricAlgebra.equivPolynomial_ι, Module.Dual.eval_apply,
+    symplecticTransvectionAffineMap_linear_apply,
     one_smul, symplecticTransvectionAffineMap_zero, ← Polynomial.C_eq_algebraMap]
 
 /-- Pullback followed by specialization at `r` evaluates at the actual transvection. -/
