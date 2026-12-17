@@ -32,8 +32,7 @@ open scoped Isocrystal
 
 namespace TauCeti.WittVector.FractionRing
 
-open _root_.WittVector.FractionRing
-  (frobenius_algebraMap p_ne_zero map map_algebraMap map_frobenius)
+open _root_.WittVector.FractionRing (frobenius_algebraMap p_ne_zero)
 
 section Domain
 
@@ -50,8 +49,7 @@ variable {p k}
 theorem padicMap_coe (z : ℤ_[p]) :
     padicMap p k (z : ℚ_[p]) =
       algebraMap (WittVector p k) K(p, k) (padicConstants p k z) := by
-  rw [← PadicInt.algebraMap_apply]
-  simp only [padicMap, IsFractionRing.map, IsLocalization.map_eq]
+  rw [← PadicInt.algebraMap_apply, padicMap, IsFractionRing.map_algebraMap]
 
 /-- The Frobenius of `K(p, k)` fixes the image of `ℚ_[p]`. -/
 @[simp]
@@ -68,16 +66,16 @@ variable {L : Type*} [CommRing L] [IsDomain L] [CharP L p]
 
 /-- The map of fraction fields preserves the `p`-adic constant embedding. -/
 theorem map_comp_padicMap (i : k →+* L) (hi : Function.Injective i) :
-    (map (p := p) i hi).comp (padicMap p k) = padicMap p L := by
+    (_root_.WittVector.FractionRing.map (p := p) i hi).comp (padicMap p k) = padicMap p L := by
   apply IsFractionRing.ringHom_ext (A := ℤ_[p])
   intro z
-  simp only [RingHom.comp_apply, PadicInt.algebraMap_apply, padicMap_coe, map_algebraMap,
-    map_padicConstants]
+  simp only [RingHom.comp_apply, PadicInt.algebraMap_apply, padicMap_coe,
+    _root_.WittVector.FractionRing.map_algebraMap, map_padicConstants]
 
 /-- The map of fraction fields sends `padicMap p k q` to `padicMap p L q`. -/
 @[simp]
 theorem map_padicMap (i : k →+* L) (hi : Function.Injective i) (q : ℚ_[p]) :
-    map (p := p) i hi (padicMap p k q) = padicMap p L q :=
+    _root_.WittVector.FractionRing.map (p := p) i hi (padicMap p k q) = padicMap p L q :=
   DFunLike.congr_fun (map_comp_padicMap i hi) q
 
 end Domain
@@ -96,7 +94,8 @@ private theorem exists_padicMap_eq_of_frobenius_eq_self_field {x : K(p, k)}
     IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
       (_root_.WittVector.irreducible p (k := k)) hx
   have hx' : x = (p : K(p, k)) ^ n * algebraMap (WittVector p k) K(p, k) u := by
-    simpa only [Units.smul_def, Algebra.smul_def, map_natCast, mul_comm] using hu
+    rw [Units.smul_def, Algebra.smul_def, map_natCast] at hu
+    exact hu.trans (mul_comm _ _)
   rw [hx'] at h ⊢
   rw [map_mul, map_zpow₀, map_natCast, frobenius_algebraMap] at h
   have hinj := IsFractionRing.injective (WittVector p k) K(p, k)
@@ -118,12 +117,13 @@ theorem frobenius_eq_self_iff_mem_range_padicMap {x : K(p, k)} :
     φ(p, k) x = x ↔ x ∈ (padicMap p k).range := by
   refine ⟨fun h => ?_, fun ⟨q, hq⟩ => hq ▸ frobenius_padicMap q⟩
   let L := FractionRing k
-  have : CharP L p := IsFractionRing.charP_of_isFractionRing k p
-  have : PerfectRing L p := IsLocalization.perfectRing p (nonZeroDivisors k) L
+  letI : CharP L p := IsFractionRing.charP_of_isFractionRing k p
+  letI : PerfectRing L p := IsLocalization.perfectRing p (nonZeroDivisors k) L
   let i : k →+* L := algebraMap k L
   have hi : Function.Injective i := IsFractionRing.injective k L
-  let f := map (p := p) i hi
-  have hfixed : φ(p, L) (f x) = f x := (map_frobenius i hi x).symm.trans (congrArg f h)
+  let f := _root_.WittVector.FractionRing.map (p := p) i hi
+  have hfixed : φ(p, L) (f x) = f x :=
+    (_root_.WittVector.FractionRing.map_frobenius i hi x).symm.trans (congrArg f h)
   obtain ⟨q, hq⟩ := exists_padicMap_eq_of_frobenius_eq_self_field hfixed
   exact ⟨q, f.injective ((map_padicMap i hi q).trans hq)⟩
 

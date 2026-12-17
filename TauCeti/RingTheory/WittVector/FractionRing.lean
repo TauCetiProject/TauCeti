@@ -31,8 +31,6 @@ unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 * `WittVector.FractionRing.iterate_frobenius_algebraMap`: an iterate of the Frobenius of
   `K(p, k)` commutes with `algebraMap` from `W(k)`, acting there as the Witt vector Frobenius.
 * `WittVector.FractionRing.frobenius_algebraMap`: `φ(p, k)` extends the Witt vector Frobenius.
-* `WittVector.FractionRing.map`: an injective map of domains induces a map of the Witt vector
-  fraction fields; `WittVector.FractionRing.map_frobenius` shows that it commutes with Frobenius.
 * `WittVector.FractionRing.eq_zero_of_frobenius_mul_p_pow_eq`: in `K(p, k)`,
   `φ(a) p ^ n = a` with `n ≥ 1` forces `a = 0`.
 * `WittVector.FractionRing.valuation_frobenius`: for a perfect field `k`, the Frobenius
@@ -43,6 +41,14 @@ unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 public section
 
 open scoped Isocrystal
+
+/-- The induced map of fraction rings agrees with the original map on integral inputs. -/
+theorem IsFractionRing.map_algebraMap {A B K L : Type*} [CommRing A] [CommRing B]
+    [IsDomain B] [CommRing K] [Algebra A K] [IsFractionRing A K]
+    [CommRing L] [Algebra B L] [IsFractionRing B L] {j : A →+* B}
+    (hj : Function.Injective j) (a : A) :
+    IsFractionRing.map hj (algebraMap A K a) = algebraMap B L (j a) := by
+  simp only [IsFractionRing.map, IsLocalization.map_eq]
 
 namespace WittVector.FractionRing
 
@@ -130,7 +136,7 @@ omit [IsDomain k] [CharP k p] in
 theorem map_algebraMap (i : k →+* L) (hi : Function.Injective i) (a : WittVector p k) :
     map (p := p) i hi (algebraMap (WittVector p k) K(p, k) a) =
       algebraMap (WittVector p L) K(p, L) (_root_.WittVector.map i a) := by
-  simp only [map, IsFractionRing.map, IsLocalization.map_eq]
+  rw [map, IsFractionRing.map_algebraMap]
 
 /-- The map of fraction fields commutes with Frobenius over perfect domains. -/
 @[simp]
@@ -165,8 +171,8 @@ theorem valuation_frobenius (x : K(p, k)) :
   valuation_ringEquivOfRingEquiv (frobeniusEquiv p k)
     (IsLocalRing.map_ringEquiv_maximalIdeal (frobeniusEquiv p k)).symm x
 
-/-- For a perfect field `k`, `p` is a uniformizer of the valuation of `K(p, k)` attached to the
-discrete valuation ring `W(k)`. -/
+/-- For a perfect field `k`, `p` is a uniformizer of the valuation of the discrete valuation
+ring `W(k)`. -/
 theorem isUniformizer_natCast :
     ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)).IsUniformizer
       (p : K(p, k)) := by
