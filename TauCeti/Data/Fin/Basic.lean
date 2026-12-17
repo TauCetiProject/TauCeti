@@ -32,7 +32,7 @@ range, so the value is a `dite` rather than a plain application.
 
 Partial products of tuples, the cyclic rotation `finRotate`, and the embeddings `Fin.succAbove`
 with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
-`TauCeti.Data.Fin.Rotate` and `TauCeti.Data.Fin.SuccAbove`.
+`TauCeti.Logic.Equiv.Fin.Rotate` and `TauCeti.Data.Fin.SuccAbove`.
 
 ## Main results
 
@@ -69,6 +69,10 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
   summands split off.
 * `Fin.natCast_ne_zero`: the cast of a natural number `0 < a < n` to `Fin n` (under
   `open Fin.NatCast`) is nonzero.
+* `Fin.forall_iff_forall_mod`: a statement about every `i : Fin n` is one about every `i % n`,
+  `i : ℕ`.
+* `Fin.image_range_ofNat_eq_image_univ`: reading a tuple of length `k` at the first `m ≥ k`
+  times modulo `k` visits every entry.
 * `Fin.val_one_of_two_le`: the element `1` of `Fin m` has value `1` once `2 ≤ m`.
 * `Fin.two_mul_val_lt_two_mul_add_one` and `Fin.two_mul_val_add_one_lt_two_mul_add_one`: the
   indices `2 * k` and `2 * k + 1`, for `k : Fin ℓ`, lie in `Fin (2 * ℓ + 1)`.
@@ -372,6 +376,26 @@ theorem Ioo_eq_empty_of_le_two {n : ℕ} (hn : n ≤ 2) (a b : Fin n) : Finset.I
 theorem eq_empty_of_subset_Ioo_of_le_two {n : ℕ} (hn : n ≤ 2) {a b : Fin n}
     {s : Finset (Fin n)} (hs : s ⊆ Finset.Ioo a b) : s = ∅ :=
   Finset.subset_empty.1 (hs.trans (Ioo_eq_empty_of_le_two hn a b).subset)
+
+/-- A statement holds at every `i : Fin n` exactly when it holds at `i % n` for every natural
+number `i`. -/
+theorem forall_iff_forall_mod {n : ℕ} [NeZero n] {P : Fin n → Prop} :
+    (∀ i, P i) ↔ ∀ i : ℕ, P ⟨i % n, Nat.mod_lt _ (Nat.pos_of_neZero n)⟩ :=
+  ⟨fun h _ ↦ h _, fun h i ↦ by simpa only [Nat.mod_eq_of_lt i.isLt] using h i⟩
+
+/-- Reading a tuple of length `k` at the first `m` times modulo `k`, with `k ≤ m`, visits exactly
+the entries of the tuple. -/
+theorem image_range_ofNat_eq_image_univ {α : Type*} [DecidableEq α] {k m : ℕ} [NeZero k]
+    (w : Fin k → α) (hkm : k ≤ m) :
+    (Finset.range m).image (fun i => w (Fin.ofNat k i)) = Finset.univ.image w := by
+  ext x
+  constructor
+  · rintro hx
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
+  · rintro hx
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_image.mpr ⟨i.val, Finset.mem_range.mpr (by omega), by simp⟩
 
 end Fin
 

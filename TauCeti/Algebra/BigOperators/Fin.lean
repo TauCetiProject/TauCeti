@@ -19,7 +19,7 @@ import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.PrefixCount
-import TauCeti.Data.Fin.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Fin.SuccAbove
 
 /-!

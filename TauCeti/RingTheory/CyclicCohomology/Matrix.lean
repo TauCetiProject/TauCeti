@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.RingTheory.CyclicCohomology.Cohomology
 public import TauCeti.RingTheory.CyclicCohomology.ConnesOperator
 import TauCeti.Data.Fin.Basic
-import TauCeti.Data.Fin.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Fin.SuccAbove
 
 /-!

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.Ring
-import TauCeti.Data.Fin.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Equivalences for finite indices and consecutive blocks of natural numbers

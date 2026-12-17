@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Fin.Mk
-import TauCeti.Data.Fin.Rotate
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Logic.Function.Iterate
 

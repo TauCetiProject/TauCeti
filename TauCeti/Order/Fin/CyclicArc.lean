@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 
 import TauCeti.Data.Fin.Basic
-import TauCeti.Data.Fin.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Cyclic arcs between selected positions of a finite ordinal

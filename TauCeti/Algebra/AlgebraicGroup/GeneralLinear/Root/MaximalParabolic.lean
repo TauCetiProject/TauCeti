@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RationalWeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 import Mathlib.GroupTheory.Perm.Fin
-import TauCeti.Data.Fin.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Finset.Inversions
 import TauCeti.GroupTheory.Coxeter.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient

@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.TraceWord.Bipartite.Basic
 public import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Combinatorics.TraceWord.Bipartite.Coding
 import TauCeti.Combinatorics.TraceWord.Coding
-import TauCeti.Data.Fin.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Weighted counts for bipartite non-backtracking walks

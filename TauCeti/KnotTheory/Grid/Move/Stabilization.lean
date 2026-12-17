@@ -8,7 +8,7 @@ module
 public import Mathlib.Order.SuccPred.Fin
 public import Mathlib.Order.SuccPred.Relation
 public import TauCeti.KnotTheory.Grid.Move.Basic
-import TauCeti.Data.Fin.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Reducing grid stabilizations to two corner types

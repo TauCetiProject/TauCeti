@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Polygon.Basic
-public import TauCeti.Data.Fin.Rotate
+public import TauCeti.Logic.Equiv.Fin.Rotate
 public import TauCeti.Data.Fin.SuccAbove
 
 import Mathlib.Algebra.Group.Fin.Basic

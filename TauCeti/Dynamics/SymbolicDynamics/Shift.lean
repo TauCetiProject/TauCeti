@@ -14,7 +14,8 @@ public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.Logic.Equiv.Fin.Rotate
 
 import Mathlib.Data.Nat.Periodic
-import TauCeti.Data.Fin.Rotate
+import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Iterates of the shift

@@ -16,8 +16,8 @@ indexed by a sum of two blocks.
 
 ## Main results
 
-* `Fin.exists_orderHom_succAbove_eq`: each `l.succAbove` has a monotone retraction on the
-  indices different from `l`.
+* `Fin.exists_orderHom_succAbove_eq`: each face map `l.succAbove : Fin (m + 1) → Fin (m + 2)` has
+  a monotone retraction on the indices different from `l`.
 * `Fin.insertNth_insertNth`: two insertions into a tuple commute, up to reindexing by `succAbove`
   and `predAbove`; the dual of Mathlib's `Fin.removeNth_removeNth_eq_swap`.
 * `Fin.insertNth_append_castAdd` and `Fin.insertNth_append_natAdd`: insertion into either block
