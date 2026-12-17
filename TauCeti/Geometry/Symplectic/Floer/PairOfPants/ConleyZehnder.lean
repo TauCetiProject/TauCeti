@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Index
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.DecayingPerturbation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix

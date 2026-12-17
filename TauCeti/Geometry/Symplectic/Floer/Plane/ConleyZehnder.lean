@@ -9,9 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Index
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
-import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation.Index
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
