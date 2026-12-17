@@ -506,6 +506,7 @@ theorem eval_hasseDeriv_hermiteBasis [DecidableEq ι] (x : Σ i, Fin (m i)) (j :
     (hasseDeriv l (hermiteBasis ha m x : R[X])).eval (a j) =
       if x = ⟨j, l⟩ then 1 else 0 := by
   rw [← hermiteBasis_repr ha m _ ⟨j, l⟩, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Every polynomial of degree below `∑ i, m i` is the combination of the Hermite basis with its
 Hasse jets at the nodes as coefficients. -/

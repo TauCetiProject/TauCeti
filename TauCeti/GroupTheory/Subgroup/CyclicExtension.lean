@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.GroupTheory.QuotientGroup.Subquotient
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 
 /-!
@@ -147,15 +148,10 @@ theorem zpowers_mk_eq_top_of_eq_sup_zpowers (K : Subgroup G) {N : Subgroup G}
     [(N.subgroupOf K).Normal] {x : G} (hgen : K = N ⊔ zpowers x) :
     zpowers (QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ :
       K ⧸ N.subgroupOf K) = ⊤ := by
-  have htop : N.subgroupOf K ⊔ (zpowers x).subgroupOf K = ⊤ := by
-    subst hgen
-    exact codisjoint_iff.mp (codisjoint_subgroupOf_sup N (zpowers x))
-  have hz : (zpowers x).subgroupOf K = zpowers ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ := by
-    apply map_subtype_inj.mp
-    rw [map_subgroupOf_eq_of_le (hgen ▸ le_sup_right), MonoidHom.map_zpowers, coe_subtype]
-  have hmap := congrArg (map (QuotientGroup.mk' (N.subgroupOf K))) (hz ▸ htop)
-  simpa [map_sup, MonoidHom.map_zpowers,
-    map_top_of_surjective _ (QuotientGroup.mk'_surjective _)] using hmap
+  rw [zpowers_eq_closure, ← Set.image_singleton]
+  refine closure_image_mk_eq_top_of_eq_sup_closure K ?_
+  rw [Set.image_singleton, ← zpowers_eq_closure]
+  exact hgen
 
 /-- If `K = N ⊔ zpowers x` with `N` normal in `K`, then `Nat.card (K ⧸ N.subgroupOf K)` equals the
 order of the class of `x` in `K ⧸ N.subgroupOf K` (both `0` when the quotient is infinite). -/

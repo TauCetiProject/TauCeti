@@ -101,6 +101,13 @@ integer vector `d`: the product of the powers `χᵢ ^ dᵢ` of the diagonal cha
 noncomputable def weightGroupLike (d : Fin n → ℤ) : GroupLike R (coordinateHopfAlgebra R n) :=
   weightParabolicWeightGroupLike R (weights_injective n) d
 
+/-- The character of an integer vector `d` on the upper-triangular subgroup of `GLₙ` is its
+character `TauCeti.GeneralLinear.weightParabolicWeightGroupLike` on the weight parabolic of the
+strictly decreasing ranking. -/
+theorem weightGroupLike_eq_weightParabolicWeightGroupLike (d : Fin n → ℤ) :
+    weightGroupLike R n d = weightParabolicWeightGroupLike R (weights_injective n) d :=
+  (rfl)
+
 /-- The character of an integer vector `d` is the product of the powers `χᵢ ^ dᵢ` of the diagonal
 characters. -/
 theorem weightGroupLike_def (d : Fin n → ℤ) :

@@ -63,7 +63,7 @@ noncomputable instance instAdd : Add DyadicJordanProfile where
       typeI := P.typeI ∪ Q.typeI
       typeI_subset_support := by
         intro i hi
-        rw [Finsupp.mem_support_iff, Finsupp.add_apply]
+        rw [Finsupp.mem_support_iff, add_apply]
         rcases Finset.mem_union.mp hi with h | h
         · have := P.rank_pos_of_mem_typeI h
           omega
@@ -120,12 +120,12 @@ private theorem support_add : (P + Q).ranks.support = P.ranks.support ∪ Q.rank
 
 private theorem add_ranks_of_mem_left {i : ℕ} (hi : i ∈ P.ranks.support) :
     (P + Q).ranks i = P.ranks i := by
-  rw [add_ranks, Finsupp.add_apply, Finsupp.notMem_support_iff.mp
+  rw [add_ranks, add_apply, Finsupp.notMem_support_iff.mp
     (Finset.disjoint_left.mp h hi), add_zero]
 
 private theorem add_ranks_of_mem_right {i : ℕ} (hi : i ∈ Q.ranks.support) :
     (P + Q).ranks i = Q.ranks i := by
-  rw [add_ranks, Finsupp.add_apply, Finsupp.notMem_support_iff.mp
+  rw [add_ranks, add_apply, Finsupp.notMem_support_iff.mp
     (Finset.disjoint_right.mp h hi), zero_add]
 
 private theorem mem_add_typeI_iff_of_mem_left {i : ℕ} (hi : i ∈ P.ranks.support) :

@@ -360,8 +360,7 @@ theorem outputEnd_associativityPerturbation (hHout : Periodic Hout 1) (hL : 2 < 
       associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf (H := H)
         (G := G) (G' := G') hL τ hHout ((le_max_right T₀ 2).trans hw) x,
     fun s t x hs ↦ ?_, fun ζ hζ j hj ↦ ?_⟩
-  · rw [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
-      neg_one_mul, neg_one_mul]
+  · rw [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_inf]
     exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)
   · rw [TauCeti.Complex.realChart_zero_add_one_mul] at hj
     have hne : equivRealProdCLM.symm (positiveEndChart .inf ζ) ≠ 0 := by
