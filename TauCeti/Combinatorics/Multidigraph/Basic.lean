@@ -314,6 +314,25 @@ theorem mem_neighbourhoodOfSetAsMultiset {vs : Finset V} {w : V} :
     w ∈ G.neighbourhoodOfSetAsMultiset vs ↔ w ∈ G.neighbourhoodOfSet vs := by
   rw [← Multiset.mem_toFinset, toFinset_neighbourhoodOfSetAsMultiset]
 
+/-- The empty set has the empty multiset neighbourhood. -/
+@[simp]
+theorem neighbourhoodOfSetAsMultiset_empty : G.neighbourhoodOfSetAsMultiset ∅ = 0 :=
+  Multiset.zero_bind _
+
+/-- The multiset neighbourhood of a singleton is that of its vertex. -/
+@[simp]
+theorem neighbourhoodOfSetAsMultiset_singleton (v : V) :
+    G.neighbourhoodOfSetAsMultiset {v} = G.neighbourhoodAsMultiset v :=
+  Multiset.singleton_bind _ _
+
+/-- The multiset neighbourhood of a union of disjoint sets is the sum of their multiset
+neighbourhoods. -/
+theorem neighbourhoodOfSetAsMultiset_union {vs ws : Finset V} (h : Disjoint vs ws) :
+    G.neighbourhoodOfSetAsMultiset (vs ∪ ws) =
+      G.neighbourhoodOfSetAsMultiset vs + G.neighbourhoodOfSetAsMultiset ws := by
+  rw [neighbourhoodOfSetAsMultiset, ← Finset.disjUnion_eq_union _ _ h, Finset.disjUnion_val,
+    Multiset.add_bind, neighbourhoodOfSetAsMultiset, neighbourhoodOfSetAsMultiset]
+
 /-- A vertex set has at most as many distinct neighbours as outgoing edges. -/
 theorem card_neighbourhoodOfSet_le (vs : Finset V) :
     #(G.neighbourhoodOfSet vs) ≤ ∑ v ∈ vs, G.outDegree v :=
