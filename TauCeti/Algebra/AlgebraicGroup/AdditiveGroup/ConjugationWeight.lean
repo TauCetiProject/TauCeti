@@ -208,14 +208,11 @@ private theorem mul'_map_coeff_scaledPoint_mul (φ : MonoidAlgebra R X →ₗ[R]
   have hk : τ (ι R R 1 ^ k) = MonoidAlgebra.single (α ^ k) (1 : R) ⊗ₜ[R] (ι R R 1 ^ k) := by
     rw [map_pow, hτ, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd,
       Algebra.TensorProduct.tmul_pow, MonoidAlgebra.single_pow, one_pow]
+  -- On `sᵏ` both sides are `φ (αᵏ m)` when `k = n`, and vanish otherwise.
   rw [monomialBasis_apply]
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    AlgHom.toLinearMap_apply, LinearMap.mulRight_apply, hk, Algebra.TensorProduct.tmul_mul_tmul,
-    mul_one, TensorProduct.map_tmul, LinearMap.mul'_apply, coeff_pow, LinearMap.smul_apply,
-    coeff_pow, smul_eq_mul]
-  split_ifs with hkn
-  · rw [hkn]
-  · rw [mul_zero, mul_zero]
+  obtain rfl | hkn := eq_or_ne k n
+  · simp [hk, coeff_pow]
+  · simp [hk, coeff_pow, hkn]
 
 /-- **Distributions of the additive group and of a diagonalizable monoid scheme commute up to a
 twist by the weight.** Let `D(X)` normalize `x : 𝔾ₐ → G` through `α`, let `φ` be a linear
@@ -262,7 +259,14 @@ theorem HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff (h : x.HasConjuga
           (π.toCoalgHom.convPrecomp (toConv
             (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R))))).ofConv :=
     TensorProduct.ext' fun a b ↦ by
-      simpa using mul'_map_coeff_scaledPoint_mul φ α n (π b) (x a)
+      -- Evaluating both sides at `a ⊗ b` leaves the pairing of `φ ⊗ γₙ` with the product of
+      -- the rescaled universal point at `x a` and `π b ⊗ 1` on the left, and
+      -- `γₙ (x a) * φ (αⁿ * π b)` on the right.
+      simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.mul'_apply,
+        AlgHom.toLinearMap_apply, mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
+        Algebra.TensorProduct.includeLeft_apply, CoalgHom.convPrecomp_apply_ofConv,
+        LinearMap.coe_ofClass, coe_toCoalgHom, LinearMap.mulLeft_apply]
+      exact mul'_map_coeff_scaledPoint_mul φ α n (π b) (x a)
   refine WithConv.ofConv_injective ?_
   rw [LinearMap.convMul_def, LinearMap.convMul_def, ofConv_toConv, ofConv_toConv,
     ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, ← hl, ← hr]
@@ -285,12 +289,14 @@ theorem HasConjugationWeight.dividedPower_mem_weightSpace (h : x.HasConjugationW
   have key : Comodule.convolutionAction (M := V)
         (π.toCoalgHom.convPrecomp (toConv (Comodule.monoidCoeff R X (χ * α ^ n))))
         (dividedPower V x.toCoalgHom n v) = dividedPower V x.toCoalgHom n v := by
+    -- The functional `αⁿ · γ`, for `γ` the coefficient of `χ αⁿ`, takes the value `1` at `χ`.
+    have hχ : (Comodule.monoidCoeff R X (χ * α ^ n) ∘ₗ
+        LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R))) (MonoidAlgebra.single χ 1) =
+        1 := by
+      simp [MonoidAlgebra.single_mul_single, mul_comm]
     rw [dividedPower_eq_convolutionAction, ← mul_apply_eq_comp, ← map_mul,
       h.convPrecomp_mul_convPrecomp_coeff, map_mul, mul_apply_eq_comp,
-      DiagonalizableGroup.convolutionAction_convPrecomp_of_mem_weightSpace hv,
-      LinearMap.comp_apply, LinearMap.mulLeft_apply, MonoidAlgebra.single_mul_single, mul_one,
-      Comodule.monoidCoeff_apply, mul_comm (α ^ n) χ, MonoidAlgebra.coeff_single,
-      Finsupp.single_eq_same, one_smul]
+      DiagonalizableGroup.convolutionAction_convPrecomp_of_mem_weightSpace hv, hχ, one_smul]
   rw [← key]
   exact DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace _ _ _
 

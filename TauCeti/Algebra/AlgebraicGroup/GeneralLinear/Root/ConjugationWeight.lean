@@ -83,14 +83,20 @@ is `Multiplicative.ofAdd (diagonalRoot i j)`. -/
 theorem hasConjugationWeight_rootSubgroupCoordinateMap {i j : Fin N} (hij : i ≠ j) :
     (rootSubgroupCoordinateMap (R := R) (N := N) hij).hom.HasConjugationWeight
       (diagonalTorusCoordinateMap (R := R) (N := N)).hom (matrixUnitWeight i j) := by
+  -- The coordinate morphism of the diagonal torus sends its universal point `t` to
+  -- `diagonalTorusPoints t`, and that of the root subgroup sends `c` to `rootSubgroupPoints c`.
+  have ht : (diagonalTorusCoordinateMap (R := R) (N := N)).hom.mapDomain
+        (toConv (Algebra.TensorProduct.includeLeft :
+          MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R]
+            MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) ⊗[R]
+              SymmetricAlgebra R R)) =
+      diagonalTorusPoints (toConv Algebra.TensorProduct.includeLeft) := by
+    rw [BialgHom.mapDomain_apply,
+      ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R _),
+      mapPointsFunctor_diagonalTorusCoordinateMap_app]
   rw [BialgHom.hasConjugationWeight_iff, mapDomain_rootSubgroupCoordinateMap,
-    mapDomain_rootSubgroupCoordinateMap, BialgHom.mapDomain_apply,
-    ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R _),
-    mapPointsFunctor_diagonalTorusCoordinateMap_app,
-    diagonalTorusPoints_mul_rootSubgroupPoints,
-    AdditiveGroup.toAdd_gaPointsMulEquiv, ofConv_toConv, ofConv_toConv,
-    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+    mapDomain_rootSubgroupCoordinateMap, ht, diagonalTorusPoints_mul_rootSubgroupPoints]
+  simp
 
 /-- **The divided-power operators of the root subgroup `xᵢⱼ` of `GLₙ` shift weights by
 multiples of the root `εᵢ - εⱼ`.** On every `GLₙ`-comodule, `Eᵢⱼ⁽ᵐ⁾` maps the `χ`-weight
