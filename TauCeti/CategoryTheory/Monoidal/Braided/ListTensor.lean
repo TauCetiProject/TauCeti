@@ -45,6 +45,9 @@ each group of a `flatMap` (`listTensorPermIso_flatMap_right_hom`,
 category of operators of a symmetric monoidal category, whose maps over a map of finite pointed
 sets are maps out of the ordered tensor products over its fibers.
 
+For a commutative monoid object `M`, the iterated multiplication `TauCeti.listTensorMul M` does not
+depend on the order of the factors (`listTensorPermIso_hom_listTensorMul`).
+
 The distinctness hypotheses of `listTensorPermIso_swap` and of the lemmas identifying reorderings
 with braidings of factors or blocks (`listTensorPermIso_perm_middle_hom`,
 `listTensorPermIso_perm_append_comm_assoc_hom`, `listTensorPermIso_flatMap_right_hom`) cannot be
@@ -608,6 +611,41 @@ theorem eq_listTensorPermIso_hom
     · rw [swap l hxy, listTensorPermIso_swap X hxy]
   | trans h₁ h₂ ih₁ ih₂ =>
     rw [trans h₁ h₂, ih₁, ih₂, listTensorPermIso_hom_listTensorPermIso_hom]
+
+section CommMon
+
+open MonObj
+
+variable (M : C) [MonObj M] [IsCommMonObj M]
+
+/-- **The multiplication of a commutative monoid object is invariant under reordering.**
+Reordering the factors of an ordered tensor product of copies of a commutative monoid object and
+then multiplying them is multiplying them in the original order. -/
+@[reassoc (attr := simp)]
+lemma listTensorPermIso_hom_listTensorMul {l l' : List ι} (h : l.Perm l') :
+    (listTensorPermIso (fun _ ↦ M) h).hom ≫ listTensorMul M l' = listTensorMul M l := by
+  induction h with
+  | nil => simp
+  | cons a h ih =>
+    rw [listTensorPermIso_cons _ a h, whiskerLeftIso_hom, listTensorMul_cons, listTensorMul_cons,
+      ← MonoidalCategory.whiskerLeft_comp_assoc, ih]
+  | swap x y l =>
+    by_cases hxy : y = x
+    · subst hxy
+      rw [listTensorPermIso_self, Iso.refl_hom, Category.id_comp]
+    · rw [listTensorPermIso_swap _ hxy, listTensorSwapIso_hom]
+      simp only [listTensorMul_cons, MonoidalCategory.whiskerLeft_comp, Category.assoc,
+        mul_assoc_flip]
+      calc _ = (α_ M M _).inv ≫ ((β_ M M).hom ▷ _ ≫ (M ⊗ M) ◁ listTensorMul M l) ≫
+            μ ▷ M ≫ μ := by monoidal
+        _ = (α_ M M _).inv ≫ (M ⊗ M) ◁ listTensorMul M l ≫ μ ▷ M ≫ μ := by
+          rw [← whisker_exchange, Category.assoc, ← comp_whiskerRight_assoc,
+            IsCommMonObj.mul_comm]
+        _ = _ := by monoidal
+  | trans h₁ h₂ ih₁ ih₂ =>
+    rw [← listTensorPermIso_hom_listTensorPermIso_hom _ h₁ h₂, Category.assoc, ih₂, ih₁]
+
+end CommMon
 
 end Symmetric
 
