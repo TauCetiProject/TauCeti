@@ -6,7 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.NumberTheory.EulerPolynomials.Basic
-import TauCeti.Algebra.Polynomial.Degree.Comp
+import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
 # Difference equation, derivative, translation and reflection of the Euler polynomials

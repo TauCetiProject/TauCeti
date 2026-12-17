@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Degree.PrimeQuotient
-import Mathlib.Algebra.Polynomial.Taylor
 
 /-!
 # Right cancellation and compositional inverses
@@ -25,9 +24,6 @@ Conversely, over a field every polynomial of degree one has a two-sided composit
 Over a domain, composition on the right with a nonconstant polynomial is injective; both facts
 are used to move linear changes of variable across decompositions `f = g.comp h`.
 
-Translation `q ↦ q(X + c)` preserves the leading coefficient, so over a ring in which `2 a = 0`
-forces `a = 0` the map `q ↦ q(X + c) + q(X)` is injective.
-
 ## Main results
 
 * `Polynomial.natDegree_map_mk_eq_one_of_comp_eq_X`: over any commutative ring, `p.comp q = X`
@@ -39,8 +35,6 @@ forces `a = 0` the map `q ↦ q(X + c) + q(X)` is injective.
 * `Polynomial.natDegree_le_one_of_comp_eq_X_right`: under the same hypothesis, `q.natDegree ≤ 1`.
 * `Polynomial.exists_comp_eq_X_of_natDegree_eq_one`: over a field, a polynomial of degree one has
   a two-sided compositional inverse of degree one.
-* `Polynomial.comp_X_add_C_add_self_injective`: over a ring without `2`-torsion, the map
-  `q ↦ q(X + c) + q(X)` is injective.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
 -/
@@ -104,21 +98,6 @@ theorem comp_left_injective [NoZeroDivisors R] {h : R[X]} (hh : 0 < h.natDegree)
 theorem comp_right_cancel [NoZeroDivisors R] {p q h : R[X]} (hpq : p.comp h = q.comp h)
     (hh : 0 < h.natDegree) : p = q :=
   comp_left_injective hh hpq
-
-/-- Over a ring without `2`-torsion, the map `q ↦ q(X + c) + q(X)` is injective: it multiplies the
-leading coefficient by `2`. With `2`-torsion it is not: if `a + a = 0`, it sends the constant
-polynomial `a` to `0`. -/
-theorem comp_X_add_C_add_self_injective {S : Type*} [Ring S] (h2 : IsSMulRegular S (2 : ℕ))
-    (c : S) : Function.Injective fun q : S[X] ↦ q.comp (X + C c) + q := by
-  have hzero (q : S[X]) (hq : q.comp (X + C c) + q = 0) : q = 0 := by
-    have hlead := congrArg (fun r : S[X] ↦ r.coeff q.natDegree) hq
-    simp only [coeff_add, ← taylor_apply, coeff_taylor_natDegree, coeff_zero, coeff_natDegree,
-      ← two_nsmul] at hlead
-    exact leadingCoeff_eq_zero.1 (h2 (hlead.trans (smul_zero 2).symm))
-  intro p q hpq
-  refine sub_eq_zero.1 (hzero _ ?_)
-  rw [sub_comp, sub_add_sub_comm]
-  exact sub_eq_zero.2 hpq
 
 /-- Over a field, a polynomial of degree one has a two-sided inverse under composition, itself
 of degree one. -/
