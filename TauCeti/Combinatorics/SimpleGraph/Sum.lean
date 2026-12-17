@@ -55,7 +55,9 @@ between different fibers. This form supports decompositions such as deletion of 
 * `SimpleGraph.degree_sum_inl`, `SimpleGraph.degree_sum_inr` — the degree of a vertex of a
   disjoint sum is its degree in its summand.
 * `SimpleGraph.Iso.induceSumCompl` — a graph with no edges between `s` and `sᶜ` is isomorphic to
-  the disjoint sum of its restrictions to `s` and `sᶜ`.
+  the disjoint sum of its restrictions to `s` and `sᶜ`;
+  `SimpleGraph.Iso.induceSumCompl_symm_apply_of_mem` and
+  `SimpleGraph.Iso.induceSumCompl_symm_apply_of_notMem` evaluate its inverse.
 -/
 
 public section
@@ -241,5 +243,20 @@ theorem Iso.induceSumCompl_inl {G : SimpleGraph V} (s : Set V) [DecidablePred (�
 theorem Iso.induceSumCompl_inr {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
     (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) (a : (sᶜ : Set V)) :
     Iso.induceSumCompl s h (.inr a) = a := (rfl)
+
+/-- The inverse of `SimpleGraph.Iso.induceSumCompl` sends a vertex of `s` to the first summand. -/
+@[simp]
+theorem Iso.induceSumCompl_symm_apply_of_mem {G : SimpleGraph V} {s : Set V}
+    [DecidablePred (· ∈ s)] (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) {v : V} (hv : v ∈ s) :
+    (Iso.induceSumCompl s h).symm v = .inl ⟨v, hv⟩ :=
+  Equiv.Set.sumCompl_symm_apply_of_mem hv
+
+/-- The inverse of `SimpleGraph.Iso.induceSumCompl` sends a vertex outside `s` to the second
+summand. -/
+@[simp]
+theorem Iso.induceSumCompl_symm_apply_of_notMem {G : SimpleGraph V} {s : Set V}
+    [DecidablePred (· ∈ s)] (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) {v : V} (hv : v ∉ s) :
+    (Iso.induceSumCompl s h).symm v = .inr ⟨v, hv⟩ :=
+  Equiv.Set.sumCompl_symm_apply_of_notMem hv
 
 end SimpleGraph

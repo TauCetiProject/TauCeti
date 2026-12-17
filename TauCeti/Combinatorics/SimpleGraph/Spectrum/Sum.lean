@@ -182,40 +182,44 @@ theorem signlessLapSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· �
       (G.induce s).signlessLapSpectrum + (G.induce sᶜ).signlessLapSpectrum := by
   rw [← (Iso.induceSumCompl s h).signlessLapSpectrum_eq, signlessLapSpectrum_sum]
 
-/-- The three spectra of a graph on one vertex are `{0}`. -/
-private theorem spectra_eq_singleton_zero {U : Type*} [Fintype U] [DecidableEq U]
-    (K : SimpleGraph U) [DecidableRel K.Adj] (hU : Fintype.card U = 1) :
-    K.adjSpectrum = {0} ∧ K.lapSpectrum = {0} ∧ K.signlessLapSpectrum = {0} := by
-  have : Subsingleton U := Fintype.card_le_one_iff_subsingleton.1 hU.le
-  obtain rfl : K = ⊥ := Subsingleton.elim _ _
-  have hA : (⊥ : SimpleGraph U).adjMatrix ℝ = 0 := by convert adjMatrix_bot (V := U) (α := ℝ)
-  have hL : (⊥ : SimpleGraph U).lapMatrix ℝ = 0 := by convert lapMatrix_bot (V := U) ℝ
-  have hQ : (⊥ : SimpleGraph U).signlessLapMatrix ℝ = 0 := by
-    convert signlessLapMatrix_bot (V := U) ℝ
-  rw [adjSpectrum_eq_roots_charpoly, lapSpectrum_eq_roots_charpoly,
-    signlessLapSpectrum_eq_roots_charpoly, hA, hL, hQ]
-  simp [charpoly_zero, hU]
-
 /-- Deleting an isolated vertex removes one eigenvalue `0` from the adjacency spectrum. -/
 theorem adjSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
     G.adjSpectrum = 0 ::ₘ (G.induce {x}ᶜ).adjSpectrum := by
   classical
-  rw [G.adjSpectrum_eq_add_induce_compl {x}ᶜ (not_adj_of_notMem_compl_singleton hx),
-    add_comm, (spectra_eq_singleton_zero _ (by simp)).1, Multiset.singleton_add]
+  have : Subsingleton ({x}ᶜᶜ : Set V) := by rw [compl_compl]; infer_instance
+  rw [G.adjSpectrum_eq_add_induce_compl {x}ᶜ (not_adj_of_notMem_compl_singleton hx), add_comm,
+    ← Multiset.singleton_add]
+  congr 1
+  -- the graph on the one vertex `x` is `⊥`; `convert` also matches the `DecidableRel` instances
+  convert adjSpectrum_bot (V := ({x}ᶜᶜ : Set V))
+  · exact Subsingleton.elim _ _
+  · simp
 
 /-- Deleting an isolated vertex removes one eigenvalue `0` from the Laplacian spectrum. -/
 theorem lapSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
     G.lapSpectrum = 0 ::ₘ (G.induce {x}ᶜ).lapSpectrum := by
   classical
-  rw [G.lapSpectrum_eq_add_induce_compl {x}ᶜ (not_adj_of_notMem_compl_singleton hx),
-    add_comm, (spectra_eq_singleton_zero _ (by simp)).2.1, Multiset.singleton_add]
+  have : Subsingleton ({x}ᶜᶜ : Set V) := by rw [compl_compl]; infer_instance
+  rw [G.lapSpectrum_eq_add_induce_compl {x}ᶜ (not_adj_of_notMem_compl_singleton hx), add_comm,
+    ← Multiset.singleton_add]
+  congr 1
+  -- the graph on the one vertex `x` is `⊥`; `convert` also matches the `DecidableRel` instances
+  convert lapSpectrum_bot (V := ({x}ᶜᶜ : Set V))
+  · exact Subsingleton.elim _ _
+  · simp
 
 /-- Deleting an isolated vertex removes one eigenvalue `0` from the signless Laplacian spectrum. -/
 theorem signlessLapSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
     G.signlessLapSpectrum = 0 ::ₘ (G.induce {x}ᶜ).signlessLapSpectrum := by
   classical
+  have : Subsingleton ({x}ᶜᶜ : Set V) := by rw [compl_compl]; infer_instance
   rw [G.signlessLapSpectrum_eq_add_induce_compl {x}ᶜ (not_adj_of_notMem_compl_singleton hx),
-    add_comm, (spectra_eq_singleton_zero _ (by simp)).2.2, Multiset.singleton_add]
+    add_comm, ← Multiset.singleton_add]
+  congr 1
+  -- the graph on the one vertex `x` is `⊥`; `convert` also matches the `DecidableRel` instances
+  convert signlessLapSpectrum_bot (V := ({x}ᶜᶜ : Set V))
+  · exact Subsingleton.elim _ _
+  · simp
 
 end Split
 
