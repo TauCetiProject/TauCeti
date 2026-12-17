@@ -86,22 +86,13 @@ theorem discreteSeriesGKModule_ρ_apply_coe (k : ℕ) (μ : ℂ) (g : Matrix.ort
 `(𝔤𝔩₂(ℂ), O(2))`-submodules are `⊥` and `⊤`. -/
 theorem isIrreducible_discreteSeriesGKModule {k : ℕ} (hk : 1 ≤ k) (μ : ℂ) :
     (discreteSeriesGKModule k μ).IsIrreducible := by
-  refine GKModule.IsIrreducible.mk fun N hN ↦ ?_
-  let D := discreteSeries k μ
-  have hinj := LieSubmodule.map_injective_of_injective (f := D.incl) (LieSubmodule.injective_incl D)
-  have hrefl : ∀ v ∈ N.toLieSubmodule.map D.incl,
-      CompactWeightModule.reflection (k : ℂ) μ v ∈ N.toLieSubmodule.map D.incl := by
-    rintro _ ⟨w, hw, rfl⟩
-    refine ⟨(discreteSeriesGKModule k μ).ρ (orthogonalDiagonalReflection ℝ 1) w,
-      N.apply_mem _ hw, ?_⟩
-    simp only [LieModuleHom.coe_toLinearMap, LieSubmodule.incl_apply,
-      discreteSeriesGKModule_ρ_apply_coe,
-      CompactWeightModule.orthogonalRep_orthogonalDiagonalReflection, LinearEquiv.coe_toLinearMap]
-  rcases eq_bot_or_eq_discreteSeries hk LieSubmodule.map_incl_le hrefl with h | h
-  · exact absurd (GKSubmodule.toLieSubmodule_injective
-      (hinj (by rw [h, GKSubmodule.toLieSubmodule_bot, LieSubmodule.map_bot]))) hN
-  · exact GKSubmodule.toLieSubmodule_injective
-      (hinj (by rw [h, GKSubmodule.toLieSubmodule_top, LieSubmodule.map_incl_top]))
+  rw [discreteSeriesGKModule]
+  have : Nontrivial (discreteSeriesGKSubmodule k μ).toLieSubmodule := by
+    rw [toLieSubmodule_discreteSeriesGKSubmodule]
+    exact nontrivial_discreteSeries k μ
+  refine CompactWeightModule.isIrreducible_submodule_of_reflection fun _ hN hrefl ↦ ?_
+  rw [toLieSubmodule_discreteSeriesGKSubmodule] at hN ⊢
+  exact eq_bot_or_eq_discreteSeries hk hN hrefl
 
 /-- **`D_k(μ)` is finitely generated over `𝔤𝔩₂(ℂ)`** for `k ≥ 1`, since it is an irreducible
 `(𝔤𝔩₂(ℂ), O(2))`-module. -/

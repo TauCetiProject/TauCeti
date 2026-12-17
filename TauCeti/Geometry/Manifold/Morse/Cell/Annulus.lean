@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Disk.Annulus
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Deformation
 public import TauCeti.Topology.Homotopy.RetractionTrack
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Annulus deformations of Morse characteristic discs
@@ -158,9 +159,7 @@ theorem exists_morseAnnulus_deformation (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
         Nonempty (γ.HomotopyWith
           (R.toHomotopy.retractionTrack β ⟨fun θ ↦ γ (0, θ), by fun_prop⟩)
           (fun g ↦ (∀ θ, g (0, θ) = γ (0, θ)) ∧ ∀ θ, f (g (1, θ)).val ≤ c - ε)) := by
-  have hab : c - ε ≤ c - ε * (d : ℝ) ^ 2 := by
-    have hd := pow_le_one₀ d.property.1 d.property.2 (n := 2)
-    nlinarith
+  have hab := sub_le_sub_left (unitInterval.mul_coe_pow_mem_Icc d hε 2).2 c
   obtain ⟨r, -, ⟨R⟩⟩ := exists_sublevelDeformation hf hab hcompact hreg
   let r' := (sublevelInclusion f _ _ hab).comp r
   have hr : ∀ x, f (r' x).val ≤ c - ε := by

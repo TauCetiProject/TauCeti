@@ -32,8 +32,8 @@ polynomials `ℤ[u]` are the cases `M = Multiplicative ℤ` and `M = Multiplicat
 the character group of a diagonalizable group, `ℤ[M]` is the representation ring of that group,
 and this is its λ-structure, the characters being lines. A monoid homomorphism from `M` to a pre-λ
 ring with values in line elements extends to a morphism from the line-monomial structure on
-`ℤ[M]`; that structure is special
-(`TauCeti.PreLambdaStructure.isSpecial_lineMonomial_binomial_int`).
+`ℤ[M]`. The line-monomial structure on `A[M]` is special exactly when the structure on `A` is
+(`TauCeti.PreLambdaStructure.isSpecial_lineMonomial_iff`); in particular it is special on `ℤ[M]`.
 
 ## Main definitions
 
