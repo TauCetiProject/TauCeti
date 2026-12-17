@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PlaneWave
 import TauCeti.Analysis.Fourier.AngularMode
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.EuclideanPlane
 
 /-!
@@ -175,7 +176,7 @@ private theorem exp_smul_angularMode_smul_circleSphereHomeomorph (n : ℤ) (φ :
     ring
   dsimp only
   rw [hphase, div_norm_smul_circleSphereHomeomorph_zpow n hr,
-    norm_smul_circleSphereHomeomorph hr.le, smul_eq_mul, angularModeKernel]
+    norm_smul_of_mem_sphere hr.le, smul_eq_mul, angularModeKernel]
   ring
 
 /-- **Fourier transform of an angular mode** on the plane, in Mathlib's normalization: if

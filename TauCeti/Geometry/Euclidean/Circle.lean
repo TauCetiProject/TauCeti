@@ -73,11 +73,6 @@ theorem circleSphereHomeomorph_coe (t : ℝ) :
   rw [coe_circleSphereHomeomorph, WithLp.ext_iff, Complex.orthonormalBasisOneI_repr_apply, ht]
   simp [Complex.cos_ofReal_re, Complex.sin_ofReal_re]
 
-/-- For `0 ≤ r`, the vector `r` times the unit vector at any angle has norm `r`. -/
-theorem norm_smul_circleSphereHomeomorph {r : ℝ} (hr : 0 ≤ r) (t : AddCircle (2 * π)) :
-    ‖r • (circleSphereHomeomorph t : EuclideanSpace ℝ (Fin 2))‖ = r := by
-  rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg hr]
-
 /-- In real orthonormal coordinates, the complex number with polar coordinates `p = (r, θ)` is `r`
 times the unit vector at the angle `θ`. -/
 theorem orthonormalBasisOneI_repr_polarCoord_symm (p : ℝ × ℝ) :

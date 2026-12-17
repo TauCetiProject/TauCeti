@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Geometry.Euclidean.Circle
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Angular modes on the Euclidean plane
@@ -38,7 +39,7 @@ theorem div_norm_smul_circleSphereHomeomorph_zpow (n : ℤ) {r : ℝ} (hr : 0 < 
         ‖r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))‖) ^ n =
       AddCircle.fourier n θ := by
   have hr' : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
-  rw [← Complex.orthonormalBasisOneI_repr_symm_apply, norm_smul_circleSphereHomeomorph hr.le,
+  rw [← Complex.orthonormalBasisOneI_repr_symm_apply, norm_smul_of_mem_sphere hr.le,
     map_smul, coe_circleSphereHomeomorph, LinearIsometryEquiv.symm_apply_apply, real_smul,
     mul_div_cancel_left₀ _ hr']
   induction θ using QuotientAddGroup.induction_on with | H θ =>
