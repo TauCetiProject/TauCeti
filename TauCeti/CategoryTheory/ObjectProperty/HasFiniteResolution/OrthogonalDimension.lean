@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.ExtOrthogonal
 
+public import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
 import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Basic
 
 /-!
@@ -97,5 +98,31 @@ theorem hasProjectiveDimensionLE_of_hasFiniteCoresolutionOfLength
   refine (hasInjectiveDimensionLE_op_iff X n).1 <|
     W.op.hasInjectiveDimensionLE_of_hasFiniteResolutionOfLength (fun M ↦ h M.unop) ?_
   rwa [W.positiveExtRightOrthogonal_op.{w}, op_iff, Opposite.unop_op]
+
+attribute [local instance] Abelian.hasFiniteBiproducts
+
+/-- The right perpendicular of `add T` supplies length-`n` coresolutions if
+`T` has projective dimension at most `n` and every object embeds into that class. -/
+theorem hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal_additiveClosure
+    {T : C} (hmono : ∀ M : C, ∃ (Y : C) (i : M ⟶ Y),
+      (additiveClosure T).positiveExtRightOrthogonal.{w} Y ∧ Mono i)
+    (hd : HasProjectiveDimensionLE T n) (M : C) :
+    (additiveClosure T).positiveExtRightOrthogonal.{w}.op.hasFiniteResolutionOfLength n (op M) := by
+  refine (additiveClosure T).hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal
+    hmono (fun X hX ↦ ?_) M
+  exact (projectiveDimension_le_iff X n).1
+    ((projectiveDimension_le_of_additiveClosure hX).trans ((projectiveDimension_le_iff T n).2 hd))
+
+/-- The left perpendicular of `add T` supplies length-`n` resolutions if
+`T` has injective dimension at most `n` and every object is a quotient of that class. -/
+theorem hasFiniteResolutionOfLength_positiveExtLeftOrthogonal_additiveClosure
+    {T : C} (hepi : ∀ M : C, ∃ (Y : C) (p : Y ⟶ M),
+      (additiveClosure T).positiveExtLeftOrthogonal.{w} Y ∧ Epi p)
+    (hd : HasInjectiveDimensionLE T n) (M : C) :
+    (additiveClosure T).positiveExtLeftOrthogonal.{w}.hasFiniteResolutionOfLength n M := by
+  refine (additiveClosure T).hasFiniteResolutionOfLength_positiveExtLeftOrthogonal
+    hepi (fun X hX ↦ ?_) M
+  exact (injectiveDimension_le_iff X n).1
+    ((injectiveDimension_le_of_additiveClosure hX).trans ((injectiveDimension_le_iff T n).2 hd))
 
 end CategoryTheory.ObjectProperty
