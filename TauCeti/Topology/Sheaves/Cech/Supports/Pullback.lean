@@ -37,8 +37,8 @@ isomorphism. If `f` is a closed map with finite fibres, the pullback with suppor
 `S ⊆ Y` is an isomorphism
 (`TopCat.Hom.isIso_supportedCechCohomologyPullback_of_isClosedMap_of_finite_fibers`): it is the
 version without supports (`TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers`)
-for the sheaf `Γ_{f⁻¹(S)} Q`, as `Γ_S P ≅ f_* Γ_{f⁻¹(S)} Q`. If `f` is a proper map with finite
-fibres, the pullback with compact supports is an isomorphism
+for the sheaf `Γ_{f⁻¹(S)} Q`, as `Γ_S P ≅ f_* Γ_{f⁻¹(S)} Q`. If moreover `Y` is Hausdorff and `f`
+is a proper map with finite fibres, the pullback with compact supports is an isomorphism
 (`TopCat.Hom.isIso_compactSupportCechCohomologyPullback_of_finite_fibers`): the preimages `f⁻¹(K)`
 of the compact subsets of `Y` are cofinal among the compact subsets of `X`, as every compact
 `L ⊆ X` lies in `f⁻¹(f(L))`, so `Hⁿ_c(X; Q)` is also the colimit of the `Hⁿ_{f⁻¹(K)}(X; Q)`. This
@@ -55,9 +55,11 @@ gives the isomorphism `Hⁿ_c(Y; f_* Q) ≅ Hⁿ_c(X; Q)` of Pardon's Lemma A.4.
 ## Main results
 
 * `TopCat.Hom.isIso_supportedCechCohomologyPullback_of_isClosedMap_of_finite_fibers`: pullback with
-  supports along a closed map with finite fibres from a Hausdorff space is an isomorphism.
+  supports along a closed map with finite fibres from a Hausdorff space, for a sheaf `Q` and an
+  isomorphism `α : P ≅ f_* Q`, is an isomorphism.
 * `TopCat.Hom.isIso_compactSupportCechCohomologyPullback_of_finite_fibers`: pullback with compact
-  supports along a proper map with finite fibres from a Hausdorff space is an isomorphism.
+  supports along a proper map with finite fibres between Hausdorff spaces, for a sheaf `Q` and an
+  isomorphism `α : P ≅ f_* Q`, is an isomorphism.
 * `TauCeti.Topology.compactSupportCechCohomologyPushforwardIsoOfIsProperMapOfFiniteFibers`:
   `Hⁿ_c(Y; f_* Q) ≅ Hⁿ_c(X; Q)` for a proper map with finite fibres and a sheaf `Q`.
 
@@ -101,8 +103,8 @@ private theorem supportedSectionsι_app_app_comp_app_comp_map (S : Closeds Y) (W
   have hα : P.map (S.complInclusion W).op ≫ α.app (op (W ⊓ S.compl)) =
       α.app (op W) ≫ Q.map ((Opens.map f).map (S.complInclusion W)).op :=
     α.naturality _
-  rw [hg, Category.assoc, ← Category.assoc (α.app _), ← hα, ← Category.assoc, ← Category.assoc,
-    supportedSectionsι_app_app_comp_map, zero_comp, zero_comp]
+  simp only [hg, Category.assoc, ← reassoc_of% hα, supportedSectionsι_app_app_comp_map_assoc,
+    zero_comp]
 
 /-- The component at `W` of `TopCat.Hom.supportedSectionsPullback`. -/
 private def supportedSectionsPullbackApp (S : Closeds Y) (W : Opens Y) :
@@ -111,6 +113,7 @@ private def supportedSectionsPullbackApp (S : Closeds Y) (W : Opens Y) :
   (isLimitSupportedSectionsObjObj _ Q ((Opens.map f).obj W)).lift
     (KernelFork.ofι _ (supportedSectionsι_app_app_comp_app_comp_map f α S W))
 
+@[reassoc]
 private theorem supportedSectionsPullbackApp_ι (S : Closeds Y) (W : Opens Y) :
     supportedSectionsPullbackApp f α S W ≫
         ((supportedSectionsι A (S.preimage f.hom.continuous)).app Q).app
@@ -136,10 +139,8 @@ def supportedSectionsPullback (S : Closeds Y) :
     have h₂ := ((supportedSectionsι A S).app P).naturality g
     have h₃ := α.naturality g
     simp only [TopCat.Presheaf.pushforward_obj_map, Functor.id_obj] at h₁ h₂ h₃ ⊢
-    rw [Category.assoc, Category.assoc, supportedSectionsPullbackApp_ι, h₁]
-    simp only [← Category.assoc, supportedSectionsPullbackApp_ι]
-    rw [h₂, Category.assoc, h₃]
-    simp only [Category.assoc]
+    simp only [Category.assoc, supportedSectionsPullbackApp_ι, h₁,
+      supportedSectionsPullbackApp_ι_assoc, reassoc_of% h₂, h₃]
 
 /-- The pullback of supported sections is the pullback of sections, restricted to the sections
 supported in `S`. -/
@@ -194,9 +195,8 @@ theorem supportedSectionsPullback_naturality {P' : Y.Presheaf A} {Q' : X.Preshea
   simp only [Functor.id_obj, Functor.id_map, NatTrans.comp_app,
     TopCat.Presheaf.pushforward_map_app'] at hS hS' hW
   simp only [NatTrans.comp_app, Category.assoc, TopCat.Presheaf.pushforward_map_app',
-    supportedSectionsPullback_app_comp_supportedSectionsι_app_app, hS']
-  rw [← Category.assoc, hS, Category.assoc, hW, ← Category.assoc, ← Category.assoc,
-    supportedSectionsPullback_app_comp_supportedSectionsι_app_app]
+    supportedSectionsPullback_app_comp_supportedSectionsι_app_app, hS', reassoc_of% hS, hW,
+    supportedSectionsPullback_app_comp_supportedSectionsι_app_app_assoc]
 
 /-- **Pullback of supported sections along an isomorphism of coefficients is an isomorphism**:
 for `α : P ≅ f_* Q`, the sections of `P` supported in `S` are the sections of `Q` supported in
@@ -204,9 +204,8 @@ for `α : P ≅ f_* Q`, the sections of `P` supported in `S` are the sections of
 instance isIso_supportedSectionsPullback [IsIso α] (S : Closeds Y) :
     IsIso (supportedSectionsPullback f α S) := by
   let e := asIso α
-  let ι' (W : Opens Y) := ((supportedSectionsι A (S.preimage f.hom.continuous)).app Q).app
-    (op ((Opens.map f).obj W))
-  have hinv (W : Opens Y) : (ι' W ≫ e.inv.app (op W)) ≫ P.map (S.complInclusion W).op = 0 := by
+  have hinv (W : Opens Y) : (((supportedSectionsι A (S.preimage f.hom.continuous)).app Q).app
+      (op ((Opens.map f).obj W)) ≫ e.inv.app (op W)) ≫ P.map (S.complInclusion W).op = 0 := by
     have hβ : e.inv.app (op W) ≫ P.map (S.complInclusion W).op =
         Q.map ((Opens.map f).map (S.complInclusion W)).op ≫ e.inv.app (op (W ⊓ S.compl)) :=
       (e.inv.naturality _).symm
@@ -217,18 +216,20 @@ instance isIso_supportedSectionsPullback [IsIso α] (S : Closeds Y) :
   have (W : (Opens Y)ᵒᵖ) : IsIso ((supportedSectionsPullback f α S).app W) := by
     obtain ⟨W⟩ := W
     let g := (isLimitSupportedSectionsObjObj S P W).lift (KernelFork.ofι _ (hinv W))
-    have hg : g ≫ ((supportedSectionsι A S).app P).app (op W) = ι' W ≫ e.inv.app (op W) :=
+    have hg : g ≫ ((supportedSectionsι A S).app P).app (op W) =
+        ((supportedSectionsι A (S.preimage f.hom.continuous)).app Q).app
+          (op ((Opens.map f).obj W)) ≫ e.inv.app (op W) :=
       (isLimitSupportedSectionsObjObj S P W).fac _ WalkingParallelPair.zero
     refine ⟨g, ?_, ?_⟩
     · refine (cancel_mono (((supportedSectionsι A S).app P).app (op W))).1 ?_
       rw [Category.assoc, Category.id_comp, hg, ← Category.assoc,
         supportedSectionsPullback_app_comp_supportedSectionsι_app_app, Category.assoc]
       exact (congrArg (_ ≫ ·) (e.hom_inv_id_app (op W))).trans (Category.comp_id _)
-    · refine (cancel_mono (ι' W)).1 ?_
-      rw [Category.assoc, Category.id_comp]
-      -- `ι' W` is a `let`, which `rw` does not unfold
-      erw [supportedSectionsPullback_app_comp_supportedSectionsι_app_app f α S (op W)]
-      rw [← Category.assoc, hg, Category.assoc]
+    · refine (cancel_mono (((supportedSectionsι A (S.preimage f.hom.continuous)).app Q).app
+        (op ((Opens.map f).obj W)))).1 ?_
+      rw [Category.assoc, Category.id_comp,
+        supportedSectionsPullback_app_comp_supportedSectionsι_app_app f α S (op W),
+        ← Category.assoc, hg, Category.assoc]
       exact (congrArg (_ ≫ ·) (e.inv_hom_id_app (op W))).trans (Category.comp_id _)
   exact NatIso.isIso_of_isIso_app _
 
@@ -249,6 +250,15 @@ def supportedCechCohomologyPullback (S : Closeds Y) :
     (Q := (supportedSections A (S.preimage f.hom.continuous)).obj Q) f n
       (supportedSectionsPullback f α S) :)
 
+/-- Pullback of Čech cohomology with supports in `S` is the pullback of Čech cohomology along the
+pullback of supported sections `Γ_S P ⟶ f_* Γ_{f⁻¹(S)} Q`. -/
+theorem supportedCechCohomologyPullback_eq (S : Closeds Y) :
+    supportedCechCohomologyPullback f n α S =
+      cechCohomologyPullback (P := (supportedSections A S).obj P)
+        (Q := (supportedSections A (S.preimage f.hom.continuous)).obj Q) f n
+        (supportedSectionsPullback f α S) :=
+  (rfl)
+
 /-- Pullback of Čech cohomology with supports is compatible with support enlargement. -/
 @[reassoc]
 theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyPullback {S S' : Closeds Y}
@@ -256,8 +266,9 @@ theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyPullback {S 
     ((supportedCechCohomology Y A n).map h).app P ≫ supportedCechCohomologyPullback f n α S' =
       supportedCechCohomologyPullback f n α S ≫
         ((supportedCechCohomology X A n).map (homOfLE fun _ hx ↦ leOfHom h hx :
-          S.preimage f.hom.continuous ⟶ S'.preimage f.hom.continuous)).app Q :=
-  cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S)
+          S.preimage f.hom.continuous ⟶ S'.preimage f.hom.continuous)).app Q := by
+  rw [supportedCechCohomologyPullback_eq, supportedCechCohomologyPullback_eq]
+  exact cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S)
     (supportedSectionsPullback f α S') ((supportedSectionsMap A (leOfHom h)).app P)
     ((supportedSectionsMap A (show S.preimage f.hom.continuous ≤ S'.preimage f.hom.continuous
       from fun _ hx ↦ leOfHom h hx)).app Q)
@@ -270,8 +281,9 @@ theorem supportedCechCohomologyPullback_naturality {P' : Y.Presheaf A} {Q' : X.P
     (h : β ≫ α' = α ≫ (TopCat.Presheaf.pushforward A f).map γ) (S : Closeds Y) :
     ((supportedCechCohomology Y A n).obj S).map β ≫ supportedCechCohomologyPullback f n α' S =
       supportedCechCohomologyPullback f n α S ≫
-        ((supportedCechCohomology X A n).obj (S.preimage f.hom.continuous)).map γ :=
-  cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S)
+        ((supportedCechCohomology X A n).obj (S.preimage f.hom.continuous)).map γ := by
+  rw [supportedCechCohomologyPullback_eq, supportedCechCohomologyPullback_eq]
+  exact cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S)
     (supportedSectionsPullback f α' S) ((supportedSections A S).map β)
     ((supportedSections A (S.preimage f.hom.continuous)).map γ)
     (supportedSectionsPullback_naturality f α α' β γ h S)
@@ -282,8 +294,9 @@ theorem supportedCechCohomologyPullback_comp_supportedCechCohomologyToCech_app_a
     (S : Closeds Y) :
     supportedCechCohomologyPullback f n α S ≫
         ((supportedCechCohomologyToCech X A n).app (S.preimage f.hom.continuous)).app Q =
-      ((supportedCechCohomologyToCech Y A n).app S).app P ≫ cechCohomologyPullback f n α :=
-  (cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S) α
+      ((supportedCechCohomologyToCech Y A n).app S).app P ≫ cechCohomologyPullback f n α := by
+  rw [supportedCechCohomologyPullback_eq]
+  exact (cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S) α
     ((supportedSectionsι A S).app P) ((supportedSectionsι A (S.preimage f.hom.continuous)).app Q)
     (supportedSectionsPullback_comp_pushforward_map_supportedSectionsι_app f α S).symm).symm
 
@@ -293,8 +306,9 @@ from a Hausdorff space, `Q` a sheaf on `X`, and `α : P ⟶ f_* Q` an isomorphis
 closed `S ⊆ Y` the pullback `Hⁿ_S(Y; P) ⟶ Hⁿ_{f⁻¹(S)}(X; Q)` is an isomorphism. -/
 theorem isIso_supportedCechCohomologyPullback_of_isClosedMap_of_finite_fibers [IsIso α]
     (hQ : Q.IsSheaf) [T2Space X] (hf : IsClosedMap f) (hfin : ∀ y, (f ⁻¹' {y}).Finite)
-    (S : Closeds Y) : IsIso (supportedCechCohomologyPullback f n α S) :=
-  isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers n _
+    (S : Closeds Y) : IsIso (supportedCechCohomologyPullback f n α S) := by
+  rw [supportedCechCohomologyPullback_eq]
+  exact isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers n _
     (isSheaf_supportedSections_obj hQ _) hf hfin
 
 /-! ### Čech cohomology with compact supports -/
@@ -339,7 +353,9 @@ theorem compactSupportCechCohomologyPullback_naturality (hf : IsProperMap f) {P'
   rw [← (compactSupportCechCohomologyι Y A n K).naturality_assoc,
     compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyPullback,
     compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyPullback_assoc]
-  -- the support `f⁻¹(K)` appears both as a compact and as a closed preimage, so the steps are terms
+  -- the structure map of `f⁻¹(K)` has source `Hⁿ_{(properPreimage hf K).toCloseds}`, the pullback
+  -- has target `Hⁿ_{K.toCloseds.preimage _}`: these closed sets agree by definition only, inside
+  -- the types of the morphisms, where `rw` and `simp` cannot rewrite, so the steps are terms
   exact (supportedCechCohomologyPullback_naturality_assoc f n α α' β γ h K.toCloseds _).trans
     (supportedCechCohomologyPullback f n α K.toCloseds ≫=
       (compactSupportCechCohomologyι X A n (Compacts.properPreimage hf K)).naturality γ) |>.trans
@@ -356,7 +372,9 @@ theorem compactSupportCechCohomologyPullback_comp_compactSupportCechCohomologyTo
   refine compactSupportCechCohomology_hom_ext n fun K ↦ ?_
   rw [compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyPullback_assoc,
     compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyToCech_app_assoc]
-  -- the support `f⁻¹(K)` appears both as a compact and as a closed preimage, so the steps are terms
+  -- the structure map of `f⁻¹(K)` has source `Hⁿ_{(properPreimage hf K).toCloseds}`, the pullback
+  -- has target `Hⁿ_{K.toCloseds.preimage _}`: these closed sets agree by definition only, inside
+  -- the types of the morphisms, where `rw` and `simp` cannot rewrite, so the steps are terms
   exact (Category.assoc _ _ _).trans <| (supportedCechCohomologyPullback f n α K.toCloseds ≫=
     compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyToCech_app n
       (Compacts.properPreimage hf K) Q).trans
