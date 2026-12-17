@@ -87,6 +87,19 @@ theorem Differentiable.eq_of_taylorSeries_eq {A : Type*} [NormedRing A] [NormedA
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
   AnalyticOnNhd.eq_of_taylorSeries_eq (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z) h
 
+/-- An entire function `f : ℂ → ℂ` is even if and only if `PowerSeries.rescale (-1)` fixes its
+Taylor series at `0`. -/
+theorem Differentiable.even_iff_rescale_taylorSeries_eq {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
+    f.Even ↔
+      PowerSeries.rescale (-1 : ℂ) (TauCeti.taylorSeries f 0) = TauCeti.taylorSeries f 0 := by
+  have hneg : TauCeti.taylorSeries (fun x ↦ f (-x)) 0 =
+      PowerSeries.rescale (-1 : ℂ) (TauCeti.taylorSeries f 0) := by
+    rw [show (fun x ↦ f (-x)) = fun x ↦ f ((-1 : ℂ) * x) from funext fun x ↦ by simp]
+    exact TauCeti.taylorSeries_comp_mul_left_zero (hf.analyticAt 0)
+  rw [← hneg]
+  exact ⟨fun h ↦ congrArg (TauCeti.taylorSeries · 0) (funext h),
+    fun h ↦ congrFun <| (hf.comp differentiable_neg).eq_of_taylorSeries_eq hf h⟩
+
 /-- **Taylor coefficients of a locally uniform limit.** If holomorphic maps `F n` converge to `f`
 locally uniformly on an open set `U ⊆ ℂ`, then at every `a ∈ U` each Taylor coefficient of `F n`
 converges to the corresponding Taylor coefficient of `f`. -/

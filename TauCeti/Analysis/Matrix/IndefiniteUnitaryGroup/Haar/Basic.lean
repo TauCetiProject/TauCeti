@@ -59,6 +59,8 @@ entries; measures and statements use the topology of entries.
 * `Matrix.unitaryGroupOf.ofReal_abs_det_eq_abs_det_fderiv_mul_cayleyDensity`: chart Jacobians.
 * `Matrix.unitaryGroupOf.lintegral_cayleyMeasure`: integrals for the Cayley measure in Cayley
   coordinates, for functions that need not be measurable.
+* `Matrix.unitaryGroupOf.setLIntegral_cayleyMeasure`: set integrals over open sets of matrices in
+  Cayley coordinates.
 * `Matrix.unitaryGroupOf.ae_isUnit_one_add_cayleyMeasure`: the Cayley measure lives on the image
   of the chart, the `g` with `1 + g` invertible.
 * `Matrix.unitaryGroupOf.isMulLeftInvariant_cayleyMeasure`,
@@ -67,6 +69,8 @@ entries; measures and statements use the topology of entries.
   Cayley measure is invariant under left multiplication, inversion and right multiplication;
   invariance under inversion only needs `μ` to be invariant under negation.
 * `Matrix.unitaryGroupOf.isHaarMeasure_cayleyMeasure`: it is a Haar measure.
+* `Matrix.unitaryGroupOf.integrable_cayleyMeasure_of_continuous`: on a compact unitary group,
+  continuous functions are integrable for it.
 
 ## Provenance
 
@@ -380,6 +384,34 @@ theorem lintegral_cayleyMeasure (hA : A.IsHermitian) (F : unitaryGroupOf A → �
     _ = _ := lintegral_withDensity_eq_lintegral_mul_non_measurable _ measurable_cayleyDensity
         (ae_of_all _ fun _ ↦ by simp [cayleyDensity_def]) _
 
+/-- **Set integrals for the Cayley measure** in Cayley coordinates: for an open set `V` of
+matrices, `∫_{g ∈ V} f(g) dμ^c = ∫_{S ∈ φ⁻¹(V)} |det (1 - A⁻¹ S / 2)|^(-2 n) f (φ(S)) dμ(S)`, the
+right side over the source of the Cayley chart `φ`, for every `f`, measurable or not. -/
+theorem setLIntegral_cayleyMeasure (hA : A.IsHermitian) {V : Set (Matrix n n ℂ)} (hV : IsOpen V)
+    (f : Matrix n n ℂ → ℝ≥0∞) :
+    ∫⁻ g in {g : unitaryGroupOf A | ((g : GL n ℂ) : Matrix n n ℂ) ∈ V},
+        f ((g : GL n ℂ) : Matrix n n ℂ) ∂cayleyMeasure A μ =
+      ∫⁻ S in cayleyChartSource A ∩ cayleyChart A ⁻¹' V,
+        cayleyDensity A S * f (cayleyChart A S) ∂μ := by
+  have hU : MeasurableSet {g : unitaryGroupOf A | ((g : GL n ℂ) : Matrix n n ℂ) ∈ V} :=
+    (hV.preimage (Units.continuous_val.comp continuous_subtypeVal)).measurableSet
+  have hP : IsOpen (cayleyChartSource A ∩ cayleyChart A ⁻¹' V) :=
+    continuousOn_cayleyChart.isOpen_inter_preimage isOpen_cayleyChartSource hV
+  rw [← lintegral_indicator hU, lintegral_cayleyMeasure μ hA,
+    ← lintegral_indicator hP.measurableSet]
+  refine lintegral_congr fun S ↦ ?_
+  by_cases hS : S ∈ cayleyChartSource A
+  · have hc := coe_cayleyChartUnitary hA hS
+    have hmem : cayleyChartUnitary A S ∈
+        {g : unitaryGroupOf A | ((g : GL n ℂ) : Matrix n n ℂ) ∈ V} ↔ cayleyChart A S ∈ V := by
+      rw [mem_ofPred_eq, hc]
+    by_cases hy : cayleyChart A S ∈ V
+    · rw [indicator_of_mem (mem_inter hS hy), indicator_of_mem (hmem.2 hy), hc]
+    · rw [indicator_of_notMem fun h : S ∈ cayleyChartSource A ∩ cayleyChart A ⁻¹' V ↦ hy h.2,
+        indicator_of_notMem (mt hmem.1 hy), mul_zero]
+  · rw [cayleyDensity_of_notMem hS, zero_mul,
+      indicator_of_notMem fun h : S ∈ cayleyChartSource A ∩ cayleyChart A ⁻¹' V ↦ hS h.1]
+
 /-- **The Cayley measure lives on the image of the chart**: almost every `g` for the Cayley measure
 has `1 + g` invertible. -/
 theorem ae_isUnit_one_add_cayleyMeasure (hA : A.IsHermitian) :
@@ -573,6 +605,15 @@ theorem isHaarMeasure_cayleyMeasure (hA : A.IsHermitian) (hA' : IsUnit A) :
             setLIntegral_mono measurable_const fun S hS ↦ hmax hS
         _ = cayleyDensity A S₁ * μ K₀ := setLIntegral_const _ _
         _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hK₀.measure_lt_top
+
+/-- **Continuous functions are integrable** for the Cayley measure of a compact unitary group: for
+an invertible Hermitian `A` with `U(A)` compact and an additive Haar measure `μ`, every continuous
+function on `U(A)` is integrable for the Cayley measure. -/
+theorem integrable_cayleyMeasure_of_continuous [CompactSpace (unitaryGroupOf A)]
+    (hA : A.IsHermitian) (hA' : IsUnit A) {E : Type*} [NormedAddCommGroup E]
+    {f : unitaryGroupOf A → E} (hf : Continuous f) : Integrable f (cayleyMeasure A μ) :=
+  have := isHaarMeasure_cayleyMeasure μ hA hA'
+  hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 end Invariance
 

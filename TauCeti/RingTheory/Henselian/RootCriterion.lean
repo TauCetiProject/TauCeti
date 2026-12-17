@@ -89,7 +89,7 @@ theorem HenselianRing.exists_isRoot_X_pow_mul_X_sub_one_add [HenselianRing R I] 
     ∃ a : R, (X ^ n * (X - 1) + p).IsRoot a ∧ a - 1 ∈ I := by
   have hp₀ : p.map (Ideal.Quotient.mk I) = 0 := map_mk_eq_zero_iff.mpr hp
   -- Modulo `I` the polynomial is `Xⁿ (X - 1)`, with the simple root `1`.
-  refine exists_isRoot_sub_mem _ ?_ ?_
+  refine _root_.HenselianRing.exists_isRoot ?_ ?_
   · exact eval_X_pow_mul_X_sub_one_add_mem hp (by simp)
   · rw [← eval_map_apply, ← derivative_map]
     simp [Polynomial.map_add, hp₀]

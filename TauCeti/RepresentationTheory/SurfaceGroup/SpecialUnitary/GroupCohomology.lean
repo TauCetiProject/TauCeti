@@ -133,12 +133,6 @@ private theorem freeHolonomy_prod_take
     show freeHolonomy x ∘ orientableHandle g 0 = fun j ↦ ⁅(x j).1, (x j).2⁆ from
       funext (freeHolonomy_orientableHandle x)]
 
-/-- The surface word of the inverses `A_j⁻¹`, `B_j⁻¹` is the commutator product of `x`. -/
-private theorem orientableWord_inv_eq_commutatorProduct
-    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
-    orientableWord (fun j ↦ (x j).1⁻¹) (fun j ↦ (x j).2⁻¹) Fin.elim0 = commutatorProduct g x := by
-  simp [orientableWord_def, commutatorProduct_apply, commutatorElement_def]
-
 /-- **The adjoint representation of the surface group at a point of the relation set.** For
 `x = (A₁, B₁, …, A_g, B_g)` with `[A₁, B₁] ⋯ [A_g, B_g] = ζ • 1`, the representation of
 `S⁺(g, 0)` on `𝔰𝔲(r)` in which `a_j` acts by `Ad(A_j⁻¹)` and `b_j` by `Ad(B_j⁻¹)`. The relator

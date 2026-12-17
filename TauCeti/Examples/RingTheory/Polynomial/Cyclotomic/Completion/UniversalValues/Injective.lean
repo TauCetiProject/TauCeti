@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.Injective
 
 /-!
@@ -22,6 +24,13 @@ prime, and also by its residues modulo the `Φ_{2 ^ (a + 1)}`.
 
 Over `ZMod 2` the powers of two form a connected set of orders, and the residues modulo the
 `Φ_{2 ^ a}` determine the elements of `(ZMod 2)[q]^{2 ^ a}`.
+
+Over `ℤ[1/Δ]` with `Δ > 1` the positive orders are not connected, as the primes dividing `Δ` are
+units. But `ℤ[1/Δ]` is separated at every prime not dividing `Δ`, so the universal values at all
+positive orders still determine the elements of `ℤ[1/Δ][q]^{n > 0}`. The same holds over every
+domain separated at some prime: over `ℤ[X]`, which is not algebraic over `ℤ`, and over `ZMod 2`,
+whose positive orders are not connected either. Over `ℚ`, separated at no prime, the universal
+values do not determine the elements: `Φ_1` is coprime to every other `Φ_m`.
 
 ## References
 
@@ -82,5 +91,42 @@ example : Function.Injective
     exact .single ⟨⟨0, pow_zero 2⟩, ⟨a, rfl⟩, hadj a⟩
   · rintro _ ⟨a, rfl⟩
     exact ⟨⟨a, rfl⟩, hadj a⟩
+
+/-- Over `ℤ[X]`, which is separated at `2` but not algebraic over `ℤ`, an element of
+`ℤ[X][q]^{n > 0}` is determined by its universal values at all positive orders. -/
+example : Function.Injective (universalValues ℤ[X] (S := {n | 0 < n}) subset_rfl) :=
+  universalValues_pos_injective Nat.prime_two <| isHausdorff_span_singleton_iff_not_isUnit.2 <| by
+    rw [Nat.cast_ofNat, ← C_ofNat, isUnit_C, Int.isUnit_iff]
+    decide
+
+/-- Over `ZMod 2` the positive orders are not connected, as `3` is a unit, but the universal values
+at all positive orders determine the elements of `(ZMod 2)[q]^{n > 0}`. -/
+example : ¬IsCycloAdjConnected (ZMod 2) {n | 0 < n} ∧
+    Function.Injective (universalValues (ZMod 2) (S := {n | 0 < n}) subset_rfl) :=
+  ⟨fun h ↦ (isCycloAdjConnected_pos_iff.1 h 3 Nat.prime_three).not_isUnit_of_span_singleton
+    (isUnit_iff_ne_zero.2 (by decide)), universalValues_pos_injective Nat.prime_two
+      (isHausdorff_span_singleton_iff_not_isUnit.2 (by rw [isUnit_iff_ne_zero]; decide))⟩
+
+/-- Over `ℤ[1/2]` the positive orders are not connected, as `2` is a unit, but the universal values
+at all positive orders still determine the elements of `ℤ[1/2][q]^{n > 0}`. -/
+example : ¬IsCycloAdjConnected (Localization.Away (2 : ℤ)) {n | 0 < n} ∧
+    Function.Injective
+      (universalValues (Localization.Away (2 : ℤ)) (S := {n | 0 < n}) subset_rfl) := by
+  have : IsDomain (Localization.Away (2 : ℤ)) := Localization.Away.isDomain (by norm_num)
+  refine ⟨fun h ↦ (isCycloAdjConnected_pos_iff.1 h 2 Nat.prime_two).not_isUnit_of_span_singleton
+    ?_, by exact_mod_cast universalValues_pos_injective_of_isLocalizationAway 2⟩
+  simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (2 : ℤ)) (2 : ℤ)
+
+/-- Over `ℤ[1/Δ]`, an element of `ℤ[1/Δ][q]^{n > 0}` is determined by its universal values at all
+positive orders. -/
+example (Δ : ℕ) : Function.Injective
+    (universalValues (Localization.Away (Δ : ℤ)) (S := {n | 0 < n}) subset_rfl) :=
+  universalValues_pos_injective_of_isLocalizationAway Δ
+
+/-- Over `ℚ` the universal values at all positive orders do not determine the elements of
+`ℚ[q]^{n > 0}`: `Φ_1` is coprime to every other `Φ_m`. -/
+example : ¬Function.Injective (universalValues ℚ (S := {n | 0 < n}) subset_rfl) :=
+  universalValues_not_injective subset_rfl Nat.one_pos Nat.one_pos fun _ _ hm ↦
+    cyclotomic.isCoprime_rat hm.symm
 
 end TauCeti.Examples

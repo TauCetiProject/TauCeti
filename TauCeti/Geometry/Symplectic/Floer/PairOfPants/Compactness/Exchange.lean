@@ -158,8 +158,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ex
     fun z hz ↦ hJt _ (hcC k) z hz _
   have hKc (k : ℕ) (v : ℂ) : ContDiffOn ℝ 1
       (uncurry fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) := fun p hp ↦
-    (contDiffAt_uncurry_exchangePerturbation hH hHs₁ (c k) hp.1 p.2 v).contDiffWithinAt
+      (thricePuncturedSphereReal ×ˢ univ) :=
+    contDiffOn_uncurry_exchangePerturbation hH hHs₁ (c k) v
   -- The action bound `a_∞ ≤ a_0 + a_1 + B_0 + B_1 + B_∞` makes the energy bound nonnegative.
   have hE0 : 0 ≤ A + ∑ q, B q := by
     linarith [hA 0, le_add_add_sum_of_tendsto_hamiltonianAction_exchangePerturbation ω hH hHs₁ hB

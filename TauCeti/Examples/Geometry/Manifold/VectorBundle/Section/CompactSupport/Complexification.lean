@@ -233,7 +233,7 @@ theorem disconnected_nonzero :
   · intro x
     apply Trivialization.chartTestSection_apply_of_notMem
     dsimp only [c, p]
-    rw [ChartedSpace.sum_chartAt_inl, OpenPartialHomeomorph.lift_openEmbedding_source]
+    rw [ChartedSpace.sum_chartAt_inl, OpenPartialHomeomorph.liftOpenEmbedding_source]
     simp
 
 /-- Every native section on the literal Empty base is zero. -/

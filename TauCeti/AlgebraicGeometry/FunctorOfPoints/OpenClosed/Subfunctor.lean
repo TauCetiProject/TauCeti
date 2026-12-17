@@ -34,7 +34,8 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
   for the affine subfunctors `D(I)` and `V(I)` of `h_A`.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion`, `TauCeti.FunctorOfPoints.IsClosedImmersion`:
   componentwise injective maps whose range is open, respectively closed; they are monomorphisms
-  (`IsOpenImmersion.mono`, `IsClosedImmersion.mono`).
+  (`IsOpenImmersion.mono`, `IsClosedImmersion.mono`). The map `h_(A[1/f]) ⟶ h_A` is an open
+  immersion onto `D(f)` (`isOpenImmersion_yoneda_map_principalLocalizationMap`).
 * `TauCeti.FunctorOfPoints.JointlySurjectiveZariski`: a family of subfunctors such that every
   point lies in some member after passing to a Zariski cover of its test algebra; it is stable
   under pullback (`JointlySurjectiveZariski.preimage`).
@@ -213,6 +214,15 @@ theorem IsClosedSubfunctor.isClosedImmersion_ι {G : Subfunctor F} (hG : IsClose
     IsClosedImmersion G.ι where
   injective _ := Subtype.val_injective
   isClosedSubfunctor_range := by rwa [Subfunctor.range_ι]
+
+/-- The map `h_(A[1/f]) ⟶ h_A` induced by the principal localization `A ⟶ A[1/f]` is an open
+immersion onto the principal open `D(f)`. -/
+theorem isOpenImmersion_yoneda_map_principalLocalizationMap (A : CommAlgCat.{u} R) (f : A) :
+    IsOpenImmersion (yoneda.map (principalLocalizationMap A f).op) where
+  injective _ := (mono_iff_injective _).1 inferInstance
+  isOpenSubfunctor_range := by
+    rw [← openSubfunctor_span_singleton_eq_range]
+    exact isOpenSubfunctor_openSubfunctor A _
 
 /-- A family of subfunctors is Zariski-jointly surjective when every point `x ∈ F(A)` lies in some
 member after restriction along each map of a Zariski covering sieve of `A`: the inclusion of the

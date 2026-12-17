@@ -126,7 +126,7 @@ theorem coeff_euler (P : Series) (a : ℤ) :
   induction P using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add P Q hP hQ =>
-    rw [map_add, coeff_add, Finsupp.add_apply, hP, hQ, coeff_add,
+    rw [map_add, coeff_add, add_apply, hP, hQ, coeff_add,
       Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ by split_ifs <;> simp [mul_add])]
   | single g r =>
     obtain ⟨m, a'⟩ := g
@@ -165,7 +165,7 @@ theorem coeff_maslovEuler (P : Series) (m : ℤ) :
   induction P using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add P Q hP hQ =>
-    rw [map_add, coeff_add, Finsupp.add_apply, hP, hQ, coeff_add,
+    rw [map_add, coeff_add, add_apply, hP, hQ, coeff_add,
       Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ by split_ifs <;> simp [mul_add])]
   | single g r =>
     obtain ⟨m', a⟩ := g
