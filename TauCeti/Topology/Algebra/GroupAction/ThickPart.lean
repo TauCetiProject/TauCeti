@@ -47,7 +47,7 @@ theorem mem_compl_thinPart_iff :
     fun h ⟨g, hg, hn, hx⟩ ↦ hn (h g hg hx)⟩
 
 /-- Enlarging the set of allowed stabilizer elements enlarges the thin part. -/
-theorem thinPart_mono {V : Set G} (h : U ⊆ V) : thinPart X U ⊆ thinPart X V := by
+@[gcongr] theorem thinPart_mono {V : Set G} (h : U ⊆ V) : thinPart X U ⊆ thinPart X V := by
   rintro y ⟨g, hg, hne, hy⟩
   exact ⟨g, h hg, hne, hy⟩
 
@@ -58,6 +58,15 @@ theorem thinPart_mono {V : Set G} (h : U ⊆ V) : thinPart X U ⊆ thinPart X V 
 end
 
 variable {G X : Type*} [Group G] [MulAction G X] {U : Set G} {x : X}
+
+open scoped Pointwise in
+/-- Away from the thin part, the orbit map is injective on each set whose
+pairwise quotients lie in `U`. -/
+theorem injOn_smul_of_notMem_thinPart {V : Set G} (hV : V⁻¹ * V ⊆ U) (hx : x ∉ thinPart X U) :
+    InjOn (· • x) V := by
+  intro g hg h hh heq
+  have hi := mem_compl_thinPart_iff.mp hx _ (hV (mul_mem_mul (inv_mem_inv.mpr hh) hg))
+  exact (inv_mul_eq_one.mp (hi (by rw [mul_smul]; exact inv_smul_eq_iff.mpr heq))).symm
 
 /-- Translating the base point conjugates the set of possible stabilizer elements. -/
 theorem smul_mem_thinPart_iff (a : G) :

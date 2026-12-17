@@ -33,6 +33,7 @@ every `x` and `‖u‖ * s = r`.
 ## Main results
 
 * `TauCeti.norm_smul_le_of_norm_le_one`: `‖r • x‖ ≤ ‖x‖` whenever `‖r‖ ≤ 1`.
+* `TauCeti.norm_smul_le_of_norm_le_mul`: `‖r • x‖ ≤ p * (q * ‖x‖)` whenever `‖r‖ ≤ p * q`.
 * `TauCeti.norm_smul_le_of_norm_le_div`: `‖r • x‖ ≤ Δ` whenever `0 ≤ Δ` and `‖r‖ ≤ Δ / ‖x‖`.
 * `TauCeti.norm_smul_of_mem_sphere`: `‖r • u‖ = r` for `0 ≤ r` and `u` on the unit sphere.
 * `TauCeti.lt_norm_smul_of_norm_eq`: `s < ‖t • x‖` for `‖x‖ = s > 0` and `1 < t`.
@@ -52,6 +53,14 @@ namespace TauCeti
 theorem norm_smul_le_of_norm_le_one {α β : Type*} [SeminormedRing α] [SeminormedAddGroup β]
     [SMulZeroClass α β] [IsBoundedSMul α β] {r : α} (hr : ‖r‖ ≤ 1) (x : β) : ‖r • x‖ ≤ ‖x‖ :=
   (norm_smul_le r x).trans (mul_le_of_le_one_left (norm_nonneg x) hr)
+
+/-- A product bound on the norm of a scalar gives a weighted bound on its action.
+Neither factor needs a separate sign hypothesis. -/
+theorem norm_smul_le_of_norm_le_mul {α β : Type*} [SeminormedAddGroup α] [SeminormedAddGroup β]
+    [SMulZeroClass α β] [IsBoundedSMul α β] {r : α} {p q : ℝ} (hr : ‖r‖ ≤ p * q) (x : β) :
+    ‖r • x‖ ≤ p * (q * ‖x‖) := by
+  rw [← mul_assoc]
+  exact (norm_smul_le r x).trans (mul_le_mul_of_nonneg_right hr (norm_nonneg _))
 
 /-- A bounded scalar action by an element of norm at most `Δ / ‖x‖`, for `0 ≤ Δ`, sends `x` to a
 vector of norm at most `Δ`. When `‖x‖ = 0` the conclusion holds for every `r`; with the

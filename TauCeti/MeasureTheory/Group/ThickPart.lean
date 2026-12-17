@@ -14,9 +14,11 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 /-!
 # Compactness of the thick part
 
-An orbit chart of fixed size takes a fixed positive volume wherever it is
-injective. Every such chart must meet a common compact set. This confines
-the starting points to another compact set.
+For a continuous transitive action with a finite nonzero invariant measure,
+`isCompact_compl_thinPart` gives compactness of the thick part for each open
+neighborhood `U` of the identity. This is the set of points whose stabilizer
+has no nonidentity element in `U`.
+
 -/
 
 public section
@@ -53,14 +55,10 @@ theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     (mem_interior_iff_mem_nhds.mpr hV)
   have hinj (y : X) (hy : y ∈ (thinPart X U)ᶜ) :
       InjOn (fun g : G ↦ g • y) (interior K) := by
-    intro g hg h hh heq
-    have hm (a : G) (ha : a ∈ interior K) : a ∈ V := interior_subset (hKV (interior_subset ha))
-    have hi : h⁻¹ ∈ V := by rw [← hv]; exact inv_mem_inv.mpr (hm _ hh)
-    have hgh : h⁻¹ * g = 1 := by
-      apply mem_compl_thinPart_iff.mp hy _ (hsub (mul_mem_mul hi (hm _ hg)))
-      rw [mul_smul]
-      exact inv_smul_eq_iff.mpr heq
-    exact (inv_mul_eq_one.mp hgh).symm
+    apply injOn_smul_of_notMem_thinPart _ hy
+    have hm : interior K ⊆ V := interior_subset.trans (hKV.trans interior_subset)
+    exact (Set.mul_subset_mul (show (interior K)⁻¹ ⊆ V by
+      rw [← hv]; exact Set.inv_subset_inv.mpr hm) hm).trans hsub
   have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'
   have hf : m (interior K) ≠ ∞ := (measure_mono interior_subset |>.trans_lt hK.measure_lt_top).ne
   let A := (fun g : G ↦ g • x) '' interior K

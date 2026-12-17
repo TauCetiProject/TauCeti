@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Support
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 import TauCeti.Algebra.Module.LocalizedModule.Map
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Localized linear maps
@@ -47,6 +50,9 @@ submonoid `S`:
   map `M → M**` becomes bijective after localizing at `S` exactly when the localization `Mₛ` is
   reflexive over `Rₛ`. Taking duals commutes with localization for finitely presented modules,
   so `(M**)ₛ` is the double dual of `Mₛ` over `Rₛ`.
+* `AlgHom.bijective_localizedModule_map_iff_bijective_awayMap`: for an `R`-algebra map `φ` and
+  `r : R`, localizing `φ` at the powers of `r` as a map of `R`-modules gives a bijection exactly
+  when `Localization.awayMap φ (algebraMap R B r)` is bijective.
 
 We also record that localization commutes with dividing by an element:
 
@@ -317,6 +323,32 @@ theorem bijective_map_dual_eval_iff (f : M →ₗ[R] M') [IsLocalizedModule S f]
     LinearMap.coe_restrictScalars]
 
 end LocalizedModule
+
+/-- For an `R`-algebra map `φ : B → C` and `r : R`, the localization of `φ` at the powers of `r`,
+as a map of `R`-modules, is bijective if and only if the ring homomorphism
+`awayMap φ (algebraMap R B r) : B_r → C_r` is. -/
+theorem AlgHom.bijective_localizedModule_map_iff_bijective_awayMap {R B C : Type*} [CommRing R]
+    [CommRing B] [CommRing C] [Algebra R B] [Algebra R C] (φ : B →ₐ[R] C) (r : R) :
+    Function.Bijective (LocalizedModule.map (.powers r) φ.toLinearMap) ↔
+      Function.Bijective (Localization.awayMap φ.toRingHom (algebraMap R B r)) := by
+  let MB := Localization.Away (algebraMap R B r)
+  let MC := Localization.Away (φ.toRingHom (algebraMap R B r))
+  have : IsLocalization (Algebra.algebraMapSubmonoid B (.powers r)) MB := by
+    rw [Algebra.algebraMapSubmonoid_powers]; infer_instance
+  have : IsLocalization (Algebra.algebraMapSubmonoid C (.powers r)) MC := by
+    rw [Algebra.algebraMapSubmonoid_powers, ← φ.commutes]; infer_instance
+  let fB := (IsScalarTower.toAlgHom R B MB).toLinearMap
+  let fC := (IsScalarTower.toAlgHom R C MC).toLinearMap
+  -- As a map of localized `R`-modules, `awayMap φ` is the map induced by `φ`.
+  have hmap : IsLocalizedModule.map (.powers r) fB fC φ.toLinearMap =
+      (Localization.awayMapₐ φ (algebraMap R B r)).toLinearMap := by
+    refine IsLocalizedModule.linearMap_ext (.powers r) fB fC ?_
+    rw [IsLocalizedModule.map_comp]
+    ext x
+    exact (IsLocalization.Away.map_eq φ.toRingHom (algebraMap R B r) MB MC x).symm
+  -- `awayMapₐ` is `awayMap` with its structure of `R`-algebra map.
+  rw [← IsLocalizedModule.map_bijective_iff_localizedModuleMap_bijective fB fC, hmap]
+  rfl
 
 namespace TauCeti
 
