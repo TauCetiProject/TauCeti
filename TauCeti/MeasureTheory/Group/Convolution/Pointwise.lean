@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.MeasureTheory.Group.OpenSubgroup
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Group.SigmaCompactSupport
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Pointwise representation and Fubini theory for group convolution
@@ -471,12 +472,8 @@ theorem Integrable.memLp_integral_smul_comp_inv_mul [NormedRing 𝕜] [NormedAdd
         ⟨(hh.continuous_integral_smul_comp_inv_mul hf).measurable,
           isSeparable_range_integral_smul_comp_inv_mul hh hf⟩
     refine memLp_top_of_bound hsm.aestronglyMeasurable ((∫ y, ‖h y‖ ∂μ) * lpNorm f ∞ μ)
-      (.of_forall fun x => ?_)
-    rw [← integral_mul_const]
-    refine norm_integral_le_of_norm_le (hh.norm.mul_const _) ?_
-    filter_upwards [(Measure.quasiMeasurePreserving_inv_mul_of_regular μ x).ae
-      (ae_le_lpNorm_exponent_top hf)] with y hy
-    exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hy (norm_nonneg _))
+      (.of_forall fun x => MeasureTheory.norm_integral_smul_le hh
+        ((Measure.quasiMeasurePreserving_inv_mul_of_regular μ x).ae (ae_le_lpNorm_exponent_top hf)))
   obtain ⟨H, hH, hh_off, hf_off⟩ := exists_openSubgroup_isSigmaCompact_ae_eq_zero_pair hp hh hf
   have hH_meas : MeasurableSet (H : Set G) := H.isOpen.measurableSet
   have _ : SigmaCompactSpace H := isSigmaCompact_iff_sigmaCompactSpace.1 hH

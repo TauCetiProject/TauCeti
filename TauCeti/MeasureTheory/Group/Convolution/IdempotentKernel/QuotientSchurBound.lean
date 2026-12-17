@@ -240,7 +240,7 @@ omit [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
 /-- For `w a` in `L²(ν)` representing `F (· * a)` with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / ψ 1 * q`, the
 function `Φ = (F ⋆ x) ⋆ z (·⁻¹)` is in `L²(ν)` and `⟪Φ, Φ⟫ = ⟪Φ, ∫ b, z b • (w ⋆ x) b⟫`. -/
 private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
-    (hFb : ∀ y, ‖F y‖ ≤ C) (hx : Integrable x μ) (hxψ : ∀ y, ∫ a, x a⁻¹ * ψ (y * a) ∂μ = x y)
+    (hFb : ∀ y, ‖F y‖ ≤ C) (hx : Integrable x μ)
     {z : G → ℂ} (hz : Integrable z μ) {w : G → Lp E 2 (ρ.cutoffMeasure μ)}
     (hwF : ∀ a, w a =ᵐ[ρ.cutoffMeasure μ] fun y => F (y * a)) {q : ℝ}
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / ψ 1 * q) :
@@ -249,21 +249,15 @@ private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
   -- `Ψ = F ⋆ x` and `Φ = Ψ ⋆ z (·⁻¹)` are bounded, strongly measurable and `ν`-integrable, and two
   -- applications of the Fubini lemma compute `⟪Φ, Φ⟫`.
   set Ψ : G → E := fun y => ∫ a, x a⁻¹ • F (y * a) ∂μ
-  have hΨm : StronglyMeasurable Ψ := StronglyMeasurable.integral_prod_right'
-    (f := fun p : G × G => x p.2⁻¹ • F (p.1 * p.2))
-    (((hψ.continuous_of_convolution_eq hx hxψ).comp
-      (continuous_inv.comp continuous_snd)).stronglyMeasurable.smul
-      (hF.comp_measurable measurable_mul))
-  have hΨb (y : G) : ‖Ψ y‖ ≤ ∫ a, ‖x a⁻¹‖ * C ∂μ :=
-    norm_integral_le_of_norm_le (hx.comp_inv.norm.mul_const C) (Eventually.of_forall fun a => by
-      rw [norm_smul]; exact mul_le_mul_of_nonneg_left (hFb _) (norm_nonneg _))
+  have hΨm : StronglyMeasurable Ψ := stronglyMeasurable_integral_smul_apply_mul hx.comp_inv hF
+  have hΨb (y : G) : ‖Ψ y‖ ≤ (∫ a, ‖x a⁻¹‖ ∂μ) * C :=
+    MeasureTheory.norm_integral_smul_le hx.comp_inv (Eventually.of_forall fun a => hFb _)
   have hΨc (h : H) (y : G) : Ψ (h • y) = c h • Ψ y := by
     simp only [Ψ, smul_mul_assoc, hFc, smul_comm (x _) (c h), integral_smul]
   have hΨν : Integrable Ψ (ρ.cutoffMeasure μ) := integrable_integral_smul_mul hc hF hFν hFc hx
   set Φ : G → E := fun y => ∫ b, z b • Ψ (y * b) ∂μ
-  obtain ⟨D, hD⟩ : ∃ D, ∀ y, ‖Φ y‖ ≤ D := ⟨_, fun y => norm_integral_le_of_norm_le
-    (hz.norm.mul_const _) (Eventually.of_forall fun b => by
-      rw [norm_smul]; exact mul_le_mul_of_nonneg_left (hΨb (y * b)) (norm_nonneg _))⟩
+  obtain ⟨D, hD⟩ : ∃ D, ∀ y, ‖Φ y‖ ≤ D :=
+    ⟨_, fun y => MeasureTheory.norm_integral_smul_le hz (Eventually.of_forall fun b => hΨb _)⟩
   have hΦν : Integrable Φ (ρ.cutoffMeasure μ) := by
     simpa only [inv_inv] using integrable_integral_smul_mul hc hΨm hΨν hΨc hz.comp_inv
   have hΦ2 : MemLp Φ 2 (ρ.cutoffMeasure μ) := (memLp_one_iff_integrable.2 hΦν).of_le_of_le
@@ -304,7 +298,7 @@ theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C 
   have hw (a b : G) : ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / ψ 1 * ((∫ y, ‖F y‖ ^ 2 ∂ν : ℝ) : ℂ) :=
     (L2.toLp_inner_of_ae_eq (hw0 a) (hw0 b).coeFn_toLp).trans
       (integral_cutoffMeasure_inner_mul_right_eq hc hF hFν hFc hψ hFb hFψ a b)
-  obtain ⟨hΦ2, hΦV⟩ := exists_memLp_inner_eq hc hF hFν hFc hψ hFb hx hxψ hz
+  obtain ⟨hΦ2, hΦV⟩ := exists_memLp_inner_eq hc hF hFν hFc hψ hFb hx hz
     (fun a => (hw0 a).coeFn_toLp) hw
   set Φ : G → E := fun y => ∫ b, z b • ∫ a, x a⁻¹ • F (y * b * a) ∂μ ∂μ
   set V := ∫ b, z b • ∫ a, x a⁻¹ • w (b * a) ∂μ ∂μ
