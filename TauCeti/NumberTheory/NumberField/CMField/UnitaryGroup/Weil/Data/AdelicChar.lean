@@ -95,10 +95,7 @@ the conjugate embeddings. -/
 theorem infinityType_adelicChar :
     W.adelicChar.infinityType =
       GlobalNumberFields.AlgebraicInfinityType.toContinuous (fun φ ↦ if φ ∈ Φ then 0 else -1) := by
-  have h : W.adelicChar = W.υ * GlobalNumberFields.HeckeCharacter.normPow E (-(2⁻¹ : ℂ)) := by
-    ext c
-    simp
-  rw [h]
+  rw [adelicChar_def]
   exact W.isSplitting.infinityType_mul_normPow_neg_half
 
 end TauCeti.WeilData
