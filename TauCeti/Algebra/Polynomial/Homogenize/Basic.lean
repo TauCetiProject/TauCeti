@@ -131,7 +131,8 @@ theorem homogenize_multiset_prod_X_sub_C (s : Multiset R) :
 
 /-- The homogenization of `p` of degree `n ≥ natDegree p` is `X₁ ^ (n - natDegree p)` times its
 homogenization of degree `natDegree p`. -/
-theorem homogenize_eq_X_pow_mul_homogenize_natDegree {p : R[X]} {n : ℕ} (hn : p.natDegree ≤ n) :
+theorem homogenize_eq_X_pow_mul_homogenize_natDegree {R : Type*} [CommSemiring R]
+    {p : R[X]} {n : ℕ} (hn : p.natDegree ≤ n) :
     p.homogenize n = MvPolynomial.X 1 ^ (n - p.natDegree) * p.homogenize p.natDegree := by
   have h := homogenize_mul p 1 le_rfl (natDegree_one.trans_le (Nat.zero_le (n - p.natDegree)))
   rw [mul_one, Nat.add_sub_cancel' hn, homogenize_one] at h
