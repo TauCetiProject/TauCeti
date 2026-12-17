@@ -273,11 +273,13 @@ Ported from PaperLib:
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
 theorem TauCeti.exists_free_lattice_equiv [IsDomain O] [IsPrincipalIdealRing O]
     {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [Finite G]
-    {V : Type u} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
+    {V : Type u} [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] (ρ : Representation K G V) :
     ∃ (L : Type u) (_ : AddCommGroup L) (_ : Module O L) (_ : Module.Finite O L)
       (_ : Module.Free O L) (_ : Module.IsTorsionFree O L) (ρL : Representation O G L),
       Nonempty ((Representation.baseChange K ρL).Equiv ρ) := by
+  let := Module.restrictScalars O K V
+  let := IsScalarTower.restrictScalars O K V
   let L := Representation.stableLattice (O := O) ρ
   have : L.toSubmodule.IsFullLattice K := Representation.stableLattice_isFullLattice ρ
   have : Module.IsTorsionFree O V := .trans_faithfulSMul O K V
