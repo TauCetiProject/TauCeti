@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Sard.Transversality.Relative
+public import TauCeti.Geometry.Manifold.Sard.Transversality.Relative.Basic
 public import Mathlib.Topology.Homotopy.Basic
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.UniformSpace.OfCompactT2
