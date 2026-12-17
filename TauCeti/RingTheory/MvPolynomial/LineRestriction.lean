@@ -22,7 +22,11 @@ variables. This gives constant leading coefficients for generic shears.
 For a polynomial homogeneous of degree `m`, the restriction to the line through `x` in the
 direction `a` has degree at most `m`, with coefficient `p(a)` in degree `m`; so it has degree
 exactly `m` and leading coefficient `p(a)` when `p(a) ≠ 0`. Its derivative is the restriction of
-the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`.
+the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`. Over a ring, substituting `-X` into the
+restriction gives the restriction in the direction `-a`
+(`MvPolynomial.aeval_C_add_C_mul_X_comp_neg_X`). Mapping the coefficients of the restriction along
+a ring homomorphism gives the restriction of the mapped polynomial to the mapped line
+(`MvPolynomial.map_aeval_C_add_C_mul_X`).
 The derivation form `derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation` also allows
 algebra-valued base points and an arbitrary variable type.
 
@@ -190,6 +194,15 @@ theorem eval_map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x 
       smul_eq_mul]
     ring
 
+/-- Mapping the coefficients of the restriction of `p` to the affine line through `x` in the
+direction `a` along `f` gives the restriction of the mapped polynomial to the line through `f ∘ x`
+in the direction `f ∘ a`. -/
+theorem map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x a : σ → R) :
+    Polynomial.map f (aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (a i) * Polynomial.X) p) =
+      aeval (fun i ↦ Polynomial.C (f (x i)) + Polynomial.C (f (a i)) * Polynomial.X)
+        (map f p) := by
+  induction p using MvPolynomial.induction_on <;> simp_all
+
 /-- Let `L` be a derivation sending each variable `X i` to the constant `v i`.
 Along an affine line with base point in an `R`-algebra and direction `v`, the derivative of
 the restriction of `p` is the restriction of `L p`. No finiteness of the variable type is needed. -/
@@ -221,6 +234,18 @@ theorem derivative_aeval_C_add_C_mul_X [Fintype σ] (p : MvPolynomial σ R) (x a
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Polynomial.smul_eq_C_mul]
   ring
+
+/-- Reversing the parameter of the restriction of `p` to the affine line through `x` in the
+direction `a`, `t ↦ -t`, gives its restriction to the same line in the direction `-a`. -/
+theorem aeval_C_add_C_mul_X_comp_neg_X {A : Type*} [CommRing A] (p : MvPolynomial σ A)
+    (x a : σ → A) :
+    (aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (a i) * Polynomial.X) p).comp
+        (-Polynomial.X) =
+      aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (-a i) * Polynomial.X) p := by
+  rw [Polynomial.comp_eq_aeval, ← AlgHom.comp_apply, comp_aeval]
+  congr 1
+  ext1 i
+  simp
 
 section IsDomain
 
