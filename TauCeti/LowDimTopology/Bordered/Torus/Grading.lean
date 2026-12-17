@@ -106,6 +106,13 @@ noncomputable section
 
 namespace TauCeti
 
+/-- The form `L` on the boundaries of the points `0, 1, 2, 3`, written out. -/
+theorem StrandGradingGroup.linking_fin_four (δ δ' : Fin 4 → ℤ) :
+    linking δ δ' = -((δ 0 : ℚ) * δ' 0 / 2) - δ 1 * (δ' 0 + δ' 1 / 2) -
+      δ 2 * (δ' 0 + δ' 1 + δ' 2 / 2) - δ 3 * (δ' 0 + δ' 1 + δ' 2 + δ' 3 / 2) := by
+  simp [linking_apply, pointMultiplicity_apply, Fin.sum_univ_four, Finset.sum_filter]
+  ring
+
 namespace StrandsAlgebra
 
 open StrandDiagram StrandGradingGroup PointedMatchedCircle

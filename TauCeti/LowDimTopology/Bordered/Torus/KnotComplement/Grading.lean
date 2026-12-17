@@ -116,13 +116,6 @@ namespace TauCeti
 
 open PointedMatchedCircle StrandsAlgebra StrandDiagram StrandGradingGroup
 
-/-- The form `L` on the boundaries of the points `0, 1, 2, 3`, written out. -/
-theorem StrandGradingGroup.linking_fin_four (δ δ' : Fin 4 → ℤ) :
-    linking δ δ' = -((δ 0 : ℚ) * δ' 0 / 2) - δ 1 * (δ' 0 + δ' 1 / 2) -
-      δ 2 * (δ' 0 + δ' 1 + δ' 2 / 2) - δ 3 * (δ' 0 + δ' 1 + δ' 2 + δ' 3 / 2) := by
-  simp [linking_apply, pointMultiplicity_apply, Fin.sum_univ_four, Finset.sum_filter]
-  ring
-
 namespace SimplifiedKnotComplex
 
 /-- **The grading of a generator** of the knot complex of Maslov grading `M` and Alexander
@@ -212,60 +205,36 @@ theorem generatorGrading_inv (M A : ℤ) :
 @[simp]
 theorem generatorGrading_zpow (M A z : ℤ) :
     generatorGrading M A ^ z = generatorGrading (z * M) (z * A) := by
-  induction z using Int.induction_on with
-  | zero => simp
-  | succ z ih =>
-    rw [zpow_add_one, ih, generatorGrading_mul]
-    congr 1 <;> ring
-  | pred z ih =>
-    rw [zpow_sub_one, ih, generatorGrading_inv, generatorGrading_mul]
-    congr 1 <;> ring
+  ext i
+  · simp [generatorGrading, zpow_maslov, linking_fin_four]
+    ring
+  · simp [generatorGrading, mul_smul]
 
 /-- The powers of the framing element: `P_nʲ` has Maslov component `-j (n + 1) / 2` and boundary
 `j` times that of `P_n`. -/
 theorem framingGrading_zpow (n j : ℤ) :
     framingGrading n ^ j = StrandGradingGroup.mk (-(j * (n + 1)) / 2)
       (j • (Pi.single 0 1 + n • Pi.single 1 1 - Pi.single 2 1 - n • Pi.single 3 1)) := by
-  induction j using Int.induction_on with
-  | zero => ext <;> simp
-  | succ j ih =>
-    rw [zpow_add_one, ih]
-    ext i
-    · simp [linking_fin_four]
-      ring
-    · fin_cases i <;> simp <;> ring
-  | pred j ih =>
-    rw [zpow_sub_one, ih]
-    ext i
-    · simp [linking_fin_four]
-      ring
-    · fin_cases i <;> simp <;> ring
-
-/-- The powers of `λ gr(ρ₂₃)`, whose boundaries are multiples of `[3] - [1]`. -/
-private theorem lambda_mul_grading_one_three_pow (k : ℕ) :
-    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ k =
-      StrandGradingGroup.mk ((k : ℚ) / 2) ((k : ℤ) • (Pi.single 3 1 - Pi.single 1 1)) := by
-  induction k with
-  | zero => ext <;> simp
-  | succ k ih =>
-    rw [pow_succ, ih, grading_single (by decide)]
-    ext i
-    · simp [linking_fin_four]
-      ring
-    · fin_cases i <;> simp
-      ring
+  ext i
+  · simp [framingGrading, zpow_maslov, linking_fin_four]
+    ring
+  · simp [framingGrading]
 
 /-- The integer powers of `λ gr(ρ₂₃)`, whose boundaries are multiples of `[3] - [1]`. -/
 private theorem lambda_mul_grading_one_three_zpow (z : ℤ) :
     ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ z =
       StrandGradingGroup.mk ((z : ℚ) / 2) (z • (Pi.single 3 1 - Pi.single 1 1)) := by
-  rcases z with k | k
-  · simpa using lambda_mul_grading_one_three_pow k
-  · rw [zpow_negSucc, lambda_mul_grading_one_three_pow]
-    ext i
-    · simp [linking_fin_four]
-      ring
-    · fin_cases i <;> simp
+  rw [grading_single (by decide)]
+  ext i
+  · simp [zpow_maslov, linking_fin_four]
+    ring
+  · fin_cases i <;> simp
+
+/-- The powers of `λ gr(ρ₂₃)`, whose boundaries are multiples of `[3] - [1]`. -/
+private theorem lambda_mul_grading_one_three_pow (k : ℕ) :
+    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ k =
+      StrandGradingGroup.mk ((k : ℚ) / 2) ((k : ℤ) • (Pi.single 3 1 - Pi.single 1 1)) := by
+  simpa using lambda_mul_grading_one_three_zpow k
 
 /-- **The grading of a generator** of Maslov grading `M` and Alexander grading `A` is
 `λ^(M - A) (λ gr(ρ₂₃))^(-A)`. -/
@@ -278,6 +247,13 @@ theorem generatorGrading_eq_lambda_zpow_mul_zpow (M A : ℤ) :
   · simp [generatorGrading]
     ring
   · fin_cases i <;> simp [generatorGrading]
+
+/-- The powers of `λ gr(ρ₂₃)` are grading elements: `(λ gr(ρ₂₃))ᵏ = gr(-k, -k)`. -/
+theorem lambda_mul_grading_one_three_pow_eq_generatorGrading (k : ℕ) :
+    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ k =
+      generatorGrading (-k) (-k) := by
+  rw [generatorGrading_eq_lambda_zpow_mul_zpow]
+  simp
 
 -- The far end of the chain of a vertical arrow of length `k + 1`.
 private theorem vert_identity (k : ℕ) (M A : ℤ) :

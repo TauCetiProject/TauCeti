@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Grading
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Maslov
+import TauCeti.LowDimTopology.Bordered.Torus.Grading
 
 /-!
 # Gradings of the solid-torus fillings of knot complements
@@ -122,12 +123,6 @@ theorem lambda_mul_grading_mul_grading_eq_generatorGrading :
     norm_num
   · fin_cases i <;> simp
 
-private theorem lambda_mul_grading_one_three_pow_eq_generatorGrading (k : ℕ) :
-    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ k =
-      generatorGrading (-k) (-k) := by
-  rw [generatorGrading_eq_lambda_zpow_mul_zpow]
-  simp
-
 /-! ### The surgery grading elements -/
 
 /-- **The grading element of the chain label** `r`: the element of Maslov component `-1/2 - r` and
@@ -165,21 +160,11 @@ private theorem grading_one_two_mul_grading_zero_one_zpow (j : ℤ) :
     ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 2 (by decide)).grading *
       (single (0 : Fin 4) 1 (by decide)).grading) ^ j =
         StrandGradingGroup.mk (-j / 2) (j • (Pi.single 2 1 - Pi.single 0 1)) := by
-  induction j using Int.induction_on with
-  | zero => ext <;> simp
-  | succ j ih =>
-    rw [zpow_add_one, ih, grading_single (by decide), grading_single (by decide)]
-    ext i
-    · simp [linking_fin_four]
-      ring
-    · fin_cases i <;> simp
-      ring
-  | pred j ih =>
-    rw [zpow_sub_one, ih, grading_single (by decide), grading_single (by decide)]
-    ext i
-    · simp [linking_fin_four]
-      ring
-    · fin_cases i <;> simp <;> ring
+  rw [grading_single (by decide), grading_single (by decide)]
+  ext i
+  · simp [zpow_maslov, linking_fin_four]
+    ring
+  · fin_cases i <;> simp
 
 /-- **Periodicity of the chain labels.** Shifting the label by `j n` multiplies the grading element
 by `λ gr(ρ₂) gr(ρ₁)` to the power `j` on the left and by the framing element `P_n` to the power `j`
@@ -242,9 +227,18 @@ theorem lambda_zpow_smul_mk_chainGrading_eq_iff {n : ℤ} {s₀ : S} {t : T}
       (zpow_mem (MulAction.mem_stabilizer_iff.2 hcs₀) j)
     have hPjt : framingGrading n ^ j • t = t := MulAction.mem_stabilizer_iff.1
       (zpow_mem (MulAction.mem_stabilizer_iff.2 hPt) j)
-    rw [chainGrading_add_mul, mul_smul, mul_smul, mul_smul, hPjt, ← mul_smul (lambda ^ _),
-      ((commute_lambda (c ^ j)).zpow_left _).eq, mul_smul, BalancedProduct.mk_smul_right (c ^ j),
-      inv_smul_eq_iff.2 hct.symm, BalancedProduct.center_smul_mk, Subgroup.coe_zpow]
+    symm
+    calc BalancedProduct.mk _ s₀ (chainGrading (r + j * n) • t)
+        _ = BalancedProduct.mk _ s₀
+            ((c ^ j * lambda ^ (2 * j * (r + 1) + n * j * (j - 1))) • chainGrading r • t) := by
+          -- `P_nʲ` is absorbed by `t`, and `λ` is central.
+          rw [chainGrading_add_mul, mul_smul, hPjt, ((commute_lambda (c ^ j)).zpow_left _).eq,
+            smul_smul]
+        _ = BalancedProduct.mk _ s₀
+            (lambda ^ (2 * j * (r + 1) + n * j * (j - 1)) • chainGrading r • t) := by
+          -- `cʲ` moves across to `s₀`, which absorbs it.
+          rw [mul_smul, BalancedProduct.mk_smul_right, inv_smul_eq_iff.2 hct.symm]
+        _ = _ := by rw [BalancedProduct.center_smul_mk, Subgroup.coe_zpow]
 
 variable {R : Type*} [CommRing R] {G V H : Type*} [Fintype G] [DecidableEq G]
   {C : SimplifiedKnotComplex R G V H} (𝔤 : C.Grading)
@@ -373,6 +367,32 @@ private theorem horizChain_grading_eq (M A : ℤ) (k : ℕ) :
     ring
   · fin_cases i <;> simp <;> ring
 
+/-- The degree of the generator `κ_k` of a vertical chain out of an element of gradings `(M, A)`,
+and of the generator `μ_k` of the unstable chain below the framing `2τ`, in terms of the grading
+element of its label `A - k - 1`. -/
+private theorem vertChain_grading_eq (M A : ℤ) (k : ℕ) :
+    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ k *
+        (lambda * (single (0 : Fin 4) 1 (by decide)).grading)⁻¹ * generatorGrading M A =
+      lambda ^ (M - 1) * chainGrading (A - k - 1) := by
+  rw [lambda_mul_grading_one_three_pow_eq_generatorGrading, grading_single (by decide),
+    lambda_zpow_mul]
+  ext i
+  · simp [linking_fin_four]
+    ring
+  · fin_cases i <;> simp <;> ring
+
+/-- The degree of the generator `μ_k` of the unstable chain from the framing `2τ` on, out of an
+element of gradings `(0, A)`, in terms of the grading element of its label `A + k`. -/
+private theorem unstableChain_grading_eq (A : ℤ) (k : ℕ) :
+    (((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ k)⁻¹ *
+        (lambda * (single (0 : Fin 4) 3 (by decide)).grading)⁻¹ * generatorGrading 0 A =
+      chainGrading (A + k) := by
+  rw [lambda_mul_grading_one_three_pow_eq_generatorGrading, grading_single (by decide)]
+  ext i
+  · simp [linking_fin_four]
+    ring
+  · fin_cases i <;> simp <;> ring
+
 /-- **The degrees of the chain generators.** When `λ gr(ρ₂) gr(ρ₁)` fixes `s₀`, the class of
 `(s₀, gr x)` for a generator `x` of a chain is `λ` to its Maslov shift times the class of
 `(s₀, chainGrading (label x) • t)`. -/
@@ -388,36 +408,19 @@ theorem mk_typeDGrading_inr {s₀ : S}
           (chainGrading (𝔤.chainLabel n x) • t) := by
   rw [BalancedProduct.center_smul_mk, Subgroup.coe_zpow]
   rcases x with ⟨v, k⟩ | ⟨h, k⟩ | j
-  · rw [typeDGrading_vertChain, smul_smul, smul_smul]
-    congr 2
-    rw [lambda_mul_grading_one_three_pow_eq_generatorGrading, grading_single (by decide),
-      lambda_zpow_mul]
-    ext i
-    · simp [chainLabel, chainMaslov, linking_fin_four]
-      ring
-    · fin_cases i <;> simp [chainLabel] <;> ring
+  · rw [typeDGrading_vertChain, smul_smul, smul_smul, vertChain_grading_eq,
+      chainMaslov_vertChain, chainLabel_vertChain]
   · -- The generators of horizontal chains carry an extra factor `λ gr(ρ₂) gr(ρ₁)`, which `s₀`
     -- absorbs.
     rw [typeDGrading_horizChain, smul_smul, smul_smul]
     rw [horizChain_grading_eq, chainMaslov_horizChain, chainLabel_horizChain, mul_smul,
       BalancedProduct.mk_smul_right, inv_smul_eq_iff.2 hcs₀.symm]
   · by_cases hn : n < 2 * C.tau
-    · rw [𝔤.typeDGrading_unstableChain_of_lt hn, smul_smul, smul_smul]
-      congr 2
-      rw [lambda_mul_grading_one_three_pow_eq_generatorGrading, grading_single (by decide),
-        lambda_zpow_mul]
-      ext i
-      · simp [chainLabel, chainMaslov, hn, linking_fin_four]
-        ring
-      · fin_cases i <;> simp [chainLabel, hn] <;> ring
-    · rw [𝔤.typeDGrading_unstableChain_of_le (not_lt.1 hn), smul_smul, smul_smul]
-      congr 2
-      rw [lambda_mul_grading_one_three_pow_eq_generatorGrading, grading_single (by decide),
-        lambda_zpow_mul]
-      ext i
-      · simp [chainLabel, chainMaslov, hn, linking_fin_four]
-        ring
-      · fin_cases i <;> simp [chainLabel, hn] <;> ring
+    · rw [𝔤.typeDGrading_unstableChain_of_lt hn, smul_smul, smul_smul, vertChain_grading_eq,
+        𝔤.chainMaslov_unstableChain_of_lt hn, 𝔤.chainLabel_unstableChain_of_lt hn, zero_sub]
+    · rw [𝔤.typeDGrading_unstableChain_of_le (not_lt.1 hn), smul_smul, smul_smul,
+        unstableChain_grading_eq, 𝔤.chainMaslov_unstableChain_of_le (not_lt.1 hn),
+        𝔤.chainLabel_unstableChain_of_le (not_lt.1 hn), zpow_zero, one_mul]
 
 /-- **The orbits and relative Maslov gradings of the filling with `M₀`.** Grade
 `torusRho₂Rho₁TypeA` by a set `S` in which `c = λ gr(ρ₂) gr(ρ₁)` fixes `s₀` and the stabilizer of
