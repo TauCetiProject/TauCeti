@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Geometry.Euclidean.Inversion.Basic
-import TauCeti.Analysis.InnerProductSpace.Harmonic.ExteriorUniqueness
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Exterior.Uniqueness
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
