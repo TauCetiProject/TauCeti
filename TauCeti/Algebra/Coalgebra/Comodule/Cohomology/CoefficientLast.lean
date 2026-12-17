@@ -92,6 +92,14 @@ theorem cochainsMap_comp (g : Hom R H N P) (f : Hom R H M N) (n : ℕ) :
   | succ n =>
     exact LinearMap.lTensor_comp (hochschildCochains R H H n) g.toLinearMap f.toLinearMap
 
+/-- A sum of coefficient morphisms induces the sum of their cochain maps. -/
+@[simp]
+theorem cochainsMap_add (f f' : Hom R H M N) (n : ℕ) :
+    cochainsMap (f + f') n = cochainsMap f n + cochainsMap f' n := by
+  cases n with
+  | zero => exact Hom.add_toLinearMap f f'
+  | succ n => simp only [cochainsMap_succ, Hom.add_toLinearMap, LinearMap.lTensor_add]
+
 end Cochains
 
 variable [Ring H] [Bialgebra R H]
@@ -133,6 +141,22 @@ theorem hochschildCoefficientLastEquiv_cochainsMap (f : Hom R H M N) (n : ℕ)
           rw [cochainsMap_succ_tmul, TensorProduct.rightComm_tmul,
             TensorProduct.rightComm_tmul]
           exact (cochainsMap_succ_tmul f (n + 1) (t ⊗ₜ[R] h) m).symm
+
+/-- Coefficient maps commute with the Hochschild differential with coefficients last. -/
+theorem hochschildCoefficientLastDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
+    hochschildCoefficientLastDifferential.{u, v, v} R H N n ∘ₗ cochainsMap f n =
+      cochainsMap f (n + 1) ∘ₗ hochschildCoefficientLastDifferential.{u, v, v} R H M n := by
+  refine LinearMap.ext fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := (hochschildCoefficientLastEquiv.{u, v, v} R H M n).surjective x
+  have hM := LinearMap.congr_fun
+    (hochschildCoefficientLastEquiv_comp_hochschildDifferential R H M n) y
+  have hN := LinearMap.congr_fun
+    (hochschildCoefficientLastEquiv_comp_hochschildDifferential R H N n)
+    (Cohomology.cochainsMap f n y)
+  have hf := LinearMap.congr_fun (Cohomology.hochschildDifferential_comp_cochainsMap f n) y
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hM hN hf ⊢
+  rw [← hochschildCoefficientLastEquiv_cochainsMap, ← hN, hf,
+    hochschildCoefficientLastEquiv_cochainsMap, hM]
 
 variable (R H)
 
