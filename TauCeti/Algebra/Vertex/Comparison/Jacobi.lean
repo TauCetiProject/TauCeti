@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Comparison.Fields
 public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.Algebra.BigOperators.Finprod
-
+public import TauCeti.RingTheory.Binomial
 
 /-!
 # Full exponent-indexed weak-module transport
