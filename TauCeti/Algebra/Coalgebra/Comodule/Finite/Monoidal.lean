@@ -194,15 +194,13 @@ theorem forget₂_semimoduleCat_δ (M N : FGComoduleCat.{u, v, u} R C) :
 /-- The forgetful functor to semimodules has the identity unit comparison. -/
 theorem forget₂_semimoduleCat_ε :
     Functor.LaxMonoidal.ε
-      (forget₂ (FGComoduleCat.{u, v, u} R C) (SemimoduleCat.{u} R)) =
-        𝟙 (𝟙_ (SemimoduleCat.{u} R)) :=
+      (forget₂ (FGComoduleCat.{u, v, u} R C) (SemimoduleCat.{u} R)) = 𝟙 _ :=
   (rfl)
 
 /-- The forgetful functor to semimodules has the identity inverse unit comparison. -/
 theorem forget₂_semimoduleCat_η :
     Functor.OplaxMonoidal.η
-      (forget₂ (FGComoduleCat.{u, v, u} R C) (SemimoduleCat.{u} R)) =
-        𝟙 (𝟙_ (SemimoduleCat.{u} R)) :=
+      (forget₂ (FGComoduleCat.{u, v, u} R C) (SemimoduleCat.{u} R)) = 𝟙 _ :=
   (rfl)
 
 variable {R C}
@@ -231,18 +229,6 @@ product on underlying linear maps. -/
 theorem tensorHom_toLinearMap (f : M ⟶ M') (g : N ⟶ N') : (f ⊗ₘ g).hom.toLinearMap =
       TensorProduct.map f.hom.toLinearMap g.hom.toLinearMap :=
   rfl
-
-/-- Right whiskering tensors the underlying linear map with an identity. -/
-@[simp]
-theorem whiskerRight_toLinearMap (f : M ⟶ M') (P : FGComoduleCat.{u, v, u} R C) :
-    (f ▷ P).hom.toLinearMap = TensorProduct.map f.hom.toLinearMap LinearMap.id := by
-  rw [← tensorHom_id, tensorHom_toLinearMap, toLinearMap_id]
-
-/-- Left whiskering tensors an identity with the underlying linear map. -/
-@[simp]
-theorem whiskerLeft_toLinearMap (P : FGComoduleCat.{u, v, u} R C) (f : M ⟶ M') :
-    (P ◁ f).hom.toLinearMap = TensorProduct.map LinearMap.id f.hom.toLinearMap := by
-  rw [← id_tensorHom, tensorHom_toLinearMap, toLinearMap_id]
 
 /-- The monoidal tensor product of finite-comodule morphisms acts componentwise on pure
 tensors. -/
@@ -280,7 +266,7 @@ theorem associator_hom_apply (m : M) (n : N) (p : P) :
 /-- The inverse associator sends `m ⊗ (n ⊗ p)` to `(m ⊗ n) ⊗ p`. -/
 @[simp]
 theorem associator_inv_apply (m : M) (n : N) (p : P) :
-    (α_ M N P).inv (m ⊗ₜ[R] n ⊗ₜ[R] p) = m ⊗ₜ[R] n ⊗ₜ[R] p :=
+    (α_ M N P).inv (m ⊗ₜ[R] (n ⊗ₜ[R] p)) = m ⊗ₜ[R] n ⊗ₜ[R] p :=
   by
     rw [← associator_hom_apply]
     exact Iso.hom_inv_id_apply (α_ M N P) _
@@ -333,7 +319,7 @@ theorem rightUnitor_inv_toLinearMap :
   intro m
   exact rightUnitor_inv_apply m
 
-/-- The endomorphisms of the tensor unit of finitely generated comodules are
+/-- The endomorphisms of the tensor unit of finitely generated comodules over a bialgebra are the
 scalars: `r ↦ r • 𝟙 (𝟙_ _)` is a bijection from `R` onto the endomorphisms of `𝟙_ _`. -/
 theorem smul_id_tensorUnit_bijective :
     Function.Bijective (fun r : R => r • 𝟙 (𝟙_ (FGComoduleCat.{u, v, u} R C))) := by

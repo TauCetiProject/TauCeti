@@ -60,12 +60,13 @@ theorem tensorCoact_corestrict [Comodule R C M]
         tensorCoact (R := R) (C := C) (M := M) (N := N) := by
   apply TensorProduct.ext'
   intro m n
-  have h := LinearMap.congr_fun
-    (lTensor_comp_tensorCombine (M := M) (N := N) f.toAlgHom).symm
-    (coact (R := R) (C := C) (M := M) m ⊗ₜ[R]
-      coact (R := R) (C := C) (M := N) n)
-  simpa only [tensorCoact_tmul, corestrict_coact_apply,
-    _root_.BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom, LinearMap.lTensor_def,
-    LinearMap.comp_apply, TensorProduct.map_tmul] using h
+  -- `lTensor_comp_tensorCombine` moves `f` through the coefficient multiplication.
+  have h := LinearMap.congr_fun (lTensor_comp_tensorCombine (M := M) (N := N) f.toAlgHom)
+    (coact (R := R) (C := C) (M := M) m ⊗ₜ[R] coact (R := R) (C := C) (M := N) n)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.map_tmul] at h
+  -- Each corestricted coaction is `f.lTensor _ ∘ₗ coact` (`corestrictCoact_eq_lTensor`).
+  simp only [LinearMap.comp_apply, tensorCoact_tmul, corestrict_coact, corestrictCoact_eq_lTensor,
+    _root_.BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom]
+  exact h.symm
 
 end TauCeti.Comodule
