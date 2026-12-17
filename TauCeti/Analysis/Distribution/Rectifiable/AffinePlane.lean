@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
+public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
+import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # The current of an oriented affine plane
@@ -34,18 +34,13 @@ def affinePlaneCurrent (Ω : Opens E) (a : E) (u : Fin k → E) :
   frameCurrent ((range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)).indicator 1)
     (fun _ ↦ u)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem isometry_add_coe_span_range (a : E) (u : Fin k → E) :
-    Isometry (fun v : Submodule.span ℝ (range u) ↦ a + (v : E)) :=
-  (isometry_add_left a).comp isometry_subtypeVal
-
 /-- The affine plane current with an orthonormal orienting frame is integer-rectifiable. -/
 theorem isIntegerRectifiable_affinePlaneCurrent {u : Fin k → E} (hu : Orthonormal ℝ u) (a : E) :
     IsIntegerRectifiable (affinePlaneCurrent (n := n) Ω a u) := by
   let P := range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)
   let θ := P.indicator (1 : E → ℤ)
   have hP : MeasurableSet P :=
-    (isometry_add_coe_span_range a u).isClosedEmbedding.isClosed_range.measurableSet
+    ((Submodule.span ℝ (range u)).isClosed_range_add_coe a).measurableSet
   have hθreal : (fun x ↦ (θ x : ℝ)) = P.indicator 1 := by
     funext x
     by_cases hx : x ∈ P <;> simp [θ, hx]
@@ -70,7 +65,7 @@ theorem massMeasure_affinePlaneCurrent {u : Fin k → E} (hu : Orthonormal ℝ u
   congr 1
   let P := range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)
   have hP : MeasurableSet P :=
-    (isometry_add_coe_span_range a u).isClosedEmbedding.isClosed_range.measurableSet
+    ((Submodule.span ℝ (range u)).isClosed_range_add_coe a).measurableSet
   rw [← withDensity_indicator_one hP]
   apply congrArg (μHE[k] : Measure E).withDensity
   -- The local name P identifies the common carrier; no measure rewriting remains here.
@@ -86,7 +81,7 @@ theorem affinePlaneCurrent_apply {u : Fin k → E} (hu : Orthonormal ℝ u) (a :
       ∫ x in range (fun v : Submodule.span ℝ (range u) ↦ a + (v : E)), ω x u ∂μHE[k] := by
   let P := range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)
   have hP : MeasurableSet P :=
-    (isometry_add_coe_span_range a u).isClosedEmbedding.isClosed_range.measurableSet
+    ((Submodule.span ℝ (range u)).isClosed_range_add_coe a).measurableSet
   exact frameCurrent_indicator_one_apply hP (locallyIntegrableOn_affinePlane_indicator hu a)
     measurable_const (fun _ _ ↦ hu) ω
 
@@ -105,7 +100,7 @@ theorem massMeasure_affinePlaneCurrent_preimage {u : Fin k → E} (hu : Orthonor
     _ = _ := by
       dsimp only [μ, P]
       rw [restrict_affinePlane_eq_map hu a,
-        Measure.map_apply (isometry_add_coe_span_range a u).continuous.measurable
+        Measure.map_apply ((Submodule.span ℝ (range u)).isometry_add_coe a).continuous.measurable
           (hs.inter Ω.isOpen.measurableSet)]
 
 

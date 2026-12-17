@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Projection.ExteriorOverlap
+import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.MeasureTheory.Measure.Vague
 import TauCeti.Topology.Algebra.Support
 
@@ -20,7 +21,9 @@ import TauCeti.Topology.Algebra.Support
 
 The constant form dual to an oriented orthonormal frame controls the squared operator-norm
 distance to its plane. After insertion of a smooth cutoff, the resulting bound is the
-difference between a mass integral and a current evaluation. This gives vanishing normalized
+difference between a mass integral and a current evaluation; a multiplicity-one affine
+plane makes this difference vanish
+(`Distribution.affinePlaneCurrent_planeCalibrationTest`). This gives vanishing normalized
 tilt on interior balls when both the currents and their masses converge to a multiplicity-one
 plane. The normalized ball mass converges to one by vague convergence.
 -/
@@ -33,7 +36,7 @@ open scoped CompactlySupported Distributions ENNReal InnerProductSpace Topology
 namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {k : ℕ}
+  {k : ℕ} {n : ℕ∞}
 
 private theorem mul_one_sub_sq_le (a c : ℝ) (hc : |c| ≤ 1) :
     |a| * (1 - c ^ 2) ≤ 2 * (|a| - a * c) := by
@@ -54,17 +57,35 @@ local notation "C" => 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The constant form of a plane oriented by the frame `u`, multiplied by a scalar test
 function. -/
-def planeCalibrationTest (u : Fin k → E) (χ : 𝓓(Ω, ℝ)) :
-    𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) :=
+def planeCalibrationTest (u : Fin k → E) (χ : 𝓓^{n}(Ω, ℝ)) :
+    𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] ℝ) :=
   TestFunction.postcompCLM
     (ContinuousLinearMap.toSpanSingleton ℝ (alternatingFormEquiv E k (ιMulti ℝ k u))) χ
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The calibration evaluates a frame by its oriented exterior-product overlap. -/
 @[simp]
-theorem planeCalibrationTest_apply (u v : Fin k → E) (χ : 𝓓(Ω, ℝ)) (x : E) :
+theorem planeCalibrationTest_apply (u v : Fin k → E) (χ : 𝓓^{n}(Ω, ℝ)) (x : E) :
     planeCalibrationTest u χ x v = χ x * ⟪ιMulti ℝ k u, ιMulti ℝ k v⟫_ℝ := by
   simp [planeCalibrationTest, TestFunction.postcompCLM_apply, alternatingFormEquiv_apply]
+
+/-- A multiplicity-one affine plane attains equality in its own calibration: evaluated on the
+calibration of its orienting frame with cutoff `χ`, the plane current returns the integral of `χ`
+against its mass measure. -/
+theorem affinePlaneCurrent_planeCalibrationTest {u : Fin k → E} (hu : Orthonormal ℝ u)
+    (a : E) (χ : 𝓓^{n}(Ω, ℝ)) :
+    affinePlaneCurrent Ω a u (planeCalibrationTest u χ) =
+      ∫ x : Ω, χ x ∂massMeasure (affinePlaneCurrent (n := n) Ω a u) := by
+  let P := range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)
+  rw [massMeasure_affinePlaneCurrent hu a]
+  calc
+    _ = ∫ x in P, χ x ∂μHE[k] := by
+      rw [affinePlaneCurrent_apply hu a]
+      simp [P, hu.norm_ιMulti]
+    _ = ∫ x in (Ω : Set E), χ x ∂(μHE[k].restrict P) :=
+      (setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set E))
+        fun _ hx ↦ image_eq_zero_of_notMem_tsupport (fun h ↦ hx (χ.tsupport_subset h))).symm
+    _ = _ := (integral_subtype_comap Ω.isOpen.measurableSet χ).symm
 
 private theorem integral_mul_sq_projection_sub_frameVarifold {μ : Measure Ω}
     {τ : E → Fin k → E} (hτ : Measurable τ) (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x))
@@ -141,21 +162,6 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
           (mul_nonneg (hχ x) (Nat.cast_nonneg _))
       _ = _ := by ring
 
-private theorem affinePlaneCurrent_planeCalibrationTest {u : Fin k → E} (hu : Orthonormal ℝ u)
-    (a : E) (χ : 𝓓(Ω, ℝ)) :
-    affinePlaneCurrent Ω a u (planeCalibrationTest u χ) =
-      ∫ x : Ω, χ x ∂massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u) := by
-  let P := range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)
-  rw [massMeasure_affinePlaneCurrent hu a]
-  calc
-    _ = ∫ x in P, χ x ∂μHE[k] := by
-      rw [affinePlaneCurrent_apply hu a]
-      simp [P, hu.norm_ιMulti]
-    _ = ∫ x in (Ω : Set E), χ x ∂(μHE[k].restrict P) :=
-      (setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set E))
-        fun _ hx ↦ image_eq_zero_of_notMem_tsupport (fun h ↦ hx (χ.tsupport_subset h))).symm
-    _ = _ := (integral_subtype_comap Ω.isOpen.measurableSet χ).symm
-
 private theorem integral_sq_projection_sub_le_weighted {T : C} (hT : IsIntegerRectifiable T)
     (u : Fin k → E) {s : Set E} (hs : MeasurableSet s) (χ : 𝓓(Ω, ℝ))
     (hχ : ∀ x ∉ s, 0 ≤ χ x) (hχs : ∀ x ∈ s, 1 ≤ χ x) :
@@ -208,7 +214,7 @@ theorem tendsto_tilt_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
           ∂(hT i).toVarifold) l (𝓝 0) := by
   obtain ⟨χ, hχ, hχ1, _⟩ :=
     TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞)) (Ω := Ω)
-      (isCompact_closedBall a r) Ω.isOpen hrΩ Subset.rfl
+      (isCompact_closedBall a r) (Ω.isOpen.mem_nhdsSet.2 hrΩ) hrΩ
   have hχ0 : ∀ x, 0 ≤ χ x := fun x ↦ (hχ x).1
   have hχB : ∀ x ∈ ball a r, 1 ≤ χ x := fun x hx ↦
     (hχ1.self_of_nhdsSet x (ball_subset_closedBall hx)).ge
@@ -239,10 +245,10 @@ theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
   let B : Set Ω := (fun x : Ω ↦ (x : E)) ⁻¹' ball a r
   let e : Submodule.span ℝ (range u) → E := fun v ↦ a + (v : E)
   let μ := massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u)
-  have he : Isometry e := (isometry_add_left a).comp isometry_subtypeVal
+  have he : Isometry e := (Submodule.span ℝ (range u)).isometry_add_coe a
   have he₀ : e 0 = a := by simp [e]
-  have hdim : Module.finrank ℝ (Submodule.span ℝ (range u)) = k := by
-    simpa using finrank_span_eq_card hu.linearIndependent
+  have hdim : Module.finrank ℝ (Submodule.span ℝ (range u)) = k :=
+    (finrank_span_eq_card hu.linearIndependent).trans (Fintype.card_fin k)
   have hmassB : μ B = unitBallVolume k * ENNReal.ofReal r ^ k := by
     rw [massMeasure_affinePlaneCurrent_preimage hu a measurableSet_ball,
       inter_eq_left.mpr (ball_subset_closedBall.trans hrΩ)]
@@ -273,29 +279,13 @@ theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
   have hrV : (unitBallVolume k).toReal * r ^ k ≠ 0 :=
     mul_ne_zero (ENNReal.toReal_ne_zero.mpr ⟨unitBallVolume_ne_zero k, unitBallVolume_ne_top k⟩)
       (pow_ne_zero _ hr.ne')
-  have := ((ENNReal.tendsto_toReal hfin).comp hc).div_const
-    ((unitBallVolume k).toReal * r ^ k) |>.sub_const 1
-  simp only [Measure.real]
-  simpa only [Function.comp_def, hmassB, ENNReal.toReal_mul, ENNReal.toReal_pow,
-    ENNReal.toReal_ofReal hr.le, div_self hrV, sub_self] using this
-
-/-- At every relatively compact ball centered on a multiplicity-one affine plane, weak current
-convergence and vague convergence of the mass measures imply vanishing normalized projection
-tilt and convergence of the Euclidean mass ratio to one. -/
-theorem tendsto_tilt_and_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
-    {T : ι → C} (hT : ∀ i, IsIntegerRectifiable (T i)) {a : E} {u : Fin k → E}
-    (hu : Orthonormal ℝ u) {r : ℝ} (hr : 0 < r) (hrΩ : closedBall a r ⊆ Ω)
-    (hcurrent : ∀ ω, Tendsto (fun i ↦ T i ω) l (𝓝 (affinePlaneCurrent Ω a u ω)))
-    (hmass : ∀ f : Ω → ℝ, Continuous f → HasCompactSupport f →
-      Tendsto (fun i ↦ ∫ x, f x ∂massMeasure (T i)) l
-        (𝓝 (∫ x, f x ∂massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u)))) :
-    Tendsto (fun i ↦ (r ^ k)⁻¹ *
-      ∫ q : Ω × G in {q | (q.1 : E) ∈ ball a r},
-        ‖(q.2 : E →L[ℝ] E) - (Submodule.span ℝ (range u)).starProjection‖ ^ 2
-          ∂(hT i).toVarifold) l (𝓝 0) ∧
-    Tendsto (fun i ↦ (massMeasure (T i)).real ((fun x : Ω ↦ (x : E)) ⁻¹' ball a r) /
-      ((unitBallVolume k).toReal * r ^ k) - 1) l (𝓝 0) := by
-  exact ⟨tendsto_tilt_of_affinePlaneCurrent hT hu hrΩ hcurrent hmass,
-    tendsto_massRatio_of_affinePlaneCurrent hu hr hrΩ hmass⟩
+  -- The limit ball mass is exactly the volume normalization.
+  have hlim : (μ B).toReal / ((unitBallVolume k).toReal * r ^ k) = 1 := by
+    rw [hmassB, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hr.le, div_self hrV]
+  have h := (((ENNReal.tendsto_toReal hfin).comp hc).div_const
+    ((unitBallVolume k).toReal * r ^ k)).sub_const 1
+  rw [hlim, sub_self] at h
+  refine h.congr fun i ↦ ?_
+  rw [Function.comp_apply, measureReal_def]
 
 end Distribution
