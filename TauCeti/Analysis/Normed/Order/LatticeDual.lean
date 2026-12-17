@@ -279,7 +279,9 @@ theorem inf_apply_of_nonneg (f g : LatticeDual E) {x : E} (hx : 0 ≤ x) :
   have hn := (nonempty_Icc.2 hx).image (⇑(g - f))
   have hb : BddAbove ((⇑(g - f)) '' Icc 0 x) :=
     StrongDual.bddAbove_image_Icc (toStrongDual (g - f)) x
-  have he := (OrderIso.addLeft (g x)).map_csInf' hn.neg (bddBelow_neg.mpr hb)
+  have hb' : BddBelow (-((⇑(g - f)) '' Icc 0 x)) :=
+    bddAbove_neg.mp (by simpa only [neg_neg] using hb)
+  have he := (OrderIso.addLeft (g x)).map_csInf' hn.neg hb'
   rw [Real.sInf_neg, OrderIso.addLeft_apply] at he
   rw [sub_eq_add_neg, he, ← Set.image_neg_eq_neg, Set.image_image, Set.image_image]
   apply congrArg sInf
