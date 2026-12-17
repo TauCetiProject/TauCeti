@@ -25,11 +25,16 @@ two parametrizations differ by a quarter turn of the outer angles,
 `D^j_{m'm}(eulerX φ θ ψ) = i^{m - m'} e^{i(m'φ + mψ)} d^j_{-m',-m}(θ)`
 
 for all real angles. Vilenkin and Klimyk order the weight vectors oppositely. With
-`t^j_{mn} = D^j_{-m,-n}` and `P^j_{mn}(cos θ) = d^j_{mn}(θ)` the identity is their formula
+`t^j_{mn} = D^j_{-m,-n}` the identity reads, for all real angles,
+
+`t^j_{mn}(eulerX φ θ ψ) = i^{m - n} e^{-i(mφ + nψ)} d^j_{mn}(θ)`,
+
+and for `0 ≤ θ ≤ π`, where `θ` is determined by `cos θ` and their function is
+`P^j_{mn}(cos θ) = d^j_{mn}(θ)`, it is their formula
 
 `t^j_{mn}(eulerX φ θ ψ) = i^{m - n} e^{-i(mφ + nψ)} P^j_{mn}(cos θ)`.
 
-The factor `i^{m - n}` is kept outside `P^j_{mn}`, which is therefore real for real `θ`.
+The factor `i^{m - n}` is kept outside `P^j_{mn}`, which is therefore real.
 
 ## Main results
 
@@ -77,7 +82,7 @@ theorem matrixElement_eulerX (d : ℕ) (i k : Fin (d + 1)) (φ θ ψ : ℝ) :
   -- the reflection of the weights contributes `(-1)^{m' - m}`
   have hsign : I ^ ((i : ℤ) - k) * (-1) ^ ((i : ℕ) + k) = I ^ ((k : ℤ) - i) := by
     simp only [zpow_sub₀ I_ne_zero, zpow_natCast, div_eq_mul_inv, ← inv_pow, inv_I,
-      show -I = -1 * I by simp, mul_pow, pow_add]
+      neg_eq_neg_one_mul I, mul_pow, pow_add]
     ring_nf
     rw [(even_two.mul_left (k : ℕ)).neg_one_pow, mul_one]
   rw [eulerX_eq_euler, matrixElement_euler, wignerSmallD_reflect d i k hi hk, ← hsign]
@@ -94,8 +99,9 @@ theorem matrixElement_eulerMiddleX (d : ℕ) (i k : Fin (d + 1)) (θ : ℝ) :
 
 /-- **The matrix elements in Vilenkin and Klimyk's indices.** At the reversed indices, with
 `m = i - d / 2` and `n = k - d / 2`,
-`D_{-m,-n}(eulerX φ θ ψ) = i^{m - n} e^{-i(mφ + nψ)} d_{mn}(θ)`, where `m - n = i - k`. This is
-their formula for `t_{mn} = D_{-m,-n}`, with `P_{mn}(cos θ) = d_{mn}(θ)`. -/
+`D_{-m,-n}(eulerX φ θ ψ) = i^{m - n} e^{-i(mφ + nψ)} d_{mn}(θ)` for all real angles, where
+`m - n = i - k`. For `0 ≤ θ ≤ π` this is their formula for `t_{mn} = D_{-m,-n}`, with
+`P_{mn}(cos θ) = d_{mn}(θ)`. -/
 theorem matrixElement_rev_eulerX (d : ℕ) (i k : Fin (d + 1)) (φ θ ψ : ℝ) :
     matrixElement d i.rev k.rev (eulerX φ θ ψ) =
       I ^ ((i : ℤ) - k) * exp (-(I * (magneticWeight d i * φ + magneticWeight d k * ψ))) *
