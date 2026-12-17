@@ -33,11 +33,6 @@ namespace Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
   (h : ∃ K : Set (Matrix ι ι ℝ), IsCompact K ∧ ∃ᶠ n : ℕ in atTop, M ^ n ∈ K)
 
-private theorem mapMatrix_ofRealHom_eq_map (A : Matrix ι ι ℝ) :
-    Complex.ofRealHom.mapMatrix A = A.map ((↑) : ℝ → ℂ) := by
-  ext i j
-  simp [RingHom.mapMatrix_apply]
-
 include h in
 /-- Arbitrarily late returns to a compact set put every complex root of the
 characteristic polynomial in the closed unit disc. -/

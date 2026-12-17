@@ -53,6 +53,9 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_map`: the rank is unchanged by a homomorphism of fields applied to the entries.
 * `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
   the product `A D` has the rank of `A`.
+* `Matrix.le_rank_map_intCast_of_isUnit_submatrix`: an integer matrix with a square submatrix of
+  size `t` invertible over some field, such as `ZMod p`, has rank at least `t` over every field of
+  characteristic zero.
 * `Matrix.ker_mulVecLin_transpose_mul_diagonal_mul` and
   `Matrix.rank_transpose_mul_diagonal_mul`: positive diagonal weights preserve the kernel and
   rank of a Gram matrix over a linearly ordered ring and field, respectively.
@@ -347,6 +350,22 @@ theorem rank_map_le_rank_map_of_ker_le {K L : Type*} [CommRing R] [Field K] [Fie
   rw [← g.map_det_submatrix] at h
   rw [← f.map_det_submatrix]
   exact RingHom.mem_ker.mp (hker (RingHom.mem_ker.mpr h))
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- **Integer rank witnesses.** If a square submatrix of size `t` of an integer matrix becomes
+invertible over some field `S`, for instance `ZMod p` for a prime `p`, then the matrix has rank at
+least `t` over every field of characteristic zero. -/
+theorem le_rank_map_intCast_of_isUnit_submatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Finite m] [Finite n] (A : Matrix m n ℤ) {t : ℕ} (e : Fin t → m) (c : Fin t → n)
+    (h : IsUnit ((A.map (Int.castRingHom S)).submatrix e c)) :
+    t ≤ (A.map (Int.castRingHom K)).rank :=
+  calc t = ((A.map (Int.castRingHom S)).submatrix e c).rank := by
+        rw [rank_of_isUnit _ h, Fintype.card_fin]
+    _ ≤ (A.map (Int.castRingHom S)).rank := rank_submatrix_le _ _ _
+    _ ≤ (A.map (Int.castRingHom K)).rank := by
+      refine rank_map_le_rank_map_of_ker_le _ _ _ ?_
+      rw [(RingHom.injective_iff_ker_eq_bot _).1 (Int.cast_injective (α := K))]
+      exact bot_le
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- The rank of a matrix over a field is unchanged by applying a homomorphism to another field to
