@@ -41,6 +41,8 @@ below it, so that stage changes nothing and the result stays upper triangular. T
   rule.
 * `Matrix.IsPartialPivotRun.gaussReduced_submatrix`: partial pivoting is elimination without
   pivoting on `P A`, up to the interchanges still to come.
+* `Matrix.IsPartialPivotRun.eq_gaussReduced`: as long as a run makes no interchange, its matrices
+  are those of elimination without pivoting.
 * `Matrix.IsPartialPivotRun.isLU`: `P A = L U` with `L = gaussLower (P A)` and `U = B n`.
 * `Matrix.norm_gaussLower_le_one`, `Matrix.IsPartialPivotRun.norm_gaussLower_le_one`: the entries
   of `gaussLower A` have modulus at most one when each pivot has the largest modulus in its column
@@ -253,6 +255,17 @@ theorem IsPartialPivotRun.gaussReduced_submatrix_eq_last (h : IsPartialPivotRun 
     gaussReduced (A.submatrix (pivotPerm p 0) id) n = B (Fin.last n) := by
   have := h.gaussReduced_submatrix (Fin.last n)
   rwa [Fin.val_last, pivotPerm_of_le p le_rfl, Equiv.Perm.coe_one, submatrix_id_id] at this
+
+/-- As long as a run of partial pivoting makes no interchange, its matrices are those of elimination
+without pivoting. -/
+theorem IsPartialPivotRun.eq_gaussReduced (h : IsPartialPivotRun A p B) (k : Fin (n + 1))
+    (hp : ∀ j : Fin n, (j : ℕ) < k → p j = j) : B k = gaussReduced A k := by
+  induction k using Fin.induction with
+  | zero => rw [h.apply_zero, Fin.val_zero, gaussReduced_zero]
+  | succ k ih =>
+    rw [h.apply_succ, hp k (by simp), Equiv.swap_self, Equiv.coe_refl, submatrix_id_id,
+      ih fun j hj ↦ hp j (hj.trans (by simp)), Fin.val_succ, gaussReduced_succ A k.isLt]
+    simp only [Fin.val_castSucc, Fin.eta]
 
 /-- The pivot of stage `k` of elimination without pivoting on `P A` is the pivot `B k (p k) k` of
 the run. -/
