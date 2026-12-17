@@ -196,7 +196,7 @@ theorem conjugate_vanishingIdeal (T : Subgroup (WithConv (H →ₐ[k] k)))
     exact (he t.val).trans (h ⟨_, Subgroup.mem_map_of_mem _ t.property⟩)
 
 /-- A rational point normalizing a subgroup also normalizes its closure. -/
-theorem conjugate_vanishingIdeal_eq_of_mem_normalizer
+theorem conjugate_vanishingIdeal_eq_self_of_mem_normalizer
     {T : Subgroup (WithConv (H →ₐ[k] k))} {g : WithConv (H →ₐ[k] k)}
     (hg : g ∈ Subgroup.normalizer (T : Set _)) :
     (vanishingIdeal T).conjugate g = vanishingIdeal T := by
@@ -210,7 +210,7 @@ theorem normalizer_vanishingIdeal_le_of_le_normalizer
   rw [le_vanishingIdeal_iff]
   intro g hg
   rw [mem_quotientPointsSubgroup_normalizer_iff_conjugate_eq]
-  exact conjugate_vanishingIdeal_eq_of_mem_normalizer (h hg)
+  exact conjugate_vanishingIdeal_eq_self_of_mem_normalizer (h hg)
 
 /-- If `S` normalizes `T`, the intersection of their closures is normal in the closure of `S`. -/
 theorem isNormal_map_vanishingIdeal_of_le_normalizer
