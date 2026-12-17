@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.RoughPath.HolderRoughPath
-public import TauCeti.Analysis.RoughPath.YoungIntegral
+public import TauCeti.Analysis.RoughPath.YoungIntegral.Basic
 import Mathlib.Algebra.Order.Chebyshev
 
 /-!
