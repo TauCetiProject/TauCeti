@@ -51,7 +51,8 @@ sides of the count are again free of rank `2 ^ (2 * rank W)`, and a surjection b
 modules of the same rank over a commutative ring is injective
 (`OrzechProperty.bijective_of_surjective_of_finrank_le`). This is
 `TauCeti.spinAction_injective_of_line_eq_bot`; it applies, for instance, to the standard split form
-over `ℤ`.
+over `ℤ`. Since the Fock action sends central elements to scalars, the centre of the Clifford
+algebra is then the scalars (`TauCeti.center_cliffordAlgebra_eq_bot_of_line_eq_bot`).
 
 The same action identifies the even Clifford subalgebra with the product of the endomorphism
 algebras of the exterior-parity summands `S⁺` and `S⁻`. Surjectivity onto that product is the
@@ -88,6 +89,8 @@ algebras.
   bijective, in even dimension.
 * `TauCeti.spinAction_injective_of_line_eq_bot`: over a commutative ring, the Fock action is
   faithful when the polarization has no remainder and its first isotropic summand is finite free.
+* `TauCeti.center_cliffordAlgebra_eq_bot_of_line_eq_bot`: under the same hypotheses the centre of
+  the Clifford algebra is the scalars.
 * `TauCeti.evenSpinActionProd_surjective`: the even Clifford action exhausts the paired
   endomorphism algebras of the half-spin summands.
 * `CliffordAlgebra.nonempty_algEquiv_matrix_of_finrank_eq_two_mul`: the matrix-algebra equivalence
@@ -178,11 +181,8 @@ variable {K : Type u} [CommRing K] {V : Type v} [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} (P : SpinPolarizationData Q)
 
 /-- **The Fock action is faithful over a commutative ring** when the polarization has no remainder
-and its first isotropic summand `W` is finite free. Then `V ≅ W × W*` is finite free of rank
-`2 * rank W`, the Clifford algebra and `Module.End K (⋀·W)` are both finite free of rank
-`2 ^ (2 * rank W)`, and the surjection `spinAction_surjective` between them is injective because
-a surjection between finite free modules of the same rank over a commutative ring is. Over a field,
-`TauCeti.spinAction_injective` gives the same conclusion from `Even (finrank K V)`. -/
+and its first isotropic summand `W` is finite free. Over a field, `TauCeti.spinAction_injective`
+gives the same conclusion from `Even (finrank K V)`. -/
 theorem spinAction_injective_of_line_eq_bot [Module.Free K P.W] [Module.Finite K P.W]
     (hline : P.line = ⊥) : Function.Injective (spinAction Q P) := by
   classical
@@ -203,6 +203,16 @@ theorem spinAction_injective_of_line_eq_bot [Module.Free K P.W] [Module.Finite K
     (spinAction_surjective P) (le_of_eq ?_)).1
   rw [CliffordAlgebra.finrank_eq_two_pow, Module.finrank_linearMap,
     TauCeti.ExteriorAlgebra.finrank_eq_two_pow, hV, pow_add]
+
+/-- **The centre of the Clifford algebra is the scalars over a commutative ring** when the
+polarization has no remainder and its first isotropic summand is finite free: the Fock action sends
+a central element to a scalar and is faithful. -/
+theorem center_cliffordAlgebra_eq_bot_of_line_eq_bot [Module.Free K P.W] [Module.Finite K P.W]
+    (hline : P.line = ⊥) : Subalgebra.center K (CliffordAlgebra Q) = ⊥ := by
+  refine eq_bot_iff.2 fun x hx ↦ ?_
+  obtain ⟨a, ha⟩ := exists_spinAction_eq_algebraMap_of_mem_center P hx
+  exact Algebra.mem_bot.2
+    ⟨a, spinAction_injective_of_line_eq_bot P hline (by rw [AlgHom.commutes, ha])⟩
 
 end CommRing
 

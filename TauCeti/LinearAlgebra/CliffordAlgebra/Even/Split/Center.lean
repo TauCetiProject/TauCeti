@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.BaseChange
+public import TauCeti.RepresentationTheory.Spin.Polarization.CliffordAction
 import Mathlib.Algebra.Ring.Idempotent
 import Mathlib.Algebra.Ring.Semiconj
 import TauCeti.Algebra.Algebra.Prod
@@ -35,10 +36,10 @@ Remark C.2.3 there gives `z`. In rank two (`n = 1`) the centre is all of `C₀(q
 For the converse let `x` be central in `C₀(q)` and `u = e₀ + f₀`, so that `u² = 1`. Moving `x`
 past the even elements `u v` and `v u` gives `v x = (u x u) v` and `v (u x u) = x v` for every
 vector `v`, so `x (1 - z) + (u x u) z` commutes with every vector and is central in `C(q)`. The
-Fock action of `C(q)` on `⋀ Rⁿ` (`TauCeti.spinAction` for `TauCeti.splitEvenPolarization`) is onto
-its endomorphism algebra, so it sends central elements to scalars, and it is injective over every
-commutative ring (`TauCeti.spinAction_injective_of_line_eq_bot`). So that element is a scalar `a`,
-and `x (1 - z) = a (1 - z)`; exchanging the roles of `x` and `u x u` gives `x z = b z`. The
+centre of `C(q)` is `R` over every commutative ring
+(`TauCeti.center_cliffordAlgebra_eq_bot_of_line_eq_bot`, through the faithful Fock action of `C(q)`
+on `⋀ Rⁿ`, `TauCeti.spinAction` for `TauCeti.splitEvenPolarization`). So that element is a scalar
+`a`, and `x (1 - z) = a (1 - z)`; exchanging the roles of `x` and `u x u` gives `x z = b z`. The
 coefficients are unique because `z` kills the vacuum `1 ∈ ⋀ Rⁿ` while `1 - z` fixes it.
 
 An isometry of `q` that swaps one pair `eⱼ ↔ fⱼ` and fixes the others sends `z` to `1 - z`, so it
@@ -57,13 +58,16 @@ change map of even Clifford algebras sends `z` to `z`.
 * `TauCeti.isIdempotentElem_splitEvenCentralIdempotent`: `z` is idempotent.
 * `TauCeti.ι_mul_splitEvenCentralIdempotent`: `v z = (1 - z) v` for every vector `v`.
 * `TauCeti.splitEvenCentralIdempotent_mem_center`: `z` is central in `C₀(q)`.
+* `TauCeti.spinAction_splitEvenCentralIdempotent_one`,
+  `TauCeti.spinAction_one_sub_splitEvenCentralIdempotent_one`: `z` kills the vacuum `1 ∈ ⋀ Rⁿ` of
+  the Fock module and `1 - z` fixes it.
 * `TauCeti.mem_center_even_splitEvenForm_iff`: the centre of `C₀(q)` is `R (1 - z) + R z`.
 * `TauCeti.map_splitEvenCentralIdempotent_of_swap`: an algebra endomorphism of `C(q)` exchanging
   the idempotents `eⱼ fⱼ`, `fⱼ eⱼ` of one pair and fixing those of the others sends `z` to `1 - z`;
   for instance the map induced by an isometry swapping `eⱼ` and `fⱼ` and fixing the others.
 * `TauCeti.splitEvenEvenBaseChange_splitEvenCentralIdempotent`: `z` is compatible with base change.
 * `TauCeti.coe_splitEvenCentralIdempotent_one`, `TauCeti.one_sub_coe_splitEvenCentralIdempotent_one`
-  and `TauCeti.center_even_splitEvenForm_one`: for `q = xy` the two idempotents are `e f` and
+  and `TauCeti.center_even_splitEvenForm_one_eq_top`: for `q = xy` the two idempotents are `e f` and
   `f e`, and `C₀(q)` is its own centre.
 
 ## References
@@ -86,11 +90,6 @@ private noncomputable abbrev vecE (i : Fin n) : SplitEvenSpace R n := (0, Pi.sin
 /-- The dual coordinate vector `fᵢ = (δᵢ*, 0)` of the second isotropic summand. -/
 private noncomputable abbrev vecF (i : Fin n) : SplitEvenSpace R n := (LinearMap.proj i, 0)
 
-/-- The coordinate pairs `(eᵢ, fᵢ)` form a family of mutually orthogonal hyperbolic pairs. -/
-private theorem isHyperbolicFamily_vec :
-    IsHyperbolicFamily (splitEvenForm R n) (vecE R n) (vecF R n) :=
-  isHyperbolicFamily_splitEvenForm R n
-
 /-- The parity idempotent of the pairs listed in `l`: `0` for the empty list, and
 `z fᵢ eᵢ + (1 - z) eᵢ fᵢ` after adjoining `i` to a list whose parity idempotent is `z`. Over
 `ℤ[1/2]` it is `½ (1 - ∏_{i ∈ l} (1 - 2 eᵢ fᵢ))`. -/
@@ -105,7 +104,8 @@ private noncomputable def parity : List (Fin n) → even (splitEvenForm R n)
 adjoined by `z ↦ z fᵢ eᵢ + (1 - z) eᵢ fᵢ`, which over `ℤ` gives the expansion
 `Σ eᵢ fᵢ - 2 Σ_{i < j} eᵢ fᵢ eⱼ fⱼ + ⋯`. It is an idempotent of the even Clifford algebra, central
 there (`TauCeti.splitEvenCentralIdempotent_mem_center`), exchanged with `1 - z` by every vector
-(`TauCeti.ι_mul_splitEvenCentralIdempotent`), and it kills the vacuum of the Fock module `⋀ Rⁿ`.
+(`TauCeti.ι_mul_splitEvenCentralIdempotent`), and it kills the vacuum of the Fock module `⋀ Rⁿ`
+(`TauCeti.spinAction_splitEvenCentralIdempotent_one`).
 For `n = 1` it is `e₀ f₀`; for `n = 0` it is `0`. -/
 noncomputable def splitEvenCentralIdempotent : even (splitEvenForm R n) :=
   parity R n (List.finRange n)
@@ -135,7 +135,7 @@ private theorem coe_parity_cons (i : Fin n) (l : List (Fin n)) :
 
 /-- `eᵢ fᵢ + fᵢ eᵢ = 1`. -/
 private theorem cEF_add_cFE (i : Fin n) : (cEF R i : CliffordAlgebra q) + cFE R i = 1 :=
-  ι_mul_ι_add_swap_of_polar_eq_one ((isHyperbolicFamily_vec R n).polar_left_right i)
+  ι_mul_ι_add_swap_of_polar_eq_one ((isHyperbolicFamily_splitEvenForm R n).polar_left_right i)
 
 private theorem one_sub_cEF (i : Fin n) : 1 - (cEF R i : CliffordAlgebra q) = cFE R i := by
   rw [← cEF_add_cFE i, add_sub_cancel_left]
@@ -191,41 +191,37 @@ private theorem semiconjBy_parity {g : CliffordAlgebra q} {j : Fin n}
 
 /-! ### The generators against the idempotents -/
 
-private theorem isOrtho_of_polar {x y : SplitEvenSpace R n} (h : polar q x y = 0) :
-    (splitEvenForm R n).IsOrtho x y :=
-  isOrtho_polarBilin.mp h
-
 /-- `eⱼ` commutes with the idempotents of every other pair. -/
 private theorem commute_ι_vecE_cEF {i j : Fin n} (hij : i ≠ j) :
     Commute (ι q (vecE R n j)) (cEF R i) :=
-  have h := isHyperbolicFamily_vec R n
-  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_of_polar (h.polar_left_left hij))
-    (isOrtho_of_polar (h.polar_right_left_of_ne hij))).symm
+  have h := isHyperbolicFamily_splitEvenForm R n
+  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_left_left hij))
+    (isOrtho_polarBilin.mp (h.polar_right_left_of_ne hij))).symm
 
 private theorem commute_ι_vecE_cFE {i j : Fin n} (hij : i ≠ j) :
     Commute (ι q (vecE R n j)) (cFE R i) :=
-  have h := isHyperbolicFamily_vec R n
-  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_of_polar (h.polar_right_left_of_ne hij))
-    (isOrtho_of_polar (h.polar_left_left hij))).symm
+  have h := isHyperbolicFamily_splitEvenForm R n
+  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_right_left_of_ne hij))
+    (isOrtho_polarBilin.mp (h.polar_left_left hij))).symm
 
 /-- `fⱼ` commutes with the idempotents of every other pair. -/
 private theorem commute_ι_vecF_cEF {i j : Fin n} (hij : i ≠ j) :
     Commute (ι q (vecF R n j)) (cEF R i) :=
-  have h := isHyperbolicFamily_vec R n
-  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_of_polar (h.polar_left_right_of_ne hij))
-    (isOrtho_of_polar (h.polar_right_right hij))).symm
+  have h := isHyperbolicFamily_splitEvenForm R n
+  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_left_right_of_ne hij))
+    (isOrtho_polarBilin.mp (h.polar_right_right hij))).symm
 
 private theorem commute_ι_vecF_cFE {i j : Fin n} (hij : i ≠ j) :
     Commute (ι q (vecF R n j)) (cFE R i) :=
-  have h := isHyperbolicFamily_vec R n
-  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_of_polar (h.polar_right_right hij))
-    (isOrtho_of_polar (h.polar_left_right_of_ne hij))).symm
+  have h := isHyperbolicFamily_splitEvenForm R n
+  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_right_right hij))
+    (isOrtho_polarBilin.mp (h.polar_left_right_of_ne hij))).symm
 
 /-- `eⱼ (eⱼ fⱼ) = 0 = (fⱼ eⱼ) eⱼ`. -/
 private theorem semiconjBy_ι_vecE_cEF (j : Fin n) :
     SemiconjBy (ι q (vecE R n j)) (cEF R j) (cFE R j) := by
   rw [SemiconjBy, cEF, cFE, ← mul_assoc, mul_assoc _ _ (ι q (vecE R n j)), ι_sq_scalar,
-    (isHyperbolicFamily_vec R n).left_isotropic, map_zero, zero_mul, mul_zero]
+    (isHyperbolicFamily_splitEvenForm R n).left_isotropic, map_zero, zero_mul, mul_zero]
 
 private theorem semiconjBy_ι_vecE_cFE (j : Fin n) :
     SemiconjBy (ι q (vecE R n j)) (cFE R j) (cEF R j) :=
@@ -239,13 +235,13 @@ private theorem semiconjBy_ι_vecF_cEF (j : Fin n) :
 private theorem semiconjBy_ι_vecF_cFE (j : Fin n) :
     SemiconjBy (ι q (vecF R n j)) (cFE R j) (cEF R j) := by
   rw [SemiconjBy, cEF, cFE, ← mul_assoc, mul_assoc _ _ (ι q (vecF R n j)), ι_sq_scalar,
-    (isHyperbolicFamily_vec R n).right_isotropic, map_zero, zero_mul, mul_zero]
+    (isHyperbolicFamily_splitEvenForm R n).right_isotropic, map_zero, zero_mul, mul_zero]
 
 /-! ### Idempotence -/
 
 private theorem isIdempotentElem_cEF (i : Fin n) : IsIdempotentElem (cEF R i) :=
-  isIdempotentElem_ι_mul_ι ((isHyperbolicFamily_vec R n).polar_left_right i)
-    (by rw [(isHyperbolicFamily_vec R n).left_isotropic, zero_mul])
+  isIdempotentElem_ι_mul_ι ((isHyperbolicFamily_splitEvenForm R n).polar_left_right i)
+    (by rw [(isHyperbolicFamily_splitEvenForm R n).left_isotropic, zero_mul])
 
 private theorem isIdempotentElem_cFE (i : Fin n) : IsIdempotentElem (cFE R i) := by
   rw [← one_sub_cEF]
@@ -306,10 +302,41 @@ private theorem coe_splitEvenCentralIdempotent :
       parity R n (List.finRange n) :=
   rfl
 
+/-- `z` is idempotent as an element of `C(q)`. -/
+private theorem isIdempotentElem_coe_splitEvenCentralIdempotent :
+    IsIdempotentElem (splitEvenCentralIdempotent R n : CliffordAlgebra q) :=
+  isIdempotentElem_parity (List.nodup_finRange n)
+
 /-- The central idempotent of the split even Clifford algebra is idempotent. -/
 theorem isIdempotentElem_splitEvenCentralIdempotent :
     IsIdempotentElem (splitEvenCentralIdempotent R n) :=
-  Subtype.ext (isIdempotentElem_parity (List.nodup_finRange n))
+  Subtype.ext isIdempotentElem_coe_splitEvenCentralIdempotent
+
+/-- Right multiplication by `1 - z` extracts the first summand of `X (1 - z) + Y z`. -/
+private theorem add_mul_one_sub_splitEvenCentralIdempotent (X Y : CliffordAlgebra q) :
+    (X * (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) +
+        Y * (splitEvenCentralIdempotent R n : CliffordAlgebra q)) *
+      (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) =
+      X * (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) := by
+  have hz := isIdempotentElem_coe_splitEvenCentralIdempotent (R := R) (n := n)
+  rw [add_mul, mul_assoc, mul_assoc, hz.one_sub.eq, hz.mul_one_sub_self, mul_zero, add_zero]
+
+/-- Right multiplication by `z` extracts the second summand of `X (1 - z) + Y z`. -/
+private theorem add_mul_splitEvenCentralIdempotent (X Y : CliffordAlgebra q) :
+    (X * (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) +
+        Y * (splitEvenCentralIdempotent R n : CliffordAlgebra q)) *
+      (splitEvenCentralIdempotent R n : CliffordAlgebra q) =
+      Y * (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
+  have hz := isIdempotentElem_coe_splitEvenCentralIdempotent (R := R) (n := n)
+  rw [add_mul, mul_assoc, mul_assoc, hz.one_sub_mul_self, hz.eq, mul_zero, zero_add]
+
+/-- The coercion of `a (1 - z) + b z` from `C₀(q)` to `C(q)`. -/
+private theorem coe_smul_one_sub_add_smul (a b : R) :
+    ((a • (1 - splitEvenCentralIdempotent R n) + b • splitEvenCentralIdempotent R n : even q) :
+        CliffordAlgebra q) =
+      a • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) +
+        b • (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
+  simp only [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_sub, Subalgebra.coe_one]
 
 /-- **Vectors exchange the two central idempotents**: `v z = (1 - z) v` for every vector `v`. -/
 theorem ι_mul_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
@@ -363,6 +390,16 @@ theorem splitEvenCentralIdempotent_mem_center :
 
 /-! ### The Fock action on the vacuum -/
 
+/-- The first isotropic summand of the split polarization is free, with basis `splitEvenBasis`. -/
+private local instance free_splitEvenPolarization_W :
+    Module.Free R (splitEvenPolarization R n).W :=
+  .of_basis (splitEvenBasis R n)
+
+/-- The first isotropic summand of the split polarization is finite. -/
+private local instance finite_splitEvenPolarization_W :
+    Module.Finite R (splitEvenPolarization R n).W :=
+  .of_basis (splitEvenBasis R n)
+
 private theorem vecE_mem_W (i : Fin n) : vecE R n i ∈ (splitEvenPolarization R n).W := by
   rw [splitEvenPolarization_W]
   simp [Submodule.mem_prod]
@@ -387,7 +424,7 @@ private theorem spinAction_cFE_one (i : Fin n) :
       ((⟨vecF R n i, vecF_mem_W' i⟩ : (splitEvenPolarization R n).W') : SplitEvenSpace R n) := rfl
   rw [cFE, map_mul, mul_apply_eq_comp, he, spinAction_ι_wedge, mul_one, hf,
     spinAction_ι_contract, contractLeft_ι, SpinPolarizationData.pairingEquiv_apply, ← he, ← hf,
-    (isHyperbolicFamily_vec R n).polar_left_right, map_one]
+    (isHyperbolicFamily_splitEvenForm R n).polar_left_right, map_one]
 
 /-- The parity element kills the vacuum. -/
 private theorem spinAction_parity_one (l : List (Fin n)) :
@@ -399,34 +436,40 @@ private theorem spinAction_parity_one (l : List (Fin n)) :
       map_mul _ _ (cEF R i), mul_apply_eq_comp, mul_apply_eq_comp, spinAction_cFE_one,
       spinAction_cEF_one, ih, map_zero, add_zero]
 
-/-- The Fock action of the split form is faithful, over every commutative ring. -/
-private theorem spinAction_splitEven_injective :
-    Function.Injective (spinAction q (splitEvenPolarization R n)) := by
-  have : Module.Free R (splitEvenPolarization R n).W := .of_basis (splitEvenBasis R n)
-  have : Module.Finite R (splitEvenPolarization R n).W := .of_basis (splitEvenBasis R n)
-  exact spinAction_injective_of_line_eq_bot _ (splitEvenPolarization_line R n)
+/-- **`z` kills the vacuum** `1 ∈ ⋀ Rⁿ` of the Fock module of the split polarization. -/
+theorem spinAction_splitEvenCentralIdempotent_one :
+    spinAction q (splitEvenPolarization R n)
+      (splitEvenCentralIdempotent R n : CliffordAlgebra q) 1 = 0 :=
+  spinAction_parity_one _
+
+/-- **`1 - z` fixes the vacuum** `1 ∈ ⋀ Rⁿ` of the Fock module of the split polarization. -/
+theorem spinAction_one_sub_splitEvenCentralIdempotent_one :
+    spinAction q (splitEvenPolarization R n)
+      (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) 1 = 1 := by
+  rw [map_sub, LinearMap.sub_apply, map_one (spinAction q (splitEvenPolarization R n)),
+    one_apply_eq_self, spinAction_splitEvenCentralIdempotent_one, sub_zero]
 
 /-- An element of `C(q)` commuting with every vector is a scalar. -/
 private theorem exists_eq_algebraMap_of_forall_commute {X : CliffordAlgebra q}
     (hX : ∀ v, Commute (ι q v) X) : ∃ a : R, X = algebraMap R _ a := by
-  have : Module.Free R (splitEvenPolarization R n).W := .of_basis (splitEvenBasis R n)
-  have : Module.Finite R (splitEvenPolarization R n).W := .of_basis (splitEvenBasis R n)
   have hc : ∀ y, Commute y X := fun y ↦ by
     induction y using CliffordAlgebra.induction with
     | algebraMap r => exact Algebra.commute_algebraMap_left r X
     | ι v => exact hX v
     | mul a b ha hb => exact ha.mul_left hb
     | add a b ha hb => exact ha.add_left hb
-  obtain ⟨a, ha⟩ := exists_spinAction_eq_algebraMap_of_mem_center (splitEvenPolarization R n)
-    (Subalgebra.mem_center_iff.2 fun y ↦ (hc y).eq)
-  exact ⟨a, spinAction_splitEven_injective (by rw [ha, AlgHom.commutes])⟩
+  have hX' : X ∈ Subalgebra.center R (CliffordAlgebra q) :=
+    Subalgebra.mem_center_iff.2 fun y ↦ (hc y).eq
+  rw [center_cliffordAlgebra_eq_bot_of_line_eq_bot _ (splitEvenPolarization_line R n),
+    Algebra.mem_bot] at hX'
+  obtain ⟨a, rfl⟩ := hX'
+  exact ⟨a, rfl⟩
 
 /-- `a (1 - z) = 0` forces `a = 0`: apply the Fock action to the vacuum. -/
 private theorem eq_zero_of_smul_one_sub_eq_zero {a : R}
     (h : a • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) = 0) : a = 0 := by
   have := congrArg (fun x ↦ spinAction q (splitEvenPolarization R n) x 1) h
-  simp only [map_smul, map_sub, map_one, LinearMap.smul_apply, LinearMap.sub_apply,
-    one_apply_eq_self, coe_splitEvenCentralIdempotent, spinAction_parity_one, sub_zero,
+  simp only [map_smul, LinearMap.smul_apply, spinAction_one_sub_splitEvenCentralIdempotent_one,
     map_zero, LinearMap.zero_apply] at this
   rwa [Algebra.smul_def, mul_one, ExteriorAlgebra.algebraMap_eq_zero_iff] at this
 
@@ -480,14 +523,9 @@ private theorem exists_eq_smul_add_smul_of_commute [NeZero n] {X : CliffordAlgeb
       _ = X * ι q v := by rw [hu, mul_one]
   obtain ⟨a, ha⟩ := exists_mul_one_sub_add_mul_eq_algebraMap hXY hYX
   obtain ⟨b, hb⟩ := exists_mul_one_sub_add_mul_eq_algebraMap hYX hXY
-  have hz : IsIdempotentElem (splitEvenCentralIdempotent R n : CliffordAlgebra q) :=
-    congrArg Subtype.val (isIdempotentElem_splitEvenCentralIdempotent (R := R) (n := n))
-  have h₁ := congrArg (· * (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q))) ha
-  have h₂ := congrArg (· * (splitEvenCentralIdempotent R n : CliffordAlgebra q)) hb
-  simp only [add_mul, mul_assoc, hz.one_sub.eq, hz.mul_one_sub_self, hz.one_sub_mul_self, hz.eq,
-    mul_zero, add_zero, zero_add] at h₁ h₂
   refine ⟨a, b, ?_⟩
-  rw [Algebra.smul_def, Algebra.smul_def, ← h₁, ← h₂, ← mul_add, sub_add_cancel, mul_one]
+  rw [Algebra.smul_def, Algebra.smul_def, ← ha, ← hb, add_mul_one_sub_splitEvenCentralIdempotent,
+    add_mul_splitEvenCentralIdempotent, ← mul_add, sub_add_cancel, mul_one]
 
 /-- In rank zero every element of `C(q)` is a scalar, and `z = 0`. -/
 private theorem exists_eq_smul_add_smul_of_eq_zero (hn : n = 0) (X : CliffordAlgebra q) :
@@ -498,7 +536,7 @@ private theorem exists_eq_smul_add_smul_of_eq_zero (hn : n = 0) (X : CliffordAlg
     exact Subsingleton.elim v 0
   have hl : List.finRange n = [] := by
     subst hn
-    rfl
+    exact List.finRange_zero
   obtain ⟨a, ha⟩ := exists_eq_algebraMap_of_forall_commute (X := X)
     fun v ↦ by rw [hv v, map_zero]; exact Commute.zero_left _
   refine ⟨a, 0, ?_⟩
@@ -521,9 +559,7 @@ theorem mem_center_even_splitEvenForm_iff {x : even q} :
       · exact exists_eq_smul_add_smul_of_eq_zero hn (x : CliffordAlgebra q)
       · have : NeZero n := ⟨hn.ne'⟩
         exact exists_eq_smul_add_smul_of_commute hcomm
-    refine ⟨a, b, Subtype.ext ?_⟩
-    rw [h, Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_smul, Subalgebra.coe_sub,
-      Subalgebra.coe_one]
+    exact ⟨a, b, Subtype.ext (h.trans (coe_smul_one_sub_add_smul a b).symm)⟩
   · rintro ⟨a, b, rfl⟩
     exact add_mem (Subalgebra.smul_mem _
       (sub_mem (one_mem _) splitEvenCentralIdempotent_mem_center) a)
@@ -545,15 +581,13 @@ private theorem prodToEven_apply (x : R × R) :
 private theorem prodToEven_injective [NeZero n] : Function.Injective (prodToEven R n) := by
   rw [injective_iff_map_eq_zero]
   rintro ⟨a, b⟩ h
-  have h' := congrArg Subtype.val h
-  rw [prodToEven_apply, Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_smul,
-    Subalgebra.coe_sub, Subalgebra.coe_one, Subalgebra.coe_zero] at h'
-  have hz' : IsIdempotentElem (splitEvenCentralIdempotent R n : CliffordAlgebra q) :=
-    congrArg Subtype.val (isIdempotentElem_splitEvenCentralIdempotent (R := R) (n := n))
-  have ha := congrArg (· * (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q))) h'
-  have hb := congrArg (· * (splitEvenCentralIdempotent R n : CliffordAlgebra q)) h'
-  simp only [add_mul, smul_mul_assoc, hz'.one_sub.eq, hz'.mul_one_sub_self,
-    hz'.one_sub_mul_self, hz'.eq, smul_zero, add_zero, zero_add, zero_mul] at ha hb
+  have h' := congrArg Subtype.val ((prodToEven_apply (a, b)).symm.trans h)
+  rw [coe_smul_one_sub_add_smul, Subalgebra.coe_zero, Algebra.smul_def, Algebra.smul_def] at h'
+  have ha : a • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) = 0 := by
+    rw [Algebra.smul_def, ← add_mul_one_sub_splitEvenCentralIdempotent _ (algebraMap R _ b), h',
+      zero_mul]
+  have hb : b • (splitEvenCentralIdempotent R n : CliffordAlgebra q) = 0 := by
+    rw [Algebra.smul_def, ← add_mul_splitEvenCentralIdempotent (algebraMap R _ a), h', zero_mul]
   -- conjugating `b z = 0` by the unit vector `e₀ + f₀` gives `b (1 - z) = 0`
   set u := ι q (vecE R n 0 + vecF R n 0)
   have hb' : b • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) = 0 := by
@@ -719,18 +753,18 @@ private theorem ι_mul_ι_mem_range_one (m₁ m₂ : SplitEvenSpace R 1) :
     ι _ m₁ * ι _ m₂ ∈ ((even (splitEvenForm R 1)).val.comp (prodToEven R 1)).range := by
   refine (AlgHom.mem_range _).2
     ⟨(m₁.1 (Pi.single 0 1) * m₂.2 0, m₁.2 0 * m₂.1 (Pi.single 0 1)), ?_⟩
-  rw [AlgHom.comp_apply, Subalgebra.coe_val, prodToEven_apply, Subalgebra.coe_add,
-    Subalgebra.coe_smul, Subalgebra.coe_smul, Subalgebra.coe_sub, Subalgebra.coe_one,
+  rw [AlgHom.comp_apply, Subalgebra.coe_val, prodToEven_apply, coe_smul_one_sub_add_smul,
     one_sub_coe_splitEvenCentralIdempotent_one, coe_splitEvenCentralIdempotent_one,
     eq_smul_vecE_add_smul_vecF m₁, eq_smul_vecE_add_smul_vecF m₂]
   simp only [map_add, map_smul, add_mul, mul_add, smul_mul_smul_comm, ι_sq_scalar,
-    (isHyperbolicFamily_vec R 1).left_isotropic, (isHyperbolicFamily_vec R 1).right_isotropic,
-    map_zero, smul_zero, add_zero, zero_add,
+    (isHyperbolicFamily_splitEvenForm R 1).left_isotropic,
+    (isHyperbolicFamily_splitEvenForm R 1).right_isotropic, map_zero, smul_zero, add_zero, zero_add,
     Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add]
   simp [vecE, vecF, add_comm, mul_comm]
 
 /-- **For `n = 1` the even Clifford algebra is its own centre**: `C₀(xy) = Z(C₀(xy)) ≅ R × R`. -/
-theorem center_even_splitEvenForm_one : Subalgebra.center R (even (splitEvenForm R 1)) = ⊤ := by
+theorem center_even_splitEvenForm_one_eq_top :
+    Subalgebra.center R (even (splitEvenForm R 1)) = ⊤ := by
   have key : ∀ y ∈ evenOdd (splitEvenForm R 1) 0,
       y ∈ ((even (splitEvenForm R 1)).val.comp (prodToEven R 1)).range := fun y hy ↦ by
     induction y, hy using even_induction with
