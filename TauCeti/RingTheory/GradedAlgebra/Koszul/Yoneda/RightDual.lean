@@ -155,12 +155,11 @@ def firstLetterHomEquivRightDual : (G.firstLetterModule ⟶ Y₁) ≃ₗ[k] D₁
 
 /-- The map corresponding to a functional evaluates a tensor by multiplying its value
 by the suffix. -/
-@[simp] theorem firstLetterHomEquivRightDual_symm_tensor (φ : D₁)
+@[simp] theorem firstLetterHomEquivRightDual_symm_tmul (φ : D₁)
     (v : V₁) (a : A) :
-    ((G.firstLetterHomEquivRightDual hn).symm φ).hom (G.firstLetterTensor v a) =
+    ((G.firstLetterHomEquivRightDual hn).symm φ).hom (BalancedTensorProduct.tmul k S₀ v a) =
       op a • G.rightHeadCoordinate hn (φ v) := by
   unfold firstLetterHomEquivRightDual
-  rw [G.firstLetterTensor_eq_tmul]
   exact RightInduced.extendHom_tmul G V₁ 1 (letterValues G hn φ) (letterValues_mem G hn φ) v a
 
 /-- The first diagonal right self-Ext is the right-linear dual of the degree-one bimodule. -/
@@ -183,8 +182,7 @@ theorem letterRepresentative_apply (φ : D₁) (x : G.rightPositiveIdealModule) 
   simp only [letterRepresentative, firstPresentationHomEquiv_symm_apply,
     G.rightPositiveIdealLift_apply hn (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1),
     RightInduced.evalAtUnit_apply G V₁ 1, RightInduced.atUnit_apply G V₁ 1,
-      ← G.firstLetterTensor_eq_tmul,
-    G.firstLetterHomEquivRightDual_symm_tensor hn φ, op_one, one_smul]
+    G.firstLetterHomEquivRightDual_symm_tmul hn φ, op_one, one_smul]
 
 /-- Pulling the representative back to the induced term recovers the given map on letters. -/
 @[simp] theorem firstPresentationMap_letterRepresentative
@@ -218,12 +216,13 @@ theorem degreeOneRightDualEquivExt_symm_apply
     LinearMap.comp_apply]
 
 /-- The representative on a letter times a suffix has the expected ordered coefficient. -/
-@[simp] theorem letterRepresentative_tensor
+@[simp] theorem letterRepresentative_tmul
     (φ : D₁) (v : V₁) (a : A) :
-    (G.letterRepresentative hn φ).hom (G.firstPresentationMap.hom (G.firstLetterTensor v a)) =
+    (G.letterRepresentative hn φ).hom
+        (G.firstPresentationMap.hom (BalancedTensorProduct.tmul k S₀ v a)) =
       op a • G.rightHeadCoordinate hn (φ v) := by
-  exact (congrArg (fun f : G.firstLetterModule ⟶ Y₁ => f.hom (G.firstLetterTensor v a))
+  exact (congrArg (fun f : G.firstLetterModule ⟶ Y₁ => f.hom (BalancedTensorProduct.tmul k S₀ v a))
     (G.firstPresentationMap_letterRepresentative hn φ)).trans
-      (G.firstLetterHomEquivRightDual_symm_tensor hn φ v a)
+      (G.firstLetterHomEquivRightDual_symm_tmul hn φ v a)
 
 end TauCeti.InternalGrading

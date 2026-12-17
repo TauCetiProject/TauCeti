@@ -67,6 +67,10 @@ abbrev projection := cover G T.obj n
 
 instance projection_epi : Epi (T.projection G) := epi_cover G _ _ T.generated
 
+/-- The induced presentation at every stage is short exact by generation in degree `n`. -/
+theorem shortExact : (presentation G T.obj n).ShortExact :=
+  shortExact_kernelι (T.projection G) ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)
+
 instance projective_induced [IsSemisimpleRing (G.piece 0)] : Projective (T.induced G) := by
   let := Module.projective_of_isSemisimpleRing (R := (G.piece 0)ᵐᵒᵖ) (M := T.generators G)
   exact projective_term G _ _
@@ -75,8 +79,7 @@ instance projective_induced [IsSemisimpleRing (G.piece 0)] : Projective (T.induc
 definitionally so that maps of presentations act on the next stage. -/
 @[expose] def next [hp : Projective (T.induced G)] : Stage G (n + 1) where
   obj := kernelObj (T.projection G)
-  chain := T.chain.snoc (shortExact_kernelι (T.projection G)
-    ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) hp
+  chain := T.chain.snoc (T.shortExact G) hp
   generated := by
     obtain ⟨r, hr⟩ := h.exists_isLinear
     exact hr.isGeneratedInDegree_succ_kernelObj T.chain (isGeneratedInDegree_term G _ _)
@@ -101,14 +104,12 @@ objects used as the domains of lifted maps. -/
 
 theorem tower_chain_succ (n : ℕ) :
     (tower G h (n + 1)).chain = (tower G h n).chain.snoc
-      (shortExact_kernelι ((tower G h n).projection G)
-        ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
+      ((tower G h n).shortExact G)
       ((tower G h n).projective_induced G) := (rfl)
 
 private theorem induced_hom_subsingleton (n : ℕ) (Y : C) (hY : Y.grading.piece n = ⊥) :
     Subsingleton ((tower G h n).induced G ⟶ Y) :=
-  subsingleton_of_forall_eq 0
-    (hom_eq_zero_of_isGeneratedInDegree (isGeneratedInDegree_term G _ _) hY)
+  subsingleton_hom_of_isGeneratedInDegree (isGeneratedInDegree_term G _ _) hY
 
 variable [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
 
@@ -119,19 +120,14 @@ def syzygyEquivExt (n : ℕ) (Y : C) (hY : Y.grading.piece n = ⊥) :
     ((tower G h (n + 1)).obj ⟶ Y) ≃ₗ[k] Ext.{w} H Y (n + 1) :=
   haveI := induced_hom_subsingleton G h n Y hY
   ProjectivePresentationChain.boundaryEquiv k (T n).chain
-    (shortExact_kernelι ((T n).projection G)
-      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) Y
+    ((T n).shortExact G) Y
 
 @[simp] theorem syzygyEquivExt_apply (n : ℕ) (Y : C) (hY : Y.grading.piece n = ⊥)
     (f : (tower G h (n + 1)).obj ⟶ Y) :
     syzygyEquivExt G h n Y hY f = (tower G h (n + 1)).chain.boundary f :=
   haveI := induced_hom_subsingleton G h n Y hY
-  ProjectivePresentationChain.boundaryEquiv_apply k
-    (S := ShortComplex.mk (kernelι ((T n).projection G)) ((T n).projection G) (kernelι_comp _))
-    (T n).chain
-    (shortExact_kernelι ((T n).projection G)
-      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
-    Y f
+  ProjectivePresentationChain.boundaryEquiv_apply k (S := presentation G (T n).obj n)
+    (T n).chain ((T n).shortExact G) Y f
 
 /-- Every diagonal Ext class of the right augmentation has a unique syzygy representative. -/
 def diagonalEquiv (n : ℕ) :

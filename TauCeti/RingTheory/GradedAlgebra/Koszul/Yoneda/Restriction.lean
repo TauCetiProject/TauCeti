@@ -67,7 +67,7 @@ private def relationInclusion : R →ₗ[S₀ᵐᵒᵖ] L where
     -- The restricted action on the kernel multiplies by the same scalar in the algebra.
     change (G.quadraticSyzygy _).val = op b.unop.val • (G.quadraticSyzygy _).val
     rw [G.quadraticSyzygy_val, G.quadraticSyzygy_val]
-    exact G.firstLetterInclusion_op_smul b r.val
+    exact RightInduced.inclusion_op_smul G (G.piece 1) b r.val
 
 private theorem relationInclusion_injective : Function.Injective (relationInclusion G) := by
   intro r s h

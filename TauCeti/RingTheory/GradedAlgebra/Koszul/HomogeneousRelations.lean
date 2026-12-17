@@ -69,9 +69,9 @@ theorem firstLetterInclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
       op a.val • RightInduced.inclusion G V₁ 1 z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht v w =>
-    simp only [G.appendQuadraticSuffix_tmul a v w, RightInduced.inclusion_tmul G V₁,
-      ← G.firstLetterTensor_eq_tmul,
-      G.smul_firstLetterTensor]
+    rw [G.appendQuadraticSuffix_tmul a v w, RightInduced.inclusion_tmul G V₁,
+      RightInduced.inclusion_tmul G V₁]
+    exact (BalancedTensorProduct.smul_tmul_right (k := k) (A := S₀) Aᵐᵒᵖ (op a.val) v w.val).symm
   | ha x y hx hy => simp only [map_add, smul_add, hx, hy]
 
 /-- All homogeneous first-letter syzygies are the ground-linear span of actual degree-two

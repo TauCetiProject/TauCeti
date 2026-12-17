@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Projective
-import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 
 /-!
 # The presentation induced by a homogeneous component
@@ -73,5 +73,8 @@ theorem epi_cover (hg : N.grading.IsGeneratedInDegree Aᵐᵒᵖ d) : Epi (cover
   refine (Submodule.span_le.2 ?_) ((isGeneratedInDegree_iff _ _).1 hg x)
   intro y hy
   exact ⟨(bottomEquiv G _ d (⟨y, hy⟩ : rightPiece G N d)).val, cover_bottom G N d _⟩
+
+/-- The kernel inclusion followed by the evaluation map of the induced module. -/
+abbrev presentation := ShortComplex.mk (kernelι (cover G N d)) (cover G N d) (kernelι_comp _)
 
 end TauCeti.InternalGrading.RightInduced

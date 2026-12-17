@@ -55,7 +55,7 @@ private theorem presentationKernel_hom_eq_zero (hr : r.IsLinear)
   have := hr.subsingleton_ext_of_piece_eq_bot (n + 1) (by simpa using h₂)
   have hS := shortExact_kernelι f ((epi_iff_surjective f).1 inferInstance)
   have : Subsingleton (P ⟶ N) :=
-    subsingleton_of_forall_eq 0 (hom_eq_zero_of_isGeneratedInDegree hP h₁)
+    subsingleton_hom_of_isGeneratedInDegree hP h₁
   exact (T.boundaryOfShortExact_injective k hS N).subsingleton.elim φ 0
 
 /-- In a presentation of an `n`th syzygy of a module with a linear resolution,

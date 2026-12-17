@@ -74,85 +74,12 @@ end BundledModule
 instance instModuleFirstLetterModule : Module Aᵐᵒᵖ G.firstLetterModule :=
   G.firstLetterModule.isModule
 
-/-- A pure tensor in the carrier of the induced module. -/
-def firstLetterTensor (x : V₁) (a : A) : G.firstLetterModuleCarrier :=
-  BalancedTensorProduct.tmul k S₀ x a
-
-/-- The pure-tensor constructor agrees with the underlying balanced tensor product.
-This formula lets linear maps on the balanced carrier act on the bundled presentation. -/
-theorem firstLetterTensor_eq_tmul (x : V₁) (a : A) :
-    G.firstLetterTensor x a = BalancedTensorProduct.tmul k S₀ x a := by rfl
-
-/-- A pure tensor with zero generator is zero. -/
-@[simp] theorem firstLetterTensor_zero_left (a : A) : G.firstLetterTensor 0 a = 0 :=
-  BalancedTensorProduct.zero_tmul k S₀ a
-
-/-- A pure tensor with zero suffix is zero. -/
-@[simp] theorem firstLetterTensor_zero_right (v : V₁) : G.firstLetterTensor v 0 = 0 :=
-  BalancedTensorProduct.tmul_zero k S₀ v
-
-/-- The pure tensor is additive in the generator. -/
-@[simp] theorem firstLetterTensor_add_left (v w : V₁) (a : A) :
-    G.firstLetterTensor (v + w) a = G.firstLetterTensor v a + G.firstLetterTensor w a :=
-  BalancedTensorProduct.add_tmul k S₀ v w a
-
-/-- The pure tensor is additive in the suffix. -/
-@[simp] theorem firstLetterTensor_add_right (v : V₁) (a b : A) :
-    G.firstLetterTensor v (a + b) = G.firstLetterTensor v a + G.firstLetterTensor v b :=
-  BalancedTensorProduct.tmul_add k S₀ v a b
-
-/-- A ground scalar acting on the generator scales the pure tensor. -/
-@[simp] theorem firstLetterTensor_smul_left (c : k) (v : V₁) (a : A) :
-    G.firstLetterTensor (c • v) a = c • G.firstLetterTensor v a :=
-  BalancedTensorProduct.smul_tmul k S₀ c v a
-
-/-- A ground scalar acting on the suffix scales the pure tensor. -/
-@[simp] theorem firstLetterTensor_smul_right (c : k) (v : V₁) (a : A) :
-    G.firstLetterTensor v (c • a) = c • G.firstLetterTensor v a :=
-  BalancedTensorProduct.tmul_smul k S₀ c v a
-
-/-- Balancing transfers right multiplication on the generator to left multiplication on the
-suffix. -/
-theorem firstLetterTensor_balance (s : S₀) (v : V₁) (a : A) :
-    G.firstLetterTensor (op s • v) a = G.firstLetterTensor v (s • a) :=
-  BalancedTensorProduct.balance k S₀ s v a
-
-/-- The right action on a pure tensor multiplies its suffix on the right. -/
-@[simp] theorem smul_firstLetterTensor (v : V₁) (a b : A) :
-    op a • G.firstLetterTensor v b = G.firstLetterTensor v (b * a) :=
-  BalancedTensorProduct.smul_tmul_right (k := k) (A := S₀) Aᵐᵒᵖ (op a) v b
-
-/-- Induction on the first-letter module by pure tensors and addition. -/
-@[elab_as_elim]
-theorem firstLetterModule.induction_on {motive : G.firstLetterModule → Prop}
-    (z : G.firstLetterModule) (tensor : ∀ v a, motive (G.firstLetterTensor v a))
-    (add : ∀ x y, motive x → motive y → motive (x + y)) : motive z :=
-  BalancedTensorProduct.induction_on k S₀ (M := V₁) (N := A) (P := motive) z tensor add
-
-attribute [local instance] pieceActionsComm pieceRightTower in
-attribute [local instance 100] BalancedTensorProduct.rightModule in
-/-- Including a strand intertwines the right degree-zero action on its suffix with the
-outer right action on the induced module. -/
-theorem firstLetterInclusion_op_smul {p : ℤ} (b : S₀ᵐᵒᵖ) (z : G.firstLetterStrand p) :
-    RightInduced.inclusion G V₁ p (b • z) = op b.unop.val • RightInduced.inclusion G V₁ p z := by
-  -- The target carries the full right action of A. Restrict it to degree zero for the lift.
-  let _ : Module S₀ᵐᵒᵖ G.firstLetterModule :=
-    Module.compHom _ (SetLike.GradeZero.subalgebra G.piece).val.toRingHom.op
-  rw [← BalancedTensorProduct.liftEquiv.apply_symm_apply (RightInduced.inclusion G V₁ p),
-    BalancedTensorProduct.liftEquiv_apply]
-  refine BalancedTensorProduct.lift_smul_right S₀ᵐᵒᵖ _ _ ?_ b z
-  intro s v w
-  simp only [BalancedTensorProduct.liftEquiv_symm_apply, RightInduced.inclusion_tmul G V₁,
-    ← G.firstLetterTensor_eq_tmul]
-  exact (congrArg (G.firstLetterTensor v) (G.coe_pieceRightModule_smul s.unop w)).trans
-    (G.smul_firstLetterTensor v s.unop.val w.val).symm
-
 private def wholeMul : P₁ →ₗ[k] A :=
   BalancedTensorProduct.lift ((LinearMap.mul k A).comp (G.piece 1).subtype)
     (fun s v a => mul_assoc v.val s.val a)
 
 private theorem wholeMul_tmul (v : V₁) (a : A) :
-    wholeMul G (G.firstLetterTensor v a) = v.val * a :=
+    wholeMul G (BalancedTensorProduct.tmul k S₀ v a) = v.val * a :=
   BalancedTensorProduct.lift_tmul ..
 
 private def wholeMulOp : G.firstLetterModule →ₗ[Aᵐᵒᵖ] Aᵐᵒᵖ where
@@ -171,7 +98,6 @@ private theorem wholeMul_inclusion (p : ℤ) (z : G.firstLetterStrand p) :
     apply BalancedTensorProduct.hom_ext
     intro v a
     simp only [LinearMap.comp_apply, Submodule.subtype_apply, RightInduced.inclusion_tmul G V₁,
-      ← G.firstLetterTensor_eq_tmul,
       wholeMul_tmul, G.firstLetterMul_tmul]
   exact LinearMap.congr_fun he z
 
@@ -183,15 +109,15 @@ attribute [local instance] firstLetterRightTower
 
 private theorem wholeMulOp_mem (z : G.firstLetterModule) :
     wholeMulOp G z ∈ gradedPositiveMulIdeal G.opposite.piece 1 := by
-  induction z using firstLetterModule.induction_on G with
-  | tensor v a =>
+  induction z using BalancedTensorProduct.induction_on with
+  | ht v a =>
     have hv : op v.val ∈ gradedPositiveMulIdeal G.opposite.piece 1 := by
       simpa using mul_mem_gradedPositiveMulIdeal G.opposite.piece (e := 1) zero_lt_one
         ((G.op_mem_opposite_piece_iff _ _).2 v.prop)
     have hx := (gradedPositiveMulIdeal G.opposite.piece 1).smul_mem (op a) hv
     rw [wholeMulOp_apply, wholeMul_tmul]
     exact hx
-  | add x y hx hy => simpa only [map_add] using
+  | ha x y hx hy => simpa only [map_add] using
       (gradedPositiveMulIdeal G.opposite.piece 1).add_mem hx hy
 
 /-- The positive right ideal as the kernel of the projection to the regular head. -/
@@ -234,9 +160,9 @@ private theorem firstPresentationMap_hom_apply (z : G.firstLetterModule) :
   rfl
 
 /-- The presentation sends a pure tensor to the product with the suffix on the right. -/
-@[simp] theorem firstPresentationMap_tensor (v : V₁) (a : A) :
+@[simp] theorem firstPresentationMap_tmul (v : V₁) (a : A) :
     (DFunLike.coe (F := no_index (_)) G.firstPresentationMap.hom
-      (G.firstLetterTensor v a)).val.val.unop = v.val * a :=
+      (BalancedTensorProduct.tmul k S₀ v a)).val.val.unop = v.val * a :=
   (firstPresentationMap_hom_apply G _).trans (wholeMul_tmul G v a)
 
 /-- Multiplication on the induced module restricts to the balanced strand maps. -/
@@ -313,7 +239,7 @@ theorem epi_firstPresentationMap_of_eq_span
     apply Submodule.span_le.2
     intro x hx
     let v : G.piece 1 := ⟨x.unop, (G.mem_opposite_piece_iff _ _).1 hx⟩
-    refine ⟨G.firstLetterTensor v 1, ?_⟩
+    refine ⟨BalancedTensorProduct.tmul k S₀ v (1 : A), ?_⟩
     rw [wholeMulOp_apply, wholeMul_tmul, mul_one]
     exact op_unop x
   obtain ⟨z, hz⟩ := hr ht

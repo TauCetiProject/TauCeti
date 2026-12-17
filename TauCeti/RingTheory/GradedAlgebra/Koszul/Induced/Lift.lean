@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Cover
 
 /-!
@@ -76,10 +75,6 @@ def liftCover : term G W d ⟶ (term G V e).shiftObj p :=
   intro w a
   simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply, hom_shiftFunctor_map]
   rw [liftCover_tmul, cover_tmul, cover_tmul, f.hom.map_smul, rightPieceMap_val]
-
-/-- The kernel inclusion followed by the evaluation map of the induced module. -/
-abbrev presentation (N : GradedModuleCat.{max u w} G.opposite.piece) (d : ℤ) := ShortComplex.mk
-  (kernelι (cover G N d)) (cover G N d) (kernelι_comp _)
 
 /-- Restricting the lifted map to kernels gives a comparison of presentations. -/
 def liftDiagram : presentation G N d ⟶ (presentation G M e).map F := by

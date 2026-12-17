@@ -59,14 +59,12 @@ local notation "F" => shiftFunctor (𝒜 := G.opposite.piece) (p : ℤ)
 private def tail : (q : ℕ) → ProjectivePresentationChain C q (T p).obj (T (p + q)).obj
   | 0 => .nil _
   | q + 1 =>
-    .snoc (tail q) (shortExact_kernelι ((T (p + q)).projection G)
-      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) ((T (p + q)).projective_induced G)
+    .snoc (tail q) ((T (p + q)).shortExact G) ((T (p + q)).projective_induced G)
 
 private theorem tail_zero : tail G h p 0 = .nil (T p).obj := (rfl)
 
 private theorem tail_succ (q : ℕ) :
-    tail G h p (q + 1) = (tail G h p q).snoc (shortExact_kernelι ((T (p + q)).projection G)
-      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
+    tail G h p (q + 1) = (tail G h p q).snoc ((T (p + q)).shortExact G)
       ((T (p + q)).projective_induced G) := (rfl)
 
 private theorem append_tail (q : ℕ) :
@@ -75,13 +73,10 @@ private theorem append_tail (q : ℕ) :
   | zero => rw [tail_zero]; exact append_nil (T p).chain
   | succ q ih =>
     rw [tail_succ]
-    refine (append_snoc (T p).chain (tail G h p q) (shortExact_kernelι ((T (p + q)).projection G)
-      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
+    refine (append_snoc (T p).chain (tail G h p q) ((T (p + q)).shortExact G)
       ((T (p + q)).projective_induced G)).trans ?_
-    exact congrArg (fun B : ProjectivePresentationChain C (p + q) H (T (p + q)).obj =>
-      B.snoc (shortExact_kernelι ((T (p + q)).projection G)
-        ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
-        ((T (p + q)).projective_induced G)) ih
+    rw [ih]
+    exact (tower_chain_succ G h (p + q)).symm
 
 /-- Lift a representative in degree `p` through `q` successive presentations. -/
 def liftRepresentative (f : (T p).obj ⟶ (H).shiftObj p) :
@@ -101,12 +96,10 @@ private theorem map_chain_zero : (T 0).chain.mapExact F = .nil ((F).obj H) :=
 
 private theorem map_chain_succ (q : ℕ) :
     (T (q + 1)).chain.mapExact F = ((T q).chain.mapExact F).snoc
-      ((shortExact_kernelι ((T q).projection G)
-        ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)).map_of_exact F)
+      (((T q).shortExact G).map_of_exact F)
       ((F).projective_obj_of_projective ((T q).projective_induced G)) :=
-  mapExact_snoc («F» := F)
-    (S := presentation G (T q).obj q) (T q).chain (shortExact_kernelι ((T q).projection G)
-    ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) ((T q).projective_induced G)
+  mapExact_snoc («F» := F) (S := presentation G (T q).obj q)
+    (T q).chain ((T q).shortExact G) ((T q).projective_induced G)
 
 private theorem liftRepresentative_ladder (f : (T p).obj ⟶ (H).shiftObj p) (q : ℕ) :
     Ladder (tail G h p q) ((T q).chain.mapExact F) f (liftRepresentative G h p f q) := by
@@ -129,7 +122,7 @@ theorem boundary_comp_shift (f : (T p).obj ⟶ (H).shiftObj p) (q : ℕ)
     {Y : C} (g : (T q).obj ⟶ Y) :
     ((T p).chain.boundary f).comp (((T q).chain.boundary g).mapExactFunctor F) rfl =
       (T (p + q)).chain.boundary (liftRepresentative G h p f q ≫ (F).map g) := by
-  rw [mapExact_boundary, boundary_comp_of_ladder _ (liftRepresentative_ladder G h p f q),
+  rw [mapExactFunctor_boundary, boundary_comp_of_ladder _ (liftRepresentative_ladder G h p f q),
     append_tail]
 
 /-- Under the diagonal equivalences, `f` acts first and `g` second. This includes

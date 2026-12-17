@@ -109,17 +109,18 @@ private theorem coefficient_mem (φ : D₁) (v : G.piece 1) :
 def regularLetterLift (φ : D₁) : G.firstLetterModule ⟶ (F).obj (T).X₂ :=
   RightInduced.extendHom G V₁ 1 (coefficient G φ) (coefficient_mem G φ)
 
-private theorem regularLetterLift_tensor_eq_smul (φ : D₁) (v : G.piece 1) (a : A) :
-    (G.regularLetterLift φ).hom (G.firstLetterTensor v a) =
+private theorem regularLetterLift_tmul_eq_smul (φ : D₁) (v : G.piece 1) (a : A) :
+    (G.regularLetterLift φ).hom (BalancedTensorProduct.tmul k S₀ v a) =
       (op a • coefficient G φ v : (T).X₂.shiftObj 1) := by
-  rw [regularLetterLift, G.firstLetterTensor_eq_tmul]
+  rw [regularLetterLift]
   exact RightInduced.extendHom_tmul G V₁ 1 (coefficient G φ) (coefficient_mem G φ) v a
 
 -- Simplify these three evaluations before the shift functor rewrites their target modules.
 /-- Evaluation of the regular lift remembers the coefficient before multiplying by the suffix. -/
-@[simp↓] theorem regularLetterLift_tensor (φ : D₁) (v : G.piece 1) (a : A) :
-    ((G.regularLetterLift φ).hom (G.firstLetterTensor v a)).val.unop = (φ v).val * a := by
-  rw [regularLetterLift_tensor_eq_smul]
+@[simp↓] theorem regularLetterLift_tmul (φ : D₁) (v : G.piece 1) (a : A) :
+    ((G.regularLetterLift φ).hom (BalancedTensorProduct.tmul k S₀ v a)).val.unop =
+      (φ v).val * a := by
+  rw [regularLetterLift_tmul_eq_smul]
   simp only [shiftedRegular_val_op_smul G, unop_mul, coefficient, LinearMap.coe_mk,
     AddHom.coe_mk, unop_op]
 
@@ -129,8 +130,8 @@ theorem regularLetterLift_inclusion (φ : D₁) (r : G.firstLetterStrand 1) :
       (G.contractFirst φ r).val := by
   induction r using BalancedTensorProduct.induction_on with
   | ht v w =>
-    rw [RightInduced.inclusion_tmul G V₁, ← G.firstLetterTensor_eq_tmul,
-      G.regularLetterLift_tensor, G.contractFirst_tmul]
+    rw [RightInduced.inclusion_tmul G V₁,
+      G.regularLetterLift_tmul, G.contractFirst_tmul]
     exact (G.coe_pieceLeftModule_smul (φ v) w).symm
   | ha x y hx hy =>
     simp only [map_add]
@@ -152,10 +153,10 @@ private theorem lift_square (φ : D₁) :
     exact (LinearMap.congr_fun (gradedPositiveMulQuotientπ_hom
       (SetLike.one_mem_graded G.opposite.piece)) (coefficient G φ v)).trans
         (G.rightHeadCoordinate_apply hn (φ v)).symm
-  rw [← G.firstLetterTensor_eq_tmul, regularLetterLift_tensor_eq_smul]
+  rw [regularLetterLift_tmul_eq_smul]
   have hScalar := ((F).map (T).g).hom.map_smul (op a) (coefficient G φ v)
   have hHead := congrArg (fun x : (F).obj (T).X₃ => op a • x) hπ
-  exact hScalar.trans (hHead.trans (G.letterRepresentative_tensor hn φ v a).symm)
+  exact hScalar.trans (hHead.trans (G.letterRepresentative_tmul hn φ v a).symm)
 
 /-- The comparison of the letter presentation with the shifted regular presentation. -/
 def letterLiftDiagram (φ : D₁) : U ⟶ T₁ := by
@@ -188,8 +189,8 @@ def letterLiftDiagram (φ : D₁) : U ⟶ T₁ := by
   apply Subtype.ext
   apply Subtype.ext
   apply unop_injective
-  rw [RightInduced.atUnit_apply G V₁ 1, ← G.firstLetterTensor_eq_tmul,
-    G.firstPresentationMap_tensor, mul_one]
+  rw [RightInduced.atUnit_apply G V₁ 1,
+    G.firstPresentationMap_tmul, mul_one]
   simp only [G.letterLiftDiagram_τ₂, GradedModuleCat.hom_comp, LinearMap.comp_apply,
     ShortComplex.map_f, hom_shift_functor_map] at he
   rw [hom_kernelι, hom_kernelι] at he
@@ -207,9 +208,8 @@ def pairRepresentative (φ ψ : D₁) :
     (G.pairRepresentative hn φ ψ).hom (G.quadraticSyzygy r) =
       G.rightHeadCoordinate hn (ψ (G.contractFirst φ r.val)) := by
   rw [pairRepresentative, GradedModuleCat.hom_comp, LinearMap.comp_apply, hom_shift_functor_map,
-    G.letterLiftDiagram_τ₁_quadraticSyzygy hn, RightInduced.atUnit_apply G V₁ 1,
-      ← G.firstLetterTensor_eq_tmul]
-  have h := G.letterRepresentative_tensor hn ψ (G.contractFirst φ r.val) 1
+    G.letterLiftDiagram_τ₁_quadraticSyzygy hn, RightInduced.atUnit_apply G V₁ 1]
+  have h := G.letterRepresentative_tmul hn ψ (G.contractFirst φ r.val) 1
   rw [op_one, one_smul] at h
   exact h
 
@@ -225,7 +225,7 @@ theorem degreeOne_comp_shift_degreeOne (φ ψ : D₁) :
   rw [G.degreeOneRightDualEquivExt_apply hn, G.degreeOneRightDualEquivExt_apply hn]
   have em : (G.rightAugmentationBoundary _ (G.letterRepresentative hn ψ)).mapExactFunctor F =
       homBoundary k (hT.map_of_exact F) _ ((F).map (G.letterRepresentative hn ψ)) := by
-    rw [← G.rightHeadChain_boundary, ProjectivePresentationChain.mapExact_boundary]
+    rw [← G.rightHeadChain_boundary, ProjectivePresentationChain.mapExactFunctor_boundary]
     simp only [rightHeadChain, ProjectivePresentationChain.mapExact_snoc,
       ProjectivePresentationChain.mapExact_nil, ProjectivePresentationChain.boundary_def,
       ProjectivePresentationChain.extension_snoc, ProjectivePresentationChain.extension_nil,

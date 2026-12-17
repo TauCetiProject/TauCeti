@@ -175,7 +175,7 @@ Use this as an explicit rewrite: the general projection formula determines simp 
 theorem rightPositiveIdealLetter_firstPresentationMap_atUnit (v : G.piece 1) :
     rightPositiveIdealLetter G (G.firstPresentationMap.hom (RightInduced.atUnit G V₁ 1 v)) = v := by
   rw [rightPositiveIdealLetter_apply, RightInduced.atUnit_apply G V₁ 1,
-    ← G.firstLetterTensor_eq_tmul, G.firstPresentationMap_tensor,
+    G.firstPresentationMap_tmul,
     mul_one]
   exact homogeneousProj_apply_of_mem G.piece v.prop
 
@@ -206,8 +206,8 @@ def firstPresentationHomEquiv (hn : ∀ p < 0, G.piece p = ⊥)
       let v : G.piece 1 := ⟨x.val.val.unop, G.rightPositiveIdealModule_mem_piece hx⟩
       have hv : G.firstPresentationMap.hom (RightInduced.atUnit G V₁ 1 v) = x := by
         apply rightPositiveIdealModule.ext G
-        rw [RightInduced.atUnit_apply G V₁ 1, ← G.firstLetterTensor_eq_tmul,
-          G.firstPresentationMap_tensor, mul_one]
+        rw [RightInduced.atUnit_apply G V₁ 1,
+          G.firstPresentationMap_tmul, mul_one]
       have hh := congrArg (fun t : G.firstLetterModule ⟶ N =>
         t.hom (RightInduced.atUnit G V₁ 1 v)) hfg
       simpa only [GradedModuleCat.hom_comp, LinearMap.comp_apply, hv] using hh

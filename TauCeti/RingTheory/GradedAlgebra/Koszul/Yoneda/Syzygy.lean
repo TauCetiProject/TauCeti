@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Ext.ProjectivePresentation.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.One
 
 /-!
@@ -108,8 +107,8 @@ theorem secondBoundary_injective [Epi G.firstPresentationMap]
     (Y : C) (hY : Y.grading.piece 1 = ⊥) :
     Function.Injective (G.secondBoundary Y) := by
   have : Subsingleton (G.firstSyzygySequence.X₂ ⟶ Y) :=
-    subsingleton_of_forall_eq 0 (hom_eq_zero_of_isGeneratedInDegree
-      (RightInduced.isGeneratedInDegree_term G (G.piece 1) 1) hY)
+    subsingleton_hom_of_isGeneratedInDegree
+      (RightInduced.isGeneratedInDegree_term G (G.piece 1) 1) hY
   exact G.rightHeadChain.boundaryOfShortExact_injective k G.firstSyzygySequence_shortExact Y
 
 /-- A lift to a second presentation computes the Yoneda product on syzygies. The class

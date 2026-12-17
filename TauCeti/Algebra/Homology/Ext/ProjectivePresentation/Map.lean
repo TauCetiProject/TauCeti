@@ -62,7 +62,7 @@ variable [Abelian C] [Abelian D] [HasExt.{w} C] [HasExt.{w'} D]
 attribute [local instance] Functor.additive_of_preserves_binary_products
 
 /-- The image of a spliced class is the splice of the images. -/
-@[simp] theorem mapExact_extension (T : ProjectivePresentationChain C n X U) :
+@[simp] theorem mapExactFunctor_extension (T : ProjectivePresentationChain C n X U) :
     T.extension.mapExactFunctor F = (T.mapExact F).extension := by
   induction T with
   | nil X => simp [Ext.mapExactFunctor_mk₀]
@@ -71,9 +71,9 @@ attribute [local instance] Functor.additive_of_preserves_binary_products
       Ext.mapExactFunctor_extClass, ih]
 
 /-- Applying the functor to a representative computes the image of its extension class. -/
-@[simp] theorem mapExact_boundary (T : ProjectivePresentationChain C n X U) (f : U ⟶ Y) :
+@[simp] theorem mapExactFunctor_boundary (T : ProjectivePresentationChain C n X U) (f : U ⟶ Y) :
     (T.boundary f).mapExactFunctor F = (T.mapExact F).boundary (F.map f) := by
-  rw [boundary_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, mapExact_extension,
+  rw [boundary_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, mapExactFunctor_extension,
     boundary_def]
 
 end TauCeti.ProjectivePresentationChain

@@ -76,6 +76,17 @@ def inclusion (p : ℤ) : BalancedTensorProduct k S₀ W (G.piece p) →ₗ[k] P
     inclusion G W p (tmul k S₀ w a) = tmul k S₀ w a.val :=
   BalancedTensorProduct.map_tmul ..
 
+attribute [local instance] pieceRightModule pieceActionsComm pieceRightTower in
+/-- Inclusion intertwines the right degree-zero action on a strand with the outer
+right action on the induced module. -/
+theorem inclusion_op_smul {p : ℤ} (b : S₀ᵐᵒᵖ) (z : BalancedTensorProduct k S₀ W (G.piece p)) :
+    inclusion G W p (b • z) = op b.unop.val • inclusion G W p z := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht w a =>
+    rw [smul_tmul_right, inclusion_tmul, inclusion_tmul, smul_tmul_right]
+    exact congrArg (tmul k S₀ w) (G.coe_pieceRightModule_smul b.unop a)
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+
 /-- Projection of the suffix onto its degree-`p` component. -/
 def projection (p : ℤ) : P →ₗ[k] BalancedTensorProduct k S₀ W (G.piece p) :=
   BalancedTensorProduct.map LinearMap.id (homogeneousProj G.piece p) (fun _ _ => rfl)
