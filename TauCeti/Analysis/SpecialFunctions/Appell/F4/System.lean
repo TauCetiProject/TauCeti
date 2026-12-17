@@ -27,6 +27,13 @@ equality of their coefficients is the recurrence
 `x`, so the points with `x = 0` or `y = 0` need no separate argument. The second equation follows
 by exchanging the variables.
 
+The proof follows the pattern of main's `TauCeti.Analysis.SpecialFunctions.Appell.Horn.Systems`:
+the termwise Euler operators of `TauCeti.Analysis.Complex.DoublePowerSeries`
+(`Complex.eq_tsum_of_eq_affine_mul`, `Complex.summable_norm_of_eq_affine_mul`), which follow
+B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+`DLMFMathlib/Analysis/Complex/BivariateDerivatives.lean`, are applied to the coefficient
+recurrence `Complex.appellF4Coeff_recurrence_left`.
+
 ## Main results
 
 * `Complex.regularizedAppellF4_pde_fst`, `Complex.regularizedAppellF4_pde_snd`: the system of
