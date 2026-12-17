@@ -248,17 +248,17 @@ theorem lie_mem_distributions {n m : ℕ} {μ ν : ConvolutionDual R A}
     (hμ : μ ∈ distributions R A n) (hν : ν ∈ distributions R A m) :
     ⁅μ, ν⁆ ∈ distributions R A (n + m - 1) := by
   refine mem_distributions_iff.2 fun x hx ↦ ?_
-  -- the comultiplication of `x` and its opposite agree in the tensor product of the jet algebras,
-  -- through which `μ ⊗ ν` factors
-  have h := congr(LinearMap.mul' R R (TensorProduct.map (distributionsEquivDual R A n ⟨μ, hμ⟩)
-    (distributionsEquivDual R A m ⟨ν, hν⟩)
-    $(map_mkₐ_comm_comul_eq_of_mem_augmentationIdeal_pow (R := R) (n := n) (m := m)
-      (Ideal.pow_le_pow_right (by omega) hx))))
-  -- convolution in the opposite order is convolution along the opposite comultiplication
-  simpa [Ring.lie_def, sub_eq_zero, ← AlgHom.toLinearMap_apply,
-    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
-    TensorProduct.map_map, ← ofConv_eq_distributionsEquivDual_comp,
-    ← WithConv.convMul_apply_eq_mul'_map_comm_comul] using h.symm
+  -- the comultiplication of `x` and its opposite agree in the tensor product of the jet algebras
+  have h := map_mkₐ_comm_comul_eq_of_mem_augmentationIdeal_pow (R := R) (n := m) (m := n)
+    (Ideal.pow_le_pow_right (by omega) hx)
+  rw [← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply (p := Coalgebra.comul x),
+    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq] at h
+  -- convolution in the opposite order is convolution along the opposite comultiplication, and
+  -- `ν ⊗ μ` factors through the tensor product of the jet algebras
+  rw [Ring.lie_def, WithConv.ofConv_sub, LinearMap.sub_apply, sub_eq_zero,
+    WithConv.convMul_apply_eq_mul'_map_comm_comul, LinearMap.convMul_apply,
+    ofConv_eq_distributionsEquivDual_comp ⟨μ, hμ⟩, ofConv_eq_distributionsEquivDual_comp ⟨ν, hν⟩,
+    TensorProduct.map_comp, LinearMap.comp_apply, LinearMap.comp_apply, h]
 
 variable (R A)
 
