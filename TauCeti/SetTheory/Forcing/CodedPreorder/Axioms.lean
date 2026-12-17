@@ -112,14 +112,9 @@ theorem mk_val_decodeName_empty (G : Set P.Cond) : ZFSet.mk ((P.decodeName ∅).
 /-- **Empty Set in the extension.** When the empty set belongs to `M`, the extension by the ground
 names at any set of conditions satisfies the Empty Set Axiom. -/
 theorem realize_emptySet_extension (h : (∅ : ZFSet.{u}) ∈ M) (G : Set P.Cond) :
-    PName.extension P.groundNames G ⊨ set.emptySet := by
-  -- The witness is the valuation of the name coded by the empty set.
-  rw [set.realize_emptySet]
-  refine ⟨⟨_, PName.mem_extension_iff.2 ⟨_, decodeName_mem_groundNames h isNameCode_empty, rfl⟩⟩,
-    fun y hy ↦ ?_⟩
-  simp only [relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one,
-    mk_val_decodeName_empty] at hy
-  exact notMem_empty _ hy
+    PName.extension P.groundNames G ⊨ set.emptySet :=
+  realize_emptySet_substructure
+    ⟨_, PName.mem_extension_iff.2 ⟨_, decodeName_mem_groundNames h isNameCode_empty, rfl⟩⟩
 
 section Separation
 
@@ -237,6 +232,7 @@ noncomputable def sUnionCode (x : ZFSet.{u}) : ZFSet.{u} :=
 
 /-- The elements of the union code of `x` are the pairs `⟨σ, r⟩` with `⟨σ, p⟩ ∈ π`, `⟨π, q⟩ ∈ x`,
 `r ≤ q` and `r ≤ p`. -/
+@[simp]
 theorem mem_sUnionCode {w : ZFSet.{u}} : w ∈ P.sUnionCode x ↔ ∃ σ r π q p, w = pair σ r ∧
     pair π q ∈ x ∧ pair σ p ∈ π ∧ pair r q ∈ (P.rel : ZFSet.{u}) ∧
       pair r p ∈ (P.rel : ZFSet.{u}) := by
@@ -270,13 +266,14 @@ theorem mk_val_decodeName_sUnionCode {G : Set P.Cond} (hu : IsUpperSet G)
     rw [← hr'] at hrq hrp
     let q' : P.Cond := ⟨q, (P.mem_carrier_of_pair_mem_rel hrq).2⟩
     let p' : P.Cond := ⟨p, (P.mem_carrier_of_pair_mem_rel hrp).2⟩
-    exact ⟨_, mem_mk_val_decodeName_iff.2 ⟨π, q', hu (show r ≤ q' from hrq) hr, hπ, rfl⟩,
-      mem_mk_val_decodeName_iff.2 ⟨σ, p', hu (show r ≤ p' from hrp) hr, hσ, rfl⟩⟩
+    exact ⟨_, mem_mk_val_decodeName_iff.2 ⟨π, q', hu (Cond.le_def.2 hrq) hr, hπ, rfl⟩,
+      mem_mk_val_decodeName_iff.2 ⟨σ, p', hu (Cond.le_def.2 hrp) hr, hσ, rfl⟩⟩
   · rintro ⟨Y, hY, hz⟩
     obtain ⟨π, q, hq, hπ, rfl⟩ := mem_mk_val_decodeName_iff.1 hY
     obtain ⟨σ, p, hp, hσ, rfl⟩ := mem_mk_val_decodeName_iff.1 hz
     obtain ⟨r, hr, hrq, hrp⟩ := hd q hq p hp
-    exact ⟨σ, r, hr, mem_sUnionCode.2 ⟨σ, r.val, π, q.val, p.val, rfl, hπ, hσ, hrq, hrp⟩, rfl⟩
+    exact ⟨σ, r, hr, mem_sUnionCode.2 ⟨σ, r.val, π, q.val, p.val, rfl, hπ, hσ, Cond.le_def.1 hrq,
+      Cond.le_def.1 hrp⟩, rfl⟩
 
 /-- **The union code in a transitive model of ZF.** The union code of an element of a transitive
 model `M` of ZF is an element of `M`. -/
