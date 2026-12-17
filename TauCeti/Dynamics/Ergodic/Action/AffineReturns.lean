@@ -127,7 +127,9 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
     (mul_ne_zero hd.ne' (measure_univ_ne_zero.mpr (NeZero.ne μ)))
   refine ⟨ε, he, V, inter_mem hw1 (inv_mem_nhds_one _ hw1), fun Q hq hq' ↦ ?_⟩
   have hle : m K * μ Qᶜ < δ * μ univ :=
-    (mul_le_mul_right hq'.le (m K)).trans_lt ((mul_comm _ _).trans_lt he')
+    calc
+      _ ≤ m K * ε := by gcongr
+      _ < _ := by rwa [mul_comm]
   have hK : IsClosed K :=
     (isClosed_closure.mul_left_of_isCompact (hw.mul hw)).preimage continuous_subtypeVal
   obtain ⟨A, hA, ha, he⟩ := hK.measurableSet.exists_measure_visits_le hq.compl hle
@@ -136,10 +138,10 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
   obtain ⟨hθ, hθ'⟩ := mapsTo_triple_product hg hc ht
   have hsmall : m B * m (K ∩ (· • x) ⁻¹' Qᶜ) + m K * m (K ∩ (· • g • x) ⁻¹' Qᶜ) <
       m B * m B := by
-    rw [mul_comm (m B), mul_comm (m K)]
-    apply lt_of_le_of_lt _ hs
-    rw [mul_add]
-    exact add_le_add (mul_le_mul_left (he _ hx) _) (mul_le_mul_left (he _ hy) _)
+    refine lt_of_le_of_lt ?_ hs
+    calc
+      _ ≤ m B * δ + m K * δ := by gcongr <;> [exact he _ hx; exact he _ hy]
+      _ = _ := by rw [← add_mul, mul_comm]
   obtain ⟨u, -, hu, hu'⟩ := exists_mem_notMem_and_notMem hkb hθ hθ' heq hsmall
   refine ⟨u • x, notMem_compl_iff.mp hu, ?_⟩
   have hx' : θ u • g • x = c • u • x := by
