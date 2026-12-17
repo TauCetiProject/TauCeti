@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Dual.Grothendieck.Basic
 import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Normed.Operator.Bilinear
 
 /-!
 # A sequential locality criterion for Grothendieck spaces
@@ -44,10 +45,8 @@ theorem isGrothendieck_of_forall_seq_exists_submodule
       ∀ k : Fin (n + 1), ‖f k x - Φ (f k)‖ < 1 / (n + 1 : ℝ) := by
     refine StrongDual.exists_norm_le_and_forall_norm_sub_lt Φ (fun k : Fin (n + 1) => f k)
       (fun k => Φ (f k)) (fun k g => ?_) le_rfl (by positivity)
-    have hg : g = g 1 • ContinuousLinearMap.id 𝕜 𝕜 :=
-      ContinuousLinearMap.ext_ring (by simp)
-    rw [hg, ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp, map_smul,
-      smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
+    rw [ContinuousLinearMap.eq_apply_one_smul_id g]
+    simp
   choose x hx hxe using hApprox
   obtain ⟨S, hS, hmem⟩ := h x
   let y (n : ℕ) : S := ⟨x n, hmem n⟩
