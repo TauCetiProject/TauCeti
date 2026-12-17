@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import TauCeti.Algebra.Order.BigOperators.Majorization
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
+import TauCeti.Analysis.SpecialFunctions.Log.NegMulLog
 
 /-!
 # Shannon entropy and majorization
@@ -57,6 +59,12 @@ noncomputable def entropy (p : ι → ℝ) : ℝ := ∑ i, negMulLog (p i)
 /-- The defining formula of `TauCeti.entropy`. -/
 theorem entropy_def (p : ι → ℝ) : entropy p = ∑ i, negMulLog (p i) := (rfl)
 
+/-- Reindexing a vector by an equivalence preserves its entropy. -/
+@[simp] theorem entropy_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (p : ι → ℝ) :
+    entropy (p ∘ e) = entropy p := by
+  rw [entropy_def, entropy_def]
+  exact e.sum_comp fun i ↦ negMulLog (p i)
+
 /-- The zero vector has entropy zero. -/
 @[simp] theorem entropy_zero : entropy (0 : ι → ℝ) = 0 := by
   simp [entropy_def]
@@ -69,7 +77,7 @@ theorem entropy_def (p : ι → ℝ) : entropy p = ∑ i, negMulLog (p i) := (rf
   rcases eq_or_ne j i with rfl | hj <;> simp [*]
 
 /-- The uniform vector has entropy equal to the logarithm of the cardinality. -/
-theorem entropy_uniform (ι : Type*) [Fintype ι] :
+@[simp] theorem entropy_uniform (ι : Type*) [Fintype ι] :
     entropy (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) = log (Fintype.card ι) := by
   by_cases h : (Fintype.card ι : ℝ) = 0 <;> simp [entropy_def, negMulLog, h]
 
@@ -118,25 +126,12 @@ theorem entropy_eq_zero_iff [DecidableEq ι] (hp : 0 ≤ p) (hp1 : ∑ i, p i = 
   have hle (i : ι) : p i ≤ 1 := hp1 ▸ single_le_sum (fun j _ ↦ hp j) (mem_univ i)
   refine ⟨fun h ↦ ?_, ?_⟩
   · rw [entropy_def] at h
-    have h01 (i : ι) : p i = 0 ∨ p i = 1 := by
-      have hi : 0 ≤ p i := hp i
-      have := (sum_eq_zero_iff_of_nonneg fun j _ ↦ negMulLog_nonneg (hp j) (hle j)).1 h i
-        (mem_univ i)
-      rw [negMulLog] at this
-      rcases mul_eq_zero.1 this with h0 | hlog
-      · exact .inl (neg_eq_zero.1 h0)
-      · rcases log_eq_zero.1 hlog with h0 | h1 | h1
-        exacts [.inl h0, .inr h1, by linarith]
+    have hzero := (sum_eq_zero_iff_of_nonneg fun j _ ↦ negMulLog_nonneg (hp j) (hle j)).1 h
     obtain ⟨i, hi⟩ : ∃ i, p i ≠ 0 := by
       by_contra! h0
       simp [h0] at hp1
-    have hi1 : p i = 1 := (h01 i).resolve_left hi
-    refine ⟨i, funext fun j ↦ ?_⟩
-    rcases eq_or_ne j i with rfl | hj
-    · simpa using hi1
-    have hrest : ∑ k ∈ univ.erase i, p k = 0 := by
-      linarith [add_sum_erase univ p (mem_univ i)]
-    simpa [hj] using (sum_eq_zero_iff_of_nonneg fun k _ ↦ hp k).1 hrest j (by simp [hj])
+    have h01 := (negMulLog_eq_zero_iff (hp i)).mp (hzero i (mem_univ i))
+    exact ⟨i, Pi.eq_single_of_apply_eq_sum hp hp1 (h01.resolve_left hi)⟩
   · rintro ⟨i, rfl⟩
     exact entropy_single_one i
 
