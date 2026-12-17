@@ -14,10 +14,10 @@ import Mathlib.Data.Finset.CastCard
 /-!
 # The bootstrap of the sample maximum
 
-For a sample with values in a conditionally complete linear order, a resample of size `m ≥ 1` has
-the same maximum as the sample exactly when it includes a maximizing index. For a unique maximum
-this happens with probability `1 - (1 - 1/n)ᵐ` (`TauCeti.bootstrapKernel_iSup_eq`). Ties can only
-increase this probability.
+For a sample of size `n ≥ 1` in a conditionally complete linear order, a resample of size `m ≥ 1`
+has the same maximum as the sample exactly when it includes a maximizing index. If singletons
+are measurable and the maximum is unique, this happens with probability `1 - (1 - 1/n)ᵐ`.
+Ties can only increase this probability.
 
 For a real sample the bootstrap law of `b (X₍ₙ₎ - X*₍ₘ₎)` therefore has an atom of mass at least
 `1 - (1 - 1/n)ᵐ` at zero. By the jump bound its Kolmogorov distance from every law whose
@@ -27,9 +27,12 @@ at least `(1 - e⁻¹)/2`, and `1 - (1 - 1/n)ⁿ` decreases to `1 - e⁻¹` (see
 
 ## Main results
 
-* `TauCeti.bootstrapKernel_iSup_eq_one_sub_pow` gives the exact atom of an arbitrary sample.
-* `TauCeti.bootstrapKernel_iSup_eq` gives the exact atom for a unique maximum.
-* `TauCeti.le_bootstrapKernel_iSup` bounds the atom even in the presence of ties.
+* `TauCeti.bootstrapKernel_iSup_eq_one_sub_pow` gives the exact atom for any sample with
+  measurable singletons in the observation space.
+* `TauCeti.bootstrapKernel_iSup_eq` specializes this formula to a unique maximum under the
+  same measurability assumption.
+* `TauCeti.le_bootstrapKernel_iSup` bounds the outer measure from below even with ties and
+  without assuming measurable singletons.
 * `TauCeti.le_kolmogorovDist_bootstrapLaw_max` gives the finite-sample inconsistency bound for
   every resample size `m`.
 * `TauCeti.le_kolmogorovDist_bootstrapLaw_max_uniform` gives the bound uniform in `n` for `m = n`.

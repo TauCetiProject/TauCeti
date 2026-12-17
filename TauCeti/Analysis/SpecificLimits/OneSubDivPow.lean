@@ -10,8 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 /-!
 # The sequence `(1 - t/n)ⁿ`
 
-For real `t`, the sequence `(1 - t/n)ⁿ` increases in `n ≥ t` (`TauCeti.monotoneOn_one_sub_div_pow`)
-and tends to `e⁻ᵗ`, so `1 - (1 - t/n)ⁿ` tends to `1 - e⁻ᵗ`
+Over any linearly ordered field, the sequence `(1 - t/n)ⁿ` increases in `n ≥ t`
+(`TauCeti.monotoneOn_one_sub_div_pow`). For real `t` it tends to `e⁻ᵗ`, so
+`1 - (1 - t/n)ⁿ` tends to `1 - e⁻ᵗ`
 (`TauCeti.tendsto_one_sub_one_sub_div_pow`). Mathlib's `Real.one_sub_div_pow_le_exp_neg` bounds
 `(1 - t/n)ⁿ` by `e⁻ᵗ` for `t ≤ n`. The monotonicity step `(1 - t/n)ⁿ ≤ (1 - t/(n + 1))ⁿ⁺¹` follows
 from Bernoulli's inequality in the form `pow_add_mul_le_add_pow`.
@@ -24,7 +25,8 @@ open Filter Topology
 namespace TauCeti
 
 /-- For `t ≤ n`, `(1 - t/n)ⁿ ≤ (1 - t/(n + 1))ⁿ⁺¹`. -/
-theorem one_sub_div_pow_le_succ {n : ℕ} {t : ℝ} (ht : t ≤ n) :
+theorem one_sub_div_pow_le_succ {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {n : ℕ} {t : K} (ht : t ≤ n) :
     (1 - t / n) ^ n ≤ (1 - t / (n + 1 : ℕ)) ^ (n + 1) := by
   obtain rfl | hn := n.eq_zero_or_pos
   · simpa using ht
@@ -44,13 +46,13 @@ theorem one_sub_div_pow_le_succ {n : ℕ} {t : ℝ} (ht : t ≤ n) :
     _ ≤ y ^ (n + 1) := by simpa only [Nat.add_sub_cancel, add_sub_cancel] using hB
 
 /-- The sequence `(1 - t/n)ⁿ` increases in `n ≥ t`. -/
-theorem monotoneOn_one_sub_div_pow (t : ℝ) :
+theorem monotoneOn_one_sub_div_pow {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (t : K) :
     MonotoneOn (fun n : ℕ ↦ (1 - t / n) ^ n) {n | t ≤ n} := by
-  have h : {n : ℕ | t ≤ n} = Set.Ici ⌈t⌉₊ := by
-    ext n
-    simp [Nat.ceil_le]
-  rw [h]
-  exact monotoneOn_nat_Ici_of_le_succ fun _ hn ↦ one_sub_div_pow_le_succ (Nat.ceil_le.mp hn)
+  intro i hi j _ hij
+  refine monotoneOn_nat_Ici_of_le_succ (f := fun n : ℕ ↦ (1 - t / n) ^ n) (k := i)
+    (fun n hn ↦ ?_) (Nat.le_refl i) hij hij
+  exact one_sub_div_pow_le_succ (le_trans (hi : t ≤ i) (Nat.cast_le.mpr hn))
 
 /-- The sequence `1 - (1 - t/n)ⁿ` tends to `1 - e⁻ᵗ`. For `t = 1` its terms are the probabilities
 of drawing a fixed one of `n` indices at least once in `n` uniform draws. -/
