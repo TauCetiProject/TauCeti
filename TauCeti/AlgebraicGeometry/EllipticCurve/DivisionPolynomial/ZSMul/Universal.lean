@@ -64,8 +64,9 @@ where they are identities between polynomials modulo the Weierstrass polynomial.
 
 * `WeierstrassCurve.Universal.Affine.smulX_eq`: `smulX n = smulX 1 - ψₙ₊₁ψₙ₋₁/ψₙ²` for `n ≠ 0`,
   the offset from the `X`-coordinate that `smulX_two` and `smulX_sub_smulX` both run through.
-* `WeierstrassCurve.Universal.Affine.smulX_sub_smulX`: `smulX m - smulX n` as a single
-  quotient, by the elliptic-sequence relation of the universal `ψ` family.
+* `WeierstrassCurve.Universal.Affine.smulX_sub_smulX`: for `m ≠ 0` and `n ≠ 0`,
+  `smulX m - smulX n` as a single quotient, by the elliptic-sequence relation of the universal
+  `ψ` family.
 * `WeierstrassCurve.Universal.Affine.smulX_ne_zero`: `smulX n ≠ 0` for `n ≠ 0`.
 * `WeierstrassCurve.Universal.Affine.smulX_eq_smulX_iff`: `smulX m = smulX n ↔ m = n ∨ m = -n`,
   the field-level form of the fact that `x`-coordinates separate multiples up to sign.
@@ -82,8 +83,8 @@ where they are identities between polynomials modulo the Weierstrass polynomial.
   `.addY_smul_one_smul_one`: doubling `(X, Y)` along that tangent with Mathlib's affine addition
   formula returns `(smulX 2, smulY 2)` — the base case of the scalar-multiplication induction.
 * `WeierstrassCurve.Universal.Affine.smulX_add`, `.smulY_add_sub_negY`: the chord formulas, giving
-  `smulX (n + m)` and the vertical gap at `n + m` in terms of the values at `n`, `m` and `n - m`
-  — the induction step.
+  `smulX (n + m)` and the vertical gap at `n + m` in terms of the values at `n`, `m` and `n - m`,
+  whenever `m`, `n`, `n + m` and `n - m` are all nonzero — the induction step.
 * `WeierstrassCurve.Universal.Affine.zsmul_point_eq_smulX_smulY`: **the identification**. For
   `n ≠ 0` the pair `(smulX n, smulY n)` is nonsingular and `n • (X, Y)` is the affine point it
   names.
@@ -222,8 +223,8 @@ lemma smulX_eq (hn : n ≠ 0) :
 lemma smulX_two : smulX 2 = smulX 1 - polyToField (curve.ψ 3) / polyToField (curve.ψ 2) ^ 2 := by
   simp [smulX_eq two_ne_zero]
 
-/-- The difference of two values of `smulX` as a single quotient: the numerator is
-`ψₙ₊ₘψₙ₋ₘ`, by the elliptic-sequence relation of the universal `ψ` family. -/
+/-- For `m ≠ 0` and `n ≠ 0`, the difference of two values of `smulX` as a single quotient: the
+numerator is `ψₙ₊ₘψₙ₋ₘ`, by the elliptic-sequence relation of the universal `ψ` family. -/
 lemma smulX_sub_smulX (hm : m ≠ 0) (hn : n ≠ 0) :
     smulX m - smulX n = polyToField (curve.ψ (n + m)) * polyToField (curve.ψ (n - m)) /
       (polyToField (curve.ψ n) * polyToField (curve.ψ m)) ^ 2 := by
@@ -373,9 +374,9 @@ lemma addY_smul_one_smul_one :
   field_simp
   ring
 
-/-- The difference `smulX (n - m) - smulX (n + m)` as a single quotient, with numerator
-`ψ₂ₙψ₂ₘ`: this is `smulX_sub_smulX` at the pair `(n - m, n + m)`, whose index sum and difference
-collapse to `2n` and `2m`. -/
+/-- For `n + m ≠ 0` and `n - m ≠ 0`, the difference `smulX (n - m) - smulX (n + m)` as a single
+quotient, with numerator `ψ₂ₙψ₂ₘ`: this is `smulX_sub_smulX` at the pair `(n - m, n + m)`, whose
+index sum and difference collapse to `2n` and `2m`. -/
 lemma smulX_sub_sub_smulX_add (add_ne : n + m ≠ 0) (sub_ne : n - m ≠ 0) :
     smulX (n - m) - smulX (n + m) =
       polyToField (curve.ψ (2 * n)) * polyToField (curve.ψ (2 * m)) /
@@ -385,7 +386,8 @@ lemma smulX_sub_sub_smulX_add (add_ne : n + m ≠ 0) (sub_ne : n - m ≠ 0) :
 
 /-- **The addition formula for the `X`-coordinate.** `smulX (n + m)` is `smulX (n - m)` less the
 product of the two vertical gaps, divided by the square of the horizontal one — the classical
-chord construction, written in the `smulX`/`smulY` calculus. -/
+chord construction, written in the `smulX`/`smulY` calculus. It holds whenever `m`, `n`, `n + m`
+and `n - m` are all nonzero. -/
 -- Both sides become quotients of `ψ`'s once `smulY_sub_negY`, `smulX_sub_smulX` and
 -- `smulX_sub_sub_smulX_add` are applied; the identity is then pure field algebra.
 lemma smulX_add (hm : m ≠ 0) (hn : n ≠ 0) (add_ne : n + m ≠ 0) (sub_ne : n - m ≠ 0) :
@@ -402,7 +404,7 @@ lemma smulX_add (hm : m ≠ 0) (hn : n ≠ 0) (add_ne : n + m ≠ 0) (sub_ne : n
 
 /-- **The addition formula for the vertical gap.** The gap at `n + m` is a difference of the gaps
 at `m` and at `n`, each weighted by a horizontal distance, over the horizontal distance between
-`n` and `m`. -/
+`n` and `m`. It holds whenever `m`, `n`, `n + m` and `n - m` are all nonzero. -/
 -- The certificate is the elliptic-net relation `ER(n + m, n, n - m, m)` of the universal `ψ`
 -- family. The shift `s = m` is nonzero, which is why `isEllipticNet_polyToField_ψ` is needed and
 -- the elliptic-*sequence* consequence used by `smulX_sub_smulX` is not enough.
@@ -694,7 +696,8 @@ the triple at `n`, rescaled by `-1`. -/
 `(φₙ₊ₘ : ωₙ₊ₘ : ψₙ₊ₘ)`, scaled by `ψₙ₋ₘ`.** The scaling is genuine: `addXYZ` is homogeneous, and
 the representative it produces is the canonical triple only up to that factor. -/
 -- Three cases. At `m = n` the formula degenerates to `(0, 0, 0)` and so does the right-hand side,
--- since `ψ₀ = 0`. At `n = -m` the second triple is the negation of the first, so `addXYZ_neg`
+-- since `ψ₀ = 0`. At `n = -m` the second triple is the Jacobian negation of the first rescaled
+-- by `-1` (`smulField_neg`); `addXYZ_smul` turns that factor into `(-1) ^ 2 = 1`, so `addXYZ_neg`
 -- applies and both sides are the point at infinity scaled by `ψ₋₂ₘ = -ψ₂ₘ`. Otherwise both sides
 -- have `Z`-coordinate `ψₙ₊ₘψₙ₋ₘ ≠ 0` and represent `(n + m) • (X, Y)`, exactly as in
 -- `dblXYZ_smulField`.
