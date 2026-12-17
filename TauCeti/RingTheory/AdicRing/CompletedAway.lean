@@ -59,7 +59,7 @@ topology, not on the chosen ideal of definition.
 * `TauCeti.AdicRing.CompletedAway.quotientPowEquiv`: the isomorphism of `A`-algebras
   `A_{f} ⧸ I ^ n A_{f} ≃ (A ⧸ I ^ n)_f`.
 * `TauCeti.AdicRing.CompletedAway.restrict`: the restriction map `A_{f} → A_{g}` for `g` in the
-  radical of `f A + I`.
+  radical of `f A + I`, for instance `g = f h` (`TauCeti.AdicRing.CompletedAway.mul_mem_radical`).
 
 ## Main results
 
@@ -497,6 +497,11 @@ theorem algHom_ext {B : Type*} [Semiring B] [Algebra A B] [TopologicalSpace B]
     g₁ = g₂ :=
   AlgHom.toRingHom_injective <| ringHom_ext A f hg₁ hg₂ <| by
     rw [AlgHom.comp_algebraMap, AlgHom.comp_algebraMap]
+
+variable (f g) in
+/-- `f g` lies in the radical of `f A + I`, so there is a restriction map `A_{f} → A_{f g}`. -/
+theorem mul_mem_radical : f * g ∈ (Ideal.span {f} ⊔ IsAdicRing.ideal A).radical :=
+  Ideal.le_radical (Ideal.mem_sup_left (Ideal.mem_span_singleton.mpr (dvd_mul_right f g)))
 
 /-- The **restriction map** `A_{f} → A_{g}` of completed localisations, for `g` in the radical of
 `f A + I`, that is, for `D(g) ⊆ D(f)` in the formal spectrum. It is the unique continuous

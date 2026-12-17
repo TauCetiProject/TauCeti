@@ -620,8 +620,8 @@ of its elements in the abelianization; it is the reduction modulo `2` of
 `TauCeti.ReducedSchur.degreeToAbelianization c` (`parityMap_mapRange_intCast`).
 
 It is stated for any `ZMod 2`-module structure on `Additive G^{ab}`, which is unique when it
-exists. One exists when `c` consists of involutions and generates `G`: then every element of
-`G^{ab}` squares to `1` (`Group.Abelianization.pow_eq_one_of_closure_eq_top`), and
+exists. One exists when `c` consists of involutions and generates `G`: then the exponent of
+`G^{ab}` divides `2` (`Group.Abelianization.exponent_dvd_of_normalClosure_eq_top`), and
 `AddCommGroup.zmodModule` provides the structure. -/
 noncomputable def parityMap : (classSet c →₀ ZMod 2) →ₗ[ZMod 2] Additive (Group.Abelianization G) :=
   Finsupp.linearCombination (ZMod 2) fun d ↦ degreeToAbelianization c (Finsupp.single d 1)
