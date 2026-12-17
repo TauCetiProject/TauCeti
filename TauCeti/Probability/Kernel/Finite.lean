@@ -14,8 +14,10 @@ A kernel whose measures are individually finite is s-finite, even when their tot
 have no uniform bound. Normalizing by one plus the total mass gives a bounded kernel; the
 original kernel is recovered by a finite measurable density. `Kernel.normalize` also applies
 to arbitrary kernels, sending infinite-mass slices to zero, so it can be used with families
-that are only almost everywhere finite. This allows the parametric integration API to apply
-to random finite measures without artificial deterministic bounds.
+that are only almost everywhere finite. A measurable family of measures whose total masses are
+almost everywhere finite agrees almost everywhere with a kernel of finite measures
+(`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`). This allows the parametric
+integration API to apply to random finite measures without artificial deterministic bounds.
 -/
 
 public section
@@ -67,3 +69,29 @@ theorem isSFiniteKernel_of_isFiniteMeasure (κ : Kernel α β) [∀ a, IsFiniteM
   rwa [withDensity_normalize] at h
 
 end ProbabilityTheory.Kernel
+
+namespace TauCeti.ProbabilityTheory.Kernel
+
+open _root_.ProbabilityTheory
+
+variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
+
+/-- A measurable family `κ` of measures whose total masses are `μ`-almost everywhere finite agrees
+`μ`-almost everywhere with a kernel of finite measures: replace `κ a` by `0` where it is
+infinite. -/
+theorem exists_isFiniteMeasure_ae_eq {κ : α → Measure β} (hκ : Measurable κ)
+    (hfin : ∀ᵐ a ∂μ, κ a Set.univ < ∞) :
+    ∃ η : Kernel α β, (∀ a, IsFiniteMeasure (η a)) ∧ ∀ᵐ a ∂μ, η a = κ a := by
+  have hκu : Measurable fun a ↦ κ a Set.univ := (Measure.measurable_coe .univ).comp hκ
+  have hS : MeasurableSet {a | κ a Set.univ < ∞} := measurableSet_lt hκu measurable_const
+  set η : Kernel α β := Kernel.piecewise hS ⟨κ, hκ⟩ 0
+  have hη (a : α) : η a = if κ a Set.univ < ∞ then κ a else 0 := by
+    simp [η, Kernel.piecewise_apply]
+  refine ⟨η, fun a ↦ ?_, ?_⟩
+  · rw [hη]
+    split_ifs with ha
+    exacts [⟨ha⟩, inferInstance]
+  · filter_upwards [hfin] with a ha
+    simp [hη, ha]
+
+end TauCeti.ProbabilityTheory.Kernel

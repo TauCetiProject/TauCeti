@@ -105,13 +105,9 @@ theorem nonempty_iso_ofFramed_iff (ρ σ : Γ →ₜ* GL n A) :
     Nonempty (Iso (ofFramed ρ) (ofFramed σ)) ↔ ∃ P : GL n A, ∀ g, σ g = P * ρ g * P⁻¹ := by
   constructor
   · rintro ⟨e⟩
-    let L : (n → A) ≃ₗ[A] (n → A) := e.toContinuousLinearEquiv.toLinearEquiv
-    refine ⟨GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv L),
-      fun g => ?_⟩
-    rw [eq_mul_inv_iff_mul_eq]
-    apply GeneralLinearGroup.toLin.injective
-    refine Units.ext (LinearMap.ext fun v => ?_)
-    simpa [L, ofFramed_apply] using (e.isIntertwining g v).symm
+    -- `e` is an equivalence of the representations `Representation.ofGL ρ` and `ofGL σ`
+    obtain ⟨Q, hQ⟩ := e.toRepresentationEquiv.symm.exists_conj_ofGL
+    exact ⟨Q, hQ⟩
   · rintro ⟨P, hP⟩
     let L : (n → A) ≃ₗ[A] (n → A) := Matrix.GeneralLinearGroup.toLin P |>.toLinearEquiv
     refine ⟨Iso.ofEquiv (.mk L fun g => LinearMap.ext fun v => ?_)⟩

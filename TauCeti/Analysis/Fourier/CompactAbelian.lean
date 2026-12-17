@@ -202,9 +202,9 @@ theorem hasSum_addChar_smul_continuousMap [CompactSpace G] [OpensMeasurableSpace
   have hcoeff_eq (k : I) : ∫ y, (χ (-k) y : ℂ) * (g y - f y) ∂μ = 0 := by
     have hgy (y : G) : (χ (-k) y : ℂ) * g y = ∑' i : I, (χ (i - k) y : ℂ) • a i := by
       have hg_eval : g y = ∑' i : I, a i * (χ i y : ℂ) := by
-        simpa only [g, ContinuousMap.smul_apply, smul_eq_mul, addCharContinuousMap_apply,
+        simpa only [g, smul_apply, smul_eq_mul, addCharContinuousMap_apply,
           AddChar.toContinuousMapCircle_apply] using
-          (ContinuousMap.tsum_apply hsum_C y).symm
+          tsum_apply hsum_C y
       rw [hg_eval, ← tsum_mul_left]
       refine tsum_congr fun i ↦ ?_
       rw [smul_eq_mul, sub_eq_add_neg, AddChar.map_add_eq_mul, _root_.mul_apply, Circle.coe_mul]
@@ -239,9 +239,9 @@ theorem hasSum_addChar_mul [CompactSpace G] [OpensMeasurableSpace G] [Measurable
     (hcoef : ∀ i : I, a i = ∫ y, (χ (-i) y : ℂ) * f y ∂μ) (x : G) :
     HasSum (fun i : I ↦ (χ i x : ℂ) * a i) (f x) := by
   have h := χ.hasSum_addChar_smul_continuousMap μ hcont hinj hsep ⟨f, hf⟩ ha hcoef
-  simpa only [ContinuousMap.smul_apply, smul_eq_mul, addCharContinuousMap_apply,
+  simpa only [smul_apply, smul_eq_mul, addCharContinuousMap_apply,
     AddChar.toContinuousMapCircle_apply, ContinuousMap.coe_mk, mul_comm] using
-    ContinuousMap.hasSum_apply h x
+    hasSum_apply h x
 
 end CompactAbelian
 

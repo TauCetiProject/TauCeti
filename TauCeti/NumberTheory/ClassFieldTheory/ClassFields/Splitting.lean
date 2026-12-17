@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 
@@ -32,6 +33,9 @@ nonzero prime ideals.
   splitting in the Hilbert class field is equivalent to principality.
 * `TauCeti.ClassFieldTheory.ncard_primesOver_narrowHilbertClassField_eq_finrank_iff`: the
   analogous criterion with a totally positive generator.
+* `TauCeti.ClassFieldTheory.mem_frobeniusPrimeSet_narrowHilbertClassField_iff`: a prime has
+  Artin class `[σ]` in the narrow Hilbert class field exactly when `σ` is the Artin image of its
+  narrow class.
 
 ## References
 
@@ -43,6 +47,7 @@ public noncomputable section
 
 open NumberField TauCeti.GlobalNumberFields
 open scoped nonZeroDivisors
+open IsDedekindDomain (HeightOneSpectrum)
 
 namespace TauCeti.ClassFieldTheory
 
@@ -114,5 +119,36 @@ theorem ncard_primesOver_narrowHilbertClassField_eq_finrank_iff (K : Type) [Fiel
   simpa only [narrowModulus_finitePart, Submodule.mem_top, mem_narrowModulus_infinitePart,
     forall_const, true_and] using
     ncard_primesOver_rayClassField_eq_finrank_iff (narrowModulus K) J
+
+open _root_.NumberField.Chebotarev in
+/-- **The Frobenius fibres of the narrow Hilbert class field are the narrow classes.** A prime `v`
+of `𝓞 K` has Artin class `[σ]` in the narrow Hilbert class field exactly when `σ` is the Artin
+image of the narrow class of `v`. Every prime is unramified there, so every prime lies in exactly
+one fibre. -/
+theorem mem_frobeniusPrimeSet_narrowHilbertClassField_iff {v : HeightOneSpectrum (𝓞 K)}
+    {σ : Gal(narrowHilbertClassField K/K)} :
+    v ∈ frobeniusPrimeSet K (narrowHilbertClassField K) (ConjClasses.mk σ) ↔
+      narrowHilbertClassArtinEquiv K
+        (NarrowClassGroup.mk0 ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩) = σ := by
+  set σ' := narrowHilbertClassArtinEquiv K
+    (NarrowClassGroup.mk0 ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩)
+  -- `v` is unramified in the narrow Hilbert class field, with Frobenius `σ'`.
+  have hur : ∀ (Q : Ideal (𝓞 (narrowHilbertClassField K))) [Q.IsPrime] [Q.LiesOver v.asIdeal],
+      Algebra.IsUnramifiedAt (𝓞 K) Q := fun Q _ _ ↦
+    isUnramifiedAt_narrowHilbertClassField K
+      ⟨Q, inferInstance, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q⟩
+  let Q : v.asIdeal.primesOver (𝓞 (narrowHilbertClassField K)) := Classical.choice inferInstance
+  have : Q.val.IsPrime := Q.property.1
+  have : Q.val.LiesOver v.asIdeal := Q.property.2
+  have hσ' : v ∈ frobeniusPrimeSet K (narrowHilbertClassField K) (ConjClasses.mk σ') :=
+    mem_frobeniusPrimeSet_mk_of_isArithFrobAt hur Q.val
+      (isArithFrobAt_narrowHilbertClassArtinEquiv_mk0 _ Q.val)
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hσ'⟩
+  have hc : IsConj σ' σ := ConjClasses.mk_eq_mk_iff_isConj.mp <| by
+    by_contra hne
+    exact Set.disjoint_left.mp (disjoint_frobeniusPrimeSet hne) hσ' h
+  -- Conjugate elements of the Galois group, which is the narrow class group, are equal.
+  exact (narrowHilbertClassArtinEquiv K).symm.injective
+    (isConj_iff_eq.mp ((narrowHilbertClassArtinEquiv K).symm.toMonoidHom.map_isConj hc))
 
 end TauCeti.ClassFieldTheory

@@ -55,7 +55,8 @@ theorem amiceTransform_map_addRight {R : Type*} [CommRing R] [TopologicalSpace R
       (ContinuousMap.addRight b) = ∑ ij ∈ Finset.antidiagonal n,
         algebraMap ℤ_[p] R (Ring.choose b ij.1) • ((mahler ij.2 : C(ℤ_[p], ℤ_[p])) • 1) := by
     ext x
-    simp only [comp_apply, coe_addRight, smul_apply', mahler_apply, coe_sum, Finset.sum_apply]
+    simp only [comp_apply, coe_addRight, smul_apply', mahler_apply, FunLike.coe_sum,
+      Finset.sum_apply]
     rw [add_comm, Ring.add_choose_eq n (Commute.all b x), Finset.sum_smul]
     refine Finset.sum_congr rfl fun ij _ ↦ ?_
     simp [Algebra.smul_def, mahler_apply]

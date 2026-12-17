@@ -46,6 +46,9 @@ derivative of a map into the `m`-th derivative of its directional derivative in 
 * `ContinuousLinearMap.continuousMultilinearCurryLeftEquiv_symm_comp_compL` and
   `ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL`: joining the first
   variable commutes with postcomposition by a continuous linear map.
+* `ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm`:
+  postcomposition by a continuous linear map commutes with the identification of `0`-multilinear
+  maps with constants, as an identity of continuous linear maps.
 * `ContinuousMultilinearMap.applyLastL`: evaluation with `h` in the last argument, as a
   continuous linear map; `ContinuousMultilinearMap.norm_applyLastL_le` bounds its operator norm
   by `‖h‖`, so it is `‖h‖`-Lipschitz (`ContinuousMultilinearMap.lipschitzWith_applyLastL`), and
@@ -154,10 +157,22 @@ theorem ContinuousLinearMap.continuousMultilinearCurryLeftEquiv_symm_comp_compL 
 
 end CurryLeft
 
-section CurryFin1
+section CurryFin
 
 variable {𝕜 E G G' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
+
+/-- Postcomposition with a continuous linear map commutes with the identification
+`continuousMultilinearCurryFin0` of `0`-multilinear maps with their constant values. -/
+theorem ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm
+    (g : G →L[𝕜] G') :
+    (compContinuousMultilinearMapL 𝕜 (fun _ : Fin 0 ↦ E) G G' g).comp
+        ((continuousMultilinearCurryFin0 𝕜 E G).symm.toContinuousLinearEquiv :
+          G →L[𝕜] E [×0]→L[𝕜] G) =
+      ((continuousMultilinearCurryFin0 𝕜 E G').symm.toContinuousLinearEquiv :
+          G' →L[𝕜] E [×0]→L[𝕜] G').comp g := by
+  ext x m
+  simp
 
 /-- Reading a continuous linear map as a `1`-multilinear map with
 `continuousMultilinearCurryFin1` commutes with postcomposition by a continuous linear map. -/
@@ -169,7 +184,7 @@ theorem ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL (g : 
   ext D m
   simp
 
-end CurryFin1
+end CurryFin
 
 noncomputable section applyLast
 

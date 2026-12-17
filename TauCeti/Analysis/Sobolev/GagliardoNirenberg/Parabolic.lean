@@ -80,7 +80,9 @@ theorem W1p0.memLp_of_ae_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow
     rcases he.eq_or_lt with rfl | he'
     · simp
     · exact ENNReal.rpow_ne_top_of_nonneg he (hx he')
-  refine memLp_iff.mpr ((W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_le
+  have hr0 : r ≠ 0 := by rintro rfl; simp at hr
+  refine (memLp_iff_eLpNorm_of_ne_zero hr0).mpr
+    ((W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_le
     hθ hr hu hg h).trans_lt ?_)
   exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
     (hfin (sub_nonneg.2 hθ.2) fun h ↦ hvalue (by linarith)).lt_top) (hfin hθ.1 hgradient).lt_top

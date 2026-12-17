@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Lagrangian
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
 import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.Dynamics.Flow.LogLipschitz
 import TauCeti.MeasureTheory.Constructions.Polish.Graph
 import TauCeti.MeasureTheory.Function.EssSup.Basic
@@ -28,6 +29,10 @@ and the `L^∞` bound of `ω₀` and that `u` is continuous in time. These are t
 uniqueness theorem `Orientation.eqOn_of_isFlowOn_convolution_biotSavartKernel`, so among
 Lagrangian solutions with these properties the flow, and hence `ω t` almost everywhere, is unique:
 this is Yudovich's theorem in Lagrangian form.
+
+By this uniqueness the solutions on the intervals `[a, a + n]` share their flows and glue to one
+solution for all time (`Orientation.exists_forall_isYudovichSolution`), which also conserves the
+distribution and every `Lᵖ` norm of the vorticity.
 
 ## The construction
 
@@ -522,5 +527,177 @@ theorem exists_isYudovichSolution (hω₀ : Integrable ω₀) (hM : ∀ᵐ x, �
     (fun s hs ↦ (hA s hs).le) hMs hcont hφ' fun s hs x ↦ by rw [htr s hs, hωa]
   rw [hωa] at h
   exact h.congr hg₀.symm
+
+/-! ### Solutions on a half-line -/
+
+variable {ω ω' : ℝ → E → ℝ}
+
+/-- The Lagrangian properties on `[a, b]` of the solutions of
+`Orientation.exists_isYudovichSolution`: `φ` is a flow of the velocity of `ω`, continuous in
+time, by area-preserving homeomorphisms that carry `ω₀` to `ω t`, and `ω t` keeps the `L¹` norm
+and the bound `M` of `ω₀`. -/
+private structure IsLagrangianOn (ω₀ : E → ℝ) (M : ℝ) (ω : ℝ → E → ℝ) (φ : ℝ → E → E)
+    (a b : ℝ) : Prop where
+  /-- `φ` is a flow of the velocity of `ω` on `[a, b]`. -/
+  isFlowOn : IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b
+  /-- The velocity is continuous in time on `[a, b]` at every point. -/
+  continuousOn (x : E) :
+    ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b)
+  /-- Each time map is an area-preserving homeomorphism. -/
+  homeomorph : ∀ t ∈ Icc a b, ∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e
+  /-- Each `ω t` is integrable. -/
+  integrable : ∀ t ∈ Icc a b, Integrable (ω t)
+  /-- Each `ω t` has the `L¹` norm of `ω₀`. -/
+  integral_norm : ∀ t ∈ Icc a b, ∫ y, ‖ω t y‖ = ∫ y, ‖ω₀ y‖
+  /-- Each `ω t` is bounded by `M` almost everywhere. -/
+  ae_norm_le : ∀ t ∈ Icc a b, ∀ᵐ y, ‖ω t y‖ ≤ M
+  /-- The flow carries `ω₀` to `ω t`. -/
+  comp_ae_eq : ∀ t ∈ Icc a b, ω t ∘ φ t =ᵐ[volume] ω₀
+
+variable (a b) in
+/-- `Orientation.exists_isYudovichSolution` gives Lagrangian solutions on every `[a, b]`. -/
+private lemma exists_isLagrangianOn (hω₀ : Integrable ω₀) (hM : ∀ᵐ x, ‖ω₀ x‖ ≤ M) :
+    ∃ (ω : ℝ → E → ℝ) (φ : ℝ → E → E), o.IsLagrangianOn ω₀ M ω φ a b := by
+  obtain ⟨ω, φ, -, hφ, hc, h⟩ := o.exists_isYudovichSolution a b hω₀ hM
+  exact ⟨ω, φ, hφ, hc, fun t ht ↦ (h t ht).1, fun t ht ↦ (h t ht).2.1,
+    fun t ht ↦ (h t ht).2.2.1, fun t ht ↦ (h t ht).2.2.2.1, fun t ht ↦ (h t ht).2.2.2.2⟩
+
+section Glue
+
+variable {o}
+
+/-- A Lagrangian solution on `[a, b]` is one on `[a, b']` for every `b' ≤ b`. -/
+private lemma IsLagrangianOn.mono {b' : ℝ} (h : o.IsLagrangianOn ω₀ M ω φ a b) (hb : b' ≤ b) :
+    o.IsLagrangianOn ω₀ M ω φ a b' where
+  isFlowOn := h.isFlowOn.mono hb
+  continuousOn x := (h.continuousOn x).mono (Icc_subset_Icc_right hb)
+  homeomorph t ht := h.homeomorph t ⟨ht.1, ht.2.trans hb⟩
+  integrable t ht := h.integrable t ⟨ht.1, ht.2.trans hb⟩
+  integral_norm t ht := h.integral_norm t ⟨ht.1, ht.2.trans hb⟩
+  ae_norm_le t ht := h.ae_norm_le t ⟨ht.1, ht.2.trans hb⟩
+  comp_ae_eq t ht := h.comp_ae_eq t ⟨ht.1, ht.2.trans hb⟩
+
+/-- Two Lagrangian solutions have the same flow
+(`Orientation.eqOn_of_isFlowOn_convolution_biotSavartKernel`). -/
+private lemma IsLagrangianOn.eqOn (h : o.IsLagrangianOn ω₀ M ω φ a b)
+    (h' : o.IsLagrangianOn ω₀ M ω' ψ a b) : EqOn φ ψ (Icc a b) :=
+  o.eqOn_of_isFlowOn_convolution_biotSavartKernel h.integrable h'.integrable
+    (fun s hs ↦ (h.integral_norm s hs).le) (fun s hs ↦ (h'.integral_norm s hs).le) h.ae_norm_le
+    h'.ae_norm_le h.continuousOn h'.continuousOn h.isFlowOn h'.isFlowOn h.comp_ae_eq h'.comp_ae_eq
+
+/-- A Lagrangian solution on `[a, b]` passes to a vorticity `ω` carried to `g = ω₀` a.e. by a
+map `φ` that agrees on `[a, b]` with its flow. -/
+private lemma IsLagrangianOn.of_eqOn (h : o.IsLagrangianOn ω₀ M ω' ψ a b) (hg : g =ᵐ[volume] ω₀)
+    (hφa : ∀ x, φ a x = x) (hφ : EqOn φ ψ (Icc a b))
+    (htr : ∀ t ∈ Icc a b, ∀ x, ω t (φ t x) = g x) : o.IsLagrangianOn ω₀ M ω φ a b := by
+  have hc (t : ℝ) (ht : t ∈ Icc a b) : ω t ∘ φ t =ᵐ[volume] ω₀ :=
+    EventuallyEq.trans (Eventually.of_forall (htr t ht)) hg
+  have hae (t : ℝ) (ht : t ∈ Icc a b) : ω t =ᵐ[volume] ω' t := by
+    obtain ⟨e, he, hmp⟩ := h.homeomorph t ht
+    have h₁ : ω t ∘ e =ᵐ[volume] ω₀ := he ▸ hφ ht ▸ hc t ht
+    have h₂ : ω' t ∘ e =ᵐ[volume] ω₀ := he ▸ h.comp_ae_eq t ht
+    exact (hmp.comp_ae_eq_comp_iff (e := e.toMeasurableEquiv)).1 (h₁.trans h₂.symm)
+  have hu (t : ℝ) (ht : t ∈ Icc a b) : ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel =
+      ω' t ⋆[lsmul ℝ ℝ] o.biotSavartKernel :=
+    convolution_congr _ (hae t ht) EventuallyEq.rfl
+  refine ⟨(h.isFlowOn.congr hφa hφ).congr_field hu, fun x ↦ (h.continuousOn x).congr
+    fun t ht ↦ congrFun (hu t ht) x, fun t ht ↦ hφ ht ▸ h.homeomorph t ht,
+    fun t ht ↦ (h.integrable t ht).congr (hae t ht).symm, fun t ht ↦ ?_, fun t ht ↦ ?_, hc⟩
+  · exact (integral_congr_ae ((hae t ht).fun_comp norm)).trans (h.integral_norm t ht)
+  · filter_upwards [h.ae_norm_le t ht, hae t ht] with y hy hy'
+    rwa [hy']
+
+/-- The vorticity `g ∘ (φ t)⁻¹` carried by a map that agrees on `[a, b]` with the flow of a
+Lagrangian solution is jointly measurable on `(a, b) × E`. -/
+private lemma IsLagrangianOn.aestronglyMeasurable (h : o.IsLagrangianOn ω₀ M ω' ψ a b)
+    (hgm : Measurable g) (hab : a ≤ b) (hφ : EqOn φ ψ (Icc a b)) :
+    AEStronglyMeasurable (uncurry fun t ↦ g ∘ invFun (φ t))
+      ((volume.restrict (Ioo a b)).prod volume) := by
+  have := FiniteDimensional.completeSpace ℝ E
+  set χ : ℝ → E → E := fun t ↦ ψ (projIcc a b hab t)
+  have hχ (t : ℝ) : ∃ e : E ≃ₜ E, ⇑e = χ t ∧ MeasurePreserving e :=
+    h.homeomorph _ (Subtype.prop _)
+  have hm : Measurable (uncurry χ) := measurable_uncurry_of_continuous_of_measurable
+    (fun x ↦ ((h.isFlowOn.isIntegralCurveOn x).continuousOn).comp_continuous
+      (continuous_subtypeVal.comp continuous_projIcc) fun t ↦ Subtype.prop _)
+    fun t ↦ by
+      obtain ⟨e, he, -⟩ := hχ t
+      exact he ▸ e.continuous.measurable
+  have hbij (t : ℝ) : Bijective (χ t) := by
+    obtain ⟨e, he, -⟩ := hχ t
+    exact he ▸ e.bijective
+  rw [Measure.restrict_prod_eq_prod_univ]
+  refine (hgm.comp (measurable_uncurry_invFun hm hbij)).aestronglyMeasurable.congr
+    (ae_restrict_of_forall_mem (measurableSet_Ioo.prod MeasurableSet.univ) fun q hq ↦ ?_)
+  obtain ⟨t, x⟩ := q
+  have ht : t ∈ Icc a b := Ioo_subset_Icc_self hq.1
+  simp [χ, projIcc_of_mem hab ht, hφ ht]
+
+/-- The flows of the solutions of `Orientation.exists_isYudovichSolution` on `[a, a + n]` glue
+to one map, which agrees with each of them on its interval. -/
+private lemma exists_eqOn_of_isLagrangianOn {Ω : ℕ → ℝ → E → ℝ} {Φ : ℕ → ℝ → E → E}
+    (hΦ : ∀ n : ℕ, o.IsLagrangianOn ω₀ M (Ω n) (Φ n) a (a + n)) :
+    ∃ φ : ℝ → E → E, ∀ n : ℕ, EqOn φ (Φ n) (Icc a (a + n)) := by
+  refine ⟨fun t ↦ Φ ⌈t - a⌉₊ t, fun n t ht ↦ ?_⟩
+  have hk : t ∈ Icc a (a + ⌈t - a⌉₊) := ⟨ht.1, by linarith [Nat.le_ceil (t - a)]⟩
+  have hkn : (⌈t - a⌉₊ : ℝ) ≤ n := by exact_mod_cast Nat.ceil_le.2 (by linarith [ht.2])
+  exact (hΦ _).eqOn ((hΦ n).mono (b' := a + ⌈t - a⌉₊) (by linarith)) hk
+
+end Glue
+
+variable (a) in
+/-- **Yudovich solutions for all time.** For every initial vorticity `ω₀ ∈ L¹ ∩ L^∞` on an
+oriented Euclidean plane there is one vorticity `ω` and one map `φ` that have, on every interval
+`[a, b]`, the properties of `Orientation.exists_isYudovichSolution`: `ω` is a Yudovich solution
+on `[a, b)` with initial vorticity `ω₀`, and `φ` is the flow of its velocity by area-preserving
+homeomorphisms with `ω t ∘ φ t = ω₀` almost everywhere. So `ω t = ω₀ ∘ (φ t)⁻¹`, and the
+distribution and every `Lᵖ` norm of `ω t` are those of `ω₀`.
+
+Test functions supported in `(-∞, b) × E` for some `b` are exactly the compactly supported test
+functions on `[a, ∞) × E`, so `ω` is a weak solution on `[a, ∞)`. The solutions on the intervals
+`[a, a + n]` share their flow by uniqueness
+(`Orientation.eqOn_of_isFlowOn_convolution_biotSavartKernel`) and glue. -/
+theorem exists_forall_isYudovichSolution (hω₀ : Integrable ω₀) (hM : ∀ᵐ x, ‖ω₀ x‖ ≤ M) :
+    ∃ (ω : ℝ → E → ℝ) (φ : ℝ → E → E), ∀ b, o.IsYudovichSolution ω₀ ω a b ∧
+      IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a b ∧
+      (∀ x, ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) (Icc a b)) ∧
+      ∀ t ∈ Icc a b, (∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e) ∧ Integrable (ω t) ∧
+        ∫ y, ‖ω t y‖ = ∫ y, ‖ω₀ y‖ ∧ (∀ᵐ y, ‖ω t y‖ ≤ M) ∧ ω t ∘ φ t =ᵐ[volume] ω₀ ∧
+        Measure.map (ω t) volume = Measure.map ω₀ volume ∧
+        ∀ p, eLpNorm (ω t) p volume = eLpNorm ω₀ p volume := by
+  choose Ω Φ hL using fun n : ℕ ↦ o.exists_isLagrangianOn a (a + n) hω₀ hM
+  obtain ⟨φ, hφ⟩ := exists_eqOn_of_isLagrangianOn hL
+  set g := hω₀.aestronglyMeasurable.mk ω₀
+  have hg₀ : g =ᵐ[volume] ω₀ := hω₀.aestronglyMeasurable.ae_eq_mk.symm
+  have hφa (x : E) : φ a x = x := by
+    simpa using (congrFun (hφ 0 ⟨le_rfl, by simp⟩) x).trans ((hL 0).isFlowOn.initial x)
+  set ω : ℝ → E → ℝ := fun t ↦ g ∘ invFun (φ t)
+  have htr (n : ℕ) (t : ℝ) (ht : t ∈ Icc a (a + n)) (x : E) : ω t (φ t x) = g x := by
+    obtain ⟨e, he, -⟩ := (hL n).homeomorph t ht
+    have hinj : Injective (φ t) := hφ n ht ▸ he ▸ e.injective
+    simp only [ω, comp_apply, leftInverse_invFun hinj x]
+  have hωa : ω a = g := funext fun x ↦ by simpa only [hφa] using htr 0 a ⟨le_rfl, by simp⟩ x
+  refine ⟨ω, φ, fun b ↦ ?_⟩
+  have hb : b ≤ a + ⌈b - a⌉₊ := by linarith [Nat.le_ceil (b - a)]
+  have h := ((hL ⌈b - a⌉₊).of_eqOn hg₀ hφa (hφ _) (htr _)).mono hb
+  have htr' (s : ℝ) (hs : s ∈ Icc a b) (x : E) : ω s (φ s x) = ω a x := by
+    rw [htr _ s ⟨hs.1, hs.2.trans hb⟩, hωa]
+  have hA (s : ℝ) (hs : s ∈ Icc a b) : ∫ y, ‖ω s y‖ ≤ ∫ y, ‖ω₀ y‖ := (h.integral_norm s hs).le
+  have hm : AEStronglyMeasurable (uncurry ω) ((volume.restrict (Ioo a b)).prod volume) := by
+    rcases le_or_gt a b with hab | hab
+    · exact ((hL ⌈b - a⌉₊).mono hb).aestronglyMeasurable
+        hω₀.aestronglyMeasurable.stronglyMeasurable_mk.measurable hab
+        fun s hs ↦ hφ _ ⟨hs.1, hs.2.trans hb⟩
+    · rw [Ioo_eq_empty (not_lt.2 hab.le), Measure.restrict_empty, Measure.zero_prod]
+      exact aestronglyMeasurable_zero_measure _
+  have hY' := o.isYudovichSolution_of_isFlowOn hm h.integrable hA h.ae_norm_le h.continuousOn
+    h.isFlowOn htr'
+  rw [hωa] at hY'
+  refine ⟨hY'.congr hg₀, h.isFlowOn, h.continuousOn, fun t ht ↦ ⟨h.homeomorph t ht,
+    h.integrable t ht, h.integral_norm t ht, h.ae_norm_le t ht, h.comp_ae_eq t ht, ?_, fun p ↦ ?_⟩⟩
+  · rw [o.map_eq_of_isFlowOn_convolution_biotSavartKernel h.integrable hA h.ae_norm_le
+      h.continuousOn h.isFlowOn htr' ht, hωa, Measure.map_congr hg₀]
+  · rw [o.eLpNorm_eq_of_isFlowOn_convolution_biotSavartKernel h.integrable hA h.ae_norm_le
+      h.continuousOn h.isFlowOn htr' ht p, hωa, eLpNorm_congr_ae hg₀]
 
 end Orientation

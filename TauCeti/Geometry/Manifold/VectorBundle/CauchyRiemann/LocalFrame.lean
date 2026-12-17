@@ -137,7 +137,7 @@ theorem frameCauchyRiemannOperator_localFrame (hx : x ∈ e.baseSet) (i : ι) :
     eventually_of_mem (e.open_baseSet.mem_nhds hx) fun z hz ↦ by
       simp [localFrameCoeff_localFrame b hz, Finsupp.single_apply, eq_comm]
   rw [frameCauchyRiemannOperator_apply,
-    frameCovariantDerivative_eq_symmL_comp b hconst hcoeff hx, ContinuousLinearMap.comp_zero,
+    frameCovariantDerivative_eq_symmL_comp b hconst hcoeff, ContinuousLinearMap.comp_zero,
     zeroOnePart_zero]
 
 end Manifold

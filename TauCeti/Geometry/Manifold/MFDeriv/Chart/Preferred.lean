@@ -66,6 +66,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     for maps between manifolds in preferred extended charts, with product-chart forms
     `ContMDiffAt.contDiffAt_comp_prod_extChartAt_symm` and
     `MDifferentiableAt.differentiableAt_comp_prod_extChartAt_symm`.
+  - `ContinuousAt.writtenInExtChartAt_comp`: near the chart coordinate of `x`, the coordinate
+    expression of a composite is the composite of the coordinate expressions.
   - `TauCeti.contMDiffAt_iff_contDiffAt_comp_extChartAt_symm`,
     `TauCeti.contMDiffAt_iff_contDiffAt_comp_extend_symm`,
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm`,
@@ -420,6 +422,19 @@ theorem MDifferentiableAt.differentiableAt_comp_prod_extChartAt_symm [I'.Boundar
       (extChartAt I x x, extChartAt I' x' x') := by
   simpa only [writtenInExtChartAt, extChartAt_prod, PartialEquiv.prod_coe_symm,
     PartialEquiv.prod_coe, Function.comp_def] using hg.differentiableAt_writtenInExtChartAt
+
+/-- On a boundaryless source, the coordinate expression of `g ∘ f` is the composite of the
+coordinate expressions of `g` and `f` near the chart coordinate of `x`, when `f` is continuous at
+`x`. -/
+theorem ContinuousAt.writtenInExtChartAt_comp {E'' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {M'' : Type*} [TopologicalSpace M''] [ChartedSpace H'' M''] {f : M → M'} {g : M' → M''}
+    {x : M} (hf : ContinuousAt f x) :
+    writtenInExtChartAt I I'' x (g ∘ f) =ᶠ[𝓝 (extChartAt I x x)]
+      writtenInExtChartAt I' I'' (f x) g ∘ writtenInExtChartAt I I' x f := by
+  simpa only [preimage_univ, univ_inter, I.range_eq_univ, nhdsWithin_univ] using
+    _root_.writtenInExtChartAt_comp (I := I) (I' := I') (I'' := I'') (s := univ) (g := g)
+      hf.continuousWithinAt
 
 /-- On a boundaryless manifold, the manifold derivative of `g : M → M'` at `x` is the Fréchet
 derivative of `g` read in the extended charts at `x` and at `y = g x`, with the tangent spaces at

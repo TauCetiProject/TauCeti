@@ -54,6 +54,8 @@ disconnected network, even between two vertices of one component.
 
 * `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
   exactly when the network is connected.
+* `TauCeti.ElectricalNetwork.voltage_apply_comm`: reciprocity, the voltage at `x` of a unit current
+  from `a` to `z` is the voltage at `a` of a unit current from `x` to `z`.
 * `TauCeti.ElectricalNetwork.harmonicAt_voltage` and
   `TauCeti.ElectricalNetwork.sum_cond_mul_voltage_sub_eq_one`: the voltage is harmonic away from `a`
   and `z` and sends a unit current out of `a`.
@@ -230,11 +232,9 @@ theorem det_groundedLaplacian_eq_zero_of_not_connected (hN : ¬N.graph.Connected
   refine ⟨g, fun h => by simpa [g] using congrFun h ⟨u, huz⟩, funext fun x => ?_⟩
   rw [N.groundedLaplacian_mulVec_apply, hext, laplacian_mulVec_apply, Pi.zero_apply]
   refine Finset.sum_eq_zero fun y _ => ?_
-  rcases eq_or_ne x.val y with hxy | hxy
-  · simp [hxy]
   rcases (N.nonneg x y).eq_or_lt with hc | hc
   · simp [← hc]
-  have hreach : N.graph.Reachable x y := (N.graph_adj.2 ⟨hxy, hc⟩).reachable
+  have hreach : N.graph.Reachable x y := N.reachable_of_cond_pos hc
   have hiff : N.graph.Reachable u x ↔ N.graph.Reachable u y :=
     ⟨fun h => h.trans hreach, fun h => h.trans hreach.symm⟩
   simp [hiff]
@@ -280,6 +280,17 @@ theorem voltage_eq_zero_of_not_connected (hN : ¬N.graph.Connected) (a z : V) :
     rwa [isUnit_det_groundedLaplacian_iff]
   funext x
   simp [voltage, nonsing_inv_apply_not_isUnit _ h]
+
+/-- **Reciprocity of voltages**: the voltage at `x` of a unit current from `a` to `z` is the voltage
+at `a` of a unit current from `x` to `z`, since the grounded Laplacian at `z`, and with it its
+inverse, is symmetric. No connectivity is assumed. -/
+theorem voltage_apply_comm (a z x : V) : N.voltage a z x = N.voltage x z a := by
+  rcases eq_or_ne a z with rfl | ha
+  · simp
+  rcases eq_or_ne x z with rfl | hx
+  · simp
+  rw [N.voltage_apply_of_ne ha hx, N.voltage_apply_of_ne hx ha]
+  exact (N.isSymm_groundedLaplacian z).inv.apply _ _
 
 /-- The voltage from `a ≠ z` to `z` is the column of `a` of the inverse of the grounded Laplacian,
 extended by `0` at `z`. -/

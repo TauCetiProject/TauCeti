@@ -267,6 +267,10 @@ countably many, so its coding space on a countable carrier is Polish. -/
 instance (n : ℕ) : Subsingleton (unaryPredicateLanguage.Relations n) :=
   ⟨fun R S => by cases R; cases S; rfl⟩
 
+/-- `unaryPredicateLanguage` has no nullary relation symbols. -/
+instance : IsEmpty (unaryPredicateLanguage.Relations 0) :=
+  ⟨by rintro ⟨⟩⟩
+
 /-- `unaryPredicateLanguage` has no relation symbols of arity two or more. -/
 instance (n : ℕ) : IsEmpty (unaryPredicateLanguage.Relations (n + 2)) :=
   ⟨by rintro ⟨⟩⟩
@@ -280,11 +284,8 @@ variable {V : Type w}
 /-- Every atom of `unaryPredicateLanguage` is `P(v)` for its argument `v`. -/
 theorem exists_eq_atom_unaryPredicateSymb (a : Atom unaryPredicateLanguage V) :
     ∃ v, a = atom unaryPredicateSymb ![v] := by
-  induction a using Atom.induction_atom with
-  | h R x =>
-    cases R
-    -- `unaryPredicateSymb` is by definition the symbol `pred` that `cases` produced.
-    exact ⟨x 0, congrArg (atom unaryPredicateSymb) (funext fun i => by fin_cases i; rfl)⟩
+  obtain ⟨R, v, rfl⟩ := Atom.exists_eq_atom_of_unary a
+  exact ⟨v, by rw [Subsingleton.elim R unaryPredicateSymb]⟩
 
 /-- Configurations of `unaryPredicateLanguage` are determined by their coded subsets. -/
 theorem codeSet_unaryPredicateSymb_injective :
@@ -410,7 +411,7 @@ theorem isoSetoid_unaryPredicateLanguage_iff_of_finite
   rw [isoSetoid_unaryPredicateLanguage_iff]
   constructor
   · rintro ⟨h₁, -⟩
-    have hd := lt_aleph0_iff_set_finite.1 (h₁ ▸ lt_aleph0_iff_set_finite.2 hc)
+    have hd := mk_set_lt_aleph0_iff.1 (h₁ ▸ mk_set_lt_aleph0_iff.2 hc)
     refine ⟨hd, Nat.cast_injective (R := Cardinal) ?_⟩
     rw [cast_ncard hd, cast_ncard hc, h₁]
   · rintro ⟨hd, hn⟩
@@ -421,8 +422,8 @@ theorem isoSetoid_unaryPredicateLanguage_iff_of_finite
     rcases finite_or_infinite V with _ | _
     · exact mk_compl_eq_mk_compl_finite_same h₁
     · exact mk_compl_eq_mk_compl_infinite
-        ((lt_aleph0_iff_set_finite.2 hc).trans_le (aleph0_le_mk V))
-        ((lt_aleph0_iff_set_finite.2 hd).trans_le (aleph0_le_mk V))
+        ((mk_set_lt_aleph0_iff.2 hc).trans_le (aleph0_le_mk V))
+        ((mk_set_lt_aleph0_iff.2 hd).trans_le (aleph0_le_mk V))
 
 /-- **Bounded Scott height.** Every configuration of one unary predicate has Scott height at most
 `ω`. -/

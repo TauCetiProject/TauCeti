@@ -68,10 +68,9 @@ and `D_φ vac = vac`, compatible with the real insertion.
 * `TauCeti.WeilData.CoordChange.norm_realMap`, `TauCeti.WeilData.CoordChange.innerSL_realMap`,
   `TauCeti.WeilData.CoordChange.realMap_bijective`: the transport of Fock vectors.
 
-The Weil representations of block diagonal elements on products and of intertwined elements
-under transport are not treated here: they need the adelic multiplier, after which the abstract
-`TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul` and
-`TauCeti.ReproducingModel.transport_weilRep` apply.
+The adelic Weil representations of block diagonal elements on products and of intertwined
+elements under transport are in
+`TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.WeilRep`.
 
 ## Attribution
 

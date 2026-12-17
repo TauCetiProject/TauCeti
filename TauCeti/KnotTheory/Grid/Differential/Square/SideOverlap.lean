@@ -252,7 +252,7 @@ theorem card_sideColumns_union_eq_three (D : GridRectangleDecomposition x z)
 private theorem support_swaps_eq_sideColumns_union (D : GridRectangleDecomposition x z)
     (h : D.HasOneCommonSide) :
     (Equiv.swap D.first.left D.first.right *
-        Equiv.swap D.second.left D.second.right).support =
+        Equiv.swap D.second.left D.second.right).supportFinset =
       D.first.sideColumns ∪ D.second.sideColumns := by
   rcases D.side_eq_cases_of_hasOneCommonSide h with
       ⟨hcommon, hother⟩ | ⟨hcommon, hother⟩ | ⟨hcommon, hother⟩ | ⟨hcommon, hother⟩
@@ -262,7 +262,7 @@ private theorem support_swaps_eq_sideColumns_union (D : GridRectangleDecompositi
     have hnodup : List.Nodup [D.first.right, D.second.left, D.second.right] := by
       simp [h₁, hother, D.second.left_ne_right]
     rw [Equiv.swap_comm D.first.left D.first.right, hcommon,
-      Equiv.Perm.support_swap_mul_swap hnodup]
+      Equiv.Perm.supportFinset_swap_mul_swap hnodup]
     ext c
     simp [GridRectangleBetween.sideColumns, hcommon, or_left_comm]
   · have h₁ : D.first.right ≠ D.second.right := by
@@ -272,7 +272,7 @@ private theorem support_swaps_eq_sideColumns_union (D : GridRectangleDecompositi
       simp [h₁, hother, D.second.left_ne_right.symm]
     rw [Equiv.swap_comm D.first.left D.first.right,
       Equiv.swap_comm D.second.left D.second.right, hcommon,
-      Equiv.Perm.support_swap_mul_swap hnodup]
+      Equiv.Perm.supportFinset_swap_mul_swap hnodup]
     ext c
     simp [GridRectangleBetween.sideColumns, hcommon, or_comm, or_left_comm]
   · have h₁ : D.first.left ≠ D.second.left := by
@@ -280,7 +280,7 @@ private theorem support_swaps_eq_sideColumns_union (D : GridRectangleDecompositi
       exact D.first.left_ne_right
     have hnodup : List.Nodup [D.first.left, D.second.left, D.second.right] := by
       simp [h₁, hother, D.second.left_ne_right]
-    rw [hcommon, Equiv.Perm.support_swap_mul_swap hnodup]
+    rw [hcommon, Equiv.Perm.supportFinset_swap_mul_swap hnodup]
     ext c
     simp [GridRectangleBetween.sideColumns, hcommon, or_comm]
   · have h₁ : D.first.left ≠ D.second.right := by
@@ -289,7 +289,7 @@ private theorem support_swaps_eq_sideColumns_union (D : GridRectangleDecompositi
     have hnodup : List.Nodup [D.first.left, D.second.right, D.second.left] := by
       simp [h₁, hother, D.second.left_ne_right.symm]
     rw [Equiv.swap_comm D.second.left D.second.right, hcommon,
-      Equiv.Perm.support_swap_mul_swap hnodup]
+      Equiv.Perm.supportFinset_swap_mul_swap hnodup]
     ext c
     simp [GridRectangleBetween.sideColumns, hcommon, or_comm, or_left_comm]
 
@@ -307,7 +307,7 @@ theorem target_apply_ne_iff_mem_sideColumns_union (D : GridRectangleDecompositio
     rw [D.second.target_apply, D.first.target_apply]
     rw [ne_eq, Equiv.apply_eq_iff_eq]
     rw [← Equiv.Perm.mul_apply]
-    apply Equiv.Perm.mem_support.mp
+    apply Equiv.Perm.mem_supportFinset_iff.mp
     rwa [support_swaps_eq_sideColumns_union D h]
 
 /-- The two side pairs are disjoint exactly when their common-side set is empty. -/

@@ -88,7 +88,8 @@ noncomputable def adicCompletionAsIdealAlgEquivIntegers :
     AdicCompletion v.asIdeal R ≃ₐ[R] v.adicCompletionIntegers K :=
   -- The `show` keeps the hypothesis in the `comap` form that `evalₐ_mapₐ` rewrites against.
   (AlgEquiv.ofBijective (mapₐ (Algebra.ofId R (v.adicCompletionIntegers K))
-      (show v.asIdeal ≤ (maximalIdeal _).comap (Algebra.ofId R _) from
+      (show v.asIdeal ≤ (maximalIdeal _).comap
+          (Algebra.ofId R (v.adicCompletionIntegers K) : R →+* v.adicCompletionIntegers K) from
         (v.under_maximalIdeal_adicCompletionIntegers (K := K)).ge))
     (mapₐ_bijective _ _ fun n ↦ v.quotientMap_maximalIdeal_pow_bijective (K := K) n)).trans
     ((ofAlgEquiv (maximalIdeal (v.adicCompletionIntegers K))).symm.restrictScalars R)

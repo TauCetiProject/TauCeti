@@ -29,6 +29,8 @@ for every exponent `p`.
   coordinate law under `PiLp.single p default`.
 * `PiLp.addHaar_setOf_apply_eq_eq_zero`: a coordinate hyperplane `{x | x j = a}` in a nontrivial
   factor is null for every additive Haar measure.
+* `PiLp.measurePreserving_apply_map_toLp_pi`: the `i`-th coordinate pushes a product of
+  probability measures, transported to `PiLp p β`, to its `i`-th factor.
 -/
 
 public section
@@ -53,6 +55,15 @@ theorem map_single_map_eval {X : Type*} [DecidableEq ι] [Unique ι] [Measurable
     obtain rfl := Unique.eq_default i
     simp
   rw [Measure.map_map (measurable_single default) (by fun_prop), hcomp, Measure.map_id]
+
+/-- The `i`-th coordinate of a finite `L^p` product pushes the image under `WithLp.toLp p` of a
+product of probability measures forward to the `i`-th factor measure. -/
+theorem measurePreserving_apply_map_toLp_pi [Fintype ι] [∀ i, MeasurableSpace (β i)]
+    (μ : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)] (i : ι) :
+    MeasurePreserving (fun x : PiLp p β ↦ x i) ((Measure.pi μ).map (WithLp.toLp p)) (μ i) := by
+  refine ⟨by fun_prop, ?_⟩
+  rw [Measure.map_map (by fun_prop) (WithLp.measurable_toLp p _)]
+  exact (measurePreserving_eval μ i).map_eq
 
 /-- On a finite product of finite-dimensional real Hausdorff topological vector spaces, the
 coordinate hyperplane `{x | x j = a}` in a nontrivial factor `β j` is null for every additive Haar

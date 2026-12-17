@@ -31,7 +31,7 @@ Over the reals these polynomials solve the backward heat equation; the analytic 
 are in `TauCeti.Analysis.SpecialFunctions.Hermite.Heat`. They give the space-time
 polynomials used in Itô representations of Hermite functionals of Brownian increments.
 
-The lowering-identity argument follows `Polynomial.derivative_hermite_succ`.
+The lowering-identity argument follows `Polynomial.derivative_hermite_add_one`.
 
 ## References
 

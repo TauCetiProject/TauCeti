@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
+import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 
 /-!
 # Kernels of group schemes
@@ -34,12 +35,16 @@ recorded explicitly for downstream use.
 * `TauCeti.GroupScheme.isPullback_kernel`: a group-scheme kernel is the fibre over the identity.
 * `TauCeti.GroupScheme.kernelPointsMulEquiv`: the points of a kernel with values in `Z` are the
   kernel of the induced homomorphism on points with values in `Z`.
+* `TauCeti.GroupScheme.kernel_ι_comp_eq_zero_iff`: a homomorphism vanishes on the kernel of `f`
+  exactly when it kills every point that `f` kills.
 * `TauCeti.GroupScheme.isPullback_kernel_left`: on underlying schemes, the kernel with its
   structure morphism is the fibre over the identity section.
 * `TauCeti.GroupScheme.isFinite_kernel_hom`, `TauCeti.GroupScheme.flat_kernel_hom` and
   `TauCeti.GroupScheme.locallyOfFinitePresentation_kernel_hom`: the kernel of a finite, flat, or
   locally finitely presented homomorphism is finite, flat, or locally of finite presentation over
   the base.
+* `TauCeti.GroupScheme.isClosedImmersion_kernel_ι_hom_hom_left`: the kernel of a homomorphism into
+  a separated group scheme is a closed subscheme of the source.
 * `TauCeti.GroupScheme.isCommMonObj_kernel`: the kernel of a homomorphism out of a commutative
   group scheme is commutative.
 * `TauCeti.GroupScheme.kernelBaseChangeIso`: the canonical isomorphism from the base change of a
@@ -58,7 +63,7 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti.GroupScheme
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -158,6 +163,13 @@ instance locallyOfFinitePresentation_kernel_hom [LocallyOfFinitePresentation f.h
     LocallyOfFinitePresentation (kernel f).X.hom :=
   MorphismProperty.of_isPullback (isPullback_kernel_left f) ‹_›
 
+/-- The kernel of a homomorphism into a separated group scheme is a closed subscheme of the
+source: it is the base change of the identity section of the target, which is a closed
+immersion. -/
+instance isClosedImmersion_kernel_ι_hom_hom_left [IsSeparated H.X.hom] :
+    IsClosedImmersion (kernel.ι f).hom.hom.left :=
+  MorphismProperty.of_isPullback (isPullback_kernel_left f).flip inferInstance
+
 variable {f} {Z : Over S}
 
 /-- The point of the kernel of `f` given by a point `x` of `G` with values in `Z` which is killed
@@ -183,6 +195,19 @@ theorem exists_comp_kernel_ι_hom_iff (x : Z ⟶ G.X) :
   refine ⟨?_, fun hx ↦ ⟨kernelLift x hx, kernelLift_ι x hx⟩⟩
   rintro ⟨y, rfl⟩
   rw [Category.assoc, kernel_ι_comp_hom, comp_one]
+
+variable (f) in
+/-- A homomorphism `g` out of `G` vanishes on the kernel of `f` if and only if it kills every
+point of `G`, with values in any scheme over the base, that `f` kills. -/
+theorem kernel_ι_comp_eq_zero_iff {H' : Grp (Over S)} (g : G ⟶ H') :
+    kernel.ι f ≫ g = 0 ↔
+      ∀ (Z : Over S) (x : Z ⟶ G.X), x ≫ f.hom.hom = 1 → x ≫ g.hom.hom = 1 := by
+  have hzero : (0 : kernel f ⟶ H').hom.hom = 1 := by
+    rw [Grp.zero_hom, Mon.zero_hom, Hom.one_def]
+  refine ⟨fun h Z x hx ↦ ?_, fun h ↦ Grp.hom_ext _ _ ?_⟩
+  · rw [← kernelLift_ι x hx, Category.assoc, ← Grp.comp_hom_hom, h, hzero, comp_one]
+  · rw [Grp.comp_hom_hom, hzero]
+    exact h _ _ (kernel_ι_comp_hom f)
 
 variable (f Z)
 

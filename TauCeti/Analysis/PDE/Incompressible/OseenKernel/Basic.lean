@@ -317,7 +317,8 @@ theorem exists_eLpNorm_oseenKernel_le :
 theorem memLp_oseenKernel {t : ℝ} (ht : 0 < t) {r : ℝ≥0∞} (hr : 1 ≤ r) :
     MemLp (oseenKernel t : E → (E →L[ℝ] E) →L[ℝ] E) r volume := by
   obtain ⟨C, -, hC⟩ := exists_eLpNorm_oseenKernel_le (E := E)
-  exact (hC ht hr).trans_lt ENNReal.ofReal_lt_top
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hr).ne').2
+    ((hC ht hr).trans_lt ENNReal.ofReal_lt_top)
 
 /-- **The `Lᵖ`–`L^q` estimate for convolution with the Oseen kernel.** There is a constant
 `C`, independent of `t`, `p`, `q` and `F`, such that, for all `t > 0`, all `1 ≤ p ≤ q ≤ ∞` and

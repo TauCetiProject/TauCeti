@@ -126,8 +126,12 @@ theorem ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_clm_inverse
     obtain ⟨K, hK⟩ := ih (by omega)
     let DB := fderivWithin ℝ B t
     -- `Lf (DB x) (A x) v = DB x v ∘ A x` and `Rf (A x) T v = A x ∘ T v`.
-    let Lf := ((ContinuousLinearMap.compL 𝕜 W V W).bilinearRestrictScalars ℝ).precompL P
-    let Rf := ((ContinuousLinearMap.compL 𝕜 W W V).bilinearRestrictScalars ℝ).precompR P
+    let _ : SeminormedAddCommGroup (P →L[ℝ] W →L[𝕜] W) := inferInstance
+    let _ : NormedSpace ℝ (P →L[ℝ] W →L[𝕜] W) := inferInstance
+    let Lf : (P →L[ℝ] V →L[𝕜] W) →L[ℝ] (W →L[𝕜] V) →L[ℝ] P →L[ℝ] W →L[𝕜] W :=
+      ((ContinuousLinearMap.compL 𝕜 W V W).bilinearRestrictScalars ℝ ℝ).precompL P
+    let Rf : (W →L[𝕜] V) →L[ℝ] (P →L[ℝ] W →L[𝕜] W) →L[ℝ] P →L[ℝ] W →L[𝕜] V :=
+      ((ContinuousLinearMap.compL 𝕜 W W V).bilinearRestrictScalars ℝ ℝ).precompR P
     let Q := fun x ↦ Lf (DB x) (A x)
     have hAj : ContDiffOn ℝ j A t := hA.of_le (by exact_mod_cast (by omega : j ≤ m))
     have hDB : ContDiffOn ℝ j DB t :=
@@ -136,8 +140,17 @@ theorem ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_clm_inverse
       (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff ht subset_rfl).1 (hBj (j + 1) hj)
     -- The `j`th derivative of `A (DB) A` is Hölder by two bilinear Leibniz estimates.
     obtain ⟨K₁, hK₁⟩ :=
-      Lf.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex hDB hAj ht hconv hbdd hα hDBH hK
-    have hQ := Lf.isBoundedBilinearMap.contDiff.comp₂_contDiffOn hDB hAj
+      Lf.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex
+        (G := P →L[ℝ] W →L[𝕜] W) hDB hAj ht hconv hbdd hα hDBH hK
+    have hLf : IsBoundedBilinearMap ℝ
+        (fun z : (P →L[ℝ] V →L[𝕜] W) × (W →L[𝕜] V) ↦ Lf z.1 z.2) :=
+      ContinuousLinearMap.isBoundedBilinearMap (𝕜 := ℝ) (E := P →L[ℝ] V →L[𝕜] W)
+        (F := W →L[𝕜] V) (G := P →L[ℝ] W →L[𝕜] W) Lf
+    have hLfSmooth : ContDiff ℝ j
+        (fun z : (P →L[ℝ] V →L[𝕜] W) × (W →L[𝕜] V) ↦ Lf z.1 z.2) :=
+      IsBoundedBilinearMap.contDiff (𝕜 := ℝ) (E := P →L[ℝ] V →L[𝕜] W)
+        (F := W →L[𝕜] V) (G := P →L[ℝ] W →L[𝕜] W) hLf
+    have hQ : ContDiffOn ℝ j Q t := hLfSmooth.comp₂_contDiffOn hDB hAj
     obtain ⟨K₂, hK₂⟩ := Rf.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex
       (G := P →L[ℝ] W →L[𝕜] V) hAj hQ ht hconv hbdd hα hK hK₁
     -- `DA = -A (DB) A`.

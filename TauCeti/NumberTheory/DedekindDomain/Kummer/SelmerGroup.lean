@@ -112,7 +112,8 @@ theorem kummerMap_mem_unramifiedOutsideKummerCohomology_iff (hn : IsUnit (n : K)
   rw [explicitMap1_kummerMap n (τ v) hn a,
     kummerMap_mem_unramifiedH1_iff (v.adicCompletion K) _
       (mt v.ringChar_residueField_adicCompletion_dvd_iff.1 (hS v hv)),
-    hval, Int.dvd_neg, HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff]
+    hval, Int.dvd_neg, HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff,
+    ← HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log]
 
 /-- **The classes unramified outside `S` are the Kummer classes of `K(S, n)`.** If `n` is
 invertible in `K` and no prime outside `S` divides `n`, a class of `H¹(G_K, μₙ)` is unramified

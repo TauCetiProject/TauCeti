@@ -17,8 +17,9 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # The indefinite unitary group `U(p, q)` over `ℝ` and `ℂ`
@@ -98,6 +99,12 @@ same project), generalised from `ℂ`, a `Unit` second block and `‖g - 1‖ �
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0,
 descended from grh-lean), generalised from the signed forms over `ℂ`.
+`Matrix.exists_indefiniteUnitaryGroup_mulVec_eq_single_of_pos` adapts
+`New.Exchange.exists_unitary_mulVec_eq_single` from
+[lsernau/grh-lean, `NegativeIndices.lean` at `72fead1`][negative-indices]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+[negative-indices]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/NegativeIndices.lean
 -/
 
 public section
@@ -300,6 +307,24 @@ end LieAlgebra.Orthogonal
 namespace Matrix
 
 open LieAlgebra.Orthogonal
+
+open scoped ComplexOrder in
+/-- An indefinite unitary matrix carries a vector of positive square onto any specified
+positive coordinate line. -/
+theorem exists_indefiniteUnitaryGroup_mulVec_eq_single_of_pos {𝕜 p q : Type*} [RCLike 𝕜]
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+    (y : p ⊕ q → 𝕜) (i : p) (hy : 0 < star y ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ y) :
+    ∃ (u : TauCeti.Matrix.indefiniteUnitaryGroup p q 𝕜) (c : 𝕜), c ≠ 0 ∧
+      (u.val : Matrix (p ⊕ q) (p ⊕ q) 𝕜) *ᵥ y = Pi.single (Sum.inl i) c := by
+  let J := indefiniteDiagonal p q 𝕜
+  obtain ⟨c, hc, hc₂⟩ := RCLike.exists_ofReal_mul_self_eq_of_pos hy
+  have hxy : star (Pi.single (Sum.inl i) (c : 𝕜)) ⬝ᵥ
+      J *ᵥ Pi.single (Sum.inl i) (c : 𝕜) = star y ⬝ᵥ J *ᵥ y := by
+    rw [← hc₂, Pi.star_single, single_dotProduct]
+    simp [J, indefiniteDiagonal]
+  obtain ⟨u, hu⟩ := unitaryGroupOf.exists_mulVec_eq_of_eq_of_ne_zero
+    isHermitian_indefiniteDiagonal hxy (ne_of_gt hy)
+  exact ⟨u, c, RCLike.ofReal_ne_zero.mpr hc.ne', hu⟩
 
 /-- A nonpositive vector orthogonal to an independent nonpositive family of at least `#q`
 columns belongs to its column space. -/

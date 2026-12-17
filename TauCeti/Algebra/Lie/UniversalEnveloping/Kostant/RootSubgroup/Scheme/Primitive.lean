@@ -101,7 +101,7 @@ theorem map_genericMatrix_kostantRootSubgroupCoordinateMap_mulVec_repr_of_sq_eq_
     simp only [Module.Basis.baseChange_repr_tmul, zsmul_eq_mul, mul_one]
   rw [hrepr, LinearMap.toMatrix_mulVec_repr, haction]
   ext r
-  simp only [map_add, Finsupp.add_apply, Module.Basis.baseChange_repr_tmul,
+  simp only [map_add, add_apply, Module.Basis.baseChange_repr_tmul,
     zsmul_eq_mul, mul_comm, one_mul]
 
 /-- A primitive two-step string makes the root-subgroup coordinate map surjective.

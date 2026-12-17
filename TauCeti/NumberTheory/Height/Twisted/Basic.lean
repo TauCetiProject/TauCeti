@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.NumberTheory.NumberField.Global.Places.Height
 
+import Mathlib.Algebra.BigOperators.Balance
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -52,6 +53,8 @@ product. The definition does not assume these hypotheses: the product over the p
   height is the absolute multiplicative height `Height.mulHeight x ^ (1 / [K : ℚ])`.
 * `TauCeti.twistedHeight_shift_of_hasFiniteMulSupport`, `TauCeti.twistedHeight_shift`: shifting
   the weights at each place by `θ v` multiplies the twisted height by `Q ^ (∑ᶠ v, θ v)`.
+* `TauCeti.exists_centered_weights_twistedHeight_eq`: subtracting the local means preserves the
+  twisted height when the weights sum to zero globally.
 * `TauCeti.twistedHeight_vecMul`: a common invertible change of variables of the forms is a change
   of variables of the point.
 * `TauCeti.twistedHeight_one`: for `Q = 1` the twisted height does not depend on the weights.
@@ -65,6 +68,7 @@ product. The definition does not assume these hypotheses: the product over the p
 public noncomputable section
 
 open Function Module Matrix TauCeti.GlobalNumberFields
+open scoped BigOperators
 
 namespace TauCeti
 
@@ -259,6 +263,43 @@ theorem twistedHeight_shift (hQ : 0 < Q) (hL : ∀ v, LinearIndependent K (L v))
   · simp
   exact twistedHeight_shift_of_hasFiniteMulSupport hQ hθ
     (hasFiniteMulSupport_twistedLocalHeight hL hLfin hc hx)
+
+/-- Finitely supported weights with total sum zero can be centered by subtracting each place's
+mean. The resulting weights sum to zero at each place and vanish wherever the original weights
+vanish. The sum of their local maxima is at most the original total absolute weight, and the
+twisted height agrees for the given forms and every `Q > 0`. -/
+theorem exists_centered_weights_twistedHeight_eq (hn : 0 < n)
+    (hc : HasFiniteSupport c) (hsum : (∑ᶠ v, ∑ i, c v i) = 0) :
+    ∃ d : Place K → Fin n → ℝ, (∀ v, c v = 0 → d v = 0) ∧
+      (∀ v, ∑ i, d v i = 0) ∧ (∑ᶠ v, ⨆ i, d v i) ≤ (∑ᶠ v, ∑ i, |c v i|) ∧
+      ∀ {Q : ℝ}, 0 < Q → ∀ y : Fin n → K, twistedHeight L d Q y = twistedHeight L c Q y := by
+  let θ (v : Place K) := 𝔼 i, c v i
+  let d (v : Place K) := Fintype.balance (c v)
+  have hd_shift : d = fun v i ↦ c v i - θ v :=
+    funext fun v ↦ funext (Fintype.balance_apply (c v))
+  have hθ : HasFiniteSupport θ := hc.fun_comp (g := fun w ↦ 𝔼 i, w i) (by simp)
+  have hθsum : (∑ᶠ v, θ v) = 0 := by
+    simp only [θ, Fintype.expect_eq_sum_div_card, div_eq_mul_inv, ← finsum_mul,
+      hsum, zero_mul]
+  have hd (v) (hv : c v = 0) : d v = 0 := by
+    simp only [d, hv, Fintype.balance_zero]
+  refine ⟨d, hd, fun v ↦ Fintype.sum_balance (c v), ?_, ?_⟩
+  · have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+    have hmass : HasFiniteSupport (fun v ↦ ∑ i, |c v i|) :=
+      hc.fun_comp (g := fun w ↦ ∑ i, |w i|) (by simp)
+    have hmax : HasFiniteSupport (fun v ↦ ⨆ i, d v i) :=
+      hc.fun_comp (g := fun w ↦ ⨆ i, Fintype.balance w i) (by simp)
+    refine (finsum_le_finsum hmax (hmass.sub hθ) fun v ↦ ciSup_le fun i ↦ ?_).trans ?_
+    · rw [hd_shift]
+      exact sub_le_sub_right ((le_abs_self _).trans
+        (Finset.single_le_sum (fun k _ ↦ abs_nonneg (c v k)) (Finset.mem_univ i))) _
+    · simp only [Pi.sub_apply, finsum_sub_distrib hmass hθ, hθsum, sub_zero, le_refl]
+  · intro Q hQ y
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    simp_rw [hd_shift, twistedHeight_of_ne_zero hy, twistedLocalHeight_shift hQ θ]
+    exact finprod_mul_eq_right_of_finprod_eq_one (hθ.hasFiniteMulSupport_fun_rpow fun _ ↦ Q)
+      (by rw [← Real.rpow_finsum_of_pos hQ hθ, hθsum, Real.rpow_zero])
 
 /-- Composing every form with an invertible linear change of variables `y ↦ A *ᵥ y` is
 evaluating the twisted height at `A *ᵥ x`. -/

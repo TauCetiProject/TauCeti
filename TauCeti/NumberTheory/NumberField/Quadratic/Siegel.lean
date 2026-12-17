@@ -11,8 +11,8 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.NumberTheory.LSeries.Quadratic.Siegel
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
 import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
@@ -64,6 +64,7 @@ bounded or prescribed class number.
 public section
 
 open Module NumberField TauCeti.Multiquadratic
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.NumberField
 
@@ -77,7 +78,7 @@ theorem imaginary_classNumber_lower_bound {ε : ℝ} (hε : 0 < ε) :
       C * |(discr K : ℝ)| ^ (1 / 2 - ε) ≤ classNumber K := by
   obtain ⟨c, hc, hS⟩ := quadratic_LFunction_siegel hε
   refine ⟨c / Real.pi, div_pos hc Real.pi_pos, fun K _ _ _ hK ↦ ?_⟩
-  have hfd := isFundamentalDiscr_discr hK
+  have hfd := @isFundamentalDiscr_discr K _ _ ⟨hK⟩
   have := hfd.neZero_natAbs
   have hχ := hS _ ((fundamentalDiscriminantChar (discr K) hfd).ringHomComp (Int.castRingHom ℂ))
     ((fundamentalDiscriminantChar_isQuadratic hfd).comp _)
@@ -224,9 +225,10 @@ theorem finite_neg_discr_of_classNumber_le (B : ℕ) :
         finrank ℚ K = 2 ∧ discr K = D ∧ classNumber K ≤ B}.Finite := by
   refine (finite_neg_isFundamentalDiscr_of_classNumber_le B).subset
     fun D ⟨hneg, K, _, _, hK, hDK, hB⟩ ↦ ?_
-  have hfd : Int.IsFundamentalDiscr D := hDK ▸ isFundamentalDiscr_discr hK
-  have hns : Fact (¬ IsSquare (discr K)) := ⟨not_isSquare_discr hK⟩
-  obtain ⟨φ⟩ := nonempty_algEquiv_quadraticAlgebra_discr hK
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  have hfd : Int.IsFundamentalDiscr D := hDK ▸ isFundamentalDiscr_discr K
+  have hns : Fact (¬ IsSquare (discr K)) := ⟨QuadraticField.not_isSquare_discr K⟩
+  obtain ⟨φ⟩ := QuadraticField.nonempty_algEquiv_quadraticAlgebra_discr K
   have heq : classNumber (QuadraticAlgebra ℚ ((discr K : ℤ) : ℚ) 0) = classNumber K :=
     φ.symm.toRingEquiv.classNumber_eq
   subst hDK
