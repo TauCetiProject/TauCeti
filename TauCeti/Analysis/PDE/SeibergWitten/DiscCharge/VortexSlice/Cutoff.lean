@@ -476,15 +476,11 @@ exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_vortexCut
   obtain ⟨ε₁, hε₁, C, hC₀, hC⟩ :=
     exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity_le m hR
       hc
-  obtain ⟨ε₂, hε₂, hε₂R⟩ : ∃ ε₂ > 0, ε₂ ≤ (R - R₀) / (√(m * (16 * m + 1) / (1 - c)) + 1) :=
-    ⟨_, div_pos (sub_pos.2 hR) (by positivity), le_rfl⟩
-  refine ⟨min (min ε₁ ε₂) (min 1 (δ / (C + 1))), by positivity, δ, hδ,
+  refine ⟨min ε₁ (min 1 (δ / (C + 1))), by positivity, δ, hδ,
     fun χ hχ hχ₀ hχm hχ₁ x D hx hsol hframe hD ε hε₀ hε hRD f hf hmass hneg hfg φ hφ hφb ↦ ?_⟩
-  have hε₁' : ε ≤ ε₁ := hε.trans ((min_le_left _ _).trans (min_le_left _ _))
-  have hε₂' : ε ≤ ε₂ := hε.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hε₁' : ε ≤ ε₁ := hε.trans (min_le_left _ _)
   have hε1 : ε ≤ 1 := hε.trans ((min_le_right _ _).trans (min_le_left _ _))
   have hx₂ : ContDiff ℝ 2 x := hx.of_le (by simp)
-  have hχd : Differentiable ℝ χ := hχ.differentiable one_ne_zero
   have hlim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
   have hg : IntegrableOn (vortexCutoffSliceDensity χ x ε) (closedBall 0 R) :=
     (continuous_vortexCutoffSliceDensity hx₂ hχ hχ₀ ε).continuousOn.integrableOn_compact
@@ -494,16 +490,10 @@ exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_vortexCut
     have h₁ : ε * (C + 1) ≤ δ :=
       (le_div_iff₀ (by positivity)).1 (hε.trans ((min_le_right _ _).trans (min_le_right _ _)))
     nlinarith [mul_le_mul_of_nonneg_left (pow_le_of_le_one hε₀.le hε1 two_ne_zero) hC₀]
-  -- The model has no negative part and total mass `m`.
-  have hneg₀ := negSliceMeasure_vortexCutoffSliceDensity hx₂ hsol hlim hχd hχ₀ hχm hχ₁ hε₀.ne' R
-  have hsupp (w : ℂ) (hw : cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] ≠ 0) :
-      ε • w ∈ closedBall (0 : ℂ) R :=
-    smul_mem_closedBall_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hε₀.le hRD
-      (hε₂'.trans hε₂R) hw
-  have hV : (2 * π)⁻¹ * ∫ w in closedBall 0 R, |vortexCutoffSliceDensity χ x ε w| ≤ m := by
-    rw [← measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hg, hneg₀,
-      measureReal_zero_apply, add_zero, measureReal_posSliceMeasure_vortexCutoffSliceDensity hx₂
-        hsol hlim hD hχ hχ₀ hχm hc hχ₁ hε₀ hsupp, hD.card_eq_of_tendsto_mul_inv_pow hframe]
+  -- The model has total variation at most `|D| = m`.
+  have hV : (2 * π)⁻¹ * ∫ w in closedBall 0 R, |vortexCutoffSliceDensity χ x ε w| ≤ m :=
+    (inv_mul_setIntegral_abs_vortexCutoffSliceDensity_le hx₂ hsol hlim hD hχ hχ₀ hχm hc hχ₁ hε₀
+      _).trans_eq (by rw [hD.card_eq_of_tendsto_mul_inv_pow hframe])
   exact h f (vortexCutoffSliceDensity χ x ε) hf hg hmass hneg hV
     ((hC χ hχ hχ₀ hχm hχ₁ x D hx hsol hframe hD ε hε₀ hε₁' hRD).trans hvar) hfg φ hφ hφb
 
