@@ -953,6 +953,72 @@ theorem integral_abs_indicator_Iio_sub_indicator_Iio_zero (a : ℝ) :
   rw [h, integral_add' (integrable_indicator_Ico_one _ _) (integrable_indicator_Ico_one _ _)]
   simp [integral_indicator_one measurableSet_Ico]
 
+/-- A signed layer with an a.e. measurable endpoint and threshold is a.e. measurable. -/
+theorem _root_.AEMeasurable.indicator_Iio_sub_indicator_Iio_zero
+    {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g : α → ℝ} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    AEMeasurable
+      (fun z ↦ ((Iio (f z)).indicator (1 : ℝ → ℝ) (g z) - (Iio 0).indicator 1 (g z))) μ := by
+  simp only [indicator_apply, mem_Iio, Pi.one_apply]
+  exact (aemeasurable_const.indicator₀ (nullMeasurableSet_lt hg hf)).sub
+    (aemeasurable_const.indicator₀ (nullMeasurableSet_lt hg aemeasurable_const))
+
+section SignedLayers
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] {X Y : Ω → ℝ}
+
+/-- Integrating the signed layers of an integrable function first over the sample space
+gives an integrable function of the threshold with the same integral. -/
+theorem _root_.MeasureTheory.Integrable.integral_integral_indicator_Iio_sub_indicator_Iio_zero
+    (hX : Integrable X P) :
+    Integrable (fun t ↦ ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) ∧
+      (∫ t, ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) =
+        ∫ ω, X ω ∂P := by
+  have h : Integrable (fun z : Ω × ℝ ↦
+      (Iio (X z.1)).indicator (1 : ℝ → ℝ) z.2 - (Iio 0).indicator 1 z.2) (P.prod volume) := by
+    refine (integrable_prod_iff
+      (hX.aemeasurable.comp_fst.indicator_Iio_sub_indicator_Iio_zero
+        measurable_snd.aemeasurable).aestronglyMeasurable).2 ⟨?_, ?_⟩
+    · exact ae_of_all _ fun ω ↦ integrable_indicator_Iio_sub_indicator_Iio_zero (X ω)
+    · simpa using hX.abs
+  refine ⟨h.integral_prod_right, ?_⟩
+  rw [← integral_prod_symm _ h, integral_prod _ h]
+  simp
+
+/-- The averaged product of two signed layers is integrable over the threshold plane
+and integrates to the integral of the product. Only the product needs to be integrable. -/
+theorem _root_.AEMeasurable.integral_integral_indicator_Iio_sub_indicator_Iio_zero_mul
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    (hXY : Integrable (X * Y) P) :
+    Integrable (fun p : ℝ × ℝ ↦ ∫ ω,
+      ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
+      ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) ∧
+      (∫ p : ℝ × ℝ, ∫ ω,
+      ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
+      ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) =
+        ∫ ω, (X * Y) ω ∂P := by
+  let layer : ℝ → ℝ → ℝ := fun a t ↦ ((Iio a).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t)
+  let f := fun z : Ω × ℝ × ℝ ↦ layer (X z.1) z.2.1 * layer (Y z.1) z.2.2
+  have hm : AEMeasurable f (P.prod volume) :=
+    (hX.comp_fst.indicator_Iio_sub_indicator_Iio_zero (by fun_prop)).mul
+      (hY.comp_fst.indicator_Iio_sub_indicator_Iio_zero (by fun_prop))
+  have h : Integrable f (P.prod volume) := by
+    refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨?_, ?_⟩
+    · exact ae_of_all _ fun ω ↦ (integrable_indicator_Iio_sub_indicator_Iio_zero (X ω)).mul_prod
+        (integrable_indicator_Iio_sub_indicator_Iio_zero (Y ω))
+    · refine hXY.abs.congr (ae_of_all _ fun ω ↦ ?_)
+      simp only [f, norm_mul, Measure.volume_eq_prod]
+      rw [integral_prod_mul (fun s ↦ ‖layer (X ω) s‖) (fun t ↦ ‖layer (Y ω) t‖)]
+      simp [layer, abs_mul]
+  refine ⟨h.integral_prod_right, ?_⟩
+  rw [← integral_prod_symm _ h, integral_prod _ h]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  dsimp only [f]
+  rw [Measure.volume_eq_prod, integral_prod_mul (layer (X ω)) (layer (Y ω))]
+  simp [layer]
+
+end SignedLayers
+
 /-! ### Real-power moments and weighted tails -/
 
 section WeightedTail
