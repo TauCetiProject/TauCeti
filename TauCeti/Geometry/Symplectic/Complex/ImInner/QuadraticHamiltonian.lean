@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Complex.Module.Exp
+import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
 
 /-!
 # The quadratic Hamiltonian `a ‖z‖²` and the index of the origin
@@ -42,7 +43,9 @@ quadratic Hamiltonian `H(z) = a ‖z‖²` has the linear Hamiltonian vector fie
   `-n (⌊a / π⌋ + ⌈a / π⌉)` (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq`), that is
   `-n (2 k + 1)` for `k π < a < (k + 1) π`
   (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo`): it is constant between consecutive
-  multiples of `π` and drops by `2 n` across each of them.
+  multiples of `π` and drops by `2 n` across each of them. For `a ∉ π ℤ` every one-periodic orbit
+  is the origin, so every one-periodic orbit has index `-n (2 ⌊a / π⌋ + 1)`
+  (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_periodic`).
 * **The index in the coordinates of `ℂⁿ`.** In the real basis `(e, i e)`, the real and imaginary
   parts of the coordinates, `ω` has the matrix `-J`
   (`OrthonormalBasis.toMatrix_reindex_sumComm_imInnerSymplecticForm`) and the matrices of the
@@ -82,6 +85,8 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
   is nondegenerate exactly when `a (t - s) ∉ π ℤ`.
 * `TauCeti.orbitConleyZehnderIndex_mul_norm_sq`: the Conley–Zehnder index of the origin is
   `-n (⌊a / π⌋ + ⌈a / π⌉)`.
+* `TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_periodic`: every one-periodic orbit, for
+  `a ∉ π ℤ`, has index `-n (2 ⌊a / π⌋ + 1)`.
 * `TauCeti.conleyZehnderIndex_eq_of_toMatrix_fderiv_timeDependentHamiltonianFlow_mul_norm_sq`:
   in the coordinates of `ℂⁿ` it is `n (⌊a / π⌋ + ⌈a / π⌉)`.
 
@@ -153,6 +158,12 @@ theorem lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (a : ℝ) :
   convert lipschitzWith_smul (β := G) ((-2 * a : ℝ) * I : ℂ) using 1
   ext
   simp
+
+omit [FiniteDimensional ℂ G] in
+/-- The quadratic Hamiltonian `a ‖z‖²`, constant in time, is jointly smooth. -/
+theorem contDiff_uncurry_mul_norm_sq (a : ℝ) :
+    ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2) :=
+  contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
 
 /-- **The evolution of `a ‖z‖²` is a rotation.** For the symplectic form `Im ⟪·, ·⟫_ℂ`, the
 Hamiltonian evolution of `a ‖z‖²` from time `s` to time `t` is multiplication by the unit complex
@@ -369,6 +380,30 @@ theorem orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo {a : ℝ} {k : ℤ}
     push_cast; exact h₂.le⟩
   rw [orbitConleyZehnderIndex_mul_norm_sq, hfloor, hceil]
   push_cast
+  ring
+
+/-- **The index of a one-periodic orbit of `a ‖z‖²`.** For a slope `a` that is not a multiple of
+`π`, a one-periodic orbit `γ` of the quadratic Hamiltonian `a ‖z‖²` on a complex inner product space
+of complex dimension `n`, with the symplectic form `Im ⟪·, ·⟫_ℂ`, has Conley–Zehnder index
+`-n (2 ⌊a / π⌋ + 1)`: it is the constant orbit at the origin. -/
+theorem orbitConleyZehnderIndex_mul_norm_sq_of_periodic {a : ℝ}
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi)
+    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2)) {γ : ℝ → G}
+    (hγ : ∀ t, HasDerivAt γ
+      ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a * ‖y‖ ^ 2) (γ t)) t)
+    (hper : Periodic γ 1) :
+    (imInnerSymplecticForm G).orbitConleyZehnderIndex hH
+        (continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt) =
+      -(finrank ℂ G : ℝ) * (2 * ⌊a / Real.pi⌋ + 1 : ℤ) := by
+  obtain rfl := SymplecticForm.eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
+    imInnerSymplecticForm_apply_ofComplexModule_eq_inner ha hγ hper
+  -- The slope is not a multiple of `π`, so `a / π` is not an integer and `⌈a / π⌉ = ⌊a / π⌋ + 1`.
+  have hceil : ⌈a / Real.pi⌉ = ⌊a / Real.pi⌋ + 1 := by
+    refine (Int.ceil_eq_floor_add_one_iff_notMem _).2 fun ⟨k, hk⟩ ↦ ha k ?_
+    rw [hk, div_mul_cancel₀ _ Real.pi_ne_zero]
+  refine (orbitConleyZehnderIndex_mul_norm_sq a hH).trans ?_
+  rw [hceil]
+  congr 2
   ring
 
 /-- **The index of the origin in the coordinates of `ℂⁿ`.** Let `e` be an orthonormal basis of a
