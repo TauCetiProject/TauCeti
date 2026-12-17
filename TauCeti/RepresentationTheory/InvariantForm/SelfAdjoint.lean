@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
-public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.LinearAlgebra.BilinearForm.TracelessSelfAdjoint
 public import TauCeti.RepresentationTheory.InvariantForm
-public import TauCeti.RepresentationTheory.Irreducible.InvariantSubmodule
+public import TauCeti.RepresentationTheory.LinHom.Conjugation
 
 /-!
 # The representation on the self-adjoint endomorphisms
@@ -65,8 +63,6 @@ not have this carrier.
 
 ## Main declarations
 
-* `Representation.linHom_self_apply_eq_conj`: the action of `g` on the endomorphisms is
-  conjugation by the linear equivalence `ρ g`.
 * `TauCeti.Representation.IsInvariantForm.selfAdjointRepresentation`: the representation on the
   endomorphisms self-adjoint for an invariant form.
 * `TauCeti.Representation.IsInvariantForm.mem_invariants_selfAdjointRepresentation_iff`: its
@@ -93,21 +89,6 @@ public section
 open Module
 open LinearMap (BilinForm)
 open LinearMap.GeneralLinearGroup (generalLinearEquiv)
-
-namespace Representation
-
-variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
-
-/-- The action of `g` on the endomorphisms of a representation `ρ` of a group, in Mathlib's
-representation `Representation.linHom ρ ρ`, is conjugation by `ρ g` as a linear equivalence. -/
-theorem linHom_self_apply_eq_conj (ρ : Representation k G V) (g : G) (A : Module.End k V) :
-    ρ.linHom ρ g A = (generalLinearEquiv k V (ρ.asGroupHom g)).conj A := by
-  ext x
-  have h : (generalLinearEquiv k V (ρ.asGroupHom g)).symm x = ρ g⁻¹ x := by
-    simp [LinearEquiv.symm_apply_eq, asGroupHom_apply]
-  simp [linHom_apply, LinearEquiv.conj_apply_apply, h, asGroupHom_apply]
-
-end Representation
 
 namespace TauCeti.Representation.IsInvariantForm
 
@@ -156,11 +137,8 @@ theorem mem_invariants_selfAdjointRepresentation_iff (hB : IsInvariantForm ρ B)
     {A : B.selfAdjointSubmodule} :
     A ∈ hB.selfAdjointRepresentation.invariants ↔
       ∀ g x, (A : Module.End k V) (ρ g x) = ρ g ((A : Module.End k V) x) := by
-  simp only [mem_invariants, Subtype.ext_iff, coe_selfAdjointRepresentation_apply,
-    LinearMap.ext_iff, linHom_apply, LinearMap.comp_apply]
-  refine forall_congr' fun g ↦ ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · rw [← h (ρ g x), ρ.inv_self_apply]
-  · rw [← h, ρ.self_inv_apply]
+  simp only [mem_invariants, Subtype.ext_iff, coe_selfAdjointRepresentation_apply, linHom_apply,
+    mem_linHom_invariants_iff_isIntertwining, isIntertwiningMap_iff]
 
 /-! ### The orthogonal complement of a fixed vector -/
 

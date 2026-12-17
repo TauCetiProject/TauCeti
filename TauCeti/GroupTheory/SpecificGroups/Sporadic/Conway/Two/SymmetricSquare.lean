@@ -54,6 +54,8 @@ The vectors of `300_x` fixed by the model are the endomorphisms `a + b B(·, v) 
 * `TauCeti.Sporadic.Co2.prodEquivSelfAdjointRepresentation`: the decomposition of this
   restriction into two trivial representations and the representations on `v^⊥` and on the
   traceless self-adjoint endomorphisms annihilating `v`.
+* `TauCeti.Sporadic.Co2.coe_prodEquivSelfAdjointRepresentation_apply`: the formula for this
+  decomposition.
 * `TauCeti.Sporadic.Co2.isIrreducible_orthogonalRepresentation`,
   `TauCeti.Sporadic.Co2.finrank_orthogonal_span_singleton_fixedVector`: the representation on
   `v^⊥` is irreducible of dimension `23`.
@@ -159,6 +161,25 @@ noncomputable def prodEquivSelfAdjointRepresentation :
   isInvariantForm_leechRepresentation.prodEquivSelfAdjointRepresentation
     fixedVector_mem_invariants_leechRepresentation leechLattice.isSymm
     (form_fixedVector_fixedVector.trans_ne (by norm_num)) (by simp)
+
+/-- The decomposition of the restriction of `300_x` to the model of `Co₂` maps `(a, b, w, T)` to
+the endomorphism `a + b B(v, ·) v + (B(v, ·) w + B(w, ·) v) + T`, for the form `B` of the Leech
+lattice and its minimal vector `v = (2, 2, 0, …, 0)`. -/
+@[simp]
+theorem coe_prodEquivSelfAdjointRepresentation_apply
+    (p : ℚ × ℚ × leechLattice.form.orthogonal (ℚ ∙ (fixedVector : Fin 24 → ℚ)) ×
+      leechLattice.form.tracelessSelfAdjointSubmodule (fixedVector : Fin 24 → ℚ)) :
+    (prodEquivSelfAdjointRepresentation p : Module.End ℚ (Fin 24 → ℚ)) =
+      p.1 • (1 : Module.End ℚ (Fin 24 → ℚ)) +
+        p.2.1 • (leechLattice.form (fixedVector : Fin 24 → ℚ)).smulRight
+          (fixedVector : Fin 24 → ℚ) +
+          ((leechLattice.form (fixedVector : Fin 24 → ℚ)).smulRight (p.2.2.1 : Fin 24 → ℚ) +
+            (leechLattice.form (p.2.2.1 : Fin 24 → ℚ)).smulRight (fixedVector : Fin 24 → ℚ)) +
+        p.2.2.2 := by
+  rw [prodEquivSelfAdjointRepresentation, ← Representation.Equiv.coe_toIntertwiningMap,
+    ← Representation.Equiv.toLinearEquiv_apply,
+    IsInvariantForm.toLinearEquiv_prodEquivSelfAdjointRepresentation,
+    LinearMap.BilinForm.coe_prodEquivSelfAdjointSubmodule_apply]
 
 /-! ### The irreducible constituents -/
 
