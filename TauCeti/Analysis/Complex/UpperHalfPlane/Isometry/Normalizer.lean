@@ -34,7 +34,7 @@ variable (Γ : Subgroup PGL(2, ℝ)) [DiscreteTopology Γ] [IsMulTorsionFree Γ]
 
 /-- The normalizer quotient of a discrete torsion-free projective real subgroup is the
 full isometry group of its hyperbolic orbit space. -/
-def normalizerQuotientEquivUpperHalfPlaneIsometryEquiv :
+def normalizerQuotientEquivOrbitRelQuotientIsometryEquiv :
     Γ.normalizerQuotient ≃*
       (MulAction.orbitRel.Quotient Γ ℍ ≃ᵢ MulAction.orbitRel.Quotient Γ ℍ) :=
   MulEquiv.ofBijective (Γ.normalizerQuotientOrbitRelQuotientIsometryHom (X := ℍ)) <| by
@@ -60,10 +60,10 @@ def normalizerQuotientEquivUpperHalfPlaneIsometryEquiv :
 
 /-- The normalizer-quotient identification sends `[n]` to the isometry `[z] ↦ [n • z]`. -/
 @[simp]
-theorem normalizerQuotientEquivUpperHalfPlaneIsometryEquiv_mk_apply
+theorem normalizerQuotientEquivOrbitRelQuotientIsometryEquiv_mk_apply
     (n : normalizer (Γ : Set PGL(2, ℝ))) (z : ℍ) :
-    Γ.normalizerQuotientEquivUpperHalfPlaneIsometryEquiv (n : Γ.normalizerQuotient)
+    Γ.normalizerQuotientEquivOrbitRelQuotientIsometryEquiv (n : Γ.normalizerQuotient)
         (Quotient.mk'' z) = Quotient.mk'' ((n : PGL(2, ℝ)) • z) := by
-  simp [normalizerQuotientEquivUpperHalfPlaneIsometryEquiv]
+  simp [normalizerQuotientEquivOrbitRelQuotientIsometryEquiv]
 
 end Subgroup

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Topology.MetricSpace.Orbit.Quotient
+import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
 
 /-!
 # Isometries induced by the normalizer quotient
@@ -29,22 +30,22 @@ noncomputable section
 
 namespace Subgroup
 
+/-- A subgroup acts by isometries if its normalizer does. -/
+theorem isIsometricSMul_of_normalizer {G X : Type*} [Group G] [PseudoEMetricSpace X]
+    [SMul G X] (H : Subgroup G) [IsIsometricSMul (normalizer (H : Set G)) X] :
+    IsIsometricSMul H X :=
+  ⟨fun g ↦ isometry_smul X (⟨g, H.le_normalizer g.property⟩ : normalizer (H : Set G))⟩
+
 variable {G X : Type*} [Group G] [PseudoMetricSpace X] [MulAction G X]
 
 /-- The native normalizer-quotient action on an orbit space is isometric whenever the
 normalizer acts by isometries on the original space. -/
 theorem isIsometricSMul_normalizerQuotient_orbitRelQuotient (H : Subgroup G)
     [IsIsometricSMul (normalizer (H : Set G)) X] :
-    let : IsIsometricSMul H X :=
-      ⟨fun h ↦ by
-        simpa only [Subgroup.smul_def, coe_inclusion] using
-          isometry_smul X (inclusion H.le_normalizer h)⟩
+    let := H.isIsometricSMul_of_normalizer (X := X)
     let := TauCeti.MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := X) H
     IsIsometricSMul H.normalizerQuotient (MulAction.orbitRel.Quotient H X) := by
-  let : IsIsometricSMul H X :=
-    ⟨fun h ↦ by
-        simpa only [Subgroup.smul_def, coe_inclusion] using
-          isometry_smul X (inclusion H.le_normalizer h)⟩
+  let := H.isIsometricSMul_of_normalizer (X := X)
   let := TauCeti.MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := X) H
   refine ⟨fun q ↦ ?_⟩
   obtain ⟨n, rfl⟩ := H.normalizerQuotientMk_surjective q
@@ -55,28 +56,16 @@ theorem isIsometricSMul_normalizerQuotient_orbitRelQuotient (H : Subgroup G)
     TauCeti.MulAction.normalizerQuotientOrbitRelQuotient_smul_mk,
     MulAction.orbitRel.Quotient.dist_mk_mk_eq_infDist,
     MulAction.orbitRel.Quotient.dist_mk_mk_eq_infDist]
-  have horbit : (fun z : X ↦ (n : G) • z) '' MulAction.orbit H y =
-      MulAction.orbit H ((n : G) • y) := by
-    rw [MulAction.orbit, MulAction.orbit, ← Set.range_comp]
-    simpa only [Function.comp_def, Subgroup.smul_def,
-      normalizerMonoidHom_apply_apply_coe, mul_smul, inv_smul_smul] using
-      (H.normalizerMonoidHom n).surjective.range_comp (fun h : H ↦ h • ((n : G) • y))
-  rw [← horbit]
+  rw [← H.image_smul_orbit_of_mem_normalizer n.property y]
   exact Metric.infDist_image (isometry_smul X n)
 
 /-- The normalizer quotient acts on the pseudometric orbit space through its isometry group. -/
 def normalizerQuotientOrbitRelQuotientIsometryHom (H : Subgroup G)
     [IsIsometricSMul (normalizer (H : Set G)) X] :
-    let : IsIsometricSMul H X :=
-      ⟨fun h ↦ by
-        simpa only [Subgroup.smul_def, coe_inclusion] using
-          isometry_smul X (inclusion H.le_normalizer h)⟩
+    let := H.isIsometricSMul_of_normalizer (X := X)
     H.normalizerQuotient →*
       (MulAction.orbitRel.Quotient H X ≃ᵢ MulAction.orbitRel.Quotient H X) := by
-  let : IsIsometricSMul H X :=
-    ⟨fun h ↦ by
-        simpa only [Subgroup.smul_def, coe_inclusion] using
-          isometry_smul X (inclusion H.le_normalizer h)⟩
+  let := H.isIsometricSMul_of_normalizer (X := X)
   let := TauCeti.MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := X) H
   let := H.isIsometricSMul_normalizerQuotient_orbitRelQuotient (X := X)
   exact IsometryEquiv.constSMulHom H.normalizerQuotient (MulAction.orbitRel.Quotient H X)
@@ -86,10 +75,7 @@ def normalizerQuotientOrbitRelQuotientIsometryHom (H : Subgroup G)
 theorem normalizerQuotientOrbitRelQuotientIsometryHom_mk_apply (H : Subgroup G)
     [IsIsometricSMul (normalizer (H : Set G)) X]
     (n : normalizer (H : Set G)) (x : X) :
-    let : IsIsometricSMul H X :=
-      ⟨fun h ↦ by
-        simpa only [Subgroup.smul_def, coe_inclusion] using
-          isometry_smul X (inclusion H.le_normalizer h)⟩
+    let := H.isIsometricSMul_of_normalizer (X := X)
     H.normalizerQuotientOrbitRelQuotientIsometryHom (X := X) (n : H.normalizerQuotient)
         (Quotient.mk'' x) = Quotient.mk'' ((n : G) • x) := by
   simpa only [normalizerQuotientOrbitRelQuotientIsometryHom,
