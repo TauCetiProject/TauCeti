@@ -164,8 +164,9 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two [Inv
     rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, Matrix.mul_fromCols,
       hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hkk, hkι,
       hJ₁.conjTranspose_mul_mul_eq_one_of_eq_one hlk, hιι, hιl, hll]
-    simp only [J₁, splitGram_eq_fromBlocks, Matrix.conjTranspose_fromCols_eq_fromRows_conjTranspose,
-      conjTranspose_zero, conjTranspose_one]
+    simp only [J₁, hyperbolicGram_eq_fromBlocks,
+      Matrix.conjTranspose_fromCols_eq_fromRows_conjTranspose, conjTranspose_zero,
+      conjTranspose_one]
   let g : unitaryGroupOf J₁ := unitaryGroupOf.ofMatrix huJ₁ gM hgM
   have hinv : (((g⁻¹ : unitaryGroupOf J₁) : GL (BesselIndex ϱ κ) K) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * gM = 1 := by

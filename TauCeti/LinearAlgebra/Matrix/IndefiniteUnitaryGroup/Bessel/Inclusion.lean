@@ -316,7 +316,7 @@ private theorem star_leviMatrix_mul_mul_eq {J₀ : Matrix (κ ⊕ Unit) (κ ⊕ 
     star (leviMatrix (κ := κ) A) * splitGram ϱ J₀ * leviMatrix A = splitGram ϱ J₀ := by
   have h₁ : A⁻¹ * A = 1 := nonsing_inv_mul A hA
   have h₂ : Aᴴ * (A⁻¹)ᴴ = 1 := by rw [← conjTranspose_mul, h₁, conjTranspose_one]
-  rw [star_eq_conjTranspose, splitGram_eq_fromBlocks]
+  rw [star_eq_conjTranspose, splitGram, hyperbolicGram_eq_fromBlocks]
   simp [leviMatrix, fromBlocks_conjTranspose, fromBlocks_multiply, fromCols_mul_fromBlocks,
     fromBlocks_mul_fromRows, h₁, h₂]
 

@@ -311,7 +311,8 @@ theorem floorBasis_apply_eq_zero {b : ℕ} (hb : b ≤ ϱ) {i : SplitIndex ϱ μ
   have h_ne {a : Fin ϱ} (ha : (a : ℕ) < b) (c : FloorIndex ϱ b) : a ≠ c.val := by
     rintro rfl
     exact absurd c.property ha.not_ge
-  refine (congrFun (F.col_floorBasis b j) i).trans ?_
+  refine (Matrix.col_apply ..).symm.trans ?_
+  rw [F.col_floorBasis]
   generalize floorOrder ι m ϱ b j = j'
   rcases i with a | i | a
   · have := h_ne (by simpa using hi)

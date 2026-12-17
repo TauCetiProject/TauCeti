@@ -146,6 +146,11 @@ identity blocks pair the first and the last `κ`, `T` is the middle block, all e
 def hyperbolicGram : Matrix (κ ⊕ μ ⊕ κ) (κ ⊕ μ ⊕ κ) R :=
   fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0)
 
+/-- The matrix `hyperbolicGram κ T` as nested block matrices, with the outer identity blocks
+pairing the two isotropic summands. -/
+theorem hyperbolicGram_eq_fromBlocks :
+    hyperbolicGram κ T = fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0) := (rfl)
+
 variable {κ}
 
 @[simp] lemma hyperbolicGram_inl_inl (a b : κ) :
@@ -176,46 +181,11 @@ theorem isHermitian_hyperbolicGram {R : Type*} [NonAssocSemiring R] [StarRing R]
   ext (a | i | a) (b | j | b) <;>
     simp [hT.apply, (isHermitian_one (n := κ) (α := R)).apply]
 
-section SplitGram
-
-variable {R : Type*} [Zero R] [One R] (ϱ : ℕ) {μ : Type*}
-
-/-- The Gram matrix of `ϱ` hyperbolic planes and a middle block with Gram matrix `T`: identity
-blocks pair the first and the last `ϱ` indices, `T` is the middle block, all else is zero. -/
-def splitGram (T : Matrix μ μ R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R :=
+/-- The Gram matrix of `ϱ` hyperbolic planes and a middle block with Gram matrix `T`: the matrix
+`hyperbolicGram` for pairs indexed by `Fin ϱ`. -/
+abbrev splitGram {R : Type*} [Zero R] [One R] (ϱ : ℕ) {μ : Type*} (T : Matrix μ μ R) :
+    Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R :=
   hyperbolicGram (Fin ϱ) T
-
-/-- The split Gram matrix is the matrix `hyperbolicGram` for pairs indexed by `Fin ϱ`. -/
-theorem splitGram_eq_hyperbolicGram (T : Matrix μ μ R) :
-    splitGram ϱ T = hyperbolicGram (Fin ϱ) T := (rfl)
-
-/-- The split Gram matrix as nested block matrices, with the outer identity blocks
-pairing the two isotropic summands. -/
-theorem splitGram_eq_fromBlocks (r : ℕ) (T : Matrix μ μ R) :
-    splitGram r T = fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0) := (rfl)
-
-variable {ϱ} (T : Matrix μ μ R)
-
-@[simp] lemma splitGram_inl_inl (a b : Fin ϱ) :
-    splitGram ϱ T (.inl a) (.inl b) = 0 := (rfl)
-@[simp] lemma splitGram_inl_middle (a : Fin ϱ) (j : μ) :
-    splitGram ϱ T (.inl a) (.inr (.inl j)) = 0 := (rfl)
-@[simp] lemma splitGram_middle_inl (i : μ) (b : Fin ϱ) :
-    splitGram ϱ T (.inr (.inl i)) (.inl b) = 0 := (rfl)
-@[simp] lemma splitGram_middle_middle (i j : μ) :
-    splitGram ϱ T (.inr (.inl i)) (.inr (.inl j)) = T i j := (rfl)
-@[simp] lemma splitGram_inl_eStar (a b : Fin ϱ) :
-    splitGram ϱ T (.inl a) (.inr (.inr b)) = (1 : Matrix (Fin ϱ) (Fin ϱ) R) a b := (rfl)
-@[simp] lemma splitGram_eStar_inl (a b : Fin ϱ) :
-    splitGram ϱ T (.inr (.inr a)) (.inl b) = (1 : Matrix (Fin ϱ) (Fin ϱ) R) a b := (rfl)
-@[simp] lemma splitGram_middle_eStar (i : μ) (b : Fin ϱ) :
-    splitGram ϱ T (.inr (.inl i)) (.inr (.inr b)) = 0 := (rfl)
-@[simp] lemma splitGram_eStar_middle (a : Fin ϱ) (j : μ) :
-    splitGram ϱ T (.inr (.inr a)) (.inr (.inl j)) = 0 := (rfl)
-@[simp] lemma splitGram_eStar_eStar (a b : Fin ϱ) :
-    splitGram ϱ T (.inr (.inr a)) (.inr (.inr b)) = 0 := (rfl)
-
-end SplitGram
 
 /-- Mapping a split Gram matrix maps its middle block and leaves the hyperbolic pairs unchanged. -/
 @[simp]
@@ -809,7 +779,7 @@ theorem conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal
     rw [hX]
     simp only [A, Z, Y, fromRows_toRows]
   have hJD : splitGram ϱ (middleGram N) * D = fromRows Y (fromRows (fromRows X (M * Z)) A) := by
-    rw [hrows, splitGram_eq_fromBlocks, middleGram]
+    rw [hrows, splitGram, hyperbolicGram_eq_fromBlocks, middleGram]
     simp [fromBlocks_mul_fromRows, fromCols_mul_fromRows, M]
   have hY : Y = 0 := by
     ext a j
