@@ -19,7 +19,7 @@ public section
 
 open scoped Pointwise in
 /-- An element of the normalizer sends each subgroup orbit onto the orbit of the
-translated point. Apply the normal-subgroup orbit formula inside the normalizer. -/
+translated point. -/
 theorem Subgroup.image_smul_orbit_of_mem_normalizer {G X : Type*} [Group G] [MulAction G X]
     (H : Subgroup G) {g : G} (hg : g ∈ Subgroup.normalizer (H : Set G)) (x : X) :
     (g • ·) '' MulAction.orbit H x = MulAction.orbit H (g • x) := by
