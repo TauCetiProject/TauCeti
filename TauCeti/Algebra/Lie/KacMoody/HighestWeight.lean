@@ -257,6 +257,34 @@ theorem _root_.LieSubmodule.coe_mem_kacMoodyWeightSpace_iff
     (m : M) ∈ weightSpace R M μ ↔ m ∈ weightSpace R P μ :=
   P.incl.apply_mem_kacMoodyWeightSpace_iff Subtype.val_injective
 
+/-- The weight spaces of a Lie submodule are comaps of the ambient weight spaces. -/
+theorem _root_.LieSubmodule.kacMoodyWeightSpace_eq_comap
+    (P : LieSubmodule K (PresentedLieAlgebra R) M) (μ : Module.Dual K H) :
+    weightSpace R P μ = (weightSpace R M μ).comap P.toSubmodule.subtype := by
+  ext m
+  exact P.coe_mem_kacMoodyWeightSpace_iff.symm
+
+/-- If images of weight modules span a module, their weight-space images span each of its
+weight spaces. No finiteness assumption on the family is needed. -/
+theorem iSup_map_weightSpace_eq_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+    [∀ i, LieRingModule (PresentedLieAlgebra R) (V i)]
+    [∀ i, LieModule K (PresentedLieAlgebra R) (V i)]
+    (f : ∀ i, V i →ₗ⁅K,PresentedLieAlgebra R⁆ M)
+    (hV : ∀ i, (⨆ μ, weightSpace R (V i) μ) = ⊤)
+    (hf : (⨆ i, LinearMap.range (f i : V i →ₗ[K] M)) = ⊤) (μ : Module.Dual K H) :
+    (⨆ i, (weightSpace R (V i) μ).map (f i : V i →ₗ[K] M)) = weightSpace R M μ := by
+  let W (ν : Module.Dual K H) := ⨆ i, (weightSpace R (V i) ν).map (f i : V i →ₗ[K] M)
+  have hle (ν) : W ν ≤ weightSpace R M ν := by
+    refine iSup_le fun i => ?_
+    rintro _ ⟨v, hv, rfl⟩
+    exact (f i).apply_mem_kacMoodyWeightSpace hv
+  have htop : (⨆ ν, W ν) = ⊤ := by
+    simp only [W, iSup_comm (ι := Module.Dual K H), ← Submodule.map_iSup,
+      hV, Submodule.map_top]
+    exact hf
+  exact congrFun ((iSupIndep_weightSpace R M).le_iff_eq_of_iSup_eq_top htop |>.mp hle) μ
+
 /-- A surjective map from a weight module maps each weight space onto the corresponding
 weight space. No weight-decomposition assumption on the target is needed. -/
 theorem _root_.LieModuleHom.map_kacMoodyWeightSpace_eq_of_surjective
@@ -265,12 +293,8 @@ theorem _root_.LieModuleHom.map_kacMoodyWeightSpace_eq_of_surjective
     (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) (hf : Function.Surjective f)
     (hM : (⨆ μ, weightSpace R M μ) = ⊤) (μ : Module.Dual K H) :
     (weightSpace R M μ).map (f : M →ₗ[K] N) = weightSpace R N μ := by
-  have hle (ν) : (weightSpace R M ν).map (f : M →ₗ[K] N) ≤ weightSpace R N ν := by
-    rintro _ ⟨m, hm, rfl⟩
-    exact f.apply_mem_kacMoodyWeightSpace hm
-  have htop : (⨆ ν, (weightSpace R M ν).map (f : M →ₗ[K] N)) = ⊤ := by
-    rw [← Submodule.map_iSup, hM, Submodule.map_top, LinearMap.range_eq_top.mpr hf]
-  exact congrFun ((iSupIndep_weightSpace R N).le_iff_eq_of_iSup_eq_top htop |>.mp hle) μ
+  simpa using iSup_map_weightSpace_eq_of_iSup_range_eq_top (ι := Unit)
+    (fun _ => f) (fun _ => hM) (by simpa using LinearMap.range_eq_top.mpr hf) μ
 
 /-! ## Lowering words -/
 

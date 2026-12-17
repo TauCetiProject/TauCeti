@@ -80,18 +80,11 @@ theorem coe_directSumEquivISupWeightSpace [DecidableEq (Module.Dual K H)]
     Subsingleton.elim _ _
   rfl
 
-/-- The weight spaces of the sum of weight spaces are those of `M`. -/
-theorem weightSpace_iSupWeightSpace (μ : Module.Dual K H) :
-    weightSpace R (iSupWeightSpace R M) μ =
-      (weightSpace R M μ).comap (iSupWeightSpace R M).toSubmodule.subtype := by
-  ext m
-  exact (LieSubmodule.coe_mem_kacMoodyWeightSpace_iff _).symm
-
 /-- The `μ`-weight space of the sum of weight spaces is identified with the `μ`-weight space
 of `M`. -/
 noncomputable def weightSpaceISupWeightSpaceEquiv (μ : Module.Dual K H) :
     weightSpace R (iSupWeightSpace R M) μ ≃ₗ[K] weightSpace R M μ :=
-  (LinearEquiv.ofEq _ _ (weightSpace_iSupWeightSpace R M μ)).trans
+  (LinearEquiv.ofEq _ _ ((iSupWeightSpace R M).kacMoodyWeightSpace_eq_comap μ)).trans
     (Submodule.comapSubtypeEquivOfLe (weightSpace_le_iSupWeightSpace R M μ))
 
 @[simp]
@@ -109,7 +102,7 @@ theorem coe_weightSpaceISupWeightSpaceEquiv_symm (μ : Module.Dual K H)
 theorem iSup_weightSpace_iSupWeightSpace_eq_top :
     ⨆ μ, weightSpace R (iSupWeightSpace R M) μ = ⊤ := by
   classical
-  simpa only [weightSpace_iSupWeightSpace] using
+  simpa only [LieSubmodule.kacMoodyWeightSpace_eq_comap] using
     (DirectSum.isInternal_submodule_comap_subtype (iSupIndep_weightSpace R M)
       (iSupWeightSpace_toSubmodule R M).symm).submodule_iSup_eq_top
 

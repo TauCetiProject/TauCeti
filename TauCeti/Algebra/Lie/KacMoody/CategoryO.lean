@@ -79,35 +79,22 @@ theorem lieSubmodule (hM : IsCategoryO R M) (P : LieSubmodule K (PresentedLieAlg
     have hind := (iSupIndep_weightSpace R M).mono fun μ =>
       (inf_le_right : P.toSubmodule ⊓ weightSpace R M μ ≤ weightSpace R M μ)
     have h := (DirectSum.isInternal_submodule_comap_subtype hind hsup).submodule_iSup_eq_top
-    have hweight (μ : Module.Dual K H) : weightSpace R P μ =
-        (weightSpace R M μ).comap P.toSubmodule.subtype := by
-      ext m
-      exact (P.coe_mem_kacMoodyWeightSpace_iff).symm
     simpa only [Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq,
-      ← hweight] using h
+      ← P.kacMoodyWeightSpace_eq_comap] using h
   finiteDimensional_weightSpace := fun μ => by
     let := hM.finiteDimensional_weightSpace μ
-    exact FiniteDimensional.of_injective
-      ((P.incl : P →ₗ[K] M).restrict (p := weightSpace R P μ)
-        (q := weightSpace R M μ) fun m hm =>
-        P.incl.apply_mem_kacMoodyWeightSpace hm)
-      (fun a b h => by
-        apply Subtype.ext
-        apply P.injective_incl
-        simpa only [LinearMap.coe_restrict_apply, LieModuleHom.coe_toLinearMap] using
-          congrArg (fun z : weightSpace R M μ => (z : M)) h)
+    rw [P.kacMoodyWeightSpace_eq_comap]
+    let : FiniteDimensional K (LinearMap.ker P.toSubmodule.subtype) := by
+      rw [Submodule.ker_subtype]
+      infer_instance
+    infer_instance
   exists_finset_upper := by
     obtain ⟨s, hs⟩ := hM.exists_finset_upper
     refine ⟨s, fun μ hμ => hs μ ?_⟩
     intro hzero
     apply hμ
-    apply le_antisymm ?_ bot_le
-    intro m hm
-    rw [Submodule.mem_bot]
-    have hm' : (m : M) ∈ weightSpace R M μ :=
-      P.incl.apply_mem_kacMoodyWeightSpace hm
-    rw [hzero, Submodule.mem_bot] at hm'
-    exact Subtype.ext hm'
+    rw [P.kacMoodyWeightSpace_eq_comap, hzero, Submodule.comap_bot,
+      Submodule.ker_subtype]
 
 /-- A module spanned by images of finitely many objects of `O` belongs to `O`. -/
 theorem of_iSup_range_eq_top {ι : Type*} [Finite ι] {V : ι → Type*}
@@ -118,16 +105,13 @@ theorem of_iSup_range_eq_top {ι : Type*} [Finite ι] {V : ι → Type*}
     (hf : (⨆ i, LinearMap.range (f i : V i →ₗ[K] M)) = ⊤) : IsCategoryO R M := by
   classical
   let W (μ : Module.Dual K H) := ⨆ i, (weightSpace R (V i) μ).map (f i : V i →ₗ[K] M)
-  have hle (μ) : W μ ≤ weightSpace R M μ := by
-    refine iSup_le fun i => ?_
-    rintro _ ⟨v, hv, rfl⟩
-    exact (f i).apply_mem_kacMoodyWeightSpace hv
   have htop : (⨆ μ, W μ) = ⊤ := by
     simp only [W, iSup_comm (ι := Module.Dual K H), ← Submodule.map_iSup,
       (h _).iSup_weightSpace_eq_top, Submodule.map_top]
     exact hf
   have hweight (μ) : W μ = weightSpace R M μ :=
-    congrFun ((iSupIndep_weightSpace R M).le_iff_eq_of_iSup_eq_top htop |>.mp hle) μ
+    iSup_map_weightSpace_eq_of_iSup_range_eq_top f
+      (fun i => (h i).iSup_weightSpace_eq_top) hf μ
   refine ⟨by simpa only [hweight] using htop, fun μ => ?_, ?_⟩
   · let := fun i => (h i).finiteDimensional_weightSpace μ
     rw [← hweight]
@@ -157,23 +141,9 @@ theorem directSum {ι : Type*} [Finite ι] {V : ι → Type*}
 
 /-- A surjective homomorphism from a module in `O` has target in `O`. -/
 theorem of_surjective (hM : IsCategoryO R M) (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
-    (hf : Function.Surjective f) : IsCategoryO R N where
-  iSup_weightSpace_eq_top := by
-    have hmap := congrArg (Submodule.map (f : M →ₗ[K] N)) hM.iSup_weightSpace_eq_top
-    simpa only [Submodule.map_iSup,
-      f.map_kacMoodyWeightSpace_eq_of_surjective hf hM.iSup_weightSpace_eq_top,
-      Submodule.map_top, LinearMap.range_eq_top.mpr hf] using hmap
-  finiteDimensional_weightSpace := fun μ => by
-    let := hM.finiteDimensional_weightSpace μ
-    rw [← f.map_kacMoodyWeightSpace_eq_of_surjective hf hM.iSup_weightSpace_eq_top μ]
-    infer_instance
-  exists_finset_upper := by
-    obtain ⟨s, hs⟩ := hM.exists_finset_upper
-    refine ⟨s, fun μ hμ => hs μ ?_⟩
-    intro hzero
-    apply hμ
-    rw [← f.map_kacMoodyWeightSpace_eq_of_surjective hf hM.iSup_weightSpace_eq_top μ,
-      hzero, Submodule.map_bot]
+    (hf : Function.Surjective f) : IsCategoryO R N :=
+  of_iSup_range_eq_top (ι := Unit) (fun _ => hM) (fun _ => f)
+    (by simpa using LinearMap.range_eq_top.mpr hf)
 
 /-- Category `O` is closed under quotients by Lie submodules. -/
 theorem quotient (hM : IsCategoryO R M) (P : LieSubmodule K (PresentedLieAlgebra R) M) :
