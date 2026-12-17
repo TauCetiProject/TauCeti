@@ -80,8 +80,7 @@ theorem frobenius_surjective_tensorProduct {k R B : Type*} [CommSemiring k] [Com
     (fun r b ↦ by
       obtain ⟨r', hr'⟩ := hfrobR r
       obtain ⟨b', hb'⟩ := hfrobB b
-      exact ⟨r' ⊗ₜ[k] b', by
-        simp [← hr', ← hb', frobenius_def, Algebra.TensorProduct.tmul_pow]⟩)
+      exact ⟨r' ⊗ₜ[k] b', by simp [← hr', ← hb', frobenius_def, Algebra.TensorProduct.tmul_pow]⟩)
     (fun _ _ ⟨x', hx'⟩ ⟨y', hy'⟩ ↦ ⟨x' + y', by rw [map_add, hx', hy']⟩)
 
 /-- The `p ^ n`-th power of a tensor lies in the image of the tensor product of the subalgebras
