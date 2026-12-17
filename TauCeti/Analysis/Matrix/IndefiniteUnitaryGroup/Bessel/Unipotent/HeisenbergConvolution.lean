@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FloorHeisenberg
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Heisenberg
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.DualColumnGaussian
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Volume
 import TauCeti.MeasureTheory.Measure.Lebesgue.GaussianBall

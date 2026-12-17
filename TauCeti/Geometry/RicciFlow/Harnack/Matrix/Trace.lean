@@ -5,8 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.RicciFlow.Harnack.ThreeTensor
-public import TauCeti.Geometry.RicciFlow.Harnack.TwoTensor
+public import TauCeti.Geometry.RicciFlow.Harnack.Matrix.Basic
 public import TauCeti.Geometry.RicciFlow.Scalar.Evolution
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
 public import TauCeti.Geometry.Manifold.Riemannian.Harnack.Trace
@@ -44,18 +43,6 @@ variable {E H M : Type*}
   [ContMDiffCovariantDerivative cov ∞]
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
-
-/-- Hamilton's diagonal matrix Harnack expression is
-`M_τ(w,w) + 2 P(v,w,w) + Rm(w,v,v,w)`, where `v` is the tangent direction
-and `w` is the vector traced over an orthonormal basis. -/
-def harnackDiagonal (τ : ℝ) (x : M) (v w : TangentSpace I x) : ℝ :=
-  cov.harnackM τ x w w + 2 * cov.harnackP x v w w + cov.riemannCurvatureTensor x w v v w
-
-/-- Evaluate the diagonal expression using the two Harnack tensors and curvature. -/
-theorem harnackDiagonal_def (τ : ℝ) (x : M) (v w : TangentSpace I x) :
-    cov.harnackDiagonal τ x v w =
-      cov.harnackM τ x w w + 2 * cov.harnackP x v w w + cov.riemannCurvatureTensor x w v v w :=
-  (rfl)
 
 /-- Twice the sum of the diagonal Harnack expressions in any orthonormal basis is
 the scalar trace expression. The scalar evolution term is shown explicitly. -/

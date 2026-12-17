@@ -103,6 +103,17 @@ theorem contentResolutionPolynomial_def (ν : I →₀ ℕ) (Λ : I → ℕ) (c 
         ((isIdempotentElem_contentIdempotent ν).compressAlgHom k
           (isMulCentral_contentIdempotent ν)).toRingHom := (rfl)
 
+/-- Inclusion of each coefficient of the corner scalar into the strand-count algebra
+agrees with cutting the full scalar by the content idempotent. -/
+@[simp]
+theorem val_coeff_contentResolutionPolynomial (ν : I →₀ ℕ) (Λ : I → ℕ) (c : I) (d : ℕ) :
+    ((contentResolutionPolynomial P ν Λ c).coeff d).val =
+      (C (contentIdempotent ν) *
+        (X ^ Λ c * resolutionParameterPolynomial P ν.degree c)).coeff d := by
+  rw [contentResolutionPolynomial_def, X_pow_mul, coeff_mul_X_pow']
+  rw [coeff_C_mul, X_pow_mul, coeff_mul_X_pow']
+  split_ifs <;> simp [coeff_map, IsIdempotentElem.val_compressAlgHom]
+
 /-- The fixed-content parameter polynomial has its predicted leading coefficient and no
 higher coefficients, including when the content algebra is zero. -/
 private theorem coeff_compress_resolutionParameterPolynomial (ν : I →₀ ℕ) (c : I)
@@ -185,6 +196,19 @@ theorem contentResolutionPolynomial_def (ν : I →₀ ℕ) (Λ : I → ℕ) (c 
     contentResolutionPolynomial P ν Λ c =
       (QuiverHeckeAlgebra.contentResolutionPolynomial P ν Λ c).map
         (contentMkAlgHom (Λ := Λ) ν).toRingHom := (rfl)
+
+/-- The cyclotomic corner scalar has the same coefficientwise lift, followed by the
+cyclotomic quotient map. In particular its lift uses the same content cut as the resolution. -/
+@[simp]
+theorem val_coeff_contentResolutionPolynomial (ν : I →₀ ℕ) (Λ : I → ℕ) (c : I) (d : ℕ) :
+    ((contentResolutionPolynomial P ν Λ c).coeff d).val =
+      mkAlgHom (Λ := Λ)
+        ((C (contentIdempotent ν) *
+          (X ^ Λ c * resolutionParameterPolynomial P ν.degree c)).coeff d) := by
+  rw [contentResolutionPolynomial_def, coeff_map]
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  rw [val_contentMkAlgHom_apply,
+    QuiverHeckeAlgebra.val_coeff_contentResolutionPolynomial]
 
 /-- Normalization by the same content-dependent unit makes the cyclotomic scalar monic. -/
 theorem monic_normalized_contentResolutionPolynomial (ν : I →₀ ℕ) (Λ : I → ℕ) (c : I) :
