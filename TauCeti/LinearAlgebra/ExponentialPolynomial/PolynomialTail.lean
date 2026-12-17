@@ -21,7 +21,7 @@ A nonconstant polynomial matrix path from the identity cannot have
 relatively compact powers at every sufficiently large time.
 -/
 
-@[expose] public section
+public section
 
 open Matrix Set Filter Polynomial
 
@@ -32,6 +32,10 @@ variable {ι κ σ : Type*} {T : ℝ}
 /-- A polynomial formula valid from `T` onwards. -/
 def OnTail (T : ℝ) (f : ℝ → ℝ) : Prop := ∃ p : ℝ[X], ∀ t ≥ T, f t = p.eval t
 
+/-- A scalar path is polynomial on the specified closed half-line. -/
+theorem onTail_iff {f : ℝ → ℝ} :
+    OnTail T f ↔ ∃ p : ℝ[X], ∀ t ≥ T, f t = p.eval t := Iff.rfl
+
 namespace OnTail
 
 variable {f g : ℝ → ℝ} (hf : OnTail T f)
@@ -39,6 +43,23 @@ variable {f g : ℝ → ℝ} (hf : OnTail T f)
 theorem const (T c : ℝ) : OnTail T (fun _ ↦ c) := ⟨C c, fun _ _ ↦ eval_C.symm⟩
 
 include hf
+
+/-- A polynomial formula also holds on every later tail. -/
+theorem mono {S : ℝ} (h : T ≤ S) : OnTail S f := by
+  obtain ⟨p, hp⟩ := hf
+  exact ⟨p, fun t ht ↦ hp t (h.trans ht)⟩
+
+theorem add (hg : OnTail T g) : OnTail T (fun t ↦ f t + g t) := by
+  obtain ⟨p, hp⟩ := hf
+  obtain ⟨q, hq⟩ := hg
+  exact ⟨p + q, fun t ht ↦ by simp only [hp t ht, hq t ht, eval_add]⟩
+
+theorem neg : OnTail T (fun t ↦ -f t) := by
+  obtain ⟨p, hp⟩ := hf
+  exact ⟨-p, fun t ht ↦ by simp only [hp t ht, eval_neg]⟩
+
+theorem sub (hg : OnTail T g) : OnTail T (fun t ↦ f t - g t) := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
 
 theorem mul (hg : OnTail T g) : OnTail T (fun t ↦ f t * g t) := by
   obtain ⟨p, hp⟩ := hf
