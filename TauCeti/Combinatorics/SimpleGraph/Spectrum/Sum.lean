@@ -163,7 +163,7 @@ theorem adjSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· ∈ s)]
     [DecidableRel (G.induce s).Adj] [DecidableRel (G.induce sᶜ).Adj]
     (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
     G.adjSpectrum = (G.induce s).adjSpectrum + (G.induce sᶜ).adjSpectrum := by
-  rw [← (Iso.induceSumCompl s h).adjSpectrum_eq, adjSpectrum_sum]
+  rw [← (Iso.sumInduceCompl G s h).adjSpectrum_eq, adjSpectrum_sum]
 
 /-- If no edge joins a set `s` of vertices to its complement, the Laplacian spectrum is the sum of
 the Laplacian spectra of the subgraphs induced on `s` and on `sᶜ`. -/
@@ -171,7 +171,7 @@ theorem lapSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· ∈ s)]
     [DecidableRel (G.induce s).Adj] [DecidableRel (G.induce sᶜ).Adj]
     (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
     G.lapSpectrum = (G.induce s).lapSpectrum + (G.induce sᶜ).lapSpectrum := by
-  rw [← (Iso.induceSumCompl s h).lapSpectrum_eq, lapSpectrum_sum]
+  rw [← (Iso.sumInduceCompl G s h).lapSpectrum_eq, lapSpectrum_sum]
 
 /-- If no edge joins a set `s` of vertices to its complement, the signless Laplacian spectrum is the
 sum of the signless Laplacian spectra of the subgraphs induced on `s` and on `sᶜ`. -/
@@ -180,7 +180,7 @@ theorem signlessLapSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· �
     (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
     G.signlessLapSpectrum =
       (G.induce s).signlessLapSpectrum + (G.induce sᶜ).signlessLapSpectrum := by
-  rw [← (Iso.induceSumCompl s h).signlessLapSpectrum_eq, signlessLapSpectrum_sum]
+  rw [← (Iso.sumInduceCompl G s h).signlessLapSpectrum_eq, signlessLapSpectrum_sum]
 
 /-- Deleting an isolated vertex removes one eigenvalue `0` from the adjacency spectrum. -/
 theorem adjSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
