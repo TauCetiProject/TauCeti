@@ -60,8 +60,7 @@ sum of the squares of the degrees of the irreducibles.  Equivalently, by the RSK
 the summands count the pairs of standard tableaux of a common shape. -/
 theorem sum_sq_standardCount (n : ℕ) :
     ∑ μ : n.Partition, standardCount (ofPartition μ) ^ 2 = n ! := by
-  rw [← sum_finrank_spechtModule_sq n]
-  exact Finset.sum_congr rfl fun μ _ => by rw [finrank_spechtModule μ]
+  simpa only [finrank_spechtModule] using sum_finrank_spechtModule_sq (R := ℚ) n
 
 /-- **The sum-of-squares identity with the hook-length formula substituted**: the shapes alone
 determine the summands, each being `n !` divided by the product of the hook lengths. -/
