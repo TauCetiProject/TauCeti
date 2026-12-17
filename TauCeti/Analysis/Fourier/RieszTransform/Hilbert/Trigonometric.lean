@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Truncation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.AnnularLimits
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -83,13 +84,8 @@ theorem tendsto_integral_hilbertKernel_smul_exp (a x : ℝ) :
     Tendsto (fun r : ℝ × ℝ ↦ ∫ t in {t : ℝ | r.1 < |t| ∧ |t| < r.2},
         (Real.pi * t)⁻¹ • cexp (a * (x - t : ℝ) * I))
       (𝓝[>] 0 ×ˢ atTop) (𝓝 (-I * Real.sign a * cexp (a * x * I))) := by
-  have hsign : Real.sign (a / (2 * Real.pi)) = Real.sign a := by
-    rcases lt_trichotomy a 0 with ha | rfl | ha
-    · rw [Real.sign_of_neg ha, Real.sign_of_neg (div_neg_of_neg_of_pos ha Real.two_pi_pos)]
-    · rw [zero_div]
-    · rw [Real.sign_of_pos ha, Real.sign_of_pos (div_pos ha Real.two_pi_pos)]
   simp only [integral_hilbertKernel_smul_exp]
-  simpa only [hsign] using
+  simpa only [Real.sign_div_of_pos Real.two_pi_pos] using
     (tendsto_fourier_truncatedHilbertKernel (a / (2 * Real.pi))).mul_const (cexp (a * x * I))
 
 /-- A real-linear functional may be applied inside the limit for the exponential. -/
