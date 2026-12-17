@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Reduced
+public import TauCeti.NumberTheory.DirichletCharacter.PrimePowerOrder
 public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.NumberTheory.DirichletCharacter.CoprimeLevel
 import TauCeti.NumberTheory.DirichletCharacter.PrimePowerModulus
 
@@ -23,8 +22,9 @@ modulo `M` with `ψ^(ℓ^a) = 1`. The primitive twist `g` of `f` by `ψ`
 (`HeckeRing.GL2.Newform.qExpansion_coeff_primitiveTwist`,
 `HeckeRing.GL2.Newform.ofUnitHom_primitiveTwist_χ_natCast`).
 
-The values of `ψ` are algebraic integers whose `ℓ^a`-th powers are `1`, so they reduce to `1`
-under every ring homomorphism from the algebraic integers `integralClosure ℤ ℂ` to a reduced
+The values of `ψ` at integers coprime to `M` are algebraic integers whose `ℓ^a`-th powers are
+`1`, so they reduce to `1` (`DirichletCharacter.exists_coe_eq_apply_and_map_eq_one`) under every
+ring homomorphism from the algebraic integers `integralClosure ℤ ℂ` to a reduced
 ring of exponential characteristic `ℓ`. Hence `f` and `g` have the same reductions of both
 Frobenius coordinates `a_p` and `χ(p) p^(k-1)` at every prime `p ∤ N M`: twisting by a
 character of `ℓ`-power order does not change the residual eigensystem, although it changes the
@@ -65,20 +65,6 @@ variable {M N : ℕ} [NeZero N] {k : ℤ}
 
 variable {F : Type*} [CommRing F] [IsReduced F] {ℓ : ℕ} [ExpChar F ℓ]
 
-/-- A value of a character of `ℓ`-power order at a unit is an algebraic integer reducing to `1`
-in a reduced ring of exponential characteristic `ℓ`. -/
-private theorem exists_coe_eq_apply_and_map_eq_one {ψ : DirichletCharacter ℂ M} {a : ℕ}
-    (hψ : ψ ^ ℓ ^ a = 1) (red : integralClosure ℤ ℂ →+* F) {n : ℕ} (hnM : n.Coprime M) :
-    ∃ z : integralClosure ℤ ℂ, (z : ℂ) = ψ n ∧ red z = 1 := by
-  have hℓ : 0 < ℓ ^ a := pow_pos (expChar_pos F ℓ) a
-  have hpow : ψ n ^ ℓ ^ a = 1 := by
-    rw [← ZMod.coe_unitOfCoprime n hnM, ← MulChar.pow_apply_coe, hψ, MulChar.one_apply_coe]
-  set z : integralClosure ℤ ℂ :=
-    ⟨ψ n, (mem_integralClosure_iff ℤ ℂ).mpr (IsIntegral.of_pow hℓ (hpow ▸ isIntegral_one))⟩
-  have hz : z ^ ℓ ^ a = 1 := Subtype.ext hpow
-  refine ⟨z, rfl, iterateFrobenius_inj F ℓ a ?_⟩
-  rw [map_one, iterateFrobenius_def, ← map_pow, hz, map_one]
-
 /-- **Twisting by a character of `ℓ`-power order keeps the residual Hecke eigenvalues.** Let
 `ψ^(ℓ^a) = 1` and let `red` be a ring homomorphism from the algebraic integers to a reduced ring
 of exponential characteristic `ℓ`. At a prime `p ∤ N M`, an algebraic integer `x` with value
@@ -90,7 +76,7 @@ theorem exists_qExpansion_coeff_primitiveTwist_eq_and_map_eq [NeZero M] (f : New
     (hx : (x : ℂ) = (qExpansion 1 f.toCuspForm).coeff p) :
     ∃ y : integralClosure ℤ ℂ,
       (y : ℂ) = (qExpansion 1 (f.primitiveTwist ψ).toCuspForm).coeff p ∧ red y = red x := by
-  obtain ⟨z, hz, hz1⟩ := exists_coe_eq_apply_and_map_eq_one hψ red hpM
+  obtain ⟨z, hz, hz1⟩ := DirichletCharacter.exists_coe_eq_apply_and_map_eq_one hψ red hpM
   refine ⟨z * x, ?_, by rw [map_mul, hz1, one_mul]⟩
   rw [f.qExpansion_coeff_primitiveTwist ψ hp hpN hpM, MulMemClass.coe_mul, hz, hx]
 
@@ -106,7 +92,7 @@ theorem exists_ofUnitHom_primitiveTwist_χ_eq_and_map_eq [NeZero M] (f : Newform
     ∃ y : integralClosure ℤ ℂ,
       (y : ℂ) = MulChar.ofUnitHom (f.primitiveTwist ψ).χ (n : ZMod (f.primitiveTwistLevel ψ)) ∧
         red y = red x := by
-  obtain ⟨z, hz, hz1⟩ := exists_coe_eq_apply_and_map_eq_one hψ red hnM
+  obtain ⟨z, hz, hz1⟩ := DirichletCharacter.exists_coe_eq_apply_and_map_eq_one hψ red hnM
   refine ⟨x * z ^ 2, ?_, by rw [map_mul, map_pow, hz1, one_pow, mul_one]⟩
   rw [f.ofUnitHom_primitiveTwist_χ_natCast ψ hnN hnM, MulMemClass.coe_mul, SubmonoidClass.coe_pow,
     hz, hx]

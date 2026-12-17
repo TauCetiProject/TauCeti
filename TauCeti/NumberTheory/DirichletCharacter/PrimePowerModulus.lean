@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
-import Mathlib.Data.Nat.Totient
 import TauCeti.Data.ZMod.PrincipalUnits
 
 /-!
