@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.Enumerative.Composition
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Combinatorics.Enumerative.Descent
+import TauCeti.Combinatorics.Enumerative.PPartition
 import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finsupp.Single
 import TauCeti.Order.Monotone.Basic
@@ -259,17 +260,14 @@ theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le (α : Composit
     [LinearOrder L] {u : Fin n → L} :
     (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
       ∀ ⦃a b⦄, a ≤ b → α.index a = α.index b → u a ≤ u b := by
-  -- The right side is monotonicity of `x ↦ (α.index x, u x)`, tested at adjacent positions.
+  -- Both sides say that the block index is a P-partition of the chain `Fin n` labelled by `u`.
   rw [← and_iff_right (a := Monotone α.index) (b := ∀ ⦃a b⦄, _) α.index_mono,
-    ← TauCeti.monotone_toLex_mk_iff, monotone_iff_forall_covBy, boundaries_subset_boundaries_iff]
-  refine forall₂_congr fun i k => ?_
-  rw [Fin.covBy_iff, Nat.covBy_iff_add_one_eq, eq_comm (a := (i : ℕ) + 1)]
-  refine forall_congr' fun hik => ?_
-  rw [castSucc_mem_boundaries_ofDescentSet hik, TauCeti.mem_descentSet_iff_lt hik,
-    ← α.index_lt_index_iff_castSucc_mem_boundaries hik, Prod.Lex.toLex_le_toLex',
-    and_iff_right (α.index_mono (Fin.le_def.2 (by omega))),
-    (α.index_mono (Fin.le_def.2 (by omega))).lt_iff_ne, ← not_lt]
-  exact imp_not_comm
+    ← TauCeti.monotone_toLex_mk_iff, ← TauCeti.isPPartition_iff_monotone_toLex,
+    TauCeti.isPPartition_fin_iff_monotone_descentSet, and_iff_right α.index_mono,
+    boundaries_subset_boundaries_iff]
+  exact forall₂_congr fun i k => Iff.trans (forall_congr' fun hik =>
+    imp_congr (castSucc_mem_boundaries_ofDescentSet hik)
+      (α.index_lt_index_iff_castSucc_mem_boundaries hik).symm) imp.swap
 
 /-- **The descents of an injective word are at the ends of the blocks of a composition exactly when
 the word is strictly increasing on the blocks**: the version of

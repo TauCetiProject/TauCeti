@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Fin.Tuple.Standardize
-import TauCeti.GroupTheory.Perm.FiberSubgroup
+import TauCeti.Data.Fintype.Sort
+import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.Order.Extension.Linear
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.Prod
@@ -46,6 +47,8 @@ classical passage from a matrix of natural numbers to a permutation, described i
 * `TauCeti.levelMatrix_inv`: the transpose of `levelMatrix f g w` is `levelMatrix g f w⁻¹`, the
   matrix of `w⁻¹` with the two labellings exchanged.
 * `TauCeti.levelMatrix_permCongr`: relabelling the points.
+* `TauCeti.eq_of_levelMatrix_eq`: such a permutation is determined by its matrix, for label types
+  that need not be finite.
 * `TauCeti.coe_levelMatrixEquiv_symm_apply`: the permutation with a given matrix is the
   standardization of the second coordinates of a monotone listing of the pairs `(i, j)` with
   multiplicities `A i j`, after an injective monotone map of the column labels into a linear order.
@@ -100,13 +103,6 @@ theorem sum_levelMatrix_left [Fintype ι] (f : X → ι) (g : X → κ) (w : Equ
     ∑ i, levelMatrix f g w i j = #{x | g x = j} := by
   simpa only [levelMatrix_inv, Matrix.transpose_apply] using sum_levelMatrix_right g f w⁻¹ j
 
-/-- The row sums of the matrix of a permutation are the sizes of the level sets of `f`, and its
-column sums are the sizes of the level sets of `g`. -/
-theorem hasMarginals_levelMatrix [Fintype ι] [Fintype κ] (f : X → ι) (g : X → κ)
-    (w : Equiv.Perm X) :
-    (levelMatrix f g w).HasMarginals (fun i => #{x | f x = i}) fun j => #{x | g x = j} :=
-  (Matrix.hasMarginals_def _ _ _).2 ⟨sum_levelMatrix_right f g w, sum_levelMatrix_left f g w⟩
-
 /-- Relabelling the points by `e : Y ≃ X` does not change the matrix of a permutation. -/
 theorem levelMatrix_permCongr {Y : Type*} [Fintype Y] (e : Y ≃ X) (f : X → ι) (g : X → κ)
     (w : Equiv.Perm Y) : levelMatrix f g (e.permCongr w) = levelMatrix (f ∘ e) (g ∘ e) w := by
@@ -139,9 +135,10 @@ private theorem eq_toLex_mk_of_card_eq_levelMatrix (hf : Monotone f) (hg : Monot
   obtain ⟨⟨i, j⟩, rfl⟩ := toLex.surjective q
   simp only [hcard, levelMatrix_apply, toLex_inj, Prod.mk.injEq]
 
-/-- A permutation that is increasing on the level sets of a monotone `f`, and whose inverse is
-increasing on the level sets of a monotone `g`, is determined by its matrix. -/
-private theorem eq_of_levelMatrix_eq (hf : Monotone f) (hg : Monotone g) {w w' : Equiv.Perm X}
+/-- **A permutation is determined by its matrix** if it is increasing on the level sets of a
+monotone `f` and its inverse is increasing on the level sets of a monotone `g`. The label types need
+not be finite; when they are, `TauCeti.levelMatrixEquiv` says which matrices occur. -/
+theorem eq_of_levelMatrix_eq (hf : Monotone f) (hg : Monotone g) {w w' : Equiv.Perm X}
     (hw : ∀ ⦃a b⦄, a < b → f a = f b → w a < w b)
     (hwi : ∀ ⦃a b⦄, a < b → g a = g b → w⁻¹ a < w⁻¹ b)
     (hw' : ∀ ⦃a b⦄, a < b → f a = f b → w' a < w' b)
@@ -155,20 +152,6 @@ private theorem eq_of_levelMatrix_eq (hf : Monotone f) (hg : Monotone g) {w w' :
     congrArg (fun q => (ofLex q).2) (congrFun hlex x)
 
 end Unique
-
-/-- Transport along an order isomorphism `e : Y ≃o X` of the two conditions defining the domain of
-`TauCeti.levelMatrixEquiv`: increasing on the level sets of `f`, with inverse increasing on the
-level sets of `g`. -/
-private theorem permCongr_lt_and_inv_lt_iff {Y : Type*} [LinearOrder Y] (e : Y ≃o X) {f : X → ι}
-    {g : X → κ} {w : Equiv.Perm Y} :
-    ((∀ ⦃a b⦄, a < b → f a = f b → e.toEquiv.permCongr w a < e.toEquiv.permCongr w b) ∧
-        ∀ ⦃a b⦄, a < b → g a = g b →
-          (e.toEquiv.permCongr w)⁻¹ a < (e.toEquiv.permCongr w)⁻¹ b) ↔
-      (∀ ⦃a b⦄, a < b → (f ∘ e) a = (f ∘ e) b → w a < w b) ∧
-        ∀ ⦃a b⦄, a < b → (g ∘ e) a = (g ∘ e) b → w⁻¹ a < w⁻¹ b := by
-  have hinv : (e.toEquiv.permCongr w)⁻¹ = e.toEquiv.permCongr w⁻¹ := by
-    rw [← Equiv.permCongrHom_coe, map_inv]
-  simp [hinv, ← e.toEquiv.forall_congr_right]
 
 /-- Every matrix of natural numbers whose row sums are the sizes of the level sets of a monotone `f`
 and whose column sums are the sizes of the level sets of a monotone `g` is the matrix of a
@@ -190,7 +173,8 @@ private theorem exists_levelMatrix_eq_of_fin {n : ℕ} [Fintype ι] [LinearOrder
   have hcA : levelMatrix (fun x => (ofLex (p x)).1) c 1 = A := by
     ext i j
     rw [levelMatrix_apply]
-    refine (congrArg card (filter_congr fun x _ => ?_)).trans (hcard (toLex (i, j)))
+    refine (congrArg card (filter_congr fun x _ => ?_)).trans
+      (by simpa only [ofLex_toLex] using hcard (toLex (i, j)))
     rw [Equiv.Perm.one_apply, ← ofLex_inj, ofLex_toLex, Prod.ext_iff]
   -- The first coordinates of `p` are `f`, since both are monotone with the same level sizes.
   obtain rfl : (fun x => (ofLex (p x)).1) = f :=
@@ -199,13 +183,10 @@ private theorem exists_levelMatrix_eq_of_fin {n : ℕ} [Fintype ι] [LinearOrder
   -- The second coordinates, sorted by their standardization, are `g` for the same reason.
   set w := Tuple.standardize c
   have hword : c = g ∘ w := by
-    have h : c ∘ ⇑w⁻¹ = g :=
-      (Tuple.monotone_comp_standardize_inv c).eq_of_card_filter_eq hg fun j => by
-        rw [← hcol j, ← hcA, sum_levelMatrix_left]
-        exact (card_equiv w (by simp [w])).symm
-    rw [← h]
-    ext x
-    simp
+    rw [← Equiv.comp_symm_eq, ← Equiv.Perm.inv_def]
+    refine (Tuple.monotone_comp_standardize_inv c).eq_of_card_filter_eq hg fun j => ?_
+    rw [← hcol j, ← hcA, sum_levelMatrix_left]
+    exact card_filter_comp_perm c w⁻¹ j
   refine ⟨w, fun a b hab heq => ?_, ?_, ?_⟩
   · refine (Tuple.standardize_lt_standardize_iff c a b).2 (Prod.Lex.toLex_lt_toLex.2 ?_)
     have hc : c a ≤ c b := ((Prod.Lex.le_iff.1 (hp hab.le)).resolve_left heq.not_lt).2
@@ -231,10 +212,8 @@ private theorem exists_levelMatrix_eq (hf : Monotone f) (hg : Monotone g) {A : M
   let e : Fin (Fintype.card X) ≃o X := Fintype.orderIsoFinOfCardEq X rfl
   let a : ι ≃ LinearExtension ι := linearExtensionEquiv
   let b : κ ≃ LinearExtension κ := linearExtensionEquiv
-  have ha : Monotone a := by
-    simpa only [a, coe_linearExtensionEquiv] using toLinearExtension.monotone
-  have hb : Monotone b := by
-    simpa only [b, coe_linearExtensionEquiv] using toLinearExtension.monotone
+  have ha : Monotone a := monotone_linearExtensionEquiv
+  have hb : Monotone b := monotone_linearExtensionEquiv
   let := Fintype.ofEquiv ι a
   let := Fintype.ofEquiv κ b
   obtain ⟨w, hw, hwi, hwA⟩ := exists_levelMatrix_eq_of_fin (f := a ∘ f ∘ e) (g := b ∘ g ∘ e)
@@ -243,9 +222,10 @@ private theorem exists_levelMatrix_eq (hf : Monotone f) (hg : Monotone g) {A : M
       -- The level sets have the same sizes after relabelling.
       convert (Matrix.hasMarginals_submatrix_equiv a.symm b.symm).2 hA using 1 <;>
         exact funext fun _ => card_equiv e.toEquiv fun x => by simp [Equiv.eq_symm_apply])
-  obtain ⟨hw', hwi'⟩ := (permCongr_lt_and_inv_lt_iff e).2
-    ⟨fun _ _ hlt heq => hw hlt (congrArg a heq), fun _ _ hlt heq => hwi hlt (congrArg b heq)⟩
-  refine ⟨e.toEquiv.permCongr w, hw', hwi', ?_⟩
+  refine ⟨e.toEquiv.permCongr w, e.permCongr_strictMonoOn_fibers_iff.2
+    fun _ _ hlt heq => hw hlt (congrArg a heq), ?_, ?_⟩
+  · rw [← Equiv.permCongr_inv, e.permCongr_strictMonoOn_fibers_iff]
+    exact fun _ _ hlt heq => hwi hlt (congrArg b heq)
   rw [levelMatrix_permCongr]
   ext i j
   simpa [levelMatrix_apply] using congrFun₂ hwA (a i) (b j)
@@ -263,7 +243,7 @@ noncomputable def levelMatrixEquiv (hf : Monotone f) (hg : Monotone g) :
         ∀ ⦃a b⦄, a < b → g a = g b → w⁻¹ a < w⁻¹ b} ≃
       {A : Matrix ι κ ℕ // A.HasMarginals (fun i => #{x | f x = i}) fun j => #{x | g x = j}} :=
   Equiv.ofBijective
-    (fun w => ⟨levelMatrix f g w, hasMarginals_levelMatrix f g w⟩)
+    (fun w => ⟨levelMatrix f g w, by simp⟩)
     ⟨fun w w' h => Subtype.ext <| eq_of_levelMatrix_eq hf hg w.property.1 w.property.2
         w'.property.1 w'.property.2 (congrArg Subtype.val h),
       fun A =>
@@ -301,15 +281,17 @@ theorem coe_levelMatrixEquiv_symm_apply (hf : Monotone f) (hg : Monotone g) {n :
     ((levelMatrixEquiv hf hg).symm A : Equiv.Perm X) =
       e.toEquiv.permCongr (Tuple.standardize fun k => b (ofLex (p (e k))).2) := by
   obtain ⟨⟨w, hw⟩, rfl⟩ := (levelMatrixEquiv hf hg).surjective A
+  simp only [coe_levelMatrixEquiv_apply] at hcard
   obtain rfl := eq_toLex_mk_of_card_eq_levelMatrix hf hg hw.1 hp hcard
   obtain ⟨v, rfl⟩ := e.toEquiv.permCongr.surjective w
   have hword : (fun k => b (ofLex (toLex (f (e k), g (e.toEquiv.permCongr v (e k))))).2) =
       (b ∘ g ∘ e) ∘ v := by
     ext k
     simp
+  have hinv := hw.2
+  rw [← Equiv.permCongr_inv, e.permCongr_strictMonoOn_fibers_iff] at hinv
   rw [Equiv.symm_apply_apply, hword, (Tuple.standardize_comp_eq_self_iff
-    (hb.comp (hg.comp e.monotone))).2 fun _ _ hlt heq =>
-      ((permCongr_lt_and_inv_lt_iff e).1 hw).2 hlt (hbi heq)]
+    (hb.comp (hg.comp e.monotone))).2 fun _ _ hlt heq => hinv hlt (hbi heq)]
 
 /-- **The number of permutations increasing on blocks**: for monotone labellings `f` and `g` of a
 finite linear order `X`, the permutations that are increasing on the level sets of `f`, with inverse

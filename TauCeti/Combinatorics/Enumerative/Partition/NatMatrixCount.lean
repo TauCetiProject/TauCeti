@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.Data.Finsupp.OrderedCoupling.Existence
-import TauCeti.Data.Finsupp.Prod
 
 /-!
 # Matrices of natural numbers with partition margins
@@ -23,8 +21,7 @@ monomial taken from each factor `h_{μᵢ}`.
 
 Transposing a matrix exchanges its margins, so `N_{μν} = N_{νμ}`, and `N_{μν}` is never zero: a
 matrix of natural numbers with prescribed row and column sums exists as soon as the two totals
-agree, for instance the staircase coupling of the two margins
-(`Finsupp.exists_nonneg_isChain_mapDomain`).
+agree (`TauCeti.marginMatrices_nonempty_iff`).
 
 ## Main definitions
 
@@ -86,20 +83,7 @@ theorem natMatrixCount_comm (μ ν : n.Partition) : natMatrixCount μ ν = natMa
 /-- **`N_{μν}` is positive**: a matrix of natural numbers with row sums the parts of `μ` and
 column sums the parts of `ν` exists, since both margins sum to `n`. -/
 theorem natMatrixCount_pos (μ ν : n.Partition) : 0 < natMatrixCount μ ν := by
-  have hsum (ξ : n.Partition) :
-      (Finsupp.equivFunOnFinite.symm fun i : Fin ξ.parts.card => (ofPartition ξ).rowLen i).sum
-        (fun _ r => r) = n := by
-    rw [Finsupp.sum_fintype _ _ fun _ => rfl, Finsupp.coe_equivFunOnFinite_symm,
-      YoungDiagram.sum_fin_rowLen_ofPartition]
-  -- A coupling of the two margins, read as a matrix, has the required row and column sums.
-  obtain ⟨w, -, -, hrow, hcol⟩ := Finsupp.exists_nonneg_isChain_mapDomain _ _
-    _root_.zero_le _root_.zero_le ((hsum μ).trans (hsum ν).symm)
-  rw [natMatrixCount_eq_card, Finset.card_pos]
-  refine ⟨.of fun i j => w (i, j), mem_marginMatrices.2 <|
-    (Matrix.hasMarginals_def _ _ _).2 ⟨fun i => ?_, fun j => ?_⟩⟩
-  · simp only [Matrix.of_apply]
-    rw [← Finsupp.mapDomain_fst_apply, hrow, Finsupp.coe_equivFunOnFinite_symm]
-  · simp only [Matrix.of_apply]
-    rw [← Finsupp.mapDomain_snd_apply, hcol, Finsupp.coe_equivFunOnFinite_symm]
+  rw [natMatrixCount_eq_card, Finset.card_pos, marginMatrices_nonempty_iff,
+    YoungDiagram.sum_fin_rowLen_ofPartition, YoungDiagram.sum_fin_rowLen_ofPartition]
 
 end Nat.Partition

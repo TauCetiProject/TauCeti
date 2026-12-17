@@ -45,8 +45,8 @@ lemma le_of_ofLinearExtension_le {a b : LinearExtension S}
     (h : ofLinearExtension a ≤ ofLinearExtension b) : a ≤ b :=
   (toLinearExtension (α := S)).monotone h
 
-/-- The identity map from `S` to its linear extension, as an equivalence. It is monotone, since it
-is `toLinearExtension`; its inverse `TauCeti.ofLinearExtension` need not be. -/
+/-- The identity map from `S` to its linear extension, as an equivalence. It is monotone
+(`TauCeti.monotone_linearExtensionEquiv`); its inverse `TauCeti.ofLinearExtension` need not be. -/
 noncomputable def linearExtensionEquiv : S ≃ LinearExtension S :=
   ⟨toLinearExtension, ofLinearExtension, ofLinearExtension_toLinearExtension,
     toLinearExtension_ofLinearExtension⟩
@@ -57,6 +57,10 @@ lemma coe_linearExtensionEquiv : ⇑(linearExtensionEquiv (S := S)) = toLinearEx
 @[simp]
 lemma coe_linearExtensionEquiv_symm :
     ⇑(linearExtensionEquiv (S := S)).symm = ofLinearExtension := (rfl)
+
+/-- The identification of `S` with its linear extension is monotone. -/
+lemma monotone_linearExtensionEquiv : Monotone (linearExtensionEquiv (S := S)) := by
+  simpa only [coe_linearExtensionEquiv] using toLinearExtension.monotone
 
 instance [Finite S] : Finite (LinearExtension S) :=
   .of_equiv S linearExtensionEquiv

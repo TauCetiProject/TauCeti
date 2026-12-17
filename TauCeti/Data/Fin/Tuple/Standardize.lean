@@ -86,7 +86,7 @@ theorem standardize_eq_one_iff {i : Fin n → α} : standardize i = 1 ↔ Monoto
 exactly when its inverse is increasing on every level set of `g`. -/
 theorem standardize_comp_eq_self_iff {g : Fin n → α} (hg : Monotone g) {w : Equiv.Perm (Fin n)} :
     standardize (g ∘ w) = w ↔ ∀ ⦃a b : Fin n⦄, a < b → g a = g b → w⁻¹ a < w⁻¹ b := by
-  have hcomp : (g ∘ w) ∘ ⇑w⁻¹ = g := by ext x; simp
+  have hcomp : (g ∘ w) ∘ ⇑w⁻¹ = g := by rw [Equiv.Perm.inv_def, Equiv.comp_symm_eq]
   rw [standardize_def, inv_eq_iff_eq_inv, eq_comm, eq_sort_iff, hcomp, and_iff_right hg]
   -- What remains is stability, with weak inequalities.
   simpa [IsStable] using w⁻¹.injective.forall_le_imp_le_iff_forall_lt_imp_lt (f := g)
