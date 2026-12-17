@@ -47,9 +47,7 @@ theorem rankLocus_prodBaseChange_diagonal_eq_bot_iff [FiniteDimensional K (K ⊗
     | add x y hx hy => simp [hx, hy]
   have hker : LinearMap.ker (q.comp (δ.baseChange K)) = N.toSubmodule ⊓ P.toSubmodule := by
     ext x
-    unfold q
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, mem_prodBaseChange_iff, hd, Submodule.mem_inf]
+    simp [q, mem_prodBaseChange_iff, hd]
   have h := LinearMap.finrank_range_add_finrank_ker (q.comp (δ.baseChange K))
   rw [hker] at h
   rw [rankLocus_eq_bot_iff, ← LinearMap.range_baseChange, ← LinearMap.range_comp]

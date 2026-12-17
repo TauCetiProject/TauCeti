@@ -61,7 +61,7 @@ noncomputable def sumInrCoord : (κ → R) →ₗ[R] M :=
     (LinearMap.inr R _ _)
 
 /-- The left coordinate map sends a standard basis vector to its left block vector. -/
-@[simp] theorem sumInlCoord_basisFun (i : ι) :
+theorem sumInlCoord_basisFun (i : ι) :
     b.sumInlCoord (Pi.basisFun R ι i) = b (.inl i) := by
   classical
   apply b.equivFun.injective
@@ -69,7 +69,7 @@ noncomputable def sumInrCoord : (κ → R) →ₗ[R] M :=
   cases j <;> simp [sumInlCoord, Pi.basisFun_apply, Pi.single_apply, eq_comm]
 
 /-- The right coordinate map sends a standard basis vector to its right block vector. -/
-@[simp] theorem sumInrCoord_basisFun (j : κ) :
+theorem sumInrCoord_basisFun (j : κ) :
     b.sumInrCoord (Pi.basisFun R κ j) = b (.inr j) := by
   classical
   apply b.equivFun.injective

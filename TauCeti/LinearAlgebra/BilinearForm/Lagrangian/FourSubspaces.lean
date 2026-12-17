@@ -78,14 +78,6 @@ theorem eq_bot_of_le_orthogonal_of_four_ranges {W : Submodule K V} [FiniteDimens
   rw [hbot, finrank_bot] at he
   exact Submodule.finrank_eq_zero.mp (by omega)
 
-private theorem symplectic_basis_pairings [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) K V}
-    (hb : BilinForm.toMatrix b B = Matrix.J ι K) (i j : ι) :
-    B (b (.inl i)) (b (.inl j)) = 0 ∧ B (b (.inr i)) (b (.inr j)) = 0 ∧
-    B (b (.inl i)) (b (.inr j)) = -(1 : Matrix ι ι K) i j ∧
-    B (b (.inr i)) (b (.inl j)) = (1 : Matrix ι ι K) i j := by
-  simp only [← toMatrix_apply b, hb]
-  simp [Matrix.J]
-
 private theorem graph_eq_orthogonal [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) K V}
     (hb : BilinForm.toMatrix b B = Matrix.J ι K)
     {D : (ι → K) →ₗ[K] (ι → K)} {a : ι → K}
@@ -101,7 +93,7 @@ private theorem graph_eq_orthogonal [Fintype ι] [DecidableEq ι] {b : Basis (ι
     simpa only [LinearMap.add_apply, LinearMap.comp_apply] using h
   · rw [finrank_pi, finrank_eq_card_basis b, Fintype.card_sum, two_mul]
   · intro i j
-    obtain ⟨hll, hrr, hlr, hrl⟩ := symplectic_basis_pairings hb i j
+    obtain ⟨hll, hrr, hlr, hrl⟩ := apply_basis_of_toMatrix_eq_J hb i j
     simp only [LinearMap.add_apply, LinearMap.comp_apply, hD, map_smul, map_add,
       Basis.sumInlCoord_basisFun, Basis.sumInrCoord_basisFun,
       LinearMap.smul_apply, smul_eq_mul, hll, hrr, hlr, hrl]
@@ -139,7 +131,7 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
     · rwa [finrank_pi, Fintype.card_fin]
     · intro i j
       simpa only [p, f, Basis.sumInrCoord_basisFun] using
-        (symplectic_basis_pairings hb i j).2.1
+        (apply_basis_of_toMatrix_eq_J hb i j).2.1
   · exact fun a ↦ graph_eq_orthogonal hb (hD a)
   · intro a ha W hW h₁ h₂ h₃ h₄
     have h0 : D 0 = 0 := p.ext fun i ↦ by simp [hD]
@@ -151,7 +143,7 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
     refine eq_bot_of_le_orthogonal_of_four_ranges hW p hef ?_ (hD a) ha h₂ h₁ h₃ h₄
     intro i
     simp only [p, e, f, Basis.sumInlCoord_basisFun, Basis.sumInrCoord_basisFun,
-      (symplectic_basis_pairings hb i i).2.2.1]
+      (apply_basis_of_toMatrix_eq_J hb i i).2.2.1]
     simp
 
 end BilinForm

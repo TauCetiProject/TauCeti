@@ -95,6 +95,8 @@ theorem isotropicProductLift_π (i : Fin r) :
       f i ≫ (schemeIsotropicLocus d ω).subschemeι := by
   let g : ∀ i, Over.mk p ⟶ isotropicFactors ω d r i := fun i ↦ Over.homMk (f i) (hf i)
   have he : isotropicProductLift ω d r p f hf ≫ isotropicFactorπ ω d r i = f i := by
+    -- The product lift and factor projection are the underlying maps of the limit
+    -- morphisms in the over category. Keep the family g bundled for the composition.
     change (Pi.lift g).left ≫ (Pi.π (isotropicFactors ω d r) i).left = f i
     rw [← Over.comp_left, Pi.lift_comp_π]
     dsimp only [g, isotropicFactors, Over.homMk_left]
