@@ -233,11 +233,98 @@ theorem mapSubst_obj (X : S.FreeMonoidal) :
       (quotientFunctor R').obj (σ.toFunctor.obj X) :=
   (rfl)
 
+/-- `mapSubst σ h` preserves tensor products of objects strictly. -/
+@[simp]
+theorem mapSubst_obj_tensor (X Y : S.Presented R) :
+    (mapSubst σ h).obj (X ⊗ Y) = (mapSubst σ h).obj X ⊗ (mapSubst σ h).obj Y := rfl
+
+/-- `mapSubst σ h` preserves the tensor unit strictly. -/
+@[simp]
+theorem mapSubst_obj_tensorUnit :
+    (mapSubst σ h).obj (𝟙_ (S.Presented R)) = 𝟙_ (T.Presented R') := rfl
+
 @[simp]
 theorem mapSubst_map {X Y : S.FreeMonoidal} (f : X ⟶ Y) :
     (mapSubst σ h).map ((quotientFunctor R).map f) =
       (quotientFunctor R').map (σ.toFunctor.map f) :=
   (rfl)
+
+/- The free-level computation rules are those of `FreeMonoidal.lift`, of which `σ.toFunctor` is
+an instance. -/
+
+/-- `mapSubst σ h` preserves left whiskering strictly. -/
+@[simp]
+theorem mapSubst_map_whiskerLeft (X : S.Presented R) {Y₁ Y₂ : S.Presented R} (f : Y₁ ⟶ Y₂) :
+    (mapSubst σ h).map (X ◁ f) = (mapSubst σ h).obj X ◁ (mapSubst σ h).map f := by
+  obtain ⟨f, rfl⟩ := (quotientFunctor R).map_surjective f
+  exact (congrArg (quotientFunctor R').map (FreeMonoidal.lift_map_whiskerLeft _ _ X.as f)).trans
+    (CategoryTheory.Quotient.whiskerLeft_map _ _).symm
+
+/-- `mapSubst σ h` preserves right whiskering strictly. -/
+@[simp]
+theorem mapSubst_map_whiskerRight {X₁ X₂ : S.Presented R} (f : X₁ ⟶ X₂) (Y : S.Presented R) :
+    (mapSubst σ h).map (f ▷ Y) = (mapSubst σ h).map f ▷ (mapSubst σ h).obj Y := by
+  obtain ⟨f, rfl⟩ := (quotientFunctor R).map_surjective f
+  exact (congrArg (quotientFunctor R').map (FreeMonoidal.lift_map_whiskerRight _ _ f Y.as)).trans
+    (CategoryTheory.Quotient.map_whiskerRight _ _).symm
+
+/-- `mapSubst σ h` preserves tensor products of morphisms strictly. -/
+@[simp]
+theorem mapSubst_map_tensorHom {X₁ Y₁ X₂ Y₂ : S.Presented R} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
+    (mapSubst σ h).map (f ⊗ₘ g) = (mapSubst σ h).map f ⊗ₘ (mapSubst σ h).map g := by
+  obtain ⟨f, rfl⟩ := (quotientFunctor R).map_surjective f
+  obtain ⟨g, rfl⟩ := (quotientFunctor R).map_surjective g
+  exact (congrArg (mapSubst σ h).map (CategoryTheory.Quotient.map_tensorHom_map f g)).trans
+    ((congrArg (quotientFunctor R').map (FreeMonoidal.lift_map_tensorHom _ _ f g)).trans
+      (CategoryTheory.Quotient.map_tensorHom_map _ _).symm)
+
+/-- `mapSubst σ h` sends the forward associator to the forward associator of `T.Presented R'`. -/
+@[simp]
+theorem mapSubst_map_associator_hom (X Y Z : S.Presented R) :
+    (mapSubst σ h).map (α_ X Y Z).hom =
+      (α_ ((mapSubst σ h).obj X) ((mapSubst σ h).obj Y) ((mapSubst σ h).obj Z)).hom :=
+  (congrArg (quotientFunctor R').map
+    (FreeMonoidal.lift_map_associator_hom _ _ X.as Y.as Z.as)).trans
+    (CategoryTheory.Quotient.associator_hom_obj _ _ _).symm
+
+/-- `mapSubst σ h` sends the inverse associator to the inverse associator of `T.Presented R'`. -/
+@[simp]
+theorem mapSubst_map_associator_inv (X Y Z : S.Presented R) :
+    (mapSubst σ h).map (α_ X Y Z).inv =
+      (α_ ((mapSubst σ h).obj X) ((mapSubst σ h).obj Y) ((mapSubst σ h).obj Z)).inv :=
+  (congrArg (quotientFunctor R').map
+    (FreeMonoidal.lift_map_associator_inv _ _ X.as Y.as Z.as)).trans
+    (CategoryTheory.Quotient.associator_inv_obj _ _ _).symm
+
+/- The unitor lemmas are not `@[simp]`, matching `FreeMonoidal.lift`. -/
+
+/-- `mapSubst σ h` sends the forward left unitor to the forward left unitor of
+`T.Presented R'`. -/
+theorem mapSubst_map_leftUnitor_hom (X : S.Presented R) :
+    (mapSubst σ h).map (λ_ X).hom = (λ_ ((mapSubst σ h).obj X)).hom :=
+  (congrArg (quotientFunctor R').map (FreeMonoidal.lift_map_leftUnitor_hom _ _ X.as)).trans
+    (CategoryTheory.Quotient.leftUnitor_hom_obj _).symm
+
+/-- `mapSubst σ h` sends the inverse left unitor to the inverse left unitor of
+`T.Presented R'`. -/
+theorem mapSubst_map_leftUnitor_inv (X : S.Presented R) :
+    (mapSubst σ h).map (λ_ X).inv = (λ_ ((mapSubst σ h).obj X)).inv :=
+  (congrArg (quotientFunctor R').map (FreeMonoidal.lift_map_leftUnitor_inv _ _ X.as)).trans
+    (CategoryTheory.Quotient.leftUnitor_inv_obj _).symm
+
+/-- `mapSubst σ h` sends the forward right unitor to the forward right unitor of
+`T.Presented R'`. -/
+theorem mapSubst_map_rightUnitor_hom (X : S.Presented R) :
+    (mapSubst σ h).map (ρ_ X).hom = (ρ_ ((mapSubst σ h).obj X)).hom :=
+  (congrArg (quotientFunctor R').map (FreeMonoidal.lift_map_rightUnitor_hom _ _ X.as)).trans
+    (CategoryTheory.Quotient.rightUnitor_hom_obj _).symm
+
+/-- `mapSubst σ h` sends the inverse right unitor to the inverse right unitor of
+`T.Presented R'`. -/
+theorem mapSubst_map_rightUnitor_inv (X : S.Presented R) :
+    (mapSubst σ h).map (ρ_ X).inv = (ρ_ ((mapSubst σ h).obj X)).inv :=
+  (congrArg (quotientFunctor R').map (FreeMonoidal.lift_map_rightUnitor_inv _ _ X.as)).trans
+    (CategoryTheory.Quotient.rightUnitor_inv_obj _).symm
 
 @[simp]
 theorem mapSubst_ε : Functor.LaxMonoidal.ε (mapSubst σ h) = 𝟙 _ :=
