@@ -20,7 +20,7 @@ import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
-# Row-stochastic matrices: transition couplings and discounted resolvents
+# Row-stochastic matrices: transition couplings, discounted resolvents, and determinants
 
 Given two vectors `p q : ι → R` on a finite index type with equal total sum and `q` nonnegative
 over a linearly ordered field, `Matrix.exists_mem_rowStochastic_vecMul_eq` constructs a
@@ -37,6 +37,10 @@ invertible, and its inverse `Ring.inverse (1 - c • P)`, the discounted resolve
 discrete maximum principle `Matrix.nonneg_of_eq_add_smul_mulVec`, without norms or series: a
 solution of `x = b + c • P *ᵥ x` with `b ≥ 0` is nonnegative, because at a minimal coordinate
 `x i ≥ c x i`.
+
+A row-stochastic matrix has permanent at most `1` (`Matrix.permanent_le_one_of_mem_rowStochastic`),
+and over a linearly ordered commutative ring it satisfies `|P.det| = 1` if and only if it is a
+permutation matrix (`Matrix.abs_det_eq_one_iff_exists_permMatrix_of_mem_rowStochastic`).
 
 ## Main results
 
@@ -293,8 +297,8 @@ theorem permanent_le_one_of_mem_rowStochastic {R : Type*} [CommSemiring R] [Part
 
 /-- If a row-stochastic matrix has permanent `1`, then `∏ x, P x (f x) = 0` for every non-bijective
 function `f : S → S`. -/
-theorem prod_eq_zero_of_not_bijective_of_permanent_eq_one {R : Type*} [CommRing R]
-    [LinearOrder R] [IsStrictOrderedRing R] {P : Matrix S S R}
+theorem prod_eq_zero_of_mem_rowStochastic_of_permanent_eq_one_of_not_bijective {R : Type*}
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {P : Matrix S S R}
     (hP : P ∈ Matrix.rowStochastic R S) (hperm : P.permanent = 1)
     {f : S → S} (hf : ¬ Function.Bijective f) :
     ∏ x, P x (f x) = 0 := by
@@ -309,8 +313,8 @@ theorem prod_eq_zero_of_not_bijective_of_permanent_eq_one {R : Type*} [CommRing 
 
 /-- A row-stochastic matrix whose entries vanish off the graph of a permutation `σ` equals
 `σ.permMatrix R`. -/
-theorem eq_permMatrix_of_mem_rowStochastic {R : Type*} [CommSemiring R] [PartialOrder R]
-    [IsOrderedRing R] {P : Matrix S S R} (hP : P ∈ Matrix.rowStochastic R S)
+theorem eq_permMatrix_of_mem_rowStochastic_of_forall_ne_eq_zero {R : Type*} [CommSemiring R]
+    [PartialOrder R] [IsOrderedRing R] {P : Matrix S S R} (hP : P ∈ Matrix.rowStochastic R S)
     {σ : Equiv.Perm S} (hzero : ∀ x y, y ≠ σ x → P x y = 0) :
     P = σ.permMatrix R := by
   ext x y
@@ -342,11 +346,11 @@ theorem abs_det_eq_one_iff_exists_permMatrix_of_mem_rowStochastic {R : Type*} [C
     by_contra! hx
     linarith [Finset.prod_eq_zero (f := fun z ↦ P z (σ z)) (Finset.mem_univ x)
       (le_antisymm hx (hnn x (σ x)))]
-  refine ⟨σ, eq_permMatrix_of_mem_rowStochastic hP fun x y hy ↦ ?_⟩
+  refine ⟨σ, eq_permMatrix_of_mem_rowStochastic_of_forall_ne_eq_zero hP fun x y hy ↦ ?_⟩
   let f : S → S := Function.update σ x y
   have hne : σ.symm y ≠ x := fun h ↦ hy (by rw [← h, Equiv.apply_symm_apply])
   have hf0 : ∏ z, P z (f z) = 0 :=
-    prod_eq_zero_of_not_bijective_of_permanent_eq_one hP hperm fun hbij ↦
+    prod_eq_zero_of_mem_rowStochastic_of_permanent_eq_one_of_not_bijective hP hperm fun hbij ↦
       hne (hbij.1 (by simp [f, Function.update_of_ne hne]))
   rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ x)] at hf0
   have hrest : ∏ z ∈ Finset.univ.erase x, P z (f z) ≠ 0 :=

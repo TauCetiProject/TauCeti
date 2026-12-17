@@ -30,8 +30,9 @@ yields a nonempty submultiset `S` and an element `q` with `q ::ₘ S ≤ D`, `S.
 * `Multiset.exists_cons_le_prod_le_and_lt_mul_prod`,
   `Multiset.exists_cons_le_sum_le_and_lt_add_sum`: maximal submultiset product/sum below a
   threshold `n`.
-* `Multiset.sum_map_eq_iff_of_le`: if `f ≤ g` pointwise on `s`, then `(s.map f).sum = (s.map g).sum`
-  if and only if `f = g` on `s`.
+* `Multiset.prod_map_eq_iff_of_le`, `Multiset.sum_map_eq_iff_of_le`: if `f ≤ g` pointwise on `s`,
+  then `(s.map f).prod = (s.map g).prod` (resp. `(s.map f).sum = (s.map g).sum`) if and only if
+  `f = g` on `s`.
 -/
 
 public section

@@ -101,7 +101,7 @@ theorem spectrum_transitionMatrix_sub_stationaryMatrix :
   rcases eq_or_ne z 1 with rfl | hz1
   · simpa using h1
   -- Otherwise compare the characteristic polynomials through Brauer's identity at `z`.
-  have h := congrArg (eval z) (charpoly_map_sub_stationaryMatrix κ π)
+  have h := congrArg (eval z) (charpoly_map_transitionMatrix_sub_stationaryMatrix κ π)
   simp only [eval_mul, eval_sub, eval_X, eval_one] at h
   rw [Matrix.mem_spectrum_iff_isRoot_charpoly, IsRoot.def, Set.mem_insert_iff, Set.mem_sdiff,
     Set.mem_singleton_iff, Matrix.mem_spectrum_iff_isRoot_charpoly, IsRoot.def]

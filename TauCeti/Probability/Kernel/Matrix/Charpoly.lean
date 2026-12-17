@@ -30,7 +30,7 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measurable
 
 /-- **Brauer's identity**: for a Markov kernel `κ` and any probability measure `π` (not necessarily
 stationary), `(X - 1) * χ_{P - Π} = X * χ_P`. -/
-theorem charpoly_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
+theorem charpoly_transitionMatrix_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
     (π : Measure S) [IsProbabilityMeasure π] :
     (X - 1) * (κ.transitionMatrix - π.stationaryMatrix).charpoly =
       X * κ.transitionMatrix.charpoly := by
@@ -48,22 +48,23 @@ theorem charpoly_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
 
 /-- Complexified **Brauer's identity**: for a Markov kernel `κ` and any probability measure `π`,
 `(X - 1) * χ_{(P - Π)_ℂ} = X * χ_{P_ℂ}`. -/
-theorem charpoly_map_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
+theorem charpoly_map_transitionMatrix_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
     (π : Measure S) [IsProbabilityMeasure π] :
     (X - 1) * ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)).charpoly =
       X * (κ.transitionMatrix.map (algebraMap ℝ ℂ)).charpoly := by
-  have hmap := congrArg (Polynomial.map (algebraMap ℝ ℂ)) (charpoly_sub_stationaryMatrix κ π)
+  have hmap := congrArg (Polynomial.map (algebraMap ℝ ℂ))
+    (charpoly_transitionMatrix_sub_stationaryMatrix κ π)
   simpa only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_one,
     ← Matrix.charpoly_map] using hmap
 
 /-- For a Markov kernel `κ` and any probability measure `π`, the complex characteristic roots of
 `P - Π` are `0` together with the complex characteristic roots of `P` with one copy of `1`
 removed. -/
-theorem roots_charpoly_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
+theorem roots_charpoly_transitionMatrix_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
     (π : Measure S) [IsProbabilityMeasure π] :
     ((κ.transitionMatrix - π.stationaryMatrix).charpoly.map (algebraMap ℝ ℂ)).roots =
       0 ::ₘ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1 := by
-  have hr := congrArg Polynomial.roots (charpoly_map_sub_stationaryMatrix κ π)
+  have hr := congrArg Polynomial.roots (charpoly_map_transitionMatrix_sub_stationaryMatrix κ π)
   have hne₁ : (X - 1 : ℂ[X]) *
       ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)).charpoly ≠ 0 :=
     mul_ne_zero (monic_X_sub_C (1 : ℂ)).ne_zero (Matrix.charpoly_monic _).ne_zero
