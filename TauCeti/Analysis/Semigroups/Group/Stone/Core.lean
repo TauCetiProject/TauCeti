@@ -65,16 +65,6 @@ namespace StronglyContinuousGroup
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (U : StronglyContinuousGroup H) (hU : U.IsUnitary)
 
-omit [CompleteSpace H] in
-/-- On the generator domain, the real generator of a unitary group is `i` times its Stone
-generator. -/
-private theorem generator_eq_I_smul_stoneGenerator (x : H) (hx : x ∈ U.domain) :
-    U.generator ⟨x, by rw [U.generator_domain]; exact hx⟩ =
-      Complex.I • U.stoneGenerator hU
-        ⟨x, by rw [U.stoneGenerator_domain, U.mem_complexDomain_iff]; exact hx⟩ := by
-  rw [U.stoneGenerator_apply, smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul,
-    U.complexGenerator_apply]
-
 /-- **The scalar orbit of an eigen-relation.** Let `c` have positive imaginary part and let `y`
 satisfy `⟪y, A z⟫ = conj c ⟪y, z⟫` for every `z = U t x` with `t ≥ 0`, where `A` is the Stone
 generator. Then `y` is orthogonal to `x`: the pairing `f t = ⟪y, U t x⟫` solves `f' = i conj c f`

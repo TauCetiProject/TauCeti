@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Maximality of self-adjoint partial operators
@@ -60,6 +61,24 @@ theorem eq_of_le_of_isSelfAdjoint {A B : H →ₗ.[𝕜] H}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (hAB : A ≤ B) : A = B :=
   eq_of_le_of_isFormalAdjoint hA hB.isFormalAdjoint hAB
 
+/-- **One vanishing deficiency subspace determines the adjoint.** Let `B` be a self-adjoint
+extension of a densely defined `A` and `c` a nonreal scalar. If the deficiency subspace
+`N_c(A) = ker (A† - c)` is zero, then `A† = B`. -/
+theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot {A B : H →ₗ.[𝕜] H}
+    (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) {c : 𝕜}
+    (hc : RCLike.im c ≠ 0) (h : A.deficiencySubspace c = ⊥) : A† = B := by
+  have hBA : B ≤ A† := (isSelfAdjoint_def.mp hB).ge.trans (adjoint_anti hAB hA)
+  -- `c - B` is surjective, and `c - A†` is injective because its kernel is `N_c(A) = 0`.
+  refine (eq_of_le_of_smul_sub_surjective_of_injective hBA (hB.smul_sub_surjective hc)
+    fun x x' hxx' => Subtype.ext ?_).symm
+  beta_reduce at hxx'
+  have hmem : (x : H) - x' ∈ A.deficiencySubspace c := by
+    refine (mem_deficiencySubspace_iff_adjoint hA).mpr ⟨sub_mem x.property x'.property, ?_⟩
+    rw [show (⟨(x : H) - x', sub_mem x.property x'.property⟩ : A†.domain) = x - x' from rfl,
+      map_sub]
+    linear_combination (norm := module) -hxx'
+  rwa [h, Submodule.mem_bot, sub_eq_zero] at hmem
+
 open scoped ComplexConjugate in
 /-- **Deficiency spaces of an operator with a self-adjoint extension.** Let `B` be a self-adjoint
 extension of a densely defined `A` and `c` a nonreal scalar. If `ker (A† - c) = 0`, then
@@ -68,48 +87,15 @@ extension of a densely defined `A` and `c` a nonreal scalar. If `ker (A† - c) 
 theorem _root_.IsSelfAdjoint.ker_subScalar_adjoint_conj_eq_bot {A B : H →ₗ.[𝕜] H}
     (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) {c : 𝕜}
     (hc : RCLike.im c ≠ 0) (h : (A†.subScalar c).ker = ⊥) : (A†.subScalar (conj c)).ker = ⊥ := by
-  have hBA : B ≤ A† := (isSelfAdjoint_def.mp hB).ge.trans (adjoint_anti hAB hA)
-  rw [Submodule.eq_bot_iff]
+  -- The kernel of `A† - c` is the deficiency subspace `N_c(A)`, so `A† = B`, and the
+  -- self-adjoint `B` has no nonreal eigenvalue `conj c`.
+  have hdef : A.deficiencySubspace c = ⊥ :=
+    (Submodule.ext fun _ => (mem_deficiencySubspace_iff_adjoint hA).trans
+      mem_ker_subScalar_iff.symm).trans h
+  rw [hB.adjoint_eq_of_le_of_deficiencySubspace_eq_bot hAB hA hc hdef, Submodule.eq_bot_iff]
   intro e he
-  obtain ⟨he, hAe⟩ := mem_ker_subScalar_iff.mp he
-  obtain ⟨x, hx⟩ := hB.smul_sub_surjective hc (c • e - A† ⟨e, he⟩)
-  have hx : c • (x : H) - B x = c • e - A† ⟨e, he⟩ := hx
-  have hxA : A† ⟨x, hBA.1 x.property⟩ = B x := (hBA.2 rfl).symm
-  have hy : e - (x : H) ∈ (A†.subScalar c).ker := by
-    refine mem_ker_subScalar_iff.mpr ⟨sub_mem he (hBA.1 x.property), ?_⟩
-    have hsub : A† ⟨e - x, sub_mem he (hBA.1 x.property)⟩ = A† ⟨e, he⟩ - A† ⟨x, hBA.1 x.property⟩ :=
-      (congrArg A† (Subtype.ext (by rw [Submodule.coe_sub]))).trans (A†.map_sub _ _)
-    rw [hsub, hxA, smul_sub]
-    rw [← sub_eq_zero] at hx ⊢
-    rw [← hx]
-    abel
-  rw [h, Submodule.mem_bot, sub_eq_zero] at hy
-  subst hy
-  exact hB.isFormalAdjoint.eq_zero_of_apply_eq_smul (by simpa using hc) (hxA.symm.trans hAe)
-
-/-- **One vanishing deficiency subspace determines the adjoint.** Let `B` be a self-adjoint
-extension of a densely defined `A` and `c` a nonreal scalar. If the deficiency subspace
-`N_c(A) = ker (A† - c)` is zero, then `A† = B`. -/
-theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot {A B : H →ₗ.[𝕜] H}
-    (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) {c : 𝕜}
-    (hc : RCLike.im c ≠ 0) (h : A.deficiencySubspace c = ⊥) : A† = B := by
-  have hBA : B ≤ A† := (isSelfAdjoint_def.mp hB).ge.trans (adjoint_anti hAB hA)
-  refine (eq_of_le_of_domain_eq hBA (le_antisymm hBA.1 fun y hy => ?_)).symm
-  obtain ⟨x, hx⟩ := hB.smul_sub_surjective hc (c • y - A† ⟨y, hy⟩)
-  have hx : c • (x : H) - B x = c • y - A† ⟨y, hy⟩ := hx
-  have hxA : A† ⟨x, hBA.1 x.property⟩ = B x := (hBA.2 rfl).symm
-  have hyx : y - (x : H) ∈ A.deficiencySubspace c := by
-    refine (mem_deficiencySubspace_iff_adjoint hA).mpr ⟨sub_mem hy (hBA.1 x.property), ?_⟩
-    have hsub : A† ⟨y - x, sub_mem hy (hBA.1 x.property)⟩ =
-        A† ⟨y, hy⟩ - A† ⟨x, hBA.1 x.property⟩ :=
-      (congrArg A† (Subtype.ext (by rw [Submodule.coe_sub]))).trans (A†.map_sub _ _)
-    rw [hsub, hxA, smul_sub]
-    rw [← sub_eq_zero] at hx ⊢
-    rw [← hx]
-    abel
-  rw [h, Submodule.mem_bot, sub_eq_zero] at hyx
-  rw [hyx]
-  exact x.property
+  obtain ⟨he, hBe⟩ := mem_ker_subScalar_iff.mp he
+  exact hB.isFormalAdjoint.eq_zero_of_apply_eq_smul (by simpa using hc) hBe
 
 /-- **One vanishing deficiency subspace determines the closure.** Let `B` be a self-adjoint
 extension of a densely defined `A` and `c` a nonreal scalar. If the deficiency subspace
