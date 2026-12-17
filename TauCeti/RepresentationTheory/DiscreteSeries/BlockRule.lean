@@ -45,8 +45,8 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_ceil`: symmetries, monotonicity in the gap,
   nonvanishing, and recentered and floor/ceiling characterizations.
 * `TauCeti.DiscreteSeries.IsMatchedPair`: the pairs of entries that a signed matching matches;
-  `.symm`, `.abs_lt`, and `.left_eq_of_isMatchedPair`, `.right_eq_of_isMatchedPair`: matched
-  partners are unique.
+  `.symm`, `.abs_lt`, `.mul_eq_iff_pos`, and `.left_eq_of_isMatchedPair`,
+  `.right_eq_of_isMatchedPair`: matched partners are unique.
 * `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair`: the matched pairs next to a given
   pair of entries.
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
@@ -513,9 +513,19 @@ variable {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
 /-- A matched entry is not central: its shifted entry exceeds `|card ι₂ - card ι₁|` in absolute
 value. -/
 theorem IsMatchedPair.abs_lt {c : ι₁} {r : ι₂} (h : IsMatchedPair s t γ γ' l l' c r) :
-    |(card ι₂ : ℤ) - card ι₁| < |shiftedEntry γ (card ι₁) l' r| := by
-  refine h.2.trans_le ((le_abs_self _).trans_eq ?_)
-  rw [abs_mul, Int.abs_eq_natAbs, Int.units_natAbs, Nat.cast_one, one_mul]
+    |(card ι₂ : ℤ) - card ι₁| < |shiftedEntry γ (card ι₁) l' r| :=
+  h.2.trans_le ((le_abs_self _).trans_eq (Int.abs_units_mul _ _))
+
+/-- The product of the signs of a matched pair is the sign `u` for which `u` times the common
+shifted entry is positive. -/
+theorem IsMatchedPair.mul_eq_iff_pos {c : ι₁} {r : ι₂} {u : ℤˣ}
+    (h : IsMatchedPair s t γ γ' l l' c r) :
+    t r * s c = u ↔ 0 < (u : ℤ) * shiftedEntry γ (card ι₁) l' r := by
+  have hpos := (abs_nonneg _).trans_lt h.2
+  refine ⟨fun hu ↦ hu ▸ hpos, fun hu ↦ ?_⟩
+  by_contra hne
+  rw [Int.units_ne_iff_eq_neg.1 hne, Units.val_neg, neg_mul] at hpos
+  omega
 
 /-- If `l` is injective, an entry of `l'` is matched with at most one entry of `l`. -/
 theorem IsMatchedPair.left_eq_of_isMatchedPair (hl : l.Injective) {c d : ι₁} {r : ι₂}
@@ -540,41 +550,46 @@ theorem IsMatching.lt_or_exists_isMatchedPair {gap : ℕ} (h : IsMatching gap s 
         IsMatchedPair s t γ γ' l l' c r') ∨
       ∃ c', s c' = s c ∧ (s c * t r : ℤˣ) * l c < (s c * t r : ℤˣ) * l c' ∧
         IsMatchedPair s t γ γ' l l' c' r := by
+  set u := s c * t r
+  have hl (i j : ι₁) : (u : ℤ) * shiftedEntry γ' (card ι₂) l i -
+      u * shiftedEntry γ' (card ι₂) l j = u * l i - u * l j := by
+    rw [← mul_sub, ← mul_sub, shiftedEntry_sub_shiftedEntry]
+  have hl' (i j : ι₂) : (u : ℤ) * shiftedEntry γ (card ι₁) l' i -
+      u * shiftedEntry γ (card ι₁) l' j = u * l' i - u * l' j := by
+    rw [← mul_sub, ← mul_sub, shiftedEntry_sub_shiftedEntry]
+  have habs (y : ℤ) : |(u : ℤ) * y| = |y| := Int.abs_units_mul u y
   refine or_iff_not_imp_left.2 fun hfar ↦ ?_
-  have hl (i j : ι₁) := shiftedEntry_sub_shiftedEntry γ' (card ι₂) l i j
-  have hl' (i j : ι₂) := shiftedEntry_sub_shiftedEntry γ (card ι₁) l' i j
+  rw [Units.val_neg, neg_mul, not_lt] at hfar
   -- `c` is not central, so it is matched with an `r'`, and `r'` has the sign of `r`.
   obtain ⟨r', hr'⟩ : ∃ r', IsMatchedPair s t γ γ' l l' c r' :=
-    (h.left_matched_or_central c).resolve_right fun hc ↦ hfar <| by
-      have := abs_lt.1 hc
-      rcases Int.units_eq_one_or (s c * t r) with hu | hu <;> simp [hu] <;> omega
-  obtain ⟨heq, hlt⟩ := isMatchedPair_iff.1 hr'
-  have hsign : t r' = t r := by
-    rcases Int.units_eq_one_or (s c) with h1 | h1 <;> rcases Int.units_eq_one_or (t r) with h2 | h2
-      <;> rcases Int.units_eq_one_or (t r') with h3 | h3 <;> simp [h1, h2, h3] at hfar hlt ⊢ <;>
-      grind
-  rcases lt_trichotomy (((s c * t r : ℤˣ) : ℤ) * l' r) ((s c * t r : ℤˣ) * l' r') with
-    hout | hout | hout
+    (h.left_matched_or_central c).resolve_right fun hc ↦ by
+      rw [← habs, abs_lt] at hc
+      omega
+  have hlt := hr'.abs_lt
+  rw [hr'.1, ← habs (shiftedEntry γ' _ l c), lt_abs, abs_lt, abs_lt] at hlt
+  have hpos : |(card ι₂ : ℤ) - card ι₁| < u * shiftedEntry γ (card ι₁) l' r' := by
+    rw [hr'.1, abs_lt]
+    omega
+  have hsign : t r' = t r := mul_right_cancel <|
+    (hr'.mul_eq_iff_pos.2 ((abs_nonneg _).trans_lt hpos)).trans (mul_comm _ _)
+  rcases lt_trichotomy ((u : ℤ) * l' r) (u * l' r') with hout | hout | hout
   · exact .inr (.inl ⟨r', hsign, hout, hr'⟩)
   · obtain rfl := h.right.injective (mul_left_cancel₀ (Units.ne_zero _) hout)
     exact .inl hr'
   · -- `r` is further out than `r'`, so it is matched with a `c'` too.
-    have hbig : |(card ι₂ : ℤ) - card ι₁| < (s c * t r : ℤˣ) * shiftedEntry γ (card ι₁) l' r := by
+    have hbig : |(card ι₂ : ℤ) - card ι₁| < u * shiftedEntry γ (card ι₁) l' r := by
       have := hl' r r'
-      rw [hsign, mul_comm (t r)] at hlt
-      rcases Int.units_eq_one_or (s c * t r) with hu | hu <;> simp [hu] at hlt hout ⊢ <;> omega
+      omega
     obtain ⟨c', hc'⟩ : ∃ c', IsMatchedPair s t γ γ' l l' c' r :=
       (h.right_matched_or_central r).resolve_right fun hr ↦ by
-        rcases Int.units_eq_one_or (s c * t r) with hu | hu <;> simp [hu] at hbig <;> grind
-    obtain ⟨heq', hlt'⟩ := isMatchedPair_iff.1 hc'
-    refine .inr (.inr ⟨c', ?_, ?_, hc'⟩)
-    · rcases Int.units_eq_one_or (s c) with h1 | h1 <;>
-        rcases Int.units_eq_one_or (t r) with h2 | h2 <;>
-        rcases Int.units_eq_one_or (s c') with h3 | h3 <;>
-        simp [h1, h2, h3] at hbig hlt' ⊢ <;> grind
-    · have := hl c' c
-      have := hl' r r'
-      rcases Int.units_eq_one_or (s c * t r) with hu | hu <;> simp [hu] at hout ⊢ <;> omega
+        rw [← habs] at hr
+        exact lt_irrefl _ ((hbig.trans_le (le_abs_self _)).trans (hr.trans_le (le_abs_self _)))
+    refine .inr (.inr ⟨c', mul_left_cancel <|
+      (hc'.mul_eq_iff_pos.2 ((abs_nonneg _).trans_lt hbig)).trans (mul_comm _ _), ?_, hc'⟩)
+    have h1 := hl c' c
+    have h2 := hl' r r'
+    rw [← hc'.1, ← hr'.1] at h1
+    omega
 
 /-- **Comparison of sums along a matching.** `∑ c, G c ≤ ∑ r, F r` provided that `G c ≤ F r`
 for every matched pair `(c, r)`, that `0 ≤ F r` for every central `r` and that `G c ≤ 0` for

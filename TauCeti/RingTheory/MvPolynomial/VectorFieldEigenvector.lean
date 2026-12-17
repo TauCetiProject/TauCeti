@@ -11,11 +11,10 @@ import TauCeti.RingTheory.MvPolynomial.OrderAt
 /-!
 # Eigenvectors of linear vector fields and their zeros
 
-A linear vector field `∑ (j, i) ∈ S, X j ∂ i` on polynomials preserves the degree. If a nonzero
-polynomial `F` is an eigenvector of such a field of which only one term `X j ∂ i` is nonzero at a
-point `x`, then no monomial of least degree in the Taylor expansion of `F` at a zero `x` contains
-the variable `i`. Hence a nonzero `F` with `F x = 0` depends on a variable `i` for which there is
-no such field.
+A linear vector field on polynomials is a sum `∑ (k, l) ∈ S, X k ∂ l` over a set `S` of pairs of
+variables. This file shows that a nonzero polynomial `F` with a zero `x` depends on a variable `i`
+such that `F` is an eigenvector of no linear vector field whose only term that is nonzero at `x` is
+of the form `X j ∂ i`.
 
 ## Main results
 
@@ -33,11 +32,11 @@ public section
 
 namespace MvPolynomial
 
-variable {σ R : Type*} [CommRing R] [NoZeroDivisors R] [CharZero R]
+variable {σ R : Type*} [CommSemiring R] [NoZeroDivisors R] [CharZero R]
 
 /-- Let `F` be a nonzero polynomial that vanishes at `x`. Then `F` depends on a variable `i` such
-that `F` is an eigenvector of no linear vector field `∑ (j, i) ∈ S, X j ∂ i` whose only term that
-is nonzero at `x` is a multiple of `∂ i`. -/
+that `F` is an eigenvector of no linear vector field `∑ (k, l) ∈ S, X k ∂ l` with a pair
+`(j, i) ∈ S` such that `x j ≠ 0` and `x k = 0` for every other pair `(k, l) ∈ S`. -/
 theorem exists_pderiv_ne_zero_and_sum_X_mul_pderiv_ne_smul {F : MvPolynomial σ R} {x : σ → R}
     (hF : F ≠ 0) (hx : eval x F = 0) :
     ∃ i, pderiv i F ≠ 0 ∧ ∀ (S : Finset (σ × σ)) (j : σ), (j, i) ∈ S → x j ≠ 0 →
