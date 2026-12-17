@@ -357,7 +357,8 @@ private theorem exists_eventually_floerOperator_continuationNecks_preglueEnd_ae_
     exact ω.floerOperator_congr_data v rfl rfl
       (funext fun y ↦ (continuationHomotopy_of_nonpos hζ.1 y).symm)
   obtain ⟨c, hc⟩ := ω.exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le q hG'
-    hJe hx hxp hu hUF hv hvp hvF' hκ hux hdux hvx hdvx
+    hJe hx hxp (fun ζ hζ ↦ (contDiffAt_positiveEndChart_of_contDiffOn hu hζ).comp ζ
+      (contDiff_positiveEndChart q 1).contDiffAt) hUF hv hvp hvF' hκ hux hdux hvx hdvx
   refine ⟨c, ?_⟩
   filter_upwards [hc, eventually_ge_atTop (T + 2)] with R ⟨hcont, hbd⟩ hRT
   exact ⟨hcont, hbd, ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet

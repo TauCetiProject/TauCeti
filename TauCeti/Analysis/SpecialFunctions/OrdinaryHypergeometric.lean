@@ -63,6 +63,8 @@ transformations, are proved.
   first and third parameters, `₂F₁(−m, b; −m; z)` is the first `m + 1` binomial-series terms.
 * `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`: a terminating `₂F₁(−n, b; c; z)` is the sum of
   its first `n + 1` terms.
+* `TauCeti.differentiable_ordinaryHypergeometric_neg_nat`: a terminating `₂F₁(−n, b; c; ·)` is
+  differentiable everywhere.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
 * `TauCeti.ordinaryHypergeometric_contiguous_15_5_12`: Gauss's contiguous relation DLMF 15.5.12
@@ -333,6 +335,15 @@ theorem ordinaryHypergeometric_neg_natCast_neg_natCast [CharZero 𝕂] (m : ℕ)
     omega
   congr 1
   field_simp
+
+/-- A terminating `₂F₁(−n, b; c; ·)` is a polynomial, so it is differentiable everywhere, for all
+`b`, `c`. -/
+theorem differentiable_ordinaryHypergeometric_neg_nat {𝕂 𝔸 : Type*} [NontriviallyNormedField 𝕂]
+    [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸] (n : ℕ) (b c : 𝕂) :
+    Differentiable 𝕂 (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) := by
+  rw [show (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) = fun z ↦ _ from
+    funext (ordinaryHypergeometric_neg_nat_eq_sum n b c)]
+  fun_prop
 
 end Terminating
 
