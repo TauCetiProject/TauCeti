@@ -5,6 +5,7 @@ Authors: Tau Ceti Contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Basic
@@ -12,7 +13,6 @@ public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RayIdeal
 public import TauCeti.Geometry.Toric.Algebraic.Boundary
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Regular
-public import TauCeti.RingTheory.Smooth.MonoidAlgebra
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RingHom.Etale
 
