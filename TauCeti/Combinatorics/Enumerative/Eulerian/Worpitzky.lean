@@ -24,7 +24,8 @@ expansions of `xⁿ` in the binomial basis and of `Xⁿ` in the falling-factoria
 * `TauCeti.pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose` — the expansion of `xⁿ` in the
   binomial basis `C(x, j)` with coefficients `∑ₖ A(n, k) C(k, n - j)`.
 * `TauCeti.X_pow_eq_sum_sum_eulerianNumber_mul_choose_mul_descPochhammer` — the same expansion
-  of `Xⁿ` as a polynomial over a field of characteristic zero, in the falling-factorial basis.
+  of `Xⁿ` as a polynomial over a division ring of characteristic zero, in the falling-factorial
+  basis.
 
 ## References
 
@@ -84,22 +85,29 @@ theorem pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose (n x : ℕ) :
   refine sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
   ring
 
-/-- The expansion of `Xⁿ` in the falling-factorial basis over a field of characteristic zero, with
-the Eulerian coefficients `(∑ₖ A(n, k) C(k, n - j)) / j!`. -/
-theorem X_pow_eq_sum_sum_eulerianNumber_mul_choose_mul_descPochhammer {K : Type*} [Field K]
-    [CharZero K] (n : ℕ) :
+/-- The expansion of `Xⁿ` in the falling-factorial basis over a division ring of characteristic
+zero, with the Eulerian coefficients `(∑ₖ A(n, k) C(k, n - j)) / j!`. -/
+theorem X_pow_eq_sum_sum_eulerianNumber_mul_choose_mul_descPochhammer {K : Type*}
+    [DivisionRing K] [CharZero K] (n : ℕ) :
     (X ^ n : K[X]) = ∑ j ∈ range (n + 1),
       C (((∑ k ∈ range (n + 1), eulerianNumber n k * k.choose (n - j) : ℕ) : K) /
         (j.factorial : K)) * descPochhammer K j := by
-  refine eq_of_infinite_eval_eq _ _ (Set.infinite_of_injective_forall_mem
-    (f := (Nat.cast : ℕ → K)) Nat.cast_injective fun x => ?_)
-  simp only [Set.mem_ofPred_eq, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C,
-    descPochhammer_eval_eq_descFactorial, Nat.descFactorial_eq_factorial_mul_choose]
-  have h := congrArg (Nat.cast : ℕ → K) (pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose n x)
-  push_cast at h ⊢
-  rw [h]
-  refine sum_congr rfl fun j _ => ?_
-  have hf : (j.factorial : K) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
-  rw [← mul_assoc, div_mul_cancel₀ _ hf]
+  have hℚ : (X ^ n : ℚ[X]) = ∑ j ∈ range (n + 1),
+      C (((∑ k ∈ range (n + 1), eulerianNumber n k * k.choose (n - j) : ℕ) : ℚ) /
+        (j.factorial : ℚ)) * descPochhammer ℚ j := by
+    refine eq_of_infinite_eval_eq _ _ (Set.infinite_of_injective_forall_mem
+      (f := (Nat.cast : ℕ → ℚ)) Nat.cast_injective fun x => ?_)
+    simp only [Set.mem_ofPred_eq, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C,
+      descPochhammer_eval_eq_descFactorial, Nat.descFactorial_eq_factorial_mul_choose]
+    have h := congrArg (Nat.cast : ℕ → ℚ) (pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose n x)
+    push_cast at h ⊢
+    rw [h]
+    refine sum_congr rfl fun j _ => ?_
+    have hf : (j.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
+    rw [← mul_assoc, div_mul_cancel₀ _ hf]
+  have h := congrArg (Polynomial.map (Rat.castHom K)) hℚ
+  simp only [Polynomial.map_pow, map_X, Polynomial.map_sum, Polynomial.map_mul, map_C,
+    descPochhammer_map, map_div₀, map_natCast] at h
+  exact h
 
 end TauCeti
