@@ -27,7 +27,7 @@ Let `q d = coherenceConstantSq d`, a closed trigonometric expression in `d` buil
 
 ## Main results
 
-* `pathGraphRatioSq_eq_one_iff`: for `2 ≤ d`, `q d = 1 ↔ d = 2 ∨ d = 3`.
+* `pathGraphRatioSq_eq_one_iff`: `q d = 1 ↔ d = 2 ∨ d = 3`.
 * `pathGraphRatioSq_strictMonoOn`: `q` is strictly increasing on `{d | 3 ≤ d}`.
 * `one_lt_pathGraphRatioSq_lt`: `1 < q d < π² / 3 - 2` for `4 ≤ d`.
 * `tendsto_pathGraphRatio`: `pathGraphRatio d → pathGraphRatioLimit` as `d → ∞`.
@@ -53,8 +53,8 @@ noncomputable def pathGraphRatioSubOne (d : ℕ) : ℝ := pathGraphRatio d - 1
 /-- The excess of `pathGraphRatioLimit` over `1`. -/
 noncomputable def pathGraphRatioLimitSubOne : ℝ := pathGraphRatioLimit - 1
 
-/-- For `2 ≤ d`, `coherenceConstantSq d = 1` iff `d = 2` or `d = 3`. -/
-theorem pathGraphRatioSq_eq_one_iff {d : ℕ} (_hd : 2 ≤ d) :
+/-- `coherenceConstantSq d = 1` iff `d = 2` or `d = 3`. -/
+theorem pathGraphRatioSq_eq_one_iff {d : ℕ} :
     coherenceConstantSq d = 1 ↔ d = 2 ∨ d = 3 := by
   have h := massConstantSq_eq_zero_iff (d := d)
   rw [massConstantSq_def] at h
