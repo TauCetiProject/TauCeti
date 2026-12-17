@@ -173,7 +173,8 @@ theorem affineMSE_eq (hZ : IsSecondOrderField Z P) (c : ℝ) (w : ι → ℝ) :
         fun ω ↦ (Z x₀ ω - ∑ i, w i * Z (x i) ω) - c := by
       ext ω
       ring
-    rw [hfun, variance_sub_const hD.aestronglyMeasurable, ← obsCov_comp_id, crossCov_def]
+    rw [hfun, variance_sub_const hD.aestronglyMeasurable, ← obsCov_comp_id P Z x,
+      crossCov_def]
     exact variance_sub_sum_mul (hZ.memLp x₀) hY w
   rw [affineMSE_def]
   simp only [Pi.pow_apply] at hmom
@@ -198,7 +199,7 @@ theorem affineMSE_zero_eq_of_integral_eq_zero [IsFiniteMeasure P] {ε : T → Ω
   simp only [sub_zero]
   rw [← variance_of_integral_eq_zero (X := fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω)
       ((hε.memLp x₀).sub hS).aemeasurable hmean]
-  rw [← obsCov_comp_id, crossCov_def]
+  rw [← obsCov_comp_id P ε x, crossCov_def]
   exact variance_sub_sum_mul (hε.memLp x₀) hY w
 
 /-- **Completing the square**: if `𝐊v = 𝐤`, the mean squared error of `c + wᵀ𝐙` is
@@ -210,10 +211,10 @@ theorem affineMSE_eq_add_of_obsCov_mulVec_eq (hZ : IsSecondOrderField Z P) {v : 
         (w - v) ⬝ᵥ (obsCov P Z x *ᵥ (w - v)) := by
   -- Split off the squared bias as in `affineMSE_eq`, and complete the square in the variance.
   have hY : ∀ i, MemLp (Z (x i)) 2 P := fun i ↦ hZ.memLp (x i)
-  rw [← obsCov_comp_id, crossCov_def] at hv ⊢
+  rw [affineMSE_eq x x₀ hZ]
+  rw [← obsCov_comp_id P Z x, crossCov_def] at hv ⊢
   have h := (variance_sub_sum_mul (hZ.memLp x₀) hY w).symm.trans
     (variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq (hZ.memLp x₀) hY hv w)
-  rw [affineMSE_eq x x₀ hZ, ← obsCov_comp_id, crossCov_def]
   linarith
 
 /-- At a solution `v` of `𝐊v = 𝐤`, the affine predictor `m(x₀) + vᵀ(𝐙 − 𝐦)` has mean squared
@@ -230,7 +231,7 @@ omit [IsProbabilityMeasure P] in
 solution for every second-order field, whatever the rank of `𝐊`. -/
 theorem exists_obsCov_mulVec_eq_crossCov [IsFiniteMeasure P] (hZ : IsSecondOrderField Z P) :
     ∃ v, obsCov P Z x *ᵥ v = crossCov P Z x x₀ := by
-  rw [← obsCov_comp_id, crossCov_def]
+  rw [← obsCov_comp_id P Z x, crossCov_def]
   exact exists_obsCov_mulVec_eq_of_memLp (fun i ↦ hZ.memLp (x i)) (hZ.memLp x₀)
 
 /-- **Characterization of best affine predictors**: `c + wᵀ𝐙` is a best affine predictor of
@@ -300,7 +301,7 @@ theorem isBestAffinePredictor_iff_of_memLp {Y : ι → Ω → ℝ} (hY : ∀ i, 
   -- `Sum.inl` with predictand at `Sum.inr ()`; `Sum.elim` reduces on these constructors.
   have h := isBestAffinePredictor_iff Sum.inl (Sum.inr ())
     ((isSecondOrderField_iff.2 hY).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hψ)) c w
-  rwa [← obsCov_comp_id, crossCov_def] at h
+  rwa [← obsCov_comp_id P (Sum.elim Y fun _ ↦ ψ) Sum.inl, crossCov_def] at h
 
 /-- **A best affine predictor exists** for arbitrary square-integrable observations `Y` and
 predictand `ψ`. -/
