@@ -34,9 +34,10 @@ quantization of symbols of order `-N - d σ`:
 
 as a Bochner integral of operators, for fixed bounded operators `P` and `Q` on both sides
 (`TauCeti.exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_comp_eq_sub`).
-The classical symbols `cᵢ` vanish where `ψᵢ = 0` and have principal symbol `ψᵢ(x)` times the
-Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`, which is `pᵢ(x, ξ) ^ (-σ)`
-where `pᵢ(x, ξ)` is strictly positive
+The classical symbols `cᵢ` vanish at the positions outside the support of `ψᵢ` and, at nonzero
+frequencies of norm at least `ρᵢ`, have principal symbol `ψᵢ(x)` times the Balakrishnan integral
+of the normalized resolvent `(1 - r pᵢ)⁻¹`, which is `pᵢ(x, ξ) ^ (-σ)` where `pᵢ(x, ξ)` is
+strictly positive
 (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`). Since the
 `cᵢ` serve every `N`, the integral differs from one fixed classical operator of order `-d σ` by
 operators gaining any prescribed number of orders, once `N` is large. Since the Balakrishnan
@@ -46,9 +47,9 @@ step that compares `A^{-σ}` with one fixed classical pseudodifferential operato
 In each chart this is the classicality of the Balakrishnan integrals of the truncated
 parametrices cut off in the position
 (`exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub_expansionRight` in the
-namespace `TauCeti.WeakParameterSymbol`), moved through the chart quantization as in
-`TauCeti.WeakParameterSymbol.comp_chartSobolevQuantization_balakrishnanIntegral_comp`; the
-parameter sets `Rᵢ` may differ from chart to chart. It is the counterpart for the weakly
+namespace `TauCeti.WeakParameterSymbol`), moved through the chart quantization by
+`TauCeti.WeakParameterSymbol.comp_chartSobolevQuantization_balakrishnanIntegral_comp`, which lets
+the parameter sets `Rᵢ` differ from chart to chart. It is the counterpart for the weakly
 parametric calculus, suited to operators of any order `d`, of the description of the negative
 powers of operators of Laplace type by the strongly parametric calculus
 (`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub`).
@@ -81,17 +82,6 @@ open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace
 namespace TauCeti
 
 open WeakParameterSymbol
-
-/-- A weakly parametric symbol cut off in the position by `ψ`, `ψ B`, vanishes at the positions
-outside the support of `ψ`. -/
-private theorem coefficient_ofSymbol_ofSpatial_comp_eq_zero {n : ℕ} {U : Opens (CoordinateSpace n)}
-    {R : Opens ℂ} {d m : ℝ} (ψ : 𝓓(U, ℝ)) (B : WeakParameterSymbol n R ℂ ℂ d m)
-    {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) (r : ℂ) :
-    ((ofSymbol (R := R) (d := d) (Symbol.ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ ℂ)
-      (ψ.contDiff.smul contDiff_const))).comp B).coefficient (x, ξ) r = 0 := by
-  by_cases hr : r ∈ R
-  · simp [hr, image_eq_zero_of_notMem_tsupport hx]
-  · exact coefficient_of_notMem _ _ _ hr
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -135,17 +125,20 @@ theorem exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_com
       (∀ i, ∀ x ∉ tsupport (ψ i), ∀ ξ, (c i).toSymbol.coefficient (x, ξ) = 0) ∧
       ∀ N : ℕ, ∃ (g : ι → Symbol n ℂ ℂ (-N - d * σ)) (hg : ∀ i, (g i).HasCompactSpatialSupport),
         (∀ i, ∀ x ∉ tsupport (ψ i), ∀ ξ, (g i).coefficient (x, ξ) = 0) ∧
-        ∀ {m' : ℝ} (hm' : 0 < m') (hmd : -d ≤ m')
-          (hB : ∀ (t : ℝ) i, (Symbol.inclusion (by linarith : (0 + 0 : ℝ) ≤ m')
-            (((ofSymbol (Symbol.ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
-              ((ψ i).contDiff.smul contDiff_const))).comp
-                (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).eval
-                  (-(t : ℂ)⁻¹))).HasCompactSpatialSupport) (s : ℝ)
+        ∀ {m' : ℝ} (hm' : 0 < m') (hmd : -d ≤ m') (s : ℝ)
           {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
           [NormedAddCommGroup G'] [NormedSpace ℂ G']
           (P : chartSobolevSpace he φ (s - m') →L[ℂ] G) (Q : G' →L[ℂ] chartSobolevSpace he φ s),
           (Real.sin (Real.pi * σ) / Real.pi) • ∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) •
-            (P ∘L chartSobolevQuantization he φ θ φ' _ (hB t) s ∘L Q) =
+            (P ∘L chartSobolevQuantization he φ θ φ'
+              (fun i ↦ Symbol.inclusion (by linarith : (0 + 0 : ℝ) ≤ m')
+                (((ofSymbol (Symbol.ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
+                  ((ψ i).contDiff.smul contDiff_const))).comp
+                    (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).eval
+                      (-(t : ℂ)⁻¹)))
+              (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ i).hasCompactSupport.isCompact
+                (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+                  (ψ i).contDiff _ hx ξ r) _).inclusion (by linarith)) s ∘L Q) =
           P ∘L (chartSobolevInclusion he φ (by nlinarith : s - m' ≤ s - (0 - d * σ)) ∘L
               chartSobolevQuantization he φ θ φ' (fun i ↦ (c i).toSymbol) hc s -
             chartSobolevInclusion he φ
@@ -165,7 +158,7 @@ theorem exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_com
   choose g hg0 hcoef using fun i ↦ hcg i N
   have hg0' (i : ι) : ∀ x ∉ tsupport (ψ i), ∀ ξ, (g i).coefficient (x, ξ) = 0 :=
     fun x hx ξ ↦ hg0 i x (image_eq_zero_of_notMem_tsupport hx) ξ
-  refine ⟨g, fun i ↦ hK i (hg0' i), hg0', fun {m'} hm' hmd hB s G G' _ _ _ _ _ P Q ↦ ?_⟩
+  refine ⟨g, fun i ↦ hK i (hg0' i), hg0', fun {m'} hm' hmd s G G' _ _ _ _ _ P Q ↦ ?_⟩
   have hcm : 0 - d * σ ≤ m' := by nlinarith
   have hgm : -N - d * σ ≤ m' := by nlinarith [(N.cast_nonneg : (0 : ℝ) ≤ N)]
   -- On the right, the quantizations of `cᵢ` and `gₙ,ᵢ` followed by the inclusions are those of
@@ -180,26 +173,24 @@ theorem exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_com
     ← chartSobolevQuantization_sub he φ θ φ' _ _ _ _ hcg' s]
   -- The symbols `ψᵢ Bₙ,ᵢ` vanish outside the compact supports of the `ψᵢ`, and decay in the
   -- parameter.
-  set K : ι → Compacts (CoordinateSpace n) := fun i ↦
+  let K : ι → Compacts (CoordinateSpace n) := fun i ↦
     ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩
   have hBK (i : ι) : ∀ x ∉ K i, ∀ ξ r, ((ofSymbol (Symbol.ofSpatial
       (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ i).contDiff.smul contDiff_const))).comp
         (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).coefficient
           (x, ξ) r = 0 := fun x hx ξ r ↦
-    coefficient_ofSymbol_ofSpatial_comp_eq_zero (ψ i) _ hx ξ r
+    coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport (ψ i).contDiff _ hx ξ r
   have hdecay (i : ι) := HasParameterDecay.comp_right (ofSymbol (Symbol.ofSpatial
       (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ i).contDiff.smul contDiff_const)))
     (hasParameterDecay_expansionRightNormalizedResolventParametrix (hp := hp i) (a := a i) N)
   have hm0 : (0 + 0 : ℝ) < m' := by linarith
   have hmd0 : (0 + 0 : ℝ) - d ≤ m' := by linarith
-  -- Move the integral through the chart quantization, chart by chart.
-  refine comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ φ' s
-    (fun i ↦ integrableOn_smul_quantizeSobolev_eval (hR i) hσ0 hσ1 (hdecay i) hm0 hmd0 (K i)
-      (hBK i) s) (fun i ↦ ?_) P Q |>.symm
+  -- Move the integral through the chart quantization.
+  refine (comp_chartSobolevQuantization_balakrishnanIntegral_comp he φ θ φ' hR hσ0 hσ1 hdecay
+    hm0 hmd0 K hBK s P Q).symm.trans ?_
   -- In each chart, the Balakrishnan integral of `ψᵢ Bₙ,ᵢ` is `cᵢ - gₙ,ᵢ`.
-  rw [← quantizeSobolev_balakrishnanIntegral (hR i) hσ0 hσ1 (hdecay i) hm0 hmd0 (K i) (hBK i) s]
-  congr 1
-  exact Symbol.ext (funext fun q ↦ by
+  congr 3
+  exact funext fun i ↦ Symbol.ext (funext fun q ↦ by
     simp only [Symbol.coefficient_inclusion, Symbol.coefficient_sub, Pi.sub_apply, hcoef i])
 
 end TauCeti

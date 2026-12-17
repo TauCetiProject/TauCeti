@@ -154,10 +154,8 @@ private theorem exists_chartSobolevQuantization_eq
       (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
         (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))))
   refine ⟨b, fun i x hx ξ r ↦ ?_, fun z hz hbc u ↦ ?_⟩
-  · rw [hb]
-    by_cases hr : r ∈ R i
-    · simp [hr, image_eq_zero_of_notMem_tsupport hx]
-    · rw [WeakParameterSymbol.coefficient_of_notMem _ _ _ hr, smul_zero]
+  · rw [hb, WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+      (ψ₁ i).contDiff _ hx, smul_zero]
   rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
     patchedRightNormalizedResolventParametrix_apply, Finset.smul_sum]
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
