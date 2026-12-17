@@ -117,7 +117,7 @@ theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableE
         (hgu.add hgv).sudakov_fernique (hadamard_gram_increment_le u v hu hv)
     _ ≤ (∫ y, univ.sup' univ_nonempty (fun p ↦ y p) ∂multivariateGaussian 0 (Matrix.gram ℝ u)) +
           ∫ y, univ.sup' univ_nonempty (fun p ↦ y p) ∂multivariateGaussian 0 (Matrix.gram ℝ v) :=
-        integral_sup'_multivariateGaussian_add_le hgu hgv
+        by simpa only [add_zero] using integral_sup'_multivariateGaussian_add_le 0 0 hgu hgv
     _ = _ := by
       rw [← Matrix.of_mul_transpose_of_eq_gram u, ← Matrix.of_mul_transpose_of_eq_gram v,
         ← integral_comp_toEuclideanLin_stdGaussian _ IsGaussian.integrable_sup'_apply.1,
@@ -177,8 +177,9 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
   calc ∫ x, (1 - 2 * (η : ℝ)) * ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (m × n))
       ≤ ∫ x, Φ x ∂stdGaussian (EuclideanSpace ℝ (m × n)) := integral_mono hint hΦ hpt
     _ ≤ _ := integral_sup'_inner_toEuclideanLin_toMatrix_le u v hu hv
-    _ ≤ _ := add_le_add (integral_sup'_inner_le_integral_norm u fun p ↦ (hu p).le)
-        (integral_sup'_inner_le_integral_norm v fun p ↦ (hv p).le)
+    _ ≤ _ := add_le_add
+        (integral_sup'_inner_le_integral_norm IsGaussian.integrable_id u fun p ↦ (hu p).le)
+        (integral_sup'_inner_le_integral_norm IsGaussian.integrable_id v fun p ↦ (hv p).le)
 
 /-- **Operator norm of a Gaussian matrix**, sharper form (Vershynin, Theorem 7.3.1). For `G` with
 independent standard Gaussian entries, `E ‖G‖ ≤ E ‖h‖ + E ‖g‖`, where `h` and `g` are standard
