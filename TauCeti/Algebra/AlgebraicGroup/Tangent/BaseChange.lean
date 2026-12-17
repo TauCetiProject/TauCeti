@@ -69,11 +69,7 @@ theorem augmentationIdeal_baseChange :
       (Algebra.TensorProduct.map (AlgHom.id S S) (_root_.Bialgebra.counitAlgHom R A)).toRingHom =
         (Algebra.TensorProduct.map (AlgHom.id R S)
           (_root_.Bialgebra.counitAlgHom R A)).toRingHom := by
-    apply RingHom.ext
-    intro z
-    induction z using TensorProduct.inductionOn with
-    | tmul s a => simp
-    | add z w hz hw => simp only [map_add, hz, hw]
+    apply Algebra.TensorProduct.ringHom_ext <;> apply RingHom.ext <;> intro x <;> simp
   rw [_root_.Bialgebra.TensorProduct.counitAlgHom_def, AlgHom.comp_toRingHom,
     AlgEquiv.toAlgHom_toRingHom, ← AlgEquiv.toRingEquiv_toRingHom, RingHom.ker_equiv_comp]
   exact congrArg RingHom.ker h
