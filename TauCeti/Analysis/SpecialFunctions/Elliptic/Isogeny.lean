@@ -96,6 +96,8 @@ theorem toPointHom_scalarIsogeny :
 
 /-- For `c ≠ 0` with `c Λ ⊆ Λ'`, the point represented by `z` lies in the kernel of the
 scalar isogeny exactly when `c z ∈ Λ'`. -/
+-- Use the lattice test before `Isogeny.mem_ker_iff` expands membership into translation invariance.
+@[simp high]
 theorem weierstrassPoint_mem_ker_scalarIsogeny_iff (z : ℂ) :
     Point.equivBaseChangeSelf _ (L.weierstrassPoint z) ∈ (scalarIsogeny c h).ker ↔
       (c : ℂ) * z ∈ L'.lattice := by
