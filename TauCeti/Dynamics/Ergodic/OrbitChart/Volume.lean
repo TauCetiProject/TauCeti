@@ -119,8 +119,9 @@ variable {ι : Type*} [Fintype ι] {f : (ι → ℝ) → G} {p : (ι → ℝ) �
 
 include h hc hμ
 
-/-- Lower mass bound for a Lebesgue measurable patch. Only the group-valued chart
-needs to be injective on the radius-`K * (K * r)` ball. -/
+/-- Lower mass bound for the patch over a Lebesgue measurable parameter set `A` in the
+radius-`r` ball. Only the group-valued chart `f` needs to be injective on the
+radius-`K * (K * r)` ball. -/
 theorem volume_mul_measure_image_closedBall_le
     (hi : InjOn f (closedBall 0 (K * (K * r))))
     (ha : NullMeasurableSet A volume) (had : A ⊆ closedBall 0 r) :
@@ -151,8 +152,9 @@ theorem volume_mul_measure_image_closedBall_le
   refine ⟨p a (-v), ⟨hp, a, ha, (h.smul_smul_prod_neg (h.inner_subset hav) hv' y).symm⟩, ?_⟩
   simpa using h.prod_neg_cancel_right hi (h.inner_subset hav) (h.inner_subset hn) hp
 
-/-- Upper mass bound for any patch whose orbit chart is injective on the
-radius-`K * (K * r)` ball. Both measures are outer measures on arbitrary sets. -/
+/-- Upper mass bound for the patch over an arbitrary parameter set `A` in the radius-`r` ball.
+The orbit chart `z ↦ f z • y` must be injective on the radius-`K * (K * r)` ball.
+The mass of the patch and the volume of `A` are both outer measures. -/
 theorem measure_image_mul_volume_closedBall_le
     (hi : InjOn (fun z ↦ f z • y) (closedBall 0 (K * (K * r))))
     (had : A ⊆ closedBall 0 r) :
