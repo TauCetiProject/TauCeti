@@ -11,8 +11,11 @@ public import Mathlib.Combinatorics.Enumerative.Composition
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Combinatorics.Enumerative.Descent
+import TauCeti.Combinatorics.Enumerative.PPartition
 import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finsupp.Single
+import TauCeti.Order.Monotone.Basic
+import TauCeti.Order.Prod
 
 /-!
 # Order of the blocks of a composition, descent compositions, exponent vectors and quasi-shuffles
@@ -23,6 +26,8 @@ when it lies between the total sizes of the first `i` and the first `i + 1` bloc
 consecutive blocks of an arbitrary composition be used as the level sets of a monotone function,
 and hence as the blocks of a standard parabolic subgroup of a symmetric group. Since every block is
 nonempty, the total size of the first `i + j` blocks is at least that of the first `i` plus `j`.
+The level set of the block index at `i` has as many elements as the size of the `i`-th block
+(`Composition.card_filter_index_eq`).
 
 The boundaries of a composition, the partial sums of its blocks, determine it
 (`Composition.boundaries_injective`), and two adjacent positions lie in different blocks exactly
@@ -31,7 +36,11 @@ Since `0` and `n` are always boundaries, an inclusion between the boundaries of 
 only needs to be checked at the interior points (`Composition.boundaries_subset_boundaries_iff`).
 A set `D` of zero-indexed descent positions gives the composition `Composition.ofDescentSet n D`,
 whose interior boundaries are the `i + 1` with `i ∈ D`
-(`Composition.castSucc_mem_boundaries_ofDescentSet`).
+(`Composition.castSucc_mem_boundaries_ofDescentSet`). A word is weakly increasing on every block of
+`α` exactly when the composition of its descent set has all its boundaries among those of `α`
+(`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le`), with the strict version
+`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt` for injective words, such as
+permutations.
 The composition `(1, …, 1)` has every point as a boundary, and the composition `(n)` only `0` and
 `n`. Through their boundaries, the compositions between two compositions `α` and `γ` in the
 refinement order are the sets between `α.boundaries` and `γ.boundaries`, so the alternating sum
@@ -295,6 +304,39 @@ theorem castSucc_mem_boundaries_ofDescentSet {D : Finset ℕ} {i k : Fin n}
   · omega
   · rwa [show (i : ℕ) = j by omega]
 
+/-- **The descents of a word are at the ends of the blocks of a composition exactly when the word is
+weakly increasing on the blocks**: the boundaries of the composition of the descent set of `u` are
+boundaries of `α`, that is, `i + 1` is a partial sum of `α` for every descent `i` of `u`, if and
+only if `u a ≤ u b` for all positions `a ≤ b` in a common block of `α`. -/
+theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le (α : Composition n) {L : Type*}
+    [LinearOrder L] {u : Fin n → L} :
+    (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
+      ∀ ⦃a b⦄, a ≤ b → α.index a = α.index b → u a ≤ u b := by
+  -- Both sides say that the block index is a P-partition of the chain `Fin n` labelled by `u`.
+  have hdescent : (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
+      TauCeti.IsPPartition u α.index := by
+    simp only [boundaries_subset_boundaries_iff, TauCeti.isPPartition_fin_iff_monotone_descentSet,
+      α.index_mono, true_and]
+    -- Compare the conditions at each pair of positions `i` and `k`, where `k = i + 1`.
+    refine forall₂_congr fun i k ↦ ?_
+    grind [castSucc_mem_boundaries_ofDescentSet, index_lt_index_iff_castSucc_mem_boundaries]
+  have hweak : TauCeti.IsPPartition u α.index ↔
+      ∀ ⦃a b⦄, a ≤ b → α.index a = α.index b → u a ≤ u b := by
+    simp only [TauCeti.isPPartition_iff_monotone_toLex, TauCeti.monotone_toLex_mk_iff,
+      α.index_mono, true_and]
+  exact hdescent.trans hweak
+
+/-- **The descents of an injective word are at the ends of the blocks of a composition exactly when
+the word is strictly increasing on the blocks**: the version of
+`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le` with strict inequalities. It
+applies to the word of values of a permutation. -/
+theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt (α : Composition n) {L : Type*}
+    [LinearOrder L] {u : Fin n → L} (hu : Function.Injective u) :
+    (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
+      ∀ ⦃a b⦄, a < b → α.index a = α.index b → u a < u b := by
+  rw [α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le,
+    hu.forall_le_imp_le_iff_forall_lt_imp_lt]
+
 /-- **The Möbius function of the refinement order on compositions**: the signed sum
 `∑ (-1)^(ℓ(β) - ℓ(α))` over the compositions `β` whose boundaries lie between those of `α` and
 those of `γ` is `1` if `α = γ` and `0` otherwise. Through the boundaries, these `β` are the sets
@@ -350,6 +392,15 @@ theorem sum_neg_one_pow_length_sub_length_right {R : Type*} [Ring R] (α γ : Co
 theorem blocksFinEquiv_apply (c : Composition n)
     (x : Σ i : Fin c.length, Fin (c.blocksFun i)) :
     c.blocksFinEquiv x = c.embedding x.1 x.2 := (rfl)
+
+/-- The `i`-th block of a composition contains `c.blocksFun i` positions. -/
+@[simp]
+theorem card_filter_index_eq (c : Composition n) (i : Fin c.length) :
+    (Finset.univ.filter (c.index · = i)).card = c.blocksFun i := by
+  have h : Finset.univ.filter (c.index · = i) = Finset.univ.map (c.embedding i).toEmbedding := by
+    ext x
+    simpa [eq_comm] using (c.mem_range_embedding_iff' (j := x) (i := i)).symm
+  rw [h, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 /-- The first position of the block `k` of a composition. -/
 def blockStart (c : Composition n) (k : Fin c.length) : Fin n :=
