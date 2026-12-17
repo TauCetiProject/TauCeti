@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
-public import TauCeti.MeasureTheory.Integral.Kernel.Volterra
+public import TauCeti.MeasureTheory.Integral.Kernel.Volterra.Basic
 import TauCeti.Analysis.Polynomial.LebesgueConstant
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
