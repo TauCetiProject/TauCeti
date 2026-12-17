@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorJensen
 import TauCeti.Analysis.Matrix.Order
-import TauCeti.LinearAlgebra.Matrix.StarProjection
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # The Bendat–Sherman criterion
