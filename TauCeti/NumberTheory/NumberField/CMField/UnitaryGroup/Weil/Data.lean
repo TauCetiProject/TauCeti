@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Normalization
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -90,6 +91,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
+* `TauCeti.WeilData.infinityType_adelicChar`: `χ_𝔸` has algebraic infinity type with exponent `0`
+  on `Φ` and `−1` on the conjugate embeddings.
 * `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
   `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
@@ -420,6 +423,23 @@ theorem norm_adelicChar_apply (c : IdeleClassGroup (𝓞 E) E) :
   rw [adelicChar, _root_.mul_apply, Units.val_mul, norm_mul,
     W.isSplitting.norm_apply, one_mul, HeckeCharacter.norm_normPow_apply]
   simp
+
+open scoped Classical in
+/-- The infinity type of `χ_𝔸 = υ |·|^{−1/2}` is algebraic, with exponent `0` on `Φ` and `−1` on
+the conjugate embeddings. -/
+theorem infinityType_adelicChar :
+    W.adelicChar.infinityType =
+      AlgebraicInfinityType.toContinuous (fun φ ↦ if φ ∈ Φ then 0 else -1) := by
+  rw [adelicChar, HeckeCharacter.infinityType_mul, W.isSplitting.infinityType_eq,
+    HeckeCharacter.infinityType_normPow]
+  ext w
+  all_goals
+    try exact (InfinitePlace.not_isReal_iff_isComplex.mpr
+      (IsTotallyComplex.isComplex w.val) w.property).elim
+  all_goals
+    have hc := Φ.star_mem_iff w.val.embedding
+    by_cases hw : w.val.embedding ∈ Φ <;>
+      simp [ComplexEmbedding.conjugate, hw, hc]
 
 /-! ### The character `χ_𝔸` on finite ideles -/
 

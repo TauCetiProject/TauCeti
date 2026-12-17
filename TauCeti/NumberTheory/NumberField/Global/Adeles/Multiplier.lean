@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Algebra.Algebra.Subalgebra.Span
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactOpenSubmodule
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -207,28 +208,27 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of
     {v : IsDedekindDomain.HeightOneSpectrum (𝓞 E)}
     (hg : ∀ i j, ((g : Matrix n n 𝔸ᶠ[E]) i j) v ∈ v.adicCompletionIntegers E) :
     Valued.v ((det u : 𝔸ᶠ[E]) v) = 1 := by
+  -- `subalgebraOfSubring` and `IsSaturating` need an explicit `Algebra ℤ` instance on
+  -- `v.adicCompletion E`, which is not a global instance to avoid diamonds.
   let : Algebra ℤ (v.adicCompletion E) := Ring.toIntAlgebra (v.adicCompletion E)
   let O_v := subalgebraOfSubring (v.adicCompletionIntegers E).toSubring
-  have hproj : ∀ x ∈ integralAdeles (𝓞 E) E,
-      (IsDedekindDomain.FiniteAdeleRing.proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E) x ∈ O_v :=
-    fun x hx ↦ by
-      rw [RingHom.coe_coe, IsDedekindDomain.FiniteAdeleRing.proj_apply]
-      exact (mem_integralAdeles.1 hx) v
-  have hsat := hu.map (S' := O_v)
-    (IsDedekindDomain.FiniteAdeleRing.proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E) hproj
-  have hone := isSaturating_one_of_mem (S := O_v)
-    (g := map (IsDedekindDomain.FiniteAdeleRing.proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E) g)
+  let f : 𝔸ᶠ[E] →+* v.adicCompletion E := IsDedekindDomain.FiniteAdeleRing.proj E v
+  have hf (x : 𝔸ᶠ[E]) : f x = x v := IsDedekindDomain.FiniteAdeleRing.proj_apply v x
+  have hproj : ∀ x ∈ integralAdeles (𝓞 E) E, f x ∈ O_v := fun x hx ↦ by
+    rw [hf]
+    exact (mem_integralAdeles.1 hx) v
+  have hsat := hu.map (S' := O_v) f hproj
+  have hone := isSaturating_one_of_mem (S := O_v) (g := map f g)
     (Subalgebra.mem_matrix.2 fun i j ↦ by
-      simp only [val_map_apply, Matrix.map_apply, RingHom.coe_coe,
-        IsDedekindDomain.FiniteAdeleRing.proj_apply]
+      rw [val_map_apply, Matrix.map_apply, hf]
       exact hg i j)
   obtain ⟨k, hk⟩ := hone.exists_eq_mul_map hsat
   rw [one_mul] at hk
   have hdet : ((det u : 𝔸ᶠ[E]) v) = ((det k : O_v) : v.adicCompletion E) := by
-    simpa only [GeneralLinearGroup.map_det, Units.coe_map, MonoidHom.coe_ofClass,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsDedekindDomain.FiniteAdeleRing.proj_apply,
-      Subalgebra.coe_val] using
-      congrArg (fun M : GL n (v.adicCompletion E) ↦ (det M : v.adicCompletion E)) hk
+    have h := congrArg (fun M : GL n (v.adicCompletion E) ↦ (det M : v.adicCompletion E)) hk
+    rw [val_det_map, val_det_map, hf, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      Subalgebra.coe_val] at h
+    exact h
   rw [hdet]
   exact Valuation.Integers.one_of_isUnit' (R := v.adicCompletion E) (v := Valued.v)
     (det k).isUnit fun x ↦ x.property
