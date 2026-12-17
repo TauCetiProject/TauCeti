@@ -244,9 +244,10 @@ theorem LogSobolevInequality.klDiv_tilted_le {μ : Measure E} [IsProbabilityMeas
   have hint : ∫ x, h x ∂μ = 1 := by
     simp only [h, integral_div]
     exact div_self hZ.ne'
+  have htilt : μ.tilted F = μ.withDensity fun x ↦ ENNReal.ofReal (h x) := rfl
   have := hμ.klDiv_withDensity_le_relativeFisherInformation hh
     (fun x ↦ div_pos (Real.exp_pos _) hZ) hint
   rwa [relativeFisherInformation_eq_lintegral_gradient_log μ (hh.differentiable one_ne_zero),
-    hgrad, ← Measure.tilted] at this
+    hgrad, ← htilt] at this
 
 end MeasureTheory.Measure

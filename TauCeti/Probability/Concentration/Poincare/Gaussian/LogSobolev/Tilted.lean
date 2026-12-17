@@ -115,7 +115,8 @@ theorem klDiv_tilted_multivariateGaussian_add_smul_gradient_le {v : ℝ} (hv : 0
     _ = _ := by
         rw [← mul_assoc, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow NNReal.zero_le_coe,
           ← ENNReal.ofReal_mul (by positivity)]
-        ring_nf
+        congr 2
+        ring
 
 /-- **A Gaussian law tilted by a function with Lipschitz gradient.** Let `v > 0`, let `f` be
 differentiable with `L`-Lipschitz gradient, and let `exp ∘ f` be integrable under `N(a, v I)`.
