@@ -248,7 +248,7 @@ def dividedPowers : DividedPowers (pdIdeal p I) :=
   (pdIdeal_eq_dpowIdeal p I).symm ▸ (rationalPowers p A).dpowIdealDividedPowers
     (Set.range (algebraMap A _)) (T := generators p I) (fun _ _ ↦ Submodule.mem_top)
 
-/-- Factorial regularity forces uniqueness of the divided powers on `J`. -/
+/-- The divided powers `x ↦ x ^ n / n!` are the unique divided powers on `J`. -/
 theorem dividedPowers_unique (hJ : DividedPowers (pdIdeal p I)) : hJ = dividedPowers p I :=
   eq_of_isSMulRegular_factorial (Subalgebra.isSMulRegular_factorial_localizationAway p _) _ _
 

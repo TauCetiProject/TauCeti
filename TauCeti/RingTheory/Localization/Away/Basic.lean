@@ -36,6 +36,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
 
 ## Main results
 
+* `Subalgebra.isSMulRegular_natCast_localizationAway`: multiplication by `p` is injective on
+  every `A`-subalgebra of `A[1/p]` for `p : ℕ`.
 * `TauCeti.Localization.divBy_one`: `1/s` is Mathlib's `IsLocalization.Away.invSelf`.
 * `TauCeti.Localization.invSelf_mul_algebraMap`: scaling `1/s` by `t` gives `t/s`.
 * `TauCeti.Localization.algebraMap_mul_divBy` and

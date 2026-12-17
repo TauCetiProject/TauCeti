@@ -84,7 +84,6 @@ ideals and divided powers follows from the functorial maps in
   `p D`.
 * `TauCeti.periodPDEnvelope.factorial_mul_dp_of_le`: `N ! · ξ ^ n / n! = (N ! / n !) · ξ ^ n`
   for `n ≤ N`.
-* `Subalgebra.isSMulRegular_natCast_localizationAway`: the envelope has no `p`-torsion.
 * `TauCeti.periodPDEnvelope.algebraMap_injective`: if `p` is regular in `A`, then `A` embeds in
   its envelope.
 * `TauCeti.periodPDEnvelope.dividedPowers_unique`: the divided powers of `J` are unique.

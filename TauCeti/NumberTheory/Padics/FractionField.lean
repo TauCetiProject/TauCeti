@@ -41,6 +41,8 @@ The interval rings `B^I` of the period domain of the Fargues–Fontaine curve ar
 * `PadicInt.isUnit_natCast_of_isUnit`, `PadicInt.isUnit_factorial_of_isUnit`,
   `PadicInt.isUnit_factorial_localizationAway`: every positive integer, and so every factorial, is
   a unit in a `ℤ_[p]`-algebra in which `p` is a unit, such as `A[1/p]`.
+* `Subalgebra.isSMulRegular_factorial_localizationAway`: multiplication by any factorial is
+  injective on every `A`-subalgebra of `A[1/p]` for a `ℤ_[p]`-algebra `A`.
 * `Padic.continuous_iff_continuous_comp_coe`: an additive map out of `ℚ_[p]` is continuous exactly
   when its restriction to `ℤ_[p]` is.
 * `PadicInt.ringHom_ext_of_continuous`, `Padic.ringHom_ext_of_continuous`: continuous ring
