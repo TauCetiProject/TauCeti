@@ -42,16 +42,10 @@ private theorem scalarMeasureOfReal_eq_zero_of_fourier_eq_zero (σ : SignedMeasu
   let j := σ.toJordanDecomposition
   have heq : j.posPart = j.negPart := by
     refine TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq fun ξ ↦ ?_
-    have hi (ν : Measure V) [IsFiniteMeasure ν] :
-        ν.toSignedMeasure.Integrable (fun y ↦ (𝐞 (-⟪y, ξ⟫) : ℂ)) := by
-      simpa only [VectorMeasure.Integrable, ← TauCeti.fourierAtom_eq_fourierChar] using
-        TauCeti.integrable_fourierAtom ν.toSignedMeasure.variation ξ
     have hn := congrFun h ξ
     rw [fourier_apply] at hn
     have hmap := map_integral_comp_eq_integral_mapRangeL σ
-      (by simpa only [VectorMeasure.Integrable, ← TauCeti.fourierAtom_eq_fourierChar] using
-        TauCeti.integrable_fourierAtom σ.variation ξ :
-        σ.Integrable (fun y ↦ (𝐞 (-⟪y, ξ⟫) : ℂ)))
+      (σ.integrable_fourierChar ξ)
       (ContinuousLinearMap.id ℝ ℂ) RCLike.ofRealCLM
       (ContinuousLinearMap.id ℝ ℂ) (B := (lsmul ℝ ℝ).flip) (B' := mul ℝ ℂ)
       (fun x y ↦ by simp [mul_comm])
@@ -61,7 +55,9 @@ private theorem scalarMeasureOfReal_eq_zero_of_fourier_eq_zero (σ : SignedMeasu
     simp only [id_apply, hemb] at hmap
     rw [← hmap] at hn
     conv_lhs at hn => rw [← σ.toSignedMeasure_toJordanDecomposition]
-    rw [JordanDecomposition.toSignedMeasure, integral_sub_vectorMeasure (hi _) (hi _),
+    rw [JordanDecomposition.toSignedMeasure, integral_sub_vectorMeasure
+      (j.posPart.toSignedMeasure.integrable_fourierChar ξ)
+      (j.negPart.toSignedMeasure.integrable_fourierChar ξ),
       integral_toSignedMeasure, integral_toSignedMeasure] at hn
     simpa only [TauCeti.fourierAtom_eq_fourierChar] using sub_eq_zero.mp hn
   calc
