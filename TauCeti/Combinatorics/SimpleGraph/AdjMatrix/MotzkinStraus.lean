@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
-import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.LinearAlgebra.AffineSpace.Centroid
+import TauCeti.Algebra.Order.Chebyshev
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Weighted
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 
 /-!
 # The Motzkin–Straus inequality and the clique bounds of Wilf and Nikiforov
@@ -44,9 +49,9 @@ vertices `i` and `j` that are not adjacent. The form `vᵀ A v` is then affine a
 
 For Wilf's bound take a unit eigenvector `x` for `θ₁` and apply the inequality to `|x|`:
 `θ₁ = xᵀ A x ≤ |x|ᵀ A |x| ≤ (1 - 1/ω) (∑ |x|)² ≤ (1 - 1/ω) n`. For Nikiforov's bound,
-Cauchy-Schwarz over the ordered pairs of adjacent vertices gives
-`θ₁² = (∑_{i ∼ j} x_i x_j)² ≤ 2m ∑_{i ∼ j} x_i² x_j²`, and the last sum is the form at the
-vector `x²`, which has entry sum `1`.
+Cauchy-Schwarz over the edges gives
+`θ₁² = 4 (∑_{ij ∈ E} x_i x_j)² ≤ 4m ∑_{ij ∈ E} x_i² x_j²`, and twice the last sum is the form at
+the vector `x²`, which has entry sum `1`.
 
 ## References
 
@@ -70,38 +75,19 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 omit [DecidableEq V] in
-/-- The adjacency form is symmetric. -/
-private theorem dotProduct_mulVec_adjMatrix_comm (u w : V → ℝ) :
-    u ⬝ᵥ (G.adjMatrix ℝ *ᵥ w) = w ⬝ᵥ (G.adjMatrix ℝ *ᵥ u) := by
-  rw [dotProduct_mulVec, ← mulVec_transpose, transpose_adjMatrix, dotProduct_comm]
-
-omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
-/-- The clique number of a graph on a nonempty vertex type is positive. -/
-private theorem one_le_cliqueNum [Finite V] [Nonempty V] : 1 ≤ G.cliqueNum := by
-  obtain ⟨a⟩ := ‹Nonempty V›
-  have h : G.IsClique (({a} : Finset V) : Set V) := by simp
-  simpa using h.card_le_cliqueNum
-
-omit [DecidableEq V] in
 /-- If the support of `v` is a clique, then `vᵀ A v = (∑ v)² - ∑ v²`. -/
 theorem dotProduct_mulVec_adjMatrix_of_isClique_support {v : V → ℝ}
     (hv : G.IsClique (Function.support v)) :
     v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) = (∑ x, v x) ^ 2 - ∑ x, v x ^ 2 := by
   classical
-  have key (x y : V) :
-      v x * (G.adjMatrix ℝ x y * v y) = v x * v y - if x = y then v x * v y else 0 := by
-    by_cases hxy : x = y
-    · subst hxy
-      simp
-    by_cases hx : v x = 0
-    · simp [hx]
-    by_cases hy : v y = 0
-    · simp [hy]
-    simp [adjMatrix_apply, hv (Function.mem_support.2 hx) (Function.mem_support.2 hy) hxy, hxy]
-  have h : v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) = ∑ x, ∑ y, v x * v y - ∑ x, v x * v x := by
-    simp only [dotProduct, mulVec, mul_sum, key, sum_sub_distrib, sum_ite_eq, mem_univ, ↓reduceIte]
-  rw [h]
-  simp only [sq, sum_mul_sum]
+  have h := (isWeightedAdjMatrix_adjMatrix Gᶜ).dotProduct_mulVec_eq_zero_of_isIndepSet
+    ((isIndepSet_compl G).2 hv) fun x hx ↦ Function.notMem_support.mp hx
+  rw [adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix, sub_mulVec, sub_mulVec, one_mulVec,
+    dotProduct_sub, dotProduct_sub] at h
+  have h1 : v ⬝ᵥ (of (1 : V → V → ℝ) *ᵥ v) = (∑ x, v x) ^ 2 := by
+    simp [dotProduct, mulVec, sq, sum_mul]
+  have h2 : v ⬝ᵥ v = ∑ x, v x ^ 2 := by simp [dotProduct, sq]
+  linarith
 
 /-- If `i` and `j` are not adjacent, the adjacency form is affine along `e_i - e_j`. -/
 private theorem dotProduct_mulVec_adjMatrix_add_smul_single_sub_single {i j : V}
@@ -118,13 +104,7 @@ private theorem dotProduct_mulVec_adjMatrix_add_smul_single_sub_single {i j : V}
     rw [hdot]
     simp only [mulVec, dotProduct_comm _ d, hdot]
     simp [adjMatrix_apply, hij, hji]
-  have e : (v + c • d) ⬝ᵥ (G.adjMatrix ℝ *ᵥ (v + c • d)) =
-      v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) + c * (v ⬝ᵥ (G.adjMatrix ℝ *ᵥ d)) +
-        c * (d ⬝ᵥ (G.adjMatrix ℝ *ᵥ v)) + c * c * (d ⬝ᵥ (G.adjMatrix ℝ *ᵥ d)) := by
-    simp only [mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct, smul_dotProduct,
-      dotProduct_smul, smul_eq_mul]
-    ring
-  rw [e, G.dotProduct_mulVec_adjMatrix_comm v d, hdd, hdot]
+  rw [(G.isSymm_adjMatrix (α := ℝ)).dotProduct_mulVec_add_smul v d c, hdd, hdot]
   ring
 
 omit [DecidableEq V] in
@@ -132,28 +112,16 @@ omit [DecidableEq V] in
 private theorem dotProduct_mulVec_adjMatrix_le_of_isClique_support [Nonempty V] {v : V → ℝ}
     (hc : G.IsClique (Function.support v)) :
     v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 := by
-  have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.one_le_cliqueNum
-  obtain ⟨s, hs⟩ : ∃ s : Finset V, s = ({x | v x ≠ 0} : Finset V) := ⟨_, rfl⟩
-  have hmem (x : V) : x ∈ s ↔ v x ≠ 0 := by simp [hs]
-  have hcs : G.IsClique (s : Set V) := fun a ha b hb hab =>
-    hc ((hmem a).1 ha) ((hmem b).1 hb) hab
-  have hzero (x : V) (hx : x ∉ s) : v x = 0 := by_contra fun h => hx ((hmem x).2 h)
-  have hsum : ∑ x ∈ s, v x = ∑ x, v x := sum_subset (subset_univ _) fun x _ hx => hzero x hx
-  have hsq : ∑ x ∈ s, v x ^ 2 = ∑ x, v x ^ 2 :=
-    sum_subset (subset_univ _) fun x _ hx => by rw [hzero x hx]; norm_num
-  have hcard : (#s : ℝ) ≤ G.cliqueNum := by exact_mod_cast hcs.card_le_cliqueNum
-  have hCS : (∑ x ∈ s, v x) ^ 2 ≤ #s * ∑ x ∈ s, v x ^ 2 := sq_sum_le_card_mul_sum_sq
-  rw [hsum, hsq] at hCS
-  have hQ : 0 ≤ ∑ x, v x ^ 2 := sum_nonneg fun x _ => sq_nonneg _
+  have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.cliqueNum_ne_zero_of_finite.pos
+  have hcs : G.IsClique (({x | v x ≠ 0} : Finset V) : Set V) := fun a ha b hb hab ↦
+    hc (by simpa using ha) (by simpa using hb) hab
   have h1 : (∑ x, v x) ^ 2 ≤ G.cliqueNum * ∑ x, v x ^ 2 :=
-    hCS.trans (mul_le_mul_of_nonneg_right hcard hQ)
-  have h2 : (∑ x, v x) ^ 2 / G.cliqueNum ≤ ∑ x, v x ^ 2 := by
-    rw [div_le_iff₀ hω]
-    linarith
-  have h3 : (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 =
-      (∑ x, v x) ^ 2 - (∑ x, v x) ^ 2 / G.cliqueNum := by ring
-  rw [G.dotProduct_mulVec_adjMatrix_of_isClique_support hc]
-  linarith
+    (TauCeti.sq_sum_le_card_filter_ne_zero_mul_sum_sq univ v).trans <|
+      mul_le_mul_of_nonneg_right (Nat.cast_le.2 hcs.card_le_cliqueNum)
+        (sum_nonneg fun x _ ↦ sq_nonneg (v x))
+  rw [G.dotProduct_mulVec_adjMatrix_of_isClique_support hc, sub_mul, one_mul, one_div,
+    inv_mul_eq_div]
+  exact sub_le_sub_left ((div_le_iff₀' hω).2 h1) _
 
 omit [DecidableEq V] in
 /-- If the support of a nonnegative `v` is not a clique, then some nonnegative `w` with the same
@@ -164,11 +132,10 @@ private theorem exists_card_support_lt_of_not_isClique_support {v : V → ℝ} (
       v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ w ⬝ᵥ (G.adjMatrix ℝ *ᵥ w) := by
   classical
   have hv' : ∀ x, 0 ≤ v x := fun x => hv x
-  have hex : ∃ i ∈ Function.support v, ∃ j ∈ Function.support v, i ≠ j ∧ ¬G.Adj i j := by
-    by_contra h
-    push Not at h
-    exact hc fun i hi j hj hij => h i hi j hj hij
-  obtain ⟨i, hi, j, hj, hne, hadj⟩ := hex
+  obtain ⟨i, hi, j, hj, hne, hadj⟩ : ∃ i ∈ Function.support v, ∃ j ∈ Function.support v,
+      i ≠ j ∧ ¬G.Adj i j := by
+    obtain ⟨a, b, hab, hadj⟩ := (not_isClique_iff G).mp hc
+    exact ⟨a, a.property, b, b.property, Subtype.val_injective.ne hab, hadj⟩
   wlog hle : (G.adjMatrix ℝ *ᵥ v) j ≤ (G.adjMatrix ℝ *ᵥ v) i generalizing i j
   · exact this j hj i hi hne.symm (fun h => hadj h.symm) (not_le.1 hle).le
   have hi' : v i ≠ 0 := hi
@@ -233,32 +200,26 @@ theorem exists_dotProduct_mulVec_adjMatrix_eq_cliqueNum [Nonempty V] :
     ∃ v : V → ℝ, 0 ≤ v ∧ ∑ x, v x = 1 ∧
       v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) = 1 - 1 / (G.cliqueNum : ℝ) := by
   classical
-  have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.one_le_cliqueNum
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  obtain ⟨u, hu⟩ : ∃ u : V → ℝ, ∀ x, u x = if x ∈ s then 1 / (G.cliqueNum : ℝ) else 0 :=
-    ⟨_, fun _ => rfl⟩
-  have h1 : ∑ x, u x = 1 := by
-    simp only [hu]
-    rw [sum_ite_mem, univ_inter, sum_const, hs.card_eq, nsmul_eq_mul, mul_one_div_cancel hω.ne']
-  have h2 : ∑ x, u x ^ 2 = 1 / (G.cliqueNum : ℝ) := by
-    have hpow (x : V) : u x ^ 2 = if x ∈ s then (1 / (G.cliqueNum : ℝ)) ^ 2 else 0 := by
-      rw [hu]
-      split_ifs <;> simp
-    simp only [hpow]
-    rw [sum_ite_mem, univ_inter, sum_const, hs.card_eq, nsmul_eq_mul, one_div, sq,
-      mul_inv_cancel_left₀ hω.ne']
-  have hsupp : Function.support u ⊆ (s : Set V) := by
-    intro x hx
-    by_contra h
-    exact Function.mem_support.1 hx (by simp [hu, show x ∉ s from h])
-  refine ⟨u, fun x => ?_, h1, ?_⟩
+  have hu (x : V) :
+      s.centroidWeightsIndicator ℝ x = if x ∈ s then (G.cliqueNum : ℝ)⁻¹ else 0 := by
+    simp [centroidWeightsIndicator_def, Set.indicator_apply, centroidWeights_apply, hs.card_eq]
+  have h1 : ∑ x, s.centroidWeightsIndicator ℝ x = 1 :=
+    s.sum_centroidWeightsIndicator_eq_one_of_card_ne_zero ℝ
+      (hs.card_eq.trans_ne G.cliqueNum_ne_zero_of_finite)
+  have h2 (x : V) : s.centroidWeightsIndicator ℝ x ^ 2 =
+      s.centroidWeightsIndicator ℝ x * (G.cliqueNum : ℝ)⁻¹ := by
+    rw [hu]
+    split_ifs <;> simp [sq]
+  have hsupp : Function.support (s.centroidWeightsIndicator ℝ) ⊆ (s : Set V) := by
+    rw [centroidWeightsIndicator_def]
+    exact Set.support_indicator_subset
+  refine ⟨s.centroidWeightsIndicator ℝ, fun x ↦ ?_, h1, ?_⟩
   · rw [hu]
-    have := one_div_pos.2 hω
     split_ifs
-    · exact this.le
-    · exact le_rfl
-  · rw [G.dotProduct_mulVec_adjMatrix_of_isClique_support (hs.isClique.subset hsupp), h1, h2,
-      one_pow]
+    exacts [inv_nonneg.2 (Nat.cast_nonneg _), le_rfl]
+  · rw [G.dotProduct_mulVec_adjMatrix_of_isClique_support (hs.isClique.subset hsupp), h1]
+    simp only [h2, ← sum_mul, h1, one_pow, one_mul, one_div]
 
 omit [DecidableEq V] in
 /-- **The Motzkin–Straus inequality.** With `ω` the clique number, every nonnegative `v` has
@@ -281,28 +242,18 @@ private theorem exists_dotProduct_self_eq_one_and_eq_largestEigenvalue [Nonempty
 `θ₁ ≤ (1 - 1/ω) n`. -/
 theorem largestEigenvalue_le_one_sub_mul_card [Nonempty V] :
     G.largestEigenvalue ≤ (1 - 1 / (G.cliqueNum : ℝ)) * Fintype.card V := by
-  have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.one_le_cliqueNum
-  have hc : 0 ≤ 1 - 1 / (G.cliqueNum : ℝ) :=
-    sub_nonneg.2 ((div_le_one hω).2 (by exact_mod_cast G.one_le_cliqueNum))
+  have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.cliqueNum_ne_zero_of_finite.pos
+  have hc : 0 ≤ 1 - 1 / (G.cliqueNum : ℝ) := sub_nonneg.2 <| (div_le_one hω).2 <|
+    Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 G.cliqueNum_ne_zero_of_finite)
   obtain ⟨x, hx1, hθ⟩ := G.exists_dotProduct_self_eq_one_and_eq_largestEigenvalue
-  obtain ⟨y, hy⟩ : ∃ y : V → ℝ, ∀ i, y i = |x i| := ⟨_, fun _ => rfl⟩
-  have hy0 : 0 ≤ y := fun i => by
-    rw [hy]
-    exact abs_nonneg _
-  have hxy : x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) ≤ y ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) := by
-    simp only [dotProduct, mulVec, mul_sum, hy]
-    refine sum_le_sum fun i _ => sum_le_sum fun j _ => ?_
-    have ha : 0 ≤ G.adjMatrix ℝ i j := by
-      rw [adjMatrix_apply]
-      split_ifs <;> norm_num
-    calc x i * (G.adjMatrix ℝ i j * x j) = G.adjMatrix ℝ i j * (x i * x j) := by ring
-      _ ≤ G.adjMatrix ℝ i j * |x i * x j| := mul_le_mul_of_nonneg_left (le_abs_self _) ha
-      _ = |x i| * (G.adjMatrix ℝ i j * |x j|) := by
-          rw [abs_mul]
-          ring
+  let y : V → ℝ := fun i ↦ |x i|
+  have hy0 : 0 ≤ y := fun i ↦ abs_nonneg (x i)
+  have hxy : x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) ≤ y ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) :=
+    (le_abs_self _).trans <| (G.adjMatrix ℝ).abs_dotProduct_mulVec_le_of_abs_le
+      (B := G.adjMatrix ℝ) (fun i j ↦ (abs_of_nonneg (G.adjMatrix_apply_nonneg i j)).le) x x
   have hsq : ∑ i, y i ^ 2 = 1 := by
     rw [← hx1]
-    simp only [dotProduct, hy, sq, abs_mul_abs_self]
+    simp only [dotProduct, y, sq, abs_mul_abs_self]
   have hCS : (∑ i, y i) ^ 2 ≤ #(univ : Finset V) * ∑ i, y i ^ 2 := sq_sum_le_card_mul_sum_sq
   rw [hsq, mul_one, card_univ] at hCS
   calc G.largestEigenvalue = x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) := hθ.symm
@@ -316,39 +267,29 @@ theorem largestEigenvalue_le_one_sub_mul_card [Nonempty V] :
 theorem largestEigenvalue_sq_le_one_sub_mul_card_edgeFinset [Nonempty V] :
     G.largestEigenvalue ^ 2 ≤ 2 * (1 - 1 / (G.cliqueNum : ℝ)) * #G.edgeFinset := by
   obtain ⟨x, hx1, hθ⟩ := G.exists_dotProduct_self_eq_one_and_eq_largestEigenvalue
-  obtain ⟨z, hz⟩ : ∃ z : V → ℝ, ∀ i, z i = x i ^ 2 := ⟨_, fun _ => rfl⟩
-  have hz0 : 0 ≤ z := fun i => by
-    rw [hz]
-    exact sq_nonneg _
-  have hzsum : ∑ i, z i = 1 := by
+  let f : Sym2 V → ℝ := Sym2.lift ⟨fun a b ↦ x a * x b, fun _ _ ↦ mul_comm _ _⟩
+  -- `θ₁ = 2 ∑_{ab ∈ E} x_a x_b`, and the form at `x²` is `2 ∑_{ab ∈ E} (x_a x_b)²`.
+  have hθf : G.largestEigenvalue = 2 * ∑ e ∈ G.edgeFinset, f e :=
+    hθ.symm.trans (G.dotProduct_mulVec_adjMatrix_self x)
+  have hzf : (fun i ↦ x i ^ 2) ⬝ᵥ (G.adjMatrix ℝ *ᵥ fun i ↦ x i ^ 2) =
+      2 * ∑ e ∈ G.edgeFinset, f e ^ 2 := by
+    rw [G.dotProduct_mulVec_adjMatrix_self]
+    refine congrArg (2 * ·) (sum_congr rfl fun e _ ↦ ?_)
+    induction e using Sym2.ind with | _ a b => simp [f, mul_pow]
+  have hzsum : ∑ i, x i ^ 2 = 1 := by
     rw [← hx1]
-    simp only [hz, dotProduct, sq]
-  have hzMS := G.dotProduct_mulVec_adjMatrix_le_of_nonneg z hz0
-  rw [hzsum, one_pow, mul_one] at hzMS
-  have hA (i j : V) : G.adjMatrix ℝ i j * G.adjMatrix ℝ i j = G.adjMatrix ℝ i j := by
-    rw [adjMatrix_apply]
-    split_ifs <;> norm_num
-  have hdeg (i : V) : ∑ j, G.adjMatrix ℝ i j = G.degree i := by
-    simp only [adjMatrix_apply, sum_boole, ← card_neighborFinset_eq_degree,
-      neighborFinset_eq_filter]
-  have e1 : ∑ p : V × V, G.adjMatrix ℝ p.1 p.2 * (G.adjMatrix ℝ p.1 p.2 * (x p.1 * x p.2)) =
-      G.largestEigenvalue := by
-    rw [← hθ]
-    simp only [Fintype.sum_prod_type, dotProduct, mulVec, mul_sum]
-    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    linear_combination (x i * x j) * hA i j
-  have e2 : ∑ p : V × V, G.adjMatrix ℝ p.1 p.2 ^ 2 = 2 * (#G.edgeFinset : ℝ) := by
-    simp only [Fintype.sum_prod_type, sq, hA, hdeg]
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  have e3 : ∑ p : V × V, (G.adjMatrix ℝ p.1 p.2 * (x p.1 * x p.2)) ^ 2 =
-      z ⬝ᵥ (G.adjMatrix ℝ *ᵥ z) := by
-    simp only [Fintype.sum_prod_type, dotProduct, mulVec, mul_sum, hz]
-    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    linear_combination (x i ^ 2 * x j ^ 2) * hA i j
-  have hCS := sum_mul_sq_le_sq_mul_sq (univ : Finset (V × V))
-    (fun p => G.adjMatrix ℝ p.1 p.2) (fun p => G.adjMatrix ℝ p.1 p.2 * (x p.1 * x p.2))
-  simp only [e1, e2, e3] at hCS
-  calc G.largestEigenvalue ^ 2 ≤ 2 * (#G.edgeFinset : ℝ) * (z ⬝ᵥ (G.adjMatrix ℝ *ᵥ z)) := hCS
+    simp only [dotProduct, sq]
+  have hzMS : 2 * ∑ e ∈ G.edgeFinset, f e ^ 2 ≤ 1 - 1 / (G.cliqueNum : ℝ) := by
+    simpa only [hzsum, one_pow, mul_one, hzf] using
+      G.dotProduct_mulVec_adjMatrix_le_of_nonneg (fun i ↦ x i ^ 2) fun i ↦ sq_nonneg (x i)
+  have hCS : (∑ e ∈ G.edgeFinset, f e) ^ 2 ≤ #G.edgeFinset * ∑ e ∈ G.edgeFinset, f e ^ 2 :=
+    sq_sum_le_card_mul_sum_sq
+  calc G.largestEigenvalue ^ 2 = 4 * (∑ e ∈ G.edgeFinset, f e) ^ 2 := by
+        rw [hθf]
+        ring
+    _ ≤ 4 * (#G.edgeFinset * ∑ e ∈ G.edgeFinset, f e ^ 2) :=
+        mul_le_mul_of_nonneg_left hCS (by norm_num)
+    _ = 2 * (#G.edgeFinset : ℝ) * (2 * ∑ e ∈ G.edgeFinset, f e ^ 2) := by ring
     _ ≤ 2 * (#G.edgeFinset : ℝ) * (1 - 1 / (G.cliqueNum : ℝ)) :=
         mul_le_mul_of_nonneg_left hzMS (by positivity)
     _ = 2 * (1 - 1 / (G.cliqueNum : ℝ)) * #G.edgeFinset := by ring
