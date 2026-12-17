@@ -477,13 +477,8 @@ private theorem isOpen_setOf_orbitTorusTwistSign_constLoopReturn_ne_zero (d : �
     continuous_const.clm_comp (continuous_constLoop.comp continuous_fst)
   have hM := hmat.comp ((continuous_parametric_dysonSeriesLeft hp).comp
     (continuous_id.prodMk (continuous_const (y := d))))
-  simp only [orbitTorusTwistSign_def, constLoopReturn_def]
-  split_ifs
-  · simp only [ne_eq, sign_eq_zero_iff]
-    exact isOpen_ne_fun (continuous_id.matrix_det.comp (continuous_const.sub hM)) continuous_const
-  · simp only [ne_eq, sign_eq_zero_iff]
-    exact isOpen_ne_fun (continuous_id.matrix_det.comp (continuous_const.add hM)) continuous_const
-  · simp
+  simp only [constLoopReturn_def]
+  exact (isOpen_setOf_orbitTorusTwistSign_ne_zero χ).preimage hM
 
 end ConstantLoop
 

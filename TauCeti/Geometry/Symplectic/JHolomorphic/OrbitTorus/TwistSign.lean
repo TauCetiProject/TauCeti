@@ -90,6 +90,14 @@ with `sgn det (1 ∓ P ^ n)` by deformation, from complex-linear loops:
   (`TauCeti.orbitTorusTwistSign_eq_of_forall_ne_zero`). Hence the identification of the twisted
   signs with the prescribed signs propagates along such a segment
   (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero`).
+* **Continuous families.** The same holds along a family of loops `x ↦ S x` depending continuously
+  on `(x, t)` and indexed by a preconnected set of parameters at which the prescribed signs never
+  vanish (`TauCeti.torusTwistSign_eq_of_isPreconnected_of_continuous`,
+  `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected_of_continuous`). The return map
+  of the segment from `S x` to `S y` depends continuously on `y` and on the parameter of the
+  segment, which ranges over a compact interval, so for `y` near `x` the whole segment prescribes
+  nonzero signs, and the segment statements apply near every point. Such families need not be
+  affine in the parameter, as deformations of a loop through its fundamental solution are not.
 * **Complex-linear loops.** If `μ = 0` the loop `2 ν` commutes with multiplication by `i`, and so
   does its return map (`TauCeti.commute_dysonSeriesLeft`), which is therefore multiplication by a
   complex number `λ`, with `det (1 ∓ P ^ n) = |1 ∓ λ ^ n|² ≥ 0`
@@ -137,6 +145,10 @@ from a complex-linear loop, where that sign is `+`, it would have to vanish.
   along a segment of loops whose prescribed signs never vanish.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero`: the identification of the
   twisted signs with the prescribed signs propagates along such a segment.
+* `TauCeti.torusTwistSign_eq_of_isPreconnected_of_continuous`,
+  `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected_of_continuous`: the twisted
+  signs, and their identification with the prescribed signs, are constant along continuous families
+  of loops on a preconnected set of parameters whose prescribed signs never vanish.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear`: for a complex-linear loop the
   twisted signs are the prescribed signs.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected`: in a family of loops affine in
@@ -898,6 +910,120 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected {S : E → ℝ �
   have hconv := convex_ball y r
   exact ⟨hseg y y' fun τ hτ ↦ hball (hconv.add_smul_sub_mem (Metric.mem_ball_self hr) hy' hτ),
     hseg y' y fun τ hτ ↦ hball (hconv.add_smul_sub_mem hy' (Metric.mem_ball_self hr) hτ)⟩
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- The matrix in the basis `(1, i)` of the return map `P_x ^ n` of a family of loops `x ↦ G x`
+depends continuously on the parameter `x` when the loops depend continuously on `(x, t)`. -/
+private theorem continuous_toMatrix_dysonSeriesLeft_pow {Y : Type*} [TopologicalSpace Y]
+    {G : Y → ℝ → ℂ →L[ℝ] ℂ} (hG : Continuous (Function.uncurry G)) (d : ℝ) (n : ℕ) :
+    Continuous fun y ↦ LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L G y t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ n := by
+  have hmat : Continuous fun f : ℂ →L[ℝ] ℂ ↦
+      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) :=
+    ((LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ
+      ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional
+  exact (hmat.comp ((continuous_parametric_dysonSeriesLeft
+    (p := fun y t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L G y t) (continuous_const.clm_comp hG)).comp
+      (continuous_id.prodMk (continuous_const (y := d))))).pow n
+
+open scoped Topology in
+/-- Near a loop `S y` of a continuous family whose return map prescribes a nonzero sign for `χ`,
+the segments from `S y` to the nearby loops `S y'` consist of loops whose return maps prescribe a
+nonzero sign for `χ` as well: the return map of the segment depends continuously on its endpoint
+`y'` and its parameter `τ`, it is the return map of `S y` at `y' = y`, and `τ` ranges over the
+compact interval `[0, 1]`. -/
+private theorem eventually_forall_orbitTorusTwistSign_segment_ne_zero {S : X → ℝ → ℂ →L[ℝ] ℂ}
+    (hcont : Continuous (Function.uncurry S)) (d : ℝ) (n : ℕ) {χ : ℤ × ℤ →+ ZMod 2} {y : X}
+    (hy : orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S y t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ n) χ ≠ 0) :
+    ∀ᶠ y' in 𝓝 y, ∀ τ ∈ Set.Icc (0 : ℝ) 1, orbitTorusTwistSign (LinearMap.toMatrix basisOneI
+      basisOneI ((dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L
+        (S y s + τ • (S y' s - S y s))) d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) ^ n) χ ≠ 0 := by
+  -- The segment from `S y` to `S y'` at the parameter `τ`, for `q = (y', τ)`.
+  have hM := continuous_toMatrix_dysonSeriesLeft_pow
+    (G := fun (q : X × ℝ) (s : ℝ) ↦ S y s + q.2 • (S q.1 s - S y s))
+    ((hcont.comp (continuous_const.prodMk continuous_snd)).add
+      ((continuous_snd.comp continuous_fst).smul
+        ((hcont.comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd)).sub
+          (hcont.comp (continuous_const.prodMk continuous_snd))))) d n
+  refine isCompact_Icc.eventually_forall_of_forall_eventually fun τ _ ↦ ?_
+  refine hM.continuousAt.preimage_mem_nhds
+    ((isOpen_setOf_orbitTorusTwistSign_ne_zero χ).mem_nhds ?_)
+  -- At `y' = y` the segment is the constant family `S y`.
+  simpa only [Set.mem_ofPred_eq, sub_self, smul_zero, add_zero] using hy
+
+/-- **The twisted signs of orbit tori are constant along continuous families of nondegenerate
+loops.** Let `x ↦ S x` be a family of loops as in
+`TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`, written `2 (ν x + μ x conj)`,
+indexed by a topological space `X` and continuous in `(x, t)`. If at every point of a preconnected
+set `s ⊆ X` the return map `P_x ^ n` of the cover prescribes a nonzero sign for the character `χ`,
+then the twisted determinant sign of `χ` takes the same value at all points of `s`. Unlike
+`TauCeti.torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero`, the family need not be a
+segment, nor, unlike `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected`, affine in
+its parameter: deformations of loops through their fundamental solutions, such as homotopies of
+paths of symplectic matrices, are continuous but not affine. -/
+theorem torusTwistSign_eq_of_isPreconnected_of_continuous {S : X → ℝ → ℂ →L[ℝ] ℂ}
+    {ν μ : X → ℂ ⧸ Λ → ℂ} (hν : ∀ x, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (ν x))
+    (hμ : ∀ x, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (μ x)) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
+    (hd : 0 < d) (hS : ∀ x t v w, ⟪S x t v, w⟫ = ⟪v, S x t w⟫) (hS1 : ∀ x, ContDiff ℝ 1 (S x))
+    (hper : ∀ x, Function.Periodic (S x) d)
+    (hνμ : ∀ x (z : ℂ) w, S x z.im w = 2 * (ν x z * w + μ x z * conj w))
+    (hcont : Continuous (Function.uncurry S))
+    {k n : ℕ} (hk : 0 < k) (hn : 0 < n) (a : ℤ) (e : ℤ × ℤ ≃+ Λ)
+    (he₁ : (e (1, 0) : ℂ) = k * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) (χ : Λ →+ ZMod 2)
+    {s : Set X} (hs : IsPreconnected s)
+    (hne : ∀ x ∈ s, orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S x t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom) ≠ 0)
+    {x₀ x : X} (hx₀ : x₀ ∈ s) (hx : x ∈ s) :
+    torusTwistSign A (hν x₀) (hμ x₀) hp hp_top χ = torusTwistSign A (hν x) (hμ x) hp hp_top χ := by
+  -- The relation "same twisted sign" is an equivalence relation which holds near every point of
+  -- `s`, through the segments of `eventually_forall_orbitTorusTwistSign_segment_ne_zero`.
+  refine hs.induction₂ (fun y y' ↦ torusTwistSign A (hν y) (hμ y) hp hp_top χ =
+      torusTwistSign A (hν y') (hμ y') hp hp_top χ) (fun y hy ↦ ?_)
+    (fun _ _ _ _ _ _ h h' ↦ h.trans h') (fun _ _ _ _ h ↦ h.symm) hx₀ hx
+  filter_upwards [nhdsWithin_le_nhds
+    (eventually_forall_orbitTorusTwistSign_segment_ne_zero hcont d n (hne y hy))] with y' hy'
+  exact torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero A (hν y) (hμ y) (hν y') (hμ y') hp
+    hp_top hℓ hd (hS y) (hS1 y) (hper y) (hνμ y) (hS y') (hS1 y') (hper y') (hνμ y') hk hn a e
+    he₁ he₂ χ hy'
+
+/-- **The identification of the twisted signs with the return map propagates through continuous
+families of nondegenerate loops.** Under the hypotheses of
+`TauCeti.torusTwistSign_eq_of_isPreconnected_of_continuous`, if the twisted determinant sign of
+`χ` is the sign prescribed by the return map at one point of `s`, then it is at every point of
+`s`: both signs are constant on `s`, the prescribed one because the return map depends
+continuously on the parameter (`TauCeti.orbitTorusTwistSign_eq_of_forall_ne_zero`). -/
+theorem torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected_of_continuous
+    {S : X → ℝ → ℂ →L[ℝ] ℂ} {ν μ : X → ℂ ⧸ Λ → ℂ}
+    (hν : ∀ x, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (ν x))
+    (hμ : ∀ x, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (μ x)) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
+    (hd : 0 < d) (hS : ∀ x t v w, ⟪S x t v, w⟫ = ⟪v, S x t w⟫) (hS1 : ∀ x, ContDiff ℝ 1 (S x))
+    (hper : ∀ x, Function.Periodic (S x) d)
+    (hνμ : ∀ x (z : ℂ) w, S x z.im w = 2 * (ν x z * w + μ x z * conj w))
+    (hcont : Continuous (Function.uncurry S))
+    {k n : ℕ} (hk : 0 < k) (hn : 0 < n) (a : ℤ) (e : ℤ × ℤ ≃+ Λ)
+    (he₁ : (e (1, 0) : ℂ) = k * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) (χ : Λ →+ ZMod 2)
+    {s : Set X} (hs : IsPreconnected s)
+    (hne : ∀ x ∈ s, orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S x t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom) ≠ 0)
+    {x₀ x : X} (hx₀ : x₀ ∈ s) (hx : x ∈ s)
+    (h₀ : torusTwistSign A (hν x₀) (hμ x₀) hp hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S x₀ t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom)) :
+    torusTwistSign A (hν x) (hμ x) hp hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S x t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom) := by
+  rw [← torusTwistSign_eq_of_isPreconnected_of_continuous A hν hμ hp hp_top hℓ hd hS hS1 hper hνμ
+    hcont hk hn a e he₁ he₂ χ hs hne hx₀ hx, h₀]
+  exact orbitTorusTwistSign_eq_of_forall_ne_zero hs
+    (continuous_toMatrix_dysonSeriesLeft_pow hcont d n).continuousOn hne hx₀ hx
 
 end Family
 
