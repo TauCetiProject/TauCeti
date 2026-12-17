@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cosemisimple
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Isotypic
 public import Mathlib.Algebra.DirectSum.Module
+import TauCeti.RingTheory.SimpleModule.Socle
 
 /-!
 # Linear reductivity and the simple coefficient spaces
@@ -61,12 +62,11 @@ variable {k : Type u} [Field k]
 variable {C : Type v} [AddCommGroup C] [Module k C] [Coalgebra k C]
 variable {V : Type w} [AddCommGroup V] [Module k V] [Comodule k C V]
 
-/-- The simple coefficient spaces of a coalgebra over a field lie in the sum of its simple right
-coideals, regarded as submodules for the convolution dual. -/
-private theorem sSup_simpleCoefficientSubmodules_le_restrictScalars_sSup :
+/-- The simple coefficient spaces of a coalgebra over a field lie in its socle as a module over
+the convolution dual, that is, in the sum of its simple right coideals. -/
+private theorem sSup_simpleCoefficientSubmodules_le_restrictScalars_socle :
     sSup (simpleCoefficientSubmodules k C) ≤
-      (⨆ T ∈ {T : Submodule (WithConv (C →ₗ[k] k)) C |
-        IsSimpleModule (WithConv (C →ₗ[k] k)) T}, T).restrictScalars k := by
+      (socle (WithConv (C →ₗ[k] k)) C).restrictScalars k := by
   refine sSup_le fun P hP ↦ ?_
   obtain ⟨M, hM, rfl⟩ := mem_simpleCoefficientSubmodules.mp hP
   have := isSimpleModule_convolution_iff.mpr hM
@@ -79,8 +79,7 @@ private theorem sSup_simpleCoefficientSubmodules_le_restrictScalars_sSup :
   rcases f.injective_or_eq_zero with hf | hf
   · have : IsSimpleModule (WithConv (C →ₗ[k] k)) (LinearMap.range f) :=
       IsSimpleModule.congr (LinearEquiv.ofInjective f hf).symm
-    exact Submodule.mem_iSup_of_mem (LinearMap.range f) <|
-      Submodule.mem_iSup_of_mem this (LinearMap.mem_range_self f m)
+    exact le_socle this (LinearMap.mem_range_self f m)
   · simp [hf]
 
 /-- **Complete reducibility is detected by matrix coefficients.** A comodule over a field whose
@@ -91,13 +90,9 @@ theorem isCompletelyReducible_of_matrixCoefficientSubmodule_le_sSup
     IsCompletelyReducible k C V := by
   refine isCompletelyReducible_of_forall_finite fun F hF ↦ ?_
   rw [isCompletelyReducible_iff_isSemisimpleModule]
-  -- The sum `T` of the simple right coideals is a semisimple module over the convolution dual.
-  let T : Submodule (WithConv (C →ₗ[k] k)) C :=
-    ⨆ T ∈ {T : Submodule (WithConv (C →ₗ[k] k)) C | IsSimpleModule (WithConv (C →ₗ[k] k)) T}, T
-  have hT : IsSemisimpleModule (WithConv (C →ₗ[k] k)) T :=
-    isSemisimpleModule_biSup_of_isSemisimpleModule_submodule fun S hS ↦
-      have : IsSimpleModule (WithConv (C →ₗ[k] k)) S := hS
-      inferInstance
+  -- The socle `T` of `C`, the sum of its simple right coideals, is a semisimple module over the
+  -- convolution dual.
+  let T : Submodule (WithConv (C →ₗ[k] k)) C := socle (WithConv (C →ₗ[k] k)) C
   -- The coefficient maps of `V` against functionals extending a dual basis of the
   -- finite-dimensional subcomodule `F` embed `F` in a finite power of `T`.
   obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective (SMulMemClass.subtype F)
@@ -108,7 +103,7 @@ theorem isCompletelyReducible_of_matrixCoefficientSubmodule_le_sSup
         (Subcomodule.subtype F)).toConvolutionLinearMap x ∈ T := by
     rw [← Submodule.restrictScalars_mem k T, Hom.toConvolutionLinearMap_apply, Hom.comp_apply,
       matrixCoefficientHom_apply]
-    exact sSup_simpleCoefficientSubmodules_le_restrictScalars_sSup
+    exact sSup_simpleCoefficientSubmodules_le_restrictScalars_socle
       (h (matrixCoefficient_mem_submodule (R := k) (C := C) _ _))
   refine IsSemisimpleModule.of_injective (M := Fin (Module.finrank k F) → T)
     (LinearMap.pi fun i ↦ LinearMap.codRestrict T _ (hmem i)) fun x y hxy ↦
