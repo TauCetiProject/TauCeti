@@ -489,7 +489,7 @@ theorem isFiniteLocallyFree_tilde [Module.Finite R M] [Module.Projective R M] :
       ((Spec R).ringCatSheaf.over (U p)) ((tilde M).over (U p)) :=
     (SheafOfModules.isFiniteLocallyFree ((Spec R).ringCatSheaf.over (U p))).prop_of_iso
       (overBasicOpenIsoFree M (r p) (b p).some).symm
-      ⟨inferInstance, TauCeti.SheafOfModules.isFinitePresentation_free (ι p)⟩
+      (TauCeti.SheafOfModules.isFiniteLocallyFree_free (ι p))
   have (p : PrimeSpectrum R) : ((tilde M).over (U p)).IsLocallyFree := (h p).1
   have (p : PrimeSpectrum R) : ((tilde M).over (U p)).IsFinitePresentation := (h p).2
   exact ⟨SheafOfModules.IsLocallyFree.of_coversTop (M := tilde M) U hU,

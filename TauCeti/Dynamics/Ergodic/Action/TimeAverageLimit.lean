@@ -5,20 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Analysis.Normed.Group.Bounded
-
-public import TauCeti.Dynamics.Ergodic.Action.GenericPoint
+public import TauCeti.Dynamics.Ergodic.Action.HomogeneousOrbit
+public import TauCeti.Dynamics.Ergodic.Action.TimeAverageMeasure
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import TauCeti.Topology.Algebra.GroupAction.CompactSupport
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.Portmanteau
-import Mathlib.Topology.Metrizable.Urysohn
+import Mathlib.Topology.ContinuousMap.BoundedCompactlySupported
+import Mathlib.Tactic.Linarith
 
 /-!
-# Limits of time average probabilities
+# Limits of empirical probabilities
 
-Tightness prevents escape of mass. Every weak limit is invariant under the
-flow. Control of the time spent in open sets passes to these limits.
+`TauCeti.isCompact_closure_timeAverageProbability` gives compactness under
+tightness at large times. Every weak limit gives mass zero to sets that satisfy
+the open neighborhood bounds in `TauCeti.measure_eq_zero_of_tendsto_timeAverageProbability`.
+
+For a flow, `TauCeti.measurePreserving_of_tendsto_timeAverageProbability` gives
+invariance of each weak limit. If all the limits agree, the probabilities converge.
+A homogeneous limit on a closed orbit gives equidistribution on that orbit.
+
+## References
+
+* Nimish A. Shah, *Unipotent Flows on Homogeneous Spaces*, PhD thesis (1994),
+  Theorem 2.29 and its proof, pp. 29–30, on probability limits and invariance.
 -/
 
 public section
@@ -26,7 +35,27 @@ public section
 open Filter MeasureTheory Set
 open scoped Topology ENNReal BoundedContinuousFunction
 
-namespace MulAction
+namespace TauCeti
+
+/-- For an observable bounded by `M`, a shift by `s` changes the average
+over a time interval of length `T` by at most `2 * (M * |s|) / T`. -/
+theorem dist_intervalAverage_add_le {q : ℝ → ℝ} (hq : Continuous q)
+    {M : ℝ} (hb : ∀ t, ‖q t‖ ≤ M) {T : ℝ} (hT : 0 < T) (s : ℝ) :
+    dist (⨍ t in (0 : ℝ)..T, q (t + s)) (⨍ t in (0 : ℝ)..T, q t) ≤ 2 * (M * |s|) / T := by
+  have hi (a b : ℝ) := hq.intervalIntegrable a b (μ := volume)
+  have he : (∫ t in s..T + s, q t) - (∫ t in (0 : ℝ)..T, q t) =
+      (∫ t in T..T + s, q t) - ∫ t in (0 : ℝ)..s, q t := by
+    linarith [intervalIntegral.integral_add_adjacent_intervals (hi 0 s) (hi s (T + s)),
+      intervalIntegral.integral_add_adjacent_intervals (hi 0 T) (hi T (T + s))]
+  have bound (a : ℝ) : |∫ t in a..a + s, q t| ≤ M * |s| := by
+    simpa only [Real.norm_eq_abs, add_sub_cancel_left] using
+      (intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := a + s)
+        (f := q) fun _ _ ↦ hb _)
+  rw [Real.dist_eq, interval_average_eq_div, interval_average_eq_div,
+    ← sub_div, sub_zero, abs_div, abs_of_pos hT]
+  rw [intervalIntegral.integral_comp_add_right q s, zero_add, he, two_mul]
+  exact div_le_div_of_nonneg_right ((abs_sub _ _).trans
+    (add_le_add (bound T) (by simpa using bound 0))) hT.le
 
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   {q : ℝ → X}
@@ -35,7 +64,8 @@ variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
 For nonpositive times we use the initial point. -/
 noncomputable def timeAverageProbability (hq : Continuous q) (T : ℝ) :
     ProbabilityMeasure X :=
-  if h : 0 < T then ⟨timeAverageMeasure q T, isProbabilityMeasure_timeAverageMeasure hq h⟩
+  if h : 0 < T then
+    ⟨timeAverageMeasure q T, isProbabilityMeasure_timeAverageMeasure hq.measurable h⟩
   else ⟨Measure.dirac (q 0), inferInstance⟩
 
 theorem timeAverageProbability_toMeasure (hq : Continuous q) {T : ℝ} (hT : 0 < T) :
@@ -113,17 +143,17 @@ variable {l : Filter ℝ} {ν : ProbabilityMeasure X} {hq : Continuous q}
 usual integral formula for every bounded continuous test. -/
 theorem tendsto_intervalAverage_of_tendsto (hl : l ≤ atTop)
     (h : Tendsto (timeAverageProbability hq) l (𝓝 ν)) (f : X →ᵇ ℝ) :
-    Tendsto (fun T ↦ (∫ t in (0 : ℝ)..T, f (q t)) / T) l
+    Tendsto (fun T ↦ ⨍ t in (0 : ℝ)..T, f (q t)) l
       (𝓝 (∫ x, f x ∂(ν : Measure X))) := by
   apply (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp h f).congr'
   filter_upwards [(eventually_gt_atTop (0 : ℝ)).filter_mono hl] with T ht
   rw [timeAverageProbability_toMeasure hq ht]
-  exact integral_timeAverageMeasure hq ht (show Continuous (f : X → ℝ) from f.continuous)
+  exact integral_timeAverageMeasure hq.measurable ht.le f.continuous.measurable
 
 variable [HasOuterApproxClosed X] [l.NeBot]
 
 /-- An eventual upper bound on an open set passes to a weak limit. -/
-theorem measure_open_le_of_tendsto (hl : l ≤ atTop)
+theorem measure_le_of_tendsto_timeAverageProbability (hl : l ≤ atTop)
     (h : Tendsto (timeAverageProbability hq) l (𝓝 ν)) {U : Set X} (ho : IsOpen U)
     {c : ℝ≥0∞} (hb : ∀ᶠ T in atTop, timeAverageMeasure q T U ≤ c) :
     (ν : Measure X) U ≤ c := by
@@ -135,7 +165,7 @@ theorem measure_open_le_of_tendsto (hl : l ≤ atTop)
 
 /-- A weak limit assigns zero mass to any set with open neighborhoods that
 the trajectory visits for arbitrarily small fractions of time. -/
-theorem measure_zero_of_tendsto_of_avoidance (hl : l ≤ atTop)
+theorem measure_eq_zero_of_tendsto_timeAverageProbability (hl : l ≤ atTop)
     (h : Tendsto (timeAverageProbability hq) l (𝓝 ν)) {S : Set X}
     (hS : ∀ ε : ℝ, 0 < ε → ∃ U : Set X, IsOpen U ∧ S ⊆ U ∧
       ∀ᶠ T in atTop, timeAverageMeasure q T U ≤ ENNReal.ofReal ε) :
@@ -143,16 +173,17 @@ theorem measure_zero_of_tendsto_of_avoidance (hl : l ≤ atTop)
   by_contra! hne
   obtain ⟨r, _, hr, hr'⟩ := ENNReal.lt_iff_exists_real_btwn.mp (pos_of_ne_zero hne)
   obtain ⟨U, ho, hsu, hb⟩ := hS r (ENNReal.ofReal_pos.mp hr)
-  exact hr'.not_ge ((measure_mono hsu).trans (measure_open_le_of_tendsto hl h ho hb))
+  exact hr'.not_ge ((measure_mono hsu).trans
+    (measure_le_of_tendsto_timeAverageProbability hl h ho hb))
 
 /-- Every weak limit is supported on the closure of the trajectory. -/
-theorem support_subset_closure_range_of_tendsto (hl : l ≤ atTop)
+theorem support_subset_closure_range_of_tendsto_timeAverageProbability (hl : l ≤ atTop)
     (h : Tendsto (timeAverageProbability hq) l (𝓝 ν)) :
     (ν : Measure X).support ⊆ closure (range q) := by
   apply Measure.support_subset_of_isClosed isClosed_closure
   apply nonpos_iff_eq_zero.mp
-  apply measure_open_le_of_tendsto hl h isClosed_closure.isOpen_compl
-  exact Eventually.of_forall fun T ↦ (timeAverageMeasure_compl_eq_zero hq
+  apply measure_le_of_tendsto_timeAverageProbability hl h isClosed_closure.isOpen_compl
+  exact Eventually.of_forall fun T ↦ (timeAverageMeasure_compl_eq_zero hq.measurable
     isClosed_closure.measurableSet subset_closure T).le
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
@@ -167,8 +198,7 @@ theorem measurePreserving_of_tendsto_timeAverageProbability (hu : Continuous u)
     MeasurePreserving (u s • ·) (ν : Measure X) (ν : Measure X) := by
   have hm : Measurable (u s • · : X → X) := measurable_const_smul _
   refine ⟨hm, ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_⟩
-  have hf : Continuous (f : X → ℝ) := f.continuous
-  rw [integral_map hm.aemeasurable hf.aestronglyMeasurable]
+  rw [integral_map hm.aemeasurable f.continuous.aestronglyMeasurable]
   let F := f.compContinuous (⟨(u s • ·), continuous_const_smul _⟩ : C(X, X))
   have h₁ := tendsto_intervalAverage_of_tendsto hl h F
   have h₂ := tendsto_intervalAverage_of_tendsto hl h f
@@ -177,23 +207,33 @@ theorem measurePreserving_of_tendsto_timeAverageProbability (hu : Continuous u)
   refine dist_eq_zero.mp (le_antisymm ?_ dist_nonneg)
   apply le_of_tendsto_of_tendsto (h₁.dist h₂) hlim
   filter_upwards [(eventually_gt_atTop (0 : ℝ)).filter_mono hl] with T ht
-  have he : ∀ t, F (u t • x) = f (u t • u s • x) := by
-    intro t
-    change f (u s • u t • x) = _
-    rw [← mul_smul, ← mul_smul, ← hmul, add_comm, hmul]
+  have he (t : ℝ) : F (u t • x) = f (u (t + s) • x) := by
+    simp only [F, BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mk,
+      add_comm t s, hmul, mul_smul]
   simp_rw [he]
-  exact dist_timeAverage_smul_le hu hmul hf f.norm_coe_le_norm ht s x
+  exact dist_intervalAverage_add_le (q := fun t ↦ f (u t • x))
+    (f.continuous.comp (hu.smul continuous_const)) (fun _ ↦ f.norm_coe_le_norm _) ht s
 
-omit [HasOuterApproxClosed X] in
-/-- Weak convergence of the averages makes the starting point generic. -/
-theorem isGeneric_of_tendsto_timeAverageProbability (hu : Continuous u)
+/-- Weak convergence to an invariant probability on a closed orbit gives
+equidistribution when the group of the orbit contains the flow. -/
+theorem equidistributes_of_tendsto_timeAverageProbability [HereditarilyLindelofSpace X]
+    (hu : Continuous u) {L : Subgroup G}
+    (hc : IsClosed (L : Set G)) (hconn : ConnectedSpace L) (hmem : ∀ t, u t ∈ L)
+    (ho : IsClosed (MulAction.orbit L x)) (μ : Measure X) [IsProbabilityMeasure μ]
+    [SMulInvariantMeasure L X μ] (hs : μ (MulAction.orbit L x)ᶜ = 0)
     (h : Tendsto (timeAverageProbability (q := fun t ↦ u t • x)
-      (hu.smul continuous_const)) atTop (𝓝 ν)) :
-    IsGeneric u (ν : Measure X) x := by
-  intro f hf hk
-  obtain ⟨C, hc⟩ := hk.exists_bound_of_continuous hf
-  let F : X →ᵇ ℝ := BoundedContinuousFunction.mkOfBound ⟨f, hf⟩ (C + C)
-    (fun a b ↦ (dist_le_norm_add_norm _ _).trans (add_le_add (hc a) (hc b)))
-  exact tendsto_intervalAverage_of_tendsto le_rfl h F
+      (hu.smul continuous_const)) atTop (𝓝 ⟨μ, inferInstance⟩)) :
+    Equidistributes u x := by
+  refine Equidistributes.of_orbit hc hconn hmem ?_ μ hs (fun m ↦ measurePreserving_smul m μ) ?_
+  · refine Subset.antisymm (closure_minimal ?_ ho) ?_
+    · rintro _ ⟨t, rfl⟩
+      exact ⟨⟨_, hmem t⟩, rfl⟩
+    obtain ⟨y, hy, hys⟩ := ((show ∀ᵐ y ∂μ, y ∈ MulAction.orbit L x from hs).and
+      (show ∀ᵐ y ∂μ, y ∈ μ.support from Measure.support_mem_ae)).exists
+    rw [← MulAction.orbit_eq_iff.mpr hy]
+    exact (Measure.orbit_subset_support hys).trans
+      (support_subset_closure_range_of_tendsto_timeAverageProbability le_rfl h)
+  · intro f hf hk
+    exact tendsto_intervalAverage_of_tendsto le_rfl h (ofCompactSupport f hf hk)
 
-end MulAction
+end TauCeti

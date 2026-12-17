@@ -65,7 +65,11 @@ weight changes by at most a factor `8` under the translation
 `TauCeti.Floer`,
 `positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi`), and a
 derivative bounded by `B` in the metric is bounded by `26π B` in the recentred end chart
-(`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_inf_add_le`).
+(`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_inf_add_le`). Far out, the weight and its
+translate have a ratio tending to `1`
+(`TauCeti.Floer.tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add`), so `r √ρ` tends to
+`2π √2` along the recentred end as along the output end itself (in the namespace `TauCeti.Floer`,
+`tendsto_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight`).
 
 ## References
 
@@ -316,6 +320,32 @@ theorem positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirt
   ((positiveEndBandChart inf).translate (c, 0)).scale_mul_sqrt_le_of_mul_sq_le (by positivity)
     ((cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le hc₀ hc₁ hζ).trans
       (by nlinarith [pi_pos]))
+
+/-- **The conformal factor along the recentred output end.** Read in the output end chart moved by
+`(c, 0)`, the conformal factor `r √ρ` of the cylindrical metric tends to `2π √2` as the height `s`
+of the chart tends to `∞`, as it does along the standard output end. -/
+theorem tendsto_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight (c : ℝ) :
+    Tendsto (fun ζ ↦ ((positiveEndBandChart inf).translate (c, 0)).scale ζ *
+      √(cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ)))
+        (comap Prod.fst atTop) (𝓝 (2 * π * √2)) := by
+  -- Along the end, the chart leaves every compact set of the plane.
+  have hφ : Tendsto (positiveEndChart inf) (comap Prod.fst atTop) (cocompact (ℝ × ℝ)) := by
+    refine hasBasis_cocompact.tendsto_right_iff.2 fun K hK ↦ ?_
+    obtain ⟨N, hN⟩ := exists_forall_le_fst_positiveEndChart_inf_add_notMem 0 hK
+    exact eventually_comap.2 ((eventually_ge_atTop N).mono fun s hs ζ hζ ↦ by
+      simpa using hN ζ (hζ ▸ hs))
+  -- The conformal factor of the recentred chart is that of the standard chart times
+  -- `√ρ(φ(ζ) + (c, 0)) / √ρ(φ(ζ))`, which tends to `1`.
+  have h := tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf.mul
+    (((tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add (c, 0)).comp hφ).inv₀
+      one_ne_zero)
+  rw [inv_one, mul_one] at h
+  refine h.congr' (eventually_comap.2 ((eventually_gt_atTop 0).mono fun s hs ζ hζ ↦ ?_))
+  have hρ : 0 < √(cylindricalWeight (positiveEndChart inf ζ)) := Real.sqrt_pos.2
+    (isWeight_cylindricalWeight.pos _ (positiveEndChart_mem_thricePuncturedSphereReal (hζ ▸ hs)))
+  simp only [comp_apply, ConformalBandChart.translate_scale, ConformalBandChart.translate_chart,
+    positiveEndBandChart_chart, inv_div]
+  field_simp
 
 /-- **The derivative in the recentred output end chart is bounded by the derivative in the
 cylindrical metric.** For `0 ≤ c ≤ 1`, if the derivative of `w` at the point `φ'_∞(ζ) + (c, 0)`

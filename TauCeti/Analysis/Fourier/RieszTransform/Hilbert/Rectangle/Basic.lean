@@ -61,6 +61,20 @@ theorem rectangleProjectionSymbol_eq_zero {a b : d → ℝ} (i : d) (hi : b i �
     exact (not_lt_of_ge hi) ((h i).1.trans (h i).2)
   simp [rectangleProjectionSymbol_apply, hn]
 
+/-- Replacing each upper endpoint by its maximum with the lower endpoint leaves the
+rectangle projection unchanged, including when a coordinate interval is empty. -/
+@[simp]
+theorem rectangleProjectionSymbol_max (a b : d → ℝ) :
+    rectangleProjectionSymbol X a (fun i ↦ max (a i) (b i)) =
+      rectangleProjectionSymbol X a b := by
+  classical
+  by_cases hab : ∀ i, a i ≤ b i
+  · simp only [max_eq_right (hab _)]
+  · obtain ⟨i, hi⟩ := not_forall.mp hab
+    have hba := le_of_not_ge hi
+    rw [rectangleProjectionSymbol_eq_zero (X := X) i (max_le le_rfl hba),
+      rectangleProjectionSymbol_eq_zero i hba]
+
 /-- In dimension zero the rectangle projection is the identity symbol. -/
 @[simp]
 theorem rectangleProjectionSymbol_of_isEmpty [IsEmpty d] (a b : d → ℝ) :
@@ -136,6 +150,28 @@ theorem rectangleProjectionSymbol_ae_eq_sum_rieszSymbol_prod [DecidableEq d]
     mul_smul, Finset.sum_smul]
 
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
+
+/-- The tensor product of coordinate Hilbert symbols has the dimension-th power of a line
+Hilbert bound. This includes the identity in dimension zero. -/
+theorem FourierMultiplierBound.rieszSymbol_prod
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : p ≠ 0) :
+    FourierMultiplierBound p
+      (fun ξ : EuclideanSpace ℝ d ↦
+        (∏ i, rieszSymbol (1 : ℝ) (ξ i)) • ContinuousLinearMap.id ℂ X)
+      (C ^ Fintype.card d) := by
+  classical
+  have hi (i : d) : FourierMultiplierBound p
+      (fun ξ : EuclideanSpace ℝ d ↦
+        rieszSymbol (1 : ℝ) (ξ i) • ContinuousLinearMap.id ℂ X) C := by
+    have hv : ‖EuclideanSpace.single i (1 : ℝ)‖ = 1 := by simp
+    simpa only [EuclideanSpace.inner_single_right, one_mul, RCLike.conj_to_real] using
+      (fourierMultiplierBound_comp_inner_iff hp hv
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)).mpr h
+  simpa only [Finset.prod_const, Finset.card_univ] using
+    (fourierMultiplierBound_finsetProd (s := Finset.univ) (C := fun _ ↦ C)
+      (fun i _ ↦ hi i))
 
 /-- A line Hilbert bound controls every bounded rectangular projection with its
 dimension-th power. The fibre need not be UMD or a Hilbert space. -/
