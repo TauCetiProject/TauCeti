@@ -15,7 +15,8 @@ A linear map agrees with its composition with the orthogonal projection onto the
 complement of its kernel whenever the kernel admits an orthogonal projection.
 
 The normal part `Θ.normalPart Δ = P_{(range Θ)ᗮ} Δ P_{ker Θ}` of a linear map `Δ` with respect to
-`Θ` is idempotent, and the tangent part `Δ - Θ.normalPart Δ` has rank at most `2 * rank Θ`.
+`Θ` defines an idempotent operation `Δ ↦ Θ.normalPart Δ`, and for finite-dimensional source and
+target the tangent part `Δ - Θ.normalPart Δ` has rank at most `2 * rank Θ`.
 
 ## Main results
 
@@ -103,8 +104,8 @@ theorem sub_starProjection_comp_eq_add (Δ : E →ₗ[𝕜] F') (W : Submodule �
   rw [add_assoc, add_sub_cancel_left]
   exact add_comm _ _
 
-/-- The tangent part `Δ - P_W Δ P_K` of a linear map with respect to orthogonal projections onto
-`W ≤ F'` and `K ≤ E` has rank at most `dim Wᗮ + dim Kᗮ`. -/
+/-- For finite-dimensional `E` and `F'`, the tangent part `Δ - P_W Δ P_K` of a linear map with
+respect to orthogonal projections onto `W ≤ F'` and `K ≤ E` has rank at most `dim Wᗮ + dim Kᗮ`. -/
 theorem finrank_range_sub_starProjection_comp_le [FiniteDimensional 𝕜 E]
     [FiniteDimensional 𝕜 F'] (Δ : E →ₗ[𝕜] F') (W : Submodule 𝕜 F') (K : Submodule 𝕜 E) :
     Module.finrank 𝕜
@@ -150,8 +151,8 @@ theorem normalPart_self (Θ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalPro
     [(ker Θ).HasOrthogonalProjection] : Θ.normalPart Θ = 0 := by
   simp only [normalPart_def, comp_starProjection_ker_eq_zero, comp_zero]
 
-/-- For a target map `Θ`, the canonical tangent part `Δ - Θ.normalPart Δ` has rank at most
-`2 * rank Θ`. -/
+/-- For finite-dimensional `E` and `F'` and a target map `Θ`, the canonical tangent part
+`Δ - Θ.normalPart Δ` has rank at most `2 * rank Θ`. -/
 theorem finrank_range_sub_normalPart_le [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F']
     (Θ Δ : E →ₗ[𝕜] F') :
     Module.finrank 𝕜 (range (Δ - Θ.normalPart Δ)) ≤ 2 * Module.finrank 𝕜 (range Θ) := by

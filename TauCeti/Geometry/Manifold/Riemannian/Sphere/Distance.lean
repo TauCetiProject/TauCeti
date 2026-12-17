@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
-import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace

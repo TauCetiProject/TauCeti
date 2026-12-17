@@ -10,7 +10,6 @@ public import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 public import TauCeti.Analysis.VonNeumannAlgebra.Polar
 public import TauCeti.Analysis.VonNeumannAlgebra.UltraweakClosure
 import TauCeti.Analysis.InnerProductSpace.MeanErgodic.Basic
-import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 /-!
 # Ultraweakly closed ideals of a von Neumann algebra
