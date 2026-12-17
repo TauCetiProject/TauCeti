@@ -60,10 +60,6 @@ private theorem scalar_embedding_inv_apply
       algebraMap (PadicAlgCl p) ℂ_[p] (η.scalarCharacter g⁻¹ : PadicAlgCl p) := by
   simp [scalarCharacter, inv_apply, PadicComplex.coe_eq]
 
-private theorem map_unit_mul_inv {R S : Type*} [CommRing R] [CommRing S]
-    (γ : R →+* S) (u : Rˣ) : γ (u : R) * γ ((u⁻¹ : Rˣ) : R) = 1 := by
-  rw [← map_mul, Units.mul_inv, map_one]
-
 private theorem eventually_eq_one_of_restrictScalars_isFrob
     (η : Gal(PadicAlgCl p/K) →ₜ* Kˣ)
     (hη : (((PadicAlgCl.integerValuationSubring p).inertiaGroup
@@ -180,7 +176,7 @@ theorem exists_invariant_generator_of_finite_inertia
     rw [ha, map_smulₛₗ] at hg
     simp only [smul_eq_mul, neg_zero, twist_zero, one_mul,
       AlgEquiv.restrictScalarsHom_apply, algEquiv_restrictScalars_smul] at hg
-    rw [← hg, ← mul_assoc, map_unit_mul_inv, one_mul]
+    rw [← hg, ← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
   refine ⟨e f x, hx, ?_, fun z hz ↦ ?_⟩
   · simpa only [intermediateFieldEmbedding_apply] using hy
   simp only [← intermediateFieldEmbedding_apply] at hz

@@ -163,7 +163,7 @@ section IntermediateField
 variable (K : IntermediateField ℚ_[p] (PadicAlgCl p))
 
 /-- The embedding of an intermediate field into the completion of the algebraic closure. -/
-noncomputable abbrev intermediateFieldEmbedding : K →+* ℂ_[p] :=
+noncomputable def intermediateFieldEmbedding : K →+* ℂ_[p] :=
   (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
 
 /-- The embedding first includes the scalar in the algebraic closure. -/
