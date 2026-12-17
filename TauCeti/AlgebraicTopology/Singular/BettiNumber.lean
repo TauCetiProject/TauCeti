@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
@@ -164,6 +165,16 @@ theorem finrank_singularHomology_uLift_eq_bettiNumber (j : ℕ) :
     ULift.moduleEquiv.toModuleIso).app (TopCat.of X)).toLinearEquiv).finrank_eq
 
 end Ring
+
+/-- Suppose each index selected by `p` has even shift `r j` and the corresponding space `S j` has
+vanishing odd Betti numbers. Then the sum of the selected shifted Betti numbers vanishes in odd
+degrees. Only shifts at most the degree `k` contribute. -/
+theorem finsum_bettiNumber_eq_zero_of_odd {ι : Type*} {S : ι → Type u}
+    [∀ j, TopologicalSpace (S j)] (K : Type u) [Ring K] {r : ι → ℕ} {p : ι → Prop}
+    (heven : ∀ j, p j → Even (r j)) (hodd : ∀ j, p j → ∀ m, Odd m → bettiNumber K (S j) m = 0)
+    {k : ℕ} (hk : Odd k) :
+    ∑ᶠ j ∈ {j | p j ∧ r j ≤ k}, bettiNumber K (S j) (k - r j) = 0 :=
+  finsum_mem_of_eqOn_zero fun j hj ↦ hodd j hj.1 _ (Nat.Odd.sub_even hj.2 hk (heven j hj.1))
 
 section TotallyDisconnected
 
