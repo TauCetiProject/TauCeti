@@ -29,10 +29,9 @@ block contained in one dyadic partition; powers-of-two boundaries give signs per
 generation. Deterministic blocks may span several generations. Arbitrary Bochner inputs
 are bounded by their full norm, including nonzero means.
 
-The grouped proofs adapt the cellwise estimates
-`rademacherELpNorm_haarBlockGenerator_smul_le` and
-`eLpNorm_sum_haarBlockGenerator_smul_le`; the cellwise results below specialize the shared
-contraction and martingale arguments.
+The cellwise estimates `rademacherELpNorm_haarBlockGenerator_smul_le` and
+`eLpNorm_sum_haarBlockGenerator_smul_le` are the special cases of singleton parent blocks
+`τ n = n + 1`.
 
 Depth zero includes the even Haar generator; depth one includes Petermichl's odd generator.
 Real signs are used also for complex fibres regarded as real spaces.
@@ -209,7 +208,7 @@ private theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ �
 
 /-- Independent signs on an arbitrary finite family of parent blocks, each contained in
 one dyadic partition, give a contraction from the original Haar blocks to their bounded
-descendant replacements for any s-finite spatial measure. No martingale bound is needed here. -/
+descendant replacements for any s-finite spatial measure, with contraction constant one. -/
 theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le {ι : Type*} [Fintype ι]
     {r : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) (m n : ι → ℕ)
