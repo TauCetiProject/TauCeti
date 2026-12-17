@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Delzant.Edge
-public import TauCeti.Geometry.Toric.Delzant.Face
+public import TauCeti.Geometry.Toric.Delzant.Face.Basic
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Vertex
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
 import TauCeti.Algebra.MvPolynomial.ConstantCoeff
@@ -760,7 +760,7 @@ theorem constantCoeff_stanleyReisnerBasis_repr_mk_eq_zero
     simp
   · simp
   · intro p q _ _ hp hq r
-    simp only [mul_add, map_add, Finsupp.add_apply, Subalgebra.coe_add, hp, hq, add_zero]
+    simp only [mul_add, map_add, add_apply, Subalgebra.coe_add, hp, hq, add_zero]
   · intro s p _ hp r
     rw [smul_eq_mul, ← mul_assoc]
     exact hp (r * s)
