@@ -51,6 +51,8 @@ their additive homomorphisms to `ZMod n`.
   root has `k` elements.
 * `IsPrimitiveRoot.zpowers_eq_of_isCyclic`: a primitive `k`-th root generates `μ_k` once `μ_k` is
   cyclic.
+* `IsPrimitiveRoot.mem_zmultiples_ofMul_of_isCyclic`: the same generation statement in
+  `Additive (μ_k)`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity`: `ℤ/k ≃+ Additive (μ_k)`, given a primitive `k`-th root
   and a cyclic `μ_k`.
 * `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast` and
@@ -81,7 +83,8 @@ that it reads like `IsPrimitiveRoot.zmodEquivZPowers` which it extends; the base
 a field to any commutative monoid whose `k`-th roots of unity form a cyclic group, which is all
 `zpowers_eq_of_isCyclic` asks for; and the four characterising lemmas below — the equivalence and
 its inverse, each at an integer and at a natural exponent — are added, none of which the source
-has. The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
+has. The additive generation step is factored out as `mem_zmultiples_ofMul_of_isCyclic`.
+The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
 `zpowers_eq_of_isCyclic`, the `ZMod k`-module structure on `μ_k` written additively, the roots
 of unity of `Multiplicative (ZMod n)`, the square roots of unity attached to `(ℤ/n)ˣ` and the
 primitive roots modulo `n` — have no counterpart in that source.
@@ -189,16 +192,21 @@ theorem zpowers_eq_of_isCyclic (h : IsPrimitiveRoot ζ k) :
   refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le_of_mem h.pow_eq_one) ?_
   rw [hcard, Nat.card_zpowers, h.eq_orderOf]
 
+/-- In a cyclic group of `k`-th roots of unity with `k ≠ 0`, written additively, every element
+is an integer multiple of any primitive `k`-th root. -/
+theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
+    (x : Additive (rootsOfUnity k M)) :
+    x ∈ AddSubgroup.zmultiples (Additive.ofMul ⟨ζ, h.mem_rootsOfUnity⟩) := by
+  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq_of_isCyclic.ge x.toMul.property)
+  refine AddSubgroup.mem_zmultiples_iff.2 ⟨i, Additive.toMul.injective (Subtype.ext ?_)⟩
+  rwa [toMul_zsmul, Subgroup.coe_zpow, toMul_ofMul]
+
 /-- **`ℤ/k` is the group of `k`-th roots of unity**, written additively, once a primitive `k`-th
 root of unity is chosen and `μ_k` is cyclic (as it is over a domain): that root then generates
 `μ_k`, which therefore has `k` elements, so `zmodAddEquivOfGenerator` applies to it. -/
 noncomputable def zmodEquivRootsOfUnity (h : IsPrimitiveRoot ζ k) :
     ZMod k ≃+ Additive (rootsOfUnity k M) :=
-  zmodAddEquivOfGenerator (g := Additive.ofMul ⟨ζ, h.mem_rootsOfUnity⟩)
-    (fun x => by
-      obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq_of_isCyclic.ge x.toMul.property)
-      refine ⟨i, Additive.toMul.injective (Subtype.ext ?_)⟩
-      rwa [toMul_zsmul, Subgroup.coe_zpow, toMul_ofMul])
+  zmodAddEquivOfGenerator h.mem_zmultiples_ofMul_of_isCyclic
     ((Nat.card_congr Additive.toMul).trans h.natCard_rootsOfUnity_of_isCyclic)
 
 /-- **The equivalence sends the class of an integer `i` to `ζ ^ i`**, which determines it on all
