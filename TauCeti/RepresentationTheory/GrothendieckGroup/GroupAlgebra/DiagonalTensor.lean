@@ -14,8 +14,9 @@ public import Mathlib.RingTheory.Flat.Basic
 
 For a finite group `G` and a field `k`, the diagonal tensor product of two `k[G]`-modules
 is their tensor product over `k` equipped with the diagonal action of `G`. Tensoring with a
-fixed finite projective module is exact on finite modules, so it induces an endomorphism
-`TauCeti.diagTensorK0` of `K₀(proj k[G])`, and tensoring with the trivial module is the
+fixed finite projective module is exact on finite modules, so it induces a homomorphism
+`TauCeti.diagTensorK0` from the Grothendieck group of finite modules to `K₀(proj k[G])`,
+and tensoring with the trivial module is the
 identity (`TauCeti.diagTrivEquiv`, `TauCeti.diagTensorK0_of_trivial`).
 
 ## Main results
@@ -23,8 +24,9 @@ identity (`TauCeti.diagTrivEquiv`, `TauCeti.diagTensorK0_of_trivial`).
 * `TauCeti.diagModule'`: the diagonal tensor product of two modules carrying only their
   group algebra module structures.
 * `TauCeti.diagFunctor`: the diagonal tensor product with a fixed finite projective
-  module, as a functor on finite projective modules.
-* `TauCeti.diagTensorK0`: the induced homomorphism on `K₀` of finite projective modules.
+  module, as a functor from finitely generated modules to finite projective modules.
+* `TauCeti.diagTensorK0`: the induced homomorphism from the Grothendieck group of
+  finite modules to `K₀` of finite projective modules.
 * `TauCeti.diagTensorK0_of_trivial`: the diagonal tensor product with the trivial module
   fixes the class of a finite projective module.
 -/
@@ -273,7 +275,7 @@ theorem untwistTensor_single_tmul (h : G) (c : k) (m : M) :
 omit [Finite G] in
 /-- The untwisting map intertwines left multiplication on the first factor with the
 module action on the extension of scalars. -/
-theorem untwistTensor_equiv (g : G) (a : k[G]) (m : M) :
+theorem untwistTensor_single_mul_tmul (g : G) (a : k[G]) (m : M) :
     untwistTensor ((MonoidAlgebra.single g (1 : k) * a) ⊗ₜ[k]
       (MonoidAlgebra.single g (1 : k) • m)) =
       (MonoidAlgebra.single g (1 : k)) • untwistTensor (a ⊗ₜ[k] m) := by
@@ -310,7 +312,7 @@ theorem untwistTensor_asAlgebraHom_single (g : G) (c : k) (y : k[G] ⊗[k] M) :
       MonoidAlgebra.single g c • untwistTensor y := by
   induction y using TensorProduct.inductionOn with
   | tmul a m =>
-    rw [diagModule_asAlgebraHom_single_tmul, map_smul, smul_eq_mul, untwistTensor_equiv]
+    rw [diagModule_asAlgebraHom_single_tmul, map_smul, smul_eq_mul, untwistTensor_single_mul_tmul]
     have h1 : (algebraMap k k[G] c) = MonoidAlgebra.single (1 : G) c := by simp
     have hsc : MonoidAlgebra.single g c =
         MonoidAlgebra.single (1 : G) c * MonoidAlgebra.single g (1 : k) := by
@@ -789,8 +791,8 @@ theorem diagMapCat_comp (X Y Z : Type u) [AddCommGroup X] [Module k[G] X]
   | tmul p m => simp
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
 
-/-- The diagonal tensor product with a fixed finite projective module, as a functor from
-finitely generated modules to finitely generated projective modules. -/
+/-- The diagonal tensor product with a fixed finite projective module, as a functor on
+the category of all `k[G]`-modules. -/
 @[expose]
 noncomputable def diagModFunctor : ModuleCat.{u} k[G] ⥤ ModuleCat.{u} k[G] where
   obj := fun X => ModuleCat.of k[G] (diagModule' (k := k) (G := G) P ↥X)
@@ -957,6 +959,9 @@ theorem diagFunctor_isConflationExact :
   map_conflation {S} hS := by
     rw [finiteModulesExactStructure_conflation_iff] at hS
     rw [finiteProjectiveModulesExactStructure_conflation_iff]
+    -- `diagFunctor` is defined as the lift of `diagModFunctor` along the inclusion of
+    -- finitely generated modules, so the mapped complex is definitionally the
+    -- `diagModFunctor`-image of the included complex.
     change ((S.map (ModuleCat.isFG k[G]).ι).map (diagModFunctor P)).ShortExact
     let : Module k P := Module.compHom P (algebraMap k k[G])
     let : IsScalarTower k k[G] P :=
