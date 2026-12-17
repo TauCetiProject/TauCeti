@@ -11,7 +11,13 @@ public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
 # Composition of relative gerbes
 
 For a fixed Grothendieck topology, it suffices to check the relative-gerbe property on the two
-factors to conclude that their composite is a relative gerbe.
+factors to conclude that their composite is a relative gerbe. Conversely, if `α ≫ β` is a relative
+gerbe and `β` has fully faithful components, then `α` is a relative gerbe.
+
+## Main results
+
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_comp`: composites.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_comp`: cancellation.
 
 ## References
 
@@ -70,5 +76,28 @@ theorem isRelativeGerbe_comp [α.IsRelativeGerbe J] [β.IsRelativeGerbe J] :
       rw [reassoc_of% hmap]
     rw [hα, mapPullHom_pullHom, hy, pullHom_map]
     rfl
+
+/-- If a composite `α ≫ β` is a relative gerbe and the components of `β` are fully faithful, then
+`α` is a relative gerbe. -/
+theorem isRelativeGerbe_of_comp [(α ≫ β).IsRelativeGerbe J]
+    (hβ : ∀ U : C, (β.app (.mk (op U))).toFunctor.FullyFaithful) : α.IsRelativeGerbe J where
+  exists_covering_lift {U} y := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := α ≫ β) (J := J)
+      ((β.app (.mk (op U))).toFunctor.obj y)
+    exact ⟨R, hR, fun V f hf ↦ (h f hf).imp fun x ⟨a⟩ ↦
+      ⟨(hβ V).preimageIso (a ≪≫ (β.naturalityObjIso f.op.toLoc y).symm)⟩⟩
+  exists_covering_liftIso {U} x x' b := by
+    obtain ⟨R, hR, h⟩ := exists_covering_liftIso_mapPullHom (α ≫ β) (J := J)
+      ((β.app (.mk (op U))).toFunctor.mapIso b)
+    refine ⟨R, hR, fun V f hf ↦ ?_⟩
+    obtain ⟨a, ha⟩ := h f hf
+    refine ⟨a, (α.mapPullHom_eq_map_iff a.hom _).1 ?_⟩
+    rw [comp_mapPullHom] at ha
+    have hb := ha.trans (β.mapPullHom_map b.hom f).symm
+    exact (hβ V).map_injective
+      ((cancel_mono (β.naturalityObjIso f.op.toLoc _).hom).1
+        ((cancel_epi (β.naturalityObjIso f.op.toLoc _).inv).1 (by
+          rw [naturalityObjIso_hom, naturalityObjIso_inv, ← mapPullHom_def, ← mapPullHom_def]
+          exact hb)))
 
 end CategoryTheory.Pseudofunctor.StrongTrans

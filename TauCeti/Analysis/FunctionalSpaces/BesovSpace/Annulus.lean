@@ -139,7 +139,7 @@ theorem exists_hasSum_toDistr_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0
   -- The window sums of `w`, as an element of `ℓ^q`; they dominate the weighted blocks of `U`.
   obtain ⟨W, hW, hWn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le w L
   have hle (k : ℕ) : 2 ^ (s * k) * ‖f k‖ ≤ (K • W) k := by
-    rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hW]
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hW]
     exact (hfu k).trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ huw j) hK)
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq f _ hf hle
   refine ⟨v, hv ▸ hU, hvn.trans ?_⟩

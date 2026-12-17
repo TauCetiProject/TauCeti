@@ -66,7 +66,7 @@ theorem exists_norm_sub_le_mul_norm_sub_of_contDiffOn
     have hxy := hL.dist_le_mul _ (Finset.standardSimplex_coordinates_mem_range_weights x) _
       (Finset.standardSimplex_coordinates_mem_range_weights y)
     rw [dist_eq_norm, dist_eq_norm, hFf, hFf] at hxy
-    refine hxy.trans (mul_le_mul_of_nonneg_left ?_ L.property)
+    refine hxy.trans (mul_le_mul_of_nonneg_left ?_ L.val_nonneg)
     refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_
     exact norm_le_pi_norm ((x.val : ι → ℝ) - (y.val : ι → ℝ)) i.val
   choose L hL using hface
@@ -108,7 +108,7 @@ theorem exists_norm_sub_le_mul_norm_sub_of_contDiffOn
     have hxz : ‖(x.val : ι → ℝ) - z‖ ≤ ‖(x.val : ι → ℝ) - y.val‖ + ‖(y.val : ι → ℝ) - z‖ :=
       norm_sub_le_norm_sub_add_norm_sub _ _ _
     have hzy : ‖z - (y.val : ι → ℝ)‖ = ‖(y.val : ι → ℝ) - z‖ := norm_sub_rev _ _
-    have hL0 : (0 : ℝ) ≤ L₀ := L₀.property
+    have hL0 : (0 : ℝ) ≤ L₀ := L₀.val_nonneg
     calc ‖f x - f y‖
         ≤ ‖f x - f (faceInclusion K (carrier K x) t)‖ +
           ‖f (faceInclusion K (carrier K x) t) - f y‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
@@ -121,7 +121,7 @@ theorem exists_norm_sub_le_mul_norm_sub_of_contDiffOn
     calc ‖f x - f y‖ ≤ ‖f x‖ + ‖f y‖ := norm_sub_le _ _
       _ ≤ 2 * B := by linarith [hB _ (mem_range_self x), hB _ (mem_range_self y)]
       _ ≤ ((2 * N + 1) * L₀ + 2 * N * B) * ‖(x.val : ι → ℝ) - y.val‖ := by
-        have hL0 : (0 : ℝ) ≤ L₀ := L₀.property
+        have hL0 : (0 : ℝ) ≤ L₀ := L₀.val_nonneg
         nlinarith [mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ 2 * N + 1) hL0) hd]
 
 end TauCeti

@@ -399,7 +399,6 @@ the Sobolev scale (`TauCeti.chartSobolevResolventParametrix`) read in `L²(M, μ
 
 `c_k = (-1) ^ k T ^ (k + 1 - σ) / (k + 1 - σ)`. -/
 theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_sub
-    (hP : P ∈ classicalPseudodifferentialOperators d)
     (hsymb : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       0 < classicalPrincipalSymbol d P x ξ)
     (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
@@ -433,6 +432,7 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
           chartSobolevToLp μ he φ hμ hφ (mul_nonneg s.coe_nonneg hd) ∘L S := by
   have hPe : IsClassicalElliptic d P :=
     isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ (hsymb x ξ hξ).ne'
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   have hsd : d ≤ (s + 1) * d := le_mul_of_one_le_left hd (by linarith [s.coe_nonneg])
   have hdN : d ≤ N := (hsd.trans_lt hN).le
   have hN0 : N ≠ 0 := (Nat.cast_pos.1 (hd.trans_lt (hsd.trans_lt hN))).ne'
@@ -444,22 +444,10 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
   -- parameter set.
   set T : ℝ := ∑ i, (r₀ i)⁻¹
   have hT : 0 ≤ T := Finset.sum_nonneg fun i _ ↦ (inv_pos.2 (hr₀ i)).le
-  set Λ : Set ℂ := {z | z ≠ 0 ∧
-    ∀ i, z⁻¹ ∈ (R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩ : Opens ℂ)}
-  have hΛ (t : ℝ) (ht : T < t) : -(t : ℂ) ∈ Λ := by
-    have ht0 : 0 < t := hT.trans_lt ht
-    refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht0.ne'), fun i ↦ ?_⟩
-    rw [← SetLike.mem_coe, Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe, Opens.coe_mk]
-    refine ⟨?_, ?_⟩
-    · rw [← Complex.ofReal_neg, ← Complex.ofReal_inv]
-      exact hRneg _ (inv_neg_iff.2 (neg_neg_iff_pos.2 ht0))
-    · simp only [Metric.mem_ball, dist_zero_right, inv_neg, norm_neg, norm_inv, Complex.norm_real,
-        Real.norm_of_nonneg ht0.le]
-      refine (inv_lt_comm₀ ht0 (hr₀ i)).2 (lt_of_le_of_lt ?_ ht)
-      exact Finset.single_le_sum (fun j _ ↦ (inv_pos.2 (hr₀ j)).le) (Finset.mem_univ i)
-  obtain ⟨S, hS⟩ := hPe.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add hA h hpos hP
-    hker s hsK hσ hσ1 hT le_rfl (sub_nonneg.2 hdN) (by linarith : d - 1 ≤ d)
-    (by linarith : d - 1 ≤ d) (by nlinarith) hΛ
+  obtain ⟨S, hS⟩ := hPe.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add hA h hpos
+    hker s hsK hσ hσ1 hT le_rfl (by linarith : d - 1 ≤ d) (by nlinarith)
+    (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ (R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩ : Opens ℂ)})
+    (fun t ht ↦ neg_ofReal_ne_zero_and_inv_mem_of_sum_inv_lt hr₀ hRneg ht)
     (G := chartSobolevResolventParametrix he φ ψ₁ θ hp N) (V := V)
     (fun z hz ↦ (hV z hz.1 hz.2).1) (C := C) (fun z hz ↦ (hV z hz.1 hz.2).2)
     (continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix he φ ψ₁ θ hp N hφ

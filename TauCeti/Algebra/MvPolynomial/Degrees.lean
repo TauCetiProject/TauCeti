@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 import Mathlib.SetTheory.Cardinal.Order
 
@@ -30,6 +32,14 @@ Substituting polynomials of total degree at most `D` for the variables occurring
 most `D`. This bounds the degrees of polynomial expressions after a change of generators of a
 finitely generated algebra.
 
+Over a semiring without zero divisors the total degree is additive on products of nonzero
+polynomials, so it is invariant under association and defines a degree on classes of associated
+polynomials.
+
+## Main definitions
+
+* `Associates.totalDegree`: the total degree of a class of associated polynomials.
+
 ## Main results
 
 * `TauCeti.totalDegree_X_le`: `(X i).totalDegree ≤ 1`, over any commutative semiring.
@@ -44,6 +54,10 @@ finitely generated algebra.
 * `MvPolynomial.totalDegree_aeval_le`: the same bound for `aeval f p`.
 * `MvPolynomial.totalDegree_det_le`: a determinant of polynomials of total degree at most `d` has
   total degree at most `d` times the size of the matrix.
+* `MvPolynomial.totalDegree_X_sub_X`: the difference of two distinct variables has total degree `1`.
+* `Associated.totalDegree_eq`: associated polynomials have the same total degree.
+* `MvPolynomial.totalDegree_multiset_prod_of_ne_zero`: the total degree of a product of nonzero
+  polynomials is the sum of their total degrees.
 * `MvPolynomial.totalDegree_prod_X_sub_C_le` and `MvPolynomial.coeff_sum_single_prod_X_sub_C`: the
   product `∏ i ∈ s, (X_{f i} - aᵢ)` has total degree at most `#s`, and its coefficient of
   `∏ i ∈ s, X_{f i}` is `1`.
@@ -145,6 +159,51 @@ theorem degreeOf_sum_C_mul_X_eq_zero {σ R κ : Type*} [CommSemiring R] (s : Fin
   refine Nat.le_zero.1 ((degreeOf_sum_le i s _).trans (Finset.sup_le fun k _ ↦ ?_))
   exact (degreeOf_C_mul_le _ i _).trans (degreeOf_X_of_ne (h k).symm).le
 
+/-- The difference of two distinct variables has total degree `1`. -/
+theorem totalDegree_X_sub_X {σ R : Type*} [CommRing R] [Nontrivial R] {i j : σ} (h : i ≠ j) :
+    (X i - X j : MvPolynomial σ R).totalDegree = 1 :=
+  ((isHomogeneous_X R i).sub (isHomogeneous_X R j)).totalDegree
+    (sub_ne_zero.mpr ((X_injective (R := R)).ne h))
+
+section NoZeroDivisors
+
+variable {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
+
+/-- Associated multivariate polynomials over a semiring without zero divisors have the same total
+degree, since they divide each other. -/
+theorem _root_.Associated.totalDegree_eq {p q : MvPolynomial σ R} (h : Associated p q) :
+    p.totalDegree = q.totalDegree := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · rw [associated_zero_iff.mp h.symm]
+  · exact (totalDegree_le_of_dvd_of_isDomain h.dvd (h.ne_zero_iff.mp hp)).antisymm
+      (totalDegree_le_of_dvd_of_isDomain h.symm.dvd hp)
+
+/-- Over a semiring without zero divisors, the total degree of a product of nonzero polynomials
+is the sum of their total degrees. -/
+theorem totalDegree_multiset_prod_of_ne_zero {s : Multiset (MvPolynomial σ R)} (hs : 0 ∉ s) :
+    s.prod.totalDegree = (s.map totalDegree).sum := by
+  rcases subsingleton_or_nontrivial (MvPolynomial σ R) with _ | _
+  · obtain rfl : s = 0 := Multiset.eq_zero_of_forall_notMem fun q hq ↦
+      hs (by rwa [Subsingleton.elim q 0] at hq)
+    simp
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons q s ih =>
+    rw [Multiset.mem_cons, not_or] at hs
+    rw [Multiset.prod_cons, Multiset.map_cons, Multiset.sum_cons,
+      totalDegree_mul_of_isDomain (Ne.symm hs.1) (Multiset.prod_ne_zero hs.2), ih hs.2]
+
+/-- The total degree of a class of associated polynomials, that is, of any representative. -/
+noncomputable def _root_.Associates.totalDegree : Associates (MvPolynomial σ R) → ℕ :=
+  Quotient.lift MvPolynomial.totalDegree fun _ _ h ↦ h.totalDegree_eq
+
+/-- The total degree of the class of `p` is the total degree of `p`. -/
+@[simp]
+theorem _root_.Associates.totalDegree_mk (p : MvPolynomial σ R) :
+    (Associates.mk p).totalDegree = p.totalDegree :=
+  (rfl)
+
+end NoZeroDivisors
 /-- A product of `#s` polynomials `X (f i) - C (a i)` has total degree at most `#s`. -/
 theorem totalDegree_prod_X_sub_C_le {σ κ R : Type*} [CommRing R] (s : Finset κ) (a : κ → R)
     (f : κ → σ) : (∏ i ∈ s, (X (f i) - C (a i))).totalDegree ≤ s.card := by
