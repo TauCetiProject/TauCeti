@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.Combinatorics.Young.Diagram
+public import TauCeti.Combinatorics.Young.StandardTableau.Basic
+public import TauCeti.Combinatorics.Young.Sublevel
 public import TauCeti.Combinatorics.Young.Tableau
+import TauCeti.Combinatorics.Young.StandardTableau.Order
 
 /-!
 # The dominance lemma for tableaux
@@ -36,6 +39,11 @@ below holds.
 ## Main results
 
 * `TauCeti.YoungTableau.sum_take_rowLens_le_of_injective`: the dominance lemma for two tableaux.
+* `TauCeti.YoungTableau.sum_take_rowLens_strictSublevel_eq_rowCount`: the diagram filled by the
+  labels below a cutoff counts those labels row by row.
+* `TauCeti.YoungTableau.rowCount_le_rowCount_of_injective`: the dominance lemma on the labels
+  below each cutoff, when the column tableau is standard; this is the tableau dominance of Murphy's
+  pairing lemma.
 * `TauCeti.dominates_of_rowIndex_colIndex_injective`: the dominance lemma for partitions.
 * `TauCeti.exists_ne_rowIndex_eq_colIndex_eq_of_not_dominates`: its contrapositive, producing two
   distinct labels sharing a row of `s` and a column of `t` when dominance fails.
@@ -78,6 +86,61 @@ theorem sum_take_rowLens_le_of_injective (t : YoungTableau lam) (s : YoungTablea
     Finset.card_equiv σ.symm fun y => by simp
   simpa only [hcount, card_filter_rowIndex_lt] using
     card_filter_lt_le_card_filter_rowIndex_lt t hp k
+
+/-- **The rows of a strict sublevel diagram count labels.** When the labels of `t` increase along
+the rows and down the columns, the cells carrying the labels below `k` form the Young diagram
+`lam.strictSublevel`, and its first `i + 1` rows hold exactly the labels below `k` that `t` places
+in its first `i + 1` rows. -/
+theorem sum_take_rowLens_strictSublevel_eq_rowCount (t : YoungTableau lam)
+    (ht : Monotone fun c : ↥lam.cells => (t c : ℕ)) (k i : ℕ) :
+    ((lam.strictSublevel (fun c => (t c : ℕ)) ht k).rowLens.take (i + 1)).sum =
+      rowCount t k i := by
+  rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst, rowCount_def,
+    ← Finset.card_map (t.symm.toEmbedding.trans (Function.Embedding.subtype _))]
+  congr 1
+  ext c
+  simp only [Finset.mem_filter, YoungDiagram.mem_cells, YoungDiagram.mem_strictSublevel,
+    Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.trans_apply,
+    Equiv.coe_toEmbedding, Function.Embedding.subtype_apply, rowIndex_def, Nat.lt_add_one_iff]
+  constructor
+  · rintro ⟨⟨hc, hk⟩, hi⟩
+    exact ⟨t ⟨c, hc⟩, ⟨hk, by simpa using hi⟩, by simp⟩
+  · rintro ⟨a, ⟨hk, hi⟩, rfl⟩
+    exact ⟨⟨(t.symm a).property, by simpa using hk⟩, hi⟩
+
+/-- **The dominance lemma on initial segments of the labels.** Let `s` be an `m`-tableau and `t`
+a standard `lam`-tableau, their labels identified along `m.card = lam.card`. If the labels of each
+row of `s` occupy pairwise distinct columns of `t`, then for every `k` and `i`, among the labels
+below `k`, at most as many lie in the first `i + 1` rows of `s` as in the first `i + 1` rows
+of `t`.
+
+Thus for every `k` the shape filled by the labels below `k` in `t` dominates the row
+distribution of those labels in `s`. -/
+theorem rowCount_le_rowCount_of_injective (t : StandardYoungTableau lam) (s : YoungTableau m)
+    (h : m.card = lam.card)
+    (hst : ∀ x y, rowIndex s x = rowIndex s y →
+      colIndex t.toTableau (Fin.cast h x) = colIndex t.toTableau (Fin.cast h y) → x = y)
+    (k i : ℕ) : rowCount s k i ≤ rowCount t.toTableau k i := by
+  classical
+  have hmono : Monotone fun c : ↥lam.cells => (t.toTableau c : ℕ) :=
+    (Fin.val_strictMono.comp t.strictMono_toTableau).monotone
+  -- The labels of `s` below `k`, placed in the cells of `t`, lie in the diagram filled by the
+  -- labels of `t` below `k`; count them there.
+  have key := YoungDiagram.card_filter_le_sum_take_rowLens (lam.strictSublevel _ hmono k)
+    (fun x : {x : Fin m.card // (x : ℕ) < k} => rowIndex s x)
+    (fun x => (t.toTableau.symm (Fin.cast h x) : ℕ × ℕ))
+    (fun x => YoungDiagram.mem_strictSublevel.mpr
+      ⟨(t.toTableau.symm (Fin.cast h x)).property, by simpa using x.property⟩)
+    (fun x y hxy => Subtype.ext (Fin.cast_injective h (t.toTableau.symm.injective
+      (Subtype.ext hxy))))
+    (fun x y hr hc => Subtype.ext (hst x y hr (by simpa only [colIndex_def] using hc))) (i + 1)
+  have hs : (Finset.univ.filter fun x : {x : Fin m.card // (x : ℕ) < k} =>
+      rowIndex s x < i + 1).card = rowCount s k i := by
+    rw [rowCount_def, ← Finset.card_map (Function.Embedding.subtype _)]
+    congr 1
+    ext x
+    simp [and_comm]
+  rwa [hs, sum_take_rowLens_strictSublevel_eq_rowCount] at key
 
 end YoungTableau
 

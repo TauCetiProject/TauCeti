@@ -279,7 +279,7 @@ private theorem toHahnSeriesFun_mul (a b : NovikovSeries R H N) :
     _ = ∑ ij ∈ D, ∑ p ∈ F ij, (A.coeff ij.1).coeff p.1 * (B.coeff ij.2).coeff p.2 :=
         Finset.sum_sigma _ _ _
     _ = ((A * B).coeff γ).coeff k := by
-        rw [HahnSeries.coeff_mul, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+        rw [HahnSeries.coeff_mul, AddMonoidAlgebra.coeff_sum, sum_apply]
         exact Finset.sum_congr rfl fun ij _ => (hprod _ _).symm
 
 variable (R) in

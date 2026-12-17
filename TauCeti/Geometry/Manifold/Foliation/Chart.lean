@@ -42,6 +42,9 @@ through every point do have a ball, centred at the image of the point, as target
 
 ## Main results
 
+* `TauCeti.Foliation.IsFoliationChart.mem_distribution_iff`: a tangent vector at a point of the
+  domain of a foliation chart is tangent to the foliation exactly when the chart sends it to a
+  horizontal vector.
 * `TauCeti.Foliation.IsFoliationChart.sameLeaf_of_snd_eq`: two points of the domain of a
   foliation chart with the same transverse coordinate lie on the same leaf, so that every plaque
   lies in one leaf (`TauCeti.Foliation.IsFoliationChart.sameLeaf_of_mem_plaque`).
@@ -111,6 +114,19 @@ theorem mfderiv_symm_apply_mem (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) {w :
   have hv' : v ∈ LinearMap.ker (LinearMap.snd ℝ P Q) := LinearMap.mem_ker.2 hv
   rw [h] at hv'
   exact Submodule.mem_comap.1 hv'
+
+/-- At a point of the domain of a foliation chart, a tangent vector is tangent to the foliation
+exactly when the differential of the chart sends it to a horizontal vector. -/
+theorem mem_distribution_iff (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) {y : M} (hy : y ∈ φ.source)
+    {u : E} :
+    u ∈ F.distribution y ↔ (mfderiv I 𝓘(ℝ, P × Q) φ y u : P × Q).2 = 0 := by
+  have hmem : (mfderiv I 𝓘(ℝ, P × Q) φ y u : P × Q) ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔
+      u ∈ F.distribution y := by
+    rw [← hφ.map_mfderiv_distribution y hy]
+    -- The image of a submodule under a linear map has the image set as its carrier.
+    exact (φ.isInvertible_mfderiv hm hy).injective.mem_set_image
+  have hker (x : P × Q) : x ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔ x.2 = 0 := LinearMap.mem_ker
+  exact hmem.symm.trans (hker _)
 
 /-- The inverse image of a horizontal segment contained in the chart target is a leafwise path.
 The segment can be taken in a smaller convex region of the target, for example to keep the path

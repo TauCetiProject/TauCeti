@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Energy
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Puncture
 public import TauCeti.Geometry.Symplectic.Floer.Chart.Structure
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -95,8 +96,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
 
-variable [I.Boundaryless]
-
 omit [FiniteDimensional ℝ E] in
 /-- The energy density of a `C¹` pseudoholomorphic map is continuous. -/
 private theorem continuousOn_floerEnergyDensity_zero {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
@@ -106,52 +105,7 @@ private theorem continuousOn_floerEnergyDensity_zero {U : Set (ℝ × ℝ)} {u :
     (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
     (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
 
-omit [FiniteDimensional ℝ E] in
-/-- The energy density of a `C¹` map with zero perturbation, read in the complex coordinate, is
-integrable on every closed annulus whose points lie in its domain. -/
-theorem integrableOn_floerEnergyDensity_annulus {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
-    (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) {w₀ : ℂ} {r₁ r₂ : ℝ}
-    (hAU : ∀ w ∈ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}, equivRealProdCLM w ∈ U) :
-    IntegrableOn (fun w ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w))
-      {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂} :=
-  ((continuousOn_floerEnergyDensity_zero hU hu).comp equivRealProdCLM.continuous.continuousOn
-    hAU).integrableOn_compact (isCompact_setOf_le_norm_sub_le w₀ r₁ r₂)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The energy density of a pseudoholomorphic map, read in the complex coordinate, is nonnegative
-on every closed annulus whose points lie in its domain. -/
-theorem IsNondegenerate.ae_nonneg_floerEnergyDensity_annulus (hω : ω.IsNondegenerate)
-    {J₀ : SmoothAlmostComplexStructure I M}
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
-    {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
-    (hhol : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap) {w₀ : ℂ} {r₁ r₂ : ℝ}
-    (hAU : ∀ w ∈ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}, equivRealProdCLM w ∈ U) :
-    0 ≤ᵐ[volume.restrict {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}]
-      fun w ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) :=
-  (ae_restrict_iff' (isCompact_setOf_le_norm_sub_le _ _ _).isClosed.measurableSet).2
-    (Eventually.of_forall fun w hw ↦ floerEnergyDensity_nonneg hω (hJ₀ _) (hhol _ (hAU w hw)))
-
-omit [FiniteDimensional ℝ E] in
-/-- The energy of a `C¹` pseudoholomorphic map over a closed annulus is at most its energy over a
-closed annulus in its domain containing it. -/
-theorem IsNondegenerate.setIntegral_annulus_le_setIntegral_annulus (hω : ω.IsNondegenerate)
-    {J₀ : SmoothAlmostComplexStructure I M}
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
-    {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
-    (hhol : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap) {w₀ : ℂ}
-    {r₁ r₂ r₁' r₂' : ℝ}
-    (hAU : ∀ w ∈ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}, equivRealProdCLM w ∈ U)
-    (h : {w : ℂ | r₁' ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂'} ⊆ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}) :
-    ∫ w in {w : ℂ | r₁' ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂'},
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) ≤
-      ∫ w in {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂},
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) :=
-  setIntegral_mono_set (integrableOn_floerEnergyDensity_annulus hU hu hAU)
-    (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hhol hAU) (Eventually.of_forall h)
+variable [I.Boundaryless]
 
 /-- A `C¹` pseudoholomorphic map is `C³`, by elliptic regularity. -/
 private theorem contMDiffOn_three_of_isComplexLinearMap (J₀ : SmoothAlmostComplexStructure I M)
@@ -254,11 +208,15 @@ private theorem IsNondegenerate.exists_neck_estimates_chart (hω : ω.IsNondegen
   have hu3 := contMDiffOn_three_of_isComplexLinearMap J₀ hU hu hhol
   have hmid {r₁ r₂ : ℝ} (h₁ : a / 2 ≤ r₁) (h₂ : r₂ ≤ 3 * b / 2) : A r₁ r₂ ⊆ A (a / 4) (2 * b) :=
     fun w hw ↦ ⟨by linarith [hw.1], by linarith [hw.1, hw.2, norm_nonneg (w - w₀)]⟩
+  have hi := integrableOn_floerEnergyDensity_annulus
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    hU subset_rfl hu hAU
   have hint {r₁ r₂ : ℝ} (h : A r₁ r₂ ⊆ A (a / 4) (2 * b)) :
       IntegrableOn (fun w ↦ ρ (L' w)) (A r₁ r₂) :=
-    integrableOn_floerEnergyDensity_annulus hU hu fun w hw ↦ hAU w (h hw)
+    hi.mono_set h
   have hEle {r₁ r₂ : ℝ} (h : A r₁ r₂ ⊆ A (a / 4) (2 * b)) : ∫ w in A r₁ r₂, ρ (L' w) ≤ Eb :=
-    (hω.setIntegral_annulus_le_setIntegral_annulus hJ₀ hU hu hhol hAU h).trans hEb
+    (hω.setIntegral_annulus_le_setIntegral_annulus hhol (fun _ _ ↦ hJ₀ _) hAU hi h).trans hEb
   /- **The coordinate expression.** Where `u` lies in the chart, `v = L ∘ φ ∘ u` is `C³` and
   solves `∂ₜv = J(v) ∂ₛv`; where it lies in `S`, `c₁ ‖∂ₛv‖² ≤ ρ ≤ C₁ ‖∂ₛv‖²`. -/
   have hvCR {w : ℂ} (hw : w ∈ A (a / 4) (2 * b)) (hws : u (L' w) ∈ φ.source) :=
@@ -618,8 +576,8 @@ theorem IsNondegenerate.exists_pos_forall_dist_lt_annulus (hω : ω.IsNondegener
     fun n : ℕ ↦ h (1 / (n + 1)) Nat.one_div_pos_of_nat
   have hE0 : Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w)) atTop (𝓝 0) :=
-    squeeze_zero (fun n ↦ integral_nonneg_of_ae
-      (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ (hhol n) (hAU n)))
+    squeeze_zero (fun n ↦ setIntegral_nonneg_of_ae_restrict
+      (hω.ae_nonneg_floerEnergyDensity_annulus (hhol n) (fun _ _ ↦ hJ₀ _) (hAU n)))
       (fun n ↦ (hE n).le) tendsto_one_div_add_atTop_nhds_zero_nat
   obtain ⟨σ, -, hdiam, -⟩ := hω.exists_strictMono_annulus_of_tendsto_setIntegral J₀ hJ₀ he he_inj
     hc hJc ha (fun n ↦ by linarith [(hw₁ n).1, (hw₁ n).2]) hU hu hhol hAU hE0
@@ -661,7 +619,8 @@ theorem IsNondegenerate.exists_pos_exists_forall_setIntegral_annulus_le (hω : �
   have hρ0 {n : ℕ} {r₁ r₂ : ℝ} (h₁ : a n / 4 ≤ r₁) (h₂ : r₂ ≤ 2 * b n) :
       0 ≤ ∫ w in {w : ℂ | r₁ ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ r₂},
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w) :=
-    integral_nonneg_of_ae (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ (hhol n)
+    setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus (hhol n)
+      (fun _ _ ↦ hJ₀ _)
       fun w hw ↦ hAU n w ⟨h₁.trans hw.1, hw.2.trans h₂⟩)
   have hE0 : Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w)) atTop (𝓝 0) :=
@@ -717,7 +676,8 @@ theorem IsNondegenerate.exists_pos_forall_tendsto_setIntegral_annulus (hω : ω.
   rw [add_zero, mul_zero] at hsum
   refine squeeze_zero' ?_ ?_ hsum
   · filter_upwards [ha, hab, hhol, hAU] with i ha hab hhol hAU
-    exact integral_nonneg_of_ae (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hhol
+    exact setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus hhol
+      (fun _ _ ↦ hJ₀ _)
       fun w hw ↦ hAU w ⟨by linarith [hw.1], by linarith [hw.1, hw.2]⟩)
   · filter_upwards [ha, hab, hU, hu, hhol, hAU, hE] with i ha hab hU hu hhol hAU hE
     exact hC ha hab hU hu hhol hAU hE

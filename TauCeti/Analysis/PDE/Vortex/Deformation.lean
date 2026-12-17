@@ -1111,6 +1111,28 @@ theorem exists_norm_iteratedFDeriv_vacuumField_apply_le (i : Fin 4) (n : ℕ) :
   rw [vacuumField_eq_const]
   exact ⟨_, norm_iteratedFDeriv_const_le n (vacuumField 0 i)⟩
 
+/-- The section `α = 2 (p + i q)` of the vacuum has modulus one at infinity: `4 (p² + q²) = 1` at
+`(p, q) = (1/2, 0)`. -/
+theorem tendsto_normSq_vacuumField :
+    Tendsto (fun z ↦ 4 * (vacuumField z 2 ^ 2 + vacuumField z 3 ^ 2)) (cocompact ℂ) (𝓝 1) := by
+  have h (z : ℂ) : 4 * (vacuumField z 2 ^ 2 + vacuumField z 3 ^ 2) = 1 := by
+    simp [vacuumField_apply]
+    norm_num
+  simp_rw [h]
+  exact tendsto_const_nhds
+
+/-- The covariant derivative of the section of the vacuum vanishes. -/
+@[simp]
+theorem covariantDerivative_vacuumField (z v : ℂ) : covariantDerivative vacuumField z v = 0 := by
+  have hs : sectionValue vacuumField = fun _ ↦ 1 := funext sectionValue_vacuumField
+  simp [covariantDerivative_apply, hs, vacuumField_apply]
+
+/-- The covariant derivative of the section of the vacuum vanishes at infinity. -/
+theorem tendsto_covariantDerivative_vacuumField :
+    Tendsto (fun z ↦ covariantDerivative vacuumField z 1) (cocompact ℂ) (𝓝 0) := by
+  simp_rw [covariantDerivative_vacuumField]
+  exact tendsto_const_nhds
+
 /-- The zero phase acts as the identity. -/
 @[simp]
 theorem phaseGauge_zero (x : ℂ → EuclideanSpace ℝ (Fin 4)) : phaseGauge x 0 = x := by

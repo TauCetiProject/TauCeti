@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.CDF
 import TauCeti.Probability.Distributions.Chi.Moments
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Tilted
 
@@ -22,11 +23,14 @@ scale gives the corresponding scaled chi law. Dimension zero is included and giv
 at zero.
 
 The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
-moment of a standard Gaussian vector is the dimension. Its mean radius is the chi mean
-`a(k) = √2 Γ((k + 1) / 2) / Γ(k / 2)` for `k` the dimension, which for `k ≥ 1` lies strictly
-between `√(k - 1)` and `√k` (Martinsson–Tropp (8.3); the lower bound follows from Foucart–Rauhut's
-`a(k) ≥ k / √(k + 1)`, Proposition 8.1(b)); in every dimension it is at least `√k - 1`. These are
-the bounds through which the chi mean enters Gaussian widths and Gordon's comparison inequalities.
+moment of a standard Gaussian vector is the dimension; in lower Lebesgue integral form,
+`lintegral_ofReal_add_mul_norm_sq_stdGaussian` averages `C + K * ‖x‖ ^ 2` for `C, K ≥ 0`.
+
+The mean radius is the chi mean `a(k) = √2 Γ((k + 1) / 2) / Γ(k / 2)` for `k` the dimension,
+which for `k ≥ 1` lies strictly between `√(k - 1)` and `√k` (Martinsson–Tropp (8.3); the lower
+bound follows from Foucart–Rauhut's `a(k) ≥ k / √(k + 1)`, Proposition 8.1(b)); in every
+dimension it is at least `√k - 1`. These are the bounds through which the chi mean enters
+Gaussian widths and Gordon's comparison inequalities.
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -109,6 +113,34 @@ theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerPr
     ∫ x, ‖x‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
   rw [← integral_id_chiSquaredMeasure (Nat.cast_nonneg _), ← stdGaussian_map_norm_sq,
     integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id]
+
+/-- The average over a standard Gaussian vector `x` of `C + K * ‖x‖ ^ 2`, for `C, K ≥ 0`, is
+`C + K * d`, where `d` is the dimension, as a lower Lebesgue integral. -/
+theorem lintegral_ofReal_add_mul_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) :
+    ∫⁻ x, ENNReal.ofReal (C + K * ‖x‖ ^ 2) ∂stdGaussian E =
+      ENNReal.ofReal (C + K * Module.finrank ℝ E) := by
+  have hint : Integrable (fun x : E ↦ ‖x‖ ^ 2) (stdGaussian E) :=
+    (IsGaussian.memLp_two_id (μ := stdGaussian E)).integrable_norm_pow two_ne_zero
+  have hf : Integrable (fun x : E ↦ C + K * ‖x‖ ^ 2) (stdGaussian E) :=
+    (integrable_const C).add (hint.const_mul K)
+  rw [← ofReal_integral_eq_lintegral_ofReal hf
+    (Filter.Eventually.of_forall fun x ↦ by positivity), integral_add (integrable_const C)
+    (hint.const_mul K), integral_const, probReal_univ, one_smul, integral_const_mul,
+    integral_norm_sq_stdGaussian]
+
+/-- The second moment of a standard Gaussian vector is the dimension, as a lower integral. -/
+@[simp]
+theorem lintegral_enorm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫⁻ x, ‖x‖ₑ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
+  have h := ofReal_integral_eq_lintegral_ofReal
+    (IsGaussian.memLp_two_id (μ := stdGaussian E)).integrable_norm_pow'
+    (ae_of_all _ fun x ↦ by positivity)
+  simp only [id, integral_norm_sq_stdGaussian, ENNReal.ofReal_natCast] at h
+  rw [h]
+  exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
 section MeanNorm
 
