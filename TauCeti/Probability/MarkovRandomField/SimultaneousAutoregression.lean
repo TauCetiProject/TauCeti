@@ -74,7 +74,7 @@ theorem transpose_one_sub_mul_inv_diagonal_mul_one_sub_apply (B : Matrix S S K) 
     rw [mul_diagonal, transpose_apply, Pi.inv_apply]
     ring
   have hone : diagonal v⁻¹ i j = (1 : Matrix S S K) i j / v i := by
-    rw [diagonal_apply, Matrix.one_apply, ite_div, one_div, zero_div, Pi.inv_apply]
+    simp only [diagonal_apply, Matrix.one_apply, Pi.inv_apply, ite_div, one_div, zero_div]
   rw [inv_diagonal_of_ne_zero hv, hexpand]
   simp only [Matrix.add_apply, Matrix.sub_apply, hsum, hone, diagonal_mul, mul_diagonal,
     transpose_apply, Pi.inv_apply, div_eq_mul_inv, mul_comm (v i)⁻¹]
@@ -88,8 +88,7 @@ theorem exists_car_of_precision (P : Matrix S S K) (hP : ∀ i, P i i ≠ 0) :
       (1 - C)⁻¹ * diagonal (fun i ↦ (P i i)⁻¹) = P⁻¹ ∧
       (diagonal fun i ↦ (P i i)⁻¹)⁻¹ * (1 - C) = P := by
   have hdet : IsUnit (diagonal fun i ↦ (P i i)⁻¹).det :=
-    (isUnit_iff_isUnit_det _).1 (isUnit_diagonal.2 <|
-      Pi.isUnit_iff.2 fun i ↦ (inv_ne_zero (hP i)).isUnit)
+    isUnit_det_diagonal_iff.2 fun i ↦ (inv_ne_zero (hP i)).isUnit
   refine ⟨1 - diagonal (fun i ↦ (P i i)⁻¹) * P, fun i ↦ ?_, ?_, ?_⟩
   · rw [Matrix.sub_apply, one_apply_eq, diagonal_mul, inv_mul_cancel₀ (hP i), sub_self]
   · rw [sub_sub_cancel, Matrix.mul_inv_rev, nonsing_inv_mul_cancel_right _ _ hdet]
@@ -105,9 +104,8 @@ theorem eq_and_eq_of_inv_one_sub_mul_diagonal_eq {C C' : Matrix S S K} {κ κ' :
   have hunit : IsUnit ((1 - C')⁻¹ * diagonal κ').det := by
     rw [← h, det_mul]
     exact (isUnit_nonsing_inv_det _ hdet.isUnit).mul
-      ((isUnit_iff_isUnit_det _).1 (isUnit_diagonal.2 <| Pi.isUnit_iff.2 fun i ↦ (hκ i).isUnit))
-  rw [det_mul, IsUnit.mul_iff, isUnit_nonsing_inv_det_iff, ← isUnit_iff_isUnit_det (diagonal κ'),
-    isUnit_diagonal, Pi.isUnit_iff] at hunit
+      (isUnit_det_diagonal_iff.2 fun i ↦ (hκ i).isUnit)
+  rw [det_mul, IsUnit.mul_iff, isUnit_nonsing_inv_det_iff, isUnit_det_diagonal_iff] at hunit
   have hκ' : ∀ i, κ' i ≠ 0 := fun i ↦ (hunit.2 i).ne_zero
   have hinv := congrArg (·⁻¹) h
   simp only [Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hdet.isUnit,
@@ -138,8 +136,7 @@ theorem exists_unique_car_of_sar [LinearOrder K] [IsStrictOrderedRing K] {B : Ma
         (1 - B)⁻¹ * diagonal v * (1 - B)⁻¹ᵀ = (1 - C')⁻¹ * diagonal κ' → C' = C ∧ κ' = κ := by
   have hv' : ∀ i, v i ≠ 0 := fun i ↦ (hv i).ne'
   have hentry := transpose_one_sub_mul_inv_diagonal_mul_one_sub_apply B hv'
-  have hvdet : IsUnit (diagonal v).det :=
-    (isUnit_iff_isUnit_det _).1 (isUnit_diagonal.2 <| Pi.isUnit_iff.2 fun i ↦ (hv' i).isUnit)
+  have hvdet : IsUnit (diagonal v).det := isUnit_det_diagonal_iff.2 fun i ↦ (hv' i).isUnit
   have hPinv : ((1 - B)ᵀ * (diagonal v)⁻¹ * (1 - B))⁻¹ =
       (1 - B)⁻¹ * diagonal v * (1 - B)⁻¹ᵀ := by
     rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hvdet,
@@ -159,10 +156,8 @@ theorem exists_unique_car_of_sar [LinearOrder K] [IsStrictOrderedRing K] {B : Ma
   · contrapose! hCij
     have hPij : P i j = 0 := by
       simp [hentry, one_apply_ne hij, hCij.1, hCij.2.1, hCij.2.2]
-    have h := congrFun₂ hCP i j
-    rw [inv_diagonal_of_ne_zero hκ, diagonal_mul, Pi.inv_apply, inv_inv, hPij, Matrix.sub_apply,
-      one_apply_ne hij, zero_sub, mul_eq_zero, neg_eq_zero] at h
-    exact h.resolve_left (hpos i).ne'
+    simpa [inv_diagonal_of_ne_zero hκ, hPij, one_apply_ne hij, (hpos i).ne'] using
+      congrFun₂ hCP i j
   · have hcovdet : IsUnit ((1 - B)⁻¹ * diagonal v * (1 - B)⁻¹ᵀ).det := by
       rw [det_mul, det_mul, det_transpose]
       exact ((isUnit_nonsing_inv_det _ hdet.isUnit).mul hvdet).mul
