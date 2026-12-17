@@ -6,28 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
-
-import Mathlib.Analysis.SpecialFunctions.Pow.Integral
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Normed.Module.GaussianSum.WeakTwo
-import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
+import TauCeti.Probability.Distributions.Gaussian.Contraction
+import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
-# Gaussian covariance domination
+# Gaussian covariance comparison for symmetric convex sets
 
 Domination of the scalar covariance forms of two finite real Gaussian sums orders their
-probabilities of symmetric convex Borel sets. Consequently their strict norm tails and all
-positive finite moment norms are ordered, including exponents below one. The ambient normed
-space need not be complete or separable.
+probabilities of symmetric convex Borel sets, their strict norm tails, and every positive
+finite moment.
+The ambient real normed space need not be complete or separable. Singular covariance forms
+and empty coefficient families are allowed.
 
-The coefficient-space contraction inequality is provided by
-`ContinuousLinearMap.measure_le_preimage_stdGaussian`. The comparisons apply also to singular
-contractions and empty coefficient families.
+The proof factors the smaller synthesis map through a Euclidean contraction using
+`exists_contraction_of_weakTwo_le`, then applies
+`ContinuousLinearMap.stdGaussian_le_preimage_of_norm_le_one`. Layer-cake integration yields
+the moment estimate even below exponent one.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  §6.1, pp. 14–16.
+  §6.1, Gaussian covariance comparison.
 * T. W. Anderson, *The integral of a symmetric unimodal function over a symmetric convex set
   and some probability inequalities*, Proc. Amer. Math. Soc. **6** (1955), 170–176.
 -/
@@ -44,75 +44,66 @@ namespace TauCeti
 variable {ι κ Y : Type*} [Fintype ι] [Fintype κ]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
-/-- Scalar covariance domination orders symmetric convex set probabilities of finite real
-Gaussian sums, with the larger covariance giving the smaller probability. -/
-theorem measure_gaussianSum_mem_le_of_weakTwo_le [MeasurableSpace Y] [BorelSpace Y]
-    (x : ι → Y) (y : κ → Y)
+/-- Domination of all scalar covariance forms reverses the probabilities of symmetric convex
+sets for finite real Gaussian sums. It suffices that the larger synthesis map has measurable
+preimage of the set; no measurable-space structure on the ambient normed space is needed. -/
+theorem gaussianSum_measure_ge_of_weakTwo_le (x : ι → Y) (y : κ → Y)
     (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2)
-    {C : Set Y} (hC : MeasurableSet C) (hCc : Convex ℝ C)
-    (hneg : ∀ v ∈ C, -v ∈ C) :
-    stdGaussian (EuclideanSpace ℝ κ) {g | (∑ j, g j • y j) ∈ C} ≤
-      stdGaussian (EuclideanSpace ℝ ι) {g | (∑ i, g i • x i) ∈ C} := by
+    {C : Set Y} (hC : MeasurableSet (gaussianSumCLM y ⁻¹' C)) (hCc : Convex ℝ C)
+    (hneg : ∀ z ∈ C, -z ∈ C) :
+    stdGaussian (EuclideanSpace ℝ κ) (gaussianSumCLM y ⁻¹' C) ≤
+      stdGaussian (EuclideanSpace ℝ ι) (gaussianSumCLM x ⁻¹' C) := by
   obtain ⟨D, hD, hxy⟩ := exists_contraction_of_weakTwo_le x y h
-  have hpre : MeasurableSet ((gaussianSumCLM y) ⁻¹' C) := hC.preimage (by fun_prop)
-  have hcpre := hCc.linear_preimage (gaussianSumCLM y).toLinearMap
-  have hnpre : ∀ v ∈ (gaussianSumCLM y) ⁻¹' C, -v ∈ (gaussianSumCLM y) ⁻¹' C := by
-    intro v hv
-    simpa only [Set.mem_preimage, map_neg] using hneg _ hv
-  have ey : {g : EuclideanSpace ℝ κ | (∑ j, g j • y j) ∈ C} =
-      (gaussianSumCLM y) ⁻¹' C := by
+  have heq : D.adjoint ⁻¹' (gaussianSumCLM y ⁻¹' C) = gaussianSumCLM x ⁻¹' C := by
     ext g
-    simp
-  have ex : {g : EuclideanSpace ℝ ι | (∑ i, g i • x i) ∈ C} =
-      D.adjoint ⁻¹' ((gaussianSumCLM y) ⁻¹' C) := by
-    ext g
-    simp [← hxy]
-  rw [ey, ex]
-  exact D.adjoint.measure_le_preimage_stdGaussian
-    ((ContinuousLinearMap.adjoint.norm_map D).trans_le hD) hpre hcpre hnpre
+    simp only [Set.mem_preimage, gaussianSumCLM_apply, ← hxy]
+  rw [← heq]
+  exact D.adjoint.stdGaussian_le_preimage_of_norm_le_one
+    (ContinuousLinearMap.adjoint.norm_map D ▸ hD) hC
+    (hCc.linear_preimage (gaussianSumCLM y).toLinearMap)
+    (fun z hz ↦ by simpa only [Set.mem_preimage, map_neg] using hneg _ hz)
 
-/-- Scalar covariance domination orders every strict norm tail of finite real Gaussian sums. -/
-theorem measure_lt_norm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
+/-- Scalar covariance domination orders the strict norm tails of finite real Gaussian sums,
+including at threshold zero. -/
+theorem gaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
     (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2) (t : ℝ) :
-    stdGaussian (EuclideanSpace ℝ ι) {g | t < ‖∑ i, g i • x i‖} ≤
-      stdGaussian (EuclideanSpace ℝ κ) {g | t < ‖∑ j, g j • y j‖} := by
-  let : MeasurableSpace Y := borel Y
-  have : BorelSpace Y := ⟨rfl⟩
-  have hC := measure_gaussianSum_mem_le_of_weakTwo_le x y h
-    (C := Metric.closedBall 0 t) Metric.isClosed_closedBall.measurableSet (convex_closedBall 0 t)
-    (fun v hv ↦ by simpa using hv)
-  have hx : MeasurableSet {g : EuclideanSpace ℝ ι | (∑ i, g i • x i) ∈
-      Metric.closedBall 0 t} :=
-    Metric.isClosed_closedBall.measurableSet.preimage (Continuous.measurable (by fun_prop))
-  have hy : MeasurableSet {g : EuclideanSpace ℝ κ | (∑ j, g j • y j) ∈
-      Metric.closedBall 0 t} :=
-    Metric.isClosed_closedBall.measurableSet.preimage (Continuous.measurable (by fun_prop))
-  have hcompl := tsub_le_tsub_left hC 1
-  rw [← prob_compl_eq_one_sub hx, ← prob_compl_eq_one_sub hy] at hcompl
-  simpa only [Set.compl_ofPred, Metric.mem_closedBall, dist_zero_right, not_le] using hcompl
+    stdGaussian (EuclideanSpace ℝ ι) {g | t < ‖gaussianSumCLM x g‖} ≤
+      stdGaussian (EuclideanSpace ℝ κ) {g | t < ‖gaussianSumCLM y g‖} := by
+  have hx : MeasurableSet (gaussianSumCLM x ⁻¹' Metric.closedBall 0 t) :=
+    (Metric.isClosed_closedBall.preimage (gaussianSumCLM x).continuous).measurableSet
+  have hy : MeasurableSet (gaussianSumCLM y ⁻¹' Metric.closedBall 0 t) :=
+    (Metric.isClosed_closedBall.preimage (gaussianSumCLM y).continuous).measurableSet
+  have hc := gaussianSum_measure_ge_of_weakTwo_le x y h hy (convex_closedBall (0 : Y) t)
+    (fun z hz ↦ by simpa only [Metric.mem_closedBall, dist_zero_right, norm_neg] using hz)
+  have hcomp := tsub_le_tsub_left hc (1 : ℝ≥0∞)
+  rw [← prob_compl_eq_one_sub hx, ← prob_compl_eq_one_sub hy] at hcomp
+  simpa only [Set.preimage, Set.compl_ofPred, Metric.mem_closedBall,
+    dist_zero_right, not_le] using hcomp
 
-/-- Scalar covariance domination decreases every finite moment norm of a finite
-real Gaussian sum, also in an incomplete normed target and at exponents below one.
-At exponent zero both sides vanish by convention. -/
+/-- Domination of all scalar covariance forms decreases every finite moment of
+a real Gaussian sum, including moments below one. At exponent zero both sides vanish
+by convention. -/
 theorem eLpNorm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
     (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2)
-    {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    eLpNorm (fun g : EuclideanSpace ℝ ι ↦ ∑ i, g i • x i) p
-        (stdGaussian (EuclideanSpace ℝ ι)) ≤
-      eLpNorm (fun g : EuclideanSpace ℝ κ ↦ ∑ j, g j • y j) p
-        (stdGaussian (EuclideanSpace ℝ κ)) := by
-  rcases eq_or_ne p 0 with rfl | hp₀
-  · simp [eLpNorm_exponent_zero (memLp_gaussianSum x 0 hp).aestronglyMeasurable,
-      eLpNorm_exponent_zero (memLp_gaussianSum y 0 hp).aestronglyMeasurable]
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp (memLp_gaussianSum x p hp).aestronglyMeasurable,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp (memLp_gaussianSum y p hp).aestronglyMeasurable]
+    {p : ℝ≥0∞} (hptop : p ≠ ∞) :
+    eLpNorm (gaussianSumCLM x) p (stdGaussian (EuclideanSpace ℝ ι)) ≤
+      eLpNorm (gaussianSumCLM y) p (stdGaussian (EuclideanSpace ℝ κ)) := by
+  have hx := (gaussianSumCLM x).continuous.aestronglyMeasurable
+    (μ := stdGaussian (EuclideanSpace ℝ ι))
+  have hy := (gaussianSumCLM y).continuous.aestronglyMeasurable
+    (μ := stdGaussian (EuclideanSpace ℝ κ))
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp only [eLpNorm_exponent_zero hx, eLpNorm_exponent_zero hy, le_refl]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hptop hx,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hptop hy]
   apply ENNReal.rpow_le_rpow _ (by positivity)
-  simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) ENNReal.toReal_nonneg]
-  rw [lintegral_rpow_eq_lintegral_meas_lt_mul _ (.of_forall fun _ ↦ norm_nonneg _)
-      (memLp_gaussianSum x p hp).aestronglyMeasurable.norm.aemeasurable (ENNReal.toReal_pos hp₀ hp),
-    lintegral_rpow_eq_lintegral_meas_lt_mul _ (.of_forall fun _ ↦ norm_nonneg _)
-      (memLp_gaussianSum y p hp).aestronglyMeasurable.norm.aemeasurable (ENNReal.toReal_pos hp₀ hp)]
-  gcongr with t
-  exact measure_lt_norm_gaussianSum_le_of_weakTwo_le x y h t
+  simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _)
+    ENNReal.toReal_nonneg]
+  rw [lintegral_rpow_eq_lintegral_meas_lt_mul _ (Filter.Eventually.of_forall
+      fun _ ↦ norm_nonneg _) hx.norm.aemeasurable (ENNReal.toReal_pos hp hptop),
+    lintegral_rpow_eq_lintegral_meas_lt_mul _ (Filter.Eventually.of_forall
+      fun _ ↦ norm_nonneg _) hy.norm.aemeasurable (ENNReal.toReal_pos hp hptop)]
+  exact mul_le_mul' le_rfl (lintegral_mono fun t ↦ mul_le_mul'
+    (gaussianSum_measure_lt_norm_le_of_weakTwo_le x y h t) le_rfl)
 
 end TauCeti

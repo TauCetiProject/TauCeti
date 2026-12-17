@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 import TauCeti.NumberTheory.LocalField.DeepUnits.Basic
@@ -150,6 +151,13 @@ theorem norm_pow_padicUnitsDepth_mul_le (s : ℤ_[p]) :
   rw [norm_mul, norm_q]
   exact mul_le_of_le_one_right (zpow_pos (by exact_mod_cast hp.out.pos) _).le
     (PadicInt.norm_le_one s)
+
+/-- The powers `pᵐ` with `m ≥ k`, where `q = p ^ k`, lie strictly inside the disc of convergence
+of the exponential: `‖pᵐ‖ < r₀ = p ^ (-1 / (p - 1))`. -/
+theorem norm_pow_add_padicUnitsDepth_lt_amiceRadius (h : ℕ) :
+    ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ < amiceRadius p 0 := by
+  rw [add_comm]
+  exact norm_p_pow_lt_amiceRadius_zero (one_lt_sub_one_mul_padicUnitsDepth_add h)
 
 /-- Conversely, an element of the disc `‖y‖ ≤ p ^ (-k)` is `q` times an element of `ℤ_p`. -/
 theorem div_pow_padicUnitsDepth_mem_subring {y : ℚ_[p]}

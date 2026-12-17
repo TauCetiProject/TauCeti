@@ -78,6 +78,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   cancel.
 * `TauCeti.natCast_cpow_ofReal_mul` -- the power `n ^ (c s)` of a positive integer is the
   exponential of `(c log n) s`.
+* `TauCeti.natCast_cpow_ofReal` -- at a real exponent `x`, the power `n ^ x` of a natural number
+  is the real power `(n : ℝ) ^ x`.
 * `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc` -- raising an inverse principal power recovers its
   base on a suitable sector.
 * `TauCeti.exists_analyticAt_pow_eq` -- near a nonzero point, a prescribed `k`-th root
@@ -115,9 +117,10 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `Complex.exp_log_add_mul` -- split an exponential at a principal logarithm.
 * `Complex.I_cpow`, `Complex.neg_I_cpow` -- the principal powers `i ^ s = e^{s π i / 2}` and
   `(-i) ^ s = e^{-s π i / 2}`.
-* `Complex.cpow_neg_half_mul_self`, `Complex.cpow_neg_half_mul_eq_cpow_half`,
-  `Complex.neg_cpow_half_eq_or_eq_neg` -- algebraic identities for principal `±1/2` powers,
-  including at `w = 0`, and the sign dichotomy `(-w) ^ (1/2) = ±(I * w ^ (1/2))`.
+* `Complex.cpow_half_mul_self`, `Complex.cpow_neg_half_mul_self`,
+  `Complex.cpow_neg_half_mul_eq_cpow_half`, `Complex.neg_cpow_half_eq_or_eq_neg` -- algebraic
+  identities for principal `±1/2` powers, including at `w = 0`, and the sign dichotomy
+  `(-w) ^ (1/2) = ±(I * w ^ (1/2))`.
 * `Complex.ofReal_cpow_neg_one_half` -- for `x ≥ 0`, `x ^ (-1 / 2) = (√x)⁻¹`.
 * `HasDerivAt.cpow_half` -- derivative of `w ↦ f w ^ (1/2)` in the slit plane over any
   nontrivially normed field `𝕜` with `[NormedAlgebra 𝕜 ℂ]`.
@@ -309,6 +312,11 @@ theorem natCast_cpow_ofReal_mul {n : ℕ} (hn : n ≠ 0) (c : ℝ) (s : ℂ) :
   rw [cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hn), ← natCast_log]
   push_cast
   ring_nf
+
+/-- At a real exponent `x`, the complex power `n ^ x` of a natural number is the real power
+`(n : ℝ) ^ x`, regarded as a complex number. -/
+theorem natCast_cpow_ofReal (n : ℕ) (x : ℝ) : (n : ℂ) ^ (x : ℂ) = (((n : ℝ) ^ x : ℝ) : ℂ) := by
+  rw [ofReal_cpow n.cast_nonneg, ofReal_natCast]
 
 /-- The principal power `u ^ (r⁻¹ : ℝ)` raised to the real power `r` is again `u`, for a
 positive `r` and a base whose argument lies in the sector `(-(r * π), r * π]`.  The intermediate
@@ -783,6 +791,10 @@ theorem ofReal_cpow_neg_one_half {x : ℝ} (hx : 0 ≤ x) :
 theorem cpow_neg_half_mul_eq_cpow_half (w : ℂ) : w ^ (-(1 / 2) : ℂ) * w = w ^ (1 / 2 : ℂ) := by
   rw [← TauCeti.cpow_add_one' (by norm_num)]
   norm_num
+
+/-- The product of two principal square roots `w ^ (1/2)` is `w`, including at `w = 0`. -/
+theorem cpow_half_mul_self (w : ℂ) : w ^ (1 / 2 : ℂ) * w ^ (1 / 2 : ℂ) = w := by
+  rw [← sq, one_div, cpow_ofNat_inv_pow]
 
 /-- For any complex `x` and real `s > 0`, `(t + x) ^ (-s)` tends to `0` as the real number `t`
 tends to `∞`. -/

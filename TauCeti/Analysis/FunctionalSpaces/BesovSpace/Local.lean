@@ -216,7 +216,8 @@ theorem isLocallyMemBesovAt_restrictCLM_iff {Ω' : Opens E} (h : Ω' ≤ Ω) (hx
 
 /-- A smooth multiple `g T` of a distribution `B^s_{p,q}` near `x` is `B^s_{p,q}` near `x`. -/
 theorem IsLocallyMemBesovAt.smulLeftCLM (h : T.IsLocallyMemBesovAt φ s p q x) {g : E → ℝ}
-    (hg : ContDiff ℝ ∞ g) : (Distribution.smulLeftCLM hg T).IsLocallyMemBesovAt φ s p q x :=
+    (hg : ContDiff ℝ ∞ g) :
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemBesovAt φ s p q x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM (P := (·.MemBesov φ s p q)) h hg
 
 open LineDeriv in
@@ -250,8 +251,8 @@ theorem IsLocallyMemBesovAt.sum_smul_smulLeftCLM_iteratedLineDerivOp
     (h : T.IsLocallyMemBesovAt φ s p q x) {ι : Type*} (t : Finset ι) (c : ι → ℂ)
     {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i)) {n : ι → ℕ} (m : ∀ i, Fin (n i) → E) {k : ℕ}
     (hk : ∀ i ∈ t, n i ≤ k) :
-    (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyMemBesovAt φ (s - k) p q
-      x :=
+    (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyMemBesovAt φ
+      (s - k) p q x :=
   Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsLocallyMemBesovAt φ (s - k) p q x)
     (fun _ _ ↦ IsLocallyMemBesovAt.add) (isLocallyMemBesovAt_zero_iff.2 h.mem)
     fun i hi ↦ (((h.iteratedLineDerivOp (m i)).mono (by gcongr; exact hk i hi) le_rfl).smulLeftCLM
@@ -287,7 +288,7 @@ theorem isLocallyMemBesovAt_iff_exists_ne_zero_memBesov_cutoffTempered [Fact (1 
 exactly when `T` is. -/
 theorem isLocallyMemBesovAt_smulLeftCLM_iff [Fact (1 ≤ q)] {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (hx : g x ≠ 0) :
-    (Distribution.smulLeftCLM hg T).IsLocallyMemBesovAt φ s p q x ↔
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemBesovAt φ s p q x ↔
       T.IsLocallyMemBesovAt φ s p q x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff (P := (·.MemBesov φ s p q))
     (fun _ ψ hu ↦ hu.smulLeftCLM_testFunction ψ) hg hx
@@ -374,8 +375,8 @@ variable (φ) in
 `s`. -/
 theorem exists_forall_isLocallyMemBesovAt [Fact (1 ≤ q)] (hp : 1 < p) (T : 𝓓'(Ω, ℂ)) {K : Set E}
     (hK : IsCompact K) (hKΩ : K ⊆ Ω) : ∃ s : ℝ, ∀ x ∈ K, T.IsLocallyMemBesovAt φ s p q x := by
-  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    hK Ω.isOpen hKΩ subset_rfl
+  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    hK Filter.univ_mem hKΩ
   have hq : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne'
   obtain ⟨s, hs⟩ := exists_memBesov_cutoffTempered φ hp hq T χ
   exact ⟨s, fun x hx ↦ isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2
