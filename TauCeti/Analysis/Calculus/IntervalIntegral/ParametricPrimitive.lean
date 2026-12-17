@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Smoothness and derivatives of parametric primitives
@@ -28,6 +29,10 @@ with `a₀ ∈ t` and `s` having unique derivatives, then the primitive is `C^n`
 (`Convex.contDiffOn_parametric_primitive`). Neither set need be open. The proof rescales the
 variable interval `[a₀, b]` to the fixed interval `[0, 1]`. The global statement is its case
 `s = t = univ`.
+
+Continuity up to the boundary needs no structure on the parameter space: if `f : X → ℝ → E` is
+continuous on `s × t`, with `t` convex and `a₀ ∈ t`, then so is the primitive
+(`intervalIntegral.continuousOn_parametric_primitive_of_continuousOn`).
 
 Without a parameter one derivative is gained: the primitive `b ↦ ∫ t in a₀..b, f t` of a `C^n`
 function `f : ℝ → E` is `C^{n+1}` (`intervalIntegral.contDiff_primitive_of_contDiff`), by the
@@ -51,6 +56,7 @@ criterion `hasStrictFDerivAt_uncurry_coprod` gives joint differentiability.
 public section
 
 open MeasureTheory Set
+open scoped Interval Topology
 
 namespace intervalIntegral
 
@@ -82,6 +88,27 @@ theorem _root_.Convex.contDiffOn_parametric_primitive {n : ℕ∞} {s : Set H} {
   rw [mul_zero, add_zero, mul_one, add_sub_cancel] at h
   rw [← h, ← integral_smul, TauCeti.intervalIntegral_eq_integral_unitInterval]
   simp only [one_smul, smul_eq_mul, mul_comm]
+
+/-- **Continuity of a parametric primitive up to the boundary.** If `f : X → ℝ → E` is continuous
+on `s × t`, where `t` is convex and `a ∈ t`, then the primitive `(x, b) ↦ ∫ r in a..b, f x r` is
+continuous on `s × t`. The parameter space `X` is an arbitrary topological space, and neither set
+need be open. -/
+theorem continuousOn_parametric_primitive_of_continuousOn {X : Type*} [TopologicalSpace X]
+    {f : X → ℝ → E} {s : Set X} {t : Set ℝ} {a : ℝ} (ht : Convex ℝ t) (ha : a ∈ t)
+    (hf : ContinuousOn (Function.uncurry f) (s ×ˢ t)) :
+    ContinuousOn (fun p : X × ℝ ↦ ∫ r in a..p.2, f p.1 r) (s ×ˢ t) := by
+  -- Rescale `[a, b]` to the fixed interval `[0, 1]`.
+  have hmaps : MapsTo (fun q : (X × ℝ) × ℝ ↦ (q.1.1, a + q.2 • (q.1.2 - a)))
+      ((s ×ˢ t) ×ˢ uIcc 0 1) (s ×ˢ t) := fun q hq ↦
+    ⟨hq.1.1, ht.add_smul_sub_mem ha hq.1.2 (by simpa [uIcc_of_le zero_le_one] using hq.2)⟩
+  refine (TauCeti.continuousOn_parametric_intervalIntegral_of_continuousOn (μ := volume)
+    (f := fun (p : X × ℝ) (τ : ℝ) ↦ (p.2 - a) • f p.1 (a + τ • (p.2 - a)))
+    ((continuous_fst.snd.sub continuous_const).continuousOn.smul
+      (hf.comp (by fun_prop) hmaps))).congr fun p _ ↦ ?_
+  have h := smul_integral_comp_add_mul (fun r ↦ f p.1 r) (a := 0) (b := 1) (p.2 - a) a
+  rw [mul_zero, add_zero, mul_one, add_sub_cancel] at h
+  rw [← h, ← integral_smul]
+  simp only [smul_eq_mul, mul_comm]
 
 /-- **Smoothness of a parametric primitive.** If `f : H → ℝ → E` is jointly `C^n`, then the
 parametric primitive `(x, b) ↦ ∫ t in a₀..b, f x t` is `C^n`. -/
