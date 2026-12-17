@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.FieldTheory.Separable.Comp
 import Mathlib.Algebra.QuadraticDiscriminant
-import TauCeti.Algebra.Polynomial.Squarefree
+import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.FieldTheory.Finite.Stepanov.Kummer
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination

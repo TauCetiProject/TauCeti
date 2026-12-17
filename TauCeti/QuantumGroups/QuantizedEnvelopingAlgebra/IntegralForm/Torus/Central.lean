@@ -131,7 +131,7 @@ theorem toralBinomial_one_notMem_adjoin_simpleToralBinomial (s : Y →+ ℤ)
       (laurentParameter K - (laurentParameter K)⁻¹)⁻¹ := by
     have h := congrArg (fun x : K[T;T⁻¹] => x.coeff (s y)) hp
     simp only [AddMonoidAlgebra.coeff_mapAlgHom, hzeq, mapDomainAlgHom_groupAlgebraEval] at h
-    simpa [toralBinomialPolynomial_succ, hinv, mul_sub, coeff_C_mul, T_apply, hne] using h
+    simpa [toralBinomialPolynomial_succ, hinv, mul_sub, coeff_C_mul, T_apply, hne.symm] using h
   -- So `v - v⁻¹` would be a unit of `ℤ[v, v⁻¹]`, which it is not: its value at `v = 1` is `0`.
   have h1 : algebraMap ℤ[T;T⁻¹] K (p.coeff (s y) * (T 1 - T (-1))) = algebraMap ℤ[T;T⁻¹] K 1 := by
     simp [hcoeff, hv.sub_inv_ne_zero]

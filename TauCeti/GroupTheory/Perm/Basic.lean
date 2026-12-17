@@ -937,7 +937,7 @@ theorem swap_mul_apply_eq_self_or (hσ : Function.Involutive σ) (a x : α) :
   · subst hxc
     simp [hσ a]
   refine Or.inr ⟨hxa, hxc, Equiv.swap_apply_of_ne_of_ne ?_ ?_⟩
-  · exact fun h => hxc (by rw [← h, hσ x])
+  · exact fun h => hxc (by rw [← h]; exact (hσ x).symm)
   · exact fun h => hxa (σ.injective h)
 
 /-- Removing a pair `{a, σ a}` from an involution `σ` leaves an involution. -/
