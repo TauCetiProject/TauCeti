@@ -164,7 +164,7 @@ theorem volume_mul_measure_image_closedBall_le {A : Set (Fin k → ℝ)}
   let T (x : X) := {z ∈ E | f z • x ∈ S}
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
   have hS := h.measurableSet_image hi ha had
-  refine measure_mul_le_of_fiber_lower_bound volume (h.measurableSet_smul_mem hS) hμ
+  refine mul_measure_le_of_fiber_lower_bound volume (h.measurableSet_smul_mem hS) hμ
     (OpensMeasurableSpace.borel_le _ hS)
     measurableSet_closedBall ((isCompact_closedBall _ _).image hc).measurableSet
     (by finiteness) ?_

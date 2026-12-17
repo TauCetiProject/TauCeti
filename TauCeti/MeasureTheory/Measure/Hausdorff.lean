@@ -66,7 +66,7 @@ gives the corresponding estimate on preimages within the domain.
 ## Main declarations
 
 * `LipschitzOnWith.volume_image_le` bounds the volume of an image.
-* `TauCeti.volume_inter_preimage_le_of_antilipschitz` bounds the volume of a preimage.
+* `AntilipschitzWith.volume_inter_preimage_le` bounds the volume of a preimage.
 
 * `AntilipschitzWith.le_hausdorffMeasure_image_of_domRestrict`: localized lower image-measure bound.
 * `AntilipschitzWith.ae_hausdorffMeasure_of_image` and
@@ -484,15 +484,13 @@ theorem LipschitzOnWith.volume_image_le {L : ℝ≥0} {f : (ι → ℝ) → ι �
 
 /-- An inverse Lipschitz estimate bounds the volume of a preimage within
 its domain. The sets need not be measurable. -/
-theorem TauCeti.volume_inter_preimage_le_of_antilipschitz {D : Set (ι → ℝ)}
+theorem AntilipschitzWith.volume_inter_preimage_le {D : Set (ι → ℝ)}
     {θ : (ι → ℝ) → ι → ℝ} {L : ℝ≥0}
-    (h : ∀ u ∈ D, ∀ w ∈ D, ‖u - w‖ ≤ L * ‖θ u - θ w‖) (A : Set (ι → ℝ)) :
+    (h : AntilipschitzWith L (D.domRestrict θ)) (A : Set (ι → ℝ)) :
     volume (D ∩ θ ⁻¹' A) ≤ (L : ℝ≥0∞) ^ Fintype.card ι * volume A := by
   have hi : AntilipschitzWith L ((D ∩ θ ⁻¹' A).domRestrict θ) := by
-    apply AntilipschitzWith.of_le_mul_dist
     intro u v
-    rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-    exact h _ u.property.1 _ v.property.1
+    exact h ⟨u, u.property.1⟩ ⟨v, v.property.1⟩
   have he := hi.le_hausdorffMeasure_image_of_domRestrict (Nat.cast_nonneg (Fintype.card ι))
   rw [hausdorffMeasure_pi_real, ENNReal.rpow_natCast] at he
   exact he.trans (mul_le_mul_right (measure_mono (image_subset_iff.mpr inter_subset_right)) _)

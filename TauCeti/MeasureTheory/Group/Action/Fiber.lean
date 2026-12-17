@@ -67,7 +67,7 @@ theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z]
 
 /-- A lower bound on the fiber measure over `B`, up to a finite factor,
 gives a lower bound on the scaled product measure. -/
-theorem measure_mul_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
+theorem mul_measure_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
     {f : Z → G}
     {S B : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})

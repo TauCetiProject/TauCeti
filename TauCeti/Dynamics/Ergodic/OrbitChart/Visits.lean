@@ -51,8 +51,7 @@ theorem exists_pos_measure_set_simultaneous_visits
       ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ∀ y ∈ A,
         ∀ θ : (Fin k → ℝ) → Fin k → ℝ,
         MapsTo θ (closedBall 0 r) (closedBall 0 R) →
-        (∀ u ∈ closedBall (0 : Fin k → ℝ) r, ∀ w ∈ closedBall (0 : Fin k → ℝ) r,
-          ‖u - w‖ ≤ L * ‖θ u - θ w‖) →
+        AntilipschitzWith L ((closedBall (0 : Fin k → ℝ) r).domRestrict θ) →
         ∀ p : (Fin k → ℝ) → Prop, (∀ᵐ u ∂volume, p u) →
         ∃ u ∈ closedBall (0 : Fin k → ℝ) r,
           p u ∧ f u • x ∈ Q ∧ f (θ u) • y ∈ Q := by
@@ -88,7 +87,7 @@ theorem exists_pos_measure_set_simultaneous_visits
     · exact Or.inr ⟨hud, closedBall_subset_closedBall (le_max_right ..) (ht hud),
         hh u hud hu hx'⟩
     exact Or.inl ⟨closedBall_subset_closedBall (le_max_left ..) hud, hx'⟩
-  have hl := TauCeti.volume_inter_preimage_le_of_antilipschitz hb (E y)
+  have hl := hb.volume_inter_preimage_le (E y)
   rw [Fintype.card_fin] at hl
   have ha : volume (E x) ≤ δ := le_of_lt hx
   have ha' : volume (E y) ≤ δ := le_of_lt hy
