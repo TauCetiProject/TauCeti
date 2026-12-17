@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.OfModule
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
+import TauCeti.Algebra.MonoidAlgebra.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
 
 /-!
@@ -29,9 +29,9 @@ the corresponding representation of `G` on `M` scalar-extends to the representat
   tensors, `c ⊗ₜ p ↦ (single 1 c) ⊗ p`.
 
 The forward map is `BalancedExtension.lift` of the semilinear map `m ↦ 1 ⊗ₜ m`. It is
-bijective because `K[G]` is the tensor product `K ⊗[k] k[G]`, coefficientwise by Mathlib's
-`TensorProduct.finsuppScalarRight`, so that `IsTensorProduct.tensorEquivBalancedExtension`
-identifies the balanced extension with `K ⊗[k] M`.
+bijective because `K[G]` is the tensor product `K ⊗[k] k[G]`
+(`MonoidAlgebra.isTensorProduct_mul_mapAlgHom`), so that
+`IsTensorProduct.tensorEquivBalancedExtension` identifies the balanced extension with `K ⊗[k] M`.
 -/
 
 public section
@@ -151,30 +151,17 @@ private theorem baseChangeFwd_single_one_tmul (c : K) (m : M) :
     asModuleEquiv_baseChangeOneTmul, Representation.asAlgebraHom_baseChange_single_tmul,
     mul_one, map_one, one_apply_eq_self]
 
-/-- `K[G]` is the tensor product of `K` and `k[G]` over `k` through the products `c * p`: on
-coefficients, both send `c ⊗ p` to `g ↦ c * p g`. -/
-private theorem isTensorProduct_monoidAlgebra :
-    IsTensorProduct ((LinearMap.mul k K[G]).compl₁₂
-      ((Algebra.linearMap K K[G]).restrictScalars k)
-      (MonoidAlgebra.mapAlgHom G (Algebra.ofId k K)).toLinearMap) := by
-  classical
-  refine .of_equiv (TensorProduct.congr (.refl k K) (MonoidAlgebra.coeffLinearEquiv k) ≪≫ₗ
-    TensorProduct.finsuppScalarRight k k K G ≪≫ₗ (MonoidAlgebra.coeffLinearEquiv k).symm)
-    fun c p ↦ ?_
-  ext g
-  simp [MonoidAlgebra.coeff_single_one_mul, Algebra.smul_def, mul_comm]
-
 /-- The equivalence `K ⊗[k] M ≃ K[G] ⊗_{k[G]} M`, `c ⊗ m ↦ single 1 c ⊗ m`. -/
 private noncomputable def tensorEquiv :
     K ⊗[k] M ≃ₗ[k] BalancedExtension (MonoidAlgebra.mapRingHom G (algebraMap k K)) M :=
-  (isTensorProduct_monoidAlgebra (k := k) (G := G) K).tensorEquivBalancedExtension M
+  (MonoidAlgebra.isTensorProduct_mul_mapAlgHom k K G).tensorEquivBalancedExtension M
 
 /-- `tensorEquiv` on pure tensors. -/
 private theorem tensorEquiv_tmul (c : K) (m : M) :
     tensorEquiv (G := G) K (c ⊗ₜ m) =
       BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
         (MonoidAlgebra.single (1 : G) c) m :=
-  (isTensorProduct_monoidAlgebra (k := k) (G := G) K).tensorEquivBalancedExtension_tmul c m
+  (MonoidAlgebra.isTensorProduct_mul_mapAlgHom k K G).tensorEquivBalancedExtension_tmul c m
 
 /-- The forward map undoes `tensorEquiv`. -/
 private theorem baseChangeFwd_tensorEquiv (t : K ⊗[k] M) :

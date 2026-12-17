@@ -47,11 +47,7 @@ private theorem lift_includeRight_tmul (s : S) (l : Λ) (m : M) :
 
 private theorem lift_includeRight_bijective :
     Function.Bijective (lift (CentralBaseChange.includeRight A S Λ M)) := by
-  -- `S ⊗[A] Λ` is the tensor product of `S` and `Λ` through the products `(s ⊗ 1) * (1 ⊗ l)`.
-  have h : IsTensorProduct ((LinearMap.mul A (S ⊗[A] Λ)).compl₁₂
-      (Algebra.TensorProduct.includeLeft : S →ₐ[A] S ⊗[A] Λ).toLinearMap
-      (Algebra.TensorProduct.includeRight : Λ →ₐ[A] S ⊗[A] Λ).toLinearMap) :=
-    .of_equiv (.refl A _) fun s l ↦ by simp
+  have h := Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight A S Λ
   let e := h.tensorEquivBalancedExtension M
   have he (t : S ⊗[A] M) : lift (CentralBaseChange.includeRight A S Λ M) (e t) = t := by
     induction t with
