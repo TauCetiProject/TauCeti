@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
+public import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
+import Mathlib.Analysis.SpecialFunctions.Exponential
+
+/-!
+# Transverse corrections in exponential coordinates
+
+Correct a small displacement on both sides by elements of a
+fixed subgroup. The right-hand parameter is an implicit function
+of the left-hand parameter and the displacement.
+-/
+
+public section
+
+open Set Filter Topology Metric NormedSpace
+open scoped NNReal
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+namespace Subgroup
+
+variable {R E : Type*} [NormedRing R] [NormedAlgebra ℝ R]
+  [FiniteDimensional ℝ R] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] {B : E →L[ℝ] R} {P : R →L[ℝ] E}
+  (hl : Function.LeftInverse P B)
+
+omit [FiniteDimensional ℝ E] in
+include hl in
+private theorem adjustment_derivative :
+    ∃ D : ((E × R) × E) →L[ℝ] E,
+      HasStrictFDerivAt (fun p : (E × R) × E ↦
+        P (1 - exp (B p.1.1) * p.1.2 * exp (B (-p.2)))) D ((0, 1), 0) ∧
+      D ∘L .inr ℝ (E × R) E = ContinuousLinearMap.id ℝ E ∧
+      ∀ u, D ((u, 0), 0) = -u := by
+  let A : ((E × R) × E) →L[ℝ] R := B ∘L .fst ℝ E R ∘L .fst ℝ (E × R) E
+  let C : ((E × R) × E) →L[ℝ] R := .snd ℝ E R ∘L .fst ℝ (E × R) E
+  let Z : ((E × R) × E) →L[ℝ] R := B ∘L (-ContinuousLinearMap.snd ℝ (E × R) E)
+  let z : (E × R) × E := ((0, 1), 0)
+  have hA : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (A z) := by
+    simpa [A, z] using (hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := R))
+  have hZ : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (Z z) := by
+    simpa [Z, z] using (hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := R))
+  have h := (((hA.comp z A.hasStrictFDerivAt).mul' C.hasStrictFDerivAt).mul'
+    (hZ.comp z Z.hasStrictFDerivAt)).const_sub 1
+  refine ⟨_, P.hasStrictFDerivAt.comp z h, ?_, ?_⟩
+  · ext u
+    simp [A, C, Z, z, hl u]
+  intro u
+  simp [A, C, Z, z, hl u]
+
+include hl in
+/-- The transverse equation has a local solution whose derivative
+in the left parameter is the identity. -/
+theorem exists_differentiable_right_correction :
+    ∃ (θ : E × R → E) (D : (E × R) →L[ℝ] E),
+      HasStrictFDerivAt θ D (0, 1) ∧ (∀ u, D (u, 0) = u) ∧
+      (∀ᶠ u in 𝓝 0, θ (u, 1) = u) ∧
+      ∀ᶠ p in 𝓝 (0, 1), P (exp (B p.1) * p.2 * exp (B (-θ p)) - 1) = 0 := by
+  obtain ⟨D, hD, hr, hD'⟩ := adjustment_derivative hl
+  have hi : (D ∘L .inr ℝ (E × R) E).IsInvertible := by
+    rw [hr]
+    exact ⟨ContinuousLinearEquiv.refl ℝ E, rfl⟩
+  refine ⟨_, _, hD.hasStrictFDerivAt_implicitFunctionOfProdDomain hi, ?_, ?_, ?_⟩
+  · intro u
+    rw [hr, ContinuousLinearMap.inverse_id]
+    simp [hD']
+  · have ht : Tendsto (fun u : E ↦ ((u, (1 : R)), u)) (𝓝 0) (𝓝 ((0, 1), 0)) :=
+      (tendsto_id.prodMk_nhds tendsto_const_nhds).prodMk_nhds tendsto_id
+    filter_upwards [ht.eventually (hD.eventually_apply_eq_iff_implicitFunctionOfProdDomain hi)]
+      with u hu
+    apply hu.mp
+    have he := exp_add_of_commute ((Commute.refl (B u)).neg_right)
+    simp [← he]
+  filter_upwards [hD.eventually_apply_implicitFunctionOfProdDomain hi] with p hp
+  have hzero : P (1 - exp (B 0) * 1 * exp (B (-0))) = 0 := by simp
+  have he : P (1 - exp (B p.1) * p.2 *
+      exp (B (-hD.implicitFunctionOfProdDomain hi p))) = 0 := hp.trans hzero
+  rw [map_sub, sub_eq_zero] at he
+  rw [map_sub, sub_eq_zero]
+  exact he.symm
+
+include hl in
+/-- On a fixed ball one can choose the right correction so that the
+inverse parameter change has Lipschitz constant two. -/
+theorem exists_right_correction :
+    ∃ (θ : E × R → E) (r : ℝ), 0 < r ∧
+      (∀ u ∈ closedBall (0 : E) r, θ (u, 1) = u ∧ ContinuousAt θ (u, 1)) ∧
+      ∀ᶠ a in 𝓝 (1 : R),
+        (∀ u ∈ closedBall (0 : E) r, θ (u, a) ∈ closedBall (0 : E) 1 ∧
+          P (exp (B u) * a * exp (B (-θ (u, a))) - 1) = 0) ∧
+        ∀ u ∈ closedBall (0 : E) r, ∀ w ∈ closedBall (0 : E) r,
+          ‖u - w‖ ≤ 2 * ‖θ (u, a) - θ (w, a)‖ := by
+  obtain ⟨θ, D, hd, hD, he, hp⟩ := exists_differentiable_right_correction hl
+  obtain ⟨S, hs, hlip⟩ := hd.approximates_deriv_on_nhds (c := 1 / 2) (Or.inr (by positivity))
+  have ht := hd.continuousAt.tendsto
+  rw [he.self_of_nhds] at ht
+  have hh : ∀ᶠ p in 𝓝 (0, (1 : R)), p ∈ interior S ∧ θ p ∈ closedBall 0 1 ∧
+      P (exp (B p.1) * p.2 * exp (B (-θ p)) - 1) = 0 :=
+    (eventually_mem_set.mpr (interior_mem_nhds.mpr hs)).and
+      ((ht.eventually (closedBall_mem_nhds _ one_pos)).and hp)
+  obtain ⟨V, hv, W, hw, h⟩ := mem_nhds_prod_iff.mp hh
+  obtain ⟨r, hr, hV⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (inter_mem hv he)
+  refine ⟨θ, r, hr, fun u hu ↦ ⟨(hV hu).2, ?_⟩, ?_⟩
+  · exact hlip.continuousOn.continuousAt (mem_interior_iff_mem_nhds.mp
+      (h (show (u, (1 : R)) ∈ V ×ˢ W from ⟨(hV hu).1, mem_of_mem_nhds hw⟩)).1)
+  filter_upwards [hw] with a ha
+  refine ⟨fun u hu ↦ (h (show (u, a) ∈ V ×ˢ W from ⟨(hV hu).1, ha⟩)).2, ?_⟩
+  intro u hu w hw'
+  have hs' (z) (hz : z ∈ closedBall (0 : E) r) : (z, a) ∈ S :=
+    interior_subset (h (show (z, a) ∈ V ×ˢ W from ⟨(hV hz).1, ha⟩)).1
+  have hb := hlip _ (hs' u hu) _ (hs' w hw')
+  rw [Prod.mk_sub_mk, sub_self, hD] at hb
+  simp only [Prod.norm_def, norm_zero, max_eq_left (norm_nonneg _), NNReal.coe_div,
+    NNReal.coe_one, NNReal.coe_ofNat] at hb
+  have he' := norm_sub_le (θ (u, a) - θ (w, a))
+    (θ (u, a) - θ (w, a) - (u - w))
+  rw [sub_sub_cancel] at he'
+  linarith
+
+end Subgroup
