@@ -53,7 +53,8 @@ mean squared error at most `B / n`, and by Bernstein's inequality deviates from 
 ## References
 
 * S. Ben-David, J. Blitzer, K. Crammer, A. Kulesza, F. Pereira and J. W. Vaughan, *A theory of
-  learning from different domains*, Machine Learning 79 (2010), 151–175, Theorem 2.
+  learning from different domains*, Machine Learning 79 (2010), 151–175, the population form of
+  Theorem 2.
 * J. Quiñonero-Candela, M. Sugiyama, A. Schwaighofer and N. D. Lawrence (eds.), *Dataset Shift
   in Machine Learning*, MIT Press, 2009, §1.4, p. 8, and §6.2, pp. 88–89.
 -/
@@ -147,9 +148,9 @@ theorem two_mul_abs_measureReal_sub_le_hDeltaHDivergence
 
 /-! ### The domain-adaptation bound -/
 
-/-- **The domain-adaptation bound** (Ben-David et al., Theorem 2). For finite measures `PS` and
-`PT` on labelled pairs and a classifier `h` in a class `H`, the target error of `h` is at most its
-source error, plus half the `HΔH`-divergence, plus the best joint error
+/-- **The domain-adaptation bound** (Ben-David et al., the population form of Theorem 2). For
+finite measures `PS` and `PT` on labelled pairs and a classifier `h` in a class `H`, the target
+error of `h` is at most its source error, plus half the `HΔH`-divergence, plus the best joint error
 `inf_{g ∈ H} (R_S(g) + R_T(g))` of the class. -/
 theorem classificationError_target_le (PS PT : Measure (X × Bool))
     [IsFiniteMeasure PS] [IsFiniteMeasure PT] (H : Set (X → Bool)) (h : X → Bool) (hh : h ∈ H) :
