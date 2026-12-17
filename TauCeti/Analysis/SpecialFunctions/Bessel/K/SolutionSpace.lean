@@ -79,11 +79,11 @@ For the growth of `I_ν`, write `G(u) = K_ν(u) I_ν(u) − log u`. By the Wrons
   the equation in the normalized form `w′′ + w′/z + (−1 − ν²/z²) w = 0`.
 * `Complex.positiveAxisBesselK_mul_deriv_besselI_sub`: the Wronskian
   `K_ν(u) I_ν′(u) − K_ν′(u) I_ν(u) = 1/u` on the positive axis.
-* `Complex.existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_bessel_ode`: every
+* `Complex.existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_modified_bessel_ode`: every
   solution on `(0, ∞)` is a unique combination `α K_ν + β I_ν`.
 * `Complex.not_isBigO_besselI_exp`: `I_ν(u)` is not `O(e^{a u})` as `u → ∞`, for `a < 1`.
-* `Complex.exists_eqOn_mul_positiveAxisBesselK_of_bessel_ode`: a solution that is `O(e^{a u})` as
-  `u → ∞`, for some `a < 1`, is a constant multiple of `K_ν` on `(0, ∞)`.
+* `Complex.exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode`: a solution that is
+  `O(e^{a u})` as `u → ∞`, for some `a < 1`, is a constant multiple of `K_ν` on `(0, ∞)`.
 
 ## References
 
@@ -200,7 +200,7 @@ variable {ν : ℂ} {w : ℝ → ℂ}
 `f`, `g`, the product `u (f g′ − f′ g)` of `u` with their Wronskian is constant on `(0, ∞)`.
 Divided by `u`, the equation is the Sturm–Liouville equation `(u w′)′ − (u + ν²/u) w = 0`, so
 this is `TauCeti.mul_wronskian_eq_of_sturmLiouville`. -/
-private lemma mul_wronskian_eq_of_bessel_ode {f g : ℝ → ℂ}
+private lemma mul_wronskian_eq_of_modified_bessel_ode {f g : ℝ → ℂ}
     (hf : DifferentiableOn ℝ f (Ioi 0)) (hf' : DifferentiableOn ℝ (deriv f) (Ioi 0))
     (hg : DifferentiableOn ℝ g (Ioi 0)) (hg' : DifferentiableOn ℝ (deriv g) (Ioi 0))
     (hfo : ∀ u : ℝ, 0 < u →
@@ -224,7 +224,7 @@ private lemma mul_wronskian_eq_of_bessel_ode {f g : ℝ → ℂ}
 /-- **The solution space of the modified Bessel equation on the positive axis.** Every solution
 `w : ℝ → ℂ` of `u² w′′ + u w′ − (u² + ν²) w = 0` on `(0, ∞)` is a combination `α K_ν + β I_ν`
 there, with unique constants `(α, β)`. -/
-theorem existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_bessel_ode
+theorem existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_modified_bessel_ode
     (hw : DifferentiableOn ℝ w (Ioi 0)) (hw' : DifferentiableOn ℝ (deriv w) (Ioi 0))
     (hode : ∀ u : ℝ, 0 < u →
       (u : ℂ) ^ 2 * deriv (deriv w) u + u * deriv w u - ((u : ℂ) ^ 2 + ν ^ 2) * w u = 0) :
@@ -251,8 +251,8 @@ theorem existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_bessel_ode
   set α : ℂ := (1 : ℝ) * (w 1 * deriv I 1 - deriv w 1 * I 1)
   set β : ℂ := (1 : ℝ) * (K 1 * deriv w 1 - deriv K 1 * w 1)
   refine ⟨(α, β), fun u hu ↦ ?_, fun c hc ↦ ?_⟩
-  · have h₁ := mul_wronskian_eq_of_bessel_ode hw hw' hId hId' hode hIo hu one_pos
-    have h₂ := mul_wronskian_eq_of_bessel_ode hKd hKd' hw hw' hKo hode hu one_pos
+  · have h₁ := mul_wronskian_eq_of_modified_bessel_ode hw hw' hId hId' hode hIo hu one_pos
+    have h₂ := mul_wronskian_eq_of_modified_bessel_ode hKd hKd' hw hw' hKo hode hu one_pos
     linear_combination K u * h₁ + I u * h₂ - w u * hW u hu
   · -- differentiating the representation at `u = 1` recovers the two Wronskians
     have he : w =ᶠ[𝓝 1] fun u ↦ c.1 * K u + c.2 * I u :=
@@ -362,14 +362,14 @@ theorem not_isBigO_besselI_exp (ν : ℂ) {a : ℝ} (ha : a < 1) :
 `u² w′′ + u w′ − (u² + ν²) w = 0` on `(0, ∞)` that is `O(e^{a u})` as `u → ∞` for some `a < 1`,
 for instance one bounded by `C e^{−u/2}` for large `u`, is a constant multiple of `K_ν` on
 `(0, ∞)`. -/
-theorem exists_eqOn_mul_positiveAxisBesselK_of_bessel_ode
+theorem exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode
     (hw : DifferentiableOn ℝ w (Ioi 0)) (hw' : DifferentiableOn ℝ (deriv w) (Ioi 0))
     (hode : ∀ u : ℝ, 0 < u →
       (u : ℂ) ^ 2 * deriv (deriv w) u + u * deriv w u - ((u : ℂ) ^ 2 + ν ^ 2) * w u = 0)
     {a : ℝ} (ha : a < 1) (hO : w =O[atTop] fun u ↦ Real.exp (a * u)) :
     ∃ α : ℂ, EqOn w (fun u ↦ α * positiveAxisBesselK ν u) (Ioi 0) := by
   obtain ⟨⟨α, β⟩, hrep, -⟩ :=
-    existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_bessel_ode hw hw' hode
+    existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_modified_bessel_ode hw hw' hode
   suffices hβ : β = 0 by
     refine ⟨α, fun u hu ↦ ?_⟩
     simpa only [hβ, zero_mul, add_zero] using hrep hu
