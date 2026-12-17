@@ -10,10 +10,6 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 /-!
 # Categorical equivalences restricted to full subcategories
 
-A map `f : X ⟶ Y` of simplicial sets sending the vertices satisfying `P` to vertices satisfying
-`Q` restricts to a map of full enhanced subcategories
-`SSet.fullEnhancedSubcategory.map f : X.fullEnhancedSubcategory P ⟶ Y.fullEnhancedSubcategory Q`.
-
 The main result is that a categorical equivalence `f : X ⟶ Y` of quasicategories restricts to a
 categorical equivalence from the full subcategory of `X` on the vertices sent into `P` to the full
 subcategory of `Y` on `P`, as soon as `P` is replete, that is closed under equivalences of `Y`.
@@ -28,7 +24,6 @@ replete full subcategory of the maps inverting a smaller one.
 
 ## Main declarations
 
-* `SSet.fullEnhancedSubcategory.map`: the restriction of a map to full enhanced subcategories.
 * `SSet.QCat.nonempty_iso_of_comp_fullEnhancedSubcategory_ι`: the inclusion of a full
   subcategory reflects invertible `2`-morphisms.
 * `SSet.QCat.IsCategoricalEquivalence.fullEnhancedSubcategory_map`: a categorical equivalence
@@ -48,22 +43,6 @@ open CategoryTheory MonoidalCategory MonoidalClosed CartesianMonoidalCategory Si
 namespace SSet
 
 variable {X Y : SSet.{u}}
-
-/-- The restriction of a map `f : X ⟶ Y` to the full enhanced subcategories on `P` and `Q`, when
-`f` sends every vertex satisfying `P` to a vertex satisfying `Q`. -/
-noncomputable def fullEnhancedSubcategory.map {P : X _⦋0⦌ → Prop} {Q : Y _⦋0⦌ → Prop}
-    (f : X ⟶ Y) (h : ∀ x, P x → Q (f.app _ x)) :
-    (X.fullEnhancedSubcategory P : SSet) ⟶ Y.fullEnhancedSubcategory Q :=
-  Subcomplex.lift ((X.fullEnhancedSubcategory P).ι ≫ f)
-    ((range_le_fullEnhancedSubcategory_iff _ _).2 fun x ↦
-      h _ ((mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x.property))
-
-/-- The restriction of `f` to full enhanced subcategories is `f` on their simplices. -/
-@[reassoc (attr := simp)]
-lemma fullEnhancedSubcategory.map_ι {P : X _⦋0⦌ → Prop} {Q : Y _⦋0⦌ → Prop}
-    (f : X ⟶ Y) (h : ∀ x, P x → Q (f.app _ x)) :
-    map f h ≫ (Y.fullEnhancedSubcategory Q).ι = (X.fullEnhancedSubcategory P).ι ≫ f :=
-  Subcomplex.lift_ι _ _
 
 namespace QCat
 

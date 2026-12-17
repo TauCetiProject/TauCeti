@@ -31,10 +31,11 @@ categorical equivalence onto the functors inverting `W` because `f` is a localiz
 
 A product `f ⊗ₘ g` of two localizations is the composite of `f ▷ C'` and `D ◁ g`, so it is a
 localization at the edges of `W` and of `W'` in the copies of `C` and of `C'`
-(`SSet.IsLocalization.comp`). The second stage needs that a map `h : D ⊗ C' ⟶ E` inverting these
-edges in the copies `D ⊗ {c'}`, for `c'` in the image of `f`, inverts them in all copies: curried,
-this says that precomposition with `f` reflects equivalences of functor quasicategories, which
-holds as it is fully faithful on homotopy categories. Products of localizations describe the
+(`SSet.IsLocalization.comp`). The second stage needs that a map `h : D ⊗ C' ⟶ E` inverting the
+edges of `W'` in the copies `{d} ⊗ C'`, for vertices `d` in the image of `f`, inverts them in the
+copies `{d} ⊗ C'` for every vertex `d` of `D`: curried, this says that precomposition with `f`
+reflects equivalences of functor quasicategories, which holds as it is fully faithful on homotopy
+categories. Products of localizations describe the
 fibres of the localization of the operator category of a symmetric monoidal category at the
 tuples of weak equivalences.
 

@@ -174,10 +174,11 @@ lemma homMk_precomp_comp {D' : SSet.{u}} (f : C ⟶ D)
   exact precomp_comp f hf g E
 
 /-- Precomposition with `f` acts on vertices by precomposition with `f`. -/
+@[simp]
 lemma ihomObj₀Equiv_precomp_app (f : C ⟶ D)
     (hf : ∀ w ∈ W, IsIso (HomotopyCategory.homMk ((Edge.mk' w).map f))) (E : SSet.{u})
     [Quasicategory E] (a : ((ihom D).obj E) _⦋0⦌) :
-    ihomObj₀Equiv _ _ ((precomp f hf E).app _ a).val = f ≫ ihomObj₀Equiv _ _ a := by
+    ihomObj₀Equiv _ _ (dsimp% ((precomp f hf E).app _ a).val) = f ≫ ihomObj₀Equiv _ _ a := by
   obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ _).symm.surjective a
   have h := congr($(precomp_ι f hf E).app _ ((ihomObj₀Equiv _ _).symm g))
   simp only [NatTrans.comp_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply,
