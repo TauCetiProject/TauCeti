@@ -41,6 +41,7 @@ namespace BoundedSkewSSYT
 variable {inner outer : YoungDiagram}
 
 /-- In a single letter every entry of a skew tableau is `0`. -/
+@[simp]
 theorem val_apply_eq_zero (T : BoundedSkewSSYT 1 inner outer) (i j : ℕ) : T.val i j = 0 := by
   by_cases hc : (i, j) ∈ outer.cells \ inner.cells
   · exact Nat.lt_one_iff.mp (T.entry_lt hc)
