@@ -16,7 +16,8 @@ structure on its domain and the tensor-product algebra structure on its codomain
 `isRightComoduleAlgebra_iff` characterizes these laws in terms of algebra homomorphisms.
 `Comodule.trivial_coact_eq_includeLeft` identifies the trivial coaction with the left inclusion,
 giving `Comodule.isRightComoduleAlgebra_trivial` and
-`IsRightComoduleAlgebra.coactAlgHom_trivial`.
+`IsRightComoduleAlgebra.coactAlgHom_trivial`. The regular coaction of a bialgebra on itself is a
+comodule-algebra coaction too (`Comodule.isRightComoduleAlgebra_regular`).
 -/
 
 public section
@@ -86,6 +87,13 @@ and multiplicative. -/
 theorem Comodule.isRightComoduleAlgebra_trivial [Bialgebra R C] :
     IsRightComoduleAlgebra (Comodule.trivial (R := R) (C := C) (M := A)) :=
   IsRightComoduleAlgebra.of_toLinearMap_eq_coact Comodule.trivial_coact_eq_includeLeft.symm
+
+/-- Over an `R`-bialgebra `C`, the regular right coaction of `C` on itself, given by the
+comultiplication, is unital and multiplicative. -/
+theorem Comodule.isRightComoduleAlgebra_regular [Bialgebra R C] :
+    IsRightComoduleAlgebra (Comodule.instSelf R C) :=
+  IsRightComoduleAlgebra.of_toLinearMap_eq_coact
+    (Bialgebra.toLinearMap_comulAlgHom.trans Comodule.instSelf_coact.symm)
 
 /-- The algebra homomorphism associated to the trivial right coaction is the left inclusion. -/
 @[simp]
