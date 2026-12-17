@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import Mathlib.Analysis.Asymptotics.Defs
 
 /-!
@@ -18,8 +18,8 @@ set of subgradients is the *subdifferential* `∂f(x)`. It is empty wherever `f`
 
 The subdifferential is characterised by equality in the Fenchel–Young inequality: `y ∈ ∂f(x)`
 exactly when `f x + f⋆ y = ⟪x, y⟫`, where `f⋆` is the Legendre–Fenchel conjugate of
-`TauCeti.Analysis.Convex.Conjugate`. Equivalently, `x` maximises `x' ↦ ⟪x', y⟫ - f x'`. Since the
-equality is symmetric in `(f, x)` and `(f⋆, y)` up to the biconjugate, it gives the
+`TauCeti.Analysis.Convex.Conjugate.Basic`. Equivalently, `x` maximises `x' ↦ ⟪x', y⟫ - f x'`.
+Since the equality is symmetric in `(f, x)` and `(f⋆, y)` up to the biconjugate, it gives the
 *conjugate-subgradient reciprocity*: `y ∈ ∂f(x)` implies `x ∈ ∂f⋆(y)` (for the transposed
 pairing), and the converse holds at every point where `f⋆⋆ x = f x`, which is in particular the
 case whenever `∂f(x)` is nonempty. Almost nothing here needs `f` convex: the subdifferential of

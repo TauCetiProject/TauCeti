@@ -107,20 +107,21 @@ theorem exists_fenchelConjugate_add_comp_eq_of_continuousAt [IsTopologicalAddGro
   set B := (topDualPairing ℝ E).flip
   -- Apply duality to the tilted function `f - u`.
   obtain ⟨v, hv⟩ := exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt
-    (f := fun x => f x + ((B x (-u) + 0 : ℝ) : EReal))
-    ((convex_epigraph_add_affine_iff B (-u) 0).2 hf) hg A
+    (f := fun x => f x + (B x (-u) : EReal))
+    (by simpa using (convex_epigraph_add_affine_iff B (-u) 0).2 hf) hg A
     (EReal.add_ne_top hfx₀ (EReal.coe_ne_top _)) hgx₀ hc
   refine ⟨v, ?_⟩
-  have hprimal : fenchelConjugate B (f + g ∘ A) u =
-      -⨅ x, f x + ((B x (-u) + 0 : ℝ) : EReal) + g (A x) := by
+  -- The primal value is `-(f + g ∘ A)⋆ u`.
+  have hprimal : fenchelConjugate B (f + g ∘ A) u = -⨅ x, f x + (B x (-u) : EReal) + g (A x) := by
     rw [← zero_sub (⨅ x, _), EReal.sub_iInf, fenchelConjugate_apply]
     refine iSup_congr fun x => ?_
-    rw [add_right_comm, add_zero, map_neg, zero_sub, EReal.coe_neg, ← sub_eq_add_neg,
-      EReal.neg_sub_coe, Pi.add_apply, Function.comp_apply]
+    simp only [Pi.add_apply, Function.comp_apply, map_neg, EReal.coe_neg, zero_sub]
+    rw [add_right_comm, ← sub_eq_add_neg, EReal.neg_sub_coe]
   have hf' := fenchelConjugate_ne_bot B hfx₀ (u - v.comp A)
   have hg' := fenchelConjugate_ne_bot (topDualPairing ℝ F).flip hgx₀ v
-  rw [hprimal, hv, fenchelConjugate_add_affine, EReal.coe_zero, sub_zero, sub_neg_eq_add,
-    neg_add_eq_sub, ← EReal.neg_add (.inl hf') (.inr hg'), neg_neg]
+  rw [hprimal, hv, fenchelConjugate_add_linear]
+  simp only [sub_neg_eq_add, neg_add_eq_sub]
+  rw [← EReal.neg_add (.inl hf') (.inr hg'), neg_neg]
 
 /-- **The conjugate of a sum under a continuity qualification.** Let `f g : E → EReal` have convex
 real epigraphs on a real topological vector space. If `f x₀ ≠ ⊤`, `g x₀ ≠ ⊤` and `g` is continuous

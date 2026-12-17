@@ -79,7 +79,8 @@ the seminorm topology, since the inner product is continuous in each variable.
 * `TauCeti.fenchelConjugate_eq_bot_iff` — `f⋆ y = -∞` exactly when `f ≡ +∞`, and
   `TauCeti.fenchelConjugate_eq_top_of_eq_bot` — `f⋆ ≡ +∞` as soon as `f` takes the value `-∞`;
 * `TauCeti.fenchelConjugate_add_const` — adding a real constant to `f` subtracts it from `f⋆`;
-  `TauCeti.fenchelConjugate_add_affine` — adding `B · q + c` also translates `f⋆` by `q`;
+  `TauCeti.fenchelConjugate_add_linear` — adding `B · q` translates `f⋆` by `q`, and
+  `TauCeti.fenchelConjugate_add_affine` — adding `B · q + c` also subtracts `c`;
 * `TauCeti.fenchelConjugate_const_mul` — positive scaling of `f` scales `f⋆` and inversely
   rescales its argument; `TauCeti.fenchelConjugate_comp_sub_const` — translating the input by
   `-a` adds `B a y` to the conjugate at `y`;
@@ -272,13 +273,10 @@ theorem fenchelConjugate_add_const (f : E → EReal) (r : ℝ) (y : F) :
   conv_rhs => rw [sub_eq_add_neg, AddQuantale.iSup_add_distrib]
   exact iSup_congr fun x => (EReal.coe_sub_add_coe (f x) (B x y) r).trans (sub_eq_add_neg _ _)
 
-/-- Adding the affine function `x ↦ B x q + c` to `f` translates the conjugate by `q` and
-subtracts `c` from it. -/
-theorem fenchelConjugate_add_affine {F : Type*} [AddCommGroup F] [Module ℝ F]
-    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) (q : F) (c : ℝ) (y : F) :
-    fenchelConjugate B (fun x => f x + ((B x q + c : ℝ) : EReal)) y =
-      fenchelConjugate B f (y - q) - (c : EReal) := by
-  rw [← fenchelConjugate_add_const]
+/-- Adding the linear function `x ↦ B x q` to `f` translates the conjugate by `q`. -/
+theorem fenchelConjugate_add_linear {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) (q y : F) :
+    fenchelConjugate B (fun x => f x + (B x q : EReal)) y = fenchelConjugate B f (y - q) := by
   simp only [fenchelConjugate_apply]
   refine iSup_congr fun x => ?_
   generalize f x = a
@@ -289,6 +287,15 @@ theorem fenchelConjugate_add_affine {F : Type*} [AddCommGroup F] [Module ℝ F]
     norm_cast
     rw [map_sub]
     ring
+
+/-- Adding the affine function `x ↦ B x q + c` to `f` translates the conjugate by `q` and
+subtracts `c` from it. -/
+theorem fenchelConjugate_add_affine {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) (q : F) (c : ℝ) (y : F) :
+    fenchelConjugate B (fun x => f x + ((B x q + c : ℝ) : EReal)) y =
+      fenchelConjugate B f (y - q) - (c : EReal) := by
+  rw [← fenchelConjugate_add_linear, ← fenchelConjugate_add_const]
+  simp only [EReal.coe_add, add_assoc]
 
 /-- Positive real scaling of `f` scales its conjugate by `c` and rescales the dual argument
 by `c⁻¹`. -/
