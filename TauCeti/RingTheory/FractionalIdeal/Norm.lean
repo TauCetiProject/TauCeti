@@ -50,10 +50,16 @@ open scoped nonZeroDivisors
 
 namespace FractionalIdeal
 
+-- A domain that is module-finite over `ℤ` has finite quotients, as `FractionalIdeal.absNorm`
+-- requires; this mirrors the local instance in `Mathlib.RingTheory.FractionalIdeal.Norm`.
+local instance {R : Type*} [CommRing R] [IsDomain R] [Module.Finite ℤ R] :
+    Ring.HasFiniteQuotients R :=
+  .of_module_finite ℤ R
+
 section Positivity
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Module.Free ℤ R] [Module.Finite ℤ R]
-  {K : Type*} [CommRing K] [IsDomain K] [Algebra R K] [IsFractionRing R K]
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Module.Finite ℤ R]
+  {K : Type*} [CommRing K] [Algebra R K] [IsFractionRing R K]
 
 /-- The absolute norm of a fractional ideal is positive if and only if the ideal is nonzero. -/
 @[simp]
@@ -100,7 +106,6 @@ theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain 
     intro h
     rw [h, coeIdeal_bot] at hJ
     exact mul_ne_zero (spanSingleton_ne_zero_iff.mpr hx₀) (inv_ne_zero hI) hJ.symm
-  have : Ring.HasFiniteQuotients R := .of_module_finite ℤ R
   have hnorm : (1 : ℚ) ≤ J.absNorm := by
     exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hJ₀)
   rw [← coeIdeal_absNorm (K := K), hJ, map_mul, map_inv₀, absNorm_span_singleton,
@@ -109,7 +114,7 @@ theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain 
 
 section Factorization
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Module.Free ℤ R] [Module.Finite ℤ R]
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Module.Finite ℤ R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
 /-- **Prime-factorization formula for the norm of an invertible fractional ideal.** -/
@@ -143,7 +148,7 @@ end FractionalIdeal
 namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Module.Free ℤ R] [Module.Finite ℤ R]
-  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [Algebra ℚ K] [Module.Finite ℚ K]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [Algebra ℚ K]
 
 /-- **Prime-factorization formula for the rational field norm.** For a nonzero element `a : K`, the
 product over all height-one primes of `(#(R ⧸ v)) ^ (-log (v.valuation K a))` equals
