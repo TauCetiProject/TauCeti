@@ -43,6 +43,8 @@ process.
 The coordinate disagreement event is measurable when singletons in that coordinate are measurable
 (`TauCeti.measurableSet_apply_ne`), and the pointwise complement on `ι → Bool` is measurable
 (`TauCeti.measurable_pi_not`).
+For a countable index type and a codomain with a measurable diagonal, the event that a measurable
+family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
 
 ## Main definitions
 
@@ -66,6 +68,15 @@ theorem measurableSet_apply_ne {ι : Type*} {β : ι → Type*} [∀ i, Measurab
     (j : ι) [MeasurableSingletonClass (β j)] (b : β j) :
     MeasurableSet {ω : ∀ i, β i | ω j ≠ b} :=
   (measurableSet_singleton b).compl.preimage (measurable_pi_apply j)
+
+/-- For a countable index type and a codomain with a measurable diagonal, the event that a
+measurable family of functions is constant is measurable. -/
+theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [Countable ι]
+    [MeasurableSpace β] [MeasurableEq β] {F : α → ι → β} (hF : Measurable F) :
+    MeasurableSet {a | ∀ x y, F a x = F a y} := by
+  simp only [Set.ofPred_forall]
+  exact .iInter fun x => .iInter fun y =>
+    measurableSet_eq_fun ((measurable_pi_apply x).comp hF) ((measurable_pi_apply y).comp hF)
 
 namespace MeasureTheory
 

@@ -51,6 +51,8 @@ segments.
 * `TauCeti.GenEq.Solution.substituteVars_segment_eq_of_isTiedTo_of_sign_eq`,
   `TauCeti.GenEq.Solution.substituteVars_segment_eq_invRev_of_isTiedTo_of_sign_ne`: the same
   identification as reduced words under a graphical solution.
+* `TauCeti.GenEq.min_tiedBoundary_lt_right_dual` shows that the minimum of the two tied
+  boundaries lies strictly before the end of the dual base, even without formal consistency.
 * `TauCeti.GenEq.IsFormallyConsistent.tiedSegment_of_sign_eq`,
   `TauCeti.GenEq.IsFormallyConsistent.tiedSegment_of_sign_ne`,
   `TauCeti.GenEq.IsFormallyConsistent.tiedSegment_ne_nil`,
@@ -464,6 +466,18 @@ theorem left_dual_le_min_tiedBoundary (h₁ : Ω.IsTiedTo μ k.castSucc (Ω.tied
     (h₂ : Ω.IsTiedTo μ k.succ (Ω.tiedBoundary μ k.succ)) :
     (Ω.left (Ω.dual μ) : ℕ) ≤ min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) :=
   le_min (Fin.le_def.1 h₁.left_dual_le) (Fin.le_def.1 h₂.left_dual_le)
+
+/-- If both end-points of an item are tied, the minimum of their tied boundaries lies strictly
+before the end of the dual base. Only one boundary of `μ` can be tied to that end, even without
+formal consistency. -/
+theorem min_tiedBoundary_lt_right_dual (h₁ : Ω.IsTiedTo μ k.castSucc (Ω.tiedBoundary μ k.castSucc))
+    (h₂ : Ω.IsTiedTo μ k.succ (Ω.tiedBoundary μ k.succ)) :
+    min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) < Ω.right (Ω.dual μ) := by
+  by_contra! hle
+  obtain ⟨hl, hr⟩ := le_min_iff.mp hle
+  rw [h₁.le_right_dual.antisymm (Fin.le_def.mpr hl), isTiedTo_right_dual_iff] at h₁
+  rw [h₂.le_right_dual.antisymm (Fin.le_def.mpr hr), isTiedTo_right_dual_iff] at h₂
+  exact k.castSucc_lt_succ.ne (h₁.trans h₂.symm)
 
 /-- The segment of `Δ(μ)` matched with an item of `μ` whose end-points are tied ends inside
 `Δ(μ)`. -/

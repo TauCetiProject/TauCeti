@@ -639,7 +639,7 @@ theorem knotInfinityForget_knotInfinityDifferential (c : H.Generator × ℤ × �
       knotInfinityForget_single, LinearMap.map_smul_of_tower]
     congr 1
     ext y
-    rw [Finsupp.smul_apply, Finsupp.mapRange_apply, knotDifferential_single_apply, one_mul,
+    rw [smul_apply, Finsupp.mapRange_apply, knotDifferential_single_apply, one_mul,
       aeval_knotCoefficient_X_one, infinityDifferential_single_apply, smul_eq_mul]
 
 end Forget
