@@ -260,7 +260,7 @@ theorem forall_exists_mul_eq_one_of_le_jacobson (hmaps : Set.MapsTo φ I J)
       abel
     exact this ▸ I.mul_mem_left _ hz
   refine ⟨φ (↑u⁻¹ - 1), hmaps hu1, ?_⟩
-  rw [← map_one φ, ← map_add, ← map_add, ← map_mul, add_sub_cancel, ← hu, u.mul_inv]
+  simp only [← map_one φ, ← map_add, ← map_mul, add_sub_cancel, ← hu, u.mul_inv]
 
 /-- Let `φ : U → B` restrict to a bijection from the left ideal `I` onto `J`. Then `I` lies in the
 Jacobson radical of `U` exactly when every element of `J` has a quasi-inverse in `J`. -/
@@ -274,7 +274,7 @@ theorem le_jacobson_iff_forall_exists_mul_eq_one (hφ : Set.BijOn φ I J) :
     refine ⟨z', hz', sub_eq_zero.1 (hφ.injOn ?_ I.zero_mem ?_)⟩
     · have : (1 + z) * (1 + z') - 1 = z + z' + z * z' := by noncomm_ring
       exact this ▸ I.add_mem (I.add_mem hz hz') (I.mul_mem_left _ hz')
-    · rw [map_sub, map_mul, map_add, map_add, map_one, hxy, sub_self, map_zero]
+    · simp [hxy]
   refine fun z hz => TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.2 fun w => ?_
   -- The right inverse `1 + z'` of `1 + w * z` has a right inverse itself, so both are units.
   obtain ⟨z', hz', h₁⟩ := key _ (I.mul_mem_left w hz)

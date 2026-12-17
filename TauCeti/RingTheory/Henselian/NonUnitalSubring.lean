@@ -183,8 +183,9 @@ particular the condition depends only on the nonunital ring `B'`, not on `B`. -/
 theorem isHenselianNonunitalSubring_iff_henselianRing_unitization :
     IsHenselianNonunitalSubring B' ↔
       HenselianRing (Unitization ℤ B') (RingHom.ker (Unitization.fstHom ℤ B').toRingHom) :=
-  (henselianRing_iff_of_le_ker le_rfl (fun _ hz => RingHom.mem_ker.1 hz) fun b =>
-    iff_of_true (RingHom.mem_ker.2 (Unitization.fst_inr ℤ b)) b.property).symm
+  -- The kernel of `fstHom` consists of the elements with scalar part `0` (`fstHom_apply`).
+  (henselianRing_iff_of_le_ker le_rfl (fun _ hz => by simpa using RingHom.mem_ker.1 hz) fun b =>
+    iff_of_true (RingHom.mem_ker.2 (by simp)) b.property).symm
 
 /-- **Ideals of henselian nonunital rings are henselian.** If `B'` is a henselian nonunital
 subring and `J ⊆ B'` is a nonunital subring with `B' * J ⊆ J`, then `J` is henselian. -/
@@ -195,12 +196,18 @@ theorem IsHenselianNonunitalSubring.of_le {J : NonUnitalSubring B}
   -- The ideal `0 ⊕ J` of `ℤ ⊕ B'`.
   let L : Submodule ℤ B' :=
     (J.toAddSubgroup.comap (NonUnitalSubringClass.subtype B').toAddMonoidHom).toIntSubmodule
-  have hL : ∀ a : B', ∀ x ∈ L, a * x ∈ L := fun a x hx => hmul a a.property x hx
+  -- An element of `B'` lies in `L` exactly when its underlying element of `B` lies in `J`: by
+  -- definition, `L` is the preimage of `J` under the inclusion `B' → B`.
+  have hmemL (x : B') : x ∈ L ↔ (x : B) ∈ J := Iff.rfl
+  have hL : ∀ a : B', ∀ x ∈ L, a * x ∈ L := fun a x hx => (hmemL _).2 <| by
+    rw [NonUnitalSubring.val_mul]
+    exact hmul a a.property x ((hmemL x).1 hx)
   have hle : L.unitizationIdeal hL ≤ RingHom.ker (Unitization.fstHom ℤ B').toRingHom :=
-    fun z hz => RingHom.mem_ker.2 (Submodule.mem_unitizationIdeal.1 hz).1
+    fun z hz => RingHom.mem_ker.2 (by simpa using (Submodule.mem_unitizationIdeal.1 hz).1)
   have := Ideal.henselianRing_of_le (R := Unitization ℤ B')
     (I := RingHom.ker (Unitization.fstHom ℤ B').toRingHom) hle
   exact (henselianRing_iff_of_le_ker hJB (fun z hz => (Submodule.mem_unitizationIdeal.1 hz).1)
-    fun b => Submodule.mem_unitizationIdeal.trans (and_iff_right (Unitization.fst_inr ℤ b))).1 this
+    fun b => by simp only [Submodule.mem_unitizationIdeal, Unitization.fst_inr,
+      Unitization.snd_inr, true_and, hmemL]).1 this
 
 end NonUnitalSubring
