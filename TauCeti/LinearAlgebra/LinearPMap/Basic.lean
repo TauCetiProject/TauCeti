@@ -33,8 +33,10 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   outside its range keeps it injective.
 * `LinearPMap.mem_ker_iff_mem_graph`: the kernel consists of the vectors `x` with `(x, 0)` in the
   graph.
-* `LinearPMap.inverse_apply_of_ker_ne_bot`: for a noninjective map, the graph inverse is the
-  zero map on its domain.
+* `Submodule.toLinearPMap_apply_eq_zero_of_not_forall`: a submodule that fails the graph
+  criterion yields the zero map on its first projection.
+* `LinearPMap.inverse_apply_eq_zero_of_ker_ne_bot`: for a noninjective map, the graph inverse
+  is zero on its domain.
 * `LinearPMap.exists_apply_eq_iff_mem_graph`: `x` lies in the domain with value `y` exactly when
   `(x, y)` lies in the graph.
 * `LinearPMap.exists_apply_eq_of_sub_mem_ker`: a vector differing from a vector of the domain by an
@@ -49,6 +51,17 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 -/
 
 public section
+
+/-- If a submodule contains a nonzero vector with zero first coordinate, it cannot be the
+graph of a partial map. In this case `Submodule.toLinearPMap` acts as zero on its domain. -/
+theorem Submodule.toLinearPMap_apply_eq_zero_of_not_forall {R E F : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F] {g : Submodule R (E × F)}
+    (hg : ¬ ∀ z ∈ g, z.1 = 0 → z.2 = 0) (x : g.toLinearPMap.domain) :
+    g.toLinearPMap x = 0 := by
+  -- Unfold just the underlying linear map to select the fallback in the graph constructor.
+  rw [← LinearPMap.toFun_eq_coe]
+  simp only [Submodule.toLinearPMap, dite_eq_right hg]
+  exact LinearMap.zero_apply _
 
 namespace LinearPMap
 
@@ -181,16 +194,14 @@ theorem mem_ker_iff_mem_graph {M : Type*} [AddCommGroup M] [Module R M] (f : E �
 
 /-- When `f` has nontrivial kernel, swapping its graph does not give a function.
 In this case `LinearPMap.inverse` is zero on its domain, the range of `f`. -/
-theorem inverse_apply_of_ker_ne_bot {M : Type*} [AddCommGroup M] [Module R M]
+theorem inverse_apply_eq_zero_of_ker_ne_bot {M : Type*} [AddCommGroup M] [Module R M]
     {f : E →ₗ.[R] M} (hf : f.ker ≠ ⊥) (y : f.inverse.domain) : f.inverse y = 0 := by
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hf
   have hbad : ¬ ∀ z ∈ f.graph.map (LinearEquiv.prodComm R E M : E × M →ₗ[R] M × E),
       z.1 = 0 → z.2 = 0 := by
     intro h
     exact hx0 (h (0, x) ⟨(x, 0), (f.mem_ker_iff_mem_graph).mp hx, rfl⟩ rfl)
-  change f.inverse.toFun y = 0
-  simp only [inverse, Submodule.toLinearPMap, dite_eq_right hbad]
-  rfl
+  exact Submodule.toLinearPMap_apply_eq_zero_of_not_forall hbad y
 
 /-- A vector `x` lies in the domain of a partial linear map with value `y` exactly when `(x, y)`
 lies in its graph. -/

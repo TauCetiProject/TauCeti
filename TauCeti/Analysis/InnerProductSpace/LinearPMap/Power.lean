@@ -449,7 +449,7 @@ multiplication by `λ^s` (`LinearPMap.posPow_apply_of_apply_eq_smul`).
 
 More generally, the domain is always the range of the Green power. If that power is
 noninjective, the graph inverse acts as zero on its domain
-(`LinearPMap.inverse_apply_of_ker_ne_bot`). This convention differs from the usual spectral
+(`LinearPMap.inverse_apply_eq_zero_of_ker_ne_bot`). This convention differs from the usual spectral
 power on the orthogonal complement of a nontrivial kernel. -/
 def posPow (s : ℝ≥0) : H →ₗ.[ℂ] H :=
   ((A.negPow hA h s : H →ₗ[ℂ] H).toPMap ⊤).inverse

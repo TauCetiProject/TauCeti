@@ -75,13 +75,12 @@ theorem Intertwines.inverse (hX : A.Intertwines B X) (hker : A.ker = ⊥ ↔ B.k
   have hmem : X y ∈ B.inverse.domain := by
     rw [inverse_domain, LinearMap.mem_range]
     exact ⟨_, heq⟩
-  change (X y, X (A.inverse y)) ∈ B.inverse.graph
   apply (B.inverse.image_iff hmem).mp
   by_cases hA : A.ker = ⊥
   · rw [inverse_apply_eq hA y.property x.property hx,
       inverse_apply_eq (hker.mp hA) hmem (hX.mem_domain x) heq]
-  · rw [inverse_apply_of_ker_ne_bot hA, inverse_apply_of_ker_ne_bot (mt hker.mpr hA),
-      _root_.map_zero]
+  · rw [inverse_apply_eq_zero_of_ker_ne_bot hA,
+      inverse_apply_eq_zero_of_ker_ne_bot (mt hker.mpr hA), _root_.map_zero]
 
 /-- The identity intertwines a partial operator with itself. -/
 @[simp] theorem intertwines_id (A : E →ₗ.[𝕜] E) :
