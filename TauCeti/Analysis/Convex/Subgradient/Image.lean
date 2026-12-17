@@ -70,6 +70,10 @@ neighbourhood of the subgradient image of `K` under `u` eventually contains that
 * `TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential` — **Rockafellar's
   differentiability criterion**: on `D`, `(f ·).toReal` is differentiable at `x` if and only if
   `(subdifferential (innerₗ E) f x).Subsingleton`;
+* `TauCeti.nonempty_subdifferential_of_tendsto` — a limit point of a sequence with uniformly
+  bounded subgradients has a subgradient if the function is finite there;
+* `TauCeti.interior_nonempty_of_forall_norm_le_of_mem_subdifferential` — a nonempty effective
+  domain has nonempty interior when all subgradients are bounded;
 * `TauCeti.ne_top_of_forall_norm_le_of_mem_subdifferential` — a lower semicontinuous `f` with
   bounded subgradients and nonempty effective domain is finite everywhere;
 * `ConvexOn.exists_forall_add_inner_le` — a real function convex on an open set has a subgradient
@@ -282,9 +286,9 @@ theorem differentiableAt_toReal_iff_subsingleton_subdifferential {x : E}
 
 omit hf in
 open Filter Topology RealInnerProductSpace in
-/-- Bounded subgradients at points converging to `z`, where `f` is lower semicontinuous and finite,
-have a limit point that is a subgradient at `z`. -/
-private lemma nonempty_subdifferential_of_tendsto (hlsc : LowerSemicontinuous f) {z : E}
+/-- If `f` is lower semicontinuous and finite at `z`, and the points of a sequence converging to
+`z` admit uniformly bounded subgradients, then `f` has a subgradient at `z`. -/
+theorem nonempty_subdifferential_of_tendsto (hlsc : LowerSemicontinuous f) {z : E}
     (hz : f z ≠ ⊤) {y q : ℕ → E} (hy : Tendsto y atTop (𝓝 z))
     (hq : ∀ n, q n ∈ subdifferential (innerₗ E) f (y n)) {R : ℝ} (hR : ∀ n, ‖q n‖ ≤ R) :
     (subdifferential (innerₗ E) f z).Nonempty := by
@@ -336,11 +340,9 @@ private lemma false_of_mem_subdifferential_of_inner_sub_nonpos {z q₀ v : E} {R
   linarith [hR z _ hsub]
 
 open Topology RealInnerProductSpace in
-/-- A convex function with nonempty effective domain and bounded subgradients has an effective
-domain with nonempty interior: otherwise a relative-interior point admits a subgradient
-(`TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior`) and a nonzero outer normal,
-contradicting the subgradient bound. -/
-private lemma interior_nonempty_of_forall_norm_le_of_mem_subdifferential
+/-- A convex extended-real function that never takes `⊥`, has nonempty effective domain, and has
+uniformly bounded subgradients has an effective domain with nonempty interior. -/
+theorem interior_nonempty_of_forall_norm_le_of_mem_subdifferential
     (hS : {x | f x ≠ ⊤}.Nonempty) {R : ℝ}
     (hR : ∀ x, ∀ y ∈ subdifferential (innerₗ E) f x, ‖y‖ ≤ R) :
     (interior {x | f x ≠ ⊤}).Nonempty := by
@@ -355,11 +357,7 @@ private lemma interior_nonempty_of_forall_norm_le_of_mem_subdifferential
 open Topology RealInnerProductSpace in
 /-- **Convex functions with bounded subgradients are finite.** Let `f : E → EReal`, never `⊥`, have
 convex real epigraph, be lower semicontinuous, and have a nonempty effective domain. If all its
-subgradients are bounded by `R`, then `f` is finite everywhere. First, bounded subgradients force
-the effective domain to have nonempty interior `D`. Otherwise `D` has a frontier point `z`; `f` is
-bounded near `z` on `D`, hence finite at `z`, and it has a subgradient there, a limit of
-subgradients at points of `D`. Adding to it the nonnegative multiples of an outer normal of the
-domain at `z` gives unbounded subgradients. -/
+subgradients have norm at most `R`, then `f` is finite everywhere. -/
 theorem ne_top_of_forall_norm_le_of_mem_subdifferential (hlsc : LowerSemicontinuous f)
     (hS : {x | f x ≠ ⊤}.Nonempty) {R : ℝ}
     (hR : ∀ x, ∀ y ∈ subdifferential (innerₗ E) f x, ‖y‖ ≤ R) (x : E) : f x ≠ ⊤ := by

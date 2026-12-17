@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.Ray
 public import Mathlib.Order.Interval.Set.ProjIcc
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.Convex
 
@@ -69,6 +70,10 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   from `[0, 1]` does not change its image, in a linear ordered field.
 * `TauCeti.lineMap_div_mem_segment` and `TauCeti.lineMap_div_mem_uIcc` — for `0 ≤ x ≤ y`, the
   affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b` and `uIcc a b`.
+* `Convex.image_homothety_subset` — a homothety of ratio in `[0, 1]` about a point in a
+  convex set maps the set into itself.
+* `AffineMap.image_homothety_subset_ball` — control of the radius of a homothetic image of a
+  set contained in a ball.
 * `TauCeti.segment_zero_left_eq_image`: `[0 -[𝕜] y]` is the image of `[0, 1]` under
   `t ↦ t • y`.
 * `TauCeti.mem_segment_zero_left_iff_sameRay_and_norm_le` —
@@ -208,6 +213,29 @@ namespace TauCeti
 
 open RealInnerProductSpace Set
 open scoped Convex
+
+/-- The homothetic copy `w + τ (G - w)`, `0 ≤ τ ≤ 1`, of a convex set `G` about a point `w ∈ G`
+lies in `G`. -/
+theorem _root_.Convex.image_homothety_subset {𝕜 E : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
+    [IsOrderedAddMonoid 𝕜] [AddCommGroup E] [Module 𝕜 E] {G : Set E} (hG : Convex 𝕜 G) {w : E}
+    (hw : w ∈ G) {τ : 𝕜} (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) : AffineMap.homothety w τ '' G ⊆ G := by
+  rintro _ ⟨y, hy, rfl⟩
+  rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  exact hG.add_smul_sub_mem hw hy ⟨hτ0, hτ1⟩
+
+/-- If `S` and `z` lie in a ball of radius `ρ`, the homothetic image of `S` about `z` lies in any
+ball about `z` of radius greater than `‖t‖ * (2 * ρ)`, where `t` is the ratio. -/
+theorem _root_.AffineMap.image_homothety_subset_ball {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Set E} {ξ z : E} {ρ δ t : ℝ} (hS : S ⊆ Metric.ball ξ ρ)
+    (hz : z ∈ Metric.ball ξ ρ) (hr : ‖t‖ * (2 * ρ) < δ) :
+    AffineMap.homothety z t '' S ⊆ Metric.ball z δ := by
+  rintro _ ⟨y, hy, rfl⟩
+  rw [Metric.mem_ball, dist_homothety_center]
+  have hdist : dist z y ≤ 2 * ρ := by
+    have h := dist_triangle z ξ y
+    rw [dist_comm ξ y] at h
+    linarith [Metric.mem_ball.1 (hS hy), Metric.mem_ball.1 hz]
+  exact (mul_le_mul_of_nonneg_left hdist (norm_nonneg t)).trans_lt hr
 
 /-- For `0 ≤ x ≤ y`, the affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b`. -/
 theorem lineMap_div_mem_segment {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]

@@ -16,22 +16,26 @@ Let `X` be a bounded open set and `Y` a bounded convex set in a finite-dimension
 product space `E` with an additive Haar measure `ρ`, and let `μ = (ρ.restrict X).withDensity f` and
 `ν = (ρ.restrict Y).withDensity g` be probability laws with densities pinched between positive
 constants, `λ ≤ f ≤ Λ` on `X` and `m ≤ g ≤ M` on `Y`. An optimal quadratic transport map from `μ`
-to `ν` is the gradient of a convex potential whose Aleksandrov Monge–Ampère measure lives on `X`,
-with `(λ / M) ρ ≤ MA_u` on `X` and `MA_u ≤ (Λ / m) ρ` everywhere
+to `ν` agrees almost everywhere on `X` with the gradient of a convex potential whose Aleksandrov
+Monge–Ampère measure is concentrated on `X`
 (`TauCeti.exists_mongeAmpereMeasure_ite_bounds_of_isKantorovichOptimalTransportMap`). Its
 subgradients lie in the bounded set `closure Y`, so it is finite everywhere
 (`TauCeti.ne_top_of_forall_norm_le_of_mem_subdifferential`), and its real representative `u` is a
-convex function on `E` with `λ / M ≤ MA_u ≤ Λ / m` in this global sense.
+convex function on `E` with `(λ / M) ρ ≤ MA_u` on `X` and `MA_u ≤ (Λ / m) ρ` on `E`.
 
 Caffarelli's strict convexity theorem for such global solutions
 (`TauCeti.eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure`) then says that a plane
-supporting `u` at a point of `X` touches it only there, even though `X` need not be convex and the
-contact set may leave `X`.
+supporting `u` at a point of `X` touches it only there. The contact set is taken in all of `E`.
 
 ## Main statements
 
 * `TauCeti.exists_ae_eq_gradient_and_subsingleton_of_isKantorovichOptimalTransportMap` — **strict
   convexity of the Brenier potential** at the points of `X`.
+
+## Formalization provenance
+
+The transport argument adapts G. Chazareix's SexionDasso/VarOpt formalization in
+`VarOpt/Regularity/BrenierRegularity.lean` at revision `842ae3b`.
 
 ## References
 

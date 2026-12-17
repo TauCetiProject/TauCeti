@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Comparison
 public import TauCeti.Analysis.Convex.Section.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.AffineNormalization
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -88,15 +89,6 @@ namespace TauCeti
 
 open MeasureTheory Measure Set Metric Module
 open scoped ENNReal NNReal Gradient
-
-/-- The homothetic copy `w + τ (G - w)`, `0 ≤ τ ≤ 1`, of a convex set `G` about a point `w ∈ G`
-lies in `G`. -/
-theorem _root_.Convex.image_homothety_subset {𝕜 E : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
-    [IsOrderedAddMonoid 𝕜] [AddCommGroup E] [Module 𝕜 E] {G : Set E} (hG : Convex 𝕜 G) {w : E}
-    (hw : w ∈ G) {τ : 𝕜} (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) : AffineMap.homothety w τ '' G ⊆ G := by
-  rintro _ ⟨y, hy, rfl⟩
-  rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
-  exact hG.add_smul_sub_mem hw hy ⟨hτ0, hτ1⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -481,7 +473,10 @@ theorem exists_mul_pow_mul_measure_sq_le_mul_ofReal_pow :
     swap
     · exact hfr x ⟨hxcl, by rwa [hGo.interior_eq]⟩
     rcases subsingleton_or_nontrivial E with _ | _
-    · exact absurd (hG'o.interior_eq.symm ▸ ⟨x, hxG, Subsingleton.elim _ _⟩ : x ∈ interior G') hx.2
+    · have hxint : x ∈ interior G' := by
+        rw [hG'o.interior_eq]
+        exact ⟨x, hxG, Subsingleton.elim _ _⟩
+      exact absurd hxint hx.2
     exact le_of_mongeAmpereMeasure_le_of_le_frontier μ hGo hGb (convexOn_const 0 hv.1) hv
       continuousOn_const hvc (by rw [mongeAmpereMeasure_ite_const]; exact Measure.zero_le _) hfr hxG
   -- The lower bound on `G'` is a lower bound for the Monge–Ampère measure of `v` on `G'`.

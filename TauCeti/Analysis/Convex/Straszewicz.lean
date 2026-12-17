@@ -45,7 +45,13 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E]
+
+private lemma norm_sub_sq_le_of_isMaxOn_dist {A : Set E} {c ξ y : E}
+    (hmax : IsMaxOn (fun z => dist z c) A ξ) (hy : y ∈ A) : ‖y - c‖ ^ 2 ≤ ‖ξ - c‖ ^ 2 :=
+  pow_le_pow_left₀ (norm_nonneg _) (by simpa only [dist_eq_norm] using isMaxOn_iff.1 hmax y hy) 2
+
+variable [InnerProductSpace ℝ E]
 
 /-- **Farthest points are exposed.** A point `ξ` of a set `A` at maximal distance from a point `x`
 is an exposed point of `A`, exposed by the functional `⟪ξ - x, ·⟫`. -/
@@ -53,10 +59,7 @@ theorem mem_exposedPoints_of_isMaxOn_dist {A : Set E} {x ξ : E} (hξ : ξ ∈ A
     (hmax : IsMaxOn (fun y => dist y x) A ξ) : ξ ∈ A.exposedPoints ℝ := by
   refine ⟨hξ, innerSL ℝ (ξ - x), fun y hy => ?_⟩
   -- `‖y - x‖² = ‖y - ξ‖² + 2 ⟪ξ - x, y - ξ⟫ + ‖ξ - x‖² ≤ ‖ξ - x‖²`.
-  have h1 : ‖y - x‖ ^ 2 ≤ ‖ξ - x‖ ^ 2 := by
-    have h := isMaxOn_iff.1 hmax y hy
-    simp only [dist_eq_norm] at h
-    gcongr
+  have h1 := norm_sub_sq_le_of_isMaxOn_dist hmax hy
   rw [show y - x = (y - ξ) + (ξ - x) by abel, norm_add_sq_real, real_inner_comm] at h1
   have hlin : innerSL ℝ (ξ - x) y - innerSL ℝ (ξ - x) ξ = ⟪ξ - x, y - ξ⟫ := by
     rw [innerSL_apply_apply, innerSL_apply_apply, inner_sub_right]
@@ -67,10 +70,7 @@ theorem mem_exposedPoints_of_isMaxOn_dist {A : Set E} {x ξ : E} (hξ : ξ ∈ A
 
 variable [CompleteSpace E]
 
-/-- **A compact set lies in the closed convex hull of its exposed points.** In a real Hilbert
-space, separate a point `x` of a compact set `K` from the closed convex hull of the exposed points
-by a functional `⟪v, ·⟫`; a farthest point of `K` from `x - t v`, for `t` large, is exposed and
-nearly maximizes `⟪v, ·⟫` on `K`, which contradicts the separation. -/
+/-- In a real Hilbert space, a compact set lies in the closed convex hull of its exposed points. -/
 theorem subset_closure_convexHull_exposedPoints {K : Set E} (hK : IsCompact K) :
     K ⊆ closure (convexHull ℝ (K.exposedPoints ℝ)) := by
   intro x hx
@@ -89,10 +89,7 @@ theorem subset_closure_convexHull_exposedPoints {K : Set E} (hK : IsCompact K) :
   have hfξ : f ξ < s :=
     hfs ξ (subset_closure (subset_convexHull ℝ _ (mem_exposedPoints_of_isMaxOn_dist hξK hξmax)))
   -- `‖x - c‖ ≤ ‖ξ - c‖` expands to `0 ≤ ‖ξ - x‖² + 2 t (f ξ - f x)`.
-  have h1 : ‖x - c‖ ^ 2 ≤ ‖ξ - c‖ ^ 2 := by
-    have h := isMaxOn_iff.1 hξmax x hx
-    simp only [dist_eq_norm, id] at h
-    gcongr
+  have h1 := norm_sub_sq_le_of_isMaxOn_dist hξmax hx
   rw [show ξ - c = (ξ - x) + t • v by simp only [c]; abel, show x - c = t • v by simp [c],
     norm_add_sq_real, inner_smul_right, real_inner_comm, ← hv, map_sub] at h1
   have hξD : ‖ξ - x‖ ≤ D := by simpa [dist_eq_norm] using hD hξK
@@ -111,11 +108,8 @@ theorem extremePoints_subset_closure_exposedPoints {K : Set E} (hK : IsCompact K
   rwa [heq] at h
 
 omit [CompleteSpace E] in
-/-- **A closed convex set with a bounded cap has an exposed point.** Let `Γ` be a closed convex set
-in a proper (for instance finite-dimensional) real inner product space, `x₀ ∈ Γ`, and let the cap
-`{y ∈ Γ | -1 ≤ ⟪e₀, y - x₀⟫}` be bounded. Then `Γ` has an exposed point: the point of the cap
-farthest from `x₀ - L e₀`, for `L` large, lies above the level `-1/2`, so every point of `Γ` can be
-pulled into the cap along the segment from it, and is then no farther. -/
+/-- Let `Γ` be a closed convex set in a proper real inner product space and `x₀ ∈ Γ`. If the cap
+`{y ∈ Γ | -1 ≤ ⟪e₀, y - x₀⟫}` is bounded for some `e₀`, then `Γ` has an exposed point. -/
 theorem exposedPoints_nonempty_of_isBounded_inter [ProperSpace E] {Γ : Set E}
     (hΓc : Convex ℝ Γ) (hΓcl : IsClosed Γ) {x₀ e₀ : E} (hx₀ : x₀ ∈ Γ)
     (hcap : Bornology.IsBounded (Γ ∩ {y | -1 ≤ ⟪e₀, y - x₀⟫})) :
@@ -128,13 +122,9 @@ theorem exposedPoints_nonempty_of_isBounded_inter [ProperSpace E] {Γ : Set E}
   set c := x₀ - (R₀ ^ 2 + 1) • e₀ with hc_def
   obtain ⟨ξ, hξK, hξmax⟩ := hKc.exists_isMaxOn ⟨x₀, hx₀K⟩
     (continuous_id.dist (continuous_const (y := c))).continuousOn
-  have hmax (y : E) (hy : y ∈ K) : ‖y - c‖ ^ 2 ≤ ‖ξ - c‖ ^ 2 := by
-    have h := isMaxOn_iff.1 hξmax y hy
-    simp only [dist_eq_norm, id] at h
-    gcongr
   -- `ξ` lies above the level `-1/2`.
   have hξlev : -1 / 2 ≤ ⟪e₀, ξ - x₀⟫ := by
-    have h := hmax x₀ hx₀K
+    have h := norm_sub_sq_le_of_isMaxOn_dist hξmax hx₀K
     rw [show ξ - c = (ξ - x₀) + (x₀ - c) by abel, norm_add_sq_real, hc_def, sub_sub_cancel,
       real_inner_smul_right, real_inner_comm] at h
     have hξR : ‖ξ - x₀‖ ≤ R₀ := by simpa [dist_eq_norm] using hR₀ hξK
@@ -153,12 +143,12 @@ theorem exposedPoints_nonempty_of_isBounded_inter [ProperSpace E] {Γ : Set E}
   have hs1 : s ≤ 1 := by rw [div_le_one (by positivity)]; linarith [abs_nonneg ⟪e₀, x - ξ⟫]
   have hyK : ξ + s • (x - ξ) ∈ K := by
     refine ⟨hΓc.add_smul_sub_mem hξK.1 hx ⟨hs0.le, hs1⟩, ?_⟩
-    change -1 ≤ ⟪e₀, ξ + s • (x - ξ) - x₀⟫
+    rw [mem_ofPred_eq]
     rw [show ξ + s • (x - ξ) - x₀ = (ξ - x₀) + s • (x - ξ) by abel, inner_add_right,
       real_inner_smul_right]
     linarith [mul_le_mul_of_nonneg_left (neg_abs_le ⟪e₀, x - ξ⟫) hs0.le]
   -- Farthest point: `s² ‖x - ξ‖² + 2 s ⟪ξ - c, x - ξ⟫ ≤ 0`.
-  have h := hmax _ hyK
+  have h := norm_sub_sq_le_of_isMaxOn_dist hξmax hyK
   rw [show ξ + s • (x - ξ) - c = s • (x - ξ) + (ξ - c) by abel, norm_add_sq_real, norm_smul,
     real_inner_smul_left, Real.norm_of_nonneg hs0.le, real_inner_comm] at h
   have h3 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxξ)) 2
