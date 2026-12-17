@@ -51,18 +51,20 @@ theorem UpperHalfPlane.coeff_eq_of_hasSum_qParam_atImInfty {w : ℝ} (hw : 0 < w
   have hq : 0 < q.radius := FormalMultilinearSeries.ofScalars_radius_pos_of_summable
     (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)) hτb.summable
   have heq_comp :
-      (p.sum ∘ fun τ : ℍ ↦ Function.Periodic.qParam w τ) =ᶠ[atImInfty]
-        (q.sum ∘ fun τ : ℍ ↦ Function.Periodic.qParam w τ) := by
+      (FormalMultilinearSeries.ofScalarsSum (E := ℂ) a ∘
+          fun τ : ℍ ↦ Function.Periodic.qParam w τ) =ᶠ[atImInfty]
+        (FormalMultilinearSeries.ofScalarsSum (E := ℂ) b ∘
+          fun τ : ℍ ↦ Function.Periodic.qParam w τ) := by
     filter_upwards [ha, hb] with τ hτa hτb
-    change FormalMultilinearSeries.ofScalarsSum (E := ℂ) a
-      (Function.Periodic.qParam w τ) = FormalMultilinearSeries.ofScalarsSum (E := ℂ) b
-      (Function.Periodic.qParam w τ)
-    rw [FormalMultilinearSeries.ofScalars_sum_eq,
-      FormalMultilinearSeries.ofScalars_sum_eq]
-    simpa only [smul_eq_mul] using hτa.tsum_eq.trans hτb.tsum_eq.symm
+    simpa only [Function.comp_apply, FormalMultilinearSeries.ofScalars_sum_eq, smul_eq_mul] using
+      hτa.tsum_eq.trans hτb.tsum_eq.symm
+  -- By definition, `ofScalarsSum c` is the sum of `ofScalars ℂ c`.
+  have hpq : p.sum = FormalMultilinearSeries.ofScalarsSum (E := ℂ) a := rfl
+  have hqq : q.sum = FormalMultilinearSeries.ofScalarsSum (E := ℂ) b := rfl
   have heq_ne : p.sum =ᶠ[𝓝[≠] 0] q.sum := by
     rw [← UpperHalfPlane.map_qParam_atImInfty hw]
-    simpa only [Filter.EventuallyEq, Filter.eventually_map, Function.comp_apply] using heq_comp
+    simpa only [hpq, hqq, Filter.EventuallyEq, Filter.eventually_map, Function.comp_apply] using
+      heq_comp
   have hpcont : ContinuousAt p.sum 0 := (p.hasFPowerSeriesOnBall hp).analyticAt.continuousAt
   have hqcont : ContinuousAt q.sum 0 := (q.hasFPowerSeriesOnBall hq).analyticAt.continuousAt
   have heq : p.sum =ᶠ[𝓝 (0 : ℂ)] q.sum :=
