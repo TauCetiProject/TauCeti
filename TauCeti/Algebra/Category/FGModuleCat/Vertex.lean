@@ -118,12 +118,14 @@ variable {D : Type u} [Ring D] {E : Type v} [Ring E]
 @[simp]
 theorem dimensionVector_commaEquivalence_functor_obj (X : Comma (𝟭 _) F) :
     (adj.commaEquivalence.functor.obj X).dimensionVector = X.dimensionVector := by
+  rw [Adjunction.commaEquivalence_functor_obj]
   ext <;> simp
 
 /-- Transposing back preserves both vertex dimensions. -/
 @[simp]
 theorem dimensionVector_commaEquivalence_inverse_obj (Y : Comma G (𝟭 _)) :
     (adj.commaEquivalence.inverse.obj Y).dimensionVector = Y.dimensionVector := by
+  rw [Adjunction.commaEquivalence_inverse_obj]
   ext <;> simp
 
 end

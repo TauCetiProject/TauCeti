@@ -63,7 +63,7 @@ theorem dimensionVector_sourceFunctor_obj (Y : Comma G (𝟭 _))
     (adj.sourceFunctor.obj Y).dimensionVector =
       (Y.dimensionVector.2, a * Y.dimensionVector.2 - Y.dimensionVector.1) := by
   rw [Adjunction.sourceFunctor_obj, dimensionVector_cokernelFunctor_obj,
-    dimensionVector_commaEquivalence_inverse_obj]
+    dimensionVector_commaEquivalence_inverse_obj, Adjunction.commaEquivalence_inverse_obj]
   simp [ha]
 
 end FGModuleCat

@@ -23,9 +23,6 @@ namespace CategoryTheory.Adjunction
 variable {A B : Type*} [Category* A] [Category* B] {G : B ⥤ A} {F : A ⥤ B}
 
 /-- Transpose the structure map across an adjunction, fixing both endpoints. -/
-@[expose, implicit_reducible, simps functor_obj_left functor_obj_right functor_obj_hom
-  functor_map_left functor_map_right inverse_obj_left inverse_obj_right inverse_obj_hom
-  inverse_map_left inverse_map_right]
 def commaEquivalence (adj : G ⊣ F) : Comma (𝟭 B) F ≌ Comma G (𝟭 A) where
   functor :=
     { obj X := ⟨X.left, X.right, (adj.homEquiv _ _).symm X.hom⟩
@@ -44,5 +41,43 @@ def commaEquivalence (adj : G ⊣ F) : Comma (𝟭 B) F ≌ Comma G (𝟭 A) whe
   counitIso := NatIso.ofComponents (fun X ↦ Comma.isoMk (Iso.refl _) (Iso.refl _) (by simp))
     (by intros; ext <;> simp)
   functor_unitIso_comp _ := by ext <;> simp
+
+variable (adj : G ⊣ F)
+
+/-- The forward transpose applies the inverse hom equivalence to the structure map. -/
+theorem commaEquivalence_functor_obj (X : Comma (𝟭 B) F) :
+    adj.commaEquivalence.functor.obj X =
+      ⟨X.left, X.right, (adj.homEquiv _ _).symm X.hom⟩ :=
+  (rfl)
+
+/-- The reverse transpose applies the hom equivalence to the structure map. -/
+theorem commaEquivalence_inverse_obj (Y : Comma G (𝟭 A)) :
+    adj.commaEquivalence.inverse.obj Y =
+      ⟨Y.left, Y.right, adj.homEquiv _ _ Y.hom⟩ :=
+  (rfl)
+
+/-- The forward transpose preserves the left endpoint. -/
+@[simp]
+theorem commaEquivalence_functor_obj_left (X : Comma (𝟭 B) F) :
+    (adj.commaEquivalence.functor.obj X).left = X.left := by
+  rw [commaEquivalence_functor_obj]
+
+/-- The forward transpose preserves the right endpoint. -/
+@[simp]
+theorem commaEquivalence_functor_obj_right (X : Comma (𝟭 B) F) :
+    (adj.commaEquivalence.functor.obj X).right = X.right := by
+  rw [commaEquivalence_functor_obj]
+
+/-- The reverse transpose preserves the left endpoint. -/
+@[simp]
+theorem commaEquivalence_inverse_obj_left (X : Comma G (𝟭 A)) :
+    (adj.commaEquivalence.inverse.obj X).left = X.left := by
+  rw [commaEquivalence_inverse_obj]
+
+/-- The reverse transpose preserves the right endpoint. -/
+@[simp]
+theorem commaEquivalence_inverse_obj_right (X : Comma G (𝟭 A)) :
+    (adj.commaEquivalence.inverse.obj X).right = X.right := by
+  rw [commaEquivalence_inverse_obj]
 
 end CategoryTheory.Adjunction

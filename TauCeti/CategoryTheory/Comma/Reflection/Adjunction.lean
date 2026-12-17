@@ -57,7 +57,8 @@ theorem sourceFunctor_obj [HasCokernels B] (Y : Comma G (𝟭 A)) :
 /-- Transposing the reflected arrow back gives the monic kernel inclusion. -/
 instance mono_transpose_sinkFunctor_obj [HasKernels B] (X : Comma F (𝟭 B)) :
     Mono (adj.commaEquivalence.inverse.obj (adj.sinkFunctor.obj X)).hom := by
-  -- Make the dependent endpoints of the hom equivalence explicit before cancellation.
+  rw [sinkFunctor_obj, commaEquivalence_functor_obj, commaEquivalence_inverse_obj]
+  -- Identify the endpoints after applying the two identity functors.
   change Mono ((adj.homEquiv (kernel X.hom) X.left)
     ((adj.homEquiv _ _).symm (kernel.ι X.hom)))
   rw [Equiv.apply_symm_apply]
@@ -66,8 +67,9 @@ instance mono_transpose_sinkFunctor_obj [HasKernels B] (X : Comma F (𝟭 B)) :
 /-- The arrow produced by source reflection is a cokernel projection. -/
 instance epi_sourceFunctor_obj [HasCokernels B] (Y : Comma G (𝟭 A)) :
     Epi (adj.sourceFunctor.obj Y).hom := by
-  -- The transpose is followed by the cokernel projection, with identity functor endpoints.
-  exact inferInstanceAs (Epi (cokernel.π ((adj.homEquiv Y.left Y.right) Y.hom)))
+  rw [sourceFunctor_obj]
+  -- The arrow of a cokernel object is the chosen cokernel projection.
+  exact inferInstanceAs (Epi (cokernel.π (adj.commaEquivalence.inverse.obj Y).hom))
 
 variable [HasKernels B] [HasCokernels B]
 
