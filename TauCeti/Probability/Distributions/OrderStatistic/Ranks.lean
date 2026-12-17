@@ -11,6 +11,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
+import TauCeti.Data.Fin.Tuple.RelativeRank
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.MeasurableSpace.Sort
@@ -36,7 +37,9 @@ For the rank vector `TauCeti.rank` this gives the law of the ranks. For a σ-fin
 null singletons, the product measure of the event that the ranks are a given permutation shifted
 by one and the sorted sample lies in a set `A` is `(n!)⁻¹` times that of the event that the sorted
 sample lies in `A`; for a probability measure this says that the ranks are uniform on the
-permutations shifted by one and independent of the sorted sample. For a symmetric probability law
+permutations shifted by one and independent of the sorted sample. Since a permutation is
+determined by its relative ranks, the relative ranks of such a sample are then uniform on the `n!`
+vectors `r` with `r i ≤ i`. For a symmetric probability law
 with null singletons on a linearly ordered additive group, the signs of the observations are
 moreover independent fair coin flips, independent of the absolute ranks `TauCeti.absRank`, which are
 also uniform on the permutations shifted by one, because flipping the signs of some coordinates
@@ -49,6 +52,9 @@ preserves the law of the sample and its absolute ranks.
 * `MeasureTheory.Measure.measure_rank_eq_perm` — the law of the ranks: for a σ-finite measure
   with null singletons, the event that the ranks are `σ + 1` and the sorted sample lies in a set
   `A` has `(n!)⁻¹` times the mass of the event that the sorted sample lies in `A`;
+* `MeasureTheory.Measure.measure_card_filter_Iio_lt_eq` — the law of the relative ranks: for a
+  probability law with null singletons, the relative ranks `#{j < i | x i < x j}` of the sample
+  take each vector `r` with `r i ≤ i` with probability `(n!)⁻¹`;
 * `MeasureTheory.Measure.ae_exists_perm_rank_eq`, `MeasureTheory.Measure.ae_exists_perm_absRank_eq`
   — almost surely the ranks, and the absolute ranks, are a permutation shifted by one;
 * `MeasureTheory.Measure.integrable_comp_ranks` — every real function of the rank vector is
@@ -230,6 +236,60 @@ theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (P : Measure α) [Sigm
   rw [measure_congr hset, Probability.measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
     hρ hinj hXτ σ.symm, ← mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (ENNReal.natCast_ne_top _), one_mul]
+
+open scoped Finset in
+/-- **The law of the relative ranks.** For an i.i.d. sample from a probability law `P` with null
+singletons, the vector of relative ranks `i ↦ #{j < i | x i < x j}` of the sample takes each
+vector `r` with `r i ≤ i` for every `i` with probability `(n!)⁻¹`, and other vectors with
+probability `0`. -/
+theorem _root_.MeasureTheory.Measure.measure_card_filter_Iio_lt_eq (P : Measure α)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (r : Fin n → ℕ) :
+    (Measure.pi fun _ : Fin n ↦ P) {y | ∀ i, #{j ∈ Finset.Iio i | y i < y j} = r i} =
+      if ∀ i, r i ≤ i then ((n.factorial : ℝ≥0∞))⁻¹ else 0 := by
+  classical
+  set ρ := Measure.pi fun _ : Fin n ↦ P
+  -- The relative ranks of a sample whose ranks are `σ + 1` are those of `σ`.
+  let C : Equiv.Perm (Fin n) → Set (Fin n → α) := fun σ ↦ {y | ∀ i, rank y i = (σ i : ℕ) + 1}
+  have hC (σ : Equiv.Perm (Fin n)) {y : Fin n → α} (hy : y ∈ C σ) (i j : Fin n) :
+      y i < y j ↔ σ i < σ j := by
+    rw [← rank_lt_rank_iff, hy i, hy j, add_lt_add_iff_right, Fin.val_fin_lt]
+  have hCdisj : Pairwise (Function.onFun Disjoint C) := fun σ τ hστ ↦
+    Set.disjoint_left.2 fun y hσ hτ ↦ hστ (Equiv.ext fun i ↦ Fin.ext (by
+      have := (hσ i).symm.trans (hτ i)
+      omega))
+  have hCmeas (σ : Equiv.Perm (Fin n)) : MeasurableSet (C σ) := by
+    simp only [C, Set.ofPred_forall]
+    exact MeasurableSet.iInter fun i ↦ measurable_rank i (measurableSet_singleton _)
+  have hCμ (σ : Equiv.Perm (Fin n)) : ρ (C σ) = ((n.factorial : ℝ≥0∞))⁻¹ := by
+    simpa [C, ρ] using P.measure_rank_eq_perm σ Set.univ
+  -- Almost every sample lies in exactly one `C σ`.
+  have hset : {y : Fin n → α | ∀ i, #{j ∈ Finset.Iio i | y i < y j} = r i} =ᵐ[ρ]
+      ⋃ σ ∈ ({σ | ∀ i, #{j ∈ Finset.Iio i | σ i < σ j} = r i} :
+        Finset (Equiv.Perm (Fin n))), C σ := by
+    refine Filter.Eventually.set_eq ?_
+    filter_upwards [P.ae_exists_perm_rank_eq (n := n)] with y ⟨σ, hσ⟩
+    have hyσ : y ∈ C σ := hσ
+    simp only [Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop]
+    constructor
+    · intro hy
+      exact ⟨σ, fun i ↦ by simpa only [hC σ hyσ] using hy i, hyσ⟩
+    · rintro ⟨τ, hτ, hyτ⟩ i
+      simpa only [hC τ hyτ] using hτ i
+  rw [measure_congr hset, measure_biUnion_finset (fun σ _ τ _ h ↦ hCdisj h)
+    (fun σ _ ↦ hCmeas σ)]
+  simp only [hCμ, Finset.sum_const, nsmul_eq_mul]
+  split_ifs with hr
+  · obtain ⟨σ, hσ, huniq⟩ := existsUnique_perm_card_filter_Iio_lt_eq hr
+    rw [Finset.card_eq_one.2 ⟨σ, by ext τ; simpa using ⟨huniq τ, fun h ↦ h ▸ hσ⟩⟩, Nat.cast_one,
+      one_mul]
+  · push Not at hr
+    obtain ⟨i, hi⟩ := hr
+    have hempty : ({σ | ∀ i, #{j ∈ Finset.Iio i | σ i < σ j} = r i} :
+        Finset (Equiv.Perm (Fin n))) = ∅ := by
+      refine Finset.filter_eq_empty_iff.2 fun σ _ hσ ↦ hi.not_ge ?_
+      rw [← hσ i]
+      exact card_filter_Iio_lt_le σ i
+    rw [hempty, Finset.card_empty, Nat.cast_zero, zero_mul]
 
 /-- A real function of the rank vector of a tuple is integrable against every finite measure,
 since it takes finitely many values. -/

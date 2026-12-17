@@ -171,7 +171,7 @@ theorem coeff_blockSubst_hasseDeriv_eq_zero_of_le [Fintype κ] (hA : IsUnit A.de
     refine sum_le_sum fun h _ ↦ div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
     rw [← he h]
     exact_mod_cast single_le_sum (f := fun j ↦ e (h, j)) (fun _ _ ↦ Nat.zero_le _) (mem_univ i)
-  simp only [Finsupp.coe_add, Pi.add_apply, Nat.cast_add, add_div, sum_add_distrib]
+  simp only [FunLike.coe_add, Pi.add_apply, Nat.cast_add, add_div, sum_add_distrib]
   linarith
 
 /-- Strict form of `coeff_blockSubst_hasseDeriv_eq_zero_of_le`: if the coefficients of

@@ -125,7 +125,7 @@ theorem CubeBound.eLpNorm_sum_smul_le_of_lpDifferences (hC : CubeBound 𝕜 E p 
     (c : Fin n → 𝕜) (hc : ∀ i, ‖c i‖ = 1) :
     eLpNorm (fun ω ↦ ∑ i, c i • d i ω) p μ ≤ C * eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-  obtain ⟨f, hf, hf0, -, -, hdf⟩ := hd.exists_martingaleOnCover hp
+  obtain ⟨f, hf, hf0, -, -, hdf, hplain⟩ := hd.exists_martingaleOnCover hp
   let a (j : ℕ) : 𝕜 := if hj : j < n then c ⟨j, hj⟩ else 1
   have ha (j : ℕ) : ‖a j‖ = 1 := by
     dsimp only [a]
@@ -142,12 +142,6 @@ theorem CubeBound.eLpNorm_sum_smul_le_of_lpDifferences (hC : CubeBound 𝕜 E p 
     rw [← Fin.sum_univ_eq_sum_range]
     exact sum_congr rfl fun i _ ↦ by
       simpa only [a, dite_eq_left i.isLt, Pi.sub_apply] using congrArg (c i • ·) (hω i)
-  have hsum : (fun ω ↦ ∑ i : Fin n, (f (i + 1) - f i) ω) = f n := by
-    rw [← Finset.sum_fn, Fin.sum_univ_eq_sum_range (fun i ↦ f (i + 1) - f i),
-      sum_range_sub, hf0, sub_zero]
-  have hplain : f n =ᵐ[μ] fun ω ↦ ∑ i, d i ω := by
-    rw [← hsum]
-    simpa only [Finset.sum_fn] using eventuallyEq_sum (s := univ) fun i _ ↦ hdf i
   rwa [eLpNorm_congr_ae heq, eLpNorm_congr_ae hplain] at ht
 
 /-- A cube bound controls deterministic phase transforms on every finite integer-time

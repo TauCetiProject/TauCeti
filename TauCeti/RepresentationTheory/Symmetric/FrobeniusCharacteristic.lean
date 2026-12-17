@@ -319,7 +319,7 @@ theorem hallInner_frobeniusCharacteristic (h : n ≤ Fintype.card σ)
     rw [← hν, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, frobeniusCharacteristic,
       Module.Basis.equiv_apply, Module.Basis.equiv_apply, hallInner_schurPolyBasis,
       Finsupp.single_apply]
-    exact if_congr ((partitionEquivSchurIndex σ n h).injective.eq_iff.trans eq_comm) rfl rfl
+    exact if_congr ((partitionEquivSchurIndex σ n h).injective.eq_iff) rfl rfl
   exact congr($key f g)
 
 end HallInner

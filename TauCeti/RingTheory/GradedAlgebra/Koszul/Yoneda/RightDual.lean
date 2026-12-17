@@ -107,7 +107,7 @@ private def letterValues (φ : D₁) : V₁ →ₗ[S₀ᵐᵒᵖ] Y₁ where
 
 private theorem letterValues_mem (φ : D₁) (v : V₁) :
     letterValues G hn φ v ∈ (Y₁).grading.piece 1 := by
-  rw [piece_eq_top_of_concentrated (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn)]
+  rw [piece_eq_top_of_concentrated (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1)]
   trivial
 
 /-- Evaluation at unit suffix identifies graded maps to the shifted head with the right dual. -/
@@ -172,7 +172,7 @@ def degreeOneRightDualEquivExt
 def letterRepresentative (φ : D₁) :
     G.rightPositiveIdealModule ⟶ Y₁ :=
   (G.firstPresentationHomEquiv hn _
-    (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn)).symm
+    (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1)).symm
     ((G.firstLetterHomEquivRightDual hn).symm φ)
 
 /-- The representative evaluates the functional on the degree-one component of the ideal. -/
@@ -180,7 +180,7 @@ theorem letterRepresentative_apply (φ : D₁) (x : G.rightPositiveIdealModule) 
     (G.letterRepresentative hn φ).hom x =
       G.rightHeadCoordinate hn (φ (G.rightPositiveIdealLetter x)) := by
   simp only [letterRepresentative, firstPresentationHomEquiv_symm_apply,
-    G.rightPositiveIdealLift_apply hn (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn),
+    G.rightPositiveIdealLift_apply hn (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1),
     firstLetterEvalAtUnit_apply, G.firstLetterAtUnit_apply,
     G.firstLetterHomEquivRightDual_symm_tensor hn φ, op_one, one_smul]
 
@@ -209,7 +209,7 @@ theorem degreeOneRightDualEquivExt_symm_apply
     (e : Ext.{w} G.rightAugmentationModule Y₁ 1) (v : V₁) :
     (G.degreeOneRightDualEquivExt hn).symm e v = (G.rightHeadCoordinate hn).symm
       (((G.rightAugmentationBoundaryEquiv _
-        (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn 0 (by decide))).symm e).hom
+        (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1 0 (by decide))).symm e).hom
           (G.firstPresentationMap.hom (G.firstLetterAtUnit v))) := by
   rw [degreeOneRightDualEquivExt, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
     firstLetterHomEquivRightDual_apply, firstLetterHomEquivExt_symm_apply, GradedModuleCat.hom_comp,

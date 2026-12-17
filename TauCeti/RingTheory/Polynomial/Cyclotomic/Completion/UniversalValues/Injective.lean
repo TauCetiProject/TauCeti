@@ -155,11 +155,11 @@ private theorem cyclotomic_pow_dvd_of_universalValues_eq_zero_of_forall_prod_dvd
   refine (proj_eq_zero_iff_dvd ⟨_, cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩ x).1 ?_
   let b := (AdjoinRoot.powerBasis' ((cyclotomic.monic n R).pow (k + 1))).basis
   refine b.repr.injective (Finsupp.ext fun j ↦ ?_)
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, _root_.zero_apply]
   refine hvan _ fun t ht ↦ ?_
   obtain ⟨w, hw⟩ := exists_proj_eq_prod_cycloAdjIndex_nsmul hTS hn hx hk fun m hm ↦
     ⟨(ht hm).1.1, fun h ↦ (ht hm).2 (Nat.mem_divisors.2 ⟨h, hn0⟩)⟩
-  exact ⟨b.repr w j, by rw [hw, map_nsmul, Finsupp.smul_apply, nsmul_eq_mul]⟩
+  exact ⟨b.repr w j, by rw [hw, map_nsmul, _root_.smul_apply, nsmul_eq_mul]⟩
 
 /-- Over a domain algebraic over `ℤ`, every power of `Φ_n` divides an element of `R[q]^S` whose
 universal values at `T` vanish, once `n ∈ S` is adjacent to infinitely many orders of `T`. -/

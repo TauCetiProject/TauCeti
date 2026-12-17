@@ -27,7 +27,7 @@ character map `hF.characterMap`, root permutation `hF.rootPerm` with positive pr
 (`IsStandard.exists_pos_nsmul_characterMap_coordinateRoot`) and root-permutation rigidity
 (`IsStandard.rootPerm_eq_of_isCharacterMap`), and additive root-parameter maps `hF.rootParamHom`
 (`IsStandard.rootSubgroupPoints_rootParamHom`), while a based `F` maps `D.positivePoints K` onto
-itself (`IsBased.map_positivePoints_eq`); with `[RootableBy Kˣ ℕ]`, `F` maps
+itself (`IsBased.map_positivePoints_eq`); with `[IsRootableBy Kˣ ℕ]`, `F` maps
 `D.rootTorusSubgroup K` (and, when based, `D.borelSubgroup K`) onto itself
 (`IsStandard.map_rootTorusSubgroup_eq`, `IsBased.map_borelSubgroup_eq`), and induces `hF.rootUnit`
 and `hF.fieldEnd` (bundled as the field automorphism `hF.fieldEquiv`) satisfying
@@ -153,7 +153,7 @@ theorem IsStandard.map_range_torusPoints_le (hF : D.IsStandard F) :
   exact ⟨torusPointMap φ s, (hφ.map_apply s).symm⟩
 
 /-- Over a ring with divisible units, a standard endomorphism maps the actual torus onto itself. -/
-theorem IsStandard.map_range_torusPoints_eq [RootableBy Aˣ ℕ] (hF : D.IsStandard F) :
+theorem IsStandard.map_range_torusPoints_eq [IsRootableBy Aˣ ℕ] (hF : D.IsStandard F) :
     (D.torusPoints A).range.map F = (D.torusPoints A).range :=
   let ⟨_, hφ_inj, hφ⟩ := hF.exists_isCharacterMap; hφ.map_range_eq hφ_inj
 
@@ -555,7 +555,7 @@ theorem IsBased.rootPerm_mem_posRoots_iff (hF : D.IsBased F) {α : Fin t.numRoot
 
 /-! ## Scaling units and field endomorphisms over an infinite field with divisible units -/
 
-variable [RootableBy Kˣ ℕ]
+variable [IsRootableBy Kˣ ℕ]
 
 /-- Over an infinite field with divisible units, a standard endomorphism maps
 `D.rootTorusSubgroup K` onto itself. -/

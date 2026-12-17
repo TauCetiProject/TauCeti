@@ -121,7 +121,7 @@ theorem exists_smoothHomologyPeriodHom_eq
     ⟨ModuleCat.ofHom (intLinearMapAddEquivAddMonoidHom.symm g),
       intLinearMapAddEquivAddMonoidHom_symm_apply_apply g⟩
   have : Injective (ModuleCat.of ℤ ℝ) := by
-    have := (Module.Baer.of_divisible ℝ).injective
+    have := (Module.Baer.of_isDivisibleBy ℝ).injective
     exact Module.injective_object_of_injective_module ℤ ℝ
   obtain ⟨b, hb, hbf⟩ :=
     exists_cocycle_iCycles_comp_eq ℝ (smoothSingularSubcomplex I M : SSet) ℝ p f

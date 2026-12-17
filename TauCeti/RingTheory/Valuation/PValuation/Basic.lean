@@ -39,6 +39,8 @@ The p-rank does not drop in an extension of valued fields, since `V / pV` embeds
   prime element.
 * `TauCeti.IsPValuation.rank_le_of_comap_eq`: in an extension of p-valued fields, the p-rank of
   the base is at most that of the extension.
+* `TauCeti.IsPValuation.comap_ringEquiv`: the pullback of a p-valuation along a field isomorphism
+  is a p-valuation of the same p-rank.
 
 ## References
 
@@ -148,6 +150,18 @@ theorem rank_le_of_comap_eq {L : Type*} [Field L] {f : K →+* L} {W : Valuation
   have hle := Nat.card_le_card_of_injective _ (Ideal.quotientMap_injective' (H := hc.ge) hc.le)
   rw [h.card_quotient, hW.card_quotient] at hle
   exact (Nat.pow_le_pow_iff_right h.prime.one_lt).mp hle
+
+/-- **p-valuations are invariant under field isomorphisms.** If `W` is a p-valuation of p-rank
+`d` on `L` and `e : K ≃+* L` is a ring isomorphism of fields, then `W.comap e` is a p-valuation
+of p-rank `d` on `K`: `e` restricts to a ring isomorphism `W.comap e ≃+* W` that maps `p` to
+`p`. -/
+theorem comap_ringEquiv {L : Type*} [Field L] {W : ValuationSubring L} (h : IsPValuation p d W)
+    (e : K ≃+* L) : IsPValuation p d (W.comap (e : K →+* L)) := by
+  have := h.charZero
+  refine ⟨h.prime, (RingHom.charZero_iff (e : K →+* L).injective).mpr this, h.rank_pos, ?_⟩
+  rw [← h.card_quotient]
+  refine Nat.card_congr (Ideal.quotientEquiv _ _ (e.valuationSubringComap W) ?_).toEquiv
+  rw [Ideal.map_span, Set.image_singleton, map_natCast]
 
 end IsPValuation
 

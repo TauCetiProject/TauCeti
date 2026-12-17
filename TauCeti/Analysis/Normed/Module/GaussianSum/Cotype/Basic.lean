@@ -207,7 +207,7 @@ Gaussian cotype `2` with the same constant. -/
 theorem HasCotype.hasGaussianCotype_two (h : HasCotype Y 2 C) : HasGaussianCotype Y 2 C := by
   intro n y
   refine (sq_le_sq₀ (by positivity)
-    (mul_nonneg C.property (gaussianSecondMoment_nonneg _))).1 ?_
+    (mul_nonneg C.val_nonneg (gaussianSecondMoment_nonneg _))).1 ?_
   -- For each value `g` of the Gaussian vector, the cotype inequality for `(gᵢ yᵢ)ᵢ`.
   have hpt (g : EuclideanSpace ℝ (Fin n)) :
       ‖WithLp.toLp 2 (fun i ↦ g i • y i)‖ ^ 2 ≤
