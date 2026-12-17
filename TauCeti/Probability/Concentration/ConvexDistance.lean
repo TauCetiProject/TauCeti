@@ -119,8 +119,8 @@ private theorem sum_ite_eq_ofReal_inner [∀ i, DecidableEq (α i)] (a : ι → 
 private theorem norm_toLp_coe_le_one_iff (a : ι → ℝ≥0) :
     ‖toLp 2 fun i ↦ (a i : ℝ)‖ ≤ 1 ↔ ∑ i, a i ^ 2 ≤ 1 := by
   rw [← sq_le_one_iff₀ (norm_nonneg _), EuclideanSpace.real_norm_sq_eq, ← NNReal.coe_le_coe]
-  push_cast
-  rfl
+  rw [WithLp.ofLp_toLp, NNReal.coe_sum, NNReal.coe_one]
+  simp only [NNReal.coe_pow]
 
 /-- **The convex-hull form of the convex distance.** For nonempty `A`, the convex distance from `x`
 to `A` is the Euclidean distance from the origin to the convex hull of the disagreement patterns
@@ -160,9 +160,10 @@ theorem convexDistance_eq_infDist_convexHull [∀ i, DecidableEq (α i)] {A : Se
       · rintro _ ⟨y, -, rfl⟩
         by_cases h : x i = y i <;> simp [h]
       · exact convex_halfSpace_ge (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).isLinear 0
-    set w : EuclideanSpace ℝ ι := ‖c‖⁻¹ • c
+    set w : EuclideanSpace ℝ ι := ‖c‖⁻¹ • c with hw_def
     have hw : toLp 2 (fun i ↦ ((w i).toNNReal : ℝ)) = w := by
       ext i
+      rw [PiLp.toLp_apply, hw_def, PiLp.smul_apply, smul_eq_mul]
       exact Real.coe_toNNReal _ (mul_nonneg (inv_nonneg.2 (norm_nonneg c)) (hnonneg i))
     have hsum : ∑ i, (w i).toNNReal ^ 2 ≤ 1 := by
       rw [← norm_toLp_coe_le_one_iff, hw]
@@ -185,6 +186,7 @@ theorem convexDistance_eq_top_iff {A : Set (∀ i, α i)} {x : ∀ i, α i} :
   exact ENNReal.ofReal_ne_top
 
 /-- The convex distance to a single point is the square root of the Hamming distance. -/
+@[simp]
 theorem convexDistance_singleton [∀ i, DecidableEq (α i)] (x y : ∀ i, α i) :
     convexDistance {y} x = ENNReal.ofReal √(hammingDist x y) := by
   rw [convexDistance_eq_infDist_convexHull (singleton_nonempty y), image_singleton,
