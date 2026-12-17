@@ -90,6 +90,7 @@ reversible chain and Cheeger's inequality.
   such `g`, `E(g)² ≤ Var_π g · Var_π f`.
 * `ProbabilityTheory.Kernel.dirichletForm_const_kernel`: the Dirichlet form of the kernel all of
   whose rows are `π` is the variance under `π`.
+* `ProbabilityTheory.Kernel.dirichletForm_bool`: the Dirichlet form of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
 * `ProbabilityTheory.Kernel.Invariant.variance_eq_zero_of_dirichletForm_eq_zero` and
@@ -358,6 +359,17 @@ theorem mul_dirichletForm_rpow_div_two_le_dirichletBilinForm {g : S → ℝ} (hg
   exact Real.mul_sq_rpow_div_two_sub_rpow_div_two_le (hg y) (hg x) hq
 
 end BilinForm
+
+/-- The Dirichlet form of a kernel on `Bool` is
+`(π₀ κ(false, true) + π₁ κ(true, false)) (f(false) - f(true))² / 2`, where `π₀ = π {false}` and
+`π₁ = π {true}`. -/
+theorem dirichletForm_bool (κ : Kernel Bool Bool) (π : Measure Bool) (f : Bool → ℝ) :
+    κ.dirichletForm π f =
+      (π.real {false} * (κ false).real {true} + π.real {true} * (κ true).real {false}) *
+        (f false - f true) ^ 2 / 2 := by
+  rw [dirichletForm_def]
+  simp only [Fintype.sum_bool, sub_self]
+  ring
 
 section Invariant
 
