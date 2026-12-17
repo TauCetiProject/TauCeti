@@ -151,7 +151,7 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_o
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
     (isWeight_movingEndsWeight c).isOpen (movingEndsOutputBandChart c)
     (movingEndsOutputBandChart_chart_eq_add c)
-    (fun _ hζ ↦ movingEndsOutputBandChart_chart_mem hc hζ) (Or.inl rfl) pi_pos
+    (fun _ hζ ↦ movingEndsOutputBandChart_chart_mem hc hζ.le) (Or.inl rfl) pi_pos
     (fun _ hζ ↦ pi_le_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight hζ)
     (fun _ hζ ↦ movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le hc hζ)
     hx hxp hu hv hvp hκ huB hvB (by simpa only [Prod.mk_zero_zero, add_zero, comp_apply] using hux)
@@ -249,7 +249,7 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_of
     ((isWeight_movingEndsWeight c).continuousOn.aemeasurable
       (isWeight_movingEndsWeight c).isOpen.measurableSet)
     (movingEndsOutputBandChart c) (movingEndsOutputBandChart_chart_eq_add c)
-    (movingEndsOutputBandChart_scale c) (fun _ hζ ↦ movingEndsOutputBandChart_chart_mem hc hζ)
+    (movingEndsOutputBandChart_scale c) (fun _ hζ ↦ movingEndsOutputBandChart_chart_mem hc hζ.le)
     pi_pos (fun _ hζ ↦ pi_le_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight hζ)
     (fun _ hζ ↦ movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le hc hζ)
     (K := associativityPerturbation H Hout G G' L τ) (H := fun _ ↦ Hout) (T₀ := max R₁ 2)

@@ -158,14 +158,14 @@ theorem ne_movingEndsOutputBandChart_center_iff {z : ℝ × ℝ} :
 output end chart `φ'_∞` lies outside the disc `|w| ≤ 2`, so it lands in the sphere with moving
 input ends when every center satisfies `|c i| ≤ 3 / 2`. -/
 theorem movingEndsOutputBandChart_chart_mem (hc : ∀ i, ‖c i‖ ≤ 3 / 2) {ζ : ℝ × ℝ}
-    (hζ : 0 < ζ.1) :
+    (hζ : 0 ≤ ζ.1) :
     (movingEndsOutputBandChart c).chart ζ ∈
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
   rw [movingEndsOutputBandChart_chart]
   intro i h
-  have hw := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-  rw [Prod.mk.eta, h] at hw
-  linarith [hc i, one_lt_exp_iff.2 (by positivity : 0 < 2 * π * ζ.1)]
+  have hw := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
+  rw [h] at hw
+  linarith [hc i]
 
 /-- **The conformal factor of the output end is at least `π`.** Beyond the height `0` of the output
 end, the conformal factor `r √ρ` of the cylindrical metric `ρ (ds² + dt²)` of a sphere with moving
@@ -177,14 +177,10 @@ theorem pi_le_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight {ζ : �
       √(movingEndsWeight c ((movingEndsOutputBandChart c).chart ζ)) := by
   rw [movingEndsOutputBandChart_scale, movingEndsOutputBandChart_chart,
     positiveEndChartScale_apply, endCenter_inf, sub_zero]
-  have hw := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-  rw [Prod.mk.eta] at hw
+  have hw := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
   have hρ := Real.sqrt_pos.2 (movingEndsWeight_pos c (positiveEndChart inf ζ))
   have h := (inv_le_iff_one_le_mul₀ hρ).1 (inv_sqrt_movingEndsWeight_le c (positiveEndChart inf ζ))
   -- Since `|w| ≥ 1`, `1 ≤ (1 + |w|) √ρ ≤ 2 |w| √ρ`.
-  have h1 : 1 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ := by
-    rw [hw]
-    nlinarith [one_le_exp (by positivity : 0 ≤ 2 * π * ζ.1)]
   have h2 : 1 ≤ 2 * ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ *
       √(movingEndsWeight c (positiveEndChart inf ζ)) := by nlinarith
   nlinarith [pi_pos]
@@ -192,37 +188,26 @@ theorem pi_le_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight {ζ : �
 /-- **The conformal factor of the output end is bounded.** If every center satisfies
 `|c i| ≤ 3 / 2`, then beyond the height `0` of the output end the conformal factor `r √ρ` of the
 cylindrical metric of the sphere with moving input ends, read in the output end chart, is at most
-`2π √(16 |ι| + 1)`: there `|w| ≥ 2`, so `|w - c i| ≥ |w| / 4` for every center and
+`2π √(16 |ι| + 1)`: there `|w| ≥ 2`, so `|w| ≤ 4 |w - c i|` for every center and
 `ρ(w) |w|² ≤ 16 |ι| + 1`. -/
 theorem movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le (hc : ∀ i, ‖c i‖ ≤ 3 / 2)
     {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
     (movingEndsOutputBandChart c).scale ζ *
         √(movingEndsWeight c ((movingEndsOutputBandChart c).chart ζ)) ≤
       2 * π * √(16 * Fintype.card ι + 1) := by
+  refine ConformalBandChart.scale_mul_sqrt_le_of_mul_sq_le _ (by positivity) ?_
   rw [movingEndsOutputBandChart_scale, movingEndsOutputBandChart_chart,
     positiveEndChartScale_apply, endCenter_inf, sub_zero]
   set w := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) with hw_def
-  have hw2 : 2 ≤ ‖w‖ := by
-    have hw := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-    rw [Prod.mk.eta, ← hw_def] at hw
-    nlinarith [one_le_exp (by positivity : 0 ≤ 2 * π * ζ.1)]
+  have hw2 : 2 ≤ ‖w‖ := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
   -- Each center is at distance at least `|w| / 4`, so `ρ(w) |w|² ≤ 16 |ι| + 1`.
-  have hi (i : ι) : (‖w - c i‖ ^ 2)⁻¹ * ‖w‖ ^ 2 ≤ 16 := by
-    have h : ‖w‖ / 4 ≤ ‖w - c i‖ := by linarith [hc i, norm_sub_norm_le w (c i)]
-    rw [inv_mul_eq_div, div_le_iff₀ (by nlinarith)]
-    nlinarith
-  have h1 : (1 + ‖w‖ ^ 2)⁻¹ * ‖w‖ ^ 2 ≤ 1 := by
-    rw [inv_mul_eq_div, div_le_one (by positivity)]
-    linarith
-  have hρ : movingEndsWeight c (positiveEndChart inf ζ) * ‖w‖ ^ 2 ≤ 16 * Fintype.card ι + 1 := by
-    rw [movingEndsWeight_apply, ← hw_def, add_mul, Finset.sum_mul]
-    calc _ ≤ (∑ _i : ι, (16 : ℝ)) + 1 := add_le_add (Finset.sum_le_sum fun i _ ↦ hi i) h1
-      _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
-  calc 2 * π * ‖w‖ * √(movingEndsWeight c (positiveEndChart inf ζ)) =
-        2 * π * √(movingEndsWeight c (positiveEndChart inf ζ) * ‖w‖ ^ 2) := by
-        rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
-        ring
-    _ ≤ 2 * π * √(16 * Fintype.card ι + 1) := by gcongr
+  have hρ := movingEndsWeight_mul_norm_sq_le_of_norm_le_mul_norm_sub (c := c) (k := 4)
+    (z := positiveEndChart inf ζ) fun i ↦ by linarith [hc i, norm_sub_norm_le w (c i)]
+  rw [← hw_def] at hρ
+  have hK : (2 * π * √(16 * Fintype.card ι + 1)) ^ 2 =
+      (2 * π) ^ 2 * (16 * Fintype.card ι + 1) := by rw [mul_pow, Real.sq_sqrt (by positivity)]
+  rw [hK]
+  nlinarith [mul_le_mul_of_nonneg_left hρ (sq_nonneg (2 * π))]
 
 /-! ### The end cutoffs of the output end -/
 
