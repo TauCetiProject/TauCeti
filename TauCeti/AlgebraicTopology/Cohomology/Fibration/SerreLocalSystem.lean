@@ -73,6 +73,12 @@ restriction along `Λ.transport γ`
 * `TauCeti.TopCat.fiberCohomologyTransport_congr`, `TauCeti.TopCat.fiberCohomologyTransport_refl`,
   `TauCeti.TopCat.fiberCohomologyTransport_trans`: transport is invariant under homotopy and
   functorial.
+* `TauCeti.TopCat.fiberCohomologyTransport_symm_comp`,
+  `TauCeti.TopCat.fiberCohomologyTransport_comp_symm`: transport along the reverse of a path is
+  inverse to transport along it.
+* `TauCeti.TopCat.singularCohomologyMap_inclusion_comp_fiberCohomologyTransport`: the restrictions
+  to the fibres of a class over a subset `S` of `B` are carried to one another by transport along
+  every path in `S`.
 * `TauCeti.TopCat.fiberCohomologyTransport_naturality`: transport is natural in maps of Serre
   fibrations.
 * `TauCeti.TopCat.fiberCohomologyTransport_naturality_coeff`: transport is natural in the value
@@ -416,6 +422,21 @@ theorem fiberCohomologyTransport_trans (γ : Path b₀ b₁) (δ : Path b₁ b�
       (TopCat.pathEquiv.symm δ).hom₁
       (TopCat.pathEquiv_symm_trans_hom_midpoint γ δ) (TopCat.pathEquiv.symm (γ.trans δ)).hom₁]
 
+/-- Transport back along the reverse of a path, followed by transport along the path, is the
+identity. -/
+@[reassoc (attr := simp)]
+theorem fiberCohomologyTransport_symm_comp (γ : Path b₀ b₁) :
+    fiberCohomologyTransport hp R k M n γ.symm ≫ fiberCohomologyTransport hp R k M n γ = 𝟙 _ := by
+  rw [← fiberCohomologyTransport_trans,
+    ← fiberCohomologyTransport_congr hp R k M n ⟨Path.Homotopy.reflSymmTrans γ⟩,
+    fiberCohomologyTransport_refl]
+
+/-- Transport along a path, followed by transport back along its reverse, is the identity. -/
+@[reassoc (attr := simp)]
+theorem fiberCohomologyTransport_comp_symm (γ : Path b₀ b₁) :
+    fiberCohomologyTransport hp R k M n γ ≫ fiberCohomologyTransport hp R k M n γ.symm = 𝟙 _ := by
+  simpa using fiberCohomologyTransport_symm_comp hp R k M n γ.symm
+
 /-- **Transport along a path is natural in maps of Serre fibrations.** For a commutative square
 from `p` to `p'` over `g : B ⟶ B'`, transport along the image of `γ` under `g` followed by the
 restriction along the map of fibres over `b₁` is the restriction along the map of fibres over `b₀`
@@ -544,6 +565,35 @@ theorem singularCohomologyMap_fiberTransport_comp_fiberCohomologyTransport
   rw [IsIso.eq_inv_of_hom_inv_id
     (fiberCohomologyTransport_comp_singularCohomologyMap_fiberTransport hp R k M n Λ γ),
     IsIso.inv_hom_id]
+
+/-- **Restrictions of a class over a subset are flat along the paths in it.** For a subset `S` of
+`B` and a path `γ` from `b₀` to `b₁` in `S`, transport along `γ` carries the restriction of a class
+of `Hⁿ(p⁻¹(S); M)` to the fibre over `b₀` to its restriction to the fibre over `b₁`. -/
+@[reassoc]
+theorem singularCohomologyMap_inclusion_comp_fiberCohomologyTransport {S : Set B}
+    (γ : Path b₀ b₁) (hγ : ∀ t, γ t ∈ S) :
+    _root_.TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (_root_.TopCat.ofHom
+        (ContinuousMap.inclusion (Set.preimage_mono (f := p)
+          (Set.singleton_subset_iff.2 (γ.source ▸ hγ 0))))) n ≫
+        fiberCohomologyTransport hp R k M n γ =
+      _root_.TopCat.singularCohomologyMap (_root_.TopCat.ofHom
+        (ContinuousMap.inclusion (Set.preimage_mono (f := p)
+          (Set.singleton_subset_iff.2 (γ.target ▸ hγ 1))))) n := by
+  -- The base change `γ*E` of `p` along `γ` maps to `p⁻¹(S)`, extending the inclusions of the fibres
+  -- over the end points.
+  let Φ : _root_.TopCat.of {x : TopCat.I × E // (TopCat.pathEquiv.symm γ).hom x.1 = p x.2} ⟶
+      _root_.TopCat.of (p ⁻¹' S) :=
+    _root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2, by rw [Set.mem_preimage, ← x.property]; exact hγ _⟩,
+      by fun_prop⟩
+  have h (t : TopCat.I) {b : B} (hb : b ∈ S) (ht : (TopCat.pathEquiv.symm γ).hom t = b) :
+      _root_.TopCat.ofHom (ContinuousMap.inclusion (Set.preimage_mono (f := p)
+        (Set.singleton_subset_iff.2 hb))) = p.pullbackFiberι _ ht ≫ Φ := by
+    ext e
+    exact congrArg Prod.snd (p.coe_pullbackFiberι_apply _ _ e).symm
+  rw [h 0 (γ.source ▸ hγ 0) (TopCat.pathEquiv.symm γ).hom₀,
+    h 1 (γ.target ▸ hγ 1) (TopCat.pathEquiv.symm γ).hom₁,
+    _root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp,
+    Category.assoc, ← (eq_fiberCohomologyTransport_iff hp R k M n γ _).1 rfl]
 
 end Path
 
