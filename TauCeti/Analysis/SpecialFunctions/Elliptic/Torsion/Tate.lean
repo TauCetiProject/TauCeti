@@ -98,11 +98,10 @@ theorem coe_complexTateTorsionFrame_eq_zpow_mul_zpow (c d : ℤ) :
         (.ofMul ↑(Units.mk0 (cexp (2 * π * I * τ / N)) (exp_ne_zero _) ^ c *
           Units.mk0 (cexp (2 * π * I / N)) (exp_ne_zero _) ^ d)) := by
   rw [coe_complexTateTorsionFrame_intCast]
-  congr 3
-  apply Units.ext
+  refine congrArg (fun u : ℂˣ ↦ τ.complexTateUniformization hq (.ofMul ↑u)) (Units.ext ?_)
   simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0, ← exp_intCast_mul,
     ← exp_add]
-  congr 1
+  apply congrArg cexp
   ring
 
 /-- The first frame point is the chosen `N`th root of `q` in multiplicative coordinates. -/
@@ -167,7 +166,7 @@ theorem weilPairing_complexTateTorsionFrame_intCast (a b c d : ℤ) :
       cexp (2 * π * I / N) ^ (a * d - b * c) := by
   rw [weilPairing_complexTateTorsionFrame, weilPairing_periodPair, ← exp_intCast_mul]
   push_cast
-  congr 1
+  apply congrArg cexp
   ring
 
 variable (a b c d : ℤ)
