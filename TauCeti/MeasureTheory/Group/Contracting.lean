@@ -37,7 +37,7 @@ variable {V : Type*} [Group V] [TopologicalSpace V] [IsTopologicalGroup V]
 
 namespace TauCeti
 
-/-- An expanding automorphism cannot decrease Haar volume. -/
+/-- If inverse iterates converge pointwise to one, the Haar factor is at least one. -/
 theorem one_le_mulEquivHaarChar_of_tendsto_iterate_symm
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : 1 ≤ (mulEquivHaarChar D : ℝ≥0∞) := by
   let m : Measure V := haar

@@ -11,8 +11,8 @@ import TauCeti.Algebra.Group.Basic
 /-!
 # Haar measure under iterated automorphisms
 
-The factor for an iterate is the corresponding power of the factor for one step.
-This computes the volumes of successive images of a measurable set.
+For a regular Haar measure, preimages of any set under the `n`th inverse iterate
+of `D` scale its measure by `(mulEquivHaarChar D)^n`.
 -/
 
 public section
