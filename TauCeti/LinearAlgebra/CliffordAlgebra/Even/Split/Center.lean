@@ -252,27 +252,29 @@ private theorem cFE_mul_cEF (i : Fin n) : cFE R i * cEF R i = 0 := by
   rw [← one_sub_cEF]
   exact (isIdempotentElem_cEF i).one_sub_mul_self
 
-/-- The parity element of a list avoiding `i` commutes with the idempotents of the pair `i`. -/
-private theorem commute_parity_cEF {i : Fin n} {l : List (Fin n)} (hi : i ∉ l) :
-    Commute (parity R n l : CliffordAlgebra q) (cEF R i) := by
-  refine (commute_parity_of_forall fun k hk ↦ ?_).symm
-  have hki : k ≠ i := ne_of_mem_of_not_mem hk hi
-  exact (commute_ι_vecE_cEF hki).mul_left (commute_ι_vecF_cEF hki)
+/-- The idempotents `eᵢ fᵢ` of all pairs commute with each other. -/
+private theorem commute_cEF_cEF (i k : Fin n) : Commute (cEF R i) (cEF R k) := by
+  rcases eq_or_ne k i with rfl | hki
+  · exact Commute.refl _
+  · exact (commute_ι_vecE_cEF hki).mul_left (commute_ι_vecF_cEF hki)
 
-private theorem commute_parity_cFE {i : Fin n} {l : List (Fin n)} (hi : i ∉ l) :
+/-- Every parity element commutes with the idempotents of every pair. -/
+private theorem commute_parity_cEF (i : Fin n) (l : List (Fin n)) :
+    Commute (parity R n l : CliffordAlgebra q) (cEF R i) :=
+  (commute_parity_of_forall fun k _ ↦ commute_cEF_cEF i k).symm
+
+private theorem commute_parity_cFE (i : Fin n) (l : List (Fin n)) :
     Commute (parity R n l : CliffordAlgebra q) (cFE R i) :=
-  commute_cFE_of_commute_cEF (commute_parity_cEF hi)
+  commute_cFE_of_commute_cEF (commute_parity_cEF i l)
 
-/-- The parity element of a duplicate-free list is idempotent. -/
-private theorem isIdempotentElem_parity {l : List (Fin n)} (hl : l.Nodup) :
+/-- Every parity element is idempotent. -/
+private theorem isIdempotentElem_parity (l : List (Fin n)) :
     IsIdempotentElem (parity R n l : CliffordAlgebra q) := by
   induction l with
   | nil => rw [coe_parity_nil]; exact IsIdempotentElem.zero
-  | cons i l ih =>
-    rw [List.nodup_cons] at hl
-    have hz := ih hl.2
-    have hEF := commute_parity_cEF (R := R) hl.1
-    have hFE := commute_parity_cFE (R := R) hl.1
+  | cons i l hz =>
+    have hEF := commute_parity_cEF (R := R) i l
+    have hFE := commute_parity_cFE (R := R) i l
     have hFE' : Commute (1 - (parity R n l : CliffordAlgebra q)) (cFE R i) :=
       (Commute.one_left _).sub_left hFE
     have hEF' : Commute (1 - (parity R n l : CliffordAlgebra q)) (cEF R i) :=
@@ -297,7 +299,7 @@ private theorem coe_splitEvenCentralIdempotent :
 /-- `z` is idempotent as an element of `C(q)`. -/
 private theorem isIdempotentElem_coe_splitEvenCentralIdempotent :
     IsIdempotentElem (splitEvenCentralIdempotent R n : CliffordAlgebra q) :=
-  isIdempotentElem_parity (List.nodup_finRange n)
+  isIdempotentElem_parity (List.finRange n)
 
 /-- The central idempotent of the split even Clifford algebra is idempotent. -/
 theorem isIdempotentElem_splitEvenCentralIdempotent :
@@ -481,13 +483,32 @@ private theorem ι_mul_ι_vecE_add_vecF [NeZero n] :
   rw [ι_sq_scalar, splitEvenForm_apply]
   simp
 
-/-- In positive rank, an element of `C(q)` commuting with every even element is `a (1 - z) + b z`:
-conjugating by the unit vector `u = e₀ + f₀`, the elements `X` and `u X u` are exchanged by every
-vector, so the key step applies to both. -/
-private theorem exists_eq_smul_add_smul_of_commute [NeZero n] {X : CliffordAlgebra q}
+/-- In rank zero every element of `C(q)` is a scalar, and `z = 0`. -/
+private theorem exists_eq_smul_add_smul_of_eq_zero (hn : n = 0) (X : CliffordAlgebra q) :
+    ∃ a b : R, X = a • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) +
+      b • (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
+  have hv (v : SplitEvenSpace R n) : v = 0 := by
+    subst hn
+    exact Subsingleton.elim v 0
+  have hl : List.finRange n = [] := by
+    subst hn
+    exact List.finRange_zero
+  obtain ⟨a, ha⟩ := exists_eq_algebraMap_of_forall_commute (X := X)
+    fun v ↦ by rw [hv v, map_zero]; exact Commute.zero_left _
+  refine ⟨a, 0, ?_⟩
+  rw [coe_splitEvenCentralIdempotent, hl, coe_parity_nil, ha, sub_zero, smul_zero, add_zero,
+    Algebra.algebraMap_eq_smul_one]
+
+/-- An element of `C(q)` commuting with every even element is `a (1 - z) + b z`. In rank zero
+this is the previous lemma; otherwise, conjugating by the unit vector `u = e₀ + f₀`, the elements
+`X` and `u X u` are exchanged by every vector, so the key step applies to both. -/
+private theorem exists_eq_smul_add_smul_of_commute {X : CliffordAlgebra q}
     (hcomm : ∀ y ∈ evenOdd q 0, Commute y X) : ∃ a b : R,
       X = a • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) +
         b • (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
+  rcases Nat.eq_zero_or_pos n with hn | hn
+  · exact exists_eq_smul_add_smul_of_eq_zero hn X
+  have : NeZero n := ⟨hn.ne'⟩
   set u := ι q (vecE R n 0 + vecF R n 0)
   have hu : u * u = 1 := ι_mul_ι_vecE_add_vecF
   have hXY : ∀ v, ι q v * X = (u * X * u) * ι q v := fun v ↦
@@ -506,22 +527,6 @@ private theorem exists_eq_smul_add_smul_of_commute [NeZero n] {X : CliffordAlgeb
   rw [Algebra.smul_def, Algebra.smul_def, ← ha, ← hb, add_mul_one_sub_splitEvenCentralIdempotent,
     add_mul_splitEvenCentralIdempotent, ← mul_add, sub_add_cancel, mul_one]
 
-/-- In rank zero every element of `C(q)` is a scalar, and `z = 0`. -/
-private theorem exists_eq_smul_add_smul_of_eq_zero (hn : n = 0) (X : CliffordAlgebra q) :
-    ∃ a b : R, X = a • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) +
-      b • (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
-  have hv (v : SplitEvenSpace R n) : v = 0 := by
-    subst hn
-    exact Subsingleton.elim v 0
-  have hl : List.finRange n = [] := by
-    subst hn
-    exact List.finRange_zero
-  obtain ⟨a, ha⟩ := exists_eq_algebraMap_of_forall_commute (X := X)
-    fun v ↦ by rw [hv v, map_zero]; exact Commute.zero_left _
-  refine ⟨a, 0, ?_⟩
-  rw [coe_splitEvenCentralIdempotent, hl, coe_parity_nil, ha, sub_zero, smul_zero, add_zero,
-    Algebra.algebraMap_eq_smul_one]
-
 /-- **The centre of the split even Clifford algebra**: over every commutative ring, an element
 of `C₀(q)` is central exactly when it is `a (1 - z) + b z` for scalars `a`, `b`. -/
 theorem mem_center_even_splitEvenForm_iff {x : even q} :
@@ -531,13 +536,7 @@ theorem mem_center_even_splitEvenForm_iff {x : even q} :
   · have hcomm : ∀ y ∈ evenOdd q 0, Commute y (x : CliffordAlgebra q) := fun y hy ↦ by
       have hy' : y ∈ even q := by rwa [← Subalgebra.mem_toSubmodule, even_toSubmodule]
       exact congrArg Subtype.val (Subalgebra.mem_center_iff.1 hx ⟨y, hy'⟩)
-    obtain ⟨a, b, h⟩ : ∃ a b : R,
-        (x : CliffordAlgebra q) = a • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) +
-          b • (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
-      rcases Nat.eq_zero_or_pos n with hn | hn
-      · exact exists_eq_smul_add_smul_of_eq_zero hn (x : CliffordAlgebra q)
-      · have : NeZero n := ⟨hn.ne'⟩
-        exact exists_eq_smul_add_smul_of_commute hcomm
+    obtain ⟨a, b, h⟩ := exists_eq_smul_add_smul_of_commute hcomm
     exact ⟨a, b, Subtype.ext (h.trans (coe_smul_one_sub_add_smul a b).symm)⟩
   · rintro ⟨a, b, rfl⟩
     exact add_mem (Subalgebra.smul_mem _
