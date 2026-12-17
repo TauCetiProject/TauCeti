@@ -211,6 +211,17 @@ theorem cechCohomologyPullback_comp {Z : TopCat.{u}} [HasColimitsOfShape (PointO
   -- the inverse-image covers of `U` under `f ≫ g` and under `g`, then `f`, agree up to unfolding
   exact (HomologicalComplex.homologyMap_comp _ _ n =≫ _).trans (Category.assoc _ _ _)
 
+/-- **Pullback along equal maps.** Pulling back along `f` agrees with pulling back along an equal
+map `f'`, once the coefficient morphism is transported along the identification
+`f_* Q ≅ f'_* Q`. -/
+theorem cechCohomologyPullback_congr {f' : X ⟶ Y} (h : f = f') :
+    cechCohomologyPullback f n α =
+      cechCohomologyPullback f' n (α ≫ (TopCat.Presheaf.pushforwardEq h Q).hom) := by
+  subst h
+  congr 1
+  ext U
+  simp [TopCat.Presheaf.pushforwardEq_hom_app]
+
 section ModuleCat
 
 variable {R : Type*} [Ring R] [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
