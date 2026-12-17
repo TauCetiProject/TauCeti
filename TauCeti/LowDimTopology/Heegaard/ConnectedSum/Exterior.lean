@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
+public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Iterate
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Minus
 public import TauCeti.LowDimTopology.Heegaard.Flavor.GradedLongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Summand
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # The graded hat homology of `#ᵏ (S¹ × S²)` is an exterior algebra
