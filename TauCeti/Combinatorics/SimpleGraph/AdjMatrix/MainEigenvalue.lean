@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Automorphism
+import TauCeti.Order.RelIso.Basic
 
 /-!
 # Main eigenvalues, main angles and walk counts
@@ -45,7 +46,7 @@ eigenvectors is `SimpleGraph.adjMatrix_mulVec_comp_symm`.
 
 * `SimpleGraph.toEuclideanLin_adjEigenspaceProjection`: `adjEigenspaceProjection θ` is the
   matrix of `P_θ`.
-* `SimpleGraph.adjMatrix_pow_eq_sum_smul_adjEigenspaceProjection`: `Aʰ = ∑_θ θʰ P_θ`.
+* `SimpleGraph.adjMatrix_pow_eq_sum_adjEigenspaceProjection`: `Aʰ = ∑_θ θʰ P_θ`.
 * `SimpleGraph.walkCount_eq_sum_mainAngle`: `N_h = n ∑_θ β_θ² θʰ`.
 * `SimpleGraph.sum_mainAngle_sq`: on a nonempty vertex type, `∑_θ β_θ² = 1`.
 * `SimpleGraph.card_filter_isMainEigenvalue_eq_one_iff`: on a nonempty vertex type, `G` is
@@ -235,7 +236,7 @@ theorem sum_adjEigenspaceProjection :
 
 /-- **Spectral decomposition of the powers of the adjacency matrix.** `Aʰ = ∑ θʰ • P_θ`, the sum
 over the distinct eigenvalues `θ`, where `P_θ = adjEigenspaceProjection θ`. -/
-theorem adjMatrix_pow_eq_sum_smul_adjEigenspaceProjection (h : ℕ) :
+theorem adjMatrix_pow_eq_sum_adjEigenspaceProjection (h : ℕ) :
     G.adjMatrix ℝ ^ h = ∑ θ ∈ G.adjSpectrum.toFinset, θ ^ h • G.adjEigenspaceProjection θ := by
   refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
   simp_rw [toEuclideanLin_adjMatrix_pow_apply_eq_sum, map_sum, LinearMap.sum_apply, map_smul,
@@ -312,10 +313,8 @@ theorem card_mul_mainAngle_sq (θ : ℝ) :
 
 /-- The main angle of `θ` vanishes exactly when `θ` is not a main eigenvalue. -/
 theorem mainAngle_eq_zero_iff : G.mainAngle θ = 0 ↔ ¬ G.IsMainEigenvalue θ := by
-  rw [isMainEigenvalue_iff_starProjection_ne_zero, not_not, mainAngle_def, div_eq_zero_iff,
-    norm_eq_zero, or_iff_left_iff_imp, Real.sqrt_eq_zero (Nat.cast_nonneg _), Nat.cast_eq_zero,
-    Fintype.card_eq_zero_iff]
-  exact fun hV ↦ Subsingleton.elim _ _
+  simpa [mainAngle_def, isMainEigenvalue_iff_starProjection_ne_zero, Fintype.card_eq_zero_iff]
+    using fun (_ : IsEmpty V) ↦ Subsingleton.elim ((G.adjEigenspace θ).starProjection onesVec) 0
 
 /-- The main angle of `θ` is positive exactly when `θ` is a main eigenvalue. -/
 theorem mainAngle_pos_iff : 0 < G.mainAngle θ ↔ G.IsMainEigenvalue θ := by
@@ -415,9 +414,7 @@ theorem card_filter_isMainEigenvalue_eq_one_iff [Nonempty V] [DecidablePred G.Is
 theorem Iso.piLpCongrLeft_mem_adjEigenspace (φ : G ≃g G) {v : EuclideanSpace ℝ V}
     (hv : v ∈ G.adjEigenspace θ) :
     LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv v ∈ G.adjEigenspace θ := by
-  have h : (φ.toEquiv.symm : V → V) = φ.symm :=
-    funext fun x ↦ by rw [Equiv.symm_apply_eq, RelIso.coe_fn_toEquiv, RelIso.apply_symm_apply]
-  rw [mem_adjEigenspace_iff, LinearIsometryEquiv.ofLp_piLpCongrLeft, h]
+  rw [mem_adjEigenspace_iff, LinearIsometryEquiv.ofLp_piLpCongrLeft, RelIso.coe_toEquiv_symm]
   exact G.adjMatrix_mulVec_comp_symm φ (mem_adjEigenspace_iff.mp hv)
 
 /-- An automorphism of `G` maps each eigenspace of the adjacency matrix onto itself. -/
@@ -429,10 +426,8 @@ theorem Iso.map_piLpCongrLeft_adjEigenspace (φ : G ≃g G) (θ : ℝ) :
     φ.piLpCongrLeft_mem_adjEigenspace hv) fun w hw ↦
       ⟨(LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).symm w, ?_,
         (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).apply_symm_apply w⟩
-  rw [SetLike.mem_coe, LinearIsometryEquiv.piLpCongrLeft_symm, mem_adjEigenspace_iff,
-    LinearIsometryEquiv.ofLp_piLpCongrLeft, Equiv.symm_symm, RelIso.coe_fn_toEquiv,
-    ← RelIso.symm_symm φ]
-  exact G.adjMatrix_mulVec_comp_symm φ.symm (mem_adjEigenspace_iff.mp hw)
+  rw [LinearIsometryEquiv.piLpCongrLeft_symm, ← RelIso.symm_toEquiv]
+  exact φ.symm.piLpCongrLeft_mem_adjEigenspace hw
 
 /-- The orthogonal projection onto an eigenspace of the adjacency matrix commutes with the
 automorphisms of `G`. -/
