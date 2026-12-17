@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.StandardData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.PadicNorm
@@ -70,18 +69,18 @@ theorem dataWeilRep_ofFinite_mem_standardData {Γ₀ : Type*} [LinearOrderedComm
       g • x ∈ integralAfter (𝓞 E) E n δ S := fun hx ↦ by
     rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
     exact mulVec_mem_integralAfter hg hx
-  induction hf using W.standardData_induction with
-  | mem x hx =>
-    rw [W.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum h₄ h₇ g x c
+  let T : W.spaceOfData s →ₗ[v.valuationSubring] W.spaceOfData s :=
+    (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)).toLinearMap.restrictScalars
+      v.valuationSubring
+  suffices hle : W.standardData v s δ S c ≤ (W.standardData v s δ S c).comap T from hle hf
+  refine W.standardData_le_iff.2 fun x hx ↦ ?_
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, ContinuousLinearMap.coe_coe,
+    W.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum h₄ h₇ g x c
       (r := Quotient.out) fun q ↦ Quotient.out_eq q]
-    refine W.smul_mem_standardData hΔ (W.finHeisenbergOp_mem_standardData (hsmul hx) ?_)
-    exact finsum_induction (· ∈ W.standardData v s δ S c) (zero_mem _) (fun _ _ ↦ add_mem) fun q ↦
-      W.finHeisenbergOp_smul_dataVacuum_mem_standardData
-        (hsmul (piIntegralAdeles_le_integralAfter (𝓞 E) E n δ S q.out.property))
-  | zero => simpa only [map_zero] using zero_mem _
-  | add f₁ f₂ _ _ hf₁ hf₂ => simpa only [map_add] using add_mem hf₁ hf₂
-  | smul a f₁ _ hf₁ =>
-    simpa only [ContinuousLinearMap.map_smul_of_tower] using Submodule.smul_mem _ a hf₁
+  refine W.smul_mem_standardData hΔ (W.finHeisenbergOp_mem_standardData (hsmul hx) ?_)
+  exact finsum_induction (· ∈ W.standardData v s δ S c) (zero_mem _) (fun _ _ ↦ add_mem) fun q ↦
+    W.finHeisenbergOp_smul_dataVacuum_mem_standardData
+      (hsmul (piIntegralAdeles_le_integralAfter (𝓞 E) E n δ S q.out.property))
 
 /-- **Stability of `p`-adic standard data under the finite Weil representation.** For a prime `p`,
 an ultrametric normed `ℚ_[p]`-algebra field `F`, and `ι : ℂ →+* F`, every finite unitary point

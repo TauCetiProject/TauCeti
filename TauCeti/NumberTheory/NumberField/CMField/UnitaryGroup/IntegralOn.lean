@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Set.Image
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Levels at a set of places and representatives of their cosets
@@ -115,10 +116,9 @@ theorem entry_mem_adicCompletionIntegers_of_mem_integralOn {A : Set (HeightOneSp
     ((g : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
       Matrix ι ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) i j w ∈
         w.adicCompletionIntegers E := by
-  obtain ⟨u, hu⟩ := mem_integralOn_iff.1 hg w hw
-  rw [← proj_apply w g i j, ← hu]
-  simpa only [GeneralLinearGroup.val_map_apply, Matrix.map_apply,
-    ValuationSubring.subtype_apply] using (u.val i j).property
+  rw [← proj_apply w g i j]
+  exact ((GeneralLinearGroup.mem_range_map_subtype_iff
+    (w.adicCompletionIntegers E).toSubring).1 (mem_integralOn_iff.1 hg w hw)).1 i j
 
 /-- The level at a larger set of places is smaller. -/
 theorem integralOn_antitone : Antitone (integralOn E ι) := fun _ _ hAB _ hg ↦

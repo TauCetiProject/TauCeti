@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Normalization
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -423,27 +422,6 @@ theorem norm_adelicChar_apply (c : IdeleClassGroup (𝓞 E) E) :
   rw [adelicChar, _root_.mul_apply, Units.val_mul, norm_mul,
     W.isSplitting.norm_apply, one_mul, HeckeCharacter.norm_normPow_apply]
   simp
-
-open scoped Classical in
-/-- The infinity type of `χ_𝔸 = υ |·|^{−1/2}` is algebraic, with exponent `0` on `Φ` and `−1` on
-the conjugate embeddings. -/
-theorem infinityType_adelicChar :
-    W.adelicChar.infinityType =
-      AlgebraicInfinityType.toContinuous (fun φ ↦ if φ ∈ Φ then 0 else -1) := by
-  have h := W.isSplitting.infinityType_mul_zpow_mul_normPow (χ := 1) (n := 0) (by simp) (-1) (-1)
-  have heq : (1 : HeckeCharacter E) * W.υ ^ (-(-1 : ℤ)) *
-      HeckeCharacter.normPow E (((-1 : ℤ) : ℂ) - ((-1 : ℤ) : ℂ) / 2) = W.adelicChar := by
-    rw [adelicChar]
-    congr 1
-    · ext c
-      simp
-    · congr 1
-      norm_num
-  have hexp : (fun φ ↦ (0 : AlgebraicInfinityType E) φ + (-1) - if φ ∈ Φ then -1 else 0) =
-      (fun φ ↦ if φ ∈ Φ then 0 else -1) := by
-    ext φ
-    by_cases hφ : φ ∈ Φ <;> simp [hφ]
-  rwa [heq, hexp] at h
 
 /-! ### The character `χ_𝔸` on finite ideles -/
 
