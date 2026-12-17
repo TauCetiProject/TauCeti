@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 
 import Mathlib.Algebra.Module.LocalizedModule.Away
-import TauCeti.Algebra.Category.ModuleCat.Presheaf.Submodule
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -53,6 +53,13 @@ The construction of the submodule (`AffineSubmoduleData.sections`,
 as, the construction of `AlgebraicGeometry.Scheme.IdealSheafData.submodule` in
 `TauCeti/AlgebraicGeometry/IdealSheaf/Module.lean`, from ideals of `𝒪_X` given over affine opens to
 submodules of a quasi-coherent `M`.
+
+For successive quotients of a flag, one also needs the quotient of one such submodule by
+another. As for `Submodule.submoduleOf`, the inverse image `U.submoduleOf V` makes sense even
+without nesting. Its quotient has sections `V(W) / (V(W) ∩ U(W))` over an affine open `W`
+(`AffineSubmoduleData.sectionsSubquotientEquiv`). When `U(W) ≤ V(W)` on all affine opens,
+the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the short exact sequence
+`0 ⟶ U ⟶ V ⟶ V/U ⟶ 0` (`AffineSubmoduleData.shortExact_subquotient`).
 
 ## Main definitions
 
@@ -401,6 +408,57 @@ theorem sectionsQuotientEquiv_π_app (U : X.affineOpens) (s : Γ(M, U)) :
   (congrArg (Submodule.quotEquivOfEq _ _ (D.range_sectionsFunctor_map_ι U))
     (sectionsCokernelEquiv_π_app D.ι U.property s)).trans (Submodule.quotEquivOfEq_mk _ _ _ _)
 
+section Quotient
+
+variable (U : M.AffineSubmoduleData)
+
+/-- On any open the kernel of the projection consists of the sections of the submodule. -/
+@[simp] theorem π_app_eq_zero_iff (W : X.Opens) (s : Γ(M, W)) :
+    U.π.app W s = 0 ↔ s ∈ U.sections W := by
+  have hex := (ShortComplex.exact_cokernel U.ι).map_of_mono_of_preservesKernel (sectionsFunctor W)
+    (inferInstanceAs (Mono U.ι)) inferInstance
+  have h := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hex
+  -- Both arrows of the mapped complex act by evaluation at W (sectionsFunctor_map_hom_apply).
+  rw [← SetLike.mem_coe, ← U.range_ι_app, π]
+  exact h s
+
+/-- A morphism lands in the kernel of the projection exactly when it lands in
+the given submodule on every affine open. -/
+theorem comp_π_eq_zero_iff {G : X.Modules} (g : G ⟶ M) :
+    g ≫ U.π = 0 ↔ ∀ (W : X.affineOpens) (s : Γ(G, W)), g.app W s ∈ U.submodule W := by
+  have key (W : X.affineOpens) (s : Γ(G, W)) :
+      (g ≫ U.π).app W s = (0 : G ⟶ U.quotient).app W s ↔ g.app W s ∈ U.submodule W := by
+    rw [Hom.comp_app, ConcreteCategory.comp_apply, Hom.zero_app, AddCommGrpCat.zero_apply,
+      U.π_app_eq_zero_iff, U.sections_eq]
+  constructor
+  · intro he W s
+    exact (key W s).mp (by rw [he])
+  · intro he
+    refine hom_ext_of_isAffineOpen fun W hW ↦ ?_
+    ext s
+    exact (key ⟨W, hW⟩ s).mpr (he ⟨W, hW⟩ s)
+
+/-- If the submodule is the whole module on each affine open, its inclusion is an isomorphism. -/
+theorem isIso_ι_of_top (ht : ∀ W, U.submodule W = ⊤) : IsIso U.ι := by
+  have hz : 𝟙 M ≫ U.π = 0 := by
+    refine (U.comp_π_eq_zero_iff _).mpr fun W s ↦ ?_
+    rw [ht]
+    exact Submodule.mem_top
+  have : Epi U.ι := Abelian.epi_of_cokernel_π_eq_zero _ (by
+    rwa [Category.id_comp, π] at hz)
+  exact isIso_of_mono_of_epi _
+
+/-- If the submodule vanishes on each affine open, its sheaf vanishes. -/
+theorem isZero_sheaf_of_bot (h₀ : ∀ W, U.submodule W = ⊥) : IsZero U.sheaf := by
+  apply IsZero.of_mono_eq_zero U.ι
+  refine hom_ext_of_isAffineOpen fun W hW ↦ ?_
+  ext s
+  rw [Hom.zero_app, AddCommGrpCat.zero_apply]
+  have hs := (U.sections_eq ⟨W, hW⟩).le (U.ι_app_mem W s)
+  rwa [h₀, Submodule.mem_bot] at hs
+
+end Quotient
+
 /-- Restriction of sections between affine opens `V ≤ U` is a flat base change, so the spans of
 the restrictions of submodules over `U` commute with intersections. -/
 private theorem span_map_image_inf {U V : X.affineOpens} (h : (V : X.Opens) ≤ U)
@@ -435,6 +493,124 @@ the two submodules. -/
 theorem submodule_inf (D₁ D₂ : M.AffineSubmoduleData) (U : X.affineOpens) :
     (D₁ ⊓ D₂).submodule U = D₁.submodule U ⊓ D₂.submodule U :=
   (rfl)
+
+section Subquotient
+
+variable (U V : M.AffineSubmoduleData)
+
+-- The image in the ambient sheaf is the intersection. This lets us use compatibility
+-- of the intersection with restriction to construct the inverse image.
+private theorem map_comap_ι (W : X.affineOpens) :
+    ((U.submodule W).comap (V.ι.appₗ W)).map (V.ι.appₗ W) = (V ⊓ U).submodule W := by
+  have he : LinearMap.range (V.ι.appₗ W) = V.submodule W := by
+    apply SetLike.coe_injective
+    rw [LinearMap.coe_range, Hom.coe_appₗ, V.range_ι_app, V.sections_eq]
+  rw [Submodule.map_comap_eq, he, submodule_inf]
+
+/-- The inverse image of `U` along the inclusion of the sheaf of `V`. -/
+def submoduleOf : V.sheaf.AffineSubmoduleData where
+  submodule W := (U.submodule W).comap (V.ι.appₗ W)
+  submodule_eq_span {W W'} i := by
+    have hi : Function.Injective (V.ι.appₗ W') := by
+      rw [Hom.coe_appₗ]
+      exact V.ι_app_injective _
+    apply Submodule.map_injective_of_injective hi
+    rw [map_comap_ι, (V ⊓ U).submodule_eq_span i, Submodule.map_span]
+    conv_lhs => rw [← map_comap_ι U V W]
+    rw [Submodule.map_coe, Set.image_image, Set.image_image]
+    apply congrArg (Submodule.span Γ(X, W'))
+    apply Set.image_congr
+    intro s _
+    simp only [Hom.appₗ_apply, Hom.naturality_apply]
+
+/-- On affine opens the inverse image is computed by the linear map on sections. -/
+@[simp] theorem submodule_submoduleOf (W : X.affineOpens) :
+    (U.submoduleOf V).submodule W = (U.submodule W).comap (V.ι.appₗ W) :=
+  (rfl)
+
+/-- Sections of the subquotient `V / (V ∩ U)` on an affine open. -/
+def sectionsSubquotientEquiv (W : X.affineOpens) :
+    Γ((U.submoduleOf V).quotient, W) ≃ₗ[Γ(X, W)]
+      (V.submodule W) ⧸ (U.submodule W).submoduleOf (V.submodule W) :=
+  (U.submoduleOf V).sectionsQuotientEquiv W ≪≫ₗ
+    Submodule.Quotient.equiv _ _ (V.sectionsEquiv W) (by
+      rw [Submodule.map_equiv_eq_comap_symm]
+      ext s
+      simp only [submodule_submoduleOf, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+        Hom.appₗ_apply, ← V.coe_sectionsEquiv_apply, LinearEquiv.apply_symm_apply,
+        Submodule.mem_submoduleOf])
+
+/-- In the subquotient coordinates the projection takes a section to its class. -/
+@[simp] theorem sectionsSubquotientEquiv_π_app (W : X.affineOpens) (s : Γ(V.sheaf, W)) :
+    U.sectionsSubquotientEquiv V W ((U.submoduleOf V).π.app W s) =
+      Submodule.Quotient.mk (V.sectionsEquiv W s) := by
+  unfold sectionsSubquotientEquiv
+  simp only [LinearEquiv.trans_apply, sectionsQuotientEquiv_π_app,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearEquiv.coe_toLinearMap]
+
+/-- The inverse equivalence sends a class to the projection of a representative. -/
+@[simp] theorem sectionsSubquotientEquiv_symm_mk (W : X.affineOpens) (s : V.submodule W) :
+    (U.sectionsSubquotientEquiv V W).symm (Submodule.Quotient.mk s) =
+      (U.submoduleOf V).π.app W ((V.sectionsEquiv W).symm s) := by
+  rw [LinearEquiv.symm_apply_eq, sectionsSubquotientEquiv_π_app, LinearEquiv.apply_symm_apply]
+
+/-- A map to `V` vanishes in the subquotient exactly when its composite into `M`
+vanishes in the quotient by `U`. -/
+theorem comp_submoduleOf_π_eq_zero_iff {G : X.Modules} (g : G ⟶ V.sheaf) :
+    g ≫ (U.submoduleOf V).π = 0 ↔ (g ≫ V.ι) ≫ U.π = 0 := by
+  simp only [comp_π_eq_zero_iff, submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply,
+    Hom.comp_app, ConcreteCategory.comp_apply]
+
+variable (h : ∀ W, U.submodule W ≤ V.submodule W)
+
+/-- The inclusion between the sheaves of two nested families of affine submodules. -/
+def inclusion : U.sheaf ⟶ V.sheaf :=
+  SheafOfModules.Submodule.homOfLE <| SheafOfModules.Submodule.le_iff.mpr fun W ↦ by
+    rw [U.submoduleSheaf_obj, V.submoduleSheaf_obj]
+    intro s hs
+    exact V.mem_sections_iff.mpr fun A i ↦ h A (U.mem_sections_iff.mp hs A i)
+
+/-- The inclusion is compatible with both maps into the ambient sheaf. -/
+@[reassoc (attr := simp)]
+theorem inclusion_ι : U.inclusion V h ≫ V.ι = U.ι := by
+  unfold inclusion ι
+  exact SheafOfModules.Submodule.homOfLE_ι _
+
+instance : Mono (U.inclusion V h) := mono_of_mono_fac (U.inclusion_ι V h)
+
+/-- The inclusion does not change the image of a section in the ambient module. -/
+@[simp] theorem ι_app_inclusion_app (W : X.Opens) (s : Γ(U.sheaf, W)) :
+    V.ι.app W ((U.inclusion V h).app W s) = U.ι.app W s := by
+  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, inclusion_ι]
+
+/-- A family's inclusion into itself is the identity. -/
+@[simp] theorem inclusion_self : U.inclusion U (fun _ ↦ le_rfl) = 𝟙 U.sheaf := by
+  rw [← cancel_mono U.ι, inclusion_ι, Category.id_comp]
+
+/-- Inclusions of nested families compose. -/
+@[reassoc (attr := simp)]
+theorem inclusion_inclusion (T : M.AffineSubmoduleData) (k : ∀ W, V.submodule W ≤ T.submodule W) :
+    U.inclusion V h ≫ V.inclusion T k = U.inclusion T (fun W ↦ (h W).trans (k W)) := by
+  rw [← cancel_mono T.ι]
+  simp only [Category.assoc, inclusion_ι]
+
+/-- Inclusion followed by projection to the subquotient is zero. -/
+@[reassoc (attr := simp)]
+theorem inclusion_π : U.inclusion V h ≫ (U.submoduleOf V).π = 0 :=
+  (U.comp_submoduleOf_π_eq_zero_iff V _).mpr (by rw [inclusion_ι, U.ι_π])
+
+/-- For nested affine submodules the original sheaf of `U` is the kernel of `V ⟶ V/U`. -/
+theorem shortExact_subquotient : (ShortComplex.mk _ _ (U.inclusion_π V h)).ShortExact := by
+  refine ⟨ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ (U.inclusion_π V h)
+    fun g hg ↦ ?_)⟩
+  have hg' := (U.comp_submoduleOf_π_eq_zero_iff V g).mp hg
+  have hex := (ShortComplex.mk U.ι U.π U.ι_π).exact_of_g_is_cokernel U.isColimit
+  refine ⟨hex.lift (g ≫ V.ι) hg', ?_⟩
+  rw [← cancel_mono V.ι, Category.assoc, inclusion_ι]
+  exact hex.lift_f _ _
+
+end Subquotient
 
 /-- Over every open, the sections of the intersection are the intersection of the sections. -/
 @[simp]
