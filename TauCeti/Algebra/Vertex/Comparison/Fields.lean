@@ -94,7 +94,6 @@ theorem ncoeff_toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y)
   exact VertexOperator.ncoeff_of_coeff (Y a) (support_bddBelow Y h a) n
 
 /-- Every exponent coefficient of the constructed native field is the original coefficient. -/
-@[simp]
 theorem coeff_toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y)
     (a : V) (j : ℤ) : HVertexOperator.coeff (toNativeFields Y h a) j = Y a j := by
   rw [VertexOperator.coeff_eq_ncoeff, ncoeff_toNativeFields]
