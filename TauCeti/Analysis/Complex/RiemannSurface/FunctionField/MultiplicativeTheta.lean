@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.EllipticQuotient
 public import TauCeti.Analysis.SpecialFunctions.MultiplicativeTheta
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # Multiplicative theta, characters, and q-logarithm in the meromorphic function field
@@ -111,8 +112,7 @@ theorem qCharFun_eq_ofMeromorphicOnUnits (c : ℂˣ) :
     (analyticOnNhd_multTheta hq z hz).meromorphicAt
   have hθc (z : ℂ) (hz : z ≠ 0) :
       _root_.MeromorphicAt (fun w : ℂ ↦ multTheta (q : ℂ) (c * w)) z :=
-    ((analyticOnNhd_multTheta hq (c * z) (mul_ne_zero c.ne_zero hz)).comp
-      (analyticAt_const.mul analyticAt_id)).meromorphicAt
+    (analyticAt_multTheta_const_mul hq c.ne_zero hz).meromorphicAt
   have hc : rescale c (multThetaFun q hq) = ofMeromorphicOnUnits hθc :=
     rescale_ofMeromorphicOnUnits c hθ hθc fun _ ↦ Eventually.of_forall fun _ ↦ rfl
   rw [qCharFun_def, hc, multThetaFun]
@@ -190,11 +190,6 @@ theorem qCharFun_mul_qCharFun (c d : ℂˣ) :
       qCharEllipticFactorFun q hq c d * qCharFun q hq (c * d) := by
   rw [qCharEllipticFactorFun_def, div_mul_cancel₀ _ (qCharFun_ne_zero q hq (c * d))]
 
-/-- Dual comparison for a `q`-character and its reciprocal parameter in `MeromorphicFunction ℂˣ`. -/
-theorem qCharFun_mul_qCharFun_inv (c : ℂˣ) :
-    qCharFun q hq c * qCharFun q hq c⁻¹ = qCharEllipticFactorFun q hq c c⁻¹ := by
-  simp [qCharEllipticFactorFun_def]
-
 /-- Identification of `qCharEllipticFactorFun` with `ofMeromorphicOnUnits` applied to
 `TauCeti.qCharEllipticFactor`. -/
 theorem qCharEllipticFactorFun_eq_ofMeromorphicOnUnits (c d : ℂˣ) :
@@ -250,9 +245,7 @@ theorem rescale_qLogFun :
   have hres : rescale q (qLogFun q hq) = ofMeromorphicOnUnits hh₂ := by
     refine rescale_ofMeromorphicOnUnits q (fun z hz ↦ meromorphicOn_qLog hq z hz) hh₂ fun z ↦ ?_
     have ht : Tendsto (Units.val : ℂˣ → ℂ) (𝓝[≠] z) (𝓝[≠] (z : ℂ)) :=
-      tendsto_nhdsWithin_iff.2
-        ⟨Units.continuous_val.continuousAt.mono_left nhdsWithin_le_nhds,
-          eventually_nhdsWithin_of_forall fun _ hw ↦ Units.val_injective.ne hw⟩
+      Units.continuous_val.continuousAt.tendsto_nhdsNE Units.val_injective
     have hθ : ∀ᶠ w in 𝓝[≠] (z : ℂ), multTheta (q : ℂ) w ≠ 0 :=
       (meromorphicOrderAt_ne_top_iff_eventually_ne_zero
         (analyticOnNhd_multTheta hq z z.ne_zero).meromorphicAt).1

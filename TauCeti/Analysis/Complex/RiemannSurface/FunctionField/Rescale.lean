@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction
 public import TauCeti.FieldTheory.RatFunc.Mobius
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # Rescaling meromorphic functions on the punctured complex plane
@@ -240,9 +241,7 @@ theorem rescale_ofMeromorphicOnUnits (q : ℂˣ) {h₁ h₂ : ℂ → ℂ}
     rescale q (ofMeromorphicOnUnits hh₁) = ofMeromorphicOnUnits hh₂ := by
   refine eq_of_eventuallyEq_finitePart fun z ↦ ?_
   have ht : Tendsto (fun w : ℂˣ ↦ q * w) (𝓝[≠] z) (𝓝[≠] (q * z)) :=
-    tendsto_nhdsWithin_iff.2
-      ⟨(continuous_const.mul continuous_id).continuousAt.mono_left nhdsWithin_le_nhds,
-        eventually_nhdsWithin_of_forall fun w hw ↦ by simpa [mul_left_cancel_iff] using hw⟩
+    (continuous_const.mul continuous_id).continuousAt.tendsto_nhdsNE (mul_right_injective q)
   have hres : (rescale q (ofMeromorphicOnUnits hh₁)).finitePart =ᶠ[𝓝[≠] z]
       fun w : ℂˣ ↦ h₁ (q * w) := by
     filter_upwards [(finitePart_ofMeromorphicOnUnits_eventuallyEq hh₁ (q * z)).comp_tendsto ht]
