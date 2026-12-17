@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
+public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 import TauCeti.Topology.Algebra.InfiniteSum.Extend
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
@@ -17,6 +18,7 @@ import TauCeti.MeasureTheory.Integral.Hausdorff.FiberCardinality
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.EMetricSpace.Lipschitz
+import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 
 /-!
 # The area formula with multiplicity
@@ -53,8 +55,9 @@ null-measurable set `s`, the weight `N⁺ - N⁻` counts only preimages in `s`; 
 
 ## Main results
 
-* `LocallyLipschitzOn.tsum_fiber_congr_ae_set`, `LocallyLipschitzOn.tsum_fiber_congr_ae_fun`:
-  almost-everywhere congruence of weighted fiber sums for locally Lipschitz maps.
+* `TauCeti.HasLusinN.tsum_fiber_congr_ae_set`, `TauCeti.HasLusinN.tsum_fiber_congr_ae_fun`:
+  for maps with Lusin's property (N), almost-everywhere equality of domains or weights
+  gives almost-everywhere equality of weighted fiber sums for the target measure.
 * `LocallyLipschitzOn.tsum_fiber_interior_ae_eq`: a set that agrees almost everywhere with its
   interior has the same weighted fiber sums as its interior, almost everywhere.
 * `LocallyLipschitzOn.image_ae_eq_image_of_subset`: shrinking the carrier of a locally Lipschitz
@@ -196,6 +199,37 @@ theorem tsum_fiber_inter_setOf_regular_ae_eq (s : Set U) (g : U → ℝ≥0∞)
 
 end TauCeti
 
+namespace TauCeti.HasLusinN
+
+variable {X Y M : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+  [AddCommMonoid M] [TopologicalSpace M] {μ : Measure X} {ν : Measure Y}
+  {E : Set X} {f : X → Y}
+
+/-- If `f` has property (N) on `E`, changing a subset of `E` on a `μ`-null set changes its
+weighted fiber sums only on a `ν`-null set. -/
+theorem tsum_fiber_congr_ae_set {s t : Set X} (hf : HasLusinN f E μ ν)
+    (hs : s ⊆ E) (ht : t ⊆ E) (hst : s =ᵐ[μ] t) (w : X → M) :
+    (fun y => ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) =ᵐ[ν] fun y => ∑' x : ↥(t ∩ f ⁻¹' {y}), w x := by
+  have hnull := hasLusinN_def.mp hf (s ∆ t)
+    (symmDiff_subset_union.trans (union_subset hs ht)) (measure_symmDiff_eq_zero_iff.mpr hst)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with y hy
+  refine tsum_congr_set_coe w (Set.ext fun x => ?_)
+  exact ⟨fun ⟨hxs, hfx⟩ => ⟨by_contra fun hxt => hy ⟨x, Or.inl ⟨hxs, hxt⟩, hfx⟩, hfx⟩,
+    fun ⟨hxt, hfx⟩ => ⟨by_contra fun hxs => hy ⟨x, Or.inr ⟨hxt, hxs⟩, hfx⟩, hfx⟩⟩
+
+/-- If `f` has property (N) on `E`, changing the weight on a `μ.restrict E`-null set changes
+the weighted fiber sums over `E` only on a `ν`-null set. -/
+theorem tsum_fiber_congr_ae_fun (hf : HasLusinN f E μ ν)
+    {w₁ w₂ : X → M} (hw : w₁ =ᵐ[μ.restrict E] w₂) :
+    (fun y => ∑' x : ↥(E ∩ f ⁻¹' {y}), w₁ x) =ᵐ[ν] fun y => ∑' x : ↥(E ∩ f ⁻¹' {y}), w₂ x := by
+  have hN0 : μ ({x | w₁ x ≠ w₂ x} ∩ E) = 0 :=
+    Measure.measure_inter_eq_zero_of_restrict (ae_iff.mp hw)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.mp
+    (hasLusinN_def.mp hf _ inter_subset_right hN0)] with y hy
+  exact tsum_congr fun x => not_not.mp fun hne => hy ⟨x.val, ⟨hne, x.property.1⟩, x.property.2⟩
+
+end TauCeti.HasLusinN
+
 namespace LipschitzWith
 
 open TauCeti
@@ -208,22 +242,10 @@ theorem tsum_fiber_congr_ae
     {f : U → V} {K : ℝ≥0} (hf : LipschitzWith K f) {s t : Set U}
     (hst : s =ᵐ[volume] t) (g : U → ℝ≥0∞) :
     (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), g x) =ᵐ[μHE[finrank ℝ U]]
-      fun y ↦ ∑' x : ↥(t ∩ f ⁻¹' {y}), g x := by
-  have hnull : μHE[finrank ℝ U] (f '' (s ∆ t)) = 0 := by
-    have hzero := measure_symmDiff_eq_zero_iff.mpr hst
-    have hle := hf.lipschitzOnWith.euclideanHausdorffMeasure_image_le (s := s ∆ t)
-      (finrank ℝ U)
-    simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, hzero, mul_zero,
-      nonpos_iff_eq_zero] using hle
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with y hy
-  apply tsum_congr_set_coe g
-  ext x
-  simp only [mem_inter_iff, mem_preimage, mem_singleton_iff]
-  have hx : f x = y → (x ∈ s ↔ x ∈ t) := by
-    intro hxy
-    have hnot : x ∉ s ∆ t := fun hx ↦ hy ⟨x, hx, hxy⟩
-    simpa only [mem_symmDiff, not_or, not_and, not_not, iff_def] using hnot
-  aesop
+      fun y ↦ ∑' x : ↥(t ∩ f ⁻¹' {y}), g x :=
+  ((hf.lipschitzOnWith (s := univ)).locallyLipschitzOn.hasLusinN_euclideanHausdorffMeasure
+    (finrank ℝ U)).tsum_fiber_congr_ae_set (subset_univ s) (subset_univ t)
+      (by rwa [InnerProductSpace.euclideanHausdorffMeasure_eq_volume]) g
 
 variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -286,32 +308,9 @@ theorem lintegral_normDet_fderiv_eq_lintegral_encard (hf : LipschitzWith K f)
 end LipschitzWith
 
 namespace LocallyLipschitzOn
-variable {X Y M : Type*} [EMetricSpace X] [TopologicalSpace.SeparableSpace X] [MeasurableSpace X]
-  [BorelSpace X] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] [AddCommMonoid M]
-  [TopologicalSpace M]
 
-/-- Changing the domain subset of a locally Lipschitz map on a `μHE[d]`-null set changes its
-weighted fiber sums only on a `μHE[d]`-null set. -/
-theorem tsum_fiber_congr_ae_set {E s t : Set X} {f : X → Y} (hf : LocallyLipschitzOn E f)
-    (hs : s ⊆ E) (ht : t ⊆ E) {d : ℕ} (hst : s =ᵐ[μHE[d]] t) (w : X → M) :
-    (fun y => ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) =ᵐ[μHE[d]] fun y => ∑' x : ↥(t ∩ f ⁻¹' {y}), w x := by
-  have hnull : μHE[d] (f '' (s ∆ t)) = 0 := hf.euclideanHausdorffMeasure_image_eq_zero_of_subset
-    (symmDiff_subset_union.trans (union_subset hs ht)) d (measure_symmDiff_eq_zero_iff.mpr hst)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with y hy
-  refine tsum_congr_set_coe w (Set.ext fun x => ?_)
-  exact ⟨fun ⟨hxs, hfx⟩ => ⟨by_contra fun hxt => hy ⟨x, Or.inl ⟨hxs, hxt⟩, hfx⟩, hfx⟩,
-    fun ⟨hxt, hfx⟩ => ⟨by_contra fun hxs => hy ⟨x, Or.inr ⟨hxt, hxs⟩, hfx⟩, hfx⟩⟩
-
-/-- Changing the weight of a locally Lipschitz map on a `μHE[d].restrict E`-null set changes its
-weighted fiber sums only on a `μHE[d]`-null set. -/
-theorem tsum_fiber_congr_ae_fun {E : Set X} {f : X → Y} (hf : LocallyLipschitzOn E f) {d : ℕ}
-    {w₁ w₂ : X → M} (hw : w₁ =ᵐ[μHE[d].restrict E] w₂) :
-    (fun y => ∑' x : ↥(E ∩ f ⁻¹' {y}), w₁ x) =ᵐ[μHE[d]] fun y => ∑' x : ↥(E ∩ f ⁻¹' {y}), w₂ x := by
-  have hN0 : μHE[d] ({x | w₁ x ≠ w₂ x} ∩ E) = 0 := nonpos_iff_eq_zero.mp
-    ((le_restrict_apply E {x | w₁ x ≠ w₂ x}).trans_eq (ae_iff.mp hw))
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp
-    (hf.euclideanHausdorffMeasure_image_eq_zero_of_subset inter_subset_right d hN0)] with y hy
-  exact tsum_congr fun x => not_not.mp fun hne => hy ⟨x.val, ⟨hne, x.property.1⟩, x.property.2⟩
+variable {Y M : Type*} [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+  [AddCommMonoid M] [TopologicalSpace M]
 
 section Interior
 
@@ -326,19 +325,16 @@ theorem tsum_fiber_interior_ae_eq {f : F → Y} {s : Set F} (hf : LocallyLipschi
     (hs : s =ᵐ[volume] interior s) (w : F → M) :
     (fun y ↦ ∑' x : ↥(interior s ∩ f ⁻¹' {y}), w x) =ᵐ[μHE[finrank ℝ F]]
       fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x :=
-  hf.tsum_fiber_congr_ae_set interior_subset subset_rfl
+  (hf.hasLusinN_euclideanHausdorffMeasure (finrank ℝ F)).tsum_fiber_congr_ae_set
+    interior_subset subset_rfl
     (by simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using hs.symm) w
 
 /-- Shrinking the carrier of a locally Lipschitz map by a null set changes its image only by a set
 null for normalized Hausdorff measure in the dimension of the source. -/
 theorem image_ae_eq_image_of_subset {f : F → Y} {s t : Set F} (hf : LocallyLipschitzOn s f)
     (hts : t ⊆ s) (hst : t =ᵐ[volume] s) : f '' t =ᵐ[μHE[finrank ℝ F]] f '' s := by
-  have hnull : μHE[finrank ℝ F] (s \ t) = 0 := by
-    rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
-    exact (ae_eq_set.1 hst).2
-  refine ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 (image_mono hts)], measure_mono_null
-    (subset_image_sdiff f s t)
-    (hf.euclideanHausdorffMeasure_image_eq_zero_of_subset sdiff_subset _ hnull)⟩
+  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at hst
+  exact (hf.hasLusinN_euclideanHausdorffMeasure _).image_ae_eq_image_of_subset hts hst
 
 end Interior
 
@@ -385,11 +381,11 @@ theorem lintegral_tsum_fiber_comparison_of_biLipschitz {f : F → X} {O s : Set 
   let k : ℝ≥0∞ := (r : ℝ≥0∞) ^ d
   -- Replace the weight by a measurable modification; both sides only change on null sets.
   let w' := hw.mk w
+  have hfN := (hf.mono hsO).locallyLipschitzOn.hasLusinN_euclideanHausdorffMeasure d
   have hfib : (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) =ᵐ[μHE[d]]
       fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w' x :=
-    (hf.mono hsO).locallyLipschitzOn.tsum_fiber_congr_ae_fun (by
-      rw [show μHE[d] = volume from InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
-      exact hw.ae_eq_mk)
+    hfN.tsum_fiber_congr_ae_fun (by
+      simpa only [d, InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using hw.ae_eq_mk)
   have hint : (∫⁻ x in s, J x * w x) = ∫⁻ x in s, J x * w' x :=
     lintegral_congr_ae (hw.ae_eq_mk.mono fun x hx ↦ congrArg (J x * ·) hx)
   rw [aemeasurable_congr hfib, lintegral_congr_ae hfib, hint]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.Topology.Compactness.LocallyCompact
+public import TauCeti.MeasureTheory.Function.LusinN.Basic
 
 /-!
 # Locally null images
@@ -21,8 +22,8 @@ almost-everywhere properties back along a map whose left inverse sends null sets
 * `TauCeti.measure_image_null_of_locally_null`: an image is null as soon as it is locally null.
 * `TauCeti.ae_notMem_imp_of_forall_isCompact`: a property holding almost everywhere on every compact
   set disjoint from a closed set `s` holds almost everywhere outside `s`.
-* `MeasureTheory.ae_comp_of_leftInvOn_of_image_null`: almost-everywhere properties pull back along
-  a map whose left inverse sends null sets to null sets.
+* `TauCeti.HasLusinN.ae_comp_of_leftInvOn`: almost-everywhere properties pull back along a map
+  whose left inverse has Lusin's property (N).
 -/
 
 public section
@@ -68,24 +69,20 @@ theorem ae_notMem_imp_of_forall_isCompact {X : Type*} [TopologicalSpace X] [Loca
   refine measure_mono_null (fun y hy ↦ ?_) hK₀
   exact ⟨fun hp ↦ hy.1 fun _ ↦ hp, hy.2⟩
 
-end TauCeti
-
-namespace MeasureTheory
-
-/-- **Almost-everywhere properties pull back along a left inverse preserving null sets.** If `f`
-maps `s` into `t` and `g` is a left inverse of `f` on `s` sending `ν`-null subsets of `t` to
-`μ`-null sets, then a property holding at `ν`-almost every point of `t` holds at `f x` for
-`μ`-almost every `x ∈ s`. -/
-theorem ae_comp_of_leftInvOn_of_image_null {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+/-- Suppose `g` has Lusin's property (N) on `t` from `ν` to `μ`. If `f` maps `s` into `t` and
+`g` is a left inverse of `f` on `s`, then a property holding at `ν`-almost every point of `t`
+holds at `f x` for `μ`-almost every `x ∈ s`. -/
+theorem HasLusinN.ae_comp_of_leftInvOn {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     {μ : Measure X} {ν : Measure Y} {s : Set X} {t : Set Y} {f : X → Y} {g : Y → X}
-    {P : Y → Prop} (hg : ∀ N ⊆ t, ν N = 0 → μ (g '' N) = 0) (hmaps : MapsTo f s t)
+    {P : Y → Prop} (hg : HasLusinN g t ν μ) (hmaps : MapsTo f s t)
     (hinv : LeftInvOn g f s) (h : ∀ᵐ y ∂ν, y ∈ t → P y) : ∀ᵐ x ∂μ, x ∈ s → P (f x) := by
+  rw [hasLusinN_def] at hg
   rw [ae_iff] at h ⊢
   refine measure_mono_null ?_ (hg _ inter_subset_left (measure_mono_null inter_subset_right h))
   intro x hx
   simp only [mem_ofPred_eq, not_imp] at hx
   exact ⟨f x, ⟨hmaps hx.1, fun h ↦ hx.2 (h (hmaps hx.1))⟩, hinv hx.1⟩
 
-end MeasureTheory
+end TauCeti
 
 end

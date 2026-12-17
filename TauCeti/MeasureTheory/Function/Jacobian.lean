@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.LocallyNull
+import TauCeti.MeasureTheory.Function.LusinN.Lipschitz
 
 /-!
 # Change of variables: pushforward bounds, `Lᵖ` bounds and affine invariance of set integrals
@@ -143,12 +144,8 @@ theorem lintegral_image_eq_lintegral_abs_det_fderiv_mul₀ (hs : NullMeasurableS
   -- Pass to a measurable subset `u` with the same measure; the images of `u` and `s` differ by
   -- the image of a null set, which is null since `f` is differentiable on it.
   obtain ⟨u, hus, hu, hsu⟩ := hs.exists_measurable_subset_ae_eq
-  have himage : f '' u =ᵐ[μ] f '' s :=
-    (Filter.EventuallySubset.of_subset (image_mono hus)).antisymm <| ae_subset.2 <|
-      measure_mono_null (subset_image_sdiff _ s u) <|
-        addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ
-          (fun x hx ↦ (hf' x hx.1).differentiableWithinAt.mono sdiff_subset)
-          (ae_subset.1 hsu.symm.subset)
+  have hd : DifferentiableOn ℝ f s := fun x hx ↦ (hf' x hx).differentiableWithinAt
+  have himage := (hd.hasLusinN le_rfl μ μ).image_ae_eq_image_of_subset hus hsu
   rw [← setLIntegral_congr himage, ← setLIntegral_congr hsu,
     lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hu (fun x hx ↦ (hf' x (hus hx)).mono hus)
       (hf.mono hus) g]
@@ -367,9 +364,7 @@ theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : Measu
     ∀ᵐ x ∂μ.restrict s, P (f x) := by
   rw [ae_restrict_iff' ht] at h
   rw [ae_restrict_iff' hs]
-  exact ae_comp_of_leftInvOn_of_image_null (fun N hN h0 ↦
-    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono hN) h0) hmaps
-    (fun x hx ↦ hinv x hx) h
+  exact (hg.hasLusinN le_rfl μ μ).ae_comp_of_leftInvOn hmaps hinv h
 
 /-! ### Jacobian bounds on compact sets and `Lᵖ` bounds for precomposition -/
 
