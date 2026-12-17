@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Fourier.CoreDuality
+public import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Fourier.Multiplier.Density
@@ -145,5 +146,46 @@ theorem eLpNorm_fourierInv_precomp_le {p q : ℝ≥0∞}
     rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq]
   rw [hF] at hs
   simpa only [a, SchwartzMap.fourierInv_coe] using hs
+
+/-- A scalar multiplier bound passes to the reflected symbol on Schwartz inputs at the
+conjugate exponent, including `p = 1` and `q = ∞`. The pairing is bilinear. -/
+theorem eLpNorm_fourierInv_scalar_adjoint_fourier_le {p q : ℝ≥0∞}
+    [Fact (1 ≤ p)] [q.HolderConjugate p] (hp : p ≠ ∞) {m : V → ℂ} {C : ℝ≥0}
+    (h : FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) C)
+    (f : 𝓢(V, ℂ)) :
+    eLpNorm (𝓕⁻ (fun ξ ↦ m (-ξ) * 𝓕 (f : V → ℂ) ξ)) q volume ≤
+      C * eLpNorm (f : V → ℂ) q volume := by
+  have hm : AEStronglyMeasurable m := by
+    simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
+      smul_eq_mul, mul_one] using (isFourierSymbol_iff.mp h.isFourierSymbol).2 (1 : ℂ)
+  let L : ℂ →L[ℂ] StrongDual ℂ ℂ := toSpanSingleton ℂ (ContinuousLinearMap.id ℂ ℂ)
+  let g := f.postcompCLM L
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
+  have hb := eLpNorm_fourierInv_precomp_fourier_le (q := q) hp
+    (hm.smul_const (ContinuousLinearMap.id ℂ ℂ)) hB
+    (fun a ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2) g
+  have hin : 𝓕 (g : V → StrongDual ℂ ℂ) = fun ξ ↦ L (𝓕 (f : V → ℂ) ξ) :=
+    funext (L.fourier_comp f.integrable)
+  have heq : (fun ξ ↦ precomp ℂ (m (-ξ) • ContinuousLinearMap.id ℂ ℂ)
+      (𝓕 (g : V → StrongDual ℂ ℂ) ξ)) =
+      fun ξ ↦ L (m (-ξ) * 𝓕 (f : V → ℂ) ξ) := by
+    ext ξ
+    simp [hin, L, mul_comm, mul_left_comm]
+  have hfi : Integrable (𝓕 (f : V → ℂ)) := by
+    simpa only [SchwartzMap.fourier_coe] using (𝓕 f).integrable
+  have hi : Integrable (fun ξ ↦ m (-ξ) * 𝓕 (f : V → ℂ) ξ) := by
+    simpa using h.comp_neg.isFourierSymbol.integrable_apply hfi
+  rw [heq, funext (L.fourierInv_comp hi)] at hb
+  have hnorm (z : ℂ) : ‖L z‖ = ‖z‖ := by simp [L, norm_smul]
+  have hleft := eLpNorm_congr_norm_ae (μ := (volume : Measure V)) (p := q)
+    (L.continuous.comp hi.continuous_fourierInv).aestronglyMeasurable
+    hi.continuous_fourierInv.aestronglyMeasurable
+    (.of_forall fun x ↦ hnorm (𝓕⁻ (fun ξ ↦ m (-ξ) * 𝓕 (f : V → ℂ) ξ) x))
+  have hright := eLpNorm_congr_norm_ae (μ := (volume : Measure V)) (p := q)
+    g.continuous.aestronglyMeasurable f.continuous.aestronglyMeasurable
+    (.of_forall fun x ↦ hnorm (f x))
+  simp only [Function.comp_def] at hleft
+  rw [hleft] at hb
+  simpa only [g, SchwartzMap.postcompCLM_apply, hright] using hb
 
 end TauCeti
