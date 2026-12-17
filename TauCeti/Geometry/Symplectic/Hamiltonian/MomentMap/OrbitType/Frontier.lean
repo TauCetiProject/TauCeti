@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Linear
 import TauCeti.Algebra.GroupAction.DiagonalOrbits
-import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -60,10 +59,7 @@ whole orbit of `p` (see `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Le
 
 ## Main results
 
-* `TauCeti.BalancedProduct.mem_fixedPoints_of_stabilizer_mk_eq_map_conj`: for compact `K`, a class
-  `[g, z]` whose stabilizer is conjugate to `K` has `z` fixed by `K`.
-
-The remaining declarations are in the namespace `TauCeti.CotangentBundle`.
+The declarations are in the namespace `TauCeti.CotangentBundle`.
 
 * `mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq`: the frontier
   condition in the local model.
@@ -87,48 +83,6 @@ open Function MulAction Filter Topology
 open scoped ContDiff Manifold
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-! ### Points of `G ×_K Z` of the orbit type of `K` -/
-
-namespace TauCeti.BalancedProduct
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {K : Subgroup G} {Z : Type*} [MulAction K Z]
-
-include I in
-/-- **Points of `G ×_K Z` of the orbit type of `K`.** Let `K` be a compact subgroup of a Lie group
-`G`. If the stabilizer of `[g, z]` in `G` is conjugate to `K`, then `z` is fixed by `K`: the
-stabilizer `K_z` is a subgroup of `K` conjugate to `K`, hence equal to `K`. -/
-theorem mem_fixedPoints_of_stabilizer_mk_eq_map_conj (hK : IsCompact (K : Set G)) {g h : G}
-    {z : Z} (hz : stabilizer G (mk K (K.toRightTranslation g) z) =
-      K.map (MulAut.conj h).toMonoidHom) :
-    z ∈ fixedPoints K Z := by
-  -- The stabilizer of `[1, z] = g⁻¹ • [g, z]` is `K_z`, and it is conjugate to `K`.
-  have h1 : stabilizer G (mk K (K.toRightTranslation 1) z) =
-      K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom := by
-    rw [← inv_mul_cancel g, ← smul_mk_toRightTranslation, stabilizer_smul_eq_stabilizer_map_conj,
-      hz, Subgroup.map_map]
-    congr 1
-    ext k
-    simp [mul_assoc]
-  have hKz : (stabilizer K z).map K.subtype = K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom := by
-    rw [← h1, stabilizer_mk_toRightTranslation]
-    ext k
-    simp
-  have hle : K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom ≤ K := by
-    rw [← hKz]
-    exact Subgroup.map_subtype_le _
-  rw [Lie.map_conj_eq_of_map_conj_le (I := I) hK _ hle] at hKz
-  refine mem_fixedPoints.2 fun k ↦ ?_
-  obtain ⟨k', hk', hkk'⟩ : (k : G) ∈ (stabilizer K z).map K.subtype := by
-    rw [hKz]
-    exact k.property
-  rw [← Subtype.ext hkk']
-  exact mem_stabilizer_iff.1 hk'
-
-end TauCeti.BalancedProduct
 
 namespace TauCeti.CotangentBundle
 
@@ -160,15 +114,15 @@ variable (hμ) in
 include hμ in
 /-- **The frontier condition in the local model.** Let `K` act on `V` by linear symplectomorphisms,
 let the restriction of the fibre map to `𝔨` be a moment map of `(𝔪* × V, pr_V^* ω)`, let `P` be
-onto and let `ν` be fixed by the coadjoint action of `G`. For a vector `u` fixed by `K` and a
+onto and let `ν` be fixed by the coadjoint action of `g`. For a vector `u` fixed by `K` and a
 vector `v` with `μ_V(v) = 0`, the class `[g, 0, u]` lies in the closure of the set of points `y` of
 the level `μ_Y⁻¹(ν)` of the model `G ×_K (𝔪* × V)` whose stabilizer is that of `[g, 0, v]`: it is
 the limit of the classes `[g, 0, u + t v]` as `t → 0`. -/
 theorem mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq
     (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
     {u v : V} (hu : u ∈ fixedPoints K V)
-    (hv : SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0) (g : G) :
+    (hv : SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0) (g : G)
+    (hν : Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ)) :
     BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u) ∈
       closure {y | balancedProductInducedMomentMap G hfK y = (ν : E →ₗ[ℝ] ℝ) ∧
         stabilizer G y = stabilizer G
@@ -189,7 +143,7 @@ theorem mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_e
   -- `u + t v` lies on the zero level of `μ_V` and has the stabilizer of `v`.
   obtain ⟨h₁, h₂⟩ :=
     (ωV.linearActionMomentMap_add_smul_eq_zero_and_stabilizer_eq_iff hω hu ht v _).2 ⟨hv, rfl⟩
-  refine ⟨(balancedProductInducedMomentMap_mk_eq_iff hμ hω hP g (hν g) _).2 ⟨rfl, h₁⟩, ?_⟩
+  refine ⟨(balancedProductInducedMomentMap_mk_eq_iff hμ hω hP g hν _).2 ⟨rfl, h₁⟩, ?_⟩
   rw [BalancedProduct.stabilizer_mk_toRightTranslation,
     BalancedProduct.stabilizer_mk_toRightTranslation, TauCeti.MulAction.stabilizer_prod,
     TauCeti.MulAction.stabilizer_prod, h₂]
@@ -297,7 +251,7 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
     exact mem_fixedPoints.2 fun k ↦ congrArg Prod.snd (mem_fixedPoints.1 h0 k)
   -- The frontier condition in the model, at `Φ x = [g, 0, u]`.
   have hcl := mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq
-    (𝔪 := 𝔪) (hfK := hfK) hμ hω hP hν hu hv g
+    (𝔪 := 𝔪) (hfK := hfK) hμ hω hP hu hv g (hν g)
   rw [← hΦx] at hcl
   have hT : Φ x ∈ Φ.target := Φ.map_source hx
   -- The inverse of `Φ` is continuous at `Φ x`, so it carries the closure back to `M`.

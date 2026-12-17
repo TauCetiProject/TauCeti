@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Order.Filter.Ultrafilter
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
@@ -282,7 +283,7 @@ instance [IsCancelSMul K Z] : IsCancelSMul G (BalancedProduct K K.RightTranslati
       -- Now `k g = k' g`, so `k = k'`.
       simpa using hg.symm
 
-open MulAction in
+open _root_.MulAction in
 /-- **Stabilizers in `G ×_K Z`.** The stabilizer of `[g, z]` in `G` is the conjugate by `g` of the
 stabilizer of `z` in `K`: `G_[g, z] = g K_z g⁻¹`. -/
 theorem stabilizer_mk_toRightTranslation (g : G) (z : Z) :
@@ -490,7 +491,7 @@ theorem liftProjRightTranslation_injective (hι : Function.Injective ι) :
       rw [map_smulₛₗ, ← smul_left_cancel_iff g, hm, hg', mul_smul]
     rw [hg', mk_toRightTranslation_mul, hz]
 
-open MulAction in
+open _root_.MulAction in
 /-- **Stabilizers of points of a tube.** Let `ι : Z → M` be `K`-equivariant for a subgroup `K` of
 `G`, and let the action map `[g, z] ↦ g • ι z` be injective on the classes `[g, z]` with `z ∈ W`,
 as on the tube of the slice theorem. Then for `z ∈ W` the stabilizer of `ι z` in `G` is the
@@ -500,18 +501,13 @@ theorem stabilizer_eq_map_subtype_stabilizer {W : Set Z}
       {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z})
     {z : Z} (hz : z ∈ W) :
     stabilizer G (ι z) = (stabilizer K z).map K.subtype := by
+  -- `ι z` is the image of `[1, z]`, and the action map is equivariant and injective on the
+  -- `G`-orbit of `[1, z]`, so `ι z` has the stabilizer `1 K_z 1⁻¹` of `[1, z]`.
+  rw [← liftRightTranslation_mk_one ι z, TauCeti.MulAction.stabilizer_eq_of_injOn _ hinj
+    (fun g ↦ ⟨g, z, hz, by rw [smul_mk_toRightTranslation, mul_one]⟩)
+    (fun g ↦ liftRightTranslation_smul ι g _), stabilizer_mk_toRightTranslation]
   ext h
-  refine ⟨fun hh ↦ ?_, ?_⟩
-  · -- `[h, z]` and `[1, z]` have the same image `ι z`, so they are equal: `h ∈ K` fixes `z`.
-    have heq := hinj ⟨h, z, hz, rfl⟩ ⟨1, z, hz, rfl⟩ (by
-      rw [liftRightTranslation_mk, liftRightTranslation_mk, mem_stabilizer_iff.mp hh, one_smul])
-    obtain ⟨k, hk, hkz⟩ := mk_eq_mk_iff.mp heq
-    rw [Subgroup.RightTranslation.smul_toRightTranslation, one_mul] at hk
-    refine ⟨k⁻¹, ?_, ?_⟩
-    · rw [SetLike.mem_coe, mem_stabilizer_iff, inv_smul_eq_iff, hkz]
-    · rw [← K.toRightTranslation.injective hk, Subgroup.coe_subtype, Subgroup.coe_inv]
-  · rintro ⟨k, hk, rfl⟩
-    rw [mem_stabilizer_iff, Subgroup.coe_subtype, ← map_smulₛₗ ι k z, mem_stabilizer_iff.mp hk]
+  simp
 
 end Lift
 
