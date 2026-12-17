@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 -- `TauCeti.weightSpace` and `TauCeti.iSupIndep_weightSpace`; this module also re-exports
--- `TauCeti.diagGL` and the characters `TauCeti.weightChar` of the diagonal torus.
+-- `Matrix.GeneralLinearGroup.diagonal` and the characters `TauCeti.weightChar` of the diagonal
+-- torus.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
 -- `TauCeti.IsRationalRep` and its basis-free coordinate-entry form.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
@@ -31,14 +32,18 @@ the torus `(ℂˣ)ⁿ` on a finite-dimensional space need not be diagonalizable 
 diagonalizable one has joint eigencharacters that are arbitrary homomorphisms `(ℂˣ)ⁿ → ℂˣ`,
 almost none of which is a monomial `t ↦ ∏ tᵢ ^ lᵢ`. Rationality forces both.
 
-The proof is the **Laurent expansion** of the torus action. Restricted along `TauCeti.diagGL`, the
+The proof is the **Laurent expansion** of the torus action. Restricted along
+`Matrix.GeneralLinearGroup.diagonal`, the
 matrix entries of `ρ` are Laurent functions on the torus
-(`TauCeti.comp_diagGL_mem_laurentFunctions`), so `ρ (diagGL t)` is a finite sum
+(`TauCeti.comp_diagGL_mem_laurentFunctions`), so `ρ (GeneralLinearGroup.diagonal t)` is a finite sum
 `∑_l (∏ i, tᵢ ^ lᵢ) • A l` with coefficients `A l` in `Module.End ℂ W` that do not depend on `t`
 (`TauCeti.IsRationalRep.exists_forall_diagGL_eq_sum_smul`). Comparing the expansion of
-`ρ (diagGL (s * t))` with that of `ρ (diagGL s) ∘ ρ (diagGL t)` and using the linear independence
+`ρ (GeneralLinearGroup.diagonal (s * t))` with that of
+`ρ (GeneralLinearGroup.diagonal s) ∘ ρ (GeneralLinearGroup.diagonal t)` and using the linear
+independence
 of distinct characters
-(`TauCeti.linearIndependent_weightCharHom`) identifies the coefficients term by term: `ρ (diagGL s)`
+(`TauCeti.linearIndependent_weightCharHom`) identifies the coefficients term by term:
+`ρ (GeneralLinearGroup.diagonal s)`
 acts on the image of `A l` by the character of `l`, so that image lies in the weight space of `l`
 (`TauCeti.apply_mem_weightSpace_of_forall_diagGL_eq_sum_smul`). Evaluating the expansion at `t = 1`
 writes the identity as `∑_l A l`, so every vector is a sum of weight vectors.
@@ -90,16 +95,17 @@ variable {W : Type u} [AddCommGroup W] [Module ℂ W]
 variable {ρ : Representation ℂ (GL (Fin n) ℂ) W}
 
 /-- **The Laurent expansion of a rational representation on the diagonal torus.** The action of
-`diagGL t` is a finite sum `∑ l ∈ S, (∏ i, tᵢ ^ lᵢ) • A l` whose coefficients `A l` do not depend
+`GeneralLinearGroup.diagonal t` is a finite sum `∑ l ∈ S, (∏ i, tᵢ ^ lᵢ) • A l` whose coefficients
+`A l` do not depend
 on `t`: the matrix entries of `ρ` restrict to Laurent functions on the torus, and a Laurent
 function is a finite combination of characters. -/
 theorem IsRationalRep.exists_forall_diagGL_eq_sum_smul (h : IsRationalRep ρ) :
     ∃ (S : Finset (Fin n → ℤ)) (A : (Fin n → ℤ) → Module.End ℂ W),
-      ∀ t : Fin n → ℂˣ, ρ (diagGL t) = ∑ l ∈ S, weightCharHom ℂ l t • A l := by
+      ∀ t : Fin n → ℂˣ, ρ (GeneralLinearGroup.diagonal t) = ∑ l ∈ S, weightCharHom ℂ l t • A l := by
   classical
   obtain ⟨b, -, -, -⟩ := (isRationalRep_iff ρ).mp h
   have hlaurent : ∀ q : Fin (Module.finrank ℂ W) × Fin (Module.finrank ℂ W),
-      (fun t : Fin n → ℂˣ ↦ LinearMap.toMatrix b b (ρ (diagGL t)) q.1 q.2)
+      (fun t : Fin n → ℂˣ ↦ LinearMap.toMatrix b b (ρ (GeneralLinearGroup.diagonal t)) q.1 q.2)
         ∈ laurentFunctions ℂ (Fin n) := fun q ↦
     comp_diagGL_mem_laurentFunctions
       ((isRationalRep_iff_forall_mem_rationalFunctions b).mp h q.1 q.2)
@@ -113,7 +119,7 @@ theorem IsRationalRep.exists_forall_diagGL_eq_sum_smul (h : IsRationalRep ρ) :
   ext i j
   have hsub : (c (i, j)).support ⊆ Finset.univ.biUnion fun q ↦ (c q).support :=
     fun l hl ↦ Finset.mem_biUnion.mpr ⟨(i, j), Finset.mem_univ _, hl⟩
-  have hleft : LinearMap.toMatrix b b (ρ (diagGL t)) i j
+  have hleft : LinearMap.toMatrix b b (ρ (GeneralLinearGroup.diagonal t)) i j
       = ∑ l ∈ Finset.univ.biUnion fun q ↦ (c q).support, c (i, j) l * weightCharHom ℂ l t := by
     rw [← congrFun (hc (i, j)) t, Finsupp.sum, Finset.sum_apply]
     refine Finset.sum_subset hsub fun l _ hl ↦ ?_
@@ -137,14 +143,15 @@ coefficient `A l` scales by its own character `l` under the diagonal torus, as t
 linear functional. -/
 private theorem apply_diagGL_coeff_eq_weightCharHom_mul {S : Finset (Fin n → ℤ)}
     {A : (Fin n → ℤ) → Module.End K W}
-    (hA : ∀ t : Fin n → Kˣ, ρ (diagGL t) = ∑ l ∈ S, weightCharHom K l t • A l)
+    (hA : ∀ t : Fin n → Kˣ, ρ (GeneralLinearGroup.diagonal t) = ∑ l ∈ S, weightCharHom K l t • A l)
     {l : Fin n → ℤ} (hl : l ∈ S) (ψ : W →ₗ[K] K) (s : Fin n → Kˣ) (w : W) :
-    ψ (ρ (diagGL s) (A l w)) = weightCharHom K l s * ψ (A l w) := by
-  -- compare the expansion of `ρ (diagGL (s * t))` with the composite `ρ (diagGL s) ∘ ρ (diagGL t)`:
+    ψ (ρ (GeneralLinearGroup.diagonal s) (A l w)) = weightCharHom K l s * ψ (A l w) := by
+  -- compare the expansion of `ρ (GeneralLinearGroup.diagonal (s * t))` with the composite
+  -- `ρ (GeneralLinearGroup.diagonal s) ∘ ρ (GeneralLinearGroup.diagonal t)`:
   -- both are combinations of the characters with `End`-valued coefficients, and distinct characters
   -- are linearly independent, so the coefficients agree term by term
   have hψ : ∀ (ψ : W →ₗ[K] K) (t : Fin n → Kˣ) (v : W),
-      ψ (ρ (diagGL t) v) = ∑ l' ∈ S, weightCharHom K l' t * ψ (A l' v) := by
+      ψ (ρ (GeneralLinearGroup.diagonal t) v) = ∑ l' ∈ S, weightCharHom K l' t * ψ (A l' v) := by
     intro ψ t v
     rw [hA t, LinearMap.sum_apply, map_sum]
     exact Finset.sum_congr rfl fun l' _ ↦ by
@@ -152,24 +159,25 @@ private theorem apply_diagGL_coeff_eq_weightCharHom_mul {S : Finset (Fin n → �
   have hli := linearIndependent_weightCharHom (K := K) (κ := Fin n)
   rw [linearIndependent_iff'] at hli
   have hsum : ∑ l' ∈ S,
-      (ψ (ρ (diagGL s) (A l' w)) - weightCharHom K l' s * ψ (A l' w)) •
+      (ψ (ρ (GeneralLinearGroup.diagonal s) (A l' w)) - weightCharHom K l' s * ψ (A l' w)) •
         ⇑(weightCharHom K l') = 0 := by
     funext t
-    have e1 := hψ (ψ ∘ₗ ρ (diagGL s)) t w
+    have e1 := hψ (ψ ∘ₗ ρ (GeneralLinearGroup.diagonal s)) t w
     have e2 := hψ ψ (s * t) w
-    have e3 : ρ (diagGL (s * t)) w = ρ (diagGL s) (ρ (diagGL t) w) := by
+    have e3 : ρ (GeneralLinearGroup.diagonal (s * t)) w =
+        ρ (GeneralLinearGroup.diagonal s) (ρ (GeneralLinearGroup.diagonal t) w) := by
       rw [map_mul, map_mul, mul_apply_eq_comp]
     rw [e3] at e2
     simp only [LinearMap.coe_comp, Function.comp_apply] at e1
-    have e4 : ∑ l' ∈ S, weightCharHom K l' t * ψ (ρ (diagGL s) (A l' w))
+    have e4 : ∑ l' ∈ S, weightCharHom K l' t * ψ (ρ (GeneralLinearGroup.diagonal s) (A l' w))
         = ∑ l' ∈ S, weightCharHom K l' s * weightCharHom K l' t * ψ (A l' w) := by
       rw [← e1, e2]
       exact Finset.sum_congr rfl fun l' _ ↦ by rw [map_mul, mul_assoc]
     rw [Finset.sum_apply, Pi.zero_apply]
     have e5 : ∀ l' : Fin n → ℤ,
-        ((ψ (ρ (diagGL s) (A l' w)) - weightCharHom K l' s * ψ (A l' w)) •
+        ((ψ (ρ (GeneralLinearGroup.diagonal s) (A l' w)) - weightCharHom K l' s * ψ (A l' w)) •
           ⇑(weightCharHom K l')) t
-          = weightCharHom K l' t * ψ (ρ (diagGL s) (A l' w))
+          = weightCharHom K l' t * ψ (ρ (GeneralLinearGroup.diagonal s) (A l' w))
             - weightCharHom K l' s * weightCharHom K l' t * ψ (A l' w) := by
       intro l'
       rw [Pi.smul_apply, smul_eq_mul, sub_mul]
@@ -186,7 +194,7 @@ Nothing in this statement refers to rationality, so the base field is an arbitra
 the argument only needs distinct characters of the torus to stay linearly independent. -/
 theorem apply_mem_weightSpace_of_forall_diagGL_eq_sum_smul {S : Finset (Fin n → ℤ)}
     {A : (Fin n → ℤ) → Module.End K W}
-    (hA : ∀ t : Fin n → Kˣ, ρ (diagGL t) = ∑ l ∈ S, weightCharHom K l t • A l)
+    (hA : ∀ t : Fin n → Kˣ, ρ (GeneralLinearGroup.diagonal t) = ∑ l ∈ S, weightCharHom K l t • A l)
     {l : Fin n → ℤ} (hl : l ∈ S) (w : W) : A l w ∈ weightSpace ρ l := by
   -- vectors are separated by the dual, so the all-functionals statement gives the equality
   refine (mem_weightSpace_iff ρ l (A l w)).mpr fun s ↦ ?_

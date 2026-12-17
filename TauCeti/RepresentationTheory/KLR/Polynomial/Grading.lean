@@ -186,7 +186,7 @@ theorem IsHomogeneous.polynomialCrossing_mem_polynomialGrade (hP : P.IsHomogeneo
     apply IsWeightedHomogeneous.neg
     apply demazure_isWeightedHomogeneous hab.ne hw
     convert hf using 1
-    rw [hc, A.diag]
+    rw [hc, A.cartan_apply_self]
     ring
   · rw [polynomialCrossing_apply_of_ne _ hc]
     have hrename : (rename (Equiv.swap a b) f).IsWeightedHomogeneous

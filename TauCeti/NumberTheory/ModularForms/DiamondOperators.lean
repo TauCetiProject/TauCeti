@@ -59,6 +59,8 @@ Hecke pair `(Γ₁(N), Δ₁(N))` from the same source file is not ported here.
 
 ## Main results
 
+* `TauCeti.CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace`: each diamond operator
+  scales the full series of a character eigenform at every positive strict period.
 * `mem_modFormCharSpace_iff_nebentypus`/`mem_cuspFormCharSpace_iff_nebentypus`: membership in the
   character space is the classical nebentypus relation `f ∣[k] g = χ(d_g) • f` for all
   `g ∈ Γ₀(N)`.
@@ -341,6 +343,16 @@ theorem diamondOpCusp_apply_of_mem_cuspFormCharSpace (k : ℤ) (χ : (ZMod N)ˣ 
     diamondOpCusp k d f = (↑(χ d) : ℂ) • f :=
   (mem_cuspFormCharSpace_iff k χ f).mp hf d
 
+/-- On a character space, a diamond operator scales the whole `q`-expansion by the
+character value at every positive strict period. -/
+theorem CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace {k : ℤ}
+    {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ cuspFormCharSpace k χ) (d : (ZMod N)ˣ) {h : ℝ} (hh : 0 < h)
+    (hΓ : h ∈ ((Gamma1 N).map (mapGL ℝ)).strictPeriods) :
+    qExpansion h (diamondOpCusp k d f) = (χ d : ℂ) • qExpansion h f := by
+  rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace _ _ d hf, FunLike.coe_smul,
+    _root_.ModularForm.qExpansion_smul hh hΓ]
+
 /-- Compatibility with every diamond translate includes the ordinary expansion at infinity. -/
 theorem qExpansion_eq_map_of_diamondOpCusp_eq_map {k : ℤ} {σ : ℂ →+* ℂ}
     {f F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
@@ -366,8 +378,9 @@ theorem mem_cuspFormCharSpace_of_qExpansion_diamond_eq_map {k : ℤ} (σ : ℂ �
   have hF : qExpansion 1 F = PowerSeries.map σ (qExpansion 1 f) :=
     qExpansion_eq_map_of_diamondOpCusp_eq_map hd
   have hQ : qExpansion 1 (diamondOpCusp k d F) = qExpansion 1 (σ (χ d : ℂ) • F) := by
-    simpa only [diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ d hf, FunLike.coe_smul,
-      _root_.ModularForm.qExpansion_smul one_pos hper, PowerSeries.map_smul_eq_smul_map, hF]
+    simpa only [CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d one_pos hper,
+      FunLike.coe_smul, _root_.ModularForm.qExpansion_smul one_pos hper,
+      PowerSeries.map_smul_eq_smul_map, hF]
       using hd d
   simp only [diamondOpCuspHom_apply, MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass]
   exact CuspForm.qExpansion_injective one_pos hper hQ

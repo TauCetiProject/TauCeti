@@ -107,12 +107,13 @@ theorem lift_intCast_apply (hu : (r : ZMod N) * r = a • 1 + b • (r : ZMod N)
 /-- **The kernel of the evaluation at a root modulo `N`.** If `u ∈ ZMod N` is a root of
 `X² - b X - a` and the integer `r` reduces to `u`, the kernel of `ω ↦ u` is `(N, ω - r)`. -/
 theorem ker_lift_eq_span {u : ZMod N} (hu : u * u = a • 1 + b • u) (hr : (r : ZMod N) = u) :
-    RingHom.ker (lift ⟨u, hu⟩ : QuadraticAlgebra ℤ a b →ₐ[ℤ] ZMod N) =
+    RingHom.ker (lift ⟨u, hu⟩ : QuadraticAlgebra ℤ a b →+* ZMod N) =
       Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} := by
   subst hr
   apply le_antisymm
   · intro x hx
-    rw [RingHom.mem_ker, lift_intCast_apply, ZMod.intCast_zmod_eq_zero_iff_dvd] at hx
+    rw [RingHom.mem_ker, RingHom.coe_coe, lift_intCast_apply,
+      ZMod.intCast_zmod_eq_zero_iff_dvd] at hx
     obtain ⟨k, hk⟩ := hx
     refine Ideal.mem_span_pair.mpr ⟨k, x.im, ?_⟩
     ext
@@ -159,7 +160,7 @@ theorem mem_span_natCast_omega_sub_iff (hr : (N : ℤ) ∣ r ^ 2 - b * r - a)
     x ∈ Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔
       (N : ℤ) ∣ x.re + x.im * r := by
   rw [← ker_lift_eq_span (intCast_mul_self_eq_iff_dvd.mpr hr) rfl, RingHom.mem_ker,
-    lift_intCast_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    RingHom.coe_coe, lift_intCast_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
 /-- **The norm of `(N, ω - r)` is `N`.** For a root `r` of `X² - b X - a` modulo `N`, the
 residue ring of `(N, ω - r)` is `ℤ/N`, so its `Nat.card` is `N`. For `N ≠ 0` this says that it
@@ -209,7 +210,8 @@ theorem nonempty_quotient_ringEquiv_zmod_iff {I : Ideal (QuadraticAlgebra ℤ a 
   have hr : ((ZMod.cast u : ℤ) : ZMod N) = u := ZMod.intCast_zmod_cast u
   refine ⟨ZMod.cast u, intCast_mul_self_eq_iff_dvd.mp (by rwa [hr]), ?_⟩
   rw [← ker_lift_eq_span hu hr, hf]
-  exact Ideal.ext fun x ↦ by rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.toIntAlgHom_apply]
+  exact Ideal.ext fun x ↦ by
+    rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.toIntAlgHom_apply]
 
 /-- **The ideals with residue ring `ℤ/N` are the roots modulo `N`**: `u ↦ ker (ω ↦ u)` is a
 bijection from the roots of `X² - b X - a` in `ZMod N` onto the ideals of `ℤ[ω]` with residue ring
@@ -224,8 +226,9 @@ noncomputable def zmodRootEquivIdeal :
 /-- The ideal of the root `u` is the kernel of the evaluation `ω ↦ u`. -/
 @[simp]
 theorem coe_zmodRootEquivIdeal_apply (u : {u : ZMod N // u * u = a • 1 + b • u}) :
-    (zmodRootEquivIdeal u : Ideal (QuadraticAlgebra ℤ a b)) = RingHom.ker (lift u) := by
-  simp [zmodRootEquivIdeal, RingHom.ker_coe_toRingHom]
+    (zmodRootEquivIdeal u : Ideal (QuadraticAlgebra ℤ a b)) =
+      RingHom.ker (lift u : QuadraticAlgebra ℤ a b →+* ZMod N) := by
+  simp [zmodRootEquivIdeal]
 
 /-- The ideal of the reduction of a root `r` of `X² - b X - a` modulo `N` is `(N, ω - r)`. -/
 theorem coe_zmodRootEquivIdeal_intCast (hr : (N : ℤ) ∣ r ^ 2 - b * r - a) :

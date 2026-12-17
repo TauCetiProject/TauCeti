@@ -60,7 +60,7 @@ private theorem f4ModularChevalleyBasis_repr_smul_rootVector_inr_eq_zero
     f4ModularChevalleyBasis.repr (c • f4ModularRootVector α) (Sum.inr r) = 0 := by
   classical
   rw [map_smul, f4ModularRootVector_eq_basis,
-    f4ModularChevalleyBasis.repr_self, Finsupp.smul_apply,
+    f4ModularChevalleyBasis.repr_self, smul_apply,
     Finsupp.single_apply]
   simp
 
@@ -123,10 +123,10 @@ private theorem f4Root_eq_of_repr_smul_rootVector_inl_ne_zero
     f4Root γ = f4Root α := by
   classical
   by_contra hroot
-  have hlabel : f4KillingRootLabel α ≠ f4KillingRootLabel γ := fun hlabel =>
-    hroot (congrArg f4Root (f4KillingRootLabel_injective hlabel).symm)
+  have hlabel : f4KillingRootLabel γ ≠ f4KillingRootLabel α := fun hlabel =>
+    hroot (congrArg f4Root (f4KillingRootLabel_injective hlabel))
   rw [map_smul, f4ModularRootVector_eq_basis,
-    f4ModularChevalleyBasis.repr_self, Finsupp.smul_apply,
+    f4ModularChevalleyBasis.repr_self, smul_apply,
     Finsupp.single_apply] at hne
   simp only [Sum.inl.injEq, hlabel, ↓reduceIte, smul_zero] at hne
   exact hne rfl
@@ -313,7 +313,7 @@ variable {A : Type*} [CommRing A] [Algebra (ZMod 2) A]
 /-- The short-root weight torus as an invertible matrix. -/
 noncomputable abbrev f4ShortRootWeightTorusGL (s : Fin 4 → Aˣ) :
     GL (Fin 26) A :=
-  TauCeti.diagGL fun i => TauCeti.torusCharacter s (f4ShortRootWeight i)
+  Matrix.GeneralLinearGroup.diagonal fun i => TauCeti.torusCharacter s (f4ShortRootWeight i)
 
 /-- Conjugation by the actual diagonal torus point scales a represented root vector by its
 integral root character. -/
@@ -326,7 +326,7 @@ theorem f4ShortRootWeightTorusGL_conj_root
       ((TauCeti.torusCharacter s (f4Root α) : Aˣ) : A) •
         f4ShortRootAdjointMatrixBaseChange (A := A) (f4ModularRootVector α) := by
   classical
-  simp only [f4ShortRootWeightTorusGL, ← map_inv, TauCeti.diagGL_coe]
+  simp only [f4ShortRootWeightTorusGL, ← map_inv, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   ext i j
   simp only [f4ShortRootAdjointMatrixBaseChange, Matrix.diagonal_mul, Matrix.mul_diagonal,
     Matrix.smul_apply, smul_eq_mul]
@@ -361,7 +361,7 @@ theorem f4ShortRootWeightTorusGL_conj_simpleCoroot
           Matrix (Fin 26) (Fin 26) A) =
       f4ShortRootAdjointMatrixBaseChange (A := A) (f4ModularSimpleCoroot a) := by
   classical
-  simp only [f4ShortRootWeightTorusGL, ← map_inv, TauCeti.diagGL_coe]
+  simp only [f4ShortRootWeightTorusGL, ← map_inv, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   ext i j
   simp only [f4ShortRootAdjointMatrixBaseChange, Matrix.diagonal_mul, Matrix.mul_diagonal]
   -- A coroot has weight zero, so only the diagonal character factors remain.

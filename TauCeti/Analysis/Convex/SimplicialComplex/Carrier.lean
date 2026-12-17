@@ -96,25 +96,27 @@ theorem intrinsicFrontier_convexHull_subset_iUnion (hs : s ∈ K.faces) :
   exact mem_iUnion₂.2 ⟨t, ht, mem_iUnion.2 ⟨⟨fun h => hx.2 (h ▸ hxt),
     convexHull_mono (Finset.coe_subset.2 hts)⟩, intrinsicInterior_subset hxt⟩⟩
 
+/-- If a point of the relative interior of a face belongs to another closed face, then the
+first face's vertices are contained in the second face's vertices. -/
+theorem subset_of_mem_intrinsicInterior_of_mem_convexHull (hs : s ∈ K.faces) (ht : t ∈ K.faces)
+    (hxs : x ∈ intrinsicInterior ℝ (convexHull ℝ (s : Set E)))
+    (hxt : x ∈ convexHull ℝ (t : Set E)) : s ⊆ t := by
+  have hst := K.inter_subset_convexHull hs ht ⟨intrinsicInterior_subset hxs, hxt⟩
+  rw [← Finset.setOfPred_mem, ← Subtype.range_coe_subtype] at hxs
+  have h := (K.indep hs).eq_univ_of_mem_intrinsicInterior_convexHull hxs
+    (s := {y | (y : E) ∈ t}) (by convert hst using 2; ext; simp [and_comm])
+  intro y hy
+  have hy' : (⟨y, hy⟩ : s) ∈ {y : s | (y : E) ∈ t} := h ▸ mem_univ _
+  simpa using hy'
+
 /-- **The open simplices of a complex are disjoint.** A point lies in the intrinsic interior of
 at most one simplex of a geometric simplicial complex. -/
 theorem eq_of_mem_intrinsicInterior (hs : s ∈ K.faces) (ht : t ∈ K.faces)
     (hxs : x ∈ intrinsicInterior ℝ (convexHull ℝ (s : Set E)))
-    (hxt : x ∈ intrinsicInterior ℝ (convexHull ℝ (t : Set E))) : s = t := by
-  -- A point of the open simplex of `s` lying in the simplex of `t` forces `s ⊆ t`.
-  have key : ∀ {s t : Finset E}, s ∈ K.faces → t ∈ K.faces →
-      x ∈ intrinsicInterior ℝ (convexHull ℝ (s : Set E)) →
-      x ∈ intrinsicInterior ℝ (convexHull ℝ (t : Set E)) → s ⊆ t := by
-    intro s t hs ht hxs hxt
-    have hst := K.inter_subset_convexHull hs ht
-      ⟨intrinsicInterior_subset hxs, intrinsicInterior_subset hxt⟩
-    rw [← Finset.setOfPred_mem, ← Subtype.range_coe_subtype] at hxs
-    have h := (K.indep hs).eq_univ_of_mem_intrinsicInterior_convexHull hxs
-      (s := {y | (y : E) ∈ t}) (by convert hst using 2; ext; simp [and_comm])
-    intro y hy
-    have hy' : (⟨y, hy⟩ : s) ∈ {y : s | (y : E) ∈ t} := h ▸ mem_univ _
-    simpa using hy'
-  exact (key hs ht hxs hxt).antisymm (key ht hs hxt hxs)
+    (hxt : x ∈ intrinsicInterior ℝ (convexHull ℝ (t : Set E))) : s = t :=
+  (subset_of_mem_intrinsicInterior_of_mem_convexHull hs ht hxs
+    (intrinsicInterior_subset hxt)).antisymm
+    (subset_of_mem_intrinsicInterior_of_mem_convexHull ht hs hxt (intrinsicInterior_subset hxs))
 
 /-- Distinct faces of a geometric simplicial complex have disjoint open simplices. -/
 theorem pairwise_disjoint_intrinsicInterior (K : SimplicialComplex ℝ E) :

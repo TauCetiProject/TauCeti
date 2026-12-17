@@ -155,6 +155,7 @@ theorem pointTwistEvalₗ_comp_pointTwistMulₗ (x : X) :
   ext s
   simp
 
+omit [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)] in
 /-- Away from the twist point, a section of `E` whose product with the canonical section of
 `𝒪(x)` agrees near `z₀` with a section of `E(x)` that is `C^n` at `z₀` is itself `C^n` at `z₀`. -/
 theorem contMDiffAt_of_eventually_pointTwistMul_eq {x z₀ : X} (hz₀ : z₀ ≠ x) {σ : ∀ z, E z}

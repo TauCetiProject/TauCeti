@@ -374,7 +374,7 @@ theorem measureReal_exists_le_lt (hB : IsBrownianReal B P) (t : ℝ≥0) {a : �
 /-- **Immediate positive crossing**: a real Brownian motion enters `(0, ∞)` immediately after `0`
 almost surely. -/
 theorem hittingAfter_Ioi_zero_ae_eq_zero (hB : IsBrownianReal B P) :
-    hittingAfter B (Ioi 0) 0 =ᵐ[P] 0 := by
+    (fun ω ↦ Function.hittingAfter (B · ω) (Ioi 0) 0) =ᵐ[P] 0 := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨W, hWm, hWc, _, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   refine (hWB.symm.hittingAfter_ae_eq (Ioi 0) 0).trans ?_
@@ -390,12 +390,13 @@ theorem hittingAfter_Ioi_zero_ae_eq_zero (hB : IsBrownianReal B P) :
     NNReal.tendsto_coe.mp <| by simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
   filter_upwards [ae_all_iff.mpr hstep] with ω hω
   exact le_antisymm (ge_of_tendsto htend (.of_forall fun m ↦ let ⟨s, hsm, hs0⟩ := hω m
-    (hittingAfter_le_of_mem (bot_le : 0 ≤ s) hs0).trans (WithTop.coe_le_coe.mpr hsm))) bot_le
+    (Function.hittingAfter_le_of_mem (bot_le : 0 ≤ s) hs0).trans
+      (WithTop.coe_le_coe.mpr hsm))) bot_le
 
 /-- **Immediate negative crossing**: a real Brownian motion enters `(-∞, 0)` immediately after `0`
 almost surely. -/
 theorem hittingAfter_Iio_zero_ae_eq_zero (hB : IsBrownianReal B P) :
-    hittingAfter B (Iio 0) 0 =ᵐ[P] 0 := by
+    (fun ω ↦ Function.hittingAfter (B · ω) (Iio 0) 0) =ᵐ[P] 0 := by
   simpa only [hittingAfter_neg, Set.neg_preimage, Set.neg_Ioi, neg_zero] using
     hB.neg.hittingAfter_Ioi_zero_ae_eq_zero
 

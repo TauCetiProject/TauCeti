@@ -17,6 +17,11 @@ the conjugation `TauCeti.tmulConj` of the complexification is the coefficientwis
 `MvPolynomial.map (starRingEnd ℂ)` (`MvPolynomial.algebraTensorAlgEquiv_tmulConj`). Consequently
 a complex polynomial is fixed by coefficientwise conjugation exactly when it has real
 coefficients (`MvPolynomial.map_starRingEnd_eq_self_iff`).
+
+Conjugation also passes through evaluation at complex points: the conjugate of `p(x)` is the
+evaluation at the conjugate point of `p` with conjugated coefficients
+(`MvPolynomial.conj_aeval_eq_aeval_map`), and for real coefficients it is `p(conj ∘ x)`
+(`MvPolynomial.conj_aeval`).
 -/
 
 public section
@@ -50,5 +55,23 @@ theorem map_starRingEnd_eq_self_iff (p : MvPolynomial σ ℂ) :
     exact ⟨q, by simp⟩
   · rintro ⟨q, hq⟩
     exact ⟨q, (algebraTensorAlgEquiv ℝ ℂ).injective (by simp [hq])⟩
+
+/-- **Conjugating an evaluation**: the conjugate of `p(x)` is the evaluation at the conjugate
+point of `p` with its coefficients mapped to `ℂ` and conjugated. -/
+theorem conj_aeval_eq_aeval_map {R : Type*} [CommSemiring R] [Algebra R ℂ] (x : σ → ℂ)
+    (p : MvPolynomial σ R) :
+    starRingEnd ℂ (aeval x p) =
+      aeval (fun i ↦ starRingEnd ℂ (x i)) (map ((starRingEnd ℂ).comp (algebraMap R ℂ)) p) :=
+  map_aeval_eq_aeval_map _ _ (by ext; simp) p x
+
+/-- **Conjugating an evaluation with real coefficients**: for `p` with coefficients in an
+`ℝ`-algebra, the conjugate of `p(x)` is `p` evaluated at the conjugate point. The priority is
+above that of Mathlib's `MvPolynomial.map_aeval`, which would otherwise rewrite the left side to
+an `MvPolynomial.eval₂` with the coefficient map `(starRingEnd ℂ).comp (algebraMap R ℂ)`. -/
+@[simp high]
+theorem conj_aeval {R : Type*} [CommSemiring R] [Algebra R ℝ] [Algebra R ℂ] [IsScalarTower R ℝ ℂ]
+    (x : σ → ℂ) (p : MvPolynomial σ R) :
+    starRingEnd ℂ (aeval x p) = aeval (fun i ↦ starRingEnd ℂ (x i)) p :=
+  comp_aeval_apply x (Complex.conjAe.toAlgHom.restrictScalars R) p
 
 end MvPolynomial

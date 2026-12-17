@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.Triangular
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -42,6 +43,11 @@ of the positive definite matrix `Aᴴ A`, and the reduced QR factorization is un
   have the same range.
 * `Matrix.existsUnique_isReducedQR`: at rank `n` the reduced QR factorization with positive real
   diagonal of `R` exists and is unique.
+* `TauCeti.exists_phase_of_mul_eq_mul`: two QR factorizations `Q₁ R₁ = Q₂ R₂` of a nonsingular
+  square matrix, with `Q₁`, `Q₂` unitary, differ by a phase matrix: `Q₂ = Q₁ S` and `R₂ = Sᴴ R₁`
+  with `S = diagonal s`, `‖s i‖ = 1`.
+* `TauCeti.eq_and_eq_of_mul_eq_mul_of_pos`: such factorizations with positive real diagonals of
+  `R₁`, `R₂` coincide.
 * `Matrix.IsReducedQR.transpose_eq_cholesky`: for real `A` of rank `n`, the factor `R` with
   positive diagonal is the transpose of the Cholesky factor of `Aᵀ A`.
 
@@ -258,3 +264,90 @@ theorem IsReducedQR.transpose_eq_cholesky {m : Type*} [Fintype m] {n : ℕ}
   exact congrArg Subtype.val hL
 
 end Matrix
+
+/-! ### Phases of square QR factorizations -/
+
+open Matrix
+
+namespace TauCeti
+
+section Phase
+
+variable {𝕜 : Type*} [NormedField 𝕜] [StarRing 𝕜] [CStarRing 𝕜] {n : Type*} [Fintype n]
+  [LinearOrder n]
+
+/-- **QR factorizations are unique up to phases.** Two QR factorizations `M = Q₁ R₁ = Q₂ R₂` of a
+nonsingular square matrix over a normed field with a `C⋆` star structure (such as `ℝ` or `ℂ`),
+with `Q₁`, `Q₂` unitary and `R₁`, `R₂` upper triangular, differ by a phase matrix
+`S = diagonal s` with `‖s i‖ = 1` for every `i`: `Q₂ = Q₁ S` and `R₂ = Sᴴ R₁`. -/
+theorem exists_phase_of_mul_eq_mul {M Q₁ Q₂ R₁ R₂ : Matrix n n 𝕜} (hM : M.det ≠ 0)
+    (hQ₁ : Q₁ ∈ unitary (Matrix n n 𝕜)) (hQ₂ : Q₂ ∈ unitary (Matrix n n 𝕜))
+    (hR₁ : R₁.IsUpperTriangular) (hR₂ : R₂.IsUpperTriangular) (h₁ : M = Q₁ * R₁)
+    (h₂ : M = Q₂ * R₂) :
+    ∃ s : n → 𝕜, (∀ i, ‖s i‖ = 1) ∧ Q₂ = Q₁ * diagonal s ∧ R₂ = (diagonal s)ᴴ * R₁ := by
+  -- cancellation of a unitary factor on the left, in both orders
+  have cancel {Q : Matrix n n 𝕜} (hQ : Q ∈ unitary (Matrix n n 𝕜)) (X : Matrix n n 𝕜) :
+      Qᴴ * (Q * X) = X ∧ Q * (Qᴴ * X) = X := by
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← star_eq_conjTranspose,
+      Unitary.star_mul_self_of_mem hQ, Unitary.mul_star_self_of_mem hQ, Matrix.one_mul]
+    exact ⟨rfl, rfl⟩
+  have h₁' : Q₁ᴴ * M = R₁ := by rw [h₁, (cancel hQ₁ _).1]
+  have h₂' : Q₂ᴴ * M = R₂ := by rw [h₂, (cancel hQ₂ _).1]
+  have hd : IsUnit R₂.det := by
+    rw [h₂, det_mul] at hM
+    exact isUnit_iff_ne_zero.mpr (right_ne_zero_of_mul hM)
+  let _ := invertibleOfIsUnitDet R₂ hd
+  -- `W = Q₁ᴴ Q₂ = R₁ R₂⁻¹` is unitary and upper triangular, hence a diagonal matrix
+  set W := Q₁ᴴ * Q₂ with hW
+  have hWu : W ∈ unitary (Matrix n n 𝕜) := mul_mem (Unitary.star_mem hQ₁) hQ₂
+  have hWt : W.IsUpperTriangular := by
+    have hQ : Q₂ = M * R₂⁻¹ := by rw [h₂, Matrix.mul_assoc, mul_nonsing_inv _ hd, Matrix.mul_one]
+    rw [hW, hQ, ← Matrix.mul_assoc, h₁']
+    exact hR₁.mul (blockTriangular_inv_of_blockTriangular hR₂)
+  have hWd : diagonal W.diag = W := by
+    refine ((mem_comap_toUnits_upperTriangularGroup_iff (U := ⟨W, hWu⟩)).1 ?_).diagonal_diag
+    rw [Subgroup.mem_comap, UpperTriangularGroup.mem_iff, Unitary.val_toUnits_apply]
+    exact hWt
+  refine ⟨W.diag, fun i ↦ ?_, ?_, ?_⟩
+  · rw [← hWd, diagonal_mem_unitary, Pi.mem_unitary_iff] at hWu
+    exact CStarRing.norm_of_mem_unitary (hWu i)
+  · rw [hWd, hW, (cancel hQ₁ _).2]
+  · rw [hWd, hW, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, ← h₁',
+      (cancel hQ₁ _).2, h₂']
+
+end Phase
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [LinearOrder n]
+
+/-- **Uniqueness of square QR factorizations with positive diagonal.** Two QR factorizations
+`Q₁ R₁ = Q₂ R₂` of the same square matrix, with unitary `Q₁`, `Q₂` and upper triangular `R₁`,
+`R₂` with positive real diagonals, coincide. -/
+theorem eq_and_eq_of_mul_eq_mul_of_pos {Q₁ Q₂ R₁ R₂ : Matrix n n 𝕜}
+    (hQ₁ : Q₁ ∈ unitary (Matrix n n 𝕜)) (hQ₂ : Q₂ ∈ unitary (Matrix n n 𝕜))
+    (hR₁ : R₁.IsUpperTriangular) (hR₂ : R₂.IsUpperTriangular)
+    (hp₁ : ∀ i, 0 < RCLike.re (R₁ i i) ∧ RCLike.im (R₁ i i) = 0)
+    (hp₂ : ∀ i, 0 < RCLike.re (R₂ i i) ∧ RCLike.im (R₂ i i) = 0) (h : Q₁ * R₁ = Q₂ * R₂) :
+    Q₁ = Q₂ ∧ R₁ = R₂ := by
+  have hpos₁ (i : n) : 0 < R₁ i i := RCLike.pos_iff.mpr (hp₁ i)
+  have hpos₂ (i : n) : 0 < R₂ i i := RCLike.pos_iff.mpr (hp₂ i)
+  have hdet : (Q₁ * R₁).det ≠ 0 := by
+    have hQ : IsUnit Q₁ := (Unitary.toUnits ⟨Q₁, hQ₁⟩).isUnit
+    rw [det_mul, det_of_isUpperTriangular hR₁]
+    exact mul_ne_zero ((isUnit_iff_isUnit_det Q₁).mp hQ).ne_zero
+      (Finset.prod_ne_zero_iff.mpr fun i _ ↦ (hpos₁ i).ne')
+  obtain ⟨s, hs, hQ, hR⟩ := exists_phase_of_mul_eq_mul hdet hQ₁ hQ₂ hR₁ hR₂ rfl h
+  -- each phase `star (s i) = R₂ i i / R₁ i i` is positive of norm `1`, hence `1`
+  have hs1 : s = fun _ ↦ 1 := by
+    funext i
+    have hi : R₂ i i = star (s i) * R₁ i i := by
+      rw [hR, diagonal_conjTranspose, diagonal_mul, Pi.star_apply]
+    have hpos : 0 < star (s i) := by
+      simpa [hi, (hpos₁ i).ne'] using div_pos (hpos₂ i) (hpos₁ i)
+    have h1 : star (s i) = 1 := by
+      rw [← RCLike.norm_of_nonneg' hpos.le, norm_star, hs, RCLike.ofReal_one]
+    simpa using congrArg star h1
+  rw [hs1, diagonal_one, Matrix.mul_one] at hQ
+  rw [hs1, diagonal_one, conjTranspose_one, Matrix.one_mul] at hR
+  exact ⟨hQ.symm, hR.symm⟩
+
+end TauCeti

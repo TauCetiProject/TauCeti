@@ -37,6 +37,7 @@ an involutive automorphism of `H` whose fixed points are the unitary elements of
 
 * `TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply`: the inverse unitary equivalence
   agrees with `Unitary.toUnits` after coercion to units.
+* `TauCeti.unitaryEquivOfEq`: a subgroup `H = unitarySubgroup Mˣ` is equivalent to `unitary M`.
 
 * `Unitary.prodEquiv`: `unitary (A × B)` is multiplicatively equivalent to
   `unitary A × unitary B`.
@@ -202,6 +203,22 @@ theorem coe_unitarySubgroupUnitsEquiv_symm_apply {M : Type*} [Monoid M] [StarMul
   apply Units.ext
   exact (val_unitarySubgroupUnitsEquiv_symm_apply_coe u).trans
     (Unitary.val_toUnits_apply u).symm
+
+/-- A subgroup `H = unitarySubgroup Mˣ` of `Mˣ` is multiplicatively equivalent to `unitary M`. -/
+def unitaryEquivOfEq {M : Type*} [Monoid M] [StarMul M] {H : Subgroup Mˣ}
+    (h : H = unitarySubgroup Mˣ) : H ≃* unitary M :=
+  (MulEquiv.subgroupCongr h).trans unitarySubgroupUnitsEquiv
+
+/-- The identification `H ≃* unitary M` keeps the underlying element. -/
+@[simp]
+theorem coe_unitaryEquivOfEq {M : Type*} [Monoid M] [StarMul M] {H : Subgroup Mˣ}
+    (h : H = unitarySubgroup Mˣ) (g : H) : (unitaryEquivOfEq h g : M) = ((g : Mˣ) : M) := (rfl)
+
+/-- The identification `unitary M ≃* H` keeps the underlying element. -/
+@[simp]
+theorem coe_unitaryEquivOfEq_symm {M : Type*} [Monoid M] [StarMul M] {H : Subgroup Mˣ}
+    (h : H = unitarySubgroup Mˣ) (a : unitary M) : (((unitaryEquivOfEq h).symm a : Mˣ) : M) = a :=
+  (rfl)
 
 section StarInv
 

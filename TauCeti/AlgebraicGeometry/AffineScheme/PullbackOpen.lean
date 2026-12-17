@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
-import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.RingTheory.Localization.Pullback
 
 /-!
@@ -80,21 +80,17 @@ theorem isOpenImmersion_ι_comp_SpecMap (h : IsPullback i j f g)
     IsOpenImmersion (W.ι ≫ Spec.map j) := by
   choose a haB haC using fun k ↦
     Types.exists_of_isPullback (h.map (forget CommRingCat)) (b k) (c k) (hbc k)
-  apply IsZariskiLocalAtTarget.of_range_subset_iSup
-    (P := @IsOpenImmersion) (fun k ↦ PrimeSpectrum.basicOpen (a k))
-  · rintro _ ⟨x, rfl⟩
-    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.mp (hW x.property)
-    rw [← haC k] at hk
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨k, hk⟩
+  apply (Spec.map j).isOpenImmersion_ι_comp_of_le_iSup (fun k ↦ PrimeSpectrum.basicOpen (a k)) W
+  · refine hW.trans (iSup_mono fun k ↦ ?_)
+    have haC' : j (a k) = c k := by simpa using haC k
+    rw [SpecMap_preimage_basicOpen, haC']
+    exact le_rfl
   · intro k
-    let U : (Spec A).Opens := PrimeSpectrum.basicOpen (a k)
     have hfk : IsIso (Spec.map f ∣_
         (PrimeSpectrum.basicOpen (i (a k)) : (Spec B).Opens)) :=
       (congrArg (fun r : B ↦ IsIso (Spec.map f ∣_
         (PrimeSpectrum.basicOpen r : (Spec B).Opens))) (haB k)).mpr (hf k)
     have := h.isIso_SpecMap_morphismRestrict_basicOpen (a k) hfk
-    have : IsOpenImmersion ((W.ι ∣_ (Spec.map j ⁻¹ᵁ U)) ≫ (Spec.map j ∣_ U)) :=
-      inferInstance
-    exact (morphismRestrict_comp W.ι (Spec.map j) U) ▸ this
+    infer_instance
 
 end CategoryTheory.IsPullback

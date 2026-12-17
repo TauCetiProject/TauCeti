@@ -63,7 +63,7 @@ noncomputable def friedrichsOp (h k : ℝ) (a : Fin n → (Fin n → ℤ) → Ma
     (v : State n N) (j : Fin n → ℤ) :
     friedrichsOp h k a v j = ∑ i, ((2 * n : ℝ)⁻¹ • (v (j + Pi.single i 1) + v (j - Pi.single i 1)) -
       (k / (2 * h)) • (a i j *ᵥ (v (j + Pi.single i 1) - v (j - Pi.single i 1)))) := by
-  rw [friedrichsOp, LinearMap.sum_apply, Finset.sum_apply']
+  rw [friedrichsOp, LinearMap.sum_apply, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [sub_eq_add_neg, mulVec_add, mulVec_neg]
 
@@ -104,8 +104,8 @@ theorem friedrichsOp_eq_sum_sub_smul_sum (h k : ℝ)
       ∑ i, (2 * n : ℝ)⁻¹ • (shift (Pi.single i 1) v + shift (-Pi.single i 1) v) -
         k • ∑ i, fieldMulVec (a i) (ctrQuot h (Pi.single i 1) v) := by
   ext j : 1
-  simp only [friedrichsOp_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finset.sum_apply',
-    Finsupp.add_apply, shift_apply, fieldMulVec_apply, ctrQuot_apply, mulVec_smul, Finset.smul_sum,
+  simp only [friedrichsOp_apply, sub_apply, smul_apply, sum_apply,
+    add_apply, shift_apply, fieldMulVec_apply, ctrQuot_apply, mulVec_smul, Finset.smul_sum,
     ← Finset.sum_sub_distrib, ← sub_eq_add_neg]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [smul_smul, div_eq_mul_inv]
@@ -231,7 +231,7 @@ theorem abs_le_of_mem_support_friedrichsStep {J : ℤ} {v g : State n N}
   have hvj : v j = 0 := hzero fun hm ↦ (hv j hm l).trans (by lia)
   have hgj : g j = 0 := hzero fun hm ↦ (hg j hm l).trans (by lia)
   rw [friedrichsStep_def, friedrichsOp_eq_sum_sub_smul_sum]
-  simp only [Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finset.sum_apply',
+  simp only [add_apply, sub_apply, smul_apply, sum_apply,
     fieldMulVec_apply, hp, hm, hctr, hvj, hgj, add_zero, smul_zero, mulVec_zero,
     Finset.sum_const_zero, sub_zero]
 

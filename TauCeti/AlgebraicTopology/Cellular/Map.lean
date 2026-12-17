@@ -95,7 +95,6 @@ lemma skeletonBasePairMap_comp_inclusion {n m : ℕ} (h : n ≤ m) :
     -- The pair subspace objects and their skeletal presentations agree at default transparency.
     erw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
       skeletonBasePairInclusion_snd_apply, skeletonBasePairInclusion_snd_apply]
-    rfl
   · simp only [MorphismProperty.Comma.comp_right, skeletonBasePairMap_fst]
     have hC : (skeletonBasePairInclusion C h).right =
         TopCat.ofHom (ContinuousMap.inclusion

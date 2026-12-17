@@ -79,7 +79,7 @@ def gradedDivisorCone (a : Phi.Ray → ℤ) : PointedCone R ((N →+ R) × R) wh
     simpa [add_mul, add_add_add_comm] using add_nonneg (hx rho) (hy rho)
   zero_mem' rho := by simp
   smul_mem' c x hx rho := by
-    simpa [← Nonneg.coe_smul, mul_add, mul_assoc] using mul_nonneg c.property (hx rho)
+    simpa [← Nonneg.coe_smul, mul_add, mul_assoc] using mul_nonneg c.val_nonneg (hx rho)
 
 variable {Phi R}
 

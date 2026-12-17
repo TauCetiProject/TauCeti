@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Lie.Graded.Quotient
 public import TauCeti.Algebra.Lie.Graded.Supported
 public import TauCeti.Algebra.Lie.Quotient
 public import TauCeti.Algebra.PositiveDegrees.Scale.Grading
 public import Mathlib.Algebra.Lie.Nilpotent
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Degree ideals and nilpotent truncations
@@ -261,6 +263,29 @@ theorem mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot {k : ℕ} {n : N}
   exact ⟨d.mem_cutoff.mpr ⟨hp.1, le_of_not_gt fun h => hn (d.truncatedGrading_eq_bot ℒ h)⟩,
     hp.2⟩
 
+/-- Summing the homogeneous components in the cutoff recovers a truncated element. -/
+theorem sum_homogeneousComponent_cutoff (k : ℕ) (z : d.truncatedLie ℒ k) :
+    (∑ n : d.cutoff k, homogeneousComponent (d.truncatedGrading ℒ k) n.val z) = z := by
+  classical
+  let G := d.truncatedGrading ℒ k
+  let s := (d.finite_cutoff k).toFinset
+  rw [← Finset.sum_subtype s (fun n => (d.finite_cutoff k).mem_toFinset)
+    (fun n => homogeneousComponent G n z)]
+  simp only [homogeneousComponent_apply]
+  have hs : (DirectSum.decompose G z).support ⊆ s := by
+    intro n hn
+    rw [Set.Finite.mem_toFinset]
+    have hn' := (DirectSum.mem_support_decompose_iff G).mp hn
+    refine (d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ ?_).1
+    intro he
+    have hm := homogeneousComponent_mem G n z
+    have he' : G n = ⊥ := he
+    rw [he', Submodule.mem_bot, homogeneousComponent_apply] at hm
+    exact hn' hm
+  exact (DFinsupp.sum_of_support_subset (f := DirectSum.decompose G z)
+    (g := fun n (a : G n) => a.val) hs
+    (fun n _ => ZeroMemClass.coe_zero (G n))).symm.trans (DirectSum.sum_support_decompose G z)
+
 /-- The surjective transition from the truncation of order `l` to the truncation of order
 `k ≤ l`. -/
 def truncationMap {k l : ℕ} (h : k ≤ l) : d.truncatedLie ℒ l →ₗ⁅R⁆ d.truncatedLie ℒ k :=
@@ -314,6 +339,18 @@ theorem ker_truncationMap_eq_iSup {k l : ℕ} (h : k ≤ l) :
     · rw [d.truncatedGrading_eq_bot ℒ (lt_of_not_ge hn)]
       exact bot_le
   · exact iSup_le fun n => le_iSup_of_le ⟨n, n.property.1⟩ le_rfl
+
+/-- A nonzero component of a kernel element has degree strictly above the target
+cutoff and at most the source cutoff. -/
+theorem degree_bounds_of_homogeneousComponent_ne_zero_of_mem_ker_truncationMap
+    {k l : ℕ} (h : k ≤ l) {z : d.truncatedLie ℒ l} (hz : z ∈ (d.truncationMap ℒ h).ker)
+    {n : N} (hn : homogeneousComponent (d.truncatedGrading ℒ l) n z ≠ 0) :
+    (k : ℤ) < d.degree n ∧ d.degree n ≤ l := by
+  rw [← LieSubmodule.mem_toSubmodule, d.ker_truncationMap_eq_iSup ℒ h] at hz
+  by_contra hne
+  rw [homogeneousComponent_apply] at hn
+  exact hn ((TauCeti.DirectSum.mem_iSup_iff_decompose_eq_zero (d.truncatedGrading ℒ l)
+    {m | (k : ℤ) < d.degree m ∧ d.degree m ≤ l}).mp hz n hne)
 
 /-- A truncation transition maps each homogeneous piece onto the corresponding piece. -/
 theorem map_truncationMap_truncatedGrading {k l : ℕ} (h : k ≤ l) (n : N) :

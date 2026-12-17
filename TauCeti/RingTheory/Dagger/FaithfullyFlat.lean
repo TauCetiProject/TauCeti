@@ -157,7 +157,7 @@ private theorem exists_algHom_comp_toTate_eq (J : Ideal (W σ)) [Module.Finite K
   have hρ0 : 0 < ‖c‖ := zero_lt_one.trans hc
   have : Fact (0 < ‖c‖) := ⟨hρ0⟩
   let θ := (Ideal.Quotient.mkₐ K J).comp (ofRestricted (σ := σ) hc fun _ ↦ le_rfl)
-  have hS : IsAffinoidAlgebra K (T[‖c‖] σ ⧸ RingHom.ker θ) :=
+  have hS : IsAffinoidAlgebra K (T[‖c‖] σ ⧸ RingHom.ker (θ : T[‖c‖] σ →+* W σ ⧸ J)) :=
     (isAffinoidAlgebra_isRestricted_of_pow_eq_norm (r := fun _ : σ ↦ ‖c‖) fun _ ↦
       ⟨1, one_pos, Units.mk0 c (norm_pos_iff.mp hρ0), pow_one _⟩).quotient _
   exact exists_algHom_comp_toTate_eq_of_algEquiv J hS
@@ -166,40 +166,44 @@ private theorem exists_algHom_comp_toTate_eq (J : Ideal (W σ)) [Module.Finite K
 /-- **Finite quotients of the Monsky–Washnitzer algebra and of the Tate algebra agree.** An ideal
 `J` of `W` whose quotient is finite-dimensional over `K` satisfies `J T ∩ W = J`. -/
 private theorem comap_map_toTate_of_finite (J : Ideal (W σ)) [Module.Finite K (W σ ⧸ J)] :
-    (J.map (toTate σ K)).comap (toTate σ K) = J := by
+    (J.map (toTate σ K : W σ →+* T σ)).comap (toTate σ K : W σ →+* T σ) = J := by
   refine le_antisymm (fun f hf ↦ ?_) Ideal.le_comap_map
   obtain ⟨ψ, hψ⟩ := exists_algHom_comp_toTate_eq J
   -- `ψ` kills `J T`, because it kills the image of `J`.
-  have hker : J.map (toTate σ K) ≤ RingHom.ker ψ :=
+  have hker : J.map (toTate σ K : W σ →+* T σ) ≤ RingHom.ker (ψ : T σ →+* W σ ⧸ J) :=
     Ideal.map_le_iff_le_comap.mpr fun j hj ↦ by
-      rw [Ideal.mem_comap, RingHom.mem_ker, ← AlgHom.comp_apply, hψ,
+      rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+        ← AlgHom.comp_apply, hψ,
         Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
       exact hj
   have := hker hf
-  rwa [RingHom.mem_ker, ← AlgHom.comp_apply, hψ, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.eq_zero_iff_mem] at this
+  rwa [RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, ← AlgHom.comp_apply, hψ,
+    Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at this
 
 /-- **Finite quotients of the Monsky–Washnitzer algebra are quotients of the Tate algebra.** For an
 ideal `J` of `W` of finite codimension, the map `W ⧸ J → T ⧸ J T` is bijective. -/
 theorem quotientMap_map_toTate_bijective (J : Ideal (W σ)) [Module.Finite K (W σ ⧸ J)] :
-    Function.Bijective (Ideal.quotientMapₐ (J.map (toTate σ K)) (toTate σ K)
+    Function.Bijective (Ideal.quotientMapₐ (J.map (toTate σ K : W σ →+* T σ)) (toTate σ K)
       Ideal.le_comap_map) := by
   refine ⟨Ideal.quotientMap_injective' (H := Ideal.le_comap_map) (comap_map_toTate_of_finite J).le,
     fun y ↦ ?_⟩
-  have : Module.Finite K (W σ ⧸ (J.map (toTate σ K)).comap (toTate σ K)) := by
+  have : Module.Finite K
+      (W σ ⧸ (J.map (toTate σ K : W σ →+* T σ)).comap (toTate σ K : W σ →+* T σ)) := by
     rw [comap_map_toTate_of_finite]
     infer_instance
-  obtain ⟨x, hx⟩ := (quotientMap_toTate_bijective_of_finite (J.map (toTate σ K))).2 y
+  obtain ⟨x, hx⟩ := (quotientMap_toTate_bijective_of_finite (J.map (toTate σ K : W σ →+* T σ))).2 y
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
   exact ⟨Ideal.Quotient.mk J f, by simpa using hx⟩
 
 /-- The infinitesimal neighbourhoods of `W` and `T` at a maximal ideal `𝔫` of `T` agree. -/
 private theorem quotientMap_map_pow_comap_toTate_bijective (𝔫 : Ideal (T σ)) [𝔫.IsMaximal]
-    (k : ℕ) : Function.Bijective (Ideal.quotientMap ((𝔫.comap (toTate σ K) ^ k).map (toTate σ K))
+    (k : ℕ) : Function.Bijective (Ideal.quotientMap
+      ((𝔫.comap (toTate σ K : W σ →+* T σ) ^ k).map (toTate σ K : W σ →+* T σ))
       (toTate σ K).toRingHom Ideal.le_comap_map) := by
-  have : (𝔫.comap (toTate σ K)).IsMaximal := isAffinoidAlgebra_tate.comap_isMaximal _ 𝔫
-  have := finite_quotient_pow (𝔫.comap (toTate σ K)) k
-  exact quotientMap_map_toTate_bijective (𝔫.comap (toTate σ K) ^ k)
+  have : (𝔫.comap (toTate σ K : W σ →+* T σ)).IsMaximal :=
+    isAffinoidAlgebra_tate.comap_isMaximal _ 𝔫
+  have := finite_quotient_pow (𝔫.comap (toTate σ K : W σ →+* T σ)) k
+  exact quotientMap_map_toTate_bijective (𝔫.comap (toTate σ K : W σ →+* T σ) ^ k)
 
 /-- **The Tate algebra is faithfully flat over the Monsky–Washnitzer algebra.** -/
 theorem faithfullyFlat_toTate : (toTate σ K).toRingHom.FaithfullyFlat := by
@@ -213,14 +217,14 @@ theorem faithfullyFlat_toTate : (toTate σ K).toRingHom.FaithfullyFlat := by
   -- A proper ideal lies in a maximal ideal `m`, and `m T` is a maximal ideal of `T`.
   obtain ⟨m, hm, hIm⟩ := I.exists_le_maximal hI
   rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff] at h
-  have h' : I.map (toTate σ K) = ⊤ := h
+  have h' : I.map (toTate σ K : W σ →+* T σ) = ⊤ := h
   exact (isMaximal_map_toTate m).ne_top (top_le_iff.mp (h' ▸ Ideal.map_mono hIm))
 
 /-- Extension to the Tate algebra followed by contraction recovers every ideal of the
 Monsky–Washnitzer algebra, by faithful flatness. -/
 @[simp]
 theorem _root_.Ideal.comap_map_toTate (J : Ideal (W σ)) :
-    (J.map (toTate σ K)).comap (toTate σ K) = J := by
+    (J.map (toTate σ K : W σ →+* T σ)).comap (toTate σ K : W σ →+* T σ) = J := by
   let := (toTate σ K).toRingHom.toAlgebra
   have : Module.FaithfullyFlat (W σ) (T σ) := faithfullyFlat_toTate
   exact J.comap_map_eq_self_of_faithfullyFlat (B := T σ)

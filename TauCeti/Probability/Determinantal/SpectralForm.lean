@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.Probability.Determinantal.Kernel
+public import TauCeti.Probability.Determinantal.Kernel.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!

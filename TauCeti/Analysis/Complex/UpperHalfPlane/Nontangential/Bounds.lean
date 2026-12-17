@@ -248,7 +248,7 @@ theorem upperHalfPlanePoissonLIntegral_le_of_mem_nontangentialCone_one {g : ℝ 
       ← withDensity_indicator measurableSet_Icc.compl,
       lintegral_withDensity_eq_lintegral_mul₀ (hg.indicator measurableSet_Icc.compl)
         hk.aemeasurable]
-    refine lintegral_indicator_compl_mul_upperHalfPlanePoissonKernel_le hg fun s hs => ?_
+    refine lintegral_indicator_compl_mul_upperHalfPlanePoissonKernel_le fun s hs => ?_
     have hs' : R + 2 ≤ |s| := by
       have hR : 0 ≤ R := (abs_nonneg x).trans hx
       simp only [mem_Icc, not_and_or, not_le] at hs

@@ -85,7 +85,7 @@ theorem support_semicircleMeasure : semicircleMeasure.support = Icc (-1) 1 := by
   rw [semicircleMeasure, support_map_affine,
     support_betaMeasure (show (0 : ℝ) < 3 / 2 by norm_num)
       (show (0 : ℝ) < 3 / 2 by norm_num)]
-  simp only [add_comm (-1 : ℝ), image_affine_Icc' (by norm_num : (0 : ℝ) < 2)]
+  simp only [add_comm (-1 : ℝ), image_affine_Icc (by norm_num : (0 : ℝ) < 2)]
   norm_num
 
 /-- The natural moments of the semicircle law, as the affine binomial expansion of the moments

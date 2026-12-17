@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The coarse-grid bound for multigrid convergence
@@ -55,11 +56,9 @@ theorem norm_coarseSolve_le {ℓ ν : ℕ} {C_S C_p : ℝ} (hCp : 0 ≤ C_p)
       _ ≤ ‖H.smoother (ℓ + 1) ^ ν‖ + ‖H.twoGridMatrix ν 0 ℓ‖ := norm_sub_le _ _
       _ ≤ _ := add_le_add hS le_rfl
   -- Apply the lower bound for prolongation to the coarse solve of each fine vector.
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by
+  refine Matrix.l2_opNorm_le_of_forall_norm_mulVec_le _ (by
     have hCS := (norm_nonneg _).trans hS
     positivity) fun x ↦ ?_
-  simp only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap', Matrix.toLpLin_apply]
   calc
     ‖WithLp.toLp 2 (B *ᵥ WithLp.ofLp x)‖ ≤
         C_p * ‖WithLp.toLp 2 ((H.prol ℓ * B) *ᵥ WithLp.ofLp x)‖ := by

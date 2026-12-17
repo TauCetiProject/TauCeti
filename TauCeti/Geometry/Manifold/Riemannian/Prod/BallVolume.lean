@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod
 An intrinsic ball in a Riemannian product is contained in the rectangle of the
 factor balls. Its volume is therefore bounded above by the product of their volumes.
 The rectangle of two balls with radii summing to the given radius gives a lower bound.
+The exact volume is an integral over the factor slices of the squared-distance inequality.
 
 ## References
 
@@ -67,6 +68,24 @@ theorem le_riemannianVolume_riemannianEDist_lt_prod (p : M × N) (r s : ℝ≥0�
   rw [riemannianVolume_prod, ← Measure.prod_prod]
   exact measure_mono fun q hq ↦
     (Manifold.riemannianEDist_prod_le_add q p).trans_lt (ENNReal.add_lt_add hq.1 hq.2)
+
+/-- The volume of an intrinsic product ball is the integral of the volumes of its factor slices.
+At a fixed first coordinate the second coordinate satisfies the squared-distance inequality. -/
+theorem riemannianVolume_riemannianEDist_lt_prod_eq_lintegral
+    (p : M × N) (r : ℝ≥0∞) :
+    riemannianVolume (I.prod J) (M × N) {q | riemannianEDist (I.prod J) q p < r} =
+      ∫⁻ x, riemannianVolume J N
+        {y | riemannianEDist I x p.1 ^ 2 + riemannianEDist J y p.2 ^ 2 < r ^ 2}
+        ∂riemannianVolume I M := by
+  have hball : MeasurableSet {q | riemannianEDist (I.prod J) q p < r} := by
+    simpa only [riemannianEDist_comm] using
+      (Manifold.isOpen_setOfPred_riemannianEDist_lt (I.prod J) p r).measurableSet
+  rw [riemannianVolume_prod, Measure.prod_apply hball]
+  refine lintegral_congr fun x ↦ congrArg (riemannianVolume J N) ?_
+  ext y
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq]
+  rw [← Manifold.riemannianEDist_prod_sq (x, y) p]
+  exact (ENNReal.pow_lt_pow_left_iff two_ne_zero).symm
 
 end Product
 

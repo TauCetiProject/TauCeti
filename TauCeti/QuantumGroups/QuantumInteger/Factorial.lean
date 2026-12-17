@@ -472,6 +472,12 @@ theorem laurentQuantumFactorial_def (n : ℕ) :
     laurentQuantumFactorial n = ∏ j ∈ range n, laurentQuantumInteger (j + 1) :=
   (rfl)
 
+/-- The symmetric quantum factorial is invariant under inversion of the Laurent variable. -/
+@[simp]
+theorem invert_laurentQuantumFactorial (n : ℕ) :
+    invert (laurentQuantumFactorial n) = laurentQuantumFactorial n := by
+  simp [laurentQuantumFactorial_def]
+
 /-- `[0]_v! = 1`. -/
 @[simp]
 theorem laurentQuantumFactorial_zero : laurentQuantumFactorial 0 = 1 := by

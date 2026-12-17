@@ -37,8 +37,10 @@ Together with the fact that the elements of `EO(Q)` fixing every singular point 
 of `EO(Q)` to two statements, by Iwasawa's criterion: that `EO(Q)` is perfect, and that its action
 on the singular points is quasiprimitive
 (`QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup`).
-Neither of the two is proved here; classically, the central quotient is simple when moreover `V`
-has finite dimension at least five (Taylor, Chapter 11).
+Neither of the two is proved here. Both hold when moreover the dimension of `V` is greater than
+four, and the central quotient is then simple
+(`QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_four_lt_rank` in
+`TauCeti/LinearAlgebra/QuadraticForm/Transvection/Simple.lean`; Taylor, Chapter 11).
 
 ## Main definitions
 

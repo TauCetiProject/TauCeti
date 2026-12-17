@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.ReImTopology
+public import TauCeti.Analysis.Sobolev.Local.Iterated
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Completion
 public import TauCeti.MeasureTheory.Function.MemLpLoc
@@ -59,8 +60,9 @@ arbitrary normed targets.
 completion of its target (`TauCeti.HasWeakFDerivInCompletionOn`) and every witness kept in the
 original normed space. It needs no completeness anywhere, so continuous linear maps into any
 normed space preserve it, and for complete targets it is `MemWkpLoc`
-(`TauCeti.memWkpLocInCompletion_iff_memWkpLoc`). The elementary operations on `MemWkpLoc` are
-derived from those on the completion-tested class.
+(`TauCeti.memWkpLocInCompletion_iff_memWkpLoc`). The algebraic operations on `MemWkpLoc` below are
+derived from those on the completion-tested class. The definition and its restriction and
+derivative-order API are in `TauCeti.Analysis.Sobolev.Local.Iterated`.
 
 ## References
 
@@ -101,58 +103,7 @@ theorem memLpLoc_inter_setOf_im_nonneg_iff {Ω : Opens ℂ} :
 
 variable [NormedSpace ℝ F] [NormedSpace ℝ G]
 
-/-- The iterated weak derivatives through order `k` exist on `interior U` and are `Lᵖ` on
-every compact subset of `U`, including compact sets reaching its boundary.
-The first derivative takes values in `ℂ →L[ℝ] F`; higher derivatives iterate this construction.
-No integrability at infinity or boundary trace is required. -/
-def MemWkpLoc (p : ENNReal) (U : Set ℂ) :
-    (k : ℕ) → {F : Type*} → [NormedAddCommGroup F] → [NormedSpace ℝ F] → (ℂ → F) → Prop
-  | 0, _, _, _, f => MemLpLoc p U f
-  | k + 1, F, _, _, f => MemLpLoc p U f ∧
-      ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume (Opens.interior U) f D ∧ MemWkpLoc p U k D
-
 variable {Ω : Opens ℂ} {k l : ℕ}
-
-/-- At order zero the local Sobolev class is exactly the local `Lᵖ` class. -/
-@[simp]
-theorem memWkpLoc_zero_iff : MemWkpLoc p U 0 f ↔ MemLpLoc p U f := Iff.rfl
-
-/-- The successor-order characterization supplies a weak derivative in the preceding class. -/
-theorem memWkpLoc_succ_iff : MemWkpLoc p U (k + 1) f ↔ MemLpLoc p U f ∧
-    ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume (Opens.interior U) f D ∧
-      MemWkpLoc p U k D := Iff.rfl
-
-/-- On an open domain, the successor-order weak derivative is tested on the domain itself. -/
-theorem memWkpLoc_succ_iff_of_isOpen : MemWkpLoc p Ω (k + 1) f ↔ MemLpLoc p Ω f ∧
-    ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume Ω f D ∧ MemWkpLoc p Ω k D := by
-  simp only [memWkpLoc_succ_iff, Opens.interior_coe]
-
-/-- Every local Sobolev function is locally `Lᵖ`. -/
-theorem MemWkpLoc.memLpLoc (hf : MemWkpLoc p U k f) : MemLpLoc p U f := by
-  cases k with
-  | zero => exact hf
-  | succ k => exact hf.1
-
-/-- A positive-order local Sobolev function has a weak derivative of the preceding order. -/
-theorem MemWkpLoc.exists_weakFDeriv (hf : MemWkpLoc p U (k + 1) f) :
-    ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume (Opens.interior U) f D ∧
-      MemWkpLoc p U k D := hf.2
-
-/-- On an open domain, positive-order membership gives a weak derivative on that domain. -/
-theorem MemWkpLoc.exists_weakFDeriv_of_isOpen (hf : MemWkpLoc p Ω (k + 1) f) :
-    ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume Ω f D ∧ MemWkpLoc p Ω k D :=
-  (memWkpLoc_succ_iff_of_isOpen.mp hf).2
-
-/-- Positive-order membership retains the completeness required by weak derivatives. -/
-theorem MemWkpLoc.completeSpace (hf : MemWkpLoc p U (k + 1) f) : CompleteSpace F := by
-  obtain ⟨D, hD, _⟩ := hf.exists_weakFDeriv
-  exact hD.completeSpace
-
-/-- Membership of positive order retains the completeness required by weak derivatives. -/
-theorem MemWkpLoc.completeSpace_of_ne_zero (hf : MemWkpLoc p U k f) (hk : k ≠ 0) :
-    CompleteSpace F := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  exact hf.completeSpace
 
 /-! ### Completion-tested local Sobolev classes
 
@@ -234,7 +185,7 @@ which is only needed in positive order. -/
 theorem MemWkpLocInCompletion.memWkpLoc (h : MemWkpLocInCompletion p U k f)
     (hF : k ≠ 0 → CompleteSpace F) : MemWkpLoc p U k f := by
   cases k with
-  | zero => exact h
+  | zero => exact memWkpLoc_zero_iff.2 h
   | succ k =>
     have := hF k.succ_ne_zero
     exact memWkpLocInCompletion_iff_memWkpLoc.1 h
@@ -417,16 +368,6 @@ theorem _root_.ContinuousLinearEquiv.comp_memWkpLocInCompletion_iff (e : F ≃L[
 
 /-! ### Operations on `MemWkpLoc` -/
 
-/-- Restriction preserves the interior weak derivatives and the bounds on compact subsets. -/
-theorem MemWkpLoc.mono (hf : MemWkpLoc p U k f) (hVU : V ⊆ U) :
-    MemWkpLoc p V k f :=
-  (hf.memWkpLocInCompletion.mono hVU).memWkpLoc hf.completeSpace_of_ne_zero
-
-/-- Almost-everywhere changes of the function preserve its local Sobolev class. -/
-theorem MemWkpLoc.congr_ae (hf : MemWkpLoc p U k f)
-    (hfg : f =ᵐ[volume.restrict U] g) : MemWkpLoc p U k g :=
-  (hf.memWkpLocInCompletion.congr_ae hfg).memWkpLoc hf.completeSpace_of_ne_zero
-
 /-- Restricting to a subset preserves the local Sobolev class of any function agreeing with the
 original one on that subset. -/
 theorem MemWkpLoc.congr_mono (hf : MemWkpLoc p U k f) (hgf : Set.EqOn g f V) (hVU : V ⊆ U) :
@@ -456,14 +397,6 @@ theorem MemWkpLoc.memLpLoc_of_hasWeakFDerivOn (hf : MemWkpLoc p Ω 1 f)
 theorem MemWkpLoc.mono_exponent (hf : MemWkpLoc p U k f) (hqp : q ≤ p) :
     MemWkpLoc q U k f :=
   (hf.memWkpLocInCompletion.mono_exponent hqp).memWkpLoc hf.completeSpace_of_ne_zero
-
-/-- Dropping the top derivative preserves local Sobolev membership. -/
-theorem MemWkpLoc.of_succ (hf : MemWkpLoc p U (k + 1) f) : MemWkpLoc p U k f :=
-  hf.memWkpLocInCompletion.of_succ.memWkpLoc fun _ ↦ hf.completeSpace
-
-/-- Membership at any smaller derivative order follows from membership at a larger one. -/
-theorem MemWkpLoc.of_le (hf : MemWkpLoc p U k f) (hlk : l ≤ k) : MemWkpLoc p U l f :=
-  (hf.memWkpLocInCompletion.of_le hlk).memWkpLoc fun hl ↦ hf.completeSpace_of_ne_zero (by omega)
 
 /-- The zero function lies in every local Sobolev class with complete codomain. -/
 @[simp]
@@ -541,11 +474,12 @@ through order `k` on `U`, with bounds reaching its boundary, for every exponent.
 theorem _root_.ContDiffOn.memWkpLoc [CompleteSpace F]
     (hf : ContDiffOn ℝ k f (Ω : Set ℂ)) (hU : U ⊆ Ω) : MemWkpLoc p U k f := by
   induction k generalizing F with
-  | zero => exact (hf.continuousOn.mono hU).memLpLoc
+  | zero => exact memWkpLoc_zero_iff.2 (hf.continuousOn.mono hU).memLpLoc
   | succ k ih =>
     have hD : ContDiffOn ℝ k (fderiv ℝ f) (Ω : Set ℂ) :=
       hf.fderiv_of_isOpen Ω.isOpen (by simp)
-    refine ⟨(hf.continuousOn.mono hU).memLpLoc, fderiv ℝ f, ?_, ih hD⟩
+    refine memWkpLoc_succ_iff.2
+      ⟨(hf.continuousOn.mono hU).memLpLoc, fderiv ℝ f, ?_, ih hD⟩
     exact (hf.of_le (by simp)).hasWeakFDerivOn_fderiv.mono (interior_subset.trans hU)
 
 /-- **`Cᵏ` up to the boundary.** A map that is `Cᵏ` on a set `U` of unique differentiability, such
@@ -555,9 +489,10 @@ within `U`, which is continuous up to the boundary of `U`. -/
 theorem _root_.ContDiffOn.memWkpLoc_of_uniqueDiffOn [CompleteSpace F]
     (hf : ContDiffOn ℝ k f U) (hU : UniqueDiffOn ℝ U) : MemWkpLoc p U k f := by
   induction k generalizing F with
-  | zero => exact hf.continuousOn.memLpLoc
+  | zero => exact memWkpLoc_zero_iff.2 hf.continuousOn.memLpLoc
   | succ k ih =>
-    refine ⟨hf.continuousOn.memLpLoc, fderivWithin ℝ f U, ?_, ih (hf.fderivWithin hU le_rfl)⟩
+    refine memWkpLoc_succ_iff.2
+      ⟨hf.continuousOn.memLpLoc, fderivWithin ℝ f U, ?_, ih (hf.fderivWithin hU le_rfl)⟩
     -- on the interior of `U` the derivative within `U` is the classical derivative
     refine ((hf.of_le (by simp)).mono interior_subset).hasWeakFDerivOn_fderiv.congr_ae_deriv
       ((ae_restrict_iff' (Opens.interior U).isOpen.measurableSet).2

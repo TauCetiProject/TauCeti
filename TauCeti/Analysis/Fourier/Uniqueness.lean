@@ -241,7 +241,7 @@ theorem IntegrableOn.integral_re_inner_continuousMap_eq_zero_of_dense {f : ℝ �
   -- The pairing is additive in the loop and bounded by `‖χ‖ ∫_{[0, T]} ‖f‖`.
   let Λ : C(AddCircle T, F) →+ ℝ :=
     AddMonoidHom.mk' (fun χ ↦ ∫ t in Icc 0 T, (inner ℂ (χ t) (f t)).re) fun χ χ' ↦ by
-      simp only [ContinuousMap.add_apply, inner_add_left, add_re]
+      simp only [add_apply, inner_add_left, add_re]
       exact integral_add (hint χ) (hint χ')
   have hΛ : Continuous Λ :=
     AddMonoidHomClass.continuous_of_bound Λ (∫ t in Icc 0 T, ‖f t‖) fun χ ↦ by

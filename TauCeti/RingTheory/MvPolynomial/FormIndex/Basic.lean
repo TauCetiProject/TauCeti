@@ -407,7 +407,7 @@ theorem formIdeal_eq_map_substForm (t : ℝ≥0∞) (d : κ → ℕ) (M : κ →
     have hsplit : monomial n (1 : R) = monomial e 1 * monomial (n - e) 1 := by
       rw [monomial_mul_monomial, one_mul, add_tsub_cancel_of_le hle]
     dsimp only
-    rw [SetLike.mem_coe, hsplit, map_mul, substForm_monomial_blockExp]
+    rw [SetLike.mem_coe, hsplit, map_mul, RingHom.coe_coe, substForm_monomial_blockExp]
     exact Ideal.mul_mem_right _ _ (prod_pow_mem_formIdeal hn)
 
 end CommSemiring
@@ -436,10 +436,12 @@ theorem mem_formIdeal_iff (hM : ∀ h, M h (i₀ h) ≠ 0) {P : MvPolynomial (κ
       ENNReal.div_le_div_right (by exact_mod_cast hen (h, i₀ h)) _)
   rw [formIdeal_eq_map_substForm t d M i₀, ← hJ]
   refine ⟨fun hP ↦ ?_, fun hP ↦ substForm_substFormInv hM P ▸ Ideal.mem_map_of_mem _ hP⟩
-  have hle : Ideal.map (substForm M i₀) J ≤ Ideal.comap (substFormInv M i₀) J := by
+  have hle : Ideal.map (substForm M i₀) J ≤
+      Ideal.comap (substFormInv M i₀ : MvPolynomial (κ × ι) K →+* MvPolynomial (κ × ι) K) J := by
     rw [Ideal.map_le_iff_le_comap]
     intro Q hQ
-    rwa [Ideal.mem_comap, Ideal.mem_comap, substFormInv_substForm hM]
+    rwa [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, RingHom.coe_coe,
+      substFormInv_substForm hM]
   exact hle hP
 
 /-- The index along the forms is the least value of `∑ h, n (h, i₀ h) / d h` over the monomials

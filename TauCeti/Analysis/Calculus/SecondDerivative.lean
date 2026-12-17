@@ -47,10 +47,8 @@ second derivative of the outer function evaluated on the images of the different
 one, i.e. the second derivative transforms as a bilinear form. The second derivative of a
 separated sum `φ ∘ Prod.fst + ψ ∘ Prod.snd` on a product is the block-diagonal map built from the
 second derivatives of the summands, and the second derivative of a separated sum
-`z ↦ ∑ i, φ i (z i)` of functions of one variable on `ι → 𝕜` is diagonal, while the second
-partial derivative of a separated product `z ↦ ∏ i, φ i (z i)` in its `i`-th variable replaces the
-factor `φ i` by its second derivative. Finally, the
-second derivative of a directional derivative
+`z ↦ ∑ i, φ i (z i)` of functions of one variable on `ι → 𝕜` is diagonal. Finally, the second
+derivative of a directional derivative
 `y ↦ Dg(y) v` is the third derivative of `g` evaluated at `v`, and differentiating the symmetry
 of the second derivative shows that the third derivative is symmetric in its last two
 directions. Contracting a second derivative with an antisymmetric matrix gives zero, and so does
@@ -101,8 +99,6 @@ Morse-theoretic definitions that use them.
   product is block diagonal.
 * `TauCeti.fderiv_fderiv_sum_comp_eval_apply`: the second derivative of a separated sum of
   functions of one variable is diagonal.
-* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`: the second partial derivative of a
-  separated product `z ↦ ∏ j, φ j (z j)` in its `i`-th variable replaces `φ i` by `φ i''`.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
@@ -150,6 +146,8 @@ Morse-theoretic definitions that use them.
   is the same statement for the third derivative.
 * `TauCeti.isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero`: in one variable the second
   derivative is invertible exactly when the second iterated derivative is nonzero.
+  `TauCeti.isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero` is the same criterion for the
+  iterated `deriv`.
 * `TauCeti.fderiv_scalar_comp_eq_zero_iff`: post-composition with a scalar function whose
   derivative is nonzero preserves vanishing of the differential.
 * `TauCeti.fderiv_fderiv_scalar_comp_apply`: the second-order chain rule through a function of
@@ -442,38 +440,6 @@ theorem fderiv_fderiv_sum_comp_eval_apply (hφ : ∀ i, ContDiffAt 𝕜 2 (φ i)
 
 end SumCompEval
 
-section ProdCompEval
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {φ : ι → 𝕜 → 𝕜} {y : ι → 𝕜}
-
-/-- **The second partial derivative of a separated product.** At a point at which every factor is
-twice continuously differentiable, differentiating `z ↦ ∏ j, φ j (z j)` twice in the `i`-th variable
-replaces the factor `φ i` by its second derivative. -/
-theorem fderiv_fderiv_prod_comp_eval_apply_single_single (hφ : ∀ j, ContDiffAt 𝕜 2 (φ j) (y j))
-    (i : ι) :
-    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j))) y (Pi.single i 1) (Pi.single i 1) =
-      ∏ j, Function.update φ i (deriv (deriv (φ i))) j (y j) := by
-  have hP : ContDiffAt 𝕜 2 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j)) y :=
-    contDiffAt_prod fun j _ ↦ (hφ j).comp y (contDiffAt_apply 𝕜 (fun _ : ι ↦ 𝕜) j y)
-  have hdiff : ∀ j, ∀ᶠ z : ι → 𝕜 in 𝓝 y, DifferentiableAt 𝕜 (φ j) (z j) := fun j ↦
-    (continuous_apply j).continuousAt.eventually
-      (((hφ j).eventually (by simp)).mono fun t ht ↦ ht.differentiableAt (by simp))
-  -- Near `y` the partial derivative in the `i`-th variable is again a separated product.
-  have hpartial : (fun z ↦ fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j)) z (Pi.single i 1)) =ᶠ[𝓝 y]
-      fun z ↦ ∏ j, Function.update φ i (deriv (φ i)) j (z j) := by
-    filter_upwards [eventually_all.2 hdiff] with z hz
-    exact fderiv_prod_comp_eval_apply_single hz i
-  have hd : ∀ j, DifferentiableAt 𝕜 (Function.update φ i (deriv (φ i)) j) (y j) := by
-    intro j
-    rcases eq_or_ne j i with rfl | hj
-    · simpa using ((hφ j).derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
-    · simpa [Function.update_of_ne hj] using (hφ j).differentiableAt (by norm_num)
-  rw [← fderiv_clm_apply_const_apply (hP.hasFDerivAt_fderiv le_rfl).differentiableAt,
-    hpartial.fderiv_eq, fderiv_prod_comp_eval_apply_single hd i]
-  simp
-
-end ProdCompEval
-
 /-- The second derivative of the directional derivative `y ↦ Dg(y) v` of a `C³` map `g` is the
 third derivative of `g`, evaluated at `v`. -/
 theorem fderiv_fderiv_fderiv_apply {g : E → F} {x : E} (hg : ContDiffAt 𝕜 3 g x) (v a b : E) :
@@ -748,6 +714,7 @@ theorem fderiv_fderiv_fderiv_const_smul (c : 𝕜) (g : E → F) (x : E) :
 @[simp]
 theorem _root_.ContinuousLinearMap.fderiv_fderiv (L : E →L[𝕜] F) : fderiv 𝕜 (fderiv 𝕜 L) = 0 := by
   rw [show fderiv 𝕜 L = fun _ ↦ L from funext fun _ ↦ L.fderiv, fderiv_fun_const]
+  rfl
 
 /-- The third derivative of a continuous linear map vanishes. -/
 theorem _root_.ContinuousLinearMap.fderiv_fderiv_fderiv (L : E →L[𝕜] F) :
@@ -956,6 +923,13 @@ theorem isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero {φ : 𝕜 → 
     simpa using fderiv_fderiv_apply_eq_smul_iteratedDeriv φ t 1 1
   rw [h, ContinuousLinearMap.isInvertible_equiv_comp,
     ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
+
+/-- The second derivative of a scalar function of one variable is invertible exactly when its
+iterated `deriv` is nonzero. -/
+theorem isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero {φ : 𝕜 → 𝕜} {t : 𝕜} :
+    (fderiv 𝕜 (fderiv 𝕜 φ) t).IsInvertible ↔ deriv (deriv φ) t ≠ 0 := by
+  rw [isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero, iteratedDeriv_succ,
+    iteratedDeriv_one]
 
 /-- The second derivative of a function of one variable, evaluated at `(1, 1)`, is its iterated
 `deriv`. No regularity is needed. -/

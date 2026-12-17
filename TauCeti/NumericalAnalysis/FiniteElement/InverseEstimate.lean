@@ -244,8 +244,10 @@ private theorem eLpNorm_faceOpposite_le_of_comp_cellMap {n : ℕ}
           eLpNorm (v ∘ K.cellMap) p (μH[(n : ℝ)].restrict
             ((refSimplex (n + 1)).faceOpposite i).closedInterior) := by
         rw [← K.cellMap_image_closedInterior_faceOpposite i]
-        exact K.lipschitzWith_cellMap.lipschitzOnWith.eLpNorm_restrict_image_hausdorffMeasure_le
-          K.cellMap.continuous_of_finiteDimensional.aemeasurable n.cast_nonneg
+        have hLip := K.lipschitzWith_cellMap.lipschitzOnWith
+          (s := ((refSimplex (n + 1)).faceOpposite i).closedInterior)
+        simpa only [one_smul] using hLip.eLpNorm_restrict_image_smul_hausdorffMeasure_le
+          (c := 1) K.cellMap.continuous_of_finiteDimensional.aemeasurable n.cast_nonneg
           hv.aestronglyMeasurable p
     _ ≤ ((‖J‖₊ : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal *
           (C₀ * eLpNorm (v ∘ K.cellMap) p (volume.restrict (fullSimplex (n + 1)))) := by
@@ -282,22 +284,14 @@ theorem exists_discrete_trace {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞} (h
   -- `‖J_K‖ ≤ (n + 1) h_K` and `|det J_K|⁻¹ ≤ c ^ (n + 1) / h_K ^ (n + 1)` bound the scaling
   -- factor, with `c = 4 diam K̂ σ`. The constant is stated with `|σ|` to be nonnegative for every
   -- `σ`; this changes nothing, since a cell with `h_K ≤ σ ρ_K` forces `σ > 0`.
-  set c := 4 * Metric.diam (fullSimplex (n + 1)) * |σ| with hcdef
+  set c := 4 * Metric.diam (fullSimplex (n + 1)) * |σ|
   set t := p⁻¹.toReal
   refine ⟨C₁ * (((n + 1 : ℕ) : ℝ) ^ n * c ^ (n + 1)) ^ t, by positivity, fun K hK v hv i ↦ ?_⟩
   set J := (K.cellJacobian : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
   set h := K.cellDiam
   have hh : 0 < h := K.cellDiam_pos
-  have hcσ : c = 4 * Metric.diam (fullSimplex (n + 1)) * σ := by
-    rw [hcdef, abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)]
   have hb : ‖J‖ ^ n * |J.det|⁻¹ ≤ ((n + 1 : ℕ) : ℝ) ^ n * c ^ (n + 1) * h⁻¹ :=
-    calc ‖J‖ ^ n * |J.det|⁻¹ ≤ (((n + 1 : ℕ) : ℝ) * h) ^ n * (c ^ (n + 1) / h ^ (n + 1)) := by
-          gcongr
-          · exact K.norm_cellJacobian_le
-          · exact hcσ ▸ K.inv_abs_det_cellJacobian_le hK
-      _ = _ := by
-          rw [mul_pow, pow_succ h]
-          field_simp
+    K.pow_norm_cellJacobian_mul_inv_abs_det_le hK
   refine (eLpNorm_faceOpposite_le_of_comp_cellMap K i
     (contDiff_of_mem_polynomialsDegLE hv (n := 0)).continuous
     ((hC₀ i _ (comp_affineMap_mem_polynomialsDegLE hv K.cellMap)).trans

@@ -67,7 +67,7 @@ theorem map_smul_eq_of_jet_eq_one {a b : ℤ} {m : ℕ} (hm : b ≤ a + m)
   have hk := (GeneralLinearGroup.mem_ker_map_iff
     (↑(PowerSeries.jet R m) : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ m : R[X]))).1
       (MonoidHom.mem_ker.mpr hg)
-  simpa only [RingHom.ker_coe_toRingHom, PowerSeries.ker_jet, Ideal.mem_span_singleton] using hk
+  simpa only [PowerSeries.ker_jet, Ideal.mem_span_singleton] using hk
 
 variable (R n)
 

@@ -69,7 +69,7 @@ private theorem exists_addMonoidHom_lt {ι : Type*} [Finite ι] {a b : ι → σ
   -- The relation `∑ j, x j • (b j - a j) = 0` lifts to an equality of monomials.
   have heq : ∑ j, x j • a j = ∑ j, x j • b j := by
     ext t
-    simp only [Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+    simp only [sum_apply, smul_apply, smul_eq_mul]
     by_cases ht : t ∈ s
     · have := congrFun hsum ⟨t, ht⟩
       simp only [Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, Pi.zero_apply] at this

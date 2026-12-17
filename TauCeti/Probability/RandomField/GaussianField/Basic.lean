@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Covariance
+public import TauCeti.Probability.RandomField.Basic
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
@@ -33,6 +35,8 @@ with an almost everywhere measurable path map is determined by its mean and cova
   is Gaussian with mean `m` and covariance `C`.
 * `TauCeti.map_eq_of_isGaussianProcess`: two Gaussian fields with almost everywhere measurable
   path maps and the same means and covariances have the same law on `T → ℝ`.
+* `ProbabilityTheory.IsGaussianProcess.isSecondOrderField`: a Gaussian field is a second-order
+  field.
 
 The second-order-field API is provided by `TauCeti.Probability.RandomField.Basic`.
 
@@ -102,5 +106,10 @@ theorem map_eq_of_isGaussianProcess {Ω' : Type*} [MeasurableSpace Ω'] {P : Mea
   refine (hZ.isProjectiveLimit_map_multivariateGaussian hZm).unique ?_
   simp_rw [hmean, hcov]
   exact hZ'.isProjectiveLimit_map_multivariateGaussian hZm'
+
+/-- A real Gaussian process is a second-order field: every coordinate is square integrable. -/
+theorem _root_.ProbabilityTheory.IsGaussianProcess.isSecondOrderField {P : Measure Ω}
+    {Z : T → Ω → ℝ} (hZ : IsGaussianProcess Z P) : IsSecondOrderField Z P :=
+  isSecondOrderField_iff.2 fun t ↦ (hZ.hasGaussianLaw_eval t).memLp_two
 
 end TauCeti

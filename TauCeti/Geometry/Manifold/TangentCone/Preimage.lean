@@ -131,7 +131,8 @@ theorem exists_isSliceChart_inter_preimage_of_map_sup_eq_top (hn : 1 ≤ n)
       (P ∘ₗ (mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ (F y)).toLinearMap) ∘ₗ
         (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap :=
     LinearMap.ext fun v ↦ by
-      rw [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply, hg.mfderiv]
+      rw [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        NormedSpace.fromTangentSpace_apply, hg.mfderiv]
       -- Both sides apply `P` to `dψ (dF v)`. The composites typecheck only through the
       -- identification of the tangent spaces of `E'` with `E'`, which blocks rewriting with
       -- `comp_apply`, so `exact` applies them.

@@ -551,8 +551,9 @@ theorem exists_inclusionLp_ae_eq_and_norm_le_of_eLpNorm_exp_mul_smul_le (k : ℕ
         fun z ↦ ((Real.exp (c * φ z) • y z) a : ℂ)) ∧
       ‖u‖ ≤ K₁ * (1 + 4 * K₀) * ‖v‖ := by
   have hwy : MemLp (fun z ↦ Real.exp (c * φ z) • y z) 2 volume :=
-    memLp_iff.2 <| hK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-      (memLp_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hv).eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <| hK.trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top
+        (memLp_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hv).eLpNorm_lt_top)
   obtain ⟨u, hu, hun⟩ := exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul k hx hbound
     hφ hφb hK₁b (Lp.memLp f) (Lp.memLp y) hweak hwy hv
   exact ⟨u, hu, le_mul_norm_of_eLpNorm_le hK₁ hv hK hun⟩
@@ -653,8 +654,9 @@ theorem exists_inclusionLp_ae_eq_and_norm_le_of_eLpNorm_exp_mul_smul_adjoint_app
       ‖u‖ ≤ K₁ * (1 + 4 * K₀) * ‖v‖ := by
   -- `Q† g` is a weak solution of `L_x* η = g` whose weighted `L²` norm is finite.
   have hH : MemLp (fun z ↦ Real.exp (c * φ z) • ContinuousLinearMap.adjoint Q g z) 2 volume :=
-    memLp_iff.2 <| hK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-      (memLp_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hv).eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <| hK.trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top
+        (memLp_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hv).eLpNorm_lt_top)
   obtain ⟨u, hu, hun⟩ :=
     exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul_of_gaugeFixedOperator k hx hbound
       hφ hφb hK₁b (Lp.memLp _) (Lp.memLp g) (fun w hw hwc ↦

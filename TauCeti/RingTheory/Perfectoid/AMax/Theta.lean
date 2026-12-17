@@ -264,11 +264,11 @@ theorem dvd_of_forall_theta_iterate_frobenius_eq_zero (hA : (p : A) ∈ nonZeroD
     (by simpa only [map_natCast] using exists_natCast_pow_mul_eq_algebraMap_add_mu_mul p ε y)
     (fun a ha ↦ hν a fun j ↦ hinj (by simpa using ha j)) hy
   · rw [IsScalarTower.algebraMap_apply _ (AMax p ε), frobenius_algebraMap,
-      AMax.frobenius_algebraMap, ← IsScalarTower.algebraMap_apply, RingEquiv.coe_toRingHom]
+      AMax.frobenius_algebraMap, ← IsScalarTower.algebraMap_apply, RingHom.coe_coe]
   · simpa only [map_natCast] using isUnit_natCast p ε
   · -- `φ ^ r μ = xiTilde_r μ` and `θ μ = θ ξ θ (φ⁻¹ μ) = 0`
     have h := iterate_frobeniusEquiv_mu_eq_xiTildeLevel_mul p ε (s j)
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom] at h ⊢
+    simp only [RingHom.comp_apply, RingHom.coe_coe] at h ⊢
     rw [h, mu_eq_xi_mul_frobeniusEquiv_symm p ε]
     simp only [map_mul, hθ, zero_mul, mul_zero, map_zero]
 

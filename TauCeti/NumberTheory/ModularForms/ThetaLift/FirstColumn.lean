@@ -7,8 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.AuxiliaryModulus
-import Mathlib.RingTheory.Ideal.Quotient.Defs
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.Ideal.Quotient.LocalHom
 
 /-!
 # Support of the first-column point data
@@ -38,7 +37,7 @@ local notation "E" => P.hostField (22 * D.e)
 /-- A residue matrix in the fiber of the standard inclusion at first-column level has a
 left inverse at the deep grid level. In particular every point lift in this fiber satisfies
 the frame support condition, not just the lift at the standard inclusion itself. -/
-theorem mem_unimodularFrames_of_map_eq_submatrix_one [IsCMField E]
+theorem mem_unimodularFrames_of_map_eq_submatrix_one
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
     {n k : Type*} [Fintype n] [DecidableEq n] [DecidableEq k]
     (e : k ↪ n) {A : Matrix n k ((𝓞 E) ⧸ D.gridModulus ξ D.b)}
@@ -52,15 +51,8 @@ theorem mem_unimodularFrames_of_map_eq_submatrix_one [IsCMField E]
       Ideal.radical_pow D.auxiliaryIdeal D.b_pos.ne', D.gridModulus_eq_mul ξ 1, pow_one]
     exact le_inf (Ideal.mul_le_left.trans Ideal.le_radical)
       (Ideal.mul_le_right.trans Ideal.le_radical)
-  have : IsLocalHom (Ideal.Quotient.factor hle) := by
-    refine RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hsurj ?_
-    have hker : RingHom.ker (Ideal.Quotient.factor hle) ≤ nilradical _ := by
-      rw [Ideal.Quotient.factor_ker]
-      refine (Ideal.map_mono hrad).trans ?_
-      simpa only [Ideal.map_quotient_self, nilradical, Ideal.zero_eq_bot] using
-        (Ideal.map_radical_le (Ideal.Quotient.mk (D.gridModulus ξ D.b))
-          (I := D.gridModulus ξ D.b))
-    exact fun y hy ↦ mem_nilradical.mp (hker (RingHom.mem_ker.mpr hy))
+  have : IsLocalHom (Ideal.Quotient.factor hle) :=
+    (Ideal.Quotient.isLocalHom_factor_iff hle).2 (hrad.trans Ideal.radical_le_jacobson)
   apply ((Ideal.Quotient.factor hle).map_mem_unimodularFrames_iff hsurj).mp
   rw [hA]
   exact submatrix_one_mem_unimodularFrames e.injective

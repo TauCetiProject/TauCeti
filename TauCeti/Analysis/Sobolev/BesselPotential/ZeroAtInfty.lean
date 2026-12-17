@@ -230,7 +230,7 @@ theorem toZeroAtInfty_toBesselPotentialSpaceCLM (f : 𝓢(E, F)) :
     toZeroAtInfty hs (SchwartzMap.toBesselPotentialSpaceCLM s 2 f) = f.toZeroAtInfty := by
   have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul hs
   rw [toZeroAtInfty_eq_iff h0, inclusionLp_toBesselPotentialSpaceCLM]
-  filter_upwards [f.coeFn_toLp 2 volume] with x hx
+  filter_upwards [f.coeFn_toLp two_ne_zero volume] with x hx
   rw [hx, SchwartzMap.toZeroAtInfty_apply]
 
 /-- The Sobolev embedding turns multiplication by a Schwartz function `φ` into pointwise

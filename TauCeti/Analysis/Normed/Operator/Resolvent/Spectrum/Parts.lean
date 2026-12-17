@@ -15,9 +15,9 @@ The point, continuous and residual spectra of a partial linear map are defined i
 `TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts`. For a closed operator on a
 Banach space they cover the spectrum (`LinearPMap.IsClosed.spectrum_eq_union`): by the closed
 graph theorem a bijective shift has a bounded inverse
-(`LinearPMap.IsClosed.mem_resolventSet_iff_bijective`), so a point of the spectrum whose shift is
-injective has a shift that is not surjective. Together with the resolvent set they cover the
-scalars (`LinearPMap.IsClosed.resolventSet_union_eq_univ`).
+(`LinearPMap.IsClosed.mem_continuousResolventSet_iff_bijective`), so a point of the spectrum whose
+shift is injective has a shift that is not surjective. Together with the resolvent set they cover
+the scalars (`LinearPMap.IsClosed.continuousResolventSet_union_eq_univ`).
 
 ## References
 
@@ -41,7 +41,7 @@ theorem IsClosed.spectrum_eq_union (hA : A.IsClosed) :
   refine Subset.antisymm (fun z hz ↦ ?_) (union_subset (union_subset
     pointSpectrum_subset_spectrum continuousSpectrum_subset_spectrum)
     residualSpectrum_subset_spectrum)
-  rw [mem_spectrum_iff, hA.mem_resolventSet_iff_bijective] at hz
+  rw [mem_spectrum_iff, hA.mem_continuousResolventSet_iff_bijective] at hz
   by_cases hi : Function.Injective fun x : A.domain ↦ z • (x : X) - A x
   · by_cases hd : DenseRange fun x : A.domain ↦ z • (x : X) - A x
     · exact Or.inl (Or.inr (mem_continuousSpectrum_iff.2 ⟨hi, hd, fun hs ↦ hz ⟨hi, hs⟩⟩))
@@ -50,10 +50,11 @@ theorem IsClosed.spectrum_eq_union (hA : A.IsClosed) :
 
 /-- For a closed partial linear map on a Banach space, the resolvent set and the point,
 continuous and residual spectra cover the scalars. -/
-theorem IsClosed.resolventSet_union_eq_univ (hA : A.IsClosed) :
-    A.resolventSet ∪ (A.pointSpectrum ∪ A.continuousSpectrum ∪ A.residualSpectrum) = univ := by
+theorem IsClosed.continuousResolventSet_union_eq_univ (hA : A.IsClosed) :
+    A.continuousResolventSet ∪ (A.pointSpectrum ∪ A.continuousSpectrum ∪ A.residualSpectrum) =
+      univ := by
   refine eq_univ_of_forall fun z ↦ ?_
-  by_cases hz : z ∈ A.resolventSet
+  by_cases hz : z ∈ A.continuousResolventSet
   · exact Or.inl hz
   · exact Or.inr (hA.spectrum_eq_union ▸ (A.mem_spectrum_iff z).2 hz)
 
