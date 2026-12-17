@@ -6,6 +6,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.FractionRing
 public import TauCeti.RingTheory.WittVector.PadicConstants
+import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.Perfect.Localization
 
 /-!
@@ -49,7 +50,7 @@ variable {p k}
 theorem padicMap_coe (z : ℤ_[p]) :
     padicMap p k (z : ℚ_[p]) =
       algebraMap (WittVector p k) K(p, k) (padicConstants p k z) := by
-  rw [← PadicInt.algebraMap_apply, padicMap, IsFractionRing.map_algebraMap]
+  rw [← PadicInt.algebraMap_apply, padicMap, TauCeti.IsFractionRing.map_algebraMap]
 
 /-- The Frobenius of `K(p, k)` fixes the image of `ℚ_[p]`. -/
 @[simp]

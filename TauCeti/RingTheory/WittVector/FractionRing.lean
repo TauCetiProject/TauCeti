@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
@@ -41,14 +42,6 @@ unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 public section
 
 open scoped Isocrystal
-
-/-- The induced map of fraction rings agrees with the original map on integral inputs. -/
-theorem IsFractionRing.map_algebraMap {A B K L : Type*} [CommRing A] [CommRing B]
-    [IsDomain B] [CommRing K] [Algebra A K] [IsFractionRing A K]
-    [CommRing L] [Algebra B L] [IsFractionRing B L] {j : A →+* B}
-    (hj : Function.Injective j) (a : A) :
-    IsFractionRing.map hj (algebraMap A K a) = algebraMap B L (j a) := by
-  simp only [IsFractionRing.map, IsLocalization.map_eq]
 
 namespace WittVector.FractionRing
 
@@ -136,7 +129,7 @@ omit [IsDomain k] [CharP k p] in
 theorem map_algebraMap (i : k →+* L) (hi : Function.Injective i) (a : WittVector p k) :
     map (p := p) i hi (algebraMap (WittVector p k) K(p, k) a) =
       algebraMap (WittVector p L) K(p, L) (_root_.WittVector.map i a) := by
-  rw [map, IsFractionRing.map_algebraMap]
+  rw [map, TauCeti.IsFractionRing.map_algebraMap]
 
 /-- The map of fraction fields commutes with Frobenius over perfect domains. -/
 @[simp]
