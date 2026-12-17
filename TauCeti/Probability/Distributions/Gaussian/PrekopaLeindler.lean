@@ -130,10 +130,11 @@ theorem measure_le_preimage_stdGaussian (D : F →L[ℝ] E) (hD : ‖D‖ ≤ 1)
     stdGaussian E C = ((stdGaussian F).prod (stdGaussian E)) (T ⁻¹' C) := by
       nth_rw 1 [← D.map_add_defect_stdGaussian hD]
       rw [Measure.map_apply (by fun_prop) hC]
-    _ = ∫⁻ z, stdGaussian F ((fun g ↦ D g + S z) ⁻¹' C) ∂stdGaussian E :=
-      -- The sliced preimage `(fun g ↦ (g, z)) ⁻¹' (T ⁻¹' C)` reduces to the displayed
-      -- preimage because the definition of `T` gives `T (g, z) = D g + S z`.
-      Measure.prod_apply_symm (hC.preimage (by fun_prop))
+    _ = ∫⁻ z, stdGaussian F ((fun g ↦ D g + S z) ⁻¹' C) ∂stdGaussian E := by
+      rw [Measure.prod_apply_symm (hC.preimage (by fun_prop))]
+      apply lintegral_congr
+      intro z
+      exact congrArg (stdGaussian F) (Set.ext fun g ↦ by simp [T])
     _ ≤ ∫⁻ _ : E, stdGaussian F (D ⁻¹' C) ∂stdGaussian E := by
       apply lintegral_mono
       intro z

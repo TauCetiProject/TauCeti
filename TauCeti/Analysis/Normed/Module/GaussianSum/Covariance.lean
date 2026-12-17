@@ -59,9 +59,17 @@ theorem measure_gaussianSum_mem_le_of_weakTwo_le [MeasurableSpace Y] [BorelSpace
   have hnpre : ∀ v ∈ (gaussianSumCLM y) ⁻¹' C, -v ∈ (gaussianSumCLM y) ⁻¹' C := by
     intro v hv
     simpa only [Set.mem_preimage, map_neg] using hneg _ hv
-  simpa only [Set.preimage, Set.mem_ofPred_eq, gaussianSumCLM_apply, ← hxy] using
-    D.adjoint.measure_le_preimage_stdGaussian
-      ((ContinuousLinearMap.adjoint.norm_map D).trans_le hD) hpre hcpre hnpre
+  have ey : {g : EuclideanSpace ℝ κ | (∑ j, g j • y j) ∈ C} =
+      (gaussianSumCLM y) ⁻¹' C := by
+    ext g
+    simp
+  have ex : {g : EuclideanSpace ℝ ι | (∑ i, g i • x i) ∈ C} =
+      D.adjoint ⁻¹' ((gaussianSumCLM y) ⁻¹' C) := by
+    ext g
+    simp [← hxy]
+  rw [ey, ex]
+  exact D.adjoint.measure_le_preimage_stdGaussian
+    ((ContinuousLinearMap.adjoint.norm_map D).trans_le hD) hpre hcpre hnpre
 
 /-- Scalar covariance domination orders every strict norm tail of finite real Gaussian sums. -/
 theorem measure_lt_norm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
