@@ -154,7 +154,12 @@ theorem connected_induce_pathGraph_of_ordConnected {n : ℕ} {D : Set (Fin n)}
     ((pathGraph n).induce D).Connected := by
   obtain ⟨a, ha⟩ := hne
   rw [SimpleGraph.connected_iff_exists_forall_reachable]
-  exact ⟨⟨a, ha⟩, fun ⟨y, hy⟩ => reachable_induce_pathGraph ha hy (hD.out ha hy)⟩
+  refine ⟨⟨a, ha⟩, fun ⟨y, hy⟩ => reachable_induce_pathGraph ha hy ?_⟩
+  intro z hz
+  rw [Set.mem_uIcc] at hz
+  rcases hz with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact hD.out ha hy ⟨h1, h2⟩
+  · exact hD.out hy ha ⟨h1, h2⟩
 
 variable {V : Type*} {G : SimpleGraph V}
 
