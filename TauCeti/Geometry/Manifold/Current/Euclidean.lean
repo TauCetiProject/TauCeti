@@ -263,12 +263,11 @@ end TauCeti.Current
 
 namespace TauCeti.Current
 
-variable {E : Type*} [hE : NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   (Ω : Opens E) [Nonempty Ω] {k : ℕ}
 
-
 /-- Local mass agrees on every ambient set, with the inherited Euclidean metric. -/
-theorem localMass_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) (U : Set E) :
+@[simp] theorem localMass_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) (U : Set E) :
     Distribution.localMass (euclideanEquiv Ω k T) U =
       localMass T (Subtype.val ⁻¹' U) := by
   apply le_antisymm
@@ -314,7 +313,7 @@ theorem localMass_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) (U : Set E) :
         exact zero_le_one
 
 /-- The current identification preserves total mass, including infinite mass. -/
-theorem mass_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
+@[simp] theorem mass_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
     Distribution.mass (euclideanEquiv Ω k T) = mass T := by
   rw [← Distribution.localMass_univ, localMass_euclideanEquiv, preimage_univ, localMass_univ]
 end TauCeti.Current
@@ -325,7 +324,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   (Ω : Opens E) [Nonempty Ω] {k : ℕ}
 
 /-- Local finiteness of mass is preserved and reflected by the current identification. -/
-theorem hasLocallyFiniteMass_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
+@[simp] theorem hasLocallyFiniteMass_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
     Distribution.HasLocallyFiniteMass (euclideanEquiv Ω k T) ↔ HasLocallyFiniteMass T := by
   rw [Distribution.hasLocallyFiniteMass_iff_localMass_ne_top,
     hasLocallyFiniteMass_iff_localMass_ne_top]
@@ -339,7 +338,7 @@ theorem hasLocallyFiniteMass_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) 
     exact h _ (Topology.IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKΩ))
 
 /-- The current identification preserves and reflects local normality in every degree. -/
-theorem isLocallyNormal_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
+@[simp] theorem isLocallyNormal_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
     Distribution.IsLocallyNormal (euclideanEquiv Ω k T) ↔ IsLocallyNormal T := by
   cases k with
   | zero =>
@@ -351,7 +350,7 @@ theorem isLocallyNormal_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
       hasLocallyFiniteMass_euclideanEquiv_iff, hasLocallyFiniteMass_euclideanEquiv_iff]
 
 /-- The current identification preserves and reflects normality in every degree. -/
-theorem isNormal_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
+@[simp] theorem isNormal_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
     Distribution.IsNormal (euclideanEquiv Ω k T) ↔ IsNormal T := by
   cases k with
   | zero =>
@@ -362,7 +361,7 @@ theorem isNormal_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
 
 variable [MeasurableSpace E] [BorelSpace E]
 /-- The Euclidean and manifold mass measures on the open subtype agree. -/
-theorem massMeasure_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
+@[simp] theorem massMeasure_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
     Distribution.massMeasure (euclideanEquiv Ω k T) = massMeasure T := by
   by_cases hT : HasLocallyFiniteMass T
   · have hD := (hasLocallyFiniteMass_euclideanEquiv_iff Ω T).2 hT
@@ -384,7 +383,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (Ω : Opens E) [Nonempty Ω] {k : ℕ}
 
 /-- Vanishing on an ambient set is equivalent to vanishing on its preimage in the open subtype. -/
-theorem isVanishingOn_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) (U : Set E) :
+@[simp] theorem isVanishingOn_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) (U : Set E) :
     Distribution.IsVanishingOn (euclideanEquiv Ω k T) U ↔
       BundleTest.IsVanishingOn T (Subtype.val ⁻¹' U) := by
   rw [BundleTest.isVanishingOn_iff]
@@ -405,7 +404,7 @@ theorem isVanishingOn_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) (U : Se
     exact hφ hb
 
 /-- The distributional support pulls back to the native manifold-current support. -/
-theorem preimage_dsupport_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
+@[simp] theorem preimage_dsupport_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
     Subtype.val ⁻¹' Distribution.dsupport (euclideanEquiv Ω k T) = BundleTest.dsupport T := by
   ext x
   apply not_iff_not.mp
