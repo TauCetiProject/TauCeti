@@ -191,7 +191,7 @@ private theorem one_sub_ofMulAction_T_flipSum [CommRing k] (hn : 0 < n) :
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   have hdet : A.val 0 0 * A.val 1 1 - A.val 0 1 * A.val 1 0 = n := by
     simpa [Matrix.det_fin_two] using A.property
-  simp only [LinearMap.sub_apply, one_apply_eq_self, coeff_sub, Finsupp.coe_sub, Pi.sub_apply,
+  simp only [LinearMap.sub_apply, one_apply_eq_self, coeff_sub, FunLike.coe_sub, Pi.sub_apply,
     coeff_ofMulAction, coeff_flipSum, coeff_upperTriangularSum, smul_mk, flip_mk,
     ← MulOpposite.op_inv, ← QuotientGroup.mk_inv, op_smul_mk, inv_inv]
   simp only [Set.indicator_apply, Pi.one_apply,
@@ -341,10 +341,10 @@ private theorem exists_period_defect_data (hn : 0 < n) {ξ : k[ℳ n]}
     rw [hb, ← mul_apply_eq_comp, hυ'mul]
   · have h := congr($(mapDomain_coeff_one_add_op_S (k := k) ξ) ⟦x⟧)
     rw [← hy] at h
-    rw [ha, ← coeff_mapDomainLinearMap (R := k), map_neg, coeff_neg, Finsupp.neg_apply,
+    rw [ha, ← coeff_mapDomainLinearMap (R := k), map_neg, coeff_neg, _root_.neg_apply,
       coeff_mapDomainLinearMap, mapDomain_orbitRel_mk_coeff_ofMulAction_smul, h,
-      Finsupp.smul_apply, two_smul, two_mul]
-  · rw [hb, mapDomain_coeff_one_add_op_U_add_op_U_sq, Finsupp.smul_apply,
+      _root_.smul_apply, two_smul, two_mul]
+  · rw [hb, mapDomain_coeff_one_add_op_U_add_op_U_sq, _root_.smul_apply,
       mapDomain_orbitRel_mk_coeff_ofMulAction, mapDomain_coeff_flipSum_apply hn.ne', nsmul_eq_mul,
       Nat.cast_ofNat, mul_one]
 
@@ -375,8 +375,8 @@ private theorem mapDomain_orbitRel_mk_coeff_eq_neg_one_of_period_defect
       rw [map_sub, hcυ'.apply_apply, hm, hXb, sub_self]
   have e₁ := congr($(mapDomain_coeff_one_add_op_S (k := k) m) ⟦S • x⟧)
   have e₂ := congr($(mapDomain_coeff_one_add_op_U_add_op_U_sq (k := k) m) ⟦S • x⟧)
-  rw [hma, hca, Finsupp.smul_apply, two_smul] at e₁
-  rw [hmb, hcb, Finsupp.smul_apply, nsmul_eq_mul, Nat.cast_ofNat] at e₂
+  rw [hma, hca, _root_.smul_apply, two_smul] at e₁
+  rw [hmb, hcb, _root_.smul_apply, nsmul_eq_mul, Nat.cast_ofNat] at e₂
   have hm1 : m.coeff.mapDomain qR ⟦S • x⟧ = 1 := by
     have := congrArg ((⅟3 : k) * ·) e₂
     simp only [invOf_mul_self, invOf_mul_cancel_left] at this
@@ -422,8 +422,8 @@ private theorem exists_one_sub_T_apply_eq_of_mapDomain_orbitRel_mk_coeff_eq_neg_
     have hx := hca (S⁻¹ • x)
     rw [smul_inv_smul, hc] at hx
     simp only [coeff_sub, coeff_smul, coeff_neg, coeff_mapDomainLinearMap, coeff_zero,
-      Finsupp.coe_sub, Finsupp.coe_smul, Finsupp.coe_neg, Pi.sub_apply, Pi.smul_apply,
-      Pi.neg_apply, Finsupp.coe_zero, Pi.zero_apply, hx, hcb, smul_eq_mul]
+      FunLike.coe_sub, FunLike.coe_smul, FunLike.coe_neg, Pi.sub_apply, Pi.smul_apply,
+      Pi.neg_apply, FunLike.coe_zero, Pi.zero_apply, hx, hcb, smul_eq_mul]
     linear_combination (invOf_mul_self (3 : k)) - (invOf_mul_self (2 : k))
   obtain ⟨m, hma, hmb⟩ :=
     exists_one_add_op_S_apply_eq_neg_and_one_add_op_U_add_op_U_sq_apply_eq_neg hσ'a hυ'b hw

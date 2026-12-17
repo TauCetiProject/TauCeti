@@ -47,7 +47,8 @@ is a uniform limit of continuous potentials.
 * `TauCeti.doubleLayerKernel`: the double-layer kernel;
   `TauCeti.doubleLayerKernel_eq_inner_div`: its explicit form, and
   `TauCeti.doubleLayerKernel_eq_fderiv`: it is the derivative of `Φ(x - ·)` at the source point.
-* `TauCeti.singleLayerPotential`, `TauCeti.doubleLayerPotential`: the layer potentials.
+* `TauCeti.singleLayerPotential`, `TauCeti.doubleLayerPotential`: the layer potentials, and
+  `TauCeti.adjointDoubleLayer`: the adjoint double-layer operator, with the transposed kernel.
 * `TauCeti.harmonicOnNhd_singleLayerPotential`, `TauCeti.harmonicOnNhd_doubleLayerPotential`:
   the potentials are harmonic off a compact set carrying the measure.
 * `TauCeti.integrable_laplaceFundamentalSolution_sub_mul`: under a growth bound on the measure
@@ -59,7 +60,8 @@ is a uniform limit of continuous potentials.
 
 * R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014: Definition 6.14 and the remark
   after it (the potentials are harmonic off the boundary), Theorem 6.15 (continuity of the
-  single-layer potential).
+  single-layer potential), Theorem 6.19 (the jump relation of the normal derivative of the
+  single-layer potential, the purpose of the adjoint double-layer operator).
 * S. A. Sauter and C. Schwab, *Boundary Element Methods*, Springer, 2011, (3.4)–(3.5).
 -/
 
@@ -159,6 +161,23 @@ def doubleLayerPotential (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F
 theorem doubleLayerPotential_def (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) :
     doubleLayerPotential σ ν φ x = ∫ y, doubleLayerKernel ν x y * φ y ∂σ := by
   rw [doubleLayerPotential]
+
+/-- **The adjoint double-layer operator** `φ ↦ ∫ ∂Φ(x - y)/∂ν(x) φ y dσ(y)`, the double-layer
+kernel with the two points exchanged, so that the normal is taken at the target point `x`. Its
+kernel is the transpose of the kernel of `TauCeti.doubleLayerPotential`, of which it is the formal
+adjoint. Kress's operator `K'` has an additional factor `2`, so this operator is `K' / 2`.
+
+It is meant for the surface measure `σ` and the outer unit normal `ν` of a compact `C²` boundary.
+In that setting Kress, Theorem 6.19, shows that the normal derivative of the single-layer
+potential of a continuous density `φ` has the limits `adjointDoubleLayer σ ν φ - φ / 2` from the
+outside and `adjointDoubleLayer σ ν φ + φ / 2` from the inside. This jump relation is not proved
+here. -/
+def adjointDoubleLayer (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) : ℝ :=
+  ∫ y, doubleLayerKernel ν y x * φ y ∂σ
+
+theorem adjointDoubleLayer_def (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) :
+    adjointDoubleLayer σ ν φ x = ∫ y, doubleLayerKernel ν y x * φ y ∂σ := by
+  rw [adjointDoubleLayer]
 
 end DoubleLayerKernel
 

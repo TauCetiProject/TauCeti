@@ -48,6 +48,11 @@ on the ground set the base of maximum weight is unique.
   `Matroid.IsBase.isMaxWeightBase_iff_forall_exists_bijOn`: the three optimality criteria.
 * `Matroid.IsMaxWeightBase.isBasis_inter_preimage`: a base of maximum weight meets the preimage
   of every upper set of weights in a basis of that preimage.
+* `Matroid.IsMaxWeightBase.encard_inter_preimage_eq_eRk`,
+  `Matroid.IsMaxWeightBase.encard_inter_preimage_singleton_add_eRk_preimage_Ioi`: the number of
+  elements of a base of maximum weight with weight in an upper set is the rank of the preimage
+  of that set, and the number of elements of weight `r` plus the rank of the elements of weight
+  greater than `r` is the rank of the elements of weight at least `r`.
 * `Matroid.IsMaxWeightBase.encard_inter_preimage_singleton_eq`: two bases of maximum weight have
   the same number of elements of each weight.
 * `Matroid.IsMaxWeightBase.eq_of_injOn`: uniqueness for a weight injective on the ground set.
@@ -308,24 +313,33 @@ theorem IsBase.isMaxWeightBase_iff_forall_isBasis [M.RankFinite] (hB : M.IsBase 
     M.IsMaxWeightBase w B ↔ ∀ t, M.IsBasis (B ∩ {e | t ≤ w e}) (M.E ∩ {e | t ≤ w e}) := by
   rw [hB.isMaxWeightBase_iff_forall_exchange, hB.forall_exchange_iff_forall_isBasis]
 
+/-- In a matroid of finite rank, for a base `B` of maximum weight and an upper set `U` of weights,
+the number of elements of `B` with weight in `U` is the rank of the set of elements with weight
+in `U`. -/
+theorem IsMaxWeightBase.encard_inter_preimage_eq_eRk [M.RankFinite] (hB : M.IsMaxWeightBase w B)
+    {U : Set R} (hU : IsUpperSet U) : (B ∩ w ⁻¹' U).encard = M.eRk (w ⁻¹' U) := by
+  rw [(hB.isBasis_inter_preimage hU).encard_eq_eRk, eRk_ground_inter]
+
+/-- In a matroid of finite rank, for a base `B` of maximum weight and a weight `r`, the number of
+elements of `B` of weight `r`, plus the rank of the elements of weight greater than `r`, is the
+rank of the elements of weight at least `r`. -/
+theorem IsMaxWeightBase.encard_inter_preimage_singleton_add_eRk_preimage_Ioi [M.RankFinite]
+    (hB : M.IsMaxWeightBase w B) (r : R) :
+    (B ∩ w ⁻¹' {r}).encard + M.eRk (w ⁻¹' Ioi r) = M.eRk (w ⁻¹' Ici r) := by
+  have hdisj : Disjoint (B ∩ w ⁻¹' Ioi r) (B ∩ w ⁻¹' {r}) :=
+    disjoint_left.2 fun _ hx hx' ↦ hx.2.ne' hx'.2
+  rw [← hB.encard_inter_preimage_eq_eRk (IsUpperSet.Ioi r),
+    ← hB.encard_inter_preimage_eq_eRk (IsUpperSet.Ici r), ← Ioi_union_left, preimage_union,
+    inter_union_distrib_left, encard_union_eq hdisj, add_comm]
+
 /-- Two bases of maximum weight of a matroid of finite rank have, for every weight `r`, the same
 number of elements of weight `r`. -/
 theorem IsMaxWeightBase.encard_inter_preimage_singleton_eq [M.RankFinite]
     (hB : M.IsMaxWeightBase w B) (hB' : M.IsMaxWeightBase w B') (r : R) :
-    (B ∩ w ⁻¹' {r}).encard = (B' ∩ w ⁻¹' {r}).encard := by
-  -- Both bases meet `w ⁻¹' Ioi r` and `w ⁻¹' Ici r` in bases of the same sets, so in the same
-  -- number of elements, and `w ⁻¹' Ici r` is the disjoint union of `w ⁻¹' Ioi r` and `w ⁻¹' {r}`.
-  have hsplit (B : Set α) : (B ∩ w ⁻¹' Ici r).encard =
-      (B ∩ w ⁻¹' Ioi r).encard + (B ∩ w ⁻¹' {r}).encard := by
-    rw [← Ioi_union_left, preimage_union, inter_union_distrib_left]
-    exact encard_union_eq (disjoint_left.2 fun _ hx hx' ↦ hx.2.ne' hx'.2)
-  have hIci := (hB.isBasis_inter_preimage (IsUpperSet.Ici r)).encard_eq_eRk.trans
-    (hB'.isBasis_inter_preimage (IsUpperSet.Ici r)).encard_eq_eRk.symm
-  have hIoi := (hB.isBasis_inter_preimage (IsUpperSet.Ioi r)).encard_eq_eRk.trans
-    (hB'.isBasis_inter_preimage (IsUpperSet.Ioi r)).encard_eq_eRk.symm
-  rw [hsplit, hsplit, hIoi] at hIci
-  exact (WithTop.add_left_inj
-    ((hB'.isBase.finite.subset inter_subset_left).encard_lt_top.ne)).1 hIci
+    (B ∩ w ⁻¹' {r}).encard = (B' ∩ w ⁻¹' {r}).encard :=
+  (WithTop.add_right_inj (eRk_lt_top_iff.2 (RankFinite.isRkFinite _)).ne).1 <|
+    (hB.encard_inter_preimage_singleton_add_eRk_preimage_Ioi r).trans
+      (hB'.encard_inter_preimage_singleton_add_eRk_preimage_Ioi r).symm
 
 /-- If the weight is injective on the ground set, a matroid of finite rank has at most one base
 of maximum weight. -/

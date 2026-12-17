@@ -37,13 +37,14 @@ variable (K : Type*) [Field K] [NumberField K]
 theorem completedDedekindZeta_ne_zero_of_re_neg {s : ℂ} (hs : s.re < 0) :
     completedDedekindZeta K s ≠ 0 := by
   have h : 1 < (1 - s).re := by simpa using sub_lt_sub_left hs (1 : ℝ)
-  have hd : ((|NumberField.discr K| : ℤ) : ℂ) ≠ 0 := by
-    exact_mod_cast abs_ne_zero.mpr (NumberField.discr_ne_zero K)
-  rw [← completedDedekindZeta_one_sub K s, completedDedekindZeta_eq_mul_dedekindZeta K h]
-  have hpos := zero_lt_one.trans h
-  exact mul_ne_zero (mul_ne_zero (mul_ne_zero (cpow_ne_zero_iff.mpr (.inl hd))
-    (pow_ne_zero _ (Gammaℝ_ne_zero_of_re_pos hpos)))
-      (pow_ne_zero _ (Gammaℂ_ne_zero_of_re_pos hpos))) (dedekindZeta_ne_zero_of_one_lt_re h)
+  have h₀ := Complex.ne_zero_of_re_pos (zero_lt_one.trans h)
+  have h₁ : 1 - s ≠ 1 := fun he ↦ h.ne' (by rw [he, one_re])
+  have hn : dedekindZetaC K (1 - s) ≠ 0 := by
+    rw [dedekindZetaC_eq_dedekindZeta K h]
+    exact dedekindZeta_ne_zero_of_one_lt_re h
+  rw [dedekindZetaC_eq_mul_completedDedekindZeta K h₀ h₁] at hn
+  rw [← completedDedekindZeta_one_sub K s]
+  exact right_ne_zero_of_mul hn
 
 /-- On the left half-plane, the multiplicities of the zeros of Dedekind zeta come entirely from
 its reciprocal Gamma factors. -/

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 public import TauCeti.Algebra.Polynomial.Coeff.List
-public import TauCeti.Data.List.SignVariations
+public import TauCeti.Data.List.SignVariations.Basic
 
 /-!
 # Sign variations of a polynomial and the signs of its coefficients

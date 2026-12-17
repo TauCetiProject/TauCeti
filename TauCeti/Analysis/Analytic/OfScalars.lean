@@ -72,6 +72,9 @@ their index does not decrease the radius (`TauCeti.radius_le_radius_ofScalars_di
 termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power series on the same discs
 (`TauCeti.hasFPowerSeriesOnBall_tsum_div_mul_pow_succ`), with derivative `(∑ cₙ zⁿ - c₀) / z` at
 every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`).
+Over a densely normed field, a scalar power series that converges on an open disc about the
+origin converges absolutely at every point of that disc
+(`TauCeti.summable_norm_mul_pow_of_summable`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
@@ -363,10 +366,10 @@ theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [Nontri
       have hk := hC k
       rw [ofScalars_norm] at hk
       rw [Nat.mul_div_cancel_left _ hm]
-      exact (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ.property hρ1
+      exact (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one ρ.val_nonneg hρ1
           (Nat.le_mul_of_pos_left k hm))
         (norm_nonneg _)).trans hk
-    · simpa using (mul_nonneg (norm_nonneg _) (pow_nonneg ρ.property 0)).trans (hC 0)
+    · simpa using (mul_nonneg (norm_nonneg _) (pow_nonneg ρ.val_nonneg 0)).trans (hC 0)
   · -- the series of `f` at `y ^ m`, reindexed along the multiples of `m`
     have hy1 : ‖y‖ₑ ≤ 1 := (mem_eball_zero_iff.mp hy).le.trans hr
     have hym : y ^ m ∈ Metric.eball (0 : A) r := by
@@ -441,6 +444,19 @@ theorem le_radius_ofScalars_of_summable_sub {𝕜 : Type*} [DenselyNormedField �
     ENNReal.ofReal r ≤ (FormalMultilinearSeries.ofScalars 𝕜 a).radius :=
   FormalMultilinearSeries.le_radius_ofScalars_of_summable a fun z hz0 hz ↦ by
     simpa using h (z + z₀) (by simpa using hz0) (by simpa using eNorm_lt_ofReal_iff.1 hz)
+
+/-- Over a densely normed field, a scalar power series that converges on the open disc of radius
+`R` about the origin converges absolutely at every point of that disc. -/
+theorem summable_norm_mul_pow_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜] {α : ℕ → 𝕜}
+    {R : ℝ} (h : ∀ ξ ∈ Metric.ball (0 : 𝕜) R, Summable fun n ↦ α n * ξ ^ n)
+    {ξ : 𝕜} (hξ : ξ ∈ Metric.ball (0 : 𝕜) R) : Summable fun n ↦ ‖α n‖ * ‖ξ‖ ^ n := by
+  -- the disc lies in the disc of convergence
+  have hR : ENNReal.ofReal R ≤ (FormalMultilinearSeries.ofScalars 𝕜 α).radius :=
+    FormalMultilinearSeries.le_radius_ofScalars_of_summable α fun z _ hz ↦
+      h z (mem_ball_zero_iff.2 (eNorm_lt_ofReal_iff.1 hz))
+  simpa only [norm_mul, norm_pow] using
+    FormalMultilinearSeries.summable_norm_mul_pow_of_lt_radius α
+      ((eNorm_lt_ofReal_iff.2 (mem_ball_zero_iff.1 hξ)).trans_le hR)
 
 section RealCoefficients
 

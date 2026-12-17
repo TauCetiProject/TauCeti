@@ -190,11 +190,7 @@ theorem isUnramifiedAt_iff_of_isMaximal [PerfectField F]
   refine ⟨fun h ↦ h Q hQ hQv, fun h Q' hQ' hQ'v ↦ ?_⟩
   have := hQ.isPrime
   have := hQ'.isPrime
-  obtain ⟨σ, hσ⟩ := GaloisRep.exists_inertiaGroup_eq_map_conj Q Q' (hQv.trans hQ'v.symm)
-  rw [hσ, Subgroup.map_le_iff_le_comap]
-  intro g hg
-  rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, MulAut.conj_apply]
-  exact (MonoidHom.normal_ker ρ.toRepresentation).conj_mem g (h hg) σ
+  exact GaloisRep.inertiaGroup_le_of_under_eq (hQv.trans hQ'v.symm) h
 
 /-- **`isUnramifiedAt_iff_exists`**: over a number field, `ρ` is unramified at `v` exactly when the
 inertia group at some maximal ideal of the integral closure of `𝓞 F` in `F^alg` above `v` acts

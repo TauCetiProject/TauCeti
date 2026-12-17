@@ -27,6 +27,8 @@ larger is better) under a probability measure `P`, it is the least amount of cas
   law and a level `0 < t < 1`, `VaR_t(μ) ≤ m` exactly when `μ (-∞, -m) ≤ t`;
   `TauCeti.Finance.valueAtRisk_of_neg` and `TauCeti.Finance.valueAtRisk_of_one_le` give the junk
   value `0` at levels `t < 0` and `t ≥ 1`.
+* `TauCeti.Finance.integrableOn_valueAtRisk_Ioo_zero`: if the negative part of the law is
+  integrable, Value at Risk is integrable over the levels `0 < s < t` for every `t < 1`.
 * `TauCeti.Finance.valueAtRisk_monotone_cash_homogeneous`: for a probability measure `P` and a
   level `0 < t < 1`, Value at Risk of the law of an almost everywhere measurable position is
   antitone for almost sure order, cash invariant and positively homogeneous; the three parts are
@@ -99,6 +101,17 @@ theorem antitoneOn_valueAtRisk (μ : Measure ℝ) : AntitoneOn (valueAtRisk μ) 
 theorem measurable_valueAtRisk (μ : Measure ℝ) : Measurable (valueAtRisk μ) := by
   rw [funext (valueAtRisk_def μ)]
   exact (Measure.measurable_upperQuantile μ).neg
+
+/-- If the negative part of a probability law is integrable, Value at Risk is integrable over the
+levels `0 < s < t` for every `t < 1`. -/
+theorem integrableOn_valueAtRisk_Ioo_zero (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] {t : ℝ}
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (h1 : t < 1) :
+    IntegrableOn (valueAtRisk μ) (Ioo 0 t) := by
+  have hae := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right h1.le)
+    (Measure.upperQuantile_ae_eq_quantile μ)
+  refine (Measure.integrableOn_quantile_Ioo_zero μ hμ h1).neg.congr ?_
+  filter_upwards [hae] with s hs
+  rw [Pi.neg_apply, valueAtRisk_def, hs]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {t : ℝ} {X Y : Ω → ℝ}
 

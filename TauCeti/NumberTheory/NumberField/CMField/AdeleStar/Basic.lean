@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
@@ -651,6 +650,15 @@ theorem _root_.TauCeti.infiniteAdeleToComplex_star (w : InfinitePlace E) (a : In
   simpa only [TauCeti.infiniteAdeleToComplex_apply, starRingEnd_apply] using
     extensionEmbedding_star_apply a w
 
+variable (E) in
+/-- **Real infinite adeles of a CM field are self-adjoint**: complex conjugation fixes them. -/
+@[simp]
+theorem _root_.TauCeti.star_infiniteAdeleOfReal (a : ℝ) :
+    star (TauCeti.infiniteAdeleOfReal E a) = TauCeti.infiniteAdeleOfReal E a := by
+  refine TauCeti.eq_infiniteAdeleOfReal_iff.2 fun w ↦ ?_
+  rw [TauCeti.infiniteAdeleToComplex_star, TauCeti.infiniteAdeleToComplex_infiniteAdeleOfReal,
+    Complex.star_def, Complex.conj_ofReal]
+
 /-- Read in `ℂ` at an infinite place, the star (conjugate transpose) of a square matrix over `E_∞`
 is the star of its image. -/
 @[simp]
@@ -687,6 +695,17 @@ namespace TauCeti.CMType
 
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
   (Φ : CMType E)
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The embedding of `E_w` attached by a CM type `Φ` sends a real number to itself, whichever of
+the two conjugate embeddings `Φ` chooses at `w`. -/
+@[simp]
+theorem completionEmbedding_ofReal (w : InfinitePlace E) (a : ℝ) :
+    Φ.completionEmbedding w (InfinitePlace.Completion.ofReal w a) = a := by
+  rw [completionEmbedding_def]
+  split_ifs
+  · exact InfinitePlace.Completion.extensionEmbedding_ofReal w a
+  · rw [RingHom.comp_apply, InfinitePlace.Completion.extensionEmbedding_ofReal, Complex.conj_ofReal]
 
 /-- Read in `ℂ` through the embedding `Φ_w` of `Φ` above `w`, the component at `w` of the conjugate
 of an infinite adele is the complex conjugate of its component at `w`. -/

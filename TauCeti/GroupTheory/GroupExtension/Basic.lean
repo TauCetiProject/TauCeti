@@ -371,6 +371,33 @@ theorem conj_inl_of_le_center (h : S.inl.range ≤ Subgroup.center E) (m : M) (e
   mul_inv_eq_of_eq_mul (Subgroup.mem_center_iff.mp (h ⟨m, rfl⟩) e)
 
 variable (S) in
+/-- **An extension whose kernel has no nontrivial automorphism is central**: conjugation by an
+element of `E` is an automorphism of the kernel, hence the identity. This applies in particular to
+every extension with a kernel of order two. -/
+theorem range_inl_le_center_of_subsingleton_mulAut [Subsingleton (MulAut M)] :
+    S.inl.range ≤ Subgroup.center E := by
+  rintro _ ⟨m, rfl⟩
+  refine Subgroup.mem_center_iff.2 fun e => ?_
+  rw [← mul_inv_eq_iff_eq_mul, ← GroupExtension.inl_conjAct_comm,
+    Subsingleton.elim (S.conjAct e) 1, MulAut.one_apply]
+
+variable (S) in
+/-- **An automorphism stabilising a kernel without nontrivial automorphisms fixes it pointwise**:
+if the kernel of an extension has no nontrivial automorphism, then an automorphism of `E` that maps
+the kernel onto itself restricts to the identity on it. This applies in particular to every
+extension with a kernel of order two. -/
+theorem apply_inl_of_subsingleton_mulAut [Subsingleton (MulAut M)] {α : MulAut E}
+    (hα : S.inl.range.map (α : E →* E) = S.inl.range) (m : M) : α (S.inl m) = S.inl m := by
+  -- The restriction of `α` to the kernel, as an automorphism `β` of `M`.
+  have hf : Function.Injective ((α : E →* E).comp S.inl) := α.injective.comp S.inl_injective
+  have hr : ((α : E →* E).comp S.inl).range = S.inl.range := by rw [← MonoidHom.map_range, hα]
+  let β : MulAut M := (MonoidHom.ofInjective hf).trans
+    ((MulEquiv.subgroupCongr hr).trans (MonoidHom.ofInjective S.inl_injective).symm)
+  have h : S.inl (β m) = α (S.inl m) := by
+    simp [β, MonoidHom.apply_ofInjective_symm, MonoidHom.ofInjective_apply]
+  rw [← h, Subsingleton.elim β 1, MulAut.one_apply]
+
+variable (S) in
 /-- The extension `S` conjugates its kernel by the ambient action of `G` on `M`. When the kernel
 is abelian, this compatibility lets `TauCeti.GroupExtension.factorSet` bundle the factor set of a
 normalized section of `S` as a `TauCeti.FactorSet` for that action. For a central extension it says
