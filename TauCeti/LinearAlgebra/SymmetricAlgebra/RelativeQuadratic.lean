@@ -54,9 +54,15 @@ local notation "R" => scalarCommutatorRelations k V
 local notation "Q" => RelativeQuadraticAlgebra R
 local notation "S" => _root_.SymmetricAlgebra k V
 
-private theorem generators_commute (x y : V) : Commute (ι R x) (ι R y) := by
+/-- The generators of the commutator quotient commute pairwise. -/
+theorem scalarCommutator_ι_commute (x y : V) : Commute (ι R x) (ι R y) := by
   simpa only [map_sub, eval₂_tmul, sub_eq_zero, commute_iff_eq] using
     eval₂_base_ι_eq_zero R (scalarCommutator_mem k V x y)
+
+/-- Swap two adjacent generators in the commutator quotient. -/
+theorem scalarCommutator_ι_mul_comm (x y : V) :
+    ι R x * ι R y = ι R y * ι R x :=
+  (scalarCommutator_ι_commute k V x y).eq
 
 private def symmetricHom : Q →ₐ[k] S := by
   apply liftOfScalars R (_root_.SymmetricAlgebra.ι k V)
@@ -72,7 +78,7 @@ private theorem symmetricHom_ι (x : V) :
 /-- The commutator quotient is the symmetric algebra, with the same generators. -/
 def scalarCommutatorSymmetricEquiv : Q ≃ₐ[k] S := by
   apply AlgEquiv.ofAlgHom (symmetricHom k V)
-    (_root_.SymmetricAlgebra.liftOfCommute ⟨ι R, generators_commute k V⟩)
+    (_root_.SymmetricAlgebra.liftOfCommute ⟨ι R, scalarCommutator_ι_commute k V⟩)
   · apply _root_.SymmetricAlgebra.algHom_ext
     ext x
     simp [symmetricHom_ι]

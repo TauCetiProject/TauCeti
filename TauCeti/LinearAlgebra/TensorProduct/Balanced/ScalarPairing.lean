@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Opposite
-public import TauCeti.Algebra.Module.LinearMap.Scalars
+public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 
 /-!

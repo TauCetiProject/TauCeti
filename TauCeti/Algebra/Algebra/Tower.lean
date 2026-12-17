@@ -29,6 +29,9 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 
 ## Main results
 
+* `LinearMap.restrictScalars_extendScalarsOfSurjective` and
+  `LinearMap.extendScalarsOfSurjectiveEquiv_symm_apply` identify restriction of scalars
+  as the inverse of extension along a surjective algebra map.
 * `AlgHom.restrictScalars_comp`: `(f.comp g).restrictScalars R = (f.restrictScalars R).comp
   (g.restrictScalars R)`.
 * `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
@@ -59,6 +62,31 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 -/
 
 public section
+
+namespace LinearMap
+
+variable {R S M N : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+  (h : Function.Surjective (algebraMap R S))
+
+/-- Restricting scalars after extension along a surjective algebra map recovers the
+original linear map. -/
+@[simp]
+theorem restrictScalars_extendScalarsOfSurjective (f : M →ₗ[R] N) :
+    (f.extendScalarsOfSurjective h).restrictScalars R = f := by
+  ext x
+  rw [restrictScalars_apply, extendScalarsOfSurjective_apply]
+
+/-- The inverse of extension along a surjective algebra map is restriction of scalars. -/
+@[simp]
+theorem extendScalarsOfSurjectiveEquiv_symm_apply (f : M →ₗ[S] N) :
+    (extendScalarsOfSurjectiveEquiv h).symm f = f.restrictScalars R := by
+  apply (extendScalarsOfSurjectiveEquiv (M := M) (N := N) h).symm_apply_eq.mpr
+  exact restrictScalars_injective R
+    (restrictScalars_extendScalarsOfSurjective h (f.restrictScalars R)).symm
+
+end LinearMap
 
 /-- The structure map of an algebra to itself is the identity as a homomorphism over the base. -/
 @[simp]
