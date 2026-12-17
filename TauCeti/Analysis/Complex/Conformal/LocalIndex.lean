@@ -44,7 +44,9 @@ monomial `c * (z - z₀) ^ m`, where `m` is the order of `σ`
 (`TauCeti.HomologicalOrientation.localIndex_eq_of_eventually_eq_mul_pow`,
 `TauCeti.HomologicalOrientation.localIndex_eq_analyticOrderNatAt_of_eventually_eq_mul`). This is
 how the zeros of solutions of linear Cauchy–Riemann equations, which the similarity principle writes
-in this form, acquire positive multiplicities.
+in this form, acquire positive multiplicities: such a zero has positive local index unless the map
+vanishes identically near it
+(`TauCeti.HomologicalOrientation.localIndex_comap_pos_of_eventually_eq_mul`).
 
 The same statements hold for a map `f : M → N` read near a point `x` through open embeddings
 `j : M → ℂ` and `k : N → ℂ`, oriented by pulling back `o`, as a map `φ : ℂ → ℂ` with
@@ -83,6 +85,9 @@ the `m` distinct simple solutions of `f z = w` in the disc, with `m` the order o
   `TauCeti.HomologicalOrientation.localIndex_comap_pos_iff_of_analyticAt`,
   `TauCeti.HomologicalOrientation.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul`: the
   same for maps read through open embeddings into `ℂ`, such as maps between open subsets of `ℂ`.
+* `TauCeti.HomologicalOrientation.localIndex_comap_pos_of_eventually_eq_mul`: a zero of such a
+  product, read through open embeddings, has positive local index unless the map vanishes
+  identically near it.
 
 ## References
 
@@ -332,6 +337,30 @@ theorem localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul
   obtain ⟨G, hGφ, h⟩ :=
     o.exists_eventuallyEq_and_localIndex_comap_eq o finrank_real_complex hj hk hφ
   rw [h, o.localIndex_eq_analyticOrderNatAt_of_eventually_eq_mul hv hv₀ hσ hσ₀ (hGφ.trans hφvσ)]
+
+/-- **Positivity of the local index of a holomorphic map times a nonvanishing factor, in open
+coordinates.** Let `j : M → ℂ` and `k : N → ℂ` be open embeddings, with the orientations pulled back
+from `o`, and let `f : M → N` be given near `x` by a map `φ : ℂ → ℂ`, so that `φ (j z) = k (f z)`
+near `x`. If `φ` vanishes at `j x`, agrees near `j x` with `v * σ` for `v` continuous and nonzero at
+`j x` and `σ` analytic at `j x`, and does not vanish identically near `j x`, then the local index of
+`f` at `x` is positive. -/
+theorem localIndex_comap_pos_of_eventually_eq_mul (hφ : ∀ᶠ z in 𝓝 x, φ (j z) = k (f z))
+    {v σ : ℂ → ℂ} (hv : ContinuousAt v (j x)) (hv₀ : v (j x) ≠ 0) (hσ : AnalyticAt ℂ σ (j x))
+    (hφ₀ : φ (j x) = 0) (hne : ∃ᶠ z in 𝓝 (j x), φ z ≠ 0)
+    (hφvσ : ∀ᶠ z in 𝓝 (j x), φ z = v z * σ z) :
+    0 < (o.comap hj).localIndex (o.comap hk) f x := by
+  have hσ₀ : σ (j x) = 0 := by
+    have h := hφvσ.self_of_nhds
+    rw [hφ₀] at h
+    exact (mul_eq_zero.1 h.symm).resolve_left hv₀
+  rw [o.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul hj hk hφ hv hv₀ hσ hσ₀ hφvσ,
+    Nat.cast_pos]
+  -- The order of `σ` is positive since `σ (j x) = 0`, and finite since otherwise `σ`, hence `φ`,
+  -- would vanish near `j x`.
+  refine ENat.toNat_pos (hσ.analyticOrderAt_ne_zero.2 hσ₀) fun htop ↦ ?_
+  obtain ⟨z, hz, hσz, hφz⟩ :=
+    (hne.and_eventually ((analyticOrderAt_eq_top.1 htop).and hφvσ)).exists
+  exact hz (by rw [hφz, hσz, mul_zero])
 
 end OpenEmbedding
 

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Regular.Defs
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Regular.Pow
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Matrix.Mul
@@ -49,7 +50,7 @@ determinant of its restriction to the rows and columns indexed by a finite set o
 * `Matrix.pairMinor_map`: a ring morphism carries a minor to the minor of the mapped
   matrix.
 * `Matrix.pairMinor_mul`: Cauchy--Binet, expanding a minor of a product over the increasing pairs
-  of the middle index type.
+  of the middle index type, with the sign form `Matrix.pairMinor_mul_nonneg`.
 * `Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`: with at least three indices, a matrix whose
   minors are a unit `r` times those of the identity is scalar, by a square root of `r`.
 * `Matrix.principalMinor_empty`, `Matrix.principalMinor_univ`: the empty principal minor is `1`,
@@ -151,6 +152,17 @@ theorem pairMinor_mul {l : Type*} [Fintype l] [LinearOrder l] (g : Matrix m l R)
   rw [hsum, TauCeti.sum_univ_prod_eq_sum_lt_add_swap _ fun a => by simp [pairMinor_eq]; ring]
   exact Finset.sum_congr rfl fun ij _ => by simp [pairMinor_eq, Prod.swap]; ring
 
+/-- **Cauchy--Binet, sign form.** Over a partially ordered ring, a `2 × 2` minor of a product is
+nonnegative if the minors of the two factors on every increasing pair of the middle index type
+are nonnegative. -/
+theorem pairMinor_mul_nonneg [PartialOrder R] [IsOrderedRing R] {l : Type*} [Fintype l]
+    [LinearOrder l] {g : Matrix m l R} {h : Matrix l n R} {p : m × m} {q : n × n}
+    (hg : ∀ i j, i < j → 0 ≤ pairMinor g p (i, j))
+    (hh : ∀ i j, i < j → 0 ≤ pairMinor h (i, j) q) : 0 ≤ pairMinor (g * h) p q := by
+  rw [pairMinor_mul]
+  exact Finset.sum_nonneg fun ij hij =>
+    have hij := (Finset.mem_filter.1 hij).2
+    mul_nonneg (hg _ _ hij) (hh _ _ hij)
 
 /-- **Cauchy--Binet across a four-element middle index type**, with the six increasing pairs
 written out. This is the shape the rank-two symplectic calculation consumes. -/

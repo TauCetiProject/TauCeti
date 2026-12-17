@@ -185,33 +185,26 @@ variable (n) {V : Type*} [NormedAddCommGroup V] (E : M → Type*) [TopologicalSp
   {W : Type*} [NormedAddCommGroup W] (F : M → Type*) [TopologicalSpace (TotalSpace W F)]
   [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
 
-private theorem exists_frameCutoff (x : M) :
-    ∃ ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯,
-      tsupport ρ ⊆ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet ∧
-        ∀ᶠ y in 𝓝 x, ρ y = 1 :=
-  ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt V E x))
-      ((trivializationAt W F x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt W F x)))
-
 /-- The cutoff through which the principal symbol at `x` is read off: a real smooth function equal
 to `1` near `x`, supported in the base sets of the preferred trivializations of `E` and `F` at
 `x`. -/
 private def frameCutoff (x : M) : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ :=
-  (exists_frameCutoff (V := V) (W := W) n E F x).choose
+  (ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one V E W F x).choose
 
 private theorem tsupport_frameCutoff_subset_left (x : M) :
     tsupport (frameCutoff (V := V) (W := W) n E F x) ⊆ (trivializationAt V E x).baseSet :=
-  (exists_frameCutoff n E F x).choose_spec.1.trans inter_subset_left
+  (ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+    V E W F x).choose_spec.1.trans inter_subset_left
 
 private theorem tsupport_frameCutoff_subset_right (x : M) :
     tsupport (frameCutoff (V := V) (W := W) n E F x) ⊆ (trivializationAt W F x).baseSet :=
-  (exists_frameCutoff n E F x).choose_spec.1.trans inter_subset_right
+  (ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+    V E W F x).choose_spec.1.trans inter_subset_right
 
 private theorem frameCutoff_eventually_eq_one (x : M) :
     ∀ᶠ y in 𝓝 x, frameCutoff (V := V) (W := W) n E F x y = 1 :=
-  (exists_frameCutoff n E F x).choose_spec.2
+  (ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+    V E W F x).choose_spec.2
 
 private theorem frameCutoff_self (x : M) : frameCutoff (V := V) (W := W) n E F x x = 1 :=
   (frameCutoff_eventually_eq_one n E F x).self_of_nhds

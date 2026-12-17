@@ -438,8 +438,12 @@ private theorem robinsonSchenstedKnuth_ofFn_snd {n : ℕ} (σ : Equiv.Perm (Fin 
   have hrow := findIdx?_robinsonSchenstedKnuth_snd hk
     (count_eq_one_of_mem htop (mem_map_of_mem (getElem_mem hk)))
   simp only [List.getElem_ofFn, ← ofFn_comp'] at hrow
-  rw [mem_getD_iff_findIdx?_eq_some (hQ.2.imp fun h hk => disjoint_left.mp h hk),
-    mem_getD_iff_findIdx?_eq_some (hP.2.imp fun h hk => disjoint_left.mp h hk), hrow,
+  -- The rows are disjoint, so the row containing `k` is the first one that contains it.
+  have hfirst {T : List (List (Fin n))} (hT : T.Pairwise Disjoint) :
+      k ∈ T.getD i [] ↔ T.findIdx? (fun row => k ∈ row) = some i := by
+    simpa using apply_getD_iff_findIdx?_eq_some (p := fun row => decide (k ∈ row)) (d := [])
+      (hT.imp fun h => by simpa using @h k) (by simp) (i := i)
+  rw [hfirst hQ.2, hfirst hP.2, hrow,
     Equiv.Perm.findIdx?_robinsonSchensted_ofFn_eq_some]
   simp only [inv_inv]
   rw [getElem?_eq_getElem]

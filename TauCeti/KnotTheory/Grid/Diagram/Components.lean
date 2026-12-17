@@ -739,6 +739,12 @@ theorem componentCount_relabelColumns (κ : Equiv.Perm (Fin n)) :
     (G.relabelColumns κ).componentCount = G.componentCount := by
   simp [componentCount]
 
+/-- Exchanging two columns preserves the number of represented link components. -/
+@[simp]
+theorem componentCount_swapColumns (a b : Fin n) :
+    (G.swapColumns a b).componentCount = G.componentCount :=
+  G.componentCount_relabelColumns (Equiv.swap a b)
+
 /-- Diagonal reflection preserves the number of represented link components. -/
 @[simp]
 theorem componentCount_transpose :
