@@ -62,7 +62,7 @@ representation where `z` acts by a scalar `z_π`, the operator of `z * f` is `z_
 ## Main results
 
 * `TauCeti.SmoothCenter.convolution_compactlySupportedRep`,
-  `TauCeti.SmoothCenter.convolution_compactlySupportedRep_op`,
+  `TauCeti.SmoothCenter.convolution_compactlySupportedRightRep`,
   `TauCeti.SmoothCenter.convolution_conj`: central convolution commutes with left and right
   translation and with conjugation.
 * `TauCeti.SmoothCenter.convolution_apply_eq_toDistribution`: `(z * f)(x) = z(g ↦ f(g⁻¹ x))`.
@@ -88,7 +88,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Representation LocallyConstant MulOpposite
+open CategoryTheory Representation LocallyConstant
 
 universe u v
 
@@ -140,17 +140,16 @@ theorem convolution_compactlySupportedRep (z : SmoothCenter.{max u v} A G) (g : 
   IntertwiningMap.isIntertwining _ _ (z.app (SmoothRep.of (compactlySupportedRep A G G A))).hom.hom
     g f
 
-/-- **Central convolution commutes with right translation**:
-`z * (f(· g⁻¹)) = (z * f)(· g⁻¹)`, writing right translation as the action of `gᵐᵒᵖ`. -/
-theorem convolution_compactlySupportedRep_op (z : SmoothCenter.{max u v} A G) (g : Gᵐᵒᵖ)
+/-- **Central convolution commutes with right translation**: `z * (f(· g)) = (z * f)(· g)`. -/
+theorem convolution_compactlySupportedRightRep (z : SmoothCenter.{max u v} A G) (g : G)
     (f : compactlySupported A G A) :
-    convolution z (compactlySupportedRep A Gᵐᵒᵖ G A g f) =
-      compactlySupportedRep A Gᵐᵒᵖ G A g (convolution z f) :=
+    convolution z (compactlySupportedRightRep A G A g f) =
+      compactlySupportedRightRep A G A g (convolution z f) :=
   -- Right translation commutes with left translation, so it is an endomorphism of the left
   -- translation representation, and `z` commutes with it by naturality.
   (map_convolution z (SmoothRep.of (compactlySupportedRep A G G A))
-    ((compactlySupportedRep A Gᵐᵒᵖ G A g).intertwiningMap_of_isIntertwiningMap _ _ fun h f ↦
-      compactlySupported.ext fun x ↦ by simp [smul_eq_mul_unop, mul_assoc]) f).symm
+    ((compactlySupportedRightRep A G A g).intertwiningMap_of_isIntertwiningMap _ _ fun h f ↦
+      compactlySupportedRightRep_compactlySupportedRep g h f) f).symm
 
 /-- **Central convolution commutes with conjugation**: `z * f(g⁻¹ · g) = (z * f)(g⁻¹ · g)`. -/
 theorem convolution_conj (z : SmoothCenter.{max u v} A G) (g : G)
@@ -158,7 +157,7 @@ theorem convolution_conj (z : SmoothCenter.{max u v} A G) (g : G)
     convolution z (compactlySupportedRep A (ConjAct G) G A (ConjAct.toConjAct g) f) =
       compactlySupportedRep A (ConjAct G) G A (ConjAct.toConjAct g) (convolution z f) := by
   rw [compactlySupportedRep_conjAct, convolution_compactlySupportedRep,
-    convolution_compactlySupportedRep_op, compactlySupportedRep_conjAct]
+    convolution_compactlySupportedRightRep, compactlySupportedRep_conjAct]
 
 /-- A central element `c` of `A[G]`, as an element of the smooth centre, convolves test functions
 by its action on the left translation representation; for `c = δ_t` with `t` central in `G`, this
@@ -204,9 +203,9 @@ theorem convolution_apply_eq_toDistribution (z : SmoothCenter.{max u v} A G)
     (hk : ∀ g, (k : LocallyConstant G A) g = (f : LocallyConstant G A) (g⁻¹ * x)) :
     (convolution z f : LocallyConstant G A) x = toDistribution z k := by
   -- `k^∨` is the right translate `g ↦ f(g x)` of `f`, and convolution commutes with it.
-  rw [toDistribution_apply_of_forall_eq z (fInv := compactlySupportedRep A Gᵐᵒᵖ G A (op x⁻¹) f)
-    (fun g ↦ by simp [hk, smul_eq_mul_unop]), convolution_compactlySupportedRep_op]
-  simp [smul_eq_mul_unop]
+  rw [toDistribution_apply_of_forall_eq z (fInv := compactlySupportedRightRep A G A x f)
+    (fun g ↦ by simp [hk]), convolution_compactlySupportedRightRep]
+  simp
 
 /-- **The distribution of a central element is conjugation invariant**: `z(f(g⁻¹ · g)) = z(f)`. -/
 theorem toDistribution_conj (z : SmoothCenter.{max u v} A G) (g : G)
@@ -295,9 +294,9 @@ theorem toDistribution_injective : Function.Injective (toDistribution (A := A) (
   intro z z' h
   refine convolution_injective <| LinearMap.ext fun f ↦ compactlySupported.ext fun x ↦ ?_
   have hk (g : G) : (compactlySupported.congrLeftₗ A A (Homeomorph.inv G)
-      (compactlySupportedRep A Gᵐᵒᵖ G A (op x⁻¹) f) : LocallyConstant G A) g =
+      (compactlySupportedRightRep A G A x f) : LocallyConstant G A) g =
       (f : LocallyConstant G A) (g⁻¹ * x) := by
-    simp [smul_eq_mul_unop]
+    simp
   rw [convolution_apply_eq_toDistribution z f x hk, convolution_apply_eq_toDistribution z' f x hk,
     h]
 

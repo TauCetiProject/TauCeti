@@ -128,15 +128,6 @@ instance isSmooth_compactlySupportedRep [TopologicalSpace G] [IsTopologicalGroup
       fun g hg ↦ Representation.mem_stabilizer.2 <| Subtype.ext <| LocallyConstant.ext fun x ↦ by
         simpa using (hg (g⁻¹ • x)).symm
 
-/-- Conjugation of a test function on a group, `f ↦ f(g⁻¹ · g)`, is left translation by `g` after
-right translation by `g`. -/
-theorem compactlySupportedRep_conjAct {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] (g : G) (f : LocallyConstant.compactlySupported R G M) :
-    compactlySupportedRep R (ConjAct G) G M (ConjAct.toConjAct g) f =
-      compactlySupportedRep R G G M g (compactlySupportedRep R Gᵐᵒᵖ G M (.op g⁻¹) f) :=
-  Subtype.ext <| LocallyConstant.ext fun x ↦ by
-    simp [ConjAct.smul_def, MulOpposite.smul_eq_mul_unop, mul_assoc]
-
 section RightRegular
 
 variable (R G M : Type*) [Semiring R] [AddCommMonoid M] [Module R M] [Group G]
@@ -162,6 +153,13 @@ theorem compactlySupportedRightRep_compactlySupportedRep (g h : G)
     compactlySupportedRightRep R G M g (compactlySupportedRep R G G M h f) =
       compactlySupportedRep R G G M h (compactlySupportedRightRep R G M g f) :=
   Subtype.ext <| LocallyConstant.ext fun x ↦ by simp [mul_assoc]
+
+/-- Conjugation of a test function on a group, `f ↦ f(g⁻¹ · g)`, is left translation by `g` after
+right translation by `g`. -/
+theorem compactlySupportedRep_conjAct (g : G) (f : LocallyConstant.compactlySupported R G M) :
+    compactlySupportedRep R (ConjAct G) G M (ConjAct.toConjAct g) f =
+      compactlySupportedRep R G G M g (compactlySupportedRightRep R G M g f) :=
+  Subtype.ext <| LocallyConstant.ext fun x ↦ by simp [ConjAct.smul_def, mul_assoc]
 
 /-- The right regular representation is smooth. -/
 instance isSmooth_compactlySupportedRightRep [IsTopologicalGroup G] :
