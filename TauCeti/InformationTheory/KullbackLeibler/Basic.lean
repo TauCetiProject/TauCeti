@@ -9,6 +9,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
+import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
@@ -39,6 +40,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
   relative entropy `klDiv μ ν` is finite.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
   relative entropy `klDiv μ ν` is at most `log c`.
+* `TauCeti.integral_klFun_comp`: under a finite measure, `∫ klFun ∘ h` is
+  `∫ h log h + μ(univ) - ∫ h` when `h` is a.e. strongly measurable and `h log h` is integrable.
 -/
 
 public section
@@ -180,5 +183,17 @@ theorem klDiv_le_ofReal_log_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityM
   rw [klDiv_of_ac_of_integrable hac hint]
   refine ENNReal.ofReal_le_ofReal ?_
   simpa using integral_mono_ae hint (integrable_const (log c)) hllr
+
+/-- **The integral of `klFun ∘ h`.** Under a finite measure `μ`, if `h` is a.e. strongly measurable
+and `h log h` is integrable, then `∫ klFun (h x) dμ = ∫ h log h dμ + μ(univ) - ∫ h dμ`; `h` is
+then integrable (`MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_log`). -/
+theorem integral_klFun_comp [IsFiniteMeasure μ] {h : α → ℝ} (hm : AEStronglyMeasurable h μ)
+    (hlog : Integrable (fun x ↦ h x * log (h x)) μ) :
+    ∫ x, klFun (h x) ∂μ = ∫ x, h x * log (h x) ∂μ + μ.real Set.univ - ∫ x, h x ∂μ := by
+  have hh := hm.integrable_of_integrable_mul_log hlog
+  simp only [klFun_apply]
+  rw [integral_sub ?_ hh, integral_add hlog (integrable_const 1), integral_const, smul_eq_mul,
+    mul_one]
+  exact hlog.add (integrable_const 1)
 
 end TauCeti

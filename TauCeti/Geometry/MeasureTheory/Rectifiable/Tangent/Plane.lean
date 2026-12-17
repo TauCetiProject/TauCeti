@@ -119,7 +119,7 @@ theorem range_le_of_densityZeroOutsideCones (hf : HasFDerivWithinAt f A s x₀)
   have hd0 : 0 < d := Q.infDist_pos_of_notMem hAu
   set η : ℝ := min (1 / 2) (d / (2 * (‖A‖ + 1)))
   have hη0 : 0 < η := lt_min (by norm_num) (by positivity)
-  let C : ℝ≥0 := ⟨‖A‖ + 1, by positivity⟩; have hC0 : 0 < C := Subtype.mk_lt_mk.mpr (by positivity)
+  let C : ℝ≥0 := ⟨‖A‖ + 1, by positivity⟩; have hC0 : 0 < C := Nonneg.mk_lt_mk.mpr (by positivity)
   obtain ⟨δ, hδ, hδb⟩ := hf.exists_ball_remainder_le (by positivity : (0 : ℝ) < min 1 (d / 16))
   refine not_tendsto_volume_inter_shifted_closedBall_div_zero hdens hu hη0 (min_le_left _ _) <|
     tendsto_volume_div_zero_of_antilipschitzWith hi hC0
@@ -148,7 +148,7 @@ theorem limsup_euclideanHausdorffMeasure_inter_closedBall_div_pos (hf : HasFDeri
   let C : ℝ≥0 := ⟨‖A‖ + 1, by positivity⟩
   obtain ⟨δ, hδ, hδb⟩ := hf.exists_ball_dist_le_add_one_mul
   refine one_ne_zero <| tendsto_nhds_unique hdens <| tendsto_volume_div_zero_of_antilipschitzWith hi
-    (Subtype.mk_lt_mk.mpr (by positivity) : 0 < C)
+    (Nonneg.mk_lt_mk.mpr (by positivity) : 0 < C)
     (tendsto_of_le_liminf_of_limsup_le zero_le (nonpos_iff_eq_zero.mp hle).le) ?_
   filter_upwards [Ioo_mem_nhdsGT hδ] with ρ ⟨_, hρδ⟩
   rintro _ ⟨x, ⟨hxs, hxB⟩, rfl⟩

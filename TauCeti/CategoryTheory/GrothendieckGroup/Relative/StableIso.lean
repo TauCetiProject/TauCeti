@@ -7,7 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative
 public import TauCeti.CategoryTheory.Preadditive.WhiteheadIso
-public import Mathlib.Algebra.Group.MinimalAxioms
+
+import TauCeti.CategoryTheory.GrothendieckGroup.Relative.StableClass
 
 /-!
 # The equality criterion for the relative group of a full functor
@@ -49,10 +50,10 @@ the criterion applies to the relative group `K₀(R, I)` of a ring and a two-sid
 
 ## Implementation notes
 
-The stable isomorphism classes of triples form an abelian group under direct sum, and the
-composition relation `(P, β ∘ α, S) = (P, α, Q) + (Q, β, S)` holds there; the universal property of
-`K₀(T)` then gives a homomorphism to this group sending `[t]` to the stable class of `t`. Fullness
-enters through the composition relation: `(P, α, Q) ⊞ (Q, β, S)` and `(P, β ∘ α, S) ⊞ (Q, id, Q)`
+Isomorphism of triples is a triple congruence (`TauCeti.RelativeK0.TripleCongruence`), so triples
+with the same class in `K₀(T)` are stably isomorphic by
+`TauCeti.RelativeK0.TripleCongruence.exists_r_of_of_eq`. Fullness enters through the composition
+relation: `(P, α, Q) ⊞ (Q, β, S)` and `(P, β ∘ α, S) ⊞ (Q, id, Q)`
 are isomorphic through the identity of `P ⊞ Q` and an isomorphism `Q ⊞ S ≅ S ⊞ Q` of `C` whose
 image under `T` is the diagonal sum of `β` and `β⁻¹`. By fullness `β = T b` and `β⁻¹ = T c`, and
 Whitehead's isomorphism `CategoryTheory.Biprod.whiteheadIso b c` has this image although `b` and
@@ -125,164 +126,21 @@ lemma tripleBiprodTransIso_inv_snd [T.Full] {P Q S : C} (α : T.obj P ≅ T.obj 
 
 end TransIso
 
-section StablyIso
-
-variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts C]
-  {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D]
-  {T : C ⥤ D} [T.PreservesZeroMorphisms] [PreservesBiproductsOfShape WalkingPair T]
-
-/-- Stable isomorphism of triples: `x ⊞ (S, id, S) ≅ y ⊞ (S', id, S')` for some `S` and `S'`. -/
-private def StablyIso (x y : T ⊡ T) : Prop :=
-  ∃ S S' : C,
-    Nonempty (tripleBiprod T x ⟨S, S, Iso.refl _⟩ ≅ tripleBiprod T y ⟨S', S', Iso.refl _⟩)
-
-/-- Adding `(S, id, S)` and then `(S', id, S')` is adding `(S ⊞ S', id, S ⊞ S')`. -/
-private noncomputable def tripleBiprodReflAssoc (x : T ⊡ T) (S S' : C) :
-    tripleBiprod T (tripleBiprod T x ⟨S, S, Iso.refl _⟩) ⟨S', S', Iso.refl _⟩ ≅
-      tripleBiprod T x ⟨S ⊞ S', S ⊞ S', Iso.refl _⟩ :=
-  tripleBiprodAssoc _ _ _ ≪≫ tripleBiprodMapIso (Iso.refl x) (tripleBiprodReflIso S S')
-
-/-- Identity triples can be added in either order. -/
-private noncomputable def tripleBiprodReflSwap (x : T ⊡ T) (S S' : C) :
-    tripleBiprod T (tripleBiprod T x ⟨S, S, Iso.refl _⟩) ⟨S', S', Iso.refl _⟩ ≅
-      tripleBiprod T (tripleBiprod T x ⟨S', S', Iso.refl _⟩) ⟨S, S, Iso.refl _⟩ :=
-  tripleBiprodAssoc _ _ _ ≪≫ tripleBiprodMapIso (Iso.refl x) (tripleBiprodComm _ _) ≪≫
-    (tripleBiprodAssoc _ _ _).symm
-
-/-- The middle-four interchange `(a ⊞ b) ⊞ (c ⊞ d) ≅ (a ⊞ c) ⊞ (b ⊞ d)` of triples. -/
-private noncomputable def tripleBiprodMiddleFour (a b c d : T ⊡ T) :
-    tripleBiprod T (tripleBiprod T a b) (tripleBiprod T c d) ≅
-      tripleBiprod T (tripleBiprod T a c) (tripleBiprod T b d) :=
-  tripleBiprodAssoc _ _ _ ≪≫
-    tripleBiprodMapIso (Iso.refl a) ((tripleBiprodAssoc _ _ _).symm ≪≫
-      tripleBiprodMapIso (tripleBiprodComm b c) (Iso.refl d) ≪≫ tripleBiprodAssoc _ _ _) ≪≫
-    (tripleBiprodAssoc _ _ _).symm
-
-private lemma stablyIso_of_iso {x y : T ⊡ T} (e : x ≅ y) : StablyIso x y :=
-  ⟨x.fst, x.fst, ⟨tripleBiprodMapIso e (Iso.refl _)⟩⟩
-
-private lemma StablyIso.symm {x y : T ⊡ T} : StablyIso x y → StablyIso y x
-  | ⟨S, S', ⟨e⟩⟩ => ⟨S', S, ⟨e.symm⟩⟩
-
-private lemma StablyIso.trans {x y z : T ⊡ T} : StablyIso x y → StablyIso y z → StablyIso x z
-  | ⟨S₁, S₁', ⟨e₁⟩⟩, ⟨S₂, S₂', ⟨e₂⟩⟩ =>
-    ⟨S₁ ⊞ S₂, S₂' ⊞ S₁', ⟨(tripleBiprodReflAssoc x S₁ S₂).symm ≪≫
-      tripleBiprodMapIso e₁ (Iso.refl _) ≪≫ tripleBiprodReflSwap y S₁' S₂ ≪≫
-      tripleBiprodMapIso e₂ (Iso.refl _) ≪≫ tripleBiprodReflAssoc z S₂' S₁'⟩⟩
-
-/-- Stable isomorphism is compatible with direct sums. -/
-private lemma StablyIso.tripleBiprod {x x' y y' : T ⊡ T} :
-    StablyIso x x' → StablyIso y y' → StablyIso (tripleBiprod T x y) (tripleBiprod T x' y')
-  | ⟨S₁, S₁', ⟨e₁⟩⟩, ⟨S₂, S₂', ⟨e₂⟩⟩ =>
-    ⟨S₁ ⊞ S₂, S₁' ⊞ S₂', ⟨tripleBiprodMapIso (Iso.refl _) (tripleBiprodReflIso S₁ S₂).symm ≪≫
-      tripleBiprodMiddleFour _ _ _ _ ≪≫ tripleBiprodMapIso e₁ e₂ ≪≫
-      tripleBiprodMiddleFour _ _ _ _ ≪≫
-      tripleBiprodMapIso (Iso.refl _) (tripleBiprodReflIso S₁' S₂')⟩⟩
-
-/-- Adding an identity triple does not change the stable isomorphism class. -/
-private lemma stablyIso_tripleBiprod_refl (x : T ⊡ T) (S : C) :
-    StablyIso (tripleBiprod T x ⟨S, S, Iso.refl _⟩) x :=
-  ⟨S, S ⊞ S, ⟨tripleBiprodReflAssoc x S S⟩⟩
-
-/-- Any two identity triples are stably isomorphic. -/
-private lemma stablyIso_refl (S S' : C) :
-    StablyIso (T := T) ⟨S, S, Iso.refl _⟩ ⟨S', S', Iso.refl _⟩ :=
-  ⟨S', S, ⟨tripleBiprodComm _ _⟩⟩
-
-variable (T) in
-/-- Stable isomorphism as a setoid on triples. -/
-private def stableSetoid : Setoid (T ⊡ T) where
-  r := StablyIso
-  iseqv := ⟨fun x ↦ stablyIso_of_iso (Iso.refl x), StablyIso.symm, StablyIso.trans⟩
-
-variable (T) in
-/-- The stable isomorphism classes of triples. -/
-private def StableClass : Type _ := Quotient (stableSetoid T)
-
-/-- The stable class of a triple. -/
-private def StableClass.mk (x : T ⊡ T) : StableClass T := Quotient.mk (stableSetoid T) x
-
-@[elab_as_elim]
-private lemma StableClass.induction_on {motive : StableClass T → Prop} (a : StableClass T)
-    (mk : ∀ x, motive (StableClass.mk x)) : motive a :=
-  Quotient.inductionOn a mk
-
-private lemma StableClass.mk_eq_mk_iff {x y : T ⊡ T} :
-    StableClass.mk x = StableClass.mk y ↔ StablyIso x y :=
-  Quotient.eq (r := stableSetoid T)
-
-private lemma StableClass.mk_eq_mk_of_iso {x y : T ⊡ T} (e : x ≅ y) :
-    StableClass.mk x = StableClass.mk y :=
-  StableClass.mk_eq_mk_iff.2 (stablyIso_of_iso e)
-
-private noncomputable instance : Add (StableClass T) :=
-  ⟨Quotient.map₂ (tripleBiprod T) fun _ _ h₁ _ _ h₂ ↦ StablyIso.tripleBiprod h₁ h₂⟩
-
-private lemma StableClass.mk_add_mk (x y : T ⊡ T) :
-    StableClass.mk x + StableClass.mk y = StableClass.mk (tripleBiprod T x y) := rfl
-
-private lemma StableClass.mk_tripleBiprod_refl (x : T ⊡ T) (S : C) :
-    StableClass.mk (tripleBiprod T x ⟨S, S, Iso.refl _⟩) = StableClass.mk x :=
-  StableClass.mk_eq_mk_iff.2 (stablyIso_tripleBiprod_refl x S)
-
-private noncomputable instance [Nonempty C] : Zero (StableClass T) :=
-  ⟨StableClass.mk ⟨Classical.arbitrary C, _, Iso.refl _⟩⟩
-
-private lemma StableClass.mk_refl [Nonempty C] (S : C) :
-    StableClass.mk (T := T) ⟨S, S, Iso.refl _⟩ = 0 :=
-  StableClass.mk_eq_mk_iff.2 (stablyIso_refl _ _)
-
-end StablyIso
-
 section Criterion
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
   {D : Type u'} [Category.{v'} D] [Preadditive D] {T : C ⥤ D} [T.Additive] [T.Full]
 
-/-- The composition relation holds for stable classes. -/
-private lemma StableClass.mk_trans {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj Q ≅ T.obj S) :
-    StableClass.mk (T := T) ⟨P, S, α ≪≫ β⟩ =
-      StableClass.mk ⟨P, Q, α⟩ + StableClass.mk ⟨Q, S, β⟩ := by
-  rw [StableClass.mk_add_mk, StableClass.mk_eq_mk_of_iso (tripleBiprodTransIso α β),
-    StableClass.mk_tripleBiprod_refl]
-
-private lemma StableClass.exists_add_eq_zero [Nonempty C] (a : StableClass T) :
-    ∃ b, b + a = 0 := by
-  induction a using StableClass.induction_on with
-  | mk x =>
-    refine ⟨StableClass.mk ⟨x.snd, x.fst, x.iso.symm⟩, ?_⟩
-    rw [← StableClass.mk_trans (T := T) (P := x.snd) (Q := x.fst) (S := x.snd), Iso.symm_self_id,
-      StableClass.mk_refl]
-
-private noncomputable instance [Nonempty C] : Neg (StableClass T) :=
-  ⟨fun a ↦ (StableClass.exists_add_eq_zero a).choose⟩
-
-private noncomputable instance [Nonempty C] : AddCommGroup (StableClass T) :=
-  { AddGroup.ofLeftAxioms
-      (fun a b c ↦ by
-        induction a using StableClass.induction_on
-        induction b using StableClass.induction_on
-        induction c using StableClass.induction_on
-        exact StableClass.mk_eq_mk_of_iso (tripleBiprodAssoc _ _ _))
-      (fun a ↦ by
-        induction a using StableClass.induction_on with
-        | mk x =>
-          exact (StableClass.mk_eq_mk_of_iso (tripleBiprodComm _ _)).trans
-            (StableClass.mk_tripleBiprod_refl x _))
-      (fun a ↦ (StableClass.exists_add_eq_zero a).choose_spec) with
-    add_comm := fun a b ↦ by
-      induction a using StableClass.induction_on
-      induction b using StableClass.induction_on
-      exact StableClass.mk_eq_mk_of_iso (tripleBiprodComm _ _) }
-
 variable (T) in
-/-- The stable class of a triple, as an additive invariant. -/
-private noncomputable def stableClassInvariant [Nonempty C] :
-    AdditiveInvariant T (StableClass T) where
-  obj := StableClass.mk
-  map_iso _ _ e := StableClass.mk_eq_mk_of_iso e
-  map_tripleBiprod x y := (StableClass.mk_add_mk x y).symm
-  map_trans α β := StableClass.mk_trans α β
+/-- For a full additive functor `T`, isomorphism of triples is a triple congruence, with the
+composition relation given by `TauCeti.RelativeK0.tripleBiprodTransIso`. -/
+private noncomputable def isoTripleCongruence : TripleCongruence T where
+  r x y := Nonempty (x ≅ y)
+  r_of_iso e := ⟨e⟩
+  r_symm := fun ⟨e⟩ ↦ ⟨e.symm⟩
+  r_trans := fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e ≪≫ e'⟩
+  r_tripleBiprod := fun ⟨e⟩ ⟨e'⟩ ↦ ⟨tripleBiprodMapIso e e'⟩
+  r_comp α β := ⟨tripleBiprodTransIso α β⟩
 
 variable [EssentiallySmall.{w} C] [LocallySmall.{w} D]
 
@@ -292,12 +150,8 @@ isomorphic: `x ⊞ (S, id, S) ≅ y ⊞ (S', id, S')` for some objects `S` and `
 theorem of_eq_of_iff {x y : T ⊡ T} :
     (of x : RelativeK0.{w} T) = of y ↔ ∃ S S' : C,
       Nonempty (tripleBiprod T x ⟨S, S, Iso.refl _⟩ ≅ tripleBiprod T y ⟨S', S', Iso.refl _⟩) := by
-  refine ⟨fun h ↦ ?_, fun ⟨S, S', ⟨e⟩⟩ ↦ ?_⟩
-  · have : Nonempty C := ⟨x.fst⟩
-    have h' := congrArg (lift (stableClassInvariant T)) h
-    rw [lift_of, lift_of] at h'
-    exact StableClass.mk_eq_mk_iff.1 h'
-  · simpa using of_congr (T := T) e
+  refine ⟨(isoTripleCongruence T).exists_r_of_of_eq, fun ⟨S, S', ⟨e⟩⟩ ↦ ?_⟩
+  simpa using of_congr (T := T) e
 
 /-- For a full additive functor `T`, a triple `x` has class zero in `K₀(T)` iff it is stably
 isomorphic to an identity triple: `x ⊞ (S, id, S) ≅ (S', id, S')` for some objects `S` and `S'`

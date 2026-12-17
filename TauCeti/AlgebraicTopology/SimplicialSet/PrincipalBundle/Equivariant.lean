@@ -49,8 +49,7 @@ variable {G Y : SSet.{u}} [MonObj G] (X : Mod SSet G) (p : X.X ⟶ Y)
 abbrev restriction : Mod SSet G where
   X := S.preimage p
   mod := TauCeti.CategoryTheory.ModObj.ofMono (S.preimage p).ι
-    ((show IsPullback (S.preimage p).ι (S.fromPreimage p) p S.ι from
-      Subfunctor.isPullback_fromPreimage S p).lift (G ◁ (S.preimage p).ι ≫ γ[G,X.X])
+    ((Subfunctor.isPullback_fromPreimage S p).lift (G ◁ (S.preimage p).ι ≫ γ[G,X.X])
       (snd _ _ ≫ S.fromPreimage p) (by
         rw [Category.assoc, w, whiskerLeft_snd_assoc, Category.assoc,
           Subcomplex.fromPreimage_ι]))
@@ -101,7 +100,6 @@ lemma liftToRestriction_restrictionι {W : Mod SSet G} (f : W.X ⟶ (S.preimage 
   Mod.hom_ext _ _ fac
 
 /-- The pullbacks of the relative skeleta form a sequence of simplicial `G`-sets. -/
-@[expose]
 def equivariantFiltration : ℕ ⥤ Mod SSet G where
   obj n := restriction X p w (skeletonOfMono S.ι n)
   map {n m} f := liftToRestriction X p w (skeletonOfMono S.ι m)
@@ -122,11 +120,16 @@ def equivariantFiltration : ℕ ⥤ Mod SSet G where
 lemma equivariantFiltration_obj (n : ℕ) :
     (equivariantFiltration X p w S).obj n = restriction X p w (skeletonOfMono S.ι n) := (rfl)
 
+lemma equivariantFiltration_obj_X (n : ℕ) :
+    ((equivariantFiltration X p w S).obj n).X = (filtration p S.ι n : SSet) := (rfl)
+
 /-- The transition maps are the underlying subcomplex inclusions. -/
 @[simp]
 lemma equivariantFiltration_map_hom {n m : ℕ} (f : n ⟶ m) :
     ((equivariantFiltration X p w S).map f).hom =
-      Subcomplex.homOfLE ((filtration p S.ι).monotone (leOfHom f)) := (rfl)
+      eqToHom (equivariantFiltration_obj_X X p w S n) ≫
+        Subcomplex.homOfLE ((filtration p S.ι).monotone (leOfHom f)) ≫
+        eqToHom (equivariantFiltration_obj_X X p w S m).symm := (rfl)
 
 /-- Stage zero of the equivariant filtration is isomorphic to the restriction over `S`. -/
 def equivariantIsoBot : (equivariantFiltration X p w S).obj ⊥ ≅ restriction X p w S :=
@@ -143,9 +146,11 @@ identification of the zeroth relative skeleton with `S`. -/
 @[simp]
 lemma equivariantIsoBot_hom_hom :
     (equivariantIsoBot X p w S).hom.hom =
-      eqToHom (congrArg (fun U ↦ (restriction X p w U).X)
-        (skeletonOfMono_ι_zero S)) :=
-  restriction_eqToHom_hom X p w (skeletonOfMono_ι_zero S)
+      eqToHom (congrArg Mod.X (equivariantFiltration_obj X p w S 0)) ≫
+        eqToHom (congrArg (fun U ↦ (restriction X p w U).X)
+          (skeletonOfMono_ι_zero S)) := by
+  refine Eq.trans ?_ (Category.id_comp _).symm
+  exact restriction_eqToHom_hom X p w (skeletonOfMono_ι_zero S)
 
 variable (d : ℕ) [Epi p]
 
@@ -159,7 +164,9 @@ def equivariantCharacteristic :
 /-- The equivariant characteristic map forgets to the simplicial characteristic map. -/
 @[simp]
 lemma equivariantCharacteristic_hom :
-    (equivariantCharacteristic X p h S d).hom = characteristic p γ[G,X.X] S.ι d h := (rfl)
+    (equivariantCharacteristic X p h S d).hom =
+      characteristic p γ[G,X.X] S.ι d h ≫
+        eqToHom (equivariantFiltration_obj_X X p h.w.symm S (d + 1)).symm := (rfl)
 
 /-- The attaching maps are equivariant on the boundaries of the free simplices. -/
 def equivariantAttaching :
@@ -175,7 +182,9 @@ def equivariantAttaching :
 /-- The equivariant boundary map forgets to the simplicial attaching map. -/
 @[simp]
 lemma equivariantAttaching_hom :
-    (equivariantAttaching X p h S d).hom = attaching p γ[G,X.X] S.ι d h := (rfl)
+    (equivariantAttaching X p h S d).hom =
+      attaching p γ[G,X.X] S.ι d h ≫
+        eqToHom (equivariantFiltration_obj_X X p h.w.symm S d).symm := (rfl)
 
 /-- The free-cell attachment square is a pushout of simplicial `G`-sets. -/
 lemma isPushout_equivariantAttachment :
@@ -184,6 +193,8 @@ lemma isPushout_equivariantAttachment :
       (equivariantCharacteristic X p h S d) := by
   have : PreservesColimitsOfShape WalkingSpan (MonoidalLeftAction.actionLeft SSet G) :=
     inferInstanceAs (PreservesColimitsOfShape WalkingSpan (tensorLeft G))
+  -- Forgetting the lifts gives the attaching and characteristic maps by construction.
+  -- The free map has underlying arrow G ◁ l, and the stage map is the preimage inclusion.
   exact IsPushout.of_map (Mod.forget G)
     (Mod.hom_ext _ _ (attaching_inclusion p γ[G,X.X] S.ι d h))
     (isPushout_attachment p γ[G,X.X] S.ι d h)
@@ -224,26 +235,23 @@ lemma restrictionι_eqToHom {S T : Y.Subcomplex} (e : S = T) :
 def equivariantFiltrationι : equivariantFiltration X p w S ⟶ (Functor.const ℕ).obj X where
   app n := restrictionι X p w (skeletonOfMono S.ι n)
   naturality n m f := by
-    rw [Functor.const_obj_map]
-    refine Eq.trans ?_ (Category.comp_id (restrictionι X p w (skeletonOfMono S.ι n))).symm
-    exact liftToRestriction_restrictionι X p w (skeletonOfMono S.ι m)
-      (Subcomplex.homOfLE ((filtration p S.ι).monotone (leOfHom f)))
-      (restrictionι X p w (skeletonOfMono S.ι n))
-      (by
-        rw [restrictionι_hom]
-        exact Subcomplex.homOfLE_ι ((filtration p S.ι).monotone (leOfHom f)))
+    simp [equivariantFiltration]
 
 omit [Epi p] in
 /-- The inclusion at a stage is the restriction inclusion for its base skeleton. -/
 @[simp]
 lemma equivariantFiltrationι_app (n : ℕ) :
-    (equivariantFiltrationι X p w S).app n = restrictionι X p w (skeletonOfMono S.ι n) := (rfl)
+    (equivariantFiltrationι X p w S).app n =
+      eqToHom (equivariantFiltration_obj X p w S n) ≫
+        restrictionι X p w (skeletonOfMono S.ι n) := (rfl)
 
 /-- The total simplicial action is the colimit of the equivariant filtration. -/
 def isColimitEquivariantFiltration :
     IsColimit (Cocone.mk X (equivariantFiltrationι X p h.w.symm S)) := by
   have : PreservesColimitsOfShape ℕ (MonoidalLeftAction.actionLeft SSet G) :=
     inferInstanceAs (PreservesColimitsOfShape ℕ (tensorLeft G))
+  -- After forgetting the action the stages are the preimages of the relative
+  -- skeleta, with the same homOfLE maps and subcomplex inclusions as relativeCellComplex.
   exact Mod.isColimitOfForget _ _
     (relativeCellComplex p γ[G,X.X] h S).isColimit
 
@@ -286,11 +294,19 @@ lemma equivariantCellsEquiv_apply (c : (equivariantRelativeCellComplex X p h S).
 lemma equivariantCellsEquiv_symm_apply (c : (relativeCellComplex p γ[G,X.X] h S).Cells) :
     (equivariantCellsEquiv X p h S).symm c = ⟨c.j, c.hj, c.k⟩ := (rfl)
 
+/-- The underlying characteristic map is that of the corresponding free cell. -/
+lemma equivariantCell_ι_hom (c : (equivariantRelativeCellComplex X p h S).Cells) :
+    c.ι.hom = (show (relativeCellComplex p γ[G,X.X] h S).Cells from ⟨c.j, c.hj, c.k⟩).ι := by
+  -- Both cell maps use the same coproduct injection and characteristic lift,
+  -- followed by the inclusion of the same preimage subcomplex.
+  rfl
+
 /-- Each equivariant cell inclusion exhibits a trivialization over its base simplex. -/
 lemma isPullback_equivariantCell (c : (equivariantRelativeCellComplex X p h S).Cells) :
     IsPullback c.ι.hom (snd G Δ[c.j]) p
-      ((cellsEquiv p γ[G,X.X] h S ⟨c.j, c.hj, c.k⟩).ι) :=
-  isPullback_cell p γ[G,X.X] h S (equivariantCellsEquiv X p h S c)
+      ((cellsEquiv p γ[G,X.X] h S ⟨c.j, c.hj, c.k⟩).ι) := by
+  rw [equivariantCell_ι_hom]
+  exact isPullback_cell p γ[G,X.X] h S (equivariantCellsEquiv X p h S c)
 
 open MorphismProperty in
 /-- The inclusion from a restriction lifts equivariantly against any map whose

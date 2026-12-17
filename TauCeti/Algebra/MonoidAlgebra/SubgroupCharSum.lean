@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Ideal.Span
 
@@ -37,9 +38,10 @@ The coefficients `k` form an arbitrary semiring, except in the general right tra
 idempotent via `Ring.inverse (Nat.card H : k)`, where `k` is taken to be commutative (and a field
 for the `(Nat.card H : k)⁻¹` specialization).
 
-The trivial character sum scaled by the inverse of the subgroup order is the subgroup average.
-When the subgroup order is nonzero in the coefficient field, its left ideal consists of elements
-with coefficients constant on left cosets.
+The trivial character sum scaled by `Ring.inverse` of the subgroup order is the subgroup average,
+over any commutative semiring `k`. When the subgroup order is a unit of `k`, for instance for a
+`p`-group and `k = ℤ[1/p]`, it is the averaging idempotent `|H|⁻¹ ∑_{h ∈ H} h`, and its left ideal
+consists of the elements with coefficients constant on left cosets.
 
 ## Main definitions and results
 
@@ -90,8 +92,18 @@ theorem subgroupCharSum_coeff [DecidablePred (· ∈ H)] (g : G) :
   classical
   simp [subgroupCharSum_def, MonoidAlgebra.coeff_sum, Finsupp.single_apply]
   split_ifs with hg
-  · simpa [← Subtype.coe_inj] using Fintype.sum_ite_eq' (⟨g, hg⟩ : H) fun h : H => χ h
-  · simp [fun h : H => ne_of_mem_of_not_mem h.property hg]
+  · simpa [← Subtype.coe_inj] using Fintype.sum_ite_eq (⟨g, hg⟩ : H) fun h : H => χ h
+  · simp [fun h : H => (ne_of_mem_of_not_mem h.property hg).symm]
+
+/-- Changing coefficients of a subgroup character sum composes its character with the
+coefficient homomorphism. -/
+@[simp]
+theorem mapRingHom_subgroupCharSum {k' : Type*} [Semiring k'] (f : k →+* k') :
+    MonoidAlgebra.mapRingHom G f (subgroupCharSum χ H) =
+      subgroupCharSum (f.toMonoidHom.comp χ) H := by
+  classical
+  ext g
+  simp [apply_ite f]
 
 /-- Left multiplication by a member of `H` scales the character sum by `χ` of its inverse. -/
 @[simp]
@@ -247,26 +259,38 @@ open scoped MonoidAlgebra
 
 variable {G : Type*} [Group G]
 
-variable (k : Type*) [Field k]
+variable (k : Type*) [CommSemiring k]
 
 /-- The normalized sum of a finite subgroup: the character sum of the trivial character,
-scaled by the inverse of the subgroup order. -/
+scaled by `Ring.inverse` of the subgroup order. When the order of `P` is a unit of `k` this is
+the average `|P|⁻¹ ∑_{p ∈ P} p`; otherwise it is `0`. -/
 noncomputable def groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] : k[G] :=
-  (Fintype.card P : k)⁻¹ • subgroupCharSum (1 : G →* k) P
+  Ring.inverse (Nat.card P : k) • subgroupCharSum (1 : G →* k) P
 
-/-- The subgroup average is the subgroup norm divided by the subgroup order. -/
-theorem groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum
+/-- The subgroup average is the subgroup norm scaled by `Ring.inverse` of the subgroup order. -/
+theorem groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum
     (P : Subgroup G) [Fintype P] :
-    groupAlgebraSubgroupAverage k P = (Nat.card P : k)⁻¹ • subgroupCharSum (1 : G →* k) P := by
-  rw [groupAlgebraSubgroupAverage, Nat.card_eq_fintype_card]
+    groupAlgebraSubgroupAverage k P =
+      Ring.inverse (Nat.card P : k) • subgroupCharSum (1 : G →* k) P :=
+  (rfl)
 
-/-- The subgroup average has coefficient the inverse subgroup order on the subgroup
+variable {k} in
+/-- Multiplication by the subgroup order recovers the unnormalized sum when the order
+is invertible. -/
+theorem natCard_smul_groupAlgebraSubgroupAverage {P : Subgroup G} [Fintype P]
+    (hP : IsUnit (Nat.card P : k)) :
+    Nat.card P • groupAlgebraSubgroupAverage k P = subgroupCharSum (1 : G →* k) P := by
+  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
+    ← Nat.cast_smul_eq_nsmul k, smul_smul, Ring.mul_inverse_cancel _ hP, one_smul]
+
+/-- The subgroup average has coefficient `Ring.inverse` of the subgroup order on the subgroup
 and zero elsewhere. -/
 @[simp]
 theorem groupAlgebraSubgroupAverage_coeff (P : Subgroup G) [Fintype P]
     [DecidablePred (· ∈ P)] (g : G) :
-    (groupAlgebraSubgroupAverage k P).coeff g = if g ∈ P then (Nat.card P : k)⁻¹ else 0 := by
-  simp [groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum, mul_ite]
+    (groupAlgebraSubgroupAverage k P).coeff g =
+      if g ∈ P then Ring.inverse (Nat.card P : k) else 0 := by
+  simp [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum, mul_ite]
 
 /-- Left multiplication by a member of a finite subgroup fixes its normalized subgroup
 average. -/
@@ -274,7 +298,8 @@ average. -/
 theorem single_mul_groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] (x : P) :
     MonoidAlgebra.single (x : G) (1 : k) * groupAlgebraSubgroupAverage k P =
       groupAlgebraSubgroupAverage k P := by
-  rw [groupAlgebraSubgroupAverage, mul_smul_comm, single_mul_subgroupCharSum]
+  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum, mul_smul_comm,
+    single_mul_subgroupCharSum]
   simp
 
 /-- Right multiplication by a member of a finite subgroup fixes its normalized subgroup
@@ -283,39 +308,39 @@ average. -/
 theorem groupAlgebraSubgroupAverage_mul_single (P : Subgroup G) [Fintype P] (x : P) :
     groupAlgebraSubgroupAverage k P * MonoidAlgebra.single (x : G) (1 : k) =
       groupAlgebraSubgroupAverage k P := by
-  rw [groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum, smul_mul_assoc,
+  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum, smul_mul_assoc,
     subgroupCharSum_one_mul_single]
 
-/-- The normalized sum of a finite subgroup is idempotent. When its cardinality vanishes in the
-base field the average is `0`, since `0⁻¹ = 0`. -/
+/-- The normalized sum of a finite subgroup is idempotent. When its cardinality is not a unit of
+the coefficient semiring the average is `0`, since `Ring.inverse` vanishes on non-units. -/
 theorem isIdempotentElem_groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] :
     IsIdempotentElem (groupAlgebraSubgroupAverage k P) := by
-  simpa only [groupAlgebraSubgroupAverage, Nat.card_eq_fintype_card] using
-    isIdempotentElem_inv_natCard_smul_subgroupCharSum (1 : G →* k) P
+  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum]
+  exact isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum (1 : G →* k) P
 
 variable {k} in
 /-- The subgroup average fixes any element fixed by left multiplication by the subgroup,
-provided the subgroup order is nonzero in the coefficient field. -/
+provided the subgroup order is a unit of the coefficient semiring. -/
 theorem groupAlgebraSubgroupAverage_mul_of_forall_single_mul {P : Subgroup G} [Fintype P]
-    {a : k[G]} (hP : (Nat.card P : k) ≠ 0)
+    {a : k[G]} (hP : IsUnit (Nat.card P : k))
     (ha : ∀ p : P, MonoidAlgebra.single (p : G) (1 : k) * a = a) :
     groupAlgebraSubgroupAverage k P * a = a := by
-  rw [groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum, smul_mul_assoc,
+  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum, smul_mul_assoc,
     subgroupCharSum_def, Finset.sum_mul]
   simp only [MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply, ha, Finset.sum_const,
     Finset.card_univ, ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul k]
-  exact inv_smul_smul₀ hP a
+  rw [smul_smul, Ring.inverse_mul_cancel _ hP, one_smul]
 
 variable {k} in
 /-- The left ideal generated by the subgroup average consists of group-algebra elements
-whose coefficients are constant on left cosets, provided the subgroup order is nonzero
-in the coefficient field. -/
+whose coefficients are constant on left cosets, provided the subgroup order is a unit of the
+coefficient semiring. -/
 theorem mem_span_groupAlgebraSubgroupAverage_iff {P : Subgroup G} [Fintype P] {a : k[G]}
-    (hP : (Nat.card P : k) ≠ 0) :
+    (hP : IsUnit (Nat.card P : k)) :
     a ∈ (Ideal.span {groupAlgebraSubgroupAverage k P} : Ideal k[G]) ↔
       ∀ x p : G, p ∈ P → a.coeff (x * p) = a.coeff x := by
-  have hu : IsUnit ((Nat.card P : k)⁻¹) := (inv_ne_zero hP).isUnit
-  rw [groupAlgebraSubgroupAverage_eq_inv_natCard_smul_subgroupCharSum, Algebra.smul_def,
+  have hu : IsUnit (Ring.inverse (Nat.card P : k)) := hP.ringInverse
+  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum, Algebra.smul_def,
     Ideal.span_singleton_mul_left_unit (hu.map (algebraMap k k[G])),
     mem_span_subgroupCharSum_one_iff]
   constructor
@@ -325,18 +350,18 @@ theorem mem_span_groupAlgebraSubgroupAverage_iff {P : Subgroup G} [Fintype P] {a
     ext x
     simp [h _ _ (P.inv_mem p.property)]
 
-/-- A finite subgroup average is nonzero when the subgroup cardinality is nonzero in the base
-field. -/
-theorem groupAlgebraSubgroupAverage_ne_zero (P : Subgroup G) [Fintype P]
-    (hP : (Nat.card P : k) ≠ 0) :
+/-- A finite subgroup average is nonzero when the subgroup cardinality is a unit of the
+nontrivial coefficient semiring. -/
+theorem groupAlgebraSubgroupAverage_ne_zero [Nontrivial k] (P : Subgroup G) [Fintype P]
+    (hP : IsUnit (Nat.card P : k)) :
     groupAlgebraSubgroupAverage k P ≠ 0 := by
   classical
   intro hzero
   have h := congrArg (fun a : k[G] ↦ a.coeff (1 : G)) hzero
-  exact hP (by simpa using h)
+  exact hP.ringInverse.ne_zero (by simpa using h)
 
 /-- The average over a nontrivial finite subgroup is not one. -/
-theorem groupAlgebraSubgroupAverage_ne_one (P : Subgroup G) [Fintype P]
+theorem groupAlgebraSubgroupAverage_ne_one [Nontrivial k] (P : Subgroup G) [Fintype P]
     (x : P) (hx : (x : G) ≠ 1) :
     groupAlgebraSubgroupAverage k P ≠ 1 := by
   intro hone

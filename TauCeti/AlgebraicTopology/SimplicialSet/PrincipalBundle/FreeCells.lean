@@ -232,17 +232,17 @@ lemma cellsEquiv_apply_k (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).C
     (cellsEquiv p a h S c).k = c.k := (rfl)
 
 /-- The simplex indexing a free cell over the base. -/
-def baseCell (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
+abbrev baseCell (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
     Cell S.ι c.j := c.k
-
-lemma baseCell_eq (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
-    baseCell p a h S c = c.k := by rfl
 
 /-- The base inclusion first enters the coproduct, then the next skeleton and finally the base. -/
 lemma cellsEquiv_ι_eq_comp (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
     (cellsEquiv p a h S c).ι =
       ((baseCell p a h S c).ιSigmaStdSimplex ≫ b S.ι c.j) ≫
-        (skeletonOfMono S.ι (c.j + 1)).ι := by rfl
+        (skeletonOfMono S.ι (c.j + 1)).ι := by
+  -- Cells.ι first takes the characteristic map of the indexed AttachCells.cell
+  -- (its coproduct injection followed by b), then the inclusion of the successor stage.
+  rfl
 
 /-- A cell inclusion in the relative complex translates the lift of its indexing simplex. -/
 lemma relativeCellComplex_cell_ι (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :

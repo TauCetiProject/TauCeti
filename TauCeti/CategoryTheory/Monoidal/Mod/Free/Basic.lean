@@ -67,6 +67,13 @@ lemma freeMod_smul (X : C) :
 lemma freeMod_map_hom {X Y : C} (f : X ⟶ Y) :
     ((freeMod A).map f).hom = A ◁ f := (rfl)
 
+/-- Tensoring a map of generators on the left by the monoid respects the free actions. -/
+@[reassoc]
+lemma freeMod_map_smul {X Y : C} (f : X ⟶ Y) :
+    ((freeMod A).obj X).mod.smul ≫ A ◁ f =
+      A ◁ A ◁ f ≫ ((freeMod A).obj Y).mod.smul :=
+  ((freeMod A).map f).isModHom.smul_hom
+
 /-- The generators of a free module are obtained by inserting the monoid unit. -/
 def freeModι (X : C) : X ⟶ ((freeMod A).obj X).X :=
   (λ_ X).inv ≫ η[A] ▷ X

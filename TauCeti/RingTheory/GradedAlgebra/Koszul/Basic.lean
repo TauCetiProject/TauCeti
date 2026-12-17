@@ -71,8 +71,22 @@ theorem isRightKoszul_of_isLinear (hneg : ∀ p < 0, G.piece p = ⊥)
 /-- For a nonnegative grading the right regular head is concentrated in internal degree zero. -/
 theorem rightAugmentationModule_piece_eq_bot (hneg : ∀ p < 0, G.piece p = ⊥)
     {p : ℤ} (hp : p ≠ 0) : G.rightAugmentationModule.grading.piece p = ⊥ :=
-  gradedPositiveMulQuotient_piece_eq_bot (fun p hp => (G.opposite_piece_eq_bot_iff p).2 (hneg p hp))
+  gradedPositiveMulQuotient_piece_eq_bot (G.opposite_piece_eq_bot_of_neg hneg)
     IsIdempotentElem.one (SetLike.one_mem_graded G.opposite.piece) hp
+
+/-- Shifting the right augmentation module by `i` concentrates it in degree `i`. -/
+theorem rightAugmentationModule_shiftObj_piece_eq_bot (hn : ∀ p < 0, G.piece p = ⊥)
+    (i p : ℤ) (hp : p ≠ i) : (G.rightAugmentationModule.shiftObj i).grading.piece p = ⊥ :=
+  GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated (p := 0)
+    (fun _ => G.rightAugmentationModule_piece_eq_bot hn) i p (by rwa [zero_add])
+
+/-- Two successive shifts concentrate the right augmentation module in the sum of their
+internal degrees. -/
+theorem rightAugmentationModule_shiftObj_shiftObj_piece_eq_bot (hn : ∀ p < 0, G.piece p = ⊥)
+    (i j p : ℤ) (hp : p ≠ i + j) :
+    ((G.rightAugmentationModule.shiftObj i).shiftObj j).grading.piece p = ⊥ :=
+  GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated
+    (G.rightAugmentationModule_shiftObj_piece_eq_bot hn i) j p hp
 
 /-- Linearity forces graded self-Ext of the right augmentation module to vanish off the diagonal. -/
 theorem IsRightKoszul.subsingleton_ext {G : InternalGrading k A ℤ} [GradedAlgebra G.piece]
@@ -93,7 +107,7 @@ theorem isRightKoszul_iff_subsingleton_ext (hneg : ∀ p < 0, G.piece p = ⊥)
         (G.rightAugmentationModule.shiftObj p) n) := by
   refine ⟨fun h => h.subsingleton_ext, fun hExt => ?_⟩
   let := G.opGradeZeroRingEquiv.isSemisimpleRing
-  have hop p hp := (G.opposite_piece_eq_bot_iff p).2 (hneg p hp)
+  have hop := G.opposite_piece_eq_bot_of_neg hneg
   obtain ⟨r, hr, hb⟩ := GradedProjectiveResolution.exists_isMinimal
     hop G.rightAugmentationModule 0
     (fun _ hp => G.rightAugmentationModule_piece_eq_bot hneg hp.ne)

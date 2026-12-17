@@ -21,8 +21,11 @@ agree on whether they are the orientation of a fixed basis
 opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), so a nonzero vector or its
 opposite is positive for any orientation (`TauCeti.exists_basis_orientation_eq_or_neg`), and two
 one-vector bases define the same orientation exactly when their vectors lie on the same ray
-(`Module.Basis.orientation_eq_iff_sameRay`). A basis `(t)` of the line `R` itself gives `u` times
-the standard orientation exactly when `u t > 0`
+(`Module.Basis.orientation_eq_iff_sameRay`). If a module has a basis indexed by a nonempty type,
+every orientation is that of one of its bases (`Orientation.exists_basis_orientation_eq`). Over
+`ℤ`, bases with the same orientation have the same determinant form
+(`Module.Basis.det_eq_of_orientation_eq`), the change of basis being a positive unit. A basis
+`(t)` of the line `R` itself gives `u` times the standard orientation exactly when `u t > 0`
 (`Module.Basis.orientation_eq_units_smul_singleton_iff`). Moving the vector at position `i` of a
 basis indexed by `Fin (n + 1)` to the front, or the first vector to position `i`, multiplies its
 orientation by `(-1) ^ i` (`Module.Basis.orientation_reindex_cycleRange`,
@@ -44,6 +47,16 @@ theorem orientation_eq_neg_iff_det_neg (b c : Basis ι R E) :
   rw [← c.orientation_ne_iff_eq_neg, ne_eq, b.orientation_eq_iff_det_pos,
     not_lt, le_iff_lt_or_eq]
   simp only [(b.isUnit_det c).ne_zero, or_false]
+
+/-- Two bases of a `ℤ`-module with the same orientation have the same determinant form: the change
+of basis has positive unit determinant, which is `1` in `ℤ`. -/
+theorem det_eq_of_orientation_eq {N : Type*} [AddCommGroup N] [Module ℤ N] {b c : Basis ι ℤ N}
+    (h : b.orientation = c.orientation) : c.det = b.det := by
+  refine det_eq_det_of_det_eq_one ?_
+  rcases Int.isUnit_iff.1 (b.isUnit_det c) with h1 | h1
+  · exact h1
+  · have := (b.orientation_eq_iff_det_pos c).1 h
+    omega
 
 /-- Two orientations are equal exactly when they agree on whether they are the orientation of a
 fixed basis `e`, since every orientation is that of `e` or its opposite. -/
@@ -107,6 +120,12 @@ variable {R E ι : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 def signBasis (o : Orientation R E ι) (b : Module.Basis ι R E) : ℤˣ := by
   classical
   exact if o = b.orientation then 1 else -1
+
+/-- If a module has a basis indexed by a nonempty type `ι`, then every orientation is the
+orientation of one of its bases, obtained by `Module.Basis.adjustToOrientation`. -/
+theorem exists_basis_orientation_eq [Nonempty ι] (o : Orientation R E ι)
+    (h : Nonempty (Module.Basis ι R E)) : ∃ e : Module.Basis ι R E, e.orientation = o :=
+  ⟨h.some.adjustToOrientation o, h.some.orientation_adjustToOrientation o⟩
 
 /-- A basis giving the chosen orientation has positive relative sign. -/
 @[simp]

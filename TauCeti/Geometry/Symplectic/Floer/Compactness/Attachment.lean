@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Neck
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Neck
+import TauCeti.Analysis.MarkCollision
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # A bubble is attached at its bubbling point
@@ -19,7 +21,8 @@ from `z₀` the maps converge to a limit `f`, and the maps rescaled at centres `
 `εₙ → 0⁺`, `w ↦ uₙ(sₙ + εₙ w)`, converge to a bubble `g`. Between the two lies the *neck*, the
 annulus `R εₙ ≤ |w - sₙ| ≤ r` of the domain, which for large `R` and small `r` is a very long
 cylinder. This file shows that the neck carries no energy in the limit and maps close to the
-limit `p` of `f` at `z₀`, and that the bubble is attached there: its limit `q` at infinity is `p`.
+limit `p` of `f` at `z₀`, that the bubble is attached there: its limit `q` at infinity is `p`,
+and that marked points in the neck lie at this node.
 
 The hypotheses are those of a soft rescaling at `z₀`, as in McDuff and Salamon, Section 4.7:
 
@@ -57,6 +60,18 @@ Under these hypotheses:
   the rescaled maps converge pointwise near infinity to `g` and `g(w) → q` as `w → ∞`, then
   `q = p`: the inner end of the neck contains the points `sₙ + εₙ · 2R`, whose images converge to
   `g(2R)`, close to `q`.
+* **Marks in the neck lie at the node**
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_tendsto_of_tendsto_cobounded`). Under
+  the hypotheses of the second statement, marks `zₙ → z₀` that leave the bubble through its point
+  at infinity, `εₙ⁻¹ • (zₙ - sₙ) → ∞`, have images `uₙ(zₙ) → p`. Along a sequence, finitely many
+  such marks sit on a constant ghost component in the neck: along a subsequence, rescaled at `sₙ`
+  by scales `τₙ` with `τₙ / εₙ → ∞` and `τₙ → 0`, they converge to points of the closed unit
+  ball, one of them on the unit sphere, while the maps rescaled in the same way converge through
+  `e` to the constant map at `p`, locally uniformly off `0`
+  (`IsNondegenerate.exists_pos_forall_exists_strictMono_tendstoLocallyUniformlyOn` in the namespace
+  `TauCeti.SmoothTwoForm`).
+  These are the general facts on marks in a neck of `TauCeti.Analysis.MarkCollision` applied to
+  the neck estimate.
 
 Removing the singularity of `g` at infinity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`)
@@ -69,14 +84,14 @@ there carry no Hamiltonian perturbation.
 
 ## Floer solutions
 
-The same three statements hold for solutions `uₙ` of the Floer equation `(du - X_K)^{0,1} = 0`
+The same statements hold for solutions `uₙ` of the Floer equation `(du - X_K)^{0,1} = 0`
 for a perturbation `K = K_s ds + K_t dt` and almost complex structures `J(z, x)` tamed by `ω`,
 both depending on the domain point `z`, as at a bubbling point in the interior of a pair of pants
 or of a continuation cylinder. The data are `C²` in charts over an open set `V` containing a
 compact domain window `D`, in which the maps are defined, with `J` uniformly tame with respect to
 `e` on `D` and the pushforwards through `e` of the Hamiltonian vector fields of `K_s` and `K_t`
 bounded there; the threshold `δ` depends only on these data. The neck estimates are then those of
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Neck`, whose collar control has an extra
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed`, whose collar control has an extra
 term `r²` in the outer radius `r` of the neck, which is harmless since `r` is taken small:
 
 * `IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_floer`: no energy is lost
@@ -85,22 +100,27 @@ term `r²` in the outer radius `r` of the neck, which is harmless since `r` is t
   neck maps close to the limit `p` at the bubbling point;
 * `IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale_of_floer`: the bubble is attached, its
   limit at infinity is `p`.
+* `IsNondegenerate.exists_pos_forall_tendsto_of_tendsto_cobounded_of_floer` and
+  `IsNondegenerate.exists_pos_forall_exists_strictMono_tendstoLocallyUniformlyOn_of_floer`: marks in
+  the neck lie at the node, on a constant ghost component.
 
-In both settings the passage from the neck estimates to the last two statements is the same
+In both settings the passage from the neck estimates to the attachment statements is the same
 point-set argument, at the points `z₀ + r / 2` and `sₙ + εₙ · 2R` of the two ends of the neck.
 
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
   Colloquium Publications **52**, 2012, Section 4.7 (bubbles connect: the energy and the image of
-  the necks in the soft rescaling) and Section 8.1 (the inhomogeneous Cauchy–Riemann equation).
+  the necks in the soft rescaling), Section 5.3 and the proof of Theorem 5.3.1 (marked points in the
+  limit of a bubble tree and their ghost components) and Section 8.1 (the inhomogeneous
+  Cauchy–Riemann equation).
 * T. H. Parker and J. G. Wolfson, *Pseudo-holomorphic maps and bubble trees*, J. Geom. Anal. **3**
   (1993), 63–98 (no energy is lost in the necks of a bubble tree).
 -/
 
 public section
 
-open Complex Filter Function MeasureTheory Metric Set Topology
+open Bornology Complex Filter Function MeasureTheory Metric Set Topology
 open scoped Manifold
 
 namespace TauCeti.SmoothTwoForm
@@ -234,6 +254,26 @@ private theorem eq_of_forall_eventually_dist_lt_annulus [MetricSpace F] {e : M �
   rw [dist_comm (e p) (e (u n _))] at h4
   linarith
 
+omit [TopologicalSpace M] in
+/-- The neck estimate in the form of
+`IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE`, for large `R` and
+then small `r`, gives the neck hypothesis of `TauCeti.eventually_forall_dist_lt_of_neck` for the
+maps `w ↦ e (uₙ w)`: for every `η > 0` some neck `K εₙ ≤ |w - sₙ| ≤ r` is eventually mapped into
+the `η`-neighbourhood of `e p`. -/
+private theorem forall_exists_eventually_dist_lt_of_forall_eventually_dist_lt_annulus
+    [MetricSpace F] {e : M → F} {ι : Type*} {l : Filter ι} {u : ι → ℝ × ℝ → M} {s : ι → ℂ}
+    {ε : ι → ℝ} {p : M}
+    (hneck : ∀ ε' > 0, ∀ᶠ R in atTop, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l,
+      ∀ w ∈ {w : ℂ | 2 * (R * ε n) ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 4},
+        dist (e (u n (equivRealProdCLM w))) (e p) < ε') :
+    ∀ η > 0, ∃ K r, 0 < r ∧ ∀ᶠ n in l, ∀ w : ℂ, K * ε n ≤ ‖w - s n‖ → ‖w - s n‖ ≤ r →
+      dist (e (u n (equivRealProdCLM w))) (e p) < η := by
+  intro η hη
+  obtain ⟨R, hR⟩ := (hneck η hη).exists
+  obtain ⟨r, hr, hr0 : 0 < r⟩ := (hR.and self_mem_nhdsWithin).exists
+  exact ⟨2 * R, 3 * r / 4, by positivity, hr.mono fun n hn w h₁ h₂ ↦
+    hn w ⟨by rwa [mul_assoc] at h₁, h₂⟩⟩
+
 variable [FiniteDimensional ℝ E] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- **No energy is lost in the neck between a bubble and its bubbling point.** Let `ω` be a
@@ -296,13 +336,19 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt
   have hAU' : ∀ w ∈ {w : ℂ | R * ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * r},
       equivRealProdCLM w ∈ U n :=
     fun w hw ↦ hAUn w ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩
+  have hi := integrableOn_floerEnergyDensity_annulus
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    hUn subset_rfl hun hAUn
   have hneck := hC (by positivity) hRrn hUn hun hholn hAU'
-    ((hω.setIntegral_annulus_le_setIntegral_annulus hJ₀ hUn hun hholn hAUn
-      fun _ hw ↦ ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩).trans_lt hEn)
-  have hin0 := integral_nonneg_of_ae (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hholn
+    ((hω.setIntegral_annulus_le_setIntegral_annulus hholn (fun _ _ ↦ hJ₀ _) hAUn hi
+      (setOf_le_norm_sub_le_subset (by linarith) (by linarith [hrρ.2]))).trans_lt hEn)
+  have hin0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hholn (fun _ _ ↦ hJ₀ _)
     (w₀ := s n) (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2)
     fun w hw ↦ hAU' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
-  have hout0 := integral_nonneg_of_ae (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hholn
+  have hout0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hholn (fun _ _ ↦ hJ₀ _)
     (w₀ := s n) (r₁ := r / 2) (r₂ := 3 * r / 2)
     fun w hw ↦ hAU' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
   refine hneck.trans_lt (lt_of_le_of_lt ?_ hCη)
@@ -405,6 +451,103 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale
       (MDifferentiable.continuous he) he_inj hε
       (hneck hε hρ hU hu hhol hAU hE hin hout hs hf hp) hg hq⟩
 
+/-- **A mark in the neck converges to the node.** Under the hypotheses of
+`IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE`, with the same
+threshold `δ`, let marks `zₙ` converge to the bubbling point `z₀` while leaving the bubble through
+its point at infinity, `εₙ⁻¹ • (zₙ - sₙ) → ∞`. Then their images `uₙ(zₙ)` converge to the limit `p`
+at `z₀` of the maps off `z₀`: a mark in the neck between the bubble and its bubbling point lies at
+the node. -/
+theorem IsNondegenerate.exists_pos_forall_tendsto_of_tendsto_cobounded
+    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v)) :
+    ∃ δ > 0, ∀ ⦃ι : Type*⦄ ⦃l : Filter ι⦄ ⦃u : ι → ℝ × ℝ → M⦄ ⦃U : ι → Set (ℝ × ℝ)⦄ ⦃s : ι → ℂ⦄
+      ⦃ε : ι → ℝ⦄ ⦃ρ : ℝ⦄ ⦃z₀ : ℂ⦄ ⦃f : ℂ → M⦄ ⦃p : M⦄ ⦃z : ι → ℂ⦄,
+      Tendsto ε l (𝓝[>] 0) → 0 < ρ → (∀ᶠ n in l, IsOpen (U n)) →
+      (∀ᶠ n in l, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (U n)) →
+      (∀ᶠ n in l, ∀ z ∈ U n, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J₀.almostComplexStructureAt (u n z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) z).toLinearMap) →
+      (∀ᶠ n in l, ∀ w ∈ {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * ρ},
+        equivRealProdCLM w ∈ U n) →
+      (∀ᶠ n in l, ∫ w in {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * ρ},
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w) < δ) →
+      (∀ η > 0, ∀ᶠ R in atTop, ∀ᶠ n in l,
+        ∫ w in {w : ℂ | R * ε n / 2 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * (R * ε n) / 2},
+          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w) < η) →
+      (∀ η > 0, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l,
+        ∫ w in {w : ℂ | r / 2 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 2},
+          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w) < η) →
+      Tendsto s l (𝓝 z₀) →
+      (∀ᶠ z in 𝓝[≠] z₀, Tendsto (fun n ↦ u n (equivRealProdCLM z)) l (𝓝 (f z))) →
+      Tendsto f (𝓝[≠] z₀) (𝓝 p) →
+      Tendsto (fun n ↦ (ε n)⁻¹ • (z n - s n)) l (cobounded ℂ) → Tendsto z l (𝓝 z₀) →
+      Tendsto (fun n ↦ u n (equivRealProdCLM (z n))) l (𝓝 p) := by
+  obtain ⟨δ, hδ, hneck⟩ :=
+    hω.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE J₀ hJ₀ he he_inj hc hJc
+  refine ⟨δ, hδ, fun ι l u U s ε ρ z₀ f p z hε hρ hU hu hhol hAU hE hin hout hs hf hp hz hz₀ ↦ ?_⟩
+  refine ((MDifferentiable.continuous he).isClosedEmbedding he_inj).isInducing.tendsto_nhds_iff.2
+    (tendsto_comp_of_neck (v := fun n w ↦ e (u n (equivRealProdCLM w)))
+      (forall_exists_eventually_dist_lt_of_forall_eventually_dist_lt_annulus
+        (hneck hε hρ hU hu hhol hAU hE hin hout hs hf hp))
+      (hε self_mem_nhdsWithin) hz (by simpa using hz₀.sub hs))
+
+/-- **The marks in the neck lie on a ghost component at the node.** Under the hypotheses of
+`IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE`, with the same
+threshold `δ`, along a sequence, let finitely many marks `z k n` converge to the bubbling point
+`z₀` while leaving the bubble through its point at infinity, `εₙ⁻¹ • (z k n - sₙ) → ∞`. Then there
+are a subsequence and scales `τₙ > 0` along it, tending to `0` with `τₙ / εₙ → ∞`, such that the
+marks rescaled at the centres by these scales, `τₙ⁻¹ • (z k n - sₙ)`, converge to points `ζ k` of
+the closed unit ball, with `‖ζ k‖ = 1` for some `k`, and the maps rescaled in the same way,
+`w ↦ uₙ(sₙ + τₙ w)`, converge through `e` to the constant map at `p`, locally uniformly off `0`.
+So the marks sit on a constant ghost component in the neck, with nodes at `0` towards the bubble
+and at infinity towards the limit off `z₀`. -/
+theorem IsNondegenerate.exists_pos_forall_exists_strictMono_tendstoLocallyUniformlyOn
+    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v)) :
+    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃U : ℕ → Set (ℝ × ℝ)⦄ ⦃s : ℕ → ℂ⦄ ⦃ε : ℕ → ℝ⦄ ⦃ρ : ℝ⦄
+      ⦃z₀ : ℂ⦄ ⦃f : ℂ → M⦄ ⦃p : M⦄ ⦃κ : Type*⦄ [Finite κ] [Nonempty κ] ⦃z : κ → ℕ → ℂ⦄,
+      Tendsto ε atTop (𝓝[>] 0) → 0 < ρ → (∀ᶠ n in atTop, IsOpen (U n)) →
+      (∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (U n)) →
+      (∀ᶠ n in atTop, ∀ z ∈ U n, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J₀.almostComplexStructureAt (u n z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) z).toLinearMap) →
+      (∀ᶠ n in atTop, ∀ w ∈ {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * ρ},
+        equivRealProdCLM w ∈ U n) →
+      (∀ᶠ n in atTop, ∫ w in {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * ρ},
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w) < δ) →
+      (∀ η > 0, ∀ᶠ R in atTop, ∀ᶠ n in atTop,
+        ∫ w in {w : ℂ | R * ε n / 2 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * (R * ε n) / 2},
+          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w) < η) →
+      (∀ η > 0, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in atTop,
+        ∫ w in {w : ℂ | r / 2 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 2},
+          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u n) (equivRealProdCLM w) < η) →
+      Tendsto s atTop (𝓝 z₀) →
+      (∀ᶠ z in 𝓝[≠] z₀, Tendsto (fun n ↦ u n (equivRealProdCLM z)) atTop (𝓝 (f z))) →
+      Tendsto f (𝓝[≠] z₀) (𝓝 p) →
+      (∀ k, Tendsto (fun n ↦ (ε n)⁻¹ • (z k n - s n)) atTop (cobounded ℂ)) →
+      (∀ k, Tendsto (z k) atTop (𝓝 z₀)) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ : ℕ → ℝ, (∀ n, 0 < τ n) ∧ Tendsto τ atTop (𝓝 0) ∧
+        Tendsto (fun n ↦ τ n / ε (φ n)) atTop atTop ∧
+        ∃ ζ : κ → ℂ, (∀ k, ‖ζ k‖ ≤ 1) ∧ (∃ k, ‖ζ k‖ = 1) ∧
+          (∀ k, Tendsto (fun n ↦ (τ n)⁻¹ • (z k (φ n) - s (φ n))) atTop (𝓝 (ζ k))) ∧
+          TendstoLocallyUniformlyOn
+            (fun n w ↦ e (u (φ n) (equivRealProdCLM (s (φ n) + τ n • w)))) (fun _ ↦ e p) atTop
+            {0}ᶜ := by
+  obtain ⟨δ, hδ, hneck⟩ :=
+    hω.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE J₀ hJ₀ he he_inj hc hJc
+  refine ⟨δ, hδ, fun u U s ε ρ z₀ f p κ _ _ z hε hρ hU hu hhol hAU hE hin hout hs hf hp hz hz₀ ↦
+    exists_strictMono_tendstoLocallyUniformlyOn_comp_add_smul_of_neck
+      (v := fun n w ↦ e (u n (equivRealProdCLM w)))
+      (forall_exists_eventually_dist_lt_of_forall_eventually_dist_lt_annulus
+        (hneck hε hρ hU hu hhol hAU hE hin hout hs hf hp))
+      (hε self_mem_nhdsWithin) hz fun k ↦ by simpa using (hz₀ k).sub hs⟩
+
 /-! ### Floer solutions with domain-dependent data -/
 
 section Floer
@@ -458,7 +601,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
       ∀ η > 0, ∀ᶠ R in atTop, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l,
         ∫ w in {w : ℂ | R * ε n ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ r},
           ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < η := by
-  obtain ⟨δ, hδ, C, hC⟩ := hω.exists_pos_exists_forall_setIntegral_annulus_le_of_floer he he_inj
+  obtain ⟨δ, hδ, C, hC⟩ := hω.exists_pos_exists_forall_setIntegral_annulus_le_add_sq he he_inj
     hV hD hDV hJ hXs hXt hJt hc hJc hBs hBt
   refine ⟨δ, hδ, fun ι l u Ω s ε ρ hε hρ hΩ hΩD hu hfl hAΩ hE hin hout η hη ↦ ?_⟩
   -- Collars of energy less than `η'` and `r² < η'` give a neck of energy at most `3 |C| η' < η`.
@@ -482,15 +625,20 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
   have hAΩ' : ∀ w ∈ {w : ℂ | R * ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * r},
       equivRealProdCLM w ∈ Ω n :=
     fun w hw ↦ hAΩn w ⟨by linarith [hw.1], by linarith [hw.2, hrρ.2]⟩
-  have hle {s₁ s₂ r₁ r₂ : ℝ} (hA : ∀ w ∈ {w : ℂ | s₁ ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ s₂},
-      equivRealProdCLM w ∈ Ω n) (h₁ : s₁ ≤ r₁) (h₂ : r₂ ≤ s₂) :=
-    hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt hΩn (hΩDn.trans hDV) hun hfln hA h₁ h₂
+  have hi := integrableOn_floerEnergyDensity_annulus
+    (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩn (hΩDn.trans hDV)
+    (hun.of_le (by norm_num)) hAΩn
+  have hJ' (y) (hy : y ∈ Ω n) := hJt y (hDV (hΩDn hy)) (u n y)
   have hneck := hC (by positivity) hRrn hΩn hΩDn hun hfln hAΩ'
-    ((hle hAΩn (by linarith) (by linarith [hrρ.2])).2.2.trans_lt hEn)
+    ((hω.setIntegral_annulus_le_setIntegral_annulus hfln hJ' hAΩn hi
+      (setOf_le_norm_sub_le_subset (by linarith) (by linarith [hrρ.2]))).trans_lt hEn)
     (hr2.trans_le (min_le_right _ _))
-  have hin0 := (hle hAΩ' (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2) (by linarith)
-    (by linarith)).2.1
-  have hout0 := (hle hAΩ' (r₁ := r / 2) (r₂ := 3 * r / 2) (by linarith) (by linarith)).2.1
+  have hin0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hfln hJ' (w₀ := s n) (r₁ := R * ε n / 2) (r₂ := 3 * (R * ε n) / 2)
+    fun w hw ↦ hAΩ' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
+  have hout0 := setIntegral_nonneg_of_ae_restrict (hω.ae_nonneg_floerEnergyDensity_annulus
+    hfln hJ' (w₀ := s n) (r₁ := r / 2) (r₂ := 3 * r / 2)
+    fun w hw ↦ hAΩ' w ⟨by linarith [hw.1], by linarith [hw.2]⟩)
   have hr2' : r ^ 2 < η' := hr2.trans_le (min_le_left _ _)
   refine hneck.trans_lt (lt_of_le_of_lt ?_ hCη)
   nlinarith [le_abs_self C, abs_nonneg C]
@@ -541,7 +689,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_
   refine ⟨δ, hδ, fun ι l u Ω s ε ρ z₀ f p hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp ↦
     forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt
       (MDifferentiable.continuous he) hε hs hf hp fun ε' hε' ↦ ?_⟩
-  obtain ⟨δ₁, hδ₁, hsmall⟩ := hω.exists_pos_forall_dist_lt_annulus_of_floer he he_inj hV hD hDV
+  obtain ⟨δ₁, hδ₁, hsmall⟩ := hω.exists_pos_forall_dist_lt_annulus_of_sq_lt he he_inj hV hD hDV
     hJ hXs hXt hJt hc hJc hBs hBt hε'
   filter_upwards [hneck hε hρ hΩ hΩD hu hfl hAΩ hE hin hout δ₁ hδ₁, eventually_ge_atTop 1]
     with R hR hR1
@@ -606,6 +754,115 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale_of_floer
     eq_of_forall_eventually_dist_lt_annulus
       (MDifferentiable.continuous he) he_inj hε
       (hneck hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp) hg hq⟩
+
+/-- **A mark in the neck of Floer solutions converges to the node.** Under the hypotheses of
+`IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer`, with the
+same threshold `δ`, let marks `zₙ` converge to the bubbling point `z₀` while leaving the bubble
+through its point at infinity, `εₙ⁻¹ • (zₙ - sₙ) → ∞`. Then their images `uₙ(zₙ)` converge to the
+limit `p` at `z₀` of the Floer solutions off `z₀`: a mark in the neck between the bubble and its
+bubbling point lies at the node. -/
+theorem IsNondegenerate.exists_pos_forall_tendsto_of_tendsto_cobounded_of_floer
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {V D : Set (ℝ × ℝ)} (hV : IsOpen V) (hD : IsCompact D) (hDV : D ⊆ V)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) (V ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (V ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (V ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ V, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hBs : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
+    (hBt : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B) :
+    ∃ δ > 0, ∀ ⦃ι : Type*⦄ ⦃l : Filter ι⦄ ⦃u : ι → ℝ × ℝ → M⦄ ⦃Ω : ι → Set (ℝ × ℝ)⦄ ⦃s : ι → ℂ⦄
+      ⦃ε : ι → ℝ⦄ ⦃ρ : ℝ⦄ ⦃z₀ : ℂ⦄ ⦃f : ℂ → M⦄ ⦃p : M⦄ ⦃z : ι → ℂ⦄,
+      Tendsto ε l (𝓝[>] 0) → 0 < ρ → (∀ᶠ n in l, IsOpen (Ω n)) → (∀ᶠ n in l, Ω n ⊆ D) →
+      (∀ᶠ n in l, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u n) (Ω n)) →
+      (∀ᶠ n in l, ∀ y ∈ Ω n, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J y (u n y)) (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap) →
+      (∀ᶠ n in l, ∀ w ∈ {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * ρ},
+        equivRealProdCLM w ∈ Ω n) →
+      (∀ᶠ n in l, ∫ w in {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * ρ},
+        ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < δ) →
+      (∀ η > 0, ∀ᶠ R in atTop, ∀ᶠ n in l,
+        ∫ w in {w : ℂ | R * ε n / 2 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * (R * ε n) / 2},
+          ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < η) →
+      (∀ η > 0, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l,
+        ∫ w in {w : ℂ | r / 2 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 2},
+          ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < η) →
+      Tendsto s l (𝓝 z₀) →
+      (∀ᶠ z in 𝓝[≠] z₀, Tendsto (fun n ↦ u n (equivRealProdCLM z)) l (𝓝 (f z))) →
+      Tendsto f (𝓝[≠] z₀) (𝓝 p) →
+      Tendsto (fun n ↦ (ε n)⁻¹ • (z n - s n)) l (cobounded ℂ) → Tendsto z l (𝓝 z₀) →
+      Tendsto (fun n ↦ u n (equivRealProdCLM (z n))) l (𝓝 p) := by
+  obtain ⟨δ, hδ, hneck⟩ :=
+    hω.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer he he_inj hV hD hDV
+      hJ hXs hXt hJt hc hJc hBs hBt
+  refine ⟨δ, hδ, fun ι l u Ω s ε ρ z₀ f p z hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp hz hz₀ ↦
+    ?_⟩
+  refine ((MDifferentiable.continuous he).isClosedEmbedding he_inj).isInducing.tendsto_nhds_iff.2
+    (tendsto_comp_of_neck (v := fun n w ↦ e (u n (equivRealProdCLM w)))
+      (forall_exists_eventually_dist_lt_of_forall_eventually_dist_lt_annulus
+        (hneck hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp))
+      (hε self_mem_nhdsWithin) hz (by simpa using hz₀.sub hs))
+
+/-- **The marks in the neck of Floer solutions lie on a ghost component at the node.** Under the
+hypotheses of
+`IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer`, with the
+same threshold `δ`, along a sequence, let finitely many marks `z k n` converge to the bubbling
+point `z₀` while leaving the bubble through its point at infinity, `εₙ⁻¹ • (z k n - sₙ) → ∞`. Then
+there are a subsequence and scales `τₙ > 0` along it, tending to `0` with `τₙ / εₙ → ∞`, such that
+the marks rescaled at the centres by these scales, `τₙ⁻¹ • (z k n - sₙ)`, converge to points `ζ k`
+of the closed unit ball, with `‖ζ k‖ = 1` for some `k`, and the maps rescaled in the same way,
+`w ↦ uₙ(sₙ + τₙ w)`, converge through `e` to the constant map at `p`, locally uniformly off `0`. -/
+theorem IsNondegenerate.exists_pos_forall_exists_strictMono_tendstoLocallyUniformlyOn_of_floer
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {V D : Set (ℝ × ℝ)} (hV : IsOpen V) (hD : IsCompact D) (hDV : D ⊆ V)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) (V ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (V ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (V ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ V, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hBs : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
+    (hBt : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B) :
+    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃Ω : ℕ → Set (ℝ × ℝ)⦄ ⦃s : ℕ → ℂ⦄ ⦃ε : ℕ → ℝ⦄ ⦃ρ : ℝ⦄
+      ⦃z₀ : ℂ⦄ ⦃f : ℂ → M⦄ ⦃p : M⦄ ⦃κ : Type*⦄ [Finite κ] [Nonempty κ] ⦃z : κ → ℕ → ℂ⦄,
+      Tendsto ε atTop (𝓝[>] 0) → 0 < ρ → (∀ᶠ n in atTop, IsOpen (Ω n)) → (∀ᶠ n in atTop, Ω n ⊆ D) →
+      (∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u n) (Ω n)) →
+      (∀ᶠ n in atTop, ∀ y ∈ Ω n, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J y (u n y)) (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap) →
+      (∀ᶠ n in atTop, ∀ w ∈ {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * ρ},
+        equivRealProdCLM w ∈ Ω n) →
+      (∀ᶠ n in atTop, ∫ w in {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * ρ},
+        ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < δ) →
+      (∀ η > 0, ∀ᶠ R in atTop, ∀ᶠ n in atTop,
+        ∫ w in {w : ℂ | R * ε n / 2 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * (R * ε n) / 2},
+          ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < η) →
+      (∀ η > 0, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in atTop,
+        ∫ w in {w : ℂ | r / 2 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 2},
+          ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < η) →
+      Tendsto s atTop (𝓝 z₀) →
+      (∀ᶠ z in 𝓝[≠] z₀, Tendsto (fun n ↦ u n (equivRealProdCLM z)) atTop (𝓝 (f z))) →
+      Tendsto f (𝓝[≠] z₀) (𝓝 p) →
+      (∀ k, Tendsto (fun n ↦ (ε n)⁻¹ • (z k n - s n)) atTop (cobounded ℂ)) →
+      (∀ k, Tendsto (z k) atTop (𝓝 z₀)) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ : ℕ → ℝ, (∀ n, 0 < τ n) ∧ Tendsto τ atTop (𝓝 0) ∧
+        Tendsto (fun n ↦ τ n / ε (φ n)) atTop atTop ∧
+        ∃ ζ : κ → ℂ, (∀ k, ‖ζ k‖ ≤ 1) ∧ (∃ k, ‖ζ k‖ = 1) ∧
+          (∀ k, Tendsto (fun n ↦ (τ n)⁻¹ • (z k (φ n) - s (φ n))) atTop (𝓝 (ζ k))) ∧
+          TendstoLocallyUniformlyOn
+            (fun n w ↦ e (u (φ n) (equivRealProdCLM (s (φ n) + τ n • w)))) (fun _ ↦ e p) atTop
+            {0}ᶜ := by
+  obtain ⟨δ, hδ, hneck⟩ :=
+    hω.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer he he_inj hV hD hDV
+      hJ hXs hXt hJt hc hJc hBs hBt
+  refine ⟨δ, hδ, fun u Ω s ε ρ z₀ f p κ _ _ z hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp hz hz₀ ↦
+    exists_strictMono_tendstoLocallyUniformlyOn_comp_add_smul_of_neck
+      (v := fun n w ↦ e (u n (equivRealProdCLM w)))
+      (forall_exists_eventually_dist_lt_of_forall_eventually_dist_lt_annulus
+        (hneck hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp))
+      (hε self_mem_nhdsWithin) hz fun k ↦ by simpa using (hz₀ k).sub hs⟩
 
 end Floer
 
