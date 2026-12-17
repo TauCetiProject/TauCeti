@@ -180,7 +180,8 @@ theorem rTensor_pbwSymbol_eq_zero_iff {n j : ℕ} (w : pbwFiltration R L n ⊗[R
 
 /-- The differential lifts to `U_{≤ n} ⊗ ⋀ᵏ⁺¹ L → U_{≤ n + 1} ⊗ ⋀ᵏ L`, where it takes symbols to
 Koszul differentials of symbols. -/
-theorem exists_rTensor_subtype_eq_d (n k : ℕ) (w : pbwFiltration R L n ⊗[R] ⋀[R]^(k + 1) L) :
+private theorem exists_rTensor_subtype_eq_d (n k : ℕ)
+    (w : pbwFiltration R L n ⊗[R] ⋀[R]^(k + 1) L) :
     ∃ w' : pbwFiltration R L (n + 1) ⊗[R] ⋀[R]^k L,
       (pbwFiltration R L (n + 1)).subtype.rTensor _ w' =
           d R L k ((pbwFiltration R L n).subtype.rTensor _ w) ∧
@@ -223,11 +224,11 @@ theorem exists_rTensor_subtype_eq_d (n k : ℕ) (w : pbwFiltration R L n ⊗[R] 
           (exact_inclusion_pbwSymbol n).apply_apply_eq_zero, zero_tmul, smul_zero,
           Finset.sum_const_zero, add_zero]
 
-/-- **The graded pieces of the standard complex are exact**, in the form used by
+/-- The graded pieces of the standard complex are exact, in the form used by
 `TauCeti.exact_of_exact_gradedPiece_map`: an element `y` of the filtration in degree `p` whose
 differential lies in degree `p - 1` is, up to degree `p - 1`, the differential of an element of
 degree `p`. -/
-theorem exists_d_sub_mem_filtration [Module.Finite R L] (k : ℕ) {p : ℤ}
+private theorem exists_d_sub_mem_filtration [Module.Finite R L] (k : ℕ) {p : ℤ}
     {y : U ⊗[R] ⋀[R]^(k + 1) L} (hy : y ∈ filtration R L (k + 1) p)
     (hdy : d R L k y ∈ filtration R L k (p - 1)) :
     ∃ x ∈ filtration R L (k + 1 + 1) p, d R L (k + 1) x - y ∈ filtration R L (k + 1) (p - 1) := by

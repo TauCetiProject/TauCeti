@@ -17,7 +17,9 @@ Poincaré–Birkhoff–Witt theorem (`TauCeti.UniversalEnvelopingAlgebra.pbwAsso
 the associated graded algebra of `U` is the symmetric algebra `Sym L`. The *symbol* of
 `u ∈ U_{≤ n}` is the class of `u` in `U_{≤ n} / U_{≤ n - 1}`, read in `Sym L`. It is a linear map
 `U_{≤ n} → Sym L` whose image is the homogeneous component `Symⁿ L` and whose kernel is
-`U_{≤ n - 1}`, and the symbol of `u ι(x)` is the symbol of `u` times `x`.
+`U_{≤ n - 1}`. Symbols are multiplicative: for `u ∈ U_{≤ m}` and `v ∈ U_{≤ n}`, the symbol of `u v`
+in degree `m + n` is the product of the symbols of `u` and `v`, and the symbols of `1` and `ι(x)`
+are `1` and `x`.
 
 Symbols turn questions about the PBW filtration into questions about the graded algebra `Sym L`.
 For instance, they carry the associated graded of the standard complex `U(L) ⊗ ⋀ L` of `L` to
@@ -36,8 +38,10 @@ the Koszul complex `Sym L ⊗ ⋀ L` (see `TauCeti.Algebra.Lie.Cohomology.Standa
   degree `n` is `U_{≤ n - 1}`.
 * `TauCeti.UniversalEnvelopingAlgebra.range_pbwSymbol`: the symbols of degree `n` are the
   homogeneous elements of degree `n`.
-* `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_mul_ι`: the symbol of `u ι(x)` is the symbol of
-  `u` times `x`.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_one`,
+  `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_ι`,
+  `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_mul`: the symbols of `1` and `ι(x)` are `1` and
+  `x`, and the symbol of a product is the product of the symbols.
 
 ## References
 
@@ -98,13 +102,45 @@ theorem exact_inclusion_pbwSymbol (n : ℕ) :
   rw [Submodule.coe_inclusion]
   exact v.property
 
+/-- The symbol of `1` in degree zero is `1`. -/
+@[simp]
+theorem pbwSymbol_one : pbwSymbol R L 0 ⟨1, one_mem_pbwFiltration R L 0⟩ = 1 := by
+  apply pbwAssociatedGradedMap_injective R L
+  simp [pbwGradedPieceMk_apply]
+
+/-- The symbol of `ι(x)` in degree one is `x`. -/
+-- `simp`-normal form is `pbwSymbol_ι'`, since `simp` unfolds `ι` through `ι_apply`.
+theorem pbwSymbol_ι (x : L) :
+    pbwSymbol R L 1 ⟨_root_.UniversalEnvelopingAlgebra.ι R x, ι_mem_pbwFiltration_one R L x⟩ =
+      SymmetricAlgebra.ι R L x := by
+  apply pbwAssociatedGradedMap_injective R L
+  rw [pbwAssociatedGradedMap_pbwSymbol, pbwAssociatedGradedMap_ι, pbwGradedGenerator_apply,
+    pbwGradedPieceMk_apply]
+
+/-- The `simp`-normal form of `pbwSymbol_ι`, stated for the canonical generators as `simp` writes
+them: `ι R x` unfolds to `mkAlgHom R L (TensorAlgebra.ι R x)`. -/
+@[simp]
+theorem pbwSymbol_ι' (x : L) :
+    pbwSymbol R L 1 ⟨_root_.UniversalEnvelopingAlgebra.mkAlgHom R L (TensorAlgebra.ι R x),
+        by simpa only [_root_.UniversalEnvelopingAlgebra.ι_apply] using
+          ι_mem_pbwFiltration_one R L x⟩ =
+      SymmetricAlgebra.ι R L x := by
+  simpa only [_root_.UniversalEnvelopingAlgebra.ι_apply] using pbwSymbol_ι x
+
+/-- **Symbols are multiplicative**: for `u ∈ U_{≤ m}` and `v ∈ U_{≤ n}`, the symbol of `u v` in
+degree `m + n` is the product of the symbols of `u` and `v`. -/
+theorem pbwSymbol_mul {m n : ℕ} (u : pbwFiltration R L m) (v : pbwFiltration R L n) :
+    pbwSymbol R L (m + n) ⟨u * v, mul_mem_pbwFiltration R L u.property v.property⟩ =
+      pbwSymbol R L m u * pbwSymbol R L n v := by
+  apply pbwAssociatedGradedMap_injective R L
+  simp
+
 /-- The symbol of `u ι(x)` is the symbol of `u` times `x`. -/
 theorem pbwSymbol_mul_ι {n : ℕ} (u : pbwFiltration R L n) (x : L) :
     pbwSymbol R L (n + 1) ⟨u * _root_.UniversalEnvelopingAlgebra.ι R x,
         mul_mem_pbwFiltration R L u.property (ι_mem_pbwFiltration_one R L x)⟩ =
       pbwSymbol R L n u * SymmetricAlgebra.ι R L x := by
-  apply pbwAssociatedGradedMap_injective R L
-  simp [pbwGradedPieceMk_apply, TauCeti.Algebra.wordFiltration.gradedMul_apply_mk]
+  rw [← pbwSymbol_ι, ← pbwSymbol_mul]
 
 /-- A homogeneous element of degree `n` whose PBW class is the class of `u` is the symbol of
 `u`. -/
