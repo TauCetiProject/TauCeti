@@ -83,7 +83,8 @@ theorem exists_equiv_dualFace_eq_of_dualFacet_eq (b : Basis ι R M) (c : Basis �
     by_cases hk : k = i
     · rw [hk, he, hb.1, (c.mem_dualFacet_iff.mp (h ▸ hf)).1]
     obtain ⟨hp, hk'⟩ := hm k hk
-    rw [hk', map_add, map_smul, map_smul, hb.1, smul_zero, add_zero, smul_eq_mul]
+    rw [hk']
+    simp only [map_add, map_smul, hb.1, smul_eq_mul, mul_zero, add_zero]
     refine ⟨fun h₀ ↦ ?_, fun h₀ ↦ by rw [h₀, mul_zero]⟩
     by_contra hn
     exact (mul_pos hp ((hb.2 k).lt_of_ne (Ne.symm hn))).ne' h₀

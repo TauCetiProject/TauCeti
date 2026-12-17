@@ -58,6 +58,18 @@ theorem TauCeti.ArthurFamily.IsCorootFamily.restrict_dualFace
     (fun u ↦ ↑(u.val.2ᶜ)) _ (Basis.dualFacePerm_apply b D τ h.facet)
     (V.map_subtype_le _) _ (fun _ _ ↦ Subtype.ext (Basis.coe_dualFaceNormalBasis _ _ _))
 
+/-- A Haar measure on the span of the selected vectors is a Haar measure on the
+normal space of the face they define. -/
+theorem Module.Basis.isAddHaarMeasure_dualFaceNormal {ι M : Type*}
+    [AddCommGroup M] [Module ℝ M] [TopologicalSpace M] [MeasurableSpace M]
+    {U : Submodule ℝ M} (b : Basis ι ℝ U) {s : Set ι} {D : Set (Dual ℝ U)}
+    (h : b.dualFace s = D) (μ : ∀ W : Submodule ℝ M, Measure W)
+    [hμ : (μ (span ℝ (Set.range ((fun i ↦ (b i : M)) ∘
+      (Subtype.val : s → ι))))).IsAddHaarMeasure] :
+    (μ ((span ℝ D).dualCoannihilator.map U.subtype)).IsAddHaarMeasure := by
+  rw [← b.span_range_eq_map_dualCoannihilator_of_dualFace_eq h]
+  exact hμ
+
 /-- The denominator on the common normal space agrees with the product used in the
 chamber expansion. The normalization uses the same Haar measure on equal subspaces,
 even when the coroot lattices presented by the chambers differ. -/
@@ -68,9 +80,7 @@ theorem Module.Basis.arthurTheta_dualFaceNormalBasis {ι : Type*}
     [hμ : (μ (span ℝ (Set.range ((fun i ↦ (b i : E)) ∘
       (Subtype.val : ↥s → ι))))).IsAddHaarMeasure] (x : StrongDual ℝ E) :
     let W := (span ℝ D).dualCoannihilator.map V.subtype
-    let hW : (μ W).IsAddHaarMeasure :=
-      (congrArg (fun U ↦ (μ U).IsAddHaarMeasure)
-        (b.span_range_eq_map_dualCoannihilator_of_dualFace_eq h)).mp hμ
+    let hW : (μ W).IsAddHaarMeasure := b.isAddHaarMeasure_dualFaceNormal h μ
     (b.dualFaceNormalBasis h).arthurTheta (μ W) (W.imaginaryRestriction x) =
       theta (fun i ↦ ContinuousLinearMap.apply ℝ ℝ (b i : E)) s
         ((b.linearIndependent_coe_basis.comp (Subtype.val : ↥s → ι)
@@ -121,8 +131,7 @@ theorem TauCeti.ArthurFamily.IsCorootFamily.existsUnique_contDiff_sum_dualFace
       obtain ⟨v⟩ := hn
       let W := (span ℝ D).dualCoannihilator.map V.subtype
       have : (μ W).IsAddHaarMeasure :=
-        (congrArg (fun U ↦ (μ U).IsAddHaarMeasure)
-          ((b v.val.1).span_range_eq_map_dualCoannihilator_of_dualFace_eq v.property)).mp (hμ v)
+        (b v.val.1).isAddHaarMeasure_dualFaceNormal v.property μ (hμ := hμ v)
       have hd := h.restrict_dualFace D
       refine ⟨fun x ↦ hd.regularizedSum (μ W) (innerSL ℝ x),
         (hd.contDiff_regularizedSum (μ W)).comp (innerSL ℝ : E →L[ℝ] StrongDual ℝ E).contDiff,
