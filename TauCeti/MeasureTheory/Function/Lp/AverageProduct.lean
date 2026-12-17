@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Prod.Basic
-import TauCeti.MeasureTheory.Measure.Map
+import TauCeti.MeasureTheory.Measure.Map.Basic
 
 /-!
 # Averaging on a probability product
