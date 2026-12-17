@@ -26,7 +26,7 @@ hitting times and transitions (`TauCeti.flowHittingTime_eventuallyEq_of_eqOn` an
 transitions whose last leg runs where the fields agree
 (`TauCeti.flowTransition_eventuallyEq_comp_of_eqOn` in
 `TauCeti.Geometry.Manifold.Flow.Transition`), and linearized return maps of closed orbits
-(`TauCeti.returnDerivative_eq_of_eqOn` in `TauCeti.Geometry.Manifold.Flow.ReturnDerivative`).
+(`TauCeti.returnDerivative_eq_of_eqOn` in `TauCeti.Geometry.Manifold.Flow.Return.Derivative`).
 
 ## Main results
 

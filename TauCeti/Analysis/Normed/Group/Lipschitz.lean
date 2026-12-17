@@ -32,7 +32,8 @@ converges.
   is the bound `‖f 0‖ + K r` on the closed ball of radius `r`.
 * `LipschitzOnWith.exists_closedBall_subset_and_norm_lt`: a map Lipschitz on a closed ball around
   `0` with `‖f 0‖ < ε` stays below `ε` on a smaller closed ball.
-* `TauCeti.lipschitzWith_sqrt_one_add_norm_sq`: `x ↦ √(1 + ‖x‖²)` is `1`-Lipschitz.
+* `TauCeti.lipschitzWith_sqrt_add_norm_sq`: for `b ≥ 0`, `x ↦ √(b + ‖x‖²)` is `1`-Lipschitz, and
+  `TauCeti.lipschitzWith_sqrt_one_add_norm_sq` is its case `b = 1`.
 * `TauCeti.continuous_inv_sqrt_one_add_norm_sq`: `x ↦ (√(1 + ‖x‖²))⁻¹` is continuous.
 * `TauCeti.norm_le_sqrt_one_add_norm_sq`: `‖x‖ ≤ √(1 + ‖x‖²)`.
 * `LipschitzWith.fun_prod`, `LipschitzWith.fun_sum`: a finite product (resp. sum) of
@@ -131,12 +132,18 @@ theorem _root_.LipschitzOnWith.exists_closedBall_subset_and_norm_lt {E F : Type*
       (((hg.continuousOn.continuousAt (Metric.closedBall_mem_nhds 0 hδ₀)).norm).eventually_lt
         continuousAt_const hg₀))
 
+/-- For `b ≥ 0`, the regularized norm `x ↦ √(b + ‖x‖²)` on a seminormed group is
+`1`-Lipschitz. -/
+theorem lipschitzWith_sqrt_add_norm_sq {E : Type*} [SeminormedAddGroup E] {b : ℝ} (hb : 0 ≤ b) :
+    LipschitzWith 1 fun x : E ↦ √(b + ‖x‖ ^ 2) := by
+  have h : LipschitzWith 1 fun t : ℝ ↦ √(b + t ^ 2) :=
+    LipschitzWith.mk_one (Real.abs_sqrt_add_sq_sub_sqrt_add_sq_le_abs_sub hb)
+  simpa only [one_mul, Function.comp_def] using h.comp (lipschitzWith_one_norm (E := E))
+
 /-- The function `x ↦ √(1 + ‖x‖²)` on a seminormed group is `1`-Lipschitz. -/
 theorem lipschitzWith_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :
-    LipschitzWith 1 fun x : E ↦ √(1 + ‖x‖ ^ 2) := by
-  have h : LipschitzWith 1 fun t : ℝ ↦ √(1 + t ^ 2) :=
-    LipschitzWith.mk_one (Real.abs_sqrt_add_sq_sub_sqrt_add_sq_le_abs_sub zero_le_one)
-  simpa only [one_mul, Function.comp_def] using h.comp (lipschitzWith_one_norm (E := E))
+    LipschitzWith 1 fun x : E ↦ √(1 + ‖x‖ ^ 2) :=
+  lipschitzWith_sqrt_add_norm_sq zero_le_one
 
 /-- The function `x ↦ (√(1 + ‖x‖²))⁻¹` on a seminormed group is continuous. -/
 theorem continuous_inv_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :
