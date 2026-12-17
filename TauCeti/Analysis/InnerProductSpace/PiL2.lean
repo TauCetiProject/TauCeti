@@ -46,6 +46,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
+* `EuclideanSpace.orthonormal_toLp_iff_star_dotProduct`: a family of coordinate vectors is
+  orthonormal in Euclidean space exactly when `star (u a) ⬝ᵥ u b = δₐ_b`.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
 * `EuclideanSpace.measurableSet_setOf_neg_and_pos`: the set where one real coordinate is negative
   and another is positive is measurable.
@@ -182,6 +184,14 @@ theorem dotProduct_ofLp_self {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ �
     WithLp.ofLp x ⬝ᵥ WithLp.ofLp x = ‖x‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct]
   simp
+
+/-- A family of coordinate vectors is orthonormal in Euclidean space exactly when its
+coordinate Gram matrix is the identity, `star (u a) ⬝ᵥ u b = δₐ_b`. -/
+theorem orthonormal_toLp_iff_star_dotProduct {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq κ] {u : κ → ι → 𝕜} :
+    Orthonormal 𝕜 (fun a ↦ WithLp.toLp 2 (u a)) ↔
+      ∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0 := by
+  simp_rw [orthonormal_iff_ite, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 open scoped ComplexConjugate in
 /-- The sum of `conj xⱼ * xⱼ` over the coordinates of a Euclidean vector `x` is `‖x‖²`. -/
