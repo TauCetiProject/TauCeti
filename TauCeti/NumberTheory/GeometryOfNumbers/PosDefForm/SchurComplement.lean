@@ -7,11 +7,10 @@ module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Minimum
 import Mathlib.Algebra.Order.Round
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Condensation
 
 /-!
-# The Schur complement of a form and Hermite's inequality
+# The Schur complement of a form
 
 Write a positive definite real form `A` of rank `n + 1` in blocks along the first basis vector,
 with corner entry `a = A₀₀ > 0`, first row `bᵀ` and lower right block `D`. Its *Schur complement*
@@ -25,26 +24,13 @@ A[(t, y)] = a · (t + bᵀy / a)² + S[y],
 
 so `S` is again positive definite, and `det A = a · det S` (Chiò's condensation).
 
-*Hermite's inequality* bounds the minimum of `A` by its determinant:
-
-```text
-min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n),
-```
-
-proved here with the powers cleared, as
-`3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`, for forms of every rank.
-Hermite's induction on the rank reads as follows. A minimal vector is primitive, so after a change
-of basis by `GL_n(ℤ)` it is the first basis vector and `a = min A`. For a nonzero integer vector
-`y`, choosing the integer `t` nearest to `-bᵀy / a` gives `min A ≤ A[(t, y)] ≤ a / 4 + S[y]`, so
-the minimum of the Schur complement is at least `(3/4) min A`. The inductive hypothesis applied
-to `S` and `det A = min A · det S` give the bound for `A`.
-
-This is the real-form version of Hermite's inequality for integral forms,
-`LinearMap.BilinForm.exists_ne_zero_three_pow_mul_pow_le_four_pow_mul_det`, which it follows with
-the integrality dropped; the minimum of a real form exists because integer vectors of bounded
-value are finite (`TauCeti.PosDefForm.finite_setOf_eval_le`). It bounds the Hermite invariant
-`min A / (det A)^{1/n}` of every form, so the supremum of that invariant over the forms of a fixed
-rank, the Hermite constant, is finite.
+These are the steps of Hermite's induction on the rank, which proves Hermite's inequality
+`TauCeti.PosDefForm.three_pow_mul_minimum_pow_le_four_pow_mul_det` (in
+`TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Hermite`). A minimal vector is primitive, so
+after a change of basis by `GL_n(ℤ)` it is the first basis vector and `a = min A`. For a nonzero
+integer vector `y`, choosing the integer `t` nearest to `-bᵀy / a` gives
+`min A ≤ A[(t, y)] ≤ a / 4 + S[y]`, so the minimum of the Schur complement is at least
+`min A - a / 4`.
 
 ## Main definitions
 
@@ -58,10 +44,6 @@ rank, the Hermite constant, is finite.
 * `TauCeti.PosDefForm.det_eq_mul_det_schurComplement`: `det A = a · det S`.
 * `TauCeti.PosDefForm.minimum_sub_div_four_le_minimum_schurComplement`:
   `min A - a / 4 ≤ min S`.
-* `TauCeti.PosDefForm.three_pow_mul_minimum_pow_le_four_pow_mul_det`: **Hermite's inequality**
-  `3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`.
-* `TauCeti.PosDefForm.minimum_le_rpow_mul_det_rpow`: its root form
-  `min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`.
 
 ## References
 
@@ -179,57 +161,6 @@ In rank zero the minimum of the Schur complement is `0` and the bound can fail. 
 theorem minimum_sub_div_four_le_minimum_schurComplement [NeZero n] (A : PosDefForm (n + 1)) :
     A.minimum - A.val 0 0 / 4 ≤ A.schurComplement.minimum :=
   A.schurComplement.le_minimum_iff.2 fun _ ↦ A.minimum_sub_div_four_le_eval_schurComplement
-
-/-! ### Hermite's inequality -/
-
-/-- **Hermite's inequality** for positive definite real forms, with the powers cleared:
-`3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`. Equivalently
-`min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`
-(`TauCeti.PosDefForm.minimum_le_rpow_mul_det_rpow`). -/
-theorem three_pow_mul_minimum_pow_le_four_pow_mul_det (A : PosDefForm n) :
-    3 ^ n.choose 2 * A.minimum ^ n ≤ 4 ^ n.choose 2 * A.val.det := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    -- Move a minimal vector to the first basis vector; minimum and determinant do not change.
-    obtain ⟨U, hU⟩ := A.exists_actGL_val_zero_zero_eq_minimum
-    rw [← minimum_actGL A U] at hU
-    rw [← minimum_actGL A U, ← det_actGL U A, (actGL U A).det_eq_mul_det_schurComplement, hU]
-    set B := actGL U A
-    set S := B.schurComplement
-    have hμ : 0 < B.minimum := B.minimum_pos
-    -- The Schur complement has minimum at least `(3 / 4) min A`.
-    have hS : 3 ^ n * B.minimum ^ n ≤ 4 ^ n * S.minimum ^ n := by
-      rcases n.eq_zero_or_pos with rfl | hn
-      · simp
-      have : NeZero n := ⟨hn.ne'⟩
-      have h := B.minimum_sub_div_four_le_minimum_schurComplement
-      rw [hU] at h
-      rw [← mul_pow, ← mul_pow]
-      exact pow_le_pow_left₀ (by positivity) (by linarith) n
-    have hc : (n + 1).choose 2 = n + n.choose 2 := by
-      rw [Nat.choose_succ_succ', Nat.choose_one_right]
-    rw [hc]
-    calc 3 ^ (n + n.choose 2) * B.minimum ^ (n + 1)
-        = 3 ^ n.choose 2 * (3 ^ n * B.minimum ^ n) * B.minimum := by ring
-      _ ≤ 3 ^ n.choose 2 * (4 ^ n * S.minimum ^ n) * B.minimum := by gcongr
-      _ = 4 ^ n * (3 ^ n.choose 2 * S.minimum ^ n) * B.minimum := by ring
-      _ ≤ 4 ^ n * (4 ^ n.choose 2 * S.val.det) * B.minimum := by have := ih S; gcongr
-      _ = 4 ^ (n + n.choose 2) * (B.minimum * S.val.det) := by ring
-
-/-- **Hermite's inequality** for positive definite real forms:
-`min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`. In rank zero the minimum is `0`, so the
-bound holds trivially. The roots are taken by
-`Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le`, as in the integral version
-`TauCeti.IntegralLattice.IsPosDef.minimum_le_rpow_mul_determinant_rpow`. -/
-theorem minimum_le_rpow_mul_det_rpow (A : PosDefForm n) :
-    A.minimum ≤ (4 / 3 : ℝ) ^ (((n : ℝ) - 1) / 2) * A.val.det ^ (1 / (n : ℝ)) := by
-  have hdet : 0 ≤ A.val.det := A.prop.det_pos.le
-  rcases n.eq_zero_or_pos with rfl | hn
-  · rw [minimum_fin_zero]
-    positivity
-  exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num) hdet
-    hn.ne' A.three_pow_mul_minimum_pow_le_four_pow_mul_det
 
 end PosDefForm
 

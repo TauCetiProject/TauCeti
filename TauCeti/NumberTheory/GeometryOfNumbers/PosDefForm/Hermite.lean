@@ -7,9 +7,10 @@ module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Density
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.SchurComplement
 
 /-!
-# The Hermite invariant of a positive definite form and Minkowski's bound
+# The Hermite invariant of a positive definite form, Minkowski's bound and Hermite's inequality
 
 The *Hermite invariant* of a positive definite real form `A` of rank `n` is
 `γ(A) = min A / (det A)^{1/n}`, the minimum normalized by the determinant. Scaling `A` by `c > 0`
@@ -26,6 +27,16 @@ The packing bound `Δ(A) ≤ 1` (`TauCeti.PosDefForm.density_le_one`) is, after 
 `min A ≤ (4/π) Γ(n/2 + 1)^{2/n} (det A)^{1/n}`, equivalently
 `γ(A) ≤ (4/π) Γ(n/2 + 1)^{2/n}`. It gives the first upper bound on the Hermite constant.
 
+*Hermite's inequality* bounds the minimum of `A` by its determinant differently,
+
+```text
+min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n),
+```
+
+proved here with the powers cleared, as
+`3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`, for forms of every rank. It bounds the
+Hermite invariant of every form, so the Hermite constant is finite.
+
 ## Main definitions
 
 * `TauCeti.PosDefForm.hermite`: the Hermite invariant `γ(A) = min A / (det A)^{1/n}`.
@@ -40,6 +51,10 @@ The packing bound `Δ(A) ≤ 1` (`TauCeti.PosDefForm.density_le_one`) is, after 
 * `TauCeti.PosDefForm.minimum_le_mul_det_rpow`: Minkowski's bound
   `min A ≤ (4/π) Γ(n/2 + 1)^{2/n} (det A)^{1/n}`, and
   `TauCeti.PosDefForm.hermite_le_minkowski`: `γ(A) ≤ (4/π) Γ(n/2 + 1)^{2/n}`.
+* `TauCeti.PosDefForm.three_pow_mul_minimum_pow_le_four_pow_mul_det`: **Hermite's inequality**
+  `3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`.
+* `TauCeti.PosDefForm.minimum_le_rpow_mul_det_rpow`: its root form
+  `min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`.
 * `TauCeti.PosDefForm.hermite_one`, `TauCeti.PosDefForm.hermite_fin_one`: the form `xᵀx` of
   positive rank and every form of rank one have Hermite invariant `1`.
 
@@ -51,7 +66,19 @@ as Minkowski's convex body theorem applied to the ball of radius `√(min A)`. T
 is `TauCeti.le_mul_rpow_of_pow_mul_pi_pow_le`, shared with the integral case
 `TauCeti.IntegralLattice.IsPosDef.minimum_le_mul_determinant_rpow`.
 
+Hermite's inequality is proved by Hermite's induction on the rank. A minimal vector is primitive,
+so after a change of basis by `GL_n(ℤ)` it is the first basis vector and `a = A₀₀ = min A`. The
+Schur complement `S` of `A` along it (`TauCeti.PosDefForm.schurComplement`) has
+`det A = a · det S` and minimum at least `(3/4) min A`, and the inductive hypothesis applied to `S`
+gives the bound for `A`. This is the real-form version of Hermite's inequality for integral forms,
+`LinearMap.BilinForm.exists_ne_zero_three_pow_mul_pow_le_four_pow_mul_det`, which it follows with
+the integrality dropped; the minimum of a real form exists because integer vectors of bounded
+value are finite (`TauCeti.PosDefForm.finite_setOf_eval_le`).
+
 ## References
+
+* C. Hermite, *Extraits de lettres de M. Ch. Hermite à M. Jacobi sur différents objets de la
+  théorie des nombres*, J. Reine Angew. Math. 40 (1850), 261–315.
 
 * J. Martinet, *Perfect Lattices in Euclidean Spaces*, Grundlehren 327, Springer, 2003, §1.1 and
   §2.2.
@@ -187,6 +214,57 @@ theorem hermite_le_minkowski :
     A.hermite ≤ 4 / Real.pi * Real.Gamma (n / 2 + 1) ^ ((2 : ℝ) / n) := by
   rw [hermite_def, div_le_iff₀ (Real.rpow_pos_of_pos A.prop.det_pos _)]
   exact A.minimum_le_mul_det_rpow
+
+/-! ### Hermite's inequality -/
+
+/-- **Hermite's inequality** for positive definite real forms, with the powers cleared:
+`3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`. Equivalently
+`min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`
+(`TauCeti.PosDefForm.minimum_le_rpow_mul_det_rpow`). -/
+theorem three_pow_mul_minimum_pow_le_four_pow_mul_det :
+    3 ^ n.choose 2 * A.minimum ^ n ≤ 4 ^ n.choose 2 * A.val.det := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- Move a minimal vector to the first basis vector; minimum and determinant do not change.
+    obtain ⟨U, hU⟩ := A.exists_actGL_val_zero_zero_eq_minimum
+    rw [← minimum_actGL A U] at hU
+    rw [← minimum_actGL A U, ← det_actGL U A, (actGL U A).det_eq_mul_det_schurComplement, hU]
+    set B := actGL U A
+    set S := B.schurComplement
+    have hμ : 0 < B.minimum := B.minimum_pos
+    -- The Schur complement has minimum at least `(3 / 4) min A`.
+    have hS : 3 ^ n * B.minimum ^ n ≤ 4 ^ n * S.minimum ^ n := by
+      rcases n.eq_zero_or_pos with rfl | hn
+      · simp
+      have : NeZero n := ⟨hn.ne'⟩
+      have h := B.minimum_sub_div_four_le_minimum_schurComplement
+      rw [hU] at h
+      rw [← mul_pow, ← mul_pow]
+      exact pow_le_pow_left₀ (by positivity) (by linarith) n
+    have hc : (n + 1).choose 2 = n + n.choose 2 := by
+      rw [Nat.choose_succ_succ', Nat.choose_one_right]
+    rw [hc]
+    calc 3 ^ (n + n.choose 2) * B.minimum ^ (n + 1)
+        = 3 ^ n.choose 2 * (3 ^ n * B.minimum ^ n) * B.minimum := by ring
+      _ ≤ 3 ^ n.choose 2 * (4 ^ n * S.minimum ^ n) * B.minimum := by gcongr
+      _ = 4 ^ n * (3 ^ n.choose 2 * S.minimum ^ n) * B.minimum := by ring
+      _ ≤ 4 ^ n * (4 ^ n.choose 2 * S.val.det) * B.minimum := by have := ih S; gcongr
+      _ = 4 ^ (n + n.choose 2) * (B.minimum * S.val.det) := by ring
+
+/-- **Hermite's inequality** for positive definite real forms:
+`min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`. In rank zero the minimum is `0`, so the
+bound holds trivially. The roots are taken by
+`Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le`, as in the integral version
+`TauCeti.IntegralLattice.IsPosDef.minimum_le_rpow_mul_determinant_rpow`. -/
+theorem minimum_le_rpow_mul_det_rpow :
+    A.minimum ≤ (4 / 3 : ℝ) ^ (((n : ℝ) - 1) / 2) * A.val.det ^ (1 / (n : ℝ)) := by
+  have hdet : 0 ≤ A.val.det := A.prop.det_pos.le
+  rcases n.eq_zero_or_pos with rfl | hn
+  · rw [minimum_fin_zero]
+    positivity
+  exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num) hdet
+    hn.ne' A.three_pow_mul_minimum_pow_le_four_pow_mul_det
 
 /-! ### Examples -/
 
