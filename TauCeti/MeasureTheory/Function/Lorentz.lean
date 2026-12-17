@@ -379,14 +379,15 @@ theorem rpow_mul_measure_le_eLorentzNorm_top_rpow {r : ℝ} (hr : 0 < r) (t : �
       eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by
   rcases le_or_gt t 0 with ht | ht
   · simp [ENNReal.ofReal_of_nonpos ht, ENNReal.zero_rpow_of_pos hr]
+  have hcancel : ENNReal.ofReal t ^ r * ENNReal.ofReal (t ^ (-r)) = 1 := by
+    rw [ENNReal.ofReal_rpow_of_nonneg ht.le hr.le, ← ENNReal.ofReal_mul (by positivity),
+      ← Real.rpow_add ht]
+    simp
   calc ENNReal.ofReal t ^ r * μ {y | ENNReal.ofReal t < ‖f y‖ₑ}
       ≤ ENNReal.ofReal t ^ r *
           (ENNReal.ofReal (t ^ (-r)) * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r) :=
         mul_le_mul_right (measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top hr ht) _
-    _ = eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by
-        rw [← mul_assoc, ENNReal.ofReal_rpow_of_nonneg ht.le hr.le,
-          ← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _), ← Real.rpow_add ht, add_neg_cancel,
-          Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+    _ = eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by rw [← mul_assoc, hcancel, one_mul]
 
 /-- **Weak `L^r` from the distribution function.** For real `r > 0` and an a.e. strongly
 measurable `f`, if `t ^ r μ {‖f‖ > t} ≤ K` at every height `t > 0`, then `‖f‖_{r, ∞} ^ r ≤ K`.
