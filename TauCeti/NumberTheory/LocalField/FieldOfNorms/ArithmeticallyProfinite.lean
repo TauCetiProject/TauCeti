@@ -104,6 +104,12 @@ theorem isArithmeticallyProfinite_iff :
         Subgroup (Field.absoluteGaloisGroup K)) : Set (Field.absoluteGaloisGroup K)) :=
   Iff.rfl
 
+/-- Unfolding `IntermediateField.upperRamificationSubextension`: `L^u` is the intersection of `L`
+with the fixed field of `G_K^u`. -/
+theorem upperRamificationSubextension_def (u : ℝ) :
+    L.upperRamificationSubextension O u = fixedField (absoluteUpperRamificationGroup K O u) ⊓ L :=
+  (rfl)
+
 /-- **Finite extensions are APF**: the fixing subgroup of a finite extension is already open. -/
 theorem isArithmeticallyProfinite_of_finiteDimensional [FiniteDimensional K L] :
     L.IsArithmeticallyProfinite O := fun _ ↦

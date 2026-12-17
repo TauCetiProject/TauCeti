@@ -53,9 +53,9 @@ being perfect, this is **wild inertia** `P_K`.
 The remaining structure needs no perfect residue field. Over a henselian discrete valuation ring
 each finite level, Galois or not, is a faithful action on a discrete valuation ring, the integral
 closure of `A`: its upper groups vanish eventually. Hence `G_K^u` fixes every finite Galois level
-for large `u`, and, every neighbourhood of `1` in the Krull topology containing the restriction
-kernel of such a level, **`G_K^u` converges to `1`**; in particular the `G_K^u` have trivial
-intersection. Moreover its first lower group `G_1` is a `p`-group for `p` the
+for large `u`. Since every neighbourhood of `1` in the Krull topology contains the restriction
+kernel of such a level, **`G_K^u` converges to `1`**, and in particular the `G_K^u` have trivial
+intersection. Moreover, at each finite level the first lower group `G_1` is a `p`-group for `p` the
 residue characteristic, trivial in residue characteristic zero. Hence the absolute first
 ramification group is **pro-`p`**, and trivial in residue characteristic zero; when the residue
 field is perfect these are statements about wild inertia `P_K`. Over an imperfect residue field they
@@ -277,10 +277,8 @@ theorem iInf_absoluteUpperRamificationGroup_eq_bot :
     ⨅ u : ℝ, absoluteUpperRamificationGroup K O u = ⊥ := by
   refine eq_bot_iff.mpr fun σ hσ ↦ Subgroup.mem_bot.mpr <|
     eq_one_of_forall_restrictNormalHom_eq_one fun M ↦ ?_
-  obtain ⟨v, hv⟩ := exists_forall_upperRamificationGroup_decompositionSubgroup_eq_bot
-    (O.comap_comap_algebraMap (K := K) (M := M))
-  have hσM := (mem_absoluteUpperRamificationGroup_iff O).mp (Subgroup.mem_iInf.mp hσ v) M
-  rwa [hv v le_rfl, Subgroup.map_bot, Subgroup.mem_bot] at hσM
+  obtain ⟨u, hu⟩ := (eventually_absoluteUpperRamificationGroup_le_ker_restrictNormalHom O M).exists
+  exact hu (Subgroup.mem_iInf.mp hσ u)
 
 /-- **The absolute first ramification group is pro-`p`.** If the trace of `O` on `K` is a henselian
 (for instance complete) discrete valuation ring whose residue field has characteristic `p`, then the
