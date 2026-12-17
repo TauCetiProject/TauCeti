@@ -27,13 +27,17 @@ namespace IsIdempotentElem
 
 variable {R : Type*} [Semiring R] {e : R} (he : IsIdempotentElem e) (hc : IsMulCentral e)
 
+/-- The ambient action on the corner obtained by restriction along compression. -/
+abbrev cornerCompHomModule : Module R he.Corner :=
+  Module.compHom he.Corner (he.compressAlgHom ℕ hc).toRingHom
+
 /-- The regular module of a central corner, restricted along compression, is projective
 over the ambient semiring. -/
 theorem projective_compHom_corner :
-    let _ := Module.compHom he.Corner (he.compressAlgHom ℕ hc).toRingHom
+    letI := he.cornerCompHomModule hc
     Module.Projective R he.Corner := by
+  let _ := he.cornerCompHomModule hc
   let f := (he.compressAlgHom ℕ hc).toRingHom
-  let _ := Module.compHom he.Corner f
   let i : he.Corner →ₗ[R] R :=
     { toFun := Subtype.val
       map_add' := Corner.val_add
@@ -41,32 +45,27 @@ theorem projective_compHom_corner :
         rw [RingHom.id_apply, RingHom.toModule_smul f, Corner.val_mul]
         have hfr : (f r).val = e * r := he.val_compressAlgHom ℕ hc r
         rw [hfr, (hc.comm r).eq, mul_assoc, he.mul_corner_val]
-        rfl }
+        rw [smul_eq_mul] }
   let p := Module.compHom.toLinearMap f
   exact Module.Projective.of_split i p
-    (LinearMap.ext fun x => by
-      exact (he.compressAlgHom_apply ℕ hc x.val).trans (he.compress_val x))
+    (LinearMap.ext fun x => he.compressAlgHom_val ℕ hc x)
 
-/-- A module over a central corner is projective if and only if its restriction along
-compression to the ambient semiring is projective. No finiteness or nonzero assumption
-on the semiring, idempotent, or module is required. -/
-theorem projective_compHom_corner_iff (M : Type*) [AddCommMonoid M] [Module he.Corner M] :
-    let _ := Module.compHom M (he.compressAlgHom ℕ hc).toRingHom
+/-- A module over a central corner with a compatible ambient action is projective over
+that corner if and only if it is projective over the ambient semiring. No finiteness or
+nonzero assumption on the semiring, idempotent, or module is required. -/
+theorem projective_corner_iff (M : Type*) [AddCommMonoid M] [Module he.Corner M]
+    [Module R M] [letI := he.cornerCompHomModule hc; IsScalarTower R he.Corner M] :
     Module.Projective R M ↔ Module.Projective he.Corner M := by
+  let _ := he.cornerCompHomModule hc
   let f := (he.compressAlgHom ℕ hc).toRingHom
-  let _ := Module.compHom he.Corner f
-  let _ := Module.compHom M f
   let _ : IsScalarTower R he.Corner he.Corner := SMul.comp.isScalarTower _
-  let _ : IsScalarTower R he.Corner M := SMul.comp.isScalarTower _
   constructor
-  · intro h
-    let _ := h
+  · intro _
     apply Module.Projective.of_surjective_smul (R := R)
     intro x
     obtain ⟨r, hr⟩ := he.compressAlgHom_surjective ℕ hc x
     exact ⟨r, (RingHom.toModule_smul f r 1).trans ((mul_one _).trans hr)⟩
-  · intro h
-    let _ := h
+  · intro _
     let _ := he.projective_compHom_corner hc
     exact Module.Projective.trans R he.Corner M
 
